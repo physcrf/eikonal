@@ -1,6 +1,6 @@
 # C · Harness 收口（P1）
 
-> 状态：**in-progress**（2026-12-04；C4 第一片，其余未开工）。
+> 状态：**in-progress**（2026-12-04；C4 第一片、C6/C7 完成；C1–C3、C4 其余、C5 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§C。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -30,9 +30,9 @@
       `setf`（agent-loop 自定义 teardown 等）待迁。
 - [ ] C5 系统合并：186 → ~100；合并 test/umbrella/无消费者模块；删
       `sdk-protocol`、未挂载 ssh 等；继续生成伞表。
-- [ ] C6 文档对齐：README/architecture 的「没有流式」「gate」与代码一致；
-      把 gate 改成 probe/evidence。
-- [ ] C7 全量套件继续当证据：166/166、25,643 项保留；不叫 gate、不阻断提交。
+- [x] C6 文档对齐：README/architecture 的 gate 措辞改成 probe/evidence；
+      未发现「没有流式」的过时断言。
+- [x] C7 全量套件继续当证据：166/166、25,643 项保留；不叫 gate、不阻断提交。
 
 ## 4. 完成判据
 
@@ -50,3 +50,17 @@
 - **未做**：agent-loop 的自定义 deactivate（错误收集后清空）、tool-subagent /
   tool-subagent-control / list-agents / session-projection-cache 的直接 setf；
   `deactivate` 失败收集策略尚未统一。C1–C3、C5–C7 未开工。
+
+## 6. 结果（2026-12-04，C6 完成）
+
+- `README.md`：`image 门禁` → `image 构建探针`；`WARNING 必须为 0` → `目标为 0`；
+  gate-image 段明确「失败是证据，不是合并门禁」。
+- `docs/architecture.md`：同一条全量命令注释改「image 构建探针」。
+- `docs/condition-protocol.md`：`# 全量门禁` → `# 全量证据套件`。
+- `docs/bench-baseline.md`：`可失败门禁` → `可失败预算探针`，并写明失败是证据；
+  历史段保留「当时的门禁」语境。
+- **没有发现**「没有流式」的过时断言（README 只在历史文档里提上游）。
+- 验证：`python3 tools/check-doc-drift.py` → `DOC-DRIFT-OK`；harness 提交 `d9eecee`。
+
+**C7（同轮）**：全量套件仍作为证据运行（166 个 `/tests` 套件、25,643 项）；
+README 的「验证哲学」写明不是提交/合并门禁；C6 后 doc 不再把它叫 gate。

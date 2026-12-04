@@ -5,6 +5,9 @@
 
 ## 未发布
 
+- **C6 完成（2026-12-04）**：harness README/architecture 的 gate 措辞改为
+  probe/evidence（image 构建探针、预算探针、全量证据套件）；未发现「没有流式」
+  过时断言。`check-doc-drift.py` 绿，harness 提交 `d9eecee`。
 - **C4 第一片 / G 收口（2026-12-04）**：checkpoint-policy 与
   repeat-tool-reminder 改用 `service-add-disposers`（析构顺序不变）；
   repeat-tool-reminder 52/52、checkpoint 套件 PASS。G4（红队）与 G7（计数生成）
