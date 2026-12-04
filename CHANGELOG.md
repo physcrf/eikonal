@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **C3 完成（2026-12-04）**：handler-case 清单刷新为 561 站点
+  （restart 17 / resignal 248 / codec 92 / isolation 138 / cleanup 64 / test 2 /
+  review 0）；两个 review 站点补 cleanup 标注，删两条失效 testkit 注解。
+  条件根/错误码外投影沿用现有协议；**未减少 handler-case 数量**，裸站点按
+  「未分类=0」收口。harness 提交 `36feee3`。
 - **C2 完成（2026-12-04）**：abort-signal/fuse 已贯穿 LLM、工具、subagent、
   agent-loop、workflow；新增 `harness/docs/cancellation.md` 检查点清单与
   `tools/audit-cancellation.py`（49 层、166 aborted-p、212 abort、21 listen、

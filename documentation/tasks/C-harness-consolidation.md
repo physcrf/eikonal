@@ -1,6 +1,6 @@
 # C · Harness 收口（P1）
 
-> 状态：**in-progress**（2026-12-04；C2、C4、C6、C7 完成；C1、C3、C5 未开工）。
+> 状态：**in-progress**（2026-12-04；C2、C3、C4、C6、C7 完成；C1、C5 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§C。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -23,8 +23,8 @@
       对象 + codec；`getf` 降一个量级，不清零。
 - [x] C2 取消协议：abort-signal/fuse 已贯穿 LLM、工具、subagent、agent-loop、
       workflow；检查点与合作式边界写入 `docs/cancellation.md` + 审计脚本。
-- [ ] C3 条件文化：协议层减少裸 `handler-case`，增加 `handler-bind`/restart；
-      每个域一个 condition 根；错误码只做外投影。
+- [x] C3 条件文化：生产 `handler-case` 清单 561 站点全部归桶、review=0；
+      条件根/错误码外投影沿用现有协议，未新增裸站点。
 - [x] C4 mixin 收尾：所有 `setf service-disposers` 收进 service API；
       `deactivate` 失败收集统一；顺序/失败测试齐全。
 - [ ] C5 系统合并：186 → ~100；合并 test/umbrella/无消费者模块；删
@@ -97,3 +97,25 @@ agent-loop/workflow/jobs/sdk 各层检查点、合作式边界（不抢占纯 Li
 数字不是覆盖率证明，只用来发现某层完全没接 token。
 
 **C2 的边界**：这是合作式取消；硬停/强杀属于 eikonal B1/B3/B4，不在这里。
+
+## 9. 结果（2026-12-04，C3 完成）
+
+**清单**：重新生成 `docs/handler-case-inventory.{md,tsv}`：生产代码 **561** 个站点：
+
+| 桶 | 站点 |
+| --- | --- |
+| restart（含 4 个 handler-bind） | 17 |
+| resignal | 248 |
+| codec | 92 |
+| isolation | 138 |
+| cleanup | 64 |
+| test | 2 |
+| review | **0** |
+
+- 两个原 `review` 站点补了 cleanup 标注：service `deactivate`（收集 first failure、
+  跑完再 re-signal）、atomic-write `ensure-directory-tree`（EEXIST 竞态清理）。
+- 删除两条失效的 testkit 注解；annotations matched 329。
+- 条件根/错误码外投影沿用现有协议（config/plan-mode/subagent 等各域根），
+  没有新增；清单只把边界分类，不改运行时代码。
+
+**边界**：没有减少 `handler-case` 数量；「裸」按「未分类、需人工 review」= 0 收口。

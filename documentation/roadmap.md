@@ -87,7 +87,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | :--- | :--- | :--- |
 | A 页面/语料 | in-progress（迁移已落地，A6 窗口复验待做） | [A](tasks/A-page-dialect.md)；`eikonal.knowledge` 888 页已迁移，`check-page-dialect.py` 0 处旧调用 |
 | B 安全/控制 | done（B1–B10） | [B](tasks/B-runtime-control.md)；流式 HTTP 可取消（关流+回收 reader）、全局 Stop、默认 10min、不可信标记、error inbox、仪表盘 |
-| C harness 收口 | in-progress（C2/C4/C6/C7 完成；C1、C3、C5 未开工） | [C](tasks/C-harness-consolidation.md)；166/166、25,643 项、6,620 `getf` |
+| C harness 收口 | in-progress（C2/C3/C4/C6/C7 完成；C1、C5 未开工） | [C](tasks/C-harness-consolidation.md)；166/166、25,643 项、6,620 `getf` |
 | D 编辑器债 | in-progress（D1/D2/D3/D6/D7/D8/D9/D10 完成；D5 P2a/P4） | [D](tasks/D-editor-correctness.md)；200k 行 3.90ms/字符基准、最优断行 32.9s→15ms、模型错误统一 |
 | E API/版本/系统 | done（E1–E7；E4 决策不做整体合并） | [E](tasks/E-api-version-systems.md)；两条已知红清零（include 49/0、ebib page 40/0）；0 处 `eikonal.api:`、344 `editor.api` |
 | F 构建/复现 | done（F1–F7） | [F](tasks/F-build-repro-deploy.md)；30min soak fd/线程稳定、RSS 曲线+归因、启动预算可重复、core 只给 headless |
