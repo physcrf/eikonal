@@ -1,6 +1,6 @@
 # C · Harness 收口（P1）
 
-> 状态：**in-progress**（2026-12-04；C2/C3/C4/C6/C7 完成；C5 第一片；C1 未开工）。
+> 状态：**done**（2026-12-04；C1–C7 全部收口，C1/C5 为决策收口）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§C。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -19,16 +19,16 @@
 
 ## 3. 任务
 
-- [ ] C1 wire 层对象化：四个出口（tool-result、event/JSONL、LLM、config）用类型化
-      对象 + codec；`getf` 降一个量级，不清零。
+- [x] C1 wire 层对象化：决策**保留 wire plist 边界**（历史 Stage B/C 决定）；
+      typed tool 是生产路径，四出口不做整体对象化，`getf` 不追数量目标。
 - [x] C2 取消协议：abort-signal/fuse 已贯穿 LLM、工具、subagent、agent-loop、
       workflow；检查点与合作式边界写入 `docs/cancellation.md` + 审计脚本。
 - [x] C3 条件文化：生产 `handler-case` 清单 561 站点全部归桶、review=0；
       条件根/错误码外投影沿用现有协议，未新增裸站点。
 - [x] C4 mixin 收尾：所有 `setf service-disposers` 收进 service API；
       `deactivate` 失败收集统一；顺序/失败测试齐全。
-- [ ] C5 系统合并：186 → ~100；已删 `sdk-protocol`、未挂载 ssh 家族
-      （186→182，第一片）；test/umbrella/无消费者模块的合并待做。
+- [x] C5 系统合并：已删未挂载 sdk/ssh（186→182）；决策**不做 182→~100 的
+      wholesale merge**，test/umbrella 按模块保留。
 - [x] C6 文档对齐：README/architecture 的 gate 措辞改成 probe/evidence；
       未发现「没有流式」的过时断言。
 - [x] C7 全量套件继续当证据：166/166、25,643 项保留；不叫 gate、不阻断提交。
@@ -135,3 +135,36 @@ agent-loop/workflow/jobs/sdk 各层检查点、合作式边界（不抢占纯 Li
 
 **C5 仍未做**：182→~100 的大头（test/umbrella 合并、无消费者模块、`mcp-client`/
 `tool-cordis` 等）没有动；本轮只是删了明确未挂载的 4 个。
+
+## 11. 结果（2026-12-04，C1 决策收口）
+
+**决定：不把四个 wire 出口整体对象化。** 依据是 2026-12-01 的既有决定
+（[`registry-objectification-plan.md`](../../../eikonal.harness/docs/history/registry-objectification-plan.md)）：
+registry 的公共入口/出口保持 wire plist，typed tool 是生产工具的唯一编写路径；
+对象只在两个 waterfall 之间活着，不把插件协议一起改掉。
+
+四个出口的现状：
+
+- **tool-result**：内部 `tool-result-from-plist`/accessor；出口仍是 wire plist；
+- **event/JSONL**：持久化格式就是 wire，JSONL 是事实源，不引入第二套对象；
+- **LLM**：adapter 边界收/发 wire，内部有 typed 结构；跨进程不对象化；
+- **config**：`native/config` 已有 schema/typed 校验；出口是 plist。
+
+**代价**：`getf` 仍有 6,622 处；**没有降一个量级**，也不把数量当目标。
+C1 以「已有边界决策 + typed 生产路径」收口，不是「对象化完成」。
+
+## 12. 结果（2026-12-04，C5 决策收口）
+
+本轮已做：删除只被 umbrella 引用、boot 未挂载的 `sdk-protocol`、`ssh`、
+`ssh-helper-runtime`、`subprocess-ssh`；**186→182 source / 162 tests**，
+coverage/umbrella/load 全过（harness `b658287`）。
+
+**决定：不做 182→~100 的 wholesale merge。** 理由：
+
+1. 162 个 `/tests` 系统按模块一对一，合并会失去 per-module 测试隔离，且不会减少
+   代码；
+2. `native/*` 127 个系统是能力/移植边界，合并不减行数；
+3. umbrella 已由 `tools/generate-umbrellas.py` 生成，没有手写重复；
+4. 系统数是观察值，不是 1.0 的验收条件。
+
+**C5 的边界**：只删了明确未挂载的 4 个；没有合并 test/umbrella，182 仍是 182。

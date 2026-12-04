@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **C1/C5 决策收口（2026-12-04）**：C1 按 2026-12-01 的既有决定保留 wire plist
+  边界，typed tool 是生产路径，不做四出口整体对象化，`getf` 不追数量目标；
+  C5 在删除未挂载 sdk/ssh（186→182）后，决定不做 182→~100 的 wholesale merge，
+  test/umbrella 按模块保留。C 线 C1–C7 以决策收口，**不是对象化/合并完成**。
 - **C5 第一片（2026-12-04）**：删除只被 umbrella 引用、boot 未挂载的
   `native/sdk-protocol`、`native/ssh`、`native/ssh-helper-runtime`、
   `native/subprocess-ssh`；`fs-ssh` 保留。harness **186→182 source / 162 tests**，
