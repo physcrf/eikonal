@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）
 
-> 状态：current；最后核对：2026-11-30（XR1 引用、L5 relation 节点删除与 HX1 link 归 core 后的现行格式复核）。
+> 状态：current；最后核对：2026-12-04（EL1 审计退役状态复核；XR1 引用、L5 relation 节点删除与 HX1 link 归 core 后的现行格式复核）。
 > 实现：`../eikonal.eikon/`（普通运行时包）；核心只保留 document / session /
 > 页面 codec 框架与文档格式注册表。
 > 历史规划见 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)。
@@ -232,8 +232,8 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - **载入去重**：主窗格已经显示同一路径的 tree 页面时，`OPEN-PATH` 切回原 session，
   不重读（重读会丢掉未保存改动）。缓冲区的去重仍走 `FIND-BUFFER-FOR-OBJECT`。
 
-2026-11-26 本机实测（SBCL 2.6 / 离屏 frame / 1GB 堆；`dev/audits/check-eikon-scale.lisp`
-25 项全绿）：
+2026-11-26 本机实测（SBCL 2.6 / 离屏 frame / 1GB 堆；原 `dev/audits/check-eikon-scale.lisp`
+25 项全绿；该审计已随 2026-11-23 审计收缩退役）：
 
 | 场景 | 结果 |
 | :--- | :--- |
