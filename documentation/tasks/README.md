@@ -50,7 +50,7 @@
 | F 构建/复现/部署 | [F-build-repro-deploy.md](F-build-repro-deploy.md) | done（F1–F7） | P2 |
 | G 验证方式与文档 | [G-validation-docs.md](G-validation-docs.md) | in-progress（G1/G2/G3/G4/G5/G6/G7/G8 已落地） | P2，贯穿 |
 | H 范围与产品决策 | [H-scope-product.md](H-scope-product.md) | in-progress（H1/H6 已落地；H2–H5 待决策） | P0，贯穿 |
-| I 去重与单一事实源 | [I-dedup-single-source.md](I-dedup-single-source.md) | in-progress（I1–I10、I12 已落地；I11 re-sync 待做） | P1 |
+| I 去重与单一事实源 | [I-dedup-single-source.md](I-dedup-single-source.md) | done（I1–I12） | P1 |
 
 路线图本身（唯一验收场景、原则、波次与依赖）见 [../roadmap.md](../roadmap.md)；
 每条线的现状/条目/判据只在对应任务文件里维护。

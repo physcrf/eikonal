@@ -1,6 +1,6 @@
 # I · 去重与单一事实源（P1）
 
-> 状态：**in-progress**（2026-12-03；I1–I10、I12 已落地，I11 的 svg re-sync 待做）。
+> 状态：**done**（2026-12-04；I1–I12 全部落地）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§I
 > （2026-12-03 审计）。
 > 本文是该线的现状、决策、任务与出口；路线图只保留验收场景、原则、波次与依赖。
@@ -75,9 +75,8 @@ wiki/RAG 只依赖 UIOP、pdf 是可选包、svg 要能单独发布）保留副�
       已改为薄委托。
 - [x] I10 `_tools`：`check-doc-links.py`、`docdrift.py`、`pathdrift.py` 合并为
       `audit_docs.py`（`--mode links|paths|all`），旧三份已删。
-- [ ] I11 svg：`tools/check-tex-sync.py` 已加，`delim.lisp` 的 axis-height
-      修正已补，现为 2 个 expected（`render.lisp`/`mlist.lisp`）+ 8 个
-      unexpected；`--strict` 仍红，剩余 re-sync 待做。
+- [x] I11 svg：`tools/check-tex-sync.py` 已加；2026-12-04 从上游 re-sync 8 个
+      文件，`--strict` 0 unexpected / 6 expected，svg 测试通过。
 - [x] I12 一致性探针：`dev/probes/check-util.lisp` 固定 util 向量；wiki
       测试新增 `wiki-slug` 与 RAG `%slug` 对拍（wiki 测试依赖 rag bridge）。
 
@@ -86,3 +85,20 @@ wiki/RAG 只依赖 UIOP、pdf 是可选包、svg 要能单独发布）保留副�
 `grep` 同类实现只剩一个可执行来源，或只剩带同步检查/一致性
 fixture 的明确边界；删除的副本在 CHANGELOG/路线图有记录；core、六个包、
 harness 相关测试与 `make docs` 全绿。
+
+## 6. 结果（2026-12-04，I11 svg re-sync）
+
+从 `eikonal.math/typesetting` 刷新 8 个 vendored 文件：`glyph-paths`、
+`math-font`、`math-mode`、`math-tree`、`mock-font`、`node`、`pack`、`package`。
+
+- 保留 svg 的 `svg-tex` 包名/头，以及真实的 svg 扩展：**n-index 根指数**
+  （node 的 slot、math-mode/math-tree 的写入）、render/mlist 的字体回退与矩阵扩展；
+- `tools/check-tex-sync.py --strict`：**0 unexpected / 6 expected**（render、
+  mlist、package 头、node/math-mode/math-tree 的 n-index）；
+- svg 测试：`test-math-tree` 8/8、`test-latex` OK、`test-latex-star` 4/4、
+  `test-latex-symbols` 196/0；`test-latex-compare` 64 卡片、1 个 geometry
+  mismatch（比较器输出，非失败）；
+- 提交在 svg 仓：`233158e`。
+
+**边界**：仍是 vendored 副本，靠 `check-tex-sync.py` 保同步；expected 从 2 增至 6，
+新增的 4 个都是 svg 的真实扩展（package 头 + n-index 三处），不是漂移。

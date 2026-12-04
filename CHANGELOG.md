@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **I11 完成：svg vendored TeX re-sync（2026-12-04）**：从
+  `eikonal.math/typesetting` 刷新 8 个文件；保留 svg 的 n-index 根指数、
+  render/mlist 的字体回退/矩阵扩展。`check-tex-sync.py --strict` 0 unexpected /
+  6 expected；svg test-math-tree 8/8、test-latex、test-latex-star 4/4、
+  test-latex-symbols 196/0。svg 提交 `233158e`。
 - **B6 完成：包/配置 checkpoint（2026-12-04）**：`eikonal.package` 新增
   `*package-change-hook*`（install/delete/select/deselect 前触发）；GUI 每回合
   首次包变更前 `cp -a` 快照 package-directory，revert 时恢复（absent 则删除）。
