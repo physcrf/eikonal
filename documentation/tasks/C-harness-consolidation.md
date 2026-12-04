@@ -1,6 +1,6 @@
 # C · Harness 收口（P1）
 
-> 状态：**in-progress**（2026-12-04；C4、C6、C7 完成；C1–C3、C5 未开工）。
+> 状态：**in-progress**（2026-12-04；C2、C4、C6、C7 完成；C1、C3、C5 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§C。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -21,8 +21,8 @@
 
 - [ ] C1 wire 层对象化：四个出口（tool-result、event/JSONL、LLM、config）用类型化
       对象 + codec；`getf` 降一个量级，不清零。
-- [ ] C2 取消协议：cooperative cancellation token 贯穿 LLM、工具、subagent、
-      workflow；文档写清哪些点检查。
+- [x] C2 取消协议：abort-signal/fuse 已贯穿 LLM、工具、subagent、agent-loop、
+      workflow；检查点与合作式边界写入 `docs/cancellation.md` + 审计脚本。
 - [ ] C3 条件文化：协议层减少裸 `handler-case`，增加 `handler-bind`/restart；
       每个域一个 condition 根；错误码只做外投影。
 - [x] C4 mixin 收尾：所有 `setf service-disposers` 收进 service API；
@@ -81,3 +81,19 @@ README 的「验证哲学」写明不是提交/合并门禁；C6 后 doc 不再�
 **2522/2522**；subagent、subagent-control、session-projection-cache、timer、
 agent-default-model 套件全 PASS；`grep setf.*service-disposers` 只剩
 `service.lisp` 内部。harness 提交 `9f724ad`。
+
+## 8. 结果（2026-12-04，C2 完成）
+
+**实现**已在 native 移植中：`util/timeout` 的 `abort-signal`（一向 latch + reason）、
+`abort-signal-listen`、`fuse-abort-signals`；各层把 `:signal` 透传/融合，abort 后
+在 I/O 与循环检查点退出。本轮补的是**检查点清单与可数审计**，没有改协议。
+
+**文档**：`eikonal.harness/docs/cancellation.md`：token API、LLM/工具/subagent/
+agent-loop/workflow/jobs/sdk 各层检查点、合作式边界（不抢占纯 Lisp CPU、子进程由
+工具层杀、reason 可为 NIL、abort 不可复用、streaming 只在 chunk 边界）。
+
+**审计**：`tools/audit-cancellation.py`（只报告）。2026-12-04 快照：**49 个顶层层、
+166 处 `aborted-p`、212 处 `abort`、21 处 `listen`、18 处 `fuse`**（测试不计）。
+数字不是覆盖率证明，只用来发现某层完全没接 token。
+
+**C2 的边界**：这是合作式取消；硬停/强杀属于 eikonal B1/B3/B4，不在这里。

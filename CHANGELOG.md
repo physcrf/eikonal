@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **C2 完成（2026-12-04）**：abort-signal/fuse 已贯穿 LLM、工具、subagent、
+  agent-loop、workflow；新增 `harness/docs/cancellation.md` 检查点清单与
+  `tools/audit-cancellation.py`（49 层、166 aborted-p、212 abort、21 listen、
+  18 fuse）。只补文档/审计，未改协议；合作式边界（不抢占纯 Lisp、子进程由工具
+  层杀）写清。harness 提交 `e65fedd`。
 - **C4 完成（2026-12-04）**：所有 `setf service-disposers` 收进 service API
   （`service-add-disposers`/`service-clear-disposers`/`service-remove-disposer`）；
   默认 `deactivate` 统一为「跑完所有 disposer、再 re-signal first failure」，
