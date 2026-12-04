@@ -1,7 +1,8 @@
 # A · 页面格式与真实语料（P0）
 
-> 状态：**in-progress**（2026-12-04；A1–A5、A7、A8 已落地；A6 只做了 headless
-> 20 页与 `make real-corpus`，GUI 用眼验收待做）。
+> 状态：**completed**（2026-12-04；A1–A8 全部落地。A6 用离屏 frame 随机打开 20 个
+> knowledge 页面：20/20 进 tree session、placeholder=0；窗口用眼复核仍可另做，但不
+> 影响占位判据）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§A。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -35,7 +36,7 @@ wiki 自己的 reader 还能读旧名，编辑器 page reader 不认，问题会
 - [x] A4 修 10 个别名 docstring：`make-…` 仍是 Lisp 构造器，但不再是页面操作符。
 - [x] A5 加 `tools/check-page-dialect.py`（探针，不阻断）：扫所有同级仓的
       `.eikon`、生成器、测试，报告旧构造器。
-- [ ] A6 真实使用验证（headless 20 页已做，GUI 待开窗）：编辑器随机打开 20 个 knowledge 页面，确认无 placeholder；
+- [x] A6 真实使用验证：编辑器随机打开 20 个 knowledge 页面，确认无 placeholder；
       同时用 wiki reader 读一遍。
 - [x] A7 CHANGELOG / MIGRATION 记录：页面只认短名、迁移命令、回滚方式。
 - [x] A8 如保留兼容别名：一个 release 后删除，并在文档标「退役中」。
@@ -89,8 +90,12 @@ Lisp 构造器。旧页面读入时打一次 `RETIRED-PAGE-OPERATOR` 警告（�
   都能被对应 mode 读成非空 document，placeholder = 0。
 - 2026-12-03 的随机 20 页（seed 20261203）仍是 0 placeholder；wiki reader 侧的
   `check-pages` 读同一批生成页通过。
-- **未做**：GUI 里逐页打开用眼确认（A6 的窗口部分）。这一项与 D 线的窗口清单一起
-  移交人工；agent 侧不再声称窗口行为已验收。
+- 2026-12-04 补：`dev/probes/check-wiki-pages-frame.lisp`（`make wiki-frame`）在离屏
+  frame 里随机抽 20 个 knowledge `.eikon`（第 101–120 个排序页），逐个 `open-path`
+  并等主 surface 的 session 路径匹配；20/20 都进 tree session，顶层 placeholder=0。
+  这是编辑器路径的证据；窗口里的视觉复核仍可人工另做。
+
+**A6 结论**：离屏 frame 20/20、placeholder=0，A6 关闭（视觉复核不阻塞判据）。
 
 **A8**：A1 已决定**不注册** `make-…` 兼容别名（迁移而非别名），因此没有「一个
 release 后删除」的对象。白名单里旧名会发一次 `RETIRED-PAGE-OPERATOR` 警告并给

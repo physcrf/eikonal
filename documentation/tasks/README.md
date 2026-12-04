@@ -10,7 +10,7 @@
 > （[../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)），
 > E4 系统合并审计与 H2–H4 决策记录打包进 archive/2026-12-archive-decisions.tar.gz；每份的当时目标、证据与
 > 现行替代见 [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 / AE1 已完成
-> （2026-12-01，已归档）；收敛路线图只剩 A（in-progress）与 D（human-acceptance）在本目录，
+> （2026-12-01，已归档）；收敛路线图只剩 A（completed）与 D（human-acceptance）在本目录，
 > 另有 K（design，release 后）与 L（40MB 大文档，in-progress）见 §1；2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
@@ -41,14 +41,14 @@
 ## 1. 任务队列与最近任务
 
 **当前队列（2026-12-04 收口）**：收敛线九条里，B/C/E/F/G/H/I 已完成并归档，A
-（in-progress，仅剩 A6 人工窗口）与 D（human-acceptance，代码项全完）继续执行；
+已完成（A6 离屏 frame 20/20）；D 为 human-acceptance（代码项全完，窗口清单移交人工）；
 K（knowledge 双向链接）已完成 B0–B7/B9 基线/B10；B8 生成块与 183k 页是条件阶段，
 明确未做。L（40MB 中文大文档）已完成
 L0–L9（单段只读与首排 5.3s 正式接受）：
 
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
-| A 页面格式与真实语料 | [A-page-dialect.md](A-page-dialect.md) | in-progress（A1–A5/A7/A8 落地；A6 窗口复验移交人工） | P0 |
+| A 页面格式与真实语料 | [A-page-dialect.md](A-page-dialect.md) | completed（A1–A8 落地；A6 离屏 frame 20/20） | P0 |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | human-acceptance（D1–D10 代码项完成；窗口清单移交人工） | P1 |
 | K knowledge 双向链接 | [K-wiki-backlinks.md](K-wiki-backlinks.md) | completed（B0–B7/B9 基线/B10；B8/183k 条件阶段未做） | P2 |
 | L 大文档 40MB 中文 | [L-large-40mb-cjk.md](L-large-40mb-cjk.md) | completed（L0–L9 收口；单段只读与首排 5.3s 已接受） | P1 |

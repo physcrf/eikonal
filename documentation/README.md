@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-12-04（收敛线 B/C/E/F/G/H/I 与 B5 审计归档为 batch2；E4/H2–H4 决定记录与三份冻结历史压缩为两包；tasks/ 剩 A/D、K（completed）与 L（completed））。2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-12-04（收敛线 B/C/E/F/G/H/I 与 B5 审计归档为 batch2；E4/H2–H4 决定记录与三份冻结历史压缩为两包；tasks/ 剩 A（completed）/D（human-acceptance）、K（completed）与 L（completed））。2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
@@ -92,7 +92,7 @@
 
 ### 当前任务
 
-当前没有开工的窗口；收敛路线图里 A（in-progress）与 D（human-acceptance）在
+当前没有开工的窗口；收敛路线图里 A（completed）与 D（human-acceptance）在
 [tasks/](tasks/README.md)，B/C/E/F/G/H/I 已完成并归档（2026-12-04，
 [archive/2026-12-archive-batch2.tar.gz](archive/2026-12-archive-batch2.tar.gz)），
 路线图本身见 [roadmap.md](roadmap.md)。K（knowledge 双向链接）已完成 B0–B7/B9

@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **A6 离屏验收（2026-12-04）**：`dev/probes/check-wiki-pages-frame.lisp` /
+  `make wiki-frame` 在离屏 frame 里随机抽 20 个 knowledge `.eikon`，逐个
+  `open-path` 并等 session 路径匹配；20/20 进 tree session，顶层 placeholder=0。
+  A 线 A1–A8 收口；窗口视觉复核仍可人工另做。
 - **knowledge 双向链接（2026-12-04）**：`eikonal.wiki` 的 graph 从「每次全库重扫
   + 按 source 去重」改为派生邻接表：forward/reverse/reverse-anchor/unresolved，
   每次 occurrence 一条 `wiki-backlink`；anchor 记录 `start/end`，支持

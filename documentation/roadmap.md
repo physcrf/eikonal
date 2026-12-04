@@ -54,7 +54,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 各线的现状/证据、条目与完成判据只在任务文件里维护；开窗口、改状态时同时更新
 [tasks/README.md](tasks/README.md) 的队列。B/C/E/F/G/H/I 已于 2026-12-04 归档
 （[batch2](archive/2026-12-archive-batch2.tar.gz)），这些线不再保留任务文件，
-结论以归档文「结果」一节为准；本目录剩 A/D 执行文件、K（knowledge 双向链接，completed）
+结论以归档文「结果」一节为准；本目录剩 A（completed）/D（human-acceptance）、K（knowledge 双向链接，completed）
 与 L（40MB 中文大文档，completed）。
 
 ## 3. 波次与依赖

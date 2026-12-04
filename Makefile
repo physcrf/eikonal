@@ -175,6 +175,11 @@ api-counts:
 real-corpus:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-real-corpus.lisp
 
+# A6：离屏 frame 打开 20 个 knowledge 页面（模式读取 + tree session，不是用眼验收）。
+wiki-frame:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/probes/check-wiki-pages-frame.lisp
+
 # F4：离屏 soak（50 个缓冲区、连续编辑；默认 120s）。
 # 季度/发布前用 EIKONAL_SOAK_SECONDS=1800 跑长版；不是门禁。
 soak:
