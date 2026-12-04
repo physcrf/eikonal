@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T08:19:54"
- :commit "c5df91fc"
+ :generated "2026-12-04T09:17:45"
+ :commit "646ad2ed"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -84,7 +84,7 @@
 (:PATH "code/buffer/storage/text-document-edit-mixed.lisp" :SYSTEM "eikonal.buffer-storage" :LINES 204 :PURPOSE "TEXT-DOCUMENT-EDIT-MIXED：含行内对象的行也能做文本编辑。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/buffer/storage/text-document-edit.lisp" :SYSTEM "eikonal.buffer-storage" :LINES 394 :PURPOSE "TEXT-DOCUMENT-EDIT：把光标位置的文本编辑翻译成「改哪几行」（DS1 P1）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/buffer/storage/text-document.lisp" :SYSTEM "eikonal.buffer-storage" :LINES 301 :PURPOSE "TEXT-DOCUMENT：document 自己拥有纯文本的存储（DS1 P1 的 text 后端）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/backend.lisp" :SYSTEM "eikonal.chat" :LINES 256 :PURPOSE "后端协议、登记表与自带的假后端。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/backend.lisp" :SYSTEM "eikonal.chat" :LINES 251 :PURPOSE "后端协议、登记表与自带的假后端。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/chat.lisp" :SYSTEM "eikonal.chat" :LINES 34 :PURPOSE "2026-11-02 LF1：本文件保留文件头与跨文件 declaim；消息、会话、登记表、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/editor-bridge.lisp" :SYSTEM "eikonal.chat" :LINES 146 :PURPOSE "编辑器桥：界面层填的缓冲区查询/写入口。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/event-log.lisp" :SYSTEM "eikonal.chat" :LINES 112 :PURPOSE "会话的追加事件日志（Cut 4 的第一片）。" :PACKAGES NIL :IMPORTS NIL)
@@ -92,12 +92,12 @@
 (:PATH "code/chat/harness/harness-backend.lisp" :SYSTEM "eikonal.chat.harness" :LINES 436 :PURPOSE "2026-11-02 LF1：本文件是拆分后的入口；其余 section 见同目录 HARNESS-*.LISP，" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-delegation.lisp" :SYSTEM "eikonal.chat.harness" :LINES 147 :PURPOSE "自 HARNESS.LISP 拆出：委派行：subagent 一族与 workflow-plan。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-deployment.lisp" :SYSTEM "eikonal.chat.harness" :LINES 256 :PURPOSE "自 HARNESS.LISP 拆出：deployment 持有/释放与会话 open/close/interrupt。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-devtools.lisp" :SYSTEM "eikonal.chat.harness" :LINES 165 :PURPOSE "HARNESS-DEVTOOLS --- in-image compile/introspection tools for the agent." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-devtools.lisp" :SYSTEM "eikonal.chat.harness" :LINES 167 :PURPOSE "HARNESS-DEVTOOLS --- in-image compile/introspection tools for the agent." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-editor-tools.lisp" :SYSTEM "eikonal.chat.harness" :LINES 69 :PURPOSE "自 HARNESS.LISP 拆出：编辑器桥的三个工具。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-eval-batch.lisp" :SYSTEM "eikonal.chat.harness" :LINES 58 :PURPOSE "the EVAL-BATCH tool (LV1 V1)" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-goal.lisp" :SYSTEM "eikonal.chat.harness" :LINES 372 :PURPOSE "目标（goal）与计划模式（plan mode）的聊天后端接线。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-interaction.lisp" :SYSTEM "eikonal.chat.harness" :LINES 215 :PURPOSE "自 HARNESS.LISP 拆出：回答问题 / 审批 answerer。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-live-grant.lisp" :SYSTEM "eikonal.chat.harness" :LINES 101 :PURPOSE "会话级 live 写授权（LV1 V0）" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-live-grant.lisp" :SYSTEM "eikonal.chat.harness" :LINES 103 :PURPOSE "会话级 live 写授权（LV1 V0）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-live-poll.lisp" :SYSTEM "eikonal.chat.harness" :LINES 315 :PURPOSE "自 HARNESS.LISP 拆出：回合中轮询已落盘 transcript 并把行交给面板。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-live-stream.lisp" :SYSTEM "eikonal.chat.harness" :LINES 407 :PURPOSE "自 HARNESS.LISP 拆出：chat-backend-send 与流式 reasoning/text 实时槽。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-mode.lisp" :SYSTEM "eikonal.chat.harness" :LINES 184 :PURPOSE "动作空间模式（AM1）：EIKONAL_CHAT_MODE 的解析、四档允许集、deny 计算，" :PACKAGES NIL :IMPORTS NIL)
@@ -124,7 +124,7 @@
 (:PATH "code/chat/session.lisp" :SYSTEM "eikonal.chat" :LINES 375 :PURPOSE "一次对话：会话类、消息序列、实时思考/回答、活动计数、等人记号。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/store-dirty.lisp" :SYSTEM "eikonal.chat" :LINES 40 :PURPOSE "会话落盘的脏表、目录权限与快照。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/store-load.lisp" :SYSTEM "eikonal.chat" :LINES 174 :PURPOSE "聊天存储的读取/迁移（GB1：从 STORE.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/store.lisp" :SYSTEM "eikonal.chat" :LINES 456 :PURPOSE "会话落盘：把内存里的对话写成状态目录下的 chats.lisp，下次开编辑器接回来。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/store.lisp" :SYSTEM "eikonal.chat" :LINES 436 :PURPOSE "会话落盘：把内存里的对话按会话写成状态目录下的文件，下次开编辑器接回来。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/summary.lisp" :SYSTEM "eikonal.chat" :LINES 284 :PURPOSE "折叠行上那句**总结语句**：由登记的提供方现生成、按消息缓存、后台串行跑。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/turn.lisp" :SYSTEM "eikonal.chat" :LINES 384 :PURPOSE "一次回合：开始/收尾/中止/发送/打断，以及模型向人提问的钩子。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/watchdog.lisp" :SYSTEM "eikonal.chat" :LINES 303 :PURPOSE "回合停滞看门狗：一个回合连着好久没有新消息，就把跑回合那个线程的调用栈 dump 到状态" :PACKAGES NIL :IMPORTS NIL)
@@ -315,7 +315,7 @@
 (:PATH "code/gui/clim-esa/files.lisp" :SYSTEM "eikonal.editor/files" :LINES 323 :PURPOSE "文件的读与写：把一条路径打开成标签页、把缓冲区的正文存回盘上。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/focus-target.lisp" :SYSTEM "eikonal.editor/surface" :LINES 359 :PURPOSE "焦点对象：聊天输入框 / 对话区 / 编辑器，只有一个答案。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/frame-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 46 :PURPOSE "FRAME-LAYOUT --- one model for the frame's horizontal geometry." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 298 :PURPOSE "启动、命令执行、重画与命令表/高亮。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 296 :PURPOSE "启动、命令执行、重画与命令表/高亮。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 136 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 161 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 494 :PURPOSE "主窗格几何：clipping-slot-pane 的 compose/allocate（GB1：从 GUI.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)

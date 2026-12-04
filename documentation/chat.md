@@ -118,7 +118,7 @@
     <工作区>/                    一个锚点目录一层
       <会话 id>.lisp             一条对话一个文件（版本 2）
       workspace.sexp             挂载记录：:ANCHOR + :CURRENT
-  chats.lisp                     旧版单文件镜像（只在退出时写，兼容/导出）
+  chats.lisp                     旧版单文件（只读；不再写，旧安装的导入入口）
 ```
 
 `<工作区>` = 可读 slug + 路径哈希，例如 `eikonal-7c3a91e2`：目录名一眼能认，哈希让

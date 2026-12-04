@@ -1,4 +1,4 @@
-;;; 会话落盘：把内存里的对话写成状态目录下的 chats.lisp，下次开编辑器接回来。
+;;; 会话落盘：把内存里的对话按会话写成状态目录下的文件，下次开编辑器接回来。
 ;;;
 ;;; 为什么要落盘：会话按锚点常驻的是**进程**（见 CHAT.LISP 的登记表），编辑器一退就全
 ;;; 没了 —— 用户第二天打开同一个目录，昨天的对话不该像没发生过。落盘的形状是 **Lisp 可
@@ -10,9 +10,9 @@
 ;;; 三条必须守住的约定：
 ;;;
 ;;;   1. **原子替换**：先写同目录的临时文件，再 rename 覆盖。写一半崩掉不会留下半截
-;;;      chats.lisp —— 它是下次启动的唯一起点，半截等于全丢。一把 bt 锁把并发写串起来：
+;;;      文件 —— 会话文件是下次启动的起点，半截等于全丢。一把 bt 锁把并发写串起来：
 ;;;      流式回合里轮询线程会频繁触发保存。
-;;;   2. **没有已登记会话就什么都不做**：绝不用一个空文件把用户已有的 chats.lisp 覆盖掉
+;;;   2. **没有已登记会话就什么都不做**：绝不用一个空文件把用户已有的会话覆盖掉
 ;;;      （只开了一次空编辑器、或者一次审计跑完没建会话，都会走到这里）。
 ;;;   3. **落盘失败不冒泡**：聊天不能因为写不了盘就跑不动；出错只 warning。
 ;;;
@@ -28,15 +28,15 @@
 ;;;
 ;;;   <状态目录>/chats/<工作区>/<会话 id>.lisp    一条对话一个文件（版本 2）
 ;;;   <状态目录>/chats/<工作区>/workspace.sexp    这个工作区的挂载记录（锚点 + 当前会话）
-;;;   <状态目录>/chats.lisp                       旧版单文件镜像（只在退出时写，兼容/导出）
+;;;   <状态目录>/chats.lisp                       旧版单文件（只读；不再写，旧安装的导入入口）
 ;;;
 ;;; `<工作区>` 是「可读 slug + 路径哈希」，例如 `local-projects-7c3a91e2`：人能一眼看出是
 ;;; 哪个目录，哈希保证不同路径（哪怕目录名相同）落进不同目录。规则见
 ;;; CHAT-WORKSPACE-KEY。没有锚点的会话（审计、临时会话）落在 `chats/scratch/`。
 ;;;
-;;; 旧的两代扁平布局仍然能读，读到就顺手搬进工作区目录：
+;;; 旧的两代扁平布局仍然能读（只读，不再产生新的）：
 ;;;
-;;;   chats/<会话 id>.lisp        版本 2 的扁平文件（分层之前那一版）；
+;;;   chats/<会话 id>.lisp        版本 2 的扁平文件（分层之前那一版），读到就搬进工作区；
 ;;;   chats.lisp                  版本 1 的单文件（更早那一版），整份读进内存后由下一次
 ;;;                               保存按工作区写开。
 ;;;
@@ -218,12 +218,6 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
   "护脏标记与脏会话表：CHAT-APPEND 可能从后端/看门狗/frame 多个线程调进来，
   两个 SETF 不能裸奔。保存也拿它取快照，否则写盘期间标脏会被 SAVE 的 REMHASH 清掉。")
 
-(defvar *chat-store-write-legacy-p* t
-  "为真时 SAVE 额外把整份会话镜像到 chats.lisp（旧版读取器仍能用）。
-
-生产路径在启动时把它设成 NIL，只在退出时绑 T 写一次镜像；审计默认 T，继续验旧格式。
-这样日常保存是每会话增量，降级/导出仍有单文件。")
-
 (defvar *chat-store-loaded-p* nil
   "这个进程里已经真读过一次会话文件（CHAT-STORE-LOAD 的幂等靠它）。")
 
@@ -333,13 +327,6 @@ signalling: chat must keep working when the disk is full or read-only.
             (ignore-errors (funcall *chat-store-error-hook* message))))
         nil))))
 
-(defun chat-store-write (sessions path)
-  "把 SESSIONS 原子地写到 PATH（旧版单文件格式）。"
-  (chat-store-write-value
-   (list :version 1
-         :sessions (mapcar #'chat-store-truncate-session-plist sessions))
-   path))
-
 (defun chat-store-write-session (session)
   "把一条 SESSION 原子地写进它工作区里自己的 `<id>.lisp`（格式版本 2）。"
   (chat-store-write-value
@@ -382,17 +369,14 @@ A workspace's `workspace.sexp' is (re)written whenever one of its sessions was
 written, or when the record is still missing — so the record's `:current' follows
 whatever the registry calls current for that anchor.
 
-When `*CHAT-STORE-WRITE-LEGACY-P*' is true the whole set is also mirrored to
-`chats.lisp' in the old version-1 format.  The production start-up sets it to NIL
-and binds it to T only for the one save at shutdown: downgrades and exporters keep a
-single-file snapshot without paying for it on every turn.
+This always writes the per-session store: the old version-1 `chats.lisp' mirror is
+read for migration but never written anymore.
 "
   (when (and (not *chat-store-loading-p*) (all-chat-sessions))
     (bt:with-lock-held (*chat-store-lock*)
       (let ((sessions (all-chat-sessions))
             (dirty (%chat-store-take-dirty-sessions))
             (wrote-session nil)
-            (wrote-legacy nil)
             (touched-anchors '()))
         (dolist (session sessions)
           (when (or (member session dirty :test #'eq)
@@ -420,17 +404,13 @@ single-file snapshot without paying for it on every turn.
             (when (or (member anchor touched-anchors :test #'equal)
                       (not (probe-file (chat-workspace-record-pathname anchor))))
               (chat-store-write-workspace-record anchor))))
-        (when *chat-store-write-legacy-p*
-          (setf wrote-legacy
-                (chat-store-write (mapcar #'chat-session-plist sessions)
-                                  (chat-store-pathname))))
         ;; 取快照之后新标脏的会话必须留着；不要无条件把 DIRTY-P 清成 NIL。
         (bt:with-lock-held (*chat-store-dirty-lock*)
           (setf *chat-store-dirty-p*
                 (plusp (hash-table-count *chat-store-dirty-sessions*))))
-        (when (or wrote-session wrote-legacy)
+        (when wrote-session
           (setf *chat-store-last-save* (get-internal-real-time)))
-        (or wrote-session wrote-legacy)))))
+        wrote-session))))
 
 (defun chat-store-note-change (&optional session)
   "会话变了一下（追加了消息等）：标脏，必要时立刻保存。

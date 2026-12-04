@@ -5,7 +5,7 @@
 ;;;
 ;;;   <状态目录>/chats/<工作区>/<会话 id>.lisp    一条对话一个文件（版本 2）
 ;;;   <状态目录>/chats/<工作区>/workspace.sexp    挂载记录（锚点 + 当前会话）
-;;;   <状态目录>/chats.lisp                       旧版单文件镜像（只在退出时写）
+;;;   <状态目录>/chats.lisp                       旧版单文件（只读，不再写）
 ;;;
 ;;; 工作区就是会话的锚点目录（后端拿它当 cwd；见 SESSION.LISP 的 CHAT-SESSION-ANCHOR）。
 ;;; 同一个目录下可以有很多条对话（NEW-CHAT-SESSION 每开一条新的就多一条），它们同属一个
@@ -55,7 +55,7 @@
                          (user-homedir-pathname)))))
 
 (defun chat-store-pathname ()
-  "旧版单文件：状态目录下的 chats.lisp（兼容/迁移/退出时镜像用）。"
+  "旧版单文件：状态目录下的 chats.lisp（只用于读取旧安装的会话，不再写）。"
   (merge-pathnames +chat-store-file-name+ (chat-state-directory)))
 
 (defun chat-store-directory ()

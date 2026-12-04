@@ -2,8 +2,6 @@
 ;;; 会话类型见 SESSION.LISP，回合驱动见 TURN.LISP。
 (cl:in-package #:eikonal.chat)
 
-(declaim (special *chat-store-write-legacy-p*))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 后端协议
 ;;; ---------------------------------------------------------------------------
@@ -16,7 +14,7 @@ CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。
 **会话真源归后端。** 这一层只记「显示什么」：消息、时间、耗时、折叠方式。模型侧的会话
 （上下文、日志、续聊的身份）由后端自己持久化 —— harness 后端把 SESSION 的
 `BACKEND-SESSION` 交给 harness，standard 档由它自己的 JSONL 日志续上。所以 STORE.LISP
-把整段对话写进 `chats.lisp` 时，那是一份**显示缓存**，不是模型上下文的备份：两边不一致
+把整段对话写进状态目录的会话文件时，那是一份**显示缓存**，不是模型上下文的备份：两边不一致
 时以 harness 的日志为准（见 TRY-RESUME-AGENT 续不上时的处理）。"))
 
 (defgeneric chat-backend-name (backend)
@@ -127,13 +125,10 @@ DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。�
 落盘放在最前面是故意的：还在跑的回合**以 `:running` 落盘**，下次启动才认得出「上次被
 打断了」、补上那条说明；放到后面的话，后端收尾一出错就可能漏掉这一写。
 
-这一次同时写旧版单文件镜像：日常按会话增量，退出时给降级/导出留一份完整的 chats.lisp。
-
 退出前先**请求打断**还在跑的回合，最多等两秒让它们收尾，再关后端、拆树。以前直接
 close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条消息与收尾记录都可能丢在
 拆到一半的 ctx 上。"
-  (let ((*chat-store-write-legacy-p* t))
-    (chat-store-save))
+  (chat-store-save)
   ;; 1. 请求打断；2. 有限等待；3. 关会话；4. 拆后端。
   (dolist (session (all-chat-sessions))
     (when (eq (chat-session-state session) :running)
