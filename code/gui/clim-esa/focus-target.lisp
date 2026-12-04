@@ -29,6 +29,22 @@ The value is validated by the writer exactly as before."
   (setf (focus-target frame) target)
   frame)
 
+;;; D5 P2b：可见性标志的唯一写点。以前 chat/*、gui-commands、帮助/临时页各自
+;;; `(setf (frame-…-visible-p …))`，刷新时机与焦点归属因此有两套；现在都走这里，
+;;; 布局刷新仍由 RELAYOUT-FRAME 负责（SEE WINDOWS-TREE.LISP）。
+
+(defun set-chat-visible-flag (frame value)
+  "Set FRAME's chat-column visibility flag; the only direct writer (D5 P2b)."
+  (setf (frame-chat-visible-p frame) (and value t)))
+
+(defun set-editor-visible-flag (frame value)
+  "Set FRAME's editor-column visibility flag; the only direct writer (D5 P2b)."
+  (setf (frame-editor-visible-p frame) (and value t)))
+
+(defun set-help-full-window-flag (frame value)
+  "Set FRAME's help-full-window flag; the only direct writer (D5 P2b)."
+  (setf (frame-help-full-window-p frame) (and value t)))
+
 (defclass focus-target ()
   ((frame :initarg :frame :reader focus-target-frame)
    (pane :initarg :pane :initform nil :reader focus-target-pane)

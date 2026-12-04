@@ -1,9 +1,9 @@
 # 焦点与可见性状态机（D5 审计）
 
-> 状态：P2a 已落地；最后核对：2026-12-04。焦点 target 现在只有 **一个** 写点
-> （`FOCUS-FRAME-ON`），其余是可见性/帮助槽的实现写点。数字用
-> `python3 dev/probes/check-focus-writes.py [--list]` 复核；当前 **9 处**
-> （原 28）。
+> 状态：P2a/P2b/P3 已落地；最后核对：2026-12-04。焦点 target 只有 **一个** 写点
+> （`FOCUS-FRAME-ON`），聊天/编辑/帮助可见性也只有三个 flag setter（同在
+> `focus-target.lisp`）。数字用 `python3 dev/probes/check-focus-writes.py [--list]`
+> 复核；当前 **4 处**（原 28）。窗口逐条验收仍归人工。
 
 ## 1. 现在的状态变量
 
@@ -63,10 +63,12 @@ chat-visible=3、help-full-window=2**；原 28 → 9。
 1. **P1（done）**：审计 + `check-focus-writes.py`，数字可复核。
 2. **P2a（done）**：新增 `FOCUS-FRAME-ON` 作为焦点 target 的唯一写点；19 处
    直接 `(setf (focus-target frame) …)` 全部改为调它。语义逐字不变。
-3. **P2b**：把 `chat/*` 与 `gui-commands` 的可见性写点改走意图/`set-editor-visible`；
-   这一步会改变「顺手做多少布局刷新」，需要窗口验收。
-4. **P3**：帮助/临时页的 owner push/pop 统一；`overlay-layer` 只留栈实现。
-5. **P4（静态部分 done）**：`dev/focus-writes.json` 记录基线 9；
+3. **P2b（done，2026-12-04）**：新增三个 `SET-…-FLAG` 作为聊天/编辑/帮助可见性的
+   唯一写点；`chat/*`、`gui-commands`、`windows-tree`、`windows-layout` 全部改走它们，
+   布局刷新仍由 `relayout-frame` 负责。刷新时机未变（纯替换）。
+4. **P3（done，2026-12-04）**：帮助/临时页的 owner push/pop 统一；帮助快速路径的
+   几何恢复走 `relayout-frame :reflow-p nil`；`overlay-layer` 只留栈实现。
+5. **P4（静态部分 done）**：`dev/focus-writes.json` 记录基线 **4**；
    `make focus-writes-check` 只降不升；改少了用 `--update` 重写。窗口验收仍待。
 
 ## 6. 验证
@@ -98,3 +100,25 @@ chat-visible=3、help-full-window=2**；原 28 → 9。
 `python3 dev/probes/check-focus-writes.py --strict` 对比 `dev/focus-writes.json`
 （当前 total 9、按文件/类别）；增长则 exit 1。`make focus-writes-check` 是入口，
 `make focus-writes` 仍只报告。窗口逐条验收（Esc/帮助/临时页/M-x）未做。
+
+## 10. P2b/P3 结果（2026-12-04）
+
+**改动**：
+
+- `focus-target.lisp` 新增 `SET-CHAT-VISIBLE-FLAG` / `SET-EDITOR-VISIBLE-FLAG` /
+  `SET-HELP-FULL-WINDOW-FLAG`，作为三个可见性槽的唯一写点（和 `FOCUS-FRAME-ON`
+  并列）。它们只写标志，布局/重画仍由 `relayout-frame` 负责。
+- `windows-tree.lisp`（显/隐聊天列、显/隐编辑区、回滚）、`windows-layout.lisp`
+  （帮助整窗/恢复）、`gui-commands.lisp`（`EIKONAL_OPEN_FILE` 启动只显示编辑区）
+  改走这三个 setter。
+- 回滚路径原先把旧的 `focus-target` **对象**直接写回 setf（`(setf (focus-target
+  frame) focus)`）；现在经 `focus-target-kind` 归一成 `:editor/:input/:transcript`
+  再走 `FOCUS-FRAME-ON`，与唯一写点一致。
+- `dev/focus-writes.json` 基线 9 → **4**。
+
+**验证**：`make focus-writes` 4（全部在 `focus-target.lisp`）；
+`EIKONAL_RUN=0 ./run.sh` BUILD-OK；`make test` / `make smoke` 见本轮提交；
+`eikonal.eikon make test` 见本轮提交。
+
+**未做**：窗口里逐条按 Esc/帮助整窗/临时页/M-x 的用眼验收；agent 只证明静态写点
+收口与离屏冒烟，不等价于交互验收。

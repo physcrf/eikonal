@@ -192,7 +192,7 @@ harness / 同级包，而不是先怀疑编辑器。
   `:CODE` 里按 camelCase 拆（`fooBar`、`HTTPServer` 缩写边界），命令与 C-左/右 共用；
   `check-word-motion` 101 项 |
 | kill ring / 系统剪贴板 | ✅ | 全局环存 `document-fragment`（节点 + 注解 + 来源）；公式/图片/富文本跨缓冲区，surface `C-y` 也走节点/注解（不再只粘纯文本）；`C-c C-y` 查看来源；系统剪贴板仍只走纯文本（`C-M-y` 可粘到 tree/buffer 的当前编辑面，只读面拒绝；`C-y` 优先用「环里没有」的外部剪贴板文本）；`check-kill-ring` 87 项 |
-| 文件读写 / `.eikon` | ✅ | 纯文本 + 可运行页面；后缀 → 格式由注册表分派，核心不硬编码；tree 页面 20MiB 打开守卫（超限转只读预览，`EIKONAL_OPEN_SIZE_LIMIT_MB`；[eikon-mode.md §7](eikon-mode.md)） |
+| 文件读写 / `.eikon` | ✅ | 纯文本 + 可运行页面；后缀 → 格式由注册表分派，核心不硬编码；tree 页面 48MiB 打开守卫（超限转只读预览，`EIKONAL_OPEN_SIZE_LIMIT_MB`；40MiB 中文多段可编辑，单段 CJK >1Mi 字符转只读；[eikon-mode.md §7](eikon-mode.md)） |
 | 自动保存 / 崩溃恢复 | ✅ | 30 秒快照到 `~/.cache/eikonal/autosave/`（快照上限 24M 字符，5MB/20MB 页面可拍；快照仍是整串序列化）（`EIKONAL_AUTOSAVE_DIR` 可换，`EIKONAL_AUTOSAVE=0` 关）；`:text` 缓冲区与 `.md`/`.eikon` 树文档都拍（树文档走 mode codec；主 surface 与独立 document-editor frame 都扫；恢复为 sidecar 后正常打开）；关 modified 缓冲区前有 Save/Discard/Cancel 确认；`M-x recover-autosave`；见 [autosave.md](autosave.md) |
 | 字面量增量搜索 | ✅ | `C-s` / `C-r`，缓冲区与聊天历史 |
 | 搜索大小写（smart-case） | ✅ | `C-s`/`C-r`/`M-r`/`M-q` 共用：query 全小写不分大小写，含大写才区分；`check-isearch` 29 项 |
@@ -367,6 +367,11 @@ harness / 同级包，而不是先怀疑编辑器。
   审计 `check-block-run-attrs` 9 项。表格单元格被清空时不再留下零长度
   `text-run`（`check-tree-editing` 37 项含“清空单元格”）。块内编辑的已知缺口
   到此关闭。
+- **40MB 中文大文档（2026-12-04，L 线）**：多段页在 1GB 堆下可打开/编辑/保存/快照
+  （载入 0.46–0.51s、首排 5.21–5.34s、保存 69–70ms、autosave 快照 42MB/62–76ms，
+  RSS 282–809MB）；**单段 40MB 中文只读**（1Mi CJK 段落守卫，0.4s 拒绝），不承诺
+  可编辑。首排 5.3s 是已接受边界，不宣传「秒开 40MB」；惰性盒滚动 ensure p95
+  23–31ms，首次造盒 max 0.28s。外部改动默认不静默覆盖（`DOCUMENT-SAVE-CONFLICT`）。
 - **IME preedit 绘制（2026-11-26）**：`%document-surface-draw-composition` 的
   下划线与 2px 光标用 raster 逐像素验过（`check-ime-composition` 5 项）；实际输入法
   候选窗/组合键仍需人工验收。

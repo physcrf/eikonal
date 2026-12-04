@@ -105,6 +105,8 @@
    #:document-too-complex-limit-nodes
    #:document-too-complex-max-text
    #:document-too-complex-limit-text
+   #:document-too-complex-max-cjk
+   #:document-too-complex-limit-cjk
    #:ensure-document-element-budget
    #:document-too-large-path
    #:document-too-large-size
@@ -112,6 +114,14 @@
    #:document-too-large-p
    #:tree-document-open-size-limit
    #:ensure-document-open-size
+   #:document-save-conflict
+   #:document-save-conflict-path
+   #:document-save-conflict-saved-write-date
+   #:document-save-conflict-disk-write-date
+   #:tree-document-external-change-p
+   #:tree-document-saved-file-write-date
+   #:tree-document-saved-file-size
+   #:*tree-document-ignore-external-change*
    #:tree-document
    #:tree-document-comparable-form
    #:tree-document-format

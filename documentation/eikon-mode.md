@@ -47,15 +47,25 @@ mode / capabilities / view。
 ;;; eikonal-version: 1
 ;;; eikonal-requires: eikonal.math
 ;;; eikonal-use: eikonal.math eikonal.base
-(document (math-formula (seq (var "a") #\= (var "b"))))
+(document (math-formula (seq #\a #\= #\b)))
 ```
 
-- 算符是**字符原子**：eikonal 不维护 TeXmacs 式可计算的公式语义，公式就是
-  排版对象。`(seq (var "a") #\= (var "b") #\+ (var "c"))` 里的 `=`/`+` 只带
+- **原子是字符**（方言 2026-12-04）：`#\a` 是变量（字母），`#\=`/`#\+`/`#\†`/`#\∞`
+  是带 TeX spacing class 的符号原子；多字母标识符写字符串（`"sgn"`）；字面文字写
+  `(text "and")`。eikonal 不维护 TeXmacs 式可计算的公式语义，公式就是排版对象：
+  `(seq #\a #\= #\b #\+ #\c)` 里的 `=`/`+` 只带
   TeX 的 Rel/Bin spacing class，不建立 relation/infix 分组；`a = b = c` 就是
-  两个 `#\=` 字符，没有链式解析。变量用 `(var "a")`，数字直接写。
-- 只有真正影响版面的结构才分组：`(frac a b)`、`(sqrt x)`、`(sup x 2)`、
-  `(sub x i)`、`(fence :paren x)`、`(big :int …)`。`/` 是普通斜杠字符；要
+  两个 `#\=` 字符，没有链式解析。数字直接写（`1`、`2.5`）。
+- 正体算符三类，名字是字符串：`(op "sin")`（名字单独）、`(lim "lim" #\n)`
+  （下方上下限，尾随 NIL 省略）、`(app "sin" #\x)`（名字 + 参数）。直立数学符号用
+  `(uprt "d")`，叙述性文字用 `(text "and")`，间距用 `(spc :quad)`。
+- **常用算符有别名**：`(sin x)` == `(app "sin" x)`，`sin cos tan cot sec csc
+  sinh cosh tanh arcsin arccos arctan log ln exp sgn tr det Re Im dim ker` 都可以直接
+  带参数写。别名只影响读入：写端仍只写规范形式 `(app "sin" …)`，所以同一形状之后
+  仍是唯一形式（读→写会归一，不会抖动）。
+- 只有真正影响版面的结构才分组：`(frac a b)`、`(radical x)`、`(sup x 2)`、
+  `(sub #\x 2)`、`(fence :paren #\x)`、`(big #\∑ #\k)`（大算符第一参数收字符，也收
+  `:sum` 这类名字；单个 `#\∑` 只是小号 Ord 符号）。`/` 是普通斜杠字符；要
   堆叠分式写 `(frac …)`，不要期待 `/` 自动变分式。
 - 写端把编辑器里的 infix（加减乘）节点展开成这种平坦序列（同样的字符、同样的
   顺序），所以保存后的页面不会再有 `(+ …)` 包装。relation 节点 2026-11-29 已整个
@@ -205,13 +215,16 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 惰性盒、增量几何复用与流式页面写。
 
 - **打开尺寸分档**：`*TREE-DOCUMENT-SMALL-SIZE-LIMIT*` 4MiB（small，现行整篇路径）、
-  `*TREE-DOCUMENT-OPEN-SIZE-LIMIT*` 24MiB（可编辑上限；环境变量
+  `*TREE-DOCUMENT-OPEN-SIZE-LIMIT*` 48MiB（可编辑上限；环境变量
   `EIKONAL_OPEN_SIZE_LIMIT_MB` 可覆盖，NIL 关闭）、`*TREE-DOCUMENT-LARGE-SIZE-LIMIT*`
-  24MiB（large 档上限，与打开上限同值）。`TREE-DOCUMENT-LOAD` 在解析前发
-  `DOCUMENT-TOO-LARGE`；>24MiB 走只读源码分页（64K 一页，可读完整文件，缓冲区只读
-  不可保存），不是把 24MB 塞进排版器。
-  4–24MiB large 档默认可编辑（20MiB 多段页打开 1.9s、滚动 3ms、改一段 36ms）；
-  单段 >16MiB 与 >24MiB 页走只读分页。超限页首次打开只给前 16K 字符的预览摘要；
+  48MiB（large 档上限，与打开上限同值）。`TREE-DOCUMENT-LOAD` 在解析前发
+  `DOCUMENT-TOO-LARGE`；>48MiB 走只读源码分页（64K 一页，可读完整文件，缓冲区只读
+  不可保存），不是把 48MB 塞进排版器。
+  4–48MiB large 档默认可编辑（20MiB 多段页打开 1.9s、滚动 3ms、改一段 36ms；
+  40MiB 中文多段页实测载入 0.46–0.51s、首排 5.21–5.34s、RSS 约 282–291MB，1GB 堆，见
+  [typesetting.md](typesetting.md) §5）。
+  单段 >16Mi 字符或 >1Mi CJK 字符走只读分页；惰性盒阈值已降到 1.5Mi 字符，
+  40MiB 中文多段页会走惰性路径。超限页首次打开只给前 16K 字符的预览摘要；
   `M-x open-raw-source` 默认只读 2M 字符。
   EL1 P4 的决定：**50MB 只读**（不做懒脊），50MB 页打开实测 28ms；只读视图走
   源码分页（`M-x source-pager-next-page`/`-previous-page`/`-goto-percent`，
@@ -229,6 +242,11 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
   （include 按章保存）。
 - **autosave**：`+AUTOSAVE-MAX-CHARACTERS+` 24M 字符；页面保存已流式写（EL1 P2，
   4.26MiB 保存 80ms），autosave 快照仍是整串序列化。
+- **外部改动检测（L8）**：tree 页面在载入/上次保存成功时记下盘上文件的
+  `file-write-date` 与字节数；`TREE-DOCUMENT-SAVE` 写盘前比较，外部改过就停在
+  `DOCUMENT-SAVE-CONFLICT` 上，默认**不静默覆盖**。恢复项 `:overwrite`（显式覆盖，
+  M-x `document-save-overwrite`）与 `:cancel`（保留磁盘版本，`C-x C-r` 重读）。
+  另存到新路径不做这项比较；没有路径的临时页跳过。
 - **载入去重**：主窗格已经显示同一路径的 tree 页面时，`OPEN-PATH` 切回原 session，
   不重读（重读会丢掉未保存改动）。缓冲区的去重仍走 `FIND-BUFFER-FOR-OBJECT`。
 
@@ -243,6 +261,13 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 | 4MB 页「改了再撤销」 | 不算改；重做又算改 |
 | 20MB autosave 快照 | 写/读 190ms，长度一致 |
 | 同路径再打开 | 同一 session，revision 不变，改动还在 |
+
+2026-12-04 中文/40MB 补测（SBCL 2.6 / 1GB 堆 / 固定度量，`dev/bench/eikon-large-cjk.lisp`）：
+
+| 场景 | 结果 |
+| :--- | :--- |
+| 40MiB 中文多段（1,400 段 × 10k 字） | 载入 0.46–0.51s、首排 5.21–5.34s、280k 视觉行、RSS 约 282–291MB；走惰性盒；保存 69ms、autosave 快照 42MB/62–76ms |
+| 40MiB 中文单段（13.9M 字） | 解析后由 CJK 单段守卫拒绝（0.4s），只读，不 OOM |
 
 ## 8. Style 与页头字段（BK1 P1）
 

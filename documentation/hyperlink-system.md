@@ -45,6 +45,14 @@
 核心入口是 `eikonal.editor.base:open-link`（经 `eikonal.editor.api` 暴露）：
 
 ```lisp
+(register-link-scheme "wiki" #'open-wiki-link) ; package-owned scheme
+```
+
+`register-link-scheme` / `unregister-link-scheme` 让包接管自己的 scheme（例如
+`eikonal.wiki.ui` 的 `wiki:Page#anchor`），在通用外部打开器之前分派；handler
+拿到完整 URL，返回真表示已处理。
+
+```lisp
 (open-link "https://example.com")        ; 字符串：外部打开器或复制到 kill ring
 (open-link hyperlink-object)             ; 文档对象：取 URL 再递归
 (open-link cross-reference)              ; eikon 的方法：导航到目标

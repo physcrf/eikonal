@@ -249,6 +249,44 @@ BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
            :attributes ,(document-value-form (getf (rest element) :attributes))))
         (t (document-value-form element))))
 
+(defun write-page-form (form stream)
+  "把一个页面形式写进 STREAM：字符写成 `#\\∑`，其余交给标准打印器。
+
+SBCL 对有 Unicode 名字的字符一律印名字（`#\\N-ARY_SUMMATION` 18 字节、
+`#\\GREEK_SMALL_LETTER_EPSILON` 30 字节），页面里那是纯噪声；方言要的是 `#\\∑`、`#\\ε`。
+空白/控制字符仍写名字（`#\\Space`），否则读不回来。
+
+`(quote …)` 照旧写 `(quote …)`：页面读者认它，和标准打印器的输出一致。"
+  (cond
+    ((characterp form)
+     (write-char #\# stream)
+     (write-char #\\ stream)
+     (if (or (not (graphic-char-p form))
+             (member form '(#\Space #\Newline #\Tab #\Return)))
+         (write form :stream stream :escape t)
+         (write-char form stream)))
+    ((and (consp form) (eq (first form) 'quote)
+          (consp (rest form)) (null (cddr form)))
+     (write-string "(quote " stream)
+     (write-page-form (second form) stream)
+     (write-char #\) stream))
+    ((consp form)
+     (write-char #\( stream)
+     (loop for (item . rest) on form
+           do (write-page-form item stream)
+              (when rest (write-char #\Space stream)))
+     (write-char #\) stream))
+    ((stringp form)
+     ;; 字符串也是 VECTORP：先挡住，否则标题会被写成 #(#\T #\h …)。
+     (write form :stream stream))
+    ((vectorp form)
+     (write-string "#(" stream)
+     (loop for index below (length form)
+           do (when (plusp index) (write-char #\Space stream))
+              (write-page-form (aref form index) stream))
+     (write-char #\) stream))
+    (t (write form :stream stream :case :downcase))))
+
 (defun document-form (document)
   "**页面**的可运行形式：`(DOCUMENT 元素…)`。
 

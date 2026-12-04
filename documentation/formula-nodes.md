@@ -374,6 +374,29 @@ piece，逐像素检查墨迹不超出裁剪右缘（4 项，原 `dev/audits/che
 **待决**：A/B/C 与标识符方向需要产品取舍；在决定前不启动会改 K1 语义或 `.eikon`
 兼容性的重构。
 
+## 3.14 页面方言：原子是字符（2026-12-04）
+
+`.eikon` 页面里的公式原子不再写 `(var "a")`，也不再有 `math-literal`：
+
+- `#\a` / `#\E` / `#\ε` 是 `math-variable`（字母就是变量，大小写由字符本身保证）；
+- `#\=` / `#\†` / `#\∞` / `#\∑` 是 `math-symbol`，class 由码点反查表给
+  （`symbol-index.lisp`：`*SYMBOLS-UNICODE*` 出名字、`*SYMBOLS*` / `*EXTRA-SYMBOLS*` /
+  `*BIG-OPERATORS*` 出 class 与字形）。`#\∞` 因此走 CM 的 ∞（655361），不是文本字体那个；
+- `"sgn"` 是多字符变量；字面文字写 `(text "…")`，间距写 `(spc :thin)`；直立数学符号写 `(uprt "…")`（`upright`/`spacing` 不再登记）；
+- 正体算符：`(op "sin")` / `(lim "lim" #\n)` / `(app "sin" #\x)`，名字是**字符串**
+  （符号头挂在包上，跨页面包 `node-equal` 会不等）；
+- 大算符：`(big #\∑ #\k)`，第一参数收字符（构造时反查成 `:SUM`），也收名字；
+- 字符变量的 `math-variable-origin` 是 NIL：不把 `"ε"` intern 进某个包（§3.13 的符号表
+  膨胀坑）。旧 quoted-list 视图用 `VARIABLE-VIEW-SYMBOL` 把字符翻回 `TAU` 这类名字。
+
+常用算符是**读端别名**：`(sin x)` 与 `(app "sin" x)` 建同一个节点（`+function-alias-names+`，
+为此 `eikonal.math` 用 `:shadow` 收下 `sin/cos/tan/sinh/cosh/tanh/log/exp` 这几个 CL 名字，
+包内唯一的 `CL:SQRT` 已限定成 `cl:sqrt`）。写端不写别名。
+
+写端与读端一一对应（`#\c` / `"name"` / `(op …)` / `(lim …)` / `(app …)` / `(big #\∑ …)`），
+所以 `write → read → write` 逐字相同。页面不再登记 `var` / `operator` / `operator-limits` /
+`application`：它们是 Lisp 侧构造器（导入器在用），页面写它们会得到占位（无兼容层）。
+
 ## 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点

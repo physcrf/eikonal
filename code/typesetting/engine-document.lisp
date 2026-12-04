@@ -311,12 +311,13 @@ instead of shrinking the formula.
           (box-x box) (max 0 (- width (box-width box))))
     box))
 
-(defparameter *lazy-boxes-threshold* (* 8 1024 1024)
+(defparameter *lazy-boxes-threshold* (* 3 512 1024)
   "文档纯文本超过这么多字符时用惰性盒：行只留几何，盒按查询/视口重建。
 
-8MiB 让现有 4MiB 档完全不走这条路径；20MiB 档按段重建，峰值从「全文盒」降到
-「一段的盒」。单段超大文本仍是同一个段，收益有限（P1 后续再切段内行）。
-")
+1.5Mi 字符让 4MiB 档与 6MB 中文页也进入惰性路径（实测 4MB/2 万段 lazy 比 eager
+略快、RSS 更低）；40MB 中文多段页同理。单段超大文本仍是同一个段，收益有限，另由
+`*DOCUMENT-MAX-TEXT-RUN-CHARACTERS*` / `*DOCUMENT-MAX-CJK-TEXT-RUN-CHARACTERS*`
+挡住。")
 
 (defparameter *lazy-boxes-cache-capacity* 128
   "惰性盒同时保留的「已恢复段落」数；超过按最久未用逐段丢掉盒。")

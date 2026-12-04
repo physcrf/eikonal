@@ -53,8 +53,9 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
       ;; `eikonal FILE`：像 `emacs a.md` 一样先只显示编辑面板，聊天列不挂载；
       ;; 用户按 Esc 才由 CHAT-LAYOUT-INTENT 把它放回来（并关联当前页锚点）。
       (when (uiop:getenv "EIKONAL_OPEN_FILE")
-        (setf (frame-editor-visible-p frame) t
-              (frame-chat-visible-p frame) nil))
+        ;; 启动早于窗格树/布局：只设可见性标志，不做 RELAYOUT-FRAME。
+        (set-editor-visible-flag frame t)
+        (set-chat-visible-flag frame nil))
       ;; 让模型能读到/改**没落盘**的缓冲区。多窗口时按会话找 frame，全局那只作回落。
       (let ((bridge (editor-bridge-for-frame frame)))
         (setf eikonal.chat:*editor-bridge* bridge)

@@ -2,6 +2,10 @@
 ;;; 尺寸计算见 WINDOWS-LAYOUT.LISP，重画见 WINDOWS-TREE.LISP。
 (cl:in-package #:eikonal.editor.base)
 
+;; D4：WINDOWS-TREE.LISP 在本文件之后加载；缩放路径只调这一个几何入口。
+(declaim (ftype (function (t &key (:refresh-panes t) (:reflow-p t) (:layout t)) t)
+                relayout-frame))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; 缩放去抖
@@ -41,10 +45,11 @@ ALLOCATE-SPACE），昂贵的 REFRESH-PANE-CONTENTS 交给去抖定时器。
   (multiple-value-bind (width height) (frame-window-dimensions frame)
     (unless (equal (list width height) (frame-window-size frame))
       (setf (frame-window-size frame) (list width height))
-      (sync-pane-widths frame width)
-      ;; 面包屑占了编辑区顶上一条：SYNC 只管尺寸要求，位置得 PLACE-WINDOWS 再摆一次
+      ;; 面包屑占了编辑区顶上一条：SYNC 只管尺寸要求，位置得 PLACE 再摆一次
       ;; （容器会把第 4 个孩子排到 rack 右边；而且 rack 要让出 crumb-height）。
-      (place-windows frame)
+      ;; D4：走的仍是 RELAYOUT-FRAME（唯一入口）；REFLOW-P NIL 跳过整帧重排，
+      ;; 热路径只同步尺寸/摆位，昂贵的重画留给去抖定时器。
+      (relayout-frame frame :reflow-p nil :refresh-panes nil)
       (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
         (if sheet
             (let ((generation (incf (gethash frame *window-resize-generation* 0))))

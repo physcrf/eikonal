@@ -258,6 +258,8 @@
    #:open-link
    #:open-link-externally
    #:open-link-at-position
+   #:register-link-scheme
+   #:unregister-link-scheme
    #:link-value-at-position
    ;; Read one free-form line: for package commands that ask for an argument
    ;; (see CHAT-INPUT.LISP).

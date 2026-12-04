@@ -1,7 +1,7 @@
 # A · 页面格式与真实语料（P0）
 
-> 状态：**in-progress**（2026-12-03；A1–A5、A7 已落地；A6 只做了 headless 20 页，
-> 窗口复验待做；A8 待一个 release）。
+> 状态：**in-progress**（2026-12-04；A1–A5、A7、A8 已落地；A6 只做了 headless
+> 20 页与 `make real-corpus`，GUI 用眼验收待做）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§A。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -38,7 +38,10 @@ wiki 自己的 reader 还能读旧名，编辑器 page reader 不认，问题会
 - [ ] A6 真实使用验证（headless 20 页已做，GUI 待开窗）：编辑器随机打开 20 个 knowledge 页面，确认无 placeholder；
       同时用 wiki reader 读一遍。
 - [x] A7 CHANGELOG / MIGRATION 记录：页面只认短名、迁移命令、回滚方式。
-- [ ] A8 如保留兼容别名：一个 release 后删除，并在文档标「退役中」。
+- [x] A8 如保留兼容别名：一个 release 后删除，并在文档标「退役中」。
+      **不适用**：A1 决定迁移、不注册 `make-…` 兼容别名；白名单里没有待到期删除的
+      页面操作符。旧名仍保留为 Lisp 构造器（不是页面方言），读入旧页面时发一次
+      `RETIRED-PAGE-OPERATOR` 警告。
 
 ## 4. 完成判据
 
@@ -77,3 +80,18 @@ Lisp 构造器。旧页面读入时打一次 `RETIRED-PAGE-OPERATOR` 警告（�
 - `eikonal.knowledge` `make test`：wiki 与 rag 两套 PASS。
 - `eikonal` `make test`：380 项检查 0 失败（含 API surface 35 项）。
 - 未做：GUI 随机开 20 页（A6 的窗口部分）、G1 文档哲学统一、A8 的到期删除。
+
+## 6. 结果（2026-12-04，A6 headless / A8）
+
+**A6 已做的部分**：
+
+- `make real-corpus`（headless）：knowledge 的 20 个真实 `.eikon` 页 + 六个同级包各一页
+  都能被对应 mode 读成非空 document，placeholder = 0。
+- 2026-12-03 的随机 20 页（seed 20261203）仍是 0 placeholder；wiki reader 侧的
+  `check-pages` 读同一批生成页通过。
+- **未做**：GUI 里逐页打开用眼确认（A6 的窗口部分）。这一项与 D 线的窗口清单一起
+  移交人工；agent 侧不再声称窗口行为已验收。
+
+**A8**：A1 已决定**不注册** `make-…` 兼容别名（迁移而非别名），因此没有「一个
+release 后删除」的对象。白名单里旧名会发一次 `RETIRED-PAGE-OPERATOR` 警告并给
+占位，这是「不再静默」，不是兼容层。A8 关闭。

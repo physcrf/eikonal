@@ -48,7 +48,7 @@ EVAL-LOG。"
   ;; 按**目标**尺寸排一次，再手工摆一次（见 WINDOWS.LISP 的 PLACE-WINDOWS：
   ;; 这个 frame 上的布局引擎摆放不一致，不能只靠它）。
   (eikonal.clim:layout-frame frame *window-width* *window-height*)
-  (layout-after-change frame)
+  (relayout-frame frame)
   ;; 初始化文件里可能已经 (load-theme ...)；EIKONAL_THEME 也要在开窗前读。把当前主题
   ;; 落到刚布好的窗格上，深色主题从第一帧起就是深底。
   (with-noted-errors () (apply-theme-to-frame frame))

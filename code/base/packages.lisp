@@ -73,6 +73,7 @@
                 #:document-self-evaluating-p
                 #:document-value-form
                 #:element-form
+                #:write-page-form
                 #:ensure-document-accepts-page-elements
                              #:fragment-document-elements
                 #:literal-form
@@ -130,6 +131,8 @@
                 #:document-too-complex-limit-nodes
    #:document-too-complex-max-text
    #:document-too-complex-limit-text
+   #:document-too-complex-max-cjk
+   #:document-too-complex-limit-cjk
                 #:ensure-document-element-budget
                 #:document-too-large-path
                 #:document-too-large-size
@@ -583,6 +586,8 @@
    #:document-too-complex-limit-nodes
    #:document-too-complex-max-text
    #:document-too-complex-limit-text
+   #:document-too-complex-max-cjk
+   #:document-too-complex-limit-cjk
    #:ensure-document-element-budget
    #:document-too-large-path
    #:document-too-large-size

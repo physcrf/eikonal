@@ -242,6 +242,25 @@ what Backspace at the start of a line/empty last line means."
 (set-key 'com-document-editor-save 'document-editor
              '((#\x :control) (#\s :control)))
 
+(define-internal-command (com-document-editor-save-overwrite
+                          :name "Save document, overwriting external changes"
+                          :command-table document-editor)
+    ()
+  "C-x C-s 的显式覆盖路径：盘上那份在打开后被改过也写回。
+
+默认 C-x C-s 会停在 `DOCUMENT-SAVE-CONFLICT` 上并提示 C-x C-r 重读；只有用户
+明确要覆盖时才走这条（L8 的「覆盖」选项）。"
+  (let ((eikonal.file-io:*tree-document-ignore-external-change* t))
+    (com-document-editor-save)))
+
+(eikonal.editor.base:define-user-command (document-save-overwrite
+                                          :from com-document-editor-save-overwrite
+                                          :name "Save document, overwriting external changes"
+                                          :command-table global-table
+                                          :safety :destructive :approval :ask
+                                          :undo-group t) ()
+  "用户入口：明知盘上那份被外部改过，仍把当前文档写回。")
+
 (defun document-surface-write-file (session path)
   "把 SESSION 的 document 另存到 PATH；不支持的类型给 NIL。
 

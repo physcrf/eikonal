@@ -29,7 +29,7 @@ optional v1 header keys.  Kept for callers that still reference the constant.")
      stream :elements elements :read-only-p (buffer-read-only-p buffer))
     (format stream ";; eikonal 文档（.eikon v1）：一个页面。~%")
     (format stream ";; 载入时只有登记过的构造器会运行；跑不了的形式变成占位对象。~%")
-    (write (document-form elements) :stream stream)
+    (eikonal.page:write-page-form (document-form elements) stream)
     (terpri stream)))
 
 (defgeneric write-buffer-to-stream (buffer stream)

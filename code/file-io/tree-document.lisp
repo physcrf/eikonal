@@ -13,6 +13,16 @@
 ;;; 文本，核心构建不依赖它。旧 `.eik` 后缀已退役，不再由任何包登记。
 (cl:in-package #:eikonal.file-io)
 
+;; TREE-DOCUMENT-GUARD.LISP 在本文件之后加载；L8 的落盘基线要用它数字节。
+(declaim (ftype (function (t) t) document-file-size)
+         (ftype (function (t) t) tree-document-external-change-p))
+
+(defvar *tree-document-ignore-external-change* nil
+  "T 时 TREE-DOCUMENT-SAVE 跳过外部改动检查（显式覆盖用）。
+
+只给「覆盖磁盘上的版本」这类用户命令动态绑定；默认 NIL 时外部改写会让保存停在
+DOCUMENT-SAVE-CONFLICT 上，不静默覆盖。")
+
 ;;; ---------------------------------------------------------------------------
 ;;; 格式描述
 ;;; ---------------------------------------------------------------------------
@@ -174,6 +184,10 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
    (%saved-top-edit-count :initform 0 :accessor tree-document-saved-top-edit-count)
    (%saved-object-epoch :initform 0 :accessor tree-document-saved-object-epoch)
    (%saved-revision :initform 0 :accessor tree-document-saved-revision)
+   ;; L8：落盘时盘上那份的 write-date/字节数。保存前比较，外部改动默认不静默覆盖。
+   (%saved-file-write-date :initform nil
+                           :accessor tree-document-saved-file-write-date)
+   (%saved-file-size :initform nil :accessor tree-document-saved-file-size)
    ;; EL1 P2：落盘摘要（节点数/字符数/revision），不再在保存时构造整份页面形式。
    (%saved-summary :initform nil :accessor tree-document-saved-summary)
    ;; 页头/页级元数据改动（style 切换等）不经过 document 事务：显式标脏。
@@ -243,7 +257,15 @@ EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺
           (tree-document-saved-object-epoch document)
           (doc:document-object-edit-epoch document)
           (tree-document-saved-revision document)
-          (doc:document-revision document))
+          (doc:document-revision document)
+          ;; L8：记下「盘上那份」的 stat。LOAD/SAVE 成功之后都在这里，保存前
+          ;; TREE-DOCUMENT-EXTERNAL-CHANGE-P 用它比较；没有路径（临时页）时清空。
+          (tree-document-saved-file-write-date document)
+          (and (tree-document-path document)
+               (ignore-errors (file-write-date (tree-document-path document))))
+          (tree-document-saved-file-size document)
+          (and (tree-document-path document)
+               (ignore-errors (document-file-size (tree-document-path document)))))
     (clrhash (%tree-document-dirty-roots document))
     (setf (tree-document-dirty-all-p document) nil
           (tree-document-force-modified-p document) nil))
@@ -320,6 +342,25 @@ EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺
       (error "这个 tree document 没有保存路径。"))
     (unless format
       (error "~a 没有注册的文档格式，不能保存。" path))
+    ;; L8：同一路径保存前先看盘上那份还是不是我们读进来的那份。外部改写
+    ;; （AI 工具、另一个编辑器、git）不能静默丢掉：默认停在条件上，用户可
+    ;; C-x C-r 重读，或显式选 :overwrite；另存到新路径不做这项比较。
+    (when (and (not *tree-document-ignore-external-change*)
+               (tree-document-path document)
+               (equal (namestring path)
+                      (namestring (tree-document-path document)))
+               (tree-document-external-change-p document))
+      (restart-case
+          (error 'document-save-conflict
+                 :path path
+                 :saved-write-date (tree-document-saved-file-write-date document)
+                 :disk-write-date (ignore-errors (file-write-date path)))
+        (:overwrite ()
+          :report "覆盖磁盘上的版本"
+          nil)
+        (:cancel ()
+          :report "取消保存，保留磁盘版本（C-x C-r 可重读）"
+          (return-from tree-document-save nil))))
     (call-with-atomic-output-file
      path
      (lambda (out)

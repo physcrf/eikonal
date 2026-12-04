@@ -117,6 +117,7 @@
    #:document-self-evaluating-p
    #:document-value-form
    #:element-form
+   #:write-page-form
    #:ensure-document-accepts-page-elements
    #:fragment-document-elements
    #:literal-form

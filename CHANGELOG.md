@@ -5,10 +5,24 @@
 
 ## 未发布
 
+- **页面方言：公式原子是字符（2026-12-04）**：`.eikon` 公式原子从
+  `(var "a")` / quoted-list 收紧为字符与字符串：`#\a`（变量）、`#\=`（符号）、
+  `"sgn"`（多字符变量）、`(text "d")`（字面文字）、`(op "sin")`/`(lim "lim" #\n)`/
+  `(app "sin" #\x)`；常用算符可写 `(sin x)` 别名，写端只写规范形式。页面不再登记
+  `var`/`operator`/`operator-limits`/`application`（仍是 Lisp 构造器），旧页面读成
+  占位。写端用 `write-page-form` 把字符写成 `#\∑`/`#\ε`，不再由 SBCL 印
+  `#\N-ARY_SUMMATION`。`node->form` 把字母符号名（`alpha`）收成字符，LaTeX 导出仍
+  写 `\alpha`。`eikonal.math` 的 42 个测试文件、`eikonal.eikon` 17 个脚本全绿。
+- **大文档 L 收口（2026-12-04）**：40MB 中文多段页在 1GB 堆下可编辑/保存/快照：
+  载入 0.46–0.51s、首排 5.21–5.34s、保存 69–70ms、autosave 快照 42MB/62–76ms；
+  单段 40MB 中文由 1Mi CJK 段落守卫转只读；惰性盒滚动 ensure p95 23–31ms。
+  tree document 保存前比较 write-date/字节数，外部改动默认不静默覆盖
+  （`DOCUMENT-SAVE-CONFLICT`，`:overwrite`/`:cancel`，M-x `document-save-overwrite`）。
+  首排 5.3s 与单段只读正式接受，不宣传「秒开 40MB」。
 - **大规模文档归档 batch2（2026-12-04）**：收敛线 B/C/E/F/G/H/I 七份已完成任务文件与
   B5 supervisor 审计打包进 `documentation/archive/2026-12-archive-batch2.tar.gz`
   （8 份，包内与 HEAD 逐字节一致）；E4 系统合并审计与 H2–H4 决策记录打包进
-  `documentation/archive/2026-12-archive-decisions.tar.gz`。`tasks/` 队列只剩 A/D；主索引、roadmap、tasks/README、archive 索引与
+  `documentation/archive/2026-12-archive-decisions.tar.gz`。`tasks/` 队列剩 A/D 与 K/L 两条新线；主索引、roadmap、tasks/README、archive 索引与
   跨仓链接同步。`image.md` 暂留（规划稿但被 rich-text/status 引用）；harness
   `docs/history/` 的 30 份迁移历史压缩为
   `2026-12-harness-history.tar.gz`，现行文档链接改指包。
@@ -17,10 +31,11 @@
   旧 `chats.lisp` 仍能读（旧安装的迁移入口），但不会再被创建或覆盖，删掉后
   不会因退出/保存复活。顺带修复「删除 `chats/` 后又被退出全量保存写回」的
   意外。
-- **窗口验收退役（2026-12-04）**：按作者决定，D4（布局单一入口）、D5 P2b/P3
-  与 A6/D1/D2/D3/D6/D9/D10/B8/B9/B10 的窗口验收移交人工；agent 不再声称这些
-  窗口项已验证。**D4 与 D5 P2b/P3 的代码仍未实现**，不冒充完成；D 线状态改为
-  human-acceptance。
+- **窗口验收退役（2026-12-04）**：按作者决定，A6/D1/D2/D3/D6/D9/D10/B8/B9/B10
+  与 D4/D5 的窗口验收移交人工；agent 不再声称这些窗口项已验证。D4（布局单一入口）
+  与 D5 P2b/P3（可见性唯一写点）的**代码**于同日收口：`relayout-frame` 唯一入口、
+  `%place-windows` 私有、双重 redisplay 删除；焦点/可见性直接写点 28 → 9 → **4**。
+  D 线状态 human-acceptance。
 - **C1/C5 决策收口（2026-12-04）**：C1 按 2026-12-01 的既有决定保留 wire plist
   边界，typed tool 是生产路径，不做四出口整体对象化，`getf` 不追数量目标；
   C5 在删除未挂载 sdk/ssh（186→182）后，决定不做 182→~100 的 wholesale merge，

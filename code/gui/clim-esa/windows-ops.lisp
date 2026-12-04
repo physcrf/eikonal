@@ -51,7 +51,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
             (eikonal.clim:sheet-adopt-child outer group)
             (setf (frame-split-rack frame) outer)))
       (push surface (frame-main-surface-extra-panes frame))
-      (layout-after-change frame)
+      (relayout-frame frame)
       (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
       surface)))
 
@@ -116,7 +116,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
                (setf (frame-main-surface-extra-panes frame)
                      (remove window (frame-main-surface-extra-panes frame)
                              :test #'eq))
-               (layout-after-change frame)
+               (relayout-frame frame)
                (eikonal.clim:redisplay-frame-panes frame :force-p t))))
           (t
            (display-message "主 surface 窗格请先回 line view（C-c C-r）")))
@@ -126,7 +126,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
         (eikonal.clim:sheet-disown-child parent group)
         ;; 收拾摘完之后留下的空壳与单孩子层（见 TIDY-AFTER-REMOVAL）。
         (tidy-after-removal parent frame)
-        (layout-after-change frame)
+        (relayout-frame frame)
         (eikonal.clim:redisplay-frame-panes frame :force-p t)))))
 
 (defun delete-other-surface-windows (frame window)
@@ -152,7 +152,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
               (with-noted-errors ()
                 (eikonal.clim:sheet-disown-child parent group)))))))
     (setf (frame-main-surface-extra-panes frame) nil)
-    (layout-after-change frame)
+    (relayout-frame frame)
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
     window))
 

@@ -427,7 +427,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
           (when parent
             (with-noted-errors () (eikonal.clim:sheet-disown-child parent group)))))))
   (setf (frame-main-surface-extra-panes frame) nil)
-  (layout-after-change frame)
+  (relayout-frame frame)
   frame)
 
 (defun return-main-document-surface (&optional (frame eikonal.clim:*application-frame*)

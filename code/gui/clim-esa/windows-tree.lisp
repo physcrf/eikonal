@@ -114,14 +114,14 @@ operation all-or-nothing (2026-11-30 LR7)."
           (focus (focus-target frame)))
       (handler-case (funcall function)
         (error (condition)
-          (setf (frame-chat-visible-p frame) chat-visible
-                (frame-editor-visible-p frame) editor-visible
-                (focus-target frame) focus)
+          (set-chat-visible-flag frame chat-visible)
+          (set-editor-visible-flag frame editor-visible)
+          (focus-frame-on frame (focus-target-kind focus))
           (with-noted-errors ()
             (when main (restore-pane-children main main-children)))
           (with-noted-errors ()
             (when info-row (restore-pane-children info-row info-children)))
-          (layout-after-change frame :refresh-panes nil)
+          (relayout-frame frame :refresh-panes nil)
           (error condition))))))
 
 (defun set-chat-visible (frame visible &key (refresh-panes t))
@@ -133,14 +133,14 @@ operation all-or-nothing (2026-11-30 LR7)."
   (call-with-chat-layout-rollback
    frame
    (lambda ()
-    (setf (frame-chat-visible-p frame) visible)
+    (set-chat-visible-flag frame visible)
     (if visible
         (attach-chat-column frame)
         (detach-chat-column frame))
     (unless visible
       (focus-frame-on frame :editor)
       (unless (frame-editor-visible-p frame)
-        (setf (frame-editor-visible-p frame) t)))
+        (set-editor-visible-flag frame t)))
     (relayout-frame frame :refresh-panes refresh-panes)
     (refresh-ai-status-bar frame)
     ;; DL1 D2：surface 显/隐记一条（hover 命中会随布局变化）。
@@ -168,9 +168,9 @@ FRAME:PRESENT-WINDOW），显回来时把「字在聊天里」的两个焦点开
 CARET-SHOWN-P），于是字继续被面板吞掉。"
   ;; 只剩编辑区时再把它收起来就整窗空白了：这时把聊天列放回来，变成「只聊天」。
   (when (and (not visible) (not (frame-chat-visible-p frame)))
-    (setf (frame-chat-visible-p frame) t)
+    (set-chat-visible-flag frame t)
     (attach-chat-column frame))
-  (setf (frame-editor-visible-p frame) visible)
+  (set-editor-visible-flag frame visible)
   (when visible
     (focus-frame-on frame :editor))
   (relayout-frame frame :refresh-panes refresh-panes)
@@ -190,27 +190,27 @@ CARET-SHOWN-P），于是字继续被面板吞掉。"
                                  :detail (list :editor-visible visible)))
   visible)
 
-(defun layout-after-change (frame &key (refresh-panes t) layout)
-  "改完窗格树之后：重排，再手工摆一次，然后重画各窗格内容（见 REFRESH-PANE-CONTENTS）。
-
-切聊天面板那一块时只需要重排/摆位，随后由调用方显式刷新目标窗格；把
-REFRESH-PANE-CONTENTS 也跑一遍会把整帧的文本窗格重新分析一遍，1.3 秒起步。
-"
-  (layout-frame-with-current-size frame)
-  (place-windows frame layout)
-  (when refresh-panes
-    (refresh-pane-contents frame)))
-
-(defun relayout-frame (frame &key (refresh-panes t))
+(defun relayout-frame (frame &key (refresh-panes t) (reflow-p t) layout)
   "The single entry for a frame geometry change: size requirements, layout,
 placement, and optionally a content refresh.
 
-Callers that need "the frame is different now" should use this instead of
-spelling SYNC-PANE-WIDTHS + LAYOUT-AFTER-CHANGE themselves; the order matters
-and used to be repeated at every call site (2026-11-30 LR14)."
-  (let ((layout (compute-frame-layout frame)))
+Callers that need \"the frame is different now\" should use this instead of
+spelling SYNC-PANE-WIDTHS + LAYOUT + placement themselves; the order matters
+and used to be repeated at every call site (2026-11-30 LR14).
+
+D4: this is now the **only** way to place panes.  `%PLACE-WINDOWS` is a
+private step of this function, and `REFLOW-P NIL` is for callers that only
+need new size requirements/placement (window drag, help full-window fast
+path) and would otherwise pay for a full LAYOUT-FRAME.  `LAYOUT` lets a caller
+that already computed the geometry hand it in; nothing else should call the
+placement helper directly."
+  (let ((layout (or layout (compute-frame-layout frame))))
     (sync-pane-widths frame (frame-layout-width layout) layout)
-    (layout-after-change frame :refresh-panes refresh-panes :layout layout)))
+    (when reflow-p
+      (layout-frame-with-current-size frame))
+    (%place-windows frame layout)
+    (when refresh-panes
+      (refresh-pane-contents frame))))
 
 (defun refresh-pane-contents (frame)
   "整帧重画，再逐块重放文本窗格的内容 —— 按它们**新的可视区宽度**重新折行。
@@ -224,8 +224,5 @@ PANE-NEEDS-REDISPLAY 不看它们）。框架给这类窗格准备的路是 `UPD
   ;; 的行——行必须是**最后**画上去的。反过来（先画窗格再整帧重画）的话，整帧那一步会
   ;; 用背景把先画的窗格擦掉，看起来就像「某一块窗格不绘制」（追踪里它明明画了：
   ;; @@@DRAW pane-dx=12 和 pane-dx=812 都在，但 12 那块看不见）。
-  (eikonal.clim:redisplay-frame-panes frame :force-p t)
-  ;; T8d-3：重画由 surface 自己完成（DOCUMENT-SURFACE-DISPLAY），不再有旧分析器要
-  ;; 同步。这里只保留显式的整帧重画。
   (eikonal.clim:redisplay-frame-panes frame :force-p t))
 

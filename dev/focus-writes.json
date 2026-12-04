@@ -1,17 +1,14 @@
 {
   "by_kind": {
     "chat-input-active": 0,
-    "chat-visible": 3,
-    "editor-visible": 3,
+    "chat-visible": 1,
+    "editor-visible": 1,
     "focus-target": 1,
-    "help-full-window": 2
+    "help-full-window": 1
   },
   "files": {
-    "code/gui/clim-esa/focus-target.lisp": 1,
-    "code/gui/clim-esa/gui-commands.lisp": 1,
-    "code/gui/clim-esa/windows-layout.lisp": 2,
-    "code/gui/clim-esa/windows-tree.lisp": 5
+    "code/gui/clim-esa/focus-target.lisp": 4
   },
   "format": 1,
-  "total": 9
+  "total": 4
 }

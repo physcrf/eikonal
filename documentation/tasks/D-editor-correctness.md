@@ -1,6 +1,7 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**human-acceptance**（2026-12-04；D1–D3、D6–D10 完成；D4 未实现、D5 P2b/P3 未做；窗口验收退役，移交人工）。
+> 状态：**human-acceptance**（2026-12-04；D1–D10 的代码项全部落地，D4/D5 的
+> 实现于同日收口；窗口用眼验收退役，移交人工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -25,10 +26,10 @@
 - [x] D2 CJK/宽词拆盒复制 `:path`；补块文档 caret/命中测试。
 - [x] D3 嵌套路径端到端（决定：document 原语只支持根路径）：补齐 edit/fragment/annotation/layout，或明确只支持根路径
       并删掉半实现；不要留「文档说支持、实际 boundary error」。
-- [ ] D4 布局单一入口：`relayout-frame` 唯一；删 `place-windows` 旁路与双重
-      `redisplay`。
-- [ ] D5 焦点/可见性状态机：`chat-layout-intent` 唯一写入口；清掉十余处绕过；
-      Esc/帮助/临时窗口同一套。
+- [x] D4 布局单一入口：`relayout-frame` 唯一；删 `place-windows` 旁路与双重
+      `redisplay`。（实现见 §21；窗口交互仍移交人工。）
+- [x] D5 焦点/可见性状态机：`chat-layout-intent` 唯一写入口；清掉十余处绕过；
+      Esc/帮助/临时窗口同一套。（实现见 §22；窗口逐条仍移交人工。）
 - [x] D6 I-beam 光标：文本区 `:i-beam`。
 - [x] D7 错误策略：模型层错误继承 `eikonal.error`；命令边界统一；GUI 的
       `with-noted-errors` 只减不增。
@@ -368,16 +369,50 @@ miss，其余段命中；块（单节点段）走同一条缓存。这是 D8 的
 
 作者决定：**窗口验收退役，由人来做验收**。agent 侧不再声称窗口行为已验证。
 
-**仍未实现的代码项（不冒充完成）**：
-
-- **D4 布局单一入口**：没有做；
-- **D5 P2b/P3**：`chat/*` 与 gui-commands 的可见性写点迁移、帮助/临时页 owner
-  统一，没有做；
-- **D5 窗口逐条**：Esc / 帮助整窗 / 临时页 / M-x 命令归属，没有做人眼验收。
+**代码项**：D4 与 D5 P2b/P3 已在同日实现（§21/§22），复选框按「代码完成」勾上；
+窗口里的交互行为（Esc / 帮助整窗 / 临时页 / M-x 归属 / 拖动缩放后的摆放）仍归人工。
 
 **移交人工的窗口清单**：A6、D1、D2、D3、D6、D9、D10、B8、B9、B10，以及
 D4/D5 的交互检查。agent 已提供 headless/离屏证据（`make smoke`、`red-team`、
 `focus-writes` 等），但**不等于**这些窗口项已验收。
 
-**边界**：本文件不再把 D4/D5 勾成完成；它们的实现与验收都归人工。若人工验收发现
+**边界**：D4/D5 的「实现」已完成；「窗口验收」仍属人工。若人工验收发现
 问题，按新任务另开，不沿用本文件的「已完成」。
+
+## 21. 结果（2026-12-04，D4 布局单一入口）
+
+**改动**：
+
+- `windows-tree.lisp`：`relayout-frame` 成为唯一的几何入口，参数
+  `:refresh-panes`、`:reflow-p`、`:layout`；它自己完成
+  `sync-pane-widths → layout-frame → %place-windows → refresh`。
+- `windows-layout.lisp`：`place-windows` 改名为私有的 `%place-windows`，只由
+  `relayout-frame` 调用；帮助整窗/恢复不再自己 `sync + place`，改走
+  `relayout-frame :reflow-p nil`（只同步尺寸/摆位，不重排正文）。
+- `windows-events.lisp`：窗口缩放路径同样走 `relayout-frame :reflow-p nil`，
+  仍然保留 0.15s 去抖后的重画。
+- 删掉 `layout-after-change` 及 7 处调用（`windows-ops` ×4、`windows-tree`、
+  `gui-events`、`main-surface` 全部改用 `relayout-frame`）。
+- `refresh-pane-contents` 里重复的第二次 `redisplay-frame-panes` 删掉；整帧重画只留
+  一次（T8d-3 起已没有逐窗格重放需要它）。
+
+**验证**：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；`make test` TEST-OK（380）；
+`make smoke` 5/5；`eikonal.eikon make test` 17/17。窗口里的拖动/帮助/分窗观感仍
+移交人工。
+
+## 22. 结果（2026-12-04，D5 P2b/P3）
+
+**改动**：
+
+- `focus-target.lisp` 新增 `SET-CHAT-VISIBLE-FLAG` / `SET-EDITOR-VISIBLE-FLAG` /
+  `SET-HELP-FULL-WINDOW-FLAG`，三个可见性槽各自只剩一个写点。
+- `windows-tree`（聊天/编辑开合与回滚）、`windows-layout`（帮助整窗）、
+  `gui-commands`（`EIKONAL_OPEN_FILE` 启动）全部改走 setter；`chat/*` 原先的
+  直接写点已在 P2a 前后走 `chat-layout-intent`。
+- 回滚路径的焦点恢复原来把 `focus-target` 对象直接 `setf` 回去（会落进未知
+  kind 的错误分支），现在按 `focus-target-kind` 归一后走 `FOCUS-FRAME-ON`。
+- `dev/focus-writes.json` 基线 9 → **4**；`make focus-writes-check` 只降不升。
+
+**验证**：`make focus-writes` = 4（全部在 `focus-target.lisp`）；BUILD-OK；
+`make test` TEST-OK；`make smoke` 5/5；`eikonal.eikon` 17/17。Esc/帮助整窗/临时页/
+M-x 的窗口逐条验收仍归人工，见 §20。

@@ -123,12 +123,20 @@ layout-line-range-for-node ; 节点占的行区间
   `layout-innermost-block-at-path` 先查索引，查不到再退回全树扫描。
 - 选区剪枝（CR1.4）：`layout-selection-rects` 的 `:y-min/:y-max` 走
   `map-box-tree-in-y`，按「块顶 + 行内 y」跳过不相交的块/行。
-- 惰性盒（EL1 P1）：文本超过 `*LAZY-BOXES-THRESHOLD*`（8MiB）时，段落先排版、
+- 惰性盒（EL1 P1）：文本超过 `*LAZY-BOXES-THRESHOLD*`（1.5Mi 字符）时，段落先排版、
   克隆（缩进/两端对齐/公式编号）后只留行几何，盒从存储行上剥掉；查询/绘制调用
   `ensure-line-boxes` 按段落重建，`*LAZY-BOXES-CACHE-CAPACITY*`（默认 128）按最久
   未用逐出盒。20k 段 / 20MiB / 20 万视觉行：排版 1.9s、RSS +74MB、首屏盒 3ms。
-  恢复时用 metrics 协议的 `WITH-METRICS-ENVIRONMENT` 重新绑定 CLIM 样式流；小文档与
-  4MiB 档仍走原来的整份排版路径。
+  40MiB 中文多段页（1,400 段 × 10k 字，280k 视觉行）：载入 0.46–0.51s、首排
+  5.21–5.34s、RSS 约 282–291MB；单段 40MiB 中文在 1GB 堆下会耗尽，由 CJK 单段守卫
+  转只读。保存 69–70ms、重开 403–425ms、autosave 快照 42MB（62–76ms）；惰性盒
+  ensure p95 23–31ms，首次造盒 max 0.28s。
+  复现：`sbcl --dynamic-space-size 1024 --non-interactive --load
+  dev/bench/eikon-large-cjk.lisp`（打印 `@@@ EIKON-LARGE-CJK`）与
+  `dev/bench/eikon-large-cjk-lifecycle.lisp`（保存/autosave/滚动，打印
+  `@@@ EIKON-LARGE-CJK-LIFECYCLE`）；都不进 quick/full。
+  恢复时用 metrics 协议的 `WITH-METRICS-ENVIRONMENT` 重新绑定 CLIM 样式流；小文档
+  与更小的页面走原来的整份排版路径。
 - `layout-invalidate` 清段落缓存；节点变化靠 revision / edit-epoch 触发新 layout。
 
 ## 6. math 互操作

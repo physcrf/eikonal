@@ -190,6 +190,8 @@
                 #:*open-link-function*
                 #:*link-opened-hook*
                 #:open-link
+                #:register-link-scheme
+                #:unregister-link-scheme
                 #:insert-document
                 ;; 行内对象与文档插入（v2，插件边界）：对象插件只需要这些，
                 ;; 不需要 EIKONAL.EDITOR.BASE 内部符号。
@@ -514,6 +516,8 @@
    #:*open-link-function*
    #:*link-opened-hook*
    #:open-link
+   #:register-link-scheme
+   #:unregister-link-scheme
    #:fundamental-table
    #:buffer
    #:editor-window

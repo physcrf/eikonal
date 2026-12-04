@@ -12,6 +12,36 @@
 (defvar *open-link-function* nil
   "If non-NIL, called with a link URL when a link is opened.
 Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
+
+(defvar *link-scheme-handlers* (make-hash-table :test #'equal)
+  "URL scheme (lower-case string) -> handler called with the full URL.
+
+Handlers own their scheme.  A handler returns true when it handled the URL;
+`OPEN-LINK` treats NIL as failure and does not fall through to the external
+opener.  Packages register here instead of replacing `*OPEN-LINK-FUNCTION*`,
+so one package cannot silently take over every link in the editor.
+")
+
+(defun register-link-scheme (scheme function)
+  "Register FUNCTION as the opener for URL SCHEME (a string, case-insensitive).
+
+FUNCTION receives the full URL string.  Re-registering replaces the previous
+handler; see `UNREGISTER-LINK-SCHEME`."
+  (let ((key (string-downcase (string scheme))))
+    (when (zerop (length key))
+      (error "空的链接 scheme。"))
+    (setf (gethash key *link-scheme-handlers*) function)
+    function))
+
+(defun unregister-link-scheme (scheme)
+  "Remove the opener for SCHEME; return true when one was registered."
+  (remhash (string-downcase (string scheme)) *link-scheme-handlers*))
+
+(defun link-scheme-handler (scheme)
+  "The handler registered for SCHEME, or NIL."
+  (and scheme (gethash (string-downcase (string scheme))
+                       *link-scheme-handlers*)))
+
 (defun %link-url-scheme (url)
   (let ((colon (position #\: url)))
     (and colon
@@ -199,6 +229,12 @@ Otherwise the link is copied to the kill ring.  默认不启动外部进程。")
          ((and (eq kind :local) first) (open-presented-block first))
          ((eq kind :path) (open-presented-block-path first second))
          (t (display-message "坏掉的块呈现链接：~a" link) nil))))
+    ;; A package-owned scheme (currently `wiki:`) gets first refusal before the
+    ;; generic external opener.  The handler owns the URL and its diagnostics.
+    ((link-scheme-handler (%link-url-scheme link))
+     (let ((opened (funcall (link-scheme-handler (%link-url-scheme link)) link)))
+       (when opened (%note-link-opened link))
+       opened))
     ((functionp *open-link-function*)
      (let ((opened (funcall *open-link-function* link)))
        (when opened (%note-link-opened link))
