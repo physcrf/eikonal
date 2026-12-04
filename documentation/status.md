@@ -458,6 +458,12 @@ harness / 同级包，而不是先怀疑编辑器。
 
 ### 3.4 其他
 
+- **knowledge 根基（2026-12-04 评估）**：导航/图/反链已可用（888 页 / 3,434 link，
+  建图 208ms、backlink p95 0ms），但 `eikonal.wiki/corpus/sources/` 证据层
+  gitignored、当前 checkout 有 396 条证据页链接是真实 unresolved；`corpus/rag-index.sexp`
+  未随库；无 `eikonal-id` 的路径改名会断 backlink；`eikonal.wiki/ui` 仍直接摸
+  `eikonal.base` 内部。收口计划见
+  [tasks/N-knowledge-foundation.md](tasks/N-knowledge-foundation.md)，未开工。
 - 旧 `.eik` 后缀已于 2026-11-14 退役：`eikonal.eikon` 只注册 `.eikon`，核心不再有
   `:legacy` 格式分支；旧 `.eik` 按纯文本打开，改名 `.eikon` 后可恢复对象结构。
 
