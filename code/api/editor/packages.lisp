@@ -74,6 +74,7 @@
                 #:define-hook
                 #:add-hook
                 #:before-save-hook
+                #:after-save-hook
                 #:remove-hook
                 #:add-decoration
                 #:clear-decorations
@@ -602,6 +603,7 @@
    #:add-hook
    #:run-hook-for-buffer
    #:before-save-hook
+   #:after-save-hook
    #:remove-hook
    #:node
    #:node-kind

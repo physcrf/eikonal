@@ -461,12 +461,16 @@ harness / 同级包，而不是先怀疑编辑器。
 
 ### 3.4 其他
 
-- **knowledge 根基（2026-12-04 评估）**：导航/图/反链已可用（888 页 / 3,434 link，
-  建图 208ms、backlink p95 0ms），但 `eikonal.wiki/corpus/sources/` 证据层
-  gitignored、当前 checkout 有 396 条证据页链接是真实 unresolved；`corpus/rag-index.sexp`
-  未随库；无 `eikonal-id` 的路径改名会断 backlink；`eikonal.wiki/ui` 仍直接摸
-  `eikonal.base` 内部。收口计划见
-  [tasks/N-knowledge-foundation.md](tasks/N-knowledge-foundation.md)，未开工。
+- **knowledge 根基（2026-12-04，N 线）**：导航/图/反链已可用（888 页 / 3,434 link
+  occurrences，扫描+建图 199ms / 101MB RSS，backlink p95<1µs），
+  `eikonal.wiki/corpus/sources/` 证据层 gitignored、当前 checkout 的 396 条证据页
+  链接是**预期 unresolved 基线**（`tools/corpus-baseline.sexp`，`corpus-check` 目标
+  报告漂移）；888 页导航 RAG 索引 910 chunks/~0.9MB。生成器写稳定 `eikonal-id`，
+  `wiki-rename-page` 保留旧路径 alias，slug 冲突记 issue；非 heading `:id` 产
+  `:explicit` anchor；`eikonal.wiki/ui` 只走 `editor.api`（`after-save-hook` 已导出）；
+  `M-x wiki-reindex` 处理外部改动，`M-x wiki-show-backlinks` 有离屏探针。
+  N7 的 183k 页与 1,296 页含 sources 规模未常驻；见
+  [tasks/N-knowledge-foundation.md §9](tasks/N-knowledge-foundation.md)。
 - **大文档中段编辑（2026-12-04，O 线）**：O1 已落地——`SIMPLE-DOCUMENT` 对无属性
   纯文字的 run 内插入原地合并，40MB flat 页段内键入不再增顶层节点；第 0/中/末段
   重排 p50 99/114/109ms（修前 5.04/2.54s），末尾 78ms。**未达** p95 ≤150ms：
