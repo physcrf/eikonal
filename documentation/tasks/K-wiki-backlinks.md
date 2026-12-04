@@ -245,7 +245,7 @@ M-x wiki-show-backlinks
       （`eikonal.math`、`page-codec.lisp`、`file-io-write.lisp`）：分属不同 commit。
 - [x] 决定原型哪些保留：`%link`/对象扫描/scheme registry 保留；888 页 corpus diff
       已在 2026-12-04 批次提交（生成器未再变，B2 后无需再重生成）。
-- [x] 测试基线：`eikonal.wiki` 151→211 项、`eikonal.eikon` 17/17、`eikonal make test` 380/0。
+- [x] 测试基线：`eikonal.wiki` 151→216 项、`eikonal.eikon` 17/17、`eikonal make test` 380/0。
 
 ### B1 · anchor offset
 
@@ -317,7 +317,7 @@ M-x wiki-show-backlinks
 
 ### B10 · 验证与文档
 
-- [x] `eikonal.knowledge` 的 wiki 套件 **211/0**；新增 `tests/check-backlinks.lisp`
+- [x] `eikonal.knowledge` 的 wiki 套件 **216/0**；新增 `tests/check-backlinks.lisp`
       （B1–B7/parser）。
 - [x] `check-doc-links.py` 通过；README/roadmap/K 结果更新链接对象与 backlinks 口径。
 - [x] 结果写 §12；B8/183k/graph 快照写成未做。
@@ -406,7 +406,7 @@ backlink。路径-only 页面改名会断（alias 只覆盖 title/filename），
   （`books/...` 卡片指向未随库提供的 OCR 源），不是解析误报；旧「0 broken」是
   fuzzy + 不看 anchor 的统计口径，现在拆开了。
 
-**测试**：`eikonal.wiki` **211/0**（新增 `tests/check-backlinks.lisp`：anchor
+**测试**：`eikonal.wiki` **216/0**（新增 `tests/check-backlinks.lisp`：anchor
 offset、A→B 三次、anchor 级、missing-anchor、unresolved→恢复→删除、增量
 reindex、保存 hook、显式 id rename、parser 边界）；`eikonal.knowledge` 的 `make test`
 （wiki+rag）、`eikonal make test` 380/0、`eikonal.eikon` 17/17 全绿。

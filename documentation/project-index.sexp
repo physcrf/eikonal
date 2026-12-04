@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T13:22:41"
- :commit "dad8db18"
+ :generated "2026-12-04T16:31:33"
+ :commit "0307c749"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -224,7 +224,7 @@
 (:PATH "code/gui/clim-esa/chat/chat-list-commands.lisp" :SYSTEM "eikonal.editor/chat" :LINES 195 :PURPOSE "`*Chats*` 清单的命令与键位。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-list-fold.lisp" :SYSTEM "eikonal.editor/chat" :LINES 185 :PURPOSE "`*Chats*` 的折叠（org 那样：TAB 展开/收起一条）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-list-keys.lisp" :SYSTEM "eikonal.editor/chat" :LINES 105 :PURPOSE "`*Chats*` 的 M-x 入口、用户命令与键位。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/chat/chat-list.lisp" :SYSTEM "eikonal.editor/chat" :LINES 352 :PURPOSE "`*Chats*` 对话清单（缓冲区 + 渲染 + 行↔会话）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/chat/chat-list.lisp" :SYSTEM "eikonal.editor/chat" :LINES 359 :PURPOSE "`*Chats*` 对话清单（缓冲区 + 渲染 + 行↔会话）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-live-pane.lisp" :SYSTEM "eikonal.editor/chat" :LINES 298 :PURPOSE "实时思考/回答的独立小窗格。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-live-refresh.lisp" :SYSTEM "eikonal.editor/chat" :LINES 235 :PURPOSE "聊天实时刷新节流/动画（GB1：从 CHAT-SURFACE-SUPPORT.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-live-throttle.lisp" :SYSTEM "eikonal.editor/chat" :LINES 37 :PURPOSE "流式刷新该不该让路（输入优先）。" :PACKAGES NIL :IMPORTS NIL)
@@ -270,7 +270,7 @@
 (:PATH "code/gui/clim-esa/document-structure-code.lisp" :SYSTEM "eikonal.editor/editing" :LINES 132 :PURPOSE "代码语言/link（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-structure-heading.lisp" :SYSTEM "eikonal.editor/editing" :LINES 101 :PURPOSE "标题/列表缩进（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-structure-move.lisp" :SYSTEM "eikonal.editor/editing" :LINES 92 :PURPOSE "块移动（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-caret.lisp" :SYSTEM "eikonal.editor/surface" :LINES 350 :PURPOSE "光标与选区：pixel、normalize、set/copy。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-caret.lisp" :SYSTEM "eikonal.editor/surface" :LINES 361 :PURPOSE "光标与选区：pixel、normalize、set/copy。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-command-table.lisp" :SYSTEM "eikonal.editor/surface" :LINES 197 :PURPOSE "surface 命令表选择（GB1：从 DOCUMENT-SURFACE-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 166 :PURPOSE "链接命令、命令表同步与只读导航/滚动命令。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-copy.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -320,7 +320,7 @@
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 161 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 494 :PURPOSE "主窗格几何：clipping-slot-pane 的 compose/allocate（GB1：从 GUI.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 271 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 762 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 777 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands-log.lisp" :SYSTEM "eikonal.editor/help" :LINES 224 :PURPOSE "帮助日志/手势/document 窗口选择（GB1：从 HELP-BUFFER-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands.lisp" :SYSTEM "eikonal.editor/help" :LINES 292 :PURPOSE "帮助缓冲区的链接跟随/前进后退/源码/退出、lossage 与按键绑定。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-commands.lisp" :SYSTEM "eikonal.editor/help" :LINES 87 :PURPOSE "2026-11-02 LF1：本文件保留帮助的按键序列读取；C-h 命令族见" :PACKAGES NIL :IMPORTS NIL)

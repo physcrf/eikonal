@@ -43,7 +43,14 @@ TAB 展开/收起一条 · S-TAB 全收/全开 · s 换范围（本工作区 / �
   "清单里标题那一列的宽度（汉字按 2 列算）。")
 
 (defun chats-buffer-p (buffer)
-  (eq (with-noted-errors () (base:buffer-mode buffer)) chats-mode))
+  "BUFFER 是不是对话清单；NIL 直接答否。
+
+NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面根本没有 buffer
+（`(current-buffer)` 给 NIL）。以前这里照样去问 BUFFER-MODE，Escape 在页面上按
+一下就经 WITH-NOTED-ERRORS 往错误收件箱记一条 NO-APPLICABLE-METHOD，底部状态栏
+从此挂着红字「错误 1」（用户 2026-12-04 报）。"
+  (and buffer
+       (eq (with-noted-errors () (base:buffer-mode buffer)) chats-mode)))
 
 (defun find-chats-buffer (&optional (frame eikonal.clim:*application-frame*))
   (and frame

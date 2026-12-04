@@ -495,6 +495,22 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
 - 不跟 PRESENT-WINDOW 走：字在聊天输入框里时，这块仍显示编辑窗格在看什么。"
   (draw-editor-status-bar frame pane))
 
+(defun refresh-info-pane (frame pane)
+  "PANE 是已经挂上帧的 info 窗格就立刻重画它；不在帧里就什么也不做。"
+  (when (and pane (eikonal.clim:sheet-grafted-p pane))
+    (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+
+(defun refresh-editor-info-pane (&optional (frame eikonal.clim:*application-frame*))
+  "只重画底部**编辑**那一半：路径、行号、模式、错误数。
+
+上下移动命令在命令边界关掉了整帧重画（见 EIKONAL.ESCLADOS.FRAME:
+COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部那行 `L<n>`
+于是停在旧值；编辑区左右走的是另一条命令（不在抑制表里），所以按一下左右就又
+刷新了（用户 2026-12-04 报）。这里只清一个几十像素高的窗格，按键成本可以忽略
+（`dev/probes/check-status-line.lisp` 记 p95）。"
+  (when (typep frame 'eikonal)
+    (refresh-info-pane frame (frame-editor-info frame))))
+
 (defun refresh-info-panes (&optional (frame eikonal.clim:*application-frame*))
   "重画底部两段 info；打开文件/切缓冲区后调用，别等下一次整帧刷新才更新。
 
@@ -504,8 +520,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
     (dolist (pane (list (frame-chat-info frame)
                         (frame-editor-info frame)
                         (frame-breadcrumb frame)))
-      (when (and pane (eikonal.clim:sheet-grafted-p pane))
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+      (refresh-info-pane frame pane))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 面包屑：编辑区顶部一条路径分段

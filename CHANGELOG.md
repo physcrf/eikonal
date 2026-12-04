@@ -5,6 +5,18 @@
 
 ## 未发布
 
+- **底部状态栏两条（2026-12-04，用户报）**：
+  - 「编辑面板下方显示错误 1」：`.eikon` / `.md` 这些 tree 页面没有 buffer，
+    `ESCAPE-COMMAND` 的 `(chats-buffer-p (current-buffer))` 拿 NIL 去问
+    `buffer-mode`，NO-APPLICABLE-METHOD 被 `with-noted-errors` 记进错误收件箱，
+    底部一直画红字「错误 1」。`CHATS-BUFFER-P` 现在对 NIL 直接答否（NIL 不是
+    「模式未知的缓冲区」）；`dev/repro/2026-12-04-chats-buffer-nil.lisp`。
+  - 「光标上下移动行数不变，要左右移一下才刷新」：上下移动命令在命令边界关掉了
+    整帧重画（`COMMAND-INHIBITS-FRAME-REDISPLAY-P`），底部 info 条于是停在旧值。
+    `DOCUMENT-SURFACE-CARET-MOVED` 在主编辑 surface 上补一次
+    `REFRESH-EDITOR-INFO-PANE`（只清编辑那一小条，`REFRESH-INFO-PANES` 拆出
+    `REFRESH-INFO-PANE` 共用）；离屏探针 `dev/probes/check-status-line.lisp`
+    10/10，单次重画 p95 1ms。
 - **A6 离屏验收（2026-12-04）**：`dev/probes/check-wiki-pages-frame.lisp` /
   `make wiki-frame` 在离屏 frame 里随机抽 20 个 knowledge `.eikon`，逐个
   `open-path` 并等 session 路径匹配；20/20 进 tree session，顶层 placeholder=0。

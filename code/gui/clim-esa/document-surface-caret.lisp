@@ -2,6 +2,11 @@
 ;;; 布局见 DOCUMENT-SURFACE-LAYOUT.LISP。
 (cl:in-package #:eikonal.editor.base)
 
+;; 光标一动就要把 INFO 条的行号刷掉；这两个函数在后面的文件里（GUI-EVENTS.LISP /
+;; GUI.LISP），本文件先加载，先说一声免得编译时当成没定义。
+(declaim (ftype (function (t) t) editor-window)
+         (ftype (function (&optional t) t) refresh-editor-info-pane))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 光标与选区
 ;;; ---------------------------------------------------------------------------
@@ -73,12 +78,18 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
 
 以前只有聊天输入框/对话区记这个时刻，于是**在编辑区**按方向键时流式刷新仍是 60ms
 一次整段重排（20~30ms/次）：按键排在重排后面，一按一卡；手停下来时队列里还有一串
-键在走，看上去就是光标「滑行」（用户 2026-11-16 报的「思考的时候光标移动卡顿」）。"
+键在走，看上去就是光标「滑行」（用户 2026-11-16 报的「思考的时候光标移动卡顿」）。
+
+INFO 条的行号也在这里补一次：移动命令在命令边界关掉了整帧重画（见
+COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便宜得多，
+不补的话 `L<n>` 要等到下一次不被抑制的命令才动（用户 2026-12-04 报）。"
     (declare (ignore direction))
     (let ((frame (with-noted-errors ()
                     (eikonal.clim:pane-frame pane))))
       (when (typep frame 'eikonal)
-        (setf (frame-chat-caret-activity-at frame) (get-internal-real-time))))))
+        (setf (frame-chat-caret-activity-at frame) (get-internal-real-time))
+        (when (eq pane (editor-window frame))
+          (refresh-editor-info-pane frame))))))
 
 (defun document-surface-caret-boundary-p (pane)
   "光标是否正好落在**软换行边界**上（同一个 offset 既是上一行行尾、又是下一行行首）。"
