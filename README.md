@@ -30,7 +30,7 @@ EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
 ./run.sh --core                   # 只给 EIKONAL_RUN=0；开窗会直接报错退出（用 --source）
                                   # 先跑 sbcl --non-interactive --load dev/make-core.lisp
                                   # 会先预检；core 过期/损坏则打印原因并回退源码
-./run.sh --source                 # 强制源码（selected 档 warm 约 7–10s；默认 all 更久）
+./run.sh --source                 # 强制源码（selected 档 warm 约 7–10s；显式 all 更久）
 eikonal FILE                      # 打开后只显示编辑面板（像 emacs FILE）；Esc 才挂聊天
 ```
 

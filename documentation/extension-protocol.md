@@ -3,7 +3,7 @@
 > 状态：current（协议于 API v11 落地；当前运行时 API 15）：阶段 0 的 details/运行时合并、阶段 1 的 kind
 > 自注册、阶段 2 的 face 归位、阶段 3 的 PDF platform provider、阶段 4 的
 > resolver/context、阶段 5 的 legacy constructor 表都已完成；本文保留设计动机与边界。
-> 最后核对：2026-12-01（SM1 `eikonal.smex` 归 core；HX1 `:link` 归 core、EF1 `:placeholder`、9→7 包后的复核）。
+> 最后核对：2026-12-04（默认包加载 `:selected` 口径复核；SM1 `eikonal.smex` 归 core；HX1 `:link` 归 core、EF1 `:placeholder`、9→7 包后的复核）。
 > 术语：本文的「运行时工具 / 运行时 provider」在代码里仍叫 `platform-*`
 > （如 `register-platform-provider`），是运行时内省接口的历史命名；不是项目定位里的
 > 「平台」。2026-11-07 起项目定位是个人工作室（[architecture.md §1.0](architecture.md)）。
@@ -125,7 +125,7 @@ core 里仍然有具体插件的知识，不只是 math：
 4. **加载时自注册，卸载时撤登记。** 用 `register-package-lifecycle` 的 `:teardown`
    撤 kind / resolver / provider；face 和 CLOS 方法按 Lisp 的限制保留。
 5. **core 默认关闭，应用默认开启。** core 不预加载任何可选包；`eikonal.eikon` 的
-   `:requires` 和 `run.sh` 的 `EIKONAL_PACKAGE_AUTO_LOAD=all` 决定默认体验。
+   `:requires` 和 `run.sh` 的 `EIKONAL_PACKAGE_AUTO_LOAD`（缺省 `:selected`）决定默认体验。
 6. **优先使用已有模式。** core 的 `eikonal.hyperlink` 和 `eikonal.eikon` 的
    `:embedded-document` 已经是正确模板，不为 math 另造一套。
 

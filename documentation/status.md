@@ -69,7 +69,7 @@ link）都升到 0.8.0，运行时 API 15（分层/导出数见发布说明）�
   `check-eikon-roundtrip` 已退役（包侧 codec 测试保留）；`code/gui` 里 `tree-document`
   的命中 69 → 35（剩下是开窗/存盘/投影边界）；`write-document-to-stream` 的页面投影
   与 eikon 的 codec 现在同一个实现。
-- 启动：warm 源码 **7.5s**（selected 档；默认 all 额外加载本目录全部运行时包，启动更久）、
+- 启动：warm 源码 **7.5s**（selected 档；显式 `EIKONAL_PACKAGE_AUTO_LOAD=all` 会额外加载本目录全部运行时包，启动更久）、
   `--core` **3.5s**；`--core` 过预检（core 恢复 + `image-status`
   - clim mtime），过期/损坏回退源码（见 [ST1](archive/2026-11-archive-batch3.tar.gz)）。
 - 包测试与边界：2026-11-14 时 `check-package-repos.sh` 全过；2026-11-23 起跨仓
@@ -93,7 +93,7 @@ link）都升到 0.8.0，运行时 API 15（分层/导出数见发布说明）�
 | 应用 | typeset、chat、dired、eikon（含图片子系统）、hyperlink（link 已入 core） | 0.2.0 已收口；后续按 §3 缺口 |
 
 2026-11-20：窗口标题固定回 `Eikonal`（不再带 git hash）；默认包加载改为
-`EIKONAL_PACKAGE_AUTO_LOAD=all`（本目录全部运行时包）；tree 页面并入
+`EIKONAL_PACKAGE_AUTO_LOAD=all`（本目录全部运行时包；2026-12-04 起默认改回 `:selected`）；tree 页面并入
 「当前页面」（聊天正文、M-x `save-buffer` / `write-file`、`C-x C-q`、平台 page-root/
 条件），`SESSION-EDIT :INSERT-NODES` 补上只读门，代码块行首回车光标与带注解粘贴的
 注解位置/撤销收口；单审计全绿，未跑全量门禁，详见 [CHANGELOG.md](../CHANGELOG.md)。
@@ -225,7 +225,7 @@ harness / 同级包，而不是先怀疑编辑器。
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码；core 只留通用 UI face，`formula` / `markdown-*` 由对应插件 `defface` |
 | 包系统 | ✅ | `eikonal.package`：目录归档（内置只含 `code/themes/`）、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单；安装复制跳过 `.git`/`_eikonal-fasl`/`dist` |
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
-| 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `EIKONAL_PACKAGE_PATH=EIKONAL_DIRECTORY`；自动加载缺省 `:all`（`auto-load.sexp` 可存 `:selected` / `:none`）；`:all` 在开窗时执行工作区包代码，工作区需可信；headless 构建不跑包自动加载；`:all` 递归加载本目录所有运行时包（冷启动慢）；`EIKONAL_PACKAGE_AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `EIKONAL_PACKAGE_AUTO_LOAD=none` 退出 |
+| 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `EIKONAL_PACKAGE_PATH=EIKONAL_DIRECTORY`；自动加载缺省 `:selected`（H2 Q2.1 A；`auto-load.sexp` 可存 `:none` / `:all`）；`:all` 在开窗时执行工作区包代码，工作区需可信；headless 构建不跑包自动加载；`:all` 递归加载本目录所有运行时包（冷启动慢）；`EIKONAL_PACKAGE_AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `EIKONAL_PACKAGE_AUTO_LOAD=none` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → math、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
 | 包运行时 API 边界 | ✅ | 六个可安装包（markdown / math / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 与 smex 已入核，直接依赖 editor.base / clim |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |

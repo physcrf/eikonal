@@ -1,10 +1,10 @@
 # 包系统（eikonal.package）
 
-> 状态：current；最后核对：2026-11-30（清单 1.0.0、推荐集去 link、退役 check-packages/check-package-lock 后的复核）。
+> 状态：current；最后核对：2026-12-04（自动加载缺省 `:selected`、退役工作区审计复核；清单 1.0.0、推荐集去 link、check-packages/check-package-lock 退役）。
 > 实现：`code/package/`（系统 `eikonal.package`），界面在 `code/gui/clim-esa/` 的
 > `packages.lisp` / `packages-menu.lisp` / `packages-menu-commands.lisp` /
-> `packages-document.lisp` / `packages-commands.lisp`。包测试用 `make packages`；工作区
-> 审计是 `dev/audits/check-package-workspace.lisp`。
+> `packages-document.lisp` / `packages-commands.lisp`。包测试用 `make packages`；原工作区
+> 审计 `dev/audits/check-package-workspace.lisp` 已随 GT1 删除。
 > 主题见 [theme.md](theme.md)，运行时扩展见 [extending.md](extending.md)。
 
 ## 0. 一句话

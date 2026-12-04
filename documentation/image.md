@@ -1,6 +1,6 @@
 # 图片支持（eikonal.image）设计与规划
 
-> 状态：design（P0–P5 的历史规划稿）；最后核对：2026-12-03。
+> 状态：design（P0–P5 的历史规划稿）；最后核对：2026-12-04（默认包加载口径复核）。
 > 本文是 `eikonal.image` 的规划稿：目标、边界、现状缺口、分阶段落地与验收。
 > 当前能力与已知缺口以 [status.md](status.md) 为准。
 >
@@ -42,7 +42,7 @@
 - `.eikon` round-trip：路径/字节、`alt`、候选列表都能存回；`make-load-form` 只存引用。
 - 命令（图片子系统随 eikon 加载后）：`edit-image-alt-at-point`（`C-c C-i`）、`edit-image-alt`、
   `reload-image`（`C-c C-d`）。**eikon 包后加载时会覆盖这两个键**：`C-c C-i` 变成
-  `eikon-insert-image`，`C-c C-d` 变成 `eikon-insert-document`；默认 `:all` 启动下
+  `eikon-insert-image`，`C-c C-d` 变成 `eikon-insert-document`；显式 `EIKONAL_PACKAGE_AUTO_LOAD=all` 启动下
   这两个键不再编辑 alt / reload。
 - 显示路径是 CLIM `image-pattern` + `draw-pattern*`；离屏渲染（`eikonal.clim.raster-image`）
   也走同一套，审计可验像素。
