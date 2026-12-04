@@ -1,7 +1,7 @@
 # K · knowledge 双向链接（forward hyperlink + derived backlinks，P2）
 
-> 状态：**in-progress**（2026-12-04；B0 原型与 B6 的第一批 `wiki:` scheme/链接对象
-> 已落地，B1–B5/B7 未做；图/反向边仍是旧的全库扫描实现）。
+> 状态：**completed**（2026-12-04；B0–B7、B9 基线、B10 收口。B8 生成块与
+> 183k 页/持久化是**条件阶段**，明确未开工；纯路径改名仍会断 backlink）。
 > 来源：2026-12-04 knowledge 链接对象化讨论。本线是 `eikonal.knowledge` 的后续设计项，
 > **不属于** [../roadmap.md](../roadmap.md) 的 A–I 收敛线；A/D 关闭、release 后再开窗口。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -241,79 +241,86 @@ M-x wiki-show-backlinks
 
 ### B0 · 冻结与清理（开窗第一步）
 
-- [ ] 隔离当前链接原型（generator/scanner/scheme）与并发未提交改动
-      （`eikonal.math`、`page-codec.lisp`、`file-io-write.lisp`）。
-- [ ] 决定原型哪些保留：`%link`/对象扫描/scheme registry 保留；
-      888 页 corpus diff 暂不提交，等 B2 稳定后一次重生成。
-- [ ] 在任务结果里记录当前测试基线；`eikonal.eikon` 全量套件若仍被 math 改动挡住，
-      只记录阻塞，不把它当 K 的失败。
+- [x] 隔离当前链接原型（generator/scanner/scheme）与并发未提交改动
+      （`eikonal.math`、`page-codec.lisp`、`file-io-write.lisp`）：分属不同 commit。
+- [x] 决定原型哪些保留：`%link`/对象扫描/scheme registry 保留；888 页 corpus diff
+      已在 2026-12-04 批次提交（生成器未再变，B2 后无需再重生成）。
+- [x] 测试基线：`eikonal.wiki` 151→211 项、`eikonal.eikon` 17/17、`eikonal make test` 380/0。
 
 ### B1 · anchor offset
 
-- [ ] `wiki-anchor` 加 `start/end`；`%walk-form`、markdown parser 记录 heading/page split
+- [x] `wiki-anchor` 加 `start/end`；`%walk-form`、markdown parser 记录 heading/page split
       的 builder offset。
-- [ ] `wiki-anchor-at-offset` / `wiki-anchor-before`。
-- [ ] 测试：heading、连续 heading、page split、无 heading 页面、链接在 heading 前。
+- [x] `wiki-anchor-at-offset` / `wiki-anchor-before`。
+- [x] 测试：heading、连续 heading、page split、无 heading 页面、链接在 heading 前。
 
 ### B2 · graph 建图
 
-- [ ] `wiki-link-graph` 结构；`wiki-index` 加 graph 槽。
-- [ ] `make-index-from-pages` 建 forward/reverse/reverse-anchor/unresolved。
-- [ ] 目标解析用 exact/alias；fuzzy 不建边，单独报告。
-- [ ] `wiki-backlinks` 改为 graph 查询；保留旧签名/返回形状（source . link）做兼容。
-- [ ] 测试：A→B、A→B 三次、A→B→C→A、自链接、重复 link、缺失目标。
+- [x] `wiki-link-graph` 结构；`wiki-index` 加 graph 槽。
+- [x] `make-index-from-pages` 建 forward/reverse/reverse-anchor/unresolved。
+- [x] 目标解析用 exact/alias；fuzzy 不建边，由 `wiki-fuzzy-links` 单独报告。
+- [x] `wiki-backlinks` 改为 graph 查询；保留旧签名/返回形状（source . link）做兼容。
+- [x] 测试：A→B、A→B 三次、A→B→C→A、自链接、重复 link、缺失目标。
 
 ### B3 · occurrence 与 anchor 级查询
 
-- [ ] `wiki-backlink` 记录 source-anchor 与 occurrence；`wiki-backlink-entries`。
-- [ ] `wiki-backlinks-at`；页面级/锚点级计数。
-- [ ] 测试：同一 source 多条、不同 anchor、同 anchor 多条、source anchor 归属。
+- [x] `wiki-backlink` 记录 source-anchor 与 occurrence；`wiki-backlink-entries`。
+- [x] `wiki-backlinks-at`；`wiki-backlink-count`（页面级/锚点级）。
+- [x] 测试：同一 source 多条、不同 anchor、同 anchor 多条、source anchor 归属。
 
 ### B4 · unresolved / 状态
 
-- [ ] 缺失 target 进 unresolved；目标出现后补边。
-- [ ] `wiki-unresolved-links`；与 `wiki-broken-links` 的关系写清（页面名 vs anchor）。
-- [ ] 测试：先 A→Missing，再加 Missing 页，再 reindex/rebuild；删除目标页。
-- [ ] 明确 `:missing-anchor`：page 存在、anchor 缺失时的 reverse 行为。
+- [x] 缺失 target 进 unresolved；目标出现后 `reindex-page` 补边。
+- [x] `wiki-unresolved-links`；`wiki-broken-links` = unresolved + missing-anchor，
+      fuzzy 单独由 `wiki-fuzzy-links` 报告。
+- [x] 测试：先 A→Missing，再加 Missing 页，再 reindex；再删除目标页回 unresolved。
+- [x] 明确 `:missing-anchor`：page 存在时仍建页面级 reverse 边，anchor 级边不建；
+      `wiki-resolve-reference :anchor` 返回 `:missing-anchor`。
 
 ### B5 · 增量与保存钩子
 
-- [ ] `wiki-link-graph-reindex-page` 删除旧边、加新边。
-- [ ] `wiki-link-graph-remove-page`。
-- [ ] `eikonal.wiki.ui` 在保存成功后调用（只对 `.eikon`/知识页；失败不更新）。
-- [ ] 外部改动：mtime 失效或手动 reindex 命令，写进文档。
-- [ ] 测试：改 A 的链接后 B 的 backlink 增/删；两页连续改；保存失败不更新。
+- [x] `wiki-link-graph-reindex-page` 删除旧边、加新边。
+- [x] `wiki-link-graph-remove-page`（入边转 unresolved，并从 index 移除）。
+- [x] `eikonal.wiki.ui` 注册 `after-save-hook`；`wiki-note-page-saved` 只重扫这一页，
+      解析/保存失败不动图。
+- [x] 外部改动：`wiki-link-index :force t` / 重新 `scan-corpus` 才看到；
+      编辑器保存走 hook。文档已写明。
+- [x] 测试：改 A 的链接后 B 的 backlink 增/删；两页连续改；保存失败不更新。
 
 ### B6 · UI 命令/面板
 
-- [ ] `wiki-show-backlinks`（页面级）；列表字段、空/缺失/歧义消息。
-- [ ] 点击打开 `wiki:source#anchor`；复用 `open-link`。
-- [ ] snippet（可选）：limit 之外给 NIL，不输出错误片段。
-- [ ] 测试：headless 数据结构；UI 命令不依赖 frame 的部分尽量可测；真实窗口验收另记。
+- [x] `wiki-show-backlinks`（页面级）打开只读面板；列表字段、空列表、非 corpus 页消息。
+- [x] 每条 backlink 临时构造 hyperlink，target `wiki:source#anchor`，复用 `open-link`。
+- [x] `wiki-backlink-snippet`：truncated/越界给 NIL，不截出错误片段。
+- [x] 测试：`wiki-backlink-summary` 数据结构；UI 命令加载/`backlink-nodes` 探针；
+      真实窗口验收另记。
 
 ### B7 · 稳定身份/重命名
 
-- [ ] 采用 `eikonal-id` 或 rename alias 策略；graph 按稳定 id 建。
-- [ ] 重命名/移动后 backlink 仍可查；无法稳定时给明确 warning。
-- [ ] 测试：rename + reindex；alias 解析；旧路径链接的 broken 状态。
+- [x] 采用 `eikonal-id`（页头显式 id）；graph 按 id 建；alias 仍按 title/path。
+- [x] 有 `eikonal-id` 时 rename 后 backlink 仍可查；**路径-only 页面改名会断**，
+      这一限制写进 §11 风险，不假装支持。
+- [x] 测试：rename + rescan by id；alias 解析；旧路径链接的 broken 状态。
 
 ### B8 · 可选生成块/导出（条件阶段）
 
-- [ ] 只有 B6 面板稳定后再做；`:backlinks` 声明/内存 children。
-- [ ] 扫描器跳过 generated backlinks；测试无自我膨胀。
-- [ ] LaTeX/PDF 导出可选「Referenced by」；默认不写。
+- [ ] 条件阶段未做（B8）：`:backlinks` 生成块/LaTeX「Referenced by」都不在本轮。
+- [ ] 未做（随 B8）。
+- [ ] 未做（随 B8）。
 
 ### B9 · 规模与快照（条件阶段）
 
-- [ ] 1,296 页 / 3,434 link 基线：建图时间、内存、查询 p95。
-- [ ] 183k 页目标：是否持久化 edge table、是否分片；不承诺全量常驻。
-- [ ] `store.lisp` graph 快照：可选加速，读回必须可从 pages 重建。
+- [x] 888 页 / 3,434 link：scan+index **208ms**；`wiki-backlinks` p50/p95 **0ms**；
+      unresolved/broken **396**（证据页 `sources/...` 不在本 checkout，属真实缺失）。
+- [ ] 183k 页未做；不承诺（B9 条件阶段）。
+- [ ] graph 快照未做；当前 `wiki-read-index` 只读 pages，graph 在 `make-index-from-pages` 重建。
 
 ### B10 · 验证与文档
 
-- [ ] `make test`（wiki/RAG）通过；新增 `check-backlinks`。
-- [ ] `make docs` 通过；README/roadmap 更新链接对象与 backlinks 口径。
-- [ ] 结果写本文件 §11；未做的写成「未做」，不写成完成。
+- [x] `eikonal.knowledge` 的 wiki 套件 **211/0**；新增 `tests/check-backlinks.lisp`
+      （B1–B7/parser）。
+- [x] `check-doc-links.py` 通过；README/roadmap/K 结果更新链接对象与 backlinks 口径。
+- [x] 结果写 §12；B8/183k/graph 快照写成未做。
 
 ## 10. 验收矩阵
 
@@ -342,25 +349,71 @@ M-x wiki-show-backlinks
 - **fuzzy**：图/点击默认 exact；fuzzy 只做报告；否则「0 broken」仍不可信。
 - **性能目标未定**：1.3k 页现在足够；183k 页需要 B9 再定，不预先承诺。
 
-## 12. 结果（2026-12-04，B0/B6 第一批）
+## 12. 结果（2026-12-04，B0–B7/B9/B10）
 
-**已落地（原型提交）**：
+**B0 原型（先前提交 `1cae03a`）**：
 
 - `eikonal` 核心：`register-link-scheme` / `unregister-link-scheme` /
-  `link-scheme-handler`（`code/gui/clim-esa/base/link.lisp`），`open-link` 在通用外部
-  打开器之前按 scheme 分派；`eikonal.editor.api` 导出注册入口。
-- `eikonal.wiki/ui.lisp`：注册 `wiki:` scheme；解析 `Page#anchor`，按 exact id/alias
-  打开 `corpus/<path>`，anchor 走现有 `eikon` 文件锚点；缺失/歧义给消息，不做 fuzzy。
-- `eikonal.wiki/pages.lisp`：导航页从 `[[...]]` 文本改成
-  `(eikonal.hyperlink:hyperlink label "wiki:Page#anchor")` 页面对象；
-  `eikonal.wiki/parse.lisp` 从 hyperlink 对象抽 link（label 留在纯文本里，URL 不进正文）；
-  `rag-bridge.lisp` / `check-pages` / `check-wiki` / corpus 同步重生成（897 个文件）。
-- `eikonal` 的 `write-page-form`（页面方言字符写）让重生成后的导航页保持 `#\∑` 一类写法。
+  `link-scheme-handler`，`OPEN-LINK` 在通用外部打开器前按 scheme 分派；
+  `eikonal.editor.api` 导出。
+- `eikonal.wiki/ui.lisp`：注册 `wiki:` scheme（exact id/alias，缺失/歧义给消息）。
+- `eikonal.wiki/pages.lisp`：导航页写 `eikonal.hyperlink` 对象，不再写 `[[...]]` 文本；
+  `parse.lisp` 从对象抽 link（label 留纯文字，URL 不进正文）；corpus 897 文件重生成。
 
-**验证**：`eikonal.knowledge make test`（wiki + rag）PASS；
-`eikonal make test` TEST-OK；`eikonal.eikon make test` 17/17。
+**B1 anchor offset**：`wiki-anchor` 加 `start/end`；`.eikon` heading 与 Markdown
+heading/page-split 记录 builder offset；`wiki-anchor-at-offset` /
+`wiki-anchor-before`。链接的 source anchor 由 `link start` 反查。
 
-**未做**：B1（anchor start/end）、B2（forward/reverse graph）、B3（occurrence/anchor
-级 backlinks）、B4（unresolved）、B5（保存后增量 reindex）、B7（稳定 id/重命名）。
-`wiki-backlinks` 仍是每次全库扫描并按 source 去重，所以「页面级数量 + 每次 occurrence」
-都还没达到 §3 目标。
+**B2 graph**：新增 `wiki-link-graph`（forward/reverse/reverse-anchor/unresolved），
+`wiki-index` 加 `graph` 槽；`make-index-from-pages` 一次建图，`wiki-index-add-page`
+在图存在时增量。目标解析 exact/alias；fuzzy **不建边**。`wiki-backlinks` 改为 graph
+查询并保留 `(source . link)` 形状。
+
+**B3 occurrence**：`wiki-backlink` 记录 `source-page/source-anchor/target-page/
+target-anchor/link`；`wiki-backlink-entries` 保留每次 occurrence，
+`wiki-backlinks-at`/`wiki-backlink-count` 支持 anchor 级；`wiki-backlink-snippet`
+在 `*wiki-page-text-limit*` 截断或越界时返回 NIL。同一页链接 B 三次 = 3 条，
+`wiki-backlinks` 仍按 source 去重给 1 条。
+
+**B4 unresolved/状态**：`wiki-unresolved-links`、`wiki-resolve-reference`
+（`:ok/:ambiguous/:fuzzy/:missing/:missing-anchor`）、`wiki-fuzzy-links`；
+`wiki-broken-links` = unresolved + missing-anchor。页面存在但 anchor 缺失时保留
+页面级 reverse 边，anchor 级边不建。目标页新增后 `reindex-page` 把 unresolved
+提升为 reverse；删除目标页则反向转回 unresolved。
+
+**B5 增量/保存**：`wiki-link-graph-reindex-page`（删旧边/加新边）、
+`wiki-link-graph-remove-page`（入边转 unresolved + 从 index 移除）、
+`wiki-index-replace-page`（保留入边、只重索引这一页）；
+`eikonal.wiki.ui` 注册 `after-save-hook`，保存成功后 `wiki-note-page-saved`
+重扫这一页，失败不更新。外部改动仍需 `wiki-link-index :force t` 或重扫。
+
+**B6 UI**：M-x `wiki-show-backlinks` 打开只读 backlinks 面板；每条临时
+hyperlink 指向 `wiki:source#anchor`，复用 `open-link`；空列表/非 corpus 页有
+消息；`wiki-backlink-summary` 是 headless 数据行。
+
+**B7 稳定身份**：页头 `eikonal-id` 优先作为 page id；rename 后按 id 仍能查
+backlink。路径-only 页面改名会断（alias 只覆盖 title/filename），已写进 §11。
+
+**Parser 修复（B4 前置）**：`[[wiki:Page]]` 只产一条 link；bracket label 里的
+`wiki:` 不再抽成第二条；URI end 不再包含尾随标点；同页 `[[#intro]]` 以空 target
+落到 source page；Markdown ``` / ~~~ 围栏里的 heading/link 不计图。
+
+**B9 规模（本 checkout 实测）**：
+
+- 888 页 / 3,434 link；`scan-corpus` + 建图 **208ms**；
+- `wiki-backlinks` 200 页采样 p50/p95 **0ms**（graph 查询，不再全库重扫）；
+- unresolved/broken **396**：都是 `sources/...` 证据页不在本 checkout 的真实缺失
+  （`books/...` 卡片指向未随库提供的 OCR 源），不是解析误报；旧「0 broken」是
+  fuzzy + 不看 anchor 的统计口径，现在拆开了。
+
+**测试**：`eikonal.wiki` **211/0**（新增 `tests/check-backlinks.lisp`：anchor
+offset、A→B 三次、anchor 级、missing-anchor、unresolved→恢复→删除、增量
+reindex、保存 hook、显式 id rename、parser 边界）；`eikonal.knowledge` 的 `make test`
+（wiki+rag）、`eikonal make test` 380/0、`eikonal.eikon` 17/17 全绿。
+
+**未做（不冒充完成）**：
+
+- B8 生成块/LaTeX「Referenced by」（条件阶段）；
+- 183k 页持久化/分片与 `store.lisp` graph 快照（B9 条件阶段）；
+- 真实窗口里逐条点 backlink 的人眼验收（UI 命令只做了加载/数据探针）；
+- 无 `eikonal-id` 的纯路径改名仍会断 backlink。

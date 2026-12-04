@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **knowledge 双向链接（2026-12-04）**：`eikonal.wiki` 的 graph 从「每次全库重扫
+  + 按 source 去重」改为派生邻接表：forward/reverse/reverse-anchor/unresolved，
+  每次 occurrence 一条 `wiki-backlink`；anchor 记录 `start/end`，支持
+  `wiki-backlink-entries` / `wiki-backlinks-at` / `wiki-unresolved-links` /
+  `wiki-fuzzy-links`。目标解析 exact/alias，fuzzy 不建边；`wiki-broken-links`
+  同时报缺失页和缺失 anchor。保存后 `wiki-note-page-saved` 只重索引一页；
+  `M-x wiki-show-backlinks` 打开只读面板。888 页/3,434 link 建图 208ms，
+  backlink 查询 p95 0ms；checkout 内 396 条证据页链接是真实 unresolved
+  （`corpus/sources/` 不在库内）。K 线 B8/183k 页条件阶段未做。
 - **页面方言：公式原子是字符（2026-12-04）**：`.eikon` 公式原子从
   `(var "a")` / quoted-list 收紧为字符与字符串：`#\a`（变量）、`#\=`（符号）、
   `"sgn"`（多字符变量）、`(text "d")`（字面文字）、`(op "sin")`/`(lim "lim" #\n)`/
