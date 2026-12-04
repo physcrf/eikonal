@@ -170,7 +170,8 @@ XR1/XR1-review 与四份已清空路线图）在 `archive/2026-11-archive-batch5
 2026-12 的 AE1/AS1/AT1/IM2/MG1/PJ1/SF1/SM1/SP1 在
 `archive/2026-12-archive-batch.tar.gz`；2026-12-04 归档的
 B/C/E/F/G/H/I 与 B5 审计在 `archive/2026-12-archive-batch2.tar.gz`，
-E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive 下可读。更早的 EP1/RP1/GS1/ST1/LV1、Q1 与
+E4 系统合并审计与 H2–H4 决策记录在
+`archive/2026-12-archive-decisions.tar.gz`。更早的 EP1/RP1/GS1/ST1/LV1、Q1 与
 DI1/TD1/ER1/GB1/PB1 在 `archive/2026-11-archive-batch3.tar.gz`，
 LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`，
 0.1.0–0.4.1 发布说明在 `archive/2026-11-archive-releases-0.1-0.2.tar.gz` 与
@@ -192,15 +193,15 @@ LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`�
 
 B5 supervisor 审计（打包）、E4 系统合并审计与 H2–H4 决策记录已移入
 [archive/](archive/README.md)：前者在
-[2026-12-archive-batch2.tar.gz](archive/2026-12-archive-batch2.tar.gz)，后两者作为
-决定记录保留可读。
+[2026-12-archive-batch2.tar.gz](archive/2026-12-archive-batch2.tar.gz)，后两者在
+[2026-12-archive-decisions.tar.gz](archive/2026-12-archive-decisions.tar.gz)。
 
 ## 归档与历史
 
 | 位置 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | [archive/README.md](archive/README.md) | 已完成计划的索引；旧计划文档打包在 [2026-11-archive-docs.tar.gz](archive/2026-11-archive-docs.tar.gz)，迁移任务另有独立包 | archive |
-| [history/README.md](history/README.md) | 逐日进度/验证日志与更早材料的索引；2026-11 验证/收口记录在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与 [history/2026-11-completed-work.md](history/2026-11-completed-work.md)，更早打包在 [2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz) | archive |
+| [history/README.md](history/README.md) | 逐日进度/验证日志与更早材料的索引；2026-11 验证/收口记录在 [history/2026-11-verification-log.md](history/2026-12-history-frozen.tar.gz) 与 [history/2026-11-completed-work.md](history/2026-12-history-frozen.tar.gz)，更早打包在 [2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz) | archive |
 | [reference/README.md](reference/README.md) | 增量解析论文等只读参考；源码打包在 [2026-11-reference-materials.tar.gz](reference/2026-11-reference-materials.tar.gz) | archive |
 | [releases/README.md](releases/README.md) | 0.8.0 / 0.4.1 / 0.4.0 / 0.3.1 / 0.3.0 发布说明索引；0.1.0–0.4.1 打包在 [2026-11-archive-releases-0.1-0.2.tar.gz](archive/2026-11-archive-releases-0.1-0.2.tar.gz) 与 [2026-11-archive-releases-0.3-0.4.tar.gz](archive/2026-11-archive-releases-0.3-0.4.tar.gz) | archive |
 

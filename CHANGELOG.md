@@ -7,10 +7,11 @@
 
 - **大规模文档归档 batch2（2026-12-04）**：收敛线 B/C/E/F/G/H/I 七份已完成任务文件与
   B5 supervisor 审计打包进 `documentation/archive/2026-12-archive-batch2.tar.gz`
-  （8 份，包内与 HEAD 逐字节一致）；E4 系统合并审计与 H2–H4 决策记录移入 archive
-  保持可读。`tasks/` 队列只剩 A/D；主索引、roadmap、tasks/README、archive 索引与
-  跨仓链接同步。`image.md` 暂留（规划稿但被 rich-text/status 引用），harness 的
-  `docs/history/` 已是归档且被 29 处现行文档引用，不打包。
+  （8 份，包内与 HEAD 逐字节一致）；E4 系统合并审计与 H2–H4 决策记录打包进
+  `documentation/archive/2026-12-archive-decisions.tar.gz`。`tasks/` 队列只剩 A/D；主索引、roadmap、tasks/README、archive 索引与
+  跨仓链接同步。`image.md` 暂留（规划稿但被 rich-text/status 引用）；harness
+  `docs/history/` 的 30 份迁移历史压缩为
+  `2026-12-harness-history.tar.gz`，现行文档链接改指包。
 - **会话落盘不再写 `chats.lisp`（2026-12-04）**：`chat-store-save` 只写
   `chats/<工作区>/<id>.lisp` 与 `workspace.sexp`；退出不再镜像旧版单文件。
   旧 `chats.lisp` 仍能读（旧安装的迁移入口），但不会再被创建或覆盖，删掉后

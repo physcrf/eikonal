@@ -112,7 +112,7 @@
 > LM1/MI1/UD1/refoundation/decisions/document-migration 继续可读。
 > **2026-12-04（大规模归档 batch2）**：B/C/E/F/G/H/I 七份已完成任务文件与
 > B5 supervisor 审计打进 `2026-12-archive-batch2.tar.gz`；E4 系统合并审计与
-> H2–H4 决策记录移入本目录保持可读；`tasks/` 队列只剩 A/D，主索引、
+> H2–H4 决策记录打进 `2026-12-archive-decisions.tar.gz`；`tasks/` 队列只剩 A/D，主索引、
 > roadmap、tasks/README、CHANGELOG 与跨仓链接同步。
 
 
@@ -329,7 +329,8 @@ document-first 迁移的索引与压缩包仍单独保留：
 
 > 7 份任务文件与 B5 supervisor 审计在
 > [2026-12-archive-batch2.tar.gz](2026-12-archive-batch2.tar.gz) 内；
-> E4 系统合并审计与 H2–H4 决策记录作为决定记录留在本目录，直接可读。
+> E4 系统合并审计与 H2–H4 决策记录在
+> [2026-12-archive-decisions.tar.gz](2026-12-archive-decisions.tar.gz) 内。
 
 | 文档 | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
@@ -341,8 +342,8 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [2026-12-H-scope-product.md](2026-12-archive-batch2.tar.gz) | H 范围与产品决策（H1–H6）：1.0 口径、harness 形态、安全模型、runbook、唯一验收场景 | H1–H6 全部落地；H2–H4 由作者拍板 | [../roadmap.md](../roadmap.md)、[../permissions.md](../permissions.md)、[../runbook.md](../runbook.md) |
 | [2026-12-I-dedup-single-source.md](2026-12-archive-batch2.tar.gz) | I 去重与单一事实源（I1–I12）：同名工具/文档/构建入口收口 | I1–I12 完成 | [../architecture.md](../architecture.md)、[../package-index.md](../package-index.md) |
 | [2026-12-B5-supervisor-audit.md](2026-12-archive-batch2.tar.gz) | B5 审计：回合/进程执行体的登记、停法、restart 与演练；决策不 force-kill turn | B5 完成；审计底稿，现行行为以代码与 status 为准 | [../status.md](../status.md)、[../permissions.md](../permissions.md) |
-| [2026-12-E4-system-merge-audit.md](2026-12-E4-system-merge-audit.md) | E4 决策记录：48 系统/editor 10 桶的事实，为什么 1.0 不做 34→~12 整体合并 | 决定已计入 E 线；保留可读，避免以后重复论证 | [../systems.md](../systems.md)、[../roadmap.md](../roadmap.md) |
-| [2026-12-H2-H4-decisions-needed.md](2026-12-H2-H4-decisions-needed.md) | H2–H4 决策 brief 与作者勾选：1.0 范围、harness 形态、安全模型 | 已决定；保留选项与理由供回溯 | [../permissions.md](../permissions.md)、[../runbook.md](../runbook.md)、[../roadmap.md](../roadmap.md) |
+| [2026-12-E4-system-merge-audit.md](2026-12-archive-decisions.tar.gz) | E4 决策记录：48 系统/editor 10 桶的事实，为什么 1.0 不做 34→~12 整体合并 | 决定已计入 E 线；打包保留，避免以后重复论证 | [../systems.md](../systems.md)、[../roadmap.md](../roadmap.md) |
+| [2026-12-H2-H4-decisions-needed.md](2026-12-archive-decisions.tar.gz) | H2–H4 决策 brief 与作者勾选：1.0 范围、harness 形态、安全模型 | 已决定；打包保留选项与理由供回溯 | [../permissions.md](../permissions.md)、[../runbook.md](../runbook.md)、[../roadmap.md](../roadmap.md) |
 
 ## 使用约定
 

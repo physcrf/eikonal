@@ -15,7 +15,7 @@
 > 命令输出为准，不在本文抄写。最后核对是**文档**的日期，不等于 `make test` 的
 > 运行日期。
 > **本文是状态的唯一事实源**：能力矩阵、已知缺口、当前验证结果只在这里维护；
-> 逐日验证记录在 [history/2026-11-verification-log.md](history/2026-11-verification-log.md)，
+> 逐日验证记录在 [history/2026-11-verification-log.md](history/2026-12-history-frozen.tar.gz)，
 > 2026-11-27 及以前的收口细节见 [CHANGELOG.md](../CHANGELOG.md)、
 > [releases/README.md](releases/README.md) 与 [archive/README.md](archive/README.md)。
 > 代码基线：最近发布 tag `v0.8.0`（核心 `0.8.0`；发布时九个同级包同版，含已并入
@@ -155,11 +155,11 @@ make style                              # 可选：代码风格
   `CHECK-ALL-OK`（历史）；GT1 之后改跑 `make test`。
 - 旧 151 项门禁在 2026-11-22 收口时为 146/146；2026-11-23 的 151/151 是收缩前最后一
   次全量，数字与命令都只作为历史记录。逐日验证见
-  [history/2026-11-verification-log.md](history/2026-11-verification-log.md) 与
+  [history/2026-11-verification-log.md](history/2026-12-history-frozen.tar.gz) 与
   [CHANGELOG.md](../CHANGELOG.md)。
 
 逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
-[history/2026-11-verification-log.md](history/2026-11-verification-log.md)；
+[history/2026-11-verification-log.md](history/2026-12-history-frozen.tar.gz)；
 2026-11-01 及以前见
 [history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)。
 
@@ -248,7 +248,7 @@ harness / 同级包，而不是先怀疑编辑器。
 - **DS1 / WB1 / UD1 已收口（2026-11-05～10）**：document 节点树是唯一存储；词边界
   `next-word-boundary` 统一 C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS`（中文按字、
   emoji 不拆簇）；`.md` / `.eikon` 同一套 document 模型；G6 起 `.md` 的字节保真由 source 模式承担，document 模式规范写回。收口记录见
-  [history/2026-11-completed-work.md](history/2026-11-completed-work.md) 与三份 archive 文档。
+  [history/2026-11-completed-work.md](history/2026-12-history-frozen.tar.gz) 与三份 archive 文档。
   残余：树文档 IME/搜索已有单测；视觉基线随 chip 重建；C2 的两条预算
   （1MB 单行 \~100ms/+7MB、20k 行 C-右 \~7ms/+5MB）在 `check-perf-budget`。
 - **主编辑区**的 txt/md/eik 默认走 `document-surface-pane`；line view 保留为

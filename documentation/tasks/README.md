@@ -14,7 +14,7 @@
 > 见 §1；2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
-> [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/history/action-space-modes-plan.md)。
+> [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)。
 
 ## 0. 任务状态与规则
 
@@ -58,7 +58,7 @@ E4 系统合并审计与 H2–H4 决策记录在 archive 下保持可读，索�
 
 **共同不做**：远程/MCP 接入、完整 REPL/交互式 debugger、in-image 回滚（理由见
 各文 §2；架构口径见 [../architecture.md](../architecture.md) §1.2 与
-[../../../eikonal.harness/docs/history/platform-introspection-plan.md](../../../eikonal.harness/docs/history/platform-introspection-plan.md) §1.8）。
+[../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz) §1.8）。
 
 SF1 · 源码 form 的定位/查询/整块替换已完成（2026-12-01，A1）：`source-form-index`
 （注释/字符串/`#| |#`/`#;`/`#+` 夹具、`*read-eval*` 关）、
