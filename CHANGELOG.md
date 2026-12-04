@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **C5 第一片（2026-12-04）**：删除只被 umbrella 引用、boot 未挂载的
+  `native/sdk-protocol`、`native/ssh`、`native/ssh-helper-runtime`、
+  `native/subprocess-ssh`；`fs-ssh` 保留。harness **186→182 source / 162 tests**，
+  prod 830 文件/172,432 行；coverage、umbrella check、umbrella load 全过。
+  harness 提交 `b658287`。C5 的 182→~100 大头未做。
 - **C3 完成（2026-12-04）**：handler-case 清单刷新为 561 站点
   （restart 17 / resignal 248 / codec 92 / isolation 138 / cleanup 64 / test 2 /
   review 0）；两个 review 站点补 cleanup 标注，删两条失效 testkit 注解。

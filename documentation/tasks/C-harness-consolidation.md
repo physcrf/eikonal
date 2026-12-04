@@ -1,6 +1,6 @@
 # C · Harness 收口（P1）
 
-> 状态：**in-progress**（2026-12-04；C2、C3、C4、C6、C7 完成；C1、C5 未开工）。
+> 状态：**in-progress**（2026-12-04；C2/C3/C4/C6/C7 完成；C5 第一片；C1 未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§C。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -27,8 +27,8 @@
       条件根/错误码外投影沿用现有协议，未新增裸站点。
 - [x] C4 mixin 收尾：所有 `setf service-disposers` 收进 service API；
       `deactivate` 失败收集统一；顺序/失败测试齐全。
-- [ ] C5 系统合并：186 → ~100；合并 test/umbrella/无消费者模块；删
-      `sdk-protocol`、未挂载 ssh 等；继续生成伞表。
+- [ ] C5 系统合并：186 → ~100；已删 `sdk-protocol`、未挂载 ssh 家族
+      （186→182，第一片）；test/umbrella/无消费者模块的合并待做。
 - [x] C6 文档对齐：README/architecture 的 gate 措辞改成 probe/evidence；
       未发现「没有流式」的过时断言。
 - [x] C7 全量套件继续当证据：166/166、25,643 项保留；不叫 gate、不阻断提交。
@@ -119,3 +119,19 @@ agent-loop/workflow/jobs/sdk 各层检查点、合作式边界（不抢占纯 Li
   没有新增；清单只把边界分类，不改运行时代码。
 
 **边界**：没有减少 `handler-case` 数量；「裸」按「未分类、需人工 review」= 0 收口。
+
+## 10. 结果（2026-12-04，C5 第一片）
+
+删掉 4 个**只被 umbrella 引用、boot 驱动没有挂载**的系统：
+
+- `native/sdk-protocol`（49 行级 transport）；
+- `native/ssh`、`native/ssh-helper-runtime`、`native/subprocess-ssh`；
+- `fs-ssh` 保留（没有证据说它未挂载）。
+
+`tools/stats.py`：**182 source / 162 tests**（原 186/166），prod 830 文件 /
+172,432 行。`eikonal.harness.asd` 的对应依赖删除；`tools/generate-umbrellas.py
+--check`、`tools/check-asd-coverage.py`、`asdf:load-system "eikonal.harness"`
+均通过。harness 提交 `b658287`。
+
+**C5 仍未做**：182→~100 的大头（test/umbrella 合并、无消费者模块、`mcp-client`/
+`tool-cordis` 等）没有动；本轮只是删了明确未挂载的 4 个。
