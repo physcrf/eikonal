@@ -1,6 +1,6 @@
 # 命令层：用户命令、内部命令与公共函数
 
-> 状态：current；最后核对：2026-12-01（SM1：smex 并入 core；补 LR17 `lisp-indent-line`、2026-11-29 字号写回后的命令对照）。核心迁移完成（`DEFINE-COMMAND` 默认
+> 状态：current；最后核对：2026-12-04（复核 `:agent-callable` 计数；SM1：smex 并入 core；补 LR17 `lisp-indent-line`、2026-11-29 字号写回后的命令对照）。核心迁移完成（`DEFINE-COMMAND` 默认
 > `:internal`、核心 legacy 清零）；其余包按同一约定迁移。
 > 相关实现：[command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
 > [smex.lisp](../code/smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
@@ -235,7 +235,7 @@ fail-closed、M-x 与运行时同一条 `execute-frame-command` 路径、撤销�
 
 - 核心 legacy 已清零；Markdown / image / rich-text / math 包的命令也已迁到用户层；
 - 其余包仍要按同一约定（`define-user-command` / `define-internal-command`）迁移；
-- 17 个命令声明了 agent 可调用的元数据（原 `check-command-contract` 当时固定断言 14 条，审计已退役）；
+- 41 个用户命令声明了 agent 可调用的元数据（39 个 `:yes` + 2 个 `:conditional`；2026-12-04 扫描。原 `check-command-contract` 固定断言 14 条，审计已退役）；
   其余用户命令保持 fail-closed，
   要放开就在命令定义处加声明（不是改核心表）；
 - `DEFINE-MODE :keys` 还没有强制用户命令校验；

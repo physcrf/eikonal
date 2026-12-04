@@ -23,7 +23,7 @@
 | `eikonal.fold`（`code/fold/`） | 折叠机制：`fold-state` 展开状态与 `fold-group-adjacent` 相邻分组；纯 CL，核心系统 |
 | `eikonal.chat.harness`（`code/chat/harness/`） | 把隔壁 harness 同进程接成后端（可选） |
 | `eikonal.editor` 的 `chat/` | 窗格、输入框、状态行、命令表、渲染 |
-| `eikonal.api` | 导出 `message-node` / `chat-session-document` / Markdown codec |
+| `eikonal.chat` 的公开面 | 导出 `message-node` / `chat-session-document` / Markdown codec（`chat-session-markdown` 等）；`eikonal.api` 自 PB1 起不再包含 chat |
 
 `eikonal.chat` 不认识 CLIM，也不认识 harness；后端在加载时自己登记。
 
