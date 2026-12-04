@@ -3,7 +3,7 @@
 > 2026-11-24：当前 `check-formula-nodes` 46 项、`check-formula-input` 349 项。
 > 下面各阶段记的 18/24/39 是写作当时的数字，保留为历史。
 
-> 状态：design；最后核对：2026-11-30（§1「现在」按 MI1/object-edit 现状核对；MC1 关联见下；vbox 已删除）；
+> 状态：design；最后核对：2026-12-04（审计状态复核；§1「现在」按 MI1/object-edit 现状核对；MC1 关联见下；vbox 已删除）；
 > UD1 路径位置已落地；§2.3、§3.5 与测试条数按代码核对）。
 > 相关：[status.md](status.md) §3.1「直接编辑的下一层」、
 > [迁移期规划（归档）](archive/2026-10-document-migration.md) 的 K1/L5、
@@ -310,8 +310,8 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
 
 - **K1d 已落地**（§3.8）：`document-object-edit` 只服务「没有 session 的预览/测试」
   与缺包对象；核心命令层不再挂 object-edit 闭包，普通缓冲区里的公式结构编辑走节点
-  写路径。审计：`check-document-bypass` 断言 `code/gui/**` 里 0 处
-  `note-document-object-edit`。
+  写路径。原 `check-document-bypass` 曾断言 `code/gui/**` 里 0 处 `note-document-object-edit`；
+  该审计已随 2026-11-23 收缩退役，当前仍为 0（2026-12-04 复核）。
 - **K1c-2b 第 2 步已落地**（§3.9–3.11）：子式盒带 `BOX-SOURCE`、版面接住子盒树、
   子盒命中原语都在。剩下的「断行时把子式当独立单元（L5）」**单列**，不在 LM1 范围；
   L5 后来已实现（断点单元/core 接缝/piece 点击/raster 验证），不再按整盒断行；

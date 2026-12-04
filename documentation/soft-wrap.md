@@ -1,7 +1,7 @@
 # 软换行：断行机会在布局层，不在 document（C1 设计）
 
 > 状态：design（第一/第二切片 + 视觉行命令 `C-a` / `C-e` / `C-k` 已落地；CJK 禁则已落地）。
-> 最后核对：2026-11-30（`*document-surface-line-break*` 是开关，`layout-line-break` 只是缓存指纹）。
+> 最后核对：2026-12-04（审计状态复核；`*document-surface-line-break*` 是开关，`layout-line-break` 只是缓存指纹）。
 > 上位：[document-contract.md §6](document-contract.md)（「一行 = 一个节点」是**永久
 > 边界**）、[status.md §3.1](status.md)。
 > 任务：[Q1](archive/2026-11-archive-batch3.tar.gz) Q1-C1。
@@ -17,7 +17,7 @@ document 的存储、位置与事务，也不会让 `C-a`/`C-e`/`↑`/`↓`/isea
 
 | 层 | 现在怎么做的 | 出处 |
 | :--- | :--- | :--- |
-| document | 每个源码行投影成一个 `line-break` 节点收尾；长行仍是一个 TEXT-RUN | `code/base/text-document-edit.lisp`、`check-document-bypass`（400 字符一行仍一个节点） |
+| document | 每个源码行投影成一个 `line-break` 节点收尾；长行仍是一个 TEXT-RUN | `code/base/text-document-edit.lisp`、原 `check-document-bypass`（已退役；400 字符一行仍一个节点，2026-12-04 复核） |
 | 排版 | `typeset-document` 按节点切段，段内按宽度断行（`:greedy` / `:optimal`），几何落在 `line-box` | `code/typesetting/engine-document.lisp`、`check-typesetting-parity` |
 | view | 每窗 `*document-surface-line-break*`（默认 `:greedy`）与滚动/光标；`layout-line-break` 槽只是版面缓存指纹 | `code/gui/clim-esa/document-surface.lisp`、`document-surface-layout.lisp` |
 | 命令 | 视觉行映射（上下移动、行首行尾、C-k 杀一折）在 surface 里按 layout 行算 | `code/gui/clim-esa/document-surface-motion.lisp`、`document-surface-hit-test.lisp`、`document-editor-kill.lisp` |

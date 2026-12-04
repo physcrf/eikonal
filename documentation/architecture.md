@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-12-03（验证口径）；实现核对仍为 2026-11-30（LR3 backend、LR14–LR18 布局、LR17 lisp 缩进、CR1 局部重画与 GF1 字形回退后的现行实现核对）。
+> 状态：current；最后核对：2026-12-04（归档/包边界/系统计数复核；验证口径 2026-12-03）；实现核对仍为 2026-11-30（LR3 backend、LR14–LR18 布局、LR17 lisp 缩进、CR1 局部重画与 GF1 字形回退后的现行实现核对）。
 
 > 2026-12-03。§1.4 明确**不设门禁**：本地检查是按需探针，不阻断提交，也不当验收
 > 证据（见 [no-gates.md](no-gates.md)）。
@@ -45,7 +45,7 @@ eikonal 是作者的个人工作室/工作台，不是要长成 Emacs 的对外�
 Lisp 对象图（Emacs 是文本）、agent 是原生居民（每个目录/文件一条会话）、自省同时覆盖
 文档与运行时。能力边界仍见 1.2；编辑面骨架见 [2026-11-roadmap.md](archive/2026-11-archive-batch5.tar.gz)；原平台路线见
 [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 起降级为个人排序参考）；
-agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-plan.md`。
+agent 侧的自省规划见 eikonal.harness 的 `docs/history/2026-12-harness-history.tar.gz`（`platform-introspection-plan.md`）。
 
 **对外承诺的前提（2026-11-07）**：只有出现第二个用户或第二个维护者，才谈 API 冻结、
 第三方包、公开文档与生态。在那之前，「平台 / L3 / 生态」不作为目标，也不作为验收口径；
@@ -87,8 +87,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
    image 里求值；这是明确的例外，不是把语言支持搬回核心。
 2. **公共 API 是包契约**：新包依赖 `eikonal.api`，document 节点协议可直接依赖
    `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 这类内部符号；
-   清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown / math / image /
-   eikon / pdf / ebib / latex）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
+   清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown / math / eikon / pdf / ebib / latex；image 自 MG1 起随
+eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
    （`code/rich-text/`、`code/smex/`），直接依赖 editor.base / clim；`eikonal.lisp-mode`
    也随核心，不走包清单。
 3. **Document 是唯一编辑契约与语义真相**：所有内容修改走 document 事务；正文、对象、
@@ -164,7 +164,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
   eikonal.chat / eikonal.chat.harness   聊天模型与可选后端
   eikonal.package + eikonal.api         归档/依赖/安装 + 运行时发现/生命周期 + 公共 API
   eikonal.theme                         命名 face 与可加载主题
-  eikonal.math / image / markdown       可选包（同级 checkout）
+  eikonal.math / markdown               可选包（同级 checkout；image 随 eikon）
   eikonal.rich-text                     核心内容样式系统
   eikonal.math.typesetting              math 包私有的 TeX 数学排版引擎
   eikonal.project                       ASDF 图/文件元数据查询（开发工具，按需加载）
@@ -175,7 +175,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 
 依赖方向只有一个：上层依赖下层。`eikonal.editor` 不依赖 `eikonal.package`；包 UI
 在运行时按需加载包系统，核心镜像里没有包也能构建。`eikonal.api` 是**公共边界层**
-（facade）：依赖 editor 与 package，反向不成立。
+（facade）：依赖 base / document / theme / package（PB1 后不含 editor / chat），
+反向不成立。
 
 **注意：聊天模型是应用层依赖。** `eikonal.editor` 依赖 `eikonal.chat`（会话、消息、
 锚点在 GUI 里用），但 `eikonal.editor.base` 不再依赖它：文本窗格、命令表、renderer
@@ -196,7 +197,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | 宿主 Lisp | `eikonal.lisp-mode` | `.lisp` / `.asd` 模式、reader、`in-package` 跟踪、eval-defun 边界、font-lock/结构高亮、`mode-indent-line` 缩进；核心自带，不走包清单 |
 | GUI | `eikonal.editor.base`、`eikonal.editor` | document surface、布局（`frame-layout` 宽度模型 + `relayout-frame` 唯一入口）、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
-| 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/image/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包 |
+| 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包（image 随 eikon） |
 | 主题 | `eikonal.theme` | face 与主题 |
 | 排版 | `eikonal.typesetting` | 文本盒模型、度量、断行、索引、查询（不依赖 CLIM） |
 | 排版绘制 | `eikonal.typesetting.clim` | CLIM 后端：`clim-metrics`、样式上下文、`render-text`、`paint-typeset-layout`、行内对象与块框；GUI 与导出共用，不依赖 editor |
@@ -204,7 +205,7 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/platform-introspection-pla
 | 数学排版 | `eikonal.math` 的 `typesetting/` 模块 | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
 | 工具 | `eikonal.project` | ASDF 图 + 文件元数据（文件头/包/顶层定义）的按需查询面；开发工具，不参与运行时分层，第一次查询时才加载 |
 
-逐系统的依赖边（33 个系统，含 `eikonal.editor/*` 子系统与 `eikonal.project`）由 `make systems` 从
+逐系统的依赖边（含 `eikonal.editor/*` 子系统与 `eikonal.project`）由 `make systems` 从
 `.asd` 生成：[systems.md](systems.md)。`make docs` 会检查这一页与 `.asd` 一致；
 不要在本文手抄系统清单——它是投影，不是真源。
 

@@ -1,6 +1,6 @@
 # Document 契约（目标 A → D）
 
-> 状态：current；最后核对：2026-11-30（PB1 拆分后的路径、T7 退役与 LR/BF1 后的写路径复核；
+> 状态：current；最后核对：2026-12-04（审计路径与旁路表复核；PB1 拆分后的路径、T7 退役与 LR/BF1 后的写路径复核；
 > run 内编辑归 document 层；DS1 P4 收口内容不变）。
 > **目标 D（当前实现）**：document 节点树是唯一存储；纯文本是只有 `text-run` /
 > `line-break` 的退化 document（`text-buffer`），对象页面/Markdown 是 tree document。
@@ -62,16 +62,18 @@ buffer→document 的适配层。
      写的是 document 协议。
 
    原 `dev/audits/check-command-layer.lisp` 的 T7 静态扫描已随 2026-11-23 审计收缩退役；
-   运行时旁路由 `dev/audits/check-document-bypass.lisp` 覆盖，新增 raw 写仍必须在这里
-   登记并写理由。读盘不再走 raw 写：`fill-text-buffer-from-stream` 在一个 document
+   运行时跨文档/事务边界由 `dev/checks/check-document-transaction.lisp` 覆盖（GT1 起）；
+   原 `dev/audits/check-document-bypass.lisp` 的逐条旁路断言已随 2026-11-23 审计收缩退役，
+   新增 raw 写仍必须在这里登记并写理由。读盘不再走 raw 写：`fill-text-buffer-from-stream` 在一个 document
    事务里整体替换并清历史。
 5. **raw 写要标记。** 新增的临时 raw 写用带 `RAW-WRITE` 的注释标出（中英文件都可，
    后面写原因）；静态白名单扫描已退役，靠 review 与运行时断言兜底。
 
 ### 2.6 旁路表（每条都有审计）
 
-`dev/audits/check-document-bypass.lisp` 把「不是用户正文写」但会改 document 的路径
-逐条钉住；原 `check-command-layer` 的 T7 静态白名单已退役。
+原 `dev/audits/check-document-bypass.lisp` 曾把「不是用户正文写」但会改 document 的路径
+逐条钉住；它已随 2026-11-23 审计收缩退役。跨文档/事务边界现由
+`dev/checks/check-document-transaction.lisp` 覆盖，其余旁路靠 review。
 
 | 旁路 | 在哪 | 分类 | 审计断言 |
 | :--- | :--- | :--- | :--- |
@@ -93,10 +95,10 @@ raw 写」升级成「静态扫 + 运行时逐条数事务」。
 
 | # | 写路径 | 入口 | 是否事务 | 运行时断言 |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | 命令内的编辑 | `session-edit` / `call-with-document-command-transaction` | 是（一条命令一个事务、一个撤销条目） | `check-document-bypass` / `check-document-transaction`：revision +1、undo +1、通知 1 次 |
+| 1 | 命令内的编辑 | `session-edit` / `call-with-document-command-transaction` | 是（一条命令一个事务、一个撤销条目） | `check-document-transaction`：revision +1、undo +1、通知 1 次（原 `check-document-bypass` 已删） |
 | 2 | 命令外直接写 | `document-insert` / `-delete` / `-replace` | 是（自己开事务） | 同上 |
 | 3 | 注解写入 | `document-add-annotation` / `document-clear-annotations` | 是 | 同上（`simple-document` 上 revision 也 +1） |
-| 4 | 跨 document 写 | 在别的文档事务开着时 | **拒绝**（`document-transaction-error`，永久边界） | `check-document-bypass`：B 的正文与 revision 都不动、A 的 revision 不动 |
+| 4 | 跨 document 写 | 在别的文档事务开着时 | **拒绝**（`document-transaction-error`，永久边界） | `check-document-transaction`：B 的正文与 revision 都不动、A 的 revision 不动 |
 | 5 | 公式结构编辑 | `NOTE-DOCUMENT-OBJECT-EDIT`（原地 object-edit，`WITH-FORMULA-EDIT`） | 是（命令事务内的对象编辑）；presentation replace / `formula-replace-in-document` 仍走 `session-edit :insert-object` 换节点 | `check-formula-nodes` / `check-formula-undo`（包仓库） |
 | 6 | 公式打字（原地 object-edit） | `NOTE-DOCUMENT-OBJECT-EDIT`（revert/redo 闭包，`:key` 合并，可带 `:node-index`） | 是（命令事务内的对象编辑）；**不是**节点写路径 | `check-formula-inline` / `check-formula-undo`（包仓库） |
 | 7 | 测试与探针直接改 buffer | `check-*` 里的 `fill-text-buffer-from-stream` 等 | 否（读入不算编辑） | 各审计自己清历史（`document-clear-undo-history`） |
@@ -141,7 +143,7 @@ object-edit；换节点只保留给 presentation replace / `formula-replace-in-d
 - 位置：`(line,column) ↔ document-position` 双向换算（text-buffer）。
 
 覆盖：document tests（text 存储）、`check-document-model` /
-`check-document-paths`（节点/位置/事务）、`check-document-bypass`（跨文档/直接编辑）。
+`check-document-paths`（节点/位置/事务）、`check-document-transaction`（跨文档/事务边界；原 `check-document-bypass` 已删）。
 DS1 P1 的双 backend conformance 审计已在 P4 删除——没有第二个后端可对拍，同一组断言
 改为直接钉在当前实现上。
 
@@ -188,8 +190,8 @@ P4 收尾时删掉了 `code/base/undo.lisp`（旧撤销组、回放、第二套�
   position 级软换行（那是另立任务的大工程），把「一行 = 一个节点」写成永久边界。
   推论：`C-a`/`C-e`/`↑`/`↓`/isearch\` 这些按行工作的命令**不许**把「可视行」当成
   document 不变量；要软换行请走 surface 的视觉行映射，不要往 document 里塞
-  soft-break 节点。审计：`dev/audits/check-document-bypass.lisp` 断言 400 字符的
-  一行仍是一个节点，并核对本节仍写着「永久边界」。
+  soft-break 节点。原 `dev/audits/check-document-bypass.lisp` 曾断言 400 字符的一行仍是一个节点；
+  该审计已随 2026-11-23 审计收缩退役，这条永久边界保留为评审约定。
 - 不做 CRDT / 协同编辑。
 - 不做跨缓冲区原子编辑。
 - \~\~不做「没有 conformance、没有基准」的大爆炸切换：G1 之前不开 G2，G2 之前不删

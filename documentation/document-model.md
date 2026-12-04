@@ -1,6 +1,6 @@
 # 文档模型（Document Model）
 
-> 状态：current；最后核对：2026-11-30（LR10 caret setter、LR11 注解投影、LR12 行索引 freshness、BF1 空块/swap-node 后复核；
+> 状态：current；最后核对：2026-12-04（审计路径按 dev/checks 复核；LR10 caret setter、LR11 注解投影、LR12 行索引 freshness、BF1 空块/swap-node 后复核；
 > DS1 P4 后的编辑面收口：run 内编辑下沉到 document 层、注解随编辑平移、粘贴与注解同事务；
 > 节点树仍是唯一存储）。
 
@@ -18,7 +18,7 @@
 > （永久边界）。
 > 本文是目标模型 + 当前落地的说明；能力状态见 [status.md](status.md)，
 > 架构分层见 [architecture.md](architecture.md)。审计结论以
-> `dev/audits/check-document-*.lisp` 的输出为准。
+> `dev/checks/check-document-*.lisp` 的输出为准。
 
 ## 0. 一句话
 
@@ -252,7 +252,7 @@ revision。事务里的编辑在提交前 revision 不动，用 revision 当绘�
 `document-window` 的自动重画 tick 用 epoch（2026-11-10，Q2-A2）：命令体里的事务内
 编辑也要跟随。原 `check-document-window` 的回归检查已随 2026-11-23 门禁收缩退役。
 
-**执行**：`dev/audits/revision-keys.sexp` 是 `code/` 里 `document-revision` 使用点的
+**执行**：`dev/probes/revision-keys.sexp` 是 `code/` 里 `document-revision` 使用点的
 分类表（`:rev` / `:epoch` / `:test`）。`check-revision-keys` 已于 2026-11-23 随门禁收缩
 退役，不再强制新增使用点登记。
 **它不覆盖后两个对象计数**：对象编辑的失效由排版/公式审计
