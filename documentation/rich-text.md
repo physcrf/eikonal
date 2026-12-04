@@ -1,6 +1,6 @@
 # 富文本框架（decorations / segment / 行内对象）
 
-> 状态：current；最后核对：2026-11-30（旧富文本审计退役后的覆盖范围；显示层仍是 document surface + typeset）。
+> 状态：current；最后核对：2026-12-04（文件路径按 buffer-storage/typesetting.clim 复核；旧富文本审计退役后的覆盖范围不变）。
 
 > 2026-10-25。本文只讲**框架**：一行之内多种样式、嵌入任意对象所需的接口。
 > 某种标记语言的解析、某一种公式的排版、某一类图片的加载都属于扩展，不属于框架。
@@ -39,7 +39,7 @@ text-buffer / document  一行 = 节点序列（节点可以是字符 run、断�
 
 ### 2.1 内容：item + decorations
 
-`code/base/decorations.lisp`
+`code/buffer/decorations.lisp`
 
 - item 是 buffer 行里的内容（text-buffer 里是 text-run / line-break / inline-object）；
   编辑命令按 item 移动/删除，所以一个「行内对象」在光标看来
@@ -55,8 +55,8 @@ text-buffer / document  一行 = 节点序列（节点可以是字符 run、断�
 
 ### 2.2 显示：annotation → typeset 盒 / 行
 
-`code/base/text-document-edit.lisp`、`code/gui/clim-esa/base/renderer.lisp`、
-`code/typesetting/engine-*.lisp`、`code/gui/clim-esa/base/typeset-paint.lisp`
+`code/buffer/storage/text-document-edit.lisp`、`code/gui/clim-esa/base/renderer.lisp`、
+`code/typesetting/engine-*.lisp`、`code/typesetting/clim/paint-boxes.lisp`
 
 - buffer 里的 decoration 经 `document-annotations` 投影成 **annotation**：端点从
   （行, 列）换成 document position，区间随编辑移动；同一位置仍是**新的覆盖旧的**。
