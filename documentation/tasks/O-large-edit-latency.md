@@ -1,15 +1,17 @@
 # O · 大文档中段编辑延迟（P0）
 
-> 状态：**design**（2026-12-04；规划完成，未开工）。
-> 来源：2026-12-04 对 40MB 中文大文档“可编辑”的复核。L 线按“打开/保存/不 OOM”
-> 判据 completed；本线补“中段键入”这条判据。
+> 状态：**completed**（2026-12-04；O0/O1 落地并复测，O2 条件项未做，O3/O4 未做，
+> 边界在 §8 写清）。来源：2026-12-04 对 40MB 中文大文档“可编辑”的复核。L 线按
+> “打开/保存/不 OOM”判据 completed；本线补“中段键入”这条判据。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
 > （不设门禁，检查是探针，不是关卡）。
 > 拥有文件（开窗时补）：
+> `eikonal/code/document/simple-document-edit.lisp`（run 内编辑的原地合并）、
 > `eikonal/code/base/document-session-tree.lisp`（顶层纯文本编辑路径）、
 > `eikonal/code/gui/clim-esa/document-surface-layout.lisp`（revision 全量重排入口）、
 > `eikonal/code/typesetting/engine-document.lisp`（段落缓存/key/克隆）、
-> `eikonal/dev/bench/`、`eikonal/documentation/{tasks/O-large-edit-latency,eikon-mode,typesetting,status}.md`。
+> `eikonal/dev/bench/`、`eikonal/dev/checks/check-document-model.lisp`、
+> `eikonal/documentation/{tasks/O-large-edit-latency,eikon-mode,typesetting,status}.md`。
 > **不要**碰 `eikonal.math`、page codec 等并发改动；开窗前先隔离。
 
 ## 1. 一句话
@@ -140,6 +142,52 @@ heading + 顶层字符串 + `:line`，不是 block 包裹的段落（见
 - **内存**：809MB/1GB 已接近上限；变快不能以增加缓存为代价。
 - **并发**：`eikonal.math`/page codec 可能同时在改；开窗前先隔离。
 
-## 8. 结果
+## 8. 结果（2026-12-04）
 
-（未开工；开窗后在这里写改动文件、命令、数字与遗留。）
+**改动**：
+
+- `code/document/simple-document-edit.lisp`：`%simple-insert-in-run` 增加普通纯文字
+  的**原地合并**分支——run 无属性、插入节点全是无属性 text-run 时，prefix + 插入 +
+  suffix 合成同一个 run，节点数不变；注解按合并规则平移（起点在插入点后移、终点
+  不动，语义与拆 run 时一致）。带属性/行内对象仍拆 prefix + NODES + suffix。
+  拆/合两条路径都记成对原 run 的一次 `:replace`，undo 仍一步还原。
+- `dev/checks/check-document-model.lisp`：改「run 内插入」断言为合并（节点数 1，
+  caret `(0,2)`；注解终点 `(0,6)`），新增「带属性仍拆」「行内对象仍拆」两条检查。
+- `dev/bench/eikon-large-edit-latency.lisp` + `make large-edit-latency`：O0 基准，
+  构造 40MB flat 页，测首排、第 0/700/末段中段键入 10 次并重排、顶层中段节点插入、
+  末尾追加；打印 `@@@ EIKON-LARGE-EDIT` 与逐次 `...-STROKE`。
+- `Makefile`：`large-edit-latency` 目标（`.PHONY` 已登记）。
+- 文档：本文件、`eikon-mode.md` §7、`typesetting.md` §5、`status.md` §3.1/§4 的
+  大文档编辑边界按实测改写；L 线 §14 的 5.04/2.54s 补上“O1 已修”指向。
+
+**实测**（SBCL 2.6 / 1GB 堆 / 固定度量 / 宽 800；42MB、1,400 段 × 10k 中文字、
+2,800 个顶层节点，惰性盒；`make large-edit-latency`）：
+
+| 场景 | O 线开工前 | O1 后（10 次键入） |
+| :--- | ---: | ---: |
+| 首排 | 5.05–5.18s | 5.34s（未动，L5 接受的边界） |
+| 第 0 段中段键入 + 重排 | 5.04s | p50 **99ms**，p95 175ms |
+| 第 700 段中段键入 + 重排 | 2.54s | p50 **114ms**，p95 242ms |
+| 最后段中段键入 + 重排 | 82ms | p50 **109ms**，p95 185ms |
+| 顶层中段插入 1 个 text-run | 3.81s | 2.95s（仍是结构插入，绝对 base 平移） |
+| 末尾追加 1 个 text-run | 50ms | 78ms |
+| 键入后顶层节点数 | 2800 → 2802（每键 +2） | **2800 → 2800**（不增） |
+
+- 中段键入 p50 从秒级降到 ~0.1s（24–50 倍）；p95 的 175–242ms 是**整页 28 万行盒
+  克隆 + GC 尖峰**（每键仍分配一份 layout；末尾追加 78ms 是同一底噪），不是缓存
+  miss——`nodes-stable-p=T`，段落 base 不再平移。p95 ≤150ms 的目标只在典型击键
+  （p50）达到，尖峰未达，如实记在这里。
+- **O2（条件）未做**：O1 合并后键入路径的 base 已稳定，稳定段身份 + line-box
+  delta remap 只对“结构性插入”（上表 2.95s）有用；需要 caret/hit-test 的
+  `NODE-INDEX`/`PATH` remap，风险高，本线不顺手做。结构性插入仍是秒级是已知边界。
+- **O3（真实页/GUI）未做**：仍只有合成 flat 页数字；没有 10–15MB 真实书页与离屏
+  frame 的键入测量，固定度量数字不能当 GUI 证明。
+- **O4（内存余量）只取到粗数**：首排 RSS 283MB，键入 10 次后 373/456/565MB，顶层
+  插入后回到 312MB（GC 回收旧 layout）；200 段 ensure 的 783–809MB 边界沿用 L7，
+  未重测，也未改 lazy 容量。
+- 验证：`make test` 382/0（含新断言）；`eikonal.document/tests`、`eikonal.eikon`
+  全套 17/17 PASS；`make typing-latency` 200k 行 20 次键入 6.35ms/次（≤50ms 断言，
+  buffer 合并路径不回退）。
+- **未做**：O2、O3、O4；没有真实 20MB/4MB 页的 before/after 对比数字（只跑了
+  200k 行 buffer 探针）。
+

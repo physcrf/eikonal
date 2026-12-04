@@ -194,34 +194,108 @@ position< 比较出错，所以写回前统一折一次。"
        (when (position< start end)
          (make-annotation start end (annotation-attributes annotation)))))))
 
+(defun %run-merge-insert-p (node nodes)
+  "NODE 与 NODES 都是无属性纯文字时可以原地合并成一个 run。
+
+合并只对普通正文成立：带属性（粗体/行内代码/源码区间）或行内对象的 run 仍按
+prefix + NODES + suffix 拆开，保留对象/属性的语义（O1，2026-12-04）。
+"
+  (and (typep node 'text-run)
+       (null (node-attributes node))
+       (plusp (length nodes))
+       (every (lambda (inserted)
+                (and (eq (node-kind inserted) :text)
+                     (null (node-attributes inserted))))
+              nodes)))
+
+(defun %run-merged-insert-text (nodes)
+  "NODES 的纯文字拼接（%RUN-MERGE-INSERT-P 为真时用）；NODES 是列表或向量。"
+  (with-output-to-string (out)
+    (map nil (lambda (node) (write-string (node-text node) out)) nodes)))
+
+(defun %run-merge-insert-endpoint (index offset inserted-length position advance)
+  "POSITION 在「往 INDEX 的 run 内 OFFSET 处并入 INSERTED-LENGTH 个字符」之后的位置。
+
+合并保持节点数不变，所以 run 之后的位置不移动；只有同一个 run 里 offset 之后的
+内容后移。ADVANCE 的语义与 %RUN-INSERT-ENDPOINT 相同：起点把插入内容算在外面，
+终点停在插入内容之前。
+"
+  (let ((position-index (document-position-index position))
+        (position-offset (document-position-offset position)))
+    (cond
+      ((/= position-index index) position)
+      ((< position-offset offset) position)
+      ((> position-offset offset)
+       (make-document-position position-index
+                               (+ position-offset inserted-length)))
+      (advance
+       (make-document-position position-index
+                               (+ position-offset inserted-length)))
+      (t position))))
+
+(defun %run-merge-insert-annotation (annotation index offset inserted-length)
+  "ANNOTATION 在 run 内原地并入文字之后的版本；完全被挤掉时 NIL。"
+  (let ((start (%run-merge-insert-endpoint index offset inserted-length
+                                           (annotation-start annotation) t))
+        (end (%run-merge-insert-endpoint index offset inserted-length
+                                         (annotation-end annotation) nil)))
+    (when (position< start end)
+      (make-annotation start end (annotation-attributes annotation)))))
+
 (defun %simple-insert-in-run (document index offset nodes)
   "Insert NODES inside the text run at INDEX (0 < OFFSET < run length).
 
-The run is sliced into prefix/suffix; the edit is recorded as one replace of the
-whole run, so undo restores the original single node (not a permanently split
-run).  Answers the position after the inserted nodes."
+A plain-text insertion into a plain run is merged back into that single run: the
+node count does not change, so paragraphs below keep their BASE and the
+paragraph cache still hits (O1, 2026-12-04).  Runs with attributes or inserted
+inline objects keep the prefix/NODES/suffix slicing.  Either way the edit is one
+replace of the whole run, so undo restores the original single node, and the
+answer is the position after the inserted text."
   (let* ((old (%simple-nodes document))
          (node (aref old index))
          (text (node-text node))
-         (attributes (node-attributes node))
-         (prefix (make-text-run (subseq text 0 offset) :attributes attributes))
-         (suffix (make-text-run (subseq text offset) :attributes attributes))
-         (replacement (concatenate 'vector (vector prefix) nodes (vector suffix)))
-         (count (length nodes)))
-    (with-document-edit (document)
-      (%simple-splice-at document index (1+ index) replacement)
-      (%remap-run-annotations
-       document
-       (lambda (annotation)
-         (%run-insert-annotation annotation index offset count)))
-      (document-note-edit
-       document
-       (make-document-edit :kind :replace
-                           :start index
-                           :end (1+ index)
-                           :nodes (coerce replacement 'list)
-                           :removed (list node)))
-      (make-document-position (+ index 1 count) 0))))
+         (attributes (node-attributes node)))
+    (if (%run-merge-insert-p node nodes)
+        (let* ((inserted (%run-merged-insert-text nodes))
+               (inserted-length (length inserted))
+               (merged (make-text-run
+                        (concatenate 'string
+                                     (subseq text 0 offset)
+                                     inserted
+                                     (subseq text offset)))))
+          (with-document-edit (document)
+            (%simple-splice-at document index (1+ index) (vector merged))
+            (%remap-run-annotations
+             document
+             (lambda (annotation)
+               (%run-merge-insert-annotation
+                annotation index offset inserted-length)))
+            (document-note-edit
+             document
+             (make-document-edit :kind :replace
+                                 :start index
+                                 :end (1+ index)
+                                 :nodes (list merged)
+                                 :removed (list node)))
+            (make-document-position index (+ offset inserted-length))))
+        (let* ((prefix (make-text-run (subseq text 0 offset) :attributes attributes))
+               (suffix (make-text-run (subseq text offset) :attributes attributes))
+               (replacement (concatenate 'vector (vector prefix) nodes (vector suffix)))
+               (count (length nodes)))
+          (with-document-edit (document)
+            (%simple-splice-at document index (1+ index) replacement)
+            (%remap-run-annotations
+             document
+             (lambda (annotation)
+               (%run-insert-annotation annotation index offset count)))
+            (document-note-edit
+             document
+             (make-document-edit :kind :replace
+                                 :start index
+                                 :end (1+ index)
+                                 :nodes (coerce replacement 'list)
+                                 :removed (list node)))
+            (make-document-position (+ index 1 count) 0))))))
 
 (defun %simple-delete-in-run (document index start-offset end-offset)
   "Delete a slice inside one text run and answer the deletion point.

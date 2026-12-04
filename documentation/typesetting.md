@@ -137,6 +137,12 @@ layout-line-range-for-node ; 节点占的行区间
   `@@@ EIKON-LARGE-CJK-LIFECYCLE`）；都不进 quick/full。
   恢复时用 metrics 协议的 `WITH-METRICS-ENVIRONMENT` 重新绑定 CLIM 样式流；小文档
   与更小的页面走原来的整份排版路径。
+- 段落内普通文字键入（O1，2026-12-04）：`SIMPLE-DOCUMENT` 把无属性纯文字的
+  run 内插入**原地合并**成一个 run（带属性/行内对象仍拆），顶层节点数不增，后续
+  段落的 base 不再平移；40MiB flat 页第 0/中/末段重排 p50 99/114/109ms（修前
+  5.04/2.54s），末尾 78ms，p95 175–242ms 是整页 28 万行盒克隆 + GC 尖峰。顶层
+  结构插入（新增节点）仍走绝对 base，实测 2.95s。复现：`make large-edit-latency`
+  （打印 `@@@ EIKON-LARGE-EDIT`，不进 make test）。
 - `layout-invalidate` 清段落缓存；节点变化靠 revision / edit-epoch 触发新 layout。
 
 ## 6. math 互操作

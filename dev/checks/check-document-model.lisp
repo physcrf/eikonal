@@ -270,15 +270,32 @@
   (eikonal.document:document-insert document (pos 0 0)
                                     (list (eikonal.document:make-text-run "Z")))
   (check "移除监听者后不再通知" (= calls 1))
-  ;; 2026-11-19：SIMPLE-DOCUMENT 现在接受 run 内部的位置（拆 run + 按 run 内规则
-  ;; 重映射注解），与 TEXT-DOCUMENT 同一份契约；越界才报边界错误。
-  (check "run 内插入拆成 prefix + 新节点 + suffix"
+  ;; 2026-11-19：SIMPLE-DOCUMENT 现在接受 run 内部的位置，与 TEXT-DOCUMENT
+  ;; 同一份契约；越界才报边界错误。2026-12-04（O1）：普通纯文字插入原地合并回
+  ;; 同一个 run，节点数不变；带属性/行内对象仍拆 prefix + 新节点 + suffix。
+  (check "run 内普通文字插入原地合并、不增节点"
          (let* ((split (eikonal.document:document-from-elements (list "ab")))
                 (after (eikonal.document:document-insert
                         split (pos 0 1)
                         (list (eikonal.document:make-text-run "!")))))
+           (and (eikonal.document:position= after (pos 0 2))
+                (string= (plain-of split) "a!b")
+                (= (eikonal.document:document-node-count split) 1))))
+  (check "run 内带插入属性的文字仍拆成 prefix + 新节点 + suffix"
+         (let* ((split (eikonal.document:document-from-elements (list "ab")))
+                (after (eikonal.document:document-insert
+                        split (pos 0 1)
+                        (list (eikonal.document:make-text-run
+                               "!" :attributes '(:weight :bold))))))
            (and (eikonal.document:position= after (pos 2 0))
                 (string= (plain-of split) "a!b")
+                (= (eikonal.document:document-node-count split) 3))))
+  (check "run 内插入行内对象仍拆开"
+         (let* ((split (eikonal.document:document-from-elements (list "ab")))
+                (after (eikonal.document:document-insert
+                        split (pos 0 1)
+                        (list (eikonal.document:make-inline-object 42)))))
+           (and (eikonal.document:position= after (pos 2 0))
                 (= (eikonal.document:document-node-count split) 3))))
   (check "run 内越界位置仍然报边界错误"
          (boundary-error-p (lambda ()
@@ -327,11 +344,11 @@
     (check "run 内插入：起点不动"
            (eikonal.document:position= (eikonal.document:annotation-start moved)
                                        (pos 0 1)))
-    ;; 插入把 run 拆成 "ab" / "XY" / "cdef"：原终点（offset 4）落到 suffix 的
-    ;; offset 2 —— 语义上仍在 "c" 之后、"d" 之前。
-    (check "run 内插入：终点落在拆出来的 suffix 里"
+    ;; 普通文字原地合并："abXYcdef" 里原终点（offset 4）仍在 "c" 之后、"d" 之前，
+    ;; 只是坐标随插入内容后移 2（O1，2026-12-04）。
+    (check "run 内插入：终点随合并后的 run 后移"
            (eikonal.document:position= (eikonal.document:annotation-end moved)
-                                       (pos 2 2)))
+                                       (pos 0 6)))
     (check "run 内插入：注解属性保留"
            (equal (eikonal.document:annotation-attributes moved) '(:ink :red)))))
 

@@ -47,8 +47,9 @@ K（knowledge 双向链接）已完成 B0–B7/B9 基线/B10；B8 生成块与 1
 明确未做。L（40MB 中文大文档）已完成 L0–L9（单段只读与首排 5.3s 正式接受）。
 N（knowledge 根基加固）是 2026-12-04 评估后的规划项，**design，未开工**：先把证据层、
 真实语料 smoke、RAG 前置、身份/rename、UI 边界收口；O（大文档中段编辑延迟）同日复核后
-新开，**design，未开工**：40MB flat 页中段键入重排 2.5–5.0s，先做顶层纯文本原地合并
-和 `large-edit-latency` 基准（O0 落地后加目标）。开窗前先看
+新开，已落地 O0/O1（段内普通文字原地合并）：40MB flat 页中段键入重排 p50
+99–114ms（修前 2.5–5.0s），节点数不增；p95 175–242ms 仍是整页盒克隆/GC，O2/O3/O4
+条件项未做。开窗前先看
 [N-knowledge-foundation.md](N-knowledge-foundation.md) 与
 [O-large-edit-latency.md](O-large-edit-latency.md)：
 
@@ -59,7 +60,7 @@ N（knowledge 根基加固）是 2026-12-04 评估后的规划项，**design，�
 | K knowledge 双向链接 | [K-wiki-backlinks.md](K-wiki-backlinks.md) | completed（B0–B7/B9 基线/B10；B8/183k 条件阶段未做） | P2 |
 | L 大文档 40MB 中文 | [L-large-40mb-cjk.md](L-large-40mb-cjk.md) | completed（L0–L9 收口；单段只读与首排 5.3s 已接受） | P1 |
 | N knowledge 根基加固 | [N-knowledge-foundation.md](N-knowledge-foundation.md) | design（证据层/真实语料/RAG 前置/身份/UI 边界；未开工） | P0 |
-| O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | design（40MB flat 页中段键入 2.5–5.0s；未开工） | P0 |
+| O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | completed（O0/O1 落地；p50 99–114ms、p95 175–242ms，O2/O3/O4 未做） | P0 |
 
 K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
 L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者开窗前都先隔离

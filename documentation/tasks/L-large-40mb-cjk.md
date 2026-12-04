@@ -351,4 +351,8 @@ L 的“可编辑”判据原按打开/保存/不 OOM；补测发现 40MB flat �
 段内键入 1 字后的重排：第 0 段 **5.04s**、第 700 段 **2.54s**、最后段 **82ms**；
 顶层中段插入 3.81s。原因是 session 把顶层纯文本拆成 prefix/insert/suffix 三个节点，
 绝对 base 平移导致后续段落缓存全 miss。该缺口不在 L0–L9 的判据内，已另开
-[O-large-edit-latency.md](O-large-edit-latency.md)（design）。数字与探针见 O §2。
+[O-large-edit-latency.md](O-large-edit-latency.md)。数字与探针见 O §2。
+
+**2026-12-04 O1 后**：段内普通文字键入改为原地合并（节点数 2800 → 2800），第 0/中/
+末段重排 p50 **99/114/109ms**、末尾 78ms；p95 175–242ms 是整页盒克隆/GC。L 的
+completed 仍只覆盖打开/保存/不 OOM；中段键入以 O §8 为准（O2 结构插入边界仍 2.95s）。

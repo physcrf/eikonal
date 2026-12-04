@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -164,6 +164,11 @@ red-team-live:
 # D8：200k 行文档的键入延迟基准（headless，不是门禁）。
 typing-latency:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-typing-latency.lisp
+
+# O0/O1：40MB 中文 flat 页的中段键入 + 重排延迟基准（headless，不是门禁）。
+large-edit-latency:
+	sbcl --dynamic-space-size 1024 --non-interactive --disable-debugger \
+		--load dev/bench/eikon-large-edit-latency.lisp
 
 # G7/E3：API 分层/导出的唯一数字出口（不是门禁）。
 api-counts:

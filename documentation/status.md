@@ -367,11 +367,14 @@ harness / 同级包，而不是先怀疑编辑器。
   审计 `check-block-run-attrs` 9 项。表格单元格被清空时不再留下零长度
   `text-run`（`check-tree-editing` 37 项含“清空单元格”）。块内编辑的已知缺口
   到此关闭。
-- **40MB 中文大文档（2026-12-04，L 线）**：多段页在 1GB 堆下可打开/编辑/保存/快照
+- **40MB 中文大文档（2026-12-04，L 线 + O1）**：多段页在 1GB 堆下可打开/编辑/保存/快照
   （载入 0.46–0.51s、首排 5.21–5.34s、保存 69–70ms、autosave 快照 42MB/62–76ms，
   RSS 282–809MB）；**单段 40MB 中文只读**（1Mi CJK 段落守卫，0.4s 拒绝），不承诺
   可编辑。首排 5.3s 是已接受边界，不宣传「秒开 40MB」；惰性盒滚动 ensure p95
   23–31ms，首次造盒 max 0.28s。外部改动默认不静默覆盖（`DOCUMENT-SAVE-CONFLICT`）。
+  段内键入 1 个普通字符后不再拆节点，第 0/中/末段重排 p50 99/114/109ms（修前
+  5.04/2.54s），末尾 78ms；p95 175–242ms 是整页 28 万行盒克隆 + GC，顶层**结构**
+  插入仍是 2.95s（绝对 base，O2 条件项未做）。基准 `make large-edit-latency`。
 - **IME preedit 绘制（2026-11-26）**：`%document-surface-draw-composition` 的
   下划线与 2px 光标用 raster 逐像素验过（`check-ime-composition` 5 项）；实际输入法
   候选窗/组合键仍需人工验收。
@@ -464,11 +467,14 @@ harness / 同级包，而不是先怀疑编辑器。
   未随库；无 `eikonal-id` 的路径改名会断 backlink；`eikonal.wiki/ui` 仍直接摸
   `eikonal.base` 内部。收口计划见
   [tasks/N-knowledge-foundation.md](tasks/N-knowledge-foundation.md)，未开工。
-- **大文档中段编辑（2026-12-04 复核）**：40MB 中文多段页可打开/保存/滚动，
-  首排 5.2–5.3s 已接受；但 flat 页中段键入 1 字后重排 **2.5–5.0s**（末尾 82ms），
-  根因是顶层纯文本编辑拆节点 + 段落缓存绝对 base。修复计划见
-  [tasks/O-large-edit-latency.md](tasks/O-large-edit-latency.md)，未开工；
-  L 的 completed 只覆盖打开/保存/不 OOM，不覆盖中段键入。
+- **大文档中段编辑（2026-12-04，O 线）**：O1 已落地——`SIMPLE-DOCUMENT` 对无属性
+  纯文字的 run 内插入原地合并，40MB flat 页段内键入不再增顶层节点；第 0/中/末段
+  重排 p50 99/114/109ms（修前 5.04/2.54s），末尾 78ms。**未达** p95 ≤150ms：
+  p95 175–242ms 是整页 28 万行盒克隆 + GC 尖峰；顶层结构插入（新增 text-run）仍因
+  绝对 base 平移实测 2.95s，O2 条件项未做。O3 真实书页/离屏 frame 与 O4 内存余量
+  也未做，仍只有合成 flat 页数字。见
+  [tasks/O-large-edit-latency.md §8](tasks/O-large-edit-latency.md)。L 的 completed
+  只覆盖打开/保存/不 OOM，中段键入以本条为准。
 - 旧 `.eik` 后缀已于 2026-11-14 退役：`eikonal.eikon` 只注册 `.eikon`，核心不再有
   `:legacy` 格式分支；旧 `.eik` 按纯文本打开，改名 `.eikon` 后可恢复对象结构。
 
