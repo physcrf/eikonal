@@ -43,7 +43,7 @@
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
 | A 页面格式与真实语料 | [A-page-dialect.md](A-page-dialect.md) | in-progress（A1–A5/A7 落地；A6 窗口复验、A8 到期删除待做） | P0 |
-| B 运行时安全与控制 | [B-runtime-control.md](B-runtime-control.md) | in-progress（B1–B5、B7、B8/B9/B10 完成；B6 第一片） | P0 |
+| B 运行时安全与控制 | [B-runtime-control.md](B-runtime-control.md) | done（B1–B10；B6 的并发/diff 边界见结果段） | P0 |
 | C harness 收口 | [C-harness-consolidation.md](C-harness-consolidation.md) | design | P1 |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | in-progress（D1/D2/D3/D6/D7/D8/D9/D10 完成；D5 审计+P2a+P4；D4 未开工） | P1 |
 | E API/版本/系统/包边界 | [E-api-version-systems.md](E-api-version-systems.md) | done（E1–E7；E4 以「不做整体合并」决策收口） | P1 |

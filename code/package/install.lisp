@@ -154,6 +154,7 @@
 PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的依赖不进入结果；内置包也不
 进入（它们随树可用）。解析器会回溯换版本：同名包后来的约束把先前选中的版本排除时，
 会尝试归档里的其他版本，而不是立刻报冲突。"
+  (note-package-change :install)
   (package-initialize)
   (when (zerop (hash-table-count (package-archive-contents)))
     (%refresh-archive-quietly "解析依赖"))
@@ -450,6 +451,7 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
 
 有其它已安装包依赖它时拒绝，除非 FORCE。ASDF 没有 unload：代码仍在镜像里，能撤的是
 扩展注册与安装目录（和 EIKONAL.PACKAGE.RUNTIME:UNLOAD-PLUGIN 的边界一致）。"
+  (note-package-change :delete)
   (package-initialize)
   (let* ((name (string-downcase (string name)))
          (descriptor (gethash name *package-alist*)))

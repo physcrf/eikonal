@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-04T07:58:38"
- :commit "c9832c70"
+ :generated "2026-12-04T08:00:34"
+ :commit "ab7b6e28"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -297,7 +297,7 @@
 (:PATH "code/gui/clim-esa/editor-edit.lisp" :SYSTEM "eikonal.editor/files" :LINES 301 :PURPOSE "The document side of EDITOR-EDIT: revision CAS, snapshot ops, a single" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/editor-tools.lisp" :SYSTEM "eikonal.editor/files" :LINES 494 :PURPOSE "模型改文档的那一半：EDITOR-EDIT 工具从回合线程来，必须由 frame 线程做。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/escape-command.lisp" :SYSTEM "eikonal.editor/finish" :LINES 140 :PURPOSE "焦点感知的 Esc：所有交互表面共用一个转移点。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/eval-agent.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 832 :PURPOSE "EVAL-AGENT --- AI-facing compile diagnostics, introspection and sessions." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/eval-agent.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 913 :PURPOSE "EVAL-AGENT --- AI-facing compile diagnostics, introspection and sessions." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-backtrace.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 124 :PURPOSE "EVAL-BACKTRACE --- structured frames for failed eval results (RP1 A2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-child.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 528 :PURPOSE "EVAL-CHILD --- fresh-child eval, audit and test runners (EP1/RP1)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval-commands-batch.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 284 :PURPOSE "Lisp eval 的批量/失败导航命令（GB1：从 EVAL-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -402,8 +402,8 @@
 (:PATH "code/package/archive.lisp" :SYSTEM "eikonal.package" :LINES 228 :PURPOSE "包归档：本地目录归档、内置归档与 archive-contents.sexp 索引。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/auto-load.lisp" :SYSTEM "eikonal.package" :LINES 139 :PURPOSE "启动时的包初始化与自动加载。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/descriptor.lisp" :SYSTEM "eikonal.package" :LINES 264 :PURPOSE "包描述符：从 eikonal-package.sexp 读元数据。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/package/install.lisp" :SYSTEM "eikonal.package" :LINES 479 :PURPOSE "安装事务：依赖解析、暂存目录、原子移动、回滚。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/package/installed.lisp" :SYSTEM "eikonal.package" :LINES 166 :PURPOSE "已安装表：扫描 ~/.eikonal.d/packages/、登记 ASDF 系统、读写 selected 列表。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/package/install.lisp" :SYSTEM "eikonal.package" :LINES 481 :PURPOSE "安装事务：依赖解析、暂存目录、原子移动、回滚。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/package/installed.lisp" :SYSTEM "eikonal.package" :LINES 177 :PURPOSE "已安装表：扫描 ~/.eikonal.d/packages/、登记 ASDF 系统、读写 selected 列表。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/lock-verify.lisp" :SYSTEM "eikonal.package" :LINES 244 :PURPOSE "锁与已安装包的比较、报告与启动检查。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/lock.lisp" :SYSTEM "eikonal.package" :LINES 257 :PURPOSE "2026-11-02 LF1：本文件保留锁数据、时间/序列化与读写；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/manifest.lisp" :SYSTEM "eikonal.package" :LINES 168 :PURPOSE "运行时包清单与发现：与包管理器共用同一个 PACKAGE-DESC。" :PACKAGES NIL :IMPORTS NIL)

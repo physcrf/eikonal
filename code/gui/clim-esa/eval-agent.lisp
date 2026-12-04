@@ -543,6 +543,80 @@ index after looking at the outline."
     result))
 
 ;;; ---------------------------------------------------------------------------
+;;; Package/config checkpoint (B6, same generation as source snapshots)
+;;; ---------------------------------------------------------------------------
+
+(defun %package-checkpoint-dir (generation)
+  (merge-pathnames (format nil "~d/packages" generation) (%source-checkpoint-root)))
+
+(defun %package-checkpoint-absent-marker (generation)
+  (merge-pathnames (format nil "~d/packages.absent" generation) (%source-checkpoint-root)))
+
+(defun record-package-checkpoint (&optional action)
+  "Snapshot PACKAGE-DIRECTORY once for the current turn, before a package change.
+
+The snapshot is a recursive copy (cp -a) under the same generation as source
+snapshots; an absent package directory is recorded with a .packages.absent
+marker so revert can remove it again."
+  (declare (ignore action))
+  (when *source-checkpoint-armed-p*
+    (let* ((dir (%package-checkpoint-dir *source-checkpoint-generation*))
+           (marker (%package-checkpoint-absent-marker *source-checkpoint-generation*))
+           (package-dir (merge-pathnames ".eikonal.d/packages/"
+                                          (user-homedir-pathname))))
+      ;; PACKAGE-DIRECTORY is authoritative when the package system is loaded.
+      (when (find-package "EIKONAL.PACKAGE")
+        (let ((fn (find-symbol "PACKAGE-DIRECTORY" "EIKONAL.PACKAGE")))
+          (when (and fn (fboundp fn))
+            (setf package-dir (funcall fn)))))
+      (unless (or (probe-file dir) (probe-file marker))
+        (ensure-directories-exist (%source-checkpoint-root))
+        (cond
+          ((and package-dir (probe-file package-dir))
+           (ensure-directories-exist dir)
+           (ignore-errors
+             (uiop:run-program (list "cp" "-a"
+                                     (format nil "~a/." (string-right-trim "/" (namestring package-dir)))
+                                     (namestring dir))
+                               :output nil :error-output nil)))
+          (t
+           (eikonal.file-io:call-with-atomic-output-file
+            marker (lambda (out) (write-string "absent" out))))))
+      t)))
+
+(defun %restore-package-checkpoint (generation)
+  "Restore the package directory snapshot for GENERATION; answer T if restored."
+  (let ((dir (%package-checkpoint-dir generation))
+        (marker (%package-checkpoint-absent-marker generation))
+        (package-dir nil))
+    (when (find-package "EIKONAL.PACKAGE")
+      (let ((fn (find-symbol "PACKAGE-DIRECTORY" "EIKONAL.PACKAGE")))
+        (when (and fn (fboundp fn))
+          (setf package-dir (funcall fn)))))
+    (cond
+      ((probe-file dir)
+       (when package-dir
+         (ignore-errors
+           (uiop:run-program (list "rm" "-rf" (namestring package-dir))
+                             :output nil :error-output nil))
+         (ensure-directories-exist package-dir)
+         (ignore-errors
+           (uiop:run-program (list "cp" "-a"
+                                   (format nil "~a/." (string-right-trim "/" (namestring dir)))
+                                   (namestring package-dir))
+                             :output nil :error-output nil)))
+       (ignore-errors (uiop:delete-directory-tree dir :validate t))
+       t)
+      ((probe-file marker)
+       (when package-dir
+         (ignore-errors
+           (uiop:run-program (list "rm" "-rf" (namestring package-dir))
+                             :output nil :error-output nil)))
+       (ignore-errors (delete-file marker))
+       t)
+      (t nil))))
+
+;;; ---------------------------------------------------------------------------
 ;;; Per-turn source checkpoints (B6, H3 in-process)
 ;;; ---------------------------------------------------------------------------
 ;;;
@@ -574,6 +648,10 @@ index after looking at the outline."
   "Arm source checkpoints for the next chat turn; answer the new generation."
   (setf *source-checkpoint-armed-p* t)
   (incf *source-checkpoint-generation*)
+  ;; B6: package/config changes in this turn share the same generation.
+  (let ((hook (find-symbol "*PACKAGE-CHANGE-HOOK*" "EIKONAL.PACKAGE")))
+    (when hook
+      (setf (symbol-value hook) #'record-package-checkpoint)))
   ;; Keep only the newest LIMIT generations.
   (ignore-errors
     (let* ((root (%source-checkpoint-root))
@@ -681,6 +759,9 @@ index after looking at the outline."
                    (lambda (out) (write-string text out)))
                   (push original paths)
                   (incf count)))))
+          ;; Restore packages before deleting the generation directory.
+          (%restore-package-checkpoint
+           (parse-integer (car (last (pathname-directory dir)))))
           (ignore-errors (uiop:delete-directory-tree dir :validate t))
           (values count (%refresh-reverted-buffers (nreverse paths) frame))))))
 

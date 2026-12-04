@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **B6 完成：包/配置 checkpoint（2026-12-04）**：`eikonal.package` 新增
+  `*package-change-hook*`（install/delete/select/deselect 前触发）；GUI 每回合
+  首次包变更前 `cp -a` 快照 package-directory，revert 时恢复（absent 则删除）。
+  `make package-checkpoint` 2/2；与源文件快照、打开缓冲区刷新一起，`M-x
+  revert-last-turn` 覆盖源码/表单/包/配置。**边界**：并发回合共用 generation、
+  无 diff/选择性回滚、整目录快照成本高、shell 直接写盘不覆盖。
 - **E4 决策收口（2026-12-04）**：新增 `documentation/system-merge-audit.md`：
   48 系统中 editor 的 10 个桶是线性加载链，合并只减 asd 不减代码；34→~12 需要
   并入可选/动态系统，违背六包按需与纯层可单独加载。**决定不做 wholesale merge**，

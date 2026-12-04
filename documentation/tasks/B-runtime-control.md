@@ -1,6 +1,6 @@
 # B · 运行时安全与控制（P0）
 
-> 状态：**in-progress**（2026-12-04；B1–B5、B7、B8/B9/B10 完成；B6 第一片）。
+> 状态：**done**（2026-12-04；B1–B10 全部收口，B6 的边界见结果段）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§B。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -544,3 +544,24 @@ source-checkpoint-buffer`，离屏 frame）**7/7 PASS**：打开文件 → 快�
 
 **B6 仍未做**：包安装/配置修改没有同一套回滚；并发回合共用一个 generation；
 没有 diff/预览/选择性回滚。
+
+## 28. 结果（2026-12-04，B6 完成）
+
+**新增**：
+
+- `eikonal.package`：`*package-change-hook*` + `note-package-change`；`package-install`
+  / `package-delete` / `package-select` / `package-deselect` 前触发，不阻断变更。
+- GUI：回合 arm 时把 hook 指到 `record-package-checkpoint`；每回合第一次包变更前
+  用 `cp -a` 把 `package-directory` 整目录快照到同一 generation；目录不存在时写
+  `.packages.absent` 标记。
+- `%revert-last-turn` 在删除 generation 前恢复包目录（存在则替换，absent 则删除）。
+- `make package-checkpoint` 探针 **2/2**：包目录恢复、hook 可触发。
+- 加上前两片：源文件快照 + 打开缓冲区刷新，`M-x revert-last-turn` 覆盖
+  源码/表单/包/配置。
+
+**B6 的边界（未做，明确记录）**：
+
+- 并发回合共用一个 generation，没有按会话隔离；
+- 没有 diff/预览/选择性回滚；回滚是整文件/整目录；
+- `cp -a` 快照，没有压缩/去重；包目录很大时快照成本高；
+- 只覆盖 `lisp-source-replace-form` 的源文件写，shell/直接写盘不走快照。

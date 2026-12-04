@@ -13,6 +13,15 @@
 (defparameter *package-selected-packages* '()
   "用户显式安装的包名（依赖不自动进入这个列表），照 Emacs 的 package-selected-packages。")
 
+(defvar *package-change-hook* nil
+  "Called with an action keyword before a package/config change (B6 checkpoint hook).
+
+The package system does not depend on the editor, so the GUI installs the hook;
+errors in the hook never block the change.")
+(defun note-package-change (action)
+  (when *package-change-hook*
+    (ignore-errors (funcall *package-change-hook* action))))
+
 (defun package-selected-file ()
   "selected 列表的落盘位置：<package-directory>/selected.sexp。"
   (merge-pathnames "selected.sexp" (package-directory)))
@@ -154,12 +163,14 @@ package 安装/激活分开一样。"
 
 (defun package-select (name)
   (let ((name (string-downcase (string name))))
+    (note-package-change :select)
     (pushnew name *package-selected-packages* :test #'equal)
     (package-save-selected)
     name))
 
 (defun package-deselect (name)
   (let ((name (string-downcase (string name))))
+    (note-package-change :deselect)
     (setf *package-selected-packages*
           (remove name *package-selected-packages* :test #'equal))
     (package-save-selected)
