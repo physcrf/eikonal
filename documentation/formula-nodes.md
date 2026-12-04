@@ -338,13 +338,13 @@ piece 的 x 范围后画整条公式。开关是 `eikonal.math::*formula-subform
 毫秒级（门槛 200ms / 1000ms）；source 标注偶尔漏掉个别原子时，用前后邻居盒估一个
 空位盒，不放弃断行。`check-l5-break` 19 项（含 M-x `formula-toggle-subformula-breaking` 的开/关）。
 **L5 第五片（✅ 2026-11-26，raster）**：用 raster 后端走真实 CLIM medium 画一个
-piece，逐像素检查墨迹不超出裁剪右缘（4 项，`dev/audits/check-l5-raster.lisp`）；
+piece，逐像素检查墨迹不超出裁剪右缘（4 项，原 `dev/audits/check-l5-raster.lisp`，已退役）；
 整条公式画出来明显更宽，证明不是“公式本来就这么窄”。**L5 第六片（✅ 2026-11-26，raster）**：跨片选区——给公式一个跨多个子式的
 结构选区，raster 画整条选区与按 piece 窗口裁剪两次，确认选区底色在第一个 piece
-被裁在窗口内、第二个 piece 仍画出（4 项，`dev/audits/check-l5-selection.lisp`）。
+被裁在窗口内、第二个 piece 仍画出（4 项，原 `dev/audits/check-l5-selection.lisp`，已退役）。
 **L5 第七片（✅ 2026-11-26，raster）**：滚动/多窗格——同一 L5 版面在 raster 里
 以 `:y 0` 与 `:y 20` 画两次，墨迹整体下移 20px；同一版面画到第二个窗格像素一致
-（5 项，`dev/audits/check-l5-scroll.lisp`）。顺手修了 piece 的 presentation 记录：
+（5 项，原 `dev/audits/check-l5-scroll.lisp`，已退役）。顺手修了 piece 的 presentation 记录：
 `typeset-paint` 里漏写包名，presentation 上下文下会调用未定义函数。
 **仍未收口**：真实窗口的事件循环交互（鼠标/键盘）没有验收；默认仍关闭。
 

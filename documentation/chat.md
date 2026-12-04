@@ -406,7 +406,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - `[index, offset]` 是 `editor-edit` 认的 document 位置；文本缓冲另有 `行:列`。
 - 路径来自 `EDITOR-PAGE-DESCRIPTION`，所以 `.md` / `.eikon` tree 页面也能引用。
 - 选区引用还会写 `selection [start]-[end]` 并贴选区原文（最多 600 字符）。
-- 审计：`dev/audits/check-chat-reference.lisp`（13 项）。
+- 原审计：`dev/audits/check-chat-reference.lisp`（13 项；已随 2026-11-23 审计收缩退役）。
 
 ## 5. 后端
 

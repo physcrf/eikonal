@@ -287,7 +287,7 @@ harness / 同级包，而不是先怀疑编辑器。
   两个方向都验命令表与 `document-surface-editable-p`）。
 - 直接编辑（不在命令里）与跨缓冲区编辑不再是旁路：每次编辑自成 document 事务
   （`with-document-edit`），撤销覆盖；它们没有命令级分组，跨缓冲区原子编辑明确不做。
-  Q1-C2 已把派生缓冲区的原生写收成 `code/base/derived-buffer.lisp` 的显式 API。
+  Q1-C2 已把派生缓冲区的原生写收成 `code/buffer/storage/derived-buffer.lisp` 的显式 API。
 - 公式的真相已经是 `formula-tree`/`math-*` 语义节点：构造器负责校验，排版按类
   分派到 `typeset-node`，`big` 是算符原子（无 body，上下限走 `sub`/`sup`）；
   `form-spec`/`math-noads` head 分派已从主路径删除。`math-formula`（`make-math-formula`

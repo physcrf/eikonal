@@ -1,6 +1,6 @@
 # 超链接系统（打开 / 跟随 / 编辑）
 
-> 状态：current；最后核对：2026-11-27（HX1：`eikonal.link` 并入 core 的
+> 状态：current；最后核对：2026-12-04（退役审计状态复核；HX1：`eikonal.link` 并入 core 的
 > `eikonal.hyperlink`，旧包/旧类/旧构造器/旧命令全部删除；follow 协议覆盖
 > cross-reference）。当前能力与缺口以 [status.md](status.md) 为准。
 > 相邻设计见 [document-model.md](document-model.md)（document 对象）、
@@ -110,8 +110,8 @@
 
 ## 7. 测试
 
-- `dev/audits/check-hyperlink.lisp`（手动审计）：对象/序列化/节点/度量/绘制、
-  查询与 follow 目标、每窗状态、open/nav、Markdown resolver、旧页面占位与
-  新页面往返；53 项。
+- 原 `dev/audits/check-hyperlink.lisp`（手动审计，已随 2026-11-23 审计收缩退役）：
+  对象/序列化/节点/度量/绘制、查询与 follow 目标、每窗状态、open/nav、
+  Markdown resolver、旧页面占位与新页面往返；53 项。
 - 当时的 check 结构段断言 hyperlink 是 core、旧 `EIKONAL.LINK` 不存在。
 - `eikonal.eikon make test` 覆盖 cross-reference 的索引/渲染/导出。

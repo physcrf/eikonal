@@ -159,8 +159,8 @@ session 与 tree document / buffer 的只读标志，避免「buffer 已可写�
 - `FIND-COMMAND-BY-NAME` 不把内部命令当成用户名字解析；
 - `BIND-USER-KEY` 拒绝非 `:user` 命令；
 - `DEFINE-USER-COMMAND` 拒绝 `COM-` 前缀；
-- 审计：旧 `check-command-layer` 已退役；命令可见性/元数据由 `check-command-recovery`、
-  `check-api-surface` 与 `eikonal.editor.api` 的导出面覆盖。
+- 审计：旧 `check-command-layer` 与 `check-command-recovery` 都已随 2026-11-23 审计收缩
+  退役；命令可见性/元数据由 `check-api-surface` 与 `eikonal.editor.api` 的导出面覆盖。
 
 ## 6. 命令元数据（安全级 / 审批 / 撤销组 / agent 可调用）
 
@@ -228,8 +228,8 @@ fail-closed、M-x 与运行时同一条 `execute-frame-command` 路径、撤销�
   `PLATFORM-CALL-COMMAND … :recovery NAME` 重调，失败点上调同一个 restart；
 - 已挂 restart（5 条）：只读 `:allow-once`、保存冲突 `:overwrite` / `:save-as` /
   `:cancel`、坏页面 `:open-source`、包加载失败 `:skip`、损坏快照 `:discard`；
-- 审计：`dev/audits/check-command-recovery.lisp`（17 项；原 `check-command-outcome` /
-  `check-restarts` 已随 2026-11-23 门禁收缩合并退役）。
+- 原审计：`dev/audits/check-command-recovery.lisp`（17 项；与 `check-command-outcome` /
+  `check-restarts` 一样已随 2026-11-23 门禁收缩退役；当前没有独立自动审计）。
 
 ## 7. 还没做
 
