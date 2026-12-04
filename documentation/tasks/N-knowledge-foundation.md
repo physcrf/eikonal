@@ -28,7 +28,7 @@
   每 occurrence 一条 backlink、missing-anchor、reindex/save hook。
 - 当前 checkout：**888 页 / 3,434 link occurrences**；scan+建图 **208ms**，
   `wiki-backlinks` p95 **0ms**；`wiki` 套件 **216/0**，`rag` **39/0**。
-- 快照、图重建、`make clean-wiki` 不碰手写 notes；`eikonal-id` 是稳定身份入口。
+- 快照、图重建、`clean-wiki` 不碰手写 notes；`eikonal-id` 是稳定身份入口。
 - 2026-12-04 修过快照丢 `anchor start/end` 与 `text-truncated-p` 的 bug
   （`eikonal.knowledge` `e94a5f0`），并加了往返断言。
 
@@ -39,7 +39,7 @@
    的 **396 条链接因此是真实 unresolved**，不是解析 bug。`make test` 的 OCR
    夹具是 mock，不覆盖真实 OCR 语料。
 2. **RAG 索引不在库**：`corpus/rag-index.sexp` 当前不存在；`M-x rag-ask-page`
-   会提示先 `make rag-index`。roadmap 里的 **11,634 chunks / 18MB**（小索引）与
+   会提示先跑 `rag-index` 目标。roadmap 里的 **11,634 chunks / 18MB**（小索引）与
    408 本全量（约 41 万 chunks）在当前 checkout 不可复现。
 3. **身份仍以路径为主**：有 `eikonal-id` 时 rename 不断；没有 id 的页面改名会断
    backlink；slug 冲突静默加 `-2`，没有 warning/redirect 表。
@@ -102,14 +102,14 @@
 
 ### N1 · 真实语料 smoke 与证据层（P0）
 
-- [ ] `tools/check-corpus.lisp` + `make corpus-check`（探针）：扫提交的 `corpus/`，
+- [ ] `tools/check-corpus.lisp` + `corpus-check` 探针：扫提交的 `corpus/`，
       输出页数/链接数/unresolved/缺失 target 分类；对照 `documentation/corpus-baseline.sexp`
       （或 `tools/corpus-baseline.sexp`），差超过阈值只报告，不阻断。
 - [ ] 把 888 页扫描 + 关键反链（例如 `books/math/index`、一个 topic、一个 author）
       做成常驻 headless 检查；不依赖 mock。
 - [ ] 小样本证据页 fixture（5–10 页，含 heading/page-split/公式文本/`[[...]]`），
       让 `check-corpus-real` 走真实 `sources/` 形状。
-- [ ] `make corpus-check` 报告 408 本里缺多少 `sources/...`；README/roadmap 写清
+- [ ] `corpus-check` 报告 408 本里缺多少 `sources/...`；README/roadmap 写清
       “当前 checkout 缺证据层，396 unresolved 是预期基线”。
 - [ ] 若本地有 OCR 树：记录重新生成 `corpus/sources/` 的完整命令与耗时；
       不把生成物提交。
@@ -117,8 +117,8 @@
 ### N2 · RAG 开箱可用（P0）
 
 - [ ] `eikonal.wiki/ui` 的 `rag-ask-page` 先检查 `corpus/rag-index.sexp` 是否存在；
-      缺失时提示 `make rag-index`，并说明默认索引范围（当前 888 导航页）。
-- [ ] 测 888 页 `make rag-index` 的 chunks/体积/耗时；与 roadmap 的 11,634 对比，
+      缺失时提示先跑 `rag-index`，并说明默认索引范围（当前 888 导航页）。
+- [ ] 测 888 页 `rag-index` 的 chunks/体积/耗时；与 roadmap 的 11,634 对比，
       写清“导航层索引”和“408 本全量索引”的差别。
 - [ ] `EIKONAL_RAG_CORPUS`/`EIKONAL_RAG_INDEX` 的用法写进 README；不覆盖主索引。
 - [ ] 可选：把 index mtime/页数与 index 对不上时的提示做成一条命令消息。
@@ -173,7 +173,7 @@
 
 ## 6. 完成判据
 
-- `make corpus-check` 能回答：888 页导航是否完整、396 unresolved 是否还是基线、
+- `corpus-check` 能回答：888 页导航是否完整、396 unresolved 是否还是基线、
   408 本 sources 缺多少；换机器能复现结论。
 - `make test` 里至少有一条真实 corpus 形状的检查（不只 mock）。
 - `rag-ask-page` 在无索引/索引范围不符时给明确消息；888 页索引有 chunks/耗时数字。
@@ -188,7 +188,7 @@
 - **证据层数据量**：小样本 fixture 不能代替 408 本真实 OCR；只能证明形状，不证明
   全量质量。全量复现仍依赖外部 OCR 树。
 - **小样本提交**：`corpus/sources/` 是 gitignored 生成数据；加小样本目录要与
-  `.gitignore`/生成器路径区分，避免 `make wiki` 覆盖。
+  `.gitignore`/生成器路径区分，避免 `wiki` 生成器覆盖。
 - **rename redirect**：没有稳定 id 的旧页仍无法自动保留；只能 warning + broken。
 - **RAG 范围**：导航页索引与全量索引的 chunk 数/质量差别大；不要把 888 页索引
   当成 408 本能力。

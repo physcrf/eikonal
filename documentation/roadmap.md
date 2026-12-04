@@ -55,7 +55,8 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 [tasks/README.md](tasks/README.md) 的队列。B/C/E/F/G/H/I 已于 2026-12-04 归档
 （[batch2](archive/2026-12-archive-batch2.tar.gz)），这些线不再保留任务文件，
 结论以归档文「结果」一节为准；本目录剩 A（completed）/D（human-acceptance）、K（knowledge 双向链接，completed）、
-L（40MB 中文大文档，completed）与 N（knowledge 根基加固，design）。
+L（40MB 中文大文档，completed）、N（knowledge 根基加固，design）与
+O（大文档中段编辑延迟，design）。
 
 ## 3. 波次与依赖
 

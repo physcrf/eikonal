@@ -11,8 +11,8 @@
 > E4 系统合并审计与 H2–H4 决策记录打包进 archive/2026-12-archive-decisions.tar.gz；每份的当时目标、证据与
 > 现行替代见 [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 / AE1 已完成
 > （2026-12-01，已归档）；收敛路线图只剩 A（completed）与 D（human-acceptance）在本目录，
-> 另有 K（双向链接，completed）、L（40MB 大文档，completed）与 N（knowledge 根基，
-> design）见 §1；2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
+> 另有 K（双向链接，completed）、L（40MB 大文档，completed）、N（knowledge 根基，
+> design）与 O（大文档中段编辑，design）见 §1；2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)（`action-space-modes-plan.md`）。
@@ -46,8 +46,11 @@
 K（knowledge 双向链接）已完成 B0–B7/B9 基线/B10；B8 生成块与 183k 页是条件阶段，
 明确未做。L（40MB 中文大文档）已完成 L0–L9（单段只读与首排 5.3s 正式接受）。
 N（knowledge 根基加固）是 2026-12-04 评估后的规划项，**design，未开工**：先把证据层、
-真实语料 smoke、RAG 前置、身份/rename、UI 边界收口；开窗前先看
-[N-knowledge-foundation.md](N-knowledge-foundation.md)：
+真实语料 smoke、RAG 前置、身份/rename、UI 边界收口；O（大文档中段编辑延迟）同日复核后
+新开，**design，未开工**：40MB flat 页中段键入重排 2.5–5.0s，先做顶层纯文本原地合并
+和 `large-edit-latency` 基准（O0 落地后加目标）。开窗前先看
+[N-knowledge-foundation.md](N-knowledge-foundation.md) 与
+[O-large-edit-latency.md](O-large-edit-latency.md)：
 
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
@@ -56,9 +59,10 @@ N（knowledge 根基加固）是 2026-12-04 评估后的规划项，**design，�
 | K knowledge 双向链接 | [K-wiki-backlinks.md](K-wiki-backlinks.md) | completed（B0–B7/B9 基线/B10；B8/183k 条件阶段未做） | P2 |
 | L 大文档 40MB 中文 | [L-large-40mb-cjk.md](L-large-40mb-cjk.md) | completed（L0–L9 收口；单段只读与首排 5.3s 已接受） | P1 |
 | N knowledge 根基加固 | [N-knowledge-foundation.md](N-knowledge-foundation.md) | design（证据层/真实语料/RAG 前置/身份/UI 边界；未开工） | P0 |
+| O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | design（40MB flat 页中段键入 2.5–5.0s；未开工） | P0 |
 
-K/L/N 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
-L 是同日的 40MB 中文承重优化，N 是同日的 knowledge 根基评估；三者开窗前都先隔离
+K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
+L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者开窗前都先隔离
 `eikonal.math`/page codec 等并发改动。
 
 已归档的 B/C/E/F/G/H/I 在

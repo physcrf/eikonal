@@ -1,6 +1,9 @@
 # L · 大文档 40MB 中文承重（P1）
 
-> 状态：**completed**（2026-12-04；L0–L9 收口：40MB 多段可编辑/保存/快照有数字，单段只读与首排 5.3s 已正式接受）。
+> 状态：**completed**（2026-12-04；L0–L9 收口：40MB 多段可打开/保存/快照有数字，
+> 单段只读与首排 5.3s 已正式接受）。**注意**：completed 的“可编辑”只覆盖末尾/局部
+> 编辑与保存；40MB flat 页中段键入后的重排 2.5–5.0s，另开
+> [O-large-edit-latency.md](O-large-edit-latency.md)，不把 L 读成“中段可编辑”。
 > 来源：2026-12-04 用户要求「大文档承重到 40MB 中文」，EL1 的后续优化线。
 > 本线**不属于** [../roadmap.md](../roadmap.md) 的 A–I 收敛线；不改 release 范围，
 > 只记录 40MB 中文的承重工作。队列与窗口规则见 [README.md](README.md)；
@@ -341,3 +344,11 @@ make test` 17/17。**未做**：真实窗口里用另一个编辑器改文件再
   本轮改 L8 后重跑 eikonal 全套与 eikon 全套。
 - `typesetting.md` §5 保留两条 benchmark 命令；`status.md` 已写「单段只读 / 首排
   5.2–5.3s」的已知边界。
+
+## 14. 2026-12-04 复核补记（中段键入）
+
+L 的“可编辑”判据原按打开/保存/不 OOM；补测发现 40MB flat 页（1,400 段 ×10k 字）
+段内键入 1 字后的重排：第 0 段 **5.04s**、第 700 段 **2.54s**、最后段 **82ms**；
+顶层中段插入 3.81s。原因是 session 把顶层纯文本拆成 prefix/insert/suffix 三个节点，
+绝对 base 平移导致后续段落缓存全 miss。该缺口不在 L0–L9 的判据内，已另开
+[O-large-edit-latency.md](O-large-edit-latency.md)（design）。数字与探针见 O §2。

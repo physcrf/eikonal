@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-12-04（收敛线 B/C/E/F/G/H/I 与 B5 审计归档为 batch2；E4/H2–H4 决定记录与三份冻结历史压缩为两包；tasks/ 剩 A（completed）/D（human-acceptance）、K/L（completed）与 N（design））。2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-12-04（收敛线 B/C/E/F/G/H/I 与 B5 审计归档为 batch2；E4/H2–H4 决定记录与三份冻结历史压缩为两包；tasks/ 剩 A（completed）/D（human-acceptance）、K/L（completed）与 N/O（design））。2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
@@ -99,7 +99,9 @@
 基线/B10，见 [tasks/K-wiki-backlinks.md](tasks/K-wiki-backlinks.md)；L（40MB 中文
 大文档）已完成 L0–L9，见 [tasks/L-large-40mb-cjk.md](tasks/L-large-40mb-cjk.md)；
 N（knowledge 根基加固）是 design 规划，见
-[tasks/N-knowledge-foundation.md](tasks/N-knowledge-foundation.md)。
+[tasks/N-knowledge-foundation.md](tasks/N-knowledge-foundation.md)；O（大文档中段编辑
+延迟）是同日复核后新开的 design 项，见
+[tasks/O-large-edit-latency.md](tasks/O-large-edit-latency.md)。
 SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
 
 - [SF1 · 源码 form 的定位/查询/整块替换](archive/2026-12-archive-batch.tar.gz)：

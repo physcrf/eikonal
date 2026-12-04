@@ -464,6 +464,11 @@ harness / 同级包，而不是先怀疑编辑器。
   未随库；无 `eikonal-id` 的路径改名会断 backlink；`eikonal.wiki/ui` 仍直接摸
   `eikonal.base` 内部。收口计划见
   [tasks/N-knowledge-foundation.md](tasks/N-knowledge-foundation.md)，未开工。
+- **大文档中段编辑（2026-12-04 复核）**：40MB 中文多段页可打开/保存/滚动，
+  首排 5.2–5.3s 已接受；但 flat 页中段键入 1 字后重排 **2.5–5.0s**（末尾 82ms），
+  根因是顶层纯文本编辑拆节点 + 段落缓存绝对 base。修复计划见
+  [tasks/O-large-edit-latency.md](tasks/O-large-edit-latency.md)，未开工；
+  L 的 completed 只覆盖打开/保存/不 OOM，不覆盖中段键入。
 - 旧 `.eik` 后缀已于 2026-11-14 退役：`eikonal.eikon` 只注册 `.eikon`，核心不再有
   `:legacy` 格式分支；旧 `.eik` 按纯文本打开，改名 `.eikon` 后可恢复对象结构。
 
