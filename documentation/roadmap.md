@@ -91,7 +91,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | D 编辑器债 | in-progress（D1/D2/D3/D6/D7/D8/D9/D10 完成；D5 P2a/P4） | [D](tasks/D-editor-correctness.md)；200k 行 3.90ms/字符基准、最优断行 32.9s→15ms、模型错误统一 |
 | E API/版本/系统 | done（E1–E7；E4 决策不做整体合并） | [E](tasks/E-api-version-systems.md)；两条已知红清零（include 49/0、ebib page 40/0）；0 处 `eikonal.api:`、344 `editor.api` |
 | F 构建/复现 | done（F1–F7） | [F](tasks/F-build-repro-deploy.md)；30min soak fd/线程稳定、RSS 曲线+归因、启动预算可重复、core 只给 headless |
-| G 验证/文档 | in-progress（G1/G2/G3/G4/G5/G6/G7/G8 已落地） | [G](tasks/G-validation-docs.md)；[no-gates.md](no-gates.md)；harness 全量套件改称证据 |
+| G 验证/文档 | done（G1–G8） | [G](tasks/G-validation-docs.md)；[no-gates.md](no-gates.md)；harness 全量套件改称证据 |
 | H 范围/产品 | done（H1–H6；H2–H4 已决定，H5 runbook 完成） | [H](tasks/H-scope-product.md)；冻结写进 AGENTS §0.2，唯一验收场景在 roadmap §0 |
 | I 去重 | done（I1–I12） | [I](tasks/I-dedup-single-source.md)；util/fnv/atx、7 仓 docs、9 个 Makefile、8 个 harness 模块 |
 

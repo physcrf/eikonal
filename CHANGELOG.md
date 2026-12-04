@@ -5,6 +5,10 @@
 
 ## 未发布
 
+- **C4 第一片 / G 收口（2026-12-04）**：checkpoint-policy 与
+  repeat-tool-reminder 改用 `service-add-disposers`（析构顺序不变）；
+  repeat-tool-reminder 52/52、checkpoint 套件 PASS。G4（红队）与 G7（计数生成）
+  勾完成，G 线 done。C 其余（C1–C3、C4 剩余、C5–C7）仍未开工。
 - **I11 完成：svg vendored TeX re-sync（2026-12-04）**：从
   `eikonal.math/typesetting` 刷新 8 个文件；保留 svg 的 n-index 根指数、
   render/mlist 的字体回退/矩阵扩展。`check-tex-sync.py --strict` 0 unexpected /

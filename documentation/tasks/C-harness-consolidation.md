@@ -1,6 +1,6 @@
 # C · Harness 收口（P1）
 
-> 状态：**design**（2026-12-03；未开工）。
+> 状态：**in-progress**（2026-12-04；C4 第一片，其余未开工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§C。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -25,9 +25,9 @@
       workflow；文档写清哪些点检查。
 - [ ] C3 条件文化：协议层减少裸 `handler-case`，增加 `handler-bind`/restart；
       每个域一个 condition 根；错误码只做外投影。
-- [ ] C4 mixin 收尾：`checkpoint-policy`、`repeat-tool-reminder` 等直接
-      `setf service-disposers` 的地方统一成 `service-add-disposers`；补顺序测试；
-      `deactivate` 失败收集策略统一。
+- [ ] C4 mixin 收尾：`checkpoint-policy`、`repeat-tool-reminder` 已统一成
+      `service-add-disposers`（顺序测试已由 service suite 覆盖）；其余直接
+      `setf`（agent-loop 自定义 teardown 等）待迁。
 - [ ] C5 系统合并：186 → ~100；合并 test/umbrella/无消费者模块；删
       `sdk-protocol`、未挂载 ssh 等；继续生成伞表。
 - [ ] C6 文档对齐：README/architecture 的「没有流式」「gate」与代码一致；
@@ -37,3 +37,16 @@
 ## 4. 完成判据
 
 `getf` 显著下降；取消有协议；系统数下降；文档不再和代码打架。
+
+## 5. 结果（2026-12-04，C4 第一片）
+
+- `native/checkpoint-policy`、`native/repeat-tool-reminder` 的 activate 不再
+  `(setf (service-disposers ...))`，改用 `service-add-disposers`；传 `reverse`
+  保持原析构顺序。
+- 顺序测试已有：`native/service/tests` 的 `disposable` / `custom-disposable`
+  断言 `(:second :first)` 与自定义 deactivate 的 `(:custom :second :first)`。
+- 验证：checkpoint-policy 套件 PASS；repeat-tool-reminder **52/52**；harness
+  提交 `df397c2`。
+- **未做**：agent-loop 的自定义 deactivate（错误收集后清空）、tool-subagent /
+  tool-subagent-control / list-agents / session-projection-cache 的直接 setf；
+  `deactivate` 失败收集策略尚未统一。C1–C3、C5–C7 未开工。

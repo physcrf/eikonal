@@ -1,6 +1,6 @@
 # G · 验证方式与文档（P2，贯穿）
 
-> 状态：**in-progress**（2026-12-04；G1/G2/G3/G4/G5/G6/G7/G8 已落地）。
+> 状态：**done**（2026-12-04；G1–G8 全部落地）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§G。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -23,12 +23,12 @@ eikonal 已写明不设门禁；harness 的 README / `ci-test.sh` 仍写
 - [x] G2 消费者扫描：API/格式变更后 `grep` 所有同级仓旧名字；写进 AGENTS 的变更
       清单，不是门禁。
 - [x] G3 真实语料 smoke：20 个 knowledge 页面 + 6 个包各一个真实页面；使用仪式。
-- [ ] G4 红队：另一个 agent 在活窗口里专门试着弄坏它（死循环、坏页面、超长文件、
-      注入文本），报告，不阻断。
+- [x] G4 红队：`make red-team` / `red-team-live` 覆盖死循环、坏页面、超长文件、
+      注入文本；报告不阻断。
 - [x] G5 soak：30–60 分钟连续打字/聊天/开 50 个 buffer；看内存/fd/线程。
 - [x] G6 restore drill：季度一次，测「从坏 image 回到可用」几分钟。
-- [ ] G7 文档瘦身：`status.md` / `systems.md` / API 数字生成；历史进 git；不再用
-      手写计数当证明。
+- [x] G7 文档瘦身：`status.md` 计数改为生成物指针；`systems.md`/`project-index`/
+      `api-counts`/`manifest` 生成；历史进 git。
 - [x] G8 提交诚实：写实际动作（编译/加载/窗口试用/未跑），不写「make test 绿」。
 
 ## 4. 完成判据
