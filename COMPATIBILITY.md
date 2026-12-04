@@ -4,6 +4,10 @@
 > ASDF 源码树互相发现，没有自动版本约束；这张表是人工核对过的组合。换任一
 > checkout 后按需重跑探针；本仓不设门禁，见
 > [documentation/no-gates.md](documentation/no-gates.md)。
+> 2026-12-04 复核：`check-compatibility.py` 报 eikonal HEAD `b360c727`（较
+> `d08e1ec4` +728 commits）、eikonal.clim `93766bc`（未变）、eikonal.harness
+> `6428bd8`（较 `03aeec6` +402）。下表仍保留人工核对过的基线组合；跨仓
+> `--workspace` / `make packages` 未重跑，不把 HEAD 当作已验证组合。
 > 当前发布基线是 **0.8.0**（tag `v0.8.0`，发布时核心与九个包同版本，运行时 API **15**，
 > 0.8.0 时 `eikonal.api` 分层表 v17；HEAD 已是 v32，见 `code/api/surface.lisp`）。
 > 2026-11-27 起 HEAD 的核心与七个同级包 ASDF/清单 `:version` 统一为 **1.0.0**（未发布；
@@ -36,7 +40,7 @@
 | --- | --- | --- | --- |
 | `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `d08e1ec4`（0.8.0 内容，验证于 2026-11-23） |
 | `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `93766bc`（2026-12-03 核对；冒烟 `make smoke` 5/5，见 [clim-fork.md](documentation/clim-fork.md)） |
-| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6`（2026-10-31 核对基线；当前 checkout 已是 `80bb4df`，换版本后需重跑 `--workspace`） |
+| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6`（2026-10-31 核对基线；当前 checkout 已是 `6428bd8`，+402 commits，换版本后需重跑 `--workspace`） |
 
 手动核对（只报告，不判定）：`python3 dev/probes/check-compatibility.py`。
 

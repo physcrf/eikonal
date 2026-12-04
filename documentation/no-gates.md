@@ -1,6 +1,6 @@
 # 不设门禁（No Gates）
 
-> 状态：current；2026-12-03。本文是验证口径的唯一事实源。`AGENTS.md`、README、
+> 状态：current；最后核对：2026-12-03。本文是验证口径的唯一事实源。`AGENTS.md`、README、
 > `COMPATIBILITY.md`、`status.md` 与 `debugging.md` 只引用本文，不另写一套。
 
 ## 0. 一句话

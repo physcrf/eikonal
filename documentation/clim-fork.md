@@ -1,6 +1,6 @@
 # eikonal.clim：CLIM fork 的锁点与本地改动（F5）
 
-> 状态：current；2026-12-03。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
+> 状态：current；最后核对：2026-12-03。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
 > **锁在哪个 commit、本地改了什么、最小冒烟怎么跑、跟不跟上游**。基线事实以
 > `COMPATIBILITY.md` 的「三份 checkout」表为准，本文不复制 commit 号以外的数字。
 

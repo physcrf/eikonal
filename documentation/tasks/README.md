@@ -8,13 +8,13 @@
 > EX2 / EX3 / EX4 / AQ1 / LD1 / PJ1 / AT1 / AS1；2026-12-04 又把收敛线
 > B / C / E / F / G / H / I 七份任务文件与 B5 审计打包归档
 > （[../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)），
-> E4 系统合并审计与 H2–H4 决策记录移入 archive 保持可读；每份的当时目标、证据与
+> E4 系统合并审计与 H2–H4 决策记录打包进 archive/2026-12-archive-decisions.tar.gz；每份的当时目标、证据与
 > 现行替代见 [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 / AE1 已完成
 > （2026-12-01，已归档）；收敛路线图只剩 A（in-progress）与 D（human-acceptance）在本目录，
 > 见 §1；2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
-> [`eikonal.harness/docs/action-space-modes-plan.md`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)。
+> [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)（`action-space-modes-plan.md`）。
 
 ## 0. 任务状态与规则
 
@@ -50,7 +50,7 @@ A（in-progress）与 D（human-acceptance）：
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
-E4 系统合并审计与 H2–H4 决策记录在 archive 下保持可读，索引见
+E4 系统合并审计与 H2–H4 决策记录在 archive/2026-12-archive-decisions.tar.gz，索引见
 [../archive/README.md](../archive/README.md)。
 
 路线图本身（唯一验收场景、原则、波次与依赖）见 [../roadmap.md](../roadmap.md)；
@@ -172,4 +172,4 @@ E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive �
 `../archive/2026-11-archive-docs.tar.gz`，2026-11-14～11-25 的旧窗口打包在
 `../archive/2026-11-archive-batch3.tar.gz`（解包后文件名不变）。2026-12-04 的
 B/C/E/F/G/H/I 与 B5 审计打包在 `../archive/2026-12-archive-batch2.tar.gz`；
-E4/H2–H4 两份决定记录与其它 2026-12 任务分开，留在 archive 下直接可读。
+E4/H2–H4 两份决定记录与其它 2026-12 任务分开，打进 archive/2026-12-archive-decisions.tar.gz。

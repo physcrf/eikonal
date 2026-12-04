@@ -1,6 +1,6 @@
 # 从零重建 runbook（H5）
 
-> 状态：current；2026-12-04。目标：换一台 Linux 机器（或三个月后的自己），照着
+> 状态：current；最后核对：2026-12-04。目标：换一台 Linux 机器（或三个月后的自己），照着
 > 这份能重建、启动、验证、恢复。命令都在本 checkout 里；不是门禁，是顺序。
 > 前提事实来自 `dev/fresh-checkout.sh`（2026-12-03 实测 **33s** 从零 BUILD-OK）
 > 与 `COMPATIBILITY.md` 的锁点。
