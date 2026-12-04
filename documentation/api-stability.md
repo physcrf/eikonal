@@ -116,7 +116,7 @@
 （internal，仅 math）；2026-11-14 时是 361 / 121 / 82 / 158 + 160 private；
 `.eik` legacy 导出退役后 360，加 `INLINE-OBJECT-MOVE` 后 361；C1b 第二片时是
 354 / 109 / 82 / 163，C1a 前是 492 / 92 / 85 / 315）。
-签名基线：`dev/audits/api-surface.sexp`（80 / 以审计输出为准）。
+签名基线：`dev/checks/api-surface.sexp`（80 / 以审计输出为准）。
 分层表版本当前是 **32**（`+api-surface-version+`）。2026-11-24 把
 `DOCUMENT-SURFACE-SESSION` / `FRAME-MAIN-SURFACE-PANE` 从 internal 升到 stable
 （v30：math 现在也要按 session 找自己的 pane，两个同级包共用 internal 会失败；
