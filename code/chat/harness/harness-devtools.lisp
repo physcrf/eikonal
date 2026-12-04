@@ -158,7 +158,9 @@ pinned by `check-action-space`."
                   (warn "编辑器工具 ~a 没注册上（模式表里不会 deny 这个名字）：~a"
                         name condition)))))
           (when (chat:editor-bridge-active-p)
-            (eikonal.harness.native.host:context-on ctx 'tools/pre-execute #'%editor-command-gate :prepend t)))
+            ;; 注册符号而不是函数对象：钩子存的是回调本身，重新 --load 只换符号的
+            ;; 函数定义；传 #'%EDITOR-COMMAND-GATE 会让活树一直调用旧对象。
+            (eikonal.harness.native.host:context-on ctx 'tools/pre-execute '%editor-command-gate :prepend t)))
       (error (condition)
         (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
     (nreverse registered)))

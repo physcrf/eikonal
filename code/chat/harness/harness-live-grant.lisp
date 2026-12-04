@@ -78,7 +78,9 @@ for all of them.")
 
 :SESSION when a session grant let it through, :ASK when the human approved this
 call.  The log must not claim a per-call approval that never happened."
-  (if (live-write-granted-p (getf exec :agent)) :session :ask))
+  (if (live-write-granted-p (eikonal.harness.native.tools:execution-agent exec))
+      :session
+      :ask))
 
 (defun grant-live-write (agent)
   "给 AGENT 记一个会话授权；AGENT 为 NIL 时什么都不做（没有可绑定的会话）。"

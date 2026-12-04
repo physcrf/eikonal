@@ -52,7 +52,7 @@
   (let* ((raw (eikonal.harness.util.json:json-object-field arguments "steps"))
          (steps (and raw (coerce raw 'list)))
          (name (eikonal.harness.util.json:json-object-field arguments "name"))
-         (parent (getf exec :agent))
+         (parent (eikonal.harness.native.tools:execution-agent exec))
          (runtime (and parent
                        (let ((agent-ctx
                                (ignore-errors
@@ -93,7 +93,7 @@
                                   :prompt (vector (list :type :text
                                                         :text full-prompt))
                                   :parent parent
-                                  :signal (getf exec :signal))))
+                                  :signal (eikonal.harness.native.tools:execution-signal exec))))
                       (value (eikonal.harness.native.tool-subagent:settle-foreground-run
                               run))
                       (text (%workflow-output-text value)))

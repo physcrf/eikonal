@@ -118,10 +118,10 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
 命令策略。**元数据读不到时问、不放行**：唯一带 :ask 的命令（revert-buffer）会丢未保存
 改动，瞬时的查询失败不该被当成「不需要确认」。
 "
-  (let ((tool (or (getf exec :name) "")))
+  (let ((tool (or (eikonal.harness.native.tools:execution-name exec) "")))
     (cond
       ((string= tool "editor-call-command")
-       (let* ((arguments (getf exec :arguments))
+       (let* ((arguments (eikonal.harness.native.tools:execution-arguments exec))
               (name (ignore-errors
                       (nth-value 0 (eikonal.harness.util.json:json-object-field
                                     arguments "name"))))
@@ -138,7 +138,7 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
             (list :kind :ask
                   :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
       ((live-write-tool-p tool)
-       (let ((agent (getf exec :agent)))
+       (let ((agent (eikonal.harness.native.tools:execution-agent exec)))
          (cond
            ((not (live-write-gate-open-p))
             (list :kind :deny
