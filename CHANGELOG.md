@@ -5,6 +5,22 @@
 
 ## 未发布
 
+- **自开发回合的上下文预算（2026-12-05，实测 eikonal 比 dsh 慢/费之后）**：
+  - 当前页附件改成 **diff**（[code/chat/turn.lisp](code/chat/turn.lisp)）：第一次
+    附全文（上限仍是 20k 字符），之后只附与上次附过正文的差异（上限 4k 字符）。
+    长页面改一个字不再把整页重新塞进历史；同一份正文仍不重复附，模型要看全文可以
+    自己 `editor-read`。探针 `dev/probes/check-chat-context.lisp` 新增「400 行页面
+    改一行」与「单行 30k 改一字」的断言。
+  - 标准档自开发回合启用更紧的上下文预算：压缩阈值 0.8 → 0.2（约 200k）、逐字
+    尾部保留 50k；工具结果 pruner 8k/4k/1k → 4k/2k/512。部署侧经
+    `:config-overrides` 的 `:compaction-policy` / `:tool-result-pruner-policy`
+    交给驱动行（agent face 是独立 preset 树，按 id 的 patch 到不了里面；harness
+    的 `agent-rows` 读这两个键）。实测一个 257 步的自开发回合把上下文滚到约
+    250k tokens、单步 prompt 峰值 341k；想回退就在 `HARNESS.DRIVER.CONFIG` 里删掉
+    这两个键。
+  - 新增 `eikonal.harness/tools/session-usage.py`：从会话 JSONL 汇总每步/每回合的
+    input / output / cache-read 与步数、墙钟，用于同一任务下 eikonal vs DSH 的
+    A/B（`python3 tools/session-usage.py --last-turn <session.v4.jsonl.zstd>`）。
 - **底部状态栏两条（2026-12-04，用户报）**：
   - 「编辑面板下方显示错误 1」：`.eikon` / `.md` 这些 tree 页面没有 buffer，
     `ESCAPE-COMMAND` 的 `(chats-buffer-p (current-buffer))` 拿 NIL 去问

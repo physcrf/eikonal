@@ -405,6 +405,17 @@ sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这
       (setf (getf overrides :persona-prefix) +eikonal-persona-prefix+))
     (unless (getf overrides :system-prompt)
       (setf (getf overrides :system-prompt) +eikonal-persona-prefix+))
+    ;; 自开发回合的上下文预算（2026-12-05，实测驱动）：默认压缩阈值 0.8 × 1M 在
+    ;; 一个 257 步的自开发回合里从不触发，上下文滚到约 250k tokens、每步整段重发。
+    ;; 部署侧把阈值降到 0.2（约 200k）、只保留 50k 逐字尾部；pruner 从 8k/4k/1k
+    ;; 收到 4k/2k/512，单条工具结果不再整段进历史。驱动行读这两个键（见
+    ;; eikonal.harness 的 preset-rows），没给就仍用上游默认。
+    (unless (getf overrides :compaction-policy)
+      (setf (getf overrides :compaction-policy)
+            (list :threshold-ratio 0.2 :retain-tokens 50000)))
+    (unless (getf overrides :tool-result-pruner-policy)
+      (setf (getf overrides :tool-result-pruner-policy)
+            (list :threshold-chars 4096 :head-chars 2048 :tail-chars 512)))
     (setf (getf options :config-overrides) overrides)
     (let ((extra (and (eq profile :standard)
                       (%workspace-extra-write-roots options))))
