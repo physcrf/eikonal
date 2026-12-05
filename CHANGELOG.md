@@ -5,6 +5,9 @@
 
 ## 未发布
 
+- **run.sh 默认回到完整 runtime-dev（2026-12-05，用户要求）**：合并后完整档只有 20 个
+  平台工具，默认不再用 lite；`./run.sh --lite` 切到 6 个常用工具的 lite 档，`--full`
+  幂等。委派管理工具与 workflow-plan 随默认档挂回。
 - **写工具合并（2026-12-05，工具面收口第三刀）**：
   - `lisp-eval`（eval / batch）、`lisp-load`（compile / compile-file / load-file /
     load-system）、`lisp-source`（replace-form / session-reset / session-replay）
@@ -48,8 +51,9 @@
     turn.lisp 的 3 条 style warning。
 - **runtime-dev-lite 默认 + `--full`（2026-12-05，工具面收口）**：
   - 新增第五档 `runtime-dev-lite`（最初 35 个平台工具：11 个编辑器工具 + 16 个只读
-    lisp/image + 8 个写工具；同日 `lisp-inspect` 合并后为 20 个）；`run.sh` 自本日起
-    默认这一档，`--full` 回完整 `runtime-dev`（合并后 39 个）。依据是 257 步真实自开发会话：598 次工具调用里
+    lisp/image + 8 个写工具；同日合并后为 6 个）；`run.sh` 最初设为本日默认，当晚按
+    用户要求改回完整 `runtime-dev`（合并后 20 个）；`--lite` 保留这一档。依据是 257 步
+    真实自开发会话：598 次工具调用里
     `bash` 448 / `read` 83 / `edit` 36，54 个平台工具只用了约 12 次，其余 schema
     每请求都发。
   - `workflow-plan`、`list-agents`、`send-message`、`interrupt-agent` 只在 `--full`
