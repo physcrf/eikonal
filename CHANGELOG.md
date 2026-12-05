@@ -23,10 +23,13 @@
     每请求都发。
   - `workflow-plan`、`list-agents`、`send-message`、`interrupt-agent` 只在 `--full`
     挂载（`EIKONAL_CHAT_FULL=1`）；lite 下后台 subagent 的续聊/打断不可用。
-  - 新增 `M-x chat-usage`：在迷你缓冲显示上一回合的步数、耗时、input/output/
-    cache-read/cache-write 与上下文占用。数据来自已有的回合用量投影，不新增落盘。
-  - 验证：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；lite 32/54 且是并集子集；lite 5 行、
-    full 9 行委派行；`make test` 通过（见提交记录）。未做窗口 M-x 实按。
+  - 每回合结束后在对话末尾追加一行 `:system` / `:usage` 记录（步数、耗时、
+    input/output/cache-read/cache-write、合计、上下文占用），随 chats 一起落盘，
+    重启后还在；它不参与模型上下文，也不画角色行/时间。原先的 `M-x chat-usage`
+    命令同日删除（用户要求「在 chats 里直接记录」）。数据仍来自已有的回合用量投影。
+  - 验证：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；lite 35/54 且是并集子集；lite 5 行、
+    full 9 行委派行；`make test` 通过；合成一条 :usage 消息验证 role/kind/文本与
+    投影（无角色行）。未在窗口里跑一个真实回合看落盘后的样子。
 - **自开发回合的上下文预算（2026-12-05，实测 eikonal 比 dsh 慢/费之后）**：
   - 当前页附件改成 **diff**（[code/chat/turn.lisp](code/chat/turn.lisp)）：第一次
     附全文（上限仍是 20k 字符），之后只附与上次附过正文的差异（上限 4k 字符）。
