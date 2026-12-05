@@ -5,7 +5,17 @@
 
 ## 未发布
 
-- **runtime-dev-lite 默认 + `--full`（2026-12-05，工具面收口）**：
+- **自开发工具 playbook + diff 实现的小修（2026-12-05）**：
+  - `lisp-master` persona 加 4 条工具规则：先 `lisp-find-definition` / `lisp-describe`
+    再读文件、`lisp-source-outline` 取精确 form 区间；文本搜索用 `grep`/`glob`，
+    `bash` 只做构建/测试/git；同一回合不重复读已读过的文件/区间；路径用绝对或
+    workspace 根相对，别叠成 `eikonal/eikonal/...`。
+  - 同一长任务（90 文件 / 5 风险）对照：lite + playbook **28 步 / 103.6s /
+    output 21,233 / cache-read 2.49M**；lite 无 playbook 35 步 / 136.6s /
+    27,268 / 3.43M。步数降到与 DSH 基线相同的 28。
+  - `%context-lines-after` 的 `dotimes` + `ignore` 改成 `loop repeat`，清掉
+    turn.lisp 的 3 条 style warning。
+- - **runtime-dev-lite 默认 + `--full`（2026-12-05，工具面收口）**：
   - 新增第五档 `runtime-dev-lite`（35 个平台工具：11 个编辑器工具 + 16 个只读
     lisp/image + 8 个写工具）；`run.sh` 自本日起默认这一档，`--full` 回完整
     `runtime-dev` 54 个。依据是 257 步真实自开发会话：598 次工具调用里

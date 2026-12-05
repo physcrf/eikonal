@@ -121,11 +121,10 @@ behaviour of returning NIL so the GUI can keep the input text."))
 (defun %context-lines-after (text position count)
   "TEXT 中 POSITION 之后最多 COUNT 行。"
   (let ((end position))
-    (dotimes (index count)
-      (declare (ignore index))
-      (let ((line-end (%context-line-end text end)))
-        (when (>= line-end (length text)) (return))
-        (setf end (%context-line-end text (1+ line-end)))))
+    (loop repeat count
+          do (let ((line-end (%context-line-end text end)))
+               (when (>= line-end (length text)) (return))
+               (setf end (%context-line-end text (1+ line-end)))))
     (subseq text position end)))
 
 (defun %context-ellipsize (text limit)
