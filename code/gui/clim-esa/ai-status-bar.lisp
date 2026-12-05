@@ -35,7 +35,7 @@
 「子代理 / 后台」就会压到左边的字上。留一道缝，装不下就让右边那组少画几项
 （见 AI-STATUS-FIT-RIGHT-PIECES）。")
 
-(defparameter +ai-status-icon-size+ (max 16 (round (* 22 *ui-scale*)))
+(defparameter +ai-status-icon-size+ +status-bar-icon-size+
   "权限图标方框的边长（像素）。
 
 照 dsh web 的比例：那边权限选择器是 16 px 图标配 13 px 正文（约 1.23 倍），这里正文
@@ -43,7 +43,11 @@
 
 2026-10-25 用户报「盾牌稍微小了点」：18 的时候墨迹只有 16 px，比汉字的身量小一号；
 22 的墨迹约 20 px，与 dsh web 那个「14 px 图标 / 13 px 正文」的比例相当（图标略小于汉字，
-但不再小一号）。")
+但不再小一号）。
+
+2026-12-05：值和定义搬到 GUI.LISP 的 +STATUS-BAR-ICON-SIZE+（那边也画 chrome 图标），
+这里只留名字和来路。两份各写一个数会漂——底下那条 info 栏就一直停在 12，和顶上这条
+对不上。")
 
 (defparameter +ai-status-icon-gap+ (round (* 6 *ui-scale*))
   "图标与后面文字之间的缝。")

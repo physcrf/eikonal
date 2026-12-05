@@ -152,7 +152,17 @@
 
 (defparameter +status-bar-side-pad+ (round (* 10 *ui-scale*)))
 (defparameter +status-bar-gap+ (round (* 8 *ui-scale*)))
-(defparameter +status-bar-icon-size+ (max 10 (round (* 12 *ui-scale*))))
+(defparameter +status-bar-icon-size+ (max 16 (round (* 22 *ui-scale*)))
+  "界面 chrome 小图标的边长（像素）：底部 info 栏、面包屑、顶栏共用这一个数。
+
+来路：一直是 12（0.7 档被 MAX 兜到 10），而 UI 字号是 20（0.7 档 14）——图标比汉字
+小一号还多。16 网格上 SIZE 12 时坐标落在 1.875 / 4.125 这种半像素上，描边压成 1px，
+圆角矩形和内线糊成一团：用户 2026-12-05 报「info 栏的 emoji 有点小，放大一点」「编辑
+面板 info 栏的 emoji 似乎显示错误」，就是这一处。
+
+现在取顶栏 +AI-STATUS-ICON-SIZE+ 那个尺寸（那边 2026-10-25 已经按「图标身量约等于
+正文」调过），两边同一个真源，免得再各写一个数（EIKONAL.EDITOR.BASE::+AI-STATUS-
+ICON-SIZE+ 就是它）。底条 1.8 × 字号高、面包屑 34 × scale，22 都放得下。")
 (defparameter +status-bar-separator+ "  ·  ")
 (defparameter +status-bar-dot-size+ (max 5 (round (* 7 *ui-scale*))))
 
@@ -191,11 +201,35 @@
 图标都在 16×16 网格上画（见 UI-ICONS.LISP），线宽随 SIZE 缩放，不随字体的粗细走。"
   (draw-ui-icon pane :document x y size :ink ink))
 
+(defun status-icon-for (kind &key path tree-document-p)
+  "KIND（模式名，已小写）与 PATH 该画哪个图标。
+
+判据的顺序是有讲究的：
+
+1. 目录先认（`dired` 页也是树文档，但它是文件夹）；
+2. 树文档（`.eikon` / `.md` 页面、帮助页、只读文档）就是**文档**——它渲染的是一篇
+   页面，不是在改源码。这条必须排在模式名判断**前面**：页面的主模式叫 `eikon`
+   （见 EIKONAL.EIKON 的 EIKON-MODE），早先的模式表里有 `(search \"eikon\" kind)`，
+   于是页面被画成 `</>`——用户 2026-12-05 报「编辑面板 info 的 emoji 我记得是一个
+   写字板？但是现在显示的是 `</>`」；
+3. 然后才是终端与代码：`lisp` / `python` / `code` / `clim` 这些是真在改源码的缓冲区。"
+  (cond
+    ((and path (base:directory-pathname-p path)) :folder)
+    ((search "dired" kind) :folder)
+    (tree-document-p :document)
+    ((or (search "shell" kind) (search "vterm" kind)
+         (search "eshell" kind) (search "terminal" kind))
+     :terminal)
+    ((or (search "lisp" kind) (search "python" kind)
+         (search "code" kind) (search "clim" kind))
+     :code)
+    (t :document)))
+
 (defun status-icon-kind (frame)
-  "状态栏/面包屑的首图标：按当前缓冲区的主模式挑文件夹、终端、代码或文档。
+  "状态栏/面包屑的首图标：文档（写字板）、文件夹、终端还是代码。
 
 树文档、临时缓冲区、普通文本都落到 `:document`；dired 是文件夹；shell/vterm 是终端；
-eikon/lisp/python/code 这类模式是 `:code`。"
+lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-FOR`。"
   (let* ((window (with-noted-errors () (editor-window frame)))
          (session (and window (document-surface-session window)))
          (document (and session (base:session-document session)))
@@ -218,18 +252,10 @@ eikon/lisp/python/code 这类模式是 `:code`。"
                      (or (with-noted-errors ()
                            (buffer-mode-label buffer "text"))
                          "text")))))
-    (let ((kind (or mode session-mode-name "")))
-      (cond
-        ((and path (base:directory-pathname-p path)) :folder)
-        ((search "dired" kind) :folder)
-        ((or (search "shell" kind) (search "vterm" kind)
-             (search "eshell" kind) (search "terminal" kind))
-         :terminal)
-        ((or (search "eikon" kind) (search "lisp" kind)
-             (search "python" kind) (search "code" kind)
-             (search "clim" kind))
-         :code)
-        (t :document)))))
+    (status-icon-for (or mode session-mode-name "")
+                     :path path
+                     :tree-document-p (and document
+                                           (not (typep document 'base:buffer))))))
 
 (defun chat-status-directory-label (session)
   "聊天那一半左边写什么：会话锚点目录（HOME 底下缩成 `~/...`）。"

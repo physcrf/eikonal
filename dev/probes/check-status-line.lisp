@@ -143,6 +143,13 @@
                         layout
                         (= 4 (length (eikonal.typesetting:layout-lines layout)))))))
               (namestring *page*))
+       ;; 用户 2026-12-05：「编辑面板 info 的 emoji 我记得是一个写字板？但是现在
+       ;; 显示的是 </>」。`.eikon` 页是树文档、主模式名 `eikon`，早先的模式表把它
+       ;; 划进代码，info 栏于是画了尖括号。这里在真 frame 上钉一次。
+       (check "info 栏给 .eikon 页面画文档图标（写字板，不是 </>）"
+              (eq :document (eikonal.editor.base::status-icon-kind *frame*))
+              (format nil "~s" (eikonal.editor.base::status-icon-kind *frame*)))
+
        (on-frame (lambda ()
                    (let ((eikonal.clim:*application-frame* *frame*))
                      (eikonal.editor.base::focus-frame-on *frame* :editor))))

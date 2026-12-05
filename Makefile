@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
+.PHONY: chrome-icons test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -89,6 +89,12 @@ stop-paths:
 # G4：headless 红队（坏页面/坏输入），不是门禁。
 red-team:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-red-team.lisp
+
+# 界面 chrome 的小图标：尺寸够大、三处 chrome 用同一个数、线稿不越界不糊
+# （用户 2026-12-05：「info 栏的 emoji 有点小」「编辑面板 info 栏的 emoji 似乎显示错误」）。
+chrome-icons:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/probes/check-chrome-icons.lisp
 
 # B5：restart-last-turn 的选择逻辑（离屏，不真发模型请求）。
 restart-turn:
