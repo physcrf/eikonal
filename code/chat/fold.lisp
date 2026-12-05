@@ -419,7 +419,7 @@ CHAT-PROCESS-GROUP-SUMMARY），这个 label 只在「一组里只有一类」�
     (:tool-result "工具结果")
     (t (chat-message-fold-label message))))
 
-(defun chat-process-group-summary (messages)
+(defun chat-process-group-summary (messages &key usage)
   "一串要折的内容（不止一条）那一行的文案，照 DSH 默认的笔法（见它 TurnProcessNodeView 与
 locales.ts 的 message.turnProcess.*）：
 
@@ -428,10 +428,16 @@ locales.ts 的 message.turnProcess.*）：
   的 turn-process 标题（`message.turnProcess.worked` / `thoughtForAWhile`），后面的计数是
   用户 2026-10-13 明确要保留的。
 
-不报行数、字数、也不报耗时（DSH 默认那一行都没有；用时的位置在回合那一级）。"
-  (if (null (rest messages))
-      (chat-message-fold-summary (first messages))
-      (let ((tool-calls 0)
+USAGE 是这一回合的用量一行（见 CHAT-TURN-USAGE-TEXT），给了就接在末尾 —— 用户
+2026-12-05 要求「已完成」那一行直接带上这些记录；整个过程串本来就是可折叠的，所以这些
+数字跟着总账一起收/展开，不再单独占一条消息。
+
+不报行数、字数；耗时只在调用方给了 USAGE 时出现（回合那一级）。"
+  (let ((suffix (and usage (format nil " · ~a" usage))))
+    (if (null (rest messages))
+        (let ((single (chat-message-fold-summary (first messages))))
+          (if suffix (concatenate 'string single suffix) single))
+        (let ((tool-calls 0)
             (tool-activity-p nil)
             (subagents 0))
         (dolist (message messages)
@@ -451,5 +457,5 @@ locales.ts 的 message.turnProcess.*）：
                             "已完成"
                             "已思考")))
             (if labels
-                (format nil "~a · ~{~a~^ · ~}" status (nreverse labels))
-                status))))))
+                (format nil "~a · ~{~a~^ · ~}~a" status (nreverse labels) (or suffix ""))
+                (concatenate 'string status (or suffix "")))))))))

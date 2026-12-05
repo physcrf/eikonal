@@ -47,7 +47,6 @@
                                    (chat-fold-ink)))
     ((:reasoning) (chat-fold-ink))
     ((:interrupt) (chat-warning-ink))
-    ((:usage) (chat-fold-ink))
     ((:text) (if (eq (eikonal.chat:chat-message-role message) :assistant)
                  (chat-assistant-ink)
                  eikonal.clim:+black+))

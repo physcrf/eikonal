@@ -175,12 +175,8 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
          ;; 刷新；点开才铺全文（见 CHAT-PROCESS-SUMMARY 的 :LIVE）。
          (collapsed (and (chat-message-default-fold-p message)
                          (not (message-node-expanded-p message))))
-         ;; A `:usage' record is one bare line appended by CHAT-RECORD-TURN-USAGE:
-         ;; no role header, no process framing, no inline time.
-         (header-p (and (not (eq kind :usage))
-                        (chat-presentation-role-header-p role kind)))
-         (process-p (and (not (eq kind :usage))
-                         (not (eq kind :text))
+         (header-p (chat-presentation-role-header-p role kind))
+         (process-p (and (not (eq kind :text))
                          (not (eq role :user))
                          (chat-presentation-feature :process)))
          (time (and header-p

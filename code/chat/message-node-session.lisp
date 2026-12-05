@@ -191,7 +191,7 @@ AFTER-SUMMARY / GROUP-MEMBER 进缓存键：同一条消息紧跟在总账行后
          (when (and first last (> last first))
            (- last first)))))))
 
-(defun chat-group-summary-node (messages index &key open)
+(defun chat-group-summary-node (messages index &key open usage)
   "过程串**折叠之后**那一行：图标 + 一句总账（次数）。
 
 用时**不写在这儿**：面板最下面那行状态已经有整个回合的总用时，这里再写一遍就是同一件
@@ -206,7 +206,8 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
   (declare (ignore index))
   (let* (;; 空消息既不算条数也不进摘要（它们本来就不占行）。
          (label (chat-process-group-summary
-                 (remove-if #'chat-message-blank-p messages)))
+                 (remove-if #'chat-message-blank-p messages)
+                 :usage usage))
          (text (format nil " ~a" label)))
     (append
      (list (eikonal.document:make-inline-object
@@ -236,13 +237,30 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
 
 紧跟在总账行（折叠起来的过程串）后面的那条消息，第一行带 `:AFTER-SUMMARY`（见
 `%STAMP-FLAT-NODE`）：排版据此用过程间距而不是一整个消息间距，总账行下面不再空一行。"
-  (let ((nodes '())
-        (index 0)
-        (running (eq (chat-session-state session) :running))
-        ;; 上一项是收起来的过程串总账行 → 下一条消息的第一行不吃整个消息间距。
-        (after-summary nil))
-    (dolist (item (chat-transcript-items (chat-session-messages session)
-                                         :running running))
+  (let* ((messages (chat-session-messages session))
+         (items (chat-transcript-items messages :running
+                                       (eq (chat-session-state session) :running)))
+         (running (eq (chat-session-state session) :running))
+         ;; 最近一条用户消息的位置：只有它之后的过程串属于「本回合」，用量也只接到
+         ;; 本回合最后一个总账行上（用户 2026-12-05 要求把记录写进「已完成」那行）。
+         (last-user (position-if (lambda (message)
+                                   (eq (chat-message-role message) :user))
+                                 messages :from-end t))
+         (usage-text (and (not running) (chat-turn-usage-text session)))
+         (last-turn-group
+           (when usage-text
+             (let ((message-index 0)
+                   (found nil))
+               (dolist (item items found)
+                 (when (and (consp item)
+                            (>= message-index (if last-user (1+ last-user) 0)))
+                   (setf found item))
+                 (incf message-index (if (consp item) (length item) 1))))))
+         (nodes '())
+         (index 0)
+         ;; 上一项是收起来的过程串总账行 → 下一条消息的第一行不吃整个消息间距。
+         (after-summary nil))
+    (dolist (item items)
       (cond
         ;; 相邻的思考/工具调用/工具结果并成**一项**：折叠时只画一行总账（次数），
         ;; 展开才一条条列出来。以前一条一行，空思考与空 bash 也各占一行，过程一长就刷屏
@@ -254,7 +272,9 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
                ;; 接在它下面（`:GROUP-MEMBER`，缩进一档）—— 整串仍然是一个框包着那些
                ;; 折叠行，而不是把抬头换成成员（用户 2026-11-04 要「总账行是一个总框包含
                ;; 其他折叠行」，同时也是「展开之后无法再折叠」的根因）。
-               (loop for node in (chat-group-summary-node item index :open t)
+               (loop for node in (chat-group-summary-node
+                                  item index :open t
+                                  :usage (and (eq item last-turn-group) usage-text))
                      for first-p = t then nil
                      do (push (%stamp-group-node node index (first item) first-p
                                                  :open t)
@@ -266,7 +286,9 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
                  (incf index))
                (setf after-summary nil))
              (progn
-               (loop for node in (chat-group-summary-node item index)
+               (loop for node in (chat-group-summary-node
+                                  item index
+                                  :usage (and (eq item last-turn-group) usage-text))
                      for first-p = t then nil
                      do (push (%stamp-group-node node index (first item) first-p)
                               nodes))

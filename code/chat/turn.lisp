@@ -217,12 +217,12 @@ B8：正文一律包在「不可信数据」横幅与 `<<<BEGIN/END UNTRUSTED PA
                      prompt))))))
 
 (defun chat-turn-usage-text (session)
-  "One line recording SESSION's finished turn, or NIL when it has no usage.
+  "Bare metrics of SESSION's finished turn, or NIL when it has no usage.
 
-The numbers are the same ones the panel used to show behind `M-x chat-usage'
-(removed 2026-12-05): steps, wall time, the four provider buckets, and the last
-request's context occupancy.  Chat only formats; the projection that fills the
-slots lives in the backend."
+Steps, wall time, the four provider buckets, and the last request's context
+occupancy, joined with ` · '.  The folded process summary appends this line to
+`已完成 …', so it deliberately carries no `本回合：' prefix; chat only formats,
+the projection that fills the slots lives in the backend."
   (let ((usage (chat-session-turn-usage session)))
     (when usage
       (let* ((steps (chat-session-turn-steps session))
@@ -234,24 +234,12 @@ slots lives in the backend."
              (cache-write (or (getf usage :cache-write-tokens) 0))
              (total (or (getf usage :total-tokens)
                         (+ input output cache-read cache-write))))
-        (format nil "本回合：~@[~d 步 · ~]~@[~,1f 秒 · ~]输入 ~:d · 输出 ~:d · 缓存读 ~:d~@[ · 缓存写 ~:d~] · 合计 ~:d~@[ · 上下文 ~:d / ~:d~]"
+        (format nil "~@[~d 步 · ~]~@[~,1f 秒 · ~]输入 ~:d · 输出 ~:d · 缓存读 ~:d~@[ · 缓存写 ~:d~] · 合计 ~:d~@[ · 上下文 ~:d / ~:d~]"
                 steps duration input output cache-read
                 (and (plusp cache-write) cache-write)
                 total
                 (getf context :used)
                 (getf context :window))))))
-
-(defun chat-record-turn-usage (session)
-  "Append the finished turn's one-line accounting as a chat message.
-
-The message is a `:system'/`:usage' record: it persists with the conversation
-(the chats store round-trips `:kind') and the panel renders it without a role
-header.  It is **not** model input: the backend owns the model-side history.
-Answers the message, or NIL when the turn reported no usage."
-  (let ((text (chat-turn-usage-text session)))
-    (when text
-      (chat-append session
-                   (make-chat-message :system text :kind :usage :final-p nil)))))
 
 (defun chat-finish-turn (session prompt &key context label on-message)
   "把 BEGIN-TURN 开下的那个回合跑完：交给后端，把答复追加上去，返回那些答复。
@@ -320,8 +308,6 @@ NIL，也就是**不起**（照 dsh web：卡住的请求交给传输层的 stre
                               (t (list result))))))
                (dolist (message replies)
                  (chat-append session message))
-               ;; 回合的账随对话落盘（一条 :system/:usage 消息），不再需要手动命令。
-               (chat-record-turn-usage session)
                replies)
            (error (condition)
              (setf (chat-session-last-context session) previous-context)
