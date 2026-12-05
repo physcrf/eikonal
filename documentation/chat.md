@@ -407,7 +407,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 `>` 贴当前位置的原文（tree 页面/公式对象贴所在节点或块的可读文本）。已有草稿时空一行
 隔开，光标停在引用之后，不发送。
 
-- `[index, offset]` 是 `editor-edit` 认的 document 位置；文本缓冲另有 `行:列`。
+- `[index, offset]` 是 `editor-act {op:"edit"}` 认的 document 位置；文本缓冲另有 `行:列`。
 - 路径来自 `EDITOR-PAGE-DESCRIPTION`，所以 `.md` / `.eikon` tree 页面也能引用。
 - 选区引用还会写 `selection [start]-[end]` 并贴选区原文（最多 600 字符）。
 - 原审计：`dev/audits/check-chat-reference.lisp`（13 项；已随 2026-11-23 审计收缩退役）。
@@ -416,8 +416,8 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 
 | 后端 | 说明 |
 | :--- | :--- |
-| 假后端 | 默认，不发任何请求；用于界面开发与审计 |
-| `eikonal.chat.harness` | 同进程调 harness `boot/turn`；加载时自己登记 |
+| 假后端（echo） | 不发任何请求；harness 没加载时的回落，用于界面开发与审计 |
+| `eikonal.chat.harness` | 默认；同进程调 harness `boot/turn`；加载时自己登记 |
 
 - `EIKONAL_CHAT=1`（默认）加载 harness；`EIKONAL_CHAT=0` 不加载。
 - `EIKONAL_CHAT_PROFILE=minimal`：单工具问答树，不会自动继续。
@@ -426,12 +426,12 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - **迁移（AM1，2026-11-02）**：以前任何会话都看得见全部平台工具；现在默认
   `editor-act` 下所有 `lisp-*` / `eval` / 审计工具**不可见**（按名字调用得
   `UNKNOWN_TOOL`）。2026-11-21 起 `run.sh` 默认开自开发回路，2026-12-05 起默认按
-  `runtime-dev`（20 个平台工具）建树，`--lite` 切回 `runtime-dev-lite`（6 个）；
+  `runtime-dev`（21 个平台工具）建树，`--lite` 切回 `runtime-dev-lite`（7 个）；
   `--no-dev` 回 `editor-act`；直接跑后端、不设 `EIKONAL_CHAT_MODE` 时仍是
-  `editor-act`。要在聊天里用 `lisp-describe` / `arglist` 等诊断，设
+  `editor-act`。要在聊天里用 `lisp-inspect {op:"describe"}` / `lisp-arglist` 等诊断，设
   `EIKONAL_CHAT_MODE=runtime-read`（只读档，不能改缓冲区）；要执行
-  `lisp-eval` / `eval-batch` / `compile` / `load-*`，设 `runtime-dev`
-  （`lisp-eval` / `eval-batch` / `lisp-load-system` / `lisp-load-file` 直接放行，
+  `lisp-eval` / `lisp-load {op:"compile" / "load-*"}`，设 `runtime-dev`
+  （`lisp-eval` / `lisp-load` 的 load-* 与 compile-file op 直接放行，
   `lisp-compile` 逐次审批或授会话级 grant）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev` / `rdev-l`，
   有授权时另有一个 `live`。
 - **身份（persona，2026-11-22）**：每条对话可用 `M-x chat-persona` 选 `auto` 或
@@ -465,23 +465,24 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev|runtime-dev-lite`：
   动作空间档，装树时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认
   `editor-act`；空/未设也是它；非法值报错。`run.sh` 自 2026-11-21 起默认开自开发回路，
-  2026-12-05 起默认传 `runtime-dev`（20 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
-  - `editor-read` 1 个（`editor` 的 op 面，合并自 11 个只读工具）；`editor-act` 2 个
-    （上面 1 个 + `editor-act`，合并自 edit/call-command/undo/redo）；
-    `runtime-read` 12 个（1 + 11 个只读工具：`lisp-inspect` 一个 op 工具覆盖 16 个镜像查询，
+  2026-12-05 起默认传 `runtime-dev`（21 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
+  - `editor-read` 2 个（`editor` 的 op 面 + `editor-present`；前者合并自 11 个只读工具）；
+    `editor-act` 3 个（上面 2 个 + `editor-act`，合并自 edit/call-command/undo/redo）；
+    `runtime-read` 13 个（2 + 11 个只读工具：`lisp-inspect` 一个 op 工具覆盖 16 个镜像查询，
     另留 10 个窄工具；**没有** `editor-act` 与 `lisp-load`）；
-    `runtime-dev` 20 个（2026-12-05 起 `run.sh` 默认；含 lisp-inspect 的完整 op 面、
+    `runtime-dev` 21 个（2026-12-05 起 `run.sh` 默认；含 lisp-inspect 的完整 op 面、
     委派管理与 workflow-plan）；
-    `runtime-dev-lite` 6 个（`--lite`：`editor` + `editor-act` + `lisp-inspect` +
-    `lisp-eval` / `lisp-load` / `lisp-source`；`lisp-eval` / `lisp-load` 的 eval 与
-    load-* op 免审批，`lisp-load {op:"compile"}` 默认逐次审批，选中「本会话内允许」
-    后本会话不再问；
-    `lisp-compile-file` 不在会话级 grant 表里，仍逐次问；`run-audit` 在 child 里跑审计）。
+    `runtime-dev-lite` 7 个（`--lite`：`editor` + `editor-present` + `editor-act` +
+    `lisp-inspect` + `lisp-eval` / `lisp-load` / `lisp-source`；`lisp-eval` / `lisp-load`
+    的 eval 与 load-*（含 `compile-file`）op 免审批，`lisp-load {op:"compile"}` 默认
+    逐次审批，选中「本会话内允许」后本会话不再问；`lisp-load {op:"compile-file"}`
+    不弹审批（2026-12-05 用户决定；部署闸仍要求 EIKONAL_AGENT_RUNTIME_WRITE）；
+    `run-audit` 在 child 里跑审计）。
   - **source index（SF1）**：`lisp-inspect {op:"source-outline"}` 按 path/缓冲区列顶层
     form 的 name/kind/package/行号/字符区间；`{op:"source-form"}` 取一块原文；两者只读。
     `lisp-source {op:"replace-form"}` 按 name/index 整块替换，必须带 outline 给的 revision
     （dry-run 只预览），一个事务一个 undo 条目；未打开的文件先打开，不直接写盘。
-  - **eval session（AS1）**：`lisp-eval` / `eval-batch` 按**对话**隔离一个 eval
+  - **eval session（AS1）**：`lisp-eval`（eval/batch op）按**对话**隔离一个 eval
     session（键 `chat:<chat-session-id>`；没有对话的直接调用者共享 `default`）。
     `(in-package ...)` 或 `(setf *package* ...)` 保留到同一对话的下一次调用；另一个
     对话仍是自己的包。`lisp-session` 查 id/package/条数，`lisp-transcript` 读最近的
@@ -503,10 +504,10 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。
-  - 默认档里的缓冲区写工具是 `editor-edit`（审批 `:never`）与 `editor-call-command`
-    （按命令元数据放行：`:agent-callable` / `:approval`，未声明即拒绝）；
-    `lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，`lisp-compile` 默认逐次审批、
-    可授予会话级 grant；`revert-buffer` 始终逐次。
+  - 默认档里的缓冲区写工具是 `editor-act {op:"edit"}`（审批 `:never`）与
+    `editor-act {op:"call-command"}`（按命令元数据放行：`:agent-callable` / `:approval`，
+    未声明即拒绝）；`lisp-eval` / `lisp-load`（含 compile-file）免审批，`lisp-compile`
+    默认逐次审批、可授予会话级 grant；`revert-buffer` 始终逐次。
 - 会话按 harness session id 续聊；空闲树可回收；关会话时拆 agent；回合在后台线程跑，
   0.3 秒轮询落盘行；看门狗检测停滞。
 
@@ -530,7 +531,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 | `C-c C-u` / `C-c C-n` / `C-c C-e` | 上翻 / 下翻 / 回到底部 |
 | `C-c C-c` | 打断回合 |
 | `C-,` | 把编辑区光标（或选区）的位置和原文引用到输入框 |
-| `C-c C-m` | 把整段会话按 Markdown 复制到 kill ring |
+| `M-x chat-copy-markdown` | 把整段会话按 Markdown 复制到 kill ring（未绑定按键；`C-c C-m` 现绑 `lisp-compile-defun`） |
 | `C-s` / `C-r` | 增量搜索 |
 | `Escape` | 取消选区 / 回输入框 |
 
@@ -547,7 +548,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 
 ## 8. 输入法手工验证
 
-`check-ime-composition`（5 项）覆盖 preedit 下划线与 2px 光标；真输入法按下面步骤验（本机已装 fcitx5）：
+IME 目前只做手工验证（`check-ime-composition` 探针已不在仓库里）；按下面步骤验（本机已装 fcitx5）：
 
 1. `fcitx5 -d`（或桌面环境自带的 fcitx5）；`fcitx5-remote` 应返回状态。
 2. `./run.sh`，`C-M-R` 聚焦聊天输入框。
@@ -558,7 +559,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 > 2026-10-26 在 Xvfb + fcitx5 上试过：`XIM_SERVERS` 已注册为 fcitx（并强制
 > `--enable=pinyin`、Ctrl+Space 切换），SDL2 仍收到字面 `nihaospace`。这是 Xvfb/
 > 该 SDL2 构建的环境限制；用户在真实桌面确认 fcitx 可用，真键盘按可用处理。
-> `check-ime-composition` 覆盖合成事件与组合态管线；原 `check-ime` 已退役。
+> 组合态管线（preedit 下划线与 2px 光标）没有自动探针；原 `check-ime` / `check-ime-composition` 均已退役。
 
 ## 9. 相关文档
 

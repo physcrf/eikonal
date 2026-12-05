@@ -57,9 +57,9 @@ CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:SCOPE' / …）。没�
          (format out "The current page is ~a~@[ (~a)~]~:[~;, and it has unsaved edits~] — a ~
 document page, not a buffer.~
 ~%The user's current page text is attached to their message when it differs from disk. ~
-Use page-root to read it and editor-edit (no target) to edit it through the editor's ~
-undo; EDITOR-BUFFERS lists buffers only (~d open). The fs tools read and write disk, ~
-so they do not see unsaved edits.~%"
+Use editor {op:\"document\"} to read it and editor-act {op:\"edit\"} (no buffer) to edit ~
+it through the editor's undo; EDITOR-BUFFERS lists buffers only (~d open). The fs ~
+tools read and write disk, so they do not see unsaved edits.~%"
                  (or (getf page :name) "(unnamed)")
                  (getf page :path)
                  (getf page :modified)

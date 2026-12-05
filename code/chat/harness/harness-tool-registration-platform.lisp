@@ -272,7 +272,7 @@ eval-when are refused: those need a restart.")
 (%editor-tool
           "lisp-generation"
           "Show which image generation this process is on. 0 means the image matches the ~
-source tree; every lisp-compile / lisp-load-file / lisp-load-system bumps it. Code loaded ~
+source tree; every lisp-load op (compile / load-file / load-system) bumps it. Code loaded ~
 into this image never survives a restart."
           eikonal.harness.util.json:+empty-object+
           (lambda (args exec)
@@ -358,7 +358,7 @@ of pasting its text.")
 index, kind, name, package, line range and character offsets. PATH may be a path ~
 or buffer name; omit it for the current page. Uses the editor's reader with ~
 *read-eval* off and evaluates nothing. The revision it answers is what ~
-lisp-source-replace-form expects.")
+lisp-source {op:\"replace-form\"} expects.")
           (list "path"
                 (list "type" "string"
                       "description" "File path or buffer name (default: current page)."))

@@ -92,8 +92,8 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                        eikonal.harness.native.agent:+agents-service-name+)))
   "只有 `--full` 才挂的委派管理工具：给后台 subagent 发消息、打断、列 agent。
 
-`runtime-dev-lite` 默认不挂：257 步的真实自开发会话里这些工具一次都没被调用，
-却每个请求都占一份 schema。后台 subagent 的续聊与打断因此只在 `--full` 下可用。")
+`--lite`（runtime-dev-lite）不挂：257 步的真实自开发会话里这些工具一次都没被调用，
+却每个请求都占一份 schema。后台 subagent 的续聊与打断因此只在 runtime-dev 下可用。")
 
 (defparameter +workflow-rows+
   (list
@@ -135,7 +135,7 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
 (defun full-chat-p ()
   "部署是否要 `--full` 的完整工具面。
 
-`EIKONAL_CHAT_FULL` 由 run.sh 设：默认 `0`（lite），`--full` 设 `1`。显式设成
+`EIKONAL_CHAT_FULL` 由 run.sh 设：默认 `1`（runtime-dev），`--lite` 设 `0`。显式设成
 1/true/yes 也认，方便手写环境变量；别的值一律按 lite。"
   (let ((value (uiop:getenv "EIKONAL_CHAT_FULL")))
     (and value (member value '("1" "true" "yes") :test #'string-equal))))

@@ -3,22 +3,24 @@
 ;;;
 ;;; 口径（platform-contract.md §2，2026-11-02 已实现）：
 ;;;
-;;;   :editor-read   1 个只读编辑器工具（`editor` 的 op 面，2026-12-05 由 11 个合并）
-;;;   :editor-act    2 = 上面 1 + `editor-act`（edit/call-command/undo/redo）（默认）
-;;;   :runtime-read  12 = 上面 1 + 11 个只读工具（lisp-inspect 合并 16 个只读
+;;;   :editor-read   2 个只读编辑器工具（`editor` 的 op 面 + `editor-present`；
+;;;                  2026-12-05 由 11 个合并）
+;;;   :editor-act    3 = 上面 2 + `editor-act`（edit/call-command/undo/redo）（默认）
+;;;   :runtime-read  13 = 上面 2 + 11 个只读工具（lisp-inspect 合并 16 个只读
 ;;;                  lisp/image 工具；另留 arglist/callers/macroexpand/class/
 ;;;                  who-binds/who-sets/generation/eval-log/disassemble/project；
-;;;                  **不含** editor-act 与 lisp-compile-file）
-;;;   :runtime-dev   20 = editor-act ∪ runtime-read ∪ 7 个写/审计工具（含 eval-batch
-;;;                  与可能执行编译期 eval-when 的 lisp-compile-file）
-;;;   :runtime-dev-lite 6 = 自开发常用集：editor + editor-act + lisp-inspect + 3 个写工具。
-;;;                  run.sh 2026-12-05 起默认这一档（`--full` 回 20 档）。实测 257 步
-;;;                  自开发会话里 598 次工具调用只有约 12 次落在平台工具上，schema
-;;;                  却每请求都发；2026-12-05 再把 16 个只读镜像工具并成 lisp-inspect。
+;;;                  **不含** editor-act 与 lisp-load）
+;;;   :runtime-dev   21 = editor-act ∪ runtime-read ∪ 7 个写/审计工具（含 eval-batch
+;;;                  与执行编译期 eval-when 的 lisp-load {op:"compile-file"}）
+;;;   :runtime-dev-lite 7 = 自开发常用集：editor + editor-present + editor-act +
+;;;                  lisp-inspect + 3 个写工具。run.sh 2026-12-05 起默认 runtime-dev
+;;;                  （`--lite` 回这一档）。实测 257 步自开发会话里 598 次工具调用只有
+;;;                  约 12 次落在平台工具上，schema 却每请求都发；2026-12-05 再把
+;;;                  16 个只读镜像工具并成 lisp-inspect。
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
 ;;; 会把 harness 自带的 bash / read / write / web_fetch 一并藏掉。deny 的基数是
-;;; `%install-editor-tools` **实际注册成功**的名字，不是硬编码的 38 个——桥没装时
+;;; `%install-editor-tools` **实际注册成功**的名字，不是硬编码的注册名单——桥没装时
 ;;; 名字本来就不在表里，硬编码的名单会让 restrict 报 restrict-unknown-global-tools。
 ;;;
 ;;; 限制挂在树根的 `agent/created` 监听上，而不是只限制主 agent：
@@ -48,15 +50,16 @@
   "默认档：EIKONAL_CHAT_MODE 没设或为空时用它。
 
 默认档是产品决定（契约 §2 规则 1）：代码默认是 editor-act，不顺手改成 runtime-read。
-run.sh 自 2026-11-21 起开自开发回路；2026-12-05 起默认 runtime-dev-lite，--full 回 runtime-dev。")
+run.sh 自 2026-11-21 起开自开发回路；2026-12-05 起默认 runtime-dev，--lite 回 runtime-dev-lite。")
 
 (defparameter +action-space-editor-read-tools+
-  '("editor")
-  "`:editor-read` 的只读编辑器工具：一个 `editor`。
+  '("editor" "editor-present")
+  "`:editor-read` 的只读编辑器工具：`editor` + `editor-present`。
 
 `editor {op: …}` 覆盖 buffers/read/commands/command/where-is/modes/mode/selection/
 node-at-point/document/page（2026-12-05 合并，见 HARNESS-DEVTOOLS 的
-+EDITOR-READ-OPS+）。")
++EDITOR-READ-OPS+）；`editor-present` 只往对话里呈现一个区块，不改文档，所以在
+只读档也开（2026-12-05 之前它从未进过任何 allow-list，被 deny 成死工具）。")
 
 (defparameter +action-space-editor-act-extra-tools+
   '("editor-act")
@@ -76,11 +79,12 @@ node-at-point/document/page（2026-12-05 合并，见 HARNESS-DEVTOOLS 的
 find-definition/methods/slots/who-references/state/system/image-status/inspect/
 debug-report/session/transcript/checkpoint/source-outline/source-form，见
 HARNESS-DEVTOOLS 的 +LISP-INSPECT-OPS+）。余下 10 个是保留的窄工具；
-`lisp-compile-file` 可能执行编译期 `eval-when`，按写工具放在 `:runtime-dev`。")
+可能执行编译期 `eval-when` 的 `compile-file` 是 `lisp-load` 的 op，随它留在
+`:runtime-dev`。")
 
 (defparameter +action-space-lite-editor-tools+
-  '("editor" "editor-act")
-  "`:runtime-dev-lite` 的编辑器工具：只读 `editor` + 写 `editor-act`。
+  '("editor" "editor-present" "editor-act")
+  "`:runtime-dev-lite` 的编辑器工具：只读 `editor` + `editor-present` + 写 `editor-act`。
 
 各自用 op 覆盖原来的 11 个只读工具与 4 个写工具（2026-12-05 合并）。")
 
@@ -105,8 +109,9 @@ source-outline/source-form —— 自开发常用的镜像查询一个不少，s
 
 `lisp-eval` 合并 eval/eval-batch；`lisp-load` 合并 compile/compile-file/load-file/
 load-system；`lisp-source` 合并 source-replace-form/session-reset/session-replay。
-审批仍按 op 走（compile 逐次问，eval/load-* 免审），见 %EDITOR-COMMAND-GATE 的
-%EFFECTIVE-LIVE-TOOL。")
+审批仍按 op 走（`compile` 逐次问；`eval` 与 load-*（含 `compile-file`）免审，
+2026-12-05 用户决定 compile-file 不弹审批，部署闸仍要求 EIKONAL_AGENT_RUNTIME_WRITE），
+见 %EDITOR-COMMAND-GATE 的 %EFFECTIVE-LIVE-TOOL。")
 
 (defparameter +action-space-labels+
   '((:editor-read . "read")

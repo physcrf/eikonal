@@ -5,6 +5,24 @@
 
 ## 未发布
 
+- **修复长任务审计发现的一批陈旧声明（2026-12-05）**：
+  - `editor-present` 从 2026-11-26 加入起就没进过任何 action-space allow-list，
+    `action-space-deny` 把它当「注册了但不允许」的工具拒掉，等于死工具。现在放进
+    editor-read 基集（lite 也显式列出），五档计数变 **2/3/13/21/7**；新探针
+    `dev/probes/check-action-space-lists.lisp` 钉住计数、`editor-present` 与
+    lite ⊂ runtime-dev 的不变量。
+  - `lisp-load {op:"compile-file"}`（原 lisp-compile-file）**明确不弹审批**：2026-12-05
+    用户决定（只编译、不装载）；部署闸 `EIKONAL_AGENT_RUNTIME_WRITE` 仍约束编译期
+    `eval-when`，`+live-write-tools+` 的注释与 `chat.md` 同步。
+  - 系统提示里不存在的 `page-root` 工具改成 `editor {op:"document"}` /
+    `editor-act {op:"edit"}`；`FINAL-P` 文档字符串改成与 fold 规则一致（助手正文
+    不折，只有思考/工具调用/结果折）。
+  - 工具描述里的旧名（`lisp-load-system`、`lisp-source-replace-form`）跟着合并后的
+    `lisp-load` / `lisp-source`；`chat.md` 的假后端默认、`lisp-describe`、`C-c C-m`
+    绑定、`check-ime-composition` 探针声明等陈旧条目一并修；`run.sh` 默认档注释
+    改成「默认 runtime-dev，`--lite` 回 lite」。
+  验证：`check-action-space-lists` 11/11；`check-merged-approval` 13/13；
+  `check-eval-session-key` 9/9；`make test` 382/0；`EIKONAL_RUN=0` BUILD-OK。
 - **修复窗口里 lisp-eval / eval 全部报错（2026-12-05，P0）**：harness 的 agent 带的是
   harness SESSION，`%EDITOR-SESSION` 却把它当 eikonal chat session，`CHAT-SESSION-ID`
   没有对应方法，`+EDITOR-SESSION-OPS+` 的 7 个 op（lisp-eval / eval-batch / eval-child /

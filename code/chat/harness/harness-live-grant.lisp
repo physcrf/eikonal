@@ -19,7 +19,10 @@
     "lisp-session-replay")
   "会话授权覆盖的工具名。
 
-`editor-call-command`（尤其 `revert-buffer`）不在其中：它会丢未保存改动，保持逐次问。")
+`editor-call-command`（尤其 `revert-buffer`）不在其中：它会丢未保存改动，保持逐次问。
+`lisp-load {op:\"compile-file\"}`（原 lisp-compile-file）也**不在**其中：2026-12-05 用户
+决定它不弹审批（只编译、不装载）；编译期 `eval-when` 仍受部署闸
+EIKONAL_AGENT_RUNTIME_WRITE 约束，工具自己会拒绝。")
 
 (defparameter +live-grant-label+ "本会话内允许"
   "审批面板的第三个选项；只有 live 写工具的请求才出现。")

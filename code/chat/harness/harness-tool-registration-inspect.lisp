@@ -55,7 +55,7 @@ closure | check. Returns bounded plists with path/line, never file bodies.")
 (%editor-tool
           "lisp-build"
           (format nil "Compile an eikonal system in a one-shot SBCL subprocess (cold ~
-build); never compiles in this image. Load it afterwards with lisp-load-system ~
+build); never compiles in this image. Load it afterwards with lisp-load {op:\"load-system\"} ~
 if the build succeeded. Only eikonal* systems are allowed.")
           (list "system"
                 (list "type" "string"

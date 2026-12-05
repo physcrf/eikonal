@@ -59,8 +59,8 @@
 **改完先 repl，不重启。** 只有结构改动才值得重启：
 
 ```sh
-./run.sh                           # 默认：自开发回路 = --dev + runtime-dev（20 个平台工具）
-./run.sh --lite                    # 自开发回路 + runtime-dev-lite（6 个常用工具）
+./run.sh                           # 默认：自开发回路 = --dev + runtime-dev（21 个平台工具）
+./run.sh --lite                    # 自开发回路 + runtime-dev-lite（7 个常用工具）
 ./run.sh --dev                     # 显式要求（默认已开，幂等）
 ./run.sh --no-dev                  # 关掉：socket / live 提升 / 运行时写；档回 editor-act
 ./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里 eval
@@ -81,26 +81,26 @@
 - 不确定符号/宏/定义位置时先问镜像：`--describe` / `--apropos` / `--macroexpand` /
   `--find-definition` / `--disassemble`；
 - 改源码的一个顶层 form：先 `lisp-inspect {op:"source-outline"}`（path/缓冲区，读 name/kind/
-  区间/revision），再 `lisp-source-replace-form`；必须带 outline 的 revision，
+  区间/revision），再 `lisp-source {op:"replace-form"}`；必须带 outline 的 revision，
   `dry-run t` 只预览。替换走一个 document 事务、一个 undo 组；未打开的文件先打开，
   不直接写盘。
 - `--session`（默认 `default`）会记住上次的 package 与 eval 历史；`--json` 给脚本
   消费，`--restart NAME` 在 form 报错时调用指定 restart；
-- **主环路在镜像内**：agent 的 `lisp-eval` / `lisp-compile-file` / `lisp-inspect` /
+- **主环路在镜像内**：agent 的 `lisp-eval` / `lisp-load` / `lisp-inspect` /
   `lisp-disassemble` 直接走 `platform-query`，不经过 socket；
   `dev/repl.sh` 只服务外部 shell、探针和镜像半坏时的抢救。
-- agent 的 `lisp-eval` / `eval-batch` 默认走**当前对话的 eval session**：
+- agent 的 `lisp-eval`（eval/batch op）默认走**当前对话的 eval session**：
   `(in-package ...)` 保留到同对话的下一次调用；`lisp-session` / `lisp-transcript`
-  可查，`lisp-session-reset` 清 package/history（不是 image 回滚：定义、已加载系统、
+  可查，`lisp-source {op:"session-reset"}` 清 package/history（不是 image 回滚：定义、已加载系统、
   全局变量都还在，要干净 image 就重启）。另一个对话有自己的 session。
 - session 的 package/transcript 会按会话快照到状态目录（0600），重启后**懒读回**；
-  要把旧定义带回新 image 用 `lisp-session-replay`（显式、过写闸，先 `dry-run` 看一眼）。
+  要把旧定义带回新 image 用 `lisp-source {op:"session-replay"}`（显式、过写闸，先 `dry-run` 看一眼）。
   重放不恢复 history，也不自动执行。
 - image 被改坏/类重定义：**重启**（`./run.sh` 或 `--core`），再用 `lisp-checkpoint`
-  的配方逐条 `lisp-load-system` / `lisp-load-file`；不要在坏 image 里继续，也没有
+  的配方逐条 `lisp-load {op:"load-system" / "load-file"}`；不要在坏 image 里继续，也没有
   in-image 回滚。配方只恢复加载顺序，不恢复全局变量/缓冲区。
-- 2026-11-21 起 `run.sh` **默认开自开发回路**（2026-12-05 起默认 `runtime-dev`（合并后 20 个平台工具），
-  `--lite` 切回 `runtime-dev-lite` 6 个）。关掉用 `--no-dev` /
+- 2026-11-21 起 `run.sh` **默认开自开发回路**（2026-12-05 起默认 `runtime-dev`（合并后 21 个平台工具），
+  `--lite` 切回 `runtime-dev-lite` 7 个）。关掉用 `--no-dev` /
   `EIKONAL_DEV=0`。**代码里的** `eval-socket-enabled-p` 与运行时写闸
   仍然默认关：开关只属于 `run.sh`，别把默认值改到代码里。
 
