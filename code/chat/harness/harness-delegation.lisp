@@ -46,23 +46,6 @@
                        :provide nil
                        :config (list :provider-name "fork"))
          :inject (list eikonal.harness.native.subagent:+subagents-service-name+))
-   (list :id "eikonal-tool-subagent-control"
-         ;; 原生服务：工具名仍是 Lisp 风格 kebab-case，与 eikonal 自己注册的工具一致。
-         :name "native-context-plugin"
-         :config (list :services (vector :tool-subagent-control-service)
-                       :provide nil
-                       :config (list :send-message-tool-name "send-message"
-                                     :interrupt-agent-tool-name "interrupt-agent"))
-         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       eikonal.harness.native.subagent:+subagents-service-name+))
-   (list :id "eikonal-tool-subagent-list-agents"
-         :name "native-context-plugin"
-         :config (list :services (vector :tool-subagent-list-agents-service)
-                       :provide nil
-                       :config (list :tool-name "list-agents"))
-         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       eikonal.harness.native.subagent:+subagents-service-name+
-                       eikonal.harness.native.agent:+agents-service-name+))
    (list :id "eikonal-tool-subagent"
          :name "native-context-plugin"
          :config (list :services (vector :tool-subagent-service)
@@ -83,10 +66,34 @@
          :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
                        eikonal.harness.native.subagent:+subagents-service-name+
                        eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
-  "eikonal 标准档额外挂的 delegation 行。
+  "eikonal 标准档额外挂的 delegation 行（运行内核 + subagent/subagent-fork）。
 
 id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来的行撞 id；装之前
 按 id 去重（见 INSTALL-DELEGATION-ROWS）。")
+
+(defparameter +delegation-control-rows+
+  (list
+   (list :id "eikonal-tool-subagent-control"
+         ;; 原生服务：工具名仍是 Lisp 风格 kebab-case，与 eikonal 自己注册的工具一致。
+         :name "native-context-plugin"
+         :config (list :services (vector :tool-subagent-control-service)
+                       :provide nil
+                       :config (list :send-message-tool-name "send-message"
+                                     :interrupt-agent-tool-name "interrupt-agent"))
+         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
+                       eikonal.harness.native.subagent:+subagents-service-name+))
+   (list :id "eikonal-tool-subagent-list-agents"
+         :name "native-context-plugin"
+         :config (list :services (vector :tool-subagent-list-agents-service)
+                       :provide nil
+                       :config (list :tool-name "list-agents"))
+         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
+                       eikonal.harness.native.subagent:+subagents-service-name+
+                       eikonal.harness.native.agent:+agents-service-name+)))
+  "只有 `--full` 才挂的委派管理工具：给后台 subagent 发消息、打断、列 agent。
+
+`runtime-dev-lite` 默认不挂：257 步的真实自开发会话里这些工具一次都没被调用，
+却每个请求都占一份 schema。后台 subagent 的续聊与打断因此只在 `--full` 下可用。")
 
 (defparameter +workflow-rows+
   (list
@@ -125,15 +132,26 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                        :config (list :tool-name "working-directory"))))
   "eikonal 对驱动树里既有行的改名补丁。只换工具名，不动挂载关系。")
 
+(defun full-chat-p ()
+  "部署是否要 `--full` 的完整工具面。
+
+`EIKONAL_CHAT_FULL` 由 run.sh 设：默认 `0`（lite），`--full` 设 `1`。显式设成
+1/true/yes 也认，方便手写环境变量；别的值一律按 lite。"
+  (let ((value (uiop:getenv "EIKONAL_CHAT_FULL")))
+    (and value (member value '("1" "true" "yes") :test #'string-equal))))
+
 (defun install-delegation-rows (config)
-  "把 +DELEGATION-ROWS+ 与 +WORKFLOW-ROWS+ 并进 CONFIG，并打上 +TREE-PATCHES+。
+  "把委派行并进 CONFIG，并按 `--full` 决定要不要管理工具与 workflow-plan。
 
 行按 id 去重：宿主（或测试）自己给了就听它的。只改 plist，不装树。"
   (let* ((existing (getf config :extra-rows))
          (ids (mapcar (lambda (row) (getf row :id)) existing))
+         (rows (append +delegation-rows+
+                       (when (full-chat-p)
+                         (append +delegation-control-rows+ +workflow-rows+))))
          (missing (remove-if (lambda (row)
                                (member (getf row :id) ids :test #'equal))
-                             (append +delegation-rows+ +workflow-rows+))))
+                             rows)))
     (when missing
       (setf (getf config :extra-rows) (append existing missing)))
     (let* ((patches (getf config :patches))

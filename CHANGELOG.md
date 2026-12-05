@@ -5,6 +5,18 @@
 
 ## 未发布
 
+- **runtime-dev-lite 默认 + `--full`（2026-12-05，工具面收口）**：
+  - 新增第五档 `runtime-dev-lite`（35 个平台工具：11 个编辑器工具 + 16 个只读
+    lisp/image + 8 个写工具）；`run.sh` 自本日起默认这一档，`--full` 回完整
+    `runtime-dev` 54 个。依据是 257 步真实自开发会话：598 次工具调用里
+    `bash` 448 / `read` 83 / `edit` 36，54 个平台工具只用了约 12 次，其余 schema
+    每请求都发。
+  - `workflow-plan`、`list-agents`、`send-message`、`interrupt-agent` 只在 `--full`
+    挂载（`EIKONAL_CHAT_FULL=1`）；lite 下后台 subagent 的续聊/打断不可用。
+  - 新增 `M-x chat-usage`：在迷你缓冲显示上一回合的步数、耗时、input/output/
+    cache-read/cache-write 与上下文占用。数据来自已有的回合用量投影，不新增落盘。
+  - 验证：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；lite 32/54 且是并集子集；lite 5 行、
+    full 9 行委派行；`make test` 通过（见提交记录）。未做窗口 M-x 实按。
 - **自开发回合的上下文预算（2026-12-05，实测 eikonal 比 dsh 慢/费之后）**：
   - 当前页附件改成 **diff**（[code/chat/turn.lisp](code/chat/turn.lisp)）：第一次
     附全文（上限仍是 20k 字符），之后只附与上次附过正文的差异（上限 4k 字符）。

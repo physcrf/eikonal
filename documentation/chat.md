@@ -2,7 +2,7 @@
 
 > 状态：current；最后核对：2026-12-04（旧版 chats.lisp 只读、不再写；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；七个身份带分条行为约定与
 > 输出形状；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
-> `runtime-dev` 的动作空间口径；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
+> `runtime-dev-lite`（2026-12-05 起；`--full` 回 `runtime-dev`）的动作空间口径；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
 
 > 2026-10-25。聊天模型、窗格、后端与按键。迁移设计稿归档在
@@ -421,13 +421,14 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   goal-round-driver；回合结束后可自动继续。
 - **迁移（AM1，2026-11-02）**：以前任何会话都看得见全部平台工具；现在默认
   `editor-act` 下所有 `lisp-*` / `eval` / 审计工具**不可见**（按名字调用得
-  `UNKNOWN_TOOL`）。2026-11-21 起 `run.sh` 默认按 `runtime-dev` 建树（自开发回路，
-  `--no-dev` 回 `editor-act`）；直接跑后端、不设 `EIKONAL_CHAT_MODE` 时仍是
+  `UNKNOWN_TOOL`）。2026-11-21 起 `run.sh` 默认开自开发回路，2026-12-05 起按
+  `runtime-dev-lite`（35 个常用工具）建树，`--full` 回完整 `runtime-dev`（54 个）；
+  `--no-dev` 回 `editor-act`；直接跑后端、不设 `EIKONAL_CHAT_MODE` 时仍是
   `editor-act`。要在聊天里用 `lisp-describe` / `arglist` 等诊断，设
   `EIKONAL_CHAT_MODE=runtime-read`（只读档，不能改缓冲区）；要执行
   `lisp-eval` / `eval-batch` / `compile` / `load-*`，设 `runtime-dev`
   （`lisp-eval` / `eval-batch` / `lisp-load-system` / `lisp-load-file` 直接放行，
-  `lisp-compile` 逐次审批或授会话级 grant）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev`，
+  `lisp-compile` 逐次审批或授会话级 grant）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev` / `rdev-l`，
   有授权时另有一个 `live`。
 - **身份（persona，2026-11-22）**：每条对话可用 `M-x chat-persona` 选 `auto` 或
   `lisp-master` / `writing` / `math` / `mathematician` / `theoretical-physicist` /
@@ -457,13 +458,16 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   直接选取（与 `M-x chat-persona` 同一条落盘/生效路径，2026-11-27）。
 - 凭据：进程环境 \> `~/.dsh/.credentials.json` \> `<cwd>/.env` \> `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
-- `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev`：动作空间档，装树
-  时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认 `editor-act`；空/未设
-  也是它；非法值报错。`run.sh` 自 2026-11-21 起默认传 `runtime-dev`）。
+- `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev|runtime-dev-lite`：
+  动作空间档，装树时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认
+  `editor-act`；空/未设也是它；非法值报错。`run.sh` 自 2026-11-21 起默认开自开发回路，
+  2026-12-05 起默认传 `runtime-dev-lite`；`--full` 传 `runtime-dev`）。
   - `editor-read` 11 个只读编辑器工具；`editor-act` 15 个（+ edit/call-command/undo/redo）；
     `runtime-read` 37 个（11 + 26 个只读工具：23 个 `lisp-*` + `image-status` + `inspect` +
     `eval-log`；**没有** `editor-edit` 与 `lisp-compile-file`）；
-    `runtime-dev` 54 个（显式开启；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
+    `runtime-dev` 54 个（显式开启；含全部 introspection、委派管理与 workflow-plan）；
+    `runtime-dev-lite` 35 个（2026-12-05 起 `run.sh` 默认：11 个编辑器工具 + 16 个
+    只读 lisp/image + 8 个写工具；`lisp-eval` / `eval-batch` / `lisp-load-*` 免审批，
     `lisp-compile` 默认逐次审批，选中「本会话内允许」后本会话不再问；
     `lisp-compile-file` 不在会话级 grant 表里，仍逐次问；`run-audit` 在 child 里跑审计）。
   - **source index（SF1）**：`lisp-source-outline` 按 path/缓冲区列顶层 form 的

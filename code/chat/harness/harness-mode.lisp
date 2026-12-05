@@ -9,6 +9,11 @@
 ;;;                  + inspect + eval-log；**不含** editor-edit 与 lisp-compile-file）
 ;;;   :runtime-dev   54 = editor-act ∪ runtime-read ∪ 13 个写/审计工具（含 eval-batch
 ;;;                  与可能执行编译期 eval-when 的 lisp-compile-file）
+;;;   :runtime-dev-lite 35 = 自开发常用集：11 个编辑器工具（7 读 + edit/call-command/
+;;;                  undo/redo）+ 16 个只读 lisp/image + 8 个写工具。run.sh 2026-12-05
+;;;                  起默认这一档
+;;;                  （`--full` 回 54 档）。实测 257 步自开发会话里 598 次工具调用只有
+;;;                  约 12 次落在余下的 22 个平台上，schema 却每请求都发。
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
 ;;; 会把 harness 自带的 bash / read / write / web_fetch 一并藏掉。deny 的基数是
@@ -34,8 +39,9 @@
 ;;; 四档
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +action-spaces+ '(:editor-read :editor-act :runtime-read :runtime-dev)
-  "四档模式；顺序只用于报错时列出来。")
+(defparameter +action-spaces+ '(:editor-read :editor-act :runtime-read :runtime-dev
+                                :runtime-dev-lite)
+  "五档模式；顺序只用于报错时列出来。")
 
 (defparameter +action-space-default+ :editor-act
   "默认档：EIKONAL_CHAT_MODE 没设或为空时用它。
@@ -69,6 +75,39 @@ run.sh 自 2026-11-21 起默认传 runtime-dev（自开发回路，--no-dev 回 
 image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
 `eval-when`，按写工具放在 `:runtime-dev`。")
 
+(defparameter +action-space-lite-editor-tools+
+  '("editor-buffers" "editor-read" "editor-document" "editor-selection"
+    "editor-node-at-point" "editor-page" "editor-commands"
+    "editor-edit" "editor-call-command" "editor-undo" "editor-redo")
+  "`:runtime-dev-lite` 的编辑器工具（11 个）。
+
+读侧保留「看页面/光标/节点」和命令发现，去掉 `editor-command` / `editor-where-is` /
+`editor-modes` / `editor-mode`；写侧保留 edit/call-command/undo/redo。")
+
+(defparameter +action-space-lite-runtime-read-tools+
+  '("lisp-describe" "lisp-apropos" "lisp-find-definition"
+    "lisp-methods" "lisp-slots" "lisp-who-references"
+    "lisp-state" "lisp-system" "image-status" "inspect" "lisp-debug-report"
+    "lisp-source-outline" "lisp-source-form"
+    ;; 恢复与会话是自开发回路的必需面：checkpoint 给冷启动重建配方，
+    ;; session/transcript 是 eval session 的只读状态。省这几百字节不值得。
+    "lisp-session" "lisp-transcript" "lisp-checkpoint")
+  "`:runtime-dev-lite` 的只读镜像工具（16 个）。
+
+留下最常用于自开发的：查定义/方法/槽/引用/状态/系统、镜像状态、失败现场、源码
+outline/form，以及恢复用的 checkpoint 和 eval session 只读状态。
+`lisp-arglist` / `lisp-callers` / `lisp-macroexpand` / `lisp-class` /
+`lisp-who-binds` / `lisp-who-sets` / `lisp-generation` / `lisp-disassemble` /
+`lisp-project` / `eval-log` 留给 `--full`。")
+
+(defparameter +action-space-lite-runtime-dev-tools+
+  '("lisp-eval" "eval-batch" "lisp-compile" "lisp-compile-file"
+    "lisp-load-file" "lisp-load-system" "lisp-source-replace-form"
+    "lisp-session-reset")
+  "`:runtime-dev-lite` 的写/审计工具（8 个）：评估、编译、装载、整块换 form、清会话。
+
+`lisp-build` / `run-audit` / `run-test` / `eval` / `lisp-session-replay` 留给 `--full`。")
+
 (defparameter +action-space-runtime-dev-extra-tools+
   '("lisp-compile" "lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file"
     "lisp-build" "run-audit" "run-test" "eval" "lisp-compile-file"
@@ -86,7 +125,8 @@ image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
   '((:editor-read . "read")
     (:editor-act . "act")
     (:runtime-read . "rread")
-    (:runtime-dev . "rdev"))
+    (:runtime-dev . "rdev")
+    (:runtime-dev-lite . "rdev-l"))
   "状态栏短标签（§3.7）；从 deployment 读，不读会话事件。")
 
 (defun action-space-from-environment ()
@@ -103,6 +143,7 @@ image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
           ((string-equal value "editor-act") :editor-act)
           ((string-equal value "runtime-read") :runtime-read)
           ((string-equal value "runtime-dev") :runtime-dev)
+          ((string-equal value "runtime-dev-lite") :runtime-dev-lite)
           (t (error "EIKONAL_CHAT_MODE=~s 不是 ~s 里的一档。"
                     value +action-spaces+)))))
 
@@ -131,7 +172,11 @@ image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
      (append +action-space-editor-read-tools+
              +action-space-editor-act-extra-tools+
              +action-space-runtime-read-extra-tools+
-             +action-space-runtime-dev-extra-tools+))))
+             +action-space-runtime-dev-extra-tools+))
+    (:runtime-dev-lite
+     (append +action-space-lite-editor-tools+
+             +action-space-lite-runtime-read-tools+
+             +action-space-lite-runtime-dev-tools+))))
 
 (defun action-space-deny (mode registered)
   "本档要 deny 的名字 = 实际注册成功的平台工具名 − MODE 允许集。

@@ -2,7 +2,8 @@
 # Build eikonal against the local CLIM checkout.
 #
 #   ./run.sh                          # 默认：开窗 + harness 标准档 + 自开发回路
-#                                     #   == EIKONAL_CHAT_MODE=runtime-dev ./run.sh --dev
+#                                     #   动作空间 runtime-dev-lite（35 个自开发常用工具）
+#   ./run.sh --full                   # 自开发回路 + 完整 runtime-dev 动作空间（54 个工具）
 #   ./run.sh --no-dev                 # 关自开发回路（socket / live 提升 / 运行时写；
 #                                     #   动作空间回 editor-act）
 #   EIKONAL_DEV=0 ./run.sh            # 同上，环境变量写法
@@ -103,12 +104,16 @@ case "${EIKONAL_DEV:-1}" in
   0|no|off|false) dev_mode=0 ;;
   *) dev_mode=1 ;;
 esac
+# --full：自开发回路照开，但动作空间用完整的 runtime-dev（54 个平台工具），
+# 并把委派管理工具与 workflow-plan 挂回来（见 harness-delegation.lisp）。
+full_mode=0
 open_file=
 while [ $# -gt 0 ]; do
   case "$1" in
     --core) core_mode=core; shift ;;
     --source) core_mode=source; shift ;;
     --dev) dev_mode=1; shift ;;
+    --full) dev_mode=1; full_mode=1; shift ;;
     --no-dev) dev_mode=0; shift ;;
     --strict) EIKONAL_STRICT=1; shift ;;
     --) shift
@@ -153,13 +158,20 @@ if [ "$dev_mode" = 1 ]; then
   : "${EIKONAL_REPL_SOCKET:=1}"
   : "${EIKONAL_REPL_LIVE:=1}"
   : "${EIKONAL_AGENT_RUNTIME_WRITE:=1}"
-  : "${EIKONAL_CHAT_MODE:=runtime-dev}"
+  if [ "$full_mode" = 1 ]; then
+    : "${EIKONAL_CHAT_MODE:=runtime-dev}"
+    : "${EIKONAL_CHAT_FULL:=1}"
+  else
+    : "${EIKONAL_CHAT_MODE:=runtime-dev-lite}"
+    : "${EIKONAL_CHAT_FULL:=0}"
+  fi
 else
   # 关掉自开发回路时，动作空间回到产品默认档；显式给的值仍然照用。
   : "${EIKONAL_CHAT_MODE:=editor-act}"
+  EIKONAL_CHAT_FULL=0
 fi
 export EIKONAL_REPL_SOCKET EIKONAL_REPL_LIVE EIKONAL_AGENT_RUNTIME_WRITE
-export EIKONAL_CHAT_MODE
+export EIKONAL_CHAT_MODE EIKONAL_CHAT_FULL
 export EIKONAL_STRICT
 
 core_is_stale_reason=""

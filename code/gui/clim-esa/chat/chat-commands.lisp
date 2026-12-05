@@ -245,3 +245,42 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                                               :name "Toggle the chat panel (Escape)"
                                               :command-table global-table) ()
   "用户入口：显示/隐藏聊天列（Escape）。")
+
+;;; ---------------------------------------------------------------------------
+;;; M-x Chat usage：上一回合的步数与 token 账
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 数据都在会话上（CHAT-SESSION-TURN-USAGE / -STEPS / -CONTEXT / -DURATION，由
+;;; HARNESS-LIVE-POLL 在回合收尾时写），这里只做格式化。没有数据就明说「没有」，
+;;; 不拿 0 冒充。
+
+(define-command (com-chat-usage :name "Chat usage (last turn)"
+                                :command-table eikonal) ()
+  "Show the last turn's steps, duration, and provider token buckets."
+  (let* ((frame (and (boundp 'eikonal.clim:*application-frame*)
+                     eikonal.clim:*application-frame*))
+         (session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (cond
+      ((null session)
+       (display-message "还没有对话。"))
+      (t
+       (let ((usage (eikonal.chat:chat-session-turn-usage session))
+             (steps (eikonal.chat:chat-session-turn-steps session))
+             (duration (eikonal.chat:chat-session-turn-duration session))
+             (context (eikonal.chat:chat-session-turn-context session)))
+         (if (null usage)
+             (display-message "上一回合没有用量数据（没跑完，或后端没报）。")
+             (let* ((input (or (getf usage :input-tokens) 0))
+                    (output (or (getf usage :output-tokens) 0))
+                    (read (or (getf usage :cache-read-tokens) 0))
+                    (write (or (getf usage :cache-write-tokens) 0))
+                    (total (or (getf usage :total-tokens)
+                               (+ input output read write)))
+                    (used (getf context :used))
+                    (window (getf context :window)))
+               (display-message
+                "上一回合：~@[~d 步 ~]~@[~,1f 秒；~]输入 ~:d，输出 ~:d，缓存读 ~:d~@[，缓存写 ~:d~]，合计 ~:d~@[；上下文 ~:d / ~:d~]"
+                steps duration input output read
+                (and (plusp write) write)
+                total
+                used window))))))))
