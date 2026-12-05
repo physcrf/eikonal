@@ -5,6 +5,30 @@
 
 ## 未发布
 
+- **修复窗口里 lisp-eval / eval 全部报错（2026-12-05，P0）**：harness 的 agent 带的是
+  harness SESSION，`%EDITOR-SESSION` 却把它当 eikonal chat session，`CHAT-SESSION-ID`
+  没有对应方法，`+EDITOR-SESSION-OPS+` 的 7 个 op（lisp-eval / eval-batch / eval-child /
+  lisp-session / transcript / reset / replay）在到达 eval 层之前就报
+  `NO-APPLICABLE-METHOD`；窗口里的 `lisp-eval (+ 1 2)` 和 `eval` 因此只能退回 bash+sbcl
+  （2026-12-05 的 A/B 会话里各出现一次）。现在 backend 开 agent 时记
+  agent → chat session（弱键表，关会话清理），`%EDITOR-SESSION` 返回它，eval session
+  的键恢复成 `chat:<chat-id>`；多窗口下桥按会话找 frame 的键也一并修好。
+  persona 与 `eval` 的工具描述也同步说明：`lisp-eval` 是活镜像，`eval` 是 fresh child
+  （只有 core CL / eikonal.editor，看不到 chat.harness）。
+  验证：新探针 `dev/probes/check-eval-session-key.lisp` 9 项全过（键、lisp-eval 与
+  eval 的 `:session-id` 透传）；`check-merged-approval` 13 项；`make test` 382 项；
+  `EIKONAL_RUN=0` BUILD-OK（0 own warnings）。**窗口重启后实跑**两条任务：
+  `lisp-eval` 返回 `ok`、两条答案都正确；任务 B 从 22 步 / 51.8s / cache-read 445,824
+  降到 8 步 / 12.1s / 109,568。
+- **修复合并工具的审批（2026-12-05，工具面收口补齐）**：harness 的 approval 请求只带
+  执行名，合并后 `lisp-load {op:"load-file"}` 重新弹面板、`lisp-load {op:"compile"}` /
+  `lisp-source {op:"replace-form"}` 丢了「本会话内允许」。现在 gate 在问之前把 call-id →
+  原工具名记下来（`%MERGED-LIVE-TOOL-POLICY`，[HARNESS-LIVE-GRANT](code/chat/harness/harness-live-grant.lisp)），
+  回答者按原工具判免审与 grant，面板显示 `lisp-load {op:"compile"}`；gate 与回答者共用
+  `%EFFECTIVE-LIVE-TOOL`（从 HARNESS-PLATFORM-QUERY 移到 HARNESS-LIVE-GRANT，加载顺序在两者之前）。
+  验证：`dev/probes/check-merged-approval.lisp` 13 项全过（load-file 免审不弹面板、
+  compile/replace-form 带 grant 且选中后记授权、session-reset 不拦、面板带 op）；
+  编译无 warning。未开窗；窗口里按一次审批面板留给人工验收。
 - **run.sh 默认回到完整 runtime-dev（2026-12-05，用户要求）**：合并后完整档只有 20 个
   平台工具，默认不再用 lite；`./run.sh --lite` 切到 6 个常用工具的 lite 档，`--full`
   幂等。委派管理工具与 workflow-plan 随默认档挂回。

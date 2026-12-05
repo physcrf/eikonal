@@ -258,6 +258,35 @@ agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 
 ;;; BACKEND-AGENT 一族过，锁在 DSH-CHAT-BACKEND-LOCK 上；锁的范围只有哈希表那一下，
 ;;; 不包整棵回合（否则一个回合会把别人的请求也挡住）。
 
+(defvar *agent-chat-sessions* (make-hash-table :test #'eq :weakness :key)
+  "agent → the eikonal chat session that owns it.
+
+The harness agent knows only its harness SESSION (the model log), never the
+chat session that displays it.  The chat layer needs the owner for two things:
+the editor bridge's per-session window lookup (multi-frame) and the eval-session
+key (HARNESS-EDITOR-TOOLS).  BACKEND-SET-AGENT fills the mapping in when an agent
+opens, BACKEND-DISPOSE-AGENT clears it; weak keys keep an agent collected
+without an explicit close from pinning its chat session.")
+
+(defvar *agent-chat-sessions-lock*
+  (bt:make-lock "eikonal agent chat sessions")
+  "Guards *AGENT-CHAT-SESSIONS*; tool threads read, open/close threads write.")
+
+(defun chat-session-of-agent (agent)
+  "The chat session AGENT answers for, or NIL (direct caller or unregistered agent)."
+  (when agent
+    (bt:with-lock-held (*agent-chat-sessions-lock*)
+      (gethash agent *agent-chat-sessions*))))
+
+(defun (setf chat-session-of-agent) (session agent)
+  "Record SESSION as AGENT's owner; SESSION NIL forgets the mapping."
+  (when agent
+    (bt:with-lock-held (*agent-chat-sessions-lock*)
+      (if session
+          (setf (gethash agent *agent-chat-sessions*) session)
+          (remhash agent *agent-chat-sessions*))))
+  session)
+
 (defun backend-agent (backend session)
   "BACKEND 为 SESSION 开的那条 agent，没有就 NIL。"
   (bt:with-lock-held ((harness.chat.backend.lock backend))
@@ -269,13 +298,17 @@ agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 
     (setf (gethash session (harness.chat.backend.agents backend)) agent)))
 
 (defun backend-set-agent (backend session agent &optional dispose)
-  "把 SESSION 的 agent 与它的拆解函数一起记下（OPEN 用；DISPOSE 可以没有）。"
+  "把 SESSION 的 agent 与它的拆解函数一起记下（OPEN 用；DISPOSE 可以没有）。
+
+同时记住反向映射：agent → chat session（工具侧要靠它找窗口与 eval session，
+见 CHAT-SESSION-OF-AGENT）。"
   (bt:with-lock-held ((harness.chat.backend.lock backend))
     (setf (gethash session (harness.chat.backend.agents backend)) agent)
     (if dispose
         (setf (gethash session (harness.chat.backend.agent-disposers backend)) dispose)
-        (remhash session (harness.chat.backend.agent-disposers backend)))
-    agent))
+        (remhash session (harness.chat.backend.agent-disposers backend))))
+  (setf (chat-session-of-agent agent) session)
+  agent)
 
 (defun backend-dispose-agent (backend session)
   "拆掉 SESSION 的 agent（如果记过拆解函数），再把它从三张表里摘掉。
@@ -294,7 +327,9 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
               (remhash session (harness.chat.backend.agent-disposers backend))
               (remhash session (harness.chat.backend.agents backend))
               (remhash session (harness.chat.backend.interrupts backend)))))
-    (when agent (revoke-live-write agent))
+    (when agent
+      (setf (chat-session-of-agent agent) nil)
+      (revoke-live-write agent))
     (when dispose (ignore-errors (funcall dispose))))
   t)
 

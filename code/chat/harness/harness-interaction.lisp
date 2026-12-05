@@ -103,13 +103,23 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
   "把一条 approval 请求写成界面能问的一份 user-questions 请求。
 
 live 写工具多一个「本会话内允许」：选了它，本会话的同类工具不再逐次问（见
-HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。"
+HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。
+
+合并工具（`lisp-load' / `lisp-source' 等）按**原工具名**判：请求里只有执行名，
+op 从 gate 记下的策略里读（见 HARNESS-LIVE-GRANT 的 %MERGED-LIVE-TOOL-POLICY），
+所以 `lisp-load {op:\"compile\"}` 仍能拿到 grant 选项，面板也显示 op。"
   (let* ((tool (or (getf request :tool-name) "这个工具"))
+         (policy (%merged-live-tool-policy (getf request :call-id)))
+         (effective (or (getf policy :effective) tool))
+         (op (getf policy :op))
+         (shown (if (and op (plusp (length op)))
+                    (format nil "~a {op:~s}" tool op)
+                    tool))
          (reason (getf request :reason))
          (options (append
                    (list (list :label "允许一次"
                                :description "只放行这一次调用"))
-                   (when (live-write-tool-p (getf request :tool-name))
+                   (when (live-write-tool-p effective)
                      (list (list :label +live-grant-label+
                                  :description
                                  "本会话的 eval/compile/load 不再询问；关会话、撤销或重启后失效")))
@@ -119,7 +129,7 @@ HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。"
           (vector (append
                    (list :id "approval"
                          :header "审批"
-                         :question (format nil "允许执行 ~a 吗？" tool))
+                         :question (format nil "允许执行 ~a 吗？" shown))
                    (when reason (list :detail reason))
                    (list :options (coerce options 'vector))))
           :agent (getf request :agent)
@@ -152,14 +162,19 @@ HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。"
 打断整条工具调用链好。
 
 选「本会话内允许」时先记 grant，再按 harness 的封闭词表返回 :allowed-once；harness
-不知道 grant 的存在，下一次同会话的 live 写由 gate 直接放行（见 HARNESS-LIVE-GRANT）。"
-  (let ((answerer chat:*user-question-answerer*))
+不知道 grant 的存在，下一次同会话的 live 写由 gate 直接放行（见 HARNESS-LIVE-GRANT）。
+
+合并工具必须按**原工具名**判：gate 在 :ask 之前把 `lisp-load {op:\"compile\"}`
+记成 `lisp-compile`（%MERGED-LIVE-TOOL-POLICY），这里读回来才认得出免审与 grant。"
+  (let* ((policy (%merged-live-tool-policy (getf request :call-id)))
+         (effective (or (getf policy :effective) (getf request :tool-name)))
+         (answerer chat:*user-question-answerer*))
     (cond
       ;; Eval, lisp-load-system and lisp-load-file are deliberately exempt from
       ;; the prompt (user 2026-11-24 / 2026-11-26): grant the agent so the gate
       ;; lets the rest of this conversation through, and let the eval log record
       ;; :SESSION rather than a prompt that never happened.
-      ((auto-allowed-live-eval-tool-p (getf request :tool-name))
+      ((auto-allowed-live-eval-tool-p effective)
        (grant-live-write (getf request :agent))
        :allowed-once)
       ((null answerer)
@@ -175,7 +190,7 @@ HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。"
                                            (eikonal.harness.util.timeout:abort-signal-aborted-p
                                             signal)))))))
              (cond
-               ((and (live-write-tool-p (getf request :tool-name))
+               ((and (live-write-tool-p effective)
                      (%answer-selected-p answer +live-grant-label+))
                 (grant-live-write (getf request :agent))
                 :allowed-once)

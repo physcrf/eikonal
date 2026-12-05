@@ -82,6 +82,86 @@ call.  The log must not claim a per-call approval that never happened."
       :session
       :ask))
 
+;;; ---------------------------------------------------------------------------
+;;; 合并工具的审批视图（2026-12-05，工具面收口）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 合并后的工具（`lisp-eval' / `lisp-load' / `lisp-source'）在审批请求里只剩执行名，
+;;; op 在 execution 的 ARGUMENTS 里，而 harness 的 approval 请求只带名字（见
+;;; native/tools/execution-pipeline.lisp 的 service-ask）。所以 gate 在回答 :ask 之前
+;;; 把「这个 call-id 实际是哪个原工具」记在这里，回答者（它只有 request）再读回来：
+;;; 免审名单、grant 选项和面板上的名字都必须认原工具，不能认合并名。
+
+(defun %tool-op-argument (arguments)
+  "The `op' string of a merged tool call; \"\" when it is absent."
+  (let ((op (ignore-errors
+              (nth-value 0
+                         (eikonal.harness.util.json:json-object-field arguments "op")))))
+    (if (stringp op) op "")))
+
+(defun %effective-live-tool (tool arguments)
+  "The original live-write tool name a merged tool+op stands for.
+
+Merged entries (`lisp-eval', `lisp-load', `lisp-source') carry the policy of the
+tool they replace; anything else answers TOOL unchanged.  The second value is
+the op string (\"\" when absent), for the approval panel.
+
+Both the pre-execute gate (HARNESS-PLATFORM-QUERY) and the approval answerer
+(HARNESS-INTERACTION) need this mapping; it lives here, before both, so neither
+has to know the merged op tables."
+  (let ((op (%tool-op-argument arguments)))
+    (values
+     (cond
+       ((not (stringp tool)) tool)
+       ((string= tool "lisp-eval")
+        (if (string= op "batch") "eval-batch" "lisp-eval"))
+       ((string= tool "lisp-load")
+        (cond ((string= op "compile") "lisp-compile")
+              ((string= op "compile-file") "lisp-compile-file")
+              ((string= op "load-file") "lisp-load-file")
+              ((string= op "load-system") "lisp-load-system")
+              (t tool)))
+       ((string= tool "lisp-source")
+        (cond ((string= op "replace-form") "lisp-source-replace-form")
+              ((string= op "session-reset") "lisp-session-reset")
+              ((string= op "session-replay") "lisp-session-replay")
+              (t tool)))
+       (t tool))
+     op)))
+
+(defvar *merged-live-tool-policies* (make-hash-table :test #'equal)
+  "call-id → (:tool NAME :effective NAME :op OP) for one approval in flight.
+
+Keyed by call-id so concurrent approvals cannot see each other's op.  Only
+merged calls that actually reach the panel are stored; a session grant or a
+closed deployment gate never asks, so it never records.")
+
+(defvar *merged-live-tool-policies-lock*
+  (bt:make-lock "eikonal merged live tool policies"))
+
+(defparameter *merged-live-tool-policies-limit* 256
+  "Entries kept before the table is cleared; only a retried approval re-reads one.")
+
+(defun %note-merged-live-tool-policy (call-id tool effective op)
+  "Record that CALL-ID asks about TOOL's EFFECTIVE tool (OP).
+
+No-op when the name did not change: an unmerged tool keeps its own name and the
+answerer falls back to it.  Answers EFFECTIVE for convenience at the call site."
+  (when (and call-id (not (equal tool effective)))
+    (bt:with-lock-held (*merged-live-tool-policies-lock*)
+      (when (>= (hash-table-count *merged-live-tool-policies*)
+                *merged-live-tool-policies-limit*)
+        (clrhash *merged-live-tool-policies*))
+      (setf (gethash call-id *merged-live-tool-policies*)
+            (list :tool tool :effective effective :op op))))
+  effective)
+
+(defun %merged-live-tool-policy (call-id)
+  "The plist %NOTE-MERGED-LIVE-TOOL-POLICY stored for CALL-ID, or NIL."
+  (and call-id
+       (bt:with-lock-held (*merged-live-tool-policies-lock*)
+         (gethash call-id *merged-live-tool-policies*))))
+
 (defun grant-live-write (agent)
   "给 AGENT 记一个会话授权；AGENT 为 NIL 时什么都不做（没有可绑定的会话）。"
   (when agent

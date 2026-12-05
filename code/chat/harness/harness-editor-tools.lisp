@@ -29,9 +29,15 @@
                           ""))))
 
 (defun %editor-session (exec)
-  "The chat session the tool call belongs to, or NIL for a direct caller."
+  "The eikonal chat session the tool call belongs to, or NIL for a direct caller.
+
+EXEC's agent carries the harness SESSION (the model-side log), not a chat
+session; the backend keeps the reverse mapping from the agent it opened
+(CHAT-SESSION-OF-AGENT).  Direct callers and agents that no backend opened
+(subagents) answer NIL: the editor bridge then falls back to the last window and
+the eval layer to its shared \"default\" session."
   (let ((agent (eikonal.harness.native.tools:execution-agent exec)))
-    (and agent (eikonal.harness.native.agent:agent-session agent))))
+    (and agent (chat-session-of-agent agent))))
 
 (defun %editor-session-key (exec)
   "The eval-session key for EXEC's conversation, or NIL when there is none.

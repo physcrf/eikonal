@@ -107,28 +107,6 @@ query shape (the eval layer, not the harness, owns the session key).")
                     (getf node :index) (getf node :kind) (getf node :type)
                     (getf node :text)))))))
 
-(defun %effective-live-tool (tool arguments)
-  "The original live-write tool name a merged tool+op stands for.
-
-Merged entries (`lisp-eval', `lisp-load', `lisp-source') carry the policy of
-the tool they replace; anything else answers TOOL unchanged."
-  (let ((op (ignore-errors (%editor-arg arguments "op"))))
-    (cond
-      ((string= tool "lisp-eval")
-       (if (string= op "batch") "eval-batch" "lisp-eval"))
-      ((string= tool "lisp-load")
-       (cond ((string= op "compile") "lisp-compile")
-             ((string= op "compile-file") "lisp-compile-file")
-             ((string= op "load-file") "lisp-load-file")
-             ((string= op "load-system") "lisp-load-system")
-             (t tool)))
-      ((string= tool "lisp-source")
-       (cond ((string= op "replace-form") "lisp-source-replace-form")
-             ((string= op "session-reset") "lisp-session-reset")
-             ((string= op "session-replay") "lisp-session-replay")
-             (t tool)))
-      (t tool))))
-
 (defun %editor-command-gate (exec next)
   "tools/pre-execute listener: ask before destructive editor/runtime actions.
 
@@ -141,40 +119,46 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
 改动，瞬时的查询失败不该被当成「不需要确认」。
 "
   (let* ((arguments (eikonal.harness.native.tools:execution-arguments exec))
-         (tool (or (eikonal.harness.native.tools:execution-name exec) ""))
-         (effective (%effective-live-tool tool arguments)))
-    (cond
-      ((or (string= tool "editor-call-command")
-           (and (string= tool "editor-act")
-                (string= (%editor-arg arguments "op") "call-command")))
-       (let* ((name (ignore-errors
-                      (nth-value 0 (eikonal.harness.util.json:json-object-field
-                                    arguments "name"))))
-              (row (and name
-                        (ignore-errors
-                          (chat:editor-query :command (list :name name)
-                                             (%editor-session exec))))))
-         (cond
-           ((and row (eq (getf row :approval) :ask))
-            (list :kind :ask
-                  :reason (format nil "命令 ~a 会丢弃未保存改动，执行吗？" name)))
-           (row (funcall next))
-           (t
-            (list :kind :ask
-                  :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
-      ((live-write-tool-p effective)
-       (let ((agent (eikonal.harness.native.tools:execution-agent exec)))
-         (cond
-           ((not (live-write-gate-open-p))
-            (list :kind :deny
-                  :reason (format nil "~a 需要 EIKONAL_AGENT_RUNTIME_WRITE=1（当前未开启）"
-                                  effective)))
-           ((live-write-granted-p agent)
-            (list :kind :allow))
-           (t
-            (list :kind :ask
-                  :reason (format nil "~a 会在宿主 image 里执行代码，继续吗？" effective))))))
-      (t (funcall next)))))
+         (tool (or (eikonal.harness.native.tools:execution-name exec) "")))
+    (multiple-value-bind (effective op) (%effective-live-tool tool arguments)
+      (cond
+        ((and (live-write-tool-p effective)
+              (not (live-write-gate-open-p)))
+         (list :kind :deny
+               :reason (format nil "~a 需要 EIKONAL_AGENT_RUNTIME_WRITE=1（当前未开启）"
+                               effective)))
+        ((or (string= tool "editor-call-command")
+             (and (string= tool "editor-act")
+                  (string= op "call-command")))
+         (let* ((name (ignore-errors
+                        (nth-value 0 (eikonal.harness.util.json:json-object-field
+                                      arguments "name"))))
+                (row (and name
+                          (ignore-errors
+                            (chat:editor-query :command (list :name name)
+                                               (%editor-session exec))))))
+           (cond
+             ((and row (eq (getf row :approval) :ask))
+              (list :kind :ask
+                    :reason (format nil "命令 ~a 会丢弃未保存改动，执行吗？" name)))
+             (row (funcall next))
+             (t
+              (list :kind :ask
+                    :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
+        ((live-write-tool-p effective)
+         (let ((agent (eikonal.harness.native.tools:execution-agent exec)))
+           (cond
+             ((live-write-granted-p agent)
+              (list :kind :allow))
+             (t
+              ;; 审批请求只带执行名（lisp-load），回答者要靠这张表认出真正的写工具：
+              ;; 免审名单与 grant 选项都按原工具名判（见 HARNESS-LIVE-GRANT）。
+              (%note-merged-live-tool-policy
+               (eikonal.harness.native.tools:execution-call-id exec)
+               tool effective op)
+              (list :kind :ask
+                    :reason (format nil "~a 会在宿主 image 里执行代码，继续吗？" effective))))))
+        (t (funcall next))))))
 
 (defun %runtime-describe-text (row)
   (if (null row)

@@ -207,9 +207,11 @@ Returns tests, failures, failed names, duration and log path."
 (%editor-tool
           "eval"
           (format nil "Evaluate one form in a fresh child SBCL image (no approval; ~
-not the live image). PROFILE core = bare CL, workspace = eikonal.editor loaded. ~
-REPLAY-SESSION first re-evaluates this conversation's successful forms (workspace ~
-only); the answer then carries :REPLAY.")
+not the live image). PROFILE core = bare CL, workspace = eikonal.editor loaded, ~
+and neither has eikonal.chat.harness — for live image state (definitions, ~
+action-space lists, buffers) use lisp-eval instead. REPLAY-SESSION first ~
+re-evaluates this conversation's successful forms (workspace only); the answer ~
+then carries :REPLAY.")
           (list "form"
                 (list "type" "string" "required" t
                       "description" "Form to evaluate.")

@@ -233,11 +233,15 @@
 最后一行**（选项下面，`QUESTION-CHOICE-HINT`）；迷你缓冲那一行只写 `[i/n] 当前：…`。
 
 **工具调用的审批走同一块面板。** harness 的 approval 服务在工具被判 `:ask` 时派发
-`approval/request`（`lisp-compile`，以及
-`editor-call-command` 的 `revert-buffer`）；`lisp-eval` / `eval-batch` / `lisp-load-system`
-/ `lisp-load-file` 自 2026-11-24/26 起直接放行，不弹面板。eikonal 把剩下的请求折成同一份问答（「允许执行 X 吗？」
-加「允许一次 / 拒绝」两个选项）。**`lisp-compile` 仍多一个「本会话内允许」**：选了它，
-本会话的同类工具不再逐次问（授权绑在 agent 上，关会话、撤销或重启后失效，见
+`approval/request`（`lisp-load {op:"compile"}`、`lisp-source {op:"replace-form"}`，以及
+`editor-act {op:"call-command"}` 的 `revert-buffer`）；`lisp-eval` / `lisp-load {op:"load-file"}`
+/ `{op:"load-system"}` 自 2026-11-24/26 起直接放行，不弹面板。合并后的工具按**原工具名**
+审批：gate 在问之前把 call-id → 原工具记下来（`%MERGED-LIVE-TOOL-POLICY`，
+[HARNESS-LIVE-GRANT](../code/chat/harness/harness-live-grant.lisp)），面板因此显示
+`lisp-load {op:"compile"}` 这样的名字而不是只有合并名。eikonal 把剩下的请求折成同一份问答（「允许执行 X 吗？」
+加「允许一次 / 拒绝」两个选项）。**`lisp-load {op:"compile"}` / `lisp-source {op:"replace-form"}`
+/ `{op:"session-replay"}` 仍多一个「本会话内允许」**：选了它，本会话的同类工具不再逐次问
+（授权绑在 agent 上，关会话、撤销或重启后失效，见
 [LV1](archive/2026-11-archive-batch3.tar.gz)）；授权期间顶栏多一个 `live` 标签，
 `M-x live-write-revoke` 一键撤销。`revert-buffer` 仍只有两个选项。等待、超时与中止
 的行为跟模型提问完全一致。界面取消
