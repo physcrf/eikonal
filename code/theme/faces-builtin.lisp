@@ -142,6 +142,18 @@
     (t (:foreground "#c7c7c7")))
   "聊天 Markdown 表格的外框。")
 
+(defface formula-grid
+  '((((background light)) (:foreground "#7fcaca"))
+    (((background dark))  (:foreground "#2f6f6f"))
+    (t (:foreground "#7fcaca")))
+  "公式里 array/表格每一格的格框：结构光标不在公式里时（编辑辅助线，不参与导出）。")
+
+(defface formula-grid-focus
+  '((((background light)) (:foreground "#00c8c8"))
+    (((background dark))  (:foreground "#00a0a0"))
+    (t (:foreground "#00c8c8")))
+  "公式里 array/表格每一格的格框：结构光标在公式里时。TeXmacs 用纯青 #00ffff。")
+
 (defface chat-composer-border
   '((((background light)) (:foreground "#c2c2c2"))
     (((background dark))  (:foreground "#3a3a3a"))

@@ -17,6 +17,35 @@
     `REFRESH-EDITOR-INFO-PANE`（只清编辑那一小条，`REFRESH-INFO-PANES` 拆出
     `REFRESH-INFO-PANE` 共用）；离屏探针 `dev/probes/check-status-line.lisp`
     10/10，单次重画 p95 1ms。
+- **array 格线：最外圈 + 内部单线（2026-12-04，用户报）**：
+  最终形状：每层 array 画**外框**（上/下/左/右各一条，取整层格子的并集范围）加
+  **内部的列线/行线**（相邻两列/两行空隙的中点，各一条）。中间那版逐格画「每格自己
+  的左右边」，两列之间出现两条挨得很近的线（用户：「现在明显多画了」），(7) 这种
+  2×3 的数组一共冒出 18 条线；现在是 3 横 4 竖，正好是一个干净的 2×3 网格。
+  1px 实心、行对齐；平时浅青 `formula-grid`（#7fcaca），结构光标在公式里时亮青
+  `formula-grid-focus`（#00c8c8）。聚焦底色保留（#edf4ff）。
+  **外框 = 格子并集外扩余量，再夹进 array 自身的盒**（`FORMULA-ARRAY-GRID-FRAME`；
+  根 array 余量 0.5em、嵌套层 0.05em）：只用格子并集时大括号的**墨迹**比它的盒高出一
+  截（(6) 的花括号墨迹到 y=0、到 y=2326528，格子并集只有 235177..2124143），框会短
+  一截；直接用 array 自身的盒又会把行盒的 strut 算进去，框底垂到公式下面（用户：
+  「整体位置偏下」）。最后按「格子最外围都应该留点余量」把根 array 余量加到 0.5em、
+  嵌套层 0.05em：(6)/(8) 外层框 y=-92503..2451823（墨迹 0..2326528，上下各留 ~3px），
+  内层 cases 表 8%..79%，(7) -8%..100%。在活窗口截图上量到实际留白 上 9–10px /
+  下 6–7px，嵌套格 4px / 6px。
+- **公式里 array 的格子边界（2026-12-04，用户报 4 次）**：
+  「TeXmacs 里光标进 array 能看见 array 的块，(6) 看不到」。用本机 TeXmacs 2.1.4
+  截图 + 用户两张对比截图逐像素量出三处差别，逐条对上：
+  1) **形状**：TeXmacs 的格线是行对齐的（横线横跨整行、竖线跨整行高度）；我第一版
+     逐格画**内容盒**，`G₁₂` 窄、`=` 矮、第三格又宽又高，成了参差散框。
+     现在 `FORMULA-ARRAY-GRID-BANDS` 取行/列并集，横线横跨整行、竖线跨行高。
+  2) **可见性**：`draw-rectangle* :filled nil` 的 1px 描边落在分数像素上会被反锯齿
+     摊成两行半透明灰（#c7c7c7 → ≈#e3e3e3），压在聚焦底色 #edf4ff 上等于看不见。
+     现在四条边各画一个**实心** 1px 矩形（`%DRAW-H-LINE`/`%DRAW-V-LINE`，坐标取整）。
+  3) **颜色**：TeXmacs 实测是**青色**格线（截图里 #00ffff）＋淡青底色；我现在平时用
+     浅青 `formula-grid`（#7fcaca），结构光标在公式里时换亮青 `formula-grid-focus`
+     （#00c8c8）。每层 array 都画（(6)：外层 3 格 + 花括号内 4 格）。
+  `eikonal.math/tests/check-array-grid.lisp` 9/9（行/列并集、4 条 ≥30px 横线、
+  8 条 ≥10px 竖线、聚焦青色、无 array 公式 0 像素）。
 - **A6 离屏验收（2026-12-04）**：`dev/probes/check-wiki-pages-frame.lisp` /
   `make wiki-frame` 在离屏 frame 里随机抽 20 个 knowledge `.eikon`，逐个
   `open-path` 并等 session 路径匹配；20/20 进 tree session，顶层 placeholder=0。

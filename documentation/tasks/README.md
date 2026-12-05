@@ -64,10 +64,14 @@ O（大文档中段编辑延迟）同日复核后新开，已落地 O0/O1：40MB
 | L 大文档 40MB 中文 | [L-large-40mb-cjk.md](L-large-40mb-cjk.md) | completed（L0–L9 收口；单段只读与首排 5.3s 已接受） | P1 |
 | N knowledge 根基加固 | [N-knowledge-foundation.md](N-knowledge-foundation.md) | completed（N0–N6/N8 落地；1,296 页基线已测；183k 未做） | P0 |
 | O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | completed（O0/O1 落地；p50 99–114ms、p95 175–242ms，O2/O3/O4 未做） | P0 |
+| Q wiki 依赖 markdown+math | [Q-wiki-markdown-split.md](Q-wiki-markdown-split.md) | design（OCR 职责外移到 ingest；公式必须转；未开工） | P0 |
 
 K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
 L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者开窗前都先隔离
-`eikonal.math`/page codec 等并发改动。
+`eikonal.math`/page codec 等并发改动。Q 是同日作者定的分层重构：wiki 依赖
+`eikonal.markdown` + `eikonal.math`，Markdown→`.eikon` 的通用转换（含公式）放进
+markdown，OCR README/分页/artifact 等职责外移到新的 `ingest`，wiki 不再 OCR；
+只写了设计，未开工。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
