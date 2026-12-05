@@ -59,8 +59,8 @@
 **改完先 repl，不重启。** 只有结构改动才值得重启：
 
 ```sh
-./run.sh                           # 默认：自开发回路 = --dev + runtime-dev-lite（11 个常用工具）
-./run.sh --full                    # 自开发回路 + 完整 runtime-dev（26 个工具）
+./run.sh                           # 默认：自开发回路 = --dev + runtime-dev-lite（6 个常用工具）
+./run.sh --full                    # 自开发回路 + 完整 runtime-dev（20 个工具）
 ./run.sh --dev                     # 显式要求（默认已开，幂等）
 ./run.sh --no-dev                  # 关掉：socket / live 提升 / 运行时写；档回 editor-act
 ./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里 eval
@@ -100,7 +100,7 @@
   的配方逐条 `lisp-load-system` / `lisp-load-file`；不要在坏 image 里继续，也没有
   in-image 回滚。配方只恢复加载顺序，不恢复全局变量/缓冲区。
 - 2026-11-21 起 `run.sh` **默认开自开发回路**（2026-12-05 起默认 `runtime-dev-lite`，
-  11 个自开发常用工具；`--full` 回完整 `runtime-dev` 26 个）。关掉用 `--no-dev` /
+  6 个自开发常用工具；`--full` 回完整 `runtime-dev` 20 个）。关掉用 `--no-dev` /
   `EIKONAL_DEV=0`。**代码里的** `eval-socket-enabled-p` 与运行时写闸
   仍然默认关：开关只属于 `run.sh`，别把默认值改到代码里。
 

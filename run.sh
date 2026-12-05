@@ -2,7 +2,7 @@
 # Build eikonal against the local CLIM checkout.
 #
 #   ./run.sh                          # 默认：开窗 + harness 标准档 + 自开发回路
-#                                     #   动作空间 runtime-dev-lite（11 个自开发常用工具）
+#                                     #   动作空间 runtime-dev-lite（6 个自开发常用工具）
 #   ./run.sh --full                   # 自开发回路 + 完整 runtime-dev 动作空间（39 个工具）
 #   ./run.sh --no-dev                 # 关自开发回路（socket / live 提升 / 运行时写；
 #                                     #   动作空间回 editor-act）
@@ -104,7 +104,7 @@ case "${EIKONAL_DEV:-1}" in
   0|no|off|false) dev_mode=0 ;;
   *) dev_mode=1 ;;
 esac
-# --full：自开发回路照开，但动作空间用完整的 runtime-dev（26 个平台工具），
+# --full：自开发回路照开，但动作空间用完整的 runtime-dev（20 个平台工具），
 # 并把委派管理工具与 workflow-plan 挂回来（见 harness-delegation.lisp）。
 full_mode=0
 open_file=

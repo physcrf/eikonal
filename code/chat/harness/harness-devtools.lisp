@@ -265,6 +265,89 @@ failure text stay exactly those of the merged tool."
                                 definition "execute"))
                   args exec))))))
 
+(defparameter +lisp-eval-ops+
+  '(("eval" . "lisp-eval")
+    ("batch" . "eval-batch"))
+  "lisp-eval 的 op → 原工具名。")
+
+(defparameter +lisp-load-ops+
+  '(("compile" . "lisp-compile")
+    ("compile-file" . "lisp-compile-file")
+    ("load-file" . "lisp-load-file")
+    ("load-system" . "lisp-load-system"))
+  "lisp-load 的 op → 原工具名。")
+
+(defparameter +lisp-source-ops+
+  '(("replace-form" . "lisp-source-replace-form")
+    ("session-reset" . "lisp-session-reset")
+    ("session-replay" . "lisp-session-replay"))
+  "lisp-source 的 op → 原工具名。")
+
+(defparameter +lisp-eval-parameter-spec+
+  (list "op"
+        (list "type" "string" "required" t
+              "description" "eval (one form) or batch (1-20 forms)."
+              "enum" (coerce (mapcar #'car +lisp-eval-ops+) 'vector))
+        "form" (list "type" "string" "description" "Form to evaluate (eval).")
+        "forms" (list "type" "array" "description" "Forms to evaluate, in order (batch)."
+                      "items" (list "type" "string"))
+        "package" (list "type" "string" "description" "Package (default CL-USER).")
+        "restart" (list "type" "string" "description" "Restart name on first error (eval).")
+        "timeout" (list "type" "integer" "description" "Seconds per form (batch, default 15)."))
+  "lisp-eval 的联合参数；只要求 op。")
+
+(defparameter +lisp-load-parameter-spec+
+  (list "op"
+        (list "type" "string" "required" t
+              "description" "compile (one definition), compile-file, load-file, or load-system."
+              "enum" (coerce (mapcar #'car +lisp-load-ops+) 'vector))
+        "form" (list "type" "string" "description" "Definition form (compile).")
+        "file" (list "type" "string" "description" "Path to a .lisp file (compile-file, load-file).")
+        "system" (list "type" "string" "description" "ASDF system name (load-system).")
+        "package" (list "type" "string" "description" "Package for reading (compile, compile-file)."))
+  "lisp-load 的联合参数；只要求 op。")
+
+(defparameter +lisp-source-parameter-spec+
+  (list "op"
+        (list "type" "string" "required" t
+              "description" "replace-form (one transaction), session-reset, or session-replay."
+              "enum" (coerce (mapcar #'car +lisp-source-ops+) 'vector))
+        "path" (list "type" "string" "description" "Source file or buffer (replace-form).")
+        "new-text" (list "type" "string" "description" "Replacement form text (replace-form).")
+        "index" (list "type" "integer" "description" "0-based top-level form index (replace-form).")
+        "name" (list "type" "string" "description" "Top-level form name (replace-form).")
+        "revision" (list "type" "integer" "description" "Outline revision (replace-form).")
+        "dry-run" (list "type" "boolean" "description" "Preview only (replace-form, session-replay).")
+        "limit" (list "type" "integer" "description" "Entries to replay, max 20 (session-replay).")
+        "since" (list "type" "integer" "description" "Only entries at/after this universal time (session-replay).")
+        "continue-on-error" (list "type" "boolean" "description" "Keep going after a failure (session-replay)."))
+  "lisp-source 的联合参数；只要求 op。")
+
+(defun %lisp-eval-definition (definitions)
+  (%merged-tool-definition
+   "lisp-eval"
+   "Evaluate one form or a batch of 1-20 forms in this image (auto-approved;
+deployment gate EIKONAL_AGENT_RUNTIME_WRITE). op: eval(form,restart,package) or
+batch(forms,package,timeout)."
+   +lisp-eval-parameter-spec+ +lisp-eval-ops+ definitions))
+
+(defun %lisp-load-definition (definitions)
+  (%merged-tool-definition
+   "lisp-load"
+   "Compile or load Lisp into this image. op: compile(form) asks first;
+compile-file(file,package) compiles without loading; load-file(file) and
+load-system(system) load definitions only. Structural changes still need a restart."
+   +lisp-load-parameter-spec+ +lisp-load-ops+ definitions))
+
+(defun %lisp-source-definition (definitions)
+  (%merged-tool-definition
+   "lisp-source"
+   "Edit or replay source in this conversation. op: replace-form(path,new-text,index|name,
+revision,dry-run) replaces one top-level form through the editor's undo; session-reset()
+clears package/history; session-replay(limit,since,dry-run,continue-on-error) re-runs
+successful transcript entries."
+   +lisp-source-parameter-spec+ +lisp-source-ops+ definitions))
+
 (defun %editor-read-definition (definitions)
   (%merged-tool-definition
    "editor" "Read-only editor state in one call. op selects the query: buffers(filter),
@@ -318,19 +401,25 @@ pinned by `check-action-space`."
                  ;; 就返回空表，不能凭空注册一个没有 op 的 lisp-inspect。
                  (merged (append (mapcar #'cdr +editor-read-ops+)
                                  (mapcar #'cdr +editor-act-ops+)
+                                 (mapcar #'cdr +lisp-eval-ops+)
+                                 (mapcar #'cdr +lisp-load-ops+)
+                                 (mapcar #'cdr +lisp-source-ops+)
                                  +lisp-inspect-merged-tools+))
                  (definitions (if (chat:editor-bridge-active-p)
                                   (cons (%editor-read-definition definitions)
                                         (cons (%editor-act-definition definitions)
                                               (cons (%lisp-inspect-definition definitions)
-                                                    (remove-if
-                                                     (lambda (definition)
-                                                       (member (nth-value
-                                                                0 (eikonal.harness.util.json:json-object-field
-                                                                   definition "name"))
-                                                               merged
-                                                               :test #'equal))
-                                                     definitions))))
+                                                    (cons (%lisp-eval-definition definitions)
+                                                          (cons (%lisp-load-definition definitions)
+                                                                (cons (%lisp-source-definition definitions)
+                                                                      (remove-if
+                                                                       (lambda (definition)
+                                                                         (member (nth-value
+                                                                                  0 (eikonal.harness.util.json:json-object-field
+                                                                                     definition "name"))
+                                                                                 merged
+                                                                                 :test #'equal))
+                                                                       definitions)))))))
                                   definitions)))
             (dolist (definition definitions)
               ;; 定义是按线格式的字符串键存的；GETF 用 EQ 比较字符串，拿不到名字，

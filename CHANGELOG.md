@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **写工具合并（2026-12-05，工具面收口第三刀）**：
+  - `lisp-eval`（eval / batch）、`lisp-load`（compile / compile-file / load-file /
+    load-system）、`lisp-source`（replace-form / session-reset / session-replay）
+    把 8 个写工具收成 3 个；runtime-dev 26→20、lite 11→6。
+  - 审批按 op 映射回原工具名（`%EFFECTIVE-LIVE-TOOL`）：compile 逐次问，
+    eval / load-* 免审，replace-form / session-replay 仍走 grant 或逐次问，
+    session-reset 保持原来的放行。
+  - 验证：boot 标准树 + editor bridge 后注册 21 个工具，旧 8 个名字不在、三个新入口在；
+    action-space lite 6 / full 20；BUILD-OK；make test 通过。未开窗实按新的 op。
 - **editor / editor-act 合并（2026-12-05，工具面收口第二刀）**：
   - 11 个只读编辑器工具并成 `editor {op: …}`（buffers/read/commands/command/
     where-is/modes/mode/selection/node-at-point/document/page）；4 个写工具并成

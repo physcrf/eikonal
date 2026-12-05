@@ -9,10 +9,10 @@
 ;;;                  lisp/image 工具；另留 arglist/callers/macroexpand/class/
 ;;;                  who-binds/who-sets/generation/eval-log/disassemble/project；
 ;;;                  **不含** editor-act 与 lisp-compile-file）
-;;;   :runtime-dev   26 = editor-act ∪ runtime-read ∪ 13 个写/审计工具（含 eval-batch
+;;;   :runtime-dev   20 = editor-act ∪ runtime-read ∪ 7 个写/审计工具（含 eval-batch
 ;;;                  与可能执行编译期 eval-when 的 lisp-compile-file）
-;;;   :runtime-dev-lite 11 = 自开发常用集：editor + editor-act + lisp-inspect + 8 个写工具。
-;;;                  run.sh 2026-12-05 起默认这一档（`--full` 回 26 档）。实测 257 步
+;;;   :runtime-dev-lite 6 = 自开发常用集：editor + editor-act + lisp-inspect + 3 个写工具。
+;;;                  run.sh 2026-12-05 起默认这一档（`--full` 回 20 档）。实测 257 步
 ;;;                  自开发会话里 598 次工具调用只有约 12 次落在平台工具上，schema
 ;;;                  却每请求都发；2026-12-05 再把 16 个只读镜像工具并成 lisp-inspect。
 ;;;
@@ -93,25 +93,20 @@ system/image-status/inspect/debug-report/session/transcript/checkpoint/
 source-outline/source-form —— 自开发常用的镜像查询一个不少，schema 只占一份。")
 
 (defparameter +action-space-lite-runtime-dev-tools+
-  '("lisp-eval" "eval-batch" "lisp-compile" "lisp-compile-file"
-    "lisp-load-file" "lisp-load-system" "lisp-source-replace-form"
-    "lisp-session-reset")
-  "`:runtime-dev-lite` 的写/审计工具（8 个）：评估、编译、装载、整块换 form、清会话。
+  '("lisp-eval" "lisp-load" "lisp-source")
+  "`:runtime-dev-lite` 的写/审计工具（3 个）：评估、编译/装载、改源码/会话。
 
-`lisp-build` / `run-audit` / `run-test` / `eval` / `lisp-session-replay` 留给 `--full`。")
+`lisp-build` / `run-audit` / `run-test` / `eval` 留给 `--full`。")
 
 (defparameter +action-space-runtime-dev-extra-tools+
-  '("lisp-compile" "lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file"
-    "lisp-build" "run-audit" "run-test" "eval" "lisp-compile-file"
-    "lisp-session-reset"
-    ;; SF1: replaces a whole top-level form (one transaction, one undo group).
-    "lisp-source-replace-form"
-    ;; SP1: re-evaluates the conversation's successful transcript.
-    "lisp-session-replay")
-  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 13 个写/审计工具。
+  '("lisp-eval" "lisp-load" "lisp-source"
+    "lisp-build" "run-audit" "run-test" "eval")
+  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 7 个写/审计工具。
 
-`lisp-session-reset` 只重置会话状态（package/history），不回滚 image 定义；
-它和写工具同档，因为它是会话里的破坏性操作，不该出现在只读档。")
+`lisp-eval` 合并 eval/eval-batch；`lisp-load` 合并 compile/compile-file/load-file/
+load-system；`lisp-source` 合并 source-replace-form/session-reset/session-replay。
+审批仍按 op 走（compile 逐次问，eval/load-* 免审），见 %EDITOR-COMMAND-GATE 的
+%EFFECTIVE-LIVE-TOOL。")
 
 (defparameter +action-space-labels+
   '((:editor-read . "read")
