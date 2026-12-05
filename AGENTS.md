@@ -59,8 +59,8 @@
 **改完先 repl，不重启。** 只有结构改动才值得重启：
 
 ```sh
-./run.sh                           # 默认：自开发回路 = --dev + runtime-dev-lite（35 个常用工具）
-./run.sh --full                    # 自开发回路 + 完整 runtime-dev（54 个工具）
+./run.sh                           # 默认：自开发回路 = --dev + runtime-dev-lite（20 个常用工具）
+./run.sh --full                    # 自开发回路 + 完整 runtime-dev（39 个工具）
 ./run.sh --dev                     # 显式要求（默认已开，幂等）
 ./run.sh --no-dev                  # 关掉：socket / live 提升 / 运行时写；档回 editor-act
 ./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里 eval
@@ -80,14 +80,14 @@
 - 改完一个文件先 `--compile` 看 warning/定义，再 `--load`；别把 warning 当噪音。
 - 不确定符号/宏/定义位置时先问镜像：`--describe` / `--apropos` / `--macroexpand` /
   `--find-definition` / `--disassemble`；
-- 改源码的一个顶层 form：先 `lisp-source-outline`（path/缓冲区，读 name/kind/
+- 改源码的一个顶层 form：先 `lisp-inspect {op:"source-outline"}`（path/缓冲区，读 name/kind/
   区间/revision），再 `lisp-source-replace-form`；必须带 outline 的 revision，
   `dry-run t` 只预览。替换走一个 document 事务、一个 undo 组；未打开的文件先打开，
   不直接写盘。
 - `--session`（默认 `default`）会记住上次的 package 与 eval 历史；`--json` 给脚本
   消费，`--restart NAME` 在 form 报错时调用指定 restart；
-- **主环路在镜像内**：agent 的 `lisp-eval` / `lisp-compile-file` / `lisp-apropos` /
-  `lisp-find-definition` / `lisp-disassemble` 直接走 `platform-query`，不经过 socket；
+- **主环路在镜像内**：agent 的 `lisp-eval` / `lisp-compile-file` / `lisp-inspect` /
+  `lisp-disassemble` 直接走 `platform-query`，不经过 socket；
   `dev/repl.sh` 只服务外部 shell、探针和镜像半坏时的抢救。
 - agent 的 `lisp-eval` / `eval-batch` 默认走**当前对话的 eval session**：
   `(in-package ...)` 保留到同对话的下一次调用；`lisp-session` / `lisp-transcript`
@@ -100,7 +100,7 @@
   的配方逐条 `lisp-load-system` / `lisp-load-file`；不要在坏 image 里继续，也没有
   in-image 回滚。配方只恢复加载顺序，不恢复全局变量/缓冲区。
 - 2026-11-21 起 `run.sh` **默认开自开发回路**（2026-12-05 起默认 `runtime-dev-lite`，
-  35 个自开发常用工具；`--full` 回完整 `runtime-dev` 54 个）。关掉用 `--no-dev` /
+  20 个自开发常用工具；`--full` 回完整 `runtime-dev` 39 个）。关掉用 `--no-dev` /
   `EIKONAL_DEV=0`。**代码里的** `eval-socket-enabled-p` 与运行时写闸
   仍然默认关：开关只属于 `run.sh`，别把默认值改到代码里。
 

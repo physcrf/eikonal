@@ -19,8 +19,8 @@ GUI 只是它的投影；设计目标上，`.md` / `.eikon` 是同一套 documen
 SDL2 运行库（Debian：`sudo apt-get install libsdl2-dev`）。
 
 ```sh
-./run.sh                          # 默认：自开发回路 + runtime-dev-lite（35 个自开发常用工具）
-./run.sh --full                   # 自开发回路 + 完整 runtime-dev（54 个工具；含委派管理与 workflow-plan）
+./run.sh                          # 默认：自开发回路 + runtime-dev-lite（20 个自开发常用工具）
+./run.sh --full                   # 自开发回路 + 完整 runtime-dev（39 个工具；含委派管理与 workflow-plan）
 ./run.sh --no-dev                 # 关自开发回路（eval socket / live 提升 / 运行时写；档回 editor-act）
 EIKONAL_RUN=0 ./run.sh            # 只构建与加载校验，不开窗
 EIKONAL_PACKAGES=0 ./run.sh       # 完全不加载包系统/任何包

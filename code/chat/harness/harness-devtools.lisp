@@ -123,6 +123,103 @@ or variable."
                         (getf row :text)
                         (format nil "failed: ~a" (getf row :error))))))))))))
 
+;;; ---------------------------------------------------------------------------
+;;; lisp-inspect：16 个只读镜像工具合成一个（2026-12-05 工具面收口试点）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 开窗后 35 个平台工具里有 16 个是只读镜像查询，每个请求都带一份 schema；实测
+;;; 257 步自开发会话里它们只被调用十来次。这里把它们合成一个 `lisp-inspect'，
+;;; `op' 选具体查询，参数原样透传给被合并工具自己的 execute —— 于是渲染、失败信息、
+;;; 参数校验都不重写，只是入口从 16 个名字变成一个。
+;;;
+;;; 合并的是**只读**工具；`lisp-eval' / `lisp-compile' / `lisp-source-replace-form'
+;;; 这些写工具仍有各自的审批面，不并进来。
+
+(defparameter +lisp-inspect-ops+
+  '(("describe" . "lisp-describe")
+    ("apropos" . "lisp-apropos")
+    ("find-definition" . "lisp-find-definition")
+    ("methods" . "lisp-methods")
+    ("slots" . "lisp-slots")
+    ("who-references" . "lisp-who-references")
+    ("state" . "lisp-state")
+    ("system" . "lisp-system")
+    ("image-status" . "image-status")
+    ("inspect" . "inspect")
+    ("debug-report" . "lisp-debug-report")
+    ("session" . "lisp-session")
+    ("transcript" . "lisp-transcript")
+    ("checkpoint" . "lisp-checkpoint")
+    ("source-outline" . "lisp-source-outline")
+    ("source-form" . "lisp-source-form"))
+  "lisp-inspect 的 op → 被合并工具名。顺序即 schema 里的 enum 顺序。")
+
+(defparameter +lisp-inspect-merged-tools+
+  (mapcar #'cdr +lisp-inspect-ops+)
+  "被 lisp-inspect 取代、不再单独注册的工具名。")
+
+(defparameter +lisp-inspect-parameter-spec+
+  (list "op"
+        (list "type" "string" "required" t
+              "description" "Which query to run."
+              "enum" (coerce (mapcar #'car +lisp-inspect-ops+) 'vector))
+        "name" (list "type" "string"
+                     "description" "Symbol / function name (describe, find-definition, methods, slots, who-references, source-form).")
+        "package" (list "type" "string"
+                        "description" "Package for symbol resolution (default live package).")
+        "pattern" (list "type" "string"
+                        "description" "Name pattern (apropos).")
+        "limit" (list "type" "integer"
+                      "description" "Maximum rows (apropos).")
+        "path" (list "type" "string"
+                     "description" "File whose top-level forms to read (source-outline, source-form).")
+        "index" (list "type" "integer"
+                      "description" "0-based top-level form index (source-form).")
+        "filter" (list "type" "string"
+                       "description" "Optional name filter (system, state).")
+        "system" (list "type" "string"
+                       "description" "System name (system).")
+        "target" (list "type" "string"
+                       "description" "Object to inspect (inspect): buffer, decoration, message, or node.")
+        "kind" (list "type" "string"
+                     "description" "Object kind for inspect.")
+        "session" (list "type" "string"
+                        "description" "Eval session key (session, transcript)."))
+  "lisp-inspect 的联合参数：只要求 op，其余由被合并工具自己校验。")
+
+(defun %lisp-inspect-definition (definitions)
+  "Build LISP-INSPECT over the definitions it replaces.
+
+Only the merged 16 enter the table: a caller names an op, the op maps to the
+original tool, and that tool's own EXECUTE runs with the same JSON arguments
+(extra keys such as OP are ignored by the target's reader)."
+  (let ((table (make-hash-table :test #'equal)))
+    (dolist (definition definitions)
+      (let ((name (nth-value 0 (eikonal.harness.util.json:json-object-field
+                                definition "name"))))
+        (when (member name +lisp-inspect-merged-tools+ :test #'equal)
+          (setf (gethash name table) definition))))
+    (%editor-tool
+     "lisp-inspect"
+     "Read-only live-image introspection in one call. op selects the query:
+describe(name,package), apropos(pattern,package,limit), find-definition(name,package),
+methods(name,package), slots(name,package), who-references(name,package), state(),
+system(system), image-status(), inspect(target,kind), debug-report(), session(session),
+transcript(session), checkpoint(), source-outline(path), source-form(path,index|name).
+Use this instead of reading source when the answer is live image state; it is
+read-only and needs no approval."
+     +lisp-inspect-parameter-spec+
+     (lambda (args exec)
+       (let* ((op (%editor-arg args "op"))
+              (tool-name (cdr (assoc op +lisp-inspect-ops+ :test #'string-equal)))
+              (definition (and tool-name (gethash tool-name table))))
+         (unless definition
+           (error "lisp-inspect: unknown op ~s (one of ~{~a~^, ~})"
+                  op (mapcar #'car +lisp-inspect-ops+)))
+         (funcall (nth-value 0 (eikonal.harness.util.json:json-object-field
+                                definition "execute"))
+                  args exec))))))
+
 (defun %install-editor-tools (ctx)
   "Register the editor tools, containing a failure so it cannot take the tree down.
 
@@ -140,23 +237,37 @@ pinned by `check-action-space`."
         (let ((registry
                 (eikonal.harness.native.host:context-get
                  ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
-          (dolist (definition (append (register-editor-tools ctx)
-                                     (if (fboundp 'register-devtools)
-                                         (funcall 'register-devtools ctx)
-                                         '())))
-            ;; 定义是按线格式的字符串键存的；GETF 用 EQ 比较字符串，拿不到名字，
-            ;; 所以走 wire-object 读取器（与工具注册表自己读名字用的是同一个）。
-            (let ((name (nth-value
-                         0 (eikonal.harness.util.json:json-object-field
-                            definition "name"))))
-              (handler-case
-                  (progn
-                    (eikonal.harness.native.tools:tool-runtime-register
-                     registry ctx definition)
-                    (push name registered))
-                (error (condition)
-                  (warn "编辑器工具 ~a 没注册上（模式表里不会 deny 这个名字）：~a"
-                        name condition)))))
+          (let* ((definitions (append (register-editor-tools ctx)
+                                      (if (fboundp 'register-devtools)
+                                          (funcall 'register-devtools ctx)
+                                          '())))
+                 ;; 合并只在有编辑器桥时成立：headless 下 register-editor-tools 本来
+                 ;; 就返回空表，不能凭空注册一个没有 op 的 lisp-inspect。
+                 (definitions (if (chat:editor-bridge-active-p)
+                                  (cons (%lisp-inspect-definition definitions)
+                                        (remove-if
+                                         (lambda (definition)
+                                           (member (nth-value
+                                                    0 (eikonal.harness.util.json:json-object-field
+                                                       definition "name"))
+                                                   +lisp-inspect-merged-tools+
+                                                   :test #'equal))
+                                         definitions))
+                                  definitions)))
+            (dolist (definition definitions)
+              ;; 定义是按线格式的字符串键存的；GETF 用 EQ 比较字符串，拿不到名字，
+              ;; 所以走 wire-object 读取器（与工具注册表自己读名字用的是同一个）。
+              (let ((name (nth-value
+                           0 (eikonal.harness.util.json:json-object-field
+                              definition "name"))))
+                (handler-case
+                    (progn
+                      (eikonal.harness.native.tools:tool-runtime-register
+                       registry ctx definition)
+                      (push name registered))
+                  (error (condition)
+                    (warn "编辑器工具 ~a 没注册上（模式表里不会 deny 这个名字）：~a"
+                          name condition))))))
           (when (chat:editor-bridge-active-p)
             ;; 注册符号而不是函数对象：钩子存的是回调本身，重新 --load 只换符号的
             ;; 函数定义；传 #'%EDITOR-COMMAND-GATE 会让活树一直调用旧对象。

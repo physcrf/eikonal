@@ -5,9 +5,18 @@
 
 ## 未发布
 
+- **lisp-inspect：16 个只读镜像工具合成一个（2026-12-05，工具面试点）**：
+  - `lisp-inspect {op: …}` 取代 describe / apropos / find-definition / methods /
+    slots / who-references / state / system / image-status / inspect / debug-report /
+    session / transcript / checkpoint / source-outline / source-form；参数原样透传给
+    被合并工具自己的 execute，渲染与校验不重写。
+  - 平台工具：runtime-read 37→22、runtime-dev 54→39、lite 35→20；被合并的 16 个
+    名字在有编辑器桥时不再单独注册（headless 本来就没有平台工具）。
+  - 验证：合成定义 16 个 op、dispatch 走通；`EIKONAL_RUN=0 ./run.sh` BUILD-OK；
+    `make test` 通过。未开窗实按 `lisp-inspect`（需要 editor bridge）。
 - **自开发工具 playbook + diff 实现的小修（2026-12-05）**：
-  - `lisp-master` persona 加 4 条工具规则：先 `lisp-find-definition` / `lisp-describe`
-    再读文件、`lisp-source-outline` 取精确 form 区间；文本搜索用 `grep`/`glob`，
+  - `lisp-master` persona 加 4 条工具规则：先 `lisp-inspect {op:"find-definition"}` /
+    `{op:"describe"}` 再读文件、`{op:"source-outline"}` 取精确 form 区间；文本搜索用 `grep`/`glob`，
     `bash` 只做构建/测试/git；同一回合不重复读已读过的文件/区间；路径用绝对或
     workspace 根相对，别叠成 `eikonal/eikonal/...`。
   - 同一长任务（90 文件 / 5 风险）对照：lite + playbook **28 步 / 103.6s /
@@ -15,10 +24,10 @@
     27,268 / 3.43M。步数降到与 DSH 基线相同的 28。
   - `%context-lines-after` 的 `dotimes` + `ignore` 改成 `loop repeat`，清掉
     turn.lisp 的 3 条 style warning。
-- - **runtime-dev-lite 默认 + `--full`（2026-12-05，工具面收口）**：
-  - 新增第五档 `runtime-dev-lite`（35 个平台工具：11 个编辑器工具 + 16 个只读
-    lisp/image + 8 个写工具）；`run.sh` 自本日起默认这一档，`--full` 回完整
-    `runtime-dev` 54 个。依据是 257 步真实自开发会话：598 次工具调用里
+- **runtime-dev-lite 默认 + `--full`（2026-12-05，工具面收口）**：
+  - 新增第五档 `runtime-dev-lite`（最初 35 个平台工具：11 个编辑器工具 + 16 个只读
+    lisp/image + 8 个写工具；同日 `lisp-inspect` 合并后为 20 个）；`run.sh` 自本日起
+    默认这一档，`--full` 回完整 `runtime-dev`（合并后 39 个）。依据是 257 步真实自开发会话：598 次工具调用里
     `bash` 448 / `read` 83 / `edit` 36，54 个平台工具只用了约 12 次，其余 schema
     每请求都发。
   - `workflow-plan`、`list-agents`、`send-message`、`interrupt-agent` 只在 `--full`
@@ -27,7 +36,7 @@
     cache-read/cache-write、合计、上下文占用），跟着过程串一起折叠/展开，不再单独
     追加消息；数字本来就在 chats 的 turn-usage 里落盘，不占模型上下文。`M-x
     chat-usage` 命令同日删除（用户要求直接记录在对话的完成信息里）。
-  - 验证：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；lite 35/54 且是并集子集；lite 5 行、
+  - 验证：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；lite 20/39 且是并集子集；lite 5 行、
     full 9 行委派行；`make test` 通过；合成一个回合验证「已完成」总账行带上用量
     （28 步 / 163,007 / 179,998 都在该行里）。未在窗口里跑真实回合看排版。
 - **自开发回合的上下文预算（2026-12-05，实测 eikonal 比 dsh 慢/费之后）**：

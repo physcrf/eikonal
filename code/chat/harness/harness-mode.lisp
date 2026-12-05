@@ -5,15 +5,16 @@
 ;;;
 ;;;   :editor-read   11 个只读编辑器工具
 ;;;   :editor-act    15 = 上面 11 + edit / call-command / undo / redo（默认）
-;;;   :runtime-read  37 = 上面 11 + 26 个只读工具（23 个 lisp-* + image-status
-;;;                  + inspect + eval-log；**不含** editor-edit 与 lisp-compile-file）
-;;;   :runtime-dev   54 = editor-act ∪ runtime-read ∪ 13 个写/审计工具（含 eval-batch
+;;;   :runtime-read  22 = 上面 11 + 11 个只读工具（lisp-inspect 合并了 16 个只读
+;;;                  lisp/image 工具；另留 arglist/callers/macroexpand/class/
+;;;                  who-binds/who-sets/generation/eval-log/disassemble/project；
+;;;                  **不含** editor-edit 与 lisp-compile-file）
+;;;   :runtime-dev   39 = editor-act ∪ runtime-read ∪ 13 个写/审计工具（含 eval-batch
 ;;;                  与可能执行编译期 eval-when 的 lisp-compile-file）
-;;;   :runtime-dev-lite 35 = 自开发常用集：11 个编辑器工具（7 读 + edit/call-command/
-;;;                  undo/redo）+ 16 个只读 lisp/image + 8 个写工具。run.sh 2026-12-05
-;;;                  起默认这一档
-;;;                  （`--full` 回 54 档）。实测 257 步自开发会话里 598 次工具调用只有
-;;;                  约 12 次落在余下的 22 个平台上，schema 却每请求都发。
+;;;   :runtime-dev-lite 20 = 自开发常用集：11 个编辑器工具 + lisp-inspect + 8 个写工具。
+;;;                  run.sh 2026-12-05 起默认这一档（`--full` 回 39 档）。实测 257 步
+;;;                  自开发会话里 598 次工具调用只有约 12 次落在平台工具上，schema
+;;;                  却每请求都发；2026-12-05 再把 16 个只读镜像工具并成 lisp-inspect。
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
 ;;; 会把 harness 自带的 bash / read / write / web_fetch 一并藏掉。deny 的基数是
@@ -60,20 +61,17 @@ run.sh 自 2026-11-21 起默认传 runtime-dev（自开发回路，--no-dev 回 
   "`:editor-act` 在只读集之外多出来的 4 个（ED1 把 editor-write 改名 editor-edit）。")
 
 (defparameter +action-space-runtime-read-extra-tools+
-  '("lisp-describe" "lisp-arglist" "lisp-callers" "lisp-macroexpand"
-    "lisp-class" "lisp-slots" "lisp-methods"
-    "lisp-who-references" "lisp-who-binds" "lisp-who-sets"
-    "lisp-state" "lisp-system" "lisp-generation" "image-status" "inspect"
-    "eval-log" "lisp-debug-report"
-    "lisp-apropos" "lisp-find-definition" "lisp-disassemble" "lisp-project"
-    "lisp-session" "lisp-transcript"
-    ;; SF1: the source outline and one-form lookup are read-only.
-    "lisp-source-outline" "lisp-source-form"
-    ;; IM2: generation + rebuild recipe.
-    "lisp-checkpoint")
-  "`:runtime-read` 在只读集之外多出来的 26 个只读工具（23 个 lisp-* +
-image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
-`eval-when`，按写工具放在 `:runtime-dev`。")
+  '("lisp-inspect"
+    "lisp-arglist" "lisp-callers" "lisp-macroexpand" "lisp-class"
+    "lisp-who-binds" "lisp-who-sets" "lisp-generation" "eval-log"
+    "lisp-disassemble" "lisp-project")
+  "`:runtime-read` 在只读集之外多出来的 11 个只读工具。
+
+`lisp-inspect` 一个 op 工具取代了 16 个只读镜像工具（describe/apropos/
+find-definition/methods/slots/who-references/state/system/image-status/inspect/
+debug-report/session/transcript/checkpoint/source-outline/source-form，见
+HARNESS-DEVTOOLS 的 +LISP-INSPECT-OPS+）。余下 10 个是保留的窄工具；
+`lisp-compile-file` 可能执行编译期 `eval-when`，按写工具放在 `:runtime-dev`。")
 
 (defparameter +action-space-lite-editor-tools+
   '("editor-buffers" "editor-read" "editor-document" "editor-selection"
@@ -85,20 +83,12 @@ image-status + inspect + eval-log）。`lisp-compile-file` 可能执行编译期
 `editor-modes` / `editor-mode`；写侧保留 edit/call-command/undo/redo。")
 
 (defparameter +action-space-lite-runtime-read-tools+
-  '("lisp-describe" "lisp-apropos" "lisp-find-definition"
-    "lisp-methods" "lisp-slots" "lisp-who-references"
-    "lisp-state" "lisp-system" "image-status" "inspect" "lisp-debug-report"
-    "lisp-source-outline" "lisp-source-form"
-    ;; 恢复与会话是自开发回路的必需面：checkpoint 给冷启动重建配方，
-    ;; session/transcript 是 eval session 的只读状态。省这几百字节不值得。
-    "lisp-session" "lisp-transcript" "lisp-checkpoint")
-  "`:runtime-dev-lite` 的只读镜像工具（16 个）。
+  '("lisp-inspect")
+  "`:runtime-dev-lite` 的只读镜像工具：一个 `lisp-inspect`。
 
-留下最常用于自开发的：查定义/方法/槽/引用/状态/系统、镜像状态、失败现场、源码
-outline/form，以及恢复用的 checkpoint 和 eval session 只读状态。
-`lisp-arglist` / `lisp-callers` / `lisp-macroexpand` / `lisp-class` /
-`lisp-who-binds` / `lisp-who-sets` / `lisp-generation` / `lisp-disassemble` /
-`lisp-project` / `eval-log` 留给 `--full`。")
+它按 op 覆盖 describe/apropos/find-definition/methods/slots/who-references/state/
+system/image-status/inspect/debug-report/session/transcript/checkpoint/
+source-outline/source-form —— 自开发常用的镜像查询一个不少，schema 只占一份。")
 
 (defparameter +action-space-lite-runtime-dev-tools+
   '("lisp-eval" "eval-batch" "lisp-compile" "lisp-compile-file"
