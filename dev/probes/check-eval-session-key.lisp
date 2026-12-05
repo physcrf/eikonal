@@ -97,7 +97,16 @@
       (probe-check 'lisp-eval-returns-text
                    (and (consp text) (stringp (second text))
                         (plusp (length (second text))))
-                   text)))
+                   text))
+    ;; The dispatcher defaults an absent op to eval (2026-12-05: the window lost
+    ;; a call to "missing required property op").
+    (funcall (tool-execute
+              (find-tool (eikonal.chat.harness::%editor-tool-group-4)
+                         "lisp-eval"))
+             (list "form" "(+ 1 2)")
+             exec)
+    (probe-check 'lisp-eval-default-op (eq (first seen) :lisp-eval)
+                 (format nil "seen=~s" seen)))
 
   ;; 4. The child eval tool takes the same session-id path.
   (let* ((seen nil)

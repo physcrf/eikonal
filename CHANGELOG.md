@@ -5,6 +5,17 @@
 
 ## 未发布
 
+- **删掉编辑区顶部那条路径面包屑（2026-12-06，用户要求）**：编辑面板上方那一行
+  `~/Nutstore › Notes › sf` 没必要 —— 路径在底部 info 条的编辑区那半边已经有了，
+  顶上再摆一条只是白占一行高度（+BREADCRUMB-HEIGHT+）。现在整条去掉：frame 的
+  `breadcrumb` 槽、`breadcrumb` pane、`display-breadcrumb` / `breadcrumb-parts` /
+  `breadcrumb-path-parts` / `dired-directory-of-document`、`+breadcrumb-height+` /
+  `+breadcrumb-separator+` 与 SYNC/PLACE 里那段尺寸与摆位全部删除；编辑区那一列
+  （EDITOR-COLUMN）只剩 split rack，rack 的 Y 回到 0，dired 摘要窗格的 Y 也少让一行。
+  `check-chrome-icons` 里针对面包屑高度的检查一并去掉。**需要重启窗口**（pane 在
+  frame 构造时建）。
+  验证：`make warnings` 0 own compile；`check-chrome-icons` 全过。
+
 - **修复长任务审计发现的一批陈旧声明（2026-12-05）**：
   - `editor-present` 从 2026-11-26 加入起就没进过任何 action-space allow-list，
     `action-space-deny` 把它当「注册了但不允许」的工具拒掉，等于死工具。现在放进
@@ -21,8 +32,14 @@
     `lisp-load` / `lisp-source`；`chat.md` 的假后端默认、`lisp-describe`、`C-c C-m`
     绑定、`check-ime-composition` 探针声明等陈旧条目一并修；`run.sh` 默认档注释
     改成「默认 runtime-dev，`--lite` 回 lite」。
+  - `lisp-eval` 的 `op` 省略（或空串）时按 `eval`：2026-12-05 窗口里一次
+    `lisp-eval {form:…}` 因缺必填 `op` 白丢，自开发回合看到的就是这条。
+  - 自开发 persona 加两条：编辑源码用 `edit` / `lisp-source {op:"replace-form"}`，
+    不要用 python/sed heredoc 重写文件；live GUI 的 CLIM 包叫 `eikonal.clim`
+    （没有 `clim` 包，也没有 McCLIM 的 `clim:*all-frames*`），先 `lisp-eval` /
+    `lisp-inspect` 再写探针。
   验证：`check-action-space-lists` 11/11；`check-merged-approval` 13/13；
-  `check-eval-session-key` 9/9；`make test` 382/0；`EIKONAL_RUN=0` BUILD-OK。
+  `check-eval-session-key` 10/10；`make test` 382/0；`EIKONAL_RUN=0` BUILD-OK。
 - **修复窗口里 lisp-eval / eval 全部报错（2026-12-05，P0）**：harness 的 agent 带的是
   harness SESSION，`%EDITOR-SESSION` 却把它当 eikonal chat session，`CHAT-SESSION-ID`
   没有对应方法，`+EDITOR-SESSION-OPS+` 的 7 个 op（lisp-eval / eval-batch / eval-child /

@@ -239,12 +239,16 @@ or variable."
         "recovery" (list "type" "string" "description" "Restart name (call-command)."))
   "editor-act 的联合参数；只要求 op。")
 
-(defun %merged-tool-definition (name description parameters ops definitions)
+(defun %merged-tool-definition (name description parameters ops definitions
+                                &key (default-op (caar ops)))
   "Build a dispatcher tool NAME over OPS (op . tool-name) from DEFINITIONS.
 
-The target tool's own EXECUTE runs with the same JSON arguments (extra keys such
-as OP are ignored by its reader), so rendering, required-argument checks and
-failure text stay exactly those of the merged tool."
+DEFAULT-OP fills in an absent (or blank) OP.  lisp-eval uses it so the common
+one-form call works without spelling `op:"eval"` (2026-12-05: a window turn lost
+a call to "missing required property op").  The target tool's own EXECUTE runs
+with the same JSON arguments (extra keys such as OP are ignored by its reader),
+so rendering, required-argument checks and failure text stay exactly those of
+the merged tool."
   (let ((table (make-hash-table :test #'equal)))
     (dolist (definition definitions)
       (let ((tool-name (nth-value
@@ -256,6 +260,7 @@ failure text stay exactly those of the merged tool."
      name description parameters
      (lambda (args exec)
        (let* ((op (%editor-arg args "op"))
+              (op (if (plusp (length op)) op default-op))
               (tool-name (cdr (assoc op ops :test #'string-equal)))
               (definition (and tool-name (gethash tool-name table))))
          (unless definition
@@ -285,8 +290,8 @@ failure text stay exactly those of the merged tool."
 
 (defparameter +lisp-eval-parameter-spec+
   (list "op"
-        (list "type" "string" "required" t
-              "description" "eval (one form) or batch (1-20 forms)."
+        (list "type" "string"
+              "description" "eval (default, one form) or batch (1-20 forms)."
               "enum" (coerce (mapcar #'car +lisp-eval-ops+) 'vector))
         "form" (list "type" "string" "description" "Form to evaluate (eval).")
         "forms" (list "type" "array" "description" "Forms to evaluate, in order (batch)."
@@ -294,7 +299,7 @@ failure text stay exactly those of the merged tool."
         "package" (list "type" "string" "description" "Package (default CL-USER).")
         "restart" (list "type" "string" "description" "Restart name on first error (eval).")
         "timeout" (list "type" "integer" "description" "Seconds per form (batch, default 15)."))
-  "lisp-eval 的联合参数；只要求 op。")
+  "lisp-eval 的联合参数；op 省略（或空串）时按 eval。")
 
 (defparameter +lisp-load-parameter-spec+
   (list "op"
@@ -328,8 +333,8 @@ failure text stay exactly those of the merged tool."
    "lisp-eval"
    "Evaluate one form or a batch of 1-20 forms in this image (auto-approved;
 deployment gate EIKONAL_AGENT_RUNTIME_WRITE). op: eval(form,restart,package) or
-batch(forms,package,timeout)."
-   +lisp-eval-parameter-spec+ +lisp-eval-ops+ definitions))
+batch(forms,package,timeout); op may be omitted for a single form."
+   +lisp-eval-parameter-spec+ +lisp-eval-ops+ definitions :default-op "eval"))
 
 (defun %lisp-load-definition (definitions)
   (%merged-tool-definition
