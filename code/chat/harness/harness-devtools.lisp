@@ -187,38 +187,111 @@ or variable."
                         "description" "Eval session key (session, transcript)."))
   "lisp-inspect 的联合参数：只要求 op，其余由被合并工具自己校验。")
 
-(defun %lisp-inspect-definition (definitions)
-  "Build LISP-INSPECT over the definitions it replaces.
+(defparameter +editor-read-ops+
+  '(("buffers" . "editor-buffers")
+    ("read" . "editor-read")
+    ("commands" . "editor-commands")
+    ("command" . "editor-command")
+    ("where-is" . "editor-where-is")
+    ("modes" . "editor-modes")
+    ("mode" . "editor-mode")
+    ("selection" . "editor-selection")
+    ("node-at-point" . "editor-node-at-point")
+    ("document" . "editor-document")
+    ("page" . "editor-page"))
+  "editor（只读）的 op → 原工具名。")
 
-Only the merged 16 enter the table: a caller names an op, the op maps to the
-original tool, and that tool's own EXECUTE runs with the same JSON arguments
-(extra keys such as OP are ignored by the target's reader)."
+(defparameter +editor-act-ops+
+  '(("edit" . "editor-edit")
+    ("call-command" . "editor-call-command")
+    ("undo" . "editor-undo")
+    ("redo" . "editor-redo"))
+  "editor-act 的 op → 原工具名。写工具单独一个入口，保持审批面。")
+
+(defparameter +editor-read-parameter-spec+
+  (list "op"
+        (list "type" "string" "required" t
+              "description" "Which editor query to run."
+              "enum" (coerce (mapcar #'car +editor-read-ops+) 'vector))
+        "filter" (list "type" "string" "description" "Name/path substring (buffers, commands).")
+        "buffer" (list "type" "string" "description" "Buffer name or file path (read).")
+        "name" (list "type" "string" "description" "Command name (command).")
+        "sequence" (list "type" "string" "description" "Key sequence, space separated (where-is).")
+        "full" (list "type" "boolean" "description" "List nodes too (document).")
+        "limit" (list "type" "integer" "description" "Max nodes when full (document).")
+        "pdf" (list "type" "string" "description" "PDF path (page).")
+        "page" (list "type" "integer" "description" "PDF page number, 1-based (page).")
+        "dpi" (list "type" "integer" "description" "Render DPI (page)."))
+  "editor 的联合参数；只要求 op。")
+
+(defparameter +editor-act-parameter-spec+
+  (list "op"
+        (list "type" "string" "required" t
+              "description" "Which editor action to run."
+              "enum" (coerce (mapcar #'car +editor-act-ops+) 'vector))
+        "buffer" (list "type" "string" "description" "Buffer/page (edit); omit for current page.")
+        "expect_revision" (list "type" "integer" "description" "Revision the edit is based on (edit).")
+        "ops" (list "type" "array"
+                    "description" "Edit ops, applied back to front (edit)."
+                    "items" (list "type" "object" "additionalProperties" t))
+        "name" (list "type" "string" "description" "Command name (call-command).")
+        "argument" (list "type" "string" "description" "Optional single argument (call-command).")
+        "recovery" (list "type" "string" "description" "Restart name (call-command)."))
+  "editor-act 的联合参数；只要求 op。")
+
+(defun %merged-tool-definition (name description parameters ops definitions)
+  "Build a dispatcher tool NAME over OPS (op . tool-name) from DEFINITIONS.
+
+The target tool's own EXECUTE runs with the same JSON arguments (extra keys such
+as OP are ignored by its reader), so rendering, required-argument checks and
+failure text stay exactly those of the merged tool."
   (let ((table (make-hash-table :test #'equal)))
     (dolist (definition definitions)
-      (let ((name (nth-value 0 (eikonal.harness.util.json:json-object-field
-                                definition "name"))))
-        (when (member name +lisp-inspect-merged-tools+ :test #'equal)
-          (setf (gethash name table) definition))))
+      (let ((tool-name (nth-value
+                        0 (eikonal.harness.util.json:json-object-field
+                           definition "name"))))
+        (when (member tool-name (mapcar #'cdr ops) :test #'equal)
+          (setf (gethash tool-name table) definition))))
     (%editor-tool
-     "lisp-inspect"
-     "Read-only live-image introspection in one call. op selects the query:
+     name description parameters
+     (lambda (args exec)
+       (let* ((op (%editor-arg args "op"))
+              (tool-name (cdr (assoc op ops :test #'string-equal)))
+              (definition (and tool-name (gethash tool-name table))))
+         (unless definition
+           (error "~a: unknown op ~s (one of ~{~a~^, ~})"
+                  name op (mapcar #'car ops)))
+         (funcall (nth-value 0 (eikonal.harness.util.json:json-object-field
+                                definition "execute"))
+                  args exec))))))
+
+(defun %editor-read-definition (definitions)
+  (%merged-tool-definition
+   "editor" "Read-only editor state in one call. op selects the query: buffers(filter),
+read(buffer), commands(filter), command(name), where-is(sequence), modes(), mode(),
+selection(), node-at-point(), document(full,limit), page(pdf,page,dpi)."
+   +editor-read-parameter-spec+ +editor-read-ops+ definitions))
+
+(defun %editor-act-definition (definitions)
+  (%merged-tool-definition
+   "editor-act" "Edit the current page/buffer or run an agent-callable command. op:
+edit(buffer,expect_revision,ops), call-command(name,argument,recovery), undo(), redo().
+Each call is one document transaction/undo group; call-command is gated by the
+command's own approval metadata."
+   +editor-act-parameter-spec+ +editor-act-ops+ definitions))
+
+(defun %lisp-inspect-definition (definitions)
+  "Build LISP-INSPECT over the definitions it replaces."
+  (%merged-tool-definition
+   "lisp-inspect"
+   "Read-only live-image introspection in one call. op selects the query:
 describe(name,package), apropos(pattern,package,limit), find-definition(name,package),
 methods(name,package), slots(name,package), who-references(name,package), state(),
 system(system), image-status(), inspect(target,kind), debug-report(), session(session),
 transcript(session), checkpoint(), source-outline(path), source-form(path,index|name).
 Use this instead of reading source when the answer is live image state; it is
 read-only and needs no approval."
-     +lisp-inspect-parameter-spec+
-     (lambda (args exec)
-       (let* ((op (%editor-arg args "op"))
-              (tool-name (cdr (assoc op +lisp-inspect-ops+ :test #'string-equal)))
-              (definition (and tool-name (gethash tool-name table))))
-         (unless definition
-           (error "lisp-inspect: unknown op ~s (one of ~{~a~^, ~})"
-                  op (mapcar #'car +lisp-inspect-ops+)))
-         (funcall (nth-value 0 (eikonal.harness.util.json:json-object-field
-                                definition "execute"))
-                  args exec))))))
+   +lisp-inspect-parameter-spec+ +lisp-inspect-ops+ definitions))
 
 (defun %install-editor-tools (ctx)
   "Register the editor tools, containing a failure so it cannot take the tree down.
@@ -243,16 +316,21 @@ pinned by `check-action-space`."
                                           '())))
                  ;; 合并只在有编辑器桥时成立：headless 下 register-editor-tools 本来
                  ;; 就返回空表，不能凭空注册一个没有 op 的 lisp-inspect。
+                 (merged (append (mapcar #'cdr +editor-read-ops+)
+                                 (mapcar #'cdr +editor-act-ops+)
+                                 +lisp-inspect-merged-tools+))
                  (definitions (if (chat:editor-bridge-active-p)
-                                  (cons (%lisp-inspect-definition definitions)
-                                        (remove-if
-                                         (lambda (definition)
-                                           (member (nth-value
-                                                    0 (eikonal.harness.util.json:json-object-field
-                                                       definition "name"))
-                                                   +lisp-inspect-merged-tools+
-                                                   :test #'equal))
-                                         definitions))
+                                  (cons (%editor-read-definition definitions)
+                                        (cons (%editor-act-definition definitions)
+                                              (cons (%lisp-inspect-definition definitions)
+                                                    (remove-if
+                                                     (lambda (definition)
+                                                       (member (nth-value
+                                                                0 (eikonal.harness.util.json:json-object-field
+                                                                   definition "name"))
+                                                               merged
+                                                               :test #'equal))
+                                                     definitions))))
                                   definitions)))
             (dolist (definition definitions)
               ;; 定义是按线格式的字符串键存的；GETF 用 EQ 比较字符串，拿不到名字，

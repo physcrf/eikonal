@@ -5,6 +5,19 @@
 
 ## 未发布
 
+- **editor / editor-act 合并（2026-12-05，工具面收口第二刀）**：
+  - 11 个只读编辑器工具并成 `editor {op: …}`（buffers/read/commands/command/
+    where-is/modes/mode/selection/node-at-point/document/page）；4 个写工具并成
+    `editor-act {op: …}`（edit/call-command/undo/redo）。写入口单独一个工具，
+    `call-command` 仍按命令元数据逐次审批（gate 认 `editor-act` 的 `call-command`
+    op）。
+  - 平台工具：runtime-read 22→12、runtime-dev 39→26、lite 20→11。
+  - 顺带修 `harness-tool-registration-platform.lisp`：`%lisp-session-replay-text` /
+    `%lisp-checkpoint-text` 两个 defun 误嵌在 group-4 的 list 里（每次注册往表里塞
+    两个 NIL 定义并报警），移到顶层。
+  - 验证：boot 标准树 + 绑定 editor bridge 后注册 27 个工具，`editor` / `editor-act` /
+    `lisp-inspect` 在、旧 11+4 个名字不在、无 NIL 警告；action-space lite 11 /
+    full 26；BUILD-OK；make test 通过。未开窗实按 editor 的 op。
 - **lisp-inspect：16 个只读镜像工具合成一个（2026-12-05，工具面试点）**：
   - `lisp-inspect {op: …}` 取代 describe / apropos / find-definition / methods /
     slots / who-references / state / system / image-status / inspect / debug-report /

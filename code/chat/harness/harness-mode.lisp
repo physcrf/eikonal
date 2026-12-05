@@ -3,16 +3,16 @@
 ;;;
 ;;; 口径（platform-contract.md §2，2026-11-02 已实现）：
 ;;;
-;;;   :editor-read   11 个只读编辑器工具
-;;;   :editor-act    15 = 上面 11 + edit / call-command / undo / redo（默认）
-;;;   :runtime-read  22 = 上面 11 + 11 个只读工具（lisp-inspect 合并了 16 个只读
+;;;   :editor-read   1 个只读编辑器工具（`editor` 的 op 面，2026-12-05 由 11 个合并）
+;;;   :editor-act    2 = 上面 1 + `editor-act`（edit/call-command/undo/redo）（默认）
+;;;   :runtime-read  12 = 上面 1 + 11 个只读工具（lisp-inspect 合并 16 个只读
 ;;;                  lisp/image 工具；另留 arglist/callers/macroexpand/class/
 ;;;                  who-binds/who-sets/generation/eval-log/disassemble/project；
-;;;                  **不含** editor-edit 与 lisp-compile-file）
-;;;   :runtime-dev   39 = editor-act ∪ runtime-read ∪ 13 个写/审计工具（含 eval-batch
+;;;                  **不含** editor-act 与 lisp-compile-file）
+;;;   :runtime-dev   26 = editor-act ∪ runtime-read ∪ 13 个写/审计工具（含 eval-batch
 ;;;                  与可能执行编译期 eval-when 的 lisp-compile-file）
-;;;   :runtime-dev-lite 20 = 自开发常用集：11 个编辑器工具 + lisp-inspect + 8 个写工具。
-;;;                  run.sh 2026-12-05 起默认这一档（`--full` 回 39 档）。实测 257 步
+;;;   :runtime-dev-lite 11 = 自开发常用集：editor + editor-act + lisp-inspect + 8 个写工具。
+;;;                  run.sh 2026-12-05 起默认这一档（`--full` 回 26 档）。实测 257 步
 ;;;                  自开发会话里 598 次工具调用只有约 12 次落在平台工具上，schema
 ;;;                  却每请求都发；2026-12-05 再把 16 个只读镜像工具并成 lisp-inspect。
 ;;;
@@ -48,17 +48,22 @@
   "默认档：EIKONAL_CHAT_MODE 没设或为空时用它。
 
 默认档是产品决定（契约 §2 规则 1）：代码默认是 editor-act，不顺手改成 runtime-read。
-run.sh 自 2026-11-21 起默认传 runtime-dev（自开发回路，--no-dev 回 editor-act）。")
+run.sh 自 2026-11-21 起开自开发回路；2026-12-05 起默认 runtime-dev-lite，--full 回 runtime-dev。")
 
 (defparameter +action-space-editor-read-tools+
-  '("editor-buffers" "editor-read" "editor-commands" "editor-command"
-    "editor-where-is" "editor-modes" "editor-mode" "editor-selection"
-    "editor-node-at-point" "editor-document" "editor-page")
-  "`:editor-read` 的 11 个工具（名字与 harness-tool-registration.lisp 注册的一致）。")
+  '("editor")
+  "`:editor-read` 的只读编辑器工具：一个 `editor`。
+
+`editor {op: …}` 覆盖 buffers/read/commands/command/where-is/modes/mode/selection/
+node-at-point/document/page（2026-12-05 合并，见 HARNESS-DEVTOOLS 的
++EDITOR-READ-OPS+）。")
 
 (defparameter +action-space-editor-act-extra-tools+
-  '("editor-edit" "editor-call-command" "editor-undo" "editor-redo")
-  "`:editor-act` 在只读集之外多出来的 4 个（ED1 把 editor-write 改名 editor-edit）。")
+  '("editor-act")
+  "`:editor-act` 在只读集之外多出来的写入口：一个 `editor-act`。
+
+`editor-act {op: …}` 覆盖 edit/call-command/undo/redo；call-command 仍按命令元数据
+逐次审批（见 %EDITOR-COMMAND-GATE 对 editor-act 的处理）。")
 
 (defparameter +action-space-runtime-read-extra-tools+
   '("lisp-inspect"
@@ -74,13 +79,10 @@ HARNESS-DEVTOOLS 的 +LISP-INSPECT-OPS+）。余下 10 个是保留的窄工具�
 `lisp-compile-file` 可能执行编译期 `eval-when`，按写工具放在 `:runtime-dev`。")
 
 (defparameter +action-space-lite-editor-tools+
-  '("editor-buffers" "editor-read" "editor-document" "editor-selection"
-    "editor-node-at-point" "editor-page" "editor-commands"
-    "editor-edit" "editor-call-command" "editor-undo" "editor-redo")
-  "`:runtime-dev-lite` 的编辑器工具（11 个）。
+  '("editor" "editor-act")
+  "`:runtime-dev-lite` 的编辑器工具：只读 `editor` + 写 `editor-act`。
 
-读侧保留「看页面/光标/节点」和命令发现，去掉 `editor-command` / `editor-where-is` /
-`editor-modes` / `editor-mode`；写侧保留 edit/call-command/undo/redo。")
+各自用 op 覆盖原来的 11 个只读工具与 4 个写工具（2026-12-05 合并）。")
 
 (defparameter +action-space-lite-runtime-read-tools+
   '("lisp-inspect")

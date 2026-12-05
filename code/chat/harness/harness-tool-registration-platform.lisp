@@ -94,6 +94,37 @@ replay: lisp-session-replay (re-runs successful forms; dry-run available)"
   (let ((path (%editor-arg args "path")))
     (and (plusp (length path)) path)))
 
+(defun %lisp-session-replay-text (row)
+  (if (getf row :dry-run)
+      (with-output-to-string (out)
+        (format out "dry-run：会重放 ~a 条成功 form，没有执行。~%"
+                (getf row :count))
+        (dolist (entry (getf row :entries))
+          (format out "[~a] ~a~%" (getf entry :index) (getf entry :form))))
+      (with-output-to-string (out)
+        (format out "~a：重放 ~a 条，失败 ~a~@[（遇错继续）~]。~%"
+                (getf row :status) (getf row :count) (getf row :failed)
+                (getf row :continue-on-error))
+        (dolist (entry (getf row :results))
+          (format out "~a  ~a~@[  => ~a~]~@[  !! ~a~]~%"
+                  (getf entry :status)
+                  (getf entry :form)
+                  (getf entry :printed)
+                  (let ((condition (getf entry :condition)))
+                    (and condition (getf condition :message))))))))
+
+(defun %lisp-checkpoint-text (row)
+  (with-output-to-string (out)
+    (format out "第 ~a 代~:[（装过东西）~;（冷启动）~]~@[，配方不完整（早期装载已丢）~]~%"
+            (getf row :generation) (getf row :cold-p) (getf row :truncated))
+    (format out "重建配方（从冷 image 按序 load）：~%")
+    (dolist (step (getf row :recipe))
+      (format out "  ~a ~a~%" (getf step :kind) (getf step :name)))
+    (unless (getf row :recipe)
+      (format out "  （空：当前就是冷 image）~%"))
+    (format out "重启：~a~%（配方只恢复加载顺序，不恢复全局变量/缓冲区/结果）~%"
+            (or (getf row :restart) "EIKONAL_RUN=0 ./run.sh"))))
+
 (defun %editor-tool-group-4 ()
   "Editor tool definitions, group 4."
   (list
@@ -177,24 +208,6 @@ transcript 保留（~a 条，含 reset 标记）。定义 / 已加载系统 / �
                    (getf row :name)
                    (getf row :transcript-count))))))
 
-(defun %lisp-session-replay-text (row)
-  (if (getf row :dry-run)
-      (with-output-to-string (out)
-        (format out "dry-run：会重放 ~a 条成功 form，没有执行。~%"
-                (getf row :count))
-        (dolist (entry (getf row :entries))
-          (format out "[~a] ~a~%" (getf entry :index) (getf entry :form))))
-      (with-output-to-string (out)
-        (format out "~a：重放 ~a 条，失败 ~a~@[（遇错继续）~]。~%"
-                (getf row :status) (getf row :count) (getf row :failed)
-                (getf row :continue-on-error))
-        (dolist (entry (getf row :results))
-          (format out "~a  ~a~@[  => ~a~]~@[  !! ~a~]~%"
-                  (getf entry :status)
-                  (getf entry :form)
-                  (getf entry :printed)
-                  (let ((condition (getf entry :condition)))
-                    (and condition (getf condition :message))))))))
 
 (%editor-tool
           "lisp-session-replay"
@@ -271,17 +284,6 @@ into this image never survives a restart."
                             (getf row :cold-p)
                             (loop for load in (getf row :loads)
                                   append (list (getf load :kind) (getf load :name))))))))
-(defun %lisp-checkpoint-text (row)
-  (with-output-to-string (out)
-    (format out "第 ~a 代~:[（装过东西）~;（冷启动）~]~@[，配方不完整（早期装载已丢）~]~%"
-            (getf row :generation) (getf row :cold-p) (getf row :truncated))
-    (format out "重建配方（从冷 image 按序 load）：~%")
-    (dolist (step (getf row :recipe))
-      (format out "  ~a ~a~%" (getf step :kind) (getf step :name)))
-    (unless (getf row :recipe)
-      (format out "  （空：当前就是冷 image）~%"))
-    (format out "重启：~a~%（配方只恢复加载顺序，不恢复全局变量/缓冲区/结果）~%"
-            (or (getf row :restart) "EIKONAL_RUN=0 ./run.sh"))))
 
 (%editor-tool
           "lisp-checkpoint"

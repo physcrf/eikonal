@@ -120,7 +120,11 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
 "
   (let ((tool (or (eikonal.harness.native.tools:execution-name exec) "")))
     (cond
-      ((string= tool "editor-call-command")
+      ((or (string= tool "editor-call-command")
+           (and (string= tool "editor-act")
+                (string= (%editor-arg (eikonal.harness.native.tools:execution-arguments exec)
+                                      "op")
+                         "call-command")))
        (let* ((arguments (eikonal.harness.native.tools:execution-arguments exec))
               (name (ignore-errors
                       (nth-value 0 (eikonal.harness.util.json:json-object-field
