@@ -84,7 +84,14 @@ command transaction without depending on the command loop.")
    (%mark :initarg :mark :initform nil :accessor view-state-mark)
    ;; 包自己的每窗状态（alist：key -> 任意对象）。link 的命中/选中/编辑草稿放在这里，
    ;; 于是同一份 document 的两个窗格各有一份，不再需要全局的「当前链接」。
-   (%package-state :initform nil :accessor %view-state-package-state))
+   (%package-state :initform nil :accessor %view-state-package-state)
+   ;; 这个视图显式选的 font profile（R-font-scopes P1）；NIL = 继承窗格角色 /
+   ;; buffer / mode。只影响本视图，同一 document 的另一个分区不受影响。
+   (%font-profile :initform nil :accessor view-font-profile)
+   ;; 这个视图的逐文段样式覆盖：函数 (NODE START END ATTRIBUTES) -> plist。
+   ;; 同一 document 的两个分区各有一份；改一次递增 EPOCH，版面缓存据此失效。
+   (%view-style-function :initform nil :accessor view-style-function)
+   (%view-style-epoch :initform 0 :accessor view-style-epoch))
   (:documentation
    "一个 surface 的临时状态：光标、选区、mark、滚动。
 

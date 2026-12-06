@@ -152,30 +152,73 @@ KEEP-METRICS 给“行内对象内容变了、正文字体/字号没变”的编
 版面缓存按 metrics 对象区分（每个窗格一份，里面就是这条流），所以这个动态变量
 不会让两个窗格的版面串味。")
 
+(defvar *document-surface-view-style-function* nil
+  "本次排版的每视图样式覆盖函数 (NODE START END ATTRIBUTES) -> plist；没有就 NIL。
+
+由 DOCUMENT-SURFACE-LAYOUT 按 session 绑定；和 *DOCUMENT-SURFACE-STYLE-STREAM*
+一样是每窗格一份，不会串到同一 document 的另一块分区。")
+
 (defvar *document-surface-style-base-context* nil
   "本次排版的基准 render-context（正文族/面 + 数字字号）。
 
 每次段落都重建一遍没意义：STYLE-CONTEXT 会按空白/CJK 切成很多段调用，
 一份上下文一次排版就够。")
 
-(defun document-surface-base-text-style (stream)
-  "正文的基准 text style：流的 medium 族/面 + 一个**数字**字号。
+(defun document-surface-font-profile-name (pane session)
+  "PANE 这块视图当前选的 font profile 名。
 
-EX1.1 起实现共享在 `EIKONAL.TYPESETTING.CLIM:CLIM-BASE-TEXT-STYLE`；
-GUI 只把 `*FONT-SIZE*` 传进去（导出层用自己的默认字号）。"
-  (eikonal.typesetting.clim:clim-base-text-style stream *font-size*))
+优先级：视图显式选的 → buffer-local 的编辑器变量 `font-profile`（它自己会再往
+major/minor mode、全局表回落）→ tree 文档的 session 模式 → 窗格 medium 的 family
+（角色默认：编辑区 :fix、聊天 :chat、界面 :ui）。"
+  (or (and session
+           (base:view-font-profile (base:session-view-state session)))
+      (and session
+           (let ((document (base:session-document session)))
+             (and (typep document 'base:buffer)
+                  (base:editor-variable document :font-profile))))
+      (and session
+           (let ((mode (base:session-mode session)))
+             (and mode (base:mode-variable mode :font-profile))))
+      (eikonal.clim:text-style-family (eikonal.clim:medium-text-style pane))
+      :fix))
+
+(defun document-surface-base-text-style (stream &optional session)
+  "正文的基准 text style：profile 的 family + 流的 medium 面 + **数字**字号。
+
+字号沿用流的 medium（`C-+` 按窗格改），族由 profile 决定；没注册的 profile 名
+原样当 family（与 P0 前一致）。导出层没有 session，按自己的 base style 走。"
+  (let* ((medium (eikonal.clim:medium-text-style stream))
+         (family (or (font-profile-family-name
+                      (document-surface-font-profile-name stream session))
+                     :fix))
+         (size (eikonal.clim:text-style-size medium))
+         (size (if (numberp size) size *font-size*)))
+    (eikonal.clim:make-text-style family
+                                  (eikonal.clim:text-style-face medium)
+                                  size)))
 
 (defun document-surface-style-context (node start end attributes)
   "TYPESET 的 STYLE-CONTEXT：把合并后的 ATTRIBUTES 解成 :TEXT-STYLE / :INK。
 
+先跑视图的样式覆盖函数（R-font-scopes P3）：同一份 document 在两个分区里可以有
+不同的逐段样式，document/annotation 本身不动。覆盖函数出错时退回原 attributes，
+不让一条坏规则把整页排版打断。
+
 EX1.1 起规则在 `EIKONAL.TYPESETTING.CLIM:CLIM-STYLE-CONTEXT`（标题字号、
 行内代码底色、代码块行高），屏幕与导出层是同一套；这里只提供 GUI 绑定的流与
 基准上下文。"
-  (eikonal.typesetting.clim:clim-style-context
-   node start end attributes
-   :stream *document-surface-style-stream*
-   :base-context *document-surface-style-base-context*
-   :base-font-size *font-size*))
+  (let ((attributes
+          (if *document-surface-view-style-function*
+              (or (with-noted-errors ()
+                    (funcall *document-surface-view-style-function*
+                             node start end attributes))
+                  attributes)
+              attributes)))
+    (eikonal.typesetting.clim:clim-style-context
+     node start end attributes
+     :stream *document-surface-style-stream*
+     :base-context *document-surface-style-base-context*
+     :base-font-size *font-size*)))
 
 (defun %document-surface-annotation-key (document)
   "版面缓存用的注解指纹：位置变了就得重排（样式按 span 生效）。"
@@ -209,6 +252,11 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (let* ((revision (doc:document-revision document))
              (width (document-surface-wrap-width pane))
              (annotation-key (%document-surface-annotation-key document))
+             (font-key (list (document-surface-font-profile-name pane session)
+                             *font-epoch*
+                             (and session
+                                  (base:view-style-epoch
+                                   (base:session-view-state session)))))
              (fold-state (and session (block-fold-state session)))
              ;; 缓存命中时只算折叠指纹，不扫整篇文档建隐藏表。
              (hidden-key (if fold-state
@@ -232,6 +280,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                  (equal width (slot-value pane 'layout-width))
                  (equal annotation-key
                         (slot-value pane 'layout-annotation-count))
+                 (equal font-key
+                        (slot-value pane 'layout-font-key))
                  (eql *document-surface-line-break*
                       (slot-value pane 'layout-line-break))
                  (eql *document-surface-justify-p*
@@ -244,9 +294,13 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
             (let* ((metrics (document-surface-typeset-metrics pane))
                    (stream (clim-metrics-stream metrics))
                    (*document-surface-style-stream* stream)
+                   (*document-surface-view-style-function*
+                     (and session
+                          (base:view-style-function
+                           (base:session-view-state session))))
                    (*document-surface-style-base-context*
                      (make-render-context
-                      :text-style (document-surface-base-text-style stream)))
+                      :text-style (document-surface-base-text-style stream session)))
                    (hidden-nodes nil)
                    (hidden-p nil)
                    (layout
@@ -274,6 +328,9 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                         ;; TYPESET-DOCUMENT 的 :EQUATION-NUMBERS）。聊天投影不传这个
                         ;; 开关，消息里的公式不带号。
                         :equation-numbers t
+                        :view-style-key (and session
+                                             (base:view-style-epoch
+                                              (base:session-view-state session)))
                         :paragraph-style (document-surface-paragraph-style pane))))))
               (setf (document-surface-pane-layout pane) layout
                     ;; 文档/宽度/注解变了：旧的软换行边界可能已经不在，别把上一版的
@@ -286,6 +343,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                     (slot-value pane 'layout-width) width
                     (slot-value pane 'layout-typeset-p) t
                     (slot-value pane 'layout-annotation-count) annotation-key
+                    (slot-value pane 'layout-font-key) font-key
                     (slot-value pane 'layout-line-break)
                     *document-surface-line-break*
                     (slot-value pane 'layout-justify)

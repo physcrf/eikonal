@@ -287,6 +287,9 @@ face 都找不到时聊天框跟着正文走。"
           (if (and family (plusp count) (%chat-font-installed-p))
               (eikonal.clim:make-text-style :chat :roman *font-size*)
               *default-text-style*))
+    ;; 映射变了，:CHAT profile 也要跟着换（R-font-scopes P0）；没有映射时它回 :FIX。
+    (when (fboundp 'install-font-profiles)
+      (install-font-profiles))
     count))
 
 (defun set-initial-font-size (size)

@@ -67,6 +67,52 @@
           (when frame
             (eikonal.clim:redisplay-frame-pane frame window :force-p t)))))))
 
+(defun set-window-font-profile (profile &optional (window (eikonal.esclados.frame:current-window)))
+  "给 WINDOW 这块视图选 font profile；PROFILE 为 NIL 表示回继承。
+
+只改这个视图（同一 document 的其它分区不受影响）；profile 名是 CLIM family
+关键字，也是 DEFINE-FONT-PROFILE 注册的名字。"
+  (let* ((session (and window (document-surface-session window)))
+         (state (and session (base:session-view-state session))))
+    (unless state
+      (error "这块窗格没有 document session，不能设字体 profile"))
+    (setf (base:view-font-profile state) profile)
+    ;; 字体族变了，段落缓存里的行盒/宽度也作废（版面缓存只丢外层不够）。
+    (let ((old (document-surface-pane-layout window)))
+      (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
+    (document-surface-invalidate-layout window)
+    (document-surface-refresh window)
+    profile))
+
+(defun set-window-view-style-function (function
+                                       &optional (window (eikonal.esclados.frame:current-window)))
+  "给 WINDOW 这块视图装逐文段样式覆盖 FUNCTION；NIL 清掉。
+
+FUNCTION 收 (NODE START END ATTRIBUTES)，返回覆盖后的属性 plist；只影响这一个
+视图（R-font-scopes P3）。每次设置递增 view style epoch，版面缓存随之失效。"
+  (let* ((session (and window (document-surface-session window)))
+         (state (and session (base:session-view-state session))))
+    (unless state
+      (error "这块窗格没有 document session，不能设视图样式"))
+    (setf (base:view-style-function state) function)
+    (incf (base:view-style-epoch state))
+    ;; 样式覆盖变了：段落缓存里的盒是按旧属性量的，必须一起丢。
+    (let ((old (document-surface-pane-layout window)))
+      (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
+    (document-surface-invalidate-layout window)
+    (document-surface-refresh window)
+    function))
+
+(eikonal.editor.base:define-user-command (set-font-profile
+                                            :name "Set font profile"
+                                            :command-table global-table)
+    ((profile 'string))
+  "给当前窗格选字体 profile；空串或 nil 表示回继承（R-font-scopes P1）。"
+  (let ((name (cond ((or (null profile) (zerop (length profile))) nil)
+                    ((string-equal profile "nil") nil)
+                    (t (intern (string-upcase profile) :keyword)))))
+    (set-window-font-profile name)))
+
 (eikonal.editor.base:define-user-command (set-font-size
                                             :name "Set font size"
                                             :command-table global-table)

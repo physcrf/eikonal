@@ -580,7 +580,8 @@ instead of shrinking the formula.
 (defun typeset-document (document metrics &key (width 800) style-context
                                                 (line-break :greedy) justify
                                                 cjk-spacing paragraph-style
-                                                equation-numbers)
+                                                equation-numbers
+                                                view-style-key)
   "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置/断行策略
 返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。
 
@@ -603,7 +604,8 @@ EQUATION-NUMBERS 为真时，每条顶层 display 公式按文档顺序得到 `(
                     (doc:document-edit-epoch document) width metrics
                     style-context annotation-key line-break justify cjk-spacing
                     paragraph-style *typeset-hidden-key*
-                    *typeset-section-numbers-p* equation-numbers))
+                    *typeset-section-numbers-p* equation-numbers
+                    view-style-key))
          (old (gethash document *layouts*)))
     (if (and old (equal key (layout-cache-key old)))
         old

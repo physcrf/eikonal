@@ -27,19 +27,23 @@
 标准答案。取回来的文件必须是 OTTO/CFF 或 glyf 都行 —— FreeType 两条都认。")
 
 (defun install-ui-font ()
-  "把 :UI 族的三个 face 注册进 FreeType 字体表；返回注册上了几个。
+  "把 :UI 族的三个 face 注册进 FreeType 字体表，并登记 :UI 的 font profile。
 
 只注册真的取到文件的 face：fc-match 在字体缺失时会退回别的家族，那是可以接受的
 （界面仍是比例字体），但取不到文件时不要往表里塞 NIL。"
-  (let ((registered 0))
+  (let ((faces '())
+        (registered 0))
     (loop for (key . query) in *ui-font-faces*
           for path = (ignore-errors
                        (eikonal.clim.truetype:find-fontconfig-font query))
           when (and path (probe-file path))
-            do (pushnew (cons key (list :path path :index 0))
-                        eikonal.clim.truetype:*freetype-families/faces*
-                        :test #'equal :key #'car)
+            do (push (cons (second key) (cons path 0)) faces)
                (incf registered))
+    (when faces
+      (define-font-profile :ui
+        :faces faces
+        :fallback (font-fallback-sources)
+        :metrics :proportional))
     registered))
 
 (install-ui-font)

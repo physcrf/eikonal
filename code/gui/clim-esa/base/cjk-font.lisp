@@ -100,6 +100,82 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
                   (:bold :italic) (:italic :bold)))
     (%unregister-body-face (list family-key face))))
 
+;;; ---------------------------------------------------------------------------
+;;; Font profile（R-font-scopes P0）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; profile 是「一套字体」的命名：CLIM family 关键字（也是 profile 名）、四个 face
+;;; 的映射、逐字回退链、度量策略。分区/buffer/mode 只存 profile 名，排版时解析成
+;;; text-style；字体层仍然只认 family。这样 profile 不需要新的 text-style 类型，
+;;; metrics / run 缓存按 family 天然分开。
+;;;
+;;; 回退链现在还是全局安装的；P4 才把 *FALLBACK* 换成按 profile 查。这里先把链
+;;; 记在 profile 上，P4 直接用。
+
+(defstruct (font-profile (:constructor %make-font-profile))
+  (name nil :read-only t)
+  (family nil :read-only t)
+  (match nil :read-only t)
+  (fallback nil :read-only t)
+  (metrics :monospace :read-only t))
+
+(defvar *font-profiles* nil
+  "NAME -> FONT-PROFILE 的 alist。写时换新表；display 线程只读。")
+
+(defvar *font-epoch* 0
+  "字体配置代数：改 profile / 字号后递增，版面缓存键据此失配。")
+
+(defun font-profile (name)
+  "NAME 的 profile；没有就 NIL。"
+  (cdr (assoc name *font-profiles* :test #'eq)))
+
+(defun (setf font-profile) (profile name)
+  (setf *font-profiles*
+        (acons name profile
+               (remove name *font-profiles* :key #'car :test #'eq)))
+  (incf *font-epoch*)
+  profile)
+
+(defun %set-font-profile (name &key family match fallback (metrics :monospace))
+  "记录/更新 NAME 的 profile；face 映射由调用方先装好。"
+  (setf (font-profile name)
+        (%make-font-profile :name name
+                            :family (or family name)
+                            :match match
+                            :fallback fallback
+                            :metrics metrics)))
+
+(defun font-profile-family-name (name)
+  "NAME 解析成 text-style 的 family 关键字；没注册的名字原样返回。"
+  (let ((profile (font-profile name)))
+    (or (and profile (font-profile-family profile)) name)))
+
+(defun define-font-profile (name &key match faces fallback
+                                  (as name) (metrics :monospace))
+  "注册一个字体 profile；NAME 是 family 关键字，也是 profile 名。
+
+MATCH 是 fontconfig 族名（fc-match 查询串），会装 roman/bold/italic/bold-italic
+四个 face；FACES 是显式 ((FACE . (PATH INDEX)) ...)，给了就不查 fontconfig。
+AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回装上的 face 数。"
+  (let ((count 0))
+    (cond
+      (faces
+       (dolist (pair faces)
+         (let* ((source (cdr pair))
+                (path (if (consp source) (car source) source))
+                (index (if (consp source) (or (cdr source) 0) 0)))
+           (when (and path (probe-file path))
+             (%register-body-face (list name (car pair)) path index)
+             (incf count)))))
+      (match
+       (setf count (%install-font-family name match))))
+    (%set-font-profile name :family as :match match
+                            :fallback fallback :metrics metrics)
+    (eikonal.clim.truetype:register-font-fallback name fallback)
+    (unless (eq as name)
+      (eikonal.clim.truetype:register-font-fallback as fallback))
+    count))
+
 (defun install-body-font ()
   "装正文 :FIX :ROMAN/:BOLD（有 *BODY-FONT-FAMILY* 时还有斜体/粗斜体）。
 
@@ -133,7 +209,9 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
 在用户初始化文件里、造 frame 之前调用（见 ~/.eikonal.d/config.lisp）。返回装上的
 face 数；FAMILY 为 NIL 时回到默认的 Noto/DejaVu 规则。"
   (setf *body-font-family* family)
-  (install-body-font))
+  (prog1 (install-body-font)
+    (when (fboundp 'install-font-profiles)
+      (install-font-profiles))))
 
 (defparameter *chat-font-family* nil
   "非 NIL 时聊天框 :CHAT 的四个 face 都用这个 fontconfig 族名；文档正文 :FIX 不受影响。
@@ -223,9 +301,42 @@ NOTO COLOR EMOJI 是 CBDT 位图字体，FreeType 这条按任意像素大小取
           (mapcar (lambda (path) (cons path 0)) paths))
     (length paths)))
 
+(defun font-fallback-sources ()
+  "当前全局回退链的有序列表：正文 zpb 回退、CJK、emoji/符号。
+
+P0 只是把它记进 profile；P4 才让回退链按 profile 查。"
+  (remove nil
+          (append
+           (list (and (probe-file *body-fallback-font-pathname*)
+                      (cons *body-fallback-font-pathname* 0)))
+           (list (and (probe-file (car *cjk-fallback-font-source*))
+                      *cjk-fallback-font-source*))
+           (mapcar (lambda (path) (cons path 0))
+                   (emoji-fallback-font-pathnames)))))
+
+(defun install-font-profiles ()
+  "把当前装好的 face 记成 :FIX / :CHAT 的 profile（:UI 由 UI-FONT.LISP 注册）。
+
+字体安装函数仍负责映射；这里只登记「这套字体叫什么、回退链是什么」。返回 :FIX
+的 profile。"
+  (let ((fallback (font-fallback-sources)))
+    (%set-font-profile :fix :family :fix :match *body-font-family*
+                       :fallback fallback :metrics :monospace)
+    (%set-font-profile :chat
+                       :family (if (assoc '(:chat :roman)
+                                          eikonal.clim.truetype:*freetype-families/faces*
+                                          :test #'equal)
+                                   :chat :fix)
+                       :match *chat-font-family*
+                       :fallback fallback :metrics :monospace)
+    (eikonal.clim.truetype:register-font-fallback :fix fallback)
+    (eikonal.clim.truetype:register-font-fallback :chat fallback)
+    (font-profile :fix)))
+
 ;;; 加载即装三件事：正文的族换成 Noto Mono、缺字退回装好、emoji 退回装好。
 ;;; 想再换字体：改上面的参数，再调 INSTALL-BODY-FONT / INSTALL-CJK-FALLBACK-FONT /
 ;;; INSTALL-EMOJI-FALLBACK-FONTS（在 ~/.eikonal.d/config.lisp 里也行）。
 (install-cjk-fallback-font)
 (install-body-font)
 (install-emoji-fallback-fonts)
+(install-font-profiles)

@@ -113,6 +113,8 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (layout-epoch :initform :none)
    (layout-width :initform :none)
    (layout-annotation-count :initform :none)
+   ;; 字体指纹（profile + *FONT-EPOCH*）：换 profile/装字体后版面要重排。
+   (layout-font-key :initform :none)
    (layout-typeset-p :initform nil)
    (layout-line-break :initform :none)
    (layout-justify :initform :none)

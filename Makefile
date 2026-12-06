@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval headless-image-tools metrics metrics-compare polish profile cover snap-diff
+.PHONY: chrome-icons test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval headless-image-tools font-scopes metrics metrics-compare polish profile cover snap-diff
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -41,6 +41,11 @@ agent-eval:
 # IMG-05：无编辑器桥时 image 工具必须真的能调用（手动探针，不进 make test）。
 headless-image-tools:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-headless-image-tools.lisp
+
+# R-font-scopes：profile 注册 / 视图与 buffer 解析 / 视图样式钩子 / 回退链（手动探针）。
+font-scopes:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/probes/check-font-scopes.lisp
 
 # LD1.0/1.6：指标、画像、覆盖率、截图 diff（都按需，不是门禁）。
 metrics:

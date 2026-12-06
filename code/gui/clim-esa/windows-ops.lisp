@@ -15,7 +15,10 @@
     (setf (base:view-state-selection (base:session-view-state new))
           (base:view-state-selection old-state)
           (base:view-state-scroll (base:session-view-state new))
-          (base:view-state-scroll old-state))
+          (base:view-state-scroll old-state)
+          ;; 分窗继承这扇窗口显式选的字体；新窗格之后可以各改各的。
+          (base:view-font-profile (base:session-view-state new))
+          (base:view-font-profile old-state))
     new))
 
 (defun split-surface-window (frame window direction)

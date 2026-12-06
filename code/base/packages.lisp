@@ -701,6 +701,9 @@
    ;; Per-window package-private state: link hit/selection/edit drafts and math
    ;; formula edit state live here, not in globals.
    #:view-state-package-state
+   #:view-font-profile
+   #:view-style-function
+   #:view-style-epoch
    ;; Pane -> document session: packages use it to find the current view state
    ;; without touching UI internals.
    #:view-document-session

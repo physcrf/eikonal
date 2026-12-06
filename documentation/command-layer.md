@@ -134,7 +134,9 @@
 ```
 
 两者都只在造 frame 之前调用；`NIL` 回到默认（正文 Noto Sans Mono CJK SC，聊天跟随
-正文）。
+正文）。`define-font-profile` 可以注册自己的 profile（如 `(define-font-profile
+:prose :match "Source Serif 4")`），`M-x set-font-profile` 给当前分区选一套；空串
+回到继承（视图 → buffer-local `:font-profile` → mode → 窗格角色）。
 
 | `save-buffer` | `com-save-buffer` / `com-document-editor-save` | `C-x C-s`（M-x 省略 `:buffer` 时按主编辑区 session 分派；普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |

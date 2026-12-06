@@ -1,6 +1,6 @@
 # R · 字体作用域：分区 / 模式 / 文段（design）
 
-> 状态：**design**；最后核对：2026-12-06。
+> 状态：**in-progress**（2026-12-06；P0–P4 已落地，P5 收口中）；最后核对：2026-12-06。
 > 来源：2026-12-06 对「eikonal 字体系统对分区不同字体的支持程度」的盘点与规划讨论
 > （现状基于 HEAD `f205e7cc` 与当日工作树）。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见
@@ -265,6 +265,37 @@ P2 的 `font-scopes.lisp` 若新增文件，属于结构改动，开窗前要重
 
 ## 8. 结果
 
-未开工（design）。2026-12-06 范围冻结解除；等 §2 那批工作树字体改动落地后开 P0。
-开窗时在下面补：窗口名、实际改动文件、跑过的探针与数字、与 §5 判据的差异、
-遗留。
+**in-progress（2026-12-06）**：P0–P4 已落地；P5 剩 A4 导出 profile 参数与 chrome
+尺寸口径两小项。
+
+落地：
+
+- **P0 profile 注册表**：`code/gui/clim-esa/base/cjk-font.lisp` 里
+  `font-profile` / `define-font-profile` / `*font-epoch*` / `install-font-profiles`；
+  `:fix` / `:chat` / `:ui` 都登记，`set-body-font-family` / `set-chat-font-family`
+  后刷新。`define-font-profile` 同时把回退链登记到 CLIM。
+- **P1 每分区**：`document-view-state` 的 `view-font-profile`；
+  `document-surface-base-text-style` 按 profile 解析 family；layout 缓存键加 profile
+  + `*font-epoch*`；分窗复制视图 profile；`set-window-font-profile` + M-x
+  `set-font-profile`（空串回继承）。
+- **P2 buffer/mode**：editor variable `:font-profile`（keyword，避免包名歧义）；
+  解析顺序视图 → buffer-local（`editor-variable` 自带 mode/全局回落）→ session mode
+  → 窗格角色。
+- **P3 视图 span**：`view-style-function` / `view-style-epoch`；style-context 先跑
+  钩子再解析；`set-window-view-style-function`；改样式/字体时丢段落缓存，避免
+  typeset 段落缓存复用旧盒。
+- **P4 每 profile 回退**：CLIM `*family-fallbacks*` + `register-font-fallback`；
+  `truetype-font` / `freetype-font` 带 `fallback-sources`；freetype/zpb 缓存键按
+  family/fallback 分开；`glyph-source` 与两个 `font-generate-glyph :around` 读
+  font 自己的链。
+
+验证：
+
+- `EIKONAL_RUN=0 ./run.sh`：BUILD-OK（改动文件 0 own compile；全仓 6 条都在未改的
+  theme/windows-layout/chat-render/eval）。
+- `make test` 382/0；`make agent-eval` 36/0；`make headless-image-tools` 36/0；
+  `make smoke` 5/0；`make font-scopes` 12/0。
+- 未开真窗口目测字体外观；P4 的回退字形只验证了 font 实例/链分离，没做像素对照。
+
+P5 未做：`export-document`（A4）的 `:font-profile` 参数；状态栏/chrome 高度仍按
+全局 `*font-size*`（分区字号不影响 chrome，当前口径如此，但还没写进用户文档）。

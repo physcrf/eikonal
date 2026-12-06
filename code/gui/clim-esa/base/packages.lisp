@@ -122,6 +122,10 @@
    #:set-body-font-family
    ;; 聊天框独立字体族（BASE/UI-SCALE.LISP + CJK-FONT.LISP）。
    #:set-chat-font-family
+   ;; 字体 profile（R-font-scopes）：注册一套命名字体，或给当前视图选一套。
+   #:define-font-profile
+   #:set-window-font-profile
+   #:set-window-view-style-function
    #:global-table
    #:motion-table
    #:ascii-insert-table
