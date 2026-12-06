@@ -66,6 +66,12 @@
 (eikonal.clim:define-command-table chat-input-table
   :inherit-from (text-editing-table))
 
+;;; 字号键在输入框里也要能用：chat-input-table 不继承 global-table，之前 C-+ / C-- / C-0
+;;; 在输入框焦点下是未绑定（2026-12-06 状态栏报 C-0 is not bound）。
+(bind-key 'chat-input-table '(#\+ :control) 'set-font-size :larger)
+(bind-key 'chat-input-table '(#\- :control) 'set-font-size :smaller)
+(bind-key 'chat-input-table '(#\0 :control) 'set-font-size :normal)
+
 (eikonal.editor.base:define-command (com-chat-send :name "Send chat message"
                                             :command-table chat-input-table) ()
   (chat-input-send eikonal.clim:*application-frame*))
