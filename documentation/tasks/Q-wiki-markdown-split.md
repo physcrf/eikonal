@@ -1,6 +1,6 @@
 # Q · wiki 依赖 markdown+math，OCR 职责外移
 
-> 状态：**in-progress**（2026-12-06；Q0–Q2 + Q3 step 1/2 落地，Q3 step 3 与 Q4 未做）。
+> 状态：**in-progress**（2026-12-06；Q0–Q3 落地，Q4 部分：408 本重转未跑）。
 > 来源：2026-12-04 作者决定——wiki 依赖 `eikonal.markdown` + `eikonal.math`；
 > 去掉 wiki 里的 OCR 职责（“wiki 不 OCR”）；markdown 转 `.eikon` 时公式也必须转。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见
@@ -278,7 +278,13 @@ math）——`read.lisp` 承接 `parse-catalog-readme` 与 sexp 快照，`conver
 `%trim` 与通用 `convert-markdown-page`；`build-ocr-index`/`build-wiki`/`probe-real-ocr`
 改调 ingest，wiki 测试经 ingest 解析（check-pages/dedup 仍绿）。
 
-遗留 Q3 step 3/Q4：`build-wiki` 的 OCR 目标命名、`grep -ri ocr eikonal.wiki` 清痕迹、
+Q3 step 3（eikonal.knowledge，Q3 提交）：build-ocr-index/build-wiki/build-dedup/
+check-quality 改走 eikonal bootstrap + eikonal.ingest；快照改为
+documentation/catalog-{index,dedup,quality}.sexp（旧 ocr-*.sexp 删除）。实测
+Math 266 + Physics 142 = 408 本；quality 400 SINGLE-SOURCE/8 SUSPECT。
+
+遗留 Q4：`grep -ri ocr eikonal.wiki` 只剩注释/路径与工具文件名；408 本 `.eikon`
+全量重转未跑（corpus/sources 不在仓库）。此外
 408 本重转与 `corpus-check` 对基线；`parse-catalog-readme` 的独立 ingest 测试尚未建。
 `convert-book`/`convert-ocr-index`/`p. N`/trust 移出 wiki；Q4：`grep -ri ocr` 清痕迹、
 408 本重转与 corpus-check。
