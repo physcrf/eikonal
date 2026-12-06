@@ -72,9 +72,10 @@ closure | check. Returns bounded plists with path/line, never file bodies.")
 (%editor-tool
           "lisp-stale"
           "List files whose loaded definitions may be older than the disk: the ~
-file was loaded into this image, then its mtime changed.  Empty means no ~
-tracked file has changed since load.  Use it before trusting a live probe ~
-after editing a file; restart clears the table."
+file (or an ASDF component of a loaded system) was loaded into this image, ~
+then its CONTENT hash changed.  Empty means no tracked file's bytes changed ~
+since load; a same-second rewrite is still caught.  Use it before trusting a ~
+live probe after editing a file; restart clears the table."
           eikonal.harness.util.json:+empty-object+
           (lambda (args exec)
             (declare (ignore args))
@@ -84,9 +85,11 @@ after editing a file; restart clears the table."
                         "没有过期文件。~%"
                         (with-output-to-string (out)
                           (dolist (entry row)
-                            (format out "~a  ~a~@[（磁盘已删）~]~%"
+                            (format out "~a  ~a~@[（磁盘已删）~]  ~a → ~a~%"
                                     (getf entry :status) (getf entry :file)
-                                    (eq (getf entry :status) :missing)))))))))
+                                    (eq (getf entry :status) :missing)
+                                    (getf entry :loaded-hash)
+                                    (getf entry :current-hash)))))))))
 (%editor-tool
           "lisp-build"
           (format nil "Compile an eikonal system in a one-shot SBCL subprocess (cold ~

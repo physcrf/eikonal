@@ -66,8 +66,8 @@ motion/typeset 拆分、S3 事实源、S4 大文件 spike、S5 三 checkout 核�
 速度不在本轮（作者 2026-12-06 决定）。U（image 链路闭合）是同日活镜像/自开发
 链路评审转出的工程线，见 [U-image-chain-closure.md](U-image-chain-closure.md)：
 U0 身份/出处、U1 变更入账、U2 撤销闭合、U3 写锁、U4 权限 fail-closed、U5 stale
-语义、U6 replay 保真、U7 启动、U8 语义/词汇收口；2026-12-06 U0–U4 已落地
-（image identity / mutation+drift+suspect / revert 返回 image 状态 / 写锁 / 权限 fail-closed+guarded），U5–U8 未开工。
+语义、U6 replay 保真、U7 启动、U8 语义/词汇收口；2026-12-06 U0–U5 已落地
+（image identity / mutation+drift+suspect / revert 返回 image 状态 / 写锁 / 权限 fail-closed+guarded / 内容哈希 stale），U6–U8 未开工。
 开窗前先看
 [N-knowledge-foundation.md](N-knowledge-foundation.md) 与
 [O-large-edit-latency.md](O-large-edit-latency.md)：
@@ -84,7 +84,7 @@ U0 身份/出处、U1 变更入账、U2 撤销闭合、U3 写锁、U4 权限 fai
 | R 字体作用域 | [R-font-scopes.md](R-font-scopes.md) | completed（P0–P5 落地；font-scopes 12/0） | P2 |
 | S 评审落地：现场/吞错/结构 | [S-review-plan.md](S-review-plan.md) | design（S0–S5 未开工；建议先开 S0；只做按需探针，不设门禁） | P1 |
 | T GUI 质量：视觉/字体/错误面 | [T-gui-quality.md](T-gui-quality.md) | design（T0–T5 未开工；建议先开 T0；不含启动速度） | P2 |
-| U image 链路：自证/写锁/撤销 | [U-image-chain-closure.md](U-image-chain-closure.md) | in-progress（U0–U4 落地；U5–U8 未开工；不设门禁） | P0 |
+| U image 链路：自证/写锁/撤销 | [U-image-chain-closure.md](U-image-chain-closure.md) | in-progress（U0–U5 落地；U6–U8 未开工；不设门禁） | P0 |
 
 K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
 L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者开窗前都先隔离

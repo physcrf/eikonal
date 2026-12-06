@@ -129,7 +129,9 @@ U4 同日落地：动作空间在 pre-execute 按真实工具名校验 + visible
 `check-action-space-closed` 38/0。
 U3 同日落地：live image 一把递归写锁（session → image → bookkeeping），frame 最多
 等 1s、worker 5s，超时可重试 `IMAGE_BUSY`；`check-image-write-lock` 15/0，
-8 线程 × 20 次 defun 无交错（p50/p95 5ms）。详见
+8 线程 × 20 次 defun 无交错（p50/p95 5ms）。U5 同日落地：`image-status` 拆
+`:core-stale-p` / `:image-drift` / `:files-stale`，core 缺失不再报 fresh，
+`lisp-stale` 用内容哈希并记录 system 组件；`check-image-stale` 18/0。详见
 [U](tasks/U-image-chain-closure.md) §8。
 
 2026-12-01（AS1）：镜像内 agent 的 **eval session + 只读 transcript**——`lisp-eval` /

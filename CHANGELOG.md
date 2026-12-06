@@ -5,6 +5,21 @@
 
 ## 未发布
 
+- **U5：core/image/files 三个 stale，按内容哈希（2026-12-06，P0）**：
+  - `image-status` 拆 `:core-stale-p` / `:core-stale-reason`（core 输入 vs 工作树，
+    core 缺失不再报 fresh）、`:image-drift`（live image，U1）与 `:files-stale`
+    （已装载文件的内容哈希）。`:stale` 保留旧义并含 core 缺失；`:dirty` 改名
+    `:core-built-dirty`，不参与 stale。
+  - `lisp-stale` 从 mtime 改为 `fnv1a-64` 内容哈希：同秒重写能发现，只 touch 不改
+    字节不算 stale；`load-system` 记录 ASDF 的每个 `.lisp` 组件（不再是系统名），
+    `.asd` 也入账。
+  - `write-core-metadata` 写 `:core-inputs-hash`（eikonal 自己的 `.lisp`/`.asd`，
+    按内容哈希，source hash 作缓存键）；全 tracked source hash 只留作信息。
+  - 验证：`check-image-stale.lisp` 18/0（同秒/同字节/删除/system 组件/core 缺失/
+    恢复）；`check-image-repro` 15/0、`check-image-drift` 45/0；`image-status`
+    首次/第二次约 0.10s。未跑：重建 core 验证新 meta（旧 core 缺字段会回落判
+    stale，重建后消失）。
+
 - **U3：live image 世界写锁（2026-12-06，P1）**：新增递归
   `CALL-WITH-IMAGE-WRITE` / `WITH-IMAGE-WRITE` 与可重试的 `IMAGE-BUSY`；
   锁顺序固定为 session → image → bookkeeping。`lisp-compile`、`load-system`、

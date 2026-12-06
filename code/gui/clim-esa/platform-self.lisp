@@ -166,8 +166,11 @@ IMAGE-STATUS computes it on demand and stores it here.  Evals read the cache
 only, so a per-eval result never pays for `git hash-object` over the whole
 checkout.  A load or an explicit invalidation makes it :UNKNOWN again.")
 
-(defvar *platform-image-file-times* (make-hash-table :test #'equal)
-  "已成功装过的文件 → 装载时的 file-write-date；LISP-STALE 用它找过期定义。")
+(defvar *platform-image-file-hashes* (make-hash-table :test #'equal)
+  "已成功装过的文件 → (:hash fnv1a-64 :loaded-at TIME)。
+
+U5: content hash, not mtime.  Same-second rewrites and files touched without a
+content change are handled correctly; LISP-STALE reads this table.")
 
 (defvar *platform-image-state-lock*
   (sb-thread:make-mutex :name "eikonal image state")
@@ -241,24 +244,69 @@ and :SUSPECT is sticky after a timeout/cancel/partial load."
           ;; Copy the spine: the caller reads this without the lock.
           :loads (getf state :loads))))
 
+(defun %platform-file-content-hash (path)
+  "FNV-1a-64 hex of PATH's UTF-8 contents, or NIL when unreadable."
+  (when (and path (probe-file path))
+    (handler-case
+        (eikonal.util:fnv1a-64-hex
+         (uiop:read-file-string path :external-format :utf-8))
+      (error () nil))))
+
+(defun %platform-system-component-files (system-name)
+  "Every .lisp component file ASDF loaded for SYSTEM-NAME, as namestrings.
+
+This is what makes a system load visible to LISP-STALE: before U5 only the
+system name was recorded, so a changed component could not be reported."
+  (handler-case
+      (let ((system (asdf:find-system system-name nil)))
+        (when system
+          (let ((paths '()))
+            (let ((asd (ignore-errors (asdf:system-source-file system))))
+              (when asd (push (namestring asd) paths)))
+            (dolist (component (asdf:required-components system))
+              (let ((path (ignore-errors (asdf:component-pathname component))))
+                (when (and path
+                           (string-equal "lisp" (or (pathname-type path) ""))
+                           (probe-file path))
+                  (push (namestring (probe-file path)) paths))))
+            (remove-duplicates paths :test #'equal))))
+    (error () nil)))
+
+(defun %platform-record-loaded-file (file hash)
+  (setf (gethash file *platform-image-file-hashes*)
+        (list :hash hash :loaded-at (get-universal-time))))
+
 (defun platform-note-image-load (kind name)
-  "记一次装载，返回新的代数。KIND 是 :system 或 :file，NAME 是系统名/文件路径。"
-  (sb-thread:with-mutex (*platform-image-state-lock*)
-    (incf *platform-image-generation*)
-    (setf *platform-image-drift* :loads)
-    (when (and (eq kind :file)
-               (not (search "（失败）" name)))
-      (let ((date (ignore-errors (file-write-date name))))
-        (when date
-          (setf (gethash name *platform-image-file-times*) date))))
-    (push (list :generation *platform-image-generation*
-                :kind kind
-                :name name)
-          *platform-image-loads*)
-    (when (> (length *platform-image-loads*) *platform-image-loads-limit*)
-      (setf *platform-image-loads*
-            (subseq *platform-image-loads* 0 *platform-image-loads-limit*)))
-    *platform-image-generation*))
+  "记一次装载，返回新的代数。KIND 是 :system 或 :file，NAME 是系统名/文件路径。
+
+U5: also records a content hash per loaded .lisp, and for a system load every
+ASDF component (.lisp) it covers.  Hashing happens before the bookkeeping lock
+so a large load does not hold the table while reading files."
+  (let ((records
+          (unless (search "（失败）" name)
+            (case kind
+              (:file
+               (let ((hash (%platform-file-content-hash name)))
+                 (and hash (list (cons (namestring (or (probe-file name) name))
+                                       hash)))))
+              (:system
+               (loop for file in (%platform-system-component-files name)
+                     for hash = (%platform-file-content-hash file)
+                     when hash collect (cons file hash)))
+              (t nil)))))
+    (sb-thread:with-mutex (*platform-image-state-lock*)
+      (incf *platform-image-generation*)
+      (setf *platform-image-drift* :loads)
+      (dolist (record records)
+        (%platform-record-loaded-file (car record) (cdr record)))
+      (push (list :generation *platform-image-generation*
+                  :kind kind
+                  :name name)
+            *platform-image-loads*)
+      (when (> (length *platform-image-loads*) *platform-image-loads-limit*)
+        (setf *platform-image-loads*
+              (subseq *platform-image-loads* 0 *platform-image-loads-limit*)))
+      *platform-image-generation*)))
 
 (defun platform-note-image-drift (kind)
   "Record that the image deviated for KIND (:evals/:tests/:replay/:reverted).
@@ -428,28 +476,39 @@ separately; it is information, not something this recipe can replay."
 Used by REVERT-LAST-TURN to decide whether restoring a source file has to be
 followed by a reload; it is the same table LISP-STALE reads."
   (sb-thread:with-mutex (*platform-image-state-lock*)
-    (loop for file being the hash-keys of *platform-image-file-times*
+    (loop for file being the hash-keys of *platform-image-file-hashes*
           collect file)))
 
 (defun platform-image-stale-files ()
-  "Loaded files whose on-disk mtime is newer than the mtime at load time.
+  "Loaded files whose on-disk CONTENT hash no longer matches the loaded hash.
 
-This is deliberately narrow: it answers \"which kept definitions may be older
-than the file\", not \"is every source file loaded\".  A restart clears the
-table; a file loaded through LISP-LOAD-FILE / LISP-COMPILE-LOAD / replace-form's
-LOAD is recorded by PLATFORM-NOTE-IMAGE-LOAD."
+U5: content hash, not mtime, so a same-second rewrite is caught and a file that
+was merely touched (same bytes) is not.  Answers only the stale/missing rows:
+(:file :loaded-hash :current-hash :loaded-at :status).  A restart clears the
+table; a system load records every ASDF .lisp component."
   (let ((rows '()))
     (sb-thread:with-mutex (*platform-image-state-lock*)
       (maphash
-       (lambda (file loaded-at)
-         (let ((current (ignore-errors (file-write-date file))))
-           (when (or (null current) (> current loaded-at))
-             (push (list :file file
-                         :loaded-at loaded-at
-                         :current-at (or current 0)
-                         :status (if current :stale :missing))
-                   rows))))
-       *platform-image-file-times*))
+       (lambda (file record)
+         (let* ((loaded-hash (getf record :hash))
+                (exists (not (null (probe-file file))))
+                (current (and exists (%platform-file-content-hash file))))
+           (cond
+             ((not exists)
+              (push (list :file file
+                          :loaded-hash loaded-hash
+                          :current-hash nil
+                          :loaded-at (getf record :loaded-at)
+                          :status :missing)
+                    rows))
+             ((not (equal loaded-hash current))
+              (push (list :file file
+                          :loaded-hash loaded-hash
+                          :current-hash current
+                          :loaded-at (getf record :loaded-at)
+                          :status :stale)
+                    rows)))))
+       *platform-image-file-hashes*))
     (sort rows #'string< :key (lambda (row) (getf row :file)))))
 
 (defun platform-eikonal-root ()

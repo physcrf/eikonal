@@ -1,6 +1,6 @@
 # U · image 链路：自证、写锁与撤销闭合（design）
 
-> 状态：**in-progress**（2026-12-06；U0–U4 已落地并提交，U5–U8 未开工）。
+> 状态：**in-progress**（2026-12-06；U0–U5 已落地并提交，U6–U8 未开工）。
 > 来源：2026-12-06 对 eikonal 活镜像/自开发链路的评审（「Lisp 大师 + 工程师」两个视角）。
 > **本文的 image 指活镜像（Lisp image），不是图片子系统**；图片子系统见
 > [../image.md](../image.md) 与 `eikonal.eikon/image/`。
@@ -407,7 +407,7 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   这是 U0 的刻意取舍（不逐次跑全树 hash）。
 - `:core-stale-p` 在 hash 未算前是 `:unknown`，U5 会把 core/image/files 三个
   stale 字段彻底拆开。
-- U5–U8 未开工（U3/U4 见下）。
+- U3–U8 见下。
 
 ### U3（2026-12-06，同一窗口续）
 
@@ -447,7 +447,7 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   （需要活窗口）。
 - `run-test-image` 的 load/test 是两次独立写；如果两次之间另一个会话改了 image，
   test 看到的是中间状态。整段持锁会引入 image → session 反转，按锁顺序优先。
-- U5–U8 未开工。
+- U6–U8 未开工。
 
 ### U4（2026-12-06，同一窗口续）
 
@@ -490,4 +490,44 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   （任务文件允许只做本地 pre-execute + 子集断言）。
 - guarded 下 `eval-batch` 明确拒绝，没有实现「一个 child 顺序跑多条 form」；
   需要时另开窗。
-- U5–U8 未开工。
+- U6–U8 未开工。
+
+### U5（2026-12-06，同一窗口续）
+
+改了哪些文件：
+
+- `code/gui/clim-esa/platform-self.lisp`：`*PLATFORM-IMAGE-FILE-HASHES*` 取代
+  mtime 表（值 `(:hash :loaded-at)`）；`%PLATFORM-FILE-CONTENT-HASH` 用
+  `eikonal.util:fnv1a-64-hex` 读 UTF-8 内容；`PLATFORM-NOTE-IMAGE-LOAD` 对
+  `:file` 记文件哈希、对 `:system` 用 `ASDF:REQUIRED-COMPONENTS` +
+  `ASDF:COMPONENT-PATHNAME` 记每个 `.lisp`（和系统 `.asd`）；
+  `PLATFORM-IMAGE-STALE-FILES` 返回 `(:file :loaded-hash :current-hash
+  :loaded-at :status :stale/:missing)`，只列 stale/missing。
+- `code/gui/clim-esa/image.lisp`：新增 `%IMAGE-CORE-INPUT-PATHS` /
+  `%IMAGE-CORE-INPUTS-HASH`（eikonal 自己的 `.lisp`/`.asd`，按内容哈希，
+  source hash 作缓存键）；`write-core-metadata` 写 `:core-inputs-hash` 与
+  `:core-built-dirty`；`image-status` 拆 `:core-stale-p` /
+  `:core-stale-reason` / `:image-drift` / `:files-stale`，`:stale` 在 core
+  缺失时也为真，`:dirty` 改名 `:core-built-dirty`（旧 `:core-dirty` 别名一周期）。
+- `code/chat/harness/harness-tool-registration-inspect.lisp`：`lisp-stale` 文案
+  与输出改成内容哈希（带 loaded → current）。
+- `dev/probes/check-image-stale.lisp`（新建）。
+
+跑过：
+
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：`BUILD-OK`。
+- `check-image-stale.lisp`：18/0（同秒重写 stale、同字节重写不 stale、删除
+  `:missing`、system 组件与 `.asd` 入账、同系统无关组件不 stale、core 缺失
+  `:core-stale-p t` 且理由 `core 不存在`、恢复 core）。
+- `check-image-repro.lisp` 15/0、`check-image-drift.lisp` 45/0。
+- `image-status` 首次/第二次各约 0.10s（core-inputs 哈希按 source hash 缓存）。
+
+未跑 / 遗留：
+
+- 没有重建 core 验证新 meta（`make core` 约 1–2 分钟）；当前旧 core 的
+  `:core-inputs-hash` 缺失会按旧 `:source-hash` 回落并判 stale，这是预期，
+  重建后消失。
+- `platform-lisp-load-system` 的 ASDF 组件枚举含依赖系统（eikonal.clim）中
+  eikonal 根内的文件；根外文件不记（run.sh 仍单独看 clim mtime）。
+- U6–U8 未开工。
+

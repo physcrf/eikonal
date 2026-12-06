@@ -84,14 +84,64 @@ fast enough to call from IMAGE-STATUS.
                  (error () "")))))
     (%image-sha256 hashes)))
 
+;;; U5: core freshness is about the **inputs** the core was dumped from, not
+;;; the whole git-tracked tree.  EIKONAL components (and their .asd) are hashed
+;;; by content; eikonal.clim stays run.sh's separate mtime check (the core also
+;;; contains its fasls, but that checkout is not this repository's source).
+
+(defvar *image-core-inputs-cache* nil
+  "(:source-hash FULL :inputs-hash CORE) for the last computed core-input hash.
+
+The full tracked source hash is a superset of the core inputs, so an unchanged
+full hash means the cached core-input hash is still valid.")
+ 
+(defun %image-core-input-paths ()
+  "Eikonal-owned .lisp/.asd files that MAKE-CORE dumps, as namestrings."
+  (let ((root (%image-root))
+        (paths '()))
+    (let ((system (ignore-errors (asdf:find-system "eikonal.editor" nil))))
+      (when system
+        (let ((asd (ignore-errors (asdf:system-source-file system))))
+          (when (and asd (probe-file asd))
+            (push (namestring (probe-file asd)) paths)))
+        (dolist (component (ignore-errors (asdf:required-components system)))
+          (let ((path (ignore-errors (asdf:component-pathname component))))
+            (when (and path
+                       (member (pathname-type path) '("lisp" "asd") :test #'string-equal)
+                       (probe-file path)
+                       (uiop:subpathp path root))
+              (push (namestring (probe-file path)) paths))))))
+    (sort (remove-duplicates paths :test #'equal) #'string<)))
+
+(defun %image-core-inputs-hash (&optional source-hash)
+  "FNV-1a-64 hex over the core's eikonal inputs (path + content hash each)."
+  (let ((cached *image-core-inputs-cache*))
+    (if (and source-hash
+             cached
+             (equal source-hash (getf cached :source-hash)))
+        (getf cached :inputs-hash)
+        (let ((hash
+                (eikonal.util:fnv1a-64-hex
+                 (with-output-to-string (out)
+                   (dolist (path (%image-core-input-paths))
+                     (format out "~a ~a~%"
+                             path (%platform-file-content-hash path)))))))
+          (when source-hash
+            (setf *image-core-inputs-cache*
+                  (list :source-hash source-hash :inputs-hash hash)))
+          hash))))
+
 (defun write-core-metadata ()
   "Write the metadata plist read by IMAGE-STATUS; called before save-lisp-and-die."
-  (let ((plist (list :format 1
-                     :built-at (get-universal-time)
-                     :git-head (%image-git '("rev-parse" "HEAD"))
-                     :dirty (plusp (length (%image-git '("status" "--porcelain"))))
-                     :source-hash (%image-source-hash)
-                     :systems '("eikonal.editor"))))
+  (let* ((source-hash (%image-source-hash))
+         (plist (list :format 1
+                      :built-at (get-universal-time)
+                      :git-head (%image-git '("rev-parse" "HEAD"))
+                      :core-built-dirty
+                      (plusp (length (%image-git '("status" "--porcelain"))))
+                      :source-hash source-hash
+                      :core-inputs-hash (%image-core-inputs-hash source-hash)
+                      :systems '("eikonal.editor"))))
     (with-open-file (out (%image-meta-path) :direction :output
                                             :if-exists :supersede
                                             :external-format :utf-8)
@@ -110,30 +160,35 @@ fast enough to call from IMAGE-STATUS.
 (defun image-status ()
   "Compare the dumped core with the current source tree and describe this image.
 
-Answers a plist: core path, metadata, current git head/source hash, the OLD
-:STALE flag (core vs source; kept for the boot precheck), and the U0 identity
-fields (:BOOT-MODE :IMAGE-ID :LOAD-GENERATION :MUTATION-GENERATION :DRIFT
-:SUSPECT :CORE-EXISTS-P :CORE-STALE-P :CORE-STALE-REASON).
+U5 splits three questions that used to share one word:
+  :CORE-STALE-P      — should the core be rebuilt?  The core's inputs (eikonal
+                       .lisp/.asd content) differ, or the core/meta is missing;
+  :IMAGE-DRIFT       — has this live image evaluated/loaded/replayed/reverted?
+  :FILES-STALE       — loaded source files whose content changed since the load.
 
-:STALE and :IMAGE-DRIFT are different questions and must not be mixed:
-:STALE is \"should the core be rebuilt\", :IMAGE-DRIFT is \"has this live image
-evaluated/loaded/replayed/reverted anything since boot\".  A core can be fresh
-while the image is not.  The expensive whole-tree hash is computed here and
-cached for eval results (PLATFORM-NOTE-IMAGE-SOURCE-HASH)."
+:STALE keeps the old meaning (core vs source) for the boot precheck, but now
+also says stale when the core file itself is missing.  The full tracked source
+hash is information; the core freshness uses :CORE-INPUTS-HASH.  :CORE-BUILT-DIRTY
+replaces the old :DIRTY and never affects freshness."
   (let* ((core (%image-core-path))
          (meta (read-core-metadata))
          (head (%image-git '("rev-parse" "HEAD")))
          (source-hash (%image-source-hash))
-         (identity (image-identity)))
+         (identity (image-identity))
+         (current-inputs (%image-core-inputs-hash source-hash))
+         (meta-inputs (or (getf meta :core-inputs-hash)
+                          (getf meta :source-hash))))
     ;; Cache for cheap eval-result identities; unchanged by an eval.
     (platform-note-image-source-hash source-hash)
     (let* ((core-exists (not (null (probe-file core))))
-           (stale (or (null meta)
-                      (not (equal (getf meta :source-hash) source-hash))))
+           (stale (or (not core-exists)
+                      (null meta)
+                      (not (equal meta-inputs current-inputs))))
            (reason (cond ((not core-exists) "core 不存在")
                          ((null meta) "core 没有元数据")
-                         (t (unless (equal (getf meta :source-hash) source-hash)
-                              "core 的源码内容哈希与工作树不同")))))
+                         ((not (equal meta-inputs current-inputs))
+                          "core 的输入内容哈希与工作树不同")
+                         (t nil))))
       (list :core (namestring core)
             :core-exists core-exists
             :core-exists-p core-exists
@@ -142,14 +197,19 @@ cached for eval results (PLATFORM-NOTE-IMAGE-SOURCE-HASH)."
             :meta-path (namestring (%image-meta-path))
             :built-at (getf meta :built-at)
             :core-head (getf meta :git-head)
-            :core-dirty (getf meta :dirty)
+            :core-built-dirty (getf meta :core-built-dirty)
+            ;; Deprecated alias one cycle.
+            :core-dirty (getf meta :core-built-dirty)
             :core-source-hash (getf meta :source-hash)
+            :core-inputs-hash (getf meta :core-inputs-hash)
+            :current-core-inputs-hash current-inputs
             :current-head head
             :current-source-hash source-hash
             :source-hash source-hash
             ;; HEAD 只作为信息保留：同一份源码在提交前后内容哈希相同，
             ;; 不应因为 commit 就让核心失效。
             :stale stale
+            :files-stale (platform-image-stale-files)
             :boot-mode (getf identity :boot-mode)
             :image-id (getf identity :image-id)
             :root (getf identity :root)
