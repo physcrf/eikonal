@@ -148,7 +148,8 @@ S4 同日落地：storage spike（COW/gap/piece）结论不换存储，瓶颈仍
 聊天/状态栏/文档比例替换，smoke 5/5、16 场景出图；四文件字面量指标未达，
 T1 仍 in-progress。T2/T5/T3a 同日落地：文档 1.50/1.30/1.15 与聊天
 1.15/1.08 两级 ramp；`dev/visual-belt.sh` 30.5s、5 次 0/16 差异；HiDPI
-审计写入 `documentation/hidpi.md`（T3b 跨仓未做）。T4 第一批落地：
+审计写入 `documentation/hidpi.md`（T3b 跨仓未做）。T2 补：`EIKONAL_FONT_PROFILE=fix|prose` 字体角色入口（默认 fix；prose 正文/
+聊天比例字体、代码/UI 不变）。T4 第一批落地：
 `code/base/user-error.lisp` + 六个已知面接入；inbox 合并 user errors、显示
 S1 分类，状态栏“错误 N”可点击，`copy-error-inbox` 复制整张表；
 `check-user-errors` 34/0。真窗口 seed 演练与 30 分钟不积压未做。T0 同日落地：`repro-shot`

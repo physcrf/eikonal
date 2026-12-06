@@ -302,16 +302,39 @@ face 都找不到时聊天框跟着正文走。"
 配置里写 `(eikonal.editor.base:set-initial-font-size 20)`，之后创建的
 document surface 和 C-0 都用这个字号。返回 SIZE。"
   (check-type size (integer 8 200))
-  (setf +base-font-size+ size
-        *font-size* size
-        *default-text-style*
-        (eikonal.clim:make-text-style :fix :roman size)
-        *chat-text-style*
-        ;; 初始字号也只改 size，族保持 SET-CHAT-FONT-FAMILY 选定的值。
-        (eikonal.clim:merge-text-styles
-         (eikonal.clim:make-text-style nil nil size)
-         *chat-text-style*))
+  (let ((family (eikonal.clim:text-style-family *default-text-style*)))
+    (setf +base-font-size+ size
+          *font-size* size
+          *default-text-style*
+          ;; Keep the family chosen by EIKONAL_FONT_PROFILE=prose; only size moves.
+          (eikonal.clim:make-text-style family :roman size))
+    (setf *chat-text-style*
+          (eikonal.clim:merge-text-styles
+           (eikonal.clim:make-text-style nil nil size)
+           *chat-text-style*)))
   size)
+
+(defun apply-font-profile-from-environment ()
+  "T2: EIKONAL_FONT_PROFILE=fix|prose (opt-in, default FIX).
+
+PROSE sets the document body family to :SERIF and the chat family to
+"Noto Serif CJK SC"; code stays *CODE-FONT-FAMILY* (:FIX), UI stays
+*UI-TEXT-STYLE*, and math falls back to prose.  The author still owns the
+default: no environment variable means today's :FIX body."
+  (let ((value (uiop:getenv "EIKONAL_FONT_PROFILE")))
+    (cond
+      ((or (null value) (zerop (length value)) (string-equal value "fix"))
+       :fix)
+      ((string-equal value "prose")
+       (setf *default-text-style*
+             (eikonal.clim:make-text-style :serif :roman *font-size*))
+       (set-chat-font-family "Noto Serif CJK SC")
+       :prose)
+      (t
+       (warn "EIKONAL_FONT_PROFILE=~s 不认识（fix|prose）；保持 :fix。" value)
+       :fix))))
+
+(apply-font-profile-from-environment)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 界面文字（chrome）：状态栏、顶栏、标签、统计行

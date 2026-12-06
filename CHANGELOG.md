@@ -21,6 +21,11 @@
   点/侧距/间隙/分隔条），四个优先文件的该模式计数 13→0；16 场景与 T5 基线
   0 像素差。浮层 padding 仍记为遗留，不挡量化指标。
 
+- **T2 字体角色入口（2026-12-07）**：新增 `EIKONAL_FONT_PROFILE=fix|prose`
+  （默认 fix）。prose 下正文 `:SERIF`、聊天 `Noto Serif CJK SC`，代码仍
+  `:FIX`、界面仍 `:UI`，数学回落正文；`set-initial-font-size` 不再把族改回
+  `:FIX`。两个 profile 的族组合已实测。聊天代码 3 色与默认 prose 仍未做。
+
 - **T2/T5/T3a：两级标题、视觉安全带、HiDPI 审计（2026-12-06，P2）**：
   - T2：文档标题 ramp 1.50/1.30/1.15，聊天保留 1.15/1.08/1.04；按
     `:MESSAGE` 属性选 ramp。默认字体仍是 `:fix`，字体角色未切换。

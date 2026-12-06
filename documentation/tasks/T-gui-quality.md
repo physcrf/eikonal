@@ -372,9 +372,13 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
 - `code/base/packages.lisp`：导出新 ramp。
 - 跑过：BUILD-OK；`make visuals` 后 `doc-heading` 的 H1/H2/H3 肉眼可分；
   smoke 5/5、make test 0 失败。
-- 未做：默认字体仍是 `:fix`（R 线的 `:prose`/`:fix`/`:math`/`:ui` 角色没有
-  改默认，需作者决定）；代码块 3 色未逐项验证；中英混排缺字体回退没有单独
-  截图。T2 因此标 in-progress。
+- 2026-12-07 补：新增 `EIKONAL_FONT_PROFILE=fix|prose`（默认 `fix`，作者保留
+  默认决定权）。`prose` 把文档正文设为 `:SERIF`、聊天设为 `Noto Serif CJK SC`；
+  代码仍是 `*CODE-FONT-FAMILY*` = `:FIX`，界面仍是 `:UI`，数学回落到正文。
+  两个 profile 的族实测：`fix -> :FIX/:FIX/:FIX/:UI`，
+  `prose -> :SERIF/:CHAT/:FIX/:UI`。`set-initial-font-size` 保留 profile 族。
+- 未做：聊天代码块 3 类 token 颜色（仍是单色代码卡）；中英混排缺字体回退没有
+  单独截图；默认没有改成 prose（需作者决定）。T2 仍 in-progress。
 
 ### T5（2026-12-06，同一窗口）
 
