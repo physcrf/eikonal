@@ -1,6 +1,23 @@
 ;;; register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。
 (cl:in-package #:eikonal.chat.harness)
 
+;;; U0: one stable first line for every result that carries an image identity.
+;;; The full plist still follows, so this is an addition, not a schema rewrite.
+(defun %image-identity-line (row)
+  "One line: status plus boot/load/mut/drift/suspect/core from ROW's :IMAGE."
+  (let ((image (getf row :image)))
+    (if (null image)
+        (format nil "~a" (if (eq (getf row :status) :failed) "failed" "ok"))
+        (format nil "~a load=~a mut=~a drift=~a suspect=~a core=~a boot=~a"
+                (if (eq (getf row :status) :failed) "failed" "ok")
+                (getf image :load-generation)
+                (getf image :mutation-generation)
+                (getf image :drift)
+                (if (getf image :suspect) "yes" "-")
+                (cond ((getf image :core-exists-p) "present")
+                      (t "missing"))
+                (getf image :boot-mode)))))
+
 (defun %editor-tool-group-3 ()
   "Editor tool definitions, group 3."
   (list
@@ -116,7 +133,7 @@ structured checks, failures, failed names, duration and log path."
                         (let ((*print-circle* t)
                               (*print-length* 50)
                               (*print-level* 10))
-                          (format out "~a~%" (getf row :status))
+                          (format out "~a~%" (%image-identity-line row))
                           (prin1 row out))))))))
 (%editor-tool
           "image-status"
@@ -325,7 +342,7 @@ then carries :REPLAY.")
                                 (let ((*print-circle* t)
                                       (*print-length* 50)
                                       (*print-level* 10))
-                                  (format out "~a~%" (getf row :status))
+                                  (format out "~a~%" (%image-identity-line row))
                                   (prin1 row out))))))))))))
 (%editor-tool
           "lisp-compile"
@@ -338,4 +355,8 @@ Only enabled when the deployment sets EIKONAL_AGENT_RUNTIME_WRITE."
             (let ((row (%platform-query :lisp-compile
                                         (list :form (%editor-arg args "form"))
                                         exec)))
-              (list "text" (format nil "~a~%→ ~a" (getf row :form) (getf row :value))))))))
+              (list "text"
+                    (format nil "~a~%→ ~a~%~a"
+                            (getf row :form) (getf row :value)
+                            (%image-identity-line
+                             (list :image (getf row :image) :status :ok)))))))))

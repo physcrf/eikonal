@@ -67,8 +67,9 @@
                   (not (equal (read-text path)
                               (eikonal.document:document-plain-text
                                (eikonal.editor.api:session-document session)))))
-           (multiple-value-bind (count refreshed)
-               (eikonal.editor.base::%revert-last-turn :frame *frame*)
+           (let* ((result (eikonal.editor.base::%revert-last-turn :frame *frame*))
+                  (count (getf result :restored))
+                  (refreshed (getf result :refreshed)))
              (check "回滚了一个文件" (= 1 count))
              (check "刷新了一个缓冲区" (= 1 refreshed)))
            (check "盘上恢复旧内容" (search ":old" (read-text path)))

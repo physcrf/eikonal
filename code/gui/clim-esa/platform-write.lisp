@@ -79,8 +79,10 @@ while source edits can be disabled without disabling eval/compile."
     (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC") :test #'string=)
       (platform-write-check-name-package (second form)))
     (let ((value (eval form)))
+      (platform-note-image-mutation :compile (%eval-mutation-name form))
       (list :form (platform-runtime-print form 500)
-            :value (platform-runtime-print value 500)))))
+            :value (platform-runtime-print value 500)
+            :image (image-identity)))))
 
 (defun %platform-lisp-eval (form-string restart &key (approval :ask) package
                                                      session-id (thread :worker)
@@ -252,7 +254,8 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
     (list :system name
           :version (with-noted-errors ()
                      (asdf:component-version (asdf:find-system name)))
-          :generation (platform-note-image-load :system name))))
+          :generation (platform-note-image-load :system name)
+          :image (image-identity))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 文件级装载（自举的中间档）
@@ -372,7 +375,8 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
             :forms forms
             :operators (nreverse operators)
             :definitions (nreverse definitions)
-            :generation (platform-note-image-load :file (namestring truename))))))
+            :generation (platform-note-image-load :file (namestring truename))
+            :image (image-identity)))))
 
 (defun %load-form-into-image (text file &key package)
   "Load just the top-level forms of TEXT (a replaced form) into this image.
@@ -439,7 +443,8 @@ while reading, exactly as in a file."
         (list :file (namestring truename)
               :forms (length forms)
               :definitions (nreverse definitions)
-              :generation (platform-note-image-load :file (namestring truename)))))))
+              :generation (platform-note-image-load :file (namestring truename))
+              :image (image-identity))))))
 
 (defun platform-lisp-load-file (file &key (thread :worker))
   "镜像内 agent 的 LOAD-FILE：只装 eikonal 仓库里的 .lisp，顶层算子受白名单限制。
@@ -508,6 +513,7 @@ and a bounded :OUTPUT (failures and a tail; never the 382 passing lines)."
          (text (or (getf row :output) (getf row :printed) "")))
     (multiple-value-bind (checks failures failed ok)
         (%parse-image-test-output text)
+      (platform-note-image-drift :tests)
       (list :status (if (and ok (zerop failures)) :ok :failed)
             :mode :image
             :tests checks
@@ -515,6 +521,7 @@ and a bounded :OUTPUT (failures and a tail; never the 382 passing lines)."
             :failed-names failed
             :duration-ms (getf row :duration-ms)
             :generation (getf load :generation)
+            :image (image-identity)
             :output (%test-output-summary checks failures failed text)))))
 
 (defun platform-write-query (op args)

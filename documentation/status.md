@@ -114,6 +114,18 @@ backtrace/input-trace/document/evals 合并，≤8KB）、`lisp-debug-report`、
 命令边界 `:retry/:continue/:skip/:abort`、`make metrics|metrics-compare|polish|
 profile|cover|snap-diff`。协议见 [debugging.md](debugging.md)。
 
+2026-12-06（U0/U1/U2）：**image 自证**——`IMAGE-IDENTITY` 是 eval/load/source/
+run-test/child 结果共用的出处（boot mode、image id、root、profile、load/mutation
+generation、drift、suspect、core 状态）；`lisp-compile` 与定义类 eval 现在 bump
+mutation，不再假装 generation 0；timeout/cancel/半装置 sticky suspect。
+`revert-last-turn` 恢复源码后明确返回 `:reload-required` / `:reloaded` /
+`:restart-required`（`:reload t` 先预检再重装，结构改动整体拒绝），不再只说
+"回滚了 N 个文件"。`lisp-checkpoint` 标成 `:kind :load-recipe`。验证：
+`check-image-drift` 45/0、`check-image-revert` 18/0、`check-image-repro` 15/0、
+`check-source-checkpoint` 6/0、`check-source-checkpoint-buffer` 7/0、
+`check-package-checkpoint` 2/0；真窗口人工试用未跑。详见
+[U](tasks/U-image-chain-closure.md) §8。
+
 2026-12-01（AS1）：镜像内 agent 的 **eval session + 只读 transcript**——`lisp-eval` /
 `eval-batch` 按对话（`chat:<chat-session-id>`）持久 package，`(in-package ...)`
 保留到同对话的下一次调用；`lisp-session` / `lisp-transcript` 读会话，

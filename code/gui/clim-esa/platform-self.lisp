@@ -22,12 +22,76 @@
 (defvar *platform-image-generation* 0
   "冷启动后装进这个 image 的次数。")
 
+;;; U0: one identity for every observation.
+;;;
+;;; Before this, an eval result carried only a generation counter and three NIL
+;;; placeholders; an agent could not tell whether the image was restored from a
+;;; core, which checkout it was, or whether an eval had changed it.  These
+;;; fields are cheap to read on every eval: the expensive whole-tree hash is
+;;; computed on demand by IMAGE-STATUS and cached here, never per eval.
+
+(defparameter *platform-image-boot-time* (get-universal-time)
+  "When this process booted; also the IMAGE-ID's time part.")
+
+(defparameter *platform-image-boot-mode*
+  (if (equal (uiop:getenv "EIKONAL_LAUNCH_CORE") "1") :core :source)
+  "How this process started: :CORE (restored from the dumped core) or :SOURCE.
+RUN.SH sets EIKONAL_LAUNCH_CORE=1/0 explicitly; anything else is treated as
+source, which is the conservative answer (a source boot is never mistaken for
+a core one).")
+
+(defparameter *platform-image-profile* :live
+  "The identity profile this process reports: :LIVE or :CHILD.
+
+A child image runs the same code but is not the image the agent edits; the
+child reports :CHILD so a result cannot be mistaken for a live mutation.")
+
+(defparameter *platform-image-id*
+  (format nil "boot-~d-~6,'0x" *platform-image-boot-time*
+          (random (expt 16 6)))
+  "Stable per-process id; a restart changes it.  Not a content hash.")
+
 (defparameter *platform-image-loads-limit* 64
   "Keep this many load records; generation can exceed it (then the recipe is
 truncated and must not be presented as complete).")
 
 (defvar *platform-image-loads* '()
   "装过什么，最新的在前：(:generation N :kind :system/:file :name \"...\")。")
+
+(defvar *platform-image-mutation-generation* 0
+  "Live definition/state changes since boot.
+
+Separate from *PLATFORM-IMAGE-GENERATION*: a load is a known file/system event,
+while a mutation is a definition evaluated in this image (compile, eval of a
+DEFUN, session replay).  Both are wiped by a restart; neither is a snapshot.")
+
+(defparameter *platform-image-mutations-limit* 64
+  "Bounded mutation history; the counter can exceed it (then history is partial).")
+
+(defvar *platform-image-mutations* '()
+  "Newest-first (:mutation N :kind :compile/:eval :name \"...\" :at TIME).")
+
+(defvar *platform-image-drift* :none
+  "Why this image is no longer the cold source image.
+
+One of :NONE :LOADS :EVALS :TESTS :REPLAY :REVERTED :UNKNOWN.  It is a reason,
+not a verdict: :EVALS just means some code ran here, and any code can have side
+effects.  Only :NONE (with generation 0/0) means \"cold source image\".")
+
+(defvar *platform-image-suspect* nil
+  "NIL or (:reason \"...\" :at TIME) for a timeout/cancel/partial load.
+
+Sticky until restart: a half-finished mutation cannot be detected reliably, so
+the image keeps advertising that it may be inconsistent.  It does not block
+writing (this repository has no gates); it makes the next load/eval result say
+\"restart recommended\".")
+
+(defvar *platform-image-source-hash* :unknown
+  "Cached content hash of the source tree, or :UNKNOWN.
+
+IMAGE-STATUS computes it on demand and stores it here.  Evals read the cache
+only, so a per-eval result never pays for `git hash-object` over the whole
+checkout.  A load or an explicit invalidation makes it :UNKNOWN again.")
 
 (defvar *platform-image-file-times* (make-hash-table :test #'equal)
   "已成功装过的文件 → 装载时的 file-write-date；LISP-STALE 用它找过期定义。")
@@ -41,24 +105,47 @@ LISP-STALE reads the hash table from another one.  SBCL hash tables tolerate
 concurrent readers but not a writer; two overlapping loads could corrupt the
 table or leave a half-updated recipe.")
 
+(defun platform-image-state ()
+  "Snapshot of counters, drift, suspect and bounded load/mutation history.
+
+Answers one plist under the bookkeeping lock; callers must not call this while
+holding a session/image lock in the opposite order (see the lock order comment
+in U3)."
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    (list :load-generation *platform-image-generation*
+          :mutation-generation *platform-image-mutation-generation*
+          :drift *platform-image-drift*
+          :suspect (copy-tree *platform-image-suspect*)
+          :loads (copy-list *platform-image-loads*)
+          :mutation-history (copy-list *platform-image-mutations*))))
+
 (defun platform-image-generation ()
   "这个 image 走到第几代：(:generation N :cold-p 布尔 :truncated 布尔 :loads ...)。
 
 COLD-P 为真表示还没装过任何东西——这个 image 就是源码那一代。  LOADS is
 newest-first and bounded by *PLATFORM-IMAGE-LOADS-LIMIT*; TRUNCATED says older
-entries were dropped, so the recipe cannot be trusted to reach generation 0."
-  (sb-thread:with-mutex (*platform-image-state-lock*)
-    (list :generation *platform-image-generation*
-          :cold-p (zerop *platform-image-generation*)
-          :truncated (> *platform-image-generation*
-                         (length *platform-image-loads*))
+entries were dropped, so the recipe cannot be trusted to reach generation 0.
+
+The plist also carries the U0/U1 view: :MUTATION-GENERATION counts live
+definition changes, :DRIFT says why this is no longer the cold source image,
+and :SUSPECT is sticky after a timeout/cancel/partial load."
+  (let ((state (platform-image-state)))
+    (list :generation (getf state :load-generation)
+          :cold-p (zerop (getf state :load-generation))
+          :truncated (> (getf state :load-generation)
+                        (length (getf state :loads)))
+          :mutation-generation (getf state :mutation-generation)
+          :drift (getf state :drift)
+          :suspect (getf state :suspect)
+          :mutation-history-count (length (getf state :mutation-history))
           ;; Copy the spine: the caller reads this without the lock.
-          :loads (copy-list *platform-image-loads*))))
+          :loads (getf state :loads))))
 
 (defun platform-note-image-load (kind name)
   "记一次装载，返回新的代数。KIND 是 :system 或 :file，NAME 是系统名/文件路径。"
   (sb-thread:with-mutex (*platform-image-state-lock*)
     (incf *platform-image-generation*)
+    (setf *platform-image-drift* :loads)
     (when (and (eq kind :file)
                (not (search "（失败）" name)))
       (let ((date (ignore-errors (file-write-date name))))
@@ -73,21 +160,176 @@ entries were dropped, so the recipe cannot be trusted to reach generation 0."
             (subseq *platform-image-loads* 0 *platform-image-loads-limit*)))
     *platform-image-generation*))
 
+(defun platform-note-image-drift (kind)
+  "Record that the image deviated for KIND (:evals/:tests/:replay/:reverted).
+
+Cheap and conservative: a drift value is a reason to distrust \"cold image\",
+not an error.  The last reason wins; the counters say how much happened."
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    (setf *platform-image-drift* kind))
+  kind)
+
+(defun platform-note-image-mutation (kind name &key suspect)
+  "Record a live definition/state change, answer the new mutation generation.
+
+KIND is :compile or :eval; NAME is a definition name or a short description.
+Any mutation also sets DRIFT :EVALS.  SUSPECT, when given, is a one-line reason
+(a timeout/cancel/partial load) and is sticky until restart."
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    (incf *platform-image-mutation-generation*)
+    (setf *platform-image-drift* :evals)
+    (push (list :mutation *platform-image-mutation-generation*
+                :kind kind
+                :name name
+                :at (get-universal-time))
+          *platform-image-mutations*)
+    (when (> (length *platform-image-mutations*)
+             *platform-image-mutations-limit*)
+      (setf *platform-image-mutations*
+            (subseq *platform-image-mutations* 0
+                    *platform-image-mutations-limit*)))
+    (when suspect
+      (unless *platform-image-suspect*
+        (setf *platform-image-suspect*
+              (list :reason (princ-to-string suspect)
+                    :at (get-universal-time)))))
+    *platform-image-mutation-generation*))
+
+(defun platform-note-image-suspect (reason)
+  "Keep one sticky SUSPECT reason; later reasons do not overwrite the first.
+
+Answers the suspect plist (existing or new).  Nothing is reset here; a restart
+is the only clear."
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    (unless *platform-image-suspect*
+      (setf *platform-image-suspect*
+            (list :reason (princ-to-string reason)
+                  :at (get-universal-time))))
+    *platform-image-suspect*))
+
+;;; U0: core-vs-source identity, cheap enough for an eval result.
+;;;
+;;; The whole-tree hash is *not* computed here.  IMAGE-STATUS computes it and
+;;; calls PLATFORM-NOTE-IMAGE-SOURCE-HASH; an eval result then reads the cache.
+;;; Before the first IMAGE-STATUS the answer is :UNKNOWN, which is honest.
+
+(defun %platform-image-core-paths ()
+  "Answer (VALUES CORE META) under the eikonal checkout, or NIL/NIL."
+  (let ((root (ignore-errors (platform-eikonal-root))))
+    (when root
+      (let ((fasl (merge-pathnames "_eikonal-fasl/" root)))
+        (values (merge-pathnames "eikonal.core" fasl)
+                (merge-pathnames "eikonal.core.meta" fasl))))))
+
+(defun %platform-image-read-core-meta (path)
+  (when (and path (probe-file path))
+    (handler-case
+        (with-open-file (in path :direction :input :external-format :utf-8)
+          (let ((*read-eval* nil))
+            (read in nil nil)))
+      (error () nil))))
+
+(defun platform-image-source-hash ()
+  "The cached whole-tree source hash, or :UNKNOWN (see *...-SOURCE-HASH*)."
+  *platform-image-source-hash*)
+
+(defun platform-note-image-source-hash (hash)
+  "Cache HASH (a string or :UNKNOWN) for later eval-result identities."
+  (setf *platform-image-source-hash* (or hash :unknown)))
+
+(defun platform-invalidate-image-source-hash ()
+  "Forget the cached whole-tree hash; the next identity reports :UNKNOWN."
+  (setf *platform-image-source-hash* :unknown))
+
+(defun image-identity (&key (profile *platform-image-profile*))
+  "One plist describing this image, shared by eval/load/test observations.
+
+Cheap fields only: boot mode, per-process id, root, profile, counters, drift,
+suspect, core presence and the *cached* source hash.  The full source hash is
+computed on demand by IMAGE-STATUS; here it may be :UNKNOWN.
+
+Compatibility: :GENERATION, :LOADED-SYSTEMS and :COLD-P keep their old meaning
+for one cycle; new callers should use :LOAD-GENERATION / :LOADED.
+"
+  (multiple-value-bind (core meta-path) (%platform-image-core-paths)
+    (let* ((root (ignore-errors (platform-eikonal-root)))
+           (state (platform-image-state))
+           (load-generation (getf state :load-generation))
+           (loads (getf state :loads))
+           (core-exists (and core (not (null (probe-file core)))))
+           (meta (and core-exists (%platform-image-read-core-meta meta-path)))
+           (source-hash *platform-image-source-hash*)
+           (core-stale
+             (cond ((not core-exists) t)
+                   ((null meta) t)
+                   ((eq source-hash :unknown) :unknown)
+                   (t (not (equal (getf meta :source-hash) source-hash)))))
+           (core-reason
+             (cond ((not core-exists) "core 不存在")
+                   ((null meta) "core 没有元数据（旧 core 或没写 meta）")
+                   ((eq source-hash :unknown) "还没算源码内容哈希")
+                   ((not (equal (getf meta :source-hash) source-hash))
+                    "core 的源码内容哈希与工作树不同")
+                   (t nil))))
+      (list :boot-mode *platform-image-boot-mode*
+            :image-id *platform-image-id*
+            :root (and root (namestring root))
+            :profile profile
+            :source-hash source-hash
+            :core-exists-p (and core-exists t)
+            :core-stale-p core-stale
+            :core-stale-reason core-reason
+            :load-generation load-generation
+            :mutation-generation (getf state :mutation-generation)
+            :drift (getf state :drift)
+            :suspect (getf state :suspect)
+            :recipe-truncated-p (> load-generation (length loads))
+            :loaded (loop for load in loads
+                          collect (list :kind (getf load :kind)
+                                        :name (getf load :name)
+                                        :generation (getf load :generation)))
+            ;; Deprecated compatibility keys (one cycle).
+            :generation load-generation
+            :cold-p (zerop load-generation)
+            :loaded-systems (loop for load in loads
+                                  when (eq (getf load :kind) :system)
+                                    collect (getf load :name))
+            :loaded-files (loop for load in loads
+                                when (eq (getf load :kind) :file)
+                                  collect (getf load :name))))))
+
+
 (defun platform-image-checkpoint ()
   "Current generation plus an ordered recipe from cold to it.
 
 The recipe is load order only: it does not restore global variables, open
 buffers or evaluation results.  A truncated recipe (:TRUNCATED T) starts too
 late; the answer says to rebuild from a restart instead.  RESTART is a human
-hint, never an executed command."
+hint, never an executed command.
+
+U1: the answer is explicitly a :LOAD-RECIPE with :RESTORES all NIL, so it can
+no longer be read as an in-image state snapshot.  Mutation history is counted
+separately; it is information, not something this recipe can replay."
   (let* ((generation (platform-image-generation))
          (loads (getf generation :loads))
          (recipe (loop for load in (reverse loads)
                        collect (list :kind (getf load :kind)
                                      :name (getf load :name)))))
     (append generation
-            (list :recipe recipe
+            (list :kind :load-recipe
+                  :restores (list :definitions nil :globals nil :buffers nil)
+                  :recipe recipe
+                  :image (image-identity)
                   :restart "EIKONAL_RUN=0 ./run.sh"))))
+
+(defun platform-image-loaded-file-names ()
+  "Namestrings of files recorded as loaded into this image.
+
+Used by REVERT-LAST-TURN to decide whether restoring a source file has to be
+followed by a reload; it is the same table LISP-STALE reads."
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    (loop for file being the hash-keys of *platform-image-file-times*
+          collect file)))
 
 (defun platform-image-stale-files ()
   "Loaded files whose on-disk mtime is newer than the mtime at load time.
@@ -153,7 +395,8 @@ LOAD is recorded by PLATFORM-NOTE-IMAGE-LOAD."
   (case op
     (:lisp-build (platform-lisp-build-system (getf args :system)
                                              :force (getf args :force)))
-    (:lisp-generation (platform-image-generation))
+    (:lisp-generation (append (platform-image-generation)
+                              (list :image (image-identity))))
     (:lisp-checkpoint (platform-image-checkpoint))
     (:lisp-stale (platform-image-stale-files))
     (otherwise (error "未知的自举查询：~s" op))))

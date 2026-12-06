@@ -517,6 +517,15 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     从冷 image 重建的有序配方（`:truncated` 为真时配方不完整，要重启重建）。
     `eval` 的 `:replay-session` 让 child 先重放本对话的成功条目（只支持 workspace，
     默认最近 20 条），再求值目标；child 的定义/结果不会带回主 image。
+  - **image 自证（U0/U1/U2）**：`lisp-eval` / `lisp-load-*` / `lisp-source` /
+    `eval` / `run-test` 的结果都带同一份 `IMAGE-IDENTITY`（`:boot-mode` /
+    `:image-id` / `:root` / `:profile` / `:load-generation` /
+    `:mutation-generation` / `:drift` / `:suspect`），首行统一
+    `ok load=N mut=N drift=... suspect=... core=...`。`lisp-compile` 和定义类 eval
+    会 bump mutation；任何 eval 置 drift，timeout/cancel/半装置 sticky suspect。
+    `lisp-checkpoint` 是 `:kind :load-recipe`（不恢复 definitions/globals/buffers）。
+    `revert-last-turn` 只回滚源码/缓冲区，并明确说镜像是否要 reload/restart；
+    `:reload t` 先按顶层白名单预检，结构改动整体拒绝，不半装。
   - **image 测试**：`run-test {mode:"image"}` 先通过记录过的 `load-system` 装
     `eikonal.test`（generation/checkpoint 可见），再在 image 内跑 `run-all`，返回
     计数、失败名和有界输出（不再把 382 行通过行塞进工具结果）。

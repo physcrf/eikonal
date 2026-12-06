@@ -162,7 +162,11 @@ is the truth, the core is a cache."
 
 (defun %eval-result-from-child (plist form source start profile)
   (let ((image (copy-list (or (getf plist :image) '()))))
-    (setf (getf image :profile) profile)
+    ;; U0: the child's identity is its own; PROFILE here is the workspace/core
+    ;; target, not how to label the image.  Keep both, but never call a child
+    ;; image :LIVE.
+    (setf (getf image :profile) :child
+          (getf image :target-profile) profile)
     (%make-eval-result
    :status (or (getf plist :status) :failed)
    :values nil

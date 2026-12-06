@@ -386,14 +386,28 @@
                       :undo-group nil
                       :agent-callable :no)
     ()
-  "Copy the last chat turn's source snapshots back to disk (B6).
+  "Copy the last chat turn's source snapshots back to disk (B6/U2).
 
 Only files edited through LISP-SOURCE-REPLACE-FORM during that turn are covered;
-package installs/config files are not yet.  Open buffers may still hold the old
-text — reopen or revert them after this."
-  (let ((count (%revert-last-turn :frame eikonal.clim:*application-frame*)))
-    (display-message "回滚了上一回合的 ~d 个源文件（打开的缓冲区需重开/还原）" count)
-    count))
+package installs/config files are not yet.  This restores SOURCE and open
+buffers; it is not an image rollback.  Definitions loaded from the restored
+files stay live until a reload or a restart, and the answer says which
+(:RELOADED / :RELOAD-REQUIRED / :RESTART-REQUIRED / :NO-IMAGE-CHANGE).
+Use M-x revert-last-turn-reload to restore and reinstall the definitions."
+  (let ((result (%revert-last-turn :frame eikonal.clim:*application-frame*)))
+    (display-message
+     (case (getf result :image)
+       (:reloaded "回滚了上一回合的 ~d 个源文件，并重装了定义（image 已跟上）")
+       (:restart-required
+        "回滚了上一回合的 ~d 个源文件；重装遇到结构改动，需要重启 image：~a")
+       (:reload-required
+        "回滚了上一回合的 ~d 个源文件；image 里的定义还在（受影响 ~a 个），用 reload t 或重启")
+       (t "回滚了上一回合的 ~d 个源文件（image 未受影响）"))
+     (getf result :restored)
+     (if (eq (getf result :image) :reload-required)
+         (getf result :affected)
+         (getf result :reason)))
+    result))
 
 (define-user-command (repair-stale-turns
                       :name "Repair stale chat turns"

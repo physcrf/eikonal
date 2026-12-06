@@ -33,6 +33,32 @@
           :message (princ-to-string condition)
           :code "EVAL_FAILED")))
 
+(defun child-image (profile)
+  "U0 image identity for a child that did not load eikonal.editor.
+
+A bare :CORE child has no IMAGE-IDENTITY; answer the same field names so a
+parent result always has boot/load/mut/drift to read.  A workspace child gets
+the real identity from %EVAL-IMAGE and this is not used."
+  (list :boot-mode :source
+        :image-id "child-image"
+        :root nil
+        :profile profile
+        :target-profile profile
+        :source-hash :unknown
+        :core-exists-p nil
+        :core-stale-p :unknown
+        :core-stale-reason "bare child has no checkout identity"
+        :load-generation 0
+        :mutation-generation 1
+        :drift :evals
+        :suspect nil
+        :recipe-truncated-p nil
+        :loaded nil
+        :generation 0
+        :cold-p nil
+        :loaded-systems nil
+        :loaded-files nil))
+
 ;;; RP1 A2: the bare :CORE child has no eikonal.editor, so it carries its own
 ;;; structured frames/restarts instead of borrowing EVAL-BACKTRACE.
 
@@ -202,8 +228,7 @@ a replay failure, not an image crash."
         :restarts nil
         :backtrace nil
         :warnings nil
-        :image (list :generation 0 :core-id nil :source-hash nil
-                     :stale nil :profile :workspace :loaded-systems nil)
+        :image (child-image :child)
         :duration-ms 0
         :source :child
         :replay replay))
@@ -220,7 +245,13 @@ a replay failure, not an image crash."
     (when (eq profile :workspace)
       (load (merge-pathnames "child-bootstrap.lisp" *load-truename*))
       (handler-bind ((warning #'muffle-warning))
-        (ql:quickload "eikonal.editor" :silent t)))
+        (ql:quickload "eikonal.editor" :silent t))
+      ;; U0: this process is a child image, not the editor.  The flag lives in
+      ;; eikonal.editor.base so %EVAL-IMAGE labels its result correctly.
+      (let* ((base (find-package '#:eikonal.editor.base))
+             (symbol (and base (find-symbol "*PLATFORM-IMAGE-PROFILE*" base))))
+        (when (and symbol (boundp symbol))
+          (setf (symbol-value symbol) :child))))
     ;; Resolve the package only after the workspace exists; a fresh child has
     ;; no EIKONAL.* packages before QUICKLOAD.
     (let* ((target-package (or (find-package package-name) *package*))
@@ -272,8 +303,7 @@ a replay failure, not an image crash."
              :restarts nil
              :backtrace (child-backtrace)
              :warnings nil
-             :image (list :generation 0 :core-id nil :source-hash nil
-                          :stale nil :profile :core :loaded-systems nil)
+             :image (child-image :child)
              :duration-ms 0
              :source :child)))))
 (sb-ext:quit :unix-status 0)

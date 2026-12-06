@@ -652,7 +652,8 @@ marker so revert can remove it again."
   (setf *source-checkpoint-armed-p* t)
   (incf *source-checkpoint-generation*)
   ;; B6: package/config changes in this turn share the same generation.
-  (let ((hook (find-symbol "*PACKAGE-CHANGE-HOOK*" "EIKONAL.PACKAGE")))
+  (let* ((package (find-package "EIKONAL.PACKAGE"))
+         (hook (and package (find-symbol "*PACKAGE-CHANGE-HOOK*" package))))
     (when hook
       (setf (symbol-value hook) #'record-package-checkpoint)))
   ;; Keep only the newest LIMIT generations.
@@ -736,8 +737,23 @@ marker so revert can remove it again."
                     (doc:document-clear-undo-history buffer))
                   (incf count)))))))))
 
-(defun %revert-last-turn (&key frame)
-  "Copy the newest checkpoint generation's snapshots back; answer how many files."
+(defun %revert-last-turn (&key frame (reload nil))
+  "Copy the newest checkpoint generation's snapshots back; report the image.
+
+U2: restoring source files is not an image rollback.  This function now says so
+in its return value:
+
+  (:restored N :refreshed R :image :reloaded|:reload-required|:restart-required|
+                                             :no-image-change
+   :reason <string> :image-identity IDENTITY
+   [:reloaded-files ...] [:failed-file ...])
+
+The default (RELOAD NIL) restores files/buffers and reports :RELOAD-REQUIRED
+when one of them is recorded as loaded into this image (its definitions are
+still live, so behavior remains new until a reload or a restart).  RELOAD T
+first checks every affected file against the same top-level whitelist, then
+loads them; a structural change stops before any file is loaded and reports
+:RESTART-REQUIRED instead of half-installing."
   (let* ((root (%source-checkpoint-root))
          (dirs (ignore-errors
                  (sort (remove-if-not
@@ -746,9 +762,12 @@ marker so revert can remove it again."
                         (uiop:subdirectories root))
                        #'string> :key #'namestring))))
     (if (null dirs)
-        0
+        (list :restored 0
+              :refreshed 0
+              :image :no-image-change
+              :reason "没有可回滚的回合"
+              :image-identity (image-identity))
         (let ((dir (first dirs))
-              (count 0)
               (paths '()))
           (dolist (path-file (ignore-errors (directory (merge-pathnames "*.path" dir))))
             (let* ((base (pathname-name path-file))
@@ -760,13 +779,103 @@ marker so revert can remove it again."
                   (eikonal.file-io:call-with-atomic-output-file
                    original
                    (lambda (out) (write-string text out)))
-                  (push original paths)
-                  (incf count)))))
+                  (push original paths)))))
           ;; Restore packages before deleting the generation directory.
           (%restore-package-checkpoint
            (parse-integer (car (last (pathname-directory dir)))))
           (ignore-errors (uiop:delete-directory-tree dir :validate t))
-          (values count (%refresh-reverted-buffers (nreverse paths) frame))))))
+          (let* ((paths (nreverse paths))
+                 (count (length paths))
+                 (refreshed (%refresh-reverted-buffers paths frame))
+                 (identity (image-identity))
+                 (loaded (platform-image-loaded-file-names))
+                 (affected
+                   (remove-if-not
+                    (lambda (path)
+                      (let ((truename (ignore-errors
+                                        (uiop:probe-file*
+                                         (uiop:parse-native-namestring path)))))
+                        (and truename
+                             (member (namestring truename) loaded :test #'equal))))
+                    paths)))
+            (cond
+              ((null paths)
+               (list :restored 0
+                     :refreshed refreshed
+                     :image :no-image-change
+                     :reason "这一回合只恢复了包/配置，没有源文件"
+                     :image-identity identity))
+              ((null affected)
+               (list :restored count
+                     :refreshed refreshed
+                     :image :no-image-change
+                     :reason "源文件已恢复；这些文件没有装进当前 image"
+                     :image-identity identity))
+              ((not reload)
+               (platform-note-image-drift :reverted)
+               (list :restored count
+                     :refreshed refreshed
+                     :image :reload-required
+                     :affected (length affected)
+                     :reason (format nil "源文件已恢复；~d 个文件的定义仍在 image 里，重载或重启后才回到旧行为"
+                                      (length affected))
+                     :image-identity (image-identity)))
+              (t
+               ;; Check every affected file before evaluating any: a
+               ;; structural form must refuse the whole reload, not leave the
+               ;; first files installed and the rest not.
+               (let ((problem nil))
+                 (handler-case
+                     (dolist (path affected)
+                       (%load-file-check-source path))
+                   (load-restart-required (condition)
+                     (setf problem (princ-to-string condition)))
+                   (error (condition)
+                     (setf problem (princ-to-string condition))))
+                 (if problem
+                     (progn
+                       (platform-note-image-drift :reverted)
+                       (list :restored count
+                             :refreshed refreshed
+                             :image :restart-required
+                             :affected (length affected)
+                             :reason problem
+                             :image-identity (image-identity)))
+                     (let ((reloaded '())
+                           (failed nil))
+                       (dolist (path affected)
+                         (handler-case
+                             (progn
+                               (%load-file-into-image path :require-repo t)
+                               (push path reloaded))
+                           (load-restart-required (condition)
+                             (setf failed (list :path path
+                                                :reason (princ-to-string condition)))
+                             (return))
+                           (error (condition)
+                             (setf failed (list :path path
+                                                :reason (princ-to-string condition)))
+                             (return))))
+                       ;; The image now has the old file contents back; say
+                       ;; :reverted even though the loads also bumped :loads.
+                       (platform-note-image-drift :reverted)
+                       (if failed
+                           (list :restored count
+                                 :refreshed refreshed
+                                 :image :restart-required
+                                 :affected (length affected)
+                                 :reloaded-files (nreverse reloaded)
+                                 :failed-file failed
+                                 :reason (getf failed :reason)
+                                 :image-identity (image-identity))
+                           (list :restored count
+                                 :refreshed refreshed
+                                 :image :reloaded
+                                 :affected (length affected)
+                                 :reloaded-files (nreverse reloaded)
+                                 :reason (format nil "源文件已恢复，并重装了 ~d 个文件"
+                                                  (length reloaded))
+                                 :image-identity (image-identity)))))))))))))
 
 (defun %source-save-and-load (target save load frame &key form-text form-package)
   "Save TARGET (a buffer) and optionally load it; answer the save/load plist.
@@ -824,7 +933,8 @@ which is classified by type, not by message text."
           :save-error save-error
           :load-status load-status
           :load load-result
-          :load-error load-error)))
+          :load-error load-error
+          :image (image-identity))))
 
 (defun lisp-source-replace-form (designator new-text
                                  &key index-number name revision dry-run frame

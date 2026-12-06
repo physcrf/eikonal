@@ -5,6 +5,35 @@
 
 ## 未发布
 
+- **U0/U1/U2：image 自证闭环（2026-12-06，P0）**：
+  - **U0 身份/出处**：新增 `IMAGE-IDENTITY`（`platform-self.lisp`），一份 plist 给出
+    `:boot-mode` / `:image-id` / `:root` / `:profile` / `:load-generation` /
+    `:mutation-generation` / `:drift` / `:suspect` / `:core-exists-p` /
+    `:core-stale-p` / `:loaded`；`%EVAL-IMAGE` 不再返回三个 NIL 占位，也不再把文件
+    路径和系统名混在一起（旧 key `:generation` / `:loaded-systems` 保留一周期）。
+    `IMAGE-STATUS` 同时给 `:stale`（core 对源码，旧义）与 `:image-drift`（镜像是否
+    偏离源码，新义），并把全树内容哈希缓存给 eval 结果用。`lisp-eval` /
+    `lisp-load-*` / `lisp-source replace-form` / `eval` / `run-test` 的结果首行统一为
+    `ok load=N mut=N drift=... suspect=... core=...`。
+  - **U1 变更入账**：新增 `*PLATFORM-IMAGE-MUTATION-GENERATION*`、`drift` 与
+    sticky `suspect`。`lisp-compile` 和定义类 eval 现在 bump mutation（此前
+    generation 仍是 0）；任何 live eval 置 `drift :evals`，replay 置 `:replay`，
+    image 测试置 `:tests`；`EVAL_TIMEOUT` / `EVAL_CANCELLED` /
+    `RUNTIME_LOAD_FILE_PARTIAL` 置 suspect，重启才清。`lisp-checkpoint` 输出
+    `:kind :load-recipe` 与 `:restores (:definitions nil :globals nil :buffers nil)`，
+    `lisp-generation` 文本改成分开解释 load/mutation/drift。
+  - **U2 撤销回到世界**：`%revert-last-turn` 返回
+    `(:restored N :refreshed R :image :reloaded|:reload-required|:restart-required|:no-image-change ...)`。
+    默认只恢复源码/缓冲区，受影响文件仍在 image 里时明确 `:reload-required`；
+    `:reload t` 先用同一顶层白名单预检，再重装，结构改动整体拒绝为
+    `:restart-required`，不半装。`revert-last-turn` 命令文案同步；顺带修
+    `begin-source-checkpoint-turn` 在未加载 `eikonal.package` 时 `find-symbol`
+    报 `PACKAGE-DOES-NOT-EXIST` 的问题。
+  - 验证：`dev/probes/check-image-drift.lisp` 45/0；`check-image-revert.lisp`
+    18/0；`check-image-repro.lisp` 15/0；`check-source-checkpoint.lisp` 6/0；
+    `check-source-checkpoint-buffer.lisp` 7/0；`check-package-checkpoint.lisp` 2/0。
+    未跑：真窗口人工试用；U3–U8 未开工（见 `documentation/tasks/U-image-chain-closure.md`）。
+
 - **动作空间真的裁工具面（2026-12-06，P0）**：`EIKONAL_CHAT_MODE=editor-act` 的
   chat agent 仍看到全部 44 个工具，包含 `lisp-eval` / `lisp-load` / `lisp-source` /
   `run-test`；实测一次会话里 `lisp-eval` 成功执行 14 次（`editor-act` 的 allow-list

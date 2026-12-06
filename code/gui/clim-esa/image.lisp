@@ -108,30 +108,62 @@ fast enough to call from IMAGE-STATUS.
         (read in nil nil)))))
 
 (defun image-status ()
-  "Compare the dumped core with the current source tree.
+  "Compare the dumped core with the current source tree and describe this image.
 
-Answers a plist: core path, metadata, current git head/source hash, stale flag
-and the live image generation.  STALE is conservative: missing metadata or a
-hash mismatch means the core must be rebuilt."
+Answers a plist: core path, metadata, current git head/source hash, the OLD
+:STALE flag (core vs source; kept for the boot precheck), and the U0 identity
+fields (:BOOT-MODE :IMAGE-ID :LOAD-GENERATION :MUTATION-GENERATION :DRIFT
+:SUSPECT :CORE-EXISTS-P :CORE-STALE-P :CORE-STALE-REASON).
+
+:STALE and :IMAGE-DRIFT are different questions and must not be mixed:
+:STALE is \"should the core be rebuilt\", :IMAGE-DRIFT is \"has this live image
+evaluated/loaded/replayed/reverted anything since boot\".  A core can be fresh
+while the image is not.  The expensive whole-tree hash is computed here and
+cached for eval results (PLATFORM-NOTE-IMAGE-SOURCE-HASH)."
   (let* ((core (%image-core-path))
          (meta (read-core-metadata))
          (head (%image-git '("rev-parse" "HEAD")))
          (source-hash (%image-source-hash))
-         (generation (base:with-optional-value (platform-image-generation))))
-    (list :core (namestring core)
-          :core-exists (not (null (probe-file core)))
-          :meta-path (namestring (%image-meta-path))
-          :built-at (getf meta :built-at)
-          :core-head (getf meta :git-head)
-          :core-dirty (getf meta :dirty)
-          :core-source-hash (getf meta :source-hash)
-          :current-head head
-          :current-source-hash source-hash
-          ;; HEAD 只作为信息保留：同一份源码在提交前后内容哈希相同，
-          ;; 不应因为 commit 就让核心失效。
-          :stale (or (null meta)
-                     (not (equal (getf meta :source-hash) source-hash)))
-          :generation (getf generation :generation))))
+         (identity (image-identity)))
+    ;; Cache for cheap eval-result identities; unchanged by an eval.
+    (platform-note-image-source-hash source-hash)
+    (let* ((core-exists (not (null (probe-file core))))
+           (stale (or (null meta)
+                      (not (equal (getf meta :source-hash) source-hash))))
+           (reason (cond ((not core-exists) "core 不存在")
+                         ((null meta) "core 没有元数据")
+                         (t (unless (equal (getf meta :source-hash) source-hash)
+                              "core 的源码内容哈希与工作树不同")))))
+      (list :core (namestring core)
+            :core-exists core-exists
+            :core-exists-p core-exists
+            :core-stale-p stale
+            :core-stale-reason reason
+            :meta-path (namestring (%image-meta-path))
+            :built-at (getf meta :built-at)
+            :core-head (getf meta :git-head)
+            :core-dirty (getf meta :dirty)
+            :core-source-hash (getf meta :source-hash)
+            :current-head head
+            :current-source-hash source-hash
+            :source-hash source-hash
+            ;; HEAD 只作为信息保留：同一份源码在提交前后内容哈希相同，
+            ;; 不应因为 commit 就让核心失效。
+            :stale stale
+            :boot-mode (getf identity :boot-mode)
+            :image-id (getf identity :image-id)
+            :root (getf identity :root)
+            :profile (getf identity :profile)
+            :load-generation (getf identity :load-generation)
+            :mutation-generation (getf identity :mutation-generation)
+            :image-drift (getf identity :drift)
+            :suspect (getf identity :suspect)
+            :recipe-truncated-p (getf identity :recipe-truncated-p)
+            :loaded (getf identity :loaded)
+            ;; Deprecated one cycle.
+            :generation (getf identity :load-generation)
+            :loaded-systems (getf identity :loaded-systems)
+            :loaded-files (getf identity :loaded-files)))))
 
 (defun image-status-plist ()
   "IMAGE-STATUS as a plist; the wire shape agent tools consume."

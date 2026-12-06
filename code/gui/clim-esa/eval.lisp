@@ -644,17 +644,39 @@ happened instead of flattening it to one string."))
   (round (* 1000 (/ (get-internal-real-time) internal-time-units-per-second))))
 
 (defun %eval-image ()
-  "The image identity an agent needs: generation plus the profile it is looking at."
-  (let* ((generation (base:with-optional-value (platform-image-generation)))
-         (loads (getf generation :loads)))
-    (list :generation (or (getf generation :generation) 0)
-          :core-id nil
-          :source-hash nil
-          :stale nil
-          :profile :live
-          :loaded-systems (loop for load in loads
-                                for name = (getf load :name)
-                                when name collect name))))
+  "The image identity an agent needs: boot mode, counters, drift and suspect.
+
+U0: this used to return one generation number plus three NIL placeholders and
+a list that mixed file paths with system names.  IMAGE-IDENTITY is now the one
+source; it is cheap (no whole-tree hash), so every result can carry it."
+  (or (base:with-optional-value (image-identity))
+      ;; Old core / very early boot: still answer a stable shape.
+      (let* ((generation (base:with-optional-value (platform-image-generation)))
+             (loads (and generation (getf generation :loads))))
+        (list :boot-mode :unknown
+              :image-id "unknown"
+              :root nil
+              :profile :live
+              :source-hash :unknown
+              :core-exists-p nil
+              :core-stale-p :unknown
+              :core-stale-reason "image-identity 不可用"
+              :load-generation (or (getf generation :generation) 0)
+              :mutation-generation 0
+              :drift :unknown
+              :suspect nil
+              :recipe-truncated-p nil
+              :loaded (loop for load in loads
+                            collect (list :kind (getf load :kind)
+                                          :name (getf load :name)))
+              :generation (or (getf generation :generation) 0)
+              :cold-p (zerop (or (getf generation :generation) 0))
+              :loaded-systems (loop for load in loads
+                                    when (eq (getf load :kind) :system)
+                                      collect (getf load :name))
+              :loaded-files (loop for load in loads
+                                  when (eq (getf load :kind) :file)
+                                    collect (getf load :name))))))
 
 (defun %eval-printed (values)
   (if (null values)
@@ -882,6 +904,72 @@ A frame probe is meant to answer buffer/CLIM questions in seconds; long work
 belongs on :WORKER, :CHILD, or a separate process."
   )
 
+;;; U1: mutation accounting.
+;;;
+;;; A load is a recorded file/system event; an eval that defines something is a
+;;; live mutation with no file to reload from.  Keeping the two counters apart
+;;; is what lets IMAGE-IDENTITY say "load 1, mutation 1" instead of pretending
+;;; the image still matches the source tree.
+
+(defparameter +eval-mutation-operators+
+  '("DEFUN" "DEFMETHOD" "DEFMACRO" "DEFGENERIC" "DEFVAR" "DEFPARAMETER"
+    "DEFCONSTANT" "DEFCLASS" "DEFSTRUCT" "DEFINE-CONDITION" "DEFTYPE"
+    "DEFINE-SYMBOL-MACRO" "DECLAIM")
+  "Top-level operators counted as live definition/state mutations.
+
+This is the conservative, static half of the answer: an eval can always mutate
+through a function call, so ANY eval also sets DRIFT :EVALS.  The list only
+decides whether MUTATION-GENERATION also moves and under which name.")
+
+(defun %eval-mutation-name (form)
+  "Definition name FORM defines, or NIL when FORM is not a definition form."
+  (when (and (consp form) (symbolp (car form)))
+    (when (member (symbol-name (car form)) +eval-mutation-operators+
+                  :test #'string=)
+      (let ((name (second form)))
+        (cond ((symbolp name) (symbol-name name))
+              ((and (consp name) (symbolp (car name)))
+               (symbol-name (car name)))
+              (t (symbol-name (car form))))))))
+
+(defun %eval-note-image-mutation (form result source thread)
+  "Account FORM's effect on the live image (never on a :CHILD parent result).
+
+Sets SUSPECT for timeout/cancel/partial load, bumps the mutation generation
+for definition forms, and sets DRIFT for every live eval.  Child evals keep
+their own image identity; the parent image did not change."
+  (unless (eq thread :child)
+    (let ((condition (eval-result-condition result)))
+      (when condition
+        (cond
+          ((typep condition 'eval-timeout)
+           (platform-note-image-suspect
+            "EVAL_TIMEOUT：求值被中断，镜像可能停在半完成状态"))
+          ((typep condition 'eval-cancelled)
+           (platform-note-image-suspect
+            "EVAL_CANCELLED：求值被取消，镜像可能停在半完成状态"))
+          ((search "RUNTIME_LOAD_FILE_PARTIAL" (princ-to-string condition))
+           (platform-note-image-suspect
+            "RUNTIME_LOAD_FILE_PARTIAL：文件装到一半失败，镜像已不一致"))))
+      (let ((name (and (eq (eval-result-status result) :ok)
+                       (%eval-mutation-name form))))
+        (cond
+          ((and (eq source :replay) name)
+           (platform-note-image-mutation :eval name)
+           (platform-note-image-drift :replay))
+          ((eq source :replay)
+           (platform-note-image-drift :replay))
+          ((eq source :test)
+           (platform-note-image-drift :tests))
+          (name
+           (platform-note-image-mutation :eval name))
+          (t
+           (platform-note-image-drift :evals))))
+      ;; The result should show the image as it is *after* this eval: a
+      ;; definition result that still said mut=0 would repeat the old lie.
+      (setf (eval-result-image result) (%eval-image))))
+  result)
+
 (defun eval-form (form &key (source :tool) (caller :human) (package *package*)
                             (thread nil) (policy :live) (timeout 15)
                             (approval :none) (restart nil) (check nil)
@@ -899,8 +987,9 @@ never falls back to the live image: child failure is a failed result."
         ;; 卡在 minibuffer 上等一个按键。
         (*eval-debugger-p* (and (not (eq caller :agent)) *eval-debugger-p*)))
    (let ((thread (or thread :worker)))
-    (restart-case
-        (case thread
+    (let ((result
+            (restart-case
+                (case thread
       (:worker
        ;; B4：:WORKER 不再裸 eval。人的 eval 仍在本进程的 worker 线程里跑，但旁边
        ;; 有一个 watchdog；到点就 interrupt 这条线程，让 form unwound 成
@@ -1025,7 +1114,9 @@ never falls back to the live image: child failure is a failed result."
       (:abort-eval ()
         :report "取消这次 eval"
         (%eval-failure (make-condition 'eval-denied :reason "aborted by restart")
-                       :form form :source source))))))
+                       :form form :source source)))))
+      (%eval-note-image-mutation form result source thread)
+      result))))
 
 (defun eval-string (string &key (source :tool) (caller :human)
                                (package *package*) (readtable *readtable*)

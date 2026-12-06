@@ -42,17 +42,22 @@
          (write-text a "(defun a () :new)\n")
          (write-text b "(defun b () :new)\n")
          (eikonal.editor.base::end-source-checkpoint-turn)
-         (let ((count (eikonal.editor.base::%revert-last-turn)))
+         (let* ((result (eikonal.editor.base::%revert-last-turn))
+                (count (getf result :restored)))
            (check "回滚了两个文件" (= 2 count))
+           (check "回滚报告 image 状态"
+                  (member (getf result :image)
+                          '(:no-image-change :reload-required :reloaded)
+                          :test #'eq))
            (check "a 恢复旧内容" (search ":old" (read-text a)))
            (check "b 恢复旧内容" (search ":old" (read-text b))))
          ;; 没有新回合时不再重复回滚。
          (check "第二次回滚为 0"
-                (zerop (eikonal.editor.base::%revert-last-turn)))
+                (zerop (getf (eikonal.editor.base::%revert-last-turn) :restored)))
          ;; disarm 后的记录被忽略。
          (eikonal.editor.base::record-source-checkpoint a)
          (check "未 armed 的记录被忽略"
-                (zerop (eikonal.editor.base::%revert-last-turn))))
+                (zerop (getf (eikonal.editor.base::%revert-last-turn) :restored))))
     (ignore-errors (uiop:delete-directory-tree dir :validate t))))
 
 (format t "~&@@@ B6-SOURCE-CHECKPOINT checks=~d failures=~d~%" *checks* *failures*)

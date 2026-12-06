@@ -1,6 +1,6 @@
 # U · image 链路：自证、写锁与撤销闭合（design）
 
-> 状态：**design**（2026-12-06；U0–U8 全部未开工）。
+> 状态：**in-progress**（2026-12-06；U0/U1/U2 已落地并提交，U3–U8 未开工）。
 > 来源：2026-12-06 对 eikonal 活镜像/自开发链路的评审（「Lisp 大师 + 工程师」两个视角）。
 > **本文的 image 指活镜像（Lisp image），不是图片子系统**；图片子系统见
 > [../image.md](../image.md) 与 `eikonal.eikon/image/`。
@@ -359,5 +359,52 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
 
 ## 8. 结果
 
-**未开工（2026-12-06）。** 开窗后按切片补：改了哪些文件、跑过哪些命令、数字、
-未跑/遗留。
+### U0/U1/U2（2026-12-06，同一窗口）
+
+改了哪些文件：
+
+- `code/gui/clim-esa/platform-self.lisp`：新增 `IMAGE-IDENTITY`、mutation/drift/
+  suspect 计数与 `platform-note-image-{load,drift,mutation,suspect}`、
+  `platform-image-state`、source-hash 缓存、loaded-file 名单；
+  `platform-image-checkpoint` 加 `:kind :load-recipe` 与 `:restores`。
+- `code/gui/clim-esa/image.lisp`：`IMAGE-STATUS` 同时给旧 `:stale`（core 对源码）
+  与 `:image-drift`，并把全树哈希缓存给 eval 结果。
+- `code/gui/clim-esa/eval.lisp`：`%EVAL-IMAGE` 改走 `IMAGE-IDENTITY`；定义类 eval
+  bump mutation、任何 live eval 置 drift、timeout/cancel/partial 置 suspect；
+  eval 结果在记账后刷新 image 字段。
+- `code/gui/clim-esa/platform-write.lisp`：`lisp-compile` 记 mutation；load-system/
+  load-file/replace-form 结果带 `:image`；image 测试置 `drift :tests`。
+- `code/gui/clim-esa/eval-agent.lisp`：`%revert-last-turn` 返回 image 状态；
+  `:reload t` 预检 + 重装；结构改动整体 `:restart-required`；修
+  `begin-source-checkpoint-turn` 的 `PACKAGE-DOES-NOT-EXIST`。
+- `code/gui/clim-esa/eval-commands.lisp`：`revert-last-turn` 命令文案跟返回值。
+- `code/gui/clim-esa/eval-child.lisp`、`dev/eval-child.lisp`：child 结果标
+  `:profile :child` / `:target-profile`，bare core child 也有稳定 identity 形状。
+- `code/chat/harness/harness-tool-registration-{inspect,platform}.lisp`：
+  eval/load/source/run-test/compile 首行统一 image 摘要；`lisp-generation`、
+  `lisp-checkpoint` 文案改写。
+- `dev/probes/check-image-drift.lisp`、`dev/probes/check-image-revert.lisp`（新建）；
+  `check-source-checkpoint*.lisp` 适配新返回形状。
+
+跑过的命令与数字：
+
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：`BUILD-OK`；最后一次 `BUILD-WARNINGS: 0 own
+  compile`（中间一次 1 own 来自既有 `debug-report.lisp` 重编译）。
+- `dev/probes/check-image-drift.lisp`：45 检查 / 0 失败（identity 形状、
+  arithmetic 不 bump mutation、defun/compile bump、checkpoint recipe、timeout
+  suspect sticky、replay drift）。
+- `dev/probes/check-image-revert.lisp`：18/0（未装载→`:no-image-change`；默认
+  revert→`:reload-required` 且行为仍新；`:reload t`→`:reloaded` 行为回旧；结构
+  改动→`:restart-required` 且不半装）。
+- `dev/probes/check-image-repro.lisp`：15/0；`check-source-checkpoint.lisp` 6/0；
+  `check-source-checkpoint-buffer.lisp` 7/0；`check-package-checkpoint.lisp` 2/0。
+
+未跑 / 遗留：
+
+- 没在真窗口里用 `M-x revert-last-turn`；`make smoke` / `make test` 未跑（本片不碰
+  document/typesetting 数据层，探针已覆盖）。
+- `source-hash` 缓存只在 `IMAGE-STATUS` 后可用；第一次 eval 前是 `:unknown`，
+  这是 U0 的刻意取舍（不逐次跑全树 hash）。
+- `:core-stale-p` 在 hash 未算前是 `:unknown`，U5 会把 core/image/files 三个
+  stale 字段彻底拆开。
+- U3–U8 未开工。

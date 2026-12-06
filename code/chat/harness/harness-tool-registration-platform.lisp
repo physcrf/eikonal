@@ -85,6 +85,7 @@ replay: lisp-session-replay (re-runs successful forms; dry-run available)"
                 (getf row :start) (getf row :end))
         (format out "~a" (or (getf row :diff) "")))
       (with-output-to-string (out)
+        (format out "~a~%" (%image-identity-line row))
         (format out "已替换 [~a] ~a（revision ~a → ~a，撤销条目 ~a）。~%"
                 (getf row :index) (getf row :name)
                 (getf row :revision-before) (getf row :revision-after)
@@ -130,8 +131,15 @@ replay: lisp-session-replay (re-runs successful forms; dry-run available)"
 
 (defun %lisp-checkpoint-text (row)
   (with-output-to-string (out)
-    (format out "第 ~a 代~:[（装过东西）~;（冷启动）~]~@[，配方不完整（早期装载已丢）~]~%"
-            (getf row :generation) (getf row :cold-p) (getf row :truncated))
+    (format out "~a~%" (%image-identity-line row))
+    (format out "第 ~a 代（load）~:[（装过东西）~;（冷启动）~]~@[，配方不完整（早期装载已丢）~]；~
+live mutation ~a 次（不在配方里）~%"
+            (getf row :generation) (getf row :cold-p) (getf row :truncated)
+            (or (getf row :mutation-generation) 0))
+    (format out "这是 load recipe，不是快照：restores definitions=~a globals=~a buffers=~a~%"
+            (getf (getf row :restores) :definitions)
+            (getf (getf row :restores) :globals)
+            (getf (getf row :restores) :buffers))
     (format out "重建配方（从冷 image 按序 load）：~%")
     (dolist (step (getf row :recipe))
       (format out "  ~a ~a~%" (getf step :kind) (getf step :name)))
@@ -184,8 +192,7 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
                       (let ((*print-circle* t)
                             (*print-length* 50)
                             (*print-level* 10))
-                        (format out "~a~%"
-                                (if (eq (getf row :status) :ok) "ok" "failed"))
+                        (format out "~a~%" (%image-identity-line row))
                         (prin1 row out)))))))
 (eval-batch-tool)
 ;;; AS1 session tools: the helpers live before %EDITOR-TOOL-GROUP-4, because a
@@ -278,8 +285,10 @@ skipped.  Use dry-run to see what would run.")
             (let ((row (%platform-query :lisp-load-system
                                         (list :system (%editor-arg args "system"))
                                         exec)))
-              (list "text" (format nil "已加载 ~a~@[ (~a)~]"
-                                   (getf row :system) (getf row :version))))))
+              (list "text" (format nil "~a~%已加载 ~a~@[ (~a)~]，现在第 ~a 代"
+                                   (%image-identity-line row)
+                                   (getf row :system) (getf row :version)
+                                   (getf row :generation))))))
 (%editor-tool
           "lisp-load-file"
           (format nil "Load one eikonal source file into this image (auto-approved; ~
@@ -304,22 +313,31 @@ eval-when are refused: those need a restart.")
                                                :thread thread)
                                          exec)))
               (list "text"
-                    (format nil "已装载 ~a：~a 条顶层形式~@[，定义 ~{~a~^, ~}~]，现在第 ~a 代"
+                    (format nil "~a~%已装载 ~a：~a 条顶层形式~@[，定义 ~{~a~^, ~}~]，现在第 ~a 代"
+                            (%image-identity-line row)
                             (getf row :file) (getf row :forms)
                             (getf row :definitions) (getf row :generation))))))
 (%editor-tool
           "lisp-generation"
-          "Show which image generation this process is on. 0 means the image matches the ~
-source tree; every lisp-load op (compile / load-file / load-system) bumps it. Code loaded ~
-into this image never survives a restart."
+          "Show this image's identity: load generation, mutation generation and drift. ~
+LOAD counts load operations (load-file / load-system); MUTATION counts live definition ~
+changes (lisp-compile / definition evals / replay), which have no file to reload from. ~
+DRIFT is why the image is no longer the cold source image (:none :loads :evals :tests ~
+:replay :reverted). 0/0/none is the cold source image; anything else needs a restart to ~
+return to it (there is no in-image rollback)."
           eikonal.harness.util.json:+empty-object+
           (lambda (args exec)
             (declare (ignore args))
             (let ((row (%platform-query :lisp-generation '() exec)))
               (list "text"
-                    (format nil "第 ~a 代~:[（装过东西；重启回到源码那一代）~;（冷启动，和源码一致）~]~@[~%~{  ~a ~a~}~]"
+                    (format nil "~a~%load 第 ~a 代~:[（装过东西；重启回到源码那一代）~;（冷启动）~]，~
+mutation ~a 次，drift ~a~@[，suspect：~a（建议重启）~]~@[~%~{  ~a ~a~}~]"
+                            (%image-identity-line row)
                             (getf row :generation)
                             (getf row :cold-p)
+                            (or (getf row :mutation-generation) 0)
+                            (or (getf row :drift) :none)
+                            (getf (getf row :suspect) :reason)
                             (loop for load in (getf row :loads)
                                   append (list (getf load :kind) (getf load :name))))))))
 
