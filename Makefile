@@ -75,6 +75,25 @@ cover:
 snap-diff:
 	python3 dev/metrics/snap-diff.py "$(BEFORE)" "$(AFTER)" $(SNAP_ARGS)
 
+# T0：固定视觉场景。不是门禁；visuals-diff 逐图调用 snap-diff，默认容差 0.1%。
+SNAP_ARGS ?= --tolerance 2 --max-ratio 0.001
+visuals:
+	./dev/repro-shot -o dev/snapshots/current
+
+visuals-diff:
+	@test -n "$(BEFORE)" -a -n "$(AFTER)" || { echo "用法：make visuals-diff BEFORE=<dir> AFTER=<dir>" >&2; exit 2; }
+	@rc=0; for f in "$(BEFORE)"/*.png; do \
+	  b=$$(basename "$$f"); \
+	  python3 dev/metrics/snap-diff.py "$$f" "$(AFTER)/$$b" $(SNAP_ARGS) || rc=1; \
+	done; exit $$rc
+
+# 显式更新基线；打印 git 状态，绝不自动在提交/CI 里跑。
+visuals-baseline:
+	@test -d dev/snapshots/current || { echo "先跑 make visuals" >&2; exit 2; }
+	mkdir -p dev/snapshots/baseline
+	cp -a dev/snapshots/current/. dev/snapshots/baseline/
+	@echo "=== baseline 已更新（人工确认后提交）"; git status --short dev/snapshots/baseline
+
 # 七个同级包的统一测试入口（手动探针，不是核心回归测试）：逐个跑 make test。
 packages:
 	dev/probes/check-package-repos.sh

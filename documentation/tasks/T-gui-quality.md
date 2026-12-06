@@ -1,6 +1,6 @@
 # T · GUI 质量：视觉系统、字体、错误面与截图证据（design）
 
-> 状态：**design**（2026-12-06；T0–T5 全部未开工）。
+> 状态：**in-progress**（2026-12-06；T0 已落地，T1–T5 未开工）。
 > 来源：2026-12-06 对 eikonal 的一次 GUI/工程评审（「GUI 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片仍按本仓口径落地：检查是探针，不是门禁
 > （[no-gates.md](../no-gates.md)）。队列与窗口规则见 [README.md](README.md)。
@@ -285,5 +285,41 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
 
 ## 8. 结果
 
-**未开工（2026-12-06）。** 开窗后按切片补：改了哪些文件、跑过哪些命令、
-数字、未跑/遗留。
+### T0（2026-12-06，第一个窗口）
+
+改了哪些文件：
+
+- `code/gui/clim-esa/document-surface.lisp`：`DOCUMENT-SURFACE-GUTTER-WIDTH`
+  先 `(typep pane 'document-surface-pane)`；raster stream 没有 line-numbers
+  slot，旧的直接调用让 `repro-shot` 在第一个场景就 `NO-APPLICABLE-METHOD`。
+- `dev/repro-shot.lisp`：修复后 6 个原场景全部出 PNG；新增 T0 的 10 个固定
+  场景（chat-user/code/table/error、doc-heading/math/media/narrow、
+  dark-chat/doc）。场景可返回 `(values document caret-mode themes width)`，
+  支持逐场景换主题和 720px 窄窗；doc 场景用
+  `eikonal.markdown:make-markdown-tree-document` 生成真实树文档。
+- `dev/snapshots/scenes.sexp`（新建）：10 个固定场景的清单。
+- `Makefile`：`visuals`（渲染到 `dev/snapshots/current/`）、`visuals-diff`
+  （逐图 `snap-diff.py`，默认 `--max-ratio 0.001`）、`visuals-baseline`
+  （显式复制到 `dev/snapshots/baseline/`，打印 git 状态）。
+- `.gitignore`：忽略生成的 `dev/snapshots/current/`。
+
+跑过：
+
+- `./dev/repro-shot --list`：16 个场景。
+- `make visuals`：**16 张 PNG，exit 0**（原 6 + T0 的 10）。
+- 连续两次渲染后 `make visuals-diff BEFORE=… AFTER=…`：16 张全部
+  **0 像素差异（0.0000%）**，容差 2 / max-ratio 0.001。
+- 目视检查 `doc-heading` / `chat-code` / `chat-table` / `dark-chat`：标题目前
+  三档视觉上还一样大（T1/T2 要修），代码卡与表头/边框已成形，深色聊天气泡
+  有底色但画布仍是白底（T1/T2 的 token/背景工作）。
+
+未跑 / 遗留：
+
+- 没有故意改 1px 间距来验证 diff 能报（`snap-diff` 本身有 `--max-ratio`，
+  逐图调用已接通；等 T1 真正改 token 时做一次 before/after）。
+- `repro-shot` 仍会打印 `SETF DOCUMENT-SURFACE-ACTION-REGIONS` 的 noted error
+  （raster stream 没有 action region）；它不阻断出图，留给后续和 T4/错误面
+  一起处理。
+- `doc-math` 目前是公式占位（chat/document 管线把 `$...$` 当文本），没有接
+  `eikonal.math` 的 typeset 树；T2 再评估。
+- T1–T5 未开工。

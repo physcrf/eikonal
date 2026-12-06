@@ -70,3 +70,4 @@ __pycache__/
 /dev/metrics/latest.sexp
 /dev/metrics/cover/
 /dev/repro/snapshots/
+/dev/snapshots/current/

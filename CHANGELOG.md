@@ -5,6 +5,16 @@
 
 ## 未发布
 
+- **T0：修好视觉截图并固定 10 个场景（2026-12-06，P2）**：
+  `DOCUMENT-SURFACE-GUTTER-WIDTH` 先判 `document-surface-pane`，raster stream
+  不再因 line-numbers slot 报 `NO-APPLICABLE-METHOD`；`./dev/repro-shot` 6 个原
+  场景恢复出图。新增 chat-user/code/table/error、doc-heading/math/media/narrow、
+  dark-chat/doc 十个固定场景（tree 文档 + 逐场景主题/720px 窄窗）、
+  `dev/snapshots/scenes.sexp`、`make visuals` / `visuals-diff` /
+  `visuals-baseline`。验证：16 张 PNG、exit 0；连续两次渲染 0 像素差
+  （0.0000%，容差 2 / max-ratio 0.001）。未跑：故意 1px 改动的 diff 演示；
+  raster stream 的 action-region noted error 仍在。
+
 - **S0：可重放的 GUI 轨迹（2026-12-06，P1）**：新增 `dev/traces/run.lisp`
   与三条轨迹（块内光标、dired :entry、chats :heading）。runner 开离屏 frame，
   按 `:goto`/`:key`/`:command`/`:call` 驱动命令层，断言 caret path/offset、line、

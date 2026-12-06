@@ -135,7 +135,9 @@ U3 同日落地：live image 一把递归写锁（session → image → bookkeep
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
 S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），
-15/0；不新增 make 目标，`check-cursor-motion` 23/0。U7 同日落地：
+15/0；不新增 make 目标，`check-cursor-motion` 23/0。T0 同日落地：`repro-shot`
+修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
+`visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
 `dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动
 1.63s（`--source` 6.57s），不再恢复一次 core 预检；GUI core 20s spike 正常开窗但
 未接进 run.sh。U8 同日收口：DEFGENERIC/DEFCONSTANT/DECLAIM 的结构改动

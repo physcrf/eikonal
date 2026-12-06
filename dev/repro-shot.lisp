@@ -240,13 +240,91 @@
            :flat t)
           nil))
 
+;;; --- T0: the fixed visual scenes ------------------------------------------
+;;;
+;;; Each new scene returns (VALUES DOCUMENT CARET-MODE THEMES WIDTH); existing
+;;; scenes return two values, so this stays additive.
+
+(defun markdown-scene (text &key (themes '(:eikonal-light)) width)
+  ;; A tree document from the markdown parser: headings/code/table blocks are
+  ;; real document blocks, so the scene tests the typesetter, not a flattened
+  ;; chat transcript.
+  (values (eikonal.markdown:make-markdown-tree-document text)
+          nil themes width))
+
+(defun scenario-chat-user ()
+  (values (eikonal.chat:chat-session-document
+           (session-with '(("user" "帮我把这一段改成中文，并保留原来的列表。")
+                           ("assistant" "可以。第一行是标题，下面两条是列表。")))
+           :flat t)
+          nil '(:eikonal-light :eikonal-chat-dsh) nil))
+
+(defun scenario-chat-code ()
+  (markdown-scene
+   (format nil "这样改：~%~%```lisp~%(defun add (a b)~%  (+ a b))~%```~%~%函数只做加法。")
+   :themes '(:eikonal-light :eikonal-chat-dsh)))
+
+(defun scenario-chat-table ()
+  (markdown-scene
+   (format nil "对比一下：~%~%| 方案 | 延迟 | 代价 |~%|---|---:|---|~%| COW | 99ms | 内存 |~%| gap buffer | ? | 实现 |~%~%还没定。")
+   :themes '(:eikonal-light :eikonal-chat-dsh)))
+
+(defun scenario-chat-error ()
+  (let ((session (session-with '(("user" "保存一下这个文件。")))))
+    (eikonal.chat:chat-append-message
+     session :assistant "保存失败：磁盘只读。原文件没有改动。" :kind :error :error-p t)
+    (values (eikonal.chat:chat-session-document session :flat t)
+            nil '(:eikonal-light :eikonal-chat-dsh) nil)))
+
+(defun scenario-doc-heading ()
+  (markdown-scene
+   (format nil "# 一级标题~%## 二级标题~%### 三级标题~%~%正文第一段，用来比较标题阶梯和段间距。~%~%正文第二段。")))
+
+(defun scenario-doc-math ()
+  ;; The chat/document pipeline here treats $...$ as text; this scene still
+  ;; pins the line height and the surrounding paragraph until math is wired in.
+  (markdown-scene
+   (format nil "行内公式 E = mc² 与 `code` 混排。~%~%display：~%~%    ∫ f(x) dx = F(b) - F(a)~%~%编号 (1) 先占位。")))
+
+(defun scenario-doc-media ()
+  (markdown-scene
+   (format nil "## 图片、表格与代码~%~%图 1：一个占位图片说明。~%~%| 项 | 值 |~%|---|---|~%| 行 | 3 |~%~%```python~%print(\"hello\")~%```")))
+
+(defun scenario-doc-narrow ()
+  (markdown-scene
+   (format nil "# 窄窗中文~%~%这是一段很长的中文，用来检查 720px 下的折行、标点和行高是否稳定。~%~%`inline` 与 E=mc² 混排。")
+   :themes '(:eikonal-light) :width 720))
+
+(defun scenario-dark-chat ()
+  (values (eikonal.chat:chat-session-document
+           (session-with '(("user" "深色下气泡和代码卡还分得开吗？")
+                           ("assistant" "分开。背景和边框是主题数据。")))
+           :flat t)
+          nil '(:eikonal-dark :eikonal-chat-dsh) nil))
+
+(defun scenario-dark-doc ()
+  (markdown-scene
+   (format nil "# 深色标题~%## 二级~%~%正文在深色背景上的对比度。")
+   :themes '(:eikonal-dark)))
+
 (defparameter *scenarios*
   '(("caret" . scenario-caret)
     ("live-block" . scenario-live-block)
     ("tail-blank" . scenario-tail-blank)
     ("fence" . scenario-fence)
     ("bubble-summary" . scenario-bubble-summary)
-    ("inline-code" . scenario-inline-code))
+    ("inline-code" . scenario-inline-code)
+    ;; T0 的十个固定场景（可加不可减）。
+    ("chat-user" . scenario-chat-user)
+    ("chat-code" . scenario-chat-code)
+    ("chat-table" . scenario-chat-table)
+    ("chat-error" . scenario-chat-error)
+    ("doc-heading" . scenario-doc-heading)
+    ("doc-math" . scenario-doc-math)
+    ("doc-media" . scenario-doc-media)
+    ("doc-narrow" . scenario-doc-narrow)
+    ("dark-chat" . scenario-dark-chat)
+    ("dark-doc" . scenario-dark-doc))
   "场景名 -> 函数；函数返回 (values document caret-mode)。")
 
 ;;; ---------------------------------------------------------------------------
@@ -271,13 +349,18 @@
   (let ((written 0))
     (loop for (name . function) in *scenarios*
           when (wanted-p name)
-            do (multiple-value-bind (document caret-mode) (funcall function)
-                 (multiple-value-bind (pattern layout) (render document :caret-mode caret-mode)
-                   (declare (ignore layout))
-                   (when (dump-p) (dump-layout document layout))
-                   (let ((path (save-pattern pattern name)))
-                     (incf written)
-                     (format t "~&@@@ repro-shot: ~a -> ~a~%" name path)))))
+            do (multiple-value-bind (document caret-mode themes width)
+                   (funcall function)
+                 (dolist (theme themes)
+                   (ignore-errors (eikonal.theme:load-theme theme)))
+                 (let ((*width* (or width *width*)))
+                   (multiple-value-bind (pattern layout)
+                       (render document :caret-mode caret-mode)
+                     (declare (ignore layout))
+                     (when (dump-p) (dump-layout document layout))
+                     (let ((path (save-pattern pattern name)))
+                       (incf written)
+                       (format t "~&@@@ repro-shot: ~a -> ~a~%" name path))))))
     (format t "~&@@@ 共 ~d 张，目录 ~a~%" written (namestring *out-dir*))
     (uiop:quit (if (plusp written) 0 2))))
 

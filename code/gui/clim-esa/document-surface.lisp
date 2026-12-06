@@ -326,6 +326,7 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
 (defun document-surface-gutter-width (pane)
   "PANE 左侧行号列现在占多宽；NIL / 未启用 / 非缓冲区文档都是 0。"
   (if (and pane
+           (typep pane 'document-surface-pane)
            (document-surface-line-numbers pane)
            (document-surface-buffer-document-p pane))
       +document-surface-line-number-gutter+
