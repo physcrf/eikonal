@@ -126,7 +126,11 @@ mutation，不再假装 generation 0；timeout/cancel/半装置 sticky suspect�
 `check-package-checkpoint` 2/0；真窗口人工试用未跑。
 U4 同日落地：动作空间在 pre-execute 按真实工具名校验 + visible⊆allowed 子集断言，
 `EIKONAL_AGENT_TRUST=guarded` 把 `lisp-eval` 路由到 child、live load 每次审批；
-`check-action-space-closed` 38/0。详见 [U](tasks/U-image-chain-closure.md) §8。
+`check-action-space-closed` 38/0。
+U3 同日落地：live image 一把递归写锁（session → image → bookkeeping），frame 最多
+等 1s、worker 5s，超时可重试 `IMAGE_BUSY`；`check-image-write-lock` 15/0，
+8 线程 × 20 次 defun 无交错（p50/p95 5ms）。详见
+[U](tasks/U-image-chain-closure.md) §8。
 
 2026-12-01（AS1）：镜像内 agent 的 **eval session + 只读 transcript**——`lisp-eval` /
 `eval-batch` 按对话（`chat:<chat-session-id>`）持久 package，`(in-package ...)`

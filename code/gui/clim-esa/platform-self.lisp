@@ -22,6 +22,79 @@
 (defvar *platform-image-generation* 0
   "冷启动后装进这个 image 的次数。")
 
+;;; U3: one world write lock for live image mutations.
+;;;
+;;; Sessions have their own locks, and bookkeeping has one; without a world lock
+;;; two conversations (or a frame probe next to a worker load) can change the
+;;; same generic/package concurrently and the result is undefined.  The order is
+;;; fixed: session -> image -> bookkeeping.  Never call the frame/display while
+;;; holding this lock.
+;;;
+;;; SBCL mutexes are not recursive, so the owner/depth pair implements recursion
+;;; and lets nested load/eval calls (run-test, revert reload) work.  A waiter
+;;; uses GRAB-MUTEX :TIMEOUT and signals IMAGE-BUSY instead of waiting forever;
+;;; the frame thread in particular must never block without a bound.
+
+(define-condition image-busy (error)
+  ((owner :initarg :owner :initform nil :reader image-busy-owner)
+   (waited :initarg :waited :initform nil :reader image-busy-waited))
+  (:report
+   (lambda (condition stream)
+     (format stream "IMAGE_BUSY: 另一个会话正在写这个 image（~a 秒内没拿到锁，可重试）"
+             (or (image-busy-waited condition) "?"))))
+  (:documentation
+   "Retryable: another thread owns the live-image write lock.  The frame thread
+must answer this instead of waiting without a bound."))
+
+(defparameter *platform-image-write-timeout* 5
+  "Default seconds a live write waits for the world lock before IMAGE-BUSY.")
+
+(defparameter *platform-image-write-frame-timeout* 1
+  "Frame-thread wait; a frame probe must not freeze the window behind a load.")
+
+(defvar *platform-image-write-mutex*
+  (sb-thread:make-mutex :name "eikonal image write"))
+
+(defvar *platform-image-write-owner* nil
+  "Current owner thread, or NIL.  Only written while the mutex is held.")
+
+(defvar *platform-image-write-depth* 0
+  "Recursion depth for the owner thread; only the owner touches it.")
+
+(defun platform-image-write-owner ()
+  *platform-image-write-owner*)
+
+(defun call-with-image-write (thunk &key timeout)
+  "Run THUNK with the world write lock held; signal IMAGE-BUSY on timeout.
+
+Recursive for the owning thread.  TIMEOUT is seconds (default
+*PLATFORM-IMAGE-WRITE-TIMEOUT*); NIL waits without a bound, which only
+non-frame internal paths should do."
+  (let ((me sb-thread:*current-thread*)
+        (budget (or timeout *platform-image-write-timeout*)))
+    (if (eq *platform-image-write-owner* me)
+        (progn
+          (incf *platform-image-write-depth*)
+          (unwind-protect (funcall thunk)
+            (decf *platform-image-write-depth*)))
+        (let ((acquired (if budget
+                            (sb-thread:grab-mutex *platform-image-write-mutex*
+                                                  :timeout budget)
+                            (progn (sb-thread:grab-mutex *platform-image-write-mutex*)
+                                   t))))
+          (unless acquired
+            (error 'image-busy :owner *platform-image-write-owner* :waited budget))
+          (setf *platform-image-write-owner* me
+                *platform-image-write-depth* 1)
+          (unwind-protect (funcall thunk)
+            (setf *platform-image-write-depth* 0
+                  *platform-image-write-owner* nil)
+            (sb-thread:release-mutex *platform-image-write-mutex*))))))
+
+(defmacro with-image-write ((&key timeout) &body body)
+  "Evaluate BODY with the live-image world write lock; see CALL-WITH-IMAGE-WRITE."
+  `(call-with-image-write (lambda () ,@body) :timeout ,timeout))
+
 ;;; U0: one identity for every observation.
 ;;;
 ;;; Before this, an eval result carried only a generation counter and three NIL

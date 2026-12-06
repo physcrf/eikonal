@@ -712,6 +712,7 @@ source; it is cheap (no whole-tree hash), so every result can carry it."
     ((typep condition 'eval-child-error) "EVAL_CHILD_ERROR")
     ((typep condition 'eval-frame-error) "EVAL_FRAME_ERROR")
     ((typep condition 'eval-denied) "EVAL_DENIED")
+    ((typep condition 'image-busy) "IMAGE_BUSY")
     (t
      (let ((code (base:with-optional-value (command-condition-code condition))))
        (if (or (null code) (string= code "COMMAND_FAILED"))
@@ -1024,10 +1025,16 @@ never falls back to the live image: child failure is a failed result."
            (push current *active-worker-evals*))
          (unwind-protect
               (handler-case
-                  (%eval-form-now form check source package restart)
-                (eval-timeout (condition)
-                  (%eval-failure condition :form form :source source))
-                (eval-cancelled (condition)
+                  (call-with-image-write
+                   (lambda ()
+                     (handler-case
+                         (%eval-form-now form check source package restart)
+                       (eval-timeout (condition)
+                         (%eval-failure condition :form form :source source))
+                       (eval-cancelled (condition)
+                         (%eval-failure condition :form form :source source))))
+                   :timeout *platform-image-write-timeout*)
+                (image-busy (condition)
                   (%eval-failure condition :form form :source source)))
            (sb-thread:with-mutex (lock)
              (setf done t))
@@ -1064,26 +1071,32 @@ never falls back to the live image: child failure is a failed result."
                             :name "eikonal frame eval watchdog"))))
                (unwind-protect
                     (handler-case
-                        (editor-call-on-frame
-                         frame
-                         (lambda ()
-                           (unwind-protect
-                                (%eval-form-now form check source package restart)
-                             (sb-thread:with-mutex (lock) (setf done t))))
-                         ;; The wait and the interrupt share BUDGET: at the cap
-                         ;; the caller gives up and the frame thread is
-                         ;; interrupted, instead of the frame staying frozen.
-                         :seconds budget)
-                      ;; EDITOR-CALL-ON-FRAME signals when the application has no
-                      ;; enabled frame (headless audit, boot window).  Turn that
-                      ;; into an EVAL-DENIED result; the agent must not get a raw
-                      ;; condition from a thread handoff.
-                      (error (condition)
-                        (%eval-failure
-                         (make-condition 'eval-frame-error
-                                         :reason (princ-to-string condition)
-                                         :cause condition)
-                         :form form :source source)))
+                     (call-with-image-write
+                      (lambda ()
+                       (handler-case
+                           (editor-call-on-frame
+                            frame
+                            (lambda ()
+                              (unwind-protect
+                                   (%eval-form-now form check source package restart)
+                                (sb-thread:with-mutex (lock) (setf done t))))
+                            ;; The wait and the interrupt share BUDGET: at the cap
+                            ;; the caller gives up and the frame thread is
+                            ;; interrupted, instead of the frame staying frozen.
+                            :seconds budget)
+                         ;; EDITOR-CALL-ON-FRAME signals when the application has
+                         ;; no enabled frame (headless audit, boot window).  Turn
+                         ;; that into an EVAL-DENIED result; the agent must not get
+                         ;; a raw condition from a thread handoff.
+                         (error (condition)
+                           (%eval-failure
+                            (make-condition 'eval-frame-error
+                                            :reason (princ-to-string condition)
+                                            :cause condition)
+                            :form form :source source))))
+                      :timeout *platform-image-write-frame-timeout*)
+                     (image-busy (condition)
+                       (%eval-failure condition :form form :source source)))
                  (sb-thread:with-mutex (lock) (setf done t))
                  (when watchdog
                    (ignore-errors
@@ -1323,6 +1336,9 @@ LISP-EVAL."
                                            :time (getf entry :time)
                                            :form (getf entry :form)
                                            :package (getf entry :package))))
+        ;; Each replayed form goes through EVAL-FORM, which takes the image
+        ;; lock after the session lock.  Wrapping the whole replay would take
+        ;; image -> session and can deadlock against a normal eval.
         (let ((check (%eval-session-write-gate-check))
               (results '())
               (failed 0))

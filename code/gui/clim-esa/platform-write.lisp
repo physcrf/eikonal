@@ -78,7 +78,8 @@ while source edits can be disabled without disabling eval/compile."
              +platform-compile-operators+ operator))
     (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC") :test #'string=)
       (platform-write-check-name-package (second form)))
-    (let ((value (eval form)))
+    (let ((value (call-with-image-write (lambda () (eval form))
+                                       :timeout *platform-image-write-timeout*)))
       (platform-note-image-mutation :compile (%eval-mutation-name form))
       (list :form (platform-runtime-print form 500)
             :value (platform-runtime-print value 500)
@@ -269,16 +270,19 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
     (unless (and (>= (length name) 7)
                  (string-equal "eikonal" name :end2 7))
       (error "RUNTIME_COMPILE_REFUSED: 只能加载 eikonal* 系统，~s 不合法" name))
-    ;; 装到一半炸了，image 一样已经不是源码那一代了——照样记一代，别让代际数说谎。
-    (handler-case (asdf:load-system name)
-      (error (condition)
-        (platform-note-image-load :system (format nil "~a（失败）" name))
-        (error condition)))
-    (list :system name
-          :version (with-noted-errors ()
-                     (asdf:component-version (asdf:find-system name)))
-          :generation (platform-note-image-load :system name)
-          :image (image-identity))))
+    (call-with-image-write
+     (lambda ()
+       ;; 装到一半炸了，image 一样已经不是源码那一代了——照样记一代，别让代际数说谎。
+       (handler-case (asdf:load-system name)
+         (error (condition)
+           (platform-note-image-load :system (format nil "~a（失败）" name))
+           (error condition)))
+       (list :system name
+             :version (with-noted-errors ()
+                        (asdf:component-version (asdf:find-system name)))
+             :generation (platform-note-image-load :system name)
+             :image (image-identity)))
+     :timeout *platform-image-write-timeout*)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 文件级装载（自举的中间档）
@@ -353,7 +357,8 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
 白名单（见 +PLATFORM-LOAD-FILE-OPERATORS+）。"
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
-  (let* ((root (and require-repo (platform-eikonal-root)))
+  (with-image-write (:timeout *platform-image-write-timeout*)
+   (let* ((root (and require-repo (platform-eikonal-root)))
          ;; 调用方可能给字符串（工具参数）或 pathname（socket 的 :load-file 已在
          ;; EVAL-LOAD-FILE 里 ensure-pathname 过）。两种都收（2026-11-21）。
          (path (cond ((stringp file)
@@ -399,7 +404,7 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
             :operators (nreverse operators)
             :definitions (nreverse definitions)
             :generation (platform-note-image-load :file (namestring truename))
-            :image (image-identity)))))
+            :image (image-identity))))))
 
 (defun %load-form-into-image (text file &key package)
   "Load just the top-level forms of TEXT (a replaced form) into this image.
@@ -415,12 +420,13 @@ PACKAGE seeds the reader (the buffer's package); IN-PACKAGE forms are honored
 while reading, exactly as in a file."
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
-  (let* ((path (cond ((stringp file)
-                      (with-noted-errors () (uiop:parse-native-namestring file)))
-                     ((pathnamep file) file)
-                     (t nil)))
-         (truename (and path (uiop:probe-file* path)))
-         (root (platform-eikonal-root)))
+  (with-image-write (:timeout *platform-image-write-timeout*)
+   (let* ((path (cond ((stringp file)
+                       (with-noted-errors () (uiop:parse-native-namestring file)))
+                      ((pathnamep file) file)
+                      (t nil)))
+          (truename (and path (uiop:probe-file* path)))
+          (root (platform-eikonal-root)))
     (unless truename
       (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
     (when (and root (not (uiop:subpathp truename root)))
@@ -467,7 +473,7 @@ while reading, exactly as in a file."
               :forms (length forms)
               :definitions (nreverse definitions)
               :generation (platform-note-image-load :file (namestring truename))
-              :image (image-identity))))))
+              :image (image-identity)))))))
 
 (defun platform-lisp-load-file (file &key (thread :worker))
   "镜像内 agent 的 LOAD-FILE：只装 eikonal 仓库里的 .lisp，顶层算子受白名单限制。
@@ -529,6 +535,9 @@ an untracked image load.  The answer is the child runner's shape plus :GENERATIO
 and a bounded :OUTPUT (failures and a tail; never the 382 passing lines)."
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+  ;; LOAD-SYSTEM and EVAL-BATCH take the image lock themselves (in that order:
+  ;; no session lock here).  Holding it across both would not add serialization
+  ;; but would make the lock ordering harder to audit.
   (let* ((load (platform-lisp-load-system "eikonal.test"))
          (row (platform-lisp-eval-batch
                (vector "(eikonal.test:run-all)")

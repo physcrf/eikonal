@@ -1,6 +1,6 @@
 # U · image 链路：自证、写锁与撤销闭合（design）
 
-> 状态：**in-progress**（2026-12-06；U0/U1/U2/U4 已落地并提交，U3/U5–U8 未开工）。
+> 状态：**in-progress**（2026-12-06；U0–U4 已落地并提交，U5–U8 未开工）。
 > 来源：2026-12-06 对 eikonal 活镜像/自开发链路的评审（「Lisp 大师 + 工程师」两个视角）。
 > **本文的 image 指活镜像（Lisp image），不是图片子系统**；图片子系统见
 > [../image.md](../image.md) 与 `eikonal.eikon/image/`。
@@ -407,7 +407,47 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   这是 U0 的刻意取舍（不逐次跑全树 hash）。
 - `:core-stale-p` 在 hash 未算前是 `:unknown`，U5 会把 core/image/files 三个
   stale 字段彻底拆开。
-- U3/U5–U8 未开工。
+- U5–U8 未开工（U3/U4 见下）。
+
+### U3（2026-12-06，同一窗口续）
+
+改了哪些文件：
+
+- `code/gui/clim-esa/platform-self.lisp`：`IMAGE-BUSY` 条件、
+  `CALL-WITH-IMAGE-WRITE` / `WITH-IMAGE-WRITE`、owner/depth 递归、
+  `*PLATFORM-IMAGE-WRITE-TIMEOUT*`（5s）与 frame 超时（1s）。
+- `code/gui/clim-esa/eval.lisp`：worker/frame 的 live eval 在拿到
+  session 锁之后再拿 image 锁；`IMAGE_BUSY` 折成 failed result（code
+  `IMAGE_BUSY`）；replay 不整段持 image 锁，逐 form 由 `EVAL-FORM` 锁，
+  避免 image → session 反转。
+- `code/gui/clim-esa/platform-write.lisp`：`LISP-COMPILE`、`LOAD-SYSTEM`、
+  `%LOAD-FILE-INTO-IMAGE`、`%LOAD-FORM-INTO-IMAGE` 整段持锁；`run-test-image`
+  不整段持锁（load 与 eval-batch 各自锁），同样避免 image → session 反转。
+- `dev/probes/check-image-write-lock.lisp`（新建）。
+
+锁顺序：**session → image → bookkeeping**，写在 `platform-self.lisp` 的注释里；
+`PLATFORM-IMAGE-GENERATION` 只拿 bookkeeping 锁，不反向拿 image 锁。frame 线程
+最多等 1s，worker 默认 5s，拿不到就是可重试的 `IMAGE_BUSY`。
+
+`_eikonal-fasl` 构建冲突不在锁内解决：本轮选择**文档要求**（AGENTS.md 的并发段
+已有「批量构建时另一会话不碰 `_eikonal-fasl`」），不加 `run.sh` flock；需要并行
+构建时用每会话 `EIKONAL_FASL_DIR`。另一个选项记账。
+
+跑过：
+
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：`BUILD-OK`。
+- `check-image-write-lock.lisp`：15/0；递归、超时 → `IMAGE_BUSY`、重试成功、
+  eval-form 把 busy 折成 code `IMAGE_BUSY`、出错后释放、8 线程 × 20 次 defun
+  无交错、mutation 单调 0→160；**p50=5ms / p95=5ms**（160 次写入）。
+- `check-image-drift.lisp` 45/0、`check-image-repro.lisp` 15/0（锁改后回归）。
+
+未跑 / 遗留：
+
+- 没有两个真窗口同时写同一个 image 的人工试用；没有跑 frame 线程 busy 场景
+  （需要活窗口）。
+- `run-test-image` 的 load/test 是两次独立写；如果两次之间另一个会话改了 image，
+  test 看到的是中间状态。整段持锁会引入 image → session 反转，按锁顺序优先。
+- U5–U8 未开工。
 
 ### U4（2026-12-06，同一窗口续）
 
@@ -450,4 +490,4 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   （任务文件允许只做本地 pre-execute + 子集断言）。
 - guarded 下 `eval-batch` 明确拒绝，没有实现「一个 child 顺序跑多条 form」；
   需要时另开窗。
-- U3/U5–U8 未开工。
+- U5–U8 未开工。

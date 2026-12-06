@@ -5,6 +5,17 @@
 
 ## 未发布
 
+- **U3：live image 世界写锁（2026-12-06，P1）**：新增递归
+  `CALL-WITH-IMAGE-WRITE` / `WITH-IMAGE-WRITE` 与可重试的 `IMAGE-BUSY`；
+  锁顺序固定为 session → image → bookkeeping。`lisp-compile`、`load-system`、
+  文件/form 装载整段持锁；worker/frame eval 在 session 锁之后拿 image 锁，frame
+  最多等 1s、worker 5s，超时返回 code `IMAGE_BUSY` 的 failed result，不无限冻窗口。
+  replay 与 `run-test-image` 不整段持锁（逐 form/逐操作），避免 image → session
+  反转。`_eikonal-fasl` 构建冲突仍用现有并发约定 + 每会话 `EIKONAL_FASL_DIR`，
+  不加 flock。验证：`check-image-write-lock.lisp` 15/0（递归/超时/重试/8 线程 ×
+  20 次 defun 无交错、p50=5ms p95=5ms）；`check-image-drift` 45/0、
+  `check-image-repro` 15/0。未跑：双窗口人工并发、frame busy 场景。
+
 - **U4：动作空间执行前校验 + guarded 信任模式（2026-12-06，P0）**：
   - 建树时按 agent 记录 mode/允许集；`tools/pre-execute` 按**真实注册工具名**
     查允许集，不在就 `ACTION_SPACE_DENIED`（此前只在创建后 deny，后注册工具与
