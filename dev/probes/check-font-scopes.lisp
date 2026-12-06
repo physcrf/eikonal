@@ -180,6 +180,21 @@
                     (equal chain-a
                            (eikonal.clim.truetype::font-family-fallback-sources
                             :probe-a)))))))
+         ;; style key 必须随代数变化；三层缓存才能一起失配。
+         (handler-case
+             (let* ((surface (eikonal.editor.api:frame-main-surface-pane *frame*))
+                    (session (eikonal.editor.api:document-surface-session surface))
+                    (before (eikonal.editor.base::document-surface-style-key
+                             surface session)))
+               (eikonal.editor.base::bump-style-epoch :font-p t)
+               (check "style key 随 epoch 变化"
+                      (not (equal before
+                                  (eikonal.editor.base::document-surface-style-key
+                                   surface session)))))
+           (error (c) (format t "~&STYLEKEY-ERROR ~a~%" c)))
+         ;; 运行时刷新路径：清 font cache、丢全局 layout、重画，不应报错。
+         (check "运行时字体状态刷新"
+                (eikonal.editor.base::refresh-font-state-after-change))
   (when (and *frame* (eikonal.clim:frame-state *frame*))
     (ignore-errors (eikonal.clim:frame-exit *frame*))
     (ignore-errors

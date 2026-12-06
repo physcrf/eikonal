@@ -18,7 +18,7 @@
   - 运行时 `set-body-font-family` / `define-font-profile` 会清 port font cache、
     丢全局 layout 并重画，不再只对“下次启动”有效；
   - export 的 `:base-text-style` 现在也下传到 `backend-page`（SVG 默认样式）。
-  验证：`make font-scopes` 16/0（含 medium 脱同步不影响布局）；`make test` 382/0；
+  验证：`make font-scopes` 18/0（含 medium 脱同步不影响布局、style key 随 epoch、运行时刷新）；`make test` 382/0；
   `EIKONAL_RUN=0 ./run.sh` BUILD-OK；`eikonal.export` 74/76（2 项既有 golden
   像素基线失败，未改 golden）。
 
