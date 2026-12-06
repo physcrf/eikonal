@@ -45,12 +45,12 @@
          (eikonal.clim:make-text-style nil nil size)
          *default-text-style*)
         ;; 聊天框单独字体时，新字号也要跟着走（已有窗格由上面的 setter 管）。
+        ;; 字号只改 size，**绝不**按“chat 映射是否已装”重新选族：一次瞬时
+        ;; 检查失败就会把 :CHAT 永久拉回 :FIX（2026-12-06 C-+ 后字体变样的原因）。
         *chat-text-style*
-        (if (%chat-font-installed-p)
-            (eikonal.clim:merge-text-styles
-             (eikonal.clim:make-text-style nil nil size)
-             *chat-text-style*)
-            *default-text-style*))
+        (eikonal.clim:merge-text-styles
+         (eikonal.clim:make-text-style nil nil size)
+         *chat-text-style*))
   ;; HACK：不这么写不会生效。
   (when window
     (let ((medium (ignore-errors (eikonal.clim:sheet-medium window))))

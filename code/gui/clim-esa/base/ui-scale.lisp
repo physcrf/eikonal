@@ -303,9 +303,10 @@ document surface 和 C-0 都用这个字号。返回 SIZE。"
         *default-text-style*
         (eikonal.clim:make-text-style :fix :roman size)
         *chat-text-style*
-        (if (%chat-font-installed-p)
-            (eikonal.clim:make-text-style :chat :roman size)
-            *default-text-style*))
+        ;; 初始字号也只改 size，族保持 SET-CHAT-FONT-FAMILY 选定的值。
+        (eikonal.clim:merge-text-styles
+         (eikonal.clim:make-text-style nil nil size)
+         *chat-text-style*))
   size)
 
 ;;; ---------------------------------------------------------------------------

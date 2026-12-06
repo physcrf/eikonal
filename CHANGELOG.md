@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **修复 C-+ 把聊天字体拉回 :FIX（2026-12-06）**：`com-set-font-size` 和
+  `set-initial-font-size` 以前按 `%chat-font-installed-p` 重新选族；映射检查一旦
+  瞬时为假，就把 `*chat-text-style*` 永久设成 `*default-text-style*`。现在字号
+  命令只改 size、绝不改族。探针加「字号命令不改聊天族」。
+  验证：`make font-scopes` 19/0；`make test` 382/0。
+
 - **样式状态收口（2026-12-06）**：这轮反复出现的字体问题不是单点 bug，而是样式
   分散在三处：pane style、medium、profile 注册表，缓存又分三层（窗格 layout /
   typeset 外层 / 段落）。收口为：

@@ -136,12 +136,21 @@
            (setf (eikonal.clim:medium-text-style medium) saved)
            (eikonal.editor.base::document-surface-invalidate-layout surface))
          ;; C-+ 不能把编辑器 medium 拉回 CLIM 的 :SANS-SERIF 默认。
-         (let ((medium (eikonal.clim:sheet-medium surface)))
+         (let ((medium (eikonal.clim:sheet-medium surface))
+               (chat-family (eikonal.clim:text-style-family
+                             eikonal.editor.base::*chat-text-style*)))
            (eikonal.editor.base::com-set-font-size :larger :window surface)
            (check "字号命令后 medium 仍用窗格族"
                   (eq :fix
                       (eikonal.clim:text-style-family
                        (eikonal.clim:medium-text-style medium))))
+           (check "字号命令不改聊天族"
+                  (eq chat-family
+                      (eikonal.clim:text-style-family
+                       eikonal.editor.base::*chat-text-style*))
+                  (format nil "~s -> ~s" chat-family
+                          (eikonal.clim:text-style-family
+                           eikonal.editor.base::*chat-text-style*)))
            (eikonal.editor.base::com-set-font-size :normal :window surface))
          ;; 聊天代码 run：base 族是 :CHAT 时，:code 不再被拉回 :FIX。
          (let ((eikonal.typesetting.clim:*code-font-family* :chat)
