@@ -8,6 +8,11 @@
 > `d08e1ec4` +728 commits）、eikonal.clim `93766bc`（未变）、eikonal.harness
 > `6428bd8`（较 `03aeec6` +402）。下表仍保留人工核对过的基线组合；跨仓
 > `--workspace` / `make packages` 未重跑，不把 HEAD 当作已验证组合。
+> 2026-12-07 S5 复核：脚本现在一条命令并排打印三份 checkout 的 head/describe/
+> dirty、ASDF `:version`、quicklisp dist（2026-01-01）与下表基线；本次相对
+> `d08e1ec4` +805、clim `93766bc` +4、harness `03aeec6` +409。只报告，不判定；
+> 换 checkout 后先跑 `python3 dev/probes/check-compatibility.py`，再决定是否
+> 重跑探针。
 > 当前发布基线是 **0.8.0**（tag `v0.8.0`，发布时核心与九个包同版本，运行时 API **15**，
 > 0.8.0 时 `eikonal.api` 分层表 v17；HEAD 已是 v32，见 `code/api/surface.lisp`）。
 > 2026-11-27 起 HEAD 的核心与七个同级包 ASDF/清单 `:version` 统一为 **1.0.0**（未发布；

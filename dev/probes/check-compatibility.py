@@ -1,54 +1,138 @@
 #!/usr/bin/env python3
-"""check-compatibility.py --- compare COMPATIBILITY.md baselines with HEADs.
+"""S5: print the three-checkout combination next to COMPATIBILITY.md's baseline.
 
-The compatibility table is hand-verified, so it can drift silently.  This probe
-reads each `eikonal*/` row's baseline commit and prints the sibling checkout's
-current HEAD plus how many commits separate them.  It reports only: it never
-fails, because a newer HEAD is normal until the matrix is re-verified.
+  python3 dev/probes/check-compatibility.py [--write]
+
+Read-only: prints commits, git-describe tags, ASDF :version, quicklisp dist
+version and the documented baseline.  It never exits non-zero for a mismatch --
+this repository has no gates.  --write stores the same report in dev/compat.sexp
+for a later diff; COMPATIBILITY.md keeps only the human baseline.
 """
-from __future__ import annotations
-
+import argparse
+import datetime
+import pathlib
 import re
 import subprocess
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-TABLE = ROOT / "COMPATIBILITY.md"
-ROW = re.compile(r"\|\s*`(eikonal(?:\.clim|\.harness)?)/`.*?`([0-9a-f]{7,40})`")
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+CHECKOUTS = {
+    "eikonal": ROOT,
+    "eikonal.clim": ROOT.parent / "eikonal.clim",
+    "eikonal.harness": ROOT.parent / "eikonal.harness",
+}
+ASD = {
+    "eikonal": ROOT / "code/gui/clim-esa/eikonal.editor.asd",
+    "eikonal.clim": ROOT.parent / "eikonal.clim/eikonal.clim.asd",
+    "eikonal.harness": ROOT.parent / "eikonal.harness/eikonal.harness.asd",
+}
 
 
-def git(repo: Path, *args: str) -> tuple[int, str]:
-    proc = subprocess.run(["git", "-C", str(repo), *args],
-                          capture_output=True, text=True)
-    return proc.returncode, proc.stdout.strip()
+def run(args, cwd):
+    try:
+        return subprocess.run(args, cwd=cwd, check=False, capture_output=True,
+                              text=True).stdout.strip()
+    except OSError:
+        return ""
+
+
+def git(checkout, *args):
+    return run(["git", *args], checkout)
+
+
+def baseline_commits():
+    """The short hash in the first backticked cell of each table row."""
+    text = (ROOT / "COMPATIBILITY.md").read_text(errors="replace")
+    found = {}
+    for line in text.splitlines():
+        for name in CHECKOUTS:
+            if f"`{name}/`" in line:
+                hashes = re.findall(r"`([0-9a-f]{6,40})`", line)
+                if hashes:
+                    found[name] = hashes[-1] if name != "eikonal.harness" else hashes[0]
+    return found
+
+
+def asdf_version(name):
+    path = ASD[name]
+    if path.exists():
+        match = re.search(r'^\s*:version\s+"([^"]+)"',
+                          path.read_text(errors="replace"), re.MULTILINE)
+        if match:
+            return match.group(1)
+    # eikonal.editor.asd is an umbrella without :version; any versioned .asd in
+    # the checkout is a better answer than "?" for the report.
+    for candidate in sorted(CHECKOUTS[name].rglob("*.asd")):
+        match = re.search(r'^\s*:version\s+"([^"]+)"',
+                          candidate.read_text(errors="replace"), re.MULTILINE)
+        if match:
+            return match.group(1)
+    return "missing" if not path.exists() else "?"
+
+
+def quicklisp_dist():
+    for home in (pathlib.Path.home() / ".quicklisp",
+                 ROOT / ".quicklisp"):
+        distinfo = home / "dists/quicklisp/distinfo.txt"
+        if distinfo.exists():
+            for line in distinfo.read_text(errors="replace").splitlines():
+                if line.startswith("version:"):
+                    return line.split(":", 1)[1].strip()
+    return "unknown"
 
 
 def main() -> int:
-    if not TABLE.exists():
-        print(f"missing {TABLE}")
-        return 0
-    rows = ROW.findall(TABLE.read_text(encoding="utf-8"))
-    if not rows:
-        print("no eikonal*/ baseline rows found")
-        return 0
-    print(f"{'checkout':16} {'baseline':10} {'HEAD':10} state")
-    for name, baseline in rows:
-        repo = ROOT.parent / name
-        if not repo.is_dir():
-            print(f"{name:16} {baseline:10} {'-':10} missing checkout")
-            continue
-        code, head = git(repo, "rev-parse", "--short", "HEAD")
-        if code != 0:
-            print(f"{name:16} {baseline:10} {'?':10} not a git checkout")
-            continue
-        code, _ = git(repo, "cat-file", "-e", baseline)
-        if code != 0:
-            print(f"{name:16} {baseline:10} {head:10} baseline unknown here")
-            continue
-        code, ahead = git(repo, "rev-list", "--count", f"{baseline}..HEAD")
-        state = "same" if head.startswith(baseline) or baseline.startswith(head) else f"DRIFT (+{ahead or '?'} commits)"
-        print(f"{name:16} {baseline:10} {head:10} {state}")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--write", action="store_true", help="also write dev/compat.sexp")
+    args = parser.parse_args()
+
+    baselines = baseline_commits()
+    dist = quicklisp_dist()
+    rows = []
+    for name, path in CHECKOUTS.items():
+        head = git(path, "rev-parse", "HEAD") or "missing"
+        tag = git(path, "describe", "--tags", "--always") or "-"
+        dirty = len(git(path, "status", "--porcelain").splitlines())
+        base = baselines.get(name, "?")
+        delta = "?"
+        if head != "missing" and base != "?":
+            count = git(path, "rev-list", "--count", f"{base}..{head}")
+            delta = f"+{count}" if count.isdigit() else "unknown"
+        rows.append({
+            "checkout": name,
+            "head": head,
+            "describe": tag,
+            "dirty": dirty,
+            "baseline": base,
+            "delta": delta,
+            "asdf_version": asdf_version(name),
+        })
+    report = {
+        "date": datetime.date.today().isoformat(),
+        "quicklisp_dist": dist,
+        "checkouts": rows,
+    }
+    print(f"@@@ compatible: 日期 {report['date']}  quicklisp dist {dist}")
+    for row in rows:
+        print(f"@@@ {row['checkout']}: head={row['head']} "
+              f"describe={row['describe']} dirty={row['dirty']} "
+              f"asdf={row['asdf_version']} baseline={row['baseline']} "
+              f"delta={row['delta']}")
+    print("@@@ 只报告，不判定；COMPATIBILITY.md 的基线组合需要人工核对。")
+    if args.write:
+        out = ROOT / "dev/compat.sexp"
+        lines = [f'(:date "{report["date"]}"',
+                 f' :quicklisp-dist "{report["quicklisp_dist"]}"',
+                 ' :checkouts (']
+        for row in report["checkouts"]:
+            lines.append(
+                f'  (:checkout "{row["checkout"]}" :head "{row["head"]}" '
+                f':describe "{row["describe"]}" :dirty {row["dirty"]} '
+                f':asdf-version "{row["asdf_version"]}" '
+                f':baseline "{row["baseline"]}" :delta "{row["delta"]}")')
+        lines.append("))")
+        out.write_text("\n".join(lines) + "\n")
+        print(f"@@@ wrote {out.relative_to(ROOT)}")
     return 0
 
 

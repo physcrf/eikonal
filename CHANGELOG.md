@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **S5：三 checkout 组合一条命令核对（2026-12-06，P1）**：新增
+  `dev/probes/check-compatibility.py`，并排打印 eikonal/clim/harness 的
+  head/describe/dirty、ASDF `:version`、quicklisp dist 与 COMPATIBILITY.md
+  基线及 commit 差；只报告、exit 0，`--write` 才落 `dev/compat.sexp`。
+  本次：eikonal `v0.8.0-800-gc6d4897b`（+805）、clim `6831341`（+4）、
+  harness `60b56e1`（+409），quicklisp 2026-01-01。未跑：`make packages` /
+  `--workspace` 跨仓套件（换 checkout 后按需）。
+
 - **S4：存储 spike 与热路径决定（2026-12-06，P1）**：新增
   `dev/bench/storage-spike.lisp`，对 1MB/40MB 文本比较 COW 向量、gap buffer、
   piece table（中段插入/10 连打/read/save）。**决定不换存储**：真实文档的 COW

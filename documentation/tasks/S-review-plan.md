@@ -1,6 +1,6 @@
 # S · 评审落地：可重放现场、吞错可见、结构与事实源（design）
 
-> 状态：**in-progress**（2026-12-06；S0–S4 已落地，S5 未开工）。
+> 状态：**completed**（2026-12-06；S0–S5 全部落地；未跑项见各片结果）。
 > 来源：2026-12-06 对 eikonal 的一次外部评审（「Lisp 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片只做按需探针，**不建门禁、不设退出判据**；
 > 检查红了是信息，不阻断提交（[no-gates.md](../no-gates.md)）。
@@ -471,3 +471,29 @@ before/after 再动。
   「值不值得开窗」，答案是不值得（至少在当前 O 线瓶颈下）。
 - 没有热路径声明与 before/after；若以后 GC/盒克隆修到 <50ms，再重开。
 - S5 未开工。
+
+### S5（2026-12-06，同一窗口）
+
+改了哪些文件：
+
+- `dev/probes/check-compatibility.py`（新建）：一条命令并排打印三份
+  checkout 的 `git rev-parse HEAD` / `describe` / dirty 行数、ASDF `:version`、
+  quicklisp dist 版本，以及从 `COMPATIBILITY.md` 表里读出的基线 commit 与
+  `rev-list --count` 差值。只打印、永远 exit 0；`--write` 落
+  `dev/compat.sexp`（可读 plist），不自动写。
+- `COMPATIBILITY.md`：加 2026-12-07 S5 复核说明；下表仍是人工核对基线，
+  不把 HEAD 当已验证组合。
+
+跑过：
+
+- `python3 dev/probes/check-compatibility.py`：eikonal
+  `v0.8.0-800-gc6d4897b`（相对 `d08e1ec4` +805）、clim `6831341`（+4）、
+  harness `60b56e1`（+409）、quicklisp dist 2026-01-01、ASDF
+  1.0.0/1.0.0/0.1.0；exit 0。
+- `--write` 生成 `dev/compat.sexp` 的格式抽查后删除（不提交一次性快照）。
+
+未跑 / 遗留：
+
+- 脚本只读三份 checkout，不改 `eikonal.clim` / `eikonal.harness`；
+  `make packages` / `--workspace` 跨仓套件未重跑（换 checkout 后按需）。
+- 没有把 `dev/compat.sexp` 提交（快照会立刻过期；需要时用 `--write`）。
