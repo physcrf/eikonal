@@ -1,6 +1,6 @@
 # S · 评审落地：可重放现场、吞错可见、结构与事实源（design）
 
-> 状态：**design**（2026-12-06；S0–S5 全部未开工）。
+> 状态：**in-progress**（2026-12-06；S0 已落地，S1–S5 未开工）。
 > 来源：2026-12-06 对 eikonal 的一次外部评审（「Lisp 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片只做按需探针，**不建门禁、不设退出判据**；
 > 检查红了是信息，不阻断提交（[no-gates.md](../no-gates.md)）。
@@ -287,3 +287,38 @@ S4 先 spike，S5 只做核对。
 
 **未开工（2026-12-06）。** 开窗后按切片补：改了哪些文件、跑过哪些命令、
 数字、未跑/遗留。
+
+## 8. 结果
+
+### S0（2026-12-06，第一个窗口）
+
+改了哪些文件：
+
+- `dev/traces/run.lisp`（新建）：轨迹 runner。读 `.sexp`，开离屏 frame，
+  `:goto` 设光标，`:key`/`:command` 走命令函数（离屏 frame 没有运行中的命令
+  循环，`EXECUTE-FRAME-COMMAND` 在这里是 no-op；直接调用绑定到的命令函数，
+  与现有 cursor 探针同一入口），`:call` 调模式内核，断言 caret path/offset、
+  line、整页 text、dired entry；失败打印
+  `@@@ 失败 [file] check expected/actual`。`EIKONAL_TRACE` 可选单文件。
+- `dev/traces/2026-12-06-block-caret.sexp`：块内 C-a/C-e、左右、上下、出块、
+  词移动（与 `check-cursor-motion` 的第一组等价）。
+- `dev/traces/2026-12-06-dired-cursor.sexp`：dired :entry 移动（含
+  `:assert-entry-not`）。
+- `dev/traces/2026-12-06-chats-heading.sexp`：chats :heading 移动。
+- **没有**新增 make 目标，没有进 `make test`；`check-cursor-motion` 23 项原样保留。
+
+跑过：
+
+- `sbcl --non-interactive --load dev/traces/run.lisp`：**15 检查 / 0 失败**。
+- `check-cursor-motion.lisp`：23/0（未回归）。
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：`BUILD-OK`。
+
+未跑 / 遗留：
+
+- `:key` 是「命令名映射」，不是 SDL 原始按键事件；CLIM 事件→命令的翻译本身
+  没有单独测。要更接近真实按键，需要在离屏 frame 里合成 gesture。
+- 聊天输入框（focus 在输入区）还没有轨迹；现有 `document-surface-current-pane`
+  的焦点逻辑需要单独 fixture。
+- 失败时没有自动附 `input-trace`；轨迹 runner 先给 expected/actual，现场附件
+  等下一步补。
+- S1–S5 未开工。

@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **S0：可重放的 GUI 轨迹（2026-12-06，P1）**：新增 `dev/traces/run.lisp`
+  与三条轨迹（块内光标、dired :entry、chats :heading）。runner 开离屏 frame，
+  按 `:goto`/`:key`/`:command`/`:call` 驱动命令层，断言 caret path/offset、line、
+  整页文本与 dired entry；失败打印 expected/actual。**不新增 make 目标、不进
+  make test**；`check-cursor-motion` 23 项原样保留。验证：轨迹 15/0，
+  cursor-motion 23/0。未跑：原始 SDL 按键翻译、聊天输入框、失败时自动附
+  input-trace。
+
 - **U8：语义/作用域/词汇收口（2026-12-06，P2）**：
   - 装载前语义检查：`DEFGENERIC` lambda list 与已加载 generic 不同、已绑定
     `DEFCONSTANT` 的新字面值不同、`DECLAIM` 不在 `(:special :inline :ftype)`

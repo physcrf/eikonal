@@ -134,7 +134,9 @@ U3 同日落地：live image 一把递归写锁（session → image → bookkeep
 `lisp-stale` 用内容哈希并记录 system 组件；`check-image-stale` 18/0。
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
-U7 同日落地：`dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动
+S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），
+15/0；不新增 make 目标，`check-cursor-motion` 23/0。U7 同日落地：
+`dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动
 1.63s（`--source` 6.57s），不再恢复一次 core 预检；GUI core 20s spike 正常开窗但
 未接进 run.sh。U8 同日收口：DEFGENERIC/DEFCONSTANT/DECLAIM 的结构改动
 `:restart-required`（带 reason），`lisp-load`/compile-file 放宽到工作区，死代码
