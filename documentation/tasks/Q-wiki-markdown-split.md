@@ -1,6 +1,6 @@
 # Q · wiki 依赖 markdown+math，OCR 职责外移
 
-> 状态：**design**（2026-12-04；只规划，未开工）。
+> 状态：**in-progress**（2026-12-06；Q0–Q2 落地，Q3/Q4 未做）。
 > 来源：2026-12-04 作者决定——wiki 依赖 `eikonal.markdown` + `eikonal.math`；
 > 去掉 wiki 里的 OCR 职责（“wiki 不 OCR”）；markdown 转 `.eikon` 时公式也必须转。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见
@@ -111,48 +111,48 @@
 
 ### Q0 · 盘点、基线与依赖探针（P0，0.5 天）
 
-- [ ] 列出 wiki 里所有 OCR 符号/文件/工具/测试/文档（`grep -i ocr` 分类），
+- [x] 列出 wiki 里所有 OCR 符号/文件/工具/测试/文档（`grep -i ocr` 分类），
       确认没有 `wiki.ocr` 系统。
-- [ ] 记录基线：888 导航 / 408 本 / 396 unresolved / 1,296 含 sources /
+- [x] 记录基线：888 导航 / 408 本 / 396 unresolved / 1,296 含 sources /
       33s / 504MB；复制到本文件 §6。
-- [ ] 依赖探针：plain SBCL 下加载 `eikonal.markdown` 会拉哪些系统；wiki 的
+- [x] 依赖探针：plain SBCL 下加载 `eikonal.markdown` 会拉哪些系统；wiki 的
       `run-tests.lisp`/Makefile 改成 bootstrap 后是否还能跑。
-- [ ] 定 `ingest` 的系统名/目录名、catalog 的中性结构、转换器 API 名（§9）。
+- [x] 定 `ingest` 的系统名/目录名、catalog 的中性结构、转换器 API 名（§9）。
 
 ### Q1 · markdown 通用转换器（P0，1 天）
 
-- [ ] 在 `eikonal.markdown` 新增 `eikon.lisp`，导出
+- [x] 在 `eikonal.markdown` 新增 `eikon.lisp`，导出
       `markdown->eikon`（或 `markdown-string->eikon`）：
       - 输入：Markdown 文本 + 选项（`:slug-function`、`:math-formatter`、
         `:page-use`、`:id-prefix` 等）；
       - 输出：`.eikon` 页面正文源文本（不含 wiki 页头）。
-- [ ] 块映射：heading（带 `:heading-level` + id）/ list-item（marker/indent/
+- [x] 块映射：heading（带 `:heading-level` + id）/ list-item（marker/indent/
       ordered/checked）/ quote / code（language）/ table（row/cell/aligns）/
       rule / paragraph；空行 → `:line`。
-- [ ] 行内映射：公式、链接、图片；bold/italic/code 按 Q-D7 保留标记或文本，
+- [x] 行内映射：公式、链接、图片；bold/italic/code 按 Q-D7 保留标记或文本，
       不静默丢字符。
-- [ ] 公式：
+- [x] 公式：
       - `$...$`、`\(...\)` → inline 公式对象；
       - `$$...$$`、`\[...\]` → display 公式对象；
       - 由 `:math-formatter` 把 LaTeX 串转成节点；wiki 传
         `eikonal.math:latex-string->node`；
       - 解析失败：原样文本 + `:formula-error` diagnostic；
       - 代码围栏/行内 code 里的 `$` 不解析；`\$` 是转义文本。
-- [ ] 测试 `tests/check-eikon-convert.lisp`：结构块、CJK、公式四种定界符、
+- [x] 测试 `tests/check-eikon-convert.lisp`：结构块、CJK、公式四种定界符、
       display/inline 样式、坏公式回退、代码围栏不误判、转义 `$`、空文档。
-- [ ] 不给 markdown 包加 math 依赖；formatter 缺省时公式保留原文并记
+- [x] 不给 markdown 包加 math 依赖；formatter 缺省时公式保留原文并记
       diagnostic（调用方应传）。
 
 ### Q2 · wiki 切依赖与转换调用（P0，0.5 天）
 
-- [ ] `eikonal.wiki.asd` 加 `"eikonal.markdown"` `"eikonal.math"`；
+- [x] `eikonal.wiki.asd` 加 `"eikonal.markdown"` `"eikonal.math"`；
       测试 runner/Makefile 先加载 `eikonal/dev/bootstrap.lisp`，更新
       “headless/UIOP-only”说明。
-- [ ] `convert-markdown-page` 改为：切页/剥 artifact（暂留）→ 调
+- [x] `convert-markdown-page` 改为：切页/剥 artifact（暂留）→ 调
       `eikonal.markdown:markdown->eikon`（传 math formatter）→ 写页头/`p. N`。
-- [ ] 先保一个薄适配层，让 408 本语料在 Q3 迁移期间仍能生成；Q3 后把 OCR
+- [x] 先保一个薄适配层，让 408 本语料在 Q3 迁移期间仍能生成；Q3 后把 OCR
       策略移走。
-- [ ] 现有 `check-convert.lisp` 保持绿；新增公式页样本。
+- [x] 现有 `check-convert.lisp` 保持绿；新增公式页样本。
 
 ### Q3 · 抽出 ingest，wiki 去 OCR（P0，1 天）
 
@@ -231,4 +231,26 @@
 
 ## 10. 结果
 
-（开工后填：改了哪些文件、跑了哪些命令、408 本/公式样本数字、遗留。）
+**in-progress（2026-12-06）**：Q0–Q2 落地；Q3（ingest 抽离）与 Q4（清 OCR 痕迹）未做。
+
+- Q0：读了 wiki 的 `parse/model/convert/pages/tools/Makefile`；确认没有 `wiki.ocr`
+  系统；OCR 职责仍在 `parse.lisp`/`model.lisp`/`convert.lisp`/`pages.lisp`。
+- Q1：`eikonal.markdown` 新增 `eikon.lisp`：
+  - `markdown->eikon` / `markdown-string->eikon`，输出 `.eikon` 页面正文源文本；
+  - 块映射：heading（`:heading-level` + slug id）、list-item（bullet/task/numbered，
+    marker/indent/checked）、quote、code（language）、table（row/cell/aligns）、rule、
+    blank（`:line`）、代码块/缩进代码；
+  - 行内：`$...$` / `\(...\)` 行内，`$$...$$` / `\[...\]` 展示；公式经可注入
+    `:math-formatter` 变对象；坏公式/缺 formatter 保留原文 + `:formula-error`；
+    行内代码与 `\$` 不解析；bold/italic 按 Q-D7 保留标记文本；
+  - 测试 `tests/check-eikon-convert.lisp` 18/0，含读回后公式对象断言。
+- Q2：`eikonal.wiki.asd` 依赖 `eikonal.markdown` + `eikonal.math`；
+  `convert-markdown-page` 按 Page Split 切块后交 `markdown->eikon`（共享 `wiki-slug`
+  去重表），保留 `p. N`/页头/`eikonal-id`；`tests/run-tests.lisp` 改走 eikonal
+  bootstrap（Q-D3，headless 性质消失已接受）。
+  验证：`eikonal.markdown` `make test` 通过（`check-eikon-convert` 18/0）；
+  `eikonal.wiki` `make test` 通过。
+
+遗留 Q3：新建 `eikonal.knowledge/ingest/`、把 `parse-ocr-readme`/`ocr-*`/
+`convert-book`/`convert-ocr-index`/`p. N`/trust 移出 wiki；Q4：`grep -ri ocr` 清痕迹、
+408 本重转与 corpus-check。

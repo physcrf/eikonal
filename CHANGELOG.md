@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **Q0–Q2：Markdown → `.eikon` 通用转换（2026-12-06）**：`eikonal.markdown` 新增
+  `markdown->eikon`（heading/list/quote/code/table/rule/paragraph；`$...$`、
+  `$$...$$`、`\(...\)`、`\[...\]` 经可注入 `:math-formatter` 变公式对象；
+  坏公式保留原文 + `:formula-error`）；`eikonal.wiki` 改为依赖
+  `eikonal.markdown` + `eikonal.math`，`convert-markdown-page` 按 Page Split 切块后
+  交给它，保留 `p. N`/页头/`eikonal-id`。Q3（ingest 抽离）未做。
+  验证：markdown `check-eikon-convert` 18/0、`make test` 通过；wiki `make test` 通过。
+
 - **字体作用域（R-font-scopes P0–P5，2026-12-06）**：字体从「窗格上的一个
   text-style」提升成 **font profile**（profile id = CLIM family 关键字），一层层
   解析：视图逐段样式 → 视图 profile → buffer-local `:font-profile`（含 mode 回落）

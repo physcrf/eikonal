@@ -68,7 +68,7 @@ O（大文档中段编辑延迟）同日复核后新开，已落地 O0/O1：40MB
 | L 大文档 40MB 中文 | [L-large-40mb-cjk.md](L-large-40mb-cjk.md) | completed（L0–L9 收口；单段只读与首排 5.3s 已接受） | P1 |
 | N knowledge 根基加固 | [N-knowledge-foundation.md](N-knowledge-foundation.md) | completed（N0–N6/N8 落地；1,296 页基线已测；183k 未做） | P0 |
 | O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | completed（O0/O1 落地；p50 99–114ms、p95 175–242ms，O2/O3/O4 未做） | P0 |
-| Q wiki 依赖 markdown+math | [Q-wiki-markdown-split.md](Q-wiki-markdown-split.md) | design（OCR 职责外移到 ingest；公式必须转；未开工） | P0 |
+| Q wiki 依赖 markdown+math | [Q-wiki-markdown-split.md](Q-wiki-markdown-split.md) | in-progress（Q0–Q2 落地；ingest/清 OCR 未做） | P0 |
 | R 字体作用域 | [R-font-scopes.md](R-font-scopes.md) | completed（P0–P5 落地；font-scopes 12/0） | P2 |
 
 K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
