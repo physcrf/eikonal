@@ -1,6 +1,6 @@
 # U · image 链路：自证、写锁与撤销闭合（design）
 
-> 状态：**in-progress**（2026-12-06；U0–U5 已落地并提交，U6–U8 未开工）。
+> 状态：**in-progress**（2026-12-06；U0–U6 已落地并提交，U7–U8 未开工）。
 > 来源：2026-12-06 对 eikonal 活镜像/自开发链路的评审（「Lisp 大师 + 工程师」两个视角）。
 > **本文的 image 指活镜像（Lisp image），不是图片子系统**；图片子系统见
 > [../image.md](../image.md) 与 `eikonal.eikon/image/`。
@@ -447,7 +447,7 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   （需要活窗口）。
 - `run-test-image` 的 load/test 是两次独立写；如果两次之间另一个会话改了 image，
   test 看到的是中间状态。整段持锁会引入 image → session 反转，按锁顺序优先。
-- U6–U8 未开工。
+- U7–U8 未开工。
 
 ### U4（2026-12-06，同一窗口续）
 
@@ -490,7 +490,7 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   （任务文件允许只做本地 pre-execute + 子集断言）。
 - guarded 下 `eval-batch` 明确拒绝，没有实现「一个 child 顺序跑多条 form」；
   需要时另开窗。
-- U6–U8 未开工。
+- U7–U8 未开工。
 
 ### U5（2026-12-06，同一窗口续）
 
@@ -529,5 +529,34 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   重建后消失。
 - `platform-lisp-load-system` 的 ASDF 组件枚举含依赖系统（eikonal.clim）中
   eikonal 根内的文件；根外文件不记（run.sh 仍单独看 clim mtime）。
-- U6–U8 未开工。
+- U7–U8 未开工。
 
+### U6（2026-12-06，同一窗口续）
+
+改了哪些文件：
+
+- `code/gui/clim-esa/eval.lisp`：`eval-session-replay` 每条 entry 传自己的
+  `:package`；包不存在则跳过并记 `:diverged (:reason :missing-package)`；返回
+  `:status :ok|:partial`、`:failed`、`:skipped`、`:diverged`、`:truncated`；
+  replay 条目也记 `:package`。
+- `code/gui/clim-esa/platform-write.lisp`：`%child-replay-forms` 返回
+  `(:package NAME :form TEXT)` 列表；`:replay-package` 保留一窗作兼容。
+- `dev/eval-child.lisp`：`replay-child-forms` 逐条按 entry package 读入/求值，
+  包缺失记 `:skipped`/`:missing-package`；仍接受旧纯字符串协议。
+- `code/chat/harness/harness-tool-registration-platform.lisp`：
+  `lisp-session-replay` 描述与输出加 package/`:skipped`/`:truncated`/分歧。
+- `dev/probes/check-replay-package.lisp`（新建）。
+
+跑过：
+
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：`BUILD-OK`。
+- `check-replay-package.lisp`：16/0（A/B 包定义在会话移到 CL-USER 后仍回各自包、
+  包消失 `:partial`+`:skipped`+`:missing-package`、limit 2 时 `:truncated 2`、
+  replay 失败进 `:diverged`、child 协议按 package 重放并让目标 form 看到两处定义）。
+- `check-agent-session.lisp`：16/0（旧 session 行为未回归）。
+
+未跑 / 遗留：
+
+- 没有重启 image 后从磁盘 transcript 重放的人工试用（session 快照本身由 SP1 覆盖）。
+- 旧 child 客户端不传 `:replay-forms` plist 的兼容路径只做了代码保留，没单独探针。
+- U7–U8 未开工。

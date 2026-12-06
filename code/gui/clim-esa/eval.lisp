@@ -1330,6 +1330,7 @@ LISP-EVAL."
         (list :status :ok
               :dry-run t
               :count (length selected)
+              :truncated (max 0 (- (length candidates) (length selected)))
               :entries (loop for entry in selected
                              for index from 1
                              collect (list :index index
@@ -1341,46 +1342,78 @@ LISP-EVAL."
         ;; image -> session and can deadlock against a normal eval.
         (let ((check (%eval-session-write-gate-check))
               (results '())
-              (failed 0))
+              (diverged '())
+              (failed 0)
+              (skipped 0))
           (dolist (entry selected)
             (let* ((form (getf entry :form))
-                   (raw (eval-session-eval-string
-                         name form
-                         :source :replay
-                         :caller :agent
-                         :approval approval
-                         :check check))
-                   (result (eval-result-plist raw))
-                   (status (getf result :status)))
-              ;; Tag the entry that %EVAL-SESSION-RECORD just wrote.  It is the
-              ;; newest transcript entry; rewrite the snapshot so the tag
-              ;; survives a restart too.
-              (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
-                (let* ((transcript (eval-session-transcript session))
-                       (record (first transcript)))
-                  (when record
-                    ;; Prepend instead of (SETF (GETF RECORD ...)): when the key
-                    ;; is absent, that would rebind RECORD to a new plist and
-                    ;; leave the session's transcript pointing at the old one.
-                    (setf (eval-session-transcript session)
-                          (cons (list* :replay-of
-                                       (list :time (getf entry :time)
-                                             :form form)
-                                       record)
-                                (rest transcript)))))
-                (%eval-session-write session))
-              (push (list :form form
-                          :status status
-                          :printed (getf result :printed)
-                          :condition (getf result :condition))
-                    results)
-              (unless (eq status :ok)
-                (incf failed)
-                (unless continue-on-error
-                  (return)))))
-          (list :status (if (zerop failed) :ok :failed)
+                   (entry-package (getf entry :package))
+                   (missing-package
+                     (and (stringp entry-package)
+                          (plusp (length entry-package))
+                          (null (find-package entry-package)))))
+              (if missing-package
+                  (progn
+                    ;; Replaying an unqualified form in the wrong package would
+                    ;; bind/intern the wrong symbols; skip and say why.
+                    (incf skipped)
+                    (push (list :time (getf entry :time)
+                                :form form
+                                :reason :missing-package
+                                :package entry-package)
+                          diverged))
+                  (let* ((raw (eval-session-eval-string
+                               name form
+                               :source :replay
+                               :caller :agent
+                               :package (and (stringp entry-package)
+                                             (plusp (length entry-package))
+                                             entry-package)
+                               :approval approval
+                               :check check))
+                         (result (eval-result-plist raw))
+                         (status (getf result :status)))
+                    ;; Tag the entry that %EVAL-SESSION-RECORD just wrote.  It
+                    ;; is the newest transcript entry; rewrite the snapshot so
+                    ;; the tag survives a restart too.
+                    (eikonal.clim.sys:with-recursive-lock-held ((eval-session-lock session))
+                      (let* ((transcript (eval-session-transcript session))
+                             (record (first transcript)))
+                        (when record
+                          ;; Prepend instead of (SETF (GETF RECORD ...)): when
+                          ;; the key is absent, that would rebind RECORD to a
+                          ;; new plist and leave the session's transcript
+                          ;; pointing at the old one.
+                          (setf (eval-session-transcript session)
+                                (cons (list* :replay-of
+                                             (list :time (getf entry :time)
+                                                   :form form
+                                                   :package entry-package)
+                                             record)
+                                      (rest transcript)))))
+                      (%eval-session-write session))
+                    (push (list :form form
+                                :status status
+                                :package entry-package
+                                :printed (getf result :printed)
+                                :condition (getf result :condition))
+                          results)
+                    (unless (eq status :ok)
+                      (incf failed)
+                      (push (list :time (getf entry :time)
+                                  :form form
+                                  :reason (or (getf (getf result :condition) :message)
+                                              "failed")
+                                  :package entry-package)
+                            diverged)
+                      (unless continue-on-error
+                        (return)))))))
+          (list :status (if (and (zerop failed) (zerop skipped)) :ok :partial)
                 :dry-run nil
                 :count (length results)
                 :failed failed
+                :skipped skipped
+                :diverged (nreverse diverged)
+                :truncated (max 0 (- (length candidates) (length selected)))
                 :continue-on-error (and continue-on-error t)
                 :results (nreverse results))))))

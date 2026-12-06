@@ -113,21 +113,28 @@ replay: lisp-session-replay (re-runs successful forms; dry-run available)"
 (defun %lisp-session-replay-text (row)
   (if (getf row :dry-run)
       (with-output-to-string (out)
-        (format out "dry-run：会重放 ~a 条成功 form，没有执行。~%"
-                (getf row :count))
+        (format out "dry-run：会重放 ~a 条成功 form~@[（另 ~a 条被截断）~]，没有执行。~%"
+                (getf row :count) (getf row :truncated))
         (dolist (entry (getf row :entries))
-          (format out "[~a] ~a~%" (getf entry :index) (getf entry :form))))
+          (format out "[~a] ~@[~a  ~]~a~%"
+                  (getf entry :index) (getf entry :package) (getf entry :form))))
       (with-output-to-string (out)
-        (format out "~a：重放 ~a 条，失败 ~a~@[（遇错继续）~]。~%"
+        (format out "~a：重放 ~a 条，失败 ~a，跳过 ~a~@[（遇错继续）~]~@[，被截断 ~a 条~]。~%"
                 (getf row :status) (getf row :count) (getf row :failed)
-                (getf row :continue-on-error))
+                (getf row :skipped) (getf row :continue-on-error)
+                (getf row :truncated))
         (dolist (entry (getf row :results))
-          (format out "~a  ~a~@[  => ~a~]~@[  !! ~a~]~%"
+          (format out "~a  ~@[~a  ~]~a~@[  => ~a~]~@[  !! ~a~]~%"
                   (getf entry :status)
+                  (getf entry :package)
                   (getf entry :form)
                   (getf entry :printed)
                   (let ((condition (getf entry :condition)))
-                    (and condition (getf condition :message))))))))
+                    (and condition (getf condition :message)))))
+        (dolist (entry (getf row :diverged))
+          (format out "分歧  ~@[~a  ~]~a — ~a~%"
+                  (getf entry :package) (getf entry :form)
+                  (getf entry :reason))))))
 
 (defun %lisp-checkpoint-text (row)
   (with-output-to-string (out)
@@ -248,9 +255,11 @@ transcript 保留（~a 条，含 reset 标记）。定义 / 已加载系统 / �
 (%editor-tool
           "lisp-session-replay"
           (format nil "Re-run this conversation's successful transcript entries, ~
-oldest first (default last 20).  This is an action, not a preview: it evaluates ~
-the forms again, through the runtime write gate and symbol check.  It records a ~
-normal transcript entry per form with source replay.  Failed/reset entries are ~
+oldest first (default last 20), each in the package recorded with that entry ~
+(an entry whose package no longer exists is skipped as :missing-package).  This ~
+is a rehearsal, not a snapshot: it evaluates the forms again through the runtime ~
+write gate, records a normal transcript entry per form with source replay, and ~
+answers :ok/:partial with :diverged and :truncated.  Failed/reset entries are ~
 skipped.  Use dry-run to see what would run.")
           (list "limit" (list "type" "integer"
                               "description" "Entries to replay (default 20, max 20).")

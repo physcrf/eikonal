@@ -509,8 +509,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   - **session 持久化（SP1）**：package + transcript 以每会话快照落到状态目录
     `agent-eval-sessions/`（0600，临时文件 + rename）；重启后懒读回，坏文件改名
     `.corrupt`。`lisp-session-replay` 显式重放本对话的成功条目（默认最近 20 条，
-    可 `dry-run`），过运行时写闸与符号闸，每条新条目带 `:replay-of`；**不会**
-    自动重放定义，重放失败默认停。
+    可 `dry-run`），过运行时写闸；U6 起**按每条 entry 记录的 package 读入**（包已
+    消失的条目跳过并记 `:missing-package`），返回 `:ok`/`:partial` + `:diverged`
+    + `:truncated`，每条新条目带 `:replay-of`；**不会**自动重放定义，重放失败默认停。
   - **image 新鲜度（IMG-09 / U5）**：`lisp-inspect {op:"stale"}` 按**内容哈希**列出
     已装载但字节已变/消失的文件；`load-file` 记该文件，`load-system` 记 ASDF 的每个
     `.lisp` 组件（不再只记系统名）。`image-status` 把三个问题分开：

@@ -191,11 +191,11 @@ Each later form is evaluated in the package the previous result left behind."
 (defun %child-replay-forms (session-id limit)
   "Successful, non-replay transcript forms of SESSION-ID, oldest first.
 
-Answers (VALUES FORMS PACKAGE): PACKAGE is the session's package, so the child
-starts replay in the same package the forms were recorded in (unqualified
-symbols would otherwise land in the target form's package).  The parent extracts
-the text; the child re-reads and gates it.  Replay entries are skipped so
-replaying a replayed session does not duplicate itself."
+Answers (VALUES FORMS PACKAGE): FORMS is a list of (:package NAME :form TEXT)
+plists so the child binds each entry's own package before reading it; PACKAGE is
+the session's current package, kept as the legacy :REPLAY-PACKAGE for one cycle.
+Replay entries are skipped so replaying a replayed session does not duplicate
+itself."
   (let* ((limit (max 1 (min (or limit *child-replay-limit*) 20)))
          (row (and session-id
                    (eval-session-transcript-summary session-id :limit 200)))
@@ -209,7 +209,8 @@ replaying a replayed session does not duplicate itself."
                      (and (stringp form) (plusp (length form))))))
             entries)))
     (values (loop for entry in (last candidates limit)
-                  collect (getf entry :form))
+                  collect (list :package (getf entry :package)
+                                :form (getf entry :form)))
             (getf row :package))))
 
 (defun platform-eval-child (form-string &key profile (timeout 60) package restart

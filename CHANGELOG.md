@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **U6：replay 按 entry 的 package，分歧/截断可见（2026-12-06，P1）**：
+  `eval-session-replay` 逐条用 transcript entry 记录的 package 读入/求值，不再用
+  会话当前 package（A 包定义、会话移到 B 后重放仍回 A）；包已消失跳过并记
+  `:missing-package`。返回 `:ok`/`:partial` + `:failed` + `:skipped` + `:diverged`
+  + `:truncated`，不再用「全部成功」伪装。child replay 协议从单一
+  `:replay-package` 改成 `:replay-forms ((:package :form) ...)`，child 逐条绑定
+  package，旧 `:replay-package` 保留一窗。验证：`check-replay-package.lisp` 16/0；
+  `check-agent-session.lisp` 16/0。未跑：重启后从磁盘 transcript 的人工重放。
+
 - **U5：core/image/files 三个 stale，按内容哈希（2026-12-06，P0）**：
   - `image-status` 拆 `:core-stale-p` / `:core-stale-reason`（core 输入 vs 工作树，
     core 缺失不再报 fresh）、`:image-drift`（live image，U1）与 `:files-stale`

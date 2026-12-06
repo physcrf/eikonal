@@ -169,50 +169,75 @@ the real identity from %EVAL-IMAGE and this is not used."
 (defun replay-child-forms (forms package stop-on-error eval-form result-plist)
   "Evaluate replay FORMS oldest first; answer the child's :REPLAY plist.
 
-Reading is *READ-EVAL* NIL, as for every child form.  The package follows each
-result so an `(in-package ...)` replay affects the next form.  A read failure is
-a replay failure, not an image crash."
+U6: each FORM may be a (:package NAME :form TEXT) plist; the child binds that
+entry's own package before reading, so an unqualified form recorded in package A
+does not land in B just because the session moved on.  A missing package is
+skipped as :MISSING-PACKAGE, not replayed into the wrong place.  Plain strings
+(the old protocol) still work and use the session package.  Reading is
+*READ-EVAL* NIL, as for every child form; a read failure is a replay failure,
+not an image crash."
   (let ((results '())
         (failed 0)
+        (skipped 0)
         (current package))
-    (dolist (text forms)
-      (let ((form nil)
-            (read-error nil))
-        (handler-case
-            (let ((*package* current)
-                  (*read-eval* nil))
-              (setf form (read-from-string text)))
-          (error (condition)
-            (setf read-error (princ-to-string condition))))
-        (if read-error
-            (progn
-              (push (list :form text :status :failed
-                          :condition (list :message read-error))
-                    results)
-              (incf failed)
-              (when stop-on-error
-                (return)))
-            (let* ((result (funcall eval-form form
-                                    :source :child
-                                    :caller :agent
-                                    :package current
-                                    :thread :worker))
-                   (plist (funcall result-plist result))
-                   (status (getf plist :status)))
-              (push (list :form text
-                          :status status
-                          :printed (getf plist :printed)
-                          :condition (getf plist :condition))
-                    results)
-              (let ((next (getf plist :package)))
-                (when next
-                  (setf current (or (find-package next) current))))
-              (unless (eq status :ok)
-                (incf failed)
-                (when stop-on-error
-                  (return)))))))
+    (dolist (item forms)
+      (let* ((text (if (consp item) (getf item :form) item))
+             (entry-package (and (consp item) (getf item :package)))
+             (missing-package
+               (and (stringp entry-package)
+                    (plusp (length entry-package))
+                    (null (find-package entry-package))))
+             (form nil)
+             (read-error nil))
+        (cond
+          (missing-package
+           (incf skipped)
+           (push (list :form text :status :skipped
+                       :package entry-package
+                       :reason :missing-package)
+                 results))
+          (t
+           (let ((start-package (or (and entry-package
+                                         (find-package entry-package))
+                                    current)))
+             (handler-case
+                 (let ((*package* start-package)
+                       (*read-eval* nil))
+                   (setf form (read-from-string text)))
+               (error (condition)
+                 (setf read-error (princ-to-string condition))))
+             (if read-error
+                 (progn
+                   (push (list :form text :status :failed
+                               :package entry-package
+                               :condition (list :message read-error))
+                         results)
+                   (incf failed)
+                   (when stop-on-error
+                     (return)))
+                 (let* ((result (funcall eval-form form
+                                         :source :child
+                                         :caller :agent
+                                         :package start-package
+                                         :thread :worker))
+                        (plist (funcall result-plist result))
+                        (status (getf plist :status)))
+                   (push (list :form text
+                               :status status
+                               :package entry-package
+                               :printed (getf plist :printed)
+                               :condition (getf plist :condition))
+                         results)
+                   (let ((next (getf plist :package)))
+                     (when next
+                       (setf current (or (find-package next) current))))
+                   (unless (eq status :ok)
+                     (incf failed)
+                     (when stop-on-error
+                       (return))))))))))
     (list :count (length results)
           :failed failed
+          :skipped skipped
           :stop-on-error (and stop-on-error t)
           :results (nreverse results))))
 
