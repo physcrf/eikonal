@@ -255,6 +255,11 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
              (font-profile-name (document-surface-font-profile-name pane session))
              (font-key (list font-profile-name
                              *font-epoch*
+                             ;; 字号也进键：C-+ 只改 medium size，profile/epoch 不变；
+                             ;; 少了它 typeset-document 会复用旧尺寸的盒。
+                             (ignore-errors
+                               (eikonal.clim:text-style-size
+                                (eikonal.clim:medium-text-style pane)))
                              (and session
                                   (base:view-style-epoch
                                    (base:session-view-state session)))))
@@ -333,9 +338,9 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                         ;; TYPESET-DOCUMENT 的 :EQUATION-NUMBERS）。聊天投影不传这个
                         ;; 开关，消息里的公式不带号。
                         :equation-numbers t
-                        :view-style-key (and session
-                                             (base:view-style-epoch
-                                              (base:session-view-state session)))
+                        ;; typeset-document 的缓存键：profile/epoch/字号/视图样式
+                        ;; 任一变化都要重排，不能只靠窗格自己的缓存键。
+                        :view-style-key font-key
                         :paragraph-style (document-surface-paragraph-style pane))))))
               (setf (document-surface-pane-layout pane) layout
                     ;; 文档/宽度/注解变了：旧的软换行边界可能已经不在，别把上一版的

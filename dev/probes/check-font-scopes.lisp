@@ -101,6 +101,22 @@
          (check "清除视图样式钩子"
                 (null (eikonal.base:view-style-function
                        (eikonal.base:session-view-state session))))
+         ;; 版面盒也必须跟着 profile 走：typeset 的全局缓存若只看 document/宽度，
+         ;; 会把上一版 :CHAT 的盒复用给 :FIX 的窗格（2026-12-06 现场）。
+         (let ((families nil))
+           (eikonal.typesetting:map-box-tree
+            (eikonal.editor.base::document-surface-layout surface)
+            (lambda (box x y line)
+              (declare (ignore x y line))
+              (when (and (eikonal.typesetting:text-box-p box)
+                         (eikonal.typesetting:text-box-style box))
+                (pushnew (eikonal.clim:text-style-family
+                          (eikonal.typesetting:text-box-style box))
+                         families))))
+           (check "版面文字盒用窗格族（不是缓存的 :CHAT）"
+                  (and families (every (lambda (family) (eq family :fix))
+                                       families))
+                  (format nil "~s" families)))
          ;; C-+ 不能把编辑器 medium 拉回 CLIM 的 :SANS-SERIF 默认。
          (let ((medium (eikonal.clim:sheet-medium surface)))
            (eikonal.editor.base::com-set-font-size :larger :window surface)

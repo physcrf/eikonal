@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **修复版面缓存把 :CHAT 的盒复用给 :FIX 窗格（2026-12-06）**：`typeset-document`
+  的缓存键只含 document/宽度/metrics/style-context 函数，没有字体 profile/字号；
+  窗格自己的 font-key 变了会重建，但 typeset 返回同键的旧 layout，正文仍用旧字体
+  （现场：编辑器 layout 盒全是 `:CHAT :ROMAN 18`，medium/base 已是 `:FIX`）。
+  现在 font-key 含 profile/`*font-epoch*`/medium 字号/视图样式 epoch，并作为
+  `:view-style-key` 传给 typeset；C-+ 只改字号也会重排。
+  验证：`make font-scopes` 15/0（含“版面文字盒用窗格族”）；`make test` 382/0；
+  活窗口清 `*layouts*` 后截图正文从等宽变 LM Roman。
+
 - **修复字号命令把编辑器字体拉回 sans（2026-12-06）**：`engraft-medium` 现在把
   `medium-default-text-style` 也同步成窗格 style；`C-+`/`C--`/`C-0` 只把 medium
   的当前/default style 设成 `pane-text-style`，不再用 CLIM 的旧 `:SANS-SERIF` 默认。
