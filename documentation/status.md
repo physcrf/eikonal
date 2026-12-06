@@ -133,8 +133,10 @@ U3 同日落地：live image 一把递归写锁（session → image → bookkeep
 `:core-stale-p` / `:image-drift` / `:files-stale`，core 缺失不再报 fresh，
 `lisp-stale` 用内容哈希并记录 system 组件；`check-image-stale` 18/0。
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
-`:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。详见
-[U](tasks/U-image-chain-closure.md) §8。
+`:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
+U7 同日落地：`dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动
+1.63s（`--source` 6.57s），不再恢复一次 core 预检；GUI core 20s spike 正常开窗但
+未接进 run.sh。详见 [U](tasks/U-image-chain-closure.md) §8。
 
 2026-12-01（AS1）：镜像内 agent 的 **eval session + 只读 transcript**——`lisp-eval` /
 `eval-batch` 按对话（`chat:<chat-session-id>`）持久 package，`(in-package ...)`

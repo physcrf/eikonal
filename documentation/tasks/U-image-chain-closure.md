@@ -1,6 +1,6 @@
 # U · image 链路：自证、写锁与撤销闭合（design）
 
-> 状态：**in-progress**（2026-12-06；U0–U6 已落地并提交，U7–U8 未开工）。
+> 状态：**in-progress**（2026-12-06；U0–U7 已落地并提交，U8 未开工）。
 > 来源：2026-12-06 对 eikonal 活镜像/自开发链路的评审（「Lisp 大师 + 工程师」两个视角）。
 > **本文的 image 指活镜像（Lisp image），不是图片子系统**；图片子系统见
 > [../image.md](../image.md) 与 `eikonal.eikon/image/`。
@@ -560,3 +560,36 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
 - 没有重启 image 后从磁盘 transcript 重放的人工试用（session 快照本身由 SP1 覆盖）。
 - 旧 child 客户端不传 `:replay-forms` plist 的兼容路径只做了代码保留，没单独探针。
 - U7–U8 未开工。
+
+### U7（2026-12-06，同一窗口续）
+
+改了哪些文件：
+
+- `code/gui/clim-esa/image.lisp`：`write-core-metadata` 额外写
+  `_eikonal-fasl/eikonal.core.meta.txt`（`format / source-hash /
+  core-inputs-hash / core-built-dirty / built-at / git-head` 每行一项）；
+  `%image-sha256` 只留 hex digest（旧值带 `  -` 尾巴，shell 无法直接比）。
+- `dev/core-status.sh`（新建）：shell 侧算同一 git 内容哈希（`git ls-files` +
+  `git hash-object` + `sha256sum`，去掉尾换行），读 meta.txt 判 core 新鲜；
+  只打印一行原因、退出 0/1。
+- `run.sh`：默认 core 且 meta.txt 存在时用 `dev/core-status.sh`，**不再恢复一次
+  core 预检**；旧 core（只有 `.meta`）回退到原 `sbcl --core ... IMAGE-STATUS`。
+- `dev/probes/check-core-precheck.sh`（新建）：fresh/hash 变/meta 缺失/core 缺失。
+
+跑过：
+
+- `make core`：7.2s，生成新 `:core-inputs-hash` 与 meta.txt。
+- `check-core-precheck.sh`：8/0。
+- `EIKONAL_RUN=0 ./run.sh --no-dev`（auto，fresh core）：**1.63s**；
+  同一构建加 `--source`：**6.57s**。差的 4.9s 就是省掉的 core 恢复/预检。
+- U7b GUI core spike：`EIKONAL_LAUNCH_CORE=1 sbcl --core … --load run.lisp`，
+  20s 时间盒内窗口正常显示（`:shown`/`:exposed`），没有 `SDL_AtomicAdd`
+  memory-fault，超时退出 124；日志在 `_eikonal-fasl/u7b-gui-core.log`。
+  **没有**把 GUI core 接进 run.sh（作者决定前保持源码开窗），只记录可行。
+
+未跑 / 遗留：
+
+- GUI core 只做了 20s 时间盒 spike，没有交互/长时间稳定性验证，也没改
+  `eikonal.clim`（按任务边界只读跨仓）。
+- run.sh 的 clim mtime 检查仍在（core 含 clim fasl）；本片没把 clim 改成内容哈希。
+- U8 未开工。

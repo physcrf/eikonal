@@ -212,24 +212,30 @@ newer_than_core() {
 
 if [ -n "$core" ] && [ -z "$core_is_stale_reason" ]; then
   if [ "$core" = "$default_core" ]; then
-    # 1) 默认 core：IMAGE-STATUS 用 git 内容判 eikonal 是否变了（mtime 不算数：
-    #    旧门禁的 platform-self 备份/还原会不带内容地刷新 mtime）。
-    core_status=$(sbcl --noinform --core "$core" --no-userinit --non-interactive \
-      --eval '(let* ((p (find-package "EIKONAL.EDITOR.BASE"))
-                     (s (and p (find-symbol "IMAGE-STATUS" p))))
-                 (if (not (and s (fboundp s)))
-                     (progn (format t "没有 IMAGE-STATUS（旧 core）~%")
-                            (uiop:quit 2))
-                     (let ((status (funcall s)))
-                       (when (getf status :stale)
-                         (format t "HEAD ~a -> ~a，source hash ~a~%"
-                                 (getf status :core-head)
-                                 (getf status :current-head)
-                                 (if (equal (getf status :core-source-hash)
-                                            (getf status :current-source-hash))
-                                     "相同" "不同")))
-                       (uiop:quit (if (getf status :stale) 1 0)))))' 2>/dev/null) || \
-      core_is_stale_reason=$(printf '%s\n' "${core_status:-core 无法恢复（预检退出）}" | head -n 1)
+    # 1) 默认 core：U7a 用 shell 侧内容哈希判 eikonal 是否变了（mtime 不算数）。
+    #    有 meta.txt 时不恢复 core，headless 启动少付一次 core restore；
+    #    旧 core（只有 .meta、没有 .meta.txt）回退到恢复一次再问 IMAGE-STATUS。
+    if [ -f "${core}.meta.txt" ]; then
+      core_status=$("$here/dev/core-status.sh" "$core" 2>&1) || \
+        core_is_stale_reason=$(printf '%s\n' "${core_status:-core-status 预检退出}" | head -n 1)
+    else
+      core_status=$(sbcl --noinform --core "$core" --no-userinit --non-interactive \
+        --eval '(let* ((p (find-package "EIKONAL.EDITOR.BASE"))
+                       (s (and p (find-symbol "IMAGE-STATUS" p))))
+                   (if (not (and s (fboundp s)))
+                       (progn (format t "没有 IMAGE-STATUS（旧 core）~%")
+                              (uiop:quit 2))
+                       (let ((status (funcall s)))
+                         (when (getf status :stale)
+                           (format t "HEAD ~a -> ~a，source hash ~a~%"
+                                   (getf status :core-head)
+                                   (getf status :current-head)
+                                   (if (equal (getf status :core-source-hash)
+                                              (getf status :current-source-hash))
+                                       "相同" "不同")))
+                         (uiop:quit (if (getf status :stale) 1 0)))))' 2>/dev/null) || \
+        core_is_stale_reason=$(printf '%s\n' "${core_status:-core 无法恢复（预检退出）}" | head -n 1)
+    fi
   else
     # 自定义 core 没有配套 meta：先确认它能恢复，再退回 mtime。
     if ! sbcl --noinform --core "$core" --no-userinit --non-interactive \

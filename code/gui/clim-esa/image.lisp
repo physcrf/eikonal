@@ -18,6 +18,11 @@
   (merge-pathnames "eikonal.core.meta"
                    (merge-pathnames "_eikonal-fasl/" (%image-root))))
 
+(defun %image-meta-text-path ()
+  "Line-oriented metadata for DEV/CORE-STATUS.SH (no SBCL restore needed)."
+  (merge-pathnames "eikonal.core.meta.txt"
+                   (merge-pathnames "_eikonal-fasl/" (%image-root))))
+
 (defun %image-git (args &key (input nil))
   (handler-case
       (string-trim '(#\Space #\Tab #\Newline #\Return)
@@ -30,11 +35,13 @@
     (error () "")))
 
 (defun %image-sha256 (text)
-  (string-trim '(#\Space #\Tab #\Newline #\Return)
-               (uiop:run-program (list "sha256sum")
-                                 :input (make-string-input-stream text)
-                                 :output :string
-                                 :ignore-error-status t)))
+  "Just the hex digest: SHA256SUM appends two spaces and the file name (-)."
+  (let ((line (string-trim '(#\Space #\Tab #\Newline #\Return)
+                           (uiop:run-program (list "sha256sum")
+                                             :input (make-string-input-stream text)
+                                             :output :string
+                                             :ignore-error-status t))))
+    (first (uiop:split-string line :separator '(#\Space #\Tab)))))
 
 (defun %image-untracked-source-text ()
   "未跟踪的 .lisp/.asd 文件内容（带路径），给 core 新鲜度哈希用。
@@ -148,6 +155,18 @@ full hash means the cached core-input hash is still valid.")
       (let ((*print-circle* t) (*print-readably* t))
         (write plist :stream out)
         (terpri out)))
+    ;; U7a: the shell precheck reads this sidecar instead of restoring the
+    ;; core just to ask IMAGE-STATUS.  The plist above stays the Lisp-side truth.
+    (with-open-file (out (%image-meta-text-path) :direction :output
+                                                  :if-exists :supersede
+                                                  :external-format :utf-8)
+      (format out "format 1~%source-hash ~a~%core-inputs-hash ~a~%~
+core-built-dirty ~a~%built-at ~a~%git-head ~a~%"
+              (getf plist :source-hash)
+              (getf plist :core-inputs-hash)
+              (if (getf plist :core-built-dirty) 1 0)
+              (getf plist :built-at)
+              (getf plist :git-head)))
     plist))
 
 (defun read-core-metadata ()

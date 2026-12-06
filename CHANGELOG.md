@@ -5,6 +5,20 @@
 
 ## 未发布
 
+- **U7：shell 侧 core 预检 + GUI core spike（2026-12-06，P1）**：
+  - `write-core-metadata` 额外写 `eikonal.core.meta.txt`（source-hash /
+    core-inputs-hash / core-built-dirty / built-at / git-head 逐行）；
+    `%image-sha256` 只返回 digest，去掉 `  -` 尾巴。
+  - 新增 `dev/core-status.sh`：shell 侧用同一 git 内容哈希判 core 新鲜，读
+    meta.txt，不恢复 core；`run.sh` 默认 core 有 meta.txt 时直接用它，旧 core
+    才回退到「恢复一次再问 IMAGE-STATUS」。
+  - 验证：`check-core-precheck.sh` 8/0；`make core` 7.2s；auto core 启动
+    **1.63s** vs `--source` **6.57s**（省掉一次 core 恢复）。
+  - U7b spike：`EIKONAL_LAUNCH_CORE=1 sbcl --core … --load run.lisp` 在 20s
+    时间内正常开窗（`:shown`/`:exposed`，无 `SDL_AtomicAdd` fault），日志
+    `_eikonal-fasl/u7b-gui-core.log`；**没有**接进默认 run.sh，GUI core 仍待
+    作者决定。
+
 - **U6：replay 按 entry 的 package，分歧/截断可见（2026-12-06，P1）**：
   `eval-session-replay` 逐条用 transcript entry 记录的 package 读入/求值，不再用
   会话当前 package（A 包定义、会话移到 B 后重放仍回 A）；包已消失跳过并记
