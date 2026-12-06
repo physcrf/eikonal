@@ -1,6 +1,6 @@
 # Q · wiki 依赖 markdown+math，OCR 职责外移
 
-> 状态：**in-progress**（2026-12-06；Q0–Q3 落地，Q4 部分：408 本重转未跑）。
+> 状态：**completed**（2026-12-06；Q0–Q4 落地；408 本已重转并扫基线，剩余为命名/注释级偏差）。
 > 来源：2026-12-04 作者决定——wiki 依赖 `eikonal.markdown` + `eikonal.math`；
 > 去掉 wiki 里的 OCR 职责（“wiki 不 OCR”）；markdown 转 `.eikon` 时公式也必须转。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见
@@ -283,8 +283,14 @@ check-quality 改走 eikonal bootstrap + eikonal.ingest；快照改为
 documentation/catalog-{index,dedup,quality}.sexp（旧 ocr-*.sexp 删除）。实测
 Math 266 + Physics 142 = 408 本；quality 400 SINGLE-SOURCE/8 SUSPECT。
 
-遗留 Q4：`grep -ri ocr eikonal.wiki` 只剩注释/路径与工具文件名；408 本 `.eikon`
-全量重转未跑（corpus/sources 不在仓库）。此外
+Q4（2026-12-06）：408 本 `.eikon` 全量重转到临时目录（未提交 `corpus/sources/`）：
+`EIKONAL_WIKI_CORPUS_ROOT=<temp> make corpus-check` 得到 **1296 页 / 3434 链接 /
+0 unresolved / 289,637 anchors / 75s**；408/408 页含 `math-formula` 对象。
+`grep -ri ocr eikonal.wiki` 只剩注释、环境变量路径与 `tools/build-ocr-index.lisp`
+文件名（无 OCR 函数/系统名），按「历史/路径」处理，不阻塞本线。
+
+遗留偏差：工具文件名/环境变量仍带 OCR（`EIKONAL_OCR_*`、`build-ocr-index`），
+属语料路径命名，不是实现位置；408 本重转输出未入库（`corpus/sources/` 仍 gitignore）。
 408 本重转与 `corpus-check` 对基线；`parse-catalog-readme` 的独立 ingest 测试尚未建。
 `convert-book`/`convert-ocr-index`/`p. N`/trust 移出 wiki；Q4：`grep -ri ocr` 清痕迹、
 408 本重转与 corpus-check。
