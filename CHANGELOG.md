@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **core 新鲜度改为工作树内容哈希（2026-12-06）**：`IMAGE-STATUS` 以前用
+  `HEAD + diff` 算 source hash，提交本身就会让刚构建的 core 变 stale；现在用
+  `git hash-object --stdin-paths` 对工作树里 tracked/untracked 的 `.lisp`/`.asd`
+  内容哈希，提交前后同一份源码哈希相同。`make core` 后即使 commit 也继续命中
+  core；headless 实测 1.7s。
+
 - **启动/任务链路的 image 利用（2026-12-06）**：包自动加载不再对已加载系统
   `:force t` 重编译（每次启动把 markdown/math/eikon 等整包重编，包启动 6.8s）；
   改为 `asdf:clear-system` 后正常 load，fasl 新鲜就只加载。GUI 暖启动实测

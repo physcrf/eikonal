@@ -58,15 +58,31 @@
               (error () nil))))))))
 
 (defun %image-source-hash ()
-  "Stable-ish hash of HEAD + tracked diff + untracked source contents.
+  "Hash of the **working-tree contents** of tracked/untracked .lisp/.asd files.
 
-It is deliberately not a byte hash of every file: the core only covers the
-editor tree, and this stays fast enough to call from IMAGE-STATUS.
+Not HEAD+diff: a commit that only moves the same bytes from worktree into HEAD
+must not invalidate the core.  GIT HASH-OBJECT hashes file contents, so the same
+tree gives the same hash before and after committing.
+
+It is deliberately not every file: the core only covers source, and this stays
+fast enough to call from IMAGE-STATUS.
 "
-  (let ((head (%image-git '("rev-parse" "HEAD")))
-        (diff (%image-git '("diff" "HEAD")))
-        (untracked (%image-untracked-source-text)))
-    (%image-sha256 (format nil "~a~%~a~%~a" head diff untracked))))
+  (let* ((paths (%image-git '("ls-files" "-co" "--exclude-standard"
+                              "--" "*.lisp" "*.asd")))
+         (hashes
+           (if (zerop (length paths))
+               ""
+               (handler-case
+                   (string-trim
+                    '(#\Space #\Tab #\Newline #\Return)
+                    (uiop:run-program '("git" "hash-object" "--stdin-paths")
+                                      :directory (%image-root)
+                                      :input (make-string-input-stream paths)
+                                      :output :string
+                                      :error-output :string
+                                      :ignore-error-status t))
+                 (error () "")))))
+    (%image-sha256 hashes)))
 
 (defun write-core-metadata ()
   "Write the metadata plist read by IMAGE-STATUS; called before save-lisp-and-die."
@@ -111,8 +127,9 @@ hash mismatch means the core must be rebuilt."
           :core-source-hash (getf meta :source-hash)
           :current-head head
           :current-source-hash source-hash
+          ;; HEAD 只作为信息保留：同一份源码在提交前后内容哈希相同，
+          ;; 不应因为 commit 就让核心失效。
           :stale (or (null meta)
-                     (not (equal (getf meta :git-head) head))
                      (not (equal (getf meta :source-hash) source-hash)))
           :generation (getf generation :generation))))
 
