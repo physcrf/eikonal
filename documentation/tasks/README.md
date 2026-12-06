@@ -52,7 +52,8 @@ N（knowledge 根基加固）已落地 N0–N6/N8：真实语料 smoke + `corpus
 408 本/504MB/33s）基线都实测，183k 页常驻方案未做。
 O（大文档中段编辑延迟）同日复核后新开，已落地 O0/O1：40MB flat 页中段键入重排 p50
 99–114ms（修前 2.5–5.0s），节点数不增；p95 175–242ms 仍是整页盒克隆/GC，O2/O3/O4
-条件项未做。开窗前先看
+条件项未做。R（字体作用域）是 2026-12-06 新增的 design 项，见
+[R-font-scopes.md](R-font-scopes.md)，未开工。开窗前先看
 [N-knowledge-foundation.md](N-knowledge-foundation.md) 与
 [O-large-edit-latency.md](O-large-edit-latency.md)：
 
@@ -65,13 +66,16 @@ O（大文档中段编辑延迟）同日复核后新开，已落地 O0/O1：40MB
 | N knowledge 根基加固 | [N-knowledge-foundation.md](N-knowledge-foundation.md) | completed（N0–N6/N8 落地；1,296 页基线已测；183k 未做） | P0 |
 | O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | completed（O0/O1 落地；p50 99–114ms、p95 175–242ms，O2/O3/O4 未做） | P0 |
 | Q wiki 依赖 markdown+math | [Q-wiki-markdown-split.md](Q-wiki-markdown-split.md) | design（OCR 职责外移到 ingest；公式必须转；未开工） | P0 |
+| R 字体作用域 | [R-font-scopes.md](R-font-scopes.md) | design（分区/模式/文段字体共用 font profile；未开工） | P2 |
 
 K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
 L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者开窗前都先隔离
 `eikonal.math`/page codec 等并发改动。Q 是同日作者定的分层重构：wiki 依赖
 `eikonal.markdown` + `eikonal.math`，Markdown→`.eikon` 的通用转换（含公式）放进
 markdown，OCR README/分页/artifact 等职责外移到新的 `ingest`，wiki 不再 OCR；
-只写了设计，未开工。
+只写了设计，未开工。R 是 2026-12-06 的字体作用域设计：分区/模式/文段三条粒度
+共用 font profile（profile id = CLIM family 关键字），只登记、未开工；同 Q，不改
+roadmap，冻结解除后再按阶段开窗。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
