@@ -97,4 +97,5 @@ FORMAT 是 :PNG / :SVG（每页一个 `<basename>-<n>.<ext>`）或 :LATEX（一�
                             :document document
                             :basename basename
                             :dpi dpi :scale scale :background background
+                            :base-text-style base-text-style
                             :page-size page-size :margins margins)))))

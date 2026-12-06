@@ -46,7 +46,8 @@
 
 单文件格式（LaTeX）特化这个方法，自己决定文件名。返回写出的 pathname 列表。")
   (:method ((backend export-backend) pages directory
-            &key document basename dpi scale background &allow-other-keys)
+            &key document basename dpi scale background base-text-style
+              &allow-other-keys)
     (declare (ignore document))
     ;; DPI / SCALE / BACKGROUND 必须转给 BACKEND-PAGE：默认方法以前把它们丢了，
     ;; 于是 `export-document :dpi 72`、`:scale 2` 全部无效，PNG 永远是 96 dpi
@@ -58,6 +59,7 @@
         (let ((pathname (export-page-filename directory basename
                                               (page-index page) extension total)))
           (push (backend-page backend page pathname
+                              :base-text-style base-text-style
                               :dpi dpi :scale scale :background background)
                 pathnames))))))
 
