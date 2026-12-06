@@ -74,6 +74,13 @@
    #:markdown-source-document
    #:markdown-tree-load
    #:markdown-tree-write
+   ;; Q1：Markdown → `.eikon` 页面正文（公式可注入）。
+   #:markdown->eikon
+   #:markdown-string->eikon
+   #:eikon-diagnostic
+   #:eikon-diagnostic-kind
+   #:eikon-diagnostic-latex
+   #:eikon-diagnostic-message
    #:register-markdown-tree-format
    #:unregister-markdown-tree-format
    #:*inline-resolver-context*

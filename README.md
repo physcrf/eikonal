@@ -96,3 +96,10 @@ sbcl --non-interactive --load tests/check-markdown-rewrite.lisp
 ## 许可
 
 BSD，见 [LICENSE](LICENSE)。
+
+## Markdown → `.eikon`（Q1）
+
+`eikonal.markdown:markdown->eikon` 把 Markdown 文本转成 `.eikon` 页面正文源文本
+（不含页头与 `(eikonal.base:document ...)` 外壳）；块映射 heading/list/quote/code/
+table/rule/paragraph，公式经可注入的 `:math-formatter` 变公式对象，坏公式保留原文
+并返回 `:formula-error` diagnostic。测试见 `tests/check-eikon-convert.lisp`。

@@ -6,13 +6,17 @@
   :license "BSD"
   :description "Markdown major mode for eikonal (package)"
   :depends-on ("eikonal.api"
-               "eikonal.editor.api" "eikonal.document" "eikonal.rich-text")
+               "eikonal.editor.api" "eikonal.document" "eikonal.rich-text"
+               ;; Q1: `.eikon` 页面正文打印器（write-page-form）。
+               "eikonal.page")
   :serial t
   :components ((:file "packages")
                (:file "faces")
                (:file "markdown")
                (:file "canonical")
                (:file "markdown-nodes")
+               ;; Q1：Markdown → `.eikon` 页面正文（公式可注入）。
+               (:file "eikon")
                ;; UD1 Stage 2.2：同一份解析结果的 block 节点投影（:MARKDOWN-TREE codec）。
                (:file "tree")
                (:file "view")
