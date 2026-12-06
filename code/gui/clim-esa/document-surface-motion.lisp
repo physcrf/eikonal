@@ -180,28 +180,25 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
 (defun document-surface-apply-motion (pane position)
   "把 PANE 的光标移到 POSITION（有 mark 时扩展选区），返回新位置。
 
-有按键在排队时只改模型、不重画：中间帧没人看，攒到队列空再画一次。
+兼容入口：真正的写入统一走 `DOCUMENT-SURFACE-APPLY-CARET`（repaint 里）。
 "
-  (let ((pending (document-surface-input-pending-p pane))
-        (old-position (and (document-surface-session pane)
-                           (document-surface-caret pane)))
-        (old-rect (document-surface-caret-rect pane))
-        (old-scroll (and (document-surface-session pane)
-                         (base:view-state-scroll
-                          (base:session-view-state
-                           (document-surface-session pane))))))
-    (document-surface-set-caret pane position)
-    ;; 队列非空时连滚动也不用跟：最后一个键会从最终位置一次 ensure + 重画。
-    (if pending
-        ;; 记下「有一帧欠着」：中间帧没画，OLD-RECT 不再是屏幕上那一格。
-        (setf (document-surface-caret-repaint-deferred-p pane) t)
-        (progn
-          (document-surface-ensure-caret-visible pane)
-          ;; C-a/C-e/C-左/C-右：只重画旧/新光标与它们之间的选区变化，
-          ;; 不重放整块 surface（见 DOCUMENT-SURFACE-REPAINT-CARET-MOVE）。
-          (document-surface-repaint-caret-move
-           pane old-position old-rect old-scroll))))
-  position)
+  (document-surface-apply-caret pane position))
+
+(defun document-surface-range-plain-text (document range)
+  "RANGE 的纯文本（按扁平偏移截取）；嵌套选区也能取。
+
+document 原语只接受根级边界，块内片段的 kill-ring 因此存纯文本字符串；
+富文本属性在这条路径上会丢，但不会像 `DOCUMENT-FRAGMENT` 那样报
+boundary error，也不会把整块当成一个范围。
+"
+  (let* ((text (doc:document-plain-text document))
+         (start (document-surface-flat-position
+                 document (doc:document-range-start range)))
+         (end (document-surface-flat-position
+               document (doc:document-range-end range)))
+         (from (max 0 (min start end (length text))))
+         (to (max 0 (min (max start end) (length text)))))
+    (subseq text from to)))
 
 (defun document-surface-motion-context (pane)
   "移动要用的 (values document text 扁平偏移)；缺东西给 NIL。"
@@ -213,65 +210,63 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
               (doc:document-plain-text document)
               (document-surface-flat-position document caret)))))
 
-(defun document-surface-line-edge (pane edge)
-  "C-a / C-e：**视觉行**的行首（:START）/ 行尾（:END）。
+(defun document-surface-line-edge-target (pane edge)
+  "C-a / C-e 的目标位置与软换行侧；返回 (values POSITION SIDE)。
 
-软换行只发生在排版层，所以这里问 layout：光标所在的视觉行两端各对应哪个 document
-位置（`LAYOUT-LINE-EDGE-AT`），再把光标放到那里。源码很长、窗口折成几行时，C-a 停在
-这一折的行首、C-e 停在行尾，而不是跳到整段的头尾。
-
-行首还要把 `DOCUMENT-SURFACE-CARET-AFFINITY` 记成 :NEXT：软断点两侧共用一个位置
-（CJK 断行）时，光标才画在这一行的行首而不是上一行行尾。
-
-没有版面、或版面里找不到光标（布局刚失效）时退回按源码行（`#\Newline`）算 —— 与旧行为
-一致，line view 不受影响。"
+- 有版面：问路径版 `LAYOUT-LINE-EDGE-PATH-AT`，块内也按这一折回答；
+- 光标在 LINE-BREAK 上、或没有版面：退回按源码行算（`#\Newline`）。
+"
   (labels ((by-text ()
              (multiple-value-bind (document text offset)
                  (document-surface-motion-context pane)
                (when document
-                 (document-surface-apply-motion
-                  pane (document-surface-position-from-flat
-                        document
-                        (if (eq edge :start)
-                            (document-surface-line-start-offset text offset)
-                            (document-surface-line-end-offset text offset))))))))
+                 (values (document-surface-position-from-flat
+                          document
+                          (if (eq edge :start)
+                              (document-surface-line-start-offset text offset)
+                              (document-surface-line-end-offset text offset)))
+                         nil)))))
     (let* ((layout (with-noted-errors () (document-surface-layout pane)))
            (caret (document-surface-caret pane))
            (session (document-surface-session pane))
            (document (and session (base:session-document session)))
+           ;; 用**路径**取节点：块内光标的第一段只是块下标，拿它去
+           ;; DOCUMENT-NODE-AT 只能看到整块，看不出光标其实在 LINE-BREAK 上。
            (node (and document caret
-                      (< (doc:document-position-index caret)
-                         (doc:document-node-count document))
-                      (doc:document-node-at
-                       document
-                       (doc:document-position-index caret))))
-           ;; 光标落在 LINE-BREAK 节点上时，文档语义是「上一行的行尾」；旧的按源码行
-           ;; 逻辑已经把这一情形定成行为基准（见 CHECK-DOCUMENT-EDITOR-WINDOW 的
-           ;; C-k 用例），视觉行映射不要覆盖它。
+                      (with-noted-errors ()
+                        (doc:document-node-at-path
+                         document (doc:document-position-path caret)))))
            (hard-line-p (and node
                              (eq (doc:node-kind node) :line-break))))
       (if (and layout caret (not hard-line-p))
-          (multiple-value-bind (index offset)
-              (eikonal.typesetting:layout-line-edge-at
+          (multiple-value-bind (path offset)
+              (eikonal.typesetting:layout-line-edge-path-at
                layout caret edge
                :prefer-next-line (eq (document-surface-caret-affinity pane) :next))
-            (if index
-                (progn
-                  (document-surface-set-caret
-                   pane (doc:make-document-position index offset))
-                  (setf (document-surface-caret-affinity pane)
-                        (if (eq edge :start) :next nil))
-                  (document-surface-ensure-caret-visible pane)
-                  (document-surface-refresh pane))
+            (if path
+                (values (doc:make-document-position-path path offset)
+                        (and (eq edge :start) :next))
                 (by-text)))
           (by-text)))))
 
-(defun document-surface-move-by-word (pane direction)
-  "C-左 / C-右：按词移动。
+(register-document-surface-motion-unit
+ :line-edge
+ (lambda (pane edge &key goal-x)
+   (declare (ignore goal-x))
+   (document-surface-line-edge-target pane edge)))
+
+(defun document-surface-line-edge (pane edge)
+  "C-a / C-e：**视觉行**的行首（:START）/ 行尾（:END）。"
+  (document-surface-move pane :line-edge edge))
+
+(defun document-surface-word-target (pane direction)
+  "C-左 / C-右 的目标位置。
 
 KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类型决定，
-见 `DOCUMENT-WORD-BOUNDARY-KIND`。"
-  (multiple-value-bind (document text offset) (document-surface-motion-context pane)
+见 `DOCUMENT-WORD-BOUNDARY-KIND`。
+"
+  (multiple-value-bind (document text offset)
+      (document-surface-motion-context pane)
     (when document
       (let* ((session (document-surface-session pane))
              (mode (and session (base:session-mode session)))
@@ -280,18 +275,38 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
              ;; WB1 可选 :subword：只对 :CODE 标识符生效，mode 说要才开。
              (subword (and (eq kind :code)
                            (mode-word-boundary-subword-p mode))))
-        (document-surface-apply-motion
-         pane (document-surface-position-from-flat
-               document (document-surface-word-offset
-                         text offset direction :kind kind :subword subword)))))))
+        (document-surface-position-from-flat
+         document (document-surface-word-offset
+                   text offset direction :kind kind :subword subword))))))
+
+(register-document-surface-motion-unit
+ :word
+ (lambda (pane direction &key goal-x)
+   (declare (ignore goal-x))
+   (document-surface-word-target pane direction)))
+
+(defun document-surface-move-by-word (pane direction)
+  "C-左 / C-右：按词移动。"
+  (document-surface-move pane :word direction))
+
+(defun document-surface-paragraph-target (pane direction)
+  "C-上 / C-下 的目标位置。"
+  (multiple-value-bind (document text offset)
+      (document-surface-motion-context pane)
+    (when document
+      (document-surface-position-from-flat
+       document
+       (document-surface-paragraph-offset text offset direction)))))
+
+(register-document-surface-motion-unit
+ :paragraph
+ (lambda (pane direction &key goal-x)
+   (declare (ignore goal-x))
+   (document-surface-paragraph-target pane direction)))
 
 (defun document-surface-move-by-paragraph (pane direction)
   "C-上 / C-下：按段移动。"
-  (multiple-value-bind (document text offset) (document-surface-motion-context pane)
-    (when document
-      (document-surface-apply-motion
-       pane (document-surface-position-from-flat
-             document (document-surface-paragraph-offset text offset direction))))))
+  (document-surface-move pane :paragraph direction))
 
 (defun document-surface-select-all (pane)
   "把整篇 document 选上：mark 在开头，caret 在末尾；返回选区。"

@@ -869,13 +869,29 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
   (let* ((document (base:session-document session))
          (range (%document-surface-normalize-range document range))
          (start (doc:document-range-start range))
-         (caret-after (%document-editor-caret-after-delete document start))
-         (fragment (doc:document-fragment document range)))
-    (base:kill-ring-push fragment)
+         (nested-p (or (> (length (doc:document-position-path start)) 1)
+                       (> (length (doc:document-position-path
+                                       (doc:document-range-end range)))
+                          1)))
+         ;; 块内片段不能用 DOCUMENT-FRAGMENT（原语只接受根级边界）；kill ring
+         ;; 存纯文本，删除仍走 session 的嵌套路径编辑。
+         (value (if nested-p
+                    (let ((text (document-surface-range-plain-text
+                                 document range)))
+                      (when (plusp (length text))
+                        (base:kill-ring-push text)
+                        text))
+                    (let ((fragment (doc:document-fragment document range)))
+                      (base:kill-ring-push fragment)
+                      fragment)))
+         (caret-after (if nested-p
+                          start
+                          (%document-editor-caret-after-delete
+                           document start))))
     (base:session-edit session :delete-text :range range)
     (base::%session-note-caret session caret-after)
     (%document-editor-after-edit pane)
-    fragment))
+    value))
 
 (define-internal-command (com-document-editor-kill-region
                           :name "Kill document region"

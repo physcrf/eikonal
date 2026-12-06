@@ -5,7 +5,10 @@
 ;; 光标一动就要把 INFO 条的行号刷掉；这两个函数在后面的文件里（GUI-EVENTS.LISP /
 ;; GUI.LISP），本文件先加载，先说一声免得编译时当成没定义。
 (declaim (ftype (function (t) t) editor-window)
-         (ftype (function (&optional t) t) refresh-editor-info-pane))
+         (ftype (function (&optional t) t) refresh-editor-info-pane)
+         ;; 定义在 DOCUMENT-SURFACE-MOTION.LISP（本文件之后加载）；复制块内
+         ;; 部分选区时用它取纯文本，避免 DOCUMENT-FRAGMENT 的根级边界错误。
+         (ftype (function (t t) t) document-surface-range-plain-text))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 光标与选区
@@ -200,19 +203,35 @@ so the old top-level INDEX could only select the whole block."
     start))
 
 (defun %document-surface-normalize-position (document position)
-  "选区端点折成 fragment 合法的节点边界（行尾 = 下一节点 0）。"
-  (let ((index (doc:document-position-index position))
+  "选区端点折成 fragment 合法的节点边界（行尾 = 下一节点 0）。
+
+**嵌套路径原样保留**：块内选区的端点如果折成根下标，C-k/复制会拿块首去
+拼 range，最后删/复制整块（2026-12-06 块内 C-k 事故）。块内文本只夹 offset，
+不再丢掉 path。
+"
+  (let ((path (doc:document-position-path position))
         (offset (doc:document-position-offset position)))
-    (let ((node (and (< index (doc:document-node-count document))
-                     (doc:document-node-at document index))))
-      (cond
-        ((and node (eq (doc:node-kind node) :text))
-         (if (>= offset (length (doc:node-text node)))
-             (doc:make-document-position (1+ index) 0)
-             (doc:make-document-position index offset)))
-        ((and node (plusp offset))
-         (doc:make-document-position index 0))
-        (t position)))))
+    (if (> (length path) 1)
+        (let ((node (with-noted-errors ()
+                      (doc:document-node-at-path document path))))
+          (cond
+            ((and node (eq (doc:node-kind node) :text))
+             (doc:make-document-position-path
+              path (min offset (length (doc:node-text node)))))
+            ((and node (plusp offset))
+             (doc:make-document-position-path path 0))
+            (t position)))
+        (let ((index (doc:document-position-index position)))
+          (let ((node (and (< index (doc:document-node-count document))
+                           (doc:document-node-at document index))))
+            (cond
+              ((and node (eq (doc:node-kind node) :text))
+               (if (>= offset (length (doc:node-text node)))
+                   (doc:make-document-position (1+ index) 0)
+                   (doc:make-document-position index offset)))
+              ((and node (plusp offset))
+               (doc:make-document-position index 0))
+              (t position)))))))
 
 (defun %document-surface-normalize-range (document range)
   (let* ((start (%document-surface-normalize-position
@@ -355,6 +374,15 @@ mixed selection never silently loses content."
                 (doc:make-document-fragment
                  :nodes (list (doc:make-inline-object copy))))
                (return-from document-surface-copy (base:kill-ring-current))))))
+        ;; 块内部分选区：document fragment 只接受根级边界，降级成纯文本
+        ;; 字符串（整块兄弟选区仍由 DOCUMENT-COPY-FRAGMENT-FOR-RANGE 处理）。
+        (when (and (or (> (length (doc:document-position-path start)) 1)
+                       (> (length (doc:document-position-path end)) 1))
+                   (null (%document-nested-sibling-nodes document start end)))
+          (let ((text (document-surface-range-plain-text document normalized)))
+            (when (plusp (length text))
+              (base:kill-ring-push text)
+              (return-from document-surface-copy (base:kill-ring-current)))))
         (let ((value (document-copy-fragment-for-range document normalized)))
           (base:kill-ring-push value)
           value)))))

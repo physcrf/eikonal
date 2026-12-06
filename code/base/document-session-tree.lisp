@@ -19,8 +19,9 @@
 ;;; 块内（嵌套路径）编辑：改 run → 重建块 → 替换顶层节点
 ;;;
 ;;; 块节点不可变，改里面的 run 就得克隆整条祖先链。同一 run 内的替换走
-;;; %TREE-BLOCK-EDIT-RUN；代码块的跨行编辑、表格的跨格编辑各有一个专门分支（见下）。
-;;; 其他块（heading / list / quote）的跨 run 编辑仍报错：要等 Stage 4.3 的跨格选区。
+;;; %TREE-BLOCK-EDIT-RUN；扁平顶层块（code / quote / heading / list-item）的跨行
+;;; 编辑、表格的跨格编辑各有一个专门分支（见下）。嵌套块/单元格仍留给后续的
+;;; 跨格选区。
 ;;; ---------------------------------------------------------------------------
 
 (defun %nested-position-p (position)
@@ -264,10 +265,18 @@ PATH 是被改 run 的完整路径，START/END 是替换区间，NEW-RUNS 是新
          (s (aref start-path 1))
          (e (aref end-path 1))
          (children (doc:node-children block)))
-    (unless (eq (doc:node-block-kind block) :code)
-      (error "跨 run 编辑目前只支持代码块（~s）。" (doc:node-block-kind block)))
-    (unless (and (< (length start-path) 3) (< (length end-path) 3))
-      (error "代码块没有更深的子节点：~s → ~s。" start-path end-path))
+    ;; 原来只允许 :CODE；但 quote / heading / list-item 的子节点同样是扁平的
+    ;; text / line-break，C-k 在块内接行、Backspace 并行都该走同一条重建路径。
+    ;; 表格走 %TREE-TABLE-EDIT-SPAN；这里只接「顶层扁平块」，别把单元格/嵌套
+    ;; 块的局部下标误当成块内子节点下标。
+    (unless (and (= (length start-path) 2)
+                 (= (length end-path) 2)
+                 (every (lambda (child)
+                          (member (doc:node-kind child)
+                                  '(:text :line-break)))
+                        children))
+      (error "跨 run 编辑只支持扁平的顶层块（~s）。"
+             (doc:node-block-kind block)))
     (unless (<= s e)
       (error "范围方向反了：~s → ~s。" start-path end-path))
     (let* ((start-node (nth s children))

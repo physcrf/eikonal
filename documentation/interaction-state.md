@@ -112,9 +112,19 @@ focus-owner
   公开写入口是 `SESSION-SET-CARET`（LR10：写 caret 并同步 buffer point），内部
   undo/恢复走 `%SESSION-NOTE-CARET`。
 - tree/read-only：只有 session caret，没有 point。
-- 所有导航/编辑/保存命令走 `SESSION-SET-CARET`；`DOCUMENT-SURFACE-SET-CARET` 是
-  GUI 入口（处理选区/折叠/affinity），命令里禁止直接改 point/caret。
+- **移动命令的唯一写入口是 `DOCUMENT-SURFACE-APPLY-CARET`**：它调
+  `DOCUMENT-SURFACE-SET-CARET` 做规范化/折叠/选区/point 同步，再统一处理
+  soft-wrap 侧、goal column、ensure-visible 与局部重画。点击/翻页/跳转仍可走
+  `DOCUMENT-SURFACE-SET-CARET` + 整块刷新（它们本来就要整块重排）；
+  `SESSION-SET-CARET` 是 session 层入口，undo/恢复/编辑提交这类非导航路径才直接
+  `%SESSION-NOTE-CARET`。
+- 移动按 **unit + direction** 走同一个 kernel（`DOCUMENT-SURFACE-MOVE`）：
+  `:character` / `:display-line` / `:line-edge` / `:word` / `:paragraph`；dired 与
+  chats 只注册 `:entry` / `:heading`，不再自己写 caret。unit handler 只回答目标
+  document 位置（path+offset），不碰 view state。
 - 开发构建断言：同一 pane 的 caret 行 == point 行；不等时打印调用点。
+- 静态探针：`python3 dev/probes/check-cursor-writes.py` 检查导航文件不再直接写
+  `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET`。
 
 ## 4. Esc 的优先级（已落地）
 

@@ -64,6 +64,8 @@
    ;; UD1 1.5：按路径查询版面（块/单元格里的像素 ↔ 路径位置）。
    #:layout-path-at #:layout-path-caret #:map-box-tree
    #:layout-path-text-box-at #:layout-innermost-block-at-path
+   ;; 路径版视觉行首/行尾（块内 C-a/C-e/C-k）。
+   #:layout-line-edge-path-at #:layout-line-next-row-start-path
    ;; 绘制
    #:paint-box #:paint-block-frame #:*paint-block-frames*
    #:block-frame-paint-enabled-p))

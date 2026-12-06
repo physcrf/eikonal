@@ -246,6 +246,145 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
                       nil)))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 路径版视觉行首/行尾与下一折（块内 C-a / C-e / C-k）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; QUERY.LISP 的 `LAYOUT-LINE-EDGE-AT` / `LAYOUT-LINE-NEXT-ROW-START` 回答
+;;; `(NODE-INDEX OFFSET)`；块内的文字盒 `TEXT-BOX-NODE-INDEX` 是**块内局部**下标，
+;;; 拿它拼顶层位置会落到别的节点或块首。这里用 `TEXT-BOX-PATH` 回答路径位置，
+;;; 与 document 的 path+offset 位置协议一致。
+
+(defun %path-after-node (path)
+  "PATH 指向的节点之后那个兄弟路径。"
+  (let ((after (copy-seq path)))
+    (incf (aref after (1- (length after))))
+    after))
+
+(defun %box-edge-path (box edge)
+  "BOX 的起点/终点位置，回答 (values PATH OFFSET)；不能定位给 NIL。
+
+文字盒用 `TEXT-BOX-PATH`；行内对象盒用 `BOX-SOURCE`（排版时写入的完整路径）。
+行内对象的终点是对象之后那个兄弟的起点（对象内部没有 document 字符位置）。
+"
+  (cond
+    ((text-box-p box)
+     (let ((path (text-box-path box)))
+       (when (and path (plusp (length path)))
+         (values path (if (eq edge :start)
+                          (text-box-start box)
+                          (text-box-end box))))))
+    ((and (vectorp (box-source box))
+          (plusp (length (box-source box))))
+     (let ((path (box-source box)))
+       (values (if (eq edge :start) path (%path-after-node path)) 0)))
+    (t nil)))
+
+(defun %block-edge-line (box edge)
+  "块盒 BOX 最前/最后一折的 LINE-BOX；没有给 NIL。嵌套块递归。"
+  (when (block-box-p box)
+    (let ((children (vbox-children box)))
+      (when children
+        (let ((child (if (eq edge :start)
+                         (first children)
+                         (car (last children)))))
+          (cond ((line-box-p child) child)
+                ((block-box-p child) (%block-edge-line child edge))
+                (t nil)))))))
+
+(defun %line-edge-path (line edge)
+  "LINE 这一折的行首/行尾，回答 (values PATH OFFSET)；没有文字盒给 NIL。
+
+块内的一折里是文字盒；顶层块盒占一整行时进块取第一/最后一折。行首那个
+合成盒（列表 marker、章节编号）的 path 是块路径本身，所以 C-a 会落在块首，
+这与「行首 = marker 之前」一致；行尾取最后一个真正的文字盒。
+"
+  (let* ((boxes (line-box-boxes line))
+         (text (remove-if-not
+                (lambda (box)
+                  (and (text-box-p box)
+                       (let ((path (text-box-path box)))
+                         (and path (plusp (length path))))))
+                boxes)))
+    (cond
+      (text
+       (if (eq edge :start)
+           (%box-edge-path (first text) :start)
+           (%box-edge-path (car (last text)) :end)))
+      ((some #'block-box-p boxes)
+       (let ((line (%block-edge-line
+                    (if (eq edge :start)
+                        (first boxes)
+                        (car (last boxes)))
+                    edge)))
+         (when line (%line-edge-path line edge))))
+      (t nil))))
+
+(defun layout-line-edge-path-at (layout position edge &key prefer-next-line)
+  "PATH 位置所在**视觉行**的行首/行尾，回答 (values PATH OFFSET)。
+
+和 `LAYOUT-LINE-EDGE-AT` 同一语义，但块内位置也按这一折回答，不把块当成
+一个没有位置的行。找不到版面位置给 NIL，调用方可以退回按源码行算。
+"
+  (let* ((path (doc:document-position-path position))
+         (offset (doc:document-position-offset position)))
+    (if (> (length path) 1)
+        (let ((entry (%layout-path-entry-at layout path offset)))
+          (if entry
+              (destructuring-bind (box line bx by) entry
+                (declare (ignore box bx by))
+                (%line-edge-path line edge))
+              (multiple-value-bind (block bx by)
+                  (layout-innermost-block-at-path layout path)
+                (declare (ignore bx by))
+                (let ((line (and block (%block-edge-line block edge))))
+                  (when line (%line-edge-path line edge))))))
+        (multiple-value-bind (x y)
+            (layout-caret layout position :prefer-next-line prefer-next-line)
+          (declare (ignore x))
+          (let ((line (and y (layout-line-at-y layout y))))
+            (when line (%line-edge-path line edge)))))))
+
+(defun layout-line-next-row-start-path (layout position &key prefer-next-line)
+  "POSITION 所在视觉行的下一折行首，回答 (values PATH OFFSET)；没有给 NIL。
+
+块内只在同一块的行之间走，走到块末就返回 NIL —— 不跨出块。跨块/顶层
+行由 `LAYOUT-LINE-NEXT-ROW-START` 的老语义负责；C-k 在块末宁可不动，
+也不能算出覆盖整块的 range（2026-12-06 块内 C-k 事故）。
+"
+  (let* ((path (doc:document-position-path position))
+         (offset (doc:document-position-offset position)))
+    (if (> (length path) 1)
+        (let ((entry (%layout-path-entry-at layout path offset)))
+          (when entry
+            (destructuring-bind (box line bx by) entry
+              (declare (ignore box bx))
+              ;; `MAP-BOX-TREE` 给块内文字盒的 LINE 可能是外层顶行（甚至 NIL）；
+              ;; 这里用绝对 Y 找到块自己的那一折，找不到行对象也不影响。
+              (multiple-value-bind (block block-x block-y)
+                  (layout-innermost-block-at-path layout path)
+                (declare (ignore block-x))
+                (when block
+                  (let* ((rows (remove-if-not #'line-box-p (vbox-children block)))
+                         (here (or (and line (position line rows :test #'eq))
+                                   (and by
+                                        (loop for i below (length rows)
+                                              for row = (nth i rows)
+                                              when (= (+ block-y
+                                                         (line-box-y row))
+                                                      by)
+                                                return i)))))
+                    (when (and here (< (1+ here) (length rows)))
+                      (%line-edge-path (nth (1+ here) rows) :start))))))))
+        (multiple-value-bind (x y)
+            (layout-caret layout position :prefer-next-line prefer-next-line)
+          (declare (ignore x))
+          (let* ((lines (layout-lines layout))
+                 (line (and y (layout-line-at-y layout y)))
+                 (here (and line (position line lines :test #'eq))))
+            (when (and here (< (1+ here) (length lines)))
+              (%line-edge-path (aref lines (1+ here)) :start)))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 选区（UD1 4.1 前置）：带块版面上的选区矩形
 ;;; ---------------------------------------------------------------------------
 

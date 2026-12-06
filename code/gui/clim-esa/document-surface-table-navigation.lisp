@@ -67,17 +67,26 @@
                         (clamp row-index (1- column)))
                   (%table-cell-position document (cell-path r c)))))))))))
 
-(defun %document-surface-move-table-cell (pane direction)
+(defun %document-surface-table-cell-target (pane direction)
+  "Tab / Shift-Tab 的目标位置；不在表格里给 NIL。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
          (caret (and session
                      (base:view-state-caret (base:session-view-state session)))))
     (when (and document caret)
-      (let ((target (%table-cell-targets document caret direction)))
-        (when target
-          (document-surface-set-caret pane target)
-          (document-surface-refresh pane)
-          t)))))
+      (%table-cell-targets document caret direction))))
+
+(register-document-surface-motion-unit
+ :table-cell
+ (lambda (pane direction &key goal-x)
+   (declare (ignore goal-x))
+   (let ((target (%document-surface-table-cell-target pane direction)))
+     (when target
+       (values target nil nil)))))
+
+(defun %document-surface-move-table-cell (pane direction)
+  (when (document-surface-move pane :table-cell direction)
+    t))
 
 (define-internal-command (com-document-editor-next-table-cell
                           :name "Next table cell"

@@ -44,99 +44,108 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (labels
-          ;; 源码行语义（没有版面时的回落；也是「光标在行首 line-break 上」那条：
-          ;; Emacs 的 C-k 连换行一起杀）。
-          ((kill-source-line ()
-             (let* ((document (base:session-document session))
-                    (caret (document-surface-caret pane))
-                    (index (doc:document-position-index caret))
-                    (offset (doc:document-position-offset caret))
-                    (count (doc:document-node-count document))
-                    (node (and (< index count)
-                               (doc:document-node-at document index)))
-                    (next (and (< (1+ index) count)
-                               (doc:document-node-at document (1+ index))))
-                    ;; 光标落在行首的 line-break 上时，杀的是下一行文本。
-                    (line-index (cond ((and node
-                                            (eq (doc:node-kind node)
-                                                :text))
-                                       index)
-                                      ((and node
-                                            (eq (doc:node-kind node)
-                                                :line-break)
-                                            next
-                                            (eq (doc:node-kind next)
-                                                :text))
-                                       (1+ index))
-                                      (t nil)))
-                    (line-node (and line-index
-                                    (doc:document-node-at
-                                     document line-index))))
-               (cond
-                 ;; 整行文本：从光标杀到文本节点之后的 gap（不是节点内 len，那个位置
-                 ;; 在 fragment 协议里不是合法 boundary）。
-                 ((and line-node
-                       (eq (doc:node-kind line-node) :text)
-                       (or (/= line-index index)
-                           (< offset (length (doc:node-text line-node)))))
-                  (%document-editor-kill-range
-                   pane session
-                   (doc:make-document-range
-                    (if (= line-index index)
-                        caret
-                        ;; 光标在行首 line-break 上：连换行一起杀，Emacs 的 C-k 行为。
-                        (doc:make-document-position index 0))
-                    (doc:make-document-position (1+ line-index) 0))))
-                 ;; 空行：杀掉那个 line-break。
-                 ((and node
-                       (eq (doc:node-kind node) :line-break))
-                  (%document-editor-kill-range
-                   pane session
-                   (doc:make-document-range
-                    (doc:make-document-position index 0)
-                    (doc:make-document-position (1+ index) 0))))))))
-        (let* ((document (base:session-document session))
-               (caret (document-surface-caret pane))
-               (layout (with-noted-errors () (document-surface-layout pane)))
-               (index (doc:document-position-index caret))
-               (node (and (< index (doc:document-node-count document))
-                          (doc:document-node-at document index)))
-               ;; 光标在 LINE-BREAK 上：源码行的老语义（杀掉下一行）已经是基准，
-               ;; 视觉行分支只处理文本里的光标。
-               (hard-line-p (and node
-                                 (eq (doc:node-kind node) :line-break))))
-          (multiple-value-bind (end-index end-offset)
-              (when (and layout (not hard-line-p))
-                (eikonal.typesetting:layout-line-edge-at layout caret :end))
-            (let ((visual-end (and end-index
-                                   (doc:make-document-position
-                                    end-index end-offset))))
-              (cond
-                ;; 光标在这一折中间：杀掉这一折剩下的部分（软换行处就停）。
-                ((and visual-end
-                      (doc:position< caret visual-end))
+      (let* ((document (base:session-document session))
+             (caret (document-surface-caret pane))
+             (layout (with-noted-errors () (document-surface-layout pane)))
+             (path (doc:document-position-path caret))
+             (nested-p (> (length path) 1))
+             (node (and document
+                        (with-noted-errors ()
+                          (doc:document-node-at-path document path))))
+             ;; 嵌套的 LINE-BREAK 不能走顶层源码行逻辑：那会拿块下标去拼
+             ;; 顶层位置，range 覆盖整块。这里只对顶层 line-break 保留旧语义。
+             (hard-line-p (and node
+                               (eq (doc:node-kind node) :line-break))))
+        (labels
+            ((kill-source-line ()
+               ;; 源码行语义（没有版面时的回落；也是「光标在行首 line-break 上」那条：
+               ;; Emacs 的 C-k 连换行一起杀）。
+               (let* ((index (doc:document-position-index caret))
+                      (offset (doc:document-position-offset caret))
+                      (count (doc:document-node-count document))
+                      (node (and (< index count)
+                                 (doc:document-node-at document index)))
+                      (next (and (< (1+ index) count)
+                                 (doc:document-node-at document (1+ index))))
+                      ;; 光标落在行首的 line-break 上时，杀的是下一行文本。
+                      (line-index (cond ((and node
+                                              (eq (doc:node-kind node)
+                                                  :text))
+                                         index)
+                                        ((and node
+                                              (eq (doc:node-kind node)
+                                                  :line-break)
+                                              next
+                                              (eq (doc:node-kind next)
+                                                  :text))
+                                         (1+ index))
+                                        (t nil)))
+                      (line-node (and line-index
+                                      (doc:document-node-at
+                                       document line-index))))
+                 (cond
+                   ;; 整行文本：从光标杀到文本节点之后的 gap（不是节点内 len，那个位置
+                   ;; 在 fragment 协议里不是合法 boundary）。
+                   ((and line-node
+                         (eq (doc:node-kind line-node) :text)
+                         (or (/= line-index index)
+                             (< offset (length (doc:node-text line-node)))))
+                    (%document-editor-kill-range
+                     pane session
+                     (doc:make-document-range
+                      (if (= line-index index)
+                          caret
+                          ;; 光标在行首 line-break 上：连换行一起杀，Emacs 的 C-k 行为。
+                          (doc:make-document-position index 0))
+                      (doc:make-document-position (1+ line-index) 0))))
+                   ;; 空行：杀掉那个 line-break。
+                   ((and node
+                         (eq (doc:node-kind node) :line-break))
+                    (%document-editor-kill-range
+                     pane session
+                     (doc:make-document-range
+                      (doc:make-document-position index 0)
+                      (doc:make-document-position (1+ index) 0)))))))
+             (kill-to (end)
+               (when (and end (doc:position< caret end))
                  (%document-editor-kill-range
                   pane session
-                  (doc:make-document-range caret visual-end)))
-                ;; 光标正好在这一折行尾：删掉软换行空白，把下一折接上来；
-                ;; 没有下一折（最后一行）才回到源码行语义去杀换行。
-                ((and visual-end layout)
-                 (multiple-value-bind (next-index next-offset)
-                     (eikonal.typesetting:layout-line-next-row-start layout caret)
-                   (let ((next (and next-index
-                                    (doc:make-document-position
-                                     next-index next-offset))))
-                     (cond
-                       ;; 中间还隔着软换行空白：删掉它，把下一折接上来。
-                       ((and next (doc:position< caret next))
-                        (%document-editor-kill-range
-                         pane session
-                         (doc:make-document-range caret next)))
-                       ;; CJK 断行两侧共用一个位置、中间没有空白：这一折已经没有可杀的，
-                       ;; 不做「整段吞掉」那种惊悚操作。
-                       (next nil)
-                       ;; 最后一折：回到源码行语义，连换行一起杀。
-                       (t (kill-source-line))))))
-                (t (kill-source-line))))))))))
-
+                  (doc:make-document-range caret end))))
+             (at-line-end ()
+               ;; 路径版下一折：块内只在同一块里走，块末给 NIL。
+               (multiple-value-bind (next-path next-offset)
+                   (and layout
+                        (eikonal.typesetting:layout-line-next-row-start-path
+                         layout caret
+                         :prefer-next-line
+                         (eq (document-surface-caret-affinity pane) :next)))
+                 (let ((next (and next-path
+                                  (doc:make-document-position-path
+                                   next-path next-offset))))
+                   (cond
+                     ((and next (doc:position< caret next))
+                      (kill-to next))
+                     ;; 块末没有下一折：不跨出块，也不回落到源码行
+                     ;; （源码行会折成块首，删掉整块）。
+                     (nested-p nil)
+                     (t (kill-source-line)))))))
+          (cond
+            ((and layout (not hard-line-p))
+             (multiple-value-bind (end-path end-offset)
+                 (eikonal.typesetting:layout-line-edge-path-at
+                  layout caret :end
+                  :prefer-next-line
+                  (eq (document-surface-caret-affinity pane) :next))
+               (if end-path
+                   (let ((visual-end (doc:make-document-position-path
+                                      end-path end-offset)))
+                     (if (doc:position< caret visual-end)
+                         ;; 光标在这一折中间：杀掉这一折剩下的部分。
+                         (kill-to visual-end)
+                         ;; 光标正好在这一折行尾：接下一折；块末不动。
+                         (at-line-end)))
+                   (if nested-p nil (kill-source-line)))))
+            ;; 嵌套 line-break / 无版面的块内光标：宁可不动，也不能算出
+            ;; 覆盖整块的 range。
+            (nested-p nil)
+            (t (kill-source-line))))))))

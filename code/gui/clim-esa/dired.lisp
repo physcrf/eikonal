@@ -86,8 +86,10 @@
          (node (and name (dired-entry-node-index dired name))))
     (when (and state node (< node (doc:document-node-count
                                    (base:session-document session))))
-      (base::%session-note-caret
-       session (doc:make-document-position node 0))
+      (let ((pane (document-surface-pane-of-frame frame)))
+        (when pane
+          (document-surface-apply-caret
+           pane (doc:make-document-position node 0))))
       (setf (base:view-state-selection state) nil)
       (%dired-refresh-frame-pane frame))))
 
@@ -203,10 +205,17 @@
            (dired-goto-name frame fresh name)))
         fresh))))
 
-(defun dired-move-to-entry (frame delta)
-  "把光标移到当前条目往上/下 DELTA 条（越界夹住）。"
-  (let* ((dired (dired-current))
-         (session (dired-current-session))
+(defun dired-motion-target (pane direction &key goal-x)
+  "dired 的 `:entry` 单位：上/下一条目录项，越界夹住。
+
+条目是 document 的顶层节点；这里只回答目标位置，写入/重画交给
+`DOCUMENT-SURFACE-APPLY-CARET`。以前直接写 session caret，绕过了选区、
+affinity 与局部重画。
+"
+  (declare (ignore goal-x))
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (dired (dired-of-document document))
          (state (and session (base:session-view-state session))))
     (when (and dired state)
       (let* ((entries (dired-document-entries dired))
@@ -216,6 +225,7 @@
              (current-entry (dired-entry-at-node dired node-index))
              (current (and current-entry
                            (position current-entry entries :test #'eq)))
+             (delta (ecase direction (:next 1) (:previous -1)))
              (next (if current
                        (max 0 (min (1- count) (+ current delta)))
                        0))
@@ -223,10 +233,21 @@
              (next-node (and entry-nodes (< next (length entry-nodes))
                              (aref entry-nodes next))))
         (when (and (plusp count) next-node)
-          (base::%session-note-caret
-           session (doc:make-document-position next-node 0))
-          (setf (base:view-state-selection state) nil)
-          (%dired-refresh-frame-pane frame))))))
+          (values (doc:make-document-position next-node 0)
+                  nil nil))))))
+
+(register-document-surface-motion-unit :entry #'dired-motion-target)
+
+(defun dired-move-to-entry (frame delta)
+  "把光标移到当前条目往上/下 DELTA 条（越界夹住）。"
+  (let ((pane (document-surface-pane-of-frame frame)))
+    (when pane
+      (document-surface-move pane
+                             :entry
+                             (if (plusp delta) :next :previous)
+                             :count (abs delta))
+      (%dired-refresh-frame-pane frame)
+      t)))
 
 (eikonal.clim:define-command-table dired-table
   :inherit-from (document-surface-table))

@@ -324,115 +324,193 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
          (equalp (car goal) caret)
          (cdr goal))))
 
-(defun document-surface-move-caret (pane direction)
-  "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标；有 mark 时同步选区。
+;;; ---------------------------------------------------------------------------
+;;; 移动内核：unit + direction -> 目标位置；唯一的 caret 写入
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 以前左/右、上下、行首/行尾、词/段各写一套「读 caret + 算目标 + set-caret +
+;;; ensure + repaint」。这里收成一个入口：unit handler 只回答目标位置，写入、
+;;; goal column、soft-wrap 侧、选区、滚动、重画都由 `DOCUMENT-SURFACE-APPLY-CARET`
+;;; 负责。dired / chats 只注册 `:entry` / `:heading` 单位，不再自己写 caret。
 
-上下走**显示行**（见 %DOCUMENT-SURFACE-MOVE-DISPLAY-ROW），左右走字符；没有版面的
-时候上下退回按节点移动。
+(defvar *document-surface-motion-units* (make-hash-table :test #'eq)
+  "UNIT -> (function (pane direction &key goal-x) -> (values position side goal-x))。")
 
-软换行边界上左右各多一站：同一个 offset 先换到下一行行首（:NEXT 一侧），再按一次才
-跨过那个字 —— 否则从行尾按右会直接落到下一行末尾，中间的句号看不见（用户 2026-11-04
-报）。"
+(defun register-document-surface-motion-unit (unit function)
+  "登记一个移动单位；dired/chats 这类面板只提供单位 handler。"
+  (setf (gethash unit *document-surface-motion-units*) function)
+  unit)
+
+(defun document-surface-motion-unit (unit)
+  (or (gethash unit *document-surface-motion-units*)
+      (error "没有注册的 document surface 移动单位：~s" unit)))
+
+(defun document-surface-apply-caret (pane position
+                                    &key direction side
+                                         goal-x (goal-p nil goal-supplied-p)
+                                         extend)
+  "所有导航唯一的 caret 写入点：位置、侧、目标列、选区、滚动、重画。
+
+- POSITION 是 path+offset 位置；`DOCUMENT-SURFACE-SET-CARET` 负责规范化、
+  展开折叠、选区与 buffer point。
+- SIDE 是软换行边界那一侧（:next / NIL）；SET-CARET 会先清成 NIL，这里再写。
+- GOAL-X / GOAL-P：上下移动的目标列；没给就清掉旧目标。
+- EXTEND：没有 mark 时先把锚点放在旧光标再移动。
+"
+  (let* ((old-position (document-surface-caret pane))
+         (old-rect (document-surface-caret-rect pane))
+         (session (document-surface-session pane))
+         (state (and session (base:session-view-state session)))
+         (old-scroll (and state (base:view-state-scroll state)))
+         (pending (document-surface-input-pending-p pane)))
+    (when (and extend (not (document-surface-mark pane)))
+      (document-surface-set-mark pane))
+    (document-surface-set-caret pane position)
+    (setf (document-surface-caret-affinity pane) side
+          (document-surface-caret-goal pane)
+          (and goal-supplied-p goal-x
+               (cons (document-surface-caret pane) goal-x)))
+    ;; 有按键排队时只改模型；最后一个键看到空队列再做 ensure + 重画。
+    (if pending
+        (setf (document-surface-caret-repaint-deferred-p pane) t)
+        (progn
+          (document-surface-ensure-caret-visible pane)
+          (document-surface-repaint-caret-move
+           pane old-position old-rect old-scroll)))
+    (when direction
+      (document-surface-caret-moved pane direction))
+    (document-surface-caret pane)))
+
+(defun document-surface-move (pane unit direction &key (count 1) extend)
+  "按 UNIT/DIRECTION 移动 COUNT 步；返回最终位置（走不动给 NIL）。
+
+UNIT handler 只算目标位置，不写 caret；写入统一走
+`DOCUMENT-SURFACE-APPLY-CARET`。COUNT > 1 只给 dired 的整行移动用。
+"
+  (let ((position nil) (side nil) (goal-x nil) (goal-p nil) (carried-goal nil))
+    (dotimes (index count position)
+      (multiple-value-setq (position side goal-x)
+        (funcall (document-surface-motion-unit unit)
+                 pane direction
+                 :goal-x (or goal-x carried-goal)))
+      (unless position
+        (return position))
+      (when goal-x
+        (setf carried-goal goal-x
+              goal-p t))
+      (document-surface-apply-caret
+       pane position
+       :direction direction
+       :side side
+       :goal-x goal-x
+       :goal-p goal-p
+       :extend (and extend (zerop index))))))
+
+(defun %document-surface-character-target (pane direction &key goal-x)
+  "字符级左/右；块内路径走 `%DOCUMENT-SURFACE-MOVE-PATH-POSITION`。"
+  (declare (ignore goal-x))
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
          (caret (document-surface-caret pane))
          (layout (document-surface-layout pane))
          (affinity (document-surface-caret-affinity pane)))
     (when (and document caret)
-      (let ((index (doc:document-position-index caret))
-            (offset (doc:document-position-offset caret)))
-        (when (and (> (length (doc:document-position-path caret)) 1)
-                   (member direction '(:left :right)))
-          (let ((new-position (%document-surface-move-path-position
-                               document caret direction)))
-            (unless (equalp new-position caret)
-              (let ((old-rect (document-surface-caret-rect pane))
-                    (old-scroll (base:view-state-scroll
-                                 (base:session-view-state session))))
-                (document-surface-set-caret pane new-position)
-                (setf (document-surface-caret-affinity pane) nil)
-                ;; 有按键排队时只改模型；最后一个键会看到空队列并做最终 ensure + 重画。
-                (let ((pending (document-surface-input-pending-p pane)))
-                  (if pending
-                      ;; 中间帧没画，OLD-RECT 不再是屏幕上那一格：记一笔，下一次整块重画。
-                      (setf (document-surface-caret-repaint-deferred-p pane) t)
-                      (progn
-                        (document-surface-ensure-caret-visible pane)
-                        (document-surface-repaint-caret-move
-                         pane caret old-rect old-scroll))))))
-            (document-surface-caret-moved pane direction))
-          (return-from document-surface-move-caret
-            (values (doc:document-position-index
-                     (document-surface-caret pane))
-                    (doc:document-position-offset
-                     (document-surface-caret pane)))))
-        (let ((goal-x nil)
-              (goal-p nil))
-        (multiple-value-bind (new-index new-offset new-affinity new-position)
-            ;; **不能写成 (or (…多值…) (ecase …))**：OR 只保留第一个值（其余变 NIL），
-            ;; 于是 make-document-position 收到 NIL 偏移，整条命令直接报错、光标不动。
-            (cond
-              ((member direction '(:up :down))
-               (let ((stored (document-surface-goal-x pane caret)))
-                 (multiple-value-bind (row-index row-offset row-affinity
-                                       row-position row-x)
-                     (%document-surface-move-display-row
-                      pane direction affinity :goal-x stored)
-                   (if row-index
-                       (progn
-                         (setf goal-x (or stored row-x)
-                               goal-p (not (null goal-x)))
-                         (values row-index row-offset row-affinity row-position))
-                       (ecase direction
-                         (:up (multiple-value-bind (ni no)
-                                  (%document-surface-move-up document index offset)
-                                (values ni no nil nil)))
-                         (:down (multiple-value-bind (ni no)
-                                    (%document-surface-move-down document index offset)
-                                  (values ni no nil nil))))))))
-              ;; 边界上：右移先换到下一行行首（offset 不变），左移先换回上一行行尾。
+      (let* ((path (doc:document-position-path caret))
+             (index (doc:document-position-index caret))
+             (offset (doc:document-position-offset caret))
+             (node (doc:document-node-at-path document path)))
+        (cond
+          ;; 顶层块起点：左右不是「整块跳过」，而是进块第一折 / 前一个块最后一折。
+          ;; 上/下早就会进块；左右以前把块当原子，方向键语义在这里分叉。
+          ((and node (eq (doc:node-kind node) :block)
+                (eq direction :right))
+           (values (or (%document-first-leaf-position document path)
+                       caret)
+                   nil nil))
+          ((and node (eq (doc:node-kind node) :block)
+                (eq direction :left))
+           (values (%document-position-before-top
+                    document (aref path 0))
+                   nil nil))
+          ((and (> (length path) 1)
+                (member direction '(:left :right)))
+           (values (%document-surface-move-path-position
+                    document caret direction)
+                   nil nil))
+          (t
+           (cond
+              ;; 边界上：右移先换到下一行行首，左移先换回上一行行尾。
               ((and (document-surface-caret-boundary-p pane)
                     (eq direction :right)
                     (null affinity))
-               (values index offset :next))
+               (values caret :next nil))
               ((and (document-surface-caret-boundary-p pane)
                     (eq direction :left)
                     (eq affinity :next))
-               (values index offset nil))
+               (values caret nil nil))
               ((eq direction :left)
-               (multiple-value-bind (ni no)
+               (multiple-value-bind (new-index new-offset)
                    (%document-surface-move-left document index offset)
-                 ;; 左移落到边界上时画在下一行行首：从「。」后面按左，应该先回到
-                 ;; 「。」前面，而不是直接跳到上一行行尾（同一处的另一半）。
-                 (values ni no
+                 (values (doc:make-document-position new-index new-offset)
                          (and layout
                               (nth-value 4
                                          (eikonal.typesetting:layout-caret
                                           layout
                                           (doc:make-document-position
-                                           ni no)))
-                              :next))))
+                                           new-index new-offset)))
+                              :next)
+                         nil)))
               (t
-               (multiple-value-bind (ni no)
+               (multiple-value-bind (new-index new-offset)
                    (%document-surface-move-right document index offset)
-                 (values ni no nil))))
-          (let* ((session-state (base:session-view-state session))
-                 (old-rect (document-surface-caret-rect pane))
-                 (old-scroll (base:view-state-scroll session-state)))
-            (document-surface-set-caret
-             pane (or new-position
-                      (doc:make-document-position
-                       new-index new-offset)))
-            (setf (document-surface-caret-affinity pane) new-affinity
-                  ;; 目标列只在上下移动时存；位置对不上自然失效（见
-                  ;; DOCUMENT-SURFACE-GOAL-X）。
-                  (document-surface-caret-goal pane)
-                  (and goal-p
-                       (cons (document-surface-caret pane) goal-x)))
-            (document-surface-ensure-caret-visible pane)
-            ;; 滚动没变时只重画新旧两块光标；有选区时再加上旧、新光标之间的选区
-            ;; 矩形（见 DOCUMENT-SURFACE-REPAINT-CARET-MOVE），不再整块重放。
-            (document-surface-repaint-caret-move
-             pane caret old-rect old-scroll)
-            (document-surface-caret-moved pane direction))
-          (values new-index new-offset)))))))
+                 (values (doc:make-document-position new-index new-offset)
+                         nil nil))))))))))
+
+(defun %document-surface-display-line-target (pane direction &key goal-x)
+  "上下走显示行；没有版面时退回按节点走。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (caret (document-surface-caret pane))
+         (affinity (document-surface-caret-affinity pane))
+         (stored (or goal-x (document-surface-goal-x pane caret))))
+    (when (and document caret)
+      (let ((index (doc:document-position-index caret))
+            (offset (doc:document-position-offset caret)))
+        (multiple-value-bind (row-index row-offset row-affinity
+                              row-position row-x)
+            (%document-surface-move-display-row
+             pane direction affinity :goal-x stored)
+          (if row-index
+              (values (or row-position
+                          (doc:make-document-position row-index row-offset))
+                      row-affinity
+                      (or stored row-x))
+              (ecase direction
+                (:up
+                 (multiple-value-bind (new-index new-offset)
+                     (%document-surface-move-up document index offset)
+                   (values (doc:make-document-position new-index new-offset)
+                           nil nil)))
+                (:down
+                 (multiple-value-bind (new-index new-offset)
+                     (%document-surface-move-down document index offset)
+                   (values (doc:make-document-position new-index new-offset)
+                           nil nil))))))))))
+
+(register-document-surface-motion-unit
+ :character #'%document-surface-character-target)
+(register-document-surface-motion-unit
+ :display-line #'%document-surface-display-line-target)
+
+(defun document-surface-move-caret (pane direction)
+  "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标。
+
+上下走**显示行**（`:DISPLAY-LINE` 单位），左右走字符（`:CHARACTER`）；
+软换行边界上的两侧切换仍由 character 单位处理。真正的写入在
+`DOCUMENT-SURFACE-APPLY-CARET`。
+"
+  (document-surface-move pane
+                         (if (member direction '(:up :down))
+                             :display-line
+                             :character)
+                         direction))

@@ -91,9 +91,11 @@ view 的职责收窄成：
 
 ### 2.5 视觉行命令（C-a / C-e / C-k）
 
-- `LAYOUT-LINE-EDGE-AT`（`code/typesetting/query.lisp`）回答「这个 document 位置所在的
-  视觉行，行首/行尾各是哪个 document 位置」：行首取这一折第一个盒的起点，行尾取最后
-  一个文字盒的 end（行尾被裁掉的空白不算）。
+- `LAYOUT-LINE-EDGE-PATH-AT`（`code/typesetting/query-paths.lisp`）回答「这个 document
+  位置所在的视觉行，行首/行尾各是哪个 **path+offset** 位置」：行首取这一折第一个盒的
+  起点，行尾取最后一个文字盒的 end（行尾被裁掉的空白不算）。块内光标也按这一折回答，
+  不会把块当成一行、折成块首。老接口 `LAYOUT-LINE-EDGE-AT` 返回块内局部 node-index，
+  只保留给扁平调用点。
 - `C-a` / `C-e` 在 surface 上先问它；没有版面（或版面里找不到光标）才退回按源码行算。
   行首还会把 `DOCUMENT-SURFACE-CARET-AFFINITY` 记成 `:NEXT`：CJK 断行两侧共用一个
   document 位置时，光标画在这一折的行首而不是上一行行尾。

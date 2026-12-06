@@ -326,3 +326,54 @@ LINE-BOX-Y，剪枝必须按「块顶 + 行长 y」算，不能拿 MAP-BOX-TREE 
       (is (= 3 (length rects)) (format nil "rects=~s" rects))
       (is (= 1 (count-if (lambda (rect) (= 10.0 (third rect))) rects))
           (format nil "rects=~s" rects)))))
+
+(test block-line-edge-path-at
+  "块内视觉行首/尾回答路径位置，不折成块首。
+
+2026-12-06 检查：LAYOUT-LINE-EDGE-AT 返回块内局部 node-index，GUI 拿它拼
+顶层位置；块内 C-a/C-e 全部落到块首。路径版直接回答 TEXT-BOX-PATH。
+"
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-text-run "before")
+                                 (eikonal.document:make-block
+                                  :quote
+                                  (list (eikonal.document:make-text-run "abc")
+                                        (eikonal.document:make-line-break)
+                                        (eikonal.document:make-text-run "def")))
+                                 (eikonal.document:make-text-run "after"))))
+         (layout (typeset-document document (make-fixed-metrics) :width 300)))
+    (flet ((edge (path offset edge)
+             (multiple-value-list
+              (layout-line-edge-path-at
+               layout (eikonal.document:make-document-position-path path offset)
+               edge))))
+      ;; 第二折 "def" 的行首/行尾必须还是 #(1 2)，不是块首 #(1)。
+      (is (equalp (list #(1 2) 0) (edge #(1 2) 1 :start)))
+      (is (equalp (list #(1 2) 3) (edge #(1 2) 1 :end)))
+      ;; 第一折也要按路径回答，而不是折成块起点。
+      (is (equalp (list #(1 0) 0) (edge #(1 0) 1 :start)))
+      (is (equalp (list #(1 0) 3) (edge #(1 0) 1 :end)))
+      ;; 块内下一折行首：从 "abc" 行尾走到 "def" 行首。
+      (is (equalp (list #(1 2) 0)
+                  (multiple-value-list
+                   (layout-line-next-row-start-path
+                    layout
+                    (eikonal.document:make-document-position-path #(1 0) 3)))))
+      ;; 块末不能再给出下一折（不能跨出块，C-k 因此不会杀整块）。
+      (is (null (nth-value 0
+                           (layout-line-next-row-start-path
+                            layout
+                            (eikonal.document:make-document-position-path
+                             #(1 2) 3))))))))
+
+(test flat-line-edge-path-at
+  "扁平文档的路径版行首/尾与老接口一致。"
+  (let* ((document (eikonal.document:make-text-document "alpha beta"))
+         (layout (typeset-document document (make-fixed-metrics) :width 200))
+         (position (eikonal.document:make-document-position 0 3)))
+    (is (equalp (list #(0) 0)
+                (multiple-value-list
+                 (layout-line-edge-path-at layout position :start))))
+    (is (equalp (list #(0) 10)
+                (multiple-value-list
+                 (layout-line-edge-path-at layout position :end))))))

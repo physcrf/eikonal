@@ -5,6 +5,31 @@
 
 ## 未发布
 
+- **光标移动收口：块内 path 位置 + 统一移动内核（2026-12-06）**：
+  - **块内 C-a/C-e/C-k/复制不再折成块首**：`LAYOUT-LINE-EDGE-AT` 返回块内局部
+    node-index，GUI 拿它拼顶层位置，块内 C-a/C-e 全落块首；C-k 的 range 甚至从块首
+    算到块后节点，`%DOCUMENT-SURFACE-NORMALIZE-RANGE` 再把嵌套起点折成块首，可能
+    把整块放进 kill range。新增 `LAYOUT-LINE-EDGE-PATH-AT` /
+    `LAYOUT-LINE-NEXT-ROW-START-PATH` 回答 path+offset；`DOCUMENT-SURFACE-LINE-EDGE`、
+    `COM-DOCUMENT-EDITOR-KILL-LINE` 改用它；normalize 对嵌套位置保留 path；块内
+    部分选区复制降级成纯文本字符串。C-k 块末不再回落到源码行（那是整块事故的入口）。
+  - **移动内核**：新增 `DOCUMENT-SURFACE-MOVE`（unit + direction）与唯一写入口
+    `DOCUMENT-SURFACE-APPLY-CARET`，统一处理 caret/point、soft-wrap 侧、goal column、
+    选区、滚动与局部重画。方向键走 `:character` / `:display-line`，C-a/C-e 走
+    `:line-edge`，词/段走 `:word` / `:paragraph`；dired 注册 `:entry`、chats 注册
+    `:heading`，不再自己写 `%SESSION-NOTE-CARET`。
+  - **chats 标题移动**：当前行从光标位置取（`DOCUMENT-POSITION-LINE-COLUMN`），
+    目标行走 `DOCUMENT-LINE-COLUMN-POSITION`，不再把 buffer 源行号当
+    `LAYOUT-LINES` 的显示行下标（软换行时定位会错）。
+  - **扁平顶层块的跨 run 编辑**：`%TREE-BLOCK-EDIT-SPAN` 从只允许 `:CODE` 放宽到
+    `:code` / `:quote` / `:heading` / `:list-item` 这类子节点全是 text/line-break
+    的顶层块，块内 C-k 接行、Backspace 并行不再报错；表格仍走
+    `%TREE-TABLE-EDIT-SPAN`。
+  - 探针：`dev/probes/check-cursor-motion.lisp`（21 项，块内/方向键/词/dired/chats）、
+    `dev/probes/check-cursor-writes.py`（导航文件直接写 caret = 0）。
+  - 验证：`make test-fast` 215/0；`make test` 382/0；`check-cursor-motion` 21/0；
+    `EIKONAL_RUN=0 ./run.sh` BUILD-OK；`make smoke` 见本轮提交。
+
 - **core 新鲜度改为工作树内容哈希（2026-12-06）**：`IMAGE-STATUS` 以前用
   `HEAD + diff` 算 source hash，提交本身就会让刚构建的 core 变 stale；现在用
   `git hash-object --stdin-paths` 对工作树里 tracked/untracked 的 `.lisp`/`.asd`
