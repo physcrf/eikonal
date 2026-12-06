@@ -1,6 +1,6 @@
 # Q · wiki 依赖 markdown+math，OCR 职责外移
 
-> 状态：**in-progress**（2026-12-06；Q0–Q2 落地，Q3/Q4 未做）。
+> 状态：**in-progress**（2026-12-06；Q0–Q2 + Q3 step 1 落地，Q3 step 2/3 与 Q4 未做）。
 > 来源：2026-12-04 作者决定——wiki 依赖 `eikonal.markdown` + `eikonal.math`；
 > 去掉 wiki 里的 OCR 职责（“wiki 不 OCR”）；markdown 转 `.eikon` 时公式也必须转。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见
@@ -248,7 +248,7 @@
 
 ## 10. 结果
 
-**in-progress（2026-12-06）**：Q0–Q2 落地；Q3（ingest 抽离）与 Q4（清 OCR 痕迹）未做。
+**in-progress（2026-12-06）**：Q0–Q2 落地；Q3 step 1（catalog 重命名）已落地，step 2/3 与 Q4 未做。
 
 - Q0：读了 wiki 的 `parse/model/convert/pages/tools/Makefile`；确认没有 `wiki.ocr`
   系统；OCR 职责仍在 `parse.lisp`/`model.lisp`/`convert.lisp`/`pages.lisp`。
@@ -268,6 +268,10 @@
   验证：`eikonal.markdown` `make test` 通过（`check-eikon-convert` 18/0）；
   `eikonal.wiki` `make test` 通过。
 
-遗留 Q3：新建 `eikonal.knowledge/ingest/`、把 `parse-ocr-readme`/`ocr-*`/
+Q3 step 1（eikonal.knowledge `0d9fe2e`）：`ocr-*` defstruct/构造器/访问器与 sexp I/O
+全部改成 `catalog-*`，pages/quality/dedup/tools/测试机械跟随；纯重命名，wiki
+`make test` 通过。
+
+遗留 Q3 step 2/3：新建 `eikonal.knowledge/ingest/`、把 `parse-catalog-readme`/`catalog-*`/
 `convert-book`/`convert-ocr-index`/`p. N`/trust 移出 wiki；Q4：`grep -ri ocr` 清痕迹、
 408 本重转与 corpus-check。
