@@ -172,13 +172,13 @@
                (height (or (with-noted-errors ()
                              (round (eikonal.clim:bounding-rectangle-height pane)))
                            220))
-               (pad (max 10 (round (* 16 *ui-scale*))))
-               (gap (max 16 (round (* 28 *ui-scale*))))
+               (pad (max 10 (design-px base:+dired-pad+)))
+               (gap (max 16 (design-px base:+dired-gap+)))
                (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
                (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+))
                (ink-faint (status-bar-ink :mode-line-inactive eikonal.clim:+gray60+))
                (accent (status-bar-ink :link eikonal.clim:+blue+))
-               (two-column (>= width (round (* 720 *ui-scale*))))
+               (two-column (>= width (design-px base:+dired-two-column-threshold+)))
                (left-room (if two-column
                               (floor (- width (* 2 pad) gap) 2)
                               (- width (* 2 pad))))
@@ -186,7 +186,7 @@
                (right-room (if two-column
                                (- width right-x pad)
                                (- width (* 2 pad))))
-               (row-height (max 18 (round (* 26 *ui-scale*))))
+               (row-height (max 18 (design-px base:+dired-row-height+)))
                (y (+ pad (floor row-height 2)))
                (contents-y (if two-column
                                (+ y (* 5 row-height))
@@ -224,11 +224,11 @@
                  (dired-info-draw-row pane "（列表为空）" x (+ base row-height)
                                       ink-muted room))
                 (t
-                 (let* ((icon (max 12 (round (* 18 *ui-scale*))))
+                 (let* ((icon (max 12 (design-px base:+dired-icon-size+)))
                         (name (format nil "~a~a"
                                       (dired-entry-name entry)
                                       (if (eq (dired-entry-kind entry) :dir) "/" "")))
-                        (name-x (+ x icon (max 6 (round (* 8 *ui-scale*))))))
+                        (name-x (+ x icon (max 6 (design-px base:+space-2+)))))
                    (draw-ui-icon pane
                                  (if (eq (dired-entry-kind entry) :dir)
                                      :folder :document)

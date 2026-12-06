@@ -15,7 +15,8 @@
   （`check-user-errors` 34/0）。未做：六个 seed 失败的真窗口逐个演练、
   30 分钟 inbox 不积压、每条错误单独的 copy/debug-report 按钮。
 
-- **T1 收口（2026-12-07）**：`gui.lisp` 13 处 `(round (* N *ui-scale*))`
+- **T1 收口（2026-12-07）**：dired info 浮层的 pad/gap/断点/行高/图标改走
+  `+dired-*+` token；`gui.lisp` 13 处 `(round (* N *ui-scale*))`
   全部改走 `design-px` + token（列最小宽/聊天面板宽/窄窗阈值/状态栏图标与
   点/侧距/间隙/分隔条），四个优先文件的该模式计数 13→0；16 场景与 T5 基线
   0 像素差。浮层 padding 仍记为遗留，不挡量化指标。

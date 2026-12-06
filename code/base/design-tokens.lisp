@@ -47,6 +47,12 @@
 (defparameter +status-icon-size+ 22)
 (defparameter +status-dot-size+ 7)
 (defparameter +chrome-side-pad+ 10)
+;;; Dired info overlay (T1 fourth surface).
+(defparameter +dired-pad+ 16)
+(defparameter +dired-gap+ 28)
+(defparameter +dired-two-column-threshold+ 720)
+(defparameter +dired-row-height+ 26)
+(defparameter +dired-icon-size+ 18)
 (defparameter +chrome-gap+ 8)
 
 (defparameter +paragraph-gap-ratio+ 0.5)

@@ -358,9 +358,9 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   `+status-icon-size+`、`+status-dot-size+`、`+chrome-side-pad+`、`+chrome-gap+`、
   `+space-1/2/4+`）。四个优先文件的该模式计数 **13 → 0**（≥70% 达标）；
   16 场景与 T5 基线 **0 像素差**（token 值与原值逐一相同）。
-- **浮层（completion/help/dired）的 padding 没有逐项换 token**；它们不在四个
-  优先文件的字面量计数里，但属于 T1 的“第四面”。这一点记为遗留，不挡
-  T1 的量化指标。
+- 2026-12-07 补：dired info 浮层的 pad/gap/两栏阈值/行高/图标与图标间隙改走
+  `+dired-*+` token（`design-px`），浮层也纳入 token 体系；16 场景仍
+  0 像素差。completion/help 没有独立 spacing 字面量需要换。
 - 旧常量没有保留 `+old-...+` 别名；主题数据入口未动。
 
 ### T2（2026-12-06，同一窗口）

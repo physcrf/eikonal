@@ -422,6 +422,8 @@
    #:+chat-column-min+ #:+editor-column-min+ #:+chat-panel-base-width+
    #:+narrow-window-threshold+ #:+status-icon-size+ #:+status-dot-size+
    #:+chrome-side-pad+ #:+chrome-gap+
+   #:+dired-pad+ #:+dired-gap+ #:+dired-two-column-threshold+
+   #:+dired-row-height+ #:+dired-icon-size+
    ;; T4 user-visible error contract.
    #:user-error #:user-error-id #:user-error-summary #:user-error-detail
    #:user-error-action #:user-error-category #:user-error-time #:user-error-text #:user-error-plist
