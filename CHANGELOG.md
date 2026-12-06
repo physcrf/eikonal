@@ -5,6 +5,19 @@
 
 ## 未发布
 
+- **动作空间真的裁工具面（2026-12-06，P0）**：`EIKONAL_CHAT_MODE=editor-act` 的
+  chat agent 仍看到全部 44 个工具，包含 `lisp-eval` / `lisp-load` / `lisp-source` /
+  `run-test`；实测一次会话里 `lisp-eval` 成功执行 14 次（`editor-act` 的 allow-list
+  只有 3 个）。deny 集合本身算对了 18 个，手动 `tool-runtime-restrict` 也有效
+  （44→26），但 `AGENT/CREATED` 是在 agent 自己的 carrier 上 `context-serial` 发的，
+  树根上的 `context-on` 监听看不到它，所以限制从未落到 chat agent。
+  修复：`HARNESS-MODE` 拆出 `RESTRICT-AGENT-ACTION-SPACE`，`CHAT-BACKEND-OPEN` 在
+  `CREATE-AGENT` / `RESUME-AGENT` 返回后直接调用，不再依赖事件；树根监听保留为
+  best-effort。
+  验证：新 repro `dev/repro/2026-12-06-action-space-restriction.lisp` 修前红（可见工具
+  44、有 `lisp-eval`）、修后绿（26、无 `lisp-*`）；同一 eikonal A/B 的 B 臂
+  （editor-act）从 46 步/84.0s/14 次 `lisp-eval` 降到 15 步/48.8s/0 次，答案仍正确。
+
 - **光标移动收口：块内 path 位置 + 统一移动内核（2026-12-06）**：
   - **块内 C-a/C-e/C-k/复制不再折成块首**：`LAYOUT-LINE-EDGE-AT` 返回块内局部
     node-index，GUI 拿它拼顶层位置，块内 C-a/C-e 全落块首；C-k 的 range 甚至从块首

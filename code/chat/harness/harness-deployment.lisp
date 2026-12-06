@@ -212,6 +212,12 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
                    (eikonal.harness.boot.turn:create-agent
                     ctx config (getf config :workspace)))
                  (setf (chat:chat-session-backend-session session) id))
+               ;; AM1：`agent/created' 是在 agent 自己的 carrier 上发的，树根监听看不到
+               ;; 它（见 HARNESS-MODE 的 RESTRICT-AGENT-ACTION-SPACE）；在创建/续聊
+               ;; 返回后直接把模式的 deny 集落到这条 agent 的作用域上。
+               (restrict-agent-action-space agent
+                                            (getf deployment :action-space)
+                                            (getf deployment :tool-names))
                ;; 旧会话可能带着按上一份配置种下的 `sandbox/mode' 覆盖（跨重启保留）；
                ;; 打开时按这次部署的配置把它对齐，顶栏显示的也就是真正生效的那一档。
                (reconcile-session-permission ctx config agent)

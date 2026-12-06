@@ -183,30 +183,42 @@ restrict：空过滤器会被 `tool-runtime-restrict` 以 restrict-empty-filter-
 ;;; 装树：树根上的 agent/created 监听
 ;;; ---------------------------------------------------------------------------
 
+(defun restrict-agent-action-space (agent mode registered)
+  "按 MODE 把 REGISTERED 里不在允许集的平台工具从 AGENT 自己的作用域裁掉。
+
+这是**可靠的那条路**：`agent/created` 是在 agent 自己的 carrier 上 `context-serial`
+发的，树根上的 `context-on` 监听看不到它（2026-12-06 实测：`editor-act` 的 deny 算对了
+18 个，chat agent 仍列出 44 个工具、还能 14 次 `lisp-eval`）。所以 `CHAT-BACKEND-OPEN`
+在 CREATE-AGENT / RESUME-AGENT 返回后直接调这里，不依赖事件。
+
+DENY 为空（`:runtime-dev`）时不动注册表，返回 NIL。"
+  (let ((deny (action-space-deny mode registered)))
+    (when deny
+      (let* ((agent-ctx (eikonal.harness.native.agent:agent-ctx agent))
+             (registry
+               (and agent-ctx
+                    (eikonal.harness.native.host:context-get
+                     agent-ctx
+                     eikonal.harness.native.tools:+tool-runtime-service-name+
+                     :strict nil))))
+        (unless registry
+          (error "动作空间模式装不上：agent 上下文里没有工具注册表（模式 ~s）。" mode))
+        (eikonal.harness.native.tools:tool-runtime-restrict
+         registry agent-ctx (list :deny deny))))
+    deny))
+
 (defun install-action-space-restriction (ctx mode registered)
   "在树根 CTX 上挂 `agent/created` 监听，按 MODE 裁每个 agent 的平台工具面。
 
-REGISTERED 是装树时实际注册成功的平台工具名（deny 的基数）。每个 agent 创建/续聊
-都过一遍，包括子代理；监听失败向上抛，创建随之回滚。返回 disposer。
+REGISTERED 是装树时实际注册成功的平台工具名（deny 的基数）。返回 disposer。
 
-DENY 为空（`:runtime-dev`）时不调用 restrict —— 空过滤器本身会被拒。"
+这是给「carrier 恰好是树根、事件会被树根监听看到」的 agent 的尽力而为路径；chat 主
+agent 由 `RESTRICT-AGENT-ACTION-SPACE` 在创建后直接裁（见那个函数的注释）。监听失败
+向上抛，创建随之回滚。DENY 为空（`:runtime-dev`）时不动注册表。"
   (eikonal.harness.native.host:context-on
    ctx 'agent/created
    (lambda (payload)
-     (let* ((agent (getf payload :agent))
-            (agent-ctx (eikonal.harness.native.agent:agent-ctx agent))
-            (deny (action-space-deny mode registered)))
-       (when deny
-         (let ((registry
-                 (and agent-ctx
-                      (eikonal.harness.native.host:context-get
-                       agent-ctx
-                       eikonal.harness.native.tools:+tool-runtime-service-name+
-                       :strict nil))))
-           (unless registry
-             (error "动作空间模式装不上：agent 上下文里没有工具注册表（模式 ~s）。" mode))
-           (eikonal.harness.native.tools:tool-runtime-restrict
-            registry agent-ctx (list :deny deny))))))
+     (restrict-agent-action-space (getf payload :agent) mode registered))
    :prepend t))
 
 (defun record-action-space-selection (agent mode source)
