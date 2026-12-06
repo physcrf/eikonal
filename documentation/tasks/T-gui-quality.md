@@ -1,6 +1,6 @@
 # T · GUI 质量：视觉系统、字体、错误面与截图证据（design）
 
-> 状态：**in-progress**（2026-12-07；T0/T1/T5 完成，T2/T3a/T4 部分完成，T3b 需作者批准；T2 字体角色与 T4 inbox UI 未做）。
+> 状态：**in-progress**（2026-12-07；T0/T1/T2/T5 完成，T3a 审计完成，T4 第一批完成，T3b 需作者批准；T4 真窗口演练未做）。
 > 来源：2026-12-06 对 eikonal 的一次 GUI/工程评审（「GUI 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片仍按本仓口径落地：检查是探针，不是门禁
 > （[no-gates.md](../no-gates.md)）。队列与窗口规则见 [README.md](README.md)。
@@ -377,8 +377,14 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   代码仍是 `*CODE-FONT-FAMILY*` = `:FIX`，界面仍是 `:UI`，数学回落到正文。
   两个 profile 的族实测：`fix -> :FIX/:FIX/:FIX/:UI`，
   `prose -> :SERIF/:CHAT/:FIX/:UI`。`set-initial-font-size` 保留 profile 族。
-- 未做：聊天代码块 3 类 token 颜色（仍是单色代码卡）；中英混排缺字体回退没有
-  单独截图；默认没有改成 prose（需作者决定）。T2 仍 in-progress。
+- 2026-12-07 补：聊天代码块 3 色——`code/chat/message-node.lisp` 在 code block
+  进 typesetter 前按 lisp-comment/string/keyword 拆 text-run 并写 `:ink`；
+  字符序列/offset/path 不变。`dev/probes/check-code-colors.lisp` 实测 **3 个
+  token ink**（keyword/comment/string）且与 theme face 相等：4/0。
+  `chat-code` 场景改成真实 chat 代码卡，T5 基线随之更新（16 张重新生成）。
+- 默认仍是 `fix`（作者决定）；`prose` 是 opt-in。缺字体回退仍由
+  `fc-match` + `font-fallback-sources` 负责，T5 belt 记录字体命中。
+- T2 标 completed；真窗口人工看 H1–H3 的验收项仍未做。
 
 ### T5（2026-12-06，同一窗口）
 

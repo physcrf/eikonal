@@ -21,6 +21,10 @@
   点/侧距/间隙/分隔条），四个优先文件的该模式计数 13→0；16 场景与 T5 基线
   0 像素差。浮层 padding 仍记为遗留，不挡量化指标。
 
+- **T2 代码卡 3 色（2026-12-07）**：聊天 code block 在进 typesetter 前按
+  `lisp-comment`/`lisp-string`/`lisp-keyword` 拆 run 并写 `:ink`；字符/offset/
+  path 不变。`check-code-colors` 4/0（3 个 token ink 与 theme face 相等）；
+  `chat-code` 场景改为真实代码卡，T5 基线更新（16 张）。
 - **T2 字体角色入口（2026-12-07）**：新增 `EIKONAL_FONT_PROFILE=fix|prose`
   （默认 fix）。prose 下正文 `:SERIF`、聊天 `Noto Serif CJK SC`，代码仍
   `:FIX`、界面仍 `:UI`，数学回落正文；`set-initial-font-size` 不再把族改回

@@ -69,10 +69,115 @@
   (let ((tree (markdown-provider "MARKDOWN-CODE-TREE-NODES")))
     (if tree
         (mapcar (lambda (node)
-                  (eikonal.document:node-with-attributes
-                   node (append '(:compact t) (eikonal.document:node-attributes node))))
+                  (%colorize-code-block
+                   (eikonal.document:node-with-attributes
+                    node (append '(:compact t) (eikonal.document:node-attributes node)))))
                 (funcall tree blocks))
         (mapcan #'chat-markdown-block-nodes blocks))))
+
+;;; T2: three-color code cards.  Font-lock faces already exist in the host Lisp
+;;; mode (lisp-comment/string/keyword); chat code blocks were one color.  The
+;;; colorizer runs on the code-block node before it reaches the typesetter, so
+;;; hit-testing/positions still see the same character sequence (only the run
+;;; split changes), and themes can still override the faces.
+
+(defparameter +chat-code-keywords+
+  '("defun" "defmacro" "defgeneric" "defmethod" "defclass" "defstruct"
+    "defvar" "defparameter" "defconstant" "defpackage" "in-package" "lambda"
+    "let" "let*" "flet" "labels" "if" "when" "unless" "cond" "case" "loop"
+    "do" "dolist" "dotimes" "progn" "prog1" "handler-case" "handler-bind"
+    "restart-case" "multiple-value-bind" "destructuring-bind" "values"))
+
+(defun %code-face-ink (face)
+  "Theme ink for FACE, or NIL when the theme/lisp-mode faces are not loaded."
+  (let* ((package (find-package "EIKONAL.THEME"))
+         (symbol (and package (find-symbol "FACE-INK" package))))
+    (and symbol (fboundp symbol)
+         (ignore-errors (funcall symbol face :foreground nil)))))
+
+(defun %code-word-char-p (character)
+  (or (alphanumericp character)
+      (member character '(#\- #\_ #\* #\+ #\/ #\< #\> #\= #\! #\?))))
+
+(defun %code-run-nodes (text attributes)
+  "Split TEXT into text-run nodes with :ink for comment/string/keyword tokens.
+
+Only the run split changes; the concatenated text, offsets and paths are the
+same.  A token that cannot get a theme ink stays in the default-color run."
+  (let ((length (length text))
+        (start 0)
+        (category nil)
+        (runs '()))
+    (labels ((flush (end)
+               (when (< start end)
+                 (push (eikonal.document:make-text-run
+                        (subseq text start end)
+                        :attributes
+                        (if category
+                            (let ((ink (%code-face-ink category)))
+                              (if ink
+                                  (append (list :ink ink) attributes)
+                                  attributes))
+                            attributes))
+                       runs))
+               (setf start end)))
+      (loop with position = 0
+            while (< position length)
+            do (let ((character (char text position)))
+                 (cond
+                   ((char= character #\;)
+                    (flush position)
+                    (setf category :lisp-comment)
+                    (let ((end (or (position #\Newline text
+                                             :start position)
+                                   length)))
+                      (flush end)
+                      (setf position end
+                            category nil)))
+                   ((char= character #\")
+                    (flush position)
+                    (setf category :lisp-string)
+                    (let ((cursor (1+ position)))
+                      (loop while (< cursor length)
+                            do (cond ((char= (char text cursor) #\\) (incf cursor 2))
+                                     ((char= (char text cursor) #\") (incf cursor) (return))
+                                     (t (incf cursor))))
+                      (flush (min cursor length))
+                      (setf position (min cursor length)
+                            category nil)))
+                   ((%code-word-char-p character)
+                    (let ((cursor position))
+                      (loop while (and (< cursor length)
+                                       (%code-word-char-p (char text cursor)))
+                            do (incf cursor))
+                      (let ((word (string-downcase (subseq text position cursor))))
+                        (flush position)
+                        (setf category (and (member word +chat-code-keywords+
+                                                    :test #'string=)
+                                            :lisp-keyword))
+                        (flush cursor)
+                        (setf position cursor
+                              category nil))))
+                   (t
+                    (flush position)
+                    (setf category nil)
+                    (flush (1+ position))
+                    (setf position (1+ position))))))
+      (nreverse runs))))
+
+(defun %colorize-code-block (node)
+  "Return a code block with its text-run children split for font-lock inks."
+  (if (eq (eikonal.document:node-block-kind node) :code)
+      (eikonal.document:make-block
+       :code
+       (mapcan (lambda (child)
+                 (if (eq (eikonal.document:node-kind child) :text)
+                     (%code-run-nodes (eikonal.document:node-text child)
+                                      (eikonal.document:node-attributes child))
+                     (list child)))
+               (eikonal.document:node-children node))
+       :attributes (eikonal.document:node-attributes node))
+      node))
 
 (defun chat-markdown-block-nodes (block)
   "把一个 Markdown 块转成 document 节点。
@@ -90,8 +195,9 @@
                  ;; NODE-WITH-ATTRIBUTES 是**替换**属性表（不是合并）：块自己的
                  ;; :block-id/:block-kind/:code-language 必须带上，否则聊天分组/语言
                  ;; 标签全丢。
-                 (eikonal.document:node-with-attributes
-                  node (append '(:compact t) (eikonal.document:node-attributes node))))
+                 (%colorize-code-block
+                  (eikonal.document:node-with-attributes
+                   node (append '(:compact t) (eikonal.document:node-attributes node)))))
                (funcall tree block)))
       (convert (funcall convert block))
       (t (list (eikonal.document:make-text-run

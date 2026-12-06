@@ -269,9 +269,12 @@
           nil '(:eikonal-light :eikonal-chat-dsh) nil))
 
 (defun scenario-chat-code ()
-  (markdown-scene
-   (format nil "这样改：~%~%```lisp~%(defun add (a b)~%  (+ a b))~%```~%~%函数只做加法。")
-   :themes '(:eikonal-light :eikonal-chat-dsh)))
+  (values (eikonal.chat:chat-session-document
+           (session-with
+            (list (list "assistant"
+                        (format nil "这样改：~%~%```lisp~%(defun add (a b) ; comment~%  \"str\" (+ a b))~%```~%~%函数只做加法。"))))
+           :flat t)
+          nil '(:eikonal-light :eikonal-chat-dsh) nil))
 
 (defun scenario-chat-table ()
   (markdown-scene
