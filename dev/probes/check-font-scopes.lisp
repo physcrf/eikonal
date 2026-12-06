@@ -104,7 +104,9 @@
          ;; P4：同一主字体、不同回退链的两个 profile 必须是不同 font 实例，
          ;; 各自带自己的链；否则 glyph 缓存会串。
          (let* ((path #p"/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
-                (face (cons :roman (cons path 0)))
+                ;; 文档写法是 (PATH INDEX) 的列表；这里就用列表形式，
+                ;; 免得再退回只支持 (PATH . INDEX) 点对的 bug（2026-12-06）。
+                (face (cons :roman (list path 0)))
                 (chain-a (list (cons path 0)))
                 (chain-b (list (cons path 0)
                                (cons #p"/nonexistent-fallback-font.ttf" 0))))

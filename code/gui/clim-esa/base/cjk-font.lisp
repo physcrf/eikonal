@@ -163,7 +163,14 @@ AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回�
        (dolist (pair faces)
          (let* ((source (cdr pair))
                 (path (if (consp source) (car source) source))
-                (index (if (consp source) (or (cdr source) 0) 0)))
+                ;; FACES 的文档写法是 (PATH INDEX)，探针里也有 (PATH . INDEX)。
+                ;; 对前者 (CDR SOURCE) 是 (INDEX) 而非整数，先取列表第一个元素。
+                (index (if (consp source)
+                           (let ((rest (cdr source)))
+                             (cond ((null rest) 0)
+                                   ((consp rest) (or (car rest) 0))
+                                   (t rest)))
+                           0)))
            (when (and path (probe-file path))
              (%register-body-face (list name (car pair)) path index)
              (incf count)))))
