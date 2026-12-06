@@ -1,0 +1,280 @@
+# S · 评审落地：验证、吞错、结构与事实源（design）
+
+> 状态：**design**（2026-12-06；S0–S5 全部未开工）。
+> 来源：2026-12-06 对 eikonal 的一次外部评审（「Lisp 大师 + 工程师」两个视角）。
+> 评审是输入，不是验收；切片仍按本仓口径落地：检查是探针，不是门禁
+> （[no-gates.md](../no-gates.md)）。队列与窗口规则见 [README.md](README.md)。
+> 不在 A–I 收敛线内：同 Q/R，不改 roadmap；范围冻结已于 2026-12-06 解除，
+> 但仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
+>
+> 拥有文件（开窗时按切片补，不要一次全占）：
+>
+> - **S0**：`dev/probes/check-cursor-motion.lisp`、`dev/traces/`（新目录）、
+>   `dev/repro/scenario.lisp`、`dev/smoke.lisp`、`Makefile`（加 `traces` 目标）、
+>   `code/gui/clim-esa/input-trace.lisp`（只读观察，不改协议）。
+> - **S1**：`code/conditions/error-policy.lisp`、`dev/probes/check-error-inbox.lisp`、
+>   `dev/traces/`；677 个调用点按类别抽样，不一次全改。
+> - **S2**：`code/gui/clim-esa/document-surface-motion-core.lisp`、
+>   `code/typesetting/engine-document.lisp`，以及新拆出的纯 kernel 文件。
+> - **S3**：`AGENTS.md`、`README.md`、`code/api/packages.lisp`、
+>   `code/file-io/tree-document.lisp`、`documentation/*` 里手抄数字的段落。
+> - **S4**：`code/buffer/storage/`、`code/document/simple-document*.lisp`、
+>   `code/typesetting/engine*.lisp`、`dev/bench/`。
+> - **S5**：`dev/probes/check-compatibility.py`、`COMPATIBILITY.md`；
+>   需要落盘时新增 `dev/compat.sexp`，不要混进工具链快照 `dev/versions.sexp`。
+>
+> **不要碰**：`eikonal.math`、page codec、`eikonal.knowledge` 的并发改动；
+> `eikonal.clim` / `eikonal.harness` 只读（S5 也只读，不改两个 checkout 的代码）。
+
+## 1. 一句话
+
+**评审的结论不是「再写功能」，而是「把已经写出来的东西变成可验证、可维护的」。**
+六个切片：S0 可重放输入轨迹、S1 吞错可见、S2 拆结构、S3 统一事实源、
+S4 大文件与热路径、S5 依赖组合可复现。先 S0，S1 跟着它走；S2/S3 可并行；
+S4 先 spike，S5 只做核对。
+
+## 2. 现状与证据（2026-12-06，HEAD `e4e4e7c5` + 工作树）
+
+评审实测的快照如下。**这些数字只用于判断缺口，执行切片时以命令输出为准，
+不要再抄进 AGENTS/README**（这正是 S3 要修的毛病）。
+
+| 项 | 评审实测 | 说明 |
+| :--- | ---: | :--- |
+| 规模 | `code/` 94,354 行；GUI 51,603 行 / 216 文件 | 全仓 Lisp 约 99.5k 行 |
+| 历史 | 2,444 commits / 约 75 天 | 单作者 + agent 的开发模型 |
+| 构建 | `EIKONAL_RUN=0 ./run.sh` 6.8s，0 own compile warning | 有 fasl 缓存 |
+| 测试 | `make test` 42 + 215 套件 + 382 核心，6.1s；`make test-fast` 215，2.5s | 纯层强，GUI 不在其中 |
+| 代码形态 | 3,701 个 `defun`，约 75% 有 docstring | — |
+| 协议 | 194 个泛函数，粗算 157 个仅单方法 | 含默认方法，仅作症状 |
+| 全局状态 | 313 个 `defvar` / `defparameter` | 事务、eval、UI、缓存都在其中 |
+| 错误处理 | 302 `handler-case`、263 `ignore-errors`、677 `with-noted-errors`；仅 9 `handler-bind`、12 `restart-case` | 条件系统主要当 catch 用 |
+| 债务 | 编译告警基线 63 条（8 条非 style）；`make style` 32 个文件不达标 | 记账项，不进日常探针 |
+| 依赖 | `eikonal.clim` 73.5k 行 / 255 文件；`eikonal.harness` 308k 行 / 1,521 文件 | 三份 checkout，同进程 |
+
+具体缺口（按切片归类）：
+
+### 2.1 验证与风险倒挂（S0）
+
+- `make test` 覆盖 document / typesetting 约 1 万行；5.1 万行 GUI + 1.1 万行
+  chat + 3 千行 package 没有同等的自动覆盖。`make smoke` 只有 5 条
+  （`dev/smoke.lisp`）。
+- GUI 并非完全没有探针：`dev/probes/check-cursor-motion.lisp` 有 23 项
+  （2026-12-06 实跑 23/0，离屏 frame），但它们**直接调函数**
+  （`document-surface-move-caret` / `document-surface-line-edge`），不是按键/鼠标
+  事件级；也没有把「输入 → 状态」固化成可重放轨迹。
+- `code/gui/clim-esa/input-trace.lisp` 是**诊断环**，注释明说「records no key
+  content」；它能告诉你刚才发生了什么，不能重放。`dev/repro/scenario.lisp` 是
+  document 级 DSL（insert/undo/assert-document-text），不驱动窗口事件。
+- 因此「光标在聊天框不动」「块内 C-a 落块首」这类回归，仍靠作者在真窗口里碰见；
+  这正是 `no-gates.md` 自己承认的「380 条但 UI 仍靠手工」。
+
+### 2.2 吞错是默认路径（S1）
+
+- `with-noted-errors` 677 处（GUI 670），`error-policy.lisp` 的注释自己说
+  「Like IGNORE-ERRORS」；`*noted-error-mode*` 默认 `:once`，即同一站点只报一次。
+- `strict-mode-p` 与 `eikonal-bug` 的重新抛出是好设计，但都是 opt-in：
+  `run.sh --strict` 才打开；`make test` 不跑「一次会话后 error inbox 为空」。
+- `dev/probes/check-error-inbox.lisp` 只验证机制（计数、去重、上限、清空），
+  不验证**真实会话里有没有不该被吞的错误**。
+- 模型层还有 4 处 `ignore-errors` 没写 `; swallow-ok:`（例如
+  [tree-document.lisp:265](../../code/file-io/tree-document.lisp#L265)），
+  违反 [STYLE.md](../../STYLE.md) §8。
+
+### 2.3 结构在少数函数里塌缩（S2）
+
+- `%document-surface-move-display-row` 约 240 行
+  （[document-surface-motion-core.lisp:184](../../code/gui/clim-esa/document-surface-motion-core.lisp#L184)），
+  里面同时处理块内行、顶层行、软换行边界、目标列夹取、空行跳过。
+- `%typeset-document` 约 234 行
+  （[engine-document.lisp:336](../../code/typesetting/engine-document.lisp#L336)），
+  段落分组、对齐、段前/段后塌缩、编号、lazy 缓存在一个 `labels` 里。
+- 全仓粗算 53 个函数 ≥80 行；注释大量是 bug 编年史
+  （「用户 2026-11-02 报……」「2026-11-05 修 f079f4f 的回归」），说明代码在记录
+  历史，而不是表达模型。
+
+### 2.4 事实源已经漂移（S3）
+
+- [AGENTS.md:127](../../AGENTS.md#L127-L129) 仍写 `eikonal.document/tests` 28 项、
+  typesetting 185 项、核心合计 377；2026-12-06 实跑是 42、215、382。
+- 同一位置语义在 [protocol.lisp](../../code/document/protocol.lisp#L11-L25)、
+  [document-model.md](../document-model.md)、[architecture.md](../architecture.md)、
+  [document-contract.md](../document-contract.md) 各讲一遍；注释与文档都是好文字，
+  但它们是第二份事实源。
+- `code/api/packages.lisp:21-22` 重复 `#:mode-lighter`；`make style` 32 个文件
+  不达标（16 处长行、若干中英混注）。机械项不影响运行，但说明规则与现状有距离。
+- 他们自己的 G7 原则是「数字读生成物」，但 AGENTS/README 仍手抄；这不是大错，
+  是「文档即事实源」目前还是理想。
+
+### 2.5 大文件与热路径（S4）
+
+- `simple-document` 每次编辑 `%splice-node-vector` 复制整个节点向量
+  （[simple-document.lisp:260](../../code/document/simple-document.lisp#L260-L274)），
+  换来 O(1) 内容快照和简单 undo。日常够用，1MB 单行约 100ms 的预算也记录在案；
+  但这是设计天花板，不是实现瑕疵。
+- `code/` 下 0 条 `(optimize ...)`，只有 51 处 `declaim`；排版权有 16ms 级预算，
+  性能主要靠算法/缓存，重构时缺少声明护栏。
+- O 线已把 40MB 中段键入从 2.5–5.0s 降到 p50 99–114ms，但 p95 175–242ms 仍是
+  整页盒克隆/GC；本线不重开 O，只回答「存储/声明还值不值得动」。
+
+### 2.6 三份 checkout 的组合不可复现（S5）
+
+- [COMPATIBILITY.md](../../COMPATIBILITY.md) 自己说：`eikonal.harness` 当前
+  checkout 比验证基线多 402 commits；「跑的组合不是验的组合」。
+- 没有 CI 是明确选择，但至少应有**一条命令**打印当前 eikonal / clim / harness
+  的 commit 与验证基线，免得每次换 checkout 靠人肉比对。
+
+## 3. 目标与非目标
+
+### 目标
+
+1. **GUI 关键路径有可重放证据**：光标（块内 path、软换行、goal column）、选区、
+   命中、dired/chats 单位、聊天输入，至少 10–20 条轨迹；离屏、确定性、失败时
+   打印 expected/actual。
+2. **吞错从「统计」变成「分类 + 断言」**：677 处有类别（可选失败 / bug /
+   待查），真实会话结束断言「没有 unexpected noted error」。
+3. **两个巨型函数拆成纯 kernel + 薄适配层**：行为不变，函数长度降到 80 行内，
+   注释里的规则变成可测函数。
+4. **事实源只留一处**：AGENTS/README 的数字改为生成或删除；机械债按「谁动谁清」
+   处理；`make docs` 能指出漂移。
+5. **大文件存储有数据支撑的决定**：spike 至少两种替代（gap buffer / piece
+   table），用 1MB 单行、40MB 页、键入 p50/p95 比较；不做也要写清数字。
+6. **三 checkout 组合一条命令可核对**：打印当前 vs 验证基线，不阻断。
+
+### 非目标
+
+- 不接 CI、不设门禁、不新增覆盖率/检查数目标（[no-gates.md](../no-gates.md) 不变）。
+- 不重写 document 模型、不换 CLIM、不动 `eikonal.math` / page codec。
+- 不在本线做 677 处的全量清理；S1 先分类，再按类别分窗口，每窗有上限。
+- 不为「更 Lisp」删单方法泛函数；S2/S3 只做有行为收益的收敛。
+- 不改 `.md` / `.eikon` 格式，不改 `eikonal.api` 语义（S3 只修重复导入）。
+- 不把「探针绿」当验收证据；窗口行为仍要在 `./run.sh` 里用一次。
+
+## 4. 设计
+
+### 4.1 S0：输入轨迹 = 事件 + 状态断言，不是截图
+
+轨迹文件放 `dev/traces/<日期>-<短名>.sexp`，由 `dev/traces/run.lisp` 读入：
+
+```lisp
+(:name "block-caret"
+ :setup (:document block-document)     ; 复用 check-cursor-motion 的构造
+ :steps ((:key :right) (:key :down)
+         (:assert-caret #(1 0) 0)
+         (:command "move-word-forward")
+         (:assert-selection #(1 0) 1 #(1 1) 0)))
+```
+
+- 驱动：离屏 frame + `execute-frame-command` / CLIM 事件入口；**不 sleep 猜时序**，
+  用 `wait-until` 等 revision/session 就绪。
+- 观察：`document-surface-caret`、`session-view-state`、`document-plain-text`、
+  `error-inbox`；不比较像素（像素只给 `dev/snapshots`）。
+- `input-trace` 只作为失败现场的附件（事件类型 + 坐标 + focus），不作为输入源。
+- `check-cursor-motion` 现有 23 项先原样保留，抽成第一个轨迹文件；再补 10–20 条
+  事件级场景，覆盖聊天输入、dired/chats、软换行边界。
+- 新增 `dev/traces/run.lisp`（S0 落地时再加 `traces` 目标），不进 `make test`；
+  秒级到分钟级，失败打印
+  `@@@ 失败 [文件] 检查名 expected/actual`。
+
+### 4.2 S1：分类，而不是再包一层
+
+- 先产出 `dev/error-sites.sexp`：`(site . (:class :category :reason))`，
+  category 取 `:optional`（读文件元数据、主题查找、包探测）/ `:bug` /
+  `:unknown`。
+- 轨迹 runner 增加一条收尾断言：`(assert-no-unexpected-noted-errors)`，只允许
+  `:optional` 类别；`EIKONAL_NOTED_ERRORS=all` 时打印全量。
+- 不改变默认 `:once` 行为（真窗口仍不能刷屏）；只在探针/`--strict` 下严格。
+- 第一批只做两件事：补 4 处 `swallow-ok`；把 GUI 里 `:optional` 占比最高的
+  10 个站点标出来。**不做** 677 处一次性重写。
+
+### 4.3 S2：纯 kernel + 薄适配层
+
+- 光标：把 `%document-surface-move-display-row` 拆成
+  `motion-kernel`（纯函数：给 layout、path、unit、direction、goal-x，
+  返回新 path/offset/affinity）和 GUI 适配（取 pane 状态、写 caret）。
+  `unit` 用表驱动：`:character` / `:display-line` / `:word` / `:paragraph` /
+  `:line-edge` / `:table-cell`；每条只做「取几何 → 选目标 → 返回」。
+- 排版：把 `%typeset-document` 的段落分组/对齐/垂直流/编号拆成独立函数；
+  外层只做「遍历 + 拼装 layout」。不改变缓存键与 lazy 行为。
+- 约束：公开函数签名不变；旧函数保留为 wrapper 一窗；拆之前先把 S0 的
+  轨迹/现有探针跑绿，拆之后同一条命令再跑；`make metrics` 不允许 >10% 回归。
+- 拆出的文件命名按系统角色：`code/base/motion-kernel.lisp` 或
+  `code/gui/clim-esa/document-surface-motion-kernel.lisp`；开窗时定稿，避免
+  新建 ASDF 系统（结构改动要重启）。
+
+### 4.4 S3：事实源与机械债
+
+- AGENTS/README/任务 README 里的测试条数、系统数、API 数：改为指向
+  `make test` / `make manifest` / `manifest.sexp` 的输出，或直接删掉数字。
+- `make docs` 增加一条只打印的检查：文档中的手抄数字与当前输出是否一致；
+  不阻断，不叫门禁。
+- 机械项：修 `code/api/packages.lisp` 的重复 `#:mode-lighter`；修 4 处
+  `ignore-errors` 的 `swallow-ok`；`make style` 的 32 个文件按「谁动谁清」，
+  不在本线做全仓重排。
+- 同一语义（位置/路径/事务）只在 `protocol.lisp` 与 `document-model.md` 的
+  一处定义，其它文档改成链接；如果两处都要讲，明确哪一处是规范。
+
+### 4.5 S4：先 spike，再决定
+
+- 基线：1MB 单行、40MB flat 页、普通 100k 行文件；测打开、中段键入 p50/p95、
+  GC/常驻、undo 深度、保存。
+- 候选：现状（COW 向量）、gap buffer、piece table（都在 `text-buffer` 后面，
+  保持 `document` 协议与位置语义不变）。
+- 判据：中段键入 p50 至少改善 2× 才考虑换；否则记录「不换，瓶颈在 X」。
+- 热路径声明：只在 `typesetting` 的 `%wrap-boxes` / `%typeset-document` /
+  盒克隆处加 `optimize`/`ftype`/`inline`，每处有 before/after 数字；不做全仓
+  `(declaim (optimize (speed 3)))`。
+- 结构改动要重启；先在一个分支/worktree 做，不碰另一个窗口的 `_eikonal-fasl`。
+
+### 4.6 S5：一条命令看组合
+
+- `dev/probes/check-compatibility.py` 输出三份 checkout 的 commit、ASDF 版本、
+  quicklisp dist 日期，和 `COMPATIBILITY.md` 表里的基线并排。
+- 需要落盘时新增 `dev/compat.sexp` 记录当前核对结果；`COMPATIBILITY.md` 只保留
+  基线与日期。工具链快照 `dev/versions.sexp` 的职责不动。
+- 只打印，不退出非零，不阻断；换 checkout 后跑一次，决定要不要重跑探针。
+
+## 5. 切片与判据
+
+| 切片 | 内容 | 主要拥有文件 | 完成判据 |
+| :--- | :--- | :--- | :--- |
+| **S0** | 轨迹格式 + runner + 10–20 条事件级场景；现有 cursor 探针迁入 | `dev/traces/`、`dev/probes/check-cursor-motion.lisp`、`dev/smoke.lisp`、`Makefile` | 轨迹 runner 全绿（S0 落地时加 `traces` 目标）；失败给 expected/actual；`make test` 不变 |
+| **S1** | 677 处静态分类（脚本）+ 热点人工复核 + 会话收尾断言 + 4 处 `swallow-ok` | `dev/error-sites.sexp`、`code/conditions/error-policy.lisp`、`dev/traces/` | 轨迹 runner 对 `:unknown`/`:bug` 报错；`make test` 仍绿；默认行为不变 |
+| **S2** | motion kernel、typeset 拆分 | `document-surface-motion-core.lisp`、`engine-document.lisp`、新 kernel 文件 | 主函数 ≤80 行、子函数单一职责；轨迹/23 项探针全绿；`make metrics` 无 >10% 回归 |
+| **S3** | 数字去手抄、重复导入、`swallow-ok`、文档单一事实源 | `AGENTS.md`、`README.md`、`code/api/packages.lisp`、`code/file-io/tree-document.lisp` | `make docs` 打印 0 漂移；`check-style` 机械项清零；不改语义 |
+| **S4** | 存储 spike + 热路径声明 | `code/buffer/storage/`、`code/document/simple-document*.lisp`、`code/typesetting/engine*.lisp`、`dev/bench/` | 三种方案同一张表；决定写进 §8；换/不换都有数字 |
+| **S5** | 三 checkout 组合核对 | `dev/probes/check-compatibility.py`、`COMPATIBILITY.md`、（必要时）`dev/compat.sexp` | 一条命令并排打印当前/基线；文档日期与 commit 更新 |
+
+顺序：**S0 → S1**；S2 在 S0 之后（用轨迹保护）；S3 可随时插；S4/S5 独立。
+每窗只开一个切片；S1/S4 超过一窗就按类别/方案再拆。
+
+## 6. 验证（探针，不是门禁）
+
+- 构建：`EIKONAL_RUN=0 ./run.sh`；结构改动（S2/S4）后重启一次。
+- 纯层：`make test-fast` / `make test`（改 document/typesetting 时）。
+- 窗口：`dev/traces/run.lisp`、`make smoke`、相关 `dev/probes/`；S2/S4 另开
+  `./run.sh` 真窗口用一次（光标、选区、聊天、滚动）。
+- 文档：`make docs`、`make style`；改 API/系统边界时 `make systems` /
+  `make index`。
+- 性能：`make metrics` + `dev/bench/` 脚本（S4）；不许虚报，未跑就写未跑。
+- 复现：修 bug 先写 `dev/repro/` 场景；能收敛成长期断言的再进 `dev/traces/`。
+
+## 7. 风险与未决问题
+
+1. **轨迹会 flaky**：字体度量、offscreen 尺寸、异步 refresh 都会让「按键后
+   立刻断言」偶尔红。对策：固定 metrics/窗口尺寸、`wait-until` 等状态而不是
+   sleep、失败时附 `input-trace` 快照；像素只进 `dev/snapshots/`。
+2. **S1 可能变成 677 处大扫除**：先分类、按类别开窗，每窗有上限；`unknown`
+   允许留着，但不能假装是 `optional`。
+3. **S2 拆错的风险比不拆大**：必须先用 S0 的轨迹锁行为；公开 wrapper 保留一窗；
+   不做「顺手改语义」。
+4. **S4 是唯一可能碰存储的切片**：spike 不合并；换方案要单独任务文件 + 单独
+   窗口，不和 S0–S3 混。
+5. **S5 只读**：`eikonal.clim` / `eikonal.harness` 的 commit 由人决定，任务只
+   记录，不改两个 checkout。
+6. **无门禁不等于无证据**：轨迹探针绿只说明已固化的路径没坏，不说明
+   UI 对；作者仍要在活窗口里验收。
+
+## 8. 结果
+
+**未开工（2026-12-06）。** 开窗后按切片补：改了哪些文件、跑过哪些命令、
+数字、未跑/遗留。

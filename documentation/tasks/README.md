@@ -1,6 +1,6 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-12-04。当前验证方式、工具数与启动时长以
+> 状态：current；最后核对：2026-12-06。当前验证方式、工具数与启动时长以
 > [../status.md](../status.md) §1 与 `make test` 的输出为准；本文件只维护窗口与规则，
 > 不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
@@ -12,7 +12,8 @@
 > 现行替代见 [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 / AE1 已完成
 > （2026-12-01，已归档）；收敛路线图只剩 A（completed）与 D（human-acceptance）在本目录，
 > 另有 K（双向链接，completed）、L（40MB 大文档，completed）、N（knowledge 根基，
-> design）与 O（大文档中段编辑，design）见 §1；2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
+> completed）、O（大文档中段编辑，completed）、Q（wiki 分层，completed）、
+> R（字体作用域，completed）与 S（评审落地，design）见 §1；2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)（`action-space-modes-plan.md`）。
@@ -44,7 +45,7 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-04 收口）**：收敛线九条里，B/C/E/F/G/H/I 已完成并归档，A
+**当前队列（2026-12-06 更新）**：收敛线九条里，B/C/E/F/G/H/I 已完成并归档，A
 已完成（A6 离屏 frame 20/20）；D 为 human-acceptance（代码项全完，窗口清单移交人工）；
 K（knowledge 双向链接）已完成 B0–B7/B9 基线/B10；B8 生成块与 183k 页是条件阶段，
 明确未做。L（40MB 中文大文档）已完成 L0–L9（单段只读与首排 5.3s 正式接受）。
@@ -55,8 +56,11 @@ N（knowledge 根基加固）已落地 N0–N6/N8：真实语料 smoke + `corpus
 408 本/504MB/33s）基线都实测，183k 页常驻方案未做。
 O（大文档中段编辑延迟）同日复核后新开，已落地 O0/O1：40MB flat 页中段键入重排 p50
 99–114ms（修前 2.5–5.0s），节点数不增；p95 175–242ms 仍是整页盒克隆/GC，O2/O3/O4
-条件项未做。R（字体作用域）是 2026-12-06 新增的 design 项，见
-[R-font-scopes.md](R-font-scopes.md)，未开工。开窗前先看
+条件项未做。R（字体作用域）是 2026-12-06 的设计项，已按 P0–P5 落地（completed；
+`make font-scopes` 12/0）。S（评审落地）是 2026-12-06 外部评审转出的工程债线，见
+[S-review-plan.md](S-review-plan.md)：S0 可重放输入轨迹、S1 吞错分类、S2
+motion/typeset 拆分、S3 事实源、S4 大文件 spike、S5 三 checkout 核对；只登记、
+未开工，建议先开 S0（S1 依赖它）。开窗前先看
 [N-knowledge-foundation.md](N-knowledge-foundation.md) 与
 [O-large-edit-latency.md](O-large-edit-latency.md)：
 
@@ -70,6 +74,7 @@ O（大文档中段编辑延迟）同日复核后新开，已落地 O0/O1：40MB
 | O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | completed（O0/O1 落地；p50 99–114ms、p95 175–242ms，O2/O3/O4 未做） | P0 |
 | Q wiki 依赖 markdown+math | [Q-wiki-markdown-split.md](Q-wiki-markdown-split.md) | completed（Q0–Q4 落地；408 本重转 1296 页/0 unresolved） | P0 |
 | R 字体作用域 | [R-font-scopes.md](R-font-scopes.md) | completed（P0–P5 落地；font-scopes 12/0） | P2 |
+| S 评审落地：验证/吞错/结构 | [S-review-plan.md](S-review-plan.md) | design（S0–S5 未开工；建议先开 S0） | P1 |
 
 K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
 L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者开窗前都先隔离
@@ -77,9 +82,9 @@ L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者�
 `eikonal.markdown` + `eikonal.math`，Markdown→`.eikon` 的通用转换（含公式）放进
 markdown，OCR README/分页/artifact 等职责外移到新的 `ingest`，wiki 不再 OCR；
 只写了设计，未开工。R 是 2026-12-06 的字体作用域设计：分区/模式/文段三条粒度
-共用 font profile（profile id = CLIM family 关键字），只登记、未开工；同 Q，不改
-roadmap。冻结已于 2026-12-06 解除；先等 R 文档 §2 那批工作树字体改动落地，再按
-P0→P5 开窗。
+共用 font profile（profile id = CLIM family 关键字），已按 P0–P5 落地；同 Q，不改
+roadmap。S 是同日外部评审转出的工程债线，同 Q/R 不改 roadmap；只登记、未开工，
+建议先开 S0（S1 依赖它）。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
