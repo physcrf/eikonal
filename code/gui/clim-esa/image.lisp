@@ -58,7 +58,7 @@
               (error () nil))))))))
 
 (defun %image-source-hash ()
-  "Hash of the **working-tree contents** of tracked/untracked .lisp/.asd files.
+  "Hash of the **working-tree contents** of tracked .lisp/.asd files.
 
 Not HEAD+diff: a commit that only moves the same bytes from worktree into HEAD
 must not invalidate the core.  GIT HASH-OBJECT hashes file contents, so the same
@@ -67,8 +67,8 @@ tree gives the same hash before and after committing.
 It is deliberately not every file: the core only covers source, and this stays
 fast enough to call from IMAGE-STATUS.
 "
-  (let* ((paths (%image-git '("ls-files" "-co" "--exclude-standard"
-                              "--" "*.lisp" "*.asd")))
+  ;; 只算 tracked：未跟踪的探针/日志不是 core 的输入，改了它们不该让 core 失效。
+  (let* ((paths (%image-git '("ls-files" "--" "*.lisp" "*.asd")))
          (hashes
            (if (zerop (length paths))
                ""
