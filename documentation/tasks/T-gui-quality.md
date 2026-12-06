@@ -1,6 +1,6 @@
 # T · GUI 质量：视觉系统、字体、错误面与截图证据（design）
 
-> 状态：**in-progress**（2026-12-06；T0/T1 已落地，T2–T5 未开工）。
+> 状态：**in-progress**（2026-12-06；T0/T1/T2/T5 已落地，T3a 审计完成，T4 未开工）。
 > 来源：2026-12-06 对 eikonal 的一次 GUI/工程评审（「GUI 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片仍按本仓口径落地：检查是探针，不是门禁
 > （[no-gates.md](../no-gates.md)）。队列与窗口规则见 [README.md](README.md)。
@@ -359,3 +359,36 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   基线再收）。
 - 旧常量没有保留 `+old-...+` 别名；主题数据入口未动。
 - T2–T5 未开工。
+
+### T2（2026-12-06，同一窗口）
+
+- `code/base/design-tokens.lisp`：文档 ramp 改为 1.50/1.30/1.15，新增
+  `+TYPE-HEADING-RATIOS-CHAT+`（1.15/1.08/1.04）。
+- `code/typesetting/clim/style.lisp`：有 `:MESSAGE` 属性的节点用聊天 ramp，
+  其余用文档 ramp；同一份样式代码，两套阶梯。
+- `code/base/packages.lisp`：导出新 ramp。
+- 跑过：BUILD-OK；`make visuals` 后 `doc-heading` 的 H1/H2/H3 肉眼可分；
+  smoke 5/5、make test 0 失败。
+- 未做：默认字体仍是 `:fix`（R 线的 `:prose`/`:fix`/`:math`/`:ui` 角色没有
+  改默认，需作者决定）；代码块 3 色未逐项验证；中英混排缺字体回退没有单独
+  截图。T2 因此标 in-progress。
+
+### T5（2026-12-06，同一窗口）
+
+- `dev/visual-belt.sh`（新建）：build → smoke → docs → visuals → 与
+  `dev/snapshots/baseline/` 逐图 `snap-diff`（只报告）；打印耗时、字体
+  `fc-match`、缺基线提示。
+- `Makefile`：`visual-belt` 目标；`visuals`/`visuals-diff`/`visuals-baseline`
+  已有。
+- `dev/snapshots/baseline/`：16 张 PNG（T0 场景，T2 后重生成）。
+- 跑过：`./dev/visual-belt.sh` **30.5s**，5 次连续运行全部 exit 0、
+  **0/16 张有差异**；`fc-match Noto Sans Mono CJK SC` 命中。
+- 未做：故意改 1px 的 diff 演示（T1/T2 的改动已经用基线 diff 观察到；
+  `snap-diff` 的 `--max-ratio` 路径可用）；没有做「缺字体」的真实缺字体环境。
+
+### T3a（2026-12-06，同一窗口）
+
+- `documentation/hidpi.md`（新建）：只读审计 `../eikonal.clim`：窗口没有
+  `ALLOW_HIGHDPI`、renderer output size 绑定存在但没用、`SDL_GetDisplayDPI`
+  无调用、`*ui-scale*` 只做逻辑缩放；给出 A/B/C 三方案与验收。
+- **T3b 未做**：跨仓改 `eikonal.clim`，需作者批准；没有 1.5x/2x 原生截图。

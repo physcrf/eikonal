@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval headless-image-tools core font-scopes metrics metrics-compare polish profile cover snap-diff
+.PHONY: chrome-icons test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval headless-image-tools core font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -93,6 +93,10 @@ visuals-baseline:
 	mkdir -p dev/snapshots/baseline
 	cp -a dev/snapshots/current/. dev/snapshots/baseline/
 	@echo "=== baseline 已更新（人工确认后提交）"; git status --short dev/snapshots/baseline
+
+# T5：60-90s 视觉安全带（不是门禁；差异只报告）。
+visual-belt:
+	./dev/visual-belt.sh
 
 # 七个同级包的统一测试入口（手动探针，不是核心回归测试）：逐个跑 make test。
 packages:

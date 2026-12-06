@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **T2/T5/T3a：两级标题、视觉安全带、HiDPI 审计（2026-12-06，P2）**：
+  - T2：文档标题 ramp 1.50/1.30/1.15，聊天保留 1.15/1.08/1.04；按
+    `:MESSAGE` 属性选 ramp。默认字体仍是 `:fix`，字体角色未切换。
+  - T5：`dev/visual-belt.sh` + `make visual-belt`：build→smoke→docs→visuals→
+    基线 diff，只报告；16 张 baseline。实测 30.5s，5 次连续 0/16 差异。
+  - T3a：`documentation/hidpi.md` 只读审计（无 ALLOW_HIGHDPI、renderer output
+    size 未用、GetDisplayDPI 无调用、ui-scale 只是逻辑缩放）；T3b 跨仓实现
+    未做、需作者批准，因此没有 1.5x/2x 原生截图。
+
 - **T1：design token 与三处替换（2026-12-06，P2，部分）**：新增
   `code/base/design-tokens.lisp`（单位化 spacing/type/radius/measure，放在
   eikonal.base 供 GUi 与 typesetting 共用），`DESIGN-PX` 做缩放；聊天气泡/

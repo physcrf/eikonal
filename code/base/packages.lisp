@@ -416,6 +416,7 @@
    #:+space-6+ #:+space-8+
    #:+type-caption+ #:+type-small+ #:+type-body+
    #:+type-h1+ #:+type-h2+ #:+type-h3+ #:+type-heading-ratios+
+   #:+type-heading-ratios-chat+
    #:+measure-doc+ #:+radius-bubble+ #:+radius-card+ #:+hairline+
    #:+paragraph-gap-ratio+ #:+display-skip-ratio+
    #:buffer

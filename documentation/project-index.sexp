@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T00:29:59"
- :commit "d23f6d94"
+ :generated "2026-12-07T00:35:08"
+ :commit "c27dc6a5"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -55,6 +55,7 @@
 (:PATH "code/api/surface.lisp" :SYSTEM "eikonal.api" :LINES 74 :PURPOSE "eikonal.api 的 PB1 分层：协议 + 入口（80 个导出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/completion-sources.lisp" :SYSTEM "eikonal.base" :LINES 189 :PURPOSE "把候选写回缓冲区，以及两个不依赖语言模式的源（词/文件路径）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/completion.lisp" :SYSTEM "eikonal.base" :LINES 328 :PURPOSE "2026-11-02 LF1：本文件保留位置/spec、一轮会话、provider 与匹配；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/base/design-tokens.lisp" :SYSTEM "eikonal.base" :LINES 42 :PURPOSE "T1: one place for spacing/type/measure/radius values." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/directory-modes.lisp" :SYSTEM "eikonal.base" :LINES 118 :PURPOSE "目录级模式覆盖（DIRECTORY-MODES）：项目目录里的 `.eikonal-modes`。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-invariants.lisp" :SYSTEM "eikonal.base" :LINES 67 :PURPOSE "DI1：严格模式下的 document 检查入口（行索引部分）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-page-compat.lisp" :SYSTEM "eikonal.base" :LINES 20 :PURPOSE "页面 codec 的“这种存储装不下块”特化。" :PACKAGES NIL :IMPORTS NIL)
@@ -67,7 +68,7 @@
 (:PATH "code/base/fragment-buffer.lisp" :SYSTEM "eikonal.base" :LINES 120 :PURPOSE "Turning a document fragment back into buffer content (Phase 1 of" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/kill-ring.lisp" :SYSTEM "eikonal.base" :LINES 266 :PURPOSE "kill ring：Emacs 那种「剪切/复制都进同一个环，C-y 取最近一条，M-y 往回翻」的" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/object.lisp" :SYSTEM "eikonal.base" :LINES 118 :PURPOSE "对象（OBJECT）：编辑器里的一个「东西」，一个目录或者一个文件。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/base/packages.lisp" :SYSTEM "eikonal.base" :LINES 929 :PURPOSE "Package EIKONAL.BASE: `(:use #:common-lisp)`, the local nicknames used by the" :PACKAGES ("EIKONAL.BASE") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.FILE-IO" "EIKONAL.MODE" "EIKONAL.PAGE"))
+(:PATH "code/base/packages.lisp" :SYSTEM "eikonal.base" :LINES 937 :PURPOSE "Package EIKONAL.BASE: `(:use #:common-lisp)`, the local nicknames used by the" :PACKAGES ("EIKONAL.BASE") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.FILE-IO" "EIKONAL.MODE" "EIKONAL.PAGE"))
 (:PATH "code/base/text-mode.lisp" :SYSTEM "eikonal.base" :LINES 82 :PURPOSE "text-mode：纯文本是核心能力，不是“默认视图碰巧只打字”。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/buffer/buffer.lisp" :SYSTEM "eikonal.buffer" :LINES 94 :PURPOSE "缓冲区（BUFFER）协议：持有要编辑/显示的内容与元数据（只读、改动标记、文件格式）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/buffer/decorations-edit.lisp" :SYSTEM "eikonal.buffer" :LINES 239 :PURPOSE "编辑后保持装饰位置正确：插入/删除、拆行/合行与区间映射。" :PACKAGES NIL :IMPORTS NIL)
@@ -193,7 +194,7 @@
 (:PATH "code/gui/clim-esa/base/renderer.lisp" :SYSTEM "eikonal.editor.base" :LINES 181 :PURPOSE "节点渲染注册表：一个 document 节点怎么变成像素。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/typeset-hooks.lisp" :SYSTEM "eikonal.editor.base" :LINES 140 :PURPOSE "GUI 侧的 typeset 绘制钩子。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/ui-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 49 :PURPOSE "UI 字体：状态栏、顶栏、标签、统计行这些「界面文字」的族。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/ui-scale.lisp" :SYSTEM "eikonal.editor.base" :LINES 327 :PURPOSE "字号源头：*ui-scale* / *font-size* / *default-text-style*；窗格的文字样式、高度和" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/ui-scale.lisp" :SYSTEM "eikonal.editor.base" :LINES 331 :PURPOSE "字号源头：*ui-scale* / *font-size* / *default-text-style*；窗格的文字样式、高度和" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/undo-table.lisp" :SYSTEM "eikonal.editor.base" :LINES 99 :PURPOSE "undo-table：撤销/重做的命令与按键。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/with-current-cursor.lisp" :SYSTEM "eikonal.editor.base" :LINES 53 :PURPOSE "取当前 view / 光标 / 缓冲区的便捷函数，以及供命令用的 with-current-cursor 宏。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/word-boundary.lisp" :SYSTEM "eikonal.editor.base" :LINES 327 :PURPOSE "词边界：一个协议 + 一个默认 provider（WB1）。" :PACKAGES NIL :IMPORTS NIL)
@@ -451,7 +452,7 @@
 (:PATH "code/typesetting/clim/paint-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 323 :PURPOSE "typeset 盒的叶子绘制与结构遍历（paint.lisp 的后半，文件大小棘轮拆分）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/paint.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 160 :PURPOSE "typeset 盒的绘制遍历。盒子已经带几何；这里只画，不再度量。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/style-context.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 70 :PURPOSE "共享样式上下文：属性 → text style / ink / 行高。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/clim/style.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 178 :PURPOSE "文本样式解析与绘制原语（EX1.1 从 eikonal.editor.base 下沉）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/clim/style.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 181 :PURPOSE "文本样式解析与绘制原语（EX1.1 从 eikonal.editor.base 下沉）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-document.lisp" :SYSTEM "eikonal.typesetting" :LINES 668 :PURPOSE "段落与 document 排版、增量缓存失效。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-lines.lisp" :SYSTEM "eikonal.typesetting" :LINES 510 :PURPOSE "断行：CJK/拉丁边界、拆盒、贪心/最优断行。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-text.lisp" :SYSTEM "eikonal.typesetting" :LINES 114 :PURPOSE "typeset 的 text box 与布局缓存（GB1：从 ENGINE.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)

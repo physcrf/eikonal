@@ -22,11 +22,16 @@
 (defparameter +type-caption+ 0.78)
 (defparameter +type-small+ 0.88)
 (defparameter +type-body+ 1.0)
-(defparameter +type-h3+ 1.04)
-(defparameter +type-h2+ 1.08)
-(defparameter +type-h1+ 1.18)
+(defparameter +type-h3+ 1.15)
+(defparameter +type-h2+ 1.30)
+(defparameter +type-h1+ 1.50)
 (defparameter +type-heading-ratios+
-  '((1 . 1.18) (2 . 1.08) (3 . 1.04) (4 . 1.02) (5 . 1.01)))
+  '((1 . 1.50) (2 . 1.30) (3 . 1.15) (4 . 1.02) (5 . 1.01))
+  "Document/book heading ramp (T2); chat uses +TYPE-HEADING-RATIOS-CHAT+.")
+
+(defparameter +type-heading-ratios-chat+
+  '((1 . 1.15) (2 . 1.08) (3 . 1.04) (4 . 1.02) (5 . 1.01))
+  "Chat heading ramp: restrained; a chat is not a book.")
 
 ;;; Measure, radius, hairline.
 (defparameter +measure-doc+ 68)
