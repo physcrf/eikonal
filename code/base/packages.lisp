@@ -419,6 +419,9 @@
    #:+type-heading-ratios-chat+
    #:+measure-doc+ #:+radius-bubble+ #:+radius-card+ #:+hairline+
    #:+paragraph-gap-ratio+ #:+display-skip-ratio+
+   #:+chat-column-min+ #:+editor-column-min+ #:+chat-panel-base-width+
+   #:+narrow-window-threshold+ #:+status-icon-size+ #:+status-dot-size+
+   #:+chrome-side-pad+ #:+chrome-gap+
    #:buffer
    #:make-empty-standard-buffer
    #:fill-buffer-from-stream

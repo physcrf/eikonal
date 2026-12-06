@@ -38,5 +38,16 @@
 (defparameter +radius-bubble+ 20)
 (defparameter +radius-card+ 8)
 (defparameter +hairline+ 1)
+;;; Chrome/layout dimensions (base pixels at UI scale 1.0).  Keeping them here
+;;; lets gui.lisp stop writing (ROUND (* N *UI-SCALE*)) by hand.
+(defparameter +chat-column-min+ 360)
+(defparameter +editor-column-min+ 320)
+(defparameter +chat-panel-base-width+ 560)
+(defparameter +narrow-window-threshold+ 660)
+(defparameter +status-icon-size+ 22)
+(defparameter +status-dot-size+ 7)
+(defparameter +chrome-side-pad+ 10)
+(defparameter +chrome-gap+ 8)
+
 (defparameter +paragraph-gap-ratio+ 0.5)
 (defparameter +display-skip-ratio+ 1.0)

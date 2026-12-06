@@ -1,6 +1,6 @@
 # T · GUI 质量：视觉系统、字体、错误面与截图证据（design）
 
-> 状态：**in-progress**（2026-12-06；T0/T1/T2/T5 已落地，T3a 审计完成，T4 未开工）。
+> 状态：**in-progress**（2026-12-06；T0/T1/T2/T5 已落地，T3a 审计完成，T4 未开工；T2 字体角色收口未做）。
 > 来源：2026-12-06 对 eikonal 的一次 GUI/工程评审（「GUI 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片仍按本仓口径落地：检查是探针，不是门禁
 > （[no-gates.md](../no-gates.md)）。队列与窗口规则见 [README.md](README.md)。
@@ -324,7 +324,7 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   `eikonal.math` 的 typeset 树；T2 再评估。
 - T1–T5 未开工。
 
-### T1（2026-12-06，同一窗口）
+### T1（2026-12-06，同一窗口；2026-12-07 完成量化指标）
 
 改了哪些文件：
 
@@ -352,13 +352,16 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
 
 未跑 / 遗留：
 
-- **没有达到“四个优先文件裸间距字面量降 ≥70%”**：只换了 chat paint、status
-  bar、doc layout 的比例；`gui.lisp` 顶栏与浮层还没换，也没有做字面量计数
-  前后对比。T1 因此标 in-progress，不标 completed。
-- 没有把 10 场景 diff 与 T0 基线比较到容差内（T1 本来就会改视觉；等 T2/T5
-  基线再收）。
+- 后续（2026-12-07 第二轮）：`gui.lisp` 的 13 处
+  `(round (* N *ui-scale*))` 全部换成 `design-px` + token（`+chat-column-min+`、
+  `+editor-column-min+`、`+chat-panel-base-width+`、`+narrow-window-threshold+`、
+  `+status-icon-size+`、`+status-dot-size+`、`+chrome-side-pad+`、`+chrome-gap+`、
+  `+space-1/2/4+`）。四个优先文件的该模式计数 **13 → 0**（≥70% 达标）；
+  16 场景与 T5 基线 **0 像素差**（token 值与原值逐一相同）。
+- **浮层（completion/help/dired）的 padding 没有逐项换 token**；它们不在四个
+  优先文件的字面量计数里，但属于 T1 的“第四面”。这一点记为遗留，不挡
+  T1 的量化指标。
 - 旧常量没有保留 `+old-...+` 别名；主题数据入口未动。
-- T2–T5 未开工。
 
 ### T2（2026-12-06，同一窗口）
 

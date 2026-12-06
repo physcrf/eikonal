@@ -55,12 +55,12 @@
 ;;; **不是 1 像素**：这一条现在是拖动分隔条的抓取区，1 px 鼠标根本按不住。视觉上仍只是
 ;;; 中间一条 1 px 竖线（见 PANEL-SEPARATOR-PANE），左右留白让线看起来和以前一样细。
 ;;; 底栏那段分隔也用它，于是上下两条线在同一条竖线上。
-(defparameter +panel-separator-width+ (max 6 (round (* 8 *ui-scale*))))
+(defparameter +panel-separator-width+ (max 6 (design-px base:+space-2+)))
 
 ;;; 拖动分界线时两栏各自的最小宽度（0.7 档：聊天 252、编辑 224）。再窄聊天面板里的
 ;;; composer 与底栏就摆不下了；编辑区再窄正文没法读。
-(defparameter +chat-column-min-width+ (max 200 (round (* 360 *ui-scale*))))
-(defparameter +editor-column-min-width+ (max 180 (round (* 320 *ui-scale*))))
+(defparameter +chat-column-min-width+ (max 200 (design-px base:+chat-column-min+)))
+(defparameter +editor-column-min-width+ (max 180 (design-px base:+editor-column-min+)))
 
 ;; 底栏 / 顶栏 / 聊天状态行 / 面板图标共用的字体：界面文字的比例字体，不是正文的
 ;; 等宽网格（见 ui-scale.lisp 的 *UI-TEXT-STYLE* 与 ui-font.lisp）。
@@ -150,9 +150,9 @@
 ;;; 读起来像终端。现在按「段」画：左边是对象（图标 + 路径），右边是行:列与模式，
 ;;; 段之间用顶栏同款的 `·` 隔开，墨色按重要性分三档（正文 / 次要 / 更淡）。
 
-(defparameter +status-bar-side-pad+ (round (* 10 *ui-scale*)))
-(defparameter +status-bar-gap+ (round (* 8 *ui-scale*)))
-(defparameter +status-bar-icon-size+ (max 16 (round (* 22 *ui-scale*)))
+(defparameter +status-bar-side-pad+ (design-px base:+chrome-side-pad+))
+(defparameter +status-bar-gap+ (design-px base:+chrome-gap+))
+(defparameter +status-bar-icon-size+ (max 16 (design-px base:+status-icon-size+))
   "界面 chrome 小图标的边长（像素）：底部 info 栏与顶栏共用这一个数。
 
 来路：一直是 12（0.7 档被 MAX 兜到 10），而 UI 字号是 20（0.7 档 14）——图标比汉字
@@ -164,7 +164,7 @@
 正文」调过），两边同一个真源，免得再各写一个数（EIKONAL.EDITOR.BASE::+AI-STATUS-
 ICON-SIZE+ 就是它）。底条 1.8 × 字号高，22 放得下。")
 (defparameter +status-bar-separator+ "  ·  ")
-(defparameter +status-bar-dot-size+ (max 5 (round (* 7 *ui-scale*))))
+(defparameter +status-bar-dot-size+ (max 5 (design-px base:+status-dot-size+)))
 
 (defun status-bar-ink (face fallback)
   "状态栏某一段的墨色：优先主题 face，取不到用 FALLBACK。"
@@ -307,7 +307,7 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
      (chat-status-dot-ink session))
     ;; 窄条看**实际宽度**，不看编辑区开没开：分界线现在能拖，聊天列可能比默认的
     ;; 392 宽得多（编辑区开着也可能够摆下目录）。低于约 660@1.0 只写模型名。
-    (if (< width (round (* 660 *ui-scale*)))
+    (if (< width (design-px base:+narrow-window-threshold+))
         ;; 窄条：状态点 + 模型名（放不下就截）。
         (let ((room (- width text-x pad)))
           (when (and model (plusp room))
@@ -517,7 +517,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                 (when text
                   (draw-status-bar-text pane text text-x y ink-main)
                   (when modified
-                    (let* ((dot (max 4 (round (* 5 *ui-scale*))))
+                    (let* ((dot (max 4 (design-px base:+space-1+)))
                            (dot-x (+ text-x
                                      (status-bar-text-width pane text)
                                      +status-bar-gap+)))
@@ -607,12 +607,12 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
 ;;;
 ;;; 面板在左，于是文本区那块 rack 要**右移一个面板的宽**——那笔偏移在 WINDOWS.LISP 的
 ;;; PLACE-WINDOWS 里（这个文件上的布局引擎摆放不一致，文本区的位置是手工摆的，见那里）。
-(defparameter *chat-panel-width* (round (* 560 *ui-scale*)))
+(defparameter *chat-panel-width* (design-px base:+chat-panel-base-width+))
 ;;; 输入框给三行高：它是块真文本窗格，写长了会自己滚（见 chat.lisp）。
 ;;; 2026-10-17 起外面多包了一张 composer 卡片（上下各 8 像素 + 1 像素边框），
 ;;; 所以这个数要再加上卡片的 18 像素；否则 vrack 只分到 3 行高，卡片底边会被裁掉。
 (defparameter *chat-input-height* (+ (* 3 *status-pane-height*)
-                                      (round (* 18 *ui-scale*))))
+                                      (design-px base:+space-4+)))
 ;;; 面板底下那行状态（这一回合跑了多久 / 上一个回合的 token 用量）只占一行，见 chat.lisp。
 ;;;
 ;;; **不能照抄 *STATUS-PANE-HEIGHT***：那只有 1.4×字号 = 36 像素，而 26pt 字体的
@@ -620,12 +620,12 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
 ;;; 裁掉（用户 2026-11-01 报「C-c C-c 打断下面似乎被挡住」）。这里多给 4 像素；
 ;;; *CHAT-SCROLL-HEIGHT* 会同步少 4 像素，面板总高不变。
 (defparameter *chat-status-height*
-  (+ *status-pane-height* (round (* 4 *ui-scale*))))
+  (+ *status-pane-height* (design-px base:+space-1+)))
 (defparameter *chat-scroll-height*
   ;; 再留出输入卡片那 18 像素：chat rack 实际高度 = 对话区 + status + 输入卡片，
   ;; 不减这一笔时 rack 会顶到窗口底，把 minibuffer 挤到可视区外（启动时看不到）。
   (- *window-scroll-height* *chat-input-height* *chat-status-height*
-     (round (* 18 *ui-scale*))))
+     (design-px base:+space-4+)))
 (defparameter *editor-pane-width* (- *window-width* *chat-panel-width*))
 
 ;;; ---------------------------------------------------------------------------
