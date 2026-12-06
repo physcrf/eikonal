@@ -1,6 +1,6 @@
 # S · 评审落地：可重放现场、吞错可见、结构与事实源（design）
 
-> 状态：**in-progress**（2026-12-06；S0/S1 已落地，S2–S5 未开工）。
+> 状态：**in-progress**（2026-12-06；S0/S1/S2 已落地，S3–S5 未开工）。
 > 来源：2026-12-06 对 eikonal 的一次外部评审（「Lisp 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片只做按需探针，**不建门禁、不设退出判据**；
 > 检查红了是信息，不阻断提交（[no-gates.md](../no-gates.md)）。
@@ -364,3 +364,37 @@ S4 先 spike，S5 只做核对。
   但不知道具体行。
 - 没有真实 30 分钟会话的「error inbox 不积压」证据（需要活窗口）。
 - S2–S5 未开工。
+
+### S2（2026-12-06，同一窗口）
+
+改了哪些文件：
+
+- `code/gui/clim-esa/document-surface-motion-core.lisp`：从
+  `%DOCUMENT-SURFACE-MOVE-DISPLAY-ROW` 抽出两个内核：
+  `%DISPLAY-ROW-CLAMPED-X`（按行盒实际左右沿夹目标列，右对齐气泡/软换行
+  边界两种贴边）与 `%DISPLAY-ROW-PATH-POSITION`（块行的 path/deep-offset
+  解析，近端探针）。主函数 240→171 行；逐行查找/单调校验/落点反查仍在
+  适配层（它们要控制循环 + 读写 pane/session）。
+- `code/typesetting/engine-document.lisp`：把段流（pending 组、flush、
+  段前/段后塌缩、编号、克隆、lazy 记录）整段抽成
+  `%TYPESET-PARAGRAPH-FLOW`；`%TYPESET-DOCUMENT` 只准备段落/编号/lazy 状态、
+  调它、再用返回的 lines/y/width 拼 LAYOUT。主函数 234→76 行。
+- `dev/repro-shot.lisp`：场景消息用固定 timestamp
+  （2026-01-01 12:00），否则时间文本每跑一次都不同，视觉 diff 会假红。
+- 没有新 ASDF 系统；没有改公开签名；没有改缓存键/lazy 行为。
+
+跑过：
+
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：BUILD-OK。
+- `make test`：核心 382/0；document 套件 42/0；typesetting 套件 74 项通过
+  （含 SNAPSHOTS/INCREMENTAL/LINE-BREAK/QUERY/LINE-INDEX/LAZY）。
+- `dev/traces/run.lisp`：15/0；`check-cursor-motion.lisp`：23/0。
+- `make visuals` 连续两次：16 张全部 0 像素差（固定 timestamp 后）。
+
+未跑 / 遗留：
+
+- 没有 before/after `make metrics`；S2 只拆结构，不改算法/缓存，视觉与套件
+  是回归证据。
+- motion 主函数仍有 171 行（循环控制与错误兜底），后续若要继续拆，先把
+  “单调 + 落点必须在目标行” 的校验抽成返回值协议。
+- S3–S5 未开工。

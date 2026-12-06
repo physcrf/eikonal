@@ -167,6 +167,10 @@
 ;;; 场景
 ;;; ---------------------------------------------------------------------------
 
+(defparameter *scene-timestamp*
+  (encode-universal-time 0 0 12 1 1 2026 0)
+  "Fixed message time so consecutive renders do not differ in the clock text.")
+
 (defun session-with (messages)
   "MESSAGES 是 ((角色 文本 [:kind K]) ...)；角色可以是 :USER 或 \"user\" 字符串。"
   (let ((session (eikonal.chat:make-chat-session)))
@@ -176,8 +180,10 @@
                         role
                         (intern (string-upcase role) :keyword))))
           (if kind
-              (eikonal.chat:chat-append-message session role text :kind kind)
-              (eikonal.chat:chat-append-message session role text)))))
+              (eikonal.chat:chat-append-message session role text :kind kind
+                                                 :timestamp *scene-timestamp*)
+              (eikonal.chat:chat-append-message session role text
+                                                 :timestamp *scene-timestamp*)))))
     session))
 
 (defun scenario-caret ()
@@ -222,12 +228,15 @@
 一行和下面内容之间的空行去掉」）。"
   (let ((session (session-with '(("user" "帮我看下这个文件。")))))
     (eikonal.chat:chat-append-message session :assistant "先读一下。" :kind :reasoning
-                                      :duration 1.2)
+                                      :duration 1.2 :timestamp *scene-timestamp*)
     (eikonal.chat:chat-append-message session :assistant "{}" :kind :tool-call
-                                      :tool-name "bash" :duration 0.4)
+                                      :tool-name "bash" :duration 0.4
+                                      :timestamp *scene-timestamp*)
     (eikonal.chat:chat-append-message session :assistant "a.txt" :kind :tool-result
-                                      :tool-name "bash" :duration 2.0)
-    (eikonal.chat:chat-append-message session :assistant "改好了。")
+                                      :tool-name "bash" :duration 2.0
+                                      :timestamp *scene-timestamp*)
+    (eikonal.chat:chat-append-message session :assistant "改好了。"
+                                      :timestamp *scene-timestamp*)
     (values (eikonal.chat:chat-session-document session :flat t) nil)))
 
 (defun scenario-inline-code ()
@@ -272,7 +281,8 @@
 (defun scenario-chat-error ()
   (let ((session (session-with '(("user" "保存一下这个文件。")))))
     (eikonal.chat:chat-append-message
-     session :assistant "保存失败：磁盘只读。原文件没有改动。" :kind :error :error-p t)
+     session :assistant "保存失败：磁盘只读。原文件没有改动。" :kind :error :error-p t
+     :timestamp *scene-timestamp*)
     (values (eikonal.chat:chat-session-document session :flat t)
             nil '(:eikonal-light :eikonal-chat-dsh) nil)))
 

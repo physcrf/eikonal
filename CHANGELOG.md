@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **S2：motion/typeset 内核拆分（2026-12-06，P1）**：
+  `%document-surface-move-display-row` 抽出 `%DISPLAY-ROW-CLAMPED-X` 与
+  `%DISPLAY-ROW-PATH-POSITION`（主函数 240→171 行）；`%typeset-document` 的段流
+  抽成 `%TYPESET-PARAGRAPH-FLOW`（主函数 234→76 行）。公开签名/缓存键/lazy 行为
+  不变；没有新 ASDF 系统。`repro-shot` 场景消息固定 timestamp，避免时间文本
+  让视觉 diff 假红。验证：`make test` 核心 382/0 + document 42/0 + typesetting
+  74 项；轨迹 15/0、cursor 23/0；16 场景连续两次 0 像素差。未跑：before/after
+  `make metrics`（本片只拆结构）。
+
 - **S1：吞错分类与会话收尾可见（2026-12-06，P1）**：新增
   `dev/tools/classify-error-sites.py` 与生成物 `dev/error-sites.sexp`
   （943 站点：677 `with-noted-errors` + ignore-errors；232 optional、711

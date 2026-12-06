@@ -333,60 +333,18 @@ instead of shrinking the formula.
               (:block (%document-text-length (doc:node-children node)))
               (t 0))))
 
-(defun %typeset-document (document metrics width style-context line-break justify
-                                  cjk-spacing annotations boundaries old
-                                  paragraph-style equation-numbers view-style-key
-                                  annotation-key)
-  (let* ((nodes (doc:document-nodes document))
-         ;; 聊天摊平投影的节点带 :MESSAGE；它的空行是消息间距，不是源码空行。
-         (*preserve-blank-lines*
-           (and *preserve-blank-lines*
-                (not (some (lambda (node)
-                             (getf (doc:node-attributes node) :message))
-                           nodes))))
-         (paragraphs (%paragraphs nodes))
-         (hidden-node-vector
-           (and *typeset-hidden-node-p* (coerce nodes 'vector)))
-         (paragraphs (if hidden-node-vector
-                        (remove-if (lambda (paragraph)
-                                     (%hidden-paragraph-p
-                                      paragraph hidden-node-vector
-                                      *typeset-hidden-node-p*))
-                                   paragraphs)
-                        paragraphs))
-         (node-indices (make-hash-table :test #'eq))
-         (numbering (document-numbering document))
-         (*section-numbers* (if *typeset-section-numbers-p*
-                                (let ((table (make-hash-table :test #'eq)))
-                                  (dolist (entry (document-numbering-heading-order
-                                                  numbering))
-                                    (setf (gethash (car entry) table)
-                                          (concatenate 'string (cdr entry) " ")))
-                                  table)
-                                (make-hash-table :test #'eq)))
-         (*equation-numbers* (if equation-numbers
-                                 (let ((table (make-hash-table :test #'eq)))
-                                   (dolist (entry (document-numbering-equation-order
-                                                   numbering))
-                                     (setf (gethash (car entry) table)
-                                           (format nil "(~a)" (cdr entry))))
-                                   table)
-                                 (make-hash-table :test #'eq)))
-         (lazy-p (and *lazy-boxes-threshold*
-                      (> (%document-text-length nodes) *lazy-boxes-threshold*)))
-         (lazy-sources (make-hash-table :test #'equal))
-         (old-lazy-sources (or (and old
-                                    (layout-%lazy-boxes-p old)
-                                    (layout-%lazy-sources old))
-                               (make-hash-table :test #'equal)))
-         (old-cache (and old (layout-paragraph-cache old)))
-         (new-cache (make-hash-table :test #'equal))
-         (lines '())
-         (y 0.0)
-         (max-width 0.0))
-    (loop for node in nodes
-          for i from 0
-          do (setf (gethash node node-indices) i))
+(defun %typeset-paragraph-flow (document metrics width style-context line-break
+                                 justify cjk-spacing annotations boundaries
+                                 old-cache lazy-p paragraphs node-indices numbering
+                                 paragraph-style new-cache lazy-sources
+                                 old-lazy-sources view-style-key annotation-key
+                                 lines y max-width)
+  "Lay out PARAGRAPHS into LINES; the body of %TYPESET-DOCUMENT before layout.
+
+Extracted verbatim in S2: the outer function now only prepares the paragraph
+list/numbering/lazy state and, after this returns, wraps the resulting lines in
+a LAYOUT.  Keeping the flow here makes the main function a read: prepare ->
+typeset paragraphs -> assemble layout."
     (let ((pending '())
           (pending-group :none)
           (pending-align :left)
@@ -553,6 +511,70 @@ instead of shrinking the formula.
               (unless group
                 (flush)))))
       (flush))
+  (values lines y max-width)))
+
+(defun %typeset-document (document metrics width style-context line-break justify
+                                  cjk-spacing annotations boundaries old
+                                  paragraph-style equation-numbers view-style-key
+                                  annotation-key)
+  (let* ((nodes (doc:document-nodes document))
+         ;; 聊天摊平投影的节点带 :MESSAGE；它的空行是消息间距，不是源码空行。
+         (*preserve-blank-lines*
+           (and *preserve-blank-lines*
+                (not (some (lambda (node)
+                             (getf (doc:node-attributes node) :message))
+                           nodes))))
+         (paragraphs (%paragraphs nodes))
+         (hidden-node-vector
+           (and *typeset-hidden-node-p* (coerce nodes 'vector)))
+         (paragraphs (if hidden-node-vector
+                        (remove-if (lambda (paragraph)
+                                     (%hidden-paragraph-p
+                                      paragraph hidden-node-vector
+                                      *typeset-hidden-node-p*))
+                                   paragraphs)
+                        paragraphs))
+         (node-indices (make-hash-table :test #'eq))
+         (numbering (document-numbering document))
+         (*section-numbers* (if *typeset-section-numbers-p*
+                                (let ((table (make-hash-table :test #'eq)))
+                                  (dolist (entry (document-numbering-heading-order
+                                                  numbering))
+                                    (setf (gethash (car entry) table)
+                                          (concatenate 'string (cdr entry) " ")))
+                                  table)
+                                (make-hash-table :test #'eq)))
+         (*equation-numbers* (if equation-numbers
+                                 (let ((table (make-hash-table :test #'eq)))
+                                   (dolist (entry (document-numbering-equation-order
+                                                   numbering))
+                                     (setf (gethash (car entry) table)
+                                           (format nil "(~a)" (cdr entry))))
+                                   table)
+                                 (make-hash-table :test #'eq)))
+         (lazy-p (and *lazy-boxes-threshold*
+                      (> (%document-text-length nodes) *lazy-boxes-threshold*)))
+         (lazy-sources (make-hash-table :test #'equal))
+         (old-lazy-sources (or (and old
+                                    (layout-%lazy-boxes-p old)
+                                    (layout-%lazy-sources old))
+                               (make-hash-table :test #'equal)))
+         (old-cache (and old (layout-paragraph-cache old)))
+         (new-cache (make-hash-table :test #'equal))
+         (lines '())
+         (y 0.0)
+         (max-width 0.0))
+    (loop for node in nodes
+          for i from 0
+          do (setf (gethash node node-indices) i))
+    (multiple-value-bind (flow-lines flow-y flow-width)
+        (%typeset-paragraph-flow document metrics width style-context line-break
+                                 justify cjk-spacing annotations boundaries
+                                 old-cache lazy-p paragraphs node-indices numbering
+                                 paragraph-style new-cache lazy-sources
+                                 old-lazy-sources view-style-key annotation-key
+                                 lines y max-width)
+      (setf lines flow-lines y flow-y max-width flow-width))
     (let* ((line-vector (coerce (nreverse lines) 'vector))
            (index (make-array (length line-vector))))
       (loop for line across line-vector
@@ -567,7 +589,7 @@ instead of shrinking the formula.
         (setf (layout-%lazy-boxes-p layout) lazy-p
               (layout-%lazy-sources layout) lazy-sources
               (layout-%lazy-capacity layout) *lazy-boxes-cache-capacity*)
-        layout)))))
+        layout))))
 
 (defparameter *soft-wrap-p* t
   "NIL 时排版**不软换行**：每个源码行只出一个视觉行（超宽就裁切）。

@@ -181,6 +181,82 @@ PATH 长度可以是 1（光标停在块自己的起点上，例如点到目录�
                                    (subseq new-path 0 (length block-path))))
                   (values new-path new-offset x))))))))))
 
+(defun %display-row-clamped-x (layout line desired-x offset target-y)
+  "The x to ask LAYOUT-POSITION-AT for when moving to LINE.
+
+Clamps by the line box's real left/right edges, not 0..width: a right-aligned
+chat bubble lives on the right, and clamping to 0 would send the caret to its
+left edge on every up/down.  Two edge cases stay distinct: x exactly on the
+right edge keeps that column, x past it lands ON the last character for a soft
+wrap continuation (so the offset can stay and only affinity flips) or AFTER the
+last character for a hard line.  When the target line is entirely to the right,
+the old code asked LAYOUT-POSITION-AT at the target line's left edge and used
+the resulting caret x; that is kept."
+  (let* ((line-x (eikonal.typesetting:box-x line))
+         (line-width (max 0 (eikonal.typesetting:box-width line)))
+         (line-right (+ line-x line-width)))
+    (max line-x
+         (cond
+           ((> desired-x line-right)
+            (if (%document-surface-line-continuation-p layout line)
+                (1- line-right)
+                line-right))
+           ((< desired-x line-x)
+            (or (multiple-value-bind (start-index start-offset)
+                    (eikonal.typesetting:layout-position-at layout line-x target-y)
+                  (when start-index
+                    (multiple-value-bind (cx cy)
+                        (eikonal.typesetting:layout-caret
+                         layout
+                         (doc:make-document-position
+                          start-index (+ start-offset offset)))
+                      (declare (ignore cy))
+                      cx)))
+                line-x))
+           (t (min desired-x line-right))))))
+
+(defun %display-row-path-position (layout line x target-y direction
+                                     new-position new-index new-offset)
+  "Resolve the path/deep-offset for a candidate on LINE, if it is a block.
+
+LAYOUT-POSITION-AT answers only the block start for a block line, which makes
+up/down look like \"back to the first line\".  LAYOUT-PATH-AT returns the real
+path inside the block; probe the near edge so entering a multi-line block from
+below lands on its last inner line.  Answers (VALUES POSITION INDEX OFFSET);
+POSITION is the original one when no deeper path was found."
+                              (let ((path nil) (deep-offset nil)
+                                    ;; 进入块时问目标行的**近端**：从上往下落在块顶，
+                                    ;; 从下往上落在块底。多行块（目录、代码卡、聊天
+                                    ;; 气泡）在顶层行表里只有一行，问「行顶附近」会让
+                                    ;; 从块下方按「上」一路回到块的第一行，跨过整个
+                                    ;; 目录（用户 2026-11-30 报目录进不去，这是同一条
+                                    ;; 路径的另一半）。
+                                    (probe-y (if (eq direction :up)
+                                                 (max (eikonal.typesetting:line-box-y line)
+                                                      (1- (+ (eikonal.typesetting:line-box-y line)
+                                                             (eikonal.typesetting:box-height line))))
+                                                 (1+ (eikonal.typesetting:line-box-y line)))))
+                                (multiple-value-setq (path deep-offset)
+                                  (eikonal.typesetting:layout-path-at
+                                   layout x probe-y))
+                                (when (or (null path) (<= (length path) 1))
+                                  (multiple-value-setq (path deep-offset)
+                                    (eikonal.typesetting:layout-path-at
+                                     layout x target-y)))
+                                (when (and path deep-offset
+                                           (> (length path) 1))
+                                  (let ((candidate
+                                          (doc:make-document-position-path
+                                           path deep-offset)))
+                                    (setf new-position candidate
+                                          new-index
+                                          (doc:document-position-index
+                                           candidate)
+                                          new-offset
+                                          (doc:document-position-offset
+                                           candidate)))))
+  (values new-position new-index new-offset))
+
 (defun %document-surface-move-display-row (pane direction affinity &key goal-x)
   "光标上下移一个**显示行**（软换行之后的视觉行），尽量保持横向位置。
 
@@ -273,37 +349,7 @@ x，调用方存起来当新的目标列。"
                              ;;     最后一个字**后** —— 软换行只剩「。」时，从上一行行尾按
                              ;;     下要落到句号前（offset 不变、只换一侧），见
                              ;;     CHECK-TYPESET-SURFACE 的软换行边界用例。
-                             (line-x (eikonal.typesetting:box-x line))
-                             (line-width (max 0 (eikonal.typesetting:box-width line)))
-                             (line-right (+ line-x line-width))
-                             (x (max line-x
-                                     (cond
-                                       ((> desired-x line-right)
-                                        ;; 硬行贴到**行尾**（最后一个字之后）；软换行的
-                                        ;; 续行保持 offset、只换一侧（见
-                                        ;; %DOCUMENT-SURFACE-LINE-CONTINUATION-P）。
-                                        (if (%document-surface-line-continuation-p
-                                             layout line)
-                                            (1- line-right)
-                                            line-right))
-                                       ;; 目标行整体在右边（聊天用户气泡右对齐）：
-                                       ;; 直接把 x 夹到行首会让上/下移动每次回行首。
-                                       ;; 按字符列在当前行的偏移找回目标行里的 x。
-                                       ((< desired-x line-x)
-                                        (or (multiple-value-bind (start-index start-offset)
-                                                (eikonal.typesetting:layout-position-at
-                                                 layout line-x target-y)
-                                              (when start-index
-                                                (multiple-value-bind (cx cy)
-                                                    (eikonal.typesetting:layout-caret
-                                                     layout
-                                                     (doc:make-document-position
-                                                      start-index
-                                                      (+ start-offset offset)))
-                                                  (declare (ignore cy))
-                                                  cx)))
-                                            line-x))
-                                       (t (min desired-x line-right))))))
+                             (x (%display-row-clamped-x layout line desired-x offset target-y)))
                         (multiple-value-bind (new-index new-offset)
                             (eikonal.typesetting:layout-position-at layout x target-y)
                           ;; 空行（文本里的空段落、只有行高的空行）没有任何盒，
@@ -333,37 +379,10 @@ x，调用方存起来当新的目标列。"
                               ;; 上下移动每次都“回行首”。LAYOUT-PATH-AT 能拿到块
                               ;; 内文字的真实路径，换成路径位置再走。先问行顶附近：
                               ;; 块的行高通常大于文字盒，行中心可能落在气泡内边距上。
-                              (let ((path nil) (deep-offset nil)
-                                    ;; 进入块时问目标行的**近端**：从上往下落在块顶，
-                                    ;; 从下往上落在块底。多行块（目录、代码卡、聊天
-                                    ;; 气泡）在顶层行表里只有一行，问「行顶附近」会让
-                                    ;; 从块下方按「上」一路回到块的第一行，跨过整个
-                                    ;; 目录（用户 2026-11-30 报目录进不去，这是同一条
-                                    ;; 路径的另一半）。
-                                    (probe-y (if (eq direction :up)
-                                                 (max (eikonal.typesetting:line-box-y line)
-                                                      (1- (+ (eikonal.typesetting:line-box-y line)
-                                                             (eikonal.typesetting:box-height line))))
-                                                 (1+ (eikonal.typesetting:line-box-y line)))))
-                                (multiple-value-setq (path deep-offset)
-                                  (eikonal.typesetting:layout-path-at
-                                   layout x probe-y))
-                                (when (or (null path) (<= (length path) 1))
-                                  (multiple-value-setq (path deep-offset)
-                                    (eikonal.typesetting:layout-path-at
-                                     layout x target-y)))
-                                (when (and path deep-offset
-                                           (> (length path) 1))
-                                  (let ((candidate
-                                          (doc:make-document-position-path
-                                           path deep-offset)))
-                                    (setf new-position candidate
-                                          new-index
-                                          (doc:document-position-index
-                                           candidate)
-                                          new-offset
-                                          (doc:document-position-offset
-                                           candidate)))))
+                              (multiple-value-setq (new-position new-index new-offset)
+                                (%display-row-path-position
+                                 layout line x target-y direction
+                                 new-position new-index new-offset))
                               (when (%document-surface-display-row-target-p
                                      direction current-position new-position)
                                 ;; 落点必须真的落在**目标行**上：LAYOUT-POSITION-AT

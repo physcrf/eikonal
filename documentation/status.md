@@ -138,7 +138,8 @@ S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标�
 15/0；不新增 make 目标，`check-cursor-motion` 23/0。S1 同日落地：
 `dev/error-sites.sexp` 静态分类（943 站点，677 noted-error），轨迹收尾打印
 未归类 noted error，4 处 `swallow-ok`；`check-error-classification` 10/0。
-T0 同日落地：`repro-shot`
+S2 同日落地：motion 两内核 + typeset 段流拆分（主函数 240→171 / 234→76 行），
+`make test` 与 16 场景 0 像素差。T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
 `dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动
