@@ -140,7 +140,9 @@ S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标�
 未归类 noted error，4 处 `swallow-ok`；`check-error-classification` 10/0。
 S2 同日落地：motion 两内核 + typeset 段流拆分（主函数 240→171 / 234→76 行），
 `make test` 与 16 场景 0 像素差。S3 同日落地：AGENTS 手抄测试数字删除、
-重复 `#:mode-lighter` 修掉、协议/模型文档声明单一规范源；`make docs` 通过。T0 同日落地：`repro-shot`
+重复 `#:mode-lighter` 修掉、协议/模型文档声明单一规范源；`make docs` 通过。
+S4 同日落地：storage spike（COW/gap/piece）结论不换存储，瓶颈仍是盒克隆/GC；
+未加 hot-path 声明。T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
 `dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动

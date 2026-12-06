@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **S4：存储 spike 与热路径决定（2026-12-06，P1）**：新增
+  `dev/bench/storage-spike.lisp`，对 1MB/40MB 文本比较 COW 向量、gap buffer、
+  piece table（中段插入/10 连打/read/save）。**决定不换存储**：真实文档的 COW
+  是 2,800 节点向量，40MB 字符整份拷贝的 83ms 是合成上界；O 线实测 p50
+  93–115ms、p95 175–242ms 的瓶颈是整页盒克隆/GC，不是字符存储。没有加
+  `optimize`/`ftype` 声明（未测到 >10% 收益，留单独窗口）。对照 O 基线：
+  42MB/1,400 段，首排 5.1s，p50 93/115ms，nodes-stable T。
+
 - **S3：事实源与机械债（2026-12-06，P1）**：`AGENTS.md` 删掉手抄的
   28/185/377 测试数字，改成以 `make test` 输出为准；`code/api/packages.lisp`
   删重复 `#:mode-lighter`；`protocol.lisp` 与 `document-model.md` 声明

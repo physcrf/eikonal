@@ -1,6 +1,6 @@
 # S · 评审落地：可重放现场、吞错可见、结构与事实源（design）
 
-> 状态：**in-progress**（2026-12-06；S0–S3 已落地，S4/S5 未开工）。
+> 状态：**in-progress**（2026-12-06；S0–S4 已落地，S5 未开工）。
 > 来源：2026-12-06 对 eikonal 的一次外部评审（「Lisp 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片只做按需探针，**不建门禁、不设退出判据**；
 > 检查红了是信息，不阻断提交（[no-gates.md](../no-gates.md)）。
@@ -427,3 +427,47 @@ S4 先 spike，S5 只做核对。
 - 没有改 `document-contract.md` / `architecture.md` 的正文（只加了指针，
   避免把两份说明改成两份规范）。
 - S4/S5 未开工。
+
+### S4（2026-12-06，同一窗口）
+
+改了哪些文件：
+
+- `dev/bench/storage-spike.lisp`（新建）：对 1MB 单行/40MB 文本比较
+  COW 字符向量、gap buffer、piece table 的中段插入、10 次连打、读 1KB、
+  materialize（save）耗时。**这是 spike，没有改 text-buffer/document。**
+- 没有加 `optimize`/`ftype` 声明：见下，未测到值得承担风险的收益。
+
+实测（SBCL 2.6 / 2GB 堆；5 次取中位；`dev/bench/storage-spike.lisp`）：
+
+| 存储 | 1MB 中段插入 | 40MB 中段插入 | 40MB 10 连打 | 40MB save |
+| :--- | ---: | ---: | ---: | ---: |
+| COW 字符向量（整份拷贝） | 2ms | **83ms** | 83ms/10 次 | 80ms |
+| gap buffer | 0ms（gap 跳转） | 0ms | 0ms | 0ms |
+| piece table | 0ms（只记 piece） | 0ms | 0ms | 0ms |
+
+**决定：不换存储。** 理由：
+
+1. 真实文档的 COW 对象是**节点向量**（40MB 页 2,800 节点），不是 40MB 字符
+   向量；spike 的 83ms 是「把整份字符拷贝」的合成上界。O 线实测真实中段
+   键入 p50 93–115ms、p95 175–242ms，瓶颈是整页盒克隆/GC，不是节点向量拷贝。
+2. gap buffer/piece table 只改字符存储，不改 node 向量、layout、盒克隆；按
+   S4 的 2× 门槛，它们无法解释或改善 p95。
+3. 换存储要改 document 协议/位置/注解/undo 全部消费方，风险远大于收益。
+
+对照 O 线（`make large-edit-latency` 本次）：42MB / 1,400 段 / 2,800 节点，
+首排 5.1s，p50 93ms（paragraph-0）/ 115ms（paragraph-700），p95 175/184ms，
+nodes-stable-p T。**没有加 hot-path 声明**：spike 没有证明声明能把 p95 降
+10%+，而 `(optimize (speed 3))` 会改浮点/类型行为；留待单独窗口带
+before/after 再动。
+
+跑过：
+
+- `dev/bench/storage-spike.lisp`：上表三行。
+- `make large-edit-latency`：20.7s，上表 O 线数字。
+
+未跑 / 遗留：
+
+- 没有实现真实 gap buffer / piece table 并接进 `text-buffer`；spike 只回答
+  「值不值得开窗」，答案是不值得（至少在当前 O 线瓶颈下）。
+- 没有热路径声明与 before/after；若以后 GC/盒克隆修到 <50ms，再重开。
+- S5 未开工。
