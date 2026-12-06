@@ -54,8 +54,11 @@
   (when window
     (let ((medium (ignore-errors (eikonal.clim:sheet-medium window))))
       (when medium
-        (setf (eikonal.clim:medium-text-style medium)
-              (eikonal.clim:medium-default-text-style medium))))
+        ;; 用窗格自己的 style，不是 medium 的旧 default（CLIM 默认是
+        ;; :SANS-SERIF；旧代码 C-+ 后把编辑器拉回 sans，见 2026-12-06 报障）。
+        (let ((style (eikonal.clim:pane-text-style window)))
+          (setf (eikonal.clim:medium-text-style medium) style
+                (eikonal.clim:medium-default-text-style medium) style))))
     ;; 字号变了，行高/换行都会变；不清版面缓存的话，屏幕会等下一次编辑才更新。
     (if (typep window 'document-surface-pane)
         (progn

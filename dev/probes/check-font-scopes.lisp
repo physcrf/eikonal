@@ -101,6 +101,14 @@
          (check "清除视图样式钩子"
                 (null (eikonal.base:view-style-function
                        (eikonal.base:session-view-state session))))
+         ;; C-+ 不能把编辑器 medium 拉回 CLIM 的 :SANS-SERIF 默认。
+         (let ((medium (eikonal.clim:sheet-medium surface)))
+           (eikonal.editor.base::com-set-font-size :larger :window surface)
+           (check "字号命令后 medium 仍用窗格族"
+                  (eq :fix
+                      (eikonal.clim:text-style-family
+                       (eikonal.clim:medium-text-style medium))))
+           (eikonal.editor.base::com-set-font-size :normal :window surface))
          ;; 聊天代码 run：base 族是 :CHAT 时，:code 不再被拉回 :FIX。
          (let ((eikonal.typesetting.clim:*code-font-family* :chat)
                (context (eikonal.typesetting.clim:make-render-context

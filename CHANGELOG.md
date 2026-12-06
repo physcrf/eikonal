@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **修复字号命令把编辑器字体拉回 sans（2026-12-06）**：`engraft-medium` 现在把
+  `medium-default-text-style` 也同步成窗格 style；`C-+`/`C--`/`C-0` 只把 medium
+  的当前/default style 设成 `pane-text-style`，不再用 CLIM 的旧 `:SANS-SERIF` 默认。
+  实测现场：编辑器 pane style 是 `:FIX`，medium 却是 `:SANS-SERIF`（*font-size* 10），
+  手动同步后立即回到 `:FIX`；聊天列开合触发重排时才“看起来修好”。
+  验证：`make font-scopes` 14/0；`make test` 382/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+
 - **聊天代码块字体跟随聊天族（2026-12-06）**：`:code` 文字 run 不再硬编码 `:FIX`，
   改由 profile 的 `code-family` 决定；聊天窗格绑 `:CHAT`（JetBrains Mono），文档仍
   `:FIX`。重启窗口后聊天里的代码块/行内代码不再被拉回正文正文字体。
