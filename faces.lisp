@@ -18,8 +18,12 @@
   "Markdown 引用行。")
 
 (defface markdown-body
-  '((t (:family :fix :face :roman :size :normal)))
-  "Markdown 正文行。")
+  '((t (:face :roman :size :normal)))
+  "Markdown 正文行。
+
+不指定 :family：正文族由所在窗格决定 —— 文档用 :fix（Latin Modern Roman），
+聊天框用 :chat（JetBrains Mono）。这里的 face 只管 face/size，不再把聊天框
+硬拉回文档正文字体。")
 
 (defface markdown-strong
   '((t (:inherit strong)))

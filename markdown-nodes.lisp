@@ -152,9 +152,19 @@ document 节点时丢了）。"
                                                        (when (getf block :block-last)
                                                          (list :block-last t)))))))))
     (:math-block
+     ;; 块级公式把 :MODE 标成 :DISPLAY：resolver 据此选展示式（$$ 里的 ∑/∫ 上下限
+     ;; 才在上下而不是旁边）。行内 $...$ 不带 mode，按行内排版。
      (let* ((expression (getf block :text))
+            (context (current-inline-resolver-context))
             (object (eikonal.document:call-inline-resolver
-                     :math expression (current-inline-resolver-context))))
+                     :math expression
+                     (and context
+                          (eikonal.document:make-inline-resolver-context
+                           :base-directory
+                           (eikonal.document:inline-resolver-context-base-directory
+                            context)
+                           :source (eikonal.document:inline-resolver-context-source context)
+                           :mode :display)))))
        (markdown-line-nodes
         (if object
             (list (eikonal.document:make-inline-object object))

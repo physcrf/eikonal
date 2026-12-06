@@ -237,8 +237,22 @@
          (string= (eikonal.editor.api:buffer-text buffer) "- [ ] task")
          (eikonal.editor.api:buffer-text buffer)))
 
-(check "Math 包不再注册 $...$ resolver（按普通文本）"
-       (let* ((document (eikonal.editor.api:document-parse "$(= x 1)$" :markdown))
+;; 2026-12-05：Math 包按 LaTeX 重新注册了 :math resolver（用户报聊天里 `$\hat{X}$`
+;; 原样露出反斜杠命令、戴帽的字母只好像 `X^`）。这条原来锁的是 2026-11-29 删掉
+;; quoted-list 之后「$...$ 按普通文本」的状态；现在锁新契约：LaTeX 片段 -> 行内公式对象。
+(check "Math 包把 $...$ 解析成行内公式对象"
+       (let* ((document (eikonal.editor.api:document-parse "$\\hat{x}$" :markdown))
+              (node (find-if (lambda (node)
+                               (typep node 'eikonal.document:inline-object))
+                             (eikonal.document:document-nodes document))))
+         (and node
+              (search "\\hat{x}"
+                      (eikonal.document:document-object-plain-text
+                       (eikonal.document:node-object node))))))
+
+;; 解析不了的写法仍退回普通文本（不能因为 resolver 在就把整段吃掉）。
+(check "Math resolver 解析失败时 $...$ 退回文本"
+       (let* ((document (eikonal.editor.api:document-parse "$\\nosuch{x}$" :markdown))
               (node (find-if (lambda (node)
                                (typep node 'eikonal.document:inline-object))
                              (eikonal.document:document-nodes document))))
