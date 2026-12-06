@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T00:42:33"
- :commit "406a4cee"
+ :generated "2026-12-07T00:45:44"
+ :commit "69c34e79"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -70,7 +70,7 @@
 (:PATH "code/base/object.lisp" :SYSTEM "eikonal.base" :LINES 118 :PURPOSE "对象（OBJECT）：编辑器里的一个「东西」，一个目录或者一个文件。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/packages.lisp" :SYSTEM "eikonal.base" :LINES 944 :PURPOSE "Package EIKONAL.BASE: `(:use #:common-lisp)`, the local nicknames used by the" :PACKAGES ("EIKONAL.BASE") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.FILE-IO" "EIKONAL.MODE" "EIKONAL.PAGE"))
 (:PATH "code/base/text-mode.lisp" :SYSTEM "eikonal.base" :LINES 82 :PURPOSE "text-mode：纯文本是核心能力，不是“默认视图碰巧只打字”。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/base/user-error.lisp" :SYSTEM "eikonal.base" :LINES 95 :PURPOSE "T4: the user-visible error contract." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/base/user-error.lisp" :SYSTEM "eikonal.base" :LINES 98 :PURPOSE "T4: the user-visible error contract." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/buffer/buffer.lisp" :SYSTEM "eikonal.buffer" :LINES 94 :PURPOSE "缓冲区（BUFFER）协议：持有要编辑/显示的内容与元数据（只读、改动标记、文件格式）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/buffer/decorations-edit.lisp" :SYSTEM "eikonal.buffer" :LINES 239 :PURPOSE "编辑后保持装饰位置正确：插入/删除、拆行/合行与区间映射。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/buffer/decorations.lisp" :SYSTEM "eikonal.buffer" :LINES 173 :PURPOSE "2026-11-02 LF1: this file keeps the DECORATION struct, the buffer mixin and" :PACKAGES NIL :IMPORTS NIL)
@@ -166,7 +166,7 @@
 (:PATH "code/fold/group.lisp" :SYSTEM "eikonal.fold" :LINES 35 :PURPOSE "把**相邻的**可折叠项并成一项。机制层只认谓词，不知道「为什么」可折：聊天层传" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/fold/packages.lisp" :SYSTEM "eikonal.fold" :LINES 18 :PURPOSE "eikonal.fold 的公共面：一个状态对象 + 相邻分组函数。两者都只依赖 CL。" :PACKAGES ("EIKONAL.FOLD") :IMPORTS NIL)
 (:PATH "code/fold/state.lisp" :SYSTEM "eikonal.fold" :LINES 83 :PURPOSE "折叠的**展开状态**：按稳定 key（消息对象、过程串的第一条消息、任何 EQ 可比的东西）" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 521 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 536 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 533 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/block-fold.lisp" :SYSTEM "eikonal.editor.base" :LINES 184 :PURPOSE "结构化文本折叠的纯逻辑：view-state 里的折叠状态、隐藏范围、layout 谓词。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/buffer-metadata.lisp" :SYSTEM "eikonal.editor.base" :LINES 44 :PURPOSE "文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的协议方法" :PACKAGES NIL :IMPORTS NIL)
@@ -322,7 +322,7 @@
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 161 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 476 :PURPOSE "主窗格几何：clipping-slot-pane 的 compose/allocate（GB1：从 GUI.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 271 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 683 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 691 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands-log.lisp" :SYSTEM "eikonal.editor/help" :LINES 224 :PURPOSE "帮助日志/手势/document 窗口选择（GB1：从 HELP-BUFFER-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands.lisp" :SYSTEM "eikonal.editor/help" :LINES 292 :PURPOSE "帮助缓冲区的链接跟随/前进后退/源码/退出、lossage 与按键绑定。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-commands.lisp" :SYSTEM "eikonal.editor/help" :LINES 87 :PURPOSE "2026-11-02 LF1：本文件保留帮助的按键序列读取；C-h 命令族见" :PACKAGES NIL :IMPORTS NIL)
@@ -332,7 +332,7 @@
 (:PATH "code/gui/clim-esa/help-keys.lisp" :SYSTEM "eikonal.editor/help" :LINES 123 :PURPOSE "命令表的按键扫描与手势格式。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-render.lisp" :SYSTEM "eikonal.editor/help" :LINES 280 :PURPOSE "帮助内容拼装：先攒 chunks，再一次性写进缓冲区；以及定义来源查询。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-topics-patterns.lisp" :SYSTEM "eikonal.editor/help" :LINES 120 :PURPOSE "帮助 topic 的模式匹配/apropos（GB1：从 HELP-TOPICS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/help-topics.lisp" :SYSTEM "eikonal.editor/help" :LINES 431 :PURPOSE "各主题的渲染（函数/变量/类/模式/按键/绑定/lossage）与 apropos。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/help-topics.lisp" :SYSTEM "eikonal.editor/help" :LINES 482 :PURPOSE "各主题的渲染（函数/变量/类/模式/按键/绑定/lossage）与 apropos。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help.lisp" :SYSTEM "eikonal.editor/help" :LINES 225 :PURPOSE "2026-11-02 LF1：本文件保留文件头、命令表/模式、链接结构与名字查找；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/image.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 228 :PURPOSE "core metadata and image-status (RP1 A3)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/info.lisp" :SYSTEM "eikonal.editor/help" :LINES 459 :PURPOSE "A2：最小 Info 阅读器（`C-h i`）。" :PACKAGES NIL :IMPORTS NIL)
