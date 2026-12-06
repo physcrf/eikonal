@@ -1,6 +1,6 @@
 # T · GUI 质量：视觉系统、字体、错误面与截图证据（design）
 
-> 状态：**in-progress**（2026-12-06；T0/T1/T2/T5 已落地，T3a 审计完成，T4 未开工；T2 字体角色收口未做）。
+> 状态：**in-progress**（2026-12-07；T0/T1/T5 完成，T2/T3a/T4 部分完成，T3b 需作者批准；T2 字体角色与 T4 inbox UI 未做）。
 > 来源：2026-12-06 对 eikonal 的一次 GUI/工程评审（「GUI 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片仍按本仓口径落地：检查是探针，不是门禁
 > （[no-gates.md](../no-gates.md)）。队列与窗口规则见 [README.md](README.md)。
@@ -395,3 +395,28 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   `ALLOW_HIGHDPI`、renderer output size 绑定存在但没用、`SDL_GetDisplayDPI`
   无调用、`*ui-scale*` 只做逻辑缩放；给出 A/B/C 三方案与验收。
 - **T3b 未做**：跨仓改 `eikonal.clim`，需作者批准；没有 1.5x/2x 原生截图。
+
+### T4（2026-12-06，第一批）
+
+- `code/base/user-error.lisp`（新建）：`USER-ERROR` 契约（id/summary/detail/
+  action/time）、稳定 `user-error-text`/`user-error-plist`、有界 50 条的
+  `user-error-inbox`、`present-user-error`（GUI 里 `display-message`，headless
+  只记录）。
+- 六个已知面接入：chat 落盘（经 frame hook，后台线程不直接碰 UI）、autosave、
+  package auto-load、theme load、eval failed result、chat whale APNG 资源/
+  解码失败（每个进程只报一次）。
+- `documentation/error-surface.md`（新建）：契约与接入点表。
+- `dev/probes/check-user-errors.lisp`（新建）。
+
+跑过：
+
+- `check-user-errors.lisp`：**28/0**（六个 id 的第一行都是目录摘要、detail
+  保留 raw、action 非空、inbox 50 条上限）。
+- `make smoke`、`make test`：0 失败；16 场景与 T5 基线 0 像素差。
+
+未跑 / 遗留：
+
+- error inbox 面板与状态栏“错误 N”的可点击/复制/debug-report 动作没做；
+  仍只有 API + 迷你缓冲显示。
+- 没有按 S1 category 过滤；没有六个 seed 失败的真窗口演练。
+- T3b 跨仓实现仍需作者批准；T2 默认字体角色未切换。

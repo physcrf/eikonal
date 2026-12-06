@@ -321,8 +321,13 @@ signalling: chat must keep working when the disk is full or read-only.
       (error (condition)
         ;; 失败时别把临时文件留在状态目录里（会被坚果云同步上去）。
         (ignore-errors (delete-file temporary))
-        (let ((message (format nil "会话落盘失败（聊天照常）：~a" condition)))
-          (warn "~a" message)
+        (let* ((user (base:present-user-error :chat/save :detail condition
+                                             :show nil))
+               (message (base:user-error-text user)))
+          ;; The raw condition stays in the log; the user-facing first line is
+          ;; the catalog summary.  The frame hook marshals the text to the
+          ;; frame thread instead of calling display-message from here.
+          (warn "会话落盘失败（聊天照常）：~a" condition)
           (when *chat-store-error-hook*
             (ignore-errors (funcall *chat-store-error-hook* message))))
         nil))))

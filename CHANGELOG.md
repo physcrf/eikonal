@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **T4：用户可见错误契约与六个已知面（2026-12-06，P2，第一批）**：
+  新增 `code/base/user-error.lisp`（id/中文摘要/detail/action/time、有界 inbox、
+  GUI 显示/headless 只记录）与 `documentation/error-surface.md`；接入聊天落盘、
+  autosave、package auto-load、theme load、eval failed result、图片资源/解码
+  失败六处。验证：`check-user-errors` 28/0；smoke/test 0 失败；16 场景 0 像素差。
+  未做：error inbox 面板/状态栏可点击、按 S1 category 过滤、真窗口 seed 演练。
+
 - **T1 收口（2026-12-07）**：`gui.lisp` 13 处 `(round (* N *ui-scale*))`
   全部改走 `design-px` + token（列最小宽/聊天面板宽/窄窗阈值/状态栏图标与
   点/侧距/间隙/分隔条），四个优先文件的该模式计数 13→0；16 场景与 T5 基线

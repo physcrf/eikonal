@@ -105,7 +105,9 @@
       (handler-case
           (push (load-package name) loaded)
         (error (condition)
-          (warn "自动加载包 ~a 失败：~a" name condition))))
+          (base:present-user-error :package/load
+                                 :detail (format nil "~a：~a" name condition))
+        (warn "自动加载包 ~a 失败：~a" name condition))))
     (nreverse loaded)))
 
 (defvar *package-startup-done-p* nil

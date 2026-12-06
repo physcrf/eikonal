@@ -67,6 +67,9 @@
             '(0 0 0)))
     (error () '(0 0 0))))
 
+(defvar *chat-whale-image-error-reported-p* nil
+  "T4: report a missing/undecodable image once per process, not per repaint.")
+
 (defun chat-whale-animation (ink)
   "INK 墨色下的鲸鱼 APNG 动画；没有 image 包 / 资源 / 解码失败给 NIL。"
   (when (chat-whale-apng-ready-p)
@@ -79,15 +82,21 @@
                   (funcall (%chat-whale-image-symbol "DECODE-APNG-FILE")
                            (chat-whale-apng-pathname)
                            :tint tint)
-                (declare (ignore reason))
                 (when animation
                   (push (cons tint animation) *chat-whale-apng-cache*)
                   (when (> (length *chat-whale-apng-cache*) 8)
                     (setf *chat-whale-apng-cache*
                           (subseq *chat-whale-apng-cache* 0 8)))
+                  (setf *chat-whale-image-error-reported-p* nil)
                   animation))
-            (error ()
+            (error (condition)
               (setf *chat-whale-apng-state* :missing)
+              (unless *chat-whale-image-error-reported-p*
+                (setf *chat-whale-image-error-reported-p* t)
+                (base:present-user-error
+                 :image/load
+                 :detail (format nil "~a：~a"
+                                 (chat-whale-apng-pathname) condition)))
               nil))))))
 
 (defun chat-draw-whale-apng (pane x y size animation frame-index)

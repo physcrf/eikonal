@@ -132,6 +132,8 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
             (format t "~&=== THEME-LOADED: ~a ===~%" name))
         (error (condition)
           (format *error-output* "~&!!! 加载主题 ~a 失败：~a~%" name condition)
+          (base:present-user-error :theme/load
+                                   :detail (format nil "~a：~a" name condition))
           (finish-output *error-output*))))
     (unless (%chat-presentation-disabled-p)
       (handler-case
@@ -140,6 +142,7 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
             (format t "~&=== THEME-LOADED: eikonal-chat-dsh ===~%"))
         (error (condition)
           (format *error-output* "~&!!! 加载聊天外观主题失败：~a~%" condition)
+          (base:present-user-error :theme/load :detail condition)
           (finish-output *error-output*))))
     t))
 

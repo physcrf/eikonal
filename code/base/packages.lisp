@@ -422,6 +422,10 @@
    #:+chat-column-min+ #:+editor-column-min+ #:+chat-panel-base-width+
    #:+narrow-window-threshold+ #:+status-icon-size+ #:+status-dot-size+
    #:+chrome-side-pad+ #:+chrome-gap+
+   ;; T4 user-visible error contract.
+   #:user-error #:user-error-id #:user-error-summary #:user-error-detail
+   #:user-error-action #:user-error-time #:user-error-text #:user-error-plist
+   #:user-error-inbox #:clear-user-error-inbox #:present-user-error
    #:buffer
    #:make-empty-standard-buffer
    #:fill-buffer-from-stream

@@ -53,6 +53,13 @@ proper REPL buffer; the command path already feeds it).")
 (defun present-eval-result (form result)
   "Append FORM + RESULT to the *Lisp* result buffer and show it in a split pane."
   (setf *last-eval-result* result)
+  (when (eq (eval-result-status result) :failed)
+    ;; T4: the user-facing first line is a Chinese summary; the raw condition
+    ;; is the detail line, kept for copying into a debug report.
+    (base:present-user-error
+     :eval
+     :detail (getf (%eval-condition-wire (eval-result-condition result))
+                   :message)))
   (present-eval-text
    (format nil "~&> ~a~%~a~%" form (eval-result-summary result))))
 

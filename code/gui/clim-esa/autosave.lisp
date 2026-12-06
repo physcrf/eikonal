@@ -246,8 +246,9 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
           (unless (gethash (namestring path) *autosave-reported-errors*)
             (setf (gethash (namestring path) *autosave-reported-errors*) t)
             (with-noted-errors ()
-              (display-message "自动保存 ~a 失败：~a"
-                                    (namestring path) condition))
+              (base:present-user-error
+               :autosave
+               :detail (format nil "~a：~a" (namestring path) condition)))
           nil))))))
 
 (defun autosave-session (session)
@@ -280,8 +281,9 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
           (unless (gethash (namestring path) *autosave-reported-errors*)
             (setf (gethash (namestring path) *autosave-reported-errors*) t)
             (with-noted-errors ()
-              (display-message "自动保存 ~a 失败：~a"
-                                    (namestring path) condition))
+              (base:present-user-error
+               :autosave
+               :detail (format nil "~a：~a" (namestring path) condition)))
           nil))))))
 
 (defun autosave-now (frame)
