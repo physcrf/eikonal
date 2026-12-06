@@ -63,7 +63,11 @@ motion/typeset 拆分、S3 事实源、S4 大文件 spike、S5 三 checkout 核�
 未开工，只做按需探针、不设门禁；建议先开 S0（S1 依赖它）。T（GUI 质量）是同日 GUI/工程评审转出的视觉
 系统线，见 [T-gui-quality.md](T-gui-quality.md)：T0 视觉基线、T1 token、T2 字体
 层级、T3 HiDPI、T4 错误面、T5 视觉安全带；只登记、未开工，建议先开 T0；启动
-速度不在本轮（作者 2026-12-06 决定）。开窗前先看
+速度不在本轮（作者 2026-12-06 决定）。U（image 链路闭合）是同日活镜像/自开发
+链路评审转出的工程线，见 [U-image-chain-closure.md](U-image-chain-closure.md)：
+U0 身份/出处、U1 变更入账、U2 撤销闭合、U3 写锁、U4 权限 fail-closed、U5 stale
+语义、U6 replay 保真、U7 启动、U8 语义/词汇收口；只登记、未开工，建议先开 U0。
+开窗前先看
 [N-knowledge-foundation.md](N-knowledge-foundation.md) 与
 [O-large-edit-latency.md](O-large-edit-latency.md)：
 
@@ -79,6 +83,7 @@ motion/typeset 拆分、S3 事实源、S4 大文件 spike、S5 三 checkout 核�
 | R 字体作用域 | [R-font-scopes.md](R-font-scopes.md) | completed（P0–P5 落地；font-scopes 12/0） | P2 |
 | S 评审落地：现场/吞错/结构 | [S-review-plan.md](S-review-plan.md) | design（S0–S5 未开工；建议先开 S0；只做按需探针，不设门禁） | P1 |
 | T GUI 质量：视觉/字体/错误面 | [T-gui-quality.md](T-gui-quality.md) | design（T0–T5 未开工；建议先开 T0；不含启动速度） | P2 |
+| U image 链路：自证/写锁/撤销 | [U-image-chain-closure.md](U-image-chain-closure.md) | design（U0–U8 未开工；建议先开 U0；不设门禁） | P0 |
 
 K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
 L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者开窗前都先隔离
@@ -90,7 +95,8 @@ markdown，OCR README/分页/artifact 等职责外移到新的 `ingest`，wiki �
 roadmap。S 是同日外部评审转出的工程债线，同 Q/R 不改 roadmap；只登记、未开工，
 只做按需探针、不设退出判据；建议先开 S0（S1 依赖它）。T 是同日 GUI/工程评审转出的视觉系统线，同 Q/R/S 不改
 roadmap；只登记、未开工，建议先开 T0（修 `repro-shot`）；启动速度不在本轮
-（作者 2026-12-06 决定）。
+（作者 2026-12-06 决定）。U 是同日活镜像/自开发链路评审转出的工程线，同 Q/R/S/T
+不改 roadmap；只登记、未开工，建议先开 U0（U1/U2 依赖它），只做按需探针、不设门禁。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；

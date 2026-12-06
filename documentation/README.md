@@ -104,7 +104,9 @@ N（knowledge 根基加固）是 design 规划，见
 [tasks/O-large-edit-latency.md](tasks/O-large-edit-latency.md)；R（字体作用域）已完成 P0–P5（font profile、分区/buffer/mode、视图 span、按 profile 回退链），见 [tasks/R-font-scopes.md](tasks/R-font-scopes.md)；S（评审落地，S0–S5）与
 T（GUI 质量，T0–T5）只登记未开工，见 [tasks/S-review-plan.md](tasks/S-review-plan.md)、
 [tasks/T-gui-quality.md](tasks/T-gui-quality.md)；T 不含启动速度（作者 2026-12-06
-决定）。
+决定）。U（image 链路闭合，U0–U8）是同日活镜像/自开发链路评审转出的工程线，
+只登记未开工，见 [tasks/U-image-chain-closure.md](tasks/U-image-chain-closure.md)；
+建议先开 U0。
 SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
 
 - [SF1 · 源码 form 的定位/查询/整块替换](archive/2026-12-archive-batch.tar.gz)：
