@@ -55,6 +55,11 @@
            (eikonal.repro:check "editor-act 的可见工具里没有 lisp-source"
                                 (null (member "lisp-source" visible :test #'string=)))
            (eikonal.repro:check "editor-act 的可见工具里没有 run-test"
-                                (null (member "run-test" visible :test #'string=)))))
+                                (null (member "run-test" visible :test #'string=)))
+           (let ((surface (eikonal.chat.harness::%tool-surface-text (list :agent agent))))
+             (eikonal.repro:check "tool-surface 报 :EDITOR-ACT"
+                                  (search ":MODE :EDITOR-ACT" surface))
+             (eikonal.repro:check "tool-surface 的 deny 里列出 lisp-eval"
+                                  (search "lisp-eval" surface)))))
     (ignore-errors (eikonal.chat:chat-backend-close backend session))
     (ignore-errors (eikonal.chat:chat-backend-shutdown backend))))

@@ -6,7 +6,7 @@
 ;;;   :editor-read   2 个只读编辑器工具（`editor` 的 op 面 + `editor-present`；
 ;;;                  2026-12-05 由 11 个合并）
 ;;;   :editor-act    3 = 上面 2 + `editor-act`（edit/call-command/undo/redo）（默认）
-;;;   :runtime-read  13 = 上面 2 + 11 个只读工具（lisp-inspect 合并 16 个只读
+;;;   :runtime-read  13 = 上面 2 + 11 个只读工具（lisp-inspect 合并 18 个只读
 ;;;                  lisp/image 工具；另留 arglist/callers/macroexpand/class/
 ;;;                  who-binds/who-sets/generation/eval-log/disassemble/project；
 ;;;                  **不含** editor-act 与 lisp-load）
@@ -16,7 +16,7 @@
 ;;;                  lisp-inspect + 3 个写工具。run.sh 2026-12-05 起默认 runtime-dev
 ;;;                  （`--lite` 回这一档）。实测 257 步自开发会话里 598 次工具调用只有
 ;;;                  约 12 次落在平台工具上，schema 却每请求都发；2026-12-05 再把
-;;;                  16 个只读镜像工具并成 lisp-inspect。
+;;;                  18 个只读镜像工具并成 lisp-inspect。
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
 ;;; 会把 harness 自带的 bash / read / write / web_fetch 一并藏掉。deny 的基数是
@@ -75,9 +75,10 @@ node-at-point/document/page（2026-12-05 合并，见 HARNESS-DEVTOOLS 的
     "lisp-disassemble" "lisp-project")
   "`:runtime-read` 在只读集之外多出来的 11 个只读工具。
 
-`lisp-inspect` 一个 op 工具取代了 16 个只读镜像工具（describe/apropos/
-find-definition/methods/slots/who-references/state/system/image-status/inspect/
-debug-report/session/transcript/checkpoint/source-outline/source-form，见
+`lisp-inspect` 一个 op 工具取代了 18 个只读镜像工具（describe/apropos/
+find-definition/methods/slots/who-references/state/tool-surface/system/
+image-status/inspect/debug-report/session/transcript/checkpoint/stale/
+source-outline/source-form，见
 HARNESS-DEVTOOLS 的 +LISP-INSPECT-OPS+）。余下 10 个是保留的窄工具；
 可能执行编译期 `eval-when` 的 `compile-file` 是 `lisp-load` 的 op，随它留在
 `:runtime-dev`。")

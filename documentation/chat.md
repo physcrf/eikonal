@@ -473,7 +473,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   2026-12-05 起默认传 `runtime-dev`（21 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
   - `editor-read` 2 个（`editor` 的 op 面 + `editor-present`；前者合并自 11 个只读工具）；
     `editor-act` 3 个（上面 2 个 + `editor-act`，合并自 edit/call-command/undo/redo）；
-    `runtime-read` 13 个（2 + 11 个只读工具：`lisp-inspect` 一个 op 工具覆盖 16 个镜像查询，
+    `runtime-read` 13 个（2 + 11 个只读工具：`lisp-inspect` 一个 op 工具覆盖 18 个镜像查询，
     另留 10 个窄工具；**没有** `editor-act` 与 `lisp-load`）；
     `runtime-dev` 21 个（2026-12-05 起 `run.sh` 默认；含 lisp-inspect 的完整 op 面、
     委派管理与 workflow-plan）；

@@ -75,8 +75,12 @@
 - 跑探针：`lisp-eval {op:"eval", form:"..."}`（worker，纯 Lisp）；
   碰 buffer/CLIM 用 `lisp-eval {op:"eval", thread:"frame"}`，只做秒级探针：
   frame 有 10 秒硬上限，到点由看门狗打断，窗口不再被一个 `(sleep 600)` 冻住。
-- 看定义/状态：`lisp-inspect {op:"describe" / "find-definition" / "state"}`，
-  不要先 grep 源码；源码搜索仍用 grep/glob。
+- 分题型：静态事实（定义在哪、源码/文档/表里写了什么、列表有几个名字）先
+  `grep` / `read`；只有运行时状态（已注册/可见工具、当前值、类/实例状态、
+  buffer/document 内容、行为）才用 `lisp-inspect` / `lisp-eval`。工具面直接
+  `lisp-inspect {op:"tool-surface"}` 一次拿全（mode/allow/deny/visible），不要用
+  `lisp-eval` 的 `do-symbols` 翻包找 API；多个独立查询用
+  `lisp-eval {op:"batch"}`。源码搜索仍用 `grep` / `glob`。
 - 看窗口：`editor-act {op:"snapshot"}` 拿 PNG（只能写 state 目录或会话工作区），再
   `read_image`；不要为截图去 shell `repl.sh`。
 - 读文件：`editor {op:"read-file"}` 打开中的 buffer 优先（带 modified/revision/disk-stale），

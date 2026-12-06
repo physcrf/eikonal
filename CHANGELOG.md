@@ -18,6 +18,22 @@
   44、有 `lisp-eval`）、修后绿（26、无 `lisp-*`）；同一 eikonal A/B 的 B 臂
   （editor-act）从 46 步/84.0s/14 次 `lisp-eval` 降到 15 步/48.8s/0 次，答案仍正确。
 
+- **自开发 image 查询分题型 + `tool-surface` 一次拿全（2026-12-06）**：
+  - 2026-12-06 的 `task-image` A/B 里，runtime-dev 臂为了回答三个工具面问题用了
+    **19 次 `lisp-eval`**，其中 16 次是 `do-symbols` / `do-external-symbols` 翻包找
+    registry、`+tool-surface` 之类的内部 API；单题 49 步 / 80.1s。
+  - 新增 `lisp-inspect {op:"tool-surface"}`：一次返回 mode、allow-list、deny 与
+    visible，合成定义并进 `lisp-inspect`、不单独注册；`+lisp-inspect-ops+` 17→18。
+  - `lisp-master` persona 与 AGENTS.md 改成按题型路由：静态事实（定义在哪、源码/
+    文档/表里写了什么、列表长度）先 `grep` / `read`；只有运行时状态（已注册/可见
+    工具、当前值、类/实例状态、buffer/document 内容、行为）才用 `lisp-inspect` /
+    `lisp-eval`。工具面直接 `tool-surface`；禁止用 `do-symbols` 翻包找 API；多个
+    独立查询用 `lisp-eval {op:"batch"}`。
+  - 同一 `task-image` 重跑 runtime-dev：**49 步 / 80.1s / 19 次 lisp-eval**
+    → **13 步 / 25.8s / 1 次 tool-surface + 3 次 batch**；答案仍正确（op 数现在是
+    18，题面里的 17 已过时）。
+  - repro `2026-12-06-action-space-restriction` 增加 `tool-surface` 断言。
+
 - **光标移动收口：块内 path 位置 + 统一移动内核（2026-12-06）**：
   - **块内 C-a/C-e/C-k/复制不再折成块首**：`LAYOUT-LINE-EDGE-AT` 返回块内局部
     node-index，GUI 拿它拼顶层位置，块内 C-a/C-e 全落块首；C-k 的 range 甚至从块首

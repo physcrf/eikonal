@@ -145,7 +145,7 @@ or variable."
                         (format nil "failed: ~a" (getf row :error)))))))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; lisp-inspect：16 个只读镜像工具合成一个（2026-12-05 工具面收口试点）
+;;; lisp-inspect：18 个只读镜像工具合成一个（2026-12-05 工具面收口试点）
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; 开窗后 35 个平台工具里有 16 个是只读镜像查询，每个请求都带一份 schema；实测
@@ -164,6 +164,7 @@ or variable."
     ("slots" . "lisp-slots")
     ("who-references" . "lisp-who-references")
     ("state" . "lisp-state")
+    ("tool-surface" . "lisp-tool-surface")
     ("system" . "lisp-system")
     ("image-status" . "image-status")
     ("inspect" . "inspect")
@@ -426,12 +427,65 @@ workspace."
    "lisp-inspect"
    "Read-only live-image introspection in one call. op selects the query:
 describe(name,package), apropos(pattern,package,limit), find-definition(name,package),
-methods(name,package), slots(name,package), who-references(name,package), state(),
-system(system), image-status(), inspect(target,kind), debug-report(), session(session),
-transcript(session), checkpoint(), stale(), source-outline(path), source-form(path,index|name).
+methods(name,package), slots(name,package), who-references(name,package), state(filter),
+system(system), tool-surface(), image-status(), inspect(target,kind),
+debug-report(), session(session), transcript(session), checkpoint(), stale(),
+source-outline(path), source-form(path,index|name).
 Use this instead of reading source when the answer is live image state; it is
 read-only and needs no approval."
    +lisp-inspect-parameter-spec+ +lisp-inspect-ops+ definitions))
+
+(defun %tool-surface-text (exec)
+  "Report the calling agent's tool surface: mode, allow-list, registered
+platform tools, visible tools and denied names.
+
+This is the one-shot answer to “what tools do I actually have?” — the
+2026-12-06 image A/B spent sixteen `lisp-eval` calls walking packages and
+symbols to rediscover exactly these five lists.  Read-only; no approval."
+  (let* ((agent (and exec (eikonal.harness.native.tools:execution-agent exec)))
+         (chat-session (and agent (chat-session-of-agent agent)))
+         (backend (and chat-session (eikonal.chat:chat-session-backend chat-session)))
+         (workspace (and chat-session (chat-workspace chat-session)))
+         (deployment (and backend workspace
+                          (gethash workspace
+                                   (harness.chat.backend.deployments backend))))
+         (mode (getf deployment :action-space))
+         (registered (getf deployment :tool-names))
+         (allowed (and mode (action-space-allowed-tools mode)))
+         (deny (and mode registered (action-space-deny mode registered)))
+         (visible
+           (when agent
+             (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
+                    (registry
+                      (and ctx
+                           (eikonal.harness.native.host:context-get
+                            ctx
+                            eikonal.harness.native.tools:+tool-runtime-service-name+
+                            :strict nil))))
+               (when registry
+                 (let ((set (eikonal.harness.native.tools:tool-runtime-resolve
+                             registry
+                             (list :agent agent :model-selection nil :signal nil))))
+                   (mapcar #'car
+                           (eikonal.harness.native.tools::resolved-tool-set-definitions
+                            set))))))))
+    (with-output-to-string (out)
+      ;; Keep the answer inside one tool-result budget: the registered names are
+      ;; the union of ALLOWED and DENIED, so only the counts belong here.
+      (format out ":MODE ~s~%:ALLOWED(~d) ~s~%:DENIED(~d) ~s~%:VISIBLE(~d) ~s~%"
+              mode (length allowed) allowed
+              (length deny) deny
+              (length visible) visible))))
+
+(defun %tool-surface-definition ()
+  "The synthetic definition behind `lisp-inspect {op:\"tool-surface\"}'."
+  (%editor-tool
+   "lisp-tool-surface"
+   "Report this agent's tool surface in one call: action-space mode, allowed names, registered platform tools, visible tools and denied names. Read-only; use this instead of lisp-eval do-symbols to rediscover the tool registry."
+   eikonal.harness.util.json:+empty-object+
+   (lambda (args exec)
+     (declare (ignore args))
+     (list "text" (%tool-surface-text exec)))))
 
 (defun %install-editor-tools (ctx)
   "Register the editor tools, containing a failure so it cannot take the tree down.
@@ -468,7 +522,8 @@ pinned by `check-action-space`."
                     (when (chat:editor-bridge-active-p)
                       (list (%editor-read-definition definitions)
                             (%editor-act-definition definitions)))
-                    (list (%lisp-inspect-definition definitions)
+                    (list (%lisp-inspect-definition
+                            (cons (%tool-surface-definition) definitions))
                           (%lisp-eval-definition definitions)
                           (%lisp-load-definition definitions)
                           (%lisp-source-definition definitions))
