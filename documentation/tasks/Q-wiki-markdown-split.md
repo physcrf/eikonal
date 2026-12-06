@@ -155,6 +155,23 @@
 - [x] 现有 `check-convert.lisp` 保持绿；新增公式页样本。
 
 ### Q3 · 抽出 ingest，wiki 去 OCR（P0，1 天）
+**Q3 执行切片（2026-12-06 盘点后）**：OCR 实现集中在
+`eikonal.wiki/corpus.lisp`（`ocr-*` defstruct、`parse-ocr-readme`、sexp I/O）、
+`convert.lisp`（`convert-book` / `convert-ocr-index`）、`pages.lisp`（书/主题/作者
+页生成直接读 `ocr-*`）、`quality.lisp` / `dedup.lisp` 与 `tools/build-ocr-index.lisp`。
+按三步做，避免一次搬 4k 行：
+
+1. **先中性化 wiki**：`ocr-book`/`ocr-author`/`ocr-topic`/`ocr-group`/`ocr-index`
+   改名 `catalog-*`（构造器与访问器一起），`pages.lisp`/`quality`/`dedup`/测试跟着
+   机械替换；这一步不搬文件，wiki 仍能跑，只是名字不再带 OCR。
+2. **再抽 ingest**：新建 `eikonal.knowledge/ingest/`（`eikonal.ingest`，依赖
+   `eikonal.wiki` + `eikonal.markdown` + `eikonal.math`），把 `parse-ocr-readme`、
+   sexp I/O、`convert-book`/`convert-ocr-index`、`build-ocr-index` 工具搬过去；
+   ingest 用 wiki 的 `catalog-*` 构造器与页面写/导航 API，不复制链接/锚点逻辑。
+3. **最后清痕迹**：`pages.lisp` 不再出现 `ocr`；`tools/build-wiki` 改调 ingest；
+   `grep -ri ocr eikonal.wiki` 只剩历史/文档；408 本重转 + `corpus-check` 对基线。
+
+
 
 - [ ] 新建 `eikonal.knowledge/ingest/` 系统：
       - `parse-ocr-readme` 与 `ocr-*` 结构（从 wiki 移入或改为 ingest 内部）；
