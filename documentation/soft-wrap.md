@@ -81,9 +81,10 @@ view 的职责收窄成：
    \~0.9s 拖到 \~2.1s，改为溢出时按需问 O(1) 的 `%breakpoint-at`。
    原 `check-soft-wrap` 30 → 37 项，变异种子 `greedy-wraps-ignoring-breakpoints`；
    2026-11-16 CJK 禁则 +3，到 46 项后随 2026-11-23 门禁收缩退役。
-3. **视觉行命令**（已落地，2026-11-05）：`C-a` / `C-e` / `C-k` 都问 layout 的
-   `LAYOUT-LINE-EDGE-AT`（见 §2.5），没有另建软断点表 —— 断点表是「按需查询」而不是
-   缓存，宽度一变换行就重算，不会和 layout 缓存打架。
+3. **视觉行命令**（已落地，2026-11-05；2026-12-06 改路径版）：`C-a` / `C-e` / `C-k`
+   都问 layout 的 `LAYOUT-LINE-EDGE-PATH-AT` / `LAYOUT-LINE-NEXT-ROW-START-PATH`
+   （见 §2.5），没有另建软断点表 —— 断点表是「按需查询」而不是缓存，宽度一变换行就
+   重算，不会和 layout 缓存打架。
 4. **性能回归**：`check-layout-perf` 里加一条「`*soft-wrap-p*` NIL 与 T 的排版耗时差
    ≤ 10%」（关掉软换行不该更慢）。
 

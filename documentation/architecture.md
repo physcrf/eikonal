@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-12-04（归档/包边界/系统计数复核；验证口径 2026-12-03）；实现核对仍为 2026-11-30（LR3 backend、LR14–LR18 布局、LR17 lisp 缩进、CR1 局部重画与 GF1 字形回退后的现行实现核对）。
+> 状态：current；最后核对：2026-12-06（光标移动 path/kernel 收口；归档/包边界/系统计数复核；验证口径 2026-12-03）；实现核对仍为 2026-11-30（LR3 backend、LR14–LR18 布局、LR17 lisp 缩进、CR1 局部重画与 GF1 字形回退后的现行实现核对）。
 
 > 2026-12-03。§1.4 明确**不设门禁**：本地检查是按需探针，不阻断提交，也不当验收
 > 证据（见 [no-gates.md](no-gates.md)）。
@@ -249,8 +249,10 @@ eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
   `:analyzer-class` 已从模式定义中删除，编辑面由 document surface 承担。
 - 布局按 typeset 的盒/行/块（行粒度是永久边界，不是 Cluffer 遗留）；line view 是
   可读源码的回退，不再是独立渲染器。
-- 几何查询（`layout-position-at` / `layout-caret` / `layout-selection-rects`）是
-  光标、滚动、命中、选区的同一套坐标。
+- 几何查询是光标、滚动、命中、选区的同一套坐标；移动路径用路径版
+  `layout-path-at` / `layout-line-edge-path-at` / `layout-line-next-row-start-path`，
+  块内不把 path 折成根下标。光标移动走 `DOCUMENT-SURFACE-MOVE`（unit + direction）
+  与唯一写入口 `DOCUMENT-SURFACE-APPLY-CARET`；dired/chats 只注册 `:entry` / `:heading`。
 
 ### 3.2 文档对象
 

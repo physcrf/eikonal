@@ -1,6 +1,6 @@
 # 文档模型（Document Model）
 
-> 状态：current；最后核对：2026-12-04（审计路径按 dev/checks 复核；LR10 caret setter、LR11 注解投影、LR12 行索引 freshness、BF1 空块/swap-node 后复核；
+> 状态：current；最后核对：2026-12-06（GUI 移动/行首尾改按 path 查询；LR10 caret setter、LR11 注解投影、LR12 行索引 freshness、BF1 空块/swap-node 后复核；
 > DS1 P4 后的编辑面收口：run 内编辑下沉到 document 层、注解随编辑平移、粘贴与注解同事务；
 > 节点树仍是唯一存储）。
 
@@ -161,6 +161,10 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
 - 编辑后位置/区间的平移由 `map-position-after-insertion` 等函数处理。
 - **已实现（UD1 Stage 1）**：位置是**路径 + offset**，路径从根到容器逐层取 child
   index。扁平 `(index . offset)` 只作构造兼容；长度 1 的路径保持兼容。
+- **GUI 查询按路径**：`layout-path-at`、`layout-line-edge-path-at`、
+  `layout-line-next-row-start-path` 回答 path+offset；块内光标/选区/删除不再拿
+  `text-box-node-index` 拼顶层位置（`layout-line-edge-at` / `layout-position-at`
+  的 index 形式只留给扁平/旧调用点）。
 - **document 原语的根级边界（D3，2026-12-03 定死）**：`DOCUMENT-INSERT` /
   `DOCUMENT-DELETE` / `DOCUMENT-FRAGMENT` / `DOCUMENT-ADD-ANNOTATION` 只接受
   **根级**边界（路径长度 1）；嵌套路径一律 `DOCUMENT-BOUNDARY-ERROR`。块内

@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-12-04（旧版 chats.lisp 只读、不再写；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；七个身份带分条行为约定与
+> 状态：current；最后核对：2026-12-06（清单 `↑/↓` 改走 `:heading` 单位、块内光标 path 收口后的复核；旧版 chats.lisp 只读、不再写；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；七个身份带分条行为约定与
 > 输出形状；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
 > `runtime-dev`（2026-12-05 起默认；`--lite` 回 `runtime-dev-lite`）的动作空间口径；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
@@ -195,6 +195,9 @@
 
 - `↑`/`↓` 逐行、`←`/`→` 逐字；`Shift+方向键` 扩展选区，
   鼠标左键落光标、拖动选字。
+- 清单（`*Chats*`）里 `↑`/`↓` 是 `:heading` 单位：按 document 行走下一条对话标题，
+  跳过展开的子行；目标行由 `DOCUMENT-POSITION-LINE-COLUMN` 算，不拿 buffer 源行号
+  去索引显示行（软换行时源行号与显示行会错位）。
 - `C-c C-w` 复制选区（无选区复制整条消息），`C-x h` 全选，`Tab` 翻光标下的折叠，
   `Escape` 先取消选区、没有选区时回输入框。
 - `C-s` / `C-r` 字面量增量搜索：输入框有字搜输入框，空着搜对话历史；document 模式下
@@ -262,7 +265,9 @@
 
 这些移动（行/词/段）在 `document-surface` 上是通用的，帮助窗口、document 窗口也能用；
 判定按 document 的纯文本算（LINE-BREAK 的纯文本就是换行符），见
-`document-surface-word-offset` 等。
+`document-surface-word-offset` 等。它们现在走 `DOCUMENT-SURFACE-MOVE` 的
+`:character` / `:display-line` / `:line-edge` / `:word` / `:paragraph` 单位；
+块内 C-a/C-e 用 `LAYOUT-LINE-EDGE-PATH-AT` 按这一折回答，不再把块当成一行。
 
 软换行断点上 `←`/`→` 会各停一站：同一个 offset 先画在上一行行尾，再按一次画到下一行
 行首（方块反白行首那个字），再按才跨过它。`↑`/`↓` 落到断点时也按目标行定侧，不会为了

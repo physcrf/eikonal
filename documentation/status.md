@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-04（验证口径；能力数字按代码复核，验证数字仍为 2026-12-01）。
+> 状态：current；最后核对：2026-12-06（光标移动 path/kernel 收口后的能力矩阵；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
 > 是按需探针，不阻断提交/发布，也不当验收证据。
 > 同日：**收敛路线图** [roadmap.md](roadmap.md) 登记（A–I 九条线、唯一验收场景、
@@ -178,7 +178,8 @@ harness / 同级包，而不是先怀疑编辑器。
 | 能力 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
-| 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；`check-typeset-surface` 35 项 |
+| 光标移动一致性 | ✅ | 块内 C-a/C-e/C-k/复制按 path 位置；`DOCUMENT-SURFACE-MOVE`（`:character` / `:display-line` / `:line-edge` / `:word` / `:paragraph` / `:table-cell`）与唯一写入口 `DOCUMENT-SURFACE-APPLY-CARET`；dired `:entry`、chats `:heading`；`dev/probes/check-cursor-motion.lisp` 23 项、`check-cursor-writes.py` 导航直写 0。窗口按键验收仍归人工 |
+| 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；空行/行首尾由 `eikonal.typesetting/tests` 与 `check-cursor-motion` 覆盖（旧 `check-typeset-surface` 已退役） |
 | GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 149 项 |
 | 字号 | ✅ | `C-+` / `C--` / `C-0` 作用于当前窗口并同步新 surface；初始值可用 `EIKONAL_FONT_SIZE=8..200` 或 config 的 `set-initial-font-size`；`M-x save-font-size` 原子写回 config（保留权限）；`check-font-size` 9 项 |
 | 字体作用域 | ✅ | font profile 统一分区/模式/文段三层：`define-font-profile`、`set-window-font-profile`、buffer-local `:font-profile`、视图 span 样式、每 profile 回退链；`make font-scopes` 12 项。A4 导出接受 `:base-text-style`；chrome 仍按全局字号 |
@@ -240,7 +241,7 @@ harness / 同级包，而不是先怀疑编辑器。
 | 其他语言包 | ⛔ | 等 Markdown 模板稳定后按同一套加 |
 | IME 真键盘 | ✅ | 用户确认真实桌面 fcitx 可用；`check-ime-composition`（5 项）覆盖 preedit 下划线/光标绘制，其余按人工验收 |
 | Info 阅读器 | ✅ | 最小阅读器（A2）：`C-h i`、菜单/索引跟随、`n`/`p`/`g`/`l`/`i`、`q`；不是完整 Info |
-| CJK 断行禁则 | ✅ | 收尾标点（`。、，！？；：）」』` 等）不起行，起始标点（`（「『` 等）不收行；规则只在 `%breakpoint-at`，`check-soft-wrap` 46 项 |
+| CJK 断行禁则 | ✅ | 收尾标点（`。、，！？；：）」』` 等）不起行，起始标点（`（「『` 等）不收行；规则只在 `%breakpoint-at`，由 `eikonal.typesetting/tests` 覆盖（原 `check-soft-wrap` 已退役） |
 | 长会话重画 | ✅ | 首帧线性（800 条约 0.9 秒，CLIM 度量，`check-layout-perf`）；二次重画 10–55ms，追加 25–70ms；行度量已缓存 |
 
 ## 3. 已知缺口

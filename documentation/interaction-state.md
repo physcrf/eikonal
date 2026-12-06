@@ -1,8 +1,8 @@
 # 交互状态：焦点、光标、临时窗口
 
 > 状态：design（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`，owner 栈仍待迁移；
-> 光标写入已收口到 `SESSION-SET-CARET`）；最后核对：2026-11-30（LR10 caret setter、
-> CR1 局部重画后的现状）。
+> 光标移动已收口到 `DOCUMENT-SURFACE-APPLY-CARET` / `SESSION-SET-CARET`）；
+> 最后核对：2026-12-06（移动内核 + 面板单位；LR10 caret setter、CR1 局部重画后的现状）。
 > 相关：[architecture.md](architecture.md) §2、[mode-system.md](mode-system.md)、
 > [chat.md](chat.md) §3、[document-contract.md](document-contract.md) §6。
 
@@ -36,9 +36,11 @@
 - 光标仍是「view-state caret」与「buffer document point」两份存储，但 session 层
   已收出 `%SESSION-NOTE-CARET`：undo/redo、编辑后夹取、session 切换、GUI 的
   选区/恢复/编辑/行移动，以及焦点切回编辑区时对齐当前 surface caret 都走它；GUI 的
-  `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的同一实现。仍直接写
-  view-state 的只剩分窗 clone、只读 tree session 和聊天转录区这些**没有独立
-  buffer point 语义**的路径。
+  `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的同一实现。GUI 的**移动命令**
+  已再收一层到 `DOCUMENT-SURFACE-APPLY-CARET`（位置/侧/goal/选区/滚动/局部重画），
+  方向键、C-a/C-e、词/段、表格、dired/chats 都只提供 unit handler。仍直接写
+  view-state 的只剩分窗 clone、只读 tree session、点击/翻页/跳转和聊天转录区这些
+  自带整块刷新语义的路径；`dev/probes/check-cursor-writes.py` 检查导航文件为 0。
 - 滚动/重绘仍是「按键 → 重排/重画」的整段路径；`CHAT-LIVE-THROTTLE` 让流式刷新
   给输入让路，`DOCUMENT-SURFACE-INPUT-PENDING-P` 让方向键队列非空时跳过中间重画
   （2026-11-16 已落地；队列里还有**后续键盘事件**时连 `ENSURE-CARET-VISIBLE` 也跳过，
@@ -162,8 +164,8 @@ math 注册的 handler 会先“离开公式”，所以第 8 层“编辑区 �
 
 ## 5.1 当前测得的基线（2026-11-16）
 
-- 3000 条消息的聊天 transcript、离屏 frame，`document-surface-move-caret` 连走
-  100 步 `↑/↓`：**159ms（约 1.6ms/键）**；同一版面 100 次
+- 3000 条消息的聊天 transcript、离屏 frame，`document-surface-move-caret`（现在是
+  `DOCUMENT-SURFACE-MOVE` 的 `:display-line`）连走 100 步 `↑/↓`：**159ms（约 1.6ms/键）**；同一版面 100 次
   `document-surface-ensure-caret-visible`：**0ms（命中缓存）**。
 - 这组数字只测“模型 + 版面查询 + 局部重画”的按键路径，不含流式刷新；流式期间
   靠 `COM-FOCUS-ESCAPE` 之外的两层合并（`CHAT-LIVE-THROTTLE` 让路 +

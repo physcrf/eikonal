@@ -1,7 +1,7 @@
 # D · 编辑器正确性债（P1）
 
 > 状态：**human-acceptance**（2026-12-04；D1–D10 的代码项全部落地，D4/D5 的
-> 实现于同日收口；窗口用眼验收退役，移交人工）。
+> 实现于同日收口；2026-12-06 补记光标移动 path/kernel 收口；窗口用眼验收退役，移交人工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见 [../no-gates.md](../no-gates.md)
@@ -416,3 +416,26 @@ D4/D5 的交互检查。agent 已提供 headless/离屏证据（`make smoke`、`
 **验证**：`make focus-writes` = 4（全部在 `focus-target.lisp`）；BUILD-OK；
 `make test` TEST-OK；`make smoke` 5/5；`eikonal.eikon` 17/17。Esc/帮助整窗/临时页/
 M-x 的窗口逐条验收仍归人工，见 §20。
+
+## 23. 补记（2026-12-06，光标移动路径化与统一内核）
+
+**问题**：块内 C-a/C-e 把 `TEXT-BOX-NODE-INDEX`（块内局部下标）拼成顶层位置，全部
+落到块首；C-k 的 range 再从块首算到块后节点，`%DOCUMENT-SURFACE-NORMALIZE-RANGE`
+把嵌套起点折成块首，可能把整块放进 kill range。dired/chats 各自写 caret，绕过选区/
+affinity/局部重画；chats 还把 buffer 源行号当 `LAYOUT-LINES` 的显示行下标。
+
+**改动**：
+
+- 新增 `LAYOUT-LINE-EDGE-PATH-AT` / `LAYOUT-LINE-NEXT-ROW-START-PATH`，回答
+  path+offset；`DOCUMENT-SURFACE-LINE-EDGE`、`COM-DOCUMENT-EDITOR-KILL-LINE`、
+  normalize、复制改走 path；块内部分选区复制降级为纯文本。
+- 新增 `DOCUMENT-SURFACE-MOVE`（unit + direction）与 `DOCUMENT-SURFACE-APPLY-CARET`
+  唯一写入口；方向键 `:character`/`:display-line`、C-a/C-e `:line-edge`、词/段
+  `:word`/`:paragraph`、表格 `:table-cell`；dired `:entry`、chats `:heading`。
+- 扁平顶层块（code/quote/heading/list-item）允许跨 run 编辑，块内 C-k 接行不再报
+  “只支持代码块”。
+
+**验证**：`make test-fast` 215/0；`make test` 382/0；`EIKONAL_RUN=0 ./run.sh`
+BUILD-OK；`make smoke` 5/0；`dev/probes/check-cursor-motion.lisp` 23/0；
+`check-cursor-writes.py` 导航文件直接写 caret = 0；`make docs` 绿。真实窗口按键仍归
+人工（见 §20）。

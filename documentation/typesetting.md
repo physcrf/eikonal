@@ -1,8 +1,7 @@
 # typesetting：文本排版内核
 
-> 状态：current；最后核对：2026-11-30（CR1 路径索引/选区 y 带剪枝、行距 0.32 与
-> typesetting 测试 187 项后的复核；空行、列表 marker、水平线、块横向缩进、引用
-> 合并、宽表压缩、CJK 避头点与代码抬头已落地）。
+> 状态：current；最后核对：2026-12-06（path-aware 行首/尾查询与块内移动后的复核；
+> 空行、列表 marker、水平线、块横向缩进、引用合并、宽表压缩、CJK 避头点与代码抬头已落地）。
 > 系统：`eikonal.typesetting`；盒协议从 v6 起，v13 补了 surface/typeset 协议原语。
 > 设计来源：[迁移期规划（归档）](archive/2026-10-document-migration.md) §3；实现：
 > [`code/typesetting/`](../code/typesetting/)。
@@ -100,9 +99,12 @@ layout-line-at-y       ; 行索引定位（行距算下一行）
 layout-boxes-in        ; 行索引范围，只取视口
 layout-caret           ; (values x y ascent descent boundary-p)
                        ; &key prefer-next-line：软换行边界改画下一行行首
-layout-position-at     ; (values node-index offset)
+layout-position-at     ; (values node-index offset)；扁平/旧调用点
+layout-line-edge-at    ; (values node-index offset)；扁平/旧调用点
 layout-path-at         ; 像素 → 路径
 layout-path-caret      ; 路径 + 偏移 → 光标
+layout-line-edge-path-at        ; 视觉行首/尾 → (values path offset)；块内也按这一折
+layout-line-next-row-start-path ; 下一折行首 → (values path offset)；块内不跨块
 layout-path-text-box-at ; 路径 + 偏移 → 文本盒/行（CR1.3）
 layout-innermost-block-at-path ; 路径 → 最内层块盒（CR1.3）
 layout-selection-rects ; 选区矩形（支持 :y-min/:y-max，CR1.4）
