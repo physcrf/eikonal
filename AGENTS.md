@@ -30,11 +30,12 @@
 - 不新增门禁；不把探针升级成门禁；不设覆盖率/检查数目标；不为绿灯放宽断言。
 - 详见 [`documentation/no-gates.md`](documentation/no-gates.md)。
 
-## 0.2 范围冻结与消费者扫描（2026-12-03，H1/G2）
+## 0.2 范围冻结与消费者扫描（2026-12-03，H1/G2；冻结 2026-12-06 解除）
 
-- **范围冻结**：收敛 release 完成前不加新功能、新包、新系统、新语言；先修破的、
-  再修慢的、再修丑的（`documentation/roadmap.md` §1/§4）。要加东西先改 roadmap 与
-  `documentation/tasks/README.md` 队列，再动代码。
+- **范围冻结（2026-12-06 已解除）**：收敛 release 不再是硬门槛；新功能、新包、新系统
+  可以开，但仍先走 `documentation/tasks/README.md` 队列——建任务文件、登记、按切片
+  开窗，不要跳过规划直接改代码。冻结期定的「先修破的、再修慢的、再修丑的」仍是默认
+  排序（`documentation/roadmap.md` §1/§4）。
 - **消费者扫描**（格式/API/页面方言变更后做，不是门禁；也不是提交关卡）：
   - 页面方言：`python3 tools/check-page-dialect.py`（目标是 0 处旧页面调用）；
   - 跨仓文档与命令：`python3 tools/check-doc-links.py --root ..`；

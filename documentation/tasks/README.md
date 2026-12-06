@@ -41,6 +41,9 @@
 
 ## 1. 任务队列与最近任务
 
+**2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
+开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
+
 **当前队列（2026-12-04 收口）**：收敛线九条里，B/C/E/F/G/H/I 已完成并归档，A
 已完成（A6 离屏 frame 20/20）；D 为 human-acceptance（代码项全完，窗口清单移交人工）；
 K（knowledge 双向链接）已完成 B0–B7/B9 基线/B10；B8 生成块与 183k 页是条件阶段，
@@ -75,7 +78,8 @@ L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者�
 markdown，OCR README/分页/artifact 等职责外移到新的 `ingest`，wiki 不再 OCR；
 只写了设计，未开工。R 是 2026-12-06 的字体作用域设计：分区/模式/文段三条粒度
 共用 font profile（profile id = CLIM family 关键字），只登记、未开工；同 Q，不改
-roadmap，冻结解除后再按阶段开窗。
+roadmap。冻结已于 2026-12-06 解除；先等 R 文档 §2 那批工作树字体改动落地，再按
+P0→P5 开窗。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
