@@ -118,9 +118,9 @@ HiDPI（T3）、错误面（T4），最后用一条 60–90 秒的安全带把 1
   8. `doc-narrow`：720px 宽，长公式与中文混排；
   9. `dark-chat`：深色主题下的 1 + 4；
   10. `dark-doc`：深色主题下的 5 + 6。
-- **目标**：`make visuals` 把 10 个场景渲染到 `dev/snapshots/current/`；
-  `make visuals-diff BEFORE=... AFTER=...` 调 `snap-diff.py`，打印 changed/total
-  与 ratio；`make visuals-baseline` 显式更新基线（不自动更新）。
+- **目标**：`visuals` 目标把 10 个场景渲染到 `dev/snapshots/current/`；
+  `visuals-diff BEFORE=... AFTER=...` 调 `snap-diff.py`，打印 changed/total
+  与 ratio；`visuals-baseline` 显式更新基线（不自动更新）。
 - **判据**：同一场景连续 3 次渲染，像素 diff < 0.1%；故意把某个间距改 1px，
   diff 能报出来；不依赖 Xvfb / 真窗口，纯 raster 后端。
 
@@ -155,7 +155,7 @@ HiDPI（T3）、错误面（T4），最后用一条 60–90 秒的安全带把 1
 3. **状态栏/顶栏**：`gui.lisp` / `ai-status-bar.lisp` 的 margin、height、icon gap。
 4. **浮层/完成/帮助**：completion overlay、help、dired 的 padding 与边框。
 
-约束：不一次改四个面；每面完成后跑 `make visuals`，diff 超过 0.5% 就停下来看；
+约束：不一次改四个面；每面完成后跑一次 `visuals`，diff 超过 0.5% 就停下来看；
 旧常量保留为 `+old-...+` 别名一窗，下一窗删。
 
 **判据**：四个优先文件里裸间距字面量（`(round (* N *ui-scale*))` 与直接像素）
@@ -225,13 +225,13 @@ S1 负责「哪些 `with-noted-errors` 是 optional / bug / unknown」；T4 只�
 
 ### 4.6 T5：60–90 秒视觉安全带
 
-- `dev/visual-belt.sh`（或 `make visual-belt`）依次跑：
+- `dev/visual-belt.sh`（或 `visual-belt` 目标）依次跑：
   1. `EIKONAL_RUN=0 ./run.sh`（构建/加载）；
   2. `make smoke`（5 条）；
   3. `make docs`（链接 + 退役词，不跑 style）；
-  4. `make visuals`（10 场景）；
+  4. `visuals`（10 场景）；
   5. `snap-diff` 对 `dev/snapshots/baseline/`，打印 ratio，超容差**只报告**。
-- 基线放 `dev/snapshots/baseline/`（10 张 PNG，约 0.5MB）；`make visuals-baseline`
+- 基线放 `dev/snapshots/baseline/`（10 张 PNG，约 0.5MB）；`visuals-baseline`
   显式更新，更新时打印 git 状态，禁止自动在 CI/提交里更新。
 - **判据**：整条 <90 秒；5 次连续跑无 false positive；故意改 1px 能报；
   字体缺失时打印「跳过 + 原因」，不静默绿。
@@ -243,7 +243,7 @@ S1 负责「哪些 `with-noted-errors` 是 optional / bug / unknown」；T4 只�
 
 | 切片 | 内容 | 主要拥有文件 | 完成判据 |
 | :--- | :--- | :--- | :--- |
-| **T0** | 修 `repro-shot`；10 场景清单；`make visuals` / `visuals-diff` | `dev/repro-shot*`、`dev/snapshots/`、`Makefile` | 10 张 PNG；3 次 diff <0.1%；1px 改动可报 |
+| **T0** | 修 `repro-shot`；10 场景清单；`visuals` / `visuals-diff` | `dev/repro-shot*`、`dev/snapshots/`、`Makefile` | 10 张 PNG；3 次 diff <0.1%；1px 改动可报 |
 | **T1** | design tokens + 四面替换（聊天/文档/状态栏/浮层） | `design-tokens.lisp`、`chat-presentation*.lisp`、`document-surface-layout.lisp`、`gui.lisp` | 裸间距字面量降 ≥70%；10 场景 diff 在容差内；smoke 5/5 |
 | **T2** | 文档/聊天两级 ramp；prose/fix/math/ui 角色；代码 3 色；CJK 度量 | `typesetting/clim/style.lisp`、`theme/faces-builtin.lisp`、`chat-presentation-paint.lisp`、`lisp-mode/font-lock.lisp` | H1/H2/H3 可分；代码 ≥3 色；混排不裁切；缺字体有回退 |
 | **T3** | HiDPI 审计（T3a）+ 跨仓实现（T3b） | `documentation/hidpi.md`、`ui-scale.lisp`；`../eikonal.clim`（单独窗口） | 1x/1.5x/2x 原生清晰；发丝线 1px；回退不出错 |
@@ -260,7 +260,7 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
 - 纯层：T2 改 `style.lisp` / `faces` 时跑 `make test-fast`；T1/T3 不改纯层也跑一次
   `make test` 防止误伤。
 - 窗口：`make smoke`；T1/T2/T4 各开一次真窗口看聊天、文档、错误横幅、窄窗。
-- 视觉：`make visuals` / `make visuals-diff`；T5 的 `make visual-belt`。
+- 视觉：`visuals` / `visuals-diff`；T5 的 `visual-belt`。
 - 文档：`make docs`；改 API/系统边界时 `make systems` / `make index`。
 - 字体：`fc-match` / `fc-list` 记录实际命中的族；缺字体场景显式跑一次。
 - 汇报：改了哪些文件、跑过哪些命令、数字、未跑/遗留；**不虚报**。
