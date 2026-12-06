@@ -1,6 +1,6 @@
 # S · 评审落地：可重放现场、吞错可见、结构与事实源（design）
 
-> 状态：**in-progress**（2026-12-06；S0/S1/S2 已落地，S3–S5 未开工）。
+> 状态：**in-progress**（2026-12-06；S0–S3 已落地，S4/S5 未开工）。
 > 来源：2026-12-06 对 eikonal 的一次外部评审（「Lisp 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片只做按需探针，**不建门禁、不设退出判据**；
 > 检查红了是信息，不阻断提交（[no-gates.md](../no-gates.md)）。
@@ -398,3 +398,32 @@ S4 先 spike，S5 只做核对。
 - motion 主函数仍有 171 行（循环控制与错误兜底），后续若要继续拆，先把
   “单调 + 落点必须在目标行” 的校验抽成返回值协议。
 - S3–S5 未开工。
+
+### S3（2026-12-06，同一窗口）
+
+改了哪些文件：
+
+- `AGENTS.md`：删掉手抄的 28/185/377 测试条数，改成「以 `make test` 输出为准」。
+- `code/api/packages.lisp`：删重复的 `#:mode-lighter` 导入。
+- `code/document/protocol.lisp`、`documentation/document-model.md`：写明
+  「可执行契约以 protocol*.lisp 为准，叙述以 document-model.md §1 为准；
+  document-contract/architecture 只解释分层并链接」，不再让四处各自定义。
+- `documentation/project-index.sexp` / `systems.md`：`make index` 重新生成
+  （文件头注释变化后的生成物同步）。
+- 4 处模型层 `; swallow-ok:` 已在 S1 落地，这里不重复。
+
+跑过：
+
+- `make index`：48 个系统 / 416 个文件，与 project-index 一致。
+- `make docs`：链接/退役词/系统图/项目索引全部通过。
+- `make test`：382 核心 + 套件 0 失败（生成物更新不影响运行时）。
+
+未跑 / 遗留：
+
+- `make style` 仍有约 32 个文件不达标（长行/中英混注）；按「谁动谁清」，
+  本片没有全仓重排。
+- 没有做「一次性数字核对脚本」；AGENTS 里唯一的手抄测试数字已删，其它文档
+  数字以生成物/命令输出为准。
+- 没有改 `document-contract.md` / `architecture.md` 的正文（只加了指针，
+  避免把两份说明改成两份规范）。
+- S4/S5 未开工。

@@ -81,7 +81,7 @@ U0 身份/出处、U1 变更入账、U2 撤销闭合、U3 写锁、U4 权限 fai
 | O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | completed（O0/O1 落地；p50 99–114ms、p95 175–242ms，O2/O3/O4 未做） | P0 |
 | Q wiki 依赖 markdown+math | [Q-wiki-markdown-split.md](Q-wiki-markdown-split.md) | completed（Q0–Q4 落地；408 本重转 1296 页/0 unresolved） | P0 |
 | R 字体作用域 | [R-font-scopes.md](R-font-scopes.md) | completed（P0–P5 落地；font-scopes 12/0） | P2 |
-| S 评审落地：现场/吞错/结构 | [S-review-plan.md](S-review-plan.md) | in-progress（S0/S1/S2 落地；S3–S5 未开工；只做按需探针，不设门禁） | P1 |
+| S 评审落地：现场/吞错/结构 | [S-review-plan.md](S-review-plan.md) | in-progress（S0–S3 落地；S4/S5 未开工；只做按需探针，不设门禁） | P1 |
 | T GUI 质量：视觉/字体/错误面 | [T-gui-quality.md](T-gui-quality.md) | in-progress（T0 落地；T1–T5 未开工；不含启动速度） | P2 |
 | U image 链路：自证/写锁/撤销 | [U-image-chain-closure.md](U-image-chain-closure.md) | completed（U0–U8 落地；探针与未跑项见 §8；不设门禁） | P0 |
 

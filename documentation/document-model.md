@@ -1,5 +1,9 @@
 # 文档模型（Document Model）
 
+> **规范出处**：位置/路径/节点语义的可执行定义在
+> `code/document/protocol*.lisp`（本文件 §1 是叙述性规范）；
+> [document-contract.md](document-contract.md) 与
+> [architecture.md](architecture.md) 解释分层并链接这里，不另立一份定义。
 > 状态：current；最后核对：2026-12-06（GUI 移动/行首尾改按 path 查询；LR10 caret setter、LR11 注解投影、LR12 行索引 freshness、BF1 空块/swap-node 后复核；
 > DS1 P4 后的编辑面收口：run 内编辑下沉到 document 层、注解随编辑平移、粘贴与注解同事务；
 > 节点树仍是唯一存储）。

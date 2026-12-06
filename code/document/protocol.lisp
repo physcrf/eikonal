@@ -1,4 +1,7 @@
 ;;; 2026-11-02 LF1：本文件保留错误条件与基础 NODE 协议；具体节点类见
+;;; **规范**：可执行契约以本文件为准，叙述性模型以
+;;; documentation/document-model.md §1 为准；document-contract.md 与
+;;; architecture.md 只解释分层并链接这两处，不再另立位置/路径定义。
 ;;; PROTOCOL-NODES.LISP，位置/范围见 PROTOCOL-POSITION.LISP，document
 ;;; 协议见 PROTOCOL-DOCUMENT.LISP。
 ;;; The node protocol, positions and ranges, and the document protocol itself.

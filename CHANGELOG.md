@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **S3：事实源与机械债（2026-12-06，P1）**：`AGENTS.md` 删掉手抄的
+  28/185/377 测试数字，改成以 `make test` 输出为准；`code/api/packages.lisp`
+  删重复 `#:mode-lighter`；`protocol.lisp` 与 `document-model.md` 声明
+  「可执行契约/叙述规范各一处，其它文档只链接」；`make index` 同步
+  project-index/systems 生成物（48 系统/416 文件），`make docs` 通过。
+  未做：`make style` 32 个文件的全仓重排（按谁动谁清）。验证：`make docs` 绿、
+  `make test` 0 失败。
+
 - **S2：motion/typeset 内核拆分（2026-12-06，P1）**：
   `%document-surface-move-display-row` 抽出 `%DISPLAY-ROW-CLAMPED-X` 与
   `%DISPLAY-ROW-PATH-POSITION`（主函数 240→171 行）；`%typeset-document` 的段流

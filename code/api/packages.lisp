@@ -19,7 +19,6 @@
                 #:find-mode
                 #:find-mode-for-pathname
    #:mode-lighter
-                #:mode-lighter
                 #:register-document-format
                 #:unregister-document-format
                 #:document-format-for-path

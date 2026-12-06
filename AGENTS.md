@@ -128,9 +128,10 @@
 `make smoke`。** 探针绿只说明「已知数据不变量没坏」，不是验收证据。
 
 - `make test` = `dev/checks/run.lisp`，一个 SBCL 进程里跑：
-  - `eikonal.document/tests`（28 项）与 `eikonal.typesetting/tests`（185 项）；
+  - `eikonal.document/tests` 与 `eikonal.typesetting/tests`；
   - 4 条核心数据完整性检查：`dev/checks/check-document-{model,transaction,paths}.lisp`
-    与 `check-api-surface.lisp`（合计 377 条检查）。
+    与 `check-api-surface.lisp`。
+  - **条数以 `make test` 的实际输出为准**，本文不手抄数字。
   没有锁、没有 fresh-process 编排、没有报告文件；失败时直接打印
   `@@@ 失败 [检查文件名] 检查名`，退出码非 0。
 - 只改纯层：`make test-fast`（秒级，只跑 document + typesetting）。
