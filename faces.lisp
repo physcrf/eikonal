@@ -10,8 +10,11 @@
   "Markdown 标题行。")
 
 (defface markdown-code
-  '((t (:family :fix :face :roman :size :small)))
-  "Markdown 围栏行。")
+  '((t (:face :roman :size :small)))
+  "Markdown 围栏行。
+
+  不指定 :family：代码族由窗格/字体 profile 的 code-family 决定（文档 :fix、
+  聊天 :chat）。写死 :fix 会把聊天代码块拉回 LM Roman。")
 
 (defface markdown-blockquote
   '((t (:family :serif :face :italic :size :normal)))
@@ -34,9 +37,9 @@
   "Markdown 斜体。")
 
 (defface markdown-code-inline
-  '((((background light)) (:family :fix :background "#f1f2f4"))
-    (((background dark)) (:family :fix :background "#2b2d30"))
-    (t (:family :fix)))
+  '((((background light)) (:background "#f1f2f4"))
+    (((background dark)) (:background "#2b2d30"))
+    (t (:background "#f1f2f4")))
   "Markdown 行内代码：等宽 + 一层很淡的底色（dsh web 的 chip）。")
 
 (defface markdown-link
