@@ -6,13 +6,18 @@
 
 (defun measure-pages (document &key (page-size *default-page-size*)
                                     (margins *default-margins*) (dpi *default-dpi*)
-                                    line-break justify cjk-spacing equation-numbers)
+                                    line-break justify cjk-spacing equation-numbers
+                                    base-text-style)
   "用一台小的离屏设备量文字并分页；设备只提供字体映射，不参与绘制。"
   (let ((device (eikonal.clim.raster-image:make-raster-device
                  :width 32 :height 32 :scale 1)))
     (unwind-protect
          (let ((stream (clim:medium-sheet (clim:device-medium device))))
            (declare (ignore dpi))
+           ;; 导出层没有窗格；调用方给一个 base text-style（例如 eikonal 的
+           ;; document-surface-base-text-style）就能按当前字体 profile 量字。
+           (when base-text-style
+             (setf (clim:medium-text-style stream) base-text-style))
            (document-pages document
                            :page-size page-size
                            :margins margins
@@ -66,7 +71,7 @@ FORMAT 目前是 :PNG 或 :SVG；:SCALE 优先于 DPI。返回写出的 pathname
                           (page-size *default-page-size*) margins
                           (dpi *default-dpi*) scale background
                           (line-break :greedy) justify cjk-spacing
-                          equation-numbers engine citations)
+                          equation-numbers engine citations base-text-style)
   "把 DOCUMENT 的一页/多页写进 DIRECTORY。
 
 FORMAT 是 :PNG / :SVG（每页一个 `<basename>-<n>.<ext>`）或 :LATEX（一个
@@ -85,7 +90,8 @@ FORMAT 是 :PNG / :SVG（每页一个 `<basename>-<n>.<ext>`）或 :LATEX（一�
                                          :page-size page-size :margins margins :dpi dpi
                                          :line-break line-break :justify justify
                                          :cjk-spacing cjk-spacing
-                                         :equation-numbers equation-numbers))
+                                         :equation-numbers equation-numbers
+                                         :base-text-style base-text-style))
                (selected (select-pages all-pages pages)))
           (backend-document backend selected directory
                             :document document
