@@ -252,7 +252,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (let* ((revision (doc:document-revision document))
              (width (document-surface-wrap-width pane))
              (annotation-key (%document-surface-annotation-key document))
-             (font-key (list (document-surface-font-profile-name pane session)
+             (font-profile-name (document-surface-font-profile-name pane session))
+             (font-key (list font-profile-name
                              *font-epoch*
                              (and session
                                   (base:view-style-epoch
@@ -298,6 +299,10 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                      (and session
                           (base:view-style-function
                            (base:session-view-state session))))
+                   (eikonal.typesetting.clim:*code-font-family*
+                     (or (font-profile-code-family
+                          (font-profile font-profile-name))
+                         :fix))
                    (*document-surface-style-base-context*
                      (make-render-context
                       :text-style (document-surface-base-text-style stream session)))

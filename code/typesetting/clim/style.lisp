@@ -27,6 +27,10 @@
                 :link (render-context-link context)
                 :strikethrough (render-context-strikethrough context))))
 
+(defvar *code-font-family* :fix
+  "`:CODE' 文字 run 用哪个 family。默认 :FIX（文档的等宽族）；聊天窗格绑定成
+  自己的族（:CHAT），否则聊天里的代码块会被拉回文档正文字体。")
+
 (defun text-attributes-text-style (attributes context stream)
   "Translate a text-run's :BOLD / :ITALIC / :CODE / :IMAGE / heading attributes
 into a CLIM text style; fall back to CONTEXT, then the stream style.
@@ -56,7 +60,7 @@ have it do not need to build a node."
                             (4 1.02) (5 1.01) (t 1.0)))))))
     (if (or bold italic code image heading)
         (clim:make-text-style
-         (if code :fix (clim:text-style-family base))
+         (if code *code-font-family* (clim:text-style-family base))
          (cond ((and bold italic) :bold-italic)
                (bold :bold)
                (italic :italic)

@@ -101,6 +101,16 @@
          (check "清除视图样式钩子"
                 (null (eikonal.base:view-style-function
                        (eikonal.base:session-view-state session))))
+         ;; 聊天代码 run：base 族是 :CHAT 时，:code 不再被拉回 :FIX。
+         (let ((eikonal.typesetting.clim:*code-font-family* :chat)
+               (context (eikonal.typesetting.clim:make-render-context
+                         :text-style (eikonal.clim:make-text-style
+                                      :chat :roman 18))))
+           (check "聊天代码 run 保留 :CHAT 族"
+                  (eq :chat
+                      (eikonal.clim:text-style-family
+                       (eikonal.typesetting.clim:text-attributes-text-style
+                        '(:code t) context nil)))))
          ;; P4：同一主字体、不同回退链的两个 profile 必须是不同 font 实例，
          ;; 各自带自己的链；否则 glyph 缓存会串。
          (let* ((path #p"/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")

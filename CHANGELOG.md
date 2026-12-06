@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **聊天代码块字体跟随聊天族（2026-12-06）**：`:code` 文字 run 不再硬编码 `:FIX`，
+  改由 profile 的 `code-family` 决定；聊天窗格绑 `:CHAT`（JetBrains Mono），文档仍
+  `:FIX`。重启窗口后聊天里的代码块/行内代码不再被拉回正文正文字体。
+  验证：`make font-scopes` 13/0；`make test` 382/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+
 - **Q0–Q2：Markdown → `.eikon` 通用转换（2026-12-06）**：`eikonal.markdown` 新增
   `markdown->eikon`（heading/list/quote/code/table/rule/paragraph；`$...$`、
   `$$...$$`、`\(...\)`、`\[...\]` 经可注入 `:math-formatter` 变公式对象；

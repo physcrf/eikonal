@@ -40,6 +40,7 @@
    #:render-text
    #:*render-text-transform-glyphs*
    #:text-attributes-text-style
+   #:*code-font-family*
    #:text-attributes-ink
    #:text-attributes-underline-p
    ;; 绘制任意文本时要记 presentation 时由 GUI 特化（导出层不记）。

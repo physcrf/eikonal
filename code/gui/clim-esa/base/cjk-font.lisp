@@ -117,7 +117,10 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
   (family nil :read-only t)
   (match nil :read-only t)
   (fallback nil :read-only t)
-  (metrics :monospace :read-only t))
+  (metrics :monospace :read-only t)
+  ;; `:CODE` run 用哪个 family；NIL 表示默认 :FIX。聊天 profile 指到 :CHAT，
+  ;; 让代码块跟聊天字体走（R 的 code 分支不再硬编码 :FIX）。
+  (code-family nil :read-only t))
 
 (defvar *font-profiles* nil
   "NAME -> FONT-PROFILE 的 alist。写时换新表；display 线程只读。")
@@ -136,14 +139,16 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
   (incf *font-epoch*)
   profile)
 
-(defun %set-font-profile (name &key family match fallback (metrics :monospace))
+(defun %set-font-profile (name &key family match fallback (metrics :monospace)
+                                          code-family)
   "记录/更新 NAME 的 profile；face 映射由调用方先装好。"
   (setf (font-profile name)
         (%make-font-profile :name name
                             :family (or family name)
                             :match match
                             :fallback fallback
-                            :metrics metrics)))
+                            :metrics metrics
+                            :code-family code-family)))
 
 (defun font-profile-family-name (name)
   "NAME 解析成 text-style 的 family 关键字；没注册的名字原样返回。"
@@ -151,7 +156,7 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
     (or (and profile (font-profile-family profile)) name)))
 
 (defun define-font-profile (name &key match faces fallback
-                                  (as name) (metrics :monospace))
+                                  (as name) (metrics :monospace) code-family)
   "注册一个字体 profile；NAME 是 family 关键字，也是 profile 名。
 
 MATCH 是 fontconfig 族名（fc-match 查询串），会装 roman/bold/italic/bold-italic
@@ -177,7 +182,8 @@ AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回�
       (match
        (setf count (%install-font-family name match))))
     (%set-font-profile name :family as :match match
-                            :fallback fallback :metrics metrics)
+                            :fallback fallback :metrics metrics
+                            :code-family code-family)
     (eikonal.clim.truetype:register-font-fallback name fallback)
     (unless (eq as name)
       (eikonal.clim.truetype:register-font-fallback as fallback))
@@ -328,14 +334,16 @@ P0 只是把它记进 profile；P4 才让回退链按 profile 查。"
 的 profile。"
   (let ((fallback (font-fallback-sources)))
     (%set-font-profile :fix :family :fix :match *body-font-family*
-                       :fallback fallback :metrics :monospace)
+                       :fallback fallback :metrics :monospace
+                       :code-family :fix)
     (%set-font-profile :chat
                        :family (if (assoc '(:chat :roman)
                                           eikonal.clim.truetype:*freetype-families/faces*
                                           :test #'equal)
                                    :chat :fix)
                        :match *chat-font-family*
-                       :fallback fallback :metrics :monospace)
+                       :fallback fallback :metrics :monospace
+                       :code-family :chat)
     (eikonal.clim.truetype:register-font-fallback :fix fallback)
     (eikonal.clim.truetype:register-font-fallback :chat fallback)
     (font-profile :fix)))
