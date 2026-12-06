@@ -1,6 +1,6 @@
 # T · GUI 质量：视觉系统、字体、错误面与截图证据（design）
 
-> 状态：**in-progress**（2026-12-06；T0 已落地，T1–T5 未开工）。
+> 状态：**in-progress**（2026-12-06；T0/T1 已落地，T2–T5 未开工）。
 > 来源：2026-12-06 对 eikonal 的一次 GUI/工程评审（「GUI 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片仍按本仓口径落地：检查是探针，不是门禁
 > （[no-gates.md](../no-gates.md)）。队列与窗口规则见 [README.md](README.md)。
@@ -323,3 +323,39 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
 - `doc-math` 目前是公式占位（chat/document 管线把 `$...$` 当文本），没有接
   `eikonal.math` 的 typeset 树；T2 再评估。
 - T1–T5 未开工。
+
+### T1（2026-12-06，同一窗口）
+
+改了哪些文件：
+
+- `code/base/design-tokens.lisp`（新建，eikonal.base）：单位化的
+  `+space-*+`（4/8/12/16/24/32）、`+type-*+` 与 `+type-heading-ratios+`、
+  `+measure-doc+`、`+radius-bubble/card+`、`+hairline+`、段距/display 比例。
+  放在 eikonal.base 而不是 editor.base：typesetting.clim 与 GUI 都能读，
+  避免反向依赖；像素换算留在 GUI。
+- `code/base/eikonal.base.asd` / `packages.lisp`：加载并导出 token。
+- `code/gui/clim-esa/base/ui-scale.lisp`：`DESIGN-PX`（token 单位 × *UI-SCALE*）。
+- `code/gui/clim-esa/chat/chat-presentation-paint.lisp`：气泡 radius/padding
+  与代码卡 radius/padding/margin 的缺省改走 token（主题数据仍优先）。
+- `code/gui/clim-esa/ai-status-bar.lisp`：margin/piece-gap/icon-gap/icon-drop
+  改走 token。
+- `code/typesetting/clim/style.lisp`：标题倍数从硬编码 case 改为
+  `base:+type-heading-ratios+`（当前值仍是 1.18/1.08/1.04…，T2 再调 ramp）。
+- `code/gui/clim-esa/document-surface-layout.lisp`：段距/display 比例引用
+  token。
+
+跑过：
+
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：BUILD-OK。
+- `make smoke`：5/5；`make test`：0 失败。
+- `make visuals`：16 张；气泡/代码卡/表格仍成形，视觉变化集中在 padding。
+
+未跑 / 遗留：
+
+- **没有达到“四个优先文件裸间距字面量降 ≥70%”**：只换了 chat paint、status
+  bar、doc layout 的比例；`gui.lisp` 顶栏与浮层还没换，也没有做字面量计数
+  前后对比。T1 因此标 in-progress，不标 completed。
+- 没有把 10 场景 diff 与 T0 基线比较到容差内（T1 本来就会改视觉；等 T2/T5
+  基线再收）。
+- 旧常量没有保留 `+old-...+` 别名；主题数据入口未动。
+- T2–T5 未开工。

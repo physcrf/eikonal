@@ -80,10 +80,10 @@
 (defun chat-presentation-draw-user-bubbles (pane document layout draw-y scroll pane-height)
   (let ((bubble (eikonal.chat:chat-presentation-value :user-bubble)))
     (when (and (listp bubble) (getf bubble :enabled))
-      (let ((radius (or (getf bubble :radius) 20))
-            (pad-x (or (getf bubble :padding-x) 14))
-            (pad-y (or (getf bubble :padding-y) 5))
-            (pad-bottom (or (getf bubble :padding-bottom) 18))
+      (let ((radius (or (getf bubble :radius) base:+radius-bubble+))
+            (pad-x (or (getf bubble :padding-x) (design-px base:+space-4+)))
+            (pad-y (or (getf bubble :padding-y) (design-px base:+space-1+)))
+            (pad-bottom (or (getf bubble :padding-bottom) (design-px base:+space-4+)))
             (ink (chat-presentation-ink
                   (or (getf bubble :face) :chat-user) :background
                   (eikonal.clim:make-rgb-color 0.93 0.96 1.00))))
@@ -114,8 +114,8 @@
 正文从 `+DOCUMENT-SURFACE-INSET+` 起排；卡片在正文外再留 PADDING。用户 2026-11-04 报
 「代码框左右两边离边界也应该有一点距离」：光靠 PADDING 让卡片离窗格边只剩 4px，看
 上去还是贴着。`MARGIN-X`（主题 `:code-card :margin-x`，缺省 8）给外沿兜底。"
-  (let* ((padding (or (getf card :padding) 8))
-         (margin (or (getf card :margin-x) 8))
+  (let* ((padding (or (getf card :padding) (design-px base:+space-2+)))
+         (margin (or (getf card :margin-x) (design-px base:+space-2+)))
          (pane-width (+ content-width (* 2 (document-surface-content-origin-x))))
          (left (+ (document-surface-content-origin-x) (- padding)))
          (right (+ (document-surface-content-origin-x) content-width padding)))
@@ -142,7 +142,7 @@
 (defun chat-presentation-draw-code-cards (pane document layout draw-y scroll pane-height)
   (let ((card (eikonal.chat:chat-presentation-value :code-card)))
     (when (and (listp card) (getf card :enabled))
-      (let ((radius (or (getf card :radius) 8))
+      (let ((radius (or (getf card :radius) base:+radius-card+))
             (padding (or (getf card :padding) 8))
             (fill (chat-presentation-ink
                    (or (getf card :face) :chat-code) :background

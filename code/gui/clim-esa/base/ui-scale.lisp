@@ -247,6 +247,10 @@ The pixel-sized constants in GUI.LISP / CHAT.LISP / CHAT-ICONS.LISP multiply
 by it; 0.7 is the current default (18 px body, 1120x910 window), 0.8 the
 step before (21 px / 1280x1040), 1.0 the literal 26 px / 1600x1300.")
 
+(defun design-px (units)
+  "Design units (eikonal.base tokens) as device pixels at the current scale."
+  (max 1 (round (* units *ui-scale*))))
+
 (defparameter +scale-font-size+ (max 8 (round (* 26 *ui-scale*)))
   "按 UI scale 算出的基础正文字号。")
 

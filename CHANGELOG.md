@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **T1：design token 与三处替换（2026-12-06，P2，部分）**：新增
+  `code/base/design-tokens.lisp`（单位化 spacing/type/radius/measure，放在
+  eikonal.base 供 GUi 与 typesetting 共用），`DESIGN-PX` 做缩放；聊天气泡/
+  代码卡缺省、状态栏 margin/gap、文档段距/display 比例与标题倍数表改走
+  token。标题 ramp 当前仍是 1.18/1.08（T2 再调）。**未达**四优先文件裸间距
+  下降 ≥70%：`gui.lisp` 顶栏/浮层未换，也没有字面量计数。验证：BUILD-OK、
+  smoke 5/5、make test 0 失败、16 场景出图。T1 标 in-progress。
+
 - **S5：三 checkout 组合一条命令核对（2026-12-06，P1）**：新增
   `dev/probes/check-compatibility.py`，并排打印 eikonal/clim/harness 的
   head/describe/dirty、ASDF `:version`、quicklisp dist 与 COMPATIBILITY.md

@@ -144,7 +144,9 @@ S2 同日落地：motion 两内核 + typeset 段流拆分（主函数 240→171 
 S4 同日落地：storage spike（COW/gap/piece）结论不换存储，瓶颈仍是盒克隆/GC；
 未加 hot-path 声明。S5 同日落地：`check-compatibility.py` 一条命令并排打印
 三份 checkout 的 head/describe/dirty、ASDF 版本、quicklisp dist 与基线差；
-只报告不判定。S 线 S0–S5 全部落地。T0 同日落地：`repro-shot`
+只报告不判定。S 线 S0–S5 全部落地。T1 同日落地（部分）：design token +
+聊天/状态栏/文档比例替换，smoke 5/5、16 场景出图；四文件字面量指标未达，
+T1 仍 in-progress。T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
 `dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动

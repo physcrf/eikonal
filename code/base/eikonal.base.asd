@@ -11,6 +11,8 @@
                "eikonal.document")
   :serial t
   :components ((:file "packages")
+               ;; T1: spacing/type/radius design tokens (unitless).
+               (:file "design-tokens")
                ;; EF1：页面操作符白名单与解释器。放在文件 IO 之前，CORE 的构造器
                ;; 在 FILE-IO-PAGE 里登记时需要它。
                ;; UD2: backend-independent document operations (size-ratchet split).

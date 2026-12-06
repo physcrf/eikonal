@@ -26,10 +26,10 @@
 ;;;     \subsubsection 2.5ex/1ex。1ex ≈ 0.43 字号（Computer Modern 10pt），
 ;;;     折算成字号倍数见下表。
 
-(defparameter +document-paragraph-gap-ratio+ 0.5
+(defparameter +document-paragraph-gap-ratio+ base:+paragraph-gap-ratio+
   "正文段间距，单位是**字号**。")
 
-(defparameter +document-display-skip-ratio+ 1.0
+(defparameter +document-display-skip-ratio+ base:+display-skip-ratio+
   "display 公式上下的留白，单位是字号（LaTeX \\abovedisplayskip = 10pt @ 10pt）。")
 
 (defparameter +document-heading-space-ratios+

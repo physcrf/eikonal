@@ -411,6 +411,13 @@
    ;; symbols from here.
    (#:doc         #:eikonal.document))
   (:export
+   ;; T1 design tokens (unitless; GUI multiplies with *UI-SCALE*).
+   #:+space-unit+ #:+space-1+ #:+space-2+ #:+space-3+ #:+space-4+
+   #:+space-6+ #:+space-8+
+   #:+type-caption+ #:+type-small+ #:+type-body+
+   #:+type-h1+ #:+type-h2+ #:+type-h3+ #:+type-heading-ratios+
+   #:+measure-doc+ #:+radius-bubble+ #:+radius-card+ #:+hairline+
+   #:+paragraph-gap-ratio+ #:+display-skip-ratio+
    #:buffer
    #:make-empty-standard-buffer
    #:fill-buffer-from-stream

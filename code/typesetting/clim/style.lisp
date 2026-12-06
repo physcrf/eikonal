@@ -55,9 +55,8 @@ have it do not need to build a node."
                           ;; 标题只比正文**大一点**：1.6/1.45 那种在对话区里一格就比正文
                           ;; 高出一半，`## 原因` 这种小标题看着像大标题（用户 2026-11-03 要
                           ;; 求调小）。
-                          (case heading
-                            (1 1.18) (2 1.08) (3 1.04)
-                            (4 1.02) (5 1.01) (t 1.0)))))))
+                          (or (cdr (assoc heading base:+type-heading-ratios+))
+                              1.0))))))
     (if (or bold italic code image heading)
         (clim:make-text-style
          (if code *code-font-family* (clim:text-style-family base))

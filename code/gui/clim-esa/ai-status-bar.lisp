@@ -22,13 +22,13 @@
 (declaim (ftype (function (t &key (:force t) (:peek t)) t) chat-backend-status-cached)
          (ftype (function (t) t) refresh-chat-task-bar))
 
-(defparameter +ai-status-margin+ (round (* 10 *ui-scale*))
+(defparameter +ai-status-margin+ (design-px base:+space-4+)
   "状态栏左右两边的留白。")
 
 (defparameter +ai-status-separator+ "  ·  "
   "状态栏里两项之间的分隔。")
 
-(defparameter +ai-status-piece-gap+ (round (* 12 *ui-scale*))
+(defparameter +ai-status-piece-gap+ (design-px base:+space-3+)
   "左右两组之间至少留多少像素。
 
 编辑区展开时顶栏只有聊天列那么宽（560）；左边身份 + 权限占去大半之后，右边再画
@@ -49,10 +49,10 @@
 这里只留名字和来路。两份各写一个数会漂——底下那条 info 栏就一直停在 12，和顶上这条
 对不上。")
 
-(defparameter +ai-status-icon-gap+ (round (* 6 *ui-scale*))
+(defparameter +ai-status-icon-gap+ (design-px base:+space-1+)
   "图标与后面文字之间的缝。")
 
-(defparameter +ai-status-icon-drop+ (round (* 2 *ui-scale*))
+(defparameter +ai-status-icon-drop+ (design-px 2)
   "图标相对行框中线往下挪多少像素。
 
 `DRAW-TEXT* :ALIGN-Y :CENTER' 对的是**字面框**，汉字的墨迹中心比它低约 2 px（实测 22 pt
