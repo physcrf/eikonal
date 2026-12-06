@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **启动/任务链路的 image 利用（2026-12-06）**：包自动加载不再对已加载系统
+  `:force t` 重编译（每次启动把 markdown/math/eikon 等整包重编，包启动 6.8s）；
+  改为 `asdf:clear-system` 后正常 load，fasl 新鲜就只加载。GUI 暖启动实测
+  **14.7s → 10.0s**，包启动 **6.8s → 2.0s**。新增 `make core`，重建 headless
+  core 后 `EIKONAL_RUN=0` 实测 **6.6s → 1.7s**；GUI 仍按设计走源码（core 与
+  SDL foreign 指针不兼容）。
+  验证：`make test` 382/0；`make font-scopes` 19/0；`make core` 后 headless 1.7s。
+
 - **修复 C-+ 把聊天字体拉回 :FIX（2026-12-06）**：`com-set-font-size` 和
   `set-initial-font-size` 以前按 `%chat-font-installed-p` 重新选族；映射检查一旦
   瞬时为假，就把 `*chat-text-style*` 永久设成 `*default-text-style*`。现在字号

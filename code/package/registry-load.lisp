@@ -89,8 +89,16 @@
                                (null (package-desc-hook-snapshots current)))
                       (setf (package-desc-hook-snapshots current)
                             (%snapshot-hooks current))))
+                  ;; 不再对“已加载”的系统强制重编译：ASDF 自己会按 fasl
+                  ;; 新鲜度决定加载/编译。以前这里 :force reload-p 会在每次启动
+                  ;; 把 markdown/math/eikon 等依赖整包重编译（GUI 冷启动 ~6.8s
+                  ;; 的包启动主要耗在这里）。显式 force 仍然强制。
                   (dolist (system (package-desc-systems descriptor))
-                    (asdf:load-system system :force reload-p))
+                    ;; 需要“重新跑一遍”时先 CLEAR-SYSTEM，再按正常路径加载：
+                    ;; 这样 fasl 新鲜时只 load、不重新编译；显式 FORCE 才会编。
+                    (when reload-p
+                      (asdf:clear-system system))
+                    (asdf:load-system system :force force))
                   (let ((loaded (find-runtime-package
                                  (package-desc-name descriptor))))
                     (setf (package-desc-status loaded) :loading)
