@@ -153,7 +153,8 @@ T1 仍 in-progress。T2/T5/T3a 同日落地：文档 1.50/1.30/1.15 与聊天
 （`check-code-colors` 4/0），T5 基线随之更新。T4 第一批落地：
 `code/base/user-error.lisp` + 六个已知面接入；inbox 合并 user errors、显示
 S1 分类，状态栏“错误 N”可点击，`copy-error-inbox` 复制整张表；
-`check-user-errors` 34/0。真窗口 seed 演练与 30 分钟不积压未做。T0 同日落地：`repro-shot`
+`check-user-errors` 34/0；`M-x user-error-drill` 可把六个 face 的 seed
+填进 inbox 供真窗口查看。真实失败演练与 30 分钟不积压未做。T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
 `dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动

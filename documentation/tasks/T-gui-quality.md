@@ -430,6 +430,9 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   摘要/详情/动作/id/**S1 分类**；状态栏“错误 N”变成 `ai-status-errors`
   presentation，点击打开 inbox；新增 `M-x copy-error-inbox` 把 noted + user
   错误文本放进 kill ring。`check-user-errors` 34/0。
-- 仍没做：六个 seed 失败的真窗口逐个横幅演练；30 分钟会话“inbox 不积压”
-  证据；inbox 里每条单独的 copy/debug-report 按钮（现在整张表可复制）。
+- 2026-12-07 补 2：新增 `M-x user-error-drill`，把六个 face 的 seed 错误填进
+  inbox 并打开错误页（摘要/详情/动作/分类齐全），供作者在真窗口逐个看；
+  `copy-error-inbox` 可整表复制。`check-user-errors` 34/0、`make test` 0 失败。
+- 仍没做：六个**真实**失败（不是 seed）在真窗口逐个演练；30 分钟会话
+  “inbox 不积压”证据；每条错误单独的 copy/debug-report 按钮。
 - T3b 跨仓实现仍需作者批准；T2 默认字体角色未切换。

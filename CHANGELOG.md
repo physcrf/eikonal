@@ -12,7 +12,8 @@
   失败六处。验证：`check-user-errors` 28/0；smoke/test 0 失败；16 场景 0 像素差。
   2026-12-07 补：inbox 合并 user errors 并显示 S1 分类；状态栏“错误 N”
   可点击打开 inbox；`M-x copy-error-inbox` 复制整张表到 kill ring
-  （`check-user-errors` 34/0）。未做：六个 seed 失败的真窗口逐个演练、
+  （`check-user-errors` 34/0）。新增 `M-x user-error-drill` 把六个 face 的
+  seed 错误填进 inbox 并打开错误页，供真窗口逐个看。未做：六个真实失败演练、
   30 分钟 inbox 不积压、每条错误单独的 copy/debug-report 按钮。
 
 - **T1 收口（2026-12-07）**：dired info 浮层的 pad/gap/断点/行高/图标改走

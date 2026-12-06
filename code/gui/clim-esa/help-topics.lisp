@@ -342,6 +342,24 @@ contract keep their own lifetimes."
     (display-message "已复制 ~d 条 noted + ~d 条 user error 到 kill ring"
                      (length noted) (length user))))
 
+(define-user-command (user-error-drill :name "User error drill"
+                                        :command-table global-table
+                                        :safety :read
+                                        :approval :never
+                                        :undo-group nil
+                                        :agent-callable :no)
+    ()
+  "Seed the six known user-error faces and open the inbox (T4 drill).
+
+This is the manual acceptance path: each row has the Chinese summary, raw
+detail, one action and the S1 category; M-x copy-error-inbox copies the table.
+It does not trigger the underlying failures, so a real save/theme/package/image
+failure is still the stronger drill."
+  (dolist (id '(:chat/save :autosave :package/load :theme/load :eval :image/load))
+    (eikonal.base:present-user-error
+     id :detail (format nil "T4 drill seed for ~a" id) :show nil))
+  (help-show-topic '(:error-inbox)))
+
 (defun help-out-missing (out kind thing)
   "写一个「没有这个 KIND」的失败页。"
   (help-out-title out "帮助")
