@@ -237,6 +237,25 @@ EX1.1 起规则在 `EIKONAL.TYPESETTING.CLIM:CLIM-STYLE-CONTEXT`（标题字号�
                    (doc:annotation-end annotation))))
           (doc:document-annotations document)))
 
+(defun document-surface-style-key (pane session)
+  "版面样式的唯一键：profile、字体/样式代数、base style、视图样式。
+
+三层缓存（窗格 layout / typeset 外层 / 段落）都拿这个键，避免再出现“补了外层
+忘段落”。BASE 直接是解析后的 text-style，family/face/size 任一变化都换键。"
+  (let* ((profile-name (document-surface-font-profile-name pane session))
+         (base (document-surface-base-text-style pane session)))
+    (list profile-name
+          *font-epoch*
+          *style-epoch*
+          (eikonal.clim:text-style-family base)
+          (eikonal.clim:text-style-face base)
+          (eikonal.clim:text-style-size base)
+          (let ((profile (font-profile profile-name)))
+            (and profile (font-profile-code-family profile)))
+          (and session
+               (base:view-style-epoch
+                (base:session-view-state session))))))
+
 (defun document-surface-layout (pane)
   "PANE 的版面；document 身份 / revision / 宽度 / 注解指纹没变就复用上一次的。
 
@@ -256,18 +275,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
       (let* ((revision (doc:document-revision document))
              (width (document-surface-wrap-width pane))
              (annotation-key (%document-surface-annotation-key document))
-             (font-profile-name (document-surface-font-profile-name pane session))
-             (font-key (list font-profile-name
-                             *font-epoch*
-                             *style-epoch*
-                             ;; 字号也进键：C-+ 只改 medium size，profile/epoch 不变；
-                             ;; 少了它 typeset-document 会复用旧尺寸的盒。
-                             (ignore-errors
-                               (eikonal.clim:text-style-size
-                                (eikonal.clim:medium-text-style pane)))
-                             (and session
-                                  (base:view-style-epoch
-                                   (base:session-view-state session)))))
+             (font-key (document-surface-style-key pane session))
              (fold-state (and session (block-fold-state session)))
              ;; 缓存命中时只算折叠指纹，不扫整篇文档建隐藏表。
              (hidden-key (if fold-state
@@ -309,6 +317,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                      (and session
                           (base:view-style-function
                            (base:session-view-state session))))
+                   (font-profile-name
+                     (document-surface-font-profile-name pane session))
                    (eikonal.typesetting.clim:*code-font-family*
                      (or (font-profile-code-family
                           (font-profile font-profile-name))

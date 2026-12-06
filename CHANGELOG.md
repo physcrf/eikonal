@@ -11,9 +11,16 @@
   - 布局基准样式直接读 `pane-text-style`，不再读 medium（medium 只是 CLIM 绘制缓存）；
   - 新增 `*style-epoch*`，字体/profile/字号/主题变化都递增，并进三层缓存键；
   - `%paragraph-key` 纳入 annotation key，注解/face 变化不再复用旧段；
-  - CLIM `(setf pane-text-style)` 同步 medium 的 current/default。
+  - CLIM `(setf pane-text-style)` 同步 medium 的 current/default；
+  - `document-surface-style-key` 成为唯一键（profile/字体与样式代数/解析后的
+    family+face+size/code-family/视图样式），窗格与 typeset/段落共用；
+  - `bump-style-epoch` 用锁保护两个全局代数；
+  - 运行时 `set-body-font-family` / `define-font-profile` 会清 port font cache、
+    丢全局 layout 并重画，不再只对“下次启动”有效；
+  - export 的 `:base-text-style` 现在也下传到 `backend-page`（SVG 默认样式）。
   验证：`make font-scopes` 16/0（含 medium 脱同步不影响布局）；`make test` 382/0；
-  `EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK；`eikonal.export` 74/76（2 项既有 golden
+  像素基线失败，未改 golden）。
 
 - **修复段落缓存把 :CHAT 盒复用给 :FIX（2026-12-06，第二层）**：`typeset-document`
   的外层键加了 view-style-key，但段落缓存键仍只有 style-context **函数符号**；

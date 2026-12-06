@@ -134,6 +134,18 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
 版面缓存有三层（窗格 layout / typeset 外层 / 段落），任何一层只看自己的键都会漏；
 这个代数是三层共用的唯一“样式变了”信号。")
 
+(defvar *style-state-lock*
+  (eikonal.clim.sys:make-lock "eikonal style state")
+  "保护 *FONT-EPOCH* / *STYLE-EPOCH* 的写；读侧只读整数，容忍短暂旧值。")
+
+(defun bump-style-epoch (&key font-p)
+  "样式状态变了：递增总代数；FONT-P 时也递增字体代数。"
+  (eikonal.clim.sys:with-lock-held (*style-state-lock*)
+    (incf *style-epoch*)
+    (when font-p
+      (incf *font-epoch*))
+    (values *font-epoch* *style-epoch*)))
+
 (defun font-profile (name)
   "NAME 的 profile；没有就 NIL。"
   (cdr (assoc name *font-profiles* :test #'eq)))
@@ -142,8 +154,7 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
   (setf *font-profiles*
         (acons name profile
                (remove name *font-profiles* :key #'car :test #'eq)))
-  (incf *font-epoch*)
-  (incf *style-epoch*)
+  (bump-style-epoch :font-p t)
   profile)
 
 (defun %set-font-profile (name &key family match fallback (metrics :monospace)
@@ -194,6 +205,8 @@ AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回�
     (eikonal.clim.truetype:register-font-fallback name fallback)
     (unless (eq as name)
       (eikonal.clim.truetype:register-font-fallback as fallback))
+    (when (fboundp 'refresh-font-state-after-change)
+      (refresh-font-state-after-change))
     count))
 
 (defun install-body-font ()
@@ -353,6 +366,8 @@ P0 只是把它记进 profile；P4 才让回退链按 profile 查。"
                        :code-family :chat)
     (eikonal.clim.truetype:register-font-fallback :fix fallback)
     (eikonal.clim.truetype:register-font-fallback :chat fallback)
+    (when (fboundp 'refresh-font-state-after-change)
+      (refresh-font-state-after-change))
     (font-profile :fix)))
 
 ;;; 加载即装三件事：正文的族换成 Noto Mono、缺字退回装好、emoji 退回装好。

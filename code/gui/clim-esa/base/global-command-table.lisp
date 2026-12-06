@@ -38,7 +38,7 @@
                 (eikonal.clim:pane-text-style window))
                window)))
   ;; 绝对字号同步到新窗格的默认 text style。
-  (incf *style-epoch*)
+  (bump-style-epoch :font-p t)
   (setf *font-size* size
         *default-text-style*
         (eikonal.clim:merge-text-styles
@@ -70,6 +70,28 @@
         (let ((frame (ignore-errors (eikonal.clim:pane-frame window))))
           (when frame
             (eikonal.clim:redisplay-frame-pane frame window :force-p t)))))))
+
+(defun refresh-font-state-after-change ()
+  "字体/样式配置在运行中变了：清 font cache、全局 layout，重画现有窗格。
+
+配置通常在建 frame 前跑；这条路径是给运行中的 `set-body-font-family' /
+`define-font-profile' 用的，避免文本按旧 face/映射继续画。"
+  (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
+                    eikonal.clim:*application-frame*)))
+    (when (and frame (typep frame 'eikonal))
+      (ignore-errors
+        (eikonal.clim.truetype:invalidate-port-font-cache
+         (eikonal.clim:port frame)))
+      (eikonal.typesetting:layout-invalidate-all)
+      (dolist (pane (if (fboundp 'theme-frame-panes)
+                        (theme-frame-panes frame)
+                        (ignore-errors (eikonal.clim:frame-panes frame))))
+        (when (typep pane 'document-surface-pane)
+          (ignore-errors (document-surface-invalidate-layout pane))
+          (ignore-errors (document-surface-refresh pane))))
+      (ignore-errors
+        (eikonal.clim:redisplay-frame-panes frame :force-p t)))
+    t))
 
 (defun set-window-font-profile (profile &optional (window (eikonal.esclados.frame:current-window)))
   "给 WINDOW 这块视图选 font profile；PROFILE 为 NIL 表示回继承。
