@@ -1,6 +1,6 @@
 # U · image 链路：自证、写锁与撤销闭合（design）
 
-> 状态：**in-progress**（2026-12-06；U0–U7 已落地并提交，U8 未开工）。
+> 状态：**completed**（2026-12-06；U0–U8 全部落地；U3–U8 的探针与未跑项见 §8）。
 > 来源：2026-12-06 对 eikonal 活镜像/自开发链路的评审（「Lisp 大师 + 工程师」两个视角）。
 > **本文的 image 指活镜像（Lisp image），不是图片子系统**；图片子系统见
 > [../image.md](../image.md) 与 `eikonal.eikon/image/`。
@@ -593,3 +593,40 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   `eikonal.clim`（按任务边界只读跨仓）。
 - run.sh 的 clim mtime 检查仍在（core 含 clim fasl）；本片没把 clim 改成内容哈希。
 - U8 未开工。
+
+### U8（2026-12-06，同一窗口续）
+
+改了哪些文件：
+
+- `code/gui/clim-esa/platform-write.lisp`：`LOAD-RESTART-REQUIRED` 增加
+  `:reason`（报告里说清为什么）；`%LOAD-FILE-CHECK-FORM` 新增语义检查：
+  DEFGENERIC lambda list 与已加载 generic 不同、已绑定 DEFCONSTANT 的新字面值
+  不同、DECLAIM 不在 `(:special :inline :ftype)` 白名单，都
+  `:restart-required`；`LISP-COMPILE` 的 DEFGENERIC 也走同一检查。
+  装载作用域放宽到 **eikonal 仓或工作区**（`PLATFORM-WORKSPACE-ROOT`，
+  `EIKONAL_WORKSPACE` 可覆盖），与 `lisp-source` 一致。
+- `code/gui/clim-esa/platform-self.lisp`：`PLATFORM-WORKSPACE-ROOT`。
+- `code/gui/clim-esa/eval-agent.lisp`：`EVAL-COMPILE-FILE` 同样接受工作区。
+- `code/gui/clim-esa/image.lisp`：删死代码 `%IMAGE-UNTRACKED-SOURCE-TEXT`。
+- `code/chat/harness/harness-tool-registration-platform.lisp`：`lisp-load-file`
+  描述写清工作区与三类 `:restart-required`。
+- `dev/probes/check-image-semantics.lisp`（新建）。
+
+跑过：
+
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：`BUILD-OK`。
+- `check-image-semantics.lisp`：14/0（DEFGENERIC 变 lambda list 拒绝且旧
+  lambda list 保留、lisp-compile 同拒；DEFCONSTANT 改字面值拒绝且值仍 1、同值
+  可重装；`(declaim (optimize ...))` 拒绝而 `ftype` 可装；工作区文件可
+  load/compile-file 且定义生效；死代码已删）。
+- `check-image-drift` / `check-image-revert` / `check-image-stale` /
+  `check-replay-package` 已在前几片跑过；U8 改的是装载前检查，不影响它们。
+
+未跑 / 遗留：
+
+- 没有在真窗口里让 agent 改 generic/constant/declaim（探针直接调用装载层）。
+- DEFCONSTANT 只比较 `constantp` 的字面值；非字面 initializer 不做二次求值，
+  可能漏报（安全侧：不误报）。
+- DECLAIM 白名单偏保守（`optimize`/`declaration` 等也会被拒）；需要时按实测扩。
+- 作用域选的是 (a) 放宽 `lisp-load` 到工作区；`lisp-source` 保持原样。两边的
+  `EIKONAL_WORKSPACE` 语义与 `dev/bootstrap-body.lisp` 的 `*WORKSPACE*` 一致。

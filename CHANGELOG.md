@@ -5,6 +5,20 @@
 
 ## 未发布
 
+- **U8：语义/作用域/词汇收口（2026-12-06，P2）**：
+  - 装载前语义检查：`DEFGENERIC` lambda list 与已加载 generic 不同、已绑定
+    `DEFCONSTANT` 的新字面值不同、`DECLAIM` 不在 `(:special :inline :ftype)`
+    白名单，都 `:restart-required`（`LOAD-RESTART-REQUIRED` 增加 `:reason`
+    说明原因）；`lisp-compile` 的 DEFGENERIC 同拒。
+  - 作用域选 (a)：`lisp-load` / `compile-file` 放宽到 eikonal 仓 **或工作区**
+    （`PLATFORM-WORKSPACE-ROOT`，`EIKONAL_WORKSPACE` 可覆盖，与
+    `dev/bootstrap-body.lisp` 的 `*WORKSPACE*` 一致），与 `lisp-source` 对齐。
+  - 删除死代码 `%IMAGE-UNTRACKED-SOURCE-TEXT`；checkpoint 词汇与
+    `lisp-generation` 描述已在前几片收口。
+  - 验证：`check-image-semantics.lisp` 14/0；`EIKONAL_RUN=0 ./run.sh --no-dev`
+    BUILD-OK。未跑：真窗口里让 agent 改 generic/constant/declaim；非字面
+    DEFCONSTANT initializer 与 `optimize` declaim 仍按保守侧拒绝/不比较。
+
 - **U7：shell 侧 core 预检 + GUI core spike（2026-12-06，P1）**：
   - `write-core-metadata` 额外写 `eikonal.core.meta.txt`（source-hash /
     core-inputs-hash / core-built-dirty / built-at / git-head 逐行）；

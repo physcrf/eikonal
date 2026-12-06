@@ -300,11 +300,13 @@ skipped.  Use dry-run to see what would run.")
                                    (getf row :generation))))))
 (%editor-tool
           "lisp-load-file"
-          (format nil "Load one eikonal source file into this image (auto-approved; ~
-deployment gate). Only .lisp files inside the eikonal checkout, and only when every ~
-top-level form is a definition (defun/defmethod/defmacro/defgeneric/defparameter/~
-defvar/defconstant/in-package/declaim). Files that touch classes, command tables or ~
-eval-when are refused: those need a restart.")
+          (format nil "Load one source file into this image (auto-approved; ~
+deployment gate). Only .lisp files inside the eikonal checkout or the workspace ~
+(sibling checkouts), and only when every top-level form is a definition ~
+(defun/defmethod/defmacro/defgeneric/defparameter/defvar/defconstant/in-package/~
+declaim). Files that touch classes, command tables or eval-when are refused: ~
+those need a restart. DEFGENERIC lambda-list changes, bound DEFCONSTANT value ~
+changes and non-whitelisted DECLAIMs also refuse with :restart-required.")
           (list "file"
                 (list "type" "string" "required" t
                       "description" "Path to the .lisp file.")

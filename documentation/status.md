@@ -136,7 +136,10 @@ U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳�
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
 U7 同日落地：`dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动
 1.63s（`--source` 6.57s），不再恢复一次 core 预检；GUI core 20s spike 正常开窗但
-未接进 run.sh。详见 [U](tasks/U-image-chain-closure.md) §8。
+未接进 run.sh。U8 同日收口：DEFGENERIC/DEFCONSTANT/DECLAIM 的结构改动
+`:restart-required`（带 reason），`lisp-load`/compile-file 放宽到工作区，死代码
+删除；`check-image-semantics` 14/0。U 线 U0–U8 全部落地。详见
+[U](tasks/U-image-chain-closure.md) §8。
 
 2026-12-01（AS1）：镜像内 agent 的 **eval session + 只读 transcript**——`lisp-eval` /
 `eval-batch` 按对话（`chat:<chat-session-id>`）持久 package，`(in-package ...)`

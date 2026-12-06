@@ -78,6 +78,11 @@ while source edits can be disabled without disabling eval/compile."
              +platform-compile-operators+ operator))
     (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC") :test #'string=)
       (platform-write-check-name-package (second form)))
+    (when (and (string= operator "DEFGENERIC")
+               (%defgeneric-lambda-list-restart-p form))
+      (error 'load-restart-required
+             :path nil :operator operator
+             :reason "DEFGENERIC 的 lambda list 与已加载的 generic 不同，已编译调用点会失效"))
     (let ((value (call-with-image-write (lambda () (eval form))
                                        :timeout *platform-image-write-timeout*)))
       (platform-note-image-mutation :compile (%eval-mutation-name form))
@@ -306,18 +311,60 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
 
 (define-condition load-restart-required (error)
   ((path :initarg :path :initform nil :reader load-restart-required-path)
-   (operator :initarg :operator :initform nil :reader load-restart-required-operator))
+   (operator :initarg :operator :initform nil :reader load-restart-required-operator)
+   (reason :initarg :reason :initform nil :reader load-restart-required-reason))
   (:report
    (lambda (condition stream)
-     (format stream "RUNTIME_COMPILE_REFUSED: ~@[~a ~]顶层有 (~a ...)，文件级装载不安全；这类改动要重启"
+     (format stream "RUNTIME_COMPILE_REFUSED: ~@[~a ~]顶层有 (~a ...)~@[：~a~]，文件级装载不安全；这类改动要重启"
              (load-restart-required-path condition)
-             (load-restart-required-operator condition))))
+             (load-restart-required-operator condition)
+             (load-restart-required-reason condition))))
   (:documentation
    "A structural change was refused by the file-level operator whitelist.
 
 A distinct class lets the source tools answer :RESTART-REQUIRED without matching
 on message text.  The report keeps the historical RUNTIME_COMPILE_REFUSED text so
 socket callers and older probes still see the same phrase."))
+
+(defparameter +platform-declaim-whitelist+ '("SPECIAL" "INLINE" "FTYPE")
+  "DECLAIM declarations a live load may still apply.
+
+U8: DEFCONSTANT/DECLAIM/DEFGENERIC can change semantics that compiled call sites
+depend on; only these harmless declaration kinds stay loadable.  Everything else
+is a structural change and must restart, like DEFCLASS/DEFSTRUCT.")
+ 
+(defun %defgeneric-lambda-list-restart-p (form)
+  "True when FORM redefines a generic with a different lambda list."
+  (let ((name (second form))
+        (new-list (third form)))
+    (and (symbolp name)
+         new-list
+         (fboundp name)
+         (typep (symbol-function name) 'generic-function)
+         (not (equal new-list
+                     (sb-mop:generic-function-lambda-list
+                      (symbol-function name)))))))
+
+(defun %defconstant-conflict-p (form)
+  "True when FORM rebinds a bound constant to a different literal value.
+
+Only constantp values are compared; a non-literal initializer is left alone
+(evaluating it at check time could run code twice or have side effects)."
+  (let ((name (second form))
+        (value (third form)))
+    (and (symbolp name)
+         (boundp name)
+         (constantp value)
+         (not (equal (symbol-value name) (eval value))))))
+
+(defun %declaim-allowed-p (form)
+  "True when every declaration in FORM is in +PLATFORM-DECLAIM-WHITELIST+."
+  (every (lambda (declaration)
+           (and (consp declaration)
+                (symbolp (car declaration))
+                (member (symbol-name (car declaration))
+                        +platform-declaim-whitelist+ :test #'string=)))
+         (rest form)))
 
 (defun %load-file-check-form (path form)
   "判一条顶层 FORM 能不能装；不能就报出是哪种算子。"
@@ -333,7 +380,25 @@ socket callers and older probes still see the same phrase."))
         (when (and (symbolp name)
                    (member (symbol-name name) *platform-write-protected-names*
                            :test #'string=))
-          (error "RUNTIME_COMPILE_REFUSED: 不能重定义运行时写闸门 ~s" name))))))
+          (error "RUNTIME_COMPILE_REFUSED: 不能重定义运行时写闸门 ~s" name))))
+    (cond
+      ((string= operator "DEFGENERIC")
+       (when (%defgeneric-lambda-list-restart-p form)
+         (error 'load-restart-required
+                :path path :operator operator
+                :reason "DEFGENERIC 的 lambda list 与已加载的 generic 不同，已编译调用点会失效")))
+      ((string= operator "DEFCONSTANT")
+       (when (%defconstant-conflict-p form)
+         (error 'load-restart-required
+                :path path :operator operator
+                :reason "DEFCONSTANT 已绑定且新字面值与旧值不同")))
+      ((string= operator "DECLAIM")
+       (unless (%declaim-allowed-p form)
+         (error 'load-restart-required
+                :path path :operator operator
+                :reason (format nil "DECLAIM 只允许 ~{~a~^/ ~}，收到 ~s"
+                                +platform-declaim-whitelist+ (rest form))))))
+    ))
 
 (defun %load-file-check-source (path)
   "Apply the file-level operator whitelist to every top-level form in PATH.
@@ -369,9 +434,12 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
          (truename (and path (uiop:probe-file* path))))
     (unless truename
       (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
-    (when (and require-repo (not (and root (uiop:subpathp truename root))))
-      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库里的文件，~a 不在 ~a 底下"
-             truename root))
+    (when (and require-repo
+               (not (or (and root (uiop:subpathp truename root))
+                        (let ((workspace (platform-workspace-root)))
+                          (and workspace (uiop:subpathp truename workspace))))))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库或工作区里的文件，~a 不在 ~a 底下"
+             truename (or root (platform-workspace-root))))
     (unless (string-equal "lisp" (or (pathname-type truename) ""))
       (error "RUNTIME_COMPILE_REFUSED: 只允许 .lisp 源文件，~a 不是" truename))
     (let ((forms 0)
@@ -430,9 +498,11 @@ while reading, exactly as in a file."
           (root (platform-eikonal-root)))
     (unless truename
       (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
-    (when (and root (not (uiop:subpathp truename root)))
-      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库里的文件，~a 不在 ~a 底下"
-             truename root))
+    (when (not (or (and root (uiop:subpathp truename root))
+                   (let ((workspace (platform-workspace-root)))
+                     (and workspace (uiop:subpathp truename workspace)))))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库或工作区里的文件，~a 不在 ~a 底下"
+             truename (or root (platform-workspace-root))))
     (unless (string-equal "lisp" (or (pathname-type truename) ""))
       (error "RUNTIME_COMPILE_REFUSED: 只允许 .lisp 源文件，~a 不是" truename))
     (let ((read-package (or (and package (find-package package))

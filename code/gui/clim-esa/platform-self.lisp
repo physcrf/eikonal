@@ -519,6 +519,20 @@ table; a system load records every ASDF .lisp component."
        (uiop:pathname-parent-directory-pathname
         (uiop:pathname-parent-directory-pathname dir))))))
 
+(defun platform-workspace-root ()
+  "The workspace beside this checkout (eikonal.clim / eikonal.harness live there).
+
+EIKONAL_WORKSPACE overrides it, matching DEV/BOOTSTRAP-BODY.LISP's *WORKSPACE*.
+U8 uses this to let LISP-LOAD / compile-file reach sibling checkouts, the same
+scope LISP-SOURCE already has, instead of refusing a file the agent just edited."
+  (let ((override (uiop:getenv "EIKONAL_WORKSPACE")))
+    (handler-case
+        (if (and override (plusp (length override)))
+            (uiop:ensure-directory-pathname
+             (uiop:parse-native-namestring override))
+            (uiop:pathname-parent-directory-pathname (platform-eikonal-root)))
+      (error () nil))))
+
 (defun platform-lisp-build-system (system &key force)
   "在一次性 SBCL 进程里编译 SYSTEM，返回 (:ok :output :errors)。
 

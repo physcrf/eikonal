@@ -43,27 +43,6 @@
                                              :ignore-error-status t))))
     (first (uiop:split-string line :separator '(#\Space #\Tab)))))
 
-(defun %image-untracked-source-text ()
-  "未跟踪的 .lisp/.asd 文件内容（带路径），给 core 新鲜度哈希用。
-
-旧实现只把未跟踪文件的**名字**算进去：新建一个未跟踪的 `.lisp` 后改内容，默认
-`--core` 仍认为 core 是新的。这里只读源码后缀，不把日志/图片等大文件拖进来。
-"
-  (with-output-to-string (out)
-    (dolist (name (uiop:split-string
-                   (%image-git '("ls-files" "--others" "--exclude-standard"))
-                   :separator '(#\Newline)))
-      (when (plusp (length name))
-        (let ((path (merge-pathnames name (%image-root))))
-          (when (and (probe-file path)
-                     (member (pathname-type path) '("lisp" "asd")
-                             :test #'string-equal))
-            (format out "~%~a~%" name)
-            (handler-case
-                (write-string (uiop:read-file-string path :external-format :utf-8)
-                              out)
-              (error () nil))))))))
-
 (defun %image-source-hash ()
   "Hash of the **working-tree contents** of tracked .lisp/.asd files.
 
