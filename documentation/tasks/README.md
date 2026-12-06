@@ -58,9 +58,9 @@ O（大文档中段编辑延迟）同日复核后新开，已落地 O0/O1：40MB
 99–114ms（修前 2.5–5.0s），节点数不增；p95 175–242ms 仍是整页盒克隆/GC，O2/O3/O4
 条件项未做。R（字体作用域）是 2026-12-06 的设计项，已按 P0–P5 落地（completed；
 `make font-scopes` 12/0）。S（评审落地）是 2026-12-06 外部评审转出的工程债线，见
-[S-review-plan.md](S-review-plan.md)：S0 可重放输入轨迹、S1 吞错分类、S2
+[S-review-plan.md](S-review-plan.md)：S0 可重放现场、S1 吞错分类、S2
 motion/typeset 拆分、S3 事实源、S4 大文件 spike、S5 三 checkout 核对；只登记、
-未开工，建议先开 S0（S1 依赖它）。T（GUI 质量）是同日 GUI/工程评审转出的视觉
+未开工，只做按需探针、不设门禁；建议先开 S0（S1 依赖它）。T（GUI 质量）是同日 GUI/工程评审转出的视觉
 系统线，见 [T-gui-quality.md](T-gui-quality.md)：T0 视觉基线、T1 token、T2 字体
 层级、T3 HiDPI、T4 错误面、T5 视觉安全带；只登记、未开工，建议先开 T0；启动
 速度不在本轮（作者 2026-12-06 决定）。开窗前先看
@@ -77,7 +77,7 @@ motion/typeset 拆分、S3 事实源、S4 大文件 spike、S5 三 checkout 核�
 | O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | completed（O0/O1 落地；p50 99–114ms、p95 175–242ms，O2/O3/O4 未做） | P0 |
 | Q wiki 依赖 markdown+math | [Q-wiki-markdown-split.md](Q-wiki-markdown-split.md) | completed（Q0–Q4 落地；408 本重转 1296 页/0 unresolved） | P0 |
 | R 字体作用域 | [R-font-scopes.md](R-font-scopes.md) | completed（P0–P5 落地；font-scopes 12/0） | P2 |
-| S 评审落地：验证/吞错/结构 | [S-review-plan.md](S-review-plan.md) | design（S0–S5 未开工；建议先开 S0） | P1 |
+| S 评审落地：现场/吞错/结构 | [S-review-plan.md](S-review-plan.md) | design（S0–S5 未开工；建议先开 S0；只做按需探针，不设门禁） | P1 |
 | T GUI 质量：视觉/字体/错误面 | [T-gui-quality.md](T-gui-quality.md) | design（T0–T5 未开工；建议先开 T0；不含启动速度） | P2 |
 
 K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
@@ -88,7 +88,7 @@ markdown，OCR README/分页/artifact 等职责外移到新的 `ingest`，wiki �
 只写了设计，未开工。R 是 2026-12-06 的字体作用域设计：分区/模式/文段三条粒度
 共用 font profile（profile id = CLIM family 关键字），已按 P0–P5 落地；同 Q，不改
 roadmap。S 是同日外部评审转出的工程债线，同 Q/R 不改 roadmap；只登记、未开工，
-建议先开 S0（S1 依赖它）。T 是同日 GUI/工程评审转出的视觉系统线，同 Q/R/S 不改
+只做按需探针、不设退出判据；建议先开 S0（S1 依赖它）。T 是同日 GUI/工程评审转出的视觉系统线，同 Q/R/S 不改
 roadmap；只登记、未开工，建议先开 T0（修 `repro-shot`）；启动速度不在本轮
 （作者 2026-12-06 决定）。
 
