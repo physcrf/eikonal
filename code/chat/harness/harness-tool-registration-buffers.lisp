@@ -27,6 +27,44 @@ document form.")
                           (%editor-arg args "buffer")
                           (%editor-session exec)))))
 (%editor-tool
+          "editor-read-file"
+          (format nil "Read a file or buffer for source work: when PATH is ~
+already open, answer the live buffer text (including unsaved edits) with ~
+modified/revision/disk-stale; otherwise read the disk file (only inside the ~
+eikonal checkout or the conversation workspace, at most 8 MiB).  ~
+Line-numbered and windowed like READ, but buffer-aware.  Use this instead of ~
+READ for files you may be editing in the editor.")
+          (list "path"
+                (list "type" "string" "required" t
+                      "description" "File path or buffer name.")
+                "offset"
+                (list "type" "integer" "description" "1-based first line (default 1).")
+                "limit"
+                (list "type" "integer" "description" "Maximum lines (default 2000)."))
+          (lambda (args exec)
+            (multiple-value-bind (offset offset-p) (%platform-arg-value args "offset")
+              (multiple-value-bind (limit limit-p) (%platform-arg-value args "limit")
+                (let* ((workspace (%editor-workspace exec))
+                       (row (%platform-query :read-file
+                                             (list :path (%editor-arg args "path")
+                                                   :workspace (and workspace
+                                                                   (namestring workspace)))
+                                             exec))
+                       (text (or (getf row :text) ""))
+                       (lines (uiop:split-string text :separator '(#\Newline)))
+                       (first (max 0 (1- (or (and offset-p offset) 1))))
+                       (last (min (length lines)
+                                  (+ first (or (and limit-p limit) 2000)))))
+                  (list "text"
+                        (with-output-to-string (out)
+                          (format out "source=~a path=~a~@[ modified~]~@[ revision=~a~]~@[ disk-stale~]~%"
+                                  (getf row :source) (getf row :path)
+                                  (getf row :modified) (getf row :revision)
+                                  (getf row :disk-stale))
+                          (loop for index from first below last
+                                for line = (nth index lines)
+                                do (format out "~6d  ~a~%" (1+ index) line)))))))))
+(%editor-tool
           "editor-edit"
           (format nil "Edit an open buffer or document by position, atomically. ~
 Send expect_revision (from editor-buffers / editor-document) and one or more ~

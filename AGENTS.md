@@ -57,39 +57,52 @@
 
 ## 开发环路（DL1，2026-11-19 起）
 
-**改完先 repl，不重启。** 只有结构改动才值得重启：
+**改完先在 image 里生效，不重启。** 只有结构改动才值得重启。
 
 ```sh
 ./run.sh                           # 默认：自开发回路 = --dev + runtime-dev（21 个平台工具）
 ./run.sh --lite                    # 自开发回路 + runtime-dev-lite（7 个常用工具）
 ./run.sh --dev                     # 显式要求（默认已开，幂等）
 ./run.sh --no-dev                  # 关掉：socket / live 提升 / 运行时写；档回 editor-act
-./dev/repl.sh '(+ 1 2)'            # 在正在跑的 frame 线程里 eval
-./dev/repl.sh --snap /tmp/a.png    # 活窗口截图
-./dev/repl.sh --trace 20           # 最近输入事件 + 焦点迁移
-./dev/repl.sh --load path/to/file.lisp  # 在活 frame 里 load 多定义文件
-./dev/repl.sh --compile path/to/file.lisp  # 编译诊断：warning/定义/可选 --compile-load
-./dev/repl.sh --describe 'frame-chat-anchor'  # 问镜像要文档/类型
-./dev/repl.sh --macroexpand '(when t 1)'      # 看宏展开
-./dev/repl.sh --history                       # 本 session 的 eval 记录
 ```
 
-- 只改函数体 / 命令实现：`./dev/repl.sh` 之后接着改，不用重开窗口；
+主环路在对话里直接调平台工具，不经 socket：
+
+- 改一个顶层 form：先 `lisp-inspect {op:"source-outline"}`（读 name/kind/区间/revision），
+  再 `lisp-source {op:"replace-form", save:true, load:true}`；一次完成 document 事务、
+  落盘、只装回这个 form（不是整文件重跑）。`dry-run t` 只预览；结构改动返回
+  `:restart-required`。要重装整文件用 `lisp-load {op:"load-file" / "compile-load"}`。
+- 跑探针：`lisp-eval {op:"eval", form:"..."}`（worker，纯 Lisp）；
+  碰 buffer/CLIM 用 `lisp-eval {op:"eval", thread:"frame"}`，只做秒级探针：
+  frame 有 10 秒硬上限，到点由看门狗打断，窗口不再被一个 `(sleep 600)` 冻住。
+- 看定义/状态：`lisp-inspect {op:"describe" / "find-definition" / "state"}`，
+  不要先 grep 源码；源码搜索仍用 grep/glob。
+- 看窗口：`editor-act {op:"snapshot"}` 拿 PNG（只能写 state 目录或会话工作区），再
+  `read_image`；不要为截图去 shell `repl.sh`。
+- 读文件：`editor {op:"read-file"}` 打开中的 buffer 优先（带 modified/revision/disk-stale），
+  未打开的磁盘文件只允许 eikonal 仓库或会话工作区，单次上限 8 MiB。
+- 跑纯层套件：`run-test {mode:"image"}`（`eikonal.test` 走记录过的 load-system，
+  返回计数/失败名/有界输出）；只有结构改动、隔离实验和冷回归才
+  `make test` / `make smoke` / `lisp-build`。
+- 多定义文件：`lisp-load {op:"load-file"}`；先编译看 warning 用
+  `lisp-load {op:"compile-file"}`，编译+装载一步用 `lisp-load {op:"compile-load"}`。
+- `dev/repl.sh` 只在外部 shell、镜像半坏、需要 `--trace`/`--ping` 时用；
+  它不是主环路。
+
+其余边界：
+
 - 改宏、包、`eikonal.editor.asd`、类/槽/加载顺序：重启（活镜像里旧定义不会自动换）；
-- `:eval-frame` 跑在 frame 线程，只做**秒级**探针；超过 1 秒的活走
-  `./dev/repl.sh --child '...'` 或 `:eval-live`；改整个文件用 `--load`（默认 60 秒）；
-- 改完一个文件先 `--compile` 看 warning/定义，再 `--load`；别把 warning 当噪音。
-- 不确定符号/宏/定义位置时先问镜像：`--describe` / `--apropos` / `--macroexpand` /
-  `--find-definition` / `--disassemble`；
-- 改源码的一个顶层 form：先 `lisp-inspect {op:"source-outline"}`（path/缓冲区，读 name/kind/
-  区间/revision），再 `lisp-source {op:"replace-form"}`；必须带 outline 的 revision，
-  `dry-run t` 只预览。替换走一个 document 事务、一个 undo 组；未打开的文件先打开，
-  不直接写盘。
+- `:eval-frame` 跑在 frame 线程，只做**秒级**探针，硬上限 10 秒；超过 1 秒的活走
+  `lisp-eval {op:"eval", thread:"worker"}` 的长任务或 `dev/repl.sh --child`；
+- 改完一个文件先 `lisp-load {op:"compile-file"}` 看 warning/定义，再
+  `lisp-load {op:"load-file"}`；别把 warning 当噪音；
+- 不确定符号/宏/定义位置时先问镜像：`lisp-inspect {op:"describe" / "apropos" /
+  "macroexpand" / "find-definition" / "disassemble"}`；
 - `--session`（默认 `default`）会记住上次的 package 与 eval 历史；`--json` 给脚本
   消费，`--restart NAME` 在 form 报错时调用指定 restart；
 - **主环路在镜像内**：agent 的 `lisp-eval` / `lisp-load` / `lisp-inspect` /
-  `lisp-disassemble` 直接走 `platform-query`，不经过 socket；
-  `dev/repl.sh` 只服务外部 shell、探针和镜像半坏时的抢救。
+  `lisp-source` 直接走 `platform-query`，不经过 socket；`dev/repl.sh` 只服务
+  外部 shell、探针和镜像半坏时的抢救。
 - agent 的 `lisp-eval`（eval/batch op）默认走**当前对话的 eval session**：
   `(in-package ...)` 保留到同对话的下一次调用；`lisp-session` / `lisp-transcript`
   可查，`lisp-source {op:"session-reset"}` 清 package/history（不是 image 回滚：定义、已加载系统、

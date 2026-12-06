@@ -125,6 +125,17 @@
 它同时更新基础字号与默认 text style，等价于启动时设 `EIKONAL_FONT_SIZE=20`。
 运行时调好字号后，`M-x save-font-size` 会把当前字号追加进同一份初始化文件。
 
+正文字体族与聊天字体族也能在同一份 config 里分开换（fontconfig 族名；族里没有汉字
+时中文仍走逐字回退）：
+
+```lisp
+(eikonal.editor.base:set-body-font-family "JetBrains Mono")
+(eikonal.editor.base:set-chat-font-family "Iosevka Term")
+```
+
+两者都只在造 frame 之前调用；`NIL` 回到默认（正文 Noto Sans Mono CJK SC，聊天跟随
+正文）。
+
 | `save-buffer` | `com-save-buffer` / `com-document-editor-save` | `C-x C-s`（M-x 省略 `:buffer` 时按主编辑区 session 分派；普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |
 | `chat-transcript-buffer` / `new-chat` / `chat-interrupt` … | `com-chat-*` | `C-c C-t` / `C-x n` / `C-c C-c` |

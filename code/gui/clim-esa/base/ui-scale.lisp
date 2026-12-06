@@ -267,6 +267,28 @@ step before (21 px / 1280x1040), 1.0 the literal 26 px / 1600x1300.")
 (defparameter *default-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
 
+(defparameter *chat-text-style* *default-text-style*
+  "聊天框（输入框、对话区、实时窗格）的文本样式；默认随正文。
+SET-CHAT-FONT-FAMILY 可以把它单独指到 :CHAT 族。")
+
+(defun %chat-font-installed-p ()
+  (and (assoc '(:chat :roman) eikonal.clim.truetype:*freetype-families/faces*
+              :test #'equal)
+       t))
+
+(defun set-chat-font-family (family)
+  "把聊天框换成 fontconfig 族名 FAMILY（如 “JetBrains Mono”），文档正文不变。
+
+在用户初始化文件里、造 frame 之前调用。返回装上的 face 数；FAMILY 为 NIL 或一个
+face 都找不到时聊天框跟着正文走。"
+  (setf *chat-font-family* family)
+  (let ((count (install-chat-font)))
+    (setf *chat-text-style*
+          (if (and family (plusp count) (%chat-font-installed-p))
+              (eikonal.clim:make-text-style :chat :roman *font-size*)
+              *default-text-style*))
+    count))
+
 (defun set-initial-font-size (size)
   "在用户初始化文件里设基础正文字号；SIZE 必须是 8–200 的整数。
 
@@ -276,7 +298,11 @@ document surface 和 C-0 都用这个字号。返回 SIZE。"
   (setf +base-font-size+ size
         *font-size* size
         *default-text-style*
-        (eikonal.clim:make-text-style :fix :roman size))
+        (eikonal.clim:make-text-style :fix :roman size)
+        *chat-text-style*
+        (if (%chat-font-installed-p)
+            (eikonal.clim:make-text-style :chat :roman size)
+            *default-text-style*))
   size)
 
 ;;; ---------------------------------------------------------------------------

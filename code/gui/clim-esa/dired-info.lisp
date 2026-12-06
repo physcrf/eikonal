@@ -302,7 +302,7 @@
   "摘要面板挂上/摘掉之后按窗口尺寸重排一次。"
   ;; **先让布局跑完再手工摆**：SYNC 会挂起一次 allocate，VRACK 的 allocate 按它自己的
   ;; 顺序重摆孩子（和 PLACE-WINDOWS 的口径不同）。RELAYOUT-FRAME 的顺序是
-  ;; SYNC → LAYOUT → PLACE，最后的变换才是我们算的；顺序反过来时面包屑会被 rack
+  ;; SYNC → LAYOUT → PLACE，最后的变换才是我们算的；顺序反过来时摘要窗格会被 rack
   ;; 盖住（关闭 dired 页后必现）。
   (relayout-frame frame :refresh-panes nil)
   (eikonal.clim:redisplay-frame-panes frame :force-p t))

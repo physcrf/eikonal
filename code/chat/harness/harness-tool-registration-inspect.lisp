@@ -53,6 +53,24 @@ closure | check. Returns bounded plists with path/line, never file bodies.")
                           (concatenate 'string (subseq text 0 8000) "…")
                           text))))))
 (%editor-tool
+          "lisp-stale"
+          "List files whose loaded definitions may be older than the disk: the ~
+file was loaded into this image, then its mtime changed.  Empty means no ~
+tracked file has changed since load.  Use it before trusting a live probe ~
+after editing a file; restart clears the table."
+          eikonal.harness.util.json:+empty-object+
+          (lambda (args exec)
+            (declare (ignore args))
+            (let ((row (%platform-query :lisp-stale '() exec)))
+              (list "text"
+                    (if (null row)
+                        "没有过期文件。~%"
+                        (with-output-to-string (out)
+                          (dolist (entry row)
+                            (format out "~a  ~a~@[（磁盘已删）~]~%"
+                                    (getf entry :status) (getf entry :file)
+                                    (eq (getf entry :status) :missing)))))))))
+(%editor-tool
           "lisp-build"
           (format nil "Compile an eikonal system in a one-shot SBCL subprocess (cold ~
 build); never compiles in this image. Load it afterwards with lisp-load {op:\"load-system\"} ~
@@ -116,6 +134,28 @@ git head, source hash, stale flag and live image generation."
                         (format out "~a~%" (if (getf row :stale) "stale" "fresh"))
                         (prin1 row out)))))))
 (%editor-tool
+          "editor-snapshot"
+          "Capture the live Eikonal frame to a PNG and return its path and ~
+dimensions.  This reads the last painted CLIM mirror in this image (no OS ~
+screenshot, no socket); call read_image on the path to see it.  Use it after ~
+UI edits, or when the answer depends on what the window actually shows.  The ~
+output path must be inside the chat state dir or the conversation workspace."
+          (list "path"
+                (list "type" "string"
+                      "description" "PNG output path (default: state dir)."))
+          (lambda (args exec)
+            (let* ((workspace (%editor-workspace exec))
+                   (path (%editor-arg args "path"))
+                   (row (%platform-query :screenshot
+                                         (list :path (and (plusp (length path)) path)
+                                               :format :png
+                                               :workspace (and workspace
+                                                               (namestring workspace)))
+                                         exec)))
+              (list "text"
+                    (format nil "已截图：~a（~ax~a）~%用 read_image 打开这个路径。"
+                            (getf row :path) (getf row :width) (getf row :height))))))
+(%editor-tool
           "inspect"
           "Inspect a live editor object without changing it: a buffer, one of ~
 its decorations (by index), or a chat message (by index).  Returns type, ~
@@ -173,30 +213,51 @@ printed, condition.  Disabled writes leave the list unchanged."
                           (prin1 row out))))))))
 (%editor-tool
           "run-test"
-          "Run a FiveAM suite from an eikonal test system in a child SBCL. ~
-Returns tests, failures, failed names, duration and log path."
-          (list "system"
-                (list "type" "string" "required" t
-                      "description" "Test system, e.g. eikonal.document/tests.")
+          "Run an eikonal FiveAM/test suite. MODE child (default) spawns a ~
+fresh SBCL and returns structured tests/failures; MODE image loads ~
+EIKONAL.TEST through the recorded image-load path and runs EIKONAL.TEST:RUN-ALL ~
+in this image (the pure-layer make-test equivalent, no cold process); it ~
+returns counts, failed names and a bounded output, never the 382 passing ~
+lines. Use image for fast iteration; use child for UI/offscreen isolation or ~
+when the image is suspect."
+          (list "mode"
+                (list "type" "string"
+                      "description" "child (default) or image."
+                      "enum" (vector "child" "image"))
+                "system"
+                (list "type" "string"
+                      "description" "Test system, e.g. eikonal.document/tests (child mode).")
                 "suite"
-                (list "type" "string" "required" t
-                      "description" "FiveAM suite name, e.g. DOCUMENT.")
+                (list "type" "string"
+                      "description" "FiveAM suite name, e.g. DOCUMENT (child mode).")
                 "package"
                 (list "type" "string"
                       "description" "Suite package (optional; default keyword suite).")
                 "timeout"
                 (list "type" "integer"
-                      "description" "Seconds before the child is killed (default 120)."))
+                      "description" "Seconds before the run is stopped (default 120)."))
           (lambda (args exec)
             (multiple-value-bind (timeout present)
                 (%platform-arg-value args "timeout")
-              (let ((row (%platform-query
-                          :run-test
-                          (list :system (%editor-arg args "system")
-                                :suite (%editor-arg args "suite")
-                                :package (%editor-arg args "package")
-                                :timeout (and present timeout))
-                          exec)))
+              (let* ((mode-name (%editor-arg args "mode"))
+                     (mode (if (string-equal mode-name "image") :image :child))
+                     (row (if (eq mode :image)
+                              (%platform-query
+                               :run-test-image
+                               (list :timeout (or (and present timeout) 120))
+                               exec)
+                              (let ((system (%editor-arg args "system"))
+                                    (suite (%editor-arg args "suite")))
+                                (when (or (zerop (length system))
+                                          (zerop (length suite)))
+                                  (error "child mode needs :system and :suite"))
+                                (%platform-query
+                                 :run-test
+                                 (list :system system
+                                       :suite suite
+                                       :package (%editor-arg args "package")
+                                       :timeout (and present timeout))
+                                 exec)))))
                 (list "text"
                       (with-output-to-string (out)
                         (let ((*print-circle* t)

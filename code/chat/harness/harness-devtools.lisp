@@ -28,14 +28,14 @@
 (defun register-devtools (ctx)
   "Register the in-image compile/introspection tools on CTX.
 
-Read-only: COMPILE-FILE never loads here; loading stays behind the gated
-LISP-LOAD-FILE / LISP-LOAD-SYSTEM tools."
-  (when (chat:editor-bridge-active-p)
-    (let ((registry (eikonal.harness.native.host:context-get
-                     ctx eikonal.harness.native.tools:+tool-runtime-service-name+
-                     :strict nil)))
-      (when registry
-        (list
+COMPILE-FILE never loads; loading stays behind the gated LISP-LOAD-FILE /
+LISP-LOAD-SYSTEM tools.  LISP-COMPILE-LOAD is the explicit exception: it
+compiles first and only loads the fasl when compilation succeeds."
+  (let ((registry (eikonal.harness.native.host:context-get
+                   ctx eikonal.harness.native.tools:+tool-runtime-service-name+
+                   :strict nil)))
+    (when registry
+      (list
          (%editor-tool
           "lisp-compile-file"
           "Compile one eikonal .lisp file in this image and return compiler ~
@@ -52,6 +52,27 @@ lisp-load-file for definition-only files, or restart for structural changes."
             (list "text"
                   (%compile-file-text
                    (%platform-query :lisp-compile-file
+                                    (list :file (%editor-arg args "file")
+                                          :package (%editor-arg args "package"))
+                                    exec)))))
+         (%editor-tool
+          "lisp-compile-load"
+          "Compile one eikonal .lisp file in this image and, only when the ~
+compile succeeds, load the fasl.  Returns compiler warnings and top-level ~
+definitions.  The top-level operator whitelist is checked before compile-time ~
+EVAL-WHEN runs, so a class/structure/eval-when file is refused instead of ~
+half-loaded; use lisp-load-file for definition-only loading if you do not want ~
+the fasl step."
+          (list "file"
+                (list "type" "string" "required" t
+                      "description" "Path to a .lisp file.")
+                "package"
+                (list "type" "string"
+                      "description" "Package for reading (default live package)."))
+          (lambda (args exec)
+            (list "text"
+                  (%compile-file-text
+                   (%platform-query :lisp-compile-load
                                     (list :file (%editor-arg args "file")
                                           :package (%editor-arg args "package"))
                                     exec)))))
@@ -121,7 +142,7 @@ or variable."
                                               exec)))
                     (if (eq (getf row :status) :ok)
                         (getf row :text)
-                        (format nil "failed: ~a" (getf row :error))))))))))))
+                        (format nil "failed: ~a" (getf row :error)))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; lisp-inspect：16 个只读镜像工具合成一个（2026-12-05 工具面收口试点）
@@ -150,6 +171,7 @@ or variable."
     ("session" . "lisp-session")
     ("transcript" . "lisp-transcript")
     ("checkpoint" . "lisp-checkpoint")
+    ("stale" . "lisp-stale")
     ("source-outline" . "lisp-source-outline")
     ("source-form" . "lisp-source-form"))
   "lisp-inspect 的 op → 被合并工具名。顺序即 schema 里的 enum 顺序。")
@@ -190,6 +212,7 @@ or variable."
 (defparameter +editor-read-ops+
   '(("buffers" . "editor-buffers")
     ("read" . "editor-read")
+    ("read-file" . "editor-read-file")
     ("commands" . "editor-commands")
     ("command" . "editor-command")
     ("where-is" . "editor-where-is")
@@ -199,13 +222,16 @@ or variable."
     ("node-at-point" . "editor-node-at-point")
     ("document" . "editor-document")
     ("page" . "editor-page"))
-  "editor（只读）的 op → 原工具名。")
+  "editor（只读）的 op → 原工具名。SNAPSHOT 写文件，归 editor-act。")
 
 (defparameter +editor-act-ops+
   '(("edit" . "editor-edit")
     ("call-command" . "editor-call-command")
     ("undo" . "editor-undo")
-    ("redo" . "editor-redo"))
+    ("redo" . "editor-redo")
+    ;; A PNG on disk is a write; it does not belong in :editor-read.  The path
+    ;; is still bounded to the state dir or the conversation workspace.
+    ("snapshot" . "editor-snapshot"))
   "editor-act 的 op → 原工具名。写工具单独一个入口，保持审批面。")
 
 (defparameter +editor-read-parameter-spec+
@@ -221,7 +247,9 @@ or variable."
         "limit" (list "type" "integer" "description" "Max nodes when full (document).")
         "pdf" (list "type" "string" "description" "PDF path (page).")
         "page" (list "type" "integer" "description" "PDF page number, 1-based (page).")
-        "dpi" (list "type" "integer" "description" "Render DPI (page)."))
+        "dpi" (list "type" "integer" "description" "Render DPI (page).")
+        "path" (list "type" "string" "description" "File/buffer path (read-file).")
+        "offset" (list "type" "integer" "description" "1-based first line (read-file)."))
   "editor 的联合参数；只要求 op。")
 
 (defparameter +editor-act-parameter-spec+
@@ -236,7 +264,9 @@ or variable."
                     "items" (list "type" "object" "additionalProperties" t))
         "name" (list "type" "string" "description" "Command name (call-command).")
         "argument" (list "type" "string" "description" "Optional single argument (call-command).")
-        "recovery" (list "type" "string" "description" "Restart name (call-command)."))
+        "recovery" (list "type" "string" "description" "Restart name (call-command).")
+        "path" (list "type" "string"
+                     "description" "PNG output path (snapshot); state dir or workspace."))
   "editor-act 的联合参数；只要求 op。")
 
 (defun %merged-tool-definition (name description parameters ops definitions
@@ -244,8 +274,8 @@ or variable."
   "Build a dispatcher tool NAME over OPS (op . tool-name) from DEFINITIONS.
 
 DEFAULT-OP fills in an absent (or blank) OP.  lisp-eval uses it so the common
-one-form call works without spelling `op:"eval"` (2026-12-05: a window turn lost
-a call to "missing required property op").  The target tool's own EXECUTE runs
+one-form call works without spelling `op:\"eval\"` (2026-12-05: a window turn
+lost a call to \"missing required property op\").  The target tool's own EXECUTE runs
 with the same JSON arguments (extra keys such as OP are ignored by its reader),
 so rendering, required-argument checks and failure text stay exactly those of
 the merged tool."
@@ -278,12 +308,14 @@ the merged tool."
 (defparameter +lisp-load-ops+
   '(("compile" . "lisp-compile")
     ("compile-file" . "lisp-compile-file")
+    ("compile-load" . "lisp-compile-load")
     ("load-file" . "lisp-load-file")
     ("load-system" . "lisp-load-system"))
   "lisp-load 的 op → 原工具名。")
 
 (defparameter +lisp-source-ops+
   '(("replace-form" . "lisp-source-replace-form")
+    ("write-file" . "lisp-source-write-file")
     ("session-reset" . "lisp-session-reset")
     ("session-replay" . "lisp-session-replay"))
   "lisp-source 的 op → 原工具名。")
@@ -298,7 +330,11 @@ the merged tool."
                       "items" (list "type" "string"))
         "package" (list "type" "string" "description" "Package (default CL-USER).")
         "restart" (list "type" "string" "description" "Restart name on first error (eval).")
-        "timeout" (list "type" "integer" "description" "Seconds per form (batch, default 15)."))
+        "thread" (list "type" "string"
+                       "description" "worker (default, pure Lisp) or frame (buffers/CLIM; capped at 10s and interrupted)."
+                       "enum" (vector "worker" "frame"))
+        "timeout" (list "type" "integer"
+                        "description" "Seconds before the eval is interrupted (default 15)."))
   "lisp-eval 的联合参数；op 省略（或空串）时按 eval。")
 
 (defparameter +lisp-load-parameter-spec+
@@ -309,13 +345,16 @@ the merged tool."
         "form" (list "type" "string" "description" "Definition form (compile).")
         "file" (list "type" "string" "description" "Path to a .lisp file (compile-file, load-file).")
         "system" (list "type" "string" "description" "ASDF system name (load-system).")
-        "package" (list "type" "string" "description" "Package for reading (compile, compile-file)."))
+        "package" (list "type" "string" "description" "Package for reading (compile, compile-file).")
+        "thread" (list "type" "string"
+                       "description" "worker (default) or frame (load-file with CLIM/UI definitions)."
+                       "enum" (vector "worker" "frame")))
   "lisp-load 的联合参数；只要求 op。")
 
 (defparameter +lisp-source-parameter-spec+
   (list "op"
         (list "type" "string" "required" t
-              "description" "replace-form (one transaction), session-reset, or session-replay."
+              "description" "replace-form (one form), write-file (whole file), session-reset, or session-replay."
               "enum" (coerce (mapcar #'car +lisp-source-ops+) 'vector))
         "path" (list "type" "string" "description" "Source file or buffer (replace-form).")
         "new-text" (list "type" "string" "description" "Replacement form text (replace-form).")
@@ -325,22 +364,29 @@ the merged tool."
         "dry-run" (list "type" "boolean" "description" "Preview only (replace-form, session-replay).")
         "limit" (list "type" "integer" "description" "Entries to replay, max 20 (session-replay).")
         "since" (list "type" "integer" "description" "Only entries at/after this universal time (session-replay).")
-        "continue-on-error" (list "type" "boolean" "description" "Keep going after a failure (session-replay)."))
+        "continue-on-error" (list "type" "boolean" "description" "Keep going after a failure (session-replay).")
+        "save" (list "type" "boolean"
+                     "description" "Save the edited buffer to disk (replace-form).")
+        "load" (list "type" "boolean"
+                     "description" "Load the saved file into this image; implies save (replace-form)."))
   "lisp-source 的联合参数；只要求 op。")
 
 (defun %lisp-eval-definition (definitions)
   (%merged-tool-definition
    "lisp-eval"
    "Evaluate one form or a batch of 1-20 forms in this image (auto-approved;
-deployment gate EIKONAL_AGENT_RUNTIME_WRITE). op: eval(form,restart,package) or
-batch(forms,package,timeout); op may be omitted for a single form."
+deployment gate EIKONAL_AGENT_RUNTIME_WRITE). op: eval(form,restart,package,
+thread,timeout) or batch(forms,package,timeout); op may be omitted for a single
+form. thread=frame is for second-level buffer/CLIM probes; worker (default) is
+pure Lisp.  frame is capped at 10s and the form is interrupted at the cap."
    +lisp-eval-parameter-spec+ +lisp-eval-ops+ definitions :default-op "eval"))
 
 (defun %lisp-load-definition (definitions)
   (%merged-tool-definition
    "lisp-load"
    "Compile or load Lisp into this image. op: compile(form) asks first;
-compile-file(file,package) compiles without loading; load-file(file) and
+compile-file(file,package) compiles without loading; compile-load(file,package)
+compiles and only loads the fasl when compilation succeeds; load-file(file) and
 load-system(system) load definitions only. Structural changes still need a restart."
    +lisp-load-parameter-spec+ +lisp-load-ops+ definitions))
 
@@ -348,24 +394,30 @@ load-system(system) load definitions only. Structural changes still need a resta
   (%merged-tool-definition
    "lisp-source"
    "Edit or replay source in this conversation. op: replace-form(path,new-text,index|name,
-revision,dry-run) replaces one top-level form through the editor's undo; session-reset()
-clears package/history; session-replay(limit,since,dry-run,continue-on-error) re-runs
-successful transcript entries."
+revision,dry-run,save,load) replaces one top-level form; write-file(path,text,revision,
+dry-run,save,load) replaces the whole buffer/file; both go through the editor's
+transaction and can save+load into the image. session-reset() clears package/history;
+session-replay(limit,since,dry-run,continue-on-error) re-runs successful transcript entries."
    +lisp-source-parameter-spec+ +lisp-source-ops+ definitions))
 
 (defun %editor-read-definition (definitions)
   (%merged-tool-definition
    "editor" "Read-only editor state in one call. op selects the query: buffers(filter),
-read(buffer), commands(filter), command(name), where-is(sequence), modes(), mode(),
-selection(), node-at-point(), document(full,limit), page(pdf,page,dpi)."
+read(buffer), read-file(path,offset,limit), commands(filter), command(name),
+where-is(sequence), modes(), mode(), selection(), node-at-point(),
+document(full,limit), page(pdf,page,dpi). read-file reads the open buffer
+(including unsaved edits) when possible, otherwise the disk file (only inside
+the checkout or the conversation workspace)."
    +editor-read-parameter-spec+ +editor-read-ops+ definitions))
 
 (defun %editor-act-definition (definitions)
   (%merged-tool-definition
-   "editor-act" "Edit the current page/buffer or run an agent-callable command. op:
-edit(buffer,expect_revision,ops), call-command(name,argument,recovery), undo(), redo().
-Each call is one document transaction/undo group; call-command is gated by the
-command's own approval metadata."
+   "editor-act" "Edit the current page/buffer, run an agent-callable command, or
+capture the window. op: edit(buffer,expect_revision,ops), call-command(name,argument,
+recovery), undo(), redo(), snapshot(path). Each edit call is one document
+transaction/undo group; call-command is gated by the command's own approval
+metadata. snapshot writes a PNG under the state dir or the conversation
+workspace."
    +editor-act-parameter-spec+ +editor-act-ops+ definitions))
 
 (defun %lisp-inspect-definition (definitions)
@@ -376,7 +428,7 @@ command's own approval metadata."
 describe(name,package), apropos(pattern,package,limit), find-definition(name,package),
 methods(name,package), slots(name,package), who-references(name,package), state(),
 system(system), image-status(), inspect(target,kind), debug-report(), session(session),
-transcript(session), checkpoint(), source-outline(path), source-form(path,index|name).
+transcript(session), checkpoint(), stale(), source-outline(path), source-form(path,index|name).
 Use this instead of reading source when the answer is live image state; it is
 read-only and needs no approval."
    +lisp-inspect-parameter-spec+ +lisp-inspect-ops+ definitions))
@@ -410,22 +462,24 @@ pinned by `check-action-space`."
                                  (mapcar #'cdr +lisp-load-ops+)
                                  (mapcar #'cdr +lisp-source-ops+)
                                  +lisp-inspect-merged-tools+))
-                 (definitions (if (chat:editor-bridge-active-p)
-                                  (cons (%editor-read-definition definitions)
-                                        (cons (%editor-act-definition definitions)
-                                              (cons (%lisp-inspect-definition definitions)
-                                                    (cons (%lisp-eval-definition definitions)
-                                                          (cons (%lisp-load-definition definitions)
-                                                                (cons (%lisp-source-definition definitions)
-                                                                      (remove-if
-                                                                       (lambda (definition)
-                                                                         (member (nth-value
-                                                                                  0 (eikonal.harness.util.json:json-object-field
-                                                                                     definition "name"))
-                                                                                 merged
-                                                                                 :test #'equal))
-                                                                       definitions)))))))
-                                  definitions)))
+                 (definitions
+                   (append
+                    ;; Buffer/editor tools need the bridge; image tools do not.
+                    (when (chat:editor-bridge-active-p)
+                      (list (%editor-read-definition definitions)
+                            (%editor-act-definition definitions)))
+                    (list (%lisp-inspect-definition definitions)
+                          (%lisp-eval-definition definitions)
+                          (%lisp-load-definition definitions)
+                          (%lisp-source-definition definitions))
+                    (remove-if
+                     (lambda (definition)
+                       (member (nth-value
+                                0 (eikonal.harness.util.json:json-object-field
+                                   definition "name"))
+                               merged
+                               :test #'equal))
+                     definitions))))
             (dolist (definition definitions)
               ;; 定义是按线格式的字符串键存的；GETF 用 EQ 比较字符串，拿不到名字，
               ;; 所以走 wire-object 读取器（与工具注册表自己读名字用的是同一个）。
@@ -440,10 +494,10 @@ pinned by `check-action-space`."
                   (error (condition)
                     (warn "编辑器工具 ~a 没注册上（模式表里不会 deny 这个名字）：~a"
                           name condition))))))
-          (when (chat:editor-bridge-active-p)
-            ;; 注册符号而不是函数对象：钩子存的是回调本身，重新 --load 只换符号的
-            ;; 函数定义；传 #'%EDITOR-COMMAND-GATE 会让活树一直调用旧对象。
-            (eikonal.harness.native.host:context-on ctx 'tools/pre-execute '%editor-command-gate :prepend t)))
+          ;; 注册符号而不是函数对象：钩子存的是回调本身，重新 --load 只换符号的
+          ;; 函数定义；传 #'%EDITOR-COMMAND-GATE 会让活树一直调用旧对象。
+          ;; Headless image writes still need the same pre-execute gate.
+          (eikonal.harness.native.host:context-on ctx 'tools/pre-execute '%editor-command-gate :prepend t))
       (error (condition)
         (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
     (nreverse registered)))

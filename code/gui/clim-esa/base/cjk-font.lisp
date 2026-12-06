@@ -45,32 +45,108 @@ Bold 是 /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc 里的脸 7。")
 
 (defparameter *body-fallback-font-pathname*
   #p"/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
-  "正文里 Noto Mono 没有的字由谁画：zpb-ttf 的 DejaVu Sans Mono。面板那几个单字符
+  "正文里主字体没有的字由谁画：zpb-ttf 的 DejaVu Sans Mono。面板那几个单字符
 图标（⚛ ⌕ ❯ ✎ ✦）与 emoji 都不在 Noto Sans CJK 里，换字体前它们在 DejaVu 里；
 这条退回让它们照旧画得出来（见 clim 的 freetype-font.lisp）。")
 
-(defun install-body-font ()
-  "把正文的 :FIX :ROMAN / :BOLD 指到 Noto Sans Mono CJK SC，并装好它的缺字退回。
+(defparameter *body-font-family* nil
+  "非 NIL 时，正文 :FIX 的四个 face 都用这个 fontconfig 族名（fc-match 查询串），
+不再用上面的 Noto .ttc。写进 ~/.eikonal.d/config.lisp 再调 SET-BODY-FONT-FAMILY，
+例如 “JetBrains Mono”。中文仍走 CJK 逐字退回，所以族里不必含汉字。")
 
-两个 .ttc 都在才换；缺一份就那一份不换（照旧 zpb-ttf 的 DejaVu）。缺字退回那份
-是 zpb-ttf 的 .ttf，文件不在就不装（Noto 没有的字画成 .notdef 空框，与从前一样）。"
-  (let ((regular (and (probe-file (car *body-font-source*)) *body-font-source*))
-        (bold (and (probe-file (car *body-bold-font-source*)) *body-bold-font-source*)))
-    (when regular
-      (pushnew (cons '(:fix :roman)
-                     (list :path (car regular) :index (cdr regular)))
-               eikonal.clim.truetype:*freetype-families/faces*
-               :test #'equal :key #'car))
-    (let ((bold-source (or bold regular)))
-      (when bold-source
-        (pushnew (cons '(:fix :bold)
-                       (list :path (car bold-source) :index (cdr bold-source)))
-                 eikonal.clim.truetype:*freetype-families/faces*
-                 :test #'equal :key #'car)))
+(defun %register-body-face (key path &optional (index 0))
+  "把 KEY 换成 PATH（集合内 INDEX），已有条目就地替换而不是再 push 一条。"
+  (let ((entry (assoc key eikonal.clim.truetype:*freetype-families/faces*
+                      :test #'equal)))
+    (if entry
+        (setf (cdr entry) (list :path path :index index))
+        (push (cons key (list :path path :index index))
+              eikonal.clim.truetype:*freetype-families/faces*))))
+
+(defun %unregister-body-face (key)
+  "去掉 KEY 的 FreeType 映射，让 :FIX 斜体回到 zpb-ttf 的 DejaVu。"
+  (setf eikonal.clim.truetype:*freetype-families/faces*
+        (remove key eikonal.clim.truetype:*freetype-families/faces*
+                :key #'car :test #'equal)))
+
+(defun %install-font-family (family-key family)
+  "按 FAMILY 解析 FAMILY-KEY 的四个 face；返回装上了几个（0 表示一个都没找到）。
+
+粗斜体在 CLIM 里有 :BOLD-ITALIC、(:BOLD :ITALIC)、(:ITALIC :BOLD) 三种写法（见
+clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其中一种会掉回 DejaVu。"
+  (let ((count 0)
+        (seen '())
+        (bold-italic (format nil "~a:style=Bold Italic" family)))
+    (dolist (pair (list (cons (list family-key :roman) family)
+                        (cons (list family-key :bold)
+                              (format nil "~a:weight=bold" family))
+                        (cons (list family-key :italic)
+                              (format nil "~a:style=Italic" family))
+                        (cons (list family-key :bold-italic) bold-italic)
+                        (cons (list family-key '(:bold :italic)) bold-italic)
+                        (cons (list family-key '(:italic :bold)) bold-italic)))
+      (let ((path (ignore-errors
+                   (eikonal.clim.truetype:find-fontconfig-font (cdr pair)))))
+        (when (and path (probe-file path))
+          (%register-body-face (car pair) path 0)
+          (unless (member path seen :test #'equal)
+            (push path seen)
+            (incf count)))))
+    count))
+
+(defun %uninstall-font-family (family-key)
+  "去掉 FAMILY-KEY 的全部 FreeType 映射，让该族回到 zpb-ttf/默认映射。"
+  (dolist (face '(:roman :bold :italic :bold-italic
+                  (:bold :italic) (:italic :bold)))
+    (%unregister-body-face (list family-key face))))
+
+(defun install-body-font ()
+  "装正文 :FIX :ROMAN/:BOLD（有 *BODY-FONT-FAMILY* 时还有斜体/粗斜体）。
+
+没设 *BODY-FONT-FAMILY* 时沿用 Noto Sans Mono CJK SC 的 .ttc 规则：两个文件都在
+才换，缺一份就那一份不换（照旧 zpb-ttf 的 DejaVu）。设了族名则用 fc-match 解析；
+一个 face 都找不到时退回 Noto 规则，不会把正文留成无字体。缺字退回始终是 zpb-ttf
+的那份 .ttf，文件不在就不装（主字体没有的字画成 .notdef 空框，与从前一样）。"
+  (let ((family-count (and *body-font-family*
+                           (%install-font-family :fix *body-font-family*))))
+    (unless (and family-count (plusp family-count))
+      ;; 从某个族换回默认时，斜体也要回到 zpb-ttf 的 DejaVu，不能留着上一族的。
+      (dolist (key '((:fix :italic) (:fix :bold-italic)
+                     (:fix (:bold :italic)) (:fix (:italic :bold))))
+        (%unregister-body-face key))
+      (let ((regular (and (probe-file (car *body-font-source*)) *body-font-source*))
+            (bold (and (probe-file (car *body-bold-font-source*)) *body-bold-font-source*)))
+        (when regular
+          (%register-body-face '(:fix :roman) (car regular) (cdr regular)))
+        (let ((bold-source (or bold regular)))
+          (when bold-source
+            (%register-body-face '(:fix :bold) (car bold-source) (cdr bold-source))))
+        (setf family-count (if regular 2 0))))
     (setf eikonal.clim.truetype:*truetype-fallback-font-pathname*
           (and (probe-file *body-fallback-font-pathname*)
                *body-fallback-font-pathname*))
-    (not (null regular))))
+    family-count))
+
+(defun set-body-font-family (family)
+  "把正文换成 fontconfig 族名 FAMILY（如 “JetBrains Mono”），并立即重装 face。
+
+在用户初始化文件里、造 frame 之前调用（见 ~/.eikonal.d/config.lisp）。返回装上的
+face 数；FAMILY 为 NIL 时回到默认的 Noto/DejaVu 规则。"
+  (setf *body-font-family* family)
+  (install-body-font))
+
+(defparameter *chat-font-family* nil
+  "非 NIL 时聊天框 :CHAT 的四个 face 都用这个 fontconfig 族名；文档正文 :FIX 不受影响。
+由 SET-CHAT-FONT-FAMILY 设置（见 BASE/UI-SCALE.LISP）。")
+
+(defun install-chat-font ()
+  "装聊天框 :CHAT 的四个 face；没设 *CHAT-FONT-FAMILY* 或一个都没找到时清掉映射。
+返回装上的 face 数。"
+  (let ((count (and *chat-font-family*
+                    (%install-font-family :chat *chat-font-family*))))
+    (unless (and count (plusp count))
+      (%uninstall-font-family :chat))
+    count))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 其余 zpb-ttf 主字体（斜体、:SERIF / :SANS-SERIF）的汉字退回

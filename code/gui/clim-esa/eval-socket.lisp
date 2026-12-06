@@ -171,24 +171,66 @@ replaced while this thread is copying, so the socket never reads it directly."
             (write-byte (ldb (byte 8 0) pixel) out)))))
     path))
 
-(defun default-screenshot-path ()
-  (merge-pathnames (format nil "screenshot-~d.ppm" (get-universal-time))
+(defun default-screenshot-path (&optional (format *screenshot-format*))
+  (merge-pathnames (format nil "screenshot-~d.~(~a~)"
+                           (get-universal-time) format)
                    (eikonal.chat:chat-state-directory)))
 
-(defun frame-screenshot (frame &key path)
-  "Capture FRAME and write a PPM; answer (:PATH :WIDTH :HEIGHT :FORMAT).
+(defun write-mirror-png (snapshot path)
+  "Write SNAPSHOT as a PNG at PATH.
+
+The frame mirror stores 32-bit pixels; zpng wants a row-major RGBA octet vector.
+ZPNG is an EIKONAL.EDITOR/RUNTIME dependency now, so a new image has it before
+the first screenshot; the ASDF fallback stays for an older live image that is
+reloading this file in place."
+  (unless (find-package :zpng)
+    (handler-case (asdf:load-system "zpng")
+      (error (condition)
+        (error "截图需要 zpng，ASDF 加载失败：~a" condition))))
+  (ensure-directories-exist path)
+  (let* ((width (getf snapshot :width))
+         (height (getf snapshot :height))
+         (pixels (getf snapshot :pixels))
+         (bytes (make-array (* width height 4)
+                            :element-type '(unsigned-byte 8))))
+    (dotimes (y height)
+      (dotimes (x width)
+        (let* ((pixel (aref pixels y x))
+               (offset (* 4 (+ (* y width) x))))
+          (setf (aref bytes offset) (ldb (byte 8 16) pixel)
+                (aref bytes (1+ offset)) (ldb (byte 8 8) pixel)
+                (aref bytes (+ offset 2)) (ldb (byte 8 0) pixel)
+                (aref bytes (+ offset 3)) 255))))
+    (let ((png-class (find-symbol "PNG" :zpng))
+          (write-png (find-symbol "WRITE-PNG" :zpng)))
+      (unless (and png-class write-png)
+        (error "zpng loaded but PNG/WRITE-PNG are missing"))
+      (funcall write-png
+               (make-instance png-class
+                              :width width :height height
+                              :color-type :truecolor-alpha
+                              :image-data bytes)
+               path)))
+  path)
+
+(defun frame-screenshot (frame &key path (format *screenshot-format*))
+  "Capture FRAME and write it as FORMAT (:PNG or :PPM).
 
 The copy happens on the frame thread (pixels are not safe to touch from the
-socket thread); the file write happens afterwards on the caller."
-  (let* ((path (uiop:ensure-pathname (or path (default-screenshot-path))))
+socket thread); the file write happens afterwards on the caller.  PNG is the
+agent-facing format (READ_IMAGE accepts it); PPM stays the socket/repl.sh
+contract."
+  (let* ((path (uiop:ensure-pathname (or path (default-screenshot-path format))))
          (snapshot (editor-call-on-frame frame
                                          (lambda () (%copy-frame-mirror frame))
                                          :seconds 10)))
-    (write-mirror-ppm snapshot path)
+    (case format
+      (:png (write-mirror-png snapshot path))
+      (otherwise (write-mirror-ppm snapshot path)))
     (list :path (namestring path)
           :width (getf snapshot :width)
           :height (getf snapshot :height)
-          :format *screenshot-format*)))
+          :format format)))
 
 (defun %socket-load-file (path)
   "The gated loader behind `--load`; shares %LOAD-FILE-INTO-IMAGE with the tool.

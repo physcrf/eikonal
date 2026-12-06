@@ -869,6 +869,19 @@ half-finished in-image mutation stays done.  The agent's :CHILD path is untouche
            thread (lambda () (error 'eval-cancelled))))))
     (length threads)))
 
+(defparameter +frame-eval-timeout-cap+ 10
+  "Hard cap (seconds) for a :FRAME eval.
+
+The frame thread is shared with painting and input.  The old handoff timeout
+only stopped *waiting*: a form that slept for ten minutes kept the window frozen
+after the caller gave up.  The frame branch installs a watchdog that interrupts
+the frame thread at the cap, and the interrupt is caught by %EVAL-FORM-NOW's
+error handler, so the frame returns to its command loop with a failed result.
+
+A frame probe is meant to answer buffer/CLIM questions in seconds; long work
+belongs on :WORKER, :CHILD, or a separate process."
+  )
+
 (defun eval-form (form &key (source :tool) (caller :human) (package *package*)
                             (thread nil) (policy :live) (timeout 15)
                             (approval :none) (restart nil) (check nil)
@@ -941,24 +954,53 @@ never falls back to the live image: child failure is a failed result."
          ;; Headless audits bind *APPLICATION-FRAME* to a default application,
          ;; not an EIKONAL frame; that is "no frame", not a handoff failure.
          (if (and frame (typep frame 'eikonal))
-             (handler-case
-                 (editor-call-on-frame
-                  frame
-                  (lambda () (%eval-form-now form check source package restart))
-                  ;; DL1 D0: the frame handoff timeout is the request's, not a
-                  ;; hardcoded 15s.  Keep the same default so existing callers
-                  ;; (C-M-x, :inspect) do not change behaviour.
-                  :seconds (or timeout 15))
-               ;; EDITOR-CALL-ON-FRAME signals when the application has no
-               ;; enabled frame (headless audit, boot window).  Turn that into
-               ;; an EVAL-DENIED result; the agent must not get a raw condition
-               ;; from a thread handoff.
-               (error (condition)
-                 (%eval-failure
-                  (make-condition 'eval-frame-error
-                                  :reason (princ-to-string condition)
-                                  :cause condition)
-                  :form form :source source)))
+             (let* ((budget (min (or timeout 15) +frame-eval-timeout-cap+))
+                    (frame-thread (ignore-errors
+                                    (eikonal.clim.internals::frame-process frame)))
+                    (lock (sb-thread:make-mutex :name "eikonal frame eval done"))
+                    (done nil)
+                    (watchdog
+                      (and frame-thread
+                           (sb-thread:make-thread
+                            (lambda ()
+                              (sleep budget)
+                              (let ((fire nil))
+                                (sb-thread:with-mutex (lock)
+                                  (unless done (setf fire t)))
+                                (when fire
+                                  (ignore-errors
+                                    (sb-thread:interrupt-thread
+                                     frame-thread
+                                     (lambda () (error 'eval-timeout)))))))
+                            :name "eikonal frame eval watchdog"))))
+               (unwind-protect
+                    (handler-case
+                        (editor-call-on-frame
+                         frame
+                         (lambda ()
+                           (unwind-protect
+                                (%eval-form-now form check source package restart)
+                             (sb-thread:with-mutex (lock) (setf done t))))
+                         ;; The wait and the interrupt share BUDGET: at the cap
+                         ;; the caller gives up and the frame thread is
+                         ;; interrupted, instead of the frame staying frozen.
+                         :seconds budget)
+                      ;; EDITOR-CALL-ON-FRAME signals when the application has no
+                      ;; enabled frame (headless audit, boot window).  Turn that
+                      ;; into an EVAL-DENIED result; the agent must not get a raw
+                      ;; condition from a thread handoff.
+                      (error (condition)
+                        (%eval-failure
+                         (make-condition 'eval-frame-error
+                                         :reason (princ-to-string condition)
+                                         :cause condition)
+                         :form form :source source)))
+                 (sb-thread:with-mutex (lock) (setf done t))
+                 (when watchdog
+                   (ignore-errors
+                     (sb-thread:interrupt-thread
+                      watchdog
+                      (lambda () (sb-thread:terminate-thread watchdog)))))))
              (%eval-failure (make-condition 'eval-denied
                                             :reason "no frame for :frame eval")
                             :form form :source source))))

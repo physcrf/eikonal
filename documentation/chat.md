@@ -481,9 +481,21 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   - **source index（SF1）**：`lisp-inspect {op:"source-outline"}` 按 path/缓冲区列顶层
     form 的 name/kind/package/行号/字符区间；`{op:"source-form"}` 取一块原文；两者只读。
     `lisp-source {op:"replace-form"}` 按 name/index 整块替换，必须带 outline 给的 revision
-    （dry-run 只预览），一个事务一个 undo 条目；未打开的文件先打开，不直接写盘。
-  - **eval session（AS1）**：`lisp-eval`（eval/batch op）按**对话**隔离一个 eval
-    session（键 `chat:<chat-session-id>`；没有对话的直接调用者共享 `default`）。
+    （dry-run 只预览），一个事务一个 undo 条目；未打开的文件先打开。新增 `save` / `load`：
+    `save` 把改后的 buffer 落盘；`load` 隐含 `save`，replace-form 只装回**这个 form**
+    （不再整文件重跑，`defparameter` 之类的同文件副作用不会重放），`write-file` 才装
+    整文件；结构改动一律返回 `:restart-required`（按 condition 类型分，不靠错误文本）。
+    `write-file` 做整文件替换；`editor {op:"read-file"}` 在文件已打开时读 buffer（含
+    未保存，带 `:disk-stale`），否则读磁盘，但只允许 eikonal 仓库或会话工作区内的
+    路径、单次上限 8 MiB。`editor-act {op:"snapshot"}` 从 CLIM mirror 写 PNG，返回路径给
+    `read_image`；它写文件，所以归 editor-act（只读档没有），输出路径只允许
+    state 目录或会话工作区。
+  - **eval session（AS1）**：`lisp-eval` 新增 `thread`（`worker` 纯 Lisp / `frame`
+    buffer/CLIM 探针）与 `timeout`（秒，默认 15）；`frame` 走 `editor-call-on-frame`，
+    墙钟硬上限 10 秒，到点看门狗打断 frame 线程，而不是只让调用方超时。
+    eval/batch op 按**对话**隔离一个 eval
+    session（chat agent 键 `chat:<chat-session-id>`；子代理键 `agent:<id>`；没有对话的
+    直接调用者共享 `default`）。
     `(in-package ...)` 或 `(setf *package* ...)` 保留到同一对话的下一次调用；另一个
     对话仍是自己的包。`lisp-session` 查 id/package/条数，`lisp-transcript` 读最近的
     eval（form/status/package/输出），`lisp-session-reset` 清 package 与 history
@@ -494,20 +506,28 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `.corrupt`。`lisp-session-replay` 显式重放本对话的成功条目（默认最近 20 条，
     可 `dry-run`），过运行时写闸与符号闸，每条新条目带 `:replay-of`；**不会**
     自动重放定义，重放失败默认停。
+  - **image 新鲜度（IMG-09）**：`lisp-inspect {op:"stale"}` 列出“已装载但磁盘 mtime
+    变新/消失”的文件；装载时记录 mtime，重启清空。
   - **image 可复现（IM2）**：`lisp-checkpoint` 返回当前代数、最近 64 次装载和一份
     从冷 image 重建的有序配方（`:truncated` 为真时配方不完整，要重启重建）。
     `eval` 的 `:replay-session` 让 child 先重放本对话的成功条目（只支持 workspace，
     默认最近 20 条），再求值目标；child 的定义/结果不会带回主 image。
-  - **评测（AE1）**：`make agent-eval` 跑手动 tool-level suite（21 项：
-    query/edit/recovery/session/image），不进 `make test`；没有 model 数据，
-    model-level 未做。
+  - **image 测试**：`run-test {mode:"image"}` 先通过记录过的 `load-system` 装
+    `eikonal.test`（generation/checkpoint 可见），再在 image 内跑 `run-all`，返回
+    计数、失败名和有界输出（不再把 382 行通过行塞进工具结果）。
+  - **评测（AE1）**：`make agent-eval` 跑手动 tool-level suite（36 项：
+    query/edit/recovery/session/image；image 组含 frame-eval、source-save-load、
+    compile-load、snapshot-png、structural-load-refused、replace-form-loads-only-form、
+    read-file-disk/disk-stale/outside-refused、snapshot-outside-refused、
+    frame-eval-timeout、run-test-image），不进 `make test`；没有 model 数据，
+    model-level 未做。`make headless-image-tools` 另跑无桥探针（36 项检查）。
   - **模式是部署级**：一个工作目录一棵树，改环境变量对已经装好的树不生效——要关掉 agent、
     等树回收或显式拆树之后重新装树。模式不是沙箱：harness 自带的 `bash` / `read` /
     `write` 仍在，写边界仍是沙箱与审批。
   - 默认档里的缓冲区写工具是 `editor-act {op:"edit"}`（审批 `:never`）与
     `editor-act {op:"call-command"}`（按命令元数据放行：`:agent-callable` / `:approval`，
-    未声明即拒绝）；`lisp-eval` / `lisp-load`（含 compile-file）免审批，`lisp-compile`
-    默认逐次审批、可授予会话级 grant；`revert-buffer` 始终逐次。
+    未声明即拒绝）；`lisp-eval` / `lisp-load`（含 compile-file、compile-load）免审批，
+    `lisp-compile` 默认逐次审批、可授予会话级 grant；`revert-buffer` 始终逐次。
 - 会话按 harness session id 续聊；空闲树可回收；关会话时拆 agent；回合在后台线程跑，
   0.3 秒轮询落盘行；看门狗检测停滞。
 

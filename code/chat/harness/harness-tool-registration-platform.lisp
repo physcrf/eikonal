@@ -84,10 +84,25 @@ replay: lisp-session-replay (re-runs successful forms; dry-run available)"
                 (getf row :index) (getf row :name)
                 (getf row :start) (getf row :end))
         (format out "~a" (or (getf row :diff) "")))
-      (format nil "已替换 [~a] ~a（revision ~a → ~a，撤销条目 ~a）。"
-              (getf row :index) (getf row :name)
-              (getf row :revision-before) (getf row :revision-after)
-              (getf row :undo-count))))
+      (with-output-to-string (out)
+        (format out "已替换 [~a] ~a（revision ~a → ~a，撤销条目 ~a）。~%"
+                (getf row :index) (getf row :name)
+                (getf row :revision-before) (getf row :revision-after)
+                (getf row :undo-count))
+        (cond
+          ((getf row :save-error)
+           (format out "保存失败：~a~%" (getf row :save-error)))
+          ((getf row :saved)
+           (format out "已保存：~a~%" (getf row :save-path))))
+        (case (getf row :load-status)
+          (:ok (format out "已装载：第 ~a 代~@[，定义 ~{~a~^, ~}~]~%"
+                       (getf (getf row :load) :generation)
+                       (getf (getf row :load) :definitions)))
+          (:restart-required
+           (format out "未装载：文件含结构改动（类/结构/命令表/eval-when），需要重启。~%"))
+          (:failed
+           (format out "装载失败：~a~%" (getf row :load-error)))
+          (t nil)))))
 
 (defun %source-path-argument (args)
   "PATH argument; NIL/empty means the current editor page."
@@ -138,13 +153,27 @@ EIKONAL_AGENT_RUNTIME_WRITE)."
                 "restart"
                 (list "type" "string"
                       "description" "Restart name to invoke on the first error (e.g. retry).")
-                "package" (list "type" "string" "description" "Package (default CL-USER)."))
+                "package" (list "type" "string" "description" "Package (default CL-USER).")
+                "thread"
+                (list "type" "string"
+                      "description" "worker (default, pure Lisp) or frame (buffers/CLIM; capped at 10s and interrupted)."
+                      "enum" (vector "worker" "frame"))
+                "timeout"
+                (list "type" "integer"
+                      "description" "Seconds before the eval is interrupted (default 15)."))
           (lambda (args exec)
             (let* ((restart (%editor-arg args "restart"))
+                   (thread-name (%editor-arg args "thread"))
+                   (thread (if (plusp (length thread-name))
+                               (intern (string-upcase thread-name) :keyword)
+                               :worker))
                    (row (%platform-query :lisp-eval
                                          (list :form (%editor-arg args "form")
                                                :restart (and (plusp (length restart)) restart)
                                                :package (%editor-arg args "package")
+                                               :thread thread
+                                               :timeout (let ((timeout (%platform-arg-value args "timeout")))
+                                                          (and timeout (plusp timeout) timeout))
                                                :approval (live-write-approval-kind exec))
                                          exec)))
               ;; EP1 A0: the result is a stable plist, not a prose line.  Keep
@@ -260,11 +289,20 @@ defvar/defconstant/in-package/declaim). Files that touch classes, command tables
 eval-when are refused: those need a restart.")
           (list "file"
                 (list "type" "string" "required" t
-                      "description" "Path to the .lisp file."))
+                      "description" "Path to the .lisp file.")
+                "thread"
+                (list "type" "string"
+                      "description" "worker (default) or frame (CLIM/UI definitions)."
+                      "enum" (vector "worker" "frame")))
           (lambda (args exec)
-            (let ((row (%platform-query :lisp-load-file
-                                        (list :file (%editor-arg args "file"))
-                                        exec)))
+            (let* ((thread-name (%editor-arg args "thread"))
+                   (thread (if (plusp (length thread-name))
+                               (intern (string-upcase thread-name) :keyword)
+                               :worker))
+                   (row (%platform-query :lisp-load-file
+                                         (list :file (%editor-arg args "file")
+                                               :thread thread)
+                                         exec)))
               (list "text"
                     (format nil "已装载 ~a：~a 条顶层形式~@[，定义 ~{~a~^, ~}~]，现在第 ~a 代"
                             (getf row :file) (getf row :forms)
@@ -405,22 +443,90 @@ off. DRY-RUN previews the diff without writing. One transaction, one undo entry.
                 "revision" (list "type" "integer" "required" t
                                  "description" "Revision from lisp-source-outline.")
                 "dry-run" (list "type" "boolean"
-                                "description" "Preview only (default false)."))
+                                "description" "Preview only (default false).")
+                "save" (list "type" "boolean"
+                             "description" "Save the edited buffer to disk before returning.")
+                "load" (list "type" "boolean"
+                             "description" "Load the saved file into this image (implies save)."))
           (lambda (args exec)
             (multiple-value-bind (index index-p) (%platform-arg-value args "index")
               (multiple-value-bind (dry-run dry-run-p)
                   (%platform-arg-value args "dry-run")
-                (let ((row (%platform-query
-                            :lisp-source-replace-form
-                            (list :path (%source-path-argument args)
-                                  :new-text (%editor-arg args "new-text")
-                                  :name (let ((name (%editor-arg args "name")))
-                                          (and (plusp (length name)) name))
-                                  :index (and index-p index)
-                                  :revision (%platform-arg-value args "revision")
-                                  :dry-run (and dry-run-p (not (null dry-run))))
-                            exec)))
-                  (list "text" (%lisp-source-replace-text row)))))))
+                (multiple-value-bind (save save-p) (%platform-arg-value args "save")
+                  (multiple-value-bind (load load-p) (%platform-arg-value args "load")
+                    (let ((row (%platform-query
+                                :lisp-source-replace-form
+                                (list :path (%source-path-argument args)
+                                      :new-text (%editor-arg args "new-text")
+                                      :name (let ((name (%editor-arg args "name")))
+                                              (and (plusp (length name)) name))
+                                      :index (and index-p index)
+                                      :revision (%platform-arg-value args "revision")
+                                      :dry-run (and dry-run-p (not (null dry-run)))
+                                      :save (and save-p (not (null save)))
+                                      :load (and load-p (not (null load))))
+                                exec)))
+                      (list "text" (%lisp-source-replace-text row)))))))))
+(%editor-tool
+          "lisp-source-write-file"
+          "Replace the whole of a Lisp source file or buffer with TEXT, through ~
+the editor's document transaction. LOAD loads only the replaced form; use
+lisp-load load-file/compile-load to reload a whole file. REVISION is mandatory (outline revision for ~
+an open buffer, file stamp for a not-open file; it is opened first, never ~
+written directly). DRY-RUN previews. SAVE saves the buffer; LOAD implies SAVE ~
+and loads the whole file into this image; structural changes return
+:restart-required."
+          (list "path"
+                (list "type" "string"
+                      "description" "File path or buffer name (default: current page).")
+                "text" (list "type" "string" "required" t
+                             "description" "Full replacement text.")
+                "revision" (list "type" "integer" "required" t
+                                 "description" "Revision from lisp-source-outline.")
+                "dry-run" (list "type" "boolean"
+                                "description" "Preview only (default false).")
+                "save" (list "type" "boolean"
+                             "description" "Save the buffer to disk.")
+                "load" (list "type" "boolean"
+                             "description" "Load the saved file (implies save)."))
+          (lambda (args exec)
+            (multiple-value-bind (dry-run dry-run-p) (%platform-arg-value args "dry-run")
+              (multiple-value-bind (save save-p) (%platform-arg-value args "save")
+                (multiple-value-bind (load load-p) (%platform-arg-value args "load")
+                  (let ((row (%platform-query
+                              :lisp-source-write-file
+                              (list :path (%source-path-argument args)
+                                    :text (%editor-arg args "text")
+                                    :revision (%platform-arg-value args "revision")
+                                    :dry-run (and dry-run-p (not (null dry-run)))
+                                    :save (and save-p (not (null save)))
+                                    :load (and load-p (not (null load))))
+                              exec)))
+                    (list "text"
+                          (with-output-to-string (out)
+                            (if (getf row :dry-run)
+                                (progn
+                                  (format out "dry-run：会整文件替换 ~a，没有写任何东西。~%"
+                                          (or (getf row :path) "（当前页）"))
+                                  (format out "~a" (or (getf row :diff) "")))
+                                (progn
+                                  (format out "已整文件替换 ~a（revision ~a → ~a）。~%"
+                                          (or (getf row :path) "（当前页）")
+                                          (getf row :revision-before)
+                                          (getf row :revision-after))
+                                  (cond
+                                    ((getf row :save-error)
+                                     (format out "保存失败：~a~%" (getf row :save-error)))
+                                    ((getf row :saved)
+                                     (format out "已保存：~a~%" (getf row :save-path))))
+                                  (case (getf row :load-status)
+                                    (:ok (format out "已装载：第 ~a 代~%"
+                                                 (getf (getf row :load) :generation)))
+                                    (:restart-required
+                                     (format out "未装载：文件含结构改动，需要重启。~%"))
+                                    (:failed
+                                     (format out "装载失败：~a~%" (getf row :load-error)))
+                                    (t nil))))))))))))
 (%editor-tool
           "editor-document"
           "Summarize the current document: node kind counts, objects, revision, ~

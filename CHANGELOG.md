@@ -5,6 +5,60 @@
 
 ## 未发布
 
+- **正文字体与聊天字体可以分开换（2026-12-06）**：新增
+  `set-body-font-family` / `set-chat-font-family`，在 `~/.eikonal.d/config.lisp`
+  里按 fontconfig 族名换族（如 `"JetBrains Mono"`）；正文与聊天各装四个 face
+  （roman/bold/italic/bold-italic），聊天窗格（输入框、转录、实时窗）用独立的
+  `*chat-text-style*`，正文默认仍是 Noto Sans Mono CJK SC + DejaVu 缺字回退。
+  族里没有汉字时中文仍走逐字回退；fc-match 一个 face 都取不到时正文退回 Noto 规则、
+  聊天跟随正文，不把界面留成无字体。
+  验证：`EIKONAL_RUN=0 ./run.sh` 构建通过（0 own compile）；`make test` 382/0；
+  `make agent-eval` 36/0；未开窗目测字体外观。
+
+- **公式阵列格线改淡灰（2026-12-05，用户报青色太吵）**：`formula-grid` 由
+  `#7fcaca` 改 `#bfbfbf`（深色 `#4a4a4a`），`formula-grid-focus` 由 `#00c8c8`
+  改 `#8c8c8c`；与 `eikonal.math` headless 的格线兜底色一致。
+
+- **自开发 image-first 主环路（2026-12-06，用户要求“做完”）**：把“改源 → 落盘 →
+  装回 image → 探针/测试”接成一条链，冷进程只留结构改动与隔离：
+  - `lisp-source {op:"replace-form"}` 新增 `save` / `load`：document 事务后落盘，
+    只装回**这个 form**（`%load-form-into-image`，不重跑同文件的 `defparameter`）；
+    `load` 隐含 `save`，结构改动按 `load-restart-required` condition 返回
+    `:restart-required`（不再靠错误文本 search）。
+  - `lisp-source` 新增 `write-file`（整文件替换 + save/load）；`editor {op:"read-file"}`
+    读打开中的 buffer（含未保存，带 `:disk-stale`）或磁盘文件，但磁盘分支只允许
+    eikonal 仓库/会话工作区、单次上限 8 MiB。
+  - `lisp-load` 新增 `compile-load`（先 `compile-file` 看 warning，成功才 load fasl）；
+    `lisp-load-file` 在 eval 前先全量校验顶层算子，结构文件不再“装到一半”。
+  - `lisp-inspect {op:"stale"}` 列出“装过但磁盘 mtime 已变”的文件；装载时记录
+    mtime，重启清空。
+  - 子代理没有 chat session，现在按 `agent:<id>` 隔离 eval session，不再共用
+    `default` 的 package/history。
+  - `lisp-eval` 新增 `thread`（worker/frame）与 `timeout`；frame 线程探针走
+    `editor-call-on-frame`，硬上限 10 秒并由看门狗打断（旧实现只让调用方超时，
+    `(sleep 600)` 仍会冻住窗口）。
+  - `editor-act {op:"snapshot"}`（原 `editor`）从 CLIM mirror 直接写 PNG（`zpng` 进
+    `eikonal.editor/runtime` 依赖），返回路径给 `read_image`；它写文件，所以归
+    editor-act（只读档移除），输出路径只允许 state 目录或会话工作区（旧实现能在
+    只读 action space 里往任意可写路径写 PNG）。
+  - `run-test {mode:"image"}` 用记录过的 `load-system` 装 `eikonal.test`，再在 image
+    内跑 `run-all`；返回计数/失败名/有界输出，不再把 382 行通过行塞进工具结果。
+    child 仍是默认隔离档。
+  - headless 也注册 image 工具（`lisp-eval` / `lisp-load` / `lisp-inspect` 等）；
+    无编辑器桥时 `%platform-query` 直接走 in-image `platform-query`（frame nil），
+    工具真的能调用，不再“注册成功、一调用就报没有平台查询”。
+  - persona 与 AGENTS 的开发环路改为 image-first：`make test` 只做冷/结构/回归。
+  - image 记账加锁（generation/loads/stale 表跨 worker/frame/socket 线程）；stale
+    表在失败装载后不再留半更新。
+  验证：`make agent-eval` 36/36（新增 replace-form-loads-only-form、read-file-disk、
+  read-file-disk-stale、read-file-outside-refused、snapshot-outside-refused、
+  frame-eval-timeout、run-test-image）；`make headless-image-tools` 36/36
+  （无桥 lisp-eval/load/inspect/stale/read-file/run-test）；`make test` 382/382；
+  `run-test {mode:"image"}` 382 checks/0 failures（generation=1）；
+  `make docs` 与 `check-action-space-lists` OK；`EIKONAL_RUN=0 ./run.sh` 构建通过，
+  本次改动的文件 0 own compile warning（重编译时的 1-6 条都在未改的
+  harness-live-stream/goal/status/debug-report）。
+
 - **删掉编辑区顶部那条路径面包屑（2026-12-06，用户要求）**：编辑面板上方那一行
   `~/Nutstore › Notes › sf` 没必要 —— 路径在底部 info 条的编辑区那半边已经有了，
   顶上再摆一条只是白占一行高度（+BREADCRUMB-HEIGHT+）。现在整条去掉：frame 的
@@ -12,9 +66,13 @@
   `breadcrumb-path-parts` / `dired-directory-of-document`、`+breadcrumb-height+` /
   `+breadcrumb-separator+` 与 SYNC/PLACE 里那段尺寸与摆位全部删除；编辑区那一列
   （EDITOR-COLUMN）只剩 split rack，rack 的 Y 回到 0，dired 摘要窗格的 Y 也少让一行。
-  `check-chrome-icons` 里针对面包屑高度的检查一并去掉。**需要重启窗口**（pane 在
-  frame 构造时建）。
-  验证：`make warnings` 0 own compile；`check-chrome-icons` 全过。
+  `dired-directory-of-document` 留着 —— 底部 info 条的 dired 页也要它，只是挪到
+  `EDITOR-STATUS-SEGMENTS` 前面。`check-chrome-icons` 里针对面包屑高度的检查一并去掉。
+  **需要重启窗口**（pane 在 frame 构造时建）。
+  验证：`lisp-build eikonal.editor` 通过；`make warnings` 5 条（non-style 2）都是既有
+  条目，本次没加新的；`check-chrome-icons` 26/26；子进程里查 `eikonal` frame 的类，
+  `breadcrumb` 槽与 `display-breadcrumb` / `breadcrumb-parts` / `+breadcrumb-height+`
+  都已不存在。
 
 - **修复长任务审计发现的一批陈旧声明（2026-12-05）**：
   - `editor-present` 从 2026-11-26 加入起就没进过任何 action-space allow-list，
@@ -858,7 +916,7 @@
   - `LAYOUT-SELECTION-RECTS` 新增 `:Y-MIN/:Y-MAX`，显示函数只算可见带内的选区
     矩形，大选区不再每键重建全篇的矩形。
 
-  自检：typesetting query 26/26、`check-formula-caret-selection` 12/12、
+  自检：typesetting query 29/29、`check-formula-caret-selection` 12/12、
   `check-eikon-surface` 28/28；活窗口探针普通方向键 2–8ms、公式方向键 2–6ms、
   拖选 4–12ms/步。`make check`（quick）绿：`CHECK-ALL-OK`。
 
@@ -1167,7 +1225,7 @@
   之后，按回车光标到下一行仍然居中」）：`%typeset-document` 在 flush 居中公式段后
   没有把 `pending-align` 复位，下一段空行继承了 `:CENTER`，光标也跟着落在页宽
   中央。flush 现在把对齐/对齐宽度重置为 `:LEFT`/整宽；新增
-  `check-formula-presentation` 断言（26 项通过）。
+  `check-formula-presentation` 断言（29 项通过）。
 
 - **修变体/补全后输入覆盖新符号**（2026-11-24，用户：「a接tab变成alpha，再输入个
   字符，比如x，直接覆盖了alpha」）：变体或符号补全替换当前格后，下一个字符走

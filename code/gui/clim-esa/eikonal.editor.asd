@@ -66,7 +66,7 @@
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
                (:file "theme")
                ;; 界面 chrome 共用的 16×16 线稿图标（文档/文件夹/代码/聊天/箭头…）。
-               ;; 要早于 GUI.LISP：状态栏与面包屑的首图标都走 DRAW-UI-ICON。
+               ;; 要早于 GUI.LISP：状态栏的首图标走 DRAW-UI-ICON。
                (:file "ui-icons")
                (:file "gui")
                (:file "gui-layout")
@@ -368,7 +368,10 @@
 
 (defsystem "eikonal.editor/runtime"
   :license "BSD"
-  :depends-on ("eikonal.editor/help")
+  :depends-on ("eikonal.editor/help"
+               ;; EDITOR-SNAPSHOT writes the CLIM mirror as PNG; the encoder is
+               ;; a real dependency, not a runtime ASDF surprise.
+               "zpng")
   :serial t
   :components (
                ;; 平台查询面：命令/模式/缓冲区/选区/节点/文档摘要的 plist 出口。

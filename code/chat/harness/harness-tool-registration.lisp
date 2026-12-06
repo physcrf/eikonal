@@ -148,14 +148,16 @@ nothing: the model then simply has no editor tools, which is honest.  A bridge
 added later is not picked up until the tree is torn down and booted again; the
 editor installs it before any chat turn starts in practice.
 "
-  (when (chat:editor-bridge-active-p)
-    (let ((registry (eikonal.harness.native.host:context-get
-                     ctx eikonal.harness.native.tools:+tool-runtime-service-name+
-                     :strict nil)))
-      (when registry
-        (append
-         (%editor-tool-group-1)
-         (%editor-tool-group-2)
-         (%editor-tool-group-3)
-         (%editor-tool-group-4)
-)))))
+  (let ((registry (eikonal.harness.native.host:context-get
+                   ctx eikonal.harness.native.tools:+tool-runtime-service-name+
+                   :strict nil))
+        (bridge (chat:editor-bridge-active-p)))
+    (when registry
+      (append
+       ;; Groups 1/2 read or edit buffers: they need the editor bridge.
+       (when bridge (%editor-tool-group-1))
+       (when bridge (%editor-tool-group-2))
+       ;; Groups 3/4 are image/runtime tools.  They work without a window too:
+       ;; lisp-eval/load/inspect and the session tools only need the image.
+       (%editor-tool-group-3)
+       (%editor-tool-group-4)))))

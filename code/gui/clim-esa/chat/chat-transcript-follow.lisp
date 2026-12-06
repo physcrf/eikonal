@@ -171,6 +171,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
       (let ((pane (eikonal.clim:make-pane
                    'chat-transcript-surface-pane
                    :display-function 'document-surface-display
+                   :text-style *chat-text-style*
                    ;; 宽度必须给具体值：+FILL+ 放进 SCROLLING 会变成 1e18。
                    :width *window-width*
                    :max-width *window-width*

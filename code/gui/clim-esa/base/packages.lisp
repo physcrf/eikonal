@@ -118,6 +118,10 @@
    ;; constant can derive it from the same number (see BASE/UI-SCALE.LISP).
    #:*ui-scale*
    #:set-initial-font-size
+   ;; 正文字体族（BASE/CJK-FONT.LISP）：初始化文件里换成本机字体。
+   #:set-body-font-family
+   ;; 聊天框独立字体族（BASE/UI-SCALE.LISP + CJK-FONT.LISP）。
+   #:set-chat-font-family
    #:global-table
    #:motion-table
    #:ascii-insert-table

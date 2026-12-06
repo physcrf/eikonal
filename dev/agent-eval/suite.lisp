@@ -65,6 +65,9 @@
                              (ignore-errors (eikonal.clim:frame-panes frame))))
                       :seconds 30)
       (setf *frame* frame)
+      ;; The real run.sh startup registers the frame for socket/screenshot/eval;
+      ;; this suite builds the frame directly, so do the same here.
+      (ignore-errors (eikonal.editor.base::register-eval-frame frame))
       (sleep 0.3)
       t)))
 

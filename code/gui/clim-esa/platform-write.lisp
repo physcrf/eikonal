@@ -83,7 +83,8 @@ while source edits can be disabled without disabling eval/compile."
             :value (platform-runtime-print value 500)))))
 
 (defun %platform-lisp-eval (form-string restart &key (approval :ask) package
-                                                     session-id)
+                                                     session-id (thread :worker)
+                                                     (timeout 15))
   "PLATFORM-LISP-EVAL plus the :RESTART plumbing (kept out of the API surface).
 
 APPROVAL is the approval kind recorded in the eval log: :ASK for a per-call
@@ -95,15 +96,22 @@ package, so `(in-package ...)` persists to the next call in that conversation;
 PACKAGE, when given, only seeds this call."
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
-  (let ((*eval-approval* approval))
+  (let* ((frame (and (eq thread :frame)
+                     (fboundp 'eval-target-frame)
+                     (funcall 'eval-target-frame)))
+         (*eval-approval* approval)
+         (eikonal.clim:*application-frame*
+           (or frame
+               (and (boundp 'eikonal.clim:*application-frame*)
+                    (symbol-value 'eikonal.clim:*application-frame*)))))
     (eval-result-plist
      (eval-session-eval-string
       session-id form-string
       :source :tool
       :caller :agent
-      :thread :worker
+      :thread thread
       :package (and (stringp package) (plusp (length package)) package)
-      :timeout 15
+      :timeout timeout
       :approval approval
       :restart restart
       :read-eval nil
@@ -265,14 +273,28 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
     "DEFPARAMETER" "DEFVAR" "DEFCONSTANT")
   "文件级装载允许的顶层算子。类/结构/命令表/eval-when 都不在里面：那些必须重启。")
 
+(define-condition load-restart-required (error)
+  ((path :initarg :path :initform nil :reader load-restart-required-path)
+   (operator :initarg :operator :initform nil :reader load-restart-required-operator))
+  (:report
+   (lambda (condition stream)
+     (format stream "RUNTIME_COMPILE_REFUSED: ~@[~a ~]顶层有 (~a ...)，文件级装载不安全；这类改动要重启"
+             (load-restart-required-path condition)
+             (load-restart-required-operator condition))))
+  (:documentation
+   "A structural change was refused by the file-level operator whitelist.
+
+A distinct class lets the source tools answer :RESTART-REQUIRED without matching
+on message text.  The report keeps the historical RUNTIME_COMPILE_REFUSED text so
+socket callers and older probes still see the same phrase."))
+
 (defun %load-file-check-form (path form)
   "判一条顶层 FORM 能不能装；不能就报出是哪种算子。"
   (unless (and (consp form) (symbolp (car form)))
     (error "RUNTIME_COMPILE_REFUSED: ~a 里有不是形式的顶层内容" path))
   (let ((operator (symbol-name (car form))))
     (unless (member operator +platform-load-file-operators+ :test #'string=)
-      (error "RUNTIME_COMPILE_REFUSED: ~a 顶层有 (~a ...)，文件级装载不安全；这类改动要重启"
-             path operator))
+      (error 'load-restart-required :path path :operator operator))
     (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC"
                              "DEFPARAMETER" "DEFVAR" "DEFCONSTANT")
                   :test #'string=)
@@ -323,6 +345,10 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
     (let ((forms 0)
           (operators '())
           (definitions '()))
+      ;; 先把整份文件的顶层算子都判一遍，再开始 eval：后面的 form 不合法时，
+      ;; 前面的定义不会被装进 image 后才报错；这类拒绝不是“装到一半”，
+      ;; 所以不记失败代际。
+      (%load-file-check-source truename)
       (handler-case
           (with-open-file (in truename :direction :input :external-format :utf-8)
             (let ((*read-eval* nil)
@@ -348,12 +374,148 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
             :definitions (nreverse definitions)
             :generation (platform-note-image-load :file (namestring truename))))))
 
-(defun platform-lisp-load-file (file)
+(defun %load-form-into-image (text file &key package)
+  "Load just the top-level forms of TEXT (a replaced form) into this image.
+
+LISP-SOURCE {op:\"replace-form\", load:true} used to re-evaluate the whole file,
+which could reset DEFPARAMETERs and re-run DECLAIMs the agent did not touch.
+This path evaluates only the replaced text, with the same gates as a file load:
+write gate, eikonal checkout, .lisp, and the top-level operator whitelist.  All
+forms are checked before any is evaluated, so a multi-form replacement cannot
+half-load.
+
+PACKAGE seeds the reader (the buffer's package); IN-PACKAGE forms are honored
+while reading, exactly as in a file."
+  (unless (platform-lisp-write-enabled-p)
+    (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+  (let* ((path (cond ((stringp file)
+                      (with-noted-errors () (uiop:parse-native-namestring file)))
+                     ((pathnamep file) file)
+                     (t nil)))
+         (truename (and path (uiop:probe-file* path)))
+         (root (platform-eikonal-root)))
+    (unless truename
+      (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
+    (when (and root (not (uiop:subpathp truename root)))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库里的文件，~a 不在 ~a 底下"
+             truename root))
+    (unless (string-equal "lisp" (or (pathname-type truename) ""))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许 .lisp 源文件，~a 不是" truename))
+    (let ((read-package (or (and package (find-package package))
+                            (find-package :cl-user)))
+          (forms '()))
+      (with-input-from-string (in (or text ""))
+        (let ((*read-eval* nil)
+              (*package* read-package))
+          (loop for form = (read in nil :eof)
+                until (eq form :eof)
+                do (push form forms)
+                   (when (and (consp form) (symbolp (car form))
+                              (string= (symbol-name (car form)) "IN-PACKAGE"))
+                     (let ((next (find-package (second form))))
+                       (when next (setf *package* next)))))))
+      (setf forms (nreverse forms))
+      (unless forms
+        (error "RUNTIME_COMPILE_REFUSED: 新文本里没有顶层 form"))
+      (dolist (form forms)
+        (%load-file-check-form truename form))
+      (let ((definitions '()))
+        (handler-case
+            (let ((*read-eval* nil)
+                  (*package* read-package))
+              (dolist (form forms)
+                (let ((operator (symbol-name (car form))))
+                  (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC")
+                                :test #'string=)
+                    (push (symbol-name (second form)) definitions)))
+                (eval form)))
+          (error (condition)
+            ;; Same accounting as a file load: a form that fails after the
+            ;; checks still moved the image, so the generation must say so.
+            (platform-note-image-load :file (format nil "~a（失败）"
+                                                    (namestring truename)))
+            (error "RUNTIME_LOAD_FILE_PARTIAL: ~a 装到一半失败（~a）；这个 image 已经不一致，重启"
+                   truename condition)))
+        (list :file (namestring truename)
+              :forms (length forms)
+              :definitions (nreverse definitions)
+              :generation (platform-note-image-load :file (namestring truename)))))))
+
+(defun platform-lisp-load-file (file &key (thread :worker))
   "镜像内 agent 的 LOAD-FILE：只装 eikonal 仓库里的 .lisp，顶层算子受白名单限制。
 
 调用方必须先过部署闸与审批；实现与 socket 的 `--load` 共用 %LOAD-FILE-INTO-IMAGE。
-返回 (:file :forms :operators :definitions :generation)。"
-  (%load-file-into-image file :require-repo t))
+返回 (:file :forms :operators :definitions :generation)。
+
+THREAD :FRAME 时在 frame 线程上装载（UI/CLIM 相关定义需要它）；缺省 :WORKER
+仍走调用线程。"
+  (let ((frame (and (eq thread :frame)
+                    (fboundp 'eval-target-frame)
+                    (funcall 'eval-target-frame))))
+    (cond
+      ((eq thread :frame)
+       (unless frame
+         (error "NO_FRAME: :thread :frame 需要活编辑器窗口"))
+       (editor-call-on-frame
+        frame
+        (lambda () (%load-file-into-image file :require-repo t))
+        :seconds 60))
+      (t
+       (%load-file-into-image file :require-repo t)))))
+
+(defun %parse-image-test-output (text)
+  "Parse the @@@ lines of DEV/CHECKS/RUN.LISP into counts and failed names."
+  (let ((checks 0)
+        (failures 0)
+        (failed '())
+        (ok nil))
+    (dolist (line (uiop:split-string (or text "") :separator '(#\Newline)))
+      (cond
+        ((search "@@@ 失败 " line)
+         (incf checks)
+         (incf failures)
+         (push (string-trim '(#\Space #\Tab #\Return)
+                            (subseq line (length "@@@ 失败 ")))
+               failed))
+        ((search "@@@ 通过 " line)
+         (incf checks))
+        ((search "@@@ TEST-OK" line)
+         (setf ok t))))
+    (values checks failures (nreverse failed) ok)))
+
+(defun %test-output-summary (checks failures failed text)
+  "Bounded agent-facing output: one line when green, failures + a tail when red."
+  (if (zerop failures)
+      (format nil "~a checks, 0 failures" checks)
+      (let ((tail (last (uiop:split-string (or text "") :separator '(#\Newline))
+                        40)))
+        (format nil "~a checks, ~a failures~%failed: ~{~a~^, ~}~%~{~a~%~}"
+                checks failures failed tail))))
+
+(defun platform-run-test-image (&key (timeout 120))
+  "Load EIKONAL.TEST into this image and run EIKONAL.TEST:RUN-ALL there.
+
+The load goes through PLATFORM-LISP-LOAD-SYSTEM, so it is recorded in the image
+generation/checkpoint recipe; the old path ran ASDF inside EVAL-BATCH, which was
+an untracked image load.  The answer is the child runner's shape plus :GENERATION
+and a bounded :OUTPUT (failures and a tail; never the 382 passing lines)."
+  (unless (platform-lisp-write-enabled-p)
+    (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+  (let* ((load (platform-lisp-load-system "eikonal.test"))
+         (row (platform-lisp-eval-batch
+               (vector "(eikonal.test:run-all)")
+               :timeout timeout :approval :none))
+         (text (or (getf row :output) (getf row :printed) "")))
+    (multiple-value-bind (checks failures failed ok)
+        (%parse-image-test-output text)
+      (list :status (if (and ok (zerop failures)) :ok :failed)
+            :mode :image
+            :tests checks
+            :failures failures
+            :failed-names failed
+            :duration-ms (getf row :duration-ms)
+            :generation (getf load :generation)
+            :output (%test-output-summary checks failures failed text)))))
 
 (defun platform-write-query (op args)
   (case op
@@ -362,12 +524,15 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
                                              (getf args :restart)
                                              :approval (or (getf args :approval) :ask)
                                              :package (getf args :package)
-                                             :session-id (getf args :session-id)))
+                                             :session-id (getf args :session-id)
+                                             :thread (or (getf args :thread) :worker)
+                                             :timeout (or (getf args :timeout) 15)))
     (:eval-batch (platform-lisp-eval-batch (getf args :forms)
                                            :package (getf args :package)
                                            :timeout (or (getf args :timeout) 15)
                                            :approval (or (getf args :approval) :ask)
                                            :session-id (getf args :session-id)))
     (:lisp-load-system (platform-lisp-load-system (getf args :system)))
-    (:lisp-load-file (platform-lisp-load-file (getf args :file)))
+    (:lisp-load-file (platform-lisp-load-file (getf args :file)
+                                               :thread (or (getf args :thread) :worker)))
     (otherwise (error "未知的运行时写查询：~s" op))))

@@ -293,6 +293,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
 (defun install-chat-live-pane (frame)
   "造（或复用）实时小窗格；它从第一帧就挂在聊天列里，没内容时高度为 0。"
   (or (frame-chat-live-pane frame)
-      (let ((pane (eikonal.clim:make-pane 'chat-live-pane)))
+      (let ((pane (eikonal.clim:make-pane 'chat-live-pane
+                                          :text-style *chat-text-style*)))
         (setf (frame-chat-live-pane frame) pane)
         pane)))

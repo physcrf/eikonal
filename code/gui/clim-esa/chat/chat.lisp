@@ -189,6 +189,9 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
   (let ((pane (eikonal.clim:make-pane 'chat-input-pane
                                       :name 'chat-input
                                       :display-function 'chat-input-display
+                                      ;; 聊天框单独一套字体（见 SET-CHAT-FONT-FAMILY）；
+                                      ;; 文档正文仍用 *DEFAULT-TEXT-STYLE*。
+                                      :text-style *chat-text-style*
                                       :width eikonal.clim:+fill+
                                       :height eikonal.clim:+fill+
                                       :display-time nil)))

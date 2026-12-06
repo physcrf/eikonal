@@ -65,9 +65,9 @@
         (adopt main column)
         (when (frame-panel-separator frame)
           (adopt main (frame-panel-separator frame)))
-        ;; 编辑区那一列（面包屑 + split rack）才是一个孩子；直接接 RACK 会把
-        ;; EDITOR-COLUMN 丢在外面，面包屑从此不再 graft（关闭 dired/临时页后
-        ;; 面包屑消失、编辑区从 y=0 开始，就是这个）。
+        ;; 编辑区那一列（装 split rack，dired 摘要也挂它上面）才是一个孩子；直接接
+        ;; RACK 会把 EDITOR-COLUMN 丢在外面，那一列从此不再 graft（关闭 dired/临时页
+        ;; 后摘要窗格不消失、编辑区从 y=0 开始，就是这个）。
         (let ((editor-column (frame-editor-column frame)))
           (cond (editor-column (adopt main editor-column))
                 ((frame-split-rack frame)

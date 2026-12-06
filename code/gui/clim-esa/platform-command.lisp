@@ -161,9 +161,10 @@ not a package."
 (defparameter +platform-frame-local-ops+
   '(:commands :command :where-is :modes :buffer :selection :node-at-point :document
     :inspect :debug-report :lisp-state
-    ;; SF1: a source outline reads a buffer's text and REPLACE-FORM edits it (or
-    ;; opens the file); both must run where the buffers live.
-    :lisp-source-outline :lisp-source-form :lisp-source-replace-form)
+    ;; SF1：outline 读 buffer 文本、REPLACE-FORM 改它（必要时先打开文件），都要在
+    ;; buffer 所在线程跑。READ-FILE 先查已打开 buffer，也放这里。
+    :lisp-source-outline :lisp-source-form :lisp-source-replace-form
+    :lisp-source-write-file :read-file)
   "这些查询读的是 **frame/buffer 状态**，必须在 frame 线程上跑。
 
 聊天桥在回合线程上调用；其余（`:page` / `:call-command` / 运行时写面）各有自己的
@@ -260,9 +261,11 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
         (platform-runtime-query op args frame))
        ((:eval :eval-batch :lisp-compile :lisp-eval :lisp-load-system :lisp-load-file)
         (platform-write-query op args))
-       ((:lisp-build :lisp-generation :lisp-checkpoint)
+       ((:lisp-build :lisp-generation :lisp-checkpoint :lisp-stale)
         (platform-self-query op args))
-       ((:lisp-compile-file :lisp-apropos :lisp-find-definition :lisp-disassemble
-         :lisp-source-outline :lisp-source-form :lisp-source-replace-form)
+       ((:lisp-compile-file :lisp-compile-load :lisp-apropos :lisp-find-definition
+         :lisp-disassemble :lisp-source-outline :lisp-source-form
+         :lisp-source-replace-form :lisp-source-write-file :screenshot
+         :read-file :run-test-image)
         (platform-agent-query op args frame))
        (otherwise (error "未知的平台查询：~s" op))))))

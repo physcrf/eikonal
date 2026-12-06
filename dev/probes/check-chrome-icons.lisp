@@ -4,13 +4,13 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
 ;;;     --load dev/probes/check-chrome-icons.lisp
 ;;;
-;;; 底部 info 栏、面包屑、顶栏画的是同一族 16×16 线稿（UI-ICONS.LISP），只是尺寸各
-;;; 写各的：顶栏 22，底部 info 栏和面包屑 12。12 的时候 16 网格上的坐标落到
-;;; 1.875/4.125 这种半像素上，描边被压成 1px，圆角矩形和内线糊成一团 —— 这就是
-;;; 「显示错误」看到的那个样子。这里钉三件事：
+;;; 底部 info 栏与顶栏画的是同一族 16×16 线稿（UI-ICONS.LISP），只是尺寸各写各的：
+;;; 顶栏 22，底部 info 栏 12。12 的时候 16 网格上的坐标落到 1.875/4.125 这种半像素
+;;; 上，描边被压成 1px，圆角矩形和内线糊成一团 —— 这就是「显示错误」看到的那个样子。
+;;; （编辑区顶上那条路径面包屑已经删了，它的尺寸检查随之去掉。）这里钉三件事：
 ;;;
 ;;;   1. 图标不小于 UI 字号（不然和汉字放一起小一号）；
-;;;   2. 三处 chrome 用**同一个**尺寸（顶栏与底部 info 栏不再各写一个数）；
+;;;   2. 顶栏与底部 info 栏用**同一个**尺寸（不再各写一个数）；
 ;;;   3. 图标在那个尺寸下放得进条子、描边 ≥ 2px、墨迹既不满也不空。
 
 (cl:in-package #:cl-user)
@@ -36,17 +36,16 @@
 (let ((icon eikonal.editor.base::+status-bar-icon-size+)
       (ai-icon eikonal.editor.base::+ai-status-icon-size+)
       (text eikonal.editor.base::*ui-font-size*)
-      (bar eikonal.editor.base::*bottom-bar-height*)
-      (crumb eikonal.editor.base::+breadcrumb-height+))
+      (bar eikonal.editor.base::*bottom-bar-height*))
   (check "info 栏的图标不小于 UI 字号（不再小一号）"
          (>= icon text)
          (format nil "图标 ~d / 字号 ~d" icon text))
   (check "顶栏与底部 info 栏用同一个图标尺寸（一处真源）"
          (= icon ai-icon)
          (format nil "底部 ~d / 顶栏 ~d" icon ai-icon))
-  (check "图标放得进条子（上下各留得下 2px）"
-         (and (<= (+ icon 4) bar) (<= (+ icon 4) crumb))
-         (format nil "图标 ~d / 底条 ~d / 面包屑 ~d" icon bar crumb)))
+  (check "图标放得进底条（上下各留得下 2px）"
+         (<= (+ icon 4) bar)
+         (format nil "图标 ~d / 底条 ~d" icon bar)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 线稿本身：在那个尺寸下描边够粗、墨迹不越界

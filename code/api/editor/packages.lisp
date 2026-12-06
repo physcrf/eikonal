@@ -120,6 +120,7 @@
                 #:document-object-link-target
                 #:make-inline-resolver-context
                 #:inline-resolver-context-base-directory
+                #:inline-resolver-context-mode
                 #:register-inline-resolver
                 #:unregister-inline-resolver
                 #:inline-resolver
@@ -626,6 +627,7 @@
    #:document-object-link-target
    #:make-inline-resolver-context
    #:inline-resolver-context-base-directory
+   #:inline-resolver-context-mode
    #:register-inline-resolver
    #:unregister-inline-resolver
    #:inline-resolver

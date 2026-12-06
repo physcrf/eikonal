@@ -12,9 +12,11 @@
 
 (defparameter +live-write-tools+
   '("lisp-eval" "eval-batch" "lisp-compile" "lisp-load-system" "lisp-load-file"
+    "lisp-compile-load"
     ;; SF1: a whole-form replacement is a runtime write.  It asks per call (it is
     ;; not in AUTO-ALLOWED-LIVE-EVAL-TOOL-P): editing source should stay explicit.
     "lisp-source-replace-form"
+    "lisp-source-write-file"
     ;; SP1: replay executes transcript forms; it is an action, not a preview.
     "lisp-session-replay")
   "会话授权覆盖的工具名。
@@ -43,7 +45,8 @@ for all of them.")
   "NAME 是自动放行的 live 工具吗？"
   (and *auto-allow-live-eval-p*
        (stringp name)
-       (member name '("lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file")
+       (member name '("lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file"
+                      "lisp-compile-load")
                :test #'string=)
        t))
 
@@ -121,11 +124,13 @@ has to know the merged op tables."
        ((string= tool "lisp-load")
         (cond ((string= op "compile") "lisp-compile")
               ((string= op "compile-file") "lisp-compile-file")
+              ((string= op "compile-load") "lisp-compile-load")
               ((string= op "load-file") "lisp-load-file")
               ((string= op "load-system") "lisp-load-system")
               (t tool)))
        ((string= tool "lisp-source")
         (cond ((string= op "replace-form") "lisp-source-replace-form")
+              ((string= op "write-file") "lisp-source-write-file")
               ((string= op "session-reset") "lisp-session-reset")
               ((string= op "session-replay") "lisp-session-replay")
               (t tool)))

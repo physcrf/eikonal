@@ -23,12 +23,30 @@
 Only these get the extra :SESSION-ID argument; everything else keeps the same
 query shape (the eval layer, not the harness, owns the session key).")
 
+(defun %platform-query-without-bridge (op args)
+  "Run OP on the in-image platform when no editor bridge is installed.
+
+The image tools (lisp-eval / lisp-load / lisp-inspect / stale / run-test) do not
+need a window; only the buffer tools do.  Chat:editor-query refuses without a
+bridge, so a headless deployment would register those tools and then fail every
+call.  This path calls PLATFORM-QUERY directly with NIL FRAME: frame-local ops
+still answer the honest NO_FRAME error, the rest work.
+
+It is a symbol lookup, not a compile-time reference: EIKONAL.CHAT.HARNESS also
+loads in a bare harness image that has no editor at all (and no platform)."
+  (let* ((package (find-package "EIKONAL.EDITOR.BASE"))
+         (symbol (and package (find-symbol "PLATFORM-QUERY" package))))
+    (unless (and symbol (fboundp symbol))
+      (error "当前 image 没有平台查询（eikonal.editor.base 未加载）。"))
+    (funcall symbol op args nil)))
+
 (defun %platform-query (op args exec)
-  (chat:editor-query op
-                     (if (member op +editor-session-ops+ :test #'eq)
-                         (append args (list :session-id (%editor-session-key exec)))
-                         args)
-                     (%editor-session exec)))
+  (let ((args (if (member op +editor-session-ops+ :test #'eq)
+                  (append args (list :session-id (%editor-session-key exec)))
+                  args)))
+    (if (chat:editor-bridge-active-p)
+        (chat:editor-query op args (%editor-session exec))
+        (%platform-query-without-bridge op args))))
 
 (defun %platform-command-line (row)
   (format nil "~a~@[  ~a~]~@[  [~{~a~^, ~}]~]~@[  (~a~@[:~a~])~]"

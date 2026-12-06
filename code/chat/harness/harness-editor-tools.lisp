@@ -36,18 +36,32 @@ session; the backend keeps the reverse mapping from the agent it opened
 (CHAT-SESSION-OF-AGENT).  Direct callers and agents that no backend opened
 (subagents) answer NIL: the editor bridge then falls back to the last window and
 the eval layer to its shared \"default\" session."
-  (let ((agent (eikonal.harness.native.tools:execution-agent exec)))
+  (let ((agent (and exec
+                    (eikonal.harness.native.tools:execution-agent exec))))
     (and agent (chat-session-of-agent agent))))
+
+(defun %editor-workspace (exec)
+  "The chat session's workspace directory, or NIL for a direct caller.
+
+EDITOR-READ-FILE and EDITOR-SNAPSHOT use it as one of their allowed roots, so a
+headless/direct caller still gets the eikonal-checkout root from the platform."
+  (let ((session (%editor-session exec)))
+    (and session (ignore-errors (eikonal.chat:chat-session-anchor session)))))
 
 (defun %editor-session-key (exec)
   "The eval-session key for EXEC's conversation, or NIL when there is none.
 
-The eval layer keys sessions by string and stays chat-agnostic; the harness is
-the only layer that knows a chat-session id, so it builds the `chat:<id>` key
-here.  NIL lets the eval layer fall back to its shared \"default\" session."
-  (let ((session (%editor-session exec)))
-    (and session
-         (format nil "chat:~a" (eikonal.chat:chat-session-id session)))))
+Chat agents use `chat:<id>`.  Subagents have no chat session; key them by their
+own agent id so two subagents do not share the fallback \"default\" package and
+history.  NIL (direct callers) keeps the shared default."
+  (let ((session (%editor-session exec))
+        (agent (eikonal.harness.native.tools:execution-agent exec)))
+    (cond
+      (session
+       (format nil "chat:~a" (eikonal.chat:chat-session-id session)))
+      (agent
+       (format nil "agent:~a" (eikonal.harness.native.agent:agent-id agent)))
+      (t nil))))
 
 (defun %editor-read-text (designator &optional session)
   (if (not (chat:editor-bridge-active-p))

@@ -7,7 +7,7 @@
 ;;;; 这里给「界面 chrome 用的小图标」一个统一入口：都在 **16×16 网格**上画（和
 ;;;; CHAT-ICONS.LISP、AI-STATUS-DRAW-SHIELD 同一套坐标），按 SIZE 等比缩放，线宽
 ;;;; 跟着缩放走。聊天过程行那一族有填充/挖空的复杂路径，仍留在 CHAT-ICONS.LISP；
-;;;; 这里只收线条简单、会被状态栏/输入框/面包屑反复用到的那几个。
+;;;; 这里只收线条简单、会被状态栏/输入框反复用到的那几个。
 
 (cl:in-package #:eikonal.editor.base)
 

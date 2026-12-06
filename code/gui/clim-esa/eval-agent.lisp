@@ -147,7 +147,10 @@ reads its unqualified symbols where the caller asked."
                                                           (find-package package))
                                                       *package*)))
                                    (load fasl-path :external-format :utf-8))
-                                 (setf loaded t)))))))
+                                 (setf loaded t)
+                                 ;; compile-load is a real image write: bump the
+                                 ;; generation and record the file for STALE.
+                                 (platform-note-image-load :file (namestring path))))))))
                  (finish (if failure-p :failed :ok)
                          :warnings-p (and warnings-p t)
                          :failure-p (and failure-p t)
@@ -765,8 +768,67 @@ marker so revert can remove it again."
           (ignore-errors (uiop:delete-directory-tree dir :validate t))
           (values count (%refresh-reverted-buffers (nreverse paths) frame))))))
 
+(defun %source-save-and-load (target save load frame &key form-text form-package)
+  "Save TARGET (a buffer) and optionally load it; answer the save/load plist.
+
+The buffer edit already happened through the document transaction.  SAVE uses
+SAVE-BUFFER-FILE on the frame thread; a buffer without a file is refused here so
+SAVE never falls into SAVE-BUFFER-AS's minibuffer prompt on the frame thread.
+
+LOAD implies SAVE.  With FORM-TEXT (LISP-SOURCE replace-form) only the replaced
+text is loaded, through %LOAD-FORM-INTO-IMAGE; without it (write-file) the whole
+file is loaded, as before.  Structural refusals signal LOAD-RESTART-REQUIRED,
+which is classified by type, not by message text."
+  (let ((save (or save load))
+        (saved-path nil)
+        (save-error nil)
+        (load-status (if load :skipped nil))
+        (load-result nil)
+        (load-error nil))
+    (when save
+      (cond
+        ((not (typep target 'base:buffer))
+         (setf save-error "目标不是可保存的文件缓冲区"))
+        ((null (ignore-errors (buffer-file target)))
+         (setf save-error "缓冲区还没有文件；先给文件命名，save 不会弹出另存为。"))
+        (t
+         (handler-case
+             (let ((saved (save-buffer-file target frame)))
+               (when saved
+                 (setf saved-path (namestring saved))))
+           (error (condition)
+             (setf save-error (princ-to-string condition))))
+         (unless saved-path
+           (setf save-error (or save-error "缓冲区没有保存（只读/无文件？）"))))))
+    (when load
+      (cond
+        ((null saved-path)
+         (setf load-status :failed
+               load-error (or save-error "没有保存成功，未装载")))
+        (t
+         (handler-case
+             (setf load-result
+                   (if (and form-text (plusp (length form-text)))
+                       (%load-form-into-image form-text saved-path
+                                              :package form-package)
+                       (%load-file-into-image saved-path :require-repo t))
+                   load-status :ok)
+           (load-restart-required (condition)
+             (setf load-status :restart-required
+                   load-error (princ-to-string condition)))
+           (error (condition)
+             (setf load-status :failed
+                   load-error (princ-to-string condition)))))))
+    (list :saved (and saved-path t)
+          :save-path saved-path
+          :save-error save-error
+          :load-status load-status
+          :load load-result
+          :load-error load-error)))
+
 (defun lisp-source-replace-form (designator new-text
-                                 &key index-number name revision dry-run frame)
+                                 &key index-number name revision dry-run frame
+                                      save load)
   "Replace one top-level form of DESIGNATOR with NEW-TEXT.
 
 REVISION is mandatory: DOCUMENT-REVISION for an open document, or the opaque
@@ -835,20 +897,99 @@ preview without touching the document."
                             "缓冲区 revision ~a 与传入的 ~a 不一致。"
                             (doc:document-revision document) revision))
            (record-source-checkpoint path)
-           (let ((result (%source-apply-replace
-                          target target-revision start end new-text frame)))
-             (list :status :ok
-                   :dry-run nil
-                   :path (and path (namestring path))
-                   :index (getf form :index)
-                   :name (getf form :name)
-                   :start start
-                   :end end
-                   :revision-before (getf result :revision-before)
-                   :revision-after (getf result :revision-after)
-                   :undo-count (or (getf result :undo-count) 1)
-                   :old-text old-text
-                   :new-text new-text))))))))
+           (let* ((result (%source-apply-replace
+                           target target-revision start end new-text frame))
+                  (form-package (and (typep target 'base:buffer)
+                                     (ignore-errors (base:buffer-package target)))))
+             (append
+              (list :status :ok
+                    :dry-run nil
+                    :path (and path (namestring path))
+                    :index (getf form :index)
+                    :name (getf form :name)
+                    :start start
+                    :end end
+                    :revision-before (getf result :revision-before)
+                    :revision-after (getf result :revision-after)
+                    :undo-count (or (getf result :undo-count) 1))
+              (%source-save-and-load target save load frame
+                                     :form-text new-text
+                                     :form-package form-package)
+              (list :old-text old-text
+                    :new-text new-text)))))))))
+
+(defun lisp-source-write-file (designator new-text
+                                &key revision dry-run save load frame)
+  "Replace the whole of DESIGNATOR's buffer/file with NEW-TEXT.
+
+REVISION is mandatory, like LISP-SOURCE-REPLACE-FORM: the document revision for
+an open buffer, or the file stamp from OUTLINE for a file that is not open.  A
+not-open file is opened first; the disk is never written directly.  DRY-RUN
+previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
+  (unless (stringp new-text)
+    (%source-error "REPLACE_READ_ERROR" "new-text 必须是字符串。"))
+  (multiple-value-bind (text document path) (%source-current-text designator frame)
+    (let ((target document)
+          (target-revision revision)
+          (old-text text))
+      (cond
+        (dry-run
+         (list :status :ok
+               :dry-run t
+               :path (and path (namestring path))
+               :revision (if document
+                             (doc:document-revision document)
+                             revision)
+               :old-text old-text
+               :new-text new-text
+               :diff (%source-diff old-text new-text)))
+        (t
+         (unless (integerp revision)
+           (%source-error "DOCUMENT_CHANGED"
+                          "write-file 需要 revision；先 lisp-source-outline 再带回来。"))
+         (unless (platform-source-write-enabled-p)
+           (%source-error "RUNTIME_COMPILE_REFUSED"
+                          "源码写没有开启（EIKONAL_AGENT_SOURCE_WRITE / RUNTIME_WRITE）"))
+         (when (null frame)
+           (%source-error "NO_FRAME" "write-file 需要在编辑器窗口里执行。"))
+         (unless target
+           (unless (eql revision (%source-text-stamp text))
+             (%source-error "DOCUMENT_CHANGED"
+                            "磁盘文本已经变了（stamp ~a，期望 ~a）。"
+                            (%source-text-stamp text) revision))
+           (unless (open-path (namestring path))
+             (%source-error "BUFFER_NOT_FOUND" "打不开 ~a。" path))
+           (setf target (or (editor-edit-target path frame)
+                            (editor-buffer-by-designator (namestring path) frame)))
+           (unless target
+             (%source-error "BUFFER_NOT_FOUND" "打开后仍找不到 ~a 的缓冲区。" path))
+           (setf target-revision (doc:document-revision target))
+           ;; The file could have changed between the stamp check and OPEN-PATH.
+           ;; Replace the text the buffer actually holds, and refuse if it is no
+           ;; longer the text the caller's revision was computed from.
+           (let ((opened-text (doc:document-plain-text target)))
+             (unless (eql revision (%source-text-stamp opened-text))
+               (%source-error "DOCUMENT_CHANGED"
+                              "打开后的文本与 outline 不一致，write-file 已取消。"))
+             (setf text opened-text
+                   old-text opened-text)))
+         (when (and document
+                    (not (eql revision (doc:document-revision document))))
+           (%source-error "DOCUMENT_CHANGED"
+                          "缓冲区 revision ~a 与传入的 ~a 不一致。"
+                          (doc:document-revision document) revision))
+         (record-source-checkpoint path)
+         (let ((result (%source-apply-replace
+                        target target-revision 0 (length text) new-text frame)))
+           (append
+            (list :status :ok
+                  :dry-run nil
+                  :path (and path (namestring path))
+                  :revision-before (getf result :revision-before)
+                  :revision-after (getf result :revision-after)
+                  :undo-count (or (getf result :undo-count) 1))
+            (%source-save-and-load target save load frame)
+            (list :old-text old-text :new-text new-text))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; In-process agent surface (same core as the socket ops)
@@ -875,6 +1016,61 @@ the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
       (%load-file-check-source truename))
     (eval-compile-file truename :package package :load load)))
 
+(defparameter +read-file-max-bytes+ (* 8 1024 1024)
+  "Largest file EDITOR-READ-FILE will read from disk in one call.
+
+The buffer branch is bounded by what the editor already holds; the disk branch
+used to slurp the whole file before the tool windowed it, so a log file could
+stall or OOM the image.  Larger files stay available through the harness READ
+tool, which has its own window." )
+
+(defun %resolve-directory-root (path)
+  "PATH as a directory pathname with any .. components resolved.
+
+Environment/session paths arrive as e.g.
+`.../dev/agent-eval/../../_eikonal-fasl/...`; UIOP's SUBPATHP is lexical, so an
+unresolved `..` makes a legitimate child look outside the root.  TRUENAME
+resolves it; a directory that does not exist yet keeps its lexical form."
+  (when path
+    (let ((dir (uiop:ensure-directory-pathname path)))
+      (or (ignore-errors (truename dir)) dir))))
+
+(defun %resolve-file-path (path)
+  "PATH as a file pathname with a resolved directory (the file need not exist)."
+  (or (ignore-errors (truename path))
+      (let* ((directory (ignore-errors
+                          (uiop:pathname-directory-pathname path)))
+             (root (and directory (%resolve-directory-root directory)))
+             (name (ignore-errors (file-namestring path))))
+        (if (and root name)
+            (merge-pathnames name root)
+            path))))
+
+(defun %read-file-allowed-p (truename workspace)
+  "Whether a disk read may read TRUENAME: the eikonal checkout or WORKSPACE.
+
+Open buffers are allowed by the buffer branch (the user opened them).  This is
+the disk fallback's boundary: EDITOR-READ-FILE is a source tool, not a second
+unbounded READ, and it must not become a way around the harness file policy."
+  (let ((root (%resolve-directory-root (platform-eikonal-root)))
+        (workspace (%resolve-directory-root workspace)))
+    (or (and root (uiop:subpathp truename root))
+        (and workspace (uiop:subpathp truename workspace)))))
+
+(defun %screenshot-path-allowed-p (path workspace)
+  "Whether a screenshot may be written at PATH: the chat state dir or WORKSPACE.
+
+The agent-facing snapshot used to accept an arbitrary path from an
+editor-read action space, which made a read-only mode able to overwrite any
+writable file with PNG bytes.  The socket keeps its own path; this gate is only
+the in-process tool's."
+  (let ((path (%resolve-file-path path))
+        (state (%resolve-directory-root
+                (ignore-errors (eikonal.chat:chat-state-directory))))
+        (workspace (%resolve-directory-root workspace)))
+    (or (and state (uiop:subpathp path state))
+        (and workspace (uiop:subpathp path workspace)))))
+
 (defmethod platform-agent-query (op args &optional frame)
   "PLATFORM-QUERY method for the in-process agent tools.
 
@@ -886,6 +1082,64 @@ on the frame thread."
   (case op
     (:lisp-compile-file
      (%agent-compile-file (getf args :file) :package (getf args :package)))
+    (:run-test-image
+     (platform-run-test-image :timeout (or (getf args :timeout) 120)))
+    (:lisp-compile-load
+     (%agent-compile-file (getf args :file) :package (getf args :package)
+                          :load t))
+    (:screenshot
+     (let* ((frame (or frame
+                       (and (fboundp 'eval-target-frame)
+                            (funcall 'eval-target-frame))))
+            (raw-path (getf args :path))
+            (state (ignore-errors (eikonal.chat:chat-state-directory)))
+            (state-dir (and state (uiop:ensure-directory-pathname state)))
+            (path (if (and (stringp raw-path) (plusp (length raw-path)))
+                      (let ((given (uiop:ensure-pathname raw-path)))
+                        (if (and state-dir
+                                 (not (uiop:absolute-pathname-p given)))
+                            (merge-pathnames given state-dir)
+                            given))
+                      (funcall 'default-screenshot-path :png))))
+       (unless (%screenshot-path-allowed-p path (getf args :workspace))
+         (error "RUNTIME_COMPILE_REFUSED: 截图只允许写 state 目录或会话工作区，~a 不在允许的根里（state=~a workspace=~a）"
+                path state-dir (getf args :workspace)))
+       (ensure-directories-exist path)
+       (funcall 'frame-screenshot frame :path path
+                :format (or (getf args :format) :png))))
+    (:read-file
+     (let* ((path (getf args :path))
+            (workspace (getf args :workspace))
+            (target (and frame (ignore-errors (editor-edit-target path frame)))))
+       (if target
+           (let ((target-path (or (ignore-errors (document-pathname target)) path)))
+             (list :source :buffer
+                   :path (if (pathnamep target-path)
+                             (namestring target-path)
+                             target-path)
+                   :text (doc:document-plain-text target)
+                   :modified (not (null (ignore-errors (base:buffer-modified-p target))))
+                   :revision (doc:document-revision target)
+                   :disk-stale (and (fboundp 'buffer-external-change-p)
+                                    (ignore-errors
+                                      (buffer-external-change-p target)))))
+           (let ((truename (and path (uiop:probe-file* path))))
+             (unless truename
+               (error "READ_FILE_NOT_FOUND: ~s" path))
+             (unless (%read-file-allowed-p truename workspace)
+               (error "RUNTIME_COMPILE_REFUSED: read-file 只读 eikonal 仓库或会话工作区内的文件，~a 不在允许的根里"
+                      truename))
+             (let ((size (with-open-file (in truename
+                                             :element-type '(unsigned-byte 8))
+                           (file-length in))))
+               (when (> size +read-file-max-bytes+)
+                 (error "READ_FILE_TOO_LARGE: ~a 是 ~a 字节，超过上限 ~a；用 read 的窗口读"
+                        truename size +read-file-max-bytes+)))
+             (list :source :disk
+                   :path (namestring truename)
+                   :text (uiop:read-file-string truename)
+                   :modified nil
+                   :revision nil)))))
     (:lisp-apropos
      (apropos-symbols (getf args :pattern)
                       (getf args :package)
@@ -908,6 +1162,16 @@ on the frame thread."
                                :name (getf args :name)
                                :revision (getf args :revision)
                                :dry-run (getf args :dry-run)
+                               :save (getf args :save)
+                               :load (getf args :load)
                                :frame frame))
+    (:lisp-source-write-file
+     (lisp-source-write-file (getf args :path)
+                             (getf args :text)
+                             :revision (getf args :revision)
+                             :dry-run (getf args :dry-run)
+                             :save (getf args :save)
+                             :load (getf args :load)
+                             :frame frame))
     (otherwise
      (error "未知的 agent 查询：~s" op))))
