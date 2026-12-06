@@ -5,6 +5,16 @@
 
 ## 未发布
 
+- **样式状态收口（2026-12-06）**：这轮反复出现的字体问题不是单点 bug，而是样式
+  分散在三处：pane style、medium、profile 注册表，缓存又分三层（窗格 layout /
+  typeset 外层 / 段落）。收口为：
+  - 布局基准样式直接读 `pane-text-style`，不再读 medium（medium 只是 CLIM 绘制缓存）；
+  - 新增 `*style-epoch*`，字体/profile/字号/主题变化都递增，并进三层缓存键；
+  - `%paragraph-key` 纳入 annotation key，注解/face 变化不再复用旧段；
+  - CLIM `(setf pane-text-style)` 同步 medium 的 current/default。
+  验证：`make font-scopes` 16/0（含 medium 脱同步不影响布局）；`make test` 382/0；
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+
 - **修复段落缓存把 :CHAT 盒复用给 :FIX（2026-12-06，第二层）**：`typeset-document`
   的外层键加了 view-style-key，但段落缓存键仍只有 style-context **函数符号**；
   旧 layout 的 :CHAT 段落会被新排版命中复用。现在 `%paragraph-key` 含

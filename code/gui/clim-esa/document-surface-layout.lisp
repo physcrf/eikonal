@@ -179,7 +179,7 @@ major/minor mode、全局表回落）→ tree 文档的 session 模式 → 窗�
       (and session
            (let ((mode (base:session-mode session)))
              (and mode (base:mode-variable mode :font-profile))))
-      (eikonal.clim:text-style-family (eikonal.clim:medium-text-style pane))
+      (eikonal.clim:text-style-family (eikonal.clim:pane-text-style pane))
       :fix))
 
 (defun document-surface-base-text-style (stream &optional session)
@@ -187,14 +187,18 @@ major/minor mode、全局表回落）→ tree 文档的 session 模式 → 窗�
 
 字号沿用流的 medium（`C-+` 按窗格改），族由 profile 决定；没注册的 profile 名
 原样当 family（与 P0 前一致）。导出层没有 session，按自己的 base style 走。"
-  (let* ((medium (eikonal.clim:medium-text-style stream))
+  ;; 以 PANE-TEXT-STYLE 为准，不读 medium：medium 是 CLIM 的绘制缓存，历史上
+  ;; 多次出现“pane 是 :FIX、medium 还是 :SANS-SERIF”的脱同步；布局不该依赖它。
+  (let* ((base (if (typep stream 'eikonal.clim:basic-pane)
+                   (eikonal.clim:pane-text-style stream)
+                   (eikonal.clim:medium-text-style stream)))
          (family (or (font-profile-family-name
                       (document-surface-font-profile-name stream session))
                      :fix))
-         (size (eikonal.clim:text-style-size medium))
+         (size (eikonal.clim:text-style-size base))
          (size (if (numberp size) size *font-size*)))
     (eikonal.clim:make-text-style family
-                                  (eikonal.clim:text-style-face medium)
+                                  (eikonal.clim:text-style-face base)
                                   size)))
 
 (defun document-surface-style-context (node start end attributes)
@@ -255,6 +259,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
              (font-profile-name (document-surface-font-profile-name pane session))
              (font-key (list font-profile-name
                              *font-epoch*
+                             *style-epoch*
                              ;; 字号也进键：C-+ 只改 medium size，profile/epoch 不变；
                              ;; 少了它 typeset-document 会复用旧尺寸的盒。
                              (ignore-errors

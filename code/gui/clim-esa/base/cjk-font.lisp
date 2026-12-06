@@ -126,7 +126,13 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
   "NAME -> FONT-PROFILE 的 alist。写时换新表；display 线程只读。")
 
 (defvar *font-epoch* 0
-  "字体配置代数：改 profile / 字号后递增，版面缓存键据此失配。")
+  "字体配置代数：改 profile / 字号后递增。")
+
+(defvar *style-epoch* 0
+  "版面样式总代数：字体、字号、主题/face 变化都递增。
+
+版面缓存有三层（窗格 layout / typeset 外层 / 段落），任何一层只看自己的键都会漏；
+这个代数是三层共用的唯一“样式变了”信号。")
 
 (defun font-profile (name)
   "NAME 的 profile；没有就 NIL。"
@@ -137,6 +143,7 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
         (acons name profile
                (remove name *font-profiles* :key #'car :test #'eq)))
   (incf *font-epoch*)
+  (incf *style-epoch*)
   profile)
 
 (defun %set-font-profile (name &key family match fallback (metrics :monospace)

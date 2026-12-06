@@ -117,6 +117,24 @@
                   (and families (every (lambda (family) (eq family :fix))
                                        families))
                   (format nil "~s" families)))
+         ;; 布局以 pane-text-style 为准：即使 medium 被外部改脏，文字盒仍用窗格族。
+         (let* ((medium (eikonal.clim:sheet-medium surface))
+                (saved (eikonal.clim:medium-text-style medium))
+                (family nil))
+           (setf (eikonal.clim:medium-text-style medium)
+                 (eikonal.clim:make-text-style :chat :roman 18))
+           (eikonal.editor.base::document-surface-invalidate-layout surface)
+           (eikonal.typesetting:map-box-tree
+            (eikonal.editor.base::document-surface-layout surface)
+            (lambda (box x y line)
+              (declare (ignore x y line))
+              (when (and (eikonal.typesetting:text-box-p box)
+                         (eikonal.typesetting:text-box-style box))
+                (setf family (eikonal.clim:text-style-family
+                              (eikonal.typesetting:text-box-style box))))))
+           (check "medium 脱同步不影响布局族" (eq family :fix) (format nil "~s" family))
+           (setf (eikonal.clim:medium-text-style medium) saved)
+           (eikonal.editor.base::document-surface-invalidate-layout surface))
          ;; C-+ 不能把编辑器 medium 拉回 CLIM 的 :SANS-SERIF 默认。
          (let ((medium (eikonal.clim:sheet-medium surface)))
            (eikonal.editor.base::com-set-font-size :larger :window surface)

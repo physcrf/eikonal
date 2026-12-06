@@ -38,6 +38,7 @@
                 (eikonal.clim:pane-text-style window))
                window)))
   ;; 绝对字号同步到新窗格的默认 text style。
+  (incf *style-epoch*)
   (setf *font-size* size
         *default-text-style*
         (eikonal.clim:merge-text-styles
