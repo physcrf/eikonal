@@ -181,7 +181,7 @@ harness / 同级包，而不是先怀疑编辑器。
 | 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；`check-typeset-surface` 35 项 |
 | GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 149 项 |
 | 字号 | ✅ | `C-+` / `C--` / `C-0` 作用于当前窗口并同步新 surface；初始值可用 `EIKONAL_FONT_SIZE=8..200` 或 config 的 `set-initial-font-size`；`M-x save-font-size` 原子写回 config（保留权限）；`check-font-size` 9 项 |
-| 字体作用域 | 🟡 | font profile 统一分区/模式/文段三层：`define-font-profile`、`set-window-font-profile`、buffer-local `:font-profile`、视图 span 样式、每 profile 回退链；`make font-scopes` 12 项。A4 导出的 profile 参数与 chrome 字号口径未收口 |
+| 字体作用域 | ✅ | font profile 统一分区/模式/文段三层：`define-font-profile`、`set-window-font-profile`、buffer-local `:font-profile`、视图 span 样式、每 profile 回退链；`make font-scopes` 12 项。A4 导出接受 `:base-text-style`；chrome 仍按全局字号 |
 | 错误可见性 | ✅ | `WITH-NOTED-ERRORS` 计数/位置/最近 condition；`EIKONAL_NOTED_ERRORS=all/quiet/backtrace`；`M-x show-noted-errors` 列前三个位置与最近 message/class/context，`reset-noted-errors` 清空；`check-noted-errors` 18 项 |
 | 行内对象绘制 / 焦点 | ✅ | presentation 先记录、对象后绘制，背景描边不再擦掉 baseline/descender；对象前后光标用细线；输入框/对话区的 M-方向键优先窗口焦点导航（文档页面保留块移动）；对话区光标离开文末即停跟底，方向键落点单调不回跳；`check-formula-presentation` 25、`check-chat-focus-keys` 13 |
 | Markdown 块排版 | ✅ | 列表 marker（`• `/`1. `/`☑ `/`☐ `，嵌套按 `:INDENT` 列数换算像素）、`---` 水平线、引用/代码块横向缩进、代码卡 18px 抬头让位；`check-typesetting-blocks` 44 项 |

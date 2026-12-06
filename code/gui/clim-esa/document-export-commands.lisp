@@ -106,9 +106,9 @@ PATHNAME 给定时用它（并确保父目录存在）；否则用 `%PANE-EXPORT
         (ensure-directories-exist pathname)
         (funcall (%export-function "RENDER-PAGE-SVG")
                  page pathname
-                 ;; 与窗口同源：字族解析用窗格的 medium style；公式号等
-                 ;; 没有显式 style 的盒也用它。
-                 :base-text-style (eikonal.clim:medium-text-style pane)
+                 ;; 与窗口同源：按窗格的 profile + buffer/mode 解析出的 base
+                 ;; text-style；公式号等没有显式 style 的盒也用它。
+                 :base-text-style (document-surface-base-text-style pane session)
                  ;; 逐像素对比需要轮廓；<text> 会让 rsvg/浏览器各挑一种字体。
                  :text-as-paths t)
         (values pathname width height)))))

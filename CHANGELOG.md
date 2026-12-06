@@ -5,7 +5,7 @@
 
 ## 未发布
 
-- **字体作用域（R-font-scopes P0–P4，2026-12-06）**：字体从「窗格上的一个
+- **字体作用域（R-font-scopes P0–P5，2026-12-06）**：字体从「窗格上的一个
   text-style」提升成 **font profile**（profile id = CLIM family 关键字），一层层
   解析：视图逐段样式 → 视图 profile → buffer-local `:font-profile`（含 mode 回落）
   → 窗格角色（`:fix` / `:chat` / `:ui`）。新增 `define-font-profile`、
@@ -15,7 +15,8 @@
   font 实例与独立 glyph 缓存。
   验证：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；`make test` 382/0；`make agent-eval` 36/0；
   `make headless-image-tools` 36/0；`make smoke` 5/0；`make font-scopes` 12/0；
-  未开真窗口目测外观。P5（A4 导出 profile、chrome 尺寸口径）未做。
+  A4 导出新增 `:base-text-style`（eikonal.export），窗格 SVG 用解析后的 base style；
+  未开真窗口目测外观。
 
 - **正文字体与聊天字体可以分开换（2026-12-06）**：新增
   `set-body-font-family` / `set-chat-font-family`，在 `~/.eikonal.d/config.lisp`

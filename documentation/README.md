@@ -101,9 +101,7 @@
 N（knowledge 根基加固）是 design 规划，见
 [tasks/N-knowledge-foundation.md](tasks/N-knowledge-foundation.md)；O（大文档中段编辑
 延迟）是同日复核后新开的 design 项，见
-[tasks/O-large-edit-latency.md](tasks/O-large-edit-latency.md)；R（字体作用域：
-分区/模式/文段字体共用 font profile）是 2026-12-06 的 design 规划，见
-[tasks/R-font-scopes.md](tasks/R-font-scopes.md)。
+[tasks/O-large-edit-latency.md](tasks/O-large-edit-latency.md)；R（字体作用域）已完成 P0–P5（font profile、分区/buffer/mode、视图 span、按 profile 回退链），见 [tasks/R-font-scopes.md](tasks/R-font-scopes.md)。
 SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
 
 - [SF1 · 源码 form 的定位/查询/整块替换](archive/2026-12-archive-batch.tar.gz)：

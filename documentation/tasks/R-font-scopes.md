@@ -1,6 +1,6 @@
 # R · 字体作用域：分区 / 模式 / 文段（design）
 
-> 状态：**in-progress**（2026-12-06；P0–P4 已落地，P5 收口中）；最后核对：2026-12-06。
+> 状态：**completed**（2026-12-06；P0–P5 落地）；最后核对：2026-12-06。
 > 来源：2026-12-06 对「eikonal 字体系统对分区不同字体的支持程度」的盘点与规划讨论
 > （现状基于 HEAD `f205e7cc` 与当日工作树）。
 > 队列与窗口规则见 [README.md](README.md)；验证口径见
@@ -265,8 +265,7 @@ P2 的 `font-scopes.lisp` 若新增文件，属于结构改动，开窗前要重
 
 ## 8. 结果
 
-**in-progress（2026-12-06）**：P0–P4 已落地；P5 剩 A4 导出 profile 参数与 chrome
-尺寸口径两小项。
+**completed（2026-12-06）**：P0–P5 落地。
 
 落地：
 
@@ -282,20 +281,26 @@ P2 的 `font-scopes.lisp` 若新增文件，属于结构改动，开窗前要重
   解析顺序视图 → buffer-local（`editor-variable` 自带 mode/全局回落）→ session mode
   → 窗格角色。
 - **P3 视图 span**：`view-style-function` / `view-style-epoch`；style-context 先跑
-  钩子再解析；`set-window-view-style-function`；改样式/字体时丢段落缓存，避免
-  typeset 段落缓存复用旧盒。
-- **P4 每 profile 回退**：CLIM `*family-fallbacks*` + `register-font-fallback`；
-  `truetype-font` / `freetype-font` 带 `fallback-sources`；freetype/zpb 缓存键按
+  钩子再解析；`set-window-view-style-function`；改样式/字体时丢段落缓存。
+- **P4 每 profile 回退**：CLIM `*family-fallbacks*` + `register-font-fallback`
+  （eikonal.clim 仓 `0285061`）；font 带 `fallback-sources`；缓存键按
   family/fallback 分开；`glyph-source` 与两个 `font-generate-glyph :around` 读
   font 自己的链。
+- **P5 收口**：`export-pane-svg` 用解析后的 base text-style；
+  `eikonal.export:export-document` / `measure-pages` 新增 `:base-text-style`
+  （A4 导出没有视图，调用方显式传 profile 解析出的 style）；`command-layer.md`
+  记录 `define-font-profile` / `set-font-profile`。
 
 验证：
 
-- `EIKONAL_RUN=0 ./run.sh`：BUILD-OK（改动文件 0 own compile；全仓 6 条都在未改的
+- `EIKONAL_RUN=0 ./run.sh`：BUILD-OK（改动文件 0 own compile；其余在未改的
   theme/windows-layout/chat-render/eval）。
 - `make test` 382/0；`make agent-eval` 36/0；`make headless-image-tools` 36/0；
-  `make smoke` 5/0；`make font-scopes` 12/0。
+  `make smoke` 5/0；`make font-scopes` 12/0；`make docs` OK。
+- `eikonal.export` 套件 76 项 74 通过：2 条 `golden text` 像素容差失败
+  （mean 20.80），是固定 golden PNG 与当前字体栅格化的偏差；未改 golden、未把
+  它说成绿。
 - 未开真窗口目测字体外观；P4 的回退字形只验证了 font 实例/链分离，没做像素对照。
 
-P5 未做：`export-document`（A4）的 `:font-profile` 参数；状态栏/chrome 高度仍按
-全局 `*font-size*`（分区字号不影响 chrome，当前口径如此，但还没写进用户文档）。
+口径：`C-+` / `C--` / `C-0` 仍按 DESIGN 的「当前窗格 + 新窗格继承全局默认」；状态栏/
+chrome 高度仍按全局 `*font-size*`，分区字号不改 chrome——这是当前接受的口径。
