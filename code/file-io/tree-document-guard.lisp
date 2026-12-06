@@ -146,7 +146,8 @@ text-run 走只读，避免在 `%make-text-box` 堆耗尽。")
          (saved-date (tree-document-saved-file-write-date document))
          (saved-size (tree-document-saved-file-size document)))
     (and path saved-date
-         (let ((disk-date (ignore-errors (file-write-date path)))
+         (let ((disk-date (ignore-errors ; swallow-ok: optional disk metadata
+                            (file-write-date path)))
                (disk-size (document-file-size path)))
            (and disk-date
                 (or (> disk-date saved-date)

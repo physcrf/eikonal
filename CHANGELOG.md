@@ -5,6 +5,16 @@
 
 ## 未发布
 
+- **S1：吞错分类与会话收尾可见（2026-12-06，P1）**：新增
+  `dev/tools/classify-error-sites.py` 与生成物 `dev/error-sites.sexp`
+  （943 站点：677 `with-noted-errors` + ignore-errors；232 optional、711
+  unknown、10 个 review）。轨迹 runner 收尾打印未归类的 noted error，
+  `EIKONAL_NOTED_ERRORS=all` 打印全部，只报告不改退出码。4 处模型层
+  `ignore-errors` 补 `; swallow-ok:`。`dev/error-policy.json` 基线
+  670→672（增长来自本窗口之前的提交，更新后 `make error-policy` OK）。
+  验证：`check-error-classification` 10/0、轨迹 15/0、`make error-policy` OK。
+  未跑：677 站点人工归类、真实 30 分钟会话 inbox 不积压。
+
 - **T0：修好视觉截图并固定 10 个场景（2026-12-06，P2）**：
   `DOCUMENT-SURFACE-GUTTER-WIDTH` 先判 `document-surface-pane`，raster stream
   不再因 line-numbers slot 报 `NO-APPLICABLE-METHOD`；`./dev/repro-shot` 6 个原

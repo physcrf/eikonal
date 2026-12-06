@@ -135,7 +135,10 @@ U3 同日落地：live image 一把递归写锁（session → image → bookkeep
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
 S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），
-15/0；不新增 make 目标，`check-cursor-motion` 23/0。T0 同日落地：`repro-shot`
+15/0；不新增 make 目标，`check-cursor-motion` 23/0。S1 同日落地：
+`dev/error-sites.sexp` 静态分类（943 站点，677 noted-error），轨迹收尾打印
+未归类 noted error，4 处 `swallow-ok`；`check-error-classification` 10/0。
+T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
 `dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动

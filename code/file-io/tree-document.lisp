@@ -262,10 +262,12 @@ EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺
           ;; TREE-DOCUMENT-EXTERNAL-CHANGE-P 用它比较；没有路径（临时页）时清空。
           (tree-document-saved-file-write-date document)
           (and (tree-document-path document)
-               (ignore-errors (file-write-date (tree-document-path document))))
+               (ignore-errors ; swallow-ok: optional disk metadata (temp page has no file)
+                (file-write-date (tree-document-path document))))
           (tree-document-saved-file-size document)
           (and (tree-document-path document)
-               (ignore-errors (document-file-size (tree-document-path document)))))
+               (ignore-errors ; swallow-ok: optional disk metadata
+                (document-file-size (tree-document-path document)))))
     (clrhash (%tree-document-dirty-roots document))
     (setf (tree-document-dirty-all-p document) nil
           (tree-document-force-modified-p document) nil))
@@ -354,7 +356,8 @@ EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺
           (error 'document-save-conflict
                  :path path
                  :saved-write-date (tree-document-saved-file-write-date document)
-                 :disk-write-date (ignore-errors (file-write-date path)))
+                 :disk-write-date (ignore-errors ; swallow-ok: conflict report only
+                                    (file-write-date path)))
         (:overwrite ()
           :report "覆盖磁盘上的版本"
           nil)

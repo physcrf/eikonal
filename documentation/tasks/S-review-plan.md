@@ -1,6 +1,6 @@
 # S · 评审落地：可重放现场、吞错可见、结构与事实源（design）
 
-> 状态：**in-progress**（2026-12-06；S0 已落地，S1–S5 未开工）。
+> 状态：**in-progress**（2026-12-06；S0/S1 已落地，S2–S5 未开工）。
 > 来源：2026-12-06 对 eikonal 的一次外部评审（「Lisp 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片只做按需探针，**不建门禁、不设退出判据**；
 > 检查红了是信息，不阻断提交（[no-gates.md](../no-gates.md)）。
@@ -322,3 +322,45 @@ S4 先 spike，S5 只做核对。
 - 失败时没有自动附 `input-trace`；轨迹 runner 先给 expected/actual，现场附件
   等下一步补。
 - S1–S5 未开工。
+
+### S1（2026-12-06，同一窗口）
+
+改了哪些文件：
+
+- `dev/tools/classify-error-sites.py`（新建）：扫 `code/` 的
+  `with-noted-errors` 与 `ignore-errors`，生成 `dev/error-sites.sexp`
+  （`:file :line :kind :category :reason`，可选 `:swallow-ok`/`:review`）。
+  分类是启发式：metadata/probe/theme/font/autosave/package/help/project 等
+  读不到也算合法答案的站点标 `:optional`；提 bug/invariant 的标 `:bug`；
+  其余 `:unknown`。`--check` 可核对漂移。
+- `dev/error-sites.sexp`（生成）：943 个站点，其中 677 个
+  `with-noted-errors`、232 个 optional、711 个 unknown、10 个 `:review`
+  （按 GUI 文件 optional 密度取前 10）。
+- `dev/traces/run.lisp`：收尾打印 error inbox 里**未归类**的 noted error
+  （文件不在 optional 清单里）；`EIKONAL_NOTED_ERRORS=all` 时打印全部。
+  只报告，不改变退出码。
+- `code/file-io/tree-document.lisp`、`tree-document-guard.lisp`：4 处
+  `ignore-errors` 补 `; swallow-ok:`（磁盘 metadata / 冲突报告 / 变更测试）。
+- `dev/probes/check-error-classification.lisp`（新建）：清单可读、677 条
+  with-noted、10 个 review、4 处 swallow-ok 可见，noted error 进 inbox。
+- `dev/error-policy.json`：基线从 670 更新到 672。增长来自窗口之前的提交
+  （`40b5bccd` 等已把 with-noted 加到 motion/caret/layout/kill/platform-write），
+  不是本片新增；更新后 `make error-policy` OK。
+
+跑过：
+
+- `python3 dev/tools/classify-error-sites.py`：943 sites / optional 232 /
+  unknown 711。
+- `check-error-classification.lisp`：10/0。
+- `dev/traces/run.lisp`：15/0，收尾 `noted errors: inbox=0`。
+- `make error-policy`：OK（672 with-noted / GUI 668 / model 0）。
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：BUILD-OK（本片只补注释与脚本）。
+
+未跑 / 遗留：
+
+- 没有把 677 个站点逐个人工归类；`:unknown` 仍占大多数，这是设计允许的。
+- `dev/error-sites.sexp` 的 site 是静态 file:line，运行期 context 是
+  top-level form 的文件位置；收尾报告按**文件名**匹配 optional，足够本轮，
+  但不知道具体行。
+- 没有真实 30 分钟会话的「error inbox 不积压」证据（需要活窗口）。
+- S2–S5 未开工。

@@ -237,6 +237,46 @@ would reach (and the existing cursor probe uses the same entry)."
               (not (equal (dired-entry-name pane) (second step)))
               (second step) (dired-entry-name pane))))))
 
+;;; S1: show swallowed errors that nobody classified as :optional.
+;;;
+;;; The inventory is by file (see dev/tools/classify-error-sites.py); the runtime
+;;; context names a file, so a site whose file is marked optional stays quiet
+;;; and everything else is printed for the author to look at.  This is a report,
+;;; not a failure: the trace exit code does not change.
+
+(defun read-error-sites ()
+  (let ((path (merge-pathnames "error-sites.sexp"
+                               (uiop:pathname-parent-directory-pathname
+                                *traces-dir*))))
+    (when (probe-file path)
+      (with-open-file (in path :direction :input :external-format :utf-8)
+        (let ((*read-eval* nil))
+          (getf (read in nil nil) :sites))))))
+
+(defun report-noted-errors ()
+  (let* ((sites (read-error-sites))
+         (optional-files
+           (remove-duplicates
+            (loop for site in sites
+                  when (eq (getf site :category) :optional)
+                    collect (file-namestring (getf site :file)))
+            :test #'equal))
+         (inbox (eikonal.conditions:error-inbox))
+         (all-p (let ((value (uiop:getenv "EIKONAL_NOTED_ERRORS")))
+                  (and value (search "all" (string-downcase value)))))
+         (unclassified 0))
+    (dolist (entry inbox)
+      (let* ((context (getf entry :context))
+             (name (and context (file-namestring context)))
+             (optional-p (member name optional-files :test #'equal)))
+        (when (or all-p (not optional-p))
+          (incf unclassified)
+          (format t "~&@@@ ~:[未归类~;noted~] error: ~a — ~a~%"
+                  all-p context (getf entry :message)))))
+    (format t "~&@@@ noted errors: inbox=~d，未归类/全部显示=~d（不改变退出码）~%"
+            (length inbox) unclassified)
+    unclassified))
+
 (defun run-trace (path)
   (let ((*read-eval* nil))
     (with-open-file (in path :direction :input :external-format :utf-8)
@@ -271,5 +311,6 @@ would reach (and the existing cursor probe uses the same entry)."
       (progn (format t "~&没有轨迹文件。~%") (uiop:quit 1))
       (progn
         (dolist (path files) (run-trace path))
+        (report-noted-errors)
         (format t "~&@@@ TRACES checks=~d failures=~d~%" *checks* *failures*)
         (uiop:quit (if (zerop *failures*) 0 1)))))
