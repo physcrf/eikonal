@@ -503,8 +503,16 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                      (x (- right separator-width text-width)))
                 (when (>= x pad)
                   (draw-status-bar-separator pane (- right separator-width) y)
-                  (draw-status-bar-text pane text x y
-                                        (status-bar-ink :error eikonal.clim:+red+))
+                  (let ((draw (lambda ()
+                                (draw-status-bar-text
+                                 pane text x y
+                                 (status-bar-ink :error eikonal.clim:+red+)))))
+                    (if (and (eikonal.clim:output-recording-stream-p pane)
+                             (eikonal.clim:stream-recording-p pane))
+                        (eikonal.clim:with-output-as-presentation
+                            (pane text 'ai-status-errors :single-box t)
+                          (funcall draw))
+                        (funcall draw)))
                   (setf right x)))))
           ;; 左：图标 + 路径 + 已修改点
           (let* ((icon +status-bar-icon-size+)

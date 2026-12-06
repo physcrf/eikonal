@@ -17,21 +17,22 @@
   (summary "" :type string)
   (detail "" :type string)
   (action nil :type (or null string))
+  (category :unknown :type keyword)
   (time 0 :type integer))
 
 (defparameter +user-error-catalog+
   '((:chat/save . ("聊天记录没能保存"
-                   "聊天照常；可以重试保存，或清空这条错误。"))
+                   "聊天照常；可以重试保存，或清空这条错误。" :optional))
     (:autosave . ("自动保存失败"
-                  "原文件没有改动；可以重试，或检查状态目录权限。"))
+                  "原文件没有改动；可以重试，或检查状态目录权限。" :optional))
     (:package/load . ("扩展包没能加载"
-                      "其它功能照常；可以重试，或跳过这个包。"))
+                      "其它功能照常；可以重试，或跳过这个包。" :optional))
     (:theme/load . ("主题没能加载"
-                    "已用默认主题；可以重试，或换一个主题。"))
+                    "已用默认主题；可以重试，或换一个主题。" :optional))
     (:eval . ("这段代码没有跑完"
-              "可以看条件/重启重试，或复制 debug-report。"))
+              "可以看条件/重启重试，或复制 debug-report。" :bug))
     (:image/load . ("图片资源没能加载"
-                    "已退回占位绘制；可以重试，或检查资源文件。")))
+                    "已退回占位绘制；可以重试，或检查资源文件。" :optional)))
   "ID -> (SUMMARY ACTION); the catalog is the stable UI contract.")
 
 (defparameter *user-error-inbox-limit* 50)
@@ -57,6 +58,7 @@
         :summary (user-error-summary error)
         :detail (user-error-detail error)
         :action (user-error-action error)
+        :category (user-error-category error)
         :time (user-error-time error)))
 
 (defun user-error-inbox ()
@@ -85,6 +87,7 @@ The summary comes from +USER-ERROR-CATALOG+ unless SUMMARY overrides it."
                  :summary (or summary (first definition) "发生了一个错误")
                  :detail (if detail (princ-to-string detail) "")
                  :action (or action (second definition))
+                 :category (or (third definition) :unknown)
                  :time (get-universal-time))))
     (sb-thread:with-mutex (*user-error-lock*)
       (push error *user-error-inbox*)

@@ -416,7 +416,10 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
 
 未跑 / 遗留：
 
-- error inbox 面板与状态栏“错误 N”的可点击/复制/debug-report 动作没做；
-  仍只有 API + 迷你缓冲显示。
-- 没有按 S1 category 过滤；没有六个 seed 失败的真窗口演练。
+- 2026-12-07 补：`help-render-error-inbox` 合并 `user-error-inbox`，显示
+  摘要/详情/动作/id/**S1 分类**；状态栏“错误 N”变成 `ai-status-errors`
+  presentation，点击打开 inbox；新增 `M-x copy-error-inbox` 把 noted + user
+  错误文本放进 kill ring。`check-user-errors` 34/0。
+- 仍没做：六个 seed 失败的真窗口逐个横幅演练；30 分钟会话“inbox 不积压”
+  证据；inbox 里每条单独的 copy/debug-report 按钮（现在整张表可复制）。
 - T3b 跨仓实现仍需作者批准；T2 默认字体角色未切换。

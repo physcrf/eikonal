@@ -149,8 +149,9 @@ S4 同日落地：storage spike（COW/gap/piece）结论不换存储，瓶颈仍
 T1 仍 in-progress。T2/T5/T3a 同日落地：文档 1.50/1.30/1.15 与聊天
 1.15/1.08 两级 ramp；`dev/visual-belt.sh` 30.5s、5 次 0/16 差异；HiDPI
 审计写入 `documentation/hidpi.md`（T3b 跨仓未做）。T4 第一批落地：
-`code/base/user-error.lisp` + 六个已知面接入，`check-user-errors` 28/0；
-inbox 面板/可点击动作未做。T0 同日落地：`repro-shot`
+`code/base/user-error.lisp` + 六个已知面接入；inbox 合并 user errors、显示
+S1 分类，状态栏“错误 N”可点击，`copy-error-inbox` 复制整张表；
+`check-user-errors` 34/0。真窗口 seed 演练与 30 分钟不积压未做。T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
 `dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动

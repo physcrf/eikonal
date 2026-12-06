@@ -268,7 +268,7 @@
     out))
 
 (defun help-render-error-inbox (out)
-  "B9：WITH-NOTED-ERRORS 吞掉的错误历史，最近在上（第一次失败带 backtrace）。"
+  "B9/T4：吞掉的错误历史 + 用户可见错误（第一行中文摘要）。"
   (help-out-title out "错误收件箱")
   (let ((entries (eikonal.conditions:error-inbox))
         (limit eikonal.conditions:*error-inbox-limit*))
@@ -289,7 +289,58 @@
                                                    :separator '(#\Newline)))
                     (help-out-line out line))
                   (help-out-line out "（重复站点：沿用第一次的现场，本次不重抓 backtrace）"))))))
+    ;; T4: the user-facing side of the same inbox.  The first line is the
+    ;; catalog summary; the detail and single action follow it.
+    (let ((user-errors (eikonal.base:user-error-inbox)))
+      (help-out-line out "")
+      (help-out-title out "用户可见错误")
+      (if (null user-errors)
+          (help-out-line out "没有用户可见错误。")
+          (dolist (error user-errors)
+            (help-out-line out "")
+            (help-out-field out "摘要" (eikonal.base:user-error-summary error))
+            (help-out-field out "详情" (eikonal.base:user-error-detail error))
+            (help-out-field out "动作" (or (eikonal.base:user-error-action error)
+                                           "（无）"))
+            (help-out-field out "id" (format nil "~a"
+                                             (eikonal.base:user-error-id error)))
+            (help-out-field out "分类" (format nil "~a"
+                                               (eikonal.base:user-error-category error)))
+            (help-out-field out "时间" (format nil "~a"
+                                               (eikonal.base:user-error-time error))))))
     out))
+
+(define-user-command (copy-error-inbox :name "Copy error inbox"
+                                        :command-table global-table
+                                        :safety :read
+                                        :approval :never
+                                        :undo-group nil
+                                        :agent-callable :no)
+    ()
+  "Copy the current error inbox (noted errors + user-visible errors) to the kill ring.
+
+The text is the same shape the help topic renders, so a bug report can paste it
+as-is.  It does not clear the inbox; M-x reset-noted-errors and the user-error
+contract keep their own lifetimes."
+  (let* ((noted (eikonal.conditions:error-inbox))
+         (user (eikonal.base:user-error-inbox))
+         (text (with-output-to-string (out)
+                 (format out "error inbox: noted=~d user=~d~%"
+                         (length noted) (length user))
+                 (dolist (entry noted)
+                   (format out "~%noted  ~a~%  ~a~%  ~a~%"
+                           (getf entry :context)
+                           (getf entry :class)
+                           (getf entry :message)))
+                 (dolist (error user)
+                   (format out "~%user   ~a~%  ~a~%  ~a~%  动作：~a~%"
+                           (eikonal.base:user-error-id error)
+                           (eikonal.base:user-error-summary error)
+                           (eikonal.base:user-error-detail error)
+                           (or (eikonal.base:user-error-action error) "（无）"))))))
+    (base:kill-ring-push text :origin "error inbox")
+    (display-message "已复制 ~d 条 noted + ~d 条 user error 到 kill ring"
+                     (length noted) (length user))))
 
 (defun help-out-missing (out kind thing)
   "写一个「没有这个 KIND」的失败页。"

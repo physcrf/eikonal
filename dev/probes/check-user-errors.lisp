@@ -49,7 +49,9 @@
     (check (format nil "~a has an action" id)
            (and (getf plist :action) (stringp (getf plist :action))))
     (check (format nil "~a inbox id matches" id)
-           (eq (getf plist :id) id))))
+           (eq (getf plist :id) id))
+    (check (format nil "~a has an S1 category" id)
+           (member (getf plist :category) '(:optional :bug :unknown)))))
 
 (check "inbox holds all six" (= 6 (length (eikonal.base:user-error-inbox))))
 (check "clear inbox" (eql 6 (eikonal.base:clear-user-error-inbox)))

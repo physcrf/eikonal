@@ -471,6 +471,21 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 ;;; 选完立刻落盘并刷新顶栏（下一回合生效，与 M-x chat-persona 同一条路径）。
 
 (eikonal.clim:define-presentation-type ai-status-identity () :inherit-from t)
+(eikonal.clim:define-presentation-type ai-status-errors () :inherit-from t)
+
+(eikonal.editor.base:define-internal-command (com-ai-status-show-error-inbox
+                                               :name "Show error inbox from the status bar"
+                                               :command-table global-table) ()
+  "Click handler for the status bar error count."
+  (help-show-topic '(:error-inbox)))
+
+(eikonal.clim:define-presentation-to-command-translator
+    ai-status-errors->show-inbox
+    (ai-status-errors com-ai-status-show-error-inbox global-table
+     :gesture :select
+     :priority 1)
+    (object)
+  nil)
 
 (defun ai-status-persona-menu-items ()
   "身份菜单项：auto 加全部登记身份；value 是关键字（auto 用 :auto 哨兵）。"

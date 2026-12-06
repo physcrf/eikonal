@@ -10,7 +10,10 @@
   GUI 显示/headless 只记录）与 `documentation/error-surface.md`；接入聊天落盘、
   autosave、package auto-load、theme load、eval failed result、图片资源/解码
   失败六处。验证：`check-user-errors` 28/0；smoke/test 0 失败；16 场景 0 像素差。
-  未做：error inbox 面板/状态栏可点击、按 S1 category 过滤、真窗口 seed 演练。
+  2026-12-07 补：inbox 合并 user errors 并显示 S1 分类；状态栏“错误 N”
+  可点击打开 inbox；`M-x copy-error-inbox` 复制整张表到 kill ring
+  （`check-user-errors` 34/0）。未做：六个 seed 失败的真窗口逐个演练、
+  30 分钟 inbox 不积压、每条错误单独的 copy/debug-report 按钮。
 
 - **T1 收口（2026-12-07）**：`gui.lisp` 13 处 `(round (* N *ui-scale*))`
   全部改走 `design-px` + token（列最小宽/聊天面板宽/窄窗阈值/状态栏图标与
