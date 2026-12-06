@@ -1,6 +1,6 @@
 # U · image 链路：自证、写锁与撤销闭合（design）
 
-> 状态：**in-progress**（2026-12-06；U0/U1/U2 已落地并提交，U3–U8 未开工）。
+> 状态：**in-progress**（2026-12-06；U0/U1/U2/U4 已落地并提交，U3/U5–U8 未开工）。
 > 来源：2026-12-06 对 eikonal 活镜像/自开发链路的评审（「Lisp 大师 + 工程师」两个视角）。
 > **本文的 image 指活镜像（Lisp image），不是图片子系统**；图片子系统见
 > [../image.md](../image.md) 与 `eikonal.eikon/image/`。
@@ -407,4 +407,47 @@ U5 依赖 U0；U6 独立，可随时插；U7 独立、U7b 时间盒；U8 最后�
   这是 U0 的刻意取舍（不逐次跑全树 hash）。
 - `:core-stale-p` 在 hash 未算前是 `:unknown`，U5 会把 core/image/files 三个
   stale 字段彻底拆开。
-- U3–U8 未开工。
+- U3/U5–U8 未开工。
+
+### U4（2026-12-06，同一窗口续）
+
+改了哪些文件：
+
+- `code/chat/harness/harness-mode.lisp`：per-agent `*AGENT-ACTION-SPACES*`、
+  部署级 `*ACTION-SPACE-GLOBAL*`、`%PLATFORM-TOOL-NAME-P`、
+  `ACTION-SPACE-TOOL-ALLOWED-P`、`%ASSERT-ACTION-SPACE-CLOSED`；
+  `RESTRICT-AGENT-ACTION-SPACE` 记录允许集并做 visible ⊆ allowed 断言；
+  `INSTALL-ACTION-SPACE-RESTRICTION` 也记全局允许集。
+- `code/chat/harness/harness-platform-query.lisp`：pre-execute gate 先按真实工具名
+  查允许集（`ACTION_SPACE_DENIED`），再加 guarded 分支（`lisp-eval` 放行到 child、
+  `eval-batch` 拒绝、live load/compile 逐次问）。
+- `code/chat/harness/harness-live-grant.lisp`：`GUARDED-AGENT-TRUST-P`；
+  guarded 下 `AUTO-ALLOWED-LIVE-EVAL-TOOL-P` 返回 NIL。
+- `code/chat/harness/harness-interaction.lisp`：guarded 下申请 grant 不生效/不提供
+  该选项。
+- `code/gui/clim-esa/platform-self.lisp`：`PLATFORM-AGENT-TRUST` /
+  `PLATFORM-AGENT-GUARDED-P`，未知值报错。
+- `code/gui/clim-esa/platform-write.lisp`：`%PLATFORM-LISP-EVAL` 在 guarded 下走
+  `:thread :child`（结果带 `:guarded t`），`PLATFORM-LISP-EVAL-BATCH` 直接拒绝
+  `GUARDED_EVAL_BATCH_REFUSED`。
+- `documentation/permissions.md`：写明 `lisp-eval` 是任意代码执行、
+  `*read-eval* nil` 不是沙箱、pre-execute 校验/子集断言、trusted/guarded 表。
+- `dev/probes/check-action-space-closed.lisp`（新建）。
+
+跑过：
+
+- `EIKONAL_RUN=0 ./run.sh --no-dev`：`BUILD-OK`，`BUILD-WARNINGS: 0 own compile`。
+- `check-action-space-closed.lisp`：38/0（平台名识别、无记录回落到部署允许集、
+  per-agent 覆盖、gate 的 deny/allow/ask、guarded child eval 不碰 live image、
+  guarded batch 拒绝、未知 trust 值报错）。
+- `check-action-space-lists.lisp`：五档计数不变，OK。
+- `check-permissions.lisp`：7/0。
+- `make test`：待本轮末尾统一跑。
+
+未跑 / 遗留：
+
+- 没有真窗口里用 guarded 会话；没有接跨仓 `eikonal.harness` 的 `:allow` 构造
+  （任务文件允许只做本地 pre-execute + 子集断言）。
+- guarded 下 `eval-batch` 明确拒绝，没有实现「一个 child 顺序跑多条 form」；
+  需要时另开窗。
+- U3/U5–U8 未开工。

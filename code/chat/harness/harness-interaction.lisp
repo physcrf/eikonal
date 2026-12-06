@@ -119,7 +119,8 @@ op 从 gate 记下的策略里读（见 HARNESS-LIVE-GRANT 的 %MERGED-LIVE-TOOL
          (options (append
                    (list (list :label "允许一次"
                                :description "只放行这一次调用"))
-                   (when (live-write-tool-p effective)
+                   (when (and (live-write-tool-p effective)
+                              (not (guarded-agent-trust-p)))
                      (list (list :label +live-grant-label+
                                  :description
                                  "本会话的 eval/compile/load 不再询问；关会话、撤销或重启后失效")))
@@ -191,6 +192,7 @@ op 从 gate 记下的策略里读（见 HARNESS-LIVE-GRANT 的 %MERGED-LIVE-TOOL
                                             signal)))))))
              (cond
                ((and (live-write-tool-p effective)
+                     (not (guarded-agent-trust-p))
                      (%answer-selected-p answer +live-grant-label+))
                 (grant-live-write (getf request :agent))
                 :allowed-once)

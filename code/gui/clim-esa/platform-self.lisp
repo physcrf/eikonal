@@ -119,6 +119,33 @@ in U3)."
           :loads (copy-list *platform-image-loads*)
           :mutation-history (copy-list *platform-image-mutations*))))
 
+;;; U4: trust mode for agent runtime writes.
+;;;
+;;; TRUSTED (default) keeps today's behavior: live eval/load are allowed after
+;;; the deployment gate + approval, and the agent is the OS user.  GUARDED is an
+;;; opt-in for sessions that should not evaluate arbitrary code in the editor
+;;; image: LISP-EVAL is routed to a child image and live loads ask every time
+;;; (the harness gate reads PLATFORM-AGENT-GUARDED-P).  This is a routing and
+;;; approval policy, not a sandbox: a live load still runs at OS-user rights.
+
+(defparameter +platform-agent-trust-values+ '(:trusted :guarded))
+
+(defun platform-agent-trust ()
+  "EIKONAL_AGENT_TRUST as :TRUSTED (default) or :GUARDED.
+
+An unknown value is an error, not a silent fallback: a typo must not turn a
+guarded deployment into a trusted one."
+  (let ((value (uiop:getenv "EIKONAL_AGENT_TRUST")))
+    (cond ((or (null value) (zerop (length value))) :trusted)
+          ((string-equal value "trusted") :trusted)
+          ((string-equal value "guarded") :guarded)
+          (t (error "EIKONAL_AGENT_TRUST=~s 不是 ~s 里的值。"
+                    value +platform-agent-trust-values+)))))
+
+(defun platform-agent-guarded-p ()
+  "True when this deployment routes agent eval to a child and asks for loads."
+  (eq (platform-agent-trust) :guarded))
+
 (defun platform-image-generation ()
   "这个 image 走到第几代：(:generation N :cold-p 布尔 :truncated 布尔 :loads ...)。
 

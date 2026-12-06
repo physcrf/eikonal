@@ -5,6 +5,22 @@
 
 ## 未发布
 
+- **U4：动作空间执行前校验 + guarded 信任模式（2026-12-06，P0）**：
+  - 建树时按 agent 记录 mode/允许集；`tools/pre-execute` 按**真实注册工具名**
+    查允许集，不在就 `ACTION_SPACE_DENIED`（此前只在创建后 deny，后注册工具与
+    漏掉的 creation event 都能逃逸）。没有 per-agent 记录时回落到部署允许集；
+    平台工具名用 `lisp-` / `editor` / `eval` / `run-` 前缀识别，后注册工具也挡。
+  - `RESTRICT-AGENT-ACTION-SPACE` 安装后做 visible ⊆ allowed 子集断言，失败
+    `ACTION_SPACE_NOT_CLOSED`，agent 创建失败（fail-closed）。
+  - 新增 `EIKONAL_AGENT_TRUST=trusted|guarded`（默认 trusted，未知值报错）：
+    guarded 下 `lisp-eval` 路由到 child（结果 `:guarded t` / `:profile :child`），
+    `eval-batch` 拒绝，live load/compile 每次审批且会话 grant 不生效。
+  - `documentation/permissions.md` 写明 `lisp-eval` 是任意代码执行、
+    `*read-eval* nil` 不是沙箱。
+  - 验证：`check-action-space-closed.lisp` 38/0；`check-action-space-lists.lisp`
+    OK；`check-permissions.lisp` 7/0；`EIKONAL_RUN=0 ./run.sh --no-dev` 0 own
+    compile。未跑：真窗口 guarded 会话、跨仓 harness `:allow` 构造。
+
 - **U0/U1/U2：image 自证闭环（2026-12-06，P0）**：
   - **U0 身份/出处**：新增 `IMAGE-IDENTITY`（`platform-self.lisp`），一份 plist 给出
     `:boot-mode` / `:image-id` / `:root` / `:profile` / `:load-generation` /

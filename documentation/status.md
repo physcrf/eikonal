@@ -123,8 +123,10 @@ mutation，不再假装 generation 0；timeout/cancel/半装置 sticky suspect�
 "回滚了 N 个文件"。`lisp-checkpoint` 标成 `:kind :load-recipe`。验证：
 `check-image-drift` 45/0、`check-image-revert` 18/0、`check-image-repro` 15/0、
 `check-source-checkpoint` 6/0、`check-source-checkpoint-buffer` 7/0、
-`check-package-checkpoint` 2/0；真窗口人工试用未跑。详见
-[U](tasks/U-image-chain-closure.md) §8。
+`check-package-checkpoint` 2/0；真窗口人工试用未跑。
+U4 同日落地：动作空间在 pre-execute 按真实工具名校验 + visible⊆allowed 子集断言，
+`EIKONAL_AGENT_TRUST=guarded` 把 `lisp-eval` 路由到 child、live load 每次审批；
+`check-action-space-closed` 38/0。详见 [U](tasks/U-image-chain-closure.md) §8。
 
 2026-12-01（AS1）：镜像内 agent 的 **eval session + 只读 transcript**——`lisp-eval` /
 `eval-batch` 按对话（`chat:<chat-session-id>`）持久 package，`(in-package ...)`

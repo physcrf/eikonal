@@ -41,9 +41,24 @@ arbitrary files.  `lisp-load-file` is narrower: definition-only `.lisp` inside t
 eikonal checkout.  Bind this to NIL to restore the old per-session approval panel
 for all of them.")
 
+(defun guarded-agent-trust-p ()
+  "True when the deployment runs EIKONAL_AGENT_TRUST=guarded.
+
+Read through EIKONAL.EDITOR.BASE on purpose: the harness also loads in a bare
+image with no editor.  A missing platform answers NIL (trusted), because there
+is no live image to guard in that image."
+  (let* ((package (find-package "EIKONAL.EDITOR.BASE"))
+         (symbol (and package (find-symbol "PLATFORM-AGENT-GUARDED-P" package))))
+    (and symbol (fboundp symbol) (funcall symbol))))
+
 (defun auto-allowed-live-eval-tool-p (name)
-  "NAME 是自动放行的 live 工具吗？"
+  "NAME 是自动放行的 live 工具吗？
+
+GUARDED deployments answer NIL: live load asks every time, and LISP-EVAL is
+routed to a child by the platform layer (so the gate lets it through before
+this check)."
   (and *auto-allow-live-eval-p*
+       (not (guarded-agent-trust-p))
        (stringp name)
        (member name '("lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file"
                       "lisp-compile-load")

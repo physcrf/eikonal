@@ -526,6 +526,11 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `lisp-checkpoint` 是 `:kind :load-recipe`（不恢复 definitions/globals/buffers）。
     `revert-last-turn` 只回滚源码/缓冲区，并明确说镜像是否要 reload/restart；
     `:reload t` 先按顶层白名单预检，结构改动整体拒绝，不半装。
+  - **动作空间 fail-closed（U4）**：`tools/pre-execute` 按真实工具名查 per-agent
+    允许集（后注册工具也挡），创建后 visible⊆allowed 子集断言。默认
+    `EIKONAL_AGENT_TRUST=trusted`；`guarded` 把 `lisp-eval` 路由到 child
+    （结果 `:guarded t`），`eval-batch` 拒绝，live load/compile 每次审批、会话
+    grant 不生效。
   - **image 测试**：`run-test {mode:"image"}` 先通过记录过的 `load-system` 装
     `eikonal.test`（generation/checkpoint 可见），再在 image 内跑 `run-all`，返回
     计数、失败名和有界输出（不再把 382 行通过行塞进工具结果）。

@@ -95,29 +95,50 @@ approval, :SESSION when a session grant let the call through (LV1).
 SESSION-ID is the eval session the call belongs to (the chat harness sends
 `chat:<id>`); NIL/empty is the shared \"default\" session.  The session owns the
 package, so `(in-package ...)` persists to the next call in that conversation;
-PACKAGE, when given, only seeds this call."
-  (unless (platform-lisp-write-enabled-p)
-    (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
-  (let* ((frame (and (eq thread :frame)
-                     (fboundp 'eval-target-frame)
-                     (funcall 'eval-target-frame)))
-         (*eval-approval* approval)
-         (eikonal.clim:*application-frame*
-           (or frame
-               (and (boundp 'eikonal.clim:*application-frame*)
-                    (symbol-value 'eikonal.clim:*application-frame*)))))
-    (eval-result-plist
-     (eval-session-eval-string
-      session-id form-string
-      :source :tool
-      :caller :agent
-      :thread thread
-      :package (and (stringp package) (plusp (length package)) package)
-      :timeout timeout
-      :approval approval
-      :restart restart
-      :read-eval nil
-))))
+PACKAGE, when given, only seeds this call.
+
+U4 GUARDED: when EIKONAL_AGENT_TRUST=guarded, the form runs in a fresh child
+image and the editor image is never evaluated.  The result carries
+:guarded t and :image with :profile :child; frame/buffer probes are unavailable
+in this mode.  Child eval needs no live write gate (it cannot touch the image),
+so the deployment gate is skipped on this path only."
+  (if (platform-agent-guarded-p)
+      (let ((*eval-approval* approval))
+        (append
+         (eval-result-plist
+          (eval-session-eval-string
+           session-id form-string
+           :source :tool
+           :caller :agent
+           :thread :child
+           :package (and (stringp package) (plusp (length package)) package)
+           :timeout timeout
+           :approval :none
+           :restart restart
+           :read-eval nil))
+         (list :guarded t :eval-profile :child)))
+      (progn
+        (unless (platform-lisp-write-enabled-p)
+          (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+        (let* ((frame (and (eq thread :frame)
+                           (fboundp 'eval-target-frame)
+                           (funcall 'eval-target-frame)))
+               (*eval-approval* approval)
+               (eikonal.clim:*application-frame*
+                 (or frame
+                     (and (boundp 'eikonal.clim:*application-frame*)
+                          (symbol-value 'eikonal.clim:*application-frame*)))))
+          (eval-result-plist
+           (eval-session-eval-string
+            session-id form-string
+            :source :tool
+            :caller :agent
+            :thread thread
+            :package (and (stringp package) (plusp (length package)) package)
+            :timeout timeout
+            :approval approval
+            :restart restart
+            :read-eval nil))))))
 
 (defun platform-lisp-eval (form-string)
   "在宿主 image 里求值一个形式；调用方必须先过部署闸与审批。
@@ -140,6 +161,8 @@ the same entry can serve a future socket client.
 
 PACKAGE seeds the first form; NIL means the session's package, then CL-USER.
 Each later form is evaluated in the package the previous result left behind."
+  (when (platform-agent-guarded-p)
+    (error "GUARDED_EVAL_BATCH_REFUSED: guarded 模式不跑批量 live eval；一次一条 lisp-eval（会走 child），或用 eval 工具逐条跑"))
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
   (unless (and (vectorp forms)

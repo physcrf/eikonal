@@ -137,9 +137,34 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
 改动，瞬时的查询失败不该被当成「不需要确认」。
 "
   (let* ((arguments (eikonal.harness.native.tools:execution-arguments exec))
-         (tool (or (eikonal.harness.native.tools:execution-name exec) "")))
+         (tool (or (eikonal.harness.native.tools:execution-name exec) ""))
+         (agent (eikonal.harness.native.tools:execution-agent exec)))
     (multiple-value-bind (effective op) (%effective-live-tool tool arguments)
       (cond
+        ;; U4: execution-time allow-set check.  This catches a tool registered
+        ;; after the restrict call (deny lists are snapshots) and an agent whose
+        ;; creation event was missed; platform tools with no record fail closed.
+        ;; The allow set names the REGISTERED tool (`lisp-eval`), not the policy
+        ;; tool a merged op maps to (`eval-batch`); check what the model called.
+        ((and (%platform-tool-name-p tool)
+              (not (action-space-tool-allowed-p agent tool)))
+         (list :kind :deny
+               :reason (format nil "ACTION_SPACE_DENIED: ~a 不在当前动作空间的允许集里"
+                               tool)))
+        ;; GUARDED: LISP-EVAL is routed to a child image by the platform layer,
+        ;; so it needs no approval here.  Batch has no child equivalent and is
+        ;; refused rather than silently evaluating in the live image.
+        ((and (guarded-agent-trust-p) (string= effective "lisp-eval"))
+         (funcall next))
+        ((and (guarded-agent-trust-p) (string= effective "eval-batch"))
+         (list :kind :deny
+               :reason "GUARDED_EVAL_BATCH: guarded 模式不跑 live 批量 eval；一次一条 lisp-eval（走 child）"))
+        ((and (guarded-agent-trust-p) (live-write-tool-p effective))
+         (%note-merged-live-tool-policy
+          (eikonal.harness.native.tools:execution-call-id exec)
+          tool effective op)
+         (list :kind :ask
+               :reason (format nil "guarded 模式：~a 会改 live image，逐次确认" effective)))
         ((and (live-write-tool-p effective)
               (not (live-write-gate-open-p)))
          (list :kind :deny

@@ -184,6 +184,100 @@ restrict：空过滤器会被 `tool-runtime-restrict` 以 restrict-empty-filter-
 ;;; 装树：树根上的 agent/created 监听
 ;;; ---------------------------------------------------------------------------
 
+;;; ---------------------------------------------------------------------------
+;;; U4: per-agent allow sets, checked BEFORE execution
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Deny-after-creation is not enough: a tool registered after the restrict call
+;;; is not in its deny list, so it stays visible.  Record the allow set and check
+;;; it in the pre-execute gate too; the registered list is also kept globally so
+;;; an agent whose creation event was missed still gets the platform tools
+;;; filtered by the mode's allow set (fail-closed), instead of running unfiltered.
+
+(defvar *agent-action-spaces* (make-hash-table :test #'eq)
+  "agent object -> (:mode MODE :allowed (names...) :registered (names...)).")
+
+(defvar *agent-action-spaces-lock* (bt:make-lock "eikonal action spaces")
+  "Guard the per-agent allow sets; agents are created on different threads.")
+
+(defvar *action-space-global* nil
+  "(:mode MODE :allowed (...) :registered (...)) for the deployment's tree.
+
+Set by INSTALL-ACTION-SPACE-RESTRICTION and RESTRICT-AGENT-ACTION-SPACE.  The
+gate uses it when an agent has no per-agent record, so a missed creation event
+cannot mean no restriction.")
+
+(defparameter +platform-tool-name-prefixes+ '("lisp-" "editor" "eval" "run-")
+  "Names that are platform tools even when not in the captured registered list.
+
+The list is intentionally syntactic: it is the fail-closed side of late
+registration, not a second source of truth.  Non-platform harness tools
+(bash/read/write/web_fetch/...) do not match these prefixes.")
+
+(defun %platform-tool-name-p (name)
+  "True when NAME is (or looks like) a platform tool covered by action spaces."
+  (let ((global *action-space-global*))
+    (and (stringp name)
+         (or (member name (getf global :registered) :test #'equal)
+             (member name '("editor" "editor-present" "editor-act")
+                     :test #'equal)
+             (some (lambda (prefix)
+                     (and (>= (length name) (length prefix))
+                          (string= prefix name :end2 (length prefix))))
+                   +platform-tool-name-prefixes+)))))
+
+(defun agent-visible-tool-names (agent)
+  "Names AGENT can currently resolve, or NIL when there is no registry."
+  (when agent
+    (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
+           (registry
+             (and ctx
+                  (eikonal.harness.native.host:context-get
+                   ctx
+                   eikonal.harness.native.tools:+tool-runtime-service-name+
+                   :strict nil))))
+      (when registry
+        (let ((set (eikonal.harness.native.tools:tool-runtime-resolve
+                    registry
+                    (list :agent agent :model-selection nil :signal nil))))
+          (mapcar #'car
+                  (eikonal.harness.native.tools::resolved-tool-set-definitions
+                   set)))))))
+
+(defun action-space-tool-allowed-p (agent name)
+  "Is platform tool NAME in AGENT's allow set?
+
+Non-platform tools answer T (the action space only speaks about platform
+tools).  A platform tool with no per-agent record is checked against the
+deployment's allow set, so the answer fails closed rather than open."
+  (if (not (%platform-tool-name-p name))
+      t
+      (let ((record (and agent
+                         (bt:with-lock-held (*agent-action-spaces-lock*)
+                           (gethash agent *agent-action-spaces*)))))
+        (if record
+            (member name (getf record :allowed) :test #'equal)
+            (let ((global *action-space-global*))
+              (if global
+                  (member name (getf global :allowed) :test #'equal)
+                  nil))))))
+
+(defun %assert-action-space-closed (agent mode allowed)
+  "Assert every visible platform tool is in ALLOWED; signal ACTION_SPACE_NOT_CLOSED.
+
+This is the subset assertion at creation time: if the registry still resolves a
+platform tool outside the mode's allow set, the agent must not be created.  NIL
+(no registry) skips the check for harness-only images."
+  (let* ((visible (agent-visible-tool-names agent))
+         (leaked (and visible
+                      (remove-if (lambda (name)
+                                   (member name allowed :test #'equal))
+                                 (remove-if-not #'%platform-tool-name-p visible)))))
+    (when leaked
+      (error "ACTION_SPACE_NOT_CLOSED: 模式 ~s 下仍有可见平台工具 ~{~a~^, ~}；拒绝创建 agent"
+             mode leaked))
+    t))
+
 (defun restrict-agent-action-space (agent mode registered)
   "按 MODE 把 REGISTERED 里不在允许集的平台工具从 AGENT 自己的作用域裁掉。
 
@@ -192,8 +286,19 @@ restrict：空过滤器会被 `tool-runtime-restrict` 以 restrict-empty-filter-
 18 个，chat agent 仍列出 44 个工具、还能 14 次 `lisp-eval`）。所以 `CHAT-BACKEND-OPEN`
 在 CREATE-AGENT / RESUME-AGENT 返回后直接调这里，不依赖事件。
 
-DENY 为空（`:runtime-dev`）时不动注册表，返回 NIL。"
-  (let ((deny (action-space-deny mode registered)))
+DENY 为空（`:runtime-dev`）时不动注册表，但仍记录允许集并做子集断言；
+返回 DENY（可能为 NIL）。"
+  (let* ((allowed (action-space-allowed-tools mode))
+         (deny (action-space-deny mode registered)))
+    (setf *action-space-global*
+          (list :mode mode
+                :allowed (copy-list allowed)
+                :registered (copy-list registered)))
+    (bt:with-lock-held (*agent-action-spaces-lock*)
+      (setf (gethash agent *agent-action-spaces*)
+            (list :mode mode
+                  :allowed (copy-list allowed)
+                  :registered (copy-list registered))))
     (when deny
       (let* ((agent-ctx (eikonal.harness.native.agent:agent-ctx agent))
              (registry
@@ -206,6 +311,8 @@ DENY 为空（`:runtime-dev`）时不动注册表，返回 NIL。"
           (error "动作空间模式装不上：agent 上下文里没有工具注册表（模式 ~s）。" mode))
         (eikonal.harness.native.tools:tool-runtime-restrict
          registry agent-ctx (list :deny deny))))
+    ;; U4: fail-closed at creation time, not just deny-after-the-fact.
+    (%assert-action-space-closed agent mode allowed)
     deny))
 
 (defun install-action-space-restriction (ctx mode registered)
@@ -216,6 +323,10 @@ REGISTERED 是装树时实际注册成功的平台工具名（deny 的基数）�
 这是给「carrier 恰好是树根、事件会被树根监听看到」的 agent 的尽力而为路径；chat 主
 agent 由 `RESTRICT-AGENT-ACTION-SPACE` 在创建后直接裁（见那个函数的注释）。监听失败
 向上抛，创建随之回滚。DENY 为空（`:runtime-dev`）时不动注册表。"
+  (setf *action-space-global*
+        (list :mode mode
+              :allowed (copy-list (action-space-allowed-tools mode))
+              :registered (copy-list registered)))
   (eikonal.harness.native.host:context-on
    ctx 'agent/created
    (lambda (payload)

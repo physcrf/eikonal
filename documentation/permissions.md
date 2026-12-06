@@ -26,6 +26,34 @@
 agent 在镜像里 eval 可以调用 `run-program`/`exit` 等；真正的边界是「可信用户」
 与重启/恢复，而不是符号黑名单。
 
+**`lisp-eval` 是任意代码执行**（U4 起文档直说）：worker eval 等同当前 OS 用户的
+权限，能起子进程、读写文件、改全局状态、退出进程。`*read-eval* nil` 只挡读入期
+`#.`，**不是沙箱**；`lisp-compile` / live `lisp-load` 同样。要隔离代码，用
+`:child`（新进程，但不是 OS 沙箱）或 `EIKONAL_AGENT_TRUST=guarded`。
+
+## 2.1 动作空间在**执行前**校验（U4）
+
+- 建树时按 agent 记录 `:mode` 与允许集；`tools/pre-execute` 拿到的**真实工具名**
+  （合并工具如 `lisp-eval`，不是 op 映射后的 `eval-batch`）不在允许集里就
+  `ACTION_SPACE_DENIED`，不进入工具体。
+- 创建后做一次子集断言：`visible` 里的平台工具必须 ⊆ 允许集，否则 agent 创建失败
+  （`ACTION_SPACE_NOT_CLOSED`）。这挡的是「deny 之后才注册的新工具」。
+- 没有 per-agent 记录时回落到部署的允许集；平台工具名用已知前缀
+  （`lisp-` / `editor` / `eval` / `run-`）识别，所以后注册的平台工具也逃不掉；
+  非平台工具（`bash` / `read` / `write` / `web_fetch`）不在这套集合里。
+- 跨仓的 `eikonal.harness` 注册表没有提供「按 agent 的 allow 构造」；本地
+  pre-execute + 子集断言是当前的 fail-closed 侧，跨仓 `:allow` 仍需单独开窗。
+
+## 2.2 信任模式（`EIKONAL_AGENT_TRUST`，U4）
+
+| 值 | 行为 |
+| --- | --- |
+| `trusted`（默认） | 现状：live eval/load 过部署闸 + 审批；agent 等同当前 OS 用户。 |
+| `guarded` | `lisp-eval` 路由到 child（`eval-child`，workspace profile），不 eval live image；live `lisp-load` / `lisp-compile` 每次审批（会话 grant 不生效，面板不提供「本会话内允许」）；源码 `lisp-source` 仍可用。`eval-batch` 没有 child 等价物，直接拒绝（`GUARDED_EVAL_BATCH_REFUSED`）；frame/buffer 探针在 guarded 下不可用。 |
+
+未知值报错，不回退 `trusted`。`guarded` 是**路由/审批策略，不是沙箱**：live load
+仍然以当前 OS 用户权限执行；child 也只是 image 边界。
+
 ## 3. 审批
 
 - live 写在 chat 的 `tools/pre-execute` 逐次问；选「本会话允许」后同一 agent
