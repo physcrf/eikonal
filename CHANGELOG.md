@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **修复段落缓存把 :CHAT 盒复用给 :FIX（2026-12-06，第二层）**：`typeset-document`
+  的外层键加了 view-style-key，但段落缓存键仍只有 style-context **函数符号**；
+  旧 layout 的 :CHAT 段落会被新排版命中复用。现在 `%paragraph-key` 含
+  view-style-key，且 view-style-key 变化时不再把旧 layout 当段落缓存源。
+  验证：`make test` 382/0；离屏首帧 box style `(:FIX :ROMAN 18)`。
+
 - **修复版面缓存把 :CHAT 的盒复用给 :FIX 窗格（2026-12-06）**：`typeset-document`
   的缓存键只含 document/宽度/metrics/style-context 函数，没有字体 profile/字号；
   窗格自己的 font-key 变了会重建，但 typeset 返回同键的旧 layout，正文仍用旧字体

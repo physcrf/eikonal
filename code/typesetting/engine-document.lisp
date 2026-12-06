@@ -163,7 +163,7 @@ names its node invalidate only that object's paragraph."
                                  document node)))))))
 
 (defun %paragraph-key (document width style-context nodes base line-break justify
-                       cjk-spacing)
+                       cjk-spacing view-style-key)
   "段落缓存键：宽度/样式/节点/段首下标之外，断行与间距开关也必须算进去。
 
 BASE 是这段首节点在**整个 document** 里的下标。少了它，在上方插入节点后段落内容
@@ -172,7 +172,7 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
 含行内对象的段落还带对象编辑指纹（见 %PARAGRAPH-OBJECT-KEY）；文本段落不带，
 继续命中缓存。"
   (list width style-context nodes base line-break justify cjk-spacing
-        *typeset-section-numbers-p*
+        *typeset-section-numbers-p* view-style-key
         (%paragraph-object-key document nodes)))
 
 (defun %clone-line (line y &optional justify-width paragraph-key)
@@ -335,7 +335,7 @@ instead of shrinking the formula.
 
 (defun %typeset-document (document metrics width style-context line-break justify
                                   cjk-spacing annotations boundaries old
-                                  paragraph-style equation-numbers)
+                                  paragraph-style equation-numbers view-style-key)
   (let* ((nodes (doc:document-nodes document))
          ;; 聊天摊平投影的节点带 :MESSAGE；它的空行是消息间距，不是源码空行。
          (*preserve-blank-lines*
@@ -461,7 +461,7 @@ instead of shrinking the formula.
                    (key (and (not empty)
                              (%paragraph-key document wrap-width style-context
                                              paragraph base line-break justify
-                                             cjk-spacing)))
+                                             cjk-spacing view-style-key)))
                    (cached (and key old-cache (gethash key old-cache))))
               (labels ((build-paragraph-lines ()
                        (if cached
@@ -612,14 +612,21 @@ EQUATION-NUMBERS 为真时，每条顶层 display 公式按文档顺序得到 `(
         ;; 只有缓存不命中才把每条注解展开到覆盖的节点；命中时只付 O(注解数) 的指纹。
         (multiple-value-bind (annotations boundaries)
             (%annotation-tables document)
-          (let ((layout (%typeset-document document metrics width style-context
-                                           line-break justify cjk-spacing
-                                           annotations boundaries old
-                                           paragraph-style equation-numbers)))
+          ;; 字体/字号/视图样式变了，旧 layout 的段落缓存不能复用（它的 key 里
+          ;; 只有 style-context 函数符号，不含解析后的 base style）。
+          (let ((old (and old
+                          (equal view-style-key
+                                 (car (last (layout-cache-key old))))
+                          old)))
+            (let ((layout (%typeset-document document metrics width style-context
+                                             line-break justify cjk-spacing
+                                             annotations boundaries old
+                                             paragraph-style equation-numbers
+                                             view-style-key)))
             (setf (layout-cache-key layout) key
                   (layout-version layout) (if old (1+ (layout-version old)) 1)
                   (gethash document *layouts*) layout)
-            layout)))))
+            layout))))))
 
 (defun layout-invalidate (layout)
   "丢掉 LAYOUT 的段落缓存。
