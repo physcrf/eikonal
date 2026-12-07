@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.1 第九批（2026-12-08）**：`platform-write` 迁入 platform（写入门/lisp
+  编译求值桥/test-image）；eval 侧与 API 导入显式化。in-package 205→204，
+  BUILD-OK（0 warnings）、`make test`、`make smoke` 22/22。
 - **GP1.1 第八批（2026-12-08）**：`platform.lisp` 查询面迁入 platform（23 个
   定义）；外部调用点与 editor API 导入显式化。in-package 206→205，BUILD-OK
   （0 warnings）、`make test`、`make smoke` 22/22。
