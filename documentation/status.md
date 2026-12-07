@@ -19,11 +19,10 @@
 > 逐日验证记录在 [history/2026-11-verification-log.md](history/2026-12-history-frozen.tar.gz)，
 > 2026-11-27 及以前的收口细节见 [CHANGELOG.md](../CHANGELOG.md)、
 > [releases/README.md](releases/README.md) 与 [archive/README.md](archive/README.md)。
-> 代码基线：最近发布 tag `v0.8.0`（核心 `0.8.0`；发布时九个同级包同版，含已并入
-> core 的 link）。运行时 API/分层的数字以 [api-stability.md](api-stability.md) 与
+> 代码基线：最近发布 tag `v1.0.0`（核心 `1.0.0`；六个同级包同版；`eikonal.project`
+> 保留 `0.1.0`）。运行时 API/分层的数字以 [api-stability.md](api-stability.md) 与
 > `dev/checks/check-api-surface.lisp` 为准，本文不抄。
-> 当前 HEAD 的核心与六个同级包 ASDF `:version` / `eikonal-package.sexp` 统一为
-> **`1.0.0`**（未发布）；最近发布说明仍是 `0.8.0`。
+> 当前 HEAD 已发布 1.0.0；发布说明见 [releases/1.0.0.md](releases/1.0.0.md)。
 > 缺口以本文 §3 为准；0.2.0 计划、T8 与迁移期文档已归档。
 
 > **计数原则（G7/E1）**：**版本、包清单、系统/文件/文档数、API 数字统一读
@@ -33,17 +32,17 @@
 > API 分层解释见 [api-stability.md](api-stability.md)。测试条数以 `make test`
 > 输出为准。本文只写能力与缺口，不把生成物里的数字再手抄一遍。
 
-## 0. 一句话（0.8.0）
+## 0. 一句话（1.0.0）
 
-**0.8.0 已发布**（2026-11-23）：把 11-10 之后的 GUI/公式批次（GC1）、buffer/tree
-存储对偶（UD2）与 TeXmacs 式数学输入（MI1）一起收口；核心与九个同级包（含当时的
-link）都升到 0.8.0，运行时 API 15（分层/导出数见发布说明）。发布说明见 [releases/0.8.0.md](releases/0.8.0.md)，变更摘要见
-[CHANGELOG.md](../CHANGELOG.md)。
+**1.0.0 已发布**（2026-12-07）：PF1 页面格式（preamble + definitions + pagedata）、
+KN1 手势描述器、CM1 光标移动单位、V0/V1 视觉证据、V2a/V2c 错误策略与 V3 三仓 pin
+一起收口；核心与六个同级包统一 1.0.0，运行时 API 32。发布说明见
+[releases/1.0.0.md](releases/1.0.0.md)，变更摘要见 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `0.8.0`；发布时九个同级包 `0.8.0`（link、smex 后并入 core，image 自 MG1 起并入
-  eikonal.eikon，当前六个包清单为 1.0.0，未发布）；
-  运行时 API 15（分层/导出数见 [releases/0.8.0.md](releases/0.8.0.md)）；GUI/命令面在 `eikonal.editor.api`。
+  `1.0.0`；六个同级包清单 `1.0.0`（link、smex 已并入 core，image 自 MG1 起并入
+  eikonal.eikon）；运行时 API 32（导出 80 / stable 67 / experimental 5 / internal 8）；
+  GUI/命令面在 `eikonal.editor.api`。
 - 验证：2026-11-30 GT1 起不再有批处理门禁；`make test` / `make smoke` 的条数与时
   耗以当时输出为准（本文不再抄写）。旧 151 项审计与「8 条核心审计」
   只作为 2026-11 的历史记录，命令已删除。

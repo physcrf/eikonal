@@ -3,8 +3,18 @@
 > 2026-11-04 及以前的逐条记录已拆到
 > [history/2026-11-history-docs.tar.gz](documentation/history/2026-11-history-docs.tar.gz)。
 
+## 1.0.0 — 2026-12-07
+
+首个 1.0.0：PF1 页面格式重写、KN1 手势描述器、CM1 光标移动单位、V0/V1 视觉证据、
+V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
+[documentation/releases/1.0.0.md](documentation/releases/1.0.0.md)。
+
 ## 未发布
 
+- **1.0.0 发布点（2026-12-07，V3 完成）**：annotated tag `v1.0.0`；
+  `documentation/releases/1.0.0.md`；`make manifest` 重生成（48 system / 419 files /
+  API v32/80 / 6 packages）；`dev/deps.sexp` 的 eikonal pin 用 ref `v1.0.0`，
+  checker 解析 tag 后 `PIN-OK`；`make release-facts` 8 条通过。
 - **surface 左右方向键收成一套规则（2026-12-07，CM1.3）**：
   `com-document-surface-left/right` 直接调用
   `document-surface-move-caret-with-object`，删掉重复的 owned-before/ENTER 分支；

@@ -345,9 +345,11 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
   `check-compatibility.py` 的 clim/harness 是 `PIN-OK`，eikonal 的 pin 是本批
   之前的 `f5a306d8`（提交本批后 +1，发布 tag 时把 pin 指到 tag 即可清零）；
   `make systems` 34 系统；`make test` 382/0；BUILD-OK。
-- 未做：annotated tag `v1.0.0`、`documentation/releases/1.0.0.md`、`make manifest`
-  重生成（等 V2 有结论、作者决定发布点后再切）；tag 前 pin 里的 eikonal commit
-  仍是本批之前的 `f5a306d8`（self-referential，发布时更新）。
+- 发布：annotated tag `v1.0.0`（tag message 记三仓 commit/ql dist/SBCL/SDL2）；
+  `documentation/releases/1.0.0.md` 记录 0.8.0 之后的四条线、验证结果与已知缺口；
+  `make manifest` 重生成（48 system / 419 files / API v32/80 / 6 packages）。
+  `dev/deps.sexp` 的 eikonal pin 改为 ref `v1.0.0`（checker 用 `rev-parse` 解析，
+  避免 self-referential hash）；`make release-facts` 8 条通过。
 
 ### V0 视觉证据能失败（2026-12-07，已提交）
 

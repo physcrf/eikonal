@@ -48,8 +48,12 @@ say "eikonal.clim: $siblings/eikonal.clim（pin $(deps_pin eikonal.clim)）"
 eikonal_pin=$(deps_pin eikonal)
 if [ -n "$eikonal_pin" ]; then
     source_head=$(git -C "$here" rev-parse HEAD 2>/dev/null || true)
+    case "$eikonal_pin" in
+        *[!0-9a-f]*) expected=$(git -C "$here" rev-parse "$eikonal_pin^{commit}" 2>/dev/null || echo "$eikonal_pin") ;;
+        *) expected=$eikonal_pin ;;
+    esac
     case "$source_head" in
-        "$eikonal_pin"*) say "eikonal: HEAD=$source_head（与 deps pin 一致）" ;;
+        "$expected"*) say "eikonal: HEAD=$source_head（与 deps pin $eikonal_pin 一致）" ;;
         *) say "eikonal: HEAD=${source_head:-?} 与 deps pin=${eikonal_pin} 不一致（按工作树复制）" ;;
     esac
 fi

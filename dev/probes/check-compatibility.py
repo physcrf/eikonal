@@ -111,7 +111,10 @@ def main() -> int:
             count = git(path, "rev-list", "--count", f"{base}..{head}")
             delta = f"+{count}" if count.isdigit() else "unknown"
         pin = pinned_commit(name)
-        pin_status = "PIN-OK" if pin and head.startswith(pin) else (
+        pin_commit = pin
+        if pin and not re.fullmatch(r"[0-9a-f]{7,40}", pin):
+            pin_commit = git(path, "rev-parse", f"{pin}^{{commit}}") or pin
+        pin_status = "PIN-OK" if pin_commit and head == pin_commit else (
             "PIN-MISSING" if not pin else "PIN-MISMATCH")
         rows.append({
             "checkout": name,
