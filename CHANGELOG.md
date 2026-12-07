@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **PS1.1（2026-12-08）**：autosave headless 探针（9/0）——快照写读往返、目录
+  0700/文件 0600、24M 上限守卫、坏快照 `:discard` 后删坏留好。PS1.2 smoke 扩充
+  是 PS1 最后一项。
 - **PS1.0（2026-12-08）**：新增 `eikonal.chat/tests` 纯层套件并接进 `make test`
   （24/24）：会话写读往返、16K 截断标记与 CJK 边界、坏文件跳过、0600 权限与临时
   文件清理、删除 chats/ 后不复活。PS1.1 autosave、PS1.2 smoke 扩充未做。

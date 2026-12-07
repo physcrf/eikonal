@@ -1,7 +1,7 @@
 # PS1 · 持久化与冒烟探针：最该保护的两层现在没有默认证据（design）
 
-> 状态：**in-progress**（2026-12-08：PS1.0 chat store 纯层套件 24/24 已进
-> `make test`；PS1.1 autosave、PS1.2 smoke 扩充未做）。来源：日终评审——
+> 状态：**in-progress**（2026-12-08：PS1.0 chat store 24/24 进 `make test`；
+> PS1.1 autosave headless 探针 9/0；PS1.2 smoke 扩充未做）。来源：日终评审——
 > 30 天 44 个持久化/保存类提交、166 个 GUI 修复提交，而 `make test` 对
 > `code/chat` 与 `code/gui` 的默认覆盖为 0；`make smoke` 只有 5 条。
 > 相关：[../no-gates.md](../no-gates.md)、[../../dev/smoke.lisp](../../dev/smoke.lisp)、
@@ -71,8 +71,20 @@ PS1.0 独立；PS1.1 与 RF1.1 同窗更省（都在快照/图路径）；PS1.2 
 - 每个用例把 `EIKONAL_STATE_DIR` 指向临时目录，结束后恢复/清除，绝不碰真实
   `~/.eikonal.d/`。
 
+### PS1.1 autosave headless 往返（完成）
+
+`dev/checks/check-autosave-roundtrip.lisp`（手动探针，**9/0**，不开窗口）
+把 `EIKONAL_AUTOSAVE_DIR` 指到临时目录后验证：
+
+1. 写快照 → 读回：正文（含中文）、`:text` 格式、原路径、记录写盘时间逐项相等；
+   `autosave-files` 能列出它；
+2. 目录权限 `0700`、快照文件 `0600`；
+3. 默认上限断言为 **24,000,000** 字符；随后动态绑定一个小上限来跑同一行守卫，
+   超限写快照发条件（不会写半份文件）；
+4. 坏快照让 `autosave-entries` 发条件；调用它的 `:discard` restart 后删掉坏份、
+   好快照仍在。
+
 ### 未做
 
-- PS1.1 autosave 的 headless 往返（写快照→读回、24M 上限、坏快照 `:discard`、
-  目录权限）。
-- PS1.2 `make smoke` 扩到 20–30 条。
+- PS1.2 `make smoke` 扩到 20–30 条（聊天面板、`.eikon` 打开/保存、autosave 恢复、
+  主题切换、只读面拒绝编辑、分窗撤销归属等）。
