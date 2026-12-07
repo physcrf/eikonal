@@ -69,7 +69,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | :--- | :--- | :--- | :--- |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | human-acceptance（D1–D10 代码项完成；窗口清单移交人工） | P1 |
 | V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | completed（V0–V5；不设门禁） | P0 |
-| RF1 2026-12-07 复核修复：回归、证据与元数据 | [RF1-regression-fixes.md](RF1-regression-fixes.md) | in-progress（RF1.0–RF1.4 已落地，2026-12-08） | P0 |
+| RF1 2026-12-07 复核修复：回归、证据与元数据 | [RF1-regression-fixes.md](RF1-regression-fixes.md) | in-progress（RF1.0–RF1.5 已落地；RF1.6/1.7 是 P2 输入项，等 DP1.0/RH2.1） | P0 |
 | TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | completed（TM1.1–TM1.5） | P1 |
 | DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | completed（DO1.1–1.5） | P1 |
 | RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | completed（RH1.0–RH1.4） | P0 |

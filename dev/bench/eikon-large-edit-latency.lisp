@@ -52,7 +52,7 @@
   "PARAGRAPHS 段 × CHARS 中文字的合法 `.eikon` 页面。"
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create :external-format :utf-8)
-    (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
+    (format out "(preamble :version 1 :requires ())~%")
     (format out "(eikonal.base:document~%")
     (let ((text (make-string chars :initial-element #\中)))
       (dotimes (i paragraphs)

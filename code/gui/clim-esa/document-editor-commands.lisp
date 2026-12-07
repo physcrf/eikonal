@@ -413,21 +413,24 @@ MAKE-MATH-FORMULA 都会被判成「未声明的 provider」。
         (t (error "这个形式没有造出对象或块：~s" (type-of value)))))))
 
 (defun document-page-requires (document)
-  "页面头里 eikonal-requires 声明的 provider 名表；没有文件或没有页头时 NIL。
+  "页面前言的 `:requires` 声明的 provider 名表；没有文件或没有导言时 NIL。
 
-页头是元数据，不在 document 里（它由格式 reader 在读盘时解析），所以这里回退到读文件
-前几行。缓冲区有未保存改动时页头也不会变——文本 op 改不到页头。"
+PF1 起页头是 `(preamble … :requires (…))`，旧的 `;;; eikonal-requires:` 行已删
+（RF1.5）；这里读文件的前几个顶层形式，找到 preamble 就取它的 requires。缓冲区有
+未保存改动时导言也不会变——文本 op 改不到导言。"
   (let ((path (base:document-pathname document)))
     (when (and path (probe-file path))
       (with-open-file (in path :external-format :utf-8)
-        (loop for line = (read-line in nil nil)
-              for i from 0
-              while (and line (< i 40))
-              do (when (and (<= 21 (length line))
-                            (string= ";;; eikonal-requires:" line :end2 21))
-                   (return (uiop:split-string
-                            (string-trim '(#\Space #\Tab) (subseq line 21))
-                            :separator '(#\Space #\Tab)))))))))
+        (let ((*read-eval* nil)
+              (*package* (find-package :keyword)))
+          (loop repeat 40
+                for form = (handler-case (read in nil :eof)
+                             (error () :eof))
+                until (eq form :eof)
+                when (and (consp form)
+                          (string-equal (symbol-name (car form)) "PREAMBLE"))
+                  do (return (mapcar #'string
+                                     (getf (rest form) :requires)))))))))
 
 (defun substitute-word (old new text)
   "把 TEXT 里所有 OLD 换成 NEW（字面量，不重叠）。"

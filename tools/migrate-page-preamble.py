@@ -21,14 +21,17 @@
 """
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 HEADER_RE = re.compile(r"^;;;\s*([A-Za-z0-9_.-]+):\s*(.*)$")
-PREAMBLE_RE = re.compile(r"^\s*\(preamble\b", re.M)
+PREAMBLE_RE = re.compile(r"\(preamble\b", re.I)
 STYLE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
 
@@ -81,6 +84,37 @@ def parse_header(lines):
     return fields, requires, comments, header_count
 
 
+def first_form_offset(text):
+    """Offset of the first top-level form, skipping whitespace and comments.
+
+    A `(preamble` inside a body comment or string must not make the file look
+    already migrated (RF1.5); the old code searched the first 4000 characters
+    with a multi-line regex.
+    """
+    index = 0
+    length = len(text)
+    while index < length:
+        char = text[index]
+        if char in " \t\r\n\f":
+            index += 1
+            continue
+        if char == ";":
+            newline = text.find("\n", index)
+            index = length if newline < 0 else newline + 1
+            continue
+        if char == "#" and text.startswith("#|", index):
+            close = text.find("|#", index + 2)
+            index = length if close < 0 else close + 2
+            continue
+        return index
+    return length
+
+
+def already_migrated(text):
+    offset = first_form_offset(text)
+    return bool(PREAMBLE_RE.match(text[offset:]))
+
+
 def build_preamble(fields, requires):
     parts = ["(preamble :version 1"]
     parts.append(" :requires (" + " ".join(lisp_string(item) for item in requires) + ")")
@@ -106,7 +140,7 @@ def migrate_text(text):
     bom = ""
     if text.startswith("\ufeff"):
         bom, text = "\ufeff", text[1:]
-    if PREAMBLE_RE.search(text[:4000]):
+    if already_migrated(text):
         return None
     lines = text.splitlines(keepends=True)
     parsed = parse_header(lines)
@@ -136,13 +170,38 @@ def iter_paths(paths):
 
 
 def backup_path(path, backup_dir):
+    """Mirror the source path under BACKUP_DIR, never just its basename.
+
+    Two `a.eikon' files in different directories used to collide on
+    `BACKUP_DIR/a.eikon' (RF1.5).  Paths outside the cwd mirror their absolute
+    path without the root, so the backup stays one file per source file.
+    """
+    resolved = path.resolve()
     try:
-        relative = path.resolve().relative_to(Path.cwd().resolve())
+        relative = resolved.relative_to(Path.cwd().resolve())
     except ValueError:
-        relative = Path(path.name)
+        relative = Path(*resolved.parts[1:])
     target = Path(backup_dir).expanduser() / relative
     target.parent.mkdir(parents=True, exist_ok=True)
     return target
+
+
+def atomic_write_text(path, text, mode):
+    """Write TEXT next to PATH through a temp file and rename."""
+    handle = tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", newline="",
+        dir=path.parent, prefix=path.name + ".", suffix=".tmp", delete=False)
+    temporary = Path(handle.name)
+    try:
+        with handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(temporary, mode)
+        os.replace(temporary, path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def main(argv=None):
@@ -185,9 +244,11 @@ def main(argv=None):
             target = backup_path(path, args.backup)
             shutil.copy2(path, target)
             print(f"  备份 -> {target}")
+        else:
+            print(f"  警告：没有 --backup，原文件将被覆盖（同目录临时文件 + rename）",
+                  file=sys.stderr)
         mode = path.stat().st_mode
-        path.write_text(new_text, encoding="utf-8")
-        path.chmod(mode)
+        atomic_write_text(path, new_text, mode)
 
     print(f"\n合计：迁移 {migrated}，跳过 {skipped}，失败 {failed}"
           + ("（dry-run，未写文件）" if not args.write else ""))

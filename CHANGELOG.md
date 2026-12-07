@@ -22,6 +22,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **PF1 边角（2026-12-08，RF1.5）**：写端 payload 名避开用户定义
+  （`payload-1` + 图片不再撞名）、定义名转义打印（`|My Name|` 不再被压小写）；
+  `document-page-requires` 改读 preamble（原读已删的 `;;;` 头，PF1 页面上返回
+  NIL）；通用 buffer 写端 docstring 标明不写页面字段；`migrate-page-preamble.py`
+  改原子写 + 相对路径备份 + 正确判断「已迁移」；ebib 与 bench 夹具改用 preamble
+  （ebib UI 23/0、page 40/0）。check-page-definitions 27/0。
 - **发布与 pin 元数据（2026-12-08，RF1.4）**：`gen-manifest.py` 从 releases 目录
   取最高版本，manifest 的 `released-version` 回到 **1.0.0**（原硬编码 0.8.0）；
   `deps.sexp` 的 harness 版本改 **0.1.0**；`check-compatibility.py` 先把 pin 解析

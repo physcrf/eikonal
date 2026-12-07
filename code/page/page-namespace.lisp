@@ -6,8 +6,9 @@
 ;;;
 ;;;   * 预置核心格式词汇（provider `:CORE` 的登记操作符），第一个形式因此可以
 ;;;     无前缀写成 `(document …)` / `(block-page …)`；
-;;;   * 按页头 `;;; eikonal-requires:` 的 provider 列表，只 import **这些 provider
-;;;     登记过的操作符符号**（不是整包导出）；
+;;;   * 按导言 `(preamble … :requires (…))` 的 provider 列表，只 import **这些
+;;;     provider 登记过的操作符符号**（不是整包导出）；旧的 `;;; eikonal-requires:`
+;;;     页头已删（PF1.5）；
 ;;;   * 两个 provider 登记了同名不同符号 -> PAGE-OPERATOR-CONFLICT；
 ;;;   * 读端仍接受限定名；写端把 `*PACKAGE*` 绑到页面包，能短则短。
 ;;;
@@ -30,7 +31,7 @@
    (lambda (condition stream)
      (format stream
              "页面操作符冲突：~a 同时由 ~{~a~^ 与 ~} 登记。~
-              请在 ;;; eikonal-requires: 里只保留一个 provider，~
+              请在 (preamble … :requires …) 里只保留一个 provider，~
               或给这个符号写限定名。"
              (page-operator-conflict-name condition)
              (page-operator-conflict-providers condition)))))

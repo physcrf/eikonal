@@ -7,8 +7,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +document-read-only-header+ ";;; eikonal-read-only: t"
-  "Retired standalone header line; WRITE-PAGE-HEADER now emits it as one of the
-optional v1 header keys.  Kept for callers that still reference the constant.")
+  "RETIRED standalone header line (PF1 前的老格式）；写端不再产它。
+保留常量只为还有代码引用这个名字；新页面把 read-only 写进 `(preamble … :read-only t)`。")
 
 (defun write-document-to-stream (buffer stream)
   "把 BUFFER 的正文写成一个 v1 页面（`.eikon`）：`(preamble …)` + `(document …)`。
@@ -17,7 +17,12 @@ optional v1 header keys.  Kept for callers that still reference the constant.")
 操作符在写盘时就报错，写入端不产生自己读不回来的页面。
 
 PF1.4 起正文在页面命名空间里打印：登记过的操作符写短名（`math-formula`），
-非操作符的构造器仍写全名。"
+非操作符的构造器仍写全名。
+
+**只用于没有页面字段的缓冲区**：导言只写 `:version` / `:requires`，不写
+`:fields`、`(definitions …)` 或 `(pagedata …)` 之外的页面元数据 —— 缓冲区没有
+页头字段这个概念。带 `:title` / `:style` / definitions 的 `.eikon` 页面请走
+`eikonal.eikon:eikon-document-save`（RF1.5）。"
   (let* ((elements (document-of-buffer buffer))
          (requires (eikonal.page:collect-page-providers elements))
          (*package* (eikonal.page:make-page-namespace requires))

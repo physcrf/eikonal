@@ -143,6 +143,121 @@
   (check "读→写两次字节相同"
          (string= written written2)))
 
+;;; ---------------------------------------------------------------------------
+;;; 5. RF1.5：定义名与 payload 名撞名 / 需要转义的定义名
+;;; ---------------------------------------------------------------------------
+
+(let* ((source (text "(preamble :version 1 :requires (\"eikonal.image\"))"
+                     "(definitions"
+                     "  (payload-1 \"user definition\")"
+                     "  (pic (image #(104 101 108 108 111) :format :png)))"
+                     "(document (definition payload-1)"
+                     "          (make-inline-object (definition pic)))"))
+       (document (eikonal.eikon:eikon-document-from-page
+                  (load-page-text source)))
+       (written (with-output-to-string (stream)
+                  (eikonal.eikon:write-eikon-document-to-stream document stream)))
+       (back (eikonal.eikon:eikon-document-from-page
+              (load-page-text written)))
+       (nodes (eikonal.document:document-nodes back))
+       (image (eikonal.document:node-object (second nodes)))
+       (written2 (with-output-to-string (stream)
+                   (eikonal.eikon:write-eikon-document-to-stream back stream))))
+  (check "定义名 payload-1 与图片 payload 不撞名（写端让到 payload-2）"
+         (and (search "(definition payload-1)" written)
+              (search "(data-ref payload-2)" written)
+              (not (search "(data-ref payload-1)" written)))
+         written)
+  (check "撞名页面读回：定义仍是字符串，图片仍是图片"
+         (and (string= "user definition"
+                       (eikonal.document:document-plain-text back))
+              (eq (eikonal.document:node-kind (second nodes)) :inline-object)
+              (typep image 'eikonal.image:image-object)
+              (equalp #(104 101 108 108 111)
+                      (eikonal.image:image-object-source image)))
+         (format nil "~s" nodes))
+  (check "撞名页面读→写两次字节相同" (string= written written2)))
+
+(let* ((source (text "(preamble :version 1 :requires ())"
+                     "(definitions"
+                     "  (|my name| \"lower\")"
+                     "  (|My Name| \"upper\"))"
+                     "(document (definition |my name|) (definition |My Name|))"))
+       (document (eikonal.eikon:eikon-document-from-page
+                  (load-page-text source)))
+       (written (with-output-to-string (stream)
+                  (eikonal.eikon:write-eikon-document-to-stream document stream)))
+       (back (eikonal.eikon:eikon-document-from-page
+              (load-page-text written)))
+       (names (mapcar #'car (eikonal.eikon::eikon-document-definitions back)))
+       (written2 (with-output-to-string (stream)
+                   (eikonal.eikon:write-eikon-document-to-stream back stream))))
+  (check "需要转义的定义名原样写出（|my name| / |My Name| 不压成小写）"
+         (and (search "|my name|" written)
+              (search "|My Name|" written))
+         written)
+  (check "转义名读回保留大小写"
+         (equal (mapcar #'symbol-name names) '("my name" "My Name"))
+         (format nil "~s" (mapcar #'symbol-name names)))
+  (check "转义名页面读回两个值"
+         (equal (mapcar (lambda (node) (eikonal.document:node-text node))
+                        (remove-if-not (lambda (node)
+                                         (eq (eikonal.document:node-kind node)
+                                             :text))
+                                       (eikonal.document:document-nodes back)))
+                '("lower" "upper")))
+  (check "转义名页面读→写两次字节相同" (string= written written2)))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. RF1.5：eikon 页面写端保留 :title / :style（通用 buffer 写端不负责）
+;;; ---------------------------------------------------------------------------
+
+(let* ((source (text "(preamble :version 1 :requires () :style generic"
+                     "          :title \"T\")"
+                     "(document \"body\")"))
+       (document (eikonal.eikon:eikon-document-from-page
+                  (load-page-text source)))
+       (written (with-output-to-string (stream)
+                  (eikonal.eikon:write-eikon-document-to-stream document stream)))
+       (back (load-page-text written))
+       (written2 (with-output-to-string (stream)
+                   (eikonal.eikon:write-eikon-document-to-stream
+                    (eikonal.eikon:eikon-document-from-page back) stream))))
+  (check "页面写端保留 :style generic"
+         (search ":style :generic" written)
+         written)
+  (check "页面写端保留 :title"
+         (search ":title \"T\"" written)
+         (format nil "~a" written))
+  (check "字段读回仍是 document-fields"
+         (let ((fields (eikonal.page:document-fields back)))
+           (and (equal "generic" (cdr (assoc "style" fields :test #'string=)))
+                (equal "T" (cdr (assoc "title" fields :test #'string=))))))
+  (check "带字段页面读→写两次字节相同" (string= written written2)))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. RF1.5：插入片段用的 provider 表从 preamble 读（原实现读已删的 `;;;` 头）
+;;; ---------------------------------------------------------------------------
+
+(let* ((path (merge-pathnames "page-requires-check.eikon"
+                              (uiop:temporary-directory)))
+       (_ (ensure-directories-exist
+           (merge-pathnames "x" (uiop:temporary-directory))))
+       (_ (with-open-file (out path :direction :output :if-exists :supersede
+                                    :if-does-not-exist :create
+                                    :external-format :utf-8)
+            (write-string
+             (format nil "(preamble :version 1 :requires (\"eikonal.math\"
+                                    \"eikonal.eikon\"))~%(document \"x\")~%")
+             out)))
+       (document (eikonal.eikon:eikon-document-load path)))
+  (check "document-page-requires 读 preamble 的 :requires"
+         (equal '("eikonal.math" "eikonal.eikon")
+                (eikonal.editor.base::document-page-requires document))
+         (format nil "~s"
+                 (eikonal.editor.base::document-page-requires document)))
+  (ignore-errors (delete-file path)))
+
 (report-audit :label "页面 definitions")
 (unless *check-runner-active*
   (uiop:quit (if (zerop *failures*) 0 1)))

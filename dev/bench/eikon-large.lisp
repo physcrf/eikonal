@@ -39,7 +39,7 @@
   "写一个至少 TARGET-BYTES 的 `.eikon` 页面；返回路径。"
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create :external-format :utf-8)
-    (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
+    (format out "(preamble :version 1 :requires ())~%")
     (ecase shape
       (:single
        (format out "(eikonal.base:document \"")

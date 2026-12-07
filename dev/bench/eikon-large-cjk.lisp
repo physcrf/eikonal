@@ -34,7 +34,7 @@
 (defun write-multi (path paragraphs chars)
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create :external-format :utf-8)
-    (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
+    (format out "(preamble :version 1 :requires ())~%")
     (format out "(eikonal.base:document~%")
     (let ((text (make-string chars :initial-element #\中)))
       (dotimes (i paragraphs)
@@ -46,7 +46,7 @@
 (defun write-single (path chars)
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create :external-format :utf-8)
-    (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
+    (format out "(preamble :version 1 :requires ())~%")
     (format out "(eikonal.base:document~%  ~s)~%"
             (make-string chars :initial-element #\中)))
   path)

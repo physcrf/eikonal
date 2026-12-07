@@ -144,7 +144,12 @@
   (check "写出的新格式能读回"
          (and (typep page 'eikonal.page:document)
               (equal '("hello") (eikonal.page:document-elements page)))
-         (format nil "~s" (eikonal.page:document-elements page))))
+         (format nil "~s" (eikonal.page:document-elements page)))
+  ;; RF1.5：通用 buffer 写端不写页面字段（见 WRITE-DOCUMENT-TO-STREAM 的
+  ;; docstring）；带 title/style 的页面必须走 eikon-document-save。
+  (check "通用 buffer 写端不写 :fields（没有 title/style 可言）"
+         (not (search ":title" written))
+         (format nil "~a" (subseq written 0 (min 120 (length written))))))
 
 (report-audit :label "页面导言")
 (unless *check-runner-active*

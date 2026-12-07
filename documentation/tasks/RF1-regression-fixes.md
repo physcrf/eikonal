@@ -1,7 +1,7 @@
 # RF1 · 2026-12-07 复核修复：回归、证据与元数据（design）
 
 > 状态：**in-progress**（2026-12-08 起；RF1.0.1 / RF1.0.2 / RF1.1 已落地，
-> 见 §6；RF1.5–RF1.7 未开工）。来源：2026-12-07 日终复核
+> 见 §6；RF1.6/1.7 是 P2 输入项，等 DP1.0 / RH2.1）。来源：2026-12-07 日终复核
 > （394 个提交、1.0.0、RH1/PF1/CM1/KN1/DO1/TM1/GM1 之后的交叉验证）。
 > 本线只修**已经发生的回归、失真的证据和会误导判断的元数据**；不重做
 > RH1/PF1/CM1 的设计，不新增门禁。
@@ -338,6 +338,38 @@
 - 遗留：`release-facts` 检查器已于 2026-12-07 删除（CK1），版本一致性改人工核对
   （status / manifest / releases / tag 四处）；本线不新增检查器。
 
+### RF1.5 PF1 边角（2026-12-08，完成）
+
+- **payload 与定义名撞名**：写端把定义名当已占用，图片 payload 让到下一个空闲
+  `payload-N`（用户定义 `payload-1` + 内嵌图片现在读得回来）。eikonal.eikon 提交
+  `a316aec`。
+- **定义名可转义打印**：`|My Name|` 不再被 `~(~a~)` 压成 `my name`；普通名仍写
+  小写，需要转义的名字自己写竖线（`\|`/`\` 转义）。
+- **通用 `write-document-to-stream`**：docstring 明确「只用于没有页面字段的
+  缓冲区」；补了两条检查 —— 通用 buffer 写端不产 `:title`，eikon 页面写端保留
+  `:style`/`:title` 且读→写两次字节相同。
+- **`document-page-requires`（本轮发现的真回归）**：它还在读已删的
+  `;;; eikonal-requires:` 行，PF1 页面对它返回 NIL（插入片段解析短名会失败）。
+  改成读 preamble 的 `:requires`；补一条检查（27/0 里的一项）。
+- **迁移工具**：`migrate-page-preamble.py` 改为同目录临时文件 + `os.replace`；
+  备份按相对路径镜像（不再按 basename 撞车，另用哈希兜底不需要）；「是否已迁移」
+  改成看**跳过注释后的第一个顶层形式**（正文注释里出现 `(preamble` 不再误判）；
+  `--write` 无 `--backup` 时打印醒告警。四态实测：dry-run 不写、write+backup
+  两个同名文件各留一份、无残留临时文件、重跑 0 迁移。
+- **消费者扫描**（`grep -rn ';;; eikonal-version\|;;; eikonal-requires'`，排除
+  archive/dist）：
+  - ebib 的 page/ui 夹具改用 preamble；UI 套件 23/0、page 40/0（此前 UI 的
+    save 断言是 PF1 前的）。
+  - dev/bench 的 4 个页面生成器改用 preamble（未重跑 4M–50M 基准）。
+  - 剩余命中：`tools/migrate-page-preamble.py`（迁移工具的输入说明）、
+    `check-page-preamble`（专测旧格式拒绝）、`dev/probes/check-red-team*`
+    （故意喂坏输入）、以及测试夹具经 `test-support:modern-page-text` 转新格式的
+    路径 —— 均属「历史/输入」而非活消费者。
+- 证据：`check-page-definitions` 27/0；`check-page-preamble` 16/0；
+  `check-page-pagedata` 15/0；`check-page-namespace` 9/0；`make test` 382/0；
+  eikonal.eikon 全部 check 通过；eikonal.ebib 40/0 + 23/0。
+- 遗留：`release-facts` 仍为人工核对（CK1）；bench 只做了格式迁移，没重跑大文件。
+
 ### 未开工
 
-RF1.5（PF1 边角）、RF1.6/1.7（等 DP1.0 / RH2.1）。
+RF1.6/1.7（P2，等 DP1.0 / RH2.1 开窗；本线只保留防御与输入清单）。
