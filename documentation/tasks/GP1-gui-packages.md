@@ -1,6 +1,7 @@
 # GP1 · GUI 包切分：把 54% 的代码切成三个可命名的边界（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：日终评审的架构结论——
+> 状态：**in-progress**（2026-12-08：GP1.0 盘点完成——218 文件、11 条跨模块边、
+> 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 切包未做）。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -61,3 +62,26 @@
 
 GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期。
 与 IN1.3 协调：坐标收敛会动 `editor-edit`，与 platform 包同一片。
+
+## 4. 实施记录（2026-12-08）
+
+### GP1.0 盘点（完成）
+
+- 工具 `dev/tools/gui-package-inventory.lisp`：按每个文件自己的 `in-package` 读
+  （包本地昵称 `base:` 只有在该包上下文里才解析），收集顶层定义与符号引用，按
+  文件名/目录分成 surface / chat / platform / chrome，算出跨模块边与互指对；
+  原始数据 `documentation/gui-package-inventory.sexp`。
+- 结果：**218 个文件、11 条跨模块边、5 对全部互指**（chat↔chrome、
+  chat↔platform、chat↔surface、chrome↔platform、chrome↔surface）。
+- 边界决定写入 [../gui-packages.md](../gui-packages.md)：
+  - `eikonal.editor.base` 继续做共享核心（命令表/键位/窗口 pane/字体/overlay）；
+  - `editor.surface` / `editor.chat` / `editor.platform` 只放行为，显式导入 base
+    与彼此；
+  - 三包先放在**同一个系统**里（5 对互指使严格的三系统链成环），等某一对互指
+    清零再拆；
+  - 文档回答「新代码放哪个包」与 GP1.1 的门槛（清单归类、环降到 0 或只剩 base）。
+
+### 未做
+
+- GP1.1 切包（新建三包 + `:import-from` + `in-package` 计数 213 → <60）；
+- GP1.2 移目录、GP1.3 收口。

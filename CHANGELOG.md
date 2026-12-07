@@ -26,6 +26,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.0（2026-12-08）**：`dev/tools/gui-package-inventory.lisp` 盘点
+  `editor.base`（218 文件、11 条跨模块边、5 对全部互指），产出
+  `documentation/gui-packages.md` 与 `gui-package-inventory.sexp`：base 留作
+  共享核心，surface/chat/platform 先同系统切包，等互指清零再拆系统。
 - **IN1.3 第一片（2026-12-08）**：`EDITOR-EDIT` 接受 `(:path #(node) :offset n)`；
   嵌套 path 在改动前以 `INVALID_RANGE` 拒绝（否则会被折到根节点静默改错）。
   探针 6/0；`document-position-index` 调用点下移未做。
