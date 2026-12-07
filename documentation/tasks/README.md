@@ -73,7 +73,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | completed（TM1.1–TM1.5） | P1 |
 | DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | completed（DO1.1–1.5） | P1 |
 | RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | completed（RH1.0–RH1.4） | P0 |
-| RH2 harness 的 Lisp 原生加固：回合恢复/场景评测/image 事实源 | [RH2-lisp-native.md](RH2-lisp-native.md) | in-progress（RH2.0/2.1/2.3/2.4 完成；RH2.2 25/25 场景，剩 compaction + bwrap；RH2.5 全量隔离扫描中；RH2.6 清理待开） | P0 |
+| RH2 harness 的 Lisp 原生加固：回合恢复/场景评测/image 事实源 | [RH2-lisp-native.md](RH2-lisp-native.md) | in-progress（RH2.0/2.1/2.3/2.4/RH2.5 完成；RH2.2 25/25 场景，剩 compaction + bwrap；RH2.6 清理待开） | P0 |
 | CM1 光标移动/删除语义收敛 | [CM1-caret-motion.md](CM1-caret-motion.md) | completed（CM1.1–CM1.6） | P1 |
 | KN1 按键表收敛：一个规范事件/一张名字表/一个描述函数 | [KN1-gesture-names.md](KN1-gesture-names.md) | completed（K0–K4） | P1 |
 | PF1 `.eikon` 页格式：导言 + definitions + pagedata，无前缀命名空间 | [PF1-page-preamble.md](PF1-page-preamble.md) | completed（PF1.0–PF1.6） | P0 |

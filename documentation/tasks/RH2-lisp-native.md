@@ -1,8 +1,8 @@
 # RH2 · harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源（design）
 
 > 状态：**in-progress**（2026-12-08：RH2.0/2.1/2.3/2.4 完成；RH2.2 已有
-> 25/25 确定性场景，剩 compaction 与真实 bwrap 用例；RH2.5 全量隔离 sweep
-> 118/118 已跑通，test-core 发布探针未开；RH2.6 未开）。不改 [roadmap.md](../roadmap.md)。
+> 25/25 确定性场景，剩 compaction 与真实 bwrap 用例；RH2.5 已完成（隔离
+> sweep 118/118 + test-core 两次 118/118 一致）；RH2.6 未开）。不改 [roadmap.md](../roadmap.md)。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺）。本线是
 > [RH1](RH1-harness-replan.md) 的后续，但**不重复 RH1**：RH1 把移植收口、把评测骨架
 > 落地；RH2 只做一件事——把已经存在的 Lisp 原语接成**可证伪的回合**与**可再生成的事实源**。
@@ -477,8 +477,20 @@ agent-loop 2557、terminal-bash 984）。这把「全量镜像里红、单跑绿
 包括此前在全量镜像里偶发红的 `native.terminal-bash.tests`（本次隔离绿）。这把
 「全量红、单跑绿」的定位成本降到一个 suite；结果可复跑。
 
-**未做**：`build-test-core.sh` + `--core` 的「每 suite 一个 image」发布探针
-（先测启动成本，再决定分组）。
+**test-core（2026-12-08，完成）**：`tools/build-test-core.lisp` 一次加载
+118 个测试系统并 `save-lisp-and-die` 成 `_harness-fasl/test.core`（**31s 构建、
+114MB**）；`tools/run-tests-core.sh` 仍让每个 suite 起**独立 SBCL 进程**，只是从
+core 启动。实测：
+
+| 套件 | core | 隔离 runner（每次冷加载） |
+| :--- | ---: | ---: |
+| `util.json/tests` | **0.10s** | 3.47s |
+| `native.tools/tests` | **5.07s** | 9.70s |
+| 全量 118 suites | **1m44s** | ~8m |
+
+全量从 core 连跑两次都是 **`CORE suites=118 failed=0`**（1m44.5s / 1m44.7s），
+与 fresh-SBCL 隔离 sweep 的 118/0 一致；隔离边界仍是「一个 suite 一个进程」。
+core 被 gitignore，改测试系统后先重建。RH2.5 至此完成。
 
 
 
