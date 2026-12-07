@@ -522,8 +522,13 @@ command-compact/command-goal/repeat-tool-reminder）、storage 一族
 working-directory 共 **15 个套件**并入各自 owner 的 secondary systems，全部
 0 失败（terminal-bash 984、command-compact 105 等）。test-only 目录 **19 → 5**。
 
-**未做**：其余 test-only 目录、`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、
->800 行文件按协议拆分——施工项现在都有数字可对照（`tools/debt-report.lisp`）。
+**test-only 债务清零（2026-12-08）**：最后五个「包在 `tests/` 里」的目录也都有
+源码归属（command-feedback/persona → commands，spill-local/spill-policy → spill，
+storage-domain → storage），并入 owner 的 secondary systems 后
+`docs/debt.sexp` 报 **test-only-directory-count 0**（56/27/96/72/84，全 0 失败）。
+
+**RH2.6 剩余**：`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、24 个 >800 行
+非测试文件按协议拆分——三项都有 `docs/debt.sexp` 的当前数字。
 
 ### RH2.5 test core：套件隔离与可复现（1 周，P1；第一片 2026-12-08）
 
