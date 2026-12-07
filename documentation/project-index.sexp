@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T18:30:13"
- :commit "d7429e32"
+ :generated "2026-12-07T18:32:37"
+ :commit "ba6b50ff"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -54,8 +54,8 @@
 (:PATH "code/api/editor/packages.lisp" :SYSTEM "eikonal.editor.api" :LINES 756 :PURPOSE "EIKONAL.EDITOR.API：PB1 过渡期的 editor/chat API 包。" :PACKAGES ("EIKONAL.EDITOR.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.ESCLADOS.MINIBUFFER" "EIKONAL.PACKAGE" "EIKONAL.PAGE" "EIKONAL.TEXT.EDITING" "EIKONAL.THEME" "EIKONAL.TYPESETTING"))
 (:PATH "code/api/packages.lisp" :SYSTEM "eikonal.api" :LINES 184 :PURPOSE "EIKONAL.API：PB1 收窄后的协议 + 入口（80 个导出）。" :PACKAGES ("EIKONAL.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.PACKAGE" "EIKONAL.THEME"))
 (:PATH "code/api/surface.lisp" :SYSTEM "eikonal.api" :LINES 74 :PURPOSE "eikonal.api 的 PB1 分层：协议 + 入口（80 个导出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/appearance/appearance.lisp" :SYSTEM "eikonal.appearance" :LINES 234 :PURPOSE "TM1.2 地基：设置是协议（app-value 方法组合），不是哈希表。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/appearance/packages.lisp" :SYSTEM "eikonal.appearance" :LINES 29 :PURPOSE NIL :PACKAGES ("EIKONAL.APPEARANCE") :IMPORTS ("EIKONAL.CONDITIONS"))
+(:PATH "code/appearance/appearance.lisp" :SYSTEM "eikonal.appearance" :LINES 251 :PURPOSE "TM1.2 地基：设置是协议（app-value 方法组合），不是哈希表。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/appearance/packages.lisp" :SYSTEM "eikonal.appearance" :LINES 32 :PURPOSE NIL :PACKAGES ("EIKONAL.APPEARANCE") :IMPORTS ("EIKONAL.CONDITIONS"))
 (:PATH "code/base/completion-sources.lisp" :SYSTEM "eikonal.base" :LINES 189 :PURPOSE "把候选写回缓冲区，以及两个不依赖语言模式的源（词/文件路径）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/completion.lisp" :SYSTEM "eikonal.base" :LINES 328 :PURPOSE "2026-11-02 LF1：本文件保留位置/spec、一轮会话、provider 与匹配；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/design-tokens.lisp" :SYSTEM "eikonal.base" :LINES 59 :PURPOSE "T1: one place for spacing/type/measure/radius values." :PACKAGES NIL :IMPORTS NIL)
@@ -171,7 +171,7 @@
 (:PATH "code/fold/state.lisp" :SYSTEM "eikonal.fold" :LINES 83 :PURPOSE "折叠的**展开状态**：按稳定 key（消息对象、过程串的第一条消息、任何 EQ 可比的东西）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 536 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 533 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 40 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 44 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/block-fold.lisp" :SYSTEM "eikonal.editor.base" :LINES 184 :PURPOSE "结构化文本折叠的纯逻辑：view-state 里的折叠状态、隐藏范围、layout 谓词。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/buffer-metadata.lisp" :SYSTEM "eikonal.editor.base" :LINES 12 :PURPOSE "文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的 UTILS:NAME" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/cjk-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 379 :PURPOSE "正文字体：中英文**同一套** —— 系统里的 Noto Sans CJK SC（黑体，和思源黑体" :PACKAGES NIL :IMPORTS NIL)
@@ -281,7 +281,7 @@
 (:PATH "code/gui/clim-esa/document-surface-copy.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-goto.lisp" :SYSTEM "eikonal.editor/surface" :LINES 84 :PURPOSE "document surface 的跳行/跳百分比（EL1 P3）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-hit-test.lisp" :SYSTEM "eikonal.editor/surface" :LINES 424 :PURPOSE "像素 → box/position、链接/对象命中、点击与光标移动。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 414 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 417 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-location.lisp" :SYSTEM "eikonal.editor/surface" :LINES 148 :PURPOSE "坐标转换的唯一入口（GB1）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-motion-core.lisp" :SYSTEM "eikonal.editor/surface" :LINES 468 :PURPOSE "光标移动：左/右/上/下、显示行、方向键目标。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 342 :PURPOSE "扁平位置、行/词/段移动与选区命令。" :PACKAGES NIL :IMPORTS NIL)
@@ -448,8 +448,8 @@
 (:PATH "code/theme/faces-resolve.lisp" :SYSTEM "eikonal.theme" :LINES 213 :PURPOSE "face 的注册/查询、颜色与 text style 换算、用户覆盖。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces.lisp" :SYSTEM "eikonal.theme" :LINES 179 :PURPOSE "2026-11-02 LF1：本文件保留 FACE 结构、错误条件、规格规范化与显示条件；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/loader.lisp" :SYSTEM "eikonal.theme" :LINES 196 :PURPOSE "主题文件的查找与列表。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/theme/packages.lisp" :SYSTEM "eikonal.theme" :LINES 86 :PURPOSE "EIKONAL.THEME 的包：命名 face、主题对象、加载/启用/停用与颜色换算。" :PACKAGES ("EIKONAL.THEME") :IMPORTS NIL)
-(:PATH "code/theme/theme.lisp" :SYSTEM "eikonal.theme" :LINES 292 :PURPOSE "主题对象与 Emacs 风格的 deftheme / custom-theme-set-faces / 启用停用。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/theme/packages.lisp" :SYSTEM "eikonal.theme" :LINES 90 :PURPOSE "EIKONAL.THEME 的包：命名 face、主题对象、加载/启用/停用与颜色换算。" :PACKAGES ("EIKONAL.THEME") :IMPORTS NIL)
+(:PATH "code/theme/theme.lisp" :SYSTEM "eikonal.theme" :LINES 327 :PURPOSE "主题对象与 Emacs 风格的 deftheme / custom-theme-set-faces / 启用停用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/box.lisp" :SYSTEM "eikonal.typesetting" :LINES 133 :PURPOSE "盒模型。盒子带节点区间和几何，绘制/命中不再回头问 document。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/block-frames.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 112 :PURPOSE "块的外框/底色（UD1 Stage 3.2）：代码卡、表格框、引用条。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-object-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 128 :PURPOSE "pattern / box-object / placeholder 的现成行内对象实现" :PACKAGES NIL :IMPORTS NIL)
@@ -468,7 +468,7 @@
 (:PATH "code/typesetting/line-index.lisp" :SYSTEM "eikonal.typesetting" :LINES 127 :PURPOSE "版面行索引（EL1 P1 第一片）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/metrics.lisp" :SYSTEM "eikonal.typesetting" :LINES 79 :PURPOSE "度量协议与固定度量桩。引擎不实现 CLIM 后端；测试/审计用 FIXED-METRICS。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/numbering.lisp" :SYSTEM "eikonal.typesetting" :LINES 118 :PURPOSE "文档编号的单一来源（XR1 X1）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/packages.lisp" :SYSTEM "eikonal.typesetting" :LINES 71 :PURPOSE "eikonal.typesetting — 文本排版内核的公共面。" :PACKAGES ("EIKONAL.TYPESETTING") :IMPORTS NIL)
+(:PATH "code/typesetting/packages.lisp" :SYSTEM "eikonal.typesetting" :LINES 72 :PURPOSE "eikonal.typesetting — 文本排版内核的公共面。" :PACKAGES ("EIKONAL.TYPESETTING") :IMPORTS NIL)
 (:PATH "code/typesetting/pages.lisp" :SYSTEM "eikonal.typesetting" :LINES 60 :PURPOSE "分页：在已排好的 layout 上按页高切行，不改变编辑滚动语义。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/paint.lisp" :SYSTEM "eikonal.typesetting" :LINES 26 :PURPOSE "绘制协议：子系统不认识 CLIM，具体 painter 由 GUI 侧实现。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/query-paths.lisp" :SYSTEM "eikonal.typesetting" :LINES 523 :PURPOSE "按**路径**查询版面（UD1 Stage 1.5 第二片）。" :PACKAGES NIL :IMPORTS NIL)

@@ -31,4 +31,25 @@
               '(:bottom-bar-height :ai-line-height :panel-separator-width
                 :body-padding :line-leading)))
 
+;;; 主题文件 settings -> enable-theme -> :theme 层 -> 运行时读取点
+(let* ((theme-name 'tm1-probe)
+       (theme (eikonal.theme::register-theme theme-name "TM1 probe"))
+       (before (eikonal.editor.base::ui-body-padding)))
+  (declare (ignore theme))
+  (eikonal.theme:disable-theme theme-name)
+  (eikonal.theme:custom-theme-set-settings
+   theme-name '(:body-padding 77) '(:ai-line-height 88) '(:line-leading 1.9))
+  (eikonal.theme:enable-theme theme-name)
+  (check "启用主题后正文留白生效"
+         (= 77 (eikonal.editor.base::ui-body-padding)))
+  (check "启用主题后 AI 行高生效"
+         (= 88 (eikonal.editor.base::ui-ai-line-height)))
+  (check "启用主题后行距生效"
+         (= 1.9 (eikonal.editor.base::ui-line-leading)))
+  (eikonal.theme:disable-theme theme-name)
+  (check "停用主题后正文留白恢复"
+         (= before (eikonal.editor.base::ui-body-padding)))
+  (check "停用主题后行距恢复默认"
+         (= 0.32 (eikonal.editor.base::ui-line-leading))))
+
 (report-audit :label "外观设置试点")

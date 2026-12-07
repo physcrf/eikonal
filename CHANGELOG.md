@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **主题 settings 热重载 + 行距试点（2026-12-07，TM1.2 部分）**：theme 结构新增
+  `setting-settings`，`custom-theme-set-settings` / `enable-theme` /
+  `disable-theme` 通过 `*theme-setting-hook*` 把合并后的设置写进 appearance 的
+  `:theme` 层；`:line-leading` 在 surface 排版入口绑定并进版面缓存键。
+  `check-appearance-ui` 13/0（含主题启用/停用恢复），`make test` 382/0、
+  `make smoke` SMOKE-OK。底栏高试点仍未接。
 - **三个外观试点值接入运行时（2026-12-07，TM1.2 部分）**：`:body-padding`、
   `:ai-line-height`、`:panel-separator-width` 替换原 `defparameter` 读取点，
   `with-appearance` 改值下一次布局/重绘生效；`chat-live-height` 改为函数。

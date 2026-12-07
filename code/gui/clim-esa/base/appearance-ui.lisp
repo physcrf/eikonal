@@ -38,3 +38,7 @@
 
 (defun ui-line-leading ()
   (eikonal.appearance:app-value-resolved :line-leading nil :phase :layout))
+
+;; 主题文件的 :settings 通过 theme 包的 hook 进入 :theme 层。
+(setf eikonal.theme:*theme-setting-hook*
+      #'eikonal.appearance:set-theme-appearance)

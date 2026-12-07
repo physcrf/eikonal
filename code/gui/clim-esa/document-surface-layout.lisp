@@ -254,7 +254,9 @@ EX1.1 起规则在 `EIKONAL.TYPESETTING.CLIM:CLIM-STYLE-CONTEXT`（标题字号�
             (and profile (font-profile-code-family profile)))
           (and session
                (base:view-style-epoch
-                (base:session-view-state session))))))
+                (base:session-view-state session)))
+          ;; 行距也影响行盒高度，必须进版面缓存键。
+          (ui-line-leading))))
 
 (define-condition document-surface-cache-mismatch (eikonal.conditions:eikonal-bug)
   ((document :initarg :document :reader document-surface-cache-mismatch-document)
@@ -353,7 +355,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                          (when (plusp (hash-table-count hidden-nodes))
                            (setf hidden-p
                                  (lambda (node) (gethash node hidden-nodes)))))
-                     (let ((eikonal.typesetting:*typeset-hidden-node-p* hidden-p)
+                     (let ((eikonal.typesetting:*line-leading-ratio* (ui-line-leading))
+                           (eikonal.typesetting:*typeset-hidden-node-p* hidden-p)
                            (eikonal.typesetting:*typeset-hidden-key* hidden-key)
                            (eikonal.typesetting:*typeset-section-numbers-p*
                              section-numbering-p))

@@ -44,6 +44,10 @@
    #:provide-theme
    #:custom-theme-set-faces
    #:custom-theme-set-variables
+   #:custom-theme-set-settings
+   #:apply-theme-settings
+   #:theme-setting-settings
+   #:*theme-setting-hook*
    #:theme-face-settings
    #:theme-variable-settings
 

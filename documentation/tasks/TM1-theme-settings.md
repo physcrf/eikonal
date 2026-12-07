@@ -221,13 +221,18 @@ TM1.2 地基（2026-12-07，已提交）：
   set-setting 数据层、函数档、幂等摘要、坏值聚合、describe 来源。
 - 试点接入（同日，已提交）：`appearance-ui.lisp` 注册 5 个设置，其中
   **正文留白** (`:body-padding`)、**AI 实时行高** (`:ai-line-height`)、
-  **分隔条宽** (`:panel-separator-width`) 已替换原来的 `defparameter` 读取点，
-  改设置后下一次布局/重绘生效；`+chat-live-height+` 改成函数，不再在加载时冻结。
-  底栏高与行距已注册，但 pane 的 `:default-initargs`/排版引擎还未接。
-- 新检查 `check-appearance-ui` 8/0：三个接入值在 `with-appearance` 下即时变化，
-  退出恢复；五个设置都已注册。
-- 未接：主题文件里的 settings 热重载（现有 `enable-theme` 只应用 face/变量；
-  需要 theme→appearance 的钩子），底栏高与行距的运行时读取点。TM1.2 验收仍未完成。
+  **分隔条宽** (`:panel-separator-width`)、**行距** (`:line-leading`) 已替换
+  原来的 `defparameter`/全局读取点；`+chat-live-height+` 改成函数，`*line-leading-ratio*`
+  在 surface 排版入口按设置绑定并进版面缓存键。底栏高已注册，pane 的
+  `:default-initargs` 仍未接。
+- 主题热重载：theme 结构新增 `setting-settings`；`custom-theme-set-settings`
+  写主题设置；`enable-theme` / `disable-theme` / 主题内设置变化都调用
+  `apply-theme-settings`，通过 `*theme-setting-hook*` 合并进 appearance 的
+  `:theme` 层（`set-theme-appearance`）。`appearance-ui` 在加载时把 hook 接上。
+- 新检查 `check-appearance-ui` **13/0**：四个接入值在 `with-appearance` 下即时
+  变化/恢复；主题启用后四个值生效、停用后恢复默认；五个设置都已注册。
+- 未接：底栏高的运行时读取点（pane `:default-initargs` + 窗口布局）。TM1.2
+  验收只差这一项。
 
 ## 6. 约束与风险
 

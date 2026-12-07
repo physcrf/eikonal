@@ -33,6 +33,7 @@
    #:fixed-metrics #:make-fixed-metrics #:fixed-metrics-p
    #:advances-for-string
    ;; 引擎
+   #:*line-leading-ratio*
    #:*typeset-hidden-node-p*
    #:*typeset-hidden-key*
    #:*typeset-section-numbers-p*

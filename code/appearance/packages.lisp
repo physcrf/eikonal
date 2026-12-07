@@ -14,6 +14,9 @@
    #:app-value-resolved
    #:resolve-app-spec
    #:set-setting
+   #:set-theme-appearance
+   #:theme-appearance-values
+   #:*theme-appearance-values*
    #:setting-value
    #:apply-appearance
    #:appearance-stamp

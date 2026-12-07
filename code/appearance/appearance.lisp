@@ -39,6 +39,9 @@
 (defvar *setting-values* (make-hash-table :test #'eq)
   "set-setting 写入的 :user 层数据；值可以是数据/函数/(:eval form)。")
 
+(defvar *theme-appearance-values* '()
+  "已启用主题合并后的设置 plist；:theme 层方法读它。")
+
 (defvar *appearance-overrides* '()
   "with-appearance 的动态覆盖 plist；:local 层方法读它。")
 
@@ -63,6 +66,15 @@
 
 (defun (setf setting-value) (value name)
   (setf (gethash name *setting-values*) value))
+
+(defun set-theme-appearance (plist)
+  "设置 :theme 层的合并值（plist），并立即重算快照；返回 PLIST。"
+  (setf *theme-appearance-values* (copy-list plist))
+  (apply-appearance)
+  plist)
+
+(defun theme-appearance-values ()
+  *theme-appearance-values*)
 
 (defun set-setting (name spec)
   "写入 :user 层的数据/函数/(:eval …)；返回 SPEC。
@@ -122,6 +134,11 @@ PHASE 是 :layout / :draw / :apply。由 APPEARANCE 方法组合合并各作用�
 (defmethod app-value ((setting symbol) context &key phase)
   (declare (ignore context phase))
   (setting-value setting))
+
+;; 主题层：已启用主题合并后的值；更具体的 :theme 方法先返回。
+(defmethod app-value :theme ((setting symbol) context &key phase)
+  (declare (ignore context phase))
+  (getf *theme-appearance-values* setting))
 
 ;; 动态覆盖层。
 (defmethod app-value :local ((setting symbol) context &key phase)

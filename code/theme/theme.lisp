@@ -34,7 +34,9 @@
   ;; 源文件的写盘时刻：LOAD-THEME 用它判断「文件改过没有」，改过才重读。
   (source-write-date nil)
   (face-settings (make-hash-table :test #'equalp))
-  (variable-settings '()))
+  (variable-settings '())
+  ;; TM1.2：主题也可以贡献外观设置（关键字 -> spec）；合并后交给 hook。
+  (setting-settings '()))
 
 (define-condition theme-error (error)
   ((name :initarg :name :reader theme-error-name))
@@ -137,6 +139,37 @@
       (note-theme-change))
     theme))
 
+(defvar *theme-setting-hook* nil
+  "函数 (LAMBDA (PLIST))；启用/停用主题后收到合并后的设置。NIL 时主题设置不生效。")
+
+(defun apply-theme-settings ()
+  "把已启用主题的 setting-settings 按启用顺序合并成 plist，交给 HOOK。"
+  (let ((plist '()))
+    (dolist (theme *custom-enabled-themes*)
+      (dolist (cell (theme-setting-settings theme))
+        (setf (getf plist (car cell)) (cdr cell))))
+    (when *theme-setting-hook*
+      (funcall *theme-setting-hook* plist))
+    plist))
+
+(defun custom-theme-set-settings (theme &rest specs)
+  "给 THEME 设置外观设置。每项是 (KEYWORD SPEC)；主题启用时走 hook 生效。"
+  (let ((theme (ensure-theme theme)))
+    (dolist (spec specs)
+      (destructuring-bind (name value) spec
+        (unless (keywordp name)
+          (error "主题设置名必须是关键字：~s" name))
+        (let ((cell (assoc name (theme-setting-settings theme))))
+          (if cell
+              (setf (cdr cell) value)
+              (setf (theme-setting-settings theme)
+                    (nconc (theme-setting-settings theme)
+                           (list (cons name value))))))))
+    (when (member theme *custom-enabled-themes* :test #'eq)
+      (apply-theme-settings)
+      (note-theme-change))
+    theme))
+
 (defun custom-theme-set-variables (theme &rest specs)
   "给 THEME 设置变量。每项是 (SYMBOL VALUE) 或 (SYMBOL VALUE NOW)。
 
@@ -217,6 +250,7 @@ NOW 只在主题已经启用时立即生效；否则等 ENABLE-THEME。"
           (append (remove theme *custom-enabled-themes* :test #'eq)
                   (list theme)))
     (apply-theme-variables)
+    (apply-theme-settings)
     (note-theme-change)
     theme))
 
@@ -228,6 +262,7 @@ NOW 只在主题已经启用时立即生效；否则等 ENABLE-THEME。"
       (setf *custom-enabled-themes*
             (remove theme *custom-enabled-themes* :test #'eq))
       (apply-theme-variables)
+      (apply-theme-settings)
       (note-theme-change))
     (not (null present))))
 
