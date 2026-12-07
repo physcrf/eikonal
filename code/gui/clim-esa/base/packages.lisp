@@ -273,7 +273,9 @@
    #:layout-justify
    #:layout-cjk-spacing
    #:layout-hidden-key
-   #:typeset-metrics)
+   #:typeset-metrics
+   #:%document-surface-command-table-designator-for-session
+   #:document-editor-command-table-override)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

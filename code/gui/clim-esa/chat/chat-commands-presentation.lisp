@@ -99,8 +99,8 @@
 ;;; 开/收编辑区（COM-CHAT-TOGGLE-EDITOR 仍是这个动作的实现）。
 ;; 多行输入里上下键先服务光标（粘贴长文后要能上下走）；历史换到 C-上 / C-下
 ;; （只在输入框这张表里覆盖；编辑区的 C-上/下仍是按段移动）。
-(bind-key 'chat-input-table '(:up) 'com-document-surface-up)
-(bind-key 'chat-input-table '(:down) 'com-document-surface-down)
+(bind-key 'chat-input-table '(:up) 'eikonal.editor.surface:com-document-surface-up)
+(bind-key 'chat-input-table '(:down) 'eikonal.editor.surface:com-document-surface-down)
 (bind-key 'chat-input-table '(:up :control) 'com-chat-history-previous)
 (bind-key 'chat-input-table '(:down :control) 'com-chat-history-next)
 

@@ -193,7 +193,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 ;;; 面板里 Escape 回输入框。
 ;;;
 ;;; **这条以前只有注释没有绑定**：chat-surface-table 继承 document-surface-table，于是
-;;; Escape 落到 `com-document-surface-quit`（`frame-exit`）—— 在对话区按一下 Escape 就把
+;;; Escape 落到 `eikonal.editor.surface:com-document-surface-quit`（`frame-exit`）—— 在对话区按一下 Escape 就把
 ;;; 整个窗口关掉。表格与输入框两边都把 Escape 换成了自己的动作，中间这块漏了。
 (eikonal.editor.base:define-internal-command (com-chat-focus-input
                                               :name "Focus the chat input"

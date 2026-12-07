@@ -225,7 +225,7 @@ COMMAND-TABLE 非空时覆盖按 session 能力选出的只读/可编辑表；�
     ;; 有存在时才设；命令表按 frame 的 session 先选好，enable-frame 里再补一次。
     (when pane
       (setf (document-surface-session pane) session))
-    (document-surface-sync-command-table frame)
+    (eikonal.editor.surface:document-surface-sync-command-table frame)
     (setf (eikonal.clim:frame-pretty-name frame)
           (or title (document-editor-title document "Document editor")))
     (eikonal.clim.sys:make-process

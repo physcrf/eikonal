@@ -1,5 +1,5 @@
 ;;; surface 命令表选择（GB1：从 DOCUMENT-SURFACE-COMMANDS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun document-surface-sync-command-table (frame)
   "按 SESSION 的能力给 FRAME 选命令表：可编辑用 document-editor，否则只读表。

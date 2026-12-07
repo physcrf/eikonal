@@ -353,7 +353,7 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
     ;; 直接改 point 它不跟（实测方向键会从旧位置接着走）。
     (when (plusp (length (chats-sessions buffer)))
       (eikonal.clim:execute-frame-command frame
-                                           '(com-document-surface-down)))
+                                           '(eikonal.editor.surface:com-document-surface-down)))
     (display-message
      "对话清单：↑↓ 选 · RET 打开 · TAB 展开/收起 · S-TAB 全收/全开 · s 范围 · g 刷新 · q 关闭")
     buffer))

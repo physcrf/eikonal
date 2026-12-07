@@ -48,8 +48,8 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
     ;; 独立 document 窗口（不是主 frame）：Esc 仍是关窗。
     ((and (not (typep frame 'eikonal))
           (typep frame 'document-editor))
-     (com-document-surface-quit)
-     'com-document-surface-quit)
+     (eikonal.editor.surface:com-document-surface-quit)
+     'eikonal.editor.surface:com-document-surface-quit)
     ((not (typep frame 'eikonal))
      (display-message "Esc：这个窗口没有可处理的焦点")
      nil)
@@ -96,8 +96,8 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
                  (open-main-document-surface frame)
                  'main-line-view-resume-editing)
                 ((typep frame 'document-editor)
-                 (com-document-surface-quit)
-                 'com-document-surface-quit)
+                 (eikonal.editor.surface:com-document-surface-quit)
+                 'eikonal.editor.surface:com-document-surface-quit)
                 (t
                  ;; 编辑区按 Esc：打开聊天列前先按**当前页面的锚点**重选会话
                  ;; （祖先目录有会话就继承，没有就在当前目录建）。只在「打开」这一

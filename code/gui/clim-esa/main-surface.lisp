@@ -273,10 +273,10 @@ here gives packages one exported entry point (E5) without exposing the slots."
     (cond
       (pane
        (document-surface-set-session pane session :caret caret :scroll scroll)
-       (document-surface-sync-command-table frame)
+       (eikonal.editor.surface:document-surface-sync-command-table frame)
        pane)
       ((install-main-document-surface frame (editor-window frame) session)
-       (document-surface-sync-command-table frame)
+       (eikonal.editor.surface:document-surface-sync-command-table frame)
        (frame-main-surface-pane frame)))))
 
 (defun main-surface-show-buffer (frame buffer)
@@ -319,7 +319,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
               (frame-main-surface-session frame)
               (frame-main-surface-original-session frame))
         (setf (frame-main-surface-original-session frame) nil)
-        (document-surface-sync-command-table frame)
+        (eikonal.editor.surface:document-surface-sync-command-table frame)
         (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
         (display-message "已切到 document surface")
         ;; 统一返回**窗格**（调用方/审计都按窗格用；session 走

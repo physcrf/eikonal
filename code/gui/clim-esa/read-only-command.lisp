@@ -49,7 +49,7 @@
          ;; 解除只读仍停在 document-surface-table，按键一个都进不来（2026-11-22）。
          (let ((pane (document-surface-pane-of-frame frame)))
            (when (and pane (eikonal.clim:sheet-grafted-p pane))
-             (document-surface-sync-command-table frame)))
+             (eikonal.editor.surface:document-surface-sync-command-table frame)))
          (display-message "~a：~:[可写~;只读~]"
                                (or (base:document-pathname document)
                                    (and buffer

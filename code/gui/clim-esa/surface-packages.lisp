@@ -170,6 +170,10 @@
                 #:layout-hidden-key)
   (:import-from #:eikonal.editor.base
                 #:typeset-metrics)
+  (:import-from #:eikonal.editor.base
+                #:%document-surface-command-table-designator-for-session
+                #:document-editor-command-table-override
+                #:document-surface-clear-mark)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -338,5 +342,21 @@
    #:document-editor-source-line-range
    #:com-document-editor-kill-whole-line
    #:com-document-editor-kill-line
+   #:document-surface-sync-command-table
+   #:com-document-surface-quit
+   #:com-document-surface-scroll-down
+   #:com-document-surface-scroll-up
+   #:com-document-surface-page-down
+   #:com-document-surface-page-up
+   #:com-document-surface-scroll-top
+   #:com-document-surface-scroll-bottom
+   #:com-document-surface-up
+   #:com-document-surface-down
+   #:com-document-surface-left
+   #:com-document-surface-right
+   #:com-document-surface-extend-selection
+   #:com-document-surface-set-mark
+   #:com-document-surface-clear-mark
+   #:document-surface-sync-buffer-point
 )
 )

@@ -140,11 +140,11 @@
                  ;; document surface 的移动/选区/翻页：命令自己已经
                  ;; DOCUMENT-SURFACE-REFRESH 了那块窗格（见 DOCUMENT-SURFACE-MOVE-CARET），
                  ;; 命令边界再整帧重放一遍纯属浪费 —— 实测一次方向键 +30ms，按键就卡。
-                 com-document-surface-up
-                 com-document-surface-down
-                 com-document-surface-left
-                 com-document-surface-right
-                 com-document-surface-extend-selection
+                 eikonal.editor.surface:com-document-surface-up
+                 eikonal.editor.surface:com-document-surface-down
+                 eikonal.editor.surface:com-document-surface-left
+                 eikonal.editor.surface:com-document-surface-right
+                 eikonal.editor.surface:com-document-surface-extend-selection
                  eikonal.editor.surface:com-document-surface-line-start
                  eikonal.editor.surface:com-document-surface-line-end
                  com-motion-word-forward
@@ -153,14 +153,14 @@
                  com-motion-mark-word
                  eikonal.editor.surface:com-document-surface-forward-paragraph
                  eikonal.editor.surface:com-document-surface-backward-paragraph
-                 com-document-surface-scroll-up
-                 com-document-surface-scroll-down
-                 com-document-surface-page-up
-                 com-document-surface-page-down
-                 com-document-surface-scroll-top
-                 com-document-surface-scroll-bottom
+                 eikonal.editor.surface:com-document-surface-scroll-up
+                 eikonal.editor.surface:com-document-surface-scroll-down
+                 eikonal.editor.surface:com-document-surface-page-up
+                 eikonal.editor.surface:com-document-surface-page-down
+                 eikonal.editor.surface:com-document-surface-scroll-top
+                 eikonal.editor.surface:com-document-surface-scroll-bottom
                  eikonal.editor.surface:com-document-surface-select-all
-                 com-document-surface-clear-mark
+                 eikonal.editor.surface:com-document-surface-clear-mark
                  eikonal.editor.surface:com-document-surface-copy
                  eikonal.editor.surface:com-document-surface-copy-selection-or-node
                  ;; 聊天 surface 的折叠/跟底自己已经重画了那块窗格。
