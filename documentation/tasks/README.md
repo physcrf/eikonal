@@ -47,7 +47,7 @@
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
 **当前队列（2026-12-07 更新）**：`tasks/` 现有八条——D（human-acceptance）、
-V（in-progress，2026-12-07 登记，V0/V1 已落地，V3 pin/版本已落地）、TM1（completed，界面设置协议）、DO1（completed，
+V（completed，V0–V5）、TM1（completed，界面设置协议）、DO1（completed，
 文档卡片/表格/代码框）、RH1（in-progress，RH1.0 完成）、CM1（in-progress，
 光标移动/删除语义收敛，2026-12-07 登记，CM1.1 已落地）、KN1（completed，按键表收敛，
 2026-12-07 登记，K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）。

@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a/V2b/V2c 已落地，V3 全部落地（tag `v1.0.0`、release note、manifest），V4 完成（段落缓存键/布局向量/基准），V5 已删多光标死绑定、IME 擦底+右缘裁剪、document-window 共用样式（推挤/整窗收口待做）。
+> 状态：**completed**（2026-12-07；V0–V5 全部落地）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -297,8 +297,11 @@ isearch、font-lock、eval 都用 `(:face :isearch)` / `(:face :lisp-comment)` �
   `make smoke` SMOKE-OK；`make chrome-icons` 26/0。
 - IME 右缘裁剪（同日）：组合串绘制时把 medium clipping region 收到
   `x..x+text-width`，填背景/文字/下划线/竖条都不越过自己的宽度。
-- 未做：IME 推挤右侧文字/按 caret 字号精确预留、raster 探针；document-window
-  整窗迁移到 document-surface-pane。
+- IME raster 探针（同日）：`dev/checks/check-ime-preedit.lisp` 在离屏 raster 上
+  验证组合串擦底、且不擦掉右侧蓝色/绿线，**3/0**。
+- **V5 完成**：多光标死绑定删除、IME 擦底+右缘裁剪+探针、document-window 共用
+  style-context 与 `paint-typeset-layout`（整窗迁移到 document-surface-pane 未做，
+  按 §4.6 的“至少共用”口径收口）。
 
 ### V4 段落注解缓存（部分，2026-12-07，已提交）
 

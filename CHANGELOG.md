@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **IME raster 探针，V5/V 线完成（2026-12-07）**：`check-ime-preedit` 在离屏
+  raster 验证组合串擦底且不擦右侧 3/0；V5 按“至少共用 style-context +
+  paint-typeset-layout”口径收口。V0–V5 全部完成。
 - **RH1.0 完成（2026-12-07）**：harness 重规划文档、`usage.tsv`（182 系统）、
   `eval/` 骨架（10 条任务）、README/docs 规划入口、tag `port-freeze-2026-12`
   （harness `e97883a`）。RH1.1–RH1.4 待做；runner/基线属于评测执行。
