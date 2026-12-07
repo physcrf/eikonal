@@ -26,6 +26,11 @@
            (eikonal.editor.base::ui-body-padding))
          (= before (eikonal.editor.base::ui-body-padding))))
 
+(check "底栏高默认值是正数"
+       (plusp (eikonal.editor.base::ui-bottom-bar-height)))
+(check "with-appearance 覆盖底栏高"
+       (eikonal.appearance:with-appearance '(:bottom-bar-height 61)
+         (= 61 (eikonal.editor.base::ui-bottom-bar-height))))
 (check "五个试点设置都注册了"
        (every (lambda (name) (eikonal.appearance:find-setting name))
               '(:bottom-bar-height :ai-line-height :panel-separator-width
@@ -38,7 +43,8 @@
   (declare (ignore theme))
   (eikonal.theme:disable-theme theme-name)
   (eikonal.theme:custom-theme-set-settings
-   theme-name '(:body-padding 77) '(:ai-line-height 88) '(:line-leading 1.9))
+   theme-name '(:body-padding 77) '(:ai-line-height 88) '(:line-leading 1.9)
+              '(:bottom-bar-height 66))
   (eikonal.theme:enable-theme theme-name)
   (check "启用主题后正文留白生效"
          (= 77 (eikonal.editor.base::ui-body-padding)))
@@ -46,6 +52,8 @@
          (= 88 (eikonal.editor.base::ui-ai-line-height)))
   (check "启用主题后行距生效"
          (= 1.9 (eikonal.editor.base::ui-line-leading)))
+  (check "启用主题后底栏高生效"
+         (= 66 (eikonal.editor.base::ui-bottom-bar-height)))
   (eikonal.theme:disable-theme theme-name)
   (check "停用主题后正文留白恢复"
          (= before (eikonal.editor.base::ui-body-padding)))

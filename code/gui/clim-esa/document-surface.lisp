@@ -218,7 +218,7 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
            (height (or height
                        (and (realp current-height) (plusp current-height)
                             (< current-height 1000000) current-height)
-                       *editor-scroll-height*)))
+                       (editor-scroll-height))))
       (eikonal.clim:make-space-requirement
        ;; MIN 给 0：编辑区收起时分组宽就是 0（最小 1 会把 rack 撑成 1 像素，
        ;; 「编辑区 rack 宽 0」这条不变量就破了）。

@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **底栏高接入外观设置，TM1.2 完成（2026-12-07）**：`*bottom-bar-height*` 的
+  info/minibuffer `:default-initargs`、窗口布局与 scroll height 全部改读
+  `(ui-bottom-bar-height)`；主题重载后重排即生效。`check-appearance-ui` 16/0；
+  5 个试点值、主题热重载、幂等快照、`with-appearance` 恢复均已验证。
 - **主题 settings 热重载 + 行距试点（2026-12-07，TM1.2 部分）**：theme 结构新增
   `setting-settings`，`custom-theme-set-settings` / `enable-theme` /
   `disable-theme` 通过 `*theme-setting-hook*` 把合并后的设置写进 appearance 的

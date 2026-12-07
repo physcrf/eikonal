@@ -231,8 +231,13 @@ TM1.2 地基（2026-12-07，已提交）：
   `:theme` 层（`set-theme-appearance`）。`appearance-ui` 在加载时把 hook 接上。
 - 新检查 `check-appearance-ui` **13/0**：四个接入值在 `with-appearance` 下即时
   变化/恢复；主题启用后四个值生效、停用后恢复默认；五个设置都已注册。
-- 未接：底栏高的运行时读取点（pane `:default-initargs` + 窗口布局）。TM1.2
-  验收只差这一项。
+- 底栏高接入（同日，已提交）：`*bottom-bar-height*` 全部替换为
+  `(ui-bottom-bar-height)`（info/minibuffer 的 `:default-initargs`、窗口布局、
+  scroll height 函数），主题重载后 `apply-theme-to-frame` 重排即变。
+- 新检查 `check-appearance-ui` **16/0**：五个试点值在 `with-appearance` 与主题
+  启用/停用下都生效/恢复；`make test` 382/0；`make smoke` SMOKE-OK。
+- **TM1.2 完成**：5 个值、主题热重载、幂等快照、with-appearance 恢复、describe
+  来源均已落地。TM1.3 起接字体/字号。
 
 ## 6. 约束与风险
 

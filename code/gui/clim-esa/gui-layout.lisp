@@ -392,9 +392,9 @@
                   :max-width width
                   ;; 必须给**具体**高度：+FILL+ 放进 VERTICALLY 的顶层会让整帧高度算成
                   ;; 1e18（实测 set-mirror-geometry 直接报 unsigned-byte 44 溢出）。
-                  :height *editor-scroll-height*
-                  :min-height *editor-scroll-height*
-                  :max-height *editor-scroll-height*
+                  :height (editor-scroll-height)
+                  :min-height (editor-scroll-height)
+                  :max-height (editor-scroll-height)
                   :display-time nil)))
       (setf (frame-panel-separator eikonal.clim:*application-frame*) pane)
       pane))
@@ -425,7 +425,7 @@
    (info-separator
     (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
            (width (if visible (ui-panel-separator-width) 0))
-           (height (if visible *bottom-bar-height* 0))
+           (height (if visible (ui-bottom-bar-height) 0))
            (pane (eikonal.clim:make-pane
                   'panel-separator-pane
                   :role :bar
@@ -444,7 +444,7 @@
                       (- *window-width* *chat-panel-width*
                          (ui-panel-separator-width))
                       0))
-           (height (if visible *bottom-bar-height* 0))
+           (height (if visible (ui-bottom-bar-height) 0))
            (pane (eikonal.clim:make-pane 'info-pane
                                          :width width
                                          :min-width width

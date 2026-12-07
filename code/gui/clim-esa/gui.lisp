@@ -43,7 +43,7 @@
 ;;; 一行、字的尾巴仍贴到底；1.8×16=29 与那边 info 窗格被撑到的 29 一致）。面板内部
 ;;; 那几行（输入框 3 行、回合状态行）仍按 *STATUS-PANE-HEIGHT* 算，字号和布局各自
 ;;; 独立，不跟着这条变。
-(defparameter *bottom-bar-height* (round (* 1.8 *font-size*)))
+;;; 底栏高度改读 (UI-BOTTOM-BAR-HEIGHT)，见 APPEARANCE-UI.LISP。
 
 ;;; 窗口**顶上**那条 AI 状态栏的高度。和底下那两条一样按行高算（见上面那段）；
 ;;; 它的内容与绘制见 AI-STATUS-BAR.LISP。
@@ -73,9 +73,9 @@
 (defclass info-pane (eikonal.esclados.info-pane:info-pane)
   ()
   (:default-initargs
-   :height *bottom-bar-height*
-   :max-height *bottom-bar-height*
-   :min-height *bottom-bar-height*
+   :height (ui-bottom-bar-height)
+   :max-height (ui-bottom-bar-height)
+   :min-height (ui-bottom-bar-height)
    :text-style (info-pane-text-style)
    ;; 底栏固定一行。CLIM 默认 :WRAP；编辑器打开后聊天半边变窄，长的模型/路径行
    ;; 会折成第二行，而窗格高度固定，折出来的那行被裁到视口下面，状态栏看起来是空的
@@ -580,9 +580,9 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
    :text-style *minibuffer-pane-text-style*
    :end-of-line-action :allow
    :end-of-page-action :allow
-   :height *bottom-bar-height*
-   :max-height *bottom-bar-height*
-   :min-height *bottom-bar-height*))
+   :height (ui-bottom-bar-height)
+   :max-height (ui-bottom-bar-height)
+   :min-height (ui-bottom-bar-height)))
 
 ;;; T8d-3：MAKE-GUTTER-PANE / MAKE-EIKONAL-PANE / ATTACH-VIEW 与整个语法视图层已删除
 ;;; （渲染器在 T8d-2 删掉了）。主编区与聊天面板都是 document surface，按 session 显示；
@@ -603,13 +603,13 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
 ;;; 顶部标签栏去掉之后，窗口高度就是内容高度：这里减掉底下两条（info + minibuffer，
 ;;; 见 *BOTTOM-BAR-HEIGHT*）。这两条 2026-10-19 从 36 改成 47 —— 26pt 的字行高
 ;;; 39.648，写在 36 的窗格里会把最下面那行字裁掉；文本区跟着矮一截（1228 → 1206）。
-(defparameter *window-scroll-height*
-  (- *window-height* (* 2 *bottom-bar-height*) +ai-status-bar-height+))
+(defun window-scroll-height ()
+  (- *window-height* (* 2 (ui-bottom-bar-height)) +ai-status-bar-height+))
 
 ;;; 右侧编辑区从窗口顶一直伸到底下两条之前：AI 状态栏只属于左边的聊天列，不在编辑区
 ;;; 头顶，所以编辑区比聊天列里那块对话区多出状态栏那一条的高度。
-(defparameter *editor-scroll-height*
-  (- *window-height* (* 2 *bottom-bar-height*)))
+(defun editor-scroll-height ()
+  (- *window-height* (* 2 (ui-bottom-bar-height))))
 
 ;;; 左侧聊天面板（见 chat.lisp）：宽固定，高与文本区一样（滚动区 + 输入行两条），
 ;;; 于是面板与文本编辑并排时上下都对齐。文本区拿剩下的宽 —— **两边都要给具体值**：
@@ -635,7 +635,7 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
 (defparameter *chat-scroll-height*
   ;; 再留出输入卡片那 18 像素：chat rack 实际高度 = 对话区 + status + 输入卡片，
   ;; 不减这一笔时 rack 会顶到窗口底，把 minibuffer 挤到可视区外（启动时看不到）。
-  (- *window-scroll-height* *chat-input-height* *chat-status-height*
+  (- (window-scroll-height) *chat-input-height* *chat-status-height*
      (design-px base:+space-4+)))
 (defparameter *editor-pane-width* (- *window-width* *chat-panel-width*))
 

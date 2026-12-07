@@ -157,10 +157,10 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
       (let* ((chat-width-changed
                (and (plusp chat-width)
                     (not (eql chat-width (frame-chat-content-width frame)))))
-             (chat-info-height (if chat-visible *bottom-bar-height* 0))
-             (editor-info-height (if editor-visible *bottom-bar-height* 0))
+             (chat-info-height (if chat-visible (ui-bottom-bar-height) 0))
+             (editor-info-height (if editor-visible (ui-bottom-bar-height) 0))
              (info-separator-height (if (and chat-visible editor-visible)
-                                        *bottom-bar-height*
+                                        (ui-bottom-bar-height)
                                         0))
              (chat (frame-chat-rack frame))
              (ai-status (frame-ai-status-bar frame))
@@ -203,7 +203,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
           (multiple-value-bind (frame-width frame-height)
               (frame-window-dimensions frame)
             (declare (ignore frame-width))
-            (let* ((scroll-height (max 0 (- frame-height (* 2 *bottom-bar-height*))))
+            (let* ((scroll-height (max 0 (- frame-height (* 2 (ui-bottom-bar-height)))))
                    (dired-info-height
                      (if (and editor-visible dired-info)
                          (dired-info-height-for scroll-height)
@@ -266,7 +266,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
               (frame-window-dimensions frame)
             (declare (ignore frame-width))
             (let ((scroll-height
-                    (max 0 (- frame-height (* 2 *bottom-bar-height*)))))
+                    (max 0 (- frame-height (* 2 (ui-bottom-bar-height))))))
               (eikonal.clim:change-space-requirements
                editor-column :width editor-width :min-width 0
                :max-width (max 0 editor-width)
@@ -277,7 +277,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
           (multiple-value-bind (frame-width frame-height)
               (frame-window-dimensions frame)
             (declare (ignore frame-width))
-            (let* ((scroll-height (max 0 (- frame-height (* 2 *bottom-bar-height*))))
+            (let* ((scroll-height (max 0 (- frame-height (* 2 (ui-bottom-bar-height)))))
                    (info-height (if editor-visible
                                     (dired-info-height-for scroll-height)
                                     0))
@@ -291,7 +291,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
               (frame-window-dimensions frame)
             (declare (ignore frame-width))
             (let ((separator-height
-                    (max 0 (- frame-height (* 2 *bottom-bar-height*)))))
+                    (max 0 (- frame-height (* 2 (ui-bottom-bar-height))))))
               (eikonal.clim:change-space-requirements
                separator :width separator-width :min-width separator-width
                :max-width separator-width
@@ -300,7 +300,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
 
 (defun place-help-info-rows (frame chat-width editor-width separator-width)
   "按帮助整窗模式摆底部 info 行（聊天 info / 分隔 / 编辑 info 的**槽**）。"
-  (let ((height *bottom-bar-height*))
+  (let ((height (ui-bottom-bar-height)))
     (when (frame-chat-info-slot frame)
       (setf (eikonal.clim:sheet-region (frame-chat-info-slot frame))
             (eikonal.clim:make-rectangle* 0 0 chat-width height)
@@ -401,7 +401,7 @@ X 空出左边的聊天面板）。"
             (chat-visible (frame-layout-chat-visible layout))
             (help-full (frame-layout-help-full layout)))
         (when (and rack help-full)
-          (let ((scroll-height (- window-height (* 2 *bottom-bar-height*))))
+          (let ((scroll-height (- window-height (* 2 (ui-bottom-bar-height)))))
             ;; 聊天列槽压 0；里面的聊天列保持自然宽（CHAT-SLOT-PANE 的 allocate）。
             (let ((slot (frame-chat-slot frame)))
               (when slot
@@ -452,7 +452,7 @@ X 空出左边的聊天面板）。"
             (declare (ignorable chat-width))
             ;; 编辑区从窗口顶开始：AI 状态栏只在左边聊天列里，不占编辑区头顶；编辑区
             ;; 顶上那条路径面包屑也已删掉，所以 rack 直接贴着顶端，不用再让出一条。
-            (let* ((scroll-height (- window-height (* 2 *bottom-bar-height*)))
+            (let* ((scroll-height (- window-height (* 2 (ui-bottom-bar-height))))
                    (info-height (if (and visible (frame-dired-info-pane frame))
                                     (dired-info-height-for scroll-height)
                                     0))
