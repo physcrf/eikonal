@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RF1.7 输入清单（2026-12-08）**：三条回合边界（排队回合预算随动态绑定丢失、
+  `max-steps 0` 留 prompt 在 inbox、`run-turn` 返回旧 reason）写成现象+证据+失败
+  测试草案，交 RH2.1；API 导出面 86 个、13 个服务常量、5 个 native 条件、
+  `approve`/`checkpoint` 名不副实、两处 `find-symbol` 绕过，交 RH2.4 §1。
+  文档在 harness `docs/rf1-7-boundaries.md`。RF1 线到此全部落地。
 - **CM1 ↔ DP1 边界防御（2026-12-08，RF1.6）**：跨顶层容器的退格/Delete 变
   no-op（`%document-range-editable-p`：扁平端点仍走整节点删除，块内端点必须同顶层
   容器），不再触发「跨块编辑未支持」；嵌套左右移动改为逐层找兄弟，块中块不再跳过

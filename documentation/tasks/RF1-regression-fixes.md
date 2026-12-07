@@ -1,7 +1,7 @@
-# RF1 · 2026-12-07 复核修复：回归、证据与元数据（design）
+# RF1 · 2026-12-07 复核修复：回归、证据与元数据（completed）
 
-> 状态：**in-progress**（2026-12-08 起；RF1.0.1 / RF1.0.2 / RF1.1 已落地，
-> 见 §6；只剩 RF1.7 的 P2 输入项（等 RH2.1/RH2.4）。来源：2026-12-07 日终复核
+> 状态：**completed**（2026-12-08；RF1.0–RF1.7 全部落地，见 §6；RF1.7 是输入项，
+> 正式失败测试与修复归 RH2.1/RH2.4）。来源：2026-12-07 日终复核
 > （394 个提交、1.0.0、RH1/PF1/CM1/KN1/DO1/TM1/GM1 之后的交叉验证）。
 > 本线只修**已经发生的回归、失真的证据和会误导判断的元数据**；不重做
 > RH1/PF1/CM1 的设计，不新增门禁。
@@ -390,7 +390,28 @@
   两个内层段落」是 D3 根路径的设计问题；DP1.1 若改根路径，本项的
   `%document-range-editable-p` 与兄弟行走逻辑按新路径替换。
 
-### 未开工
+### RF1.7 harness 预算/API 的输入（2026-12-08，输入项完成）
 
-RF1.7（P2 输入项：三条 harness 预算/归属边界的失败复现 + RH2.4 的 API 清单；
-按任务文件只登记、不抢 RH2.1/RH2.4 的设计）。
+- 三条回合边界写成「现象 + 代码证据 + 失败测试草案」，交给 RH2.1：
+  ①`run-turn` 的预算绑在 `let`（`turn.lisp:244`），排队回合在当前回合结束后
+  才跑，已离开动态绑定 → 预算失效；②`max-steps 0` 时预算检查在 claim 之前
+  命中（`agent.lisp:722-733`），消息留在 inbox（`inbox-claim` 是唯一取出点），
+  下一次 `run-turn` 会把同一条 prompt 再算一遍；③`run-turn` 从整条会话末尾
+  找最后一个 `turn/end`（`turn.lisp:256-262`），未按本次回合号过滤，没开回合时
+  返回上一回合的 reason。
+- API 清单进 RH2.4 §1：实际导出 **86** 个（7 入口 + 13 个 `+…-service-name+` +
+  5 个 native 条件 + host/tree 内部对象）；API 包有 **17** 个 `:import-from`
+  native 系统；`approve` = `set-approval-policy`、`checkpoint` =
+  `session-store-flush` 名不副实；GUI 还有两处 `find-symbol` 绕过
+  （`harness-interaction.lisp:76`、`:225`）。
+- 证据文档：harness 仓
+  [`docs/rf1-7-boundaries.md`](../../../eikonal.harness/docs/rf1-7-boundaries.md)；
+  RH2.1/RH2.4 的任务文件已加输入段。
+- 为什么没有「先红」的套件：三条都未修，接进 `run-tests.sh` 只会让整条命令常年
+  红着且没有 owner；RH2.1 开窗时把它们变成正式失败测试并一起修（任务文件明确
+  「只登记、不抢设计」）。
+
+### RF1 线状态
+
+RF1.0–RF1.7 全部落地：0/1 回归与跨仓验收、2/3 测试孤儿与 usage/删除审计、
+4 发布与 pin、5 PF1 边角、6 CM1↔DP1 防御、7 输入清单。

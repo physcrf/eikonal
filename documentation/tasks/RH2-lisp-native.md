@@ -122,6 +122,11 @@
 
 ### RH2.1 回合恢复策略 + 交互式 debugger（1 周，P0）
 
+> RF1.7 输入（2026-12-08）：三条回合边界已经有现象、证据与失败测试草案，见
+> [`eikonal.harness/docs/rf1-7-boundaries.md`](../../../eikonal.harness/docs/rf1-7-boundaries.md)
+> §1 —— ①排队回合的预算随动态绑定丢失；②`max-steps 0` 后 prompt 留在 inbox；
+> ③`run-turn` 返回旧回合的 reason。本切片开工时先把它们变成正式失败测试。
+
 **目标**：把已有的 restart 接到 `run-turn`，让“重试/继续/中止/回滚”成为产品行为。
 
 **改动**：
@@ -229,6 +234,21 @@
   文档不再手写与代码相反的安全承诺。
 - `eikonal/code/chat/harness/*`：只改 API 调用；`dev/probes/check-api-only.py`
   继续用，但加一条编译期/包锁检查。
+
+**RF1.7 输入：当前导出面的事实**（2026-12-08 数过，详见
+[`rf1-7-boundaries.md`](../../../eikonal.harness/docs/rf1-7-boundaries.md) §2）：
+
+- `api/src/package.lisp` 实际导出 **86** 个名字（不是七入口）：13 个
+  `+…-service-name+` 服务常量、5 个 native 条件、以及 `agent-ctx` / `agent-session` /
+  `context-get` / `context-root` / `context-fiber` / `host-tree-p` / `tree-host` /
+  `execution-*` / `session-derive-messages` 等 host/tree 内部对象；
+- 包本身有 **17 个 `:import-from`** native 系统；
+- `approve` 实际是 `set-approval-policy`（策略设置，不是对待批请求做决定），
+  `checkpoint` 实际是 `session-store-flush`（落盘，不是 checkpoint 标记）——
+  两个名字都要么改名、要么改语义；
+- GUI 侧还有两处 `find-symbol` 绕过（`eikonal/code/chat/harness/harness-interaction.lisp`
+  的 `USER-QUESTIONS/REQUEST` 与 `APPROVAL/REQUEST`），所以「GUI 全走 API」的探针
+  是漏的；收窄导出面时先给这两个事件做 API 值。
 
 **Lisp 特性**：包与包锁、`ftype`、`defgeneric`/`defmethod`、`:documentation`。
 
