@@ -495,6 +495,22 @@
 **Lisp 特性**：数据即代码（`.sexp`）、`read`、`sb-cover`、`sb-sprof`、
 `dynamic-extent`。
 
+**已落地（2026-12-08，RH2.6 第一片：按 profile 优化一个热点）**：
+
+- 热点优化（`json-object-field` 16% self / `decode-event` 54% cumul）：
+  `json-object-field` 加 `declaim inline`，符号名（keyword/symbol）改用 `eq`
+  匹配（文档本来就规定「同名 string key 与 symbol 是不同条目」，所以 `eq`
+  语义正确、省掉 `equal` 的字符遍历）；`decode-event` 把 `:type` 读一次
+  （原来未知事件读两次）并复用。
+- 实测（同机、同协议）：bench `event-codec` 中位数 **0.414 → 0.310 µs**
+  （约 −25%）；`tool-result-codec` **0.213 → 0.146**（约 −31%）；
+  `tool-dispatch` 在噪声内不变。200 回合 profile sample 数 **343 → 266**
+  （约 −22% CPU），`json-object-field` 退出顶部，下一目标是
+  `%EVENT-DATA-FIELD`（10.9% self）与 `DECODE-EVENT`（39.1% cumul）。
+- 全量 118/118。
+- **未做**：41 个 test-only 目录合并、`tree.lisp` 改 `.sexp`、v0 codec 移出 prod
+  伞、>800 行文件按协议拆分。
+
 **验收**：
 
 - `native/*` 目录数与源系统数一致（不再有 41 个 test-only）；树可 diff、可局部改。

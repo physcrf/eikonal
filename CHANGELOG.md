@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.6 热点优化（2026-12-08）**：按 profile 证据优化 `json-object-field`
+  （inline + 符号名 eq 匹配）与 `decode-event`（type 只读一次）；bench
+  event-codec 约 −25%、tool-result-codec 约 −31%，200 回合 profile sample
+  343→266（−22% CPU）；全量 118/118。清理项（test-only 目录、树 .sexp、
+  大文件拆分）仍未做。
 - **RH2.4 包锁探针 / 收口（2026-12-08）**：`tools/check-package-lock.lisp`
   锁包后证明 native 包不可再定义、API 包保持可挂载（107 包、三项全 T）；
   eikonal `check-api-only.py` 仍绿。RH2.4 标记完成。
