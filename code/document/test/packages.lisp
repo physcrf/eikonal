@@ -35,6 +35,7 @@
                 #:document-fragment-annotations
                 #:document-fragment-nodes
                 #:fragment-concatenate
+                #:fragment-node-count
                 #:document-annotations
                 #:document-remap-annotations
                 #:document-transaction-depth
@@ -59,6 +60,7 @@
                 #:with-document-edit
                 #:call-with-document-command-transaction
                 #:document-undo-depth
+                #:document-redo-depth
                 #:document-undo
                 #:document-redo)
   (:export #:run-document-tests))

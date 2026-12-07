@@ -162,6 +162,55 @@ cannot be drawn from it."
    :nodes (loop for index below (document-node-count document)
                 collect (eikonal.document:document-node-at document index))))
 
+(defun law-l2-delete-then-reinsert (seed)
+  (seed-random seed)
+  (let* ((document (random-document))
+         (range (random-nonempty-range document))
+         (nodes (document-fragment-nodes (document-fragment document range)))
+         (before (document-text-state document)))
+    (document-delete document range)
+    (document-insert document (document-range-start range) nodes)
+    (equal before (document-text-state document))))
+
+(defun law-l8-fragment-concatenate (seed)
+  (seed-random seed)
+  (let* ((first (random-document))
+         (second (random-document))
+         (left (document-fragment first))
+         (right (document-fragment second))
+         (joined (fragment-concatenate left right)))
+    (and (= (fragment-node-count joined)
+            (+ (fragment-node-count left) (fragment-node-count right)))
+         (string= (document-fragment-plain-text joined)
+                  (concatenate 'string
+                               (document-fragment-plain-text left)
+                               (document-fragment-plain-text right))))))
+
+(defun law-l9-run-end-and-next-gap-are-one (seed)
+  "Run end and the next node's start are one editing gap: the same insert lands
+in the same place.  (They are distinct POSITION objects: the path still names
+which run the gap belongs to, so `position=' is not the right predicate.)"
+  (seed-random seed)
+  (let* ((nodes (list (make-text-run "abc") (make-text-run "de")))
+         (first (make-simple-document :nodes nodes))
+         (second (make-simple-document :nodes nodes)))
+    (document-insert first (make-document-position 0 3)
+                     (list (make-text-run "X")))
+    (document-insert second (make-document-position 1 0)
+                     (list (make-text-run "X")))
+    (string= (document-plain-text first) (document-plain-text second))))
+
+(defun law-l11-new-edit-clears-redo (seed)
+  (seed-random seed)
+  (let* ((document (random-document))
+         (gap (random-gap document)))
+    (document-insert document gap (random-insert-nodes))
+    (document-undo document)
+    (and (plusp (document-redo-depth document))
+         (progn
+           (document-insert document gap (random-insert-nodes))
+           (zerop (document-redo-depth document))))))
+
 (defun run-document-properties (iterations)
   (setf *properties-run* 0)
   (loop for seed from 1 to iterations
@@ -172,9 +221,17 @@ cannot be drawn from it."
            (check-property 'l4-undo-redo-round-trip
                            (lambda () (law-l4-undo-redo-round-trip seed)))
            (check-property 'l10-empty-delete-is-noop
-                           (lambda () (law-l10-empty-delete-is-noop seed))))
+                           (lambda () (law-l10-empty-delete-is-noop seed)))
+           (check-property 'l2-delete-then-reinsert
+                           (lambda () (law-l2-delete-then-reinsert seed)))
+           (check-property 'l8-fragment-concatenate
+                           (lambda () (law-l8-fragment-concatenate seed)))
+           (check-property 'l9-run-end-and-next-gap-are-one
+                           (lambda () (law-l9-run-end-and-next-gap-are-one seed)))
+           (check-property 'l11-new-edit-clears-redo
+                           (lambda () (law-l11-new-edit-clears-redo seed))))
   *properties-run*)
 
 (test document-algebra-properties
   (let ((runs (run-document-properties 100)))
-    (is (= runs 400))))
+    (is (= runs 800))))
