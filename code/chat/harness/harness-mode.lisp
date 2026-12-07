@@ -229,10 +229,10 @@ registration, not a second source of truth.  Non-platform harness tools
 (defun agent-visible-tool-names (agent)
   "Names AGENT can currently resolve, or NIL when there is no registry."
   (when agent
-    (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
+    (let* ((ctx (eikonal.harness.api:agent-ctx agent))
            (registry
              (and ctx
-                  (eikonal.harness.native.host:context-get
+                  (eikonal.harness.api:context-get
                    ctx
                    eikonal.harness.native.tools:+tool-runtime-service-name+
                    :strict nil))))
@@ -300,10 +300,10 @@ DENY 为空（`:runtime-dev`）时不动注册表，但仍记录允许集并做�
                   :allowed (copy-list allowed)
                   :registered (copy-list registered))))
     (when deny
-      (let* ((agent-ctx (eikonal.harness.native.agent:agent-ctx agent))
+      (let* ((agent-ctx (eikonal.harness.api:agent-ctx agent))
              (registry
                (and agent-ctx
-                    (eikonal.harness.native.host:context-get
+                    (eikonal.harness.api:context-get
                      agent-ctx
                      eikonal.harness.native.tools:+tool-runtime-service-name+
                      :strict nil))))
@@ -340,6 +340,6 @@ SOURCE 是 `:open` / `:resume`（v1 只区分新建与续聊）。读取端取�
 只代表重新选择，不累积语义。会话 header 不加 key——那是上游 SessionHeader 的形状。
 minimal 档没有持久化，事件只留在内存会话里，不影响本进程的行为。"
   (eikonal.harness.native.session:session-append
-   (eikonal.harness.native.agent:agent-session agent)
+   (eikonal.harness.api:agent-session agent)
    :action-space/selected
    (list :action-space (action-space-name mode) :source source)))

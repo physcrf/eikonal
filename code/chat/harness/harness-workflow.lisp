@@ -52,18 +52,18 @@
   (let* ((raw (eikonal.harness.util.json:json-object-field arguments "steps"))
          (steps (and raw (coerce raw 'list)))
          (name (eikonal.harness.util.json:json-object-field arguments "name"))
-         (parent (eikonal.harness.native.tools:execution-agent exec))
+         (parent (eikonal.harness.api:execution-agent exec))
          (runtime (and parent
                        (let ((agent-ctx
                                (ignore-errors
-                                 (eikonal.harness.native.agent:agent-ctx parent))))
+                                 (eikonal.harness.api:agent-ctx parent))))
                          (and agent-ctx
                               ;; 工具在 Agent 的 scoped context 里跑，它自己的查找
                               ;; 只解析声明过的 inject 列表；subagent runtime 是
                               ;; Host 服务，所以从根上下文读（与 tool-subagent 的
                               ;; %CONTEXT-GET-OPTIONAL 同一个约定）。
-                              (eikonal.harness.native.host:context-get
-                               (eikonal.harness.native.host:context-root agent-ctx)
+                              (eikonal.harness.api:context-get
+                               (eikonal.harness.api:context-root agent-ctx)
                                eikonal.harness.native.subagent:+subagents-service-name+
                                :strict nil))))))
     (unless parent
@@ -110,10 +110,10 @@
 
 (defun %install-workflow-tool (ctx)
   "在 CTX 上注册 `workflow' 工具，返回它的 disposer；缺 tool runtime/subagent 就给 NIL。"
-  (let ((tools (eikonal.harness.native.host:context-get
+  (let ((tools (eikonal.harness.api:context-get
                 ctx eikonal.harness.native.tools:+tool-runtime-service-name+
                 :strict nil))
-        (subagents (eikonal.harness.native.host:context-get
+        (subagents (eikonal.harness.api:context-get
                     ctx eikonal.harness.native.subagent:+subagents-service-name+
                     :strict nil)))
     (when (and tools subagents)

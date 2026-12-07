@@ -37,7 +37,7 @@
 上下文找到它绑定的 revision，再取那个 revision 的树上下文。
 
 极简档没有 preset 注册表、或 agent 没绑到 revision 时给 NIL。"
-  (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
+  (let* ((ctx (eikonal.harness.api:agent-ctx agent))
          (tree (%preset-tree agent)))
     (when (and tree ctx)
       (if (eikonal.harness.native.host:host-tree-p tree)
@@ -48,9 +48,9 @@
 
 (defun %preset-tree (agent)
   "AGENT 那份 preset 组合的挂载树，没绑到 revision 时给 NIL。"
-  (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
-         (root (eikonal.harness.native.host:context-root ctx))
-         (presets (eikonal.harness.native.host:context-get
+  (let* ((ctx (eikonal.harness.api:agent-ctx agent))
+         (root (eikonal.harness.api:context-root ctx))
+         (presets (eikonal.harness.api:context-get
                    root
                    eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
                    :strict nil)))
@@ -66,7 +66,7 @@
               mount))))))
 
 (defun %root-context (agent)
-  (eikonal.harness.native.host:context-root (eikonal.harness.native.agent:agent-ctx agent)))
+  (eikonal.harness.api:context-root (eikonal.harness.api:agent-ctx agent)))
 
 (defun %root-service (agent name)
   "根上下文上的服务 NAME；没有时给 NIL。
@@ -75,7 +75,7 @@
 %PRESET-CONTEXT）。两个位置都试，是因为它们本来就不在同一层。"
   (let ((ctx (%root-context agent)))
     (and ctx
-         (eikonal.harness.native.host:context-get ctx name :strict nil))))
+         (eikonal.harness.api:context-get ctx name :strict nil))))
 
 (defun %fiber-within-p (fiber root)
   "FIBER 是不是 ROOT 本身或挂在它下面（按对象同一性走父链）。"
@@ -137,10 +137,10 @@ it carries no `:provide' of its own and is skipped."
       (%preset-reflect-service agent eikonal.harness.native.plan-mode:+plan-mode-service-name+)))
 
 (defun %agent-session (agent)
-  (eikonal.harness.native.agent:agent-session agent))
+  (eikonal.harness.api:agent-session agent))
 
 (defun %agent-ctx (agent)
-  (eikonal.harness.native.agent:agent-ctx agent))
+  (eikonal.harness.api:agent-ctx agent))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读的一半：给 CHAT-BACKEND-STATUS 的三个字段
@@ -174,7 +174,7 @@ it carries no `:provide' of its own and is skipped."
   (let* ((ctx (%agent-ctx agent))
          (session (%agent-session agent))
          (registry (and ctx
-                        (eikonal.harness.native.host:context-get
+                        (eikonal.harness.api:context-get
                          ctx
                          eikonal.harness.native.session-projection:+session-projections-service-name+))))
     (when (and registry session)

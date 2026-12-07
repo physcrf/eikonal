@@ -37,7 +37,7 @@ CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:SCOPE' / …）。没�
   (let* ((agent (getf context :agent))
          (session (and agent
                        (ignore-errors
-                         (eikonal.harness.native.agent:agent-session agent))))
+                         (eikonal.harness.api:agent-session agent))))
          ;; 只取 EDITOR-BUFFERS 的描述（名字/路径/改没改/是不是当前），不取整段正文：
          ;; 当前缓冲区可能很大，PROMPT 装配在后台线程上跑，没必要为了一个名字把正文
          ;; 再算一遍（EDITOR-CURRENT-BUFFER 会做 BUFFER-AI-TEXT）。
@@ -99,7 +99,7 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))))
 
 位置用 harness 给 surface 留的那一格（`:WEB-SURFACE'，10000 之后、persona suffix 之前），
 名字仍是 eikonal 自己的。"
-  (let ((prompts (eikonal.harness.native.host:context-get
+  (let ((prompts (eikonal.harness.api:context-get
                   ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
     (unless prompts
       (return-from register-eikonal-surface nil))

@@ -31,7 +31,7 @@
 COMPILE-FILE never loads; loading stays behind the gated LISP-LOAD-FILE /
 LISP-LOAD-SYSTEM tools.  LISP-COMPILE-LOAD is the explicit exception: it
 compiles first and only loads the fasl when compilation succeeds."
-  (let ((registry (eikonal.harness.native.host:context-get
+  (let ((registry (eikonal.harness.api:context-get
                    ctx eikonal.harness.native.tools:+tool-runtime-service-name+
                    :strict nil)))
     (when registry
@@ -442,7 +442,7 @@ platform tools, visible tools and denied names.
 This is the one-shot answer to “what tools do I actually have?” — the
 2026-12-06 image A/B spent sixteen `lisp-eval` calls walking packages and
 symbols to rediscover exactly these five lists.  Read-only; no approval."
-  (let* ((agent (and exec (eikonal.harness.native.tools:execution-agent exec)))
+  (let* ((agent (and exec (eikonal.harness.api:execution-agent exec)))
          (chat-session (and agent (chat-session-of-agent agent)))
          (backend (and chat-session (eikonal.chat:chat-session-backend chat-session)))
          (workspace (and chat-session (chat-workspace chat-session)))
@@ -455,10 +455,10 @@ symbols to rediscover exactly these five lists.  Read-only; no approval."
          (deny (and mode registered (action-space-deny mode registered)))
          (visible
            (when agent
-             (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
+             (let* ((ctx (eikonal.harness.api:agent-ctx agent))
                     (registry
                       (and ctx
-                           (eikonal.harness.native.host:context-get
+                           (eikonal.harness.api:context-get
                             ctx
                             eikonal.harness.native.tools:+tool-runtime-service-name+
                             :strict nil))))
@@ -502,7 +502,7 @@ pinned by `check-action-space`."
   (let ((registered '()))
     (handler-case
         (let ((registry
-                (eikonal.harness.native.host:context-get
+                (eikonal.harness.api:context-get
                  ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
           (let* ((definitions (append (register-editor-tools ctx)
                                       (if (fboundp 'register-devtools)

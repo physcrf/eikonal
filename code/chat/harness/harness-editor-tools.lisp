@@ -37,7 +37,7 @@ session; the backend keeps the reverse mapping from the agent it opened
 (subagents) answer NIL: the editor bridge then falls back to the last window and
 the eval layer to its shared \"default\" session."
   (let ((agent (and exec
-                    (eikonal.harness.native.tools:execution-agent exec))))
+                    (eikonal.harness.api:execution-agent exec))))
     (and agent (chat-session-of-agent agent))))
 
 (defun %editor-workspace (exec)
@@ -55,7 +55,7 @@ Chat agents use `chat:<id>`.  Subagents have no chat session; key them by their
 own agent id so two subagents do not share the fallback \"default\" package and
 history.  NIL (direct callers) keeps the shared default."
   (let ((session (%editor-session exec))
-        (agent (eikonal.harness.native.tools:execution-agent exec)))
+        (agent (eikonal.harness.api:execution-agent exec)))
     (cond
       (session
        (format nil "chat:~a" (eikonal.chat:chat-session-id session)))

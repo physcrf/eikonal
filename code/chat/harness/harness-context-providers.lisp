@@ -83,7 +83,7 @@
 
 The section is scoped to the agent's context, so its effect disposes with the
 agent.  Returns the disposer, or NIL when the tree has no system-prompt service."
-  (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
+  (let* ((ctx (eikonal.harness.api:agent-ctx agent))
          (registry (eikonal.harness.native.host:context-service
                     ctx
                     eikonal.harness.native.system-prompt:+system-prompt-service-name+

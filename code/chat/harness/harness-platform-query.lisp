@@ -136,9 +136,9 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
 命令策略。**元数据读不到时问、不放行**：唯一带 :ask 的命令（revert-buffer）会丢未保存
 改动，瞬时的查询失败不该被当成「不需要确认」。
 "
-  (let* ((arguments (eikonal.harness.native.tools:execution-arguments exec))
-         (tool (or (eikonal.harness.native.tools:execution-name exec) ""))
-         (agent (eikonal.harness.native.tools:execution-agent exec)))
+  (let* ((arguments (eikonal.harness.api:execution-arguments exec))
+         (tool (or (eikonal.harness.api:execution-name exec) ""))
+         (agent (eikonal.harness.api:execution-agent exec)))
     (multiple-value-bind (effective op) (%effective-live-tool tool arguments)
       (cond
         ;; U4: execution-time allow-set check.  This catches a tool registered
@@ -161,7 +161,7 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
                :reason "GUARDED_EVAL_BATCH: guarded 模式不跑 live 批量 eval；一次一条 lisp-eval（走 child）"))
         ((and (guarded-agent-trust-p) (live-write-tool-p effective))
          (%note-merged-live-tool-policy
-          (eikonal.harness.native.tools:execution-call-id exec)
+          (eikonal.harness.api:execution-call-id exec)
           tool effective op)
          (list :kind :ask
                :reason (format nil "guarded 模式：~a 会改 live image，逐次确认" effective)))
@@ -189,7 +189,7 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
               (list :kind :ask
                     :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
         ((live-write-tool-p effective)
-         (let ((agent (eikonal.harness.native.tools:execution-agent exec)))
+         (let ((agent (eikonal.harness.api:execution-agent exec)))
            (cond
              ((live-write-granted-p agent)
               (list :kind :allow))
@@ -197,7 +197,7 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
               ;; 审批请求只带执行名（lisp-load），回答者要靠这张表认出真正的写工具：
               ;; 免审名单与 grant 选项都按原工具名判（见 HARNESS-LIVE-GRANT）。
               (%note-merged-live-tool-policy
-               (eikonal.harness.native.tools:execution-call-id exec)
+               (eikonal.harness.api:execution-call-id exec)
                tool effective op)
               (list :kind :ask
                     :reason (format nil "~a 会在宿主 image 里执行代码，继续吗？" effective))))))

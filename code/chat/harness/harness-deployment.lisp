@@ -167,12 +167,12 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
 都不做。"
   (let* ((service
            (ignore-errors
-             (eikonal.harness.native.host:context-get
+             (eikonal.harness.api:context-get
               ctx
               eikonal.harness.native.permission-presets:+permission-presets-service-name+)))
          (harness-session
            (and agent (ignore-errors
-                        (eikonal.harness.native.agent:agent-session agent))))
+                        (eikonal.harness.api:agent-session agent))))
          (configured (getf config :permission-mode))
          (name (typecase configured
                  (keyword (string-downcase (symbol-name configured)))

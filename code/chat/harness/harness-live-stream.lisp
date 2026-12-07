@@ -25,11 +25,11 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
     ;; 身份（persona）在每回合开始前落定：显式选择 > 当前页面 > 部署默认。换值时它会
     ;; 失效状态栏缓存；agent 的 prompt 里那段 section 读的是同一张表。
     (apply-session-persona backend session agent)
-    (let* ((before (eikonal.harness.native.agent:agent-session agent))
+    (let* ((before (eikonal.harness.api:agent-session agent))
            ;; 稳定游标：事件条数（同时用作 turn-transcript 的 :SINCE-SEQ 与用量折算的
            ;; MARK）。以前这里用派生消息条数，compaction 在回合中途替换 surface 后下标
            ;; 会漂移，面板就会漏行/错行（见 TURN-TRANSCRIPT）。
-           (mark (length (eikonal.harness.native.session:session-events before)))
+           (mark (length (eikonal.harness.api:session-events before)))
            (since mark)
            ;; 耗时那一支仍按派生消息下标走；它自己的对齐失败会整批当「不知道」。
            (since-index
@@ -177,7 +177,7 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
 因此把回合弄挂。"
   (ignore-errors
     (eikonal.harness.api:on-event
-     (eikonal.harness.native.agent:agent-ctx agent)
+     (eikonal.harness.api:agent-ctx agent)
      :agent/assistant-stream
      (lambda (payload)
        (note-live-reasoning-frame session (getf payload :frame))))))
@@ -196,9 +196,9 @@ tool/result……），每条都重算一遍行投影是浪费；事件只当「
 agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可能有子 agent / 别的会话。
 挂不上（没有 agent-loop、scope 已不在）返回 NIL，调用方回落到轮询。"
   (ignore-errors
-    (let ((target (eikonal.harness.native.agent:agent-session agent)))
+    (let ((target (eikonal.harness.api:agent-session agent)))
       (eikonal.harness.api:on-event
-       (eikonal.harness.native.agent:agent-ctx agent)
+       (eikonal.harness.api:agent-ctx agent)
        :session/event
        (lambda (subject event)
          (declare (ignore event))

@@ -24,7 +24,7 @@
 SINCE-SEQ 是**事件序号**，不是派生消息下标：compaction 在回合中途改写 surface 时，
 消息下标会整体漂移，事件序号不会（见 TURN-TRANSCRIPT 的 :SINCE-SEQ）。"
   (eikonal.harness.boot.turn:turn-transcript
-   (eikonal.harness.native.agent:agent-session agent) since-seq :since-seq t))
+   (eikonal.harness.api:agent-session agent) since-seq :since-seq t))
 
 (defun emit-turn-rows (rows emitted session on-message last-tool-name)
   "把 ROWS 里第 EMITTED 条之后的交给 ON-MESSAGE。
@@ -59,8 +59,8 @@ LAST-TOOL-NAME 是**上一拍**最后一条工具调用的名字：工具调用�
 
 口径与 harness token-meter 的 `%USAGE-OF' 一致：`assistant/message' 自己带 `:usage' 就用它，
 否则（message 或 attempt）取 `:stream' 里最后一个 `:usage' 分片。"
-  (let ((type (eikonal.harness.native.session:event-type event))
-        (data (eikonal.harness.native.session:event-data event)))
+  (let ((type (eikonal.harness.api:event-type event))
+        (data (eikonal.harness.api:event-data event)))
     (cond
       ((and (eq type :assistant/message) (member :usage data))
        (getf data :usage))
@@ -117,19 +117,19 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
   (ignore-errors
     ;; SESSION-EVENTS 的第二个参数就是 FROM：直接要 MARK 之后那一截，不要先复制整份
     ;; 事件向量再 SUBSEQ（长会话里每回合都要算一次，省下的是 O(全部事件)）。
-    (let* ((events (eikonal.harness.native.session:session-events harness.session mark))
+    (let* ((events (eikonal.harness.api:session-events harness.session mark))
            (start (position :turn/start events
-                            :key #'eikonal.harness.native.session:event-type))
+                            :key #'eikonal.harness.api:event-type))
            (turn-events (and start (subseq events start)))
            (usage (and turn-events
                        (eikonal.harness.native.token-meter:derive-turn-token-usage turn-events)))
            (steps (and turn-events
                        (count :step/start turn-events
-                              :key #'eikonal.harness.native.session:event-type)))
+                              :key #'eikonal.harness.api:event-type)))
            (end (and turn-events
                      (find :turn/end turn-events :from-end t
-                           :key #'eikonal.harness.native.session:event-type)))
-           (end-time (and end (eikonal.harness.native.session:event-time end)))
+                           :key #'eikonal.harness.api:event-type)))
+           (end-time (and end (eikonal.harness.api:event-time end)))
            ;; 窗口要在**整个会话**里找，不能只在本回合的事件里找：harness 只在上下文
            ;; **变了**的时候才发 `:request/context'，一次会话通常只有开头那一条（实测
            ;; 2026-10-19 的 session v4 日志：`(seq 11)' 那条落在第一回合的 turn/start
@@ -137,10 +137,10 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
            ;; 的话，「上下文」只在每个会话的第一回合显示一次，之后那项就没了 ——
            ;; 用户 2026-10-19 报的「现在没有显示上下文了」就是这个。
            (context-event
-             (find :request/context (eikonal.harness.native.session:session-events harness.session)
-                   :from-end t :key #'eikonal.harness.native.session:event-type))
+             (find :request/context (eikonal.harness.api:session-events harness.session)
+                   :from-end t :key #'eikonal.harness.api:event-type))
            (window (and context-event
-                        (getf (eikonal.harness.native.session:event-data context-event) :context-window)))
+                        (getf (eikonal.harness.api:event-data context-event) :context-window)))
            ;; 「上下文」的分子取**最后一次请求**，不是整回合的合计（见
            ;; TURN-LAST-PROMPT-TOKENS）：合计是多步回合每一步重发量的总和，会比模型窗口还大。
            (prompt-tokens (and usage turn-events (turn-last-prompt-tokens turn-events))))
@@ -161,11 +161,11 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
 原因里折了出错事实（`(:error (:message … :code …))`，见它 core/agent-loop 的 `%TURN`），
 面板要拿它说清是哪一种失败 —— 见 TURN-ERROR-TEXT。这一回合**没有** turn/end（比如打断落在
 turn/start 之前）才给 NIL。"
-  (let ((events (eikonal.harness.native.session:session-events session mark))
+  (let ((events (eikonal.harness.api:session-events session mark))
         (reason nil))
     (loop for event across events
-          when (eq (eikonal.harness.native.session:event-type event) :turn/end)
-            do (setf reason (getf (eikonal.harness.native.session:event-data event) :reason)))
+          when (eq (eikonal.harness.api:event-type event) :turn/end)
+            do (setf reason (getf (eikonal.harness.api:event-data event) :reason)))
     reason))
 
 (defun turn-error-facts (reason)
@@ -196,14 +196,14 @@ turn/start 之前）才给 NIL。"
 保证结果按模型顺序**从头连续**落盘（见其 tool-calls 的 head-of-line 规则），所以第
 （已答数 + 1）个调用就是第一个没答的。读不出来就 NIL。"
   (ignore-errors
-   (let* ((events (eikonal.harness.native.session:session-events session))
+   (let* ((events (eikonal.harness.api:session-events session))
           (names '())
           (results 0))
      (loop for index from mark below (length events)
            for event = (aref events index)
-           do (case (eikonal.harness.native.session:event-type event)
+           do (case (eikonal.harness.api:event-type event)
                 (:tool/call
-                 (push (getf (eikonal.harness.native.session:event-data event) :name) names))
+                 (push (getf (eikonal.harness.api:event-data event) :name) names))
                 (:tool/result (incf results))))
      (nth results (nreverse names)))))
 
@@ -215,9 +215,9 @@ turn/start 之前）才给 NIL。"
 turn 18 的第 36 步还挂着，turn 19 已经开了）。返回接手那个回合的号；没有就给 NIL —— 调用方
 据此把「没正常收尾」说得更准（见 TAKEN-OVER-TURN-NOTE）。"
   (let ((starts '()))
-    (loop for event across (eikonal.harness.native.session:session-events session mark)
-          when (eq (eikonal.harness.native.session:event-type event) :turn/start)
-            do (push (getf (eikonal.harness.native.session:event-data event) :turn) starts))
+    (loop for event across (eikonal.harness.api:session-events session mark)
+          when (eq (eikonal.harness.api:event-type event) :turn/start)
+            do (push (getf (eikonal.harness.api:event-data event) :turn) starts))
     (second (nreverse starts))))
 
 (defun taken-over-turn-note (turn)
@@ -302,13 +302,13 @@ REASON 的 `:kind` 是 `:error` 时，harness 其实已经记下了原因（`EMP
 的回合。看门狗据此决定要不要继续盯着（见 CHAT-BACKEND-TURN-OPEN-P 与 WATCHDOG.LISP）。"
   (let ((agent (backend-agent backend session)))
     (when agent
-      (let ((events (eikonal.harness.native.session:session-events
-                     (eikonal.harness.native.agent:agent-session agent)))
+      (let ((events (eikonal.harness.api:session-events
+                     (eikonal.harness.api:agent-session agent)))
             (last-start -1)
             (last-end -1))
         (loop for index from 0 below (length events)
               for event = (aref events index)
-              do (case (eikonal.harness.native.session:event-type event)
+              do (case (eikonal.harness.api:event-type event)
                    (:turn/start (setf last-start index))
                    (:turn/end (setf last-end index))))
         (> last-start last-end)))))
