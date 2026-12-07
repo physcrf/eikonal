@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、scroll、layout（in-package 213→180））。来源：日终评审的架构结论——
+> …、scroll、layout、editor-kill（in-package 213→179））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -477,6 +477,28 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 下一步：用「审计清单 − 自身定义」生成导入，再把 layout 与其依赖的
 `typeset-hooks`/`global-command-table` 运行期引用一并处理（方法移入 surface、
 无效化调用改用 find-symbol 运行期解析）。
+
+### GP1.1 第三十一批（2026-12-08，surface 第十批）
+
+- `document-editor-kill.lisp`（kill-line/whole-line、source line range）迁入
+  surface；审计显示其 6 个 base 符号都是自身定义，无需导入；text-editing-commands
+  显式调用两个命令符号。
+- `in-package #:eikonal.editor.base` **180 → 179**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### document-surface.lisp（类文件）暂缓（2026-12-08）
+
+分析结论：该文件定义 `document-surface-pane` 类及其槽。迁入 surface 会使**槽名
+符号**从 base 变成 surface 符号，牵连两处：
+
+- base 系统文件（global-command-table、with-current-cursor、document.lisp、
+  undo-table）在 surface 包之前加载，引用类/槽符号需运行期解析；
+- 已迁的 layout 文件里 `slot-value` 用的是 base 槽名，迁类后要改用 surface 槽名，
+  且 base 侧任何 `slot-value` 调用都要同步。
+
+单独迁类文件收益有限、风险高；建议与 `document-surface` 的类/槽/accessor 一起
+做「槽符号身份迁移」专项，或改为把类保留在 base、只迁其余函数。当前先继续迁
+不依赖槽符号身份的文件（command-table、editor-commands 等）。
 
 ### 未做
 
