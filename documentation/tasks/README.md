@@ -73,7 +73,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | completed（TM1.1–TM1.5） | P1 |
 | DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | completed（DO1.1–1.5） | P1 |
 | RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | completed（RH1.0–RH1.4） | P0 |
-| RH2 harness 的 Lisp 原生加固：回合恢复/场景评测/image 事实源 | [RH2-lisp-native.md](RH2-lisp-native.md) | in-progress（RH2.0/2.1/2.3/2.4 完成；RH2.2 22/22 场景待补 3 类；RH2.5/2.6 待开） | P0 |
+| RH2 harness 的 Lisp 原生加固：回合恢复/场景评测/image 事实源 | [RH2-lisp-native.md](RH2-lisp-native.md) | in-progress（RH2.0/2.1/2.3/2.4 完成；RH2.2 25/25 场景，剩 compaction + bwrap；RH2.5 全量隔离扫描中；RH2.6 清理待开） | P0 |
 | CM1 光标移动/删除语义收敛 | [CM1-caret-motion.md](CM1-caret-motion.md) | completed（CM1.1–CM1.6） | P1 |
 | KN1 按键表收敛：一个规范事件/一张名字表/一个描述函数 | [KN1-gesture-names.md](KN1-gesture-names.md) | completed（K0–K4） | P1 |
 | PF1 `.eikon` 页格式：导言 + definitions + pagedata，无前缀命名空间 | [PF1-page-preamble.md](PF1-page-preamble.md) | completed（PF1.0–PF1.6） | P0 |
@@ -88,7 +88,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | PS1 持久化与冒烟探针：chat store / autosave / smoke | [PS1-persistence-smoke.md](PS1-persistence-smoke.md) | design（未开工） | P1 |
 | IN1 派生缓存与坐标收敛 | [IN1-derived-caches.md](IN1-derived-caches.md) | design（未开工） | P1 |
 | GP1 GUI 包切分：surface / chat / platform 三个包 | [GP1-gui-packages.md](GP1-gui-packages.md) | design（未开工） | P2 |
-| PF2 `.eikon` 页面：run 级样式与注解的序列化 | [PF2-page-run-styles.md](PF2-page-run-styles.md) | design（未开工，2026-12-08 登记；DP1.0 场景 3 转出） | P1 |
+| PF2 `.eikon` 页面：run 级样式与注解的序列化 | [PF2-page-run-styles.md](PF2-page-run-styles.md) | completed（G1/G2/G3，2026-12-08；注解段 6/0 + eikon 端到端 4/0） | P1 |
 
 2026-12-07 检查器清理（CK1）后，旧任务文件里出现的 `make docs` / `make style`
 / `make error-policy` / `make manifest-check` / `make release-check` 都是**当时的
