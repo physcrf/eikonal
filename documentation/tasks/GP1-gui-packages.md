@@ -8,8 +8,8 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、layout、editor-kill、command-table、editor-commands、location
-> （in-package 213→176））。来源：日终评审的架构结论——
+> …、layout、editor-kill、command-table、editor-commands、location、paint
+> （in-package 213→175））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -529,6 +529,18 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 - 7 个外部调用方显式包名：paint、document-surface、gui、presentation-accept
   与 3 个 chat 文件。
 - `in-package #:eikonal.editor.base` **177 → 176**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第三十五批（2026-12-08，surface 第十四批）
+
+- `document-surface-paint.lisp`（scene 构建/重绘、caret/selection 绘制、行号、
+  行内动画 tick、presentation 片段收集）迁入 surface；导入 12 个 base 助手、
+  3 个 typesetting.clim 动画助手与 `eikonal.clim:port`，导出 31 个定义。
+- 26 个调用方显式包名（refresh/display/set-session/selection-ink）；
+  `base/global-command-table` 的 4 处 refresh 改用运行期 `find-symbol` 助手。
+- 正则误伤 `+document-surface-selection-ink+` 常量（加了包前缀），被 reader 抓到
+  并修复——后续批量限定需要把 `+` 纳入 lookbehind。
+- `in-package #:eikonal.editor.base` **176 → 175**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
