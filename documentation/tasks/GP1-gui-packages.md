@@ -3,7 +3,7 @@
 > 状态：**in-progress**（2026-12-08：GP1.0 盘点完成——218 文件、11 条跨模块边、
 > 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 三批：
 > platform 包已建，eval-log / eval-backtrace / eval-results / eval-socket-server
-> 已迁入（in-package 213→209））。来源：日终评审的架构结论——
+> / eval-socket 已迁入（in-package 213→208））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -129,6 +129,18 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   为迁移暂时导出它们；`gui-commands` 通过
   `eikonal.editor.platform:maybe-start-eval-socket` / `stop-eval-socket` 启停。
 - `in-package #:eikonal.editor.base` **210 → 209**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第五批（2026-12-08）
+
+- `eval-socket.lisp` 迁入 platform（socket ops、token 授权、frame 注册表、截图、
+  请求分派）。它和 `eval-socket-server` 现在**自给**：上一批从 base 临时导入的
+  11 个符号已归 platform，导入与临时导出删除；platform 只从 base 导入
+  `eval-form`/`eval-string`。
+- 外部调用点改为显式包名：`gui-commands` 注册/注销 frame，
+  `platform-write`/`eval-agent` 用 `eval-target-frame`，`eval-agent` 用
+  `default-screenshot-path`/`frame-screenshot`。
+- `in-package #:eikonal.editor.base` **209 → 208**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
