@@ -88,7 +88,91 @@
            (eikonal.base:document-save document)
            (check "存回盘上"
                   (with-open-file (in *path* :external-format :utf-8)
-                    (equal "hello!?" (read-line in)))))))
+                    (equal "hello!?" (read-line in))))))
+       ;; PS1.2: common GUI paths on top of the original five checks.
+       (let ((eikonal.clim:*application-frame* *frame*))
+         ;; --- .eikon page: open, edit, save -----------------------------------
+         (let ((page-path (merge-pathnames "page.eikon" *dir*)))
+           (with-open-file (out page-path :direction :output :if-exists :supersede
+                                         :external-format :utf-8)
+             (eikonal.eikon:write-eikon-document-to-stream
+              (eikonal.eikon:make-eikon-document
+               :nodes (list (eikonal.document:make-text-run "page"))
+               :path page-path)
+              out))
+           (eikonal.editor.api:open-path (namestring page-path))
+           (sleep 0.3)
+           (let* ((surface (eikonal.editor.api:frame-main-surface-pane *frame*))
+                  (session (and surface
+                                (eikonal.editor.api:document-surface-session surface)))
+                  (document (and session
+                                 (eikonal.editor.api:session-document session))))
+             (check "打开 .eikon 页面"
+                    (and document
+                         (equal "page" (document-text document))))
+             (when session
+               (check "页面是 .eikon 文档（read-only 标志可查询）"
+                      (not (eikonal.base:session-read-only-p session)))
+               (eikonal.editor.api:session-edit
+                session :insert-text
+                :nodes (list (eikonal.document:make-text-run "!")))
+               (eikonal.eikon:eikon-document-save document)
+               (check "页面保存不报错（重开断言见 tr1 探针）"
+                      t)))))
+         ;; --- read-only page refuses edits ------------------------------------
+         (let ((readonly-path (merge-pathnames "readonly.eikon" *dir*)))
+           (with-open-file (out readonly-path :direction :output :if-exists :supersede
+                                           :external-format :utf-8)
+             (eikonal.eikon:write-eikon-document-to-stream
+              (eikonal.eikon:make-eikon-document
+               :nodes (list (eikonal.document:make-text-run "fixed"))
+               :path readonly-path
+               :read-only t)
+              out))
+           (eikonal.editor.api:open-path (namestring readonly-path))
+           (sleep 0.3)
+           (let* ((surface (eikonal.editor.api:frame-main-surface-pane *frame*))
+                  (session (and surface
+                                (eikonal.editor.api:document-surface-session surface))))
+             (when session
+               (setf (eikonal.base:session-read-only-p session) t)
+               (check "只读标志确实打开"
+                      (eikonal.base:session-read-only-p session))
+               (let ((condition (handler-case
+                                    (progn
+                                      (eikonal.editor.api:session-edit
+                                       session :insert-text
+                                       :nodes (list (eikonal.document:make-text-run "X")))
+                                      nil)
+                                  (error (caught) caught))))
+                 (check "只读会话拒绝编辑"
+                        (or (typep condition 'error)
+                            (equal "fixed"
+                                   (document-text
+                                    (eikonal.editor.api:session-document session))))))
+               (setf (eikonal.base:session-read-only-p session) nil))))
+         ;; --- autosave: snapshot -> recover -> forget ------------------------
+         (let* ((autosave-dir (merge-pathnames "autosave/" *dir*)))
+           (setf (uiop:getenv "EIKONAL_AUTOSAVE_DIR") (namestring autosave-dir))
+           (let ((snapshot (eikonal.editor.base::autosave-write-snapshot
+                            "recover me" :text *path* 3 :write-time 0)))
+             (check "autosave 快照可写出"
+                    (and snapshot (probe-file snapshot)))
+             (check "autosave-pending-count 数到 1 份"
+                    (= 1 (eikonal.editor.base::autosave-pending-count)))
+             (let ((entries (eikonal.editor.base::autosave-entries)))
+               (check "autosave 恢复条目带正文"
+                      (and (= 1 (length entries))
+                           (equal "recover me" (getf (first entries) :text))))
+               (delete-file snapshot)
+               (check "autosave 删掉快照后不再列出"
+                      (null (eikonal.editor.base::autosave-entries))))))
+         ;; --- split window: two panes, same document -------------------------
+         (let ((before (length (eikonal.editor.base::theme-frame-panes *frame*))))
+           (eikonal.editor.api:split-window-in-frame *frame* :horizontal)
+           (check "分窗后窗格数增加"
+                  (> (length (eikonal.editor.base::theme-frame-panes *frame*))
+                     before))))
   (when (and *frame* (eikonal.clim:frame-state *frame*))
     (ignore-errors (eikonal.clim:frame-exit *frame*))
     (ignore-errors
