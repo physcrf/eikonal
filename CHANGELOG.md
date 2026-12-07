@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.4 沙箱断网（2026-12-07）**：bwrap 所有沙箱档加 `--unshare-net`，
+  工具无网络；需要网络走显式 `:danger-full-access`。sandbox-local 87 checks。
 - **RH1.2 事件名收窄（2026-12-07）**：事件名只允许 keyword/symbol，
   `event-key` 不再 intern 运行时字符串；host 测试 189 checks。
 - **RH1.1 四类预算集成测试（2026-12-07）**：max-steps/wall/tokens/cost 为 0

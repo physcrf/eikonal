@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**in-progress**（2026-12-07；RH1.0 完成；RH1.1 预算/观测/deadline/checkpoint 标记；RH1.2 事件名收窄已起）。
+> 状态：**in-progress**（2026-12-07；RH1.0 完成；RH1.1 预算/观测/deadline/checkpoint 标记；RH1.2 事件名收窄；RH1.4 沙箱断网首片）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
@@ -338,6 +338,15 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   type error。keyword/包内 symbol 仍归一化到同一 key。
 - `native.host/tests` **189 checks** 通过（含字符串被拒）。
 - 未做：API 系统、GUI 迁移、system 合并、context-get 清零等。
+
+### RH1.4 首片：沙箱断网（2026-12-07，harness `03cb3a9`）
+
+- bwrap read-only / workspace-write 都加 `--unshare-net`：沙箱内工具没有网络，
+  已知 exfil 路径被阻断；需要网络的工具必须显式走 `:danger-full-access`（绕过
+  provider，是明确的权限边界）。
+- 文件系统 binds / dev / proc / workspace grant 不变。
+- `native.sandbox-local/tests` **87 checks**。
+- 未做：approval 策略、红队场景全集、threat-model 文档。
 
 ## 9. 阻塞
 
