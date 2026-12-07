@@ -149,7 +149,7 @@ added later is not picked up until the tree is torn down and booted again; the
 editor installs it before any chat turn starts in practice.
 "
   (let ((registry (eikonal.harness.api:context-get
-                   ctx eikonal.harness.native.tools:+tool-runtime-service-name+
+                   ctx eikonal.harness.api:+tool-runtime-service-name+
                    :strict nil))
         (bridge (chat:editor-bridge-active-p)))
     (when registry

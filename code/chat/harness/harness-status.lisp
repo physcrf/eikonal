@@ -92,7 +92,7 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
                                (when (eq (getf message :role) :assistant)
                                  (push nil durations)))
                               (:tool-call
-                               (push (gethash (eikonal.harness.native.llm:content-block-id block)
+                               (push (gethash (eikonal.harness.api:content-block-id block)
                                               tool-durations)
                                      durations))
                               (t nil)))))
@@ -202,7 +202,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 时读到的是全局的部署 persona，状态栏会永远显示部署默认。"
   (let ((prompts (ignore-errors
                    (eikonal.harness.api:context-get
-                    ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+))))
+                    ctx eikonal.harness.api:+system-prompt-service-name+))))
     (when prompts
       (let* ((assembly (ignore-errors
                          (eikonal.harness.api:system-prompt-assemble
@@ -213,7 +213,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
         (when sections
           (loop for section across sections
                 when (string= (getf section :name)
-                              eikonal.harness.native.system-prompt:+persona-prefix-section+)
+                              eikonal.harness.api:+persona-prefix-section+)
                   do (setf text (getf section :text))))
         (when (and text (plusp (length text)))
           (status-identity-label text))))))
@@ -288,10 +288,10 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
                       (ignore-errors
                         (eikonal.harness.api:context-get
                          ctx
-                         eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+))))
+                         eikonal.harness.api:+sandbox-policy-service-name+))))
          (mode (if (and policy harness-session)
                    (ignore-errors
-                     (getf (eikonal.harness.native.sandbox-policy:sandbox-policy-resolve
+                     (getf (eikonal.harness.api:sandbox-policy-resolve
                             policy (list :session harness-session))
                            :mode))
                    (ignore-errors

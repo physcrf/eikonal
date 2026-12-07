@@ -45,13 +45,13 @@
              (prompts (and ctx
                            (eikonal.harness.api:context-get
                             ctx
-                            eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                            eikonal.harness.api:+system-prompt-service-name+
                             :strict nil))))
         (when prompts
           (setf (gethash agent *agent-persona-sections*)
                 (eikonal.harness.api:system-prompt-section
                  prompts ctx
-                 (list :name eikonal.harness.native.system-prompt:+persona-prefix-section+
+                 (list :name eikonal.harness.api:+persona-prefix-section+
                        :order (eikonal.harness.api:system-prompt-get-section-order
                                prompts :deployment-persona-prefix)
                        :text (lambda (assembly)

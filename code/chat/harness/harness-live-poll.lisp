@@ -65,7 +65,7 @@ LAST-TOOL-NAME 是**上一拍**最后一条工具调用的名字：工具调用�
       ((and (eq type :assistant/message) (member :usage data))
        (getf data :usage))
       ((or (eq type :assistant/message) (eq type :assistant/attempt))
-       (let ((chunk (eikonal.harness.native.llm:last-assistant-stream-chunk
+       (let ((chunk (eikonal.harness.api:last-assistant-stream-chunk
                      (getf data :stream) :usage)))
          (when chunk (getf chunk :usage))))
       (t nil))))
@@ -122,7 +122,7 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
                             :key #'eikonal.harness.api:event-type))
            (turn-events (and start (subseq events start)))
            (usage (and turn-events
-                       (eikonal.harness.native.token-meter:derive-turn-token-usage turn-events)))
+                       (eikonal.harness.api:derive-turn-token-usage turn-events)))
            (steps (and turn-events
                        (count :step/start turn-events
                               :key #'eikonal.harness.api:event-type)))

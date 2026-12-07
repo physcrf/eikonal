@@ -169,7 +169,7 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
            (ignore-errors
              (eikonal.harness.api:context-get
               ctx
-              eikonal.harness.native.permission-presets:+permission-presets-service-name+)))
+              eikonal.harness.api:+permission-presets-service-name+)))
          (harness-session
            (and agent (ignore-errors
                         (eikonal.harness.api:agent-session agent))))
@@ -257,8 +257,8 @@ core/session 那张 cancel 原因表；这里用 `:user`，因为按的人就是
 没有东西可打断。接下了就把会话记进 INTERRUPTS：收尾时据此判断要不要落一条打断说明
 （见 TURN-END-REASON 那一段）。"
   (let ((agent (backend-agent backend session)))
-    (when (and agent (not (eikonal.harness.native.agent:agent-when-idle agent)))
+    (when (and agent (not (eikonal.harness.api:agent-when-idle agent)))
       (backend-note-interrupt backend session)
-      (eikonal.harness.native.agent:agent-cancel agent (list :kind :user))
+      (eikonal.harness.api:agent-cancel agent (list :kind :user))
       t)))
 

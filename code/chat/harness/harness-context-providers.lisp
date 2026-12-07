@@ -86,7 +86,7 @@ agent.  Returns the disposer, or NIL when the tree has no system-prompt service.
   (let* ((ctx (eikonal.harness.api:agent-ctx agent))
          (registry (eikonal.harness.api:context-service
                     ctx
-                    eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                    eikonal.harness.api:+system-prompt-service-name+
                     :errorp nil)))
     (when registry
       (eikonal.harness.api:system-prompt-section

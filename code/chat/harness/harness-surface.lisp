@@ -100,7 +100,7 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))))
 位置用 harness 给 surface 留的那一格（`:WEB-SURFACE'，10000 之后、persona suffix 之前），
 名字仍是 eikonal 自己的。"
   (let ((prompts (eikonal.harness.api:context-get
-                  ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
+                  ctx eikonal.harness.api:+system-prompt-service-name+)))
     (unless prompts
       (return-from register-eikonal-surface nil))
     (eikonal.harness.api:system-prompt-section
@@ -123,10 +123,10 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))))
 
 部署可以换掉那份目录，所以查不到不算错 —— 名字退化成 id，界面照样显示得出来。
 脚本化那条路（审计把 `:MODEL` 覆盖成 \"scripted\"）走的就是这一支。"
-  (let ((entry (find id eikonal.harness.native.llm-deepseek:+default-models+
-                     :key #'eikonal.harness.native.llm-deepseek:catalog-model-id
+  (let ((entry (find id eikonal.harness.api:+default-models+
+                     :key #'eikonal.harness.api:catalog-model-id
                      :test #'string=)))
-    (or (and entry (eikonal.harness.native.llm-deepseek:catalog-model-name entry)) id)))
+    (or (and entry (eikonal.harness.api:catalog-model-name entry)) id)))
 
 (defmethod chat:chat-backend-reasoning-effort ((backend harness.chat.backend))
   "这个后端用的思考强度。

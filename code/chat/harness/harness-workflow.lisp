@@ -64,7 +64,7 @@
                               ;; %CONTEXT-GET-OPTIONAL 同一个约定）。
                               (eikonal.harness.api:context-get
                                (eikonal.harness.api:context-root agent-ctx)
-                               eikonal.harness.native.subagent:+subagents-service-name+
+                               eikonal.harness.api:+subagents-service-name+
                                :strict nil))))))
     (unless parent
       (error "workflow: no calling agent"))
@@ -87,14 +87,14 @@
                             (format nil "~a~%~%Previous step result:~%~a"
                                     prompt previous)
                             prompt))
-                      (run (eikonal.harness.native.subagent:subagent-runtime-start
+                      (run (eikonal.harness.api:subagent-runtime-start
                             runtime "spawn"
                             (list :label label
                                   :prompt (vector (list :type :text
                                                         :text full-prompt))
                                   :parent parent
                                   :signal (eikonal.harness.api:execution-signal exec))))
-                      (value (eikonal.harness.native.tool-subagent:settle-foreground-run
+                      (value (eikonal.harness.api:settle-foreground-run
                               run))
                       (text (%workflow-output-text value)))
                  (push (list :label label :text text) results)
@@ -111,15 +111,15 @@
 (defun %install-workflow-tool (ctx)
   "在 CTX 上注册 `workflow' 工具，返回它的 disposer；缺 tool runtime/subagent 就给 NIL。"
   (let ((tools (eikonal.harness.api:context-get
-                ctx eikonal.harness.native.tools:+tool-runtime-service-name+
+                ctx eikonal.harness.api:+tool-runtime-service-name+
                 :strict nil))
         (subagents (eikonal.harness.api:context-get
-                    ctx eikonal.harness.native.subagent:+subagents-service-name+
+                    ctx eikonal.harness.api:+subagents-service-name+
                     :strict nil)))
     (when (and tools subagents)
       (eikonal.harness.api:register-tool
        tools ctx
-       (eikonal.harness.native.tools:define-tool
+       (eikonal.harness.api:define-tool
         (list :name "workflow"
               :description
               (concatenate

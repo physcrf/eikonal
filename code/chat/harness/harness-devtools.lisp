@@ -32,7 +32,7 @@ COMPILE-FILE never loads; loading stays behind the gated LISP-LOAD-FILE /
 LISP-LOAD-SYSTEM tools.  LISP-COMPILE-LOAD is the explicit exception: it
 compiles first and only loads the fasl when compilation succeeds."
   (let ((registry (eikonal.harness.api:context-get
-                   ctx eikonal.harness.native.tools:+tool-runtime-service-name+
+                   ctx eikonal.harness.api:+tool-runtime-service-name+
                    :strict nil)))
     (when registry
       (list
@@ -460,14 +460,14 @@ symbols to rediscover exactly these five lists.  Read-only; no approval."
                       (and ctx
                            (eikonal.harness.api:context-get
                             ctx
-                            eikonal.harness.native.tools:+tool-runtime-service-name+
+                            eikonal.harness.api:+tool-runtime-service-name+
                             :strict nil))))
                (when registry
                  (let ((set (eikonal.harness.api:tool-runtime-resolve
                              registry
                              (list :agent agent :model-selection nil :signal nil))))
                    (mapcar #'car
-                           (eikonal.harness.native.tools::resolved-tool-set-definitions
+                           (eikonal.harness.api:tool-set-definitions
                             set))))))))
     (with-output-to-string (out)
       ;; Keep the answer inside one tool-result budget: the registered names are
@@ -503,7 +503,7 @@ pinned by `check-action-space`."
     (handler-case
         (let ((registry
                 (eikonal.harness.api:context-get
-                 ctx eikonal.harness.native.tools:+tool-runtime-service-name+)))
+                 ctx eikonal.harness.api:+tool-runtime-service-name+)))
           (let* ((definitions (append (register-editor-tools ctx)
                                       (if (fboundp 'register-devtools)
                                           (funcall 'register-devtools ctx)

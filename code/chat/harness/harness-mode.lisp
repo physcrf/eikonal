@@ -234,14 +234,14 @@ registration, not a second source of truth.  Non-platform harness tools
              (and ctx
                   (eikonal.harness.api:context-get
                    ctx
-                   eikonal.harness.native.tools:+tool-runtime-service-name+
+                   eikonal.harness.api:+tool-runtime-service-name+
                    :strict nil))))
       (when registry
         (let ((set (eikonal.harness.api:tool-runtime-resolve
                     registry
                     (list :agent agent :model-selection nil :signal nil))))
           (mapcar #'car
-                  (eikonal.harness.native.tools::resolved-tool-set-definitions
+                  (eikonal.harness.api:tool-set-definitions
                    set)))))))
 
 (defun action-space-tool-allowed-p (agent name)
@@ -305,7 +305,7 @@ DENY 为空（`:runtime-dev`）时不动注册表，但仍记录允许集并做�
                (and agent-ctx
                     (eikonal.harness.api:context-get
                      agent-ctx
-                     eikonal.harness.native.tools:+tool-runtime-service-name+
+                     eikonal.harness.api:+tool-runtime-service-name+
                      :strict nil))))
         (unless registry
           (error "动作空间模式装不上：agent 上下文里没有工具注册表（模式 ~s）。" mode))

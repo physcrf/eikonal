@@ -43,7 +43,7 @@
       (if (eikonal.harness.api:host-tree-p tree)
           ;; The native host mounts the preset as its own host tree; its host is
           ;; the preset scope the composition lives under.
-          (eikonal.harness.native.host:tree-host tree)
+          (eikonal.harness.api:tree-host tree)
           nil))))
 
 (defun %preset-tree (agent)
@@ -52,17 +52,17 @@
          (root (eikonal.harness.api:context-root ctx))
          (presets (eikonal.harness.api:context-get
                    root
-                   eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
+                   eikonal.harness.api:+agent-presets-service-name+
                    :strict nil)))
     (when (and presets ctx)
       (let* ((generation
-               (eikonal.harness.native.agent-preset-registry:agent-preset-registry-generation-for
+               (eikonal.harness.api:agent-preset-registry-generation-for
                 presets ctx))
              (mount (and generation
-                         (eikonal.harness.native.agent-preset-registry:generation-mount
+                         (eikonal.harness.api:generation-mount
                           generation))))
         (and mount
-             (eikonal.harness.native.agent-preset-registry:preset-mount-tree
+             (eikonal.harness.api:preset-mount-tree
               mount))))))
 
 (defun %root-context (agent)
@@ -107,8 +107,8 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
        ;; answer is the entry whose `:provide' names this key.
        (let ((entry (find-if (lambda (entry)
                                (%host-entry-provides-p entry name))
-                             (eikonal.harness.native.host:tree-entries tree))))
-         (and entry (eikonal.harness.native.host:entry-service entry))))
+                             (eikonal.harness.api:tree-entries tree))))
+         (and entry (eikonal.harness.api:entry-service entry))))
       (t nil))))
  
 (defun %host-entry-provides-p (entry key)
@@ -116,7 +116,7 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
 
 A group row's `:config' is its child-entry list rather than a plugin config, so
 it carries no `:provide' of its own and is skipped."
-  (let ((options (eikonal.harness.native.host:entry-options entry)))
+  (let ((options (eikonal.harness.api:entry-options entry)))
     (unless (getf options :group)
       (let ((spec (getf (getf options :config) :provide)))
         (cond
@@ -129,12 +129,12 @@ it carries no `:provide' of its own and is skipped."
 
 (defun %goal-service (agent)
   "AGENT 那棵树上的目标服务；极简档 / 没挂 goal 行时给 NIL。"
-  (%root-service agent eikonal.harness.native.goal:+goal-service-name+))
+  (%root-service agent eikonal.harness.api:+goal-service-name+))
 
 (defun %plan-controller (agent)
   "AGENT 那棵树上的计划模式控制器；没挂 plan-mode 行时给 NIL。"
-  (or (%root-service agent eikonal.harness.native.plan-mode:+plan-mode-service-name+)
-      (%preset-reflect-service agent eikonal.harness.native.plan-mode:+plan-mode-service-name+)))
+  (or (%root-service agent eikonal.harness.api:+plan-mode-service-name+)
+      (%preset-reflect-service agent eikonal.harness.api:+plan-mode-service-name+)))
 
 (defun %agent-session (agent)
   (eikonal.harness.api:agent-session agent))
@@ -176,10 +176,10 @@ it carries no `:provide' of its own and is skipped."
          (registry (and ctx
                         (eikonal.harness.api:context-get
                          ctx
-                         eikonal.harness.native.session-projection:+session-projections-service-name+))))
+                         eikonal.harness.api:+session-projections-service-name+))))
     (when (and registry session)
       (multiple-value-bind (state present)
-          (eikonal.harness.native.session-projection:session-projection-registry-state-of
+          (eikonal.harness.api:session-projection-registry-state-of
            registry session "todos")
         (when (and present
                    (not (eikonal.harness.util.json:json-null-p state)))

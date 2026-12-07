@@ -60,7 +60,7 @@ history.  NIL (direct callers) keeps the shared default."
       (session
        (format nil "chat:~a" (eikonal.chat:chat-session-id session)))
       (agent
-       (format nil "agent:~a" (eikonal.harness.native.agent:agent-id agent)))
+       (format nil "agent:~a" (eikonal.harness.api:agent-id agent)))
       (t nil))))
 
 (defun %editor-read-text (designator &optional session)
@@ -79,7 +79,7 @@ history.  NIL (direct callers) keeps the shared default."
 
 (defun %editor-tool (name description parameters execute)
   "One editor tool definition over the shared one-string output contract."
-  (eikonal.harness.native.tools:define-tool
+  (eikonal.harness.api:define-tool
    (list :name name
          :description description
          :parameters parameters

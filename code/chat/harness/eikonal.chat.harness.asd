@@ -15,17 +15,14 @@
                ;; 问题 answerer 与 session/event 订阅，USER-QUESTIONS 是那个模块的失败类。
                ;; 回收线程与（订阅挂不上时的）轮询回退都要 BORDEAUX-THREADS。
                "bordeaux-threads"
-               "eikonal.harness.native.user-questions"
                ;; **按实际引用点名，不要整个 `eikonal.harness` 伞**：伞只装无宿主的核心，
                ;; 加载一个聊天后端也不该把 telemetry、web、mcp 全编译进来。
                ;; 下面这些是 harness.lisp 直接引用的系统；它们自己会把要用的子依赖带上。
                ;; delegation 例外：标准档通过 EXTRA-ROWS 补挂 subagent 一族，插件必须
                ;; 已经注册在 loader 里，所以这几套要显式依赖（见 HARNESS.LISP 的
                ;; INSTALL-DELEGATION-ROWS）。
-               "eikonal.harness.native.subagent"
                "eikonal.harness.native.subagent-spawn-in-process"
                "eikonal.harness.native.subagent-fork-in-process"
-               "eikonal.harness.native.tool-subagent"
                "eikonal.harness.native.tool-subagent-control"
                ;; The upstream workflow family eikonal mounts as `workflow-plan': the plan
                ;; engine plugin and its model-facing tool, both referenced by +workflow-rows+.
@@ -37,30 +34,17 @@
                "eikonal.harness.boot.standard-driver"
                ;; 目标 / 计划模式 / 待办：标准档挂着它们，聊天后端直接读这三个服务与投影。
                ;; 显式点名，不靠 standard-driver 的传递依赖（同上面 delegation 那一节）。
-               "eikonal.harness.native.goal"
-               "eikonal.harness.native.plan-mode"
                ;; 目标 / 计划服务在 preset 组合的 scope 里，不在 agent 上下文里；按
                ;; agent 绑定的 revision 找它的树上下文要这两个系统。
-               "eikonal.harness.native.agent-preset-registry"
                ;; A preset's mounted tree is the native host's when the standard
                ;; driver boots it, so the tree readers need the host accessors.
-               "eikonal.harness.native.host"
-               "eikonal.harness.native.session-projection"
-               "eikonal.harness.native.agent"
-               "eikonal.harness.native.session"
-               "eikonal.harness.native.tools"
-               "eikonal.harness.native.system-prompt"
-               "eikonal.harness.native.llm"
-               "eikonal.harness.native.llm-deepseek"
-               "eikonal.harness.native.token-meter"
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.editor.base"
                "eikonal.file-io"
                "eikonal.conditions"
                "eikonal.project"
-               "eikonal.mode"
-               "eikonal.harness.native.context-provider")
+               "eikonal.mode")
   :serial t
   :components ((:file "packages")
                ;; AM1：模式解析与 deny 计算。BACKEND 的 initform 与 DEPLOYMENT 的接线都

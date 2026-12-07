@@ -30,14 +30,14 @@
          :name "native-context-plugin"
          :config (list :services (vector :subagent-runtime)
                        :provide (list (cons :subagent-runtime
-                                            eikonal.harness.native.subagent:+subagents-service-name+))))
+                                            eikonal.harness.api:+subagents-service-name+))))
    (list :id "eikonal-subagent-spawn"
          ;; 该行已挂原生服务：config 整块替换，必须连同适配器 services/provide 一起写。
          :name "native-context-plugin"
          :config (list :services (vector :subagent-spawn-in-process-service)
                        :provide nil
                        :config (list :provider-name "spawn"))
-         :inject (list eikonal.harness.native.subagent:+subagents-service-name+))
+         :inject (list eikonal.harness.api:+subagents-service-name+))
    (list :id "eikonal-subagent-fork"
          ;; 该行已挂原生服务：patch/extra-row 的 config 是整块替换，必须连同适配器
          ;; 的 services/provide 一起写。
@@ -45,7 +45,7 @@
          :config (list :services (vector :subagent-fork-in-process-service)
                        :provide nil
                        :config (list :provider-name "fork"))
-         :inject (list eikonal.harness.native.subagent:+subagents-service-name+))
+         :inject (list eikonal.harness.api:+subagents-service-name+))
    (list :id "eikonal-tool-subagent"
          :name "native-context-plugin"
          :config (list :services (vector :tool-subagent-service)
@@ -53,9 +53,9 @@
                        :config (list :provider "spawn"
                                      :tool-name "subagent"
                                      :background-mode "continuable"))
-         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       eikonal.harness.native.subagent:+subagents-service-name+
-                       eikonal.harness.native.system-prompt:+system-prompt-service-name+))
+         :inject (list eikonal.harness.api:+tool-runtime-service-name+
+                       eikonal.harness.api:+subagents-service-name+
+                       eikonal.harness.api:+system-prompt-service-name+))
    (list :id "eikonal-tool-subagent-fork"
          :name "native-context-plugin"
          :config (list :services (vector :tool-subagent-service)
@@ -63,9 +63,9 @@
                        :config (list :provider "fork"
                                      :tool-name "subagent-fork"
                                      :background-mode "one-shot"))
-         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       eikonal.harness.native.subagent:+subagents-service-name+
-                       eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
+         :inject (list eikonal.harness.api:+tool-runtime-service-name+
+                       eikonal.harness.api:+subagents-service-name+
+                       eikonal.harness.api:+system-prompt-service-name+)))
   "eikonal 标准档额外挂的 delegation 行（运行内核 + subagent/subagent-fork）。
 
 id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来的行撞 id；装之前
@@ -80,16 +80,16 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                        :provide nil
                        :config (list :send-message-tool-name "send-message"
                                      :interrupt-agent-tool-name "interrupt-agent"))
-         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       eikonal.harness.native.subagent:+subagents-service-name+))
+         :inject (list eikonal.harness.api:+tool-runtime-service-name+
+                       eikonal.harness.api:+subagents-service-name+))
    (list :id "eikonal-tool-subagent-list-agents"
          :name "native-context-plugin"
          :config (list :services (vector :tool-subagent-list-agents-service)
                        :provide nil
                        :config (list :tool-name "list-agents"))
-         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       eikonal.harness.native.subagent:+subagents-service-name+
-                       eikonal.harness.native.agent:+agents-service-name+)))
+         :inject (list eikonal.harness.api:+tool-runtime-service-name+
+                       eikonal.harness.api:+subagents-service-name+
+                       eikonal.harness.api:+agents-service-name+)))
   "只有 `--full` 才挂的委派管理工具：给后台 subagent 发消息、打断、列 agent。
 
 `--lite`（runtime-dev-lite）不挂：257 步的真实自开发会话里这些工具一次都没被调用，
@@ -103,7 +103,7 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
          :name "native-context-plugin"
          :config (list :services (vector :workflow-ptc)
                        :provide (list (cons :workflow-ptc
-                                            eikonal.harness.native.workflow:+workflow-engine-service-name+))))
+                                            eikonal.harness.api:+workflow-engine-service-name+))))
    (list :id "eikonal-tool-workflow-plan"
          :name "native-context-plugin"
          ;; Lisp 风格的 kebab-case 名字，也是给模型的区分点：`workflow' 是 eikonal 原生的
@@ -112,9 +112,9 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
          :config (list :services (vector :tool-workflow-service)
                        :provide nil
                        :config (list :tool-name "workflow-plan"))
-         :inject (list eikonal.harness.native.tools:+tool-runtime-service-name+
-                       eikonal.harness.native.workflow:+workflow-engine-service-name+
-                       eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
+         :inject (list eikonal.harness.api:+tool-runtime-service-name+
+                       eikonal.harness.api:+workflow-engine-service-name+
+                       eikonal.harness.api:+system-prompt-service-name+)))
   "eikonal 标准档额外挂的 workflow 行：plan 引擎与它的模型面工具。
 
 引擎先挂、工具后挂：`tool-workflow' 注入 `workflow-engine'，Cordis 会在服务出现后再激活

@@ -217,7 +217,7 @@ asks for several approvals retries each one at most once."
                              condition)
                             :unavailable))
                (setf retried t)
-               (eikonal.harness.native.tools:retry-approval)))))
+               (eikonal.harness.api:retry-approval)))))
       (funcall thunk))))
 
 (defun register-approval-answerer (backend ctx)
