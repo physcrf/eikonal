@@ -201,5 +201,35 @@
    #:platform-commands
    #:platform-command
    #:platform-normalize-sequence
-   #:platform-where-is)
+   #:platform-where-is
+   ;; platform-write.lisp (generated)
+   #:*platform-runtime-write-enabled*
+   #:platform-lisp-write-enabled-p
+   #:platform-source-write-enabled-p
+   #:+platform-compile-operators+
+   #:*platform-write-protected-names*
+   #:platform-write-check-name-package
+   #:platform-lisp-compile
+   #:%platform-lisp-eval
+   #:platform-lisp-eval
+   #:platform-lisp-eval-batch
+   #:*child-replay-limit*
+   #:%child-replay-forms
+   #:platform-eval-child
+   #:platform-lisp-load-system
+   #:+platform-load-file-operators+
+   #:load-restart-required
+   #:+platform-declaim-whitelist+
+   #:%defgeneric-lambda-list-restart-p
+   #:%defconstant-conflict-p
+   #:%declaim-allowed-p
+   #:%load-file-check-form
+   #:%load-file-check-source
+   #:%load-file-into-image
+   #:%load-form-into-image
+   #:platform-lisp-load-file
+   #:%parse-image-test-output
+   #:%test-output-summary
+   #:platform-run-test-image
+   #:platform-write-query)
 )

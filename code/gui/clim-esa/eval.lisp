@@ -1261,8 +1261,8 @@ does that.  PACKAGE only seeds the first form."
 
 (defun %eval-session-write-gate-check ()
   "Refuse replay unless the runtime write gate is open; answer NIL (no symbol gate, H4)."
-  (let ((enabled (and (fboundp 'platform-lisp-write-enabled-p)
-                      (funcall 'platform-lisp-write-enabled-p))))
+  (let ((enabled (and (fboundp 'eikonal.editor.platform:platform-lisp-write-enabled-p)
+                      (funcall 'eikonal.editor.platform:platform-lisp-write-enabled-p))))
     (unless enabled
       (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
     ;; H4: trusted local; the symbol denylist was removed (B7).  The write gate

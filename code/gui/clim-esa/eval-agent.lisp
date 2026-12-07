@@ -827,8 +827,8 @@ loads them; a structural change stops before any file is loaded and reports
                (let ((problem nil))
                  (handler-case
                      (dolist (path affected)
-                       (%load-file-check-source path))
-                   (load-restart-required (condition)
+                       (eikonal.editor.platform:%load-file-check-source path))
+                   (eikonal.editor.platform:load-restart-required (condition)
                      (setf problem (princ-to-string condition)))
                    (error (condition)
                      (setf problem (princ-to-string condition))))
@@ -846,9 +846,9 @@ loads them; a structural change stops before any file is loaded and reports
                        (dolist (path affected)
                          (handler-case
                              (progn
-                               (%load-file-into-image path :require-repo t)
+                               (eikonal.editor.platform:%load-file-into-image path :require-repo t)
                                (push path reloaded))
-                           (load-restart-required (condition)
+                           (eikonal.editor.platform:load-restart-required (condition)
                              (setf failed (list :path path
                                                 :reason (princ-to-string condition)))
                              (return))
@@ -918,11 +918,11 @@ which is classified by type, not by message text."
          (handler-case
              (setf load-result
                    (if (and form-text (plusp (length form-text)))
-                       (%load-form-into-image form-text saved-path
+                       (eikonal.editor.platform:%load-form-into-image form-text saved-path
                                               :package form-package)
-                       (%load-file-into-image saved-path :require-repo t))
+                       (eikonal.editor.platform:%load-file-into-image saved-path :require-repo t))
                    load-status :ok)
-           (load-restart-required (condition)
+           (eikonal.editor.platform:load-restart-required (condition)
              (setf load-status :restart-required
                    load-error (princ-to-string condition)))
            (error (condition)
@@ -975,7 +975,7 @@ preview without touching the document."
          (unless (integerp revision)
            (%source-error "DOCUMENT_CHANGED"
                           "replace 需要 revision；先 lisp-source-outline 再带回来。"))
-         (unless (platform-source-write-enabled-p)
+         (unless (eikonal.editor.platform:platform-source-write-enabled-p)
            (%source-error "RUNTIME_COMPILE_REFUSED"
                           "源码写没有开启（EIKONAL_AGENT_SOURCE_WRITE / RUNTIME_WRITE）"))
          (when (null frame)
@@ -1057,7 +1057,7 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
          (unless (integerp revision)
            (%source-error "DOCUMENT_CHANGED"
                           "write-file 需要 revision；先 lisp-source-outline 再带回来。"))
-         (unless (platform-source-write-enabled-p)
+         (unless (eikonal.editor.platform:platform-source-write-enabled-p)
            (%source-error "RUNTIME_COMPILE_REFUSED"
                           "源码写没有开启（EIKONAL_AGENT_SOURCE_WRITE / RUNTIME_WRITE）"))
          (when (null frame)
@@ -1113,7 +1113,7 @@ operation even when LOAD is NIL.  The socket ops and the in-process tools both
 come through here; the socket may also ask for LOAD (the --compile-load path),
 the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
 "
-  (unless (platform-lisp-write-enabled-p)
+  (unless (eikonal.editor.platform:platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
   (let* ((path (handler-case (uiop:ensure-pathname file) (error () nil)))
          (truename (and path (uiop:probe-file* path)))
@@ -1126,7 +1126,7 @@ the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
     ;; --compile-load must not become a second, unwhitelisted loader: apply the
     ;; same top-level operator check before COMPILE-FILE runs EVAL-WHEN.
     (when load
-      (%load-file-check-source truename))
+      (eikonal.editor.platform:%load-file-check-source truename))
     (eval-compile-file truename :package package :load load)))
 
 (defparameter +read-file-max-bytes+ (* 8 1024 1024)
@@ -1196,7 +1196,7 @@ on the frame thread."
     (:lisp-compile-file
      (%agent-compile-file (getf args :file) :package (getf args :package)))
     (:run-test-image
-     (platform-run-test-image :timeout (or (getf args :timeout) 120)))
+     (eikonal.editor.platform:platform-run-test-image :timeout (or (getf args :timeout) 120)))
     (:lisp-compile-load
      (%agent-compile-file (getf args :file) :package (getf args :package)
                           :load t))

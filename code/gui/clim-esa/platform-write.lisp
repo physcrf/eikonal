@@ -16,7 +16,7 @@
 ;;; 代码默认仍是关；run.sh 自 2026-11-21 起默认设 EIKONAL_AGENT_RUNTIME_WRITE=1
 ;;; （自开发回路，--no-dev / EIKONAL_DEV=0 关），所以日常开窗即带写闸与 runtime-dev。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defvar *platform-runtime-write-enabled* nil
   "测试/显式开启用；部署侧用环境变量 EIKONAL_AGENT_RUNTIME_WRITE。")

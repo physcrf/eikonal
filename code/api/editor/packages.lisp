@@ -177,7 +177,12 @@
                 #:platform-commands
                 #:platform-command
                 #:platform-where-is
-                #:platform-lisp-build-system)
+                #:platform-lisp-build-system
+                #:platform-lisp-compile
+                #:platform-lisp-eval
+                #:platform-lisp-load-system
+                #:platform-lisp-load-file
+                #:platform-lisp-write-enabled-p)
   (:import-from #:eikonal.editor.base
                 #:define-command
                 #:define-user-command
@@ -311,11 +316,7 @@
                 #:platform-lisp-macroexpand
                 #:platform-lisp-class
                 #:platform-lisp-system
-                #:platform-lisp-compile
-                #:platform-lisp-eval
-                #:platform-lisp-load-system
-                #:platform-lisp-load-file
-                #:platform-lisp-write-enabled-p)
+                #:platform-lisp-system)
   (:import-from #:eikonal.esclados.minibuffer
                 #:display-message)
   (:import-from #:eikonal.package
