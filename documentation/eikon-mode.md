@@ -59,7 +59,7 @@ mode / capabilities / view。
 - **数据表自求值**（PF1.0）：CAR 不是「非关键字符号」的表按数据解释，
   `(:level 1)`、`("eikonal.image")` 不再是函数调用；`:attributes (:level 1)` 因此
   能载入。未知**符号**开头的表仍按未登记操作符落占位，不会静默变数据。
-- 旧 `;;;` 注释头：PF1.5 前读端暂时还认；写端已只产新格式。旧笔记用
+- 旧 `;;;` 注释头从 PF1.5 起**不再接受**（`page-preamble-missing`）；旧笔记用
   `tools/migrate-page-preamble.py`（PF1.6）一次性迁移。
 - 页面包保持存活，`'a` 这类 quote 符号的身份不会丢；`(var "a")` 的字符串身份仍是
   canonical 写法。
@@ -101,8 +101,8 @@ mode / capabilities / view。
 > [archive/2026-11-MC1-math-constructors.md](archive/2026-11-archive-batch5.tar.gz)。
 
 - 读：真 CL reader 逐形式读（缺包时按需建空壳、读完即删）→ 白名单解释
-  `eval-page-form`；未登记操作符不执行，参数也不求值；有 `eikonal-use` 时正文在
-  页面包里读，页面包保持存活；
+  `eval-page-form`；未登记操作符不执行，参数也不求值；正文在 `(preamble :requires …)`
+  对应的页面命名空间里读，页面包保持存活；
 - 缺 provider / 未登记操作符 / 运行时失败 → `placeholder-object`：行内显示 `?`，
   整段显示源码，纯文本投影与保存写回源码；页面默认只读；
 - 写：节点 → 页面元素 → 可运行形式；页头 `eikonal-requires` 从内容推导，

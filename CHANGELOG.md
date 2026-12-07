@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **删旧 `;;;` 页头与 `eikonal-use`（2026-12-07，PF1.5 完成）**：删
+  `page-header.lisp` / `page-package.lisp` 与读端的 legacy 分支；旧头文件直接报
+  `page-preamble-missing`。退役 `document-use`、`eikonal-document-page-use`、
+  include 的 `:include-use`；条件 `page-header-*` 删除，`provider` 未声明消息改成
+  `(preamble :requires …)`。eikonal.eikon 测试夹具经 `modern-page-text` 统一转成
+  新格式，只测旧 API 的 `check-eikon-page-package.lisp` 删除。PF1 线完成。
+  `make test` 382/0；四个页面检查 48/0；eikonal.eikon 各检查全绿。
 - **三仓 pin、ASDF 版本与可复现冷构建（2026-12-07，V3 部分）**：新增
   `dev/deps.sexp`（三仓 commit/版本、SBCL/SDL2、quicklisp dist）与
   `dev/tools/deps.py`；`check-compatibility.py` 读同一份 deps，逐仓打印

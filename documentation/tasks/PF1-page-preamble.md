@@ -1,6 +1,6 @@
-# PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（in-progress）
+# PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（completed）
 
-> 状态：**in-progress**（2026-12-07 登记；PF1.0/1.1/1.2/1.3/1.4/1.6 已落地，只剩 PF1.5 删旧读路径）。
+> 状态：**completed**（2026-12-07；PF1.0–PF1.6 全部落地）。
 > 下一步 PF1.2（pagedata）→ PF1.3（definitions/引用）。
 > 来源：作者 2026-12-07 连问——「目前 eikon 文档可以内置图片吗？就像 pdf 那样可以直接把
 > 图片包含进来，而不是图片放外面然后链接进来」「能否像 pdf 那样，把图片内容放 document
@@ -303,6 +303,29 @@ document 形式」扩成「比较四段」；`document-form-equal`（`page-codec
 3. **任务号**：保持 `PF1`，不并进 EF 线；`PF` 是任务线名，与「格式版本仍是 1」无关。
 
 ## 12. 结果
+
+PF1.5（2026-12-07，已提交）：
+
+- 删除旧 `;;;` 读路径：`page-header.lisp`（页头扫描器/写端 + PAGE-HEADER 结构）、
+  `page-package.lisp`（`eikonal-use` 有序 import、`make-page-package`、
+  `page-import-conflict`）、`read.lisp` 的 `%legacy-header-p` /
+  `%load-legacy-page` / `read-page-forms`。
+- 读端只认 `(preamble :version 1 :requires (…))`；旧头直接报
+  `page-preamble-missing`。`eval-page-form` 的超集仍是四段。
+- 退役 `eikonal-use` 相关数据：`eikonal.page:document-use` 槽与访问器、
+  `eikonal.eikon` 的 `%page-use`/`eikonal-document-page-use`、include 的
+  `:include-use` 属性全部删除；页面名字空间只由 preamble 的 `:requires` 推导。
+- 条件清理：删 `page-header-error` / `page-header-missing`；`page-version-unsupported`
+  改直接继承 `page-error`；provider 未声明消息改成 `(preamble :requires (…))`。
+- 测试迁移：`eikonal.eikon/tests/test-support.lisp` 新增 `modern-page-text`（把旧
+  `;;;` 测试夹具转成 preamble），`write-file` 与 `page-text` 入口统一走它；
+  删掉只测旧 API 的 `check-eikon-page-package.lisp`。核心
+  `check-page-preamble` 的「旧头仍能读」改成「旧头报 page-preamble-missing」。
+- 跑过：`check-page-preamble` 15/0、`check-page-namespace` 9/0、
+  `check-page-definitions` 15/0、`check-page-pagedata` 15/0；`make test` 382/0；
+  BUILD-OK；eikonal.eikon 的 format/book/include/style/cross-reference/figure/mode/
+  surface/image 检查全绿（数量见各检查输出）。
+- 旧笔记仍可用 PF1.6 的 `tools/migrate-page-preamble.py` 迁移。
 
 PF1.2（2026-12-07，已提交）：
 

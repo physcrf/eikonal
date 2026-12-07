@@ -17,19 +17,11 @@
                 #:eval-page-elements
                 #:eval-page-form
                 #:make-document-page
-                #:make-page-header
                 #:page-error
                 #:page-form-error
                 #:page-form-error-form
                 #:page-form-providers
                 #:page-form-source
-                #:page-header
-                #:page-header-body-start
-                #:page-header-error
-                #:page-header-missing
-                #:page-header-read-only-p
-                #:page-header-requires
-                #:page-header-version
                 #:page-operator-entry
                 #:page-operator-not-allowed
                 #:page-operator-not-allowed-form
@@ -45,10 +37,7 @@
                 #:page-provider-not-declared-provider
                 #:page-version-unsupported
                 #:page-version-unsupported-version
-                #:read-page-header
-                #:read-page-header-from-string
                 #:too-many-placeholders
-                #:write-page-header
                 ;; 页面内部的 % 符号不从这里 import：base 需要什么就请 page
                 ;; 提供公开协议，不要把另一个包的私有实现拉进来（2026-11-29）。
                              #:block-page-element-p

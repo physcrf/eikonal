@@ -47,7 +47,7 @@
 (defparameter *path* (merge-pathnames "formula.eikon" *dir*))
 (with-open-file (out *path* :direction :output :if-exists :supersede
                           :external-format :utf-8)
-  (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
+  (format out "(preamble :version 1 :requires ())~%")
   (format out "(eikonal.base:document~%")
   (dotimes (i 200)
     (format out "  (eikonal.base:block-page :paragraph (list ~s))~%"

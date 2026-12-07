@@ -1,8 +1,8 @@
 ;;; 页面命名空间（PF1.0）：命名空间 = 声明 provider 的**操作符白名单**。
 ;;;
-;;; 老路（PAGE-PACKAGE.LISP，MC1d）把 `;;; eikonal-use:` 里每个 provider 包的
+;;; 老路（MC1d，PF1.5 已删）把 `;;; eikonal-use:` 里每个 provider 包的
 ;;; **全部导出符号** import 进页面包：先有包才写导言，且 `eikonal.base` 与
-;;; `eikonal.page` 都导出 DOCUMENT 时会撞名。新路从 `*PAGE-OPERATORS*` 出发：
+;;; `eikonal.page` 都导出 DOCUMENT 时会撞名。现在从 `*PAGE-OPERATORS*` 出发：
 ;;;
 ;;;   * 预置核心格式词汇（provider `:CORE` 的登记操作符），第一个形式因此可以
 ;;;     无前缀写成 `(document …)` / `(block-page …)`；
@@ -11,9 +11,8 @@
 ;;;   * 两个 provider 登记了同名不同符号 -> PAGE-OPERATOR-CONFLICT；
 ;;;   * 读端仍接受限定名；写端把 `*PACKAGE*` 绑到页面包，能短则短。
 ;;;
-;;; PF1.0 不动文件格式：页头仍是 `;;;` 三行，旧 `eikonal-use` 作为补充 import 源
-;;; 保留到 PF1.5。PAGE-PACKAGE.LISP 的旧 `MAKE-PAGE-PACKAGE` 也留着（eikonal.eikon
-;;; 的 MC1d 检查仍用它），PF1.5 再删。
+;;; PF1.5 已删 `;;;` 页头与 `eikonal-use`；命名空间只由 preamble 的 :requires
+;;; 决定，页面包保持存活。
 (cl:in-package #:eikonal.page)
 
 ;;; ---------------------------------------------------------------------------
@@ -42,6 +41,9 @@
 
 (defvar *page-namespace-counter* 0
   "页面命名空间包的自增编号。")
+
+(defvar *page-packages* '()
+  "建过的页面命名空间包，保持存活；页面里 quote 的符号身份可以合法地引用它。")
 
 (defun %page-namespace-name ()
   (format nil "EIKONAL.PAGE.NAMESPACE.~d" (incf *page-namespace-counter*)))
@@ -129,13 +131,3 @@ PROVIDERS 是导言 requires 的小写 provider 名（或 :CORE）；核心词�
     (import-page-namespace-providers package providers)
     (push package *page-packages*)
     package))
-
-(defun page-namespace-for-header (header)
-  "HEADER 的命名空间包：requires 是权威，eikonal-use 作为补充（PF1.5 删）。
-
-`*PAGE-PACKAGES*` 保活，页面里 quote 的符号身份不会在读完正文后漂。"
-  (let ((providers (remove-duplicates
-                    (append (page-header-requires header)
-                            (page-header-use header))
-                    :test #'string-equal)))
-    (make-page-namespace providers)))

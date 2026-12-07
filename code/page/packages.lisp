@@ -31,24 +31,10 @@
    #:make-document-page
    #:document-elements
    #:document-read-only-p
-   #:document-use
    #:document-fields
    #:document-definitions
    #:document-pagedata
-   ;; Header
    #:+page-format-version+
-   #:page-header
-   #:make-page-header
-   #:page-header-version
-   #:page-header-requires
-   #:page-header-use
-   #:page-header-read-only-p
-   #:page-header-fields
-   #:page-header-field
-   #:page-header-body-start
-   #:read-page-header
-   #:read-page-header-from-string
-   #:write-page-header
    ;; PF1.1: the first form is (preamble ...)
    #:preamble
    #:definitions
@@ -83,14 +69,6 @@
    #:*page-pagedata*
    #:*page-payload-collector*
    #:page-provider-declared-p
-   ;; MC1d: page package / controlled import
-   #:page-import-conflict
-   #:page-import-conflict-name
-   #:page-import-conflict-packages
-   #:page-import-conflict-symbols
-   #:find-page-provider-package
-   #:make-page-package
-   #:page-package-for-header
    #:*page-packages*
    ;; PF1.0: namespace = the declared providers' operator whitelist
    #:page-operator-conflict
@@ -99,7 +77,6 @@
    #:page-operator-conflict-symbols
    #:make-page-namespace
    #:import-page-namespace-providers
-   #:page-namespace-for-header
    ;; Whitelist and interpreter
    #:*page-strict*
    #:*page-requires*
@@ -117,8 +94,6 @@
    #:page-error
    #:page-form-error
    #:page-form-error-form
-   #:page-header-error
-   #:page-header-missing
    #:page-version-unsupported
    #:page-version-unsupported-version
    #:page-provider-not-declared

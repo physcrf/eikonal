@@ -17,19 +17,7 @@
   ()
   (:documentation "一个页面形式不能被解释。"))
 
-(define-condition page-header-error (page-error)
-  ()
-  (:documentation "文件头缺失/版本不支持。"))
-
-(define-condition page-header-missing (page-header-error)
-  ()
-  (:report (lambda (condition stream)
-             (format stream "这不是一个 .eikon 页面：缺少 ~
-                             ;;; eikonal-version: 1 与 ;;; eikonal-requires: 头部。~@
-                             （~a）"
-                     (or (page-form-error-form condition) "没有读到头部")))))
-
-(define-condition page-version-unsupported (page-header-error)
+(define-condition page-version-unsupported (page-error)
   ((version :initarg :version :initform nil
             :reader page-version-unsupported-version))
   (:report (lambda (condition stream)
@@ -43,7 +31,7 @@
    (operator :initarg :operator :initform nil
              :reader page-provider-not-declared-operator))
   (:report (lambda (condition stream)
-             (format stream "页面没有在 ;;; eikonal-requires: 里声明 provider ~a~
+             (format stream "页面没有在 (preamble :requires (…)) 里声明 provider ~a~
                              （操作符 ~a）。"
                      (page-provider-not-declared-provider condition)
                      (page-provider-not-declared-operator condition)))))

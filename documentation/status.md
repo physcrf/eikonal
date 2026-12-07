@@ -356,8 +356,8 @@ harness / 同级包，而不是先怀疑编辑器。
   分派到 `typeset-node`，`big` 是算符原子（无 body，上下限走 `sub`/`sup`）；
   `form-spec`/`math-noads` head 分派已从主路径删除。`math-formula`（`make-math-formula`
   的短别名，页面写回用它）只收
-  节点；旧 `.eikon` 的 quoted list 不再支持，也没有迁移入口（格式没有历史债务）。页面可以用 `;;; eikonal-use:` 做受控 import 省略前缀（冲突报
-  `page-import-conflict`）。公式里的算符就是字符原子
+  节点；旧 `.eikon` 的 quoted list 不再支持，也没有迁移入口（格式没有历史债务）。页面用 `(preamble :requires …)` 声明 provider，正文不必写前缀
+  （冲突报 `page-operator-conflict`）。公式里的算符就是字符原子
   （`(seq (var "a") #\= (var "b"))`）：`=`/`+` 只带 TeX spacing class，
   不建 relation/infix 分组，也没有数学语义。relation 节点已在 2026-11-29 整个删除
   （编辑器键入 `=` 直接产平坦序列）；infix 仍在编辑器内部成组、写端展平。

@@ -45,6 +45,10 @@ RETIRED = [
     ("legacy-constructors", "EF1 已删；页面只写真实构造名"),
     ("check-document-version", "EF1 换成 READ-PAGE-HEADER"),
     ("eikonal.document:make-link", "EF1 已删；写 EIKONAL.LINK:MAKE-LINK"),
+    ("page-header", "PF1.5 已删；页头是 (preamble :version 1 …)"),
+    ("eikonal-use:", "PF1.5 已删；命名空间由 preamble 的 :requires 推导"),
+    ("page-import-conflict", "PF1.5 已删；操作符冲突是 page-operator-conflict"),
+    ("make-page-package", "PF1.5 已删；用 make-page-namespace"),
 ]
 
 # 段落里出现任意一个，就算「这句话在讲历史」。

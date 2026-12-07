@@ -20,7 +20,10 @@
    (make-string-input-stream text)))
 
 (defun page-header (requires)
-  (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~a~%" requires))
+  (format nil "(preamble :version 1 :requires (~{~s~^ ~}))~%"
+          (if (zerop (length requires))
+              '()
+              (uiop:split-string requires :separator '(#\Space #\Tab)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 数据表自求值（PF1.0 的前置）

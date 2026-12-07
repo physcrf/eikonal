@@ -108,16 +108,19 @@
          (error () nil)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 4. 过渡：旧 `;;;` 头暂时仍能读（PF1.5 删）
+;;; 4. PF1.5：旧 `;;;` 头不再被读路径接受
 ;;; ---------------------------------------------------------------------------
 
-(let ((page (load-page-text
-             (text ";;; eikonal-version: 1"
-                   ";;; eikonal-requires: "
-                   "(eikonal.page:document \"旧\")"))))
-  (check "过渡期旧 ;;; 头页面仍能读"
-         (typep page 'eikonal.page:document)
-         (format nil "~s" page)))
+(check "旧 ;;; 头 -> page-preamble-missing"
+       (handler-case
+           (progn
+             (load-page-text
+              (text ";;; eikonal-version: 1"
+                    ";;; eikonal-requires: "
+                    "(eikonal.page:document \"旧\")"))
+             nil)
+         (eikonal.page:page-preamble-missing () t)
+         (error () nil)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 5. 写端（PF1.4）：preamble + document，两次写出字节相同

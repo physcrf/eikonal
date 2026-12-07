@@ -4,7 +4,6 @@
 (defclass document ()
   ((%elements :initarg :elements :reader document-elements)
    (%read-only-p :initform nil :accessor document-read-only-p)
-   (%use :initform nil :accessor document-use)
    (%fields :initform nil :accessor document-fields)
    ;; PF1.3/1.2：导言之外的三个数据段，按文件顺序保留。
    ;; DEFINITIONS 是 ((NAME . VALUE)…)；PAGEDATA 是 ((NAME FORMAT BYTES)…)。
@@ -13,8 +12,8 @@
   (:documentation "一个页面：一串文档对象（字符串、`:LINE`、块页面元素、行内对象）。
 
 `.eikon` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给
-界面的 INSERT-DOCUMENT（吃的是 DOCUMENT-ELEMENTS）。%USE 记录页头的 eikonal-use
-（有序包名表），保存时据此写短名并保留 import 头。"))
+界面的 INSERT-DOCUMENT（吃的是 DOCUMENT-ELEMENTS）。
+（PF1.5 起 eikonal-use 退役，正文命名空间由 preamble 的 :requires 推导。）"))
 
 (defun make-document-page (&rest elements)
   "`DOCUMENT` 的公共别名：包（eikon）造页面时不必和核心的 DOCUMENT 类同名。"

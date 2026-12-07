@@ -307,9 +307,7 @@ kind 由对应包在加载时登记。
 - **文档页面**：`.eikon`（v1，EF1）。一个页面是带页头的 Lisp 形式：
 
 ```lisp
-;;; eikonal-version: 1
-;;; eikonal-requires: eikonal.math
-;;; eikonal-use: eikonal.base eikonal.math
+(preamble :version 1 :requires ("eikonal.math"))
 (document
   "第一行"
   :line
@@ -332,8 +330,8 @@ kind 由对应包在加载时登记。
 >  (eikonal.math:seq (eikonal.math:var "x") #\= 1))
 > ```
 >
-> `big` 无 body，上下限走 `sub`/`sup`，积分体是 `seq` 兄弟；页面可以用
-> `;;; eikonal-use:` 声明受控 import 以省略 provider 前缀。MC1a/MC1b/MC1d 已落地，
+> `big` 无 body，上下限走 `sub`/`sup`，积分体是 `seq` 兄弟；页面用
+> `(preamble :requires …)` 声明 provider，正文不必写前缀。MC1a/MC1b/MC1d 已落地，
 > MC1c（编辑引擎迁节点）已在 MI3 窗口完成（2026-11-25）。见
 > [archive/2026-11-MC1-math-constructors.md](archive/2026-11-archive-batch5.tar.gz)。
 

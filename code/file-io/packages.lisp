@@ -40,10 +40,6 @@
                 #:document-of-buffer
                 #:document-form
                 #:document-form-equal
-                #:read-page-header-from-string
-                #:page-header-requires
-                #:page-header-body-start
-                #:page-header-read-only-p
                 #:eval-page-form
 )
   (:export
@@ -68,7 +64,6 @@
    #:load-document-from-stream
    #:make-tree-document
    #:note-buffer-saved
-   #:read-page-forms
    #:reader
    #:document-format
    #:document-format-p

@@ -45,13 +45,11 @@
 (defun write-fixture ()
   "四段各一行的页面：上下移动一次就是换一个视觉行。
 
-  没有 `eikonal-use` 页头，所以正文必须写限定名（无前缀的 `document` 会 intern 到
-  CL-USER，整页读成占位）。"
+  正文必须写限定名（无前缀的 `document` 会 intern 到页面包，整页读成占位）。"
   (ensure-directories-exist *page*)
   (with-open-file (out *page* :direction :output :if-exists :supersede
                             :external-format :utf-8)
-    (write-string ";;; eikonal-version: 1
-;;; eikonal-requires:
+    (write-string "(preamble :version 1 :requires ())
 (eikonal.base:document
 \"one\"
 :line

@@ -789,7 +789,7 @@ find-platform-provider
   [message-node.lisp](../code/chat/message-node.lisp)。
 - 文件：[file-io.lisp](../code/file-io/core.lisp)、
   [file-io-page.lisp](../code/page/page-codec.lisp)、
-  [page-header.lisp](../code/page/page-header.lisp)、
+  [page-preamble.lisp](../code/page/page-preamble.lisp)、
   [page-whitelist.lisp](../code/page/page-whitelist.lisp)、
   [placeholder.lisp](../code/page/placeholder.lisp)、
   [file-io-read.lisp](../code/file-io/read.lisp)、
