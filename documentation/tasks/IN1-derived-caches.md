@@ -1,7 +1,7 @@
 # IN1 · 派生缓存与坐标收敛：把“记得失效”变成结构（design）
 
-> 状态：**in-progress**（2026-12-08：IN1.0 行索引改成按 epoch 惰性重建；IN1.1/
-> IN1.2/IN1.3 未做）。来源：日终评审的架构结论——
+> 状态：**in-progress**（2026-12-08：IN1.0 行索引 epoch 化、IN1.1 注解 revision
+> 语义统一；IN1.2/IN1.3 未做）。来源：日终评审的架构结论——
 > 数据层最强的两层（document/typesetting）之外，行索引、Markdown 缓存、注解
 > revision、坐标系统各自有一套隐式失效规则，靠注释和“新增写路径要记得清”。
 > 相关：[../document-model.md](../document-model.md)、[DT1-document-property-tests.md](DT1-document-property-tests.md)、
@@ -80,8 +80,22 @@ IN1.0 独立且收益最快；IN1.1 可与 IN1.0 并行；IN1.2 独立；IN1.3 �
   `make typing-latency`：**4.40 ms/stroke**（9.2M 字符探针，
   `D8-TYPING-LATENCY-OK`）。
 
+### IN1.1 注解 revision 语义统一（完成）
+
+- 规则收敛到公开谓词 `DOCUMENT-ANNOTATION-CHANGE-BUMPS-REVISION-P`（草稿里的
+  `document-annotations-affect-revision-p` 就是它，沿用现有名字）：内容型注解
+  （simple-document/tree）算内容改版；视图型注解（text-buffer 的 decorations）
+  只通知、不前进 revision。
+- commit 原本已经走这个谓词；**undo/redo 之前无条件 `note-document-change`**，
+  于是 text-buffer 撤销高亮会前进 revision、提交高亮却不前进。现在
+  `%HISTORY-CHANGE-BUMPS-REVISION-P` 把「节点编辑总是前进；仅注解事务看谓词」
+  作为 commit/undo/redo 共用的规则；不前进时仍通知监听者，且只在确有节点编辑时
+  推进 edit epoch。
+- 探针 `dev/probes/in1-annotation-revision.lisp`（**11/0**）：simple-document
+  加/撤销/重做都前进 revision；text-buffer 三者都不前进但仍通知，内容编辑照常
+  前进。
+
 ### 未做
 
-- IN1.1 注解 revision 语义统一；
 - IN1.2 Markdown 4 份缓存收敛；
 - IN1.3 坐标收敛（`editor-edit` 接受 path、`document-position-index` 调用点下移）。
