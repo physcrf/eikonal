@@ -104,10 +104,14 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
                   do (setf start (1+ pos))))))
 
 (defun %table-column-widths (paragraphs metrics)
-  "内容宽策略：每列取所有行里最宽单元格；只量文本，不建单元格盒。"
+  "内容宽策略：每列取所有行里最宽单元格；只量文本，不建单元格盒。
+
+PARAGRAPHS 是 %PARAGRAPHS 的返回值（V4 起是 vector，每段是节点 list）；
+扁平 `:table` 块（子节点直接是文本 + LINE-BREAK，没有 :TABLE-ROW）也走这里，
+所以外层必须按序列遍历：`dolist` 在 vector 上会 `type-error`（RF1.0.1）。"
   (let ((widths (make-array 0 :adjustable t :fill-pointer 0)))
-    (dolist (paragraph paragraphs)
-      (let ((text (with-output-to-string (out)
+    (loop for paragraph across (coerce paragraphs 'vector)
+          do (let ((text (with-output-to-string (out)
                     (dolist (node paragraph)
                       (when (eq (doc:node-kind node) :text)
                         (write-string (doc:node-text node) out))))))

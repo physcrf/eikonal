@@ -1,6 +1,7 @@
 # RF1 · 2026-12-07 复核修复：回归、证据与元数据（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：2026-12-07 日终复核
+> 状态：**in-progress**（2026-12-08 起；RF1.0.1 / RF1.0.2 / RF1.1 已落地，
+> 见 §6；RF1.2–RF1.7 未开工）。来源：2026-12-07 日终复核
 > （394 个提交、1.0.0、RH1/PF1/CM1/KN1/DO1/TM1/GM1 之后的交叉验证）。
 > 本线只修**已经发生的回归、失真的证据和会误导判断的元数据**；不重做
 > RH1/PF1/CM1 的设计，不新增门禁。
@@ -225,4 +226,51 @@
 
 ## 6. 结果
 
-（窗口完成后填：改了哪些文件、跑过哪些命令、数字与遗留。）
+### RF1.0.1 扁平表排版（2026-12-08，完成）
+
+- 改 `code/typesetting/engine.lisp` `%table-column-widths`：外层由 `dolist` 改成
+  `loop ... across (coerce paragraphs 'vector)`，保留 V4 的 vector 存储；函数 docstring
+  写明「扁平 :table 也走这里」。
+- 改 `dev/checks/check-table-grid.lisp`：新增扁平表用例（无 `:table-row`，两行
+  `A | B` / `11 | 222`），断言不崩、块盒、两列、列宽取各行最大值、行文本仍排版、
+  盒宽非零；另加递归取文字的 `collect-text`。两份用例合计 9/0。
+- 证据：`check-eikon-figure` 20/0；`make test` 382/0；`dev/checks/check-table-grid.lisp`
+  3/0（结构表）+ 6/0（扁平表）。
+- 遗留：`check-table-grid` 仍是按需探针，不在 `make test` 的 4 条核心检查里
+  （no-gates 口径）。
+
+### RF1.0.2 `C-S-M` 与按键匹配（2026-12-08，完成）
+
+- 改 `eikonal.clim/toolkits/clim/extended-input/gestures.lisp`：
+  - `event-matches-gesture-p` 的 key-press 方法先按**完整修饰位**匹配，字符确实
+    吸收了 Shift（`%event-shift-absorbed-p`）且完整状态不命中时才去掉 Shift 重试；
+    SDL2 的 `#\M` + control+shift 因此能命中显式 `(#\M :control :shift)`，而
+    `(#\m :control)` 不会被误命中（K3 的「一次归一」不变式保留）。
+  - `+key-decode-table+` / `canonical-key` 接进匹配层：只对表里的键名
+    （`:kp-enter` / `:backtab` / `:linefeed`）解码，绑定写键名或写字符都可命中；
+    普通键不做符号解码，避免 `#\M` 靠 `STRING-EQUAL` 命中 `#\m`。
+- 改 `eikonal.clim/tests/keyboard.lisp`：`matches-p` 改用
+  `eikonal.clim.internals::event-matches-gesture-p`（原来 `eikonal.clim::` 是新
+  intern 的符号，函数未定义）；补真实 SDL2 形状（`:key-name :m` + `#\M`）与
+  `:kp-enter`/`:linefeed`/`:backtab` 的别名用例。
+- 证据：`check-eikon-mode` 95/0；clim `asdf:test-system` 2193/0（原 2178/1）；
+  `check-gesture-names` 17/0；`eikonal.eikon` 全部 check 文件通过。
+- 遗留：clim 仓的改动要单独提交并更新 pin（V3/RF1.4）。
+
+### RF1.1 V0 视觉证据：`document-p`（2026-12-08，完成）
+
+- 改 `dev/repro-shot.lisp`：`main` 把 `:document-p document-p` 传给 `render`
+  （原来 `multiple-value-bind` 收下后丢掉）；`render` 记录 `*rendered-document-p*`，
+  `main` 逐场景比对并在不一致时打 `@@@ 失败`、退出码 3，防止「参数加了、调用点
+  忘了」再次发生。
+- 重建基线：`make visuals` + 逐图 `snap-diff`；12 张更新（7 张 doc-* + dark-doc 由
+  `document-p` 修复；chat-table / question-choice / question-choice-multi /
+  lisp-font-lock 是 GM1.3 表面色/表格框改动漏更的基线）。
+- 证据：`make visual-belt` 0/23 有差异（35.4s）；doc-prose 对比图从聊天段落样式变
+  真实 document surface（大版心、比例正文、标题段距）。基线更新原因写进提交信息。
+- 遗留：depend on GM1 稳定期已过；HiDPI 仍不在本线。
+
+### 未开工
+
+RF1.2（7 个孤儿测试系统 + sandbox 证据）、RF1.3（usage-report 依赖解析）、
+RF1.4（manifest/pin 元数据）、RF1.5（PF1 边角）、RF1.6/1.7（等 DP1.0 / RH2.1）。

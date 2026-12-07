@@ -13,6 +13,19 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RF1.0.1 扁平表排版（2026-12-08）**：`%table-column-widths` 外层遍历从
+  `dolist` 改成 `loop ... across`，V4 把 `%paragraphs` 改成 vector 后，任何
+  无 `:table-row` 子块的扁平 `:table`（以及 `check-eikon-figure`）都会
+  `TYPE-ERROR`。`dev/checks/check-table-grid.lisp` 加扁平表回归（9/0）。
+  `check-eikon-figure` 20/0、`make test` 382/0。
+- **RF1.0.2 `C-S-M` 匹配（2026-12-08）**：匹配层先按完整修饰位匹配，字符吸收
+  Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
+  匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
+  `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RF1.1 V0 `document-p`（2026-12-08）**：`dev/repro-shot` 把场景声明的
+  `document-p` 真的传给 `render`，并加渲染期自检（不一致即失败、退出码 3）；
+  12 张视觉基线重建（7 张 doc-* 因 document surface 生效，4 张是 GM1.3 漏更的
+  表面色/表格框基线）。`make visual-belt` 0/23 有差异（35.4s）。
 - **GM1.3b smex 浮层（2026-12-07）**：卡片四周留 4px margin 画 3px 伪阴影，
   深色主题不再露白边；`M-x` 读键改 50ms 超时并 drain 浮层指针事件，指针移到
   候选行即挪高亮。`make smoke` 5/5、`make test` 382/0；offscreen 真窗口截图

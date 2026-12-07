@@ -32,6 +32,13 @@
 (defparameter *family* nil
   "场景要求的正文字族（:prose 时用比例 profile）；NIL 用 document-surface 默认。")
 
+(defvar *rendered-document-p* nil
+  "上一次 RENDER 实际拿到的 DOCUMENT-P。
+
+RF1.1：document-p 曾被 `multiple-value-bind` 收下却忘了传给 RENDER，19 张基线里
+doc-* 仍按聊天段落样式排。渲染时记下实参，MAIN 里和场景声明比对，防止「参数加了、
+调用点忘了」再次发生。")
+
 ;;; ---------------------------------------------------------------------------
 ;;; 画：与 document-surface 的绘制顺序一致（气泡底 -> 卡 -> 表格框 -> 正文 -> 时间/动作）
 ;;; ---------------------------------------------------------------------------
@@ -103,6 +110,7 @@
 
 DOCUMENT-P 为真时按**真实 document surface** 排：文档段落样式、document 的
 base context 与主题前景/背景；聊天场景仍用 chat 段落样式（V0）。"
+  (setf *rendered-document-p* (not (null document-p)))
   (let ((pattern nil)
         (layout nil)
         (paragraph-style (if document-p
@@ -505,7 +513,8 @@ projection exactly like isearch does."
     (uiop:quit 0))
   (eikonal.theme:load-theme :eikonal-light)
   (eikonal.theme:load-theme :eikonal-chat-dsh)
-  (let ((written 0))
+  (let ((written 0)
+        (*self-check-failures* 0))
     (loop for (name . function) in *scenarios*
           when (wanted-p name)
             do (multiple-value-bind (document caret-mode themes width document-p family)
@@ -515,13 +524,23 @@ projection exactly like isearch does."
                  (let ((*width* (or width *width*))
                        (*family* family))
                    (multiple-value-bind (pattern layout)
-                       (render document :caret-mode caret-mode)
+                       (render document :caret-mode caret-mode
+                               :document-p document-p)
                      (declare (ignore layout))
+                     (unless (eq (not (null document-p))
+                                 *rendered-document-p*)
+                       (format t "~&@@@ 失败 ~a：场景声明 document-p=~s，渲染收到 ~s~%"
+                               name document-p *rendered-document-p*)
+                       (incf *self-check-failures*))
                      (when (dump-p) (dump-layout document layout))
                      (let ((path (save-pattern pattern name)))
                        (incf written)
                        (format t "~&@@@ repro-shot: ~a -> ~a~%" name path))))))
     (format t "~&@@@ 共 ~d 张，目录 ~a~%" written (namestring *out-dir*))
-    (uiop:quit (if (plusp written) 0 2))))
+    (when (plusp *self-check-failures*)
+      (format t "~&@@@ document-p 自检失败 ~d 个场景~%" *self-check-failures*))
+    (uiop:quit (cond ((plusp *self-check-failures*) 3)
+                     ((plusp written) 0)
+                     (t 2)))))
 
 (main)

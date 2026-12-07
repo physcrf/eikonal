@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T23:53:13"
- :commit "eb94c1a0"
+ :generated "2026-12-08T00:06:27"
+ :commit "3a550e36"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -444,9 +444,9 @@
 (:PATH "code/project/render.lisp" :SYSTEM "eikonal.project" :LINES 137 :PURPOSE "Snapshot rendering and the one-line human summary." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/rich-text/packages.lisp" :SYSTEM "eikonal.rich-text" :LINES 102 :PURPOSE "包 EIKONAL.RICH-TEXT：一个字符串加属性组成的行内对象，以及内容样式的唯一入口。" :PACKAGES ("EIKONAL.RICH-TEXT" "EIKONAL.RICH-TEXT.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.TEXT.EDITING"))
 (:PATH "code/rich-text/rich-text.lisp" :SYSTEM "eikonal.rich-text" :LINES 346 :PURPOSE "rich-text.lisp — rich text is a Lisp object" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/smex/packages.lisp" :SYSTEM "eikonal.smex" :LINES 88 :PURPOSE "包 EIKONAL.SMEX：M-x 的增强选择器（core 组件）。" :PACKAGES ("EIKONAL.SMEX") :IMPORTS ("EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.ESCLADOS.MINIBUFFER" "EIKONAL.THEME"))
-(:PATH "code/smex/smex.lisp" :SYSTEM "eikonal.smex" :LINES 1044 :PURPOSE "smex：参考 Emacs ido / smex 的 M-x 增强选择器。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/theme/faces-builtin.lisp" :SYSTEM "eikonal.theme" :LINES 260 :PURPOSE "内置 face 的 defface 数据。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/smex/packages.lisp" :SYSTEM "eikonal.smex" :LINES 89 :PURPOSE "包 EIKONAL.SMEX：M-x 的增强选择器（core 组件）。" :PACKAGES ("EIKONAL.SMEX") :IMPORTS ("EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.ESCLADOS.MINIBUFFER" "EIKONAL.THEME"))
+(:PATH "code/smex/smex.lisp" :SYSTEM "eikonal.smex" :LINES 1117 :PURPOSE "smex：参考 Emacs ido / smex 的 M-x 增强选择器。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/theme/faces-builtin.lisp" :SYSTEM "eikonal.theme" :LINES 266 :PURPOSE "内置 face 的 defface 数据。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces-resolve.lisp" :SYSTEM "eikonal.theme" :LINES 213 :PURPOSE "face 的注册/查询、颜色与 text style 换算、用户覆盖。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces.lisp" :SYSTEM "eikonal.theme" :LINES 179 :PURPOSE "2026-11-02 LF1：本文件保留 FACE 结构、错误条件、规格规范化与显示条件；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/loader.lisp" :SYSTEM "eikonal.theme" :LINES 196 :PURPOSE "主题文件的查找与列表。" :PACKAGES NIL :IMPORTS NIL)
@@ -466,7 +466,7 @@
 (:PATH "code/typesetting/engine-lines.lisp" :SYSTEM "eikonal.typesetting" :LINES 510 :PURPOSE "断行：CJK/拉丁边界、拆盒、贪心/最优断行。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-text.lisp" :SYSTEM "eikonal.typesetting" :LINES 114 :PURPOSE "typeset 的 text box 与布局缓存（GB1：从 ENGINE.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-types.lisp" :SYSTEM "eikonal.typesetting" :LINES 11 :PURPOSE "段落类型：ENGINE 与 ENGINE-DOCUMENT 共用的空段落标记。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/engine.lisp" :SYSTEM "eikonal.typesetting" :LINES 623 :PURPOSE "2026-11-02 LF1：本文件保留文件头、盒上下文、节点排版与文本盒生成；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/engine.lisp" :SYSTEM "eikonal.typesetting" :LINES 627 :PURPOSE "2026-11-02 LF1：本文件保留文件头、盒上下文、节点排版与文本盒生成；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/line-index.lisp" :SYSTEM "eikonal.typesetting" :LINES 127 :PURPOSE "版面行索引（EL1 P1 第一片）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/metrics.lisp" :SYSTEM "eikonal.typesetting" :LINES 79 :PURPOSE "度量协议与固定度量桩。引擎不实现 CLIM 后端；测试/审计用 FIXED-METRICS。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/numbering.lisp" :SYSTEM "eikonal.typesetting" :LINES 118 :PURPOSE "文档编号的单一来源（XR1 X1）。" :PACKAGES NIL :IMPORTS NIL)
