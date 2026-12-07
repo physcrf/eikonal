@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 事件名收窄（2026-12-07）**：事件名只允许 keyword/symbol，
+  `event-key` 不再 intern 运行时字符串；host 测试 189 checks。
 - **RH1.1 四类预算集成测试（2026-12-07）**：max-steps/wall/tokens/cost 为 0
   时都不发请求并写 `turn/end :kind :budget`；agent-loop 2539 checks。
 - **RH1.1 预算集成测试（2026-12-07）**：scripted agent 的 max-steps 0/wall 0
