@@ -286,10 +286,11 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 
 ### RH1.1 首片（2026-12-07，harness `b965bd6`）
 
-- `run-turn` 增加 `:max-steps`，绑定 `*turn-max-steps*`；agent loop 在开下一步前
-  检查，耗尽写 `turn/end :kind :budget :budget :max-steps :limit`。默认 NIL 不设限。
-- turn 测试 **33 checks** 通过（含导出/默认 NIL）。
-- 未做：wall/token/cost 预算、统一 deadline、checkpoint/rollback、混沌套件。
+- `run-turn` 增加 `:max-steps` / `:max-wall-ms`，绑定对应特殊变量；agent loop
+  在开下一步前检查，耗尽写 `turn/end :kind :budget`（步数带 `:limit`，墙钟带
+  `:limit`/`:elapsed`）。默认 NIL 不设限；单次请求/工具内部不打断。
+- turn 测试 **41 checks** 通过（含导出、默认 NIL 与两种预算 reason）。
+- 未做：token/cost 预算、统一 deadline、checkpoint/rollback、混沌套件。
 - harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
 
 
