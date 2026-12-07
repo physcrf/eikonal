@@ -1,0 +1,14 @@
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (asdf:load-system "eikonal.chat.harness"))
+(load (merge-pathnames "support.lisp" *load-truename*))
+
+(check "current-buffer provider 已注册"
+       (not (null (eikonal.harness.native.context-provider:context-provider-find
+                   :current-buffer))))
+
+(check "没有编辑器窗口时 current-buffer 返回 NIL"
+       (null (eikonal.harness.native.context-provider:context-sections nil)))
+
+(report-audit :label "编辑器 context provider")
