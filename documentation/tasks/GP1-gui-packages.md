@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、scroll、layout、editor-kill（in-package 213→179））。来源：日终评审的架构结论——
+> …、scroll、layout、editor-kill、command-table（in-package 213→178））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -499,6 +499,16 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 单独迁类文件收益有限、风险高；建议与 `document-surface` 的类/槽/accessor 一起
 做「槽符号身份迁移」专项，或改为把类保留在 base、只迁其余函数。当前先继续迁
 不依赖槽符号身份的文件（command-table、editor-commands 等）。
+
+### GP1.1 第三十二批（2026-12-08，surface 第十一批）
+
+- `document-surface-command-table.lisp`（命令表同步与 surface 移动/滚动/翻页/
+  选区命令）迁入 surface；按审计补齐 5 个 base 导入（designator-for-session、
+  command-table override、clear-mark、current-pane、frame-session），导出 16 个定义。
+- 11 个外部调用方显式包名：paint、escape-command、document-editor、
+  read-only-command、editor-commands、main-surface 与 5 个 chat 文件。
+- `in-package #:eikonal.editor.base` **179 → 178**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
 

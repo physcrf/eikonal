@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.1 第三十二批（2026-12-08）**：surface 迁入 command-table；11 个调用方
+  显式包名。in-package 179→178，BUILD-OK（0 warnings）、`make test`、
+  `make smoke` 22/22。
 - **GP1.1 第三十一批（2026-12-08）**：surface 迁入 editor-kill；记录
   document-surface.lisp（类文件）因槽符号身份而暂缓。in-package 180→179，
   BUILD-OK（0 warnings）、`make test`、`make smoke` 22/22。
