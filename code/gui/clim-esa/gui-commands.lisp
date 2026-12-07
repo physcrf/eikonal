@@ -115,7 +115,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
 这里同时是**重画的 L2 错误边界**（2026-12-01）：一个窗格画不出来，不能让整帧/
 事件循环陪葬。失败按位置记一次（`NOTE-ERROR-ONCE`），strict 下重抛；默认返回 NIL
 只跳过这个窗格。内层 paint/layout 因此不需要再各自 `WITH-NOTED-ERRORS` 吞错；
-已有的包装按 `make error-policy` 的棘轮逐步删，错误先到这里，再由这里决定降级。"
+已有的包装逐步删（人工只减不增），错误先到这里，再由这里决定降级。"
   (cond
     ((and pane (not (eikonal.clim:sheet-grafted-p pane))) nil)
     (t (handler-case (apply #'call-next-method frame pane args)

@@ -1,6 +1,6 @@
 # 审不变量，不审风格（Q2-C3）
 
-> 风格有 `tools/check-style.py`，行为有按需探针；这份清单补的是**第三个问题**：
+> 行为有按需探针；这份清单补的是**第三个问题**：
 > 这次改动碰了哪条不变量？承重提交（document/事务/缓存/绘制/API）在提交信息里
 > 加两行 trailer，复核人（人或另一个模型）按这十条看 diff。
 > 这是自查清单，不是门禁：不阻断提交，也不当验收证据
@@ -13,11 +13,9 @@
 >    Invariant: 写路径仍只有 with-document-edit；缓存键用 edit-epoch
 >    Verified: check-document-transaction 63 项、check-layout-authority、--full
 >    ```
->    删了文件再加一行 `Removed: 删了什么 / 为什么 / 在哪取回`（Q2-C4，
->    `tools/check-commit-trailers.py` 会统计）。
-> 3. `tools/check-commit-trailers.py` 统计最近 N 个承重提交缺几条；需要时用
->    `--strict`（判据：承重提交缺 ≤2、删除类缺 `Removed:` ≤2）。缺口超标是信息，
->    不是提交关卡。
+>    删了文件再加一行 `Removed: 删了什么 / 为什么 / 在哪取回`（Q2-C4；
+>    2026-12-07 起没有 trailer 统计脚本）。
+> 3. 2026-12-07 起没有 trailer 统计脚本与提交钩子；缺几行靠人看 `git log`。
 > 4. 审出问题记进 `CHANGELOG.md` 或 `documentation/archive/decisions.md`；
 >    只写在聊天里不算记录。
 
@@ -65,7 +63,7 @@
 
 | 日期 | 提交 | 结论 | 落到哪 |
 | --- | --- | --- | --- |
-| 2026-11-11 | 建清单；`check-commit-trailers.py` 先告警 | 基线统计见脚本输出 | 本文件 + roadmap C3 |
+| 2026-11-11 | 建清单（当时的 trailer 统计脚本已于 2026-12-07 删除） | — | 本文件 + roadmap C3 |
 
 > 表格只记「抽查过哪些承重提交、结论是什么」；判据是「最近 20 个承重提交缺
 > trailer 的 ≤ 2」（engineering-roadmap.md §2 的 C3；§5 是「与 Q1 的关系」）。

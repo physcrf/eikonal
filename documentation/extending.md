@@ -377,7 +377,7 @@ my-archive/
 开发时不必安装：
 
 ```sh
-dev/probes/check-package-repos.sh   # 逐个跑同级包的 make test 与 make docs（手动探针）
+dev/probes/check-package-repos.sh   # 逐个跑同级包的 make test（手动探针）
 ```
 
 生成一个可安装的目录归档：

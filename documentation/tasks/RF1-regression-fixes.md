@@ -141,8 +141,9 @@
 ### RF1.4 P1 发布与 pin 元数据（1 窗）
 
 - `tools/gen-manifest.py` 从 `documentation/releases/*.md` 的最高版本或 status/tag
-  派生 `released-version`；重生成 manifest；`check-release-facts.py` 增加
-  “manifest 的 released-version == status 版本”断言。
+  派生 `released-version`；重生成 manifest。**注意**：`check-release-facts.py`
+  已于 2026-12-07 删除；版本一致性改为发布前人工核对（status / manifest /
+  releases / tag 四处），不新增检查器。
 - `dev/deps.sexp`：harness 版本改 `0.1.0`（或按实际 asd）；统一 release note 与
   deps/COMPATIBILITY 的 clim 值（`3d078ee` vs `c01fb16`）。
 - `fresh-checkout.sh`：增加 `--pin`/`--head`；`--pin` 时 eikonal 也从干净 checkout

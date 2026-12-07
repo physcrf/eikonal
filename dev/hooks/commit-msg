@@ -1,8 +1,0 @@
-#!/bin/sh
-# eikonal-hook: commit-msg —— 承重提交的 Invariant/Verified、删除的 Removed。
-#
-# 由 dev/install-hooks.sh（make hooks）安装；跳过：EIKONAL_SKIP_COMMIT_RULES=1。
-# 规则在 tools/commit_rules.py（与历史统计共用一张表）。
-set -e
-root=$(git rev-parse --show-toplevel)
-exec python3 "$root/tools/check-commit-msg.py" "$1"

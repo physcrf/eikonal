@@ -66,14 +66,14 @@ eikonal.clim 改用树内 `eikonal.clim.line-buffer`，同级 `../cluffer` 已�
   ```sh
   python3 ../eikonal/tools/migrate-page-dialect.py --root . --dry-run
   python3 ../eikonal/tools/migrate-page-dialect.py --root . --write --backup /tmp/pages
-  python3 ../eikonal/tools/check-page-dialect.py --root ..
+  grep -rn 'eikonal-use\|make-page-package' .   # 旧方言人工扫（2026-12-07 起没有扫描器）
   ```
 
 - 回滚：页面语料在 git 里，`git revert` 迁移提交即可；迁移窗口内 wiki reader 仍认
   旧名，`make-…` 函数本身也没有删除，回滚不会丢构造器。
 - 窗口：读入告警与 `*RETIRED-PAGE-OPERATORS*` / `RETIRED-PAGE-OPERATOR` 已于
-  2026-12-07 删除（本项目当期不考虑历史兼容）；`tools/check-page-dialect.py` 仍
-  保留为可选探针。
+  2026-12-07 删除（本项目当期不考虑历史兼容）；`tools/check-page-dialect.py`
+  也随同日检查器清理删除。
 
 ## 3b. 文档后缀：`.eik` → `.eikon`（已退役）
 
@@ -94,8 +94,8 @@ math/link/image 包不判断后缀。
 
 收编与改名已经完成，全树统一为 eikonal 命名（含 2026-10-25 的 checkout 目录改名）。
 执行顺序（建目录搬文件、改系统名、改包名、
-统一风格、修文档与路径）记录在 git 历史里。仓库工具只剩 [tools/check-style.py](tools/check-style.py)，
-一次性迁移脚本与生成的名字映射表已删除（`git log` 可取回）。
+统一风格、修文档与路径）记录在 git 历史里。一次性迁移脚本与生成的名字映射表
+已删除（`git log` 可取回）；2026-12-07 起仓库不再带检查器。
 
 ## 5. HX1：`eikonal.link` 并入 core（2026-11-27）
 

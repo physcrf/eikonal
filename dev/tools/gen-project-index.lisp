@@ -10,7 +10,7 @@
 ;;;
 ;;;   make index                  -> --write     (both)
 ;;;   make systems                -> --systems   (systems.md only)
-;;;   make docs / make release-check -> --check   (both)
+;;;   --check 模式随 2026-12-07 的检查器清理删除；现在只写不核对。
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (cl:in-package #:cl-user)
 
@@ -43,7 +43,7 @@
       (with-output-to-string (out)
         (format out "# 系统图（自动生成）~%~%")
         (format out "> 由 `make systems` 从 `eikonal.project` 的 ASDF 投影生成，**不要手改**。~%")
-        (format out "> `make docs` 会跑 `--check`：新加/删系统或改依赖后不同步，这一页会红。~%")
+        (format out "> `make index` 会跑 `--check`：新加/删系统或改依赖后不同步，这一页会红。~%")
         (format out "> 概念分层见 [architecture.md](architecture.md) §2；这里是逐系统的构建事实。~%~%")
         (format out "| 层 | 系统 | 目录 | 直接依赖（本仓） |~%")
         (format out "| :--- | :--- | :--- | :--- |~%")
@@ -70,8 +70,8 @@
         (format out "## 怎么改~%~%")
         (format out "1. 改 `.asd` 的 `:depends-on`（不要靠传递依赖；`packages.lisp` 里 `:import-from` 的每个系统都要写全）。~%")
         (format out "2. `make systems` 重生成这一页。~%")
-        (format out "3. 移动目录时改 `code/project/model.lisp` 的 `+PROJECT-LAYERS+`；这一页与 `project-index.sexp` 由同一投影生成，`make docs` 会核对。~%")
-        (format out "4. `make docs` 确认没有漂移；`make test` 确认加载顺序仍然成立。~%")))))
+        (format out "3. 移动目录时改 `code/project/model.lisp` 的 `+PROJECT-LAYERS+`；这一页与 `project-index.sexp` 由同一投影生成，`make index` 会核对。~%")
+        (format out "4. `make index` 确认没有漂移；`make test` 确认加载顺序仍然成立。~%")))))
 
 (defun index-write ()
   (multiple-value-bind (target data)

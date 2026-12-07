@@ -110,9 +110,10 @@ eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
   破坏性改动直接改调用点、六个包同步升版，不保留弃用周期，也不写 shim。清单里的
   `:API-VERSION` 仍保留 —— 它挡的是「包要求比核心新」的误加载，不是兼容承诺。
 - **不为假想的贡献者做流程，也不设门禁。** 不接 CI、不做多平台构建矩阵、不写
-  贡献者指南、不要求「绿灯才能提交」。本地 `make test` / `make smoke` / `make docs`
-  / `make style` / `make systems` 都是**按需探针**：绿不代表可以交付，红也不阻塞
-  提交；它们是工具，不是关卡。见 [no-gates.md](no-gates.md)。
+  贡献者指南、不要求「绿灯才能提交」。本地 `make test` / `make smoke` /
+  `make test-fast` 都是**按需探针**：绿不代表可以交付，红也不阻塞提交；
+  它们是工具，不是关卡。2026-12-07 起文本扫描器（style/docs/error-policy/
+  release-check）已删除。见 [no-gates.md](no-gates.md)。
 - **功能排序按作者自己的工作流。** 没有投票、没有「用户要什么」的需求池；一个能力
   先解决作者当天的问题，再谈通用性。
 - **上游不是维护对象。** `eikonal.clim` / SDL2 绑定按 vendored 依赖处理：锁 commit、
@@ -206,7 +207,7 @@ eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
 | 工具 | `eikonal.project` | ASDF 图 + 文件元数据（文件头/包/顶层定义）的按需查询面；开发工具，不参与运行时分层，第一次查询时才加载 |
 
 逐系统的依赖边（含 `eikonal.editor/*` 子系统与 `eikonal.project`）由 `make systems` 从
-`.asd` 生成：[systems.md](systems.md)。`make docs` 会检查这一页与 `.asd` 一致；
+`.asd` 生成：[systems.md](systems.md)。`make systems` 只重生成、不核对漂移；
 不要在本文手抄系统清单——它是投影，不是真源。
 
 ### 2.2 Document / mode / codec / view

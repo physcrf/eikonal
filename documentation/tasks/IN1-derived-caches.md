@@ -1,0 +1,64 @@
+# IN1 · 派生缓存与坐标收敛：把“记得失效”变成结构（design）
+
+> 状态：**design**（2026-12-07 登记，未开工）。来源：日终评审的架构结论——
+> 数据层最强的两层（document/typesetting）之外，行索引、Markdown 缓存、注解
+> revision、坐标系统各自有一套隐式失效规则，靠注释和“新增写路径要记得清”。
+> 相关：[../document-model.md](../document-model.md)、[DT1-document-property-tests.md](DT1-document-property-tests.md)、
+> [DP1-document-path-edit.md](DP1-document-path-edit.md)、[TX1-transaction-context.md](TX1-transaction-context.md)。
+
+**一句话**：不新增门禁的前提下，让“派生表示”只有一个失效键（`document-edit-epoch`），
+让“位置”只有一个公开坐标（path），其余坐标降格为缓存。
+
+## 0. 现状证据
+
+| # | 问题 | 位置 |
+| :--- | :--- | :--- |
+| 1 | 行索引**不按 revision 失效**，靠 6 个 `:before/:after` 方法手工维护；注释明说“新增写路径必须记得失效” | `code/buffer/storage/text-document.lisp:106-114`、`text-document-edit.lisp:325-390` |
+| 2 | 注解的 revision 语义按后端**相反**：tree 默认递增，text-buffer 覆盖为不递增 | `code/document/notify.lisp:7-11`、`code/buffer/storage/text-buffer-decorations.lisp:41-45` |
+| 3 | Markdown 有 4 份 buffer-local 缓存，全部用 `(string= source cached-source)` 全串比较失效 | `../eikonal.markdown/mode.lisp:13-35`、`tree.lisp:20-27` |
+| 4 | 撤销靠事务快照恢复注解，会丢掉“该事务之后新增的注解”（已文档化的取舍） | `code/document/undo.lisp:11-18` |
+| 5 | 4 套坐标并存（path / flat offset / line-col / root index），`document-position-index` 仍有 ~134 处 | `code/document/protocol-position.lisp`、`code/file-io/tree-document-text.lisp`、`code/buffer/decorations.lisp` |
+| 6 | agent 编辑入口只接受 `(index . offset)` 且只校验根层，无法寻址块内 | `code/gui/clim-esa/editor-edit.lisp:77-92,165-190` |
+
+## 1. 工作项
+
+### IN1.0 行索引改成按 epoch 惰性重建（1 窗）
+
+- 照 `tree-document-text` 的样板：缓存记录 `document-edit-epoch`，查询时发现
+  过期就重建；删掉 6 个手工 `:after` 方法。
+- 验收：`make test` 全绿；在 `swap-node` / 批量插入路径上删掉一个 `:after`
+  不再错行；`check-document-paths` 仍过。
+
+### IN1.1 注解 revision 语义统一（0.5 窗）
+
+- 两个后端对“加注解是否推进 revision”给同一个答案；如果确实需要区分，提供
+  `document-annotations-affect-revision-p` 而不是靠调用方知道后端。
+- 验收：同一操作在 text-buffer 与 tree 上 revision 变化一致；现有缓存检查过。
+
+### IN1.2 Markdown 缓存收敛（1 窗）
+
+- 4 份 buffer-local 缓存收成 1 份派生对象，键是 `(edit-epoch, source-hash)`；
+  去掉每次按键的全串比较。
+- 验收：document/source 两种模式往返一致；大文件打字延迟不回归（`make metrics`
+  或 `check-typing-latency`）。
+
+### IN1.3 坐标收敛（1–2 窗，与 DP1/CM1 协调）
+
+- `editor-edit` 接受 path（或“path 或 `(index . offset)` 二选一”）；块内编辑
+  不再只靠 session 层克隆祖先链。
+- 逐步把 `document-position-index` 的调用点换成 path 查询；每换一批跑一次
+  `check-cursor-motion` 与 `make smoke`。
+- 验收：agent 能在块内做一次插入/删除；`document-position-index` 调用数下降且
+  没有新增反向依赖。
+
+## 2. 不做
+
+- 不重写 document 事务/协议（DP1/TX1 负责）；本线只动派生层与坐标。
+- 不为“纯”而拆所有类；`text-document`/`tree-document` 的存储位置迁移归 DP1.0
+  一起判断。
+- 不新增门禁；检查仍是 `make test` / `dev/probes/`。
+
+## 3. 依赖
+
+IN1.0 独立且收益最快；IN1.1 可与 IN1.0 并行；IN1.2 独立；IN1.3 依赖 DP1.0
+的结论（根路径边界是否改）。

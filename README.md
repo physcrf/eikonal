@@ -144,9 +144,7 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 make test                          # 4 条核心检查 + document/typesetting 纯层套件（约 6s）
 make test-fast                     # 只跑纯层（秒级）
 make smoke                         # 可选：offscreen frame 开/编辑/撤销/存盘
-make docs                          # 可选：文档链接 + 退役术语
-make style                         # 可选：代码风格
-make release-check                 # 发布前自查：release-facts + test + archive（不是门禁）
+make index                         # 可选：重写 documentation/project-index.sexp
 ```
 
 **数据层改动**可以跑 `make test`：一个 SBCL 进程里跑完 `eikonal.document/tests`、

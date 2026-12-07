@@ -1,6 +1,9 @@
 # 验收证据 · 2026-12-07
 
-> 本页记录当前 checkout 上**实际跑过**的命令与数字；不是门禁，也不是发布声明。
+> 历史快照：本页记录 2026-12-07 当天**实际跑过**的命令与数字；不是门禁，也不是
+> 发布声明。同日稍晚，`make docs` / `make style` / `make error-policy` /
+> `make release-check` 与全部文本扫描器已删除（见 [no-gates.md](no-gates.md) §7），
+> 本页的对应命令只作当时的记录。
 > 任务状态见 [tasks/README.md](tasks/README.md)；历史数字以命令输出为准。
 
 ## 已完成的线

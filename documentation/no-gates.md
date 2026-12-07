@@ -38,16 +38,20 @@
 | 红的意思 | 必须修 | 一条信息：修、记账、或删 |
 | 维护方式 | 流程、报告、基线 | 工具 |
 
-本仓的探针：`make test`、`make test-fast`、`make smoke`、`make docs`、`make style`、
-`make systems`、`make index`、`make project-test`、`make error-policy`、
-`dev/probes/`、`dev/repro/`。它们都不阻断提交。
+本仓的探针：`make test`、`make test-fast`、`make smoke`、`make systems`、
+`make index`、`make project-test`、`dev/probes/`、`dev/repro/`。它们都不阻断提交。
+
+2026-12-07 起，风格/文档链接/退役术语/错误策略/发布事实这类**文本扫描器全部删除**
+（连同 `make style` / `make docs` / `make error-policy` / `make release-check`
+目标）。它们曾以“只报告”的名义存在，但结果是假绿、死引用和没人跑的脚本；
+既然不设门禁，就不留这套半自动判决。
 
 ## 3. 不做的事
 
 - 不接 CI；不装 pre-commit hook；不要求「绿灯才能提交」。
 - 不设覆盖率、检查条数、文档条数目标；不把探针结果当交付证据。
-- `make release-check` 是发布前自查清单，不是发布门禁；失败可以由作者显式决定
-  是否发布。
+- 发布前把命令与结果写进 `documentation/verification-<日期>.md`（人工清单，
+  不是门禁；2026-12-07 起没有 `make release-check`）。
 - 不新增门禁；不把探针升级成门禁；不为绿灯放宽断言或删检查。
 - 不写只反映实现的测试来换绿灯。测试是探针、调试工具、可执行文档，不是保证。
 - 不用「`make test` 绿」替代真实使用；不把「测过」说成「用过」。
@@ -86,3 +90,7 @@
 
 - 2026-11-30 GT1：拆掉批处理门禁，只留 4 条核心检查 + 两个纯层套件。
 - 2026-12-03：把「不设门禁」写成显式政策；探针与门禁分开命名。
+- 2026-12-07：删除全部文本扫描器与 `make style/docs/error-policy/manifest-check/
+  release-facts/release-check` 目标；commit-msg 钩子一并移除。留下 `make test` /
+  `make test-fast` / `make smoke` 与 `dev/probes/`。理由：这些检查器在“不设门禁”
+  下没有强制力，却持续产出假绿与死引用；清理比维护便宜。

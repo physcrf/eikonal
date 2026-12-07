@@ -27,7 +27,6 @@ step() {
 step "build (EIKONAL_RUN=0 ./run.sh --no-dev)" \
     env EIKONAL_RUN=0 ./run.sh --no-dev
 step "smoke (make smoke)" make smoke
-step "docs (make docs)" make docs
 step "visuals (make visuals)" make visuals
 
 if command -v fc-match >/dev/null 2>&1; then

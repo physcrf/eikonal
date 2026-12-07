@@ -1,0 +1,63 @@
+# GP1 · GUI 包切分：把 54% 的代码切成三个可命名的边界（design）
+
+> 状态：**design**（2026-12-07 登记，未开工）。来源：日终评审的架构结论——
+> `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
+> 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
+> 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
+> [../no-gates.md](../no-gates.md)。
+
+**一句话**：先做**零行为变更的包切分**（surface / chat UI / platform），
+让编译器替我们挡新泄漏；目录可以暂时不动，系统链不动。
+
+## 0. 现状证据
+
+| 观测 | 数字/位置 |
+| :--- | :--- |
+| `code/gui` 占全仓 Lisp | 52,706 / 97,109 行（54.3%） |
+| 同一包的文件 | 213/218 个文件 `in-package #:eikonal.editor.base` |
+| 目录内的四类职责 | `document-surface*` 5,415 行；`eval*`+`platform*`+`editor-edit*` 8,493 行；聊天 UI 10,438 行；chrome/帮助/包管理其余 |
+| 10 个伪系统 | `code/gui/clim-esa/eikonal.editor.asd` 的 `surface → editing → windows → chat → files → commands → help → runtime → packages → finish`，每层只依赖前一层 |
+| 导出面 | `eikonal.editor.base` 278 个导出，`eikonal.api` 只有 80 个 |
+
+## 1. 工作项
+
+### GP1.0 盘点与边界（0.5 窗，先做）
+
+- 按符号统计三块之间的跨模块调用（谁用谁的 defun/宏/变量），写出“必须显式
+  导入”的清单；确认没有反向依赖（platform 不依赖 chat UI 等）。
+- 产出 `documentation/gui-packages.md`：三个目标包、每个包保留的符号面、
+  暂时留在 `editor.base` 的 chrome/layout/commands。
+- 验收：清单能回答“新代码该 in-package 哪个包”；没有循环。
+
+### GP1.1 切三包（1–2 窗，零行为变更）
+
+- 新建 `eikonal.editor.surface`（document surface、命中、绘制、motion）、
+  `eikonal.editor.chat`（聊天面板/输入框/折叠适配）、
+  `eikonal.editor.platform`（eval/socket/agent 工具/自省）。
+- 用 `:import-from` 把现有跨模块调用显式化；**不改函数体、不改行为**。
+- `eikonal.editor.asd` 的系统链改成按新包依赖，不再靠文件顺序。
+- 验收：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；`make test` 与 `make smoke` 与改动前
+  一致；`in-package` 计数从 213 降到 <60。
+
+### GP1.2 移目录（1 窗，可选）
+
+- 把 `eval*`/`platform*` 移出 `code/gui/clim-esa/` 到 `code/platform/`；
+  文件移动与包切分分开提交，便于 revert。
+- 验收：`make systems` 与 `project-index.sexp` 重生成后无意外差异；启动时间不回归。
+
+### GP1.3 收口 `editor.base`（持续）
+
+- 只留 chrome/layout/命令表/帮助/包 UI；新代码不再往 `editor.base` 加内容，
+  评审时看到就挡回去。
+- 验收：`editor.base` 行数只减不增；新文件都有明确的包归属。
+
+## 2. 不做
+
+- 不重写 GUI、不换 CLIM、不动渲染协议；只切包。
+- 不追求一次切完；GP1.1 之后就算达标，GP1.2/1.3 可以慢慢来。
+- 不新增门禁；包边界靠 `in-package` 与代码评审，不写“禁止引用”脚本。
+
+## 3. 依赖
+
+GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期。
+与 IN1.3 协调：坐标收敛会动 `editor-edit`，与 platform 包同一片。

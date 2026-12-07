@@ -1,7 +1,7 @@
 # 系统图（自动生成）
 
 > 由 `make systems` 从 `eikonal.project` 的 ASDF 投影生成，**不要手改**。
-> `make docs` 会跑 `--check`：新加/删系统或改依赖后不同步，这一页会红。
+> 2026-12-07 起没有 `--check`：改 `.asd` 后手动重生成，不核对漂移。
 > 概念分层见 [architecture.md](architecture.md) §2；这里是逐系统的构建事实。
 
 | 层 | 系统 | 目录 | 直接依赖（本仓） |
@@ -54,5 +54,5 @@
 
 1. 改 `.asd` 的 `:depends-on`（不要靠传递依赖；`packages.lisp` 里 `:import-from` 的每个系统都要写全）。
 2. `make systems` 重生成这一页。
-3. 移动目录时改 `code/project/model.lisp` 的 `+PROJECT-LAYERS+`；这一页与 `project-index.sexp` 由同一投影生成，`make docs` 会核对。
-4. `make docs` 确认没有漂移；`make test` 确认加载顺序仍然成立。
+3. 移动目录时改 `code/project/model.lisp` 的 `+PROJECT-LAYERS+`；这一页与 `project-index.sexp` 由同一投影生成。
+4. `make test` 确认加载顺序仍然成立；这一页与 `.asd` 是否一致靠人工看。

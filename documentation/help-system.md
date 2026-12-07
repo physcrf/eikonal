@@ -249,8 +249,8 @@ schema 版本与「harness 渲染层没有从文本反解析」。当前没有�
     `:pattern` / `:limit`），harness 工具 `lisp-project` 是它的薄封装；
   - 人：`M-x project-describe-file`，迷你缓冲一行显示当前文件的
     system/layer/行数/用途。
-- 快照：`documentation/project-index.sexp` 由 `make index` 用同一份 Lisp 生成，
-  `make docs` / `make release-check` 跑 `--check` 查漂移；快照不写绝对路径，省略
+- 快照：`documentation/project-index.sexp` 由 `make index` 用同一份 Lisp 生成；
+  2026-12-07 起没有 `--check`，漂移靠人工看。快照不写绝对路径，省略
   逐文件层与定义（层可由系统/路径表恢复，定义按需重建）。进程缓存
   `_eikonal-fasl/project-index.sexp` 按 git commit + 文件 mtime/size 失效，不入库。
 - 边界：ASDF `:depends-on` 漏写由 `project-check` 报、不自动修；vendored 树

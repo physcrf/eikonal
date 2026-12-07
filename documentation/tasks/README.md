@@ -46,12 +46,16 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-07 更新）**：`tasks/` 现有九条——D（human-acceptance）、
+**当前队列（2026-12-07 更新）**：`tasks/` 现有二十一条——D（human-acceptance）、
 V（completed，V0–V5）、TM1（completed，界面设置协议）、DO1（completed，
-文档卡片/表格/代码框）、RH1（completed，RH1.0–RH1.4）、CM1（completed，
-光标移动/删除语义收敛，2026-12-07，CM1.1–CM1.6 已落地）、KN1（completed，按键表收敛，
-2026-12-07 登记，K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）、
-GM1（design，阅读版式/选择框/界面细节，2026-12-07 登记）。
+文档卡片/表格/代码框）、RH1（completed，RH1.0–RH1.4）、RH2（design，harness 的
+Lisp 原生加固，2026-12-07 登记）、CM1（completed，光标移动/删除语义收敛，
+2026-12-07，CM1.1–CM1.6 已落地）、KN1（completed，按键表收敛，2026-12-07 登记，
+K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）、GM1（design，
+阅读版式/选择框/界面细节，2026-12-07 登记）。本轮另登记六条：DP1（design，
+document 写路径：嵌套注解/跨块 fragment）、TX1（design，事务上下文与线程归属）、
+DT1（design，document 代数的 property tests）、ER2（design，模型层条件与 restart）、
+TR1（design，工作台端到端轨迹）、RF1（design，2026-12-07 复核修复：回归/证据/元数据）。
 A/K/L/N/O/Q/R/S/T/U 已全部归档
 （[batch3](../archive/2026-12-archive-batch3.tar.gz)）；B/C/E/F/G/H/I 在
 [batch2](../archive/2026-12-archive-batch2.tar.gz)。D 见
@@ -65,13 +69,30 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | :--- | :--- | :--- | :--- |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | human-acceptance（D1–D10 代码项完成；窗口清单移交人工） | P1 |
 | V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | completed（V0–V5；不设门禁） | P0 |
+| RF1 2026-12-07 复核修复：回归、证据与元数据 | [RF1-regression-fixes.md](RF1-regression-fixes.md) | design（未开工） | P0 |
 | TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | completed（TM1.1–TM1.5） | P1 |
 | DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | completed（DO1.1–1.5） | P1 |
 | RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | completed（RH1.0–RH1.4） | P0 |
+| RH2 harness 的 Lisp 原生加固：回合恢复/场景评测/image 事实源 | [RH2-lisp-native.md](RH2-lisp-native.md) | design（未开工） | P0 |
 | CM1 光标移动/删除语义收敛 | [CM1-caret-motion.md](CM1-caret-motion.md) | completed（CM1.1–CM1.6） | P1 |
 | KN1 按键表收敛：一个规范事件/一张名字表/一个描述函数 | [KN1-gesture-names.md](KN1-gesture-names.md) | completed（K0–K4） | P1 |
 | PF1 `.eikon` 页格式：导言 + definitions + pagedata，无前缀命名空间 | [PF1-page-preamble.md](PF1-page-preamble.md) | completed（PF1.0–PF1.6） | P0 |
 | GM1 阅读版式、聊天选择框与界面细节（不含 tab / HiDPI） | [GM1-gui-modernization.md](GM1-gui-modernization.md) | design（未开工） | P1 |
+| DP1 document 写路径：嵌套注解 / 跨块 fragment | [DP1-document-path-edit.md](DP1-document-path-edit.md) | design（未开工；DP1.0 先复核 D3） | P0 |
+| TX1 事务上下文：一个值 + 线程归属 | [TX1-transaction-context.md](TX1-transaction-context.md) | design（未开工） | P0 |
+| DT1 document 代数的 property tests | [DT1-document-property-tests.md](DT1-document-property-tests.md) | design（未开工） | P1 |
+| ER2 模型层条件与 restart | [ER2-error-restarts.md](ER2-error-restarts.md) | design（未开工） | P1 |
+| TR1 工作台端到端轨迹 | [TR1-workbench-traces.md](TR1-workbench-traces.md) | design（未开工） | P2 |
+| CK1 检查器清理：不留“只报告”的假绿 | [CK1-checker-cleanup.md](CK1-checker-cleanup.md) | completed（2026-12-07） | P0 |
+| PK1 打包与发布演练：让 1.0.0 真的能装 | [PK1-packaging-release.md](PK1-packaging-release.md) | design（未开工） | P1 |
+| PS1 持久化与冒烟探针：chat store / autosave / smoke | [PS1-persistence-smoke.md](PS1-persistence-smoke.md) | design（未开工） | P1 |
+| IN1 派生缓存与坐标收敛 | [IN1-derived-caches.md](IN1-derived-caches.md) | design（未开工） | P1 |
+| GP1 GUI 包切分：surface / chat / platform 三个包 | [GP1-gui-packages.md](GP1-gui-packages.md) | design（未开工） | P2 |
+
+2026-12-07 检查器清理（CK1）后，旧任务文件里出现的 `make docs` / `make style`
+/ `make error-policy` / `make manifest-check` / `make release-check` 都是**当时的
+记录**；这些命令与脚本已删除，不要照跑。当前只保留 `make test` / `make test-fast`
+/ `make smoke` 与 `dev/probes/`（见 [../no-gates.md](../no-gates.md) §7）。
 
 V 是 2026-12-07 三方联合评审转出的工程线，同 Q/R/S/T/U 不改 roadmap；只登记、
 未开工，建议先开 V0，只做按需探针、不设门禁。
@@ -80,6 +101,16 @@ RH1 是 harness 侧重规划（2026-12-07 登记，前提是不再追随上游�
 [`eikonal.harness`](../../../eikonal.harness/)，eikonal 侧只动 `code/chat/harness/`
 的 API 迁移；不改 [roadmap.md](../roadmap.md)。建议先开 RH1.0（冻结与评测骨架），
 它不先做，后面的行数/API/上下文都无法证伪。
+
+RH2 是 RH1 的后续，只做“已存在的 Lisp 原语接线”，不重写：①把
+`native/tools/src/recovery.lisp` 的 restart 接到 `run-turn` 的 `handler-bind`，
+让重试/继续/中止/回滚在端到端可用，dev image 能进 debugger；②用 `define-scenario`
+把 40 条 prompt 评测换成 20 条确定性场景（`:allow` 真正执行、注入审批/取消/崩溃/
+provider 故障），真实模型评测降级为 field test；③用 image/ASDF/`sb-introspect`
+生成系统数、API、审批表，替换会漂移的手写数字与 Python 正则；④`ftype`/包锁收窄
+API，`test core` 隔离套件，最后清理 41 个 test-only 目录与 v0 codec。**不为 Lisp
+而 Lisp**：宏只出现在定义面，MOP 只读不改，不新增门禁。建议先开 RH2.0（定标），
+再并行 RH2.1/RH2.3/RH2.5；RH2.2 依赖 RH2.1 的策略。
 
 CM1 是作者 2026-12-07「退格依然不行…光标的移动逻辑也应该统一」转出的收敛线：
 界面的键位已经统一（都走 document），没统一的是**位置表示 / 移动单位 / 删除范围**
@@ -115,6 +146,23 @@ QuestionComposer 的解剖重做视觉（卡片、选项 pill、序号徽标、�
 （HiDPI 的审计与方案留在 [../hidpi.md](../hidpi.md)，作为未来独立线）。侧栏降为可选、
 默认不做。建议先开 GM1.1（prose 字体与行距，1 窗，可用 `repro-shot` 出前后图），再开
 GM1.2（选择框）。不改 [roadmap.md](../roadmap.md)。
+
+**2026-12-07 Lisp 视角复审转出五条**（DP1/TX1/DT1/ER2/TR1，均 design、未开工；
+不改 [roadmap.md](../roadmap.md)）：DP1 先做 DP1.0 决策复核，回答「D3
+（2026-12-03）的根路径边界是否要改」——**不假设 D3 是错的**，复核结论为
+「不需要」就以「维持 D3 + 删掉半实现」关闭；TX1 与 DT1 可以并行（TX1.1 是结构体
+改造，DT1.1 是生成器 + L1–L4）；ER2 与 TR1 独立，ER2 的线程条件与 TX1.3 同窗。
+建议顺序：**DP1.0（0.5 窗，先定方向）→ TX1.1 + DT1.1（并行）→
+DP1.1/DP1.2（若 DP1.0 为「是」）→ TX1.3/ER2.3 → ER2.1/ER2.2 → TR1.1**。
+五条都只做按需探针、不设门禁；P2 的 `package` 改名与 annotation 投影缓存
+**未立项**，等这五条有结论再单独登记。
+
+RF1 是同一天**日终复核**转出的修复线（design，未开工，P0）：只修已经发生的回归、
+失真的证据和会误导判断的元数据——扁平 `:table` 排版崩溃、`C-S-M` 匹配与 clim 套件红、
+V0 的 `document-p` 未接线、7 个孤儿测试系统与 sandbox 证据、`usage-report` 解析、
+manifest/pin 元数据、PF1 边角与 CM1↔DP1 边界。它**不重做设计**：结构性结论仍归
+DP1/RH2/DT1/ER2/TR1；建议先开 **RF1.0（P0 回归）** 与 **RF1.1（V0 证据）**，
+再并行 RF1.2/RF1.3，元数据收口放 RF1.4。全部按需探针，不新增门禁。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；

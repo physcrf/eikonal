@@ -87,8 +87,6 @@ make metrics-compare            # 可选：与 baseline 比，>10% 回归非零�
 make profile FORM='(…)'         # 可选：sb-sprof
 make cover                      # 可选：sb-cover HTML
 make snap-diff BEFORE=… AFTER=… # 可选：截图像素 diff
-make docs                       # 可选：文档链接 + 退役术语
-make style                      # 可选：代码风格
 ```
 
 `make test` 只有几秒，直接跑即可；**长任务（构建、批量重编译）后台跑 + 落日志文件**，
@@ -342,14 +340,14 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 | 4 | 多会话同时改仓库时，构建/重编译不要抢同一个 `_eikonal-fasl/` | fasl 互相覆盖，load 到半成品 |
 | 5 | 多窗口并行构建时各自设 `EIKONAL_FASL_DIR` | 抢同一个 `_eikonal-fasl/`，fasl 互相覆盖 |
 | 6 | 改大文件前先看能不能拆（旧的文件大小棘轮已随 GT1 删除，判断靠 review） | 文件继续长，没人再敢拆 |
-| 7 | 一个文件里的注释语言要统一（`check-style.py` 结构类现在计入退出码） | 结构类欠账回潮，`--tracked` 一夜变红 |
+| 7 | 一个文件里的注释语言要统一（人工核对，2026-12-07 起没有风格扫描器） | 结构类欠账回潮，后来的人读不懂文件 |
 | 8 | 新增可安装包必须带 `eikonal-package.sexp` 和 `:api-version` | package-index 与实际清单对不上；包也可能装不上 |
 | 9 | `eikonal.api` 的共享面只增不删；单包私有面在 `internal`，不承诺 | 两个包共用一个 internal 时审计会红；真删导出先确认没有第二个使用者 |
 | 10 | 新导出的符号必须进 `code/api/surface.lisp` 的分层表 | `make test` 的 api-surface 检查红，而且导出面会悄悄变宽 |
 | 11 | 加 `ignore-errors` 先想清楚能不能不吞 | 吞掉的错误没人再看得到；真要吞就在提交信息写理由 |
 | 12 | 改纯层（`eikonal.document` / `eikonal.typesetting`）先跑 `make test-fast` 或 `make test` | 等到真窗口才发现，反馈从 2 秒变几分钟 |
-| 13 | 承重提交在信息里写 `Invariant:` / `Verified:` 两行，按 `dev/review-invariants.md` 过一遍 | `make hooks` 装的 commit-msg 会当场拒绝 |
-| 14 | 同名的宏与函数/泛型不能共存；`defvar`/`defparameter` 不能重复定义（`tools/check-name-collisions.py`） | 后加载的定义会覆盖先前的；2026-11-11 的 `platform-query` 事故与 `+package-manifest-name+` 重复 |
+| 13 | 承重提交在信息里写 `Invariant:` / `Verified:` 两行，按 `dev/review-invariants.md` 过一遍 | 三个月后没人能判断这次改动防的是什么（没有提交钩子） |
+| 14 | 同名的宏与函数/泛型不能共存；`defvar`/`defparameter` 不能重复定义（人工核对） | 后加载的定义会覆盖先前的；2026-11-11 的 `platform-query` 事故与 `+package-manifest-name+` 重复 |
 | 11 | 审计里的随机要用固定 seed，不用 `*random-state*` 默认态 | flake 无法复现，最后只能 skip —— 等于没写 |
 | 12 | 时序/帧测试用 `wait-until` 轮询，不 sleep 固定时长 | 慢机器上偶发红，快机器上装死 |
 | 13 | 离屏探针自己设 `SDL_VIDEODRIVER=offscreen` | 无 DISPLAY 的机器上探针直接红，跟被测代码无关 |
@@ -357,7 +355,7 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 | 15 | 打开着的 document 事务里不许撤销 | `document-undo` 直接报错：撤销会破坏正在记录的历史 |
 | 16 | 在别的 document 事务开着时改派生文档，必须 `call-with-document-transaction-suspended` | 触发「事务不能跨 document 嵌套」，字留在输入框、屏幕没反应（2026-11-01） |
 | 17 | 文档里的数字不再自动校验；API/包版本以 `surface.lisp` / `eikonal-package.sexp` 为准 | 数字悄悄过期，读到的人按错的数做判断 |
-| 18 | 文档里的相对链接与 `./dev/...` / `make ...` 必须存在（手动 `make docs`） | 新窗口照文档跑第一条命令就断在那里 |
+| 18 | 文档里的相对链接与 `./dev/...` / `make ...` 必须存在（人工核对） | 新窗口照文档跑第一条命令就断在那里 |
 | 19 | 提交只 `git add` 自己改的文件，禁止 `git add -A` | 把别人的半成品一起提交，回滚时牵连一片 |
 | 20 | 修 bug 前先在 `dev/repro/` 写一个能红的复现脚本（或给 `dev/checks/` 加断言） | 回归没人拦，同一个坑踩第二次 |
 
@@ -394,15 +392,11 @@ sbcl --non-interactive --load dev/checks/check-document-model.lisp   # 单跑一
 GT1（2026-11-30）拆除；其余 67 个审计已删除（git 历史保留），
 手动工具在 `dev/probes/`。
 
-### 编译器 warning 检查（手动，可选）
+### 编译器 warning
 
-```sh
-make warnings          # 强制重编译 eikonal 自己的系统，按类型汇总
-make warnings-update   # 重写 dev/compiler-warnings.sexp
-```
-
-`make test` 不跑它：强制重编译 GUI 要几分钟。它只用于人工查看当前
-warning，不维护“只降不升”的基线。
+2026-12-07 起 warning 基线工具（`make warnings` / `dev/compiler-warnings.lisp`）
+随其他扫描器一并删除。编译时自己的 warning 仍由 `run.lisp` 汇总打印
+（`BUILD-WARNINGS: N own compile`），按需看输出即可。
 
 正常 `EIKONAL_RUN=0 ./run.sh` 的末尾也会打印 `BUILD-WARNINGS: N own compile`；
 N 非 0 时 `_eikonal-fasl/build-warnings.sexp` 有按类型/源文件的明细。Quicklisp 的

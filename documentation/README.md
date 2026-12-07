@@ -18,7 +18,8 @@
 > 
 > **事实来源**：2026-11-23 起不再用 `check-doc-facts` 把计数/版本手抄进文档并对账；
 > 易变事实（工具数 / API / 检查数 / 导出）以源码与按需探针的输出为准。
-> 文档的「最后核对」是这一页的编辑日。手动跑 `make docs` 只检查链接与退役术语；
+> 文档的「最后核对」是这一页的编辑日。2026-12-07 起没有文档检查器
+> （`make docs` 已删除）；链接与退役术语靠人工核对。
 > 易变的运行计数（连续绿天数、单次检查数）不写死，写“以探针输出为准”。
 > 本仓不设门禁，验证口径见 [`no-gates.md`](no-gates.md)。
 > 0.2.0 与 0.3.x 的已完计划（T8、0.2.0 规划、迁移后缺口队列、LF1/ED1/EC1）统一在归档。
@@ -94,24 +95,50 @@
 
 当前没有开工的窗口。A/K/L/N/O/Q/R/S/T/U 已完成并归档（2026-12-07，
 [2026-12-archive-batch3.tar.gz](archive/2026-12-archive-batch3.tar.gz)）；归档后
-`tasks/` 里有九条：D（human-acceptance）、V（completed，V0–V5）、TM1（completed，
+`tasks/` 里有二十一条：D（human-acceptance）、V（completed，V0–V5）、TM1（completed，
 界面设置协议）、DO1（completed，文档卡片/表格/代码框）、RH1（completed，
-RH1.0–RH1.4）、CM1（completed，CM1.1–CM1.6）、KN1（completed，K0–K4）、
-PF1（completed，`.eikon` 页格式）与 GM1（design，未开工）。分别见
+RH1.0–RH1.4）、RH2（design，harness 的 Lisp 原生加固，未开工）、CM1（completed，
+CM1.1–CM1.6）、KN1（completed，K0–K4）、
+PF1（completed，`.eikon` 页格式）、GM1（design，未开工）、DP1（design，未开工）、
+TX1（design，未开工）、DT1（design，未开工）、ER2（design，未开工）、
+TR1（design，未开工）、CK1（completed，检查器清理）、PK1（design，打包与发布）、
+PS1（design，持久化与冒烟）、IN1（design，派生缓存）、GP1（design，GUI 包切分）。
+分别见
 [tasks/D-editor-correctness.md](tasks/D-editor-correctness.md)、
 [tasks/V-review-followup.md](tasks/V-review-followup.md)、
 [tasks/TM1-theme-settings.md](tasks/TM1-theme-settings.md)、
 [tasks/DO1-document-cards.md](tasks/DO1-document-cards.md)、
 [tasks/RH1-harness-replan.md](tasks/RH1-harness-replan.md)、
+[tasks/RH2-lisp-native.md](tasks/RH2-lisp-native.md)、
 [tasks/CM1-caret-motion.md](tasks/CM1-caret-motion.md)、
 [tasks/KN1-gesture-names.md](tasks/KN1-gesture-names.md)、
 [tasks/PF1-page-preamble.md](tasks/PF1-page-preamble.md)、
-[tasks/GM1-gui-modernization.md](tasks/GM1-gui-modernization.md)。B/C/E/F/G/H/I 已在
+[tasks/GM1-gui-modernization.md](tasks/GM1-gui-modernization.md)、
+[tasks/DP1-document-path-edit.md](tasks/DP1-document-path-edit.md)、
+[tasks/TX1-transaction-context.md](tasks/TX1-transaction-context.md)、
+[tasks/DT1-document-property-tests.md](tasks/DT1-document-property-tests.md)、
+[tasks/ER2-error-restarts.md](tasks/ER2-error-restarts.md)、
+[tasks/TR1-workbench-traces.md](tasks/TR1-workbench-traces.md)、
+[tasks/RF1-regression-fixes.md](tasks/RF1-regression-fixes.md)、
+[tasks/CK1-checker-cleanup.md](tasks/CK1-checker-cleanup.md)、
+[tasks/PK1-packaging-release.md](tasks/PK1-packaging-release.md)、
+[tasks/PS1-persistence-smoke.md](tasks/PS1-persistence-smoke.md)、
+[tasks/IN1-derived-caches.md](tasks/IN1-derived-caches.md)、
+[tasks/GP1-gui-packages.md](tasks/GP1-gui-packages.md)。B/C/E/F/G/H/I 已在
 2026-12-04 归档（[batch2](archive/2026-12-archive-batch2.tar.gz)），路线图本身见
 [roadmap.md](roadmap.md)。V 是 2026-12-07 新登记的三方评审落地线，建议先开 V0；
 V 不设门禁（[no-gates.md](no-gates.md) 不变）。RH1 主仓是
 [`eikonal.harness/`](../../eikonal.harness/)，eikonal 侧只动 `code/chat/harness/`
-的 API 迁移，建议先开 RH1.0（冻结与评测骨架）。KN1 的 K0（数字键字符 + `S-` 前缀 +
+的 API 迁移，建议先开 RH1.0（冻结与评测骨架）。RH2 是 RH1 的后续：把已有的
+condition/restart 接到 `run-turn`、用 `define-scenario` 替代 prompt 评测、用
+image/ASDF/内省生成数字与 API 表，并收窄 API、隔离套件；不为 Lisp 而 Lisp，
+不新增门禁，建议先开 RH2.0（定标）。DP1/TX1/DT1/ER2/TR1 是 2026-12-07 Lisp 视角
+复审转出的五条结构/测试线（均 design、未开工）：DP1 先做 DP1.0 复核 D3 的根路径
+边界，TX1/DT1 可并行，ER2/TR1 独立；建议顺序见
+[tasks/README.md](tasks/README.md) §1。同日还有 RF1（日终复核转出的修复线，P0）：
+先修扁平表、`C-S-M`/clim、V0 `document-p` 与跨仓套件，再收口孤儿测试、
+`usage-report` 解析与 manifest/pin 元数据；不重做设计，结构性结论仍归 DP1/RH2。
+KN1 的 K0（数字键字符 + `S-` 前缀 +
 修饰键序）已落地未提交，K1 起才动结构，且跨 `eikonal.clim` 仓，提交与 pin 见该文 §4。
 SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
 
@@ -231,5 +258,5 @@ B5 supervisor 审计（打包）、E4 系统合并审计与 H2–H4 决策记录
   其他文档不复制「143/143」「N 项检查」这类易变数字，写「以 `make test` 输出为准」。
 - **归档只读**：`archive/`、`history/`、`releases/`、`tasks/` 的每份 `.md` 必须进各自
   `README.md`；主索引只给入口。归档文档不改写，事实修正写回当前文档。
-- **自动检查**：`make docs` 只校验链接与退役术语；状态头、索引覆盖、API/包/审计计数
-  需手工维护（`check-doc-facts` 已退役）。新增或改名文档时先跑它，再按本页规则补索引。
+- **人工核对**：状态头、索引覆盖、链接、退役术语、API/包/审计计数都要手工维护；
+  2026-12-07 起连 `make docs` 也已删除。新增或改名文档时按本页规则补索引。

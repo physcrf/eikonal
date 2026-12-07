@@ -13,6 +13,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **检查器清理（2026-12-07）**：删除全部文本扫描器（style / docs / retired-terms / page-dialect / name-collisions / internal-references / error-policy / release-facts）与 commit-msg 钩子、12 个 make 目标（`style`/`docs`/`error-policy`/`manifest-check`/`project-index-check`/`release-facts`/`release-check`/`warnings*`/`collisions`/`internals`/`hooks`）以及 7 个同级包的 `docs:` 目标；保留 `make test` / `test-fast` / `smoke` 与 `dev/probes/`。规则回到 AGENTS/STYLE 的人工核对，新增 [CK1](documentation/tasks/CK1-checker-cleanup.md)。
 - **GM1.3 表面层级（2026-12-07）**：新增 `surface-0/1/2`、`border-subtle`、
   `accent`、`overlay-shadow`；状态栏/补全浮层/代码块/选择框改用同一套表面与细边；
   选择框加 3px 伪阴影。`make smoke` 5/5、`make test` 382/0；11 个视觉基线更新。

@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-fast smoke startup-budget stop-paths api-counts manifest manifest-check unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages style docs systems index project-index-check project-test error-policy warnings warnings-update collisions internals hooks clean archive release-check release-facts typesetting-test repro repro-all agent-eval headless-image-tools core font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
+.PHONY: chrome-icons test test-fast smoke startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -162,9 +162,6 @@ thread-sites:
 # E1：聚合 manifest（系统/文件/文档/API/六包）；--check 忽略时间与 commit。
 manifest:
 	python3 tools/gen-manifest.py
-	python3 tools/check-doc-links.py
-manifest-check:
-	python3 tools/gen-manifest.py --check
 
 # E7：无依赖系统报告（只报告，不删）。
 unused-systems:
@@ -222,7 +219,6 @@ context-providers:
 
 api-counts:
 	sbcl --non-interactive --disable-debugger --load dev/tools/dump-api-counts.lisp
-	python3 tools/check-doc-links.py
 
 # G3：真实语料 smoke（headless）：20 个 knowledge .eikon + 六个包各一页。
 # 不是门禁：真实文件能过页面/模式读取、没变成 placeholder。
@@ -252,24 +248,12 @@ smex-test:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/probes/check-smex-provider.lisp
 
-# 文档链接/退役术语 + 两张树页（可选，手动；只报告不阻断日常）。
-# systems.md 与 project-index.sexp 都由 eikonal.project 投影，检查走同一个
-# Lisp 工具；Python 只做链接/术语这类文本检查。
-docs:
-	python3 tools/check-doc-links.py
-	python3 tools/check-retired-terms.py
-	$(MAKE) project-index-check
-
-# PJ1：树页（ASDF 图 + 文件头/包/顶层定义）。write/check 走同一份
-# eikonal.project 代码，不用 Python 正则解析 .asd。快照只读，不进运行时依赖。
-# --write 同时写 project-index.sexp 与 systems.md；--check 两个都核对。
+# PJ1：树页（ASDF 图 + 文件头/包/顶层定义）。写入走 eikonal.project，
+# 不用 Python 正则解析 .asd。快照只读，不进运行时依赖。
+# --write 同时写 project-index.sexp 与 systems.md；没有 --check（不设门禁）。
 index:
 	sbcl --non-interactive --disable-debugger \
 		--load dev/tools/gen-project-index.lisp -- --write
-
-project-index-check:
-	sbcl --non-interactive --disable-debugger \
-		--load dev/tools/gen-project-index.lisp -- --check
 
 # 纯层断言（解析/路径/层/截断 + 本 checkout 的抽查），不是日常门禁。
 project-test:
@@ -278,41 +262,11 @@ project-test:
 		--eval '(asdf:load-system "eikonal.project")' \
 		--eval '(asdf:test-system "eikonal.project")'
 
-# 只重生成 documentation/systems.md（make docs 会检查漂移）；数据来自
-# eikonal.project 的 ASDF 投影。
+# 只重生成 documentation/systems.md；数据来自 eikonal.project 的
+# ASDF 投影。手动刷新，不核对漂移。
 systems:
 	sbcl --non-interactive --disable-debugger \
 		--load dev/tools/gen-project-index.lisp -- --systems
-
-# 错误策略棘轮：模型层不许 with-noted-errors；GUI 计数只减不增。
-error-policy:
-	python3 tools/check-error-policy.py
-
-# 代码风格（可选，手动）。
-style:
-	python3 tools/check-style.py --tracked
-
-# 宏/函数同名检查（0 对是正常；命中就是加载顺序覆盖事故）。
-collisions:
-	python3 tools/check-name-collisions.py
-
-# 下划线内部符号引用盘点（手动）。
-internals:
-	python3 tools/check-internal-references.py
-
-# 编译器 warning 采集（手动；强制重编译编辑器，几分钟）。
-# 输出与 dev/compiler-warnings.sexp 比较；需要时再跑 warnings-update。
-warnings:
-	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
-		--load dev/tools/compiler-warnings.lisp
-
-warnings-update:
-	SDL_VIDEODRIVER=offscreen EIKONAL_WARNINGS_UPDATE=1 sbcl --non-interactive --disable-debugger \
-		--load dev/tools/compiler-warnings.lisp
-
-# 装 git 钩子（commit-msg）：承重提交缺 Invariant/Verified 时在写提交那一刻拒绝。
-hooks:
-	./dev/install-hooks.sh
 
 # ASDF users can also run: (asdf:test-system "eikonal.typesetting").
 typesetting-test:
@@ -324,13 +278,6 @@ typesetting-test:
 # throwaway Quicklisp prefix (dev/build-package-archive.sh).
 archive:
 	./dev/build-package-archive.sh
-
-# 发布前的事实核对（Q1-D4）：版本/tag/CHANGELOG/发布说明/API/包清单/文档链接/验证记录。
-release-facts:
-	python3 tools/check-release-facts.py --verbose
-
-# Everything a release needs, in the order the docs quote them.
-release-check: release-facts test error-policy archive project-index-check
 
 clean:
 	rm -rf _eikonal-fasl/user-cache

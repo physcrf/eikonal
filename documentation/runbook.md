@@ -97,8 +97,7 @@ make api-counts      # API 数字生成物
 | `CORE-UNSAFE ... exit 2` | 预期：core 不能开窗（F2） |
 | 开窗黑屏/无 SDL | 装 SDL2；`SDL_VIDEODRIVER=offscreen make smoke` 可先验证非窗口部分 |
 | `document-too-large` / `too-complex` | 文件超过打开上限；用 `:source` 预览或拆分 |
-| 提交被拒 `Invariant:`/`Verified:` | 本仓 commit hook 要求两条 trailer |
-| `项目索引漂移` | `make index` 后重跑 `make docs` |
+| 项目索引/系统图与 `.asd` 不一致 | `make index` / `make systems` 手动重生成（没有检查器） |
 | 测试慢/RED | 看 `documentation/no-gates.md`：检查是证据，不是门禁；先跑 `make test-fast` |
 
 ## 7. 升级与回滚

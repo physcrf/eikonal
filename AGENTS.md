@@ -5,10 +5,9 @@
 
 ## 0. 设计口径（改模型/文档前先对齐）
 
-- 删部件、改存储或换 API 时，把旧术语加进 `tools/check-retired-terms.py` 的
-  `RETIRED` 表：正文和 `code/` 注释里，旧名字必须带「已删/不再/旧/历史」这类
-  退役标记，否则 `make docs` 红（它只是可选手动检查，不进 `make test`）。归档、
-  `CHANGELOG.md`、`MIGRATION.md` 不查（历史记录）。
+- 删部件、改存储或换 API 时，在文档/注释里给旧名字加「已删/不再/旧/历史」这类
+  退役标记（人工核对；2026-12-07 起没有退役术语扫描器）。归档、`CHANGELOG.md`、
+  `MIGRATION.md` 不查（历史记录）。
 
 - `.md` / `.eikon` 是**同一套 document 模型**的两种 mode/codec，不是两套模型；
   块是一等节点、格式只是序列化、块内位置是路径。
@@ -20,10 +19,15 @@
 
 ## 0.1 验证口径：不要门禁（2026-12-03）
 
-**本仓不设门禁。** 不接 CI、不装 pre-commit、不要求「绿灯才能提交」；
-`make test` / `make smoke` / `make docs` / `make style` / `make systems` 都是
-**按需探针**，不是关卡。探针绿只说明「已知数据不变量没坏」，不说明功能对；
-红是信息，不是判决。验收靠活窗口真实使用与可逆/可见/半径。
+**本仓不设门禁。** 不接 CI、不装提交钩子、不要求「绿灯才能提交」；
+`make test` / `make smoke` / `make test-fast` 都是**按需探针**，不是关卡。
+探针绿只说明「已知数据不变量没坏」，不说明功能对；红是信息，不是判决。
+验收靠活窗口真实使用与可逆/可见/半径。
+
+2026-12-07：风格/文档/错误策略/发布事实等**文本扫描器已全部删除**（连同
+`make style` / `make docs` / `make error-policy` / `make release-check` 目标）。
+留下的自动入口只有 `make test`（4 条数据不变量 + 两个纯层套件）、
+`make test-fast`、`make smoke`，以及 `dev/probes/` 的一次性探针。
 
 - 改完先在 `./run.sh` 里用一次；数据层改动再按需跑 `make test`。
 - 提交信息写实际动作（编译/加载/窗口试用/未跑），不能只写「make test 绿」。
@@ -37,10 +41,10 @@
   开窗，不要跳过规划直接改代码。冻结期定的「先修破的、再修慢的、再修丑的」仍是默认
   排序（`documentation/roadmap.md` §1/§4）。
 - **消费者扫描**（格式/API/页面方言变更后做，不是门禁；也不是提交关卡）：
-  - 页面方言：`python3 tools/check-page-dialect.py`（目标是 0 处旧页面调用）；
-  - 跨仓文档与命令：`python3 tools/check-doc-links.py --root ..`；
-  - 旧符号：`grep -rn '<旧名>' ../eikonal.*`，命中分「语料 / 生成器 / 测试 /
-    文档」处理；语料用 `python3 tools/migrate-page-dialect.py --root <checkout> --write`；
+  - 页面方言/旧符号：`grep -rn '<旧名>' ../eikonal.*`，命中分「语料 / 生成器 /
+    测试 / 文档」处理；语料用
+    `python3 tools/migrate-page-dialect.py --root <checkout> --write`；
+  - 文档里的相对链接与 `make <目标>`：人工过一遍（没有链接检查器）；
   - 变更写进 `CHANGELOG.md` / `MIGRATION.md`，消费者清单同步到本节。
 - **归档引用**：任务文件归档进 `documentation/archive/<batch>.tar.gz` 后，当前文档与
   代码注释里的旧 `tasks/...md` 路径要同步改指包（包内文件名带日期前缀）；历史记录
@@ -142,13 +146,12 @@
   （每条都能独立跑，失败同样非零退出）。
 - `asdf:test-system "eikonal.test"` 跑同一套；`asdf:test-system "eikonal.editor"`
   只跑 4 条检查（editor 已在镜像里）。
-- 手动/可选：`make smoke`、`make style`、`make docs`、`make systems`、
-  `make index`、`make project-test`、`make error-policy`、`dev/probes/`。这些不阻断。
-- 改系统名/`:depends-on` 后跑 `make systems`；`make docs` 会检查
-  `documentation/systems.md` 与 `.asd` 是否一致。改 `.asd`、系统边界或文件头后
-  再跑 `make index`（`make docs` 的 `--check` 会指出漂移的文件）；`make
-  project-test` 跑 `eikonal.project` 纯层断言。改错误捕获策略后跑
-  `make error-policy`（模型层禁止 `with-noted-errors`，GUI 只减不增）。
+- 手动/可选：`make smoke`、`make systems`、`make index`、`make project-test`、
+  `dev/probes/`。这些不阻断。
+- 改系统名/`:depends-on` 后跑 `make systems` 重生成 `documentation/systems.md`；
+  改 `.asd`、系统边界或文件头后再跑 `make index` 重生成 `project-index.sexp`。
+  两者都只写、不核对漂移（2026-12-07 起没有对应检查器）。
+  `make project-test` 跑 `eikonal.project` 纯层断言。
 - 断言不替代真窗口：改 UI/输入/版面之后，按「开发环路」在活镜像里试，或跑
   `make smoke`；`make test` 只回答「数据会不会坏 / 契约会不会断」。
 - 汇报要写实际动作与数字（编译/加载/窗口试用/探针结果/未跑）；没跑就直说。

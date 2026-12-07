@@ -239,7 +239,7 @@ would reach (and the existing cursor probe uses the same entry)."
 
 ;;; S1: show swallowed errors that nobody classified as :optional.
 ;;;
-;;; The inventory is by file (see dev/tools/classify-error-sites.py); the runtime
+;;; The inventory is by file (generator and ledger were deleted 2026-12-07); the runtime
 ;;; context names a file, so a site whose file is marked optional stays quiet
 ;;; and everything else is printed for the author to look at.  This is a report,
 ;;; not a failure: the trace exit code does not change.

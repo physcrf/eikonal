@@ -91,7 +91,7 @@ D（human-acceptance）；V 是另开的评审落地线，见
 
 | 线 | 状态 | 证据/入口 |
 | :--- | :--- | :--- |
-| A 页面/语料 | done（A1–A8；2026-12-07 归档） | [A](archive/2026-12-archive-batch3.tar.gz)；`eikonal.knowledge` 888 页已迁移，`check-page-dialect.py` 0 处旧调用 |
+| A 页面/语料 | done（A1–A8；2026-12-07 归档） | [A](archive/2026-12-archive-batch3.tar.gz)；`eikonal.knowledge` 888 页已迁移，旧方言 0 处（当时的扫描器已删） |
 | B 安全/控制 | done（B1–B10；2026-12-04 归档） | [B](archive/2026-12-archive-batch2.tar.gz)；流式 HTTP 可取消（关流+回收 reader）、全局 Stop、默认 10min、不可信标记、error inbox、仪表盘 |
 | C harness 收口 | done（C1–C7；C1/C5 决策收口；2026-12-04 归档） | [C](archive/2026-12-archive-batch2.tar.gz)；166/166、25,643 项、6,620 `getf` |
 | D 编辑器债 | human-acceptance（D4/D5 与窗口清单移交人工） | [D](tasks/D-editor-correctness.md)；200k 行 3.90ms/字符基准、最优断行 32.9s→15ms、模型错误统一 |

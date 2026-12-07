@@ -8,7 +8,7 @@
 > 解除，新功能/包/系统按 tasks 队列开窗。
 > 2026-12-01：条件/系统图收口——`eikonal.core` → `eikonal.conditions`（系统图
 > 最底层），`with-noted-errors` 从 `typesetting.clim` 下沉，`redisplay-frame-pane`
-> 成为 L2 错误边界；`make error-policy` 棘轮（模型层 0、GUI 750 基线）与
+> 成为 L2 错误边界；`make error-policy` 棘轮（模型层 0、GUI 750 基线；2026-12-07 已删）与
 > `make systems` + [systems.md](systems.md)（系统图由生成器写）落地。
 > 同日归档 LD1 调试/打磨（`debug-report`、scenario DSL、自省/strict/live restart、
 > metrics）；2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口 + GT1 拆批处理门禁。
@@ -26,8 +26,7 @@
 > 缺口以本文 §3 为准；0.2.0 计划、T8 与迁移期文档已归档。
 
 > **计数原则（G7/E1）**：**版本、包清单、系统/文件/文档数、API 数字统一读
-> [manifest.sexp](manifest.sexp)**（`make manifest` 生成；`make manifest-check`
-> 核对）；系统图细节见 [systems.md](systems.md) 与
+> [manifest.sexp](manifest.sexp)**（`make manifest` 生成；不核对）；系统图细节见 [systems.md](systems.md) 与
 > [project-index.sexp](project-index.sexp)（`make systems` / `make index` 生成）；
 > API 分层解释见 [api-stability.md](api-stability.md)。测试条数以 `make test`
 > 输出为准。本文只写能力与缺口，不把生成物里的数字再手抄一遍。
@@ -139,7 +138,7 @@ S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标�
 未归类 noted error，4 处 `swallow-ok`；`check-error-classification` 10/0。
 S2 同日落地：motion 两内核 + typeset 段流拆分（主函数 240→171 / 234→76 行），
 `make test` 与 16 场景 0 像素差。S3 同日落地：AGENTS 手抄测试数字删除、
-重复 `#:mode-lighter` 修掉、协议/模型文档声明单一规范源；`make docs` 通过。
+重复 `#:mode-lighter` 修掉、协议/模型文档声明单一规范源；`make docs`（当时）通过。
 S4 同日落地：storage spike（COW/gap/piece）结论不换存储，瓶颈仍是盒克隆/GC；
 未加 hot-path 声明。S5 同日落地：`check-compatibility.py` 一条命令并排打印
 三份 checkout 的 head/describe/dirty、ASDF 版本、quicklisp dist 与基线差；
@@ -191,11 +190,12 @@ image 回滚）。手动探针 `dev/probes/check-agent-session.lisp` 16/16；
 make test                               # 4 条核心检查 + document/typesetting 纯层（约 6s；条数以输出为准）
 make test-fast                          # 只跑纯层（秒级）
 make smoke                              # 可选：offscreen 开/编辑/撤销/存盘
-make docs                               # 可选：文档链接 + 退役术语 + 系统图/项目索引漂移
 make index                              # 可选：重写 documentation/project-index.sexp
 make project-test                       # 可选：eikonal.project 的 83 项纯层断言
-make style                              # 可选：代码风格
 ```
+
+2026-12-07 起，`make docs` / `make style` / `make error-policy` / `make manifest-check`
+/ `make release-check` 随文本扫描器一并删除（见 [no-gates.md](no-gates.md) §7）。
 
 2026-12-01（PJ1）：`eikonal.project` 项目索引查询面落地。`make project-test` 83/83；
 `make test` 377 + 28/197；`make smoke` 5/5；快照 `documentation/project-index.sexp`
