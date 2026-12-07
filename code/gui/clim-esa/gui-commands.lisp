@@ -211,13 +211,6 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                               (current-document-session))
                                      :amalgamate (undo-amalgamating-command-p command)
                                      :commit-on-error t))))))
-                           ;; 已知限制（不是待办）：只移动**当前窗口**的视口，分窗里其他窗口
-                           ;; 不跟随；这是刻意的，命令的语义是“把光标带回当前视口”。
-                           ;; CURRENT-WINDOW 在布局早期或窗格树重排时可能是 NIL（同文件别处也
-                           ;; 设过防），而 MOVE-VIEWPORT-TO-CURSOR 对 NIL 没有方法；这里显式
-                           ;; WHEN 守住，避免错误逃出命令循环把窗口冻住。
-                           (let ((pane (eikonal.esclados.frame:current-window)))
-                             (when pane (move-viewport-to-cursor pane)))
                            command-value))
                      (error (condition)
                        ;; 后端自己的错误（text-document）和编辑协议/编辑器错误

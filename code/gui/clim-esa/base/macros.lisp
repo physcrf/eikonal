@@ -25,7 +25,7 @@
         (set-key command table (list key)))))
 
 (defun bind-user-key (table key command-name &rest command-arguments)
-  "Bind a USER command in TABLE; refuse internal/legacy commands.
+  "Bind a USER command in TABLE; refuse internal commands.
 
 This is the public binding entry point.  Internal code can still use BIND-KEY for
 COM- commands it owns, but packages and user configuration should not bind an

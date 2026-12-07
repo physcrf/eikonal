@@ -438,10 +438,6 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
 (set-key 'show-document-window 'global-table
              '((#\c :control) (#\v :control)))
 
-(defun document-window-open-link (link)
-  "兼容包装：document 窗口的链接交给统一的 OPEN-LINK。"
-  (open-link link))
-
 (defun document-window-link-at (pane x y)
   "The link under (X, Y) in PANE: text box :LINK or a link object via layout."
   (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
@@ -464,5 +460,5 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
                pane (eikonal.clim:pointer-event-x event)
                (eikonal.clim:pointer-event-y event))))
     (when link
-      (document-window-open-link link)
+      (open-link link)
       t)))

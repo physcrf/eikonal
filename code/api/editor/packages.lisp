@@ -85,7 +85,6 @@
                 #:insert-nodes-at-cursor
                 #:buffer-text
                 #:buffer-local-value
-                #:make-empty-standard-buffer
                 #:buffer
                 ;; 缓冲区 <-> document 的桥（v2）：同一份正文，既可用缓冲区的
                 ;; (行,列) 地址，也可用节点的缝隙地址。
@@ -547,7 +546,6 @@
    #:insert-document
    #:buffer-text
    #:buffer-local-value
-   #:make-empty-standard-buffer
    #:decoration-attributes
    #:buffer-decorations
    #:insert-nodes-at-cursor

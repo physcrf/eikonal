@@ -262,7 +262,7 @@ q 返回要重画三四遍，所以卡。"
           ;; 快速路径：聊天列没拆树，只把 sheet 几何恢复；重画一页聊天即可。
           (progn
             (place-help-restore-chat frame)
-            (with-noted-errors () (refresh-chat-buffer-pane frame))
+            (with-noted-errors () (refresh-chat-transcript frame))
             (with-noted-errors () (chat-input-refresh frame))
             (with-noted-errors () (refresh-chat-status frame)))
           (if (not editor-visible)
@@ -272,7 +272,7 @@ q 返回要重画三四遍，所以卡。"
                 (unless (eq (frame-chat-visible-p frame) chat-visible)
                   (with-noted-errors ()
                     (set-chat-visible frame chat-visible :refresh-panes nil)))
-                (with-noted-errors () (refresh-chat-buffer-pane frame))
+                (with-noted-errors () (refresh-chat-transcript frame))
                 (with-noted-errors () (chat-input-refresh frame))
                 (with-noted-errors () (refresh-chat-status frame)))
               (progn

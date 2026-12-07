@@ -56,8 +56,8 @@
   (when (chat-goal-input-mode-p frame)
     (chat-goal-input-cancel frame :focus nil))
   (let* ((old (focus-target-caret-pane (focus-target frame)))
-         (changed (or (frame-chat-input-active frame)
-                      (frame-chat-transcript-active frame))))
+         (changed (or (eq (frame-chat-focus frame) :input)
+                      (eq (frame-chat-focus frame) :transcript))))
     (when changed
       (focus-frame-on frame :editor)
       ;; 旧焦点窗格的光标灭掉、编辑区亮起、模式行改回来 —— 三块，不是整帧。

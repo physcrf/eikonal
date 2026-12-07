@@ -456,7 +456,10 @@
                                          :display-function 'display-editor-info)))
       (setf (frame-editor-info eikonal.clim:*application-frame*) pane)
       pane))
-   (minibuffer (eikonal.clim:make-pane 'minibuffer-pane :width *window-width*)))
+   ;; 迷你缓冲换成聊天族（族换、字号仍按正文那档，见 MINIBUFFER-TEXT-STYLE）。
+   (minibuffer (eikonal.clim:make-pane 'minibuffer-pane
+                                       :width *window-width*
+                                       :text-style (minibuffer-text-style))))
   (:layouts
    (default (eikonal.clim:vertically ()
               ;; 左边一列：AI 状态栏压在聊天面板头上；右边编辑区从窗口顶开始，

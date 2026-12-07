@@ -163,7 +163,3 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
         (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))
       (with-noted-errors () (refresh-ai-status-bar frame))))
   frame)
-
-(defun refresh-chat-buffer-pane (frame &key follow)
-  "兼容旧名字：重画聊天 surface（FOLLOW 同 `REFRESH-CHAT-TRANSCRIPT`）。"
-  (refresh-chat-transcript frame :follow follow))

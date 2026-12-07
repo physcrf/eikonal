@@ -649,34 +649,7 @@ happened instead of flattening it to one string."))
 U0: this used to return one generation number plus three NIL placeholders and
 a list that mixed file paths with system names.  IMAGE-IDENTITY is now the one
 source; it is cheap (no whole-tree hash), so every result can carry it."
-  (or (base:with-optional-value (image-identity))
-      ;; Old core / very early boot: still answer a stable shape.
-      (let* ((generation (base:with-optional-value (platform-image-generation)))
-             (loads (and generation (getf generation :loads))))
-        (list :boot-mode :unknown
-              :image-id "unknown"
-              :root nil
-              :profile :live
-              :source-hash :unknown
-              :core-exists-p nil
-              :core-stale-p :unknown
-              :core-stale-reason "image-identity 不可用"
-              :load-generation (or (getf generation :generation) 0)
-              :mutation-generation 0
-              :drift :unknown
-              :suspect nil
-              :recipe-truncated-p nil
-              :loaded (loop for load in loads
-                            collect (list :kind (getf load :kind)
-                                          :name (getf load :name)))
-              :generation (or (getf generation :generation) 0)
-              :cold-p (zerop (or (getf generation :generation) 0))
-              :loaded-systems (loop for load in loads
-                                    when (eq (getf load :kind) :system)
-                                      collect (getf load :name))
-              :loaded-files (loop for load in loads
-                                  when (eq (getf load :kind) :file)
-                                    collect (getf load :name))))))
+  (base:with-optional-value (image-identity)))
 
 (defun %eval-printed (values)
   (if (null values)
@@ -975,7 +948,7 @@ their own image identity; the parent image did not change."
                             (thread nil) (policy :live) (timeout 15)
                             (approval :none) (restart nil) (check nil)
                             (profile :workspace)
-                            (replay-forms nil) (replay-package nil)
+                            (replay-forms nil)
                             (replay-stop-on-error t))
   "Evaluate FORM and answer an EVAL-RESULT.
 
@@ -1111,7 +1084,6 @@ never falls back to the live image: child failure is a failed result."
                        :source source :package package :profile profile
                        :timeout timeout :check check :restart restart
                        :replay-forms replay-forms
-                       :replay-package replay-package
                        :replay-stop-on-error replay-stop-on-error))
       (otherwise
        (%eval-failure (make-condition 'eval-denied
@@ -1122,7 +1094,6 @@ never falls back to the live image: child failure is a failed result."
         (%eval-in-child form :source source :package package
                             :profile profile :timeout timeout :restart restart
                             :replay-forms replay-forms
-                            :replay-package replay-package
                             :replay-stop-on-error replay-stop-on-error))
       (:abort-eval ()
         :report "取消这次 eval"
@@ -1137,7 +1108,7 @@ never falls back to the live image: child failure is a failed result."
                                (approval :none) (restart nil)
                                (read-eval nil) (check nil)
                                (profile :workspace)
-                               (replay-forms nil) (replay-package nil)
+                               (replay-forms nil)
                                (replay-stop-on-error t))
   "Read one form from STRING and evaluate it.  Answers an EVAL-RESULT for read
 errors too, so callers never need to catch a reader condition separately."
@@ -1179,7 +1150,6 @@ errors too, so callers never need to catch a reader condition separately."
                                  :approval approval :restart restart :check check
                                  :profile profile
                                  :replay-forms replay-forms
-                                 :replay-package replay-package
                                  :replay-stop-on-error replay-stop-on-error))))
       (when *eval-log-hook*
         (funcall *eval-log-hook* result string))

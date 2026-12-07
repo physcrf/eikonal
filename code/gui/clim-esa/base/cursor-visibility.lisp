@@ -1,5 +1,6 @@
-;;; 视口与光标的位置换算：算出窗格可视区的行列范围，据此滚动，并把视口移到光标处
-;;; 或把光标拉回视口内；几何一律经 EIKONAL.CLIM.VIEW 的布局协议取得。
+;;; 视口与光标的位置换算：算出窗格可视区的行列范围，据此滚动；几何一律经
+;;; EIKONAL.CLIM.VIEW 的布局协议取得。光标可见性由 document surface 自己维护
+;;; （DOCUMENT-SURFACE-ENSURE-CARET-VISIBLE），不在这里。
 (cl:in-package #:eikonal.editor.base)
 
 ;;; Where the cursor is on the pane, and what part of the buffer is visible.
@@ -36,13 +37,3 @@
 (defun scroll (pane line-amount column-amount)
   (multiple-value-bind (column line) (viewport-area pane)
     (scroll-to pane (+ line line-amount) (+ column column-amount))))
-
-(defun move-viewport-to-cursor (pane)
-  "兼容入口：surface 自己维护光标可见性，见 DOCUMENT-SURFACE-ENSURE-CARET-VISIBLE。"
-  (declare (ignore pane))
-  nil)
-
-(defun move-cursor-to-viewport (pane)
-  "兼容入口：surface 自己维护光标可见性，见 DOCUMENT-SURFACE-ENSURE-CARET-VISIBLE。"
-  (declare (ignore pane))
-  nil)

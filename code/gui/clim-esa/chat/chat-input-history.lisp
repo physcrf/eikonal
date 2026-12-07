@@ -173,7 +173,7 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
     (return-from eikonal.esclados.command-processor:command-for-unbound-gestures nil))
   ;; 焦点在输出面板上：打的字**不该**悄悄跑进输入框（面板上根本看不见它们）。吞掉，
   ;; 什么也不做 —— 用户按 Tab 是想翻折叠框，按别的字多半是误触。
-  (when (frame-chat-transcript-active frame)
+  (when (eq (frame-chat-focus frame) :transcript)
     (return-from eikonal.esclados.command-processor:command-for-unbound-gestures
       (list 'com-chat-transcript-ignore)))
   (let ((character (gesture-character (car (last gestures)))))

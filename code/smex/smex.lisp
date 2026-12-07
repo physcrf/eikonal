@@ -190,19 +190,13 @@
 ;;; ---------------------------------------------------------------------------
 
 (defstruct (smex-candidate
-             (:constructor make-smex-candidate (name command
-                                                &optional display-name)))
+             (:constructor make-smex-candidate (name command)))
   (name "" :type string)
-  (command nil)
-  ;; 命令表里的可读名（`Save buffer`）。M-x 不显示它，但旧 `smex.sexp` 的历史/计数
-  ;; 是按显示名存的；排序时拿它做一次兼容查找，用户升级后历史不会突然清零。
-  (display-name nil))
+  (command nil))
 
-(defun smex-history-position (name &optional display-name)
-  "NAME 在历史里的位置；没有时退一步找旧版存下来的 DISPLAY-NAME。"
-  (or (position name *smex-history* :test #'string=)
-      (and display-name
-           (position display-name *smex-history* :test #'string=))))
+(defun smex-history-position (name)
+  "NAME 在历史里的位置；没有给 NIL。"
+  (position name *smex-history* :test #'string=))
 
 (defun smex-match-bonus (name query)
   (cond ((zerop (length query)) 0)
@@ -218,13 +212,9 @@
 这样「刚刚用过」永远不会被一条很久以前用得很勤的命令盖掉。
 "
   (let* ((name (smex-candidate-name candidate))
-         (display-name (smex-candidate-display-name candidate))
-         (position (smex-history-position name display-name))
+         (position (smex-history-position name))
          (history-score (if position (- *smex-history-limit* position) 0))
-         (usage (min 99 (max (gethash name *smex-data* 0)
-                             (if display-name
-                                 (gethash display-name *smex-data* 0)
-                                 0)))))
+         (usage (min 99 (gethash name *smex-data* 0))))
     (+ (* 1000 history-score)
        (* 100 usage)
        (smex-match-bonus name query)
@@ -234,20 +224,18 @@
   "COMMAND-TABLE 里匹配 QUERY 的候选，按 SMEX-RANK 从高到低。
 
 QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 prefix/substring/flex
-三档。结果最多 `*SMEX-CANDIDATE-LIMIT*` 条。候选名用 Emacs 函数名，显示名只留着
-做旧历史的兼容查找。
+三档。结果最多 `*SMEX-CANDIDATE-LIMIT*` 条。候选名用 Emacs 函数名。
 "
   (smex-ensure-loaded)
   (let ((all '())
         (seen (make-hash-table :test #'equal))
         (query (or query "")))
     (dolist (entry (command-line-entries-of-table command-table))
-      (let* ((display-name (car entry))
-             (command (cdr entry))
+      (let* ((command (cdr entry))
              (name (command-name command)))
         (cond
           ((null (gethash name seen))
-           (let ((candidate (make-smex-candidate name command display-name)))
+           (let ((candidate (make-smex-candidate name command)))
              (setf (gethash name seen) candidate)
              (push candidate all)))
           ;; 两条命令去掉 com- 后撞名（很少见）：加 -2/-3 后缀，别让第二条从 M-x
@@ -256,8 +244,7 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
            (loop for index from 2
                  for unique = (format nil "~a-~d" name index)
                  unless (gethash unique seen)
-                   do (let ((candidate (make-smex-candidate
-                                        unique command display-name)))
+                   do (let ((candidate (make-smex-candidate unique command)))
                         (setf (gethash unique seen) candidate)
                         (push candidate all))
                       (return))))))

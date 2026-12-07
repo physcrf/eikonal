@@ -2,17 +2,6 @@
 ;;; frame 定义见 GUI.LISP。
 (cl:in-package #:eikonal.editor.base)
 
-(defmethod eikonal.clim:note-sheet-transformation-changed :after
-    ((pane hrack-pane))
-  ;; FRAME:CURRENT-WINDOW 在布局早期可能是 NIL（frame 还没就绪，或者刚分区完窗格树
-  ;; 正在重排）。原来这里直接往下传，MOVE-CURSOR-TO-VIEWPORT 会报
-  ;; 「PRESENT-WINDOW NIL」—— 那个错误**把整次布局打断**，于是有一部分分组根本没被
-  ;; 摆放（实测：第一块窗格的分组停在 y=29，而 rack 在 y=66，差了整整一个 modeline
-  ;; 的高度，它画出来的行就压在 modeline 底下）。
-  (let ((window (eikonal.esclados.frame:current-window)))
-    (when window
-      (move-cursor-to-viewport window))))
-
 (defvar *frame-output-sink* nil
   "帧的 `*standard-output*` 丢弃流；见下面的 FRAME-STANDARD-OUTPUT-STREAM 方法。
 

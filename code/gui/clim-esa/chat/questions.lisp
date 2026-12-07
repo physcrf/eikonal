@@ -75,6 +75,50 @@
   (loop for option across (or (getf question :options) #())
         collect (getf option :label)))
 
+;;; ---------------------------------------------------------------------------
+;;; 推荐项：**标签里的约定**，不是协议字段（2026-12-07）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; dsh web 的 QuestionComposer（parseRecommendedLabel）就是这么认的：标签末尾写
+;;; `(recommended)` / `（推荐）`，显示时把那截拆掉，答回去的**仍是原标签**。
+;;; 那边还有两条规则，这里照抄：
+;;;
+;;;   * **单选只认第一项**（`labels.slice(0, 1)`）—— 一条单选里「推荐」只能有一个，
+;;;     否则高亮该停在哪就没有定义了；
+;;;   * **多选把推荐项预先打勾**（e2e 用例「preselects every recommended option and
+;;;     submits them unchanged」）。
+;;;
+;;; 为什么不做成 option 的字段：dsh 的 tool-ask-user 测试明确断言 options 里**没有**
+;;; recommended 字段（tool-ask-user.spec.ts:208），标签约定是唯一跨端可用的载体。
+
+(defparameter +recommended-suffixes+
+  '("(recommended)" "（recommended）" "(推荐)" "（推荐）")
+  "标签末尾的推荐后缀，大小写不敏感（`(Recommended)` 也认）。")
+
+(defun parse-recommended-label (label)
+  "把标签末尾的推荐约定拆成 (显示标签 推荐吗)。
+
+  两端空白一并吃掉：`允许一次（推荐）` → `允许一次` / T。**纯函数**。"
+  (let ((trimmed (string-right-trim '(#\Space #\Tab) label)))
+    (dolist (suffix +recommended-suffixes+)
+      (let ((start (- (length trimmed) (length suffix))))
+        (when (and (plusp start)
+                   (string-equal suffix trimmed :start2 start))
+          (return-from parse-recommended-label
+            (values (string-right-trim '(#\Space #\Tab)
+                                       (subseq trimmed 0 start))
+                    t)))))
+    (values trimmed nil)))
+
+(defun recommended-option-indices (question)
+  "哪些选项下标算「推荐」：单选只看第一项，多选看全部（同 dsh web）。**纯函数**。"
+  (let* ((labels (option-labels question))
+         (multi (getf question :multi-select))
+         (limit (if multi (length labels) (min 1 (length labels)))))
+    (loop for index from 0 below limit
+          when (nth-value 1 (parse-recommended-label (nth index labels)))
+            collect index)))
+
 (defun parse-question-answer (line option-labels &key (multi-select-p nil))
   "把人在迷你缓冲里敲的一行解析成 (值 自定义文本)：值是要选中的标签列表。
 
@@ -229,43 +273,73 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
 (defun question-choice-hint (multi-select-p)
   "选择框的用法提示：**框里最后一行**（选项下面），按 MULTI-SELECT-P 决定有没有空格打勾。
 
-  用户 2026-11-16：解释语句放选择框下面，而不是整块选择区的最下面（以前它写在迷你缓冲
-  那一行，看着像全局状态，和框脱节）。**纯函数**，审计直接验。"
-  (format nil "请选择：↑/↓ 移动，回车确认~:[~;，空格打勾~]，Esc 取消" multi-select-p))
+用户 2026-11-16：解释语句放选择框下面，而不是整块选择区的最下面（以前它写在迷你缓冲
+那一行，看着像全局状态，和框脱节）。**纯函数**，审计直接验。
+
+2026-12-07 重做（参考 dsh web 的 QuestionComposer）：数字直选早就实现了（1-9 挪高亮）
+但**从来没写进提示**，用户不可能发现；这次连「Enter 文字」一起写清楚。"
+  (if multi-select-p
+      "↑↓ 移动 · 1-9 直选 · 空格 勾选 · 回车 确认 · Esc 取消"
+      "↑↓ 移动 · 1-9 直选 · 回车 确认 · Esc 取消"))
+
+(defun question-choice-muted-ink ()
+  "选择框的次要墨色（说明、提示、眉毛行）：主题的 SHADOW face；取不到给 NIL（用默认墨）。
+
+和 QUESTIONS-ASK 里画提示同一套：选择框的层次感（主问题 / 选项 / 说明 / 提示）全靠
+这一个「淡一档」的墨色，不是靠字号 —— 正文只有一档字号，只能靠墨色分层。"
+  (ignore-errors (eikonal.theme:face-ink :shadow :foreground nil)))
 
 (defun question-choice-rows (choice)
   "选择框里每一行写什么，返回一串 `(文本 种类 高亮吗)`：
 
-  * 种类 :TITLE —— 顶上那一行问题（带 header）；:OPTION —— 一个选项；:DETAIL —— 高亮
-    那一项的说明，**紧跟在它那一项下面**（有才写）；:HINT —— 最后那一行用法提示；
-    :CUSTOM —— 「自己写…」；
-  * 高亮吗 —— 界面按它换墨色 / 加粗。
+  * 种类 :EYEBROW —— 顶上那条「【header】· 单选/多选」眉毛（淡墨，有 header 或不是单选
+    时才写）；:TITLE —— 问题本身（加粗）；:OPTION —— 一个选项（`▸` + 序号徽标）；
+    :DETAIL —— 高亮那一项的说明，**紧跟在它那一项下面**（有才写，淡墨）；:CUSTOM ——
+    「自己写…」；:HINT —— 最后那一行用法提示（淡墨）；
+  * 高亮吗 —— 界面按它铺底色 / 加粗。
 
-**纯函数**（审计直接验）：行首 `▸ ` 是高亮，多选打勾带 `[×]` / `[ ]`。"
+**纯函数**（审计直接验）。2026-12-07 按 dsh web 的 QuestionComposer 重做布局：
+眉毛行（上下文）→ 加粗的问题 → `▸ 1 标签` 的选项列表（序号是**徽标**不是行号，
+数字键直选的就是它）→ 紧跟高亮项的说明 → 自己写 → 淡墨提示。
+以前选项行是 `1. 标签`，序号和标签贴在一起、和 `▸` 抢注意力，说明行也容易看串行。"
   (let* ((labels (question-choice-labels choice))
          (multi (question-choice-multi-select-p choice))
          (index (question-choice-index choice))
          (chosen (question-choice-chosen choice))
          (question (question-choice-question choice))
          (options (getf question :options))
+         (header (getf question :header))
          (rows '()))
     (flet ((push-row (text kind highlighted)
              (push (list text kind highlighted) rows)))
-      ;; 顶上这一行是**问题本身**（带 header）：问的是哪一问，就贴在选项正上方 ——
-      ;; 而不是让它只出现在最下面的迷你缓冲里（见 READ-QUESTION-CHOICE 那一行）。
-      (push-row (format nil "~@[【~a】~]~a"
-                        (getf question :header)
-                        (getf question :question))
-                :title nil)
-      (loop for label in labels
-            for row from 0
-            do (push-row (format nil "~a~a~d. ~a"
-                                 (if (= row index) "▸ " "  ")
-                                 (if multi (if (member row chosen) "[×] " "[ ] ") "")
-                                 (1+ row)
-                                 label)
-                         :option
-                         (= row index))
+      ;; 眉毛行：这一问的上下文 —— header、多选这个模式、以及「第 2/3 问」（一请求
+      ;; 里有多问时才写，只有一问时是噪音）。
+      (let ((crumbs (remove nil (list header
+                                      (and multi "多选")
+                                      (let ((total (getf question :total)))
+                                        (and (and total (> total 1))
+                                             (format nil "第 ~d/~d 问"
+                                                     (or (getf question :progress) 1)
+                                                     total)))))))
+        (when crumbs
+          (push-row (format nil "  【~a】" (format nil "~{~a~^ · ~}" crumbs))
+                    :eyebrow nil)))
+      ;; 问题本身：加粗、独占一行，贴在选项正上方 —— 而不是只出现在迷你缓冲里。
+      (push-row (format nil "  ~a" (getf question :question)) :title nil)
+      (push-row "" :spacer nil)
+      (let ((recommended (recommended-option-indices question)))
+        (loop for label in labels
+              for row from 0
+              do (push-row (format nil "~a~@[[~a] ~]~d  ~a~a"
+                                   (if (= row index) "▸ " "  ")
+                                   (and multi (if (member row chosen) "×" " "))
+                                   (1+ row)
+                                   ;; 标签末尾的 `（推荐）` 只是约定，显示时拆掉，
+                                   ;; 答回去的仍是原标签（parse-recommended-label）。
+                                   (nth-value 0 (parse-recommended-label label))
+                                   (if (member row recommended) "  · 推荐" ""))
+                           :option
+                           (= row index))
                ;; **说明紧跟它那一项**（用户 2026-11-16）：以前它是整串选项之后单独一行，
                ;; 高亮第 1 项时那一行落在第 2 项下面，看着像第 2 项的说明。
                (let ((description (and options
@@ -275,12 +349,13 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
                    ;; 缩进对齐到「标签」那一列（多选前面多了 [ ] 那四格）。
                    (push-row (format nil "~a~a" (if multi "         " "     ")
                                      description)
-                             :detail nil))))
+                             :detail nil)))))
       (push-row (format nil "~a~a自己写…"
                         (if (question-choice-custom-selected-p choice) "▸ " "  ")
-                        (if multi "    " ""))
+                        (if multi "       " "   "))
                 :custom
                 (question-choice-custom-selected-p choice))
+      (push-row "" :spacer nil)
       ;; 用法提示是**框的一部分**：紧贴在选项/「自己写…」下面，不再画到迷你缓冲去。
       (push-row (format nil "  ~a" (question-choice-hint multi)) :hint nil)
       (nreverse rows))))
@@ -317,6 +392,10 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
                                    (append (when (or (eq kind :title)
                                                      highlighted)
                                              '(:bold t))
+                                           ;; 眉毛/说明/提示是「淡一档」的墨色：正文只有
+                                           ;; 一档字号，层次只能靠墨色（2026-12-07）。
+                                           (when (member kind '(:eyebrow :detail :hint))
+                                             (list :ink (question-choice-muted-ink)))
                                            ;; **高亮那一行要铺底色**，不能只靠加粗：
                                            ;; 等宽字体没有真正的粗体面时 `:BOLD` 画出来和
                                            ;; 常规一模一样（实测两行墨量 151 : 151），行首那个

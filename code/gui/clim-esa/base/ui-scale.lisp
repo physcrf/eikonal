@@ -352,3 +352,32 @@ default: no environment variable means today's :FIX body."
 
 (defparameter *ui-bold-text-style*
   (eikonal.clim:make-text-style :ui :bold *ui-font-size*))
+
+(defun info-pane-text-style ()
+  "底栏信息条与迷你缓冲的 text style：**跟着聊天族**。
+
+用户 2026-12-07 要「info 和 minibuffer 的字体也改成 JetBrains」：底栏那行状态与
+迷你缓冲显示的是路径、模式、命令回显这类「代码感」的字，和聊天框同族比和 Inter 同族
+更像一套。聊天族没设（`*CHAT-FONT-FAMILY*` 为 NIL，或系统里一个 face 都没取到）时
+退回界面族 `*UI-TEXT-STYLE*` —— 默认安装与从前完全一样。
+
+**字号仍按界面档**（`*UI-FONT-SIZE*`）：底栏窗格高度固定为 `*BOTTOM-BAR-HEIGHT*`，
+用正文字号会把它顶出去。
+
+返回新的 text style 对象；造 frame 时调（`INFO-PANE` 的 `:DEFAULT-INITARGS` 与
+迷你缓冲的 `:TEXT-STYLE`），所以用户初始化文件在造 frame 之前设聊天族就够了。"
+  (if (%chat-font-installed-p)
+      (eikonal.clim:make-text-style :chat :roman *ui-font-size*)
+      *ui-text-style*))
+
+(defun minibuffer-text-style ()
+  "迷你缓冲的 text style：**族跟着聊天族，字号跟着正文**。
+
+它一直是正文那档（`*DEFAULT-TEXT-STYLE*`，实测 18 pt），比底栏的界面档大一号 ——
+命令回显要能看清，不是状态栏。所以只换族：族换聊天族，字号原样留着（用户
+2026-12-07 只要「字体也改成 JetBrains」，别顺手把它缩小）。聊天族没设时返回
+`*DEFAULT-TEXT-STYLE*`，与从前一样。"
+  (if (%chat-font-installed-p)
+      (eikonal.clim:make-text-style
+       :chat :roman (eikonal.clim:text-style-size *default-text-style*))
+      *default-text-style*))

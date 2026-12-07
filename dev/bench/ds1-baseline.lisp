@@ -170,8 +170,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun open-buffer (path)
-  "buffer 路径：make-empty-standard-buffer（P4 起是 text-buffer）+ 填充。"
-  (let ((buffer (eikonal.base:make-empty-standard-buffer)))
+  "buffer 路径：make-empty-text-buffer（P4 起是 text-buffer）+ 填充。"
+  (let ((buffer (eikonal.base:make-empty-text-buffer)))
     (with-open-file (in path :external-format :utf-8)
       (eikonal.base:fill-buffer-from-stream
        (eikonal.text.editing:point buffer) in))

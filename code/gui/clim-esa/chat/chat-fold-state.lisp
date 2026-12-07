@@ -75,44 +75,6 @@
       (toggle-chat-message item)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 思考框的旧名字：只为不弄坏旧脚本，语义与消息折叠完全一致
-;;; ---------------------------------------------------------------------------
-
-(defun chat-reasoning-expanded-p (message)
-  "这条思考现在是不是展开的（CHAT-MESSAGE-EXPANDED-P 的旧名字，审计用）。"
-  (chat-message-expanded-p message))
-
-(defun set-chat-reasoning-expanded (message expanded)
-  "把这条思考设成展开 / 略缩（旧名字，审计用）。"
-  (set-chat-message-expanded message expanded))
-
-(defun toggle-chat-reasoning (message)
-  "把这条思考在展开 / 略缩之间翻一下（旧名字，审计用）。"
-  (toggle-chat-message message))
-
-(defun chat-reasoning-summary (text)
-  "思考正文的略缩说法：「N 行 / M 字」（旧名字，审计用）。"
-  (eikonal.chat:chat-text-fold-summary text))
-
-(defun reasoning-messages (session)
-  "SESSION 里所有思考消息，按时间顺序（旧名字，审计用）。"
-  (remove-if-not (lambda (message) (eq (eikonal.chat:chat-message-kind message) :reasoning))
-                 (eikonal.chat:chat-session-messages session)))
-
-(defun set-all-chat-reasoning-expanded (session expanded)
-  "把 SESSION 里每一条思考都设成展开 / 略缩（旧名字，审计用）。"
-  (dolist (message (reasoning-messages session))
-    (set-chat-message-expanded message expanded))
-  (and expanded t))
-
-(defun toggle-all-chat-reasoning (session)
-  "思考的「全部展开 / 全部收起」（旧名字，审计用）。"
-  (set-all-chat-reasoning-expanded
-   session
-   (some (lambda (message) (not (chat-reasoning-expanded-p message)))
-         (reasoning-messages session))))
-
-;;; ---------------------------------------------------------------------------
 ;;; 会话级：哪些消息 / 过程串要折，`C-x t` 翻哪些
 ;;; ---------------------------------------------------------------------------
 

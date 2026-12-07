@@ -146,8 +146,6 @@ Both keep buffer/frame state on FRAME's thread.
                    (editor-call-on-frame
                     frame
                     (lambda () (editor-page-description frame))))
-   :replace-text (lambda (designator old new)
-                   (editor-replace-text-in-frame designator old new frame))
    :edit (lambda (designator revision ops)
            (editor-edit-in-frame designator revision ops frame))
    :query (lambda (op args)

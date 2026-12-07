@@ -57,22 +57,14 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
                                           form-function suggested-extension
                                           source-mode document-mode mode-function
                                           source-text-function profile
-                                          (description "")
-                                          (legacy nil legacy-supplied-p))
+                                          (description ""))
   "登记一个文档格式 NAME，后缀 TYPES；返回格式对象。
 
 同时把每个后缀登记成 FILE-IO 的 `:DOCUMENT` 外部表示，于是打开/保存分派仍走同一张
 表。必需 READER 与 WRITER；SERIALIZER 给 line view 的只读源码，FORM-FUNCTION 给
 「改没改」比较（缺省用 WRITER 写出的字符串比较，代价高但可用）。
 
-`:LEGACY` 是已退役的关键字（不再使用）：2026-11-14 退役 `.eik` 时删掉，但
-`eikonal.markdown` 一直还在传，直到 2026-11-19 清缓存重编译才炸（旧 fasl + 新核心
-= UNKNOWN-KEYWORD）。跨仓链接没有版本协商，所以这里留一个**告警窗口**：传了就
-warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。新的调用一律不要再写它。"
-  (declare (ignore legacy))
-  (when legacy-supplied-p
-    (warn "REGISTER-DOCUMENT-FORMAT 的 :LEGACY 已退役（~a 还在传）：`.eik` 不再是页面格式，请删掉这个参数。"
-          name))
+`:LEGACY` 参数已删（2026-11-14 退役 `.eik` 时就不再用）：再传会按未知关键字报错。"
   (unless (and reader writer)
     (error "文档格式 ~a 需要 reader 与 writer。" name))
   (let* ((types (mapcar (lambda (type)
@@ -176,8 +168,6 @@ warning、值忽略，旧扩展加载时不硬崩；下一个小版本再删。�
   ((%path :initarg :path :initform nil :accessor tree-document-path)
    (%read-only-p :initarg :read-only :initform nil
                  :accessor tree-document-read-only-p)
-   ;; 落盘时用于比较的页面形式；格式的 FORM-FUNCTION 产出它。
-   (%saved-form :initform nil :accessor tree-document-saved-form)
    ;; 「改没改」的 O(1) 历史标记：保存时的全局撤销栈顶、它的编辑数、对象编辑 epoch
    ;; 与文档 revision。见 TREE-DOCUMENT-MODIFIED-P（守卫在 TREE-DOCUMENT-GUARD.LISP）。
    (%saved-undo-top :initform nil :accessor tree-document-saved-undo-top)
@@ -243,11 +233,9 @@ SIMPLE-DOCUMENT 的构造器也强制同一条不变量（子类直接 MAKE-INST
   "把落盘摘要与撤销历史位置记成「盘上那份」。
 
 EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺寸的 form/字符串）；
-`TREE-DOCUMENT-SAVED-FORM` 只作为兼容入口保留为 NIL，需要深比较的审计直接调
-`TREE-DOCUMENT-COMPARABLE-FORM`。"
+需要深比较的审计直接调 `TREE-DOCUMENT-COMPARABLE-FORM`。"
   (let ((top (doc:document-top-undo-transaction document)))
-    (setf (tree-document-saved-form document) nil
-          (tree-document-saved-summary document)
+    (setf (tree-document-saved-summary document)
           (list :nodes (doc:document-node-count document)
                 :characters (tree-document-text-length document)
                 :revision (doc:document-revision document))

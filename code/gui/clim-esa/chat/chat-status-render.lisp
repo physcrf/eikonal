@@ -276,7 +276,7 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
         (let ((before (chat-status-pane-height pane)))
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
           (unless (eql before (chat-status-pane-height pane))
-            (refresh-chat-buffer-pane frame))))))
+            (refresh-chat-transcript frame))))))
     nil)
 
 (defun animate-chat-status-whale (frame)

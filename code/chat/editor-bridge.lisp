@@ -17,12 +17,12 @@
 (defstruct (editor-bridge
              (:constructor make-editor-bridge
                  (&key list-buffers read-buffer current-buffer current-page
-                       replace-text edit query)))
+                       edit query)))
   "界面层填的函数；见 EDITOR-BUFFERS / EDITOR-BUFFER / EDITOR-EDIT.
 
 EDIT 是写入口：参数 (DESIGNATOR EXPECT-REVISION OPS)，返回结果 plist；它必须在
 frame 线程上做（undo、装饰、重画），界面层自己负责把调用送过去并等完成，聊天层
-只转交。REPLACE-TEXT 是旧入口的兼容包装，内部也走 EDIT。
+只转交。
 
 CURRENT-PAGE 回答当前**编辑页**（缓冲区或 `.md`/`.eikon` 的 tree document）：
 (:NAME :PATH :KIND :FORMAT :MODIFIED)。它的存在是因为 EDITOR-BUFFERS 只列缓冲区，
@@ -33,7 +33,6 @@ tree 页面在列表里看不见；模型需要知道「现在编辑的是哪个
   (read-buffer nil)
   (current-buffer nil)
   (current-page nil)
-  (replace-text nil)
   (edit nil)
   (query nil))
 
@@ -132,15 +131,3 @@ INVALID_RANGE / OBJECT_IN_RANGE / READ_ONLY_BUFFER / …）整批回滚。
 ;; one place the chat-side API is added without touching PACKAGES.LISP.
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (export '(editor-edit) (find-package '#:eikonal.chat)))
-
-(defun editor-replace-text (designator old new &optional session)
-  "兼容入口：把 DESIGNATOR 里的第一处 OLD 换成 NEW，返回新正文。
-
-内部走 EDITOR-EDIT 的 `replace_text` op（revision 校验 + 一个事务）。带对象的缓冲区仍
-只允许 OLD 落在同一行的纯字符段内，对象 item 不会被改写或删除。
-"
-  (let ((bridge (editor-bridge-for-session session)))
-    (unless (and bridge (editor-bridge-replace-text bridge))
-      (error "当前窗口没有提供写缓冲区的能力。"))
-    (funcall (editor-bridge-replace-text bridge) designator old new)))
-

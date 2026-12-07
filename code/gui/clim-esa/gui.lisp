@@ -64,6 +64,9 @@
 
 ;; 底栏 / 顶栏 / 聊天状态行 / 面板图标共用的字体：界面文字的比例字体，不是正文的
 ;; 等宽网格（见 ui-scale.lisp 的 *UI-TEXT-STYLE* 与 ui-font.lisp）。
+;;
+;; **信息条那一行与迷你缓冲例外**：它们用 INFO-PANE-TEXT-STYLE，跟着聊天族（用户
+;; 2026-12-07 要「info 和 minibuffer 也改成 JetBrains」）。聊天族没设时两者一样。
 (defparameter *info-pane-text-style*
   *ui-text-style*)
 
@@ -73,7 +76,7 @@
    :height *bottom-bar-height*
    :max-height *bottom-bar-height*
    :min-height *bottom-bar-height*
-   :text-style *info-pane-text-style*
+   :text-style (info-pane-text-style)
    ;; 底栏固定一行。CLIM 默认 :WRAP；编辑器打开后聊天半边变窄，长的模型/路径行
    ;; 会折成第二行，而窗格高度固定，折出来的那行被裁到视口下面，状态栏看起来是空的
    ;; （用户 2026-11-23）。不要折行：改为压缩/截断文本。
@@ -171,10 +174,11 @@ ICON-SIZE+ 就是它）。底条 1.8 × 字号高，22 放得下。")
   (or (with-noted-errors () (eikonal.theme:face-ink face :foreground nil))
       fallback))
 
-(defun status-bar-text-width (pane text &optional (style *ui-text-style*))
+(defun status-bar-text-width (pane text &optional (style nil))
   "TEXT 在这一段字号下有多宽；量不到按半角估算（同 AI-STATUS-TEXT-WIDTH）。"
   (or (with-noted-errors ()
-        (eikonal.clim:with-text-style (pane style)
+        (eikonal.clim:with-text-style (pane (or style
+                                                (eikonal.clim:pane-text-style pane)))
           (eikonal.clim:stream-string-width pane text)))
       (* (length text) (round (* 0.5 *font-size*)))))
 
@@ -185,7 +189,12 @@ ICON-SIZE+ 就是它）。底条 1.8 × 字号高，22 放得下。")
       0))
 
 (defun draw-status-bar-text (pane text x y ink &key (align-x :left))
-  (eikonal.clim:with-drawing-options (pane :ink ink :text-style *ui-text-style*)
+  ;; 底栏这行用窗格自己的 text style（INFO-PANE 造的时候就是 INFO-PANE-TEXT-STYLE，
+  ;; 跟着聊天族），不是界面族 *UI-TEXT-STYLE*。这里读窗格的槽而不是每次调函数：
+  ;; 这一段在重画热路径上，每段文字都量一次宽度。
+  (eikonal.clim:with-drawing-options (pane :ink ink
+                                           :text-style (eikonal.clim:pane-text-style
+                                                        pane))
     (eikonal.clim:draw-text* pane text x y :align-x align-x :align-y :center)))
 
 (defun draw-status-bar-separator (pane x y)
@@ -194,12 +203,6 @@ ICON-SIZE+ 就是它）。底条 1.8 × 字号高，22 放得下。")
 
 (defun draw-status-bar-dot (pane cx cy diameter ink)
   (eikonal.clim:draw-circle* pane cx cy (/ diameter 2) :filled t :ink ink))
-
-(defun draw-status-bar-document-icon (pane x y size ink)
-  "文件线稿（兼容旧调用点）：转发到共用的 DRAW-UI-ICON `:document`。
-
-图标都在 16×16 网格上画（见 UI-ICONS.LISP），线宽随 SIZE 缩放，不随字体的粗细走。"
-  (draw-ui-icon pane :document x y size :ink ink))
 
 (defun status-icon-for (kind &key path tree-document-p)
   "KIND（模式名，已小写）与 PATH 该画哪个图标。
@@ -635,43 +638,6 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
   (- *window-scroll-height* *chat-input-height* *chat-status-height*
      (design-px base:+space-4+)))
 (defparameter *editor-pane-width* (- *window-width* *chat-panel-width*))
-
-;;; ---------------------------------------------------------------------------
-;;; 聊天焦点：一个槽 + 两个兼容访问器
-;;; ---------------------------------------------------------------------------
-;;;
-;;; 旧代码按两个互斥布尔读写（CHAT-INPUT-ACTIVE / CHAT-TRANSCRIPT-ACTIVE），调用点很多，
-;;; 改起来不划算。这里保留那两个名字，但都从 CHAT-FOCUS 派生，写入自动互斥：
-;;;
-;;;   (setf input-active t)        -> :INPUT（输入框）
-;;;   (setf input-active nil)      -> 只在当前是 :INPUT 时回到 NIL
-;;;   (setf transcript-active t)   -> :TRANSCRIPT（对话记录）
-;;;   (setf transcript-active nil) -> 只在当前是 :TRANSCRIPT 时回到 NIL
-;;;
-;;; 这样 `(setf input t transcript nil)` 与 `(setf input nil transcript t)` 两种顺序都
-;;; 得到正确结果；也不会再出现两个都为 T 的中间态。
-
-(defun frame-chat-input-active (frame)
-  "焦点是不是在聊天输入框（兼容旧名字，真值看 FRAME-CHAT-FOCUS）。"
-  (eq (frame-chat-focus frame) :input))
-
-(defun (setf frame-chat-input-active) (value frame)
-  (cond (value
-         (setf (frame-chat-focus frame) :input))
-        ((eq (frame-chat-focus frame) :input)
-         (setf (frame-chat-focus frame) nil)))
-  value)
-
-(defun frame-chat-transcript-active (frame)
-  "焦点是不是在对话区（兼容旧名字，真值看 FRAME-CHAT-FOCUS）。"
-  (eq (frame-chat-focus frame) :transcript))
-
-(defun (setf frame-chat-transcript-active) (value frame)
-  (cond (value
-         (setf (frame-chat-focus frame) :transcript))
-        ((eq (frame-chat-focus frame) :transcript)
-         (setf (frame-chat-focus frame) nil)))
-  value)
 
 (defun make-chat-slot (column)
   "把聊天列（AI 状态栏 + 聊天面板那一竖列）装进一个可 0 宽裁剪的槽。"

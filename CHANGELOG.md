@@ -5,6 +5,87 @@
 
 ## 未发布
 
+- **历史兼容代码清理（2026-12-07，作者要求「当期不考虑历史兼容性」）**：
+  删掉所有「为旧版本保留」的分支、别名与迁移路径，不保留过渡期。
+  - API 键：`image-status` / `image-identity` 不再给 `:core-dirty`、
+    `:generation`、`:loaded-systems`、`:loaded-files`、`:cold-p`；`%eval-image`
+    不再伪造旧 core 的兜底形状；child 协议只传 `:replay-forms`，`dev/eval-child.lisp`
+    同步删掉 `:replay-package` 与「裸字符串 form」旧协议。
+  - 退役窗口：页面 `make-…` 的 10 个操作符退役表与一次性告警删除（旧页面与其他
+    未登记操作符一样直接变占位）；`register-document-format` 不再接受 `:legacy`
+    关键字（导出面签名基线随之重写）。
+  - 用户数据迁移：`~/.eikonalrc` 与 XDG 初始化文件兜底、状态目录的
+    `window-position.lisp` 读取与迁移删除、扁平 `chats/<id>.lisp` 与单文件
+    `chats.lisp` v1 的读取删除、smex 按旧显示名回查历史删除。只认现行布局。
+  - 零调用入口：`chat-reasoning-*` 七个旧名、`move-viewport-to-cursor` /
+    `move-cursor-to-viewport` 两个 no-op 及三个调用点、`draw-status-bar-document-icon`、
+    `document-surface-apply-motion`、esclados `BUF:` 转发、`document-editor-*`
+    五个编辑原语、`make-empty-standard-buffer`、`:legacy` 命令可见性桶与
+    `command-visibility-finalize.lisp`、`refresh-chat-buffer-pane`、
+    `document-window-open-link`、`editor-replace-text` 桥（`editor-edit` 的
+    `:replace_text` op 保留）、`frame-chat-input-active` / `frame-chat-transcript-active`
+    旧访问器、`tree-document-saved-form`、裸 id `eikonal-block:123` 链接。
+  - 保留：`.eikon` 磁盘形式名 `(eikonal.base:document …)` 是格式的一部分，不是
+    兼容分支；改它要迁移 `eikonal.knowledge` 的页面，另开窗。
+  - 验证：`EIKONAL_RUN=0 ./run.sh` BUILD-OK（16 own compile warnings，与清理前
+    相同）；`make test` 639 项 0 失败；未开窗。
+
+- **选择框支持「推荐」标识（2026-12-07，按作者选择）**：选项标签末尾写
+  `(recommended)` / `（推荐）`（大小写不敏感）即算推荐 —— 这是 dsh web
+  `QuestionComposer.parseRecommendedLabel` 的**标签约定**，不是协议字段（它的
+  `tool-ask-user.spec.ts:208` 明确断言 options 里没有 `recommended`）。行为照抄 dsh：
+  显示时拆掉后缀并加 `· 推荐`，**答回去的仍是原标签**；**单选只认第一项**（否则高亮
+  没有定义），**多选把推荐项预先打勾**。实测：单选标签 `允许一次（推荐）`→徽标在第 1 项、
+  第 2 项同样带后缀但不出徽标；`recommended-option-indices` 单选 `(0)`、多选 `(0 2)`。
+
+- **选择框（模型提问的选项）重做布局（2026-12-07，参考 dsh web 的 QuestionComposer）**：
+  `question-choice-rows` 改成「眉毛行（header · 多选）→ 加粗的问题 → `▸ 1  标签` 的
+  选项列表 → 紧跟高亮项的说明 → 自己写… → 淡墨提示」；说明/提示/眉毛走主题 `shadow`
+  face 的墨色（正文只有一档字号，层次只能靠墨色），多选徽标改成 `[×]`。提示补上
+  **数字键直选**（1-9 早就实现，但从来没写进提示）。注入假问题验证：文档节点 21 个
+  （10 text-run + 11 换行），验证后状态已清回 NIL。
+  第二稿（同日）：眉毛行加「第 2/3 问」进度（一请求多问时才写），进度挂在 QUESTION
+  这个 plist 的 `:progress`/`:total` 上 —— **不给 `QUESTION-CHOICE` 加槽**，因为给
+  STRUCTURE-OBJECT 加槽是不兼容重定义，运行中的镜像装不进去（要重启）；顺手修掉多选
+  时「自己写…」比选项标签列差一格。
+
+- **底栏信息条与迷你缓冲换成聊天族（2026-12-07，用户要求「info 和 minibuffer 的字体
+  也改成 JetBrains」）**：新增 `INFO-PANE-TEXT-STYLE` / `MINIBUFFER-TEXT-STYLE`，
+  都**跟着聊天族**走 —— 初始化文件里 `(set-chat-font-family "JetBrains Mono")` 之后，
+  底栏那行状态与迷你缓冲就是 JetBrains Mono；没设聊天族时仍返回原来的
+  `*UI-TEXT-STYLE*`（Inter）与 `*DEFAULT-TEXT-STYLE*`，默认安装零变化。
+  - 底栏字号不变（`*UI-FONT-SIZE*`，14），窗格高度钉在 `*BOTTOM-BAR-HEIGHT*`；
+    迷你缓冲只换族、字号仍按正文那档（18）——它一直是正文档，命令回显要看得清。
+  - `STATUS-BAR-TEXT-WIDTH` / `DRAW-STATUS-BAR-TEXT` 原来写死 `*UI-TEXT-STYLE*`，
+    图案是拿界面族画的；现在读**窗格自己的** text style（热路径上不再每次造 style）；
+    `INFO-PANE` 的 `:DEFAULT-INITARGS` 与迷你缓冲的 `:TEXT-STYLE` 在造 frame 时取值。
+  - 实测：`(:chat :roman)` → `/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Regular.ttf`；
+    底栏同一串 `abcdefghij0123456789` 宽度 Inter 155 → JetBrains 160；截图底栏墨点数
+    1676 → 1751；三个窗格 text style 分别 `:CHAT :ROMAN 14`（两条 info）/`:CHAT :ROMAN 18`（迷你缓冲）。
+  - `make font-scopes` 19/0。`check-status-line` 的「单次重画 ≤ 2ms」实测 3.10ms ——
+    **把本次改动全部 stash 掉在 HEAD 上跑同样失败**（3.10 vs 3.84），是既有预算问题。
+
+- **删掉正文顶上那截白（2026-12-07，用户要求）**：面包屑删掉之后编辑区顶上仍有一段
+  空白。量下来不是窗格占位（编辑区那一列从 y=0 起、rack 从 y=0 起），而是**版面自己
+  的段前留白**：`ENGINE-DOCUMENT` 对第一段也照加 `:BEFORE`，正文整体从版面顶往下沉
+  24–25 px。现在 `Y` 还是 0 的第一段不吃段前留白（上面没有内容要隔开），界面宽度与
+   别的段落规则不变。
+  实测（1358×938 活窗口，`+DOCUMENT-SURFACE-INSET+`=15）：编辑区首行 `line-box-y`
+  25 → 0，截图里编辑区第一笔墨从 y=50 提到 y=25；对话区首行 24 → 0。
+  `make test` 382/0。剩下的 15 px 是 `+DOCUMENT-SURFACE-INSET+`（左右上三面同样的
+  留白，2026-11 定的），要贴边再改它。
+
+- **C-+ 改焦点所在窗格的字号（2026-12-06）**：`COM-SET-FONT-SIZE` 的默认作用对象从
+  `CURRENT-WINDOW`（编辑区那块）改成**焦点所在的窗格**：新增 `FOCUSED-TEXT-PANE`，
+  先按 frame 自己的焦点开关（`FRAME-CHAT-FOCUS` + frame 的窗格槽，对话区/输入框）取，
+  再问 `DOCUMENT-SURFACE-FOCUS-PANE`，最后才退到 port 键盘焦点和旧默认。此前在聊天
+  面板里按 C-+，变大的是编辑区的字。
+  第一版只问 `PORT-KEYBOARD-INPUT-FOCUS`，重启后仍改编辑区（port 的焦点和 frame 的
+  焦点开关不是同一处，`FOCUS-TARGET` 的 PANE 又要等一次界面刷新才填好，命令里问它是
+  NIL → 退回编辑区）；现在改成先问 frame 的开关，窗格直接从槽里拿。
+  活镜验证（`window` 传编辑区、只切焦点开关）：焦点=输入框 → 只有输入框 18→19；
+  焦点=对话区 → 只有对话区 18→19；焦点=编辑区 → 只有编辑区 18→19。
+
 - **T 线完成（作者 2026-12-07 接受）**：T0/T1/T2/T4/T5 完成，T3a 审计完成；
   T3b 第一切片（`EIKONAL_HIDPI=1` opt-in + framebuffer scale 探针）落地。
   **原生 1.5x/2x HiDPI 渲染未实现/未验证**，作者接受为 deferred；T4 真窗口

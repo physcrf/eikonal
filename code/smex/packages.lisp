@@ -42,7 +42,6 @@
    #:make-smex-candidate
    #:smex-candidate-name
    #:smex-candidate-command
-   #:smex-candidate-display-name
    #:smex-candidates
    #:smex-rank
    #:smex-match-bonus

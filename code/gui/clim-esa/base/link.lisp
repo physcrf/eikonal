@@ -159,9 +159,6 @@ handler; see `UNREGISTER-LINK-SCHEME`."
       ((and (> (length body) 6)
             (string= body "local:" :end2 6))
        (values :local (parse-integer body :start 6 :junk-allowed t)))
-      ;; 兼容第一片的裸 id 链接。
-      ((every #'digit-char-p body)
-       (values :local (parse-integer body)))
       (hash
        (values :path
                (%presented-block-decode (subseq body 0 hash))

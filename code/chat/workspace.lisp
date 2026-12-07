@@ -23,9 +23,6 @@
 ;;; 状态目录与文件名
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +chat-store-file-name+ "chats.lisp"
-  "状态目录里那个旧版单文件的文件名。")
-
 (defparameter +chat-store-directory-name+ ".eikonal.d"
   "没有 EIKONAL_STATE_DIR 时用的目录名（挂在用户主目录下）。
 
@@ -53,10 +50,6 @@
         (uiop:ensure-directory-pathname env)
         (merge-pathnames (make-pathname :directory (list :relative +chat-store-directory-name+))
                          (user-homedir-pathname)))))
-
-(defun chat-store-pathname ()
-  "旧版单文件：状态目录下的 chats.lisp（只用于读取旧安装的会话，不再写）。"
-  (merge-pathnames +chat-store-file-name+ (chat-state-directory)))
 
 (defun chat-store-directory ()
   "每会话文件的根目录：状态目录下的 `chats/`。"

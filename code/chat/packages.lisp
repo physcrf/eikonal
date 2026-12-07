@@ -206,7 +206,6 @@
    #:chat-message-markdown-blocks
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
    #:chat-state-directory
-   #:chat-store-pathname
    ;; 工作区（锚点目录）在 chats/ 下的那一层：目录名规则与目录本身（见 STORE.LISP）
    #:chat-workspace-key
    #:chat-workspace-directory
@@ -257,7 +256,6 @@
    #:editor-current-buffer
    #:editor-current-page
    #:editor-query
-   #:editor-replace-text
    #:register-chat-backend
    #:find-chat-backend
    #:all-chat-backends

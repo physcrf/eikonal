@@ -177,13 +177,6 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
           (document-surface-refresh pane)
           t))))
 
-(defun document-surface-apply-motion (pane position)
-  "把 PANE 的光标移到 POSITION（有 mark 时扩展选区），返回新位置。
-
-兼容入口：真正的写入统一走 `DOCUMENT-SURFACE-APPLY-CARET`（repaint 里）。
-"
-  (document-surface-apply-caret pane position))
-
 (defun document-surface-range-plain-text (document range)
   "RANGE 的纯文本（按扁平偏移截取）；嵌套选区也能取。
 

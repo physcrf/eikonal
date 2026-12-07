@@ -7,7 +7,7 @@
 (let ((recovered
         (handler-case
             (let ((text (eikonal.base:buffer-text
-                         (eikonal.base:make-empty-standard-buffer))))
+                         (eikonal.base:make-empty-text-buffer))))
               (and (stringp text) (zerop (length text))))
           (error () nil))))
   (if recovered

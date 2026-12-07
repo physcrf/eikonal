@@ -12,7 +12,7 @@
 
 (let ((poisoned
         (handler-case
-            (progn (eikonal.base:buffer-text (eikonal.base:make-empty-standard-buffer))
+            (progn (eikonal.base:buffer-text (eikonal.base:make-empty-text-buffer))
                    nil)
           (error () t))))
   (if poisoned

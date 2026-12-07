@@ -12,11 +12,7 @@
 
 (eikonal.editor.base:define-command (com-scroll :command-table motion-table)
     ((amount 'integer))
-  (let ((pane   (eikonal.esclados.frame:current-window))
-        (buffer (current-buffer)))
-    (scroll pane amount 0)
-    (unless (> (edit:site-count buffer) 1)
-      (move-cursor-to-viewport pane))))
+  (scroll (eikonal.esclados.frame:current-window) amount 0))
 (define-command-specializations (motion-table com-scroll)
   (com-scroll-down ( 10) (#\v :control))
   (com-scroll-up   (-10) (#\v :meta)))

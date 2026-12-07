@@ -453,8 +453,9 @@
                ;; 自动保存：改过的纯文本文件缓冲区定期快照，崩溃后 M-x recover-autosave。
                ;; 接在 files 之后：它要用 buffer-file / show-buffer / unique-buffer-name。
                (:file "autosave")
-               ;; 所有核心命令表加载完后收口：非 global 表里的旧 COM- 命令标 internal。
-               (:file "command-visibility-finalize")))
+               ;; 所有核心命令表加载完。旧 COM- 命令的可见性收口已删除：命令一律在
+               ;; 定义处显式登记 :USER / :INTERNAL，没有历史 legacy 桶。
+               ))
 
 (defsystem "eikonal.editor"
   :license "BSD"

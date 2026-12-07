@@ -48,18 +48,17 @@
         #'string-lessp :key (lambda (pair) (symbol-name (car pair)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 命令可见性：用户命令 / 内部命令 / 历史 legacy 兼容值
+;;; 命令可见性：用户命令 / 内部命令
 ;;;
 ;;; `COM-` 是 CLIM 命令的历史命名，不是访问控制。这里另记一份显式可见性：
 ;;;   :user     用户命令（无 COM- 前缀，M-x / C-h / 用户键绑定可见）
 ;;;   :internal 内部命令（默认不进用户入口）
-;;;   :legacy   历史迁移值，保留给兼容；新命令不再默认落在这里
 ;;;
 ;;; `DEFINE-COMMAND` 现在默认登记为 :internal；只有显式 `DEFINE-USER-COMMAND`
 ;;; 才会出现在用户入口。这样“忘了迁”的命令不会漏进 M-x。
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +command-visibility-values+ '(:legacy :user :internal))
+(defparameter +command-visibility-values+ '(:user :internal))
 
 (defvar *command-visibility* (make-hash-table :test #'eq)
   "命令符号 → :USER / :INTERNAL；没登记的命令默认 :INTERNAL。")
@@ -72,7 +71,7 @@
               (string-equal "COM-" string :end2 4)))))
 
 (defun command-visibility (name)
-  "命令 NAME 的可见性：:USER / :INTERNAL / :LEGACY（历史值）。"
+  "命令 NAME 的可见性：:USER / :INTERNAL。"
   (gethash name *command-visibility* :internal))
 
 (defun (setf command-visibility) (value name)
@@ -88,14 +87,10 @@
   "NAME 是不是显式登记的内部命令。"
   (eq (command-visibility name) :internal))
 
-(defun legacy-command-p (name)
-  "NAME 是否显式登记为历史 :LEGACY；新命令默认 internal，不再是 legacy。"
-  (eq (gethash name *command-visibility*) :legacy))
-
 (defun command-visible-p (name)
   "命令 NAME 是否应出现在用户入口（M-x / 帮助 / 用户键绑定）。
 
-:INTERNAL 不出现；:USER（以及显式保留的 :LEGACY）可见。
+:INTERNAL 不出现；:USER 可见。
 "
   (not (internal-command-p name)))
 

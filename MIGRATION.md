@@ -59,8 +59,8 @@ eikonal.clim 改用树内 `eikonal.clim.line-buffer`，同级 `../cluffer` 已�
 2026-12-03 起页面操作符只登记短名（`block-page`、`math-formula`、`image`…）；
 `make-…` 仍是 Lisp 构造器，但**不再是页面操作符**。
 
-- 旧页面：`eikonal.knowledge` 的 888 个页面已迁移；读入旧写法时编辑器打一次
-  `RETIRED-PAGE-OPERATOR` 警告并给占位，不再静默。
+- 旧页面：`eikonal.knowledge` 的 888 个页面已迁移；读入旧写法时给占位。
+  （2026-12-07 起退役告警已删，见下面的「窗口」。）
 - 迁移命令（在目标 checkout 里，`../eikonal` 换成你的路径）：
 
   ```sh
@@ -71,8 +71,9 @@ eikonal.clim 改用树内 `eikonal.clim.line-buffer`，同级 `../cluffer` 已�
 
 - 回滚：页面语料在 git 里，`git revert` 迁移提交即可；迁移窗口内 wiki reader 仍认
   旧名，`make-…` 函数本身也没有删除，回滚不会丢构造器。
-- 窗口：读入告警与 `tools/check-page-dialect.py` 保留一个 release，之后删除
-  `*RETIRED-PAGE-OPERATORS*` 与 `RETIRED-PAGE-OPERATOR`。
+- 窗口：读入告警与 `*RETIRED-PAGE-OPERATORS*` / `RETIRED-PAGE-OPERATOR` 已于
+  2026-12-07 删除（本项目当期不考虑历史兼容）；`tools/check-page-dialect.py` 仍
+  保留为可选探针。
 
 ## 3b. 文档后缀：`.eik` → `.eikon`（已退役）
 

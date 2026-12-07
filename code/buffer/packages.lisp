@@ -77,7 +77,6 @@
    #:fill-text-buffer-from-stream
    #:insert-nodes-at-cursor
    #:make-document-cursor
-   #:make-empty-standard-buffer
    #:make-empty-text-buffer
    #:make-scratch-buffer
    #:make-text-buffer-from-string

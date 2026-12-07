@@ -133,7 +133,6 @@
    #:tree-document-read-only-p
    #:tree-document-save
    #:tree-document-save-as
-   #:tree-document-saved-form
    #:tree-document-saved-summary
    #:tree-document-dirty-roots
    #:tree-document-mark-modified

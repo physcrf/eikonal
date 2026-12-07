@@ -10,7 +10,7 @@
          (input (and (typep frame 'eikonal) (frame-chat-input frame))))
     (cond
       ((and (typep frame 'eikonal)
-            (or (frame-chat-transcript-active frame)
+            (or (eq (frame-chat-focus frame) :transcript)
                 (and (eq pane input)
                      (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return)
                                                  (base:buffer-text (buffer-of-pane input))))))))

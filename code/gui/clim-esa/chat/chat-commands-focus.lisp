@@ -45,14 +45,14 @@
 
 (defun window-focus-up (frame)
   "M-上：编辑区 -> 聊天（能收字就输入框，否则对话区）；已经在输入框就上到对话区。"
-  (cond ((frame-chat-transcript-active frame) nil)
+  (cond ((eq (frame-chat-focus frame) :transcript) nil)
         ((chat-input-focused-p frame)
          (chat-layout-intent frame :to-transcript))
         (t (chat-layout-intent frame :to-chat))))
 
 (defun window-focus-down (frame)
   "M-下：对话区 -> 输入框（收起时展开它）；输入框 -> 编辑区。"
-  (cond ((frame-chat-transcript-active frame)
+  (cond ((eq (frame-chat-focus frame) :transcript)
          (chat-layout-intent frame :type)
          t)
         ((chat-input-focused-p frame)
@@ -61,14 +61,14 @@
 
 (defun window-focus-left (frame)
   "M-左：去聊天面板（列收着就放回来，焦点交给收得了字的那块）。"
-  (cond ((or (frame-chat-transcript-active frame)
+  (cond ((or (eq (frame-chat-focus frame) :transcript)
              (chat-input-focused-p frame))
          nil)
         (t (chat-layout-intent frame :to-chat))))
 
 (defun window-focus-right (frame)
   "M-右：回编辑区（编辑区收着就放回来）。"
-  (cond ((or (frame-chat-transcript-active frame)
+  (cond ((or (eq (frame-chat-focus frame) :transcript)
              (chat-input-focused-p frame))
          (chat-layout-intent frame :to-editor))
         (t nil)))

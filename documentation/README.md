@@ -94,12 +94,24 @@
 
 当前没有开工的窗口。A/K/L/N/O/Q/R/S/T/U 已完成并归档（2026-12-07，
 [2026-12-archive-batch3.tar.gz](archive/2026-12-archive-batch3.tar.gz)）；归档后
-`tasks/` 只剩 D（human-acceptance）与 V（design）：D 见
-[tasks/D-editor-correctness.md](tasks/D-editor-correctness.md)，V 见
-[tasks/V-review-followup.md](tasks/V-review-followup.md)。B/C/E/F/G/H/I 已在
+`tasks/` 里有八条：D（human-acceptance）、V（design）、TM1（design v2，界面设置）、
+DO1（design，文档卡片/表格/代码框）、RH1（design，harness 重规划）、
+CM1（design，光标移动/删除语义收敛）、KN1（in-progress，按键表收敛）与
+PF1（design，`.eikon` 页格式重写：导言 + definitions + pagedata）。分别见
+[tasks/D-editor-correctness.md](tasks/D-editor-correctness.md)、
+[tasks/V-review-followup.md](tasks/V-review-followup.md)、
+[tasks/TM1-theme-settings.md](tasks/TM1-theme-settings.md)、
+[tasks/DO1-document-cards.md](tasks/DO1-document-cards.md)、
+[tasks/RH1-harness-replan.md](tasks/RH1-harness-replan.md)、
+[tasks/CM1-caret-motion.md](tasks/CM1-caret-motion.md)、
+[tasks/KN1-gesture-names.md](tasks/KN1-gesture-names.md)、
+[tasks/PF1-page-preamble.md](tasks/PF1-page-preamble.md)。B/C/E/F/G/H/I 已在
 2026-12-04 归档（[batch2](archive/2026-12-archive-batch2.tar.gz)），路线图本身见
 [roadmap.md](roadmap.md)。V 是 2026-12-07 新登记的三方评审落地线，建议先开 V0；
-V 不设门禁（[no-gates.md](no-gates.md) 不变）。
+V 不设门禁（[no-gates.md](no-gates.md) 不变）。RH1 主仓是
+[`eikonal.harness/`](../../eikonal.harness/)，eikonal 侧只动 `code/chat/harness/`
+的 API 迁移，建议先开 RH1.0（冻结与评测骨架）。KN1 的 K0（数字键字符 + `S-` 前缀 +
+修饰键序）已落地未提交，K1 起才动结构，且跨 `eikonal.clim` 仓，提交与 pin 见该文 §4。
 SF1/SP1/IM2/AE1 已完成并归档（2026-12-01）：
 
 - [SF1 · 源码 form 的定位/查询/整块替换](archive/2026-12-archive-batch.tar.gz)：

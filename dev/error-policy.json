@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "total": 672,
+  "total": 669,
   "by_zone": {
     "model": 0,
     "typesetting": 4,
-    "gui": 668,
+    "gui": 665,
     "other": 0
   },
   "files": {
@@ -44,7 +44,6 @@
     "code/gui/clim-esa/chat/questions-ask.lisp": 5,
     "code/gui/clim-esa/chat/questions.lisp": 1,
     "code/gui/clim-esa/command-outcome.lisp": 6,
-    "code/gui/clim-esa/command-visibility-finalize.lisp": 1,
     "code/gui/clim-esa/completion-hooks.lisp": 1,
     "code/gui/clim-esa/debug-report.lisp": 15,
     "code/gui/clim-esa/dired-actions.lisp": 1,
@@ -70,7 +69,7 @@
     "code/gui/clim-esa/document-window.lisp": 14,
     "code/gui/clim-esa/document-yank.lisp": 3,
     "code/gui/clim-esa/editor-edit-apply.lisp": 13,
-    "code/gui/clim-esa/editor-tools.lisp": 7,
+    "code/gui/clim-esa/editor-tools.lisp": 6,
     "code/gui/clim-esa/escape-command.lisp": 2,
     "code/gui/clim-esa/eval-agent.lisp": 5,
     "code/gui/clim-esa/extended-command-read.lisp": 8,
@@ -108,7 +107,7 @@
     "code/gui/clim-esa/read-only-command.lisp": 1,
     "code/gui/clim-esa/temporary-window.lisp": 3,
     "code/gui/clim-esa/theme.lisp": 17,
-    "code/gui/clim-esa/window-position.lisp": 2,
+    "code/gui/clim-esa/window-position.lisp": 1,
     "code/gui/clim-esa/windows-events.lisp": 3,
     "code/gui/clim-esa/windows-layout.lisp": 18,
     "code/gui/clim-esa/windows-ops.lisp": 5,

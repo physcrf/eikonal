@@ -34,8 +34,19 @@
 共享的那串事件，只有命令循环能读）。读一个键就改一下 CHOICE 的状态、再请面板重画一次，
 于是高亮跟着走；挪高亮 / 打勾只重画框那一条记录（REFRESH-QUESTION-CHOICE），不整段重放
 对话面板 —— 会话一长，整段重放就是方向键迟钝的全部来源。"
-  (let ((choice (%make-question-choice question (option-labels question))))
+  ;; 进度（第 n/共 m 问）挂在 QUESTION 这个 plist 上，**不**给 QUESTION-CHOICE 加槽：
+  ;; 加槽是对 STRUCTURE-OBJECT 的不兼容重定义，运行中的镜像装不进去（得重启），
+  ;; 而 plist 多两个键既向后兼容又立刻生效（2026-12-07）。
+  (let ((choice (%make-question-choice (list* :progress (1+ index)
+                                             :total (max 1 count)
+                                             question)
+                                      (option-labels question))))
     (setf (pending-question-choice pending) choice)
+    ;; 多选：推荐项**预先打勾**（dsh web 的 e2e 用例「preselects every recommended
+    ;; option and submits them unchanged」同款）；单选不用动 —— 高亮本来就在第 0 项，
+    ;; 而单选只认第 0 项上的推荐标记（RECOMMENDED-OPTION-INDICES）。
+    (when (getf question :multi-select)
+      (setf (question-choice-chosen choice) (recommended-option-indices question)))
     ;; CH1-E：提问框是模态浮层；关闭时焦点回到打开前的 KIND。
     (open-overlay frame :question :modal t)
     (flet ((show-hint ()

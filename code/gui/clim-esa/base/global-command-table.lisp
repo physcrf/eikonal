@@ -12,9 +12,49 @@
 
 ;;; 字号命令
 
+(defun focused-text-pane (&optional window)
+  "当前**焦点**所在的那块文字窗格（对话区、输入框、编辑区…）；取不到给 NIL。
+
+C-+ 的设计是「按窗格改字号」（见 DOCUMENT-SURFACE-BASE-TEXT-STYLE：字号取自流的
+medium）。作用对象得是焦点所在的那一块：以前 `COM-SET-FONT-SIZE` 的默认参数是
+`CURRENT-WINDOW`，而它指的是**编辑区**那块，于是在聊天面板里按 C-+ 变大的是编辑区的字
+（用户 2026-12-06 报「在聊天面板按 C-+，字体变大的是编辑面板」）。
+
+聊天面板的答案在 frame 自己的焦点开关里（`FRAME-CHAT-FOCUS`，只有一个焦点），窗格
+直接从 frame 的槽里拿：`FOCUS-TARGET` 的 PANE 要等一次界面刷新才填好，命令里问它会
+拿到 NIL，于是又退回编辑区。
+
+WINDOW 是调用方瞄着的那块窗格（`CURRENT-WINDOW` = 编辑区）：命令执行时
+`*APPLICATION-FRAME*` 就是 eikonal frame，命令外它是 DEFAULT-APPLICATION，那就从
+WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
+  (labels ((usable (pane)
+             ;; 焦点可能落在非窗格的 sheet 上（流、浮层）：只认答得了
+             ;; PANE-TEXT-STYLE 的。
+             (when (and pane (ignore-errors (eikonal.clim:pane-text-style pane) t))
+               pane)))
+    (let* ((app (and (boundp 'eikonal.clim:*application-frame*)
+                     eikonal.clim:*application-frame*))
+           (frame (or (and (typep app 'eikonal) app)
+                      (and window (ignore-errors (eikonal.clim:pane-frame window))))))
+      (or (when (typep frame 'eikonal)
+            (usable (case (frame-chat-focus frame)
+                      (:transcript (frame-chat-transcript-surface-pane frame))
+                      (:input (frame-chat-input frame))
+                      (t nil))))
+          (usable (and (typep frame 'eikonal)
+                       (ignore-errors (document-surface-focus-pane frame))))
+          (usable (let* ((port (and frame (ignore-errors (eikonal.clim:port frame))))
+                         (focus (and port
+                                     (ignore-errors
+                                       (eikonal.clim:port-keyboard-input-focus
+                                        port)))))
+                    focus))))))
+
 (eikonal.editor.base:define-internal-command (com-set-font-size :name t :command-table global-table)
     ((raw-size '(or integer (member :smaller :larger :normal)))
      &key (window 't :default (eikonal.esclados.frame:current-window)))
+  ;; 焦点在哪块就改哪块：聊天面板里按 C-+ 要改聊天面板的字（见 FOCUSED-TEXT-PANE）。
+  (let ((window (or (focused-text-pane window) window)))
   ;; :LARGER/:SMALLER/:NORMAL 先折成绝对字号，新窗格才能继承同一个值。
   (let* ((current (or (and window
                            (let ((s (ignore-errors
@@ -69,7 +109,7 @@
         ;; 否则 setter 改了 text style，屏幕要等下一次自然重绘。
         (let ((frame (ignore-errors (eikonal.clim:pane-frame window))))
           (when frame
-            (eikonal.clim:redisplay-frame-pane frame window :force-p t)))))))
+            (eikonal.clim:redisplay-frame-pane frame window :force-p t))))))))
 
 (defun refresh-font-state-after-change ()
   "字体/样式配置在运行中变了：清 font cache、全局 layout，重画现有窗格。

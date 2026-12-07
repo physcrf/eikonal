@@ -5,9 +5,8 @@
 ;;; (setf (uiop:getenv "…") "…") 设凭据，也可以调编辑器自己的函数改配置。
 ;;;
 ;;; 读的时候 *PACKAGE* 绑到 CL-USER，用户写不带包名的 (setf …) 即可；文件里也可以自己
-;;; (in-package …)。配置放在家目录的子目录里（像 .emacs.d），首选
-;;; ~/.eikonal.d/config.lisp；旧的 ~/.eikonalrc、以及更旧的 XDG 位置
-;;; ~/.config/eikonal/init.lisp 依次兜底。
+;;; (in-package …)。配置放在家目录的子目录里（像 .emacs.d）：
+;;; ~/.eikonal.d/config.lisp。旧位置（~/.eikonalrc、XDG）不再兜底。
 ;;;
 ;;; 初始化文件报错不该让编辑器开不了窗（否则改错一个字就进不去、也没法改回来）：错误
 ;;; 打到 *ERROR-OUTPUT* 后继续启动，和 Emacs 对 init file 的做法一致。
@@ -25,19 +24,9 @@
                    (merge-pathnames (make-pathname :directory (list :relative +init-file-directory+))
                                     (user-homedir-pathname))))
 
-(defun old-init-file-pathname ()
-  "旧的首选路径 ~/.eikonalrc（迁到 ~/.eikonal.d 之前的位置），只在首选不在时兜底。"
-  (merge-pathnames ".eikonalrc" (user-homedir-pathname)))
-
-(defun legacy-init-file-pathname ()
-  "更旧的初始化文件位置 ~/.config/eikonal/init.lisp（XDG），最后兜底。"
-  (uiop:xdg-config-home "eikonal" "init.lisp"))
-
 (defun find-init-file ()
-  "找要读的初始化文件：~/.eikonal.d/config.lisp 优先，其次 ~/.eikonalrc 与 XDG 旧位置；都没有给 NIL。"
-  (or (probe-file (init-file-pathname))
-      (probe-file (old-init-file-pathname))
-      (probe-file (legacy-init-file-pathname))))
+  "要读的初始化文件 ~/.eikonal.d/config.lisp；不存在给 NIL。"
+  (probe-file (init-file-pathname)))
 
 (defun load-init-file (&key pathname)
   "把用户的初始化文件当 Lisp 源码读进来跑（像 .emacs），返回真正读了的路径或 NIL。

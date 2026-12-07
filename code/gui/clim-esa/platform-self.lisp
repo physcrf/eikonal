@@ -394,11 +394,8 @@ is the only clear."
 
 Cheap fields only: boot mode, per-process id, root, profile, counters, drift,
 suspect, core presence and the *cached* source hash.  The full source hash is
-computed on demand by IMAGE-STATUS; here it may be :UNKNOWN.
+computed on demand by IMAGE-STATUS; here it may be :UNKNOWN."
 
-Compatibility: :GENERATION, :LOADED-SYSTEMS and :COLD-P keep their old meaning
-for one cycle; new callers should use :LOAD-GENERATION / :LOADED.
-"
   (multiple-value-bind (core meta-path) (%platform-image-core-paths)
     (let* ((root (ignore-errors (platform-eikonal-root)))
            (state (platform-image-state))
@@ -435,16 +432,7 @@ for one cycle; new callers should use :LOAD-GENERATION / :LOADED.
             :loaded (loop for load in loads
                           collect (list :kind (getf load :kind)
                                         :name (getf load :name)
-                                        :generation (getf load :generation)))
-            ;; Deprecated compatibility keys (one cycle).
-            :generation load-generation
-            :cold-p (zerop load-generation)
-            :loaded-systems (loop for load in loads
-                                  when (eq (getf load :kind) :system)
-                                    collect (getf load :name))
-            :loaded-files (loop for load in loads
-                                when (eq (getf load :kind) :file)
-                                  collect (getf load :name))))))
+                                        :generation (getf load :generation)))))))
 
 
 (defun platform-image-checkpoint ()

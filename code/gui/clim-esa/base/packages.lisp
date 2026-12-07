@@ -164,7 +164,6 @@
    #:command-visibility
    #:user-command-p
    #:internal-command-p
-   #:legacy-command-p
    #:command-visible-p
    #:com-command-name-p
    ;; Key-binding entry point for packages and modes (see MACROS.LISP).
@@ -190,8 +189,6 @@
    #:with-current-cursor)
 
   (:export
-   #:move-viewport-to-cursor
-   #:move-cursor-to-viewport
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).
    #:caret-shown-p)
 
@@ -351,7 +348,6 @@
    #:document-surface-copy-selection-or-node
    #:document-surface-unit-range
    #:document-surface-write-file
-   #:document-surface-apply-motion
    #:document-surface-move-by-paragraph
    #:document-surface-move-by-word
    #:document-surface-line-edge
@@ -382,11 +378,6 @@
    #:paint-typeset-layout
    #:note-painted-inline-object
    ;; Editable document view: text-run editing primitives and the frame opener.
-   #:document-editor-insert-character
-   #:document-editor-backspace
-   #:document-editor-delete
-   #:document-editor-move-left
-   #:document-editor-move-right
    #:document-editor-session
    #:open-document-editor
    ;; Cut 2: command outcome protocol (one command path + outcome/restart vocabulary).

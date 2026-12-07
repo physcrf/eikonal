@@ -151,7 +151,6 @@
                 #:tree-document-read-only-p
                 #:tree-document-save
                 #:tree-document-save-as
-                #:tree-document-saved-form
                 #:tree-document-saved-summary
                 #:tree-document-dirty-roots
                 #:tree-document-mark-modified
@@ -384,7 +383,6 @@
                 #:fill-text-buffer-from-stream
                 #:insert-nodes-at-cursor
                 #:make-document-cursor
-                #:make-empty-standard-buffer
                 #:make-empty-text-buffer
                 #:make-scratch-buffer
                 #:make-text-buffer-from-string
@@ -429,7 +427,6 @@
    #:user-error-action #:user-error-category #:user-error-time #:user-error-text #:user-error-plist
    #:user-error-inbox #:clear-user-error-inbox #:present-user-error
    #:buffer
-   #:make-empty-standard-buffer
    #:fill-buffer-from-stream
    ;; A buffer projected through the document protocol: positions, ranges and
    ;; fragments (see BUFFER-DOCUMENT-NEUTRAL.LISP).
@@ -616,7 +613,6 @@
    #:make-tree-document
    #:tree-document-path
    #:tree-document-read-only-p
-   #:tree-document-saved-form
    #:tree-document-saved-summary
    #:tree-document-dirty-roots
    #:tree-document-mark-modified

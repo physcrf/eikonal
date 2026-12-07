@@ -16,10 +16,6 @@
 ;;; **只在退出时写一次**：config.lisp 不是高频状态文件，拖动窗口时每秒重写一份用户配置
 ;;; 既吵又危险（同步目录里更明显）。进程被强杀时最多丢这一次的位移。
 ;;;
-;;; 老版本把位置放在状态目录的 window-position.lisp（`EIKONAL_STATE_DIR` 或
-;;; `~/.eikonal.d/`）。那份还在就继续读，升级后第一次启动仍回到原处；成功写进
-;;; config.lisp 之后把它删掉。
-;;;
 ;;; **恢复**分两道，原因是本机实测：只走 CLIM 的 frame 几何（`:LEFT` / `:TOP` →
 ;;; `ADOPT-FRAME-PANES` 里的 `MOVE-AND-RESIZE-SHEET`）时，窗口在**显示之前**就被摆到目标，
 ;;; 而窗口管理器会按标题栏再补一道偏移（本机每次都多往下约 74 像素），于是重启一次漂一点、
@@ -55,9 +51,6 @@
 
 NIL 时回落到 `INIT-FILE-PATHNAME`（`~/.eikonal.d/config.lisp`）。")
 
-(defparameter +legacy-window-position-file-name+ "window-position.lisp"
-  "老版本的落盘文件名；只为升级时读一次、迁移完删掉，见文件头。")
-
 (defvar *window-position* nil
   "最近一次从窗口事件听来的位置 `(X Y)`；还没听到任何窗口事件时是 NIL。")
 
@@ -70,11 +63,6 @@ NIL 时回落到 `INIT-FILE-PATHNAME`（`~/.eikonal.d/config.lisp`）。")
 (defun window-position-pathname ()
   "窗口位置写在哪份用户初始化文件里：实际读的那份，没读过就是首选路径。"
   (or *window-position-file* (init-file-pathname)))
-
-(defun legacy-window-position-pathname ()
-  "老版本的落盘文件：状态目录下的 window-position.lisp。"
-  (merge-pathnames +legacy-window-position-file-name+
-                   (eikonal.chat:chat-state-directory)))
 
 (defun window-position-line (position &optional chat-column-width)
   "POSITION（`(X Y)`）在 config.lisp 里的那一行。
@@ -143,20 +131,6 @@ NIL 时回落到 `INIT-FILE-PATHNAME`（`~/.eikonal.d/config.lisp`）。")
           (warn "读 ~a 里的窗口位置出错，这次照旧摆窗口：~a" path condition)
           nil)))))
 
-(defun read-legacy-window-position ()
-  "读老版本的 window-position.lisp（`(:X X :Y Y)`）；没有/坏了给 NIL。"
-  (let ((path (legacy-window-position-pathname)))
-    (when (probe-file path)
-      (handler-case
-          (with-open-file (in path :direction :input :external-format :utf-8)
-            (parse-window-position-form
-             (let ((*read-eval* nil)
-                   (*package* (find-package :keyword)))
-               (read in nil nil))))
-        (error (condition)
-          (warn "窗口位置读不回来，这次照旧摆窗口：~a" condition)
-          nil)))))
-
 (defun read-chat-column-width ()
   "读回上次拖出来的聊天列宽；没有就给 NIL（用默认 *CHAT-PANEL-WIDTH*）。"
   (let ((path (window-position-pathname)))
@@ -172,10 +146,9 @@ NIL 时回落到 `INIT-FILE-PATHNAME`（`~/.eikonal.d/config.lisp`）。")
 (defun read-window-position ()
   "读回上次记住的窗口位置 `(X Y)`。
 
-先看 config.lisp，再看老版本的 window-position.lisp（升级迁移用）。都没有、读不动、
-内容不对都给 NIL —— 这一次就照旧交给窗口管理器摆，下次搬完还会再存。"
-  (or (read-config-window-position)
-      (read-legacy-window-position)))
+读 config.lisp；没有、读不动、内容不对都给 NIL —— 这一次就照旧交给窗口管理器摆，
+下次搬完还会再存。"
+  (read-config-window-position))
 
 (defun replace-window-position-line (text line)
   "把 TEXT 里第一条窗口位置行换成 LINE，返回新文本和「有没有变」。
@@ -204,12 +177,6 @@ TEXT 的其余字节原样保留（包括末尾有没有换行）；旧版本留
     (let ((new (format nil "~{~a~^~%~}" (nreverse out))))
       (values new (not (string= new text))))))
 
-(defun delete-legacy-window-position-file ()
-  "迁移完成：删掉老版本的 window-position.lisp；删不掉只当没这回事。"
-  (let ((path (legacy-window-position-pathname)))
-    (when (probe-file path)
-      (with-noted-errors () (delete-file path)))))
-
 (defun restore-window-position-at-startup (position)
   "记下启动时要摆回的窗口位置（`(X Y)` 或 NIL），等窗口显示出来再摆（见文件头）。
 
@@ -225,7 +192,7 @@ TEXT 的其余字节原样保留（包括末尾有没有换行）；旧版本留
 
 只替换那一行，别的内容逐字保留；原子替换交给 BASE:CALL-WITH-ATOMIC-OUTPUT-FILE
 （同目录临时文件 + rename，保留权限位、跟随符号链接，见 base/file-io-write.lisp）。
-写成功后顺手删掉老版本的 window-position.lisp；写不进去只 warning 一声。"
+写不进去只 warning 一声。"
   (let ((path (window-position-pathname))
         (line (window-position-line position chat-column-width)))
     (handler-case
@@ -238,7 +205,6 @@ TEXT 的其余字节原样保留（包括末尾有没有换行）；旧版本留
               (base:call-with-atomic-output-file
                path
                (lambda (out) (write-string new out))))
-            (delete-legacy-window-position-file)
             changed-p))
       (error (condition)
         (warn "窗口位置记不下来（下次开机回到旧位置）：~a" condition)

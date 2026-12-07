@@ -460,35 +460,3 @@ still gets exactly its own target-document transaction.
                  (setf (pending-editor-edit-done-p pending) t))))
            (wait-for-editor-edit pending))
       (setf (frame-editor-edit frame) nil))))
-
-(defun editor-replace-text-in-frame (designator old new
-                                     &optional (frame eikonal.clim:*application-frame*))
-  "Compatibility wrapper: replace the first OLD with NEW through EDITOR-EDIT.
-
-The new tool surface is EDITOR-EDIT; this entry keeps the old bridge capability
-working.  It reads the revision on the frame thread first, then runs the same
-revision-checked transaction, so a concurrent edit is refused instead of applied
-to stale text.
-"
-  (unless (and frame (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
-    (editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
-  (let ((revision
-          (editor-call-on-frame
-           frame
-           (lambda ()
-             (let ((target (editor-edit-target designator frame)))
-               (unless target
-                 (editor-edit-fail "BUFFER_NOT_FOUND"
-                                   "没有打开的缓冲区或文档叫 ~s。" designator))
-               (doc:document-revision target))))))
-    (editor-edit-in-frame
-     designator revision
-     (list (list :op :replace_text :old old :new new))
-     frame)
-    (editor-call-on-frame
-     frame
-     (lambda ()
-       (let ((target (editor-edit-target designator frame)))
-         (if (typep target 'base:buffer)
-             (base:buffer-text target)
-             ""))))))

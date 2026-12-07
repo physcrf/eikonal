@@ -196,8 +196,6 @@ replaces the old :DIRTY and never affects freshness."
             :built-at (getf meta :built-at)
             :core-head (getf meta :git-head)
             :core-built-dirty (getf meta :core-built-dirty)
-            ;; Deprecated alias one cycle.
-            :core-dirty (getf meta :core-built-dirty)
             :core-source-hash (getf meta :source-hash)
             :core-inputs-hash (getf meta :core-inputs-hash)
             :current-core-inputs-hash current-inputs
@@ -217,11 +215,7 @@ replaces the old :DIRTY and never affects freshness."
             :image-drift (getf identity :drift)
             :suspect (getf identity :suspect)
             :recipe-truncated-p (getf identity :recipe-truncated-p)
-            :loaded (getf identity :loaded)
-            ;; Deprecated one cycle.
-            :generation (getf identity :load-generation)
-            :loaded-systems (getf identity :loaded-systems)
-            :loaded-files (getf identity :loaded-files)))))
+            :loaded (getf identity :loaded)))))
 
 (defun image-status-plist ()
   "IMAGE-STATUS as a plist; the wire shape agent tools consume."

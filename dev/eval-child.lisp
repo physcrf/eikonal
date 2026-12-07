@@ -53,11 +53,7 @@ the real identity from %EVAL-IMAGE and this is not used."
         :drift :evals
         :suspect nil
         :recipe-truncated-p nil
-        :loaded nil
-        :generation 0
-        :cold-p nil
-        :loaded-systems nil
-        :loaded-files nil))
+        :loaded nil))
 
 ;;; RP1 A2: the bare :CORE child has no eikonal.editor, so it carries its own
 ;;; structured frames/restarts instead of borrowing EVAL-BACKTRACE.
@@ -160,29 +156,28 @@ the real identity from %EVAL-IMAGE and this is not used."
           :restarts restarts
           :backtrace backtrace
           :warnings nil
-          :image (list :generation 0 :core-id nil :source-hash nil
-                       :stale nil :profile :core :loaded-systems nil)
+          :image (list :load-generation 0 :core-id nil :source-hash nil
+                       :stale nil :profile :core :loaded nil)
           :duration-ms (round (* 1000 (/ (- (get-internal-real-time) start)
                                          internal-time-units-per-second)))
           :source :child)))
 
-(defun replay-child-forms (forms package stop-on-error eval-form result-plist)
+(defun replay-child-forms (forms stop-on-error eval-form result-plist)
   "Evaluate replay FORMS oldest first; answer the child's :REPLAY plist.
 
-U6: each FORM may be a (:package NAME :form TEXT) plist; the child binds that
-entry's own package before reading, so an unqualified form recorded in package A
-does not land in B just because the session moved on.  A missing package is
-skipped as :MISSING-PACKAGE, not replayed into the wrong place.  Plain strings
-(the old protocol) still work and use the session package.  Reading is
-*READ-EVAL* NIL, as for every child form; a read failure is a replay failure,
-not an image crash."
+Each form is a (:package NAME :form TEXT) plist; the child binds that entry's
+own package before reading, so an unqualified form recorded in package A does
+not land in B just because the session moved on.  A missing package is skipped
+as :MISSING-PACKAGE, not replayed into the wrong place.  Reading is *READ-EVAL*
+NIL, as for every child form; a read failure is a replay failure, not an image
+crash."
   (let ((results '())
         (failed 0)
         (skipped 0)
-        (current package))
+        (current *package*))
     (dolist (item forms)
-      (let* ((text (if (consp item) (getf item :form) item))
-             (entry-package (and (consp item) (getf item :package)))
+      (let* ((text (getf item :form))
+             (entry-package (getf item :package))
              (missing-package
                (and (stringp entry-package)
                     (plusp (length entry-package))
@@ -264,7 +259,6 @@ not an image crash."
          (package-name (getf request :package))
          (restart (getf request :restart))
          (replay-forms (getf request :replay-forms))
-         (replay-package (getf request :replay-package))
          (replay-stop-on-error (getf request :replay-stop-on-error))
          (profile (or (getf request :profile) :workspace)))
     (when (eq profile :workspace)
@@ -291,8 +285,6 @@ not an image crash."
                  (replay (when (and replay-forms (plusp (length replay-forms)))
                            (replay-child-forms
                             replay-forms
-                            (or (and replay-package (find-package replay-package))
-                                target-package)
                             replay-stop-on-error
                             eval-form result-plist))))
             (if (and replay

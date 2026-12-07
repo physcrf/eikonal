@@ -409,7 +409,11 @@ typeset paragraphs -> assemble layout."
                       (not (equal group pending-group)))
               (flush))
             ;; 段前留白与上一组的段后留白合并取大者（塌缩），不叠加。
-            (when (plusp before)
+            ;;
+            ;; **版面顶端不吃段前留白**：`Y` 还是 0 就是第一段，上面没有内容需要
+            ;; 隔开；照加只会让整篇正文从版面顶部往下沉一段（编辑面板顶上那一截
+            ;; 白 —— 面包屑已经删掉了，白却还在，用户 2026-12-06 报）。
+            (when (and (plusp before) (plusp y))
               (incf y (if (plusp last-after)
                           (max 0.0 (- before last-after))
                           before))

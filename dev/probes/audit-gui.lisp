@@ -4,7 +4,7 @@
 ;;;
 ;;;   - PUSH-KEY：有 `(frame char)` / `(char &optional modifier)` / `(frame key-name
 ;;;     key-character)` 三种签名，sheet 与事件字段都不同；
-;;;   - MAKE-BUFFER：有的建 text-buffer、有的用 `make-empty-standard-buffer` 兼容
+;;;   - MAKE-BUFFER：有的建 text-buffer、有的用 `make-empty-text-buffer`
 ;;;     别名，有的清 undo、有的不清；
 ;;;   - CLOSE-FRAME：简单版只 `frame-exit`，等线程版还要等 process 退出再 sleep；
 ;;;     把简单版换成等线程版会改变 teardown 时序，不是去重。
