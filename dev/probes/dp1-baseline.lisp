@@ -2,8 +2,10 @@
 ;;;
 ;;;   sbcl --non-interactive --load dev/probes/dp1-baseline.lisp
 ;;;
-;;; 这是决策复核的观测脚本，不是门禁、也不是断言：它只打印「现在会发生什么」，
-;;; 结论写进 documentation/tasks/DP1-document-path-edit.md §7。
+;;; 这是决策复核的观测脚本，不是门禁、也不是断言：它只打印「现在会发生什么」。
+;;; DP1.0（2026-12-08）用它记录了「注解/fragment 被拒绝」；DP1.1 落地后前两项
+;;; 变成「接受」，脚本保留作对照。结论见
+;;; documentation/tasks/DP1-document-path-edit.md §7。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
@@ -49,7 +51,7 @@
                           (eikonal.document:document-add-annotation
                            document root-annotation)))))
   (observe "跨 run 嵌套注解" (if (errorp-of added) "拒绝" "接受")
-           (second added))
+           (if (errorp-of added) (second added) "ok"))
   (observe "根级注解（同一个 document）" (if (errorp-of root-added) "拒绝" "接受")
            (if (errorp-of root-added) (second root-added) "ok"))
   )
@@ -81,9 +83,9 @@
            (if (errorp-of fragment) "拒绝" "接受")
            (if (errorp-of fragment)
                (second fragment)
-               (format nil "nodes=~d annotations=~d"
+               (format nil "nodes=~d text=~s"
                        (length (eikonal.document:document-fragment-nodes fragment))
-                       (length (eikonal.document:document-fragment-annotations fragment)))))
+                       (eikonal.document:document-fragment-plain-text fragment))))
   (observe "根层 fragment" (if (errorp-of root-fragment) "拒绝" "接受")
            (if (errorp-of root-fragment) (second root-fragment) "ok"))
   (when combined
@@ -120,9 +122,9 @@
   (observe "页面写盘" (if (errorp-of written) "拒绝" "接受")
            (if (errorp-of written) (second written) "ok"))
   (when (not (errorp-of written))
-    (observe "页面写盘文本（attributes 是否出现）"
-             (if (search ":attributes" written) "有" "没有")
-             (subseq written 0 (min 240 (length written)))))
+    (observe "页面写盘文本（run :text-style 是否出现）"
+             (if (search ":text-style" written) "有" "没有")
+             (subseq written 0 (min 200 (length written)))))
   (observe "页面读回 run attributes" (if back "有" "无")
            (format nil "~s" attributes)))
 

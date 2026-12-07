@@ -28,6 +28,14 @@
                 #:document-boundary-error
                 #:document-fragment
                 #:document-fragment-plain-text
+                #:document-fragment-annotations
+                #:document-fragment-nodes
+                #:fragment-concatenate
+                #:document-annotations
+                #:annotation-attributes
+                #:annotation-start
+                #:annotation-end
+                #:document-position-path
                 #:document-revision
                 #:document-edit-epoch
                 #:with-document-transaction

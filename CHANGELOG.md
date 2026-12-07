@@ -22,6 +22,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **DP1.1 嵌套注解与 fragment（2026-12-08）**：`DOCUMENT-FRAGMENT` /
+  `DOCUMENT-ADD-ANNOTATION` 接受嵌套路径（端点必须是 gap：text-run 允许
+  `0 ≤ offset ≤ 长度`，其他节点 0）；块内范围取 fragment 切该块的孩子序列、
+  注解重定基；`document-yank` 的块内分支变成活代码（复制表格单元内部分文字不再报
+  「is not a node boundary」，粘回块内一次撤销同时撤掉正文与注解）。
+  insert/delete/replace 仍按 D3 只做根级；text-buffer 注解入口显式根级。
+  `eikonal.document/tests` 58/58、`make test` 382/0、`make smoke` 5/0。
 - **DP1.0 决策复核（2026-12-08）**：`dev/probes/dp1-baseline.lisp` 实测三件事——
   块内跨 run 注解被 `document-boundary-error` 拒绝；表格单元里选部分文字复制报
   「is not a node boundary」（GUI 只兜住整节点选择）；`.eikon` 保存把 text-run

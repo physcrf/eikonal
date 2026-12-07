@@ -44,7 +44,15 @@
   nil)
 
 (defmethod doc:document-add-annotation ((buffer text-buffer) annotation)
-  "annotation 写进来就是一条 decoration（text-buffer 的属性真相在 decorations）。"
+  "annotation 写进来就是一条 decoration（text-buffer 的属性真相在 decorations）。
+
+DP1.1：document 注解现在接受嵌套路径，但 text-buffer 的注解投影是（行, 列），
+只表达根级位置；块内注解属于 tree document，这里显式拒绝而不是让 line-column
+去猜一个嵌套路径。"
+  (dolist (position (list (doc:annotation-start annotation)
+                          (doc:annotation-end annotation)))
+    (when (> (length (doc:document-position-path position)) 1)
+      (error 'doc:document-boundary-error :document buffer :position position)))
   (doc::check-annotation-span buffer annotation)
   (multiple-value-bind (start-line start-column)
       (document-position-line-column buffer (doc:annotation-start annotation))

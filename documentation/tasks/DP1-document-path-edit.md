@@ -1,7 +1,7 @@
 # DP1 · document 写路径：嵌套注解与跨块 fragment（design）
 
-> 状态：**in-progress**（2026-12-08：DP1.0 决策复核完成，结论「需要」；
-> DP1.1/DP1.2 待开窗，DP1.3 不开）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**in-progress**（2026-12-08：DP1.0 复核 + DP1.1 已落地；
+> DP1.2/DP1.4 待开窗，DP1.3 不开）。来源：2026-12-07 的 Lisp 视角复审
 > （document 的写/注解路径只在根层成立）。
 > **与 D3 的关系（先读）**：D3（2026-12-03）已经决定 document 原语只支持根路径，
 > 块内编辑留在会话层（[D-editor-correctness.md](D-editor-correctness.md) §9）。本任务
@@ -203,6 +203,38 @@ D3 把边界定成：路径可以指到块内（`DOCUMENT-NODE-AT-PATH` 会话�
    「用 per-run 属性替代注解」的退路在存盘后也不成立。已登记为
    [PF2-page-run-styles.md](PF2-page-run-styles.md)。DP1.1 的验收因此以
    **内存 + session 层**为准，不承诺页面往返保真。
+
+### DP1.1 注解与 fragment 接受嵌套路径（2026-12-08，完成）
+
+- `code/document/simple-document.lisp`：
+  - `%position-in-document-bounds-p` 对嵌套路径也做偏移检查（不再「路径构造自己
+    负责」）：解析到 `TEXT-RUN` 允许 `0 ≤ offset ≤ 长度`，其他节点 offset 0；
+  - `check-annotation-span` 去掉「两端路径长度必须为 1」的 D3 限制，其余不变。
+- `code/document/fragment.lisp`：
+  - 新增 `%fragment-container`：根级范围取文档节点；**同一父容器内**的嵌套范围取
+    该块的 `children`（表格单元内部分选中的复制由此成立）；端点跨父容器仍报
+    `document-boundary-error`；
+  - `%localize-position` / `%localize-annotation` 把文档坐标换成「fragment 自己的
+    根」坐标；`%relative-position` 改成按 depth 减路径分量，嵌套来源也能重定基；
+  - `slice-nodes` 允许 `offset = run 长度`（注解末端天然落在 run 末尾之后），
+    切出的空 text-run 丢掉、非文本节点（inline-object）保留；
+  - fragment 若把某个块当成单个节点（根级取整块），块内注解**不可表示**，取片段
+    时丢弃（`carried-p`），不写非法偏移。
+- `code/buffer/storage/text-buffer-decorations.lisp`：text-buffer 的注解入口显式
+  只收根级（它的投影是行/列）。
+- 测试：`code/document/test/protocol.lisp` 把 D3 的「全拒绝」用例拆成
+  `nested-paths-for-annotations-and-fragments`（注解/fragment 接受，insert 仍拒绝）、
+  `nested-cross-run-annotation-and-fragment`（跨 run 注解 + fragment 裁剪/重定基）、
+  `nested-fragment-concatenate-shifts-annotations`（拼接后注解平移）；
+  `code/document/test/packages.lisp` 补 import。
+- 端到端探针 `dev/probes/dp1-nested-write.lisp`：表格/段落块内部分文字复制返回
+  fragment；粘回块内追加正文并加嵌套注解；**一次撤销同时撤掉正文与注解**（7/7）。
+- 文档：`document-model.md` §2.4 改成新边界。
+
+证据：`make test` **58/58**（document）+ 215/215（typesetting）+ 382/0 核心检查；
+`check-page-*` 27/16/15/9、`check-backspace-range` 17/0、
+`check-block-boundary-edit` 12/0、`make smoke` 5/0、eikonal.eikon 全部通过。
+`dev/probes/dp1-baseline.lisp` 现在对前两项都打印「接受」（DP1.0 时是「拒绝」）。
 
 ### 开的切片
 

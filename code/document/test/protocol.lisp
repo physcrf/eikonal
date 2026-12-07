@@ -81,21 +81,30 @@
       (is (document-redo document))
       (is (equal "ab" (plain document))))))
 
-(test nested-block-paths-are-root-only-for-document-primitives
-  ;; D3：路径可以指到块内（DOCUMENT-NODE-AT-PATH / 会话层用），但 document 的
-  ;; 编辑、fragment、annotation 原语只接受根级边界；嵌套路径一律
-  ;; DOCUMENT-BOUNDARY-ERROR，而不是半做一半。
+(test nested-paths-for-annotations-and-fragments
+  ;; DP1.1：路径可以指到块内；注解与 fragment 接受嵌套端点，insert/delete 仍按
+  ;; D3 只做根级。
   (let* ((document (make-simple-document
                     :nodes (list (make-block
                                   :quote
                                   (list (make-text-run "abc"))))))
          (start (make-document-position-path #(0 0) 0))
-         (end (make-document-position-path #(0 0) 1)))
-    (signals document-boundary-error
-      (document-fragment document (make-document-range start end)))
-    (signals document-boundary-error
-      (document-add-annotation
-       document (make-annotation start end (list :test t))))
+         (end (make-document-position-path #(0 0) 2))
+         (annotation (make-annotation start end (list :test t))))
+    ;; 嵌套注解能加、能读回。
+    (document-add-annotation document annotation)
+    (let ((fragment (document-fragment document (make-document-range start end))))
+    (is (equal (list :test t)
+               (annotation-attributes (first (document-annotations document)))))
+    (is (equalp #(0 0) (document-position-path
+                        (annotation-start (first (document-annotations document))))))
+      ;; 嵌套 fragment 取到块内文字，注解跟着 fragment 走。
+      (is (equal "ab" (document-fragment-plain-text fragment)))
+      (is (= 1 (length (document-fragment-annotations fragment))))
+      (is (equalp #(0) (document-position-path
+                        (annotation-start
+                         (first (document-fragment-annotations fragment)))))))
+    ;; insert/delete 仍只做根级（D3 不变）。
     (signals document-boundary-error
       (document-insert document start (list (make-text-run "x"))))
     ;; 根级边界仍然可用。
@@ -104,6 +113,57 @@
                        document
                        (make-document-range (make-document-position 0 0)
                                             (make-document-position 1 0))))))))
+
+(test nested-cross-run-annotation-and-fragment
+  ;; 一个块里两个相邻 run：注解跨两个 run；fragment 取中间一段时注解被裁剪并
+  ;; 重定基到 fragment 自己的坐标。
+  (let* ((document (make-simple-document
+                    :nodes (list (make-block :quote
+                                             (list (make-text-run "ab")
+                                                   (make-text-run "cd"))))))
+         (start (make-document-position-path #(0 0) 1))
+         (end (make-document-position-path #(0 1) 1))
+         (annotation (make-annotation start end (list :test :cross))))
+    (document-add-annotation document annotation)
+    (is (= 1 (length (document-annotations document))))
+    (let ((fragment (document-fragment document (make-document-range start end))))
+      (is (equal "bc" (document-fragment-plain-text fragment)))
+      (is (= 1 (length (document-fragment-annotations fragment))))
+      (let ((relative (first (document-fragment-annotations fragment))))
+        (is (equalp #(0) (document-position-path (annotation-start relative))))
+        (is (equalp #(1) (document-position-path (annotation-end relative))))
+        (is (= 0 (document-position-offset (annotation-start relative))))
+        (is (= 1 (document-position-offset (annotation-end relative))))))))
+
+(test nested-fragment-concatenate-shifts-annotations
+  ;; fragment-concatenate 给后面的 fragment 注解整体后移，嵌套来源也一样。
+  (let* ((document (make-simple-document
+                    :nodes (list (make-block
+                                  :quote (list (make-text-run "ab")
+                                               (make-text-run "cd"))))))
+         (start (make-document-position-path #(0 0) 0))
+         (end (make-document-position-path #(0 1) 2))
+         (annotation (make-annotation
+                      (make-document-position-path #(0 0) 0)
+                      (make-document-position-path #(0 0) 1)
+                      (list :test :first)))
+         (document (progn (document-add-annotation document annotation) document))
+         (first-fragment (document-fragment
+                          document (make-document-range
+                                    (make-document-position 0 0)
+                                    (make-document-position 1 0))))
+         (nested-fragment (document-fragment
+                           document (make-document-range start end)))
+         (combined (fragment-concatenate first-fragment nested-fragment)))
+    (is (equal "abcdabcd" (document-fragment-plain-text combined)))
+    ;; 根级 fragment（块是一整个节点）带不了块内注解；嵌套 fragment 的那条往后移
+    ;; 一个节点。
+    (is (= 1 (length (document-fragment-annotations combined))))
+    (let ((annotation (first (document-fragment-annotations combined))))
+      (is (equalp #(1) (document-position-path (annotation-start annotation))))
+      (is (equalp #(1) (document-position-path (annotation-end annotation))))
+      (is (= 0 (document-position-offset (annotation-start annotation))))
+      (is (= 1 (document-position-offset (annotation-end annotation)))))))
 
 (test undo-merge-respects-owner
   ;; D1：同一文档上两个 pane session 的连续打字不能合并成一条撤销。

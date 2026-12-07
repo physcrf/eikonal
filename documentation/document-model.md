@@ -155,7 +155,8 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
 ### 2.4 位置与区间
 
 - 位置是**缝隙**：`(节点索引, run 内偏移)` 表示「第 INDEX 个节点里第 OFFSET 个字符
-  **之前**」。文本 run 的 OFFSET 满足 `0 <= OFFSET < 长度`；其余节点只能是 0。
+  **之前**」。文本 run 的 OFFSET 满足 `0 <= OFFSET <= 长度`（等于长度 = run 末尾
+  之后，注解的末端会这样写；编辑原语仍把它折到下一个节点的 `0`）；其余节点只能是 0。
 - run 的末尾写成下一个节点的 `(索引+1, 0)`，于是同一个缝隙只有一种写法，切片和注解
   定位没有歧义。
 - 区间是半开 `[start, end)`；`document-range` + `make-document-range`。
@@ -169,13 +170,19 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
   `layout-line-next-row-start-path` 回答 path+offset；块内光标/选区/删除不再拿
   `text-box-node-index` 拼顶层位置（`layout-line-edge-at` / `layout-position-at`
   的 index 形式只留给扁平/旧调用点）。
-- **document 原语的根级边界（D3，2026-12-03 定死）**：`DOCUMENT-INSERT` /
-  `DOCUMENT-DELETE` / `DOCUMENT-FRAGMENT` / `DOCUMENT-ADD-ANNOTATION` 只接受
-  **根级**边界（路径长度 1）；嵌套路径一律 `DOCUMENT-BOUNDARY-ERROR`。块内
-  （表格单元格、代码行）的编辑由**会话层**完成：读 `DOCUMENT-NODE-AT-PATH`、
-  克隆祖先链，再用 `DOCUMENT-SWAP-NODE` 换掉顶层块（见
-  `code/base/document-session-tree.lisp`）；版面用 box 自己的 `PATH`。不要把嵌套
-  位置直接交给 document 原语。
+- **document 原语的边界（D3 + DP1.1，2026-12-08 复核）**：
+  - `DOCUMENT-INSERT` / `DOCUMENT-DELETE` / `DOCUMENT-REPLACE` 只接受**根级**
+    边界（路径长度 1）；块内编辑仍由**会话层**完成：读
+    `DOCUMENT-NODE-AT-PATH`、克隆祖先链，再用 `DOCUMENT-SWAP-NODE` 换掉顶层块
+    （见 `code/base/document-session-tree.lisp`）；版面用 box 自己的 `PATH`。
+  - `DOCUMENT-FRAGMENT` 与 `DOCUMENT-ADD-ANNOTATION` **接受嵌套路径**：端点必须
+    是文档里的 gap（`TEXT-RUN` 允许 `0 <= offset <= 长度`，其余节点 offset 0），
+    越界仍是 `DOCUMENT-BOUNDARY-ERROR`。块内范围取 fragment 时，切的是**该块的
+    孩子序列**，注解随之重定基到 fragment 自己的坐标；fragment 若把某个块当成一个
+    节点（根级取整块），块内注解无法表示，取片段时会被**丢掉**，不会写出非法的
+    块内偏移。
+  - `TEXT-BUFFER` 的 `DOCUMENT-ADD-ANNOTATION` 仍只接受根级（它投影到行/列），
+    嵌套路径显式报 `DOCUMENT-BOUNDARY-ERROR`。
 
 ### 2.5 Fragment
 

@@ -130,31 +130,36 @@ interior and positions address gaps."
 ;;; ---------------------------------------------------------------------------
 
 (defun %position-in-document-bounds-p (document position)
-  "True when POSITION addresses a gap of DOCUMENT.
+  "True when POSITION addresses a gap of DOCUMENT, at any depth.
 
-Only root positions are checked here.  A nested path addresses a block interior;
-its index/offset are relative to that interior, not to the top-level node, so
-applying the root rule would reject every block annotation (2026-11-29).  Path
-construction is responsible for the nested case.
-
-OFFSET may equal the text run's length to keep existing annotations (whose end
-is naturally \"after the last character of the run\") working; node edits still
-fold that spelling onto the next node in %EDIT-POSITION.  A non-text node only
-accepts offset 0, and the end gap (index = node count) only accepts offset 0."
-  (let ((path (document-position-path position)))
-    (if (> (length path) 1)
-        t
-        (let ((index (document-position-index position))
-              (offset (document-position-offset position))
-              (count (document-node-count document)))
-          (and (integerp index) (integerp offset)
-               (<= 0 index count) (<= 0 offset)
-               (if (= index count)
-                   (zerop offset)
-                   (let ((node (document-node-at document index)))
-                     (if (typep node 'text-run)
-                         (<= offset (length (node-text node)))
-                         (zerop offset)))))))))
+DP1.1：嵌套路径不再免检。位置解析到 path 末尾的节点：
+  * TEXT-RUN 允许 `0 ≤ offset ≤ length`（注解的末端天然落在 run 末尾之后，
+    节点编辑仍会在 %EDIT-POSITION 里把它折到下一个节点）；
+  * 其他节点（含 LINE-BREAK / INLINE-OBJECT / BLOCK）只接受 offset 0；
+  * 解析不到节点（路径越界）就不是 gap。
+根级路径也走同一条规则（根级末尾 gap = index 等于节点数、offset 0）。"
+  (let* ((path (document-position-path position))
+         (offset (document-position-offset position)))
+    (and path (integerp offset) (<= 0 offset)
+         (let ((index (aref path 0))
+               (count (document-node-count document)))
+           (cond
+             ((= (length path) 1)
+              (and (integerp index) (<= 0 index count)
+                   (if (= index count)
+                       (zerop offset)
+                       (let ((node (document-node-at document index)))
+                         (if (typep node 'text-run)
+                             (<= offset (length (node-text node)))
+                             (zerop offset))))))
+             ((and (integerp index) (<= 0 index (1- count)))
+              (let ((node (document-node-at-path document path)))
+                (cond
+                  ((null node) nil)
+                  ((typep node 'text-run)
+                   (<= offset (length (node-text node))))
+                  (t (zerop offset)))))
+             (t nil))))))
 
 (defun check-annotation-span (document annotation)
   "Signal a boundary error unless ANNOTATION covers content of DOCUMENT.
@@ -169,11 +174,9 @@ layout, far away from the call that produced it."
         (end (annotation-end annotation)))
     (unless (and start end (position< start end))
       (error 'document-boundary-error :document document :position start))
-    ;; D3：与 DOCUMENT-INSERT / DOCUMENT-FRAGMENT 同一决定——document 原语只接受
-    ;; 根级位置；块内编辑由会话层克隆祖先链完成，注解不跨进块内。
-    (unless (and (= 1 (length (document-position-path start)))
-                 (= 1 (length (document-position-path end))))
-      (error 'document-boundary-error :document document :position start))
+    ;; DP1.1（2026-12-08）：注解接受嵌套端点（D3 只留 insert/delete/replace 的
+    ;; 根级边界）。端点必须是文档里的 gap；%POSITION-IN-DOCUMENT-BOUNDS-P 现在
+    ;; 对嵌套路径也做同样的偏移检查。
     (unless (%position-in-document-bounds-p document start)
       (error 'document-boundary-error :document document :position start))
     (unless (%position-in-document-bounds-p document end)
