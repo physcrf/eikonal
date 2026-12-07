@@ -1,6 +1,6 @@
 # PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；PF1.0/PF1.1/PF1.4（preamble+document）已落地，PF1.2/1.3/1.4 的引用/1.5/1.6 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；PF1.0/PF1.1/PF1.4（preamble+document）/PF1.6 已落地，PF1.2/1.3/1.4 引用/1.5 仍为 design）。
 > 下一步 PF1.2（pagedata）→ PF1.3（definitions/引用）。
 > 来源：作者 2026-12-07 连问——「目前 eikon 文档可以内置图片吗？就像 pdf 那样可以直接把
 > 图片包含进来，而不是图片放外面然后链接进来」「能否像 pdf 那样，把图片内容放 document
@@ -303,6 +303,21 @@ document 形式」扩成「比较四段」；`document-form-equal`（`page-codec
 3. **任务号**：保持 `PF1`，不并进 EF 线；`PF` 是任务线名，与「格式版本仍是 1」无关。
 
 ## 12. 结果
+
+PF1.6（2026-12-07，已提交）：
+
+- 新增 `tools/migrate-page-preamble.py`：旧 `;;;` 头 → `(preamble …)`，**只改头**，
+  正文逐字节保留；默认 dry-run，`--write` 才写，`--backup DIR` 先按相对路径复制；
+  幂等（已是新格式跳过）；`eikonal-style` → `:style`、`eikonal-title` → `:title`、
+  `eikonal-read-only` → `:read-only`、未知 `eikonal-*` → `:键 "值"`，
+  `eikonal-use` 丢弃（PF1.5 退役）。
+- 读端补一条：正文写 `(eikonal.base:document …)` 的旧页面也算 document 段（新格式
+  写 `(document …)`），所以迁移工具可以只动头部、不改正文。
+- 验证：真实语料 `~/Nutstore/Notes/sf/mnd.eikon`（头 5 行）+ eikonal.ebib 两个夹具
+  + 合成字段页，dry-run / `--write` / 幂等；4 份文件迁移后**正文逐字节相同**、
+  `--backup` 与原文相同、经 `load-document` 读回 `document-form-equal` 全部 T、只读
+  标志一致（mnd 含 image/math 也一致）。
+- 工具不进格式、不进读路径、不进 `make test`。
 
 PF1.4（部分，2026-12-07，已提交）：
 

@@ -86,6 +86,23 @@ FILE-POSITION 重试（EF1 §6）。"
                        (setf start (if newline (1+ newline) end)))
                       (t (return nil))))))))
 
+(defun %section-kind (symbol)
+  "段名符号 -> 规范段名；不是段名给 NIL。
+
+旧页面正文写 `(eikonal.base:document …)`，新页面写 `(document …)`；两种都算
+document 段（格式不因为包前缀而改变）。
+"
+  (cond
+    ((eikonal.page::page-section-p symbol) symbol)
+    ((and (symbolp symbol)
+          (string= (symbol-name symbol) "DOCUMENT")
+          (member (symbol-package symbol)
+                  (list (find-package "EIKONAL.PAGE")
+                        (find-package "EIKONAL.BASE"))
+                  :test #'eq))
+     (find-symbol "DOCUMENT" "EIKONAL.PAGE"))
+    (t nil)))
+
 (defun %read-page-sections (string position package requires)
   "从 POSITION 读正文的段形式，按文件顺序返回列表；校验段名与重复。"
   (let ((sections '())
@@ -97,13 +114,13 @@ FILE-POSITION 重试（EF1 §6）。"
         (when eof-p
           (return (nreverse sections)))
         (setf position end)
-        (unless (and (consp form)
-                     (eikonal.page::page-section-p (first form)))
-          (error 'eikonal.page:page-form-error :form form))
-        (when (member (first form) seen :test #'eq)
-          (error 'eikonal.page:page-form-error :form form))
-        (push (first form) seen)
-        (push form sections)))))
+        (let ((kind (and (consp form) (%section-kind (first form)))))
+          (unless kind
+            (error 'eikonal.page:page-form-error :form form))
+          (when (member kind seen :test #'eq)
+            (error 'eikonal.page:page-form-error :form form))
+          (push kind seen)
+          (push form sections))))))
 
 (defun %page-metadata (page preamble)
   "把导言里的字段/只读标志装进 PAGE。"
@@ -116,8 +133,11 @@ FILE-POSITION 重试（EF1 §6）。"
 
 (defun %page-from-sections (preamble sections)
   "PF1.1 只求 document 段；definitions/pagedata 先读进来、留给 PF1.2/1.3。"
-  (let* ((document-symbol (find-symbol "DOCUMENT" "EIKONAL.PAGE"))
-         (document-form (find document-symbol sections :key #'first)))
+  (let* ((document-form
+           (find-if (lambda (form)
+                      (eq (%section-kind (first form))
+                          (find-symbol "DOCUMENT" "EIKONAL.PAGE")))
+                    sections)))
     (unless document-form
       (error 'eikonal.page:page-form-error
              :form (list 'document)))

@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T13:25:42"
- :commit "3055c235"
+ :generated "2026-12-07T13:28:16"
+ :commit "d08d7784"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -158,7 +158,7 @@
 (:PATH "code/file-io/file-io-write.lisp" :SYSTEM "eikonal.file-io" :LINES 140 :PURPOSE "写：页面形式写流、纯文本写流与原子替换文件。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/formats.lisp" :SYSTEM "eikonal.file-io" :LINES 64 :PURPOSE "文件后缀 → 外部表示的注册表（PB1 Phase C：file-io 域的第一块真实定义）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/packages.lisp" :SYSTEM "eikonal.file-io" :LINES 156 :PURPOSE "EIKONAL.FILE-IO：格式注册表、页面读取、写盘与 tree document（PB1 Phase C）。" :PACKAGES ("EIKONAL.FILE-IO") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.DOCUMENT" "EIKONAL.MODE" "EIKONAL.PAGE"))
-(:PATH "code/file-io/read.lisp" :SYSTEM "eikonal.file-io" :LINES 229 :PURPOSE "读：页头、真 reader、缺包占位、白名单解释。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/file-io/read.lisp" :SYSTEM "eikonal.file-io" :LINES 249 :PURPOSE "读：页头、真 reader、缺包占位、白名单解释。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document-dirty.lisp" :SYSTEM "eikonal.file-io" :LINES 54 :PURPOSE "tree document 的按顶层节点脏集合（BK1 P2「只写脏章」）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document-guard.lisp" :SYSTEM "eikonal.file-io" :LINES 249 :PURPOSE "tree document 的打开守卫：尺寸上限与两个 O(1) 的「改没改」标记。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document-text.lisp" :SYSTEM "eikonal.file-io" :LINES 208 :PURPOSE "tree document 的纯文本索引（EL1 P3 的前置片）：不拼整篇字符串地做" :PACKAGES NIL :IMPORTS NIL)

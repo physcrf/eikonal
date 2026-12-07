@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **旧 `.eikon` 页头迁移工具（2026-12-07，PF1.6）**：新增
+  `tools/migrate-page-preamble.py`，把 `;;;` 头换成 `(preamble …)`，只改头、正文
+  逐字节保留；默认 dry-run，`--write` 才写，`--backup DIR` 先备份，幂等。真实语料
+  `mnd.eikon` + ebib 夹具 + 合成字段页验证：迁移后正文相同、备份相同、读回
+  `document-form-equal` 全 T。读端也接受旧正文的 `(eikonal.base:document …)` 作为
+  document 段。
 - **写端切到 `(preamble …)` 新格式（2026-12-07，PF1.4 部分）**：核心
   `write-document-to-stream` 与 `eikonal.eikon:write-eikon-document-to-stream`
   都改产 `(preamble :version 1 :requires (…))` + `(document …)`，不再写 `;;;`
