@@ -198,7 +198,13 @@
   （`agent-register-turn-options`，EQ 键），驱动入口 `%kick` 在 `%turn` 前按
   该消息的选项绑定预算 specials，回合后清除。排队回合拿到自己的预算；
   recovery policy 仍是调用者动态范围（已知限制，避免 agent-loop→tools 的依赖环）。
-- **未做**：3 条端到端场景（真实 agent/tree）、审批 `:unavailable` 的用户转问。
+- **端到端场景 1/3（2026-12-08）**：`native/agent-loop/tests/recovery-turn.lisp`
+  用真实 agent + 脚本化 adapter + 注册的 transient 工具跑 `run-turn`：
+  ①`:retry-transient` 下一次 transient 工具错误重试后成功（body 跑 2 次、只有
+  1 个 tool/call、结果非错误、回合 `:completed`）；②`fail-fast` 保持 canonical
+  failure（body 跑 1 次、结果 `:is-error`）。
+- **未做**：审批 `:unavailable` 的用户转问（需要 approval channel fixture），
+  崩溃后 rollback 场景。
 
 **验收**：
 

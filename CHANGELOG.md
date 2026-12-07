@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.1 端到端场景（2026-12-08）**：`agent-loop/tests/recovery-turn.lisp`
+  用真实 agent + 脚本化 adapter + 注册工具跑 `run-turn`：transient 错误被
+  `:retry-transient` 重试一次后回合完成；`fail-fast` 保持 canonical 失败结果。
+  harness 全量 118/118。审批 `:unavailable` 与崩溃 rollback 场景仍待做。
 - **RH2.1 排队回合预算（2026-12-08）**：预算随消息走 —— `run-turn` 把它注册到
   排队的消息上（EQ 键），驱动入口按该消息的选项绑定预算 specials 后再开回合，
   排队回合不再因为调用者的 `let` 已退出而变成无预算。恢复策略仍按调用者动态
