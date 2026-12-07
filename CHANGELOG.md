@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **表格单元格网格线（2026-12-07，DO1.4 部分）**：`:table-cell` 画右边/下边
+  1px 线，替掉字符网格；外框/表头/文字选中不变。`check-table-grid` 3/0、
+  `make test` 382/0、`make smoke` SMOKE-OK、`make chrome-icons` 26/0。
+  真窗口截图对比未做。
 - **段落缓存键改用局部注解（2026-12-07，V4 部分）**：`%paragraph-key` 只取
   本段覆盖的注解子集，不再把全篇 annotation-key 放进每个段；本段无注解时局部键
   为 NIL。`check-annotation-cache` 2/0、`make test` 382/0、`make smoke` SMOKE-OK。

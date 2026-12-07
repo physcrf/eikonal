@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T19:01:46"
- :commit "780fc85e"
+ :generated "2026-12-07T19:03:09"
+ :commit "0eeea491"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -452,7 +452,7 @@
 (:PATH "code/theme/packages.lisp" :SYSTEM "eikonal.theme" :LINES 90 :PURPOSE "EIKONAL.THEME 的包：命名 face、主题对象、加载/启用/停用与颜色换算。" :PACKAGES ("EIKONAL.THEME") :IMPORTS NIL)
 (:PATH "code/theme/theme.lisp" :SYSTEM "eikonal.theme" :LINES 327 :PURPOSE "主题对象与 Emacs 风格的 deftheme / custom-theme-set-faces / 启用停用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/box.lisp" :SYSTEM "eikonal.typesetting" :LINES 155 :PURPOSE "盒模型。盒子带节点区间和几何，绘制/命中不再回头问 document。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/clim/block-frames.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 133 :PURPOSE "块的外框/底色（UD1 Stage 3.2）：代码卡、表格框、引用条。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/clim/block-frames.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 141 :PURPOSE "块的外框/底色（UD1 Stage 3.2）：代码卡、表格框、引用条。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-object-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 128 :PURPOSE "pattern / box-object / placeholder 的现成行内对象实现" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-objects.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 130 :PURPOSE "行内对象：不是字符的项，自报尺寸并在行内自绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/metrics.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 97 :PURPOSE "CLIM 度量后端：引擎只拿 measure-run 的结果，不依赖 CLIM。" :PACKAGES NIL :IMPORTS NIL)

@@ -111,6 +111,14 @@
                                     :ink (block-frame-ink
                                           :chat-table-border :foreground
                                           (eikonal.clim:make-gray-color 0.78)))))
+        (:table-cell
+         ;; DO1.4：单元格右边/下边各一条细线，替掉字符网格；文字仍是 text-run。
+         (let ((ink (block-frame-ink :chat-table-border :foreground
+                                     (eikonal.clim:make-gray-color 0.82))))
+           (eikonal.clim:draw-line* stream x2 y1 x2 y2
+                                    :line-thickness 1 :ink ink)
+           (eikonal.clim:draw-line* stream x1 y2 x2 y2
+                                    :line-thickness 1 :ink ink)))
         (:table-row
          (when (%table-row-header-p box)
            (eikonal.clim:draw-rectangle*
