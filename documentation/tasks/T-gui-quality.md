@@ -415,9 +415,10 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   加 `EIKONAL_HIDPI=1` opt-in `:allow-highdpi`（hw/sw 两个后端）与
   `MIRROR-FRAMEBUFFER-SCALE`。默认关闭；`EIKONAL_HIDPI=1 make smoke` 5/5。
   仍不是原生渲染（frame 按窗口坐标、present 时缩放），没有 1.5x/2x 原生截图；
-  下一步要给 image-mirror 按 framebuffer 比例分配。T3b 仍 in-progress。
+  下一步要给 image-mirror 按 framebuffer 比例分配。**原生部分 deferred，
+  作者 2026-12-07 接受；T 线标 completed。**
 
-### T4（2026-12-06，第一批）
+### T4（2026-12-06；2026-12-07 six-site drill + copy 收口）
 
 - `code/base/user-error.lisp`（新建）：`USER-ERROR` 契约（id/summary/detail/
   action/time）、稳定 `user-error-text`/`user-error-plist`、有界 50 条的

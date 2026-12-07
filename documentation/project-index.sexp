@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T08:06:15"
- :commit "d05ec6f9"
+ :generated "2026-12-07T08:50:50"
+ :commit "135b0616"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -332,7 +332,7 @@
 (:PATH "code/gui/clim-esa/help-keys.lisp" :SYSTEM "eikonal.editor/help" :LINES 123 :PURPOSE "命令表的按键扫描与手势格式。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-render.lisp" :SYSTEM "eikonal.editor/help" :LINES 280 :PURPOSE "帮助内容拼装：先攒 chunks，再一次性写进缓冲区；以及定义来源查询。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-topics-patterns.lisp" :SYSTEM "eikonal.editor/help" :LINES 120 :PURPOSE "帮助 topic 的模式匹配/apropos（GB1：从 HELP-TOPICS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/help-topics.lisp" :SYSTEM "eikonal.editor/help" :LINES 500 :PURPOSE "各主题的渲染（函数/变量/类/模式/按键/绑定/lossage）与 apropos。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/help-topics.lisp" :SYSTEM "eikonal.editor/help" :LINES 529 :PURPOSE "各主题的渲染（函数/变量/类/模式/按键/绑定/lossage）与 apropos。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help.lisp" :SYSTEM "eikonal.editor/help" :LINES 225 :PURPOSE "2026-11-02 LF1：本文件保留文件头、命令表/模式、链接结构与名字查找；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/image.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 228 :PURPOSE "core metadata and image-status (RP1 A3)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/info.lisp" :SYSTEM "eikonal.editor/help" :LINES 459 :PURPOSE "A2：最小 Info 阅读器（`C-h i`）。" :PACKAGES NIL :IMPORTS NIL)

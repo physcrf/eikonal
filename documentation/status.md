@@ -146,21 +146,23 @@ S4 同日落地：storage spike（COW/gap/piece）结论不换存储，瓶颈仍
 三份 checkout 的 head/describe/dirty、ASDF 版本、quicklisp dist 与基线差；
 只报告不判定。S 线 S0–S5 全部落地。T1 同日落地（部分）：design token +
 聊天/状态栏/文档比例替换，smoke 5/5、16 场景出图；四文件字面量指标未达，
-T1 仍 in-progress。T2/T5/T3a 同日落地：文档 1.50/1.30/1.15 与聊天
+T1 随后收口（四文件 13→0）。T2/T5/T3a 同日落地：文档 1.50/1.30/1.15 与聊天
 1.15/1.08 两级 ramp；`dev/visual-belt.sh` 30.5s、5 次 0/16 差异；HiDPI
-审计写入 `documentation/hidpi.md`（T3b 跨仓未做）。T2 补：`EIKONAL_FONT_PROFILE=fix|prose` 字体角色入口（默认 fix；prose 正文/
+审计写入 `documentation/hidpi.md`；T3b 第一切片随后由作者批准落地，原生
+1.5x/2x 渲染 deferred。T2 补：`EIKONAL_FONT_PROFILE=fix|prose` 字体角色入口（默认 fix；prose 正文/
 聊天比例字体、代码/UI 不变）；聊天代码卡按 comment/string/keyword 三色
 （`check-code-colors` 4/0；`check-heading-ramp` 8/0（文档 1.50/1.30/1.15，聊天
-1.15/1.08）），T5 基线随之更新。T3b 第一切片（原生 1.5x/2x 渲染 deferred，作者接受未验证）：作者批准后，`eikonal.clim` 加 `EIKONAL_HIDPI=1` opt-in
+1.15/1.08）），T5 基线随之更新。T3b 第一切片（原生 1.5x/2x 渲染 deferred，作者接受未验证）；作者批准后，`eikonal.clim` 加 `EIKONAL_HIDPI=1` opt-in
 `:allow-highdpi` 与 framebuffer scale 探针；默认 1x 不变，原生渲染仍待做。
-T4 第一批落地：
+T4 收口（六个真实站点 + 单条/整表复制）：
 `code/base/user-error.lisp` + 六个已知面接入；inbox 合并 user errors、显示
 S1 分类，状态栏“错误 N”可点击，`copy-error-inbox` 复制整张表；
 `check-user-errors` 34/0；`M-x user-error-drill` 可把六个 face 的 seed
 填进 inbox；`check-user-error-sites` 覆盖 theme/chat/image/eval/autosave/package
 六个真实失败路径（9/0）；`copy-user-error` 单条复制（`check-user-errors`
-39/0），1800 次错误模拟 inbox 50 条、0–1ms。真窗口
-点击与真实 autosave/package 站点未做。T0 同日落地：`repro-shot`
+39/0），1800 次错误模拟 inbox 50 条、0–1ms。T 线按作者 2026-12-07 接受标记
+completed（T3b 原生渲染 deferred）。autosave/package 后来也改成真实失败路径（见上），六个 face 全部真实；
+真窗口点击由作者按代码+探针证据接受，未实际点击。T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
 `dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动
