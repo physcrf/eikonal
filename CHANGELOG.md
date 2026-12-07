@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **段落缓存键改用局部注解（2026-12-07，V4 部分）**：`%paragraph-key` 只取
+  本段覆盖的注解子集，不再把全篇 annotation-key 放进每个段；本段无注解时局部键
+  为 NIL。`check-annotation-cache` 2/0、`make test` 382/0、`make smoke` SMOKE-OK。
+  布局遍历/基准未做。
 - **外观主题三合一文档（2026-12-07，TM1.5 完成）**：`theme.md` 顶部改为
   face + setting + spec 总表，链接 `examples/eikonal-default-theme.lisp`；
   config.lisp 只保留 API key/窗口位置边界。用户目录 config 不在仓库内。

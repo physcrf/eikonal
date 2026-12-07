@@ -162,8 +162,13 @@ names its node invalidate only that object's paragraph."
                                 (doc:document-object-node-revision
                                  document node)))))))
 
+(defun %paragraph-annotation-key (annotations base count)
+  "本段覆盖范围内的注解记录；不再用全篇 annotation-key 让所有段一起 miss。"
+  (loop for index from base below (+ base count)
+        append (gethash index annotations)))
+
 (defun %paragraph-key (document width style-context nodes base line-break justify
-                       cjk-spacing view-style-key annotation-key)
+                       cjk-spacing view-style-key annotation-key annotations)
   "段落缓存键：宽度/样式/节点/段首下标之外，断行与间距开关也必须算进去。
 
 BASE 是这段首节点在**整个 document** 里的下标。少了它，在上方插入节点后段落内容
@@ -172,7 +177,13 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
 含行内对象的段落还带对象编辑指纹（见 %PARAGRAPH-OBJECT-KEY）；文本段落不带，
 继续命中缓存。"
   (list width style-context nodes base line-break justify cjk-spacing
-        *typeset-section-numbers-p* view-style-key annotation-key
+        *typeset-section-numbers-p* view-style-key
+        ;; 段落只要自己的注解子集；全篇 key 仍用于整版面失效。
+        ;; 注意：ANNOTATIONS 表存在但本段没有注解时，局部键就是 NIL，
+        ;; 不能再回落到全篇 ANNOTATION-KEY（否则所有段又一起 miss）。
+        (if annotations
+            (%paragraph-annotation-key annotations base (length nodes))
+            annotation-key)
         (%paragraph-object-key document nodes)))
 
 (defun %clone-line (line y &optional justify-width paragraph-key)
@@ -425,7 +436,7 @@ typeset paragraphs -> assemble layout."
                              (%paragraph-key document wrap-width style-context
                                              paragraph base line-break justify
                                              cjk-spacing view-style-key
-                                             annotation-key)))
+                                             annotation-key annotations)))
                    (cached (and key old-cache (gethash key old-cache))))
               (labels ((build-paragraph-lines ()
                        (if cached
