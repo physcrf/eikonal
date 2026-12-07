@@ -13,6 +13,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.3 capture 入口（2026-12-07）**：事件 plist→recording；未伪造数据。
 - **RH1.3 回放基线（2026-12-07）**：3 条录制 3/3 PASS，37 条 :NOT-RUN。
 - **RH1.3 dry-run runner（2026-12-07）**：40 条任务 TASKS-READY=40 RUN=0；
   record/replay 录制与全量基线仍待做。
