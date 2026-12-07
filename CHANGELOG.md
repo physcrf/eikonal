@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1 usage.tsv（2026-12-07，RH1.0 部分）**：harness 新增 `tools/usage-report.py`，
+  生成 182 个源系统的 GUI/CLI/测试/无 用途表（68 个 none 候选）；`--check` 防过期。
+  record/replay runner/基线未做。
 - **RH1 重规划/eval 骨架（2026-12-07，RH1.0 部分）**：harness 新增
   `docs/replan-2026-12.md`、`eval/README.md`、`eval/tasks.sexp`（10 条结构任务），
   README/docs 索引加规划入口，打 tag `port-freeze-2026-12`；doc-drift OK。
