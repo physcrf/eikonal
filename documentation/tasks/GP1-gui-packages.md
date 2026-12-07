@@ -3,7 +3,8 @@
 > 状态：**in-progress**（2026-12-08：GP1.0 盘点完成——218 文件、11 条跨模块边、
 > 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 三批：
 > platform 包已建，eval-log / eval-backtrace / eval-results / eval-socket-server
-> / eval-socket / platform-command / platform-self 已迁入（in-package 213→206））。来源：日终评审的架构结论——
+> / eval-socket / platform-command / platform-self / platform 查询面已迁入
+> （in-package 213→205））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -163,6 +164,19 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   eval-repl / eval-child；`eikonal.editor.api` 的
   `platform-image-generation`、`platform-lisp-build-system` 改从 platform 导入。
 - `in-package #:eikonal.editor.base` **207 → 206**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第八批（2026-12-08）
+
+- `platform.lisp`（只读查询面：current document/state/session、buffer state、
+  modes、selection、commands、node-at、document summary、where-is）迁入 platform，
+  导出 23 个定义；platform-packages 里对这些符号的临时导入删除，
+  `platform-command` 现在看到的是本包符号。
+- 外部调用点改为显式包名：editor-tools、inspector-ui、editor-edit-apply、
+  project-command、eval-commands-batch；editor API 的 10 个 import 改从 platform。
+- 中途踩到：API 包里 base 与 platform 两处同名 import 触发 `NAME-CONFLICT`，
+  删掉 base 侧残留（含结尾括号）后恢复。
+- `in-package #:eikonal.editor.base` **206 → 205**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
