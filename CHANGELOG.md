@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **标题倍率接入，TM1.3 完成（2026-12-07）**：`:heading-scale` 绑定
+  `eikonal.typesetting.clim:*heading-scale*`，标题字号按倍率缩放并进版面缓存键。
+  三族/两字号/行距/标题比例全部走外观协议，主题启停即生效。`check-appearance-ui`
+  31/0、`make font-scopes` 19/0、`make test` 382/0、`make smoke` SMOKE-OK。
 - **两字号进入外观设置（2026-12-07，TM1.3 部分）**：`:body-font-size` /
   `:ui-font-size` 接入 `apply-body-font-size` / `set-ui-font-size`；
   `*appearance-apply-hook*` 让 `with-appearance` 与主题启停都重算字号。修

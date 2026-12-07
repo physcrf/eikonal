@@ -40,6 +40,7 @@
    #:render-text
    #:*render-text-transform-glyphs*
    #:text-attributes-text-style
+   #:*heading-scale*
    #:*code-font-family*
    #:text-attributes-ink
    #:text-attributes-underline-p

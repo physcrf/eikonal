@@ -27,6 +27,9 @@
                 :link (render-context-link context)
                 :strikethrough (render-context-strikethrough context))))
 
+(defvar *heading-scale* 1.0
+  "标题字号比例的整体倍率；编辑器按外观设置 :HEADING-SCALE 绑定。")
+
 (defvar *code-font-family* :fix
   "`:CODE' 文字 run 用哪个 family。默认 :FIX（文档的等宽族）；聊天窗格绑定成
   自己的族（:CHAT），否则聊天里的代码块会被拉回文档正文字体。")
@@ -51,7 +54,7 @@ have it do not need to build a node."
          (size (clim:text-style-size base))
          (heading-size
            (and heading (numberp size)
-                (round (* size
+                (round (* size *heading-scale*
                           ;; T2: a book/page uses the document ramp (1.50/1.30/1.15);
                           ;; a chat node keeps the restrained ramp (1.15/1.08), so
                           ;; `## 原因` in a conversation still does not look like a

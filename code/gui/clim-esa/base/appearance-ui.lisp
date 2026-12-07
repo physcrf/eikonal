@@ -28,6 +28,9 @@
     *ui-font-size*
   :type (integer 8 200) :scope :layout :doc "界面字号")
 
+(eikonal.appearance:defsetting :heading-scale 1.0
+  :type (real 0.5 3.0) :scope :layout :doc "标题字号整体倍率")
+
 (eikonal.appearance:defsetting :line-leading
     0.32
   :type (real 0.0 2.0) :scope :layout :doc "正文行距比例")
@@ -49,6 +52,9 @@
 
 (defun ui-ui-font-size ()
   (eikonal.appearance:app-value-resolved :ui-font-size nil :phase :layout))
+
+(defun ui-heading-scale ()
+  (eikonal.appearance:app-value-resolved :heading-scale nil :phase :layout))
 
 (defun ui-line-leading ()
   (eikonal.appearance:app-value-resolved :line-leading nil :phase :layout))

@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T18:45:54"
- :commit "1dff3804"
+ :generated "2026-12-07T18:47:48"
+ :commit "873ea7a8"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -172,7 +172,7 @@
 (:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 536 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 533 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/appearance-fonts.lisp" :SYSTEM "eikonal.editor.base" :LINES 22 :PURPOSE "TM1.3：字体族进入外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 72 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 78 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/block-fold.lisp" :SYSTEM "eikonal.editor.base" :LINES 184 :PURPOSE "结构化文本折叠的纯逻辑：view-state 里的折叠状态、隐藏范围、layout 谓词。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/buffer-metadata.lisp" :SYSTEM "eikonal.editor.base" :LINES 12 :PURPOSE "文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的 UTILS:NAME" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/cjk-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 374 :PURPOSE "正文字体：中英文**同一套** —— 系统里的 Noto Sans CJK SC（黑体，和思源黑体" :PACKAGES NIL :IMPORTS NIL)
@@ -282,7 +282,7 @@
 (:PATH "code/gui/clim-esa/document-surface-copy.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-goto.lisp" :SYSTEM "eikonal.editor/surface" :LINES 84 :PURPOSE "document surface 的跳行/跳百分比（EL1 P3）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-hit-test.lisp" :SYSTEM "eikonal.editor/surface" :LINES 424 :PURPOSE "像素 → box/position、链接/对象命中、点击与光标移动。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 417 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 419 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-location.lisp" :SYSTEM "eikonal.editor/surface" :LINES 148 :PURPOSE "坐标转换的唯一入口（GB1）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-motion-core.lisp" :SYSTEM "eikonal.editor/surface" :LINES 468 :PURPOSE "光标移动：左/右/上/下、显示行、方向键目标。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 342 :PURPOSE "扁平位置、行/词/段移动与选区命令。" :PACKAGES NIL :IMPORTS NIL)
@@ -456,11 +456,11 @@
 (:PATH "code/typesetting/clim/inline-object-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 128 :PURPOSE "pattern / box-object / placeholder 的现成行内对象实现" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-objects.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 130 :PURPOSE "行内对象：不是字符的项，自报尺寸并在行内自绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/metrics.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 97 :PURPOSE "CLIM 度量后端：引擎只拿 measure-run 的结果，不依赖 CLIM。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/clim/packages.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 111 :PURPOSE "eikonal.typesetting.clim 的公共面。" :PACKAGES ("EIKONAL.TYPESETTING.CLIM") :IMPORTS ("EIKONAL.CONDITIONS"))
+(:PATH "code/typesetting/clim/packages.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 112 :PURPOSE "eikonal.typesetting.clim 的公共面。" :PACKAGES ("EIKONAL.TYPESETTING.CLIM") :IMPORTS ("EIKONAL.CONDITIONS"))
 (:PATH "code/typesetting/clim/paint-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 323 :PURPOSE "typeset 盒的叶子绘制与结构遍历（paint.lisp 的后半，文件大小棘轮拆分）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/paint.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 160 :PURPOSE "typeset 盒的绘制遍历。盒子已经带几何；这里只画，不再度量。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/style-context.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 104 :PURPOSE "共享样式上下文：属性 → text style / ink / 行高。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/clim/style.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 181 :PURPOSE "文本样式解析与绘制原语（EX1.1 从 eikonal.editor.base 下沉）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/clim/style.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 184 :PURPOSE "文本样式解析与绘制原语（EX1.1 从 eikonal.editor.base 下沉）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-document.lisp" :SYSTEM "eikonal.typesetting" :LINES 672 :PURPOSE "段落与 document 排版、增量缓存失效。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-lines.lisp" :SYSTEM "eikonal.typesetting" :LINES 510 :PURPOSE "断行：CJK/拉丁边界、拆盒、贪心/最优断行。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-text.lisp" :SYSTEM "eikonal.typesetting" :LINES 114 :PURPOSE "typeset 的 text box 与布局缓存（GB1：从 ENGINE.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)

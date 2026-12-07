@@ -258,7 +258,12 @@ TM1.2 地基（2026-12-07，已提交）：
 - `check-appearance-ui` 扩到 **27/0**：正文字号/界面字号在 `with-appearance` 与
   主题启用/停用下生效/恢复；`make font-scopes` 19/0、`make test` 382/0、
   `make smoke` SMOKE-OK。
-- 未做：标题比例；`C-+` 仍按窗格改字号。
+- 标题倍率（同日，已提交）：`:heading-scale` 绑定
+  `eikonal.typesetting.clim:*heading-scale*`，`text-attributes-text-style` 的
+  标题字号乘这个倍率，并进版面缓存键；`make font-scopes` 19/0。
+- `check-appearance-ui` **31/0**；`make test` 382/0；`make smoke` SMOKE-OK。
+- **TM1.3 完成**：三族、两字号、行距、标题比例都走外观协议，主题启停即生效；
+  `C-+` 仍按窗格改字号（主题不回写）。
 
 ## 6. 约束与风险
 
