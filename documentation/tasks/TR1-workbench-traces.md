@@ -1,6 +1,7 @@
 # TR1 · 工作台端到端轨迹（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**in-progress**（2026-12-08：轨迹二 headless 切片落地——
+> `dev/probes/tr1-block-annotation-roundtrip.lisp` 5/0；轨迹一、三未做）。来源：2026-12-07 的 Lisp 视角复审
 > （现有 3 条 trajectory 不覆盖最危险的写路径）。
 > 相关：`dev/traces/run.lisp`（S0，GUI 轨迹）、`dev/repro/scenario.lisp`（LD1，
 > headless 场景）、[../debugging.md](../debugging.md)、[../no-gates.md](../no-gates.md)。
@@ -147,3 +148,26 @@ sbcl --non-interactive --load dev/repro/run.lisp -- 2026-12-08-source-loop.lisp
 ## 8. 结果
 
 （未开工。）
+
+## 5. 实施记录（2026-12-08）
+
+### 轨迹二切片：块内跨 run 注解 → 保存 → 重开
+
+`dev/probes/tr1-block-annotation-roundtrip.lisp`（手动探针，**5/0**）：
+
+1. 建一个 `.eikon` 文档：blockquote 下两个 text-run（"ab" + "cd"）；
+2. 加一条跨 run 注解，起点 `#(0 0)` 偏移 0、终点 `#(0 1)` 偏移 2，属性
+   `:text-style :strong`（嵌套 path，DP1.1 的边界）；
+3. 存盘 → `eikon-document-load` 重开：文本、块 kind/子节点数、注解两端与属性
+   逐项相等；
+4. `document-clear-annotations` → 再存 → 再开：文本与块结构不变、注解为零。
+
+这条轨迹同时覆盖 PF2 的注解格式与 DP1 的嵌套 path；失败时 `@@@ 失败` 打出第一
+处差异。
+
+### 未做
+
+- 轨迹一（源码回路：`replace-form` → `lisp-load` → `lisp-eval` → undo）；
+- 轨迹三（工具改 buffer → revision/undo 归属 → undo 回原状）；
+- `dev/traces/run.lisp` 的 `:save`/`:reopen`/`:tool` 步骤（本轮先用独立 headless
+  探针，没改 GUI runner）。

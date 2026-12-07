@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **TR1 轨迹二切片（2026-12-08）**：块内跨 run 注解经 `.eikon` 保存/重开往返
+  探针（5/0），覆盖嵌套 path、属性与块结构；清注解后重开仍回到原文本。轨迹一、
+  三未做。
 - **PF2 收口（2026-12-08）**：`.eikon` 新增可选 `(annotations …)` 段，document
   注解（嵌套 path 位置 + 属性）可写可读；版本仍为 1，无注解页面字节不变、旧页面
   行为不变（G3 决定）。core 探针 6/0，eikonal.eikon 端到端 4/0，`make test` 与
