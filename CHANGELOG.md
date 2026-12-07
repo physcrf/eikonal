@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.4 策略决策泛型（2026-12-08）**：`approval-required-p` / `tool-allowed-p`
+  成为策略语义的唯一实现（`:never` 不问、`:ask` 问 write/execute/network），
+  2×4 矩阵测试；`docs/approval-policy.md` 的安全类别表由泛型生成并纳入
+  `check-approval-policy`（变异测试 MISMATCH/1）。运行期行为不变。
 - **RH2.4 tool-safety 声明化（2026-12-08）**：安全类别从导出器的手写表移到
   工具定义（`TOOL-SAFETY`、定义期校验、`SCHEMA-OF` 发布 `:safety`），21 个标准
   工具逐个声明；capabilities 导出器不再维护表，未声明即报错。测试覆盖声明发布

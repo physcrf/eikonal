@@ -436,9 +436,15 @@
   定义 plist，`SCHEMA-OF` 以 `:safety` 暴露；21 个标准工具在定义处逐个声明；
   `export-capabilities.lisp` 删除手写表，工具未声明就报错。测试固定两个方向
   （声明被发布、未知类别被拒）。`check-capabilities` 仍 21/21 OK。
-- **未做**：`approval-required-p` / `tool-allowed-p` 泛型与由方法生成的审批表
-  （目前 preset spec 已有 `preset-spec-sandbox`/`preset-spec-approval` 泛型
-  访问器）、`check-api-only` 的包锁检查。
+- **策略决策泛型（2026-12-08，第六片）**：`native.user-approval` 新增
+  `approval-required-p` / `tool-allowed-p` 泛型（`:never` 不问；`:ask` 对
+  `:write/:execute/:network` 问、对 `:read` 不问；未知策略默认不问），并有
+  2×4 矩阵测试。`docs/approval-policy.md` 的第二张生成表（安全类别 × 策略）
+  由这两个泛型生成，`tools/check-approval-policy.lisp` 同时校验两张表
+  （变异测试：改一行 → MISMATCH/1）。运行期行为不变：pipeline 仍只在工具或
+  沙箱升级请求时问。
+- **未做**：`check-api-only` 的包锁检查（prod 包锁已由 delivery 实现并验证，
+  探针尚未加）。
 
 **验收**：
 
