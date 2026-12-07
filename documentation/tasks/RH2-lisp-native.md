@@ -271,8 +271,13 @@
   `max-steps`/`max-tokens` 预算、审批 allow/reject/cancel/unavailable 重问、取消、
   text+tool、empty answer、两步工具、retry 预算耗尽；`.sexp` 是纯数据形态，
   由 `run-scenario-files` 直接 `read`。
-- `eval/scenario.lisp`：`SCENARIO run=20 passed=20 failed=0 skipped=0`，**~4s**，
+- `eval/scenario.lisp`：`SCENARIO run=22 passed=22 failed=0 skipped=0`，**~4s**，
   连续两次输出一致；`HARNESS_BWRAP_OK=1` 才跑 `:requires-bwrap`，否则 SKIP。
+- **fs/sandbox 场景（2026-12-08）**：场景可挂真实文件系统栈（临时目录作
+  sandbox root、native local 后端 + sandboxed fs + 真实 read/write/edit 工具）。
+  两条用例：只读下 `write` 被拒（`FS_SANDBOX_DENIED`、文件不存在）、
+  `workspace-write` 下写入成功并核对内容。新断言 `:tool-result-code` /
+  `:file-exists` / `:file-content`；临时目录跑完删除。
 - 写审批场景时发现并修掉 `recovery-policy.lisp` 的审批分支 bug：`retry-approval`
   被传了消息、`accept-approval` 根本不存在（restart 名是 `request-approval`）、
   `deny-approval` 也被传参。现在分别是 `(retry-approval)`、
@@ -280,13 +285,12 @@
   用例。
 - `eval/README.md` 顶部改为指向场景 runner，40 条真实录制降级为历史 field test；
   README 顶部不再出现 6/40。
-- **未做（RH2.2 收口还差的三处）**：
-  1. `fs/bwrap deny` 场景与 `:allow` 动作空间真正执行（只读下写被拒、
-     `FS_SANDBOX_DENIED`、文件未变）——需要真实的 sandboxed fs 工具与可用的
-     bwrap；本机 namespace 不可用，只能记 SKIP。
-  2. compaction / subagent / goal 场景——各自需要额外服务挂载。
-  3. 断言还停在结果 code / turn 状态 / 事件计数 / 答案文本；工具参数与文件内容
-     的断言随 fs 场景一起补。
+- **未做（RH2.2 收口还差两处）**：
+  1. compaction / subagent / goal 场景——各自需要额外服务挂载。
+  2. bash 的 bwrap 场景仍只能 SKIP（本机 namespace 不可用）；`:requires-bwrap`
+     的 SKIP 路径本身已在 runner 里，但还没有一条真正依赖 bwrap 的场景。
+  （fs 只读拒绝与 `:allow` 动作空间已由 native sandbox policy 在进程内验证，
+  不依赖 bwrap。）
 
 ### RH2.3 image / ASDF / 内省生成事实源（1–2 周，P1）
 

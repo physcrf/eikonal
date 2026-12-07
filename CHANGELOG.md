@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.2 fs/sandbox 场景（2026-12-08）**：场景层挂真实文件系统栈（临时目录、
+  native local + sandboxed fs、真实 read/write/edit 工具），新增只读拒绝
+  （`FS_SANDBOX_DENIED`、文件不存在）与 workspace-write 成功（核对文件内容）
+  两条，断言补 `:tool-result-code`/`:file-exists`/`:file-content`；场景集
+  **22/22**（~4s、两次一致），临时目录跑完清理。
 - **RH2.2 场景 20 条（2026-12-08）**：场景集扩到 **20/20**（~4s、两次一致），
   新增 text+tool、empty answer、审批 allow/reject/cancel、retry 预算耗尽、
   token 预算、两步工具；`eval/scenarios/smoke.sexp` 提供纯数据形态，runner 同时
