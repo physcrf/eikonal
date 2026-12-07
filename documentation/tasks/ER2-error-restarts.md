@@ -1,8 +1,7 @@
 # ER2 · 模型层条件与 restart（design）
 
-> 状态：**in-progress**（2026-12-08：ER2.1 落地——document-state-error 取代三处
-> 字符串；ER2.3 的 thread-ownership-error / document-commit-error 已在 TX1 落地；
-> 剩 ER2.2、ER2.4、ER2.5）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**in-progress**（2026-12-08：ER2.1 document-state-error、ER2.2 buffer
+> 条件与保存 restart、ER2.3 随 TX1 落地；剩 ER2.4、ER2.5）。来源：2026-12-07 的 Lisp 视角复审
 > （条件系统只在核心协议里是词汇表；模型层仍有大量字符串 error，GUI/agent 无法
 > 按类型恢复）。
 > 相关：[../error-surface.md](../error-surface.md)（用户可见错误契约，T4）、
@@ -175,9 +174,23 @@
   `eikonal.document`，字段与 ER2 设计一致（前者带 operation/owner/current 线程，
   后者带 `:original` / `:commit-error`）。
 
+### ER2.2 buffer 条件与保存 restart
+
+- 三个条件在 `eikonal.buffer`：`buffer-read-only-error`（buffer/operation）、
+  `buffer-stale-error`（buffer/file/disk-time）、`save-conflict`
+  （path/buffer/disk-time）。
+- `check-buffer-writable` 从字符串改为信号 `buffer-read-only-error`。
+- `document-save` 保存前检查目标：本缓冲区从未写过但文件已存在 →
+  `save-conflict`；写过但磁盘时间变了 → `buffer-stale-error`。
+- `call-with-save-restarts` 提供两个 restart：
+  - **`save-anyway`**：绑定 `*force-save*` 重跑保存，缓冲区改动覆盖磁盘；
+  - **`reload-from-disk`**：返回 `:reload-from-disk`，**不动缓冲区**（重读由命令层
+    负责，因为它持有 view/cursor）。
+- 探针 `dev/checks/check-buffer-conditions.lisp`（**7/0**）：只读字段、磁盘更新
+  信号、`save-anyway` 覆盖、`reload-from-disk` 指令且不丢缓冲区、已有文件
+  `save-conflict`。
+
 ### 未做
 
-- ER2.2：`buffer-read-only-error` / `buffer-stale-error` / `save-conflict` 与
-  `save-anyway` / `reload-from-disk` restart（模型层信号、命令层挂 restart）。
 - ER2.4：模型层 plain-error 人工计数与下降记录。
 - ER2.5：agent 结果补 `condition-type` / `restarts`，GUI 提示接真 restart。

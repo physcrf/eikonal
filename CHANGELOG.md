@@ -26,6 +26,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **ER2.2（2026-12-08）**：buffer 三个类型化条件（read-only / stale /
+  save-conflict）；模型层只 signal，`call-with-save-restarts` 提供 `save-anyway`
+  （覆盖磁盘、保留改动）与 `reload-from-disk`（返回指令、不动缓冲区）。探针
+  7/0；document 90/90、typesetting 215/215。
 - **ER2.1（2026-12-08）**：模型层新增 `document-state-error`（operation/document/
   revision），替换 `document-note-edit` 无事务与事务内 undo/redo 三处字符串；
   document 套件 90/90、核心检查全绿。ER2.2（buffer 只读/磁盘过期/保存冲突 +
