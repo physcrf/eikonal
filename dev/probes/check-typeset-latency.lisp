@@ -1,0 +1,36 @@
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.typesetting" :silent t))
+
+(defun make-large-document (lines)
+  (let ((nodes '()))
+    (dotimes (i lines)
+      (push (eikonal.document:make-text-run
+             (format nil "line ~d: the quick brown fox jumps over the lazy dog" i))
+            nodes)
+      (push (eikonal.document:make-line-break) nodes))
+    (eikonal.document:make-simple-document :nodes (nreverse nodes))))
+
+(defun measure (lines)
+  (let ((samples '()))
+    (dotimes (run 5)
+      (let* ((document (make-large-document lines))
+             (start (get-internal-real-time)))
+        (eikonal.typesetting:typeset-document
+         document (eikonal.typesetting:make-fixed-metrics) :width 700)
+        (push (/ (- (get-internal-real-time) start)
+                 (/ internal-time-units-per-second 1000.0))
+              samples)))
+    (let* ((sorted (sort samples #'<))
+           (p50 (nth 2 sorted))
+           (p95 (nth 4 sorted)))
+      (format t "~&@@@ typeset ~d lines: p50=~,2fms p95=~,2fms~%"
+              lines p50 p95)
+      (values p50 p95))))
+
+(measure 500)
+(measure 2000)
+(measure 4000)
+(finish-output)
+(uiop:quit 0)

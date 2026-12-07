@@ -299,6 +299,9 @@ isearch、font-lock、eval 都用 `(:face :isearch)` / `(:face :lisp-comment)` �
   全篇 key（否则所有段仍一起 miss）。全篇 key 仍用于整版面失效。
 - 新检查 `check-annotation-cache` **2/0**：只给第二段加注解，第一段的 line-box
   boxes 仍 `EQ`（缓存命中）；给第一段加注解则重排。
+- 基准（同日，已提交）：`dev/probes/check-typeset-latency.lisp` 用新文档每次重排，
+  固定度量下当前数字：500 行 p50 4ms/p95 11ms；2000 行 16/22ms；4000 行 35/63ms。
+  这是**当前基线**，没有改布局遍历，也没有 before/after 对照。
 - 未做：布局遍历 vector/迭代器、`%splice-node-vector` 基准、`make metrics`
   before/after 数字。
 

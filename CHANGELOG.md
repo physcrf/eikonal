@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **typeset 延迟基线探针（2026-12-07，V4 部分）**：新增
+  `dev/probes/check-typeset-latency.lisp`（每次新建文档重排；固定度量）：
+  500 行 p50 4ms/p95 11ms、2000 行 16/22ms、4000 行 35/63ms。只是当前基线，
+  未改布局遍历。
 - **IME 组合串先擦底（2026-12-07，V5 部分）**：`%document-surface-draw-composition`
   先用 `default` face 背景填组合串矩形，再画文字/下划线/IME 竖条，不再叠在
   已排正文上。`make test` 382/0、`make smoke` SMOKE-OK、`make chrome-icons` 26/0。
