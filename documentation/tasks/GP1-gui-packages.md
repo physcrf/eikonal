@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、chat 包 14 文件（in-package 213→148））。来源：日终评审的架构结论——
+> …、chat 包 17 文件（in-package 213→145））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -615,6 +615,16 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
   这样早期 base 文件引用的是同一符号；批量限定曾把
   `chat-message->describe-chat-message` 翻译器名拆开，已修复。
 - `in-package #:eikonal.editor.base` **152 → 148**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第四十三批（2026-12-08，chat 第四批）
+
+- 3 个 chat 文件迁入：`chat-lifecycle`、`chat-list-keys`、`chat-list-fold`，
+  导出 42 个定义；审计补齐 registry/frame/overlay/editor-bridge 助手。
+- 加载顺序：`gui-commands` 早于 chat 包，editor-bridge 调用改走 `%chat-call`；
+  `chats-table` 命令表仍定义在 base 的 chat-list，base 导出该符号、chat 导入，
+  保证表注册在同一符号上。
+- `in-package #:eikonal.editor.base` **148 → 145**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
