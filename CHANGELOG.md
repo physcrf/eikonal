@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 第二十四个 system 合并（2026-12-07）**：sandbox-local 并入
+  sandbox-policy，系统 141→140；policy 测试 60；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 再删八个系统（2026-12-07）**：零消费者；系统 149→141；
   BUILD-OK/382/0/SMOKE-OK；doc drift 修复。
 - **RH1.2 再删五个系统（2026-12-07）**：schedule 家族、fs-ssh、terminal；
