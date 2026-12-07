@@ -3,6 +3,9 @@
 ;;; This is deliberately a whole-buffer scan on mode entry, not an incremental
 ;;; matcher.  It covers the two high-value spans (comments and strings); a
 ;;; proper jit-lock comes with L3.
+;;;
+;;; The decorations carry :face.  The document surface's style context does not
+;;; resolve :face yet (V1), so these spans currently have no visible effect.
 (cl:in-package #:eikonal.lisp-mode)
 
 (defparameter +keyword-names+

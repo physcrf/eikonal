@@ -111,7 +111,8 @@
     (base:remove-decorations-with-tag buffer :isearch)))
 
 (defun isearch-highlight-match (buffer text offset length)
-  "给当前匹配加一条 :FACE :ISEARCH 的装饰；没有匹配就清掉。"
+  "给当前匹配加一条 :FACE :ISEARCH 的装饰；没有匹配就清掉。
+V1 前 document surface 不解析 :face，命中暂不可见。"
   (isearch-clear-highlight buffer)
   (when (and buffer (plusp length))
     (multiple-value-bind (start-line start-column)
