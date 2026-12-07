@@ -258,6 +258,25 @@
 - bwrap 不可用时 SKIP 并记录，不计 FAIL。
 - `eval/replay.lisp` 不再作为发布基线；README 顶部不再出现 `6/40`。
 
+**已落地（2026-12-08，RH2.2 第一片）**：
+
+- 新系统 `eikonal.harness/native` 之外：`test-support/scenario/` 的
+  `eikonal.harness.test-support.scenario` —— `define-scenario` 宏（定义面）、
+  `register-scenario` / `run-scenario(s)`、脚本化 adapter、按 spec 注册的工具
+  （`fail-times` / `error-code` 注入故障）、`run-turn` 驱动、断言词汇：
+  `:turn-status` / `:tool-calls` / `:tool-result-error` / `:event-count` /
+  `:closed-turn` / `:answer-contains`。
+- `eval/scenarios/core.lisp` 首批 **8 条**：text-only、tool success、tool failure
+  可见、transient 重试、provider error 回合闭合、multi-tool、unknown-tool、
+  `max-steps 1` 预算停。
+- `eval/scenario.lisp`：`SCENARIO run=8 passed=8 failed=0 skipped=0`，**<5s**，
+  连续两次输出一致；`HARNESS_BWRAP_OK=1` 才跑 `:requires-bwrap`，否则 SKIP。
+- `eval/README.md` 顶部改为指向场景 runner，40 条真实录制降级为历史 field test；
+  README 顶部不再出现 6/40。
+- **未做**：剩余 ~12 条（fs/bwrap deny、approval、cancel、compaction、subagent、
+  goal）、`.sexp` 数据文件形态、20 条总量；`FS_SANDBOX_DENIED` 断言要等 bwrap
+  场景。
+
 ### RH2.3 image / ASDF / 内省生成事实源（1–2 周，P1）
 
 **目标**：系统数、测试数、API、审批表、能力表从运行中的 image 生成，而不是 Python

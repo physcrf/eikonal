@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.2 场景评测第一片（2026-12-08）**：harness 新增
+  `eikonal.harness.test-support.scenario`（`define-scenario`、脚本化 adapter、
+  故障注入工具、`run-turn` + 断言词汇），`eval/scenario.lisp` 跑首批 8 条确定性
+  场景（8/8、<5s、两次一致）；`eval/README.md` 顶部改为场景 runner，40 条真实
+  录制降级为历史 field test。剩余 12 条与 `.sexp` 形态待开。
 - **RH2.1 收口（2026-12-08）**：补上审批 `:unavailable` 重问（策略 `:retry`，
   `asking` fixture 第一次 unavailable、第二次允许）与失败回合闭合（`turn/end`
   最后落行、step 配平、无伪造 tool/call）。记录两处与原文的偏离：不引入
