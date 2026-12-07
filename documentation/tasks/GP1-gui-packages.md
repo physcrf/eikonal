@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> presentation-accept（in-package 213→185））。来源：日终评审的架构结论——
+> presentation-accept/hit-test（in-package 213→184））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -364,6 +364,16 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 - 有意绕开 `document-surface-commands.lisp`（其迁移仍会产生空 buffer，见上文
   「commands 回归定位」）。
 - `in-package #:eikonal.editor.base` **186 → 185**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第二十五批（2026-12-08，surface 第六批）
+
+- `document-surface-hit-test.lisp`（typeset box/link 命中、position-at-pixel、
+  object-box-at-pixel、click/drag 入口）迁入 surface；新增对象选择/typeset-box
+  助手导入，导出 14 个定义。
+- 外部调用点显式包名：document-window、input-trace、document-surface-commands
+  （该文件仍在 base，但显式调用 surface 拥有的判定函数）。
+- `in-package #:eikonal.editor.base` **185 → 184**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
