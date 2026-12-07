@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **TR1 轨迹一（2026-12-08）**：源码回路探针（12/0）——outline → dry-run →
+  replace+save+load → undo 恢复缓冲区 → 保存/重载恢复文件与 image → 不可读
+  form 被拒且源码不变。
 - **RH2 收口（2026-12-08）**：RH2.6 验收映射完成——test-only 目录 0、树可 diff
   （`driver-tree.sexp`）且可局部改（tree 拆成 host/agent）、v0 codec 与 24 个
   大文件作为可数债务留在 `docs/debt.sexp`。RH2.0–RH2.6 全部完成，RH2 标记完成。

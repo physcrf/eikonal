@@ -1,7 +1,7 @@
 # TR1 · 工作台端到端轨迹（design）
 
-> 状态：**in-progress**（2026-12-08：轨迹二 headless 切片落地——
-> `dev/probes/tr1-block-annotation-roundtrip.lisp` 5/0；轨迹一、三未做）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**in-progress**（2026-12-08：轨迹一 12/0、轨迹二 5/0 已落地；轨迹三
+> 「工具改 buffer + undo 归属」未做）。来源：2026-12-07 的 Lisp 视角复审
 > （现有 3 条 trajectory 不覆盖最危险的写路径）。
 > 相关：`dev/traces/run.lisp`（S0，GUI 轨迹）、`dev/repro/scenario.lisp`（LD1，
 > headless 场景）、[../debugging.md](../debugging.md)、[../no-gates.md](../no-gates.md)。
@@ -165,9 +165,20 @@ sbcl --non-interactive --load dev/repro/run.lisp -- 2026-12-08-source-loop.lisp
 这条轨迹同时覆盖 PF2 的注解格式与 DP1 的嵌套 path；失败时 `@@@ 失败` 打出第一
 处差异。
 
+### 轨迹一：源码回路（`dev/probes/tr1-source-loop.lisp`，12/0）
+
+offscreen frame + 临时 `.lisp` 文件（两个顶层 form）：
+
+1. `lisp-source-outline` 找到第二个 form 与 revision；
+2. `replace-form :dry-run t` 给出旧/新文本预览，不动文件；
+3. 实际 `replace-form :save t :load t`：`:status :ok`、`:saved` 真、文件已是新
+   form；在探针镜像里 `load` 后函数返回 3；
+4. `document-undo` 后缓冲区回到原文本；保存 + 重新 load 后文件与 image 定义都
+   回到 2；
+5. 把 form 换成不可读的 `(defun broken`：条件被拒、源码逐字节不变。
+
 ### 未做
 
-- 轨迹一（源码回路：`replace-form` → `lisp-load` → `lisp-eval` → undo）；
 - 轨迹三（工具改 buffer → revision/undo 归属 → undo 回原状）；
-- `dev/traces/run.lisp` 的 `:save`/`:reopen`/`:tool` 步骤（本轮先用独立 headless
-  探针，没改 GUI runner）。
+- `dev/traces/run.lisp` 的 `:save`/`:reopen`/`:tool` 步骤（轨迹一、二先用独立
+  headless 探针，没改 GUI runner）。
