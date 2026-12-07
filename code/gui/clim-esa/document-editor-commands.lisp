@@ -108,17 +108,24 @@ what Backspace at the start of a line/empty last line means."
                              :range (doc:make-document-range
                                      previous position))
                             (%document-editor-after-edit pane))
-                          (document-surface-move-caret pane :right))))
+                          (progn
+                            (document-surface-move-caret pane :right)
+                            ;; CM1.1：块首删除是**可见**的 no-op。以前这里静默回退，
+                            ;; 界面上和「键没送到」完全一样（2026-12-07 作者报障的
+                            ;; 主要可诊断性损失）。
+                            (display-message "光标已在块首，没有可删的字符")))))
                   (let* ((document (base:session-document session))
                          (index (doc:document-position-index position))
                          (offset (doc:document-position-offset position)))
                     (multiple-value-bind (start end)
                         (%document-editor-backspace-range document index offset)
-                      (when start
-                        (base:session-edit
-                         session :delete-text
-                         :range (doc:make-document-range start end))
-                        (%document-editor-after-edit pane))))))))))
+                      (if start
+                          (progn
+                            (base:session-edit
+                             session :delete-text
+                             :range (doc:make-document-range start end))
+                            (%document-editor-after-edit pane))
+                          (display-message "光标已在文档开头，没有可删的字符"))))))))))
 
 (define-internal-command (com-document-editor-delete
                           :name "Delete in document"
@@ -141,20 +148,25 @@ what Backspace at the start of a line/empty last line means."
                              :range (doc:make-document-range
                                      position next))
                             (%document-editor-after-edit pane))
-                          (document-surface-move-caret pane :left))))
+                          (progn
+                            (document-surface-move-caret pane :left)
+                            ;; CM1.1：块尾 Delete 同样是可见的 no-op（理由见退格）。
+                            (display-message "光标已在块尾，没有可删的字符")))))
                   (let* ((document (base:session-document session))
                          (index (doc:document-position-index position))
                          (offset (doc:document-position-offset position)))
                     (multiple-value-bind (next-index next-offset)
                         (%document-surface-move-right document index offset)
-                      (unless (and (= next-index index) (= next-offset offset))
-                        (base:session-edit
-                         session :delete-text
-                         :range (doc:make-document-range
-                                 position
-                                 (%document-editor-position next-index
-                                                            next-offset)))
-                        (%document-editor-after-edit pane))))))))))
+                      (if (and (= next-index index) (= next-offset offset))
+                          (display-message "光标已在文档末尾，没有可删的字符")
+                          (progn
+                            (base:session-edit
+                             session :delete-text
+                             :range (doc:make-document-range
+                                     position
+                                     (%document-editor-position next-index
+                                                                next-offset)))
+                            (%document-editor-after-edit pane)))))))))))
 
 (define-internal-command (com-document-editor-left
                           :name "Document caret left"
