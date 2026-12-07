@@ -32,6 +32,7 @@
                "eikonal.harness.native.workflow-ptc"
                "eikonal.harness.native.tool-workflow"
                "eikonal.harness.boot.minimal"
+               "eikonal.harness.api"
                "eikonal.harness.boot.turn"
                "eikonal.harness.boot.standard-driver"
                ;; 目标 / 计划模式 / 待办：标准档挂着它们，聊天后端直接读这三个服务与投影。

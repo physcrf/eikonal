@@ -327,7 +327,7 @@ agent 由 `RESTRICT-AGENT-ACTION-SPACE` 在创建后直接裁（见那个函数�
         (list :mode mode
               :allowed (copy-list (action-space-allowed-tools mode))
               :registered (copy-list registered)))
-  (eikonal.harness.native.host:context-on
+  (eikonal.harness.api:on-event
    ctx 'agent/created
    (lambda (payload)
      (restrict-agent-action-space (getf payload :agent) mode registered))

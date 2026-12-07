@@ -88,7 +88,7 @@
 注册发生在 agent 创建时（而不是第一回合），状态栏装配 prompt 时不会和注册抢注册表；
 换身份只改 `*AGENT-PERSONAS*`，不再改 section。
 "
-  (eikonal.harness.native.host:context-on
+  (eikonal.harness.api:on-event
    ctx 'agent/created
    (lambda (payload)
      (let ((agent (getf payload :agent)))

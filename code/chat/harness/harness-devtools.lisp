@@ -543,7 +543,7 @@ pinned by `check-action-space`."
                               definition "name"))))
                 (handler-case
                     (progn
-                      (eikonal.harness.native.tools:tool-runtime-register
+                      (eikonal.harness.api:register-tool
                        registry ctx definition)
                       (push name registered))
                   (error (condition)
@@ -552,7 +552,7 @@ pinned by `check-action-space`."
           ;; 注册符号而不是函数对象：钩子存的是回调本身，重新 --load 只换符号的
           ;; 函数定义；传 #'%EDITOR-COMMAND-GATE 会让活树一直调用旧对象。
           ;; Headless image writes still need the same pre-execute gate.
-          (eikonal.harness.native.host:context-on ctx 'tools/pre-execute '%editor-command-gate :prepend t))
+          (eikonal.harness.api:on-event ctx 'tools/pre-execute '%editor-command-gate :prepend t))
       (error (condition)
         (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
     (nreverse registered)))

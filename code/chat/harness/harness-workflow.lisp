@@ -117,7 +117,7 @@
                     ctx eikonal.harness.native.subagent:+subagents-service-name+
                     :strict nil)))
     (when (and tools subagents)
-      (eikonal.harness.native.tools:tool-runtime-register
+      (eikonal.harness.api:register-tool
        tools ctx
        (eikonal.harness.native.tools:define-tool
         (list :name "workflow"
