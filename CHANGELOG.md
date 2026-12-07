@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **卡片盒引擎（2026-12-07，DO1.1 完成）**：新增 `CARD-BOX`（`block-box` 子类）
+  带行几何表；`:card` 块走 card-box，`:padding` 真正让出内容空间（宽高各加 2P，
+  首行右/下移 P）；无装饰时沿用 block-box 绘制，现有文档像素零变化。
+  `check-card-box` 8/0、`make test` 382/0、`make smoke` SMOKE-OK。
 - **底栏高接入外观设置，TM1.2 完成（2026-12-07）**：`*bottom-bar-height*` 的
   info/minibuffer `:default-initargs`、窗口布局与 scroll height 全部改读
   `(ui-bottom-bar-height)`；主题重载后重排即生效。`check-appearance-ui` 16/0；

@@ -1,6 +1,6 @@
-# DO1 · 卡片/表格/代码框：从「字符拼的框」到「文档对象 + 绘制协议」（design）
+# DO1 · 卡片/表格/代码框：从「字符拼的框」到「文档对象 + 绘制协议」（in-progress）
 
-> 状态：**design**（2026-12-07 登记；未开工）。建议先开 DO1.1（引擎）→ DO1.2（选择框）。
+> 状态：**in-progress**（2026-12-07 登记；DO1.1 引擎已落地，DO1.2–DO1.5 待做）。
 > 来源：作者 2026-12-07「表格框和代码框似乎也都是 text，所以不够现代；eikon 文档
 > 在这方面给了充足的可扩展性，充分利用 lisp 特性再好好设计一下」。
 > 相关：[TM1-theme-settings.md](TM1-theme-settings.md)（装饰值将来由主题给）。
@@ -115,4 +115,16 @@
 
 ## 5. 结果
 
-（未开工。）
+DO1.1 引擎（2026-12-07，已提交）：
+
+- 新增 `CARD-BOX`（`block-box` 子类）：带 `ROW-GEOMETRY`（`(Y . HEIGHT)` 向量）
+  与 `DECORATIONS` 数据；`TYPESET-NODE` 对 `:card` 块返回 `card-box`，其它块仍是
+  `block-box`。
+- `:padding` 属性真的生效：行右移/下移 PADDING，块宽高各加 `2*PADDING`；
+  `ROW-GEOMETRY` 在 padding 之后记录。
+- 无装饰直通：`card-box` 没有专门绘制方法，沿用 `block-box` 的 frame/children
+  路径；现有文档/聊天没有 `:card` 节点，像素零变化。
+- 新检查 `dev/checks/check-card-box.lisp` **8/0**：card-box 类型/子盒/行几何/
+  padding 宽高与首行偏移；普通段落仍不是 card-box。
+- 跑过：`make test` 382/0；`make smoke` SMOKE-OK；BUILD-OK。
+- 未做：DO1.2 选择框、DO1.3 代码卡、DO1.4 表格、DO1.5 导出 painter。

@@ -565,21 +565,42 @@ automatically.")
             (incf y (line-box-height caption-line))
             (setf ordered (cons caption-line ordered)
                   width (max width (line-box-width caption-line)))))
-        (make-block-box :children ordered
-                        ;; 行已经右移 INDENT；块宽只再加左侧这一份，别把缩进算两遍。
-                        :width (+ width indent)
-                        :height y :depth 0.0
-                        :path *typeset-path*
-                        :language (getf attributes :language)
-                        :block-kind kind
-                        :padding 0 :indent indent
-                        :spacing-before before :spacing-after after
-                        :background background
-                        :columns (if (eq kind :table)
-                                     (%table-column-widths
-                                      paragraphs
-                                      (typeset-context-metrics context))
-                                     #()))))))
+        (let ((card-padding (if (eq kind :card)
+                                (or (getf attributes :padding) 0)
+                                0)))
+          (when (plusp card-padding)
+            ;; 内边距是块内容整体让出的空间：行右移/下移 PADDING，块宽高各加 2P。
+            (dolist (line ordered)
+              (%shift-line-x line card-padding)
+              (incf (line-box-y line) card-padding))
+            (incf width (* 2 card-padding))
+            (incf y (* 2 card-padding)))
+          (let ((common (list :children ordered
+                            ;; 行已经右移 INDENT；块宽只再加左侧这一份，别把缩进算两遍。
+                            :width (+ width indent)
+                            :height y :depth 0.0
+                            :path *typeset-path*
+                            :language (getf attributes :language)
+                            :block-kind kind
+                            :padding (or card-padding 0) :indent indent
+                            :spacing-before before :spacing-after after
+                            :background background
+                            :columns (if (eq kind :table)
+                                         (%table-column-widths
+                                          paragraphs
+                                          (typeset-context-metrics context))
+                                         #()))))
+          (if (eq kind :card)
+              (apply #'make-card-box
+                     (append common
+                             (list :row-geometry
+                                   (coerce
+                                    (loop for line in ordered
+                                          collect (cons (line-box-y line)
+                                                        (line-box-height line)))
+                                    'vector)
+                                   :decorations (getf attributes :decorations))))
+              (apply #'make-block-box common))))))))
 
 (defvar *layouts* (make-hash-table :test #'eq :weakness :key :synchronized t)
   "document -> 最近一次 layout；弱键，document 回收后缓存跟着回收。")

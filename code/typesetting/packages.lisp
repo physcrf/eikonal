@@ -14,6 +14,7 @@
    #:hbox #:hbox-p #:make-hbox #:hbox-children
    #:hbox-from-boxes
    #:vbox #:vbox-p #:make-vbox #:vbox-children
+   #:card-box #:card-box-p #:make-card-box #:card-box-row-geometry #:card-box-decorations
    #:block-box #:block-box-p #:make-block-box #:block-box-kind #:block-box-padding
    #:block-box-indent #:block-box-spacing-before #:block-box-spacing-after
    #:block-box-background #:block-box-columns #:block-box-path #:block-box-y #:block-box-language

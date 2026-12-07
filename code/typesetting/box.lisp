@@ -64,6 +64,28 @@ PATH 是块在 document 里的路径（`#(i j …)`；顶层是 `#(i)`）。嵌�
 
 (defun block-box-kind (box) (block-box-block-kind box))
 
+(defstruct (card-box (:include block-box) (:constructor %make-card-box))
+  "无装饰卡片盒：块盒 + 行几何表；DO1.1 先直通，装饰留给 DO1.2/DO1.3。
+
+ROW-GEOMETRY 是 `(Y . HEIGHT)` 的向量，按块内行顺序排；绘制/命中/滚动以后
+共用这一张表，不再各自算。"
+  (row-geometry #() :type vector)
+  (decorations nil))
+
+(defun make-card-box (&key children width height depth path y block-kind language
+                           padding indent spacing-before spacing-after background columns
+                           row-geometry decorations)
+  "CARD-BOX 的完整构造器：先建 block-box 的槽，再挂行几何/装饰数据。"
+  (%make-card-box :children children :width width :height height :depth depth
+                  :path (or path #()) :y (or y 0.0)
+                  :block-kind block-kind :language language
+                  :padding (or padding 0) :indent (or indent 0.0)
+                  :spacing-before (or spacing-before 0.0)
+                  :spacing-after (or spacing-after 0.0)
+                  :background background :columns (or columns #())
+                  :row-geometry (or row-geometry #())
+                  :decorations decorations))
+
 (defstruct (glue (:include box))
   (stretch 0 :type real)
   (shrink 0 :type real)
