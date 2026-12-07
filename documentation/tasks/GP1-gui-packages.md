@@ -7,8 +7,8 @@
 > platform-write / platform-runtime / eval-commands-batch / eval-repl /
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
-> object-input/goto/pointer/table-navigation/copy/motion-core
-> （in-package 213→187））。来源：日终评审的架构结论——
+> object-input/goto/pointer/table-navigation/copy/motion-core/paging
+> （in-package 213→186））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -324,6 +324,19 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   改为显式包名：chat-commands-focus、text-editing-commands、
   document-surface-repaint、document-surface-path-motion。
 - `in-package #:eikonal.editor.base` **189 → 187**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第二十三批（2026-12-08，surface 第四批）
+
+- `document-surface-paging.lisp`（page target/clamp、goto-position、page 命令）
+  迁入 surface；surface 新增 layout/scroll-limit/ensure-caret-visible 导入，
+  command-table 显式调用 `eikonal.editor.surface:document-surface-goto-position`
+  与 `:document-surface-page`。
+- **回退记录**：同批尝试迁 `document-surface-commands.lisp` 时，打开纯文本文件
+  得到空 buffer（smoke「打开了纯文本缓冲区」失败；单独迁 paging 时内容正常）。
+  该文件的迁移留待下一轮定位（疑似 base 侧仍有对其中符号的引用被
+  `with-noted-errors` 吞掉），本轮只提交已验证的 paging 片。
+- `in-package #:eikonal.editor.base` **187 → 186**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
