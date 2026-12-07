@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 API-only 探针（2026-12-07）**：`dev/probes/check-api-only.py`
+  检查 GUI Lisp 不直接调用 native.*（允许 5 个 tree-row asd）；API-ONLY-OK。
 - **RH1.2 GUI Lisp API-only（2026-12-07）**：`code/chat/harness` Lisp 调用点
   全部走 API；native 只剩注释 + 5 个 tree-row 系统；API 测试 152 checks。
 - **RH1.2 condition/context API（2026-12-07）**：条件类与 context 调用迁走；
