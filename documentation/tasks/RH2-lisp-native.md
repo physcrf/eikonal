@@ -504,8 +504,9 @@ ASDF** 计数，而不是从散文：
 | `native/tool-web` | 236/236 |
 | `native/tool-workflow` | 42/42 |
 | `native/tool-ask-user` … `tool-skill`（9 个） | 64/206/118/6/486/182/172/39/98，全 0 失败 |
+| `native/fs-local` / `fs-observation` / `fs-sandbox` / `fs/fs-patch` | 423/12/51/43，全 0 失败 |
 
-test-only 目录 **47 → 32**；共享 image `selected=118 passed=118 failed=0`。踩到的
+test-only 目录 **47 → 28**；共享 image `selected=118 passed=118 failed=0`。踩到的
 坑：secondary system 的名字要能映射到存在的 primary asd（`…tool-todo.asd` 不存在
 时 ASDF 报 MISSING-COMPONENT），以及组件顺序必须照原 asd（否则 `in-suite` 在
 `def-suite` 之前 → `Unknown suite`）。
