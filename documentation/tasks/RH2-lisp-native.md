@@ -291,8 +291,12 @@
 - `eval/README.md` 顶部改为指向场景 runner，40 条真实录制降级为历史 field test；
   README 顶部不再出现 6/40。
 - **未做（RH2.2 收口还差两处）**：
-  1. compaction / subagent 场景——compaction 需要 engine fixture，subagent 需要
-     spawn provider 与父子两条 adapter 流；goal 已覆盖。
+  1. compaction / subagent 场景——compaction 需要 engine fixture；subagent 已按
+     `mount-native-subagent-runtime` + in-process spawn + `mount-native-tool-subagent`
+     尝试并跑到 ACTIVE 状态：三个服务都 ACTIVE，但 runtime 里仍没有注册
+     `subagent` 工具（`tool-runtime-all-schemas` 为空），说明该 testkit 的激活
+     路径还缺一步（或工具注册在别的作用域），本轮已回退这段实验、未留死代码；
+     下一步需要先查 testkit 的注册语义。goal 已覆盖。
   2. bash 的 bwrap 场景仍只能 SKIP（本机 namespace 不可用）；`:requires-bwrap`
      的 SKIP 路径本身已在 runner 里，但还没有一条真正依赖 bwrap 的场景。
   （fs 只读拒绝与 `:allow` 动作空间已由 native sandbox policy 在进程内验证，
