@@ -1,7 +1,6 @@
 # TM1 · 界面设置收进 theme：分层设计（design，v2）
 
-> 状态：**design**（2026-12-07 登记，v2 按作者「充分利用 Lisp 特性和优势」重写；
-> TM1.1 已落地，TM1.2 起未开工）。
+> 状态：**completed**（2026-12-07；TM1.1–TM1.5 全部落地）。
 > 来源：作者 2026-12-07 三连问 —— ①theme 管得太少，界面设置理应都归它；
 > ②参考 Emacs/Doom；③组件本身留够余地了吗；④config 里能不能直接给函数。
 > 设置清单见本文 §7 附录 A；设计与窗口都在本文件，不再另设 plan 文档。
@@ -283,7 +282,12 @@ TM1.2 地基（2026-12-07，已提交）：
   `:ai-status-margin` / `:ai-status-separator` / `:ai-status-piece-gap`；
   底栏与顶栏的绘制按设置读取。`check-appearance-ui` **40/0**；
   `make chrome-icons` 26/0；`make test` 382/0；`make smoke` SMOKE-OK。
-- 未做：段函数多值返回、信息条顺序自由编排。
+- 段函数多值（同日，已提交）：新增 `ai-status-segment-value` 泛型，按 key
+  返回 `(values TEXT INK WIDTH-HINT)`；`ai-status-left/right-pieces` 由它建 piece，
+  身份/权限的图标与 presentation 仍按 key 挂。信息条段仍按固定右→左布局（未做自由
+  排序，不是验收项）。
+- **TM1.4 完成**。
+- 收尾：TM1.5 已完成（见上）。**TM1 线完成**。
 
 ### TM1.5 文档与示例（部分，2026-12-07，已提交）
 

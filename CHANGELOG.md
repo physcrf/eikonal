@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **AI 段函数多值返回，TM1.4/TM1 完成（2026-12-07）**：`ai-status-segment-value`
+  泛型按 key 返回 `(values TEXT INK WIDTH-HINT)`，左右组由它建 piece；
+  图标几何/段列表设置已接。`check-appearance-ui` 40/0、`make chrome-icons` 26/0、
+  `make test` 382/0、`make smoke` SMOKE-OK。TM1.1–TM1.5 全部完成。
 - **typeset 延迟基线探针（2026-12-07，V4 部分）**：新增
   `dev/probes/check-typeset-latency.lisp`（每次新建文档重排；固定度量）：
   500 行 p50 4ms/p95 11ms、2000 行 16/22ms、4000 行 35/63ms。只是当前基线，

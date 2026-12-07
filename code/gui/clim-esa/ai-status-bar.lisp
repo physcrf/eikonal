@@ -317,91 +317,72 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
         (return (values pieces start)))
       (setf pieces (butlast pieces)))))
 
-(defun ai-status-goal-pieces (data)
-  "顶栏里的目标 / 计划 / 待办三项；没有就不画。
+(defgeneric ai-status-segment-value (key data)
+  (:documentation "一个 AI 顶栏段的 (values TEXT INK WIDTH-HINT)；TEXT 为 NIL 表示不画。")
+  (:method ((key (eql :identity)) data)
+    (values (getf data :identity) eikonal.clim:+gray20+ nil))
+  (:method ((key (eql :mode)) data)
+    (values (ai-status-mode-label (getf data :mode)) eikonal.clim:+gray40+ nil))
+  (:method ((key (eql :action)) data)
+    (values (getf data :action-space) eikonal.clim:+gray40+ nil))
+  (:method ((key (eql :live)) data)
+    (values (and (getf data :live-write) "live") eikonal.clim:+gray40+ nil))
+  (:method ((key (eql :permission)) data)
+    (values (ai-status-permission-label (getf data :permission))
+            eikonal.clim:+gray40+ nil))
+  (:method ((key (eql :plan)) data)
+    (let ((plan (getf data :plan)))
+      (values (and plan (or (getf plan :active) (getf plan :pending))
+                   (if (getf plan :pending) "计划…" "计划"))
+              eikonal.clim:+blue+ nil)))
+  (:method ((key (eql :goal)) data)
+    (let ((goal (getf data :goal)))
+      (values (and goal (not (eq (getf goal :phase) :complete))
+                   (case (getf goal :phase)
+                     (:active "目标") (:paused "目标·暂停") (:blocked "目标·受阻")
+                     (t "目标")))
+              eikonal.clim:+gray40+ nil)))
+  (:method ((key (eql :todos)) data)
+    (let ((todos (getf data :todos)))
+      (when (and todos (plusp (length todos)))
+        (let ((done (count :completed todos
+                           :key (lambda (todo) (getf todo :status)))))
+          (values (format nil "待办 ~d/~d" done (length todos))
+                  eikonal.clim:+gray40+ nil)))))
+  (:method ((key (eql :subagents)) data)
+    (let ((count (getf data :subagents)))
+      (values (and count (plusp count) (format nil "子代理 ~d" count))
+              eikonal.clim:+gray40+ nil)))
+  (:method ((key (eql :jobs)) data)
+    (let ((count (getf data :jobs)))
+      (values (and count (plusp count) (format nil "后台 ~d" count))
+              eikonal.clim:+gray40+ nil))))
 
-**不占输入框上面的空间**：它们是顶栏的 minor-mode 式指示，不是输入框上方的卡片。
-计划模式用蓝色（它改的是下一次请求的 prompt），目标与待办用灰。目标只写阶段，不写
-正文 —— 正文看 `M-x goal-status` / `M-x goal`；顶栏放不下长目标。
-
-顺序固定：计划、目标、待办。"
-
-  (let ((plan (getf data :plan))
-        (goal (getf data :goal))
-        (todos (getf data :todos))
-        (segments (ui-ai-status-segments))
-        (pieces '()))
-    (when (and (member :plan segments)
-               plan (or (getf plan :active) (getf plan :pending)))
-      (push (make-ai-status-piece (if (getf plan :pending) "计划…" "计划")
-                                  eikonal.clim:+blue+)
-            pieces))
-    (when (and (member :goal segments)
-               goal (not (eq (getf goal :phase) :complete)))
-      (let ((label (case (getf goal :phase)
-                     (:active "目标")
-                     (:paused "目标·暂停")
-                     (:blocked "目标·受阻")
-                     (t "目标"))))
-        (push (make-ai-status-piece label eikonal.clim:+gray40+)
-              pieces)))
-    (when (and (member :todos segments) todos (plusp (length todos)))
-      (let ((done (count :completed todos
-                         :key (lambda (todo) (getf todo :status)))))
-        (push (make-ai-status-piece
-               (format nil "待办 ~d/~d" done (length todos))
-               eikonal.clim:+gray40+)
-              pieces)))
-    (nreverse pieces)))
-
-(defun ai-status-right-pieces (data)
-  "顶栏右边那一组：目标 / 计划 / 待办、子代理、后台任务计数。
-
-运行状态不在这组里（用户 2026-10-26：「运行的时候右上角不用写运行中，和左下角的深度
-求索中重复了」）。顶上写「运行中」、面板底下那行写「深度求索中，用时 N 秒」，是同一件
-事说两遍；计数（子代理 / 后台）是顶上独有的，留着。
-
-窄窗口时 `AI-STATUS-FIT-RIGHT-PIECES` 从**列表尾部**丢：子代理 / 后台先让位，
-目标 / 计划 / 待办留在前面。"
-  (let ((counts '())
-        (segments (ui-ai-status-segments)))
-    (let ((subagents (getf data :subagents)))
-      (when (and (member :subagents segments) subagents (plusp subagents))
-        (push (make-ai-status-piece (format nil "子代理 ~d" subagents)
-                                    eikonal.clim:+gray40+)
-              counts)))
-    (let ((jobs (getf data :jobs)))
-      (when (and (member :jobs segments) jobs (plusp jobs))
-        (push (make-ai-status-piece (format nil "后台 ~d" jobs)
-                                    eikonal.clim:+gray40+)
-              counts)))
-    (append (ai-status-goal-pieces data) (nreverse counts))))
+(defun ai-status-piece-for-segment (key data)
+  "按 KEY 的多个值建一个 piece；TEXT 为 NIL 时 NIL。"
+  (multiple-value-bind (text ink) (ai-status-segment-value key data)
+    (when text
+      (make-ai-status-piece
+       text ink
+       :icon (and (eq key :permission) (getf data :permission))
+       :presentation (and (eq key :identity) 'ai-status-identity)))))
 
 (defun ai-status-left-pieces (data editor-open)
   "顶栏左组：按 :AI-STATUS-SEGMENTS 过滤身份/模式/动作空间/live/权限。"
-  (let ((segments (ui-ai-status-segments))
-        (pieces '()))
-    (when (member :identity segments)
-      (push (make-ai-status-piece
-             (getf data :identity)
-             eikonal.clim:+gray20+
-             :presentation 'ai-status-identity)
-            pieces))
-    (when (and (not editor-open) (member :mode segments))
-      (push (make-ai-status-piece
-             (ai-status-mode-label (getf data :mode))
-             eikonal.clim:+gray40+)
-            pieces))
-    (when (member :action segments)
-      (let ((space (ai-status-action-space-piece data)))
-        (when space (push space pieces))))
-    (when (member :live segments)
-      (let ((live (ai-status-live-write-piece data)))
-        (when live (push live pieces))))
-    (when (member :permission segments)
-      (let ((permission (ai-status-permission-piece data)))
-        (when permission (push permission pieces))))
-    (nreverse pieces)))
+  (let ((segments (ui-ai-status-segments)))
+    (loop for key in '(:identity :mode :action :live :permission)
+          when (and (member key segments)
+                    (or (not (eq key :mode)) (not editor-open)))
+            append (let ((piece (ai-status-piece-for-segment key data)))
+                     (when piece (list piece))))))
+
+(defun ai-status-right-pieces (data)
+  "顶栏右组：按 :AI-STATUS-SEGMENTS 的默认右组顺序建段。"
+  (let ((segments (ui-ai-status-segments)))
+    (loop for key in '(:plan :goal :todos :subagents :jobs)
+          when (member key segments)
+            append (let ((piece (ai-status-piece-for-segment key data)))
+                     (when piece (list piece))))))
 
 (defun display-ai-status (frame pane)
   "把状态栏画出来。左边身份 / 模式 / 动作空间 / live 授权 / 权限，右边子代理 / 后台。
