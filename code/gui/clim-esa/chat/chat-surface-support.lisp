@@ -86,7 +86,7 @@
                        (eikonal.editor.surface:document-surface-caret-in-viewport-p pane))
             (when (or (chat-transcript-surface-follow-p pane)
                       (null caret-rect))
-              (let* ((session (document-surface-session pane))
+              (let* ((session (eikonal.editor.surface:document-surface-session pane))
                      (document (and session (base:session-document session))))
                 (when document
                   (with-noted-errors ()
@@ -111,7 +111,7 @@
 只要它不在文档末尾，下一片流式刷新就不该把视图抢回底部，否则光标会随着刷新消失
 （用户 2026-11-24）。往下走不自动恢复跟底 —— 要跟底按 C-c C-f 或滚到底。"
   (declare (ignore direction))
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session)))
          (caret (and session (base:view-state-caret
                               (base:session-view-state session)))))

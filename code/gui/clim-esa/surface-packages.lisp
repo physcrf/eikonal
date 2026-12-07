@@ -156,17 +156,6 @@
                 #:ui-prose-line-leading
                 #:ui-prose-paragraph-gap)
   (:import-from #:eikonal.editor.base
-                #:layout-document
-                #:layout-revision
-                #:layout-epoch
-                #:layout-width
-                #:layout-annotation-count
-                #:layout-node-count
-                #:layout-font-key
-                #:layout-typeset-p
-                #:layout-line-break
-                #:layout-justify
-                #:layout-cjk-spacing
                 #:layout-hidden-key)
   (:import-from #:eikonal.editor.base
                 #:typeset-metrics)
@@ -489,5 +478,76 @@
    #:document-surface-set-session
    #:document-surface-redraw-scene
    #:document-surface-refresh
+   #:%document-surface-milliseconds-since
+   #:%document-surface-session-editable-p
+   #:*document-surface-cjk-spacing-p*
+   #:*document-surface-clip-band*
+   #:*document-surface-justify-p*
+   #:*document-surface-last-display-ms*
+   #:*document-surface-last-layout-ms*
+   #:*document-surface-last-refresh-ms*
+   #:*document-surface-line-break*
+   #:*document-surface-refresh-count*
+   #:*document-surface-refresh-defer-count*
+   #:*document-surface-refresh-instrumentation*
+   #:*document-surface-scene-rebuild-count*
+   #:+document-surface-line-number-gutter+
+   #:+document-surface-line-number-text-style+
+   #:+document-surface-selection-ink+
+   #:current-document-session
+   #:current-view-state
+   #:document-layout-box
+   #:document-surface-action-regions
+   #:document-surface-animation-generation
+   #:document-surface-animation-objects
+   #:document-surface-animation-pending-p
+   #:document-surface-background-painter
+   #:document-surface-block-frame-kinds
+   #:document-surface-buffer-document-p
+   #:document-surface-caret-affinity
+   #:document-surface-caret-goal
+   #:document-surface-caret-repaint-deferred-p
+   #:document-surface-content-height
+   #:document-surface-current-pane
+   #:document-surface-document
+   #:document-surface-drag-anchor
+   #:document-surface-drag-origin-x
+   #:document-surface-drag-origin-y
+   #:document-surface-editable-p
+   #:document-surface-focus-pane
+   #:document-surface-foreground-painter
+   #:document-surface-frame-session
+   #:document-surface-gutter-width
+   #:document-surface-hover-action
+   #:document-surface-line-number-cache
+   #:document-surface-line-number-cache-layout
+   #:document-surface-line-numbers
+   #:document-surface-mark
+   #:document-surface-pane
+   #:document-surface-pane-layout
+   #:document-surface-pane-of-frame
+   #:document-surface-paragraph-style
+   #:document-surface-pointer-inside-p
+   #:document-surface-refresh-pending-p
+   #:document-surface-reset-refresh-counts
+   #:document-surface-scene-cache
+   #:document-surface-scrollbar-drag
+   #:document-surface-scrollbar-hover
+   #:document-surface-session
+   #:document-surface-whole-lines-p
+   #:document-surface-wrap-width
+   #:layout-annotation-count
+   #:layout-cjk-spacing
+   #:layout-document
+   #:layout-epoch
+   #:layout-font-key
+   #:layout-hidden-key
+   #:layout-justify
+   #:layout-line-break
+   #:layout-node-count
+   #:layout-revision
+   #:layout-typeset-p
+   #:layout-width
+   #:typeset-metrics
 )
 )

@@ -116,7 +116,7 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
 先问焦点对象，再回落 frame 的 surface（T8d 之后已经没有 text-pane，回落不会落到
 缓冲区上）。只有完全没有 frame/surface 时才走 buffer 适配器。
 "
-  (with-noted-errors () (document-surface-current-pane)))
+  (with-noted-errors () (eikonal.editor.surface:document-surface-current-pane)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
@@ -166,7 +166,7 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
   "C-S-左/右：同一套词边界，只扩选区（Emacs 的 `forward-word` 扩选）。"
   (let ((pane (%word-motion-pane)))
     (when pane
-      (unless (document-surface-mark pane)
+      (unless (eikonal.editor.surface:document-surface-mark pane)
         (document-surface-set-mark pane))
       (eikonal.editor.surface:document-surface-move-by-word pane direction))))
 

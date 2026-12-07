@@ -49,7 +49,7 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
 下一个节点的下标，整篇末尾就是 `(count, 0)`。这里把末尾折成最后一个文字节点的末尾
 （画在最后一个字**后面**），其他位置用 `CANONICAL-DOCUMENT-POSITION` 规范化；
 块内路径（深度 > 1）不折。"
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session)))
          (state (and session (base:session-view-state session)))
          (raw (and state (base:view-state-caret state))))
@@ -76,7 +76,7 @@ LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
   (:method ((pane t) direction)
     (declare (ignore pane direction))
     nil)
-  (:method ((pane document-surface-pane) direction)
+  (:method ((pane eikonal.editor.surface:document-surface-pane) direction)
     "任何 surface 上移光标都算「人在动」：流式刷新据此让路（见 `CHAT-CARET-BUSY-P`）。
 
 以前只有聊天输入框/对话区记这个时刻，于是**在编辑区**按方向键时流式刷新仍是 60ms
@@ -114,12 +114,12 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便�
       (doc:make-document-range second first)))
 
 (defun document-surface-selection (pane)
-  (let ((session (document-surface-session pane)))
+  (let ((session (eikonal.editor.surface:document-surface-session pane)))
     (and session (base:view-state-selection (base:session-view-state session)))))
 
 (defun document-surface-set-selection (pane range)
   "直接设置选区；调用方负责 range 合法。"
-  (let ((session (document-surface-session pane)))
+  (let ((session (eikonal.editor.surface:document-surface-session pane)))
     (when session
       (base:ensure-document-operation session :select)
       (setf (base:view-state-selection (base:session-view-state session)) range)
@@ -137,7 +137,7 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
 
 从外面（点击、搜索、命令）设光标时把软换行边界的那一侧复位到默认（上一行行尾）；
 方向键自己跨边界时会在调用之后重新设 `DOCUMENT-SURFACE-CARET-AFFINITY'。"
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (document (and session (base:session-document session)))
          (position (if document
@@ -149,27 +149,27 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
       (when (and document position
                  (block-fold-unfold-position session position))
         (eikonal.editor.surface:document-surface-invalidate-layout pane))
-      (setf (document-surface-caret-affinity pane) nil
+      (setf (eikonal.editor.surface:document-surface-caret-affinity pane) nil
             (base:view-state-caret state) position)
       (%document-surface-sync-buffer-point session position)
-      (let ((mark (document-surface-mark pane)))
+      (let ((mark (eikonal.editor.surface:document-surface-mark pane)))
         (setf (base:view-state-selection state)
               (and mark (%document-surface-ordered-range mark position)))))
     position))
 
 (defun document-surface-set-mark (pane)
   "把选区锚点放到当前光标；返回 mark。"
-  (let ((session (document-surface-session pane)))
+  (let ((session (eikonal.editor.surface:document-surface-session pane)))
     (when session
       (base:ensure-document-operation session :select)
       (let ((mark (document-surface-caret pane)))
-        (setf (document-surface-mark pane) mark
+        (setf (eikonal.editor.surface:document-surface-mark pane) mark
               (base:view-state-selection (base:session-view-state session)) nil)
         mark))))
 
 (defun document-surface-clear-mark (pane)
-  (let ((session (document-surface-session pane)))
-    (setf (document-surface-mark pane) nil)
+  (let ((session (eikonal.editor.surface:document-surface-session pane)))
+    (setf (eikonal.editor.surface:document-surface-mark pane) nil)
     (when session
       (setf (base:view-state-selection (base:session-view-state session)) nil))
     pane))
@@ -189,7 +189,7 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
 
 A display equation is an inline object inside a block; its path is e.g. #(1 0),
 so the old top-level INDEX could only select the whole block."
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (start (doc:make-document-position-path path 0))
          (end (doc:make-document-position-path
@@ -199,7 +199,7 @@ so the old top-level INDEX could only select the whole block."
       (base::%session-note-caret session start)
       (setf (base:view-state-selection state)
             (doc:make-document-range start end)
-            (document-surface-mark pane) nil))
+            (eikonal.editor.surface:document-surface-mark pane) nil))
     start))
 
 (defun %document-surface-normalize-position (document position)
@@ -340,7 +340,7 @@ mixed selection never silently loses content."
 只读 session 也能复制：`:COPY` 不是编辑操作，`ENSURE-DOCUMENT-OPERATION` 对它不看
 可编辑门。
 "
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (range (and state (base:view-state-selection state))))
     (when (and session range (not (doc:range-empty-p range)))

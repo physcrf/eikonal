@@ -29,8 +29,8 @@
                  :name "Toggle read-only"
                  :command-table global-table) ()
   "在当前页面/缓冲区上开/关只读。打开 .eikon 时带的只读标志可以这样解除。"
-  (let* ((session (and (fboundp 'current-document-session)
-                       (current-document-session)))
+  (let* ((session (and (fboundp 'eikonal.editor.surface:current-document-session)
+                       (eikonal.editor.surface:current-document-session)))
          (document (and session (base:session-document session)))
          (buffer (or (and (typep document 'base:buffer) document)
                      (current-buffer))))
@@ -47,7 +47,7 @@
                (setf (base:session-read-only-p original) read-only))))
          ;; 只读表/编辑表是按能力选的：翻转后必须重选，否则独立 tree 窗口
          ;; 解除只读仍停在 document-surface-table，按键一个都进不来（2026-11-22）。
-         (let ((pane (document-surface-pane-of-frame frame)))
+         (let ((pane (eikonal.editor.surface:document-surface-pane-of-frame frame)))
            (when (and pane (eikonal.clim:sheet-grafted-p pane))
              (eikonal.editor.surface:document-surface-sync-command-table frame)))
          (display-message "~a：~:[可写~;只读~]"

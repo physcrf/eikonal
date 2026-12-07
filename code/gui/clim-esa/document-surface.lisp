@@ -9,46 +9,46 @@
 ;;;
 ;;; 布局按 document revision / edit epoch / 宽度缓存；滚动只改 draw origin，
 ;;; 不重新量版面。revision 在事务提交时才动，edit epoch 每次编辑就动。
-;;; 光标、点击、选区都从 layout-document 的框读，像素 ↔ 节点位置仍由
+;;; 光标、点击、选区都从 eikonal.editor.surface:layout-document 的框读，像素 ↔ 节点位置仍由
 ;;; DOCUMENT-LAYOUT 的两条映射负责。行内对象先经 SESSION-OBJECT-AT 命中，再按
 ;;; mode 的 :OBJECT.EDIT 能力决定交给 INLINE-OBJECT-CLICK 还是只选中。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; RD1.0 基线计数：只在审计/探针里绑定为 T，生产路径只多一次特殊变量判断。用它
 ;;; 数字证明「连打 N 个字符只落 ≤2 次整块刷新」，而不是靠肉眼。
-(defvar *document-surface-refresh-instrumentation* nil
+(defvar eikonal.editor.surface:*document-surface-refresh-instrumentation* nil
   "为真时累计下列计数；默认 NIL，零行为影响。")
-(defvar *document-surface-refresh-count* 0
+(defvar eikonal.editor.surface:*document-surface-refresh-count* 0
   "交给 REDISPLAY-FRAME-PANE 的整块刷新次数（强制或队列空时落帧）。")
-(defvar *document-surface-refresh-defer-count* 0
+(defvar eikonal.editor.surface:*document-surface-refresh-defer-count* 0
   "请求时键盘队列非空、只改模型没有落帧的次数（RD1.0 合并掉的帧）。")
-(defvar *document-surface-scene-rebuild-count* 0
+(defvar eikonal.editor.surface:*document-surface-scene-rebuild-count* 0
   "RD1.1 起：scene 重建次数；旧路径下恒为 0。")
-(defvar *document-surface-last-layout-ms* nil
+(defvar eikonal.editor.surface:*document-surface-last-layout-ms* nil
   "最近一次显示里量版面用的毫秒数；仅为 RD1 基线，生产路径不读。")
-(defvar *document-surface-last-display-ms* nil
+(defvar eikonal.editor.surface:*document-surface-last-display-ms* nil
   "最近一次显示函数自己画完的毫秒数（不含 CLIM 记录/上传）。")
-(defvar *document-surface-last-refresh-ms* nil
+(defvar eikonal.editor.surface:*document-surface-last-refresh-ms* nil
   "最近一次整块刷新的毫秒数（含 CLIM 记录/回放/上传）。")
 
-(defun %document-surface-milliseconds-since (start)
+(defun eikonal.editor.surface:%document-surface-milliseconds-since (start)
   (round (* 1000.0 (- (get-internal-real-time) start))
          internal-time-units-per-second))
 
-(defun document-surface-reset-refresh-counts ()
+(defun eikonal.editor.surface:document-surface-reset-refresh-counts ()
   "审计用：把 RD1 计数清零。"
-  (setf *document-surface-refresh-count* 0
-        *document-surface-refresh-defer-count* 0
-        *document-surface-scene-rebuild-count* 0))
+  (setf eikonal.editor.surface:*document-surface-refresh-count* 0
+        eikonal.editor.surface:*document-surface-refresh-defer-count* 0
+        eikonal.editor.surface:*document-surface-scene-rebuild-count* 0))
 
-(defvar *document-surface-clip-band* nil
+(defvar eikonal.editor.surface:*document-surface-clip-band* nil
   "局部重绘时坏掉的那一条带（窗格 Y 的 (TOP . BOTTOM)）；NIL = 不限制。
 
 REPAINT-PANE-RECTS 把它绑成重绘区域的纵向范围，DOCUMENT-SURFACE-DISPLAY 据此把
 `PAINT-TYPESET-LAYOUT` 的 CLIP-Y0/CLIP-Y1 收窄 —— 介质裁剪只丢像素，CPU 还是会把每个盒
 走一遍，收窄之后一次光标移动只画那几行（实测 9~13ms → 1ms 级）。")
 
-(defparameter +document-surface-line-number-gutter+
+(defparameter eikonal.editor.surface:+document-surface-line-number-gutter+
   (max 24 (round (* 52 *ui-scale*)))
   "编辑区左侧行号列的宽（像素）。0.7 档是 36：五位数字 + 右侧留白。
 
@@ -56,24 +56,24 @@ REPAINT-PANE-RECTS 把它绑成重绘区域的纵向范围，DOCUMENT-SURFACE-DI
 树文档、聊天转录、输入框都不画，
 所以它们的 content-origin-x 不含这一列。")
 
-(defparameter +document-surface-line-number-text-style+
+(defparameter eikonal.editor.surface:+document-surface-line-number-text-style+
   (eikonal.clim:make-text-style :ui :roman (max 9 (round (* 15 *ui-scale*))))
   "行号用的小一号界面字体（比例字比正文窄，五位数字放得进 36 px）。")
 
 ; 正文留白改读 (UI-BODY-PADDING)，见 APPEARANCE-UI.LISP。
 
-(defparameter *document-surface-line-break* :greedy
+(defparameter eikonal.editor.surface:*document-surface-line-break* :greedy
   "surface 的断行策略：:GREEDY（默认）或 :OPTIMAL。")
-(defparameter *document-surface-justify-p* nil
+(defparameter eikonal.editor.surface:*document-surface-justify-p* nil
   "surface 是否两端对齐（段末行除外）。")
-(defparameter *document-surface-cjk-spacing-p* nil
+(defparameter eikonal.editor.surface:*document-surface-cjk-spacing-p* nil
   "surface 是否在 CJK 与拉丁字母/数字之间加间距。")
 
-(defparameter +document-surface-selection-ink+
+(defparameter eikonal.editor.surface:+document-surface-selection-ink+
   (eikonal.clim:make-rgb-color 0.80 0.88 1.00)
   "选区的兜底色；主题有 `region` face 时优先用主题。")
 
-(defstruct (document-layout-box
+(defstruct (eikonal.editor.surface:document-layout-box
              (:constructor make-document-layout-box
                  (&key kind node-index (start 0) (end 0) text context object
                        (x 0) (y 0) (width 0) (ascent 0) (descent 0))))
@@ -98,94 +98,94 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
 ;;; 窗格
 ;;; ---------------------------------------------------------------------------
 
-(defclass document-surface-pane (eikonal.clim:application-pane)
-  ((session :initarg :session :initform nil :accessor document-surface-session)
+(defclass eikonal.editor.surface:document-surface-pane (eikonal.clim:application-pane)
+  ((session :initarg :session :initform nil :accessor eikonal.editor.surface:document-surface-session)
    ;; 最近一次量出的版面；布局原点固定在内容左上角，滚动只影响绘制原点。
-   (layout :initform nil :accessor document-surface-pane-layout)
-   (layout-document :initform nil)
-   (layout-revision :initform :none)
+   (layout :initform nil :accessor eikonal.editor.surface:document-surface-pane-layout)
+   (eikonal.editor.surface:layout-document :initform nil)
+   (eikonal.editor.surface:layout-revision :initform :none)
    ;; 缓存命中时的节点数；revision/epoch 相同却变了就是文档不变量坏了。
-   (layout-node-count :initform :none)
+   (eikonal.editor.surface:layout-node-count :initform :none)
    ;; 编辑序号：事务提交前 revision 不动，但这个序号每次编辑都动（见
    ;; EIKONAL.DOCUMENT:DOCUMENT-EDIT-EPOCH），命令事务内的重画才知道要重排。
-   (layout-epoch :initform :none)
-   (layout-width :initform :none)
-   (layout-annotation-count :initform :none)
+   (eikonal.editor.surface:layout-epoch :initform :none)
+   (eikonal.editor.surface:layout-width :initform :none)
+   (eikonal.editor.surface:layout-annotation-count :initform :none)
    ;; 字体指纹（profile + *FONT-EPOCH*）：换 profile/装字体后版面要重排。
-   (layout-font-key :initform :none)
-   (layout-typeset-p :initform nil)
-   (layout-line-break :initform :none)
-   (layout-justify :initform :none)
-   (layout-cjk-spacing :initform :none)
+   (eikonal.editor.surface:layout-font-key :initform :none)
+   (eikonal.editor.surface:layout-typeset-p :initform nil)
+   (eikonal.editor.surface:layout-line-break :initform :none)
+   (eikonal.editor.surface:layout-justify :initform :none)
+   (eikonal.editor.surface:layout-cjk-spacing :initform :none)
    ;; 折叠状态指纹：隐藏了哪些顶层节点。切折叠只改这个槽 + 版面缓存键，不改文档。
-   (layout-hidden-key :initform :none)
-   (typeset-metrics :initform nil)
-   (content-height :initform 0 :accessor document-surface-content-height)
+   (eikonal.editor.surface:layout-hidden-key :initform :none)
+   (eikonal.editor.surface:typeset-metrics :initform nil)
+   (content-height :initform 0 :accessor eikonal.editor.surface:document-surface-content-height)
    ;; 聊天等专用外观的绘制钩子：正文之前画背景（气泡/卡片/表格框），正文之后画
    ;; 前景（右侧时间/图标）。默认 NIL = 不画，surface 仍是通用文档窗格。
-   (background-painter :initform nil :accessor document-surface-background-painter)
-   (foreground-painter :initform nil :accessor document-surface-foreground-painter)
+   (background-painter :initform nil :accessor eikonal.editor.surface:document-surface-background-painter)
+   (foreground-painter :initform nil :accessor eikonal.editor.surface:document-surface-foreground-painter)
    ;; 有背景绘制器时，通用块框默认关（窗格自己画卡片/表格框）；这里可以只放行
    ;; 某些 kind，聊天用它把表格框交给通用绘制器（表格是块节点了）。
-   (block-frame-kinds :initform nil :accessor document-surface-block-frame-kinds)
+   (block-frame-kinds :initform nil :accessor eikonal.editor.surface:document-surface-block-frame-kinds)
    ;; 段落样式（宽度/对齐/间距）；聊天用它把用户消息按主题的 82% 宽右对齐。
    ;; 默认函数把 display 公式段居中；聊天会换成自己的函数。
    (paragraph-style :initform 'eikonal.editor.surface:document-surface-default-paragraph-style
-                    :accessor document-surface-paragraph-style)
+                    :accessor eikonal.editor.surface:document-surface-paragraph-style)
    ;; **底边只画整行**：跨过窗格下沿的行不画。聊天转录用它 —— 压进下边距的半行被窗格
    ;; 裁掉后只剩顶上几像素，看上去就是「末行下面一条残线」（用户 2026-10-26、2026-11-04
    ;; 都报过，见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES）。编辑区不要这条：滚动时下沿露出
    ;; 半行是正常的。
-   (whole-lines-p :initform nil :accessor document-surface-whole-lines-p)
+   (whole-lines-p :initform nil :accessor eikonal.editor.surface:document-surface-whole-lines-p)
    ;; **软换行边界画在哪一侧**：一个 offset 同时是上一行行尾、下一行行首时，NIL 画在
    ;; 上一行行尾（默认，打到行尾时光标留在刚写完的那一行），:NEXT 画在下一行行首。
    ;; 方向键跨过断点时在两侧之间切换；否则同一个 offset 只有一种画法，光标会从行尾
    ;; 直接跳到下一行末尾，「越过」行首那个字（用户 2026-11-04 报）。
-   (caret-affinity :initform nil :accessor document-surface-caret-affinity)
+   (caret-affinity :initform nil :accessor eikonal.editor.surface:document-surface-caret-affinity)
    ;; **目标列**（像素）：上下移动时记住这一趟的 x，穿过比它短的行之后再回去还是原来的
    ;; 列（Emacs 的 goal column）。存 (光标位置 . x)，位置对不上就作废 —— 左/右、打字、
    ;; 点击把光标挪走之后不需要任何地方显式清它（见 DOCUMENT-SURFACE-GOAL-X）。
-   (caret-goal :initform nil :accessor document-surface-caret-goal)
+   (caret-goal :initform nil :accessor eikonal.editor.surface:document-surface-caret-goal)
    ;; 浮层滚动条：悬停在 :thumb / :track 上，或正在拖动（值是按下时指针在 thumb 里的
    ;; 偏移像素）。只在内容比视口高时出现，见 DOCUMENT-SURFACE-SCROLL 的滚动条一节。
-   (scrollbar-hover :initform nil :accessor document-surface-scrollbar-hover)
-   (scrollbar-drag :initform nil :accessor document-surface-scrollbar-drag)
+   (scrollbar-hover :initform nil :accessor eikonal.editor.surface:document-surface-scrollbar-hover)
+   (scrollbar-drag :initform nil :accessor eikonal.editor.surface:document-surface-scrollbar-drag)
    ;; 鼠标是否停在窗格里：浮层滚动条只在鼠标进来时出现（见 DOCUMENT-SURFACE-SCROLL）。
-   (pointer-inside-p :initform nil :accessor document-surface-pointer-inside-p)
+   (pointer-inside-p :initform nil :accessor eikonal.editor.surface:document-surface-pointer-inside-p)
    ;; 左侧行号列：默认关闭（2026-12-01 起编辑面不显示行号）；显式置 T 才画，且
    ;; 当前文档是可编辑缓冲区时才画（见 DOCUMENT-SURFACE-GUTTER-WIDTH）。
-   (line-numbers-p :initform nil :accessor document-surface-line-numbers)
+   (line-numbers-p :initform nil :accessor eikonal.editor.surface:document-surface-line-numbers)
    ;; 行号按 layout 缓存：layout 换一次才重算「第 i 行是文档第几行」。
-   (line-number-cache-layout :initform nil :accessor document-surface-line-number-cache-layout)
-   (line-number-cache :initform nil :accessor document-surface-line-number-cache)
+   (line-number-cache-layout :initform nil :accessor eikonal.editor.surface:document-surface-line-number-cache-layout)
+   (line-number-cache :initform nil :accessor eikonal.editor.surface:document-surface-line-number-cache)
    ;; 主题化外观的交互区（代码卡的“复制”按钮）与当前悬停项；默认 NIL。
-   (action-regions :initform nil :accessor document-surface-action-regions)
-   (hover-action :initform nil :accessor document-surface-hover-action)
+   (action-regions :initform nil :accessor eikonal.editor.surface:document-surface-action-regions)
+   (hover-action :initform nil :accessor eikonal.editor.surface:document-surface-hover-action)
    ;; 选区的锚点（Emacs 的 mark）；NIL 表示没有活动选区。
-   (mark :initform nil :accessor document-surface-mark)
+   (mark :initform nil :accessor eikonal.editor.surface:document-surface-mark)
    ;; 鼠标拖选：按下时的锚点与像素起点。motion 超过几个像素才真正拉 mark，
    ;; 否则普通点击（手抖 1px）会留下一个看不见的 mark，下一按方向键就意外扩选。
-   (drag-anchor :initform nil :accessor document-surface-drag-anchor)
-   (drag-origin-x :initform nil :accessor document-surface-drag-origin-x)
-   (drag-origin-y :initform nil :accessor document-surface-drag-origin-y)
+   (drag-anchor :initform nil :accessor eikonal.editor.surface:document-surface-drag-anchor)
+   (drag-origin-x :initform nil :accessor eikonal.editor.surface:document-surface-drag-origin-x)
+   (drag-origin-y :initform nil :accessor eikonal.editor.surface:document-surface-drag-origin-y)
    ;; 这一屏真正画到的动画行内对象：(OBJECT X1 Y1 X2 Y2 TOKEN)。
-   (animation-objects :initform nil :accessor document-surface-animation-objects)
-   (animation-pending-p :initform nil :accessor document-surface-animation-pending-p)
-   (animation-generation :initform 0 :accessor document-surface-animation-generation)
+   (animation-objects :initform nil :accessor eikonal.editor.surface:document-surface-animation-objects)
+   (animation-pending-p :initform nil :accessor eikonal.editor.surface:document-surface-animation-pending-p)
+   (animation-generation :initform 0 :accessor eikonal.editor.surface:document-surface-animation-generation)
    ;; 有一次「队列里还有后续键」的光标移动只改了模型、没落帧。下一次真正画的时候
    ;; 必须整块重画：局部重画只擦「模型上一格」，最早那一帧画过的光标块会留在屏幕上
    ;; （跳帧期间的残影，2026-11-16）。
    (caret-repaint-deferred-p :initform nil
-                             :accessor document-surface-caret-repaint-deferred-p)
+                             :accessor eikonal.editor.surface:document-surface-caret-repaint-deferred-p)
    ;; RD1.0：编辑/结构命令请求整块重画时，如果键盘队列里还有后续事件，先把请求记在
    ;; 这里、只改模型；队列空了（或下一次光标/滚动落帧）再画一次。见
    ;; DOCUMENT-SURFACE-REQUEST-REFRESH。局部重画路径必须先看这个标志，否则一次编辑
    ;; 欠下的帧会被后续光标局部重画「盖过去」，插入的字永远不上屏。
    (refresh-pending-p :initform nil
-                      :accessor document-surface-refresh-pending-p)
+                      :accessor eikonal.editor.surface:document-surface-refresh-pending-p)
    ;; RD1.1：retained scene 原型。scene 是可见盒的缓存列表（painter + box），
    ;; 落帧时直接重放；键不匹配才重建。默认关闭，旧路径不变。
-   (scene :initform nil :accessor document-surface-scene-cache))
+   (scene :initform nil :accessor eikonal.editor.surface:document-surface-scene-cache))
   (:default-initargs
    :display-time t
    ;; D6：文字区用 I-beam 指针；SDL2 后端已把 :I-BEAM 映射到系统 ibeam。
@@ -206,7 +206,7 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
 只读会话与可编辑会话共用这个类；`DOCUMENT-SURFACE-EDITABLE-P` 决定命令表，
 `SESSION-EDIT` 决定实际能不能写。"))
 
-(defmethod eikonal.clim:compose-space ((pane document-surface-pane)
+(defmethod eikonal.clim:compose-space ((pane eikonal.editor.surface:document-surface-pane)
                                         &key width height)
   "surface 的尺寸跟着 viewport，而不是按输出历史长高（T8d：主窗格也用它）。"
   (multiple-value-bind (current-width current-height)
@@ -225,26 +225,26 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
        :width width :min-width 0 :max-width width
        :height height :min-height 0 :max-height height))))
 
-(defmethod eikonal.clim:resize-sheet ((pane document-surface-pane) width height)
+(defmethod eikonal.clim:resize-sheet ((pane eikonal.editor.surface:document-surface-pane) width height)
   "surface 的 region 钉在 (0,0)-(WIDTH,HEIGHT)。"
   (setf (eikonal.clim:sheet-region pane)
         (eikonal.clim:make-rectangle* 0 0 width height)))
 
-(defgeneric document-surface-pane-of-frame (frame)
+(defgeneric eikonal.editor.surface:document-surface-pane-of-frame (frame)
   (:documentation "FRAME 里显示 document 的窗格；非 document frame 返回 NIL。"))
 
-(defmethod document-surface-pane-of-frame ((frame t))
+(defmethod eikonal.editor.surface:document-surface-pane-of-frame ((frame t))
   (declare (ignore frame))
   nil)
 
-(defgeneric document-surface-frame-session (frame)
+(defgeneric eikonal.editor.surface:document-surface-frame-session (frame)
   (:documentation "FRAME 持有的 session；窗格还没造好时用它选命令表。"))
 
-(defmethod document-surface-frame-session ((frame t))
+(defmethod eikonal.editor.surface:document-surface-frame-session ((frame t))
   (declare (ignore frame))
   nil)
 
-(defgeneric document-surface-focus-pane (frame)
+(defgeneric eikonal.editor.surface:document-surface-focus-pane (frame)
   (:documentation
    "FRAME 里焦点所在的 document surface；不是 surface 就给 NIL。
 
@@ -255,21 +255,21 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
     (declare (ignore frame))
     nil))
 
-(defun document-surface-current-pane ()
+(defun eikonal.editor.surface:document-surface-current-pane ()
   "当前 frame 里**字现在打给谁**的那块 document surface；没有就 NIL。
 
 以前这里直接返回 frame 的主 surface，于是焦点在聊天对话区时按方向键移动的是编辑区那根
 看不见的光标，对话区纹丝不动（用户 2026-11-02 报「光标在聊天框（输入框上面）时无法
 移动」）。现在先问焦点，问不到才回落到主 surface。"
   (let ((frame eikonal.clim:*application-frame*))
-    (or (and frame (document-surface-focus-pane frame))
-        (document-surface-pane-of-frame frame))))
+    (or (and frame (eikonal.editor.surface:document-surface-focus-pane frame))
+        (eikonal.editor.surface:document-surface-pane-of-frame frame))))
 
-(defmethod base:view-document-session ((pane document-surface-pane))
+(defmethod base:view-document-session ((pane eikonal.editor.surface:document-surface-pane))
   "窗格 → 它显示的 session；包（math/link）靠这一条找每窗状态。"
-  (document-surface-session pane))
+  (eikonal.editor.surface:document-surface-session pane))
 
-(defun current-document-session ()
+(defun eikonal.editor.surface:current-document-session ()
   "当前编辑上下文里的 document session；没有就 NIL。
 
 **先按焦点找**（`DOCUMENT-SURFACE-FOCUS-PANE`），再退回 `FRAME:CURRENT-WINDOW` 上那块
@@ -280,25 +280,25 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
   (let* ((frame (and (boundp 'eikonal.clim:*application-frame*)
                      eikonal.clim:*application-frame*))
          (focus-pane (and (typep frame 'eikonal)
-                          (with-noted-errors () (document-surface-focus-pane frame))))
+                          (with-noted-errors () (eikonal.editor.surface:document-surface-focus-pane frame))))
          (window (with-noted-errors () (eikonal.esclados.frame:current-window)))
          (view (and window (with-noted-errors () (eikonal.clim:stream-default-view window))))
          (window-session (and view (base:view-document-session view))))
-    (or (and focus-pane (document-surface-session focus-pane))
+    (or (and focus-pane (eikonal.editor.surface:document-surface-session focus-pane))
         window-session
-        (let ((pane (document-surface-current-pane)))
-          (and pane (document-surface-session pane))))))
+        (let ((pane (eikonal.editor.surface:document-surface-current-pane)))
+          (and pane (eikonal.editor.surface:document-surface-session pane))))))
 
-(defun current-view-state ()
+(defun eikonal.editor.surface:current-view-state ()
   "当前 document session 的 view state；没有 session 就 NIL。"
-  (let ((session (current-document-session)))
+  (let ((session (eikonal.editor.surface:current-document-session)))
     (and session (base:session-view-state session))))
 
-(defun document-surface-document (pane)
-  (let ((session (document-surface-session pane)))
+(defun eikonal.editor.surface:document-surface-document (pane)
+  (let ((session (eikonal.editor.surface:document-surface-session pane)))
     (and session (base:session-document session))))
 
-(defun %document-surface-session-editable-p (session)
+(defun eikonal.editor.surface:%document-surface-session-editable-p (session)
   (and session
        ;; PAGE-READ-ONLY-P 才是「这一页能不能写」的唯一答案：session 标志和
        ;; document 标志一起看。以前只查 session 标志，M-x refresh-read-only /
@@ -309,28 +309,28 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
          (and (base:mode-document-editable-p mode)
               (base:mode-allows-operation-p mode :insert-text)))))
 
-(defun document-surface-editable-p (pane)
+(defun eikonal.editor.surface:document-surface-editable-p (pane)
   "PANE 的 session 是否真的可以编辑文本。
 
 只读会话即使能力表里还留着 `:TEXT.EDIT` 也返回 NIL；命令表据此选择只读表。"
-  (%document-surface-session-editable-p (document-surface-session pane)))
+  (eikonal.editor.surface:%document-surface-session-editable-p (eikonal.editor.surface:document-surface-session pane)))
 
-(defun document-surface-buffer-document-p (pane)
+(defun eikonal.editor.surface:document-surface-buffer-document-p (pane)
   "PANE 现在显示的是不是可编辑缓冲区（树文档/聊天投影不是）。"
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session))))
     (and document (typep document 'base:buffer))))
 
-(defun document-surface-gutter-width (pane)
+(defun eikonal.editor.surface:document-surface-gutter-width (pane)
   "PANE 左侧行号列现在占多宽；NIL / 未启用 / 非缓冲区文档都是 0。"
   (if (and pane
-           (typep pane 'document-surface-pane)
-           (document-surface-line-numbers pane)
-           (document-surface-buffer-document-p pane))
-      +document-surface-line-number-gutter+
+           (typep pane 'eikonal.editor.surface:document-surface-pane)
+           (eikonal.editor.surface:document-surface-line-numbers pane)
+           (eikonal.editor.surface:document-surface-buffer-document-p pane))
+      eikonal.editor.surface:+document-surface-line-number-gutter+
       0))
 
-(defun document-surface-wrap-width (pane)
+(defun eikonal.editor.surface:document-surface-wrap-width (pane)
   "正文可用宽度：窗格宽 - 左（留白 + 行号列）- 右（留白）。"
   (let ((width (with-noted-errors ()
                  (round (eikonal.clim:bounding-rectangle-width pane))))

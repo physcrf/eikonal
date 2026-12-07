@@ -15,7 +15,7 @@
                      (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return)
                                                  (base:buffer-text (buffer-of-pane input))))))))
        (isearch-history frame direction))
-      ((typep pane 'document-surface-pane)
+      ((typep pane 'eikonal.editor.surface:document-surface-pane)
        (isearch-document-surface frame direction))
       (t
        (isearch-buffer frame direction)))))
@@ -228,7 +228,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
     count))
 
 (define-internal-command (com-query-replace :name "Query replace" :command-table global-table) ()
-  (let ((session (with-noted-errors () (current-document-session)))
+  (let ((session (with-noted-errors () (eikonal.editor.surface:current-document-session)))
         (buffer (eikonal.esclados.frame:current-buffer))
         (input (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)))
     (when (or session buffer)

@@ -108,7 +108,7 @@ SPLIT-WINDOW），于是树里留着一层「旧 rack」的壳。删掉它里面
 
 `make-chat-transcript-surface-pane` 创建时把宽写成固定的 `*window-width*`；编辑区打开
 或窗口缩放后聊天列变成 392，但 surface 仍按 1120 排版，内容被外层裁剪槽切掉。
-这里同时改 region 和空间要求：`document-surface-pane` 的 COMPOSE-SPACE 拿当前 region
+这里同时改 region 和空间要求：`eikonal.editor.surface:document-surface-pane` 的 COMPOSE-SPACE 拿当前 region
 宽当上限，只调 CHANGE-SPACE-REQUIREMENTS 会被旧 region 夹回去。
 
 不处理 0 宽（聊天列收起）：那时保持自然宽，让 0 宽的裁剪槽负责裁剪。"
@@ -212,7 +212,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
               (labels ((seed-surfaces (sheet width height)
                          (dolist (child (with-noted-errors ()
                                          (eikonal.clim:sheet-children sheet)))
-                           (if (typep child 'document-surface-pane)
+                           (if (typep child 'eikonal.editor.surface:document-surface-pane)
                                (progn
                                  (setf (eikonal.clim:sheet-region child)
                                        (eikonal.clim:make-rectangle* 0 0 width height))
@@ -373,7 +373,7 @@ X 空出左边的聊天面板）。"
              ;; 这里按分组的大小把它铺满。
              (unless (rack-of-groups-p rack)
                (dolist (child (eikonal.clim:sheet-children rack))
-                 (when (typep child 'document-surface-pane)
+                 (when (typep child 'eikonal.editor.surface:document-surface-pane)
                    (setf (eikonal.clim:sheet-region child)
                          (eikonal.clim:make-rectangle* 0 0 width height)
                          (eikonal.clim:sheet-transformation child)

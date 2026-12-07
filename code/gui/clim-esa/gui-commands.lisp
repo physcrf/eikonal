@@ -211,7 +211,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                      ;; SESSION-UNDO 会拒绝（用户 2026-11-24：
                                      ;; “不能在打开的 document 事务进行”）。
                                      :owner (with-noted-errors ()
-                                              (current-document-session))
+                                              (eikonal.editor.surface:current-document-session))
                                      :amalgamate (undo-amalgamating-command-p command)
                                      :commit-on-error t))))))
                            command-value))

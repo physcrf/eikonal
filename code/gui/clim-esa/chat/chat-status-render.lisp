@@ -490,7 +490,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
 排查「代码卡把整条消息都框住了」这类问题用：绘制层是拿「一行第一个盒的节点属性」认
 代码卡的，光看代码猜不出来，得看那一行到底是什么属性（用户 2026-11-03 要的）。"
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame)))
-         (session (and pane (document-surface-session pane)))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session)))
          (layout (and pane (eikonal.editor.surface:document-surface-layout pane)))
          (path (chat-dump-layout-file)))
@@ -502,10 +502,10 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
       (let ((state (base:session-view-state session)))
         (format out "光标 ~a  mark ~a  选区 ~a~%"
                 (base:view-state-caret state)
-                (document-surface-mark pane)
+                (eikonal.editor.surface:document-surface-mark pane)
                 (base:view-state-selection state)))
       (format out "窗格宽 ~a，滚动 ~a，行数 ~a~%"
-              (document-surface-wrap-width pane)
+              (eikonal.editor.surface:document-surface-wrap-width pane)
               (with-noted-errors ()
                 (base:view-state-scroll
                  (base:session-view-state session)))

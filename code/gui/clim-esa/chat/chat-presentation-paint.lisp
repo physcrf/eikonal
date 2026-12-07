@@ -153,7 +153,7 @@
             (header-ink (chat-presentation-ink
                          (or (getf card :header-face) :chat-code-header)
                          :background (eikonal.clim:make-gray-color 0.92)))
-            (content-width (or (document-surface-wrap-width pane) 0)))
+            (content-width (or (eikonal.editor.surface:document-surface-wrap-width pane) 0)))
         (dolist (group (chat-presentation-code-groups document layout))
           (let* ((lines (cdr group))
                  (first (first lines))
@@ -254,7 +254,7 @@
             (accent (chat-presentation-ink
                      (or (getf table :accent-face) :chat-table-accent) :foreground
                      (eikonal.clim:make-rgb-color 0.72 0.79 0.91)))
-            (content-width (or (document-surface-wrap-width pane) 0)))
+            (content-width (or (eikonal.editor.surface:document-surface-wrap-width pane) 0)))
         (when (plusp content-width)
           (dolist (group (chat-presentation-table-groups document layout))
             (let* ((lines (cdr group))
@@ -311,8 +311,8 @@
   "document surface 的背景绘制钩子：按主题数据画画。"
   (when eikonal.chat:*chat-presentation*
     (let ((document (with-noted-errors ()
-                     (and (document-surface-session pane)
-                          (base:session-document (document-surface-session pane))))))
+                     (and (eikonal.editor.surface:document-surface-session pane)
+                          (base:session-document (eikonal.editor.surface:document-surface-session pane))))))
       (when document
         (chat-presentation-draw-user-bubbles
          pane document layout draw-y scroll pane-height)
@@ -365,13 +365,13 @@
   "document surface 的前景绘制钩子：右侧时间、代码卡的复制按钮。"
   (if eikonal.chat:*chat-presentation*
       (let ((document (with-noted-errors ()
-                       (and (document-surface-session pane)
-                            (base:session-document (document-surface-session pane))))))
+                       (and (eikonal.editor.surface:document-surface-session pane)
+                            (base:session-document (eikonal.editor.surface:document-surface-session pane))))))
         (when document
           (chat-presentation-draw-times pane document layout draw-y scroll pane-height)
           (chat-presentation-draw-actions pane document layout draw-y scroll pane-height)))
-      (with-noted-errors () (setf (document-surface-action-regions pane) nil
-                       (document-surface-hover-action pane) nil))))
+      (with-noted-errors () (setf (eikonal.editor.surface:document-surface-action-regions pane) nil
+                       (eikonal.editor.surface:document-surface-hover-action pane) nil))))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -451,7 +451,7 @@
   (let* ((lines (cdr group))
          (first (first lines))
          (padding (or (getf card :padding) 8))
-         (content-width (or (document-surface-wrap-width pane) 0))
+         (content-width (or (eikonal.editor.surface:document-surface-wrap-width pane) 0))
          (header-height (if (getf card :header t) 22 0)))
     (when (and (plusp content-width)
                (some (lambda (line)
@@ -468,7 +468,7 @@
          pane x1 y1 x2 y1 :code
          (chat-presentation-group-text group)
          key
-         (equal (with-noted-errors () (document-surface-hover-action pane)) key))))))
+         (equal (with-noted-errors () (eikonal.editor.surface:document-surface-hover-action pane)) key))))))
 
 (defun chat-presentation-draw-actions (pane document layout draw-y scroll pane-height)
   "给可见的代码卡画“复制”按钮，并把命中区存回 PANE。
@@ -482,7 +482,7 @@
         (let ((region (chat-presentation-code-action-region
                        pane document group draw-y scroll pane-height card)))
           (when region (push region regions)))))
-    (with-noted-errors () (setf (document-surface-action-regions pane) (nreverse regions)))))
+    (with-noted-errors () (setf (eikonal.editor.surface:document-surface-action-regions pane) (nreverse regions)))))
 
 (defun chat-presentation-region-at (pane x y)
   "PANE 当前生效的交互区里包含 (X, Y) 的那个；没有给 NIL。"
@@ -490,4 +490,4 @@
              (destructuring-bind (x1 y1 x2 y2 &rest rest) region
                (declare (ignore rest))
                (and (<= x1 x x2) (<= y1 y y2))))
-           (document-surface-action-regions pane)))
+           (eikonal.editor.surface:document-surface-action-regions pane)))

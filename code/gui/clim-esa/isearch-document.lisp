@@ -56,7 +56,7 @@
 (defun isearch-document-surface (frame direction)
   "在 FRAME 当前 document surface 里做增量搜索；命中用选区显示。"
   (let* ((pane (isearch-pane frame))
-         (session (and pane (document-surface-session pane)))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session))))
     (unless document
       (eikonal.clim:beep)
@@ -181,7 +181,7 @@
   "聊天 surface 的 (values pane document)；没有 surface/session 给 NIL。"
   (let* ((pane (and (typep frame 'eikonal)
                     (frame-chat-transcript-surface-pane frame)))
-         (session (and pane (document-surface-session pane))))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane))))
     (when session
       (values pane (base:session-document session)))))
 
@@ -198,7 +198,7 @@
 
 surface 上是字符级位置：消息起点由节点下标换算成整篇纯文本偏移，命中直接落成
 光标 + 选区（不再像旧窗格那样去查输出记录的盒子）。"
-  (let* ((document (base:session-document (document-surface-session pane)))
+  (let* ((document (base:session-document (eikonal.editor.surface:document-surface-session pane)))
          (node-index (%isearch-chat-message-node-index document index))
          (message-start (and node-index
                              (eikonal.editor.surface:document-surface-flat-position

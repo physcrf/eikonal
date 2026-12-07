@@ -131,7 +131,7 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
 ;;;
 ;;; 它不是迷你缓冲：没有「先起一个提示、再等一行」那回事 —— 点它就进去写，
 ;;; 按回车就发出去（见下面「输入框」一节）。
-(defclass chat-input-pane (document-surface-pane)
+(defclass chat-input-pane (eikonal.editor.surface:document-surface-pane)
   ((whole-lines-p :initform t))
   (:documentation
    "聊天输入框：三行高的 document surface。
@@ -159,7 +159,7 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
 「发消息几个字偏高、和光标错开」）。这里直接问 DOCUMENT-SURFACE-CARET-PIXELS，
 空文档/第一行两种情形都跟光标用同一份 ascent。"
   (eikonal.editor.surface:document-surface-display frame pane)
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session)))
          (text (and document (doc:document-plain-text document)))
          (placeholder (chat-input-placeholder frame)))

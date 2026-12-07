@@ -268,7 +268,7 @@ ICON-SIZE+ 就是它）。底条 1.8 × 字号高，22 放得下。")
 树文档、临时缓冲区、普通文本都落到 `:document`；dired 是文件夹；shell/vterm 是终端；
 lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-FOR`。"
   (let* ((window (with-noted-errors () (editor-window frame)))
-         (session (and window (document-surface-session window)))
+         (session (and window (eikonal.editor.surface:document-surface-session window)))
          (document (and session (base:session-document session)))
          ;; 树文档（dired 页、只读文档）没有 BUFFER：按它的路径认目录。
          (path (and document
@@ -440,7 +440,7 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
   "底部编辑半段：(values PATH MODE MINOR CURSOR MODIFIED)；没东西可画就全 NIL。"
   (when (typep frame 'eikonal)
     (let* ((window (editor-window frame))
-           (session (and window (document-surface-session window)))
+           (session (and window (eikonal.editor.surface:document-surface-session window)))
            (document (and session (base:session-document session)))
            (buffer (and window (window-buffer window)))
            (caret (and session

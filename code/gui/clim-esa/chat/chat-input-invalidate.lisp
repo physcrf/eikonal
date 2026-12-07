@@ -19,7 +19,7 @@
     (:text
      (let ((pane (frame-chat-input frame)))
        (when (and pane
-                  (document-surface-session pane)
+                  (eikonal.editor.surface:document-surface-session pane)
                   ;; 聊天列收着/还没 graft 时不要重画：MEDIUM-TEXT-STYLE 会报
                   ;; “Sheet ... is not grafted”，而这条路径（SHOW-BUFFER →
                   ;; REFRESH-CHAT-PANEL）在 `eikonal FILE` 的纯编辑窗口里天天走。

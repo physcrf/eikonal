@@ -87,8 +87,8 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
          (pane (and (typep frame 'eikonal) (frame-chat-input frame))))
     (when (and pane
                (eq buffer (frame-chat-input-buffer frame))
-               (document-surface-session pane))
-      (let* ((session (document-surface-session pane))
+               (eikonal.editor.surface:document-surface-session pane))
+      (let* ((session (eikonal.editor.surface:document-surface-session pane))
              (document (base:session-document session))
              (flat (if end-p
                        (length (doc:document-plain-text document))

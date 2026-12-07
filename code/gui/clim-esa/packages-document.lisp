@@ -24,7 +24,7 @@
   "读 surface 光标所在行对应的包名（第一行是表头，给 NIL）。"
   (let* ((buffer (package-menu-document-current-buffer frame))
          (session (and buffer (document-editor-session frame)))
-         (pane (and session (document-surface-pane-of-frame frame))))
+         (pane (and session (eikonal.editor.surface:document-surface-pane-of-frame frame))))
     (when (and buffer session pane)
       (let ((caret (document-surface-caret pane)))
         (multiple-value-bind (line column)
@@ -38,7 +38,7 @@
 (defun package-menu-document-refresh (&optional
                                       (frame eikonal.clim:*application-frame*))
   (let ((buffer (package-menu-document-current-buffer frame)))
-    (when (and buffer (document-surface-pane-of-frame frame))
+    (when (and buffer (eikonal.editor.surface:document-surface-pane-of-frame frame))
       (eikonal.editor.surface:document-surface-refresh frame)))
   frame)
 

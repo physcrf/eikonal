@@ -237,11 +237,11 @@
 
 (defun info-put-document (frame document)
   "把 FRAME（Info 窗口）的内容换成 DOCUMENT。"
-  (let ((session (with-noted-errors () (document-surface-session
-                                 (document-surface-pane-of-frame frame)))))
+  (let ((session (with-noted-errors () (eikonal.editor.surface:document-surface-session
+                                 (eikonal.editor.surface:document-surface-pane-of-frame frame)))))
     (when session
       (eikonal.editor.surface:document-surface-set-session
-       (document-surface-pane-of-frame frame)
+       (eikonal.editor.surface:document-surface-pane-of-frame frame)
        (make-read-only-session document) :caret nil :scroll 0))))
 
 (defun info-show-listing (&optional (frame eikonal.clim:*application-frame*))
@@ -323,8 +323,8 @@
   "RET：目录行打开手册，菜单行打开节点。"
   (let* ((mode (getf *info-state* :mode))
          (pane (with-noted-errors ()
-                 (document-surface-pane-of-frame *info-window*)))
-         (session (and pane (document-surface-session pane)))
+                 (eikonal.editor.surface:document-surface-pane-of-frame *info-window*)))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session))))
     (unless document
       (display-message "Info 窗口没有内容。")
@@ -364,8 +364,8 @@
 
 (defun info-follow-search-result ()
   "搜索结果页 RET：打开命中的节点。"
-  (let* ((pane (with-noted-errors () (document-surface-pane-of-frame *info-window*)))
-         (session (and pane (document-surface-session pane)))
+  (let* ((pane (with-noted-errors () (eikonal.editor.surface:document-surface-pane-of-frame *info-window*)))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session))))
     (when document
       (let* ((caret (document-surface-caret pane))

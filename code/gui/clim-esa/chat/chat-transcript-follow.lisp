@@ -10,7 +10,7 @@
 ;;; 主聊天面板的 document surface 桥（Phase G）
 ;;; ---------------------------------------------------------------------------
 
-(defclass chat-transcript-surface-pane (document-surface-pane)
+(defclass chat-transcript-surface-pane (eikonal.editor.surface:document-surface-pane)
   ((follow-bottom-p :initform t :accessor chat-transcript-surface-follow-p)
    ;; **底边只画整行**：转录区下面直接是状态行，压进下沿的半行会被窗格裁掉、只剩顶上
    ;; 几像素 —— 看上去就是「末行下面一条很细的残线」（用户 2026-10-26 报过一次，
@@ -63,7 +63,7 @@
   （用户 2026-11-21 在终端见过）。接回布局后的下一次刷新再截。"
   (if (not (and pane (eikonal.clim:sheet-grafted-p pane)))
       text
-      (let ((available (with-noted-errors () (document-surface-wrap-width pane))))
+      (let ((available (with-noted-errors () (eikonal.editor.surface:document-surface-wrap-width pane))))
         (if (null available)
             text
             (let* ((prefix (format nil " ~a~@[  ~,1fs~] · "
@@ -155,7 +155,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
 
 (defun chat-surface-message-at-caret (pane)
   "光标所在消息的下标（摊平投影）；不在消息上给 NIL。"
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session)))
          (caret (and session (document-surface-caret pane))))
     (when (and document caret)
@@ -181,16 +181,16 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
                    :min-height *chat-scroll-height*)))
         ;; 主题化的聊天外观：没有 presentation 时这些钩子什么都不画，窗格仍是
         ;; 通用 document surface（纯文本）。
-        (setf (document-surface-background-painter pane)
+        (setf (eikonal.editor.surface:document-surface-background-painter pane)
               #'chat-presentation-paint-background
-              (document-surface-foreground-painter pane)
+              (eikonal.editor.surface:document-surface-foreground-painter pane)
               #'chat-presentation-paint-foreground
-              (document-surface-paragraph-style pane)
+              (eikonal.editor.surface:document-surface-paragraph-style pane)
               #'chat-paragraph-style
               ;; 表格已改成块节点（UD1 3.3）：表格外框/表头底色交给通用块框绘制，
               ;; 代码卡仍由聊天自己画。`:TABLE-ROW` 负责表头底色；`:QUOTE`/`:RULE`
               ;; 是 2026-11-16 GUI 审查后从摊平文本升级成块的两类（§3.1/§3.2）。
-              (document-surface-block-frame-kinds pane)
+              (eikonal.editor.surface:document-surface-block-frame-kinds pane)
               '(:table :table-cell :table-row :quote :rule :card))
         (setf (frame-chat-transcript-surface-pane frame) pane)
         ;; 创建后再对齐一次：如果编辑区/窗口已经缩过，FRAME-CHAT-CONTENT-WIDTH
@@ -220,7 +220,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
          (document (chat-transcript-surface-document frame))
          (session (make-chat-transcript-surface-session frame)))
     (when pane
-      (setf (document-surface-session pane) session
+      (setf (eikonal.editor.surface:document-surface-session pane) session
             (frame-chat-transcript-surface-session frame) session)
       (when session
         (setf (chat-transcript-surface-follow-p pane) t
@@ -237,7 +237,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
 
 **已经贴在底部就不动跟底**：End / 滚到底之后应该继续跟新消息，不该因为「用户滚过」
 把跟底关掉。"
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (scroll (and state (base:view-state-scroll state)))
          (limit (eikonal.editor.surface:document-surface-scroll-limit pane)))
@@ -261,7 +261,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
 没有 surface/session 时什么也不做。用户入口 `chat-transcript-buffer-scroll-up/down`
 用它；旧自绘窗格已删除，不再有第二条滚动路径。"
   (let ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame))))
-    (when (and pane (document-surface-session pane))
+    (when (and pane (eikonal.editor.surface:document-surface-session pane))
       (setf (chat-transcript-surface-follow-p pane) nil)
       (eikonal.editor.surface:document-surface-scroll pane delta)
       t)))
@@ -279,7 +279,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
                             0))
            (limit (and content (max 0 (- content pane-height)))))
       (when limit
-        (let* ((session (document-surface-session pane))
+        (let* ((session (eikonal.editor.surface:document-surface-session pane))
                (state (and session (base:session-view-state session))))
           (when state
             (setf (base:view-state-scroll state) limit))))
@@ -294,8 +294,8 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
 "
   (when (typep frame 'eikonal)
     (let ((pane (frame-chat-transcript-surface-pane frame)))
-      (when (and pane (document-surface-session pane))
-        (let* ((session (document-surface-session pane))
+      (when (and pane (eikonal.editor.surface:document-surface-session pane))
+        (let* ((session (eikonal.editor.surface:document-surface-session pane))
                (document (base:session-document session)))
           (base:session-set-caret session (doc:document-end-position document))
           (setf (chat-transcript-surface-follow-p pane) t)
@@ -366,7 +366,7 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
                           (doc:document-end-position document))
                          selection)))))
         ;; 先把 pane/frame 指向新 session，跟底才滚的是新 session 的滚动量。
-        (setf (document-surface-session pane) session
+        (setf (eikonal.editor.surface:document-surface-session pane) session
               (frame-chat-transcript-surface-session frame) session)
         (when (chat-transcript-surface-follow-p pane)
           (unless old
@@ -400,7 +400,7 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
      (event eikonal.clim.extensions:pointer-scroll-event))
   "用户上翻就停跟；滚回底部恢复。"
   (declare (ignore event))
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (scroll (and state (base:view-state-scroll state)))
          (layout (with-noted-errors () (eikonal.editor.surface:document-surface-layout pane)))

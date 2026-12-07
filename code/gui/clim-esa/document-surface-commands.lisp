@@ -2,9 +2,9 @@
 ;;; 命令表定义在 DOCUMENT-SURFACE.LISP（必须最先）。
 (cl:in-package #:eikonal.editor.base)
 
-(defun document-surface-open-link-at-point (&optional (pane (document-surface-current-pane)))
+(defun document-surface-open-link-at-point (&optional (pane (eikonal.editor.surface:document-surface-current-pane)))
   "打开 PANE 光标处的链接/对象；没有 pane 或没有链接给 NIL。"
-  (let* ((session (and pane (document-surface-session pane)))
+  (let* ((session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session)))
          (caret (and session (base:view-state-caret (base:session-view-state session)))))
     (when (and document caret)
@@ -24,12 +24,12 @@
           'com-document-surface-open-link)
 
 (defun document-surface-command-table-designator (pane)
-  (if (document-surface-editable-p pane)
+  (if (eikonal.editor.surface:document-surface-editable-p pane)
       'document-editor
       'document-surface-table))
 
 (defun %document-surface-command-table-designator-for-session (session)
-  (if (%document-surface-session-editable-p session)
+  (if (eikonal.editor.surface:%document-surface-session-editable-p session)
       'document-editor
       'document-surface-table))
 
@@ -38,8 +38,8 @@
                      :agent-callable :no)
     ()
   "M-x：打印光标的 document path、offset 与节点种类（CM1.6 诊断）。"
-  (let* ((pane (document-surface-current-pane))
-         (session (and pane (document-surface-session pane)))
+  (let* ((pane (eikonal.editor.surface:document-surface-current-pane))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session)))
          (caret (and session
                      (base:view-state-caret

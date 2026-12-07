@@ -137,7 +137,7 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
   (chat-input-start-typing (eikonal.clim:pane-frame pane)))
 
 (defmethod eikonal.clim:handle-event :before
-    ((pane document-surface-pane) (event eikonal.clim:pointer-button-press-event))
+    ((pane eikonal.editor.surface:document-surface-pane) (event eikonal.clim:pointer-button-press-event))
   "点编辑区就把字交回编辑器（与 Trae 一样：点哪儿就谁收字）。
 输入框与对话面板要跳过去：它们各自有方法管焦点，这里再摘一遍会把刚立起来的焦点清掉
 （点对话区光标不出现／不再移动，用户 2026-11-02 报）。"

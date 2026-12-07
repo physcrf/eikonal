@@ -98,7 +98,7 @@ command outcome and cannot be invoked any more."
 
 Counts are O(1) except annotations, which is a list length."
   (with-noted-errors ()
-    (let* ((session (current-document-session))
+    (let* ((session (eikonal.editor.surface:current-document-session))
            (document (and session (base:session-document session))))
       (when document
         (list :class (string-downcase (class-name (class-of document)))

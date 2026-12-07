@@ -7,10 +7,10 @@
                           :command-table main-document-surface-table)
     ()
   "把 kill ring 当前项当纯文本插到 surface 光标处。"
-  (let* ((pane (document-surface-pane-of-frame eikonal.clim:*application-frame*))
+  (let* ((pane (eikonal.editor.surface:document-surface-pane-of-frame eikonal.clim:*application-frame*))
          (session (and pane
-                       (document-surface-editable-p pane)
-                       (document-surface-session pane)))
+                       (eikonal.editor.surface:document-surface-editable-p pane)
+                       (eikonal.editor.surface:document-surface-session pane)))
          ;; 系统剪贴板里是别处刚复制的文本时先用它（2026-11-17）。
          (fragment (and session (yank-source-fragment))))
     (cond

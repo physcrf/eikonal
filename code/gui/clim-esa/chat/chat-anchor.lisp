@@ -47,8 +47,8 @@ session，再问它的路径，不再各自 TYPECASE。只问缓冲区的话，t
 "
   (if (not (typep frame 'eikonal))
       (uiop:ensure-directory-pathname (uiop:getcwd))
-      (let* ((pane (document-surface-pane-of-frame frame))
-             (session (and pane (document-surface-session pane)))
+      (let* ((pane (eikonal.editor.surface:document-surface-pane-of-frame frame))
+             (session (and pane (eikonal.editor.surface:document-surface-session pane)))
              (panel (frame-chat-session frame)))
         (or (and session (session-chat-anchor session))
             (and panel (eikonal.chat:chat-session-anchor panel))

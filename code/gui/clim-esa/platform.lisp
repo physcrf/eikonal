@@ -33,11 +33,11 @@
           (platform-position-pair (doc:document-range-end range)))))
 
 (defun platform-current-pane (frame)
-  (and frame (with-noted-errors () (document-surface-pane-of-frame frame))))
+  (and frame (with-noted-errors () (eikonal.editor.surface:document-surface-pane-of-frame frame))))
 
 (defun platform-current-session (frame)
   (let ((pane (platform-current-pane frame)))
-    (and pane (with-noted-errors () (document-surface-session pane)))))
+    (and pane (with-noted-errors () (eikonal.editor.surface:document-surface-session pane)))))
 
 (defun platform-current-state (frame)
   (let ((session (platform-current-session frame)))

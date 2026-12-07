@@ -41,8 +41,8 @@ document surface 窗格的正文在 session 里；buffer backend 时 session 的
 那块缓冲区，所以它也能回答「这块窗格显示哪个缓冲区」。
 "
   (cond
-    ((typep pane 'document-surface-pane)
-     (let ((document (document-surface-document pane)))
+    ((typep pane 'eikonal.editor.surface:document-surface-pane)
+     (let ((document (eikonal.editor.surface:document-surface-document pane)))
        (and (typep document 'base:buffer) document)))
     (t nil)))
 
@@ -189,7 +189,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
                       (eq (base:session-document line-session) buffer))))
       (note-buffer-shown buffer frame)
       (return-from show-buffer buffer))
-    (when (and (typep pane 'document-surface-pane)
+    (when (and (typep pane 'eikonal.editor.surface:document-surface-pane)
                (eq pane (main-surface-current-pane frame)))
       (let ((session (main-surface-show-buffer frame buffer)))
         (when session
@@ -199,13 +199,13 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
           (return-from show-buffer buffer))))
     ;; 其他 surface（document 窗口等）先回 line view：那层只读 session 是逃生口。
-    (when (typep pane 'document-surface-pane)
+    (when (typep pane 'eikonal.editor.surface:document-surface-pane)
       (return-main-document-surface frame t)
       (setf pane (editor-window frame))
       (when (null pane)
         (return-from show-buffer nil)))
     ;; T8d-3：文本窗格 + 语法视图这一层已删除；剩下的窗格都应该是 surface。
-    (unless (typep pane 'document-surface-pane)
+    (unless (typep pane 'eikonal.editor.surface:document-surface-pane)
       (display-message "这块窗格不能显示缓冲区（只支持 document surface）")
       (return-from show-buffer nil))
     ;; 「最近用过的另一块」记在这里（`C-x b` 空输入的默认值，见 OTHER-BUFFER）：
@@ -314,7 +314,7 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
           (remove buffer (frame-buffer-order frame) :test #'eq))
     ;; 显示着被关缓冲区的窗格，各自换成替换缓冲区。
     (dolist (pane (eikonal.esclados.frame:windows frame))
-      (when (and (typep pane 'document-surface-pane)
+      (when (and (typep pane 'eikonal.editor.surface:document-surface-pane)
                  (not (eq pane (frame-chat-input frame)))
                  (eq (buffer-of-pane pane) buffer))
         (show-buffer replacement-buffer frame pane
@@ -350,7 +350,7 @@ UNIQUE-BUFFER-NAME）。"
   "关掉当前缓冲区。"
   ;; `.md`/`.eikon` 是 tree document，不在 FRAME:BUFFERS 里：FRAME:CURRENT-BUFFER 会
   ;; 回落到别的缓冲区，C-M-W 于是关错对象。这里明确拒绝，让用户用 C-x b 切走。
-  (let* ((session (handler-case (current-document-session) (error () nil))))
+  (let* ((session (handler-case (eikonal.editor.surface:current-document-session) (error () nil))))
     (if (and session (eq (base:session-backend session) :tree))
         (display-message
          "这是 .md/.eikon 文档标签：用 C-x b 切到别的缓冲区，别按 C-M-W 关错缓冲区")

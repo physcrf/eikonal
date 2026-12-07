@@ -47,7 +47,7 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
 (defun editor-page-session (frame)
   "编辑器那一块当前页面的 session（tree document 或 buffer）；没有给 NIL。"
   (let ((window (editor-window frame)))
-    (and window (document-surface-session window))))
+    (and window (eikonal.editor.surface:document-surface-session window))))
 
 (defun editor-page-document (frame)
   "编辑器那一块当前页面的 document（tree document 或 buffer）；没有给 NIL。"
@@ -75,7 +75,7 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
       (dolist (pane (append (list (with-noted-errors () (frame-main-surface-pane frame)))
                             (with-noted-errors () (frame-main-surface-extra-panes frame))))
         (let ((session (and pane
-                            (with-noted-errors () (document-surface-session pane)))))
+                            (with-noted-errors () (eikonal.editor.surface:document-surface-session pane)))))
           (when session (push session sessions))))
       (remove-duplicates (remove nil sessions) :test #'eq))))
 

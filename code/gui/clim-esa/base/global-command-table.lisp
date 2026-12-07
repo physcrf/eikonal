@@ -54,7 +54,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
                       (:input (frame-chat-input frame))
                       (t nil))))
           (usable (and (typep frame 'eikonal)
-                       (ignore-errors (document-surface-focus-pane frame))))
+                       (ignore-errors (%surface-call "DOCUMENT-SURFACE-FOCUS-PANE" frame))))
           (usable (let* ((port (and frame (ignore-errors (eikonal.clim:port frame))))
                          (focus (and port
                                      (ignore-errors
@@ -113,7 +113,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
           (setf (eikonal.clim:medium-text-style medium) style
                 (eikonal.clim:medium-default-text-style medium) style))))
     ;; 字号变了，行高/换行都会变；不清版面缓存的话，屏幕会等下一次编辑才更新。
-    (if (typep window 'document-surface-pane)
+    (if (%surface-typep window "DOCUMENT-SURFACE-PANE")
         (progn
           (%invalidate-document-surface-layout window)
           (%refresh-document-surface window))
@@ -138,7 +138,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
       (dolist (pane (if (fboundp 'theme-frame-panes)
                         (theme-frame-panes frame)
                         (ignore-errors (eikonal.clim:frame-panes frame))))
-        (when (typep pane 'document-surface-pane)
+        (when (%surface-typep pane "DOCUMENT-SURFACE-PANE")
           (ignore-errors (%invalidate-document-surface-layout pane))
           (ignore-errors (%refresh-document-surface pane))))
       (ignore-errors
@@ -156,7 +156,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
       (error "这块窗格没有 document session，不能设字体 profile"))
     (setf (base:view-font-profile state) profile)
     ;; 字体族变了，段落缓存里的行盒/宽度也作废（版面缓存只丢外层不够）。
-    (let ((old (document-surface-pane-layout window)))
+    (let ((old (%surface-call "DOCUMENT-SURFACE-PANE-LAYOUT" window)))
       (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
     (%invalidate-document-surface-layout window)
     (%refresh-document-surface window)
@@ -175,7 +175,7 @@ FUNCTION 收 (NODE START END ATTRIBUTES)，返回覆盖后的属性 plist；只�
     (setf (base:view-style-function state) function)
     (incf (base:view-style-epoch state))
     ;; 样式覆盖变了：段落缓存里的盒是按旧属性量的，必须一起丢。
-    (let ((old (document-surface-pane-layout window)))
+    (let ((old (%surface-call "DOCUMENT-SURFACE-PANE-LAYOUT" window)))
       (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
     (%invalidate-document-surface-layout window)
     (%refresh-document-surface window)

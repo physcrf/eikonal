@@ -42,11 +42,11 @@ EVAL-LOG。"
   ;; 落到刚布好的窗格上，深色主题从第一帧起就是深底。
   (with-noted-errors () (apply-theme-to-frame frame))
   (let ((pane (with-noted-errors () (eikonal.clim:find-pane-named frame 'stuff))))
-    (when (and (typep pane 'document-surface-pane)
+    (when (and (typep pane 'eikonal.editor.surface:document-surface-pane)
                (not (frame-main-surface-pane frame)))
       (setf (frame-main-surface-pane frame) pane
             (frame-main-surface-session frame)
-            (document-surface-session pane))))
+            (eikonal.editor.surface:document-surface-session pane))))
   ;; T8d-3：语法视图层已删；窗格不再需要登记 view（标签表来自 FRAME-BUFFER-ORDER）。
   frame)
 

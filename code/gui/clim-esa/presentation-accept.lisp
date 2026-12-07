@@ -89,7 +89,7 @@ testable answer (see CHECK-PRESENTATION)."
                   (eikonal.presentation:document-presentation-revision document)
                   :math-formula)))))))
 
-(defmethod presentation-accept-click ((pane document-surface-pane) x y)
+(defmethod presentation-accept-click ((pane eikonal.editor.surface:document-surface-pane) x y)
   "Resolve a click on PANE while an accept is pending.
 
 Always consumes the click: a wrong-kind click must not move the caret or start
@@ -97,7 +97,7 @@ a selection underneath the pending accept."
   (let ((state *presentation-accept-state*))
     (when (and state (eq pane (presentation-accept-state-pane state)))
       (let* ((layout (eikonal.editor.surface:document-surface-layout pane))
-             (session (document-surface-session pane))
+             (session (eikonal.editor.surface:document-surface-session pane))
              (document (and session (base:session-document session)))
              (scroll (and session
                           (base:view-state-scroll (base:session-view-state session)))))
@@ -149,7 +149,7 @@ a selection underneath the pending accept."
   (or (with-noted-errors () (eikonal.theme:face-ink :link :foreground nil))
       eikonal.clim:+blue+))
 
-(defmethod paint-presentation-candidates ((pane document-surface-pane) layout draw-y)
+(defmethod paint-presentation-candidates ((pane eikonal.editor.surface:document-surface-pane) layout draw-y)
   "Outline every accepted-kind segment recorded in PANE's last full frame.
 
 The segments already carry pane coordinates (the paint stream's x/y), so this is
@@ -255,7 +255,7 @@ CLIM's default hover highlight is suppressed for node types (see GUI-COMMANDS)."
 
 (defun %accept-resolve-typed (state)
   "Resolve the typed text to (values HANDLE MESSAGE); HANDLE NIL on failure."
-  (let* ((document (let* ((session (document-surface-session
+  (let* ((document (let* ((session (eikonal.editor.surface:document-surface-session
                                    (presentation-accept-state-pane state))))
                      (and session (base:session-document session))))
          (kind (presentation-accept-state-kind state))
@@ -402,10 +402,10 @@ the chat input is a different document."
          (focused (and target (focus-target-pane target)))
          (pane (if (and focused
                         (eq :editor (focus-target-kind target))
-                        (typep focused 'document-surface-pane))
+                        (typep focused 'eikonal.editor.surface:document-surface-pane))
                    focused
                    (with-noted-errors () (editor-window frame)))))
-    (and (typep pane 'document-surface-pane) pane)))
+    (and (typep pane 'eikonal.editor.surface:document-surface-pane) pane)))
 
 (defun read-presentation-argument (frame type prompt)
   "Read one presentation-typed command argument.

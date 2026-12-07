@@ -25,7 +25,7 @@
   "把 surface 窗格分成两块：新块用同一 document 的独立 session（光标/滚动各自独立）。
 
 T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视图再换掉）。"
-  (let* ((old-session (document-surface-session window))
+  (let* ((old-session (eikonal.editor.surface:document-surface-session window))
          (document (and old-session (base:session-document old-session))))
     (unless (and document (base:document-saveable-p document))
       (display-message "这块 surface 没有可复制的 document")
@@ -34,11 +34,11 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
            (vertical (eq direction :vertical))
            (surface (let ((eikonal.clim:*application-frame* frame))
                       (eikonal.clim:make-pane
-                       'document-surface-pane
+                       'eikonal.editor.surface:document-surface-pane
                        :display-function 'eikonal.editor.surface:document-surface-display)))
            (group (let ((eikonal.clim:*application-frame* frame))
                     (eikonal.clim:make-pane 'hrack-pane))))
-      (setf (document-surface-session surface)
+      (setf (eikonal.editor.surface:document-surface-session surface)
             (clone-document-session-view old-session))
       (eikonal.clim:sheet-adopt-child group surface)
       (if (eq (rack-direction rack) direction)
@@ -70,7 +70,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
 量错坐标系；真正要紧的是每块文本窗格的父级必须是 scroller，见 MAKE-WINDOW。）"
   ;; T8d-2：分窗只支持 surface。主窗格现在从开窗起就是 surface；路过 text-pane 的调用
   ;; （比如审计手里的旧窗格引用）也归到主 surface 上。
-  (let ((target (cond ((typep window 'document-surface-pane) window)
+  (let ((target (cond ((typep window 'eikonal.editor.surface:document-surface-pane) window)
                       ((frame-main-surface-pane frame))
                       (t nil))))
     (if target
@@ -108,7 +108,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
   (let ((windows (eikonal.esclados.frame:windows frame)))
     (when (and (> (length windows) 1) (member window windows))
       ;; 分窗出来的 surface 没有 view，不能走下面的 VIEW 清理路径。
-      (when (typep window 'document-surface-pane)
+      (when (typep window 'eikonal.editor.surface:document-surface-pane)
         (cond
           ((member window (frame-main-surface-extra-panes frame))
            (let* ((group (window-group-of frame window))
@@ -138,7 +138,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
     (unless (eq window primary)
       (setf (frame-main-surface-pane frame) window
             (frame-main-surface-session frame)
-            (document-surface-session window))
+            (eikonal.editor.surface:document-surface-session window))
       (let ((group (with-noted-errors () (window-group-of frame primary))))
         (when group
           (let ((parent (eikonal.clim:sheet-parent group)))
@@ -163,7 +163,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
                                (window (editor-window frame)))
   "只留 WINDOW，别的都关掉。"
   (if (and (frame-main-surface-pane frame)
-           (typep window 'document-surface-pane))
+           (typep window 'eikonal.editor.surface:document-surface-pane))
       (delete-other-surface-windows frame window)
       (progn
         (dolist (other (eikonal.esclados.frame:windows frame))

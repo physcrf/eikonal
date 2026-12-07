@@ -388,7 +388,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
   (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
          (target-pane (and frame (eikonal.editor.surface:presentation-accept-target-pane frame)))
          (target-document (and target-pane
-                               (let ((session (document-surface-session target-pane)))
+                               (let ((session (eikonal.editor.surface:document-surface-session target-pane)))
                                  (and session (base:session-document session)))))
          (args '()))
     (dolist (arg (command-required-args command) (values (nreverse args) nil))
@@ -422,9 +422,9 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
                      (push (parse-command-argument
                             type line default
                             :document (or target-document
-                                          (when (typep pane 'document-surface-pane)
+                                          (when (typep pane 'eikonal.editor.surface:document-surface-pane)
                                             (base:session-document
-                                             (document-surface-session pane))))
+                                             (eikonal.editor.surface:document-surface-session pane))))
                             :frame frame)
                            args)
                    (error (condition)

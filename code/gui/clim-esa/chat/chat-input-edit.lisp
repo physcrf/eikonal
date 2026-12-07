@@ -20,7 +20,7 @@
 (defun chat-input-after-edit (frame)
   "编辑之后：光标跟着走、重画输入框。"
   (let ((pane (frame-chat-input frame)))
-    (when (and pane (document-surface-session pane))
+    (when (and pane (eikonal.editor.surface:document-surface-session pane))
       ;; 人正在输入框里动：记下时刻，流式刷新在接下来 0.4 秒内让路（见
       ;; CHAT-LIVE-REFRESH-INTERVAL）。光标移一格只该等自己那次重画，不该排在整段
       ;; 对话区重排后面。

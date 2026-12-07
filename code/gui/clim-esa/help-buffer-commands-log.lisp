@@ -81,7 +81,7 @@
         (let* ((span (nth index spans))
                (source (help-document-frame-source frame)))
           (if (typep frame 'document-editor)
-              (let* ((pane (document-surface-pane-of-frame frame))
+              (let* ((pane (eikonal.editor.surface:document-surface-pane-of-frame frame))
                      (start (base:document-line-column-position
                              source
                              (help-span-start-line span)

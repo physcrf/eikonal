@@ -2,6 +2,21 @@
 ;;; insert-document-object 的方法决定怎么落地。
 (cl:in-package #:eikonal.editor.base)
 
+;;; GP1.1: the document-surface classes/functions live in eikonal.editor.surface,
+;;; which loads after this file.  Resolve them at call time instead of reading the
+;;; package name here.
+(defun %surface-symbol (name)
+  (find-symbol name :eikonal.editor.surface))
+
+(defun %surface-call (name &rest args)
+  (let ((symbol (%surface-symbol name)))
+    (when (and symbol (fboundp symbol))
+      (apply (symbol-function symbol) args))))
+
+(defun %surface-typep (object name)
+  (let ((symbol (%surface-symbol name)))
+    (and symbol (find-class symbol nil) (typep object symbol))))
+
 ;;; A document is a sequence of Lisp objects.
 ;;;
 ;;; There is no format in between: a string is text, `:line` breaks a line, and
@@ -177,7 +192,7 @@ THEME-FRAME-PANES 的注释）；`FRAME-PANES` 再兜住别的窗口布局。
   (let ((panes '()))
     (when frame
       (dolist (pane (%frame-document-panes frame))
-        (let ((session (and (typep pane 'document-surface-pane)
+        (let ((session (and (%surface-typep pane "DOCUMENT-SURFACE-PANE")
                             (document-surface-session pane))))
           (when (and session
                      (eq (with-noted-errors () (base:session-document session))

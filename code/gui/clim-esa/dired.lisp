@@ -14,12 +14,12 @@
 
 (defun dired-current ()
   "当前 session 的 DIRED-DOCUMENT；不在 dired 里给 NIL。"
-  (let* ((session (current-document-session))
+  (let* ((session (eikonal.editor.surface:current-document-session))
          (document (and session (base:session-document session))))
     (dired-of-document document)))
 
 (defun dired-current-session ()
-  (current-document-session))
+  (eikonal.editor.surface:current-document-session))
 
 (defun dired-frame-session (frame)
   "FRAME 上的 dired session：独立 document-editor 或主 frame 的临时页。"
@@ -27,7 +27,7 @@
     ((typep frame 'document-editor) (document-editor-session frame))
     ((temporary-document-open-p frame) (temporary-document-session frame))
     (t (let ((pane (and frame (main-surface-current-pane frame))))
-         (and pane (document-surface-session pane))))))
+         (and pane (eikonal.editor.surface:document-surface-session pane))))))
 
 (defun dired-info-refresh (frame)
   "dired 摘要窗格存在时刷新它；DIRED-INFO.LISP 比本文件晚加载，用符号查一次。"
@@ -69,7 +69,7 @@
                                         :read-only t))
 
 (defun %dired-refresh-frame-pane (frame)
-  (let ((pane (and frame (document-surface-pane-of-frame frame))))
+  (let ((pane (and frame (eikonal.editor.surface:document-surface-pane-of-frame frame))))
     (when pane
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
       ;; REDISPLAY 会按 session mode 重 sync 命令表；dired 页每次重画后都要钉回自己的表。
@@ -86,7 +86,7 @@
          (node (and name (dired-entry-node-index dired name))))
     (when (and state node (< node (doc:document-node-count
                                    (base:session-document session))))
-      (let ((pane (document-surface-pane-of-frame frame)))
+      (let ((pane (eikonal.editor.surface:document-surface-pane-of-frame frame)))
         (when pane
           (eikonal.editor.surface:document-surface-apply-caret
            pane (doc:make-document-position node 0))))
@@ -213,7 +213,7 @@
 affinity 与局部重画。
 "
   (declare (ignore goal-x))
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session)))
          (dired (dired-of-document document))
          (state (and session (base:session-view-state session))))
@@ -240,7 +240,7 @@ affinity 与局部重画。
 
 (defun dired-move-to-entry (frame delta)
   "把光标移到当前条目往上/下 DELTA 条（越界夹住）。"
-  (let ((pane (document-surface-pane-of-frame frame)))
+  (let ((pane (eikonal.editor.surface:document-surface-pane-of-frame frame)))
     (when pane
       (eikonal.editor.surface:document-surface-move pane
                              :entry

@@ -26,7 +26,7 @@
    (content-height :initform 0 :accessor document-window-pane-content-height)
    (text-boxes :initform nil :accessor document-window-pane-text-boxes)
    (typeset-layout :initform nil :accessor document-window-pane-typeset-layout)
-   (typeset-metrics :initform nil :accessor document-window-pane-typeset-metrics)
+   (eikonal.editor.surface:typeset-metrics :initform nil :accessor document-window-pane-typeset-metrics)
    ;; 这一屏真正画到的动画行内对象：(OBJECT X1 Y1 X2 Y2 TOKEN)。
    (animation-objects :initform nil :accessor document-window-pane-animation-objects)
    (animation-pending-p :initform nil

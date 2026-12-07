@@ -115,7 +115,7 @@
 目标行的位置走 `DOCUMENT-LINE-COLUMN-POSITION`，不再把源行号当显示行下标。
 "
   (declare (ignore goal-x))
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (buffer (and session (base:session-document session)))
          (state (and session (base:session-view-state session))))
     (when (and (typep buffer 'base:buffer)
@@ -143,7 +143,7 @@
 "
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (and (typep frame 'eikonal)
-                    (document-surface-pane-of-frame frame))))
+                    (eikonal.editor.surface:document-surface-pane-of-frame frame))))
     (when pane
       (eikonal.editor.surface:document-surface-move pane :heading direction))))
 

@@ -24,11 +24,11 @@
 普通移动。"
   (let ((pane (and (typep frame 'eikonal)
                    (chat-surface-pane frame))))
-    (when (and pane (document-surface-session pane))
-      (let ((changed (or (document-surface-mark pane)
+    (when (and pane (eikonal.editor.surface:document-surface-session pane))
+      (let ((changed (or (eikonal.editor.surface:document-surface-mark pane)
                          (document-surface-selection pane))))
         (when changed
-          (setf (document-surface-mark pane) nil)
+          (setf (eikonal.editor.surface:document-surface-mark pane) nil)
           (document-surface-set-selection pane nil)
           (chat-transcript-buffer-redraw frame pane))
         (and changed t)))))
@@ -48,8 +48,8 @@
     (when (typep frame 'eikonal)
       (let ((cleared (chat-clear-selection frame)))
         (dolist (pane (%frame-document-panes frame))
-          (when (and (typep pane 'document-surface-pane)
-                     (or (document-surface-mark pane)
+          (when (and (typep pane 'eikonal.editor.surface:document-surface-pane)
+                     (or (eikonal.editor.surface:document-surface-mark pane)
                          (document-surface-selection pane)))
             (document-surface-clear-mark pane)
             (eikonal.editor.surface:document-surface-refresh pane)
@@ -74,7 +74,7 @@
   "聊天 surface 的「当前单位」是**一条消息**（摊平投影里它的全部节点）。
 
 C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
-  (let* ((session (document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session))))
     (or (and document
              (multiple-value-bind (message role)
@@ -91,7 +91,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 仍然认，实时思考/回答还是块）。折叠会重建 session，所以翻完把光标放回同一条消息。"
   (let* ((pane (and (typep frame 'eikonal)
                     (frame-chat-transcript-surface-pane frame)))
-         (session (and pane (document-surface-session pane)))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session)))
          (chat-session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (when (and pane document chat-session)
@@ -129,7 +129,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
               (when pane
                 (with-noted-errors ()
                  (eikonal.editor.surface:document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))))
-            (let* ((new-session (document-surface-session pane))
+            (let* ((new-session (eikonal.editor.surface:document-surface-session pane))
                    (new-document (and new-session
                                       (base:session-document new-session))))
               (when new-document
@@ -145,7 +145,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                                     (eikonal.chat:chat-session-messages chat-session)))
           (chat-transcript-surface-refresh frame)
           ;; 投影重建了：新 session 里把光标放回同一条消息的开头。
-          (let* ((new-session (document-surface-session pane))
+          (let* ((new-session (eikonal.editor.surface:document-surface-session pane))
                  (new-document (and new-session
                                     (base:session-document new-session))))
             (when new-document
@@ -176,7 +176,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (and (typep frame 'eikonal)
                     (frame-chat-transcript-surface-pane frame)))
-         (session (and pane (document-surface-session pane)))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session))))
     (when (and pane document)
       (setf (chat-transcript-surface-follow-p pane) t)

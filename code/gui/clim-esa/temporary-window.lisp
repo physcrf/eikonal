@@ -185,7 +185,7 @@
   (when (%temporary-window-of-frame frame)
     (close-temporary-window (%temporary-window-of-frame frame) frame))
   (let* ((pane (main-surface-current-pane frame))
-         (old-session (and pane (document-surface-session pane)))
+         (old-session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (state (list :session session
                       :pane pane
                       :old-session old-session

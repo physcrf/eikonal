@@ -120,7 +120,7 @@ COMMAND-TABLE / OVERLAYS / OWNER 由 FOCUS-TARGET 构造后填入。"))
   "帮助页占整窗时它自己的表：主 surface 的 session 模式表，没有就只读 surface 表。"
   (let* ((pane (or (with-noted-errors () (main-surface-current-pane frame))
                    (with-noted-errors () (editor-window frame))))
-         (session (and pane (document-surface-session pane)))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (mode (and session (base:session-mode session)))
          (table (and mode
                      (with-noted-errors ()
@@ -160,7 +160,7 @@ FORMULA-EDITOR-TABLE，Tab / C-c C-] 这些公式键才解析得到。**编辑�
 SESSION-COMMAND-TABLE-OVERRIDE）；它比模式表更具体，必须在模式表之前问。"
   (let* ((pane (or (with-noted-errors () (main-surface-current-pane frame))
                    (with-noted-errors () (editor-window frame))))
-         (session (and pane (document-surface-session pane)))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (mode (and session (base:session-mode session)))
          (mode-table (and mode
                           (with-noted-errors ()
@@ -173,7 +173,7 @@ SESSION-COMMAND-TABLE-OVERRIDE）；它比模式表更具体，必须在模式�
         (and mode-table
              (with-noted-errors ()
                (eikonal.clim:find-command-table mode-table)))
-        (if (and pane (document-surface-editable-p pane))
+        (if (and pane (eikonal.editor.surface:document-surface-editable-p pane))
             (%focus-target-table 'main-document-surface-table frame)
             ;; 主编辑区的只读 surface（line view / 只读缓冲区）：Esc 不能落回只读窗口那张
             ;; 表的 COM-DOCUMENT-SURFACE-QUIT —— 那一下会把整个 eikonal 关掉（见
@@ -284,7 +284,7 @@ invalidate 调用，漏一处就回到「四个答案」。"
            (pane (if (eq kind :transcript)
                      transcript
                      present))
-           (session (and pane (document-surface-session pane)))
+           (session (and pane (eikonal.editor.surface:document-surface-session pane)))
            (class (ecase kind
                     (:editor 'editor-focus)
                     (:input 'input-focus)
@@ -320,7 +320,7 @@ invalidate 调用，漏一处就回到「四个答案」。"
                     (main-surface-current-pane frame)))
            (session (and pane
                          (with-noted-errors ()
-                           (document-surface-session pane))))
+                           (eikonal.editor.surface:document-surface-session pane))))
            (caret (and session
                        (with-noted-errors ()
                          (document-surface-caret pane)))))

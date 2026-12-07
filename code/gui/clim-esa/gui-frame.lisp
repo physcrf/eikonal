@@ -19,13 +19,13 @@
   (or (focus-target-present-pane (focus-target frame))
       (editor-window frame)))
 
-(defmethod document-surface-focus-pane ((frame eikonal))
+(defmethod eikonal.editor.surface:document-surface-focus-pane ((frame eikonal))
   "FRAME 里**字现在打给谁**的那块 surface：焦点对象的 PANE（对话区 > 输入框/编辑区）。
 
 和 DOCUMENT-SURFACE-CARET-SHOWN-P 用同一个答案 —— 「光标画在哪儿」和「方向键移动谁」
 必须是同一件事。对话区还没激活时 PANE 自然落到 PRESENT-PANE。"
   (let ((pane (focus-target-pane (focus-target frame))))
-    (and (typep pane 'document-surface-pane) pane)))
+    (and (typep pane 'eikonal.editor.surface:document-surface-pane) pane)))
 
 (defmethod eikonal.esclados.frame:windows ((frame eikonal))
   ;; T8d 之后没有语法 view 表：主窗格 + 分区出来的额外 surface 窗格就是全部。

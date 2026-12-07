@@ -87,7 +87,7 @@
 
 (defun paint-block-fold-indicators (pane)
   "在已记录的折叠块右侧画 `…`；只读缓存，不重新排版。"
-  (let ((session (document-surface-session pane))
+  (let ((session (eikonal.editor.surface:document-surface-session pane))
         (seen (make-hash-table :test #'eq)))
     (when session
       (dolist (segment (pane-presentation-segments pane))

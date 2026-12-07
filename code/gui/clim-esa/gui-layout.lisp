@@ -355,7 +355,7 @@
     ;; 空 scratch 走 MAKE-SCRATCH-BUFFER：外部表示是 `:DOCUMENT`（eikon 页面），
     ;; 与 MAKE-NEW-BUFFER 造的临时缓冲区一致（见 buffer-switch.lisp）。模式也跟着
     ;; 格式走（DEFAULT-SCRATCH-MODE）：eikon 包在就是 eikon-mode，否则 text-mode。
-    (let ((pane (eikonal.clim:make-pane 'document-surface-pane
+    (let ((pane (eikonal.clim:make-pane 'eikonal.editor.surface:document-surface-pane
                                         :name 'stuff
                                         :display-function 'eikonal.editor.surface:document-surface-display
                                         :width eikonal.clim:+fill+

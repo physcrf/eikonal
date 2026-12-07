@@ -9,7 +9,7 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
 命令循环在 `execute-frame-command :around` 里就会踩到。
 "
   (let ((window (with-noted-errors () (eikonal.esclados.frame:current-window))))
-    (and (typep window 'document-surface-pane) window)))
+    (and (%surface-typep window "DOCUMENT-SURFACE-PANE") window)))
 
 (defun current-cursor ()
   ;; surface 的字符光标在 session 的 view state；buffer 的 document cursor 只在 buffer 文档上
@@ -23,7 +23,7 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
 
 (defun current-buffer ()
   (if (current-surface-window)
-      (let ((document (document-surface-document (current-surface-window))))
+      (let ((document (%surface-call "DOCUMENT-SURFACE-DOCUMENT" (current-surface-window))))
         (and (typep document 'base:buffer) document))
       (let ((cursor (current-cursor)))
         (and cursor (edit:cursor-buffer cursor)))))

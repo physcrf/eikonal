@@ -142,8 +142,8 @@ closed-line 的那一瞬，另一个读者可能看到一个半关的行。写�
         (edit:move-cursor-to-line cursor 0 0)
         ;; 帮助页换主题时也清掉 surface 上的 mark/选区：否则上一页用 Shift+方向键
         ;; 选中的范围会按旧坐标留到新页上。
-        (let* ((pane (with-noted-errors () (document-surface-current-pane)))
-               (session (and pane (document-surface-session pane))))
+        (let* ((pane (with-noted-errors () (eikonal.editor.surface:document-surface-current-pane)))
+               (session (and pane (eikonal.editor.surface:document-surface-session pane))))
           (when (and session
                      (eq (base:session-document session) buffer))
             (document-surface-clear-mark pane)))

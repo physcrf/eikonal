@@ -204,10 +204,10 @@ while waiting for input, so fall back to that."
 This is exactly the mapping a hover bug needs: coordinates in, block path and
 character index out -- no need to re-derive the transformation by reading the
 paint code."
-  (when (and (typep pane 'document-surface-pane) x y)
+  (when (and (typep pane 'eikonal.editor.surface:document-surface-pane) x y)
     (with-input-trace-guard
-      (let ((layout (document-surface-pane-layout pane))
-            (document (document-surface-document pane)))
+      (let ((layout (eikonal.editor.surface:document-surface-pane-layout pane))
+            (document (eikonal.editor.surface:document-surface-document pane)))
         (when (and layout document)
           (let ((position (eikonal.editor.surface:document-surface-position-at-pixel-position
                            document layout x y pane)))

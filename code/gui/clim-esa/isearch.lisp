@@ -28,7 +28,7 @@
 
 焦点规则只有一份（见 DOCUMENT-SURFACE-FOCUS-PANE）：谁收字就是谁。
 "
-  (or (document-surface-focus-pane frame)
+  (or (eikonal.editor.surface:document-surface-focus-pane frame)
       (eikonal.esclados.frame:present-window frame)))
 
 (defun isearch-control-key-p (raw char)
@@ -125,7 +125,7 @@
 (defun isearch-buffer (frame direction)
   "在 FRAME 当前文本窗格的缓冲区里做一次增量搜索。"
   (let* ((pane (isearch-pane frame))
-         (buffer (and (typep pane 'document-surface-pane)
+         (buffer (and (typep pane 'eikonal.editor.surface:document-surface-pane)
                       (buffer-of-pane pane))))
     (unless buffer
       (eikonal.clim:beep)

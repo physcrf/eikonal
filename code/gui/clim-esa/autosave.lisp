@@ -305,7 +305,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
       (dolist (pane (with-noted-errors ()
                       (frame-main-surface-extra-panes frame)))
         (push (with-noted-errors ()
-                (document-surface-session pane))
+                (eikonal.editor.surface:document-surface-session pane))
               sessions)))
     ;; 独立 tree frame（open-tree-document-path）是 document-editor，不在
     ;; FRAME:BUFFERS 里；主 frame 的定时器顺带扫一遍，避免这些页面没有快照。

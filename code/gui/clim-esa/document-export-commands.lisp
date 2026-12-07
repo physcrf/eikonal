@@ -38,8 +38,8 @@
 会导出一块没有文档的小窗格。这里固定取 frame 的主 document surface。"
   (let* ((frame (and (boundp 'eikonal.clim:*application-frame*)
                      eikonal.clim:*application-frame*))
-         (pane (and frame (document-surface-pane-of-frame frame)))
-         (session (and pane (document-surface-session pane)))
+         (pane (and frame (eikonal.editor.surface:document-surface-pane-of-frame frame)))
+         (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session))))
     (unless (and pane session document)
       (error "当前窗口没有可导出的编辑页"))

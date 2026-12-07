@@ -22,7 +22,7 @@
   "WINDOW（document surface）现在显示的缓冲区。
 
 T8d-3：语法视图层已删，只剩 surface 这一条路。"
-  (when (typep window 'document-surface-pane)
+  (when (typep window 'eikonal.editor.surface:document-surface-pane)
     (buffer-of-pane window)))
 
 ;; T8d-3：MAKE-WINDOW（text-pane + gutter + 分隔 + scroller 的分组）已删除；分窗走

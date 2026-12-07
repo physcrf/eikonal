@@ -1,8 +1,8 @@
-;;; 可编辑的 document 窗口：document-surface-pane + document-session + 兼容入口。
+;;; 可编辑的 document 窗口：eikonal.editor.surface:document-surface-pane + document-session + 兼容入口。
 ;;;
 ;;; Phase B 起，窗口不再直接接缓冲区：`open-document-editor` 只是给 buffer/document
 ;;; 建一个 session（buffer → `:buffer`，tree document → `:tree`）的兼容入口。真正
-;;; 的窗格是 `document-surface-pane`，编辑命令走 `SESSION-EDIT`，只读 session 用
+;;; 的窗格是 `eikonal.editor.surface:document-surface-pane`，编辑命令走 `SESSION-EDIT`，只读 session 用
 ;;; 只读命令表（没有编辑键）。
 ;;;
 ;;; 旧的 `document-editor-*` 文本编辑原语已删：窗口命令一律走 `SESSION-EDIT` 与
@@ -29,17 +29,17 @@
   (:panes
    (editor
     (let ((pane (eikonal.clim:make-pane
-                 'document-surface-pane
+                 'eikonal.editor.surface:document-surface-pane
                  :display-function 'eikonal.editor.surface:document-surface-display)))
       (setf (document-editor-editor-pane eikonal.clim:*application-frame*) pane)
       pane)))
   (:layouts
    (default editor)))
 
-(defmethod document-surface-pane-of-frame ((frame document-editor))
+(defmethod eikonal.editor.surface:document-surface-pane-of-frame ((frame document-editor))
   (document-editor-editor-pane frame))
 
-(defmethod document-surface-frame-session ((frame document-editor))
+(defmethod eikonal.editor.surface:document-surface-frame-session ((frame document-editor))
   (document-editor-session frame))
 
 (defun document-editor-current ()
@@ -61,7 +61,7 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
 "
   (let ((pane (document-editor-pane frame)))
     (if pane
-        (document-surface-document pane)
+        (eikonal.editor.surface:document-surface-document pane)
         (let ((session (document-editor-session frame)))
           (and session (base:session-document session))))))
 
@@ -69,32 +69,32 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
 ;;; 兼容的窗格访问器：旧审计/调用方按这些名字读（读的是 session 的 view state）
 ;;; ---------------------------------------------------------------------------
 (defun document-editor-pane-layout (pane)
-  (document-surface-pane-layout pane))
+  (eikonal.editor.surface:document-surface-pane-layout pane))
 
 (defun document-editor-pane-content-height (pane)
-  (document-surface-content-height pane))
+  (eikonal.editor.surface:document-surface-content-height pane))
 
 (defun document-editor-pane-scroll (pane)
-  (let ((session (and pane (document-surface-session pane))))
+  (let ((session (and pane (eikonal.editor.surface:document-surface-session pane))))
     (if session
         (base:view-state-scroll (base:session-view-state session))
         0)))
 
 (defun (setf document-editor-pane-scroll) (value pane)
-  (let ((session (and pane (document-surface-session pane))))
+  (let ((session (and pane (eikonal.editor.surface:document-surface-session pane))))
     (when session
       (setf (base:view-state-scroll (base:session-view-state session)) value)))
   value)
 
 (defun document-editor-pane-caret-node (pane)
-  (let ((session (and pane (document-surface-session pane))))
+  (let ((session (and pane (eikonal.editor.surface:document-surface-session pane))))
     (if session
         (doc:document-position-index
          (base:view-state-caret (base:session-view-state session)))
         0)))
 
 (defun document-editor-pane-caret-offset (pane)
-  (let ((session (and pane (document-surface-session pane))))
+  (let ((session (and pane (eikonal.editor.surface:document-surface-session pane))))
     (if session
         (doc:document-position-offset
          (base:view-state-caret (base:session-view-state session)))
@@ -154,7 +154,7 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
   "用 DOCUMENT 重建 FRAME 的只读 session，保留原光标/选区/滚动。"
   (let* ((old (document-editor-session frame))
          (new (make-read-only-session document))
-         (pane (document-surface-pane-of-frame frame)))
+         (pane (eikonal.editor.surface:document-surface-pane-of-frame frame)))
     (when old
       (let ((old-state (base:session-view-state old))
             (new-state (base:session-view-state new)))
@@ -165,7 +165,7 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
               (base:view-state-scroll old-state))))
     (setf (document-editor-session frame) new)
     (when pane
-      (setf (document-surface-session pane) new))
+      (setf (eikonal.editor.surface:document-surface-session pane) new))
     (eikonal.editor.surface:document-surface-refresh frame)
     frame))
 
@@ -224,7 +224,7 @@ COMMAND-TABLE 非空时覆盖按 session 能力选出的只读/可编辑表；�
     ;; pane 在 make-application-frame 之后可能还没生成（adopt 时才生成），所以只
     ;; 有存在时才设；命令表按 frame 的 session 先选好，enable-frame 里再补一次。
     (when pane
-      (setf (document-surface-session pane) session))
+      (setf (eikonal.editor.surface:document-surface-session pane) session))
     (eikonal.editor.surface:document-surface-sync-command-table frame)
     (setf (eikonal.clim:frame-pretty-name frame)
           (or title (document-editor-title document "Document editor")))
@@ -242,7 +242,7 @@ COMMAND-TABLE 非空时覆盖按 session 能力选出的只读/可编辑表；�
   (let ((pane (document-editor-editor-pane frame))
         (session (document-editor-session frame)))
     (when (and pane session)
-      (setf (document-surface-session pane) session)))
+      (setf (eikonal.editor.surface:document-surface-session pane) session)))
   (when (document-editor-refresh-builder frame)
     (schedule-document-refresh-tick frame)))
 

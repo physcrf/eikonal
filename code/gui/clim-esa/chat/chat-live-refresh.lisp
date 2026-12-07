@@ -197,9 +197,9 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
          (y (eikonal.clim:pointer-event-y event))
          (region (chat-presentation-region-at pane x y))
          (key (getf region :key))
-         (old (document-surface-hover-action pane)))
+         (old (eikonal.editor.surface:document-surface-hover-action pane)))
     (unless (equal key old)
-      (setf (document-surface-hover-action pane) key)
+      (setf (eikonal.editor.surface:document-surface-hover-action pane) key)
       (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
         (when frame
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))

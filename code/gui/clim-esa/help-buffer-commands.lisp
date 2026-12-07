@@ -74,8 +74,8 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
 把 point 同步过去，`HELP-LINK-AT-POINT` 仍然读得到同一处。"
   (let ((buffer (current-buffer)))
     (when (typep buffer 'help-buffer)
-      (let* ((pane (document-surface-current-pane))
-             (session (and pane (document-surface-session pane))))
+      (let* ((pane (eikonal.editor.surface:document-surface-current-pane))
+             (session (and pane (eikonal.editor.surface:document-surface-session pane))))
         (if (and pane session
                  (eq (base:session-document session) buffer))
             (let ((position (base:document-line-column-position

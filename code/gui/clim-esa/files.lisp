@@ -273,7 +273,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   ;; 以前这里直接取 FRAME:CURRENT-BUFFER，而 tree 文档不在缓冲区表里 —— 打开 .md
   ;; 后按 C-x C-r 会重读**上一个**缓冲区（用户未保存的改动无声消失）。tree 文档
   ;; 走「重新装一次」：新 document、干净撤销历史、光标回开头。
-  (let* ((session (handler-case (current-document-session) (error () nil)))
+  (let* ((session (handler-case (eikonal.editor.surface:current-document-session) (error () nil)))
          (document (and session (base:session-document session))))
     (when (and document (not (typep document 'base:buffer)))
       ;; tree 文档走「原地重读」：新 document、新 session，旧撤销历史跟着旧 document

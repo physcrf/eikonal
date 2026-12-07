@@ -302,7 +302,8 @@
    #:inline-animation-tick-pane
    #:note-pane-presentation-segments
    #:paint-block-fold-indicators
-   #:presentation-accept-active-p)
+   #:presentation-accept-active-p
+   #:document-surface-default-paragraph-style)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).
