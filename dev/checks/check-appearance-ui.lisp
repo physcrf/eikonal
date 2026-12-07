@@ -56,6 +56,13 @@
   (check "with-appearance 退出恢复界面字号"
          (= ui-before eikonal.editor.base::*ui-font-size*)))
 
+(check "底栏段默认齐全"
+       (equal '(:mode :cursor :minor :errors :path)
+              (eikonal.editor.base::ui-info-bar-segments)))
+(check "with-appearance 覆盖底栏段"
+       (eikonal.appearance:with-appearance '(:info-bar-segments (:path :cursor))
+         (equal '(:path :cursor)
+                (eikonal.editor.base::ui-info-bar-segments))))
 (check "标题倍率默认 1.0"
        (= 1.0 (eikonal.editor.base::ui-heading-scale)))
 (check "with-appearance 覆盖标题倍率"
@@ -77,7 +84,8 @@
               '(:bottom-bar-height 66)
               '(:body-font-family "Probe Mono")
               '(:body-font-size 23) '(:ui-font-size 16)
-              '(:heading-scale 1.4))
+              '(:heading-scale 1.4)
+              '(:info-bar-segments (:path)))
   (eikonal.theme:enable-theme theme-name)
   (check "启用主题后正文留白生效"
          (= 77 (eikonal.editor.base::ui-body-padding)))
@@ -95,6 +103,8 @@
          (= 16 eikonal.editor.base::*ui-font-size*))
   (check "启用主题后标题倍率生效"
          (= 1.4 (eikonal.editor.base::ui-heading-scale)))
+  (check "启用主题后底栏段生效"
+         (equal '(:path) (eikonal.editor.base::ui-info-bar-segments)))
   (eikonal.theme:disable-theme theme-name)
   (check "停用主题后正文留白恢复"
          (= before (eikonal.editor.base::ui-body-padding)))
@@ -103,6 +113,9 @@
   (check "停用主题后字体族恢复默认"
          (null (eikonal.editor.base::ui-body-font-family)))
   (check "停用主题后标题倍率恢复默认"
-         (= 1.0 (eikonal.editor.base::ui-heading-scale))))
+         (= 1.0 (eikonal.editor.base::ui-heading-scale)))
+  (check "停用主题后底栏段恢复默认"
+         (equal '(:mode :cursor :minor :errors :path)
+                (eikonal.editor.base::ui-info-bar-segments))))
 
 (report-audit :label "外观设置试点")

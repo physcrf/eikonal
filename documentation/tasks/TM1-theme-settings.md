@@ -265,6 +265,17 @@ TM1.2 地基（2026-12-07，已提交）：
 - **TM1.3 完成**：三族、两字号、行距、标题比例都走外观协议，主题启停即生效；
   `C-+` 仍按窗格改字号（主题不回写）。
 
+### TM1.4 底栏段（部分，2026-12-07，已提交）
+
+- `:info-bar-segments` 设置（默认 `(:mode :cursor :minor :errors :path)`），
+  `draw-editor-status-bar` 按它决定画哪些段；主题改列表即可增删段，顺序仍按
+  原有右→左布局。
+- `resolve-app-spec` 修正：普通列表按数据返回（此前任何 cons 都被当 `(:eval …)`
+  或报错），所以列表类设置可用。
+- `check-appearance-ui` 扩到 **35/0**；`make chrome-icons` 26/0；`make test`
+  382/0；`make smoke` SMOKE-OK。
+- 未做：AI 状态栏段列表/多值、图标几何进 spec、信息条顺序自由编排。
+
 ## 6. 约束与风险
 
 - **face 只有数据**：不做函数化，否则亮暗条件与对比度检查不可判定。

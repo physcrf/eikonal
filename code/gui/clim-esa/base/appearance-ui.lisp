@@ -31,6 +31,10 @@
 (eikonal.appearance:defsetting :heading-scale 1.0
   :type (real 0.5 3.0) :scope :layout :doc "标题字号整体倍率")
 
+(eikonal.appearance:defsetting :info-bar-segments
+    '(:mode :cursor :minor :errors :path)
+  :type list :scope :draw :doc "底栏显示的段（:mode/:cursor/:minor/:errors/:path）")
+
 (eikonal.appearance:defsetting :line-leading
     0.32
   :type (real 0.0 2.0) :scope :layout :doc "正文行距比例")
@@ -52,6 +56,9 @@
 
 (defun ui-ui-font-size ()
   (eikonal.appearance:app-value-resolved :ui-font-size nil :phase :layout))
+
+(defun ui-info-bar-segments ()
+  (eikonal.appearance:app-value-resolved :info-bar-segments nil :phase :draw))
 
 (defun ui-heading-scale ()
   (eikonal.appearance:app-value-resolved :heading-scale nil :phase :layout))

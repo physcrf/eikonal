@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T18:52:31"
- :commit "739ba339"
+ :generated "2026-12-07T18:54:42"
+ :commit "751ded0c"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -172,7 +172,7 @@
 (:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 536 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 533 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/appearance-fonts.lisp" :SYSTEM "eikonal.editor.base" :LINES 22 :PURPOSE "TM1.3：字体族进入外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 78 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 85 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/block-fold.lisp" :SYSTEM "eikonal.editor.base" :LINES 184 :PURPOSE "结构化文本折叠的纯逻辑：view-state 里的折叠状态、隐藏范围、layout 谓词。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/buffer-metadata.lisp" :SYSTEM "eikonal.editor.base" :LINES 12 :PURPOSE "文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的 UTILS:NAME" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/cjk-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 374 :PURPOSE "正文字体：中英文**同一套** —— 系统里的 Noto Sans CJK SC（黑体，和思源黑体" :PACKAGES NIL :IMPORTS NIL)
@@ -327,7 +327,7 @@
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 159 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 479 :PURPOSE "主窗格几何：clipping-slot-pane 的 compose/allocate（GB1：从 GUI.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 271 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 657 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 660 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands-log.lisp" :SYSTEM "eikonal.editor/help" :LINES 224 :PURPOSE "帮助日志/手势/document 窗口选择（GB1：从 HELP-BUFFER-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands.lisp" :SYSTEM "eikonal.editor/help" :LINES 292 :PURPOSE "帮助缓冲区的链接跟随/前进后退/源码/退出、lossage 与按键绑定。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-commands.lisp" :SYSTEM "eikonal.editor/help" :LINES 87 :PURPOSE "2026-11-02 LF1：本文件保留帮助的按键序列读取；C-h 命令族见" :PACKAGES NIL :IMPORTS NIL)

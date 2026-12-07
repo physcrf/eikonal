@@ -473,15 +473,17 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
                (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+))
                (ink-faint (status-bar-ink :mode-line-inactive eikonal.clim:+gray60+))
-               (separator-width (status-bar-text-width pane +status-bar-separator+)))
+               (separator-width (status-bar-text-width pane +status-bar-separator+))
+               (segments (ui-info-bar-segments)))
           ;; 右：模式（最右）
-          (let* ((mode-width (status-bar-text-width pane mode))
+          (when (member :mode segments)
+           (let* ((mode-width (status-bar-text-width pane mode))
                  (mode-x (- right mode-width)))
             (when (>= mode-x pad)
               (draw-status-bar-text pane mode mode-x y ink-main)
-              (setf right mode-x)))
+              (setf right mode-x))))
           ;; 右：行:列
-          (when (and cursor (plusp (length cursor)))
+          (when (and (member :cursor segments) cursor (plusp (length cursor)))
             (let* ((cursor-width (status-bar-text-width pane cursor))
                    (x (- right separator-width cursor-width)))
               (when (>= x pad)
@@ -489,7 +491,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                 (draw-status-bar-text pane cursor x y ink-muted)
                 (setf right x))))
           ;; 右：minor modes
-          (when (and minor (plusp (length minor)))
+          (when (and (member :minor segments) minor (plusp (length minor)))
             (let* ((text (format nil "~{~a~^, ~}" minor))
                    (text-width (status-bar-text-width pane text))
                    (x (- right separator-width text-width)))
@@ -500,7 +502,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
           ;; 右：被 WITH-NOTED-ERRORS 吞掉的错误数（B9）。点开看现场走
           ;; M-x show-error-inbox；这里只保证「不静默」。
           (let ((errors (eikonal.conditions:error-inbox-count)))
-            (when (plusp errors)
+            (when (and (member :errors segments) (plusp errors))
               (let* ((text (format nil "错误 ~d" errors))
                      (text-width (status-bar-text-width pane text))
                      (x (- right separator-width text-width)))
@@ -518,6 +520,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                         (funcall draw)))
                   (setf right x)))))
           ;; 左：图标 + 路径 + 已修改点
+          (when (member :path segments)
           (let* ((icon +status-bar-icon-size+)
                  (text-x (+ pad icon +status-bar-gap+))
                  (room (- right text-x +status-bar-gap+)))
@@ -535,7 +538,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                       (when (< (+ dot-x dot) right)
                         (draw-status-bar-dot
                          pane (+ dot-x (/ dot 2)) y dot
-                         (status-bar-ink :link eikonal.clim:+blue+)))))))))))))
+                         (status-bar-ink :link eikonal.clim:+blue+))))))))))))))
 
 (defun display-editor-info (frame pane)
   "底部 info 条**右半边**：图标 + 缓冲区路径，右侧是行:列、minor modes 与主模式。

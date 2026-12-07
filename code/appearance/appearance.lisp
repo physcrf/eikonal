@@ -163,8 +163,8 @@ PHASE 是 :layout / :draw / :apply。由 APPEARANCE 方法组合合并各作用�
      (if (and (eq (first spec) :eval) (consp (rest spec)) (null (cddr spec)))
          (let ((*package* (or *appearance-read-environment* *package*)))
            (eval (second spec)))
-         (error 'appearance-value-invalid
-                :setting nil :value spec :expected 'app-spec)))
+         ;; 普通列表是数据（例如 :INFO-BAR-SEGMENTS）；只有 (:EVAL FORM) 才求值。
+         spec))
     (t spec)))
 
 (defun app-value-resolved (setting context &key phase)
