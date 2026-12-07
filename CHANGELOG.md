@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **裸手势读取收进共享文件（2026-12-07，KN1 K4 完成）**：`gesture-character` /
+  `gesture-char-or-key-name` / `gesture-command-modifier-p` /
+  `gesture-control-key-p` / `gesture-meta-key-p` 移到
+  `code/gui/clim-esa/gesture-read.lisp`，迷你缓冲、M-x 读参、提问面板共用；
+  未绑定文案仍由 K1 描述器生成。`check-gesture-read` 7/0、`make test` 382/0、
+  `make smoke` SMOKE-OK；KN1 线完成。
 - **手势匹配改单遍（2026-12-07，KN1 K3 完成）**：`event-matches-gesture-p`
   只归一一次并匹配一次，删掉「完整修饰位 + 去 Shift」第二遍；C-S-m 只命中显式
   shift 绑定，Shift+Tab 只命中 `(#\Tab :shift)`，`C-@` 仍命中

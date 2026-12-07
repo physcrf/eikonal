@@ -1,7 +1,6 @@
 # KN1 · 按键表收敛：一个规范事件、一张名字表、一个描述函数（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；K0–K3 已落地，K4 为 design）。
-> 下一步 K4（迷你缓冲读统一入口）。
+> 状态：**completed**（2026-12-07；K0–K4 全部落地）。
 > 来源：作者 2026-12-07「为什么没有显示成 `C-@` 没有绑定，而是 `C-2`？很多和 shift 键
 > 相关的按键都有这个问题」→ 追问「按键表设计再仔细思考一下，能否尽量统一，可参考
 > emacs 的设计」。
@@ -184,6 +183,20 @@ M-x 候选、未绑定消息对同一手势输出**逐字相同**。
   `eikonal.clim.asd`。
 
 ## 5. 结果
+
+K4（2026-12-07，已提交）：
+
+- 把 `gesture-character` / `gesture-char-or-key-name` /
+  `gesture-command-modifier-p` / `gesture-control-key-p` /
+  `gesture-meta-key-p` 从 `chat/chat-input-minibuffer.lisp` 移到新文件
+  `code/gui/clim-esa/gesture-read.lisp`，作为迷你缓冲、M-x 参数读取、提问面板
+  共用的「同一个读键」入口；迷你缓冲不再拥有这些解释函数。
+- 未绑定文案仍由 `eikonal.esclados.utils:gesture-name`（K1 描述器）生成；
+  Backspace / Tab / C-n / C-p 的分支逻辑原样保留。
+- 新检查 `dev/checks/check-gesture-read.lisp` 7/0：字符、关键字、事件字符/键名、
+  Control/Meta 修饰、Shift 不算命令修饰。
+- 跑过：`make test` 382/0；`make smoke` SMOKE-OK；BUILD-OK；
+  `check-gesture-names` 17/0。
 
 K3（2026-12-07，已提交，`eikonal.clim`）：
 
