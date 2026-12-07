@@ -48,7 +48,7 @@
 
 **当前队列（2026-12-07 更新）**：`tasks/` 现有八条——D（human-acceptance）、
 V（in-progress，2026-12-07 登记，V0/V1 已落地，V3 pin/版本已落地）、TM1（completed，界面设置协议）、DO1（design，
-文档卡片/表格/代码框）、RH1（design，harness 重规划）、CM1（in-progress，
+文档卡片/表格/代码框）、RH1（in-progress，RH1.0 部分）、CM1（in-progress，
 光标移动/删除语义收敛，2026-12-07 登记，CM1.1 已落地）、KN1（completed，按键表收敛，
 2026-12-07 登记，K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）。
 A/K/L/N/O/Q/R/S/T/U 已全部归档
@@ -66,7 +66,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | in-progress（V0/V1、V2a/V2b/V2c、V3（tag 1.0.0 + pin）；V4 部分、V5 部分（死绑定/IME 擦底）；不设门禁） | P0 |
 | TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | completed（TM1.1–TM1.5） | P1 |
 | DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | in-progress（DO1.1/1.2 点击+空白行/1.3/1.4；图形化复选框/截图、1.5 待做） | P1 |
-| RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | design（RH1.0–RH1.4；主仓 `eikonal.harness`；建议先开 RH1.0） | P0 |
+| RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | in-progress（RH1.0 部分：重规划/eval 骨架/tag） | P0 |
 | CM1 光标移动/删除语义收敛 | [CM1-caret-motion.md](CM1-caret-motion.md) | completed（CM1.1–CM1.6） | P1 |
 | KN1 按键表收敛：一个规范事件/一张名字表/一个描述函数 | [KN1-gesture-names.md](KN1-gesture-names.md) | completed（K0–K4） | P1 |
 | PF1 `.eikon` 页格式：导言 + definitions + pagedata，无前缀命名空间 | [PF1-page-preamble.md](PF1-page-preamble.md) | completed（PF1.0–PF1.6） | P0 |

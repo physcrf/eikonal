@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**design**（2026-12-07 登记；未开工）。
+> 状态：**in-progress**（2026-12-07 登记；RH1.0 部分：重规划文档/eval 骨架/冻结 tag 已落地，usage.tsv/runner 未做）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
@@ -269,6 +269,17 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - 不新增门禁；不为绿灯放宽断言。
 
 ## 8. 结果
+
+### RH1.0 部分（2026-12-07，已提交）
+
+- `eikonal.harness/docs/replan-2026-12.md`：冻结基线、RH1.1–RH1.4 与非目标。
+- `eikonal.harness/eval/README.md` + `eval/tasks.sexp`：10 条结构任务与
+  记录/回放约定（runner 未实现）。
+- `eikonal.harness/README.md`、`docs/README.md` 加规划入口。
+- tag `port-freeze-2026-12`（harness 提交 `8feb5dd`）。
+- 未做：`usage.tsv` 生成、record/replay runner、基线数字。
+- harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
+
 
 （窗口完成后填：改了哪些文件、跑过哪些命令、数字与遗留。）
 
