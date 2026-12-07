@@ -15,6 +15,7 @@
                 #:make-document-position
                 #:make-document-position-path
                 #:make-annotation
+                #:annotation-attributes-at
                 #:document-add-annotation
                 #:position<
                 #:range-empty-p

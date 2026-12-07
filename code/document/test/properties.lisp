@@ -211,6 +211,119 @@ which run the gap belongs to, so `position=' is not the right predicate.)"
            (document-insert document gap (random-insert-nodes))
            (zerop (document-redo-depth document))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 注解、fragment 文本、位置映射（DT1.3）
+;;; ---------------------------------------------------------------------------
+
+(defun annotated-abcdef ()
+  "One text run, one annotation over bcd (offsets 1..4)."
+  (let ((document (make-simple-document :nodes (list (make-text-run "abcdef")))))
+    (document-add-annotation
+     document
+     (make-annotation (make-document-position 0 1)
+                      (make-document-position 0 4)
+                      (list :probe t)))
+    document))
+
+(defun attributes-at (document offset)
+  (annotation-attributes-at (document-annotations document)
+                            (make-document-position 0 offset)))
+
+(defun law-l5-annotation-boundaries-and-interior (seed)
+  (seed-random seed)
+  (let ((at-start (annotated-abcdef))
+        (at-end (annotated-abcdef))
+        (inside (annotated-abcdef)))
+    (document-insert at-start (make-document-position 0 1)
+                     (list (make-text-run "X")))
+    (document-insert at-end (make-document-position 0 4)
+                     (list (make-text-run "X")))
+    (document-insert inside (make-document-position 0 2)
+                     (list (make-text-run "X")))
+    (and
+     ;; Insert at the span's start: the new character is outside the annotation.
+     (null (attributes-at at-start 1))
+     (equal (list :probe t) (attributes-at at-start 2))
+     ;; Insert at the span's end: outside as well.
+     (null (attributes-at at-end 4))
+     (equal (list :probe t) (attributes-at at-end 1))
+     ;; Insert strictly inside: the new character is covered and the span grew.
+     (equal '(:probe t) (attributes-at inside 2)))))
+
+(defun law-l6-annotation-shrinks-or-vanishes (seed)
+  (seed-random seed)
+  (let ((shrunk (annotated-abcdef))
+        (removed (annotated-abcdef)))
+    (document-delete shrunk (make-document-range
+                             (make-document-position 0 2)
+                             (make-document-position 0 3)))
+    (document-delete removed (make-document-range
+                              (make-document-position 0 1)
+                              (make-document-position 0 4)))
+    (and
+     ;; Middle deletion shrinks the span: d is now the second covered character.
+     (equal (list :probe t) (attributes-at shrunk 2))
+     (null (attributes-at shrunk 4))
+     ;; A deletion covering the whole span removes the annotation.
+     (null (document-annotations removed))
+     ;; Undo restores it.
+     (progn (document-undo removed)
+            (equal (list :probe t) (attributes-at removed 2))))))
+
+(defun law-l7-fragment-text-is-the-slice (seed)
+  (seed-random seed)
+  (let* ((document (annotated-abcdef))
+         (fragment (document-fragment
+                    document
+                    (make-document-range (make-document-position 0 1)
+                                         (make-document-position 0 4)))))
+    (string= "bcd" (document-fragment-plain-text fragment))))
+
+(defun law-l12-position-mapping-round-trip (seed)
+  (seed-random seed)
+  (let* ((document (make-simple-document
+                    :nodes (list (make-text-run "a") (make-text-run "b")
+                                 (make-text-run "c") (make-text-run "d"))))
+         (original (make-document-position 2 0))
+         (after-insert (eikonal.document::map-position-after-insertion
+                        original (make-document-position 1 0) 1))
+         (after-delete (eikonal.document::map-position-after-deletion
+                        after-insert
+                        (make-document-range (make-document-position 1 0)
+                                             (make-document-position 2 0)))))
+    (eikonal.document::position= original after-delete)))
+
+(defun law-l13-nested-annotation-shifts-and-undoes (seed)
+  "DP1 nested path: add/read an annotation inside a block, shift the block with a
+root insert before it, and get the annotation back with undo.  DP1.1 keeps
+insert/delete root-only, so the shift is a root-level insert of a new node."
+  (seed-random seed)
+  (let* ((document (make-simple-document
+                    :nodes (list (make-block
+                                  :paragraph (list (make-text-run "abc"))))))
+         (inside (make-document-position-path #(0 0) 0))
+         (annotation (make-annotation inside
+                                      (make-document-position-path #(0 0) 2)
+                                      (list :probe t))))
+    (document-add-annotation document annotation)
+    (let ((read-before (annotation-attributes-at
+                        (document-annotations document) inside)))
+      (document-insert document (make-document-position 0 0)
+                       (list (make-text-run "X")))
+      (let ((shifted (annotation-attributes-at
+                      (document-annotations document)
+                      (make-document-position-path #(1 0) 0)))
+            (past-end (annotation-attributes-at
+                       (document-annotations document)
+                       (make-document-position-path #(1 0) 2))))
+        (document-undo document)
+        (and (equal '(:probe t) read-before)
+             (equal '(:probe t) shifted)
+             (null past-end)
+             (equal '(:probe t)
+                    (annotation-attributes-at
+                     (document-annotations document) inside)))))))
+
 (defun run-document-properties (iterations)
   (setf *properties-run* 0)
   (loop for seed from 1 to iterations
@@ -229,9 +342,19 @@ which run the gap belongs to, so `position=' is not the right predicate.)"
            (check-property 'l9-run-end-and-next-gap-are-one
                            (lambda () (law-l9-run-end-and-next-gap-are-one seed)))
            (check-property 'l11-new-edit-clears-redo
-                           (lambda () (law-l11-new-edit-clears-redo seed))))
+                           (lambda () (law-l11-new-edit-clears-redo seed)))
+           (check-property 'l5-annotation-boundaries
+                           (lambda () (law-l5-annotation-boundaries-and-interior seed)))
+           (check-property 'l6-annotation-shrinks-or-vanishes
+                           (lambda () (law-l6-annotation-shrinks-or-vanishes seed)))
+           (check-property 'l7-fragment-text
+                           (lambda () (law-l7-fragment-text-is-the-slice seed)))
+           (check-property 'l12-position-mapping-round-trip
+                           (lambda () (law-l12-position-mapping-round-trip seed)))
+           (check-property 'l13-nested-annotation-shift
+                           (lambda () (law-l13-nested-annotation-shifts-and-undoes seed))))
   *properties-run*)
 
 (test document-algebra-properties
   (let ((runs (run-document-properties 100)))
-    (is (= runs 800))))
+    (is (= runs 1300))))
