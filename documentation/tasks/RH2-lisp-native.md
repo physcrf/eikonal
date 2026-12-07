@@ -460,7 +460,16 @@
 - 审批表从方法生成；`:allow` 场景与 `approval-required-p` 结果一致。
 - `check-api-only` 仍绿；prod image 锁包后 native 符号不可见。
 
-### RH2.5 test core：套件隔离与可复现（1 周，P1）
+### RH2.5 test core：套件隔离与可复现（1 周，P1；第一片 2026-12-08）
+
+**已落地**：`tools/run-tests-isolated.sh` —— 每个测试系统一个全新 SBCL 镜像跑
+`asdf:test-system`，输出一行 `ISOLATED OK/FAIL`；无参数时从 `.asd` 收集所有
+`/tests` 与 `.tests` 系统。代表性 4 个套件实测全 OK（tools 2237、boot.turn 77、
+agent-loop 2557、terminal-bash 984）。这把「全量镜像里红、单跑绿」的跨套件
+状态问题变成可定位的：单跑红是套件自己的，单跑绿而全量红指向共享状态。
+**未做**：全量隔离 sweep、每 suite 一个 image 的发布探针（RH2.5 其余部分）。
+
+
 
 **目标**：全量套件不再因跨用例状态红/绿漂移；image 就是隔离边界。
 

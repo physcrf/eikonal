@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.5 套件隔离第一片（2026-12-08）**：新增 `tools/run-tests-isolated.sh`，
+  每个测试系统一个全新 SBCL 跑 `asdf:test-system`；4 个代表性套件全 OK
+  （tools 2237 / boot.turn 77 / agent-loop 2557 / terminal-bash 984）。全量隔离
+  sweep 与每 suite 一个 image 的发布探针仍待做。
 - **RH2.2 goal 场景（2026-12-08）**：场景层可挂 goal service 与三个真实 goal
   工具，新增 create/get 两条用例与 `:tool-result-contains` 断言（检查模型看到的
   结果文本）；场景集 24/24，两次一致，全量 118/118。
