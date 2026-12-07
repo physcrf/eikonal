@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 第十四个 system 合并（2026-12-07）**：home-paths 并入
+  workspace-path，系统 171→170；path 测试 125；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第十三个 system 合并（2026-12-07）**：first-prompt-llm 并入
   session-title，系统 172→171；title 测试 93+76；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第十二个 system 合并（2026-12-07）**：session-format core 并入
