@@ -289,7 +289,9 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - `run-turn` 增加 `:max-steps` / `:max-wall-ms`，绑定对应特殊变量；agent loop
   在开下一步前检查，耗尽写 `turn/end :kind :budget`（步数带 `:limit`，墙钟带
   `:limit`/`:elapsed`）。默认 NIL 不设限；单次请求/工具内部不打断。
-- turn 测试 **41 checks** 通过（含导出、默认 NIL 与两种预算 reason）。
+- `turn-metrics`（harness `3e1c3bc`）：读最后一个已收口回合的 `:turn`/
+  `:steps`/`:wall`/`:reason`，`run-turn` 作为第三值返回；只读投影。
+- turn 测试 **44 checks** 通过（含导出、默认 NIL、两种预算 reason、metrics 导出）。
 - 未做：token/cost 预算、统一 deadline、checkpoint/rollback、混沌套件。
 - harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
 
