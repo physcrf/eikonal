@@ -23,9 +23,19 @@
                 #:document-surface-refresh
                 #:document-surface-scroll
                 #:document-editor
+                #:document-surface-table
                 #:document-surface-pane
                 #:register-document-surface-motion-unit
                 #:document-surface-session
+                #:document-surface-copy
+                #:document-surface-line-edge
+                #:document-surface-move-by-paragraph
+                #:document-surface-select-all
+                #:document-surface-set-selection
+                #:document-surface-unit-range
+                #:inline-object-copy-object
+                #:document-surface-caret
+                #:document-surface-layout
                 #:read-minibuffer-line
                 #:document-surface-invalidate-layout
                 #:document-surface-object-editable-p
@@ -58,4 +68,27 @@
    #:%document-surface-table-cell-target
    #:%document-surface-move-table-cell
    #:com-document-editor-next-table-cell
-   #:com-document-editor-previous-table-cell))
+   #:com-document-editor-previous-table-cell
+   #:document-surface-copy-selection-or-node
+   #:com-document-surface-select-all
+   #:com-document-surface-copy-selection-or-node
+   #:com-document-surface-copy
+   #:com-document-surface-line-start
+   #:com-document-surface-line-end
+   #:com-document-surface-forward-paragraph
+   #:com-document-surface-backward-paragraph
+   #:%document-surface-move-left-flat
+   #:%document-surface-move-up
+   #:%document-surface-move-down
+   #:%document-surface-move-right-flat
+   #:%document-surface-move-left
+   #:%document-surface-move-right
+   #:%document-surface-display-row-target-p
+   #:%document-surface-line-continuation-p
+   #:%document-surface-innermost-block
+   #:%document-surface-row-position
+   #:%document-surface-move-block-row
+   #:%display-row-clamped-x
+   #:%display-row-path-position
+   #:%document-surface-move-display-row)
+)

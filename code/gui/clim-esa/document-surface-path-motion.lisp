@@ -241,7 +241,7 @@
          (when (and start end (doc:position< start end))
            (doc:make-document-range start end))))
       (t
-       (let ((previous (%document-surface-move-left document position)))
+       (let ((previous (eikonal.editor.surface:%document-surface-move-left document position)))
          (when previous
            (let ((previous-node
                    (doc:document-node-at-path
@@ -289,7 +289,7 @@
         position
         (doc:make-document-position-path path (1+ offset))))
       (t
-       (let ((next (%document-surface-move-right document position)))
+       (let ((next (eikonal.editor.surface:%document-surface-move-right document position)))
          (when (and next (doc:position< position next))
            (let ((next-node
                    (doc:document-node-at-path

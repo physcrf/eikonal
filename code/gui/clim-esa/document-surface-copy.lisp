@@ -1,5 +1,5 @@
 ;;; 选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun document-surface-copy-selection-or-node (pane)
   "有选区复制选区；没有就复制光标所在的节点（聊天里是整条消息）。"

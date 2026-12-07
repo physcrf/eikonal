@@ -145,24 +145,24 @@
                  com-document-surface-left
                  com-document-surface-right
                  com-document-surface-extend-selection
-                 com-document-surface-line-start
-                 com-document-surface-line-end
+                 eikonal.editor.surface:com-document-surface-line-start
+                 eikonal.editor.surface:com-document-surface-line-end
                  com-motion-word-forward
                  com-motion-word-backward
                  com-motion-word-extend
                  com-motion-mark-word
-                 com-document-surface-forward-paragraph
-                 com-document-surface-backward-paragraph
+                 eikonal.editor.surface:com-document-surface-forward-paragraph
+                 eikonal.editor.surface:com-document-surface-backward-paragraph
                  com-document-surface-scroll-up
                  com-document-surface-scroll-down
                  com-document-surface-page-up
                  com-document-surface-page-down
                  com-document-surface-scroll-top
                  com-document-surface-scroll-bottom
-                 com-document-surface-select-all
+                 eikonal.editor.surface:com-document-surface-select-all
                  com-document-surface-clear-mark
-                 com-document-surface-copy
-                 com-document-surface-copy-selection-or-node
+                 eikonal.editor.surface:com-document-surface-copy
+                 eikonal.editor.surface:com-document-surface-copy-selection-or-node
                  ;; 聊天 surface 的折叠/跟底自己已经重画了那块窗格。
                  com-chat-surface-toggle-fold
                  com-chat-surface-follow

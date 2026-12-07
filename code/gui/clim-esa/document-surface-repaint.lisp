@@ -449,7 +449,7 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
                     (eq affinity :next))
                (values caret nil nil))
               ((eq direction :left)
-               (let ((new (%document-surface-move-left document caret)))
+               (let ((new (eikonal.editor.surface:%document-surface-move-left document caret)))
                  (values new
                          (and layout
                               (nth-value 4
@@ -458,7 +458,7 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
                               :next)
                          nil)))
               (t
-               (values (%document-surface-move-right document caret)
+               (values (eikonal.editor.surface:%document-surface-move-right document caret)
                        nil nil)))))))))
 
 (defun %document-surface-display-line-target (pane direction &key goal-x)
@@ -473,7 +473,7 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
             (offset (doc:document-position-offset caret)))
         (multiple-value-bind (row-index row-offset row-affinity
                               row-position row-x)
-            (%document-surface-move-display-row
+            (eikonal.editor.surface:%document-surface-move-display-row
              pane direction affinity :goal-x stored)
           (if row-index
               (values (or row-position
@@ -483,12 +483,12 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
               (ecase direction
                 (:up
                  (multiple-value-bind (new-index new-offset)
-                     (%document-surface-move-up document index offset)
+                     (eikonal.editor.surface:%document-surface-move-up document index offset)
                    (values (doc:make-document-position new-index new-offset)
                            nil nil)))
                 (:down
                  (multiple-value-bind (new-index new-offset)
-                     (%document-surface-move-down document index offset)
+                     (eikonal.editor.surface:%document-surface-move-down document index offset)
                    (values (doc:make-document-position new-index new-offset)
                            nil nil))))))))))
 

@@ -73,8 +73,8 @@
 (bind-key 'text-editing-table '(#\? :control) 'com-document-editor-redo)
 
 ;; Home/End 在编辑区和输入框里都回到行首/行尾；surface 的滚动留给 C-v / M-v。
-(bind-key 'text-editing-table '(:home) 'com-document-surface-line-start)
-(bind-key 'text-editing-table '(:end) 'com-document-surface-line-end)
+(bind-key 'text-editing-table '(:home) 'eikonal.editor.surface:com-document-surface-line-start)
+(bind-key 'text-editing-table '(:end) 'eikonal.editor.surface:com-document-surface-line-end)
 
 ;; 可打印字符：在 TEXT-EDITING-TABLE 里覆盖只读表的 Space/Backspace/n/p 等。
 (loop for i from 32 to 126
