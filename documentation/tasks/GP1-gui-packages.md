@@ -7,7 +7,7 @@
 > platform-write / platform-runtime / eval-commands-batch / eval-repl /
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
-> object-input/goto（in-package 213→191））。来源：日终评审的架构结论——
+> object-input/goto/pointer/table-navigation（in-package 213→189））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -299,6 +299,19 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   导出 8 个符号；`document-editor-commands` 用
   `eikonal.editor.surface:` 调用三个行内对象入口。
 - `in-package #:eikonal.editor.base` **193 → 191**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第二十一批（2026-12-08，surface 第二批）
+
+- `document-surface-pointer.lisp`（拖拽阈值）与
+  `document-surface-table-navigation.lisp`（表格单元目标与上/下一单元命令）迁入
+  surface；两者无外部调用者，无需改调用点。
+- surface 新增 `document-surface-pane`/`document-editor`、
+  `define-internal-command`、caret/click/mark/refresh/scroll/session 导入；base
+  导出 `document-editor`（命令表）与 `register-document-surface-motion-unit`。
+- 踩坑记录：两次把导出/导入条目加进了**错误的包子句**（eikonal.conditions 的
+  import、或误以为 export 已存在），build 逐个报出；已按 span 精确插入修正。
+- `in-package #:eikonal.editor.base` **191 → 189**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
