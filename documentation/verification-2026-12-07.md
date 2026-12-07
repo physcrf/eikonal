@@ -33,7 +33,8 @@
 ## harness（RH1 切片）
 
 - `HOME=/home/crf ./run-tests.sh`：**selected=164 passed=164 failed=0**
-  - event-name/API/context-service 改动后复跑，结果相同
+  - event-name/API/context-service 改动后复跑两次，结果相同
+  - API 套件单独跑：**60 checks**
 - boot.turn 68 / agent-loop 2542 / native.tools 2235 / host 189 /
   sandbox-local 91 / context-provider 10 / api 17 checks
 - 详见 harness `docs/verification-2026-12-07.md`

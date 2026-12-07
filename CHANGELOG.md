@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1 全量/API 复跑（2026-12-07）**：API 访问器改动后 harness 仍 164/164；
+  API 套件 60 checks。
 - **RH1.2 更多 API 值操作（2026-12-07）**：session/host 访问器迁走；
   GUI native 引用 133→121；API 测试 60 checks。
 - **RH1.2 API 值访问器（2026-12-07）**：API 暴露 agent/session/event/context/
