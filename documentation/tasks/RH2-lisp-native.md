@@ -527,6 +527,12 @@ working-directory 共 **15 个套件**并入各自 owner 的 secondary systems�
 storage-domain → storage），并入 owner 的 secondary systems 后
 `docs/debt.sexp` 报 **test-only-directory-count 0**（56/27/96/72/84，全 0 失败）。
 
+**树的可 diff 投影（2026-12-08）**：`tools/dump-driver-tree.lisp` 把标准驱动的
+`TREE-ROWS`（76 行，含 omitted host/agent 行与原因、mount 顺序）写到
+`docs/driver-tree.sexp`，`--check` 重渲染并逐字节比较；组合变化因此是一个可
+diff 的文件，而不是 1631 行 Lisp 里的散点编辑。注意它是**投影**，不是源：
+`tree.lisp` 改 `.sexp` 的源重构仍未做。
+
 **RH2.6 剩余**：`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、24 个 >800 行
 非测试文件按协议拆分——三项都有 `docs/debt.sexp` 的当前数字。
 
