@@ -1,0 +1,360 @@
+# RH2 · harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源（design）
+
+> 状态：**design**（2026-12-07 登记，未开工）。不改 [roadmap.md](../roadmap.md)。
+> 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺）。本线是
+> [RH1](RH1-harness-replan.md) 的后续，但**不重复 RH1**：RH1 把移植收口、把评测骨架
+> 落地；RH2 只做一件事——把已经存在的 Lisp 原语接成**可证伪的回合**与**可再生成的事实源**。
+> 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
+> `code/chat/harness/` 的 API 适配与 `dev/probes/` 的 API 检查。队列与窗口规则见
+> [README.md](README.md)。
+
+**一句话**：不要为 Lisp 而 Lisp；只在三处用它——**condition/restart 做回合恢复、
+宏做场景定义、image/ASDF/内省做事实源**。其余保持现状。
+
+## 0. 前提与边界
+
+- **不是重写**：`native/tools/src/recovery.lisp` 的 restart、`boot/turn` 的 `run-turn`、
+  `api/`、`eval/` 都是起点；RH2 只接线、补场景、换事实源。
+- **不新增门禁**：所有探针仍按 [../no-gates.md](../no-gates.md)。只有 RH2.2 的
+  20 条确定性场景作为**发布前探针**，不是每次提交的门槛。
+- **不用 MOP 改类、不建第二套容器、不为减行加宏、不包 value type、不追跨实现/跨 OS**。
+- **流式、新工具、新 provider 不在本线**；流式只在 §6 记一行未来入口。
+
+### 0.1 Lisp 特性使用清单（只列买得到东西的）
+
+| 特性 | 用在哪 | 买什么 |
+| :--- | :--- | :--- |
+| `handler-bind` / `restart-case` / `invoke-debugger` | RH2.1 | 重试/继续/中止/回滚在端到端可用；dev 能进 debugger |
+| `unwind-protect` | RH2.1 | 工具/回合清理与回滚不被失败打断 |
+| 宏（只出现在定义面） | RH2.2 | `define-scenario` 把场景写成可执行代码 |
+| `flet` / `labels` / `handler-bind` | RH2.2 | 假工具、故障注入、取消，不 mock `run-turn` |
+| `save-lisp-and-die` / `--core` | RH2.5 | 每个 suite 一个新 image；套件隔离 |
+| ASDF / `sb-introspect` / `sb-mop` / `documentation` | RH2.3 | 系统数、API、审批表、能力表从 image 生成 |
+| 包 / 包锁 / `ftype` / `defgeneric` / `defmethod` | RH2.4 | API 收窄、编译期检查、审批/安全语义 |
+| `sb-cover` / `sb-sprof` | RH2.3 / RH2.6 | 死 handler 与热点的证据 |
+| 数据即代码（`.sexp` + `read`） | RH2.2 / RH2.6 | 场景、树、fixture 可读可 diff |
+| `dynamic-extent` / `inline` | RH2.6 | 只在 profile 指出的热路径加 |
+
+**不用的**：不用 MOP 在运行期改类；不为减行加宏；不把简单函数改成宏；不包
+`session-id` 等 value type；不追跨实现/跨 OS 的 shim。
+
+选择标准不是“这是 Lisp 项目所以用 Lisp”，而是“哪个更接近事实源、重复更少、
+更容易被证伪”。例如 RH2.3 用 ASDF 而不是 Python 正则，是因为 ASDF 知道真实的
+系统/组件图；如果某处 shell/Python 更简单，就保留。
+
+## 1. 现状与证据（2026-12-07）
+
+### 1.1 已经有的 Lisp 原语
+
+| 原语 | 位置 | 现状 |
+| :--- | :--- | :--- |
+| 工具失败/审批拒绝的 condition + restart | `native/tools/src/recovery.lisp`（`tool-call-failed`、`retry-tool-call`、`continue-tool-call`、`abort-tool-call`、`retry-approval`、`deny-approval`） | **写对了**：`signal` 不是 `error`；无 handler 时退回 canonical error result |
+| 工具默认恢复策略 | `retry-declared-tool-failure`（同文件） | 只对 `:retryable` 的工具生效；**turn 级没有安装策略** |
+| 回合入口 | `boot/turn/src/turn.lisp` 的 `run-turn` | 只有 budget/checkpoint；**没有 `handler-bind`** |
+| 服务/工具定义面 | `native/service/src/service.lisp`、`native/tools/src/tool.lisp` | `define-service` / `define-tool` 生成 CLOS 类与生命周期 |
+| image | `tools/build-image.sh`、`boot/delivery` | prod/dev image 已有；dev 带 Slynk |
+| 内省基础 | `docs/capabilities.sexp`、`tools/export-capabilities.lisp` | 只有一个导出器；计数与文档仍是手写 |
+
+### 1.2 还没接上的三处
+
+1. **turn 级恢复**：restart 存在，但 `run-turn` 不安装 `handler-bind`，所以端到端回合里
+   “重试/继续/中止”基本不可用。评测里的 `CANCEL-MID-TOOL`、`RESUME-AFTER-CRASH`、
+   `ERROR-PROVIDER-500` 失败，首先是这个缺口，不是模型不聪明。
+2. **可证伪的场景**：`eval/` 的 40 条真实录制得到 `6 PASS / 31 FAIL / 3 SKIP`
+   （`eval/replay.lisp` 实跑）。但这个数字不是 harness 分数：
+   - `:allow` 只被 `run-tasks.lisp` 打印，`run-real.lisp` 对所有任务用同一个
+     `workspace-write` 配置，从不执行动作空间；`DENY-WRITE-READONLY` 必然 FAIL。
+   - 没有注入审批、取消、崩溃、provider 故障、模式切换；约一半任务的触发条件从未发生。
+   - 断言是“事件存在”不是“语义成立”：`no-half-turn` 只查 `turn/status :complete`，
+     `system-message-preserved` 只查存在 `SYSTEM/MESSAGE`，`history-ids-stable` 也只查
+     complete。`RESUME-AFTER-CRASH` 的 PASS 很可能只是回合正常完成；
+     `TRIM-PRESERVE-SYSTEM` 的 PASS→FAIL 是断言噪声，不是压缩保真回归。
+   - 本机 bwrap 无法创建 namespace；bash 工具 fail closed，却被计成任务 FAIL。
+3. **事实源**：`stats.py` 把 42 个 `.tests` 系统算进 source，打印 **120**；真实是
+   **78 个源系统 / 113 个测试系统**。README 仍写 127 个原生模块、166 个 `/tests`；
+   `docs/README.md` 仍写 184 个源系统；`approval-policy.md` 说 workspace-write 下
+   “写/执行前问”，代码只在**请求更宽沙箱模式**时才走审批。文档是第二套代码，已经漂移。
+
+### 1.3 可复现性
+
+- 2026-12-07 22:23 的 `ci-tests.log`：agent-loop 2541/2542，随后 native.tools
+  编译中止，**没有 TESTS-SUMMARY**。
+- 同日复跑：单跑 agent-loop 2542/2542、单跑 native.tools 2235/2235、
+  全量 **113/113 绿**。
+- 同一套代码红/绿两种结果，说明存在跨用例共享状态或顺序依赖；全量结束时还有
+  `Didn't run anything...huh?` 的空套件。对“全量是唯一证据”的项目，这比红更危险。
+
+## 2. 目标与非目标
+
+### 目标（6 周）
+
+1. 一个失败的工具/回合，能在**不重启、不重跑**的情况下被策略或人恢复；dev image
+   里能进 debugger，看到 restart 并继续。
+2. 20 条**确定性场景**覆盖“允许/拒绝/审批/取消/恢复/故障”，不联网、`< 60s`、
+   连续两次结果一致；真实模型评测降级为 field test，不再当基线。
+3. 系统数、测试数、API、审批表、能力表从 **image/ASDF/内省**生成；README 不再手写
+   会漂移的数字。
+4. API 真正收窄到 7 个入口 + 值访问器；编译器能检查调用；审批/安全语义由泛型方法
+   表达，文档从方法生成。
+5. 全量套件可复现；41 个 test-only 目录、1631 行的树、v0 codec 有明确去留。
+
+### 非目标
+
+- 不新增业务工具、不新增 provider、不做流式（见 §6）。
+- 不把 harness 变成“Lisp 技巧展示”：宏只出现在定义面，MOP 只读不改。
+- 不设覆盖率/检查条数目标；`sb-cover`/`sb-sprof` 是证据，不是门禁。
+
+## 3. 设计
+
+### RH2.0 定标与口径（0.5 周，P0）
+
+**目标**：把“什么算证据”定下来，避免 RH2 又变成同源循环。
+
+**产出**：
+
+- 本文定稿；不再另写 harness 侧摘要，避免两处漂移。
+- 冻结基线：记录当前 `run-tests.sh` 结果、`eval/replay.lisp` 的 6/31/3、
+  `stats.py` 的 120、README 的 127/166。数字写进本文 §1，不再写进 README。
+- 三条决定：①Lisp 只用在恢复/场景/事实源；②场景 DSL 的边界（只替换外部世界，
+  不 mock `run-turn`）；③test core 的启动成本实测（见 RH2.5）。
+
+**验收**：本文 §1 的每条数字都能用一条命令复跑；评审者能指出哪条是“声称”哪条是“实测”。
+
+### RH2.1 回合恢复策略 + 交互式 debugger（1 周，P0）
+
+**目标**：把已有的 restart 接到 `run-turn`，让“重试/继续/中止/回滚”成为产品行为。
+
+**改动**：
+
+- 新文件 `eikonal.harness/native/tools/src/recovery-policy.lisp`（或并入
+  `recovery.lisp`）：`recovery-policy` 类、`define-recovery-policy` 宏、
+  `decide-tool-recovery` / `decide-approval-recovery` 泛型。
+- `boot/turn/src/turn.lisp`：`run-turn` 接受 `:recovery-policy`；用
+  `with-turn-recovery` 包住 `agent-followup`；新增 `with-turn-transaction`
+  （`turn/checkpoint` + `rollback-turn` restart）。
+- `native/tools/src/index.lisp`、`native/tools/src/execution-pipeline.lisp`：导出策略
+  入口；审批拒绝处确保 restart 在动态范围内。
+- `boot/delivery/src/*`：`DSH_DEBUG=debugger` 时 `invoke-debugger`；dev image 默认
+  `:interactive`，prod 默认 `:fail-fast`。
+- 测试：`native/tools/tests/recovery-policy.lisp`（或现有 suite 追加）+ 3 条场景。
+
+**Lisp 特性**：`handler-bind`（保留 restart 可见）、`restart-case`、`invoke-debugger`、
+`unwind-protect`。`sb-sys:with-deadline` 只做外层保险，先测阻塞 I/O，不替代现有
+协作式 signal。
+
+**验收**：
+
+- 三档策略：`:fail-fast`（默认行为不变）、`:retry-transient`（transport/timeout
+  最多 2 次）、`:interactive`（dev 进 debugger）。
+- 3 条端到端用例：transient 工具错误重试一次成功；approval `:unavailable` 时策略
+  转问用户；崩溃后 rollback/restart 不留半个回合。
+- SLYNK attach 后 `(retry-tool-call)` / `(continue-tool-call value)` /
+  `(abort-tool-call)` 在 REPL 可用；提供一段 transcript 作为证据。
+- 现有 agent-loop 2542 checks 不回归。
+
+### RH2.2 `define-scenario`：确定性场景评测（1–2 周，P0）
+
+**目标**：用**可执行的场景**替代 prompt 碰运气；真实模型评测降级为 field test。
+
+**改动**：
+
+- 新系统 `eikonal.harness.test-support.scenario`（或 `util/test-support` 扩展）：
+  `define-scenario` 宏、scripted `llm-adapter`、fake clock、临时 workspace、
+  approval responder、fault injection、事件序列断言。
+- `eikonal.harness/eval/scenario.lisp`、`eval/scenarios/*.sexp`；
+  `eval/run-real.lisp` 保留为 field test，不再产出发布基线。
+- `eval/README.md` 改写：6/31/3 降级为“历史 field test”，不写进 README 顶部。
+- 任务清单：从 40 条里抽 20 条可确定性复现的；覆盖 read/write、deny、approval、
+  cancel、resume、provider-500、timeout、malformed-json、compaction、subagent、
+  budget、goal。每条带能力标签（`:requires-bwrap` / `:requires-approval` /
+  `:requires-editor-context`）。
+
+**Lisp 特性**：宏（定义面）、`flet`/`labels`（假工具）、`handler-bind`（故障注入）、
+`restart-case`（取消）、`equal`（事件序列）、数据即代码（`.sexp` 场景）。
+
+**验收**：
+
+- 20 条场景、无网络、`< 60s`、连续两次结果一致。
+- `:allow` 真正执行：只读动作空间下写被拒，断言 `FS_SANDBOX_DENIED` 与文件未变。
+- 断言写到工具参数、结果 code、文件内容、turn 状态；不允许“事件存在”式空洞断言。
+- bwrap 不可用时 SKIP 并记录，不计 FAIL。
+- `eval/replay.lisp` 不再作为发布基线；README 顶部不再出现 `6/40`。
+
+### RH2.3 image / ASDF / 内省生成事实源（1–2 周，P1）
+
+**目标**：系统数、测试数、API、审批表、能力表从运行中的 image 生成，而不是 Python
+正则 + 手写 Markdown。
+
+**改动**：
+
+- 新 `eikonal.harness/tools/report.lisp`：`asdf:registered-systems`、
+  `asdf:system-depends-on`、`asdf:component-pathname`，输出 source/test 计数。
+- 新 `eikonal.harness/tools/reference.lisp`：`do-external-symbols`、
+  `sb-introspect:function-lambda-list`、`sb-mop:class-slots`、`documentation`，
+  生成 `docs/reference/*.md`、`docs/capabilities.sexp`、API 表、配置 schema。
+- 新 `eikonal.harness/tools/check-reference.lisp`：重新生成并 diff；README 的数字
+  改为生成块。审批表不在本切片生成：它依赖 RH2.4 的 `decide-approval` 方法，
+  由 RH2.4 落地。
+- 退役/降级 `tools/stats.py`、`tools/usage-report.py`、`tools/audit-native.py`：
+  文本扫描只保留行数与格式；系统/组件/导出的事实交给 ASDF/内省。
+- `sb-cover` + `sb-sprof`：场景覆盖报告与回合 profile；报告进 `docs/`，不设阈值。
+
+**Lisp 特性**：ASDF 内省、`sb-introspect`、`sb-mop`、`documentation`、
+`do-external-symbols`。
+
+**验收**：
+
+- `report.lisp` 打印与 ASDF 一致的真实计数（当前 **78 source / 113 tests**），
+  数字不写死；`stats.py` 的 120 不再被引用。
+- `docs/reference` 重新生成后 diff 为空；新加一个 system 后文档自动更新。
+- README 不再命中 `127` / `166` / `184`；`approval-policy.md` 的“写/执行前问”
+  在 RH2.4 后由代码方法生成，或改成实现事实。
+- 覆盖报告能指出至少一条从未执行的 recovery handler；profile 能指出一个热点。
+
+### RH2.4 API 收窄 + 审批/安全泛型（1 周，P1）
+
+**目标**：7 个入口 + 值访问器；编译器能检查；审批/安全语义是对象/泛型，不是字符串。
+
+**改动**：
+
+- `eikonal.harness/api/src/index.lisp`：7 个入口写显式 `&key`；`declaim (ftype ...)`；
+  值访问器移到 `eikonal.harness.api.values`（或加 `:internal` 标记）。
+- `eikonal.harness/api/src/package.lisp` / `eikonal.harness.api.asd`：导出表 = 7 +
+  明确的值访问器；新增导出必须改测试。
+- prod image：`sb-ext:lock-package` 原生包；测试用白盒时解锁。
+- `native/tools/src/tool.lisp`：`tool-safety` 读者/泛型；`native/user-approval/src/index.lisp`
+  与 `native/tool-bundle/src/tool-fs-sandbox.lisp`：`approval-required-p` /
+  `tool-allowed-p` 泛型；普通写是否审批由策略决定，不再由文档默认。
+- `eikonal.harness/docs/approval-policy.md`：预设表从 `decide-approval` 的方法生成；
+  文档不再手写与代码相反的安全承诺。
+- `eikonal/code/chat/harness/*`：只改 API 调用；`dev/probes/check-api-only.py`
+  继续用，但加一条编译期/包锁检查。
+
+**Lisp 特性**：包与包锁、`ftype`、`defgeneric`/`defmethod`、`:documentation`。
+
+**验收**：
+
+- API 导出集合等于预期；新增导出会让测试红。
+- 编辑器只用 API 时编译无警告；`run-turn` 的 `ftype` 能抓到错误关键字。
+- 审批表从方法生成；`:allow` 场景与 `approval-required-p` 结果一致。
+- `check-api-only` 仍绿；prod image 锁包后 native 符号不可见。
+
+### RH2.5 test core：套件隔离与可复现（1 周，P1）
+
+**目标**：全量套件不再因跨用例状态红/绿漂移；image 就是隔离边界。
+
+**改动**：
+
+- 新 `eikonal.harness/tools/build-test-core.sh` / `tools/test-core.lisp`：加载全部
+  `/tests` 系统后 `save-lisp-and-die` 一个 `test.core`。
+- `run-tests.sh`：每个 suite 用 `sbcl --core test.core --eval '(asdf:test-system ...)'`
+  起**新进程**（先按 suite 分组，测启动成本；>3 分钟再按依赖组合并）。
+- `tools/ci-test.sh`：保持现有 wire/bench/image 步骤；全量部分改走 test core。
+- 清掉空套件（`Didn't run anything`），让 `selected=passed` 有实际断言。
+
+**Lisp 特性**：`save-lisp-and-die` / `--core`、一个 image 一个命名空间。
+
+**验收**：
+
+- 连续两次全量 **113/113**，逐 suite 结果一致；不再出现 22:23 式的红/中止。
+- 22:23 的 agent-loop “session already exists” 能定位到共享状态并修掉，或明确记录。
+- 没有空套件；`ci-test.sh` 的 wire/bench/image 步骤不变。
+
+### RH2.6 清理、覆盖与 profile（1–2 周，P2）
+
+**目标**：把 41 个 test-only 目录、1631 行的树、v0 codec 和 24 个 >800 行文件变成
+可数的债务，而不是“读者要同时装下多少张地图”。
+
+**改动**：
+
+- 41 个只剩 `tests/` 的 `native/*/`：合并回所属 system，或改名；`eikonal.harness.asd`
+  伞表同步。
+- `boot/standard-driver/src/tree.lisp`：树改为 `.sexp` 数据文件（构建时 `read`，
+  `*read-eval* nil`），或按域拆成多个 `defparameter`。
+- `session/session-format-v3-to-v4`：若无 v3 会话，移出 prod 伞，按需加载。
+- 24 个 >800 行文件按协议拆；不按行数拆。
+- `sb-cover` / `sb-sprof` 报告；`dynamic-extent` / `inline` 只在 profile 指出的
+  热路径加。
+
+**Lisp 特性**：数据即代码（`.sexp`）、`read`、`sb-cover`、`sb-sprof`、
+`dynamic-extent`。
+
+**验收**：
+
+- `native/*` 目录数与源系统数一致（不再有 41 个 test-only）；树可 diff、可局部改。
+- 源系统数下降，image 启动/体积预算不回归。
+- 覆盖报告列出死 handler；profile 至少优化一个热点，bench 不回归 >10%。
+
+## 4. 窗口拆分与依赖
+
+| 切片 | 依赖 | 可并行 | 主要拥有文件 |
+| :--- | :--- | :--- | :--- |
+| RH2.0 定标 | 无 | 是 | 本文、`docs/README.md` 入口 |
+| RH2.1 回合恢复 | RH2.0 | 与 RH2.3/2.5 并行 | `native/tools/src/recovery*.lisp`、`boot/turn/src/turn.lisp`、`boot/delivery/src/*` |
+| RH2.2 场景 | RH2.1（策略） | 与 RH2.3 并行 | `test-support/scenario/*`、`eval/scenario.lisp`、`eval/scenarios/*` |
+| RH2.3 事实源 | RH2.0 | 是 | `tools/report.lisp`、`tools/reference.lisp`、`docs/reference/*`、`README.md` |
+| RH2.4 API/审批 | RH2.1、RH2.3 | 否 | `api/*`、`native/tools/src/tool.lisp`、`native/user-approval/*`、`docs/approval-policy.md`、`eikonal/code/chat/harness/*` |
+| RH2.5 test core | RH2.0 | 是 | `run-tests.sh`、`tools/run-tests.lisp`、`tools/build-test-core.sh` |
+| RH2.6 清理 | RH2.3（计数） | 部分 | `native/*/tests`、`boot/standard-driver/src/tree*`、`session-format-v3-to-v4/*` |
+
+**开窗顺序建议**：RH2.0 → RH2.1 + RH2.3 + RH2.5（三窗并行）→ RH2.2 → RH2.4 → RH2.6。
+同一时间只开一个改 `run-turn`/`recovery` 的窗口；`api` 与 `eikonal/code/chat/harness`
+只让 RH2.4 动。
+
+### 4.1 拥有文件（开窗时按切片补，不要一次全占）
+
+- **RH2.0**：本文；`eikonal.harness/docs/README.md`（只加入口）；
+  `eikonal.harness/docs/rh2-lisp-native.md`（可选一页摘要，不复制切片表）。
+- **RH2.1**：`native/tools/src/recovery.lisp`、新建 `native/tools/src/recovery-policy.lisp`、
+  `native/tools/src/index.lisp`、`native/tools/src/execution-pipeline.lisp`、
+  `boot/turn/src/turn.lisp`、`native/agent-loop/src/agent.lisp`（只动错误边界）、
+  `boot/delivery/src/*`（debug policy）、`native/tools/tests/*`、
+  `test-support` 的 fault-injection kit（沿用现有 `test-support/all/src`，
+  或新建 `test-support/fault-injection/*`）。
+- **RH2.2**：新建 `test-support/scenario/*`、`eikonal.harness/eval/scenario.lisp`、
+  `eval/scenarios/*`、`eval/README.md`；`eikonal.harness.asd` 只加 test-support 系统；
+  `eval/tasks.sexp` 只加能力标签；`eval/run-real.lisp` 只降级、不改协议。
+- **RH2.3**：新建 `tools/report.lisp`、`tools/reference.lisp`、`tools/check-reference.lisp`；
+  生成 `docs/reference/*`、`docs/usage.tsv`、`docs/capabilities.sexp`；
+  `README.md`、`docs/README.md` 只改生成块；`tools/stats.py` / `tools/usage-report.py` /
+  `tools/audit-native.py` 降级为行数/格式用途。
+- **RH2.4**：`api/src/index.lisp`、`api/src/package.lisp`、`api/eikonal.harness.api.asd`；
+  `native/tools/src/tool.lisp`、`native/user-approval/src/index.lisp`、
+  `native/tool-bundle/src/tool-fs-sandbox.lisp`、`native/tool-bundle/src/tool-bash-index.lisp`；
+  `docs/approval-policy.md`；`eikonal/code/chat/harness/*`、`eikonal/dev/probes/check-api-only.py`。
+- **RH2.5**：`run-tests.sh`、`tools/run-tests.lisp`、`tools/ci-test.sh`；
+  新建 `tools/build-test-core.sh`、`tools/test-core.lisp`。
+- **RH2.6**：`native/*/tests`（41 个 test-only 目录）、`boot/standard-driver/src/tree.lisp`
+  与新建 `tree.sexp`、`session/session-format-v3-to-v4/*`、`eikonal.harness.asd`、
+  `eikonal.harness.host.asd`、`tools/generate-umbrellas.py`、24 个 >800 行热点。
+
+**不要碰**：`native/llm-deepseek` 的 wire 行为（流式另立一线）；`docs/history/`（只读）；
+`eikonal` 的 GUI 文件（`code/chat/harness` 与 `dev/probes/check-api-only.py` 除外）；
+`eikonal.clim`；`roadmap.md`。
+
+**跨仓**：harness 改动在 `eikonal.harness`；eikonal 侧只动 `code/chat/harness/`，
+提交分开，pin 规则沿用 [V3](V-review-followup.md)。任务写完不 `git add -A`。
+
+## 5. 总体验收（6 周，三窗并行）
+
+- 20 条确定性场景、无网络、`< 60s`、两次一致；真实模型评测不再产出发布基线。
+- 3 条恢复用例端到端通过；dev image 的 debugger/restart transcript 留档。
+- `report.lisp` 给出与 ASDF 一致的真实计数（当前 **78 source / 113 tests**）；
+  README/reference/审批表由生成器维护，`127` / `166` / `184` 不再出现。
+- API 导出 = 7 入口 + 值访问器；`ftype` + 包锁；审批/安全由泛型方法表达。
+- 全量 **113/113** 连续两次一致；无空套件、无 22:23 式漂移。
+- 41 个 test-only 目录清零；树改为数据；v0 codec 去留明确；源系统数下降。
+- 以上都是探针证据；不新增门禁，不以“make test 绿”替代真实使用。
+
+## 6. 不做
+
+- **流式**：明确不在 RH2；回合事务与场景稳定后另开一线（`native/llm-deepseek`
+  的 chunk 回调 + UI 增量，单独立项）。
+- 新工具、新 provider、跨 Lisp 实现、跨 OS、上游 wire 兼容。
+- 用 MOP 在运行期改插件类；用宏压缩行数；把 `session-id` 等 value type 包成 struct。
+- 把 RH2.2 的场景扩成“第二套 agent loop”；场景只能替换外部世界，不能 mock
+  `run-turn` 本身。
+
+## 7. 结果
+
+（未开工；完成后在这里写改了哪些文件、跑过哪些命令、数字与遗留。）
