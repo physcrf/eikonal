@@ -9,7 +9,7 @@
 ;;; Everything here is read-mostly.  COMPILE-FILE may load the fasl when the
 ;;; caller asks for it; introspection never evaluates the user's forms except
 ;;; MACROEXPAND (which only expands, it does not run the expansion).
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (require :sb-introspect)
 

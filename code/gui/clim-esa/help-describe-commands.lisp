@@ -210,6 +210,6 @@
 (define-user-command (apropos-command :from com-apropos-command :name "Apropos commands" :command-table global-table) ()
   "用户入口：按正则/子串找命令（C-h a）。")
 
-(define-user-command (apropos-symbols :from com-apropos :name "Apropos" :command-table global-table) ()
+(define-user-command (eikonal.editor.platform:apropos-symbols :from com-apropos :name "Apropos" :command-table global-table) ()
   "用户入口：按正则/子串找所有符号。")
 

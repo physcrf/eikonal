@@ -29,6 +29,8 @@
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
                 #:eval-form
                 #:eval-string
+                #:buffer-file
+                #:open-path
                 #:execute-command
                 #:refresh-document-panes
                 #:frame-main-surface-pane
@@ -427,5 +429,58 @@
    #:com-editor-bridge-read
    #:editor-call-command-in-frame
    #:editor-edit-in-frame
+   #:%definition-name
+   #:%line-at-offset
+   #:scan-source-definitions
+   #:%compile-state-directory
+   #:eval-compile-file
+   #:resolve-symbol
+   #:symbol-kind
+   #:symbol-documentation
+   #:lisp-describe-symbol
+   #:apropos-symbols
+   #:macroexpand-source
+   #:find-definition-source
+   #:disassemble-symbol
+   #:%source-error
+   #:%source-designator-path
+   #:%source-file-text
+   #:%source-text-stamp
+   #:%source-resolve
+   #:%source-current-text
+   #:%source-index
+   #:%source-find-form
+   #:%source-lines
+   #:%source-diff
+   #:lisp-source-outline
+   #:lisp-source-form
+   #:%source-read-one-form
+   #:%source-apply-replace
+   #:%package-checkpoint-dir
+   #:%package-checkpoint-absent-marker
+   #:record-package-checkpoint
+   #:%restore-package-checkpoint
+   #:*source-checkpoint-generation*
+   #:*source-checkpoint-armed-p*
+   #:*source-checkpoint-limit*
+   #:*source-checkpoint-directory-name*
+   #:%source-checkpoint-root
+   #:%source-checkpoint-dir
+   #:begin-source-checkpoint-turn
+   #:end-source-checkpoint-turn
+   #:%source-checkpoint-key
+   #:record-source-checkpoint
+   #:%source-checkpoint-read
+   #:%refresh-reverted-buffers
+   #:%revert-last-turn
+   #:%source-save-and-load
+   #:lisp-source-replace-form
+   #:lisp-source-write-file
+   #:%agent-compile-file
+   #:+read-file-max-bytes+
+   #:%resolve-directory-root
+   #:%resolve-file-path
+   #:%read-file-allowed-p
+   #:%screenshot-path-allowed-p
 )
 )
