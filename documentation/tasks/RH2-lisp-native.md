@@ -527,6 +527,14 @@ working-directory 共 **15 个套件**并入各自 owner 的 secondary systems�
 storage-domain → storage），并入 owner 的 secondary systems 后
 `docs/debt.sexp` 报 **test-only-directory-count 0**（56/27/96/72/84，全 0 失败）。
 
+**树拆分（2026-12-08）**：1631 行的 `tree.lisp` 已拆成三个源文件：
+`tree.lisp`（90 行，row/group/persona 助手 + 拆分说明）、`tree-host.lisp`
+（463 行，host face）、`tree-agent.lisp`（1080 行，agent face + hosted rules）；
+ASDF 顺序 tree → tree-host → tree-agent。语义不变：`driver-tree.sexp` 仍逐字节
+`DRIVER-TREE-OK`（76 行），standard-driver 套件 153/0，共享 image 118/118。
+债务：`tree.lisp` **1631 → 90 行**；`tree-agent.lisp` 加入 >800 行清单，所以该
+计数仍为 24。
+
 **树的可 diff 投影（2026-12-08）**：`tools/dump-driver-tree.lisp` 把标准驱动的
 `TREE-ROWS`（76 行，含 omitted host/agent 行与原因、mount 顺序）写到
 `docs/driver-tree.sexp`，`--check` 重渲染并逐字节比较；组合变化因此是一个可

@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **RH2.6 树拆分（2026-12-08）**：`tree.lisp` 1631 → 90 行，host/agent 分别拆到
+  `tree-host.lisp`（463）与 `tree-agent.lisp`（1080）；投影 `DRIVER-TREE-OK` 不变，
+  standard-driver 153/0、共享 image 118/118。
 - **RH2.6 树投影（2026-12-08）**：`tools/dump-driver-tree.lisp` 生成
   `docs/driver-tree.sexp`（76 行 + omitted 行原因，`--check` 逐字节比较），组合
   变化成为可 diff 的投影；`tree.lisp`→`.sexp` 的源重构仍未做。
