@@ -145,10 +145,45 @@ untouched."
       (write-document-to-stream buffer stream)
       (write-buffer-to-stream buffer stream)))
 
+(defvar *force-save* nil
+  "Dynamically true while SAVE-ANYWAY re-runs a save past a conflict.")
+
+(defun %check-save-conflict (document path)
+  "Signal the right conflict condition before DOCUMENT writes PATH.
+
+A path this buffer never saved but which already exists is SAVE-CONFLICT (a save
+as over someone else's file); a path this buffer saved whose disk time moved is
+BUFFER-STALE-ERROR (the file changed underneath us)."
+  (let ((saved (buffer-file-write-time document))
+        (disk (and (probe-file path) (file-write-date path))))
+    (when (and (not *force-save*) disk)
+      (cond ((null saved)
+             (error 'eikonal.buffer:save-conflict
+                    :path path :buffer document :disk-time disk))
+            ((/= disk saved)
+             (error 'eikonal.buffer:buffer-stale-error
+                    :buffer document :file path :disk-time disk))))))
+
+(defun call-with-save-restarts (document thunk)
+  "Run THUNK (a save) with the two recovery restarts a save conflict offers.
+
+`SAVE-ANYWAY' retries the save while ignoring the disk change (the buffer's
+changes are kept and overwrite the file).  `RELOAD-FROM-DISK' answers
+:RELOAD-FROM-DISK without touching the buffer: re-reading is the command layer's
+action, because it owns the view/cursor that must survive the reload."
+  (restart-case (funcall thunk)
+    (save-anyway ()
+      :report "忽略磁盘变化，仍然写入缓冲区内容"
+      (let ((*force-save* t)) (funcall thunk)))
+    (reload-from-disk ()
+      :report "放弃缓冲区改动并从磁盘重新读取"
+      :reload-from-disk)))
+
 (defmethod document-save ((document buffer) &optional path)
   (let ((path (pathname (or path (buffer-filepath document)))))
     (unless path
       (error "这个缓冲区没有保存路径。"))
+    (%check-save-conflict document path)
     (run-hook-for-buffer before-save-hook document document path)
     (call-with-atomic-output-file
      path

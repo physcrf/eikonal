@@ -58,7 +58,11 @@
    #:document-modified-p
    #:document-read-only
    #:document-save
-   #:document-saveable-p
+   #:call-with-save-restarts
+   #:*force-save*
+   #:document-save
+   #:call-with-save-restarts
+   #:*force-save*able-p
    #:file-format-for-path
    #:load-document
    #:load-document-from-stream
@@ -109,10 +113,18 @@
    #:document-too-large-p
    #:tree-document-open-size-limit
    #:ensure-document-open-size
-   #:document-save-conflict
-   #:document-save-conflict-path
-   #:document-save-conflict-saved-write-date
-   #:document-save-conflict-disk-write-date
+   #:document-save
+   #:call-with-save-restarts
+   #:*force-save*-conflict
+   #:document-save
+   #:call-with-save-restarts
+   #:*force-save*-conflict-path
+   #:document-save
+   #:call-with-save-restarts
+   #:*force-save*-conflict-saved-write-date
+   #:document-save
+   #:call-with-save-restarts
+   #:*force-save*-conflict-disk-write-date
    #:tree-document-external-change-p
    #:tree-document-saved-file-write-date
    #:tree-document-saved-file-size

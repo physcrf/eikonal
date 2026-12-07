@@ -67,10 +67,56 @@
   "Dynamically true while a controlled writer (the chat transcript mirror) edits a
 read-only buffer.")
 
+;;; ---------------------------------------------------------------------------
+;;; ER2.2: buffer conditions a caller can dispatch on
+;;; ---------------------------------------------------------------------------
+
+(define-condition buffer-read-only-error (eikonal.conditions:eikonal.error)
+  ((buffer :initarg :buffer :reader buffer-read-only-error-buffer)
+   (operation :initarg :operation :initform nil
+              :reader buffer-read-only-error-operation))
+  (:report
+   (lambda (condition stream)
+     (format stream "缓冲区是只读的：~a（操作 ~a）"
+             (buffer-read-only-error-buffer condition)
+             (buffer-read-only-error-operation condition))))
+  (:documentation
+   "A write to a read-only buffer.  The operation field names what was attempted;
+a command layer may offer `continue' (skip this object) from it."))
+
+(define-condition buffer-stale-error (eikonal.conditions:eikonal.error)
+  ((buffer :initarg :buffer :reader buffer-stale-error-buffer)
+   (file :initarg :file :initform nil :reader buffer-stale-error-file)
+   (disk-time :initarg :disk-time :initform nil
+              :reader buffer-stale-error-disk-time))
+  (:report
+   (lambda (condition stream)
+     (format stream "磁盘上的 ~a 比缓冲区新（磁盘时间 ~a）。"
+             (or (buffer-stale-error-file condition) "文件")
+             (or (buffer-stale-error-disk-time condition) "?"))))
+  (:documentation
+   "The file changed on disk since this buffer read or saved it.  A command layer
+offers `save-anyway' (overwrite) and `reload-from-disk' (discard and re-read)."))
+
+(define-condition save-conflict (eikonal.conditions:eikonal.error)
+  ((path :initarg :path :reader save-conflict-path)
+   (buffer :initarg :buffer :initform nil :reader save-conflict-buffer)
+   (disk-time :initarg :disk-time :initform nil :reader save-conflict-disk-time))
+  (:report
+   (lambda (condition stream)
+     (format stream "保存冲突：~a 在保存前被外部修改（磁盘时间 ~a）。"
+             (save-conflict-path condition)
+             (or (save-conflict-disk-time condition) "?"))))
+  (:documentation
+   "A save found the destination modified after this buffer last wrote it.
+SAVE-ANYWAY writes anyway; RELOAD-FROM-DISK returns the reload directive to the
+command layer."))
+
 (defun check-buffer-writable (buffer)
   "Signal an error unless BUFFER is writable or the caller holds the override."
   (when (and (buffer-read-only-p buffer) (not *allow-read-only-edit*))
-    (error "缓冲区是只读的：~a" buffer))
+    (error 'buffer-read-only-error :buffer buffer
+                                  :operation 'check-buffer-writable))
   buffer)
 
 (defmethod edit:perform ((target buffer) (operation t) &rest arguments)

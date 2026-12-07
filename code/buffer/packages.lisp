@@ -20,6 +20,17 @@
    #:buffer-file-saved-p
    #:buffer-change-generation
    #:buffer-read-only-p
+   #:buffer-read-only-error
+   #:buffer-read-only-error-buffer
+   #:buffer-read-only-error-operation
+   #:buffer-stale-error
+   #:buffer-stale-error-buffer
+   #:buffer-stale-error-file
+   #:buffer-stale-error-disk-time
+   #:save-conflict
+   #:save-conflict-path
+   #:save-conflict-buffer
+   #:save-conflict-disk-time
    #:buffer-lazy-layout-p
    #:buffer-properties
    #:buffer-local-value
