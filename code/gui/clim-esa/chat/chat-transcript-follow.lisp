@@ -4,7 +4,7 @@
 
 ;; CHAT-STATUS.LISP / CHAT-COMMANDS.LISP 在本文件之后加载；回到底部这条命令要顺带
 ;; 刷新底下那行状态，这里先声明签名，免得编译期报未定义。
-(declaim (ftype (function (t) t) refresh-chat-status))
+(declaim (ftype (function (t) t) eikonal.editor.chat:refresh-chat-status))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 主聊天面板的 document surface 桥（Phase G）
@@ -301,7 +301,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
           (setf (chat-transcript-surface-follow-p pane) t)
           (chat-transcript-surface-scroll-bottom pane)
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
-    (refresh-chat-status frame)))
+    (eikonal.editor.chat:refresh-chat-status frame)))
 
 (defun chat-transcript-surface-refresh (frame)
   "流式/新消息后刷新主聊天 surface 的 document；**session 不换**。

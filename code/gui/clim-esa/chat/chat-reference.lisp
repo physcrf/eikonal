@@ -188,7 +188,7 @@ PAGE 是 EDITOR-PAGE-DESCRIPTION 的 plist（名字/路径/kind）。返回一�
        (when (chat-goal-input-mode-p frame)
          (chat-goal-input-cancel frame :focus nil))
        (chat-input-append-text buffer reference frame)
-       (chat-input-start-typing frame)
+       (eikonal.editor.chat:chat-input-start-typing frame)
        (display-message "已引用编辑区光标位置")))))
 
 (set-key 'chat-reference-point 'global-table

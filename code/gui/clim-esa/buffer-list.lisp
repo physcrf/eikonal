@@ -63,7 +63,7 @@
                    (write-string (car entry) out)
                    (terpri out)))))
     (let ((base:*allow-read-only-edit* t))
-      (replace-buffer-text buffer text :record-undo-p nil))
+      (eikonal.editor.chat:replace-buffer-text buffer text :record-undo-p nil))
     (setf (base:buffer-local-value buffer :buffer-list-entries)
           (mapcar #'cdr entries))
     (let ((point (edit:point buffer)))

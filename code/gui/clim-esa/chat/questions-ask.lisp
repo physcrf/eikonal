@@ -118,7 +118,7 @@
                             (let ((session (frame-chat-session frame)))
                               (when (and session
                                          (eikonal.chat:chat-interrupt-turn session))
-                                (refresh-chat-status frame)
+                                (eikonal.editor.chat:refresh-chat-status frame)
                                 (display-message
                                  "已请求打断这一回合，等它收尾")))
                             (return (values '() nil t)))))

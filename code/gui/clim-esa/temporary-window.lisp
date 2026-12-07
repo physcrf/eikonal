@@ -167,7 +167,7 @@
       (when old-focus
         (focus-frame-on frame old-focus))
       (when old-chat-session
-        (show-chat-session frame old-chat-session))
+        (%chat-call "SHOW-CHAT-SESSION" frame old-chat-session))
       ;; dired 摘要窗格只属于临时页；恢复旧 session 之后再摘，摘完按旧页面重排。
       (dired-info-teardown frame)
       t)))
@@ -213,7 +213,7 @@
     (focus-frame-on frame :editor)
     ;; 工作区变了，AI 会话跟着变；chat 列现在藏着，但会话状态必须已经切过去。
     (when anchor
-      (show-chat-session frame (eikonal.chat:chat-session-for-anchor anchor)))
+      (%chat-call "SHOW-CHAT-SESSION" frame (eikonal.chat:chat-session-for-anchor anchor)))
     (eikonal.clim:redisplay-frame-pane frame (editor-window frame) :force-p t)
     ;; REDISPLAY 会按 session 的 mode 重新 sync 命令表；页面自己的表必须最后设。
     (when command-table

@@ -264,7 +264,7 @@ q 返回要重画三四遍，所以卡。"
             (place-help-restore-chat frame)
             (with-noted-errors () (refresh-chat-transcript frame))
             (with-noted-errors () (chat-input-refresh frame))
-            (with-noted-errors () (refresh-chat-status frame)))
+            (with-noted-errors () (eikonal.editor.chat:refresh-chat-status frame)))
           (if (not editor-visible)
               (progn
                 (unless (eq (frame-editor-visible-p frame) nil)
@@ -274,7 +274,7 @@ q 返回要重画三四遍，所以卡。"
                     (set-chat-visible frame chat-visible :refresh-panes nil)))
                 (with-noted-errors () (refresh-chat-transcript frame))
                 (with-noted-errors () (chat-input-refresh frame))
-                (with-noted-errors () (refresh-chat-status frame)))
+                (with-noted-errors () (eikonal.editor.chat:refresh-chat-status frame)))
               (progn
                 (unless (eq (frame-editor-visible-p frame) editor-visible)
                   (with-noted-errors () (set-editor-visible frame editor-visible)))

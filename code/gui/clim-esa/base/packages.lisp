@@ -483,7 +483,25 @@
    #:make-chat-input-pane
    #:make-new-buffer
    #:chat-status-pane
-   #:vrack-pane)
+   #:vrack-pane
+   #:chat-input-invalidate
+   #:chat-layout-input-focusable-p
+   #:chat-layout-transition
+   #:refresh-focus-panes
+   #:set-editor-visible
+   #:+chat-whale-frame-duration+
+   #:chat-message-presentation
+   #:chat-status-whale-record
+   #:chat-transcript-scrolled-up-p
+   #:draw-ui-icon
+   #:chat-status-hover-p
+   #:chat-status-pressed-p
+   #:chat-goal-cancel-if-active
+   #:reset-chat-input-history
+   #:chat-task-bar-model
+   #:chat-task-bar-signature-of
+   #:frame-chat-task-bar-signature
+   #:with-chat-pane-lock)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

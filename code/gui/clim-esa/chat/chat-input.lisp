@@ -1,5 +1,5 @@
 ;;; 输入框窗格：焦点/输入/清空（GB1：从 CHAT-INPUT.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 输入框：一块真窗格，点进去就能写（Trae 的输入框）

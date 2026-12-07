@@ -151,7 +151,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
   ;; 新高度画，不会先画一遍旧尺寸再改。
   (with-noted-errors () (eikonal.editor.chat:chat-live-sync-shown frame))
   ;; 表面 document 原地更新、session 不换（CH1-D），所以这里不用再抢在同步前记末尾。
-  (with-noted-errors () (update-chat-transcript-buffer frame))
+  (with-noted-errors () (eikonal.editor.chat:update-chat-transcript-buffer frame))
   (let ((pane (chat-surface-pane frame)))
     (when pane
       (when follow

@@ -125,7 +125,7 @@
                       ((null (eikonal.chat:switch-chat-session target))
                        (display-message "上一回合还在跑，等它答完再切"))
                       (t
-                       (show-chat-session frame target)
+                       (eikonal.editor.chat:show-chat-session frame target)
                        (display-message "切到 ~a" label)))))))))))))
 
 ;; C-x l 归 *Chats* 清单（见 CHAT-LIST-COMMANDS.LISP）；这条迷你缓冲版没有键位。

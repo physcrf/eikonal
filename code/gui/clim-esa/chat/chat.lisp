@@ -32,9 +32,9 @@
 
 ;;; 状态行与排队刷新在 CHAT-STATUS.LISP / CHAT-COMMANDS.LISP 里，本文件先声明签名，
 ;;; 免得编译时把它们当未定义函数（运行时它们都已加载）。
-(declaim (ftype (function (t) t) refresh-chat-status)
-         (ftype (function (t t) t) start-chat-clock)
-         (ftype (function (t &key (:full t)) t) queue-chat-refresh))
+(declaim (ftype (function (t) t) eikonal.editor.chat:refresh-chat-status)
+         (ftype (function (t t) t) eikonal.editor.chat:start-chat-clock)
+         (ftype (function (t &key (:full t)) t) eikonal.editor.chat:queue-chat-refresh))
 
 (defparameter +chat-transcript-cursor-ink+ (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
   "聊天面板光标的颜色：与编辑区/输入框那块实心光标同一个蓝。
@@ -116,7 +116,7 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
    :height *chat-status-height*
    :max-height *chat-status-height*
    :min-height *chat-status-height*
-   :display-function 'display-chat-status
+   :display-function 'eikonal.editor.chat:display-chat-status
    :display-time t
    ;; One line, always.  The running status (whale + "深度求索中，用时 …") must not
    ;; wrap when the chat column is narrow; a second line is below the fixed-height

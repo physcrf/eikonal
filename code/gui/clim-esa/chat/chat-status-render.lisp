@@ -1,5 +1,5 @@
 ;;; 聊天状态栏的渲染/动画/刷新（GB1：从 CHAT-STATUS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defparameter +chat-status-action-icon-size+
   (max 11 (round (* 18 *ui-scale*)))

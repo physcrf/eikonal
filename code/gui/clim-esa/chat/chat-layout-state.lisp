@@ -36,10 +36,10 @@
 
 ;; 输入框/对话区的机械动作在别的文件里（CHAT-INPUT 在本文件之后加载）：先声明签名，
 ;; 免得编译期一堆 undefined function。
-(declaim (ftype (function (t) t) chat-input-focus)
-         (ftype (function (t) t) chat-input-start-typing)
-         (ftype (function (t) t) chat-input-leave)
-         (ftype (function (t) t) chat-input-toggle-editor)
+(declaim (ftype (function (t) t) eikonal.editor.chat:chat-input-focus)
+         (ftype (function (t) t) eikonal.editor.chat:chat-input-start-typing)
+         (ftype (function (t) t) eikonal.editor.chat:chat-input-leave)
+         (ftype (function (t) t) eikonal.editor.chat:chat-input-toggle-editor)
          (ftype (function (t) t) chat-transcript-buffer-focus)
          (ftype (function (t) t) chat-transcript-buffer-shown-p)
          ;; 下面几个意图互相调用（:TURN-END 会再叫 :TYPE）。
@@ -156,7 +156,7 @@
 得到的是「面板回来、光标在对话区」，不是「输入框又冒出来」。返回 T/NIL 表示焦点有没有
 落到聊天里；聊天区还没建出来时给 NIL，调用方自己决定要不要退到编辑区。"
   (chat-layout-show-chat frame)
-  (or (chat-input-focus frame)
+  (or (eikonal.editor.chat:chat-input-focus frame)
       (and (chat-transcript-buffer-shown-p frame)
            (chat-transcript-buffer-focus frame))
       nil))
@@ -173,7 +173,7 @@
 和 `:TO-CHAT` 对称：M-左 会把聊天列放回来，M-右 也会把编辑区放回来 —— 以前这里只
 提示「C-x e」，于是同一个方向键在两边行为不一样（2026-11-21 收口）。"
   (chat-layout-show-editor frame)
-  (chat-input-leave frame)
+  (eikonal.editor.chat:chat-input-leave frame)
   t)
 
 (defun chat-layout-toggle-chat (frame)
@@ -193,7 +193,7 @@
 
 (defun chat-layout-toggle-editor (frame)
   "开/收编辑区（Esc 在输入框）：开的时候把字交过去，收的时候焦点留在原处。"
-  (chat-input-toggle-editor frame)
+  (eikonal.editor.chat:chat-input-toggle-editor frame)
   t)
 
 (defun chat-layout-turn-end (frame)
@@ -213,7 +213,7 @@
 "
   (when (typep frame 'eikonal)
     (ecase intent
-      (:type (progn (chat-input-start-typing frame) t))
+      (:type (progn (eikonal.editor.chat:chat-input-start-typing frame) t))
       (:to-chat (chat-layout-to-chat frame))
       (:to-transcript (chat-layout-to-transcript frame))
       (:to-editor (chat-layout-to-editor frame))

@@ -42,13 +42,13 @@
 清空 + 插入在同一个事务里；外层事务属于另一块 document 时先挂起（见
 CALL-WITH-CHAT-INPUT-EDIT）。
 "
-  (call-with-chat-input-edit
+  (eikonal.editor.chat:call-with-chat-input-edit
    buffer
    (lambda ()
      (doc:with-document-transaction (buffer)
-       (chat-input-clear buffer)
+       (eikonal.editor.chat:chat-input-clear buffer)
        (insert-characters buffer (edit:point buffer) text))
-     (chat-input-sync-session-caret buffer t frame)
+     (eikonal.editor.chat:chat-input-sync-session-caret buffer t frame)
      text)))
 
 (defun chat-input-history (frame direction)
@@ -85,7 +85,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
                       (send-chat-message frame (string-right-trim '(#\Newline #\Return) text)))))
           ;; 回合没开成（上一回合还在跑）就把字留在输入框里，别让它悄悄消失。
           (when (and buffer sent)
-            (chat-input-clear buffer)
+            (eikonal.editor.chat:chat-input-clear buffer)
             ;; 发出去了：翻历史的状态复位（index 回 draft、draft 清空），并重新取一遍历史 ——
             ;; 刚发的这条立刻能翻到。
             (reset-chat-input-history frame))
@@ -134,7 +134,7 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
 先移光标再聚焦：聚焦最后做，CHAT-INPUT-START-TYPING 会把输入框整块重画一次，刚点的位置
 立刻看得见。"
   (call-next-method)
-  (chat-input-start-typing (eikonal.clim:pane-frame pane)))
+  (eikonal.editor.chat:chat-input-start-typing (eikonal.clim:pane-frame pane)))
 
 (defmethod eikonal.clim:handle-event :before
     ((pane eikonal.editor.surface:document-surface-pane) (event eikonal.clim:pointer-button-press-event))
@@ -145,7 +145,7 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
   (unless (or (typep pane 'chat-input-pane)
               (typep pane 'chat-transcript-surface-pane))
     (let ((frame (eikonal.clim:pane-frame pane)))
-      (when (typep frame 'eikonal) (chat-input-leave frame)))))
+      (when (typep frame 'eikonal) (eikonal.editor.chat:chat-input-leave frame)))))
 
 (defmethod eikonal.esclados.command-processor:command-for-unbound-gestures ((frame eikonal) gestures)
   "**没人绑过的按键**：只要它是个打得出来的字符，就当成「把这个字插进去」。
@@ -237,7 +237,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
   "把面板底下那行状态重画一次（回合计时每 0.25 秒排一条，见 START-CHAT-CLOCK）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (refresh-chat-status frame))))
+      (eikonal.editor.chat:refresh-chat-status frame))))
 
 (eikonal.editor.base:define-internal-command (com-chat-composer-restore :name "Restore the chat composer"
                                                    ;; 同 COM-CHAT-REFRESH：由回合线程
@@ -275,7 +275,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
   "把状态行左边那只鲸鱼推到当前帧（照 dsh web 的 20 fps，见 ANIMATE-CHAT-STATUS-WHALE）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (animate-chat-status-whale frame))))
+      (eikonal.editor.chat:animate-chat-status-whale frame))))
 
 (eikonal.editor.base:define-internal-command (com-chat-reclaim-trees :name "Reclaim idle agent trees"
                                                     :command-table global-table) ()
@@ -364,8 +364,8 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                  (eikonal.editor.chat:append-chat-transcript-message frame message)))
              ;; 底下那行状态立刻转成「深度求索中，用时 0.0 秒」，并由那口钟接着走（见
              ;; START-CHAT-CLOCK）：模型想事儿时可能几十秒不吐一个字，没有它那一行就冻着。
-             (refresh-chat-status frame)
-             (start-chat-clock frame session)
+             (eikonal.editor.chat:refresh-chat-status frame)
+             (eikonal.editor.chat:start-chat-clock frame session)
              ;; 这一回合期间，模型可能问人（QUESTIONS.LISP）：把会话与窗口的对应登记上，
              ;; 会话结束再摘掉。
              (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
@@ -418,7 +418,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                                 ;; **整段重放**：流式期间面板画的是逐块长出来的 live 文档，
                                 ;; 代码围栏可能被拆成多块（行距看着多出一截）；正式消息已经
                                 ;; 在会话里，重放一次才会按最终 Markdown 重新分块。
-                                (queue-chat-refresh frame :full t)
+                                (eikonal.editor.chat:queue-chat-refresh frame :full t)
                                 ;; 回合结束：把收起的输入卡片放回来（用户 2026-11-15 要
                                 ;; 「结束之后恢复完全」）。同样交给 frame 线程执行。
                                 (eikonal.clim:execute-frame-command
@@ -430,7 +430,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
                    (remhash session *chat-session-frames*))
                  (eikonal.chat:chat-abort-turn session condition)
-                 (queue-chat-refresh frame)
+                 (eikonal.editor.chat:queue-chat-refresh frame)
                  ;; 回合没跑起来：卡片也放回来（同正常收尾，见上面的
                  ;; COM-CHAT-COMPOSER-RESTORE）。
                  (eikonal.clim:execute-frame-command frame '(com-chat-composer-restore))

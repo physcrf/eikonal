@@ -77,9 +77,9 @@ The buffer is left read-only; the caller owns the buffer (the manual
 `*chat-transcript*` snapshot).  Text and intervals are built in one pass, so the
 two cannot disagree about where a message starts.
 "
-  (let ((header (chat-transcript-header session))
+  (let ((header (eikonal.editor.chat:chat-transcript-header session))
         (entries (mapcar (lambda (message)
-                           (cons message (chat-message-transcript-text message)))
+                           (cons message (eikonal.editor.chat:chat-message-transcript-text message)))
                          (eikonal.chat:chat-session-messages session))))
     (let ((text (with-output-to-string (out)
                   (write-string header out)
@@ -87,7 +87,7 @@ two cannot disagree about where a message starts.
                         do (write-string (cdr entry) out))))
           (intervals (chat-transcript-intervals header entries)))
       (let ((base:*allow-read-only-edit* t))
-        (replace-buffer-text buffer text :record-undo-p nil))
+        (eikonal.editor.chat:replace-buffer-text buffer text :record-undo-p nil))
       (setf (base:buffer-read-only-p buffer) t
             ;; 长 transcript 的 view 不要一上来就量完整块文本：只量可视行，
             ;; 否则 2 万行要十几秒（见 UPDATE-VIEW 的 lazy 分支）。
@@ -98,7 +98,7 @@ two cannot disagree about where a message starts.
             (coerce intervals 'vector)
             ;; 这份快照让后续的 UPDATE-CHAT-TRANSCRIPT-BUFFER 只追加尾巴，
             ;; 而不是把整段再倒一遍。
-            (gethash buffer *chat-transcript-snapshots*)
+            (gethash buffer eikonal.editor.chat:*chat-transcript-snapshots*)
             (cons header entries))
       intervals)))
 

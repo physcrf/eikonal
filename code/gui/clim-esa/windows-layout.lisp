@@ -600,7 +600,7 @@ HORIZONTALLY 容器按新宽度分位置，PLACE-WINDOWS 修正在这棵树上�
     (relayout-frame frame :refresh-panes nil)
     ;; 底栏两段与聊天状态行高度固定：旧宽度下的折行会被裁掉，显式刷一次。
     (refresh-info-panes frame)
-    (refresh-chat-status frame)
+    (%chat-call "REFRESH-CHAT-STATUS" frame)
     ;; **必须 FORCE**：不然 CLIM 只是把旧的输出记录重放一遍 —— 窗格宽度变了，画面
       ;; 却还是按旧宽度排的那一版（文字到边界就裁掉、不折行）。强制重画才会重新跑
       ;; DISPLAY-FUNCTION、按新宽度重排版面。

@@ -14,8 +14,7 @@
 ;;; 切缓冲区时右侧聊天面板要跟着换成这个缓冲区的会话（REFRESH-CHAT-PANEL，定义在
 ;;; CHAT.LISP —— 那个文件在本文件之后加载）。提前把名字告诉编译器，免得编到 SHOW-BUFFER
 ;;; 时报「这个函数没定义」。
-(declaim (ftype (function (t) t) refresh-chat-panel schedule-ai-status-tick
-                autosave-enable))
+
 
 ;;; frame 真正启用后：接聊天面板、排 AI 状态栏的下一拍、启动自动保存。
 ;;;
@@ -26,7 +25,7 @@
 ;;; 三个动作现在收在这一个方法里（CHAT/STATUS 的函数在本文件之后加载，所以文件头有
 ;;; ftype 声明）。
 (defmethod eikonal.clim:enable-frame :after ((frame eikonal))
-  (refresh-chat-panel frame)
+  (%chat-call "REFRESH-CHAT-PANEL" frame)
   (with-noted-errors () (schedule-ai-status-tick frame))
   (with-noted-errors () (autosave-enable frame)))
 
@@ -195,7 +194,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
         (when session
           (note-buffer-shown buffer frame)
           (when refresh
-            (refresh-chat-panel frame))
+            (%chat-call "REFRESH-CHAT-PANEL" frame))
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
           (return-from show-buffer buffer))))
     ;; 其他 surface（document 窗口等）先回 line view：那层只读 session 是逃生口。
@@ -213,7 +212,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
     (note-buffer-shown buffer frame)
     ;; 右侧聊天面板跟着换成这个缓冲区的会话（见 chat.lisp）。
     (when refresh
-      (refresh-chat-panel frame))
+      (%chat-call "REFRESH-CHAT-PANEL" frame))
     (when refresh
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
     ;; Phase F：txt/md 默认走 document surface；line view 回退过（auto 置 NIL）就留在

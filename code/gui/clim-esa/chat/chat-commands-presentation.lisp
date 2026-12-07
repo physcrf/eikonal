@@ -30,7 +30,7 @@
           (if (null session)
               (display-message "上一回合还在跑，等它答完再开新对话")
               (progn
-                (show-chat-session frame session)
+                (eikonal.editor.chat:show-chat-session frame session)
                 (display-message "开了一条新对话")))))))
 
 (eikonal.editor.base:define-internal-command (com-chat-interrupt :name "Interrupt the running turn"
@@ -50,7 +50,7 @@
       ((eikonal.chat:chat-interrupt-turn session)
        ;; 记号已经立起来，底下那行状态立刻写成「打断中……」；真正收尾后由回合线程
        ;; 排队刷新（见 SEND-CHAT-MESSAGE 的收尾）。
-       (refresh-chat-status frame)
+       (eikonal.editor.chat:refresh-chat-status frame)
        (display-message "已请求打断这一回合，等它收尾"))
       (t
        (display-message "这一回合已经收尾，没打断成")))
@@ -81,7 +81,7 @@
   "Escape：目标编辑里取消目标并恢复草稿；否则编辑区收着就先打开，展开就收起。"
   (let ((frame eikonal.clim:*application-frame*))
     (if (chat-goal-input-mode-p frame) (chat-goal-input-cancel frame)
-        (chat-input-toggle-editor frame))))
+        (eikonal.editor.chat:chat-input-toggle-editor frame))))
 ;;; 上/下：走共享的「按显示行移动」。输入框是多行文本框，粘贴/换行之后上下必须还是
 ;;; 编辑器光标；历史换到 C-上 / C-下，只在输入框表里覆盖。
 ;;; 手势是**键名** `(:up)` / `(:down)`：SDL2 把箭头键报成没有字符的键名。

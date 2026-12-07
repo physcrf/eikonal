@@ -5,10 +5,10 @@
 ;;; 它们的签名（加载顺序在主文件之后）。
 (cl:in-package #:eikonal.editor.base)
 
-(declaim (ftype (function (t) t) refresh-chat-status)
-         (ftype (function (t) t) animate-chat-status-whale)
-         (ftype (function (t t) t) start-chat-clock)
-         (ftype (function (t &key (:full t)) t) queue-chat-refresh)
+(declaim (ftype (function (t) t) eikonal.editor.chat:refresh-chat-status)
+         (ftype (function (t) t) eikonal.editor.chat:animate-chat-status-whale)
+         (ftype (function (t t) t) eikonal.editor.chat:start-chat-clock)
+         (ftype (function (t &key (:full t)) t) eikonal.editor.chat:queue-chat-refresh)
          ;; 定义在 CHAT-COMMANDS.LISP（本文件之后加载），汉字/IME 输入的路要用它
          ;; 判断「字现在该给输入框还是编辑区」。
          (ftype (function (t) t) eikonal.editor.chat:chat-input-focused-p))

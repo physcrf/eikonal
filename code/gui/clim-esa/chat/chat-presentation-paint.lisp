@@ -19,7 +19,7 @@
     (when (> (- now *chat-presentation-last-auto-dump*)
              (* 5 internal-time-units-per-second))
       (setf *chat-presentation-last-auto-dump* now)
-      (with-noted-errors () (chat-write-layout-dump (eikonal.clim:pane-frame pane))))))
+      (with-noted-errors () (eikonal.editor.chat:chat-write-layout-dump (eikonal.clim:pane-frame pane))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 时间标签：HH:MM 的文字、宽度与气泡最小内宽

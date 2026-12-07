@@ -13,8 +13,8 @@
 ;; 加载）：点任务条展开时用前者，任务条占住输入框时把焦点交给后者。
 ;; `CHAT-LAYOUT-INTENT` 在 CHAT-LAYOUT-STATE 里（本文件之后）：卡片上的点击与任务条抢
 ;; 焦点都翻成意图，别在这里自己拼 setter。
-(declaim (ftype (function (t) t) chat-input-focus)
-         (ftype (function (t) t) chat-input-start-typing)
+(declaim (ftype (function (t) t) eikonal.editor.chat:chat-input-focus)
+         (ftype (function (t) t) eikonal.editor.chat:chat-input-start-typing)
          (ftype (function (t) t) chat-transcript-buffer-focus)
          (ftype (function (t t) t) chat-layout-intent))
 

@@ -12,6 +12,19 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:with-chat-pane-lock
+                #:frame-chat-task-bar-signature
+                #:chat-task-bar-signature-of
+                #:chat-task-bar-model
+                #:reset-chat-input-history
+                #:chat-goal-cancel-if-active
+                #:chat-status-pressed-p
+                #:chat-status-hover-p
+                #:draw-ui-icon
+                #:chat-transcript-scrolled-up-p
+                #:chat-status-whale-record
+                #:chat-message-presentation
+                #:+chat-whale-frame-duration+
                 #:vrack-pane
                 #:chat-status-pane
                 #:chat-composer-pane
@@ -173,6 +186,13 @@
                 #:install-chat-transcript-pane
                 #:make-chat-input-pane
                 #:make-new-buffer)
+  (:import-from #:eikonal.editor.base
+                #:chat-input-invalidate
+                #:chat-layout-input-focusable-p
+                #:chat-layout-transition
+                #:focus-target-caret-pane
+                #:refresh-focus-panes
+                #:set-editor-visible)
   (:export
    #:present-block-label
    #:present-block
@@ -470,5 +490,48 @@
    #:com-chats-restore
    #:com-chats-scope
    #:com-chats-refresh
-   #:com-chats-quit)
+   #:com-chats-quit
+   #:call-with-chat-input-edit
+   #:chat-input-clear
+   #:chat-input-focus
+   #:chat-input-leave
+   #:chat-input-start-typing
+   #:chat-input-sync-session-caret
+   #:chat-input-toggle-editor
+   #:%buffer-position-of-offset
+   #:%restore-transcript-point
+   #:%transcript-common-prefix
+   #:%transcript-point-location
+   #:*chat-message-transcript-cache*
+   #:*chat-transcript-follow*
+   #:*chat-transcript-snapshots*
+   #:append-buffer-text
+   #:chat-message-transcript-text
+   #:chat-transcript-header
+   #:cycle-chat-session
+   #:refresh-chat-panel
+   #:replace-buffer-tail
+   #:replace-buffer-text
+   #:show-chat-session
+   #:update-chat-transcript-buffer
+   #:+chat-clock-interval+
+   #:+chat-status-action-icon-gap+
+   #:+chat-status-action-icon-pad+
+   #:+chat-status-action-icon-size+
+   #:+chat-whale-clock-interval+
+   #:animate-chat-status-whale
+   #:chat-draw-status-whale-record
+   #:chat-dump-layout-file
+   #:chat-status-draw-hover-ring
+   #:chat-status-pane-height
+   #:chat-status-whale-icon-record
+   #:chat-whale-frame-index
+   #:chat-whale-frame-index-for-elapsed
+   #:chat-write-layout-dump
+   #:display-chat-status
+   #:queue-chat-live-refresh
+   #:queue-chat-refresh
+   #:refresh-chat-status
+   #:start-chat-clock
+   #:stop-chat-clock)
 )

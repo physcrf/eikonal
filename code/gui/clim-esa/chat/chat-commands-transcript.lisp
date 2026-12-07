@@ -2,7 +2,7 @@
 ;;;
 ;;; 从 chat.lisp 拆出来：命令是界面入口，不参与对话排版；加载顺序在 chat.lisp 与
 ;;; chat-status.lisp 之后。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;; 定义在本文件之后（它用到 CHAT-TRANSCRIPT-HEADER /
 ;; CHAT-MESSAGE-TRANSCRIPT-TEXT）；命令体只会在加载完成后运行。
@@ -59,7 +59,7 @@
     (when changed
       (refresh-chat-transcript frame :follow t)))
   ;; 底下那行状态也跟着换（每会话各记各的回合计时与用量）。
-  (refresh-chat-status frame)
+  (eikonal.editor.chat:refresh-chat-status frame)
   ;; 输入行同样只在挂载之后才重画：ENABLE-FRAME 那一次它可能还没挂上（同
   ;; REFRESH-CHAT-TRANSCRIPT 的道理）。
   (let ((input (frame-chat-input frame)))

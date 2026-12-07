@@ -27,7 +27,7 @@
   (when (and frame session)
     (when buffer
       (setf (eikonal.editor.chat:chats-list-anchor buffer) (eikonal.chat:chat-session-anchor session)))
-    (show-chat-session frame session)))
+    (eikonal.editor.chat:show-chat-session frame session)))
 
 (defun chats-open-current (&optional (buffer (current-buffer)))
   "RET：**直接进光标这条对话** —— 面板换过去，清单窗口随即关闭并销毁。
@@ -91,7 +91,7 @@
     (let* ((anchor (eikonal.chat:chat-session-anchor session))
            (next (or (eikonal.chat:find-chat-session anchor)
                      (eikonal.chat:chat-session-for-anchor anchor))))
-      (show-chat-session frame next))))
+      (eikonal.editor.chat:show-chat-session frame next))))
 
 (defun chats-move-current (folder verb &optional (buffer (current-buffer)))
   "把当前行移进 FOLDER（:ARCHIVED / :TRASH / :INBOX），VERB 是给提示用的词。"

@@ -104,8 +104,8 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
                  ;; 步做；已经开着时 Esc 仍然是收起来。
                  (let ((was-open (frame-chat-visible-p frame)))
                    (unless was-open
-                     (when (fboundp 'refresh-chat-panel)
-                       (refresh-chat-panel frame)))
+                     (when (fboundp 'eikonal.editor.chat:refresh-chat-panel)
+                       (eikonal.editor.chat:refresh-chat-panel frame)))
                    (chat-layout-intent frame :toggle-chat)
                    (unless was-open
                      (let* ((page (and (fboundp 'editor-page-description)
