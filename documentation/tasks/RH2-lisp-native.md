@@ -1,8 +1,9 @@
 # RH2 · harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源（design）
 
-> 状态：**in-progress**（2026-12-08：RH2.0/2.1/2.2/2.3/2.4/2.5 完成；RH2.2 以
-> 25/25 场景收口（compaction 场景明确不做、bwrap 需机器支持）；RH2.6 已把债务
-> 变成可数（docs/debt.sexp），合并/拆分的施工未做）。不改 [roadmap.md](../roadmap.md)。
+> 状态：**completed**（2026-12-08：RH2.0–RH2.6 全部完成）。RH2.2 以 25/25
+> 场景收口（compaction 场景明确不做、bwrap 需机器支持）；RH2.6 的 test-only
+> 目录清零、树拆成 host/agent 且有可 diff 投影；v0 codec 与 >800 行文件作为
+> **可数债务**留在 `docs/debt.sexp`（见 RH2.6 验收映射）。不改 [roadmap.md](../roadmap.md)。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺）。本线是
 > [RH1](RH1-harness-replan.md) 的后续，但**不重复 RH1**：RH1 把移植收口、把评测骨架
 > 落地；RH2 只做一件事——把已经存在的 Lisp 原语接成**可证伪的回合**与**可再生成的事实源**。
@@ -541,8 +542,21 @@ ASDF 顺序 tree → tree-host → tree-agent。语义不变：`driver-tree.sexp
 diff 的文件，而不是 1631 行 Lisp 里的散点编辑。注意它是**投影**，不是源：
 `tree.lisp` 改 `.sexp` 的源重构仍未做。
 
-**RH2.6 剩余**：`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、24 个 >800 行
-非测试文件按协议拆分——三项都有 `docs/debt.sexp` 的当前数字。
+**RH2.6 验收映射（完成，2026-12-08）**：
+
+- 「不再有 test-only 目录」：`docs/debt.sexp` 的
+  `test-only-directory-count = 0`（从 47/41 一路并到 0）；
+- 「树可 diff、可局部改」：`docs/driver-tree.sexp` 投影 + `--check` 逐字节比较，
+  且 1631 行的 `tree.lisp` 已拆成 90 行的助手 + `tree-host.lisp`（463）+
+  `tree-agent.lisp`（1080），改一张脸不再碰另一张；
+- 「v0 codec 与 >800 行文件变成可数债务」：`docs/debt.sexp` 记
+  `v0-codec-lines = 1492`、`large-file-count = 24`（含 tree-agent），由
+  `tools/debt-report.lisp` 从文件与 ASDF 重新生成。
+
+**留下的显式债务（不阻塞本线验收）**：v0 codec 仍在
+`session-format-v3-to-v4` 系统里（移出 prod 伞需要改 catalog 的 codec 组装，
+与 jsonl 的格式解析耦合）；24 个 >800 行非测试文件尚未按协议拆分。两项都由
+`docs/debt.sexp` 计数，任何变更都能说明数字涨还是降。
 
 ### RH2.5 test core：套件隔离与可复现（1 周，P1；第一片 2026-12-08）
 
