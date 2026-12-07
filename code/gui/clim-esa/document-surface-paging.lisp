@@ -1,6 +1,6 @@
 ;;; 翻页（PageUp/PageDown）与 Home/End：视图和光标一起走。
 ;;; 光标像素见 DOCUMENT-SURFACE-HIT-TEST.LISP，滚动量见 DOCUMENT-SURFACE-SCROLL.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 翻页：视图与光标一起走

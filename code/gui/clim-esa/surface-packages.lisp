@@ -46,7 +46,8 @@
                 #:document-surface-set-caret
                 #:inline-object-delete
                 #:inline-object-insert-character
-                #:inline-object-newline)
+                #:inline-object-newline
+                #:document-surface-scroll-limit)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -90,5 +91,10 @@
    #:%document-surface-move-block-row
    #:%display-row-clamped-x
    #:%display-row-path-position
-   #:%document-surface-move-display-row)
+   #:%document-surface-move-display-row
+   #:%document-surface-page-clamp
+   #:document-surface-goto-position
+   #:%document-surface-page-target
+   #:document-surface-page
+)
 )

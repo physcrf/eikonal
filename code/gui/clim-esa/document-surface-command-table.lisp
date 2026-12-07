@@ -45,14 +45,14 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-page pane :down))))
+    (when pane (eikonal.editor.surface:document-surface-page pane :down))))
 
 (define-internal-command (com-document-surface-page-up
                           :name "Scroll document page up"
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-page pane :up))))
+    (when pane (eikonal.editor.surface:document-surface-page pane :up))))
 
 (define-internal-command (com-document-surface-scroll-top
                           :name "Scroll document to top"
@@ -62,7 +62,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
 拽回光标（`DOCUMENT-SURFACE-GOTO-POSITION`）。"
   (let ((pane (document-surface-current-pane)))
     (when pane
-      (document-surface-goto-position
+      (eikonal.editor.surface:document-surface-goto-position
        pane (doc:make-document-position 0 0) :direction :up))))
 
 (define-internal-command (com-document-surface-scroll-bottom
@@ -75,7 +75,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
       (let* ((session (document-surface-session pane))
              (document (and session (base:session-document session))))
         (when document
-          (document-surface-goto-position
+          (eikonal.editor.surface:document-surface-goto-position
            pane (doc:document-end-position document)
            :direction :down))))))
 
