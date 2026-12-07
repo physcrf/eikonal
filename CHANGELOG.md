@@ -26,6 +26,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **ER2.1（2026-12-08）**：模型层新增 `document-state-error`（operation/document/
+  revision），替换 `document-note-edit` 无事务与事务内 undo/redo 三处字符串；
+  document 套件 90/90、核心检查全绿。ER2.2（buffer 只读/磁盘过期/保存冲突 +
+  restart）、ER2.4（plain-error 计数）、ER2.5（agent 结果）待做。
 - **DT1 收口（2026-12-08）**：补 L5/L6（注解边界与删除收缩）、L7（fragment
   文本切片）、L12（位置映射互逆）、L13（DP1 嵌套注解随根级插入平移 + undo）；
   共 13 条定律 × 100 seed 在 `make test`，32.5 万例探针 1.19s。L14 因 DP1.3

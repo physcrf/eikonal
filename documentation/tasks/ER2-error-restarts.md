@@ -1,6 +1,8 @@
 # ER2 · 模型层条件与 restart（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**in-progress**（2026-12-08：ER2.1 落地——document-state-error 取代三处
+> 字符串；ER2.3 的 thread-ownership-error / document-commit-error 已在 TX1 落地；
+> 剩 ER2.2、ER2.4、ER2.5）。来源：2026-12-07 的 Lisp 视角复审
 > （条件系统只在核心协议里是词汇表；模型层仍有大量字符串 error，GUI/agent 无法
 > 按类型恢复）。
 > 相关：[../error-surface.md](../error-surface.md)（用户可见错误契约，T4）、
@@ -153,3 +155,29 @@
 ## 8. 结果
 
 （未开工。）
+
+## 7. 实施记录（2026-12-08）
+
+### ER2.1 `document-state-error`
+
+- 新条件（`document-error` 子类，字段 `operation` / `document` / `revision`，
+  `:report` 带三者）替换三处字符串：
+  - `document-note-edit` 无事务；
+  - `document-undo` / `document-redo` 在事务内。
+- 调用方现在按类型捕获并读取字段，不必解析 `:report`；document 套件加两条用例
+  （捕获条件、断言字段），`check-document-transaction` 的重入撤销探针改匹配新
+  report 文案。
+- `make test`：document **90/90**、typesetting 215/215、4 条核心检查绿。
+
+### 已由 TX1 覆盖的部分
+
+- `thread-ownership-error`（TX1.3）与 `document-commit-error`（TX1.4）已存在于
+  `eikonal.document`，字段与 ER2 设计一致（前者带 operation/owner/current 线程，
+  后者带 `:original` / `:commit-error`）。
+
+### 未做
+
+- ER2.2：`buffer-read-only-error` / `buffer-stale-error` / `save-conflict` 与
+  `save-anyway` / `reload-from-disk` restart（模型层信号、命令层挂 restart）。
+- ER2.4：模型层 plain-error 人工计数与下降记录。
+- ER2.5：agent 结果补 `condition-type` / `restarts`，GUI 提示接真 restart。
