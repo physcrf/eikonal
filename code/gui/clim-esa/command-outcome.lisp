@@ -132,7 +132,7 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
 (defvar *command-restart-prompt-p* nil
   "T 时键盘/M-x 命令失败会在迷你缓冲问 restart（LD1.5 人侧 live restart）。
 
-默认 NIL：失败只显示一行消息，不打断输入；用 M-x lisp-command-restart-toggle
+默认 NIL：失败只显示一行消息，不打断输入；用 M-x eikonal.editor.platform:lisp-command-restart-toggle
 打开。agent 的 execute-command :recovery 仍然自己选，不弹提示。")
 
 (defun prompt-command-restart (outcome)

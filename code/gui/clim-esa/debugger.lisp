@@ -6,7 +6,7 @@
 ;;; structured backtrace and the form, and offer R (retry = evaluate the form
 ;;; again) plus quitting the debugger window.  The restart list is explicitly
 ;;; marked as no longer invokable so the UI does not pretend otherwise.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defvar *debugger-buffer* nil
   "The latest *Debugger* buffer.")

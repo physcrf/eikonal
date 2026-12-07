@@ -332,5 +332,18 @@
    #:show-resources
    #:show-error-inbox
    #:reset-noted-errors
+   #:*debugger-buffer*
+   #:*debugger-pane*
+   #:debugger-failed-p
+   #:debugger-text
+   #:show-debugger
+   #:debugger-retry-result
+   #:debugger-retry
+   #:read-debugger-choice
+   #:lisp-debugger-toggle
+   #:lisp-debugger
+   #:lisp-debugger-retry
+   #:lisp-debugger-quit
+   #:lisp-command-restart-toggle
 )
 )
