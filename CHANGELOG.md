@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.1 100 回合 fuzz（2026-12-07）**：100 个 text-only 回合都恰好收口一次、
+  inbox 清空；agent-loop 2542 checks。
 - **RH1.4 断网红队单测（2026-12-07）**：两档沙箱 argv 断言 `--unshare-net`
   且无 `--share-net`；sandbox-local 91 checks。
 - **RH1.3 context prompt 片段（2026-12-07）**：`context-prompt` 渲染

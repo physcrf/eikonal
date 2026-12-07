@@ -309,7 +309,8 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   `max-steps 0` / `max-wall 0` / `max-tokens 0` / `max-cost 0` 下都不发出模型
   请求、写 `turn/end :kind :budget`；测试暴露并修掉了
   「预算退出后带同一 pending inbox 重新进回合」的堆耗尽循环（改用 `turn-exit`）。
-  agent-loop 测试 **2539 checks**、turn 测试 **63 checks**。
+  agent-loop 测试 **2542 checks**、turn 测试 **63 checks**；另有 100 回合
+  text-only fuzz（每回合恰好一个 `turn/end`、inbox 空）。
 - checkpoint 标记（harness `1056271`）：`run-turn :checkpoint` 在用户消息前写
   `:turn/checkpoint`，`last-turn-checkpoint` 可读；**只标记，不撤回**。
   turn 测试 **63 checks**。rollback、abort/OOM/子 agent 混沌待做。
@@ -323,7 +324,8 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   `max-steps 0` / `max-wall 0` / `max-tokens 0` / `max-cost 0` 下都不发出模型
   请求、写 `turn/end :kind :budget`；测试暴露并修掉了
   「预算退出后带同一 pending inbox 重新进回合」的堆耗尽循环（改用 `turn-exit`）。
-  agent-loop 测试 **2539 checks**、turn 测试 **63 checks**。
+  agent-loop 测试 **2542 checks**、turn 测试 **63 checks**；另有 100 回合
+  text-only fuzz（每回合恰好一个 `turn/end`、inbox 空）。
 - checkpoint 标记（harness `1056271`）：`run-turn :checkpoint` 在用户消息前写
   `:turn/checkpoint`，`last-turn-checkpoint` 可读；**只标记，不撤回**。
   turn 测试 **63 checks**。rollback、abort/OOM/子 agent 混沌待做。
