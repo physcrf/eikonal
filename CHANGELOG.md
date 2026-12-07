@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **RH2.6 第一项施工（2026-12-08）**：`native/tool-todo` 并回
+  `native/tool-bundle`（secondary system `…/tool-bundle/tool-todo/tests`），
+  test-only 目录 47→46；隔离 25/25、共享 image 118/118。
 - **RH2.2 收口 + RH2.6 债务可数（2026-12-08）**：RH2.2 以 25/25 场景收口
   （compaction 场景明确不做——夹具断言测的不是回合；bwrap 需机器支持）；
   `tools/debt-report.lisp` 生成 `docs/debt.sexp`：24 个 >800 行非测试文件、

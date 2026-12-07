@@ -487,9 +487,17 @@ ASDF** 计数，而不是从散文：
 | `boot/standard-driver/src/tree.lisp` | **1631 行** |
 | `v0-payload-validation.lisp`（v0 codec） | **1492 行** |
 
-`docs/debt.sexp` 还列出最大的 12 个文件与全部 test-only 目录。**未做**：合并
-test-only 目录、`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、>800 行文件按协议
-拆分——施工项现在都有数字可对照。
+`docs/debt.sexp` 还列出最大的 12 个文件与全部 test-only 目录。
+
+**第一项施工（2026-12-08）**：`native/tool-todo/`（只为 tool-bundle 的包写测试的
+test-only 目录）已并回 `native/tool-bundle`：文件移到
+`native/tool-bundle/tests/tool-todo/`，测试系统改为 bundle asd 的 secondary
+system，名字 `eikonal.harness.native.tool-bundle/tool-todo/tests`（仍以 `/tests`
+结尾，两个 runner 都不用改）。test-only 目录 **47 → 46**；隔离跑 25/25，共享
+image `selected=118 passed=118 failed=0`。
+
+**未做**：其余 test-only 目录、`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、
+>800 行文件按协议拆分——施工项现在都有数字可对照（`tools/debt-report.lisp`）。
 
 ### RH2.5 test core：套件隔离与可复现（1 周，P1；第一片 2026-12-08）
 
