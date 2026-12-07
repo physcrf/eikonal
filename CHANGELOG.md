@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **布局段落向量化，V4 完成（2026-12-07）**：`%paragraphs` 返回 vector，
+  排版遍历改 `loop ... across`；`%paragraph-key`/`%splice-node-vector` 加
+  inline/ftype。before/after 探针无 >10% 回归（2000 行 22/48ms）。
 - **document-window 共用样式上下文（2026-12-07，V5 部分）**：`typeset-document`
   传入 `document-surface-style-context`，帮助/包列表标题/粗体/代码不再掉样式。
   仍是第二条排版路径。`make test` 382/0、`make smoke` SMOKE-OK。

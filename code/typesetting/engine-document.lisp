@@ -143,7 +143,7 @@ adjacent lines and a caret on the blank line was drawn on the previous line.
         ;; 文档末尾的换行后还有一个空行（`a\n` 是两行），空文档也占一行。
         ;; 最后一个 LINE-BREAK 已经生成过空段时不能再补（块以换行结尾的那种）。
         (push (make-empty-paragraph (length nodes)) paragraphs))
-      (nreverse paragraphs))))
+      (coerce (nreverse paragraphs) 'vector))))
 
 (defun %paragraph-object-key (document nodes)
   "The in-place edit fingerprint of NODES' inline objects, or NIL.
@@ -162,6 +162,9 @@ names its node invalidate only that object's paragraph."
                                 (doc:document-object-node-revision
                                  document node)))))))
 
+(declaim (inline %paragraph-annotation-key)
+         (ftype (function (hash-table fixnum fixnum) list)
+                %paragraph-annotation-key))
 (defun %paragraph-annotation-key (annotations base count)
   "本段覆盖范围内的注解记录；不再用全篇 annotation-key 让所有段一起 miss。"
   (loop for index from base below (+ base count)
@@ -402,8 +405,8 @@ typeset paragraphs -> assemble layout."
                          ;; (user 2026-11-24).
                          pending-align :left
                          pending-align-width width))))
-        (dolist (paragraph paragraphs)
-          (let* ((empty (typep paragraph 'empty-paragraph))
+        (loop for paragraph across paragraphs
+          do (let* ((empty (typep paragraph 'empty-paragraph))
                  (style (and (not empty) paragraph-style
                              (funcall paragraph-style paragraph width)))
                  ;; 空行没有节点属性，别把它当成「另一个组」：它会打断聊天用户气泡

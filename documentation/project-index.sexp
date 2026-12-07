@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T19:33:44"
- :commit "31d43865"
+ :generated "2026-12-07T19:36:14"
+ :commit "bc284c1a"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -152,7 +152,7 @@
 (:PATH "code/document/protocol-position.lisp" :SYSTEM "eikonal.document" :LINES 264 :PURPOSE "位置/范围与编辑后的映射。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/protocol.lisp" :SYSTEM "eikonal.document" :LINES 145 :PURPOSE "2026-11-02 LF1：本文件保留错误条件与基础 NODE 协议；具体节点类见" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/simple-document-edit.lisp" :SYSTEM "eikonal.document" :LINES 497 :PURPOSE "SIMPLE-DOCUMENT 的编辑方法：位置落在 text-run 内部也成立。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/document/simple-document.lisp" :SYSTEM "eikonal.document" :LINES 365 :PURPOSE "SIMPLE-DOCUMENT: a concrete document that owns a vector of nodes." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/document/simple-document.lisp" :SYSTEM "eikonal.document" :LINES 368 :PURPOSE "SIMPLE-DOCUMENT: a concrete document that owns a vector of nodes." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/transaction.lisp" :SYSTEM "eikonal.document" :LINES 470 :PURPOSE "Document transactions: the unit of change every edit goes through." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/tree-insert-protocol.lisp" :SYSTEM "eikonal.document" :LINES 18 :PURPOSE "TREE-DOCUMENT-INSERT-TEXT --- source-aware text insertion hook for tree codecs." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/undo.lisp" :SYSTEM "eikonal.document" :LINES 275 :PURPOSE "Document-level undo and redo." :PACKAGES NIL :IMPORTS NIL)
@@ -461,7 +461,7 @@
 (:PATH "code/typesetting/clim/paint.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 160 :PURPOSE "typeset 盒的绘制遍历。盒子已经带几何；这里只画，不再度量。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/style-context.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 104 :PURPOSE "共享样式上下文：属性 → text style / ink / 行高。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/style.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 184 :PURPOSE "文本样式解析与绘制原语（EX1.1 从 eikonal.editor.base 下沉）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/engine-document.lisp" :SYSTEM "eikonal.typesetting" :LINES 683 :PURPOSE "段落与 document 排版、增量缓存失效。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/engine-document.lisp" :SYSTEM "eikonal.typesetting" :LINES 686 :PURPOSE "段落与 document 排版、增量缓存失效。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-lines.lisp" :SYSTEM "eikonal.typesetting" :LINES 510 :PURPOSE "断行：CJK/拉丁边界、拆盒、贪心/最优断行。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-text.lisp" :SYSTEM "eikonal.typesetting" :LINES 114 :PURPOSE "typeset 的 text box 与布局缓存（GB1：从 ENGINE.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-types.lisp" :SYSTEM "eikonal.typesetting" :LINES 11 :PURPOSE "段落类型：ENGINE 与 ENGINE-DOCUMENT 共用的空段落标记。" :PACKAGES NIL :IMPORTS NIL)

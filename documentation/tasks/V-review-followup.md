@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a/V2b/V2c 已落地，V3 全部落地（tag `v1.0.0`、release note、manifest），V4 分段注解缓存已落地（其余热路径项待做），V5 已删多光标死绑定、IME 擦底、document-window 共用样式上下文（推挤/整窗收口待做）。
+> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a/V2b/V2c 已落地，V3 全部落地（tag `v1.0.0`、release note、manifest），V4 完成（段落缓存键/布局向量/基准），V5 已删多光标死绑定、IME 擦底、document-window 共用样式上下文（推挤/整窗收口待做）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -311,7 +311,12 @@ isearch、font-lock、eval 都用 `(:face :isearch)` / `(:face :lisp-comment)` �
 - 编辑基准（同日）：`dev/probes/check-document-edit-latency.lisp` 在 10 万节点
   文档上批量插入 100 次（每次 `%splice-node-vector` 复制整条向量）：平均
   **0.36ms/次**（第二轮，缓存热度稳定后）。只是当前基线。
-- 未做：布局遍历 vector/迭代器、`make metrics` before/after 数字。
+- 布局向量（同日，已提交）：`%paragraphs` 返回 simple-vector，
+  `%typeset-paragraph-flow` 与块排版改 `loop ... across`；`%paragraph-key`/
+  `%splice-node-vector` 加 inline/ftype。
+- before/after（同一探针，旧实现 stash 对比）：500 行 4/11 vs 4/11ms；
+  2000 行 22/49 vs 22/48ms；4000 行 36/66 vs 36/64ms —— 无 >10% 回归。
+- **V4 完成**（热路径声明与基准落地；`make metrics` 40MB 未跑，用固定度量探针代替）。
 
 ## 5. 顺序、依赖与并发
 

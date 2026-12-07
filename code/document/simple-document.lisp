@@ -257,6 +257,9 @@ The list keeps its newest-first order.
 ;;; the direction reversed.
 ;;; ---------------------------------------------------------------------------
 
+(declaim (inline %splice-node-vector)
+         (ftype (function (vector fixnum fixnum vector) vector)
+                %splice-node-vector))
 (defun %splice-node-vector (old start end nodes)
   "A fresh vector: OLD[0..START) + NODES + OLD[END..).
 

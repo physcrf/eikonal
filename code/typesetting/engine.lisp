@@ -473,8 +473,8 @@ automatically.")
       ;; y。以前上下各加一次，列表项每项多出 24px（42.8px 一行），引用也被拉成两倍
       ;; 行距（2026-11-16 GUI 审查 §2.1/§2.3）。
       (incf y before)
-      (dolist (paragraph paragraphs)
-        (let* ((empty (typep paragraph 'empty-paragraph))
+      (loop for paragraph across paragraphs
+            do (let* ((empty (typep paragraph 'empty-paragraph))
                (base (if empty
                          (empty-paragraph-index paragraph)
                          (gethash (first paragraph) child-indices 0)))
