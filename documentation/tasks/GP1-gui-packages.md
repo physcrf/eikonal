@@ -3,7 +3,7 @@
 > 状态：**in-progress**（2026-12-08：GP1.0 盘点完成——218 文件、11 条跨模块边、
 > 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 三批：
 > platform 包已建，eval-log / eval-backtrace / eval-results / eval-socket-server
-> / eval-socket / platform-command 已迁入（in-package 213→207））。来源：日终评审的架构结论——
+> / eval-socket / platform-command / platform-self 已迁入（in-package 213→206））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -152,6 +152,17 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 - 外部调用点改为显式包名：chat-present、gui-frame、eval-agent、eval-socket；
   `eikonal.editor.api` 的 6 个 import 从 editor.base 改到 platform 包。
 - `in-package #:eikonal.editor.base` **208 → 207**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第七批（2026-12-08）
+
+- `platform-self.lisp` 迁入 platform（image identity/generation、写入锁、load/
+  drift/mutation 记录、eikonal/workspace 根）；它几乎无 base 依赖（只用
+  `with-noted-errors`），base 导出该宏，platform 导出它全部顶层定义。
+- 外部调用点改为显式包名：eval / platform-write / image / eval-agent /
+  eval-repl / eval-child；`eikonal.editor.api` 的
+  `platform-image-generation`、`platform-lisp-build-system` 改从 platform 导入。
+- `in-package #:eikonal.editor.base` **207 → 206**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做

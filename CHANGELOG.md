@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.1 第七批（2026-12-08）**：`platform-self` 迁入 platform（image 状态/
+  写入锁/根路径）；base 导出 `with-noted-errors`，外部调用点显式包名。in-package
+  207→206，BUILD-OK（0 warnings）、`make test`、`make smoke` 22/22。
 - **GP1.1 第六批（2026-12-08）**：`platform-command` 迁入 platform（命令调用/
   provider/page 分派）；base 临时导出其依赖，api 包改从 platform 导入。in-package
   208→207，BUILD-OK（0 warnings）、`make test`、`make smoke` 22/22。
