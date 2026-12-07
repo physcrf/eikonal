@@ -6,7 +6,7 @@
 
 (defun block-fold-session-and-pane ()
   (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
+      (eikonal.editor.surface:%document-editor-session-and-pane)
     (declare (ignore frame))
     (unless session
       (error "当前没有编辑中的文档。"))

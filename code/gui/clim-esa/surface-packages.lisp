@@ -174,6 +174,24 @@
                 #:%document-surface-command-table-designator-for-session
                 #:document-editor-command-table-override
                 #:document-surface-clear-mark)
+  (:import-from #:eikonal.editor.base
+                #:%document-surface-normalize-range
+                #:current-buffer
+                #:document-editor-current
+                #:document-editor-pane
+                #:document-editor-session
+                #:document-surface-backspace-range
+                #:document-surface-delete-range-after
+                #:document-surface-set-session
+                #:document-view-panes
+                #:frame-chat-caret-activity-at
+                #:link-value-at-position
+                #:open-document-editor
+                #:read-path-argument
+                #:save-buffer-file
+                #:tree-document-session-read-only-p
+                #:yank-fragment-into-session
+                #:yank-source-fragment)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -358,5 +376,45 @@
    #:com-document-surface-set-mark
    #:com-document-surface-clear-mark
    #:document-surface-sync-buffer-point
+   #:com-document-editor-quit
+   #:%document-editor-session-and-pane
+   #:%document-editor-after-edit
+   #:com-document-editor-insert
+   #:com-document-editor-backspace
+   #:com-document-editor-delete
+   #:com-document-editor-undo
+   #:com-document-editor-redo
+   #:%ensure-page-saveable
+   #:com-document-editor-save
+   #:com-document-editor-save-overwrite
+   #:document-save-overwrite
+   #:document-surface-write-file
+   #:com-document-editor-write-file
+   #:document-reload-from-disk
+   #:document-surface-reload-from-disk
+   #:document-current-target
+   #:com-reload-document
+   #:document-current-reload
+   #:*page-edit-package*
+   #:page-edit-package
+   #:page-value-of-package-class-p
+   #:page-form-source-text
+   #:page-node-from-source
+   #:document-page-requires
+   #:substitute-word
+   #:parse-page-node-spec
+   #:com-page-set-node
+   #:com-page-coalesce-runs
+   #:com-page-replace-word
+   #:page-set-node
+   #:page-coalesce-runs
+   #:page-replace-word
+   #:com-document-editor-newline
+   #:%document-editor-caret-after-delete
+   #:%document-editor-kill-range
+   #:com-document-editor-kill-region
+   #:com-document-editor-yank
+   #:com-show-document-editor
+   #:show-document-editor
 )
 )

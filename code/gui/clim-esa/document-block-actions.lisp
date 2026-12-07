@@ -23,7 +23,7 @@
     ()
   "把光标所在代码块的文字放进 kill ring（C-y 可粘贴）。"
   (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
+      (eikonal.editor.surface:%document-editor-session-and-pane)
     (declare (ignore frame pane))
     (let ((block (and session (%document-code-block-at-caret session))))
       (cond
@@ -73,7 +73,7 @@
     ((block 'block :prompt "block path"))
   "把选区设成整个块；块必须在文档顶层（嵌套块先选父块）。"
   (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
+      (eikonal.editor.surface:%document-editor-session-and-pane)
     (declare (ignore frame))
     (let* ((document (base:session-document session))
            (index (position block (doc:document-nodes document)
@@ -133,7 +133,7 @@
     ()
   "C-h .：报光标所在块的 kind、子节点数与首行。"
   (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
+      (eikonal.editor.surface:%document-editor-session-and-pane)
     (declare (ignore frame pane))
     (let ((block (and session (%document-block-at-caret session))))
       (cond

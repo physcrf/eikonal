@@ -1,5 +1,5 @@
 ;;; document-editor 的编辑命令与存盘入口（GB1：从 DOCUMENT-EDITOR.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令：只读表提供查看/移动/选区/复制，编辑表在这些之上加文本编辑

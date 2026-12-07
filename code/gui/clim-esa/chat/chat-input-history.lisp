@@ -190,7 +190,7 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
       ;; 输入框与编辑区共用同一条插入命令：它作用于**焦点 pane**（
       ;; DOCUMENT-SURFACE-CURRENT-PANE 先问焦点），所以汉字/IME 提交的字也会
       ;; 落进当前输入框，不再需要一份 chat 专用实现。
-      (list 'com-document-editor-insert character))))
+      (list 'eikonal.editor.surface:com-document-editor-insert character))))
 
 (eikonal.editor.base:define-internal-command (com-chat-transcript-ignore
                                                :name "Ignore a key in the chat transcript"

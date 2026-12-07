@@ -50,7 +50,7 @@
 
 先查节点数再取节点：空文档上 `(0,0)` 是合法位置，但 `DOCUMENT-NODE-AT` 会越界。"
   (let* ((session (or session
-                      (nth-value 2 (%document-editor-session-and-pane))))
+                      (nth-value 2 (eikonal.editor.surface:%document-editor-session-and-pane))))
          (document (and session (base:session-document session)))
          (caret (and session
                      (base:view-state-caret (base:session-view-state session))))
@@ -68,7 +68,7 @@
 (defun structure-edit-target ()
   "命令执行时的 (values FRAME PANE SESSION)；没有编辑 session 时报错。"
   (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
+      (eikonal.editor.surface:%document-editor-session-and-pane)
     (unless session
       (error "当前没有编辑中的文档。"))
     (values frame pane session)))

@@ -60,7 +60,7 @@
 "
   (if buffer
       (com-save-buffer :buffer buffer)
-      (com-document-editor-save)))
+      (eikonal.editor.surface:com-document-editor-save)))
 
 (define-buffer-command (com-write-file global-table :name "Write file") ()
   "问一个路径把当前缓冲区存过去（另存为，C-x C-w）。"
@@ -76,10 +76,10 @@
   "用户入口：把当前页面另存为（C-x C-w）；tree document 与缓冲区统一走 session。"
   (if buffer
       (com-write-file :buffer buffer)
-      (com-document-editor-write-file)))
+      (eikonal.editor.surface:com-document-editor-write-file)))
 
 (eikonal.editor.base:define-user-command (reload-document
-                                          :from com-reload-document
+                                          :from eikonal.editor.surface:com-reload-document
                                           :name "Reload document from disk"
                                           :command-table global-table
                                           :safety :write :approval :never

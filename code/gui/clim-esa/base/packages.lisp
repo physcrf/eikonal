@@ -275,7 +275,18 @@
    #:layout-hidden-key
    #:typeset-metrics
    #:%document-surface-command-table-designator-for-session
-   #:document-editor-command-table-override)
+   #:document-editor-command-table-override
+   #:%document-surface-normalize-range
+   #:document-editor-current
+   #:document-editor-pane
+   #:document-surface-backspace-range
+   #:document-surface-delete-range-after
+   #:document-view-panes
+   #:frame-chat-caret-activity-at
+   #:read-path-argument
+   #:tree-document-session-read-only-p
+   #:yank-fragment-into-session
+   #:yank-source-fragment)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

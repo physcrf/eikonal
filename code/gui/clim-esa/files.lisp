@@ -280,7 +280,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
       ;; 一起丢掉。以前这里调 OPEN-TREE-MAIN-SURFACE，而它在同一路径已经显示时**拒绝
       ;; 重读**（还提示「切回原页面」），于是 C-x C-r 对页面等于没做（2026-11-27）。
       (handler-case
-          (let ((fresh (document-current-reload :force t)))
+          (let ((fresh (eikonal.editor.surface:document-current-reload :force t)))
             (if (null fresh)
                 (display-message "这份文档没有对应的文件")
                 (let ((reloaded (base:session-document fresh)))

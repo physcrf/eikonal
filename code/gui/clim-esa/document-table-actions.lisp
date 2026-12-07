@@ -202,7 +202,7 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
     ((cell 'table-cell :prompt "单击一个表格单元格"))
   "在点中的单元格所在行之后插入一行空单元格。"
   (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
+      (eikonal.editor.surface:%document-editor-session-and-pane)
     (declare (ignore frame))
     (let* ((document (base:session-document session))
            (table (table-insert-row-after document cell)))
@@ -214,7 +214,7 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
 (defun run-table-structure-command (cell function message)
   "在 CELL 所在表格上跑 FUNCTION，刷新并报 MESSAGE。"
   (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
+      (eikonal.editor.surface:%document-editor-session-and-pane)
     (declare (ignore frame))
     (let ((document (base:session-document session)))
       (funcall function document cell)

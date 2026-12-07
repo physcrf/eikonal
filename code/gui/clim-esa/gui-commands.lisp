@@ -196,8 +196,8 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                  ;; 事务），所以同样不能预先套当前缓冲区的事务。
                                  ((member (first command)
                                           '(undo redo com-undo com-redo
-                                            com-document-editor-undo
-                                            com-document-editor-redo
+                                            eikonal.editor.surface:com-document-editor-undo
+                                            eikonal.editor.surface:com-document-editor-redo
                                             eikonal.editor.platform:com-editor-apply-edit eikonal.editor.platform:com-editor-bridge-read)
                                           :test #'eq)
                                   (run-command))

@@ -88,11 +88,11 @@ COM-DOCUMENT-EDITOR-INSERT。连续 Backspace/Delete 同样合并成一段（MI3
         ;; 连续 Backspace/Delete 也按 run 合并：一段连续删除一次撤销。公式
         ;; 编辑器用 FORMULA-EDIT-STATE-DELETE-RUN 的 run 身份把退格和键入分成
         ;; 两条撤销条目（MI3.3）。
-        (member (car command) '(com-document-editor-backspace
-                                com-document-editor-delete)
+        (member (car command) (list (find-symbol "COM-DOCUMENT-EDITOR-BACKSPACE" :eikonal.editor.surface)
+                                      (find-symbol "COM-DOCUMENT-EDITOR-DELETE" :eikonal.editor.surface))
                 :test #'eq)
         (and (member (car command) '(com-insert-item
-                                     com-document-editor-insert)
+                                     (find-symbol "COM-DOCUMENT-EDITOR-INSERT" :eikonal.editor.surface))
                      :test #'eq)
              (characterp (cadr command))
              (not (member (cadr command) '(#\Newline #\Return)
