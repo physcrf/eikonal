@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V3 的 pin/版本/fresh-checkout 部分落地（tag 待作者），V2/V4/V5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2c 两处 bug 信号已落地（缓存键失配待定），V3 pin/版本/fresh-checkout 部分落地（tag 待作者），V4/V5 仍为 design）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -303,6 +303,16 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
 [no-gates.md](../no-gates.md) §5 判断。
 
 ## 7. 结果
+
+### V2c 真 bug 信号（部分，2026-12-07，已提交）
+
+- `document-invariant-error` 与 `document-transaction-error` 现在同时继承
+  `eikonal-bug`；`with-noted-errors` 的既有分支会把它们原样 re-signal，不会降级成
+  NIL。`check-error-inbox` 加了断言：strict 路径拿到的是同一个条件对象。
+- 第三处「缓存键失配」暂缓：表面缓存的 revision/epoch/宽度/字体键失配是正常
+  invalidate，不是 bug；段落缓存要在 typesetting 引入 conditions 依赖才方便分类，
+  留到 V2b 边界试点后一起定。
+- 验证：`check-error-inbox` 过（含新增断言）；`make test` 382/0；BUILD-OK。
 
 ### V3 1.0.0 与三仓 pin（部分，2026-12-07，已提交）
 

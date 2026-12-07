@@ -144,6 +144,18 @@
 
 ## 5. 结果
 
+CM1.4（2026-12-07，已提交）：
+
+- 移动单位已补齐：`DOCUMENT-SURFACE-MOVE` 注册 `:character` / `:display-line` /
+  `:line-edge` / `:word` / `:paragraph`（dired/chats 另有 `:entry` / `:heading`）。
+- 命令入口全部走 kernel：C-a/C-e → `:line-edge`，C-左/右 与 M-f/M-b → `:word`，
+  C-上/下 → `:paragraph`，方向键 → `:character`/`:display-line`。M-f/M-b 之前
+  **没有绑定**，本轮补到 `document-surface-table`（`text-editing-table` 继承）与
+  `motion-table`。
+- `interaction-state.md` §1.1 的单位清单与代码一致；`check-cursor-writes.py`
+  导航文件 0 处直接写 caret；`check-gesture-names` 17/0，三张表回环 537 条绑定；
+  `make test` 382/0。
+
 CM1.1（2026-12-07，已提交）：
 
 - 改动：`code/gui/clim-esa/document-editor-commands.lisp` —— 退格的块内分支失败不再

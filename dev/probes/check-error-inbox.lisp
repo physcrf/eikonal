@@ -1,7 +1,8 @@
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.conditions" :silent t))
+  (ql:quickload "eikonal.conditions" :silent t)
+  (asdf:load-system "eikonal.document"))
 
 (let ((c (eikonal.conditions:clear-error-inbox)))
   (declare (ignore c)))
@@ -45,5 +46,27 @@
   (format t "~&cleared=~d count=~d~%" cleared
           (eikonal.conditions:error-inbox-count))
   (assert (= 0 (eikonal.conditions:error-inbox-count))))
+
+;;; V2c：真正的 bug 分类穿透 with-noted-errors，不被降级成 NIL。
+(let ((invariant (make-condition 'eikonal.document:document-invariant-error
+                                 :document nil :check "probe")))
+  (assert (typep invariant 'eikonal.conditions:eikonal-bug))
+  (assert (handler-case
+              (eikonal.conditions:with-noted-errors ("v2c-invariant")
+                (error invariant))
+            (eikonal.conditions:eikonal-bug () t)))
+  (assert (eq invariant
+              (handler-case
+                  (eikonal.conditions:with-noted-errors ("v2c-invariant")
+                    (error invariant))
+                (eikonal.conditions:eikonal-bug (condition) condition)))))
+
+(let ((cross (make-condition 'eikonal.document:document-transaction-error
+                             :document nil :active-document nil)))
+  (assert (typep cross 'eikonal.conditions:eikonal-bug))
+  (assert (handler-case
+              (eikonal.conditions:with-noted-errors ("v2c-transaction")
+                (error cross))
+            (eikonal.conditions:eikonal-bug () t))))
 
 (format t "~&@@@ B9-INBOX-PROBE-OK~%")

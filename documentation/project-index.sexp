@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T14:01:11"
- :commit "2d71a27c"
+ :generated "2026-12-07T14:05:19"
+ :commit "2665fe7f"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -378,7 +378,7 @@
 (:PATH "code/gui/clim-esa/windows-ops.lisp" :SYSTEM "eikonal.editor/windows" :LINES 173 :PURPOSE "分窗/关窗：复制 session、替换孩子、只留一块。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows-tree.lisp" :SYSTEM "eikonal.editor/windows" :LINES 228 :PURPOSE "窗格树：聊天列的拆/接、显隐、布局后的重排与重画。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows.lisp" :SYSTEM "eikonal.editor/windows" :LINES 66 :PURPOSE "2026-11-02 LF1：本文件保留文件头、基础窗口谓词与 REPLACE-CHILD；布局、" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/word-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 194 :PURPOSE "词位移的命令入口：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用一套边界（WB1）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/word-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 200 :PURPOSE "词位移的命令入口：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用一套边界（WB1）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/xref-data.lisp" :SYSTEM "eikonal.editor/help" :LINES 160 :PURPOSE "xref 的数据层：引用扫描（已加载系统 + 同级 checkout）与 M-, 的回跳栈。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/xref.lisp" :SYSTEM "eikonal.editor/help" :LINES 79 :PURPOSE "xref：M-. 跳到符号定义。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/lisp-mode/completion.lisp" :SYSTEM "eikonal.lisp-mode" :LINES 56 :PURPOSE "COMPLETION --- Lisp symbol completion for lisp-mode buffers (LM1 L2/A4)." :PACKAGES NIL :IMPORTS NIL)

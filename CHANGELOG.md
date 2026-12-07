@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **M-f/M-b 词移动入 kernel、CM1.4 收尾（2026-12-07）**：`document-surface-table`
+  与 `motion-table` 补绑 M-f/M-b 到 `com-motion-word-forward/backward`，和 C-左/右
+  共用 `:word` 单位；移动单位清单（`:character/:display-line/:line-edge/:word/
+  :paragraph`）与 `interaction-state.md` 一致。`check-gesture-names` 17/0（537
+  条绑定），`make test` 382/0。
+- **document 不变量/跨文档事务标为 eikonal-bug（2026-12-07，V2c 部分）**：
+  `document-invariant-error` 与 `document-transaction-error` 同时继承
+  `eikonal-bug`，`with-noted-errors` 不再吞掉；`check-error-inbox` 断言 strict
+  路径拿到同一条件对象。缓存键失配一处暂缓（正常 invalidate 与真 bug 的边界待定）。
 - **删旧 `;;;` 页头与 `eikonal-use`（2026-12-07，PF1.5 完成）**：删
   `page-header.lisp` / `page-package.lisp` 与读端的 legacy 分支；旧头文件直接报
   `page-preamble-missing`。退役 `document-use`、`eikonal-document-page-use`、

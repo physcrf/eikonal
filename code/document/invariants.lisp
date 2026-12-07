@@ -13,7 +13,7 @@ Off by default: the checks walk the whole document, which is fine for a
 strict/debug session and wrong for every keystroke.  DI1 deliberately does not
 add a gate or CI check; turn this on around a suspicious edit instead.")
 
-(define-condition document-invariant-error (document-error)
+(define-condition document-invariant-error (document-error eikonal.conditions:eikonal-bug)
   ((check :initarg :check :reader document-invariant-error-check)
    (detail :initarg :detail :initform nil :reader document-invariant-error-detail))
   (:report (lambda (condition stream)

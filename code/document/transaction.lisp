@@ -212,7 +212,7 @@ keep the inverse-edit log instead, so no old vector is retained for undo.")
 
 (declaim (special *document-transaction-stack*))
 
-(define-condition document-transaction-error (document-error)
+(define-condition document-transaction-error (document-error eikonal.conditions:eikonal-bug)
   ((active-document :initarg :active-document :initform nil
                     :reader document-transaction-error-active-document)
    ;; 注意：HANDLER-CASE 的 handler 在栈已经退到 handler 之后才跑，读动态的

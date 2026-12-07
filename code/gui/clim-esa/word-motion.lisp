@@ -184,6 +184,10 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
 
 (bind-key 'document-surface-table '(:left :control) 'com-motion-word-backward)
 (bind-key 'document-surface-table '(:right :control) 'com-motion-word-forward)
+;; Emacs 的 M-f / M-b 也走同一个词边界 kernel（CM1.4）；text-editing-table 继承
+;; document-surface-table，所以编辑区与输入框自动都有。
+(bind-key 'document-surface-table '(#\f :meta) 'com-motion-word-forward)
+(bind-key 'document-surface-table '(#\b :meta) 'com-motion-word-backward)
 (bind-key 'document-surface-table '(:left :control :shift) 'com-motion-word-extend :backward)
 (bind-key 'document-surface-table '(:right :control :shift) 'com-motion-word-extend :forward)
 (bind-key 'document-surface-table '(#\@ :meta) 'com-motion-mark-word)
@@ -191,4 +195,6 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
 ;; （`com-forward-word` / `com-backward-word` 保留给 M-x 与库内部路径，见 WB1 §3.7）。
 (bind-key 'motion-table '(:left :control) 'com-motion-word-backward)
 (bind-key 'motion-table '(:right :control) 'com-motion-word-forward)
+(bind-key 'motion-table '(#\f :meta) 'com-motion-word-forward)
+(bind-key 'motion-table '(#\b :meta) 'com-motion-word-backward)
 (bind-key 'motion-table '(#\@ :meta) 'com-motion-mark-word)
