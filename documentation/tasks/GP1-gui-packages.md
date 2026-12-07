@@ -436,6 +436,21 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 - `in-package #:eikonal.editor.base` **182 → 181**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
+### layout 迁移尝试（2026-12-08，回退）
+
+尝试把 `document-surface-layout.lisp` 迁入 surface 时遇到两类读/运行期耦合，已整体回退：
+
+1. **加载顺序**：`base/typeset-hooks.lisp` 与 `base/global-command-table.lisp`
+   在 surface 包存在之前加载，凡是引用 surface 符号（含 declaim special、方法体）
+   都会 READ error；需要把这类引用改成运行期解析或把方法移到 surface 文件。
+2. **类槽 accessor**：layout 文件大量使用 `document-surface-pane-layout`、
+   `document-surface-wrap-width`、`layout-width` 等由 **base 类/类型定义**的
+   accessor，未导入时会被编译成 surface 包的**同名新符号**，运行时报
+   `MISSING-SLOT`/`undefined function`。逐个人工补导入成本高且易漏。
+
+结论：layout 应与 `document-surface` 类及其 accessor 一起迁（或先把类拆出独立
+文件），单文件迁入不划算；本轮保持 181 文件、test/smoke 绿。
+
 ### 未做
 
 - GP1.1 其余批次（surface 其余文件、chat 包与剩余 platform 文件）；
