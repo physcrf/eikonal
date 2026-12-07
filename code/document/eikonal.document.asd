@@ -57,7 +57,8 @@
   :components ((:module "test"
                 :serial t
                 :components ((:file "packages")
-                             (:file "protocol"))))
+                             (:file "protocol")
+                             (:file "properties"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (unless (uiop:symbol-call :eikonal.document.tests :run-document-tests)

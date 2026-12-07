@@ -19,9 +19,12 @@
                 #:position<
                 #:range-empty-p
                 #:make-document-range
+                #:document-range-start
+                #:document-replace
                 #:document-insert
                 #:document-delete
                 #:make-text-run
+                #:make-line-break
                 #:make-block
                 #:make-simple-document
                 #:simple-document
