@@ -1,0 +1,227 @@
+# RF1 · 2026-12-07 复核修复：回归、证据与元数据（design）
+
+> 状态：**design**（2026-12-07 登记，未开工）。来源：2026-12-07 日终复核
+> （394 个提交、1.0.0、RH1/PF1/CM1/KN1/DO1/TM1/GM1 之后的交叉验证）。
+> 本线只修**已经发生的回归、失真的证据和会误导判断的元数据**；不重做
+> RH1/PF1/CM1 的设计，不新增门禁。
+> 与同日登记的 DP1/RH2/DT1/ER2/TR1 的分工：
+> - 结构性设计（嵌套写路径、条件系统、property tests、轨迹）归 DP1/RH2/DT1/ER2/TR1；
+> - 本线把 DP1/RH2 会碰到的**当前失败**先修掉，避免它们在红基线上开工；
+> - RF1.6/RF1.7 只做「输入与边界」，设计结论仍回到 RH2/DP1。
+> 相关：[../verification-2026-12-07.md](../verification-2026-12-07.md)、
+> [../no-gates.md](../no-gates.md)、[RH2-lisp-native.md](RH2-lisp-native.md)、
+> [DP1-document-path-edit.md](DP1-document-path-edit.md)、
+> [RH1-harness-replan.md](RH1-harness-replan.md)。
+> 本文的行号与工具路径按 2026-12-07 夜间的 checkout 记录；当天另有工具迁移在进行，
+> 开工前按 Makefile 目标/符号名重查，不要按旧路径硬找。
+
+**一句话**：今天核心仓是绿的，但跨仓/视觉/评测层不是；先把「绿」的范围修到与
+声明一致，再谈下一轮功能。
+
+## 0. 问题
+
+2026-12-07 的日终复核得到一组互相矛盾的事实：
+
+1. 声明：`make test 382/0`、harness `113/113`、1.0.0 发布、PF1/CM1/KN1/DO1/TM1/RH1
+   全部 completed。
+2. 实测：`eikonal.eikon` 两个检查红（扁平表排版崩溃、`C-S-M` 匹配失败）；
+   `eikonal.clim` 自身套件 2178/1；harness 的 40 任务评测不可复现，且若干断言
+   结构性不可满足；V0 的 document 基线不是 document 渲染；7 个测试系统在合并中
+   变成孤儿；`manifest.sexp` 仍写 `released-version 0.8.0`。
+3. 结果：核心绿掩盖了消费者红，`completed` 的判据被高估，删除/发布/评测的依据
+   有可复现的漏洞。
+
+本线的目标不是把 40 任务评测刷绿，而是让**「绿」这个信号重新可信**：该跑的套件
+都跑、该失败的失败、该记的数字从生成源来。
+
+## 1. 现状证据（2026-12-07 日终实测；行号会漂，开工前按符号名重查）
+
+### 1.1 跨仓回归
+
+| 观测 | 位置 | 结论 |
+| :--- | :--- | :--- |
+| `check-eikon-figure` 以 `TYPE-ERROR` 退出：`#((#<TEXT-RUN>)) is not of type LIST`，栈顶 `%TABLE-COLUMN-WIDTHS` | `eikonal/code/typesetting/engine.lisp:109`、`:607` | V4 `e9a4c1a6` 把 `%paragraphs` 改成 vector，只改了两个循环；扁平 `:table` 块（无 `:table-row` 子块）仍走 `dolist`，**任何此类页面排版即崩** |
+| `check-eikon-mode` 95/1：`C-S-M 事件匹配 display 公式手势` | `eikonal.eikon/tests/check-eikon-mode.lisp:160` | K3 `c01fb16` 在匹配前把「字符已吸收的 Shift」从修饰位去掉；真实 `#\M + C + S` 只剩 `C`，匹配不到 `(#\M :control :shift)` |
+| clim 自身 `asdf:test-system` 2178/1：`KEYBOARD.GESTURE-MATCHING.SINGLE-PASS`，`EVENT-MATCHES-GESTURE-P is undefined` | `eikonal.clim/tests/keyboard.lisp:115` | 新测试引用了 `eikonal.clim::event-matches-gesture-p`，函数在 `eikonal.clim.internals`；K3 提交后没跑过 clim 套件 |
+| 核心 `make test` 382/0、harness 113/113、pdf/ebib/markdown 通过 | — | 这些数字是真的，但**不覆盖**上三条 |
+
+### 1.2 证据失真
+
+| 观测 | 位置 | 结论 |
+| :--- | :--- | :--- |
+| V0 的 `document-p` 被 `multiple-value-bind` 收下后从未传给 `render` | `eikonal/dev/repro-shot.lisp:430`、`:436` | document 场景仍用 chat 段落样式；V0 声称的 document 修正未生效，19 张基线里 doc-heading/doc-narrow/doc-media 不代表真实 document surface |
+| RH1 的 before 录制不在仓库；`port-freeze-2026-12` 处只有 10 条 tasks，没有 replay/run-real | `eikonal.harness/eval/` | `before 7/30/3` 无法由仓库内工具复现；不是同输入 A/B |
+| 两条 PASS→FAIL 的录制都是 12 个 `STEP/START`，runner 对普通任务硬编码 `max-steps 12` | `eikonal.harness/eval/recordings/*.sexp`、`eval/run-real.lisp:104` | “回归”是模型多走一步被截断，不是 harness 行为回归 |
+| `:tool-denied` 事件从未产出；`:max-wall` 与 `:max-wall-ms` 拼写不一致；`:prices` 未传；`:allow` 没被读取 | `eikonal.harness/eval/replay.lisp:35`、`run-real.lisp:70`、`tasks.sexp:152` | 至少 4 类断言/参数结构性不可满足，31/40 FAIL 不能当行为结论 |
+| RH1.4 的 `sandbox-local/tests` 91 checks 证据失效：`local-test-*.lisp` 没有接进 asd | `eikonal.harness/native/sandbox-policy/*.asd:53-73` | 网络隔离单测从未编译/执行；真 bwrap 又是 SKIP，本机没有执行过的 RH1.4 证据 |
+| 合并中 7 个测试系统变成孤儿（jobs/shell/spill/web/workspace/subagent-fork/spawn） | `eikonal.harness/native/*/tests/` | 源文件在、`.asd` 不在；`run-tests.sh` 只发现 asd 里的 `/tests`，`check-asd-coverage.py` 只查 `src/` |
+| `usage-report.py` 的依赖解析截断（`[^)]*`）且只读第一个 `defsystem` | `eikonal.harness/tools/usage-report.py:28`、`:62` | `native.subagent` 少读 14 个依赖；`util.chunked-list` 被标成唯一 `none`，而它是 `native.subagent` 的依赖；106 个 system 的删除依据需复核 |
+| `manifest.sexp` 仍写 `released-version "0.8.0"` | `documentation/manifest.sexp:5`、`tools/gen-manifest.py:77` | 生成器硬编码 0.8.0；1.0.0 发布后仍报旧版本；`release-facts` 不比对 manifest |
+| `deps.sexp` 把 harness 写成 `1.0.0`，pinned commit 的 asd 是 `0.1.0`；pin 比当前 harness 旧 143 个提交却报 `PIN-MISMATCH`；`fresh-checkout` 复制脏工作树 | `dev/deps.sexp:11`、`dev/probes/check-compatibility.py:121`、`dev/fresh-checkout.sh:81` | 发布/复现组合与实际被测组合不一致；短哈希祖先判断有 bug；fresh 构建无法归因到任何提交 |
+
+### 1.3 次要但真实的边角
+
+| 观测 | 位置 | 结论 |
+| :--- | :--- | :--- |
+| DO1.2 的行带/命中按行号索引，空行被排版吞掉后整体错位；GM1.2 已改成按 `:choice-*` 属性 | `eikonal/code/gui/clim-esa/chat/questions.lisp:329`、`:379`、`document-surface-hit-test.lisp:215` | DO1 的 completed 标早了；GM1.2 的方向是对的，但两套实现并存期需要一条真实行的回归检查 |
+| PF1 的 payload 名用 `PAYLOAD-N` 直接 intern，可能与用户 definitions 撞名；定义名用 `~(~a~)` 打印会丢转义/大小写 | `eikonal.eikon/eikonal-document.lisp:251`、`:270` | 极端命名下写端会产出自己读不回的页面 |
+| 通用 `write-document-to-stream` 不带 `:fields`，也不写 definitions/pagedata | `eikonal/code/file-io/file-io-write.lisp:45` | 非 tree writer 的保存会静默丢元数据 |
+| `migrate-page-preamble.py` 非原子写、备份按 basename 冲突、用 `(preamble` 子串判断已迁移 | `eikonal/tools/migrate-page-preamble.py:184`、`:138`、`:31` | 一次性迁移工具的失败模式不安全 |
+| `eikonal.ebib` 的 UI 夹具仍写 `;;;` 旧头；`make test` 只跑 asdf，`test-ui` 不在默认目标 | `eikonal.ebib/tests/check-ebib-page.lisp:188`、`:222` | PF1.5 的跨仓迁移不完整，默认测试看不到 |
+| CM1 的嵌套块左/右移动用最外层 `top`，会卡在块首或跳过兄弟；跨顶层块的退格/Delete 会撞上 `%tree-block-edit` 的「跨块编辑未支持」 | `eikonal/code/gui/clim-esa/document-surface-path-motion.lisp:65-120`、`:174-249` | 端点都在 text-run 不等于在同一顶层容器；设计结论交给 DP1.0 |
+| 排队回合的预算绑定随 `let` 退出而丢；`max-steps 0` 时 prompt 留在 inbox | `eikonal.harness/boot/turn/src/turn.lisp:244`、`native/agent-loop/src/agent.lisp:722` | 预算与消息归属的边界问题；与 RH2.1 同窗 |
+| API 实际导出 86 个符号、泄漏 native 类型、`approve`/`checkpoint` 名不副实、GUI 用 `find-symbol` 绕过 | `eikonal.harness/api/`、`eikonal/code/chat/harness/harness-interaction.lisp:24` | “七入口/全走 API”的探针是漏的；与 RH2.4 同窗 |
+
+## 2. 工作项
+
+### RF1.0 P0 回归：扁平表与 `C-S-M`（必做，1–1.5 窗）
+
+**RF1.0.1 扁平表排版**
+
+- 修 `%table-column-widths` 接受 vector（`loop ... across` 或调用点传 list），
+  不改 V4 的 vector 存储。
+- 在 `dev/checks/check-table-grid.lisp` 或新检查里加：`(block-page :table "A | B" …)`
+  这类**无 `:table-row` 子块**的扁平表，断言类型、列宽、题注行都出现。
+- 验收：`check-eikon-figure` 20/0；`make test` 382/0；扁平表 + 结构表各一条检查。
+
+**RF1.0.2 `C-S-M` 与按键匹配**
+
+- 匹配顺序改成「先完整修饰位，再在字符吸收 Shift 时 fallback 去 Shift」；或在
+  绑定层把显式 shift 字符手势归一。K3 的「一次归一」目标保留，但不能杀掉显式
+  `(#\M :control :shift)`。
+- 把 `+key-decode-table+` / `canonical-key` 接进 `event-matches-gesture-p`（或
+  `gesture-key-name-designator`），补 `:kp-enter`/`:backtab`/`:linefeed` 的端到端
+  匹配检查。
+- 修 `tests/keyboard.lisp:115` 的包名（`eikonal.clim.internals::` 或导出），并把
+  测试事件改成与 SDL2 同形：`:key-name :M`、`:key-character #\M`、
+  `:modifier-state control+shift`。
+- 验收：`check-eikon-mode` 95/0；clim `asdf:test-system` 2179/0；
+  `check-gesture-names` 17/0；`C-S-M` 在真实事件形状下命中。
+
+**RF1.0.3 跨仓验收口径**
+
+- 在日终验证里固定跑：`make test` + `make smoke` + `make packages` +
+  clim `asdf:test-system` + `eikonal.pdf`/`eikonal.ebib`（含 `test-ui`）。
+- 不新增门禁；把命令、结果写进 `documentation/verification-2026-12-07.md` 的
+  “全量复跑”表，并删除“全部 0 失败”的过宽表述。
+- 验收：一张表能看出每个消费者套件的数字；任一消费者红时 `completed` 不成立。
+
+### RF1.1 P0 视觉证据：V0 的 `document-p`（0.5–1 窗）
+
+- `dev/repro-shot.lisp:436` 传 `:document-p document-p`；在 scene runner 里加一条
+  自检（记录 `document-p`，或断言 document 场景的 heading 段前/后距 > 0），
+  防止“参数加了、调用点忘了”再次发生。
+- 重建 `dev/snapshots/baseline`（只重建受影响的 doc 场景也可），人工复核
+  `doc-heading`/`doc-narrow`/`doc-media`/`dark-doc`。
+- 验收：`make visuals` 后 document 场景与 chat 场景的段落样式确实不同；
+  `visual-belt` 0 diff；基线更新提交信息写明“重建原因”。
+
+### RF1.2 P1 harness 测试孤儿与 sandbox 证据（1 窗）
+
+- 把 7 个孤儿测试系统接回：`native.jobs`、`native.shell`、`native.spill`、
+  `native.web`、`native.workspace`、`native.subagent-fork`、
+  `native.subagent-spawn`（或合并进 owner 的 `/tests` 组件，不新开 system 名）。
+- `native/sandbox-policy/tests/local-test-*.lisp` 接进 `sandbox-policy/tests`
+  的 `:components`；先跑 `every-sandboxed-profile-unshares-the-network`。
+- `tools/check-asd-coverage.py` 增加 `tests/*.lisp` 的“必须有 asd 引用”检查；
+  `run-tests.sh --list` 数量与 `docs/verification` 对齐。
+- 验收：selected 从 113 回到约 120（或每个删除都有书面理由）；sandbox 网络单测
+  实际执行并通过；`usage.tsv` 的 `tests` 列正确。
+
+### RF1.3 P1 usage-report 与删除审计（0.5–1 窗）
+
+- 重写 `usage-report.py` 的依赖解析：括号配平（跳过字符串/注释）或直接读 ASDF；
+  遍历每个 asd 的所有 `defsystem`，不再只读第一个。
+- 重新生成 `docs/usage.tsv`；对今天删除的 106 个 system 名做一次反向引用审计
+  （源码、asd、tree、脚本、外部 sibling 包）；把结论写进 `docs/replan-2026-12.md`
+  或一个删除清单。
+- 验收：`util.chunked-list` 不再被标 `none`；`--check` 78 系统；每个删除项有
+  “消费者/无消费者”的证据；若发现误删，恢复并补测试。
+
+### RF1.4 P1 发布与 pin 元数据（1 窗）
+
+- `tools/gen-manifest.py` 从 `documentation/releases/*.md` 的最高版本或 status/tag
+  派生 `released-version`；重生成 manifest；`check-release-facts.py` 增加
+  “manifest 的 released-version == status 版本”断言。
+- `dev/deps.sexp`：harness 版本改 `0.1.0`（或按实际 asd）；统一 release note 与
+  deps/COMPATIBILITY 的 clim 值（`3d078ee` vs `c01fb16`）。
+- `fresh-checkout.sh`：增加 `--pin`/`--head`；`--pin` 时 eikonal 也从干净 checkout
+  取，不复制脏工作树；日志打印三仓实际 HEAD。
+- `check-compatibility.py`：先把 pin 解析成完整 commit，再统一
+  `head.startswith` + `is_ancestor`；短哈希不再误报 `PIN-MISMATCH`；tag 的 ahead
+  数也能显示。
+- 修今日已漂移的数字：release note 的 `34 system`、README 的 `166 tests`、
+  harness 的 `166`、`18/19/21` 场景数；能从生成物来的不要手写。
+- 验收：`manifest` 报 1.0.0；`release-facts` 覆盖 manifest；`check-compatibility`
+  对 `60b56e1..b6e4795` 报 `PIN-AHEAD +143`；`fresh-checkout --pin` 冷构建可复现。
+
+### RF1.5 P1 PF1 边角（1 窗，与 PF1 维护同窗）
+
+- payload 名与 definitions 名共用一张表：写端分配时避开 definitions 名（或统一
+  加前缀/后检查冲突）；补“定义名为 `payload-1` + 嵌入图片”的读→写→读检查。
+- 定义名输出改用可转义打印（`write` / `prin1`），不要 `~(~a~)`；补 `|my name|`
+  这类符号的往返检查。
+- 通用 `write-document-to-stream`：要么补 `:fields`/definitions/pagedata，要么在
+  docstring 明确“只用于无页字段的 buffer”；补一条带 `:title`/`:style` 的读→写→读。
+- `migrate-page-preamble.py`：临时文件 + rename；备份路径按相对共同根或哈希；
+  用“跳过注释后的第一个顶层形式”判断是否已迁移；`--write` 无备份时拒绝或警告。
+- `eikonal.ebib` 的 page/ui 夹具改成 `(preamble …)`；`make test-ui` 绿；把
+  `grep ';;; eikonal-version' ../eikonal.*` 加进迁移后的消费者扫描。
+- 验收：上述每条各一条检查；`eikonal.ebib test-ui` 绿；迁移工具 dry-run/write/
+  backup/幂等四态可复跑。
+
+### RF1.6 P2 CM1 ↔ DP1 的边界（与 DP1.0 同窗）
+
+- 在 DP1.0 决定“维持 D3”或“改根路径”之前，先做防御：`document-surface-backspace-range`
+  / `document-surface-delete-range-after` 在端点不属于同一顶层容器时返回 NIL
+  （no-op 消息），不要交给 `%tree-block-edit` 报错。
+- 嵌套路径的左/右移动按 `prefix` 逐层找兄弟；只有到最外层才回顶层相邻节点。
+- 补检查：`text + block`、`block + text`、`block + line-break + text`、块中块
+  四条；断言退格/Delete 不抛错、方向键不卡在块首。
+- 验收：四条检查 0 失败；DP1.0 若决定改根路径，本项的防御代码在 DP1.1 里替换。
+
+### RF1.7 P2 harness 预算/API 的输入（与 RH2.1/RH2.4 同窗；只登记，不抢设计）
+
+- 记录并复现：排队回合预算随动态绑定丢失、`max-steps 0` 后 inbox 留 prompt、
+  `run-turn` 返回旧回合 reason。
+- 把 `approve`/`checkpoint` 的命名与语义、86 个导出、native 类型泄漏、
+  `find-symbol` 绕过，作为 RH2.4 的输入清单；本线不单独改 API。
+- 验收：三条边界各一条失败测试（先红），移交 RH2.1；API 清单进 RH2.4 §1。
+
+## 3. 不做
+
+- 不新增门禁；本线所有检查仍是按需探针（[../no-gates.md](../no-gates.md)）。
+- 不重做 PF1/CM1/KN1/RH1 的设计；只修回归和证据。
+- 不为了让数字好看放宽断言；31/40 FAIL 的处理归 RH2.2，不在本线刷绿。
+- 不碰 GM1.3/GM1.4 的视觉设计；GM1.2 已落地的选择框只补回归检查。
+- 不清理历史归档；batch3 等不动。
+
+## 4. 顺序与依赖
+
+1. **RF1.0（P0，先做）**：表 + 键 + 跨仓套件；它决定后面所有“基线”是否可信。
+2. **RF1.1（P0，可与 RF1.0 并行）**：V0 证据；在重建基线前先修 `document-p`。
+3. **RF1.2 / RF1.3（P1，可并行）**：测试孤儿与 usage 解析；两者都影响“删了什么”的
+   可审计性。
+4. **RF1.4（P1，发布元数据）**：在 RF1.0 的跨仓数字稳定后再改 manifest/pin，避免
+   又对不上。
+5. **RF1.5（P1，PF1 维护）**：与 PF1 的后续提交同窗。
+6. **RF1.6 / RF1.7（P2）**：等 DP1.0 / RH2.1 的方向结论；本线只保留防御与输入。
+
+依赖：RF1.2 的 sandbox 测试恢复依赖 RF1.3 的 usage 表；RF1.6 依赖 DP1.0；RF1.7
+依赖 RH2.1/RH2.4 开窗。RF1.0.2 与 `eikonal.clim` 仓分开提交并更新 pin（见 RF1.4）。
+
+## 5. 风险
+
+- **修 K3 匹配可能又引入双匹配**：必须保留“显式 shift 只命中显式绑定”的检查，
+  同时加真实 `#\M` 事件；不要只改测试。
+- **恢复测试系统会暴露更多红**：这是本线的目的，不要用 `:skip` 掩盖；红项按
+  “真实失败/测试过时/环境限制”分类。
+- **删除审计可能发现误删**：先恢复再改设计，不要在审计前继续删。
+- **pin 元数据改动会牵动 release-facts/COMPATIBILITY/README**：一处改完跑全套
+  文档检查；数字从生成物来。
+- **GM1.2 刚落地，视觉基线可能还会动**：RF1.1 重建基线放在 GM1 稳定后，避免两次
+  重建互相覆盖。
+
+## 6. 结果
+
+（窗口完成后填：改了哪些文件、跑过哪些命令、数字与遗留。）
