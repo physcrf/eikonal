@@ -16,7 +16,15 @@
        (not (null (eikonal.harness.native.context-provider:context-provider-find
                    :diagnostics))))
 
+(check "project-root provider 已注册"
+       (not (null (eikonal.harness.native.context-provider:context-provider-find
+                   :project-root))))
+
 (check "没有编辑器窗口时 current-buffer 返回 NIL"
-       (null (eikonal.harness.native.context-provider:context-sections nil)))
+       (null (funcall
+              (eikonal.harness.native.context-provider:context-provider-collect
+               (eikonal.harness.native.context-provider:context-provider-find
+                :current-buffer))
+              nil)))
 
 (report-audit :label "编辑器 context provider")

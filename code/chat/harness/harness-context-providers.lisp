@@ -43,3 +43,13 @@
               (format out "~a: ~a~%"
                       (getf entry :context)
                       (getf entry :message)))))))))
+
+(eikonal.harness.api:define-context-provider :project-root
+  :priority 70
+  :max-tokens 64
+  :collect
+  (lambda (ctx)
+    (declare (ignore ctx))
+    (ignore-errors
+      (let ((root (eikonal.project:project-root)))
+        (and root (namestring root))))))
