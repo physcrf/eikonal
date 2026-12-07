@@ -270,6 +270,22 @@
   真实 document surface（大版心、比例正文、标题段距）。基线更新原因写进提交信息。
 - 遗留：depend on GM1 稳定期已过；HiDPI 仍不在本线。
 
+### RF1.0.3 跨仓验收口径（2026-12-08，完成）
+
+- 复跑并各报数（明细表在 [../verification-2026-12-07.md](../verification-2026-12-07.md)
+  的「RF1.0.3 全量复跑（2026-12-08）」）：`make test` 382/0；`make smoke` 5/0；
+  `make visual-belt` 0/23（35.4s）；clim `asdf:test-system` 2193/0；
+  `make packages` EXIT=0（markdown/math/eikon/pdf/ebib/latex 六个包全通过）；
+  eikonal.eikon 全部 check 文件通过。
+- 本轮补掉三处「核心绿、消费者红」：latex 页写端调用 PF1 删掉的
+  `write-page-header`（编译失败）→ 改四段式；math 三个 check 文件调用 PB1 后不存在的
+  `make-empty-standard-buffer` → 改 `make-empty-text-buffer`，页面断言改成「短名 +
+  `:requires`」；clim single-pass 测试符号包错 + C-S-M 单向归一（RF1.0.2）。
+- 修正 2026-12-07 页面里过宽的表述：视觉场景数 19→23；`make docs`/`make index`
+  标为已删除目标；注明 harness 113/113 是当天数字、本轮未复跑（归 RF1.2）。
+- 遗留：`make packages` 不含 clim/export（clim 走 asdf 套件，export 无独立入口）；
+  RF1.4 之前不把这三个仓的 pin 与 release note 当已验证。
+
 ### 未开工
 
 RF1.2（7 个孤儿测试系统 + sandbox 证据）、RF1.3（usage-report 依赖解析）、

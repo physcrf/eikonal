@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **跨仓消费者修复（2026-12-08，RF1.0.3）**：`make packages` 从「三个包红」回到
+  EXIT=0——latex 写页改用 PF1 四段式（原调用已删除的 `write-page-header`，系统
+  编译即失败），math 的三个 check 文件改用 `make-empty-text-buffer` 并把页面断言
+  改成「短名 + `:requires`」。复跑表见
+  [documentation/verification-2026-12-07.md](documentation/verification-2026-12-07.md)。
 - **RF1.1 V0 `document-p`（2026-12-08）**：`dev/repro-shot` 把场景声明的
   `document-p` 真的传给 `render`，并加渲染期自检（不一致即失败、退出码 3）；
   12 张视觉基线重建（7 张 doc-* 因 document surface 生效，4 张是 GM1.3 漏更的

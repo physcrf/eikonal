@@ -25,13 +25,50 @@
 | `make test` | **382/0 / TEST-OK** |
 | `make smoke` | **SMOKE-OK** |
 | `make chrome-icons` | **26/0** |
-| `make visual-belt` | **0/19**（39s；GUI API 迁移后复跑仍 0/19） |
+| `make visual-belt` | **0/19**（39s；当时 19 个场景；2026-12-08 已是 23 个，见下） |
 | `check-appearance-ui` | **40/0** |
 | `check-choice-card` | **12/0** |
 | `check-annotation-cache` | **2/0** |
 | `check-ime-preedit` | **3/0** |
 | `eikonal.pdf make test` | **3/3 PASS** |
-| `make docs` / `make index` | 绿 |
+| `make docs` / `make index` | 绿（两个目标已于 2026-12-07 删除，见 [no-gates.md](no-gates.md) §7） |
+
+## RF1.0.3 全量复跑（2026-12-08）
+
+RF1.0.3 的口径：**每个消费者套件各跑一次、各自报数**；任一消费者红时，任何
+`completed` 都不成立（本表就是为此补的）。2026-12-07 那次的「全部 0 失败」
+只覆盖了核心与当时跑到的包，没有覆盖下面三处红。
+
+| 套件 | 命令 | 结果 |
+| :--- | :--- | :--- |
+| 核心数据不变量 | `make test` | **382/0 / TEST-OK**（5.7s） |
+| 窗口冒烟 | `make smoke` | **5/0 / SMOKE-OK**（日志里有 1 条 state 目录只读告警，不影响检查） |
+| 视觉安全带 | `make visual-belt` | **0/23 有差异**（35.4s；基线于 2026-12-08 重建，见 RF1.1） |
+| clim 自身套件 | `asdf:test-system "eikonal.clim"` | **2193/0**（2026-12-07 是 2178/1：测试引用了未定义的符号） |
+| eikon 包 | `make test`（eikonal.eikon） | **全部通过**：check-eikon-mode 95/0、check-eikon-figure 20/0 等 |
+| markdown 包 | `make packages` 内 | **全部通过** |
+| math 包 | `make packages` 内 | **全部通过**（2026-12-07 有 3 个文件红：旧 `make-empty-standard-buffer`） |
+| pdf 包 | `make packages` 内 | **全部通过** |
+| ebib 包 | `make packages` 内 | **全部通过** |
+| latex 包 | `make packages` 内 | **全部通过**（2026-12-07 是加载失败：调用已删除的 `write-page-header`） |
+| 全部同级包 | `make packages` | **EXIT=0**（6 个包：markdown/math/eikon/pdf/ebib/latex） |
+
+本轮修掉的跨仓红（都是「核心绿、消费者红」）：
+
+1. **latex 页写端**还调用 PF1 删掉的 `eikonal.page:write-page-header`，整个系统
+   编译即 READ error（`check-latex` 不可运行）。改为 PF1 四段式：preamble +
+   document + pagedata，payload 收集与核心 file-io 写端同一套。
+2. **math 的三个 check 文件**还调用 PB1 之后不存在的
+   `eikonal.editor.api:make-empty-standard-buffer`；改用
+   `eikonal.base:make-empty-text-buffer`，并把页面断言从带包名符号改成
+   PF1 的「短名 + `:requires`」。
+3. **clim 的 single-pass 测试**引用了 `eikonal.clim::`（新 intern 的符号）里的
+   `event-matches-gesture-p`，函数定义在 `eikonal.clim.internals`；同时
+   `C-S-M` 的完整修饰位匹配被 K3 的单向归一去掉了（见 RF1.0.2）。
+
+未复跑：harness `run-tests.sh`（113/113 是 2026-12-07 的数字；RF1.2 会动测试
+系统与 sandbox 证据，复跑放在那条线）。`make packages` 不含 clim/export：
+clim 用上面的 `asdf:test-system`，export 没有独立测试入口。
 
 ## harness（RH1）
 
