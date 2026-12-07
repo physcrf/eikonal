@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**in-progress**（2026-12-07；RH1.0/RH1.1 完成；RH1.2 事件名/API/五次 system 合并；RH1.3 context-provider；RH1.4 断网/threat model）。
+> 状态：**in-progress**（2026-12-07；RH1.0/RH1.1/RH1.4 完成；RH1.2 事件名/API/七次合并；RH1.3 context-provider+7 providers）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
@@ -393,6 +393,14 @@ abort/image quit 由既有 cancel 套件覆盖。**OOM 与子 agent 挂死没有
   type error。keyword/包内 symbol 仍归一化到同一 key。
 - `native.host/tests` **189 checks** 通过（含字符串被拒）。
 - 未做：API 系统、GUI 迁移、system 合并、context-get 清零等。
+
+### RH1.4 完成（2026-12-07）
+
+**收口口径**：bwrap 沙箱档全部 `--unshare-net`；`danger-full-access` 是显式
+权限边界；threat model 与 approval policy 文档落地；argv 安全属性由 91 checks
+钉住；红队探针 `tools/red-team-sandbox.sh` 在本机因无法创建 user namespace
+**SKIP**（真实红队需 namespace-capable 宿主）。已知网络白名单缺失，
+`danger-full-access` 无二次确认——这两条明确接受。
 
 ### RH1.4 首片：沙箱断网（2026-12-07，harness `03cb3a9`）
 
