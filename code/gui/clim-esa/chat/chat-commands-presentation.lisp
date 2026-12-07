@@ -1,5 +1,5 @@
 ;;; 转录里的消息 presentation（GB1：从 CHAT-COMMANDS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defmethod inline-object-presentation-type ((object eikonal.chat:chat-message))
   "消息的 decoration 用 CHAT-MESSAGE-PRESENTATION，点击才能走 translator。"
@@ -18,7 +18,7 @@
 
 锚点走 FRAME-CHAT-ANCHOR：缓冲区标签页按文件/目录算，`.md`/`.eikon` 的 tree 文档按
 它自己的路径算 —— 以前这里只问 `EDITOR-PAGE-BUFFER`，tree 文档上是 NIL，命令就只提示
-一句「没有可用的标签页」然后什么都不做（用户 2026-11-19：「执行了 new-chat，没有出现
+一句「没有可用的标签页」然后什么都不做（用户 2026-11-19：「执行了 eikonal.editor.chat:new-chat，没有出现
 新的对话窗口」）。
 
 旧的那条对话不删，仍留在登记表里（照常落盘，见 CHAT 的 NEW-CHAT-SESSION）；上一回合还在
@@ -116,16 +116,16 @@
           (base:kill-ring-push text)
           (display-message "已复制 Markdown（~d 字）。" (length text))))))
 
-(set-key 'chat-transcript-buffer 'global-table
+(set-key 'eikonal.editor.chat:chat-transcript-buffer 'global-table
              '((#\c :control) (#\t :control)))
-(set-key 'chat-copy-markdown 'global-table
+(set-key 'eikonal.editor.chat:chat-copy-markdown 'global-table
              '((#\c :control) (#\m :control)))
-(set-key 'chat-transcript-follow 'global-table '((#\c :control) (#\f :control)))
-(set-key 'chat-transcript-buffer-scroll-up 'global-table
+(set-key 'eikonal.editor.chat:chat-transcript-follow 'global-table '((#\c :control) (#\f :control)))
+(set-key 'eikonal.editor.chat:chat-transcript-buffer-scroll-up 'global-table
              '((#\c :control) (#\u :control)))
-(set-key 'chat-transcript-buffer-scroll-down 'global-table
+(set-key 'eikonal.editor.chat:chat-transcript-buffer-scroll-down 'global-table
              '((#\c :control) (#\n :control)))
-(set-key 'chat-transcript-buffer-scroll-bottom 'global-table
+(set-key 'eikonal.editor.chat:chat-transcript-buffer-scroll-bottom 'global-table
              '((#\c :control) (#\e :control)))
 
 ;;; 输入框那个缓冲区的模式：它给的就是上面那张表，所以「按键查哪张表」这件事跟着
@@ -155,18 +155,18 @@
 ;;; C-M-R 写一条（打开路径那几条键在 files.lisp：C-M-O / C-x C-f / C-x C-s / C-x C-w）。
 ;;; 面板自己跟着当前标签页走，所以不再有「切到哪条会话」的按键。
 ;;; （C-M-B 是 backward-expression、C-M-T 是 transpose，都已有主，避开。）
-(bind-key 'global-table '(#\r :control :meta) 'chat-write)
+(bind-key 'global-table '(#\r :control :meta) 'eikonal.editor.chat:chat-write)
 
 ;;; C-x t：略缩消息（思考 + 超限的工具/正文）「全部展开 / 全部收起」。C-x 那一族里 t 还
 ;;; 空着（b 切缓冲区、e 收放编辑区、C-f/C-s/C-w 文件、u 撤销、x 换光标与 mark 都已有主）。
-(set-key 'chat-toggle-folded 'global-table '((#\x :control) (#\t)))
+(set-key 'eikonal.editor.chat:chat-toggle-folded 'global-table '((#\x :control) (#\t)))
 
 ;;; C-x n：开一条新对话（n = new；M-x 里那条命令叫 "Start a new chat"）。C-x 那一族里
 ;;; n 也空着 —— C-M-N 是新缓冲区，两回事。
-(set-key 'new-chat 'global-table '((#\x :control) (#\n)))
+(set-key 'eikonal.editor.chat:new-chat 'global-table '((#\x :control) (#\n)))
 
 ;;; C-c C-c：打断正在跑的那个回合（照终端里 Ctrl-C 的习惯）。C-c 此前**整条都空着**
 ;;; （C-x C-c 是退出，那是另一条前缀），所以给它开一个 C-c 前缀、下面只挂这一条。
 ;;; 绑在 global-table 上，编辑区（fundamental-table）与输入框（chat-input-table）都继承
 ;;; 得到，字打在哪儿都按得动。
-(set-key 'chat-interrupt 'global-table '((#\c :control) (#\c :control)))
+(set-key 'eikonal.editor.chat:chat-interrupt 'global-table '((#\c :control) (#\c :control)))

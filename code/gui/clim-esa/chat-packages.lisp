@@ -12,6 +12,9 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:chat-input-table
+                #:chat-surface-table
+                #:set-key
                 #:with-noted-errors
                 #:refresh-chat-transcript
                 #:ui-ai-line-height
@@ -70,6 +73,71 @@
                 #:frame-chat-ui-lock
                 #:refresh-chat-live-pane
                 #:replace-buffer-text)
+  (:import-from #:eikonal.editor.base
+                #:%frame-document-panes
+                #:chat-copy-markdown
+                #:chat-focus-transcript
+                #:chat-goal-input-cancel
+                #:chat-goal-input-mode-p
+                #:chat-input-history
+                #:chat-input-mode
+                #:chat-input-send
+                #:chat-input-toggle-editor
+                #:chat-interrupt
+                #:chat-layout
+                #:chat-layout-focus
+                #:chat-layout-intent
+                #:chat-scroll-transcript-to-bottom
+                #:chat-session-document-for-display
+                #:chat-surface-message-at-caret
+                #:chat-surface-message-range
+                #:chat-surface-pane
+                #:chat-surface-scroll-by
+                #:chat-toggle-folded
+                #:chat-transcript-buffer
+                #:chat-transcript-buffer-redraw
+                #:chat-transcript-buffer-scroll-bottom
+                #:chat-transcript-buffer-scroll-down
+                #:chat-transcript-buffer-scroll-up
+                #:chat-transcript-buffer-shown-p
+                #:chat-transcript-follow
+                #:chat-transcript-surface-follow-p
+                #:chat-transcript-surface-refresh
+                #:chat-transcript-surface-scroll-bottom
+                #:chat-write
+                #:com-chat-animate-whale
+                #:com-chat-copy-markdown
+                #:com-chat-focus-transcript
+                #:com-chat-interrupt
+                #:com-chat-refresh
+                #:com-chat-refresh-all
+                #:com-chat-refresh-live
+                #:com-chat-refresh-status
+                #:com-chat-scroll-to-bottom
+                #:com-chat-surface-follow
+                #:com-chat-surface-toggle-fold
+                #:com-chat-toggle-folded
+                #:com-chat-transcript-buffer
+                #:com-chat-transcript-follow
+                #:com-chat-write
+                #:com-describe-chat-message
+                #:com-focus-chat-input
+                #:com-motion-mark-word
+                #:com-motion-word-backward
+                #:com-motion-word-extend
+                #:com-motion-word-forward
+                #:document-surface-caret
+                #:document-surface-clear-mark
+                #:document-surface-selection
+                #:document-surface-set-caret
+                #:document-surface-set-selection
+                #:frame-chat-focus
+                #:frame-chat-transcript-surface-pane
+                #:new-chat
+                #:refresh-chat-status
+                #:set-buffer-mode
+                #:set-font-size
+                #:toggle-chat-group)
   (:export
    #:present-block-label
    #:present-block
@@ -164,4 +232,53 @@
    #:refresh-chat-live-throttled
    #:append-chat-transcript-message
    #:refresh-live-reasoning
-   #:chat-input-after-edit))
+   #:chat-input-after-edit
+   #:*chat-document-window*
+   #:chat-document-for-session
+   #:show-chat-document-window
+   #:com-show-chat-document
+   #:chat-copy-markdown
+   #:chat-refresh-full
+   #:chat-transcript-follow
+   #:chat-transcript-buffer-scroll-up
+   #:chat-transcript-buffer-scroll-down
+   #:chat-transcript-buffer-scroll-bottom
+   #:chat-write
+   #:chat-scroll-to-bottom
+   #:chat-toggle-folded
+   #:chat-focus-transcript
+   #:focus-chat-input
+   #:chat-transcript-buffer
+   #:new-chat
+   #:chat-interrupt
+   #:describe-chat-message
+   #:show-chat-document
+   #:chat-clear-selection
+   #:cancel-selection
+   #:chat-surface-toggle-fold
+   #:com-chat-surface-toggle-fold
+   #:com-chat-surface-follow
+   #:com-chat-focus-input
+   #:com-chat-focus-transcript
+   #:com-focus-chat-input
+   #:com-toggle-chat-panel
+   #:toggle-chat-panel
+   #:com-new-chat
+   #:com-chat-interrupt
+   #:com-chat-send
+   #:com-chat-toggle-editor
+   #:com-chat-history-previous
+   #:com-chat-history-next
+   #:com-chat-copy-markdown
+   #:prepare-chat-input-buffer
+   #:focus-editor-area
+   #:chat-input-focused-p
+   #:window-focus-up
+   #:window-focus-down
+   #:window-focus-left
+   #:window-focus-right
+   #:com-window-focus-up
+   #:com-window-focus-down
+   #:com-window-focus-left
+   #:com-window-focus-right)
+)

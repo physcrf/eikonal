@@ -1,5 +1,5 @@
 ;;; 选择/折叠/命令入口（GB1：从 CHAT-COMMANDS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 输出面板那张命令表：光标在对话区上时按键查它
@@ -220,7 +220,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
         (chat-layout-intent frame :to-transcript)
         (display-message "还没有对话面板"))))
 
-(set-key 'chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
+(set-key 'eikonal.editor.chat:chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
 
 ;;; 反方向：编辑区里按 Escape 回聊天输入框（编辑区保持打开）。Escape 在编辑区原本没有
 ;;; 直接绑定，只被 `TBL:SET-KEY` 给 M-方向键补的 ESC 前缀占着，于是按一下会变成「在等

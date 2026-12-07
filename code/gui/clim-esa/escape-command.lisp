@@ -74,13 +74,13 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
           (if (chat-layout-input-focusable-p frame)
               (progn
                 (chat-layout-intent frame :to-chat)
-                'com-chat-focus-input)
+                'eikonal.editor.chat:com-chat-focus-input)
               (progn
                 (chat-layout-intent frame :toggle-editor)
-                'com-chat-toggle-editor)))
+                'eikonal.editor.chat:com-chat-toggle-editor)))
          (:chat-input
           (chat-layout-intent frame :toggle-editor)
-          'com-chat-toggle-editor)
+          'eikonal.editor.chat:com-chat-toggle-editor)
          (t
           (or (run-focus-escape-handlers)
               (cond
@@ -117,7 +117,7 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
                           "当前文件：~a（对话 ~a）"
                           (file-namestring (pathname path))
                           (namestring (frame-chat-anchor frame))))))
-                   'toggle-chat-panel))))))))))
+                   'eikonal.editor.chat:toggle-chat-panel))))))))))
 
 (define-internal-command (com-focus-escape
                           :name "Escape: act on the current focus"

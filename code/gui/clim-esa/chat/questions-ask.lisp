@@ -22,7 +22,7 @@
   "RAW 与 NEXT 是不是一次 **C-c C-c**（选择框里打断回合那一手）。
 
 选择框读键是迷你缓冲那一套裸手势：命令循环被 `READ-QUESTION-CHOICE` 占着，
-`com-chat-interrupt` 排不上队，所以这两下得在这里自己认。**纯函数**，审计直接验。"
+`eikonal.editor.chat:com-chat-interrupt` 排不上队，所以这两下得在这里自己认。**纯函数**，审计直接验。"
   (and (gesture-control-key-p raw '(:c))
        (gesture-control-key-p next '(:c))))
 
@@ -108,7 +108,7 @@
                             (return (values (question-choice-selected-labels choice)
                                             nil nil))))
                        ;; **C-c C-c 在这里自己认**：选择框读键是迷你缓冲那一套裸手势，
-                       ;; 命令循环被这个循环占着，`com-chat-interrupt` 根本轮不到执行 ——
+                       ;; 命令循环被这个循环占着，`eikonal.editor.chat:com-chat-interrupt` 根本轮不到执行 ——
                        ;; 用户 2026-11-16 报「选择列表出现时按 C-c C-c 响应很慢」。认到
                        ;; 就把打断请求发给后端，并且把这一问取消（回合都要收了，答它没意义）。
                        ((gesture-control-key-p raw '(:c))

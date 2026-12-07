@@ -38,7 +38,7 @@ tree 文档没有路径（临时页面）时答 NIL，让 `FRAME-CHAT-ANCHOR` �
 编辑区那块页面可能是**缓冲区**（文件/目录标签页），也可能是 `.md` / `.eikon` 的
 **tree document**：两者都从 `DOCUMENT-SURFACE-PANE-OF-FRAME` 拿到同一个
 session，再问它的路径，不再各自 TYPECASE。只问缓冲区的话，tree 文档上
-`EDITOR-PAGE-BUFFER` 是 NIL，`C-x n`（new-chat）/ 切对话/清单就会以为「没有可用的
+`EDITOR-PAGE-BUFFER` 是 NIL，`C-x n`（eikonal.editor.chat:new-chat）/ 切对话/清单就会以为「没有可用的
 标签页」而**静默什么都不做**（用户 2026-11-19）。
 
 回落顺序：页面的锚点 → 面板当前会话的锚点 → 进程当前目录。第二档是给没有路径的

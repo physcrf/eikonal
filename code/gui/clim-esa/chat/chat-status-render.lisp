@@ -338,7 +338,7 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
         (press)
         (let ((frame (eikonal.clim:pane-frame pane)))
           (eikonal.clim:execute-frame-command frame
-                                              '(com-chat-send))
+                                              '(eikonal.editor.chat:com-chat-send))
           (return-from eikonal.clim:handle-event nil)))
       (when (and region
                  (<= (first region) x (second region))

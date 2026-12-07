@@ -11,7 +11,7 @@
 "
   (let* ((status (eikonal.clim:make-pane 'chat-status-pane))
          (input (make-chat-input-pane))
-         (buffer (prepare-chat-input-buffer (make-new-buffer frame "*chat*")))
+         (buffer (eikonal.editor.chat:prepare-chat-input-buffer (make-new-buffer frame "*chat*")))
          ;; 宽要 min = max = 指定的宽：只写 :WIDTH 的话这一侧就成了「剩下多少给我多少」，
          ;; 分区之后文本区那块 rack 会被换成一个没有宽度提示的新 rack，布局引擎于是把
          ;; 多出来的空间全塞给面板（实测收成一块之后：面板 981、文本只剩 583）。

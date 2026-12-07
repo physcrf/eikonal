@@ -258,7 +258,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
 (defun chat-surface-scroll-by (frame delta)
   "把聊天 surface 滚动 DELTA 像素（正 = 往新消息方向），返回是否滚动过。
 
-没有 surface/session 时什么也不做。用户入口 `chat-transcript-buffer-scroll-up/down`
+没有 surface/session 时什么也不做。用户入口 `eikonal.editor.chat:chat-transcript-buffer-scroll-up/down`
 用它；旧自绘窗格已删除，不再有第二条滚动路径。"
   (let ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame))))
     (when (and pane (eikonal.editor.surface:document-surface-session pane))

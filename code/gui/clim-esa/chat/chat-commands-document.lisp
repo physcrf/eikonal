@@ -1,5 +1,5 @@
 ;;; 对话 document 窗口（GB1：从 CHAT-COMMANDS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话的 document 视图

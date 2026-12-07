@@ -11,7 +11,7 @@
          (ftype (function (t &key (:full t)) t) queue-chat-refresh)
          ;; 定义在 CHAT-COMMANDS.LISP（本文件之后加载），汉字/IME 输入的路要用它
          ;; 判断「字现在该给输入框还是编辑区」。
-         (ftype (function (t) t) chat-input-focused-p))
+         (ftype (function (t) t) eikonal.editor.chat:chat-input-focused-p))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读一行、发出去

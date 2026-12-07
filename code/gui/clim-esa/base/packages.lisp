@@ -390,7 +390,67 @@
    #:chat-transcript-surface-pane
    #:chat-input-pane
    #:refresh-chat-transcript
-   #:ui-ai-line-height)
+   #:ui-ai-line-height
+   #:%frame-document-panes
+   #:chat-copy-markdown
+   #:chat-focus-transcript
+   #:chat-goal-input-cancel
+   #:chat-goal-input-mode-p
+   #:chat-input-history
+   #:chat-input-mode
+   #:chat-input-send
+   #:chat-input-toggle-editor
+   #:chat-interrupt
+   #:chat-layout
+   #:chat-layout-focus
+   #:chat-layout-intent
+   #:chat-scroll-transcript-to-bottom
+   #:chat-session-document-for-display
+   #:chat-surface-message-at-caret
+   #:chat-surface-message-range
+   #:chat-surface-pane
+   #:chat-surface-scroll-by
+   #:chat-toggle-folded
+   #:chat-transcript-buffer
+   #:chat-transcript-buffer-redraw
+   #:chat-transcript-buffer-scroll-bottom
+   #:chat-transcript-buffer-scroll-down
+   #:chat-transcript-buffer-scroll-up
+   #:chat-transcript-buffer-shown-p
+   #:chat-transcript-follow
+   #:chat-transcript-surface-follow-p
+   #:chat-transcript-surface-refresh
+   #:chat-transcript-surface-scroll-bottom
+   #:chat-write
+   #:com-chat-animate-whale
+   #:com-chat-copy-markdown
+   #:com-chat-focus-transcript
+   #:com-chat-interrupt
+   #:com-chat-refresh
+   #:com-chat-refresh-all
+   #:com-chat-refresh-live
+   #:com-chat-refresh-status
+   #:com-chat-scroll-to-bottom
+   #:com-chat-surface-follow
+   #:com-chat-surface-toggle-fold
+   #:com-chat-toggle-folded
+   #:com-chat-transcript-buffer
+   #:com-chat-transcript-follow
+   #:com-chat-write
+   #:com-describe-chat-message
+   #:com-focus-chat-input
+   #:com-motion-mark-word
+   #:com-motion-word-backward
+   #:com-motion-word-extend
+   #:com-motion-word-forward
+   #:frame-chat-focus
+   #:frame-chat-transcript-surface-pane
+   #:new-chat
+   #:refresh-chat-status
+   #:set-font-size
+   #:toggle-chat-group
+   #:chat-input-table
+   #:chat-surface-table)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

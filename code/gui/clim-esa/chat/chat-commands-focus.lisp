@@ -1,5 +1,5 @@
 ;;; 窗口焦点命令（GB1：从 CHAT-COMMANDS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; M-方向键：在聊天框与编辑区之间搬焦点
@@ -125,8 +125,8 @@
 
 ;;; Shift-Tab 从输入框直接上到面板（Tab 在输入框里是补全/缩进，不动它）。这样不开鼠标
 ;;; 也能进面板：C-c C-p，或者 Shift-Tab。
-(bind-key 'chat-input-table '(:backtab) 'chat-focus-transcript)
-(bind-key 'chat-input-table '(:iso-left-tab) 'chat-focus-transcript)
+(bind-key 'chat-input-table '(:backtab) 'eikonal.editor.chat:chat-focus-transcript)
+(bind-key 'chat-input-table '(:iso-left-tab) 'eikonal.editor.chat:chat-focus-transcript)
 
 ;;; 输出面板的光标/选区/翻页命令：它们自己就只重画该重画的那一块（方向键只动光标格，
 ;;; 选区变化重画这一页，翻页改页偏移后重画），不必让 EXECUTE-FRAME-COMMAND 再整帧
@@ -136,7 +136,7 @@
   (declare (ignore frame))
   (and (consp command)
        (member (first command)
-               '(chat-focus-transcript
+               '(eikonal.editor.chat:chat-focus-transcript
                  ;; document surface 的移动/选区/翻页：命令自己已经
                  ;; DOCUMENT-SURFACE-REFRESH 了那块窗格（见 DOCUMENT-SURFACE-MOVE-CARET），
                  ;; 命令边界再整帧重放一遍纯属浪费 —— 实测一次方向键 +30ms，按键就卡。
@@ -164,8 +164,8 @@
                  eikonal.editor.surface:com-document-surface-copy
                  eikonal.editor.surface:com-document-surface-copy-selection-or-node
                  ;; 聊天 surface 的折叠/跟底自己已经重画了那块窗格。
-                 com-chat-surface-toggle-fold
-                 com-chat-surface-follow
+                 eikonal.editor.chat:com-chat-surface-toggle-fold
+                 eikonal.editor.chat:com-chat-surface-follow
                  ;; M-方向键换焦点：两条路各自已经做完整帧重画（CHAT-INPUT-START-TYPING /
                  ;; CHAT-INPUT-LEAVE / CHAT-TRANSCRIPT-BUFFER-FOCUS），命令边界再来一遍
                  ;; 只会让「按一下 M-上」多花一次整帧重放。

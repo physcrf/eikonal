@@ -388,7 +388,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 
 (eikonal.clim:define-presentation-to-command-translator
     chat-message->describe-chat-message
-    (chat-message-presentation describe-chat-message global-table
+    (chat-message-presentation eikonal.editor.chat:describe-chat-message global-table
      :gesture :describe-chat-message
      :priority 1)
     (object)
