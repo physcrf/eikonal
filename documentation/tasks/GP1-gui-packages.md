@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、chat 包 20 文件（in-package 213→142））。来源：日终评审的架构结论——
+> …、chat 包 23 文件（in-package 213→139））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -634,6 +634,17 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 - 加载顺序：`ai-status-bar` 早于 chat 包，task-bar 调用改走 `%chat-call`（ftype
   declaim 删除）；`chat-composer-pane` 类符号由 base 导出、chat 导入。
 - `in-package #:eikonal.editor.base` **145 → 142**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第四十五批（2026-12-08，chat 第六批）
+
+- 3 个文件迁入 chat：`chat-composer`、`chat-list`、`chat-list-commands`，导出
+  74 个定义。
+- 修复：脚本把 `(defun (setf ...))` 的名字 `setf` 当符号，污染了 104 个文件的
+  `(setf ...)`；已全局回滚并从导出表剔除。早于 chat 包加载的 gui-layout/
+  temporary-window 改用 `%chat-call`；槽名撞函数名（chat-composer-expanded-p、
+  chat-live-pane）已恢复；base 类 chat-status-pane/vrack-pane 导出并导入 chat。
+- `in-package #:eikonal.editor.base` **142 → 139**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
