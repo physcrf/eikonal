@@ -8,8 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> presentation-accept/hit-test、commands 拆分、repaint、motion、scroll
-> （in-package 213→181））。来源：日终评审的架构结论——
+> …、scroll、layout（in-package 213→180））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -436,7 +435,20 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 - `in-package #:eikonal.editor.base` **182 → 181**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
-### layout 迁移尝试（2026-12-08，回退）
+### layout 迁移（2026-12-08，完成，batch 30）
+
+用 `dev/tools/surface-import-audit.lisp` 生成的清单（减去自身定义）一次性补齐导入：
+base 导出 helpers/accessors/specials，surface 导入；其中经 `SLOT-VALUE` 使用的
+**槽名符号必须保持 base 符号**（不能导入 typesetting 的同名 accessor，否则
+`MISSING-SLOT`）。
+
+加载顺序耦合按计划处理：`with-metrics-environment` 方法从 base/typeset-hooks 移入
+layout，special 声明随迁；base/global-command-table 的
+`document-surface-invalidate-layout` 调用改成运行期 `find-symbol` 解析（该文件在
+surface 包之前加载）。19 个 base 调用方显式包名。in-package 181→180，BUILD-OK、
+test/smoke 绿。
+
+### layout 迁移旧尝试（2026-12-08，已回退，记录教训）
 
 尝试把 `document-surface-layout.lisp` 迁入 surface 时遇到两类读/运行期耦合，已整体回退：
 
