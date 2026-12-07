@@ -103,10 +103,10 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))))
                   ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+)))
     (unless prompts
       (return-from register-eikonal-surface nil))
-    (eikonal.harness.native.system-prompt:system-prompt-section
+    (eikonal.harness.api:system-prompt-section
      prompts ctx
      (list :name "app:eikonal-surface"
-           :order (or (eikonal.harness.native.system-prompt:system-prompt-get-section-order
+           :order (or (eikonal.harness.api:system-prompt-get-section-order
                        prompts :web-surface)
                       10100)
            :text #'eikonal-surface-text))))

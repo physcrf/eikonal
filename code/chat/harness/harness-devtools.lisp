@@ -463,7 +463,7 @@ symbols to rediscover exactly these five lists.  Read-only; no approval."
                             eikonal.harness.native.tools:+tool-runtime-service-name+
                             :strict nil))))
                (when registry
-                 (let ((set (eikonal.harness.native.tools:tool-runtime-resolve
+                 (let ((set (eikonal.harness.api:tool-runtime-resolve
                              registry
                              (list :agent agent :model-selection nil :signal nil))))
                    (mapcar #'car

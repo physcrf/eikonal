@@ -205,7 +205,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
                     ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+))))
     (when prompts
       (let* ((assembly (ignore-errors
-                         (eikonal.harness.native.system-prompt:system-prompt-assemble
+                         (eikonal.harness.api:system-prompt-assemble
                           prompts ctx
                           (when agent (list :agent agent :scope agent)))))
              (sections (and assembly (getf assembly :sections)))

@@ -237,7 +237,7 @@ registration, not a second source of truth.  Non-platform harness tools
                    eikonal.harness.native.tools:+tool-runtime-service-name+
                    :strict nil))))
       (when registry
-        (let ((set (eikonal.harness.native.tools:tool-runtime-resolve
+        (let ((set (eikonal.harness.api:tool-runtime-resolve
                     registry
                     (list :agent agent :model-selection nil :signal nil))))
           (mapcar #'car
@@ -309,7 +309,7 @@ DENY 为空（`:runtime-dev`）时不动注册表，但仍记录允许集并做�
                      :strict nil))))
         (unless registry
           (error "动作空间模式装不上：agent 上下文里没有工具注册表（模式 ~s）。" mode))
-        (eikonal.harness.native.tools:tool-runtime-restrict
+        (eikonal.harness.api:tool-runtime-restrict
          registry agent-ctx (list :deny deny))))
     ;; U4: fail-closed at creation time, not just deny-after-the-fact.
     (%assert-action-space-closed agent mode allowed)

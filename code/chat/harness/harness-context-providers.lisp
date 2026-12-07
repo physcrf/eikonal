@@ -89,7 +89,7 @@ agent.  Returns the disposer, or NIL when the tree has no system-prompt service.
                     eikonal.harness.native.system-prompt:+system-prompt-service-name+
                     :errorp nil)))
     (when registry
-      (eikonal.harness.native.system-prompt:system-prompt-section
+      (eikonal.harness.api:system-prompt-section
        registry ctx
        (list :name "editor-context"
              :order 450
