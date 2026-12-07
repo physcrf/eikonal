@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.3 buffer-file provider（2026-12-07）**：第二个编辑器 provider；
+  check 3/0。
 - **RH1.3 current-buffer provider（2026-12-07）**：eikonal.chat.harness 注册
   `:current-buffer` 上下文 provider；check 2/0。prompt 接线待做。
 - **GUI API 迁移后视觉复跑（2026-12-07）**：`make visual-belt` 仍 0/19。
