@@ -174,27 +174,39 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                            (eikonal.theme:face-ink :default :background nil))
                          eikonal.clim:+white+)))
     ;; 组合串是临时层：不擦底就会和已排正文叠在一起（V5）。
-    (when text-width
-      (eikonal.clim:draw-rectangle* pane x (- baseline ascent)
-                                    (+ x text-width) (+ baseline descent)
-                                    :filled t :ink background))
-    (eikonal.clim:draw-text* pane text x baseline)
-    (when text-width
-      (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
-                               (+ x text-width) (- (+ baseline descent) 1)
-                               :ink (or (with-noted-errors ()
-                                          (eikonal.theme:face-ink :link :foreground nil))
-                                        eikonal.clim:+blue+)))
-    (let ((caret-x (+ x (if (plusp caret)
-                            (or (with-noted-errors ()
-                                  (eikonal.clim:stream-string-width
-                                   pane (subseq text 0 caret)))
-                                0)
-                            0))))
-      (eikonal.clim:draw-rectangle* pane caret-x (- baseline ascent)
-                                    (+ caret-x 2) (+ baseline descent)
-                                    :filled t
-                                    :ink (document-surface-caret-ink)))))
+    (eikonal.clim:with-sheet-medium (medium pane)
+      (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
+        (unwind-protect
+             (progn
+               ;; 组合串是临时层：填背景 + 右缘裁剪，不越过自己的宽度压到后文。
+               (when text-width
+                 (setf (eikonal.clim:medium-clipping-region medium)
+                       (eikonal.clim:region-intersection
+                        old-clip
+                        (eikonal.clim:make-rectangle* x (- baseline ascent)
+                                                      (+ x text-width)
+                                                      (+ baseline descent))))
+                 (eikonal.clim:draw-rectangle* pane x (- baseline ascent)
+                                               (+ x text-width) (+ baseline descent)
+                                               :filled t :ink background))
+               (eikonal.clim:draw-text* pane text x baseline)
+               (when text-width
+                 (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
+                                          (+ x text-width) (- (+ baseline descent) 1)
+                                          :ink (or (with-noted-errors ()
+                                                     (eikonal.theme:face-ink :link :foreground nil))
+                                                   eikonal.clim:+blue+)))
+               (let ((caret-x (+ x (if (plusp caret)
+                                       (or (with-noted-errors ()
+                                             (eikonal.clim:stream-string-width
+                                              pane (subseq text 0 caret)))
+                                           0)
+                                       0))))
+                 (eikonal.clim:draw-rectangle* pane caret-x (- baseline ascent)
+                                               (+ caret-x 2) (+ baseline descent)
+                                               :filled t
+                                               :ink (document-surface-caret-ink))))
+          (setf (eikonal.clim:medium-clipping-region medium) old-clip))))))
 
 (defun %document-surface-note-caret-position (pane x y width height)
   "告诉 port 光标位置，给输入法放候选窗；失败不影响重画。"
