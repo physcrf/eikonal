@@ -69,4 +69,17 @@
                 (error cross))
             (eikonal.conditions:eikonal-bug () t))))
 
+;;; V2c 第三处：版面缓存键失配也是 eikonal-bug。
+(asdf:load-system "eikonal.editor")
+(assert (subtypep 'eikonal.editor.base::document-surface-cache-mismatch
+                  'eikonal.conditions:eikonal-bug))
+(let ((mismatch (make-condition
+                 'eikonal.editor.base::document-surface-cache-mismatch
+                 :document nil :expected 2 :actual 3)))
+  (assert (typep mismatch 'eikonal.conditions:eikonal-bug))
+  (assert (handler-case
+              (eikonal.conditions:with-noted-errors ("v2c-cache")
+                (error mismatch))
+            (eikonal.conditions:eikonal-bug () t))))
+
 (format t "~&@@@ B9-INBOX-PROBE-OK~%")

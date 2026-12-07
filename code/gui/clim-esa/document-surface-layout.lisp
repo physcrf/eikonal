@@ -256,6 +256,17 @@ EX1.1 起规则在 `EIKONAL.TYPESETTING.CLIM:CLIM-STYLE-CONTEXT`（标题字号�
                (base:view-style-epoch
                 (base:session-view-state session))))))
 
+(define-condition document-surface-cache-mismatch (eikonal.conditions:eikonal-bug)
+  ((document :initarg :document :reader document-surface-cache-mismatch-document)
+   (expected :initarg :expected :reader document-surface-cache-mismatch-expected)
+   (actual :initarg :actual :reader document-surface-cache-mismatch-actual))
+  (:report (lambda (condition stream)
+             (format stream
+                     "版面缓存命中但节点数从 ~d 变成 ~d（revision/epoch 未变）：document 缓存键失配。"
+                     (document-surface-cache-mismatch-expected condition)
+                     (document-surface-cache-mismatch-actual condition))))
+  (:documentation "缓存键说命中，但文档节点数已变；这是内部不变量失败，不是用户错误。"))
+
 (defun document-surface-layout (pane)
   "PANE 的版面；document 身份 / revision / 宽度 / 注解指纹没变就复用上一次的。
 
@@ -309,7 +320,13 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                       (slot-value pane 'layout-cjk-spacing))
                  (equal hidden-key
                         (slot-value pane 'layout-hidden-key)))
-            (document-surface-pane-layout pane)
+            (progn
+              (let ((expected (slot-value pane 'layout-node-count))
+                    (actual (doc:document-node-count document)))
+                (unless (eql expected actual)
+                  (error 'document-surface-cache-mismatch
+                         :document document :expected expected :actual actual)))
+              (document-surface-pane-layout pane))
             (let* ((metrics (document-surface-typeset-metrics pane))
                    (stream (clim-metrics-stream metrics))
                    (*document-surface-style-stream* stream)
@@ -363,6 +380,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                     (document-surface-caret-affinity pane) nil
                     (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision
+                    (slot-value pane 'layout-node-count)
+                    (doc:document-node-count document)
                     (slot-value pane 'layout-epoch)
                     (doc:document-edit-epoch document)
                     (slot-value pane 'layout-width) width

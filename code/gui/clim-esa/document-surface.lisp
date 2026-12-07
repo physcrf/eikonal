@@ -108,6 +108,8 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    (layout :initform nil :accessor document-surface-pane-layout)
    (layout-document :initform nil)
    (layout-revision :initform :none)
+   ;; 缓存命中时的节点数；revision/epoch 相同却变了就是文档不变量坏了。
+   (layout-node-count :initform :none)
    ;; 编辑序号：事务提交前 revision 不动，但这个序号每次编辑都动（见
    ;; EIKONAL.DOCUMENT:DOCUMENT-EDIT-EPOCH），命令事务内的重画才知道要重排。
    (layout-epoch :initform :none)

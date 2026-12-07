@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T14:17:23"
- :commit "13b816e6"
+ :generated "2026-12-07T18:15:49"
+ :commit "b6f29e9e"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -277,7 +277,7 @@
 (:PATH "code/gui/clim-esa/document-surface-copy.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-goto.lisp" :SYSTEM "eikonal.editor/surface" :LINES 84 :PURPOSE "document surface 的跳行/跳百分比（EL1 P3）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-hit-test.lisp" :SYSTEM "eikonal.editor/surface" :LINES 424 :PURPOSE "像素 → box/position、链接/对象命中、点击与光标移动。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 395 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 414 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-location.lisp" :SYSTEM "eikonal.editor/surface" :LINES 148 :PURPOSE "坐标转换的唯一入口（GB1）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-motion-core.lisp" :SYSTEM "eikonal.editor/surface" :LINES 444 :PURPOSE "光标移动：左/右/上/下、显示行、方向键目标。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 342 :PURPOSE "扁平位置、行/词/段移动与选区命令。" :PACKAGES NIL :IMPORTS NIL)
@@ -289,7 +289,7 @@
 (:PATH "code/gui/clim-esa/document-surface-repaint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 516 :PURPOSE "光标矩形与重画：pane 坐标、裁剪与增量重绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-scroll.lisp" :SYSTEM "eikonal.editor/surface" :LINES 286 :PURPOSE "滚动上限、定位与跟随光标。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-table-navigation.lisp" :SYSTEM "eikonal.editor/editing" :LINES 118 :PURPOSE "表格单元格导航：Tab / Shift-Tab 在表格里走格，行尾到下一行行首。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface.lisp" :SYSTEM "eikonal.editor/surface" :LINES 354 :PURPOSE "2026-11-02 LF1：本文件保留 DOCUMENT-LAYOUT-BOX、surface pane 类、" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface.lisp" :SYSTEM "eikonal.editor/surface" :LINES 356 :PURPOSE "2026-11-02 LF1：本文件保留 DOCUMENT-LAYOUT-BOX、surface pane 类、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-table-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 268 :PURPOSE "表格行的增删：P1 的 typed argument 用例。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-unit-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 106 :PURPOSE "DOCUMENT-UNIT-MOTION：句 / 段 / 整缓冲区单位的光标移动（document cursor）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-window.lisp" :SYSTEM "eikonal.editor/surface" :LINES 464 :PURPOSE "一个独立的、只读的 document 窗口：把 buffer（或 document）按节点画出来。" :PACKAGES NIL :IMPORTS NIL)

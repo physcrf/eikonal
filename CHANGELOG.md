@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **版面缓存键失配也标为 eikonal-bug（2026-12-07，V2c 完成）**：新增
+  `document-surface-cache-mismatch`，在版面缓存命中但 document 节点数与缓存时
+  不一致（revision/epoch 未变）时抛出；document 不变量与跨文档事务同 V2c 前两处。
+  `check-error-inbox` 断言三类条件都是 `eikonal-bug` 且 strict 路径拿到同一对象；
+  `make smoke` SMOKE-OK、`make test` 382/0。
 - **退格统一走移动层的 range（2026-12-07，CM1.2）**：新增
   `DOCUMENT-SURFACE-BACKSPACE-RANGE`，扁平与块内只有一条规则，端点必须落在
   text-run 上；行首断点删断点本身，文档/块开头返回 NIL。退格命令删掉旧的
