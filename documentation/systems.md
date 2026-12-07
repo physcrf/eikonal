@@ -30,7 +30,7 @@
 | 排版绘制 | `eikonal.typesetting.clim` | `code/typesetting/clim/` | `eikonal.base`, `eikonal.conditions`, `eikonal.document`, `eikonal.theme`, `eikonal.typesetting` |
 | 排版 | `eikonal.typesetting` | `code/typesetting/` | `eikonal.document` |
 | 聊天 | `eikonal.chat` | `code/chat/` | `eikonal.base`, `eikonal.document`, `eikonal.fold` |
-| 聊天 | `eikonal.chat.harness` | `code/chat/harness/` | `eikonal.base`, `eikonal.chat`, `eikonal.editor.base`, `eikonal.file-io` |
+| 聊天 | `eikonal.chat.harness` | `code/chat/harness/` | `eikonal.base`, `eikonal.chat`, `eikonal.conditions`, `eikonal.editor.base`, `eikonal.file-io` |
 | 折叠 | `eikonal.fold` | `code/fold/` | — |
 | 主题 | `eikonal.theme` | `code/theme/` | — |
 | 内容样式 | `eikonal.rich-text` | `code/rich-text/` | `eikonal.base`, `eikonal.document`, `eikonal.editor.base` |

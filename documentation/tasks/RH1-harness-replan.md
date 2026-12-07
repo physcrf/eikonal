@@ -384,8 +384,8 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - 测试 **10 checks**；伞表/usage（**183** 系统）/coverage/doc-drift 绿。
 - 编辑器 provider 首例（eikonal `6f873201`）：`eikonal.chat.harness` 注册
   `:current-buffer`（active buffer 文本，priority 100，800 token 上限）与
-  `:buffer-file`（文件路径，priority 90）；无编辑器窗口时 NIL；
-  `check-context-providers` **3/0**。prompt-section 接线/其余
+  `:buffer-file`（文件路径，priority 90）、`:diagnostics`（最近 5 条被吞错误，
+  priority 80）；无编辑器窗口时 NIL；`check-context-providers` **4/0**。prompt-section 接线/其余
   provider/压缩评测待做。
 
 - 威胁模型（harness `67c4b73`）：新增 `docs/threat-model.md`，列资产、
