@@ -1,6 +1,7 @@
 # PF2 · `.eikon` 页面：run 级样式与注解的序列化（design）
 
-> 状态：**design**（2026-12-08 登记，未开工）。来源：DP1.0 的场景 3
+> 状态：**in-progress**（2026-12-08：G1 run `:attributes` 往返已落地；G2 注解
+> 序列化待做）。来源：DP1.0 的场景 3
 > （[DP1-document-path-edit.md](DP1-document-path-edit.md) §7）。
 > 不改 [roadmap.md](../roadmap.md)。与 DP1 的分工：DP1 改**路径边界**
 > （注解/fragment 接受嵌套），PF2 改**格式**（页面写出/读回这些语义）。
@@ -67,3 +68,25 @@ DP1.0 倾向方案 1（与 `definitions` 的既有写法一致，正文仍可读
   （migrate 工具在 `tools/`，RF1.5 已把它做成原子写 + 相对路径备份）。
 - 注解烘焙方案会让「同一内容两种表示」分叉，不要半做；选定一个就写进
   `document-model.md`。
+
+## 5. 实施记录（2026-12-08）
+
+### G1 run `:attributes`（完成）
+
+- 带属性的 text-run 以**节点本身**写出；`element-form` 写成
+  `(eikonal.document:make-text-run "…" :attributes …)`（`make-text-run` 已是
+  core 页面操作符）。
+- `%text-run-elements` 的快路径与注解切片都保留属性（切片用同属性的新 run）；
+  `document-block-child-elements` 在块内同样保留。
+- `collect-page-providers` 会走 text-run 的属性值，属性值需要的 provider 仍进导言。
+- 读端：`document-node-from-page-element` 把 text-run/line-break 节点当自身；
+  GUI 的 `insert-document-object` 增加 text-run 方法，`insert-document` 接受节点。
+- 探针 `dev/checks/check-page-run-attributes.lisp`（**7/0**）：根级属性（含未知键）
+  往返、邻居仍是字符串、二次写字节相同、块内属性保留、无属性旧页面行为不变。
+- `make test` TEST-OK；四条页面探针 16/0、15/0、27/0、9/0；eikonal.eikon 套件全过；
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+
+### 未做（G2）
+
+document 注解写进页面并读回（位置用嵌套 path）。方案二选一（正文构造器 + 注解段，
+或第五段 `(annotations …)`）待开工时定；G3 的版本决定随 G2 一起做。

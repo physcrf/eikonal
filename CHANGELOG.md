@@ -26,6 +26,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **PF2 G1（2026-12-08）**：`.eikon` 现在能写/读 text-run 的 `:attributes`
+  （带属性的 run 写成 `(make-text-run … :attributes …)`，根级与块内、未知键都保留；
+  纯字符串旧页面行为不变、二次写字节相同）。探针 7/0；页面四条探针、make test、
+  eikonal.eikon 套件全绿。顺手修复 ER2.2 提交里被字符串替换弄坏的 file-io 导出
+  （`document-save-conflict` 等）。
 - **ER2 收口（2026-12-08）**：ER2.4 加 `dev/tools/count-plain-errors.py`
   （模型层裸 error 现 40，ER2 前 44）；ER2.5 给命令结果加 `:condition-type` /
   `:restarts`，探针 4/0。ER2.1–2.5 全部落地，ER2 标记完成。
