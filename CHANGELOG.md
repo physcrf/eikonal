@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **验收证据页（2026-12-07）**：新增 `documentation/verification-2026-12-07.md`，
+  记录已完成线与本轮全量复跑（382/0、SMOKE-OK、0/19、40/0、12/0、2/0、3/0、
+  pdf 3/3）。RH1.1–RH1.4 仍未完成。
 - **IME raster 探针，V5/V 线完成（2026-12-07）**：`check-ime-preedit` 在离屏
   raster 验证组合串擦底且不擦右侧 3/0；V5 按“至少共用 style-context +
   paint-typeset-layout”口径收口。V0–V5 全部完成。
