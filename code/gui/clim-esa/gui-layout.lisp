@@ -378,7 +378,7 @@
         rack)))
    ;; 左侧常驻的聊天面板（逻辑见 chat.lisp）：对话区 + 输入框，竖着摞在 MAKE-CHAT-RACK
    ;; 造的那个 rack 里。
-   (chat (make-chat-rack eikonal.clim:*application-frame*))
+   (chat (%chat-call "MAKE-CHAT-RACK" eikonal.clim:*application-frame*))
    ;; 面板与编辑区之间的竖分界线。编辑区默认收着，所以开局宽度就是 0；C-x e / Escape
    ;; 打开编辑区时由 SYNC-PANE-WIDTHS 放到 +PANEL-SEPARATOR-WIDTH+。
    (separator

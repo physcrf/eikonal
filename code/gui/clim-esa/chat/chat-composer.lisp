@@ -1,6 +1,6 @@
 ;;; 聊天 rack、composer 卡片与输入框的重绘。
 ;;; 对话 surface 见 CHAT-TRANSCRIPT-FOLLOW.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defun make-chat-rack (frame)
   "把聊天面板搭出来：缓冲区窗格在上、状态行与输入框在下，竖着摞在一个 rack 里。

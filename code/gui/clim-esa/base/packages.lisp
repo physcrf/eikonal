@@ -465,7 +465,25 @@
    #:frame-chat-status
    #:stop-chat-clock
    #:chats-table
-   #:chat-composer-pane)
+   #:chat-composer-pane
+   #:*chat-input-height*
+   #:*chat-panel-width*
+   #:*status-pane-height*
+   #:+chat-transcript-right-ink-slack+
+   #:chat-composer-focus-state
+   #:chat-composer-input-empty-p
+   #:chat-composer-task-regions
+   #:chat-task-bar-draw
+   #:chat-task-bar-visible-p
+   #:frame-chat-composer
+   #:frame-chat-composer-expanded-p
+   #:frame-chat-visible-p
+   #:frame-editor-visible-p
+   #:install-chat-transcript-pane
+   #:make-chat-input-pane
+   #:make-new-buffer
+   #:chat-status-pane
+   #:vrack-pane)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

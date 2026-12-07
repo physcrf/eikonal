@@ -18,7 +18,7 @@
 ;;;; `:CHAT-ANCHOR` 设成那条会话的锚点（见 BUFFER-ANCHOR 的覆盖），之后再切标签回来
 ;;;; 面板仍是这条对话。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; 清单里**要能移光标选**（用户 2026-11-16 要求）：继承只读 surface 那张表，
 ;;; 方向键 / PageUp / PageDown / Home / End 才有落点；`q` / `Esc` 在本表里改回

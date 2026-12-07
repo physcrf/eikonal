@@ -121,7 +121,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
     (unless changed
       (eikonal.editor.chat:chat-composer-relayout frame))
     (let ((composer (frame-chat-composer frame)))
-      (when (and composer (zerop (chat-composer-input-lines composer)))
+      (when (and composer (zerop (eikonal.editor.chat:chat-composer-input-lines composer)))
         (chat-layout-intent frame :to-transcript)))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)

@@ -12,7 +12,6 @@
 ;;; 8192x2304，这两个值都还有很大上调空间。
 ;; CHAT.LISP 比这个文件后加载（见 ASDF 的顺序：gui → buffer-switch → windows → mode → chat），
 ;; 而 `chat' 那一项要它搭面板 —— 先说一声，免得编译时当成没这个函数。
-(declaim (ftype (function (t) t) make-chat-rack))
 (declaim (ftype (function (t) t) editor-window window-buffer))
 ;; 窗口位置（WINDOW-POSITION.LISP）比这个文件后加载（ASDF 顺序：gui → … →
 ;; window-position），而 EIKONAL 要读/写它 —— 先说一声，免得编译时当成没这个函数。

@@ -12,6 +12,8 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:vrack-pane
+                #:chat-status-pane
                 #:chat-composer-pane
                 #:chats-table
                 #:chat-input-table
@@ -154,6 +156,23 @@
                 #:frame-chat-live-reasoning-seen
                 #:frame-chat-status
                 #:stop-chat-clock)
+  (:import-from #:eikonal.editor.base
+                #:*chat-input-height*
+                #:*chat-panel-width*
+                #:*status-pane-height*
+                #:+chat-transcript-right-ink-slack+
+                #:chat-composer-focus-state
+                #:chat-composer-input-empty-p
+                #:chat-composer-task-regions
+                #:chat-task-bar-draw
+                #:chat-task-bar-visible-p
+                #:frame-chat-composer
+                #:frame-chat-composer-expanded-p
+                #:frame-chat-visible-p
+                #:frame-editor-visible-p
+                #:install-chat-transcript-pane
+                #:make-chat-input-pane
+                #:make-new-buffer)
   (:export
    #:present-block-label
    #:present-block
@@ -379,5 +398,77 @@
    #:chat-composer-relayout
    #:chat-composer-set-expanded
    #:refresh-chat-task-bar
-   #:chat-composer-action-at)
+   #:chat-composer-action-at
+   #:make-chat-rack
+   #:+chat-composer-border-ink+
+   #:chat-composer-focus-p
+   #:chat-composer-border-ink
+   #:+chat-composer-inset+
+   #:+chat-composer-right-inset+
+   #:+chat-composer-inset-y+
+   #:+chat-composer-radius+
+   #:+chat-composer-collapsed-height+
+   #:chat-composer-expanded-p
+   #:chat-composer-frame
+   #:chat-composer-collapsed-rows
+   #:chat-composer-input-lines
+   #:chat-composer-card-height
+   #:chat-composer-pane
+   #:chat-sheet-x-at-device-x
+   #:chat-sheet-y-at-device-y
+   #:chat-composer-ring-device-rect
+   #:chat-fill-device-rect
+   #:chat-draw-composer-corner-ring
+   #:chat-composer-corner-radius
+   #:chat-draw-composer-decoration
+   #:chat-draw-composer-task-bar
+   #:chats-table
+   #:+chats-title-width+
+   #:chats-buffer-p
+   #:find-chats-buffer
+   #:chats-list-scope
+   #:chats-list-anchor
+   #:chats-scope-folders
+   #:chats-sessions
+   #:chats-current-session
+   #:chats-workspace-name
+   #:chats-time-label
+   #:chats-status-label
+   #:chats-pad
+   #:+chats-workspace-width+
+   #:+chats-time-width+
+   #:+chats-count-width+
+   #:chats-row-prefix
+   #:chats-line
+   #:chats-scope-label
+   #:chats-header-line
+   #:chats-empty-line
+   #:chats-visible-sessions
+   #:chats-render
+   #:ensure-chats-buffer
+   #:chats-show
+   #:chats-frame
+   #:chats-message
+   #:chats-row-session
+   #:chats-refresh-panel
+   #:chats-open-current
+   #:chats-new-session
+   #:chats-rename-current
+   #:chats-bury-session
+   #:chats-move-current
+   #:chats-archive-current
+   #:chats-restore-current
+   #:chats-delete-current
+   #:chats-cycle-scope
+   #:chats-refresh-current
+   #:chats-quit-current
+   #:com-chats-open
+   #:com-chats-new
+   #:com-chats-rename
+   #:com-chats-archive
+   #:com-chats-delete
+   #:com-chats-restore
+   #:com-chats-scope
+   #:com-chats-refresh
+   #:com-chats-quit)
 )

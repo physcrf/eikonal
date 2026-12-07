@@ -8,7 +8,7 @@
 ;;;; 消失，`u` 随时能恢复；磁盘上的 `.lisp` 一个字节都不动（见
 ;;;; EIKONAL.CHAT:CHAT-SESSION-SET-FOLDER）。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defun chats-frame ()
   (let ((frame eikonal.clim:*application-frame*))
@@ -19,14 +19,14 @@
 
 (defun chats-row-session (buffer)
   "当前行的会话；不是对话行就给 NIL 并提示。"
-  (or (chats-current-session buffer)
+  (or (eikonal.editor.chat:chats-current-session buffer)
       (progn (chats-message "这一行不是对话") nil)))
 
 (defun chats-refresh-panel (frame session &optional (buffer (current-buffer)))
   "让左侧面板显示 SESSION，并让清单记住这条会话的锚点（面板跟着锚点走）。"
   (when (and frame session)
     (when buffer
-      (setf (chats-list-anchor buffer) (eikonal.chat:chat-session-anchor session)))
+      (setf (eikonal.editor.chat:chats-list-anchor buffer) (eikonal.chat:chat-session-anchor session)))
     (show-chat-session frame session)))
 
 (defun chats-open-current (&optional (buffer (current-buffer)))
@@ -57,14 +57,14 @@
 
 (defun chats-new-session (&optional (buffer (current-buffer)))
   "n：在这个工作区开一条新对话（旧的不删，见 NEW-CHAT-SESSION）。"
-  (let ((anchor (chats-list-anchor buffer))
+  (let ((anchor (eikonal.editor.chat:chats-list-anchor buffer))
         (frame (chats-frame)))
     (let ((session (eikonal.chat:new-chat-session anchor)))
       (cond
         ((null session) (chats-message "上一回合还在跑，等它答完再开新对话"))
         (t
          (chats-refresh-panel frame session buffer)
-         (chats-render buffer)
+         (eikonal.editor.chat:chats-render buffer)
          (chats-message "新对话（~a）" (namestring anchor)))))))
 
 (defun chats-rename-current (&optional (buffer (current-buffer)))
@@ -82,7 +82,7 @@
                   (if (plusp (length trimmed)) trimmed nil))
             (eikonal.chat:chat-session-touch session)
             (eikonal.chat:chat-store-note-change session)
-            (chats-render buffer)
+            (eikonal.editor.chat:chats-render buffer)
             (chats-message "标题：~a" (eikonal.chat:chat-session-display-title session))))))))
 
 (defun chats-bury-session (frame session)
@@ -106,7 +106,7 @@
           (chats-message "~a" condition)
           (return-from chats-move-current nil)))
       (chats-bury-session frame session)
-      (chats-render buffer)
+      (eikonal.editor.chat:chats-render buffer)
       (chats-message "~a「~a」" verb (eikonal.chat:chat-session-display-title session)))))
 
 (defun chats-archive-current (&optional (buffer (current-buffer)))
@@ -139,13 +139,13 @@
 
 (defun chats-cycle-scope (&optional (buffer (current-buffer)))
   "TAB：本工作区 → 全部工作区 → 已归档/废纸篓 → 本工作区。"
-  (let* ((scope (chats-list-scope buffer))
+  (let* ((scope (eikonal.editor.chat:chats-list-scope buffer))
          (next (case scope
                  (:workspace :all)
                  (:all :archived)
                  (t :workspace))))
-    (setf (chats-list-scope buffer) next)
-    (chats-render buffer)
+    (setf (eikonal.editor.chat:chats-list-scope buffer) next)
+    (eikonal.editor.chat:chats-render buffer)
     (chats-message "清单范围：~a"
                    (case next
                      (:workspace "本工作区")
@@ -153,7 +153,7 @@
                      (:archived "已归档 + 废纸篓")))))
 
 (defun chats-refresh-current (&optional (buffer (current-buffer)))
-  (chats-render buffer)
+  (eikonal.editor.chat:chats-render buffer)
   (chats-message "对话清单已刷新"))
 
 (defun chats-quit-current (&optional (buffer (current-buffer)))
@@ -167,29 +167,29 @@
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(define-internal-command (com-chats-open :name "Chats open" :command-table chats-table) ()
+(define-internal-command (com-chats-open :name "Chats open" :command-table eikonal.editor.chat:chats-table) ()
   (chats-open-current))
 
-(define-internal-command (com-chats-new :name "Chats new" :command-table chats-table) ()
+(define-internal-command (com-chats-new :name "Chats new" :command-table eikonal.editor.chat:chats-table) ()
   (chats-new-session))
 
-(define-internal-command (com-chats-rename :name "Chats rename" :command-table chats-table) ()
+(define-internal-command (com-chats-rename :name "Chats rename" :command-table eikonal.editor.chat:chats-table) ()
   (chats-rename-current))
 
-(define-internal-command (com-chats-archive :name "Chats archive" :command-table chats-table) ()
+(define-internal-command (com-chats-archive :name "Chats archive" :command-table eikonal.editor.chat:chats-table) ()
   (chats-archive-current))
 
-(define-internal-command (com-chats-delete :name "Chats delete" :command-table chats-table) ()
+(define-internal-command (com-chats-delete :name "Chats delete" :command-table eikonal.editor.chat:chats-table) ()
   (chats-delete-current))
 
-(define-internal-command (com-chats-restore :name "Chats restore" :command-table chats-table) ()
+(define-internal-command (com-chats-restore :name "Chats restore" :command-table eikonal.editor.chat:chats-table) ()
   (chats-restore-current))
 
-(define-internal-command (com-chats-scope :name "Chats scope" :command-table chats-table) ()
+(define-internal-command (com-chats-scope :name "Chats scope" :command-table eikonal.editor.chat:chats-table) ()
   (chats-cycle-scope))
 
-(define-internal-command (com-chats-refresh :name "Chats refresh" :command-table chats-table) ()
+(define-internal-command (com-chats-refresh :name "Chats refresh" :command-table eikonal.editor.chat:chats-table) ()
   (chats-refresh-current))
 
-(define-internal-command (com-chats-quit :name "Chats quit" :command-table chats-table) ()
+(define-internal-command (com-chats-quit :name "Chats quit" :command-table eikonal.editor.chat:chats-table) ()
   (chats-quit-current))

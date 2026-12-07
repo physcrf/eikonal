@@ -67,7 +67,7 @@
        :visible (frame-chat-visible-p frame)
        :composer-expanded (frame-chat-composer-expanded-p frame)
        :input-hidden (and composer
-                          (zerop (chat-composer-input-lines composer)))
+                          (zerop (eikonal.editor.chat:chat-composer-input-lines composer)))
        :focus (focus-target-kind (focus-target frame))
        :editor-visible (frame-editor-visible-p frame)
        :transcript-shown (chat-transcript-buffer-shown-p frame)))))

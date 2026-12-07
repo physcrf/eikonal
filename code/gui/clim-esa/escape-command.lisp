@@ -88,10 +88,10 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
                 ((typep (current-buffer) 'help-buffer)
                  (com-help-quit)
                  'com-help-quit)
-                ((and (chats-buffer-p (current-buffer))
-                      (chats-frame))
-                 (com-chats-quit)
-                 'com-chats-quit)
+                ((and (eikonal.editor.chat:chats-buffer-p (current-buffer))
+                      (eikonal.editor.chat:chats-frame))
+                 (eikonal.editor.chat:com-chats-quit)
+                 'eikonal.editor.chat:com-chats-quit)
                 ((frame-main-surface-line-view-p frame)
                  (open-main-document-surface frame)
                  'main-line-view-resume-editing)
@@ -134,7 +134,7 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
                  document-surface-table
                  chat-input-table
                  chat-surface-table
-                 chats-table
+                 eikonal.editor.chat:chats-table
                  help-table))
   (bind-key table '(:escape) 'com-focus-escape)
   (bind-key table '(#\Escape) 'com-focus-escape))
