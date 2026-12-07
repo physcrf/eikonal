@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.3 eval 40 任务（2026-12-07）**：40 条结构任务 + 校验器 TASKS-OK；
+  runner/基线仍待做。
 - **RH1.2 完成（2026-12-07）**：system 184→78（≤80）；事件名/API/GUI-only；
   全量 113/113；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 四家族合并（2026-12-07）**：web/spill/jobs/workspace；源系统
