@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 GUI 迁移第二片（2026-12-07）**：`create-agent`/`run-turn` 改走
+  `api:open-session`/`api:run-turn`，累计 13 处；BUILD-OK、382/0、SMOKE-OK。
 - **RH1.2 GUI 迁移首片（2026-12-07）**：eikonal `code/chat/harness` 的
   context-on/tool-runtime-register 改走 `eikonal.harness.api`（10 处）；
   BUILD-OK、382/0、SMOKE-OK。剩余 native 引用约 216 处。
