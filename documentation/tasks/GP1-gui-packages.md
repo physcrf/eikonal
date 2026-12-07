@@ -8,8 +8,8 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> presentation-accept/hit-test、commands 拆分、repaint、motion
-> （in-package 213→182））。来源：日终评审的架构结论——
+> presentation-accept/hit-test、commands 拆分、repaint、motion、scroll
+> （in-package 213→181））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -420,6 +420,20 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   info、document-editor-kill、text-editing-commands、caret、editor-commands、
   chat/chat-input。
 - `in-package #:eikonal.editor.base` **183 → 182**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第二十九批（2026-12-08，surface 第九批）
+
+- `document-surface-scroll.lisp`（view height/scrolled、scroll limit/to、
+  caret 可见性、滚动条几何/绘制/拖拽/hover）迁入 surface，导出 20 个定义。
+- 迁移暴露出仅经 base 类槽/宏可达的符号：`with-noted-errors`、
+  `document-surface-pointer-inside-p`、caret affinity/goal/repaint-deferred-p、
+  drag anchor/origin、scrollbar drag/hover、whole-lines-p、`command-table`、
+  `current-document-session`、`document-surface-display`、`eikonal`、`open-link`。
+  base 补齐类槽 accessor 导出，surface 全部导入。
+- 14 个 base 调用方显式包名（help 系列、paint、main-surface commands、
+  command-table、isearch、yank、export、layout、editor-commands、4 个 chat 文件）。
+- `in-package #:eikonal.editor.base` **182 → 181**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
