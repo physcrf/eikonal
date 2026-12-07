@@ -118,3 +118,93 @@
                     (doc:make-document-position-path sibling-path 0))))
              (t (doc:make-document-position (1+ top) 0)))))
         (t caret)))))
+
+(defun %document-child-count-at (document parent-path)
+  "PARENT-PATH（空向量=根）下的子节点数；找不到给 0。"
+  (if (zerop (length parent-path))
+      (doc:document-node-count document)
+      (let ((parent (doc:document-node-at-path document parent-path)))
+        (if (and parent (eq (doc:node-kind parent) :block))
+            (length (doc:node-children parent))
+            0))))
+
+(defun %document-position-after-path (document path)
+  "PATH 这个叶节点之后的位置；它后面没有兄弟就给 NIL。
+
+只给退格用：行内断点节点要整节点删掉，端点取「下一个兄弟的起点」。
+最后一个兄弟不给端点（不跨块猜边界）。
+"
+  (let* ((depth (length path))
+         (last-index (aref path (1- depth)))
+         (parent (subseq path 0 (1- depth)))
+         (count (%document-child-count-at document parent)))
+    (when (< (1+ last-index) count)
+      (let ((sibling (concatenate 'vector parent (vector (1+ last-index)))))
+        (or (%document-first-leaf-position document sibling)
+            (doc:make-document-position-path sibling 0))))))
+
+(defun %document-text-position-p (document position)
+  "POSITION 是否落在 TEXT-RUN 上。"
+  (let ((node (doc:document-node-at-path
+               document (doc:document-position-path position))))
+    (and node (eq (doc:node-kind node) :text))))
+
+(defun %document-text-end-before-break (document break-position)
+  "断点前的文字末尾位置；紧挨着的不是文字就给 NIL。"
+  (let* ((path (doc:document-position-path break-position))
+         (previous
+           (if (= (length path) 1)
+               (%document-position-before-top
+                document (doc:document-position-index break-position))
+               (%document-surface-move-path-position
+                document break-position :left))))
+    (when (and previous (%document-text-position-p document previous))
+      previous)))
+
+(defun %document-text-start-after-break (document break-position)
+  "断点后第一段文字的起点；没有（块尾）给 NIL。"
+  (let* ((path (doc:document-position-path break-position))
+         (after (%document-position-after-path document path)))
+    (cond
+      ((null after)
+       (and (= (length path) 1) (doc:document-end-position document)))
+      ((%document-text-position-p document after) after)
+      (t nil))))
+
+(defun document-surface-backspace-range (document position)
+  "Backspace 在 POSITION 应删的 range；文档/块开头没有可删的给 NIL。
+
+规则只有一条：范围的两个端点都必须落在 TEXT-RUN 上（树后端的块编辑要求）。
+普通位置取「前一个文字位置」到光标；LINE-BREAK 取「断点前文字末尾」到
+「断点后文字起点」，于是删掉的是断点本身，两行拼起来。扁平和块内路径都走这里，
+命令层不再自己判 `:line-break` 或块内分支。
+"
+  (let* ((path (doc:document-position-path position))
+         (offset (doc:document-position-offset position))
+         (node (doc:document-node-at-path document path)))
+    (cond
+      ((and node (eq (doc:node-kind node) :line-break) (zerop offset))
+       (let ((start (%document-text-end-before-break document position))
+             (end (%document-text-start-after-break document position)))
+         (when (and start end (doc:position< start end))
+           (doc:make-document-range start end))))
+      (t
+       (let ((previous
+               (if (> (length path) 1)
+                   (%document-surface-move-path-position document position :left)
+                   (multiple-value-bind (index offset)
+                       (%document-surface-move-left
+                        document (doc:document-position-index position)
+                        offset)
+                     (doc:make-document-position index offset)))))
+         (when previous
+           (let ((previous-node
+                   (doc:document-node-at-path
+                    document (doc:document-position-path previous))))
+             (when (and previous-node
+                        (eq (doc:node-kind previous-node) :line-break))
+               (setf previous
+                     (%document-text-end-before-break document previous))))
+         (when (and previous (%document-text-position-p document previous)
+                    (doc:position< previous position))
+           (doc:make-document-range previous position))))))))

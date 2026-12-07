@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T14:13:17"
- :commit "90cbf1b3"
+ :generated "2026-12-07T14:17:23"
+ :commit "13b816e6"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -262,7 +262,7 @@
 (:PATH "code/gui/clim-esa/dired.lisp" :SYSTEM "eikonal.editor/editing" :LINES 398 :PURPOSE "2026-11-02 LF1：本文件保留 dired session、打开/刷新/导航/排序；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-block-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 150 :PURPOSE "document 里的块级动作：复制代码块。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-block-fold.lisp" :SYSTEM "eikonal.editor/editing" :LINES 112 :PURPOSE "结构化文本折叠命令、键位与折叠标记。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-editor-commands.lisp" :SYSTEM "eikonal.editor/editing" :LINES 954 :PURPOSE "document-editor 的编辑命令与存盘入口（GB1：从 DOCUMENT-EDITOR.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-editor-commands.lisp" :SYSTEM "eikonal.editor/editing" :LINES 909 :PURPOSE "document-editor 的编辑命令与存盘入口（GB1：从 DOCUMENT-EDITOR.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-editor-kill.lisp" :SYSTEM "eikonal.editor/editing" :LINES 151 :PURPOSE "C-k：kill 一**折**（软换行之后的视觉行），不是一整条源码行。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-editor-table.lisp" :SYSTEM "eikonal.editor/editing" :LINES 14 :PURPOSE "The command table DOCUMENT-EDITOR uses, exposed as a function so a package" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-editor.lisp" :SYSTEM "eikonal.editor/editing" :LINES 259 :PURPOSE "可编辑的 document 窗口：document-surface-pane + document-session + 兼容入口。" :PACKAGES NIL :IMPORTS NIL)
@@ -284,7 +284,7 @@
 (:PATH "code/gui/clim-esa/document-surface-object-input.lisp" :SYSTEM "eikonal.editor/surface" :LINES 53 :PURPOSE "行内对象的编辑键入口：插入字符、退格/删除、Enter。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-paging.lisp" :SYSTEM "eikonal.editor/surface" :LINES 99 :PURPOSE "翻页（PageUp/PageDown）与 Home/End：视图和光标一起走。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-paint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 733 :PURPOSE "绘制：选区/光标/文本/对象，以及动画图片的局部重绘时钟。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-path-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 120 :PURPOSE "树路径位置的光标移动（GB1）：块内左右邻居与块边界进出。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-path-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 210 :PURPOSE "树路径位置的光标移动（GB1）：块内左右邻居与块边界进出。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-pointer.lisp" :SYSTEM "eikonal.editor/surface" :LINES 138 :PURPOSE "鼠标/指针事件：按下、拖动、滚轮、右键。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-repaint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 516 :PURPOSE "光标矩形与重画：pane 坐标、裁剪与增量重绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-scroll.lisp" :SYSTEM "eikonal.editor/surface" :LINES 286 :PURPOSE "滚动上限、定位与跟随光标。" :PACKAGES NIL :IMPORTS NIL)

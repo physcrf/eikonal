@@ -144,6 +144,20 @@
 
 ## 5. 结果
 
+CM1.2（2026-12-07，已提交）：
+
+- 新增 `DOCUMENT-SURFACE-BACKSPACE-RANGE`（移动层）：扁平和块内只有一条规则，
+  返回「要删的 range」，端点都落在 `TEXT-RUN` 上（树后端跨行编辑的要求）。
+  - 普通位置：用移动层的左邻居（块内按 path）；
+  - `LINE-BREAK`：范围 = 断点前文字末尾 → 断点后文字起点，删的是断点本身；
+  - 文档/块开头：NIL。
+- 退格命令删掉 `%DOCUMENT-EDITOR-BACKSPACE-RANGE` 与块内/扁平两套分支，也不再
+  「先移动光标、失败再回退」；`try-inline-object-delete` 仍在最前。
+- 新检查 `dev/checks/check-backspace-range.lisp`：11/0，覆盖顶层 `(0,0)`、文本内、
+  行首断点、断点后文字起点、末尾断点、块首、块内断点/第二行末尾，并把 range 真正
+  交给 `%TREE-DOCUMENT-DELETE` 验证两行拼接。
+- 跑过：`make test` 382/0；`make smoke` SMOKE-OK；BUILD-OK。
+
 CM1.3（2026-12-07，已提交）：
 
 - `com-document-surface-left/right` 不再各写一套 `OWNED-BEFORE` / ENTER 规则，直接调用

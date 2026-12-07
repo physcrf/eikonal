@@ -5,12 +5,20 @@
 
 ## 1.0.0 — 2026-12-07
 
+
+
 首个 1.0.0：PF1 页面格式重写、KN1 手势描述器、CM1 光标移动单位、V0/V1 视觉证据、
 V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 [documentation/releases/1.0.0.md](documentation/releases/1.0.0.md)。
 
 ## 未发布
 
+- **退格统一走移动层的 range（2026-12-07，CM1.2）**：新增
+  `DOCUMENT-SURFACE-BACKSPACE-RANGE`，扁平与块内只有一条规则，端点必须落在
+  text-run 上；行首断点删断点本身，文档/块开头返回 NIL。退格命令删掉旧的
+  `%DOCUMENT-EDITOR-BACKSPACE-RANGE` 与「先移动、失败再回退」分支。
+  `check-backspace-range` 11/0（含真实 `%tree-document-delete` 拼接），
+  `make test` 382/0、`make smoke` SMOKE-OK。
 - **1.0.0 发布点（2026-12-07，V3 完成）**：annotated tag `v1.0.0`；
   `documentation/releases/1.0.0.md`；`make manifest` 重生成（48 system / 419 files /
   API v32/80 / 6 packages）；`dev/deps.sexp` 的 eikonal pin 用 ref `v1.0.0`，

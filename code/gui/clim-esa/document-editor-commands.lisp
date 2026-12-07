@@ -61,30 +61,6 @@
            :nodes (string character))
           (%document-editor-after-edit pane))))))
 
-(defun %document-editor-backspace-range (document index offset)
-  "Flat backspace at INDEX/OFFSET -> (values START END), or NIL when there is
-nothing to delete.
-
-At a LINE-BREAK node, 7:3 and 8:0 canonicalise to the same document point, so
-asking `%DOCUMENT-SURFACE-MOVE-LEFT' for 7:3 and deleting 7:3..8:0 collapses to
-an empty range.  Delete the line-break node itself (8:0..9:0) instead; that is
-what Backspace at the start of a line/empty last line means."
-  (let* ((count (doc:document-node-count document))
-         (node (and (< index count)
-                    (doc:document-node-at document index))))
-    (if (and node
-             (eq (doc:node-kind node) :line-break)
-             (zerop offset))
-        (values (doc:make-document-position index 0)
-                (doc:make-document-position (1+ index) 0))
-        (multiple-value-bind (previous-index previous-offset)
-            (%document-surface-move-left document index offset)
-          (unless (and (= previous-index index)
-                       (= previous-offset offset))
-            (values (doc:make-document-position
-                     previous-index previous-offset)
-                    (doc:make-document-position index offset)))))))
-
 (define-internal-command (com-document-editor-backspace
                           :name "Backspace in document"
                           :command-table document-editor)
@@ -94,38 +70,17 @@ what Backspace at the start of a line/empty last line means."
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
       (unless (document-surface-try-inline-object-delete pane :backward)
-        (let ((position (document-surface-caret pane)))
-              (if (> (length (doc:document-position-path position)) 1)
-                  ;; 块内光标：邻居要按路径算（光标移动自己就懂路径），不能拿顶层
-                  ;; index 去算扁平邻居，否则会拼出跨块区间。
-                  (progn
-                    (document-surface-move-caret pane :left)
-                    (let ((previous (document-surface-caret pane)))
-                      (if (doc:position< previous position)
-                          (progn
-                            (base:session-edit
-                             session :delete-text
-                             :range (doc:make-document-range
-                                     previous position))
-                            (%document-editor-after-edit pane))
-                          (progn
-                            (document-surface-move-caret pane :right)
-                            ;; CM1.1：块首删除是**可见**的 no-op。以前这里静默回退，
-                            ;; 界面上和「键没送到」完全一样（2026-12-07 作者报障的
-                            ;; 主要可诊断性损失）。
-                            (display-message "光标已在块首，没有可删的字符")))))
-                  (let* ((document (base:session-document session))
-                         (index (doc:document-position-index position))
-                         (offset (doc:document-position-offset position)))
-                    (multiple-value-bind (start end)
-                        (%document-editor-backspace-range document index offset)
-                      (if start
-                          (progn
-                            (base:session-edit
-                             session :delete-text
-                             :range (doc:make-document-range start end))
-                            (%document-editor-after-edit pane))
-                          (display-message "光标已在文档开头，没有可删的字符"))))))))))
+        (let* ((position (document-surface-caret pane))
+               (document (base:session-document session))
+               ;; CM1.2：扁平与块内只有一条规则（见
+               ;; DOCUMENT-SURFACE-BACKSPACE-RANGE）：它返回要删的 range，
+               ;; 命令层不再「先移动光标再判位置」，也不再回退光标。
+               (range (document-surface-backspace-range document position)))
+          (if range
+              (progn
+                (base:session-edit session :delete-text :range range)
+                (%document-editor-after-edit pane))
+              (display-message "光标已在文档或块开头，没有可删的字符")))))))
 
 (define-internal-command (com-document-editor-delete
                           :name "Delete in document"

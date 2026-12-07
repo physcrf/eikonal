@@ -1,0 +1,107 @@
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+(load (merge-pathnames "support.lisp" *load-truename*))
+
+(defun bsr (document position)
+  (eikonal.editor.base::document-surface-backspace-range document position))
+
+(defun rstart (range) (eikonal.document:document-range-start range))
+(defun rend (range) (eikonal.document:document-range-end range))
+
+;; 顶层：text "ab" / break / text "cd"
+(let* ((document (eikonal.base:make-tree-document
+                  :nodes (list (eikonal.document:make-text-run "ab")
+                               (eikonal.document:make-line-break)
+                               (eikonal.document:make-text-run "cd"))))
+       (case (eikonal.document:make-document-position 1 0)))
+  (check "顶层文档开头 -> NIL"
+         (null (bsr document (eikonal.document:make-document-position 0 0))))
+  (check "文本内退格删前一个字符"
+         (let ((range (bsr document (eikonal.document:make-document-position 0 1))))
+           (and range
+                (= 0 (eikonal.document:document-position-offset (rstart range)))
+                (= 1 (eikonal.document:document-position-offset (rend range))))))
+  (check "行首断点 -> 删断点节点（端点在文字上）"
+         (let ((range (bsr document case)))
+           (and range
+                (= 2 (eikonal.document:document-position-offset (rstart range)))
+                (= 2 (eikonal.document:document-position-index (rend range))))))
+  (check "断点后的文本起点 -> 删断点"
+         (let ((range (bsr document (eikonal.document:make-document-position 2 0))))
+           (and range
+                (= 2 (eikonal.document:document-position-offset (rstart range)))
+                (= 2 (eikonal.document:document-position-index (rend range)))))))
+
+;; 顶层末尾断点：删到文档末尾
+(let* ((document (eikonal.base:make-tree-document
+                  :nodes (list (eikonal.document:make-text-run "a")
+                               (eikonal.document:make-line-break))))
+       (position (eikonal.document:make-document-position 1 0))
+       (range (bsr document position)))
+  (check "末尾断点 -> 删到文档末尾（起点在文字末尾）"
+         (and range
+              (= 1 (eikonal.document:document-position-offset (rstart range)))
+              (eikonal.document:position=
+               (rend range) (eikonal.document:document-end-position document)))))
+
+;; 块内：children = text "x" / break / text "y"
+(let* ((block (eikonal.document:make-block
+               :paragraph
+               (list (eikonal.document:make-text-run "x")
+                     (eikonal.document:make-line-break)
+                     (eikonal.document:make-text-run "y"))))
+       (document (eikonal.base:make-tree-document :nodes (list block)))
+       (break (eikonal.document:make-document-position-path #(0 1) 0))
+       (y-end (eikonal.document:make-document-position-path #(0 2) 1)))
+  (check "块首 text 起点 -> NIL"
+         (null (bsr document (eikonal.document:make-document-position-path #(0 0) 0))))
+  (check "块内行首断点 -> 删断点（端点在文字上）"
+         (let ((range (bsr document break)))
+           (and range
+                (equalp #(0 0)
+                        (eikonal.document:document-position-path (rstart range)))
+                (= 1 (eikonal.document:document-position-offset (rstart range)))
+                (eikonal.document:position=
+                 (rend range) (eikonal.document:make-document-position-path #(0 2) 0)))))
+  (check "块内第二行末尾 -> 删前一个字符"
+         (let ((range (bsr document y-end)))
+           (and range
+                (equalp #(0 2)
+                        (eikonal.document:document-position-path (rstart range)))
+                (equalp #(0 2)
+                        (eikonal.document:document-position-path (rend range)))
+                (zerop (eikonal.document:document-position-offset (rstart range)))
+                (= 1 (eikonal.document:document-position-offset (rend range))))))
+  (check "块内第二行起点 -> 删断点（端点在文字上）"
+         (let ((range (bsr document (eikonal.document:make-document-position-path #(0 2) 0))))
+           (and range
+                (equalp #(0 0)
+                        (eikonal.document:document-position-path (rstart range)))
+                (= 1 (eikonal.document:document-position-offset (rstart range)))
+                (eikonal.document:position=
+                 (rend range) (eikonal.document:make-document-position-path #(0 2) 0))))))
+
+;;; 范围真的交给后端删：断点节点被删掉，两行拼起来。
+(let* ((document (eikonal.base:make-tree-document
+                  :nodes (list (eikonal.document:make-text-run "ab")
+                               (eikonal.document:make-line-break)
+                               (eikonal.document:make-text-run "cd"))))
+       (range (bsr document (eikonal.document:make-document-position 1 0))))
+  (eikonal.base::%tree-document-delete document range)
+  (check "顶层删断点后两行拼接"
+         (string= "abcd" (eikonal.document:document-plain-text document))))
+
+(let* ((block (eikonal.document:make-block
+               :paragraph
+               (list (eikonal.document:make-text-run "x")
+                     (eikonal.document:make-line-break)
+                     (eikonal.document:make-text-run "y"))))
+       (document (eikonal.base:make-tree-document :nodes (list block)))
+       (range (bsr document (eikonal.document:make-document-position-path #(0 1) 0))))
+  (eikonal.base::%tree-document-delete document range)
+  (check "块内删断点后两行拼接"
+         (string= "xy" (eikonal.document:document-plain-text document))))
+
+(report-audit :label "退格 range")
