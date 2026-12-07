@@ -422,10 +422,17 @@
   `EIKONAL.HARNESS.NATIVE.*` / `CORE.*` 包（prod only；API 包不锁，host 仍可挂
   provider/tool，导出面由 api 测试钉住）。delivery 套件用一次性包验证前缀遍历；
   手工验证保存 core 后有 **106** 个包被锁、`(package-locked-p native.tools)` = T。
-- **未做**：值访问器拆到 `api.values`、`tool-safety` / `approval-required-p` /
-  `tool-allowed-p` 泛型（目前 preset spec 已有
-  `preset-spec-sandbox`/`preset-spec-approval` 泛型访问器）、`check-api-only`
-  的包锁检查。
+- **`api.values` 拆分（2026-12-08，第四片）**：`eikonal.harness.api` 只剩
+  **10 个入口**（open-session/run-turn/register-tool/on-event/set-approval-policy/
+  flush-session-store/approve/checkpoint/define-context-provider/define-tool，加上
+  context-provider 子系统的 context-sections/context-prompt）；其余访问器、服务
+  常量、条件类移到新系统 `eikonal.harness.api.values`。api 套件钉住入口集，并
+  断言代表性访问器不再从 api 导出、但在 api.values 是 external；eikonal chat
+  的 ~76 处引用与其系统依赖已同步迁移（`EIKONAL_RUN=0 ./run.sh` BUILD-OK +
+  CHAT-BACKEND-LOADED）。
+- **未做**：`tool-safety` / `approval-required-p` / `tool-allowed-p` 泛型
+  （目前 preset spec 已有 `preset-spec-sandbox`/`preset-spec-approval` 泛型
+  访问器）、`check-api-only` 的包锁检查。
 
 **验收**：
 
