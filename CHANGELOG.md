@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **DT1.2（2026-12-08）**：再补四条定律——L2 删除后插回片段、L8 fragment 拼接、
+  L9 run 末尾与下一缝隙等价（按编辑结果而非 position=）、L11 新编辑清空 redo；
+  `make test` 8 定律 × 100 seed（document 81/81），20 万例探针 0.73s。
 - **DT1.1 document property tests（2026-12-08）**：新增 seeded 生成器与四条定律
   （L1 插入后删除恢复、L3 replace = delete+insert、L4 undo/redo 往返、L10 空删除
   no-op），`make test` 跑 100 seed（document 81/81）；`dev/probes/dt1-properties.lisp`
