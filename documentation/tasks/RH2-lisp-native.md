@@ -489,12 +489,22 @@ ASDF** 计数，而不是从散文：
 
 `docs/debt.sexp` 还列出最大的 12 个文件与全部 test-only 目录。
 
-**第一项施工（2026-12-08）**：`native/tool-todo/`（只为 tool-bundle 的包写测试的
-test-only 目录）已并回 `native/tool-bundle`：文件移到
-`native/tool-bundle/tests/tool-todo/`，测试系统改为 bundle asd 的 secondary
-system，名字 `eikonal.harness.native.tool-bundle/tool-todo/tests`（仍以 `/tests`
-结尾，两个 runner 都不用改）。test-only 目录 **47 → 46**；隔离跑 25/25，共享
-image `selected=118 passed=118 failed=0`。
+**施工（2026-12-08）**：三个同形状的 test-only 目录（只为 tool-bundle 的包写测试）
+已并回 `native/tool-bundle`：文件移到 `native/tool-bundle/tests/<名字>/`，测试系统
+改为 bundle asd 的 secondary system，名字
+`eikonal.harness.native.tool-bundle/<名字>/tests`（仍以 `/tests` 结尾，两个 runner
+都不用改）：
+
+| 目录 | 隔离结果 |
+| :--- | ---: |
+| `native/tool-todo` | 25/25 |
+| `native/tool-working-directory` | 11/11 |
+| `native/tool-fs-search` | 369/369 |
+
+test-only 目录 **47 → 44**；共享 image `selected=118 passed=118 failed=0`。踩到的
+坑：secondary system 的名字要能映射到存在的 primary asd（`…tool-todo.asd` 不存在
+时 ASDF 报 MISSING-COMPONENT），以及组件顺序必须照原 asd（否则 `in-suite` 在
+`def-suite` 之前 → `Unknown suite`）。
 
 **未做**：其余 test-only 目录、`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、
 >800 行文件按协议拆分——施工项现在都有数字可对照（`tools/debt-report.lisp`）。
