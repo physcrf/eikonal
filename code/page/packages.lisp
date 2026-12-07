@@ -62,6 +62,14 @@
    #:page-preamble-field
    #:read-page-preamble
    #:write-page-preamble
+   ;; PF1.3: definitions and (definition NAME)
+   #:page-definition-missing
+   #:page-definition-missing-name
+   #:page-definition-conflict
+   #:page-definition-conflict-name
+   #:eval-page-definitions
+   #:copy-page-definition-value
+   #:*page-definitions*
    #:page-provider-declared-p
    ;; MC1d: page package / controlled import
    #:page-import-conflict

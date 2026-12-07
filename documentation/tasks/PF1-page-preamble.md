@@ -1,6 +1,6 @@
 # PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；PF1.0/PF1.1/PF1.4（preamble+document）/PF1.6 已落地，PF1.2/1.3/1.4 引用/1.5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；PF1.0/1.1/1.3/1.4（preamble+document）/1.6 已落地，PF1.2/1.4 引用/1.5 仍为 design）。
 > 下一步 PF1.2（pagedata）→ PF1.3（definitions/引用）。
 > 来源：作者 2026-12-07 连问——「目前 eikon 文档可以内置图片吗？就像 pdf 那样可以直接把
 > 图片包含进来，而不是图片放外面然后链接进来」「能否像 pdf 那样，把图片内容放 document
@@ -303,6 +303,26 @@ document 形式」扩成「比较四段」；`document-form-equal`（`page-codec
 3. **任务号**：保持 `PF1`，不并进 EF 线；`PF` 是任务线名，与「格式版本仍是 1」无关。
 
 ## 12. 结果
+
+PF1.3（2026-12-07，已提交）：
+
+- 新增 `code/page/page-definitions.lisp`：`*page-definitions*`、`page-definition-missing`、
+  `page-definition-conflict`、`eval-page-definitions`、`copy-page-definition-value`；
+  `definition` 登记为 provider `:core` 的页面操作符。
+- `(definitions (NAME EXPR)…)` 在 document 之前求值，名字 intern 在页面包；表达式
+  走同一个 `eval-page-form` 白名单。`(definition NAME)` 是**名字引用**，不是普通
+  实参：`eval-page-form` 为它加了专用分支，NAME 不求值（否则会先变成
+  unbound-variable 占位）。
+- 引用返回站点拷贝：表/向量 `copy-tree`/`copy-seq`，对象走 `MAKE-LOAD-FORM` 重建
+  （image/figure/formula/cross-reference/hyperlink… 都有），原子原样。同一图片定义
+  用在两处得到两个 `image-object`（`not EQ`、source 相同）。
+- 失败局部化：缺名 -> 引用站点占位，条件是 `page-definition-missing`；重名 ->
+  `page-definition-conflict`；定义表达式失败 -> 存占位，引用站点各得占位，页面仍
+  打开且只读。
+- 新增 `dev/checks/check-page-definitions.lisp`（9 条）。
+- 跑过：definitions 9/0；preamble 15/0；namespace 9/0；`make test` 382/0；BUILD-OK。
+- 未做：写端仍把引用展开成完整对象（definitions 段不写回），「定义一次、文件里只
+  写引用」留给 PF1.4 的引用识别；pagedata 仍待 PF1.2。
 
 PF1.6（2026-12-07，已提交）：
 

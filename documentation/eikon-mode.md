@@ -49,8 +49,9 @@ mode / capabilities / view。
 - **正文不写包前缀**：命名空间 = 核心格式词汇 + `:requires` 里 provider **登记过的
   页面操作符**（不是整包导出）。两个 provider 登记同名不同符号时报
   `page-operator-conflict`。限定名写法照旧可读。
-- `definitions` / `pagedata` 的完整语义（pagedata 编码、`(definition NAME)` 引用）
-  在 PF1.2/1.3 落地中；当前读端接受这两段、只求值 `document`。
+- `definitions` 已落地（PF1.3）：`(definitions (NAME EXPR)…)` 在 document 前求值，
+  `(definition NAME)` 取站点拷贝（对象走 MAKE-LOAD-FORM 重建），同一模板用在两处
+  不会共享实例。pagedata 编码/`data-ref` 仍待 PF1.2；当前读端接受该段但不求值。
 - **数据表自求值**（PF1.0）：CAR 不是「非关键字符号」的表按数据解释，
   `(:level 1)`、`("eikonal.image")` 不再是函数调用；`:attributes (:level 1)` 因此
   能载入。未知**符号**开头的表仍按未登记操作符落占位，不会静默变数据。

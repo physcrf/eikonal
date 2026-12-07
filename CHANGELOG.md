@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **`definitions` + `(definition NAME)` 拷贝语义（2026-12-07，PF1.3）**：新增
+  `page-definitions.lisp`。definitions 段在 document 前求值，名字 intern 在页面包；
+  `(definition NAME)` 取**站点拷贝**（表/向量复制，对象走 MAKE-LOAD-FORM 重建），
+  同一图片定义用在两处得到两个 image-object。缺名/重名/定义求值失败各自落占位或
+  报条件，页面其余部分照常。`eval-page-form` 为 `definition` 加专用分支：NAME 不
+  求值。`check-page-definitions` 9/0；`make test` 382/0；preamble 15/0；
+  namespace 9/0。
 - **旧 `.eikon` 页头迁移工具（2026-12-07，PF1.6）**：新增
   `tools/migrate-page-preamble.py`，把 `;;;` 头换成 `(preamble …)`，只改头、正文
   逐字节保留；默认 dry-run，`--write` 才写，`--backup DIR` 先备份，幂等。真实语料

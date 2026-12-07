@@ -14,5 +14,7 @@
                (:file "page-package")
                ;; PF1.1: the first form is (preamble ...), not a ;;; header.
                (:file "page-preamble")
+               ;; PF1.3: (definitions (NAME EXPR)…) and (definition NAME).
+               (:file "page-definitions")
                ;; PF1.0: namespace built from *PAGE-OPERATORS*, not package exports.
                (:file "page-namespace")))

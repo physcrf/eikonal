@@ -132,8 +132,16 @@ document 段（格式不因为包前缀而改变）。
   page)
 
 (defun %page-from-sections (preamble sections)
-  "PF1.1 只求 document 段；definitions/pagedata 先读进来、留给 PF1.2/1.3。"
-  (let* ((document-form
+  "按类别求值：definitions -> document（pagedata 留给 PF1.2）。"
+  (let ((eikonal.page:*page-definitions* (make-hash-table :test #'eq)))
+    (let ((definitions-form
+            (find-if (lambda (form)
+                       (eq (%section-kind (first form))
+                           (find-symbol "DEFINITIONS" "EIKONAL.PAGE")))
+                     sections)))
+      (when definitions-form
+        (eikonal.page:eval-page-definitions definitions-form)))
+    (let* ((document-form
            (find-if (lambda (form)
                       (eq (%section-kind (first form))
                           (find-symbol "DOCUMENT" "EIKONAL.PAGE")))
@@ -155,7 +163,7 @@ document 段（格式不因为包前缀而改变）。
            (setf (eikonal.page:document-read-only-p page) t)
            (%page-metadata page preamble)))
         (t
-         (error "这个页面跑完给出的是 ~s，不是一个页面。" value))))))
+         (error "这个页面跑完给出的是 ~s，不是一个页面。" value)))))))
 
 (defun %load-page-with-preamble (content)
   "新格式：先读 `(preamble …)`，再按 requires 建命名空间，最后读四段。"

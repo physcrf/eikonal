@@ -279,6 +279,22 @@ for functions that are defined elsewhere (core constructors such as
           ;; 不是「CAR 为 :LEVEL/字符串的调用」。非关键字符号仍然走操作符路径，
           ;; 拼错的操作符不会被静默当成数据。
           (mapcar #'eval-page-form form))
+         ((eq operator 'definition)
+          ;; `(definition NAME)` 的 NAME 是**名字**，不是值位置：不能先求值成
+          ;; unbound-variable 占位。参数原样交给页面操作符 definition（PF1.3）。
+          (handler-case
+              (progn
+                (unless (and (= (length (rest form)) 1)
+                             (symbolp (second form)))
+                  (error 'page-form-error :form form))
+                (funcall (fdefinition 'definition) (second form)))
+            (error (condition)
+              (%page-placeholder
+               form condition
+               (if (typep condition 'page-definition-missing)
+                   :definition-missing
+                   :runtime-error)
+               :core))))
          (t
           (multiple-value-bind (provider condition)
               (%page-operator-provider operator form)
