@@ -459,7 +459,7 @@ probe; the command uses the real SEND-CHAT-MESSAGE."
        (display-message "没有可重开的聊天会话")
        nil)
       ((eq :running (ignore-errors (eikonal.chat:chat-session-state session)))
-       (display-message "回合还在跑；等它结束或先 M-x stop-all")
+       (display-message "回合还在跑；等它结束或先 M-x eikonal.editor.platform:stop-all")
        nil)
       (t
        (let ((last (%last-user-message session)))

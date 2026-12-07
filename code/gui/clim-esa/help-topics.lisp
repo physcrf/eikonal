@@ -277,7 +277,7 @@
         (progn
           (help-out-field out "条数" (format nil "~d（上限 ~d）"
                                             (length entries) limit))
-          (help-out-line out "重复站点只抓第一次的 backtrace；EIKONAL_NOTED_ERRORS=all 可让每站点每次都写 stderr，M-x reset-noted-errors 清去重表。")
+          (help-out-line out "重复站点只抓第一次的 backtrace；EIKONAL_NOTED_ERRORS=all 可让每站点每次都写 stderr，M-x eikonal.editor.platform:reset-noted-errors 清去重表。")
           (dolist (entry entries)
             (help-out-line out "")
             (help-out-title out (getf entry :context))
@@ -320,7 +320,7 @@
   "Copy the current error inbox (noted errors + user-visible errors) to the kill ring.
 
 The text is the same shape the help topic renders, so a bug report can paste it
-as-is.  It does not clear the inbox; M-x reset-noted-errors and the user-error
+as-is.  It does not clear the inbox; M-x eikonal.editor.platform:reset-noted-errors and the user-error
 contract keep their own lifetimes."
   (let* ((noted (eikonal.conditions:error-inbox))
          (user (eikonal.base:user-error-inbox))

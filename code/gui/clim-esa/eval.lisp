@@ -837,7 +837,7 @@ function like any other nonlocal exit."
 (defvar *active-worker-evals* '()
   "The threads currently running a :WORKER form, newest first.
 
-The global Stop (`M-x stop-all`) can only interrupt what it can name; before this
+The global Stop (`M-x eikonal.editor.platform:stop-all`) can only interrupt what it can name; before this
 list a worker loop was invisible to it.  The list is process-wide, like the
 threads themselves; the lock is only for add/remove/copy.")
 

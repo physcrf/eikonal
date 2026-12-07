@@ -29,6 +29,8 @@
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
                 #:eval-form
                 #:eval-string
+                #:eval-batch
+                #:define-user-command
                 #:read-minibuffer-line
                 #:eval-result-plist
                 #:eval-session-transcript-summary
@@ -306,5 +308,29 @@
    #:lisp-run-repl-history
    #:lisp-repl-last
    #:lisp-repl
+   #:*last-eval-buffer*
+   #:*last-eval-form-positions*
+   #:*last-failure-index*
+   #:%buffer-range-text
+   #:%read-buffer-forms
+   #:lisp-eval-buffer
+   #:%offset-line-column
+   #:%goto-buffer-offset
+   #:%decorate-eval-form
+   #:%decorate-reader-error
+   #:lisp-show-failures
+   #:lisp-goto-next-failure
+   #:lisp-goto-first-failure
+   #:lisp-goto-eval-form
+   #:lisp-goto-last-error
+   #:lisp-describe-symbol-at-point
+   #:show-noted-errors
+   #:stop-running-work
+   #:revert-last-turn
+   #:repair-stale-turns
+   #:stop-all
+   #:show-resources
+   #:show-error-inbox
+   #:reset-noted-errors
 )
 )

@@ -1,5 +1,5 @@
 ;;; EVAL-COMMANDS --- eikonal.editor.platform:eval-defun/region/expression and source jumps.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defvar *last-eval-buffer* nil
   "Buffer that produced *LAST-EVAL-RESULT*, for reader-error jumps.")

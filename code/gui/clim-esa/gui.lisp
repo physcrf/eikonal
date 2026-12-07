@@ -534,7 +534,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                 (draw-status-bar-text pane text x y ink-faint)
                 (setf right x))))
           ;; 右：被 WITH-NOTED-ERRORS 吞掉的错误数（B9）。点开看现场走
-          ;; M-x show-error-inbox；这里只保证「不静默」。
+          ;; M-x eikonal.editor.platform:show-error-inbox；这里只保证「不静默」。
           (let ((errors (eikonal.conditions:error-inbox-count)))
             (when (and (member :errors segments) (plusp errors))
               (let* ((text (format nil "错误 ~d" errors))

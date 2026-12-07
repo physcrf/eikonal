@@ -1,6 +1,6 @@
 ;;;; gui-resources.lisp --- 按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。
 ;;;;
-;;;; 不设常驻 HUD：数据只在 M-x show-resources 时读一次。输入延迟与重画时间用
+;;;; 不设常驻 HUD：数据只在 M-x eikonal.editor.platform:show-resources 时读一次。输入延迟与重画时间用
 ;;;; HANDLE-EVENT / HANDLE-REPAINT 的 :around 采样（每帧一个环形样本表），
 ;;;; 资源数字直接读 /proc 与 SBCL 运行时；读不到就少画一项，不猜。
 (cl:in-package #:eikonal.editor.base)
@@ -242,7 +242,7 @@
     (let ((stale (ignore-errors (eikonal.chat:chat-stale-turn-sessions))))
       (help-out-field out "陈旧回合"
                       (if stale
-                          (format nil "~d 个（M-x repair-stale-turns）"
+                          (format nil "~d 个（M-x eikonal.editor.platform:repair-stale-turns）"
                                   (length stale))
                           "无（:running 但线程已不在的会话）")))
     (let ((trend (resource-history-summary)))

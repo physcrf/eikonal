@@ -20,7 +20,7 @@
 (defvar *eval-child-auto-id* 0
   "Auto id counter for evals that did not bring a request id.
 
-B1：agent/human 的 child eval 以前是匿名的，`M-x stop-all` 找不到它们；现在每个
+B1：agent/human 的 child eval 以前是匿名的，`M-x eikonal.editor.platform:stop-all` 找不到它们；现在每个
 child 都在在飞表里有一个 id，全局 Stop 能按表杀。")
 
 (defun %eval-child-auto-request-id ()
