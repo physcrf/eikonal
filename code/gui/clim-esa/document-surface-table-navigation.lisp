@@ -2,7 +2,7 @@
 ;;;
 ;;; 与具体文档格式无关：只认 document 的 :table-row / :table-cell 块节点，
 ;;; 所以 `.md` 树文档和其他用块表格的文档都能用。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 表格单元格导航（Tab / Shift-Tab）

@@ -190,7 +190,9 @@
    #:set-buffer-mode
    #:command-table
    #:left-gutter
-   #:with-current-cursor)
+   #:with-current-cursor
+   #:register-document-surface-motion-unit
+   #:document-editor)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

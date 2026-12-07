@@ -1,6 +1,6 @@
 ;;; 鼠标/指针事件：按下、拖动、滚轮、右键。
 ;;; 命中与命令见 DOCUMENT-SURFACE-HIT-TEST.LISP / -COMMANDS.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 指针

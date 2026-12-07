@@ -16,6 +16,16 @@
                 #:global-table
                 #:bind-key
                 #:set-key
+                #:define-internal-command
+                #:document-surface-caret
+                #:document-surface-click
+                #:document-surface-mark
+                #:document-surface-refresh
+                #:document-surface-scroll
+                #:document-editor
+                #:document-surface-pane
+                #:register-document-surface-motion-unit
+                #:document-surface-session
                 #:read-minibuffer-line
                 #:document-surface-invalidate-layout
                 #:document-surface-object-editable-p
@@ -38,4 +48,14 @@
    #:%goto-document-position
    #:%goto-document-session
    #:goto-document-line
-   #:goto-document-percent))
+   #:goto-document-percent
+   ;; document-surface-pointer.lisp
+   #:+document-surface-drag-threshold+
+   ;; document-surface-table-navigation.lisp
+   #:%table-cell-child-count
+   #:%table-cell-position
+   #:%table-cell-targets
+   #:%document-surface-table-cell-target
+   #:%document-surface-move-table-cell
+   #:com-document-editor-next-table-cell
+   #:com-document-editor-previous-table-cell))
