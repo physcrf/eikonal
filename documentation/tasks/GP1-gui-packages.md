@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> presentation-accept/hit-test（in-package 213→184））。来源：日终评审的架构结论——
+> presentation-accept/hit-test，commands 拆分（in-package 213→184））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -339,7 +339,18 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 - `in-package #:eikonal.editor.base` **187 → 186**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
-### commands 回归定位（2026-12-08，未解决）
+### commands 回归定位（2026-12-08，已解决）
+
+**根因**：base 文件仍用**未限定的 base 符号**调用已迁到 surface 的函数
+（`document-surface-paint` 的 ftype declaim 与光标绘制、
+`document-surface-command-table` 的移动命令）。这些调用解析到未绑定的 base
+符号，打开文件后的重绘/session 赋值中断，于是 `smoke.txt` 得到空 buffer。
+
+**修复**：把 inline-object 解析与按键处理拆到新文件
+`document-surface-inline-object.lisp`（surface），base 侧调用点（含 ftype declaim）
+逐个改成 `eikonal.editor.surface:`；`make smoke` 恢复 22/0。
+
+**过程记录（旧）**
 
 `document-surface-commands.lisp` 迁入 surface 后，打开纯文本文件得到空 buffer
 （`document-plain-text` = ""，`buffer-file` = NIL，mode 仍是 text-mode），
@@ -375,6 +386,18 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   （该文件仍在 base，但显式调用 surface 拥有的判定函数）。
 - `in-package #:eikonal.editor.base` **185 → 184**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第二十六批（2026-12-08，commands 拆分 + 回归修复）
+
+- `document-surface-commands.lisp` 拆分：inline-object 解析/按键处理迁到新文件
+  `document-surface-inline-object.lisp`（surface），链接命令、命令表 designator、
+  `describe-caret` 留在 base。
+- base 侧调用点补齐显式包名（`document-surface-paint` 的 ftype declaim 与光标
+  绘制、`document-surface-command-table` 的移动命令）——这正是空 buffer 回归的根因。
+- base 导出 `document-surface-repaint-inline-object`；surface 导入 inline-object
+  协议助手并导出 7 个新定义。
+- BUILD-OK（0 own warnings）、`make test` TEST-OK、`make smoke` 22/0；文件数保持
+  184（commands 文件仍在 base，但只剩链接/designator 部分）。
 
 ### 未做
 
