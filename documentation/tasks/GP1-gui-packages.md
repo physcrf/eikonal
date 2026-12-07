@@ -6,7 +6,7 @@
 > / eval-socket / platform-command / platform-self / platform 查询面 /
 > platform-write / platform-runtime / eval-commands-batch / eval-repl /
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
-> eval-agent 已迁入（in-package 213→194））。来源：日终评审的架构结论——
+> eval-agent / eval（核心）已迁入（in-package 213→193））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -276,6 +276,18 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 - 外部调用点改为显式包名：help-topics、help-describe-commands、
   chat-input-history。
 - `in-package #:eikonal.editor.base` **195 → 194**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第十九批（2026-12-08）
+
+- `eval.lisp`（eval 核心：eval-form/string/batch、会话、请求/结果、eval-result
+  结构体、超时、condition wire）迁入 platform，导出 69 个定义；platform 不再
+  导入它已拥有的 23 个 eval 符号（import 块移除）。
+- 唯一残留的 base 调用方 `debug-report` 改为
+  `eikonal.editor.platform:eval-result-plist`。
+- 两次脚本失误（import 块从错误的 form 截取、注释行吞掉右括号）都在 build/阅读时
+  发现并修正。
+- `in-package #:eikonal.editor.base` **194 → 193**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做

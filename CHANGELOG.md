@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.1 第十九批（2026-12-08）**：`eval.lisp` 核心迁入 platform，移除其对
+  base 的 23 个 eval 符号导入；debug-report 显式包名。in-package 194→193，
+  BUILD-OK（0 warnings）、`make test`、`make smoke` 22/22。
 - **GP1.1 第十八批（2026-12-08）**：`eval-agent` 迁入 platform（内省/诊断/
   source checkpoint）；3 个调用点显式包名。in-package 195→194，BUILD-OK
   （0 warnings）、`make test`、`make smoke` 22/22。
