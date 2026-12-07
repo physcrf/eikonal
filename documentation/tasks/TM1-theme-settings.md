@@ -274,7 +274,11 @@ TM1.2 地基（2026-12-07，已提交）：
   或报错），所以列表类设置可用。
 - `check-appearance-ui` 扩到 **35/0**；`make chrome-icons` 26/0；`make test`
   382/0；`make smoke` SMOKE-OK。
-- 未做：AI 状态栏段列表/多值、图标几何进 spec、信息条顺序自由编排。
+- AI 顶栏段（同日，已提交）：`:ai-status-segments` 控制身份/模式/动作空间/
+  live/权限/计划/目标/待办/子代理/后台；`ai-status-left-pieces` 与
+  `ai-status-right-pieces` 按列表过滤。`check-appearance-ui` **38/0**；
+  `make chrome-icons` 26/0；`make test` 382/0；`make smoke` SMOKE-OK。
+- 未做：段函数多值返回、图标几何进 spec、信息条顺序自由编排。
 
 ### TM1.5 文档与示例（部分，2026-12-07，已提交）
 

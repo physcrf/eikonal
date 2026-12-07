@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **AI 顶栏段可配置（2026-12-07，TM1.4 部分）**：`:ai-status-segments` 过滤
+  身份/模式/动作空间/live/权限/计划/目标/待办/子代理/后台；左右组构建按列表走。
+  `check-appearance-ui` 38/0、`make chrome-icons` 26/0、`make test` 382/0、
+  `make smoke` SMOKE-OK。
 - **外观主题文档与示例（2026-12-07，TM1.5 部分）**：`theme.md` 增加 face +
   setting + spec 一节（设置表/主题示例/describe-appearance/config 边界）；
   `examples/eikonal-default-theme.lisp` 可加载。全文重排与 config 样例清理未做。

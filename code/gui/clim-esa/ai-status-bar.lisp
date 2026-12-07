@@ -329,12 +329,15 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
   (let ((plan (getf data :plan))
         (goal (getf data :goal))
         (todos (getf data :todos))
+        (segments (ui-ai-status-segments))
         (pieces '()))
-    (when (and plan (or (getf plan :active) (getf plan :pending)))
+    (when (and (member :plan segments)
+               plan (or (getf plan :active) (getf plan :pending)))
       (push (make-ai-status-piece (if (getf plan :pending) "计划…" "计划")
                                   eikonal.clim:+blue+)
             pieces))
-    (when (and goal (not (eq (getf goal :phase) :complete)))
+    (when (and (member :goal segments)
+               goal (not (eq (getf goal :phase) :complete)))
       (let ((label (case (getf goal :phase)
                      (:active "目标")
                      (:paused "目标·暂停")
@@ -342,7 +345,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
                      (t "目标"))))
         (push (make-ai-status-piece label eikonal.clim:+gray40+)
               pieces)))
-    (when (and todos (plusp (length todos)))
+    (when (and (member :todos segments) todos (plusp (length todos)))
       (let ((done (count :completed todos
                          :key (lambda (todo) (getf todo :status)))))
         (push (make-ai-status-piece
@@ -360,18 +363,45 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 
 窄窗口时 `AI-STATUS-FIT-RIGHT-PIECES` 从**列表尾部**丢：子代理 / 后台先让位，
 目标 / 计划 / 待办留在前面。"
-  (let ((counts '()))
+  (let ((counts '())
+        (segments (ui-ai-status-segments)))
     (let ((subagents (getf data :subagents)))
-      (when (and subagents (plusp subagents))
+      (when (and (member :subagents segments) subagents (plusp subagents))
         (push (make-ai-status-piece (format nil "子代理 ~d" subagents)
                                     eikonal.clim:+gray40+)
               counts)))
     (let ((jobs (getf data :jobs)))
-      (when (and jobs (plusp jobs))
+      (when (and (member :jobs segments) jobs (plusp jobs))
         (push (make-ai-status-piece (format nil "后台 ~d" jobs)
                                     eikonal.clim:+gray40+)
               counts)))
     (append (ai-status-goal-pieces data) (nreverse counts))))
+
+(defun ai-status-left-pieces (data editor-open)
+  "顶栏左组：按 :AI-STATUS-SEGMENTS 过滤身份/模式/动作空间/live/权限。"
+  (let ((segments (ui-ai-status-segments))
+        (pieces '()))
+    (when (member :identity segments)
+      (push (make-ai-status-piece
+             (getf data :identity)
+             eikonal.clim:+gray20+
+             :presentation 'ai-status-identity)
+            pieces))
+    (when (and (not editor-open) (member :mode segments))
+      (push (make-ai-status-piece
+             (ai-status-mode-label (getf data :mode))
+             eikonal.clim:+gray40+)
+            pieces))
+    (when (member :action segments)
+      (let ((space (ai-status-action-space-piece data)))
+        (when space (push space pieces))))
+    (when (member :live segments)
+      (let ((live (ai-status-live-write-piece data)))
+        (when live (push live pieces))))
+    (when (member :permission segments)
+      (let ((permission (ai-status-permission-piece data)))
+        (when permission (push permission pieces))))
+    (nreverse pieces)))
 
 (defun display-ai-status (frame pane)
   "把状态栏画出来。左边身份 / 模式 / 动作空间 / live 授权 / 权限，右边子代理 / 后台。
@@ -394,26 +424,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
          (editor-open (frame-editor-visible-p frame))
          ;; 顶栏只写身份/模式/动作空间/live/权限/子代理/后台：模型名与思考强度留在
          ;; 窗口底部那条 info 行，回合状态留在面板底下那行。
-         (left (when data
-                 (let ((pieces (list (make-ai-status-piece
-                                      (getf data :identity)
-                                      eikonal.clim:+gray20+
-                                      :presentation 'ai-status-identity))))
-                   (unless editor-open
-                     (push (make-ai-status-piece
-                            (ai-status-mode-label (getf data :mode))
-                            eikonal.clim:+gray40+)
-                           pieces))
-                   (let ((space (ai-status-action-space-piece data)))
-                     (when space
-                       (push space pieces)))
-                   (let ((live (ai-status-live-write-piece data)))
-                     (when live
-                       (push live pieces)))
-                   (let ((permission (ai-status-permission-piece data)))
-                     (when permission
-                       (push permission pieces)))
-                   (nreverse pieces))))
+         (left (when data (ai-status-left-pieces data editor-open)))
          (right (when data
                   (ai-status-right-pieces data))))
     (cond

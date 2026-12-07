@@ -35,6 +35,11 @@
     '(:mode :cursor :minor :errors :path)
   :type list :scope :draw :doc "底栏显示的段（:mode/:cursor/:minor/:errors/:path）")
 
+(eikonal.appearance:defsetting :ai-status-segments
+    '(:identity :mode :action :live :permission
+      :plan :goal :todos :subagents :jobs)
+  :type list :scope :draw :doc "AI 顶栏显示的段")
+
 (eikonal.appearance:defsetting :line-leading
     0.32
   :type (real 0.0 2.0) :scope :layout :doc "正文行距比例")
@@ -56,6 +61,9 @@
 
 (defun ui-ui-font-size ()
   (eikonal.appearance:app-value-resolved :ui-font-size nil :phase :layout))
+
+(defun ui-ai-status-segments ()
+  (eikonal.appearance:app-value-resolved :ai-status-segments nil :phase :draw))
 
 (defun ui-info-bar-segments ()
   (eikonal.appearance:app-value-resolved :info-bar-segments nil :phase :draw))

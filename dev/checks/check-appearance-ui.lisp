@@ -63,6 +63,22 @@
        (eikonal.appearance:with-appearance '(:info-bar-segments (:path :cursor))
          (equal '(:path :cursor)
                 (eikonal.editor.base::ui-info-bar-segments))))
+(let ((data (list :identity "A" :mode :standard :action-space "act"
+                  :live-write t :permission :read-only
+                  :plan '(:active t) :goal '(:phase :active)
+                  :todos (list '(:status :pending)) :subagents 2 :jobs 1)))
+  (check "AI 顶栏段默认齐全"
+         (and (= 5 (length (eikonal.editor.base::ai-status-left-pieces data nil)))
+              (= 5 (length (eikonal.editor.base::ai-status-right-pieces data)))))
+  (check "with-appearance 删 AI 左段"
+         (eikonal.appearance:with-appearance
+             '(:ai-status-segments (:identity :permission))
+           (= 2 (length (eikonal.editor.base::ai-status-left-pieces data nil)))))
+  (check "with-appearance 删 AI 右段"
+         (eikonal.appearance:with-appearance
+             '(:ai-status-segments (:subagents))
+           (= 1 (length (eikonal.editor.base::ai-status-right-pieces data))))))
+
 (check "标题倍率默认 1.0"
        (= 1.0 (eikonal.editor.base::ui-heading-scale)))
 (check "with-appearance 覆盖标题倍率"
