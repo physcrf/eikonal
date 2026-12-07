@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T11:45:11"
- :commit "7a66fa7e"
+ :generated "2026-12-07T12:30:04"
+ :commit "71c4b31b"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -262,7 +262,7 @@
 (:PATH "code/gui/clim-esa/dired.lisp" :SYSTEM "eikonal.editor/editing" :LINES 398 :PURPOSE "2026-11-02 LF1：本文件保留 dired session、打开/刷新/导航/排序；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-block-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 150 :PURPOSE "document 里的块级动作：复制代码块。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-block-fold.lisp" :SYSTEM "eikonal.editor/editing" :LINES 112 :PURPOSE "结构化文本折叠命令、键位与折叠标记。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-editor-commands.lisp" :SYSTEM "eikonal.editor/editing" :LINES 942 :PURPOSE "document-editor 的编辑命令与存盘入口（GB1：从 DOCUMENT-EDITOR.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-editor-commands.lisp" :SYSTEM "eikonal.editor/editing" :LINES 954 :PURPOSE "document-editor 的编辑命令与存盘入口（GB1：从 DOCUMENT-EDITOR.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-editor-kill.lisp" :SYSTEM "eikonal.editor/editing" :LINES 151 :PURPOSE "C-k：kill 一**折**（软换行之后的视觉行），不是一整条源码行。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-editor-table.lisp" :SYSTEM "eikonal.editor/editing" :LINES 14 :PURPOSE "The command table DOCUMENT-EDITOR uses, exposed as a function so a package" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-editor.lisp" :SYSTEM "eikonal.editor/editing" :LINES 259 :PURPOSE "可编辑的 document 窗口：document-surface-pane + document-session + 兼容入口。" :PACKAGES NIL :IMPORTS NIL)
@@ -383,7 +383,7 @@
 (:PATH "code/gui/clim-esa/xref.lisp" :SYSTEM "eikonal.editor/help" :LINES 79 :PURPOSE "xref：M-. 跳到符号定义。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/lisp-mode/completion.lisp" :SYSTEM "eikonal.lisp-mode" :LINES 56 :PURPOSE "COMPLETION --- Lisp symbol completion for lisp-mode buffers (LM1 L2/A4)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/lisp-mode/faces.lisp" :SYSTEM "eikonal.lisp-mode" :LINES 27 :PURPOSE "default faces for the host Lisp mode (L3 first slice)." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/lisp-mode/font-lock.lisp" :SYSTEM "eikonal.lisp-mode" :LINES 212 :PURPOSE "line-based comment/string highlighting for LISP-MODE." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/lisp-mode/font-lock.lisp" :SYSTEM "eikonal.lisp-mode" :LINES 213 :PURPOSE "line-based comment/string highlighting for LISP-MODE." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/lisp-mode/indent.lisp" :SYSTEM "eikonal.lisp-mode" :LINES 110 :PURPOSE "a first reader-ish indentation slice for LISP-MODE." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/lisp-mode/mode.lisp" :SYSTEM "eikonal.lisp-mode" :LINES 138 :PURPOSE "the host Common Lisp major mode." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/lisp-mode/packages.lisp" :SYSTEM "eikonal.lisp-mode" :LINES 19 :PURPOSE "Package for the core-shipped host Common Lisp major mode." :PACKAGES ("EIKONAL.LISP-MODE") :IMPORTS NIL)
@@ -451,7 +451,7 @@
 (:PATH "code/typesetting/clim/packages.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 111 :PURPOSE "eikonal.typesetting.clim 的公共面。" :PACKAGES ("EIKONAL.TYPESETTING.CLIM") :IMPORTS ("EIKONAL.CONDITIONS"))
 (:PATH "code/typesetting/clim/paint-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 323 :PURPOSE "typeset 盒的叶子绘制与结构遍历（paint.lisp 的后半，文件大小棘轮拆分）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/paint.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 160 :PURPOSE "typeset 盒的绘制遍历。盒子已经带几何；这里只画，不再度量。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/clim/style-context.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 70 :PURPOSE "共享样式上下文：属性 → text style / ink / 行高。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/clim/style-context.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 104 :PURPOSE "共享样式上下文：属性 → text style / ink / 行高。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/style.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 181 :PURPOSE "文本样式解析与绘制原语（EX1.1 从 eikonal.editor.base 下沉）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-document.lisp" :SYSTEM "eikonal.typesetting" :LINES 672 :PURPOSE "段落与 document 排版、增量缓存失效。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/engine-lines.lisp" :SYSTEM "eikonal.typesetting" :LINES 510 :PURPOSE "断行：CJK/拉丁边界、拆盒、贪心/最优断行。" :PACKAGES NIL :IMPORTS NIL)

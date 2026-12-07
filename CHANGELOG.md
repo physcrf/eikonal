@@ -5,6 +5,15 @@
 
 ## 未发布
 
+- **视觉证据能失败（2026-12-07，V0）**：`visual-belt.sh` 的 `--max-ratio` 从 1.0
+  收紧到 0.001（与 `make visuals-diff` 的 `SNAP_ARGS` 一致），逐图打印 ratio，有差异
+  即非零退出（仍是手动探针）。`repro-shot` 的文档场景改用
+  `document-surface-default-paragraph-style` 并绑 document 的 base context/字号，
+  raster 先铺主题 `default` 的 bg/fg —— `dark-doc` 角像素 255 → (30,30,30)，
+  `doc-heading` 三条标题 y=0/71.4/131.1 不再叠字。新增 `isearch-hit` /
+  `lisp-font-lock` 两个像素场景，`scenes.sexp` 与基线对齐为 18 张。
+  `check-heading-ramp` 增加真实 typeset 的布局断言 12/0。
+  `make visual-belt` 0/18 差异、退出 0；`make test` 382/0；`make smoke` 5/0。
 - **装饰里的 `:face` 恢复解析（2026-12-07，V1）**：`clim-style-context` 只认
   解析好的 `:text-style` / `:ink` / `:background-ink` / `:underline`，isearch、
   `lisp-mode` font-lock、eval 表单/错误高亮写的 `(:face :isearch)` 一类装饰因此一直

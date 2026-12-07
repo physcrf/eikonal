@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V1 已落地，V0/V2–V5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2–V5 仍为 design）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -303,6 +303,29 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
 [no-gates.md](../no-gates.md) §5 判断。
 
 ## 7. 结果
+
+### V0 视觉证据能失败（2026-12-07，已提交）
+
+- `dev/visual-belt.sh`：`--max-ratio` 1.0 → 0.001（与 `Makefile` 的 `SNAP_ARGS`
+  一致）；逐图打印 ratio；有差异时脚本**非零退出**（仍是手动探针，不是门禁）。
+  用 `snap-diff.py` 手工注入一块 30×30 红块验证：961/395200 (0.2432%)，退出 1；
+  未改动时 0/18 差异、退出 0。
+- `dev/repro-shot`：文档场景改用 `document-surface-default-paragraph-style`（聊天
+  场景仍用 `chat-paragraph-style`）；给文档场景绑 `*document-surface-style-stream*`、
+  `*document-surface-style-base-context*`、`*font-size*`；raster 先按主题
+  `default` 的 bg/fg 铺底并设 medium，深色场景不再是白底黑字。
+- `dev/probes/check-heading-ramp.lisp`：在字号断言之外增加真实 typeset 的
+  「标题行盒不重叠」「块有 before/after」「三条标题 y 有间隔」（12/0）。
+- 新增 `isearch-hit` / `lisp-font-lock` 两个最小像素场景；`scenes.sexp` 与基线
+  统一为 18 张（6 个旧 repro 场景 + 10 个 T0 场景 + 2 个 V0 场景）。
+- 基线重出后人工看过 `doc-heading` / `dark-doc` / `isearch-hit` /
+  `lisp-font-lock`：`dark-doc` 角像素 (30,30,30)（原来 255）；`doc-heading` 三条
+  标题 y=0/71.4/131.1、行盒 43.4/37.6/33.3，不再叠字；isearch 有黄色背景，
+  font-lock 注释灰、关键字粗红、字符串有色。
+- 跑过：`make visual-belt` 退出 0（0/18 差异，28.2s）；`make visuals` 18 张；
+  `make index`；`make test` 382/0；`make smoke` 5/0。
+- 未跑：真窗口目视（无活动 frame）；`dark-chat` 等聊天场景仍按 chat 段落样式，
+  未逐个重看。
 
 ### V1 `:face` 契约恢复（2026-12-07，已提交）
 

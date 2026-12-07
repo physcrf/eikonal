@@ -4,9 +4,10 @@
 #   ./dev/visual-belt.sh
 #
 # Build -> smoke -> docs -> render the fixed scenes -> pixel-diff against
-# dev/snapshots/baseline/.  Diffs are reported, never fail the script; a missing
-# baseline or missing font is printed, not silently green.  Update the baseline
-# explicitly with `make visuals-baseline` after looking at the images.
+# dev/snapshots/baseline/.  Diffs are reported per image and make the script
+# exit non-zero (a manual probe, still not a gate); a missing baseline or font
+# is printed, not silently green.  Update the baseline explicitly with
+# `make visuals-baseline` after looking at the images.
 set -u
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -52,11 +53,15 @@ if [ -d dev/snapshots/baseline ] && [ -n "$(find dev/snapshots/baseline -name '*
             changed=$((changed + 1))
             continue
         fi
-        if ! python3 dev/metrics/snap-diff.py "$before" "$after" --tolerance 2 --max-ratio 1.0; then
+        if ! python3 dev/metrics/snap-diff.py "$before" "$after" --tolerance 2 --max-ratio 0.001; then
             changed=$((changed + 1))
         fi
     done
     printf '=== visual-belt: %d/%d 张有差异（基线需人工复核）===\n' "$changed" "$total"
+    if [ "$changed" -gt 0 ]; then
+        printf '=== visual-belt: 有差异，脚本按非零退出（手动探针，不是门禁）===\n' >&2
+        status=1
+    fi
 else
     printf '\n=== visual-belt: 没有基线（先 make visuals-baseline 并人工看图）===\n'
 fi

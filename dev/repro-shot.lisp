@@ -96,21 +96,48 @@
                          (eikonal.typesetting:layout-line-at-y layout y))
                         0))))))))
 
-(defun render (document &key caret-mode)
-  "把 DOCUMENT 渲染成 pattern；CARET-MODE 为 :USER-START 时额外标出光标位置。"
+(defun render (document &key caret-mode document-p)
+  "把 DOCUMENT 渲染成 pattern；CARET-MODE 为 :USER-START 时额外标出光标位置。
+
+DOCUMENT-P 为真时按**真实 document surface** 排：文档段落样式、document 的
+base context 与主题前景/背景；聊天场景仍用 chat 段落样式（V0）。"
   (let ((pattern nil)
-        (layout nil))
+        (layout nil)
+        (paragraph-style (if document-p
+                             #'eikonal.editor.base::document-surface-default-paragraph-style
+                             #'eikonal.editor.base::chat-paragraph-style)))
     (setf pattern
           (eikonal.clim.extensions:with-output-to-drawing-stream
               (stream :raster :pattern :width *width* :height *height*)
-            (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
-                   (eikonal.editor.base::*document-surface-style-stream* stream)
-                   (draw-y 12))
+            (let* ((background
+                     (or (eikonal.theme:face-background-ink :default nil)
+                         (eikonal.clim:make-rgb-color 1.0 1.0 1.0)))
+                   (foreground
+                     (or (eikonal.theme:face-ink :default :foreground nil)
+                         (eikonal.clim:make-rgb-color 0.0 0.0 0.0))))
+              ;; RASTER clear-area 用流的 medium 背景，但它在 body 之前就跑完了；
+              ;; 这里先整幅铺主题底色，深色场景才不是白底黑字（V0）。
+              (eikonal.clim:draw-rectangle* stream 0 0 *width* *height*
+                                            :filled t :ink background)
+              (setf (eikonal.clim:medium-background stream) background
+                    (eikonal.clim:medium-foreground stream) foreground)
+              (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+                     (eikonal.editor.base::*document-surface-style-stream* stream)
+                     (eikonal.editor.base::*font-size*
+                       (let ((size (eikonal.clim:text-style-size
+                                    (eikonal.clim:medium-text-style stream))))
+                         (if (numberp size) size eikonal.editor.base::+base-font-size+)))
+                     (eikonal.editor.base::*document-surface-style-base-context*
+                       (when document-p
+                         (eikonal.typesetting.clim::make-render-context
+                          :text-style (eikonal.editor.base::document-surface-base-text-style stream)
+                          :ink foreground)))
+                     (draw-y 12))
               (setf layout
                     (eikonal.typesetting:typeset-document
                      document metrics :width (- *width* 24)
                      :style-context #'eikonal.editor.base::document-surface-style-context
-                     :paragraph-style #'eikonal.editor.base::chat-paragraph-style))
+                     :paragraph-style paragraph-style))
               (eikonal.editor.base::chat-presentation-draw-user-bubbles
                stream document layout draw-y 0 *height*)
               (eikonal.editor.base::chat-presentation-draw-code-cards
@@ -122,9 +149,9 @@
                stream document layout draw-y 0 *height*)
               (eikonal.editor.base::chat-presentation-draw-actions
                stream document layout draw-y 0 *height*)
-              (when caret-mode
-                (draw-caret-marker stream document layout draw-y caret-mode)))))
-    (values pattern layout)))
+                (when caret-mode
+                  (draw-caret-marker stream document layout draw-y caret-mode))))))
+      (values pattern layout)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 写文件：pattern -> PPM -> PNG（ImageMagick 的 convert；没有就留 PPM）
@@ -257,9 +284,27 @@
 (defun markdown-scene (text &key (themes '(:eikonal-light)) width)
   ;; A tree document from the markdown parser: headings/code/table blocks are
   ;; real document blocks, so the scene tests the typesetter, not a flattened
-  ;; chat transcript.
+  ;; chat transcript.  The fifth value marks it as a document scene (V0):
+  ;; it uses the document paragraph style, not `chat-paragraph-style`.
   (values (eikonal.markdown:make-markdown-tree-document text)
-          nil themes width))
+          nil themes width :document))
+
+(defun scenario-isearch-hit ()
+  "C-s 命中的像素证据：`(:face :isearch)` 必须画出一块背景（V1）。
+This scene is a plain text buffer, so it exercises the buffer decoration
+projection exactly like isearch does."
+  (let ((buffer (eikonal.base:make-text-buffer-from-string
+                 "alpha beta gamma")))
+    (eikonal.base:add-decoration buffer 0 6 0 10
+                                 (list :face :isearch :tag :isearch))
+    (values buffer nil '(:eikonal-light) nil :document)))
+
+(defun scenario-lisp-font-lock ()
+  "字体锁高亮的像素证据：注释/字符串用 `(:face :lisp-comment|:lisp-string)`（V1）。"
+  (let ((buffer (eikonal.base:make-text-buffer-from-string
+                 (format nil ";; a comment~%(defun add (a b) \"doc\" (+ a b))"))))
+    (eikonal.lisp-mode:font-lock-buffer buffer)
+    (values buffer nil '(:eikonal-light) nil :document)))
 
 (defun scenario-chat-user ()
   (values (eikonal.chat:chat-session-document
@@ -337,7 +382,10 @@
     ("doc-media" . scenario-doc-media)
     ("doc-narrow" . scenario-doc-narrow)
     ("dark-chat" . scenario-dark-chat)
-    ("dark-doc" . scenario-dark-doc))
+    ("dark-doc" . scenario-dark-doc)
+    ;; V0：V1 的两个最小像素场景。
+    ("isearch-hit" . scenario-isearch-hit)
+    ("lisp-font-lock" . scenario-lisp-font-lock))
   "场景名 -> 函数；函数返回 (values document caret-mode)。")
 
 ;;; ---------------------------------------------------------------------------
@@ -362,7 +410,7 @@
   (let ((written 0))
     (loop for (name . function) in *scenarios*
           when (wanted-p name)
-            do (multiple-value-bind (document caret-mode themes width)
+            do (multiple-value-bind (document caret-mode themes width document-p)
                    (funcall function)
                  (dolist (theme themes)
                    (ignore-errors (eikonal.theme:load-theme theme)))
