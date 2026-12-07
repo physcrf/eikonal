@@ -411,7 +411,7 @@ runtime-write gate plus the top-level operator whitelist."
                      :error (format nil "no in-flight eval ~s" id)))))
         (:eval-log
          (list :status :ok
-               :path (namestring (eval-log-path))
+               :path (namestring (eikonal.editor.platform:eval-log-path))
                :entries (eval-log-entries
                          :limit (or (getf request :limit) 20))))
         (:eval-live

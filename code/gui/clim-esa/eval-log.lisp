@@ -7,7 +7,7 @@
 ;;;
 ;;; The log is the shared, replayable trace of human REPL forms, agent evals and
 ;;; socket clients.  No rotation yet: the file grows until the user removes it.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defparameter *eval-log-file-name* "eval-log.sexp")
 (defparameter *eval-log-max-bytes* (* 1024 1024)

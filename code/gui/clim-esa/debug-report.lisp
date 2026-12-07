@@ -135,8 +135,8 @@ Counts are O(1) except annotations, which is a list length."
 
 (defun %debug-recent-evals (&key (limit *debug-report-eval-limit*))
   "Recent eval results from the shared log; a single last result is the fallback."
-  (let ((entries (and (fboundp 'eval-log-entries)
-                      (with-noted-errors () (eval-log-entries :limit limit)))))
+  (let ((entries (and (fboundp 'eikonal.editor.platform:eval-log-entries)
+                      (with-noted-errors () (eikonal.editor.platform:eval-log-entries :limit limit)))))
     (or entries
         (let ((result (and (boundp '*last-eval-result*) *last-eval-result*)))
           (when result

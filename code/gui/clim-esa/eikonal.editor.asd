@@ -414,6 +414,8 @@
                ;; RP1 A4：人的 *Inspector* pane；放在 platform 之后，目标解析
                ;; 会用到 PLATFORM-CURRENT-STATE / PLATFORM-CURRENT-DOCUMENT。
                (:file "inspector-ui")
+               ;; GP1.1：平台模块的包（先只放 eval-log）。
+               (:file "platform-packages")
                ;; RP1 A5：共享 eval log（默认关，EIKONAL_EVAL_LOG=1 开）。
                (:file "eval-log")
                ;; LD1.1：condition/restarts/backtrace/input-trace/document/evals
