@@ -444,7 +444,10 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   9/0。另做
   **1800 次错误（30 分钟×1/秒）** 模拟：inbox 保持 50 条、最新在前、耗时
   0–1ms。仍不是真窗口点击，也不是墙钟 30 分钟。
-- 仍没做：真窗口逐个横幅点击（headless 只验证 record/display 路径不炸）、
-  每条错误单独的 copy/debug-report 按钮。六个 face 的真实失败路径已全部覆盖。
+- 2026-12-07 补 4：新增 `M-x copy-user-error`（带 index 参数）把单条错误
+  的 id/summary/detail/action/category/time 复制到 kill ring；`check-user-errors`
+  39/0。整表 `copy-error-inbox` 仍保留。
+- 仍没做：真窗口逐个横幅点击（headless 只验证 record/display 路径不炸）。
+  六个 face 的真实失败路径、单条复制、整表复制都已覆盖。
 - T4 标 completed（真实窗口人工点击仍记为未做）。
 - T3b 跨仓实现仍需作者批准；T2 默认字体角色未切换。

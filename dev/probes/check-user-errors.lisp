@@ -53,6 +53,13 @@
     (check (format nil "~a has an S1 category" id)
            (member (getf plist :category) '(:optional :bug :unknown)))))
 
+(let* ((error (first (eikonal.base:user-error-inbox)))
+       (text (eikonal.editor.base::user-error-report-text error)))
+  (check "report text has id" (search "id:" text))
+  (check "report text has summary" (search "summary:" text))
+  (check "report text has detail" (search "raw-condition-text" text))
+  (check "report text has action" (search "action:" text))
+  (check "report text has category" (search "category:" text)))
 (check "inbox holds all six" (= 6 (length (eikonal.base:user-error-inbox))))
 (check "clear inbox" (eql 6 (eikonal.base:clear-user-error-inbox)))
 

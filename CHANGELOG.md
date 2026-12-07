@@ -20,8 +20,9 @@
   （`check-user-errors` 34/0）。新增 `M-x user-error-drill` 把六个 face 的
   seed 错误填进 inbox 并打开错误页。新增 `check-user-error-sites`：theme/chat/
   image/eval/autosave/package 六个都走真实失败路径，9/0；1800 次错误模拟
-  保持 inbox 50 条、0–1ms。未做：真窗口逐个横幅点击、
-  每条错误单独的 copy/debug-report 按钮。
+  保持 inbox 50 条、0–1ms。新增 `M-x copy-user-error` 按 index 复制单条错误的
+  id/summary/detail/action/category（`check-user-errors` 39/0）。未做：
+  真窗口逐个横幅点击。
 
 - **T1 收口（2026-12-07）**：dired info 浮层的 pad/gap/断点/行高/图标改走
   `+dired-*+` token；`gui.lisp` 13 处 `(round (* N *ui-scale*))`

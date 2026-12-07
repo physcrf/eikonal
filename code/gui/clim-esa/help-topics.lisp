@@ -342,6 +342,35 @@ contract keep their own lifetimes."
     (display-message "已复制 ~d 条 noted + ~d 条 user error 到 kill ring"
                      (length noted) (length user))))
 
+(defun user-error-report-text (error)
+  "Copyable one-error debug report: id, summary, detail, action, category, time."
+  (format nil "id: ~a~%summary: ~a~%detail: ~a~%action: ~a~%category: ~a~%time: ~a~%"
+          (eikonal.base:user-error-id error)
+          (eikonal.base:user-error-summary error)
+          (eikonal.base:user-error-detail error)
+          (or (eikonal.base:user-error-action error) "")
+          (eikonal.base:user-error-category error)
+          (eikonal.base:user-error-time error)))
+
+(define-user-command (copy-user-error :name "Copy one user error"
+                                       :command-table global-table
+                                       :safety :read
+                                       :approval :never
+                                       :undo-group nil
+                                       :agent-callable :no)
+    ((index integer :prompt "第几条用户错误（0 = 最新）"))
+  "Copy one user-visible error (id/summary/detail/action/category) to the kill ring."
+  (let ((errors (eikonal.base:user-error-inbox)))
+    (cond
+      ((null errors)
+       (display-message "错误收件箱是空的。"))
+      ((or (minusp index) (>= index (length errors)))
+       (display-message "没有第 ~d 条用户错误（共 ~d 条）。" index (length errors)))
+      (t
+       (let ((text (user-error-report-text (nth index errors))))
+         (base:kill-ring-push text :origin "user error")
+         (display-message "已复制用户错误 ~d（~d 字符）。" index (length text)))))))
+
 (define-user-command (user-error-drill :name "User error drill"
                                         :command-table global-table
                                         :safety :read
