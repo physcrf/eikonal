@@ -66,6 +66,8 @@ UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠
      :lighter "MD·结构"
      :parent markdown-mode
      :command-table 'markdown-table
+     ;; GM1.1：结构视图是阅读面，默认比例字体；source 模式仍是等宽。
+     :variables ((:font-profile :prose))
      :hook markdown-mode-hook
      :leave-hook 'markdown-mode-leave)
   nil)
