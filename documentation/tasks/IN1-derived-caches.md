@@ -1,6 +1,7 @@
 # IN1 · 派生缓存与坐标收敛：把“记得失效”变成结构（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：日终评审的架构结论——
+> 状态：**in-progress**（2026-12-08：IN1.0 行索引改成按 epoch 惰性重建；IN1.1/
+> IN1.2/IN1.3 未做）。来源：日终评审的架构结论——
 > 数据层最强的两层（document/typesetting）之外，行索引、Markdown 缓存、注解
 > revision、坐标系统各自有一套隐式失效规则，靠注释和“新增写路径要记得清”。
 > 相关：[../document-model.md](../document-model.md)、[DT1-document-property-tests.md](DT1-document-property-tests.md)、
@@ -62,3 +63,25 @@
 
 IN1.0 独立且收益最快；IN1.1 可与 IN1.0 并行；IN1.2 独立；IN1.3 依赖 DP1.0
 的结论（根路径边界是否改）。
+
+## 4. 实施记录（2026-12-08）
+
+### IN1.0 行索引按 epoch 惰性重建（完成）
+
+- `text-document` 的行索引缓存现在记 `document-edit-epoch`；查询发现 epoch 不同
+  就重扫节点。**忘了失效只会多花时间，不会答错行号**。
+- 单行编辑仍走增量更新，并记录当前 epoch，所以 200k 行上打字不会每次重扫。
+- 删掉 7 个手工方法（insert/delete/replace 的 `:before` 与 `:after`、
+  swap-node/undo/redo/rollback 的 `:after`）；undo/redo/rollback 走低层 splice，
+  不经过 edit recorder，因此在成功路径上显式 `note-document-edit-epoch`。
+- 探针 `dev/probes/in1-line-index-epoch.lisp`（**10/0**）：insert、undo、redo、
+  整篇 replace、swap-node 之后，活索引都与「强制冷重建」逐项相同。
+- `make test` TEST-OK（document/typesetting/chat + 4 条核心检查）；
+  `make typing-latency`：**4.40 ms/stroke**（9.2M 字符探针，
+  `D8-TYPING-LATENCY-OK`）。
+
+### 未做
+
+- IN1.1 注解 revision 语义统一；
+- IN1.2 Markdown 4 份缓存收敛；
+- IN1.3 坐标收敛（`editor-edit` 接受 path、`document-position-index` 调用点下移）。

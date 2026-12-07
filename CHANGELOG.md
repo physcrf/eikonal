@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **IN1.0（2026-12-08）**：text-document 行索引改为按 `document-edit-epoch`
+  惰性重建，删掉 7 个手工失效方法；undo/redo/rollback 显式推进 epoch。探针
+  10/0；typing-latency 4.40 ms/stroke。
 - **TR1 收口（2026-12-08）**：轨迹三探针（11/0）——编辑器桥 `EDITOR-EDIT`
   改 buffer、revision-after/undo-count、陈旧 revision 拒绝、一次 undo 复原；三条
   轨迹全部落地，TR1 标记完成。
