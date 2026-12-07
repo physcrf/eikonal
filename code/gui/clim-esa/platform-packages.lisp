@@ -9,6 +9,9 @@
 
 (defpackage #:eikonal.editor.platform
   (:use #:cl)
+  (:local-nicknames (#:base #:eikonal.base)
+                    (#:doc #:eikonal.document)
+                    (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
                 ;; eval results that the log formats (still owned by base).
                 #:eval-result-source
@@ -36,4 +39,13 @@
    #:eval-log-backup-path
    #:eval-log-entry
    #:record-eval-log
-   #:eval-log-entries))
+   #:eval-log-entries
+   ;; eval-backtrace.lisp
+   #:*eval-backtrace-limit*
+   #:*eval-debugger-p*
+   #:*eval-debugger-choice-function*
+   #:*eval-debugger-retry-limit*
+   #:debugger-choice
+   #:%eval-backtrace-frames
+   #:%eval-live-restarts
+   #:%eval-ask-debugger))

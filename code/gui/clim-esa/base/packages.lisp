@@ -426,6 +426,12 @@
    #:eval-result-warnings
    #:eval-result-image
    #:eval-result-duration
+   #:eval-result-package
+   #:platform-runtime-print
+   #:%eval-shorten-text
+   #:*eval-session-id*
+   #:*eval-approval*
+   #:*eval-log-hook*
    #:eval-result-source
    #:eval-result-form
    #:eval-result-batch

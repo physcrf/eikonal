@@ -76,9 +76,9 @@ command outcome and cannot be invoked any more."
       nil))
 
 (defun %debug-backtrace (&key (limit *debug-report-backtrace-limit*))
-  (when (fboundp '%eval-backtrace-frames)
+  (when (fboundp 'eikonal.editor.platform:%eval-backtrace-frames)
     (with-noted-errors ()
-      (funcall '%eval-backtrace-frames :limit limit))))
+      (funcall 'eikonal.editor.platform:%eval-backtrace-frames :limit limit))))
 (defun %debug-outcome-restarts (outcome)
   "Restarts recorded on OUTCOME when the stack is already unwound; not live."
   (loop for entry in (and outcome (command-outcome-recoveries outcome))

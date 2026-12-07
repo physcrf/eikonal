@@ -118,9 +118,9 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
          (format nil "~a~%~a | q=abort R=retry: " condition choices))
       (if cancelled-p
           :abort
-          (or (debugger-choice line (length restarts)) :abort)))))
+          (or (eikonal.editor.platform:debugger-choice line (length restarts)) :abort)))))
 
-(setf *eval-debugger-choice-function* #'read-debugger-choice)
+(setf eikonal.editor.platform:*eval-debugger-choice-function* #'read-debugger-choice)
 
 (eikonal.editor.base:define-user-command
     (lisp-debugger-toggle :name "Toggle debugger prompt"
@@ -131,9 +131,9 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
                           :agent-callable :no)
     ()
   "Turn the blocking restart prompt for eval errors on/off (M-x)."
-  (setf *eval-debugger-p* (not *eval-debugger-p*))
+  (setf eikonal.editor.platform:*eval-debugger-p* (not eikonal.editor.platform:*eval-debugger-p*))
   (display-message "求值错误时选择 restart：~a"
-                        (if *eval-debugger-p* "开" "关")))
+                        (if eikonal.editor.platform:*eval-debugger-p* "开" "关")))
 
 (eikonal.editor.base:define-user-command
     (lisp-debugger :name "Show Lisp debugger"

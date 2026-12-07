@@ -768,7 +768,7 @@ function like any other nonlocal exit."
                                     (unless condition
                                       (setf condition caught
                                             restarts (%eval-restarts caught)
-                                            backtrace (%eval-backtrace-frames))
+                                            backtrace (eikonal.editor.platform:%eval-backtrace-frames))
                                       (when restart
                                         (let ((wanted (string restart)))
                                           (let ((found
@@ -784,13 +784,13 @@ function like any other nonlocal exit."
                                             (when found
                                               (setf invoked t)
                                               (invoke-restart found)))))
-                                      (when (and *eval-debugger-p*
-                                                 *eval-debugger-choice-function*
+                                      (when (and eikonal.editor.platform:*eval-debugger-p*
+                                                 eikonal.editor.platform:*eval-debugger-choice-function*
                                                  (not invoked))
-                                        (let ((choice (%eval-ask-debugger caught restarts)))
+                                        (let ((choice (eikonal.editor.platform:%eval-ask-debugger caught restarts)))
                                           (cond
                                             ((integerp choice)
-                                             (let ((live (%eval-live-restarts caught)))
+                                             (let ((live (eikonal.editor.platform:%eval-live-restarts caught)))
                                                (when (< -1 choice (length live))
                                                  (setf invoked t)
                                                  (invoke-restart (nth choice live)))))
@@ -816,7 +816,7 @@ function like any other nonlocal exit."
             ;; 重启被调用后如果又抛出第二个错误，就不能把它当成成功。
             (setf invoked nil)))
         (cond
-          ((and retry-p (< attempt *eval-debugger-retry-limit*))
+          ((and retry-p (< attempt eikonal.editor.platform:*eval-debugger-retry-limit*))
            (incf attempt))
           ((and condition (not invoked))
            (return (%eval-failure condition
@@ -959,7 +959,7 @@ never falls back to the live image: child failure is a failed result."
   (let ((package (or (find-package package) *package*))
         ;; 交互 debugger 只服务人：agent / child 的失败必须立刻返回，绝不能
         ;; 卡在 minibuffer 上等一个按键。
-        (*eval-debugger-p* (and (not (eq caller :agent)) *eval-debugger-p*)))
+        (eikonal.editor.platform:*eval-debugger-p* (and (not (eq caller :agent)) eikonal.editor.platform:*eval-debugger-p*)))
    (let ((thread (or thread :worker)))
     (let ((result
             (restart-case

@@ -5,7 +5,7 @@
 ;;; file and the top-level form number, not a line, so :LINE stays NIL when the
 ;;; implementation cannot answer it.  Capture happens inside the handler, while
 ;;; the condition is still active.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defparameter *eval-backtrace-limit* 20)
 

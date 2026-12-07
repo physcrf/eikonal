@@ -192,10 +192,10 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
         (command-outcome-recoveries outcome) (%command-recoveries condition))
   ;; LD1.1：失败现场的结构化栈。只在失败时取（handler 里栈还活着），正常路径
   ;; 不付这个成本；EVAL-BACKTRACE 加载后才有这个函数。
-  (when (fboundp '%eval-backtrace-frames)
+  (when (fboundp 'eikonal.editor.platform:%eval-backtrace-frames)
     (setf (command-outcome-backtrace outcome)
           (with-noted-errors ()
-            (funcall '%eval-backtrace-frames :limit 20))))
+            (funcall 'eikonal.editor.platform:%eval-backtrace-frames :limit 20))))
   ;; LD1.4：strict 失败时把现场合并进结果对象（默认关）。
   (when (and (boundp 'eikonal.document:*eikonal-strict*)
              eikonal.document:*eikonal-strict*

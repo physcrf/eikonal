@@ -30,7 +30,9 @@
                ;; 键盘宏：esclados 的 keyboard-macro-table；本层只把它接到 global-table。
                "eikonal.esclados.keyboard-macros")
   :serial t
-  :components (;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：GUI 排在它后面，EIKONAL 才
+  :components (;; GP1.1：平台模块的包要在任何文件提到它之前定义。
+               (:file "platform-packages")
+               ;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：GUI 排在它后面，EIKONAL 才
                ;; 调得到 LOAD-INIT-FILE。
                (:file "init-file")
                ;; 可复用的 document surface：窗格 + 光标/选区/滚动/命中，接
@@ -414,8 +416,6 @@
                ;; RP1 A4：人的 *Inspector* pane；放在 platform 之后，目标解析
                ;; 会用到 PLATFORM-CURRENT-STATE / PLATFORM-CURRENT-DOCUMENT。
                (:file "inspector-ui")
-               ;; GP1.1：平台模块的包（先只放 eval-log）。
-               (:file "platform-packages")
                ;; RP1 A5：共享 eval log（默认关，EIKONAL_EVAL_LOG=1 开）。
                (:file "eval-log")
                ;; LD1.1：condition/restarts/backtrace/input-trace/document/evals
