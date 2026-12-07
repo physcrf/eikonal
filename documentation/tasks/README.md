@@ -9,11 +9,11 @@
 > B / C / E / F / G / H / I 七份任务文件与 B5 审计打包归档
 > （[../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)），
 > E4 系统合并审计与 H2–H4 决策记录打包进 archive/2026-12-archive-decisions.tar.gz；每份的当时目标、证据与
-> 现行替代见 [../archive/README.md](../archive/README.md)。SF1 / SP1 / IM2 / AE1 已完成
-> （2026-12-01，已归档）；收敛路线图只剩 A（completed）与 D（human-acceptance）在本目录，
-> 另有 K（双向链接，completed）、L（40MB 大文档，completed）、N（knowledge 根基，
-> completed）、O（大文档中段编辑，completed）、Q（wiki 分层，completed）、
-> R（字体作用域，completed）与 S（评审落地，design）见 §1；2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
+> 现行替代见 [../archive/README.md](../archive/README.md)；2026-12-07 又把
+> A/K/L/N/O/Q/R/S/T/U 十份已完成任务打包为
+> [batch3](../archive/2026-12-archive-batch3.tar.gz)，`tasks/` 只剩 D（human-acceptance）
+> 与 V（design）。SF1 / SP1 / IM2 / AE1 已完成（2026-12-01，已归档）；
+> 2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)（`action-space-modes-plan.md`）。
@@ -38,76 +38,36 @@
 3. 拿不准就把问题写进结果的「阻塞」，不要动共享文件。
 4. 任务完成后：把文件移进 [../archive/](../archive/README.md)，更新归档索引，再从
    §1 队列与 [../README.md](../README.md) 的当前任务段里移除。较大的批次追加到对应的
-  `.tar.gz`（2026-11-21 的批次见 `2026-11-archive-batch2.tar.gz`）。
+  `.tar.gz`（2026-12-07 的批次见
+  [../archive/2026-12-archive-batch3.tar.gz](../archive/2026-12-archive-batch3.tar.gz)）。
 
 ## 1. 任务队列与最近任务
 
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-07 更新）**：收敛线九条里，B/C/E/F/G/H/I 已完成并归档，A
-已完成（A6 离屏 frame 20/20）；D 为 human-acceptance（代码项全完，窗口清单移交人工）；
-K（knowledge 双向链接）已完成 B0–B7/B9 基线/B10；B8 生成块与 183k 页是条件阶段，
-明确未做。L（40MB 中文大文档）已完成 L0–L9（单段只读与首排 5.3s 正式接受）。
-N（knowledge 根基加固）已落地 N0–N6/N8：真实语料 smoke + `corpus-check` 基线
-（888 页/3,434 link/396 预期 unresolved）、sources 小样本夹具、RAG 前置/范围消息、
-生成器稳定 id + rename alias + slug 冲突 issue、`:explicit` anchor、ui 只走
-`editor.api`、`wiki-reindex` 命令；888 页与 1,296 页（含 sources，本地重建
-408 本/504MB/33s）基线都实测，183k 页常驻方案未做。
-O（大文档中段编辑延迟）同日复核后新开，已落地 O0/O1：40MB flat 页中段键入重排 p50
-99–114ms（修前 2.5–5.0s），节点数不增；p95 175–242ms 仍是整页盒克隆/GC，O2/O3/O4
-条件项未做。R（字体作用域）是 2026-12-06 的设计项，已按 P0–P5 落地（completed；
-`make font-scopes` 12/0）。S（评审落地）是 2026-12-06 外部评审转出的工程债线，见
-[S-review-plan.md](S-review-plan.md)：S0 可重放现场、S1 吞错分类、S2
-motion/typeset 拆分、S3 事实源、S4 大文件 spike、S5 三 checkout 核对；
-2026-12-06 S0–S5 已全部落地（completed；只做按需探针、不设门禁）。T（GUI 质量）
-是同日 GUI/工程评审转出的视觉系统线，见 [T-gui-quality.md](T-gui-quality.md)：
-T0 视觉基线、T1 token、T2 字体层级、T3 HiDPI、T4 错误面、T5 视觉安全带；
-2026-12-07 作者接受（completed；T0/T1/T2/T4/T5 完成，T3b 第一切片落地，
-原生 1.5x/2x 渲染 deferred，未验证）。U（image 链路闭合）是同日活镜像/自开发
-链路评审转出的工程线，见 [U-image-chain-closure.md](U-image-chain-closure.md)：
-U0 身份/出处、U1 变更入账、U2 撤销闭合、U3 写锁、U4 权限 fail-closed、U5 stale
-语义、U6 replay 保真、U7 启动、U8 语义/词汇收口；2026-12-06 U0–U8 已全部落地
-（completed）。V（三方评审落地）是 2026-12-07 联合评审转出的工程线，见
+**当前队列（2026-12-07 更新）**：`tasks/` 只剩两条——D（human-acceptance）与
+V（design，2026-12-07 新登记）。A/K/L/N/O/Q/R/S/T/U 已全部归档
+（[batch3](../archive/2026-12-archive-batch3.tar.gz)）；B/C/E/F/G/H/I 在
+[batch2](../archive/2026-12-archive-batch2.tar.gz)。D 见
+[D-editor-correctness.md](D-editor-correctness.md)；V 见
 [V-review-followup.md](V-review-followup.md)：V0 视觉证据、V1 `:face` 契约、
 V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双路径（条件）；
 **只登记、未开工**，建议先开 V0（V1 的像素证据依赖它）；只做按需探针、不设门禁。
-开窗前先看
-[N-knowledge-foundation.md](N-knowledge-foundation.md) 与
-[O-large-edit-latency.md](O-large-edit-latency.md)：
+历史证据、边界与未做项在 [../archive/README.md](../archive/README.md)：
 
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
-| A 页面格式与真实语料 | [A-page-dialect.md](A-page-dialect.md) | completed（A1–A8 落地；A6 离屏 frame 20/20） | P0 |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | human-acceptance（D1–D10 代码项完成；窗口清单移交人工） | P1 |
-| K knowledge 双向链接 | [K-wiki-backlinks.md](K-wiki-backlinks.md) | completed（B0–B7/B9 基线/B10；B8/183k 条件阶段未做） | P2 |
-| L 大文档 40MB 中文 | [L-large-40mb-cjk.md](L-large-40mb-cjk.md) | completed（L0–L9 收口；单段只读与首排 5.3s 已接受） | P1 |
-| N knowledge 根基加固 | [N-knowledge-foundation.md](N-knowledge-foundation.md) | completed（N0–N6/N8 落地；1,296 页基线已测；183k 未做） | P0 |
-| O 大文档中段编辑延迟 | [O-large-edit-latency.md](O-large-edit-latency.md) | completed（O0/O1 落地；p50 99–114ms、p95 175–242ms，O2/O3/O4 未做） | P0 |
-| Q wiki 依赖 markdown+math | [Q-wiki-markdown-split.md](Q-wiki-markdown-split.md) | completed（Q0–Q4 落地；408 本重转 1296 页/0 unresolved） | P0 |
-| R 字体作用域 | [R-font-scopes.md](R-font-scopes.md) | completed（P0–P5 落地；font-scopes 12/0） | P2 |
-| S 评审落地：现场/吞错/结构 | [S-review-plan.md](S-review-plan.md) | completed（S0–S5 落地；只做按需探针，不设门禁） | P1 |
-| T GUI 质量：视觉/字体/错误面 | [T-gui-quality.md](T-gui-quality.md) | completed（作者接受；T0/T1/T2/T4/T5 完成，T3a 审计完成，T3b 第一切片落地；原生 1.5x/2x 渲染 deferred，未验证；T1 四文件指标 13→0；不含启动速度） | P2 |
-| U image 链路：自证/写锁/撤销 | [U-image-chain-closure.md](U-image-chain-closure.md) | completed（U0–U8 落地；探针与未跑项见 §8；不设门禁） | P0 |
 | V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | design（V0–V5；建议先开 V0；不设门禁） | P0 |
 
-K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
-L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者开窗前都先隔离
-`eikonal.math`/page codec 等并发改动。Q 是同日作者定的分层重构：wiki 依赖
-`eikonal.markdown` + `eikonal.math`，Markdown→`.eikon` 的通用转换（含公式）放进
-markdown，OCR README/分页/artifact 等职责外移到新的 `ingest`，wiki 不再 OCR；
-只写了设计，未开工。R 是 2026-12-06 的字体作用域设计：分区/模式/文段三条粒度
-共用 font profile（profile id = CLIM family 关键字），已按 P0–P5 落地；同 Q，不改
-roadmap。S 是同日外部评审转出的工程债线，同 Q/R 不改 roadmap；S0–S5 已落地
-（completed），只做按需探针、不设退出判据。T 是同日 GUI/工程评审转出的视觉系统线，
-同 Q/R/S 不改 roadmap；2026-12-07 作者接受（completed，T3b 原生渲染 deferred）；
-启动速度不在本轮（作者 2026-12-06 决定）。U 是同日活镜像/自开发链路评审转出的
-工程线，同 Q/R/S/T 不改 roadmap；U0–U8 已落地（completed）。V 是 2026-12-07
-三方联合评审转出的工程线，同 Q/R/S/T/U 不改 roadmap；只登记、未开工，建议先开 V0，
-只做按需探针、不设门禁。
+V 是 2026-12-07 三方联合评审转出的工程线，同 Q/R/S/T/U 不改 roadmap；只登记、
+未开工，建议先开 V0，只做按需探针、不设门禁。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
+A/K/L/N/O/Q/R/S/T/U 在
+[../archive/2026-12-archive-batch3.tar.gz](../archive/2026-12-archive-batch3.tar.gz)；
 E4 系统合并审计与 H2–H4 决策记录在 archive/2026-12-archive-decisions.tar.gz，索引见
 [../archive/README.md](../archive/README.md)。
 

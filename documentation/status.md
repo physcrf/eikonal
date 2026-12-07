@@ -170,7 +170,7 @@ completed（T3b 原生渲染 deferred）。autosave/package 后来也改成真�
 未接进 run.sh。U8 同日收口：DEFGENERIC/DEFCONSTANT/DECLAIM 的结构改动
 `:restart-required`（带 reason），`lisp-load`/compile-file 放宽到工作区，死代码
 删除；`check-image-semantics` 14/0。U 线 U0–U8 全部落地。详见
-[U](tasks/U-image-chain-closure.md) §8。
+[U](archive/2026-12-archive-batch3.tar.gz) §8。
 
 2026-12-01（AS1）：镜像内 agent 的 **eval session + 只读 transcript**——`lisp-eval` /
 `eval-batch` 按对话（`chat:<chat-session-id>`）持久 package，`(in-package ...)`
@@ -531,14 +531,14 @@ harness / 同级包，而不是先怀疑编辑器。
   `:explicit` anchor；`eikonal.wiki/ui` 只走 `editor.api`（`after-save-hook` 已导出）；
   `M-x wiki-reindex` 处理外部改动，`M-x wiki-show-backlinks` 有离屏探针。
   N7 的 183k 页与 1,296 页含 sources 规模未常驻；见
-  [tasks/N-knowledge-foundation.md §9](tasks/N-knowledge-foundation.md)。
+  [N](archive/2026-12-archive-batch3.tar.gz) §9。
 - **大文档中段编辑（2026-12-04，O 线）**：O1 已落地——`SIMPLE-DOCUMENT` 对无属性
   纯文字的 run 内插入原地合并，40MB flat 页段内键入不再增顶层节点；第 0/中/末段
   重排 p50 99/114/109ms（修前 5.04/2.54s），末尾 78ms。**未达** p95 ≤150ms：
   p95 175–242ms 是整页 28 万行盒克隆 + GC 尖峰；顶层结构插入（新增 text-run）仍因
   绝对 base 平移实测 2.95s，O2 条件项未做。O3 真实书页/离屏 frame 与 O4 内存余量
   也未做，仍只有合成 flat 页数字。见
-  [tasks/O-large-edit-latency.md §8](tasks/O-large-edit-latency.md)。L 的 completed
+  [O](archive/2026-12-archive-batch3.tar.gz) §8。L 的 completed
   只覆盖打开/保存/不 OOM，中段键入以本条为准。
 - 旧 `.eik` 后缀已于 2026-11-14 退役：`eikonal.eikon` 只注册 `.eikon`，核心不再有
   `:legacy` 格式分支；旧 `.eik` 按纯文本打开，改名 `.eikon` 后可恢复对象结构。

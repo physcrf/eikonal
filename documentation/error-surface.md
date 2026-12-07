@@ -2,7 +2,8 @@
 
 > 状态：T4 第一批（2026-12-07）。契约与六个已知面已落地；error inbox 的
 > 可点击/复制 UI 与按 S1 category 过滤还没做。S1 分类见
-> [tasks/S-review-plan.md](tasks/S-review-plan.md)，本文只定义“用户看到什么”。
+> [2026-12-archive-batch3.tar.gz](archive/2026-12-archive-batch3.tar.gz) 里的
+> `2026-12-S-review-plan.md`，本文只定义“用户看到什么”。
 
 ## 1. 形状
 

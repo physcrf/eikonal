@@ -1,12 +1,12 @@
 # 收敛路线图：一步到位（2026-12）
 
-> 状态：**design**；最后核对：2026-12-03。未开工。
+> 状态：**design**；最后核对：2026-12-07。未开工。
 > 本文是当前唯一的收敛路线图；完成后移入 [archive/](archive/README.md)。
 > 定位：不是新功能计划，是把已有能力收成一个「每天敢用」的 release。
 > 验证口径见 [no-gates.md](no-gates.md)：**不设门禁；检查是探针，不是关卡。**
 > 范围冻结：**2026-12-06 已解除**。本文仍是收敛 release 的范围与验收口径；新功能/
 > 新包不再被本文阻塞，按 [tasks/README.md](tasks/README.md) 队列开窗。
-> 任务清单已按工作线拆到 [tasks/](tasks/README.md)：A–I 九份任务文件；
+> 任务清单已按工作线拆到 [tasks/](tasks/README.md)：A–I 里只剩 D；其余已完成并归档；
 > 本文只保留唯一验收场景、原则、波次与依赖，不复制条目。
 
 ## 0. 一句话与唯一验收场景
@@ -42,7 +42,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 
 | 线 | 优先级 | 目标 | 任务文件 |
 | :--- | :--- | :--- | :--- |
-| A 页面格式与真实语料 | P0 | 页面方言只剩一种；旧页面不再静默变 placeholder | [tasks/A-page-dialect.md](tasks/A-page-dialect.md) |
+| A 页面格式与真实语料 | P0 | 页面方言只剩一种；旧页面不再静默变 placeholder | [归档](archive/2026-12-archive-batch3.tar.gz) |
 | B 运行时安全与控制 | P0 | 停得住、退得回、看得见、炸得小 | [归档](archive/2026-12-archive-batch2.tar.gz) |
 | C harness 收口 | P1 | 从「能跑的 TS 移植」变成「有 Lisp 骨架、停得住」的系统 | [归档](archive/2026-12-archive-batch2.tar.gz) |
 | D 编辑器正确性债 | P1 | 分窗、块文档、布局、焦点不再「按下葫芦浮起瓢」 | [tasks/D-editor-correctness.md](tasks/D-editor-correctness.md) |
@@ -54,10 +54,10 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 
 各线的现状/证据、条目与完成判据只在任务文件里维护；开窗口、改状态时同时更新
 [tasks/README.md](tasks/README.md) 的队列。B/C/E/F/G/H/I 已于 2026-12-04 归档
-（[batch2](archive/2026-12-archive-batch2.tar.gz)），这些线不再保留任务文件，
-结论以归档文「结果」一节为准；本目录剩 A（completed）/D（human-acceptance）、K（knowledge 双向链接，completed）、
-L（40MB 中文大文档，completed）、N（knowledge 根基加固，design）与
-O（大文档中段编辑延迟，design）。
+（[batch2](archive/2026-12-archive-batch2.tar.gz)）；A/K/L/N/O/Q/R/S/T/U 已于
+2026-12-07 归档（[batch3](archive/2026-12-archive-batch3.tar.gz)）。本目录只剩
+D（human-acceptance）；V 是另开的评审落地线，见
+[tasks/V-review-followup.md](tasks/V-review-followup.md)。
 
 ## 3. 波次与依赖
 
@@ -91,7 +91,7 @@ O（大文档中段编辑延迟，design）。
 
 | 线 | 状态 | 证据/入口 |
 | :--- | :--- | :--- |
-| A 页面/语料 | in-progress（迁移已落地，A6 窗口复验待做） | [A](tasks/A-page-dialect.md)；`eikonal.knowledge` 888 页已迁移，`check-page-dialect.py` 0 处旧调用 |
+| A 页面/语料 | done（A1–A8；2026-12-07 归档） | [A](archive/2026-12-archive-batch3.tar.gz)；`eikonal.knowledge` 888 页已迁移，`check-page-dialect.py` 0 处旧调用 |
 | B 安全/控制 | done（B1–B10；2026-12-04 归档） | [B](archive/2026-12-archive-batch2.tar.gz)；流式 HTTP 可取消（关流+回收 reader）、全局 Stop、默认 10min、不可信标记、error inbox、仪表盘 |
 | C harness 收口 | done（C1–C7；C1/C5 决策收口；2026-12-04 归档） | [C](archive/2026-12-archive-batch2.tar.gz)；166/166、25,643 项、6,620 `getf` |
 | D 编辑器债 | human-acceptance（D4/D5 与窗口清单移交人工） | [D](tasks/D-editor-correctness.md)；200k 行 3.90ms/字符基准、最优断行 32.9s→15ms、模型错误统一 |

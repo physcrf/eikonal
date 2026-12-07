@@ -13,6 +13,8 @@
 > [2026-11-archive-batch2.tar.gz](2026-11-archive-batch2.tar.gz)（2026-11-21 打包的
 > CL1/DS1/EV1/LP1/Q1 产出、W1–W4、CH1、LM1-foundation、chat-ui-audit、
 > eikon-mode-plan 与三份设计笔记，共 18 份）与
+> [2026-12-archive-batch3.tar.gz](2026-12-archive-batch3.tar.gz)（2026-12-07 打包的
+> 10 份：A/K/L/N/O/Q/R/S/T/U）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
 > 5 份 eikonal 代码审查报告，2026-11-15 至 2026-11-21）与
 > [2026-11-archive-batch3.tar.gz](2026-11-archive-batch3.tar.gz)（2026-11-30 打包的
@@ -114,6 +116,11 @@
 > B5 supervisor 审计打进 `2026-12-archive-batch2.tar.gz`；E4 系统合并审计与
 > H2–H4 决策记录打进 `2026-12-archive-decisions.tar.gz`；`tasks/` 队列只剩 A/D，主索引、
 > roadmap、tasks/README、CHANGELOG 与跨仓链接同步。
+> **2026-12-07（大规模归档 batch3）**：A/K/L/N/O/Q/R/S/T/U 十份已完成任务文件打进
+> `2026-12-archive-batch3.tar.gz`（包内文件名加 `2026-12-` 前缀）；D（human-acceptance）
+> 与 V（design）留在 `tasks/`；主索引、roadmap、status、tasks/README、
+> hidpi/error-surface 的链接改指包。V 是同日新登记的三方评审落地线，见
+> [../tasks/V-review-followup.md](../tasks/V-review-followup.md)。
 
 
 ## 为什么归档
@@ -151,6 +158,26 @@
 | `missing-object-placeholder.md` | 缺包 `foreign-object` 与逐字保存 | P2.5 完成 | [../document-model.md](../document-model.md) |
 | `remaining-work.md` | 拆包后的任务队列、归属与估计 | 队列走完 | [../tasks/README.md](../tasks/README.md) |
 | `DM1-document-boundary-bugs.md` | document 空编辑、tree 空 run、零长 annotation、annotation 事务边界 | 已修复（结果 §9） | [../status.md](../status.md) |
+
+## 2026-12-07 归档批次（batch3）
+
+A/K/L/N/O/Q/R/S/T/U 十份已完成任务文件打包在
+[2026-12-archive-batch3.tar.gz](2026-12-archive-batch3.tar.gz)；包内文件名加
+`2026-12-` 前缀。D（human-acceptance）与 V（design）仍留在
+[../tasks/](../tasks/README.md)。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-A-page-dialect.md](2026-12-archive-batch3.tar.gz) | 页面格式与真实语料：A1–A8 迁移、888 页语料、placeholder 判据 | A 完成（2026-12-04）；tasks 队列只留 D/V | [../status.md](../status.md)、[../roadmap.md](../roadmap.md) |
+| [2026-12-K-wiki-backlinks.md](2026-12-archive-batch3.tar.gz) | knowledge 双向链接：forward hyperlink + derived backlinks、B0–B7/B9/B10 | K 完成；B8 生成块与 183k 页是条件阶段，明确未做 | [../../../eikonal.knowledge/eikonal.wiki/README.md](../../../eikonal.knowledge/eikonal.wiki/README.md)、[../status.md](../status.md) |
+| [2026-12-L-large-40mb-cjk.md](2026-12-archive-batch3.tar.gz) | 40MB 中文大文档承重：L0–L9、打开/保存/快照、单段只读与首排 5.3s | L 完成；中段键入另开 O，不把 L 读成“中段可编辑” | [../status.md](../status.md)、[2026-12-O-large-edit-latency.md](2026-12-archive-batch3.tar.gz) |
+| [2026-12-N-knowledge-foundation.md](2026-12-archive-batch3.tar.gz) | knowledge 根基加固：N0–N6/N8、888 页语料基线、183k 条件项 | N 完成；183k 页与 1,296 页常驻未做 | [../../../eikonal.knowledge/README.md](../../../eikonal.knowledge/README.md)、[../status.md](../status.md) |
+| [2026-12-O-large-edit-latency.md](2026-12-archive-batch3.tar.gz) | 40MB flat 页中段编辑：O0/O1、p50 99–114ms、p95 175–242ms | O 完成；O2/O3/O4 条件项未做，热路径转 V4 | [../status.md](../status.md)、[../tasks/V-review-followup.md](../tasks/V-review-followup.md) |
+| [2026-12-Q-wiki-markdown-split.md](2026-12-archive-batch3.tar.gz) | wiki 依赖 markdown+math、OCR 职责外移：Q0–Q4 | Q 完成；408 本重转 1296 页/0 unresolved | [../../../eikonal.markdown/README.md](../../../eikonal.markdown/README.md)、[../status.md](../status.md) |
+| [2026-12-R-font-scopes.md](2026-12-archive-batch3.tar.gz) | 字体作用域：分区/模式/文段三条粒度、font profile、P0–P5 | R 完成；`make font-scopes` 12/0 | [../../code/gui/clim-esa/base/ui-scale.lisp](../../code/gui/clim-esa/base/ui-scale.lisp)、[../status.md](../status.md) |
+| [2026-12-S-review-plan.md](2026-12-archive-batch3.tar.gz) | 评审落地：S0 可重放现场、S1 吞错分类、S2 结构拆分、S3 事实源、S4/S5 | S0–S5 完成；跟踪项转 V2/V3 | [../tasks/V-review-followup.md](../tasks/V-review-followup.md)、[../../dev/traces/](../../dev/traces/) |
+| [2026-12-T-gui-quality.md](2026-12-archive-batch3.tar.gz) | GUI 质量：T0 视觉基线、T1 token、T2 字体层级、T3 HiDPI、T4 错误面、T5 安全带 | T 已由作者接受（2026-12-07）；T3b 原生渲染 deferred | [../tasks/V-review-followup.md](../tasks/V-review-followup.md)、[../../dev/visual-belt.sh](../../dev/visual-belt.sh) |
+| [2026-12-U-image-chain-closure.md](2026-12-archive-batch3.tar.gz) | image 链路：U0–U8 身份/变更入账/撤销/写锁/权限/stale/replay | U 完成（2026-12-06） | [../debugging.md](../debugging.md)、[../status.md](../status.md) |
 
 ## 已清空的路线图（2026-11-27）
 

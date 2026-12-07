@@ -4,7 +4,8 @@
 > （`EIKONAL_HIDPI=1` opt-in + drawable/window ratio），**原生 2x 渲染未完成**，
 > 仍需带缩放的真显示器验证。
 > 本文只读 `../eikonal.clim` 的 SDL2 后端，不改它。背景见
-> [tasks/T-gui-quality.md](tasks/T-gui-quality.md) §4.4。
+> [2026-12-archive-batch3.tar.gz](archive/2026-12-archive-batch3.tar.gz) 里的
+> `2026-12-T-gui-quality.md` §4.4。
 
 ## 1. 现状（代码事实）
 
