@@ -22,7 +22,7 @@
 | `make test` | **382/0 / TEST-OK** |
 | `make smoke` | **SMOKE-OK** |
 | `make chrome-icons` | **26/0** |
-| `make visual-belt` | **0/19**（39s） |
+| `make visual-belt` | **0/19**（39s；GUI API 迁移后复跑仍 0/19） |
 | `check-appearance-ui` | **40/0** |
 | `check-choice-card` | **12/0** |
 | `check-annotation-cache` | **2/0** |

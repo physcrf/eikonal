@@ -13,6 +13,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **GUI API 迁移后视觉复跑（2026-12-07）**：`make visual-belt` 仍 0/19。
 - **RH1 全量复跑（2026-12-07）**：event/API/context-service 改动后
   harness 164/164 套件仍通过。
 - **RH1.2 context-get 例外清理（2026-12-07）**：3 处可选读改
