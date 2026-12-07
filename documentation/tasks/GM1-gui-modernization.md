@@ -310,6 +310,34 @@ make visuals-baseline
 
 ## 8. 结果
 
+### GM1.1a 比例正文（2026-12-07，已落地）
+
+**改动**
+
+- `code/gui/clim-esa/base/cjk-font.lisp`：注册 `:prose` profile（Noto Sans CJK
+  **SC** 比例脸 index 2、`:metrics :proportional`）；字体缺失时不注册。
+- `appearance-fonts.lisp` / `appearance-ui.lisp`：`:prose-font-family`（默认
+  "Noto Sans CJK SC"）、`:prose-line-leading`（默认 0.45）。
+- `document-surface-layout.lisp`：比例 profile 用 `:prose-line-leading`，等宽仍用
+  `:line-leading`；`:prose` 未注册时回 `:fix`。
+- 模式默认：`read-only-document-mode`、`help-mode`、`markdown-document-mode`、
+  `eikon-mode` 设 `:font-profile :prose`；markdown-source-mode 继承链保持 :fix。
+- `dev/repro-shot.lisp`：新增 `doc-prose-fix` / `doc-prose` 对照场景。
+
+**证据**
+
+- 模式探针：read-only/help/MD-document/EIK = `:PROSE`；MD-source = `NIL`（走 :fix）。
+- `:prose` profile `:metrics :proportional`；`document-surface-line-leading` = 0.45。
+- 同一段三行正文：prose 行起点 155/183/207，fix 151/177/199（比例正文每行多约 2px）；
+  `iiiiiiii`/`mmmmmmmm` 宽度肉眼可分；代码块仍是等宽。
+- `make smoke` 5/5；`make test` 382/0；21 个旧视觉场景 0 diff；新增 2 个场景已入基线。
+
+**遗留**
+
+- 版心（36em）与段距 0.75 仍属 GM1.1b，未接。
+- 只在 offscreen repro 里看了文档场景；chat/help 的 live 渲染没有截图。
+- 机器缺 "Noto Sans CJK SC" 时自动回 :fix（不会豆腐块，但也就没有比例效果）。
+
 ### GM1.2 聊天选择框（2026-12-07，第一切片已落地）
 
 **改动**

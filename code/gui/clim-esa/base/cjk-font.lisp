@@ -43,6 +43,14 @@ Regular 是 /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc 里的脸 7
   "正文 :FIX :BOLD 用哪份字体：(路径 . 集合内的脸序号)。Noto Sans Mono CJK SC 的
 Bold 是 /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc 里的脸 7。")
 
+(defparameter *prose-font-source*
+  (cons #p"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc" 2)
+  "比例正文用的 Noto Sans CJK **SC** 比例脸（JP 0 / KR 1 / SC 2 / TC 3 / HK 4）。")
+
+(defparameter *prose-bold-font-source*
+  (cons #p"/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" 2)
+  "比例正文的粗体：同一份 .ttc 里的 SC 比例脸。")
+
 (defparameter *body-fallback-font-pathname*
   #p"/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
   "正文里主字体没有的字由谁画：zpb-ttf 的 DejaVu Sans Mono。面板那几个单字符
@@ -359,6 +367,31 @@ P0 只是把它记进 profile；P4 才让回退链按 profile 查。"
                        :match (ui-chat-font-family)
                        :fallback fallback :metrics :monospace
                        :code-family :chat)
+    ;; GM1.1：文档/帮助/聊天正文的比例字体 profile。族名可经
+    ;; :PROSE-FONT-FAMILY 覆盖；字体找不到时不注册，DOCUMENT-SURFACE 会回 :fix。
+    (let ((prose-family (ui-prose-font-family))
+          (regular *prose-font-source*)
+          (bold *prose-bold-font-source*))
+      (cond
+        ;; 默认族用显式 .ttc 脸：fontconfig 只给路径，index 0 是 JP，不是 SC。
+        ((and (equal prose-family "Noto Sans CJK SC")
+              (probe-file (car regular))
+              (probe-file (car bold)))
+         (define-font-profile :prose
+           ;; Noto CJK 没有斜体脸；斜体用 DejaVu Oblique 保留 Latin 强调，汉字走回退。
+           :faces `((:roman . (,(car regular) ,(cdr regular)))
+                    (:bold . (,(car bold) ,(cdr bold)))
+                    (:italic . (#p"/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf" 0))
+                    (:bold-italic . (#p"/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf" 0)))
+           :fallback fallback
+           :metrics :proportional))
+        ((and prose-family
+              (ignore-errors
+                (eikonal.clim.truetype:find-fontconfig-font prose-family)))
+         (define-font-profile :prose
+           :match prose-family
+           :fallback fallback
+           :metrics :proportional))))
     (eikonal.clim.truetype:register-font-fallback :fix fallback)
     (eikonal.clim.truetype:register-font-fallback :chat fallback)
     (when (fboundp 'refresh-font-state-after-change)

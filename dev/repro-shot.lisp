@@ -29,6 +29,8 @@
          (remove "" (uiop:split-string raw :separator " ") :test #'string=))))
 (defparameter *width* 760)
 (defparameter *height* 520)
+(defparameter *family* nil
+  "场景要求的正文字族（:prose 时用比例 profile）；NIL 用 document-surface 默认。")
 
 ;;; ---------------------------------------------------------------------------
 ;;; 画：与 document-surface 的绘制顺序一致（气泡底 -> 卡 -> 表格框 -> 正文 -> 时间/动作）
@@ -130,14 +132,21 @@ base context 与主题前景/背景；聊天场景仍用 chat 段落样式（V0�
                      (eikonal.editor.base::*document-surface-style-base-context*
                        (when document-p
                          (eikonal.typesetting.clim::make-render-context
-                          :text-style (eikonal.editor.base::document-surface-base-text-style stream)
+                          :text-style (if *family*
+                                    (eikonal.clim:make-text-style
+                                     *family* :roman eikonal.editor.base::*font-size*)
+                                    (eikonal.editor.base::document-surface-base-text-style stream))
                           :ink foreground)))
                      (draw-y 12))
               (setf layout
-                    (eikonal.typesetting:typeset-document
-                     document metrics :width (- *width* 24)
-                     :style-context #'eikonal.editor.base::document-surface-style-context
-                     :paragraph-style paragraph-style))
+                    (let ((eikonal.typesetting:*line-leading-ratio*
+                            (if (eq *family* :prose)
+                                (eikonal.editor.base::ui-prose-line-leading)
+                                (eikonal.editor.base::ui-line-leading))))
+                      (eikonal.typesetting:typeset-document
+                       document metrics :width (- *width* 24)
+                       :style-context #'eikonal.editor.base::document-surface-style-context
+                       :paragraph-style paragraph-style)))
               (eikonal.editor.base::chat-presentation-draw-user-bubbles
                stream document layout draw-y 0 *height*)
               (eikonal.editor.base::chat-presentation-draw-code-cards
@@ -338,6 +347,19 @@ projection exactly like isearch does."
   (markdown-scene
    (format nil "# 一级标题~%## 二级标题~%### 三级标题~%~%正文第一段，用来比较标题阶梯和段间距。~%~%正文第二段。")))
 
+(defparameter +doc-prose-text+
+  (format nil "# 一级标题 Heading~%## 二级标题 Heading~%### 三级标题 Heading~%~%The quick brown fox jumps over the lazy dog. 中英混排 iiIImmMM 123.~%~%iiiiiiii mmmmmmmm 比例字体里 i 窄 m 宽；等宽字体里两者一样宽。 *斜体 emphasis* 与 **粗体 strong**。~%~%正文第二段：比例字体下拉丁更窄，中文仍是全宽。The quick brown fox jumps over the lazy dog, again and again, to force this paragraph to wrap across several lines so the prose line-leading is visible next to the monospace control.~%~%```python~%print(42); x = 1~%```"))
+
+(defun scenario-doc-prose-fix ()
+  "GM1.1 对照：同一份文档，等宽正文。"
+  (values (eikonal.markdown:make-markdown-tree-document +doc-prose-text+)
+          nil '(:eikonal-light) nil :document nil))
+
+(defun scenario-doc-prose ()
+  "GM1.1：同一份文档，比例正文（:prose profile）。"
+  (values (eikonal.markdown:make-markdown-tree-document +doc-prose-text+)
+          nil '(:eikonal-light) nil :document :prose))
+
 (defun scenario-doc-math ()
   ;; The chat/document pipeline here treats $...$ as text; this scene still
   ;; pins the line height and the surrounding paragraph until math is wired in.
@@ -433,6 +455,8 @@ projection exactly like isearch does."
     ("chat-table" . scenario-chat-table)
     ("chat-error" . scenario-chat-error)
     ("doc-heading" . scenario-doc-heading)
+    ("doc-prose-fix" . scenario-doc-prose-fix)
+    ("doc-prose" . scenario-doc-prose)
     ("doc-math" . scenario-doc-math)
     ("doc-media" . scenario-doc-media)
     ("doc-narrow" . scenario-doc-narrow)
@@ -468,11 +492,12 @@ projection exactly like isearch does."
   (let ((written 0))
     (loop for (name . function) in *scenarios*
           when (wanted-p name)
-            do (multiple-value-bind (document caret-mode themes width document-p)
+            do (multiple-value-bind (document caret-mode themes width document-p family)
                    (funcall function)
                  (dolist (theme themes)
                    (ignore-errors (eikonal.theme:load-theme theme)))
-                 (let ((*width* (or width *width*)))
+                 (let ((*width* (or width *width*))
+                       (*family* family))
                    (multiple-value-bind (pattern layout)
                        (render document :caret-mode caret-mode)
                      (declare (ignore layout))

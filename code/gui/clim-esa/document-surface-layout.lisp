@@ -170,17 +170,33 @@ KEEP-METRICS 给“行内对象内容变了、正文字体/字号没变”的编
 优先级：视图显式选的 → buffer-local 的编辑器变量 `font-profile`（它自己会再往
 major/minor mode、全局表回落）→ tree 文档的 session 模式 → 窗格 medium 的 family
 （角色默认：编辑区 :fix、聊天 :chat、界面 :ui）。"
-  (or (and session
-           (base:view-font-profile (base:session-view-state session)))
-      (and session
-           (let ((document (base:session-document session)))
-             (and (typep document 'base:buffer)
-                  (base:editor-variable document :font-profile))))
-      (and session
-           (let ((mode (base:session-mode session)))
-             (and mode (base:mode-variable mode :font-profile))))
-      (eikonal.clim:text-style-family (eikonal.clim:pane-text-style pane))
-      :fix))
+  (let ((name
+          (or (and session
+                   (base:view-font-profile (base:session-view-state session)))
+              (and session
+                   (let ((document (base:session-document session)))
+                     (and (typep document 'base:buffer)
+                          (base:editor-variable document :font-profile))))
+              (and session
+                   (let ((mode (base:session-mode session)))
+                     (and mode (base:mode-variable mode :font-profile))))
+              (eikonal.clim:text-style-family (eikonal.clim:pane-text-style pane))
+              :fix)))
+    ;; 字体缺失时 :PROSE 没注册：回 :FIX，不让一页文档变成无字体。
+    (if (and (eq name :prose) (null (font-profile :prose)))
+        :fix
+        name)))
+
+(defun document-surface-proportional-profile-p (profile-name)
+  "这个 profile 是不是比例字体（决定行距档）。"
+  (let ((profile (font-profile profile-name)))
+    (and profile (eq (font-profile-metrics profile) :proportional))))
+
+(defun document-surface-line-leading (profile-name)
+  "比例字体用 :PROSE-LINE-LEADING，等宽仍用 :LINE-LEADING。"
+  (if (document-surface-proportional-profile-p profile-name)
+      (ui-prose-line-leading)
+      (ui-line-leading)))
 
 (defun document-surface-base-text-style (stream &optional session)
   "正文的基准 text style：profile 的 family + 流的 medium 面 + **数字**字号。
@@ -256,7 +272,7 @@ EX1.1 起规则在 `EIKONAL.TYPESETTING.CLIM:CLIM-STYLE-CONTEXT`（标题字号�
                (base:view-style-epoch
                 (base:session-view-state session)))
           ;; 行距/标题倍率也影响行盒高度，必须进版面缓存键。
-          (ui-line-leading)
+          (document-surface-line-leading profile-name)
           (ui-heading-scale))))
 
 (define-condition document-surface-cache-mismatch (eikonal.conditions:eikonal-bug)
@@ -356,7 +372,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                          (when (plusp (hash-table-count hidden-nodes))
                            (setf hidden-p
                                  (lambda (node) (gethash node hidden-nodes)))))
-                     (let ((eikonal.typesetting:*line-leading-ratio* (ui-line-leading))
+                     (let ((eikonal.typesetting:*line-leading-ratio*
+                           (document-surface-line-leading font-profile-name))
                            (eikonal.typesetting.clim:*heading-scale* (ui-heading-scale))
                            (eikonal.typesetting:*typeset-hidden-node-p* hidden-p)
                            (eikonal.typesetting:*typeset-hidden-key* hidden-key)

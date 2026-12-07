@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **GM1.1a 比例正文（2026-12-07）**：派生阅读面（`read-only-document-mode` /
+  `help-mode` / `markdown-document-mode` / `eikon-mode`）默认 `:prose` profile
+  （Noto Sans CJK SC 比例脸），行距 0.45；source/代码仍等宽。`make smoke` 5/5、
+  `make test` 382/0；新增 `doc-prose-fix`/`doc-prose` 对照场景。
 - **GM1.2 选择框视觉（2026-12-07）**：聊天选择框按 dsh web 的 QuestionComposer
   重做视觉 —— 卡片、选项 pill、20×20 序号徽标、蓝色「推荐」chip、每项说明；
   键盘语义与答案值不变。`check-choice-card` 13/13、`make smoke` 5/5、

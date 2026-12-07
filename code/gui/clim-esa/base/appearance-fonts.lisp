@@ -12,6 +12,9 @@
 (eikonal.appearance:defsetting :ui-font-family "Inter"
   :type (or null string) :scope :layout :doc "界面文字 fontconfig 族名")
 
+(eikonal.appearance:defsetting :prose-font-family "Noto Sans CJK SC"
+  :type (or null string) :scope :layout :doc "文档/帮助/聊天正文的比例字体族名")
+
 (defun ui-body-font-family ()
   (eikonal.appearance:app-value-resolved :body-font-family nil :phase :layout))
 
@@ -20,3 +23,6 @@
 
 (defun ui-ui-font-family ()
   (eikonal.appearance:app-value-resolved :ui-font-family nil :phase :layout))
+
+(defun ui-prose-font-family ()
+  (eikonal.appearance:app-value-resolved :prose-font-family nil :phase :layout))

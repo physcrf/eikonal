@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T23:38:10"
- :commit "5be79439"
+ :generated "2026-12-07T23:45:51"
+ :commit "333d88b1"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -172,11 +172,11 @@
 (:PATH "code/fold/state.lisp" :SYSTEM "eikonal.fold" :LINES 83 :PURPOSE "折叠的**展开状态**：按稳定 key（消息对象、过程串的第一条消息、任何 EQ 可比的东西）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 528 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 533 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/appearance-fonts.lisp" :SYSTEM "eikonal.editor.base" :LINES 22 :PURPOSE "TM1.3：字体族进入外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 93 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/appearance-fonts.lisp" :SYSTEM "eikonal.editor.base" :LINES 28 :PURPOSE "TM1.3：字体族进入外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 100 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/block-fold.lisp" :SYSTEM "eikonal.editor.base" :LINES 184 :PURPOSE "结构化文本折叠的纯逻辑：view-state 里的折叠状态、隐藏范围、layout 谓词。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/buffer-metadata.lisp" :SYSTEM "eikonal.editor.base" :LINES 12 :PURPOSE "文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的 UTILS:NAME" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/cjk-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 374 :PURPOSE "正文字体：中英文**同一套** —— 系统里的 Noto Sans CJK SC（黑体，和思源黑体" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/cjk-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 407 :PURPOSE "正文字体：中英文**同一套** —— 系统里的 Noto Sans CJK SC（黑体，和思源黑体" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/command-source.lisp" :SYSTEM "eikonal.editor.base" :LINES 327 :PURPOSE "命令来源（COMMAND-SOURCE）：一个 CLIM 命令是在哪个文件定义的。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/cursor-visibility.lisp" :SYSTEM "eikonal.editor.base" :LINES 39 :PURPOSE "视口与光标的位置换算：算出窗格可视区的行列范围，据此滚动；几何一律经" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/delete-table-kill.lisp" :SYSTEM "eikonal.editor.base" :LINES 145 :PURPOSE "复制、yank、append-next-kill 与系统剪贴板。" :PACKAGES NIL :IMPORTS NIL)
@@ -271,7 +271,7 @@
 (:PATH "code/gui/clim-esa/document-editor-commands.lisp" :SYSTEM "eikonal.editor/editing" :LINES 870 :PURPOSE "document-editor 的编辑命令与存盘入口（GB1：从 DOCUMENT-EDITOR.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-editor-kill.lisp" :SYSTEM "eikonal.editor/editing" :LINES 151 :PURPOSE "C-k：kill 一**折**（软换行之后的视觉行），不是一整条源码行。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-editor-table.lisp" :SYSTEM "eikonal.editor/editing" :LINES 14 :PURPOSE "The command table DOCUMENT-EDITOR uses, exposed as a function so a package" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-editor.lisp" :SYSTEM "eikonal.editor/editing" :LINES 259 :PURPOSE "可编辑的 document 窗口：document-surface-pane + document-session + 兼容入口。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-editor.lisp" :SYSTEM "eikonal.editor/editing" :LINES 261 :PURPOSE "可编辑的 document 窗口：document-surface-pane + document-session + 兼容入口。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-export-commands.lisp" :SYSTEM "eikonal.editor/editing" :LINES 146 :PURPOSE "窗格视图导出：把编辑窗格**当前显示的那份 layout** 原样写成 SVG。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-structure-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 100 :PURPOSE "结构化文本命令：标题升降、列表缩进、块移动、代码语言、link-open。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-structure-code.lisp" :SYSTEM "eikonal.editor/editing" :LINES 132 :PURPOSE "代码语言/link（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -283,7 +283,7 @@
 (:PATH "code/gui/clim-esa/document-surface-copy.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-goto.lisp" :SYSTEM "eikonal.editor/surface" :LINES 84 :PURPOSE "document surface 的跳行/跳百分比（EL1 P3）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-hit-test.lisp" :SYSTEM "eikonal.editor/surface" :LINES 491 :PURPOSE "像素 → box/position、链接/对象命中、点击与光标移动。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 419 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 436 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-location.lisp" :SYSTEM "eikonal.editor/surface" :LINES 148 :PURPOSE "坐标转换的唯一入口（GB1）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-motion-core.lisp" :SYSTEM "eikonal.editor/surface" :LINES 468 :PURPOSE "光标移动：左/右/上/下、显示行、方向键目标。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 342 :PURPOSE "扁平位置、行/词/段移动与选区命令。" :PACKAGES NIL :IMPORTS NIL)
@@ -339,7 +339,7 @@
 (:PATH "code/gui/clim-esa/help-render.lisp" :SYSTEM "eikonal.editor/help" :LINES 280 :PURPOSE "帮助内容拼装：先攒 chunks，再一次性写进缓冲区；以及定义来源查询。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-topics-patterns.lisp" :SYSTEM "eikonal.editor/help" :LINES 120 :PURPOSE "帮助 topic 的模式匹配/apropos（GB1：从 HELP-TOPICS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-topics.lisp" :SYSTEM "eikonal.editor/help" :LINES 529 :PURPOSE "各主题的渲染（函数/变量/类/模式/按键/绑定/lossage）与 apropos。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/help.lisp" :SYSTEM "eikonal.editor/help" :LINES 225 :PURPOSE "2026-11-02 LF1：本文件保留文件头、命令表/模式、链接结构与名字查找；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/help.lisp" :SYSTEM "eikonal.editor/help" :LINES 226 :PURPOSE "2026-11-02 LF1：本文件保留文件头、命令表/模式、链接结构与名字查找；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/image.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 222 :PURPOSE "core metadata and image-status (RP1 A3)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/info.lisp" :SYSTEM "eikonal.editor/help" :LINES 459 :PURPOSE "A2：最小 Info 阅读器（`C-h i`）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/init-file.lisp" :SYSTEM "eikonal.editor/surface" :LINES 48 :PURPOSE "用户初始化文件：像 .emacs 一样，编辑器启动时把 ~/.eikonal.d/config.lisp 当 Lisp 读进来跑。" :PACKAGES NIL :IMPORTS NIL)

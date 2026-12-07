@@ -44,6 +44,10 @@
     0.32
   :type (real 0.0 2.0) :scope :layout :doc "正文行距比例")
 
+(eikonal.appearance:defsetting :prose-line-leading
+    0.45
+  :type (real 0.0 2.0) :scope :layout :doc "比例字体正文的行距比例")
+
 (defun ui-bottom-bar-height ()
   (eikonal.appearance:app-value-resolved :bottom-bar-height nil :phase :layout))
 
@@ -73,6 +77,9 @@
 
 (defun ui-line-leading ()
   (eikonal.appearance:app-value-resolved :line-leading nil :phase :layout))
+
+(defun ui-prose-line-leading ()
+  (eikonal.appearance:app-value-resolved :prose-line-leading nil :phase :layout))
 
 ;; 主题文件的 :settings 通过 theme 包的 hook 进入 :theme 层；字体族变化要重装 face。
 (defun refresh-font-appearance ()
