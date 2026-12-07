@@ -1,8 +1,7 @@
 # RH2 · harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源（design）
 
-> 状态：**in-progress**（2026-12-08：RH2.0/2.1/2.3 完成；RH2.2 已有
-> 22/22 确定性场景、compaction/subagent/goal 待补；RH2.4 落地 API 收窄第一片、
-> 审批表生成与 prod 包锁，api.values 与 tool-safety 待做；RH2.5/2.6 未开）。不改 [roadmap.md](../roadmap.md)。
+> 状态：**in-progress**（2026-12-08：RH2.0/2.1/2.3/2.4 完成；RH2.2 已有
+> 22/22 确定性场景、compaction/subagent/goal 待补；RH2.5/2.6 未开）。不改 [roadmap.md](../roadmap.md)。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺）。本线是
 > [RH1](RH1-harness-replan.md) 的后续，但**不重复 RH1**：RH1 把移植收口、把评测骨架
 > 落地；RH2 只做一件事——把已经存在的 Lisp 原语接成**可证伪的回合**与**可再生成的事实源**。
@@ -364,7 +363,7 @@
   在 RH2.4 后由代码方法生成，或改成实现事实。
 - 覆盖报告能指出至少一条从未执行的 recovery handler；profile 能指出一个热点。
 
-### RH2.4 API 收窄 + 审批/安全泛型（1 周，P1）
+### RH2.4 API 收窄 + 审批/安全泛型（1 周，P1；completed 2026-12-08）
 
 **目标**：7 个入口 + 值访问器；编译器能检查；审批/安全语义是对象/泛型，不是字符串。
 
@@ -443,8 +442,11 @@
   由这两个泛型生成，`tools/check-approval-policy.lisp` 同时校验两张表
   （变异测试：改一行 → MISMATCH/1）。运行期行为不变：pipeline 仍只在工具或
   沙箱升级请求时问。
-- **未做**：`check-api-only` 的包锁检查（prod 包锁已由 delivery 实现并验证，
-  探针尚未加）。
+- **包锁探针（2026-12-08，收尾）**：`tools/check-package-lock.lisp` 按
+  BUILD-IMAGE 的方式锁包后断言三件事：native 包报告 locked、往里 `defun` 被
+  **拒绝**（package-lock violation）、API 包保持未锁（host 仍可挂
+  provider/tool）。实测 `LOCKED-PACKAGES 107`、三项全 T；eikonal 的
+  `check-api-only.py` 仍 `API-ONLY-OK`。RH2.4 收口。
 
 **验收**：
 

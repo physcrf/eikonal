@@ -22,6 +22,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.4 包锁探针 / 收口（2026-12-08）**：`tools/check-package-lock.lisp`
+  锁包后证明 native 包不可再定义、API 包保持可挂载（107 包、三项全 T）；
+  eikonal `check-api-only.py` 仍绿。RH2.4 标记完成。
 - **RH2.4 策略决策泛型（2026-12-08）**：`approval-required-p` / `tool-allowed-p`
   成为策略语义的唯一实现（`:never` 不问、`:ask` 问 write/execute/network），
   2×4 矩阵测试；`docs/approval-policy.md` 的安全类别表由泛型生成并纳入
