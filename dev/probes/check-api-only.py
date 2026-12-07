@@ -12,13 +12,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 HARNESS = ROOT / "code" / "chat" / "harness"
-ALLOWED_ASD = {
-    "eikonal.harness.native.subagent-spawn-in-process",
-    "eikonal.harness.native.subagent-fork-in-process",
-    "eikonal.harness.native.tool-subagent-control",
-    "eikonal.harness.native.workflow-ptc",
-    "eikonal.harness.native.tool-workflow",
-}
+ALLOWED_ASD = set()
 PATTERN = re.compile(r"eikonal\.harness\.native\.[a-z0-9.-]*:([a-z0-9+-]+)")
 
 
@@ -49,7 +43,7 @@ def main():
         for failure in failures:
             print(failure)
         return 1
-    print("API-ONLY-OK: Lisp call sites use eikonal.harness.api; 5 tree rows in .asd")
+    print("API-ONLY-OK: Lisp call sites and .asd use eikonal.harness.api")
     return 0
 
 
