@@ -246,12 +246,12 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 (defun ai-status-piece-width (pane piece)
   "一项占多宽：图标（有的话）+ 缝 + 文字。"
   (+ (if (ai-status-piece-icon piece)
-         (+ +ai-status-icon-size+ +ai-status-icon-gap+)
+         (+ (ui-ai-status-icon-size) (ui-ai-status-icon-gap))
          0)
      (ai-status-text-width pane (ai-status-piece-text piece))))
 
 (defun ai-status-pieces-width (pane pieces)
-  (let ((separator-width (ai-status-text-width pane +ai-status-separator+)))
+  (let ((separator-width (ai-status-text-width pane (ui-ai-status-separator))))
     (+ (loop for piece in pieces
              sum (ai-status-piece-width pane piece))
        (* (max 0 (1- (length pieces))) separator-width))))
@@ -263,21 +263,21 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 
 (defun ai-status-draw-pieces (pane pieces x y)
   "从 X 起横着画 PIECES（AI-STATUS-PIECE），项之间画灰色分隔。"
-  (let ((separator-width (ai-status-text-width pane +ai-status-separator+)))
+  (let ((separator-width (ai-status-text-width pane (ui-ai-status-separator))))
     (loop for piece in pieces
           for first = t then nil
           do (unless first
-               (eikonal.clim:draw-text* pane +ai-status-separator+ x y
+               (eikonal.clim:draw-text* pane (ui-ai-status-separator) x y
                                         :align-y :center
                                         :ink (ai-status-muted-ink eikonal.clim:+gray75+))
                (incf x separator-width))
              (when (ai-status-piece-icon piece)
                (ai-status-draw-permission-icon
-                pane x (+ (- y (floor +ai-status-icon-size+ 2))
+                pane x (+ (- y (floor (ui-ai-status-icon-size) 2))
                           +ai-status-icon-drop+)
-                +ai-status-icon-size+ (ai-status-piece-ink piece)
+                (ui-ai-status-icon-size) (ai-status-piece-ink piece)
                 (ai-status-piece-icon piece))
-               (incf x (+ +ai-status-icon-size+ +ai-status-icon-gap+)))
+               (incf x (+ (ui-ai-status-icon-size) (ui-ai-status-icon-gap))))
              (ai-status-draw-piece-text pane piece x y)
              (incf x (ai-status-text-width pane
                                            (ai-status-piece-text piece))))))
@@ -308,12 +308,12 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
         (pieces right)
         (start nil))
     (loop
-      (setf start (max (+ +ai-status-margin+ 40)
-                       (- width +ai-status-margin+
+      (setf start (max (+ (ui-ai-status-margin) 40)
+                       (- width (ui-ai-status-margin)
                           (ai-status-pieces-width pane pieces))))
       (when (or (null pieces)
-                (>= start (+ +ai-status-margin+ left-width
-                             +ai-status-piece-gap+)))
+                (>= start (+ (ui-ai-status-margin) left-width
+                             (ui-ai-status-piece-gap))))
         (return (values pieces start)))
       (setf pieces (butlast pieces)))))
 
@@ -429,13 +429,13 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
                   (ai-status-right-pieces data))))
     (cond
       ((null data)
-       (eikonal.clim:draw-text* pane "没有会话" +ai-status-margin+ y
+       (eikonal.clim:draw-text* pane "没有会话" (ui-ai-status-margin) y
                                 :align-y :center
                                 :ink (ai-status-muted-ink eikonal.clim:+gray60+)))
       (t
        (multiple-value-bind (right right-start)
            (ai-status-fit-right-pieces pane left right width)
-         (ai-status-draw-pieces pane left +ai-status-margin+ y)
+         (ai-status-draw-pieces pane left (ui-ai-status-margin) y)
          (when right
            (ai-status-draw-pieces pane right right-start y)))))))
 

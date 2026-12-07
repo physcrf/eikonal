@@ -278,7 +278,12 @@ TM1.2 地基（2026-12-07，已提交）：
   live/权限/计划/目标/待办/子代理/后台；`ai-status-left-pieces` 与
   `ai-status-right-pieces` 按列表过滤。`check-appearance-ui` **38/0**；
   `make chrome-icons` 26/0；`make test` 382/0；`make smoke` SMOKE-OK。
-- 未做：段函数多值返回、图标几何进 spec、信息条顺序自由编排。
+- 图标几何进设置（同日，已提交）：`:status-bar-icon-size` / `:status-bar-side-pad`
+  / `:status-bar-gap` / `:ai-status-icon-size` / `:ai-status-icon-gap` /
+  `:ai-status-margin` / `:ai-status-separator` / `:ai-status-piece-gap`；
+  底栏与顶栏的绘制按设置读取。`check-appearance-ui` **40/0**；
+  `make chrome-icons` 26/0；`make test` 382/0；`make smoke` SMOKE-OK。
+- 未做：段函数多值返回、信息条顺序自由编排。
 
 ### TM1.5 文档与示例（部分，2026-12-07，已提交）
 

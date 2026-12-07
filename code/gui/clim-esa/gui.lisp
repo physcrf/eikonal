@@ -166,6 +166,40 @@
 现在取顶栏 +AI-STATUS-ICON-SIZE+ 那个尺寸（那边 2026-10-25 已经按「图标身量约等于
 正文」调过），两边同一个真源，免得再各写一个数（EIKONAL.EDITOR.BASE::+AI-STATUS-
 ICON-SIZE+ 就是它）。底条 1.8 × 字号高，22 放得下。")
+(eikonal.appearance:defsetting :status-bar-icon-size +status-bar-icon-size+
+  :type integer :scope :draw :doc "底栏/顶栏 chrome 图标边长")
+(eikonal.appearance:defsetting :status-bar-side-pad +status-bar-side-pad+
+  :type integer :scope :draw :doc "状态栏左右留白")
+(eikonal.appearance:defsetting :status-bar-gap +status-bar-gap+
+  :type integer :scope :draw :doc "状态栏图标与文字间距")
+(eikonal.appearance:defsetting :ai-status-icon-size +status-bar-icon-size+
+  :type integer :scope :draw :doc "AI 顶栏权限图标边长")
+(eikonal.appearance:defsetting :ai-status-icon-gap (design-px base:+space-1+)
+  :type integer :scope :draw :doc "AI 顶栏图标与文字间距")
+(eikonal.appearance:defsetting :ai-status-margin (design-px base:+space-4+)
+  :type integer :scope :draw :doc "AI 顶栏左右留白")
+(eikonal.appearance:defsetting :ai-status-separator "  ·  "
+  :type string :scope :draw :doc "AI 顶栏项间分隔")
+(eikonal.appearance:defsetting :ai-status-piece-gap (design-px base:+space-3+)
+  :type integer :scope :draw :doc "AI 顶栏左右组间距")
+
+(defun ui-status-bar-icon-size ()
+  (eikonal.appearance:app-value-resolved :status-bar-icon-size nil :phase :draw))
+(defun ui-status-bar-side-pad ()
+  (eikonal.appearance:app-value-resolved :status-bar-side-pad nil :phase :draw))
+(defun ui-status-bar-gap ()
+  (eikonal.appearance:app-value-resolved :status-bar-gap nil :phase :draw))
+(defun ui-ai-status-icon-size ()
+  (eikonal.appearance:app-value-resolved :ai-status-icon-size nil :phase :draw))
+(defun ui-ai-status-icon-gap ()
+  (eikonal.appearance:app-value-resolved :ai-status-icon-gap nil :phase :draw))
+(defun ui-ai-status-margin ()
+  (eikonal.appearance:app-value-resolved :ai-status-margin nil :phase :draw))
+(defun ui-ai-status-separator ()
+  (eikonal.appearance:app-value-resolved :ai-status-separator nil :phase :draw))
+(defun ui-ai-status-piece-gap ()
+  (eikonal.appearance:app-value-resolved :ai-status-piece-gap nil :phase :draw))
+
 (defparameter +status-bar-separator+ "  ·  ")
 (defparameter +status-bar-dot-size+ (max 5 (design-px base:+status-dot-size+)))
 
@@ -295,10 +329,10 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
                        (round (eikonal.clim:bounding-rectangle-height pane)))
                      0))
          (y (floor height 2))
-         (pad +status-bar-side-pad+)
-         (icon +status-bar-icon-size+)
+         (pad (ui-status-bar-side-pad))
+         (icon (ui-status-bar-icon-size))
          (dot +status-bar-dot-size+)
-         (text-x (+ pad icon +status-bar-gap+))
+         (text-x (+ pad icon (ui-status-bar-gap)))
          (model (and session (chat-header-model-name session)))
          (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
          (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+)))
@@ -322,7 +356,7 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
                (model-x (and model-width
                              (let ((x (- width pad model-width)))
                                (and (>= x text-x) x))))
-               (left-room (or (and model-x (- model-x text-x +status-bar-gap+))
+               (left-room (or (and model-x (- model-x text-x (ui-status-bar-gap)))
                               (- width text-x pad))))
           (when model-x
             (draw-status-bar-text pane model model-x y ink-main))
@@ -468,7 +502,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                              (round (eikonal.clim:bounding-rectangle-height pane)))
                            0))
                (y (floor height 2))
-               (pad +status-bar-side-pad+)
+               (pad (ui-status-bar-side-pad))
                (right (- width pad))
                (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
                (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+))
@@ -521,9 +555,9 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                   (setf right x)))))
           ;; 左：图标 + 路径 + 已修改点
           (when (member :path segments)
-          (let* ((icon +status-bar-icon-size+)
-                 (text-x (+ pad icon +status-bar-gap+))
-                 (room (- right text-x +status-bar-gap+)))
+          (let* ((icon (ui-status-bar-icon-size))
+                 (text-x (+ pad icon (ui-status-bar-gap)))
+                 (room (- right text-x (ui-status-bar-gap))))
             (draw-ui-icon pane (status-icon-kind frame) pad (- y (floor icon 2))
                           icon :ink ink-faint)
             (when (and room (plusp room))
@@ -534,7 +568,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                     (let* ((dot (max 4 (design-px base:+space-1+)))
                            (dot-x (+ text-x
                                      (status-bar-text-width pane text)
-                                     +status-bar-gap+)))
+                                     (ui-status-bar-gap))))
                       (when (< (+ dot-x dot) right)
                         (draw-status-bar-dot
                          pane (+ dot-x (/ dot 2)) y dot

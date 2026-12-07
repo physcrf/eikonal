@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **状态栏图标几何进设置（2026-12-07，TM1.4 部分）**：底栏/顶栏的图标尺寸、
+  边距、间距、分隔符共 8 个设置；绘制按设置读取。`check-appearance-ui` 40/0、
+  `make chrome-icons` 26/0、`make test` 382/0、`make smoke` SMOKE-OK。
 - **AI 顶栏段可配置（2026-12-07，TM1.4 部分）**：`:ai-status-segments` 过滤
   身份/模式/动作空间/live/权限/计划/目标/待办/子代理/后台；左右组构建按列表走。
   `check-appearance-ui` 38/0、`make chrome-icons` 26/0、`make test` 382/0、

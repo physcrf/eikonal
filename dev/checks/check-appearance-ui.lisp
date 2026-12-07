@@ -79,6 +79,18 @@
              '(:ai-status-segments (:subagents))
            (= 1 (length (eikonal.editor.base::ai-status-right-pieces data))))))
 
+(check "图标几何默认是正数"
+       (and (plusp (eikonal.editor.base::ui-status-bar-icon-size))
+            (plusp (eikonal.editor.base::ui-ai-status-icon-size))
+            (plusp (eikonal.editor.base::ui-ai-status-margin))))
+(check "with-appearance 覆盖图标几何"
+       (eikonal.appearance:with-appearance
+           '(:status-bar-icon-size 30 :ai-status-icon-size 28
+             :ai-status-margin 12 :ai-status-icon-gap 5)
+         (and (= 30 (eikonal.editor.base::ui-status-bar-icon-size))
+              (= 28 (eikonal.editor.base::ui-ai-status-icon-size))
+              (= 12 (eikonal.editor.base::ui-ai-status-margin))
+              (= 5 (eikonal.editor.base::ui-ai-status-icon-gap)))))
 (check "标题倍率默认 1.0"
        (= 1.0 (eikonal.editor.base::ui-heading-scale)))
 (check "with-appearance 覆盖标题倍率"
