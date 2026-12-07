@@ -1,0 +1,136 @@
+;;; 行内对象命令（从 DOCUMENT-SURFACE-COMMANDS 拆出）：光标处的对象解析与按键接管。
+;;; 命令表定义在 DOCUMENT-SURFACE.LISP（必须最先）。
+
+(cl:in-package #:eikonal.editor.surface)
+
+(defun document-surface-inline-object-at-caret (pane)
+  "PANE 光标处的行内对象及其节点；不是行内对象就给 NIL。
+
+解析本身在 `INLINE-OBJECT-AT-POSITION`（行内对象协议的公共入口，跟 session 后端
+无关）；这里只把「窗格光标 + session 文档」翻成它要的两个参数。"
+  (let* ((session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session)))
+         (caret (and session
+                     (base:view-state-caret (base:session-view-state session)))))
+    (and document caret
+         (inline-object-at-position document caret))))
+
+(defun document-surface-inline-object-before-caret (pane)
+  "The inline object immediately before PANE's caret, if the caret is after it.
+
+When the caret sits at column 0 of the node after a formula (or at the document
+end), Backspace must let that formula consume the key; otherwise the ordinary
+document delete removes the whole item (user 2026-11-24)."
+  (let* ((session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session)))
+         (caret (and session
+                     (base:view-state-caret (base:session-view-state session))))
+         (index (and caret (doc:document-position-index caret)))
+         (offset (and caret (doc:document-position-offset caret)))
+         (count (and document (doc:document-node-count document))))
+    (when (and document caret index offset count
+               (plusp index)
+               (zerop offset))
+      (let ((node (doc:document-node-at document (1- index))))
+        (when (eq (doc:node-kind node) :inline-object)
+          (values (doc:node-object node) node))))))
+
+(defun document-surface-inline-object-adjacent-p (pane)
+  "光标压在行内对象上，或紧挨在它前面时返回真。
+
+公式退出到前面时，文档光标常落在前一个文本节点末尾（例如 `\"   \"` 后面），
+对象不在光标索引上而在**下一个**节点。只看 INLINE-OBJECT-AT-CARET 会漏掉它，
+光标又变回宽方块盖住公式第一个字（用户 2026-11-24：从 f(x) 前面出来遮住 f）。"
+  (multiple-value-bind (object node)
+      (document-surface-inline-object-at-caret pane)
+    (declare (ignore node))
+    (or object
+        (let* ((session (and pane (document-surface-session pane)))
+               (document (and session (base:session-document session)))
+               (caret (and session
+                           (base:view-state-caret
+                            (base:session-view-state session))))
+               (index (and caret (doc:document-position-index caret)))
+               (offset (and caret
+                            (doc:document-position-offset caret)))
+               (count (and document
+                           (doc:document-node-count document))))
+          (when (and document caret index offset count
+                     (< (1+ index) count))
+            (let ((current (doc:document-node-at document index))
+                  (next (doc:document-node-at document (1+ index))))
+              (and (eq (doc:node-kind current) :text)
+                   (= offset
+                      (length (doc:node-text current)))
+                   (eq (doc:node-kind next) :inline-object))))))))
+
+(defun document-surface-move-caret-with-object (pane direction)
+  "让行内对象先吃方向键；没吃才移动文本光标，落到对象上时让它接管。"
+  ;; OWNED 必须**在移动之前**取：`try-inline-object-move` 在对象末尾没吃键时会
+  ;; 主动 deactivate 公式，之后再问 INLINE-OBJECT-CARET-P 就永远是 NIL，于是下面
+  ;; 的「先进入」又把光标拉回第一格 —— 右键在公式末尾永远出不去，形成循环
+  ;; （用户 2026-11-26 第二次报：依然跳步并陷入循环）。这里和
+  ;; COM-DOCUMENT-SURFACE-RIGHT 的 OWNED-BEFORE 是同一个时序。
+  (let* ((object (nth-value 0 (document-surface-inline-object-at-caret pane)))
+         (owned (and object (inline-object-caret-p object pane))))
+    (unless (document-surface-try-inline-object-move pane direction)
+      ;; 光标可以停在行内对象上而**没有**对象自己的编辑器接管它：页面重读/撤销后
+      ;; 残留的 internal 坐标、一次没聚焦成功的点击、或文档命令把光标放到了对象节点。
+      ;; 这时按右键必须像「从左边进来」一样进入第一个格，而不是直接跨过整个对象
+      ;; （用户 2026-11-26：公式 (7) 从左边按右键直接跳过）。已经由对象接管时不能
+      ;; 再 ENTER：右键在对象末尾没吃键就是主动退出，拉回去会永远出不来（2026-11-24）。
+      (unless (and (not owned)
+                   (eq direction :right)
+                   (document-surface-try-inline-object-enter pane :right))
+        (let ((before (document-surface-caret pane)))
+          (document-surface-move-caret pane direction)
+          ;; 光标没真的移动（文档开头左移、末尾右移），不能再让同一个对象接管：
+          ;; 公式在开头按左键会先退出、又被原地 ENTER 拉回最后一格，看起来永远
+          ;; 出不了数学模式（用户 2026-11-24：f(x) 从最前面离不开）。
+          (unless (equalp before (document-surface-caret pane))
+            (document-surface-try-inline-object-enter pane direction)))))))
+
+(defun document-surface-try-inline-object-enter (pane direction)
+  "光标刚落到行内对象上时让它接管；吃掉时返回 T。
+
+公式拿它实现「按方向键进入公式区域」（用户 2026-11-22）：光标从左边进来就落在第一个
+格，从右边进来就落在最后一个格；离开仍由公式自己的边到边退出负责。链接/图片/嵌入文档
+的默认实现什么都不做，仍是一个整体。"
+  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+    (when (and object node
+               (eikonal.editor.surface:document-surface-object-editable-p pane node)
+               (inline-object-enter object direction))
+      ;; 对象编辑器只改自己内部的焦点/结构光标，文档与版面都没变：只重画对象那一块。
+      ;; 整块 REFRESH 在 475 节点的书页上要 70ms，进公式的第一下就卡（用户 2026-11-30）。
+      (document-surface-repaint-inline-object pane object)
+      t)))
+
+(defun document-surface-try-inline-object-move (pane direction)
+  "让 PANE 光标处的行内对象吃掉方向键；吃掉时返回 T。
+
+对象自己移动焦点（公式在子式之间走）时，文档光标必须留在对象上；否则返回 NIL，
+调用方继续执行普通的文本光标移动。"
+  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+    (when (and object node
+               (eikonal.editor.surface:document-surface-object-editable-p pane node))
+      (let ((owned (inline-object-caret-p object pane))
+            (moved (inline-object-move object direction)))
+        ;; 在对象边界上按方向键时对象会先 deactivate 再返回 NIL：内部结构光标那几笔
+        ;; 也得擦掉，否则它留在屏幕上，看起来像「光标没动」。所以 OWNED 为真时即使
+        ;; 没吃键也要重画对象那一块；调用方随后会画普通文档光标。
+        (when (or moved owned)
+          (document-surface-repaint-inline-object pane object))
+        moved))))
+
+(defun document-surface-try-inline-object-extend-selection (pane direction)
+  "让 PANE 光标处的行内对象吃掉 Shift+方向键；吃掉时返回 T。
+
+公式用它把结构选区从当前格延伸一格（MI1 M3）；没有对象的页面仍走普通 document
+选区。"
+  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+    (when (and object node
+               (eikonal.editor.surface:document-surface-object-editable-p pane node)
+               (inline-object-extend-selection object direction))
+      ;; 结构选区只在对象内部变化：只重画对象，不要整块 surface（同上）。
+      (document-surface-repaint-inline-object pane object)
+      t)))

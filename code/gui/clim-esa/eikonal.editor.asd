@@ -49,6 +49,7 @@
                (:file "document-surface-motion-core")
                (:file "document-surface-repaint")
                (:file "document-surface-paging")
+               (:file "document-surface-inline-object")
                (:file "document-surface-commands")
                (:file "document-surface-command-table")
                ;; 行内对象的编辑键入口（插入/退格/Enter）单独成文件：

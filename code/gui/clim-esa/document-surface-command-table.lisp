@@ -85,7 +85,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
     ()
   (let ((pane (document-surface-current-pane)))
     (when pane
-      (unless (document-surface-try-inline-object-move pane :up)
+      (unless (eikonal.editor.surface:document-surface-try-inline-object-move pane :up)
         (document-surface-move-caret pane :up)))))
 
 (define-internal-command (com-document-surface-down
@@ -94,7 +94,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
     ()
   (let ((pane (document-surface-current-pane)))
     (when pane
-      (unless (document-surface-try-inline-object-move pane :down)
+      (unless (eikonal.editor.surface:document-surface-try-inline-object-move pane :down)
         (document-surface-move-caret pane :down)))))
 
 (define-internal-command (com-document-surface-left
@@ -104,14 +104,14 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   ;; CM1.3：左/右只有一套规则 —— 行内对象先吃键，文本光标移动后再让对象接管。
   ;; 与编辑区的 com-document-editor-left/right 共用同一个函数。
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-move-caret-with-object pane :left))))
+    (when pane (eikonal.editor.surface:document-surface-move-caret-with-object pane :left))))
 
 (define-internal-command (com-document-surface-right
                           :name "Document caret right"
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-move-caret-with-object pane :right))))
+    (when pane (eikonal.editor.surface:document-surface-move-caret-with-object pane :right))))
 
 (define-internal-command (com-document-surface-extend-selection
                           :name "Extend document selection"
@@ -123,7 +123,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
 补锚点、走已有的移动命令（它同时负责软换行边界与只重画选区/光标）。"
   (let ((pane (document-surface-current-pane)))
     (when pane
-      (unless (document-surface-try-inline-object-extend-selection pane direction)
+      (unless (eikonal.editor.surface:document-surface-try-inline-object-extend-selection pane direction)
         (unless (document-surface-mark pane)
           (document-surface-set-mark pane))
         (document-surface-move-caret pane direction)))))

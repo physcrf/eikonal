@@ -225,7 +225,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
     (or (not (typep frame 'eikonal))
         (eq pane (focus-target-caret-pane (focus-target frame))))))
 
-(declaim (ftype (function (t) t) document-surface-inline-object-at-caret))
+(declaim (ftype (function (t) t) eikonal.editor.surface:document-surface-inline-object-at-caret))
 
 (defun document-surface-draw-caret (pane layout draw-y)
   "画光标；输入法正在输入时画 preedit，并告诉 port 候选框该贴在哪。
@@ -237,7 +237,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
   ;; 正好压在它和对象第一个字上 —— 用户看到的是「光标不跟着移动、盖住下面的字符」
   ;; （2026-11-22）。对象没有自己的光标（图片/链接/没在编辑的公式）时照旧画方块。
   (multiple-value-bind (object node)
-      (document-surface-inline-object-at-caret pane)
+      (eikonal.editor.surface:document-surface-inline-object-at-caret pane)
     (declare (ignore node))
     (when (and object (inline-object-caret-p object pane))
       (return-from document-surface-draw-caret nil)))
@@ -264,7 +264,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                         (document-surface-caret-cell layout index offset
                                                      (eq affinity :next)
                                                      caret)
-                      (let ((width (if (document-surface-inline-object-adjacent-p
+                      (let ((width (if (eikonal.editor.surface:document-surface-inline-object-adjacent-p
                                         pane)
                                        ;; 光标在行内对象前/后（或紧挨着前一个文本节点
                                        ;; 末尾）时，宽方块会盖住对象的第一个字形

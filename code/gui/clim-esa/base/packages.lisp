@@ -192,7 +192,8 @@
    #:left-gutter
    #:with-current-cursor
    #:register-document-surface-motion-unit
-   #:document-editor)
+   #:document-editor
+   #:document-surface-repaint-inline-object)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

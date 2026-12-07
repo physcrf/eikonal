@@ -47,6 +47,12 @@
                 #:inline-object-delete
                 #:inline-object-insert-character
                 #:inline-object-newline
+                #:document-surface-repaint-inline-object
+                #:inline-object-at-position
+                #:inline-object-caret-p
+                #:inline-object-enter
+                #:inline-object-extend-selection
+                #:inline-object-move
                 #:document-surface-select-object
                 #:document-surface-selection
                 #:inline-object-click
@@ -130,5 +136,12 @@
    #:document-surface-card-choice-at-pixel
    #:document-surface-click
    #:document-surface-drag-to
+   #:document-surface-inline-object-at-caret
+   #:document-surface-inline-object-before-caret
+   #:document-surface-inline-object-adjacent-p
+   #:document-surface-move-caret-with-object
+   #:document-surface-try-inline-object-enter
+   #:document-surface-try-inline-object-move
+   #:document-surface-try-inline-object-extend-selection
 )
 )
