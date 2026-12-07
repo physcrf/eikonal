@@ -194,9 +194,11 @@
   `:max-tokens` / `:max-cost` 必须是正数（NIL 表示不设限）；`max-steps 0` 在碰
   agent 之前就报参数错误，不再产生「0 步回合把 prompt 留在 inbox、下一次回合去
   回答旧 prompt」的边界。测试在 boot.turn/tests。
-- **未做**：3 条端到端场景（真实 agent/tree）、审批 `:unavailable` 的用户转问；
-  RF1.7 ①（排队回合预算随动态绑定丢）仍待设计——预算要跟着**消息**走，需要
-  agent-loop 的回合入口读消息上的预算，属于下一片。
+- **RF1.7 ① 修掉（2026-12-08）**：`run-turn` 把预算注册到它排队的消息上
+  （`agent-register-turn-options`，EQ 键），驱动入口 `%kick` 在 `%turn` 前按
+  该消息的选项绑定预算 specials，回合后清除。排队回合拿到自己的预算；
+  recovery policy 仍是调用者动态范围（已知限制，避免 agent-loop→tools 的依赖环）。
+- **未做**：3 条端到端场景（真实 agent/tree）、审批 `:unavailable` 的用户转问。
 
 **验收**：
 
