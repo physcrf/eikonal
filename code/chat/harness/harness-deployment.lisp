@@ -212,6 +212,8 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
                    (eikonal.harness.api:open-session
                     ctx config (getf config :workspace)))
                  (setf (chat:chat-session-backend-session session) id))
+               ;; RH1.3：编辑器 context provider 作为一条 scoped system-prompt 段。
+               (install-editor-context-section agent)
                ;; AM1：`agent/created' 是在 agent 自己的 carrier 上发的，树根监听看不到
                ;; 它（见 HARNESS-MODE 的 RESTRICT-AGENT-ACTION-SPACE）；在创建/续聊
                ;; 返回后直接把模式的 deny 集落到这条 agent 的作用域上。

@@ -59,7 +59,8 @@
                "eikonal.file-io"
                "eikonal.conditions"
                "eikonal.project"
-               "eikonal.mode")
+               "eikonal.mode"
+               "eikonal.harness.native.context-provider")
   :serial t
   :components ((:file "packages")
                ;; AM1：模式解析与 deny 计算。BACKEND 的 initform 与 DEPLOYMENT 的接线都

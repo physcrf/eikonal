@@ -28,6 +28,9 @@
        (not (null (eikonal.harness.native.context-provider:context-provider-find
                    :major-mode))))
 
+(check "editor-context prompt section installer 已定义"
+       (fboundp 'eikonal.chat.harness::install-editor-context-section))
+
 (check "没有编辑器窗口时 current-buffer 返回 NIL"
        (null (funcall
               (eikonal.harness.native.context-provider:context-provider-collect

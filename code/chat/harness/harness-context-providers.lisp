@@ -77,3 +77,23 @@
       (let* ((buffer (eikonal.editor.base:current-buffer))
              (mode (and buffer (eikonal.mode:buffer-mode buffer))))
         (and mode (eikonal.mode:mode-name mode))))))
+
+(defun install-editor-context-section (agent)
+  "Register the editor context as one scoped system-prompt section for AGENT.
+
+The section is scoped to the agent's context, so its effect disposes with the
+agent.  Returns the disposer, or NIL when the tree has no system-prompt service."
+  (let* ((ctx (eikonal.harness.native.agent:agent-ctx agent))
+         (registry (eikonal.harness.native.host:context-service
+                    ctx
+                    eikonal.harness.native.system-prompt:+system-prompt-service-name+
+                    :errorp nil)))
+    (when registry
+      (eikonal.harness.native.system-prompt:system-prompt-section
+       registry ctx
+       (list :name "editor-context"
+             :order 450
+             :text (lambda (assemble-context)
+                     (declare (ignore assemble-context))
+                     (eikonal.harness.native.context-provider:context-prompt
+                      (eikonal.harness.native.context-provider:context-sections ctx))))))))
