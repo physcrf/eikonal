@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.3 profile 热点（2026-12-08）**：`tools/profile.lisp` 对 200 个 text 回合
+  采样 343 个 CPU sample，`docs/profile.txt` 显示 `json-object-field`（16.0%
+  self）与 `decode-event`（54.2% cumul）是热点。RH2.3 只剩其余系统的 reference
+  表；审批表归 RH2.4。
 - **RH2.3 覆盖报告（2026-12-08）**：`tools/coverage.lisp` + `tools/coverage-report.py`
   生成 `docs/coverage.txt`（native.tools 套件的 sb-cover 覆盖）。证据：11 条
   recovery/审批 handler 分支从未执行（recovery-policy.lisp 122–136 行），

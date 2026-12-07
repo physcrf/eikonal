@@ -346,7 +346,12 @@
   的 `:retry/:continue/:abort/:debugger` 与审批 `:retry/:continue/:deny/:debugger`
   处理分支（122–136 行）从未执行；`batch.lisp` 整个文件 0/577 未覆盖。
   正常 fasl 不受影响（coverage 用独立 output translation）。
-- **未做**：其余系统的 reference、`sb-sprof` profile 热点报告；审批表依赖 RH2.4。
+- **profile 热点（2026-12-08，第五片）**：`tools/profile.lisp` 在一个已挂载的
+  agent 上跑 **200 个 text 回合**（不是每场景建树），sb-sprof 采样 343 个 CPU
+  sample，`docs/profile.txt` 给出 flat 报告。热点：`json-object-field` 16.0%
+  self / 28.9% cumul，`EQUAL` 的 list walk 约 12.5%，`decode-event` 54.2%
+  cumul —— 请求组装与事件解码是 RH2.6 该看的地方。
+- **未做**：其余系统的 reference 表；审批表依赖 RH2.4。
 
 **验收**：
 
