@@ -276,6 +276,15 @@ TM1.2 地基（2026-12-07，已提交）：
   382/0；`make smoke` SMOKE-OK。
 - 未做：AI 状态栏段列表/多值、图标几何进 spec、信息条顺序自由编排。
 
+### TM1.5 文档与示例（部分，2026-12-07，已提交）
+
+- `documentation/theme.md` 增加「外观主题：face + setting + spec」一节：设置表、
+  `custom-theme-set-settings` 示例、`describe-appearance`、config.lisp 边界。
+- 新增 `examples/eikonal-default-theme.lisp`：浅色 face + 一组 setting 的参考快照；
+  已实际 `load`，`find-theme` 能取到 `eikonal-default`。
+- 未做：`theme.md` 全文重排成三张总表、`config.lisp` 仓库样例清理（用户目录那份
+  不在仓库里）。
+
 ## 6. 约束与风险
 
 - **face 只有数据**：不做函数化，否则亮暗条件与对比度检查不可判定。

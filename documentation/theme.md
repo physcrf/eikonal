@@ -47,6 +47,47 @@ document。
 | `custom-theme-directory` | `custom-theme-directory` | `~/.eikonal.d/themes/` |
 | `custom-theme-load-path` | `theme-load-path` / `*theme-load-path*` | 内置、用户、环境变量、已安装包 |
 
+
+## 2.1 外观主题：face + setting + spec（TM1.2/TM1.3）
+
+主题不只给 face，也可以给**外观设置**：`custom-theme-set-settings` 写出的
+`(KEYWORD SPEC)` 会经 `*theme-setting-hook*` 合并进 `eikonal.appearance` 的
+`:theme` 层，启用/停用主题后下一次布局/重绘即生效（无需重启）。
+
+```lisp
+(custom-theme-set-settings
+ 'my-theme
+ '(:body-font-family "JetBrains Mono")
+ '(:body-font-size 18)
+ '(:ui-font-size 14)
+ '(:line-leading 0.32)
+ '(:heading-scale 1.1)
+ '(:bottom-bar-height 32)
+ '(:info-bar-segments (:mode :cursor :minor :path)))
+```
+
+已接的设置（默认值见 `code/gui/clim-esa/base/appearance-ui.lisp`）：
+
+| 设置 | 作用 | 读取点 |
+| :--- | :--- | :--- |
+| `:body-font-family` / `:chat-font-family` / `:ui-font-family` | 三个字体族 | `install-*-font` |
+| `:body-font-size` / `:ui-font-size` | 两个字号 | `apply-body-font-size` / `set-ui-font-size` |
+| `:line-leading` / `:heading-scale` | 行距 / 标题字号倍率 | surface 排版入口 |
+| `:bottom-bar-height` / `:ai-line-height` / `:panel-separator-width` | 界面尺寸 | 窗口布局 / 聊天实时窗格 |
+| `:body-padding` | 正文左右留白 | document surface |
+| `:info-bar-segments` | 底栏显示哪些段 | `draw-editor-status-bar` |
+
+`describe-appearance`（`M-x`）打印每个设置的有效值、作用域、类型与来源
+（`:default` / `:user` / `:theme` / `:local`），排查「为什么字体是 14」时先看它。
+`with-appearance` 只做临时覆盖，退出后连字号/字体都恢复。
+
+**spec** 仍是组件数据（AI 状态栏段、图标几何），TM1.4 的段列表/图标几何还在地基上，
+见 [tasks/TM1-theme-settings.md](tasks/TM1-theme-settings.md)。
+
+**config.lisp 的边界**：`~/.eikonal.d/config.lisp` 只放 API key、窗口位置这类
+**进程/环境**配置；外观（face / setting / spec）写主题文件，这样换主题、停用主题
+都能完整回落。
+
 ## 3. face 规格
 
 ```lisp
