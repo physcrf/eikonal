@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 第十八个 system 合并（2026-12-07）**：deque 并入 buffer，
+  系统 167→166；buffer 测试 14；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第十七个 system 合并（2026-12-07）**：atomic-write 并入
   workspace-path，系统 168→167；path 测试 125；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第十六个 system 合并（2026-12-07）**：time 并入 timeout，
