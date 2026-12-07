@@ -170,6 +170,25 @@
 `unwind-protect`。`sb-sys:with-deadline` 只做外层保险，先测阻塞 I/O，不替代现有
 协作式 signal。
 
+**已落地（2026-12-08，RH2.1 第一片）**：
+
+- `native/tools/src/recovery-policy.lisp`：`recovery-policy` 基类 +
+  `fail-fast-policy` / `retry-transient-policy` / `interactive-policy`；
+  `decide-tool-recovery` / `decide-approval-recovery` 泛型（方法答 NIL / `:retry` /
+  `:continue value` / `:abort` / `:deny` / `:debugger`）；`transient-tool-failure-p`
+  只认一组显式 code；`call-with-tool-recovery` / `with-turn-recovery` 用
+  `handler-bind` 包住 body（restart 仍可见）。
+- `boot/turn` 的 `run-turn` 新增 `:recovery-policy`（默认 NIL = 不装 handler，
+  行为不变），它包住 `agent-followup` 并透传 `native.tools` 的 wrapper。
+- **RF1.7 ③ 修掉**：`run-turn` 的第二值改为只认**本次调用**的 `turn/end`
+  （`%turn-end-for`），`turn-metrics` 加 `:turn` 过滤；没开回合时是 NIL，不再
+  返回上一个回合的 reason。测试在 boot.turn/tests。
+- 测试：`native/tools/tests/recovery-policy.lisp`（策略判定、transient code、
+  wrapper 调 restart、fail-fast 不接管）；全量 `./run-tests.sh` **118/118**。
+- **未做**：3 条端到端场景（真实 agent/tree）、`DSH_DEBUG=debugger` 与 dev image
+  的 `:interactive` 默认、审批 `:unavailable` 的用户转问；RF1.7 ①（排队回合预算）
+  与 ②（`max-steps 0` 留 inbox）仍待决策/修复。
+
 **验收**：
 
 - 三档策略：`:fail-fast`（默认行为不变）、`:retry-transient`（transport/timeout

@@ -22,6 +22,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.1 恢复策略第一片（2026-12-08）**：harness 新增
+  `recovery-policy`（`fail-fast` / `retry-transient` / `interactive`）与
+  `with-turn-recovery`（handler-bind 保住 tool restart）；`run-turn` 接受
+  `:recovery-policy`（默认不装，行为不变）。顺手修掉 RF1.7 ③：`run-turn` 的
+  第二值只认本次回合的 `turn/end`，`turn-metrics` 加 `:turn` 过滤，没开回合给
+  NIL。全量套件 118/118；端到端三场景与 dev debugger 仍待开。
 - **RH2.0 定标（2026-12-08）**：冻结 harness 证据口径 —— `run-tests.sh`
   118/118、`eval/replay.lisp` 6/31/3、`stats.py` 78 源/118 测试、`usage-report`
   78 系统；修掉 `stats.py` 只认 `/tests` 的老 bug（把 `.tests` 算进 source），
