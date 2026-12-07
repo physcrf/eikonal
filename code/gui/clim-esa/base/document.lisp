@@ -17,6 +17,12 @@
   (let ((symbol (%surface-symbol name)))
     (and symbol (find-class symbol nil) (typep object symbol))))
 
+(defun %chat-call (name &rest args)
+  "Call a symbol in EIKONAL.EDITOR.CHAT at runtime (files load before it)."
+  (let ((symbol (find-symbol name :eikonal.editor.chat)))
+    (when (and symbol (fboundp symbol))
+      (apply (symbol-function symbol) args))))
+
 ;;; A document is a sequence of Lisp objects.
 ;;;
 ;;; There is no format in between: a string is text, `:line` breaks a line, and

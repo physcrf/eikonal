@@ -362,7 +362,35 @@
    #:chat-input-insert
    #:chat-input-submit
    #:chat-input-newline
-   #:chat-input-swap-session-draft)
+   #:chat-input-swap-session-draft
+   #:*chat-text-style*
+   #:*chat-transcript-snapshots*
+   #:*reading-extended-command*
+   #:*window-width*
+   #:+chat-transcript-cursor-ink+
+   #:+chat-transcript-side-margin+
+   #:chat-live-pane-width-cache
+   #:chat-live-pane-width-cache-key
+   #:chat-message-transcript-text
+   #:chat-meta-ink
+   #:chat-presentation-region-at
+   #:chat-transcript-header
+   #:document-surface-caret-moved
+   #:focus-frame-on
+   #:focus-target-kind
+   #:frame-chat-input
+   #:frame-chat-live-pane
+   #:frame-chat-live-refresh-queued
+   #:frame-chat-live-shown-p
+   #:frame-chat-rack
+   #:frame-chat-refresh-queued
+   #:frame-chat-ui-lock
+   #:refresh-chat-live-pane
+   #:replace-buffer-text
+   #:chat-transcript-surface-pane
+   #:chat-input-pane
+   #:refresh-chat-transcript
+   #:ui-ai-line-height)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

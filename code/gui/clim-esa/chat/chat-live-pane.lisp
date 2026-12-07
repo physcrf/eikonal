@@ -6,7 +6,7 @@
 ;;;; 这样做的理由见 CHAT-LIVE-REFRESH 的测量：402 条消息时一次整段刷新 62~84ms
 ;;;; （会话投影 19~27ms + 整篇重排/重放 37~45ms），而 60ms 就排一次 —— frame 线程被
 ;;;; 占满，打字/移光标全在排队。小窗格只重画自己那几行，与历史长度无关。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defparameter +chat-live-line-count+ 4
   "实时小窗格显示几行正文（取最新的几行）。")

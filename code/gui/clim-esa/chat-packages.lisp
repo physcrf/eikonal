@@ -12,6 +12,11 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:with-noted-errors
+                #:refresh-chat-transcript
+                #:ui-ai-line-height
+                #:chat-transcript-surface-pane
+                #:chat-input-pane
                 #:chat-input-newline
                 #:chat-input-submit
                 #:chat-input-insert
@@ -36,6 +41,35 @@
                 #:register-presented-block
                 #:show-chat-session
                 #:top-level-block-index)
+  (:import-from #:eikonal.editor.base
+                #:*chat-text-style*
+                #:*chat-transcript-snapshots*
+                #:*reading-extended-command*
+                #:*window-width*
+                #:+chat-transcript-cursor-ink+
+                #:+chat-transcript-side-margin+
+                #:chat-live-pane-width-cache
+                #:chat-live-pane-width-cache-key
+                #:chat-message-transcript-text
+                #:chat-meta-ink
+                #:chat-presentation-region-at
+                #:chat-transcript-header
+                #:current-buffer
+                #:define-internal-command
+                #:document-surface-caret-moved
+                #:focus-frame-on
+                #:focus-target
+                #:focus-target-kind
+                #:frame-chat-caret-activity-at
+                #:frame-chat-input
+                #:frame-chat-live-pane
+                #:frame-chat-live-refresh-queued
+                #:frame-chat-live-shown-p
+                #:frame-chat-rack
+                #:frame-chat-refresh-queued
+                #:frame-chat-ui-lock
+                #:refresh-chat-live-pane
+                #:replace-buffer-text)
   (:export
    #:present-block-label
    #:present-block
@@ -65,4 +99,69 @@
    #:+chat-status-stats-max-font-size+
    #:+chat-status-stats-min-font-size+
    #:chat-status-stats-style
-   #:chat-status-text))
+   #:chat-status-text
+   #:chat-transcript-cursor-ink
+   #:+chat-fold-ink+
+   #:chat-fold-ink
+   #:chat-assistant-ink
+   #:chat-warning-ink
+   #:chat-error-ink
+   #:chat-message-ink
+   #:chat-fold-item-ink
+   #:chat-string-width
+   #:chat-reasoning-effort-label
+   #:chat-header-model-name
+   #:chat-fit-directory
+   #:chat-visible-line-width
+   #:chat-fit-text
+   #:*chat-transcript-intervals*
+   #:*chat-transcript-interval-vectors*
+   #:%advance-text-position
+   #:chat-transcript-intervals
+   #:decorate-chat-transcript
+   #:render-chat-transcript
+   #:%transcript-position<=
+   #:%transcript-position<
+   #:chat-message-at-position
+   #:chat-transcript-message-at-point
+   #:com-chat-transcript-describe-message
+   #:chat-transcript-describe-message
+   #:+chat-live-line-count+
+   #:+chat-live-gap+
+   #:chat-live-height
+   #:+chat-live-side-margin+
+   #:+chat-live-max-chars+
+   #:chat-live-pane
+   #:chat-live-text
+   #:chat-live-active-p
+   #:chat-live-char-width
+   #:chat-live-fit-line
+   #:chat-live-wrap-lines
+   #:chat-live-tail
+   #:display-chat-live
+   #:*chat-live-relayout-guard*
+   #:chat-live-relayout
+   #:chat-live-set-shown
+   #:chat-live-sync-shown
+   #:refresh-chat-live-pane
+   #:install-chat-live-pane
+   #:+chat-live-refresh-interval+
+   #:+chat-live-refresh-caret-busy-interval+
+   #:+chat-live-refresh-duration-factor+
+   #:+chat-live-refresh-editor-interval+
+   #:+chat-live-refresh-max-interval+
+   #:*chat-live-refresh-durations*
+   #:chat-live-refresh-duration
+   #:note-chat-live-refresh-duration
+   #:+chat-live-refresh-caret-busy-window+
+   #:chat-caret-busy-p
+   #:chat-live-refresh-interval-for-focus
+   #:chat-live-refresh-interval
+   #:chat-live-refresh-tick-event
+   #:*chat-live-refresh-times*
+   #:chat-live-refresh-due-p
+   #:chat-live-refresh-tick
+   #:refresh-chat-live-throttled
+   #:append-chat-transcript-message
+   #:refresh-live-reasoning
+   #:chat-input-after-edit))

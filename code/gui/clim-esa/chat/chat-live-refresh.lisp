@@ -1,5 +1,5 @@
 ;;; 聊天实时刷新节流/动画（GB1：从 CHAT-SURFACE-SUPPORT.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defparameter +chat-live-refresh-interval+ 0.06
   "流式刷新最快多久一次（秒）。
@@ -140,7 +140,7 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
               (cons (get-internal-real-time) nil))
         (let ((start (get-internal-real-time)))
           (unwind-protect
-               (refresh-chat-live-pane frame)
+               (eikonal.editor.chat:refresh-chat-live-pane frame)
             (note-chat-live-refresh-duration frame start))))))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
@@ -170,7 +170,7 @@ COM-CHAT-REFRESH-LIVE」。不清的话，一次「还不到点」的限流会�
   (when (chat-live-refresh-due-p frame (get-internal-real-time))
     (let ((start (get-internal-real-time)))
       (unwind-protect
-           (refresh-chat-live-pane frame)
+           (eikonal.editor.chat:refresh-chat-live-pane frame)
         (note-chat-live-refresh-duration frame start)))))
 
 (defun append-chat-transcript-message (frame message)

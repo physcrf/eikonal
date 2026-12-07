@@ -6,9 +6,9 @@
 
 ;; 定义在本文件之后（它用到 CHAT-TRANSCRIPT-HEADER /
 ;; CHAT-MESSAGE-TRANSCRIPT-TEXT）；命令体只会在加载完成后运行。
-(declaim (ftype (function (t t) t) render-chat-transcript)
-         (ftype (function (t t) t) chat-transcript-intervals)
-         (ftype (function (t t) t) decorate-chat-transcript))
+(declaim (ftype (function (t t) t) eikonal.editor.chat:render-chat-transcript)
+         (ftype (function (t t) t) eikonal.editor.chat:chat-transcript-intervals)
+         (ftype (function (t t) t) eikonal.editor.chat:decorate-chat-transcript))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
@@ -259,13 +259,13 @@ when the user has not turned on C-c C-f for the snapshot.
                        buffer (concatenate 'string header tail)
                        :record-undo-p nil)
                       (replace-buffer-tail buffer offset tail))))
-            (let ((intervals (chat-transcript-intervals header entries)))
+            (let ((intervals (eikonal.editor.chat:chat-transcript-intervals header entries)))
               (setf (gethash buffer *chat-transcript-snapshots*)
                     (cons header entries)
-                    (gethash buffer *chat-transcript-intervals*) intervals
-                    (gethash buffer *chat-transcript-interval-vectors*)
+                    (gethash buffer eikonal.editor.chat:*chat-transcript-intervals*) intervals
+                    (gethash buffer eikonal.editor.chat:*chat-transcript-interval-vectors*)
                     (coerce intervals 'vector))
-              (decorate-chat-transcript buffer intervals))))))
+              (eikonal.editor.chat:decorate-chat-transcript buffer intervals))))))
     t))
 
 (defun replace-buffer-text (buffer text &key (record-undo-p t))
@@ -305,7 +305,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                            (make-new-buffer frame "*chat-transcript*"))))
           ;; 同一个缓冲区原地刷新，不攒 *chat-transcript*<2>；渲染器同时建立
           ;; 消息区间表（供 message-at-point / 后续 presentation 用）。
-          (render-chat-transcript buffer session)
+          (eikonal.editor.chat:render-chat-transcript buffer session)
           (show-buffer buffer frame)
           buffer))))
 
@@ -330,7 +330,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                          (make-new-buffer frame "*chat-transcript*"))))
          ;; 用同一个渲染器：只读、lazy 布局、消息区间与快照都会一起建好；
          ;; 否则下面的 REFRESH 会因为快照是空的再把整段替换一遍（多花约 1 秒）。
-         (render-chat-transcript buffer session)
+         (eikonal.editor.chat:render-chat-transcript buffer session)
          (base:enable-minor-mode buffer base:read-only-mode)
          (setf (gethash frame *chat-transcript-follow*) t)
          (show-buffer buffer frame)

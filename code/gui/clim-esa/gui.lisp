@@ -13,7 +13,6 @@
 ;; CHAT.LISP 比这个文件后加载（见 ASDF 的顺序：gui → buffer-switch → windows → mode → chat），
 ;; 而 `chat' 那一项要它搭面板 —— 先说一声，免得编译时当成没这个函数。
 (declaim (ftype (function (t) t) make-chat-rack))
-(declaim (ftype (function (t) t) chat-header-model-name))
 (declaim (ftype (function (t) t) editor-window window-buffer))
 ;; 窗口位置（WINDOW-POSITION.LISP）比这个文件后加载（ASDF 顺序：gui → … →
 ;; window-position），而 EIKONAL 要读/写它 —— 先说一声，免得编译时当成没这个函数。
@@ -333,7 +332,7 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
          (icon (ui-status-bar-icon-size))
          (dot +status-bar-dot-size+)
          (text-x (+ pad icon (ui-status-bar-gap)))
-         (model (and session (chat-header-model-name session)))
+         (model (and session (%chat-call "CHAT-HEADER-MODEL-NAME" session)))
          (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
          (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+)))
     ;; 聊天气泡当「这是对话的状态栏」的标记；状态点缩成右上角的小徽标，
@@ -348,7 +347,7 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
         ;; 窄条：状态点 + 模型名（放不下就截）。
         (let ((room (- width text-x pad)))
           (when (and model (plusp room))
-            (let ((text (chat-fit-text pane model room)))
+            (let ((text (%chat-call "CHAT-FIT-TEXT" pane model room)))
               (when text
                 (draw-status-bar-text pane text text-x y ink-main)))))
         ;; 宽条：左边目录，模型名右对齐。
@@ -363,7 +362,7 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
           (when (and left-room (plusp left-room))
             (let ((text (with-noted-errors ()
                           (eikonal.clim:with-text-style (pane *ui-text-style*)
-                            (chat-fit-directory
+                            (%chat-call "CHAT-FIT-DIRECTORY"
                              pane (chat-status-directory-label session)
                              left-room)))))
               (when text
@@ -561,7 +560,7 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
             (draw-ui-icon pane (status-icon-kind frame) pad (- y (floor icon 2))
                           icon :ink ink-faint)
             (when (and room (plusp room))
-              (let ((text (chat-fit-text pane path room)))
+              (let ((text (%chat-call "CHAT-FIT-TEXT" pane path room)))
                 (when text
                   (draw-status-bar-text pane text text-x y ink-main)
                   (when modified

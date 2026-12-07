@@ -31,7 +31,7 @@
     (chat-layout-transition frame :start-typing)
     ;; 只重画旧光标窗格、输入框与模式行；不再整帧重放（CH1-C）。
     (chat-input-invalidate frame :mode :focus :old-caret-pane old)
-    (chat-input-after-edit frame)))
+    (eikonal.editor.chat:chat-input-after-edit frame)))
 
 (defun chat-input-focus (frame)
   "把焦点交给输入框，**只在它现在收得了字时**；收着（0 行）就什么都不做，返回 NIL。

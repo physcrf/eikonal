@@ -1,5 +1,5 @@
 ;;; 编辑后的收尾（GB1：从 CHAT-INPUT.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 编辑后的收尾（T8b-2c：输入框是 document surface）

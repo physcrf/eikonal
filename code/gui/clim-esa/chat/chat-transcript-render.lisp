@@ -3,7 +3,7 @@
 ;;;; 这个文件只做「消息 → 缓冲区 + 消息区间表」；面板仍由 CHAT.LISP 的自定义 pane
 ;;;; 负责。等这一步稳定后，面板才会改成显示这个缓冲区（见
 ;;;; documentation/chat.md）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defvar *chat-transcript-intervals*
   (make-hash-table :test #'eq :weakness :key)

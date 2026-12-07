@@ -266,7 +266,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
   "把实时思考框重画一次（那口钟看到会话上的槽变了才排，见 START-CHAT-CLOCK）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (refresh-live-reasoning frame))))
+      (eikonal.editor.chat:refresh-live-reasoning frame))))
 
 (eikonal.editor.base:define-internal-command (com-chat-animate-whale :name "Advance the running whale"
                                                      ;; 同 COM-CHAT-REFRESH-STATUS：那口钟每
@@ -361,7 +361,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
              ;; 好几秒的卡顿，见 APPEND-CHAT-TRANSCRIPT-MESSAGE）。
              (let ((message (car (last (eikonal.chat:chat-session-messages session)))))
                (when (chat-user-message-p message)
-                 (append-chat-transcript-message frame message)))
+                 (eikonal.editor.chat:append-chat-transcript-message frame message)))
              ;; 底下那行状态立刻转成「深度求索中，用时 0.0 秒」，并由那口钟接着走（见
              ;; START-CHAT-CLOCK）：模型想事儿时可能几十秒不吐一个字，没有它那一行就冻着。
              (refresh-chat-status frame)

@@ -1,6 +1,6 @@
 ;;; 聊天绘制辅助：ink、宽度、标题、目录/model 行。
 ;;; 显示函数见 CHAT.LISP / CHAT-COMPOSER.LISP；折叠状态见 CHAT-FOLD-STATE.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defun chat-transcript-cursor-ink ()
   "聊天窗格光标的底色：优先主题的 `cursor' face，取不到才用旧常量。"

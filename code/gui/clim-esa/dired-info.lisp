@@ -126,7 +126,7 @@
 (defun dired-info-draw-row (pane text x y ink max-width)
   "一行文字，放不下就截；X 是左缘、Y 是行中线。"
   (when (and text (plusp (length text)) max-width (plusp max-width))
-    (let ((fitted (chat-fit-text pane text max-width)))
+    (let ((fitted (%chat-call "CHAT-FIT-TEXT" pane text max-width)))
       (when fitted
         (draw-status-bar-text pane fitted x y ink)))))
 
@@ -151,7 +151,7 @@
             for hidden-p = (and (plusp (length name))
                                 (char= (char name 0) #\.))
             do (draw-status-bar-text
-                pane (chat-fit-text pane name (- cell-width 8))
+                pane (%chat-call "CHAT-FIT-TEXT" pane name (- cell-width 8))
                 (+ x (* column cell-width))
                 (+ y (* row (+ row-height 2)) (floor row-height 2))
                 (cond (dir-p ink-main)
@@ -237,7 +237,7 @@
                                           ink-muted accent))
                    (eikonal.clim:with-drawing-options
                        (pane :ink ink-main :text-style *ui-bold-text-style*)
-                     (let ((fitted (chat-fit-text pane name (- room icon 10))))
+                     (let ((fitted (%chat-call "CHAT-FIT-TEXT" pane name (- room icon 10))))
                        (when fitted
                          (eikonal.clim:draw-text* pane fitted name-x
                                                   (+ base row-height)

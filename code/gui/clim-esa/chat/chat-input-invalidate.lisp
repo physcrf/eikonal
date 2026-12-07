@@ -15,7 +15,7 @@
 的 `REDISPLAY-FRAME-PANES`；现在调用方只说「哪一种变化」，绘制顺序留在这一个函数里。"
   (ecase mode
     (:line
-     (chat-input-after-edit frame))
+     (eikonal.editor.chat:chat-input-after-edit frame))
     (:text
      (let ((pane (frame-chat-input frame)))
        (when (and pane
