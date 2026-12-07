@@ -53,4 +53,9 @@
          (not (null (eikonal.chat.harness::install-editor-context-section
                      (make-instance 'check-fake-agent :ctx ctx))))))
 
+(check "context-sections 收集到 project-root"
+       (member :project-root
+               (mapcar #'eikonal.harness.native.context-provider:context-section-name
+                       (eikonal.harness.native.context-provider:context-sections nil))))
+
 (report-audit :label "编辑器 context provider")
