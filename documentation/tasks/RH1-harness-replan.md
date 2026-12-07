@@ -382,7 +382,10 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   `context-sections`（优先级排序、provider 上限、总预算只能整节省略）。
 - `context-prompt` 把 section 渲染成 `## name` 片段（harness `1eb5cd5`）。
 - 测试 **10 checks**；伞表/usage（**183** 系统）/coverage/doc-drift 绿。
-- 未做：编辑器 provider、prompt-section registry、压缩保真评测。
+- 编辑器 provider 首例（eikonal `6f873201`）：`eikonal.chat.harness` 注册
+  `:current-buffer`（active buffer 文本，priority 100，800 token 上限；无编辑器
+  窗口时 NIL）；`check-context-providers` **2/0**。prompt-section 接线/其余
+  provider/压缩评测待做。
 
 - 威胁模型（harness `67c4b73`）：新增 `docs/threat-model.md`，列资产、
   动作空间/沙箱/审批/宿主四条边界、exfil 场景、6 条红队用例与非目标。
