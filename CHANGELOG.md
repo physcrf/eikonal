@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.1 第三十六批（2026-12-08）**：surface 迁入 document-surface 类文件，
+  槽符号归 surface；base 新增运行期桥，57 个调用方显式包名。in-package
+  175→174，BUILD-OK（0 warnings）、`make test`、`make smoke` 22/22。
 - **GP1.1 第三十五批（2026-12-08）**：surface 迁入 paint；26 个调用方显式
   包名、global-command-table 运行期解析。in-package 176→175，BUILD-OK
   （0 warnings）、`make test`、`make smoke` 22/22。

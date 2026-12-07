@@ -8,8 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、layout、editor-kill、command-table、editor-commands、location、paint
-> （in-package 213→175））。来源：日终评审的架构结论——
+> …、location、paint、document-surface 类文件（in-package 213→174））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -541,6 +540,20 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 - 正则误伤 `+document-surface-selection-ink+` 常量（加了包前缀），被 reader 抓到
   并修复——后续批量限定需要把 `+` 纳入 lookbehind。
 - `in-package #:eikonal.editor.base` **176 → 175**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第三十六批（2026-12-08，surface 类文件收口）
+
+- `document-surface.lisp`（`document-surface-pane` 类 + 28 个槽 accessor、pane/
+  current-session 助手、refresh 仪表化 special、行号/选区常量）迁入 surface。
+  先**移除 surface 包里对 base 槽名的临时导入**再读类，保证槽符号归 surface；
+  layout 的 `slot-value` 随之使用 surface 槽名。
+- base 系统文件在 surface 包之前加载：`document.lisp` 新增三个运行期桥
+  `%surface-symbol`/`%surface-call`/`%surface-typep`，`document.lisp`、
+  `global-command-table`、`with-current-cursor`、`undo-table` 改用它解析 pane 类型、
+  focus-pane、pane-layout、document 与 current-document-session。
+- 57 个编辑器/chat 文件改为显式包名。
+- `in-package #:eikonal.editor.base` **175 → 174**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
