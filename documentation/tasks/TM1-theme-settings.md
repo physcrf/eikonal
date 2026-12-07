@@ -291,8 +291,10 @@ TM1.2 地基（2026-12-07，已提交）：
   `custom-theme-set-settings` 示例、`describe-appearance`、config.lisp 边界。
 - 新增 `examples/eikonal-default-theme.lisp`：浅色 face + 一组 setting 的参考快照；
   已实际 `load`，`find-theme` 能取到 `eikonal-default`。
-- 未做：`theme.md` 全文重排成三张总表、`config.lisp` 仓库样例清理（用户目录那份
-  不在仓库里）。
+- 补齐（同日）：`theme.md` 顶部改为「face + setting + spec」总表，并链接
+  `examples/eikonal-default-theme.lisp`；config.lisp 的边界写进文档。用户目录
+  `~/.eikonal.d/config.lisp` 本身不在仓库里，无法替用户清理。
+- **TM1.5 完成**（文档/示例部分；仓库不保存用户 config）。
 
 ## 6. 约束与风险
 

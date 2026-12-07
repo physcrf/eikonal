@@ -1,4 +1,4 @@
-# 主题与 face
+# 外观主题：face + setting + spec
 
 > 状态：current；最后核对：2026-12-07（V1：装饰里的 `:face` 已由 `clim-style-context` 解析）。
 > 实现：`code/theme/`（系统 `eikonal.theme`），内置主题在 `code/themes/`；
@@ -7,9 +7,20 @@
 
 ## 0. 一句话
 
-**face 是命名的样式，主题是一组可叠加、可停用的 face/变量设置。** 绘制代码只问
-`theme-face-ink` / `theme-face-text-style`，不写死颜色；换主题不重载包，也不改
-document。
+**外观主题由三层组成：face（命名样式）、setting（布局/组件尺寸与字体）、spec
+（组件段与图标几何）。** 主题文件可以同时给三层赋值；绘制代码只问
+`theme-face-ink` / `theme-face-text-style` / `app-value`，不写死颜色和尺寸；换主题
+不重载包，也不改 document。
+
+| 层 | 载体 | 例子 | 读取点 |
+| :--- | :--- | :--- | :--- |
+| face | `defface` / `custom-theme-set-faces` | `default`、`chat-code`、`formula` | `theme-face-ink` / `theme-face-text-style` |
+| setting | `defsetting` / `custom-theme-set-settings` | `:body-font-size`、`:line-leading`、`:bottom-bar-height` | `app-value-resolved`（`code/appearance/`） |
+| spec | 组件段列表 / 图标几何设置 | `:info-bar-segments`、`:ai-status-segments`、`:status-bar-icon-size` | 底栏/顶栏绘制、聊天卡片 |
+
+仓库参考：`examples/eikonal-default-theme.lisp`（可加载的浅色 face + setting 快照）。
+用户目录 `~/.eikonal.d/themes/` 里的那份仍是真源；`config.lisp` 只放 API key、
+窗口位置这类进程/环境配置。
 
 ## 1. 目标与边界
 

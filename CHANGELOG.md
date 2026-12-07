@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **外观主题三合一文档（2026-12-07，TM1.5 完成）**：`theme.md` 顶部改为
+  face + setting + spec 总表，链接 `examples/eikonal-default-theme.lisp`；
+  config.lisp 只保留 API key/窗口位置边界。用户目录 config 不在仓库内。
 - **状态栏图标几何进设置（2026-12-07，TM1.4 部分）**：底栏/顶栏的图标尺寸、
   边距、间距、分隔符共 8 个设置；绘制按设置读取。`check-appearance-ui` 40/0、
   `make chrome-icons` 26/0、`make test` 382/0、`make smoke` SMOKE-OK。
