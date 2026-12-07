@@ -140,7 +140,7 @@ Counts are O(1) except annotations, which is a list length."
     (or entries
         (let ((result (and (boundp 'eikonal.editor.platform:*last-eval-result*) eikonal.editor.platform:*last-eval-result*)))
           (when result
-            (list (with-noted-errors () (eval-result-plist result))))))))
+            (list (with-noted-errors () (eikonal.editor.platform:eval-result-plist result))))))))
 
 (defun %debug-input-trace (&optional frame &key (limit *debug-report-input-limit*))
   (and frame

@@ -10,7 +10,7 @@
 ;;; `:worker` is for pure Lisp; `:frame` goes through EDITOR-CALL-ON-FRAME.
 ;;; `:child` is reserved for A1 and answers a failed result, not a silent
 ;;; fallback to the live image.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (require :sb-posix)
 

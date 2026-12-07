@@ -16,29 +16,16 @@
                 #:display-message)
   (:import-from #:eikonal.editor.base
                 ;; eval results that the log formats (still owned by base).
-                #:eval-result-source
-                #:eval-result-status
-                #:eval-result-form
-                #:eval-result-printed
-                #:eval-result-output
-                #:eval-result-condition
-                #:eval-result-package
-                #:eval-result-duration
                 #:global-table
                 #:bind-key
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
-                #:eval-form
-                #:eval-string
                 #:buffer-file
                 #:open-path
                 #:execute-command
                 #:refresh-document-panes
                 #:frame-main-surface-pane
-                #:eval-batch
                 #:define-user-command
                 #:read-minibuffer-line
-                #:eval-result-plist
-                #:eval-session-transcript-summary
                 #:show-buffer
                 #:save-buffer-file
                 #:document-surface-pane-of-frame
@@ -51,23 +38,14 @@
                 #:help-find-symbol
                 #:frame-main-surface-pane
                 #:editor-call-command-in-frame
-                #:eval-session-plist
-                #:eval-session-replay
-                #:eval-session-reset
-                #:eval-session-transcript-summary
                 #:platform-debug-report
                 #:platform-eval-child
                 #:platform-inspect
                 #:platform-render-page
                 #:platform-page-root
                 #:platform-runtime-print
-                #:%eval-shorten-text
-                #:%eval-condition-wire
-                #:eval-result-plist
                 ;; Base-owned process state the log reads/writes through the hook.
-                #:*eval-log-hook*
-                #:*eval-approval*
-                #:*eval-session-id*)
+                )
   (:export
    ;; eval-log.lisp
    #:*eval-log-file-name*
@@ -482,5 +460,74 @@
    #:%resolve-file-path
    #:%read-file-allowed-p
    #:%screenshot-path-allowed-p
+   #:*eval-log-hook*
+   #:*eval-approval*
+   #:*eval-session-id*
+   #:*eval-session-history-limit*
+   #:*eval-session-transcript-limit*
+   #:*eval-session-limit*
+   #:%eval-shorten-text
+   #:*eval-sessions*
+   #:*eval-session-lock*
+   #:%eval-session-key
+   #:*eval-session-store-directory-name*
+   #:*eval-session-store-version*
+   #:*eval-session-evict-idle-seconds*
+   #:%eval-session-store-directory
+   #:%eval-session-fnv
+   #:%eval-session-store-name
+   #:%eval-session-file
+   #:%eval-session-snapshot
+   #:%eval-session-write
+   #:%eval-session-entry-readable-p
+   #:%eval-session-corrupt
+   #:%eval-session-restore
+   #:%eval-session-evict-excess
+   #:find-eval-session
+   #:eval-session-package-name
+   #:%eval-session-package
+   #:%eval-session-record
+   #:note-eval-session
+   #:eval-session-eval-string
+   #:eval-session-eval-batch
+   #:eval-session-plist
+   #:eval-session-history-entries
+   #:eval-session-transcript-summary
+   #:eval-session-reset
+   #:eval-error
+   #:incomplete-form
+   #:eval-read-error
+   #:eval-child-not-implemented
+   #:eval-timeout
+   #:eval-cancelled
+   #:eval-child-error
+   #:eval-denied
+   #:eval-frame-error
+   #:%eval-now-ms
+   #:%eval-image
+   #:%eval-printed
+   #:%eval-restarts
+   #:%eval-condition-code
+   #:%eval-condition-plist
+   #:%eval-condition-wire
+   #:%eval-failure
+   #:%eval-success
+   #:%eval-form-now
+   #:*active-worker-evals*
+   #:*active-worker-evals-lock*
+   #:active-worker-eval-count
+   #:cancel-active-worker-evals
+   #:+frame-eval-timeout-cap+
+   #:+eval-mutation-operators+
+   #:%eval-mutation-name
+   #:%eval-note-image-mutation
+   #:eval-form
+   #:eval-string
+   #:%read-batch-form
+   #:%eval-batch-result
+   #:eval-batch
+   #:eval-result-plist
+   #:%eval-session-write-gate-check
+   #:eval-session-replay
 )
 )
