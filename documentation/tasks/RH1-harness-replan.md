@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**in-progress**（2026-12-07；RH1.0 完成；RH1.1 预算/观测/deadline/checkpoint 标记；RH1.2 事件名；RH1.3 context-provider 协议；RH1.4 断网/threat model）。
+> 状态：**in-progress**（2026-12-07；RH1.0 完成；RH1.1 预算/观测/deadline/fork 回滚；RH1.2 事件名 + API 系统；RH1.3 context-provider；RH1.4 断网/threat model）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
@@ -75,7 +75,7 @@
 
 ### 目标（6 个月）
 
-1. 生产行数 **−25%~35%**；system **183 → ≤80**；一个公开 API（`eikonal.harness.api`）。
+1. 生产行数 **−25%~35%**；system **184 → ≤80**；一个公开 API（`eikonal.harness.api`）。
 2. 回合 **100% 有预算**（step / wall-clock / token / cost）；**无无界回合**。
 3. **40 任务评测**有基线；压缩后任务退化可度量。
 4. 已知 exfiltration 场景全部阻断或需显式批准；threat-model 文档在。
@@ -117,7 +117,7 @@
 
 **判据**
 
-- `docs/usage.tsv` 覆盖全部 183 system；每项有消费者或「删」的结论。
+- `docs/usage.tsv` 覆盖全部 184 system；每项有消费者或「删」的结论。
 - 10 个任务可录制/回放；`eval/baseline.sexp` 有数字。
 - 删除后全量套件仍绿（或按删除项同步裁测试）；不碰 GUI/CLI 的公开行为。
 
@@ -277,8 +277,8 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   记录/回放约定（runner 未实现）。
 - `eikonal.harness/README.md`、`docs/README.md` 加规划入口。
 - tag `port-freeze-2026-12`（harness 提交 `8feb5dd`）。
-- `usage.tsv`（同日）：`tools/usage-report.py` 从 ASDF 闭包生成 **183** 个源系统
-  （gui+cli 14 / gui 7 / cli 93 / none 68；新增 context-provider 后 **183**），`--check` 防过期。
+- `usage.tsv`（同日）：`tools/usage-report.py` 从 ASDF 闭包生成 **184** 个源系统
+  （gui+cli 14 / gui 7 / cli 93 / none 70；新增 context-provider/API 后 **184**），`--check` 防过期。
 - 评测骨架已落地（`eval/README.md` 10 条任务 + `eval/tasks.sexp`）；runner/基线数字
   属于评测执行，不是 RH1.0 的冻结交付。
 - **RH1.0 完成**：重规划文档、usage.tsv、eval 骨架、README 平台/非目标/验证入口、
@@ -341,6 +341,12 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 
 
 （窗口完成后填：改了哪些文件、跑过哪些命令、数字与遗留。）
+
+### RH1.2 API 系统（2026-12-07，harness `79f581c`）
+
+- 新系统 `eikonal.harness.api`：`open-session` / `run-turn` / `register-tool` /
+  `on-event` / `approve` / `checkpoint` / `define-context-provider` 七个入口，
+  当前委托给各自 owner；API 测试 **16 checks**。GUI 迁移/system 合并待做。
 
 ### RH1.2 首片：事件名只允许 symbol（2026-12-07，harness `73d0f25`）
 
