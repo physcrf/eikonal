@@ -1,7 +1,7 @@
 # KN1 · 按键表收敛：一个规范事件、一张名字表、一个描述函数（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；K0/K1 已落地，K2–K4 为 design）。
-> 下一步 K2（归一 + 解码表）。
+> 状态：**in-progress**（2026-12-07 登记；K0/K1/K2 已落地，K3/K4 为 design）。
+> 下一步 K3（匹配改单遍）。
 > 来源：作者 2026-12-07「为什么没有显示成 `C-@` 没有绑定，而是 `C-2`？很多和 shift 键
 > 相关的按键都有这个问题」→ 追问「按键表设计再仔细思考一下，能否尽量统一，可参考
 > emacs 的设计」。
@@ -185,6 +185,18 @@ M-x 候选、未绑定消息对同一手势输出**逐字相同**。
 
 ## 5. 结果
 
+K2（2026-12-07，已提交，`eikonal.clim`）：
+
+- 新增 `+key-decode-table+` 与 `canonical-key`（`eikonal.clim` 导出）：
+  `:kp-enter` → `#\Return`；`:backtab` / `:iso-left-tab` → `#\Tab` + `:shift`；
+  `:linefeed` → `#\Newline`。未知键原样返回。
+- **描述侧不应用解码**：Emacs 仍把数字键盘回车显示成 `C-<kp-enter>`；K1 的事件
+  归一已经满足 K2 的四条验收（`C-S-2` 事件 → `C-@`、`S-TAB`、`C-<kp-enter>`、
+  `M->`）。解码表留给 K3 的匹配单遍使用。
+- `eikonal.clim/tests/keyboard.lisp` 加 3 条 `canonical-key` 检查；
+  `asdf:test-system "eikonal.clim"` **2178 检查 0 失败**（2139→2178）。
+- 跑过：`check-gesture-names` 仍 17/0；`make test` 382/0；BUILD-OK。
+
 K0（2026-12-07，未提交）：
 
 - 改动：`esclados/utilities/gesture-name.lisp`（`S-` 前缀、序 `C-M-S-s-H`、
@@ -218,4 +230,4 @@ K1（2026-12-07，已提交，跨两仓）：
 - 跑过（补）：`eikonal.clim/test` 2172 检查 0 失败（K0 后 2139，新增 33 条）。
 - 未跑：真窗口按键（无活动 frame）。
 - 遗留：`help-gesture-parts` 仍被 help-describe/命令读取路径使用（读键逻辑，K4
-  才收）；K2 的解码表（`:kp-enter → #\Return`、`:backtab → (S . :tab)`）尚未接。
+  才收）；K2 的解码表已落在 `eikonal.clim`，等 K3 接到匹配路径。

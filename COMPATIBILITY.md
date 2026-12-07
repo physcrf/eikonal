@@ -19,7 +19,7 @@
 | 目录 | 系统前缀 | 角色 | pin（dev/deps.sexp） |
 | --- | --- | --- | --- |
 | `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `v1.0.0` |
-| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `3d078ee` |
+| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `3b58596` |
 | `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `60b56e1` |
 
 工具链也记在同一份文件：SBCL `2.6.0.debian`、SDL2 `2.32.10`、quicklisp dist

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **canonical-key 解码表（2026-12-07，KN1 K2 完成）**：`eikonal.clim` 新增
+  `+key-decode-table+` 与 `canonical-key`（`:kp-enter → #\Return`、
+  `:backtab → #\Tab + :shift`、`:linefeed → #\Newline`），未知键原样返回；
+  描述侧仍按物理键名显示（`C-<kp-enter>`）。clim 测试 2178/0；eikonal 的
+  `check-gesture-names` 17/0、`make test` 382/0。
 - **移动单位全面改用 path position（2026-12-07，CM1.5 完成）**：
   `%DOCUMENT-SURFACE-MOVE-LEFT/RIGHT` 接 path position 返回 path position，
   刚平 helper 只留作顶层/派生视图；Delete 新增

@@ -60,6 +60,13 @@ def deps_field(field, checkout=None):
     return run(args, ROOT)
 
 
+def is_ancestor(path, ancestor, head):
+    result = subprocess.run(["git", "-C", str(path), "merge-base", "--is-ancestor",
+                             ancestor, head], capture_output=True, text=True,
+                            check=False)
+    return result.returncode == 0
+
+
 def pinned_commit(name):
     return deps_field("commit", name) or None
 
@@ -114,8 +121,15 @@ def main() -> int:
         pin_commit = pin
         if pin and not re.fullmatch(r"[0-9a-f]{7,40}", pin):
             pin_commit = git(path, "rev-parse", f"{pin}^{{commit}}") or pin
-        pin_status = "PIN-OK" if pin_commit and head.startswith(pin_commit) else (
-            "PIN-MISSING" if not pin else "PIN-MISMATCH")
+        if not pin:
+            pin_status = "PIN-MISSING"
+        elif head.startswith(pin_commit):
+            pin_status = "PIN-OK"
+        elif (not re.fullmatch(r"[0-9a-f]{7,40}", pin)
+              and is_ancestor(path, pin_commit, head)):
+            pin_status = "PIN-AHEAD"
+        else:
+            pin_status = "PIN-MISMATCH"
         rows.append({
             "checkout": name,
             "pin": pin or "-",
