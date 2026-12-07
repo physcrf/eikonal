@@ -351,7 +351,8 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - 新系统 `eikonal.harness.native.context-provider`：
   `define-context-provider`（name/priority/max-tokens/collect）+
   `context-sections`（优先级排序、provider 上限、总预算只能整节省略）。
-- 测试 **8 checks**；伞表/usage（**183** 系统）/coverage/doc-drift 绿。
+- `context-prompt` 把 section 渲染成 `## name` 片段（harness `1eb5cd5`）。
+- 测试 **10 checks**；伞表/usage（**183** 系统）/coverage/doc-drift 绿。
 - 未做：编辑器 provider、prompt-section registry、压缩保真评测。
 
 - 威胁模型（harness `67c4b73`）：新增 `docs/threat-model.md`，列资产、
