@@ -396,7 +396,9 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   动作空间/沙箱/审批/宿主四条边界、exfil 场景、6 条红队用例与非目标。
 - 红队探针（harness `48afd91`）：`tools/red-team-sandbox.sh` 用 `--unshare-net`
   尝试解析公网；本机无法建 namespace，结果 **SKIP**（argv 单测已钉）。
-- 未做：approval 策略、可执行的真 bwrap 红队。
+- 审批策略文档（harness `e695599`）：`docs/approval-policy.md` 列预设、策略词汇、
+  API approve、asked/decided 审计对与已知缺口。
+- 未做：可执行的真 bwrap 红队。
 
 ## 9. 阻塞
 
