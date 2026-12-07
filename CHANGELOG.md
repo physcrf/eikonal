@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.1 预算首片（2026-12-07）**：harness `run-turn :max-steps` +
+  `*turn-max-steps*`；耗尽写 `turn/end :kind :budget`，默认不设限；turn 测试
+  33 checks。wall/token/cost、deadline、checkpoint 待做。
 - **验收证据页（2026-12-07）**：新增 `documentation/verification-2026-12-07.md`，
   记录已完成线与本轮全量复跑（382/0、SMOKE-OK、0/19、40/0、12/0、2/0、3/0、
   pdf 3/3）。RH1.1–RH1.4 仍未完成。

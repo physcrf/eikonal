@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**in-progress**（2026-12-07；**RH1.0 完成**；RH1.1–RH1.4 待做）。
+> 状态：**in-progress**（2026-12-07；RH1.0 完成；RH1.1 预算首片，其余待做）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
@@ -283,6 +283,13 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   属于评测执行，不是 RH1.0 的冻结交付。
 - **RH1.0 完成**：重规划文档、usage.tsv、eval 骨架、README 平台/非目标/验证入口、
   docs/README 规划入口、`port-freeze-2026-12` tag（harness `e97883a`）。
+
+### RH1.1 首片（2026-12-07，harness `b965bd6`）
+
+- `run-turn` 增加 `:max-steps`，绑定 `*turn-max-steps*`；agent loop 在开下一步前
+  检查，耗尽写 `turn/end :kind :budget :budget :max-steps :limit`。默认 NIL 不设限。
+- turn 测试 **33 checks** 通过（含导出/默认 NIL）。
+- 未做：wall/token/cost 预算、统一 deadline、checkpoint/rollback、混沌套件。
 - harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
 
 
