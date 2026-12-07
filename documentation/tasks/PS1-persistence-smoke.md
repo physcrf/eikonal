@@ -1,8 +1,7 @@
 # PS1 · 持久化与冒烟探针：最该保护的两层现在没有默认证据（design）
 
-> 状态：**in-progress**（2026-12-08：PS1.0 chat store 24/24 进 `make test`；
-> PS1.1 autosave headless 探针 9/0；PS1.2 smoke 已从 5 条扩到 15 条（15/0），
-> 目标 20+）。来源：日终评审——
+> 状态：**completed**（2026-12-08：PS1.0 chat store 24/24、PS1.1 autosave
+> 9/0、PS1.2 smoke 22/22）。来源：日终评审——
 > 30 天 44 个持久化/保存类提交、166 个 GUI 修复提交，而 `make test` 对
 > `code/chat` 与 `code/gui` 的默认覆盖为 0；`make smoke` 只有 5 条。
 > 相关：[../no-gates.md](../no-gates.md)、[../../dev/smoke.lisp](../../dev/smoke.lisp)、
@@ -99,7 +98,18 @@ PS1.0 独立；PS1.1 与 RF1.1 同窗更省（都在快照/图路径）；PS1.2 
 但 `.eikon` 页面之后 `open-path` 把 `BUFFERS` 路由到 document frame、够不到主
 frame；这需要 files-open 的 tree-frame 处理，留到下一遍。
 
-### 未做（PS1.2 剩余，目标 ≥20）
+### PS1.2 第二遍（2026-12-08，22/22，收口）
 
-聊天面板带会话打开、聊天里上下移动光标、代码块渲染、主题切换、只读页面头、
-分窗后的撤销归属，以及上面那条第二个文本文件/save-as 流程。
+在 15 条之上补：
+
+- 第二个纯文本文件：打开、mode、save-as 到新路径、编辑后撤销复原。之前失败的原因
+  是 `.eikon` 页面先把 `BUFFERS` 路由到了 document frame；把这段放在页面之前就
+  走主 editor frame；
+- 随树主题：`eikonal-light` 加载 → 启用（`theme-enabled-p` 真）→ 停用（假）。
+
+`make smoke`（offscreen，无模型）：**冒烟检查数 = 22，失败数 = 0**。每条失败都打
+自己的名字（`@@@ 失败 <名字>`），人为破坏一条能直接定位。
+
+**PS1.2 与 PS1 至此完成**（PS1.0/1.1/1.2 全部落地）。未纳入本轮的：聊天面板带会话
+打开、聊天里上下移动光标、代码块渲染、分窗撤销归属——它们需要聊天后端或更多 GUI
+状态，留作后续探针，不阻塞本条验收。
