@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **文档插入延迟基线（2026-12-07，V4 部分）**：`check-document-edit-latency`
+  在 10 万节点文档上批量插入 100 次，平均 0.36ms/次（`%splice-node-vector`
+  复制整条向量）。只是基线。
 - **AI 段函数多值返回，TM1.4/TM1 完成（2026-12-07）**：`ai-status-segment-value`
   泛型按 key 返回 `(values TEXT INK WIDTH-HINT)`，左右组由它建 piece；
   图标几何/段列表设置已接。`check-appearance-ui` 40/0、`make chrome-icons` 26/0、

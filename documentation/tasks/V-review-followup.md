@@ -302,8 +302,10 @@ isearch、font-lock、eval 都用 `(:face :isearch)` / `(:face :lisp-comment)` �
 - 基准（同日，已提交）：`dev/probes/check-typeset-latency.lisp` 用新文档每次重排，
   固定度量下当前数字：500 行 p50 4ms/p95 11ms；2000 行 16/22ms；4000 行 35/63ms。
   这是**当前基线**，没有改布局遍历，也没有 before/after 对照。
-- 未做：布局遍历 vector/迭代器、`%splice-node-vector` 基准、`make metrics`
-  before/after 数字。
+- 编辑基准（同日）：`dev/probes/check-document-edit-latency.lisp` 在 10 万节点
+  文档上批量插入 100 次（每次 `%splice-node-vector` 复制整条向量）：平均
+  **0.36ms/次**（第二轮，缓存热度稳定后）。只是当前基线。
+- 未做：布局遍历 vector/迭代器、`make metrics` before/after 数字。
 
 ## 5. 顺序、依赖与并发
 
