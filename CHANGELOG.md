@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1 计数更新（2026-12-07）**：新增 context-provider 后 usage 183 系统
+  （none 69）；RH1/verification 文档同步计数。
 - **RH1.1 fork 回滚（2026-12-07）**：`rollback-to-checkpoint` 在 checkpoint seq
   fork 子会话（源日志不动），turn 测试 68 checks。原地撤回待做。
 - **RH1.1 100 回合 fuzz（2026-12-07）**：100 个 text-only 回合都恰好收口一次、

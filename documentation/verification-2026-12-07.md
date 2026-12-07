@@ -13,7 +13,7 @@
 | TM1 外观设置 | `check-appearance-ui` 40/0；`make chrome-icons` 26/0 |
 | DO1 文档卡片 | `check-card-box` 10/0；`check-choice-card` 12/0；`check-table-grid` 3/0；`visual-belt` 0/19；eikonal.pdf test 3/3 |
 | V 评审线 | V0–V5：`check-annotation-cache` 2/0；`check-ime-preedit` 3/0；`make test` 382/0 |
-| RH1.0 | harness `check-doc-drift` OK；`usage-report --check` 182 系统；tag `port-freeze-2026-12` |
+| RH1.0 | harness `check-doc-drift` OK；`usage-report --check` 183 系统；tag `port-freeze-2026-12` |
 
 ## 本轮全量复跑（2026-12-07）
 
