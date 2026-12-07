@@ -214,6 +214,9 @@ large-edit-latency:
 		--load dev/bench/eikon-large-edit-latency.lisp
 
 # G7/E3：API 分层/导出的唯一数字出口（不是门禁）。
+api-only:
+	./dev/probes/check-api-only.py
+
 api-counts:
 	sbcl --non-interactive --disable-debugger --load dev/tools/dump-api-counts.lisp
 	python3 tools/check-doc-links.py
