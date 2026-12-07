@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 第六个 system 合并（2026-12-07）**：image-offload 并入
+  compaction-basic，系统 179→178；basic 测试 247+61+192；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第五个 system 合并（2026-12-07）**：pruner 并入 compaction-basic，
   系统 180→179；basic 测试 247+61；BUILD-OK/382/0/SMOKE-OK。
 - **RH1 第四次合并后全量（2026-12-07）**：harness selected=160 passed=160。
