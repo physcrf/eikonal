@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.1 收口（2026-12-08）**：补上审批 `:unavailable` 重问（策略 `:retry`，
+  `asking` fixture 第一次 unavailable、第二次允许）与失败回合闭合（`turn/end`
+  最后落行、step 配平、无伪造 tool/call）。记录两处与原文的偏离：不引入
+  `rollback-turn`（append-only session 以闭合失败回合为回滚边界）、SLYNK
+  transcript 不作自动化证据。harness 全量 118/118。
 - **RH2.1 端到端场景（2026-12-08）**：`agent-loop/tests/recovery-turn.lisp`
   用真实 agent + 脚本化 adapter + 注册工具跑 `run-turn`：transient 错误被
   `:retry-transient` 重试一次后回合完成；`fail-fast` 保持 canonical 失败结果。

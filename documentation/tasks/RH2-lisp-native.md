@@ -203,13 +203,27 @@
   ①`:retry-transient` 下一次 transient 工具错误重试后成功（body 跑 2 次、只有
   1 个 tool/call、结果非错误、回合 `:completed`）；②`fail-fast` 保持 canonical
   failure（body 跑 1 次、结果 `:is-error`）。
-- **未做**：审批 `:unavailable` 的用户转问（需要 approval channel fixture），
-  崩溃后 rollback 场景。
+- **端到端场景 3/3（2026-12-08）**：
+  ③审批 `:unavailable` 由策略答 `:retry` 重新问一次（`asking` fixture：第一次
+  unavailable、第二次允许），工具继续执行；默认策略不重复打扰 `:rejected`。
+  ④模型调用中途失败的回合仍然闭合：`turn/end` 是最后一个事件、`step/start` 与
+  `step/end` 配平、没有伪造 tool/call —— append-only session 没有「半个回合」可
+  回滚，`turn/checkpoint` + 闭合的 `turn/end` 就是回滚边界。
 
 **验收**：
 
 - 三档策略：`:fail-fast`（默认行为不变）、`:retry-transient`（transport/timeout
   最多 2 次）、`:interactive`（dev 进 debugger）。
+
+**收口判断（2026-12-08）**：RH2.1 的产品行为部分完成并有用例覆盖；两处与原文
+不同，记录在此：
+
+- 没有单独的 `rollback-turn` restart。session 是 append-only，一个失败回合的
+  正确终态是「闭合的失败回合」（`turn/checkpoint` → `turn/end`），不是删事件；
+  再引入一个回滚 restart 只会和重放/持久化打架。
+- SLYNK attach 的 transcript 没有作为自动化证据；`:interactive` 策略的
+  `invoke-debugger` 路径由 `default-recovery-policy` + 单元测试覆盖，人工 attach
+  的 transcript 是运维文档，不是测试。
 - 3 条端到端用例：transient 工具错误重试一次成功；approval `:unavailable` 时策略
   转问用户；崩溃后 rollback/restart 不留半个回合。
 - SLYNK attach 后 `(retry-tool-call)` / `(continue-tool-call value)` /
