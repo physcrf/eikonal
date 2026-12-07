@@ -47,6 +47,8 @@
                 #:inline-object-delete
                 #:inline-object-insert-character
                 #:inline-object-newline
+                #:document-surface-object-box-at-pixel
+                #:document-surface-pane-of-frame
                 #:document-surface-scroll-limit)
   (:export
    ;; document-surface-object-input.lisp
@@ -96,5 +98,18 @@
    #:document-surface-goto-position
    #:%document-surface-page-target
    #:document-surface-page
+   #:presentation-accept-candidate-segments
+   #:presentation-accept-candidate-handles
+   #:presentation-accept-content-y
+   #:presentation-accept-object-click
+   #:presentation-candidate-ink
+   #:%accept-redraw-prompt
+   #:%parse-internal-path-string
+   #:%accept-object-internal-handle
+   #:%accept-handle-for-path
+   #:%accept-resolve-typed
+   #:accept-presentation
+   #:presentation-accept-target-pane
+   #:read-presentation-argument
 )
 )

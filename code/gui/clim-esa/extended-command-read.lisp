@@ -386,7 +386,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
 硬塞给期待节点的命令。接受路径不可用（没有编辑区窗格、headless frame）时仍回落到
 原来的文本读法，所以审计/脚本行为不变。"
   (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
-         (target-pane (and frame (presentation-accept-target-pane frame)))
+         (target-pane (and frame (eikonal.editor.surface:presentation-accept-target-pane frame)))
          (target-document (and target-pane
                                (let ((session (document-surface-session target-pane)))
                                  (and session (base:session-document session)))))
@@ -402,7 +402,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
                                (and default (princ-to-string default)))))
           (multiple-value-bind (accepted cancelled-p available-p)
               (if frame
-                  (read-presentation-argument
+                  (eikonal.editor.surface:read-presentation-argument
                    frame type
                    (format nil "~a~@[（默认 ~a）~]"
                            (string-capitalize (string name))

@@ -12,7 +12,7 @@
 ;;; The pending state is global because this process has one frame.  It is
 ;;; cleared in an unwind-protect, so a command error cannot leave a pane stuck
 ;;; waiting for an object.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Candidate segments (recorded by the last full frame)
