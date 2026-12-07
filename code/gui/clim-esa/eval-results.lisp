@@ -1,5 +1,5 @@
 ;;; EVAL-RESULTS --- *Lisp* result buffer, formatting and last-error views.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defun eval-result-summary (result)
   "One line for a human-facing pane; agent tools use EVAL-RESULT-PLIST."

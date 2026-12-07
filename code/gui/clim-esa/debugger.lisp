@@ -43,7 +43,7 @@
             (when restarts
               (format out "  注：栈已展开，这些 restart 不能再调用；R 重跑整个 form。~%")))
           (format out "backtrace:~%~a~%"
-                  (eval-backtrace-text (getf plist :backtrace)))
+                  (eikonal.editor.platform:eval-backtrace-text (getf plist :backtrace)))
           (format out "~%M-x lisp-debugger-retry 重跑，M-x lisp-debugger-quit 收起。~%")))))
 
 (defun show-debugger (result)
@@ -89,12 +89,12 @@ NIL when RESULT has no form to re-run."
       ((null new)
        (display-message "没有可重跑的 form。"))
       (t
-       (present-eval-result (eval-result-form result) new)
+       (eikonal.editor.platform:present-eval-result (eval-result-form result) new)
        (if (debugger-failed-p new)
            (progn (show-debugger new)
                   (display-message "仍然失败：~a"
-                                        (eval-result-summary new)))
-           (display-message "~a" (eval-result-summary new)))))
+                                        (eikonal.editor.platform:eval-result-summary new)))
+           (display-message "~a" (eikonal.editor.platform:eval-result-summary new)))))
     new))
 
 ;;; ---------------------------------------------------------------------------
@@ -144,8 +144,8 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
                    :agent-callable :no)
     ()
   "Show the last failed eval in *Debugger* (post-mortem)."
-  (if (debugger-failed-p *last-eval-result*)
-      (show-debugger *last-eval-result*)
+  (if (debugger-failed-p eikonal.editor.platform:*last-eval-result*)
+      (show-debugger eikonal.editor.platform:*last-eval-result*)
       (display-message "上次求值没有错误。")))
 
 (eikonal.editor.base:define-user-command
@@ -157,7 +157,7 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
                          :agent-callable :no)
     ()
   "Re-evaluate the form from the last failed eval (R in *Debugger*)."
-  (debugger-retry *last-eval-result*))
+  (debugger-retry eikonal.editor.platform:*last-eval-result*))
 
 (eikonal.editor.base:define-user-command
     (lisp-debugger-quit :name "Quit debugger window"

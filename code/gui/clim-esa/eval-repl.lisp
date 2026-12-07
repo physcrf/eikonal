@@ -156,12 +156,12 @@
                                           :thread :worker
                                           :read-eval t
                                           :package package))
-                     (summary (eval-result-summary result))
+                     (summary (eikonal.editor.platform:eval-result-summary result))
                      (new-text (lisp-repl-result-text
                                 text summary
                                 (let ((package (base:buffer-package buffer)))
                                   (and package (package-name package))))))
-                (setf *last-eval-result* result)
+                (setf eikonal.editor.platform:*last-eval-result* result)
                 (push input *lisp-repl-history*)
                 (when (> (length *lisp-repl-history*) 50)
                   (setf *lisp-repl-history*
@@ -273,7 +273,7 @@
                                collect (cons index form))))
           (if (null matches)
               (display-message "没有匹配的历史。")
-              (present-eval-text
+              (eikonal.editor.platform:present-eval-text
                (with-output-to-string (out)
                  (format out "~&--- history matching ~s ---~%" needle)
                  (dolist (match matches)
@@ -304,7 +304,7 @@
                          :agent-callable :no)
     ()
   "Show REPL history count and any corrupt-file recovery path (M-x)."
-  (present-eval-text
+  (eikonal.editor.platform:present-eval-text
    (format nil "~&--- REPL history status ---~%count: ~d~%path: ~a~%recovered: ~a~%"
            (length *lisp-repl-history*)
            (namestring (%lisp-repl-history-path))
@@ -321,7 +321,7 @@
   "List the recent LISP-REPL forms in *Lisp* (M-x)."
   (if (null *lisp-repl-history*)
       (display-message "REPL 历史为空。")
-      (present-eval-text
+      (eikonal.editor.platform:present-eval-text
        (with-output-to-string (out)
          (format out "~&--- REPL history (newest first) ---~%")
          (loop for form in *lisp-repl-history*
@@ -398,8 +398,8 @@
                                          :package package)))
                 (when buffer
                   (eikonal.lisp-mode:refresh-buffer-package buffer))
-                (present-eval-result form result)
-                (display-message "~a" (eval-result-summary result))))))))
+                (eikonal.editor.platform:present-eval-result form result)
+                (display-message "~a" (eikonal.editor.platform:eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-repl-last :name "Lisp REPL last form"
@@ -423,8 +423,8 @@
                                    :package package)))
           (when buffer
             (eikonal.lisp-mode:refresh-buffer-package buffer))
-          (present-eval-result form result)
-          (display-message "~a" (eval-result-summary result))))))
+          (eikonal.editor.platform:present-eval-result form result)
+          (display-message "~a" (eikonal.editor.platform:eval-result-summary result))))))
 
 
 (eikonal.editor.base:define-user-command
@@ -478,8 +478,8 @@
                     (save-lisp-repl-history)
                     (when buffer
                       (eikonal.lisp-mode:refresh-buffer-package buffer))
-                    (present-eval-result text result)
-                    (display-message "~a" (eval-result-summary result))
+                    (eikonal.editor.platform:present-eval-result text result)
+                    (display-message "~a" (eikonal.editor.platform:eval-result-summary result))
                     (return))))))))))
 
 

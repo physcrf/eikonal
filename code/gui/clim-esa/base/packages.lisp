@@ -429,6 +429,9 @@
    #:eval-result-package
    #:platform-runtime-print
    #:%eval-shorten-text
+   #:%eval-condition-wire
+   #:split-window-in-frame
+   #:show-buffer
    #:*eval-session-id*
    #:*eval-approval*
    #:*eval-log-hook*

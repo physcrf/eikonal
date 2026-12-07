@@ -99,13 +99,13 @@
                     (setf *last-eval-buffer* buffer
                           *last-eval-form-positions* positions)
                     (eikonal.lisp-mode:refresh-buffer-package buffer)
-                    (present-eval-result "<buffer>" result)
-                    (display-message "~a" (eval-result-summary result)))))
+                    (eikonal.editor.platform:present-eval-result "<buffer>" result)
+                    (display-message "~a" (eikonal.editor.platform:eval-result-summary result)))))
           (error (condition)
             (let ((result (%eval-failure condition :source :command)))
               (setf *last-eval-buffer* buffer)
-              (present-eval-result "<buffer>" result)
-              (display-message "~a" (eval-result-summary result))))))))
+              (eikonal.editor.platform:present-eval-result "<buffer>" result)
+              (display-message "~a" (eikonal.editor.platform:eval-result-summary result))))))))
 
 (defun %offset-line-column (buffer offset)
   (let* ((text (doc:document-plain-text buffer))
@@ -152,7 +152,7 @@
                         :agent-callable :no)
     ()
   "List failed forms from the last LISP-EVAL-BUFFER batch (M-x)."
-  (let* ((result *last-eval-result*)
+  (let* ((result eikonal.editor.platform:*last-eval-result*)
          (plist (and result (eval-result-plist result)))
          (batch (and plist (getf plist :batch)))
          (failed (loop for entry in batch
@@ -161,7 +161,7 @@
                          collect (cons i entry))))
     (if (null failed)
         (display-message "上次 batch 没有失败。")
-        (present-eval-text
+        (eikonal.editor.platform:present-eval-text
          (with-output-to-string (out)
            (format out "~&--- failed forms ---~%")
            (dolist (entry failed)
@@ -183,7 +183,7 @@
                             :agent-callable :no)
     ()
   "Cycle through failed forms of the last LISP-EVAL-BUFFER batch (M-x)."
-  (let* ((result *last-eval-result*)
+  (let* ((result eikonal.editor.platform:*last-eval-result*)
          (plist (and result (eval-result-plist result)))
          (batch (and plist (getf plist :batch)))
          (positions *last-eval-form-positions*)
@@ -216,7 +216,7 @@
                              :agent-callable :no)
     ()
   "Jump to the first failed form of the last LISP-EVAL-BUFFER batch (M-x)."
-  (let* ((result *last-eval-result*)
+  (let* ((result eikonal.editor.platform:*last-eval-result*)
          (plist (and result (eval-result-plist result)))
          (batch (and plist (getf plist :batch)))
          (positions *last-eval-form-positions*)
@@ -275,7 +275,7 @@
                           :agent-callable :no)
     ()
   "Jump to the position of the last EVAL-READ-ERROR (M-x)."
-  (let* ((result *last-eval-result*)
+  (let* ((result eikonal.editor.platform:*last-eval-result*)
          (plist (and result (eval-result-plist result)))
          (condition (and plist (getf plist :condition)))
          (position (and condition (getf condition :position))))

@@ -32,8 +32,8 @@
                                            :read-eval t
                                            :package (base:buffer-package buffer))))
                  (eikonal.lisp-mode:refresh-buffer-package buffer)
-                 (present-eval-result form result)
-                 (display-message "~a" (eval-result-summary result))))
+                 (eikonal.editor.platform:present-eval-result form result)
+                 (display-message "~a" (eikonal.editor.platform:eval-result-summary result))))
              (display-message "取消加载。"))))
       (t
         (let* ((form (format nil "(load ~s)" (namestring path)))
@@ -44,8 +44,8 @@
                                     :read-eval t
                                     :package (base:buffer-package buffer))))
           (eikonal.lisp-mode:refresh-buffer-package buffer)
-          (present-eval-result form result)
-          (display-message "~a" (eval-result-summary result)))))))
+          (eikonal.editor.platform:present-eval-result form result)
+          (display-message "~a" (eikonal.editor.platform:eval-result-summary result)))))))
 
 (eikonal.editor.base:define-user-command
     (eval-region :name "Evaluate region"
@@ -78,8 +78,8 @@
                                        :read-eval t
                                        :package (base:buffer-package buffer))))
               (eikonal.lisp-mode:refresh-buffer-package buffer)
-              (present-eval-result text result)
-              (display-message "~a" (eval-result-summary result))))))))
+              (eikonal.editor.platform:present-eval-result text result)
+              (display-message "~a" (eikonal.editor.platform:eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
     (lisp-compile-defun :name "Compile defun"
@@ -113,8 +113,8 @@
                                    (multiple-value-list (eval form))))
                        (result (%eval-success form values "" :command start)))
                   (eikonal.lisp-mode:refresh-buffer-package buffer)
-                  (present-eval-result (subseq text begin end) result)
-                  (display-message "~a" (eval-result-summary result)))))
+                  (eikonal.editor.platform:present-eval-result (subseq text begin end) result)
+                  (display-message "~a" (eikonal.editor.platform:eval-result-summary result)))))
           (error (condition)
             (let ((result (%eval-failure condition
                                          :form nil :source :command
@@ -128,8 +128,8 @@
                     (setf *last-eval-buffer* buffer
                           *last-eval-form-positions* (list (cons begin end)))
                     (%decorate-eval-form buffer begin end))))
-              (present-eval-result "<compile>" result)
-              (display-message "~a" (eval-result-summary result))))))))
+              (eikonal.editor.platform:present-eval-result "<compile>" result)
+              (display-message "~a" (eikonal.editor.platform:eval-result-summary result))))))))
 
 (eikonal.editor.base:define-user-command
     (eval-defun :name "Evaluate defun"
@@ -156,8 +156,8 @@
                                            :read-eval t
                                            :package (base:buffer-package buffer))))
                   (eikonal.lisp-mode:refresh-buffer-package buffer)
-                  (present-eval-result (subseq text start end) result)
-                  (display-message "~a" (eval-result-summary result)))))
+                  (eikonal.editor.platform:present-eval-result (subseq text start end) result)
+                  (display-message "~a" (eikonal.editor.platform:eval-result-summary result)))))
           (error (condition)
             (display-message "eval-defun：~a" condition))))))
 
@@ -187,8 +187,8 @@
                                              :read-eval t
                                              :package (base:buffer-package buffer))))
                     (eikonal.lisp-mode:refresh-buffer-package buffer)
-                    (present-eval-result form result)
-                    (display-message "~a" (eval-result-summary result))))))
+                    (eikonal.editor.platform:present-eval-result form result)
+                    (display-message "~a" (eikonal.editor.platform:eval-result-summary result))))))
           (error (condition)
             (display-message "eval-last-sexp：~a" condition))))))
 
@@ -221,8 +221,8 @@
                                     :package package)))
            (when buffer
              (eikonal.lisp-mode:refresh-buffer-package buffer))
-           (present-eval-result line result)
-           (display-message "~a" (eval-result-summary result))))))))
+           (eikonal.editor.platform:present-eval-result line result)
+           (display-message "~a" (eikonal.editor.platform:eval-result-summary result))))))))
 
 
 (eikonal.editor.base:define-user-command

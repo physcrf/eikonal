@@ -12,6 +12,8 @@
   (:local-nicknames (#:base #:eikonal.base)
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
+  (:import-from #:eikonal.esclados.minibuffer
+                #:display-message)
   (:import-from #:eikonal.editor.base
                 ;; eval results that the log formats (still owned by base).
                 #:eval-result-source
@@ -22,8 +24,12 @@
                 #:eval-result-condition
                 #:eval-result-package
                 #:eval-result-duration
+                #:global-table
+                #:bind-key
                 #:platform-runtime-print
                 #:%eval-shorten-text
+                #:%eval-condition-wire
+                #:eval-result-plist
                 ;; Base-owned process state the log reads/writes through the hook.
                 #:*eval-log-hook*
                 #:*eval-approval*
@@ -48,4 +54,14 @@
    #:debugger-choice
    #:%eval-backtrace-frames
    #:%eval-live-restarts
-   #:%eval-ask-debugger))
+   #:%eval-ask-debugger
+   ;; eval-results.lisp
+   #:eval-result-summary
+   #:*eval-result-history*
+   #:*eval-result-pane*
+   #:*eval-result-buffer*
+   #:*last-eval-result*
+   #:present-eval-text
+   #:present-eval-result
+   #:eval-backtrace-text
+   #:format-eval-result))

@@ -138,7 +138,7 @@ Counts are O(1) except annotations, which is a list length."
   (let ((entries (and (fboundp 'eikonal.editor.platform:eval-log-entries)
                       (with-noted-errors () (eikonal.editor.platform:eval-log-entries :limit limit)))))
     (or entries
-        (let ((result (and (boundp '*last-eval-result*) *last-eval-result*)))
+        (let ((result (and (boundp 'eikonal.editor.platform:*last-eval-result*) eikonal.editor.platform:*last-eval-result*)))
           (when result
             (list (with-noted-errors () (eval-result-plist result))))))))
 
