@@ -4,7 +4,7 @@
 > 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 三批：
 > platform 包已建，eval-log / eval-backtrace / eval-results / eval-socket-server
 > / eval-socket / platform-command / platform-self / platform 查询面 /
-> platform-write 已迁入（in-package 213→204））。来源：日终评审的架构结论——
+> platform-write / platform-runtime 已迁入（in-package 213→203））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -188,6 +188,19 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   platform 导入（`platform-runtime` 的 callers/macroexpand/class/system 仍在 base）。
 - 过程中修了两次括号/导入结构错误（export 列表提前闭合、API 两处同名导入）。
 - `in-package #:eikonal.editor.base` **205 → 204**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第十批（2026-12-08）
+
+- `platform-runtime.lisp`（命令/模式/缓冲区/选区/节点查询出口、
+  `platform-runtime-print/truncate`、project query）迁入 platform，导出 29 个
+  定义；需要 base 的三个助手（`document-surface-pane-of-frame`、
+  `document-surface-session`、`help-find-symbol`），由 platform 导入。
+- eval / platform-write / eval-agent / debug-report / project-command 的调用点改为
+  显式包名；editor API 的 7 个 lisp/runtime 查询符号改从 platform 导入。
+- 失败尝试记录：脚本化编辑把 API 的 import 块写坏（名字进了错误的 form、重复），
+  从 HEAD 恢复后用**精确块替换**重做。
+- `in-package #:eikonal.editor.base` **204 → 203**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
