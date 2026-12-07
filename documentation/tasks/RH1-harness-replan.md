@@ -278,7 +278,7 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - `eikonal.harness/README.md`、`docs/README.md` 加规划入口。
 - tag `port-freeze-2026-12`（harness 提交 `8feb5dd`）。
 - `usage.tsv`（同日）：`tools/usage-report.py` 从 ASDF 闭包生成 **184** 个源系统
-  （gui+cli 60 / gui 13 / cli 45 / none 63；合并三个系统后 **181**），`--check` 防过期。
+  （gui+cli 60 / gui 13 / cli 45 / none 62；合并四个系统后 **180**），`--check` 防过期。
 - 评测骨架已落地（`eval/README.md` 10 条任务 + `eval/tasks.sexp`）；runner/基线数字
   属于评测执行，不是 RH1.0 的冻结交付。
 - **RH1.0 完成**：重规划文档、usage.tsv、eval 骨架、README 平台/非目标/验证入口、
@@ -360,6 +360,8 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   174 + 16 checks。
 - 第三例（harness `e1f7f4d`）：`agent-default-model` 并入 registry；
   源系统 **182 → 181**；registry test-op 跑 174 + 16 + 12 checks。
+- 第四例（harness `4da5635`）：`agent-instructions` 并入 registry；
+  源系统 **181 → 180**；registry test-op 再跑 266 instruction checks。
 - 两个包名/导出符号均不变；伞表/usage 重新生成。其余 system 合并待做。
 
 ### RH1.2 context-get 例外清理（2026-12-07，harness `77f3c5d`）
