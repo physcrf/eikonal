@@ -1,8 +1,8 @@
 # DT1 · document 代数的 property tests（design）
 
-> 状态：**in-progress**（2026-12-08：DT1.1 生成器 + L1/L3/L4/L10，DT1.2 补
-> L2/L8/L9/L11；8 条定律 × 100 seed 在 `make test`，24 万例探针 0.73s；
-> L5–L7、L12–L14 待补）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**completed**（2026-12-08：生成器 + 13 条定律 L1–L13；100 seed 在
+> `make test`，32.5 万例探针 1.19s。L14 以 DP1.3 为前提，DP1.3 判定不开，
+> 故不实施。）。来源：2026-12-07 的 Lisp 视角复审
 > （4 条核心检查撑不住 97k 行写路径；document 的 insert/delete/undo 是一组适合
 > 用定律描述的代数）。
 > 相关：[../document-model.md](../document-model.md) §2.7；
@@ -202,7 +202,15 @@ first-difference=node 2: expected "b" actual "c"
 `make test` 现在 8 条定律 × 100 seed；`dev/probes/dt1-properties.lisp` 8 × 25k
 seed = 20 万定律，实测 **0.73s**。
 
-### 未做
+### DT1.3（2026-12-08）
 
-L5/L6（注解扩张/缩短）、L7（fragment 切片文本）、L12（位置映射互逆）、
-L13/L14（DP1 嵌套路径定律）。
+- **L5** 注解边界：在 span 起点/终点插入留在 span 外；在内部插入被覆盖并扩张。
+- **L6** 删除中段缩短、覆盖整个 span 时注解消失、undo 恢复。
+- **L7** `fragment` 的 plain text 就是请求的切片（`abcdef` 的 1..4 → `bcd`）。
+- **L12** `map-position-after-insertion` 后接 `map-position-after-deletion`
+  回到原位置（同层）。
+- **L13** 嵌套路径（DP1）：块内注解可读；根级插入把块移到 `#(1 0)` 后注解
+  跟着走；undo 恢复。DP1.1 保持 insert 只允许根级，所以位移用根级插入。
+
+13 条定律 × 100 seed 在 `make test`；探针 13 × 25k = 32.5 万定律，**1.19s**。
+**L14 不实施**：DP1.3 判定不开（块内 insert/delete 不开放），前提不存在。
