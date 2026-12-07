@@ -1,6 +1,8 @@
 # RH2 · harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源（design）
 
-> 状态：**in-progress**（2026-12-08：RH2.0 定标完成；RH2.1–RH2.6 未开工）。不改 [roadmap.md](../roadmap.md)。
+> 状态：**in-progress**（2026-12-08：RH2.0/2.1/2.3 完成；RH2.2 已有
+> 22/22 确定性场景、compaction/subagent/goal 待补；RH2.4 落地 API 收窄第一片、
+> 审批表生成与 prod 包锁，api.values 与 tool-safety 待做；RH2.5/2.6 未开）。不改 [roadmap.md](../roadmap.md)。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺）。本线是
 > [RH1](RH1-harness-replan.md) 的后续，但**不重复 RH1**：RH1 把移植收口、把评测骨架
 > 落地；RH2 只做一件事——把已经存在的 Lisp 原语接成**可证伪的回合**与**可再生成的事实源**。
@@ -292,7 +294,7 @@
   （fs 只读拒绝与 `:allow` 动作空间已由 native sandbox policy 在进程内验证，
   不依赖 bwrap。）
 
-### RH2.3 image / ASDF / 内省生成事实源（1–2 周，P1）
+### RH2.3 image / ASDF / 内省生成事实源（1–2 周，P1；completed 2026-12-08）
 
 **目标**：系统数、测试数、API、审批表、能力表从运行中的 image 生成，而不是 Python
 正则 + 手写 Markdown。
