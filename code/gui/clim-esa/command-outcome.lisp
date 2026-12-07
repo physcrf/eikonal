@@ -84,6 +84,16 @@
                      :value (command-outcome-value outcome)
                      :code (command-outcome-code outcome)
                      :message (command-outcome-message outcome)
+                     ;; ER2.5: an agent routes on the condition's type and the
+                     ;; restart names, not on the human-readable message.
+                     :condition-type
+                     (let ((condition (command-outcome-condition outcome)))
+                       (and condition
+                            (string-downcase
+                             (symbol-name (class-name (class-of condition))))))
+                     :restarts
+                     (loop for entry in (command-outcome-recoveries outcome)
+                           collect (getf entry :name))
                      :recoveries (command-outcome-recoveries outcome)
                      :undo-group (command-outcome-undo-group outcome))))
          (if (command-outcome-debug-report outcome)
