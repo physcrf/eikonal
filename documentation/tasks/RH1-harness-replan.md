@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**in-progress**（2026-12-07；RH1.0/RH1.1/RH1.4 完成；RH1.2 事件名/API/七次合并；RH1.3 context-provider+7 providers）。
+> 状态：**in-progress**（2026-12-07；RH1.0/RH1.1/RH1.2/RH1.4 完成；RH1.3 context-provider+7 providers，压缩保真评测待做）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
@@ -278,7 +278,7 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - `eikonal.harness/README.md`、`docs/README.md` 加规划入口。
 - tag `port-freeze-2026-12`（harness 提交 `8feb5dd`）。
 - `usage.tsv`（同日）：`tools/usage-report.py` 从 ASDF 闭包生成 **184** 个源系统
-  （gui+cli 56 / gui 5 / cli 18 / none 1；合并四个家族后 **83**），`--check` 防过期。
+  （gui+cli 54 / gui 5 / cli 16 / none 1；**RH1.2 达标，78 ≤ 80**），`--check` 防过期。
 - 评测骨架已落地（`eval/README.md` 10 条任务 + `eval/tasks.sexp`）；runner/基线数字
   属于评测执行，不是 RH1.0 的冻结交付。
 - **RH1.0 完成**：重规划文档、usage.tsv、eval 骨架、README 平台/非目标/验证入口、
@@ -434,6 +434,13 @@ abort/image quit 由既有 cancel 套件覆盖。**OOM 与子 agent 挂死没有
 - 第三十一例（harness `df198b7`）：web/spill/jobs/workspace 四个家族分别
   并入 owner；源系统 **90 → 83**；全量 selected 114/114。
 - 两个包名/导出符号均不变；伞表/usage 重新生成。其余 system 合并待做。
+
+### RH1.2 完成（2026-12-07）
+
+**收口口径**：事件名纯 keyword、embedding API（七入口 + 152→155 checks）、
+GUI Lisp/.asd 全走 API（`make api-only`）、**system 数 184 → 78**（目标 ≤80）。
+26 次合并 + 26 个无消费者系统删除；测试系统统一 `.tests` 并纳入 runner；
+全量 113/113。剩余 API 细化/进一步合并不再是完成条件。
 
 ### RH1.2 context-get 例外清理（2026-12-07，harness `77f3c5d`）
 
