@@ -1,0 +1,134 @@
+;;;; PS1.0 --- chat store: round-trip, truncation, failure visibility.
+;;;;
+;;;; Every test points EIKONAL_STATE_DIR at a fresh temporary directory, so the
+;;;; store never reads or writes the user's real chats.  This is a pure layer
+;;;; suite: eikonal.chat does not load CLIM, so `make test` can run it before the
+;;;; editor is loaded.
+(in-package #:eikonal.chat.tests)
+
+(in-suite :chat-store)
+
+(defun temp-state-directory ()
+  (let ((directory
+          (merge-pathnames
+           (format nil "eikonal-chat-store-~a-~a/"
+                   (get-universal-time) (random 1000000))
+           (uiop:temporary-directory))))
+    (ensure-directories-exist directory)
+    directory))
+
+(defmacro with-state-directory ((variable) &body body)
+  "Run BODY with EIKONAL_STATE_DIR = a fresh directory; delete it afterwards."
+  `(let* ((,variable (temp-state-directory))
+          (old (uiop:getenv "EIKONAL_STATE_DIR")))
+     (unwind-protect
+          (progn
+            (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring ,variable))
+            ,@body)
+       (if old
+           (setf (uiop:getenv "EIKONAL_STATE_DIR") old)
+           (sb-posix:unsetenv "EIKONAL_STATE_DIR"))
+       (ignore-errors (uiop:delete-directory-tree ,variable :validate t)))))
+
+(defun make-session-with-messages (&key (id "round-trip") anchor)
+  (let ((session (make-chat-session :id id :anchor anchor)))
+    (chat-append-message session :user "你好" :timestamp 100)
+    (chat-append-message session :assistant "world" :timestamp 101)
+    session))
+
+;;; --- round-trip ------------------------------------------------------------
+
+(test store-round-trip-preserves-messages-and-roles
+  (with-state-directory (state)
+    (let* ((session (make-session-with-messages
+                     :anchor (merge-pathnames "workspace/" state)))
+           (path (chat-session-pathname session)))
+      (is (eikonal.chat::chat-store-write-session session))
+      (is (probe-file path))
+      (multiple-value-bind (count sessions)
+          (eikonal.chat::chat-store-load-session-files (list path))
+        (is (= 1 count))
+        (let ((loaded (first sessions)))
+          (is (string= "round-trip" (chat-session-id loaded)))
+          (is (= 2 (chat-session-message-count loaded)))
+          (is (equal '(:user :assistant)
+                     (mapcar #'chat-message-role
+                             (chat-session-messages loaded))))
+          (is (equal '("你好" "world")
+                     (mapcar #'chat-message-text
+                             (chat-session-messages loaded)))))))))
+
+;;; --- truncation ------------------------------------------------------------
+
+(test store-truncates-at-the-character-limit-with-a-marker
+  (let* ((limit eikonal.chat::+chat-store-message-text-limit+)
+         (text (make-string (1+ limit) :initial-element #\中))
+         (truncated (eikonal.chat::chat-store-truncate-text text)))
+    (is (> (length truncated) limit))
+    (is (string= (subseq text 0 limit) (subseq truncated 0 limit)))
+    (is (search "已截断" truncated))
+    (is (search (format nil "原文 ~d 字" (length text)) truncated))))
+
+(test store-truncation-never-splits-a-cjk-character
+  (with-state-directory (state)
+    (let* ((limit eikonal.chat::+chat-store-message-text-limit+)
+           (session (make-chat-session
+                     :id "huge" :anchor (merge-pathnames "workspace/" state)))
+           (huge (make-string (1+ limit) :initial-element #\中)))
+      (chat-append-message session :user huge)
+      (is (eikonal.chat::chat-store-write-session session))
+      (let ((file-text (uiop:read-file-string (chat-session-pathname session))))
+        (is (search "已截断" file-text))
+        ;; The in-memory message still has the full text; only the file copy is
+        ;; truncated.
+        (is (= (length huge)
+               (length (chat-message-text
+                        (first (chat-session-messages session))))))
+        ;; A broken character split would not read back as a v2 record.
+        (is (= 2 (getf (eikonal.chat::chat-store-read-form
+                        (chat-session-pathname session))
+                       :version)))))))
+
+;;; --- broken files and permissions -----------------------------------------
+
+(test store-skips-a-broken-file-without-crashing
+  (with-state-directory (state)
+    (let ((path (merge-pathnames "workspace/broken.lisp"
+                                 (eikonal.chat::chat-store-directory))))
+      (ensure-directories-exist path)
+      (with-open-file (out path :direction :output :if-exists :supersede)
+        (write-string "(not a session" out))
+      (multiple-value-bind (count sessions)
+          (eikonal.chat::chat-store-load-session-files (list path))
+        (is (= 0 count))
+        (is (null sessions))))))
+
+(test store-session-file-is-private-and-leaves-no-temp-file
+  (with-state-directory (state)
+    (let* ((session (make-session-with-messages
+                     :anchor (merge-pathnames "workspace/" state)))
+           (path (chat-session-pathname session)))
+      (is (eikonal.chat::chat-store-write-session session))
+      (is (= #o600 (logand #o777 (sb-posix:stat-mode (sb-posix:stat (namestring path))))))
+      (is (null (directory (merge-pathnames ".chats-*.tmp"
+                                            (uiop:pathname-directory-pathname path))))))))
+
+;;; --- deleting the store does not resurrect old sessions --------------------
+
+(test deleting-chats-directory-loads-zero-and-stays-deleted
+  (with-state-directory (state)
+    (let* ((session (make-session-with-messages
+                     :anchor (merge-pathnames "workspace/" state)))
+           (chats (eikonal.chat::chat-store-directory)))
+      (is (eikonal.chat::chat-store-write-session session))
+      (is (probe-file chats))
+      (uiop:delete-directory-tree chats :validate t)
+      (is (zerop (eikonal.chat::chat-store-load :force t)))
+      (is (not (uiop:directory-exists-p chats))))))
+
+;;; --- runner ----------------------------------------------------------------
+
+(defun run-chat-store-tests ()
+  (let ((results (run :chat-store)))
+    (explain! results)
+    (results-status results)))

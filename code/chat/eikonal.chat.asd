@@ -51,3 +51,20 @@
                ;; 脏表快照/目录权限：从 STORE 拆出（文件大小 ratchet）。
                (:file "store-dirty")
                (:file "watchdog")))
+
+;;;; PS1.0: pure-layer chat store checks (fiveam).  A secondary system in the same
+;;;; file so ASDF's `eikonal.chat/tests` lookup finds it; the suite never loads
+;;;; CLIM, so `make test` can run it before the editor.
+(defsystem "eikonal.chat/tests"
+  :version "1.0.0"
+  :license "BSD"
+  :description "PS1.0 pure-layer checks for the chat store (no CLIM)"
+  :depends-on ("eikonal.chat" "fiveam")
+  :serial t
+  :components ((:module "tests"
+                :components ((:file "packages")
+                             (:file "store-test"))))
+  :perform (test-op (operation component)
+             (declare (ignore operation component))
+             (unless (uiop:symbol-call :eikonal.chat.tests :run-chat-store-tests)
+               (error "chat store tests failed"))))

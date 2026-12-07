@@ -14,7 +14,8 @@
   :license "BSD"
   :description "Run the eikonal pure-layer suites and core checks (in-process)"
   :depends-on ("eikonal.document/tests"
-               "eikonal.typesetting/tests")
+               "eikonal.typesetting/tests"
+               "eikonal.chat/tests")
   :components ((:file "all"))
   :perform (test-op (operation component)
              (declare (ignore operation component))
