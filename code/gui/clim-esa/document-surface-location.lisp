@@ -6,7 +6,7 @@
 ;;;
 ;;; 绘制、命中、光标、滚动都只调这里；不再各自写 `(+/- +DOCUMENT-SURFACE-INSET+)`。
 ;;; 四套坐标的完整 location 协议（line+column / path / internal）后续继续收进来。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defstruct (surface-location (:constructor %make-surface-location))
   "一个已标明坐标系的点。

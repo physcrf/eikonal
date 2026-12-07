@@ -402,7 +402,7 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
         (caret (document-surface-caret pane)))
     (when (and layout caret)
       (multiple-value-bind (x y)
-          (document-surface-caret-pixels
+          (eikonal.editor.surface:document-surface-caret-pixels
            pane layout
            (doc:document-position-index caret)
            (doc:document-position-offset caret)

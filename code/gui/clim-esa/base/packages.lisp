@@ -286,7 +286,11 @@
    #:read-path-argument
    #:tree-document-session-read-only-p
    #:yank-fragment-into-session
-   #:yank-source-fragment)
+   #:yank-source-fragment
+   #:+inline-object-caret-gap+
+   #:scroll
+   #:ui-body-font-size
+   #:ui-measure-doc-em)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

@@ -192,6 +192,11 @@
                 #:tree-document-session-read-only-p
                 #:yank-fragment-into-session
                 #:yank-source-fragment)
+  (:import-from #:eikonal.editor.base
+                #:+inline-object-caret-gap+
+                #:scroll
+                #:ui-body-font-size
+                #:ui-measure-doc-em)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -416,5 +421,23 @@
    #:com-document-editor-yank
    #:com-show-document-editor
    #:show-document-editor
+   #:surface-location
+   #:pane-location
+   #:layout-location
+   #:surface-location=
+   #:document-surface-measure-px
+   #:document-surface-prose-p
+   #:document-surface-measure-offset
+   #:document-surface-base-content-origin-x
+   #:document-surface-content-origin-x
+   #:document-surface-content-origin-y
+   #:document-surface-pane-x->layout-x
+   #:document-surface-layout-x->pane-x
+   #:document-surface-pane-y->content-y
+   #:document-surface-content-y->pane-y
+   #:document-surface-pane->layout-point
+   #:surface-location-to-layout
+   #:surface-location-to-pane
+   #:document-surface-caret-pixels
 )
 )

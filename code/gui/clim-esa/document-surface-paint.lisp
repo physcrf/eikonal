@@ -60,9 +60,9 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                            layout text-range :y-min y-min :y-max y-max))
               (destructuring-bind (x y width height) rect
                 (eikonal.clim:draw-rectangle* pane
-                                              (document-surface-layout-x->pane-x x pane)
+                                              (eikonal.editor.surface:document-surface-layout-x->pane-x x pane)
                                               (+ y draw-y)
-                                              (document-surface-layout-x->pane-x (+ x width) pane)
+                                              (eikonal.editor.surface:document-surface-layout-x->pane-x (+ x width) pane)
                                               (+ y draw-y height)
                                               :filled t :ink ink)))))))))
 
@@ -247,7 +247,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
             (offset (doc:document-position-offset caret))
             (affinity (document-surface-caret-affinity pane)))
         (multiple-value-bind (x y ascent descent)
-            (document-surface-caret-pixels pane layout index offset
+            (eikonal.editor.surface:document-surface-caret-pixels pane layout index offset
                                           (eq affinity :next))
           (when (and x y)
             (let* ((top (+ y draw-y))
@@ -349,7 +349,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
     (let* ((numbers (document-surface-line-number-map pane layout))
            (lines (eikonal.typesetting:layout-lines layout))
            (index (eikonal.typesetting:layout-line-index layout))
-           (right (- (document-surface-content-origin-x pane)
+           (right (- (eikonal.editor.surface:document-surface-content-origin-x pane)
                      (round (* 6 *ui-scale*))))
            (ink (or (with-noted-errors ()
                       (eikonal.theme:face-ink :shadow :foreground nil))
@@ -503,7 +503,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
              (scroll (max 0 (min (base:view-state-scroll session-state) limit))))
         (setf (base:view-state-scroll session-state) scroll
               (document-surface-content-height pane) content-height)
-        (let ((draw-y (document-surface-content-origin-y scroll)))
+        (let ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll)))
           ;; 背景层：聊天气泡/代码卡/表格框画在正文下面。
           (let ((painter (document-surface-background-painter pane)))
             (when painter
@@ -522,10 +522,10 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
               ;; `(- band INSET SCROLL)` 会整整差 2×SCROLL，画的是别处的行 —— 擦掉的行
               ;; 没人画回来，看上去就是「一按方向键文字被擦掉」。
               (setf clip-y0 (max clip-y0
-                                 (document-surface-pane-y->content-y
+                                 (eikonal.editor.surface:document-surface-pane-y->content-y
                                   (car band) scroll))
                     clip-y1 (min clip-y1
-                                 (document-surface-pane-y->content-y
+                                 (eikonal.editor.surface:document-surface-pane-y->content-y
                                   (cdr band) scroll))))
             ;; 选区画在正文下面；只取可见带里的矩形（见 DRAW-SELECTION）。
             (document-surface-draw-selection
@@ -558,7 +558,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                pane
                (document-surface-scene-for
                 pane layout
-                :x (document-surface-content-origin-x pane)
+                :x (eikonal.editor.surface:document-surface-content-origin-x pane)
                 :draw-y draw-y
                 :clip-y0 clip-y0
                 :clip-y1 clip-y1
