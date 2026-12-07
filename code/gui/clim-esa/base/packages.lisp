@@ -346,7 +346,23 @@
    #:mark-block-attributes-edited
    #:refresh-after-structure-edit
    #:replace-top-level-block
-   #:structure-edit-target)
+   #:structure-edit-target
+   #:+chat-icon-box+
+   #:chat-input-clear
+   #:chat-input-refresh-full
+   #:chat-input-set-text
+   #:frame-chat-anchor
+   #:frame-chat-input-buffer
+   #:frame-chat-input-drafts
+   #:frame-chat-session
+   #:frame-main-surface-session
+   #:presented-block-url
+   #:register-presented-block
+   #:show-chat-session
+   #:chat-input-insert
+   #:chat-input-submit
+   #:chat-input-newline
+   #:chat-input-swap-session-draft)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

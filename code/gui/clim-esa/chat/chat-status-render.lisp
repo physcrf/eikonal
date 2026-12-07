@@ -79,9 +79,9 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
   (declare (ignore frame))
   (let* ((frame (eikonal.clim:pane-frame pane))
          (session (and (typep frame 'eikonal) (frame-chat-session frame)))
-         (status (and session (chat-status-text session)))
+         (status (and session (eikonal.editor.chat:chat-status-text session)))
          (hint-p (or (null status) (zerop (length status))))
-         (status (if hint-p +chat-status-hint+ status))
+         (status (if hint-p eikonal.editor.chat:+chat-status-hint+ status))
          (running (and session (eq (eikonal.chat:chat-session-state session) :running)
                        (not (eikonal.chat:chat-session-interrupt-requested-p session))))
          (stats-p (and session (not running) (not hint-p)))
@@ -96,21 +96,21 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
          (run-indent (if (and running left)
                          (max 0 (- +chat-transcript-side-margin+ left))
                          0))
-         (icon-gap +chat-status-icon-gap+)
+         (icon-gap eikonal.editor.chat:+chat-status-icon-gap+)
          (text-offset (if running (+ run-indent +chat-icon-box+ icon-gap) 0))
          (text (if running (or status "")
                    (format nil " ~a" (or status ""))))
          (context (and session (eikonal.chat:chat-session-turn-context session)))
-         (context-urgent (and stats-p context (chat-context-urgent-p context)))
+         (context-urgent (and stats-p context (eikonal.editor.chat:chat-context-urgent-p context)))
          (context-span
            (and context-urgent
                 (multiple-value-bind (start end)
-                    (chat-status-context-span text)
+                    (eikonal.editor.chat:chat-status-context-span text)
                   (and start (list start end)))))
          ;; 统计行那一档字号按**这一帧的页区宽度**挑（见 CHAT-STATUS-STATS-STYLE）：
          ;; 面板铺满整幅时是 22pt，编辑区开着、面板 560 时退到 16/14，不会折行被裁。
          (stats-style (and stats-p
-                           (chat-status-stats-style pane text page)))
+                           (eikonal.editor.chat:chat-status-stats-style pane text page)))
          (text-x (and left (+ left text-offset))))
     (setf (chat-status-button-region pane) nil
           (chat-status-send-region pane) nil)
@@ -123,7 +123,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
                (round (+ (/ (- (eikonal.clim:bounding-rectangle-height pane)
                                +chat-icon-box+)
                            2)
-                        +chat-status-whale-drop+))
+                        eikonal.editor.chat:+chat-status-whale-drop+))
                (chat-whale-frame-index session)))
         (setf (chat-status-whale-record pane) nil))
     (when text-x

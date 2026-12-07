@@ -4,7 +4,7 @@
 ;;;; 每个键都排在一次重排后面，手停下之后队列里还压着一串键，看上去光标自己往下「滑行」
 ;;;; 很久（用户 2026-11-16 报「思考的时候光标上下移动仍然卡顿，停下之后还会滑动很久」）。
 ;;;; 这里只放判定与补拍：人在动、队列里还有输入 → 这一帧不画，按键先走。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defun chat-live-refresh-yield-p (busy-p pending-input-p)
   "这一帧流式刷新要不要**让路**：刚有人编辑/移光标（BUSY-P），或者事件队列里还有

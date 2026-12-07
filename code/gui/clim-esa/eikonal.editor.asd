@@ -182,6 +182,7 @@
   :components (
                ;; 运行状态那只鲸鱼的逐帧折线（dsh web 的 APNG 抽出来的数据），见
                ;; chat-whale-frames.lisp。**接在 chat-icons 之前**：画图标的那几个函数要读它。
+               (:file "chat-packages")
                (:file "chat/chat-whale-frames")
                ;; 有 eikonal.image 时直接播 APNG；没有就退回上面的向量帧。
                (:file "chat/chat-whale-apng")

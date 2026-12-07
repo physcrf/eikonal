@@ -3,7 +3,7 @@
 ;;; 从 CHAT-COMMANDS.LISP 拆出来（2026-11-12，文件大小 ratchet：那个文件只减不增）。
 ;;; 面板、输入框与 `SHOW-CHAT-SESSION` 都在 chat-commands / eikonal.chat 里，这里只做
 ;;; 「列清单 → 选 → 交给 SHOW-CHAT-SESSION」。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 清单里的一行

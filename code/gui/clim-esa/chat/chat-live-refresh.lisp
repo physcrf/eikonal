@@ -97,14 +97,14 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
       ;; M-x 正在读命令名：这一步**让路**（提示刚画出来就会被整段重画刷掉），但把补拍排上，
       ;; 读完立刻补一帧。
       ((and (boundp '*reading-extended-command*) *reading-extended-command*)
-       (%chat-live-refresh-defer frame seconds state))
+       (eikonal.editor.chat:%chat-live-refresh-defer frame seconds state))
       ;; 人刚动过光标/打过字：这一帧让路。**不要求队列里此刻还有按键** ——
       ;; 队列在两键之间会短暂为空，旧条件会趁这个缝插进一次整段重排，下一次按键
       ;; 又排在它后面，连续移动时仍然一顿一顿（用户 2026-11-23 报「思考时光标
       ;; 还是卡顿」）。安静满 +CHAT-LIVE-REFRESH-CARET-BUSY-WINDOW+ 之前一律不画。
-      ((chat-live-refresh-yield-p (chat-caret-busy-p frame)
-                                  (chat-pending-input-p frame))
-       (%chat-live-refresh-defer frame
+      ((eikonal.editor.chat:chat-live-refresh-yield-p (chat-caret-busy-p frame)
+                                  (eikonal.editor.chat:chat-pending-input-p frame))
+       (eikonal.editor.chat:%chat-live-refresh-defer frame
                                  (max +chat-live-refresh-caret-busy-interval+
                                       seconds)
                                  state))
@@ -112,7 +112,7 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
        (setf (gethash frame *chat-live-refresh-times*) (cons now nil))
        t)
       ;; 落后的那一次用一次性定时器补上：不补的话最后一段永远画不出来。
-      (t (%chat-live-refresh-defer frame seconds state)))))
+      (t (eikonal.editor.chat:%chat-live-refresh-defer frame seconds state)))))
 
 (defun chat-live-refresh-tick (frame)
   "补拍那一帧：记下刷新时刻，再重画实时小窗格。
@@ -124,7 +124,7 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
 补拍也可能落在人还在连续移动光标的时候：这时继续让路，再排一拍。否则旧定时器会
 绕过 `CHAT-LIVE-REFRESH-DUE-P` 的忙碌判断，正好在两次按键之间插一次刷新。
 "
-  (if (or (chat-caret-busy-p frame) (chat-pending-input-p frame))
+  (if (or (chat-caret-busy-p frame) (eikonal.editor.chat:chat-pending-input-p frame))
       (progn
         ;; CDR = T：这一拍已经在队列里，DUE-P 不要为同一段忙碌再排一条。
         (setf (gethash frame *chat-live-refresh-times*)

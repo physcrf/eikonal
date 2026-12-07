@@ -2,7 +2,7 @@
 ;;;
 ;;; 从 chat.lisp 拆出来：状态行只读会话槽与 frame 上的状态，和对话绘制是两件事。
 ;;; 状态函数在 chat.lisp 之后加载；chat.lisp 里对它们的调用有 ftype 声明。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 底下那行状态：这一回合跑了多久 / 上一个回合的 token 用量

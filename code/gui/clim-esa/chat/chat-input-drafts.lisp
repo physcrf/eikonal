@@ -1,7 +1,7 @@
 ;;; CHAT-INPUT-DRAFTS --- per-session drafts for the one composer buffer.
 ;;;
 ;;; Split out of CHAT-INPUT.LISP to keep it under the file-size ratchet.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defun chat-input-swap-session-draft (frame new-session)
   "切到 NEW-SESSION 前，把当前输入框草稿存到旧会话名下，再换出新会话的草稿。

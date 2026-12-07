@@ -68,7 +68,7 @@
                                  :command-table chats-table) ()
   "用户入口：关闭对话清单。")
 
-;;; 入口：M-x list-chats / C-x l。原来的迷你缓冲版本还在（M-x chat-switch-minibuffer），
+;;; 入口：M-x list-chats / C-x l。原来的迷你缓冲版本还在（M-x eikonal.editor.chat:chat-switch-minibuffer），
 ;;; 只是不再占 C-x l。
 (define-internal-command (com-list-chats
                           :name "Switch to another chat in this workspace"
