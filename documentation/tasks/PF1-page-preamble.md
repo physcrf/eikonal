@@ -1,6 +1,6 @@
 # PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；PF1.0/1.1/1.2（读）/1.3/1.4（preamble+document）/1.6 已落地，PF1.2 写端/1.4 引用/1.5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；PF1.0/1.1/1.2/1.3/1.4（preamble+document）/1.6 已落地，PF1.4 引用写回/1.5 仍为 design）。
 > 下一步 PF1.2（pagedata）→ PF1.3（definitions/引用）。
 > 来源：作者 2026-12-07 连问——「目前 eikon 文档可以内置图片吗？就像 pdf 那样可以直接把
 > 图片包含进来，而不是图片放外面然后链接进来」「能否像 pdf 那样，把图片内容放 document
@@ -304,7 +304,7 @@ document 形式」扩成「比较四段」；`document-form-equal`（`page-codec
 
 ## 12. 结果
 
-PF1.2（读端，2026-12-07，已提交）：
+PF1.2（2026-12-07，已提交）：
 
 - 新增 `code/page/page-pagedata.lisp`：`*page-pagedata*`、`page-data-missing`、
   `base64-decode`、`page-data-payload`、`eval-page-pagedata`、`data-ref`（登记为
@@ -318,8 +318,15 @@ PF1.2（读端，2026-12-07，已提交）：
 - 新增 `dev/checks/check-page-pagedata.lisp`（10 条）。
 - 跑过：pagedata 10/0；definitions 9/0；preamble 15/0；namespace 9/0；
   `make test` 382/0；BUILD-OK。
-- 未做（写端）：base64 **写出**、按内容哈希去重、正文改写成 `(data-ref NAME)`；
-  这些依赖 PF1.4 的引用识别，当前写端仍把嵌入字节以内联 `#(...)` 写进正文。
+- 写端：`base64-encode`、`*page-payload-collector*`、`page-payload-reference`、
+  `write-page-pagedata`。`image-object` 的 `make-load-form` 在源是嵌入字节且写端
+  绑定了收集器时返回 `(image (data-ref NAME) …)`；写端按 `(format bytes)` 去重、
+  按出现顺序命名 `payload-1`…，正文之后写 `(pagedata (payload-1 :png "…"))`。
+  核心 writer 与 `eikonal.eikon` writer 都接了收集器。两处相同图片只写一份 payload，
+  正文两处写 `(data-ref payload-1)`；读回是两个 image-object、source 相同；
+  读→写两次字节相同。不绑定收集器时仍内联 `#(...)`（兼容旧调用）。
+- 未做：definitions 写回（`(definition NAME)` 引用识别）仍属 PF1.4；写端当前把
+  定义值展开成完整对象。
 
 PF1.3（2026-12-07，已提交）：
 

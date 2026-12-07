@@ -21,17 +21,34 @@ PF1.4 起正文在页面命名空间里打印：登记过的操作符写短名�
   (let* ((elements (document-of-buffer buffer))
          (requires (eikonal.page:collect-page-providers elements))
          (*package* (eikonal.page:make-page-namespace requires))
+         (payload-table (make-hash-table :test #'equal))
+         (payloads '())
+         (payload-counter 0)
          ;; 页面里的字符串要写成普通 "…"（readably 会印成 #A(...)）。
          (*print-readably* nil)
          (*print-pretty* t)
          (*print-case* :downcase)
          (*print-circle* t))
-    (eikonal.page:write-page-preamble
-     stream :requires requires :read-only-p (buffer-read-only-p buffer))
-    (format stream ";; eikonal 文档（.eikon v1）：一个页面。~%")
-    (format stream ";; 载入时只有登记过的构造器会运行；跑不了的形式变成占位对象。~%")
-    (eikonal.page:write-page-form (document-form elements) stream)
-    (terpri stream)))
+    (labels ((collect-payload (format bytes)
+               (let* ((key (cons format (coerce bytes 'list)))
+                      (entry (gethash key payload-table)))
+                 (if entry
+                     (list 'eikonal.page:data-ref (first entry))
+                     (let ((entry (list (intern (format nil "PAYLOAD-~d"
+                                                       (incf payload-counter))
+                                                *package*)
+                                        format bytes)))
+                       (setf (gethash key payload-table) entry)
+                       (push entry payloads)
+                       (list 'eikonal.page:data-ref (first entry)))))))
+      (let ((eikonal.page:*page-payload-collector* #'collect-payload))
+        (eikonal.page:write-page-preamble
+         stream :requires requires :read-only-p (buffer-read-only-p buffer))
+        (format stream ";; eikonal 文档（.eikon v1）：一个页面。~%")
+        (format stream ";; 载入时只有登记过的构造器会运行；跑不了的形式变成占位对象。~%")
+        (eikonal.page:write-page-form (document-form elements) stream)
+        (terpri stream)))
+    (eikonal.page:write-page-pagedata stream (nreverse payloads))))
 
 (defgeneric write-buffer-to-stream (buffer stream)
   (:documentation

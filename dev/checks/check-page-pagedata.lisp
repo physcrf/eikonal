@@ -8,6 +8,12 @@
   (ql:quickload "eikonal.editor" :silent t)
   (asdf:load-system "eikonal.eikon"))
 
+(defun count-substring (needle haystack)
+  (loop with step = (length needle)
+        for start = 0 then (+ hit step)
+        for hit = (search needle haystack :start2 start)
+        while hit count 1))
+
 (defun load-page-text (text)
   (eikonal.file-io:load-document-from-stream
    (make-string-input-stream text)))
@@ -103,6 +109,54 @@
              nil)
          (eikonal.page:page-definition-conflict () t)
          (error () nil)))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 写端：base64 + 去重 + 正文 (data-ref NAME)
+;;; ---------------------------------------------------------------------------
+
+(defun read-file-text (path)
+  (with-open-file (in path :external-format :utf-8)
+    (let ((text (make-string (file-length in))))
+      (subseq text 0 (read-sequence text in)))))
+
+(let* ((dir (merge-pathnames "eikonal-pagedata-check/"
+                             (uiop:temporary-directory)))
+       (_ (ensure-directories-exist (merge-pathnames "x" dir)))
+       (bytes (map '(vector (unsigned-byte 8)) #'char-code "hello"))
+       (first-image (eikonal.image:make-image-from-bytes bytes :format :png))
+       (second-image (eikonal.image:make-image-from-bytes bytes :format :png))
+       (document (eikonal.eikon:make-eikon-document
+                  :nodes (list (eikonal.document:make-inline-object first-image)
+                               (eikonal.document:make-inline-object second-image))))
+       (path (merge-pathnames "two.eikon" dir))
+       (path2 (merge-pathnames "two-again.eikon" dir)))
+  (eikonal.eikon:eikon-document-save document path)
+  (let ((written (read-file-text path)))
+    (check "写端产 (pagedata …) 且同一 payload 只写一次"
+           (and (search "(pagedata" written)
+                (= 1 (count-substring "\"aGVsbG8=\"" written)))
+           written)
+    (check "正文两处都写 (data-ref payload-1)"
+           (= 2 (count-substring "(data-ref payload-1)" written))
+           written)
+    (check "写端仍产 (preamble …) + (document …)"
+           (and (search "(preamble :version 1" written)
+                (search "(document" written)
+                (not (search ";;; eikonal-version" written)))))
+  (let* ((reloaded (eikonal.eikon:eikon-document-load path))
+         (nodes (eikonal.document:document-nodes reloaded))
+         (object1 (eikonal.document:node-object (first nodes)))
+         (object2 (eikonal.document:node-object (second nodes))))
+    (check "写出的 pagedata 读回两个 image-object"
+           (and (typep object1 'eikonal.image:image-object)
+                (typep object2 'eikonal.image:image-object)
+                (equalp #(104 101 108 108 111)
+                        (eikonal.image:image-object-source object1))
+                (equalp (eikonal.image:image-object-source object1)
+                        (eikonal.image:image-object-source object2))))
+    (eikonal.eikon:eikon-document-save reloaded path2)
+    (check "读→写两次字节相同"
+           (string= (read-file-text path) (read-file-text path2)))))
 
 (report-audit :label "页面 pagedata")
 (unless *check-runner-active*

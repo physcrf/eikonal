@@ -62,6 +62,7 @@
    #:page-preamble-field
    #:read-page-preamble
    #:write-page-preamble
+   #:write-page-pagedata
    ;; PF1.3: definitions and (definition NAME)
    #:page-definition-missing
    #:page-definition-missing-name
@@ -74,8 +75,11 @@
    #:page-data-missing
    #:page-data-missing-name
    #:base64-decode
+   #:base64-encode
    #:eval-page-pagedata
+   #:page-payload-reference
    #:*page-pagedata*
+   #:*page-payload-collector*
    #:page-provider-declared-p
    ;; MC1d: page package / controlled import
    #:page-import-conflict

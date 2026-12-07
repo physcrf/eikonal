@@ -112,3 +112,54 @@
       (setf (gethash name *page-pagedata*)
             (cons (second entry) (page-data-payload (third entry))))))
   (values))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 写端（PF1.2 写）：base64 + 去重 + 正文引用
+;;; ---------------------------------------------------------------------------
+
+(defparameter +base64-alphabet+
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
+
+(defun base64-encode (bytes)
+  "`(unsigned-byte 8)` 向量 -> 标准 base64（带 `=` padding）。"
+  (let ((length (length bytes)))
+    (with-output-to-string (out)
+      (loop for start from 0 below length by 3
+            for remaining = (min 3 (- length start))
+            for b0 = (aref bytes start)
+            for b1 = (if (>= remaining 2) (aref bytes (1+ start)) 0)
+            for b2 = (if (>= remaining 3) (aref bytes (+ start 2)) 0)
+            for triple = (logior (ash b0 16) (ash b1 8) b2)
+            do (write-char (char +base64-alphabet+ (ldb (byte 6 18) triple)) out)
+               (write-char (char +base64-alphabet+ (ldb (byte 6 12) triple)) out)
+               (if (>= remaining 2)
+                   (write-char (char +base64-alphabet+ (ldb (byte 6 6) triple)) out)
+                   (write-char #\= out))
+               (if (>= remaining 3)
+                   (write-char (char +base64-alphabet+ (ldb (byte 6 0) triple)) out)
+                   (write-char #\= out))))))
+
+(defvar *page-payload-collector* nil
+  "写端动态绑定：`(FORMAT BYTES) -> (data-ref NAME) 形式或 NIL`。
+
+`IMAGE-OBJECT` 的 MAKE-LOAD-FORM 在源是嵌入字节时问它；NIL 表示写端不收集，
+照旧内联 `#(...)`。")
+
+(defun page-payload-reference (format bytes)
+  "写端钩子：把 BYTES 登记成 pagedata payload，返回 `(data-ref NAME)`；没收集给 NIL。"
+  (and *page-payload-collector*
+       (funcall *page-payload-collector* format (copy-seq bytes))))
+
+
+(defun write-page-pagedata (stream payloads)
+  "把 PAYLOADS（`(NAME FORMAT BYTES)` 列表，按出现顺序）写成 `(pagedata …)`。
+
+写端唯一产 base64；同一份 BYTES 只写一次（由调用方的去重表保证）。"
+  (when payloads
+    (format stream "(pagedata~%")
+    (dolist (entry payloads)
+      (destructuring-bind (name format bytes) entry
+        (format stream "  (~(~a~) ~s ~s)~%"
+                name format (base64-encode bytes))))
+    (format stream ")~%")))

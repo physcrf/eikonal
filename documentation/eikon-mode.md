@@ -52,9 +52,9 @@ mode / capabilities / view。
 - `definitions` 已落地（PF1.3）：`(definitions (NAME EXPR)…)` 在 document 前求值，
   `(definition NAME)` 取站点拷贝（对象走 MAKE-LOAD-FORM 重建），同一模板用在两处
   不会共享实例。
-- `pagedata` 读端已落地（PF1.2）：base64 与 `#(...)` 两种编码都读成字节，
-  `(data-ref NAME)` 取 payload 拷贝；`(image (data-ref …))` 可用。写端仍内联字节，
-  base64 输出/去重待 PF1.4。
+- `pagedata` 已落地（PF1.2）：base64 与 `#(...)` 两种编码都读成字节，
+  `(data-ref NAME)` 取 payload 拷贝；写端把嵌入图片的字节按内容去重写进
+  `(pagedata …)`（base64），正文写 `(image (data-ref NAME) …)`。
 - **数据表自求值**（PF1.0）：CAR 不是「非关键字符号」的表按数据解释，
   `(:level 1)`、`("eikonal.image")` 不再是函数调用；`:attributes (:level 1)` 因此
   能载入。未知**符号**开头的表仍按未登记操作符落占位，不会静默变数据。

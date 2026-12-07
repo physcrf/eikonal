@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **`pagedata` 写端：base64 + 去重 + 正文引用（2026-12-07，PF1.2 写）**：写端绑定
+  `*page-payload-collector*`，`image-object` 的 MAKE-LOAD-FORM 把嵌入字节登记成
+  payload，正文只写 `(image (data-ref payload-1) :format :png)`；payload 按
+  `(format bytes)` 去重、按出现顺序命名，写端只产 base64，读→写两次字节相同。
+  核心 writer 与 eikonal.eikon writer 共用；不绑收集器时仍内联 `#(...)`。
+  `check-page-pagedata` 15/0。
 - **`pagedata` 与 `(data-ref NAME)` 读端（2026-12-07，PF1.2 读）**：新增
   `page-pagedata.lisp`。base64（`=` padding、坏字符报页面错误）与十进制字节向量
   （0..255 校验）两种编码都读成 octet 向量；`(data-ref NAME)` 是名字引用（NAME 不
