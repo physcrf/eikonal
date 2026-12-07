@@ -305,14 +305,18 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - 验证：util.timeout 88 checks、timeout-policy 12 checks、tools 2227 checks。
 - 混沌首例（harness `ffaca92`）：挂死 dispatch body 在 0.15s 组超时后返回
   `(NIL NIL)` 并被取消；快 body 在超时前返回。`native.tools/tests` **2235 checks**。
-- 未做：checkpoint/rollback、abort/OOM/子 agent 混沌。
+- checkpoint 标记（harness `1056271`）：`run-turn :checkpoint` 在用户消息前写
+  `:turn/checkpoint`，`last-turn-checkpoint` 可读；**只标记，不撤回**。
+  turn 测试 **63 checks**。rollback、abort/OOM/子 agent 混沌待做。
 - 统一 deadline（harness `35f4fea`）：默认工具预算 600s、组余量 20s 放进
   `util.timeout`；dispatch pool 620s、timeout-policy 600s 共用，180/600 二义消失。
   工具声明的 `timeout-ms` 仍优先。
 - 验证：util.timeout 88 checks、timeout-policy 12 checks、tools 2227 checks。
 - 混沌首例（harness `ffaca92`）：挂死 dispatch body 在 0.15s 组超时后返回
   `(NIL NIL)` 并被取消；快 body 在超时前返回。`native.tools/tests` **2235 checks**。
-- 未做：checkpoint/rollback、abort/OOM/子 agent 混沌。
+- checkpoint 标记（harness `1056271`）：`run-turn :checkpoint` 在用户消息前写
+  `:turn/checkpoint`，`last-turn-checkpoint` 可读；**只标记，不撤回**。
+  turn 测试 **63 checks**。rollback、abort/OOM/子 agent 混沌待做。
 - harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
 
 

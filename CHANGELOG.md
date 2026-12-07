@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.1 checkpoint 标记（2026-12-07）**：`turn/checkpoint` 事件 +
+  `last-turn-checkpoint`，`run-turn :checkpoint` 可选写入；只标记不撤回。
+  turn 测试 63 checks。rollback/混沌待做。
 - **RH1.1 混沌首例（2026-12-07）**：dispatch pool 挂死 body 的组超时用例 +
   快 body 用例；tools 测试 2235 checks。checkpoint/abort/OOM/子 agent 混沌待做。
 - **RH1.1 usage 汇总测试（2026-12-07）**：用 session testkit 追加两回合
