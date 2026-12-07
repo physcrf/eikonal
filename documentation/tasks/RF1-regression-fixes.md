@@ -286,7 +286,35 @@
 - 遗留：`make packages` 不含 clim/export（clim 走 asdf 套件，export 无独立入口）；
   RF1.4 之前不把这三个仓的 pin 与 release note 当已验证。
 
+### RF1.2 测试孤儿与 sandbox 证据（2026-12-08，完成）
+
+- `eikonal.harness` 侧：jobs / shell / spill / web / workspace 五个 `tests/` 目录在
+  RH1.2 合并时丢了 `.asd` 条目，`run-tests.sh` 一直在「绿」地跳过它们。各补
+  `<module>.tests.asd`（与其它 module 同布局），套件原样通过：jobs 23、shell 19、
+  spill 12、web 33、workspace 43。
+- `sandbox-policy` 的 4 个 `local-test-*.lisp`（sandbox-local 子模块）接进
+  `tests` 的 `:components`，test-op 同时跑两个套件；sandbox-local **91 checks**
+  （含 `every-sandboxed-profile-unshares-the-network`）到这时才真的执行。
+- `tools/check-asd-coverage.py` 增加 tests 半边：`tests/*.lisp` 必须是某个
+  `.asd` 的 `(:file …)` 组件，下一次同类合并会在 preflight 报错。
+- 证据：`./run-tests.sh` **selected=118 passed=118 failed=0**（原 113）；
+  `ASDF-COVERAGE-OK`。真 bwrap 仍按本机 namespace 限制 SKIP。
+
+### RF1.3 usage-report 与删除审计（2026-12-08，完成）
+
+- 重写 `tools/usage-report.py` 的读取：括号配平（跳过字符串 / `;` 注释 / `#| |#`），
+  并遍历每个 `.asd` 的所有 `defsystem`。原实现只读第一个 defsystem，且
+  `[^)]*` 会在 `native.subagent` 注释里的 `(a context …)` 处截断，导致
+  `util.chunked-list` 被标成 `none`。
+- 重生成 `docs/usage.tsv`：**78 系统，none 0**（gui+cli 57、cli 14、gui 5、
+  tests-only 2）；24 行变化。
+- 删除审计：`e0a07d1^` 的 142 个源系统 → 当前 80 个，消失的 64 个全部是合并
+  （包仍在）；活 `:depends-on` 引用 0、兄弟 checkout 引用 0。唯一活引用是
+  `tools/bench-native.lisp` 的两行旧 testkit 系统名，已改指合并后的
+  `eikonal.harness.test-support`（`BENCH-OK cases=9`）。审计表在 harness 仓
+  [`docs/system-merge-audit-2026-12.md`](../../../eikonal.harness/docs/system-merge-audit-2026-12.md)。
+- 同步修正 `docs/replan-2026-12.md` 里「none 68」的旧数字。
+
 ### 未开工
 
-RF1.2（7 个孤儿测试系统 + sandbox 证据）、RF1.3（usage-report 依赖解析）、
 RF1.4（manifest/pin 元数据）、RF1.5（PF1 边角）、RF1.6/1.7（等 DP1.0 / RH2.1）。

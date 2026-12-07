@@ -22,6 +22,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **harness 测试孤儿与 usage 解析（2026-12-08，RF1.2/RF1.3）**：五个 `tests/`
+  目录（jobs/shell/spill/web/workspace）补回 `.tests.asd`，sandbox-local 的 4 个
+  `local-test-*.lisp` 接进 sandbox-policy 的测试系统；`run-tests.sh` 从 113 回到
+  **118/118**，sandbox 网络隔离单测首次真正执行（91 checks）。`usage-report.py`
+  重写为括号配平 + 全部 defsystem，`usage.tsv` 78 系统、none 归零；64 个合并掉的
+  源系统有删除审计（活依赖 0）。harness 侧提交 `482153b`。
 - **跨仓消费者修复（2026-12-08，RF1.0.3）**：`make packages` 从「三个包红」回到
   EXIT=0——latex 写页改用 PF1 四段式（原调用已删除的 `write-page-header`，系统
   编译即失败），math 的三个 check 文件改用 `make-empty-text-buffer` 并把页面断言
