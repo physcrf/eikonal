@@ -404,7 +404,11 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
 - `documentation/hidpi.md`（新建）：只读审计 `../eikonal.clim`：窗口没有
   `ALLOW_HIGHDPI`、renderer output size 绑定存在但没用、`SDL_GetDisplayDPI`
   无调用、`*ui-scale*` 只做逻辑缩放；给出 A/B/C 三方案与验收。
-- **T3b 未做**：跨仓改 `eikonal.clim`，需作者批准；没有 1.5x/2x 原生截图。
+- **T3b 第一切片（2026-12-07，作者已批准）**：`eikonal.clim` `bba62db`
+  加 `EIKONAL_HIDPI=1` opt-in `:allow-highdpi`（hw/sw 两个后端）与
+  `MIRROR-FRAMEBUFFER-SCALE`。默认关闭；`EIKONAL_HIDPI=1 make smoke` 5/5。
+  仍不是原生渲染（frame 按窗口坐标、present 时缩放），没有 1.5x/2x 原生截图；
+  下一步要给 image-mirror 按 framebuffer 比例分配。T3b 仍 in-progress。
 
 ### T4（2026-12-06，第一批）
 

@@ -1,6 +1,8 @@
 # HiDPI 审计与方案（T3a）
 
-> 状态：T3a 审计完成（2026-12-07）；T3b 跨仓实现**未做**，需作者批准。
+> 状态：T3a 审计完成；T3b 作者已批准（2026-12-07），第一切片已落地
+> （`EIKONAL_HIDPI=1` opt-in + drawable/window ratio），**原生 2x 渲染未完成**，
+> 仍需带缩放的真显示器验证。
 > 本文只读 `../eikonal.clim` 的 SDL2 后端，不改它。背景见
 > [tasks/T-gui-quality.md](tasks/T-gui-quality.md) §4.4。
 
@@ -58,3 +60,20 @@ core 开窗可行，但 HiDPI 是新路径）。
 
 - 只读审计（本文件）；没有改 `../eikonal.clim`。
 - 没有 1.5x/2x 原生截图：需要 T3b 的跨仓实现，不能拿逻辑缩放冒充。
+
+## 5. T3b 第一切片（2026-12-07）
+
+作者批准后，`../eikonal.clim` 加了两个小东西（commit `bba62db`）：
+
+- `EIKONAL_HIDPI=1` 时顶层窗口 flags 加 `:allow-highdpi`（sdl2-hw 与 sdl2-sw
+  两个后端）；默认关闭，1x 桌面行为不变。
+- `MIRROR-FRAMEBUFFER-SCALE`：用 `SDL_GetRendererOutputSize` 与
+  `SDL_GetWindowSize` 算 drawable/window 比例；未知/1x 给 NIL，调用方按 1.0。
+
+**这不是原生渲染**：frame/texture 仍按窗口坐标分配，`copy-texture-to-output`
+仍把逻辑帧缩放到 drawable。要真正 1 物理像素发丝线与清晰字形，下一步必须让
+render medium 按 framebuffer 比例分配图像/字体度量，同时保持窗口坐标不变；
+这需要重做 `image-mirror` 的 region→image 映射与输入坐标换算。
+
+验证：`EIKONAL_HIDPI=1 make smoke` 5/5（offscreen display 是 1x，所以只证明
+flag 不炸，不证明 2x 清晰度）；没有 1.5x/2x 原生截图。T3b 仍 in-progress。

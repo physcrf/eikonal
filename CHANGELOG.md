@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **T3b 第一切片（2026-12-07，作者已批准）**：`eikonal.clim` `bba62db` 加
+  `EIKONAL_HIDPI=1` opt-in `:allow-highdpi`（sdl2-hw/sdl2-sw）与
+  `MIRROR-FRAMEBUFFER-SCALE`（drawable/window ratio）。默认关闭，1x 不变；
+  `EIKONAL_HIDPI=1 make smoke` 5/5。原生 framebuffer 渲染与 1.5x/2x 截图仍未做。
+
 - **T4：用户可见错误契约与六个已知面（2026-12-06，P2，第一批）**：
   新增 `code/base/user-error.lisp`（id/中文摘要/detail/action/time、有界 inbox、
   GUI 显示/headless 只记录）与 `documentation/error-surface.md`；接入聊天落盘、

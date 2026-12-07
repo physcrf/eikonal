@@ -13,6 +13,9 @@
 > `d08e1ec4` +805、clim `93766bc` +4、harness `03aeec6` +409。只报告，不判定；
 > 换 checkout 后先跑 `python3 dev/probes/check-compatibility.py`，再决定是否
 > 重跑探针。
+> 2026-12-07 T3b 后组合：eikonal `d05ec6f9`、eikonal.clim `bba62db`、harness
+> `60b56e1`；`make smoke` 5/5（含 `EIKONAL_HIDPI=1`）；只核对 1x offscreen，
+> 不把 HiDPI 当已验证。基线仍保留 `93766bc` 供回退对照。
 > 当前发布基线是 **0.8.0**（tag `v0.8.0`，发布时核心与九个包同版本，运行时 API **15**，
 > 0.8.0 时 `eikonal.api` 分层表 v17；HEAD 已是 v32，见 `code/api/surface.lisp`）。
 > 2026-11-27 起 HEAD 的核心与七个同级包 ASDF/清单 `:version` 统一为 **1.0.0**（未发布；

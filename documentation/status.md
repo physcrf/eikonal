@@ -150,7 +150,9 @@ T1 仍 in-progress。T2/T5/T3a 同日落地：文档 1.50/1.30/1.15 与聊天
 1.15/1.08 两级 ramp；`dev/visual-belt.sh` 30.5s、5 次 0/16 差异；HiDPI
 审计写入 `documentation/hidpi.md`（T3b 跨仓未做）。T2 补：`EIKONAL_FONT_PROFILE=fix|prose` 字体角色入口（默认 fix；prose 正文/
 聊天比例字体、代码/UI 不变）；聊天代码卡按 comment/string/keyword 三色
-（`check-code-colors` 4/0），T5 基线随之更新。T4 第一批落地：
+（`check-code-colors` 4/0），T5 基线随之更新。T3b 第一切片：作者批准后，`eikonal.clim` 加 `EIKONAL_HIDPI=1` opt-in
+`:allow-highdpi` 与 framebuffer scale 探针；默认 1x 不变，原生渲染仍待做。
+T4 第一批落地：
 `code/base/user-error.lisp` + 六个已知面接入；inbox 合并 user errors、显示
 S1 分类，状态栏“错误 N”可点击，`copy-error-inbox` 复制整张表；
 `check-user-errors` 34/0；`M-x user-error-drill` 可把六个 face 的 seed
