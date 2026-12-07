@@ -239,9 +239,16 @@ document 节点时丢了）。"
 
 内容真相见 `MARKDOWN-TREE-DOCUMENT`；这个类只给「按行画」的消费方用。"))
 
-(defun make-markdown-document (text)
-  "TEXT 的渲染投影：块 → 摊平节点。"
-  (let ((nodes (loop for block in (markdown-blocks text)
+(defun make-markdown-document-from-blocks (blocks)
+  "BLOCKS 的渲染投影：块 → 摊平节点。
+
+拆分出来是为了让一次解析同时喂 blocks 与 document（IN1.2 的派生缓存）；调用方
+已有 blocks 时不必再解析一遍。"
+  (let ((nodes (loop for block in blocks
                      append (markdown-block-nodes block))))
     (make-instance 'markdown-document :nodes (coerce nodes 'vector))))
+
+(defun make-markdown-document (text)
+  "TEXT 的渲染投影：块 → 摊平节点。"
+  (make-markdown-document-from-blocks (markdown-blocks text)))
 

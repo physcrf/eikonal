@@ -4,20 +4,43 @@
 (eikonal.clim:define-command-table markdown-table
   :inherit-from (fundamental-table))
 
+;;; ---------------------------------------------------------------------------
+;;; 一份派生缓存（IN1.2）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 以前是四份 buffer-local 值（document/source、blocks/source），每次查询都用
+;;; `(string= source cached-source)` 全串比较。现在是一份派生对象，键是
+;;; DOCUMENT-EDIT-EPOCH：内容在一个 epoch 内不会变，所以命中判断是一次整数比较；
+;;; 且一次重解析同时算 blocks 与 document，不再解析两遍。
+
+(defstruct (markdown-derivation (:constructor %make-markdown-derivation))
+  (epoch nil)
+  (source "")
+  (blocks '())
+  (document nil))
+
+(defun markdown-derivation (buffer)
+  "BUFFER 当前的派生对象；epoch 变了就重解析（块只解析一次）。"
+  (let* ((epoch (eikonal.document:document-edit-epoch buffer))
+         (cached (buffer-local-value buffer :markdown-derivation)))
+    (if (and cached (eql epoch (markdown-derivation-epoch cached)))
+        cached
+        (let* ((source (buffer-text buffer))
+               (blocks (markdown-blocks source))
+               (derivation (%make-markdown-derivation
+                            :epoch epoch
+                            :source source
+                            :blocks blocks
+                            :document (make-markdown-document-from-blocks blocks))))
+          (setf (buffer-local-value buffer :markdown-derivation) derivation)
+          derivation))))
+
 (defun markdown-buffer-document (buffer)
   "BUFFER 的**渲染投影**缓存（块摊平成行内节点），正文变了就重解析。
 
 内容真相是 `:MARKDOWN` codec 解析出的树；这个投影只给预览和按行绘制的消费方。
 "
-  (let* ((source (buffer-text buffer))
-         (cached-source (buffer-local-value buffer :markdown-source))
-         (cached-document (buffer-local-value buffer :markdown-document)))
-    (if (and cached-document (string= source cached-source))
-        cached-document
-        (let ((document (make-markdown-document source)))
-          (setf (buffer-local-value buffer :markdown-source) source
-                (buffer-local-value buffer :markdown-document) document)
-          document))))
+  (markdown-derivation-document (markdown-derivation buffer)))
 
 (defun markdown-buffer-blocks (buffer)
   "BUFFER 的解析块缓存（块 plist，含 :SOURCE-START/:SOURCE-END）。
@@ -25,26 +48,15 @@
 UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠它定位 span，序列化
 永远走树（`:MARKDOWN` codec）的 raw/span，不读这里。
 "
-  (let* ((source (buffer-text buffer))
-         (cached-source (buffer-local-value buffer :markdown-blocks-source))
-         (cached (buffer-local-value buffer :markdown-blocks)))
-    (if (and cached (string= source cached-source))
-        cached
-        (let ((blocks (markdown-blocks source)))
-          (setf (buffer-local-value buffer :markdown-blocks-source) source
-                (buffer-local-value buffer :markdown-blocks) blocks)
-          blocks))))
+  (markdown-derivation-blocks (markdown-derivation buffer)))
 
 (define-hook markdown-mode-hook
   :documentation "Markdown 模式进入时刷新 document 缓存。")
 
 (defun markdown-mode-enter (buffer)
-  (setf (buffer-local-value buffer :markdown-source) nil
-        (buffer-local-value buffer :markdown-document) nil
-        (buffer-local-value buffer :markdown-blocks-source) nil
-        (buffer-local-value buffer :markdown-blocks) nil)
-  (markdown-buffer-document buffer)
-  (markdown-buffer-blocks buffer)
+  (setf (buffer-local-value buffer :markdown-derivation) nil)
+  ;; Warm the one derivation (it parses blocks and builds the document once).
+  (markdown-derivation buffer)
   (markdown-refresh-decorations buffer)
   (setf (buffer-local-value buffer :markdown-change-listener)
         (document-add-change-listener buffer #'markdown-on-change)))
@@ -325,24 +337,16 @@ without reparsing or refreshing their decorations."
           finally (return count))))
 
 (defun markdown-invalidate-caches (buffer)
-  "正文变了：丢掉渲染投影与解析块缓存（下次按需重解析）。
+  "正文变了：丢掉派生缓存（下次按需重解析）。
 
 编辑期间不做「把改过的块标 :EDITED」——块不再是内容真相，保存写的就是缓冲区正文。
+派生对象的 epoch 键本来就会让旧缓存失效；这个函数留给显式丢弃（模式切换、测试）。
 "
-  (setf (buffer-local-value buffer :markdown-source) nil
-        (buffer-local-value buffer :markdown-document) nil
-        (buffer-local-value buffer :markdown-blocks-source) nil
-        (buffer-local-value buffer :markdown-blocks) nil)
+  (setf (buffer-local-value buffer :markdown-derivation) nil)
   buffer)
 
-(defun markdown-refresh-document-after-change (buffer)
-  (let ((old (or (buffer-local-value buffer :markdown-source) ""))
-        (new (buffer-text buffer)))
-    (unless (string= old new)
-      (markdown-invalidate-caches buffer))))
-
 (defun markdown-on-change (buffer)
-  (markdown-refresh-document-after-change buffer)
+  ;; The derivation revalidates itself by epoch; only the decorations are eager.
   (markdown-refresh-decorations buffer))
 
 (defun markdown-preview-document (buffer)

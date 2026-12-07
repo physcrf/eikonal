@@ -133,16 +133,19 @@
   (eikonal.editor.api:set-buffer-mode
    buffer (eikonal.editor.api:find-mode "markdown-mode") nil)
   (check "进入 Markdown 模式时缓存解析后的 document"
-         (typep (eikonal.editor.api:buffer-local-value buffer :markdown-document)
+         (typep (eikonal.markdown::markdown-derivation-document
+                 (eikonal.editor.api:buffer-local-value buffer :markdown-derivation))
                 'eikonal.markdown:markdown-document))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) (format nil "~%more"))
   (eikonal.markdown::markdown-buffer-document buffer)
   (check "正文变化后缓存重新解析"
-         (string= (eikonal.editor.api:buffer-local-value buffer :markdown-source)
+         (string= (eikonal.markdown::markdown-derivation-source
+                   (eikonal.editor.api:buffer-local-value buffer :markdown-derivation))
                   (format nil "__bold__~%more"))
-         (format nil "~s" (eikonal.editor.api:buffer-local-value
-                           buffer :markdown-source))))
+         (format nil "~s" (eikonal.markdown::markdown-derivation-source
+                           (eikonal.editor.api:buffer-local-value
+                            buffer :markdown-derivation)))))
 
 (let ((buffer (eikonal.base:make-empty-text-buffer)))
   (eikonal.text.editing:insert-items
