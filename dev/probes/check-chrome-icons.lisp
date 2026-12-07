@@ -36,7 +36,7 @@
 (let ((icon eikonal.editor.base::+status-bar-icon-size+)
       (ai-icon eikonal.editor.base::+ai-status-icon-size+)
       (text eikonal.editor.base::*ui-font-size*)
-      (bar eikonal.editor.base::*bottom-bar-height*))
+      (bar (eikonal.editor.base::ui-bottom-bar-height)))
   (check "info 栏的图标不小于 UI 字号（不再小一号）"
          (>= icon text)
          (format nil "图标 ~d / 字号 ~d" icon text))

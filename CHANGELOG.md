@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **代码卡复用 card-box（2026-12-07，DO1.3 完成）**：`:code` 块也产出 card-box
+  （带行几何），绘制仍走 block-box 的 code frame（fill/border/语言抬头），文字
+  可复制不变。`check-card-box` 10/0、`make chrome-icons` 26/0、`make test`
+  382/0、`make smoke` SMOKE-OK。
 - **标题倍率接入，TM1.3 完成（2026-12-07）**：`:heading-scale` 绑定
   `eikonal.typesetting.clim:*heading-scale*`，标题字号按倍率缩放并进版面缓存键。
   三族/两字号/行距/标题比例全部走外观协议，主题启停即生效。`check-appearance-ui`

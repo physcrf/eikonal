@@ -590,7 +590,7 @@ automatically.")
                                           paragraphs
                                           (typeset-context-metrics context))
                                          #()))))
-          (if (eq kind :card)
+          (if (member kind '(:card :code))
               (apply #'make-card-box
                      (append common
                              (list :row-geometry

@@ -50,6 +50,15 @@
            (and (= 5 (eikonal.typesetting:box-x first-line))
                 (= 5 (eikonal.typesetting:line-box-y first-line))))))
 
+(let ((box (typeset-block :code
+                          (eikonal.document:make-text-run "print(1)")
+                          (eikonal.document:make-text-run "  "))))
+  ;; :code 块也复用 card-box（语言/边框绘制仍走 block-box 的 frame）。
+  (check "`:code` 块复用 card-box"
+         (typep box 'eikonal.typesetting:card-box))
+  (check "code card 也有行几何"
+         (plusp (length (eikonal.typesetting:card-box-row-geometry box)))))
+
 (let ((box (typeset-block :paragraph
                           (eikonal.document:make-text-run "plain"))))
   (check "普通段落仍产出 block-box，不是 card-box"

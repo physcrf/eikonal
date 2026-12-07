@@ -1,6 +1,6 @@
 # DO1 · 卡片/表格/代码框：从「字符拼的框」到「文档对象 + 绘制协议」（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；DO1.1 引擎已落地，DO1.2–DO1.5 待做）。
+> 状态：**in-progress**（2026-12-07 登记；DO1.1 引擎、DO1.3 代码卡已落地，DO1.2/1.4/1.5 待做）。
 > 来源：作者 2026-12-07「表格框和代码框似乎也都是 text，所以不够现代；eikon 文档
 > 在这方面给了充足的可扩展性，充分利用 lisp 特性再好好设计一下」。
 > 相关：[TM1-theme-settings.md](TM1-theme-settings.md)（装饰值将来由主题给）。
@@ -127,4 +127,10 @@ DO1.1 引擎（2026-12-07，已提交）：
 - 新检查 `dev/checks/check-card-box.lisp` **8/0**：card-box 类型/子盒/行几何/
   padding 宽高与首行偏移；普通段落仍不是 card-box。
 - 跑过：`make test` 382/0；`make smoke` SMOKE-OK；BUILD-OK。
-- 未做：DO1.2 选择框、DO1.3 代码卡、DO1.4 表格、DO1.5 导出 painter。
+DO1.3 代码卡（2026-12-07，已提交）：
+
+- `:code` 块也走 `card-box`（带行几何）；绘制仍由 `block-box` 的
+  `PAINT-BLOCK-FRAME` 的 `:code` 分支负责，fill/border/语言抬头不变，文字仍是
+  `text-run` 可复制。`check-card-box` 扩到 **10/0**；`make chrome-icons` **26/0**；
+  `make test` 382/0；`make smoke` SMOKE-OK。像素零变化（框本来就这么画）。
+- 未做：DO1.2 选择框、DO1.4 表格、DO1.5 导出 painter。
