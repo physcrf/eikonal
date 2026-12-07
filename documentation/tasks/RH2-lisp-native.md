@@ -272,12 +272,15 @@
   `max-steps`/`max-tokens` 预算、审批 allow/reject/cancel/unavailable 重问、取消、
   text+tool、empty answer、两步工具、retry 预算耗尽；`.sexp` 是纯数据形态，
   由 `run-scenario-files` 直接 `read`。
-- `eval/scenario.lisp`：`SCENARIO run=24 passed=24 failed=0 skipped=0`，**~4s**，
+- `eval/scenario.lisp`：`SCENARIO run=25 passed=25 failed=0 skipped=0`，**~4s**，
   连续两次输出一致；`HARNESS_BWRAP_OK=1` 才跑 `:requires-bwrap`，否则 SKIP。
 - **goal 场景（2026-12-08）**：`:goal T` 时场景挂 goal service 并注册三个真实
   goal 工具（create/get/update）；两条用例：`create_goal` 结果文本带 objective、
   `create_goal` + `get_goal` 读回同一 goal。新增 `:tool-result-contains` 断言，
   检查的是**模型看到的 tool result 文本**，不是「事件存在」。
+- **subagent 场景（2026-12-08）**：`:subagent T` 时挂 subagent runtime +
+  in-process spawn provider + delegation 工具；脚本三次模型回答覆盖父调用、
+  子回合、父续写。assert：1 个 tool call、结果非错误且文本含子代理回答、回合闭合。
 - **fs/sandbox 场景（2026-12-08）**：场景可挂真实文件系统栈（临时目录作
   sandbox root、native local 后端 + sandboxed fs + 真实 read/write/edit 工具）。
   两条用例：只读下 `write` 被拒（`FS_SANDBOX_DENIED`、文件不存在）、
@@ -291,12 +294,9 @@
 - `eval/README.md` 顶部改为指向场景 runner，40 条真实录制降级为历史 field test；
   README 顶部不再出现 6/40。
 - **未做（RH2.2 收口还差两处）**：
-  1. compaction / subagent 场景——compaction 需要 engine fixture；subagent 已按
-     `mount-native-subagent-runtime` + in-process spawn + `mount-native-tool-subagent`
-     尝试并跑到 ACTIVE 状态：三个服务都 ACTIVE，但 runtime 里仍没有注册
-     `subagent` 工具（`tool-runtime-all-schemas` 为空），说明该 testkit 的激活
-     路径还缺一步（或工具注册在别的作用域），本轮已回退这段实验、未留死代码；
-     下一步需要先查 testkit 的注册语义。goal 已覆盖。
+  1. compaction 场景——需要 basic-compaction engine 的 summarizer 注入；goal 与
+     subagent 已覆盖（subagent 上轮的阻塞是配置：缺 `:provider "spawn"` 时服务
+     ACTIVE 但不注册工具，补上后一条父子三回合场景已通过）。
   2. bash 的 bwrap 场景仍只能 SKIP（本机 namespace 不可用）；`:requires-bwrap`
      的 SKIP 路径本身已在 runner 里，但还没有一条真正依赖 bwrap 的场景。
   （fs 只读拒绝与 `:allow` 动作空间已由 native sandbox policy 在进程内验证，
