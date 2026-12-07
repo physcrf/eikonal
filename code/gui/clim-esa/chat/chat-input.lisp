@@ -94,7 +94,7 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
                        (length (doc:document-plain-text document))
                        0))
              (position (if end-p
-                           (document-surface-position-from-flat document flat)
+                           (eikonal.editor.surface:document-surface-position-from-flat document flat)
                            (doc:make-document-position 0 0))))
         ;; 唯一写入口：它规范化位置并同步 buffer point（flat→行列的换算也只在这里）。
         (with-noted-errors ()

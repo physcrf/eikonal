@@ -24,7 +24,7 @@ FLAT 起点附近取 WINDOW 个字符；边界落在窗口边缘且两侧还有�
           do (let* ((start (max 0 (- flat window)))
                     (end (min total (+ flat window)))
                     (text (base:tree-document-text-range document start end))
-                    (target (document-surface-word-offset
+                    (target (eikonal.editor.surface:document-surface-word-offset
                              text (- flat start) direction
                              :kind kind :subword subword))
                     (target-flat (+ start target)))
@@ -53,11 +53,11 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
     (return-from document-word-range
       (%tree-document-word-range document caret direction kind subword)))
   (let* ((text (doc:document-plain-text document))
-         (flat (document-surface-flat-position document caret))
-         (target (document-surface-word-offset text flat direction
+         (flat (eikonal.editor.surface:document-surface-flat-position document caret))
+         (target (eikonal.editor.surface:document-surface-word-offset text flat direction
                                               :kind kind :subword subword)))
     (unless (= target flat)
-      (let ((other (document-surface-position-from-flat document target)))
+      (let ((other (eikonal.editor.surface:document-surface-position-from-flat document target)))
         (if (eq direction :forward)
             (doc:make-document-range caret other)
             (doc:make-document-range other caret))))))
@@ -129,7 +129,7 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
   "C-左/右：document surface 与纯文本缓冲区走同一个 `NEXT-WORD-BOUNDARY`。"
   (let ((pane (%word-motion-pane)))
     (if pane
-        (document-surface-move-by-word pane direction)
+        (eikonal.editor.surface:document-surface-move-by-word pane direction)
         (%buffer-move-by-word direction))))
 
 ;;; 删词（M-d / M-BS）要的是「按词移动」的区间端点。text.editing 的 WORD 单位
@@ -168,7 +168,7 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
     (when pane
       (unless (document-surface-mark pane)
         (document-surface-set-mark pane))
-      (document-surface-move-by-word pane direction))))
+      (eikonal.editor.surface:document-surface-move-by-word pane direction))))
 
 (define-internal-command (com-motion-mark-word
                           :name "Mark word"
@@ -179,7 +179,7 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
     (if pane
         (progn
           (document-surface-set-mark pane)
-          (document-surface-move-by-word pane :forward))
+          (eikonal.editor.surface:document-surface-move-by-word pane :forward))
         (%buffer-mark-word))))
 
 (bind-key 'document-surface-table '(:left :control) 'com-motion-word-backward)

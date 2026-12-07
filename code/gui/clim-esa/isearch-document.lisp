@@ -68,13 +68,13 @@
                             (base:session-view-state session)))
            (original-selection (base:view-state-selection
                                 (base:session-view-state session)))
-           (origin (document-surface-flat-position document original-caret))
+           (origin (eikonal.editor.surface:document-surface-flat-position document original-caret))
            (query "")
            (last-match nil))
       (labels ((show (offset)
                  (setf last-match offset)
-                 (let* ((start (document-surface-position-from-flat document offset))
-                        (end (document-surface-position-from-flat
+                 (let* ((start (eikonal.editor.surface:document-surface-position-from-flat document offset))
+                        (end (eikonal.editor.surface:document-surface-position-from-flat
                               document (+ offset (length query)))))
                    (document-surface-set-caret pane start)
                    (document-surface-set-selection
@@ -201,7 +201,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
   (let* ((document (base:session-document (document-surface-session pane)))
          (node-index (%isearch-chat-message-node-index document index))
          (message-start (and node-index
-                             (document-surface-flat-position
+                             (eikonal.editor.surface:document-surface-flat-position
                               document (doc:make-document-position
                                         node-index 0))))
          (text (doc:document-plain-text document))
@@ -210,8 +210,8 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                                     :test (search-test-for query))))
          (start (or match message-start 0)))
     (setf (chat-transcript-surface-follow-p pane) nil)
-    (let ((from (document-surface-position-from-flat document start))
-          (to (document-surface-position-from-flat
+    (let ((from (eikonal.editor.surface:document-surface-position-from-flat document start))
+          (to (eikonal.editor.surface:document-surface-position-from-flat
                document (+ start (if match (length query) 0)))))
       (document-surface-set-caret pane from)
       (if match

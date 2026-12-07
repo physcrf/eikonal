@@ -144,8 +144,8 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
 (defun %query-replace-session-range (session start end replacement)
   "把 SESSION 文档里 [START, END) 这一段换成 REPLACEMENT（字符偏移）。"
   (let* ((document (base:session-document session))
-         (from (document-surface-position-from-flat document start))
-         (to (document-surface-position-from-flat document end)))
+         (from (eikonal.editor.surface:document-surface-position-from-flat document start))
+         (to (eikonal.editor.surface:document-surface-position-from-flat document end)))
     (base:session-edit
      session :replace-text
      :range (doc:make-document-range from to)

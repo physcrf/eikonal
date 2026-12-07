@@ -47,6 +47,8 @@
                 #:inline-object-delete
                 #:inline-object-insert-character
                 #:inline-object-newline
+                #:document-word-boundary-kind
+                #:mode-word-boundary-subword-p
                 #:document-surface-refresh-pending-p
                 #:document-surface-set-mark
                 #:document-surface-repaint-inline-object
@@ -167,5 +169,24 @@
    #:%document-surface-character-target
    #:%document-surface-display-line-target
    #:document-surface-move-caret
+   #:document-surface-flat-position
+   #:document-surface-position-from-flat
+   #:document-surface-line-start-offset
+   #:document-surface-line-end-offset
+   #:document-surface-word-offset
+   #:document-surface-paragraph-offset
+   #:document-surface-input-pending-p
+   #:document-surface-request-refresh
+   #:document-surface-range-plain-text
+   #:document-surface-motion-context
+   #:document-surface-line-edge-target
+   #:document-surface-line-edge
+   #:document-surface-word-target
+   #:document-surface-move-by-word
+   #:document-surface-paragraph-target
+   #:document-surface-move-by-paragraph
+   #:document-surface-select-all
+   #:document-surface-node-range
+   #:document-surface-unit-range
 )
 )

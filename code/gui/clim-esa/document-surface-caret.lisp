@@ -8,7 +8,7 @@
          (ftype (function (&optional t) t) refresh-editor-info-pane)
          ;; 定义在 DOCUMENT-SURFACE-MOTION.LISP（本文件之后加载）；复制块内
          ;; 部分选区时用它取纯文本，避免 DOCUMENT-FRAGMENT 的根级边界错误。
-         (ftype (function (t t) t) document-surface-range-plain-text))
+         (ftype (function (t t) t) eikonal.editor.surface:document-surface-range-plain-text))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 光标与选区
@@ -379,7 +379,7 @@ mixed selection never silently loses content."
         (when (and (or (> (length (doc:document-position-path start)) 1)
                        (> (length (doc:document-position-path end)) 1))
                    (null (%document-nested-sibling-nodes document start end)))
-          (let ((text (document-surface-range-plain-text document normalized)))
+          (let ((text (eikonal.editor.surface:document-surface-range-plain-text document normalized)))
             (when (plusp (length text))
               (base:kill-ring-push text)
               (return-from document-surface-copy (base:kill-ring-current)))))

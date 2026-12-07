@@ -14,15 +14,15 @@
   (let* ((document (base:session-document session))
          (caret (document-surface-caret pane))
          (text (doc:document-plain-text document))
-         (flat (min (document-surface-flat-position document caret)
+         (flat (min (eikonal.editor.surface:document-surface-flat-position document caret)
                     (length text)))
-         (start (document-surface-line-start-offset text flat))
-         (line-end (document-surface-line-end-offset text flat))
+         (start (eikonal.editor.surface:document-surface-line-start-offset text flat))
+         (line-end (eikonal.editor.surface:document-surface-line-end-offset text flat))
          (end (if (< line-end (length text)) (1+ line-end) line-end)))
     (when (< start end)
       (doc:make-document-range
-       (document-surface-position-from-flat document start)
-       (document-surface-position-from-flat document end)))))
+       (eikonal.editor.surface:document-surface-position-from-flat document start)
+       (eikonal.editor.surface:document-surface-position-from-flat document end)))))
 
 (define-internal-command (com-document-editor-kill-whole-line
                           :name "Kill whole source line"

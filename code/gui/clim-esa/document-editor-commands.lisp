@@ -42,7 +42,7 @@
   (setf (document-surface-mark pane) nil)
   (document-surface-ensure-caret-visible pane)
   ;; RD1.0：连打时只改模型，队列空了再整块画（见 DOCUMENT-SURFACE-REQUEST-REFRESH）。
-  (document-surface-request-refresh pane))
+  (eikonal.editor.surface:document-surface-request-refresh pane))
 
 
 (define-internal-command (com-document-editor-insert
@@ -112,7 +112,7 @@
     (when (and pane session (base:session-undo session))
       (document-surface-sync-buffer-point pane)
       (document-surface-ensure-caret-visible pane)
-      (document-surface-request-refresh pane))))
+      (eikonal.editor.surface:document-surface-request-refresh pane))))
 
 (define-internal-command (com-document-editor-redo
                           :name "Redo document edit"
@@ -124,7 +124,7 @@
     (when (and pane session (base:session-redo session))
       (document-surface-sync-buffer-point pane)
       (document-surface-ensure-caret-visible pane)
-      (document-surface-request-refresh pane))))
+      (eikonal.editor.surface:document-surface-request-refresh pane))))
 
 ;;; 编辑表在只读表的基础上加文本编辑键；只读 session 的 frame 用只读表，所以这些
 ;;; 绑定根本不在它的命令表里。
@@ -807,7 +807,7 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
          ;; 块内片段不能用 DOCUMENT-FRAGMENT（原语只接受根级边界）；kill ring
          ;; 存纯文本，删除仍走 session 的嵌套路径编辑。
          (value (if nested-p
-                    (let ((text (document-surface-range-plain-text
+                    (let ((text (eikonal.editor.surface:document-surface-range-plain-text
                                  document range)))
                       (when (plusp (length text))
                         (base:kill-ring-push text)

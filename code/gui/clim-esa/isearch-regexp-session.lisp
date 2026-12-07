@@ -23,8 +23,8 @@
     (let ((count 0))
       (dolist (range ranges)
         (destructuring-bind (match-start match-end matched) range
-          (let* ((from (document-surface-position-from-flat document match-start))
-                 (to (document-surface-position-from-flat document match-end))
+          (let* ((from (eikonal.editor.surface:document-surface-position-from-flat document match-start))
+                 (to (eikonal.editor.surface:document-surface-position-from-flat document match-end))
                  (replacement-text
                    (regexp-replacement pattern replacement matched)))
             (base:session-edit

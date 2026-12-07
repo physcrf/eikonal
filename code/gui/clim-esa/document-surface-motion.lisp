@@ -1,6 +1,6 @@
 ;;; 扁平位置、行/词/段移动与选区命令。
 ;;; 光标像素见 DOCUMENT-SURFACE-HIT-TEST.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 逐行/逐词/逐段的移动（只读 surface 与聊天面板共用）

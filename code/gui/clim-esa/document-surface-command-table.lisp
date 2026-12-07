@@ -164,7 +164,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
          (document (and session (base:session-document session)))
          (caret (and session (document-surface-caret pane))))
     (when (and document caret)
-      (let ((flat (document-surface-flat-position document caret)))
+      (let ((flat (eikonal.editor.surface:document-surface-flat-position document caret)))
         (when (typep document 'base:buffer)
           (let ((text (doc:document-plain-text document))
                 (line 0) (column 0))

@@ -13,7 +13,7 @@ M-r 在 surface 上从光标处开始问，不能永远从文档开头（2026-11
          (state (and session (base:session-view-state session)))
          (caret (and state (base:view-state-caret state))))
     (or (and document caret
-             (handler-case (document-surface-flat-position document caret) (error () nil)))
+             (handler-case (eikonal.editor.surface:document-surface-flat-position document caret) (error () nil)))
         0)))
 
 (defun search-case-fold-p (query)

@@ -13,7 +13,7 @@
   (let* ((document (base:session-document session))
          (caret (document-surface-caret pane))
          (text (doc:document-plain-text document))
-         (flat (document-surface-flat-position document caret))
+         (flat (eikonal.editor.surface:document-surface-flat-position document caret))
          (mode (base:session-mode session))
          (kind (document-word-boundary-kind mode document caret text flat))
          (subword (and (eq kind :code) (mode-word-boundary-subword-p mode))))
