@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 fs 合并（2026-12-07）**：fs 家族→fs；源系统 94→90；
+  全量 118/118；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 storage 合并（2026-12-07）**：storage 家族→storage；源系统
   98→94；全量 118/118；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 tool bundle 合并（2026-12-07）**：16 个 tool provider 并入
