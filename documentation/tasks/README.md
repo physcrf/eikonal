@@ -11,8 +11,8 @@
 > E4 系统合并审计与 H2–H4 决策记录打包进 archive/2026-12-archive-decisions.tar.gz；每份的当时目标、证据与
 > 现行替代见 [../archive/README.md](../archive/README.md)；2026-12-07 又把
 > A/K/L/N/O/Q/R/S/T/U 十份已完成任务打包为
-> [batch3](../archive/2026-12-archive-batch3.tar.gz)，`tasks/` 只剩 D（human-acceptance）
-> 与 V（design）。SF1 / SP1 / IM2 / AE1 已完成（2026-12-01，已归档）；
+> [batch3](../archive/2026-12-archive-batch3.tar.gz)；batch3 时 `tasks/` 只剩
+> D（human-acceptance）与 V（design），此后又登记了本轮各条。SF1 / SP1 / IM2 / AE1 已完成（2026-12-01，已归档）；
 > 2026-11-29/30 的 LR2–LR18、BF1 与 2026-11-30 的 CR1、GF1、GT1、RD1、IMG1、
 > LD1 已全部归档（2026-11-30 批次）。
 > AM1 动作空间模式的跨仓文档在

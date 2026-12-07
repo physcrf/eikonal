@@ -94,10 +94,10 @@
 
 当前没有开工的窗口。A/K/L/N/O/Q/R/S/T/U 已完成并归档（2026-12-07，
 [2026-12-archive-batch3.tar.gz](archive/2026-12-archive-batch3.tar.gz)）；归档后
-`tasks/` 里有八条：D（human-acceptance）、V（design）、TM1（design v2，界面设置）、
-DO1（design，文档卡片/表格/代码框）、RH1（design，harness 重规划）、
-CM1（design，光标移动/删除语义收敛）、KN1（in-progress，按键表收敛）与
-PF1（design，`.eikon` 页格式重写：导言 + definitions + pagedata）。分别见
+`tasks/` 里有九条：D（human-acceptance）、V（completed，V0–V5）、TM1（completed，
+界面设置协议）、DO1（completed，文档卡片/表格/代码框）、RH1（completed，
+RH1.0–RH1.4）、CM1（completed，CM1.1–CM1.6）、KN1（completed，K0–K4）、
+PF1（completed，`.eikon` 页格式）与 GM1（design，未开工）。分别见
 [tasks/D-editor-correctness.md](tasks/D-editor-correctness.md)、
 [tasks/V-review-followup.md](tasks/V-review-followup.md)、
 [tasks/TM1-theme-settings.md](tasks/TM1-theme-settings.md)、
@@ -105,7 +105,8 @@ PF1（design，`.eikon` 页格式重写：导言 + definitions + pagedata）。�
 [tasks/RH1-harness-replan.md](tasks/RH1-harness-replan.md)、
 [tasks/CM1-caret-motion.md](tasks/CM1-caret-motion.md)、
 [tasks/KN1-gesture-names.md](tasks/KN1-gesture-names.md)、
-[tasks/PF1-page-preamble.md](tasks/PF1-page-preamble.md)。B/C/E/F/G/H/I 已在
+[tasks/PF1-page-preamble.md](tasks/PF1-page-preamble.md)、
+[tasks/GM1-gui-modernization.md](tasks/GM1-gui-modernization.md)。B/C/E/F/G/H/I 已在
 2026-12-04 归档（[batch2](archive/2026-12-archive-batch2.tar.gz)），路线图本身见
 [roadmap.md](roadmap.md)。V 是 2026-12-07 新登记的三方评审落地线，建议先开 V0；
 V 不设门禁（[no-gates.md](no-gates.md) 不变）。RH1 主仓是
