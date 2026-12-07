@@ -151,7 +151,7 @@ T1 仍 in-progress。T2/T5/T3a 同日落地：文档 1.50/1.30/1.15 与聊天
 审计写入 `documentation/hidpi.md`（T3b 跨仓未做）。T2 补：`EIKONAL_FONT_PROFILE=fix|prose` 字体角色入口（默认 fix；prose 正文/
 聊天比例字体、代码/UI 不变）；聊天代码卡按 comment/string/keyword 三色
 （`check-code-colors` 4/0；`check-heading-ramp` 8/0（文档 1.50/1.30/1.15，聊天
-1.15/1.08）），T5 基线随之更新。T3b 第一切片（原生渲染 blocked-on-hardware）：作者批准后，`eikonal.clim` 加 `EIKONAL_HIDPI=1` opt-in
+1.15/1.08）），T5 基线随之更新。T3b 第一切片（原生 1.5x/2x 渲染 deferred，作者接受未验证）：作者批准后，`eikonal.clim` 加 `EIKONAL_HIDPI=1` opt-in
 `:allow-highdpi` 与 framebuffer scale 探针；默认 1x 不变，原生渲染仍待做。
 T4 第一批落地：
 `code/base/user-error.lisp` + 六个已知面接入；inbox 合并 user errors、显示

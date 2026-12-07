@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **T 线完成（作者 2026-12-07 接受）**：T0/T1/T2/T4/T5 完成，T3a 审计完成；
+  T3b 第一切片（`EIKONAL_HIDPI=1` opt-in + framebuffer scale 探针）落地。
+  **原生 1.5x/2x HiDPI 渲染未实现/未验证**，作者接受为 deferred；T4 真窗口
+  点击、T2 真窗口 H1–H3/缺字体截图按代码+探针证据接受。
+
 - **T3b 第一切片（2026-12-07，作者已批准）**：`eikonal.clim` `bba62db` 加
   `EIKONAL_HIDPI=1` opt-in `:allow-highdpi`（sdl2-hw/sdl2-sw）与
   `MIRROR-FRAMEBUFFER-SCALE`（drawable/window ratio）。默认关闭，1x 不变；
