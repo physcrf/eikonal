@@ -8,7 +8,8 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、location、paint、document-surface 类文件（in-package 213→174））。来源：日终评审的架构结论——
+> …、paint、document-surface 类文件、path-motion/commands/text-editing-commands
+> （in-package 213→171））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -554,6 +555,17 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
   focus-pane、pane-layout、document 与 current-document-session。
 - 57 个编辑器/chat 文件改为显式包名。
 - `in-package #:eikonal.editor.base` **175 → 174**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第三十七批（2026-12-08，surface 第十五批）
+
+- 三个文件迁入 surface：`document-surface-path-motion.lisp`（path 移动原语）、
+  `document-surface-commands.lisp`（链接命令/designator/describe-caret）、
+  `text-editing-commands.lisp`（word/erase 命令），导出 24 个定义。
+- path-motion 导入 14 个 base 文档助手（base 导出）；surface 另导入
+  `text-editing-table`。调用点：commands → surface 的 `document-caret-description`，
+  main-surface → surface 的 `com-document-surface-open-link`。
+- `in-package #:eikonal.editor.base` **174 → 171**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
