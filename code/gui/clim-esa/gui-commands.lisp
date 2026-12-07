@@ -48,6 +48,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                      (eikonal.clim:make-application-frame 'eikonal))))
       ;; 上次拖出来的聊天列宽：在 ADOPT-FRAME 之前设好（那边会按它 SYNC-PANE-WIDTHS），
       ;; 否则第一帧先按默认 392 排、之后再跳一下。
+      ;; TX1.3：frame 的编辑入口绑定到创建它的线程。
+      (note-editor-thread)
       (let ((width (read-chat-column-width)))
         (when width
           (setf (frame-chat-column-width frame) width)))

@@ -187,6 +187,9 @@ CARET-AFTER 覆盖这次编辑最终的文档光标（包括事务里记录的 r
 (defmethod session-edit ((session document-session) operation
                          &key range nodes attributes caret-after)
   (declare (ignore attributes))
+  ;; TX1.3：GUI 编辑入口只该在 editor 线程调用；strict 报
+  ;; THREAD-OWNERSHIP-ERROR，平时第一次跨线程 warn。
+  (check-editor-thread 'session-edit)
   ;; 能力检查在最前：被拒绝的操作连位置都不读，更不会打开事务。
   ;; :INSERT-NODES 逐节点检查能力（文本/块/对象的操作各不相同），但只读与
   ;; mode 可编辑性不能跳过 —— 粘贴是写操作，只读页面也必须拒绝。

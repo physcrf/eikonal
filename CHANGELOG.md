@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **TX1 收口（2026-12-08）**：GUI 入口线程归属补齐 —— `*EDITOR-THREAD*` 在
+  frame 创建时记录，`SESSION-EDIT` / `EXECUTE-COMMAND` 先过
+  `CHECK-EDITOR-THREAD`（无记录时认领当前线程；strict 跨线程报
+  `THREAD-OWNERSHIP-ERROR`，平时首次 warn）。新探针 `check-editor-thread` 5/0；
+  document 测试 80/80、`make test` TEST-OK。TX1 线完成。
 - **TX1 事务上下文（2026-12-08）**：四个事务 special 收成一个
   `*document-context*`（事务/栈/快照/合并/strict/undo/owner/线程）；挂起改成换空
   context（里面深度 0）；strict 下跨线程编辑报 `thread-ownership-error`，非 strict

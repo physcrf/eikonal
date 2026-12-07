@@ -13,4 +13,7 @@ This is the package-facing replacement for naming the frame class directly
 the frame is built exactly as the editor builds it.  Geometry initargs
 (`:left', `:top', `:width', `:height') are forwarded when the backend accepts
 them; the caller decides, this function does not pick a size."
-  (apply #'eikonal.clim:make-application-frame 'eikonal initargs))
+  (let ((frame (apply #'eikonal.clim:make-application-frame 'eikonal initargs)))
+    ;; TX1.3：frame 的编辑入口绑定到创建它的线程。
+    (eikonal.base:note-editor-thread)
+    frame))

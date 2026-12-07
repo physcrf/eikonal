@@ -6,6 +6,10 @@
   (:use #:common-lisp)
   ;; EX1.1: 度量/绘制遍历/行内对象协议在 eikonal.typesetting.clim。
   ;; 不用整包 :use：只 import 这些文件实际用到/被外部按 editor.base:: 引用的短名字。
+  (:import-from #:eikonal.base
+                #:check-editor-thread
+                #:note-editor-thread
+                #:*editor-thread*)
   (:import-from #:eikonal.typesetting.clim
                 #:animated-inline-object-frame-token
                 #:animated-inline-object-next-delay

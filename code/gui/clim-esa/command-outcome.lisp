@@ -225,6 +225,7 @@ LD1.5 起命令边界提供四个具名 restart：`:RETRY`（重跑整条命令�
 和键盘 / M-x 走**同一个** `EXECUTE-FRAME-COMMAND` 边界（撤销分组、document 事务、
 after-command-hook 都在那里），区别只是这里带一个结果对象回来：命令体失败不往外
 抛，由调用方按 `:status` 决定（agent 拿 `:code` / `:recoveries`，人看迷你缓冲）。"
+  (check-editor-thread 'execute-command)
   (let ((outcome (make-command-outcome :command command :args args)))
     (let ((*command-outcome* outcome)
           (*command-outcome-command* command)

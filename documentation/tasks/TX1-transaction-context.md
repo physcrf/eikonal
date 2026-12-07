@@ -1,7 +1,6 @@
 # TX1 · 事务上下文：一个值 + 线程归属（design）
 
-> 状态：**in-progress**（2026-12-08：TX1.1–TX1.4 核心已落地；
-> GUI 侧 frame 线程入口与 TX1.3 的 `*editor-thread*` 检查待补）。。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**completed**（2026-12-08：TX1.1–TX1.5 全部落地）。。来源：2026-12-07 的 Lisp 视角复审
 > （事务上下文散在多个 special 里；线程规则只是注释）。
 > 相关：[../document-model.md](../document-model.md) §2.7；
 > [../no-gates.md](../no-gates.md)；[D-editor-correctness.md](D-editor-correctness.md) D1。
@@ -194,14 +193,20 @@
 - 新用例 `suspended-transaction-has-empty-context`：挂起内深度 0、给派生 document
   开自己的事务，返回后外层深度仍 1。
 
-### TX1.3 线程归属（核心完成，GUI 入口待补）
+### TX1.3 线程归属（完成）
 
 - `thread-ownership-error`（`eikonal-bug`）：strict 下 context 线程 ≠ 当前线程时
   报错；非 strict 第一次 `warn` 一次（`*thread-ownership-warned-p*`）。
 - 用例 `strict-cross-thread-edit-signals-thread-ownership`：把 context 带到别线程
   编辑 → 条件命中且正文不变。
-- **未做**：`*editor-thread*` 与 `check-frame-thread` 宏、`document-session-edit` /
-  `execute-command` 两个 GUI 入口（下一步）。
+- **GUI 入口**：`*editor-thread*` / `note-editor-thread` / `check-editor-thread`
+  在 `eikonal.base`；`make-editor-frame` 与 `gui-commands` 的 frame 创建时
+  `note-editor-thread`，`session-edit` 与 `execute-command` 入口调用
+  `check-editor-thread`。没有 editor thread 时第一次调用认领当前线程，所以
+  headless 探针不受影响；strict 下别的线程进来报同一个
+  `thread-ownership-error`，平时第一次 warn。
+- 新探针 `dev/checks/check-editor-thread.lisp`（**5/0**）：认领、strict 跨线程
+  报错且正文不变、非 strict 只 warn 一次、同线程零告警。
 
 ### TX1.4 commit-on-error 保留两个现场（完成）
 
@@ -218,4 +223,6 @@
 ### 证据
 
 `eikonal.document/tests` **80/80**（新增挂起/线程/commit 用例）；`make test`
-TEST-OK（typesetting 215/215、核心 382/0）。
+TEST-OK（typesetting 215/215、核心 382/0）；`check-editor-thread` 5/0；
+`check-block-boundary-edit` 12/0、`check-page-definitions` 27/0、DP1 探针 10/10、
+`make smoke` 5/0、eikonal.eikon 全部通过。TX1 线完成。

@@ -667,6 +667,10 @@
    #:document-session
    #:make-document-session
    #:make-buffer-document-session
+   #:*editor-thread*
+   #:*editor-thread-warned-p*
+   #:note-editor-thread
+   #:check-editor-thread
    #:session-document
    #:session-mode
    #:session-backend

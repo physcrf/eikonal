@@ -255,7 +255,9 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
   `DOCUMENT-TRANSACTION-DEPTH` 是 0，外层恢复后深度不变。
 - **线程归属**：context 记创建线程；strict 模式下把同一个 context 带到别的线程编辑
   报 `THREAD-OWNERSHIP-ERROR`，非 strict 只在第一次 `warn`。document 编辑应留在
-  创建它的线程（GUI 侧入口检查见 TX1.3 剩余项）。
+  创建它的线程。GUI 入口另记 `*EDITOR-THREAD*`：`SESSION-EDIT` / `EXECUTE-COMMAND`
+  先过 `CHECK-EDITOR-THREAD`（没有记录时第一次调用认领当前线程；strict 跨线程报
+  同一个 `THREAD-OWNERSHIP-ERROR`，平时首次 warn）。
 - **提交失败不掩盖原始错误（TX1.4）**：`COMMIT-ON-ERROR` 路径上提交自己 signal 时，
   `DOCUMENT-COMMIT-ERROR` 同时带 `:ORIGINAL` 与 `:COMMIT-ERROR` 两个条件。
 

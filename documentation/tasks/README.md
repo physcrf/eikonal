@@ -79,7 +79,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | PF1 `.eikon` 页格式：导言 + definitions + pagedata，无前缀命名空间 | [PF1-page-preamble.md](PF1-page-preamble.md) | completed（PF1.0–PF1.6） | P0 |
 | GM1 阅读版式、聊天选择框与界面细节（不含 tab / HiDPI） | [GM1-gui-modernization.md](GM1-gui-modernization.md) | design（未开工） | P1 |
 | DP1 document 写路径：嵌套注解 / 跨块 fragment | [DP1-document-path-edit.md](DP1-document-path-edit.md) | completed（DP1.0–DP1.2 + DP1.4，2026-12-08；DP1.3 判定不开） | P0 |
-| TX1 事务上下文：一个值 + 线程归属 | [TX1-transaction-context.md](TX1-transaction-context.md) | in-progress（TX1.1–1.4 核心已落地；GUI 线程入口待补） | P0 |
+| TX1 事务上下文：一个值 + 线程归属 | [TX1-transaction-context.md](TX1-transaction-context.md) | completed（TX1.1–TX1.5，2026-12-08） | P0 |
 | DT1 document 代数的 property tests | [DT1-document-property-tests.md](DT1-document-property-tests.md) | design（未开工） | P1 |
 | ER2 模型层条件与 restart | [ER2-error-restarts.md](ER2-error-restarts.md) | design（未开工） | P1 |
 | TR1 工作台端到端轨迹 | [TR1-workbench-traces.md](TR1-workbench-traces.md) | design（未开工） | P2 |

@@ -363,3 +363,49 @@ CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的�
    "SESSION 背后的文件/目录路径；等价于对它的 document 问 DOCUMENT-PATHNAME。")
   (:method ((session document-session))
     (doc:document-pathname (session-document session))))
+
+;;; ---------------------------------------------------------------------------
+;;; TX1.3：GUI 线程归属（frame 线程是唯一允许编辑的线程）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; document 层的 *DOCUMENT-CONTEXT* 记的是「创建事务的线程」；这里补的是更外一层
+;;; 的约定：frame 的编辑入口（SESSION-EDIT / EXECUTE-COMMAND）只该在 frame 线程
+;;; 调用。第一个进入口的线程被记成 editor thread；strict 模式下别的线程进来报
+;;; THREAD-OWNERSHIP-ERROR，平时只在第一次 warn 一次。
+
+(defvar *editor-thread* nil
+  "The thread that owns the editor frame (TX1.3). NIL until the first entry.
+
+Set at frame creation (NOTE-EDITOR-THREAD) and lazily by CHECK-EDITOR-THREAD so
+headless probes and tests that never create a frame still work.")
+
+(defvar *editor-thread-warned-p* nil
+  "Non-strict mode warns once for the first cross-thread entry.")
+
+(defun note-editor-thread ()
+  "Record the current thread as the editor's thread. Frame creation calls this."
+  (setf *editor-thread* sb-thread:*current-thread*)
+  nil)
+
+(defun check-editor-thread (operation)
+  "Require the current thread to be the editor thread (strict) or warn once.
+
+No editor thread yet (headless tests, probes) means this call claims it, so normal
+single-threaded use never warns. The GUI entry points call this before touching a
+session; document-level ownership is checked separately with the transaction
+context's thread."
+  (let ((current sb-thread:*current-thread*)
+        (owner *editor-thread*))
+    (cond
+      ((null owner) (setf *editor-thread* current) nil)
+      ((eq owner current) nil)
+      (eikonal.document:*strict-document-transactions*
+       (error 'doc:thread-ownership-error
+              :operation operation
+              :owner-thread owner
+              :current-thread current))
+      ((not *editor-thread-warned-p*)
+       (setf *editor-thread-warned-p* t)
+       (warn "~a 在 editor 线程之外调用（editor ~a，当前 ~a）；GUI 编辑应留在 frame 线程。"
+             operation owner current))
+      (t nil))))
