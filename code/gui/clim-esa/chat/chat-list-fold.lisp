@@ -8,7 +8,7 @@
 ;;;; overview）：折叠是显示状态，不进会话、不进磁盘。键用会话的 `:ID`（落盘的那个），
 ;;;; 所以重画、换范围之后仍然对得上。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defparameter +chats-fold-message-limit+ 8
   "展开一条对话时最多铺几行消息（取**最后**几条：最近说了什么才是要看的那部分）。")

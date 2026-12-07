@@ -13,7 +13,7 @@
 ;;;; 命令与键位在 CHAT-LIST-COMMANDS.LISP；数据是 `EIKONAL.CHAT` 的
 ;;;; CHAT-SESSION-LIST / CHAT-SESSION-SET-FOLDER。
 ;;;;
-;;;; 清单是一个**普通缓冲区**，开在编辑区（M-x list-chats / C-x l）：`RET` 让左侧面板
+;;;; 清单是一个**普通缓冲区**，开在编辑区（M-x eikonal.editor.chat:list-chats / C-x l）：`RET` 让左侧面板
 ;;;; 显示那一行。面板跟着「当前标签页的锚点」走，所以打开会话时顺手把清单缓冲区的
 ;;;; `:CHAT-ANCHOR` 设成那条会话的锚点（见 BUFFER-ANCHOR 的覆盖），之后再切标签回来
 ;;;; 面板仍是这条对话。
@@ -257,12 +257,12 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                                 append (cons (list (chats-line
                                                     session
                                                     (and current (eq session current))
-                                                    :expanded (chats-expanded-p
+                                                    :expanded (eikonal.editor.chat:chats-expanded-p
                                                                buffer session))
                                                    session
                                                    t)
-                                             (when (chats-expanded-p buffer session)
-                                               (loop for text in (chats-child-lines session)
+                                             (when (eikonal.editor.chat:chats-expanded-p buffer session)
+                                               (loop for text in (eikonal.editor.chat:chats-child-lines session)
                                                      collect (list text session nil)))))
                           (list (list (chats-empty-line (chats-list-scope buffer))
                                       nil nil))))
@@ -335,7 +335,7 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
 ;;; 打开前的布局再销毁缓冲区；这里只负责「把清单装进去」与「关掉它」。
 
 (defun chats-show (&optional (frame eikonal.clim:*application-frame*))
-  "打开对话清单（M-x list-chats / C-x l）：**一次性整页窗口**。
+  "打开对话清单（M-x eikonal.editor.chat:list-chats / C-x l）：**一次性整页窗口**。
 
 整页：聊天列收起、清单铺满；一次性：`q` / `Esc` 关掉就销毁这份缓冲区，并还原
 打开前的布局。光标用方向键 / PageUp / PageDown / Home / End 移，`RET` 打开光标那条。

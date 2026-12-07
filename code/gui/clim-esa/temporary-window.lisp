@@ -5,7 +5,7 @@
 ;;; 占不满整页。所以「临时窗口」在这里是**主窗口里的整页视图**：聊天列收成 0 宽、
 ;;; 编辑区铺满，焦点交给它；关闭时先还原打开前的布局，再销毁它自己的缓冲区。
 ;;;
-;;; 用户 2026-11-16 定的口径：`list-chats` 开的就是这种窗口（关闭即销毁）；
+;;; 用户 2026-11-16 定的口径：`eikonal.editor.chat:list-chats` 开的就是这种窗口（关闭即销毁）；
 ;;; 帮助页那条 `PLACE-HELP-FULL-WINDOW` 是同一件事的另一份实现，以后可以收敛过来。
 (cl:in-package #:eikonal.editor.base)
 
@@ -117,7 +117,7 @@
 ;;; 临时 document 页（dired 这类没有 buffer 的整页视图）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; list-chats 的临时窗口以 buffer 为键；dired 的真相是 tree document/session，
+;;; eikonal.editor.chat:list-chats 的临时窗口以 buffer 为键；dired 的真相是 tree document/session，
 ;;; 没有普通 buffer。这里用 frame 为键保存“打开前的整页状态”，把 session 装进主
 ;;; surface，关闭时原样装回去。
 

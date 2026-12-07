@@ -62,8 +62,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
       ;; 让模型能读到/改**没落盘**的缓冲区。多窗口时按会话找 frame，全局那只作回落。
       (let ((bridge (editor-bridge-for-frame frame)))
         (setf eikonal.chat:*editor-bridge* bridge)
-        (note-editor-bridge frame bridge)
-        (install-editor-bridge-selector))
+        (%chat-call "NOTE-EDITOR-BRIDGE" frame bridge)
+        (%chat-call "INSTALL-EDITOR-BRIDGE-SELECTOR"))
       ;; DL1 D0：socket 线程读不到 `*application-frame*`（那只在命令循环里绑），
       ;; 所以造好 frame 就登记；退出时在 unwind-protect 里注销。
       (when (fboundp 'eikonal.editor.platform:register-eval-frame)

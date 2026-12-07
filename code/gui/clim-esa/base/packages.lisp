@@ -450,7 +450,21 @@
    #:set-font-size
    #:toggle-chat-group
    #:chat-input-table
-   #:chat-surface-table)
+   #:chat-surface-table
+   #:*chat-input-history*
+   #:*chat-question-choice-records*
+   #:*chat-registry-lock*
+   #:*chat-session-frames*
+   #:*chat-transcript-follow*
+   #:*last-chat-frame*
+   #:chat-status-button-region
+   #:chat-status-send-region
+   #:close-all-overlays
+   #:frame-buffer-order
+   #:frame-chat-live-reasoning-seen
+   #:frame-chat-status
+   #:stop-chat-clock
+   #:chats-table)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

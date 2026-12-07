@@ -12,6 +12,7 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:chats-table
                 #:chat-input-table
                 #:chat-surface-table
                 #:set-key
@@ -138,6 +139,20 @@
                 #:set-buffer-mode
                 #:set-font-size
                 #:toggle-chat-group)
+  (:import-from #:eikonal.editor.base
+                #:*chat-input-history*
+                #:*chat-question-choice-records*
+                #:*chat-registry-lock*
+                #:*chat-session-frames*
+                #:*chat-transcript-follow*
+                #:*last-chat-frame*
+                #:chat-status-button-region
+                #:chat-status-send-region
+                #:close-all-overlays
+                #:frame-buffer-order
+                #:frame-chat-live-reasoning-seen
+                #:frame-chat-status
+                #:stop-chat-clock)
   (:export
    #:present-block-label
    #:present-block
@@ -280,5 +295,47 @@
    #:com-window-focus-up
    #:com-window-focus-down
    #:com-window-focus-left
-   #:com-window-focus-right)
+   #:com-window-focus-right
+   #:*editor-bridges*
+   #:note-editor-bridge
+   #:forget-editor-bridge
+   #:install-editor-bridge-selector
+   #:chat-forget-pane
+   #:chat-forget-frame
+   #:chats-open
+   #:chats-new
+   #:chats-rename
+   #:chats-archive
+   #:chats-delete
+   #:chats-restore
+   #:com-chats-next
+   #:com-chats-previous
+   #:com-chats-toggle-fold
+   #:com-chats-fold-all
+   #:chats-toggle-fold
+   #:chats-fold-all
+   #:chats-scope
+   #:chats-refresh
+   #:chats-quit
+   #:com-list-chats
+   #:list-chats
+   #:+chats-fold-message-limit+
+   #:+chats-fold-line-width+
+   #:chats-fold-key
+   #:chats-expanded-keys
+   #:chats-expanded-p
+   #:chats-set-expanded
+   #:chats-flip-fold
+   #:chats-any-expanded-p
+   #:chats-elide
+   #:chats-first-line
+   #:chats-message-role-label
+   #:chats-message-preview-line
+   #:chats-message-preview-lines
+   #:chats-child-lines
+   #:chats-heading-target
+   #:chats-move-heading
+   #:chats-toggle-fold-current
+   #:chats-fold-all-current
+   #:chats-repaint-pane)
 )

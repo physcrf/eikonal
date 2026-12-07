@@ -2,7 +2,7 @@
 ;;;;
 ;;;; 从 CHAT-LIST-COMMANDS 拆出（文件大小 ratchet：顶层定义数 35 > 25）：那边只留实现
 ;;;; （函数 + 内部命令），这边是给人用的那层 —— M-x 名字、C-x l、RET/n/r/a/d/u/TAB/g/q。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (define-user-command (chats-open :from com-chats-open :name "Chats open"
                                  :command-table chats-table) ()
