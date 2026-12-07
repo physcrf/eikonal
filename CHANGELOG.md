@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.4 API 第一片（2026-12-08）**：`api:run-turn` 改显式 `&key` + `ftype`
+  （错误关键字在编译期报出），新增 `set-approval-policy` / `flush-session-store`
+  并把手误名的 `approve`/`checkpoint` 标为 deprecated 别名；api 测试钉住完整
+  导出集（多/少一个都红）。值访问器拆分、包锁、审批/安全泛型仍待做。
 - **RH2.3 profile 热点（2026-12-08）**：`tools/profile.lisp` 对 200 个 text 回合
   采样 343 个 CPU sample，`docs/profile.txt` 显示 `json-object-field`（16.0%
   self）与 `decode-event`（54.2% cumul）是热点。RH2.3 只剩其余系统的 reference

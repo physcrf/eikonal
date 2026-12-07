@@ -398,6 +398,21 @@
 
 **Lisp 特性**：包与包锁、`ftype`、`defgeneric`/`defmethod`、`:documentation`。
 
+**已落地（2026-12-08，RH2.4 第一片）**：
+
+- `api/src/index.lisp` 的 `run-turn` 去掉 `&rest` 透传，改成显式 `&key`
+  （`max-steps/max-wall-ms/max-tokens/max-cost/prices/checkpoint/recovery-policy`）
+  + `declaim ftype`；api 套件里编译一次错误关键字（期望有编译期 condition）与
+  一次正确调用（期望无 condition）。
+- `approve` / `checkpoint` 保留为 **deprecated 别名**并在 docstring 里写明它们
+  实际做什么（设审批策略 / flush store）；新名字 `set-approval-policy` /
+  `flush-session-store` 导出，eikonal 侧本来就没调用这两个旧名。
+- `api/tests` 用 `+expected-exports+` **钉住完整导出集**：多一个或少一个都会
+  让套件红，并打印 missing/extra。
+- **未做**：值访问器拆到 `api.values`、prod image 包锁、安全/审批泛型
+  （`tool-safety` / `approval-required-p` / `tool-allowed-p`）与由方法生成的
+  审批表、`check-api-only` 的包锁检查。
+
 **验收**：
 
 - API 导出集合等于预期；新增导出会让测试红。
