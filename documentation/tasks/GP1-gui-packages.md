@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、block/table/unit/read-only、structure/yank（in-package 213→162））。来源：日终评审的架构结论——
+> …、structure/yank、chat 包起步（in-package 213→157））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -585,7 +585,17 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 - `in-package #:eikonal.editor.base` **166 → 162**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
+### GP1.1 第四十批（2026-12-08，chat 第一批）
+
+- 新建 `eikonal.editor.chat` 包（base/doc/edit 本地昵称），`chat-packages.lisp`
+  在第一个 chat 组件之前加载。
+- 5 个 chat 文件迁入：`chat-present`、`chat-input-drafts`、
+  `chat-live-throttle`、`chat-switch`、`chat-status`，导出 29 个定义；按审计补齐
+  frame/chat accessor、chat input 助手与命令助手导入。
+- `in-package #:eikonal.editor.base` **162 → 157**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
 ### 未做
 
-- GP1.1 其余批次（surface 其余文件、chat 包与剩余 platform 文件）；
+- GP1.1 其余批次（surface 其余文件、chat 包其余文件与剩余 platform 文件）；
 - GP1.2 移目录、GP1.3 收口。
