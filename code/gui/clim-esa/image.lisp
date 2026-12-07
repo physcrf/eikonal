@@ -7,7 +7,7 @@
 (cl:in-package #:eikonal.editor.base)
 
 (defun %image-root ()
-  (or (base:with-optional-value (platform-eikonal-root))
+  (or (base:with-optional-value (eikonal.editor.platform:platform-eikonal-root))
       (error "Cannot locate the eikonal checkout.")))
 
 (defun %image-core-path ()
@@ -111,7 +111,7 @@ full hash means the cached core-input hash is still valid.")
                  (with-output-to-string (out)
                    (dolist (path (%image-core-input-paths))
                      (format out "~a ~a~%"
-                             path (%platform-file-content-hash path)))))))
+                             path (eikonal.editor.platform:%platform-file-content-hash path)))))))
           (when source-hash
             (setf *image-core-inputs-cache*
                   (list :source-hash source-hash :inputs-hash hash)))
@@ -172,12 +172,12 @@ replaces the old :DIRTY and never affects freshness."
          (meta (read-core-metadata))
          (head (%image-git '("rev-parse" "HEAD")))
          (source-hash (%image-source-hash))
-         (identity (image-identity))
+         (identity (eikonal.editor.platform:image-identity))
          (current-inputs (%image-core-inputs-hash source-hash))
          (meta-inputs (or (getf meta :core-inputs-hash)
                           (getf meta :source-hash))))
     ;; Cache for cheap eval-result identities; unchanged by an eval.
-    (platform-note-image-source-hash source-hash)
+    (eikonal.editor.platform:platform-note-image-source-hash source-hash)
     (let* ((core-exists (not (null (probe-file core))))
            (stale (or (not core-exists)
                       (null meta)
@@ -205,7 +205,7 @@ replaces the old :DIRTY and never affects freshness."
             ;; HEAD 只作为信息保留：同一份源码在提交前后内容哈希相同，
             ;; 不应因为 commit 就让核心失效。
             :stale stale
-            :files-stale (platform-image-stale-files)
+            :files-stale (eikonal.editor.platform:platform-image-stale-files)
             :boot-mode (getf identity :boot-mode)
             :image-id (getf identity :image-id)
             :root (getf identity :root)

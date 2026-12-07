@@ -649,7 +649,7 @@ happened instead of flattening it to one string."))
 U0: this used to return one generation number plus three NIL placeholders and
 a list that mixed file paths with system names.  IMAGE-IDENTITY is now the one
 source; it is cheap (no whole-tree hash), so every result can carry it."
-  (base:with-optional-value (image-identity)))
+  (base:with-optional-value (eikonal.editor.platform:image-identity)))
 
 (defun %eval-printed (values)
   (if (null values)
@@ -685,7 +685,7 @@ source; it is cheap (no whole-tree hash), so every result can carry it."
     ((typep condition 'eval-child-error) "EVAL_CHILD_ERROR")
     ((typep condition 'eval-frame-error) "EVAL_FRAME_ERROR")
     ((typep condition 'eval-denied) "EVAL_DENIED")
-    ((typep condition 'image-busy) "IMAGE_BUSY")
+    ((typep condition 'eikonal.editor.platform:image-busy) "IMAGE_BUSY")
     (t
      (let ((code (base:with-optional-value (command-condition-code condition))))
        (if (or (null code) (string= code "COMMAND_FAILED"))
@@ -917,28 +917,28 @@ their own image identity; the parent image did not change."
       (when condition
         (cond
           ((typep condition 'eval-timeout)
-           (platform-note-image-suspect
+           (eikonal.editor.platform:platform-note-image-suspect
             "EVAL_TIMEOUT：求值被中断，镜像可能停在半完成状态"))
           ((typep condition 'eval-cancelled)
-           (platform-note-image-suspect
+           (eikonal.editor.platform:platform-note-image-suspect
             "EVAL_CANCELLED：求值被取消，镜像可能停在半完成状态"))
           ((search "RUNTIME_LOAD_FILE_PARTIAL" (princ-to-string condition))
-           (platform-note-image-suspect
+           (eikonal.editor.platform:platform-note-image-suspect
             "RUNTIME_LOAD_FILE_PARTIAL：文件装到一半失败，镜像已不一致"))))
       (let ((name (and (eq (eval-result-status result) :ok)
                        (%eval-mutation-name form))))
         (cond
           ((and (eq source :replay) name)
-           (platform-note-image-mutation :eval name)
-           (platform-note-image-drift :replay))
+           (eikonal.editor.platform:platform-note-image-mutation :eval name)
+           (eikonal.editor.platform:platform-note-image-drift :replay))
           ((eq source :replay)
-           (platform-note-image-drift :replay))
+           (eikonal.editor.platform:platform-note-image-drift :replay))
           ((eq source :test)
-           (platform-note-image-drift :tests))
+           (eikonal.editor.platform:platform-note-image-drift :tests))
           (name
-           (platform-note-image-mutation :eval name))
+           (eikonal.editor.platform:platform-note-image-mutation :eval name))
           (t
-           (platform-note-image-drift :evals))))
+           (eikonal.editor.platform:platform-note-image-drift :evals))))
       ;; The result should show the image as it is *after* this eval: a
       ;; definition result that still said mut=0 would repeat the old lie.
       (setf (eval-result-image result) (%eval-image))))
@@ -998,7 +998,7 @@ never falls back to the live image: child failure is a failed result."
            (push current *active-worker-evals*))
          (unwind-protect
               (handler-case
-                  (call-with-image-write
+                  (eikonal.editor.platform:call-with-image-write
                    (lambda ()
                      (handler-case
                          (%eval-form-now form check source package restart)
@@ -1006,8 +1006,8 @@ never falls back to the live image: child failure is a failed result."
                          (%eval-failure condition :form form :source source))
                        (eval-cancelled (condition)
                          (%eval-failure condition :form form :source source))))
-                   :timeout *platform-image-write-timeout*)
-                (image-busy (condition)
+                   :timeout eikonal.editor.platform:*platform-image-write-timeout*)
+                (eikonal.editor.platform:image-busy (condition)
                   (%eval-failure condition :form form :source source)))
            (sb-thread:with-mutex (lock)
              (setf done t))
@@ -1044,7 +1044,7 @@ never falls back to the live image: child failure is a failed result."
                             :name "eikonal frame eval watchdog"))))
                (unwind-protect
                     (handler-case
-                     (call-with-image-write
+                     (eikonal.editor.platform:call-with-image-write
                       (lambda ()
                        (handler-case
                            (editor-call-on-frame
@@ -1067,8 +1067,8 @@ never falls back to the live image: child failure is a failed result."
                                             :reason (princ-to-string condition)
                                             :cause condition)
                             :form form :source source))))
-                      :timeout *platform-image-write-frame-timeout*)
-                     (image-busy (condition)
+                      :timeout eikonal.editor.platform:*platform-image-write-frame-timeout*)
+                     (eikonal.editor.platform:image-busy (condition)
                        (%eval-failure condition :form form :source source)))
                  (sb-thread:with-mutex (lock) (setf done t))
                  (when watchdog

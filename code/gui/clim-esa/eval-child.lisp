@@ -64,7 +64,7 @@ actually killed anything."
 ;;; ---------------------------------------------------------------------------
 
 (defun %eval-child-root ()
-  (or (base:with-optional-value (platform-eikonal-root))
+  (or (base:with-optional-value (eikonal.editor.platform:platform-eikonal-root))
       (error "Cannot locate the eikonal checkout for child eval.")))
 
 (defun %eval-child-script ()
@@ -81,7 +81,7 @@ is the truth, the core is a cache."
       ((and value (string= value "0")) nil)
       ((and value (plusp (length value))) value)
       (t
-       (let* ((root (platform-eikonal-root))
+       (let* ((root (eikonal.editor.platform:platform-eikonal-root))
               (path (merge-pathnames "eikonal.core"
                                      (merge-pathnames "_eikonal-fasl/" root))))
          (when (probe-file path)
@@ -305,7 +305,7 @@ symbol gate is not delegated to the child."
                         (or (alphanumericp character) (char= character #\-)))
                       name))
     (error "AUDIT_NAME_INVALID: ~s" name))
-  (let* ((root (platform-eikonal-root))
+  (let* ((root (eikonal.editor.platform:platform-eikonal-root))
          (candidates (mapcar (lambda (directory)
                                (merge-pathnames
                                 (format nil "~acheck-~a.lisp" directory name)
@@ -319,7 +319,7 @@ symbol gate is not delegated to the child."
 (defun %audit-log-directory ()
   (let ((directory (merge-pathnames "eval-audit/"
                                     (merge-pathnames "_eikonal-fasl/"
-                                                     (platform-eikonal-root)))))
+                                                     (eikonal.editor.platform:platform-eikonal-root)))))
     (ensure-directories-exist directory)
     directory))
 
@@ -414,12 +414,12 @@ symbol gate is not delegated to the child."
 ;;; ---------------------------------------------------------------------------
 
 (defun %test-child-script ()
-  (merge-pathnames "dev/test-child.lisp" (platform-eikonal-root)))
+  (merge-pathnames "dev/test-child.lisp" (eikonal.editor.platform:platform-eikonal-root)))
 
 (defun %test-log-directory ()
   (let ((directory (merge-pathnames "eval-test/"
                                     (merge-pathnames "_eikonal-fasl/"
-                                                     (platform-eikonal-root)))))
+                                                     (eikonal.editor.platform:platform-eikonal-root)))))
     (ensure-directories-exist directory)
     directory))
 

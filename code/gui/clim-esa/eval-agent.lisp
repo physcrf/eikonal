@@ -150,7 +150,7 @@ reads its unqualified symbols where the caller asked."
                                  (setf loaded t)
                                  ;; compile-load is a real image write: bump the
                                  ;; generation and record the file for STALE.
-                                 (platform-note-image-load :file (namestring path))))))))
+                                 (eikonal.editor.platform:platform-note-image-load :file (namestring path))))))))
                  (finish (if failure-p :failed :ok)
                          :warnings-p (and warnings-p t)
                          :failure-p (and failure-p t)
@@ -766,7 +766,7 @@ loads them; a structural change stops before any file is loaded and reports
               :refreshed 0
               :image :no-image-change
               :reason "没有可回滚的回合"
-              :image-identity (image-identity))
+              :image-identity (eikonal.editor.platform:image-identity))
         (let ((dir (first dirs))
               (paths '()))
           (dolist (path-file (ignore-errors (directory (merge-pathnames "*.path" dir))))
@@ -787,8 +787,8 @@ loads them; a structural change stops before any file is loaded and reports
           (let* ((paths (nreverse paths))
                  (count (length paths))
                  (refreshed (%refresh-reverted-buffers paths frame))
-                 (identity (image-identity))
-                 (loaded (platform-image-loaded-file-names))
+                 (identity (eikonal.editor.platform:image-identity))
+                 (loaded (eikonal.editor.platform:platform-image-loaded-file-names))
                  (affected
                    (remove-if-not
                     (lambda (path)
@@ -812,14 +812,14 @@ loads them; a structural change stops before any file is loaded and reports
                      :reason "源文件已恢复；这些文件没有装进当前 image"
                      :image-identity identity))
               ((not reload)
-               (platform-note-image-drift :reverted)
+               (eikonal.editor.platform:platform-note-image-drift :reverted)
                (list :restored count
                      :refreshed refreshed
                      :image :reload-required
                      :affected (length affected)
                      :reason (format nil "源文件已恢复；~d 个文件的定义仍在 image 里，重载或重启后才回到旧行为"
                                       (length affected))
-                     :image-identity (image-identity)))
+                     :image-identity (eikonal.editor.platform:image-identity)))
               (t
                ;; Check every affected file before evaluating any: a
                ;; structural form must refuse the whole reload, not leave the
@@ -834,13 +834,13 @@ loads them; a structural change stops before any file is loaded and reports
                      (setf problem (princ-to-string condition))))
                  (if problem
                      (progn
-                       (platform-note-image-drift :reverted)
+                       (eikonal.editor.platform:platform-note-image-drift :reverted)
                        (list :restored count
                              :refreshed refreshed
                              :image :restart-required
                              :affected (length affected)
                              :reason problem
-                             :image-identity (image-identity)))
+                             :image-identity (eikonal.editor.platform:image-identity)))
                      (let ((reloaded '())
                            (failed nil))
                        (dolist (path affected)
@@ -858,7 +858,7 @@ loads them; a structural change stops before any file is loaded and reports
                              (return))))
                        ;; The image now has the old file contents back; say
                        ;; :reverted even though the loads also bumped :loads.
-                       (platform-note-image-drift :reverted)
+                       (eikonal.editor.platform:platform-note-image-drift :reverted)
                        (if failed
                            (list :restored count
                                  :refreshed refreshed
@@ -867,7 +867,7 @@ loads them; a structural change stops before any file is loaded and reports
                                  :reloaded-files (nreverse reloaded)
                                  :failed-file failed
                                  :reason (getf failed :reason)
-                                 :image-identity (image-identity))
+                                 :image-identity (eikonal.editor.platform:image-identity))
                            (list :restored count
                                  :refreshed refreshed
                                  :image :reloaded
@@ -875,7 +875,7 @@ loads them; a structural change stops before any file is loaded and reports
                                  :reloaded-files (nreverse reloaded)
                                  :reason (format nil "源文件已恢复，并重装了 ~d 个文件"
                                                   (length reloaded))
-                                 :image-identity (image-identity)))))))))))))
+                                 :image-identity (eikonal.editor.platform:image-identity)))))))))))))
 
 (defun %source-save-and-load (target save load frame &key form-text form-package)
   "Save TARGET (a buffer) and optionally load it; answer the save/load plist.
@@ -934,7 +934,7 @@ which is classified by type, not by message text."
           :load-status load-status
           :load load-result
           :load-error load-error
-          :image (image-identity))))
+          :image (eikonal.editor.platform:image-identity))))
 
 (defun lisp-source-replace-form (designator new-text
                                  &key index-number name revision dry-run frame
@@ -1117,8 +1117,8 @@ the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
   (let* ((path (handler-case (uiop:ensure-pathname file) (error () nil)))
          (truename (and path (uiop:probe-file* path)))
-         (root (platform-eikonal-root))
-         (workspace (platform-workspace-root)))
+         (root (eikonal.editor.platform:platform-eikonal-root))
+         (workspace (eikonal.editor.platform:platform-workspace-root)))
     (unless (and truename
                  (or (and root (uiop:subpathp truename root))
                      (and workspace (uiop:subpathp truename workspace))))
@@ -1165,7 +1165,7 @@ resolves it; a directory that does not exist yet keeps its lexical form."
 Open buffers are allowed by the buffer branch (the user opened them).  This is
 the disk fallback's boundary: EDITOR-READ-FILE is a source tool, not a second
 unbounded READ, and it must not become a way around the harness file policy."
-  (let ((root (%resolve-directory-root (platform-eikonal-root)))
+  (let ((root (%resolve-directory-root (eikonal.editor.platform:platform-eikonal-root)))
         (workspace (%resolve-directory-root workspace)))
     (or (and root (uiop:subpathp truename root))
         (and workspace (uiop:subpathp truename workspace)))))

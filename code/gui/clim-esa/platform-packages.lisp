@@ -30,6 +30,7 @@
                 #:eval-form
                 #:eval-string
                 #:with-noted-errors
+                #:with-noted-errors
                 #:platform-current-document
                 #:command-required-args
                 #:parse-command-argument
@@ -131,4 +132,55 @@
    #:+platform-frame-local-ops+
    #:platform-frame-local-op-p
    #:platform-agent-query
-   #:platform-query))
+   #:platform-query
+   ;; platform-self.lisp (generated from its top-level definitions)
+   #:*platform-image-generation*
+   #:image-busy
+   #:*platform-image-write-timeout*
+   #:*platform-image-write-frame-timeout*
+   #:*platform-image-write-mutex*
+   #:*platform-image-write-owner*
+   #:*platform-image-write-depth*
+   #:platform-image-write-owner
+   #:call-with-image-write
+   #:with-image-write
+   #:*platform-image-boot-time*
+   #:*platform-image-boot-mode*
+   #:*platform-image-profile*
+   #:*platform-image-id*
+   #:*platform-image-loads-limit*
+   #:*platform-image-loads*
+   #:*platform-image-mutation-generation*
+   #:*platform-image-mutations-limit*
+   #:*platform-image-mutations*
+   #:*platform-image-drift*
+   #:*platform-image-suspect*
+   #:*platform-image-source-hash*
+   #:*platform-image-file-hashes*
+   #:*platform-image-state-lock*
+   #:platform-image-state
+   #:+platform-agent-trust-values+
+   #:platform-agent-trust
+   #:platform-agent-guarded-p
+   #:platform-image-generation
+   #:%platform-file-content-hash
+   #:%platform-system-component-files
+   #:%platform-record-loaded-file
+   #:platform-note-image-load
+   #:platform-note-image-drift
+   #:platform-note-image-mutation
+   #:platform-note-image-suspect
+   #:%platform-image-core-paths
+   #:%platform-image-read-core-meta
+   #:platform-image-source-hash
+   #:platform-note-image-source-hash
+   #:platform-invalidate-image-source-hash
+   #:image-identity
+   #:platform-image-checkpoint
+   #:platform-image-loaded-file-names
+   #:platform-image-stale-files
+   #:platform-eikonal-root
+   #:platform-workspace-root
+   #:platform-lisp-build-system
+   #:platform-self-query)
+)

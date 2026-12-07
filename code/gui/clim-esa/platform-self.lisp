@@ -8,7 +8,7 @@
 ;;;
 ;;; 本文件只提供第 1 步与一个 image 代际计数；第 2 步复用 platform-write.lisp。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 ;;; ---------------------------------------------------------------------------
 ;;; image 代际

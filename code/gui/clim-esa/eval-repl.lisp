@@ -12,7 +12,7 @@
 (defun %lisp-repl-history-path ()
   (merge-pathnames "lisp-repl-history.sexp"
                    (merge-pathnames "_eikonal-fasl/"
-                                    (platform-eikonal-root))))
+                                    (eikonal.editor.platform:platform-eikonal-root))))
 
 (defun load-lisp-repl-history (&optional (path (%lisp-repl-history-path)))
   (when (probe-file path)

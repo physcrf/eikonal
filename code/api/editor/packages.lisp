@@ -165,7 +165,9 @@
                 #:register-platform-provider
                 #:unregister-platform-provider
                 #:find-platform-provider
-                #:platform-call-command)
+                #:platform-call-command
+                #:platform-image-generation
+                #:platform-lisp-build-system)
   (:import-from #:eikonal.editor.base
                 #:define-command
                 #:define-user-command
@@ -312,9 +314,7 @@
                 #:platform-lisp-eval
                 #:platform-lisp-load-system
                 #:platform-lisp-load-file
-                #:platform-image-generation
                 #:platform-lisp-write-enabled-p
-                #:platform-lisp-build-system
                 #:platform-document-summary)
   (:import-from #:eikonal.esclados.minibuffer
                 #:display-message)
