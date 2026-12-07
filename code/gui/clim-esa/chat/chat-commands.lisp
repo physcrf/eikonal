@@ -30,7 +30,7 @@
         (when changed
           (setf (document-surface-mark pane) nil)
           (document-surface-set-selection pane nil)
-          (with-noted-errors () (chat-transcript-buffer-redraw frame pane)))
+          (chat-transcript-buffer-redraw frame pane))
         (and changed t)))))
 
 (defun cancel-selection (&optional command-processor)

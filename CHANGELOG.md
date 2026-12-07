@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **删两个错误 helper 包装（2026-12-07，V2b 部分）**：聊天转录重画与折叠提示
+  不再各自 `with-noted-errors`，错误由命令/重画 L2 边界记录；package auto-load
+  的逐包 warn 保留（删掉会让坏包中断启动）。`make smoke` SMOKE-OK、
+  `make test` 382/0。
 - **卡片盒引擎（2026-12-07，DO1.1 完成）**：新增 `CARD-BOX`（`block-box` 子类）
   带行几何表；`:card` 块走 card-box，`:padding` 真正让出内容空间（宽高各加 2P，
   首行右/下移 P）；无装饰时沿用 block-box 绘制，现有文档像素零变化。

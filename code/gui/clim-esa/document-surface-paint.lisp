@@ -557,7 +557,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
             (when (presentation-accept-active-p pane)
               (paint-presentation-candidates pane layout draw-y))
             ;; 折叠提示 `…`：只读上一帧的段缓存，不重排、不记录。
-            (with-noted-errors () (paint-block-fold-indicators pane)))
+            (paint-block-fold-indicators pane))
           ;; 前景层：右侧时间、过程行图标这类不参与排版的装饰。
           (let ((painter (document-surface-foreground-painter pane)))
             (when painter
