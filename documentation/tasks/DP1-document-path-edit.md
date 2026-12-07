@@ -1,7 +1,7 @@
 # DP1 · document 写路径：嵌套注解与跨块 fragment（design）
 
-> 状态：**in-progress**（2026-12-08：DP1.0 复核 + DP1.1 + DP1.2 已落地；
-> 只剩 DP1.4 收口，DP1.3 不开）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**completed**（2026-12-08：DP1.0 + DP1.1 + DP1.2 + DP1.4；
+> DP1.3 判定不开）。来源：2026-12-07 的 Lisp 视角复审
 > （document 的写/注解路径只在根层成立）。
 > **与 D3 的关系（先读）**：D3（2026-12-03）已经决定 document 原语只支持根路径，
 > 块内编辑留在会话层（[D-editor-correctness.md](D-editor-correctness.md) §9）。本任务
@@ -259,6 +259,18 @@ D3 把边界定成：路径可以指到块内（`DOCUMENT-NODE-AT-PATH` 会话�
 - 证据：document 测试 **69/69**；`make test` 382/0；`check-backspace-range` 17/0、
   `check-block-boundary-edit` 12/0、`check-page-*` 27/16/15、`make smoke` 5/0、
   eikonal.eikon 全部通过；DP1 探针 **10/10**。
+
+### DP1.4 文档与测试收口（2026-12-08，完成）
+
+- `document-model.md` §2.4 / §2.5：位置允许 `offset = run 长度`；注解与 fragment
+  接受嵌套路径；insert/delete/replace 仍根级；块内注解的单一重映射规则。
+- `document-contract.md` §4：补上同一条边界与 DP1.2 的单一规则；状态行更新。
+- D3 结果加「DP1.0 复核」注记（见 [D-editor-correctness.md](D-editor-correctness.md) §9）。
+- 测试：原 `nested-block-paths-are-root-only-for-document-primitives` 已按最终边界拆成
+  `nested-paths-for-annotations-and-fragments` + 两条 fragment/注解用例；
+  `make-block-edit-annotation-mapper` 与根级编辑后的嵌套重映射各有单元用例。
+- 遗留（明确不做/移交）：DP1.3 不开；页面格式的 run 样式/注解序列化归
+  [PF2](PF2-page-run-styles.md)。
 
 ### 开的切片
 

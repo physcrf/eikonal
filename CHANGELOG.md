@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **DP1 收口（2026-12-08）**：`document-model.md` §2.4/§2.5 与
+  `document-contract.md` §4 写成最终边界（注解/fragment 接受嵌套、insert/delete/
+  replace 根级、块内注解单一重映射规则），D3 结果加 DP1.0 复核注记。DP1 线完成；
+  DP1.3（块内 insert/delete 下沉）判定不开，页面格式缺口归 PF2。
 - **DP1.2 注解重映射收口（2026-12-08）**：块内编辑的 position 映射规则搬进
   document（`make-block-edit-annotation-mapper`），base 只选块/run；普通 run
   插入/删除与块替换合并成一条重映射规则（`%remap-run-annotations` 收 start/end

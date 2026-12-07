@@ -1,7 +1,7 @@
 # Document 契约（目标 A → D）
 
-> 状态：current；最后核对：2026-12-04（审计路径与旁路表复核；PB1 拆分后的路径、T7 退役与 LR/BF1 后的写路径复核；
-> run 内编辑归 document 层；DS1 P4 收口内容不变）。
+> 状态：current；最后核对：2026-12-08（DP1：注解/fragment 接受嵌套路径、块内注解重映射收口；
+> 审计路径与旁路表沿用 2026-12-04 的 PB1/T7/LR/BF1 复核）。
 > **目标 D（当前实现）**：document 节点树是唯一存储；纯文本是只有 `text-run` /
 > `line-break` 的退化 document（`text-buffer`），对象页面/Markdown 是 tree document。
 > 旧的 Cluffer、`standard-buffer`、`document-adapter`、`stealth-mixin` 已在 DS1 P4
@@ -133,6 +133,12 @@ object-edit；换节点只保留给 presentation replace / `formula-replace-in-d
   prefix/suffix 再替换，并按 run 内规则重映射注解（见 `simple-document-edit.lisp` 的
   `%simple-insert-in-run` / `%simple-delete-span`）。位置落在非文本节点上时 offset
   必须为 0，越界仍报 `document-boundary-error`。
+  **注解与 fragment 接受嵌套路径（DP1.1）**：端点必须是 gap（text-run 允许
+  `0 ≤ offset ≤ 长度`）；块内范围的 fragment 切该块的孩子序列；fragment 把某个块当成
+  单个节点时，块内注解不可表示、取片段时丢弃。**块内注解的编辑重映射只有一条规则
+  （DP1.2）**：`MAKE-BLOCK-EDIT-ANNOTATION-MAPPER`（document 层）+ position 端点函数，
+  会话层只选块/run，不再有第二套 annotation→annotation 平移。
+  `DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 仍是根级（D3 不变）。
 
 两者都必须实现：
 
