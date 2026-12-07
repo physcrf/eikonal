@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.3 major-mode provider（2026-12-07）**：第六个编辑器 provider；
+  check 7/0。
 - **RH1.3 repl-history provider（2026-12-07）**：第五个编辑器 provider；
   check 6/0。
 - **RH1.3 project-root provider（2026-12-07）**：第四个编辑器 provider；
