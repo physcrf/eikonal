@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.3 reference 生成（2026-12-08）**：`tools/reference.lisp` 从已加载 image
+  的包外部符号生成 `docs/reference/<system>.md`（签名/槽/文档首行），覆盖
+  native.tools 与 boot.turn；`tools/check-reference.lisp` 重新生成并逐字节比较
+  （改动 → exit 1）。能力表、其余系统与覆盖/profile 报告仍待做。
 - **RH2.3 事实源第一片（2026-12-08）**：harness 新增 `tools/report.lisp`，
   从 ASDF 而不是正则生成 `docs/facts.sexp`（81 源系统 / 118 测试系统、748/607
   文件、98 个 native 目录），`--check` 重新生成并比较（忽略日期），README 不再

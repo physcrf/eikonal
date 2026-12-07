@@ -326,9 +326,15 @@
 - `--check`：重新生成并与 `facts.sexp` 比较，除 `:date` 外任何差异都 exit 1。
   本轮实测 `FACTS-OK`。
 - README 不再手写 native 模块数；docs/README 指向 facts.sexp。
-- **未做**：`tools/reference.lisp`（`docs/reference/*.md`、API 表、能力表、
-  `sb-mop` 类槽、`documentation` 生成）、`check-reference.lisp`、覆盖/profile
-  报告；审批表依赖 RH2.4。
+- **reference 生成（2026-12-08，第二片）**：`tools/reference.lisp` 用
+  `do-external-symbols` + `sb-introspect` + `sb-mop` + `documentation` 生成
+  `docs/reference/<system>.md`（种类、签名/槽、文档首行），已覆盖
+  `eikonal.harness.native.tools` 与 `eikonal.harness.boot.turn`；每个系统的包
+  显式列出（包可能定义在别的系统文件里）。`tools/check-reference.lisp` 重新
+  生成并逐字节比较，改动后 diff 非空即 exit 1（实测：插入一行 → MISMATCH/1，
+  还原 → OK/0）。
+- **未做**：`docs/capabilities.sexp` 从内省生成、其余系统的 reference、覆盖/
+  profile 报告；审批表依赖 RH2.4。
 
 **验收**：
 
