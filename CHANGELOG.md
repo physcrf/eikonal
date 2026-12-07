@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **SVG 导出，DO1.5 完成（2026-12-07）**：eikonal.pdf `write-svg` 输出卡片/表格/
+  代码框矩形与转义文字；PDF/纯文本/SVG 三件套齐，pdf `make test` 3/3 PASS。
+  DO1.5 完成；DO1 仅剩图形化复选框/截图。
 - **纯文本导出（2026-12-07，DO1.5 部分）**：eikonal.pdf `write-plain-text`
   按行写 text-box 字符串，块盒只出文字；卡片/表格文字在，无框字符/黑方块。
   pdf `make test` 3/3 PASS。SVG 未做。
