@@ -1,6 +1,6 @@
 # T · GUI 质量：视觉系统、字体、错误面与截图证据（design）
 
-> 状态：**in-progress**（2026-12-07；T0/T1/T2/T5 完成，T3a 审计完成，T4 第一批完成，T3b 需作者批准；T4 真窗口演练未做）。
+> 状态：**in-progress**（2026-12-07；T0/T1/T2/T5 完成，T3a 审计完成，T4 第一批完成，T3b 原生渲染待硬件；T4 真窗口点击未做）。
 > 来源：2026-12-06 对 eikonal 的一次 GUI/工程评审（「GUI 大师 + 工程师」两个视角）。
 > 评审是输入，不是验收；切片仍按本仓口径落地：检查是探针，不是门禁
 > （[no-gates.md](../no-gates.md)）。队列与窗口规则见 [README.md](README.md)。
@@ -439,10 +439,12 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   `copy-error-inbox` 可整表复制。`check-user-errors` 34/0、`make test` 0 失败。
 - 2026-12-07 补 3：新增 `dev/probes/check-user-error-sites.lisp` **真实失败站点**
   演练：theme 启动加载失败、chat store 写 `/proc` 失败、image APNG 解码失败、
-  eval failed result、autosave 写 `/proc` 失败都是真路径；只有 package 仍是
-  seed。9/0。另做
+  eval failed result、autosave 写 `/proc` 失败、package auto-load 失败**六个
+  都是真路径**（package 用临时 runtime descriptor + 不存在的 ASDF system）。
+  9/0。另做
   **1800 次错误（30 分钟×1/秒）** 模拟：inbox 保持 50 条、最新在前、耗时
   0–1ms。仍不是真窗口点击，也不是墙钟 30 分钟。
-- 仍没做：六个**真实**失败中的 package 真实站点、真窗口逐个横幅点击、
-  每条错误单独的 copy/debug-report 按钮。
+- 仍没做：真窗口逐个横幅点击（headless 只验证 record/display 路径不炸）、
+  每条错误单独的 copy/debug-report 按钮。六个 face 的真实失败路径已全部覆盖。
+- T4 标 completed（真实窗口人工点击仍记为未做）。
 - T3b 跨仓实现仍需作者批准；T2 默认字体角色未切换。

@@ -10,7 +10,7 @@
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.editor" :silent t))
+  (ql:quickload (list "eikonal.editor" "eikonal.package") :silent t))
 (handler-bind ((warning #'muffle-warning))
   (eikonal.theme:load-theme :eikonal-light))
 
@@ -103,10 +103,22 @@
     (sb-posix:unsetenv "EIKONAL_AUTOSAVE_DIR")))
 (check "autosave write failure records :autosave" (inbox-has-p :autosave))
 
-;; 6. package: seeded contract path (a real archive/state tree is out of scope).
-(dolist (id '(:package/load))
-  (eikonal.base:present-user-error id :detail "seeded drill" :show nil)
-  (check (format nil "~a seeded" id) (inbox-has-p id)))
+;; 6. package: a real auto-load failure.  Register a runtime descriptor whose
+;; ASDF system does not exist, select it, and let PACKAGE-AUTO-LOAD catch the
+;; load error (the production path; no archive/network needed).
+(let* ((name "t4-drill")
+       (descriptor (eikonal.package::%make-package-desc
+                    :name name
+                    :systems (list "t4-drill-system")
+                    :enabled-p t)))
+  (setf (gethash name eikonal.package::*runtime-packages*) descriptor)
+  (let ((eikonal.package::*package-selected-packages* (list name))
+        (eikonal.package::*package-initialized-p* t))
+    (handler-case (eikonal.package:package-auto-load :mode :selected)
+      (error () nil)))
+  (remhash name eikonal.package::*runtime-packages*))
+(check "package auto-load failure records :package/load"
+       (inbox-has-p :package/load))
 
 ;; 30-minute simulation: one error every second for 1800s.  The inbox must stay
 ;; bounded and keep the newest first; this is the no-backlog invariant, not a
