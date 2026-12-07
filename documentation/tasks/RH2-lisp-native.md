@@ -1,8 +1,8 @@
 # RH2 · harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源（design）
 
-> 状态：**in-progress**（2026-12-08：RH2.0/2.1/2.3/2.4 完成；RH2.2 已有
-> 25/25 确定性场景，剩 compaction 与真实 bwrap 用例；RH2.5 已完成（隔离
-> sweep 118/118 + test-core 两次 118/118 一致）；RH2.6 未开）。不改 [roadmap.md](../roadmap.md)。
+> 状态：**in-progress**（2026-12-08：RH2.0/2.1/2.2/2.3/2.4/2.5 完成；RH2.2 以
+> 25/25 场景收口（compaction 场景明确不做、bwrap 需机器支持）；RH2.6 已把债务
+> 变成可数（docs/debt.sexp），合并/拆分的施工未做）。不改 [roadmap.md](../roadmap.md)。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺）。本线是
 > [RH1](RH1-harness-replan.md) 的后续，但**不重复 RH1**：RH1 把移植收口、把评测骨架
 > 落地；RH2 只做一件事——把已经存在的 Lisp 原语接成**可证伪的回合**与**可再生成的事实源**。
@@ -464,6 +464,32 @@
 - 编辑器只用 API 时编译无警告；`run-turn` 的 `ftype` 能抓到错误关键字。
 - 审批表从方法生成；`:allow` 场景与 `approval-required-p` 结果一致。
 - `check-api-only` 仍绿；prod image 锁包后 native 符号不可见。
+
+### RH2.2 收口（2026-12-08）
+
+场景集 **25/25**（`tools/run-tests.lisp` 一套）：RH2.0 的确定性、工具、审批、
+预算、取消与恢复场景，加上本轮补的 goal 与 subagent。**compaction 场景不做**：
+它需要构造一个 compaction engine fixture，而断言「fixture 被调用」测的是夹具不是
+回合；生产 compaction 的语义由 `native.compaction-basic/tests`（含 region 选择、
+summary 事件、checkpoint）与 RH2.1 的恢复策略覆盖。**真实 bwrap 用例**在本机无法
+建 namespace，已有 SKIP 路径（不把环境缺失计为 FAIL）。RH2.2 以 25/25 + 这两条
+明确边界收口。
+
+### RH2.6 债务可数（2026-12-08，第一片）
+
+`tools/debt-report.lisp` + `docs/debt.sexp`（可重跑，`-- --write`）从**文件与
+ASDF** 计数，而不是从散文：
+
+| 债务 | 当前 |
+| :--- | ---: |
+| 非测试源文件 >800 行 | **24** |
+| 只有 `/tests` 系统的目录 | **47** |
+| `boot/standard-driver/src/tree.lisp` | **1631 行** |
+| `v0-payload-validation.lisp`（v0 codec） | **1492 行** |
+
+`docs/debt.sexp` 还列出最大的 12 个文件与全部 test-only 目录。**未做**：合并
+test-only 目录、`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、>800 行文件按协议
+拆分——施工项现在都有数字可对照。
 
 ### RH2.5 test core：套件隔离与可复现（1 周，P1；第一片 2026-12-08）
 

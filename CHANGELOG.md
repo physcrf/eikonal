@@ -26,6 +26,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **RH2.2 收口 + RH2.6 债务可数（2026-12-08）**：RH2.2 以 25/25 场景收口
+  （compaction 场景明确不做——夹具断言测的不是回合；bwrap 需机器支持）；
+  `tools/debt-report.lisp` 生成 `docs/debt.sexp`：24 个 >800 行非测试文件、
+  47 个 test-only 目录、tree 1631 行、v0 codec 1492 行。
 - **PS1 收口（2026-12-08）**：`make smoke` 到 **22/22**（第二个文本文件
   open/mode/save-as/undo、主题 load/enable/disable 等）；PS1.0/1.1/1.2 全部落地，
   PS1 标记完成。
