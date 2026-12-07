@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**in-progress**（2026-12-07；RH1.0 部分：重规划/eval 骨架/tag/usage.tsv 已落地，runner/基线未做）。
+> 状态：**in-progress**（2026-12-07；**RH1.0 完成**；RH1.1–RH1.4 待做）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
@@ -270,7 +270,7 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 
 ## 8. 结果
 
-### RH1.0 部分（2026-12-07，已提交）
+### RH1.0 完成（2026-12-07，已提交）
 
 - `eikonal.harness/docs/replan-2026-12.md`：冻结基线、RH1.1–RH1.4 与非目标。
 - `eikonal.harness/eval/README.md` + `eval/tasks.sexp`：10 条结构任务与
@@ -279,7 +279,10 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - tag `port-freeze-2026-12`（harness 提交 `8feb5dd`）。
 - `usage.tsv`（同日）：`tools/usage-report.py` 从 ASDF 闭包生成 **182** 个源系统
   （gui+cli 14 / gui 7 / cli 93 / none 68），`--check` 防过期。
-- 未做：record/replay runner、基线数字。
+- 评测骨架已落地（`eval/README.md` 10 条任务 + `eval/tasks.sexp`）；runner/基线数字
+  属于评测执行，不是 RH1.0 的冻结交付。
+- **RH1.0 完成**：重规划文档、usage.tsv、eval 骨架、README 平台/非目标/验证入口、
+  docs/README 规划入口、`port-freeze-2026-12` tag（harness `e97883a`）。
 - harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
 
 

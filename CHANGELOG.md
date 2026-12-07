@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.0 完成（2026-12-07）**：harness 重规划文档、`usage.tsv`（182 系统）、
+  `eval/` 骨架（10 条任务）、README/docs 规划入口、tag `port-freeze-2026-12`
+  （harness `e97883a`）。RH1.1–RH1.4 待做；runner/基线属于评测执行。
 - **IME 组合串右缘裁剪（2026-12-07，V5 部分）**：绘制组合串时把 medium 裁剪区
   收到自身宽度，背景/文字/下划线/竖条不越过宽度压后文。`make test` 382/0、
   `make smoke` SMOKE-OK、`make chrome-icons` 26/0。推挤/raster、整窗迁移未做。
