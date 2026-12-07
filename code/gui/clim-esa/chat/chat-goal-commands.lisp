@@ -20,7 +20,7 @@
 (cl:in-package #:eikonal.editor.base)
 
 (declaim (ftype (function (t &key (:follow t) (:full t)) t) eikonal.editor.chat:refresh-chat-transcript)
-         (ftype (function (t) t) chat-goal-begin-edit))
+         (ftype (function (t) t) eikonal.editor.chat:chat-goal-begin-edit))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读当前状态
@@ -81,7 +81,7 @@
 
 输入框仍是同一个焦点窗格，只换占位提示；回车提交、Esc 取消（见 CHAT-INPUT 的
 CHAT-GOAL-BEGIN-EDIT / CHAT-GOAL-INPUT-SEND）。已有目标会预填正文。"
-  (chat-goal-begin-edit frame))
+  (eikonal.editor.chat:chat-goal-begin-edit frame))
 
 (defun chat-goal-show (frame)
   "显示当前目标（没有目标就说明没有）。"

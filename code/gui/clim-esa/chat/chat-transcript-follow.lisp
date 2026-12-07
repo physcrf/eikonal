@@ -93,8 +93,8 @@
 两个入口（主面板、聊天 document 窗口）各绑一份迟早会漂。PANE 给了就按它的宽度截摘要。
 LIVE / LIVE-ONLY 原样传给 `EIKONAL.CHAT:CHAT-SESSION-DOCUMENT`（主面板传 :LIVE NIL，
 实时正文交给 CHAT-LIVE-PANE）。"
-  (let ((eikonal.chat:*message-expanded-p* #'chat-message-expanded-p)
-        (eikonal.chat:*group-expanded-p* #'chat-group-expanded-p)
+  (let ((eikonal.chat:*message-expanded-p* #'eikonal.editor.chat:chat-message-expanded-p)
+        (eikonal.chat:*group-expanded-p* #'eikonal.editor.chat:chat-group-expanded-p)
         (eikonal.chat:*meta-ink* (chat-meta-ink))
         (eikonal.chat:*process-summary-fitter*
           (and pane

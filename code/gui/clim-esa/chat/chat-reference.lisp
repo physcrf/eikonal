@@ -185,8 +185,8 @@ PAGE 是 EDITOR-PAGE-DESCRIPTION 的 plist（名字/路径/kind）。返回一�
       ((null reference)
        (display-message "编辑区没有可引用的光标位置"))
       (t
-       (when (chat-goal-input-mode-p frame)
-         (chat-goal-input-cancel frame :focus nil))
+       (when (eikonal.editor.chat:chat-goal-input-mode-p frame)
+         (eikonal.editor.chat:chat-goal-input-cancel frame :focus nil))
        (chat-input-append-text buffer reference frame)
        (eikonal.editor.chat:chat-input-start-typing frame)
        (display-message "已引用编辑区光标位置")))))

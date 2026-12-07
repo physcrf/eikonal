@@ -199,9 +199,9 @@
 数据是 `CHAT-WHALE-FRAMES.LISP` 里那 46 个形状，经 `+CHAT-WHALE-TIMELINE+` 映射成 60 帧：
 静止帧与 `CHAT-DRAW-WHALE-ICON` 那条静态路径逐点重合，别的帧是同一组 24 个弧长点上的形变。
 帧号按 20 fps 走（见 `CHAT-STATUS.LISP` 的 `CHAT-WHALE-FRAME-INDEX`）。"
-  (let* ((index (aref +chat-whale-timeline+
-                      (mod frame-index +chat-whale-loop-frames+)))
-         (points (aref +chat-whale-frames+ index))
+  (let* ((index (aref eikonal.editor.chat:+chat-whale-timeline+
+                      (mod frame-index eikonal.editor.chat:+chat-whale-loop-frames+)))
+         (points (aref eikonal.editor.chat:+chat-whale-frames+ index))
          (scale (/ s 16))
          (thickness (chat-icon-line-thickness)))
     (loop for i from 0 below (- (length points) 2) by 2

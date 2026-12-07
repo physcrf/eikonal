@@ -75,8 +75,8 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
 输入框被 M-X GOAL 借去写目标时（`CHAT-INPUT-INTENT` 为 `:GOAL`）不发给模型，
 改走 `CHAT-GOAL-INPUT-SEND`：提交目标后输入卡片不收起，占位恢复成「发消息…」。
 "
-  (if (chat-goal-input-mode-p frame)
-      (chat-goal-input-send frame)
+  (if (eikonal.editor.chat:chat-goal-input-mode-p frame)
+      (eikonal.editor.chat:chat-goal-input-send frame)
       (let* ((buffer (frame-chat-input-buffer frame))
              (text (and buffer (base:buffer-text buffer)))
              (trimmed (and text

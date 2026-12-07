@@ -29,7 +29,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
 从 0 开始意味着开回合那一刻是**静止帧**，与静态图标逐点重合 —— 和 web 那边刚挂上组件
 时一样，不会一出现就已经游到一半。"
   (if elapsed
-      (mod (floor elapsed +chat-whale-frame-duration+) +chat-whale-loop-frames+)
+      (mod (floor elapsed eikonal.editor.chat:+chat-whale-frame-duration+) eikonal.editor.chat:+chat-whale-loop-frames+)
       0))
 
 (defun chat-whale-frame-index (session)
@@ -53,12 +53,12 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
 颜色与状态行正文的运行色一样是蓝的。"
   (let* ((ink (eikonal.rich-text:content-face-ink
                :link eikonal.clim:+blue+))
-         (animation (chat-whale-animation ink))
+         (animation (eikonal.editor.chat:chat-whale-animation ink))
          (record (eikonal.clim:with-output-to-output-record
                      (pane 'chat-status-whale-icon-record nil :x x :y y)
                    (eikonal.clim:with-drawing-options (pane :ink ink)
                      (unless (and animation
-                                  (chat-draw-whale-apng
+                                  (eikonal.editor.chat:chat-draw-whale-apng
                                    pane x y +chat-icon-box+
                                    animation frame-index))
                        (chat-draw-whale-frame pane x y +chat-icon-box+
@@ -393,7 +393,7 @@ FULL 为真时排**整段重放**那条（COM-CHAT-REFRESH-ALL）；缺省排能
 +CHAT-WHALE-CLOCK-INTERVAL+），长度变了就排一次重画，真正画不画由
 REFRESH-LIVE-REASONING 的 60ms 限流裁定。状态行仍然每 0.25 秒刷一次。")
 
-(defparameter +chat-whale-clock-interval+ +chat-whale-frame-duration+
+(defparameter +chat-whale-clock-interval+ eikonal.editor.chat:+chat-whale-frame-duration+
   "鲸鱼那一拍（秒）：与 +CHAT-WHALE-FRAME-DURATION+ 同一个数（20 fps，照 dsh web 的 APNG）。
 
 那口钟按这个间隔醒：每一拍推一帧鲸鱼、看一眼实时槽；每 5 拍（0.25 秒）才刷一次状态行。

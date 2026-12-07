@@ -111,14 +111,14 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
         (when (and (typep node 'eikonal.chat:message-node)
                    (getf attributes :live)
                    (null target))
-          (toggle-chat-message (eikonal.chat:message-node-message node))
+          (eikonal.editor.chat:toggle-chat-message (eikonal.chat:message-node-message node))
           (chat-transcript-surface-refresh frame)
           (eikonal.esclados.minibuffer:display-message "已切换消息折叠")
           (return-from chat-surface-toggle-fold nil))
         ;; 光标在**过程串**那一行上：翻的是整串（键是串里第一条消息）。
         (when (and group-p target)
           (let ((key (nth target (eikonal.chat:chat-session-messages chat-session))))
-            (toggle-chat-group key)
+            (eikonal.editor.chat:toggle-chat-group key)
             (chat-transcript-surface-refresh frame)
             ;; **展开 / 收起之后立刻整块直画一遍**：节点数一下子变了，靠输出记录的
             ;; 「坏掉区域」重放修不好那一块（实测展开之后那几行留在屏幕上的是旧的、
@@ -141,7 +141,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
             (eikonal.esclados.minibuffer:display-message "已切换过程折叠")
             (return-from chat-surface-toggle-fold target)))
         (when target
-          (toggle-chat-message (nth target
+          (eikonal.editor.chat:toggle-chat-message (nth target
                                     (eikonal.chat:chat-session-messages chat-session)))
           (chat-transcript-surface-refresh frame)
           ;; 投影重建了：新 session 里把光标放回同一条消息的开头。

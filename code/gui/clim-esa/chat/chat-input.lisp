@@ -53,8 +53,8 @@
 输出面板的焦点也在这里一并摘掉 —— 点编辑区是「两边都不要」的那个动作。
 目标编辑中点编辑区按取消处理：恢复草稿，但不把焦点抢回输入框。
 "
-  (when (chat-goal-input-mode-p frame)
-    (chat-goal-input-cancel frame :focus nil))
+  (when (eikonal.editor.chat:chat-goal-input-mode-p frame)
+    (eikonal.editor.chat:chat-goal-input-cancel frame :focus nil))
   (let* ((old (focus-target-caret-pane (focus-target frame)))
          (changed (or (eq (frame-chat-focus frame) :input)
                       (eq (frame-chat-focus frame) :transcript))))

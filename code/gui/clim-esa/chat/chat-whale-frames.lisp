@@ -18,7 +18,7 @@
 ;;;; 坐标是 16×16 网格（和 `CHAT-ICONS.LISP` 里那套图标同一个网格），画的时候按方框边长
 ;;;; 缩放。静止帧的两端与静态路径对齐在 (8.84, 13.74) / (4.93, 13.74)。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defparameter +chat-whale-frame-duration+ 0.05
   "一帧占多少秒。APNG 的 fcTL 是 1/20 秒，60 帧正好 3 秒一轮。")

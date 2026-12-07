@@ -9,7 +9,7 @@
 ;;;
 ;;; 所有旧函数名保持不变，所以 CHAT.LISP、CHAT-COMMANDS.LISP 与现有审计的调用点都不用改。
 ;;; 纯聊天语义的 CHAT-FOLD-ITEM-SUMMARY / CHAT-FOLD-ITEM-INK 仍留在 CHAT.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defvar *chat-expanded-messages* (eikonal.fold:make-fold-state)
   "已经展开的略缩消息（消息对象 → T）。状态一开始是空的，也就是**默认全部略缩**。

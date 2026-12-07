@@ -504,7 +504,8 @@
    #:with-chat-pane-lock
    #:maybe-enable-chat-transcript-surface
    #:refresh-ai-status-bar
-   #:frame-chat-pane-lock)
+   #:frame-chat-pane-lock
+   #:frame-chat-input-intent)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

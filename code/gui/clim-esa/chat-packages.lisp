@@ -12,6 +12,7 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:frame-chat-input-intent
                 #:frame-chat-pane-lock
                 #:refresh-ai-status-bar
                 #:maybe-enable-chat-transcript-surface
@@ -556,5 +557,39 @@
    #:chat-transcript-scrolled-up-p
    #:chat-transcript-selection-ink
    #:refresh-chat-transcript
-   #:with-chat-pane-lock)
+   #:with-chat-pane-lock
+   #:+chat-whale-frame-duration+
+   #:+chat-whale-frames+
+   #:+chat-whale-loop-frames+
+   #:+chat-whale-timeline+
+   #:%chat-whale-image-symbol
+   #:*chat-whale-apng-cache*
+   #:*chat-whale-apng-state*
+   #:*chat-whale-image-error-reported-p*
+   #:+chat-whale-apng-relative-path+
+   #:chat-draw-whale-apng
+   #:chat-whale-animation
+   #:chat-whale-apng-pathname
+   #:chat-whale-apng-ready-p
+   #:chat-whale-tint-for-ink
+   #:chat-goal-begin-edit
+   #:chat-goal-cancel-if-active
+   #:chat-goal-input-cancel
+   #:chat-goal-input-mode-p
+   #:chat-goal-input-restore-draft
+   #:chat-goal-input-send
+   #:*chat-expanded-groups*
+   #:*chat-expanded-messages*
+   #:chat-fold-item-expanded-p
+   #:chat-group-expanded-p
+   #:chat-message-expanded-p
+   #:foldable-groups
+   #:foldable-messages
+   #:set-all-chat-message-expanded
+   #:set-chat-group-expanded
+   #:set-chat-message-expanded
+   #:toggle-all-chat-message-expanded
+   #:toggle-chat-fold-item
+   #:toggle-chat-group
+   #:toggle-chat-message)
 )

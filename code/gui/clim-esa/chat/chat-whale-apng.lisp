@@ -9,7 +9,7 @@
 ;;;; （例如 `EIKONAL_PACKAGES=0`）时调用方退回 CHAT-WHALE-FRAMES 的向量帧。
 ;;;; 本文件不在读入期引用 EIKONAL.IMAGE 的包，避免核心构建被可选包绑住。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defparameter +chat-whale-apng-relative-path+ "chat/assets/running-whale.png"
   "随 eikonal.editor 一起装的鲸鱼 APNG（相对 eikonal.editor 系统目录）。")

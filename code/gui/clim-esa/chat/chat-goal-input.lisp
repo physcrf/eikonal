@@ -6,7 +6,7 @@
 ;;;;
 ;;;; 加载顺序：CHAT-INPUT-INVALIDATE 之后、CHAT-COMMANDS 之前（后者在 Escape 命令里
 ;;;; 调 CHAT-GOAL-INPUT-CANCEL）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 输入框的第二种用途：写目标（M-x goal）

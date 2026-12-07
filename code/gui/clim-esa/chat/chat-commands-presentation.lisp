@@ -80,7 +80,7 @@
                                                    :command-table chat-input-table) ()
   "Escape：目标编辑里取消目标并恢复草稿；否则编辑区收着就先打开，展开就收起。"
   (let ((frame eikonal.clim:*application-frame*))
-    (if (chat-goal-input-mode-p frame) (chat-goal-input-cancel frame)
+    (if (eikonal.editor.chat:chat-goal-input-mode-p frame) (eikonal.editor.chat:chat-goal-input-cancel frame)
         (eikonal.editor.chat:chat-input-toggle-editor frame))))
 ;;; 上/下：走共享的「按显示行移动」。输入框是多行文本框，粘贴/换行之后上下必须还是
 ;;; 编辑器光标；历史换到 C-上 / C-下，只在输入框表里覆盖。

@@ -46,7 +46,7 @@
   ;; 缓冲区存，会话换了它自己发现不了）。还是同一条会话就别动 —— 用户在翻历史时面板
   ;; 因为重画/切回同一个锚点又走一遍这里，复位会把正在翻的位置清掉。
   (let ((changed (not (eq (frame-chat-session frame) session))))
-    (when changed (chat-goal-cancel-if-active frame) (eikonal.editor.chat:chat-input-swap-session-draft frame session))
+    (when changed (eikonal.editor.chat:chat-goal-cancel-if-active frame) (eikonal.editor.chat:chat-input-swap-session-draft frame session))
     (setf (frame-chat-session frame) session)
     (when changed
       (reset-chat-input-history frame)
@@ -363,7 +363,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
   (let* ((frame eikonal.clim:*application-frame*)
          (session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (when session
-      (toggle-all-chat-message-expanded session)
+      (eikonal.editor.chat:toggle-all-chat-message-expanded session)
       (eikonal.editor.chat:refresh-chat-transcript frame))))
 
 ;; Shift + 左键点一条消息：走它的 presentation，不翻折叠框。普通左键的手感不变。
