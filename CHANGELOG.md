@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.1 第一片（2026-12-08）**：新建 `eikonal.editor.platform` 包，`eval-log`
+  迁入；base 调用点改为显式包名。in-package 计数 213→212；BUILD-OK、
+  `make test`、`make smoke` 22/22。
 - **GM1 收口（2026-12-08）**：GM1.1a/1.1b/1.2/1.3 与 GM1.3b 均已落地，本轮复核
   证据并标记完成：`make visual-belt` 0/23、`check-choice-card` 13/13、
   `make smoke` 22/22、`make test` TEST-OK；GM1.4 侧栏按作者决定不做。

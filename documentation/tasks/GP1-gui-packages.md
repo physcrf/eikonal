@@ -1,7 +1,8 @@
 # GP1 · GUI 包切分：把 54% 的代码切成三个可命名的边界（design）
 
 > 状态：**in-progress**（2026-12-08：GP1.0 盘点完成——218 文件、11 条跨模块边、
-> 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 切包未做）。来源：日终评审的架构结论——
+> 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 第一片：
+> `eikonal.editor.platform` 包已建、eval-log 已迁入（in-package 213→212））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -81,7 +82,19 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
     清零再拆；
   - 文档回答「新代码放哪个包」与 GP1.1 的门槛（清单归类、环降到 0 或只剩 base）。
 
+### GP1.1 第一片（2026-12-08）
+
+- 新建 `eikonal.editor.platform` 包，显式 `:import-from` 仍共享的 editor.base
+  符号；`eval-log.lisp` 迁入并导出自己的 API。
+- base 侧调用点改成 `eikonal.editor.platform:`（`debug-report` 的探测与调用、
+  `eval-socket` 的日志路径）；`*eval-log-hook*` 仍归 base（platform 导入该符号，
+  `setf` 对 base 可见）。
+- `in-package #:eikonal.editor.base` 文件数 **213 → 212**；
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK、`make test` TEST-OK、`make smoke` 22/0。
+- 后续批次：其余 `eval*`/`platform*`/`editor-edit*` 文件逐个迁入；三包全部到位后
+  再按 §3 的规则把 `in-package` 计数压到 <60。
+
 ### 未做
 
-- GP1.1 切包（新建三包 + `:import-from` + `in-package` 计数 213 → <60）；
+- GP1.1 其余批次（surface/chat 包与剩余 platform 文件）；
 - GP1.2 移目录、GP1.3 收口。
