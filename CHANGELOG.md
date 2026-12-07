@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **PDF 卡片/表格边框与嵌套文字（2026-12-07，DO1.5 部分）**：eikonal.pdf
+  `write-text-pdf` 画 `:card/:table/:code` 边框，并用 `map-box-tree` 递归取文字，
+  卡片文字不再丢；pdf `make test` 3/3 PASS。SVG/text painter 未做。
 - **RH1 usage.tsv（2026-12-07，RH1.0 部分）**：harness 新增 `tools/usage-report.py`，
   生成 182 个源系统的 GUI/CLI/测试/无 用途表（68 个 none 候选）；`--check` 防过期。
   record/replay runner/基线未做。
