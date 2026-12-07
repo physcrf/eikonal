@@ -166,10 +166,18 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
 
 (defun %document-surface-draw-composition
     (pane x baseline ascent descent text caret)
-  "在光标处画 preedit：整串加下划线，IME 光标画成 2px 竖条。"
+  "在光标处画 preedit：先擦掉底下的字，再整串加下划线，IME 光标画成 2px 竖条。"
   (let* ((caret (min (max 0 (or caret 0)) (length text)))
          (text-width (with-noted-errors ()
-                       (eikonal.clim:stream-string-width pane text))))
+                       (eikonal.clim:stream-string-width pane text)))
+         (background (or (with-noted-errors ()
+                           (eikonal.theme:face-ink :default :background nil))
+                         eikonal.clim:+white+)))
+    ;; 组合串是临时层：不擦底就会和已排正文叠在一起（V5）。
+    (when text-width
+      (eikonal.clim:draw-rectangle* pane x (- baseline ascent)
+                                    (+ x text-width) (+ baseline descent)
+                                    :filled t :ink background))
     (eikonal.clim:draw-text* pane text x baseline)
     (when text-width
       (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)

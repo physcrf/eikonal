@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a/V2b/V2c 已落地，V3 全部落地（tag `v1.0.0`、release note、manifest），V4 分段注解缓存已落地（其余热路径项待做），V5 已删多光标死绑定（其余条件项待做）。
+> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a/V2b/V2c 已落地，V3 全部落地（tag `v1.0.0`、release note、manifest），V4 分段注解缓存已落地（其余热路径项待做），V5 已删多光标死绑定、IME 组合串先擦底（document-window/推挤待做）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -287,7 +287,10 @@ isearch、font-lock、eval 都用 `(:face :isearch)` / `(:face :lisp-comment)` �
 - `pointer-event-view` 仍给其它（同样暂时无效的）指针命令用，注释说明视图层已删。
 - 验证：`check-gesture-names` 17/0；`make test` 382/0；`make smoke` SMOKE-OK；
   BUILD-OK。
-- 未做：document-window 第二条渲染路径、IME preedit 预留版面。
+- IME 擦底（同日，已提交，部分）：`%document-surface-draw-composition` 先用
+  `default` face 的背景色填掉组合串矩形，再画文字/下划线/竖条；组合串不再叠在
+  已排正文上。未做：推挤右侧文字/按 caret 字号精确预留、raster 探针。
+- 未做：document-window 第二条渲染路径。
 
 ### V4 段落注解缓存（部分，2026-12-07，已提交）
 

@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **IME 组合串先擦底（2026-12-07，V5 部分）**：`%document-surface-draw-composition`
+  先用 `default` face 背景填组合串矩形，再画文字/下划线/IME 竖条，不再叠在
+  已排正文上。`make test` 382/0、`make smoke` SMOKE-OK、`make chrome-icons` 26/0。
+  推挤右侧文字/精确预留、raster 探针未做。
 - **package auto-load 包装删除（2026-12-07，V2b 完成）**：逐包 `handler-case`
   删掉，错误冒到 `run-package-startup` 启动边界并以 `note-error-once` 进 error
   inbox；编辑器仍打开（坏包会中断本次剩余自动加载）。V2 线完成。

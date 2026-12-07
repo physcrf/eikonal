@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T19:12:59"
- :commit "5fd56d2d"
+ :generated "2026-12-07T19:14:19"
+ :commit "437783d1"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -288,7 +288,7 @@
 (:PATH "code/gui/clim-esa/document-surface-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 342 :PURPOSE "扁平位置、行/词/段移动与选区命令。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-object-input.lisp" :SYSTEM "eikonal.editor/surface" :LINES 53 :PURPOSE "行内对象的编辑键入口：插入字符、退格/删除、Enter。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-paging.lisp" :SYSTEM "eikonal.editor/surface" :LINES 99 :PURPOSE "翻页（PageUp/PageDown）与 Home/End：视图和光标一起走。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-paint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 733 :PURPOSE "绘制：选区/光标/文本/对象，以及动画图片的局部重绘时钟。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-paint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 741 :PURPOSE "绘制：选区/光标/文本/对象，以及动画图片的局部重绘时钟。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-path-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 249 :PURPOSE "树路径位置的光标移动（GB1）：块内左右邻居与块边界进出。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-pointer.lisp" :SYSTEM "eikonal.editor/surface" :LINES 138 :PURPOSE "鼠标/指针事件：按下、拖动、滚轮、右键。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-repaint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 511 :PURPOSE "光标矩形与重画：pane 坐标、裁剪与增量重绘。" :PACKAGES NIL :IMPORTS NIL)
