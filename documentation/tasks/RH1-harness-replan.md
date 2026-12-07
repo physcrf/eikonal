@@ -356,8 +356,8 @@ abort/image quit 由既有 cancel 套件覆盖。**OOM 与子 agent 挂死没有
   `on-event` / `approve` / `checkpoint` / `define-context-provider` 七个入口，
   当前委托给各自 owner；API 测试 **155 + 10 context checks**。GUI 迁移首片（eikonal
   `8b5475f1`）：`code/chat/harness` 的 `context-on`/`tool-runtime-register`
-  改走 `on-event`/`register-tool`（10 处），剩余 native.\* 直接引用约 216 处；
-  system 合并待做。
+  改走 `on-event`/`register-tool`（10 处），剩余 native.\* 直接引用当时约 216 处。
+  后续 GUI 已全走 API（`make api-only`），system 合并/删除完成，最终 **78**（见 RH1.2 完成）。
 
 ### RH1.2 system 合并（2026-12-07）
 
@@ -433,7 +433,7 @@ abort/image quit 由既有 cancel 套件覆盖。**OOM 与子 agent 挂死没有
   `native.fs`；源系统 **94 → 90**；全量 selected 118/118。
 - 第三十一例（harness `df198b7`）：web/spill/jobs/workspace 四个家族分别
   并入 owner；源系统 **90 → 83**；全量 selected 114/114。
-- 两个包名/导出符号均不变；伞表/usage 重新生成。其余 system 合并待做。
+- 两个包名/导出符号均不变；伞表/usage 重新生成。后续继续合并/删除，最终 **78 系统**（见 RH1.2 完成）。
 
 ### RH1.2 完成（2026-12-07）
 
@@ -489,7 +489,7 @@ GUI Lisp/.asd 全走 API（`make api-only`）、**system 数 184 → 78**（目�
   `check-context-providers` **12/0**（含 assembled prompt 里有 `## project-root`）。
 - prompt 接线（eikonal `7519bb03`）：`install-editor-context-section` 在 agent
   创建/续聊后注册 scoped `"editor-context"` system-prompt 段（order 450）；
-  文本来自 `context-prompt`，随 agent scope 销毁。其余 provider/压缩评测待做。
+  文本来自 `context-prompt`，随 agent scope 销毁。后续完成：7 个 provider、40 条真实录制、压缩保真 1650→338（见 RH1.3 完成）。
 
 - 威胁模型（harness `67c4b73`）：新增 `docs/threat-model.md`，列资产、
   动作空间/沙箱/审批/宿主四条边界、exfil 场景、6 条红队用例与非目标。

@@ -48,8 +48,8 @@
 
 **当前队列（2026-12-07 更新）**：`tasks/` 现有九条——D（human-acceptance）、
 V（completed，V0–V5）、TM1（completed，界面设置协议）、DO1（completed，
-文档卡片/表格/代码框）、RH1（completed，RH1.0–RH1.4）、CM1（in-progress，
-光标移动/删除语义收敛，2026-12-07 登记，CM1.1 已落地）、KN1（completed，按键表收敛，
+文档卡片/表格/代码框）、RH1（completed，RH1.0–RH1.4）、CM1（completed，
+光标移动/删除语义收敛，2026-12-07，CM1.1–CM1.6 已落地）、KN1（completed，按键表收敛，
 2026-12-07 登记，K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）、
 GM1（design，阅读版式/选择框/界面细节，2026-12-07 登记）。
 A/K/L/N/O/Q/R/S/T/U 已全部归档
