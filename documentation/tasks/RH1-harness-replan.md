@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**in-progress**（2026-12-07；RH1.0/RH1.1/RH1.2/RH1.4 完成；RH1.3 context-provider+7 providers、40 条 eval 任务、压缩保真 1650→338；record/replay runner 待做）。
+> 状态：**in-progress**（2026-12-07；RH1.0/RH1.1/RH1.2/RH1.4 完成；RH1.3 context-provider+7 providers、40 条 eval 任务、dry-run runner、压缩保真 1650→338；record/replay 录制与 before/after 基线待做）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
