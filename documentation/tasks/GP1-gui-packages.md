@@ -6,7 +6,8 @@
 > / eval-socket / platform-command / platform-self / platform 查询面 /
 > platform-write / platform-runtime / eval-commands-batch / eval-repl /
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
-> eval-agent / eval（核心）已迁入（in-package 213→193））。来源：日终评审的架构结论——
+> eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
+> object-input/goto（in-package 213→191））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -290,7 +291,17 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 - `in-package #:eikonal.editor.base` **194 → 193**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
+### GP1.1 第二十批（2026-12-08，surface 开始）
+
+- 新建 `eikonal.editor.surface` 包（含 `base:`/`doc:`/`edit:` 本地昵称），
+  `surface-packages.lisp` 紧跟 platform-packages 加载。
+- `document-surface-object-input.lisp` 与 `document-surface-goto.lisp` 迁入，
+  导出 8 个符号；`document-editor-commands` 用
+  `eikonal.editor.surface:` 调用三个行内对象入口。
+- `in-package #:eikonal.editor.base` **193 → 191**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
 ### 未做
 
-- GP1.1 其余批次（surface/chat 包与剩余 platform 文件）；
+- GP1.1 其余批次（surface 其余文件、chat 包与剩余 platform 文件）；
 - GP1.2 移目录、GP1.3 收口。
