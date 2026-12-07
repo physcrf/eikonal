@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.1 预算集成测试（2026-12-07）**：scripted agent 的 max-steps 0/wall 0
+  用例；修掉预算退出后的 pending 重入循环（堆耗尽）。agent-loop 2529 checks、
+  turn 63 checks。checkpoint rollback/混沌待做。
 - **RH1.1 checkpoint 标记（2026-12-07）**：`turn/checkpoint` 事件 +
   `last-turn-checkpoint`，`run-turn :checkpoint` 可选写入；只标记不撤回。
   turn 测试 63 checks。rollback/混沌待做。
