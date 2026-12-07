@@ -294,8 +294,11 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - `:max-tokens` 预算（harness `cf7e1cd`）：按回合 `:assistant/message` usage
   在步边界求和，耗尽写 `turn/end :kind :budget :budget :max-tokens`；单次请求
   仍可越过，下一边界停。
-- turn 测试 **47 checks** 通过（含导出、默认 NIL、预算 reason、metrics）。
-- 未做：token/cost 预算、统一 deadline、checkpoint/rollback、混沌套件。
+- `:max-cost` 预算（harness `88fb65a`）：按 `:prices`（每百万 token）给
+  `:assistant/message` usage 计价，耗尽写 `turn/end :kind :budget :budget :max-cost`。
+- 预算对象齐：steps / wall-ms / tokens / cost；turn 测试 **53 checks**。
+- 未做：统一 deadline、checkpoint/rollback、混沌套件。
+- 未做：统一 deadline、checkpoint/rollback、混沌套件。
 - harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
 
 
