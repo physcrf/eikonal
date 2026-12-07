@@ -55,7 +55,7 @@ K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）�
 阅读版式/选择框/界面细节，2026-12-07 登记）。本轮另登记六条：DP1（design，
 document 写路径：嵌套注解/跨块 fragment）、TX1（design，事务上下文与线程归属）、
 DT1（design，document 代数的 property tests）、ER2（design，模型层条件与 restart）、
-TR1（design，工作台端到端轨迹）、RF1（design，2026-12-07 复核修复：回归/证据/元数据）。
+TR1（design，工作台端到端轨迹）、RF1（completed，2026-12-07 复核修复：回归/证据/元数据）。
 A/K/L/N/O/Q/R/S/T/U 已全部归档
 （[batch3](../archive/2026-12-archive-batch3.tar.gz)）；B/C/E/F/G/H/I 在
 [batch2](../archive/2026-12-archive-batch2.tar.gz)。D 见
