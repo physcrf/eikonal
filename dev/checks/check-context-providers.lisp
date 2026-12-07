@@ -24,6 +24,10 @@
        (not (null (eikonal.harness.native.context-provider:context-provider-find
                    :repl-history))))
 
+(check "major-mode provider 已注册"
+       (not (null (eikonal.harness.native.context-provider:context-provider-find
+                   :major-mode))))
+
 (check "没有编辑器窗口时 current-buffer 返回 NIL"
        (null (funcall
               (eikonal.harness.native.context-provider:context-provider-collect

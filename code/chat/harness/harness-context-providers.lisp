@@ -66,3 +66,14 @@
           (with-output-to-string (out)
             (dolist (entry (subseq history 0 (min 10 (length history))))
               (format out "~a~%" entry))))))))
+
+(eikonal.harness.api:define-context-provider :major-mode
+  :priority 75
+  :max-tokens 32
+  :collect
+  (lambda (ctx)
+    (declare (ignore ctx))
+    (ignore-errors
+      (let* ((buffer (eikonal.editor.base:current-buffer))
+             (mode (and buffer (eikonal.mode:buffer-mode buffer))))
+        (and mode (eikonal.mode:mode-name mode))))))
