@@ -5,7 +5,7 @@
 > platform 包已建，eval-log / eval-backtrace / eval-results / eval-socket-server
 > / eval-socket / platform-command / platform-self / platform 查询面 /
 > platform-write / platform-runtime / eval-commands-batch / eval-repl /
-> eval-commands / debugger 已迁入（in-package 213→199））。来源：日终评审的架构结论——
+> eval-commands / debugger / eval-child 已迁入（in-package 213→198））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -238,6 +238,14 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   platform；它用到的 base 符号 platform 都已导入；`gui-commands` 与
   `command-outcome` 改为 `eikonal.editor.platform:lisp-command-restart-toggle`。
 - `in-package #:eikonal.editor.base` **200 → 199**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第十五批（2026-12-08）
+
+- `eval-child.lisp`（子镜像求值、审计与 test runner）在先前批次后已无 base
+  依赖；迁入 platform 并导出 29 个定义，`eval.lisp` 改为
+  `eikonal.editor.platform:%eval-in-child`。
+- `in-package #:eikonal.editor.base` **199 → 198**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做

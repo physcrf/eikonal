@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.1 第十五批（2026-12-08）**：`eval-child` 迁入 platform（子镜像求值/
+  审计/test runner）；eval 显式包名。in-package 199→198，BUILD-OK（0 warnings）、
+  `make test`、`make smoke` 22/22。
 - **GP1.1 第十四批（2026-12-08）**：`debugger` 迁入 platform；两个调用点显式
   包名。in-package 200→199，BUILD-OK（0 warnings）、`make test`、
   `make smoke` 22/22。
