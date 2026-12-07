@@ -83,13 +83,13 @@
 
 The section is scoped to the agent's context, so its effect disposes with the
 agent.  Returns the disposer, or NIL when the tree has no system-prompt service."
-  (let* ((ctx (eikonal.harness.api:agent-ctx agent))
-         (registry (eikonal.harness.api:context-service
+  (let* ((ctx (eikonal.harness.api.values:agent-ctx agent))
+         (registry (eikonal.harness.api.values:context-service
                     ctx
-                    eikonal.harness.api:+system-prompt-service-name+
+                    eikonal.harness.api.values:+system-prompt-service-name+
                     :errorp nil)))
     (when registry
-      (eikonal.harness.api:system-prompt-section
+      (eikonal.harness.api.values:system-prompt-section
        registry ctx
        (list :name "editor-context"
              :order 450

@@ -52,19 +52,19 @@
   (let* ((raw (eikonal.harness.util.json:json-object-field arguments "steps"))
          (steps (and raw (coerce raw 'list)))
          (name (eikonal.harness.util.json:json-object-field arguments "name"))
-         (parent (eikonal.harness.api:execution-agent exec))
+         (parent (eikonal.harness.api.values:execution-agent exec))
          (runtime (and parent
                        (let ((agent-ctx
                                (ignore-errors
-                                 (eikonal.harness.api:agent-ctx parent))))
+                                 (eikonal.harness.api.values:agent-ctx parent))))
                          (and agent-ctx
                               ;; 工具在 Agent 的 scoped context 里跑，它自己的查找
                               ;; 只解析声明过的 inject 列表；subagent runtime 是
                               ;; Host 服务，所以从根上下文读（与 tool-subagent 的
                               ;; %CONTEXT-GET-OPTIONAL 同一个约定）。
-                              (eikonal.harness.api:context-get
-                               (eikonal.harness.api:context-root agent-ctx)
-                               eikonal.harness.api:+subagents-service-name+
+                              (eikonal.harness.api.values:context-get
+                               (eikonal.harness.api.values:context-root agent-ctx)
+                               eikonal.harness.api.values:+subagents-service-name+
                                :strict nil))))))
     (unless parent
       (error "workflow: no calling agent"))
@@ -87,14 +87,14 @@
                             (format nil "~a~%~%Previous step result:~%~a"
                                     prompt previous)
                             prompt))
-                      (run (eikonal.harness.api:subagent-runtime-start
+                      (run (eikonal.harness.api.values:subagent-runtime-start
                             runtime "spawn"
                             (list :label label
                                   :prompt (vector (list :type :text
                                                         :text full-prompt))
                                   :parent parent
-                                  :signal (eikonal.harness.api:execution-signal exec))))
-                      (value (eikonal.harness.api:settle-foreground-run
+                                  :signal (eikonal.harness.api.values:execution-signal exec))))
+                      (value (eikonal.harness.api.values:settle-foreground-run
                               run))
                       (text (%workflow-output-text value)))
                  (push (list :label label :text text) results)
@@ -110,11 +110,11 @@
 
 (defun %install-workflow-tool (ctx)
   "在 CTX 上注册 `workflow' 工具，返回它的 disposer；缺 tool runtime/subagent 就给 NIL。"
-  (let ((tools (eikonal.harness.api:context-get
-                ctx eikonal.harness.api:+tool-runtime-service-name+
+  (let ((tools (eikonal.harness.api.values:context-get
+                ctx eikonal.harness.api.values:+tool-runtime-service-name+
                 :strict nil))
-        (subagents (eikonal.harness.api:context-get
-                    ctx eikonal.harness.api:+subagents-service-name+
+        (subagents (eikonal.harness.api.values:context-get
+                    ctx eikonal.harness.api.values:+subagents-service-name+
                     :strict nil)))
     (when (and tools subagents)
       (eikonal.harness.api:register-tool

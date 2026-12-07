@@ -31,8 +31,8 @@
 COMPILE-FILE never loads; loading stays behind the gated LISP-LOAD-FILE /
 LISP-LOAD-SYSTEM tools.  LISP-COMPILE-LOAD is the explicit exception: it
 compiles first and only loads the fasl when compilation succeeds."
-  (let ((registry (eikonal.harness.api:context-get
-                   ctx eikonal.harness.api:+tool-runtime-service-name+
+  (let ((registry (eikonal.harness.api.values:context-get
+                   ctx eikonal.harness.api.values:+tool-runtime-service-name+
                    :strict nil)))
     (when registry
       (list
@@ -442,7 +442,7 @@ platform tools, visible tools and denied names.
 This is the one-shot answer to “what tools do I actually have?” — the
 2026-12-06 image A/B spent sixteen `lisp-eval` calls walking packages and
 symbols to rediscover exactly these five lists.  Read-only; no approval."
-  (let* ((agent (and exec (eikonal.harness.api:execution-agent exec)))
+  (let* ((agent (and exec (eikonal.harness.api.values:execution-agent exec)))
          (chat-session (and agent (chat-session-of-agent agent)))
          (backend (and chat-session (eikonal.chat:chat-session-backend chat-session)))
          (workspace (and chat-session (chat-workspace chat-session)))
@@ -455,19 +455,19 @@ symbols to rediscover exactly these five lists.  Read-only; no approval."
          (deny (and mode registered (action-space-deny mode registered)))
          (visible
            (when agent
-             (let* ((ctx (eikonal.harness.api:agent-ctx agent))
+             (let* ((ctx (eikonal.harness.api.values:agent-ctx agent))
                     (registry
                       (and ctx
-                           (eikonal.harness.api:context-get
+                           (eikonal.harness.api.values:context-get
                             ctx
-                            eikonal.harness.api:+tool-runtime-service-name+
+                            eikonal.harness.api.values:+tool-runtime-service-name+
                             :strict nil))))
                (when registry
-                 (let ((set (eikonal.harness.api:tool-runtime-resolve
+                 (let ((set (eikonal.harness.api.values:tool-runtime-resolve
                              registry
                              (list :agent agent :model-selection nil :signal nil))))
                    (mapcar #'car
-                           (eikonal.harness.api:tool-set-definitions
+                           (eikonal.harness.api.values:tool-set-definitions
                             set))))))))
     (with-output-to-string (out)
       ;; Keep the answer inside one tool-result budget: the registered names are
@@ -502,8 +502,8 @@ pinned by `check-action-space`."
   (let ((registered '()))
     (handler-case
         (let ((registry
-                (eikonal.harness.api:context-get
-                 ctx eikonal.harness.api:+tool-runtime-service-name+)))
+                (eikonal.harness.api.values:context-get
+                 ctx eikonal.harness.api.values:+tool-runtime-service-name+)))
           (let* ((definitions (append (register-editor-tools ctx)
                                       (if (fboundp 'register-devtools)
                                           (funcall 'register-devtools ctx)

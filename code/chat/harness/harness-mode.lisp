@@ -229,19 +229,19 @@ registration, not a second source of truth.  Non-platform harness tools
 (defun agent-visible-tool-names (agent)
   "Names AGENT can currently resolve, or NIL when there is no registry."
   (when agent
-    (let* ((ctx (eikonal.harness.api:agent-ctx agent))
+    (let* ((ctx (eikonal.harness.api.values:agent-ctx agent))
            (registry
              (and ctx
-                  (eikonal.harness.api:context-get
+                  (eikonal.harness.api.values:context-get
                    ctx
-                   eikonal.harness.api:+tool-runtime-service-name+
+                   eikonal.harness.api.values:+tool-runtime-service-name+
                    :strict nil))))
       (when registry
-        (let ((set (eikonal.harness.api:tool-runtime-resolve
+        (let ((set (eikonal.harness.api.values:tool-runtime-resolve
                     registry
                     (list :agent agent :model-selection nil :signal nil))))
           (mapcar #'car
-                  (eikonal.harness.api:tool-set-definitions
+                  (eikonal.harness.api.values:tool-set-definitions
                    set)))))))
 
 (defun action-space-tool-allowed-p (agent name)
@@ -300,16 +300,16 @@ DENY 为空（`:runtime-dev`）时不动注册表，但仍记录允许集并做�
                   :allowed (copy-list allowed)
                   :registered (copy-list registered))))
     (when deny
-      (let* ((agent-ctx (eikonal.harness.api:agent-ctx agent))
+      (let* ((agent-ctx (eikonal.harness.api.values:agent-ctx agent))
              (registry
                (and agent-ctx
-                    (eikonal.harness.api:context-get
+                    (eikonal.harness.api.values:context-get
                      agent-ctx
-                     eikonal.harness.api:+tool-runtime-service-name+
+                     eikonal.harness.api.values:+tool-runtime-service-name+
                      :strict nil))))
         (unless registry
           (error "动作空间模式装不上：agent 上下文里没有工具注册表（模式 ~s）。" mode))
-        (eikonal.harness.api:tool-runtime-restrict
+        (eikonal.harness.api.values:tool-runtime-restrict
          registry agent-ctx (list :deny deny))))
     ;; U4: fail-closed at creation time, not just deny-after-the-fact.
     (%assert-action-space-closed agent mode allowed)
@@ -339,7 +339,7 @@ agent 由 `RESTRICT-AGENT-ACTION-SPACE` 在创建后直接裁（见那个函数�
 SOURCE 是 `:open` / `:resume`（v1 只区分新建与续聊）。读取端取最后一条：重复 open
 只代表重新选择，不累积语义。会话 header 不加 key——那是上游 SessionHeader 的形状。
 minimal 档没有持久化，事件只留在内存会话里，不影响本进程的行为。"
-  (eikonal.harness.api:session-append
-   (eikonal.harness.api:agent-session agent)
+  (eikonal.harness.api.values:session-append
+   (eikonal.harness.api.values:agent-session agent)
    :action-space/selected
    (list :action-space (action-space-name mode) :source source)))

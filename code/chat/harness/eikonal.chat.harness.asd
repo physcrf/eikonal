@@ -25,6 +25,7 @@
                ;; engine plugin and its model-facing tool, both referenced by +workflow-rows+.
                "eikonal.harness.boot.minimal"
                "eikonal.harness.api"
+               "eikonal.harness.api.values"
                "eikonal.harness.boot.turn"
                "eikonal.harness.boot.standard-driver"
                ;; 目标 / 计划模式 / 待办：标准档挂着它们，聊天后端直接读这三个服务与投影。

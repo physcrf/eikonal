@@ -99,7 +99,7 @@ this check)."
 
 :SESSION when a session grant let it through, :ASK when the human approved this
 call.  The log must not claim a per-call approval that never happened."
-  (if (live-write-granted-p (eikonal.harness.api:execution-agent exec))
+  (if (live-write-granted-p (eikonal.harness.api.values:execution-agent exec))
       :session
       :ask))
 

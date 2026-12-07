@@ -59,11 +59,11 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
                             (lambda ()
                               (eikonal.harness.util.timeout:abort-signal-aborted-p
                                signal)))))
-          (eikonal.harness.api:user-question-error (condition)
+          (eikonal.harness.api.values:user-question-error (condition)
             (error condition))
           (error (condition)
             (error (make-condition
-                    'eikonal.harness.api:user-question-error
+                    'eikonal.harness.api.values:user-question-error
                     :code "EIKONAL_UI_ERROR"
                     :message (format nil "eikonal 的界面没能问完这个问题：~a" condition)
                     :cause condition)))))))
@@ -210,14 +210,14 @@ the second question is the one the user sees, not a new tool call.  A turn that
 asks for several approvals retries each one at most once."
   (let ((retried nil))
     (handler-bind
-        ((eikonal.harness.api:tool-approval-refused
+        ((eikonal.harness.api.values:tool-approval-refused
            (lambda (condition)
              (when (and (not retried)
-                        (eq (eikonal.harness.api:tool-approval-refused-outcome
+                        (eq (eikonal.harness.api.values:tool-approval-refused-outcome
                              condition)
                             :unavailable))
                (setf retried t)
-               (eikonal.harness.api:retry-approval)))))
+               (eikonal.harness.api.values:retry-approval)))))
       (funcall thunk))))
 
 (defun register-approval-answerer (backend ctx)

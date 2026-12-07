@@ -27,15 +27,15 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
 `:tool` 角色消息，call id 就在消息自己的 `:tool-call-id` 上。"
   (let ((started (make-hash-table :test #'equal))
         (durations (make-hash-table :test #'equal)))
-    (loop for event across (eikonal.harness.api:session-events session mark)
-          for type = (eikonal.harness.api:event-type event)
-          for time = (eikonal.harness.api:event-time event)
+    (loop for event across (eikonal.harness.api.values:session-events session mark)
+          for type = (eikonal.harness.api.values:event-type event)
+          for time = (eikonal.harness.api.values:event-time event)
           do (case type
                (:tool/call
-                (let ((id (getf (eikonal.harness.api:event-data event) :call-id)))
+                (let ((id (getf (eikonal.harness.api.values:event-data event) :call-id)))
                   (when id (setf (gethash id started) time))))
                (:tool/result
-                (let* ((message (getf (eikonal.harness.api:event-data event) :message))
+                (let* ((message (getf (eikonal.harness.api.values:event-data event) :message))
                        (id (getf message :tool-call-id))
                        (from (and id (gethash id started))))
                   (when (and id from time)
@@ -49,13 +49,13 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
 给 NIL。事件里一个助手消息带几个推理块就记几个（通常一个）。"
   (let ((step-start nil)
         (durations '()))
-    (loop for event across (eikonal.harness.api:session-events session mark)
-          for type = (eikonal.harness.api:event-type event)
-          for time = (eikonal.harness.api:event-time event)
+    (loop for event across (eikonal.harness.api.values:session-events session mark)
+          for type = (eikonal.harness.api.values:event-type event)
+          for time = (eikonal.harness.api.values:event-time event)
           do (case type
                (:step/start (setf step-start time))
                (:assistant/message
-                (let* ((message (getf (eikonal.harness.api:event-data event) :message))
+                (let* ((message (getf (eikonal.harness.api.values:event-data event) :message))
                        (content (getf message :content))
                        (count (and content
                                    (count :reasoning content
@@ -77,7 +77,7 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
   (let ((tool-durations (turn-tool-durations session mark))
         (reasoning (turn-reasoning-durations session mark))
         (durations '()))
-    (loop for message across (eikonal.harness.api:session-derive-messages session)
+    (loop for message across (eikonal.harness.api.values:session-derive-messages session)
           for index from 0
           when (>= index since)
             do (if (eq (getf message :role) :tool)
@@ -92,7 +92,7 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
                                (when (eq (getf message :role) :assistant)
                                  (push nil durations)))
                               (:tool-call
-                               (push (gethash (eikonal.harness.api:content-block-id block)
+                               (push (gethash (eikonal.harness.api.values:content-block-id block)
                                               tool-durations)
                                      durations))
                               (t nil)))))
@@ -201,11 +201,11 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 （见 HARNESS-PERSONA），而 SYSTEM-PROMPT-ASSEMBLE 只合并 `:SCOPE' 那条链；不传 scope
 时读到的是全局的部署 persona，状态栏会永远显示部署默认。"
   (let ((prompts (ignore-errors
-                   (eikonal.harness.api:context-get
-                    ctx eikonal.harness.api:+system-prompt-service-name+))))
+                   (eikonal.harness.api.values:context-get
+                    ctx eikonal.harness.api.values:+system-prompt-service-name+))))
     (when prompts
       (let* ((assembly (ignore-errors
-                         (eikonal.harness.api:system-prompt-assemble
+                         (eikonal.harness.api.values:system-prompt-assemble
                           prompts ctx
                           (when agent (list :agent agent :scope agent)))))
              (sections (and assembly (getf assembly :sections)))
@@ -213,7 +213,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
         (when sections
           (loop for section across sections
                 when (string= (getf section :name)
-                              eikonal.harness.api:+persona-prefix-section+)
+                              eikonal.harness.api.values:+persona-prefix-section+)
                   do (setf text (getf section :text))))
         (when (and text (plusp (length text)))
           (status-identity-label text))))))
@@ -224,12 +224,12 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
   (or (gethash session *status-identity-cache*)
       (let* ((agent (backend-agent backend session))
              (harness-session
-               (and agent (eikonal.harness.api:agent-session agent)))
-             (ctx (and agent (eikonal.harness.api:agent-ctx agent)))
+               (and agent (eikonal.harness.api.values:agent-session agent)))
+             (ctx (and agent (eikonal.harness.api.values:agent-ctx agent)))
              (persona (and ctx (status-persona-text ctx agent)))
              (preset (and harness-session
-                          (eikonal.harness.api:session-header-agent-preset
-                           (eikonal.harness.api:session-header harness-session))))
+                          (eikonal.harness.api.values:session-header-agent-preset
+                           (eikonal.harness.api.values:session-header harness-session))))
              (identity (or persona preset "助手")))
         (when (and agent harness-session)
           (setf (gethash session *status-identity-cache*) identity))
@@ -238,9 +238,9 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 (defun status-running-jobs (harness-session)
   "会话事件里还没收尾的后台任务数。"
   (let ((open (make-hash-table :test #'equal)))
-    (loop for event across (eikonal.harness.api:session-events harness-session)
-          for type = (eikonal.harness.api:event-type event)
-          for data = (eikonal.harness.api:event-data event)
+    (loop for event across (eikonal.harness.api.values:session-events harness-session)
+          for type = (eikonal.harness.api.values:event-type event)
+          for data = (eikonal.harness.api.values:event-data event)
           do (case type
                (:job/registered
                 (setf (gethash (getf data :job-id) open) t))
@@ -253,7 +253,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 
 **动态查符号**：EIKONAL.CHAT.HARNESS 这个系统本身不依赖 subagent 包，直接写包名会在单独
 加载这个系统时（审计就这么做）读不到包。"
-  (let ((ctx (ignore-errors (eikonal.harness.api:agent-ctx agent)))
+  (let ((ctx (ignore-errors (eikonal.harness.api.values:agent-ctx agent)))
         (package (find-package "EIKONAL.HARNESS.SUBAGENT.SUBAGENT")))
     (when (and ctx package)
       (let ((function (find-symbol "LIST-CHILDREN" package)))
@@ -261,7 +261,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
           (ignore-errors
             (length (funcall function
                              ctx
-                             (eikonal.harness.api:session-id
+                             (eikonal.harness.api.values:session-id
                               harness-session)))))))))
 
 (defun status-permission-mode (backend session &optional agent)
@@ -279,19 +279,19 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
   (let* ((agent (or agent (ignore-errors (backend-agent backend session))))
          (ctx (and agent
                    (ignore-errors
-                     (eikonal.harness.api:agent-ctx agent))))
+                     (eikonal.harness.api.values:agent-ctx agent))))
          (harness-session
            (and agent
                 (ignore-errors
-                  (eikonal.harness.api:agent-session agent))))
+                  (eikonal.harness.api.values:agent-session agent))))
          (policy (and ctx
                       (ignore-errors
-                        (eikonal.harness.api:context-get
+                        (eikonal.harness.api.values:context-get
                          ctx
-                         eikonal.harness.api:+sandbox-policy-service-name+))))
+                         eikonal.harness.api.values:+sandbox-policy-service-name+))))
          (mode (if (and policy harness-session)
                    (ignore-errors
-                     (getf (eikonal.harness.api:sandbox-policy-resolve
+                     (getf (eikonal.harness.api.values:sandbox-policy-resolve
                             policy (list :session harness-session))
                            :mode))
                    (ignore-errors
@@ -310,7 +310,7 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
   (let* ((agent (ignore-errors (backend-agent backend session)))
          (harness-session
            (and agent (ignore-errors
-                        (eikonal.harness.api:agent-session agent)))))
+                        (eikonal.harness.api.values:agent-session agent)))))
     (list :identity (ignore-errors (status-identity backend session))
           :mode (if (eq (harness.chat.backend.profile backend) :minimal)
                     :minimal

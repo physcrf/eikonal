@@ -148,8 +148,8 @@ nothing: the model then simply has no editor tools, which is honest.  A bridge
 added later is not picked up until the tree is torn down and booted again; the
 editor installs it before any chat turn starts in practice.
 "
-  (let ((registry (eikonal.harness.api:context-get
-                   ctx eikonal.harness.api:+tool-runtime-service-name+
+  (let ((registry (eikonal.harness.api.values:context-get
+                   ctx eikonal.harness.api.values:+tool-runtime-service-name+
                    :strict nil))
         (bridge (chat:editor-bridge-active-p)))
     (when registry

@@ -41,18 +41,18 @@
 同一个 agent 只挂一次；文本函数每次装配时读 `*agent-personas*`，所以换身份不需要重新注册。
 "
   (or (gethash agent *agent-persona-sections*)
-      (let* ((ctx (eikonal.harness.api:agent-ctx agent))
+      (let* ((ctx (eikonal.harness.api.values:agent-ctx agent))
              (prompts (and ctx
-                           (eikonal.harness.api:context-get
+                           (eikonal.harness.api.values:context-get
                             ctx
-                            eikonal.harness.api:+system-prompt-service-name+
+                            eikonal.harness.api.values:+system-prompt-service-name+
                             :strict nil))))
         (when prompts
           (setf (gethash agent *agent-persona-sections*)
-                (eikonal.harness.api:system-prompt-section
+                (eikonal.harness.api.values:system-prompt-section
                  prompts ctx
-                 (list :name eikonal.harness.api:+persona-prefix-section+
-                       :order (eikonal.harness.api:system-prompt-get-section-order
+                 (list :name eikonal.harness.api.values:+persona-prefix-section+
+                       :order (eikonal.harness.api.values:system-prompt-get-section-order
                                prompts :deployment-persona-prefix)
                        :text (lambda (assembly)
                                (agent-persona-prefix (getf assembly :agent) fallback))))))

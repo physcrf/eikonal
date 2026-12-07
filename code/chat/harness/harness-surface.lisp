@@ -37,7 +37,7 @@ CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:SCOPE' / …）。没�
   (let* ((agent (getf context :agent))
          (session (and agent
                        (ignore-errors
-                         (eikonal.harness.api:agent-session agent))))
+                         (eikonal.harness.api.values:agent-session agent))))
          ;; 只取 EDITOR-BUFFERS 的描述（名字/路径/改没改/是不是当前），不取整段正文：
          ;; 当前缓冲区可能很大，PROMPT 装配在后台线程上跑，没必要为了一个名字把正文
          ;; 再算一遍（EDITOR-CURRENT-BUFFER 会做 BUFFER-AI-TEXT）。
@@ -99,14 +99,14 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))))
 
 位置用 harness 给 surface 留的那一格（`:WEB-SURFACE'，10000 之后、persona suffix 之前），
 名字仍是 eikonal 自己的。"
-  (let ((prompts (eikonal.harness.api:context-get
-                  ctx eikonal.harness.api:+system-prompt-service-name+)))
+  (let ((prompts (eikonal.harness.api.values:context-get
+                  ctx eikonal.harness.api.values:+system-prompt-service-name+)))
     (unless prompts
       (return-from register-eikonal-surface nil))
-    (eikonal.harness.api:system-prompt-section
+    (eikonal.harness.api.values:system-prompt-section
      prompts ctx
      (list :name "app:eikonal-surface"
-           :order (or (eikonal.harness.api:system-prompt-get-section-order
+           :order (or (eikonal.harness.api.values:system-prompt-get-section-order
                        prompts :web-surface)
                       10100)
            :text #'eikonal-surface-text))))
@@ -123,10 +123,10 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))))
 
 部署可以换掉那份目录，所以查不到不算错 —— 名字退化成 id，界面照样显示得出来。
 脚本化那条路（审计把 `:MODEL` 覆盖成 \"scripted\"）走的就是这一支。"
-  (let ((entry (find id eikonal.harness.api:+default-models+
-                     :key #'eikonal.harness.api:catalog-model-id
+  (let ((entry (find id eikonal.harness.api.values:+default-models+
+                     :key #'eikonal.harness.api.values:catalog-model-id
                      :test #'string=)))
-    (or (and entry (eikonal.harness.api:catalog-model-name entry)) id)))
+    (or (and entry (eikonal.harness.api.values:catalog-model-name entry)) id)))
 
 (defmethod chat:chat-backend-reasoning-effort ((backend harness.chat.backend))
   "这个后端用的思考强度。

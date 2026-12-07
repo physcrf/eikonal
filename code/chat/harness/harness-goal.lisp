@@ -37,36 +37,36 @@
 上下文找到它绑定的 revision，再取那个 revision 的树上下文。
 
 极简档没有 preset 注册表、或 agent 没绑到 revision 时给 NIL。"
-  (let* ((ctx (eikonal.harness.api:agent-ctx agent))
+  (let* ((ctx (eikonal.harness.api.values:agent-ctx agent))
          (tree (%preset-tree agent)))
     (when (and tree ctx)
-      (if (eikonal.harness.api:host-tree-p tree)
+      (if (eikonal.harness.api.values:host-tree-p tree)
           ;; The native host mounts the preset as its own host tree; its host is
           ;; the preset scope the composition lives under.
-          (eikonal.harness.api:tree-host tree)
+          (eikonal.harness.api.values:tree-host tree)
           nil))))
 
 (defun %preset-tree (agent)
   "AGENT 那份 preset 组合的挂载树，没绑到 revision 时给 NIL。"
-  (let* ((ctx (eikonal.harness.api:agent-ctx agent))
-         (root (eikonal.harness.api:context-root ctx))
-         (presets (eikonal.harness.api:context-get
+  (let* ((ctx (eikonal.harness.api.values:agent-ctx agent))
+         (root (eikonal.harness.api.values:context-root ctx))
+         (presets (eikonal.harness.api.values:context-get
                    root
-                   eikonal.harness.api:+agent-presets-service-name+
+                   eikonal.harness.api.values:+agent-presets-service-name+
                    :strict nil)))
     (when (and presets ctx)
       (let* ((generation
-               (eikonal.harness.api:agent-preset-registry-generation-for
+               (eikonal.harness.api.values:agent-preset-registry-generation-for
                 presets ctx))
              (mount (and generation
-                         (eikonal.harness.api:generation-mount
+                         (eikonal.harness.api.values:generation-mount
                           generation))))
         (and mount
-             (eikonal.harness.api:preset-mount-tree
+             (eikonal.harness.api.values:preset-mount-tree
               mount))))))
 
 (defun %root-context (agent)
-  (eikonal.harness.api:context-root (eikonal.harness.api:agent-ctx agent)))
+  (eikonal.harness.api.values:context-root (eikonal.harness.api.values:agent-ctx agent)))
 
 (defun %root-service (agent name)
   "根上下文上的服务 NAME；没有时给 NIL。
@@ -75,16 +75,16 @@
 %PRESET-CONTEXT）。两个位置都试，是因为它们本来就不在同一层。"
   (let ((ctx (%root-context agent)))
     (and ctx
-         (eikonal.harness.api:context-get ctx name :strict nil))))
+         (eikonal.harness.api.values:context-get ctx name :strict nil))))
 
 (defun %fiber-within-p (fiber root)
   "FIBER 是不是 ROOT 本身或挂在它下面（按对象同一性走父链）。"
-  (loop for current = fiber then (let ((parent (eikonal.harness.api:fiber-parent current)))
-                                   (and parent (eikonal.harness.api:context-fiber parent)))
+  (loop for current = fiber then (let ((parent (eikonal.harness.api.values:fiber-parent current)))
+                                   (and parent (eikonal.harness.api.values:context-fiber parent)))
         while current
         do (when (eq current root) (return t))
-           (let ((next (let ((parent (eikonal.harness.api:fiber-parent current)))
-                         (and parent (eikonal.harness.api:context-fiber parent)))))
+           (let ((next (let ((parent (eikonal.harness.api.values:fiber-parent current)))
+                         (and parent (eikonal.harness.api.values:context-fiber parent)))))
              (when (eq next current) (return nil)))
         finally (return nil)))
 
@@ -102,13 +102,13 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
   (let ((tree (%preset-tree agent)))
     (cond
       ((null tree) nil)
-      ((eikonal.harness.api:host-tree-p tree)
+      ((eikonal.harness.api.values:host-tree-p tree)
        ;; A native tree exposes each row's constructed service directly, so the
        ;; answer is the entry whose `:provide' names this key.
        (let ((entry (find-if (lambda (entry)
                                (%host-entry-provides-p entry name))
-                             (eikonal.harness.api:tree-entries tree))))
-         (and entry (eikonal.harness.api:entry-service entry))))
+                             (eikonal.harness.api.values:tree-entries tree))))
+         (and entry (eikonal.harness.api.values:entry-service entry))))
       (t nil))))
  
 (defun %host-entry-provides-p (entry key)
@@ -116,7 +116,7 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
 
 A group row's `:config' is its child-entry list rather than a plugin config, so
 it carries no `:provide' of its own and is skipped."
-  (let ((options (eikonal.harness.api:entry-options entry)))
+  (let ((options (eikonal.harness.api.values:entry-options entry)))
     (unless (getf options :group)
       (let ((spec (getf (getf options :config) :provide)))
         (cond
@@ -129,18 +129,18 @@ it carries no `:provide' of its own and is skipped."
 
 (defun %goal-service (agent)
   "AGENT 那棵树上的目标服务；极简档 / 没挂 goal 行时给 NIL。"
-  (%root-service agent eikonal.harness.api:+goal-service-name+))
+  (%root-service agent eikonal.harness.api.values:+goal-service-name+))
 
 (defun %plan-controller (agent)
   "AGENT 那棵树上的计划模式控制器；没挂 plan-mode 行时给 NIL。"
-  (or (%root-service agent eikonal.harness.api:+plan-mode-service-name+)
-      (%preset-reflect-service agent eikonal.harness.api:+plan-mode-service-name+)))
+  (or (%root-service agent eikonal.harness.api.values:+plan-mode-service-name+)
+      (%preset-reflect-service agent eikonal.harness.api.values:+plan-mode-service-name+)))
 
 (defun %agent-session (agent)
-  (eikonal.harness.api:agent-session agent))
+  (eikonal.harness.api.values:agent-session agent))
 
 (defun %agent-ctx (agent)
-  (eikonal.harness.api:agent-ctx agent))
+  (eikonal.harness.api.values:agent-ctx agent))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读的一半：给 CHAT-BACKEND-STATUS 的三个字段
@@ -153,13 +153,13 @@ it carries no `:provide' of its own and is skipped."
 `:MAX-GOAL-ROUNDS' `:ROUNDS-STARTED' `:ACTIVATION'（`:ARMED' / `:DISARMED'）。"
   (let ((service (%goal-service agent)))
     (when service
-      (eikonal.harness.api:goal-service-get service agent))))
+      (eikonal.harness.api.values:goal-service-get service agent))))
 
 (defun plan-status-view (agent)
   "AGENT 的计划模式状态：`(:ACTIVE bool [:PENDING bool])'，没有服务时 NIL。"
   (let ((controller (%plan-controller agent)))
     (when controller
-      (eikonal.harness.api:plan-mode-controller-get controller agent))))
+      (eikonal.harness.api.values:plan-mode-controller-get controller agent))))
 
 (defun %todo-status-keyword (status)
   "把待办投影里的 wire 状态字符串化成关键字：`in_progress' → `:IN-PROGRESS'。"
@@ -174,12 +174,12 @@ it carries no `:provide' of its own and is skipped."
   (let* ((ctx (%agent-ctx agent))
          (session (%agent-session agent))
          (registry (and ctx
-                        (eikonal.harness.api:context-get
+                        (eikonal.harness.api.values:context-get
                          ctx
-                         eikonal.harness.api:+session-projections-service-name+))))
+                         eikonal.harness.api.values:+session-projections-service-name+))))
     (when (and registry session)
       (multiple-value-bind (state present)
-          (eikonal.harness.api:session-projection-registry-state-of
+          (eikonal.harness.api.values:session-projection-registry-state-of
            registry session "todos")
         (when (and present
                    (not (eikonal.harness.util.json:json-null-p state)))
@@ -273,41 +273,41 @@ it carries no `:provide' of its own and is skipped."
         (ecase action
           (:show
            (values (render-goal-status
-                    (eikonal.harness.api:goal-service-get service agent))
+                    (eikonal.harness.api.values:goal-service-get service agent))
                    nil))
           (:create
-           (let ((goal (eikonal.harness.api:goal-service-create
+           (let ((goal (eikonal.harness.api.values:goal-service-create
                         service agent (list :objective objective))))
              (values (format nil "已创建目标：~a~%~a"
                              (getf goal :objective)
                              (render-goal-status goal))
                      nil)))
           (:edit
-           (let* ((current (eikonal.harness.api:goal-service-get service agent))
-                  (goal (eikonal.harness.api:goal-service-edit
+           (let* ((current (eikonal.harness.api.values:goal-service-get service agent))
+                  (goal (eikonal.harness.api.values:goal-service-edit
                          service agent (%goal-ref current)
                          (list :objective objective))))
              (values (format nil "已更新目标：~a" (getf goal :objective)) nil)))
           (:pause
-           (let* ((current (eikonal.harness.api:goal-service-get service agent))
-                  (goal (eikonal.harness.api:goal-service-pause
+           (let* ((current (eikonal.harness.api.values:goal-service-get service agent))
+                  (goal (eikonal.harness.api.values:goal-service-pause
                          service agent (%goal-ref current))))
              (values (format nil "已暂停目标（~a）。" (%goal-phase-label
                                                       (getf goal :phase)))
                      nil)))
           (:resume
-           (let* ((current (eikonal.harness.api:goal-service-get service agent))
-                  (goal (eikonal.harness.api:goal-service-resume
+           (let* ((current (eikonal.harness.api.values:goal-service-get service agent))
+                  (goal (eikonal.harness.api.values:goal-service-resume
                          service agent (%goal-ref current))))
              (values (format nil "已恢复目标（~a）。" (%goal-phase-label
                                                       (getf goal :phase)))
                      nil)))
           (:clear
-           (let ((current (eikonal.harness.api:goal-service-get service agent)))
-             (eikonal.harness.api:goal-service-clear
+           (let ((current (eikonal.harness.api.values:goal-service-get service agent)))
+             (eikonal.harness.api.values:goal-service-clear
               service agent (%goal-ref current))
              (values "已清除目标。" nil))))
-      (eikonal.harness.api:goal-error (condition)
+      (eikonal.harness.api.values:goal-error (condition)
         (values (princ-to-string condition) t))
       (error (condition)
         (values (format nil "目标操作失败：~a" condition) t)))))
@@ -349,7 +349,7 @@ COMMAND 的 `:ACTION' 是 `:SHOW' / `:CREATE' / `:EDIT' / `:PAUSE' / `:RESUME' /
                  (values "这个部署没有挂计划模式（plan mode）；极简档没有计划。" t)))
              (handler-case
                  (let ((result
-                         (eikonal.harness.api:plan-mode-controller-set
+                         (eikonal.harness.api.values:plan-mode-controller-set
                           controller agent active)))
                    (values
                     (ecase result
@@ -364,7 +364,7 @@ COMMAND 的 `:ACTION' 是 `:SHOW' / `:CREATE' / `:EDIT' / `:PAUSE' / `:RESUME' /
                       (:noop
                        (if active "计划模式已经开着。" "计划模式已经关着。")))
                     nil))
-               (eikonal.harness.api:plan-mode-error (condition)
+               (eikonal.harness.api.values:plan-mode-error (condition)
                  (values (princ-to-string condition) t))
                (error (condition)
                  (values (format nil "计划模式切换失败：~a" condition) t)))))))
