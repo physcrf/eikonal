@@ -1,6 +1,6 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-12-06。当前验证方式、工具数与启动时长以
+> 状态：current；最后核对：2026-12-07。当前验证方式、工具数与启动时长以
 > [../status.md](../status.md) §1 与 `make test` 的输出为准；本文件只维护窗口与规则，
 > 不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
@@ -45,7 +45,7 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-06 更新）**：收敛线九条里，B/C/E/F/G/H/I 已完成并归档，A
+**当前队列（2026-12-07 更新）**：收敛线九条里，B/C/E/F/G/H/I 已完成并归档，A
 已完成（A6 离屏 frame 20/20）；D 为 human-acceptance（代码项全完，窗口清单移交人工）；
 K（knowledge 双向链接）已完成 B0–B7/B9 基线/B10；B8 生成块与 183k 页是条件阶段，
 明确未做。L（40MB 中文大文档）已完成 L0–L9（单段只读与首排 5.3s 正式接受）。
@@ -59,14 +59,19 @@ O（大文档中段编辑延迟）同日复核后新开，已落地 O0/O1：40MB
 条件项未做。R（字体作用域）是 2026-12-06 的设计项，已按 P0–P5 落地（completed；
 `make font-scopes` 12/0）。S（评审落地）是 2026-12-06 外部评审转出的工程债线，见
 [S-review-plan.md](S-review-plan.md)：S0 可重放现场、S1 吞错分类、S2
-motion/typeset 拆分、S3 事实源、S4 大文件 spike、S5 三 checkout 核对；只登记、
-未开工，只做按需探针、不设门禁；建议先开 S0（S1 依赖它）。T（GUI 质量）是同日 GUI/工程评审转出的视觉
-系统线，见 [T-gui-quality.md](T-gui-quality.md)：T0 视觉基线、T1 token、T2 字体
-层级、T3 HiDPI、T4 错误面、T5 视觉安全带；只登记、未开工，建议先开 T0；启动
-速度不在本轮（作者 2026-12-06 决定）。U（image 链路闭合）是同日活镜像/自开发
+motion/typeset 拆分、S3 事实源、S4 大文件 spike、S5 三 checkout 核对；
+2026-12-06 S0–S5 已全部落地（completed；只做按需探针、不设门禁）。T（GUI 质量）
+是同日 GUI/工程评审转出的视觉系统线，见 [T-gui-quality.md](T-gui-quality.md)：
+T0 视觉基线、T1 token、T2 字体层级、T3 HiDPI、T4 错误面、T5 视觉安全带；
+2026-12-07 作者接受（completed；T0/T1/T2/T4/T5 完成，T3b 第一切片落地，
+原生 1.5x/2x 渲染 deferred，未验证）。U（image 链路闭合）是同日活镜像/自开发
 链路评审转出的工程线，见 [U-image-chain-closure.md](U-image-chain-closure.md)：
 U0 身份/出处、U1 变更入账、U2 撤销闭合、U3 写锁、U4 权限 fail-closed、U5 stale
-语义、U6 replay 保真、U7 启动、U8 语义/词汇收口；2026-12-06 U0–U8 已全部落地（image identity / mutation+drift+suspect / revert 返回 image 状态 / 写锁 / 权限 fail-closed+guarded / 内容哈希 stale / replay 按 entry package / shell 侧 core 预检 / 语义与作用域收口）。
+语义、U6 replay 保真、U7 启动、U8 语义/词汇收口；2026-12-06 U0–U8 已全部落地
+（completed）。V（三方评审落地）是 2026-12-07 联合评审转出的工程线，见
+[V-review-followup.md](V-review-followup.md)：V0 视觉证据、V1 `:face` 契约、
+V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双路径（条件）；
+**只登记、未开工**，建议先开 V0（V1 的像素证据依赖它）；只做按需探针、不设门禁。
 开窗前先看
 [N-knowledge-foundation.md](N-knowledge-foundation.md) 与
 [O-large-edit-latency.md](O-large-edit-latency.md)：
@@ -84,6 +89,7 @@ U0 身份/出处、U1 变更入账、U2 撤销闭合、U3 写锁、U4 权限 fai
 | S 评审落地：现场/吞错/结构 | [S-review-plan.md](S-review-plan.md) | completed（S0–S5 落地；只做按需探针，不设门禁） | P1 |
 | T GUI 质量：视觉/字体/错误面 | [T-gui-quality.md](T-gui-quality.md) | completed（作者接受；T0/T1/T2/T4/T5 完成，T3a 审计完成，T3b 第一切片落地；原生 1.5x/2x 渲染 deferred，未验证；T1 四文件指标 13→0；不含启动速度） | P2 |
 | U image 链路：自证/写锁/撤销 | [U-image-chain-closure.md](U-image-chain-closure.md) | completed（U0–U8 落地；探针与未跑项见 §8；不设门禁） | P0 |
+| V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | design（V0–V5；建议先开 V0；不设门禁） | P0 |
 
 K/L/N/O 不在 A–I 收敛线内：K 是 2026-12-04 「knowledge 链接对象化」的后续设计，
 L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者开窗前都先隔离
@@ -92,11 +98,13 @@ L 是同日的 40MB 中文承重优化，N/O 是同日的根基复核；四者�
 markdown，OCR README/分页/artifact 等职责外移到新的 `ingest`，wiki 不再 OCR；
 只写了设计，未开工。R 是 2026-12-06 的字体作用域设计：分区/模式/文段三条粒度
 共用 font profile（profile id = CLIM family 关键字），已按 P0–P5 落地；同 Q，不改
-roadmap。S 是同日外部评审转出的工程债线，同 Q/R 不改 roadmap；只登记、未开工，
-只做按需探针、不设退出判据；建议先开 S0（S1 依赖它）。T 是同日 GUI/工程评审转出的视觉系统线，同 Q/R/S 不改
-roadmap；只登记、未开工，建议先开 T0（修 `repro-shot`）；启动速度不在本轮
-（作者 2026-12-06 决定）。U 是同日活镜像/自开发链路评审转出的工程线，同 Q/R/S/T
-不改 roadmap；只登记、未开工，建议先开 U0（U1/U2 依赖它），只做按需探针、不设门禁。
+roadmap。S 是同日外部评审转出的工程债线，同 Q/R 不改 roadmap；S0–S5 已落地
+（completed），只做按需探针、不设退出判据。T 是同日 GUI/工程评审转出的视觉系统线，
+同 Q/R/S 不改 roadmap；2026-12-07 作者接受（completed，T3b 原生渲染 deferred）；
+启动速度不在本轮（作者 2026-12-06 决定）。U 是同日活镜像/自开发链路评审转出的
+工程线，同 Q/R/S/T 不改 roadmap；U0–U8 已落地（completed）。V 是 2026-12-07
+三方联合评审转出的工程线，同 Q/R/S/T/U 不改 roadmap；只登记、未开工，建议先开 V0，
+只做按需探针、不设门禁。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
