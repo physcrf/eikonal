@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.1 第三批（2026-12-08）**：`eval-results` 迁入 platform（结果展示与三条
+  命令），base 导出 `show-buffer`/`split-window-in-frame`/`%eval-condition-wire`；
+  in-package 211→210，BUILD-OK（0 warnings）、`make test`、`make smoke` 22/22。
 - **GP1.1 第二批（2026-12-08）**：`eval-backtrace` 迁入 platform，包文件前移并
   补本地昵称；base 导出 platform 仍用的 6 个符号。in-package 212→211；BUILD-OK
   （0 own warnings）、`make test`、`make smoke` 22/22。
