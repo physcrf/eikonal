@@ -217,6 +217,9 @@ large-edit-latency:
 api-only:
 	./dev/probes/check-api-only.py
 
+context-providers:
+	sbcl --noinform --non-interactive --load dev/checks/check-context-providers.lisp
+
 api-counts:
 	sbcl --non-interactive --disable-debugger --load dev/tools/dump-api-counts.lisp
 	python3 tools/check-doc-links.py

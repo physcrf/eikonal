@@ -13,6 +13,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.3 `make context-providers`（2026-12-07）**：10/0。
 - **RH1.2 `make api-only`（2026-12-07）**：把 API-only 探针接进 Makefile。
 - **RH1.2 API-only 探针（2026-12-07）**：`dev/probes/check-api-only.py`
   检查 GUI Lisp 不直接调用 native.*（允许 5 个 tree-row asd）；API-ONLY-OK。
