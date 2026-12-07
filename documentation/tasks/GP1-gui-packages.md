@@ -5,8 +5,8 @@
 > platform 包已建，eval-log / eval-backtrace / eval-results / eval-socket-server
 > / eval-socket / platform-command / platform-self / platform 查询面 /
 > platform-write / platform-runtime / eval-commands-batch / eval-repl /
-> eval-commands / debugger / eval-child / editor-edit* / editor-tools 已迁入
-> （in-package 213→195））。来源：日终评审的架构结论——
+> eval-commands / debugger / eval-child / editor-edit* / editor-tools /
+> eval-agent 已迁入（in-package 213→194））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -266,6 +266,16 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   导出 18 个定义。
 - 外部调用点改为显式包名：gui-commands、eval、gui-frame、command-outcome。
 - `in-package #:eikonal.editor.base` **196 → 195**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第十八批（2026-12-08）
+
+- `eval-agent.lisp` 迁入 platform（编译诊断、符号内省、describe/macroexpand/
+  disassemble、definition-source、source checkpoint、agent eval 入口）；platform
+  新增 `buffer-file`/`open-path` 导入，导出 53 个定义。
+- 外部调用点改为显式包名：help-topics、help-describe-commands、
+  chat-input-history。
+- `in-package #:eikonal.editor.base` **195 → 194**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
