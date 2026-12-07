@@ -75,7 +75,7 @@
              (retired-page-operator-operator condition)
              (retired-page-operator-replacement condition))))
   (:documentation
-   "旧页面方言（`make-…`）读入时的一次性警告，见 A-page-dialect.md。
+   "旧页面方言（`make-…`）读入时的一次性警告，见 archive/2026-12-archive-batch3.tar.gz 的 2026-12-A-page-dialect.md。
 
 旧名字仍是 Lisp 构造器，所以页面不会被当作未定义函数；但这个调用已经不是页面
 操作符，结果仍是占位。警告保证「旧页面不再**静默**变占位」。"))
@@ -281,7 +281,7 @@ for functions that are defined elsewhere (core constructors such as
                    (make-condition 'undefined-function :name operator))))
       ((and package (fboundp operator))
        ;; 包已加载、函数存在，但没登记：白名单边界。旧方言（make-…）在这里补一次
-       ;; 退役警告，避免旧页面静默变占位（A-page-dialect.md）。
+       ;; 退役警告，避免旧页面静默变占位（A 线，归档在 batch3）。
        (let ((replacement (retired-page-operator-short-name operator)))
          (when replacement
            (%warn-retired-page-operator operator replacement))

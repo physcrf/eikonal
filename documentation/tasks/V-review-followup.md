@@ -138,7 +138,7 @@ V0 不先做，后面每一项都无法证伪。
 
 isearch、font-lock、eval 都用 `(:face :isearch)` / `(:face :lisp-comment)` 这类装饰；
 `clim-style-context` 只把它原样透传给 `text-attributes-text-style`，后者不认 `:face`。
-`theme.md` §5.4 仍写“`compute-line-layout` 每次布局解析 face”，但该函数随 T8 删除。
+`theme.md` §5.4 已先按当前行为标注“`:face` 是已知缺口”；V1 负责恢复解析。
 结果是搜索命中、Lisp 语法着色、eval 表单/错误高亮全部静默失效。
 
 **改法**
@@ -149,7 +149,7 @@ isearch、font-lock、eval 都用 `(:face :isearch)` / `(:face :lisp-comment)` �
   `:text-style` / `:ink` / `:underline` 优先，未知 face 原样忽略（不吞其它错误）。
 - 不把解析塞回 `text-attributes-text-style` 的每个调用点；只在一个入口做，保证
   GUI 与导出层同源。
-- `documentation/theme.md` §5.4 改成现行实现：装饰里的 `:face` 在 style-context 解析，
+- `documentation/theme.md` §5.4 在 V1 落地后改成“装饰里的 `:face` 在 style-context 解析”，当前先保留缺口说明；
   换主题丢布局缓存即可。
 - 加 `dev/probes/check-face-decoration.lisp`：给一段文本加 `:face :isearch`，typeset 后
   断言 text-box 的 style/ink 与 base 不同；再断言 font-lock 的 `:lisp-comment` 同理。

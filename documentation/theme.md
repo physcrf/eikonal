@@ -1,6 +1,6 @@
 # 主题与 face
 
-> 状态：current；最后核对：2026-11-30（face 接线点按 T8 后的 surface 重核；聊天/主题旧审计退役）。
+> 状态：current；最后核对：2026-12-07（`:face` 段落按当前 surface 行为校正；V1 待恢复）。
 > 实现：`code/theme/`（系统 `eikonal.theme`），内置主题在 `code/themes/`；
 > 界面接线在 `code/gui/clim-esa/theme.lisp` 与 `themes.lisp`。旧 `check-theme`
 > 已随 2026-11-23 门禁收缩退役；主题行为按本页场景手工验收。
@@ -201,17 +201,22 @@ face 的 defface 默认规格
 
 `:underline` / 链接文字的下划线已接到 `render-text`（2026-11-26）；链接同时有颜色和下划线。
 
-### 5.4 装饰里的 `:face`
+### 5.4 装饰里的 `:face`（当前已知缺口）
 
-装饰可以写 `:face` 而不是解析好的 `:text-style` / `:ink`：
+装饰历史上可以写 `:face` 而不是解析好的 `:text-style` / `:ink`：
 
 ```lisp
 (add-decoration buffer line start line end (list :face :markdown-link))
 ```
 
-`compute-line-layout` 在**每次布局**时把 face 解析成 style/ink/background，所以换主题
-只需丢布局缓存，不需要重新解析 Markdown 或重写 decoration。已有的显式
-`:text-style` / `:ink` 仍然优先。
+T8 删除 view/fundamental 渲染器后，document surface 的样式入口
+`clim-style-context` 只认 `:text-style` / `:ink` / `:background-ink` / `:underline`
+与 `:bold` / `:italic` / `:code` / `:image` / `:heading-level`，不再解析 `:face`。
+因此 isearch 命中、`lisp-mode` font-lock、eval 表单/错误高亮的 `:face` 装饰目前
+**不会显示**；V 线 V1 负责恢复（见 [../tasks/V-review-followup.md](tasks/V-review-followup.md)）。
+
+V1 落地前，新代码请写解析好的 `:text-style` / `:ink`，不要新增 `:face` 装饰；
+已有的显式 `:text-style` / `:ink` 仍然优先。
 
 ### 5.5 聊天外观主题
 

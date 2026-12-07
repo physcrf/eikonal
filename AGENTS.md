@@ -42,6 +42,9 @@
   - 旧符号：`grep -rn '<旧名>' ../eikonal.*`，命中分「语料 / 生成器 / 测试 /
     文档」处理；语料用 `python3 tools/migrate-page-dialect.py --root <checkout> --write`；
   - 变更写进 `CHANGELOG.md` / `MIGRATION.md`，消费者清单同步到本节。
+- **归档引用**：任务文件归档进 `documentation/archive/<batch>.tar.gz` 后，当前文档与
+  代码注释里的旧 `tasks/...md` 路径要同步改指包（包内文件名带日期前缀）；历史记录
+  （`CHANGELOG.md`、archive 内文）不改；当前文档/注释不要留已不存在的路径。
 
 ## 提交与验收（2026-11-06 起；2026-12-03 改为按需探针）
 

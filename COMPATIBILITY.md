@@ -4,27 +4,21 @@
 > ASDF 源码树互相发现，没有自动版本约束；这张表是人工核对过的组合。换任一
 > checkout 后按需重跑探针；本仓不设门禁，见
 > [documentation/no-gates.md](documentation/no-gates.md)。
-> 2026-12-04 复核：`check-compatibility.py` 报 eikonal HEAD `b360c727`（较
-> `d08e1ec4` +728 commits）、eikonal.clim `93766bc`（未变）、eikonal.harness
-> `6428bd8`（较 `03aeec6` +402）。下表仍保留人工核对过的基线组合；跨仓
-> `--workspace` / `make packages` 未重跑，不把 HEAD 当作已验证组合。
-> 2026-12-07 S5 复核：脚本现在一条命令并排打印三份 checkout 的 head/describe/
-> dirty、ASDF `:version`、quicklisp dist（2026-01-01）与下表基线；本次相对
-> `d08e1ec4` +805、clim `93766bc` +4、harness `03aeec6` +409。只报告，不判定；
-> 换 checkout 后先跑 `python3 dev/probes/check-compatibility.py`，再决定是否
-> 重跑探针。
-> 2026-12-07 T3b 后组合：eikonal `d05ec6f9`、eikonal.clim `bba62db`、harness
-> `60b56e1`；`make smoke` 5/5（含 `EIKONAL_HIDPI=1`）；只核对 1x offscreen，
-> 不把 HiDPI 当已验证。基线仍保留 `93766bc` 供回退对照。
+> 2026-12-07 复核：当前工作树 eikonal `1c52945a`（较 0.8.0 基线 `d08e1ec4`
+> +828 commits）、eikonal.clim `bba62db`（较 `93766bc` +5）、eikonal.harness
+> `60b56e1`（较 `03aeec6` +409）；quicklisp dist 2026-01-01。只报告，不判定；
+> 下表仍是 0.8.0 的人工核对组合，不把当前 HEAD 当已验证组合。换 checkout 后先跑
+> `python3 dev/probes/check-compatibility.py`，再决定是否重跑探针。
+> `make smoke` 在 2026-12-07 的 1x offscreen 上 5/5；HiDPI 未验证。
 > 当前发布基线是 **0.8.0**（tag `v0.8.0`，发布时核心与九个包同版本，运行时 API **15**，
 > 0.8.0 时 `eikonal.api` 分层表 v17；HEAD 已是 v32，见 `code/api/surface.lisp`）。
 > 2026-11-27 起 HEAD 的核心与七个同级包 ASDF/清单 `:version` 统一为 **1.0.0**（未发布；
 > `eikonal.link`、`eikonal.smex` 已并入 core）。上一发布是 0.4.1（tag `v0.4.1`，运行时 API 15）。0.8.0 发布时的验证是本 checkout 的
 > `--full` **151/151**（2026-11-23 09:04:59–09:10:42，343s，0 失败 1 重跑；这是
 > 收缩前旧 151 项门禁的记录），
-> 七个包各自 `make test`，跨仓 `make packages` 另跑。下表是
-> 2026-11-23 按 `eikonal` 基线 `d08e1ec4`（0.8.0 内容）与 `eikonal.clim`
-> `58e5433` 核对过的组合。CL1 之后 `eikonal.clim` 改用树内
+> 七个包各自 `make test`，跨仓 `make packages` 另跑。0.8.0 发布时的组合是
+> `eikonal` `d08e1ec4` + `eikonal.clim` `58e5433`（2026-11-23 验证）；上表 clim 的
+> `93766bc` 是 2026-12-03 之后的核对基线。CL1 之后 `eikonal.clim` 改用树内
 > `eikonal.clim.line-buffer`，不再需要同级 `../cluffer` checkout。
 > 2026-11-13：`eikonal.clim` 修 core 恢复后的 foreign 指针（`58e5433`，core + 开窗
 > 不再 `MEMORY-FAULT`）；eikonal 侧无 API 变化，运行时 API 仍是 15。
@@ -44,11 +38,11 @@
 
 ## 三份 checkout
 
-| 目录 | 系统前缀 | 角色 | 本表基线 |
-| --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `d08e1ec4`（0.8.0 内容，验证于 2026-11-23） |
-| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `93766bc`（2026-12-03 核对；冒烟 `make smoke` 5/5，见 [clim-fork.md](documentation/clim-fork.md)） |
-| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6`（2026-10-31 核对基线；当前 checkout 已是 `6428bd8`，+402 commits，换版本后需重跑 `--workspace`） |
+| 目录 | 系统前缀 | 角色 | 人工核对基线 | 当前 checkout |
+| --- | --- | --- | --- | --- |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `d08e1ec4`（0.8.0 内容，验证于 2026-11-23） | `1c52945a` |
+| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `93766bc`（2026-12-03 核对；冒烟 5/5，见 [clim-fork.md](documentation/clim-fork.md)） | `bba62db` |
+| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6`（2026-10-31 核对） | `60b56e1` |
 
 手动核对（只报告，不判定）：`python3 dev/probes/check-compatibility.py`。
 

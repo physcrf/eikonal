@@ -74,6 +74,7 @@
   (let* ((package (find-package "EIKONAL.ESCLADOS.MINIBUFFER"))
          (symbol (and package (find-symbol "DISPLAY-MESSAGE" package))))
     (when (and symbol (fboundp symbol))
+      ;; swallow-ok: minibuffer display is best-effort; the inbox entry is already recorded.
       (ignore-errors (funcall symbol "~a" (user-error-text error))))))
 
 (defun present-user-error (id &key detail action (summary nil) (show t))

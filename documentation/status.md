@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-06（光标移动 path/kernel 收口后的能力矩阵；验证口径不变）。
+> 状态：current；最后核对：2026-12-07（光标移动 path/kernel 收口后的能力矩阵；V 线登记；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
 > 是按需探针，不阻断提交/发布，也不当验收证据。
 > 同日：**收敛路线图** [roadmap.md](roadmap.md) 登记（A–I 九条线、唯一验收场景、
@@ -161,7 +161,10 @@ S1 分类，状态栏“错误 N”可点击，`copy-error-inbox` 复制整张�
 填进 inbox；`check-user-error-sites` 覆盖 theme/chat/image/eval/autosave/package
 六个真实失败路径（9/0）；`copy-user-error` 单条复制（`check-user-errors`
 39/0），1800 次错误模拟 inbox 50 条、0–1ms。T 线按作者 2026-12-07 接受标记
-completed（T3b 原生渲染 deferred）。autosave/package 后来也改成真实失败路径（见上），六个 face 全部真实；
+completed（T3b 原生渲染 deferred）。2026-12-07 三方评审复核：T5 的
+`visual-belt` 用 `--max-ratio 1.0`，diff 恒过；文档场景用 chat 段落样式、暗色场景
+无主题底色，16 张 0 差异不作为视觉证据；V0 修复见
+[V](tasks/V-review-followup.md)。autosave/package 后来也改成真实失败路径（见上），六个 face 全部真实；
 真窗口点击由作者按代码+探针证据接受，未实际点击。T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
@@ -186,7 +189,7 @@ image 回滚）。手动探针 `dev/probes/check-agent-session.lisp` 16/16；
 或门禁报告当交付证据。
 
 ```sh
-make test                               # 纯层 28 + 185 项 + 4 条核心检查 377 条（约 6s）
+make test                               # 4 条核心检查 + document/typesetting 纯层（约 6s；条数以输出为准）
 make test-fast                          # 只跑纯层（秒级）
 make smoke                              # 可选：offscreen 开/编辑/撤销/存盘
 make docs                               # 可选：文档链接 + 退役术语 + 系统图/项目索引漂移

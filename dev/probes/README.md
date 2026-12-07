@@ -38,5 +38,5 @@ dev/probes/check-package-repos.sh
 make smex-test      # core 32 项 + offscreen provider 21 项（SM1）
 ```
 
-- `check-font-scopes.lisp`（R-font-scopes P0–P4）：profile 注册、视图/buffer 解析、
+- `check-font-scopes.lisp`（R 线 P0–P4，归档在 batch3）：profile 注册、视图/buffer 解析、
   视图 span 样式钩子、同主字体不同回退链的 font 实例隔离；`make font-scopes`。

@@ -415,7 +415,7 @@ N 非 0 时 `_eikonal-fasl/build-warnings.sexp` 有按类型/源文件的明细�
 ## 三、checks/ — 4 条核心检查
 
 GT1（2026-11-30）之后只保留 4 条抓数据完整性与契约断言的检查：
-document model / transaction / paths / api-surface（合计 377 条）。
+document model / transaction / paths / api-surface（合计 382 条；2026-12-07 实测，以输出为准）。
 判据、跑法与失败信息见 [`checks/README.md`](checks/README.md)；手动探针见
 [`probes/README.md`](probes/README.md)，最小复现在 [`repro/`](repro)。
 

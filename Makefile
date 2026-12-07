@@ -47,7 +47,7 @@ agent-eval:
 headless-image-tools:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-headless-image-tools.lisp
 
-# R-font-scopes：profile 注册 / 视图与 buffer 解析 / 视图样式钩子 / 回退链（手动探针）。
+# R 线（归档 batch3）：profile 注册 / 视图与 buffer 解析 / 视图样式钩子 / 回退链（手动探针）。
 font-scopes:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/probes/check-font-scopes.lisp

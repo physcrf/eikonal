@@ -6,7 +6,7 @@
 ;;;
 ;;; Deliberately not dumped: EIKONAL.PACKAGE, installable packages, the chat
 ;;; harness backend, ~/.eikonal.d/config.lisp.  Source is still the truth; the
-;;; core is a cache (see documentation/tasks/RP1-repl-image.md A3).
+;;; core is a cache (see 2026-11-RP1-repl-image.md in documentation/archive/2026-11-archive-batch3.tar.gz, A3).
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "bootstrap.lisp" *load-truename*))

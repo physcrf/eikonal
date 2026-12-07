@@ -24,10 +24,11 @@ python3 tools/check-style.py --fix           # 自动修机械问题（只有机
 | 换行统一 `LF` | 不要 CRLF ✓ |
 | 括号必须配平 | **整文件扫描** ✓ —— 逐行数括号会漏掉 `#|块注释|#`（可嵌套）、跨行字符串、`#\(` 这类字符字面量、`|#|` 这类多字母转义符号 ✗，从而误报（实测踩到过 ✓） |
 
-当前状态（2026-11-30 复核，`--tracked`）：**不为 0** —— 18 个文件，退出码 1
-（lone-paren 12、mixed-comment-lang 9、long-line 6，另有 dup-package-symbol /
-no-header / dup-definition 各 1）。这些是**记账项**，不进日常探针；要清时手动跑
-`python3 tools/check-style.py --tracked`，别把它当提交按钮。
+当前状态（2026-12-07 实测，`--tracked`）：**不为 0**。最近一次是 43/567 个文件
+（mixed-comment-lang 22、long-line 20、lone-paren 13、trailing-ws 4，另有
+no-in-package / no-header / dup-definition 各 1）；条数以
+`python3 tools/check-style.py --tracked` 的输出为准，不在本文抄写。这些是**记账项**，
+不进日常探针；要清时手动跑 `python3 tools/check-style.py --tracked`，别把它当提交按钮。
 （2026-11-04 起退出码**两类都算**；2026-11-23 起记账类退出日常探针。）
 （`--fix` 那一步顺带查出并修掉了当时一个探针脚本里**真实的**多余右括号 ✗ —— 那个脚本原本根本读不进去 ✓。）
 
@@ -104,7 +105,7 @@ eikonal/esclados/ text-editing/ utilities/print-items/
 
 ## 6. 结构类欠账（主体有记账项；下面是踩过的坑）
 
-2026-11-30 复核：`--tracked` 18 个文件（见 §1），不再是 0。2026-11-04 清账时
+2026-12-07 复核：`--tracked` 仍不为 0（见 §1）。2026-11-04 清账时
 最后一笔是 6 个文件 16 处，下面的记录保留作当时的现场。
 清账时最后一笔是 6 个文件 16 处（当时的例子；`dev/eval/` 已于 2026-11-10 归档）：
 长行 11、注释中英混用 4（`code/base/decorations.lisp`、

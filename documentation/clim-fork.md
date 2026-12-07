@@ -11,12 +11,13 @@
 
 ## 1. 锁点
 
-- 当前锁定：`93766bc`（2026-12-03；`COMPATIBILITY.md` 同一行）。
+- 人工核对基线：`93766bc`（2026-12-03；`COMPATIBILITY.md` 同一行）。
+- 当前工作树：`bba62db`（2026-12-07，T3b HiDPI 第一切片）；未整体验证，换版本后重跑探针。
 - 核对方式（只报告，不判定）：
 
   ```sh
   python3 dev/probes/check-compatibility.py
-  # eikonal.clim 行应显示 baseline 与 HEAD 相同（state = same）
+  # eikonal.clim 行会显示 baseline 与 HEAD 的差；不相等是信息，先决定是否重跑探针
   ```
 
 - 换锁点（cherry-pick、手动修、重新裁剪）之后必须：更新
