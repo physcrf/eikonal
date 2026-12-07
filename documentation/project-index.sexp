@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T13:09:00"
- :commit "e8c2190b"
+ :generated "2026-12-07T13:12:17"
+ :commit "dd2a349f"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -416,12 +416,13 @@
 (:PATH "code/package/report.lisp" :SYSTEM "eikonal.package" :LINES 122 :PURPOSE "包列表 / 描述文本：给 M-x list-packages 与审计共用，不碰界面。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/version.lisp" :SYSTEM "eikonal.package" :LINES 143 :PURPOSE "版本与依赖约束：Emacs package.el 的 version-to-list / version< 的简化实现。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/document.lisp" :SYSTEM "eikonal.page" :LINES 30 :PURPOSE "页面对象：页面元素序列 + 只读标志（PB1 Phase C，从 file-io.lisp 移出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/page/packages.lisp" :SYSTEM "eikonal.page" :LINES 126 :PURPOSE "EIKONAL.PAGE / EIKONAL.PLACEHOLDER 的包定义（PB1 Phase C）。" :PACKAGES ("EIKONAL.PAGE" "EIKONAL.PLACEHOLDER") :IMPORTS ("EIKONAL.CONDITIONS"))
+(:PATH "code/page/packages.lisp" :SYSTEM "eikonal.page" :LINES 133 :PURPOSE "EIKONAL.PAGE / EIKONAL.PLACEHOLDER 的包定义（PB1 Phase C）。" :PACKAGES ("EIKONAL.PAGE" "EIKONAL.PLACEHOLDER") :IMPORTS ("EIKONAL.CONDITIONS"))
 (:PATH "code/page/page-codec.lisp" :SYSTEM "eikonal.page" :LINES 318 :PURPOSE "页面编解码：缓冲区 → 页面元素 → 可运行形式（.eikon 的写法一侧）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-header.lisp" :SYSTEM "eikonal.page" :LINES 180 :PURPOSE "`.eikon` 文件头：版本、provider 声明与只读标志。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/page/page-namespace.lisp" :SYSTEM "eikonal.page" :LINES 133 :PURPOSE "页面命名空间（PF1.0）：命名空间 = 声明 provider 的**操作符白名单**。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-nodes.lisp" :SYSTEM "eikonal.page" :LINES 145 :PURPOSE "页面 codec 的节点侧（UD2）：页面元素 ↔ 节点的规范映射。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-package.lisp" :SYSTEM "eikonal.page" :LINES 99 :PURPOSE "页面命名空间（MC1d）：`;;; eikonal-use:` 的受控 import。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/page/page-whitelist.lisp" :SYSTEM "eikonal.page" :LINES 390 :PURPOSE "页面白名单与解释器：`eval-page-form` 是 `.eikon` 唯一的求值入口。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/page/page-whitelist.lisp" :SYSTEM "eikonal.page" :LINES 397 :PURPOSE "页面白名单与解释器：`eval-page-form` 是 `.eikon` 唯一的求值入口。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/placeholder.lisp" :SYSTEM "eikonal.page" :LINES 112 :PURPOSE "读失败占位：让真 reader 遇到缺包时继续读完一个页面形式。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/presentation/handle.lisp" :SYSTEM "eikonal.presentation" :LINES 92 :PURPOSE "Presentation handles: (document path revision kind)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/presentation/kinds.lisp" :SYSTEM "eikonal.presentation" :LINES 114 :PURPOSE "The kind table: document kinds -> CLIM presentation-type symbols." :PACKAGES NIL :IMPORTS NIL)

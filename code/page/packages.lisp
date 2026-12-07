@@ -57,6 +57,13 @@
    #:make-page-package
    #:page-package-for-header
    #:*page-packages*
+   ;; PF1.0: namespace = the declared providers' operator whitelist
+   #:page-operator-conflict
+   #:page-operator-conflict-name
+   #:page-operator-conflict-providers
+   #:page-operator-conflict-symbols
+   #:make-page-namespace
+   #:page-namespace-for-header
    ;; Whitelist and interpreter
    #:*page-strict*
    #:*page-requires*

@@ -39,16 +39,20 @@ mode / capabilities / view。
 写回新页面用短名。`make-…` 仍是 Lisp 构造器，但不再登记为页面操作符；
 旧页面里的 `make-…` 形式读入后按未登记操作符落占位（`.eikon` 没有历史兼容层）。
 
-`;;; eikonal-requires:` 是依赖声明；`;;; eikonal-use:`（可选）是**有序 import
-列表**。声明后读正文前会建一个页面包，按顺序 import 这些 provider 的导出符号，
-正文可以省略前缀：
+`;;; eikonal-requires:` 是依赖声明，也是**命名空间的来源**（PF1.0）：读正文前
+会建一个页面包，预置核心词汇（`document` / `block-page` / `make-inline-object`…），
+再 import 这些 provider **登记过的页面操作符**（`*page-operators*` 的条目，不是整包
+导出）。于是正文可以省略前缀，而且不会被 provider 的无关导出符号污染：
 
 ```lisp
 ;;; eikonal-version: 1
 ;;; eikonal-requires: eikonal.math
-;;; eikonal-use: eikonal.math eikonal.base
 (document (math-formula (seq #\a #\= #\b)))
 ```
+
+`;;; eikonal-use:`（可选）仍然被接受，作为补充的有序 import（PF1.5 会删）；
+新页面不需要它。限定名写法照旧可读。两个 provider 登记同名不同符号时报
+`page-operator-conflict`。
 
 - **原子是字符**（方言 2026-12-04）：`#\a` 是变量（字母），`#\=`/`#\+`/`#\†`/`#\∞`
   是带 TeX spacing class 的符号原子；多字母标识符写字符串（`"sgn"`）；字面文字写
@@ -70,15 +74,17 @@ mode / capabilities / view。
 - 写端把编辑器里的 infix（加减乘）节点展开成这种平坦序列（同样的字符、同样的
   顺序），所以保存后的页面不会再有 `(+ …)` 包装。relation 节点 2026-11-29 已整个
   删除：编辑器里键入 `a = b` 直接就是平坦序列，没有关系分组。
-- 两个 use 包导出同名但不同符号时直接报 `page-import-conflict`，
-  不静默选一个；解决方式是只留一个包，或给符号写限定名。
-- use 里缺失的 provider 不 import：正文里的无前缀符号会 intern 到页面包，解释器
-  按未登记操作符处理成占位（页面只读），不会崩。
+- 两个 provider 登记同名但不同符号时直接报 `page-operator-conflict`，
+  不静默选一个；解决方式是只留一个 provider，或给符号写限定名。
+- requires 里缺失的 provider 不 import：正文里的无前缀符号会 intern 到页面包，
+  解释器按未登记操作符处理成占位（页面只读），不会崩。
 - 页面包保持存活，`'a` 这类 quote 符号的身份不会丢；canonical 写法仍是
   `(var "a")` 的字符串身份。写端：页面有 `eikonal-use` 时保留同一个 import 头，
-  正文按页面包的 import 写**短名**；没有 use 时写限定名（MC1 §5.5）。两个 use
-  包都导出同名符号会报 `page-import-conflict`（例如 `eikonal.base` 与
-  `eikonal.page` 都导出 `DOCUMENT`，不要同时 import）。
+  正文按页面包的 import 写**短名**；没有 use 时写限定名（MC1 §5.5）。
+- **数据表自求值**（PF1.0）：CAR 不是「非关键字符号」的表按数据解释，
+  `(:level 1)`、`("eikonal.image")` 不再被当成 `:LEVEL` / 字符串的函数调用；
+  `:attributes (:level 1)` 这类写法因此能载入。未知**符号**开头的表仍按未登记
+  操作符落占位，不会静默变成数据。
 
 > **2026-11-25 MC1**：公式已从 quoted list 改成构造器 + `math-*` 语义节点
 > （MC1a/MC1b），页面 import 已落地（MC1d）；`big` 是算符原子、上下限走

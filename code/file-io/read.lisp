@@ -32,7 +32,7 @@ FILE-POSITION 重试（EF1 §6）。"
 (values value any-p)；空文件 any-p 为 NIL。"
   (eikonal.placeholder:call-with-placeholder-packages
    (lambda ()
-     (let* ((page-package (eikonal.page:page-package-for-header header))
+     (let* ((page-package (eikonal.page:page-namespace-for-header header))
             (*package* (or page-package (find-package '#:cl-user)))
             (*read-eval* nil)
             (eikonal.page:*page-requires*

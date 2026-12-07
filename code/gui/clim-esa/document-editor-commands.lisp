@@ -441,8 +441,8 @@ document-editor 时连 frame 的 session 槽一起换；命令表由
 (defun page-edit-package ()
   (or *page-edit-package*
       (setf *page-edit-package*
-            (eikonal.page:make-page-package '("eikonal.page" "eikonal.math")
-                                            :name "PAGE-EDIT"))))
+            (eikonal.page:make-page-namespace '("eikonal.math")
+                                              :name "PAGE-EDIT"))))
 
 (defun page-value-of-package-class-p (value package-name class-name)
   "VALUE 是不是 PACKAGE-NAME 里 CLASS-NAME 那个类的实例（按**包名**查，不写包限定符号）。

@@ -1,7 +1,7 @@
-# PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（design）
+# PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（in-progress）
 
-> 状态：**design**（2026-12-07 登记；未开工）。建议先开 PF1.0（命名空间 + 数据表求值）：
-> 它是其余五步的前提，能单独修掉 `:attributes (:level 1)` 那条活 bug，且不动文件格式。
+> 状态：**in-progress**（2026-12-07 登记；PF1.0 已落地，PF1.1–PF1.6 为 design）。
+> 下一步 PF1.1（导言 + 四段读）。
 > 来源：作者 2026-12-07 连问——「目前 eikon 文档可以内置图片吗？就像 pdf 那样可以直接把
 > 图片包含进来，而不是图片放外面然后链接进来」「能否像 pdf 那样，把图片内容放 document
 > 后面，然后在 document 里面用 image 引用」「eikon 文档为什么不是一个 lisp 程序?」
@@ -304,4 +304,24 @@ document 形式」扩成「比较四段」；`document-form-equal`（`page-codec
 
 ## 12. 结果
 
-（未开工。）
+PF1.0（2026-12-07，已提交）：
+
+- 数据表自求值：`eval-page-form` 增加「CAR 不是非关键字符号 → 按数据求值」分支；
+  `(:level 1)`、`("eikonal.image")` 不再发 `undefined-function`，未知**符号**开头的
+  表仍落占位。`(:attributes (:level 1))` 的页面现在能载入（原来直接以
+  `The function :LEVEL is undefined.` 退出）。
+- 命名空间：新增 `code/page/page-namespace.lisp`（`page-operator-conflict`、
+  `make-page-namespace`、`page-namespace-for-header`）。预置 provider `:core` 的
+  登记操作符（跳过 `eikonal.base:document` 这个别名，避免与
+  `eikonal.page:document` 撞名），再按 `;;; eikonal-requires:` 里 provider 登记过的
+  操作符符号 import；`eikonal-use` 只作补充（PF1.5 删）。`read.lisp` 改用新入口；
+  `page-edit-package` 从「import 整包」改成 `make-page-namespace '("eikonal.math")`。
+- 旧 `page-package.lisp` / `make-page-package` 保留（eikonal.eikon 的 MC1d 检查仍在
+  用），PF1.5 再删。
+- 新增 `dev/checks/check-page-namespace.lisp`（9 条）：数据表、`:attributes` 页面、
+  无前缀核心/provider 读、限定名读、`page-operator-conflict`。
+- 跑过：`check-page-namespace` 9/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK；
+  `make test` 382/0；`eikonal.eikon/tests/check-eikon-page-package.lisp` 17/0
+  （旧 `eikonal-use` 页面与写端短名未回退）。
+- 未跑：PF1.1 的四段读/导言（按计划下一片）；真窗口打开新页面。
+- 顺序说明：PF1.0 没有动文件格式，旧 `;;;` 头页面照旧。

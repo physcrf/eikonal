@@ -5,6 +5,16 @@
 
 ## 未发布
 
+- **页面命名空间 = 操作符白名单 + 数据表自求值（2026-12-07，PF1.0）**：
+  `eval-page-form` 对「CAR 不是非关键字符号」的表按数据解释，`(:level 1)`、
+  `("eikonal.image")` 不再被当成函数调用；`:attributes (:level 1)` 的页面因此能载入
+  （原来以 `The function :LEVEL is undefined.` 退出）。新增
+  `page-namespace.lisp`：预置 provider `:core` 的登记操作符，再按
+  `;;; eikonal-requires:` 里各 provider **登记过的操作符符号**建页面包，不再 import
+  整包导出；两个 provider 同名不同符号报 `page-operator-conflict`。`eikonal-use`
+  保留为补充（PF1.5 删），旧 `make-page-package` 保留给 eikonal.eikon 的 MC1d 检查。
+  `check-page-namespace` 9/0；`make test` 382/0；eikonal.eikon 的
+  `check-eikon-page-package` 17/0。
 - **按键描述只剩一处（2026-12-07，KN1 K1）**：`eikonal.clim` 新增
   `single-key-description` / `key-description` / `parse-key-description`，一张修饰键表
   （序 `C- M- S- s- H-`）、一张字符拼写表、一条 Shift 吸收规则（`C-S-2` 事件 → `C-@`、

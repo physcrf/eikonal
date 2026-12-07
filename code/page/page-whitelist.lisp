@@ -250,10 +250,12 @@ for functions that are defined elsewhere (core constructors such as
 规则（EF1 §3.4）：
   1. 字面量原样返回；
   2. `QUOTE` 返回 datum，`LIST` 求值参数；
-  3. 操作符未登记/未声明 -> **不**求值参数，整个调用变占位；
-  4. 已登记 -> 求值参数；参数里的占位保留，容器构造器可以接收；
-  5. 构造器报错 -> 这个调用变占位（带 condition）；
-  6. 顶层占位由 LOAD-DOCUMENT-FROM-STREAM 包成一页只读 document。"
+  3. CAR 不是「非关键字符号」的表按**数据**求值（`(:level 1)`、`("eikonal.image")`）：
+     逐元素求值后原样成表 —— 否则 `:attributes (:level 1)` 会把 `:LEVEL` 当函数调用；
+  4. 操作符未登记/未声明 -> **不**求值参数，整个调用变占位；
+  5. 已登记 -> 求值参数；参数里的占位保留，容器构造器可以接收；
+  6. 构造器报错 -> 这个调用变占位（带 condition）；
+  7. 顶层占位由 LOAD-DOCUMENT-FROM-STREAM 包成一页只读 document。"
   (cond
     ((%literal-page-value-p form) form)
     ((symbolp form)
@@ -270,6 +272,11 @@ for functions that are defined elsewhere (core constructors such as
           (second form))
          ((eq operator 'list)
           (mapcar #'eval-page-form (rest form)))
+         ((or (not (symbolp operator)) (keywordp operator))
+          ;; 数据表自求值（PF1.0）：`(:level 1)`、`("eikonal.image")` 是数据，
+          ;; 不是「CAR 为 :LEVEL/字符串的调用」。非关键字符号仍然走操作符路径，
+          ;; 拼错的操作符不会被静默当成数据。
+          (mapcar #'eval-page-form form))
          (t
           (multiple-value-bind (provider condition)
               (%page-operator-provider operator form)
