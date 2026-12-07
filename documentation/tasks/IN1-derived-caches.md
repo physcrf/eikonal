@@ -1,7 +1,7 @@
 # IN1 · 派生缓存与坐标收敛：把“记得失效”变成结构（design）
 
-> 状态：**in-progress**（2026-12-08：IN1.0 行索引 epoch 化、IN1.1 注解 revision
-> 语义统一、IN1.2 Markdown 单份派生缓存；IN1.3 坐标收敛未做）。来源：日终评审的架构结论——
+> 状态：**in-progress**（2026-12-08：IN1.0/1.1/1.2 完成；IN1.3 第一片
+> ——EDITOR-EDIT 接受公开 path 坐标、嵌套 path 明确拒绝（DP1.3 边界））。来源：日终评审的架构结论——
 > 数据层最强的两层（document/typesetting）之外，行索引、Markdown 缓存、注解
 > revision、坐标系统各自有一套隐式失效规则，靠注释和“新增写路径要记得清”。
 > 相关：[../document-model.md](../document-model.md)、[DT1-document-property-tests.md](DT1-document-property-tests.md)、
@@ -109,6 +109,14 @@ IN1.0 独立且收益最快；IN1.1 可与 IN1.0 并行；IN1.2 独立；IN1.3 �
   测试改为检查派生对象。eikonal `make test` TEST-OK；`make typing-latency`
   `D8-TYPING-LATENCY-OK`。
 
-### 未做
+### IN1.3 坐标收敛（第一片完成，2026-12-08）
 
-- IN1.3 坐标收敛（`editor-edit` 接受 path、`document-position-index` 调用点下移）。
+- `EDITOR-EDIT` 的 ops 接受 `(:path #(node) :offset n)`（文档协议的公开坐标），
+  与 `(index . offset)` / `(index offset)` / 二元素向量并存。
+- **嵌套 path 明确拒绝**（`INVALID_RANGE`）：`DOCUMENT-POSITION-INDEX` 会把嵌套
+  path 折到根组件，原先一次「块内编辑」会静默改错顶层节点。DP1.3 判定不开块内
+  insert/delete，所以这里给边界而不是假装支持。
+- 探针 `dev/probes/in1-path-edit.lisp`（**6/0**）：两次根级 path 插入落点正确；
+  嵌套 path 被 `INVALID_RANGE` 拒绝且正文不变。
+- **未做**：`document-position-index` 调用点下移（约 134 处）；真正的块内编辑
+  仍以 DP1.3 为前提。
