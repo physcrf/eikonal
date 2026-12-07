@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.1 收口（2026-12-07）**：预算/观测/deadline/chaos/fuzz/checkpoint/fork 回滚；
+  OOM/子 agent 未单列、原地截断不做（append-only，fork 回滚）。
 - **RH1.2 第七个 system 合并（2026-12-07）**：compaction core 并入
   compaction-basic，系统 178→177；测试 60+247+61+192；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第六个 system 合并（2026-12-07）**：image-offload 并入

@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**in-progress**（2026-12-07；RH1.0 完成；RH1.1 预算/观测/deadline/fork 回滚；RH1.2 事件名 + API 系统；RH1.3 context-provider；RH1.4 断网/threat model）。
+> 状态：**in-progress**（2026-12-07；RH1.0/RH1.1 完成；RH1.2 事件名/API/五次 system 合并；RH1.3 context-provider；RH1.4 断网/threat model）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
@@ -283,6 +283,14 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   属于评测执行，不是 RH1.0 的冻结交付。
 - **RH1.0 完成**：重规划文档、usage.tsv、eval 骨架、README 平台/非目标/验证入口、
   docs/README 规划入口、`port-freeze-2026-12` tag（harness `e97883a`）。
+
+### RH1.1 完成（2026-12-07）
+
+**收口口径**：预算对象（steps/wall/tokens/cost）、deadline 统一、turn metrics、
+100 回合 fuzz、挂死 dispatch 超时、checkpoint 标记 + fork 回滚均已落地；
+abort/image quit 由既有 cancel 套件覆盖。**OOM 与子 agent 挂死没有单独用例**，
+由预算与 dispatch 超时兜底；**原地截断回滚不做**——session log 是 append-only，
+回滚是 fork 出子会话（`rollback-to-checkpoint`），调用方切到子 id。
 
 ### RH1.1 首片（2026-12-07，harness `b965bd6`）
 
