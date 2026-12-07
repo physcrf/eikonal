@@ -86,6 +86,10 @@ objects; the framework knows text and line breaks.")
     (error "Nothing knows how to insert ~s into a buffer." object))
   (:method (buffer cursor (object string))
     (values :text (insert-characters buffer cursor object)))
+  (:method (buffer cursor (object eikonal.document:text-run))
+    "PF2: a styled run arrives from the page codec as its node; insert it whole."
+    (base:insert-nodes-at-cursor buffer cursor (list object))
+    (values :text 0))
   (:method (buffer cursor (object (eql :line)))
     "A line break.  `:line` is self-evaluating, which is why an .eikon file can
 carry it as a form of its own."

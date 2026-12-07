@@ -56,11 +56,22 @@ RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能�
     ;; opening a 5MB text file (DOCUMENT-OF-BUFFER -> NOTE-BUFFER-SAVED).
     (when (null annotations)
       (return-from %text-run-elements
-        (if (plusp (length text)) (list text) '())))
+        (cond ((zerop (length text)) '())
+              ;; PF2: a run's :attributes have no string spelling, so a styled run
+              ;; is written as the node itself and ELEMENT-FORM turns it into
+              ;; (make-text-run "…" :attributes …).
+              ((doc:node-attributes node) (list node))
+              (t (list text)))))
     (labels ((annotation-at (offset)
                (%presentation-annotation-at annotations index offset))
              (emit (element)
-               (push element elements)))
+               (push element elements))
+             (plain-slice (start end)
+               "The slice, as a string, or as a text-run when the run is styled."
+               (if (doc:node-attributes node)
+                   (doc:make-text-run (subseq text start end)
+                                      :attributes (doc:node-attributes node))
+                   (subseq text start end))))
       (loop with start = 0
             with length = (length text)
             while (< start length)
@@ -69,7 +80,7 @@ RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能�
                      (let ((end start))
                        (loop while (and (< end length) (null (annotation-at end)))
                              do (incf end))
-                       (emit (subseq text start end))
+                       (emit (plain-slice start end))
                        (setf start end))
                      (let ((end start))
                        ;; 同一个注解覆盖的连续字符算一个对象；行内对象本来就会
@@ -81,7 +92,7 @@ RICH-TEXT 对象。保存时不能把这个对象原样写出去：用户可能�
                                         :presentation)
                                   (subseq text start end))
                                  ;; 扩展说这条装饰不是文档内容：字符按普通文本留下。
-                                 (subseq text start end)))
+                                 (plain-slice start end)))
                        (setf start end)))))
       (nreverse elements))))
 
@@ -242,6 +253,10 @@ PLACEHOLDER-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor.")
 BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
   (cond ((stringp element) element)
         ((eq element :line) element)
+        ((typep element 'doc:text-run)
+         (list (find-symbol "MAKE-TEXT-RUN" "EIKONAL.DOCUMENT")
+               (doc:node-text element)
+               :attributes (document-value-form (doc:node-attributes element))))
         ((block-page-element-p element)
          `(block-page
            ,(getf (rest element) :kind)

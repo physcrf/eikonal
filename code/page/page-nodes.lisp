@@ -71,6 +71,10 @@
   块页面元素 → block（children 递归）
   其余       → inline-object"
   (cond
+    ;; PF2: a styled run is written as its node constructor; eval answers the
+    ;; node, which is already the page element's most specific form.
+    ((typep element 'doc:text-run) element)
+    ((typep element 'doc:line-break) element)
     ((stringp element)
      (unless (zerop (length element))
        (doc:make-text-run element)))
@@ -101,7 +105,9 @@
   (case (doc:node-kind node)
     (:text
      (let ((text (doc:node-text node)))
-       (if (zerop (length text)) '() (list text))))
+       (cond ((zerop (length text)) '())
+             ((doc:node-attributes node) (list node))
+             (t (list text)))))
     (:line-break '(:line))
     (:inline-object (list (doc:node-object node)))
     (:block

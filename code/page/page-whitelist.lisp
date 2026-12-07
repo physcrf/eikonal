@@ -407,6 +407,18 @@ for functions that are defined elsewhere (core constructors such as
                    ((eq element :line))
                    ((block-page-element-p element)
                     (walk-elements (getf (rest element) :children)))
+                   ((typep element 'eikonal.document:text-run)
+                    ;; PF2: the node is written through its core constructor
+                    ;; (MAKE-TEXT-RUN), so only its attribute values can need a
+                    ;; provider.
+                    (let ((attributes
+                            (eikonal.document:node-attributes element)))
+                      (when attributes
+                        (dolist (provider
+                                 (page-form-providers
+                                  (document-value-form attributes)))
+                          (add provider)))))
+                   ((typep element 'eikonal.document:line-break))
                    ((typep element 'eikonal.document:placeholder-object)
                     (add (eikonal.document:placeholder-provider element)))
                    (t
