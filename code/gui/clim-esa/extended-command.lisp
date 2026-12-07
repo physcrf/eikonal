@@ -88,55 +88,16 @@ CLIM 的命令符号按惯例带 `com-` 前缀（`COM-SAVE-BUFFER`），菜单 /
 ;;; 按键显示（M-x 候选右边那列 `C-x C-s`）
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +command-gesture-names+
-  '((:return . "RET") (:newline . "RET") (:linefeed . "RET")
-    (:escape . "ESC") (:tab . "TAB") (:backspace . "BS") (:delete . "DEL")
-    (:rubout . "DEL") (:space . "SPC")
-    (:left . "<left>") (:right . "<right>") (:up . "<up>") (:down . "<down>")
-    (:home . "<home>") (:end . "<end>")
-    ;; :PRIOR / :NEXT 是 CLIM II 的写法，:PAGE-UP / :PAGE-DOWN 是 SDL2 后端的写法。
-    (:prior . "<page-up>") (:next . "<page-down>")
-    (:page-up . "<page-up>") (:page-down . "<page-down>")
-    (:insert . "<insert>") (:menu . "<menu>") (:help . "<help>"))
-  "单独一个键名在 M-x 里的写法。")
-
-(defparameter +command-modifier-names+
-  '((:control . "C") (:meta . "M") (:shift . "S") (:super . "s") (:hyper . "H"))
-  "修饰键在 M-x 里的缩写。")
-
-(defun command-keystroke-string (key)
-  "把一个按键（字符或键名）写成 M-x 里显示的短名。"
-  (cond
-    ((characterp key)
-     (case key
-       (#\Space "SPC") (#\Return "RET") (#\Newline "RET")
-       (#\Tab "TAB") (#\Escape "ESC") (#\Backspace "BS")
-       (t (string key))))
-    ((symbolp key)
-     (or (cdr (assoc key +command-gesture-names+ :test #'eq))
-         (format nil "<~(~a~)>" key)))
-    (t (princ-to-string key))))
-
 (defun command-gesture-string (gesture)
-  "把一个手势写成 `C-x` / `C-S-<left>` 这样的短名。"
-  (if (consp gesture)
-      (let* ((key (first gesture))
-             (modifiers (rest gesture))
-             (prefix (loop for modifier in modifiers
-                           for name = (cdr (assoc modifier +command-modifier-names+
-                                                  :test #'eq))
-                           when name collect name))
-             (key-string (command-keystroke-string key)))
-        (if prefix
-            ;; 多个修饰键之间要有 `-`：C-m 是 `C-m`，Ctrl+Shift+m 是 `C-S-m`
-            ;; （以前拼成 `CS-m`，多修饰的手势在 M-x / 补全里读不出来）。
-            (format nil "~{~a~^-~}-~a" prefix key-string)
-            key-string))
-      (command-keystroke-string gesture)))
+  "把一个手势写成 `C-x` / `C-S-<left>` 这样的短名。
+
+KN1 K1 起与帮助页、未绑定消息共用 `EIKONAL.CLIM:SINGLE-KEY-DESCRIPTION`；
+M-x 候选与 C-h 不再各自拼修饰键序/键名。"
+  (eikonal.clim:single-key-description gesture))
 
 (defun command-sequence-string (sequence)
-  "把一串手势写成 `C-x C-s`。"
-  (format nil "~{~a~^ ~}" (mapcar #'command-gesture-string sequence)))
+  "把一串手势写成 `C-x C-s`（KN1 K1：与帮助页同一描述器）。"
+  (eikonal.clim:key-description sequence))
 
 (defun command-item-command (item)
   "菜单项里指向的命令符号；`:MENU` / `:FUNCTION` / `:ACTION` 给 NIL。"

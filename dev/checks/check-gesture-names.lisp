@@ -1,4 +1,4 @@
-;;; 审计：手势 / 键名的显示与匹配（CM1 附带，2026-12-07）。
+;;; 审计：手势 / 键名的显示与匹配（KN1 K0/K1，2026-12-07）。
 ;;;
 ;;; 回答：用户按下的那个键，在**名字**和**匹配**两条路上有没有说清。
 ;;;
@@ -23,7 +23,9 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.esclados.utilities" :silent t))
+  (ql:quickload "eikonal.esclados.utilities" :silent t)
+  ;; K1 的属性测试要读三张真实命令表（帮助/M-x/未绑定都用它们）。
+  (ql:quickload "eikonal.editor" :silent t))
 
 (defun name-of (key-name modifiers)
   (eikonal.esclados.utils::translate-name-and-modifiers key-name modifiers))
@@ -102,6 +104,48 @@
   (check "没有修饰键时只有键名"
          (string= "2" (name-of #\2 0))
          (name-of #\2 0)))
+
+;;; ---- 3. KN1 K1：一个描述器，三处同字，描述/解析可回环 ----
+(let ((tables '(eikonal.editor.base::global-table
+                eikonal.editor.base::text-editing-table
+                eikonal.editor.base::document-surface-table))
+      (total 0)
+      (roundtrip-bad '())
+      (spelling-bad '()))
+  (labels ((gesture-spec-p (value)
+             (and (consp value)
+                  (or (characterp (first value)) (symbolp (first value)))
+                  (every #'keywordp (rest value))))
+           (canonical (sequence)
+             (mapcar (lambda (gesture)
+                       (if (gesture-spec-p gesture) gesture (list gesture)))
+                     sequence))
+           (parsed-canonical (parsed)
+             (if (gesture-spec-p parsed)
+                 (list parsed)
+                 parsed)))
+    (dolist (table tables)
+      (dolist (binding (eikonal.editor.base::help-table-bindings table))
+        (let* ((sequence (eikonal.editor.base::help-binding-sequence binding))
+               (description (eikonal.clim:key-description sequence))
+               (parsed (eikonal.clim:parse-key-description description))
+               (help (eikonal.editor.base::help-sequence-string sequence))
+               (command (eikonal.editor.base::command-sequence-string sequence))
+               (unbound (eikonal.esclados.utils:gesture-name sequence)))
+          (incf total)
+          (unless (equal (canonical sequence)
+                         (canonical (parsed-canonical parsed)))
+            (when (< (length roundtrip-bad) 8)
+              (push (list table sequence description parsed) roundtrip-bad)))
+          (unless (and (string= help command) (string= help unbound))
+            (when (< (length spelling-bad) 8)
+              (push (list sequence help command unbound) spelling-bad))))))
+    (check "三张命令表的 parse(describe(x)) 全部回环"
+           (null roundtrip-bad)
+           (format nil "~d 条绑定；失败样例 ~s" total roundtrip-bad))
+    (check "帮助页 / M-x / 未绑定消息对同一手势逐字相同"
+           (null spelling-bad)
+           (format nil "~d 条绑定；失败样例 ~s" total spelling-bad))))
 
 (report-audit :label "手势键名")
 (unless *check-runner-active*

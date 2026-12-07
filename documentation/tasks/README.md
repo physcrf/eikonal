@@ -50,7 +50,7 @@
 V（in-progress，2026-12-07 登记，V0/V1 已落地）、TM1（design v2，界面设置）、DO1（design，
 文档卡片/表格/代码框）、RH1（design，harness 重规划）、CM1（in-progress，
 光标移动/删除语义收敛，2026-12-07 登记，CM1.1 已落地）、KN1（in-progress，按键表收敛，
-2026-12-07 登记，K0 已落地）、PF1（design，`.eikon` 页格式重写，2026-12-07 新登记）。
+2026-12-07 登记，K0/K1 已落地）、PF1（design，`.eikon` 页格式重写，2026-12-07 新登记）。
 A/K/L/N/O/Q/R/S/T/U 已全部归档
 （[batch3](../archive/2026-12-archive-batch3.tar.gz)）；B/C/E/F/G/H/I 在
 [batch2](../archive/2026-12-archive-batch2.tar.gz)。D 见
@@ -68,7 +68,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | design（建议先开 DO1.1 引擎，再 DO1.2 选择框） | P1 |
 | RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | design（RH1.0–RH1.4；主仓 `eikonal.harness`；建议先开 RH1.0） | P0 |
 | CM1 光标移动/删除语义收敛 | [CM1-caret-motion.md](CM1-caret-motion.md) | in-progress（CM1.1 已落地；CM1.2–CM1.6 design） | P1 |
-| KN1 按键表收敛：一个规范事件/一张名字表/一个描述函数 | [KN1-gesture-names.md](KN1-gesture-names.md) | in-progress（K0 已落地未提交；K1–K4 design；建议先开 K1） | P1 |
+| KN1 按键表收敛：一个规范事件/一张名字表/一个描述函数 | [KN1-gesture-names.md](KN1-gesture-names.md) | in-progress（K0/K1 已落地；K2–K4 design） | P1 |
 | PF1 `.eikon` 页格式：导言 + definitions + pagedata，无前缀命名空间 | [PF1-page-preamble.md](PF1-page-preamble.md) | design（PF1.0–PF1.5；建议先开 PF1.0 命名空间） | P0 |
 
 V 是 2026-12-07 三方联合评审转出的工程线，同 Q/R/S/T/U 不改 roadmap；只登记、

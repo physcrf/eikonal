@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T12:30:04"
- :commit "71c4b31b"
+ :generated "2026-12-07T13:09:00"
+ :commit "e8c2190b"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -310,7 +310,7 @@
 (:PATH "code/gui/clim-esa/eval-socket.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 453 :PURPOSE "EVAL-SOCKET --- local eval socket for external clients (RP1 A5, first slice)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/eval.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 1389 :PURPOSE "structured eval entry (EP1 A0)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/extended-command-read.lisp" :SYSTEM "eikonal.editor/commands" :LINES 513 :PURPOSE "浮层宿主、状态目录、回落选择器与命令参数读取。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/extended-command.lisp" :SYSTEM "eikonal.editor/commands" :LINES 251 :PURPOSE "2026-11-02 LF1：本文件保留命令名/按键显示、M-x provider 与历史；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/extended-command.lisp" :SYSTEM "eikonal.editor/commands" :LINES 212 :PURPOSE "2026-11-02 LF1：本文件保留命令名/按键显示、M-x provider 与历史；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/files-commands.lisp" :SYSTEM "eikonal.editor/files" :LINES 122 :PURPOSE "文件命令：打开对象与保存/还原入口（GB1：从 FILES.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/files-open.lisp" :SYSTEM "eikonal.editor/files" :LINES 402 :PURPOSE "文件打开：缓冲区/树文档/原源码/路径分派（GB1：从 FILES.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/files.lisp" :SYSTEM "eikonal.editor/files" :LINES 323 :PURPOSE "文件的读与写：把一条路径打开成标签页、把缓冲区的正文存回盘上。" :PACKAGES NIL :IMPORTS NIL)
@@ -328,7 +328,7 @@
 (:PATH "code/gui/clim-esa/help-data.lisp" :SYSTEM "eikonal.editor/help" :LINES 289 :PURPOSE "帮助系统的数据层" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-describe-commands.lisp" :SYSTEM "eikonal.editor/help" :LINES 215 :PURPOSE "C-h 命令族：describe-* / where-is / describe-bindings / apropos。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-document.lisp" :SYSTEM "eikonal.editor/help" :LINES 440 :PURPOSE "帮助缓冲区、整窗布局、document 视图与主题切换。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/help-keys.lisp" :SYSTEM "eikonal.editor/help" :LINES 123 :PURPOSE "命令表的按键扫描与手势格式。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/help-keys.lisp" :SYSTEM "eikonal.editor/help" :LINES 80 :PURPOSE "命令表的按键扫描与手势格式。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-render.lisp" :SYSTEM "eikonal.editor/help" :LINES 280 :PURPOSE "帮助内容拼装：先攒 chunks，再一次性写进缓冲区；以及定义来源查询。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-topics-patterns.lisp" :SYSTEM "eikonal.editor/help" :LINES 120 :PURPOSE "帮助 topic 的模式匹配/apropos（GB1：从 HELP-TOPICS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-topics.lisp" :SYSTEM "eikonal.editor/help" :LINES 529 :PURPOSE "各主题的渲染（函数/变量/类/模式/按键/绑定/lossage）与 apropos。" :PACKAGES NIL :IMPORTS NIL)

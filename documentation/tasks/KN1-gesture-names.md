@@ -1,7 +1,7 @@
 # KN1 · 按键表收敛：一个规范事件、一张名字表、一个描述函数（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；K0 已落地未提交，K1–K4 为 design）。
-> 建议先开 K1（合一描述器 + 表），它只碰显示，验收可断言。
+> 状态：**in-progress**（2026-12-07 登记；K0/K1 已落地，K2–K4 为 design）。
+> 下一步 K2（归一 + 解码表）。
 > 来源：作者 2026-12-07「为什么没有显示成 `C-@` 没有绑定，而是 `C-2`？很多和 shift 键
 > 相关的按键都有这个问题」→ 追问「按键表设计再仔细思考一下，能否尽量统一，可参考
 > emacs 的设计」。
@@ -195,3 +195,27 @@ K0（2026-12-07，未提交）：
   `eikonal.clim/test` 2101 → 2139 检查 0 失败；`run-audit gesture-names` 15 检查 0 失败。
 - 遗留：`standard-keys.lisp` 需重启生效（活 image 里用 `define-keysym` 手工补了
   10 个数字键用于当场验证）；K1 之后三张描述器与两张名字表才能删。
+
+K1（2026-12-07，已提交，跨两仓）：
+
+- `eikonal.clim` 新增 `silex/windowing/key-description.lisp`（`eikonal.clim` 导出
+  `single-key-description` / `key-description` / `parse-key-description`）：
+  - 一张修饰键表（序 `C- M- S- s- H-`）、一张字符拼写表（SPC/RET/LFD/TAB/ESC/BS/DEL）、
+    `:name` → `<name>` 的键名规则；
+  - 事件先归一再描述：Shift 被字符吸收则不重复写（`C-S-2` 事件 → `C-@`），
+    `Shift+Tab` → `S-TAB`，没有字符时用键名（`C-S-<backspace>`）；
+  - 描述/解析互逆：字符 spec 与同物理键的符号 spec 写法不同，`parse(describe(x))=x`。
+- `esclados/utilities/gesture-name.lisp`、`help-keys.lisp`、`extended-command.lisp`
+  三处 formatter 改成薄封装；删掉 `+help-key-name-strings+`、
+  `+command-gesture-names+`、`+command-modifier-names+`、`help-character-string`、
+  `help-key-name-string`、`help-modifier-prefix`、`command-keystroke-string`。
+  鼠标手势表 `+help-gesture-name-strings+` 按设计留在 app。
+- `dev/checks/check-gesture-names.lisp` 扩到 17 条：原有 K0 15 条 + 新增两条属性测试。
+- 跑过：`check-gesture-names` 17/0；属性测试覆盖 global/text-editing/document-surface
+  三张表 **533 条绑定**，`parse(describe(x))` 全部回环；帮助页 / M-x / 未绑定消息
+  对同一手势 **533/533 逐字相同**。`EIKONAL_RUN=0 ./run.sh` BUILD-OK / 0 own
+  warnings；`make test` 382/0。
+- 跑过（补）：`eikonal.clim/test` 2172 检查 0 失败（K0 后 2139，新增 33 条）。
+- 未跑：真窗口按键（无活动 frame）。
+- 遗留：`help-gesture-parts` 仍被 help-describe/命令读取路径使用（读键逻辑，K4
+  才收）；K2 的解码表（`:kp-enter → #\Return`、`:backtab → (S . :tab)`）尚未接。

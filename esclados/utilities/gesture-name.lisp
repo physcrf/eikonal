@@ -6,64 +6,36 @@
 (defgeneric gesture-name (gesture))
 
 (defmethod gesture-name ((char character))
-  (if (and (graphic-char-p char)
-           (not (char= char #\Space)))
-      (string char)
-      (or (char-name char)
-          char)))
+  ;; KN1 K1：字符的写法也只剩一处（SPC/RET/TAB/ESC/BS/DEL）。
+  (eikonal.clim:single-key-description char))
+
+(defparameter +gesture-modifier-order+
+  (list (cons :control eikonal.clim:+control-key+)
+        (cons :meta eikonal.clim:+meta-key+)
+        (cons :shift eikonal.clim:+shift-key+)
+        (cons :super eikonal.clim:+super-key+)
+        (cons :hyper eikonal.clim:+hyper-key+))
+  "修饰位与序；KN1 K1 起与 eikonal.clim 的描述器同一张表/同一顺序。")
 
 (defun translate-name-and-modifiers (key-name modifiers)
-  (with-output-to-string (s)
-    ;; 顺序与 `HELP-MODIFIER-PREFIX'（`help-keys.lisp'）一致：C- M- S- s- H-。
-    ;; 以前这里是 H- s- M- C-，于是同一个键在帮助页写 `C-M-S-x'、在未绑定消息里
-    ;; 写 `M-C-S-x'（2026-12-07 写检查时撞出来的）。
-    (loop for (modifier name) on (list
-                                  ;;(+alt-key+ "A-")
-                                  eikonal.clim:+control-key+ "C-"
-                                  eikonal.clim:+meta-key+ "M-"
-                                  eikonal.clim:+shift-key+ "S-"
-                                  eikonal.clim:+super-key+ "s-"
-                                  eikonal.clim:+hyper-key+ "H-")
-          by #'cddr
-          when (plusp (logand modifier modifiers))
-            do (princ name s))
-    (princ (cond ((typep key-name 'character)
-                  (gesture-name key-name))
-                 ((and (symbolp key-name)
-                       (= (length (symbol-name key-name)) 1))
-                  ;; C-f, not C-F: single-letter key names follow Emacs' spelling.
-                  (string-downcase (symbol-name key-name)))
-                 ;; 多字符键名写成 `:backspace' → `<backspace>'：`PRINC' 一个符号给的是
-                 ;; 大写名（`C-S-BACKSPACE'），和帮助页（`BS'）、M-x（`<backspace>'）都
-                 ;; 不一致。这里跟随那两处的**兜底**写法（`help-keys.lisp' 与
-                 ;; `extended-command.lisp' 的 `format "<~(~a~)>"'）。
-                 ((symbolp key-name)
-                  (format nil "<~(~a~)>" key-name))
-                 (t key-name))
-           s)))
+  "KEY-NAME + 修饰位 → 规范键名（KN1 K1 起交给 eikonal.clim 的单一描述器）。"
+  (eikonal.clim:single-key-description
+   (cons key-name
+         (loop for (keyword . bit) in +gesture-modifier-order+
+               when (and modifiers (plusp (logand modifiers bit)))
+                 collect keyword))))
 
 (defmethod gesture-name ((ev eikonal.clim:keyboard-event))
-  (let* ((key-name (eikonal.clim:keyboard-event-key-name ev))
-         (modifiers (eikonal.clim:event-modifier-state ev))
-         (character (eikonal.clim:keyboard-event-character ev))
-         (shifted-p (plusp (logand modifiers eikonal.clim:+shift-key+))))
-    ;; The SDL2 backend deliberately carries the shifted logical character
-    ;; (#\> for Meta+Shift+Period) so explicit (#\> :meta) gestures can match.
-    ;; Showing the unshifted key name here made such an event look like M-.
-    ;; even though M-., not M->, is the bound gesture.  Render the character
-    ;; when Shift is present so key help and unbound messages agree with the
-    ;; physical key.
-    (if (and shifted-p (characterp character) (graphic-char-p character))
-        (translate-name-and-modifiers character
-                                      (logandc2 modifiers eikonal.clim:+shift-key+))
-        (translate-name-and-modifiers key-name modifiers))))
+  ;; 事件归一（含 Shift 被字符吸收的规则）只在 eikonal.clim 一处；这里不重算。
+  (eikonal.clim:single-key-description ev))
 
 (defmethod gesture-name ((gesture list))
   (cond ((eq (car gesture) :keyboard)
          (translate-name-and-modifiers (second gesture) (third gesture)))
-        ;; Assume `gesture' is a list of gestures.
-        (t (format nil "~{~A~#[~; ~; ~]~}"
-                   (mapcar #'gesture-name gesture)))))
+        ;; 单手势 spec `(#\x :control)`：交给同一描述器；多个手势则拼序列。
+        ((or (characterp (first gesture)) (symbolp (first gesture)))
+         (eikonal.clim:single-key-description gesture))
+        (t (eikonal.clim:key-description gesture))))
 
 ;;; GESTURE might be something like :CONTROL or :META.
 (defmethod gesture-name ((gesture symbol))

@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **按键描述只剩一处（2026-12-07，KN1 K1）**：`eikonal.clim` 新增
+  `single-key-description` / `key-description` / `parse-key-description`，一张修饰键表
+  （序 `C- M- S- s- H-`）、一张字符拼写表、一条 Shift 吸收规则（`C-S-2` 事件 → `C-@`、
+  `Shift+Tab` → `S-TAB`、无字符时 `C-S-<backspace>`）。帮助页、M-x 短名、未绑定消息
+  三处 formatter 改成薄封装并删掉重复表；鼠标手势表留在 app。属性测试覆盖三张命令表
+  533 条绑定：`parse(describe(x))` 全部回环，三处输出 533/533 逐字相同。
+  `eikonal.clim/test` 2172/0；`make test` 382/0；BUILD-OK / 0 own warnings。
 - **视觉证据能失败（2026-12-07，V0）**：`visual-belt.sh` 的 `--max-ratio` 从 1.0
   收紧到 0.001（与 `make visuals-diff` 的 `SNAP_ARGS` 一致），逐图打印 ratio，有差异
   即非零退出（仍是手动探针）。`repro-shot` 的文档场景改用
