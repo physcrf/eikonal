@@ -686,7 +686,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
               (unless (eql current token)
                 (push (eikonal.clim:make-rectangle* x1 y1 x2 y2) changed)))))
         (when changed
-          (apply #'document-surface-repaint-rect pane changed)))
+          (apply #'eikonal.editor.surface:document-surface-repaint-rect pane changed)))
       (schedule-inline-animation-tick pane))))
 
 (defun document-surface-set-session (pane session &key caret scroll)

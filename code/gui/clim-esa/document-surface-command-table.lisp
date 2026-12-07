@@ -86,7 +86,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   (let ((pane (document-surface-current-pane)))
     (when pane
       (unless (eikonal.editor.surface:document-surface-try-inline-object-move pane :up)
-        (document-surface-move-caret pane :up)))))
+        (eikonal.editor.surface:document-surface-move-caret pane :up)))))
 
 (define-internal-command (com-document-surface-down
                           :name "Document caret down"
@@ -95,7 +95,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
   (let ((pane (document-surface-current-pane)))
     (when pane
       (unless (eikonal.editor.surface:document-surface-try-inline-object-move pane :down)
-        (document-surface-move-caret pane :down)))))
+        (eikonal.editor.surface:document-surface-move-caret pane :down)))))
 
 (define-internal-command (com-document-surface-left
                           :name "Document caret left"
@@ -126,7 +126,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
       (unless (eikonal.editor.surface:document-surface-try-inline-object-extend-selection pane direction)
         (unless (document-surface-mark pane)
           (document-surface-set-mark pane))
-        (document-surface-move-caret pane direction)))))
+        (eikonal.editor.surface:document-surface-move-caret pane direction)))))
 
 (define-internal-command (com-document-surface-set-mark
                           :name "Set document selection mark"

@@ -134,7 +134,7 @@
           (values (base:document-line-column-position buffer target 0)
                   nil nil))))))
 
-(register-document-surface-motion-unit :heading #'chats-heading-target)
+(eikonal.editor.surface:register-document-surface-motion-unit :heading #'chats-heading-target)
 
 (defun chats-move-heading (&optional (direction :down))
   "↑/↓：在对话之间走，不走进展开出来的子行。
@@ -145,7 +145,7 @@
          (pane (and (typep frame 'eikonal)
                     (document-surface-pane-of-frame frame))))
     (when pane
-      (document-surface-move pane :heading direction))))
+      (eikonal.editor.surface:document-surface-move pane :heading direction))))
 
 (defun chats-toggle-fold-current (&optional (buffer (current-buffer)))
   "TAB：展开/收起光标那条对话。"

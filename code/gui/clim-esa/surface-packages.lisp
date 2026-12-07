@@ -47,6 +47,8 @@
                 #:inline-object-delete
                 #:inline-object-insert-character
                 #:inline-object-newline
+                #:document-surface-refresh-pending-p
+                #:document-surface-set-mark
                 #:document-surface-repaint-inline-object
                 #:inline-object-at-position
                 #:inline-object-caret-p
@@ -143,5 +145,27 @@
    #:document-surface-try-inline-object-enter
    #:document-surface-try-inline-object-move
    #:document-surface-try-inline-object-extend-selection
+   #:document-surface-caret-rect
+   #:%repaint-erase-region
+   #:%rect-with-margin
+   #:%call-with-pane-clip
+   #:repaint-pane-rects
+   #:document-surface-repaint-rect
+   #:document-surface-inline-object-rect
+   #:document-surface-repaint-inline-object
+   #:%document-surface-selection-change-rects
+   #:document-surface-repaint-caret-move
+   #:%document-range-difference
+   #:%document-surface-range-rects
+   #:document-surface-repaint-drag-move
+   #:document-surface-goal-x
+   #:*document-surface-motion-units*
+   #:register-document-surface-motion-unit
+   #:document-surface-motion-unit
+   #:document-surface-apply-caret
+   #:document-surface-move
+   #:%document-surface-character-target
+   #:%document-surface-display-line-target
+   #:document-surface-move-caret
 )
 )

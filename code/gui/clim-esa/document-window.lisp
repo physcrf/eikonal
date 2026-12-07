@@ -284,7 +284,7 @@
               (unless (eql current token)
                 (push (eikonal.clim:make-rectangle* x1 y1 x2 y2) changed)))))
         (when changed
-          (apply #'repaint-pane-rects pane #'document-window-display changed)))
+          (apply #'eikonal.editor.surface:repaint-pane-rects pane #'document-window-display changed)))
       (schedule-document-window-animation-tick pane))))
 
 (defvar *document-window-cache* '()

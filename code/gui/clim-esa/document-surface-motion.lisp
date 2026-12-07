@@ -242,7 +242,7 @@ boundary error，也不会把整块当成一个范围。
                 (by-text)))
           (by-text)))))
 
-(register-document-surface-motion-unit
+(eikonal.editor.surface:register-document-surface-motion-unit
  :line-edge
  (lambda (pane edge &key goal-x)
    (declare (ignore goal-x))
@@ -250,7 +250,7 @@ boundary error，也不会把整块当成一个范围。
 
 (defun document-surface-line-edge (pane edge)
   "C-a / C-e：**视觉行**的行首（:START）/ 行尾（:END）。"
-  (document-surface-move pane :line-edge edge))
+  (eikonal.editor.surface:document-surface-move pane :line-edge edge))
 
 (defun document-surface-word-target (pane direction)
   "C-左 / C-右 的目标位置。
@@ -272,7 +272,7 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
          document (document-surface-word-offset
                    text offset direction :kind kind :subword subword))))))
 
-(register-document-surface-motion-unit
+(eikonal.editor.surface:register-document-surface-motion-unit
  :word
  (lambda (pane direction &key goal-x)
    (declare (ignore goal-x))
@@ -280,7 +280,7 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
 
 (defun document-surface-move-by-word (pane direction)
   "C-左 / C-右：按词移动。"
-  (document-surface-move pane :word direction))
+  (eikonal.editor.surface:document-surface-move pane :word direction))
 
 (defun document-surface-paragraph-target (pane direction)
   "C-上 / C-下 的目标位置。"
@@ -291,7 +291,7 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
        document
        (document-surface-paragraph-offset text offset direction)))))
 
-(register-document-surface-motion-unit
+(eikonal.editor.surface:register-document-surface-motion-unit
  :paragraph
  (lambda (pane direction &key goal-x)
    (declare (ignore goal-x))
@@ -299,7 +299,7 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
 
 (defun document-surface-move-by-paragraph (pane direction)
   "C-上 / C-下：按段移动。"
-  (document-surface-move pane :paragraph direction))
+  (eikonal.editor.surface:document-surface-move pane :paragraph direction))
 
 (defun document-surface-select-all (pane)
   "把整篇 document 选上：mark 在开头，caret 在末尾；返回选区。"

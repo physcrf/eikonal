@@ -81,7 +81,7 @@
         ;; （(0,0) 这种块起点，CARET-RECT 是 NIL）。只做 ENSURE-VISIBLE 不会把
         ;; 它救回来，所以没有 rect 时直接退回文档末尾（用户 2026-11-24：
         ;; 光标进入对话区就消失）。
-        (let ((caret-rect (document-surface-caret-rect pane)))
+        (let ((caret-rect (eikonal.editor.surface:document-surface-caret-rect pane)))
           (unless (and caret-rect
                        (document-surface-caret-in-viewport-p pane))
             (when (or (chat-transcript-surface-follow-p pane)
@@ -160,6 +160,6 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
       ;; 整段重放再直画一遍：输出记录的裁剪区可能还停在上一帧的几行上，
       ;; 代码块只画第一行、其余留白就是这种残影（用户 2026-11-11 截图）。
       (when full
-        (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))
+        (eikonal.editor.surface:document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))
       (with-noted-errors () (refresh-ai-status-bar frame))))
   frame)

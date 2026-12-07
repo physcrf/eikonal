@@ -1,5 +1,5 @@
 ;;; 光标矩形与重画：pane 坐标、裁剪与增量重绘。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun document-surface-caret-rect (pane)
   "光标块在窗格坐标里的矩形（四周留 2 像素余量）；算不出来给 NIL。

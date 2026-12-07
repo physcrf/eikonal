@@ -88,7 +88,7 @@
                                    (base:session-document session))))
       (let ((pane (document-surface-pane-of-frame frame)))
         (when pane
-          (document-surface-apply-caret
+          (eikonal.editor.surface:document-surface-apply-caret
            pane (doc:make-document-position node 0))))
       (setf (base:view-state-selection state) nil)
       (%dired-refresh-frame-pane frame))))
@@ -236,13 +236,13 @@ affinity 与局部重画。
           (values (doc:make-document-position next-node 0)
                   nil nil))))))
 
-(register-document-surface-motion-unit :entry #'dired-motion-target)
+(eikonal.editor.surface:register-document-surface-motion-unit :entry #'dired-motion-target)
 
 (defun dired-move-to-entry (frame delta)
   "把光标移到当前条目往上/下 DELTA 条（越界夹住）。"
   (let ((pane (document-surface-pane-of-frame frame)))
     (when pane
-      (document-surface-move pane
+      (eikonal.editor.surface:document-surface-move pane
                              :entry
                              (if (plusp delta) :next :previous)
                              :count (abs delta))

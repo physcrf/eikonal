@@ -123,12 +123,12 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
             ;; **展开 / 收起之后立刻整块直画一遍**：节点数一下子变了，靠输出记录的
             ;; 「坏掉区域」重放修不好那一块（实测展开之后那几行留在屏幕上的是旧的、
             ;; 空白的样子，光标扫过去才被局部重绘补上 —— 用户 2026-11-02 报）。
-            ;; `document-surface-repaint-rect` 是**直接画**的那条路（不走记录重放），
+            ;; `eikonal.editor.surface:document-surface-repaint-rect` 是**直接画**的那条路（不走记录重放），
             ;; 整块重画一遍就对了。
             (let ((pane (chat-surface-pane frame)))
               (when pane
                 (with-noted-errors ()
-                 (document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))))
+                 (eikonal.editor.surface:document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))))
             (let* ((new-session (document-surface-session pane))
                    (new-document (and new-session
                                       (base:session-document new-session))))
