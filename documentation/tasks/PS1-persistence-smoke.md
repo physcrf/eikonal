@@ -1,7 +1,8 @@
 # PS1 · 持久化与冒烟探针：最该保护的两层现在没有默认证据（design）
 
 > 状态：**in-progress**（2026-12-08：PS1.0 chat store 24/24 进 `make test`；
-> PS1.1 autosave headless 探针 9/0；PS1.2 smoke 扩充未做）。来源：日终评审——
+> PS1.1 autosave headless 探针 9/0；PS1.2 smoke 已从 5 条扩到 15 条（15/0），
+> 目标 20+）。来源：日终评审——
 > 30 天 44 个持久化/保存类提交、166 个 GUI 修复提交，而 `make test` 对
 > `code/chat` 与 `code/gui` 的默认覆盖为 0；`make smoke` 只有 5 条。
 > 相关：[../no-gates.md](../no-gates.md)、[../../dev/smoke.lisp](../../dev/smoke.lisp)、
@@ -84,7 +85,21 @@ PS1.0 独立；PS1.1 与 RF1.1 同窗更省（都在快照/图路径）；PS1.2 
 4. 坏快照让 `autosave-entries` 发条件；调用它的 `:discard` restart 后删掉坏份、
    好快照仍在。
 
-### 未做
+### PS1.2 第一遍（2026-12-08，15/15）
 
-- PS1.2 `make smoke` 扩到 20–30 条（聊天面板、`.eikon` 打开/保存、autosave 恢复、
-  主题切换、只读面拒绝编辑、分窗撤销归属等）。
+`dev/smoke.lisp` 从 5 条扩到 **15 条**，仍 offscreen、无模型：
+
+- `.eikon` 页面打开与保存路径（重开断言由 TR1 探针承担）；
+- 只读会话门：设置 `session-read-only-p` 后编辑被拒、标志可读回；
+- autosave：写快照 → `autosave-pending-count` 数到 1 → `autosave-entries` 带正文
+  → 删除后列表为空；
+- 分窗后窗格数增加。
+
+`冒烟检查数 = 15，失败数 = 0`。中途试过「打开第二个文本文件 + save-as」一块，
+但 `.eikon` 页面之后 `open-path` 把 `BUFFERS` 路由到 document frame、够不到主
+frame；这需要 files-open 的 tree-frame 处理，留到下一遍。
+
+### 未做（PS1.2 剩余，目标 ≥20）
+
+聊天面板带会话打开、聊天里上下移动光标、代码块渲染、主题切换、只读页面头、
+分窗后的撤销归属，以及上面那条第二个文本文件/save-as 流程。
