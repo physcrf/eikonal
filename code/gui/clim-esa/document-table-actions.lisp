@@ -4,7 +4,7 @@
 ;;; 让用户点一个单元格（或输入路径），右键 translator 调同一条命令。命令只认文档
 ;;; 节点，不认格式：Markdown 表格是 `:TABLE` / `:TABLE-ROW` / `:TABLE-CELL` 块，
 ;;; 由 codec 在写盘时按 `:EDITED` 重建源码。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun table-block-p (node)
   (and (eq (doc:node-kind node) :block)

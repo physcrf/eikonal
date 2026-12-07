@@ -1,5 +1,5 @@
 ;;;; read-only-command.lisp --- 交互式开关只读。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun toggle-session-read-only (session)
   "翻转 SESSION 这一页的只读状态；返回新的只读值。

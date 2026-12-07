@@ -318,7 +318,21 @@
    #:%document-text-position-p
    #:%document-text-start-after-break
    #:document-caret-description
-   #:text-editing-table)
+   #:text-editing-table
+   #:%buffer-offset-position
+   #:%buffer-point-offset
+   #:block-at-caret
+   #:block-fold-collapse-all-blocks
+   #:block-fold-expand-all-blocks
+   #:block-fold-toggle
+   #:block-foldable-p
+   #:block-folded-p
+   #:frame-main-surface-original-session
+   #:pane-presentation-segments
+   #:plist-set-key
+   #:plist-without-key
+   #:presentation-argument-value
+   #:top-level-block-index)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

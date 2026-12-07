@@ -4,7 +4,7 @@
 ;;; 简单扫描补同一组语义，M-e/M-a/M-d/M-BS/C-up/C-down 与删句删段共用。
 ;;; 段落：空行分界；句子：`. ! ?`（含中文标点）后接空白或末尾，跳过收尾引号/括号。
 ;;; 这是「够用」的边界，不是自然语言分句器；中文分词仍由 WB1 provider 负责。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun %sentence-end-after (text index)
   "从 INDEX 起第一个句子结束标点之后的位置（跳过收尾引号/括号）；没有给 NIL。"

@@ -3,7 +3,7 @@
 ;;; 与格式无关：只认 :BLOCK + block-kind :CODE 的节点，所以 `.md` 树文档、预览等
 ;;; 只要用块节点就能用。放在 DOCUMENT-EDITOR 之后加载（要用它的命令表与 session
 ;;; 取用函数）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun %document-code-block-at-caret (session)
   "光标所在顶层代码块；不在代码块里给 NIL。"

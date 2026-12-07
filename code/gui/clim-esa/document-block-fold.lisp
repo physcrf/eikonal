@@ -2,7 +2,7 @@
 ;;;
 ;;; 纯逻辑在 BASE/BLOCK-FOLD.LISP：折叠状态属于 view state，layout 只看隐藏节点
 ;;; 谓词。这里只做命令入口、C-c TAB 键位，以及折叠块右侧的 `…` 提示。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun block-fold-session-and-pane ()
   (multiple-value-bind (frame pane session)

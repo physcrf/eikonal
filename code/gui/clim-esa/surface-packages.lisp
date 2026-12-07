@@ -222,6 +222,21 @@
                 #:document-caret-description)
   (:import-from #:eikonal.editor.base
                 #:text-editing-table)
+  (:import-from #:eikonal.editor.base
+                #:%buffer-offset-position
+                #:%buffer-point-offset
+                #:block-at-caret
+                #:block-fold-collapse-all-blocks
+                #:block-fold-expand-all-blocks
+                #:block-fold-toggle
+                #:block-foldable-p
+                #:block-folded-p
+                #:frame-main-surface-original-session
+                #:pane-presentation-segments
+                #:plist-set-key
+                #:plist-without-key
+                #:presentation-argument-value
+                #:top-level-block-index)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -590,5 +605,50 @@
    #:%document-editor-word-range
    #:com-document-editor-kill-word
    #:com-document-editor-erase-word
+   #:%document-code-block-at-caret
+   #:com-document-editor-copy-code-block
+   #:copy-block
+   #:describe-block
+   #:mark-block
+   #:%document-block-at-caret
+   #:com-describe-block-at-caret
+   #:block-fold-session-and-pane
+   #:block-fold-message
+   #:block-toggle-fold
+   #:block-fold-all
+   #:block-unfold-all
+   #:com-block-toggle-fold-at-caret
+   #:block-fold-indicator-ink
+   #:paint-block-fold-indicators
+   #:table-block-p
+   #:table-row-block-p
+   #:table-cell-block-p
+   #:table-block-rows
+   #:table-row-cells
+   #:table-cell-location
+   #:make-empty-table-cell
+   #:table-rebuild-with-rows
+   #:table-replace
+   #:table-location-or-error
+   #:table-insert-row-after
+   #:table-insert-column-after
+   #:table-delete-row-at
+   #:table-delete-column-at
+   #:table-sort-rows-by
+   #:table-insert-row
+   #:run-table-structure-command
+   #:table-insert-column
+   #:table-delete-row
+   #:table-delete-column
+   #:table-sort-rows
+   #:%sentence-end-after
+   #:%sentence-forward-offset
+   #:%sentence-backward-offset
+   #:%paragraph-forward-offset
+   #:%paragraph-backward-offset
+   #:%document-unit-move
+   #:toggle-session-read-only
+   #:com-toggle-read-only
+   #:toggle-read-only
 )
 )
