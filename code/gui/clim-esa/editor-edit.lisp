@@ -75,8 +75,22 @@ line and resets the column.
   (occurrence 1 :read-only t))
 
 (defun %editor-edit-position (value what)
-  "VALUE as a DOCUMENT-POSITION: (INDEX . OFFSET), (INDEX OFFSET), or the struct."
+  "VALUE as a DOCUMENT-POSITION.
+
+Accepted shapes: a DOCUMENT-POSITION, `(INDEX . OFFSET)`, `(INDEX OFFSET)`, a
+two-element vector, or `(:path #(…indices…) :offset N)`.  The plist spelling is the
+public path coordinate: a root position is `(:path #(2) :offset 3)`, exactly what
+the document protocol and the .eikon page use (IN1.3)."
   (cond
+    ;; Path coordinate: a plist, so it is checked before the index-pair shapes.
+    ((and (listp value) (getf value :path))
+     (let ((path (getf value :path))
+           (offset (or (getf value :offset) 0)))
+       (unless (and (vectorp path) (integerp offset))
+         (editor-edit-fail "INVALID_RANGE"
+                           "~a 的 :path 必须是向量、:offset 必须是整数：~s"
+                           what value))
+       (doc:make-document-position-path (coerce path 'vector) offset)))
     ((typep value 'doc:document-position) value)
     ;; 点对 (INDEX . OFFSET)：文档里写的就是这个形状；SECOND 不能用在点对上
     ;; （会去 CAR 一个整数），所以先认 CDR。
@@ -163,6 +177,13 @@ line and resets the column.
                                  :text new :nodes (%editor-edit-text-nodes new))))))))
 
 (defun %check-tree-position (document position what)
+  ;; The editor-edit target contract is root-level: a nested path is refused
+  ;; explicitly.  DOCUMENT-POSITION-INDEX would fold it onto the root component
+  ;; and silently edit the wrong node (DP1.3 keeps block edits closed).
+  (when (> (length (doc:document-position-path position)) 1)
+    (editor-edit-fail "INVALID_RANGE"
+                      "~a 是嵌套 path ~s；块内编辑未开放（DP1.3）。"
+                      what (doc:document-position-path position)))
   (let* ((index (doc:document-position-index position))
          (offset (doc:document-position-offset position))
          (count (doc:document-node-count document)))
