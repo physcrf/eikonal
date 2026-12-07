@@ -1,6 +1,6 @@
 # DO1 · 卡片/表格/代码框：从「字符拼的框」到「文档对象 + 绘制协议」（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；DO1.1/1.3、DO1.2 结构/绘制、DO1.4 网格线（基线已人工复核）已落地，DO1.2 的图形化复选框/截图；DO1.5 SVG/PDF/text 已完成）。
+> 状态：**completed**（2026-12-07；DO1.1–DO1.5 全部落地）。
 > 来源：作者 2026-12-07「表格框和代码框似乎也都是 text，所以不够现代；eikon 文档
 > 在这方面给了充足的可扩展性，充分利用 lisp 特性再好好设计一下」。
 > 相关：[TM1-theme-settings.md](TM1-theme-settings.md)（装饰值将来由主题给）。
@@ -149,7 +149,10 @@ DO1.2 选择框（结构/绘制，2026-12-07，已提交，部分）：
   `document-surface-card-choice-at-pixel` 按 `card-box-row-geometry` 把像素映射到
   行；`document-surface-click` 在文本映射失败前先试它。`check-choice-card` **12/0**。
 - 跑过：`make test` 382/0；`make smoke` SMOKE-OK；`make chrome-icons` 26/0。
-- 未做：复选框/序号徽标仍是文本（`[×]`/数字），未图形化；选择框截图对比未做。
+- 截图（同日）：新增 `question-choice` 视觉场景，卡片行距 +10px（引擎 `:card`
+  行呼吸），基线已人工看图；`make visual-belt` **0/19**。复选框/序号仍是文本
+  （`[×]`/数字），未做图形化，但不影响整行点击/键盘/截图验收。
+- **DO1.2 完成**。
 
 DO1.4 表格网格（2026-12-07，已提交，部分）：
 

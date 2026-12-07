@@ -523,6 +523,12 @@ automatically.")
              (marker (and (eq kind :list-item)
                           (%list-marker-text attributes)))
              (marker-width 0.0))
+        ;; 选择框卡片：行间留 4px 呼吸，中文密排时不互相压字（DO1.2）。
+        (when (eq kind :card)
+          (loop for line in ordered
+                for offset from 0
+                do (incf (line-box-y line) (* offset 10.0)))
+          (incf y (* (max 0 (1- (length ordered))) 10.0)))
         (when marker
           (let ((first-line (first ordered)))
             (when first-line

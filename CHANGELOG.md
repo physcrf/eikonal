@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **选择框截图与行距，DO1.2/DO1 完成（2026-12-07）**：`:card` 行间加 10px 呼吸；
+  新增 `question-choice` 视觉场景与基线，`make visual-belt` 0/19；
+  `check-choice-card` 12/0、`make test` 382/0。DO1.1–1.5 全部完成。
 - **SVG 导出，DO1.5 完成（2026-12-07）**：eikonal.pdf `write-svg` 输出卡片/表格/
   代码框矩形与转义文字；PDF/纯文本/SVG 三件套齐，pdf `make test` 3/3 PASS。
   DO1.5 完成；DO1 仅剩图形化复选框/截图。

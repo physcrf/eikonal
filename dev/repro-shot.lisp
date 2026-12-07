@@ -365,6 +365,22 @@ projection exactly like isearch does."
    (format nil "# 深色标题~%## 二级~%~%正文在深色背景上的对比度。")
    :themes '(:eikonal-dark)))
 
+
+(defun scenario-question-choice ()
+  "DO1.2：问题选择框的卡片/整行色带/序号（纯 document 场景）。"
+  (let* ((rows '(("【午饭】 · 单选 · 第 1/1 问" :eyebrow nil nil)
+                 ("  午饭吃什么？" :title nil nil)
+                 ("" :spacer nil nil)
+                 ("▸ 1  面" :option t 0)
+                 ("     汤面，热的" :detail nil nil)
+                 ("  2  饭" :option nil 1)
+                 ("  3  自己写…" :custom nil 2)
+                 ("" :spacer nil nil)
+                 ("  ↑/↓ 选择 · Enter 确认 · Esc 取消" :hint nil nil)))
+         (block (eikonal.editor.base::question-choice-card-nodes rows))
+         (document (eikonal.document:make-simple-document :nodes (list block))))
+    (values document nil '(:eikonal-light) nil :document)))
+
 (defparameter *scenarios*
   '(("caret" . scenario-caret)
     ("live-block" . scenario-live-block)
@@ -385,7 +401,8 @@ projection exactly like isearch does."
     ("dark-doc" . scenario-dark-doc)
     ;; V0：V1 的两个最小像素场景。
     ("isearch-hit" . scenario-isearch-hit)
-    ("lisp-font-lock" . scenario-lisp-font-lock))
+    ("lisp-font-lock" . scenario-lisp-font-lock)
+    ("question-choice" . scenario-question-choice))
   "场景名 -> 函数；函数返回 (values document caret-mode)。")
 
 ;;; ---------------------------------------------------------------------------

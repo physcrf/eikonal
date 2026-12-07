@@ -1,6 +1,6 @@
 ;;; T0 fixed visual scenes, plus the older repro scenes.  The functions live in
 ;;; dev/repro-shot.lisp; this file is the reviewable manifest (names/order must
-;;; stay stable).  18 entries == 18 PNGs in dev/snapshots/baseline/.
+;;; stay stable).  19 entries == 19 PNGs in dev/snapshots/baseline/.
 ;;;
 ;;; 6 legacy repro scenes (they predate T0 and are kept because they pin real
 ;;; bug fixes: caret placement, live blocks, tail blanks, fence nesting, bubble
@@ -24,4 +24,5 @@
  (:name "dark-doc" :description "深色主题下的标题与正文（深底浅字）")
  ;; V0 新增的两个最小像素场景（给 V1 的 :face 提供像素证据）:
  (:name "isearch-hit" :description "C-s 命中的 :face :isearch 背景")
- (:name "lisp-font-lock" :description "Lisp 注释/字符串/关键字的 :face 颜色"))
+ (:name "lisp-font-lock" :description "Lisp 注释/字符串/关键字的 :face 颜色")
+ (:name "question-choice" :description "问题选择框：卡片底、整行色带、序号/提示"))
