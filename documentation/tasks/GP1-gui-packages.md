@@ -7,8 +7,8 @@
 > platform-write / platform-runtime / eval-commands-batch / eval-repl /
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
-> object-input/goto/pointer/table-navigation/copy/motion-core/paging
-> （in-package 213→186））。来源：日终评审的架构结论——
+> object-input/goto/pointer/table-navigation/copy/motion-core/paging/
+> presentation-accept（in-package 213→185））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -354,6 +354,17 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 - 下一步：跟踪 `open-path` → 文本分支为何新建/选中无文件 buffer（怀疑
   `frame-main-surface-pane` 选到 scratch pane，而不是刚打开文件的 pane），
   用最小 probe 打印 frame 的 pane 列表与每个 pane 的 session/命令表。
+
+### GP1.1 第二十四批（2026-12-08，surface 第五批）
+
+- `presentation-accept.lisp`（presentation 候选、accept/read-presentation-
+  argument、对象命中测试助手）迁入 surface；新增
+  `document-surface-object-box-at-pixel`、`document-surface-pane-of-frame` 导入，
+  导出 13 个定义；`extended-command-read` 显式调用 surface 包。
+- 有意绕开 `document-surface-commands.lisp`（其迁移仍会产生空 buffer，见上文
+  「commands 回归定位」）。
+- `in-package #:eikonal.editor.base` **186 → 185**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
 
