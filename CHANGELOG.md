@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.1 usage 汇总测试（2026-12-07）**：用 session testkit 追加两回合
+  assistant/message usage，断言 `%turn-used-tokens` 只汇总匹配回合（15/30/0）；
+  turn 测试 59 checks。checkpoint/混沌待做。
 - **RH1.1 计价测试（2026-12-07）**：`turn-usage-cost` 纯函数抽出，覆盖四个
   usage 桶/nil；turn 测试 56 checks。checkpoint/混沌待做。
 - **RH1.1 统一 deadline（2026-12-07）**：`util.timeout` 共享 600s 工具预算 +
