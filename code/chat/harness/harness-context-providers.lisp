@@ -28,3 +28,18 @@
         (when buffer
           (let ((path (eikonal.buffer:buffer-filepath buffer)))
             (and path (namestring path))))))))
+
+(eikonal.harness.api:define-context-provider :diagnostics
+  :priority 80
+  :max-tokens 200
+  :collect
+  (lambda (ctx)
+    (declare (ignore ctx))
+    (ignore-errors
+      (let ((entries (eikonal.conditions:error-inbox)))
+        (when entries
+          (with-output-to-string (out)
+            (dolist (entry (subseq entries 0 (min 5 (length entries))))
+              (format out "~a: ~a~%"
+                      (getf entry :context)
+                      (getf entry :message)))))))))

@@ -56,7 +56,8 @@
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
                "eikonal.editor.base"
-               "eikonal.file-io")
+               "eikonal.file-io"
+               "eikonal.conditions")
   :serial t
   :components ((:file "packages")
                ;; AM1：模式解析与 deny 计算。BACKEND 的 initform 与 DEPLOYMENT 的接线都
