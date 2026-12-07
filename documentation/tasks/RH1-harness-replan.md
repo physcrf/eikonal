@@ -384,10 +384,10 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - 测试 **10 checks**；伞表/usage（**183** 系统）/coverage/doc-drift 绿。
 - 编辑器 provider 首例（eikonal `6f873201`）：`eikonal.chat.harness` 注册
   `:current-buffer`（active buffer 文本，priority 100，800 token 上限）与
-  `:buffer-file`（路径，90）、`:diagnostics`（最近错误，80）、
-  `:major-mode`（主模式名，75）、`:project-root`（项目根，70）、
-  `:repl-history`（最近 10 条 REPL 历史，60）；无编辑器窗口时 buffer provider
-  返回 NIL；`check-context-providers` **10/0**。
+  `:buffer-name`（95）、`:buffer-file`（路径，90）、`:diagnostics`
+  （最近错误，80）、`:major-mode`（75）、`:project-root`（70）、
+  `:repl-history`（60）；无编辑器窗口时 buffer provider 返回 NIL；
+  `check-context-providers` **11/0**。
 - prompt 接线（eikonal `7519bb03`）：`install-editor-context-section` 在 agent
   创建/续聊后注册 scoped `"editor-context"` system-prompt 段（order 450）；
   文本来自 `context-prompt`，随 agent scope 销毁。其余 provider/压缩评测待做。

@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.3 buffer-name provider（2026-12-07）**：第七个编辑器 provider；
+  check 11/0。
 - **RH1.3 `make context-providers`（2026-12-07）**：10/0。
 - **RH1.2 `make api-only`（2026-12-07）**：把 API-only 探针接进 Makefile。
 - **RH1.2 API-only 探针（2026-12-07）**：`dev/probes/check-api-only.py`
