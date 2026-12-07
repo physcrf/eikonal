@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 system 合并首例（2026-12-07）**：context-provider 并入 API，
+  系统 184→183；API 测试 155+10；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 context accessor 测试（2026-12-07）**：API 测试 155 checks。
 - **RH1 usage 重新生成（2026-12-07）**：API 带入 tree rows 后 184 系统：
   gui+cli 61 / gui 14 / cli 46 / none 63。
