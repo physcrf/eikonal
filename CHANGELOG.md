@@ -22,6 +22,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **DP1.2 注解重映射收口（2026-12-08）**：块内编辑的 position 映射规则搬进
+  document（`make-block-edit-annotation-mapper`），base 只选块/run；普通 run
+  插入/删除与块替换合并成一条重映射规则（`%remap-run-annotations` 收 start/end
+  position mapper，`document-remap-annotations` 是它的特例），删掉三个
+  annotation→annotation 包装。嵌套注解随顶层块平移、整块删除时消失，路径其余段
+  不动。document 测试 69/69、`make test` 382/0、DP1 探针 10/10（含 undo/redo）。
 - **DP1.1 嵌套注解与 fragment（2026-12-08）**：`DOCUMENT-FRAGMENT` /
   `DOCUMENT-ADD-ANNOTATION` 接受嵌套路径（端点必须是 gap：text-run 允许
   `0 ≤ offset ≤ 长度`，其他节点 0）；块内范围取 fragment 切该块的孩子序列、

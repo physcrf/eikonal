@@ -135,6 +135,59 @@
         (is (= 0 (document-position-offset (annotation-start relative))))
         (is (= 1 (document-position-offset (annotation-end relative))))))))
 
+(test nested-annotation-remap-after-root-edit
+  ;; DP1.2：根级插入/删除让嵌套注解随它的顶层块平移，路径其余段不变。
+  (let* ((document (make-simple-document
+                    :nodes (list (make-text-run "a")
+                                 (make-block
+                                  :paragraph (list (make-text-run "bc"))))))
+         (annotation (make-annotation
+                      (make-document-position-path #(1 0) 0)
+                      (make-document-position-path #(1 0) 2)
+                      (list :test :nested))))
+    (document-add-annotation document annotation)
+    ;; 在顶层 run "a" 内插入 "X"：run 拆成两个节点，块从下标 1 移到 2。
+    (document-insert document (make-document-position 0 1)
+                     (list (make-text-run "X")))
+    (let ((mapped (first (document-annotations document))))
+      (is (equalp #(2 0) (document-position-path (annotation-start mapped))))
+      (is (equalp #(2 0) (document-position-path (annotation-end mapped))))
+      (is (= 0 (document-position-offset (annotation-start mapped))))
+      (is (= 2 (document-position-offset (annotation-end mapped)))))
+    ;; 删除插入的节点（下标 1）：块回到下标 1，注解也随之回来。
+    (document-delete document (make-document-range (make-document-position 1 0)
+                                                   (make-document-position 2 0)))
+    (let ((mapped (first (document-annotations document))))
+      (is (equalp #(1 0) (document-position-path (annotation-start mapped))))
+      (is (= 2 (document-position-offset (annotation-end mapped)))))))
+
+(test block-edit-annotation-mapper-shifts-within-run
+  ;; DP1.2：块内 run 编辑的映射规则在 document 里（base 只选块/run）。
+  (let* ((document (make-simple-document
+                    :nodes (list (make-block
+                                  :quote (list (make-text-run "abcd"))))))
+         (annotation (make-annotation
+                      (make-document-position-path #(0 0) 1)
+                      (make-document-position-path #(0 0) 3)
+                      (list :test t))))
+    (document-add-annotation document annotation)
+    ;; "abcd" 的 offset 2 处插入 "XY"：run 变成 "abXYcd"。插入点之前的起点不动，
+    ;; 之后的终点后移插入的字符数（与根级插入同一条规则）。
+    (document-remap-annotations
+     document
+     (make-block-edit-annotation-mapper #(0 0) 2 2 4 '((0 . 6))))
+    (let ((mapped (first (document-annotations document))))
+      (is (= 1 (document-position-offset (annotation-start mapped))))
+      (is (= 5 (document-position-offset (annotation-end mapped))))
+      (is (equalp #(0 0) (document-position-path (annotation-start mapped)))))
+    ;; 再把 "XY" 删掉：run 回到 "abcd"，注解回到 1..3。
+    (document-remap-annotations
+     document
+     (make-block-edit-annotation-mapper #(0 0) 2 4 6 '((0 . 4))))
+    (let ((mapped (first (document-annotations document))))
+      (is (= 1 (document-position-offset (annotation-start mapped))))
+      (is (= 3 (document-position-offset (annotation-end mapped)))))))
+
 (test nested-fragment-concatenate-shifts-annotations
   ;; fragment-concatenate 给后面的 fragment 注解整体后移，嵌套来源也一样。
   (let* ((document (make-simple-document

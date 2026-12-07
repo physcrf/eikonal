@@ -65,6 +65,34 @@ top-level node vector; accepting one here would silently edit the wrong node
                ((= offset length) (values (1+ index) 0))
                (t (values index offset))))))))
 
+(defun %shift-top-path (position delta)
+  "POSITION with its top-level component shifted by DELTA; deeper path kept."
+  (let ((path (document-position-path position)))
+    (make-document-position-path
+     (let ((copy (copy-seq path)))
+       (setf (aref copy 0) (+ (aref copy 0) delta))
+       copy)
+     (document-position-offset position))))
+
+(defun %run-merge-insert-endpoint (index offset inserted-length position advance)
+  "POSITION after INSERTED-LENGTH characters were merged into run INDEX at OFFSET.
+
+The node count does not change (plain text is merged back into the same run), so
+only positions inside that root run move; nested annotations keep their paths."
+  (let ((path (document-position-path position)))
+    (if (> (length path) 1)
+        position
+        (let ((position-index (document-position-index position))
+              (position-offset (document-position-offset position)))
+          (cond
+            ((/= position-index index) position)
+            ((< position-offset offset) position)
+            ((or (and (= position-offset offset) (not advance))
+                 (<= position-offset offset))
+             position)
+            (t (make-document-position
+                index (+ position-offset inserted-length))))))))
+
 (defun %run-insert-endpoint (index offset inserted-count position advance)
   "POSITION 在「(INDEX, OFFSET) 处插入 INSERTED-COUNT 个节点」之后的位置。
 
@@ -72,10 +100,18 @@ top-level node vector; accepting one here would silently edit the wrong node
 所以这个 run **之后**的位置整体后移 INSERTED-COUNT + 1。ADVANCE 为真表示这是
 span 的起点（插在起点上的内容算在 span 外，起点后移）；为假表示终点（终点停在
 原处，不把插入内容并进来）。"
-  (let ((position-index (document-position-index position))
-        (position-offset (document-position-offset position))
-        (delta (1+ inserted-count)))
+  (let* ((path (document-position-path position))
+         (position-index (document-position-index position))
+         (position-offset (document-position-offset position))
+         (delta (1+ inserted-count)))
     (cond
+      ;; DP1.2：嵌套注解只随它所在的顶层节点整体平移，路径的其余段原样保留。
+      ((> (length path) 1)
+       (cond
+         ((< position-index index) position)
+         ((> position-index index) (%shift-top-path position delta))
+         ;; 插入的 run 是顶层 text-run，注解不可能落在它内部；同顶层就原样。
+         (t position)))
       ((< position-index index) position)
       ((> position-index index)
        (make-document-position (+ position-index delta) position-offset))
@@ -88,69 +124,66 @@ span 的起点（插在起点上的内容算在 span 外，起点后移）；为
             (+ index 1 inserted-count) (- position-offset offset))
            (make-document-position (+ index 1 inserted-count) 0))))))
 
-(defun %run-insert-annotation (annotation index offset inserted-count)
-  "ANNOTATION 在 run 内插入之后的版本；完全被挤掉时 NIL。"
-  (let ((start (%run-insert-endpoint index offset inserted-count
-                                     (annotation-start annotation) t))
-        (end (%run-insert-endpoint index offset inserted-count
-                                   (annotation-end annotation) nil)))
-    (when (position< start end)
-      (make-annotation start end (annotation-attributes annotation)))))
-
 (defun %run-delete-endpoint (start-index start-offset end-index end-offset
                              replacement-count position)
   "POSITION 在删除一段之后的版本。
 
 同一 run 内删除（START-INDEX = END-INDEX）与跨 run 删除（END-INDEX > START-INDEX）
 分开算：前者保留 prefix 与 suffix 的相对偏移，后者把中间节点与两端被删的片段并到
-替换后的起点。REPLACEMENT-COUNT 是替换后新节点数（0 = 整段删掉）。"
-  (let ((position-index (document-position-index position))
-        (position-offset (document-position-offset position)))
-    (if (= start-index end-index)
-        (cond
-          ((< position-index start-index) position)
-          ((> position-index start-index)
-           (if (plusp replacement-count)
-               position
-               (make-document-position (1- position-index) position-offset)))
-          ((<= position-offset start-offset) position)
-          ((>= position-offset end-offset)
-           (if (plusp replacement-count)
-               (make-document-position
-                start-index (- position-offset (- end-offset start-offset)))
-               (make-document-position start-index 0)))
-          (t (make-document-position start-index start-offset)))
-        (let* ((last-index (if (plusp end-offset) end-index (1- end-index)))
-               (prefix-p (plusp start-offset))
-               (suffix-index (if prefix-p (1+ start-index) start-index)))
-          (cond
-            ((< position-index start-index) position)
-            ((> position-index last-index)
-             (make-document-position
-              (- position-index (- (1+ last-index) start-index replacement-count))
-              position-offset))
-            ((and (= position-index start-index)
-                  prefix-p
-                  (<= position-offset start-offset))
-             position)
-            ((and (= position-index end-index)
-                  (plusp end-offset)
-                  (>= position-offset end-offset))
-             (make-document-position
-              suffix-index (- position-offset end-offset)))
-            (t (make-document-position start-index start-offset)))))))
+替换后的起点。REPLACEMENT-COUNT 是替换后新节点数（0 = 整段删掉）。
 
-(defun %run-delete-annotation (annotation start-index start-offset
-                                          end-index end-offset replacement-count)
-  "ANNOTATION 在 run 内删除之后的版本；完全被删掉时 NIL。"
-  (let ((start (%run-delete-endpoint start-index start-offset
-                                     end-index end-offset replacement-count
-                                     (annotation-start annotation)))
-        (end (%run-delete-endpoint start-index start-offset
-                                   end-index end-offset replacement-count
-                                   (annotation-end annotation))))
-    (when (position< start end)
-      (make-annotation start end (annotation-attributes annotation)))))
+DP1.2：嵌套注解（路径多于一层）只看**顶层**节点：被删区间覆盖的块整块删掉时注解
+一起消失，否则随顶层下标平移，路径其余段原样保留。
+"
+  (let ((path (document-position-path position))
+        (position-index (document-position-index position))
+        (position-offset (document-position-offset position)))
+    (cond
+      ((> (length path) 1)
+       (let ((last-index (if (plusp end-offset) end-index (1- end-index))))
+         (cond
+           ((< position-index start-index) position)
+           ((> position-index last-index)
+            (%shift-top-path
+             position (- (- (1+ last-index) start-index replacement-count))))
+           ;; 注解落在被删的顶层块里：块已不存在，注解一起消失。
+           ((> last-index start-index) nil)
+           ((or (plusp start-offset) (plusp end-offset)) nil)
+           (t (%shift-top-path position (- replacement-count 1))))))
+      ((= start-index end-index)
+       (cond
+         ((< position-index start-index) position)
+         ((> position-index start-index)
+          (if (plusp replacement-count)
+              position
+              (make-document-position (1- position-index) position-offset)))
+         ((<= position-offset start-offset) position)
+         ((>= position-offset end-offset)
+          (if (plusp replacement-count)
+              (make-document-position
+               start-index (- position-offset (- end-offset start-offset)))
+              (make-document-position start-index 0)))
+         (t (make-document-position start-index start-offset))))
+      (t
+       (let* ((last-index (if (plusp end-offset) end-index (1- end-index)))
+              (prefix-p (plusp start-offset))
+              (suffix-index (if prefix-p (1+ start-index) start-index)))
+         (cond
+           ((< position-index start-index) position)
+           ((> position-index last-index)
+            (make-document-position
+             (- position-index (- (1+ last-index) start-index replacement-count))
+             position-offset))
+           ((and (= position-index start-index)
+                 prefix-p
+                 (<= position-offset start-offset))
+            position)
+           ((and (= position-index end-index)
+                 (plusp end-offset)
+                 (>= position-offset end-offset))
+            (make-document-position
+             suffix-index (- position-offset end-offset)))
+           (t (make-document-position start-index start-offset))))))))
 
 (defun %canonical-annotation-position (document position)
   "把注解端点折成规范位置：text-run 末尾写成下一个节点的 offset 0。
@@ -168,31 +201,29 @@ position< 比较出错，所以写回前统一折一次。"
        (make-document-position (1+ index) 0))
       (t position))))
 
-(defun %remap-run-annotations (document mapper)
-  "Rebuild DOCUMENT's annotations through MAPPER and canonicalize the endpoints."
+(defun %remap-run-annotations (document start-mapper end-mapper)
+  "Rebuild DOCUMENT's annotations with START-MAPPER / END-MAPPER and canonicalize.
+
+这条是**唯一**的注解重映射规则：普通 run 内插入/删除与块替换
+（`DOCUMENT-SWAP-NODE :REMAP-ANNOTATIONS`）都走这里；offset 算术只存在于
+position 映射函数（`%RUN-INSERT-ENDPOINT` / `%RUN-DELETE-ENDPOINT` /
+`MAKE-BLOCK-EDIT-ANNOTATION-MAPPER`）里，不再有第二份 annotation -> annotation
+平移。"
   (map-document-annotations
    document
    (lambda (annotation)
-     (let ((mapped (funcall mapper annotation)))
-       (when mapped
-         (let ((start (%canonical-annotation-position document (annotation-start mapped)))
-               (end (%canonical-annotation-position document (annotation-end mapped))))
-           (when (position< start end)
-             (make-annotation start end (annotation-attributes mapped)))))))))
-
-(defun document-remap-annotations (document mapper)
-  "把 DOCUMENT 的全部注解**端点**过一遍 MAPPER（position -> position）。
-
-与 `%REMAP-RUN-ANNOTATIONS` 的区别：那个收的是 annotation -> annotation，这个只
-管端点，给块替换的 offset 平移用。
-"
-  (map-document-annotations
-   document
-   (lambda (annotation)
-     (let ((start (funcall mapper (annotation-start annotation)))
-           (end (funcall mapper (annotation-end annotation))))
+     (let ((start (%canonical-annotation-position
+                   document (funcall start-mapper (annotation-start annotation))))
+           (end (%canonical-annotation-position
+                 document (funcall end-mapper (annotation-end annotation)))))
        (when (position< start end)
          (make-annotation start end (annotation-attributes annotation)))))))
+
+(defun document-remap-annotations (document mapper)
+  "把 DOCUMENT 的全部注解端点过一遍 MAPPER（position -> position）。
+
+块替换用同一条规则（两端用同一个 MAPPER）；返回值仍是 DOCUMENT。"
+  (%remap-run-annotations document mapper mapper))
 
 (defun %run-merge-insert-p (node nodes)
   "NODE 与 NODES 都是无属性纯文字时可以原地合并成一个 run。
@@ -233,15 +264,6 @@ prefix + NODES + suffix 拆开，保留对象/属性的语义（O1，2026-12-04�
                                (+ position-offset inserted-length)))
       (t position))))
 
-(defun %run-merge-insert-annotation (annotation index offset inserted-length)
-  "ANNOTATION 在 run 内原地并入文字之后的版本；完全被挤掉时 NIL。"
-  (let ((start (%run-merge-insert-endpoint index offset inserted-length
-                                           (annotation-start annotation) t))
-        (end (%run-merge-insert-endpoint index offset inserted-length
-                                         (annotation-end annotation) nil)))
-    (when (position< start end)
-      (make-annotation start end (annotation-attributes annotation)))))
-
 (defun %simple-insert-in-run (document index offset nodes)
   "Insert NODES inside the text run at INDEX (0 < OFFSET < run length).
 
@@ -267,9 +289,12 @@ answer is the position after the inserted text."
             (%simple-splice-at document index (1+ index) (vector merged))
             (%remap-run-annotations
              document
-             (lambda (annotation)
-               (%run-merge-insert-annotation
-                annotation index offset inserted-length)))
+             (lambda (position)
+               (%run-merge-insert-endpoint index offset inserted-length
+                                           position t))
+             (lambda (position)
+               (%run-merge-insert-endpoint index offset inserted-length
+                                           position nil)))
             (document-note-edit
              document
              (make-document-edit :kind :replace
@@ -286,8 +311,10 @@ answer is the position after the inserted text."
             (%simple-splice-at document index (1+ index) replacement)
             (%remap-run-annotations
              document
-             (lambda (annotation)
-               (%run-insert-annotation annotation index offset count)))
+             (lambda (position)
+               (%run-insert-endpoint index offset count position t))
+             (lambda (position)
+               (%run-insert-endpoint index offset count position nil)))
             (document-note-edit
              document
              (make-document-edit :kind :replace
@@ -317,9 +344,12 @@ nothing is left); the edit is one replace so undo restores the single node."
       (%simple-splice-at document index (1+ index) replacement)
       (%remap-run-annotations
        document
-       (lambda (annotation)
-         (%run-delete-annotation annotation index start-offset
-                                 index end-offset (length replacement))))
+       (lambda (position)
+         (%run-delete-endpoint index start-offset index end-offset
+                               (length replacement) position))
+       (lambda (position)
+         (%run-delete-endpoint index start-offset index end-offset
+                               (length replacement) position)))
       (document-note-edit
        document
        (make-document-edit :kind :replace
@@ -352,9 +382,12 @@ between is removed.  One replace edit, so undo puts all of it back at once."
                          (coerce replacement 'vector))
       (%remap-run-annotations
        document
-       (lambda (annotation)
-         (%run-delete-annotation annotation start-index start-offset
-                                 end-index end-offset (length replacement))))
+       (lambda (position)
+         (%run-delete-endpoint start-index start-offset end-index end-offset
+                               (length replacement) position))
+       (lambda (position)
+         (%run-delete-endpoint start-index start-offset end-index end-offset
+                               (length replacement) position)))
       (document-note-edit
        document
        (make-document-edit :kind :replace

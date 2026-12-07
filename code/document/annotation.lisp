@@ -30,6 +30,68 @@
             (annotation-end annotation)
             (annotation-attributes annotation))))
 
+;;; ---------------------------------------------------------------------------
+;;; 块内文字编辑的注解映射（DP1.2：规则只有这一份）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 会话层重建块（clone 祖先链 + DOCUMENT-SWAP-NODE）时，块里被改的 run 前后偏移
+;;; 会变；它需要一条「旧位置 → 新位置」的映射交给 DOCUMENT-REMAP-ANNOTATIONS。
+;;; 规则放在 document：新 run 布局是 (子节点下标 . 长度) 的表，其他兄弟按节点数
+;;; 差值平移；嵌套路径只看它所在的父容器，路径其余段原样保留。
+
+(defun %path-replace-index (path index value)
+  (let ((copy (copy-seq path)))
+    (setf (aref copy index) value)
+    copy))
+
+(defun make-block-edit-annotation-mapper (path start end old-length new-runs)
+  "为块内一次文字编辑造 position 映射。
+
+PATH 是被改 run 的完整路径，START/END 是替换区间（旧 run 内偏移），OLD-LENGTH 是
+旧 run 长度，NEW-RUNS 是新布局的（子节点下标 . 文字长度）表。只映射这个 run 及其
+后面的兄弟节点；其他位置原样。"
+  (let* ((parent-length (1- (length path)))
+         (run-index (aref path parent-length))
+         (new-total (reduce #'+ new-runs :key #'cdr :initial-value 0))
+         (delta (- (length new-runs) 1)))
+    (labels ((locate (offset)
+               (let ((remaining (max 0 (min new-total offset))))
+                 (loop for (index . length) in new-runs
+                       if (< remaining length)
+                         return (values index remaining)
+                       else do (decf remaining length)
+                       finally (let ((last (car (last new-runs))))
+                                 (return (values (car last) (cdr last))))))))
+      (lambda (position)
+        (let* ((position-path (document-position-path position))
+               (offset (document-position-offset position)))
+          (if (or (< (length position-path) (1+ parent-length))
+                  (not (equalp (subseq position-path 0 parent-length)
+                               (subseq path 0 parent-length))))
+              position
+              (let ((child (aref position-path parent-length)))
+                (cond
+                  ((> child run-index)
+                   (make-document-position-path
+                    (%path-replace-index position-path parent-length
+                                          (+ child delta))
+                    offset))
+                  ((= child run-index)
+                   (let ((mapped (cond
+                                   ((<= offset start) offset)
+                                   ((>= offset end)
+                                    (+ offset (- new-total old-length)))
+                                   (t (reduce #'+ new-runs
+                                              :key (lambda (pair)
+                                                     (if (< (car pair) run-index)
+                                                         (cdr pair) 0))
+                                              :initial-value 0)))))
+                     (multiple-value-bind (new-child new-offset) (locate mapped)
+                       (make-document-position-path
+                        (%path-replace-index position-path parent-length new-child)
+                        new-offset))))
+                  (t position)))))))))
+
 (defun annotation-empty-p (annotation)
   "True when ANNOTATION covers no content."
   (not (position< (annotation-start annotation) (annotation-end annotation))))

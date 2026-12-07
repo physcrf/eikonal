@@ -32,6 +32,8 @@
                 #:document-fragment-nodes
                 #:fragment-concatenate
                 #:document-annotations
+                #:document-remap-annotations
+                #:make-block-edit-annotation-mapper
                 #:annotation-attributes
                 #:annotation-start
                 #:annotation-end

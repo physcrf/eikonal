@@ -69,16 +69,50 @@
               1)
            (format nil "~s" (eikonal.document:document-position-path
                              (eikonal.document:annotation-start newest)))))
-  (let ((before-text (text-of document))
-        (before-annotations (length (eikonal.document:document-annotations document))))
+  (let ((before-annotations (length (eikonal.document:document-annotations document))))
     (eikonal.base:session-undo session)
     (check "一次撤销同时撤掉粘贴的正文与注解"
            (and (equal "hello world" (text-of document))
                 (= 1 (length (eikonal.document:document-annotations document))))
            (format nil "text=~s annotations=~d -> ~d"
                    (text-of document) before-annotations
-                   (length (eikonal.document:document-annotations document))))
-    (declare (ignore before-text))))
+                   (length (eikonal.document:document-annotations document))))))
 
-(report-probe "DP1.1 嵌套写路径")
+;;; --- 3. 块内注解随编辑平移，undo/redo 回到/再前移 ---------------------------
+
+(let* ((document (eikonal.base:make-tree-document
+                  :nodes (list (eikonal.document:make-block
+                                :paragraph
+                                (list (eikonal.document:make-text-run "abcd"))))))
+       (session (eikonal.base:make-document-session document :backend :tree))
+       (annotation (eikonal.document:make-annotation
+                    (pos #(0 0) 1) (pos #(0 0) 3) '(:text-style :strong)))
+       (caret (pos #(0 0) 2)))
+  (eikonal.document:document-add-annotation document annotation)
+  (eikonal.base:session-edit
+   session :insert-text
+   :range (eikonal.document:make-document-range caret caret)
+   :nodes "XY")
+  (flet ((endpoints ()
+           (let ((annotation (first (eikonal.document:document-annotations document))))
+             (list (eikonal.document:document-position-offset
+                    (eikonal.document:annotation-start annotation))
+                   (eikonal.document:document-position-offset
+                    (eikonal.document:annotation-end annotation))))))
+    (check "块内插入后正文与注解端点一起平移"
+           (and (equal "abXYcd" (text-of document))
+                (equal '(1 5) (endpoints)))
+           (format nil "text=~s ann=~s" (text-of document) (endpoints)))
+    (eikonal.base:session-undo session)
+    (check "undo 回到原正文与原注解端点"
+           (and (equal "abcd" (text-of document))
+                (equal '(1 3) (endpoints)))
+           (format nil "text=~s ann=~s" (text-of document) (endpoints)))
+    (eikonal.base:session-redo session)
+    (check "redo 再前移"
+           (and (equal "abXYcd" (text-of document))
+                (equal '(1 5) (endpoints)))
+           (format nil "text=~s ann=~s" (text-of document) (endpoints)))))
+
+(report-probe "DP1.1/DP1.2 嵌套写路径")
 (uiop:quit (if (zerop *failures*) 0 1))

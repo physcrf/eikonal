@@ -1,7 +1,7 @@
 # DP1 · document 写路径：嵌套注解与跨块 fragment（design）
 
-> 状态：**in-progress**（2026-12-08：DP1.0 复核 + DP1.1 已落地；
-> DP1.2/DP1.4 待开窗，DP1.3 不开）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**in-progress**（2026-12-08：DP1.0 复核 + DP1.1 + DP1.2 已落地；
+> 只剩 DP1.4 收口，DP1.3 不开）。来源：2026-12-07 的 Lisp 视角复审
 > （document 的写/注解路径只在根层成立）。
 > **与 D3 的关系（先读）**：D3（2026-12-03）已经决定 document 原语只支持根路径，
 > 块内编辑留在会话层（[D-editor-correctness.md](D-editor-correctness.md) §9）。本任务
@@ -235,6 +235,30 @@ D3 把边界定成：路径可以指到块内（`DOCUMENT-NODE-AT-PATH` 会话�
 `check-page-*` 27/16/15/9、`check-backspace-range` 17/0、
 `check-block-boundary-edit` 12/0、`make smoke` 5/0、eikonal.eikon 全部通过。
 `dev/probes/dp1-baseline.lisp` 现在对前两项都打印「接受」（DP1.0 时是「拒绝」）。
+
+### DP1.2 注解重映射收口（2026-12-08，完成）
+
+- **规则搬进 document**：`%tree-block-annotation-mapper`（base 的四参数块内映射）
+  改成 `eikonal.document:make-block-edit-annotation-mapper`（`annotation.lisp`），
+  base 的 `%tree-block-annotation-mapper` 与 `%path-replace-index` 删除；base 只算
+  「哪个块、哪个 run、新布局」，调用 document 的工厂。
+- **一条重映射规则**：`%remap-run-annotations` 改成收 **start/end 两个 position
+  mapper**，内部统一走 `map-document-annotations` + 端点规范化；
+  `document-remap-annotations` 变成同一函数的特例（两端同 mapper）。删掉
+  `%run-insert-annotation` / `%run-delete-annotation` /
+  `%run-merge-insert-annotation` 三个 annotation→annotation 包装，offset 算术只剩
+  在位置函数里（`%run-insert-endpoint` / `%run-delete-endpoint` /
+  `%run-merge-insert-endpoint`）。
+- **嵌套安全**：三个端点函数对路径 > 1 的位置只平移**顶层**分量（或整块被删时
+  NIL），路径其余段原样；根级分支的语义不变。
+- 测试：`code/document/test/protocol.lisp` 新增
+  `nested-annotation-remap-after-root-edit`（根级插入/删除让块内注解随块平移）与
+  `block-edit-annotation-mapper-shifts-within-run`（块内 run 插入/删除的端点映射）；
+  `dev/probes/dp1-nested-write.lisp` 增加 session 级回归：块内打字后注解端点
+  1..3→1..5，undo 回到 1..3，redo 再回 1..5。
+- 证据：document 测试 **69/69**；`make test` 382/0；`check-backspace-range` 17/0、
+  `check-block-boundary-edit` 12/0、`check-page-*` 27/16/15、`make smoke` 5/0、
+  eikonal.eikon 全部通过；DP1 探针 **10/10**。
 
 ### 开的切片
 

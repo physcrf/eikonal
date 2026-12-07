@@ -99,6 +99,7 @@
    #:document-replace
    #:document-swap-node
    #:document-remap-annotations
+   #:make-block-edit-annotation-mapper
    #:document-annotations
    #:document-annotations-projection-p
    #:document-add-annotation
