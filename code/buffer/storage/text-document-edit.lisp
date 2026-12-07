@@ -91,7 +91,8 @@
           do (setf (aref new-starts (+ start-line new-line-count index))
                    (+ (aref old-starts (+ suffix-start index)) delta)))
     (setf (%text-document-line-starts document) new-starts
-          (%text-document-line-index-fresh-p document) t)
+          (%text-document-line-index-epoch document)
+          (doc:document-edit-epoch document))
     document))
 
 (defun %replace-line-range (document start-line end-line new-lines)
@@ -328,63 +329,6 @@ MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 
 ;;; ---------------------------------------------------------------------------
 ;;; 让行索引跟着存储失效
 ;;; ---------------------------------------------------------------------------
-
-(defmethod doc:document-insert :before
-    ((document text-document) position nodes)
-  (declare (ignore position nodes))
-  (setf (%text-document-line-index-fresh-p document) nil))
-
-(defmethod doc:document-delete :before
-    ((document text-document) range)
-  (declare (ignore range))
-  (setf (%text-document-line-index-fresh-p document) nil))
-
-(defmethod doc:document-replace :before
-    ((document text-document) range nodes)
-  (declare (ignore range nodes))
-  (setf (%text-document-line-index-fresh-p document) nil))
-
-(defmethod doc:document-insert :after
-    ((document text-document) position nodes)
-  (declare (ignore position nodes))
-  ;; %INSERT-TEXT 已经用 %UPDATE-LINE-STARTS 更新过；它外层的 :AFTER 不能再把
-  ;; 刚更新的索引清掉（2026-11-30 LR12：200k 行每次键入都重建一次 line-starts）。
-  (if (%text-document-line-index-fresh-p document)
-      (setf (%text-document-line-index-fresh-p document) nil)
-      (%invalidate-line-index document)))
-
-(defmethod doc:document-delete :after
-    ((document text-document) range)
-  (declare (ignore range))
-  (if (%text-document-line-index-fresh-p document)
-      (setf (%text-document-line-index-fresh-p document) nil)
-      (%invalidate-line-index document)))
-
-(defmethod doc:document-replace :after
-    ((document text-document) range nodes)
-  (declare (ignore range nodes))
-  (if (%text-document-line-index-fresh-p document)
-      (setf (%text-document-line-index-fresh-p document) nil)
-      (%invalidate-line-index document)))
-
-(defmethod doc:document-swap-node :after
-    ((document text-document) index node &key remap-annotations)
-  (declare (ignore index node remap-annotations))
-  ;; SWAP-NODE bypasses INSERT/DELETE/REPLACE: it splices the node vector
-  ;; directly.  Without this the line index keeps the old line structure
-  ;; (2026-11-30, found while auditing LR12's freshness flag).
-  (%invalidate-line-index document))
-
-(defmethod doc:document-undo :after ((document text-document))
-  (%invalidate-line-index document))
-
-(defmethod doc:document-redo :after ((document text-document))
-  (%invalidate-line-index document))
-
-(defmethod doc:document-transaction-rollback :after
-    ((document text-document) transaction)
-  (declare (ignore transaction))
-  (%invalidate-line-index document))
 
 ;;; 调试输出：行数/节点数（放在最后，避免加载时前向引用）。
 (defmethod print-object ((document text-document) stream)

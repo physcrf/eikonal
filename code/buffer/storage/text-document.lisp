@@ -31,11 +31,13 @@
     :documentation
     "line -> 该行第一个节点的下标；长度 = 行数 + 1，最后一项是节点总数。
 空行也占一项：它的起止是同一个 line-break 下标。")
-   (%line-index-fresh-p
+   (%line-index-epoch
     :initform nil
-    :accessor %text-document-line-index-fresh-p
+    :accessor %text-document-line-index-epoch
     :documentation
-    "T 表示 %LINE-STARTS 已由本次编辑路径更新；外层 :AFTER 看到它就不再失效。"))
+    "The DOCUMENT-EDIT-EPOCH the cached line starts were built from.  A query
+whose epoch differs rebuilds them, so a write path that forgets to invalidate can
+only cost time, never answer stale line numbers (IN1.0)."))
   (:documentation
    "A document whose own node vector is the text storage (DS1 target D)."))
 
@@ -104,18 +106,27 @@ line with the same index as the end)."
     (coerce starts 'vector)))
 
 (defun %line-starts (document)
-  "DOCUMENT 的行索引；没有就建。
+  "DOCUMENT 的行索引，按 DOCUMENT-EDIT-EPOCH 惰性重建。
 
-缓存**不按 REVISION**：编辑路径自己维护它（整行替换后增量更新，其它写路径在
-:after 里置 NIL）。这样一次单行编辑不用重扫 20 万节点；代价是新增写路径必须记得
-失效，见 TEXT-DOCUMENT-EDIT.LISP 里的 :after 方法。"
-  (or (%text-document-line-starts document)
-      (setf (%text-document-line-starts document)
-            (%compute-line-starts document))))
+The edit path may still update the vector incrementally (one line edit on 200k
+lines must not rescan), but that update records the epoch it corresponds to.  A
+query whose epoch differs rebuilds from the nodes, so invalidation is structural:
+no write path has to remember to call an invalidator (IN1.0)."
+  (let ((cached (%text-document-line-starts document))
+        (epoch (doc:document-edit-epoch document)))
+    (if (and cached
+             (%text-document-line-index-epoch document)
+             (= epoch (%text-document-line-index-epoch document)))
+        cached
+        (let ((starts (%compute-line-starts document)))
+          (setf (%text-document-line-starts document) starts
+                (%text-document-line-index-epoch document) epoch)
+          starts))))
 
 (defun %invalidate-line-index (document)
+  "Force a rebuild on the next query (tests and repair paths only)."
   (setf (%text-document-line-starts document) nil
-        (%text-document-line-index-fresh-p document) nil)
+        (%text-document-line-index-epoch document) nil)
   document)
 
 (defun text-document-line-count (document)

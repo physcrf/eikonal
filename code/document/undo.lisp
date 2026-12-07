@@ -196,6 +196,7 @@ old behaviour."
         ;; keep the old inverse-replay behaviour.
         (dolist (edit (document-transaction-edits transaction))
           (apply-edit-backward document edit))))
+  (note-document-edit-epoch document)
   (setf (document-transaction-committed-p transaction) nil)
   document)
 
@@ -216,6 +217,10 @@ old behaviour."
             (progn
               (dolist (edit (document-transaction-edits transaction))
                 (apply-edit-backward document edit))
+              ;; Undo splices nodes through the low-level primitives, which do not
+              ;;; record an edit; epoch-keyed caches (the line index) need to see
+              ;; that the content moved (IN1.0).
+              (note-document-edit-epoch document)
               (setf (document-change-state document)
                     (document-transaction-annotations-before transaction))
               (push transaction (%simple-redo-stack document))
@@ -242,6 +247,7 @@ old behaviour."
             (progn
               (dolist (edit (reverse (document-transaction-edits transaction)))
                 (apply-edit-forward document edit))
+              (note-document-edit-epoch document)
               (setf (document-change-state document)
                     (document-transaction-annotations-after transaction))
               (push transaction (%simple-undo-stack document))
