@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.3 组装 prompt 内容测试（2026-12-07）**：assembled prompt 含
+  `## project-root`；check 12/0。
 - **RH1.4 审批策略文档（2026-12-07）**：harness `docs/approval-policy.md`；
   预设/策略/API/审计对/缺口。真 bwrap 红队待做。
 - **RH1.2 GUI 只依赖 API（2026-12-07）**：.asd 删掉 5 个 tree-row native
