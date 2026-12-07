@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T18:41:45"
- :commit "65588da2"
+ :generated "2026-12-07T18:45:54"
+ :commit "1dff3804"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -54,8 +54,8 @@
 (:PATH "code/api/editor/packages.lisp" :SYSTEM "eikonal.editor.api" :LINES 756 :PURPOSE "EIKONAL.EDITOR.API：PB1 过渡期的 editor/chat API 包。" :PACKAGES ("EIKONAL.EDITOR.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.ESCLADOS.MINIBUFFER" "EIKONAL.PACKAGE" "EIKONAL.PAGE" "EIKONAL.TEXT.EDITING" "EIKONAL.THEME" "EIKONAL.TYPESETTING"))
 (:PATH "code/api/packages.lisp" :SYSTEM "eikonal.api" :LINES 184 :PURPOSE "EIKONAL.API：PB1 收窄后的协议 + 入口（80 个导出）。" :PACKAGES ("EIKONAL.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.PACKAGE" "EIKONAL.THEME"))
 (:PATH "code/api/surface.lisp" :SYSTEM "eikonal.api" :LINES 74 :PURPOSE "eikonal.api 的 PB1 分层：协议 + 入口（80 个导出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/appearance/appearance.lisp" :SYSTEM "eikonal.appearance" :LINES 251 :PURPOSE "TM1.2 地基：设置是协议（app-value 方法组合），不是哈希表。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/appearance/packages.lisp" :SYSTEM "eikonal.appearance" :LINES 32 :PURPOSE NIL :PACKAGES ("EIKONAL.APPEARANCE") :IMPORTS ("EIKONAL.CONDITIONS"))
+(:PATH "code/appearance/appearance.lisp" :SYSTEM "eikonal.appearance" :LINES 261 :PURPOSE "TM1.2 地基：设置是协议（app-value 方法组合），不是哈希表。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/appearance/packages.lisp" :SYSTEM "eikonal.appearance" :LINES 33 :PURPOSE NIL :PACKAGES ("EIKONAL.APPEARANCE") :IMPORTS ("EIKONAL.CONDITIONS"))
 (:PATH "code/base/completion-sources.lisp" :SYSTEM "eikonal.base" :LINES 189 :PURPOSE "把候选写回缓冲区，以及两个不依赖语言模式的源（词/文件路径）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/completion.lisp" :SYSTEM "eikonal.base" :LINES 328 :PURPOSE "2026-11-02 LF1：本文件保留位置/spec、一轮会话、provider 与匹配；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/design-tokens.lisp" :SYSTEM "eikonal.base" :LINES 59 :PURPOSE "T1: one place for spacing/type/measure/radius values." :PACKAGES NIL :IMPORTS NIL)
@@ -172,7 +172,7 @@
 (:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 536 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 533 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/appearance-fonts.lisp" :SYSTEM "eikonal.editor.base" :LINES 22 :PURPOSE "TM1.3：字体族进入外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 53 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 72 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/block-fold.lisp" :SYSTEM "eikonal.editor.base" :LINES 184 :PURPOSE "结构化文本折叠的纯逻辑：view-state 里的折叠状态、隐藏范围、layout 谓词。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/buffer-metadata.lisp" :SYSTEM "eikonal.editor.base" :LINES 12 :PURPOSE "文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的 UTILS:NAME" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/cjk-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 374 :PURPOSE "正文字体：中英文**同一套** —— 系统里的 Noto Sans CJK SC（黑体，和思源黑体" :PACKAGES NIL :IMPORTS NIL)
@@ -200,7 +200,7 @@
 (:PATH "code/gui/clim-esa/base/renderer.lisp" :SYSTEM "eikonal.editor.base" :LINES 181 :PURPOSE "节点渲染注册表：一个 document 节点怎么变成像素。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/typeset-hooks.lisp" :SYSTEM "eikonal.editor.base" :LINES 140 :PURPOSE "GUI 侧的 typeset 绘制钩子。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/ui-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 55 :PURPOSE "UI 字体：状态栏、顶栏、标签、统计行这些「界面文字」的族。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/ui-scale.lisp" :SYSTEM "eikonal.editor.base" :LINES 383 :PURPOSE "字号源头：*ui-scale* / *font-size* / *default-text-style*；窗格的文字样式、高度和" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/ui-scale.lisp" :SYSTEM "eikonal.editor.base" :LINES 397 :PURPOSE "字号源头：*ui-scale* / *font-size* / *default-text-style*；窗格的文字样式、高度和" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/undo-table.lisp" :SYSTEM "eikonal.editor.base" :LINES 99 :PURPOSE "undo-table：撤销/重做的命令与按键。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/with-current-cursor.lisp" :SYSTEM "eikonal.editor.base" :LINES 53 :PURPOSE "取当前 view / 光标 / 缓冲区的便捷函数，以及供命令用的 with-current-cursor 宏。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/word-boundary.lisp" :SYSTEM "eikonal.editor.base" :LINES 327 :PURPOSE "词边界：一个协议 + 一个默认 provider（WB1）。" :PACKAGES NIL :IMPORTS NIL)

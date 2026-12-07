@@ -43,6 +43,19 @@
            '(:chat-font-family "Probe Chat" :ui-font-family "Probe UI")
          (and (string= "Probe Chat" (eikonal.editor.base::ui-chat-font-family))
               (string= "Probe UI" (eikonal.editor.base::ui-ui-font-family)))))
+(let ((body-before eikonal.editor.base::*font-size*)
+      (ui-before eikonal.editor.base::*ui-font-size*))
+  (check "with-appearance 覆盖正文字号"
+         (eikonal.appearance:with-appearance '(:body-font-size 21)
+           (= 21 eikonal.editor.base::*font-size*)))
+  (check "with-appearance 退出恢复正文字号"
+         (= body-before eikonal.editor.base::*font-size*))
+  (check "with-appearance 覆盖界面字号"
+         (eikonal.appearance:with-appearance '(:ui-font-size 15)
+           (= 15 eikonal.editor.base::*ui-font-size*)))
+  (check "with-appearance 退出恢复界面字号"
+         (= ui-before eikonal.editor.base::*ui-font-size*)))
+
 (check "五个试点设置都注册了"
        (every (lambda (name) (eikonal.appearance:find-setting name))
               '(:bottom-bar-height :ai-line-height :panel-separator-width
@@ -57,7 +70,8 @@
   (eikonal.theme:custom-theme-set-settings
    theme-name '(:body-padding 77) '(:ai-line-height 88) '(:line-leading 1.9)
               '(:bottom-bar-height 66)
-              '(:body-font-family "Probe Mono"))
+              '(:body-font-family "Probe Mono")
+              '(:body-font-size 23) '(:ui-font-size 16))
   (eikonal.theme:enable-theme theme-name)
   (check "启用主题后正文留白生效"
          (= 77 (eikonal.editor.base::ui-body-padding)))
@@ -69,6 +83,10 @@
          (= 66 (eikonal.editor.base::ui-bottom-bar-height)))
   (check "启用主题后正文字体族生效"
          (string= "Probe Mono" (eikonal.editor.base::ui-body-font-family)))
+  (check "启用主题后正文字号生效"
+         (= 23 eikonal.editor.base::*font-size*))
+  (check "启用主题后界面字号生效"
+         (= 16 eikonal.editor.base::*ui-font-size*))
   (eikonal.theme:disable-theme theme-name)
   (check "停用主题后正文留白恢复"
          (= before (eikonal.editor.base::ui-body-padding)))

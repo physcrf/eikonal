@@ -48,6 +48,9 @@
 (defvar *appearance-read-environment* (find-package "CL-USER")
   "(:eval form) 的读环境；主题可绑定更窄的包。")
 
+(defvar *appearance-apply-hook* nil
+  "APPLY-APPEARANCE 结束后的回调（编辑器用它重装字体/字号）；无 GUI 时为 NIL。")
+
 (defvar *appearance-problems* '()
   "最近一次 APPLY-APPEARANCE 收集到的问题条件（不中断第一个错误）。")
 
@@ -104,9 +107,11 @@ NAME 是关键字；DEFAULT 是代码缺省值；TYPE 用于校验；SCOPE 说�
      (setf (gethash ,name *settings*)
            (%make-setting :name ,name :default ,default :type ',type
                           :scope ,scope :doc ,doc))
+     ;; 缺省值在注册时求值一次，存进 SETTING；默认方法读注册表，避免
+     ;; DEFSETTING 的初始化形式引用会变的全局（如 *FONT-SIZE*）。
      (defmethod app-value :default ((setting (eql ,name)) context &key phase)
        (declare (ignore context phase))
-       ,default)
+       (setting-default (find-setting ,name)))
      ',name))
 
 ;;; ---------------------------------------------------------------------------
@@ -200,6 +205,8 @@ PHASE 是 :layout / :draw / :apply。由 APPEARANCE 方法组合合并各作用�
               (push (cons name (setting-default meta)) snapshot))))))
     (setf *appearance-problems* (nreverse problems)
           *appearance-snapshot* (nreverse snapshot))
+    (when *appearance-apply-hook*
+      (funcall *appearance-apply-hook*))
     *appearance-snapshot*))
 
 (defun appearance-snapshot ()
@@ -221,10 +228,13 @@ PHASE 是 :layout / :draw / :apply。由 APPEARANCE 方法组合合并各作用�
 
 (defmacro with-appearance (overrides &body body)
   "在 OVERRIDES（plist）下运行 BODY；退出时恢复原覆盖并重算快照。"
-  `(let ((*appearance-overrides* (append ,overrides *appearance-overrides*)))
+  `(let* ((old *appearance-overrides*)
+          (*appearance-overrides* (append ,overrides old)))
      (apply-appearance)
      (unwind-protect
           (progn ,@body)
+       ;; 先恢复覆盖再重算；否则 CLEANUP 里看到的还是本次 OVERRIDES。
+       (setf *appearance-overrides* old)
        (apply-appearance))))
 
 ;;; ---------------------------------------------------------------------------

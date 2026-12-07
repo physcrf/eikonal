@@ -20,6 +20,14 @@
     (round (* 22 *ui-scale*))
   :type (integer 0 200) :scope :layout :doc "正文左右留白")
 
+(eikonal.appearance:defsetting :body-font-size
+    +base-font-size+
+  :type (integer 8 200) :scope :layout :doc "正文字号")
+
+(eikonal.appearance:defsetting :ui-font-size
+    *ui-font-size*
+  :type (integer 8 200) :scope :layout :doc "界面字号")
+
 (eikonal.appearance:defsetting :line-leading
     0.32
   :type (real 0.0 2.0) :scope :layout :doc "正文行距比例")
@@ -36,6 +44,12 @@
 (defun ui-body-padding ()
   (eikonal.appearance:app-value-resolved :body-padding nil :phase :layout))
 
+(defun ui-body-font-size ()
+  (eikonal.appearance:app-value-resolved :body-font-size nil :phase :layout))
+
+(defun ui-ui-font-size ()
+  (eikonal.appearance:app-value-resolved :ui-font-size nil :phase :layout))
+
 (defun ui-line-leading ()
   (eikonal.appearance:app-value-resolved :line-leading nil :phase :layout))
 
@@ -45,9 +59,14 @@
   (when (fboundp 'install-body-font) (install-body-font))
   (when (fboundp 'install-chat-font) (install-chat-font))
   (when (fboundp 'install-ui-font) (install-ui-font))
-  (when (fboundp 'install-font-profiles) (install-font-profiles)))
+  (when (fboundp 'install-font-profiles) (install-font-profiles))
+  (when (fboundp 'apply-body-font-size)
+    (unless (= *font-size* (ui-body-font-size))
+      (apply-body-font-size (ui-body-font-size))))
+  (when (fboundp 'set-ui-font-size)
+    (unless (= *ui-font-size* (ui-ui-font-size))
+      (set-ui-font-size (ui-ui-font-size)))))
 
 (setf eikonal.theme:*theme-setting-hook*
-      (lambda (plist)
-        (eikonal.appearance:set-theme-appearance plist)
-        (refresh-font-appearance)))
+      #'eikonal.appearance:set-theme-appearance)
+(setf eikonal.appearance:*appearance-apply-hook* #'refresh-font-appearance)

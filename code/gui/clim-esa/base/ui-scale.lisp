@@ -296,11 +296,8 @@ face 都找不到时聊天框跟着正文走。"
       (install-font-profiles))
     count))
 
-(defun set-initial-font-size (size)
-  "在用户初始化文件里设基础正文字号；SIZE 必须是 8–200 的整数。
-
-配置里写 `(eikonal.editor.base:set-initial-font-size 20)`，之后创建的
-document surface 和 C-0 都用这个字号。返回 SIZE。"
+(defun apply-body-font-size (size)
+  "只把正文基准字号/默认 text style 设为 SIZE；不写设置层。返回 SIZE。"
   (check-type size (integer 8 200))
   (let ((family (eikonal.clim:text-style-family *default-text-style*)))
     (setf +base-font-size+ size
@@ -312,6 +309,23 @@ document surface 和 C-0 都用这个字号。返回 SIZE。"
           (eikonal.clim:merge-text-styles
            (eikonal.clim:make-text-style nil nil size)
            *chat-text-style*)))
+  size)
+
+(defun set-initial-font-size (size)
+  "在用户初始化文件里设基础正文字号；SIZE 必须是 8–200 的整数。
+
+配置里写 `(eikonal.editor.base:set-initial-font-size 20)`，之后创建的
+document surface 和 C-0 都用这个字号。返回 SIZE。"
+  (eikonal.appearance:set-setting :body-font-size size)
+  (eikonal.appearance:apply-appearance)
+  (apply-body-font-size size))
+
+(defun set-ui-font-size (size)
+  "把界面字号（状态栏/顶栏/标签）设为 SIZE；不写设置层。返回 SIZE。"
+  (check-type size (integer 8 200))
+  (setf *ui-font-size* size
+        *ui-text-style* (eikonal.clim:make-text-style :ui :roman size)
+        *ui-bold-text-style* (eikonal.clim:make-text-style :ui :bold size))
   size)
 
 (defun apply-font-profile-from-environment ()

@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **两字号进入外观设置（2026-12-07，TM1.3 部分）**：`:body-font-size` /
+  `:ui-font-size` 接入 `apply-body-font-size` / `set-ui-font-size`；
+  `*appearance-apply-hook*` 让 `with-appearance` 与主题启停都重算字号。修
+  `with-appearance` 退出时重算仍在旧覆盖里的 bug，以及 `defsetting` 默认方法被
+  可变的全局初始化形式带跑的 bug（默认值注册时捕获）。`check-appearance-ui`
+  27/0、`make font-scopes` 19/0、`make test` 382/0、`make smoke` SMOKE-OK。
 - **字体三族进入外观设置（2026-12-07，TM1.3 部分）**：`:body-font-family` /
   `:chat-font-family` / `:ui-font-family` 注册进 appearance，`install-*-font`
   与 setter 改读协议；主题 settings 变化时重装 face。`check-appearance-ui`

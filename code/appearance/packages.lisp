@@ -25,6 +25,7 @@
    #:*appearance-overrides*
    #:*appearance-read-environment*
    #:*appearance-problems*
+   #:*appearance-apply-hook*
    #:appearance-value-invalid
    #:appearance-value-invalid-setting
    #:appearance-value-invalid-value

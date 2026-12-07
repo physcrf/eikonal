@@ -249,7 +249,16 @@ TM1.2 地基（2026-12-07，已提交）：
   hook 里重装 face（`refresh-font-appearance`）。
 - 验证：`check-appearance-ui` 21/0（字体族覆盖 + 主题启用/停用恢复）；
   `make font-scopes` 19/0（既有验收）；`make test` 382/0；`make smoke` SMOKE-OK。
-- 未做：两个字号（正文/界面）与标题比例；`C-+` 仍按窗格改字号。
+- 两字号（同日，已提交）：`:body-font-size` / `:ui-font-size` 接入
+  `apply-body-font-size` / `set-ui-font-size`；`apply-appearance` 新增
+  `*appearance-apply-hook*`，`with-appearance` 与主题启停都会重算字号。修了
+  `with-appearance` 退出时清理仍在旧覆盖里重算的 bug，以及 `defsetting` 默认
+  方法每次调用才求值初始化形式、会被全局 `*font-size*` 带跑的 bug（默认值改为
+  注册时捕获，默认方法读注册表）。
+- `check-appearance-ui` 扩到 **27/0**：正文字号/界面字号在 `with-appearance` 与
+  主题启用/停用下生效/恢复；`make font-scopes` 19/0、`make test` 382/0、
+  `make smoke` SMOKE-OK。
+- 未做：标题比例；`C-+` 仍按窗格改字号。
 
 ## 6. 约束与风险
 
