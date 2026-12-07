@@ -2,8 +2,8 @@
 
 > 状态：**in-progress**（2026-12-08：GP1.0 盘点完成——218 文件、11 条跨模块边、
 > 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 三批：
-> platform 包已建，eval-log / eval-backtrace / eval-results 已迁入
-> （in-package 213→210））。来源：日终评审的架构结论——
+> platform 包已建，eval-log / eval-backtrace / eval-results / eval-socket-server
+> 已迁入（in-package 213→209））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -120,6 +120,15 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   debug-report / command-outcome）改为显式包名；替换用**词边界**正则，避免
   `*eval-result-*` 长名被误伤。
 - `in-package #:eikonal.editor.base` **211 → 210**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第四批（2026-12-08）
+
+- `eval-socket-server.lisp` 迁入 platform（socket 的监听/接受/单连接生命周期）。
+- 它的状态与助手仍在 base 的 `eval-socket.lisp`：platform 导入 11 个符号，base
+  为迁移暂时导出它们；`gui-commands` 通过
+  `eikonal.editor.platform:maybe-start-eval-socket` / `stop-eval-socket` 启停。
+- `in-package #:eikonal.editor.base` **210 → 209**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
