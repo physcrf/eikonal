@@ -318,8 +318,9 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
 - `COMPATIBILITY.md` 收成一张当前表（pin 指向 deps），历史组合指向 archive。
 - 跑过：`dev/fresh-checkout.sh` 冷构建 **33s，退出 0**，日志显示
   `eikonal.clim: 3d078ee` / `eikonal.harness: 60b56e1`；
-  `check-compatibility.py` 三仓 `PIN-OK`；`make systems` 34 系统；
-  `make test` 382/0；BUILD-OK。
+  `check-compatibility.py` 的 clim/harness 是 `PIN-OK`，eikonal 的 pin 是本批
+  之前的 `f5a306d8`（提交本批后 +1，发布 tag 时把 pin 指到 tag 即可清零）；
+  `make systems` 34 系统；`make test` 382/0；BUILD-OK。
 - 未做：annotated tag `v1.0.0`、`documentation/releases/1.0.0.md`、`make manifest`
   重生成（等 V2 有结论、作者决定发布点后再切）；tag 前 pin 里的 eikonal commit
   仍是本批之前的 `f5a306d8`（self-referential，发布时更新）。
