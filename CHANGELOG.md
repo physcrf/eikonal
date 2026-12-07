@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **页面导言 `(preamble …)` 读端（2026-12-07，PF1.1）**：首个顶层形式为
+  `(preamble :version 1 :requires ("…"))` 的新页面能读：先建空 requires 的命名空间
+  读导言，校验版本/requires，再把 provider 操作符 import 进同一个包，按类别读
+  definitions / document / pagedata（document 恰好一个，其余至多一个）。导言的
+  `:style`/`:title`/未知键进 `document-fields`，`:read-only` 生效。写端仍是旧
+  `;;;` 头（PF1.4 切），旧头读路径 PF1.5 前暂时保留，所以现有页面不打不开。
+  `check-page-preamble` 12/0；`make test` 382/0；eikonal.eikon 的
+  `check-eikon-format` 47/0。
 - **页面命名空间 = 操作符白名单 + 数据表自求值（2026-12-07，PF1.0）**：
   `eval-page-form` 对「CAR 不是非关键字符号」的表按数据解释，`(:level 1)`、
   `("eikonal.image")` 不再被当成函数调用；`:attributes (:level 1)` 的页面因此能载入

@@ -178,8 +178,10 @@ for functions that are defined elsewhere (core constructors such as
 (defun page-form-source (form)
   "FORM 的可读源码文本；占位对象的 SOURCE 与写盘保真都用它。
 
-`*PACKAGE*` 绑在 CL-USER 上，所以符号带真实包名；`*PRINT-CIRCLE*` 保住共享结构。"
-  (let ((*package* (find-package '#:cl-user))
+`*PACKAGE*` 用**当前读取/求值包**：页面命名空间里，页面自己的短名（`foo`、
+`math-formula`）按用户写的样子打印；不在该包里的符号才带真实包名。
+`*PRINT-CIRCLE*` 保住共享结构。"
+  (let ((*package* (or *package* (find-package '#:cl-user)))
         ;; 同 EIKONAL.EIKON 的写端：readably 会把 base-string 印成 #A(...)。
         (*print-readably* nil)
         (*print-circle* t)

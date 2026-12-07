@@ -17,7 +17,11 @@ mode / capabilities / view。
 ## 1. 页面格式（v1，EF1）
 
 `.eikon` 是**页面**，不是任意可执行文件：只有登记过的页面操作符会运行。文件以页头
-开始，页头声明版本与 provider：
+开始，页头声明版本与 provider。
+
+> **PF1.1 过渡**：读端也接受新格式的第一个形式
+> `(preamble :version 1 :requires ("…"))`（后面跟 `(document …)`，definitions /
+> pagedata 可省）；写端仍产下面的 `;;;` 页头，PF1.4 切换。旧 `;;;` 读路径 PF1.5 删。
 
 ```lisp
 ;;; eikonal-version: 1

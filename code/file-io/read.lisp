@@ -51,37 +51,140 @@ FILE-POSITION 重试（EF1 §6）。"
                  any-p t
                  position end)))))))
 
-(defun load-document-from-stream (stream)
-  "从 STREAM 载入一个 v1 `.eikon` 页面，返回 DOCUMENT。
+;;; ---------------------------------------------------------------------------
+;;; PF1.1: 第一个形式是 (preamble …)
+;;; ---------------------------------------------------------------------------
 
-1. 读页头（版本必须 1；`eikonal-requires` 必填）；
-2. 真 reader 逐形式读，缺包按需建空壳、读完删；
-3. 每个形式走 `EVAL-PAGE-FORM` 白名单解释；
-4. 最后一个值必须是 DOCUMENT；顶层占位会包成一页只读 document。
+(defun %page-leading-token (string)
+  "STRING 里第一个非空白字符与它的位置；UTF-8 BOM 跳过。"
+  (let ((start 0))
+    (when (and (plusp (length string)) (char= (char string 0) #\uFEFF))
+      (incf start))
+    (loop while (and (< start (length string))
+                     (member (char string start)
+                             '(#\Space #\Tab #\Newline #\Return)
+                             :test #'eql))
+          do (incf start))
+    (values (and (< start (length string)) (char string start)) start)))
 
-页面里出现占位（缺 provider / 未登记操作符 / 运行时失败）时页面仍打开，但默认
-只读（EF1 §3.4）；`*PAGE-STRICT*` 时占位直接变错误。"
-  (let* ((content (%stream-to-string stream))
-         (header (eikonal.page:read-page-header-from-string content)))
+(defun %legacy-header-p (content)
+  "CONTENT 是不是旧的 `;;;` 注释头页面（PF1.5 前暂时还认）。"
+  (let ((head (subseq content 0 (min (length content) 4096))))
+    (and (search "eikonal-" head)
+         (let ((start 0))
+           (loop while (< start (length head))
+                 for newline = (position #\Newline head :start start)
+                 for end = (or newline (length head))
+                 for line = (subseq head start end)
+                 do (cond
+                      ((zerop (length line))
+                       (return nil))
+                      ((char= (char line 0) #\;)
+                       (when (or (search "eikonal-version" line)
+                                 (search "eikonal-autosave" line))
+                         (return t))
+                       (setf start (if newline (1+ newline) end)))
+                      (t (return nil))))))))
+
+(defun %read-page-sections (string position package requires)
+  "从 POSITION 读正文的段形式，按文件顺序返回列表；校验段名与重复。"
+  (let ((sections '())
+        (seen '()))
+    (loop
+      (multiple-value-bind (form end eof-p)
+          (eikonal.placeholder:read-form-with-placeholders
+           string position requires :package package)
+        (when eof-p
+          (return (nreverse sections)))
+        (setf position end)
+        (unless (and (consp form)
+                     (eikonal.page::page-section-p (first form)))
+          (error 'eikonal.page:page-form-error :form form))
+        (when (member (first form) seen :test #'eq)
+          (error 'eikonal.page:page-form-error :form form))
+        (push (first form) seen)
+        (push form sections)))))
+
+(defun %page-metadata (page preamble)
+  "把导言里的字段/只读标志装进 PAGE。"
+  (setf (eikonal.page:document-fields page)
+        (eikonal.page:page-preamble-fields preamble)
+        (eikonal.page:document-use page) nil)
+  (when (eikonal.page:page-preamble-read-only-p preamble)
+    (setf (eikonal.page:document-read-only-p page) t))
+  page)
+
+(defun %page-from-sections (preamble sections)
+  "PF1.1 只求 document 段；definitions/pagedata 先读进来、留给 PF1.2/1.3。"
+  (let* ((document-symbol (find-symbol "DOCUMENT" "EIKONAL.PAGE"))
+         (document-form (find document-symbol sections :key #'first)))
+    (unless document-form
+      (error 'eikonal.page:page-form-error
+             :form (list 'document)))
+    (let ((value (eikonal.page:eval-page-form document-form)))
+      (cond
+        ((typep value 'eikonal.page:document)
+         (when (or (eikonal.page:page-preamble-read-only-p preamble)
+                   (%elements-contain-placeholders-p
+                    (eikonal.page:document-elements value)))
+           (setf (eikonal.page:document-read-only-p value) t))
+         (%page-metadata value preamble))
+        ((typep value 'eikonal.document:placeholder-object)
+         (setf (eikonal.document:placeholder-object-display value) :block)
+         (let ((page (eikonal.page:document value)))
+           (setf (eikonal.page:document-read-only-p page) t)
+           (%page-metadata page preamble)))
+        (t
+         (error "这个页面跑完给出的是 ~s，不是一个页面。" value))))))
+
+(defun %load-page-with-preamble (content)
+  "新格式：先读 `(preamble …)`，再按 requires 建命名空间，最后读四段。"
+  (multiple-value-bind (character start) (%page-leading-token content)
+    (declare (ignore character))
+    (eikonal.placeholder:call-with-placeholder-packages
+     (lambda ()
+       (let ((package (eikonal.page:make-page-namespace '())))
+         (multiple-value-bind (form end eof-p)
+             (eikonal.placeholder:read-form-with-placeholders
+              content start nil :package package)
+           (when eof-p
+             (error 'eikonal.page:page-preamble-missing :form "文件是空的"))
+           (let ((preamble (eikonal.page:read-page-preamble form)))
+             (eikonal.page:import-page-namespace-providers
+              package (eikonal.page:page-preamble-requires preamble))
+             (let ((eikonal.page:*page-requires*
+                     (eikonal.page:page-preamble-requires preamble)))
+               (%page-from-sections
+                preamble
+                (%read-page-sections content end package
+                                     eikonal.page:*page-requires*))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 旧 `;;;` 头（PF1.5 删）
+;;; ---------------------------------------------------------------------------
+
+(defun %load-legacy-page (content)
+  "旧格式：三行 `;;;` 头 + 恰好一个形式；PF1.1 起只是过渡读路径。"
+  (let* ((header (eikonal.page:read-page-header-from-string content)))
     (multiple-value-bind (value any-p)
         (read-page-forms content header)
       (unless any-p
         (error "这个文件是空的：里面没有页面。"))
       (cond
         ((typep value 'eikonal.document:placeholder-object)
-         ;; 整页就是一个跑不了的形式：包成只含它的只读 document。
          (setf (eikonal.document:placeholder-object-display value) :block)
-         (let ((page (document value)))
-           (setf (document-read-only-p page) t
+         (let ((page (eikonal.page:document value)))
+           (setf (eikonal.page:document-read-only-p page) t
                  (eikonal.page:document-use page)
                  (eikonal.page:page-header-use header)
                  (eikonal.page:document-fields page)
                  (eikonal.page:page-header-fields header))
            page))
-        ((typep value 'document)
+        ((typep value 'eikonal.page:document)
          (when (or (eikonal.page:page-header-read-only-p header)
-                   (%elements-contain-placeholders-p (document-elements value)))
-           (setf (document-read-only-p value) t))
+                   (%elements-contain-placeholders-p
+                    (eikonal.page:document-elements value)))
+           (setf (eikonal.page:document-read-only-p value) t))
          (setf (eikonal.page:document-use value)
                (eikonal.page:page-header-use header)
                (eikonal.page:document-fields value)
@@ -89,8 +192,28 @@ FILE-POSITION 重试（EF1 §6）。"
          value)
         (t
          (error "这个文件跑完给出的是 ~s，不是一个页面。~@
-                 一个 .eikon 的最后那个形式该是 (eikonal.base:document 元素…)。"
+                  第一个形式该是 (preamble :version 1 :requires (…))，~
+                  后面跟 (document 元素…)。"
                 value))))))
+
+(defun load-document-from-stream (stream)
+  "从 STREAM 载入一个 v1 `.eikon` 页面，返回 DOCUMENT。
+
+PF1.1 起第一个顶层形式是 `(preamble :version 1 :requires (…))`；旧的 `;;;`
+注释头在 PF1.5 之前暂时仍认。页面里出现占位时页面仍打开、默认只读。"
+  (let ((content (%stream-to-string stream)))
+    (multiple-value-bind (character start) (%page-leading-token content)
+      (declare (ignore start))
+      (cond
+        ((null character)
+         (error 'eikonal.page:page-preamble-missing :form "文件是空的"))
+        ((and (eql character #\;) (%legacy-header-p content))
+         (%load-legacy-page content))
+        ((member character '(#\( #\;))
+         (%load-page-with-preamble content))
+        (t
+         (error 'eikonal.page:page-preamble-missing
+                :form (subseq content 0 (min 80 (length content)))))))))
 
 (defun load-document (path)
   "载入 PATH 上的 v1 `.eikon` 页面：**解释它**，返回页面本身。

@@ -12,5 +12,7 @@
                (:file "placeholder")
                ;; MC1d：eikonal-use / 页面包 / 受控 import（用 placeholder 的判据）。
                (:file "page-package")
+               ;; PF1.1: the first form is (preamble ...), not a ;;; header.
+               (:file "page-preamble")
                ;; PF1.0: namespace built from *PAGE-OPERATORS*, not package exports.
                (:file "page-namespace")))

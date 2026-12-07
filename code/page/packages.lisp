@@ -47,6 +47,20 @@
    #:read-page-header
    #:read-page-header-from-string
    #:write-page-header
+   ;; PF1.1: the first form is (preamble ...)
+   #:preamble
+   #:definitions
+   #:pagedata
+   #:definition
+   #:data-ref
+   #:page-preamble
+   #:page-preamble-missing
+   #:page-preamble-version
+   #:page-preamble-requires
+   #:page-preamble-read-only-p
+   #:page-preamble-fields
+   #:page-preamble-field
+   #:read-page-preamble
    #:page-provider-declared-p
    ;; MC1d: page package / controlled import
    #:page-import-conflict
@@ -63,6 +77,7 @@
    #:page-operator-conflict-providers
    #:page-operator-conflict-symbols
    #:make-page-namespace
+   #:import-page-namespace-providers
    #:page-namespace-for-header
    ;; Whitelist and interpreter
    #:*page-strict*

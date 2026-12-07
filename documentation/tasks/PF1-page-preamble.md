@@ -1,7 +1,7 @@
 # PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；PF1.0 已落地，PF1.1–PF1.6 为 design）。
-> 下一步 PF1.1（导言 + 四段读）。
+> 状态：**in-progress**（2026-12-07 登记；PF1.0/PF1.1 已落地，PF1.2–PF1.6 为 design）。
+> 下一步 PF1.2（pagedata）或 PF1.4（写端）。
 > 来源：作者 2026-12-07 连问——「目前 eikon 文档可以内置图片吗？就像 pdf 那样可以直接把
 > 图片包含进来，而不是图片放外面然后链接进来」「能否像 pdf 那样，把图片内容放 document
 > 后面，然后在 document 里面用 image 引用」「eikon 文档为什么不是一个 lisp 程序?」
@@ -303,6 +303,32 @@ document 形式」扩成「比较四段」；`document-form-equal`（`page-codec
 3. **任务号**：保持 `PF1`，不并进 EF 线；`PF` 是任务线名，与「格式版本仍是 1」无关。
 
 ## 12. 结果
+
+PF1.1（2026-12-07，已提交）：
+
+- 新增 `code/page/page-preamble.lisp`：`page-preamble` 结构、`read-page-preamble`、
+  `page-preamble-missing`；`+page-format-vocabulary+`（preamble/definitions/
+  document/pagedata/definition/data-ref）预置进命名空间；`+page-section-symbols+`
+  与 `page-section-p`。
+- `read.lisp`：首个非空白字符是 `(`（或注释后的 `(`）走新路径 —— 先建空 requires
+  的命名空间读 `(preamble …)`，校验版本/requires，再把 requires 操作符 import 进
+  同一个包，读其余段并按类别求值；document 段恰好一个，definitions/pagedata 至多
+  一个、先读进来留给 PF1.2/1.3。导言的 `:style`/`:title`/未知键进
+  `document-fields`，`:read-only` 生效。
+- **过渡**：写端仍是旧 `;;;` 头（PF1.4 才切），读端暂时也认旧头（PF1.5 删），
+  所以现有页面不会在这两个切片之间打不开。
+- 新增 `dev/checks/check-page-preamble.lisp`（12 条）：新格式、导言字段、段顺序、
+  注释在前、缺 preamble/版本/重复段/缺 document、过渡期旧头。
+- 跨仓 `eikonal.eikon/tests/check-eikon-format.lisp` 按新命名空间语义调整两条：
+  无前缀未知符号 intern 在页面包（`FORM` 按符号名比较；`kind` 允许
+  `:unknown-operator` 或 `:operator-not-allowed`，两者都不执行）。
+- 跑过：`check-page-preamble` 12/0；`check-page-namespace` 9/0；`make test` 382/0；
+  `eikonal.eikon` 的 `check-eikon-format` 47/0、`check-eikon-page-package` 17/0；
+  BUILD-OK。
+- 未跑：真窗口打开新格式页面（无活动 frame）。
+- 未做（按计划留给后续）：`("eikonal.image")`/`(:level 1)` 已能读（PF1.0），但
+  definitions/pagedata 的求值与引用（PF1.2/1.3）、写端新格式（PF1.4）、删旧读
+  路径（PF1.5）、迁移工具（PF1.6）。
 
 PF1.0（2026-12-07，已提交）：
 

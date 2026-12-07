@@ -101,24 +101,32 @@
           :key (lambda (entry)
                  (symbol-name (page-operator-entry-symbol entry))))))
 
+(defun import-page-namespace-providers (package providers)
+  "把 PROVIDERS 登记过的操作符 import 进已有页面包 PACKAGE。
+
+PF1.1 的读路径先用空 requires 建包、读完导言再把 requires import 进来；"
+  (dolist (provider providers)
+    (unless (eq (%page-provider-name provider) :core)
+      (dolist (entry (%collect-provider-operators (list provider)))
+        (%import-operator-symbol package
+                                 (page-operator-entry-symbol entry)
+                                 (page-operator-entry-provider entry))))))
+
 (defun make-page-namespace (providers &key name)
   "按 PROVIDERS 建页面命名空间包。
 
-PROVIDERS 是页头 requires 的小写 provider 名（或 :CORE）；核心词汇总是先预置。
+PROVIDERS 是导言 requires 的小写 provider 名（或 :CORE）；核心词汇总是先预置。
 缺失的 provider 跳过（正文里的调用按未登记操作符落占位）。返回包对象。"
   (let ((package (make-package (or name (%page-namespace-name)) :use '(:cl))))
-    ;; 1. 核心格式词汇：provider :CORE 的登记操作符。
+    ;; 1. 核心格式词汇：provider :CORE 的登记操作符 + 四段/引用名字。
     (dolist (entry (%collect-provider-operators '(:core)))
       (let ((symbol (page-operator-entry-symbol entry)))
         (unless (%core-alias-p symbol)
           (%import-operator-symbol package symbol :core))))
+    (dolist (symbol +page-format-vocabulary+)
+      (%import-operator-symbol package symbol :core))
     ;; 2. 声明的 provider 登记过的操作符。
-    (dolist (provider providers)
-      (unless (eq (%page-provider-name provider) :core)
-        (dolist (entry (%collect-provider-operators (list provider)))
-          (%import-operator-symbol package
-                                   (page-operator-entry-symbol entry)
-                                   (page-operator-entry-provider entry)))))
+    (import-page-namespace-providers package providers)
     (push package *page-packages*)
     package))
 
