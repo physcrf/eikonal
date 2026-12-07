@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **装饰里的 `:face` 恢复解析（2026-12-07，V1）**：`clim-style-context` 只认
+  解析好的 `:text-style` / `:ink` / `:background-ink` / `:underline`，isearch、
+  `lisp-mode` font-lock、eval 表单/错误高亮写的 `(:face :isearch)` 一类装饰因此一直
+  静默失效。现在在这个唯一入口把 `:face` 展开成那四个键：base context 补族/字号、
+  显式键优先、未知 face 当作没有装饰。GUI 与 PNG/SVG 导出同源。探针
+  `dev/probes/check-face-decoration.lisp` 9/0；`make test` 382/0；`make smoke` 5/0。
+  真窗口目视未跑。
 - **历史兼容代码清理（2026-12-07，作者要求「当期不考虑历史兼容性」）**：
   删掉所有「为旧版本保留」的分支、别名与迁移路径，不保留过渡期。
   - API 键：`image-status` / `image-identity` 不再给 `:core-dirty`、

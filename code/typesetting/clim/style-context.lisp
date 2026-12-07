@@ -31,18 +31,51 @@
      (clim:text-style-face medium)
      size)))
 
+(defun %face-decoration-attributes (face base-style)
+  "把一个 `:face` 名字展开成属性表（`:text-style` / `:ink` / `:background-ink` /
+`:underline`）；未知 face 原样忽略（NIL），其它错误照常抛。
+
+`text-attributes-text-style` / `-ink` 只认显式属性，不认 `:face`；解析放在
+`CLIM-STYLE-CONTEXT` 这一个入口，GUI 与导出层因此同源（V1）。"
+  (handler-case
+      (list :text-style (theme:face-text-style face base-style)
+            :ink (theme:face-ink face :foreground nil)
+            :background-ink (theme:face-background-ink face nil)
+            :underline (theme:face-attribute face :underline nil))
+    (theme:unknown-face-error () nil)))
+
+(defun %with-face-decoration (attributes base-style)
+  "把 ATTRIBUTES 里 `:face` 展开的装饰并进去；显式给出的键优先。
+
+只补缺的键：调用方/节点上已经写明的 `:text-style` / `:ink` / `:underline` 不会被
+face 覆盖。"
+  (let* ((face (getf attributes :face))
+         (decoration (and face (%face-decoration-attributes face base-style))))
+    (if (null decoration)
+        attributes
+        (let ((extra '()))
+          (loop for (key value) on decoration by #'cddr
+                unless (loop for (present nil) on attributes by #'cddr
+                             thereis (eq present key))
+                  do (setf extra (list* key value extra)))
+          (append attributes extra)))))
+
 (defun clim-style-context (node start end attributes
                            &key stream base-context
                              (base-font-size *typeset-base-font-size*))
   "TYPESET 的 STYLE-CONTEXT：把合并后的 ATTRIBUTES 解成 :TEXT-STYLE / :INK。
 
 NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK，和
-文本/对象绘制原语共用，两条路不会再各长一套。"
+文本/对象绘制原语共用，两条路不会再各长一套。属性里的 `:face` 在这里展开
+（V1：isearch / font-lock / eval 高亮写的是 `:face`，以前被静默丢掉）。"
   (declare (ignore node start end))
   (let* ((base-context
            (or base-context
                (make-render-context
                 :text-style (clim-base-text-style stream base-font-size))))
+         (base-style (or (render-context-text-style base-context)
+                         (clim-base-text-style stream base-font-size)))
+         (attributes (%with-face-decoration attributes base-style))
          (style (text-attributes-text-style attributes base-context stream))
          (line-metrics (and (getf attributes :code-block)
                             (with-noted-errors ()
@@ -50,14 +83,15 @@ NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK�
                                  (clim:text-style-descent style stream)))))
          ;; 行内代码铺一层很淡的底色：dsh web 的行内代码是 chip，不是只换等宽字体。
          ;; 块级代码不铺（它有自己的卡底色），否则卡片里再叠一层。
-         (background (when (and (getf attributes :code)
-                                (not (getf attributes :code-block)))
-                       ;; 主题没加载（离屏导出常见）时也给一个浅灰 chip；GUI 里
-                       ;; 主题值优先，外观不变。
-                       (or (handler-case
-                               (theme:face-ink :markdown-code-inline :background nil)
-                             (error () nil))
-                           (clim:make-gray-color 0.96))))
+         (background (or (getf attributes :background-ink)
+                         (when (and (getf attributes :code)
+                                    (not (getf attributes :code-block)))
+                           ;; 主题没加载（离屏导出常见）时也给一个浅灰 chip；GUI 里
+                           ;; 主题值优先，外观不变。
+                           (or (handler-case
+                                   (theme:face-ink :markdown-code-inline :background nil)
+                                 (error () nil))
+                               (clim:make-gray-color 0.96)))))
          (line-height (and line-metrics
                            (plusp line-metrics)
                            (round (* line-metrics

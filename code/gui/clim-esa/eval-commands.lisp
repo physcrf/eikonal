@@ -127,7 +127,7 @@
     (edit:move-cursor-to-line (edit:point buffer) line column)
     (values line column)))
 
-;; :FACE decorations; the document surface does not resolve :face yet (V1).
+;; :FACE decorations; `clim-style-context` resolves them to text-style/ink (V1).
 (defun %decorate-eval-form (buffer start end)
   (base:remove-decorations-with-tag buffer :lisp-eval-form)
   (multiple-value-bind (start-line start-column) (%offset-line-column buffer start)

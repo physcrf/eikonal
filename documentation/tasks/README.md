@@ -47,7 +47,7 @@
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
 **当前队列（2026-12-07 更新）**：`tasks/` 现有八条——D（human-acceptance）、
-V（design，2026-12-07 新登记）、TM1（design v2，界面设置）、DO1（design，
+V（in-progress，2026-12-07 登记，V1 已落地）、TM1（design v2，界面设置）、DO1（design，
 文档卡片/表格/代码框）、RH1（design，harness 重规划）、CM1（in-progress，
 光标移动/删除语义收敛，2026-12-07 登记，CM1.1 已落地）、KN1（in-progress，按键表收敛，
 2026-12-07 登记，K0 已落地）、PF1（design，`.eikon` 页格式重写，2026-12-07 新登记）。
@@ -63,7 +63,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | human-acceptance（D1–D10 代码项完成；窗口清单移交人工） | P1 |
-| V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | design（V0–V5；建议先开 V0；不设门禁） | P0 |
+| V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | in-progress（V1 已落地；V0/V2–V5 design；不设门禁） | P0 |
 | TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | design v2（TM1.1 已落地；建议先开 TM1.2 协议地基） | P1 |
 | DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | design（建议先开 DO1.1 引擎，再 DO1.2 选择框） | P1 |
 | RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | design（RH1.0–RH1.4；主仓 `eikonal.harness`；建议先开 RH1.0） | P0 |

@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**design**（2026-12-07 登记；未开工）。
+> 状态：**in-progress**（2026-12-07 登记；V1 已落地，V0/V2–V5 仍为 design）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -304,7 +304,22 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
 
 ## 7. 结果
 
-> 开窗后填：改了哪些文件、跑了哪些命令、数字、未跑项。不要预填。
+### V1 `:face` 契约恢复（2026-12-07，已提交）
+
+- 改动：`code/typesetting/clim/style-context.lisp` 新增
+  `%face-decoration-attributes` / `%with-face-decoration`，在 `clim-style-context`
+  一处把 `:face` 展开成 `:text-style` / `:ink` / `:background-ink` / `:underline`；
+  显式属性优先，未知 face 忽略（只捕 `theme:unknown-face-error`），base 的族/字号
+  由传入的 base context 补齐。`documentation/theme.md` §5.4 改成现行行为；
+  三处 `:face` 装饰点（isearch / font-lock / eval）的「当前不显示」注释同步删掉。
+- 新增 `dev/probes/check-face-decoration.lisp`（9 条：isearch 背景、lisp-comment
+  前景、strong=粗体、显式 `:ink` 覆盖、未知 face 回落）。
+- 跑过：`EIKONAL_RUN=0 ./run.sh` BUILD-OK / 0 own warnings；
+  `check-face-decoration` 9/0 FACE-DECORATION-OK；`make test` 382/0 TEST-OK；
+  `make smoke` 5/0 SMOKE-OK。
+- 未跑：真窗口目视（无活动 frame）；V0 的像素场景（`isearch-hit` /
+  `lisp-font-lock`）尚未建立，所以「像素可见」仍缺证据。
+- 顺序说明：V0 未先做就开了 V1（V1 可以独立验），但 V1 的像素验收仍等 V0。
 
 ## 8. 阻塞
 

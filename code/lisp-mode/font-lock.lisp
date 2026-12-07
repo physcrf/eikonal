@@ -4,8 +4,8 @@
 ;;; matcher.  It covers the two high-value spans (comments and strings); a
 ;;; proper jit-lock comes with L3.
 ;;;
-;;; The decorations carry :face.  The document surface's style context does not
-;;; resolve :face yet (V1), so these spans currently have no visible effect.
+;;; The decorations carry :face; `clim-style-context` resolves them into the
+;;; CLIM style/ink used by the surface and the exporters (V1).
 (cl:in-package #:eikonal.lisp-mode)
 
 (defparameter +keyword-names+
@@ -25,6 +25,7 @@
   '("defpackage" "in-package")
   "Definition keywords whose name is a package designator.")
 
+;; :FACE 装饰由 `clim-style-context` 解析（V1）；注释/字符串等面颜色可见。
 (defun %add-span (buffer line start end face)
   (when (< start end)
     (base:add-decoration buffer line start line end
