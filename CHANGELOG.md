@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 API 委托测试（2026-12-07）**：approve/checkpoint 走真实 session；
+  API 测试 19 checks。
 - **RH1 全量验证（2026-12-07）**：harness `run-tests.sh` 164/164 套件通过；
   各切片数字见两仓 verification 页。RH1.1 原地 rollback、RH1.2 GUI 剩余引用等未做。
 - **RH1.2 GUI 迁移第二片（2026-12-07）**：`create-agent`/`run-turn` 改走
