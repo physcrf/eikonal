@@ -50,6 +50,12 @@
  '(choice-badge ((t (:foreground "#ffffff" :background "#222222"))))
  '(choice-badge-fg ((t (:foreground "#ffffff"))))
  '(choice-chip ((t (:foreground "#66ccff" :background "#003060"))))
- '(choice-chip-fg ((t (:foreground "#66ccff")))))
+ '(choice-chip-fg ((t (:foreground "#66ccff"))))
+ '(surface-0 ((t (:foreground "#ffffff" :background "#000000"))))
+ '(surface-1 ((t (:foreground "#ffffff" :background "#101010"))))
+ '(surface-2 ((t (:foreground "#ffffff" :background "#000000"))))
+ '(border-subtle ((t (:foreground "#888888"))))
+ '(accent ((t (:foreground "#66ccff"))))
+ '(overlay-shadow ((t (:background "#000000")))))
 
 (provide-theme 'eikonal-contrast)

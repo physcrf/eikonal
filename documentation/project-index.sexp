@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T23:49:52"
- :commit "ab5b6d51"
+ :generated "2026-12-07T23:53:13"
+ :commit "eb94c1a0"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -446,14 +446,14 @@
 (:PATH "code/rich-text/rich-text.lisp" :SYSTEM "eikonal.rich-text" :LINES 346 :PURPOSE "rich-text.lisp — rich text is a Lisp object" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/smex/packages.lisp" :SYSTEM "eikonal.smex" :LINES 88 :PURPOSE "包 EIKONAL.SMEX：M-x 的增强选择器（core 组件）。" :PACKAGES ("EIKONAL.SMEX") :IMPORTS ("EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.ESCLADOS.MINIBUFFER" "EIKONAL.THEME"))
 (:PATH "code/smex/smex.lisp" :SYSTEM "eikonal.smex" :LINES 1044 :PURPOSE "smex：参考 Emacs ido / smex 的 M-x 增强选择器。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/theme/faces-builtin.lisp" :SYSTEM "eikonal.theme" :LINES 219 :PURPOSE "内置 face 的 defface 数据。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/theme/faces-builtin.lisp" :SYSTEM "eikonal.theme" :LINES 260 :PURPOSE "内置 face 的 defface 数据。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces-resolve.lisp" :SYSTEM "eikonal.theme" :LINES 213 :PURPOSE "face 的注册/查询、颜色与 text style 换算、用户覆盖。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces.lisp" :SYSTEM "eikonal.theme" :LINES 179 :PURPOSE "2026-11-02 LF1：本文件保留 FACE 结构、错误条件、规格规范化与显示条件；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/loader.lisp" :SYSTEM "eikonal.theme" :LINES 196 :PURPOSE "主题文件的查找与列表。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/packages.lisp" :SYSTEM "eikonal.theme" :LINES 90 :PURPOSE "EIKONAL.THEME 的包：命名 face、主题对象、加载/启用/停用与颜色换算。" :PACKAGES ("EIKONAL.THEME") :IMPORTS NIL)
 (:PATH "code/theme/theme.lisp" :SYSTEM "eikonal.theme" :LINES 327 :PURPOSE "主题对象与 Emacs 风格的 deftheme / custom-theme-set-faces / 启用停用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/box.lisp" :SYSTEM "eikonal.typesetting" :LINES 155 :PURPOSE "盒模型。盒子带节点区间和几何，绘制/命中不再回头问 document。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/clim/block-frames.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 358 :PURPOSE "块的外框/底色（UD1 Stage 3.2）：代码卡、表格框、引用条。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/clim/block-frames.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 365 :PURPOSE "块的外框/底色（UD1 Stage 3.2）：代码卡、表格框、引用条。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-object-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 128 :PURPOSE "pattern / box-object / placeholder 的现成行内对象实现" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-objects.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 130 :PURPOSE "行内对象：不是字符的项，自报尺寸并在行内自绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/metrics.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 97 :PURPOSE "CLIM 度量后端：引擎只拿 measure-run 的结果，不依赖 CLIM。" :PACKAGES NIL :IMPORTS NIL)

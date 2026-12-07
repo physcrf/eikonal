@@ -217,3 +217,44 @@
     (((background dark))  (:foreground "#8ab4ff"))
     (t (:foreground "#2563eb")))
   "选择框「推荐」chip 的字色。")
+
+
+;;; ---------------------------------------------------------------------------
+;;; 表面层级（GM1.3）：页面 / 面板 / 浮起，以及细边与强调色
+;;; ---------------------------------------------------------------------------
+
+(defface surface-0
+  '((((background light)) (:background "#ffffff"))
+    (((background dark))  (:background "#0f1115"))
+    (t (:background "#ffffff")))
+  "第一层：窗口/正文底。")
+
+(defface surface-1
+  '((((background light)) (:background "#f6f7f9"))
+    (((background dark))  (:background "#16191d"))
+    (t (:background "#f6f7f9")))
+  "第二层：面板/状态栏/代码块。")
+
+(defface surface-2
+  '((((background light)) (:background "#ffffff"))
+    (((background dark))  (:background "#1d2127"))
+    (t (:background "#ffffff")))
+  "第三层：卡片/浮层/补全候选。")
+
+(defface border-subtle
+  '((((background light)) (:foreground "#e1e4e8"))
+    (((background dark))  (:foreground "#2b313a"))
+    (t (:foreground "#e1e4e8")))
+  "细边：不抢注意力，只分层。")
+
+(defface accent
+  '((((background light)) (:foreground "#2563eb"))
+    (((background dark))  (:foreground "#5b9dff"))
+    (t (:foreground "#2563eb")))
+  "单一强调色。")
+
+(defface overlay-shadow
+  '((((background light)) (:background "#e6e8ec"))
+    (((background dark))  (:background "#050608"))
+    (t (:background "#e6e8ec")))
+  "浮层/选择框的伪阴影（CLIM ink 没有 alpha，用预混合色）。")

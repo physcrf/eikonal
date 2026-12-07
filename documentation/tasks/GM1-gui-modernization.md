@@ -364,6 +364,35 @@ make visuals-baseline
   单独截图验证（smoke 只覆盖开窗/编辑基本路径）。
 - 版心宽度是 em 估算（36×字号），不是按字符数精确量出来的 68 字符。
 
+### GM1.3 表面层级与选择框阴影（2026-12-07，部分落地）
+
+**改动**
+
+- 新增语义 face：`surface-0/1/2`、`border-subtle`、`accent`、`overlay-shadow`；
+  三套内置主题各给一组值。
+- 浅色：页面 `#ffffff`、面板 `#f6f7f9`、浮起 `#ffffff`，细边 `#e1e4e8`，
+  强调 `#2563eb`；深色：`#0f1115 / #16191d / #1d2127`，细边 `#2b313a`，
+  强调 `#5b9dff`。
+- 映射：`mode-line` → surface-1、`completion-overlay` → surface-2、
+  `chat-code`/`chat-code-border`、`chat-table-*`、`chat-composer-border`、
+  `choice-card(-border)` 改到同一套表面/细边。
+- 选择框卡片右下加 3px 预混合伪阴影（`:overlay-shadow`）。
+
+**证据**
+
+- `make smoke` 5/5；`make test` 382/0。
+- 23 个场景：11 个因表面色变化更新（`chat-code`、`dark-chat`、`dark-doc`、
+  `dark-question-choice`、`doc-math`、`doc-media`、`doc-prose(-fix)`、`fence`、
+  `question-choice(-multi)`）；其余 12 个 0 diff。
+- 选择框阴影在 `question-choice` 图右侧/下缘可见（3px，浅色/深色各一套）。
+
+**未做（留给后续切片）**
+
+- smex 浮层的投影：它的 pane 边界就是卡片本身，画到边界外会被裁；需要先给
+  浮层留 margin（改几何/命中），本轮没动。
+- 底栏可点段与 smex 行的 hover/focus：状态栏没有指针跟踪，smex 读键循环也没有
+  指针事件；需要单独加事件通道，不在本轮硬塞。
+
 ### GM1.2 聊天选择框（2026-12-07，第一切片已落地）
 
 **改动**

@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **GM1.3 表面层级（2026-12-07）**：新增 `surface-0/1/2`、`border-subtle`、
+  `accent`、`overlay-shadow`；状态栏/补全浮层/代码块/选择框改用同一套表面与细边；
+  选择框加 3px 伪阴影。`make smoke` 5/5、`make test` 382/0；11 个视觉基线更新。
+  smex 投影与底栏/smex hover 未做（需要先改浮层几何/事件通道）。
 - **GM1.1b 版心与段距（2026-12-07）**：比例阅读面（document/help）正文封顶
   36em 并居中，段距 0.75；source 与 chat 不套。`make smoke` 5/5、
   `make test` 382/0；`doc-prose` 场景基线更新。

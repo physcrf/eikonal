@@ -295,6 +295,13 @@
                                          :foreground
                                          (eikonal.clim:make-gray-color 0.88)))
                 (radius (or (getf decorations :radius) 8)))
+           (when choice-p
+             ;; 浮层感：右下 3px 的预混合伪阴影（CLIM ink 没有 alpha）。
+             (clime:draw-rounded-rectangle*
+              stream (+ x1 3) (+ y1 2) (+ x2 3) (+ y2 3)
+              :radius radius :filled t
+              :ink (block-frame-ink :overlay-shadow :background
+                                    (eikonal.clim:make-gray-color 0.9))))
            (%block-frame-fill-rounded stream x1 y1 x2 y2 radius fill)
            (when choice-p
              ;; pill 先画，徽标/chip 压在上面；文字由子盒随后画。
