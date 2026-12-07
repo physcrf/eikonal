@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **外观设置协议地基（2026-12-07，TM1.2 部分）**：新增 `eikonal.appearance`
+  系统：`defsetting`、`app-value` 方法组合（`:local` → 用户 → `:theme` →
+  `:default`）、四态解析、`:layout` 快照与内容摘要、`with-appearance`、
+  坏值聚合与 `describe-appearance`。`check-appearance` 12/0；5 个试点值与主题
+  热重载尚未接。
 - **裸手势读取收进共享文件（2026-12-07，KN1 K4 完成）**：`gesture-character` /
   `gesture-char-or-key-name` / `gesture-command-modifier-p` /
   `gesture-control-key-p` / `gesture-meta-key-p` 移到

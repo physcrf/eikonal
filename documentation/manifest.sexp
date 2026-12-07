@@ -1,11 +1,11 @@
 (:format 1
- :generated "2026-12-07T14:11:38"
- :commit "8d366deb"
+ :generated "2026-12-07T18:27:54"
+ :commit "8970d31d"
  :product-version "1.0.0"
  :released-version "0.8.0"
  :package-api 13
- :systems 48
- :files 419
+ :systems 49
+ :files 422
  :documents 38
  :api (:surface-version 32 :exported 80 :stable 67 :experimental 5 :internal 8)
  :packages (

@@ -40,6 +40,7 @@
 | 公共 API | `eikonal.api` | `code/api/` | `eikonal.base`, `eikonal.document`, `eikonal.package`, `eikonal.theme` |
 | 公共 API | `eikonal.editor.api` | `code/api/editor/` | `eikonal.base`, `eikonal.chat`, `eikonal.document`, `eikonal.editor`, `eikonal.editor.base`, `eikonal.package`, `eikonal.page`, `eikonal.theme`, `eikonal.typesetting` |
 | 工具 | `eikonal.project` | `code/project/` | `eikonal.conditions` |
+| 其他 | `eikonal.appearance` | `code/appearance/` | `eikonal.conditions` |
 
 ## 不在这张表里的
 

@@ -205,6 +205,23 @@ Emacs `C-h v` 的 “was set by” 与 Doom 的排查方式，这里是必须品
 `config.lisp` 只剩 API key / 窗口位置；`describe-appearance` 进文档；仓库提供
 `examples/eikonal-default-theme.lisp`（用户目录那份仍是真源）。
 
+## 5.1 结果
+
+TM1.2 地基（2026-12-07，已提交）：
+
+- 新系统 `eikonal.appearance`（`code/appearance/`）：`DEFSETTING` 注册元数据并定义
+  `:default` 方法；`APP-VALUE` 用 `DEFINE-METHOD-COMBINATION APPEARANCE` 按
+  `:local` → 无限定符（`set-setting`/用户方法）→ `:theme` → `:default` 取第一个
+  非 NIL 值。
+- `RESOLVE-APP-SPEC` 统一数据/函数/`(:eval form)` 四态；`APPLY-APPEARANCE` 只求
+  `:layout` 设置，坏值聚合进 `*APPEARANCE-PROBLEMS*` 并用默认值继续。
+- `APPEARANCE-SNAPSHOT` / `APPEARANCE-STAMP` 内容摘要；`WITH-APPEARANCE` 动态覆盖，
+  退出后重算；`DESCRIBE-APPEARANCE` 打印有效值/作用域/类型/来源。
+- 新检查 `dev/checks/check-appearance.lisp` **12/0**：默认/用户/主题/动态四层，
+  set-setting 数据层、函数档、幂等摘要、坏值聚合、describe 来源。
+- 未接：5 个试点值（底栏高、AI 行高、分隔宽、正文留白、行距）与主题重载；
+  尚未进 `make test`（手工探针），TM1.2 验收仍未完成。
+
 ## 6. 约束与风险
 
 - **face 只有数据**：不做函数化，否则亮暗条件与对比度检查不可判定。

@@ -1,7 +1,8 @@
 (:format 1
- :generated "2026-12-07T18:25:17"
- :commit "85576712"
+ :generated "2026-12-07T18:27:48"
+ :commit "8970d31d"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
+(:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer-storage" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/storage/" :SOURCE-FILE "code/buffer/storage/eikonal.buffer-storage.asd" :DESCRIPTION "Text buffer/document storage (PB1 phase C)" :DEPS ("eikonal.buffer" "eikonal.mode" "eikonal.document" "eikonal.text.editing") :EXTERNAL-P NIL)
@@ -53,6 +54,8 @@
 (:PATH "code/api/editor/packages.lisp" :SYSTEM "eikonal.editor.api" :LINES 756 :PURPOSE "EIKONAL.EDITOR.API：PB1 过渡期的 editor/chat API 包。" :PACKAGES ("EIKONAL.EDITOR.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.ESCLADOS.MINIBUFFER" "EIKONAL.PACKAGE" "EIKONAL.PAGE" "EIKONAL.TEXT.EDITING" "EIKONAL.THEME" "EIKONAL.TYPESETTING"))
 (:PATH "code/api/packages.lisp" :SYSTEM "eikonal.api" :LINES 184 :PURPOSE "EIKONAL.API：PB1 收窄后的协议 + 入口（80 个导出）。" :PACKAGES ("EIKONAL.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.PACKAGE" "EIKONAL.THEME"))
 (:PATH "code/api/surface.lisp" :SYSTEM "eikonal.api" :LINES 74 :PURPOSE "eikonal.api 的 PB1 分层：协议 + 入口（80 个导出）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/appearance/appearance.lisp" :SYSTEM "eikonal.appearance" :LINES 234 :PURPOSE "TM1.2 地基：设置是协议（app-value 方法组合），不是哈希表。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/appearance/packages.lisp" :SYSTEM "eikonal.appearance" :LINES 29 :PURPOSE NIL :PACKAGES ("EIKONAL.APPEARANCE") :IMPORTS ("EIKONAL.CONDITIONS"))
 (:PATH "code/base/completion-sources.lisp" :SYSTEM "eikonal.base" :LINES 189 :PURPOSE "把候选写回缓冲区，以及两个不依赖语言模式的源（词/文件路径）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/completion.lisp" :SYSTEM "eikonal.base" :LINES 328 :PURPOSE "2026-11-02 LF1：本文件保留位置/spec、一轮会话、provider 与匹配；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/design-tokens.lisp" :SYSTEM "eikonal.base" :LINES 59 :PURPOSE "T1: one place for spacing/type/measure/radius values." :PACKAGES NIL :IMPORTS NIL)
