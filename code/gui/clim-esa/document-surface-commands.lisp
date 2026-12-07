@@ -97,7 +97,7 @@ document delete removes the whole item (user 2026-11-24)."
 的默认实现什么都不做，仍是一个整体。"
   (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
     (when (and object node
-               (document-surface-object-editable-p pane node)
+               (eikonal.editor.surface:document-surface-object-editable-p pane node)
                (inline-object-enter object direction))
       ;; 对象编辑器只改自己内部的焦点/结构光标，文档与版面都没变：只重画对象那一块。
       ;; 整块 REFRESH 在 475 节点的书页上要 70ms，进公式的第一下就卡（用户 2026-11-30）。
@@ -111,7 +111,7 @@ document delete removes the whole item (user 2026-11-24)."
 调用方继续执行普通的文本光标移动。"
   (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
     (when (and object node
-               (document-surface-object-editable-p pane node))
+               (eikonal.editor.surface:document-surface-object-editable-p pane node))
       (let ((owned (inline-object-caret-p object pane))
             (moved (inline-object-move object direction)))
         ;; 在对象边界上按方向键时对象会先 deactivate 再返回 NIL：内部结构光标那几笔
@@ -128,7 +128,7 @@ document delete removes the whole item (user 2026-11-24)."
 选区。"
   (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
     (when (and object node
-               (document-surface-object-editable-p pane node)
+               (eikonal.editor.surface:document-surface-object-editable-p pane node)
                (inline-object-extend-selection object direction))
       ;; 结构选区只在对象内部变化：只重画对象，不要整块 surface（同上）。
       (document-surface-repaint-inline-object pane object)

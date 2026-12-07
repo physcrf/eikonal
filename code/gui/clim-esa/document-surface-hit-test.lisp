@@ -1,6 +1,6 @@
 ;;; 像素 → box/position、链接/对象命中、点击与光标移动。
 ;;; 绘制见 DOCUMENT-SURFACE-PAINT.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命中与点击

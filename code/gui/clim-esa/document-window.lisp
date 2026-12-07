@@ -452,7 +452,7 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
          (content-y (- y (- +document-window-inset+
                             (document-window-pane-scroll pane)))))
     (and source layout
-         (%typeset-link-at
+         (eikonal.editor.surface:%typeset-link-at
           source layout
           (- x +document-window-inset+) content-y))))
 

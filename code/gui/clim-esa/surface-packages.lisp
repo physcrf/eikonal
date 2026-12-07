@@ -47,6 +47,11 @@
                 #:inline-object-delete
                 #:inline-object-insert-character
                 #:inline-object-newline
+                #:document-surface-select-object
+                #:document-surface-selection
+                #:inline-object-click
+                #:typeset-object-box
+                #:typeset-object-box-object
                 #:document-surface-object-box-at-pixel
                 #:document-surface-pane-of-frame
                 #:document-surface-scroll-limit)
@@ -111,5 +116,19 @@
    #:accept-presentation
    #:presentation-accept-target-pane
    #:read-presentation-argument
+   #:%typeset-box-at
+   #:%box-absolute-rect
+   #:box-depth-of
+   #:%typeset-link-at
+   #:document-layout-has-blocks-p
+   #:document-surface-position-at-pixel-position
+   #:document-surface-position-at-pixel
+   #:document-surface-position-at-pixel-near
+   #:document-surface-object-box-at-pixel
+   #:document-surface-link-at
+   #:document-surface-object-editable-p
+   #:document-surface-card-choice-at-pixel
+   #:document-surface-click
+   #:document-surface-drag-to
 )
 )
