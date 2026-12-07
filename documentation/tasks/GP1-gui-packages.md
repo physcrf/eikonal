@@ -1,8 +1,8 @@
 # GP1 · GUI 包切分：把 54% 的代码切成三个可命名的边界（design）
 
 > 状态：**in-progress**（2026-12-08：GP1.0 盘点完成——218 文件、11 条跨模块边、
-> 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 第一片：
-> `eikonal.editor.platform` 包已建、eval-log 已迁入（in-package 213→212））。来源：日终评审的架构结论——
+> 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 两批：
+> platform 包已建，eval-log 与 eval-backtrace 已迁入（in-package 213→211））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -93,6 +93,20 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   `EIKONAL_RUN=0 ./run.sh` BUILD-OK、`make test` TEST-OK、`make smoke` 22/0。
 - 后续批次：其余 `eval*`/`platform*`/`editor-edit*` 文件逐个迁入；三包全部到位后
   再按 §3 的规则把 `in-package` 计数压到 <60。
+
+### GP1.1 第二批（2026-12-08）
+
+- `platform-packages.lisp` 移到 surface 系统**最前**（任何文件提到 platform 之前
+  必须已定义包），并补 `base:`/`doc:`/`edit:` 本地昵称。
+- `eval-backtrace.lisp` 迁入 platform；包导出 eval-debugger 变量、`debugger-choice`
+  与 backtrace/restart 助手。
+- base 新导出 platform 仍消费的符号：`eval-result-package`、
+  `platform-runtime-print`、`%eval-shorten-text`、`*eval-log-hook*`、
+  `*eval-approval*`、`*eval-session-id*`。
+- 调用点改为显式包名（`eval.lisp`、`debugger.lisp`、`command-outcome.lisp`、
+  `debug-report.lisp`）。
+- `in-package #:eikonal.editor.base` **212 → 211**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
 
