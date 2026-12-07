@@ -386,9 +386,12 @@ PF1.4（部分，2026-12-07，已提交）：
   23/0、`check-eikon-figure` 20/0、`check-eikon-mode` 95/0、`check-eikon-surface`
   28/0、`check-eikon-package` 11/0。
 - 未做：definitions/pagedata 的求值与引用（PF1.2/1.3），所以 PF1.4 的
-  「引用结构识别/归一一字节」输出尚未完整；`check-eikon-image-formats` 被
-  `eikonal.pdf` 仍调用已删的 `make-empty-standard-buffer` 挡住（与本切片的格式
-  逻辑无关，见阻塞）。
+  「引用结构识别/归一一字节」输出尚未完整。
+- 跨仓消费者修复（2026-12-07）：`eikonal.pdf`、`eikonal.ebib`、
+  `eikonal.eikon` / `eikonal.markdown` 的测试把已删的
+  `make-empty-standard-buffer` 换成 `eikonal.base:make-empty-text-buffer`
+  （提交 551f311 / b76f4e1 / 0d8008b / cec3432）。`eikonal.pdf` 恢复编译，
+  `check-eikon-image-formats` 9/0 恢复。
 
 PF1.1（2026-12-07，已提交）：
 
