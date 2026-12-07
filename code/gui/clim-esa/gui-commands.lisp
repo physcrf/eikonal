@@ -66,8 +66,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
         (install-editor-bridge-selector))
       ;; DL1 D0：socket 线程读不到 `*application-frame*`（那只在命令循环里绑），
       ;; 所以造好 frame 就登记；退出时在 unwind-protect 里注销。
-      (when (fboundp 'register-eval-frame)
-        (register-eval-frame frame))
+      (when (fboundp 'eikonal.editor.platform:register-eval-frame)
+        (eikonal.editor.platform:register-eval-frame frame))
       ;; RP1 A5：本地 eval socket **代码**默认关；run.sh 自 2026-11-21 起默认
       ;; 设 EIKONAL_REPL_SOCKET=1（自开发回路；--no-dev / EIKONAL_DEV=0 关）。
       (when (fboundp 'eikonal.editor.platform:maybe-start-eval-socket)
@@ -78,8 +78,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                ;; EIKONAL.CHAT 的协议，具体后端注册在那边。窗口位置也在这时兜底写一次：
                ;; 拖动时按秒节流，最后一下可能还没落盘（见 FLUSH-WINDOW-POSITION）。
                (unwind-protect (eikonal.clim:run-frame-top-level frame)
-                 (when (fboundp 'unregister-eval-frame)
-                   (unregister-eval-frame frame))
+                 (when (fboundp 'eikonal.editor.platform:unregister-eval-frame)
+                   (eikonal.editor.platform:unregister-eval-frame frame))
                  (flush-window-position)
                  (when (fboundp 'eikonal.editor.platform:stop-eval-socket)
                    (eikonal.editor.platform:stop-eval-socket))

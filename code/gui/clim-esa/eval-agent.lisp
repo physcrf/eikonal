@@ -1202,8 +1202,8 @@ on the frame thread."
                           :load t))
     (:screenshot
      (let* ((frame (or frame
-                       (and (fboundp 'eval-target-frame)
-                            (funcall 'eval-target-frame))))
+                       (and (fboundp 'eikonal.editor.platform:eval-target-frame)
+                            (funcall 'eikonal.editor.platform:eval-target-frame))))
             (raw-path (getf args :path))
             (state (ignore-errors (eikonal.chat:chat-state-directory)))
             (state-dir (and state (uiop:ensure-directory-pathname state)))
@@ -1213,12 +1213,12 @@ on the frame thread."
                                  (not (uiop:absolute-pathname-p given)))
                             (merge-pathnames given state-dir)
                             given))
-                      (funcall 'default-screenshot-path :png))))
+                      (funcall 'eikonal.editor.platform:default-screenshot-path :png))))
        (unless (%screenshot-path-allowed-p path (getf args :workspace))
          (error "RUNTIME_COMPILE_REFUSED: 截图只允许写 state 目录或会话工作区，~a 不在允许的根里（state=~a workspace=~a）"
                 path state-dir (getf args :workspace)))
        (ensure-directories-exist path)
-       (funcall 'frame-screenshot frame :path path
+       (funcall 'eikonal.editor.platform:frame-screenshot frame :path path
                 :format (or (getf args :format) :png))))
     (:read-file
      (let* ((path (getf args :path))

@@ -17,7 +17,7 @@
 ;;; application.  GUI-COMMANDS registers the frame here after creating it, and
 ;;; :EVAL-FRAME binds the variable on the socket thread before handing the form
 ;;; to the frame thread (see EVAL.LISP's :FRAME branch).
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (require :sb-bsd-sockets)
 (require :sb-posix)

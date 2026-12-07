@@ -127,8 +127,8 @@ so the deployment gate is skipped on this path only."
         (unless (platform-lisp-write-enabled-p)
           (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
         (let* ((frame (and (eq thread :frame)
-                           (fboundp 'eval-target-frame)
-                           (funcall 'eval-target-frame)))
+                           (fboundp 'eikonal.editor.platform:eval-target-frame)
+                           (funcall 'eikonal.editor.platform:eval-target-frame)))
                (*eval-approval* approval)
                (eikonal.clim:*application-frame*
                  (or frame
@@ -549,8 +549,8 @@ while reading, exactly as in a file."
 THREAD :FRAME 时在 frame 线程上装载（UI/CLIM 相关定义需要它）；缺省 :WORKER
 仍走调用线程。"
   (let ((frame (and (eq thread :frame)
-                    (fboundp 'eval-target-frame)
-                    (funcall 'eval-target-frame))))
+                    (fboundp 'eikonal.editor.platform:eval-target-frame)
+                    (funcall 'eikonal.editor.platform:eval-target-frame))))
     (cond
       ((eq thread :frame)
        (unless frame

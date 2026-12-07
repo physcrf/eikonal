@@ -27,17 +27,8 @@
                 #:global-table
                 #:bind-key
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
-                #:*eval-socket*
-                #:*eval-socket-path*
-                #:*eval-socket-thread*
-                #:*eval-socket-token*
-                #:eval-socket-authorized-p
-                #:handle-eval-socket-request
-                #:eval-socket-path
-                #:eval-socket-token-required-p
-                #:%eval-socket-new-token
-                #:eval-socket-token-path
-                #:eval-socket-enabled-p
+                #:eval-form
+                #:eval-string
                 #:platform-runtime-print
                 #:%eval-shorten-text
                 #:%eval-condition-wire
@@ -83,4 +74,26 @@
    #:accept-eval-socket-connections
    #:start-eval-socket
    #:stop-eval-socket
-   #:maybe-start-eval-socket))
+   #:maybe-start-eval-socket
+   ;; eval-socket.lisp
+   #:*eval-socket-path*
+   #:*eval-socket*
+   #:*eval-socket-thread*
+   #:*eval-socket-token*
+   #:*eval-frames*
+   #:*eval-frames-lock*
+   #:register-eval-frame
+   #:unregister-eval-frame
+   #:eval-target-frame
+   #:eval-socket-path
+   #:eval-socket-token-required-p
+   #:eval-socket-token-path
+   #:%eval-socket-new-token
+   #:eval-socket-authorized-p
+   #:eval-live-enabled-p
+   #:eval-socket-enabled-p
+   #:*screenshot-format*
+   #:default-screenshot-path
+   #:frame-screenshot
+   #:eval-load-file
+   #:handle-eval-socket-request))
