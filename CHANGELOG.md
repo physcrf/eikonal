@@ -5,6 +5,12 @@
 
 ## 未发布
 
+- **错误站点账本扩到四类、checker 只读账本（2026-12-07，V2a）**：
+  `dev/tools/classify-error-sites.py` 增加 `with-optional-value`（33）与
+  `handler-case-nil`（169，静态启发）两类；账本按 `git ls-files` 范围生成，
+  与 policy checker 的 with-noted/ignore 计数一致（669/436）。
+  `tools/check-error-policy.py` 默认读 `dev/error-sites.sexp`（`--scan` 保留源码
+  对照），`make error-policy` 仍 ERROR-POLICY-OK。
 - **M-f/M-b 词移动入 kernel、CM1.4 收尾（2026-12-07）**：`document-surface-table`
   与 `motion-table` 补绑 M-f/M-b 到 `com-motion-word-forward/backward`，和 C-左/右
   共用 `:word` 单位；移动单位清单（`:character/:display-line/:line-edge/:word/

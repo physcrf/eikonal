@@ -13,6 +13,7 @@ import argparse
 import datetime
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -26,6 +27,100 @@ OPTIONAL_MARKERS = (
     "debug-report", "workspace",
 )
 BUG_MARKERS = ("eikonal-bug", "invariant")
+CALL_WNE = re.compile(r"\(with-noted-errors\b")
+CALL_IE = re.compile(r"\(ignore-errors\b")
+CALL_OPT = re.compile(r"\([A-Za-z0-9_.-]*:with-optional-value\b")
+EXCLUDED_FILES = {"code/conditions/error-policy.lisp"}
+
+
+def _parse_sexp(text: str, index: int):
+    """Minimal sexp reader for finding handler-case forms (no eval)."""
+    n = len(text)
+    while index < n:
+        char = text[index]
+        if char.isspace():
+            index += 1
+        elif char == ";":
+            index = text.find("\n", index)
+            if index < 0:
+                return None, n
+        else:
+            break
+    if index >= n:
+        return None, n
+    char = text[index]
+    if char == "(":
+        items = []
+        index += 1
+        while True:
+            while index < n and text[index].isspace():
+                index += 1
+            if index >= n:
+                return items, n
+            if text[index] == ")":
+                return items, index + 1
+            item, index = _parse_sexp(text, index)
+            if item is None:
+                return items, index
+            items.append(item)
+    if char == ")":
+        return None, index + 1
+    if char == '"':
+        index += 1
+        out = []
+        while index < n:
+            if text[index] == "\\":
+                out.append(text[index:index + 2])
+                index += 2
+            elif text[index] == '"':
+                return ("str", "".join(out)), index + 1
+            else:
+                out.append(text[index])
+                index += 1
+        return ("str", "".join(out)), n
+    start = index
+    while index < n and not text[index].isspace() and text[index] not in "()":
+        index += 1
+    return text[start:index], index
+
+
+def _symbol(node):
+    return isinstance(node, str) and not node.startswith('"')
+
+
+def _walk_handlers(node, out):
+    if not isinstance(node, list) or not node:
+        return
+    head = node[0]
+    if _symbol(head) and head.lower() == "handler-case":
+        for clause in node[1:]:
+            if not isinstance(clause, list) or len(clause) < 2:
+                continue
+            body = clause[2:]
+            if body == ["nil"]:
+                out.append(True)
+                return
+    for child in node:
+        if isinstance(child, list):
+            _walk_handlers(child, out)
+
+
+def handler_case_nil_lines(text: str):
+    """Line numbers of handler-case forms with a handler body that is just NIL."""
+    lines = []
+    index = 0
+    n = len(text)
+    while True:
+        found = text.find("(handler-case", index)
+        if found < 0:
+            break
+        form, _ = _parse_sexp(text, found)
+        out = []
+        _walk_handlers(form, out)
+        if out:
+            lines.append(text.count("\n", 0, found) + 1)
+        index = found + len("(handler-case")
+    return sorted(set(lines))
 
 
 def category_for(path: str, line_text: str) -> tuple[str, str]:
@@ -37,29 +132,52 @@ def category_for(path: str, line_text: str) -> tuple[str, str]:
     return ":unknown", "not classified yet; look at the site"
 
 
+def tracked_lisp():
+    out = subprocess.check_output(["git", "-C", str(ROOT), "ls-files", "-z"],
+                                  stderr=subprocess.DEVNULL)
+    return [item for item in out.decode("utf-8").split("\0")
+            if item.endswith(".lisp") and item not in EXCLUDED_FILES]
+
+
 def main() -> int:
     sites = []
     optional_seen = 0
-    for path in sorted((ROOT / "code").rglob("*.lisp")):
-        rel = path.relative_to(ROOT).as_posix()
-        for number, text in enumerate(path.read_text(errors="replace").splitlines(), 1):
-            if "with-noted-errors" in text:
-                kind = "with-noted-errors"
-            elif "ignore-errors" in text:
-                kind = "ignore-errors"
-            else:
-                continue
-            category, reason = category_for(rel, text)
-            entry = {
-                "file": rel,
-                "line": number,
-                "kind": kind,
-                "category": category,
-                "reason": reason,
-            }
-            if kind == "ignore-errors" and "swallow-ok" in text:
-                entry["swallow_ok"] = True
-            sites.append(entry)
+    for rel in tracked_lisp():
+        path = ROOT / rel
+        content = path.read_text(errors="replace")
+        file_lines = content.splitlines()
+        for number, text in enumerate(file_lines, 1):
+            kinds = []
+            if CALL_WNE.search(text):
+                kinds.append("with-noted-errors")
+            if CALL_IE.search(text):
+                kinds.append("ignore-errors")
+            if CALL_OPT.search(text):
+                kinds.append("with-optional-value")
+            for kind in kinds:
+                category, reason = category_for(rel, text)
+                entry = {
+                    "file": rel,
+                    "line": number,
+                    "kind": kind,
+                    "category": category,
+                    "reason": reason,
+                }
+                if kind == "ignore-errors":
+                    window = " ".join(file_lines[max(0, number - 2):number])
+                    if "swallow-ok" in window:
+                        entry["swallow_ok"] = True
+                sites.append(entry)
+
+    for rel in tracked_lisp():
+        path = ROOT / rel
+        text = path.read_text(errors="replace")
+        file_lines = text.splitlines()
+        for line in handler_case_nil_lines(text):
+            category, reason = category_for(rel, file_lines[line - 1])
+            sites.append({"file": rel, "line": line, "kind": "handler-case-nil",
+                          "category": category,
+                          "reason": "handler clause returns NIL"})
 
     # Mark one site in each of the ten GUI files with the most optional sites:
     # the human pass starts where the density is highest, not at file A.

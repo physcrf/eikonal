@@ -28,6 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "dev" / "error-policy.json"
+LEDGER = ROOT / "dev" / "error-sites.sexp"
 
 MODEL_PREFIXES = (
     "code/document/",
@@ -69,7 +70,35 @@ def zone(path):
     return "other"
 
 
-def scan():
+def scan_ledger():
+    """Read dev/error-sites.sexp (V2a: the checker trusts the one ledger)."""
+    result = {}
+    if not LEDGER.exists():
+        raise SystemExit(f"missing {LEDGER}; run dev/tools/classify-error-sites.py")
+    for line in LEDGER.read_text(encoding="utf-8").splitlines():
+        if not line.strip().startswith("(:file"):
+            continue
+        file_match = re.search(r':file "([^"]+)"', line)
+        line_match = re.search(r":line (\d+)", line)
+        kind_match = re.search(r':kind "([^"]+)"', line)
+        if not (file_match and line_match and kind_match):
+            continue
+        kind = kind_match.group(1)
+        if kind not in ("with-noted-errors", "ignore-errors"):
+            continue
+        row = result.setdefault(
+            file_match.group(1),
+            {"with-noted": 0, "ignore": 0, "untagged-ignore": []})
+        if kind == "with-noted-errors":
+            row["with-noted"] += 1
+        else:
+            row["ignore"] += 1
+            if ":swallow-ok t" not in line:
+                row["untagged-ignore"].append(int(line_match.group(1)))
+    return result
+
+
+def scan_source():
     """-> {path: {"with-noted": n, "ignore": n, "untagged-ignore": [lines]}}"""
     result = {}
     for path in git_files(".lisp"):
@@ -116,6 +145,10 @@ def print_list(data):
         if row["with-noted"]:
             print(f"{row['with-noted']:4d}  {path}")
     print()
+
+
+def scan():
+    return scan_source() if "--scan" in sys.argv else scan_ledger()
 
 
 def main(argv):

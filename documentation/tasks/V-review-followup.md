@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2c 两处 bug 信号已落地（缓存键失配待定），V3 pin/版本/fresh-checkout 部分落地（tag 待作者），V4/V5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a 已落地、V2c 两处 bug 信号已落地（缓存键失配待定），V3 pin/版本/fresh-checkout 部分落地（tag 待作者），V4/V5 仍为 design）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -303,6 +303,20 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
 [no-gates.md](../no-gates.md) §5 判断。
 
 ## 7. 结果
+
+### V2a 分类与止血（2026-12-07，已提交）
+
+- `dev/tools/classify-error-sites.py` 的同一张账现在收四类站点：
+  `with-noted-errors` 669、`ignore-errors` 436、`with-optional-value` 33
+  （带包前缀的也认）、`handler-case-nil` 169（静态启发：某个 handler 子句体
+  恰好是 NIL；比评审时说的 74 宽，因为把 tests/dev 与嵌套形式也算进来了）。
+- `tools/check-error-policy.py` 默认**只读** `dev/error-sites.sexp`
+  （`scan_ledger`）；`--scan` 保留源码扫描用于对照。账本按与 checker 相同的
+  `git ls-files` 范围生成，所以 with-noted/ignore 计数与旧扫描逐字一致
+  （669/436），`make error-policy` 仍 `ERROR-POLICY-OK`。
+- `code/base/user-error.lisp:77` 的 minibuffer 显示已有 `swallow-ok:` 标记
+  （上一批已修，本轮只确认）。
+- 未做：V2b 边界试点（删三个高风险面的 helper 包装）仍待开窗。
 
 ### V2c 真 bug 信号（部分，2026-12-07，已提交）
 
