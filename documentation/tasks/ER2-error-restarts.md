@@ -1,7 +1,6 @@
 # ER2 · 模型层条件与 restart（design）
 
-> 状态：**in-progress**（2026-12-08：ER2.1 document-state-error、ER2.2 buffer
-> 条件与保存 restart、ER2.3 随 TX1 落地；剩 ER2.4、ER2.5）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**completed**（2026-12-08：ER2.1–ER2.5 全部落地）。来源：2026-12-07 的 Lisp 视角复审
 > （条件系统只在核心协议里是词汇表；模型层仍有大量字符串 error，GUI/agent 无法
 > 按类型恢复）。
 > 相关：[../error-surface.md](../error-surface.md)（用户可见错误契约，T4）、
@@ -190,7 +189,24 @@
   信号、`save-anyway` 覆盖、`reload-from-disk` 指令且不丢缓冲区、已有文件
   `save-conflict`。
 
-### 未做
+### ER2.4 plain-error 棘轮（人工探针）
 
-- ER2.4：模型层 plain-error 人工计数与下降记录。
-- ER2.5：agent 结果补 `condition-type` / `restarts`，GUI 提示接真 restart。
+- `dev/tools/count-plain-errors.py` 统计 `code/document`、`code/buffer`、
+  `code/base`、`code/page` 的裸 `(error "…")` 行（跳过注释与测试）。
+- 2026-12-08 实测 **40**；ER2.1 替换 3 处（document）、ER2.2 替换 1 处（buffer），
+  所以 ER2 前为 **44**。这不是门禁：数字涨/降都要在变更说明里写出来。
+
+### ER2.5 结果字段
+
+- `command-outcome-plist` 新增：
+  - `:condition-type`（条件类名小写，如 `"document-state-error"`）；
+  - `:restarts`（restart 名字列表，如 `(:retry :abort)`）；
+  - 原有 `:recoveries`（带 label）与 `:message` 不变，消息与结构字段分开。
+- 探针 `dev/checks/check-command-outcome-fields.lisp`（**4/0**）验证四项。
+
+### 收口
+
+ER2.1（document-state-error）、ER2.2（buffer 条件 + save-anyway/
+reload-from-disk）、ER2.3（thread-ownership-error / document-commit-error，随
+TX1）、ER2.4（计数探针 40/44）、ER2.5（结果字段 + 探针）全部落地。GUI 的
+restart 提示在 LD1.5 已有，本线只保证它背后有真 restart 与结构字段。

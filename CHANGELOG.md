@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **ER2 收口（2026-12-08）**：ER2.4 加 `dev/tools/count-plain-errors.py`
+  （模型层裸 error 现 40，ER2 前 44）；ER2.5 给命令结果加 `:condition-type` /
+  `:restarts`，探针 4/0。ER2.1–2.5 全部落地，ER2 标记完成。
 - **ER2.2（2026-12-08）**：buffer 三个类型化条件（read-only / stale /
   save-conflict）；模型层只 signal，`call-with-save-restarts` 提供 `save-anyway`
   （覆盖磁盘、保留改动）与 `reload-from-disk`（返回指令、不动缓冲区）。探针
