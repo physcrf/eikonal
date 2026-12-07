@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **PS1.0（2026-12-08）**：新增 `eikonal.chat/tests` 纯层套件并接进 `make test`
+  （24/24）：会话写读往返、16K 截断标记与 CJK 边界、坏文件跳过、0600 权限与临时
+  文件清理、删除 chats/ 后不复活。PS1.1 autosave、PS1.2 smoke 扩充未做。
 - **RH2.5 test-core 完成（2026-12-08）**：一次加载 118 个测试系统存成
   `test.core`（31s / 114MB）；每个 suite 仍从独立进程跑，全量 **118/118** 两次
   一致（1m44s/次），比 fresh-SBCL 隔离 sweep（~8m）快约 4.6 倍。

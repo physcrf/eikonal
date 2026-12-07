@@ -1,6 +1,7 @@
 # PS1 · 持久化与冒烟探针：最该保护的两层现在没有默认证据（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：日终评审——
+> 状态：**in-progress**（2026-12-08：PS1.0 chat store 纯层套件 24/24 已进
+> `make test`；PS1.1 autosave、PS1.2 smoke 扩充未做）。来源：日终评审——
 > 30 天 44 个持久化/保存类提交、166 个 GUI 修复提交，而 `make test` 对
 > `code/chat` 与 `code/gui` 的默认覆盖为 0；`make smoke` 只有 5 条。
 > 相关：[../no-gates.md](../no-gates.md)、[../../dev/smoke.lisp](../../dev/smoke.lisp)、
@@ -52,3 +53,26 @@
 ## 3. 依赖
 
 PS1.0 独立；PS1.1 与 RF1.1 同窗更省（都在快照/图路径）；PS1.2 可与 PS1.0 并行。
+
+## 4. 实施记录（2026-12-08）
+
+### PS1.0 会话存储纯层检查（完成）
+
+- 新套件 `eikonal.chat/tests`（`eikonal.chat.asd` 的 secondary system，fiveam，
+  不加载 CLIM），`make test` 在 editor 之前跑；**24 checks / 0 failed**。
+- 用例：
+  1. 写→读 round-trip：会话 id、消息顺序、role、正文（含中文）；
+  2. 16K 截断：`chat-store-truncate-text` 截在字符边界、带
+     `…（已截断，原文 N 字）` 标记；落盘副本截断而内存消息保留全文；
+     超长 CJK 仍读回 v2 记录（没有切坏字符）；
+  3. 坏会话文件：恢复 0 条、不崩；
+  4. 会话文件权限 `0600`、目录里不留 `.chats-*.tmp`；
+  5. 删除 `chats/` 后加载 0 条，且不会把目录重新建出来。
+- 每个用例把 `EIKONAL_STATE_DIR` 指向临时目录，结束后恢复/清除，绝不碰真实
+  `~/.eikonal.d/`。
+
+### 未做
+
+- PS1.1 autosave 的 headless 往返（写快照→读回、24M 上限、坏快照 `:discard`、
+  目录权限）。
+- PS1.2 `make smoke` 扩到 20–30 条。
