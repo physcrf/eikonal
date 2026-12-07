@@ -46,11 +46,12 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-07 更新）**：`tasks/` 现有八条——D（human-acceptance）、
+**当前队列（2026-12-07 更新）**：`tasks/` 现有九条——D（human-acceptance）、
 V（completed，V0–V5）、TM1（completed，界面设置协议）、DO1（completed，
-文档卡片/表格/代码框）、RH1（in-progress，RH1.0 完成）、CM1（in-progress，
+文档卡片/表格/代码框）、RH1（completed，RH1.0–RH1.4）、CM1（in-progress，
 光标移动/删除语义收敛，2026-12-07 登记，CM1.1 已落地）、KN1（completed，按键表收敛，
-2026-12-07 登记，K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）。
+2026-12-07 登记，K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）、
+GM1（design，阅读版式/选择框/界面细节，2026-12-07 登记）。
 A/K/L/N/O/Q/R/S/T/U 已全部归档
 （[batch3](../archive/2026-12-archive-batch3.tar.gz)）；B/C/E/F/G/H/I 在
 [batch2](../archive/2026-12-archive-batch2.tar.gz)。D 见
@@ -66,10 +67,11 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | completed（V0–V5；不设门禁） | P0 |
 | TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | completed（TM1.1–TM1.5） | P1 |
 | DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | completed（DO1.1–1.5） | P1 |
-| RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | in-progress（RH1.0 完成；RH1.1/1.2/1.3/1.4 均有切片） | P0 |
+| RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | completed（RH1.0–RH1.4） | P0 |
 | CM1 光标移动/删除语义收敛 | [CM1-caret-motion.md](CM1-caret-motion.md) | completed（CM1.1–CM1.6） | P1 |
 | KN1 按键表收敛：一个规范事件/一张名字表/一个描述函数 | [KN1-gesture-names.md](KN1-gesture-names.md) | completed（K0–K4） | P1 |
 | PF1 `.eikon` 页格式：导言 + definitions + pagedata，无前缀命名空间 | [PF1-page-preamble.md](PF1-page-preamble.md) | completed（PF1.0–PF1.6） | P0 |
+| GM1 阅读版式、聊天选择框与界面细节（不含 tab / HiDPI） | [GM1-gui-modernization.md](GM1-gui-modernization.md) | design（未开工） | P1 |
 
 V 是 2026-12-07 三方联合评审转出的工程线，同 Q/R/S/T/U 不改 roadmap；只登记、
 未开工，建议先开 V0，只做按需探针、不设门禁。
@@ -105,6 +107,14 @@ PF1 是作者 2026-12-07「能不能像 pdf 那样把图片内容放 document �
 pagedata 写端只产 base64、读端两种编码都认；旧笔记走 `tools/migrate-page-preamble.py`
 一次性迁移（PF1.6，不进格式、不进读路径）；任务号保持 PF1。不改
 [roadmap.md](../roadmap.md)。
+
+GM1 是作者 2026-12-07「eikonal 的 CLIM 界面不是很现代化」转出的视觉线，同日按作者
+决定收窄为**阅读版式、聊天选择框与色阶/细节**：prose 字体/行距/版心、选择框按 DSH web
+QuestionComposer 的解剖重做视觉（卡片、选项 pill、序号徽标、推荐 chip、每项说明，
+键盘语义不变）、三层表面色与浮层伪阴影；**不做 tab/顶部组头，也不做原生 HiDPI**
+（HiDPI 的审计与方案留在 [../hidpi.md](../hidpi.md)，作为未来独立线）。侧栏降为可选、
+默认不做。建议先开 GM1.1（prose 字体与行距，1 窗，可用 `repro-shot` 出前后图），再开
+GM1.2（选择框）。不改 [roadmap.md](../roadmap.md)。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
