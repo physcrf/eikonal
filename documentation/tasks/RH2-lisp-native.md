@@ -266,11 +266,17 @@
   （`fail-times` / `error-code` 注入故障）、`run-turn` 驱动、断言词汇：
   `:turn-status` / `:tool-calls` / `:tool-result-error` / `:event-count` /
   `:closed-turn` / `:answer-contains`。
-- `eval/scenarios/core.lisp` 首批 **8 条**：text-only、tool success、tool failure
+- `eval/scenarios/core.lisp` **10 条**：text-only、tool success、tool failure
   可见、transient 重试、provider error 回合闭合、multi-tool、unknown-tool、
-  `max-steps 1` 预算停。
-- `eval/scenario.lisp`：`SCENARIO run=8 passed=8 failed=0 skipped=0`，**<5s**，
+  `max-steps 1` 预算停、审批 `:unavailable` 重问（场景挂 approval seam，两次
+  approval/asked）、工具体内取消（turn `:aborted`、日志闭合）。
+- `eval/scenario.lisp`：`SCENARIO run=10 passed=10 failed=0 skipped=0`，**<5s**，
   连续两次输出一致；`HARNESS_BWRAP_OK=1` 才跑 `:requires-bwrap`，否则 SKIP。
+- 写审批场景时发现并修掉 `recovery-policy.lisp` 的审批分支 bug：`retry-approval`
+  被传了消息、`accept-approval` 根本不存在（restart 名是 `request-approval`）、
+  `deny-approval` 也被传参。现在分别是 `(retry-approval)`、
+  `(request-approval value)`、`(deny-approval)`，native/tools 补了 deny/continue
+  用例。
 - `eval/README.md` 顶部改为指向场景 runner，40 条真实录制降级为历史 field test；
   README 顶部不再出现 6/40。
 - **未做**：剩余 ~12 条（fs/bwrap deny、approval、cancel、compaction、subagent、

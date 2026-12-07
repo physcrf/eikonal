@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.2 场景 10 条（2026-12-08）**：场景层支持 approval seam（`:requires-approval`
+  + `:approval-outcomes` + `:retry-approval` 策略）与工具体内取消；新增审批重问、
+  取消两条场景（10/10、两次一致）。修掉 `recovery-policy.lisp` 审批分支的三处
+  错误 restart 调用（`retry-approval` 传参、不存在的 `accept-approval`、
+  `deny-approval` 传参）。
 - **RH2.2 场景评测第一片（2026-12-08）**：harness 新增
   `eikonal.harness.test-support.scenario`（`define-scenario`、脚本化 adapter、
   故障注入工具、`run-turn` + 断言词汇），`eval/scenario.lisp` 跑首批 8 条确定性
