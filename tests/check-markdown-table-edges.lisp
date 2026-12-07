@@ -29,7 +29,7 @@
   (eikonal.markdown::markdown-table-cell-ranges-in-line line))
 
 (defun make-buffer (text)
-  (let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
+  (let ((buffer (eikonal.base:make-empty-text-buffer)))
     (eikonal.text.editing:insert-items
      (eikonal.text.editing:point buffer) text)
     (eikonal.document:document-clear-undo-history buffer)

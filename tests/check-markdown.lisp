@@ -127,7 +127,7 @@
                (eikonal.editor.api:find-mode "markdown-mode"))
               "MD"))
 
-(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-empty-text-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "__bold__")
   (eikonal.editor.api:set-buffer-mode
@@ -144,7 +144,7 @@
          (format nil "~s" (eikonal.editor.api:buffer-local-value
                            buffer :markdown-source))))
 
-(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-empty-text-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "__bold__")
   (eikonal.editor.api:set-buffer-mode
@@ -157,7 +157,7 @@
          (string= (eikonal.editor.api:buffer-text buffer) "__bold__ tail")
          (format nil "~s" (eikonal.editor.api:buffer-text buffer))))
 
-(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-empty-text-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer)
    "**bold** *it* `code` [l](u)")
@@ -175,7 +175,7 @@
                 (member :markdown-link faces))
            (format nil "~d decorations faces=~s" (length decorations) faces))))
 
-(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-empty-text-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "**bold**")
   (eikonal.editor.api:set-buffer-mode
@@ -189,7 +189,7 @@
                     annotations)
            (format nil "~d annotations" (length annotations)))))
 
-(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-empty-text-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) (format nil "__bold__~%plain"))
   (eikonal.editor.api:set-buffer-mode
@@ -213,7 +213,7 @@
          (string= (eikonal.editor.api:buffer-text buffer) (format nil "__xbold__~%plain"))
          (eikonal.editor.api:buffer-text buffer)))
 
-(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-empty-text-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "__bold__")
   (let ((text (eikonal.document:document-plain-text
@@ -223,7 +223,7 @@
                 (not (search "__" text)))
            (format nil "~s" text))))
 
-(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-empty-text-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "- [ ] task")
   (eikonal.editor.api:set-buffer-mode
@@ -273,7 +273,7 @@
 (check "M-x format 命令存在"
        (fboundp 'eikonal.markdown::markdown-format-buffer))
 
-(let ((buffer (eikonal.editor.api:make-empty-standard-buffer)))
+(let ((buffer (eikonal.base:make-empty-text-buffer)))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) "__bold__")
   (eikonal.markdown::markdown-normalize-buffer buffer)
