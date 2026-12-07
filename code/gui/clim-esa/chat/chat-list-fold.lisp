@@ -180,4 +180,4 @@
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (with-noted-errors ()
         (eikonal.editor.surface:document-surface-invalidate-layout pane)
-        (document-surface-refresh pane)))))
+        (eikonal.editor.surface:document-surface-refresh pane)))))

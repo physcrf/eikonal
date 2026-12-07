@@ -13,7 +13,7 @@
 
 (defun source-pager-refresh (buffer)
   (when (typep eikonal.clim:*application-frame* 'eikonal.clim:application-frame)
-    (document-surface-refresh eikonal.clim:*application-frame*))
+    (eikonal.editor.surface:document-surface-refresh eikonal.clim:*application-frame*))
   (display-message "源码分页：~a" (eikonal.esclados.utils:name buffer)))
 
 (defun source-pager-show (buffer start)

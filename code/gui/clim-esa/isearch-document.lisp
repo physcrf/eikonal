@@ -80,12 +80,12 @@
                    (document-surface-set-selection
                     pane (doc:make-document-range start end))
                    (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
-                   (document-surface-refresh pane)))
+                   (eikonal.editor.surface:document-surface-refresh pane)))
                (clear ()
                  (setf last-match nil)
                  (document-surface-set-caret pane original-caret)
                  (document-surface-set-selection pane original-selection)
-                 (document-surface-refresh pane))
+                 (eikonal.editor.surface:document-surface-refresh pane))
                (refresh (&optional done)
                  (display-message
                   "I-search~:[ forward~; backward~]: ~a~:[~; (done)~]~@[ [no match]~]"
@@ -105,7 +105,7 @@
                (isearch-abort ()
                  (document-surface-set-caret pane original-caret)
                  (document-surface-set-selection pane original-selection)
-                 (document-surface-refresh pane)
+                 (eikonal.editor.surface:document-surface-refresh pane)
                  (display-message "Quit")))
         (refresh)
         (let ((finished nil))
@@ -160,7 +160,7 @@
             (unless finished
               (document-surface-set-caret pane original-caret)
               (document-surface-set-selection pane original-selection)
-              (document-surface-refresh pane))))))))
+              (eikonal.editor.surface:document-surface-refresh pane))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 对话历史

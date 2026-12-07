@@ -89,7 +89,7 @@
         (document-surface-set-caret pane end)
         (document-surface-set-selection
          pane (doc:make-document-range start end))
-        (document-surface-refresh pane)
+        (eikonal.editor.surface:document-surface-refresh pane)
         (display-message "已选中块（~d 字符）" (length text))))))
 
 ;;; 右键块 → describe-block（G2b 第一片）：presentation 的对象是节点 handle，

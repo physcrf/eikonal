@@ -1,6 +1,6 @@
 ;;; 绘制：选区/光标/文本/对象，以及动画图片的局部重绘时钟。
 ;;; 布局/光标/滚动见 DOCUMENT-SURFACE-{LAYOUT,CARET,SCROLL}.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 绘制

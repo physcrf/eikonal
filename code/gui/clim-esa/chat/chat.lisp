@@ -158,7 +158,7 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
 30.16 —— 占位比光标里的字高了 18 像素，看着像跑进上面状态行里（用户 2026-11-01 报
 「发消息几个字偏高、和光标错开」）。这里直接问 DOCUMENT-SURFACE-CARET-PIXELS，
 空文档/第一行两种情形都跟光标用同一份 ascent。"
-  (document-surface-display frame pane)
+  (eikonal.editor.surface:document-surface-display frame pane)
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
          (text (and document (doc:document-plain-text document)))

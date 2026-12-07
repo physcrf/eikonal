@@ -39,7 +39,7 @@
                                       (frame eikonal.clim:*application-frame*))
   (let ((buffer (package-menu-document-current-buffer frame)))
     (when (and buffer (document-surface-pane-of-frame frame))
-      (document-surface-refresh frame)))
+      (eikonal.editor.surface:document-surface-refresh frame)))
   frame)
 
 (defun package-menu-document-mark (mark

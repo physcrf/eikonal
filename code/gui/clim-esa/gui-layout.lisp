@@ -357,7 +357,7 @@
     ;; 格式走（DEFAULT-SCRATCH-MODE）：eikon 包在就是 eikon-mode，否则 text-mode。
     (let ((pane (eikonal.clim:make-pane 'document-surface-pane
                                         :name 'stuff
-                                        :display-function 'document-surface-display
+                                        :display-function 'eikonal.editor.surface:document-surface-display
                                         :width eikonal.clim:+fill+
                                         :height eikonal.clim:+fill+)))
       ;; 有 `eikonal FILE` 时这一步就把文件读成 session（树文档直接装 document）；

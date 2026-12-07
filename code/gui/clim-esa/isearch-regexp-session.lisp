@@ -102,7 +102,7 @@
                                  :start (buffer-text-offset buffer)))))
                 (when session
                   (handler-case
-                      (document-surface-refresh eikonal.clim:*application-frame*)
+                      (eikonal.editor.surface:document-surface-refresh eikonal.clim:*application-frame*)
                     (error () nil)))
                 (display-message "替换了 ~d 处" count)))))))))
 

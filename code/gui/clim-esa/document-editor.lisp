@@ -30,7 +30,7 @@
    (editor
     (let ((pane (eikonal.clim:make-pane
                  'document-surface-pane
-                 :display-function 'document-surface-display)))
+                 :display-function 'eikonal.editor.surface:document-surface-display)))
       (setf (document-editor-editor-pane eikonal.clim:*application-frame*) pane)
       pane)))
   (:layouts
@@ -166,7 +166,7 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
     (setf (document-editor-session frame) new)
     (when pane
       (setf (document-surface-session pane) new))
-    (document-surface-refresh frame)
+    (eikonal.editor.surface:document-surface-refresh frame)
     frame))
 
 (defparameter +document-refresh-interval+ 0.5

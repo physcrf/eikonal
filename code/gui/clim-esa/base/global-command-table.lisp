@@ -2,6 +2,12 @@
 ;;; 绑定 C-+ / C-- / C-0 和 Ctrl+滚轮。
 (cl:in-package #:eikonal.editor.base)
 
+(defun %refresh-document-surface (pane)
+  "Call EIKONAL.EDITOR.SURFACE:DOCUMENT-SURFACE-REFRESH at runtime."
+  (let ((fn (find-symbol "DOCUMENT-SURFACE-REFRESH" :eikonal.editor.surface)))
+    (when (and fn (fboundp fn))
+      (funcall fn pane))))
+
 (defun %invalidate-document-surface-layout (pane)
   "Call EIKONAL.EDITOR.SURFACE:DOCUMENT-SURFACE-INVALIDATE-LAYOUT at runtime."
   (let ((fn (find-symbol "DOCUMENT-SURFACE-INVALIDATE-LAYOUT" :eikonal.editor.surface)))
@@ -110,7 +116,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
     (if (typep window 'document-surface-pane)
         (progn
           (%invalidate-document-surface-layout window)
-          (document-surface-refresh window))
+          (%refresh-document-surface window))
         ;; 聊天输入框/列表这类非 document surface：至少强制重画当前窗格，
         ;; 否则 setter 改了 text style，屏幕要等下一次自然重绘。
         (let ((frame (ignore-errors (eikonal.clim:pane-frame window))))
@@ -134,7 +140,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
                         (ignore-errors (eikonal.clim:frame-panes frame))))
         (when (typep pane 'document-surface-pane)
           (ignore-errors (%invalidate-document-surface-layout pane))
-          (ignore-errors (document-surface-refresh pane))))
+          (ignore-errors (%refresh-document-surface pane))))
       (ignore-errors
         (eikonal.clim:redisplay-frame-panes frame :force-p t)))
     t))
@@ -153,7 +159,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
     (let ((old (document-surface-pane-layout window)))
       (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
     (%invalidate-document-surface-layout window)
-    (document-surface-refresh window)
+    (%refresh-document-surface window)
     profile))
 
 (defun set-window-view-style-function (function
@@ -172,7 +178,7 @@ FUNCTION 收 (NODE START END ATTRIBUTES)，返回覆盖后的属性 plist；只�
     (let ((old (document-surface-pane-layout window)))
       (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
     (%invalidate-document-surface-layout window)
-    (document-surface-refresh window)
+    (%refresh-document-surface window)
     function))
 
 (eikonal.editor.base:define-user-command (set-font-profile

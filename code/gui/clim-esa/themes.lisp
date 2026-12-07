@@ -43,7 +43,7 @@
              (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
         (progn
           (eikonal.clim:raise-frame frame)
-          (document-surface-refresh frame)
+          (eikonal.editor.surface:document-surface-refresh frame)
           frame)
         (setf *theme-list-window*
               (open-read-only-document-session

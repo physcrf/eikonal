@@ -63,7 +63,7 @@
 
 (defun refresh-after-structure-edit (pane)
   (when pane
-    (document-surface-refresh pane)))
+    (eikonal.editor.surface:document-surface-refresh pane)))
 
 (defun structure-edit-target ()
   "命令执行时的 (values FRAME PANE SESSION)；没有编辑 session 时报错。"

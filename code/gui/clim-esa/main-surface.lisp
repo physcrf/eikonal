@@ -227,7 +227,7 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
     (let ((surface (let ((eikonal.clim:*application-frame* frame))
                      (eikonal.clim:make-pane
                       'document-surface-pane
-                      :display-function 'document-surface-display))))
+                      :display-function 'eikonal.editor.surface:document-surface-display))))
       (setf (document-surface-session surface) session)
       (replace-scroller-child scroller window surface)
       (setf (frame-main-surface-pane frame) surface
@@ -272,7 +272,7 @@ here gives packages one exported entry point (E5) without exposing the slots."
   (let ((pane (main-surface-current-pane frame)))
     (cond
       (pane
-       (document-surface-set-session pane session :caret caret :scroll scroll)
+       (eikonal.editor.surface:document-surface-set-session pane session :caret caret :scroll scroll)
        (eikonal.editor.surface:document-surface-sync-command-table frame)
        pane)
       ((install-main-document-surface frame (editor-window frame) session)
@@ -314,7 +314,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
              (frame-main-surface-original-session frame))
     (let ((pane (main-surface-current-pane frame)))
       (when pane
-        (document-surface-set-session pane (frame-main-surface-original-session frame))
+        (eikonal.editor.surface:document-surface-set-session pane (frame-main-surface-original-session frame))
         (setf (frame-main-surface-line-view-p frame) nil
               (frame-main-surface-session frame)
               (frame-main-surface-original-session frame))
@@ -370,8 +370,8 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                        (string= (namestring (pathname existing-path))
                                 (namestring path)))
               (when (typep (editor-window frame) 'document-surface-pane)
-                (document-surface-set-session (editor-window frame) existing))
-              (document-surface-refresh pane)
+                (eikonal.editor.surface:document-surface-set-session (editor-window frame) existing))
+              (eikonal.editor.surface:document-surface-refresh pane)
               (display-message "~a 已经打开；切回原页面，没有重读。"
                                     (file-namestring path))
               (return-from open-tree-main-surface existing)))
@@ -455,7 +455,7 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
             (frame-main-surface-session frame) read-only
             (frame-main-surface-fallback-buffer frame)
             (and (typep document 'base:buffer) document))
-      (document-surface-set-session
+      (eikonal.editor.surface:document-surface-set-session
        pane read-only
        :caret (doc:make-document-position 0 0)
        :scroll 0)

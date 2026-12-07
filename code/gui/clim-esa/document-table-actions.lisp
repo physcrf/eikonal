@@ -208,7 +208,7 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
            (table (table-insert-row-after document cell)))
       (declare (ignore table))
       (when pane
-        (document-surface-refresh pane))
+        (eikonal.editor.surface:document-surface-refresh pane))
       (display-message "已在下方插入一行。"))))
 
 (defun run-table-structure-command (cell function message)
@@ -219,7 +219,7 @@ CELL 必须仍在 DOCUMENT 里；否则报错（accept 解析出的节点在命�
     (let ((document (base:session-document session)))
       (funcall function document cell)
       (when pane
-        (document-surface-refresh pane))
+        (eikonal.editor.surface:document-surface-refresh pane))
       (display-message "~a" message))))
 
 (define-user-command (table-insert-column :name "Insert table column"

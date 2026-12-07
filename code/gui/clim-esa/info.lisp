@@ -240,7 +240,7 @@
   (let ((session (with-noted-errors () (document-surface-session
                                  (document-surface-pane-of-frame frame)))))
     (when session
-      (document-surface-set-session
+      (eikonal.editor.surface:document-surface-set-session
        (document-surface-pane-of-frame frame)
        (make-read-only-session document) :caret nil :scroll 0))))
 

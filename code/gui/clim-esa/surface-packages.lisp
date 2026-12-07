@@ -197,6 +197,25 @@
                 #:scroll
                 #:ui-body-font-size
                 #:ui-measure-doc-em)
+  (:import-from #:eikonal.clim
+                #:port)
+  (:import-from #:eikonal.typesetting.clim
+                #:animated-inline-object-frame-token
+                #:animated-inline-object-next-delay
+                #:animated-inline-object-p)
+  (:import-from #:eikonal.editor.base
+                #:*collect-presentation-segments-p*
+                #:*presentation-document*
+                #:*presentation-segments*
+                #:canonical-document-position
+                #:document-selection-text-range
+                #:focus-target
+                #:focus-target-caret-pane
+                #:inline-animation-tick-generation
+                #:inline-animation-tick-pane
+                #:note-pane-presentation-segments
+                #:paint-block-fold-indicators
+                #:presentation-accept-active-p)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -439,5 +458,36 @@
    #:surface-location-to-layout
    #:surface-location-to-pane
    #:document-surface-caret-pixels
+   #:document-surface-selection-ink
+   #:document-selection-text-range
+   #:document-surface-draw-selection
+   #:%document-surface-text-editing
+   #:document-surface-caret-ink
+   #:document-surface-caret-text-ink
+   #:document-surface-caret-block-insets
+   #:%caret-cell-by-path
+   #:document-surface-caret-cell
+   #:%document-surface-draw-composition
+   #:%document-surface-note-caret-position
+   #:document-surface-caret-shown-p
+   #:document-surface-draw-caret
+   #:document-surface-line-number-map
+   #:paint-document-surface-line-numbers
+   #:*document-surface-redrawing-scene*
+   #:surface-scene
+   #:%scene-line-holds-block-p
+   #:%scene-line-visible-p
+   #:build-document-surface-scene
+   #:%surface-scene-matches-p
+   #:document-surface-scene-for
+   #:paint-document-surface-scene
+   #:document-surface-display
+   #:+inline-animation-tick-interval+
+   #:inline-animation-tick-event
+   #:%inline-animation-next-delays
+   #:schedule-inline-animation-tick
+   #:document-surface-set-session
+   #:document-surface-redraw-scene
+   #:document-surface-refresh
 )
 )

@@ -52,7 +52,7 @@
                      (or (document-surface-mark pane)
                          (document-surface-selection pane)))
             (document-surface-clear-mark pane)
-            (document-surface-refresh pane)
+            (eikonal.editor.surface:document-surface-refresh pane)
             (setf cleared t)))
         (when cleared
           (display-message "已取消选区。")))

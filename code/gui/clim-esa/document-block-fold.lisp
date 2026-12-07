@@ -35,7 +35,7 @@
             (document-surface-set-caret
              pane (doc:make-document-position index 0)))))
       (eikonal.editor.surface:document-surface-invalidate-layout pane)
-      (document-surface-refresh pane)
+      (eikonal.editor.surface:document-surface-refresh pane)
       (block-fold-message session block folded)
       folded)))
 
@@ -47,7 +47,7 @@
   (multiple-value-bind (pane session) (block-fold-session-and-pane)
     (block-fold-collapse-all-blocks session)
     (eikonal.editor.surface:document-surface-invalidate-layout pane)
-    (document-surface-refresh pane)
+    (eikonal.editor.surface:document-surface-refresh pane)
     (display-message "已折叠全部标题/列表项。")))
 
 (define-user-command (block-unfold-all :name "Unfold all blocks"
@@ -58,7 +58,7 @@
   (multiple-value-bind (pane session) (block-fold-session-and-pane)
     (block-fold-expand-all-blocks session)
     (eikonal.editor.surface:document-surface-invalidate-layout pane)
-    (document-surface-refresh pane)
+    (eikonal.editor.surface:document-surface-refresh pane)
     (display-message "已展开所有折叠。")))
 
 (define-internal-command (com-block-toggle-fold-at-caret

@@ -290,7 +290,19 @@
    #:+inline-object-caret-gap+
    #:scroll
    #:ui-body-font-size
-   #:ui-measure-doc-em)
+   #:ui-measure-doc-em
+   #:*collect-presentation-segments-p*
+   #:*presentation-document*
+   #:*presentation-segments*
+   #:canonical-document-position
+   #:document-selection-text-range
+   #:focus-target
+   #:focus-target-caret-pane
+   #:inline-animation-tick-generation
+   #:inline-animation-tick-pane
+   #:note-pane-presentation-segments
+   #:paint-block-fold-indicators
+   #:presentation-accept-active-p)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

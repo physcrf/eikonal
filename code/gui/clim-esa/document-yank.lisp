@@ -173,7 +173,7 @@ CURRENT-BUFFER 是 NIL，命令静默什么都不做（用户 2026-11-17 报「�
             session (base::kill-ring-fragment-of text)
             :position (document-surface-caret pane))
            (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
-           (document-surface-refresh pane)
+           (eikonal.editor.surface:document-surface-refresh pane)
            t)))
       ((current-buffer)
        (insert-characters (current-buffer) (edit:point (current-buffer)) text)

@@ -373,7 +373,7 @@ to a key inside the help page any more.")
              (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
         (progn
           (eikonal.clim:raise-frame frame)
-          (document-surface-refresh frame)
+          (eikonal.editor.surface:document-surface-refresh frame)
           frame)
         (setf *help-document-window*
               (open-read-only-document-session

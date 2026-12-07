@@ -35,7 +35,7 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
            (surface (let ((eikonal.clim:*application-frame* frame))
                       (eikonal.clim:make-pane
                        'document-surface-pane
-                       :display-function 'document-surface-display)))
+                       :display-function 'eikonal.editor.surface:document-surface-display)))
            (group (let ((eikonal.clim:*application-frame* frame))
                     (eikonal.clim:make-pane 'hrack-pane))))
       (setf (document-surface-session surface)

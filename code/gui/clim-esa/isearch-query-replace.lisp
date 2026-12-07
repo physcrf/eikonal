@@ -246,7 +246,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                                 (lambda (match) (query-replace-answer nil match))
                                 :start (buffer-text-offset buffer)))))
                 (when session
-                  (document-surface-refresh eikonal.clim:*application-frame*))
+                  (eikonal.editor.surface:document-surface-refresh eikonal.clim:*application-frame*))
                 (display-message "替换了 ~d 处" count)))))))))
 
 (eikonal.editor.base:define-user-command (query-replace :from com-query-replace
