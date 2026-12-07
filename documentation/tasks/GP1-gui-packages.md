@@ -8,8 +8,8 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、scroll、layout、editor-kill、command-table、editor-commands
-> （in-package 213→177））。来源：日终评审的架构结论——
+> …、layout、editor-kill、command-table、editor-commands、location
+> （in-package 213→176））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -519,6 +519,16 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 - 10 个编辑器调用方显式包名；`base/undo-table.lisp` 在 surface 包之前加载，
   三个命令符号改用运行期 `find-symbol` 解析（避免 READ error 与命令名失配）。
 - `in-package #:eikonal.editor.base` **178 → 177**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第三十四批（2026-12-08，surface 第十三批）
+
+- `document-surface-location.lisp`（pane/layout/surface location 结构、内容原点、
+  caret 像素、测量与坐标换算）迁入 surface；按审计补 4 个 base 导入
+  （inline-object caret gap、scroll、ui body font size、ui measure doc em）并导出。
+- 7 个外部调用方显式包名：paint、document-surface、gui、presentation-accept
+  与 3 个 chat 文件。
+- `in-package #:eikonal.editor.base` **177 → 176**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
