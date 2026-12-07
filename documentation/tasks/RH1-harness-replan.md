@@ -305,10 +305,11 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - 验证：util.timeout 88 checks、timeout-policy 12 checks、tools 2227 checks。
 - 混沌首例（harness `ffaca92`）：挂死 dispatch body 在 0.15s 组超时后返回
   `(NIL NIL)` 并被取消；快 body 在超时前返回。`native.tools/tests` **2235 checks**。
-- 预算集成测试（harness `70c0cdd`）：真实 scripted agent 在 `max-steps 0` /
-  `max-wall 0` 下不发出模型请求、写 `turn/end :kind :budget`；测试暴露并修掉了
+- 预算集成测试（harness `70c0cdd`/`7aec227`）：真实 scripted agent 在
+  `max-steps 0` / `max-wall 0` / `max-tokens 0` / `max-cost 0` 下都不发出模型
+  请求、写 `turn/end :kind :budget`；测试暴露并修掉了
   「预算退出后带同一 pending inbox 重新进回合」的堆耗尽循环（改用 `turn-exit`）。
-  agent-loop 测试 **2529 checks**、turn 测试 **63 checks**。
+  agent-loop 测试 **2539 checks**、turn 测试 **63 checks**。
 - checkpoint 标记（harness `1056271`）：`run-turn :checkpoint` 在用户消息前写
   `:turn/checkpoint`，`last-turn-checkpoint` 可读；**只标记，不撤回**。
   turn 测试 **63 checks**。rollback、abort/OOM/子 agent 混沌待做。
@@ -318,10 +319,11 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - 验证：util.timeout 88 checks、timeout-policy 12 checks、tools 2227 checks。
 - 混沌首例（harness `ffaca92`）：挂死 dispatch body 在 0.15s 组超时后返回
   `(NIL NIL)` 并被取消；快 body 在超时前返回。`native.tools/tests` **2235 checks**。
-- 预算集成测试（harness `70c0cdd`）：真实 scripted agent 在 `max-steps 0` /
-  `max-wall 0` 下不发出模型请求、写 `turn/end :kind :budget`；测试暴露并修掉了
+- 预算集成测试（harness `70c0cdd`/`7aec227`）：真实 scripted agent 在
+  `max-steps 0` / `max-wall 0` / `max-tokens 0` / `max-cost 0` 下都不发出模型
+  请求、写 `turn/end :kind :budget`；测试暴露并修掉了
   「预算退出后带同一 pending inbox 重新进回合」的堆耗尽循环（改用 `turn-exit`）。
-  agent-loop 测试 **2529 checks**、turn 测试 **63 checks**。
+  agent-loop 测试 **2539 checks**、turn 测试 **63 checks**。
 - checkpoint 标记（harness `1056271`）：`run-turn :checkpoint` 在用户消息前写
   `:turn/checkpoint`，`last-turn-checkpoint` 可读；**只标记，不撤回**。
   turn 测试 **63 checks**。rollback、abort/OOM/子 agent 混沌待做。
