@@ -1,6 +1,6 @@
 ;;; frame 线程读一个答案、队列推进、超时与 ANSWER-USER-QUESTIONS。
 ;;; 卡片/选择框渲染见 QUESTIONS.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defun question-choice-needed-p (question)
   "这一问该不该摆选择框：**有选项才摆**。没有选项就是自由文本，直接回迷你缓冲读一行

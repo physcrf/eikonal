@@ -123,13 +123,13 @@
     (:start-typing
      (unless (frame-chat-visible-p frame)
        (set-chat-visible frame t))
-     (chat-composer-set-expanded frame t)
+     (eikonal.editor.chat:chat-composer-set-expanded frame t)
      (focus-frame-on frame :input)
      t)
     (:stop-typing
-     (chat-composer-set-expanded frame nil))
+     (eikonal.editor.chat:chat-composer-set-expanded frame nil))
     (:restore
-     (chat-composer-set-expanded frame t))
+     (eikonal.editor.chat:chat-composer-set-expanded frame t))
     (t
      (error "未知的聊天布局转移：~s" transition))))
 

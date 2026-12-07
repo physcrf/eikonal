@@ -182,9 +182,9 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
         ;; 主题化的聊天外观：没有 presentation 时这些钩子什么都不画，窗格仍是
         ;; 通用 document surface（纯文本）。
         (setf (eikonal.editor.surface:document-surface-background-painter pane)
-              #'chat-presentation-paint-background
+              #'eikonal.editor.chat:chat-presentation-paint-background
               (eikonal.editor.surface:document-surface-foreground-painter pane)
-              #'chat-presentation-paint-foreground
+              #'eikonal.editor.chat:chat-presentation-paint-foreground
               (eikonal.editor.surface:document-surface-paragraph-style pane)
               #'chat-paragraph-style
               ;; 表格已改成块节点（UD1 3.3）：表格外框/表头底色交给通用块框绘制，

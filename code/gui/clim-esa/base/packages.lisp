@@ -464,7 +464,8 @@
    #:frame-chat-live-reasoning-seen
    #:frame-chat-status
    #:stop-chat-clock
-   #:chats-table)
+   #:chats-table
+   #:chat-composer-pane)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

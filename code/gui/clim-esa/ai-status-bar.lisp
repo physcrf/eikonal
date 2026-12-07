@@ -19,8 +19,7 @@
 ;; 后端状态与任务条都在 CHAT 那几个文件里（本文件之后加载）：这里只声明签名。
 ;; 顶栏与输入卡片上的任务条共用**同一份**状态缓存，一秒最多问后端一次
 ;; （见 CHAT-TASK-BAR 的 CHAT-BACKEND-STATUS-CACHED）。
-(declaim (ftype (function (t &key (:force t) (:peek t)) t) chat-backend-status-cached)
-         (ftype (function (t) t) refresh-chat-task-bar))
+(declaim (ftype (function (t &key (:force t) (:peek t)) t) chat-backend-status-cached))
 
 (defparameter +ai-status-margin+ (design-px base:+space-4+)
   "状态栏左右两边的留白。")
@@ -442,7 +441,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
   (let ((bar (and (typep frame 'eikonal) (frame-ai-status-bar frame))))
     (when (and bar (eikonal.clim:sheet-grafted-p bar))
       (eikonal.clim:redisplay-frame-pane frame bar)))
-  (with-noted-errors () (refresh-chat-task-bar frame)))
+  (with-noted-errors () (%chat-call "REFRESH-CHAT-TASK-BAR" frame)))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event ai-status-tick-event))

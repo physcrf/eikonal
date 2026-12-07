@@ -7,7 +7,7 @@
 ;;;; 加载顺序：CHAT-COMPOSER 之后、CHAT-INPUT 之前（后者发完消息要
 ;;;; CHAT-COMPOSER-COLLAPSE）。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;; 输入框的聚焦在 CHAT-INPUT 里、对话区聚焦在 CHAT-SURFACE-SUPPORT 里（本文件之后
 ;; 加载）：点任务条展开时用前者，任务条占住输入框时把焦点交给后者。

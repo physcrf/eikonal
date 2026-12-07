@@ -12,6 +12,7 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:chat-composer-pane
                 #:chats-table
                 #:chat-input-table
                 #:chat-surface-table
@@ -337,5 +338,46 @@
    #:chats-move-heading
    #:chats-toggle-fold-current
    #:chats-fold-all-current
-   #:chats-repaint-pane)
+   #:chats-repaint-pane
+   #:*chat-presentation-last-auto-dump*
+   #:chat-presentation-auto-dump
+   #:chat-presentation-time-label
+   #:chat-presentation-time-text-style
+   #:*chat-presentation-time-width-cache*
+   #:chat-presentation-time-width
+   #:chat-presentation-group-time-label
+   #:chat-presentation-group-min-inner-width
+   #:chat-presentation-draw-user-bubbles
+   #:chat-presentation-code-card-x-range
+   #:chat-presentation-code-ink-bounds
+   #:chat-presentation-draw-code-cards
+   #:chat-presentation-table-x-range
+   #:chat-presentation-draw-table-frames
+   #:chat-presentation-paint-background
+   #:chat-presentation-draw-times
+   #:chat-presentation-paint-foreground
+   #:chat-presentation-box-text
+   #:chat-presentation-line-text
+   #:chat-presentation-group-text
+   #:chat-presentation-copy-button
+   #:chat-presentation-code-action-region
+   #:chat-presentation-draw-actions
+   #:chat-presentation-region-at
+   #:question-choice-needed-p
+   #:read-free-text-question
+   #:question-interrupt-gesture-p
+   #:read-question-choice
+   #:ask-one-question-in-panel
+   #:answer-request-in-panel
+   #:%advance-question-queue
+   #:com-answer-user-question
+   #:+user-question-poll-interval+
+   #:+user-question-timeout+
+   #:user-question-timeout
+   #:answer-user-questions
+   #:chat-composer-repaint
+   #:chat-composer-relayout
+   #:chat-composer-set-expanded
+   #:refresh-chat-task-bar
+   #:chat-composer-action-at)
 )

@@ -119,7 +119,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
   (let ((changed (chat-layout-transition frame :stop-typing)))
     ;; 已经收着时 SET-EXPANDED 不会再重排，可「一行 → 0 行」的差别必须自己排。
     (unless changed
-      (chat-composer-relayout frame))
+      (eikonal.editor.chat:chat-composer-relayout frame))
     (let ((composer (frame-chat-composer frame)))
       (when (and composer (zerop (chat-composer-input-lines composer)))
         (chat-layout-intent frame :to-transcript)))))
