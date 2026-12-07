@@ -101,30 +101,17 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
                           :name "Document caret left"
                           :command-table document-surface-table)
     ()
+  ;; CM1.3：左/右只有一套规则 —— 行内对象先吃键，文本光标移动后再让对象接管。
+  ;; 与编辑区的 com-document-editor-left/right 共用同一个函数。
   (let ((pane (document-surface-current-pane)))
-    (when pane
-      (unless (document-surface-try-inline-object-move pane :left)
-        (document-surface-move-caret pane :left)))))
+    (when pane (document-surface-move-caret-with-object pane :left))))
 
 (define-internal-command (com-document-surface-right
                           :name "Document caret right"
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane
-      (let* ((object (nth-value
-                      0 (document-surface-inline-object-at-caret pane)))
-             ;; 按键前对象正由自己的编辑器接管（公式结构光标在公式里）。
-             ;; 这一按如果没能在对象内继续走，就是走到了对象末尾、主动退出；
-             ;; 这时**不能**再执行下面的“从前面进入”，否则刚退出又被拉回首格，
-             ;; 右键永远离不开公式（用户 2026-11-24）。
-             (owned-before (and object (inline-object-caret-p object pane))))
-        (unless (document-surface-try-inline-object-move pane :right)
-          ;; 光标在公式**前面**时，右移不能直接跨过整个对象落到它后面：
-          ;; 那样会和左移出公式组成「前 ↔ 后」循环。先让对象接管，进入第一个格。
-          (unless (and (not owned-before)
-                       (document-surface-try-inline-object-enter pane :right))
-            (document-surface-move-caret pane :right)))))))
+    (when pane (document-surface-move-caret-with-object pane :right))))
 
 (define-internal-command (com-document-surface-extend-selection
                           :name "Extend document selection"

@@ -144,6 +144,16 @@
 
 ## 5. 结果
 
+CM1.3（2026-12-07，已提交）：
+
+- `com-document-surface-left/right` 不再各写一套 `OWNED-BEFORE` / ENTER 规则，直接调用
+  `DOCUMENT-SURFACE-MOVE-CARET-WITH-OBJECT`；编辑区的
+  `com-document-editor-left/right` 本来就走这个函数，现在三个入口只有一套时序：
+  移动前看对象是否已接管，移动失败才 ENTER，移动成功后对象再接管。
+- 验收：`make test` 382/0；`make smoke` SMOKE-OK；`check-gesture-names` 17/0；
+  eikonal.eikon `check-eikon-surface` 28/0。公式左右进出的人工回归没有 headless
+  harness，仍按「真窗口按 ←/→ 离开公式」复核（本轮无活动 frame）。
+
 CM1.4（2026-12-07，已提交）：
 
 - 移动单位已补齐：`DOCUMENT-SURFACE-MOVE` 注册 `:character` / `:display-line` /

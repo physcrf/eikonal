@@ -5,6 +5,11 @@
 
 ## 未发布
 
+- **surface 左右方向键收成一套规则（2026-12-07，CM1.3）**：
+  `com-document-surface-left/right` 直接调用
+  `document-surface-move-caret-with-object`，删掉重复的 owned-before/ENTER 分支；
+  编辑区与 surface 现在共用同一时序。`make test` 382/0、`make smoke` SMOKE-OK、
+  `check-gesture-names` 17/0；公式左右进出仍需真窗口人工复核。
 - **错误站点账本扩到四类、checker 只读账本（2026-12-07，V2a）**：
   `dev/tools/classify-error-sites.py` 增加 `with-optional-value`（33）与
   `handler-case-nil`（169，静态启发）两类；账本按 `git ls-files` 范围生成，
