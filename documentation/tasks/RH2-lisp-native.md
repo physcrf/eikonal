@@ -328,11 +328,11 @@
 - README 不再手写 native 模块数；docs/README 指向 facts.sexp。
 - **reference 生成（2026-12-08，第二片）**：`tools/reference.lisp` 用
   `do-external-symbols` + `sb-introspect` + `sb-mop` + `documentation` 生成
-  `docs/reference/<system>.md`（种类、签名/槽、文档首行），已覆盖
-  `eikonal.harness.native.tools` 与 `eikonal.harness.boot.turn`；每个系统的包
-  显式列出（包可能定义在别的系统文件里）。`tools/check-reference.lisp` 重新
-  生成并逐字节比较，改动后 diff 非空即 exit 1（实测：插入一行 → MISMATCH/1，
-  还原 → OK/0）。
+  `docs/reference/<system>.md`（种类、签名/槽、文档首行），已覆盖五个系统：
+  `native.tools`、`boot.turn`、`native.host`、`native.session`、
+  `native.user-approval`；每个系统的包显式列出（包可能定义在别的系统文件里）。
+  `tools/check-reference.lisp` 重新生成并逐字节比较，改动后 diff 非空即 exit 1
+  （实测：插入一行 → MISMATCH/1，还原 → OK/0）。
 - **capabilities 快照可校验（2026-12-08，第三片）**：`export-capabilities.lisp`
   拆成 `generate-capabilities` / `write-capabilities` / `--check`；
   `tools/check-capabilities.lisp` 重新 boot 标准树并比较
@@ -415,8 +415,13 @@
   `tools/check-approval-policy.lisp` 重新生成并比较（实测改 `:ask`→`:never` 得
   MISMATCH/exit 1，还原后 OK/0）。顺手修正 §3：API 入口是
   `set-approval-policy`，`approve` 是 deprecated 别名。
-- **未做**：值访问器拆到 `api.values`、prod image 包锁、`tool-safety` /
-  `approval-required-p` / `tool-allowed-p` 泛型（目前 preset spec 已有
+- **prod image 包锁（2026-12-08，第三片）**：`boot/delivery/src/lock.lisp` 的
+  `lock-native-packages` 在 `BUILD-IMAGE` 保存前锁住所有已加载的
+  `EIKONAL.HARNESS.NATIVE.*` / `CORE.*` 包（prod only；API 包不锁，host 仍可挂
+  provider/tool，导出面由 api 测试钉住）。delivery 套件用一次性包验证前缀遍历；
+  手工验证保存 core 后有 **106** 个包被锁、`(package-locked-p native.tools)` = T。
+- **未做**：值访问器拆到 `api.values`、`tool-safety` / `approval-required-p` /
+  `tool-allowed-p` 泛型（目前 preset spec 已有
   `preset-spec-sandbox`/`preset-spec-approval` 泛型访问器）、`check-api-only`
   的包锁检查。
 
