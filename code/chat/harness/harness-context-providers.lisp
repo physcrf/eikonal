@@ -16,3 +16,15 @@
       (let ((buffer (eikonal.editor.base:current-buffer)))
         (when buffer
           (eikonal.file-io:buffer-text buffer))))))
+
+(eikonal.harness.api:define-context-provider :buffer-file
+  :priority 90
+  :max-tokens 32
+  :collect
+  (lambda (ctx)
+    (declare (ignore ctx))
+    (ignore-errors
+      (let ((buffer (eikonal.editor.base:current-buffer)))
+        (when buffer
+          (let ((path (eikonal.buffer:buffer-filepath buffer)))
+            (and path (namestring path))))))))

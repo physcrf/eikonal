@@ -8,6 +8,10 @@
        (not (null (eikonal.harness.native.context-provider:context-provider-find
                    :current-buffer))))
 
+(check "buffer-file provider 已注册"
+       (not (null (eikonal.harness.native.context-provider:context-provider-find
+                   :buffer-file))))
+
 (check "没有编辑器窗口时 current-buffer 返回 NIL"
        (null (eikonal.harness.native.context-provider:context-sections nil)))
 
