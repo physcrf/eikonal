@@ -152,8 +152,8 @@ Both keep buffer/frame state on FRAME's thread.
             ;; 回合线程不能直接读 frame/buffer：:commands/:buffer/:selection/... 走
             ;; 与 :list-buffers 同一个交接（EDITOR-CALL-ON-FRAME）。:page/:call-command
             ;; 与运行时查询各有自己的路径，别在这里包（见 PLATFORM-FRAME-LOCAL-OPS）。
-            (if (platform-frame-local-op-p op)
+            (if (eikonal.editor.platform:platform-frame-local-op-p op)
                 (editor-call-on-frame
-                 frame (lambda () (platform-query op args frame)))
-                (platform-query op args frame)))))
+                 frame (lambda () (eikonal.editor.platform:platform-query op args frame)))
+                (eikonal.editor.platform:platform-query op args frame)))))
 

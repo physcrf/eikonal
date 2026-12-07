@@ -444,7 +444,7 @@ runtime-write gate plus the top-level operator whitelist."
                (append (list :status :ok)
                        (editor-call-on-frame
                         frame
-                        (lambda () (platform-query :inspect request frame))
+                        (lambda () (eikonal.editor.platform:platform-query :inspect request frame))
                         :seconds 10)))))
         (otherwise
          (list :status :failed

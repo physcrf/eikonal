@@ -429,6 +429,25 @@
    #:eval-result-package
    #:platform-runtime-print
    #:%eval-shorten-text
+   #:platform-page-root
+   #:platform-render-page
+   #:platform-inspect
+   #:platform-eval-child
+   #:platform-document-summary
+   #:platform-debug-report
+   #:platform-commands
+   #:platform-buffer-state
+   #:eval-session-transcript-summary
+   #:eval-session-reset
+   #:eval-session-replay
+   #:eval-session-plist
+   #:editor-call-command-in-frame
+   #:frame-main-surface-pane
+   #:platform-command-policy
+   #:help-find-symbol
+   #:parse-command-argument
+   #:command-required-args
+   #:platform-current-document
    #:%eval-condition-wire
    #:split-window-in-frame
    #:show-buffer

@@ -29,6 +29,26 @@
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
                 #:eval-form
                 #:eval-string
+                #:with-noted-errors
+                #:platform-current-document
+                #:command-required-args
+                #:parse-command-argument
+                #:help-find-symbol
+                #:platform-command-policy
+                #:frame-main-surface-pane
+                #:editor-call-command-in-frame
+                #:eval-session-plist
+                #:eval-session-replay
+                #:eval-session-reset
+                #:eval-session-transcript-summary
+                #:platform-buffer-state
+                #:platform-commands
+                #:platform-debug-report
+                #:platform-document-summary
+                #:platform-eval-child
+                #:platform-inspect
+                #:platform-render-page
+                #:platform-page-root
                 #:platform-runtime-print
                 #:%eval-shorten-text
                 #:%eval-condition-wire
@@ -96,4 +116,19 @@
    #:default-screenshot-path
    #:frame-screenshot
    #:eval-load-file
-   #:handle-eval-socket-request))
+   #:handle-eval-socket-request
+   ;; platform-command.lisp
+   #:platform-buffer-has-file-p
+   #:platform-command-condition-satisfied-p
+   #:platform-convert-command-args
+   #:platform-call-command
+   #:*platform-providers*
+   #:register-platform-provider
+   #:unregister-platform-provider
+   #:find-platform-provider
+   #:platform-page-root
+   #:platform-render-page
+   #:+platform-frame-local-ops+
+   #:platform-frame-local-op-p
+   #:platform-agent-query
+   #:platform-query))

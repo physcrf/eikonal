@@ -159,6 +159,13 @@
                 #:make-simple-document
                 #:make-text-document
                 #:document-from-elements)
+  (:import-from #:eikonal.editor.platform
+                #:platform-query
+                #:platform-render-page
+                #:register-platform-provider
+                #:unregister-platform-provider
+                #:find-platform-provider
+                #:platform-call-command)
   (:import-from #:eikonal.editor.base
                 #:define-command
                 #:define-user-command
@@ -285,7 +292,6 @@
   (:import-from #:eikonal.editor.base
                 #:fundamental-table
                 ;; 平台查询面（v10）：命令/模式/缓冲区/选区/节点/文档摘要。
-                #:platform-query
                 #:platform-commands
                 #:platform-command
                 #:platform-where-is
@@ -294,11 +300,6 @@
                 #:platform-selection
                 #:platform-node-at
                 #:platform-node-at-point
-                #:platform-render-page
-                #:register-platform-provider
-                #:unregister-platform-provider
-                #:find-platform-provider
-                #:platform-call-command
                 #:platform-command-policy
                 #:platform-runtime-available-p
                 #:platform-lisp-describe

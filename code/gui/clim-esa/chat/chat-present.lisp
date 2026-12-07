@@ -1,7 +1,7 @@
 ;;; G5 第一片：把光标/命令参数指向的块“呈现”到聊天里，点链接回到那个块。
 ;;;
 ;;; harness 侧已有显式的 `editor-present` 工具；这一片同时给键盘同一条命令：
-;;; M-x present-block（agent 走 platform-call-command 的 `block` 参数路径解析）。
+;;; M-x present-block（agent 走 eikonal.editor.platform:platform-call-command 的 `block` 参数路径解析）。
 ;;; 聊天消息是一个普通 Markdown 链接 eikonal-block:<id>，点开执行登记的选择闭包。
 (cl:in-package #:eikonal.editor.base)
 

@@ -1184,7 +1184,7 @@ the in-process tool's."
     (or (and state (uiop:subpathp path state))
         (and workspace (uiop:subpathp path workspace)))))
 
-(defmethod platform-agent-query (op args &optional frame)
+(defmethod eikonal.editor.platform:platform-agent-query (op args &optional frame)
   "PLATFORM-QUERY method for the in-process agent tools.
 
 The socket ops and these tools call the same functions; there is one

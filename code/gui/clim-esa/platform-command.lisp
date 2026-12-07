@@ -1,6 +1,6 @@
 ;;; 命令调用（E2）、platform provider 与 page/query 分派。
 ;;; 只读查询面见 PLATFORM.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令调用（E2）
