@@ -32,8 +32,8 @@
 
 ## harness（RH1 切片）
 
-- `HOME=/home/crf ./run-tests.sh`：**selected=164 passed=164 failed=0**
-  - event-name/API/context-service 改动后复跑两次，结果相同
+- `HOME=/home/crf ./run-tests.sh`：**selected=161 passed=161 failed=0**
+  - 三次 system 合并后复跑；测试系统少 3 个，selected 164→161，仍全绿
   - API 套件单独跑：**60 checks**
 - boot.turn 68 / agent-loop 2542 / native.tools 2235 / host 189 /
   sandbox-local 91 / context-provider 10 / api 17 checks

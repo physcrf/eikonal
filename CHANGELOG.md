@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1 合并后全量（2026-12-07）**：harness selected=161 passed=161；
+  测试系统少 3 个（合并进 owner）。
 - **RH1.2 第三个 system 合并（2026-12-07）**：agent-default-model 并入
   registry，系统 182→181；registry 测试 174+16+12；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第二个 system 合并（2026-12-07）**：agent-preset-integration 并入
