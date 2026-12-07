@@ -37,7 +37,7 @@
     (loop for slot in (sb-mop:class-slots (class-of condition))
           for name = (sb-mop:slot-definition-name slot)
           when (slot-boundp condition name)
-            append (list name (platform-runtime-print
+            append (list name (eikonal.editor.platform:platform-runtime-print
                                (slot-value condition name) 500)))))
 
 (defgeneric condition->plist (condition)
@@ -48,13 +48,13 @@
 purpose — a slot holding a document must not make the report enormous.")
   (:method ((condition condition))
     (list :class (string-downcase (symbol-name (class-name (class-of condition))))
-          :message (platform-runtime-truncate (princ-to-string condition) 1000)
+          :message (eikonal.editor.platform:platform-runtime-truncate (princ-to-string condition) 1000)
           :slots (%condition-slot-plist condition)))
   (:method ((condition null))
     nil))
 
 (defun %debug-print-value (value)
-  (platform-runtime-print value 500))
+  (eikonal.editor.platform:platform-runtime-print value 500))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Restarts / backtrace
@@ -70,7 +70,7 @@ command outcome and cannot be invoked any more."
             for name = (with-noted-errors () (restart-name restart))
             collect (list :name (and name (string-downcase (symbol-name name)))
                           :keyword (and name (keywordp name) t)
-                          :description (platform-runtime-truncate
+                          :description (eikonal.editor.platform:platform-runtime-truncate
                                         (princ-to-string restart) 300)
                           :live t))
       nil))
@@ -122,12 +122,12 @@ Counts are O(1) except annotations, which is a list length."
     (list :status (command-outcome-status outcome)
           :command (let ((command (command-outcome-command outcome)))
                      (and command (string-downcase (string command))))
-          :args (platform-runtime-print (command-outcome-args outcome)
+          :args (eikonal.editor.platform:platform-runtime-print (command-outcome-args outcome)
                                         *debug-report-max-value-chars*)
-          :value (platform-runtime-print (command-outcome-value outcome)
+          :value (eikonal.editor.platform:platform-runtime-print (command-outcome-value outcome)
                                          *debug-report-max-value-chars*)
           :code (command-outcome-code outcome)
-          :message (platform-runtime-truncate (command-outcome-message outcome)
+          :message (eikonal.editor.platform:platform-runtime-truncate (command-outcome-message outcome)
                                               1000)
           :recoveries (command-outcome-recoveries outcome)
           :undo-group (command-outcome-undo-group outcome)
@@ -228,7 +228,7 @@ report is not the whole scene."
               (when condition
                 (setf report (list* :condition
                                     (list* :message
-                                           (platform-runtime-truncate
+                                           (eikonal.editor.platform:platform-runtime-truncate
                                             (getf condition :message) 300)
                                            (remove-key condition :message))
                                     (remove-key report :condition))))))))

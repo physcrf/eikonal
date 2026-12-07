@@ -86,8 +86,8 @@ while source edits can be disabled without disabling eval/compile."
     (let ((value (eikonal.editor.platform:call-with-image-write (lambda () (eval form))
                                        :timeout eikonal.editor.platform:*platform-image-write-timeout*)))
       (eikonal.editor.platform:platform-note-image-mutation :compile (%eval-mutation-name form))
-      (list :form (platform-runtime-print form 500)
-            :value (platform-runtime-print value 500)
+      (list :form (eikonal.editor.platform:platform-runtime-print form 500)
+            :value (eikonal.editor.platform:platform-runtime-print value 500)
             :image (eikonal.editor.platform:image-identity)))))
 
 (defun %platform-lisp-eval (form-string restart &key (approval :ask) package

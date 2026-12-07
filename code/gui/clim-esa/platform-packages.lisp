@@ -29,6 +29,9 @@
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
                 #:eval-form
                 #:eval-string
+                #:document-surface-pane-of-frame
+                #:document-surface-session
+                #:help-find-symbol
                 #:with-noted-errors
                 #:with-noted-errors
                 #:command-required-args
@@ -231,5 +234,35 @@
    #:%parse-image-test-output
    #:%test-output-summary
    #:platform-run-test-image
-   #:platform-write-query)
+   #:platform-write-query
+   ;; platform-runtime.lisp (generated)
+   #:platform-runtime-available-p
+   #:platform-runtime-symbol
+   #:platform-runtime-truncate
+   #:platform-runtime-print
+   #:platform-lisp-kind
+   #:platform-lisp-arglist
+   #:platform-lisp-describe
+   #:platform-source-line
+   #:platform-caller-name
+   #:platform-lisp-callers
+   #:platform-lisp-macroexpand
+   #:platform-lisp-class
+   #:platform-lisp-system
+   #:%platform-symbol-source
+   #:%platform-method-name
+   #:%platform-method-source
+   #:classp
+   #:%platform-specializer-name
+   #:%platform-method-row
+   #:platform-lisp-methods
+   #:platform-lisp-who
+   #:%slot-direct-property
+   #:platform-lisp-slots
+   #:%platform-doc-state
+   #:platform-lisp-state
+   #:%platform-project-arg-present-p
+   #:%platform-project-call-args
+   #:platform-project-query
+   #:platform-runtime-query)
 )

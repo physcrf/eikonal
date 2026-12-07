@@ -216,7 +216,7 @@ reads its unqualified symbols where the caller asked."
         (let* ((kind (symbol-kind symbol))
                (arglist (and (member kind '(:function :macro :generic-function))
                              (with-noted-errors ()
-                               (getf (platform-lisp-arglist (symbol-name symbol))
+                               (getf (eikonal.editor.platform:platform-lisp-arglist (symbol-name symbol))
                                      :arglist)))))
           (multiple-value-bind (path offset line)
               (with-noted-errors ()
@@ -233,7 +233,7 @@ reads its unqualified symbols where the caller asked."
                   :fbound (and (fboundp symbol) t)
                   :value (when (boundp symbol)
                            (with-noted-errors ()
-                             (platform-runtime-print (symbol-value symbol) 500)))
+                             (eikonal.editor.platform:platform-runtime-print (symbol-value symbol) 500)))
                   :documentation (symbol-documentation symbol)
                   :arglist arglist
                   :source (when path
@@ -275,10 +275,10 @@ reads its unqualified symbols where the caller asked."
             (multiple-value-bind (fully fully-p)
                 (macroexpand form)
               (list :status :ok
-                    :form (platform-runtime-print form 2000)
-                    :expanded (platform-runtime-print once 4000)
+                    :form (eikonal.editor.platform:platform-runtime-print form 2000)
+                    :expanded (eikonal.editor.platform:platform-runtime-print once 4000)
                     :expanded-p (and expanded-p t)
-                    :fully-expanded (platform-runtime-print fully 4000)
+                    :fully-expanded (eikonal.editor.platform:platform-runtime-print fully 4000)
                     :fully-expanded-p (and fully-p t)))))
       (error (condition)
         (list :status :failed :error (princ-to-string condition))))))

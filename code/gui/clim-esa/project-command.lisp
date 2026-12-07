@@ -15,7 +15,7 @@
          (pathname (and document (base:document-pathname document))))
     (if (null pathname)
         (display-message "当前缓冲区没有文件，无法查项目索引。")
-        (let ((row (platform-project-query
+        (let ((row (eikonal.editor.platform:platform-project-query
                     (list :query "file" :path (namestring pathname)))))
           (if (eq (getf row :status) :error)
               (display-message "项目索引不可用：~a" (getf row :message))

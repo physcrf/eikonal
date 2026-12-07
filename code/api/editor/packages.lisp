@@ -182,7 +182,14 @@
                 #:platform-lisp-eval
                 #:platform-lisp-load-system
                 #:platform-lisp-load-file
-                #:platform-lisp-write-enabled-p)
+                #:platform-lisp-write-enabled-p
+                #:platform-runtime-available-p
+                #:platform-lisp-describe
+                #:platform-lisp-arglist
+                #:platform-lisp-callers
+                #:platform-lisp-macroexpand
+                #:platform-lisp-class
+                #:platform-lisp-system)
   (:import-from #:eikonal.editor.base
                 #:define-command
                 #:define-user-command
@@ -307,16 +314,7 @@
                 #:move-cursor-to-line
 )
   (:import-from #:eikonal.editor.base
-                #:fundamental-table
-                ;; 平台查询面（v10）：命令/模式/缓冲区/选区/节点/文档摘要。
-                #:platform-runtime-available-p
-                #:platform-lisp-describe
-                #:platform-lisp-arglist
-                #:platform-lisp-callers
-                #:platform-lisp-macroexpand
-                #:platform-lisp-class
-                #:platform-lisp-system
-                #:platform-lisp-system)
+                #:fundamental-table)
   (:import-from #:eikonal.esclados.minibuffer
                 #:display-message)
   (:import-from #:eikonal.package

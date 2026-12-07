@@ -656,7 +656,7 @@ source; it is cheap (no whole-tree hash), so every result can carry it."
       ""
       (format nil "~{~a~^~%~}"
               (mapcar (lambda (value)
-                        (platform-runtime-print value 1000))
+                        (eikonal.editor.platform:platform-runtime-print value 1000))
                       values))))
 
 (defun %eval-restarts (condition)
@@ -1230,7 +1230,7 @@ does that.  PACKAGE only seeds the first form."
   "The stable wire shape used by agent tools and the socket: no prose parsing."
   (list :status (eval-result-status result)
         :values (mapcar (lambda (value)
-                          (platform-runtime-print value 1000))
+                          (eikonal.editor.platform:platform-runtime-print value 1000))
                         (eval-result-values result))
         :printed (eval-result-printed result)
         :output (eval-result-output result)
@@ -1243,7 +1243,7 @@ does that.  PACKAGE only seeds the first form."
         :source (eval-result-source result)
         :package (eval-result-package result)
         :form (and (eval-result-form result)
-                   (platform-runtime-print (eval-result-form result) 500))
+                   (eikonal.editor.platform:platform-runtime-print (eval-result-form result) 500))
         :batch (and (eval-result-batch result)
                     (mapcar #'eval-result-plist (eval-result-batch result)))
         :replay (eval-result-replay result)))

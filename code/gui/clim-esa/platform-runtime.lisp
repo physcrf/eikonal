@@ -7,7 +7,7 @@
 ;;; 全部只读：不编译、不加载、不改定义。`lisp-macroexpand` 会执行宏展开器（宏本身
 ;;; 是代码），这是它与「纯读」的边界；契约里把它放在 runtime-read，并且不提供 eval。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 可用性与小工具
