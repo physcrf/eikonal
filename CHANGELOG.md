@@ -22,6 +22,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.2 goal 场景（2026-12-08）**：场景层可挂 goal service 与三个真实 goal
+  工具，新增 create/get 两条用例与 `:tool-result-contains` 断言（检查模型看到的
+  结果文本）；场景集 24/24，两次一致，全量 118/118。
 - **RH2.6 第二遍（2026-12-08）**：`%event-data-field`/`%message-field` inline；
   200 回合 profile 343→235（累计 −31% CPU），`decode-event` 54.2%→28.1% cumul，
   bench event-codec 在噪声内。清理项仍未做。

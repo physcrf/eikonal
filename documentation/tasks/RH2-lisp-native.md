@@ -272,8 +272,12 @@
   `max-steps`/`max-tokens` 预算、审批 allow/reject/cancel/unavailable 重问、取消、
   text+tool、empty answer、两步工具、retry 预算耗尽；`.sexp` 是纯数据形态，
   由 `run-scenario-files` 直接 `read`。
-- `eval/scenario.lisp`：`SCENARIO run=22 passed=22 failed=0 skipped=0`，**~4s**，
+- `eval/scenario.lisp`：`SCENARIO run=24 passed=24 failed=0 skipped=0`，**~4s**，
   连续两次输出一致；`HARNESS_BWRAP_OK=1` 才跑 `:requires-bwrap`，否则 SKIP。
+- **goal 场景（2026-12-08）**：`:goal T` 时场景挂 goal service 并注册三个真实
+  goal 工具（create/get/update）；两条用例：`create_goal` 结果文本带 objective、
+  `create_goal` + `get_goal` 读回同一 goal。新增 `:tool-result-contains` 断言，
+  检查的是**模型看到的 tool result 文本**，不是「事件存在」。
 - **fs/sandbox 场景（2026-12-08）**：场景可挂真实文件系统栈（临时目录作
   sandbox root、native local 后端 + sandboxed fs + 真实 read/write/edit 工具）。
   两条用例：只读下 `write` 被拒（`FS_SANDBOX_DENIED`、文件不存在）、
@@ -287,7 +291,8 @@
 - `eval/README.md` 顶部改为指向场景 runner，40 条真实录制降级为历史 field test；
   README 顶部不再出现 6/40。
 - **未做（RH2.2 收口还差两处）**：
-  1. compaction / subagent / goal 场景——各自需要额外服务挂载。
+  1. compaction / subagent 场景——compaction 需要 engine fixture，subagent 需要
+     spawn provider 与父子两条 adapter 流；goal 已覆盖。
   2. bash 的 bwrap 场景仍只能 SKIP（本机 namespace 不可用）；`:requires-bwrap`
      的 SKIP 路径本身已在 runner 里，但还没有一条真正依赖 bwrap 的场景。
   （fs 只读拒绝与 `:allow` 动作空间已由 native sandbox policy 在进程内验证，
