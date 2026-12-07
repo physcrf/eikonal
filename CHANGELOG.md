@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **三个外观试点值接入运行时（2026-12-07，TM1.2 部分）**：`:body-padding`、
+  `:ai-line-height`、`:panel-separator-width` 替换原 `defparameter` 读取点，
+  `with-appearance` 改值下一次布局/重绘生效；`chat-live-height` 改为函数。
+  `check-appearance-ui` 8/0；`make test` 382/0、`make smoke` SMOKE-OK。
+  主题文件 settings 热重载、底栏高/行距的读取点仍未接。
 - **外观设置协议地基（2026-12-07，TM1.2 部分）**：新增 `eikonal.appearance`
   系统：`defsetting`、`app-value` 方法组合（`:local` → 用户 → `:theme` →
   `:default`）、四态解析、`:layout` 快照与内容摘要、`with-appearance`、

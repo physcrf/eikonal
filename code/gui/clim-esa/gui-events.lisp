@@ -94,7 +94,7 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
 
 宽度先夹到 >= 0；编辑区藏起来时聊天列整幅，聊天列藏起来时编辑区整幅。"
   (let* ((separator (if (and chat-visible editor-visible (not help-full))
-                        +panel-separator-width+
+                        (ui-panel-separator-width)
                         0))
          (chat (cond ((or (not chat-visible) help-full) 0)
                      ((not editor-visible) width)

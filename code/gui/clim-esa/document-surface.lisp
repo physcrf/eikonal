@@ -60,11 +60,7 @@ REPAINT-PANE-RECTS 把它绑成重绘区域的纵向范围，DOCUMENT-SURFACE-DI
   (eikonal.clim:make-text-style :ui :roman (max 9 (round (* 15 *ui-scale*))))
   "行号用的小一号界面字体（比例字比正文窄，五位数字放得进 36 px）。")
 
-(defparameter +document-surface-inset+ (round (* 22 *ui-scale*))
-  "document surface 内容距离左/上边的留白（像素）。
-
-以前是写死的 12（不随 *UI-SCALE* 走）。22 @1.0 与正文字号同比例：0.7 档下是 15 px，
-正文不再贴着窗口左上角；右沿由 WRAP-WIDTH 同样扣掉一份，所以左右对称。")
+; 正文留白改读 (UI-BODY-PADDING)，见 APPEARANCE-UI.LISP。
 
 (defparameter *document-surface-line-break* :greedy
   "surface 的断行策略：:GREEDY（默认）或 :OPTIMAL。")
@@ -339,7 +335,7 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
   (let ((width (with-noted-errors ()
                  (round (eikonal.clim:bounding-rectangle-width pane))))
          (left (document-surface-content-origin-x pane))
-         (right +document-surface-inset+))
+         (right (ui-body-padding)))
     (and width
          (> width (+ left right))
          (- width left right))))

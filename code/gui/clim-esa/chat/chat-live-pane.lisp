@@ -11,15 +11,14 @@
 (defparameter +chat-live-line-count+ 4
   "实时小窗格显示几行正文（取最新的几行）。")
 
-(defparameter +chat-live-line-height+ (round (* 1.55 *font-size*))
-  "小窗格的行距（像素）：26pt 字体的 ascent+descent 约 39.7，取 1.55×26=40。")
+;;; 实时行高度改读 (UI-AI-LINE-HEIGHT)，见 APPEARANCE-UI.LISP。
 
 (defparameter +chat-live-gap+ (round (* 6 *ui-scale*))
   "正文离窗格上/下沿的留白（像素）。")
 
-(defparameter +chat-live-height+
-  (+ (* +chat-live-line-count+ +chat-live-line-height+) +chat-live-gap+)
-  "小窗格展开时的高度：四行正文 + 下沿留白。")
+(defun chat-live-height ()
+  "小窗格展开时的高度：四行正文 + 下沿留白（随 :AI-LINE-HEIGHT 设置变）。"
+  (+ (* +chat-live-line-count+ (ui-ai-line-height)) +chat-live-gap+))
 
 (defparameter +chat-live-side-margin+ +chat-transcript-side-margin+
   "实时正文离聊天列左右沿的空白：与转录区正文同一条左沿。")
@@ -59,7 +58,7 @@
       (eikonal.clim:bounding-rectangle-size pane)
     (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
            (shown (and (typep frame 'eikonal) (frame-chat-live-shown-p frame)))
-           (h (if shown +chat-live-height+ 0)))
+           (h (if shown (chat-live-height) 0)))
       (eikonal.clim:make-space-requirement
        :width (if (and (realp current-width) (plusp current-width))
                   current-width
@@ -208,7 +207,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
                      (count (length lines))
                      (ascent (eikonal.clim:text-style-ascent style pane))
                      (top (- pane-height +chat-live-gap+
-                             (* count +chat-live-line-height+)))
+                             (* count (ui-ai-line-height))))
                      (ink (if (eq kind :reasoning)
                               (chat-meta-ink)
                               eikonal.clim:+black+)))
@@ -220,7 +219,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
                           do (eikonal.clim:draw-text*
                               pane line
                               +chat-live-side-margin+
-                              (+ top (* index +chat-live-line-height+) ascent))))))))))))))
+                              (+ top (* index (ui-ai-line-height)) ascent))))))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 显示 / 隐藏与重画

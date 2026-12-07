@@ -52,7 +52,7 @@
          (height (document-surface-view-height pane))
          (scroll (max 0 (min (base:view-state-scroll (base:session-view-state session))
                              (document-surface-scroll-limit pane))))
-         (inset +document-surface-inset+)
+         (inset (ui-body-padding))
          (base-style (eikonal.clim:medium-text-style pane)))
     (unless (and layout (plusp width) (> height inset))
       (error "窗格还没有可导出的版面（~dx~d，inset ~d）" width height inset))

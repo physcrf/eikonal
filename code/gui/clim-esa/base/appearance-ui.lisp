@@ -1,0 +1,40 @@
+;;; TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。
+;;;
+;;; 默认值在加载时按当时的 *UI-SCALE* / *FONT-SIZE* 算出，之后由主题/user 覆盖；
+;;; 读取点是运行时调用（不是 defparameter 快照），所以改设置后下一次布局/绘制生效。
+(cl:in-package #:eikonal.editor.base)
+
+(eikonal.appearance:defsetting :bottom-bar-height
+    (round (* 1.8 *font-size*))
+  :type (integer 8 200) :scope :layout :doc "底栏高度")
+
+(eikonal.appearance:defsetting :ai-line-height
+    (round (* 1.55 *font-size*))
+  :type (integer 8 200) :scope :layout :doc "聊天实时行高度")
+
+(eikonal.appearance:defsetting :panel-separator-width
+    (max 6 (design-px base:+space-2+))
+  :type (integer 0 40) :scope :layout :doc "面板分隔条宽度")
+
+(eikonal.appearance:defsetting :body-padding
+    (round (* 22 *ui-scale*))
+  :type (integer 0 200) :scope :layout :doc "正文左右留白")
+
+(eikonal.appearance:defsetting :line-leading
+    0.32
+  :type (real 0.0 2.0) :scope :layout :doc "正文行距比例")
+
+(defun ui-bottom-bar-height ()
+  (eikonal.appearance:app-value-resolved :bottom-bar-height nil :phase :layout))
+
+(defun ui-ai-line-height ()
+  (eikonal.appearance:app-value-resolved :ai-line-height nil :phase :layout))
+
+(defun ui-panel-separator-width ()
+  (eikonal.appearance:app-value-resolved :panel-separator-width nil :phase :layout))
+
+(defun ui-body-padding ()
+  (eikonal.appearance:app-value-resolved :body-padding nil :phase :layout))
+
+(defun ui-line-leading ()
+  (eikonal.appearance:app-value-resolved :line-leading nil :phase :layout))

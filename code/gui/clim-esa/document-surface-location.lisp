@@ -37,12 +37,12 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
   "layout x=0 在 pane 里的 x（左留白 + 行号列）。
 
 不传 PANE 时只算页边距：聊天 surface 的坐标换算一直是这么调的，它们的行号列是 0。"
-  (+ +document-surface-inset+
+  (+ (ui-body-padding)
      (if pane (document-surface-gutter-width pane) 0)))
 
 (defun document-surface-content-origin-y (scroll)
   "layout y=0 在 pane 里的 y（上留白减滚动）。"
-  (- +document-surface-inset+ scroll))
+  (- (ui-body-padding) scroll))
 
 (defun document-surface-pane-x->layout-x (x &optional pane)
   (- x (document-surface-content-origin-x pane)))
@@ -52,10 +52,10 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
 
 (defun document-surface-pane-y->content-y (y scroll)
   "pane y → 扣掉上留白、加上滚动的内容 y。"
-  (- y (- +document-surface-inset+ scroll)))
+  (- y (- (ui-body-padding) scroll)))
 
 (defun document-surface-content-y->pane-y (y scroll)
-  (+ y (- +document-surface-inset+ scroll)))
+  (+ y (- (ui-body-padding) scroll)))
 
 (defun document-surface-pane->layout-point (x y scroll &optional pane)
   "pane (X,Y) → (values layout-x content-y)。"

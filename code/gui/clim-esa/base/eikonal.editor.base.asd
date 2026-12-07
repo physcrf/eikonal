@@ -16,6 +16,7 @@
                "eikonal.typesetting"
                ;; 命名 face / 主题系统：编辑器只消费 face，不定义主题文件。
                "eikonal.theme"
+               "eikonal.appearance"
                ;; 直接引用的包必须在 :depends-on 里写全，不能指望别人传递过来 ——
                ;; 换个加载顺序就会断（INFO.PANE 那次就是这么炸的）。下面三个是
                ;; 从实际引用里对出来的：TEXT.EDITING（PACKAGES.LISP 的
@@ -66,6 +67,7 @@
                ;; （presentation 记录、样式流环境）。要晚于 PRESENT-NODE-SEGMENT。
                (:file "typeset-hooks")
                (:file "ui-scale")
+               (:file "appearance-ui")
                (:file "with-current-cursor")
                ;; 结构化文本折叠的纯逻辑：状态/隐藏范围/layout 谓词（无 CLIM）。
                (:file "block-fold")

@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T18:27:48"
- :commit "8970d31d"
+ :generated "2026-12-07T18:30:13"
+ :commit "d7429e32"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -12,7 +12,7 @@
 (:NAME "eikonal.document" :LAYER "document" :DIRECTORY "code/document/" :SOURCE-FILE "code/document/eikonal.document.asd" :DESCRIPTION "Node, position, annotation and fragment protocol for eikonal documents" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION "Editor umbrella: loads the feature systems in their original order." :DEPS ("eikonal.editor/surface" "eikonal.editor/editing" "eikonal.editor/windows" "eikonal.editor/chat" "eikonal.editor/files" "eikonal.editor/commands" "eikonal.smex" "eikonal.editor/help" "eikonal.editor/runtime" "eikonal.editor/packages" "eikonal.editor/finish") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor.api" :LAYER "公共 API" :DIRECTORY "code/api/editor/" :SOURCE-FILE "code/api/editor/eikonal.editor.api.asd" :DESCRIPTION "PB1 editor/chat API package (old eikonal.api surface)" :DEPS ("eikonal.typesetting" "eikonal.editor" "eikonal.editor.base" "eikonal.page" "eikonal.theme" "eikonal.package" "eikonal.base" "eikonal.document" "eikonal.chat" "eikonal.esclados.minibuffer") :EXTERNAL-P NIL)
-(:NAME "eikonal.editor.base" :LAYER "GUI 工具箱" :DIRECTORY "code/gui/clim-esa/base/" :SOURCE-FILE "code/gui/clim-esa/base/eikonal.editor.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.clim" "eikonal.base" "eikonal.conditions" "eikonal.document" "eikonal.typesetting.clim" "eikonal.fold" "eikonal.presentation" "eikonal.typesetting" "eikonal.theme" "alexandria" "eikonal.text.editing" "eikonal.esclados.standard-key-bindings" "eikonal.esclados.command-table-manipulation" "eikonal.esclados.command-processing" "eikonal.esclados.minibuffer" "eikonal.esclados.frame" "eikonal.esclados.pane" "eikonal.esclados.top-level" "eikonal.esclados.buffer" "eikonal.esclados.info-pane" "eikonal.esclados.utilities") :EXTERNAL-P NIL)
+(:NAME "eikonal.editor.base" :LAYER "GUI 工具箱" :DIRECTORY "code/gui/clim-esa/base/" :SOURCE-FILE "code/gui/clim-esa/base/eikonal.editor.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.clim" "eikonal.base" "eikonal.conditions" "eikonal.document" "eikonal.typesetting.clim" "eikonal.fold" "eikonal.presentation" "eikonal.typesetting" "eikonal.theme" "eikonal.appearance" "alexandria" "eikonal.text.editing" "eikonal.esclados.standard-key-bindings" "eikonal.esclados.command-table-manipulation" "eikonal.esclados.command-processing" "eikonal.esclados.minibuffer" "eikonal.esclados.frame" "eikonal.esclados.pane" "eikonal.esclados.top-level" "eikonal.esclados.buffer" "eikonal.esclados.info-pane" "eikonal.esclados.utilities") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor/chat" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor/windows") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor/commands" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor/files") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor/editing" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor/surface") :EXTERNAL-P NIL)
@@ -171,6 +171,7 @@
 (:PATH "code/fold/state.lisp" :SYSTEM "eikonal.fold" :LINES 83 :PURPOSE "折叠的**展开状态**：按稳定 key（消息对象、过程串的第一条消息、任何 EQ 可比的东西）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/ai-status-bar.lisp" :SYSTEM "eikonal.editor/editing" :LINES 536 :PURPOSE "窗口顶上那条 AI 状态栏" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/autosave.lisp" :SYSTEM "eikonal.editor/finish" :LINES 533 :PURPOSE "自动保存：把改过的文件缓冲区定期写到缓存目录，崩溃后可恢复。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/base/appearance-ui.lisp" :SYSTEM "eikonal.editor.base" :LINES 40 :PURPOSE "TM1.2 试点：把几个界面尺寸/间距接到外观设置协议。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/block-fold.lisp" :SYSTEM "eikonal.editor.base" :LINES 184 :PURPOSE "结构化文本折叠的纯逻辑：view-state 里的折叠状态、隐藏范围、layout 谓词。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/buffer-metadata.lisp" :SYSTEM "eikonal.editor.base" :LINES 12 :PURPOSE "文件/显示元数据：槽直接长在 base:buffer 上，这里把 esclados 的 UTILS:NAME" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/cjk-font.lisp" :SYSTEM "eikonal.editor.base" :LINES 379 :PURPOSE "正文字体：中英文**同一套** —— 系统里的 Noto Sans CJK SC（黑体，和思源黑体" :PACKAGES NIL :IMPORTS NIL)
@@ -230,7 +231,7 @@
 (:PATH "code/gui/clim-esa/chat/chat-list-fold.lisp" :SYSTEM "eikonal.editor/chat" :LINES 183 :PURPOSE "`*Chats*` 的折叠（org 那样：TAB 展开/收起一条）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-list-keys.lisp" :SYSTEM "eikonal.editor/chat" :LINES 105 :PURPOSE "`*Chats*` 的 M-x 入口、用户命令与键位。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-list.lisp" :SYSTEM "eikonal.editor/chat" :LINES 359 :PURPOSE "`*Chats*` 对话清单（缓冲区 + 渲染 + 行↔会话）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/chat/chat-live-pane.lisp" :SYSTEM "eikonal.editor/chat" :LINES 299 :PURPOSE "实时思考/回答的独立小窗格。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/chat/chat-live-pane.lisp" :SYSTEM "eikonal.editor/chat" :LINES 298 :PURPOSE "实时思考/回答的独立小窗格。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-live-refresh.lisp" :SYSTEM "eikonal.editor/chat" :LINES 235 :PURPOSE "聊天实时刷新节流/动画（GB1：从 CHAT-SURFACE-SUPPORT.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-live-throttle.lisp" :SYSTEM "eikonal.editor/chat" :LINES 37 :PURPOSE "流式刷新该不该让路（输入优先）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-page.lisp" :SYSTEM "eikonal.editor/chat" :LINES 194 :PURPOSE "CHAT-PAGE --- 当前页面正文（随回合带给 AI）。" :PACKAGES NIL :IMPORTS NIL)
@@ -292,7 +293,7 @@
 (:PATH "code/gui/clim-esa/document-surface-repaint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 511 :PURPOSE "光标矩形与重画：pane 坐标、裁剪与增量重绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-scroll.lisp" :SYSTEM "eikonal.editor/surface" :LINES 286 :PURPOSE "滚动上限、定位与跟随光标。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-table-navigation.lisp" :SYSTEM "eikonal.editor/editing" :LINES 118 :PURPOSE "表格单元格导航：Tab / Shift-Tab 在表格里走格，行尾到下一行行首。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface.lisp" :SYSTEM "eikonal.editor/surface" :LINES 356 :PURPOSE "2026-11-02 LF1：本文件保留 DOCUMENT-LAYOUT-BOX、surface pane 类、" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface.lisp" :SYSTEM "eikonal.editor/surface" :LINES 352 :PURPOSE "2026-11-02 LF1：本文件保留 DOCUMENT-LAYOUT-BOX、surface pane 类、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-table-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 268 :PURPOSE "表格行的增删：P1 的 typed argument 用例。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-unit-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 106 :PURPOSE "DOCUMENT-UNIT-MOTION：句 / 段 / 整缓冲区单位的光标移动（document cursor）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-window.lisp" :SYSTEM "eikonal.editor/surface" :LINES 464 :PURPOSE "一个独立的、只读的 document 窗口：把 buffer（或 document）按节点画出来。" :PACKAGES NIL :IMPORTS NIL)

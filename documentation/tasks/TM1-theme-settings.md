@@ -219,8 +219,15 @@ TM1.2 地基（2026-12-07，已提交）：
   退出后重算；`DESCRIBE-APPEARANCE` 打印有效值/作用域/类型/来源。
 - 新检查 `dev/checks/check-appearance.lisp` **12/0**：默认/用户/主题/动态四层，
   set-setting 数据层、函数档、幂等摘要、坏值聚合、describe 来源。
-- 未接：5 个试点值（底栏高、AI 行高、分隔宽、正文留白、行距）与主题重载；
-  尚未进 `make test`（手工探针），TM1.2 验收仍未完成。
+- 试点接入（同日，已提交）：`appearance-ui.lisp` 注册 5 个设置，其中
+  **正文留白** (`:body-padding`)、**AI 实时行高** (`:ai-line-height`)、
+  **分隔条宽** (`:panel-separator-width`) 已替换原来的 `defparameter` 读取点，
+  改设置后下一次布局/重绘生效；`+chat-live-height+` 改成函数，不再在加载时冻结。
+  底栏高与行距已注册，但 pane 的 `:default-initargs`/排版引擎还未接。
+- 新检查 `check-appearance-ui` 8/0：三个接入值在 `with-appearance` 下即时变化，
+  退出恢复；五个设置都已注册。
+- 未接：主题文件里的 settings 热重载（现有 `enable-theme` 只应用 face/变量；
+  需要 theme→appearance 的钩子），底栏高与行距的运行时读取点。TM1.2 验收仍未完成。
 
 ## 6. 约束与风险
 

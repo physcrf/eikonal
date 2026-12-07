@@ -55,7 +55,7 @@
 ;;; **不是 1 像素**：这一条现在是拖动分隔条的抓取区，1 px 鼠标根本按不住。视觉上仍只是
 ;;; 中间一条 1 px 竖线（见 PANEL-SEPARATOR-PANE），左右留白让线看起来和以前一样细。
 ;;; 底栏那段分隔也用它，于是上下两条线在同一条竖线上。
-(defparameter +panel-separator-width+ (max 6 (design-px base:+space-2+)))
+;;; 面板分隔条宽度改读 (UI-PANEL-SEPARATOR-WIDTH)，见 APPEARANCE-UI.LISP。
 
 ;;; 拖动分界线时两栏各自的最小宽度（0.7 档：聊天 252、编辑 224）。再窄聊天面板里的
 ;;; composer 与底栏就摆不下了；编辑区再窄正文没法读。

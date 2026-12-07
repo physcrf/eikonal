@@ -571,7 +571,7 @@ X 空出左边的聊天面板）。"
          (min-chat (min +chat-column-min-width+ window-width))
          (min-editor (min +editor-column-min-width+ window-width))
          (max-chat (max min-chat
-                        (- window-width +panel-separator-width+ min-editor))))
+                        (- window-width (ui-panel-separator-width) min-editor))))
     (max min-chat (min max-chat (round width)))))
 
 (defun current-chat-column-width (frame)

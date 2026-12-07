@@ -410,5 +410,5 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
 
 (defun document-surface-content-height-for (layout)
   (+ (eikonal.typesetting:layout-height layout)
-     (* 2 +document-surface-inset+)))
+     (* 2 (ui-body-padding))))
 

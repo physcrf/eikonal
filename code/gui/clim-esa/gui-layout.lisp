@@ -383,7 +383,7 @@
    ;; 打开编辑区时由 SYNC-PANE-WIDTHS 放到 +PANEL-SEPARATOR-WIDTH+。
    (separator
     (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
-           (width (if visible +panel-separator-width+ 0))
+           (width (if visible (ui-panel-separator-width) 0))
            (pane (eikonal.clim:make-pane
                   'panel-separator-pane
                   :role :page
@@ -424,7 +424,7 @@
       pane))
    (info-separator
     (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
-           (width (if visible +panel-separator-width+ 0))
+           (width (if visible (ui-panel-separator-width) 0))
            (height (if visible *bottom-bar-height* 0))
            (pane (eikonal.clim:make-pane
                   'panel-separator-pane
@@ -442,7 +442,7 @@
     (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))
            (width (if visible
                       (- *window-width* *chat-panel-width*
-                         +panel-separator-width+)
+                         (ui-panel-separator-width))
                       0))
            (height (if visible *bottom-bar-height* 0))
            (pane (eikonal.clim:make-pane 'info-pane
