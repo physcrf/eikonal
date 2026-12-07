@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **选择框空白整行命中（2026-12-07，DO1.2 部分）**：卡片记录 `:choice-rows`，
+  `document-surface-card-choice-at-pixel` 用 card-box 行几何把像素映射到选项号；
+  点击先试它再退回文本位置。`check-choice-card` 12/0、`make test` 382/0、
+  `make smoke` SMOKE-OK。图形化复选框/截图未做。
 - **点击选项选中高亮（2026-12-07，DO1.2 部分）**：选项/「自己写…」text-run 带
   `:choice-index`，`document-surface-click` 命中时挪选择框高亮并刷新。
   `check-choice-card` 8/0、`make test` 382/0、`make smoke` SMOKE-OK。

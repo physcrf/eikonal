@@ -65,7 +65,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | human-acceptance（D1–D10 代码项完成；窗口清单移交人工） | P1 |
 | V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | in-progress（V0/V1、V2a、V2b 部分、V2c、V3（tag 1.0.0 + pin）；V4/V5 部分；不设门禁） | P0 |
 | TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | in-progress（TM1.1–TM1.3 完成、TM1.4 段列表、1.5 文档/示例部分） | P1 |
-| DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | in-progress（DO1.1/1.2 点击/1.3/1.4；空白整行命中、1.5 待做） | P1 |
+| DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | in-progress（DO1.1/1.2 点击+空白行/1.3/1.4；图形化复选框/截图、1.5 待做） | P1 |
 | RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | design（RH1.0–RH1.4；主仓 `eikonal.harness`；建议先开 RH1.0） | P0 |
 | CM1 光标移动/删除语义收敛 | [CM1-caret-motion.md](CM1-caret-motion.md) | completed（CM1.1–CM1.6） | P1 |
 | KN1 按键表收敛：一个规范事件/一张名字表/一个描述函数 | [KN1-gesture-names.md](KN1-gesture-names.md) | completed（K0–K4） | P1 |

@@ -1,6 +1,6 @@
 # DO1 · 卡片/表格/代码框：从「字符拼的框」到「文档对象 + 绘制协议」（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；DO1.1/1.3、DO1.2 结构/绘制、DO1.4 网格线（基线已人工复核）已落地，DO1.2 的整行空白命中/复选框样式、DO1.5 待做）。
+> 状态：**in-progress**（2026-12-07 登记；DO1.1/1.3、DO1.2 结构/绘制、DO1.4 网格线（基线已人工复核）已落地，DO1.2 的图形化复选框/截图、DO1.5 待做）。
 > 来源：作者 2026-12-07「表格框和代码框似乎也都是 text，所以不够现代；eikon 文档
 > 在这方面给了充足的可扩展性，充分利用 lisp 特性再好好设计一下」。
 > 相关：[TM1-theme-settings.md](TM1-theme-settings.md)（装饰值将来由主题给）。
@@ -145,7 +145,11 @@ DO1.2 选择框（结构/绘制，2026-12-07，已提交，部分）：
   `document-surface-click` 命中这个属性时挪选择框高亮并刷新，不再只是放光标。
   `check-choice-card` **8/0**；`make test` 382/0；`make smoke` SMOKE-OK；
   `make chrome-icons` 26/0。
-- 未做：整行**空白区域**命中（仍只算字形/文本盒）、复选框/序号徽标的图形化。
+- 空白整行命中（同日）：卡片 `:decorations` 记录 `:choice-rows`（行号→选项号），
+  `document-surface-card-choice-at-pixel` 按 `card-box-row-geometry` 把像素映射到
+  行；`document-surface-click` 在文本映射失败前先试它。`check-choice-card` **12/0**。
+- 跑过：`make test` 382/0；`make smoke` SMOKE-OK；`make chrome-icons` 26/0。
+- 未做：复选框/序号徽标仍是文本（`[×]`/数字），未图形化；选择框截图对比未做。
 
 DO1.4 表格网格（2026-12-07，已提交，部分）：
 

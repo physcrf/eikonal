@@ -196,6 +196,32 @@ walks block and line boxes alike."
            (and (base:mode-document-editable-p mode)
                 (base:mode-allows-operation-p mode :edit-object :node node))))))
 
+(defun document-surface-card-choice-at-pixel (layout x y)
+  "X/Y（layout 坐标）落在选择框卡片的某一行时，返回该行的 :CHOICE-INDEX。"
+  (loop for line across (eikonal.typesetting:layout-lines layout)
+        do (let ((line-y (eikonal.typesetting:line-box-y line)))
+             (dolist (box (eikonal.typesetting:line-box-boxes line))
+               (when (and (typep box 'eikonal.typesetting:card-box)
+                          (<= (eikonal.typesetting:box-x box) x)
+                          (< x (+ (eikonal.typesetting:box-x box)
+                                  (eikonal.typesetting:box-width box)))
+                          (<= line-y y)
+                          (< y (+ line-y
+                                  (eikonal.typesetting:box-height box)
+                                  (eikonal.typesetting:box-depth box))))
+                 (let* ((local-y (- y line-y))
+                        (geometry (eikonal.typesetting:card-box-row-geometry box))
+                        (row (loop for cell across geometry
+                                   for index from 0
+                                   when (and (<= (car cell) local-y)
+                                             (< local-y (+ (car cell) (cdr cell))))
+                                     return index)))
+                   (when row
+                     (let ((choice (cdr (assoc row
+                                               (getf (eikonal.typesetting:card-box-decorations box)
+                                                     :choice-rows)))))
+                       (when choice (return-from document-surface-card-choice-at-pixel choice))))))))))
+
 (defun document-surface-click (pane x y &key shift)
   "处理 PANE 上 (X, Y) 的左键点击，返回是否消费。
 
@@ -276,6 +302,10 @@ walks block and line boxes alike."
                 t)
               (progn
                 (when (document-layout-has-blocks-p layout)
+                (let ((choice (document-surface-card-choice-at-pixel layout layout-x content-y)))
+                  (when (and choice
+                             (document-surface-question-choice-click pane choice))
+                    (return-from document-surface-click t)))
                 (let ((position (document-surface-position-at-pixel-position
                                  document layout x content-y pane)))
                   (when position

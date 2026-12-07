@@ -39,5 +39,32 @@
          (typep box 'eikonal.typesetting:card-box))
   (check "选择框有行几何供色带使用"
          (= 2 (length (eikonal.typesetting:card-box-row-geometry box)))))
+;; 空白区域按行几何命中：第 1/2 行可选，卡片外不选。
+(let* ((rows '(("Q" :title nil nil)
+               ("Option A" :option t 0)
+               ("Option B" :option nil 1)))
+       (block (eikonal.editor.base::question-choice-card-nodes rows))
+       (document (eikonal.document:make-simple-document :nodes (list block)))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics) :width 300))
+       (line (aref (eikonal.typesetting:layout-lines layout) 0))
+       (card (find-if (lambda (b) (typep b 'eikonal.typesetting:card-box))
+                      (eikonal.typesetting:line-box-boxes line)))
+       (geom (eikonal.typesetting:card-box-row-geometry card))
+       (choice-rows (getf (eikonal.typesetting:card-box-decorations card)
+                          :choice-rows)))
+  (check "卡片记录行号到选项号的映射"
+         (equal '((1 . 0) (2 . 1)) choice-rows))
+  (check "空白行命中第 1 个选项"
+         (= 0 (eikonal.editor.base::document-surface-card-choice-at-pixel
+               layout 20 (+ (eikonal.typesetting:line-box-y line)
+                            (car (aref geom 1)) 2))))
+  (check "空白行命中第 2 个选项"
+         (= 1 (eikonal.editor.base::document-surface-card-choice-at-pixel
+               layout 20 (+ (eikonal.typesetting:line-box-y line)
+                            (car (aref geom 2)) 2))))
+  (check "卡片外不命中"
+         (null (eikonal.editor.base::document-surface-card-choice-at-pixel
+                layout 20 200))))
 
 (report-audit :label "选择框卡片")

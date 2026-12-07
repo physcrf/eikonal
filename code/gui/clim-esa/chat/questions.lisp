@@ -377,7 +377,8 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
 高亮行号是**块内行号**（title/eyebrow 也算行），与 card-box 的 row-geometry 对齐。"
   (let ((children '())
         (line 0)
-        (bands '()))
+        (bands '())
+        (choice-lines '()))
     (loop for (text kind highlighted choice-index) in rows
           for first = t then nil
           do (unless first
@@ -397,6 +398,8 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
                    children)
              (when highlighted
                (push line bands))
+             (when (integerp choice-index)
+               (push (cons line choice-index) choice-lines))
              (incf line))
     (doc:make-block
      :card
@@ -405,7 +408,8 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
      (list :padding 6
            :decorations
            (list :radius 8
-                 :row-bands (nreverse bands))))))
+                 :row-bands (nreverse bands)
+                 :choice-rows (nreverse choice-lines))))))
 
 (defun document-surface-question-choice-click (pane choice-index)
   "把选择框高亮挪到 CHOICE-INDEX；返回 T 表示这一问确实在等选择。"
