@@ -1,6 +1,7 @@
 # DP1 · document 写路径：嵌套注解与跨块 fragment（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**in-progress**（2026-12-08：DP1.0 决策复核完成，结论「需要」；
+> DP1.1/DP1.2 待开窗，DP1.3 不开）。来源：2026-12-07 的 Lisp 视角复审
 > （document 的写/注解路径只在根层成立）。
 > **与 D3 的关系（先读）**：D3（2026-12-03）已经决定 document 原语只支持根路径，
 > 块内编辑留在会话层（[D-editor-correctness.md](D-editor-correctness.md) §9）。本任务
@@ -167,4 +168,51 @@ D3 把边界定成：路径可以指到块内（`DOCUMENT-NODE-AT-PATH` 会话�
 
 ## 7. 结果
 
-（未开工。DP1.0 完成后在这里写：三个场景的当前行为、结论、开了哪些切片。）
+### DP1.0 决策复核（2026-12-08，completed）
+
+观测脚本：`dev/probes/dp1-baseline.lisp`（打印当前行为，不断言）。三个场景：
+
+| 场景 | 当前行为 | 证据 |
+| :--- | :--- | :--- |
+| 1. `:quote` 块里两个相邻 run，注解跨两个 run | **拒绝** `document-boundary-error` | `check-annotation-span` 要求两个端点路径长度都是 1（`simple-document.lisp:174`） |
+| 1b. 同一 document 的根级注解 | 接受 | 同上 |
+| 2. `:table-cell` 里选中一段（offset 2..6）复制 | **报错** `... is not a node boundary` | `document-copy-fragment-for-range` 的嵌套兄弟分支只收「整节点选择」（`document-surface-caret.lisp:245-269`），部分文字落到根级 `document-fragment` |
+| 2b. 根层 fragment | 接受 | — |
+| 3. 页面往返（跨 run 样式 + 注解） | **text-run `:attributes` 丢失；非 presentation 注解按设计不写** | 块内/顶层 text-run 都写成字符串（`document-block-child-elements` / `text-run-elements`），`:attributes` 没有页面表示；注解只有被扩展以 `:presentation` 认领的才合回对象写盘（`%text-run-elements`），`:text-style` 等是视图状态。实测保存后文件里只有 `"a" "bc" "d"`。 |
+
+补充读码证据：
+
+- **`document-yank` 已经有一整段「块内注解」分支**（`code/gui/clim-esa/document-yank.lisp:60-88`），
+  往 `result-path`（长度 > 1）上加注解 —— 但 `check-annotation-span` 会拒绝，
+  这段是**死代码**（`with-noted-errors` 只记一行）。这是「半实现」的直接证据。
+- 块内整体复制（display 公式那种整节点选择）靠 `%document-nested-sibling-nodes`
+  的 GUI 层兜底；部分文字选择没有兜底，直接报错。
+
+### 结论（G1 = 需要，但有边界）
+
+1. **需要 nested fragment**：表格/引用块里选一段文字复制是真实动作，当前报错；
+   GUI 的整节点兜底不能覆盖部分文字。
+2. **需要 nested annotation**：yank 的块内分支要能落地；块内跨 run 的样式也只有
+   这一条路（per-run `:attributes` 能表达样式，但表达不了单一 span，且页面格式
+   根本不写 attributes，见下）。
+3. **不需要 DP1.3（块内 insert/delete 下沉）**：会话层已经覆盖块内编辑（D3），
+   场景里没有出现「不经 session 就必须在块内 insert/delete」。
+4. **页面格式缺口单独立项**：`.eikon` 把 text-run 写成字符串，`:attributes`
+   没有页面表示（场景 3）；注解里只有 `:presentation` 认领的会被写回对象，
+   `:text-style` 等按设计是视图状态。这是**格式**问题，不是路径深度问题；它让
+   「用 per-run 属性替代注解」的退路在存盘后也不成立。已登记为
+   [PF2-page-run-styles.md](PF2-page-run-styles.md)。DP1.1 的验收因此以
+   **内存 + session 层**为准，不承诺页面往返保真。
+
+### 开的切片
+
+- **DP1.1**（注解 + fragment 接受嵌套路径）：`check-annotation-span` 接受嵌套端点
+  （叶节点 text-run 允许 `0 ≤ offset ≤ length`，其他节点 offset 0）；fragment 的
+  `%relative-position` / `%shift-annotation` 保留 path 段；yank 的块内分支变成
+  活代码。
+- **DP1.2**（注解重映射收口）：`%tree-block-annotation-mapper` 的规则收进
+  document，`document-swap-node :remap-annotations` 与 `document-remap-annotations`
+  合成一条。
+- **DP1.3 不开**（只保留 D3 的根级 insert/delete/replace）。
+- **DP1.4**（文档与测试收口）在 DP1.1/DP1.2 之后做：`document-model.md` §2.4
+  写「注解/fragment 接受嵌套；insert/delete/replace 仍根级」，D3 结果加复核注记。

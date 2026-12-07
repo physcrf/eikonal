@@ -176,6 +176,13 @@ SDL2 后端已把 `:i-beam` 映射到系统 ibeam，文字区不再用默认箭�
 **验证**：`eikonal.document/tests` **42/42**；`make test` TEST-OK；
 `eikonal.eikon make test` **17/17 PASS**（无界面/块编辑回归）。
 **未做**：D3 没有把嵌套编辑下沉到 document 原语，也没有改会话层的块内编辑路径。
+**DP1.0 复核（2026-12-08）**：D3 的「insert/delete/replace 根级」被维持；但
+**注解与 fragment 的根级限制被判为需要改**：表格单元内部分文字复制当前直接报错
+（`document-copy-fragment-for-range` 只兜住整节点选择），`document-yank` 的块内
+注解分支又因 `check-annotation-span` 拒绝嵌套而成了死代码。结论与证据见
+[DP1-document-path-edit.md](DP1-document-path-edit.md) §7；DP1.1/DP1.2 接着做，
+D3 的 insert/delete 部分不变。另：`.eikon` 页面不序列化注解/run attributes，
+单独立为 [PF2-page-run-styles.md](PF2-page-run-styles.md)。
 
 ## 10. 结果（2026-12-03，D9 部分）
 

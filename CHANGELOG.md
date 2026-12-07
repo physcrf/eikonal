@@ -22,6 +22,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **DP1.0 决策复核（2026-12-08）**：`dev/probes/dp1-baseline.lisp` 实测三件事——
+  块内跨 run 注解被 `document-boundary-error` 拒绝；表格单元里选部分文字复制报
+  「is not a node boundary」（GUI 只兜住整节点选择）；`.eikon` 保存把 text-run
+  写成字符串、`:attributes` 没有页面表示（注解只有 presentation 认领的才写）。
+  结论：**注解与 fragment 需要嵌套路径**（DP1.1/DP1.2 开），
+  insert/delete 维持 D3 根级（DP1.3 不开）；页面格式缺口独立登记为
+  [PF2](documentation/tasks/PF2-page-run-styles.md)。
 - **RF1.7 输入清单（2026-12-08）**：三条回合边界（排队回合预算随动态绑定丢失、
   `max-steps 0` 留 prompt 在 inbox、`run-turn` 返回旧 reason）写成现象+证据+失败
   测试草案，交 RH2.1；API 导出面 86 个、13 个服务常量、5 个 native 条件、
