@@ -81,9 +81,30 @@
     (eikonal.editor.base::%eval-failure condition :source :command))))
 (check "failed eval records :eval" (inbox-has-p :eval))
 
-;; 5-6. autosave/package: seeded contract path (their real writers need a state
-;; tree); still checks the user-facing first line/action/category.
-(dolist (id '(:autosave :package/load))
+;; package: seeded contract path; still checks the first line/action/category.
+;; 5. autosave: a real modified tree document, writing under /proc (unwritable).
+(let* ((path #p"/proc/eikonal-t4-drill.eikon")
+       (document (eikonal.file-io:make-tree-document
+                  :nodes (list (eikonal.document:make-text-run "T4 autosave drill"))
+                  :path path))
+       (session (eikonal.base:make-document-session document :backend :tree)))
+  (setf (eikonal.file-io::tree-document-force-modified-p document) t)
+  (sb-posix:setenv "EIKONAL_AUTOSAVE_DIR" "/proc/eikonal-t4-autosave/" 1)
+  (unwind-protect
+       (let ((eikonal.editor.base::*autosave-revisions*
+               (make-hash-table :test #'equal)))
+         ;; The revision gate skips a document whose revision is already 0;
+         ;; pretend the previous snapshot was revision 1 so the write runs.
+         (setf (gethash (namestring path)
+                        eikonal.editor.base::*autosave-revisions*)
+               1)
+         (handler-case (eikonal.editor.base::autosave-session session)
+           (error () nil)))
+    (sb-posix:unsetenv "EIKONAL_AUTOSAVE_DIR")))
+(check "autosave write failure records :autosave" (inbox-has-p :autosave))
+
+;; 6. package: seeded contract path (a real archive/state tree is out of scope).
+(dolist (id '(:package/load))
   (eikonal.base:present-user-error id :detail "seeded drill" :show nil)
   (check (format nil "~a seeded" id) (inbox-has-p id)))
 

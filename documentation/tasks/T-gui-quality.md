@@ -439,9 +439,10 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   `copy-error-inbox` 可整表复制。`check-user-errors` 34/0、`make test` 0 失败。
 - 2026-12-07 补 3：新增 `dev/probes/check-user-error-sites.lisp` **真实失败站点**
   演练：theme 启动加载失败、chat store 写 `/proc` 失败、image APNG 解码失败、
-  eval failed result 都是真路径；autosave/package 仍是 seed。9/0。另做
+  eval failed result、autosave 写 `/proc` 失败都是真路径；只有 package 仍是
+  seed。9/0。另做
   **1800 次错误（30 分钟×1/秒）** 模拟：inbox 保持 50 条、最新在前、耗时
   0–1ms。仍不是真窗口点击，也不是墙钟 30 分钟。
-- 仍没做：六个**真实**失败中的 autosave/package 真实站点、真窗口逐个横幅
-  点击、每条错误单独的 copy/debug-report 按钮。
+- 仍没做：六个**真实**失败中的 package 真实站点、真窗口逐个横幅点击、
+  每条错误单独的 copy/debug-report 按钮。
 - T3b 跨仓实现仍需作者批准；T2 默认字体角色未切换。
