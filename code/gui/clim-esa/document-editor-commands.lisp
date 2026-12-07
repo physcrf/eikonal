@@ -53,7 +53,7 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (unless (document-surface-try-inline-object-insert pane character)
+      (unless (eikonal.editor.surface:document-surface-try-inline-object-insert pane character)
         (let ((position (document-surface-caret pane)))
           (base:session-edit
            session :insert-text
@@ -69,7 +69,7 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (unless (document-surface-try-inline-object-delete pane :backward)
+      (unless (eikonal.editor.surface:document-surface-try-inline-object-delete pane :backward)
         (let* ((position (document-surface-caret pane))
                (document (base:session-document session))
                ;; CM1.2：扁平与块内只有一条规则（见
@@ -90,7 +90,7 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (unless (document-surface-try-inline-object-delete pane :forward)
+      (unless (eikonal.editor.surface:document-surface-try-inline-object-delete pane :forward)
         (let* ((position (document-surface-caret pane))
                (document (base:session-document session))
                ;; CM1.5：与退格对称，Delete 也只从移动层拿一个 range；不再有
@@ -767,7 +767,7 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
           (t
            ;; 光标在行内对象上时先让对象处理 Enter：公式会收尾并把光标交到自己后面，
            ;; 换行才落在公式之后（用户 2026-11-22）。
-           (document-surface-try-inline-object-newline pane)
+           (eikonal.editor.surface:document-surface-try-inline-object-newline pane)
            (let ((caret (document-surface-caret pane)))
              (base:session-edit
               session :insert-text

@@ -32,6 +32,7 @@
   :serial t
   :components (;; GP1.1：平台模块的包要在任何文件提到它之前定义。
                (:file "platform-packages")
+               (:file "surface-packages")
                ;; 用户初始化文件（~/.eikonal.d/config.lisp，像 .emacs）：GUI 排在它后面，EIKONAL 才
                ;; 调得到 LOAD-INIT-FILE。
                (:file "init-file")

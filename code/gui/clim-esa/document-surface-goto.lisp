@@ -2,7 +2,7 @@
 ;;;
 ;;; tree document 用 EL1 P3 的纯文本索引直接算逻辑行；buffer 文档走原有的
 ;;; 行数/行列位置。两者最后都设置同一个 session caret，并让窗格滚到可见。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun %goto-document-lines (document)
   "DOCUMENT 的逻辑行数（至少 1）。"

@@ -2,7 +2,7 @@
 ;;;
 ;;; 三个动作都先问光标处的对象；对象吃掉就按它的来，没吃才走文本编辑。
 ;;; 文档面与缓冲区两条前端共用同一句规则（见 DOCUMENTATION/EXTENSION-PROTOCOL.MD）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun document-surface-try-inline-object-insert (pane character)
   "光标处的行内对象先吃掉 CHARACTER；吃掉就重画并返回 T。
