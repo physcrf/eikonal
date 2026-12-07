@@ -198,7 +198,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                           '(undo redo com-undo com-redo
                                             com-document-editor-undo
                                             com-document-editor-redo
-                                            com-editor-apply-edit com-editor-bridge-read)
+                                            eikonal.editor.platform:com-editor-apply-edit eikonal.editor.platform:com-editor-bridge-read)
                                           :test #'eq)
                                   (run-command))
                                  (t

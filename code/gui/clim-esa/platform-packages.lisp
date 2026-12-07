@@ -29,6 +29,8 @@
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
                 #:eval-form
                 #:eval-string
+                #:execute-command
+                #:refresh-document-panes
                 #:frame-main-surface-pane
                 #:eval-batch
                 #:define-user-command
@@ -407,5 +409,23 @@
    #:editor-apply-edit
    #:%frame-page-documents
    #:editor-edit-target
+   #:*editor-handoff-lock*
+   #:%map-after-replacement
+   #:%remap-decorations
+   #:replace-text-via-document
+   #:%replace-text-locally
+   #:%replace-text-in-object-buffer
+   #:apply-editor-text-edit
+   #:com-editor-apply-edit
+   #:wait-for-editor-edit
+   #:wait-for-editor-read
+   #:%frame-process-or-wait
+   #:%claim-editor-read
+   #:%release-editor-read
+   #:editor-call-on-frame
+   #:%run-pending-editor-read
+   #:com-editor-bridge-read
+   #:editor-call-command-in-frame
+   #:editor-edit-in-frame
 )
 )

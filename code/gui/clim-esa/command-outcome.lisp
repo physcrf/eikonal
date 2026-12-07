@@ -52,7 +52,7 @@
 命令名对得上时才认这笔绑定，否则给嵌套命令单开一个结果对象。")
 
 (defparameter +command-handoff-command-names+
-  '(com-editor-bridge-read)
+  '(eikonal.editor.platform:com-editor-bridge-read)
   "帧交接命令：它的结果对象就是「被交接的那条命令」，不要再覆盖 frame 的最近结果。
 
 它本身也是命令（要借命令循环在 frame 线程上跑），但用户/agent 关心的是里面那条。")

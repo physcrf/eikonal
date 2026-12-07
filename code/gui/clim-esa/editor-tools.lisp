@@ -6,7 +6,7 @@
 ;;;
 ;;; 应用一批 op 的 document 侧实现（revision CAS、快照、事务、对象/tree 边界）在
 ;;; editor-edit.lisp。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 (defstruct (pending-editor-edit
              (:constructor %make-pending-editor-edit (designator revision ops)))
   designator

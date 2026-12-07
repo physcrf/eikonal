@@ -1047,7 +1047,7 @@ never falls back to the live image: child failure is a failed result."
                      (eikonal.editor.platform:call-with-image-write
                       (lambda ()
                        (handler-case
-                           (editor-call-on-frame
+                           (eikonal.editor.platform:editor-call-on-frame
                             frame
                             (lambda ()
                               (unwind-protect

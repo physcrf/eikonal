@@ -97,7 +97,7 @@ Both keep buffer/frame state on FRAME's thread.
 "
   (eikonal.chat:make-editor-bridge
    :list-buffers (lambda ()
-                   (editor-call-on-frame
+                   (eikonal.editor.platform:editor-call-on-frame
                     frame
                     (lambda ()
                       ;; 缓冲区 + 打开的 tree 页面：模型不能只看见 buffer 列表
@@ -112,7 +112,7 @@ Both keep buffer/frame state on FRAME's thread.
                              unless (typep document 'base:buffer)
                                collect (editor-session-description session))))))
    :read-buffer (lambda (designator)
-                  (editor-call-on-frame
+                  (eikonal.editor.platform:editor-call-on-frame
                    frame
                    (lambda ()
                      (let ((buffer (editor-buffer-by-designator designator frame)))
@@ -133,7 +133,7 @@ Both keep buffer/frame state on FRAME's thread.
                                                   (base:session-serialize session))
                                                 "")))))))))))
    :current-buffer (lambda ()
-                     (editor-call-on-frame
+                     (eikonal.editor.platform:editor-call-on-frame
                       frame
                       (lambda ()
                         (let ((buffer (editor-page-buffer frame)))
@@ -143,17 +143,17 @@ Both keep buffer/frame state on FRAME's thread.
    ;; tree 页面不是缓冲区：EDITOR-BUFFERS 只能列缓冲区，模型另从这一格看到
    ;; 「当前编辑页」是谁（见 HARNESS-SURFACE 的提示词与 CHAT-PAGE）。
    :current-page (lambda ()
-                   (editor-call-on-frame
+                   (eikonal.editor.platform:editor-call-on-frame
                     frame
                     (lambda () (editor-page-description frame))))
    :edit (lambda (designator revision ops)
-           (editor-edit-in-frame designator revision ops frame))
+           (eikonal.editor.platform:editor-edit-in-frame designator revision ops frame))
    :query (lambda (op args)
             ;; 回合线程不能直接读 frame/buffer：:commands/:buffer/:selection/... 走
             ;; 与 :list-buffers 同一个交接（EDITOR-CALL-ON-FRAME）。:page/:call-command
             ;; 与运行时查询各有自己的路径，别在这里包（见 PLATFORM-FRAME-LOCAL-OPS）。
             (if (eikonal.editor.platform:platform-frame-local-op-p op)
-                (editor-call-on-frame
+                (eikonal.editor.platform:editor-call-on-frame
                  frame (lambda () (eikonal.editor.platform:platform-query op args frame)))
                 (eikonal.editor.platform:platform-query op args frame)))))
 
