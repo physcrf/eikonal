@@ -26,6 +26,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **PK1 收口（2026-12-08）**：PK1.1 发布演练（fresh-checkout 34s BUILD-OK、
+  make test/smoke/archive 全过、临时前缀装包并加载成功）写入
+  `documentation/releases/1.0.0-rehearsal.md`；PK1.2 六包 `v1.0.0` tag 与
+  `deps.sexp`/`COMPATIBILITY.md` 的演练组合 pin 完成。PK1 标记完成。
 - **PK1.0（2026-12-08）**：`make archive` 修复——脚本读各包 `VERSION`、校验脚本
   路径与 bootstrap 路径修正、latex/ebib/pdf 补 `dist` 目标；六包全部从归档安装
   成功，连续两次产物 sha256 一致（幂等）。

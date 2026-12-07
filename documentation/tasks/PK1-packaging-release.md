@@ -1,7 +1,7 @@
 # PK1 · 打包与发布演练：让 1.0.0 真的能装（design）
 
-> 状态：**in-progress**（2026-12-08：PK1.0 归档脚本修复完成——`make archive`
-> 六包全部可装且两次结果一致；PK1.1 演练、PK1.2 tag 未做）。来源：日终评审——1.0.0 已发布，
+> 状态：**completed**（2026-12-08：PK1.0 归档脚本、PK1.1 发布演练、PK1.2
+> tag 与 pin 全部完成）。来源：日终评审——1.0.0 已发布，
 > 但按文档跑 `make archive` 会在第一个包就失败；六个包没有 `v1.0.0` tag。
 > 相关：[../releases/1.0.0.md](../releases/1.0.0.md)、[../../dev/build-package-archive.sh](../../dev/build-package-archive.sh)、
 > [../../COMPATIBILITY.md](../../COMPATIBILITY.md)、[RF1-regression-fixes.md](RF1-regression-fixes.md)。
@@ -75,8 +75,27 @@ PK1.0 独立；PK1.1 依赖 RF1.4 的 `fresh-checkout --pin`；PK1.2 在 PK1.1 �
   （`PACKAGE-ARCHIVE-OK`）；连续跑两次 `dist/archive` 文件清单与 sha256 完全
   相同（幂等）。
 
-### 未做
+### PK1.1 发布演练（完成，2026-12-08）
 
-- PK1.1：干净 checkout 上的完整发布演练（build → test → smoke → archive →
-  临时 Quicklisp 前缀装包），结果写进 `documentation/releases/`。
-- PK1.2：六个包 `v1.0.0` tag、`deps.sexp`/`COMPATIBILITY.md` 的发布组合。
+记录在 [documentation/releases/1.0.0-rehearsal.md](../releases/1.0.0-rehearsal.md)：
+
+| 步骤 | 结果 | 耗时 |
+| :--- | :--- | ---: |
+| `dev/fresh-checkout.sh --head` | BUILD-OK（从零 34s） | 37s |
+| `EIKONAL_RUN=0 ./run.sh` | BUILD-OK（缓存，0 own warnings） | 7s |
+| `make test` | TEST-OK（document/typesetting/chat + 4 检查） | 6s |
+| `make smoke` | 22/0，SMOKE-OK | 14s |
+| `make archive` | PACKAGE-ARCHIVE-OK（六包可装） | 3s |
+| 临时前缀装 `markdown` | `INSTALLED=T`、`LOADED=T` | ~2s |
+
+偏差：演练时 `deps.sexp` 还 pin 在旧组合，所以干净构建用了 `--head`；
+PK1.2 之后 pin 已更新成演练组合。
+
+### PK1.2 tag 与 pin（完成，2026-12-08）
+
+- 六个包仓（markdown/math/eikon/latex/ebib/pdf）打 **`v1.0.0`**（annotated）；
+- `dev/deps.sexp`：`eikonal 1a3a01bc` / `eikonal.clim 7ba3cac` /
+  `eikonal.harness bdf609a`；`COMPATIBILITY.md` 三仓表同步；
+- `check-compatibility.py`：clim/harness PIN-OK；eikonal `PIN-AHEAD +1` 仅因
+  记录提交在 pin 之后（探针只报告）；
+- 每个 pin 在各自仓 `git cat-file -e` 可解析；七个仓 `git tag -l v1.0.0` 都有。

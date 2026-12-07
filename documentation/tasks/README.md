@@ -84,7 +84,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | ER2 模型层条件与 restart | [ER2-error-restarts.md](ER2-error-restarts.md) | completed（ER2.1–ER2.5，2026-12-08；plain-error 40/44，结果带 condition/restarts） | P1 |
 | TR1 工作台端到端轨迹 | [TR1-workbench-traces.md](TR1-workbench-traces.md) | in-progress（轨迹二 headless 5/0；一、三未做） | P2 |
 | CK1 检查器清理：不留“只报告”的假绿 | [CK1-checker-cleanup.md](CK1-checker-cleanup.md) | completed（2026-12-07） | P0 |
-| PK1 打包与发布演练：让 1.0.0 真的能装 | [PK1-packaging-release.md](PK1-packaging-release.md) | in-progress（PK1.0 归档脚本完成，六包可装且幂等；1.1/1.2 未做） | P1 |
+| PK1 打包与发布演练：让 1.0.0 真的能装 | [PK1-packaging-release.md](PK1-packaging-release.md) | completed（PK1.0 归档 + PK1.1 演练 + PK1.2 tag/pin，2026-12-08） | P1 |
 | PS1 持久化与冒烟探针：chat store / autosave / smoke | [PS1-persistence-smoke.md](PS1-persistence-smoke.md) | completed（PS1.0 24/24、PS1.1 9/0、PS1.2 smoke 22/22，2026-12-08） | P1 |
 | IN1 派生缓存与坐标收敛 | [IN1-derived-caches.md](IN1-derived-caches.md) | design（未开工） | P1 |
 | GP1 GUI 包切分：surface / chat / platform 三个包 | [GP1-gui-packages.md](GP1-gui-packages.md) | design（未开工） | P2 |
