@@ -346,3 +346,36 @@
       (is (equal "ab" (plain document)))
       (is (document-undo document))
       (is (equal "a" (plain document))))))
+
+(defun caught-condition (thunk)
+  "Run THUNK and answer the condition it signalled, or NIL when it returned."
+  (handler-case (progn (funcall thunk) nil)
+    (condition (condition) condition)))
+
+(test editing-outside-a-transaction-signals-document-state-error
+  ;; ER2.1：无事务时记录编辑不再抛字符串，GUI/agent 可按类型捕获。
+  (let* ((document (make-simple-document :nodes (list (make-text-run "abc"))))
+         (revision (document-revision document))
+         (condition (caught-condition
+                     (lambda ()
+                       (eikonal.document:document-note-edit document (list :probe))))))
+    (is (typep condition 'document-state-error))
+    (is (eq 'eikonal.document:document-note-edit
+                (document-state-error-operation condition)))
+    (is (eq document (document-state-error-document condition)))
+    (is (= revision (document-state-error-revision condition)))))
+
+(test undo-and-redo-inside-a-transaction-signal-document-state-error
+  (let* ((document (make-simple-document :nodes (list (make-text-run "abc"))))
+         (undo-condition nil)
+         (redo-condition nil))
+    (with-document-transaction (document)
+      (setf undo-condition (caught-condition (lambda () (document-undo document)))
+            redo-condition (caught-condition (lambda () (document-redo document)))))
+    (is (typep undo-condition 'document-state-error))
+    (is (typep redo-condition 'document-state-error))
+    (is (eq 'eikonal.document:document-undo
+                (document-state-error-operation undo-condition)))
+    (is (eq 'eikonal.document:document-redo
+                (document-state-error-operation redo-condition)))
+    (is (equal "abc" (document-plain-text document)))))

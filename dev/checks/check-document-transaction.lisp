@@ -282,7 +282,7 @@
                      (list (eikonal.document:make-text-run "c")))))))
     (check "监听者里重入撤销被拒绝，编辑本身不受影响"
            (and (string= "abc" (plain document))
-                (search "事务" output))
+                (search "document 状态" output))
            output)))
 
 ;;; ---------------------------------------------------------------------------

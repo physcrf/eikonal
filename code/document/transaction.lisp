@@ -250,6 +250,24 @@ as one command."))
 `DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 入口在事务外调用会报这个条件，报告里带
 document 类型、revision 与调用点。生产路径仍允许隐式事务（见 WITH-DOCUMENT-EDIT）。"))
 
+(define-condition document-state-error (document-error)
+  ((operation :initarg :operation :initform nil
+              :reader document-state-error-operation)
+   (document :initarg :document :initform nil
+             :reader document-state-error-document)
+   (revision :initarg :revision :initform nil
+             :reader document-state-error-revision))
+  (:report
+   (lambda (condition stream)
+     (format stream
+             "document 状态不允许 ~a（document ~s，revision ~a）。"
+             (document-state-error-operation condition)
+             (document-state-error-document condition)
+             (document-state-error-revision condition))))
+  (:documentation
+   "ER2.1：模型层状态错（无事务时记录编辑、事务内 undo/redo 等）。
+字段是 operation/document/revision，调用方按类型捕获，不必解析 :report。"))
+
 (define-condition document-commit-error (document-error eikonal.conditions:eikonal-bug)
   ((original :initarg :original :initform nil :reader document-commit-error-original)
    (commit-error :initarg :commit-error :initform nil
@@ -611,7 +629,10 @@ the form may be a side-effecting expression, not only a variable."
   "Record EDIT in DOCUMENT's open transaction.  Edits never happen outside one."
   (let ((transaction (current-document-transaction document)))
     (unless transaction
-      (error "没有打开的 document 事务，无法记录 ~s。" edit))
+      (error 'document-state-error
+             :document document
+             :operation 'document-note-edit
+             :revision (document-revision document)))
     (push edit (document-transaction-edits transaction))
     (note-document-edit-epoch document)
     edit))

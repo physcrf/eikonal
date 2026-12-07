@@ -205,7 +205,10 @@ old behaviour."
 
 (defmethod document-undo ((document simple-document))
   (when (current-document-transaction document)
-    (error "撤销不能在打开的 document 事务里进行。"))
+    (error 'document-state-error
+           :document document
+           :operation 'document-undo
+           :revision (document-revision document)))
   (let ((transaction (pop (%simple-undo-stack document))))
     (when transaction
       (let ((snapshot (document-content-snapshot document)))
@@ -228,7 +231,10 @@ old behaviour."
 
 (defmethod document-redo ((document simple-document))
   (when (current-document-transaction document)
-    (error "重做不能在打开的 document 事务里进行。"))
+    (error 'document-state-error
+           :document document
+           :operation 'document-redo
+           :revision (document-revision document)))
   (let ((transaction (pop (%simple-redo-stack document))))
     (when transaction
       (let ((snapshot (document-content-snapshot document)))

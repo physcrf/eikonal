@@ -60,6 +60,10 @@
                 #:with-document-transaction
                 #:with-document-edit
                 #:call-with-document-command-transaction
+                #:document-state-error
+                #:document-state-error-operation
+                #:document-state-error-document
+                #:document-state-error-revision
                 #:document-undo-depth
                 #:document-redo-depth
                 #:document-undo

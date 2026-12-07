@@ -211,8 +211,10 @@
    #:document-transaction-depth
    #:check-document-edit-entry
    #:document-edit-outside-transaction
-   #:document-edit-outside-transaction-operation
-   #:document-edit-outside-transaction-call-site
+   #:document-state-error
+   #:document-state-error-operation
+   #:document-state-error-document
+   #:document-state-error-revision
    #:thread-ownership-error
    #:thread-ownership-error-operation
    #:thread-ownership-error-owner-thread
