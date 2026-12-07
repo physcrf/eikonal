@@ -1,6 +1,6 @@
 # RH1 · harness 重规划：从移植到产品内核（design）
 
-> 状态：**in-progress**（2026-12-07；RH1.0 完成；RH1.1 预算/观测/deadline/checkpoint 标记；RH1.2 事件名收窄；RH1.4 沙箱断网首片）。
+> 状态：**in-progress**（2026-12-07；RH1.0 完成；RH1.1 预算/观测/deadline/checkpoint 标记；RH1.2 事件名；RH1.3 context-provider 协议；RH1.4 断网/threat model）。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
 > **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
 > 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
@@ -278,7 +278,7 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - `eikonal.harness/README.md`、`docs/README.md` 加规划入口。
 - tag `port-freeze-2026-12`（harness 提交 `8feb5dd`）。
 - `usage.tsv`（同日）：`tools/usage-report.py` 从 ASDF 闭包生成 **182** 个源系统
-  （gui+cli 14 / gui 7 / cli 93 / none 68），`--check` 防过期。
+  （gui+cli 14 / gui 7 / cli 93 / none 68；新增 context-provider 后 **183**），`--check` 防过期。
 - 评测骨架已落地（`eval/README.md` 10 条任务 + `eval/tasks.sexp`）；runner/基线数字
   属于评测执行，不是 RH1.0 的冻结交付。
 - **RH1.0 完成**：重规划文档、usage.tsv、eval 骨架、README 平台/非目标/验证入口、
@@ -346,6 +346,14 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   provider，是明确的权限边界）。
 - 文件系统 binds / dev / proc / workspace grant 不变。
 - `native.sandbox-local/tests` **87 checks**。
+### RH1.3 首片：context-provider 协议（2026-12-07，harness `a6f5f27`）
+
+- 新系统 `eikonal.harness.native.context-provider`：
+  `define-context-provider`（name/priority/max-tokens/collect）+
+  `context-sections`（优先级排序、provider 上限、总预算只能整节省略）。
+- 测试 **8 checks**；伞表/usage（**183** 系统）/coverage/doc-drift 绿。
+- 未做：编辑器 provider、prompt-section registry、压缩保真评测。
+
 - 威胁模型（harness `67c4b73`）：新增 `docs/threat-model.md`，列资产、
   动作空间/沙箱/审批/宿主四条边界、exfil 场景、6 条红队用例与非目标。
 - 未做：approval 策略、红队场景全集/真 bwrap 红队。

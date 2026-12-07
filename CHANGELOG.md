@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.3 context-provider 协议（2026-12-07）**：新系统
+  `eikonal.harness.native.context-provider`（define-context-provider /
+  context-sections，优先级+预算）；测试 8 checks；usage 183 系统。
+  编辑器 provider/prompt 接线待做。
 - **RH1.4 威胁模型（2026-12-07）**：harness `docs/threat-model.md`：资产、
   边界、exfil 场景、红队用例；与 `--unshare-net` 断网配套。红队执行待做。
 - **RH1.4 沙箱断网（2026-12-07）**：bwrap 所有沙箱档加 `--unshare-net`，
