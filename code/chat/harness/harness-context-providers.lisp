@@ -53,3 +53,16 @@
     (ignore-errors
       (let ((root (eikonal.project:project-root)))
         (and root (namestring root))))))
+
+(eikonal.harness.api:define-context-provider :repl-history
+  :priority 60
+  :max-tokens 300
+  :collect
+  (lambda (ctx)
+    (declare (ignore ctx))
+    (ignore-errors
+      (let ((history eikonal.editor.base::*lisp-repl-history*))
+        (when history
+          (with-output-to-string (out)
+            (dolist (entry (subseq history 0 (min 10 (length history))))
+              (format out "~a~%" entry))))))))

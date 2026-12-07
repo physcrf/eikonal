@@ -20,6 +20,10 @@
        (not (null (eikonal.harness.native.context-provider:context-provider-find
                    :project-root))))
 
+(check "repl-history provider 已注册"
+       (not (null (eikonal.harness.native.context-provider:context-provider-find
+                   :repl-history))))
+
 (check "没有编辑器窗口时 current-buffer 返回 NIL"
        (null (funcall
               (eikonal.harness.native.context-provider:context-provider-collect
