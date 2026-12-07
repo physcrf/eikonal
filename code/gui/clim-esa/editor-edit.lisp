@@ -9,7 +9,7 @@
 ;;; text, image) and tree document boundaries are checked at APPLY time: a pure
 ;;; text buffer (text-document) may span lines/nodes; a tree document is limited
 ;;; to one text node and rejects ranges containing object nodes.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 (define-condition editor-edit-error (base:eikonal.error)
   ((code :initarg :code :reader editor-edit-error-code)
    (detail :initarg :detail :initform "" :reader editor-edit-error-detail))

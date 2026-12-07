@@ -72,10 +72,10 @@ replacement.
           append
           (cond
             ;; 完全在区域之前：原样保留。
-            ((%position<= eline ecol start-line start-column)
+            ((eikonal.editor.platform:%position<= eline ecol start-line start-column)
              (list decoration))
             ;; 完全在区域末尾之后：按行/列偏移搬过去。
-            ((%position<= end-line end-column sline scol)
+            ((eikonal.editor.platform:%position<= end-line end-column sline scol)
              (multiple-value-bind (nsline nscol)
                  (%map-after-replacement sline scol end-line end-column
                                          start-line new-line-count new-last-column
@@ -86,14 +86,14 @@ replacement.
                                            old-line-count)
                  (list (base:make-decoration nsline nscol neline necol attributes)))))
             ;; 起点在前、终点在区域内：只保留区域前的那一段。
-            ((and (%position< sline scol start-line start-column)
-                  (%position<= eline ecol end-line end-column)
-                  (%position< start-line start-column eline ecol))
+            ((and (eikonal.editor.platform:%position< sline scol start-line start-column)
+                  (eikonal.editor.platform:%position<= eline ecol end-line end-column)
+                  (eikonal.editor.platform:%position< start-line start-column eline ecol))
              (list (base:make-decoration sline scol start-line start-column attributes)))
             ;; 起点在区域内、终点在后：只保留区域后的那一段。
-            ((and (%position<= start-line start-column sline scol)
-                  (%position<= sline scol end-line end-column)
-                  (%position< end-line end-column eline ecol))
+            ((and (eikonal.editor.platform:%position<= start-line start-column sline scol)
+                  (eikonal.editor.platform:%position<= sline scol end-line end-column)
+                  (eikonal.editor.platform:%position< end-line end-column eline ecol))
              ;; 保留下来的那一段从 NEW 的末尾开始，不能按旧的 start 行做行偏移；
              ;; 否则区域内的起点会留在原来那一行。
              (multiple-value-bind (nsline nscol)
@@ -104,8 +104,8 @@ replacement.
                                            old-line-count)
                  (list (base:make-decoration nsline nscol neline necol attributes)))))
             ;; 横跨整个区域：拆成区域前、区域后两段。
-            ((and (%position< sline scol start-line start-column)
-                  (%position< end-line end-column eline ecol))
+            ((and (eikonal.editor.platform:%position< sline scol start-line start-column)
+                  (eikonal.editor.platform:%position< end-line end-column eline ecol))
              (multiple-value-bind (neline necol)
                  (%map-after-replacement eline ecol end-line end-column
                                          start-line new-line-count new-last-column
@@ -154,9 +154,9 @@ is plain text.
              (multiline (or (find #\Newline old) (find #\Return old)))
              (old-decorations (and multiline
                                    (copy-list (base:buffer-decorations buffer)))))
-        (multiple-value-bind (line column) (%text-position text start)
+        (multiple-value-bind (line column) (eikonal.editor.platform:%text-position text start)
           (multiple-value-bind (end-line end-column)
-              (%text-position text (+ start count))
+              (eikonal.editor.platform:%text-position text (+ start count))
             (progn
               (replace-text-via-document buffer line column end-line end-column
                                          new)
@@ -252,9 +252,9 @@ every primitive edit.
     (when pending
       (handler-case
           (let* ((designator (pending-editor-edit-designator pending))
-                 (target (editor-edit-target designator frame)))
+                 (target (eikonal.editor.platform:editor-edit-target designator frame)))
             (unless target
-              (editor-edit-fail "BUFFER_NOT_FOUND"
+              (eikonal.editor.platform:editor-edit-fail "BUFFER_NOT_FOUND"
                                 "没有打开的缓冲区或文档叫 ~s。"
                                 designator))
             (let* ((session (with-noted-errors () (eikonal.editor.platform:platform-current-session frame)))
@@ -263,7 +263,7 @@ every primitive edit.
                                        (base:session-document session))
                                      target)
                                  session))
-                   (result (editor-apply-edit
+                   (result (eikonal.editor.platform:editor-apply-edit
                             target
                             (pending-editor-edit-revision pending)
                             (pending-editor-edit-ops pending)
@@ -417,9 +417,9 @@ queued (same reasoning as EDITOR-EDIT-IN-FRAME).  The handoff rides
 COM-EDITOR-BRIDGE-READ, the same frame-entry command as reads and edits, so
 commands and reads share one queue and one busy check."
   (unless (and frame (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
-    (editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
+    (eikonal.editor.platform:editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
   (when (frame-editor-edit frame)
-    (editor-edit-fail "PLATFORM_BUSY"
+    (eikonal.editor.platform:editor-edit-fail "PLATFORM_BUSY"
                       "编辑器正忙（另一条修改还没完成），稍后再试。"))
   (editor-call-on-frame
    frame
@@ -441,9 +441,9 @@ excludes COM-EDITOR-BRIDGE-READ from its current-buffer transaction, so the edit
 still gets exactly its own target-document transaction.
 "
   (unless (and frame (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
-    (editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
+    (eikonal.editor.platform:editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
   (when (frame-editor-edit frame)
-    (editor-edit-fail "PLATFORM_BUSY" "另一条编辑器编辑还没完成，稍后再试。"))
+    (eikonal.editor.platform:editor-edit-fail "PLATFORM_BUSY" "另一条编辑器编辑还没完成，稍后再试。"))
   (let ((pending (%make-pending-editor-edit designator expect-revision ops)))
     (setf (frame-editor-edit frame) pending)
     (unwind-protect

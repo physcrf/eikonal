@@ -348,7 +348,7 @@ reads its unqualified symbols where the caller asked."
 
 (defun %source-error (code control &rest arguments)
   "Signal an EDITOR-EDIT-ERROR with CODE (SF1's own vocabulary)."
-  (error 'editor-edit-error
+  (error 'eikonal.editor.platform:editor-edit-error
          :code code
          :detail (apply #'format nil control arguments)))
 
@@ -385,7 +385,7 @@ editor's revision.  Once the file opens, the document revision takes over."
   "Answer (VALUES DOCUMENT PATH): an open document for DESIGNATOR when there is
 one, and the probed pathname (which may exist without being open)."
   (let* ((target (and frame
-                      (handler-case (editor-edit-target designator frame)
+                      (handler-case (eikonal.editor.platform:editor-edit-target designator frame)
                         (error () nil))))
          (path (cond (target (handler-case (document-pathname target)
                               (error () nil)))
@@ -528,14 +528,14 @@ index after looking at the outline."
                              "替换文本必须恰好一个 form，后面还有内容：~s"
                              (subseq text rest (min (length text) (+ rest 80))))))
           form))
-    (editor-edit-error (condition) (error condition))
+    (eikonal.editor.platform:editor-edit-error (condition) (error condition))
     (error (condition)
       (%source-error "REPLACE_READ_ERROR" "替换文本读不出来：~a" condition))))
 
 (defun %source-apply-replace (document revision start end new-text frame)
   "Apply one whole-form replacement to DOCUMENT at character START/END."
-  (let* ((start-position (%tree-position-at-flat document start))
-         (end-position (%tree-position-at-flat document end :end-p t))
+  (let* ((start-position (eikonal.editor.platform:%tree-position-at-flat document start))
+         (end-position (eikonal.editor.platform:%tree-position-at-flat document end :end-p t))
          (result (editor-edit-in-frame
                   document revision
                   (list (list :op :replace
@@ -989,7 +989,7 @@ preview without touching the document."
                               (%source-text-stamp text) revision))
              (unless (open-path (namestring path))
                (%source-error "BUFFER_NOT_FOUND" "打不开 ~a。" path))
-             (setf target (or (editor-edit-target path frame)
+             (setf target (or (eikonal.editor.platform:editor-edit-target path frame)
                               (editor-buffer-by-designator (namestring path) frame)))
              (unless target
                (%source-error "BUFFER_NOT_FOUND" "打开后仍找不到 ~a 的缓冲区。" path))
@@ -1069,7 +1069,7 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
                             (%source-text-stamp text) revision))
            (unless (open-path (namestring path))
              (%source-error "BUFFER_NOT_FOUND" "打不开 ~a。" path))
-           (setf target (or (editor-edit-target path frame)
+           (setf target (or (eikonal.editor.platform:editor-edit-target path frame)
                             (editor-buffer-by-designator (namestring path) frame)))
            (unless target
              (%source-error "BUFFER_NOT_FOUND" "打开后仍找不到 ~a 的缓冲区。" path))
@@ -1223,7 +1223,7 @@ on the frame thread."
     (:read-file
      (let* ((path (getf args :path))
             (workspace (getf args :workspace))
-            (target (and frame (ignore-errors (editor-edit-target path frame)))))
+            (target (and frame (ignore-errors (eikonal.editor.platform:editor-edit-target path frame)))))
        (if target
            (let ((target-path (or (ignore-errors (document-pathname target)) path)))
              (list :source :buffer

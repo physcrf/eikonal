@@ -29,6 +29,7 @@
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
                 #:eval-form
                 #:eval-string
+                #:frame-main-surface-pane
                 #:eval-batch
                 #:define-user-command
                 #:read-minibuffer-line
@@ -374,5 +375,37 @@
    #:%test-stamp
    #:%write-test-request
    #:run-test
+   #:editor-edit-error
+   #:editor-edit-fail
+   #:%text-position
+   #:%position<=
+   #:%position<
+   #:%editor-edit-position
+   #:%editor-edit-text-nodes
+   #:%editor-edit-nodes-length
+   #:editor-edit-nth-occurrence
+   #:%normalize-editor-edit-op
+   #:%check-tree-position
+   #:%validate-editor-edit-position
+   #:%tree-position-at-flat
+   #:%tree-resolve-replace-text
+   #:%resolve-editor-replace-text
+   #:%prepare-editor-edit-op
+   #:editor-edit-op-before-p
+   #:%prepare-editor-edit-ops
+   #:%check-tree-op-range
+   #:%tree-insert-op
+   #:%tree-replace-op
+   #:%apply-tree-editor-op
+   #:%apply-editor-edit-op
+   #:%editor-document-flat-offset
+   #:%editor-document-position-at-flat
+   #:%editor-map-edit-position
+   #:%editor-document-name
+   #:%ensure-editor-edit-writable
+   #:%editor-edit-op-report
+   #:editor-apply-edit
+   #:%frame-page-documents
+   #:editor-edit-target
 )
 )

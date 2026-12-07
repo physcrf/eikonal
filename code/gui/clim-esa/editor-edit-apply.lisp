@@ -2,7 +2,7 @@
 ;;;
 ;;; op 的解析与校验在 editor-edit.lisp；这里只做 APPLY、revision CAS、目标解析和
 ;;; 事务边界。对象 item 与 tree 文本节点的限制在这一层拒绝（OBJECT_IN_RANGE）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defun %check-tree-op-range (document op)
   (let* ((start (editor-edit-op-start op))
