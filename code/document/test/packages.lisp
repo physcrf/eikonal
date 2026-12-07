@@ -24,6 +24,7 @@
                 #:make-text-run
                 #:make-block
                 #:make-simple-document
+                #:simple-document
                 #:document-position-from-path
                 #:document-boundary-error
                 #:document-fragment
@@ -33,6 +34,17 @@
                 #:fragment-concatenate
                 #:document-annotations
                 #:document-remap-annotations
+                #:document-transaction-depth
+                #:call-with-document-transaction-suspended
+                #:call-with-document-command-transaction
+                #:document-transaction
+                #:document-transaction-commit
+                #:document-commit-error
+                #:document-commit-error-original
+                #:document-commit-error-commit-error
+                #:thread-ownership-error
+                #:*document-context*
+                #:*strict-document-transactions*
                 #:make-block-edit-annotation-mapper
                 #:annotation-attributes
                 #:annotation-start

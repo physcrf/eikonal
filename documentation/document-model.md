@@ -248,6 +248,16 @@ annotation 是「文档范围内的属性」，与 Emacs text properties 类似�
   忽略并报告。审计：`check-document-transaction` 的「监听者契约」一节。
 - 命令外的直接编辑由 document 自己开事务并记一条撤销；跨缓冲区编辑仍被拒绝
   （单文档事务是永久边界）。
+- **事务上下文是一个值（TX1）**：`*DOCUMENT-CONTEXT*` 持有事务、事务栈、内容快照、
+  命令合并开关、`strict-p`、`undo-recording-p`、owner 与创建线程；严格/undo 配置在
+  事务创建时复制进去，事务里不再随全局变动。挂起
+  （`CALL-WITH-DOCUMENT-TRANSACTION-SUSPENDED`）就是换成空 context：里面
+  `DOCUMENT-TRANSACTION-DEPTH` 是 0，外层恢复后深度不变。
+- **线程归属**：context 记创建线程；strict 模式下把同一个 context 带到别的线程编辑
+  报 `THREAD-OWNERSHIP-ERROR`，非 strict 只在第一次 `warn`。document 编辑应留在
+  创建它的线程（GUI 侧入口检查见 TX1.3 剩余项）。
+- **提交失败不掩盖原始错误（TX1.4）**：`COMMIT-ON-ERROR` 路径上提交自己 signal 时，
+  `DOCUMENT-COMMIT-ERROR` 同时带 `:ORIGINAL` 与 `:COMMIT-ERROR` 两个条件。
 
 ### 2.8 缓存键：revision、edit-epoch 与对象指纹
 

@@ -360,11 +360,11 @@ can be reused.  Returns DOCUMENT."
     ;; code edits the chat projection document in its own transaction, commits
     ;; it, so the cross-document nesting check never fires. Otherwise Enter
     ;; would refresh first and error out (2026-11-01: text stuck, screen blank).
-    (if (and *document-transaction*
-             (not (eq (document-transaction-document *document-transaction*)
-                      document)))
-        (call-with-document-transaction-suspended #'sync document)
-        (sync)))
+    (let ((transaction (%context-transaction)))
+      (if (and transaction
+               (not (eq (document-transaction-document transaction) document)))
+          (call-with-document-transaction-suspended #'sync document)
+          (sync))))
   ;; Synthetic projection sync, not a user edit: keep it off the undo stack.
   (setf (%simple-undo-stack document) '()
         (%simple-redo-stack document) '())

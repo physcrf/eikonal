@@ -22,6 +22,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **TX1 事务上下文（2026-12-08）**：四个事务 special 收成一个
+  `*document-context*`（事务/栈/快照/合并/strict/undo/owner/线程）；挂起改成换空
+  context（里面深度 0）；strict 下跨线程编辑报 `thread-ownership-error`，非 strict
+  首次 warn；`commit-on-error` 的提交失败改发 `document-commit-error`，同时保留
+  `:original` 与 `:commit-error`。document 测试 80/80、`make test` TEST-OK。
+  GUI 侧 frame 线程入口（`*editor-thread*`）留待下一步。
 - **DP1 收口（2026-12-08）**：`document-model.md` §2.4/§2.5 与
   `document-contract.md` §4 写成最终边界（注解/fragment 接受嵌套、insert/delete/
   replace 根级、块内注解单一重映射规则），D3 结果加 DP1.0 复核注记。DP1 线完成；

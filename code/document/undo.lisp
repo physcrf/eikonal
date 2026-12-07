@@ -137,7 +137,7 @@ old behaviour."
           (not (equal (document-change-state document)
                       (document-transaction-annotations-before transaction)))))
     (when (or (document-transaction-edits transaction) annotations-changed)
-      (when *document-undo-recording*
+      (when (%context-undo-recording-p)
         (setf (%simple-redo-stack document) '())
         (let ((top (first (%simple-undo-stack document))))
           (if (and (document-transaction-amalgamate-p transaction)
@@ -180,7 +180,7 @@ old behaviour."
 
 (defmethod document-transaction-rollback ((document simple-document)
                                           (transaction document-transaction))
-  (let ((snapshot *document-content-before*))
+  (let ((snapshot (%context-content-before)))
     (if snapshot
         (progn
           ;; The snapshot is the transaction-start node vector + annotations:

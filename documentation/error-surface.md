@@ -40,3 +40,16 @@
   `dev/error-sites.sexp` 与轨迹收尾报告里。
 - 六个 seed 失败场景只有契约层探针（`check-user-errors`），没有逐个在真窗口
   里制造失败并点按钮。
+
+## 4. 开发期条件（不进用户错误面）
+
+下面两个条件只在 strict / 开发路径出现，属于 `eikonal-bug`，不写进用户错误面，
+也不进 `present-user-error`：
+
+| 条件 | 何时 | 报告里有什么 |
+| --- | --- | --- |
+| `thread-ownership-error` | strict 下把 document 事务上下文带到别的线程编辑 | 操作名、context 创建线程、当前线程 |
+| `document-commit-error` | `COMMIT-ON-ERROR` 路径上提交自己失败 | `:original`（命令的原始条件）与 `:commit-error`（提交条件）各一行 |
+
+两者都由 `*STRICT-DOCUMENT-TRANSACTIONS*` / 显式 `COMMIT-ON-ERROR` 触发；默认路径
+不产生它们。非 strict 的跨线程编辑只 `warn` 一次，不进错误面。

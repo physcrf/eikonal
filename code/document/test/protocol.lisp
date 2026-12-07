@@ -135,6 +135,86 @@
         (is (= 0 (document-position-offset (annotation-start relative))))
         (is (= 1 (document-position-offset (annotation-end relative))))))))
 
+(test suspended-transaction-has-empty-context
+  ;; TX1.2：挂起 = 空 context。里面深度 0、可以给派生 document 开自己的事务；
+  ;; 返回后外层事务仍在、深度不变。
+  (let* ((outer (make-simple-document :nodes (list (make-text-run "a"))))
+         (derived (make-simple-document :nodes (list (make-text-run "b"))))
+         (inner-depth nil))
+    (with-document-transaction (outer)
+      (is (= 1 (document-transaction-depth)))
+      (call-with-document-transaction-suspended
+       (lambda ()
+         (setf inner-depth (document-transaction-depth))
+         (document-insert derived (make-document-position 0 0)
+                          (list (make-text-run "x"))))
+       derived)
+      (is (= 1 (document-transaction-depth)))
+      (is (equal "a" (document-plain-text outer))))
+    (is (= 0 inner-depth))
+    (is (= 0 (document-transaction-depth)))
+    (is (equal "xb" (document-plain-text derived)))))
+
+(test strict-cross-thread-edit-signals-thread-ownership
+  ;; TX1.3：context 记创建线程；strict 下把同一个 context 带到别的线程编辑，
+  ;; 报 THREAD-OWNERSHIP-ERROR（非 strict 只 warn 一次）。
+  (let* ((document (make-simple-document :nodes (list (make-text-run "abc"))))
+         (caught nil)
+         (context nil))
+    (let ((*strict-document-transactions* t))
+      (with-document-transaction (document)
+        (setf context *document-context*)
+        (let ((thread (sb-thread:make-thread
+                       (lambda ()
+                         (let ((*document-context* context))
+                           (handler-case
+                               (document-insert
+                                document (make-document-position 0 0)
+                                (list (make-text-run "x")))
+                             (thread-ownership-error (condition)
+                               (setf caught condition))))))))
+          (sb-thread:join-thread thread))))
+    (is (typep caught 'thread-ownership-error))
+    (is (equal "abc" (document-plain-text document)))))
+
+(defvar *test-fail-commit-p* nil)
+
+(defmethod document-transaction-commit :around
+    ((document simple-document) (transaction document-transaction))
+  "测试钩子：TX1.4 要在 commit-on-error 路径上让提交自己失败。"
+  (declare (ignore document transaction))
+  (when *test-fail-commit-p*
+    (error "commit boom"))
+  (call-next-method))
+
+(test commit-on-error-keeps-both-conditions
+  ;; TX1.4：commit-on-error 路径上提交自己失败时，原始错误与提交错误都在
+  ;; DOCUMENT-COMMIT-ERROR 里。
+  ;;
+  ;; 顺序：body 先 signal（cleanup 还没跑），提交错误在 unwind 的 cleanup 里才
+  ;; 出现。两条 clause 一起写：`(error …)` 先接住 body 错误并让它继续 unwind，
+  ;; 然后 cleanup 里的提交失败命中第一条 clause，两个现场都在。
+  (let* ((document (make-simple-document :nodes (list (make-text-run "abc"))))
+         (*test-fail-commit-p* t)
+         (caught nil))
+    (handler-case
+        (call-with-document-command-transaction
+         document
+         (lambda ()
+           (document-insert document (make-document-position 0 0)
+                            (list (make-text-run "x")))
+           (error "body boom"))
+         :commit-on-error t)
+      (document-commit-error (condition) (setf caught condition))
+      (error (condition) (declare (ignore condition)) nil))
+    (is (typep caught 'document-commit-error))
+    (is (search "body boom"
+                (princ-to-string
+                 (document-commit-error-original caught))))
+    (is (search "commit boom"
+                (princ-to-string
+                 (document-commit-error-commit-error caught))))))
+
 (test nested-annotation-remap-after-root-edit
   ;; DP1.2：根级插入/删除让嵌套注解随它的顶层块平移，路径其余段不变。
   (let* ((document (make-simple-document

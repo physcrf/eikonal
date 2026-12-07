@@ -1,6 +1,7 @@
 # TX1 · 事务上下文：一个值 + 线程归属（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**in-progress**（2026-12-08：TX1.1–TX1.4 核心已落地；
+> GUI 侧 frame 线程入口与 TX1.3 的 `*editor-thread*` 检查待补）。。来源：2026-12-07 的 Lisp 视角复审
 > （事务上下文散在多个 special 里；线程规则只是注释）。
 > 相关：[../document-model.md](../document-model.md) §2.7；
 > [../no-gates.md](../no-gates.md)；[D-editor-correctness.md](D-editor-correctness.md) D1。
@@ -175,4 +176,46 @@
 
 ## 8. 结果
 
-（未开工。）
+### TX1.1 一个上下文值（2026-12-08，完成）
+
+- `code/document/transaction.lisp`：新增 `document-context` 结构体与唯一 special
+  `*document-context*`（事务、栈、内容快照、amalgamate、strict-p、
+  undo-recording-p、owner、thread）。`current-document-transaction` /
+  `document-transaction-depth` 改读它；旧 `*document-transaction*` /
+  `*document-transaction-stack*` / `*document-content-before*` /
+  `*document-command-amalgamate-p*` 删除（全仓只有 2 个外部读点，已改）。
+- 严格/undo 配置在 context 创建时复制；`check-document-edit-entry` 读 context。
+- 行为不变：`eikonal.document/tests` 69/69（当时）、`make test` TEST-OK。
+
+### TX1.2 挂起是一步（完成）
+
+- `call-with-document-transaction-suspended` 换成「没有事务、没有栈」的 context，
+  严格/undo 配置沿用外层。
+- 新用例 `suspended-transaction-has-empty-context`：挂起内深度 0、给派生 document
+  开自己的事务，返回后外层深度仍 1。
+
+### TX1.3 线程归属（核心完成，GUI 入口待补）
+
+- `thread-ownership-error`（`eikonal-bug`）：strict 下 context 线程 ≠ 当前线程时
+  报错；非 strict 第一次 `warn` 一次（`*thread-ownership-warned-p*`）。
+- 用例 `strict-cross-thread-edit-signals-thread-ownership`：把 context 带到别线程
+  编辑 → 条件命中且正文不变。
+- **未做**：`*editor-thread*` 与 `check-frame-thread` 宏、`document-session-edit` /
+  `execute-command` 两个 GUI 入口（下一步）。
+
+### TX1.4 commit-on-error 保留两个现场（完成）
+
+- 命令事务在 body 出错后尝试提交；提交自己 signal 时改发
+  `document-commit-error`，槽里带 `:original` 与 `:commit-error`，report 两行。
+- 用例 `commit-on-error-keeps-both-conditions`（用测试钩子让提交失败）同时断言两个
+  条件。
+
+### TX1.5 文档（完成）
+
+- `document-model.md` §2.7 增事务上下文/线程/commit-error 三条；
+  `error-surface.md` 新增 §4「开发期条件（不进用户错误面）」。
+
+### 证据
+
+`eikonal.document/tests` **80/80**（新增挂起/线程/commit 用例）；`make test`
+TEST-OK（typesetting 215/215、核心 382/0）。

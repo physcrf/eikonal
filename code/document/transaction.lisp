@@ -210,8 +210,6 @@ keep the inverse-edit log instead, so no old vector is retained for undo.")
             (length (document-transaction-edits transaction))
             (document-transaction-committed-p transaction))))
 
-(declaim (special *document-transaction-stack*))
-
 (define-condition document-transaction-error (document-error eikonal.conditions:eikonal-bug)
   ((active-document :initarg :active-document :initform nil
                     :reader document-transaction-error-active-document)
@@ -252,12 +250,101 @@ as one command."))
 `DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 入口在事务外调用会报这个条件，报告里带
 document 类型、revision 与调用点。生产路径仍允许隐式事务（见 WITH-DOCUMENT-EDIT）。"))
 
-(defvar *document-transaction* nil
-  "The innermost open transaction, or NIL.")
+(define-condition document-commit-error (document-error eikonal.conditions:eikonal-bug)
+  ((original :initarg :original :initform nil :reader document-commit-error-original)
+   (commit-error :initarg :commit-error :initform nil
+                 :reader document-commit-error-commit-error))
+  (:report
+   (lambda (condition stream)
+     (format stream
+             "document 事务提交失败，原始错误被保留：~%  原始：~a~%  提交：~a"
+             (document-commit-error-original condition)
+             (document-commit-error-commit-error condition))))
+  (:documentation
+   "TX1.4：COMMIT-ON-ERROR 路径上提交自己 signal 时，两个现场一起留在这个条件里，
+不再让提交错误盖掉原始错误。"))
 
-(defvar *document-transaction-stack* '()
-  "GT1.7：当前线程已开的事务，最内层在前。同一 document 的嵌套事务也入栈（它们
-并进外层事务），用于错误报告与 dev 模式检查。")
+(define-condition thread-ownership-error (document-error eikonal.conditions:eikonal-bug)
+  ((operation :initarg :operation :initform nil
+              :reader thread-ownership-error-operation)
+   (owner-thread :initarg :owner-thread :initform nil
+                 :reader thread-ownership-error-owner-thread)
+   (current-thread :initarg :current-thread :initform nil
+                   :reader thread-ownership-error-current-thread))
+  (:report
+   (lambda (condition stream)
+     (format stream
+             "~a 在 document 事务所属线程之外调用：context 建在 ~a，当前 ~a。~
+              document 编辑必须留在创建它的线程（TX1.3）。"
+             (thread-ownership-error-operation condition)
+             (thread-ownership-error-owner-thread condition)
+             (thread-ownership-error-current-thread condition))))
+  (:documentation
+   "TX1.3：strict 模式下，跨线程用同一个 document 事务上下文编辑时报这个条件。
+默认模式只在第一次跨线程时 warn 一次。"))
+
+(defvar *thread-ownership-warned-p* nil
+  "Non-strict mode warns once for the first cross-thread edit instead of every time.")
+
+(defstruct (document-context
+             (:constructor make-document-context
+                 (&key transaction stack content-before amalgamate-p strict-p
+                       (undo-recording-p t) owner thread)))
+  "一次动态绑定的 document 事务上下文：TX1.1 起只有一个 *DOCUMENT-CONTEXT*。
+
+事务、栈、内容快照、命令合并开关、严格检查与 undo 记录都在这一个值里；挂起
+（CALL-WITH-DOCUMENT-TRANSACTION-SUSPENDED）就是换一个空 context，不用挑字段。
+THREAD 是创建它的线程，TX1.3 的线程归属检查读它。"
+  transaction
+  (stack '())
+  content-before
+  (amalgamate-p nil)
+  (strict-p nil)
+  (undo-recording-p t)
+  owner
+  thread)
+
+(defvar *document-context* nil
+  "当前线程动态绑定的 DOCUMENT-CONTEXT，或 NIL（没有事务上下文）。
+
+仍然是 defvar special（每线程一份动态绑定），不是全局状态；跨文件使用前先
+`(declaim (special *document-context*))`。TX1.1 之前这里是四个独立的 special。")
+
+(defun %make-document-context (&key transaction stack content-before
+                                    amalgamate-p owner)
+  "A context snapshotting the current strict/undo configuration.
+
+Strictness and undo recording are copied in at creation, so a command that starts
+strict (or with undo off) keeps that answer even if the globals are later setf'd
+in the middle of the transaction."
+  (make-document-context
+   :transaction transaction
+   :stack stack
+   :content-before content-before
+   :amalgamate-p amalgamate-p
+   :strict-p *strict-document-transactions*
+   :undo-recording-p *document-undo-recording*
+   :owner owner
+   :thread sb-thread:*current-thread*))
+
+(defun %context-transaction ()
+  (and *document-context* (document-context-transaction *document-context*)))
+
+(defun %context-stack ()
+  (if *document-context* (document-context-stack *document-context*) '()))
+
+(defun %context-content-before ()
+  (and *document-context* (document-context-content-before *document-context*)))
+
+(defun %context-strict-p ()
+  (if *document-context*
+      (document-context-strict-p *document-context*)
+      *strict-document-transactions*))
+
+(defun %context-undo-recording-p ()
+  (if *document-context*
+      (document-context-undo-recording-p *document-context*)
+      *document-undo-recording*))
 
 (defvar *strict-document-transactions* nil
   "GT1.7：T 时 DOCUMENT-INSERT / -DELETE / -REPLACE 必须在已开的事务里调用。
@@ -265,7 +352,7 @@ document 类型、revision 与调用点。生产路径仍允许隐式事务（�
 
 (defun document-transaction-depth ()
   "当前线程的事务栈深度（没有事务时为 0）。"
-  (length *document-transaction-stack*))
+  (length (%context-stack)))
 
 (defun %edit-call-site ()
   "调用点的前几帧，只在严格事务检查失败时取（平时不付这个成本）。"
@@ -274,29 +361,48 @@ document 类型、revision 与调用点。生产路径仍允许隐式事务（�
       (sb-debug:print-backtrace :stream stream :count 10))))
 
 
-(defvar *document-content-before* nil
-  "Bound by CALL-WITH-DOCUMENT-TRANSACTION to the O(1) content snapshot taken at
-transaction start.  ROLLBACK restores it; it is deliberately not stored on the
-transaction object, so committed transactions never retain old node vectors.")
-
 (defvar *document-undo-recording* t
-  "NIL 时提交事务不压撤销栈（派生刷新/只读镜像用）。revision 与通知照常。")
+  "NIL 时提交事务不压撤销栈（派生刷新/只读镜像用）。revision 与通知照常。
+事务创建时把这个值复制进 DOCUMENT-CONTEXT；事务内部读 context。")
 
 (defun current-document-transaction (&optional document)
   "The open transaction of DOCUMENT (or of whatever is open when DOCUMENT is NIL)."
-  (when *document-transaction*
-    (when (or (null document)
-              (eq (document-transaction-document *document-transaction*) document))
-      *document-transaction*)))
+  (let ((transaction (%context-transaction)))
+    (when (and transaction
+               (or (null document)
+                   (eq (document-transaction-document transaction) document)))
+      transaction)))
 
 (defun check-document-edit-entry (document operation)
-  "GT1.7：严格事务模式下要求 DOCUMENT 已有打开的事务。"
-  (when (and *strict-document-transactions*
-             (not (current-document-transaction document)))
-    (error 'document-edit-outside-transaction
-           :document document
-           :operation operation
-           :call-site (%edit-call-site))))
+  "GT1.7 + TX1.3：严格事务模式下要求 DOCUMENT 已有打开的事务，且编辑留在
+context 的线程里。
+
+线程规则：context 创建时记线程；strict 下在不同线程编辑直接报
+THREAD-OWNERSHIP-ERROR，非 strict 只在第一次 warn（避免每条命令刷日志）。
+没有 context（事务外）时线程检查跳过——事务外本来就会走 implicit transaction。
+"
+  (let ((context *document-context*))
+    (when context
+      (let ((owner (document-context-thread context))
+            (current sb-thread:*current-thread*))
+        (unless (eq owner current)
+          (if (%context-strict-p)
+              (error 'thread-ownership-error
+                     :document document
+                     :operation operation
+                     :owner-thread owner
+                     :current-thread current)
+              (unless *thread-ownership-warned-p*
+                (setf *thread-ownership-warned-p* t)
+                (warn "document 事务上下文建在 ~a，却从 ~a 编辑（~a）；~
+                       document 编辑应留在创建它的线程。"
+                      owner current operation))))))
+    (when (and (%context-strict-p)
+               (not (current-document-transaction document)))
+      (error 'document-edit-outside-transaction
+             :document document
+             :operation operation
+             :call-site (%edit-call-site)))))
 
 (defmethod document-insert :before (document position nodes)
   (declare (ignore position nodes))
@@ -331,33 +437,48 @@ restores the annotation snapshot; must leave the document as it was before.")
 
 Inside another transaction on the same document this joins the outer one; inside
 another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
-  (let ((current (current-document-transaction document)))
+  (let ((context *document-context*)
+        (current (current-document-transaction document)))
     (cond (current
            ;; 并联进外层事务，但栈里仍记一层，错误报告能看到嵌套深度。
-           (let ((*document-transaction-stack*
-                   (cons current *document-transaction-stack*)))
+           (let ((*document-context*
+                   (%make-document-context
+                    :transaction current
+                    :stack (cons current (document-context-stack context))
+                    :content-before (document-context-content-before context)
+                    :amalgamate-p (document-context-amalgamate-p context)
+                    :owner (document-context-owner context))))
+             ;; %MAKE-DOCUMENT-CONTEXT 复制严格/undo 配置时读的是全局；嵌套时外层
+             ;; context 的答案才是准的，显式覆盖。
+             (setf (document-context-strict-p *document-context*)
+                   (document-context-strict-p context)
+                   (document-context-undo-recording-p *document-context*)
+                   (document-context-undo-recording-p context))
              (funcall function)))
-          ((and *document-transaction*
-                (not (eq (document-transaction-document *document-transaction*)
+          ((and context
+                (document-context-transaction context)
+                (not (eq (document-transaction-document
+                          (document-context-transaction context))
                          document)))
            (error 'document-transaction-error
                   :document document
                   :active-document (document-transaction-document
-                                    *document-transaction*)
-                  :transaction-depth (length *document-transaction-stack*)
+                                    (document-context-transaction context))
+                  :transaction-depth (length (document-context-stack context))
                   :transaction-stack (mapcar #'type-of
-                                             *document-transaction-stack*)))
+                                             (document-context-stack context))))
           (t
            (let ((transaction (make-instance 'document-transaction
                                              :document document
                                              :annotations-before
                                              (document-change-state document)))
-                 (*document-content-before*
-                   (document-content-snapshot document))
+                 (snapshot (document-content-snapshot document))
                  (completed-p nil))
-             (let ((*document-transaction* transaction)
-                   (*document-transaction-stack*
-                     (cons transaction *document-transaction-stack*)))
+             (let ((*document-context*
+                     (%make-document-context
+                      :transaction transaction
+                      :stack (list transaction)
+                      :content-before snapshot)))
                ;; UNWIND-PROTECT, not HANDLER-CASE: a non-local exit (THROW,
                ;; RETURN-FROM through the body) must roll back too, not leave the
                ;; document changed with no notification and no history.
@@ -367,10 +488,6 @@ another document's transaction it signals DOCUMENT-TRANSACTION-ERROR."
                       (document-transaction-commit document transaction))
                  (unless completed-p
                    (document-transaction-rollback document transaction)))))))))
-
-(defvar *document-command-amalgamate-p* nil
-  "Bound by CALL-WITH-DOCUMENT-COMMAND-TRANSACTION: merge this command's edits into
-the previous open document undo entry (consecutive typing).")
 
 (defun call-with-document-transaction-suspended (function &optional document)
   "Run FUNCTION with the current document transaction temporarily suspended.
@@ -386,12 +503,25 @@ function must never be used to edit the document the outer transaction belongs
 to (those edits have to stay in that transaction, or undo grouping breaks).
 Passing it makes the contract checkable instead of comment-only."
   (when (and document
-             *document-transaction*
-             (eq (document-transaction-document *document-transaction*) document))
+             (%context-transaction)
+             (eq (document-transaction-document (%context-transaction)) document))
     (error "不能挂起 DOCUMENT 自己的事务：~a 的编辑必须留在外层事务里。"
            (type-of document)))
-  (let ((*document-transaction* nil)
-        (*document-content-before* nil))
+  ;; G2：挂起是一步 —— 换一个没有事务、没有栈的 context；深度在里面是 0，外层
+  ;; 恢复后深度不变。严格/undo 配置沿用外层，避免挂起期间悄悄换语义。
+  (let* ((outer *document-context*)
+         (*document-context*
+           (%make-document-context
+            :transaction nil
+            :stack '()
+            :content-before nil)))
+    (when outer
+      (setf (document-context-strict-p *document-context*)
+            (document-context-strict-p outer)
+            (document-context-undo-recording-p *document-context*)
+            (document-context-undo-recording-p outer)
+            (document-context-amalgamate-p *document-context*)
+            (document-context-amalgamate-p outer)))
     (funcall function)))
 
 (defun call-with-document-command-transaction (document function &key amalgamate
@@ -423,18 +553,35 @@ session must pass it, or C-_ will skip its own edit (2026-11-21)."
                                         :owner owner
                                         :annotations-before
                                         (document-change-state document)))
-            (*document-content-before*
-              (document-content-snapshot document)))
-        (let ((*document-transaction* transaction)
-              (*document-command-amalgamate-p* amalgamate)
-              (completed nil))
+            (snapshot (document-content-snapshot document)))
+        (let ((*document-context*
+                (%make-document-context
+                 :transaction transaction
+                 :stack (list transaction)
+                 :content-before snapshot
+                 :amalgamate-p amalgamate
+                 :owner owner))
+              (completed nil)
+              (body-error nil))
           (unwind-protect
-               (prog1 (funcall function)
-                 (setf completed t))
+               (handler-case
+                   (prog1 (funcall function)
+                     (setf completed t))
+                 (error (condition)
+                   (setf body-error condition)
+                   (error condition)))
             (cond (completed
                    (document-transaction-commit document transaction))
                   (commit-on-error
-                   (document-transaction-commit document transaction))
+                   ;; TX1.4：提交自己 signal 时不能盖掉原始错误：两个现场都放进
+                   ;; DOCUMENT-COMMIT-ERROR，报告里各打印一行。
+                   (handler-case
+                       (document-transaction-commit document transaction)
+                     (error (commit-error)
+                       (error 'document-commit-error
+                              :document document
+                              :original body-error
+                              :commit-error commit-error))))
                   (t
                    (document-transaction-rollback document transaction))))))))
 
