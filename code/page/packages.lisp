@@ -70,6 +70,12 @@
    #:eval-page-definitions
    #:copy-page-definition-value
    #:*page-definitions*
+   ;; PF1.2: pagedata payloads and (data-ref NAME)
+   #:page-data-missing
+   #:page-data-missing-name
+   #:base64-decode
+   #:eval-page-pagedata
+   #:*page-pagedata*
    #:page-provider-declared-p
    ;; MC1d: page package / controlled import
    #:page-import-conflict

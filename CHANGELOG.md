@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **`pagedata` 与 `(data-ref NAME)` 读端（2026-12-07，PF1.2 读）**：新增
+  `page-pagedata.lisp`。base64（`=` padding、坏字符报页面错误）与十进制字节向量
+  （0..255 校验）两种编码都读成 octet 向量；`(data-ref NAME)` 是名字引用（NAME 不
+  求值），每次返回拷贝；与 definitions 共用名字表，重名报
+  `page-definition-conflict`。`(image (data-ref …))` 两种编码造出独立 image-object、
+  source 相同。`check-page-pagedata` 10/0；definitions 9/0；`make test` 382/0。
+  写端的 base64 输出/去重/正文引用改写仍待 PF1.4 引用识别。
 - **`definitions` + `(definition NAME)` 拷贝语义（2026-12-07，PF1.3）**：新增
   `page-definitions.lisp`。definitions 段在 document 前求值，名字 intern 在页面包；
   `(definition NAME)` 取**站点拷贝**（表/向量复制，对象走 MAKE-LOAD-FORM 重建），

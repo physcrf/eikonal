@@ -1,6 +1,6 @@
 # PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；PF1.0/1.1/1.3/1.4（preamble+document）/1.6 已落地，PF1.2/1.4 引用/1.5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；PF1.0/1.1/1.2（读）/1.3/1.4（preamble+document）/1.6 已落地，PF1.2 写端/1.4 引用/1.5 仍为 design）。
 > 下一步 PF1.2（pagedata）→ PF1.3（definitions/引用）。
 > 来源：作者 2026-12-07 连问——「目前 eikon 文档可以内置图片吗？就像 pdf 那样可以直接把
 > 图片包含进来，而不是图片放外面然后链接进来」「能否像 pdf 那样，把图片内容放 document
@@ -303,6 +303,23 @@ document 形式」扩成「比较四段」；`document-form-equal`（`page-codec
 3. **任务号**：保持 `PF1`，不并进 EF 线；`PF` 是任务线名，与「格式版本仍是 1」无关。
 
 ## 12. 结果
+
+PF1.2（读端，2026-12-07，已提交）：
+
+- 新增 `code/page/page-pagedata.lisp`：`*page-pagedata*`、`page-data-missing`、
+  `base64-decode`、`page-data-payload`、`eval-page-pagedata`、`data-ref`（登记为
+  provider `:core` 操作符）。
+- 读端两种编码都认：base64 字符串（含 `=` padding、坏字符报页面错误）与十进制字节
+  向量（逐项校验 0..255）。`(data-ref NAME)` 是名字引用，`eval-page-form` 有专用
+  分支不求值 NAME；每次返回字节向量拷贝。与 `definitions` 共用名字表，重名报
+  `page-definition-conflict`。
+- `(image (data-ref a))` 与 `(image (data-ref b))` 两种编码各造出独立 image-object，
+  source 字节相同（已在检查里验证）。
+- 新增 `dev/checks/check-page-pagedata.lisp`（10 条）。
+- 跑过：pagedata 10/0；definitions 9/0；preamble 15/0；namespace 9/0；
+  `make test` 382/0；BUILD-OK。
+- 未做（写端）：base64 **写出**、按内容哈希去重、正文改写成 `(data-ref NAME)`；
+  这些依赖 PF1.4 的引用识别，当前写端仍把嵌入字节以内联 `#(...)` 写进正文。
 
 PF1.3（2026-12-07，已提交）：
 

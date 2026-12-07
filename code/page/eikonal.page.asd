@@ -16,5 +16,7 @@
                (:file "page-preamble")
                ;; PF1.3: (definitions (NAME EXPR)…) and (definition NAME).
                (:file "page-definitions")
+               ;; PF1.2: (pagedata (NAME :FORMAT PAYLOAD)…) and (data-ref NAME).
+               (:file "page-pagedata")
                ;; PF1.0: namespace built from *PAGE-OPERATORS*, not package exports.
                (:file "page-namespace")))

@@ -133,7 +133,8 @@ document 段（格式不因为包前缀而改变）。
 
 (defun %page-from-sections (preamble sections)
   "按类别求值：definitions -> document（pagedata 留给 PF1.2）。"
-  (let ((eikonal.page:*page-definitions* (make-hash-table :test #'eq)))
+  (let ((eikonal.page:*page-definitions* (make-hash-table :test #'eq))
+        (eikonal.page:*page-pagedata* (make-hash-table :test #'eq)))
     (let ((definitions-form
             (find-if (lambda (form)
                        (eq (%section-kind (first form))
@@ -141,6 +142,13 @@ document 段（格式不因为包前缀而改变）。
                      sections)))
       (when definitions-form
         (eikonal.page:eval-page-definitions definitions-form)))
+    (let ((pagedata-form
+            (find-if (lambda (form)
+                       (eq (%section-kind (first form))
+                           (find-symbol "PAGEDATA" "EIKONAL.PAGE")))
+                     sections)))
+      (when pagedata-form
+        (eikonal.page:eval-page-pagedata pagedata-form)))
     (let* ((document-form
            (find-if (lambda (form)
                       (eq (%section-kind (first form))
