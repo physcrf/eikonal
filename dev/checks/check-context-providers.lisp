@@ -38,4 +38,19 @@
                 :current-buffer))
               nil)))
 
+(defclass check-fake-agent ()
+  ((ctx :initarg :ctx :reader check-fake-agent-ctx)))
+
+(defmethod eikonal.harness.native.agent:agent-ctx ((agent check-fake-agent))
+  (check-fake-agent-ctx agent))
+
+(check "install-editor-context-section 能注册 scoped 段"
+       (let* ((ctx (eikonal.harness.native.host:make-context))
+              (registry (eikonal.harness.native.system-prompt:make-system-prompt
+                         :context ctx)))
+         (eikonal.harness.native.host:context-provide
+          ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+ registry)
+         (not (null (eikonal.chat.harness::install-editor-context-section
+                     (make-instance 'check-fake-agent :ctx ctx))))))
+
 (report-audit :label "编辑器 context provider")
