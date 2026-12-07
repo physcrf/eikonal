@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 GUI 迁移首片（2026-12-07）**：eikonal `code/chat/harness` 的
+  context-on/tool-runtime-register 改走 `eikonal.harness.api`（10 处）；
+  BUILD-OK、382/0、SMOKE-OK。剩余 native 引用约 216 处。
 - **RH1.2 API 系统（2026-12-07）**：新增 `eikonal.harness.api` 七个委托入口；
   API 测试 16 checks；usage 184 系统（none 70）。GUI 迁移/system 合并待做。
 - **RH1 计数更新（2026-12-07）**：新增 context-provider 后 usage 183 系统
