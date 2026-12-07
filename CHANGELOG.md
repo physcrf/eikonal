@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.3 事实源第一片（2026-12-08）**：harness 新增 `tools/report.lisp`，
+  从 ASDF 而不是正则生成 `docs/facts.sexp`（81 源系统 / 118 测试系统、748/607
+  文件、98 个 native 目录），`--check` 重新生成并比较（忽略日期），README 不再
+  手写模块数。reference/API 表与覆盖报告仍待开。
 - **RH2.2 fs/sandbox 场景（2026-12-08）**：场景层挂真实文件系统栈（临时目录、
   native local + sandboxed fs、真实 read/write/edit 工具），新增只读拒绝
   （`FS_SANDBOX_DENIED`、文件不存在）与 workspace-write 成功（核对文件内容）

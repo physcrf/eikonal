@@ -314,10 +314,26 @@
 **Lisp 特性**：ASDF 内省、`sb-introspect`、`sb-mop`、`documentation`、
 `do-external-symbols`。
 
+**已落地（2026-12-08，RH2.3 第一片）**：
+
+- `eikonal.harness/tools/report.lisp`：把每个 `.asd` 当定义加载（不编译组件），
+  从 ASDF 的 `registered-systems` / `component-children` / `component-pathname`
+  取系统、测试、源文件计数；测试系统按 `/tests` 与 `.tests` 名字判定。
+- `docs/facts.sexp` 是生成结果：**81 source / 118 tests**、748 源文件 /
+  607 测试文件、98 个 `native/*/` 目录。81 含 `eikonal.harness` 与
+  `eikonal.harness.host`（usage-report 的 78 是模块数，两者口径不同，
+  docs/README 已同时写明）。
+- `--check`：重新生成并与 `facts.sexp` 比较，除 `:date` 外任何差异都 exit 1。
+  本轮实测 `FACTS-OK`。
+- README 不再手写 native 模块数；docs/README 指向 facts.sexp。
+- **未做**：`tools/reference.lisp`（`docs/reference/*.md`、API 表、能力表、
+  `sb-mop` 类槽、`documentation` 生成）、`check-reference.lisp`、覆盖/profile
+  报告；审批表依赖 RH2.4。
+
 **验收**：
 
-- `report.lisp` 打印与 ASDF 一致的真实计数（当前 **78 source / 113 tests**），
-  数字不写死；`stats.py` 的 120 不再被引用。
+- `report.lisp` 打印与 ASDF 一致的真实计数（ASDF 口径 **81 source / 118
+  tests**；模块口径 78，见 usage.tsv），数字不写死；`stats.py` 的 120 不再被引用。
 - `docs/reference` 重新生成后 diff 为空；新加一个 system 后文档自动更新。
 - README 不再命中 `127` / `166` / `184`；`approval-policy.md` 的“写/执行前问”
   在 RH2.4 后由代码方法生成，或改成实现事实。
