@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.4 审批表生成（2026-12-08）**：`docs/approval-policy.md` 的预设表改由
+  `native.permission-presets:+default-presets+` 生成（BEGIN/END GENERATED），
+  `tools/check-approval-policy.lisp` 做 regeneration diff（改动 → exit 1）；
+  修正 §3 的 API 名称（`set-approval-policy`，`approve` 为 deprecated 别名）。
 - **RH2.4 API 第一片（2026-12-08）**：`api:run-turn` 改显式 `&key` + `ftype`
   （错误关键字在编译期报出），新增 `set-approval-policy` / `flush-session-store`
   并把手误名的 `approve`/`checkpoint` 标为 deprecated 别名；api 测试钉住完整

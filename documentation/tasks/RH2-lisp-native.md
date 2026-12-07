@@ -409,9 +409,16 @@
   `flush-session-store` 导出，eikonal 侧本来就没调用这两个旧名。
 - `api/tests` 用 `+expected-exports+` **钉住完整导出集**：多一个或少一个都会
   让套件红，并打印 missing/extra。
-- **未做**：值访问器拆到 `api.values`、prod image 包锁、安全/审批泛型
-  （`tool-safety` / `approval-required-p` / `tool-allowed-p`）与由方法生成的
-  审批表、`check-api-only` 的包锁检查。
+- **审批表从代码生成（2026-12-08，第二片）**：`tools/approval-policy.lisp` 从
+  `native.permission-presets:+default-presets+`（服务实际应用的同一张表）生成
+  `docs/approval-policy.md` 的预设表（BEGIN/END GENERATED 标记之间）；
+  `tools/check-approval-policy.lisp` 重新生成并比较（实测改 `:ask`→`:never` 得
+  MISMATCH/exit 1，还原后 OK/0）。顺手修正 §3：API 入口是
+  `set-approval-policy`，`approve` 是 deprecated 别名。
+- **未做**：值访问器拆到 `api.values`、prod image 包锁、`tool-safety` /
+  `approval-required-p` / `tool-allowed-p` 泛型（目前 preset spec 已有
+  `preset-spec-sandbox`/`preset-spec-approval` 泛型访问器）、`check-api-only`
+  的包锁检查。
 
 **验收**：
 
