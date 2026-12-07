@@ -291,7 +291,10 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   `:limit`/`:elapsed`）。默认 NIL 不设限；单次请求/工具内部不打断。
 - `turn-metrics`（harness `3e1c3bc`）：读最后一个已收口回合的 `:turn`/
   `:steps`/`:wall`/`:reason`，`run-turn` 作为第三值返回；只读投影。
-- turn 测试 **44 checks** 通过（含导出、默认 NIL、两种预算 reason、metrics 导出）。
+- `:max-tokens` 预算（harness `cf7e1cd`）：按回合 `:assistant/message` usage
+  在步边界求和，耗尽写 `turn/end :kind :budget :budget :max-tokens`；单次请求
+  仍可越过，下一边界停。
+- turn 测试 **47 checks** 通过（含导出、默认 NIL、预算 reason、metrics）。
 - 未做：token/cost 预算、统一 deadline、checkpoint/rollback、混沌套件。
 - harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
 

@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.1 token 预算（2026-12-07）**：`run-turn :max-tokens` +
+  `*turn-max-tokens*`，按回合 usage 在步边界求和，耗尽写 `turn/end :kind :budget`；
+  turn 测试 47 checks。cost/deadline/checkpoint 待做。
 - **RH1.1 回合观测（2026-12-07）**：harness `turn-metrics` 读最后回合的
   步数/墙钟/原因，`run-turn` 第三值返回；turn 测试 44 checks。checkpoint/deadline 待做。
 - **RH1.1 墙钟预算（2026-12-07）**：`run-turn :max-wall-ms` 与
