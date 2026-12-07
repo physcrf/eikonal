@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 第十六个 system 合并（2026-12-07）**：time 并入 timeout，
+  系统 169→168；timeout 测试 88；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第十五个 system 合并（2026-12-07）**：values 并入 json，
   系统 170→169；json 测试 222；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第十四个 system 合并（2026-12-07）**：home-paths 并入
