@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、structure/yank、chat 包起步（in-package 213→157））。来源：日终评审的架构结论——
+> …、chat 包起步与第二批（10 文件，in-package 213→152））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -593,6 +593,18 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
   `chat-live-throttle`、`chat-switch`、`chat-status`，导出 29 个定义；按审计补齐
   frame/chat accessor、chat input 助手与命令助手导入。
 - `in-package #:eikonal.editor.base` **162 → 157**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第四十一批（2026-12-08，chat 第二批）
+
+- 5 个 chat 文件迁入：`chat-draw`、`chat-transcript-render`、`chat-live-pane`、
+  `chat-live-refresh`、`chat-input-edit`，导出 65 个定义；审计补 transcript/
+  interval、live-pane accessor、focus/refresh 助手、`with-noted-errors` 宏与
+  chat pane 类名导入。
+- 早于 chat-packages 加载的 `gui`/`gui-layout`/`dired-info` 改用 base 的
+  `%chat-call` 运行期桥；批量限定误伤 gui-layout 里 `chat-live-pane` 槽名，
+  已恢复。
+- `in-package #:eikonal.editor.base` **157 → 152**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
