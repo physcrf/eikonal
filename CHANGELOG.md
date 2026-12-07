@@ -26,6 +26,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **DT1.1 document property tests（2026-12-08）**：新增 seeded 生成器与四条定律
+  （L1 插入后删除恢复、L3 replace = delete+insert、L4 undo/redo 往返、L10 空删除
+  no-op），`make test` 跑 100 seed（document 81/81）；`dev/probes/dt1-properties.lisp`
+  默认 25k seed / 100k 定律，实测 0.37s。
 - **RH2.5 套件隔离第一片（2026-12-08）**：新增 `tools/run-tests-isolated.sh`，
   每个测试系统一个全新 SBCL 跑 `asdf:test-system`；4 个代表性套件全 OK
   （tools 2237 / boot.turn 77 / agent-loop 2557 / terminal-bash 984）。全量隔离

@@ -1,6 +1,7 @@
 # DT1 · document 代数的 property tests（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**in-progress**（2026-12-08：DT1.1 第一片落地——生成器 + L1/L3/L4/L10，
+> 100 seed 在 `make test`，100k 例探针 0.37s；L2/L5–L9/L11–L14 待补）。来源：2026-12-07 的 Lisp 视角复审
 > （4 条核心检查撑不住 97k 行写路径；document 的 insert/delete/undo 是一组适合
 > 用定律描述的代数）。
 > 相关：[../document-model.md](../document-model.md) §2.7；
@@ -170,3 +171,26 @@ first-difference=node 2: expected "b" actual "c"
 ## 8. 结果
 
 （未开工。）
+
+## 7. 实施记录（2026-12-08）
+
+### DT1.1 第一片
+
+- `code/document/test/properties.lisp`：可复现的 xorshift 生成器（text-run /
+  line-break，至少一个节点；合法缝隙与**非空**区间；空文档只有一个缝隙的坑已
+  在生成器里避免）+ 四条定律：
+  - L1 插入后删除插入区间 → 正文/注解数回到原状；
+  - L3 `replace(range, N)` = `delete(range)` + 在 `range.start` `insert(N)`；
+  - L4 undo 回编辑前、redo 回编辑后；
+  - L10 空区间 delete 不改 revision、不改 undo 深度。
+- 状态比较用 plain text + 注解数，**不比 revision**（undo/redo 会前进它）；失败
+  打印 seed 与定律名，可复现。
+- `dev/probes/dt1-properties.lisp`：手动大样本，默认 25k seed / 100k 定律，本机
+  **0.37s**；`EIKONAL_PROPERTY_ITERATIONS` 可调。
+- `make test` 里是 100 seed（document 81/81，typesetting 215/215，TEST-OK）。
+
+### 未做
+
+L2（删除后原样插回）、L5/L6（注解扩张/缩短）、L7/L8（fragment 切片/拼接）、
+L9（缝隙规范化）、L11（新编辑清空 redo）、L12（位置映射互逆）、L13/L14（DP1
+嵌套路径定律）。

@@ -80,7 +80,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | GM1 阅读版式、聊天选择框与界面细节（不含 tab / HiDPI） | [GM1-gui-modernization.md](GM1-gui-modernization.md) | design（未开工） | P1 |
 | DP1 document 写路径：嵌套注解 / 跨块 fragment | [DP1-document-path-edit.md](DP1-document-path-edit.md) | completed（DP1.0–DP1.2 + DP1.4，2026-12-08；DP1.3 判定不开） | P0 |
 | TX1 事务上下文：一个值 + 线程归属 | [TX1-transaction-context.md](TX1-transaction-context.md) | completed（TX1.1–TX1.5，2026-12-08） | P0 |
-| DT1 document 代数的 property tests | [DT1-document-property-tests.md](DT1-document-property-tests.md) | design（未开工） | P1 |
+| DT1 document 代数的 property tests | [DT1-document-property-tests.md](DT1-document-property-tests.md) | in-progress（DT1.1 生成器 + L1/L3/L4/L10；100k 探针 0.37s） | P1 |
 | ER2 模型层条件与 restart | [ER2-error-restarts.md](ER2-error-restarts.md) | design（未开工） | P1 |
 | TR1 工作台端到端轨迹 | [TR1-workbench-traces.md](TR1-workbench-traces.md) | design（未开工） | P2 |
 | CK1 检查器清理：不留“只报告”的假绿 | [CK1-checker-cleanup.md](CK1-checker-cleanup.md) | completed（2026-12-07） | P0 |
