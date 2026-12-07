@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T18:49:22"
- :commit "fb8b1dec"
+ :generated "2026-12-07T18:50:54"
+ :commit "efa9a392"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -253,7 +253,7 @@
 (:PATH "code/gui/clim-esa/chat/chat-whale-frames.lisp" :SYSTEM "eikonal.editor/chat" :LINES 313 :PURPOSE "运行状态那只鲸鱼的逐帧折线（fallback 数据，不是代码）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat.lisp" :SYSTEM "eikonal.editor/chat" :LINES 201 :PURPOSE "2026-11-02 LF1：本文件保留聊天状态/输入/对话 surface 的窗格类；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/questions-ask.lisp" :SYSTEM "eikonal.editor/files" :LINES 348 :PURPOSE "frame 线程读一个答案、队列推进、超时与 ANSWER-USER-QUESTIONS。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/chat/questions.lisp" :SYSTEM "eikonal.editor/files" :LINES 427 :PURPOSE "2026-11-02 LF1：本文件保留问题卡片/选择框的渲染；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/chat/questions.lisp" :SYSTEM "eikonal.editor/files" :LINES 437 :PURPOSE "2026-11-02 LF1：本文件保留问题卡片/选择框的渲染；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/command-outcome.lisp" :SYSTEM "eikonal.editor/surface" :LINES 278 :PURPOSE "命令结果协议（Cut 2）：一条执行路径 + 结构化结果。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/comment-commands.lisp" :SYSTEM "eikonal.editor/windows" :LINES 38 :PURPOSE "注释命令：行注释前缀由模式声明（见 BASE:MODE-COMMENT-SYNTAX）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/completion-hooks.lisp" :SYSTEM "eikonal.editor/finish" :LINES 165 :PURPOSE "补全的自动启动/命令钩子（GB1：从 COMPLETION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -452,7 +452,7 @@
 (:PATH "code/theme/packages.lisp" :SYSTEM "eikonal.theme" :LINES 90 :PURPOSE "EIKONAL.THEME 的包：命名 face、主题对象、加载/启用/停用与颜色换算。" :PACKAGES ("EIKONAL.THEME") :IMPORTS NIL)
 (:PATH "code/theme/theme.lisp" :SYSTEM "eikonal.theme" :LINES 327 :PURPOSE "主题对象与 Emacs 风格的 deftheme / custom-theme-set-faces / 启用停用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/box.lisp" :SYSTEM "eikonal.typesetting" :LINES 155 :PURPOSE "盒模型。盒子带节点区间和几何，绘制/命中不再回头问 document。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/clim/block-frames.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 112 :PURPOSE "块的外框/底色（UD1 Stage 3.2）：代码卡、表格框、引用条。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/clim/block-frames.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 133 :PURPOSE "块的外框/底色（UD1 Stage 3.2）：代码卡、表格框、引用条。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-object-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 128 :PURPOSE "pattern / box-object / placeholder 的现成行内对象实现" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-objects.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 130 :PURPOSE "行内对象：不是字符的项，自报尺寸并在行内自绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/metrics.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 97 :PURPOSE "CLIM 度量后端：引擎只拿 measure-run 的结果，不依赖 CLIM。" :PACKAGES NIL :IMPORTS NIL)

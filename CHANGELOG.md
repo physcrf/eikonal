@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **选择框改成卡片块 + 整行色带（2026-12-07，DO1.2 部分）**：选项行由
+  `QUESTION-CHOICE-CARD-NODES` 组成 `:card` 块（padding 6、row-bands 高亮行），
+  `paint-block-frame :card` 画圆角底/边框/整行色带，文字仍可复制。
+  `check-choice-card` 7/0、`make test` 382/0、`make smoke` SMOKE-OK。
+  整行命中、复选框/序号徽标尚未做。
 - **代码卡复用 card-box（2026-12-07，DO1.3 完成）**：`:code` 块也产出 card-box
   （带行几何），绘制仍走 block-box 的 code frame（fill/border/语言抬头），文字
   可复制不变。`check-card-box` 10/0、`make chrome-icons` 26/0、`make test`

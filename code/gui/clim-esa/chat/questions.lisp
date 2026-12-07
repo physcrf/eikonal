@@ -368,43 +368,53 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
 CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因此只是「下一次整段重画之前」
 的临时值 —— 真要用它之前都先看窗格还在不在（SHEET-GRAFTED-P）。")
 
+(defun question-choice-card-nodes (rows)
+  "ROWS（`(TEXT KIND HIGHLIGHTED)`）→ 一个 `:card` 块。
+
+纯函数，便于测试：卡片只描述结构（行、padding、行色带），绘制在 block-frames。
+高亮行号是**块内行号**（title/eyebrow 也算行），与 card-box 的 row-geometry 对齐。"
+  (let ((children '())
+        (line 0)
+        (bands '()))
+    (loop for (text kind highlighted) in rows
+          for first = t then nil
+          do (unless first
+               (push (doc:make-line-break) children))
+             (push (doc:make-text-run
+                    text
+                    :attributes
+                    (append (when (or (eq kind :title) highlighted)
+                              '(:bold t))
+                            (when (member kind '(:eyebrow :detail :hint))
+                              (list :ink (question-choice-muted-ink)))
+                            (when highlighted
+                              (list :background-ink
+                                    (document-surface-selection-ink)))))
+                   children)
+             (when highlighted
+               (push line bands))
+             (incf line))
+    (doc:make-block
+     :card
+     (nreverse children)
+     :attributes
+     (list :padding 6
+           :decorations
+           (list :radius 8
+                 :row-bands (nreverse bands))))))
+
 (defun chat-question-choice-nodes (frame)
   "把这一问的选择框做成 document 节点，接在主聊天 surface 的对话末尾。
 
 旧的自绘窗格按输出记录画框（CHAT-DRAW-QUESTION-CHOICE）；surface 是 document，所以
-把 QUESTION-CHOICE-ROWS 的每一行做成 text-run + line-break。这些节点不写进会话：
-答完 CHOICE 清掉，下一次重画就只剩消息。
-
-为什么要有它：模型提问时，问题卡片（含选项）本来就是会话里的一条消息，surface 看得见；
-看不见的是**高亮在哪一行** —— 方向键在改状态，屏幕上却没有任何变化。"
+把 QUESTION-CHOICE-ROWS 做成一个 `:card` 块：容器/整行色带由 card-box 画，文字仍是
+text-run（可选中/复制）。这些节点不写进会话：答完 CHOICE 清掉，下一次重画就只剩消息。"
   (let* ((pending (and (typep frame 'eikonal) (frame-user-question frame)))
          (choice (and pending (pending-question-choice pending))))
     (when choice
       (append
        (list (doc:make-line-break))
-       (loop for (text kind highlighted) in (question-choice-rows choice)
-             for first = t then nil
-             append (append (unless first
-                              (list (doc:make-line-break)))
-                            (list (doc:make-text-run
-                                   text
-                                   :attributes
-                                   (append (when (or (eq kind :title)
-                                                     highlighted)
-                                             '(:bold t))
-                                           ;; 眉毛/说明/提示是「淡一档」的墨色：正文只有
-                                           ;; 一档字号，层次只能靠墨色（2026-12-07）。
-                                           (when (member kind '(:eyebrow :detail :hint))
-                                             (list :ink (question-choice-muted-ink)))
-                                           ;; **高亮那一行要铺底色**，不能只靠加粗：
-                                           ;; 等宽字体没有真正的粗体面时 `:BOLD` 画出来和
-                                           ;; 常规一模一样（实测两行墨量 151 : 151），行首那个
-                                           ;; `▸` 又只有 24 个像素 —— 于是整个框看上去「没有
-                                           ;; 选中项」，方向键按下去毫无反应（用户 2026-11-02
-                                           ;; 报「没有光标选择，像卡死一样」）。
-                                           (when highlighted
-                                             (list :background-ink
-                                                   (document-surface-selection-ink))))))))
+       (list (question-choice-card-nodes (question-choice-rows choice)))
        (list (doc:make-line-break))))))
 
 (defun refresh-question-choice (frame)

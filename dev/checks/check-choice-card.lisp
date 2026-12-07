@@ -1,0 +1,39 @@
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t))
+(load (merge-pathnames "support.lisp" *load-truename*))
+
+(let* ((rows '(("【午饭】午饭吃什么？" :title nil)
+               ("▸ 1. 面" :option t)
+               ("    汤面，热的" :detail nil)))
+       (block (eikonal.editor.base::question-choice-card-nodes rows)))
+  (check "选择框是一个 :card 块"
+         (and (eq (eikonal.document:node-kind block) :block)
+              (eq (eikonal.document:node-block-kind block) :card)))
+  (check "卡片 children 仍是 text-run + line-break"
+         (= 5 (length (eikonal.document:node-children block))))
+  (check "卡片 padding = 6"
+         (= 6 (getf (eikonal.document:node-attributes block) :padding)))
+  (check "高亮行号进入 row-bands"
+         (equal '(1) (getf (getf (eikonal.document:node-attributes block)
+                                  :decorations)
+                            :row-bands)))
+  (check "标题/高亮行仍是 text-run（可复制）"
+         (let ((first-child (first (eikonal.document:node-children block))))
+           (eq (eikonal.document:node-kind first-child) :text))))
+
+;; 真的排版：card-box 带行几何，行色带可按 geometry 画。
+(let* ((block (eikonal.editor.base::question-choice-card-nodes
+               '(("Q" :title nil) ("A" :option t))))
+       (document (eikonal.document:make-simple-document :nodes (list block)))
+       (layout (eikonal.typesetting:typeset-document
+                document (eikonal.typesetting:make-fixed-metrics) :width 200))
+       (line (aref (eikonal.typesetting:layout-lines layout) 0))
+       (box (first (eikonal.typesetting:line-box-boxes line))))
+  (check "选择框排版成 card-box"
+         (typep box 'eikonal.typesetting:card-box))
+  (check "选择框有行几何供色带使用"
+         (= 2 (length (eikonal.typesetting:card-box-row-geometry box)))))
+
+(report-audit :label "选择框卡片")

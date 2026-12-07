@@ -76,6 +76,27 @@
           stream x1 y1 x2 y2 radius
           (block-frame-ink :chat-code-border :foreground
                            (eikonal.clim:make-gray-color 0.88))))
+        (:card
+         (let* ((decorations (and (typep box 'eikonal.typesetting:card-box)
+                                  (eikonal.typesetting:card-box-decorations box)))
+                (fill (block-frame-ink :chat-code :background
+                                       (eikonal.clim:make-gray-color 0.97)))
+                (border (block-frame-ink :chat-code-border :foreground
+                                         (eikonal.clim:make-gray-color 0.88)))
+                (radius (or (getf decorations :radius) 8)))
+           (%block-frame-fill-rounded stream x1 y1 x2 y2 radius fill)
+           (when (typep box 'eikonal.typesetting:card-box)
+             (let ((geometry (eikonal.typesetting:card-box-row-geometry box))
+                   (band (block-frame-ink :selection :background
+                                          (eikonal.clim:make-gray-color 0.90))))
+               (dolist (row (getf decorations :row-bands))
+                 (when (and (integerp row) (< row (length geometry)))
+                   (let ((cell (aref geometry row)))
+                     (eikonal.clim:draw-rectangle*
+                      stream (+ x1 4) (+ y1 (car cell))
+                      (- x2 4) (+ y1 (car cell) (cdr cell))
+                      :filled t :ink band))))))
+           (%block-frame-stroke-rounded stream x1 y1 x2 y2 radius border)))
         (:quote
          ;; 引用：左侧一条强调条，不画整框。
          (eikonal.clim:draw-rectangle*

@@ -1,6 +1,6 @@
 # DO1 · 卡片/表格/代码框：从「字符拼的框」到「文档对象 + 绘制协议」（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；DO1.1 引擎、DO1.3 代码卡已落地，DO1.2/1.4/1.5 待做）。
+> 状态：**in-progress**（2026-12-07 登记；DO1.1 引擎、DO1.2 结构/绘制、DO1.3 代码卡已落地，DO1.2 的整行命中/复选框、DO1.4/1.5 待做）。
 > 来源：作者 2026-12-07「表格框和代码框似乎也都是 text，所以不够现代；eikon 文档
 > 在这方面给了充足的可扩展性，充分利用 lisp 特性再好好设计一下」。
 > 相关：[TM1-theme-settings.md](TM1-theme-settings.md)（装饰值将来由主题给）。
@@ -133,4 +133,14 @@ DO1.3 代码卡（2026-12-07，已提交）：
   `PAINT-BLOCK-FRAME` 的 `:code` 分支负责，fill/border/语言抬头不变，文字仍是
   `text-run` 可复制。`check-card-box` 扩到 **10/0**；`make chrome-icons` **26/0**；
   `make test` 382/0；`make smoke` SMOKE-OK。像素零变化（框本来就这么画）。
-- 未做：DO1.2 选择框、DO1.4 表格、DO1.5 导出 painter。
+DO1.2 选择框（结构/绘制，2026-12-07，已提交，部分）：
+
+- `QUESTION-CHOICE-CARD-NODES` 纯函数把选项行做成一个 `:card` 块：padding 6、
+  `:row-bands` 记高亮行号，children 仍是 text-run + line-break（可选中/复制）。
+- `paint-block-frame` 新增 `:card`：圆角底、边框、按 `card-box-row-geometry`
+  画整行色带；聊天转录的 `block-frame-kinds` 加入 `:card`。
+- 新检查 `check-choice-card` **7/0**：块类型、children、padding、row-bands、
+  card-box 行几何。
+- 未做：整行命中（点击仍落在 text-run 上）、复选框/序号徽标、截图对比。
+
+- 未做：DO1.4 表格、DO1.5 导出 painter。
