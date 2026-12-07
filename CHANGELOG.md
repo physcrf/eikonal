@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **RH2.6 第三批合并（2026-12-08）**：`tool-subagent`（251/251）、`tool-web`
+  （236/236）、`tool-workflow`（42/42）并入 tool-bundle 的 secondary systems；
+  test-only 目录 47→41。
 - **RH2.6 再并两个 test-only 目录（2026-12-08）**：
   `native/tool-working-directory`（11/11）与 `native/tool-fs-search`（369/369）
   并回 `native/tool-bundle` 的 secondary systems；test-only 目录 47→44。
