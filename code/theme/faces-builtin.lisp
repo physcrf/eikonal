@@ -8,7 +8,7 @@
 
 (defface default
   '((((background light)) (:foreground "#1f2328" :background "#ffffff"))
-    (((background dark))  (:foreground "#d4d4d4" :background "#1e1e1e"))
+    (((background dark))  (:foreground "#d4d4d4" :background "#0f1115"))
     (t (:foreground "#1f2328" :background "#ffffff")))
   "基本文字：正文前景与窗口底色。")
 
@@ -65,15 +65,15 @@
   "迷你缓冲的提示文字。")
 
 (defface mode-line
-  '((((background light)) (:foreground "#333333" :background "#e8e8e8"))
-    (((background dark))  (:foreground "#d4d4d4" :background "#2d2d2d"))
-    (t (:foreground "#333333" :background "#e8e8e8")))
+  '((((background light)) (:foreground "#333333" :background "#f6f7f9"))
+    (((background dark))  (:foreground "#d4d4d4" :background "#16191d"))
+    (t (:foreground "#333333" :background "#f6f7f9")))
   "模式行。")
 
 (defface mode-line-inactive
-  '((((background light)) (:foreground "#777777" :background "#f4f4f4"))
-    (((background dark))  (:foreground "#8a8a8a" :background "#252525"))
-    (t (:foreground "#777777" :background "#f4f4f4")))
+  '((((background light)) (:foreground "#777777" :background "#fafbfc"))
+    (((background dark))  (:foreground "#8a8a8a" :background "#12151a"))
+    (t (:foreground "#777777" :background "#fafbfc")))
   "非当前窗口的模式行。")
 
 (defface warning
@@ -89,7 +89,9 @@
   "成功提示。")
 
 (defface completion-overlay
-  '((t (:foreground "#1f2328" :background "#fdfdf4")))
+  '((((background light)) (:foreground "#1f2328" :background "#ffffff"))
+    (((background dark))  (:foreground "#d4d4d4" :background "#1d2127"))
+    (t (:foreground "#1f2328" :background "#ffffff")))
   "补全浮层底色与文字。")
 
 (defface completion-overlay-selected
@@ -97,7 +99,9 @@
   "补全浮层的当前候选。")
 
 (defface completion-overlay-border
-  '((t (:foreground "#1f2328")))
+  '((((background light)) (:foreground "#e1e4e8"))
+    (((background dark))  (:foreground "#2b313a"))
+    (t (:foreground "#e1e4e8")))
   "补全浮层边框。")
 
 (defface chat-user
@@ -109,7 +113,9 @@
   "聊天里的助手消息。")
 
 (defface chat-code
-  '((t (:foreground "#1f2328" :background "#f3f3f3")))
+  '((((background light)) (:foreground "#1f2328" :background "#f6f7f9"))
+    (((background dark))  (:foreground "#d4d4d4" :background "#16191d"))
+    (t (:foreground "#1f2328" :background "#f6f7f9")))
   "聊天里的代码块。")
 
 (defface chat-code-header
@@ -254,7 +260,7 @@
   "单一强调色。")
 
 (defface overlay-shadow
-  '((((background light)) (:background "#e6e8ec"))
+  '((((background light)) (:background "#dfe3e9"))
     (((background dark))  (:background "#050608"))
     (t (:background "#e6e8ec")))
   "浮层/选择框的伪阴影（CLIM ink 没有 alpha，用预混合色）。")

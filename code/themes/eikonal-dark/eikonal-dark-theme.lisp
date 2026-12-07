@@ -59,6 +59,6 @@
  '(surface-2 ((t (:background "#1d2127"))))
  '(border-subtle ((t (:foreground "#2b313a"))))
  '(accent ((t (:foreground "#5b9dff"))))
- '(overlay-shadow ((t (:background "#050608")))))
+ '(overlay-shadow ((t (:background "#000000")))))
 
 (provide-theme 'eikonal-dark)

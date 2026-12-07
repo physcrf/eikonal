@@ -18,6 +18,7 @@
   (:import-from #:eikonal.document
                 #:make-text-run)
   (:import-from #:eikonal.theme
+                #:theme-face-background-ink
                 #:theme-face-ink)
 
   (:local-nicknames

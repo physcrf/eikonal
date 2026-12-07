@@ -386,12 +386,33 @@ make visuals-baseline
   `question-choice(-multi)`）；其余 12 个 0 diff。
 - 选择框阴影在 `question-choice` 图右侧/下缘可见（3px，浅色/深色各一套）。
 
-**未做（留给后续切片）**
+### GM1.3b smex 浮层：留白、投影与 hover（2026-12-07，已落地）
 
-- smex 浮层的投影：它的 pane 边界就是卡片本身，画到边界外会被裁；需要先给
-  浮层留 margin（改几何/命中），本轮没动。
-- 底栏可点段与 smex 行的 hover/focus：状态栏没有指针跟踪，smex 读键循环也没有
-  指针事件；需要单独加事件通道，不在本轮硬塞。
+**改动**
+
+- `smex-overlay-pane` 四周留 4px 阴影 margin：pane 宽高各 +8，卡片画在 margin
+  内；底边 gap 扣掉 margin，卡片底边位置不变。
+- 卡片右下 3px 伪阴影（`:overlay-shadow`）；margin 区先铺页面底色
+  （`:default` 背景），深色主题不会露出白边。
+- hover：`smex-read-command` 的读键改成 50ms 超时；超时时 drain 浮层自己的
+  指针队列（`event-read-no-hang`），`pointer-motion-event` 命中候选行就把
+  `smex-session-selected` 挪过去并重画；键盘行为不变。
+- `smex-overlay-pointer-row` 是纯几何函数，扣 margin 后按行高/行距算行号。
+
+**证据**
+
+- 模式探针/几何：`smex-overlay-pointer-row` 对 y=132（margin 后第 3 行）
+  返回 2；卡片右侧 1180–1182 三列像素是 shadow 色，确认投影在窗格内可见。
+- `make smoke` 5/5；`make test` 382/0。
+- 真窗口截图（offscreen，1600×1300）确认：卡片白底、细边、右下阴影、选中
+  pill、命令名/按键列都正常。
+
+**未做**
+
+- hover 只验证了行映射与代码路径；没有把真实指针事件灌进活循环看高亮变化
+  （需要指针注入工具）。
+- 点击候选行选择/确认未做：本轮只加 hover。
+- 底栏可点段的 hover 仍未做（状态栏没有指针跟踪）。
 
 ### GM1.2 聊天选择框（2026-12-07，第一切片已落地）
 
