@@ -30,6 +30,13 @@
 | `eikonal.pdf make test` | **3/3 PASS** |
 | `make docs` / `make index` | 绿 |
 
+## harness（RH1 切片）
+
+- `HOME=/home/crf ./run-tests.sh`：**selected=164 passed=164 failed=0**
+- boot.turn 68 / agent-loop 2542 / native.tools 2235 / host 189 /
+  sandbox-local 91 / context-provider 10 / api 17 checks
+- 详见 harness `docs/verification-2026-12-07.md`
+
 ## 未完成
 
 - **RH1.1–RH1.4**：回合事务、API 收窄、活上下文、信任边界；目前只有 RH1.0
