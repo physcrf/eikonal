@@ -48,6 +48,14 @@
     0.45
   :type (real 0.0 2.0) :scope :layout :doc "比例字体正文的行距比例")
 
+(eikonal.appearance:defsetting :prose-paragraph-gap
+    0.75
+  :type (real 0.0 3.0) :scope :layout :doc "比例字体正文的段间距（字号倍数）")
+
+(eikonal.appearance:defsetting :measure-doc-em
+    36
+  :type (integer 0 200) :scope :layout :doc "阅读面版心宽（em）；0 表示不封顶")
+
 (defun ui-bottom-bar-height ()
   (eikonal.appearance:app-value-resolved :bottom-bar-height nil :phase :layout))
 
@@ -80,6 +88,12 @@
 
 (defun ui-prose-line-leading ()
   (eikonal.appearance:app-value-resolved :prose-line-leading nil :phase :layout))
+
+(defun ui-prose-paragraph-gap ()
+  (eikonal.appearance:app-value-resolved :prose-paragraph-gap nil :phase :layout))
+
+(defun ui-measure-doc-em ()
+  (eikonal.appearance:app-value-resolved :measure-doc-em nil :phase :layout))
 
 ;; 主题文件的 :settings 通过 theme 包的 hook 进入 :theme 层；字体族变化要重装 face。
 (defun refresh-font-appearance ()

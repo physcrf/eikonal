@@ -62,6 +62,15 @@
   "SIZE × RATIO 取整像素；SIZE 量不出来时给 NIL（不编造间距）。"
   (and size (round (* size ratio))))
 
+(defun document-surface-prose-base-p ()
+  "当前排版基准样式是不是比例正文（决定段距档）。"
+  (let ((context *document-surface-style-base-context*))
+    (and context
+         (let* ((style (render-context-text-style context))
+                (family (and style (eikonal.clim:text-style-family style))))
+           (and family
+                (document-surface-proportional-profile-p family))))))
+
 (defun document-surface-default-paragraph-style (nodes width)
   "默认段落样式：display 公式居中、正文分段、标题留白（比例见上面三个参数）。
 
@@ -96,7 +105,11 @@
          (list :before (%px-of-ratio size (car ratios))
                :after (%px-of-ratio size (cdr ratios)))))
       (t
-       (list :before (%px-of-ratio size +document-paragraph-gap-ratio+))))))
+       (list :before (%px-of-ratio
+                      size
+                      (if (document-surface-prose-base-p)
+                          (ui-prose-paragraph-gap)
+                          +document-paragraph-gap-ratio+)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 布局缓存

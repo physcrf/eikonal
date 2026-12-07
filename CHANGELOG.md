@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **GM1.1b 版心与段距（2026-12-07）**：比例阅读面（document/help）正文封顶
+  36em 并居中，段距 0.75；source 与 chat 不套。`make smoke` 5/5、
+  `make test` 382/0；`doc-prose` 场景基线更新。
 - **GM1.1a 比例正文（2026-12-07）**：派生阅读面（`read-only-document-mode` /
   `help-mode` / `markdown-document-mode` / `eikon-mode`）默认 `:prose` profile
   （Noto Sans CJK SC 比例脸），行距 0.45；source/代码仍等宽。`make smoke` 5/5、

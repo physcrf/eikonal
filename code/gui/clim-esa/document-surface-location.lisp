@@ -33,12 +33,46 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
        (= (surface-location-x left) (surface-location-x right))
        (= (surface-location-y left) (surface-location-y right))))
 
-(defun document-surface-content-origin-x (&optional pane)
-  "layout x=0 在 pane 里的 x（左留白 + 行号列）。
+(defun document-surface-measure-px ()
+  "阅读面版心宽（像素）；0/NIL 表示不封顶。"
+  (let ((em (ui-measure-doc-em)))
+    (and (integerp em) (plusp em)
+         (max 1 (round (* em (ui-body-font-size)))))))
 
-不传 PANE 时只算页边距：聊天 surface 的坐标换算一直是这么调的，它们的行号列是 0。"
+(defun document-surface-prose-p (pane)
+  "PANE 是不是比例正文的阅读面（document/help，不是 chat、不是 source）。"
+  (and (typep pane 'document-surface-pane)
+       (eq (document-surface-paragraph-style pane)
+           'document-surface-default-paragraph-style)
+       (let* ((session (document-surface-session pane))
+              (profile (and session
+                            (document-surface-font-profile-name pane session))))
+         (document-surface-proportional-profile-p profile))))
+
+(defun document-surface-measure-offset (pane)
+  "版心封顶后左右平分多出来的宽度；不封顶/非阅读面给 0。"
+  (if (and pane (document-surface-prose-p pane))
+      (let* ((width (with-noted-errors ()
+                      (round (eikonal.clim:bounding-rectangle-width pane))))
+             (cap (document-surface-measure-px))
+             (left (+ (ui-body-padding) (document-surface-gutter-width pane)))
+             (available (and width (- width left (ui-body-padding)))))
+        (if (and cap available (> available cap))
+            (round (/ (- available cap) 2))
+            0))
+      0))
+
+(defun document-surface-base-content-origin-x (&optional pane)
+  "左留白 + 行号列；不含版心居中偏移。"
   (+ (ui-body-padding)
      (if pane (document-surface-gutter-width pane) 0)))
+
+(defun document-surface-content-origin-x (&optional pane)
+  "layout x=0 在 pane 里的 x（左留白 + 行号列 + 版心居中偏移）。
+
+不传 PANE 时只算页边距：聊天 surface 的坐标换算一直是这么调的，它们的行号列是 0。"
+  (+ (document-surface-base-content-origin-x pane)
+     (if pane (document-surface-measure-offset pane) 0)))
 
 (defun document-surface-content-origin-y (scroll)
   "layout y=0 在 pane 里的 y（上留白减滚动）。"

@@ -338,6 +338,32 @@ make visuals-baseline
 - 只在 offscreen repro 里看了文档场景；chat/help 的 live 渲染没有截图。
 - 机器缺 "Noto Sans CJK SC" 时自动回 :fix（不会豆腐块，但也就没有比例效果）。
 
+### GM1.1b 版心与段距（2026-12-07，已落地）
+
+**改动**
+
+- 设置：`:measure-doc-em`（默认 36）、`:prose-paragraph-gap`（默认 0.75）。
+- `document-surface-location.lisp`：新增 `document-surface-measure-px` /
+  `-prose-p` / `-measure-offset`；阅读面（document/help，且 profile 为比例字体）
+  的 layout 原点居中，wrap 宽封顶 36em；chat 与 source 不套。
+- `document-surface-layout.lisp`：比例正文的段距用 `:prose-paragraph-gap`，
+  等宽仍用 0.5；标题间距不动。
+- repro：`doc-prose` 场景按版心排版（648px @ 36×18），`doc-prose-fix` 仍满宽。
+
+**证据**
+
+- `make smoke` 5/5；`make test` 382/0。
+- 23 个场景：除 `doc-prose` 外 0 diff；`doc-prose` 文本左缘从 25px 移到 56px，
+  右缘约 660px（36em 版心），段距从 0.5 增至 0.75。
+- 版心只对「默认段落样式 + 比例 profile」生效：source（:fix）与 chat（chat
+  paragraph style）都不居中、不封顶。
+
+**遗留**
+
+- 只在 offscreen repro 里看了版心；真实 document/help 窗格的居中/滚动/命中没有
+  单独截图验证（smoke 只覆盖开窗/编辑基本路径）。
+- 版心宽度是 em 估算（36×字号），不是按字符数精确量出来的 68 字符。
+
 ### GM1.2 聊天选择框（2026-12-07，第一切片已落地）
 
 **改动**

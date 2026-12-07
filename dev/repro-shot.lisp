@@ -137,27 +137,43 @@ base context 与主题前景/背景；聊天场景仍用 chat 段落样式（V0�
                                      *family* :roman eikonal.editor.base::*font-size*)
                                     (eikonal.editor.base::document-surface-base-text-style stream))
                           :ink foreground)))
-                     (draw-y 12))
-              (setf layout
-                    (let ((eikonal.typesetting:*line-leading-ratio*
-                            (if (eq *family* :prose)
-                                (eikonal.editor.base::ui-prose-line-leading)
-                                (eikonal.editor.base::ui-line-leading))))
-                      (eikonal.typesetting:typeset-document
-                       document metrics :width (- *width* 24)
-                       :style-context #'eikonal.editor.base::document-surface-style-context
-                       :paragraph-style paragraph-style)))
-              (eikonal.editor.base::chat-presentation-draw-user-bubbles
-               stream document layout draw-y 0 *height*)
-              (eikonal.editor.base::chat-presentation-draw-code-cards
-               stream document layout draw-y 0 *height*)
-              (eikonal.editor.base::chat-presentation-draw-table-frames
-               stream document layout draw-y 0 *height*)
-              (eikonal.editor.base:paint-typeset-layout layout stream :x 12 :y draw-y)
-              (eikonal.editor.base::chat-presentation-draw-times
-               stream document layout draw-y 0 *height*)
-              (eikonal.editor.base::chat-presentation-draw-actions
-               stream document layout draw-y 0 *height*)
+                     (draw-y 12)
+                     (content-width (- *width* 24))
+                     (measure (and (eq *family* :prose)
+                                   (eikonal.editor.base::document-surface-measure-px)))
+                     (layout-width (if (and measure (< measure content-width))
+                                       measure
+                                       content-width))
+                     (draw-x (+ 12 (if (and measure (< measure content-width))
+                                       (round (/ (- content-width layout-width) 2))
+                                       0))))
+                (setf layout
+                      (let ((eikonal.typesetting:*line-leading-ratio*
+                              (if (eq *family* :prose)
+                                  (eikonal.editor.base::ui-prose-line-leading)
+                                  (eikonal.editor.base::ui-line-leading))))
+                        (eikonal.typesetting:typeset-document
+                         document metrics :width layout-width
+                         :style-context #'eikonal.editor.base::document-surface-style-context
+                         :paragraph-style paragraph-style)))
+              ;; 版心场景只画排版层（块框自带代码卡/表格框）；聊天层按整窗宽排版，
+              ;; 跟着平移会画出界，所以只在非版心场景跑。
+              (if measure
+                  (eikonal.editor.base:paint-typeset-layout
+                   layout stream :x draw-x :y draw-y)
+                  (eikonal.clim:with-translation (stream (- draw-x 12) 0)
+                    (eikonal.editor.base::chat-presentation-draw-user-bubbles
+                     stream document layout draw-y 0 *height*)
+                    (eikonal.editor.base::chat-presentation-draw-code-cards
+                     stream document layout draw-y 0 *height*)
+                    (eikonal.editor.base::chat-presentation-draw-table-frames
+                     stream document layout draw-y 0 *height*)
+                    (eikonal.editor.base:paint-typeset-layout
+                     layout stream :x 12 :y draw-y)
+                    (eikonal.editor.base::chat-presentation-draw-times
+                     stream document layout draw-y 0 *height*)
+                    (eikonal.editor.base::chat-presentation-draw-actions
+                     stream document layout draw-y 0 *height*)))
                 (when caret-mode
                   (draw-caret-marker stream document layout draw-y caret-mode))))))
       (values pattern layout)))
