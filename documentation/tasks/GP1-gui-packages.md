@@ -339,6 +339,22 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 - `in-package #:eikonal.editor.base` **187 → 186**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
+### commands 回归定位（2026-12-08，未解决）
+
+`document-surface-commands.lisp` 迁入 surface 后，打开纯文本文件得到空 buffer
+（`document-plain-text` = ""，`buffer-file` = NIL，mode 仍是 text-mode），
+`make smoke` 的「打开了纯文本缓冲区」失败；单独迁 paging 则正常。已确认/排除：
+
+- 已修：`inline-object-at-position`/`caret-p`/`enter`/`extend-selection`/`move`、
+  `link-value-at-position`、`open-link` 未导入 surface → 图形线程 `UNDEFINED-FUNCTION`；
+  补齐导入后该错误消失，但空 buffer 依旧。
+- 已改：command-table 的 `%document-surface-command-table-designator-for-session`、
+  main-surface 的 `'com-document-surface-open-link`、paint 的两个
+  `document-surface-inline-object-*` 都改成显式包名，仍未消除空 buffer。
+- 下一步：跟踪 `open-path` → 文本分支为何新建/选中无文件 buffer（怀疑
+  `frame-main-surface-pane` 选到 scratch pane，而不是刚打开文件的 pane），
+  用最小 probe 打印 frame 的 pane 列表与每个 pane 的 session/命令表。
+
 ### 未做
 
 - GP1.1 其余批次（surface 其余文件、chat 包与剩余 platform 文件）；
