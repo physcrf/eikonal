@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 第二个 system 合并（2026-12-07）**：agent-preset-integration 并入
+  registry，系统 183→182；registry 测试 174+16；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 system 合并首例（2026-12-07）**：context-provider 并入 API，
   系统 184→183；API 测试 155+10；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 context accessor 测试（2026-12-07）**：API 测试 155 checks。

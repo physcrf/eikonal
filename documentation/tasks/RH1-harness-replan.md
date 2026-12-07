@@ -278,7 +278,7 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - `eikonal.harness/README.md`、`docs/README.md` 加规划入口。
 - tag `port-freeze-2026-12`（harness 提交 `8feb5dd`）。
 - `usage.tsv`（同日）：`tools/usage-report.py` 从 ASDF 闭包生成 **184** 个源系统
-  （gui+cli 61 / gui 13 / cli 46 / none 63；合并 context-provider 后 **183**），`--check` 防过期。
+  （gui+cli 60 / gui 13 / cli 46 / none 63；合并两个系统后 **182**），`--check` 防过期。
 - 评测骨架已落地（`eval/README.md` 10 条任务 + `eval/tasks.sexp`）；runner/基线数字
   属于评测执行，不是 RH1.0 的冻结交付。
 - **RH1.0 完成**：重规划文档、usage.tsv、eval 骨架、README 平台/非目标/验证入口、
@@ -351,12 +351,14 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   改走 `on-event`/`register-tool`（10 处），剩余 native.\* 直接引用约 216 处；
   system 合并待做。
 
-### RH1.2 system 合并首例（2026-12-07，harness `ab30840`）
+### RH1.2 system 合并（2026-12-07）
 
-- `native.context-provider` 并入 `api`：源文件进 API 系统，测试进 API 测试系统；
-  独立系统删除，源系统 **184 → 183**。
-- API test-op 同时跑 155 API + 10 context checks；伞表/usage 重新生成。
-- 包名/导出符号不变。其余 system 合并待做。
+- 首例（harness `ab30840`）：`native.context-provider` 并入 `api`；
+  源系统 **184 → 183**；API test-op 跑 155 + 10 checks。
+- 第二例（harness `f1b5fe7`）：`agent-preset-integration` 并入
+  `agent-preset-registry`；测试并入 registry 测试；源系统 **183 → 182**；
+  registry test-op 跑 174 + 16 checks。
+- 两个包名/导出符号均不变；伞表/usage 重新生成。其余 system 合并待做。
 
 ### RH1.2 context-get 例外清理（2026-12-07，harness `77f3c5d`）
 
