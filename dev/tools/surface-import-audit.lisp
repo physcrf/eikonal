@@ -16,11 +16,13 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor.api" :silent t))
 
+(defvar *target-package* :eikonal.editor.surface)
+
 (defun read-file-symbols (path)
-  "Every symbol mentioned in PATH, read in the surface package."
+  "Every symbol mentioned in PATH, read in the target package."
   (let ((symbols '()))
     (with-open-file (in path :external-format :utf-8)
-      (let ((*package* (find-package :eikonal.editor.surface))
+      (let ((*package* (find-package *target-package*))
             (*read-eval* nil))
         (loop for form = (read in nil :eof)
               until (eq form :eof)
@@ -34,16 +36,16 @@
                    (walk form)))))
     symbols))
 
-(defun surface-binding-p (symbol)
+(defun target-binding-p (symbol)
   (or (fboundp symbol) (boundp symbol)))
 
 (defun audit (path)
-  (let* ((surface (find-package :eikonal.editor.surface))
+  (let* ((surface (find-package *target-package*))
          (symbols (read-file-symbols path))
          (missing '()))
     (dolist (symbol symbols)
       (when (and (eq (symbol-package symbol) surface)
-                 (not (surface-binding-p symbol))
+                 (not (target-binding-p symbol))
                  (not (member symbol '(cl:setf))))
         (push symbol missing)))
     (setf missing (sort missing #'string< :key #'symbol-name))
@@ -76,6 +78,8 @@
                groups))))
 
 (let* ((args (uiop:command-line-arguments))
-       (relative (or (second args) "document-surface-layout.lisp")))
+       (relative (or (second args) "document-surface-layout.lisp"))
+       (package (or (third args) "eikonal.editor.surface")))
+  (setf *target-package* (intern (string-upcase package) :keyword))
   (audit (merge-pathnames (merge-pathnames relative "code/gui/clim-esa/")
                           (uiop:getcwd))))
