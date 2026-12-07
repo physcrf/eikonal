@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 test-support/subagent 合并（2026-12-07）**：20 testkit→1，spawn/fork
+  并入 subagent；源系统 140→119；全量 120/120；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 test-support 合并（2026-12-07）**：20 个 testkit → 1 个系统；
   源系统 140→121；全量 selected 120/120；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第二十四个 system 合并（2026-12-07）**：sandbox-local 并入
