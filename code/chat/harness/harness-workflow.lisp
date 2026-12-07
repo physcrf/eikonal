@@ -93,7 +93,7 @@
                                   :prompt (vector (list :type :text
                                                         :text full-prompt))
                                   :parent parent
-                                  :signal (eikonal.harness.native.tools:execution-signal exec))))
+                                  :signal (eikonal.harness.api:execution-signal exec))))
                       (value (eikonal.harness.native.tool-subagent:settle-foreground-run
                               run))
                       (text (%workflow-output-text value)))

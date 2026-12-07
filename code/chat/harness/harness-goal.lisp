@@ -307,7 +307,7 @@ it carries no `:provide' of its own and is skipped."
              (eikonal.harness.api:goal-service-clear
               service agent (%goal-ref current))
              (values "已清除目标。" nil))))
-      (eikonal.harness.native.goal:goal-error (condition)
+      (eikonal.harness.api:goal-error (condition)
         (values (princ-to-string condition) t))
       (error (condition)
         (values (format nil "目标操作失败：~a" condition) t)))))
@@ -364,7 +364,7 @@ COMMAND 的 `:ACTION' 是 `:SHOW' / `:CREATE' / `:EDIT' / `:PAUSE' / `:RESUME' /
                       (:noop
                        (if active "计划模式已经开着。" "计划模式已经关着。")))
                     nil))
-               (eikonal.harness.native.plan-mode:plan-mode-error (condition)
+               (eikonal.harness.api:plan-mode-error (condition)
                  (values (princ-to-string condition) t))
                (error (condition)
                  (values (format nil "计划模式切换失败：~a" condition) t)))))))
