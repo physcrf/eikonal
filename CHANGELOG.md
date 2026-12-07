@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 goal/permission/plan API 迁移（2026-12-07）**：GUI native 引用
+  112→97；API 测试 90 checks。
 - **RH1.3 provider collection 测试（2026-12-07）**：context-sections 收集到
   project-root；check 10/0。
 - **RH1.2 system-prompt/tool API 迁移（2026-12-07）**：GUI native 引用
