@@ -1,7 +1,8 @@
 # RH2 · harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源（design）
 
 > 状态：**in-progress**（2026-12-08：RH2.0/2.1/2.3/2.4 完成；RH2.2 已有
-> 22/22 确定性场景、compaction/subagent/goal 待补；RH2.5/2.6 未开）。不改 [roadmap.md](../roadmap.md)。
+> 25/25 确定性场景，剩 compaction 与真实 bwrap 用例；RH2.5 全量隔离 sweep
+> 118/118 已跑通，test-core 发布探针未开；RH2.6 未开）。不改 [roadmap.md](../roadmap.md)。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺）。本线是
 > [RH1](RH1-harness-replan.md) 的后续，但**不重复 RH1**：RH1 把移植收口、把评测骨架
 > 落地；RH2 只做一件事——把已经存在的 Lisp 原语接成**可证伪的回合**与**可再生成的事实源**。
@@ -471,7 +472,13 @@
 `/tests` 与 `.tests` 系统。代表性 4 个套件实测全 OK（tools 2237、boot.turn 77、
 agent-loop 2557、terminal-bash 984）。这把「全量镜像里红、单跑绿」的跨套件
 状态问题变成可定位的：单跑红是套件自己的，单跑绿而全量红指向共享状态。
-**未做**：全量隔离 sweep、每 suite 一个 image 的发布探针（RH2.5 其余部分）。
+**全量 sweep（2026-12-08）**：`tools/run-tests-isolated.sh` 无参数跑完
+**118 个测试系统，`ISOLATED suites=118 failed=0`**；每个 suite 一个全新 SBCL，
+包括此前在全量镜像里偶发红的 `native.terminal-bash.tests`（本次隔离绿）。这把
+「全量红、单跑绿」的定位成本降到一个 suite；结果可复跑。
+
+**未做**：`build-test-core.sh` + `--core` 的「每 suite 一个 image」发布探针
+（先测启动成本，再决定分组）。
 
 
 
