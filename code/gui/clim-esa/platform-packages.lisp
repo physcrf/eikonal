@@ -26,6 +26,18 @@
                 #:eval-result-duration
                 #:global-table
                 #:bind-key
+                ;; eval-socket state/helpers still defined in eval-socket.lisp.
+                #:*eval-socket*
+                #:*eval-socket-path*
+                #:*eval-socket-thread*
+                #:*eval-socket-token*
+                #:eval-socket-authorized-p
+                #:handle-eval-socket-request
+                #:eval-socket-path
+                #:eval-socket-token-required-p
+                #:%eval-socket-new-token
+                #:eval-socket-token-path
+                #:eval-socket-enabled-p
                 #:platform-runtime-print
                 #:%eval-shorten-text
                 #:%eval-condition-wire
@@ -64,4 +76,11 @@
    #:present-eval-text
    #:present-eval-result
    #:eval-backtrace-text
-   #:format-eval-result))
+   #:format-eval-result
+   ;; eval-socket-server.lisp
+   #:send-eval-socket-response
+   #:serve-eval-socket-connection
+   #:accept-eval-socket-connections
+   #:start-eval-socket
+   #:stop-eval-socket
+   #:maybe-start-eval-socket))

@@ -429,6 +429,17 @@
    #:eval-result-package
    #:platform-runtime-print
    #:%eval-shorten-text
+   #:eval-socket-enabled-p
+   #:eval-socket-token-path
+   #:%eval-socket-new-token
+   #:eval-socket-token-required-p
+   #:eval-socket-path
+   #:handle-eval-socket-request
+   #:eval-socket-authorized-p
+   #:*eval-socket-token*
+   #:*eval-socket-thread*
+   #:*eval-socket-path*
+   #:*eval-socket*
    #:%eval-condition-wire
    #:split-window-in-frame
    #:show-buffer

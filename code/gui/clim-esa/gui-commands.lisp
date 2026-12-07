@@ -70,8 +70,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
         (register-eval-frame frame))
       ;; RP1 A5：本地 eval socket **代码**默认关；run.sh 自 2026-11-21 起默认
       ;; 设 EIKONAL_REPL_SOCKET=1（自开发回路；--no-dev / EIKONAL_DEV=0 关）。
-      (when (fboundp 'maybe-start-eval-socket)
-        (maybe-start-eval-socket))
+      (when (fboundp 'eikonal.editor.platform:maybe-start-eval-socket)
+        (eikonal.editor.platform:maybe-start-eval-socket))
       (flet ((run ()
                ;; 退出前给聊天后端一次整体收尾的机会（dsh 在这里拆掉它装过的树、删掉临时
                ;; 文件）；放 UNWIND-PROTECT 里，窗口异常关掉也不会漏。核心只依赖
@@ -81,8 +81,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                  (when (fboundp 'unregister-eval-frame)
                    (unregister-eval-frame frame))
                  (flush-window-position)
-                 (when (fboundp 'stop-eval-socket)
-                   (stop-eval-socket))
+                 (when (fboundp 'eikonal.editor.platform:stop-eval-socket)
+                   (eikonal.editor.platform:stop-eval-socket))
                  (eikonal.chat:shutdown-chat))))
         (if new-process
             (eikonal.clim.sys:make-process #'run :name process-name)

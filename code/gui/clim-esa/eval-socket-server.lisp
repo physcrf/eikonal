@@ -1,5 +1,5 @@
 ;;; eval socket 的监听/连接生命周期（GB1：从 EVAL-SOCKET.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defun send-eval-socket-response (stream response)
   "Write RESPONSE to STREAM; answer T, or NIL when the peer already went away.
