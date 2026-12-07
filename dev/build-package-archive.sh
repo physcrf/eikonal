@@ -18,14 +18,19 @@ for name in $names; do
         continue
     fi
     echo "=== dist: $name ==="
-    make -C "$dir" dist
-    if [ ! -d "$dir/dist/$name-0.1.0" ]; then
-        echo "缺少 $dir/dist/$name-0.1.0" >&2
+    version=$(sed -n 's/^VERSION[[:space:]]*:=[[:space:]]*//p' "$dir/Makefile" | head -1)
+    if [ -z "$version" ]; then
+        echo "读不到 $dir/Makefile 的 VERSION" >&2
         exit 1
     fi
-    cp -R "$dir/dist/$name-0.1.0" "$archive/"
+    make -C "$dir" dist
+    if [ ! -d "$dir/dist/$name-$version" ]; then
+        echo "缺少 $dir/dist/$name-$version" >&2
+        exit 1
+    fi
+    cp -R "$dir/dist/$name-$version" "$archive/"
     entries="$entries
-  (:name \"$name\" :version \"0.1.0\" :directory \"$name-0.1.0\")"
+  (:name \"$name\" :version \"$version\" :directory \"$name-$version\")"
 done
 
 cat > "$archive/archive-contents.sexp" <<SEXP
@@ -35,4 +40,4 @@ SEXP
 
 echo "archive: $archive"
 EIKONAL_ARCHIVE="$archive" sbcl --non-interactive \
-     --load "$here/check-package-archive.lisp"
+     --load "$here/probes/check-package-archive.lisp"

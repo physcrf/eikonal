@@ -1,6 +1,6 @@
 ;;; 目录归档冒烟：从 dev/build-package-archive.sh 生成的 archive 安装每个包。
 (cl:in-package #:cl-user)
-(load (merge-pathnames "bootstrap.lisp"
+(load (merge-pathnames "../bootstrap.lisp"
                        (uiop:pathname-directory-pathname *load-truename*)))
 (handler-bind ((warning #'muffle-warning))
   (asdf:load-system "eikonal.package"))
