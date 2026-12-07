@@ -346,7 +346,9 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   provider，是明确的权限边界）。
 - 文件系统 binds / dev / proc / workspace grant 不变。
 - `native.sandbox-local/tests` **87 checks**。
-- 未做：approval 策略、红队场景全集、threat-model 文档。
+- 威胁模型（harness `67c4b73`）：新增 `docs/threat-model.md`，列资产、
+  动作空间/沙箱/审批/宿主四条边界、exfil 场景、6 条红队用例与非目标。
+- 未做：approval 策略、红队场景全集/真 bwrap 红队。
 
 ## 9. 阻塞
 

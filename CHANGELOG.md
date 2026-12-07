@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.4 威胁模型（2026-12-07）**：harness `docs/threat-model.md`：资产、
+  边界、exfil 场景、红队用例；与 `--unshare-net` 断网配套。红队执行待做。
 - **RH1.4 沙箱断网（2026-12-07）**：bwrap 所有沙箱档加 `--unshare-net`，
   工具无网络；需要网络走显式 `:danger-full-access`。sandbox-local 87 checks。
 - **RH1.2 事件名收窄（2026-12-07）**：事件名只允许 keyword/symbol，
