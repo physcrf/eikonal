@@ -335,5 +335,8 @@
    #:document-surface-cache-mismatch
    #:document-surface-layout
    #:document-surface-content-height-for
+   #:document-editor-source-line-range
+   #:com-document-editor-kill-whole-line
+   #:com-document-editor-kill-line
 )
 )

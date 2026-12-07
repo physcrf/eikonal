@@ -47,7 +47,7 @@
 ;; CHAT-INPUT-TABLE 里覆盖 Return / Escape / C-上/C-下 历史（见 CHAT-COMMANDS）。
 (bind-key 'text-editing-table '(#\Return) 'com-document-editor-newline)
 (bind-key 'text-editing-table '(#\Newline) 'com-document-editor-newline)
-(bind-key 'text-editing-table '(#\k :control) 'com-document-editor-kill-line)
+(bind-key 'text-editing-table '(#\k :control) 'eikonal.editor.surface:com-document-editor-kill-line)
 (bind-key 'text-editing-table '(#\w :control) 'com-document-editor-kill-region)
 (bind-key 'text-editing-table '(#\y :control) 'com-document-editor-yank)
 (bind-key 'text-editing-table '(#\d :control) 'com-document-editor-delete)
@@ -56,9 +56,9 @@
 ;; C-Backspace 与 M-Backspace 一样删前一个词；两种 Shift 组合都删整条源码行。
 (bind-key 'text-editing-table '(#\Backspace :control) 'com-document-editor-erase-word)
 (bind-key 'text-editing-table '(#\Backspace :control :shift)
-          'com-document-editor-kill-whole-line)
+          'eikonal.editor.surface:com-document-editor-kill-whole-line)
 (bind-key 'text-editing-table '(#\Backspace :meta :shift)
-          'com-document-editor-kill-whole-line)
+          'eikonal.editor.surface:com-document-editor-kill-whole-line)
 (set-key 'com-document-editor-undo 'text-editing-table
              '((#\x :control) (#\u :control)))
 

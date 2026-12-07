@@ -3,7 +3,7 @@
 ;;; 从 document-editor.lisp 拆出（LF1 文件大小 ratchet）：C-k 现在要问排版层「这一折
 ;;; 到哪结束」，比原来的源码行版本多一段几何判断，把 document-editor 顶过了 allowlist。
 ;;; 命令依赖 DOCUMENT-EDITOR 里的 %DOCUMENT-EDITOR-KILL-RANGE，所以加载顺序放在它之后。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun document-editor-source-line-range (pane session)
   "光标所在的**源码行**范围（连同行尾换行）；最后一行没有换行就只到行尾。
