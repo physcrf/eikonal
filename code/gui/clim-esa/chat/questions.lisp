@@ -310,8 +310,8 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
          (options (getf question :options))
          (header (getf question :header))
          (rows '()))
-    (flet ((push-row (text kind highlighted)
-             (push (list text kind highlighted) rows)))
+    (flet ((push-row (text kind highlighted &optional choice-index)
+             (push (list text kind highlighted choice-index) rows)))
       ;; 眉毛行：这一问的上下文 —— header、多选这个模式、以及「第 2/3 问」（一请求
       ;; 里有多问时才写，只有一问时是噪音）。
       (let ((crumbs (remove nil (list header
@@ -339,7 +339,8 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
                                    (nth-value 0 (parse-recommended-label label))
                                    (if (member row recommended) "  · 推荐" ""))
                            :option
-                           (= row index))
+                           (= row index)
+                           row)
                ;; **说明紧跟它那一项**（用户 2026-11-16）：以前它是整串选项之后单独一行，
                ;; 高亮第 1 项时那一行落在第 2 项下面，看着像第 2 项的说明。
                (let ((description (and options
@@ -354,7 +355,8 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
                         (if (question-choice-custom-selected-p choice) "▸ " "  ")
                         (if multi "       " "   "))
                 :custom
-                (question-choice-custom-selected-p choice))
+                (question-choice-custom-selected-p choice)
+                (length labels))
       (push-row "" :spacer nil)
       ;; 用法提示是**框的一部分**：紧贴在选项/「自己写…」下面，不再画到迷你缓冲去。
       (push-row (format nil "  ~a" (question-choice-hint multi)) :hint nil)
@@ -376,7 +378,7 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
   (let ((children '())
         (line 0)
         (bands '()))
-    (loop for (text kind highlighted) in rows
+    (loop for (text kind highlighted choice-index) in rows
           for first = t then nil
           do (unless first
                (push (doc:make-line-break) children))
@@ -389,7 +391,9 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
                               (list :ink (question-choice-muted-ink)))
                             (when highlighted
                               (list :background-ink
-                                    (document-surface-selection-ink)))))
+                                    (document-surface-selection-ink)))
+                            (when (integerp choice-index)
+                              (list :choice-index choice-index))))
                    children)
              (when highlighted
                (push line bands))
@@ -402,6 +406,18 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
            :decorations
            (list :radius 8
                  :row-bands (nreverse bands))))))
+
+(defun document-surface-question-choice-click (pane choice-index)
+  "把选择框高亮挪到 CHOICE-INDEX；返回 T 表示这一问确实在等选择。"
+  (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
+         (pending (and (typep frame 'eikonal) (frame-user-question frame)))
+         (choice (and pending (pending-question-choice pending))))
+    (when (and choice (integerp choice-index)
+               (<= 0 choice-index)
+               (< choice-index (question-choice-row-count choice)))
+      (setf (question-choice-index choice) choice-index)
+      (refresh-question-choice frame)
+      t)))
 
 (defun chat-question-choice-nodes (frame)
   "把这一问的选择框做成 document 节点，接在主聊天 surface 的对话末尾。

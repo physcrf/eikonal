@@ -279,6 +279,18 @@ walks block and line boxes alike."
                 (let ((position (document-surface-position-at-pixel-position
                                  document layout x content-y pane)))
                   (when position
+                    (when (and (not shift)
+                               (let* ((path (doc:document-position-path position))
+                                      (node (doc:document-node-at-path document path)))
+                                 (and node
+                                      (eq (doc:node-kind node) :text)
+                                      (let ((choice-index
+                                              (getf (doc:node-attributes node)
+                                                    :choice-index)))
+                                        (and (integerp choice-index)
+                                             (document-surface-question-choice-click
+                                              pane choice-index))))))
+                      (return-from document-surface-click t))
                     (unless shift
                       (setf (document-surface-mark pane) nil))
                     (document-surface-set-caret pane position)

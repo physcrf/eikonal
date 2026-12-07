@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **点击选项选中高亮（2026-12-07，DO1.2 部分）**：选项/「自己写…」text-run 带
+  `:choice-index`，`document-surface-click` 命中时挪选择框高亮并刷新。
+  `check-choice-card` 8/0、`make test` 382/0、`make smoke` SMOKE-OK。
+  空白整行命中/图形化复选框未做。
 - **表格单元格网格线（2026-12-07，DO1.4 部分）**：`:table-cell` 画右边/下边
   1px 线，替掉字符网格；外框/表头/文字选中不变。`check-table-grid` 3/0、
   `make test` 382/0、`make smoke` SMOKE-OK、`make chrome-icons` 26/0。
