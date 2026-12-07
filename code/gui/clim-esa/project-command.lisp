@@ -11,7 +11,7 @@
     ()
   "Show the current file's system/layer/lines/purpose in the minibuffer."
   (let* ((frame eikonal.clim:*application-frame*)
-         (document (and frame (platform-current-document frame)))
+         (document (and frame (eikonal.editor.platform:platform-current-document frame)))
          (pathname (and document (base:document-pathname document))))
     (if (null pathname)
         (display-message "当前缓冲区没有文件，无法查项目索引。")

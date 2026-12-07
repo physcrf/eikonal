@@ -167,6 +167,16 @@
                 #:find-platform-provider
                 #:platform-call-command
                 #:platform-image-generation
+                #:platform-buffer-state
+                #:platform-modes
+                #:platform-command-policy
+                #:platform-selection
+                #:platform-node-at
+                #:platform-node-at-point
+                #:platform-document-summary
+                #:platform-commands
+                #:platform-command
+                #:platform-where-is
                 #:platform-lisp-build-system)
   (:import-from #:eikonal.editor.base
                 #:define-command
@@ -294,15 +304,6 @@
   (:import-from #:eikonal.editor.base
                 #:fundamental-table
                 ;; 平台查询面（v10）：命令/模式/缓冲区/选区/节点/文档摘要。
-                #:platform-commands
-                #:platform-command
-                #:platform-where-is
-                #:platform-modes
-                #:platform-buffer-state
-                #:platform-selection
-                #:platform-node-at
-                #:platform-node-at-point
-                #:platform-command-policy
                 #:platform-runtime-available-p
                 #:platform-lisp-describe
                 #:platform-lisp-arglist
@@ -314,8 +315,7 @@
                 #:platform-lisp-eval
                 #:platform-lisp-load-system
                 #:platform-lisp-load-file
-                #:platform-lisp-write-enabled-p
-                #:platform-document-summary)
+                #:platform-lisp-write-enabled-p)
   (:import-from #:eikonal.esclados.minibuffer
                 #:display-message)
   (:import-from #:eikonal.package
@@ -508,7 +508,6 @@
    #:platform-image-generation
    #:platform-lisp-write-enabled-p
    #:platform-lisp-build-system
-   #:platform-document-summary
    #:open-path
    #:document-surface-sync-command-table
    #:current-buffer

@@ -31,21 +31,16 @@
                 #:eval-string
                 #:with-noted-errors
                 #:with-noted-errors
-                #:platform-current-document
                 #:command-required-args
                 #:parse-command-argument
                 #:help-find-symbol
-                #:platform-command-policy
                 #:frame-main-surface-pane
                 #:editor-call-command-in-frame
                 #:eval-session-plist
                 #:eval-session-replay
                 #:eval-session-reset
                 #:eval-session-transcript-summary
-                #:platform-buffer-state
-                #:platform-commands
                 #:platform-debug-report
-                #:platform-document-summary
                 #:platform-eval-child
                 #:platform-inspect
                 #:platform-render-page
@@ -182,5 +177,29 @@
    #:platform-eikonal-root
    #:platform-workspace-root
    #:platform-lisp-build-system
-   #:platform-self-query)
+   #:platform-self-query
+   ;; platform.lisp (generated)
+   #:platform-position-pair
+   #:platform-range-pairs
+   #:platform-current-pane
+   #:platform-current-session
+   #:platform-current-state
+   #:platform-current-document
+   #:+platform-schema-version+
+   #:platform-buffer-state
+   #:platform-modes
+   #:platform-command-policy
+   #:platform-page-name
+   #:platform-selection
+   #:platform-node-details
+   #:platform-node-at
+   #:platform-node-at-point
+   #:platform-document-modified-p
+   #:platform-document-summary
+   #:platform-command-keys
+   #:platform-command-plist
+   #:platform-commands
+   #:platform-command
+   #:platform-normalize-sequence
+   #:platform-where-is)
 )

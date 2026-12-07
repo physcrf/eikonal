@@ -257,7 +257,7 @@ every primitive edit.
               (editor-edit-fail "BUFFER_NOT_FOUND"
                                 "没有打开的缓冲区或文档叫 ~s。"
                                 designator))
-            (let* ((session (with-noted-errors () (platform-current-session frame)))
+            (let* ((session (with-noted-errors () (eikonal.editor.platform:platform-current-session frame)))
                    (session (and session
                                  (eq (with-noted-errors ()
                                        (base:session-document session))

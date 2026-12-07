@@ -90,9 +90,9 @@
 
 (defun node-at-point-object (&optional (frame eikonal.clim:*application-frame*))
   "The document node under the caret, or NIL without a session/caret."
-  (let* ((state (and frame (platform-current-state frame)))
+  (let* ((state (and frame (eikonal.editor.platform:platform-current-state frame)))
          (caret (and state (base:view-state-caret state)))
-         (document (and frame (platform-current-document frame))))
+         (document (and frame (eikonal.editor.platform:platform-current-document frame))))
     (when (and document caret)
       ;; CM1.6：块内光标要用 path 取叶节点；只拿根层 index 会看到整个块。
       (doc:document-node-at-path
@@ -138,7 +138,7 @@
     ()
   "Inspect the current view state; its caret slot prints the node path (CM1.6)."
   (let ((state (and eikonal.clim:*application-frame*
-                    (platform-current-state eikonal.clim:*application-frame*))))
+                    (eikonal.editor.platform:platform-current-state eikonal.clim:*application-frame*))))
     (if state
         (show-inspector state :path "state")
         (display-message "没有当前 view state。"))))

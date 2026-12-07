@@ -57,7 +57,7 @@
     ()
   "Evaluate the selected region (C-c C-e)."
   (let* ((buffer (current-buffer))
-         (selection (and buffer (getf (platform-selection) :selection))))
+         (selection (and buffer (getf (eikonal.editor.platform:platform-selection) :selection))))
     (if (null selection)
         (display-message "没有选区。")
         (destructuring-bind ((start-index start-offset) (end-index end-offset))

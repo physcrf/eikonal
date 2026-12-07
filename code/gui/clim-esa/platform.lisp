@@ -14,7 +14,7 @@
 ;;; 见 eikonal.harness 的 docs/platform-introspection-plan.md（E1b）与
 ;;; docs/platform-contract.md。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 小工具
