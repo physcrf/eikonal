@@ -12,9 +12,10 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
   (let* ((package (find-package "EIKONAL.PACKAGE"))
          (startup (and package (find-symbol "PACKAGE-STARTUP" package))))
     (when (and startup (fboundp startup))
+      ;; 启动边界：不静默、也不让编辑器打不开；错误进 error inbox。
       (handler-case (funcall startup)
         (error (condition)
-          (warn "包启动初始化失败：~a" condition))))
+          (eikonal.conditions:note-error-once "包启动初始化" condition))))
     t))
 
 (defun eikonal (&key new-process (process-name "Eikonal"))

@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **package auto-load 包装删除（2026-12-07，V2b 完成）**：逐包 `handler-case`
+  删掉，错误冒到 `run-package-startup` 启动边界并以 `note-error-once` 进 error
+  inbox；编辑器仍打开（坏包会中断本次剩余自动加载）。V2 线完成。
+  `make test` 382/0、`make smoke` SMOKE-OK。
 - **选择框空白整行命中（2026-12-07，DO1.2 部分）**：卡片记录 `:choice-rows`，
   `document-surface-card-choice-at-pixel` 用 card-box 行几何把像素映射到选项号；
   点击先试它再退回文本位置。`check-choice-card` 12/0、`make test` 382/0、

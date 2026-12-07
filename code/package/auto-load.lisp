@@ -98,16 +98,11 @@
           #'string-lessp)))
 
 (defun package-auto-load (&key (mode (package-auto-load-mode)))
-  "加载 MODE 选中的包；单个包失败只 warn，不挡启动。返回成功加载的描述符。"
+  "加载 MODE 选中的包；失败直接冒到启动边界（那里记进 error inbox）。返回已加载描述符。"
   (let ((loaded '())
         (candidates (package-auto-load-candidates :mode mode)))
     (dolist (name candidates)
-      (handler-case
-          (push (load-package name) loaded)
-        (error (condition)
-          (base:present-user-error :package/load
-                                 :detail (format nil "~a：~a" name condition))
-        (warn "自动加载包 ~a 失败：~a" name condition))))
+      (push (load-package name) loaded))
     (nreverse loaded)))
 
 (defvar *package-startup-done-p* nil

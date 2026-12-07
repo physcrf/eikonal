@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a/V2b 部分、V2c 三处 bug 信号已落地，V3 全部落地（tag `v1.0.0`、release note、manifest），V4 分段注解缓存已落地（其余热路径项待做），V5 已删多光标死绑定（其余条件项待做）。
+> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a/V2b/V2c 已落地，V3 全部落地（tag `v1.0.0`、release note、manifest），V4 分段注解缓存已落地（其余热路径项待做），V5 已删多光标死绑定（其余条件项待做）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -345,8 +345,9 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
     失败由 `execute-frame-command :around` 记录/重抛。
   - `document-surface-paint` 的 `paint-block-fold-indicators` 不再吞错；失败由
     `redisplay-frame-pane :around` 记录/跳过该窗格。
-- 未删第三个「package auto-load」包装：那层是启动期逐包 warn，删掉会让一个坏包
-  中断全部自动加载；没有命令边界可接。留到有启动期错误边界后再试。
+- 第三个面（package auto-load）也删了：`package-auto-load` 不再逐包 `handler-case`，
+  错误直接冒到 `run-package-startup` 启动边界；边界用 `note-error-once` 记进
+  error inbox，编辑器仍能打开（代价：一个坏包会中断本次剩余自动加载）。
 - 验证：`make smoke` SMOKE-OK、`make test` 382/0、BUILD-OK；smoke 日志未出现这两个
   面的新错误（autosave 的既有提示与本次无关）。
 
