@@ -8,8 +8,8 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、paint、document-surface 类文件、path-motion/commands/text-editing-commands
-> （in-package 213→171））。来源：日终评审的架构结论——
+> …、path-motion/commands/text-editing-commands、block/table/unit/read-only
+> （in-package 213→166））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -566,6 +566,14 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
   `text-editing-table`。调用点：commands → surface 的 `document-caret-description`，
   main-surface → surface 的 `com-document-surface-open-link`。
 - `in-package #:eikonal.editor.base` **174 → 171**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第三十八批（2026-12-08，surface 第十六批）
+
+- 五个文件迁入 surface：`document-block-actions`、`document-block-fold`、
+  `document-table-actions`、`document-unit-motion`、`read-only-command`，导出
+  45 个定义；审计补齐 presentation 片段/表格结构/句段偏移等 base 导入。
+- `in-package #:eikonal.editor.base` **171 → 166**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
