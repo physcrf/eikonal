@@ -144,6 +144,19 @@
 
 ## 5. 结果
 
+CM1.5（2026-12-07，已提交）：
+
+- `%DOCUMENT-SURFACE-MOVE-LEFT/RIGHT` 改成接一个 **path position**、返回一个
+  path position；块内转 `%DOCUMENT-SURFACE-MOVE-PATH-POSITION`，顶层才走扁平的
+  `...-FLAT` helper。命令/单位/退格/Delete 都不再自己拼 `(index . offset)`。
+- Delete 也加了 `DOCUMENT-SURFACE-DELETE-RANGE-AFTER`，与退格对称：文字内删下一个
+  字符；行末/断点删到下一段文字起点；端点必须落在 text-run 上。命令层不再有
+  「块内先右移、失败再回退」的分支。
+- `check-backspace-range` 扩到 **17/0**：退格 11 条 + Delete 6 条（文本内、行末、
+  断点、文档末尾、块内断点/拼接）。
+- 跑过：`make test` 382/0；`make smoke` SMOKE-OK；`BUILD-OK`；
+  `check-caret-diagnostics` 4/0。
+
 CM1.6（2026-12-07，已提交）：
 
 - 新增 `DOCUMENT-CARET-DESCRIPTION`：输出 `path:offset 节点种类`（块内如

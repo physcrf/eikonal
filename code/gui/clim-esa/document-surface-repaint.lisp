@@ -449,22 +449,17 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
                     (eq affinity :next))
                (values caret nil nil))
               ((eq direction :left)
-               (multiple-value-bind (new-index new-offset)
-                   (%document-surface-move-left document index offset)
-                 (values (doc:make-document-position new-index new-offset)
+               (let ((new (%document-surface-move-left document caret)))
+                 (values new
                          (and layout
                               (nth-value 4
                                          (eikonal.typesetting:layout-caret
-                                          layout
-                                          (doc:make-document-position
-                                           new-index new-offset)))
+                                          layout new))
                               :next)
                          nil)))
               (t
-               (multiple-value-bind (new-index new-offset)
-                   (%document-surface-move-right document index offset)
-                 (values (doc:make-document-position new-index new-offset)
-                         nil nil))))))))))
+               (values (%document-surface-move-right document caret)
+                       nil nil)))))))))
 
 (defun %document-surface-display-line-target (pane direction &key goal-x)
   "上下走显示行；没有版面时退回按节点走。"

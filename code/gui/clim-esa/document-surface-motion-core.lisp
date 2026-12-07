@@ -5,7 +5,7 @@
 ;;; 光标移动
 ;;; ---------------------------------------------------------------------------
 
-(defun %document-surface-move-left (document index offset)
+(defun %document-surface-move-left-flat (document index offset)
   "光标左移一步；跨节点时落到前一个 run 的末尾。
 
 行尾那个换行节点上的光标（点/版面给的落点）画在上一行行尾，和「文字节点末尾」是
@@ -42,7 +42,7 @@
         (values (1+ index) 0)
         (values index offset))))
 
-(defun %document-surface-move-right (document index offset)
+(defun %document-surface-move-right-flat (document index offset)
   "光标右移一步；跨节点时落到下一个节点的开头。
 
 文字节点末尾与它后面那个换行节点是同一个视觉位置：从行尾右移直接跨到**下一行
@@ -69,6 +69,30 @@
       ((< index (length nodes))
        (values (length nodes) 0))
       (t (values index offset)))))
+
+(defun %document-surface-move-left (document position)
+  "左移一位，返回 path position；块内走路径移动，顶层走扁平规则。"
+  (let ((path (doc:document-position-path position)))
+    (if (> (length path) 1)
+        (%document-surface-move-path-position document position :left)
+        (multiple-value-bind (index offset)
+            (%document-surface-move-left-flat
+             document
+             (doc:document-position-index position)
+             (doc:document-position-offset position))
+          (doc:make-document-position index offset)))))
+
+(defun %document-surface-move-right (document position)
+  "右移一位，返回 path position；块内走路径移动，顶层走扁平规则。"
+  (let ((path (doc:document-position-path position)))
+    (if (> (length path) 1)
+        (%document-surface-move-path-position document position :right)
+        (multiple-value-bind (index offset)
+            (%document-surface-move-right-flat
+             document
+             (doc:document-position-index position)
+             (doc:document-position-offset position))
+          (doc:make-document-position index offset)))))
 
 (defun %document-surface-display-row-target-p (direction current target)
   "TARGET 是不是 DIRECTION 方向上的合法落点（不能往回跳）。
@@ -429,7 +453,7 @@ x，调用方存起来当新的目标列。"
                                       ;; 目标行不是这条边界的下一行、位置却又没变：旧兜底 ——
                                       ;; 往下再前进一个字符，别让方向键原地不动。
                                       (multiple-value-bind (ni no)
-                                          (%document-surface-move-right
+                                          (%document-surface-move-right-flat
                                            (base:session-document
                                             (document-surface-session pane))
                                            new-index new-offset)

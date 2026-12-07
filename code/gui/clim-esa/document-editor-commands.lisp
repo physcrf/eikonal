@@ -91,55 +91,16 @@
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
       (unless (document-surface-try-inline-object-delete pane :forward)
-        (let ((position (document-surface-caret pane)))
-              (if (> (length (doc:document-position-path position)) 1)
-                  (progn
-                    (document-surface-move-caret pane :right)
-                    (let ((next (document-surface-caret pane)))
-                      (if (doc:position< position next)
-                          (progn
-                            (base:session-edit
-                             session :delete-text
-                             :range (doc:make-document-range
-                                     position next))
-                            (%document-editor-after-edit pane))
-                          (progn
-                            (document-surface-move-caret pane :left)
-                            ;; CM1.1：块尾 Delete 同样是可见的 no-op（理由见退格）。
-                            (display-message "光标已在块尾，没有可删的字符")))))
-                  (let* ((document (base:session-document session))
-                         (index (doc:document-position-index position))
-                         (offset (doc:document-position-offset position)))
-                    (multiple-value-bind (next-index next-offset)
-                        (%document-surface-move-right document index offset)
-                      (if (and (= next-index index) (= next-offset offset))
-                          (display-message "光标已在文档末尾，没有可删的字符")
-                          (progn
-                            (base:session-edit
-                             session :delete-text
-                             :range (doc:make-document-range
-                                     position
-                                     (%document-editor-position next-index
-                                                                next-offset)))
-                            (%document-editor-after-edit pane)))))))))))
-
-(define-internal-command (com-document-editor-left
-                          :name "Document caret left"
-                          :command-table text-editing-table)
-    ()
-  (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
-    (declare (ignore frame session))
-    (when pane (document-surface-move-caret-with-object pane :left))))
-
-(define-internal-command (com-document-editor-right
-                          :name "Document caret right"
-                          :command-table text-editing-table)
-    ()
-  (multiple-value-bind (frame pane session)
-      (%document-editor-session-and-pane)
-    (declare (ignore frame session))
-    (when pane (document-surface-move-caret-with-object pane :right))))
+        (let* ((position (document-surface-caret pane))
+               (document (base:session-document session))
+               ;; CM1.5：与退格对称，Delete 也只从移动层拿一个 range；不再有
+               ;; 块内「先右移、失败再回退」的分支。
+               (range (document-surface-delete-range-after document position)))
+          (if range
+              (progn
+                (base:session-edit session :delete-text :range range)
+                (%document-editor-after-edit pane))
+              (display-message "光标已在文档或块末尾，没有可删的字符")))))))
 
 (define-internal-command (com-document-editor-undo
                           :name "Undo document edit"

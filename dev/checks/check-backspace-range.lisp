@@ -104,4 +104,46 @@
   (check "块内删断点后两行拼接"
          (string= "xy" (eikonal.document:document-plain-text document))))
 
-(report-audit :label "退格 range")
+;;; Delete 的对称 range
+(defun dsr (document position)
+  (eikonal.editor.base::document-surface-delete-range-after document position))
+
+(let* ((document (eikonal.base:make-tree-document
+                  :nodes (list (eikonal.document:make-text-run "ab")
+                               (eikonal.document:make-line-break)
+                               (eikonal.document:make-text-run "cd")))))
+  (check "Delete 文本内删下一个字符"
+         (let ((range (dsr document (eikonal.document:make-document-position 0 0))))
+           (and range
+                (= 0 (eikonal.document:document-position-offset (rstart range)))
+                (= 1 (eikonal.document:document-position-offset (rend range))))))
+  (check "Delete 行末删断点"
+         (let ((range (dsr document (eikonal.document:make-document-position 0 2))))
+           (and range
+                (= 2 (eikonal.document:document-position-offset (rstart range)))
+                (= 2 (eikonal.document:document-position-index (rend range))))))
+  (check "Delete 断点处删断点"
+         (let ((range (dsr document (eikonal.document:make-document-position 1 0))))
+           (and range
+                (= 2 (eikonal.document:document-position-offset (rstart range)))
+                (= 2 (eikonal.document:document-position-index (rend range))))))
+  (check "Delete 文档末尾 -> NIL"
+         (null (dsr document (eikonal.document:make-document-position 2 2)))))
+
+;; 块内 Delete 断点
+(let* ((block (eikonal.document:make-block
+               :paragraph
+               (list (eikonal.document:make-text-run "x")
+                     (eikonal.document:make-line-break)
+                     (eikonal.document:make-text-run "y"))))
+       (document (eikonal.base:make-tree-document :nodes (list block)))
+       (range (dsr document (eikonal.document:make-document-position-path #(0 0) 1))))
+  (check "块内 Delete 行末删断点"
+         (and range
+              (equalp #(0 0) (eikonal.document:document-position-path (rstart range)))
+              (equalp #(0 2) (eikonal.document:document-position-path (rend range)))))
+  (eikonal.base::%tree-document-delete document range)
+  (check "块内 Delete 断点后两行拼接"
+         (string= "xy" (eikonal.document:document-plain-text document))))
+
+(report-audit :label "退格/Delete range")

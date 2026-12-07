@@ -189,14 +189,7 @@
          (when (and start end (doc:position< start end))
            (doc:make-document-range start end))))
       (t
-       (let ((previous
-               (if (> (length path) 1)
-                   (%document-surface-move-path-position document position :left)
-                   (multiple-value-bind (index offset)
-                       (%document-surface-move-left
-                        document (doc:document-position-index position)
-                        offset)
-                     (doc:make-document-position index offset)))))
+       (let ((previous (%document-surface-move-left document position)))
          (when previous
            (let ((previous-node
                    (doc:document-node-at-path
@@ -219,3 +212,38 @@
               (coerce path 'list)
               (doc:document-position-offset position)
               (or kind :none)))))
+
+(defun document-surface-delete-range-after (document position)
+  "Delete 在 POSITION 应删的 range；文档/块末尾没有可删的给 NIL。
+
+与退格对称：端点必须落在 TEXT-RUN 上。文字内删下一个字符；行末/断点删到
+下一段文字的起点（于是删掉的是断点）；下一个节点是块/对象时不在文本层猜。
+"
+  (let* ((path (doc:document-position-path position))
+         (offset (doc:document-position-offset position))
+         (node (doc:document-node-at-path document path)))
+    (cond
+      ((and node (eq (doc:node-kind node) :line-break) (zerop offset))
+       (let ((start (%document-text-end-before-break document position))
+             (end (%document-text-start-after-break document position)))
+         (when (and start end (doc:position< start end))
+           (doc:make-document-range start end))))
+      ((and node (eq (doc:node-kind node) :text)
+            (< offset (length (doc:node-text node))))
+       (doc:make-document-range
+        position
+        (doc:make-document-position-path path (1+ offset))))
+      (t
+       (let ((next (%document-surface-move-right document position)))
+         (when (doc:position< position next)
+           (let ((next-node
+                   (doc:document-node-at-path
+                    document (doc:document-position-path next))))
+             (cond
+               ((and next-node (eq (doc:node-kind next-node) :line-break))
+                (let ((end (%document-text-start-after-break document next)))
+                  (when (and end (doc:position< position end))
+                    (doc:make-document-range position end))))
+               ((and next-node (eq (doc:node-kind next-node) :text))
+                (doc:make-document-range position next))
+               (t nil)))))))))

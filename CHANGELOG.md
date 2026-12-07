@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **移动单位全面改用 path position（2026-12-07，CM1.5 完成）**：
+  `%DOCUMENT-SURFACE-MOVE-LEFT/RIGHT` 接 path position 返回 path position，
+  刚平 helper 只留作顶层/派生视图；Delete 新增
+  `DOCUMENT-SURFACE-DELETE-RANGE-AFTER`，与退格对称且端点必须落在 text-run；
+  命令层不再有块内/扁平两套分支。`check-backspace-range` 扩到 17/0，
+  `make test` 382/0、`make smoke` SMOKE-OK；CM1 线完成。
 - **光标诊断与块内 inspect（2026-12-07，CM1.6）**：`DOCUMENT-CARET-DESCRIPTION`
   输出 path/offset/节点种类；新增 M-x `describe-caret` 与 `lisp-inspect-state`；
   `node-at-point-object` 改用 `DOCUMENT-NODE-AT-PATH`，块内光标不再是「整个块」。
