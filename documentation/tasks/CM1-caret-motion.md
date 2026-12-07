@@ -144,6 +144,20 @@
 
 ## 5. 结果
 
+CM1.6（2026-12-07，已提交）：
+
+- 新增 `DOCUMENT-CARET-DESCRIPTION`：输出 `path:offset 节点种类`（块内如
+  `0.1:1 text`），不再只有根层 index。
+- 新增 M-x `describe-caret`（全局命令，只读）与 `lisp-inspect-state`（检查当前
+  view state；caret 槽的 `DOCUMENT-POSITION` 打印本来就带 path）。
+- `node-at-point-object` 改用 `DOCUMENT-NODE-AT-PATH`：块内 `lisp-inspect` 现在
+  看得到叶节点，而不是整个块。
+- 新检查 `dev/checks/check-caret-diagnostics.lisp`：4/0；173 节点页描述正确；
+  `where-is` 绑定扫描实测 **19ms**（阈值 5s），超时问题在当前命令表规模下
+  没有复现，探针保留为回归。
+- 跑过：`make test` 382/0；`make smoke` SMOKE-OK；`check-gesture-names` 17/0；
+  BUILD-OK。
+
 CM1.2（2026-12-07，已提交）：
 
 - 新增 `DOCUMENT-SURFACE-BACKSPACE-RANGE`（移动层）：扁平和块内只有一条规则，

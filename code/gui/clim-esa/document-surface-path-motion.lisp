@@ -208,3 +208,14 @@
          (when (and previous (%document-text-position-p document previous)
                     (doc:position< previous position))
            (doc:make-document-range previous position))))))))
+
+(defun document-caret-description (document position)
+  "光标的可诊断描述：路径、偏移、节点种类；没有 document/position 给 NIL。"
+  (when (and document position)
+    (let* ((path (doc:document-position-path position))
+           (node (doc:document-node-at-path document path))
+           (kind (and node (doc:node-kind node))))
+      (format nil "~{~d~^.~}:~d ~(~a~)"
+              (coerce path 'list)
+              (doc:document-position-offset position)
+              (or kind :none)))))

@@ -94,8 +94,9 @@
          (caret (and state (base:view-state-caret state)))
          (document (and frame (platform-current-document frame))))
     (when (and document caret)
-      (doc:document-node-at
-       document (doc:document-position-index caret)))))
+      ;; CM1.6：块内光标要用 path 取叶节点；只拿根层 index 会看到整个块。
+      (doc:document-node-at-path
+       document (doc:document-position-path caret)))))
 
 (defun presentation-object-of-node (node)
   "The semantic object a document node presents: a chat message, else NODE."
@@ -126,6 +127,21 @@
         (show-inspector target
                         :path (format nil "~a" (base:buffer-name (current-buffer))))
         (display-message "没有可检查的缓冲区。"))))
+
+(eikonal.editor.base:define-user-command
+    (lisp-inspect-state :name "Inspect view state"
+                        :command-table global-table
+                        :safety :read
+                        :approval :never
+                        :undo-group nil
+                        :agent-callable :no)
+    ()
+  "Inspect the current view state; its caret slot prints the node path (CM1.6)."
+  (let ((state (and eikonal.clim:*application-frame*
+                    (platform-current-state eikonal.clim:*application-frame*))))
+    (if state
+        (show-inspector state :path "state")
+        (display-message "没有当前 view state。"))))
 
 (eikonal.editor.base:define-user-command
     (lisp-inspect-buffer :name "Inspect buffer"

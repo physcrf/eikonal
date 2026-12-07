@@ -164,3 +164,18 @@ document delete removes the whole item (user 2026-11-24)."
   (if (%document-surface-session-editable-p session)
       'document-editor
       'document-surface-table))
+
+(define-user-command (describe-caret :name "Describe caret" :command-table global-table
+                     :safety :read :approval :never :undo-group nil
+                     :agent-callable :no)
+    ()
+  "M-x：打印光标的 document path、offset 与节点种类（CM1.6 诊断）。"
+  (let* ((pane (document-surface-current-pane))
+         (session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session)))
+         (caret (and session
+                     (base:view-state-caret
+                      (base:session-view-state session)))))
+    (if (and document caret)
+        (display-message "光标：~a" (document-caret-description document caret))
+        (display-message "没有可描述的光标。"))))

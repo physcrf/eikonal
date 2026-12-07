@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T18:15:49"
- :commit "b6f29e9e"
+ :generated "2026-12-07T18:17:37"
+ :commit "864edfa1"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -273,7 +273,7 @@
 (:PATH "code/gui/clim-esa/document-structure-move.lisp" :SYSTEM "eikonal.editor/editing" :LINES 92 :PURPOSE "块移动（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-caret.lisp" :SYSTEM "eikonal.editor/surface" :LINES 389 :PURPOSE "光标与选区：pixel、normalize、set/copy。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-command-table.lisp" :SYSTEM "eikonal.editor/surface" :LINES 184 :PURPOSE "surface 命令表选择（GB1：从 DOCUMENT-SURFACE-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 166 :PURPOSE "链接命令、命令表同步与只读导航/滚动命令。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 181 :PURPOSE "链接命令、命令表同步与只读导航/滚动命令。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-copy.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-goto.lisp" :SYSTEM "eikonal.editor/surface" :LINES 84 :PURPOSE "document surface 的跳行/跳百分比（EL1 P3）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-hit-test.lisp" :SYSTEM "eikonal.editor/surface" :LINES 424 :PURPOSE "像素 → box/position、链接/对象命中、点击与光标移动。" :PACKAGES NIL :IMPORTS NIL)
@@ -284,7 +284,7 @@
 (:PATH "code/gui/clim-esa/document-surface-object-input.lisp" :SYSTEM "eikonal.editor/surface" :LINES 53 :PURPOSE "行内对象的编辑键入口：插入字符、退格/删除、Enter。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-paging.lisp" :SYSTEM "eikonal.editor/surface" :LINES 99 :PURPOSE "翻页（PageUp/PageDown）与 Home/End：视图和光标一起走。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-paint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 733 :PURPOSE "绘制：选区/光标/文本/对象，以及动画图片的局部重绘时钟。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-path-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 210 :PURPOSE "树路径位置的光标移动（GB1）：块内左右邻居与块边界进出。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-path-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 221 :PURPOSE "树路径位置的光标移动（GB1）：块内左右邻居与块边界进出。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-pointer.lisp" :SYSTEM "eikonal.editor/surface" :LINES 138 :PURPOSE "鼠标/指针事件：按下、拖动、滚轮、右键。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-repaint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 516 :PURPOSE "光标矩形与重画：pane 坐标、裁剪与增量重绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-scroll.lisp" :SYSTEM "eikonal.editor/surface" :LINES 286 :PURPOSE "滚动上限、定位与跟随光标。" :PACKAGES NIL :IMPORTS NIL)
@@ -337,7 +337,7 @@
 (:PATH "code/gui/clim-esa/info.lisp" :SYSTEM "eikonal.editor/help" :LINES 459 :PURPOSE "A2：最小 Info 阅读器（`C-h i`）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/init-file.lisp" :SYSTEM "eikonal.editor/surface" :LINES 48 :PURPOSE "用户初始化文件：像 .emacs 一样，编辑器启动时把 ~/.eikonal.d/config.lisp 当 Lisp 读进来跑。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/input-trace.lisp" :SYSTEM "eikonal.editor/surface" :LINES 281 :PURPOSE "INPUT-TRACE --- recent input events and focus transitions (DL1 D2)." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/inspector-ui.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 158 :PURPOSE "INSPECTOR-UI --- the human *Inspector* pane (RP1 A4)." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/inspector-ui.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 174 :PURPOSE "INSPECTOR-UI --- the human *Inspector* pane (RP1 A4)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/inspector.lisp" :SYSTEM "eikonal.editor/files" :LINES 193 :PURPOSE "INSPECTOR --- structured object inspection (RP1 A2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/isearch-document.lisp" :SYSTEM "eikonal.editor/files" :LINES 322 :PURPOSE "isearch 的 document/历史搜索（GB1：从 ISEARCH.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/isearch-query-replace.lisp" :SYSTEM "eikonal.editor/files" :LINES 328 :PURPOSE "isearch 的查询替换（GB1：从 ISEARCH.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)

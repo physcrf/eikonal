@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **光标诊断与块内 inspect（2026-12-07，CM1.6）**：`DOCUMENT-CARET-DESCRIPTION`
+  输出 path/offset/节点种类；新增 M-x `describe-caret` 与 `lisp-inspect-state`；
+  `node-at-point-object` 改用 `DOCUMENT-NODE-AT-PATH`，块内光标不再是「整个块」。
+  `check-caret-diagnostics` 4/0，where-is 绑定扫描实测 19ms（阈值 5s）；
+  `make test` 382/0、`make smoke` SMOKE-OK、手势检查 17/0。
 - **版面缓存键失配也标为 eikonal-bug（2026-12-07，V2c 完成）**：新增
   `document-surface-cache-mismatch`，在版面缓存命中但 document 节点数与缓存时
   不一致（revision/epoch 未变）时抛出；document 不变量与跨文档事务同 V2c 前两处。
