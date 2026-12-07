@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、chat 包 23 文件（in-package 213→139））。来源：日终评审的架构结论——
+> …、chat 包 26 文件（in-package 213→136））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -645,6 +645,18 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
   temporary-window 改用 `%chat-call`；槽名撞函数名（chat-composer-expanded-p、
   chat-live-pane）已恢复；base 类 chat-status-pane/vrack-pane 导出并导入 chat。
 - `in-package #:eikonal.editor.base` **142 → 139**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第四十六批（2026-12-08，chat 第七批）
+
+- 3 个文件迁入 chat：`chat-input`、`chat-commands-transcript`、
+  `chat-status-render`，导出 43 个定义。
+- 新增 `dev/tools/migrate-package.py` 迁移工具（解析 defs 时排除 `(setf ...)`、
+  自动审计/导出/限定调用点、早期文件改写为运行期桥）。
+- 修：早期文件的**多行 ftype declaim** 必须整 form 删除（按行删曾把
+  buffer-switch/windows-layout/windows-tree 的括号弄坏）；moved 代码需要
+  `with-chat-pane-lock` 宏等 base 符号导入。
+- `in-package #:eikonal.editor.base` **142 → 136**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
