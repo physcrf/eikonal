@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **删多光标死绑定（2026-12-07，V5 部分）**：移除永远返回 NIL 的
+  `C-S-<mouse-1>` `:add-cursor` 手势、命令与帮助条目；M-+ 的 `com-add-cursor`
+  保留。`check-gesture-names` 17/0、`make test` 382/0、`make smoke` SMOKE-OK。
 - **选择框改成卡片块 + 整行色带（2026-12-07，DO1.2 部分）**：选项行由
   `QUESTION-CHOICE-CARD-NODES` 组成 `:card` 块（padding 6、row-bands 高亮行），
   `paint-block-frame :card` 画圆角底/边框/整行色带，文字仍可复制。

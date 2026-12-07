@@ -158,38 +158,12 @@ DIRECTION is :forward (down) or :backward (up)."
 
 ;;; Cursor commands TODO: different table
 
-(defun pointer-event-view (event)
-  "Always NIL now: the eikonal view layer was deleted (T8d-3), so a pointer event
-has no view to map to.  COM-ADD-CURSOR-AT-POINTER and the C-S-mouse-1 gesture are
-kept but do nothing until multi-cursor pointer support is reconnected."
-  (declare (ignore event))
-  nil)
-
 (define-motion-command com-add-cursor (&key (unit      'unit)
                                             (direction 'direction))
   (edit:push-site-relative buffer unit direction))
 (bind-key 'motion-table '(#\+ :meta) 'com-add-cursor :unit edit:line :direction :forward)
 
-(eikonal.editor.base:define-command (com-add-cursor-at-pointer :command-table motion-table)
-    (&key (buffer 'buffer :default (current-buffer))
-          (event  t))
-  (let ((view (pointer-event-view event)))
-    (when view
-      ;; The view knows where its lines and columns are; dividing the pixel by
-      ;; one text-style width is only right for a monospaced grid.
-      (multiple-value-bind (line-number column-number)
-          (view-position-at-pixel view
-                                  (eikonal.clim:pointer-event-x event)
-                                  (eikonal.clim:pointer-event-y event))
-        (edit:push-site-at buffer line-number column-number)))))
 
-(eikonal.clim:define-gesture-name :add-cursor :pointer-button-press
-  (:left :shift :control))
-
-(eikonal.clim:define-presentation-to-command-translator blank-area->com-add-cursor-at-pointer
-    (eikonal.clim:blank-area com-add-cursor-at-pointer motion-table :gesture :add-cursor)
-    (event)
-  (list :event event))
 
 (define-motion-command com-pop-cursor ()
   (edit:pop-site buffer))
@@ -218,6 +192,13 @@ kept but do nothing until multi-cursor pointer support is reconnected."
 
 (define-motion-command com-remove-other-cursors ()
   (edit:remove-other-sites buffer))
+
+(defun pointer-event-view (event)
+  "Always NIL now: the eikonal view layer was deleted (T8d-3), so a pointer event
+has no view to map to.  Pointer commands are kept but do nothing until the view
+layer is reconnected."
+  (declare (ignore event))
+  nil)
 
 (eikonal.editor.base:define-command (com-move-to-pointer :command-table motion-table)
     (&key (buffer 'buffer :default (current-buffer))

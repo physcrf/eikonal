@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a/V2b 部分、V2c 三处 bug 信号已落地，V3 全部落地（tag `v1.0.0`、release note、manifest），V4/V5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a/V2b 部分、V2c 三处 bug 信号已落地，V3 全部落地（tag `v1.0.0`、release note、manifest），V4 仍为 design，V5 已删多光标死绑定（其余条件项待做）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -278,6 +278,16 @@ isearch、font-lock、eval 都用 `(:face :isearch)` / `(:face :lisp-comment)` �
 **验证**：真窗口用一次；无第二套排版；帮助/包列表标题不掉样式；IME 组合串不压字。
 
 **边界**：V5 是 P2，V0–V3 完成前不开；不改 `eikonal.clim`。
+
+### V5 死绑定（部分，2026-12-07，已提交）
+
+- 删掉永远返回 NIL 的 `C-S-<mouse-1>` 多光标入口：
+  `:add-cursor` 手势名、`com-add-cursor-at-pointer` 命令、blank-area translator
+  与帮助表里的条目都移除；M-+ 的 `com-add-cursor`（非指针）保留。
+- `pointer-event-view` 仍给其它（同样暂时无效的）指针命令用，注释说明视图层已删。
+- 验证：`check-gesture-names` 17/0；`make test` 382/0；`make smoke` SMOKE-OK；
+  BUILD-OK。
+- 未做：document-window 第二条渲染路径、IME preedit 预留版面。
 
 ## 5. 顺序、依赖与并发
 

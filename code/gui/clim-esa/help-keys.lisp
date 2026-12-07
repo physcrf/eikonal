@@ -9,7 +9,6 @@
 (defparameter +help-gesture-name-strings+
   '((:select . "<mouse-1>")
     (:describe-chat-message . "S-<mouse-1>")
-    (:add-cursor . "C-S-<mouse-1>")
     (:increase-font-size . "C-<wheel-up>")
     (:decrease-font-size . "C-<wheel-down>"))
   "CLIM gesture name 到 Emacs 风格写法的映射（鼠标/滚轮）。")
