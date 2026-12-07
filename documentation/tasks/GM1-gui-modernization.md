@@ -1,6 +1,7 @@
 # GM1 · 阅读版式、聊天选择框与界面细节（design，v3）
 
-> 状态：**design**（2026-12-07 修订，未开工）。不在 A–I 收敛线内，不改
+> 状态：**completed**（2026-12-08 收口：GM1.1a/1.1b/1.2/1.3 与 GM1.3b 已落地；
+> GM1.4 侧栏按作者决定不做）。不在 A–I 收敛线内，不改
 > [../roadmap.md](../roadmap.md)。
 > **v2 排除（作者 2026-12-07）**：不做 tab/顶部组头，也不做原生 HiDPI。
 > **v3 新增（作者 2026-12-07）**：聊天框的选择框按 DSH web 的 QuestionComposer 重做视觉；
@@ -447,4 +448,29 @@ make visuals-baseline
 - hover 态、chip 在极窄宽度下的换行策略、键盘焦点框未做（GM1.3 的范围）。
 - chip/徽标的坐标按「文字盒 X + 行 X + 卡左缘」算；若 card padding/indent 大改，
   需要重跑 `repro-shot` 复核。
-- GM1.1 阅读版式、GM1.3 色阶、GM1.4 侧栏未开工。
+- （2026-12-07 的遗留记录）GM1.1/1.3 随后已落地，见 §8；GM1.4 侧栏按作者决定不做。
+
+## 9. 收口（2026-12-08）
+
+四个切片都已落地，本轮只重跑证据、把任务状态改成 completed：
+
+| 切片 | 证据 |
+| :--- | :--- |
+| GM1.1a 比例正文 | `:prose` profile（Noto Sans CJK SC 比例脸）接在派生阅读面；source/代码仍 `:fix`；`doc-prose`/`doc-prose-fix` 视觉场景 |
+| GM1.1b 版心与段距 | 36em 封顶 + 居中、段距 0.75，只用于 document/help；`doc-prose` 基线 |
+| GM1.2 选择框 | 卡片/pill/序号徽标/推荐 chip/每项说明；`dev/checks/check-choice-card.lisp` **13/13** |
+| GM1.3 + GM1.3b | surface-0/1/2、border-subtle、overlay-shadow；smex 浮层投影/hover；主题统一 |
+
+**当前证据（2026-12-08 复跑）**：
+
+- `make visual-belt`：**0/23 张有差异**（43.0s，目标 <90s）；
+- `dev/checks/check-choice-card.lisp`：**13/13**；
+- `make smoke`：**22/22，SMOKE-OK**；
+- `make test`：TEST-OK。
+
+**不做/未做（作者已定的边界）**：
+
+- **GM1.4 侧栏**：作者明确「默认不做，只有明确要才开」；
+- smex 候选行的**点击确认**、底栏可点段 hover：记录在 GM1.3b 的遗留里，属于后续
+  可选打磨，不影响本条验收；
+- 原生 HiDPI、tab/组头：作者明确排除。
