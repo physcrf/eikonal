@@ -1,7 +1,7 @@
 # PF2 · `.eikon` 页面：run 级样式与注解的序列化（design）
 
-> 状态：**in-progress**（2026-12-08：G1 run `:attributes` 往返已落地；G2 注解
-> 序列化待做）。来源：DP1.0 的场景 3
+> 状态：**completed**（2026-12-08：G1 run `:attributes`、G2 注解段、G3 版本
+> 决定全部落地）。来源：DP1.0 的场景 3
 > （[DP1-document-path-edit.md](DP1-document-path-edit.md) §7）。
 > 不改 [roadmap.md](../roadmap.md)。与 DP1 的分工：DP1 改**路径边界**
 > （注解/fragment 接受嵌套），PF2 改**格式**（页面写出/读回这些语义）。
@@ -86,7 +86,22 @@ DP1.0 倾向方案 1（与 `definitions` 的既有写法一致，正文仍可读
 - `make test` TEST-OK；四条页面探针 16/0、15/0、27/0、9/0；eikonal.eikon 套件全过；
   `EIKONAL_RUN=0 ./run.sh` BUILD-OK。
 
-### 未做（G2）
+### G2 注解段 + G3 版本决定（完成）
 
-document 注解写进页面并读回（位置用嵌套 path）。方案二选一（正文构造器 + 注解段，
-或第五段 `(annotations …)`）待开工时定；G3 的版本决定随 G2 一起做。
+- **格式**：新增可选第五段 `(annotations …)`，每条注解一个数据 plist：
+  `(:start (:path #(1) :offset 0) :end (:path #(1) :offset 2) :attributes …)`。
+  位置用嵌套 path（DP1.1 的形状直接可用）。
+- **版本仍是 1**：只有存在注解时才写段；没有注解的页面与四段格式**字节相同**，
+  旧文件读入行为不变，因此不需要迁移工具，也不静默改语义。这是 G3 的决定。
+- **写端** `eikonal.page:write-page-annotations` 只写页面数据；**读端**
+  `read-page-annotations` 不 eval 任何形式（注解是数据，不是代码）。
+- `document-from-page` 把页面注解装回 simple-document；`eikonal.eikon` 的
+  writer/reader 已接线（页面 ↔ tree document）。
+- 探针：
+  - core `dev/checks/check-page-annotations.lisp`（**6/0**）：根级字段/属性往返、
+    二次写字节相同、空页面不写段、旧页面读回不变、块内嵌套 path 注解；
+  - eikonal.eikon `tests/check-eikon-annotations.lisp`（**4/0**）：真实 `.eikon`
+    存盘→`eikon-document-load` 往返（含未知属性键）。
+
+G1 探针 7/0；`make test` TEST-OK；页面四条探针 16/0、15/0、27/0、9/0；
+eikonal.eikon `make test` 全部通过。
