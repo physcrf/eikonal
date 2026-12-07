@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 condition/context API（2026-12-07）**：条件类与 context 调用迁走；
+  GUI native 引用 97→87；API 测试 108 checks。
 - **RH1.2 goal/permission/plan API 迁移（2026-12-07）**：GUI native 引用
   112→97；API 测试 90 checks。
 - **RH1.3 provider collection 测试（2026-12-07）**：context-sections 收集到
