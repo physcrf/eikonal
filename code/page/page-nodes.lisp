@@ -97,8 +97,12 @@
 
 页面没有注解（属性在扩展对象里），所以这里只给节点；具体格式包在自己的 document
 子类上补路径/只读/格式，见 `eikonal.eikon`。"
-  (doc:make-simple-document
-   :nodes (document-nodes-from-page-elements (document-elements page))))
+  (let ((document
+          (doc:make-simple-document
+           :nodes (document-nodes-from-page-elements (document-elements page)))))
+    (dolist (annotation (document-annotations page))
+      (doc:document-add-annotation document annotation))
+    document))
 
 (defun document-block-child-elements (node)
   "块内部节点的页面元素：没有注解位置，文本直接成字符串。"

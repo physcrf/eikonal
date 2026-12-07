@@ -50,11 +50,11 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +page-format-vocabulary+
-  '(preamble definitions document pagedata definition data-ref)
+  '(preamble definitions document pagedata annotations definition data-ref)
   "页面格式自带的词汇：预置进页面命名空间，正文不必写包前缀。")
 
 (defparameter +page-section-symbols+
-  '(definitions document pagedata)
+  '(definitions document pagedata annotations)
   "除 preamble 之外三个段的名字；document 恰好一个，其余至多一个。")
 
 (defun page-section-p (name)

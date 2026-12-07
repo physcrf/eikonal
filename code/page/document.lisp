@@ -8,7 +8,10 @@
    ;; PF1.3/1.2：导言之外的三个数据段，按文件顺序保留。
    ;; DEFINITIONS 是 ((NAME . VALUE)…)；PAGEDATA 是 ((NAME FORMAT BYTES)…)。
    (%definitions :initform nil :accessor document-definitions)
-   (%pagedata :initform nil :accessor document-pagedata))
+   (%pagedata :initform nil :accessor document-pagedata)
+   ;; PF2 G2: the optional (annotations …) section, in document order (newest
+   ;; first, the order DOCUMENT-ANNOTATIONS uses).
+   (%annotations :initform nil :accessor document-annotations))
   (:documentation "一个页面：一串文档对象（字符串、`:LINE`、块页面元素、行内对象）。
 
 `.eikon` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给

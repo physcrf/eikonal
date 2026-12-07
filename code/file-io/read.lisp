@@ -77,12 +77,13 @@ document 段（格式不因为包前缀而改变）。
           (push kind seen)
           (push form sections))))))
 
-(defun %page-metadata (page preamble definitions pagedata)
+(defun %page-metadata (page preamble definitions pagedata annotations)
   "把导言字段、definitions/pagedata 与只读标志装进 PAGE。"
   (setf (eikonal.page:document-fields page)
         (eikonal.page:page-preamble-fields preamble)
         (eikonal.page:document-definitions page) definitions
-        (eikonal.page:document-pagedata page) pagedata)
+        (eikonal.page:document-pagedata page) pagedata
+        (eikonal.page:document-annotations page) annotations)
   (when (eikonal.page:page-preamble-read-only-p preamble)
     (setf (eikonal.page:document-read-only-p page) t))
   page)
@@ -92,7 +93,8 @@ document 段（格式不因为包前缀而改变）。
   (let ((eikonal.page:*page-definitions* (make-hash-table :test #'eq))
         (eikonal.page:*page-pagedata* (make-hash-table :test #'eq))
         (definitions nil)
-        (pagedata nil))
+        (pagedata nil)
+        (annotations nil))
     (let ((pagedata-form
             (find-if (lambda (form)
                        (eq (%section-kind (first form))
@@ -107,6 +109,14 @@ document 段（格式不因为包前缀而改变）。
                      sections)))
       (when definitions-form
         (setf definitions (eikonal.page:eval-page-definitions definitions-form))))
+    (let ((annotations-form
+            (find-if (lambda (form)
+                       (eq (%section-kind (first form))
+                           (find-symbol "ANNOTATIONS" "EIKONAL.PAGE")))
+                     sections)))
+      (when annotations-form
+        (setf annotations
+              (eikonal.page:read-page-annotations annotations-form))))
     (let* ((document-form
            (find-if (lambda (form)
                       (eq (%section-kind (first form))
@@ -122,12 +132,12 @@ document 段（格式不因为包前缀而改变）。
                    (%elements-contain-placeholders-p
                     (eikonal.page:document-elements value)))
            (setf (eikonal.page:document-read-only-p value) t))
-         (%page-metadata value preamble definitions pagedata))
+         (%page-metadata value preamble definitions pagedata annotations))
         ((typep value 'eikonal.document:placeholder-object)
          (setf (eikonal.document:placeholder-object-display value) :block)
          (let ((page (eikonal.page:document value)))
            (setf (eikonal.page:document-read-only-p page) t)
-           (%page-metadata page preamble definitions pagedata)))
+           (%page-metadata page preamble definitions pagedata annotations)))
         (t
          (error "这个页面跑完给出的是 ~s，不是一个页面。" value)))))))
 

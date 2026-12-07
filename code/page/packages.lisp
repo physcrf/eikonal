@@ -34,6 +34,9 @@
    #:document-fields
    #:document-definitions
    #:document-pagedata
+   #:read-page-annotations
+   #:write-page-annotations
+   #:document-annotations
    #:+page-format-version+
    ;; PF1.1: the first form is (preamble ...)
    #:preamble

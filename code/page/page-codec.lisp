@@ -302,6 +302,53 @@ SBCL 对有 Unicode 名字的字符一律印名字（`#\\N-ARY_SUMMATION` 18 字
      (write-char #\) stream))
     (t (write form :stream stream :case :downcase))))
 
+(defun document-annotation-form (annotation)
+  "One annotation as a data plist: two nested paths, offsets and attributes.
+
+Attributes are the document's own plist; they are written literally, so every
+value must already be page data (see DOCUMENT-PLAIN-VALUE-P).  View-state
+annotations (syntax colours, diagnostics) are the caller's decision: this writer
+writes whatever list it is given."
+  (labels ((position-form (position)
+             (list :path (doc:document-position-path position)
+                   :offset (doc:document-position-offset position))))
+    (list :start (position-form (doc:annotation-start annotation))
+          :end (position-form (doc:annotation-end annotation))
+          :attributes (copy-list (doc:annotation-attributes annotation)))))
+
+(defun write-page-annotations (stream annotations)
+  "Write the optional `(annotations …)` section for ANNOTATIONS, or nothing.
+
+No annotations means no section: a page that never had any stays byte-identical
+to the four-section format, so old files need no migration and version 1 keeps
+its meaning (the section is additive)."
+  (when annotations
+    (format stream "(annotations~%")
+    (dolist (annotation annotations)
+      (format stream "  ")
+      (write-page-form (document-annotation-form annotation) stream)
+      (terpri stream))
+    (format stream ")~%")))
+
+(defun read-page-annotations (form)
+  "Parse the `(annotations …)` section FORM into DOCUMENT-ANNOTATION objects.
+
+The section is data, not code: nothing is evaluated, so an attribute value can
+never run.  The file was written from the same shape (DOCUMENT-ANNOTATION-FORM)."
+  (loop for plist in (rest form)
+        collect (let ((start (getf plist :start))
+                      (end (getf plist :end)))
+                  (unless (and start end)
+                    (error 'eikonal.page:page-form-error :form form))
+                  (doc:make-annotation
+                   (doc:make-document-position-path
+                    (coerce (getf start :path) 'vector)
+                    (getf start :offset))
+                   (doc:make-document-position-path
+                    (coerce (getf end :path) 'vector)
+                    (getf end :offset))
+                   (copy-list (getf plist :attributes))))))
+
 (defun document-form (document)
   "**页面**的可运行形式：`(DOCUMENT 元素…)`。
 
