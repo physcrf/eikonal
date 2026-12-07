@@ -156,7 +156,9 @@ T4 第一批落地：
 `code/base/user-error.lisp` + 六个已知面接入；inbox 合并 user errors、显示
 S1 分类，状态栏“错误 N”可点击，`copy-error-inbox` 复制整张表；
 `check-user-errors` 34/0；`M-x user-error-drill` 可把六个 face 的 seed
-填进 inbox 供真窗口查看。真实失败演练与 30 分钟不积压未做。T0 同日落地：`repro-shot`
+填进 inbox；`check-user-error-sites` 覆盖 theme/chat/image/eval 真实失败 +
+autosave/package seed（9/0），1800 次错误模拟 inbox 50 条、0–1ms。真窗口
+点击与真实 autosave/package 站点未做。T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
 `dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动
