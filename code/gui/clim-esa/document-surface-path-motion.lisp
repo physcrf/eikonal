@@ -62,8 +62,67 @@
       (doc:make-document-position 0 0)))
 
 ;;; 树路径位置的光标移动（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。
+
+(defun %document-child-count-at (document parent-path)
+  "PARENT-PATH（空向量=根）下的子节点数；找不到给 0。"
+  (if (zerop (length parent-path))
+      (doc:document-node-count document)
+      (let ((parent (doc:document-node-at-path document parent-path)))
+        (if (and parent (eq (doc:node-kind parent) :block))
+            (length (doc:node-children parent))
+            0))))
+
+;;; RF1.6：CURSOR 的左右邻居按 PREFIX 逐层找，**先看同一父容器里的兄弟**，
+;;; 一路向上到最外层才回顶层相邻节点。原实现从块内第一折直接跳顶层，嵌套块会
+;;; 跳过中间层的兄弟（CM1 的「端点都在 text-run 不等于在同一顶层容器」）。
+(defun %document-previous-sibling-position (document path)
+  "PATH 左侧最近的可编辑兄弟位置；同一父容器内逐层向外找，没有给 NIL。"
+  (loop for depth downfrom (length path) above 1
+        for child-index = (aref path (1- depth))
+        when (plusp child-index)
+          do (let* ((prefix (subseq path 0 (1- depth)))
+                    (sibling (concatenate 'vector prefix
+                                          (vector (1- child-index)))))
+               (return (or (%document-last-leaf-position document sibling)
+                           (doc:make-document-position-path sibling 0))))))
+
+(defun %document-next-sibling-position (document path)
+  "PATH 右侧最近的可编辑兄弟位置；同一父容器内逐层向外找，没有给 NIL。"
+  (loop for depth downfrom (length path) above 1
+        for child-index = (aref path (1- depth))
+        for prefix = (subseq path 0 (1- depth))
+        when (< (1+ child-index) (%document-child-count-at document prefix))
+          do (let ((sibling (concatenate 'vector prefix
+                                         (vector (1+ child-index)))))
+               (return (or (%document-first-leaf-position document sibling)
+                           (doc:make-document-position-path sibling 0))))))
+
+(defun %document-same-top-p (left right)
+  "两个位置是否落在同一个顶层容器里（`%TREE-BLOCK-EDIT` 的要求）。"
+  (and left right
+       (= (aref (doc:document-position-path left) 0)
+          (aref (doc:document-position-path right) 0))))
+
+(defun %document-range-editable-p (start end)
+  "START/END 之间的 range 能否交给树后端的删除路径。
+
+两个**扁平**位置（路径一层）走 SIMPLE-DOCUMENT 的整节点删除，跨顶层也合法
+（顶层 line-break 就是这么删的）；只要有一个端点在块内（路径多于一层），就必须
+和另一个端点同顶层容器，否则 `%TREE-BLOCK-EDIT` 会报「跨块编辑未支持」。
+"
+  (and start end
+       (let ((start-nested
+               (plusp (1- (length (doc:document-position-path start)))))
+             (end-nested
+               (plusp (1- (length (doc:document-position-path end))))))
+         (cond ((and start-nested end-nested)
+                (%document-same-top-p start end))
+               ((or start-nested end-nested) nil)
+               (t t)))))
+
 (defun %document-surface-move-path-position (document caret direction)
-"块内光标（路径多于一层）的左/右邻居；到块边界就回到顶层相邻节点。
+"块内光标（路径多于一层）的左/右邻居；逐层找同一父容器里的兄弟，
+到最外层才回到顶层相邻节点。
 
 回答一个 document position。扁平位置（路径一层）不归这里管。
 "
@@ -96,9 +155,10 @@
                      (doc:make-document-position-path sibling-path 0)))
                 (t (doc:make-document-position-path
                     sibling-path 0)))))
-           ((plusp top)
-            (%document-position-before-top document top))
-           (t caret)))
+           (t (or (%document-previous-sibling-position document path)
+                  (and (plusp top)
+                       (%document-position-before-top document top))
+                  caret))))
         (:right
          (let ((node (doc:document-node-at-path document path)))
            (cond
@@ -116,17 +176,9 @@
                     (or (%document-first-leaf-position document sibling-path)
                         (doc:make-document-position-path sibling-path 0))
                     (doc:make-document-position-path sibling-path 0))))
-             (t (doc:make-document-position (1+ top) 0)))))
+             (t (or (%document-next-sibling-position document path)
+                    (doc:make-document-position (1+ top) 0))))))
         (t caret)))))
-
-(defun %document-child-count-at (document parent-path)
-  "PARENT-PATH（空向量=根）下的子节点数；找不到给 0。"
-  (if (zerop (length parent-path))
-      (doc:document-node-count document)
-      (let ((parent (doc:document-node-at-path document parent-path)))
-        (if (and parent (eq (doc:node-kind parent) :block))
-            (length (doc:node-children parent))
-            0))))
 
 (defun %document-position-after-path (document path)
   "PATH 这个叶节点之后的位置；它后面没有兄弟就给 NIL。
@@ -199,7 +251,10 @@
                (setf previous
                      (%document-text-end-before-break document previous))))
          (when (and previous (%document-text-position-p document previous)
-                    (doc:position< previous position))
+                    (doc:position< previous position)
+                    ;; RF1.6：块内端点跨顶层容器不是可做的编辑，退格是 no-op，
+                    ;; 不要把它交给 %TREE-BLOCK-EDIT 报「跨块编辑未支持」。
+                    (%document-range-editable-p previous position))
            (doc:make-document-range previous position))))))))
 
 (defun document-caret-description (document position)
@@ -235,15 +290,17 @@
         (doc:make-document-position-path path (1+ offset))))
       (t
        (let ((next (%document-surface-move-right document position)))
-         (when (doc:position< position next)
+         (when (and next (doc:position< position next))
            (let ((next-node
                    (doc:document-node-at-path
                     document (doc:document-position-path next))))
              (cond
                ((and next-node (eq (doc:node-kind next-node) :line-break))
                 (let ((end (%document-text-start-after-break document next)))
-                  (when (and end (doc:position< position end))
+                  (when (and end (doc:position< position end)
+                             (%document-range-editable-p position end))
                     (doc:make-document-range position end))))
-               ((and next-node (eq (doc:node-kind next-node) :text))
+               ((and next-node (eq (doc:node-kind next-node) :text)
+                     (%document-range-editable-p position next))
                 (doc:make-document-range position next))
                (t nil)))))))))

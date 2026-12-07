@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **CM1 ↔ DP1 边界防御（2026-12-08，RF1.6）**：跨顶层容器的退格/Delete 变
+  no-op（`%document-range-editable-p`：扁平端点仍走整节点删除，块内端点必须同顶层
+  容器），不再触发「跨块编辑未支持」；嵌套左右移动改为逐层找兄弟，块中块不再跳过
+  中间层。新检查 `check-block-boundary-edit` 12/0，`check-backspace-range` 17/0。
 - **PF1 边角（2026-12-08，RF1.5）**：写端 payload 名避开用户定义
   （`payload-1` + 图片不再撞名）、定义名转义打印（`|My Name|` 不再被压小写）；
   `document-page-requires` 改读 preamble（原读已删的 `;;;` 头，PF1 页面上返回

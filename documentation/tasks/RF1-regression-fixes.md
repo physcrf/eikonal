@@ -1,7 +1,7 @@
 # RF1 · 2026-12-07 复核修复：回归、证据与元数据（design）
 
 > 状态：**in-progress**（2026-12-08 起；RF1.0.1 / RF1.0.2 / RF1.1 已落地，
-> 见 §6；RF1.6/1.7 是 P2 输入项，等 DP1.0 / RH2.1）。来源：2026-12-07 日终复核
+> 见 §6；只剩 RF1.7 的 P2 输入项（等 RH2.1/RH2.4）。来源：2026-12-07 日终复核
 > （394 个提交、1.0.0、RH1/PF1/CM1/KN1/DO1/TM1/GM1 之后的交叉验证）。
 > 本线只修**已经发生的回归、失真的证据和会误导判断的元数据**；不重做
 > RH1/PF1/CM1 的设计，不新增门禁。
@@ -370,6 +370,27 @@
   eikonal.eikon 全部 check 通过；eikonal.ebib 40/0 + 23/0。
 - 遗留：`release-facts` 仍为人工核对（CK1）；bench 只做了格式迁移，没重跑大文件。
 
+### RF1.6 CM1 ↔ DP1 的边界防御（2026-12-08，防御切片完成）
+
+- **跨顶层容器的退格/Delete 变 no-op**：`document-surface-backspace-range` /
+  `document-surface-delete-range-after` 现在用 `%document-range-editable-p` 判断
+  ——两个**扁平**端点走 SIMPLE-DOCUMENT 的整节点删除（顶层 line-break 仍可删），
+  只要有一个端点在块内且不同顶层就返回 NIL，不再把 range 交给
+  `%tree-block-edit` 报「跨块编辑未支持」。
+- **嵌套左右移动逐层找兄弟**：新增 `%document-previous-sibling-position` /
+  `%document-next-sibling-position`，从最内层向外找同一父容器的兄弟；最外层仍
+  没有才回顶层相邻节点。原实现从块内第一折直接跳顶层，块中块会跳过中间层兄弟。
+- 新检查 `dev/checks/check-block-boundary-edit.lisp`（**12/0**）：text + block、
+  block + text、block + line-break + text 各两个方向的 NIL 断言，块中块的左右
+  移动（`#(0 1 0)`→`#(0 0 0)` 末尾、`#(0 0 0)` 末尾→`#(0 1 0)` 起点）、同一
+  顶层内的退格仍给 range、range 交给 `session-edit` 不抛错。
+- 回归：`check-backspace-range` 17/0（先失败 2 项，确认扁平端点不该被拦后修好）、
+  `check-caret-diagnostics` 4/0、`make test` 382/0、eikonal.eikon 全部通过。
+- 遗留（交给 DP1.0）：块中块的退格现在**给 range 且能应用**，但「是否应该合并
+  两个内层段落」是 D3 根路径的设计问题；DP1.1 若改根路径，本项的
+  `%document-range-editable-p` 与兄弟行走逻辑按新路径替换。
+
 ### 未开工
 
-RF1.6/1.7（P2，等 DP1.0 / RH2.1 开窗；本线只保留防御与输入清单）。
+RF1.7（P2 输入项：三条 harness 预算/归属边界的失败复现 + RH2.4 的 API 清单；
+按任务文件只登记、不抢 RH2.1/RH2.4 的设计）。
