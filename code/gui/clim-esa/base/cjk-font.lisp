@@ -49,10 +49,7 @@ Bold 是 /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc 里的脸 7。")
 图标（⚛ ⌕ ❯ ✎ ✦）与 emoji 都不在 Noto Sans CJK 里，换字体前它们在 DejaVu 里；
 这条退回让它们照旧画得出来（见 clim 的 freetype-font.lisp）。")
 
-(defparameter *body-font-family* nil
-  "非 NIL 时，正文 :FIX 的四个 face 都用这个 fontconfig 族名（fc-match 查询串），
-不再用上面的 Noto .ttc。写进 ~/.eikonal.d/config.lisp 再调 SET-BODY-FONT-FAMILY，
-例如 “JetBrains Mono”。中文仍走 CJK 逐字退回，所以族里不必含汉字。")
+; 正文族名改读 (UI-BODY-FONT-FAMILY)，见 APPEARANCE-UI.LISP。
 
 (defun %register-body-face (key path &optional (index 0))
   "把 KEY 换成 PATH（集合内 INDEX），已有条目就地替换而不是再 push 一条。"
@@ -216,8 +213,8 @@ AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回�
 才换，缺一份就那一份不换（照旧 zpb-ttf 的 DejaVu）。设了族名则用 fc-match 解析；
 一个 face 都找不到时退回 Noto 规则，不会把正文留成无字体。缺字退回始终是 zpb-ttf
 的那份 .ttf，文件不在就不装（主字体没有的字画成 .notdef 空框，与从前一样）。"
-  (let ((family-count (and *body-font-family*
-                           (%install-font-family :fix *body-font-family*))))
+  (let ((family-count (and (ui-body-font-family)
+                           (%install-font-family :fix (ui-body-font-family)))))
     (unless (and family-count (plusp family-count))
       ;; 从某个族换回默认时，斜体也要回到 zpb-ttf 的 DejaVu，不能留着上一族的。
       (dolist (key '((:fix :italic) (:fix :bold-italic)
@@ -241,20 +238,18 @@ AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回�
 
 在用户初始化文件里、造 frame 之前调用（见 ~/.eikonal.d/config.lisp）。返回装上的
 face 数；FAMILY 为 NIL 时回到默认的 Noto/DejaVu 规则。"
-  (setf *body-font-family* family)
+  (eikonal.appearance:set-setting :body-font-family family)
   (prog1 (install-body-font)
     (when (fboundp 'install-font-profiles)
       (install-font-profiles))))
 
-(defparameter *chat-font-family* nil
-  "非 NIL 时聊天框 :CHAT 的四个 face 都用这个 fontconfig 族名；文档正文 :FIX 不受影响。
-由 SET-CHAT-FONT-FAMILY 设置（见 BASE/UI-SCALE.LISP）。")
+; 聊天族名改读 (UI-CHAT-FONT-FAMILY)，见 APPEARANCE-UI.LISP。
 
 (defun install-chat-font ()
   "装聊天框 :CHAT 的四个 face；没设 *CHAT-FONT-FAMILY* 或一个都没找到时清掉映射。
 返回装上的 face 数。"
-  (let ((count (and *chat-font-family*
-                    (%install-font-family :chat *chat-font-family*))))
+  (let ((count (and (ui-chat-font-family)
+                    (%install-font-family :chat (ui-chat-font-family)))))
     (unless (and count (plusp count))
       (%uninstall-font-family :chat))
     count))
@@ -353,7 +348,7 @@ P0 只是把它记进 profile；P4 才让回退链按 profile 查。"
 字体安装函数仍负责映射；这里只登记「这套字体叫什么、回退链是什么」。返回 :FIX
 的 profile。"
   (let ((fallback (font-fallback-sources)))
-    (%set-font-profile :fix :family :fix :match *body-font-family*
+    (%set-font-profile :fix :family :fix :match (ui-body-font-family)
                        :fallback fallback :metrics :monospace
                        :code-family :fix)
     (%set-font-profile :chat
@@ -361,7 +356,7 @@ P0 只是把它记进 profile；P4 才让回退链按 profile 查。"
                                           eikonal.clim.truetype:*freetype-families/faces*
                                           :test #'equal)
                                    :chat :fix)
-                       :match *chat-font-family*
+                       :match (ui-chat-font-family)
                        :fallback fallback :metrics :monospace
                        :code-family :chat)
     (eikonal.clim.truetype:register-font-fallback :fix fallback)

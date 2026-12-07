@@ -285,7 +285,7 @@ SET-CHAT-FONT-FAMILY 可以把它单独指到 :CHAT 族。")
 
 在用户初始化文件里、造 frame 之前调用。返回装上的 face 数；FAMILY 为 NIL 或一个
 face 都找不到时聊天框跟着正文走。"
-  (setf *chat-font-family* family)
+  (eikonal.appearance:set-setting :chat-font-family family)
   (let ((count (install-chat-font)))
     (setf *chat-text-style*
           (if (and family (plusp count) (%chat-font-installed-p))

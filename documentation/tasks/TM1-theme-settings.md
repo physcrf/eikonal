@@ -239,6 +239,18 @@ TM1.2 地基（2026-12-07，已提交）：
 - **TM1.2 完成**：5 个值、主题热重载、幂等快照、with-appearance 恢复、describe
   来源均已落地。TM1.3 起接字体/字号。
 
+### TM1.3 三族（部分，2026-12-07，已提交）
+
+- 新文件 `appearance-fonts.lisp`（CJK-FONT 之前）注册 `:body-font-family` /
+  `:chat-font-family` / `:ui-font-family`，并提供 `ui-body-font-family` /
+  `ui-chat-font-family` / `ui-ui-font-family`。
+- `install-body-font` / `install-chat-font` / `install-ui-font` 与
+  `set-body-font-family` / `set-chat-font-family` 改读设置；主题 settings 的
+  hook 里重装 face（`refresh-font-appearance`）。
+- 验证：`check-appearance-ui` 21/0（字体族覆盖 + 主题启用/停用恢复）；
+  `make font-scopes` 19/0（既有验收）；`make test` 382/0；`make smoke` SMOKE-OK。
+- 未做：两个字号（正文/界面）与标题比例；`C-+` 仍按窗格改字号。
+
 ## 6. 约束与风险
 
 - **face 只有数据**：不做函数化，否则亮暗条件与对比度检查不可判定。

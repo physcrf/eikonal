@@ -31,6 +31,18 @@
 (check "with-appearance 覆盖底栏高"
        (eikonal.appearance:with-appearance '(:bottom-bar-height 61)
          (= 61 (eikonal.editor.base::ui-bottom-bar-height))))
+(check "字体族默认值"
+       (and (null (eikonal.editor.base::ui-body-font-family))
+            (null (eikonal.editor.base::ui-chat-font-family))
+            (stringp (eikonal.editor.base::ui-ui-font-family))))
+(check "with-appearance 覆盖正文字体族"
+       (eikonal.appearance:with-appearance '(:body-font-family "Probe Mono")
+         (string= "Probe Mono" (eikonal.editor.base::ui-body-font-family))))
+(check "with-appearance 覆盖聊天/界面字体族"
+       (eikonal.appearance:with-appearance
+           '(:chat-font-family "Probe Chat" :ui-font-family "Probe UI")
+         (and (string= "Probe Chat" (eikonal.editor.base::ui-chat-font-family))
+              (string= "Probe UI" (eikonal.editor.base::ui-ui-font-family)))))
 (check "五个试点设置都注册了"
        (every (lambda (name) (eikonal.appearance:find-setting name))
               '(:bottom-bar-height :ai-line-height :panel-separator-width
@@ -44,7 +56,8 @@
   (eikonal.theme:disable-theme theme-name)
   (eikonal.theme:custom-theme-set-settings
    theme-name '(:body-padding 77) '(:ai-line-height 88) '(:line-leading 1.9)
-              '(:bottom-bar-height 66))
+              '(:bottom-bar-height 66)
+              '(:body-font-family "Probe Mono"))
   (eikonal.theme:enable-theme theme-name)
   (check "启用主题后正文留白生效"
          (= 77 (eikonal.editor.base::ui-body-padding)))
@@ -54,10 +67,14 @@
          (= 1.9 (eikonal.editor.base::ui-line-leading)))
   (check "启用主题后底栏高生效"
          (= 66 (eikonal.editor.base::ui-bottom-bar-height)))
+  (check "启用主题后正文字体族生效"
+         (string= "Probe Mono" (eikonal.editor.base::ui-body-font-family)))
   (eikonal.theme:disable-theme theme-name)
   (check "停用主题后正文留白恢复"
          (= before (eikonal.editor.base::ui-body-padding)))
   (check "停用主题后行距恢复默认"
-         (= 0.32 (eikonal.editor.base::ui-line-leading))))
+         (= 0.32 (eikonal.editor.base::ui-line-leading)))
+  (check "停用主题后字体族恢复默认"
+         (null (eikonal.editor.base::ui-body-font-family))))
 
 (report-audit :label "外观设置试点")

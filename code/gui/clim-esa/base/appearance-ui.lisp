@@ -39,6 +39,15 @@
 (defun ui-line-leading ()
   (eikonal.appearance:app-value-resolved :line-leading nil :phase :layout))
 
-;; 主题文件的 :settings 通过 theme 包的 hook 进入 :theme 层。
+;; 主题文件的 :settings 通过 theme 包的 hook 进入 :theme 层；字体族变化要重装 face。
+(defun refresh-font-appearance ()
+  "按当前外观设置重装 face/profile；字体函数尚未加载时什么都不做。"
+  (when (fboundp 'install-body-font) (install-body-font))
+  (when (fboundp 'install-chat-font) (install-chat-font))
+  (when (fboundp 'install-ui-font) (install-ui-font))
+  (when (fboundp 'install-font-profiles) (install-font-profiles)))
+
 (setf eikonal.theme:*theme-setting-hook*
-      #'eikonal.appearance:set-theme-appearance)
+      (lambda (plist)
+        (eikonal.appearance:set-theme-appearance plist)
+        (refresh-font-appearance)))

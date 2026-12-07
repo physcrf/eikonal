@@ -33,7 +33,13 @@
 （界面仍是比例字体），但取不到文件时不要往表里塞 NIL。"
   (let ((faces '())
         (registered 0))
-    (loop for (key . query) in *ui-font-faces*
+    (loop for (key . query)
+            in (let ((family (ui-ui-font-family)))
+                 (if family
+                     (list (cons '(:ui :roman) family)
+                           (cons '(:ui :bold) (format nil "~a:weight=bold" family))
+                           (cons '(:ui :italic) (format nil "~a:style=Italic" family)))
+                     *ui-font-faces*))
           for path = (ignore-errors
                        (eikonal.clim.truetype:find-fontconfig-font query))
           when (and path (probe-file path))
