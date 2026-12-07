@@ -12,6 +12,10 @@
        (not (null (eikonal.harness.native.context-provider:context-provider-find
                    :buffer-file))))
 
+(check "buffer-name provider 已注册"
+       (not (null (eikonal.harness.native.context-provider:context-provider-find
+                   :buffer-name))))
+
 (check "diagnostics provider 已注册"
        (not (null (eikonal.harness.native.context-provider:context-provider-find
                    :diagnostics))))

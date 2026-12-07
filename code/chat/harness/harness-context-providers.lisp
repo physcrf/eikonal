@@ -97,3 +97,13 @@ agent.  Returns the disposer, or NIL when the tree has no system-prompt service.
                      (declare (ignore assemble-context))
                      (eikonal.harness.api:context-prompt
                       (eikonal.harness.api:context-sections ctx))))))))
+
+(eikonal.harness.api:define-context-provider :buffer-name
+  :priority 95
+  :max-tokens 32
+  :collect
+  (lambda (ctx)
+    (declare (ignore ctx))
+    (ignore-errors
+      (let ((buffer (eikonal.editor.base:current-buffer)))
+        (and buffer (eikonal.buffer:buffer-name buffer))))))
