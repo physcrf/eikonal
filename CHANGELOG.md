@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 context-get 例外清理（2026-12-07）**：3 处可选读改
+  `context-service :errorp nil`；agent-loop 2542 / agent 118 / launch-env 34 checks。
 - **RH1.4 红队探针（2026-12-07）**：`tools/red-team-sandbox.sh`；
   本机 SKIP（无 user namespace），argv 单测 91 checks 已钉。
 - **RH1.2 API 委托测试（2026-12-07）**：approve/checkpoint 走真实 session；

@@ -351,6 +351,15 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   改走 `on-event`/`register-tool`（10 处），剩余 native.\* 直接引用约 216 处；
   system 合并待做。
 
+### RH1.2 context-get 例外清理（2026-12-07，harness `77f3c5d`）
+
+- 3 处生产可选服务读取改为 `context-service :errorp nil`：
+  - agent-loop 的 configured identities
+  - native.agent 的 projections
+  - launch-environment 的 launcher snapshot（去掉 `handler-case`）
+- 验证：agent-loop 2542 / native.agent 118 / launch-environment 34 checks。
+- 仍剩其他 `context-get` 调用（不是 `:strict nil` 例外，属于必需读取）。
+
 ### RH1.2 首片：事件名只允许 symbol（2026-12-07，harness `73d0f25`）
 
 - `event-name` 改为 symbol-only；`event-key` 删掉字符串 `intern`；字符串事件名
