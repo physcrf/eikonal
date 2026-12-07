@@ -303,7 +303,22 @@
    #:note-pane-presentation-segments
    #:paint-block-fold-indicators
    #:presentation-accept-active-p
-   #:document-surface-default-paragraph-style)
+   #:document-surface-default-paragraph-style
+   #:%document-child-count-at
+   #:%document-first-leaf-position
+   #:%document-last-leaf-position
+   #:%document-next-sibling-position
+   #:%document-position-after-path
+   #:%document-position-before-top
+   #:%document-previous-sibling-position
+   #:%document-range-editable-p
+   #:%document-same-top-p
+   #:%document-surface-move-path-position
+   #:%document-text-end-before-break
+   #:%document-text-position-p
+   #:%document-text-start-after-break
+   #:document-caret-description
+   #:text-editing-table)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

@@ -1,5 +1,5 @@
 ;;; 树路径位置的光标移动（GB1）：块内左右邻居与块边界进出。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; 块边界的左右邻居：块不是原子，进块落在第一折，出块/往前落在最后一折。
 ;;;

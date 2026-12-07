@@ -205,6 +205,23 @@
                 #:note-pane-presentation-segments
                 #:paint-block-fold-indicators
                 #:presentation-accept-active-p)
+  (:import-from #:eikonal.editor.base
+                #:%document-child-count-at
+                #:%document-first-leaf-position
+                #:%document-last-leaf-position
+                #:%document-next-sibling-position
+                #:%document-position-after-path
+                #:%document-position-before-top
+                #:%document-previous-sibling-position
+                #:%document-range-editable-p
+                #:%document-same-top-p
+                #:%document-surface-move-path-position
+                #:%document-text-end-before-break
+                #:%document-text-position-p
+                #:%document-text-start-after-break
+                #:document-caret-description)
+  (:import-from #:eikonal.editor.base
+                #:text-editing-table)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -549,5 +566,29 @@
    #:layout-typeset-p
    #:layout-width
    #:typeset-metrics
+   #:%document-first-leaf-position
+   #:%document-last-leaf-position
+   #:%document-position-before-top
+   #:%document-child-count-at
+   #:%document-previous-sibling-position
+   #:%document-next-sibling-position
+   #:%document-same-top-p
+   #:%document-range-editable-p
+   #:%document-surface-move-path-position
+   #:%document-position-after-path
+   #:%document-text-position-p
+   #:%document-text-end-before-break
+   #:%document-text-start-after-break
+   #:document-surface-backspace-range
+   #:document-caret-description
+   #:document-surface-delete-range-after
+   #:document-surface-open-link-at-point
+   #:com-document-surface-open-link
+   #:document-surface-command-table-designator
+   #:%document-surface-command-table-designator-for-session
+   #:describe-caret
+   #:%document-editor-word-range
+   #:com-document-editor-kill-word
+   #:com-document-editor-erase-word
 )
 )

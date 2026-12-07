@@ -3,7 +3,7 @@
 ;;; 命令体在 DOCUMENT-EDITOR.LISP；这里只放「作用于焦点 session」的 M-d / M-BS 与
 ;;; 整张 TEXT-EDITING-TABLE 的绑定。拆出来是因为 DOCUMENT-EDITOR.LISP 已顶到文件
 ;;; 大小 ratchet；命令定义仍留在那边，避免循环依赖。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun %document-editor-word-range (pane session direction)
   "光标到下一个/上一个词边的范围（DIRECTION 是 :FORWARD / :BACKWARD）。

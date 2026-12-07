@@ -1,6 +1,6 @@
 ;;; 链接命令、命令表同步与只读导航/滚动命令。
 ;;; 命令表定义在 DOCUMENT-SURFACE.LISP（必须最先）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun document-surface-open-link-at-point (&optional (pane (eikonal.editor.surface:document-surface-current-pane)))
   "打开 PANE 光标处的链接/对象；没有 pane 或没有链接给 NIL。"
@@ -45,5 +45,5 @@
                      (base:view-state-caret
                       (base:session-view-state session)))))
     (if (and document caret)
-        (display-message "光标：~a" (document-caret-description document caret))
+        (display-message "光标：~a" (eikonal.editor.surface:document-caret-description document caret))
         (display-message "没有可描述的光标。"))))
