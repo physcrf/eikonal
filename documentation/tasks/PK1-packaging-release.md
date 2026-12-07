@@ -1,6 +1,7 @@
 # PK1 · 打包与发布演练：让 1.0.0 真的能装（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。来源：日终评审——1.0.0 已发布，
+> 状态：**in-progress**（2026-12-08：PK1.0 归档脚本修复完成——`make archive`
+> 六包全部可装且两次结果一致；PK1.1 演练、PK1.2 tag 未做）。来源：日终评审——1.0.0 已发布，
 > 但按文档跑 `make archive` 会在第一个包就失败；六个包没有 `v1.0.0` tag。
 > 相关：[../releases/1.0.0.md](../releases/1.0.0.md)、[../../dev/build-package-archive.sh](../../dev/build-package-archive.sh)、
 > [../../COMPATIBILITY.md](../../COMPATIBILITY.md)、[RF1-regression-fixes.md](RF1-regression-fixes.md)。
@@ -56,3 +57,26 @@
 ## 3. 依赖
 
 PK1.0 独立；PK1.1 依赖 RF1.4 的 `fresh-checkout --pin`；PK1.2 在 PK1.1 之后。
+
+## 4. 实施记录（2026-12-08）
+
+### PK1.0 归档脚本（完成）
+
+- `dev/build-package-archive.sh` 从每个包的 `Makefile` 读 `VERSION`（写死
+  `0.1.0` 会让第一个包就失败），读不到就报错；产物目录用真实版本
+  `dist/<name>-<version>/`；校验脚本路径改为
+  `dev/probes/check-package-archive.lisp`（原先少了 `probes/`）。
+- `check-package-archive.lisp` 的 bootstrap 载入路径修正（它在
+  `dev/probes/`，bootstrap 在 `dev/`）。
+- `eikonal.latex` / `eikonal.ebib` / `eikonal.pdf` 补 `dist` 目标（照
+  markdown/math/eikon 的模板；ebib 额外带 `page`、`ui`）。
+- 验收：`make archive` **退出 0**，`archive-contents.sexp` 六个包版本都是
+  `1.0.0`；`check-package-archive.lisp` 六包全部安装成功
+  （`PACKAGE-ARCHIVE-OK`）；连续跑两次 `dist/archive` 文件清单与 sha256 完全
+  相同（幂等）。
+
+### 未做
+
+- PK1.1：干净 checkout 上的完整发布演练（build → test → smoke → archive →
+  临时 Quicklisp 前缀装包），结果写进 `documentation/releases/`。
+- PK1.2：六个包 `v1.0.0` tag、`deps.sexp`/`COMPATIBILITY.md` 的发布组合。

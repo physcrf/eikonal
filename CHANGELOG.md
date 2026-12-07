@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **PK1.0（2026-12-08）**：`make archive` 修复——脚本读各包 `VERSION`、校验脚本
+  路径与 bootstrap 路径修正、latex/ebib/pdf 补 `dist` 目标；六包全部从归档安装
+  成功，连续两次产物 sha256 一致（幂等）。
 - **RH2.6 test-only 债务清零（2026-12-08）**：最后 5 个目录
   （command-feedback/persona/spill-local/spill-policy/storage-domain）并入各自
   owner；`docs/debt.sexp` 的 test-only 计数 **0**。剩 tree.lisp 改 .sexp、
