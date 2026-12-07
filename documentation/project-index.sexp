@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T19:32:29"
- :commit "4d534096"
+ :generated "2026-12-07T19:33:44"
+ :commit "31d43865"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -297,7 +297,7 @@
 (:PATH "code/gui/clim-esa/document-surface.lisp" :SYSTEM "eikonal.editor/surface" :LINES 352 :PURPOSE "2026-11-02 LF1：本文件保留 DOCUMENT-LAYOUT-BOX、surface pane 类、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-table-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 268 :PURPOSE "表格行的增删：P1 的 typed argument 用例。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-unit-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 106 :PURPOSE "DOCUMENT-UNIT-MOTION：句 / 段 / 整缓冲区单位的光标移动（document cursor）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-window.lisp" :SYSTEM "eikonal.editor/surface" :LINES 464 :PURPOSE "一个独立的、只读的 document 窗口：把 buffer（或 document）按节点画出来。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-window.lisp" :SYSTEM "eikonal.editor/surface" :LINES 468 :PURPOSE "一个独立的、只读的 document 窗口：把 buffer（或 document）按节点画出来。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-yank.lisp" :SYSTEM "eikonal.editor/editing" :LINES 181 :PURPOSE "DOCUMENT-YANK --- insert a kill-ring fragment into a document session." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/editor-edit-apply.lisp" :SYSTEM "eikonal.editor/files" :LINES 379 :PURPOSE "EDITOR-EDIT 的 apply 侧：把校验过的 op 落到缓冲区/tree，一个事务、失败整批回滚。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/editor-edit.lisp" :SYSTEM "eikonal.editor/files" :LINES 301 :PURPOSE "The document side of EDITOR-EDIT: revision CAS, snapshot ops, a single" :PACKAGES NIL :IMPORTS NIL)

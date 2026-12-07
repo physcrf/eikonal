@@ -59,8 +59,12 @@
           (let* ((metrics (or (document-window-pane-typeset-metrics pane)
                               (setf (document-window-pane-typeset-metrics pane)
                                     (eikonal.editor.base:make-clim-metrics pane))))
-                 (layout (eikonal.typesetting:typeset-document
-                          source metrics :width (or wrap-width 800))))
+                 (layout (let ((eikonal.editor.base::*document-surface-style-stream*
+                                 pane))
+                           (eikonal.typesetting:typeset-document
+                            source metrics :width (or wrap-width 800)
+                            :style-context
+                            #'eikonal.editor.base::document-surface-style-context))))
             (let ((scroll (document-window-pane-scroll pane))
                   (pane-height (or (with-noted-errors ()
                                      (round (eikonal.clim:bounding-rectangle-height

@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **document-window 共用样式上下文（2026-12-07，V5 部分）**：`typeset-document`
+  传入 `document-surface-style-context`，帮助/包列表标题/粗体/代码不再掉样式。
+  仍是第二条排版路径。`make test` 382/0、`make smoke` SMOKE-OK。
 - **选择框截图与行距，DO1.2/DO1 完成（2026-12-07）**：`:card` 行间加 10px 呼吸；
   新增 `question-choice` 视觉场景与基线，`make visual-belt` 0/19；
   `check-choice-card` 12/0、`make test` 382/0。DO1.1–1.5 全部完成。
