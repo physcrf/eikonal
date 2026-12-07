@@ -89,6 +89,47 @@
            (check "存回盘上"
                   (with-open-file (in *path* :external-format :utf-8)
                     (equal "hello!?" (read-line in))))))
+       ;; PS1.2: a second plain file while the main editor frame is current.
+       (let* ((second-path (merge-pathnames "second.txt" *dir*))
+              (save-as-path (merge-pathnames "second-saved.txt" *dir*)))
+         (with-open-file (out second-path :direction :output
+                                        :if-exists :supersede
+                                        :external-format :utf-8)
+           (write-string "second" out))
+         (let ((eikonal.clim:*application-frame* *frame*))
+           (eikonal.editor.api:open-path (namestring second-path))
+           (sleep 0.3))
+         (let* ((surface (eikonal.editor.api:frame-main-surface-pane *frame*))
+                (session (and surface
+                              (eikonal.editor.api:document-surface-session surface)))
+                (document (and session
+                               (eikonal.editor.api:session-document session))))
+           (check "打开第二个文本文件"
+                  (and document (equal "second" (document-text document))))
+           (check "文本缓冲区有 mode"
+                  (and document (eikonal.base:buffer-mode document)))
+           (when document
+             (eikonal.base:document-save document save-as-path)
+             (check "save-as 写进新文件"
+                    (with-open-file (in save-as-path :external-format :utf-8)
+                      (equal "second" (read-line in)))))
+           (when session
+             (eikonal.editor.api:session-edit
+              session :insert-text
+              :nodes (list (eikonal.document:make-text-run "Z")))
+             (eikonal.editor.api:session-undo session)
+             (check "编辑后撤销复原"
+                    (equal "second" (document-text document))))))
+       ;; PS1.2: load, enable and disable a shipped theme.
+       (eikonal.theme:load-theme "eikonal-light")
+       (check "随树主题 eikonal-light 能加载"
+              (not (null (eikonal.theme:find-theme "eikonal-light"))))
+       (eikonal.theme:enable-theme "eikonal-light")
+       (check "启用后 theme-enabled-p 为真"
+              (eikonal.theme:theme-enabled-p "eikonal-light"))
+       (eikonal.theme:disable-theme "eikonal-light")
+       (check "停用后 theme-enabled-p 为假"
+              (not (eikonal.theme:theme-enabled-p "eikonal-light")))
        ;; PS1.2: common GUI paths on top of the original five checks.
        (let ((eikonal.clim:*application-frame* *frame*))
          ;; --- .eikon page: open, edit, save -----------------------------------
