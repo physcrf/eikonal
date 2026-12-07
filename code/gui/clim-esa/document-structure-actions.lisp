@@ -1,4 +1,4 @@
-;;; 结构化文本命令：标题升降、列表缩进、块移动、代码语言、link-open。
+;;; 结构化文本命令：标题升降、列表缩进、块移动、代码语言、eikonal.editor.surface:link-open。
 ;;;
 ;;; 命令层只认 document 节点与块属性，不认格式；Markdown 的 codec 在写盘时按
 ;;; `:ATTRIBUTES-EDITED` / `:EDITED` 重建被改过的块（见 eikonal.markdown/tree.lisp）。

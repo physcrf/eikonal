@@ -128,7 +128,7 @@ REQUEST-CLIPBOARD-TEXT，所以审计只绑这个变量就能验「外部复制 
         (base::kill-ring-fragment-of text)
         (base:kill-ring-current))))
 
-(declaim (ftype (function (t) t) paste-text-at-caret))
+;; GP1.1: PASTE-TEXT-AT-CARET lives in eikonal.editor.surface (loads later).
 (define-delete-command com-paste-clipboard ()
   "把系统剪贴板里的纯文本插到当前光标处（C-M-y）。
 
@@ -139,7 +139,7 @@ Markdown 文档里 current-buffer 是 NIL，命令静默什么都不做（用户
     (cond
       ((or (null text) (zerop (length text)))
        (display-message "系统剪贴板里没有文本"))
-      ((paste-text-at-caret text)
+      ((%paste-text-at-caret text)
        (display-message "从系统剪贴板粘贴了 ~d 个字符" (length text)))
       (t
        (display-message "光标不在可编辑的正文里")))))

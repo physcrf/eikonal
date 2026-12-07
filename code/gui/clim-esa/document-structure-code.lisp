@@ -1,5 +1,5 @@
 ;;; 代码语言/link（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun code-block-with-language (block language)
   "克隆代码块 BLOCK，把语言设成 LANGUAGE（空串表示清除）。"

@@ -1,5 +1,5 @@
 ;;; 块移动（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun adjacent-top-level-block-index (document index direction)
   "INDEX 的块在 DIRECTION（:UP/:DOWN）方向上对应的顶层块下标；没有给 NIL。

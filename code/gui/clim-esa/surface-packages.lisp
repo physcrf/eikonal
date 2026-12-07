@@ -237,6 +237,22 @@
                 #:plist-without-key
                 #:presentation-argument-value
                 #:top-level-block-index)
+  (:import-from #:eikonal.editor.base
+                #:block-move-down
+                #:block-move-up
+                #:block-with-attributes
+                #:current-surface-window
+                #:heading-demote
+                #:heading-level
+                #:heading-promote
+                #:heading-with-level
+                #:insert-characters
+                #:list-indent
+                #:list-outdent
+                #:mark-block-attributes-edited
+                #:refresh-after-structure-edit
+                #:replace-top-level-block
+                #:structure-edit-target)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -650,5 +666,36 @@
    #:toggle-session-read-only
    #:com-toggle-read-only
    #:toggle-read-only
+   #:code-block-with-language
+   #:change-code-block-language
+   #:code-set-language
+   #:code-clear-language
+   #:link-target-of-node
+   #:link-open
+   #:com-structure-left
+   #:com-structure-right
+   #:com-structure-move-up
+   #:com-structure-move-down
+   #:change-heading-level
+   #:heading-promote
+   #:heading-demote
+   #:heading-set-level
+   #:+list-indent-step+
+   #:list-item-indent-value
+   #:list-item-with-indent
+   #:change-list-item-indent
+   #:list-indent
+   #:list-outdent
+   #:adjacent-top-level-block-index
+   #:move-block-in-document
+   #:move-top-level-block
+   #:block-move-up
+   #:block-move-down
+   #:%yank-annotate-buffer
+   #:%fragment-flat-offset
+   #:%fragment-text-only-p
+   #:%yank-annotate-tree
+   #:yank-fragment-into-session
+   #:paste-text-at-caret
 )
 )

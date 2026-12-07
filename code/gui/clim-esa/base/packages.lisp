@@ -332,7 +332,21 @@
    #:plist-set-key
    #:plist-without-key
    #:presentation-argument-value
-   #:top-level-block-index)
+   #:top-level-block-index
+   #:block-move-down
+   #:block-move-up
+   #:block-with-attributes
+   #:current-surface-window
+   #:heading-demote
+   #:heading-level
+   #:heading-promote
+   #:heading-with-level
+   #:list-indent
+   #:list-outdent
+   #:mark-block-attributes-edited
+   #:refresh-after-structure-edit
+   #:replace-top-level-block
+   #:structure-edit-target)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

@@ -19,7 +19,7 @@
       ((null fragment)
        (display-message "kill ring 是空的"))
       (t
-       (yank-fragment-into-session
+       (eikonal.editor.surface:yank-fragment-into-session
         session fragment :position (document-surface-caret pane))
        (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
        (eikonal.editor.surface:document-surface-refresh (eikonal.clim:pane-frame pane))

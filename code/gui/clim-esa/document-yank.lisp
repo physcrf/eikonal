@@ -1,7 +1,7 @@
 ;;; DOCUMENT-YANK --- insert a kill-ring fragment into a document session.
 ;;;
 ;;; Split out of DOCUMENT-EDITOR.LISP to keep it under the file-size ratchet.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun %yank-annotate-buffer (buffer fragment line column)
   "把 FRAGMENT 的注解按插入点（LINE / COLUMN）投影成 BUFFER 的 decoration。

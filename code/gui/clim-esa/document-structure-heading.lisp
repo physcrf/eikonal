@@ -1,5 +1,5 @@
 ;;; 标题/列表缩进（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun change-heading-level (block delta &optional absolute)
   "把 BLOCK 的级别改到 ABSOLUTE，或加上 DELTA；替换进文档并返回新块。"
