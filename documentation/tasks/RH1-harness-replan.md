@@ -387,7 +387,7 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   `:buffer-file`（路径，90）、`:diagnostics`（最近错误，80）、
   `:major-mode`（主模式名，75）、`:project-root`（项目根，70）、
   `:repl-history`（最近 10 条 REPL 历史，60）；无编辑器窗口时 buffer provider
-  返回 NIL；`check-context-providers` **9/0**。
+  返回 NIL；`check-context-providers` **10/0**。
 - prompt 接线（eikonal `7519bb03`）：`install-editor-context-section` 在 agent
   创建/续聊后注册 scoped `"editor-context"` system-prompt 段（order 450）；
   文本来自 `context-prompt`，随 agent scope 销毁。其余 provider/压缩评测待做。
