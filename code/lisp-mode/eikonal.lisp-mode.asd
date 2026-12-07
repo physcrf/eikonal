@@ -1,4 +1,5 @@
 (defsystem "eikonal.lisp-mode"
+  :version "1.0.0"
   :license "BSD"
   :description "Host Common Lisp major mode (core-shipped, not a package)"
   :depends-on ("eikonal.base" "eikonal.document" "eikonal.theme")

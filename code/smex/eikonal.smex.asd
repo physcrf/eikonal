@@ -9,6 +9,7 @@
 ;;;; 只依赖编辑器的下层：浮层文字走核心 rich-text 的 text-run / render-node，
 ;;;; chrome 用 CLIM，face 用 eikonal.theme；不反向依赖 eikonal.editor 伞系统。
 (defsystem "eikonal.smex"
+  :version "1.0.0"
   :license "BSD"
   :description "M-x enhanced selector: fuzzy matching, usage ranking, overlay"
   :depends-on (;; M-x 的注册表、editor-state-directory 与浮层宿主都在这里。

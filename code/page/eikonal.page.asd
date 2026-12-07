@@ -1,4 +1,5 @@
 (defsystem "eikonal.page"
+  :version "1.0.0"
   :license "BSD"
   :description "Page objects, header, whitelist and placeholders (PB1 phase C)"
   :depends-on ("eikonal.conditions" "eikonal.document")

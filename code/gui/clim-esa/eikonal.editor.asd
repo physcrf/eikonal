@@ -1,4 +1,5 @@
 (defsystem "eikonal.editor/surface"
+  :version "1.0.0"
   :license "BSD"
   ;; The core editor: no language extension is listed here.  Language support
   ;; enters through EIKONAL.PACKAGE.RUNTIME (see the repository root), which is why
@@ -91,6 +92,7 @@
 
 
 (defsystem "eikonal.editor/editing"
+  :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.editor/surface")
   :serial t
@@ -140,6 +142,7 @@
 
 
 (defsystem "eikonal.editor/windows"
+  :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.editor/editing")
   :serial t
@@ -168,6 +171,7 @@
 
 
 (defsystem "eikonal.editor/chat"
+  :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.editor/windows")
   :serial t
@@ -267,6 +271,7 @@
 
 
 (defsystem "eikonal.editor/files"
+  :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.editor/chat")
   :serial t
@@ -332,6 +337,7 @@
 
 
 (defsystem "eikonal.editor/help"
+  :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.editor/commands")
   :serial t
@@ -367,6 +373,7 @@
 
 
 (defsystem "eikonal.editor/runtime"
+  :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.editor/help"
                ;; EDITOR-SNAPSHOT writes the CLIM mirror as PNG; the encoder is
@@ -421,6 +428,7 @@
 
 
 (defsystem "eikonal.editor/packages"
+  :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.editor/runtime")
   :serial t
@@ -439,6 +447,7 @@
 
 
 (defsystem "eikonal.editor/finish"
+  :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.editor/packages")
   :serial t
@@ -458,6 +467,7 @@
                ))
 
 (defsystem "eikonal.editor"
+  :version "1.0.0"
   :license "BSD"
   :description "Editor umbrella: loads the feature systems in their original order."
   :depends-on ("eikonal.editor/surface"

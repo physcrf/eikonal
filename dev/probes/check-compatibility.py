@@ -53,6 +53,17 @@ def baseline_commits():
     return found
 
 
+def deps_field(field, checkout=None):
+    args = [sys.executable, str(ROOT / "dev/tools/deps.py"), field]
+    if checkout:
+        args.append(checkout)
+    return run(args, ROOT)
+
+
+def pinned_commit(name):
+    return deps_field("commit", name) or None
+
+
 def asdf_version(name):
     path = ASD[name]
     if path.exists():
@@ -88,6 +99,7 @@ def main() -> int:
 
     baselines = baseline_commits()
     dist = quicklisp_dist()
+    deps_dist = deps_field("quicklisp-dist")
     rows = []
     for name, path in CHECKOUTS.items():
         head = git(path, "rev-parse", "HEAD") or "missing"
@@ -98,8 +110,13 @@ def main() -> int:
         if head != "missing" and base != "?":
             count = git(path, "rev-list", "--count", f"{base}..{head}")
             delta = f"+{count}" if count.isdigit() else "unknown"
+        pin = pinned_commit(name)
+        pin_status = "PIN-OK" if pin and head.startswith(pin) else (
+            "PIN-MISSING" if not pin else "PIN-MISMATCH")
         rows.append({
             "checkout": name,
+            "pin": pin or "-",
+            "pin_status": pin_status,
             "head": head,
             "describe": tag,
             "dirty": dirty,
@@ -110,19 +127,22 @@ def main() -> int:
     report = {
         "date": datetime.date.today().isoformat(),
         "quicklisp_dist": dist,
+        "deps_dist": deps_dist,
         "checkouts": rows,
     }
-    print(f"@@@ compatible: 日期 {report['date']}  quicklisp dist {dist}")
+    print(f"@@@ compatible: 日期 {report['date']}  quicklisp dist {dist}"
+          f"  deps dist {deps_dist}")
     for row in rows:
         print(f"@@@ {row['checkout']}: head={row['head']} "
               f"describe={row['describe']} dirty={row['dirty']} "
               f"asdf={row['asdf_version']} baseline={row['baseline']} "
-              f"delta={row['delta']}")
+              f"delta={row['delta']} pin={row['pin']} {row['pin_status']}")
     print("@@@ 只报告，不判定；COMPATIBILITY.md 的基线组合需要人工核对。")
     if args.write:
         out = ROOT / "dev/compat.sexp"
         lines = [f'(:date "{report["date"]}"',
                  f' :quicklisp-dist "{report["quicklisp_dist"]}"',
+                 f' :deps-dist "{report["deps_dist"]}"',
                  ' :checkouts (']
         for row in report["checkouts"]:
             lines.append(

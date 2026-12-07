@@ -1,4 +1,5 @@
 (defsystem "eikonal.presentation"
+  :version "1.0.0"
   :license "BSD"
   :description "Node -> presentation projection: handles, kinds, and the CLIM-free type map."
   ;; The projection is a document concern: it names nodes and paths, never a

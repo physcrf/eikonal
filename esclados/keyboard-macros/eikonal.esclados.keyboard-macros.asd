@@ -1,6 +1,7 @@
 (cl:in-package #:asdf-user)
 
 (defsystem "eikonal.esclados.keyboard-macros"
+  :version "1.0.0"
   :depends-on ("eikonal.clim"
                "eikonal.esclados.utilities"
                "eikonal.esclados.command-table-manipulation"

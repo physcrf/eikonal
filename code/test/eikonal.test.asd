@@ -10,6 +10,7 @@
 ;;;; （CLIM 的同名 TYPESET-NODE 方法会覆盖测试里的 stub），所以纯层先跑、editor
 ;;;; 后加载。`eikonal.editor` 自己的 test-op 只指向 eikonal.checks。
 (defsystem "eikonal.test"
+  :version "1.0.0"
   :license "BSD"
   :description "Run the eikonal pure-layer suites and core checks (in-process)"
   :depends-on ("eikonal.document/tests"

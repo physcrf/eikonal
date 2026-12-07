@@ -1,4 +1,5 @@
 (defsystem "eikonal.mode"
+  :version "1.0.0"
   :license "BSD"
   :description "Hooks, definition sources and mode protocol (PB1 phase C)"
   :depends-on ("eikonal.text.editing" "eikonal.document" "eikonal.buffer")

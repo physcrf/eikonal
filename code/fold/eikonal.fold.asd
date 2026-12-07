@@ -1,4 +1,5 @@
 (defsystem "eikonal.fold"
+  :version "1.0.0"
   :license "BSD"
   ;; 语言中立的折叠机制：只有展开状态与相邻项分组，不认识消息、工具、document，
   ;; 也不认识 CLIM。它是**核心 ASDF 系统**（没有 eikonal-package.sexp），随

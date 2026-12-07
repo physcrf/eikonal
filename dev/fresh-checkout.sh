@@ -40,9 +40,19 @@ ql_home=${EIKONAL_QUICKLISP_HOME:-$HOME/.quicklisp}
 [ -f "$ql_home/setup.lisp" ] || fail "缺 Quicklisp：$ql_home/setup.lisp（或设 EIKONAL_QUICKLISP_HOME）"
 say "Quicklisp: $ql_home"
 
+deps_pin() { python3 "$here/dev/tools/deps.py" commit "$1" 2>/dev/null || true; }
+
 siblings=$(dirname "$here")
 [ -d "$siblings/eikonal.clim" ] || fail "缺同级 eikonal.clim（在 $siblings）"
-say "eikonal.clim: $siblings/eikonal.clim"
+say "eikonal.clim: $siblings/eikonal.clim（pin $(deps_pin eikonal.clim)）"
+eikonal_pin=$(deps_pin eikonal)
+if [ -n "$eikonal_pin" ]; then
+    source_head=$(git -C "$here" rev-parse HEAD 2>/dev/null || true)
+    case "$source_head" in
+        "$eikonal_pin"*) say "eikonal: HEAD=$source_head（与 deps pin 一致）" ;;
+        *) say "eikonal: HEAD=${source_head:-?} 与 deps pin=${eikonal_pin} 不一致（按工作树复制）" ;;
+    esac
+fi
 if [ -d "$siblings/eikonal.harness" ]; then
     say "eikonal.harness: $siblings/eikonal.harness"
 else
@@ -79,9 +89,26 @@ mkdir -p "$root/local-projects/eikonal"
       . ) | ( cd "$root/local-projects/eikonal" && tar -xf - )
 say "已复制 checkout（无 _eikonal-fasl / .git）"
 
-ln -s "$siblings/eikonal.clim" "$root/local-projects/eikonal.clim"
+clone_pinned() {
+    src=$1; dst=$2; pin=$3
+    if [ -n "$pin" ] && git -C "$src" rev-parse --git-dir >/dev/null 2>&1; then
+        git clone -q "$src" "$dst" || fail "clone $src 失败"
+        if git -C "$dst" checkout -q "$pin" 2>/dev/null; then
+            say "$(basename "$dst"): $pin（clone 自 $src）"
+        else
+            fail "$src 里没有 pin $pin"
+        fi
+    else
+        ln -s "$src" "$dst"
+        say "$(basename "$dst"): 符号链接 $src（无 pin）"
+    fi
+}
+
+clone_pinned "$siblings/eikonal.clim" "$root/local-projects/eikonal.clim" \
+    "$(deps_pin eikonal.clim)"
 if [ -d "$siblings/eikonal.harness" ]; then
-    ln -s "$siblings/eikonal.harness" "$root/local-projects/eikonal.harness"
+    clone_pinned "$siblings/eikonal.harness" "$root/local-projects/eikonal.harness" \
+        "$(deps_pin eikonal.harness)"
 fi
 
 # --- 从零构建 -----------------------------------------------------------
@@ -112,4 +139,4 @@ grep -q 'BUILD-OK' "$log" || fail "run.sh 退出 0 但日志没有 BUILD-OK（$l
 say "BUILD-OK，从零构建 ${elapsed}s"
 [ -d "$root/local-projects/eikonal/_eikonal-fasl" ] || fail "构建成功但没有 _eikonal-fasl"
 say "fasl 目录: $root/local-projects/eikonal/_eikonal-fasl"
-[ "$keep" = yes ] && say "--keep：保留 $root"
+if [ "$keep" = yes ]; then say "--keep：保留 $root"; fi

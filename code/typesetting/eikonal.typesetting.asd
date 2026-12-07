@@ -23,6 +23,7 @@
                (:file "paint")))
 
 (defsystem "eikonal.typesetting/tests"
+  :version "1.0.0"
   :description "typesetting 内核：固定度量、几何快照、增量等价"
   :depends-on ("eikonal.typesetting" "fiveam")
   :components ((:module "test"

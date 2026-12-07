@@ -1,4 +1,5 @@
 (defsystem "eikonal.api"
+  :version "1.0.0"
   :license "BSD"
   :description "Stable package API for eikonal (protocol + entry points, PB1)"
   :depends-on ("eikonal.base"

@@ -8,6 +8,7 @@
 ;;;; 检查文件本身仍是脚本：`sbcl --non-interactive --load dev/checks/check-*.lisp`
 ;;;; 可以单独跑，由 `cl-user::*check-runner-active*` 让它们不要自己 QUIT。
 (defsystem "eikonal.checks"
+  :version "1.0.0"
   :license "BSD"
   :description "Run the four core eikonal data-integrity checks in-process"
   :depends-on ("eikonal.base"

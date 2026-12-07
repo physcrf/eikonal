@@ -1,4 +1,5 @@
 (defsystem "eikonal.editor.api"
+  :version "1.0.0"
   :license "BSD"
   :description "PB1 editor/chat API package (old eikonal.api surface)"
   :depends-on ("eikonal.typesetting"

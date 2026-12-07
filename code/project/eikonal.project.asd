@@ -24,6 +24,7 @@
                (:file "query")))
 
 (defsystem "eikonal.project/tests"
+  :version "0.1.0"
   :license "BSD"
   :description "eikonal.project 纯层断言：路径/层/解析/截断（不加载 editor）"
   :depends-on ("eikonal.project" "fiveam")

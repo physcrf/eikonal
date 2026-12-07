@@ -5,6 +5,13 @@
 
 ## 未发布
 
+- **三仓 pin、ASDF 版本与可复现冷构建（2026-12-07，V3 部分）**：新增
+  `dev/deps.sexp`（三仓 commit/版本、SBCL/SDL2、quicklisp dist）与
+  `dev/tools/deps.py`；`check-compatibility.py` 读同一份 deps，逐仓打印
+  `PIN-OK`/`PIN-MISMATCH`。`fresh-checkout.sh` 按 pin clone 两个同级仓，修复成功
+  也 exit 1 的问题；实测冷构建 33s、退出 0。40 个 `.asd`/48 个 system 补
+  `:version`（包 1.0.0，project 0.1.0）；`COMPATIBILITY.md` 收成一张当前表。
+  未做：annotated tag v1.0.0 与 release note（等发布点）。
 - **definitions 写回与引用识别（2026-12-07，PF1.4 完成）**：页面把读到的
   definitions/pagedata 存在 `document-definitions` / `document-pagedata`，
   `eikon-document` 同步保存。写端先写 `(definitions (NAME FORM)…)`（嵌入图片字节

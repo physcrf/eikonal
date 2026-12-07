@@ -4,6 +4,7 @@
 ;;;; text-style 与 rich-text 对象的绘制。依赖 editor.base（行内对象/渲染泛型/
 ;;;; 命令表）、base（decoration/document 辅助）和 clim（绘制）。
 (defsystem "eikonal.rich-text"
+  :version "1.0.0"
   :license "BSD"
   :description "Rich text objects and the single content-style pipeline"
   :depends-on ("eikonal.editor.base"

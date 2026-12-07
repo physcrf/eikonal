@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2–V5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V3 的 pin/版本/fresh-checkout 部分落地（tag 待作者），V2/V4/V5 仍为 design）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -303,6 +303,26 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
 [no-gates.md](../no-gates.md) §5 判断。
 
 ## 7. 结果
+
+### V3 1.0.0 与三仓 pin（部分，2026-12-07，已提交）
+
+- `dev/deps.sexp`：三仓 commit + ASDF 版本 + SBCL/SDL2/quicklisp dist。
+  `dev/tools/deps.py` 读它（`commit|version <checkout>`、`sbcl`、`list`、`sexp`）。
+- `dev/probes/check-compatibility.py`：读同一份 deps，每仓打印 `PIN-OK` /
+  `PIN-MISMATCH`（前缀比较），仍只报告不判定；`--write` 的报告也带 pin 状态。
+- `dev/fresh-checkout.sh`：按 deps pin **clone** `eikonal.clim` /
+  `eikonal.harness`（不再用同级符号链接），打印源 checkout 与 pin 是否一致；
+  修掉最后一行 `[ "$keep" = yes ] && …` 导致成功也 exit 1 的问题。
+- 40 个 `.asd` / 48 个 system 全部补 `:version`（核心与包 `1.0.0`，
+  `eikonal.project` `0.1.0`）。
+- `COMPATIBILITY.md` 收成一张当前表（pin 指向 deps），历史组合指向 archive。
+- 跑过：`dev/fresh-checkout.sh` 冷构建 **33s，退出 0**，日志显示
+  `eikonal.clim: 3d078ee` / `eikonal.harness: 60b56e1`；
+  `check-compatibility.py` 三仓 `PIN-OK`；`make systems` 34 系统；
+  `make test` 382/0；BUILD-OK。
+- 未做：annotated tag `v1.0.0`、`documentation/releases/1.0.0.md`、`make manifest`
+  重生成（等 V2 有结论、作者决定发布点后再切）；tag 前 pin 里的 eikonal commit
+  仍是本批之前的 `f5a306d8`（self-referential，发布时更新）。
 
 ### V0 视觉证据能失败（2026-12-07，已提交）
 

@@ -1,6 +1,7 @@
 (cl:in-package #:asdf-user)
 
 (defsystem "eikonal.esclados.standard-key-bindings"
+  :version "1.0.0"
   :depends-on ("eikonal.clim"
                "eikonal.esclados.command-table-manipulation"
                "eikonal.esclados.frame"

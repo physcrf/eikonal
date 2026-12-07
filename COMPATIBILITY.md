@@ -1,32 +1,10 @@
 # 兼容版本与按需探针
 
-> 2026-11-30 复核（2026-12-03 术语调整：门禁 → 按需探针）。三份 checkout 通过
-> ASDF 源码树互相发现，没有自动版本约束；这张表是人工核对过的组合。换任一
-> checkout 后按需重跑探针；本仓不设门禁，见
-> [documentation/no-gates.md](documentation/no-gates.md)。
-> 2026-12-07 复核：当前工作树 eikonal `1c52945a`（较 0.8.0 基线 `d08e1ec4`
-> +828 commits）、eikonal.clim `bba62db`（较 `93766bc` +5）、eikonal.harness
-> `60b56e1`（较 `03aeec6` +409）；quicklisp dist 2026-01-01。只报告，不判定；
-> 下表仍是 0.8.0 的人工核对组合，不把当前 HEAD 当已验证组合。换 checkout 后先跑
-> `python3 dev/probes/check-compatibility.py`，再决定是否重跑探针。
-> `make smoke` 在 2026-12-07 的 1x offscreen 上 5/5；HiDPI 未验证。
-> 当前发布基线是 **0.8.0**（tag `v0.8.0`，发布时核心与九个包同版本，运行时 API **15**，
-> 0.8.0 时 `eikonal.api` 分层表 v17；HEAD 已是 v32，见 `code/api/surface.lisp`）。
-> 2026-11-27 起 HEAD 的核心与七个同级包 ASDF/清单 `:version` 统一为 **1.0.0**（未发布；
-> `eikonal.link`、`eikonal.smex` 已并入 core）。上一发布是 0.4.1（tag `v0.4.1`，运行时 API 15）。0.8.0 发布时的验证是本 checkout 的
-> `--full` **151/151**（2026-11-23 09:04:59–09:10:42，343s，0 失败 1 重跑；这是
-> 收缩前旧 151 项门禁的记录），
-> 七个包各自 `make test`，跨仓 `make packages` 另跑。0.8.0 发布时的组合是
-> `eikonal` `d08e1ec4` + `eikonal.clim` `58e5433`（2026-11-23 验证）；上表 clim 的
-> `93766bc` 是 2026-12-03 之后的核对基线。CL1 之后 `eikonal.clim` 改用树内
-> `eikonal.clim.line-buffer`，不再需要同级 `../cluffer` checkout。
-> 2026-11-13：`eikonal.clim` 修 core 恢复后的 foreign 指针（`58e5433`，core + 开窗
-> 不再 `MEMORY-FAULT`）；eikonal 侧无 API 变化，运行时 API 仍是 15。
-> 运行时 API 仍是 15。跨仓 API 边界检查已于 2026-11-23 退役。
->
-> 2026-11-02：按 [architecture.md §1.4](documentation/architecture.md) 的开发模型，
-> `eikonal.clim` 与 SDL2 绑定按 vendored 依赖处理：**不追上游合并**；下表里的
-> commit 就是锁定基线，bug 本地修。
+> 2026-12-07 复核（V3）：三份 checkout 的 commit 是
+> [dev/deps.sexp](dev/deps.sexp) 里的 pin；`python3 dev/probes/check-compatibility.py`
+> 读同一份文件并打印 `PIN-OK` / `PIN-MISMATCH`。本仓不设门禁，探针只报告。
+> 历史上的人工核对组合（0.8.0 及更早）见
+> [documentation/archive/README.md](documentation/archive/README.md)。
 
 ## 实现与平台
 
@@ -38,32 +16,28 @@
 
 ## 三份 checkout
 
-| 目录 | 系统前缀 | 角色 | 人工核对基线 | 当前 checkout |
-| --- | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `d08e1ec4`（0.8.0 内容，验证于 2026-11-23） | `1c52945a` |
-| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `93766bc`（2026-12-03 核对；冒烟 5/5，见 [clim-fork.md](documentation/clim-fork.md)） | `bba62db` |
-| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `03aeec6`（2026-10-31 核对） | `60b56e1` |
+| 目录 | 系统前缀 | 角色 | pin（dev/deps.sexp） |
+| --- | --- | --- | --- |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `f5a306d8` |
+| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `3d078ee` |
+| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `60b56e1` |
 
-手动核对（只报告，不判定）：`python3 dev/probes/check-compatibility.py`。
+工具链也记在同一份文件：SBCL `2.6.0.debian`、SDL2 `2.32.10`、quicklisp dist
+`2026-01-01`。换 checkout 后先跑
+`python3 dev/probes/check-compatibility.py`；它只报告，不判定。
 
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，
 `EIKONAL_CHAT=0` 时可以缺席。SDL2 绑定在 `eikonal.clim/sdl2/`，没有独立的 `sdl2/`
-checkout。
+checkout。`dev/fresh-checkout.sh` 默认按 `dev/deps.sexp` 的 pin clone 两个同级仓，
+冷构建成功退出 0。
 
 六个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
 `../eikonal.eikon/`、`../eikonal.pdf/`、
 `../eikonal.ebib/`、`../eikonal.latex/`（`eikonal.link`、`eikonal.smex` 已并入 core，
 `eikonal.image` 自 MG1 起并入 `eikonal.eikon`）。
-核心探针不加载它们；包探针用 `make packages` 逐个跑六个包的 `make test`（2026-12-01 起统一：pdf/ebib/latex
-也有 Makefile；ebib 的 core 仍是 headless 的 ASDF test-op，page/ui 检查走 `make test-ui`），
-再接跨仓审计。0.4.x 的运行时 API 15（0.2.1 处是 11，0.2.0 处是 9）；**六个包的清单统一要求 13**（v12 之前
-math/image/link/markdown/pdf 是 11，smex/eikon 5，latex/ebib 3）。v12 加的是
-窗口/缓冲区原语与 `make-editor-frame` / `extended-command-history`；v13 把包侧剩下的
-单冒号引用收进契约面（模式/钩子/surface/typeset 协议）。跨仓
-`check-package-api-boundary` 已于 2026-11-23 退役；测试里仍有 7 处
-`eikonal.*.base::` 作为已知债保留，`make packages` 不再挡它们。markdown 等包
-直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界；asd 不再依赖
-`eikonal.base`。
+核心探针不加载它们；包探针用 `make packages` 逐个跑六个包的 `make test`，再接
+跨仓审计。核心与包的 `.asd` 统一 `:version "1.0.0"`；`eikonal.project` 保留
+`0.1.0`。
 
 ## 按需探针（不是门禁）
 

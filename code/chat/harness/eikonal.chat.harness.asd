@@ -1,4 +1,5 @@
 (defsystem "eikonal.chat.harness"
+  :version "1.0.0"
   :license "BSD"
   ;; 把 eikonal.harness 接成聊天后端：回合那一套走 `eikonal.harness.boot.turn`，装哪棵树可选
   ;; minimal / standard 两档（见 HARNESS.LISP 文件头）。它**不在默认构建里**：装 harness 那棵树

@@ -12,6 +12,7 @@
 ;;;; sessions or views.
 
 (defsystem "eikonal.document"
+  :version "1.0.0"
   :description "Node, position, annotation and fragment protocol for eikonal documents"
   :license "BSD"
   ;; D7：模型层错误都挂在 EIKONAL.ERROR 下；document 是纯协议，但条件根是
@@ -49,6 +50,7 @@
                (:file "invariants")))
 
 (defsystem "eikonal.document/tests"
+  :version "1.0.0"
   :description "document 纯协议：位置/事务/撤销/fragment（Q2-B2 快速套件）"
   :license "BSD"
   :depends-on ("eikonal.document" "fiveam")

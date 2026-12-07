@@ -1,4 +1,5 @@
 (defsystem "eikonal.base"
+  :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.conditions"
                "eikonal.text.editing"
