@@ -451,6 +451,21 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
 结论：layout 应与 `document-surface` 类及其 accessor 一起迁（或先把类拆出独立
 文件），单文件迁入不划算；本轮保持 181 文件、test/smoke 绿。
 
+### layout 迁移前置：导入审计工具（2026-12-08）
+
+新增 `dev/tools/surface-import-audit.lisp`：加载 `eikonal.editor.api` 后把目标
+文件按 `eikonal.editor.surface` 包读一遍，列出该包**没有绑定**但别的包有
+函数/变量定义的符号，并按来源包分组——这就是迁移前需要的 `:import-from` 清单。
+
+生成 `documentation/gp1-import-audit.txt`（layout / document-surface /
+command-table / editor-commands / editor-kill 五份），例如 layout 52 个候选、
+command-table 21 个、editor-commands 60 个。注意清单包含**该文件自己定义的
+符号**（因为现在还在 base），实际导入时要减去自身 `defs`。
+
+下一步：用「审计清单 − 自身定义」生成导入，再把 layout 与其依赖的
+`typeset-hooks`/`global-command-table` 运行期引用一并处理（方法移入 surface、
+无效化调用改用 find-symbol 运行期解析）。
+
 ### 未做
 
 - GP1.1 其余批次（surface 其余文件、chat 包与剩余 platform 文件）；
