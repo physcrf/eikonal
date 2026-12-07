@@ -185,9 +185,18 @@
   返回上一个回合的 reason。测试在 boot.turn/tests。
 - 测试：`native/tools/tests/recovery-policy.lisp`（策略判定、transient code、
   wrapper 调 restart、fail-fast 不接管）；全量 `./run-tests.sh` **118/118**。
-- **未做**：3 条端到端场景（真实 agent/tree）、`DSH_DEBUG=debugger` 与 dev image
-  的 `:interactive` 默认、审批 `:unavailable` 的用户转问；RF1.7 ①（排队回合预算）
-  与 ②（`max-steps 0` 留 inbox）仍待决策/修复。
+- **默认策略（2026-12-08）**：`boot/standard-driver` 新增
+  `DEFAULT-RECOVERY-POLICY` —— `DSH_DEBUG` 打开（dev/debug）→ `:interactive`
+  （restart 进 debugger），生产 → `:fail-fast`（与不装策略一致）；eikonal 的
+  `harness-live-stream` 两处 `run-turn` 调用都传
+  `(eikonal.harness.boot.standard-driver:default-recovery-policy)`。
+- **RF1.7 ② 收敛为契约**：`run-turn` 的 `:max-steps` / `:max-wall-ms` /
+  `:max-tokens` / `:max-cost` 必须是正数（NIL 表示不设限）；`max-steps 0` 在碰
+  agent 之前就报参数错误，不再产生「0 步回合把 prompt 留在 inbox、下一次回合去
+  回答旧 prompt」的边界。测试在 boot.turn/tests。
+- **未做**：3 条端到端场景（真实 agent/tree）、审批 `:unavailable` 的用户转问；
+  RF1.7 ①（排队回合预算随动态绑定丢）仍待设计——预算要跟着**消息**走，需要
+  agent-loop 的回合入口读消息上的预算，属于下一片。
 
 **验收**：
 

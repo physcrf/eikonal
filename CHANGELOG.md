@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.1 默认策略与预算契约（2026-12-08）**：`standard-driver` 新增
+  `default-recovery-policy`（DSH_DEBUG 打开 → `:interactive`，生产 → `:fail-fast`），
+  eikonal chat 的两处 `run-turn` 都传它；`run-turn` 的预算改为必须为正数
+  （`max-steps 0` 在碰 agent 前报错），RF1.7 ② 的「0 步回合留 prompt」边界不再
+  存在。端到端三场景与 RF1.7 ①（排队回合预算）仍待做。
 - **RH2.1 恢复策略第一片（2026-12-08）**：harness 新增
   `recovery-policy`（`fail-fast` / `retry-transient` / `interactive`）与
   `with-turn-recovery`（handler-bind 保住 tool restart）；`run-turn` 接受

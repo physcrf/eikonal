@@ -42,7 +42,10 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                      (run-turn-streaming agent session prompt since on-message)))
                   (call-with-approval-retry
                    (lambda ()
-                     (values (eikonal.harness.api:run-turn agent prompt)
+                     (values (eikonal.harness.api:run-turn
+                       agent prompt
+                       :recovery-policy
+                       (eikonal.harness.boot.standard-driver:default-recovery-policy))
                              nil nil))))
             (error (condition)
               ;; 回合线程里抛错时也要收口两件事：已经产生的事件里的用量（下一次启动/
@@ -295,7 +298,10 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
                    ;; FLUSH 的线程白名单：回落路径由这个线程做投影。
                    poller-thread poller))
            (unwind-protect
-                (setf result (eikonal.harness.api:run-turn agent prompt))
+                (setf result (eikonal.harness.api:run-turn
+                       agent prompt
+                       :recovery-policy
+                       (eikonal.harness.boot.standard-driver:default-recovery-policy)))
              (when watch (ignore-errors (funcall watch)))
              (setf done t)
              (when poller (bt:join-thread poller))
