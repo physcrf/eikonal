@@ -1,6 +1,6 @@
 # V · 三方评审落地：证据、错误与发布（design）
 
-> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a 已落地、V2c 两处 bug 信号已落地（缓存键失配待定），V3 pin/版本/fresh-checkout 部分落地（tag 待作者），V4/V5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；V0/V1 已落地，V2a 已落地、V2c 两处 bug 信号已落地（缓存键失配待定），V3 全部落地（tag `v1.0.0`、release note、manifest），V4/V5 仍为 design）。
 > 来源：2026-12-07 对 eikonal 的一次三方联合评审（GUI 大师 + Lisp 大师 + 代码工程师），
 > 评审时 HEAD `daa4279e`；评审输入与实测见 §2。评审是输入，不是验收。
 > 本线**不建门禁、不接 CI、不装 pre-commit、不设覆盖率/检查条数目标**；所有检查都是
@@ -328,7 +328,7 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
   留到 V2b 边界试点后一起定。
 - 验证：`check-error-inbox` 过（含新增断言）；`make test` 382/0；BUILD-OK。
 
-### V3 1.0.0 与三仓 pin（部分，2026-12-07，已提交）
+### V3 1.0.0 与三仓 pin（2026-12-07，已提交，tag `v1.0.0`）
 
 - `dev/deps.sexp`：三仓 commit + ASDF 版本 + SBCL/SDL2/quicklisp dist。
   `dev/tools/deps.py` 读它（`commit|version <checkout>`、`sbcl`、`list`、`sexp`）。
@@ -342,8 +342,7 @@ V0–V3 的“完成”不等于 1.0.0 可发布；发布仍由作者按
 - `COMPATIBILITY.md` 收成一张当前表（pin 指向 deps），历史组合指向 archive。
 - 跑过：`dev/fresh-checkout.sh` 冷构建 **33s，退出 0**，日志显示
   `eikonal.clim: 3d078ee` / `eikonal.harness: 60b56e1`；
-  `check-compatibility.py` 的 clim/harness 是 `PIN-OK`，eikonal 的 pin 是本批
-  之前的 `f5a306d8`（提交本批后 +1，发布 tag 时把 pin 指到 tag 即可清零）；
+  `check-compatibility.py` 三仓 `PIN-OK`（eikonal 的 pin 是 ref `v1.0.0`）；
   `make systems` 34 系统；`make test` 382/0；BUILD-OK。
 - 发布：annotated tag `v1.0.0`（tag message 记三仓 commit/ql dist/SBCL/SDL2）；
   `documentation/releases/1.0.0.md` 记录 0.8.0 之后的四条线、验证结果与已知缺口；
