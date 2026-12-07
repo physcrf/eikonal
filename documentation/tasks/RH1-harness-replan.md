@@ -346,7 +346,7 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 
 - 新系统 `eikonal.harness.api`：`open-session` / `run-turn` / `register-tool` /
   `on-event` / `approve` / `checkpoint` / `define-context-provider` 七个入口，
-  当前委托给各自 owner；API 测试 **19 checks**。GUI 迁移首片（eikonal
+  当前委托给各自 owner；API 测试 **20 checks**。GUI 迁移首片（eikonal
   `8b5475f1`）：`code/chat/harness` 的 `context-on`/`tool-runtime-register`
   改走 `on-event`/`register-tool`（10 处），剩余 native.\* 直接引用约 216 处；
   system 合并待做。

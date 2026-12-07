@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 approval 拒绝测试（2026-12-07）**：API approve 对未知 policy
+  signal；API 测试 20 checks。
 - **RH1.0 usage 根更新（2026-12-07）**：embedding API 作为 GUI 根；
   184 系统：gui+cli 38 / gui 10 / cli 69 / none 67。
 - **RH1.3 prompt 段接线（2026-12-07）**：editor context providers 作为 scoped
