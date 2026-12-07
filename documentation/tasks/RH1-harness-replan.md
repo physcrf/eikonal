@@ -278,7 +278,7 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - `eikonal.harness/README.md`、`docs/README.md` 加规划入口。
 - tag `port-freeze-2026-12`（harness 提交 `8feb5dd`）。
 - `usage.tsv`（同日）：`tools/usage-report.py` 从 ASDF 闭包生成 **184** 个源系统
-  （gui+cli 49 / gui 11 / cli 39 / none 13；合并 commands 后 **113**），`--check` 防过期。
+  （gui+cli 56 / gui 9 / cli 30 / none 1；合并 tool bundle 后 **98**），`--check` 防过期。
 - 评测骨架已落地（`eval/README.md` 10 条任务 + `eval/tasks.sexp`）；runner/基线数字
   属于评测执行，不是 RH1.0 的冻结交付。
 - **RH1.0 完成**：重规划文档、usage.tsv、eval 骨架、README 平台/非目标/验证入口、
@@ -423,6 +423,9 @@ abort/image quit 由既有 cancel 套件覆盖。**OOM 与子 agent 挂死没有
 - 第二十七例（harness `4228b5e`）：command-compact/goal/feedback、persona、
   checkpoint-policy、repeat-tool-reminder 并入 `native.commands`；
   源系统 **119 → 113**；测试系统改用 `.tests` 名并纳入 runner 发现；
+  全量 selected 118/118。
+- 第二十八例（harness `420dc20`）：16 个 `native.tool-*` provider 并入
+  `native.tool-bundle`；源系统 **113 → 98**；provider 测试保留为 `.tests`；
   全量 selected 118/118。
 - 两个包名/导出符号均不变；伞表/usage 重新生成。其余 system 合并待做。
 

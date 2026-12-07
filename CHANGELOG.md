@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 tool bundle 合并（2026-12-07）**：16 个 tool provider 并入
+  tool-bundle；源系统 113→98；全量 118/118；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 commands 合并（2026-12-07）**：6 个命令插件并入 commands；
   源系统 119→113；全量 selected 118/118；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 test-support/subagent 合并（2026-12-07）**：20 testkit→1，spawn/fork
