@@ -514,8 +514,13 @@ test-only 目录**按目录聚合后**当前 **19**（首次工具的「47」按
 
 **计数修正（2026-12-08）**：`debt-report` 原先对每个 `.asd` 单独判断，同目录
 「源系统 + tests.asd」会被误报成 test-only；改为先按目录聚合所有系统再判断。
-修正后当前 **19** 个 test-only 目录（本轮又并了 4 个纯测试目录，并把
-jobs/workspace/web 的 tests asd 收进源码 asd）。
+
+**批量收尾（2026-12-08）**：shell 一族（bash-local/bash-sandbox/shell-env/
+terminal/terminal-bash + shell 自己的 tests）、commands 一族（checkpoint-policy/
+command-compact/command-goal/repeat-tool-reminder）、storage 一族
+（session-query-sqlite/storage-json/storage-protocol）、tool-subagent-control、
+working-directory 共 **15 个套件**并入各自 owner 的 secondary systems，全部
+0 失败（terminal-bash 984、command-compact 105 等）。test-only 目录 **19 → 5**。
 
 **未做**：其余 test-only 目录、`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、
 >800 行文件按协议拆分——施工项现在都有数字可对照（`tools/debt-report.lisp`）。
