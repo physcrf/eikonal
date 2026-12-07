@@ -4,8 +4,8 @@
 > 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 三批：
 > platform 包已建，eval-log / eval-backtrace / eval-results / eval-socket-server
 > / eval-socket / platform-command / platform-self / platform 查询面 /
-> platform-write / platform-runtime / eval-commands-batch 已迁入
-> （in-package 213→202））。来源：日终评审的架构结论——
+> platform-write / platform-runtime / eval-commands-batch / eval-repl 已迁入
+> （in-package 213→201））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -211,6 +211,15 @@ GP1.0 独立；GP1.1 依赖 GP1.0 的清单；GP1.2 依赖 GP1.1；GP1.3 长期�
   新增 `read-minibuffer-line`/`save-buffer-file` 导入，`eval-commands` 用
   `eikonal.editor.platform:eval-defun`。
 - `in-package #:eikonal.editor.base` **203 → 202**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第十二批（2026-12-08）
+
+- `eval-repl.lisp`（迷你缓冲 REPL 与 *Lisp REPL* 输入缓冲）迁入 platform；
+  platform 新增 `eval-result-plist`、`eval-session-transcript-summary`、
+  `show-buffer` 导入，`chat-goal-commands` 显式调用
+  `eikonal.editor.platform:lisp-repl-clear`。
+- `in-package #:eikonal.editor.base` **202 → 201**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
