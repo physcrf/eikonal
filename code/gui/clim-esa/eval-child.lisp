@@ -1,5 +1,5 @@
 ;;; EVAL-CHILD --- fresh-child eval, audit and test runners (EP1/RP1).
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 ;;; ---------------------------------------------------------------------------
 ;;; In-flight child registry (RP1 A5 :cancel)

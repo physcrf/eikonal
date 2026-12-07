@@ -1080,7 +1080,7 @@ never falls back to the live image: child failure is a failed result."
                                             :reason "no frame for :frame eval")
                             :form form :source source))))
       (:child
-       (%eval-in-child form
+       (eikonal.editor.platform:%eval-in-child form
                        :source source :package package :profile profile
                        :timeout timeout :check check :restart restart
                        :replay-forms replay-forms
@@ -1091,7 +1091,7 @@ never falls back to the live image: child failure is a failed result."
                       :form form :source source)))
       (:eval-in-child ()
         :report "改在 child 镜像里重试"
-        (%eval-in-child form :source source :package package
+        (eikonal.editor.platform:%eval-in-child form :source source :package package
                             :profile profile :timeout timeout :restart restart
                             :replay-forms replay-forms
                             :replay-stop-on-error replay-stop-on-error))

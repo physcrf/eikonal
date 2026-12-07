@@ -345,5 +345,34 @@
    #:lisp-debugger-retry
    #:lisp-debugger-quit
    #:lisp-command-restart-toggle
+   #:*eval-child-inflight*
+   #:*eval-child-inflight-lock*
+   #:*eval-child-request-id*
+   #:*eval-child-auto-id*
+   #:%eval-child-auto-request-id
+   #:cancel-all-eval-children
+   #:cancel-eval-child
+   #:%eval-child-root
+   #:%eval-child-script
+   #:%eval-core-path
+   #:%eval-child-directory
+   #:%eval-child-path
+   #:%eval-file-text
+   #:%write-eval-child-request
+   #:%read-eval-child-response
+   #:%wait-eval-child
+   #:%eval-result-from-child
+   #:%eval-in-child
+   #:eval-in-child
+   #:%audit-script-path
+   #:%audit-log-directory
+   #:%parse-audit-log
+   #:run-audit
+   #:%test-child-script
+   #:%test-log-directory
+   #:*test-stamp-counter*
+   #:%test-stamp
+   #:%write-test-request
+   #:run-test
 )
 )
