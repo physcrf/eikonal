@@ -162,7 +162,7 @@ BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘�
 
 用 READ-MINIBUFFER-LINE 而不是 CLIM 的 ACCEPT：理由见它的文档字符串（ACCEPT 在迷你
 缓冲上要么吃键要么报错）。"
-  (let ((input (read-minibuffer-line
+  (let ((input (eikonal.editor.chat:read-minibuffer-line
                 (eikonal.clim:frame-standard-input frame) prompt)))
     (when input                       ; NIL = Escape 取消
       (let ((input (string-trim '(#\Space #\Tab #\Return #\Newline) input)))

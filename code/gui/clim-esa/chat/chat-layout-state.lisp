@@ -40,8 +40,8 @@
          (ftype (function (t) t) eikonal.editor.chat:chat-input-start-typing)
          (ftype (function (t) t) eikonal.editor.chat:chat-input-leave)
          (ftype (function (t) t) eikonal.editor.chat:chat-input-toggle-editor)
-         (ftype (function (t) t) chat-transcript-buffer-focus)
-         (ftype (function (t) t) chat-transcript-buffer-shown-p)
+         (ftype (function (t) t) eikonal.editor.chat:chat-transcript-buffer-focus)
+         (ftype (function (t) t) eikonal.editor.chat:chat-transcript-buffer-shown-p)
          ;; 下面几个意图互相调用（:TURN-END 会再叫 :TYPE）。
          (ftype (function (t t) t) chat-layout-intent))
 
@@ -70,7 +70,7 @@
                           (zerop (eikonal.editor.chat:chat-composer-input-lines composer)))
        :focus (focus-target-kind (focus-target frame))
        :editor-visible (frame-editor-visible-p frame)
-       :transcript-shown (chat-transcript-buffer-shown-p frame)))))
+       :transcript-shown (eikonal.editor.chat:chat-transcript-buffer-shown-p frame)))))
 
 (defun chat-pane-live-p (pane)
   "PANE 现在接在布局里吗；NIL 表示它被摘下了窗格树（聊天列收起时整列都这样）。
@@ -157,15 +157,15 @@
 落到聊天里；聊天区还没建出来时给 NIL，调用方自己决定要不要退到编辑区。"
   (chat-layout-show-chat frame)
   (or (eikonal.editor.chat:chat-input-focus frame)
-      (and (chat-transcript-buffer-shown-p frame)
-           (chat-transcript-buffer-focus frame))
+      (and (eikonal.editor.chat:chat-transcript-buffer-shown-p frame)
+           (eikonal.editor.chat:chat-transcript-buffer-focus frame))
       nil))
 
 (defun chat-layout-to-transcript (frame)
   "去对话区：放回聊天列，焦点给转录 surface。还没建出来时给 NIL。"
   (chat-layout-show-chat frame)
-  (and (chat-transcript-buffer-shown-p frame)
-       (chat-transcript-buffer-focus frame)))
+  (and (eikonal.editor.chat:chat-transcript-buffer-shown-p frame)
+       (eikonal.editor.chat:chat-transcript-buffer-focus frame)))
 
 (defun chat-layout-to-editor (frame)
   "回编辑区：编辑区收着就先放回来，再把字交给它。

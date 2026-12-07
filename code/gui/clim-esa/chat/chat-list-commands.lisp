@@ -73,7 +73,7 @@
         (frame (chats-frame)))
     (when session
       (multiple-value-bind (text cancelled-p)
-          (read-minibuffer-line* (eikonal.clim:frame-standard-input frame)
+          (eikonal.editor.chat:read-minibuffer-line* (eikonal.clim:frame-standard-input frame)
                                 "对话标题（留空 = 自动）："
                                 :initial (or (eikonal.chat:chat-session-title session) ""))
         (unless cancelled-p
@@ -122,7 +122,7 @@
   (let ((session (chats-row-session buffer)))
     (when session
       (multiple-value-bind (text cancelled-p)
-          (read-minibuffer-line
+          (eikonal.editor.chat:read-minibuffer-line
            (eikonal.clim:frame-standard-input (chats-frame))
            (format nil "删除「~a」？进废纸篓，之后还能恢复（yes/no）："
                    (eikonal.chat:chat-session-display-title session))

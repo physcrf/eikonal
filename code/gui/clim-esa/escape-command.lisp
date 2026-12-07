@@ -116,7 +116,7 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
                          (display-message
                           "当前文件：~a（对话 ~a）"
                           (file-namestring (pathname path))
-                          (namestring (frame-chat-anchor frame))))))
+                          (namestring (eikonal.editor.chat:frame-chat-anchor frame))))))
                    'eikonal.editor.chat:toggle-chat-panel))))))))))
 
 (define-internal-command (com-focus-escape

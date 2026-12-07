@@ -3,7 +3,7 @@
 ;;; 从 chat.lisp 拆出来：输入走编辑器现成的命令循环，和对话排版是两件事。
 ;;; 状态行 / 排队刷新在 chat-status.lisp、命令表在 chat-commands.lisp，本文件先声明
 ;;; 它们的签名（加载顺序在主文件之后）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (declaim (ftype (function (t) t) eikonal.editor.chat:refresh-chat-status)
          (ftype (function (t) t) eikonal.editor.chat:animate-chat-status-whale)

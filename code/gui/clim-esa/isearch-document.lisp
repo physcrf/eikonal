@@ -258,7 +258,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                        (isearch-gesture-char-p raw #\Newline)
                        (eq (gesture-char-or-key-name raw) :return))
                    (when current-index
-                     (chat-transcript-buffer-focus frame))
+                     (eikonal.editor.chat:chat-transcript-buffer-focus frame))
                    (display-message "")
                    (return t))
                   ((or (isearch-gesture-char-p raw #\Escape)

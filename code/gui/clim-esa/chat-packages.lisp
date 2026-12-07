@@ -12,6 +12,9 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:frame-chat-pane-lock
+                #:refresh-ai-status-bar
+                #:maybe-enable-chat-transcript-surface
                 #:with-chat-pane-lock
                 #:frame-chat-task-bar-signature
                 #:chat-task-bar-signature-of
@@ -533,5 +536,25 @@
    #:queue-chat-refresh
    #:refresh-chat-status
    #:start-chat-clock
-   #:stop-chat-clock)
+   #:stop-chat-clock
+   #:anchor-for-document
+   #:frame-chat-anchor
+   #:session-chat-anchor
+   #:chat-input-invalidate
+   #:chat-input-refresh
+   #:chat-input-refresh-full
+   #:complete-string
+   #:read-minibuffer-line
+   #:read-minibuffer-line*
+   #:+chat-transcript-selection-ink+
+   #:chat-minibuffer-reading-p
+   #:chat-pane-lock
+   #:chat-surface-pane
+   #:chat-transcript-buffer-focus
+   #:chat-transcript-buffer-redraw
+   #:chat-transcript-buffer-shown-p
+   #:chat-transcript-scrolled-up-p
+   #:chat-transcript-selection-ink
+   #:refresh-chat-transcript
+   #:with-chat-pane-lock)
 )

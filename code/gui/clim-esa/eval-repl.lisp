@@ -261,7 +261,7 @@
     ()
   "Filter LISP-REPL history by substring and list matches (M-x)."
   (multiple-value-bind (needle cancelled-p)
-      (read-minibuffer-line
+      (eikonal.editor.chat:read-minibuffer-line
        (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
        "History substring: " :default "")
     (if (or cancelled-p (null needle) (zerop (length (string-trim '(#\Space #\Tab)
@@ -341,7 +341,7 @@
     (if (not (and buffer (string= (base:buffer-name buffer) "*Lisp REPL*")))
         (display-message "当前缓冲区不是 *Lisp REPL*。")
         (multiple-value-bind (line cancelled-p)
-            (read-minibuffer-line
+            (eikonal.editor.chat:read-minibuffer-line
              (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
              (format nil "REPL history index 0..~d: "
                      (1- (length *lisp-repl-history*)))
@@ -376,7 +376,7 @@
     ()
   "Re-evaluate a REPL history entry by index (M-x)."
   (multiple-value-bind (line cancelled-p)
-      (read-minibuffer-line
+      (eikonal.editor.chat:read-minibuffer-line
        (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
        (format nil "REPL history index 0..~d: "
                (1- (length *lisp-repl-history*)))
@@ -443,7 +443,7 @@
          (package (if buffer (base:buffer-package buffer) *package*)))
     (loop
       (multiple-value-bind (line cancelled-p)
-          (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+          (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                 "Lisp> " :default ""
                                 :history *lisp-repl-history*)
         (when (or cancelled-p
@@ -462,7 +462,7 @@
                     (and condition
                          (string= (getf condition :class) "incomplete-form")))
                   (multiple-value-bind (more more-cancelled-p)
-                      (read-minibuffer-line
+                      (eikonal.editor.chat:read-minibuffer-line
                        (eikonal.clim:frame-standard-input frame)
                        "Lisp... " :default "")
                     (if (or more-cancelled-p

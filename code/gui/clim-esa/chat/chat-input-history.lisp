@@ -67,7 +67,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
               (:next     (eikonal.chat:chat-history-next cursor (base:buffer-text buffer))))
           (when changed-p
             (chat-input-set-text buffer text)
-            (chat-input-refresh frame)))))))
+            (eikonal.editor.chat:chat-input-refresh frame)))))))
 
 (defun chat-input-send (frame)
   "把输入框里的正文发给 AI（全是空白就不发），发出去了才清空它、光标留在里面。
@@ -97,11 +97,11 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
           ;; 发出去了就整块擦一遍：清空后增量重画只认变短的行，旧行尾的光标可能留在原处。
           (if sent
               (progn
-                (chat-input-refresh-full frame)
+                (eikonal.editor.chat:chat-input-refresh-full frame)
                 ;; 输入完成：卡片收起（有目标等任务时原位换成任务条）。放在**焦点标记之后**：
                 ;; 收起可能把焦点交给对话区（见 CHAT-COMPOSER-COLLAPSE）。
                 (chat-composer-collapse frame))
-              (chat-input-refresh frame))))))
+              (eikonal.editor.chat:chat-input-refresh frame))))))
 
 (defun chat-composer-collapse (frame)
   "发完一条：输入卡片收起。**整块消失**，有任务时原位留一条任务条。
@@ -217,7 +217,7 @@ COMMAND-FOR-UNBOUND-GESTURES 把这类按键映射到本命令；T8c 迁移时�
     (when (typep frame 'eikonal)
       ;; 排在后面的那些合并成这一次：一次刷新就把此刻该显示的都显示出来了（清标记在
       ;; REFRESH-CHAT-TRANSCRIPT 里）。
-      (refresh-chat-transcript frame))))
+      (eikonal.editor.chat:refresh-chat-transcript frame))))
 
 (eikonal.editor.base:define-internal-command (com-chat-refresh-all :name "Refresh the chat panel (full)"
                                                    ;; 同 COM-CHAT-REFRESH：由别的线程（折叠摘要
@@ -227,7 +227,7 @@ COMMAND-FOR-UNBOUND-GESTURES 把这类按键映射到本命令；T8c 迁移时�
 QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，续画尾巴碰不到。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (refresh-chat-transcript frame :full t))))
+      (eikonal.editor.chat:refresh-chat-transcript frame :full t))))
 
 (eikonal.editor.base:define-internal-command (com-chat-refresh-status :name "Refresh the chat status line"
                                                       ;; global-table 的道理同 COM-CHAT-REFRESH：

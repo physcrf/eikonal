@@ -8,7 +8,7 @@
 ;;;
 ;;; 分层：base 只答「这一页背后的路径」，`eikonal.chat` 答「路径归哪个工作区」
 ;;; （锚点继承规则在那里），本文件把它们接到 frame 上。所以 base 不依赖 chat。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defun anchor-for-document (document)
   "DOCUMENT 这一页的锚点目录：显式覆盖优先，其次按它自己的路径算；没有路径答 NIL。

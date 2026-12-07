@@ -113,7 +113,7 @@ a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
                           for index from 0
                           do (format out " [~d]~a" index (getf restart :name))))))
     (multiple-value-bind (line cancelled-p)
-        (read-minibuffer-line
+        (eikonal.editor.chat:read-minibuffer-line
          (eikonal.clim:frame-standard-input frame)
          (format nil "~a~%~a | q=abort R=retry: " condition choices))
       (if cancelled-p

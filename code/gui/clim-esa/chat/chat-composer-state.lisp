@@ -15,7 +15,7 @@
 ;; 焦点都翻成意图，别在这里自己拼 setter。
 (declaim (ftype (function (t) t) eikonal.editor.chat:chat-input-focus)
          (ftype (function (t) t) eikonal.editor.chat:chat-input-start-typing)
-         (ftype (function (t) t) chat-transcript-buffer-focus)
+         (ftype (function (t) t) eikonal.editor.chat:chat-transcript-buffer-focus)
          (ftype (function (t t) t) chat-layout-intent))
 
 ;;; ---------------------------------------------------------------------------

@@ -10,7 +10,7 @@
 (defun read-free-text-question (pane index count question)
   "一问没有选项（或人要走「自己写…」）时读一行：返回 (选中标签 自定义文本 取消了吗)。"
   (multiple-value-bind (line cancelled-p)
-      (read-minibuffer-line pane (question-prompt index count question))
+      (eikonal.editor.chat:read-minibuffer-line pane (question-prompt index count question))
     (if cancelled-p
         (values '() nil t)
         (multiple-value-bind (selected custom)
@@ -63,7 +63,7 @@
            ;; 交互状态（choice/overlay）已经立起来，再画可能失败的卡片/整段；
            ;; 这样 question 卡片重画失败也不会回到「pending 有、choice 无」。
            (when before-read (funcall before-read))
-           (refresh-chat-transcript frame :follow t)
+           (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
            (loop
              (let ((raw (eikonal.clim:read-gesture :stream pane :timeout 0.2)))
                (if (null raw)
@@ -175,7 +175,7 @@ ASKING-SESSION 是**提问的会话**：frame 当前显示的可能是另一条�
       (unless choice-first-p
         (funcall append-card)
         (when (and session (eq session (frame-chat-session frame)))
-          (refresh-chat-transcript frame :follow t)))
+          (eikonal.editor.chat:refresh-chat-transcript frame :follow t)))
       (unwind-protect
            (let ((answers '()))
              (loop for question across questions
@@ -207,7 +207,7 @@ ASKING-SESSION 是**提问的会话**：frame 当前显示的可能是另一条�
         ;; READ-QUESTION-CHOICE 里清掉，这一次重画才把选择框从屏幕上收走（不然最后那一问
         ;; 的框要等到下一条消息来时才会消失）。
         (eikonal.clim:window-clear pane)
-        (refresh-chat-transcript frame)))))
+        (eikonal.editor.chat:refresh-chat-transcript frame)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 命令：frame 线程上的那一半

@@ -92,7 +92,7 @@
 面板永远跟着当前标签页走，切的是「这个目录的当前会话」，同目录别的标签页也会看到它。
 "
   (let* ((frame eikonal.clim:*application-frame*)
-         (anchor (and (typep frame 'eikonal) (frame-chat-anchor frame))))
+         (anchor (and (typep frame 'eikonal) (eikonal.editor.chat:frame-chat-anchor frame))))
     (if (null anchor)
         (display-message "没有可用的窗口，切不了对话")
         (let* ((sessions (eikonal.chat:chat-workspace-sessions anchor))
@@ -107,7 +107,7 @@
              (display-message "这个工作区只有一条对话（C-x n 开新的）"))
             (t
              (multiple-value-bind (line cancelled-p)
-                 (read-minibuffer-line
+                 (eikonal.editor.chat:read-minibuffer-line
                   (eikonal.clim:frame-standard-input frame)
                   "切换到对话（输入编号或前缀，TAB 补全）："
                   :completions labels)

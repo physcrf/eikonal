@@ -208,7 +208,7 @@ ALLOW-EMPTY 为真时空串是合法输入（apropos 的空正则匹配所有东
          (pane (eikonal.clim:frame-standard-input frame))
          (default-string (and default (string default))))
     (multiple-value-bind (line cancelled-p)
-        (read-minibuffer-line pane prompt
+        (eikonal.editor.chat:read-minibuffer-line pane prompt
                               :default default-string
                               :completions candidates)
       (cond

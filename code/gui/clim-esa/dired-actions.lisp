@@ -80,7 +80,7 @@
        (eikonal.esclados.minibuffer:display-message
         "没有待删除的条目（先按 d）。"))
       (t
-       (let ((answer (read-minibuffer-line
+       (let ((answer (%chat-call "READ-MINIBUFFER-LINE"
                       (eikonal.clim:frame-standard-input frame)
                       (format nil "删除 ~d 项？(yes/no) " (length paths))
                       :default "no")))
@@ -129,7 +129,7 @@
       ((null paths)
        (eikonal.esclados.minibuffer:display-message "光标处没有条目。"))
       ((not (dired-yes-p
-             (read-minibuffer-line
+             (%chat-call "READ-MINIBUFFER-LINE"
               (eikonal.clim:frame-standard-input frame)
               (format nil "删除 ~d 项？(yes/no) " (length paths))
               :default "no")))
@@ -148,7 +148,7 @@
          (dired (dired-current))
          (paths (and dired (dired-action-paths dired))))
     (when (and paths (plusp (length paths)))
-      (let ((target (read-minibuffer-line
+      (let ((target (%chat-call "READ-MINIBUFFER-LINE"
                      (eikonal.clim:frame-standard-input frame)
                      "Copy to directory: "
                      :default (namestring (dired-document-directory dired)))))
@@ -171,7 +171,7 @@
              (default (if many-p
                           (namestring (dired-document-directory dired))
                           (namestring (first paths))))
-             (input (read-minibuffer-line
+             (input (%chat-call "READ-MINIBUFFER-LINE"
                      (eikonal.clim:frame-standard-input frame)
                      (if many-p "Move to directory: " "New name: ")
                      :default default)))
@@ -193,7 +193,7 @@
   (let* ((frame eikonal.clim:*application-frame*)
          (dired (dired-current)))
     (when dired
-      (let ((name (read-minibuffer-line
+      (let ((name (%chat-call "READ-MINIBUFFER-LINE"
                    (eikonal.clim:frame-standard-input frame)
                    "Create directory: ")))
         (when (and name (plusp (length name)))
@@ -259,7 +259,7 @@
   "问一个目录，用 dired 打开。"
   (let* ((frame eikonal.clim:*application-frame*)
          (default (namestring (uiop:getcwd)))
-         (input (read-minibuffer-line
+         (input (%chat-call "READ-MINIBUFFER-LINE"
                  (eikonal.clim:frame-standard-input frame)
                  "Directory: "
                  :default default)))

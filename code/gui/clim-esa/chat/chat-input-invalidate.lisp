@@ -2,7 +2,7 @@
 ;;;
 ;;; 从 CHAT-INPUT.LISP 拆出：那个文件已顶到文件大小 ratchet（1004 行），而失效/重绘
 ;;; 是一项独立的契约，调用方只说「哪一种变化」，绘制顺序留在这里（CH1-C）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defun chat-input-invalidate (frame &key (mode :line) old-caret-pane)
   "输入框的**唯一失效接口**：按「改了一行 / 整块换文本 / 只换焦点」选重绘范围。

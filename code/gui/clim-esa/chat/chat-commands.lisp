@@ -23,14 +23,14 @@
 **只清选区，不清光标** —— C-g 退出选区模式之后光标还要留在原处，接着按方向键就是
 普通移动。"
   (let ((pane (and (typep frame 'eikonal)
-                   (chat-surface-pane frame))))
+                   (eikonal.editor.chat:chat-surface-pane frame))))
     (when (and pane (eikonal.editor.surface:document-surface-session pane))
       (let ((changed (or (eikonal.editor.surface:document-surface-mark pane)
                          (document-surface-selection pane))))
         (when changed
           (setf (eikonal.editor.surface:document-surface-mark pane) nil)
           (document-surface-set-selection pane nil)
-          (chat-transcript-buffer-redraw frame pane))
+          (eikonal.editor.chat:chat-transcript-buffer-redraw frame pane))
         (and changed t)))))
 
 (defun cancel-selection (&optional command-processor)
@@ -125,7 +125,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
             ;; 空白的样子，光标扫过去才被局部重绘补上 —— 用户 2026-11-02 报）。
             ;; `eikonal.editor.surface:document-surface-repaint-rect` 是**直接画**的那条路（不走记录重放），
             ;; 整块重画一遍就对了。
-            (let ((pane (chat-surface-pane frame)))
+            (let ((pane (eikonal.editor.chat:chat-surface-pane frame)))
               (when pane
                 (with-noted-errors ()
                  (eikonal.editor.surface:document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))))
@@ -216,7 +216,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   "把焦点交给输出面板：方向键移动光标（上下按行、左右按字），Tab 展开光标下的折叠框。"
   (let ((frame eikonal.clim:*application-frame*))
     (if (and (typep frame 'eikonal)
-             (chat-transcript-buffer-shown-p frame))
+             (eikonal.editor.chat:chat-transcript-buffer-shown-p frame))
         (chat-layout-intent frame :to-transcript)
         (display-message "还没有对话面板"))))
 

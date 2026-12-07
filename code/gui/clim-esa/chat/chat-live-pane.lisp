@@ -226,7 +226,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
 ;;; ---------------------------------------------------------------------------
 
 ;; 转录区的刷新在本文件之后（CHAT-SURFACE-SUPPORT.LISP）；显隐要从那边同步进来。
-(declaim (ftype (function (t &key (:follow t) (:full t)) t) refresh-chat-transcript))
+(declaim (ftype (function (t &key (:follow t) (:full t)) t) eikonal.editor.chat:refresh-chat-transcript))
 
 (defvar *chat-live-relayout-guard* nil
   "从转录区刷新里同步显隐时绑成 T：重排由调用方接在后面重画，不再递归刷新一次。")
@@ -258,7 +258,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
       (let ((queued (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
                       (frame-chat-refresh-queued frame))))
         (unless (or *chat-live-relayout-guard* queued)
-          (with-noted-errors () (refresh-chat-transcript frame)))))))
+          (with-noted-errors () (eikonal.editor.chat:refresh-chat-transcript frame)))))))
 
 (defun chat-live-set-shown (frame shown)
   "把实时窗格设成展开/收起；真的变了才重排。"

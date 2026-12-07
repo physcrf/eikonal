@@ -101,7 +101,7 @@
   "大文件只读分页：搜文本并翻到命中页。"
   (handler-case
       (multiple-value-bind (buffer state) (source-pager-require)
-        (let* ((input (read-minibuffer-line
+        (let* ((input (eikonal.editor.chat:read-minibuffer-line
                        (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
                        "源码搜索："))
                (query (and input (string-trim '(#\Space #\Tab) input))))
@@ -127,7 +127,7 @@
         (let* ((total (or (getf state :total)
                           (setf (getf state :total)
                                 (source-pager-total-characters state))))
-               (input (read-minibuffer-line
+               (input (eikonal.editor.chat:read-minibuffer-line
                        (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
                        "源码位置（0-100%）："))
                (percent (and input (parse-integer input :junk-allowed t))))

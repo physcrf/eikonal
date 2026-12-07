@@ -61,7 +61,7 @@ Escape = 取消；名字不认识就开一块同名的（见 SWITCH-TO-BUFFER-BY
                      (format nil "切到缓冲区（默认 ~a，TAB 补全）：" (eikonal.esclados.utils:name default))
                      "切到缓冲区（TAB 补全）：")))
     (multiple-value-bind (line cancelled-p)
-        (read-minibuffer-line (eikonal.clim:frame-standard-input frame) prompt
+        (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame) prompt
                               :default (and default (eikonal.esclados.utils:name default))
                               :completions (buffer-names frame))
       (if cancelled-p

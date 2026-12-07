@@ -17,7 +17,7 @@
        (display-message "当前缓冲区没有文件路径。"))
       ((base:buffer-modified-p buffer)
        (multiple-value-bind (answer cancelled-p)
-           (read-minibuffer-line
+           (eikonal.editor.chat:read-minibuffer-line
             (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
             "缓冲区有未保存修改；输入 save 保存后加载，回车取消: " :default "")
          (if (and (not cancelled-p) answer
@@ -205,7 +205,7 @@
          (buffer (current-buffer))
          (package (if buffer (base:buffer-package buffer) *package*)))
     (multiple-value-bind (line cancelled-p)
-        (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+        (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                               "Eval: " :default "")
       (cond
         (cancelled-p

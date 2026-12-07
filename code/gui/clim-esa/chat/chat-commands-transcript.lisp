@@ -57,7 +57,7 @@
     ;; SHOW-BUFFER 切到 `*chat-transcript*` 之类不该把整段几千条消息重放一遍
     ;; （实测 4000 条要 5.5 秒，C-c C-t 的时间大半花在这里）。
     (when changed
-      (refresh-chat-transcript frame :follow t)))
+      (eikonal.editor.chat:refresh-chat-transcript frame :follow t)))
   ;; 底下那行状态也跟着换（每会话各记各的回合计时与用量）。
   (eikonal.editor.chat:refresh-chat-status frame)
   ;; 输入行同样只在挂载之后才重画：ENABLE-FRAME 那一次它可能还没挂上（同
@@ -83,7 +83,7 @@
     ;; 会话上（info 写「写一条给 AI」、顶栏没有身份就是这条）。
     (show-chat-session frame
                        (eikonal.chat:chat-session-for-anchor
-                        (frame-chat-anchor frame)))))
+                        (eikonal.editor.chat:frame-chat-anchor frame)))))
 
 (defun chat-transcript-header (session)
   "The transcript snapshot's opening line (the anchor, when there is one)."
@@ -364,7 +364,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
          (session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (when session
       (toggle-all-chat-message-expanded session)
-      (refresh-chat-transcript frame))))
+      (eikonal.editor.chat:refresh-chat-transcript frame))))
 
 ;; Shift + 左键点一条消息：走它的 presentation，不翻折叠框。普通左键的手感不变。
 (eikonal.clim:define-gesture-name :describe-chat-message :pointer-button-press

@@ -166,7 +166,7 @@ PAGE 是 EDITOR-PAGE-DESCRIPTION 的 plist（名字/路径/kind）。返回一�
                                              blank-lines)
                          frame)
     (when frame
-      (chat-input-refresh-full frame))
+      (eikonal.editor.chat:chat-input-refresh-full frame))
     text))
 
 (define-user-command (chat-reference-point

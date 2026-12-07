@@ -64,7 +64,7 @@
   "按名字加载并启用一个主题（之后所有窗格的 face 立即重算）。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                          "Load eikonal.theme: "
                                          :completions (theme-names))))
         (when (and name (plusp (length name)))
@@ -78,7 +78,7 @@
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
              (enabled (eikonal.theme:custom-enabled-themes))
-             (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                          "Disable eikonal.theme: "
                                          :completions enabled)))
         (when (and name (plusp (length name)))
@@ -92,7 +92,7 @@
   "显示一个主题的状态、文件、face/变量数量与说明。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                          "Describe eikonal.theme: "
                                          :completions (theme-names))))
         (when (and name (plusp (length name)))

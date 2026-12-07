@@ -147,7 +147,7 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
                          names)))
     (when (and frame (typep frame 'eikonal))
       (let ((answer (with-noted-errors ()
-                     (read-minibuffer-line
+                     (%chat-call "READ-MINIBUFFER-LINE"
                       (eikonal.clim:frame-standard-input frame) prompt))))
         (when (and answer (plusp (length answer)))
           (let ((wanted (string-downcase (string-trim '(#\Space #\Tab) answer))))

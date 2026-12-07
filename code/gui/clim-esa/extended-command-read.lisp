@@ -217,7 +217,7 @@ QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历�
   "PTYPE 能给的补全候选字符串；没有就给 NIL。
 
 呈现类型里专门处理这几种：模式、`member`、`or`、`completion`。其余一律不补全
-（自由文本由 `read-minibuffer-line` 原样读）。"
+（自由文本由 `eikonal.editor.chat:read-minibuffer-line` 原样读）。"
   (cond
     ((eq ptype 'mode)
      (mapcar #'base:mode-name (base:all-modes)))
@@ -412,7 +412,7 @@ BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数
               ((not available-p)
                ;; 旧文本读法：接受路径没接上时仍能跑（block 走路径解析）。
                (multiple-value-bind (line cancelled-p)
-                   (read-minibuffer-line
+                   (eikonal.editor.chat:read-minibuffer-line
                     pane prompt
                     :default (and default (princ-to-string default))
                     :completions (command-argument-completions type))

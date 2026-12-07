@@ -501,7 +501,10 @@
    #:chat-task-bar-model
    #:chat-task-bar-signature-of
    #:frame-chat-task-bar-signature
-   #:with-chat-pane-lock)
+   #:with-chat-pane-lock
+   #:maybe-enable-chat-transcript-surface
+   #:refresh-ai-status-bar
+   #:frame-chat-pane-lock)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

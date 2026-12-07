@@ -124,7 +124,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
 
 (defun query-replace-answer (frame match)
   (declare (ignore frame))
-  (let ((answer (read-minibuffer-line
+  (let ((answer (eikonal.editor.chat:read-minibuffer-line
                  (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
                  (format nil "Replace ~s? (y/n/!/q) " match))))
     (cond ((null answer) :quit)
@@ -232,9 +232,9 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
         (buffer (eikonal.esclados.frame:current-buffer))
         (input (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)))
     (when (or session buffer)
-      (let ((from (read-minibuffer-line input "Query replace: ")))
+      (let ((from (eikonal.editor.chat:read-minibuffer-line input "Query replace: ")))
         (when (and from (plusp (length from)))
-          (let ((to (read-minibuffer-line input (format nil "Replace ~s with: " from))))
+          (let ((to (eikonal.editor.chat:read-minibuffer-line input (format nil "Replace ~s with: " from))))
             (when to
               (let ((count (if session
                                (query-replace-session

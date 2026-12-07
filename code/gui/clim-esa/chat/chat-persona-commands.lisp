@@ -24,7 +24,7 @@
       (t
        (let* ((current (eikonal.chat:chat-session-persona session))
               (default (or (eikonal.chat:chat-persona-name current) "auto"))
-              (answer (read-minibuffer-line
+              (answer (eikonal.editor.chat:read-minibuffer-line
                        (eikonal.clim:frame-standard-input frame)
                        (format nil "身份（~{~a~^/ ~}）："
                                (eikonal.chat:chat-persona-names))

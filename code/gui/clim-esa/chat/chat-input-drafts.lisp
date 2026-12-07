@@ -23,5 +23,5 @@
                                  '(#\Space #\Tab #\Newline #\Return) draft))))
             (chat-input-set-text buffer draft frame)
             (eikonal.editor.chat:chat-input-clear buffer)))
-      (chat-input-refresh-full frame))))
+      (eikonal.editor.chat:chat-input-refresh-full frame))))
 

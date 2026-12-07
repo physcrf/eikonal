@@ -40,7 +40,7 @@
       (let* ((session (%goto-document-session))
              (document (base:session-document session))
              (lines (%goto-document-lines document))
-             (input (read-minibuffer-line
+             (input (%chat-call "READ-MINIBUFFER-LINE"
                      (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
                      (format nil "Go to line (1-~d): " lines)))
              (line (and input (parse-integer input :junk-allowed t))))
@@ -65,7 +65,7 @@
              (total (if (typep document 'base:tree-document)
                         (base:tree-document-text-length document)
                         (doc:document-character-count document)))
-             (input (read-minibuffer-line
+             (input (%chat-call "READ-MINIBUFFER-LINE"
                      (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
                      "Go to percent (0-100): "))
              (percent (and input (parse-integer input :junk-allowed t))))

@@ -154,7 +154,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
     ;; 发送按钮：线稿 ↑（原来是一个字符，字形大小/粗细跟着字体走，和状态栏其它线稿
     ;; 图标对不上）。位置仍按已量好的文字宽算 —— 不要问 STREAM-CURSOR-POSITION，
     ;; 显示函数在记录流里跑，那个 getter 给的是底层流的游标（≈ 页区左沿 5）。
-    (unless (or (chat-transcript-scrolled-up-p frame) running stats-p)
+    (unless (or (eikonal.editor.chat:chat-transcript-scrolled-up-p frame) running stats-p)
       (let* ((size +chat-status-action-icon-size+)
              (text-width (if text-x
                              (or (with-noted-errors ()
@@ -175,7 +175,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
           (setf (chat-status-send-region pane)
                 (list x (+ x size))))))
     ;; 回到底部：右侧线稿 ↓，命中区仍是横向区间（点它和以前一样滚回底部）。
-    (when (chat-transcript-scrolled-up-p frame)
+    (when (eikonal.editor.chat:chat-transcript-scrolled-up-p frame)
       (let* ((size +chat-status-action-icon-size+)
              (text-width (or (with-noted-errors ()
                               (eikonal.clim:stream-string-width pane text))
@@ -198,7 +198,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
     ;; 不会盖住字形；区域是这一帧刚算出来的，所以鼠标一动、重画一次就跟着走。
     (when (or (chat-status-hover-p pane) (chat-status-pressed-p pane))
       (chat-status-draw-hover-ring
-       pane (or (and (chat-transcript-scrolled-up-p frame)
+       pane (or (and (eikonal.editor.chat:chat-transcript-scrolled-up-p frame)
                      (chat-status-button-region pane))
                 (chat-status-send-region pane))))))
 
@@ -272,11 +272,11 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
 换档时对话区确实多出几像素没人画，补一次是对的。）"
   (let ((pane (frame-chat-status frame)))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (with-chat-pane-lock (frame)
+      (eikonal.editor.chat:with-chat-pane-lock (frame)
         (let ((before (chat-status-pane-height pane)))
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
           (unless (eql before (chat-status-pane-height pane))
-            (refresh-chat-transcript frame))))))
+            (eikonal.editor.chat:refresh-chat-transcript frame))))))
     nil)
 
 (defun animate-chat-status-whale (frame)
@@ -294,7 +294,7 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
         (when (and session
                    (eq (eikonal.chat:chat-session-state session) :running)
                    (not (eikonal.chat:chat-session-interrupt-requested-p session)))
-          (with-chat-pane-lock (frame)
+          (eikonal.editor.chat:with-chat-pane-lock (frame)
             (let ((old (chat-status-whale-record pane)))
               (when old
                 (let* ((old-box (multiple-value-list

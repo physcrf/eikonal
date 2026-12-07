@@ -74,17 +74,17 @@
   (let ((session (handler-case (eikonal.editor.surface:current-document-session) (error () nil)))
         (buffer (eikonal.esclados.frame:current-buffer)))
     (when (or session buffer)
-      (let ((pattern (read-minibuffer-line
+      (let ((pattern (eikonal.editor.chat:read-minibuffer-line
                       (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
                       "Regexp query replace: ")))
         (when (and pattern (plusp (length pattern)))
-          (let ((to (read-minibuffer-line
+          (let ((to (eikonal.editor.chat:read-minibuffer-line
                      (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
                      (format nil "Replace ~s with: " pattern))))
             (when to
               (let* ((answer
                        (lambda (match)
-                         (let ((answer (read-minibuffer-line
+                         (let ((answer (eikonal.editor.chat:read-minibuffer-line
                                         (eikonal.clim:frame-standard-input
                                          eikonal.clim:*application-frame*)
                                         (format nil "Replace ~s? (y/n/!/q) " match))))

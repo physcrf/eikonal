@@ -30,7 +30,7 @@
     ;; 状态推进只有这一个入口（放回聊天列 → 展开 → 焦点），见 CHAT-LAYOUT-TRANSITION。
     (chat-layout-transition frame :start-typing)
     ;; 只重画旧光标窗格、输入框与模式行；不再整帧重放（CH1-C）。
-    (chat-input-invalidate frame :mode :focus :old-caret-pane old)
+    (eikonal.editor.chat:chat-input-invalidate frame :mode :focus :old-caret-pane old)
     (eikonal.editor.chat:chat-input-after-edit frame)))
 
 (defun chat-input-focus (frame)

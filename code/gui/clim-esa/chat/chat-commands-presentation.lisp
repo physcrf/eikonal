@@ -26,7 +26,7 @@
   (let ((frame eikonal.clim:*application-frame*))
     (if (not (typep frame 'eikonal))
         (display-message "没有可用的窗口，开不了新对话")
-        (let ((session (eikonal.chat:new-chat-session (frame-chat-anchor frame))))
+        (let ((session (eikonal.chat:new-chat-session (eikonal.editor.chat:frame-chat-anchor frame))))
           (if (null session)
               (display-message "上一回合还在跑，等它答完再开新对话")
               (progn

@@ -491,7 +491,7 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
   (when (typep frame 'eikonal)
     (return-from refresh-question-choice
       (chat-transcript-surface-refresh frame)))
-  (refresh-chat-transcript frame))
+  (eikonal.editor.chat:refresh-chat-transcript frame))
 
 ;;; ---------------------------------------------------------------------------
 ;;; frame 线程上读一个答案（↑/↓/回车/Esc）

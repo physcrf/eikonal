@@ -45,7 +45,7 @@
           (setf (frame-chat-input-intent-draft frame) draft
                 (frame-chat-input-intent frame) :goal)
           (eikonal.editor.chat:chat-input-start-typing frame)
-          (chat-input-refresh-full frame)
+          (eikonal.editor.chat:chat-input-refresh-full frame)
           (display-message "输入目标，回车确认，Esc 取消")))
     buffer))
 
@@ -63,7 +63,7 @@
         (eikonal.editor.chat:chat-input-clear buffer))
     (setf (frame-chat-input-intent frame) nil
           (frame-chat-input-intent-draft frame) nil)
-    (chat-input-refresh-full frame)))
+    (eikonal.editor.chat:chat-input-refresh-full frame)))
 
 (defun chat-goal-input-cancel (frame &key (focus t))
   "Esc：退出目标编辑，恢复进入前的草稿（默认把焦点留在输入框）。"

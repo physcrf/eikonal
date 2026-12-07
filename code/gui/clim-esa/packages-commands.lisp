@@ -20,7 +20,7 @@
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
              (current (package-manager-call "PACKAGE-AUTO-LOAD-MODE"))
-             (text (read-minibuffer-line
+             (text (eikonal.editor.chat:read-minibuffer-line
                     (eikonal.clim:frame-standard-input frame)
                     (format nil "Auto-load mode (~a): " current)
                     :default (string-downcase (string current))))

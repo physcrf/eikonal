@@ -5,7 +5,7 @@
 ;;;   * 焦点/滚动/锁这些和「哪块窗格」无关的杂事。
 ;;; 旧窗格的方向键、命中、折叠几何随窗格一起删了，这里不再有那些入口。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;; CHAT-GOAL-INPUT 在本文件之后加载；焦点进对话区要取消目标编辑。
 (declaim (ftype (function (t) t) chat-goal-input-mode-p)

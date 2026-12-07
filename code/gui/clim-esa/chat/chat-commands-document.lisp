@@ -67,7 +67,7 @@
 重新投影一次。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (refresh-chat-transcript frame :full t)
+      (eikonal.editor.chat:refresh-chat-transcript frame :full t)
       ;; 如果当前看的是 C-c C-d 的聊天 document 窗口，那块 surface 也要按新
       ;; document 重排；只刷主面板不会动它。
       (let ((document-window *chat-document-window*)

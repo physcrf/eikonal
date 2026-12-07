@@ -251,7 +251,7 @@
     (if (or (null buffer) (null positions))
         (display-message "没有 eval-buffer 的 form 记录。")
         (multiple-value-bind (line cancelled-p)
-            (read-minibuffer-line
+            (eikonal.editor.chat:read-minibuffer-line
              (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
              (format nil "Form index 0..~d: " (1- (length positions)))
              :default "0")

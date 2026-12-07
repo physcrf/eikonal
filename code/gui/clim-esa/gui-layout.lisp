@@ -44,7 +44,7 @@
                                     (if (plusp width) width natural)
                                     height)))))
 
-(declaim (ftype (function (t) t) make-chat-slot))
+
 
 (defvar *startup-file-opened-p* nil
   "EIKONAL_OPEN_FILE 是否已经处理过（启动时新建缓冲区也算处理过）。")

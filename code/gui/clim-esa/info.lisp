@@ -356,7 +356,7 @@
 (eikonal.editor.base:define-command (com-info-goto :name "Go to an Info node"
                                                    :command-table info-table) ()
   "Info 窗口里 g：问节点名并跳过去。"
-  (let ((name (read-minibuffer-line
+  (let ((name (eikonal.editor.chat:read-minibuffer-line
                (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
                "Info node: ")))
     (when (and name (plusp (length name)))
@@ -388,7 +388,7 @@
       ((null manual)
        (display-message "先打开一本手册（C-h i 里 RET）。"))
       (t
-       (let ((term (read-minibuffer-line
+       (let ((term (eikonal.editor.chat:read-minibuffer-line
                     (eikonal.clim:frame-standard-input
                      eikonal.clim:*application-frame*)
                     "Info search: ")))
@@ -450,7 +450,7 @@
                                           :name "Open an Info manual"
                                           :command-table global-table) ()
   "M-x info-open：问一本 Info 手册名并打开它的第一个节点。"
-  (let ((name (read-minibuffer-line
+  (let ((name (eikonal.editor.chat:read-minibuffer-line
                (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
                "Info manual: ")))
     (when (and name (plusp (length name)))

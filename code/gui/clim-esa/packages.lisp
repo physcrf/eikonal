@@ -50,7 +50,7 @@
   "按名字安装包；依赖会先装，用户请求的包进入 selected。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                          "Install package: "
                                          :completions (package-names-for-completion))))
         (when (and name (plusp (length name)))
@@ -69,7 +69,7 @@
   "按名字加载一个包（运行它的初始化；安装与加载是两步）。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                          "Load package: "
                                          :completions (package-names-for-completion))))
         (when (and name (plusp (length name)))
@@ -82,7 +82,7 @@
   "卸载一个包的运行时注册；ASDF 代码仍在镜像里。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                          "Unload package: "
                                          :completions (package-names-for-completion))))
         (when (and name (plusp (length name)))
@@ -95,7 +95,7 @@
   "删除一个已安装包；有其它包依赖它时拒绝。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                          "Delete package: "
                                          :completions
                                          (installed-package-names-for-completion))))
@@ -109,7 +109,7 @@
   "把已安装包升级到归档里的最高版本。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                          "Upgrade package: "
                                          :completions
                                          (installed-package-names-for-completion))))
@@ -153,7 +153,7 @@
   "显示一个包的版本、状态、依赖、系统与目录。"
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (name (read-minibuffer-line (eikonal.clim:frame-standard-input frame)
+             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
                                          "Describe package: "
                                          :completions (package-names-for-completion))))
         (when (and name (plusp (length name)))
