@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **IN1.2（2026-12-08）**：`eikonal.markdown` 的 4 份 buffer-local 缓存收成一份
+  `markdown-derivation`，按 `document-edit-epoch` 失效；blocks/document 一次解析
+  （2 次 → 1 次），去掉每次按键的全串比较。markdown 套件全过。
 - **IN1.1（2026-12-08）**：commit/undo/redo 共用注解 revision 谓词；修复
   text-buffer 撤销高亮会前进 revision、提交却不前进的不一致。探针 11/0。
 - **IN1.0（2026-12-08）**：text-document 行索引改为按 `document-edit-epoch`

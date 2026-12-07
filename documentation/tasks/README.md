@@ -86,7 +86,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | CK1 检查器清理：不留“只报告”的假绿 | [CK1-checker-cleanup.md](CK1-checker-cleanup.md) | completed（2026-12-07） | P0 |
 | PK1 打包与发布演练：让 1.0.0 真的能装 | [PK1-packaging-release.md](PK1-packaging-release.md) | completed（PK1.0 归档 + PK1.1 演练 + PK1.2 tag/pin，2026-12-08） | P1 |
 | PS1 持久化与冒烟探针：chat store / autosave / smoke | [PS1-persistence-smoke.md](PS1-persistence-smoke.md) | completed（PS1.0 24/24、PS1.1 9/0、PS1.2 smoke 22/22，2026-12-08） | P1 |
-| IN1 派生缓存与坐标收敛 | [IN1-derived-caches.md](IN1-derived-caches.md) | in-progress（IN1.0 行索引 10/0、IN1.1 注解 revision 11/0；1.2/1.3 未做） | P1 |
+| IN1 派生缓存与坐标收敛 | [IN1-derived-caches.md](IN1-derived-caches.md) | in-progress（IN1.0/1.1/1.2 完成；IN1.3 坐标收敛未做） | P1 |
 | GP1 GUI 包切分：surface / chat / platform 三个包 | [GP1-gui-packages.md](GP1-gui-packages.md) | design（未开工） | P2 |
 | PF2 `.eikon` 页面：run 级样式与注解的序列化 | [PF2-page-run-styles.md](PF2-page-run-styles.md) | completed（G1/G2/G3，2026-12-08；注解段 6/0 + eikon 端到端 4/0） | P1 |
 

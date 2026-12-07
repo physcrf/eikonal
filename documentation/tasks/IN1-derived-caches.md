@@ -1,7 +1,7 @@
 # IN1 · 派生缓存与坐标收敛：把“记得失效”变成结构（design）
 
 > 状态：**in-progress**（2026-12-08：IN1.0 行索引 epoch 化、IN1.1 注解 revision
-> 语义统一；IN1.2/IN1.3 未做）。来源：日终评审的架构结论——
+> 语义统一、IN1.2 Markdown 单份派生缓存；IN1.3 坐标收敛未做）。来源：日终评审的架构结论——
 > 数据层最强的两层（document/typesetting）之外，行索引、Markdown 缓存、注解
 > revision、坐标系统各自有一套隐式失效规则，靠注释和“新增写路径要记得清”。
 > 相关：[../document-model.md](../document-model.md)、[DT1-document-property-tests.md](DT1-document-property-tests.md)、
@@ -95,7 +95,20 @@ IN1.0 独立且收益最快；IN1.1 可与 IN1.0 并行；IN1.2 独立；IN1.3 �
   加/撤销/重做都前进 revision；text-buffer 三者都不前进但仍通知，内容编辑照常
   前进。
 
+### IN1.2 Markdown 派生缓存收敛（完成，`eikonal.markdown 35bf6b1`）
+
+- 4 份 buffer-local 值（document/source、blocks/source）收成**一个**
+  `markdown-derivation` 结构，键是 `document-edit-epoch`：一个 epoch 内正文不会
+  变，命中判断只是一次整数比较，不再每次按键 `string=` 全串比较。
+- 一次解析同时得到 blocks 与摊平 document：新增
+  `make-markdown-document-from-blocks`，`make-markdown-document` 委托它，解析次数
+  从 2 降到 1。
+- `markdown-on-change` 不再扫 source 决定失效；派生对象自己按 epoch 失效，只有
+  decorations 仍即时刷新。未使用的 common-prefix/suffix 助手删除。
+- 验证：`eikonal.markdown` 的 `make test` **全部通过**（含 canonical/tree/modes）；
+  测试改为检查派生对象。eikonal `make test` TEST-OK；`make typing-latency`
+  `D8-TYPING-LATENCY-OK`。
+
 ### 未做
 
-- IN1.2 Markdown 4 份缓存收敛；
 - IN1.3 坐标收敛（`editor-edit` 接受 path、`document-position-index` 调用点下移）。
