@@ -13,6 +13,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.3 raw 事件基线（2026-12-07）**：40 条真实录制，回放 6 PASS/31 FAIL/3 SKIP。
 - **RH1.3 40 条真实录制（2026-12-07）**：真实 DeepSeek 跑完 40 条；
   回放 3 PASS/13 FAIL/24 SKIP；无密钥/ prompt 入库。
 - **RH1.3 capture 入口（2026-12-07）**：事件 plist→recording；未伪造数据。
