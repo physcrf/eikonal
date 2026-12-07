@@ -180,11 +180,11 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
                  (t nil)))
          (current (and service harness-session
                        (ignore-errors
-                         (eikonal.harness.native.permission-presets:permission-preset-service-current
+                         (eikonal.harness.api:permission-preset-service-current
                           service harness-session)))))
     (when (and service harness-session name (not (equal current name)))
       (ignore-errors
-        (eikonal.harness.native.permission-presets:permission-preset-service-set
+        (eikonal.harness.api:permission-preset-service-set
          service harness-session name)))))
 
 (defmethod chat:chat-backend-open ((backend harness.chat.backend) session)

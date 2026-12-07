@@ -153,13 +153,13 @@ it carries no `:provide' of its own and is skipped."
 `:MAX-GOAL-ROUNDS' `:ROUNDS-STARTED' `:ACTIVATION'（`:ARMED' / `:DISARMED'）。"
   (let ((service (%goal-service agent)))
     (when service
-      (eikonal.harness.native.goal:goal-service-get service agent))))
+      (eikonal.harness.api:goal-service-get service agent))))
 
 (defun plan-status-view (agent)
   "AGENT 的计划模式状态：`(:ACTIVE bool [:PENDING bool])'，没有服务时 NIL。"
   (let ((controller (%plan-controller agent)))
     (when controller
-      (eikonal.harness.native.plan-mode:plan-mode-controller-get controller agent))))
+      (eikonal.harness.api:plan-mode-controller-get controller agent))))
 
 (defun %todo-status-keyword (status)
   "把待办投影里的 wire 状态字符串化成关键字：`in_progress' → `:IN-PROGRESS'。"
@@ -273,38 +273,38 @@ it carries no `:provide' of its own and is skipped."
         (ecase action
           (:show
            (values (render-goal-status
-                    (eikonal.harness.native.goal:goal-service-get service agent))
+                    (eikonal.harness.api:goal-service-get service agent))
                    nil))
           (:create
-           (let ((goal (eikonal.harness.native.goal:goal-service-create
+           (let ((goal (eikonal.harness.api:goal-service-create
                         service agent (list :objective objective))))
              (values (format nil "已创建目标：~a~%~a"
                              (getf goal :objective)
                              (render-goal-status goal))
                      nil)))
           (:edit
-           (let* ((current (eikonal.harness.native.goal:goal-service-get service agent))
-                  (goal (eikonal.harness.native.goal:goal-service-edit
+           (let* ((current (eikonal.harness.api:goal-service-get service agent))
+                  (goal (eikonal.harness.api:goal-service-edit
                          service agent (%goal-ref current)
                          (list :objective objective))))
              (values (format nil "已更新目标：~a" (getf goal :objective)) nil)))
           (:pause
-           (let* ((current (eikonal.harness.native.goal:goal-service-get service agent))
-                  (goal (eikonal.harness.native.goal:goal-service-pause
+           (let* ((current (eikonal.harness.api:goal-service-get service agent))
+                  (goal (eikonal.harness.api:goal-service-pause
                          service agent (%goal-ref current))))
              (values (format nil "已暂停目标（~a）。" (%goal-phase-label
                                                       (getf goal :phase)))
                      nil)))
           (:resume
-           (let* ((current (eikonal.harness.native.goal:goal-service-get service agent))
-                  (goal (eikonal.harness.native.goal:goal-service-resume
+           (let* ((current (eikonal.harness.api:goal-service-get service agent))
+                  (goal (eikonal.harness.api:goal-service-resume
                          service agent (%goal-ref current))))
              (values (format nil "已恢复目标（~a）。" (%goal-phase-label
                                                       (getf goal :phase)))
                      nil)))
           (:clear
-           (let ((current (eikonal.harness.native.goal:goal-service-get service agent)))
-             (eikonal.harness.native.goal:goal-service-clear
+           (let ((current (eikonal.harness.api:goal-service-get service agent)))
+             (eikonal.harness.api:goal-service-clear
               service agent (%goal-ref current))
              (values "已清除目标。" nil))))
       (eikonal.harness.native.goal:goal-error (condition)
@@ -349,7 +349,7 @@ COMMAND 的 `:ACTION' 是 `:SHOW' / `:CREATE' / `:EDIT' / `:PAUSE' / `:RESUME' /
                  (values "这个部署没有挂计划模式（plan mode）；极简档没有计划。" t)))
              (handler-case
                  (let ((result
-                         (eikonal.harness.native.plan-mode:plan-mode-controller-set
+                         (eikonal.harness.api:plan-mode-controller-set
                           controller agent active)))
                    (values
                     (ecase result
