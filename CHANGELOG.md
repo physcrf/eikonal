@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **手势匹配改单遍（2026-12-07，KN1 K3 完成）**：`event-matches-gesture-p`
+  只归一一次并匹配一次，删掉「完整修饰位 + 去 Shift」第二遍；C-S-m 只命中显式
+  shift 绑定，Shift+Tab 只命中 `(#\Tab :shift)`，`C-@` 仍命中
+  `(#\@ :control)`。clim 套件 2179/0；eikonal `check-gesture-names` 17/0、
+  `make test` 382/0。
 - **canonical-key 解码表（2026-12-07，KN1 K2 完成）**：`eikonal.clim` 新增
   `+key-decode-table+` 与 `canonical-key`（`:kp-enter → #\Return`、
   `:backtab → #\Tab + :shift`、`:linefeed → #\Newline`），未知键原样返回；

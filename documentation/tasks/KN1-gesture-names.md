@@ -1,7 +1,7 @@
 # KN1 · 按键表收敛：一个规范事件、一张名字表、一个描述函数（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；K0/K1/K2 已落地，K3/K4 为 design）。
-> 下一步 K3（匹配改单遍）。
+> 状态：**in-progress**（2026-12-07 登记；K0–K3 已落地，K4 为 design）。
+> 下一步 K4（迷你缓冲读统一入口）。
 > 来源：作者 2026-12-07「为什么没有显示成 `C-@` 没有绑定，而是 `C-2`？很多和 shift 键
 > 相关的按键都有这个问题」→ 追问「按键表设计再仔细思考一下，能否尽量统一，可参考
 > emacs 的设计」。
@@ -185,6 +185,19 @@ M-x 候选、未绑定消息对同一手势输出**逐字相同**。
 
 ## 5. 结果
 
+K3（2026-12-07，已提交，`eikonal.clim`）：
+
+- `event-matches-gesture-p` 的 key-press 方法改成**只归一一次、只匹配一次**：
+  字符已吸收 Shift（大写、符号、Shifted 数字）时从修饰位去掉 Shift，再与
+  物理手势 eql 匹配；删掉「完整修饰位 + 去掉 Shift」的第二遍。
+- 行为：C-S-m 只命中显式 `(#\m :control :shift)`；Shift+Tab 只命中
+  `(#\Tab :shift)`；Backspace 的 Shift 仍是独立手势；`C-@` 事件仍命中
+  `(#\@ :control)`。
+- eikonal 侧三处既有 X+shift 绑定（help Tab、chats Tab、table Tab）本来就写成
+  显式 shift 形式，命中不变。
+- `eikonal.clim/tests/keyboard.lisp` 加 single-pass 测试；clim 套件 **2179 检查
+  0 失败**；`make test` 382/0；`check-gesture-names` 17/0。
+
 K2（2026-12-07，已提交，`eikonal.clim`）：
 
 - 新增 `+key-decode-table+` 与 `canonical-key`（`eikonal.clim` 导出）：
@@ -230,4 +243,4 @@ K1（2026-12-07，已提交，跨两仓）：
 - 跑过（补）：`eikonal.clim/test` 2172 检查 0 失败（K0 后 2139，新增 33 条）。
 - 未跑：真窗口按键（无活动 frame）。
 - 遗留：`help-gesture-parts` 仍被 help-describe/命令读取路径使用（读键逻辑，K4
-  才收）；K2 的解码表已落在 `eikonal.clim`，等 K3 接到匹配路径。
+  才收）；K2 的解码表已落在 `eikonal.clim`，K3 已把匹配收成单遍。
