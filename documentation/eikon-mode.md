@@ -49,9 +49,10 @@ mode / capabilities / view。
 - **正文不写包前缀**：命名空间 = 核心格式词汇 + `:requires` 里 provider **登记过的
   页面操作符**（不是整包导出）。两个 provider 登记同名不同符号时报
   `page-operator-conflict`。限定名写法照旧可读。
-- `definitions` 已落地（PF1.3）：`(definitions (NAME EXPR)…)` 在 document 前求值，
-  `(definition NAME)` 取站点拷贝（对象走 MAKE-LOAD-FORM 重建），同一模板用在两处
-  不会共享实例。
+- `definitions` 已落地（PF1.3/1.4）：`(definitions (NAME EXPR)…)` 在 pagedata 之后、
+  document 之前求值，`(definition NAME)` 取站点拷贝（对象走 MAKE-LOAD-FORM 重建），
+  同一模板用在两处不会共享实例。写端把定义表和引用写回：正文里与定义值结构相等的
+  元素写 `(definition NAME)`，不再展开成完整对象。
 - `pagedata` 已落地（PF1.2）：base64 与 `#(...)` 两种编码都读成字节，
   `(data-ref NAME)` 取 payload 拷贝；写端把嵌入图片的字节按内容去重写进
   `(pagedata …)`（base64），正文写 `(image (data-ref NAME) …)`。

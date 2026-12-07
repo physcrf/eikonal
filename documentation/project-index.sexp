@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-07T13:44:12"
- :commit "4182d150"
+ :generated "2026-12-07T13:50:55"
+ :commit "7740250f"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.buffer" :LAYER "存储与编辑协议" :DIRECTORY "code/buffer/" :SOURCE-FILE "code/buffer/eikonal.buffer.asd" :DESCRIPTION "Buffer protocol (PB1 phase C)" :DEPS ("eikonal.text.editing" "eikonal.document" "eikonal.conditions") :EXTERNAL-P NIL)
@@ -158,7 +158,7 @@
 (:PATH "code/file-io/file-io-write.lisp" :SYSTEM "eikonal.file-io" :LINES 157 :PURPOSE "写：页面形式写流、纯文本写流与原子替换文件。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/formats.lisp" :SYSTEM "eikonal.file-io" :LINES 64 :PURPOSE "文件后缀 → 外部表示的注册表（PB1 Phase C：file-io 域的第一块真实定义）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/packages.lisp" :SYSTEM "eikonal.file-io" :LINES 156 :PURPOSE "EIKONAL.FILE-IO：格式注册表、页面读取、写盘与 tree document（PB1 Phase C）。" :PACKAGES ("EIKONAL.FILE-IO") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.DOCUMENT" "EIKONAL.MODE" "EIKONAL.PAGE"))
-(:PATH "code/file-io/read.lisp" :SYSTEM "eikonal.file-io" :LINES 265 :PURPOSE "读：页头、真 reader、缺包占位、白名单解释。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/file-io/read.lisp" :SYSTEM "eikonal.file-io" :LINES 269 :PURPOSE "读：页头、真 reader、缺包占位、白名单解释。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document-dirty.lisp" :SYSTEM "eikonal.file-io" :LINES 54 :PURPOSE "tree document 的按顶层节点脏集合（BK1 P2「只写脏章」）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document-guard.lisp" :SYSTEM "eikonal.file-io" :LINES 249 :PURPOSE "tree document 的打开守卫：尺寸上限与两个 O(1) 的「改没改」标记。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document-text.lisp" :SYSTEM "eikonal.file-io" :LINES 208 :PURPOSE "tree document 的纯文本索引（EL1 P3 的前置片）：不拼整篇字符串地做" :PACKAGES NIL :IMPORTS NIL)
@@ -415,15 +415,15 @@
 (:PATH "code/package/registry.lisp" :SYSTEM "eikonal.package" :LINES 166 :PURPOSE "2026-11-02 LF1：本文件保留运行时表、注册/查询与生命周期函数；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/report.lisp" :SYSTEM "eikonal.package" :LINES 122 :PURPOSE "包列表 / 描述文本：给 M-x list-packages 与审计共用，不碰界面。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/package/version.lisp" :SYSTEM "eikonal.package" :LINES 143 :PURPOSE "版本与依赖约束：Emacs package.el 的 version-to-list / version< 的简化实现。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/page/document.lisp" :SYSTEM "eikonal.page" :LINES 30 :PURPOSE "页面对象：页面元素序列 + 只读标志（PB1 Phase C，从 file-io.lisp 移出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/page/packages.lisp" :SYSTEM "eikonal.page" :LINES 167 :PURPOSE "EIKONAL.PAGE / EIKONAL.PLACEHOLDER 的包定义（PB1 Phase C）。" :PACKAGES ("EIKONAL.PAGE" "EIKONAL.PLACEHOLDER") :IMPORTS ("EIKONAL.CONDITIONS"))
+(:PATH "code/page/document.lisp" :SYSTEM "eikonal.page" :LINES 34 :PURPOSE "页面对象：页面元素序列 + 只读标志（PB1 Phase C，从 file-io.lisp 移出）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/page/packages.lisp" :SYSTEM "eikonal.page" :LINES 169 :PURPOSE "EIKONAL.PAGE / EIKONAL.PLACEHOLDER 的包定义（PB1 Phase C）。" :PACKAGES ("EIKONAL.PAGE" "EIKONAL.PLACEHOLDER") :IMPORTS ("EIKONAL.CONDITIONS"))
 (:PATH "code/page/page-codec.lisp" :SYSTEM "eikonal.page" :LINES 319 :PURPOSE "页面编解码：缓冲区 → 页面元素 → 可运行形式（.eikon 的写法一侧）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/page/page-definitions.lisp" :SYSTEM "eikonal.page" :LINES 88 :PURPOSE "`.eikon` 的 `(definitions …)` 段（PF1.3）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/page/page-definitions.lisp" :SYSTEM "eikonal.page" :LINES 92 :PURPOSE "`.eikon` 的 `(definitions …)` 段（PF1.3）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-header.lisp" :SYSTEM "eikonal.page" :LINES 180 :PURPOSE "`.eikon` 文件头：版本、provider 声明与只读标志。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-namespace.lisp" :SYSTEM "eikonal.page" :LINES 141 :PURPOSE "页面命名空间（PF1.0）：命名空间 = 声明 provider 的**操作符白名单**。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-nodes.lisp" :SYSTEM "eikonal.page" :LINES 145 :PURPOSE "页面 codec 的节点侧（UD2）：页面元素 ↔ 节点的规范映射。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-package.lisp" :SYSTEM "eikonal.page" :LINES 99 :PURPOSE "页面命名空间（MC1d）：`;;; eikonal-use:` 的受控 import。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/page/page-pagedata.lisp" :SYSTEM "eikonal.page" :LINES 165 :PURPOSE "`.eikon` 的 `(pagedata …)` 段（PF1.2）：机器生成的 payload。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/page/page-pagedata.lisp" :SYSTEM "eikonal.page" :LINES 168 :PURPOSE "`.eikon` 的 `(pagedata …)` 段（PF1.2）：机器生成的 payload。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-preamble.lisp" :SYSTEM "eikonal.page" :LINES 127 :PURPOSE "`.eikon` 导言（PF1.1）：第一个顶层形式是 `(preamble …)`。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/page-whitelist.lisp" :SYSTEM "eikonal.page" :LINES 430 :PURPOSE "页面白名单与解释器：`eval-page-form` 是 `.eikon` 唯一的求值入口。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/page/placeholder.lisp" :SYSTEM "eikonal.page" :LINES 112 :PURPOSE "读失败占位：让真 reader 遇到缺包时继续读完一个页面形式。" :PACKAGES NIL :IMPORTS NIL)

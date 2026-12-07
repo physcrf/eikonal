@@ -5,7 +5,11 @@
   ((%elements :initarg :elements :reader document-elements)
    (%read-only-p :initform nil :accessor document-read-only-p)
    (%use :initform nil :accessor document-use)
-   (%fields :initform nil :accessor document-fields))
+   (%fields :initform nil :accessor document-fields)
+   ;; PF1.3/1.2：导言之外的三个数据段，按文件顺序保留。
+   ;; DEFINITIONS 是 ((NAME . VALUE)…)；PAGEDATA 是 ((NAME FORMAT BYTES)…)。
+   (%definitions :initform nil :accessor document-definitions)
+   (%pagedata :initform nil :accessor document-pagedata))
   (:documentation "一个页面：一串文档对象（字符串、`:LINE`、块页面元素、行内对象）。
 
 `.eikon` 文件跑完给出的就是它（见 LOAD-DOCUMENT-FROM-STREAM），插进缓冲区那一步交给

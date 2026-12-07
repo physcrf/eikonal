@@ -101,6 +101,48 @@
                 (eikonal.image:image-object-source second))
          (format nil "~s" (eikonal.image:image-object-source first))))
 
+;;; ---------------------------------------------------------------------------
+;;; 4. 写回：definitions 段 + 正文 (definition NAME) + pagedata 去重
+;;; ---------------------------------------------------------------------------
+
+(defun count-substring (needle haystack)
+  (loop with step = (length needle)
+        for start = 0 then (+ hit step)
+        for hit = (search needle haystack :start2 start)
+        while hit count 1))
+
+(let* ((source (text "(preamble :version 1 :requires (\"eikonal.image\"))"
+                     "(definitions"
+                     "  (pic (image #(104 101 108 108 111) :format :png))"
+                     "  (head (block-page :heading (list \"T\") :attributes (:level 1))))"
+                     "(document"
+                     "  (make-inline-object (definition pic))"
+                     "  (make-inline-object (definition pic))"
+                     "  (definition head))"))
+       (page (load-page-text source))
+       (document (eikonal.eikon:eikon-document-from-page page))
+       (written (with-output-to-string (stream)
+                  (eikonal.eikon:write-eikon-document-to-stream document stream)))
+       (back (load-page-text written))
+       (back-document (eikonal.eikon:eikon-document-from-page back))
+       (written2 (with-output-to-string (stream)
+                   (eikonal.eikon:write-eikon-document-to-stream back-document stream))))
+  (check "写回 definitions 段"
+         (search "(definitions" written)
+         written)
+  (check "正文两处写 (definition pic)"
+         (= 2 (count-substring "(definition pic)" written))
+         written)
+  (check "正文一处写 (definition head)"
+         (= 1 (count-substring "(definition head)" written)))
+  (check "pagedata 只写一份 base64"
+         (= 1 (count-substring "aGVsbG8=" written)))
+  (check "写回再读节点数不变"
+         (= (length (eikonal.document:document-nodes back-document))
+            (length (eikonal.document:document-nodes document))))
+  (check "读→写两次字节相同"
+         (string= written written2)))
+
 (report-audit :label "页面 definitions")
 (unless *check-runner-active*
   (uiop:quit (if (zerop *failures*) 0 1)))

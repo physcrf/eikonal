@@ -122,11 +122,13 @@ document 段（格式不因为包前缀而改变）。
           (push kind seen)
           (push form sections))))))
 
-(defun %page-metadata (page preamble)
-  "把导言里的字段/只读标志装进 PAGE。"
+(defun %page-metadata (page preamble definitions pagedata)
+  "把导言字段、definitions/pagedata 与只读标志装进 PAGE。"
   (setf (eikonal.page:document-fields page)
         (eikonal.page:page-preamble-fields preamble)
-        (eikonal.page:document-use page) nil)
+        (eikonal.page:document-use page) nil
+        (eikonal.page:document-definitions page) definitions
+        (eikonal.page:document-pagedata page) pagedata)
   (when (eikonal.page:page-preamble-read-only-p preamble)
     (setf (eikonal.page:document-read-only-p page) t))
   page)
@@ -134,21 +136,23 @@ document 段（格式不因为包前缀而改变）。
 (defun %page-from-sections (preamble sections)
   "按类别求值：definitions -> document（pagedata 留给 PF1.2）。"
   (let ((eikonal.page:*page-definitions* (make-hash-table :test #'eq))
-        (eikonal.page:*page-pagedata* (make-hash-table :test #'eq)))
-    (let ((definitions-form
-            (find-if (lambda (form)
-                       (eq (%section-kind (first form))
-                           (find-symbol "DEFINITIONS" "EIKONAL.PAGE")))
-                     sections)))
-      (when definitions-form
-        (eikonal.page:eval-page-definitions definitions-form)))
+        (eikonal.page:*page-pagedata* (make-hash-table :test #'eq))
+        (definitions nil)
+        (pagedata nil))
     (let ((pagedata-form
             (find-if (lambda (form)
                        (eq (%section-kind (first form))
                            (find-symbol "PAGEDATA" "EIKONAL.PAGE")))
                      sections)))
       (when pagedata-form
-        (eikonal.page:eval-page-pagedata pagedata-form)))
+        (setf pagedata (eikonal.page:eval-page-pagedata pagedata-form))))
+    (let ((definitions-form
+            (find-if (lambda (form)
+                       (eq (%section-kind (first form))
+                           (find-symbol "DEFINITIONS" "EIKONAL.PAGE")))
+                     sections)))
+      (when definitions-form
+        (setf definitions (eikonal.page:eval-page-definitions definitions-form))))
     (let* ((document-form
            (find-if (lambda (form)
                       (eq (%section-kind (first form))
@@ -164,12 +168,12 @@ document 段（格式不因为包前缀而改变）。
                    (%elements-contain-placeholders-p
                     (eikonal.page:document-elements value)))
            (setf (eikonal.page:document-read-only-p value) t))
-         (%page-metadata value preamble))
+         (%page-metadata value preamble definitions pagedata))
         ((typep value 'eikonal.document:placeholder-object)
          (setf (eikonal.document:placeholder-object-display value) :block)
          (let ((page (eikonal.page:document value)))
            (setf (eikonal.page:document-read-only-p page) t)
-           (%page-metadata page preamble)))
+           (%page-metadata page preamble definitions pagedata)))
         (t
          (error "这个页面跑完给出的是 ~s，不是一个页面。" value)))))))
 

@@ -98,9 +98,11 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun eval-page-pagedata (form)
-  "求值 `(pagedata (NAME :FORMAT PAYLOAD)…)`；与 definitions 重名报冲突。"
+  "求值 `(pagedata (NAME :FORMAT PAYLOAD)…)`，返回按文件顺序的
+`(NAME FORMAT BYTES)` 表；与 definitions 重名报冲突。"
   (unless (and (consp form) (eq (first form) 'pagedata))
     (error 'page-form-error :form form))
+  (let ((ordered '()))
   (dolist (entry (rest form))
     (unless (and (consp entry) (symbolp (first entry))
                  (keywordp (second entry)) (= 3 (length entry)))
@@ -109,9 +111,10 @@
       (when (or (nth-value 1 (gethash name *page-pagedata*))
                 (nth-value 1 (gethash name *page-definitions*)))
         (error 'page-definition-conflict :name name))
-      (setf (gethash name *page-pagedata*)
-            (cons (second entry) (page-data-payload (third entry))))))
-  (values))
+      (let ((payload (cons (second entry) (page-data-payload (third entry)))))
+        (setf (gethash name *page-pagedata*) payload)
+        (push (list name (second entry) (cdr payload)) ordered))))
+  (nreverse ordered)))
 
 
 ;;; ---------------------------------------------------------------------------

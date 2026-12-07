@@ -1,6 +1,6 @@
 # PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；PF1.0/1.1/1.2/1.3/1.4（preamble+document）/1.6 已落地，PF1.4 引用写回/1.5 仍为 design）。
+> 状态：**in-progress**（2026-12-07 登记；PF1.0/1.1/1.2/1.3/1.4/1.6 已落地，只剩 PF1.5 删旧读路径）。
 > 下一步 PF1.2（pagedata）→ PF1.3（definitions/引用）。
 > 来源：作者 2026-12-07 连问——「目前 eikon 文档可以内置图片吗？就像 pdf 那样可以直接把
 > 图片包含进来，而不是图片放外面然后链接进来」「能否像 pdf 那样，把图片内容放 document
@@ -80,7 +80,7 @@
 | 规则 | 值 |
 | :--- | :--- |
 | 段位置 | `preamble` 必须第一个；其余三段各**至多一次**，顺序任意 |
-| 求值顺序 | 按类别：preamble → definitions → pagedata → document（与文本位置无关，所以数据段可以压在文件末尾） |
+| 求值顺序 | 按类别：preamble → pagedata → definitions → document（与文本位置无关；pagedata 先求值，定义表达式里可以引用 payload） |
 | 必须存在 | preamble 与 document 各恰好一个；definitions / pagedata 可省 |
 | 编码 | 纯 UTF-8 文本；字节只以 base64 字符串或 `#(…)` 十进制向量出现（**写端只产 base64，读端两种都认**） |
 | 名字表 | definitions 与 pagedata 共用一张；重名 → `page-definition-conflict` |
@@ -363,7 +363,7 @@ PF1.6（2026-12-07，已提交）：
   标志一致（mnd 含 image/math 也一致）。
 - 工具不进格式、不进读路径、不进 `make test`。
 
-PF1.4（部分，2026-12-07，已提交）：
+PF1.4（2026-12-07，已提交）：
 
 - 写端切到新格式：`write-page-preamble` + `(document …)`，不再写 `;;;` 头。
   - 核心 `write-document-to-stream`（buffer → `.eikon`）：requires 从元素推导，
@@ -385,8 +385,14 @@ PF1.4（部分，2026-12-07，已提交）：
   `check-eikon-include` 49/0、`check-eikon-style` 26/0、`check-eikon-cross-reference`
   23/0、`check-eikon-figure` 20/0、`check-eikon-mode` 95/0、`check-eikon-surface`
   28/0、`check-eikon-package` 11/0。
-- 未做：definitions/pagedata 的求值与引用（PF1.2/1.3），所以 PF1.4 的
-  「引用结构识别/归一一字节」输出尚未完整。
+- definitions 写回：页面把读到的 definitions/pagedata 存在
+  `document-definitions` / `document-pagedata`；`eikon-document` 同步保存。写端
+  先写 `(definitions (NAME FORM)…)`（值走 `document-value-form`，嵌入图片字节由
+  payload 收集器写成 `(data-ref payload-1)`），正文里与定义值结构相等的元素写
+  `(definition NAME)`（定义名按符号名输出，不写读取时的临时包前缀）。同一内容
+  （含两处图片定义引用）读→写两次字节相同。
+- 求值顺序改为 pagedata → definitions → document：定义表达式可以引用 payload。
+- 未做：只剩 PF1.5（删旧 `;;;` 读路径与相关机制）。
 - 跨仓消费者修复（2026-12-07）：`eikonal.pdf`、`eikonal.ebib`、
   `eikonal.eikon` / `eikonal.markdown` 的测试把已删的
   `make-empty-standard-buffer` 换成 `eikonal.base:make-empty-text-buffer`

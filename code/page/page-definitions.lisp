@@ -73,9 +73,12 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun eval-page-definitions (form)
-  "求值 `(definitions (NAME EXPR)…)`；按文件顺序绑定，重名报冲突。"
+  "求值 `(definitions (NAME EXPR)…)`，返回按文件顺序的 `(NAME . VALUE)` 表。
+
+按顺序绑定，重名报冲突。"
   (unless (and (consp form) (eq (first form) 'definitions))
     (error 'page-form-error :form form))
+  (let ((ordered '()))
   (dolist (entry (rest form))
     (unless (and (consp entry) (symbolp (first entry)) (= 2 (length entry)))
       (error 'page-form-error :form entry))
@@ -83,6 +86,7 @@
       (when (or (nth-value 1 (gethash name *page-definitions*))
                 (nth-value 1 (gethash name eikonal.page::*page-pagedata*)))
         (error 'page-definition-conflict :name name))
-      (setf (gethash name *page-definitions*)
-            (eval-page-form (second entry)))))
-  (values))
+      (let ((value (eval-page-form (second entry))))
+        (setf (gethash name *page-definitions*) value)
+        (push (cons name value) ordered))))
+  (nreverse ordered)))

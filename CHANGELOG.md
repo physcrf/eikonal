@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **definitions 写回与引用识别（2026-12-07，PF1.4 完成）**：页面把读到的
+  definitions/pagedata 存在 `document-definitions` / `document-pagedata`，
+  `eikon-document` 同步保存。写端先写 `(definitions (NAME FORM)…)`（嵌入图片字节
+  由 payload 收集器写成 `(data-ref payload-1)`），正文里与定义值结构相等的元素写
+  `(definition NAME)`，定义名按符号名输出。同一内容读→写两次字节相同；两处图片
+  定义引用只写一份 payload。求值顺序改为 pagedata → definitions → document，定义
+  表达式可引用 payload。`check-page-definitions` 15/0；pagedata 15/0；
+  `make test` 382/0；eikonal.eikon format 47/0。
 - **`pagedata` 写端：base64 + 去重 + 正文引用（2026-12-07，PF1.2 写）**：写端绑定
   `*page-payload-collector*`，`image-object` 的 MAKE-LOAD-FORM 把嵌入字节登记成
   payload，正文只写 `(image (data-ref payload-1) :format :png)`；payload 按

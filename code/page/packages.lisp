@@ -33,6 +33,8 @@
    #:document-read-only-p
    #:document-use
    #:document-fields
+   #:document-definitions
+   #:document-pagedata
    ;; Header
    #:+page-format-version+
    #:page-header
