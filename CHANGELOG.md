@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.0 定标（2026-12-08）**：冻结 harness 证据口径 —— `run-tests.sh`
+  118/118、`eval/replay.lisp` 6/31/3、`stats.py` 78 源/118 测试、`usage-report`
+  78 系统；修掉 `stats.py` 只认 `/tests` 的老 bug（把 `.tests` 算进 source），
+  README「127 模块」→98、docs/README「184 源系统」→78。三条 Lisp 使用决定
+  （恢复/场景/事实源）写进 RH2 §1.4。
 - **TX1 收口（2026-12-08）**：GUI 入口线程归属补齐 —— `*EDITOR-THREAD*` 在
   frame 创建时记录，`SESSION-EDIT` / `EXECUTE-COMMAND` 先过
   `CHECK-EDITOR-THREAD`（无记录时认领当前线程；strict 跨线程报

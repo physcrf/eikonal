@@ -1,6 +1,6 @@
 # RH2 · harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源（design）
 
-> 状态：**design**（2026-12-07 登记，未开工）。不改 [roadmap.md](../roadmap.md)。
+> 状态：**in-progress**（2026-12-08：RH2.0 定标完成；RH2.1–RH2.6 未开工）。不改 [roadmap.md](../roadmap.md)。
 > 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺）。本线是
 > [RH1](RH1-harness-replan.md) 的后续，但**不重复 RH1**：RH1 把移植收口、把评测骨架
 > 落地；RH2 只做一件事——把已经存在的 Lisp 原语接成**可证伪的回合**与**可再生成的事实源**。
@@ -83,6 +83,29 @@
   全量 **113/113 绿**。
 - 同一套代码红/绿两种结果，说明存在跨用例共享状态或顺序依赖；全量结束时还有
   `Didn't run anything...huh?` 的空套件。对“全量是唯一证据”的项目，这比红更危险。
+
+### 1.4 RH2.0 冻结基线（2026-12-08 实测）
+
+每条都能用左边一条命令复跑；「声称」与「实测」分开写：
+
+| 命令 | 实测 | 备注 |
+| :--- | :--- | :--- |
+| `./run-tests.sh` | `selected=118 passed=118 failed=0` | 2026-12-07 的 113 是 RF1.2 接回 5 个孤儿套件前的数 |
+| `sbcl --non-interactive --load eval/replay.lisp` | `REPLAY run=40 passed=6 failed=31 skipped=3` | 与 2026-12-07 基线一致；31 FAIL 是行为/断言缺口，不是模型分 |
+| `python3 tools/stats.py` | `78 source / 118 tests`；749 生产文件 / 163,396 行 | **本轮修好**：旧版只认 `/tests`，把 47 个 `.tests` 系统算进 source（曾打印 125/71，更早的 120 同因） |
+| `python3 tools/usage-report.py --check` | `usage.tsv OK (78 systems)`；`none` 行 0 | RF1.3 修好解析后的口径 |
+| README 的「127 个原生模块」 | `ls -d native/*/ \| wc -l` = **98** | 已改成 98（并注明生产系统 78 个） |
+| docs/README 的「184 个源系统」 | **78**（usage.tsv） | 已改；旧数字来自 RF1.3 修掉的解析 bug |
+| README 的「166 个 /tests」 | **118**（run-tests） | RF1.2 已改 |
+
+三条决定（RH2.0 产出）：
+
+1. **Lisp 只用在三处**：condition/restart 做回合恢复（RH2.1）、宏做场景定义
+   （RH2.2）、ASDF/内省做事实源（RH2.3）。其余脚本继续用 shell/Python。
+2. **场景 DSL 的边界**：只替换外部世界（provider/工具/时钟/沙箱），**不 mock
+   `run-turn`**；场景必须能在没有网络、没有 frame 的进程里跑。
+3. **test core 的启动成本**：按 RH2.5 的实测再决定要不要每 suite 一个 image；
+   本轮只冻结当前 `./run-tests.sh` 的墙钟（约 2 分钟），不预先承诺。
 
 ## 2. 目标与非目标
 
