@@ -193,7 +193,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
             ;; 太窄时不画：宽度 1 会把尾巴折成几千个单字行，白费功夫（布局刚开始时
             ;; 窗格宽还是 0/1）。
             (when (> width 24)
-              (let* ((style (document-surface-base-text-style pane))
+              (let* ((style (eikonal.editor.surface:document-surface-base-text-style pane))
                      (style-key (list (eikonal.clim:text-style-family style)
                                       (eikonal.clim:text-style-face style)
                                       (eikonal.clim:text-style-size style)))

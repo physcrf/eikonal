@@ -46,7 +46,7 @@
     (when (and pane session (document-surface-editable-p pane))
       (let* ((document (base:session-document session))
              (caret (document-surface-caret pane))
-             (layout (with-noted-errors () (document-surface-layout pane)))
+             (layout (with-noted-errors () (eikonal.editor.surface:document-surface-layout pane)))
              (path (doc:document-position-path caret))
              (nested-p (> (length path) 1))
              (node (and document

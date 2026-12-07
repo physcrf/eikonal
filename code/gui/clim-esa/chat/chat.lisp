@@ -166,7 +166,7 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
     (when (and text (zerop (length text)))
       (multiple-value-bind (caret-x caret-y ascent)
           (document-surface-caret-pixels pane
-                                         (document-surface-layout pane)
+                                         (eikonal.editor.surface:document-surface-layout pane)
                                          0 0)
         (declare (ignore caret-x))
         (eikonal.clim:with-drawing-options

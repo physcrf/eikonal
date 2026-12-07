@@ -43,11 +43,11 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
   "PANE 是不是比例正文的阅读面（document/help，不是 chat、不是 source）。"
   (and (typep pane 'document-surface-pane)
        (eq (document-surface-paragraph-style pane)
-           'document-surface-default-paragraph-style)
+           'eikonal.editor.surface:document-surface-default-paragraph-style)
        (let* ((session (document-surface-session pane))
               (profile (and session
-                            (document-surface-font-profile-name pane session))))
-         (document-surface-proportional-profile-p profile))))
+                            (eikonal.editor.surface:document-surface-font-profile-name pane session))))
+         (eikonal.editor.surface:document-surface-proportional-profile-p profile))))
 
 (defun document-surface-measure-offset (pane)
   "版心封顶后左右平分多出来的宽度；不封顶/非阅读面给 0。"

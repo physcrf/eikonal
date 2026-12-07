@@ -83,6 +83,93 @@
                 #:document-surface-object-box-at-pixel
                 #:document-surface-pane-of-frame
                 #:document-surface-scroll-limit)
+  (:import-from #:eikonal.editor.base
+                #:%document-surface-milliseconds-since
+                #:%document-surface-session-editable-p
+                #:*default-text-style*
+                #:*document-surface-cjk-spacing-p*
+                #:*document-surface-clip-band*
+                #:*document-surface-justify-p*
+                #:*document-surface-last-display-ms*
+                #:*document-surface-last-layout-ms*
+                #:*document-surface-last-refresh-ms*
+                #:*document-surface-line-break*
+                #:*document-surface-refresh-count*
+                #:*document-surface-refresh-defer-count*
+                #:*document-surface-refresh-instrumentation*
+                #:*document-surface-scene-rebuild-count*
+                #:*editor-pane-width*
+                #:+document-surface-line-number-gutter+
+                #:+document-surface-line-number-text-style+
+                #:+document-surface-selection-ink+
+                #:current-view-state
+                #:document-surface-action-regions
+                #:document-surface-animation-generation
+                #:document-surface-animation-objects
+                #:document-surface-animation-pending-p
+                #:document-surface-background-painter
+                #:document-surface-block-frame-kinds
+                #:document-surface-buffer-document-p
+                #:document-surface-content-origin-x
+                #:document-surface-current-pane
+                #:document-surface-document
+                #:document-surface-editable-p
+                #:document-surface-focus-pane
+                #:document-surface-foreground-painter
+                #:document-surface-frame-session
+                #:document-surface-gutter-width
+                #:document-surface-hover-action
+                #:document-surface-line-number-cache
+                #:document-surface-line-number-cache-layout
+                #:document-surface-line-numbers
+                #:document-surface-pane-layout
+                #:document-surface-paragraph-style
+                #:document-surface-reset-refresh-counts
+                #:document-surface-scene-cache
+                #:document-surface-wrap-width
+                #:editor-scroll-height
+                #:make-document-layout-box
+                #:ui-body-padding)
+  (:import-from #:eikonal.typesetting.clim
+                #:clim-metrics-stream
+                #:make-clim-metrics
+                #:make-render-context
+                #:render-context-text-style)
+  (:import-from #:eikonal.editor.base
+                #:font-profile
+                #:font-profile-family-name
+                #:font-profile-code-family
+                #:font-profile-metrics
+                #:font-profile-name)
+  (:import-from #:eikonal.editor.base
+                #:*font-epoch*
+                #:*font-size*
+                #:*style-epoch*
+                #:block-fold-hidden-key
+                #:block-fold-hidden-nodes
+                #:block-fold-state
+                #:document-surface-cache-mismatch-actual
+                #:document-surface-cache-mismatch-document
+                #:document-surface-cache-mismatch-expected
+                #:ui-heading-scale
+                #:ui-line-leading
+                #:ui-prose-line-leading
+                #:ui-prose-paragraph-gap)
+  (:import-from #:eikonal.editor.base
+                #:layout-document
+                #:layout-revision
+                #:layout-epoch
+                #:layout-width
+                #:layout-annotation-count
+                #:layout-node-count
+                #:layout-font-key
+                #:layout-typeset-p
+                #:layout-line-break
+                #:layout-justify
+                #:layout-cjk-spacing
+                #:layout-hidden-key)
+  (:import-from #:eikonal.editor.base
+                #:typeset-metrics)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -226,5 +313,27 @@
    #:document-surface-scrollbar-scroll-to-y
    #:document-surface-update-scrollbar-hover
    #:paint-document-surface-scrollbar
+   #:+document-paragraph-gap-ratio+
+   #:+document-display-skip-ratio+
+   #:+document-heading-space-ratios+
+   #:document-surface-body-font-size
+   #:%px-of-ratio
+   #:document-surface-prose-base-p
+   #:document-surface-default-paragraph-style
+   #:document-surface-invalidate-layout
+   #:document-surface-typeset-metrics
+   #:*document-surface-style-stream*
+   #:*document-surface-view-style-function*
+   #:*document-surface-style-base-context*
+   #:document-surface-font-profile-name
+   #:document-surface-proportional-profile-p
+   #:document-surface-line-leading
+   #:document-surface-base-text-style
+   #:document-surface-style-context
+   #:%document-surface-annotation-key
+   #:document-surface-style-key
+   #:document-surface-cache-mismatch
+   #:document-surface-layout
+   #:document-surface-content-height-for
 )
 )

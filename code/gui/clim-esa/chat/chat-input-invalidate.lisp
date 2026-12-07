@@ -27,7 +27,7 @@
          ;; 清空后整块重画：增量重画只认变短的行，旧行尾的光标方块可能留在原处。
          ;; 必须走 DOCUMENT-SURFACE-REFRESH（REDISPLAY-FRAME-PANE），不能用
          ;; DISPATCH-REPAINT —— 后者在这棵树上只对镜像 sheet 生效。
-         (document-surface-invalidate-layout pane)
+         (eikonal.editor.surface:document-surface-invalidate-layout pane)
          (document-surface-refresh pane))))
     (:focus
      (refresh-focus-panes

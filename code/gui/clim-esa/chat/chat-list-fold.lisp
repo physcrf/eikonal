@@ -179,5 +179,5 @@
   (let ((pane (and (typep frame 'eikonal) (editor-window frame))))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (with-noted-errors ()
-        (document-surface-invalidate-layout pane)
+        (eikonal.editor.surface:document-surface-invalidate-layout pane)
         (document-surface-refresh pane)))))

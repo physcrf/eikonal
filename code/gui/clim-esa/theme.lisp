@@ -20,7 +20,7 @@ DOCUMENT-SURFACE-PANE 的版面按 document revision / 宽度缓存；face 变�
 这里显式丢掉它的布局缓存（行高/字宽/字体都跟 face 走）。"
   (when (typep pane 'document-surface-pane)
     (bump-style-epoch)
-    (with-noted-errors () (document-surface-invalidate-layout pane)))
+    (with-noted-errors () (eikonal.editor.surface:document-surface-invalidate-layout pane)))
   ;; T8d-2 之后没有 fundamental view / eikonal.clim.view 这一层，窗格只剩 document surface。
   nil)
 

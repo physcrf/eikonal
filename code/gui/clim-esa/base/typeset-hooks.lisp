@@ -11,8 +11,8 @@
 ;;;; 也不需要条件加载。
 (cl:in-package #:eikonal.editor.base)
 
-(declaim (special *document-surface-style-stream*
-                  *document-surface-style-base-context*))
+;; GP1.1: the style specials and the metrics-environment method live in
+;; document-surface-layout.lisp (eikonal.editor.surface).
 
 ;;; ---------------------------------------------------------------------------
 ;;; 一次绘制的 presentation 作用域
@@ -28,13 +28,6 @@
 ;;; ---------------------------------------------------------------------------
 ;;; 惰性盒恢复：重新绑定样式流
 ;;; ---------------------------------------------------------------------------
-
-(defmethod eikonal.typesetting:with-metrics-environment
-    ((metrics eikonal.typesetting.clim:clim-metrics) thunk)
-  "惰性盒恢复在绘制/查询之外发生时，重新绑定样式流和基准上下文。"
-  (let ((*document-surface-style-stream* (eikonal.typesetting.clim:clim-metrics-stream metrics))
-        (*document-surface-style-base-context* nil))
-    (funcall thunk)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 文本

@@ -1,7 +1,7 @@
 ;;;; 窗格视图导出：把编辑窗格**当前显示的那份 layout** 原样写成 SVG。
 ;;;;
 ;;;; EX2 的最小可用版本：与 EX1 的 A4 重排导出不同，这里不重新排版——layout 来自
-;;;; `document-surface-layout`，页面几何来自窗格的尺寸/滚动/inset，所以断行与窗口
+;;;; `eikonal.editor.surface:document-surface-layout`，页面几何来自窗格的尺寸/滚动/inset，所以断行与窗口
 ;;;; 同源，可用于逐像素对比。光标、选区、焦点框、presentation 高亮不导出（它们不在
 ;;;; layout 里）。
 ;;;;
@@ -47,7 +47,7 @@
 
 (defun %pane-export-geometry (pane session)
   "窗格可见区的 (values width height scroll layout inset base-style)。"
-  (let* ((layout (document-surface-layout pane))
+  (let* ((layout (eikonal.editor.surface:document-surface-layout pane))
          (width (round (eikonal.clim:bounding-rectangle-width pane)))
          (height (eikonal.editor.surface:document-surface-view-height pane))
          (scroll (max 0 (min (base:view-state-scroll (base:session-view-state session))
@@ -108,7 +108,7 @@ PATHNAME 给定时用它（并确保父目录存在）；否则用 `%PANE-EXPORT
                  page pathname
                  ;; 与窗口同源：按窗格的 profile + buffer/mode 解析出的 base
                  ;; text-style；公式号等没有显式 style 的盒也用它。
-                 :base-text-style (document-surface-base-text-style pane session)
+                 :base-text-style (eikonal.editor.surface:document-surface-base-text-style pane session)
                  ;; 逐像素对比需要轮廓；<text> 会让 rsvg/浏览器各挑一种字体。
                  :text-as-paths t)
         (values pathname width height)))))

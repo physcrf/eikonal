@@ -2,6 +2,12 @@
 ;;; 绑定 C-+ / C-- / C-0 和 Ctrl+滚轮。
 (cl:in-package #:eikonal.editor.base)
 
+(defun %invalidate-document-surface-layout (pane)
+  "Call EIKONAL.EDITOR.SURFACE:DOCUMENT-SURFACE-INVALIDATE-LAYOUT at runtime."
+  (let ((fn (find-symbol "DOCUMENT-SURFACE-INVALIDATE-LAYOUT" :eikonal.editor.surface)))
+    (when (and fn (fboundp fn))
+      (funcall fn pane))))
+
 ;; SB-POSIX 不是所有 SBCL 镜像默认加载；config 权限复制要用它。
 #+sbcl
 (eval-when (:compile-toplevel :load-toplevel :execute)
@@ -103,7 +109,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
     ;; 字号变了，行高/换行都会变；不清版面缓存的话，屏幕会等下一次编辑才更新。
     (if (typep window 'document-surface-pane)
         (progn
-          (document-surface-invalidate-layout window)
+          (%invalidate-document-surface-layout window)
           (document-surface-refresh window))
         ;; 聊天输入框/列表这类非 document surface：至少强制重画当前窗格，
         ;; 否则 setter 改了 text style，屏幕要等下一次自然重绘。
@@ -127,7 +133,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
                         (theme-frame-panes frame)
                         (ignore-errors (eikonal.clim:frame-panes frame))))
         (when (typep pane 'document-surface-pane)
-          (ignore-errors (document-surface-invalidate-layout pane))
+          (ignore-errors (%invalidate-document-surface-layout pane))
           (ignore-errors (document-surface-refresh pane))))
       (ignore-errors
         (eikonal.clim:redisplay-frame-panes frame :force-p t)))
@@ -146,7 +152,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
     ;; 字体族变了，段落缓存里的行盒/宽度也作废（版面缓存只丢外层不够）。
     (let ((old (document-surface-pane-layout window)))
       (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
-    (document-surface-invalidate-layout window)
+    (%invalidate-document-surface-layout window)
     (document-surface-refresh window)
     profile))
 
@@ -165,7 +171,7 @@ FUNCTION 收 (NODE START END ATTRIBUTES)，返回覆盖后的属性 plist；只�
     ;; 样式覆盖变了：段落缓存里的盒是按旧属性量的，必须一起丢。
     (let ((old (document-surface-pane-layout window)))
       (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
-    (document-surface-invalidate-layout window)
+    (%invalidate-document-surface-layout window)
     (document-surface-refresh window)
     function))
 

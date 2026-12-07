@@ -488,13 +488,13 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
          (document (and session (base:session-document session)))
          (layout-start (and *document-surface-refresh-instrumentation*
                             (get-internal-real-time)))
-         (layout (and session (document-surface-layout pane))))
+         (layout (and session (eikonal.editor.surface:document-surface-layout pane))))
     (when layout-start
       (setf *document-surface-last-layout-ms*
             (%document-surface-milliseconds-since layout-start)))
     (when (and document layout)
       (let* ((session-state (base:session-view-state session))
-             (content-height (document-surface-content-height-for layout))
+             (content-height (eikonal.editor.surface:document-surface-content-height-for layout))
              (pane-height (or (with-noted-errors ()
                                 (round (eikonal.clim:bounding-rectangle-height
                                         pane)))
@@ -698,7 +698,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
   (let ((state (and session (base:session-view-state session))))
     (setf (document-surface-session pane) session
           (document-surface-caret-affinity pane) nil)
-    (document-surface-invalidate-layout pane)
+    (eikonal.editor.surface:document-surface-invalidate-layout pane)
     (when state
       (when caret
         (base::%session-note-caret

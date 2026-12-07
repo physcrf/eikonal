@@ -34,7 +34,7 @@
           (when index
             (document-surface-set-caret
              pane (doc:make-document-position index 0)))))
-      (document-surface-invalidate-layout pane)
+      (eikonal.editor.surface:document-surface-invalidate-layout pane)
       (document-surface-refresh pane)
       (block-fold-message session block folded)
       folded)))
@@ -46,7 +46,7 @@
   "折叠所有 heading / list-item。"
   (multiple-value-bind (pane session) (block-fold-session-and-pane)
     (block-fold-collapse-all-blocks session)
-    (document-surface-invalidate-layout pane)
+    (eikonal.editor.surface:document-surface-invalidate-layout pane)
     (document-surface-refresh pane)
     (display-message "已折叠全部标题/列表项。")))
 
@@ -57,7 +57,7 @@
   "展开所有折叠。"
   (multiple-value-bind (pane session) (block-fold-session-and-pane)
     (block-fold-expand-all-blocks session)
-    (document-surface-invalidate-layout pane)
+    (eikonal.editor.surface:document-surface-invalidate-layout pane)
     (document-surface-refresh pane)
     (display-message "已展开所有折叠。")))
 

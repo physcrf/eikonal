@@ -96,7 +96,7 @@ Always consumes the click: a wrong-kind click must not move the caret or start
 a selection underneath the pending accept."
   (let ((state *presentation-accept-state*))
     (when (and state (eq pane (presentation-accept-state-pane state)))
-      (let* ((layout (document-surface-layout pane))
+      (let* ((layout (eikonal.editor.surface:document-surface-layout pane))
              (session (document-surface-session pane))
              (document (and session (base:session-document session)))
              (scroll (and session

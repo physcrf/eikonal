@@ -1,6 +1,16 @@
 ;;; 布局缓存：typeset metrics、annotation key、layout 与内容高度。
 ;;; pane 类见 DOCUMENT-SURFACE.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
+
+(declaim (special *document-surface-style-stream*
+                  *document-surface-style-base-context*))
+
+(defmethod eikonal.typesetting:with-metrics-environment
+    ((metrics eikonal.typesetting.clim:clim-metrics) thunk)
+  "惰性盒恢复在绘制/查询之外发生时，重新绑定样式流和基准上下文。"
+  (let ((*document-surface-style-stream* (eikonal.typesetting.clim:clim-metrics-stream metrics))
+        (*document-surface-style-base-context* nil))
+    (funcall thunk)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 垂直节奏：照 LaTeX / TeXmacs 的行距、段间距与块间距

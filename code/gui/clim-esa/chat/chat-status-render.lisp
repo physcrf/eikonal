@@ -492,7 +492,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame)))
          (session (and pane (document-surface-session pane)))
          (document (and session (base:session-document session)))
-         (layout (and pane (document-surface-layout pane)))
+         (layout (and pane (eikonal.editor.surface:document-surface-layout pane)))
          (path (chat-dump-layout-file)))
     (unless (and pane document layout)
       (return-from chat-write-layout-dump nil))

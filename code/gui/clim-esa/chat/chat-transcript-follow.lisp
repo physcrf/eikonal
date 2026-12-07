@@ -272,8 +272,8 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
   PANE 不在布局里时给 NIL：聊天列收起后整列被摘下窗格树，`DOCUMENT-SURFACE-LAYOUT`
   要走窗格的 medium，会报 `Sheet ... is not grafted`（用户 2026-11-21）。"
   (when (and pane (eikonal.clim:sheet-grafted-p pane))
-    (let* ((layout (with-noted-errors () (document-surface-layout pane)))
-           (content (and layout (document-surface-content-height-for layout)))
+    (let* ((layout (with-noted-errors () (eikonal.editor.surface:document-surface-layout pane)))
+           (content (and layout (eikonal.editor.surface:document-surface-content-height-for layout)))
            (pane-height (or (with-noted-errors ()
                               (round (eikonal.clim:bounding-rectangle-height pane)))
                             0))
@@ -403,8 +403,8 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (scroll (and state (base:view-state-scroll state)))
-         (layout (with-noted-errors () (document-surface-layout pane)))
-         (content (and layout (document-surface-content-height-for layout)))
+         (layout (with-noted-errors () (eikonal.editor.surface:document-surface-layout pane)))
+         (content (and layout (eikonal.editor.surface:document-surface-content-height-for layout)))
          (pane-height (or (with-noted-errors ()
                             (round (eikonal.clim:bounding-rectangle-height pane)))
                           0)))

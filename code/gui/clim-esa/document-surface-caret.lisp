@@ -96,7 +96,7 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便�
 
 (defun document-surface-caret-boundary-p (pane)
   "光标是否正好落在**软换行边界**上（同一个 offset 既是上一行行尾、又是下一行行首）。"
-  (let ((layout (document-surface-layout pane))
+  (let ((layout (eikonal.editor.surface:document-surface-layout pane))
         (caret (document-surface-caret pane)))
     (and layout caret
          (nth-value 4 (eikonal.typesetting:layout-caret layout caret)))))
@@ -148,7 +148,7 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
       ;; 版面缓存跟着失效，下一次 display 重新排。
       (when (and document position
                  (block-fold-unfold-position session position))
-        (document-surface-invalidate-layout pane))
+        (eikonal.editor.surface:document-surface-invalidate-layout pane))
       (setf (document-surface-caret-affinity pane) nil
             (base:view-state-caret state) position)
       (%document-surface-sync-buffer-point session position)
