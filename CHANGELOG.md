@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1 usage 重新生成（2026-12-07）**：API 带入 tree rows 后 184 系统：
+  gui+cli 61 / gui 14 / cli 46 / none 63。
 - **RH1.3 组装 prompt 内容测试（2026-12-07）**：assembled prompt 含
   `## project-root`；check 12/0。
 - **RH1.4 审批策略文档（2026-12-07）**：harness `docs/approval-policy.md`；
