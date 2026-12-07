@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **纯文本导出（2026-12-07，DO1.5 部分）**：eikonal.pdf `write-plain-text`
+  按行写 text-box 字符串，块盒只出文字；卡片/表格文字在，无框字符/黑方块。
+  pdf `make test` 3/3 PASS。SVG 未做。
 - **PDF 卡片/表格边框与嵌套文字（2026-12-07，DO1.5 部分）**：eikonal.pdf
   `write-text-pdf` 画 `:card/:table/:code` 边框，并用 `map-box-tree` 递归取文字，
   卡片文字不再丢；pdf `make test` 3/3 PASS。SVG/text painter 未做。
