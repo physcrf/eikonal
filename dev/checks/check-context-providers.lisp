@@ -62,4 +62,17 @@
                (mapcar #'eikonal.harness.native.context-provider:context-section-name
                        (eikonal.harness.native.context-provider:context-sections nil))))
 
+(check "assembled prompt 含 editor context"
+       (let* ((ctx (eikonal.harness.native.host:make-context))
+              (registry (eikonal.harness.native.system-prompt:make-system-prompt
+                         :context ctx)))
+         (eikonal.harness.native.host:context-provide
+          ctx eikonal.harness.native.system-prompt:+system-prompt-service-name+ registry)
+         (eikonal.chat.harness::install-editor-context-section
+          (make-instance 'check-fake-agent :ctx ctx))
+         (search "## project-root"
+                 (eikonal.harness.native.system-prompt:render-prompt
+                  (eikonal.harness.native.system-prompt:system-prompt-assemble
+                   registry ctx)))))
+
 (report-audit :label "编辑器 context provider")
