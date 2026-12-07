@@ -289,19 +289,42 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
 这一个「淡一档」的墨色，不是靠字号 —— 正文只有一档字号，只能靠墨色分层。"
   (ignore-errors (eikonal.theme:face-ink :shadow :foreground nil)))
 
+(defun question-choice-ui-size (ratio)
+  "选择框的字号档：按 UI 字号缩放。
+
+DSH web 的 composer 用 14px 选项 / 16px 标题 / 13px 说明 / 11px 眉毛；这里以
+`:ui` 档（默认 14px @0.7）为 1.0，四个档位按同一比例走，换 UI 字号时整框一起变。
+"
+  (max 8 (round (* *ui-font-size* ratio))))
+
+(defun question-choice-ui-style (ratio &key (face :roman))
+  "选择框用的 CLIM text style：`:ui` 族、按 RATIO 缩放的字号。"
+  (eikonal.clim:make-text-style :ui face (question-choice-ui-size ratio)))
+
+(defparameter +question-choice-label-indent+ (make-string 4 :initial-element #\Space)
+  "选项行/说明行前面留给序号徽标的空位。
+
+比例字下空格宽度跟字号走；4 个空格在 14px 下约 16px，让 20px 徽标（x+2..x+22）
+与标签（x+16 起画、实际字盒从 x+16 算）之间留 4–6px。绘制端不依赖这个数：
+徽标按行首文字盒定位，chip 是标签后面的独立 text-run。
+")
+
 (defun question-choice-rows (choice)
-  "选择框里每一行写什么，返回一串 `(文本 种类 高亮吗)`：
+  "选择框里每一行写什么，返回一串 `(文本 种类 高亮吗 choice-index 属性表)`。
 
-  * 种类 :EYEBROW —— 顶上那条「【header】· 单选/多选」眉毛（淡墨，有 header 或不是单选
-    时才写）；:TITLE —— 问题本身（加粗）；:OPTION —— 一个选项（`▸` + 序号徽标）；
-    :DETAIL —— 高亮那一项的说明，**紧跟在它那一项下面**（有才写，淡墨）；:CUSTOM ——
-    「自己写…」；:HINT —— 最后那一行用法提示（淡墨）；
-  * 高亮吗 —— 界面按它铺底色 / 加粗。
+  * 种类 :EYEBROW —— 顶上那条上下文（header/多选/第几问）；:TITLE —— 问题本身；
+    :OPTION —— 一个选项（文本只含标签，序号由绘制端画成徽标）；:DETAIL —— 选项说明
+    （**每一项都有**，不再只给高亮项）；:CUSTOM ——「自己写…」；:HINT —— 用法提示；
+    :SPACER —— 空行；
+  * 属性表带 `:CHOICE-*`：`:CHOICE-KIND` / `:CHOICE-NUMBER` / `:CHOICE-RECOMMENDED` /
+    `:CHOICE-CHOSEN` / `:CHOICE-MULTI` / `:CHOICE-HIGHLIGHTED`。这些属性会随
+    text-run 进 STYLE-CONTEXT，绘制端按**行里的文字盒**找它们，不靠行号 —— 长标签
+    折行时徽标/chip 不会错位。
 
-**纯函数**（审计直接验）。2026-12-07 按 dsh web 的 QuestionComposer 重做布局：
-眉毛行（上下文）→ 加粗的问题 → `▸ 1 标签` 的选项列表（序号是**徽标**不是行号，
-数字键直选的就是它）→ 紧跟高亮项的说明 → 自己写 → 淡墨提示。
-以前选项行是 `1. 标签`，序号和标签贴在一起、和 `▸` 抢注意力，说明行也容易看串行。"
+**纯函数**（审计直接验）。2026-12-07 按 dsh web 的 QuestionComposer 重做：
+眉毛（上下文）→ 加粗的问题 → 每项「序号徽标 + 标签（+ 推荐 chip）+ 说明」→ 自己写
+→ 淡墨提示。选项行不再拼 `▸ 1`；高亮/选中由 pill 和徽标表现，文本只管内容。
+"
   (let* ((labels (question-choice-labels choice))
          (multi (question-choice-multi-select-p choice))
          (index (question-choice-index choice))
@@ -310,10 +333,9 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
          (options (getf question :options))
          (header (getf question :header))
          (rows '()))
-    (flet ((push-row (text kind highlighted &optional choice-index)
-             (push (list text kind highlighted choice-index) rows)))
-      ;; 眉毛行：这一问的上下文 —— header、多选这个模式、以及「第 2/3 问」（一请求
-      ;; 里有多问时才写，只有一问时是噪音）。
+    (flet ((push-row (text kind highlighted &optional choice-index props)
+             (push (list text kind highlighted choice-index props) rows)))
+      ;; 眉毛：header、多选、第几问；不写装饰性重括号，靠字号/墨色分层。
       (let ((crumbs (remove nil (list header
                                       (and multi "多选")
                                       (let ((total (getf question :total)))
@@ -322,44 +344,49 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
                                                      (or (getf question :progress) 1)
                                                      total)))))))
         (when crumbs
-          (push-row (format nil "  【~a】" (format nil "~{~a~^ · ~}" crumbs))
-                    :eyebrow nil)))
-      ;; 问题本身：加粗、独占一行，贴在选项正上方 —— 而不是只出现在迷你缓冲里。
-      (push-row (format nil "  ~a" (getf question :question)) :title nil)
+          (push-row (format nil "~{~a~^ · ~}" crumbs) :eyebrow nil)))
+      ;; 问题本身：加粗、独占一行，贴在选项正上方。
+      (push-row (getf question :question) :title nil)
       (push-row "" :spacer nil)
       (let ((recommended (recommended-option-indices question)))
         (loop for label in labels
               for row from 0
-              do (push-row (format nil "~a~@[[~a] ~]~d  ~a~a"
-                                   (if (= row index) "▸ " "  ")
-                                   (and multi (if (member row chosen) "×" " "))
-                                   (1+ row)
-                                   ;; 标签末尾的 `（推荐）` 只是约定，显示时拆掉，
-                                   ;; 答回去的仍是原标签（parse-recommended-label）。
-                                   (nth-value 0 (parse-recommended-label label))
-                                   (if (member row recommended) "  · 推荐" ""))
+              for display = (nth-value 0 (parse-recommended-label label))
+              for description = (and options
+                                     (< row (length options))
+                                     (getf (aref options row) :description))
+              for recommended-p = (and (member row recommended) t)
+              for chosen-p = (and (member row chosen) t)
+              do (push-row (concatenate 'string +question-choice-label-indent+ display)
                            :option
                            (= row index)
-                           row)
-               ;; **说明紧跟它那一项**（用户 2026-11-16）：以前它是整串选项之后单独一行，
-               ;; 高亮第 1 项时那一行落在第 2 项下面，看着像第 2 项的说明。
-               (let ((description (and options
-                                       (< row (length options))
-                                       (getf (aref options row) :description))))
-                 (when (and (= row index) description)
-                   ;; 缩进对齐到「标签」那一列（多选前面多了 [ ] 那四格）。
-                   (push-row (format nil "~a~a" (if multi "         " "     ")
-                                     description)
-                             :detail nil)))))
-      (push-row (format nil "~a~a自己写…"
-                        (if (question-choice-custom-selected-p choice) "▸ " "  ")
-                        (if multi "       " "   "))
+                           row
+                           (list :choice-kind :option
+                                 :choice-number (1+ row)
+                                 :choice-recommended recommended-p
+                                 :choice-chosen chosen-p
+                                 :choice-multi multi
+                                 :choice-highlighted (= row index)))
+                 ;; 说明紧跟它那一项，每一项都写；折行时也属于同一项。
+                 (when (and description (plusp (length description)))
+                   (push-row (concatenate 'string
+                                          +question-choice-label-indent+
+                                          description)
+                             :detail
+                             (= row index)
+                             row
+                             (list :choice-kind :detail
+                                   :choice-number (1+ row)
+                                   :choice-highlighted (= row index))))))
+      (push-row (concatenate 'string +question-choice-label-indent+ "自己写…")
                 :custom
                 (question-choice-custom-selected-p choice)
-                (length labels))
+                (length labels)
+                (list :choice-kind :custom
+                      :choice-highlighted (question-choice-custom-selected-p choice)))
       (push-row "" :spacer nil)
-      ;; 用法提示是**框的一部分**：紧贴在选项/「自己写…」下面，不再画到迷你缓冲去。
-      (push-row (format nil "  ~a" (question-choice-hint multi)) :hint nil)
+      ;; 用法提示是框的一部分：贴在选项/「自己写…」下面，不再画到迷你缓冲去。
+      (push-row (question-choice-hint multi) :hint nil)
       (nreverse rows))))
 
 (defvar *chat-question-choice-records* (make-hash-table :test #'eq :weakness :key)
@@ -371,33 +398,44 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
 的临时值 —— 真要用它之前都先看窗格还在不在（SHEET-GRAFTED-P）。")
 
 (defun question-choice-card-nodes (rows)
-  "ROWS（`(TEXT KIND HIGHLIGHTED)`）→ 一个 `:card` 块。
+  "ROWS（`(TEXT KIND HIGHLIGHTED CHOICE-INDEX PROPS)`）→ 一个 `:card` 块。
 
-纯函数，便于测试：卡片只描述结构（行、padding、行色带），绘制在 block-frames。
-高亮行号是**块内行号**（title/eyebrow 也算行），与 card-box 的 row-geometry 对齐。"
+纯函数：卡片只描述结构（行、padding、字号/墨色、`:CHOICE-*` 属性）；徽标、pill、
+推荐 chip 由 `block-frames` 按**文字盒里的属性**画，不按行号 —— 长标签折行也不会错位。
+"
   (let ((children '())
         (line 0)
-        (bands '())
         (choice-lines '()))
-    (loop for (text kind highlighted choice-index) in rows
+    (loop for (text kind highlighted choice-index props) in rows
           for first = t then nil
           do (unless first
                (push (doc:make-line-break) children))
              (push (doc:make-text-run
                     text
                     :attributes
-                    (append (when (or (eq kind :title) highlighted)
-                              '(:bold t))
-                            (when (member kind '(:eyebrow :detail :hint))
-                              (list :ink (question-choice-muted-ink)))
-                            (when highlighted
-                              (list :background-ink
-                                    (document-surface-selection-ink)))
-                            (when (integerp choice-index)
-                              (list :choice-index choice-index))))
+                    (append
+                     (case kind
+                       (:eyebrow
+                        (list :text-style (question-choice-ui-style 0.79)
+                              :ink (question-choice-muted-ink)))
+                       (:title
+                        (list :text-style (question-choice-ui-style 1.14
+                                                                    :face :bold)))
+                       (:option
+                        (list :text-style (question-choice-ui-style 1.0)))
+                       (:detail
+                        (list :text-style (question-choice-ui-style 0.93)
+                              :ink (question-choice-muted-ink)))
+                       (:custom
+                        (list :text-style (question-choice-ui-style 1.0)))
+                       (:hint
+                        (list :text-style (question-choice-ui-style 0.79)
+                              :ink (question-choice-muted-ink)))
+                       (t nil))
+                     (when (integerp choice-index)
+                       (list :choice-index choice-index))
+                     props))
                    children)
-             (when highlighted
-               (push line bands))
              (when (integerp choice-index)
                (push (cons line choice-index) choice-lines))
              (incf line))
@@ -405,10 +443,13 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
      :card
      (nreverse children)
      :attributes
-     (list :padding 6
+     (list :padding (question-choice-ui-size 0.86)
+           :stretch t
+           :row-gap (question-choice-ui-size 0.29)
            :decorations
-           (list :radius 8
-                 :row-bands (nreverse bands)
+           (list :choice-p t
+                 :radius (question-choice-ui-size 0.86)
+                 :pill-radius (question-choice-ui-size 0.57)
                  :choice-rows (nreverse choice-lines))))))
 
 (defun document-surface-question-choice-click (pane choice-index)
@@ -427,8 +468,9 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
   "把这一问的选择框做成 document 节点，接在主聊天 surface 的对话末尾。
 
 旧的自绘窗格按输出记录画框（CHAT-DRAW-QUESTION-CHOICE）；surface 是 document，所以
-把 QUESTION-CHOICE-ROWS 做成一个 `:card` 块：容器/整行色带由 card-box 画，文字仍是
-text-run（可选中/复制）。这些节点不写进会话：答完 CHOICE 清掉，下一次重画就只剩消息。"
+把 QUESTION-CHOICE-ROWS 做成一个 `:card` 块：卡片底、选中 pill、序号徽标/复选框、
+推荐 chip 由 block-frames 按行里的 `:CHOICE-*` 属性画，文字仍是 text-run（可选中/复制）。
+这些节点不写进会话：答完 CHOICE 清掉，下一次重画就只剩消息。"
   (let* ((pending (and (typep frame 'eikonal) (frame-user-question frame)))
          (choice (and pending (pending-question-choice pending))))
     (when choice

@@ -39,6 +39,212 @@
     (and (>= (length path) 2)
          (zerop (aref path (1- (length path)))))))
 
+;;; ---------------------------------------------------------------------------
+;;; 选择框装饰（GM1.2）：pill / 序号徽标 / 推荐 chip
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 不按“行号”记装饰：长标签折行后行号会漂。选择框每行把 `:CHOICE-*` 属性挂在
+;;; text-run 上，属性经 STYLE-CONTEXT 进 TEXT-BOX-CONTEXT；这里按行扫文字盒、按
+;;; choice-index 归并，pill 的上下界由同组所有行算。
+
+(defun %choice-line-text (line)
+  "LINE 里带 :CHOICE-INDEX 的文字盒；没有给 NIL。"
+  (and (typep line 'eikonal.typesetting:line-box)
+       (find-if (lambda (text)
+                  (and (typep text 'eikonal.typesetting:text-box)
+                       (getf (eikonal.typesetting:text-box-context text)
+                             :choice-index)))
+                (eikonal.typesetting:line-box-boxes line))))
+
+(defun %choice-groups (box)
+  "按 choice-index 归并卡片里的选择框行；返回 (values 哈希 顺序表)。"
+  (let ((groups (make-hash-table :test #'eql))
+        (order '()))
+    (dolist (line (eikonal.typesetting:vbox-children box))
+      (let ((text (%choice-line-text line)))
+        (when text
+          (let* ((context (eikonal.typesetting:text-box-context text))
+                 (index (getf context :choice-index))
+                 (top (eikonal.typesetting:line-box-y line))
+                 (bottom (+ top
+                            (eikonal.typesetting:box-height line)
+                            (eikonal.typesetting:box-depth line))))
+            (unless (gethash index groups)
+              (push index order))
+            (let ((group (gethash index groups)))
+              (setf (gethash index groups)
+                    (list :top (min (or (getf group :top) top) top)
+                          :bottom (max (or (getf group :bottom) bottom) bottom)
+                          :highlighted (or (getf group :highlighted)
+                                           (getf context :choice-highlighted))
+                          :option (or (and (eq (getf context :choice-kind) :option)
+                                           text)
+                                      (getf group :option))
+                          :mark (or (and (member (getf context :choice-kind)
+                                                 '(:option :custom))
+                                         text)
+                                    (getf group :mark))
+                          :line (or (and (member (getf context :choice-kind)
+                                                '(:option :custom))
+                                         line)
+                                    (getf group :line)))))))))
+    (values groups (nreverse order))))
+
+(defun %choice-style-size (text)
+  (or (clim:text-style-size (eikonal.typesetting:text-box-style text)) 14))
+
+(defun %choice-baseline (stream string style top height)
+  "在 TOP/HEIGHT 里垂直居中 STRING 的基线。"
+  (multiple-value-bind (width ascent descent)
+      (text-render-metrics string stream style)
+    (declare (ignore width))
+    (+ top (max 0 (/ (- height (+ ascent descent)) 2)) ascent)))
+
+(defun %choice-badge (stream text x top height)
+  "画序号徽标；多选画复选框，`:CHOICE-CHOSEN` 时打勾。"
+  (let* ((context (eikonal.typesetting:text-box-context text))
+         (size (%choice-style-size text))
+         (seat (max 12 (round (* size 1.43))))
+         (bx (+ x 2))
+         (by (+ top (/ (- height seat) 2)))
+         (multi (getf context :choice-multi))
+         (chosen (getf context :choice-chosen))
+         (glyph (if (eq (getf context :choice-kind) :custom)
+                    "✎"
+                    (format nil "~d" (or (getf context :choice-number) 1)))))
+    (if multi
+        (let* ((box (max 10 (round (* size 0.98))))
+               (inner-x (+ bx (/ (- seat box) 2)))
+               (inner-y (+ by (/ (- seat box) 2))))
+          (if chosen
+              (progn
+                (clime:draw-rounded-rectangle*
+                 stream inner-x inner-y (+ inner-x box) (+ inner-y box)
+                 :radius 3 :filled t
+                 :ink (block-frame-ink :choice-selected-border :foreground
+                                       (eikonal.clim:make-gray-color 0.45)))
+                (let ((mark-style (clim:make-text-style
+                                   :ui :bold (max 8 (round (* size 0.7))))))
+                  (render-text stream "✓"
+                               (+ inner-x
+                                  (/ (- box (text-string-width stream "✓" mark-style)) 2))
+                               (%choice-baseline stream "✓" mark-style inner-y box)
+                               :text-style mark-style
+                               :ink (block-frame-ink :choice-card :background
+                                                     eikonal.clim:+white+))))
+              (clime:draw-rounded-rectangle*
+               stream inner-x inner-y (+ inner-x box) (+ inner-y box)
+               :radius 3 :filled nil :line-thickness 1
+               :ink (block-frame-ink :choice-badge-fg :foreground
+                                     (eikonal.clim:make-gray-color 0.45)))))
+        (progn
+          (clime:draw-rounded-rectangle*
+           stream bx by (+ bx seat) (+ by seat)
+           :radius 4 :filled t
+           :ink (block-frame-ink :choice-badge :background
+                                 (eikonal.clim:make-gray-color 0.95)))
+          (let* ((custom (eq (getf context :choice-kind) :custom))
+                 (font (max 8 (round (* size (if custom 1.15 0.86)))))
+                 (num-style (clim:make-text-style (if custom :fix :ui)
+                                                  :bold font))
+                 (width (text-string-width stream glyph num-style)))
+            (render-text stream glyph
+                         (+ bx (/ (- seat width) 2))
+                         (%choice-baseline stream glyph num-style by seat)
+                         :text-style num-style
+                         :ink (block-frame-ink :choice-badge-fg :foreground
+                                               (eikonal.clim:make-gray-color 0.35))))))))
+
+(defun %draw-choice-pills (stream box x1 y1 x2 radius)
+  (multiple-value-bind (groups order) (%choice-groups box)
+    (loop for index in order
+          for group = (gethash index groups)
+          when (getf group :highlighted)
+            do (let ((top (+ y1 (getf group :top) -2))
+                     (bottom (+ y1 (getf group :bottom) 2)))
+                 (when (and (> (- x2 x1) 24) (> bottom top))
+                   (clime:draw-rounded-rectangle*
+                    stream (+ x1 4) top (- x2 4) bottom
+                    :radius radius :filled t
+                    :ink (block-frame-ink :choice-selected :background
+                                          (eikonal.clim:make-gray-color 0.94)))
+                   (clime:draw-rounded-rectangle*
+                    stream (+ x1 4) top (- x2 4) bottom
+                    :radius radius :filled nil :line-thickness 1
+                    :ink (block-frame-ink :choice-selected-border :foreground
+                                          (eikonal.clim:make-gray-color 0.7))))))))
+
+(defun %choice-line-texts (line)
+  "LINE 上带 :CHOICE-INDEX 的文字盒（CJK 逐字成盒，量宽度要拼回去）。"
+  (remove-if-not (lambda (box)
+                   (and (typep box 'eikonal.typesetting:text-box)
+                        (getf (eikonal.typesetting:text-box-context box)
+                              :choice-index)))
+                 (eikonal.typesetting:line-box-boxes line)))
+
+(defun %choice-chip (stream line line-x x1 x2 top)
+  "在选项标签右侧画「推荐」chip；放不下退到行尾。
+
+坐标：文字盒的 X 是**行内**坐标，绝对位置 = 卡片左缘 X1 + 行 X + 文字盒 X；
+标签起点还要再加左侧空白（4 个空格）的宽度。chip 从标签终点 +8 起画。
+"
+  (let* ((texts (%choice-line-texts line))
+         (first (first texts)))
+    (when first
+      (let* ((string (with-output-to-string (out)
+                       (dolist (text texts)
+                         (write-string (eikonal.typesetting:text-box-string text)
+                                       out))))
+             (style (eikonal.typesetting:text-box-style first))
+             (leading (or (position-if-not (lambda (character)
+                                             (char= character #\Space))
+                                           string)
+                          0))
+             (indent-width (text-string-width
+                            stream (subseq string 0 leading) style))
+             (label (subseq string leading))
+             (label-width (text-string-width stream label style))
+             (size (%choice-style-size first))
+             (font (max 8 (round (* size 0.79))))
+             (chip-style (clim:make-text-style :ui :bold font))
+             (width (+ (text-string-width stream "推荐" chip-style) 8))
+             (chip-height (max 14 (round (* size 1.3))))
+             (label-x (+ x1 line-x (eikonal.typesetting:box-x first) indent-width))
+             (left (+ label-x label-width))
+             (x (+ left 8))
+             (limit (- x2 12 8)))
+        (when (> (+ x width) limit)
+          (setf x (- limit width)))
+        (when (>= x left)
+          (clime:draw-rounded-rectangle*
+           stream x top (+ x width) (+ top chip-height)
+           :radius 4 :filled t
+           :ink (block-frame-ink :choice-chip :background
+                                 (eikonal.clim:make-gray-color 0.93)))
+          (render-text stream "推荐"
+                       (+ x 4)
+                       (%choice-baseline stream "推荐" chip-style top chip-height)
+                       :text-style chip-style
+                       :ink (block-frame-ink :choice-chip-fg :foreground
+                                             eikonal.clim:+blue+)))))))
+
+(defun %draw-choice-marks (stream box x1 x2 y1)
+  (multiple-value-bind (groups order) (%choice-groups box)
+    (loop for index in order
+          for group = (gethash index groups)
+          for mark = (getf group :mark)
+          for line = (getf group :line)
+          when (and mark line)
+            do (let* ((top (+ y1 (eikonal.typesetting:line-box-y line)))
+                      (height (+ (eikonal.typesetting:box-height line)
+                                 (eikonal.typesetting:box-depth line))))
+                 (%choice-badge stream mark
+                                (+ x1 (eikonal.typesetting:box-x mark))
+                                top height)
+                 (when (getf (eikonal.typesetting:text-box-context mark)
+                             :choice-recommended)
+                   (%choice-chip stream line (eikonal.typesetting:box-x line) x1 x2 top))))))
+
 (defmethod eikonal.typesetting:paint-block-frame
     ((painter typeset-painter) (box eikonal.typesetting:block-box))
   (let* ((stream (typeset-painter-stream painter))
@@ -79,13 +285,24 @@
         (:card
          (let* ((decorations (and (typep box 'eikonal.typesetting:card-box)
                                   (eikonal.typesetting:card-box-decorations box)))
-                (fill (block-frame-ink :chat-code :background
-                                       (eikonal.clim:make-gray-color 0.97)))
-                (border (block-frame-ink :chat-code-border :foreground
+                (choice-p (and decorations (getf decorations :choice-p)))
+                (fill (block-frame-ink (if choice-p :choice-card :chat-code)
+                                       :background
+                                       (eikonal.clim:make-gray-color
+                                        (if choice-p 0.99 0.97))))
+                (border (block-frame-ink (if choice-p :choice-card-border
+                                             :chat-code-border)
+                                         :foreground
                                          (eikonal.clim:make-gray-color 0.88)))
                 (radius (or (getf decorations :radius) 8)))
            (%block-frame-fill-rounded stream x1 y1 x2 y2 radius fill)
-           (when (typep box 'eikonal.typesetting:card-box)
+           (when choice-p
+             ;; pill 先画，徽标/chip 压在上面；文字由子盒随后画。
+             (%draw-choice-pills stream box x1 y1 x2
+                                 (or (getf decorations :pill-radius) 6))
+             (%draw-choice-marks stream box x1 x2 y1))
+           (when (and (not choice-p)
+                      (typep box 'eikonal.typesetting:card-box))
              (let ((geometry (eikonal.typesetting:card-box-row-geometry box))
                    (band (block-frame-ink :selection :background
                                           (eikonal.clim:make-gray-color 0.90))))

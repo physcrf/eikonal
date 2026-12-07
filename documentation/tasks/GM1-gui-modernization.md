@@ -310,4 +310,37 @@ make visuals-baseline
 
 ## 8. 结果
 
-（未开工。每个切片完成后在此记：改了哪些文件、跑过哪些命令、图与数字、遗留与阻塞。）
+### GM1.2 聊天选择框（2026-12-07，第一切片已落地）
+
+**改动**
+
+- `code/gui/clim-esa/chat/questions.lisp`：行从「拼好的字符串」改成带
+  `:CHOICE-*` 属性的结构行；每个选项都带说明；标签用 4 空格让出徽标位；
+  推荐 chip 由绘制端按属性画。
+- `code/typesetting/clim/block-frames.lisp`：`:card` 增加选择框分支 —— 选中 pill、
+  20×20 序号徽标、多选复选框、蓝色「推荐」chip；按行里的文字盒属性归并
+  （长标签折行不漂）。
+- `code/typesetting/engine.lisp`：card 支持 `:STRETCH`（铺满可用宽）与
+  `:ROW-GAP`（选择框 4px，默认仍 10px）。
+- `code/gui/clim-esa/document-surface-hit-test.lisp`：命中优先读行文字盒的
+  `:CHOICE-INDEX`，折行后仍点得中；`choice-rows` 作为回退。
+- `code/theme/faces-builtin.lisp` + 三套主题：`choice-card` / `-border` /
+  `-selected` / `-selected-border` / `-badge` / `-badge-fg` / `-chip` / `-chip-fg`。
+- `dev/repro-shot.lisp`：`question-choice` 改用真实 `question-choice-rows`，
+  新增 `question-choice-multi`、`dark-question-choice`。
+- `dev/checks/check-choice-card.lisp`：padding / `:choice-p` / `:choice-rows` 断言随新结构更新。
+
+**证据（本机，2026-12-07）**
+
+- `dev/checks/check-choice-card.lisp`：13/13 通过（含两个空白行命中）。
+- `make smoke`：5/5；`make test`：382/0（约 5.8s）；`make docs`：0。
+- 21 个固定场景；除 `question-choice` 外与旧基线 0 差异；三张选择框图人工看过，
+  基线已更新（`question-choice` + 新增 `question-choice-multi` / `dark-question-choice`）。
+
+**遗留 / 未做**
+
+- 只在 offscreen repro 与命中断言里验过；**没有开真窗口点选项/看 hover**。
+- hover 态、chip 在极窄宽度下的换行策略、键盘焦点框未做（GM1.3 的范围）。
+- chip/徽标的坐标按「文字盒 X + 行 X + 卡左缘」算；若 card padding/indent 大改，
+  需要重跑 `repro-shot` 复核。
+- GM1.1 阅读版式、GM1.3 色阶、GM1.4 侧栏未开工。

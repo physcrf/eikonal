@@ -366,20 +366,59 @@ projection exactly like isearch does."
    :themes '(:eikonal-dark)))
 
 
+(defun question-choice-scene (question labels &key (index 0) chosen
+                                           (themes '(:eikonal-light)))
+  "用真实的 QUESTION-CHOICE-ROWS 出一个选择框场景（GM1.2）。"
+  (let* ((choice (eikonal.editor.base::%make-question-choice question labels)))
+    (setf (eikonal.editor.base::question-choice-index choice) index
+          (eikonal.editor.base::question-choice-chosen choice) chosen)
+    (let* ((rows (eikonal.editor.base::question-choice-rows choice))
+           (block (eikonal.editor.base::question-choice-card-nodes rows))
+           (document (eikonal.document:make-simple-document :nodes (list block))))
+      (values document nil themes nil :document))))
+
 (defun scenario-question-choice ()
-  "DO1.2：问题选择框的卡片/整行色带/序号（纯 document 场景）。"
-  (let* ((rows '(("【午饭】 · 单选 · 第 1/1 问" :eyebrow nil nil)
-                 ("  午饭吃什么？" :title nil nil)
-                 ("" :spacer nil nil)
-                 ("▸ 1  面" :option t 0)
-                 ("     汤面，热的" :detail nil nil)
-                 ("  2  饭" :option nil 1)
-                 ("  3  自己写…" :custom nil 2)
-                 ("" :spacer nil nil)
-                 ("  ↑/↓ 选择 · Enter 确认 · Esc 取消" :hint nil nil)))
-         (block (eikonal.editor.base::question-choice-card-nodes rows))
-         (document (eikonal.document:make-simple-document :nodes (list block))))
-    (values document nil '(:eikonal-light) nil :document)))
+  "选择框：单选、第一项带 `（推荐）`、每项都有说明。"
+  (let* ((options (vector (list :label "面（推荐）"
+                                :description "汤面，热的，带一点辣。")
+                          (list :label "饭"
+                                :description "盖浇饭，配一碗汤。")
+                          (list :label "饺子"
+                                :description "现包的，大概要等十分钟。")))
+         (question (list :header "午饭" :question "午饭吃什么？"
+                         :options options :total 1 :progress 1)))
+    (question-choice-scene question
+                           (map 'list (lambda (option) (getf option :label))
+                                options))))
+
+(defun scenario-question-choice-multi ()
+  "选择框：多选、推荐项预勾选、复选框。"
+  (let* ((options (vector (list :label "写测试（推荐）"
+                                :description "纯层断言，秒级。")
+                          (list :label "改文档"
+                                :description "把行为写进 status。")
+                          (list :label "跑一次窗口"
+                                :description "在 ./run.sh 里手点。")))
+         (question (list :header "收尾" :question "这一窗收尾还要做什么？"
+                         :options options :multi-select t
+                         :total 1 :progress 1)))
+    (question-choice-scene question
+                           (map 'list (lambda (option) (getf option :label))
+                                options)
+                           :chosen '(0))))
+
+(defun scenario-dark-question-choice ()
+  "选择框：深色主题下的选中 pill / 徽标 / 推荐 chip。"
+  (let* ((options (vector (list :label "面（推荐）"
+                                :description "汤面，热的，带一点辣。")
+                          (list :label "饭"
+                                :description "盖浇饭，配一碗汤。")))
+         (question (list :header "午饭" :question "午饭吃什么？"
+                         :options options :total 1 :progress 1)))
+    (question-choice-scene question
+                           (map 'list (lambda (option) (getf option :label))
+                                options)
+                           :themes '(:eikonal-dark))))
 
 (defparameter *scenarios*
   '(("caret" . scenario-caret)
@@ -402,7 +441,9 @@ projection exactly like isearch does."
     ;; V0：V1 的两个最小像素场景。
     ("isearch-hit" . scenario-isearch-hit)
     ("lisp-font-lock" . scenario-lisp-font-lock)
-    ("question-choice" . scenario-question-choice))
+    ("question-choice" . scenario-question-choice)
+    ("question-choice-multi" . scenario-question-choice-multi)
+    ("dark-question-choice" . scenario-dark-question-choice))
   "场景名 -> 函数；函数返回 (values document caret-mode)。")
 
 ;;; ---------------------------------------------------------------------------

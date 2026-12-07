@@ -13,12 +13,17 @@
               (eq (eikonal.document:node-block-kind block) :card)))
   (check "卡片 children 仍是 text-run + line-break"
          (= 5 (length (eikonal.document:node-children block))))
-  (check "卡片 padding = 6"
-         (= 6 (getf (eikonal.document:node-attributes block) :padding)))
-  (check "高亮行号进入 row-bands"
-         (equal '(1) (getf (getf (eikonal.document:node-attributes block)
-                                  :decorations)
-                            :row-bands)))
+  (check "卡片 padding 跟 UI 字号走"
+         (= (eikonal.editor.base::question-choice-ui-size 0.86)
+            (getf (eikonal.document:node-attributes block) :padding)))
+  (check "选择框卡片带 :choice-p"
+         (getf (getf (eikonal.document:node-attributes block) :decorations)
+               :choice-p))
+  (check "选择框记录行号 -> 选项号"
+         (equal '((1 . 0))
+                (getf (getf (eikonal.document:node-attributes block)
+                            :decorations)
+                      :choice-rows)))
   (check "标题/高亮行仍是 text-run（可复制）"
          (let ((first-child (first (eikonal.document:node-children block))))
            (eq (eikonal.document:node-kind first-child) :text)))

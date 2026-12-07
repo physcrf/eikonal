@@ -165,3 +165,55 @@
     (((background dark))  (:foreground "#3a3a3a"))
     (t (:foreground "#c2c2c2")))
   "聊天输入框的边框。")
+
+;;; ---------------------------------------------------------------------------
+;;; 选择框（聊天里的一问一答，GM1.2）
+;;; ---------------------------------------------------------------------------
+
+(defface choice-card
+  '((((background light)) (:background "#ffffff"))
+    (((background dark))  (:background "#1b1f24"))
+    (t (:background "#ffffff")))
+  "选择框卡片的底色。")
+
+(defface choice-card-border
+  '((((background light)) (:foreground "#e1e4e8"))
+    (((background dark))  (:foreground "#30363d"))
+    (t (:foreground "#e1e4e8")))
+  "选择框卡片的外框。")
+
+(defface choice-selected
+  '((((background light)) (:background "#eef4ff"))
+    (((background dark))  (:background "#1f2a3a"))
+    (t (:background "#eef4ff")))
+  "选择框里选中/悬停那一项的底色。")
+
+(defface choice-selected-border
+  '((((background light)) (:foreground "#b6d0ff"))
+    (((background dark))  (:foreground "#3b5b8a"))
+    (t (:foreground "#b6d0ff")))
+  "选择框里选中那一项的描边。")
+
+(defface choice-badge
+  '((((background light)) (:background "#f0f1f3"))
+    (((background dark))  (:background "#262c33"))
+    (t (:background "#f0f1f3")))
+  "选择框选项序号的徽标底色。")
+
+(defface choice-badge-fg
+  '((((background light)) (:foreground "#3f454d"))
+    (((background dark))  (:foreground "#9aa4b2"))
+    (t (:foreground "#5b6470")))
+  "选择框选项序号/复选框的字色。")
+
+(defface choice-chip
+  '((((background light)) (:background "#dbeafe"))
+    (((background dark))  (:background "#1b2b4a"))
+    (t (:background "#e8f0fe")))
+  "选择框「推荐」chip 的底色。")
+
+(defface choice-chip-fg
+  '((((background light)) (:foreground "#2563eb"))
+    (((background dark))  (:foreground "#8ab4ff"))
+    (t (:foreground "#2563eb")))
+  "选择框「推荐」chip 的字色。")

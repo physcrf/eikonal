@@ -215,12 +215,37 @@ walks block and line boxes alike."
                                    for index from 0
                                    when (and (<= (car cell) local-y)
                                              (< local-y (+ (car cell) (cdr cell))))
-                                     return index)))
-                   (when row
-                     (let ((choice (cdr (assoc row
-                                               (getf (eikonal.typesetting:card-box-decorations box)
-                                                     :choice-rows)))))
-                       (when choice (return-from document-surface-card-choice-at-pixel choice))))))))))
+                                     return index))
+                        ;; GM1.2：优先按行里的文字盒找 :CHOICE-INDEX（长标签折行时
+                        ;; 行号会漂）；找不到再退回节点侧的 :CHOICE-ROWS。
+                        (hit-line
+                          (find-if (lambda (child)
+                                     (and (typep child 'eikonal.typesetting:line-box)
+                                          (<= (eikonal.typesetting:line-box-y child)
+                                              local-y)
+                                          (< local-y
+                                             (+ (eikonal.typesetting:line-box-y child)
+                                                (eikonal.typesetting:box-height child)
+                                                (eikonal.typesetting:box-depth child)))))
+                                   (eikonal.typesetting:vbox-children box)))
+                        (hit-text
+                          (and hit-line
+                               (find-if
+                                (lambda (text)
+                                  (and (typep text 'eikonal.typesetting:text-box)
+                                       (getf (eikonal.typesetting:text-box-context text)
+                                             :choice-index)))
+                                (eikonal.typesetting:line-box-boxes hit-line))))
+                        (choice (or (and hit-text
+                                         (getf (eikonal.typesetting:text-box-context
+                                                hit-text)
+                                               :choice-index))
+                                    (and row
+                                         (cdr (assoc row
+                                                     (getf (eikonal.typesetting:card-box-decorations
+                                                            box)
+                                                           :choice-rows)))))))
+                   (when choice (return-from document-surface-card-choice-at-pixel choice))))))))
 
 (defun document-surface-click (pane x y &key shift)
   "处理 PANE 上 (X, Y) 的左键点击，返回是否消费。

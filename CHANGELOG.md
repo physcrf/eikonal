@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **GM1.2 选择框视觉（2026-12-07）**：聊天选择框按 dsh web 的 QuestionComposer
+  重做视觉 —— 卡片、选项 pill、20×20 序号徽标、蓝色「推荐」chip、每项说明；
+  键盘语义与答案值不变。`check-choice-card` 13/13、`make smoke` 5/5、
+  `make test` 382/0；21 个视觉场景基线更新。
 - **RH1 完成（2026-12-07）**：RH1.3 before/after 40 任务 7/30/3→6/31/3；
   3 条 context-section 为已知 SKIP；压缩 1650→338。RH1.0–RH1.4 全部收口。
 - **RH1.3 raw 事件基线（2026-12-07）**：40 条真实录制，回放 6 PASS/31 FAIL/3 SKIP。

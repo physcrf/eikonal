@@ -523,12 +523,17 @@ automatically.")
              (marker (and (eq kind :list-item)
                           (%list-marker-text attributes)))
              (marker-width 0.0))
-        ;; 选择框卡片：行间留 4px 呼吸，中文密排时不互相压字（DO1.2）。
-        (when (eq kind :card)
-          (loop for line in ordered
-                for offset from 0
-                do (incf (line-box-y line) (* offset 10.0)))
-          (incf y (* (max 0 (1- (length ordered))) 10.0)))
+        ;; 选择框卡片：行间留呼吸，中文密排时不互相压字（DO1.2）。
+        ;; GM1.2：间距可由 :ROW-GAP 覆盖（选择框要更紧的 4px，默认仍是 10）。
+        (let ((row-gap (if (eq kind :card)
+                           (or (getf attributes :row-gap) 10.0)
+                           10.0)))
+          (when (eq kind :card)
+            (loop for line in ordered
+                  for offset from 0
+                  do (incf (line-box-y line) (* offset row-gap)))
+            (unless (zerop row-gap)
+              (incf y (* (max 0 (1- (length ordered))) row-gap)))))
         (when marker
           (let ((first-line (first ordered)))
             (when first-line
@@ -581,6 +586,12 @@ automatically.")
               (incf (line-box-y line) card-padding))
             (incf width (* 2 card-padding))
             (incf y (* 2 card-padding)))
+          ;; GM1.2：选择框卡片可以撑满可用宽（DSH 的 composer 是整列宽）。
+          ;; 只放大、不缩小；文字仍按自然宽从左排。
+          (when (and (eq kind :card) (getf attributes :stretch))
+            (let ((room (- (typeset-context-width context) indent)))
+              (when (> room width)
+                (setf width room))))
           (let ((common (list :children ordered
                             ;; 行已经右移 INDENT；块宽只再加左侧这一份，别把缩进算两遍。
                             :width (+ width indent)
