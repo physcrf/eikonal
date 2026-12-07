@@ -220,16 +220,26 @@
 ;;; ---------------------------------------------------------------------------
 
 (test transaction-fixture
-  (let ((row (eikonal.project:project-file "code/document/transaction.lisp")))
+  ;; 行数/行号从源文件现算，不再手抄 473/449：文件一改，手抄值就变成漂移。
+  (let* ((path "code/document/transaction.lisp")
+         (source (uiop:read-file-lines
+                  (merge-pathnames path (eikonal.project:project-root))))
+         (expected-lines (length source))
+         (expected-macro-line
+           (loop for line in source
+                 for number from 1
+                 when (search "(defmacro with-document-transaction" line)
+                   return number))
+         (row (eikonal.project:project-file path)))
     (is (equal "eikonal.document" (getf row :system)))
     (is (equal "document" (getf row :layer)))
-    (is (= 473 (getf row :lines)))
+    (is (= expected-lines (getf row :lines)))
     (is (search "Document transactions" (getf row :purpose)))
     (let ((macro (eikonal.project:project-find-definition
                   "with-document-transaction")))
       (is (eq :macro (getf macro :kind)))
-      (is (equal "code/document/transaction.lisp" (getf macro :path)))
-      (is (= 449 (getf macro :line)))
+      (is (equal path (getf macro :path)))
+      (is (= expected-macro-line (getf macro :line)))
       (is (search "document" (getf macro :signature))))))
 
 (test project-check-clean
