@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 GUI 只依赖 API（2026-12-07）**：.asd 删掉 5 个 tree-row native
+  依赖，由 API 系统带入；probe 收紧为零允许；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.3 buffer-name provider（2026-12-07）**：第七个编辑器 provider；
   check 11/0。
 - **RH1.3 `make context-providers`（2026-12-07）**：10/0。
