@@ -39,9 +39,10 @@
              (text "(preamble :version 1 :requires () :style generic"
                    "          :title \"T\" :read-only t)"
                    "(document \"body\")"))))
-  (check "导言 :style/:title 进 document-fields"
-         (and (eq :generic (getf (eikonal.page:document-fields page) :style))
-              (equal "T" (getf (eikonal.page:document-fields page) :title)))
+  (check "导言 :style/:title 进 document-fields（alist，与旧页头同一接缝）"
+         (let ((fields (eikonal.page:document-fields page)))
+           (and (equal "generic" (cdr (assoc "style" fields :test #'string=)))
+                (equal "T" (cdr (assoc "title" fields :test #'string=)))))
          (format nil "~s" (eikonal.page:document-fields page)))
   (check "导言 :read-only t 让页面只读"
          (eikonal.page:document-read-only-p page)))
@@ -117,6 +118,30 @@
   (check "过渡期旧 ;;; 头页面仍能读"
          (typep page 'eikonal.page:document)
          (format nil "~s" page)))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 写端（PF1.4）：preamble + document，两次写出字节相同
+;;; ---------------------------------------------------------------------------
+
+(defun write-buffer-text (buffer)
+  (with-output-to-string (out)
+    (eikonal.file-io:write-document-to-stream buffer out)))
+
+(let* ((buffer (eikonal.base:make-text-buffer-from-string "hello"))
+       (written (write-buffer-text buffer))
+       (again (write-buffer-text buffer))
+       (page (load-page-text written)))
+  (check "写端产出 (preamble …) + (document …)"
+         (and (search "(preamble :version 1" written)
+              (search "(document" written)
+              (not (search ";;; eikonal-version" written)))
+         (format nil "~a" (subseq written 0 (min 120 (length written)))))
+  (check "同一正文两次写出字节相同"
+         (string= written again))
+  (check "写出的新格式能读回"
+         (and (typep page 'eikonal.page:document)
+              (equal '("hello") (eikonal.page:document-elements page)))
+         (format nil "~s" (eikonal.page:document-elements page))))
 
 (report-audit :label "页面导言")
 (unless *check-runner-active*

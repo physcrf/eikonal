@@ -292,7 +292,8 @@ SBCL 对有 Unicode 名字的字符一律印名字（`#\\N-ARY_SUMMATION` 18 字
 
 DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文件的是它，比「改没改」
 用的也是它 —— 所以「同一份正文 → 同一个形式」这件事由它保证。"
-  (cons (or (find-symbol "DOCUMENT" "EIKONAL.BASE") 'document)
+  ;; PF1.4：新格式正文写短名，`*PACKAGE*` 绑在页面命名空间时 `document` 可见。
+  (cons (or (find-symbol "DOCUMENT" "EIKONAL.PAGE") 'document)
           (mapcar #'element-form document)))
 
 ;;; ---------------------------------------------------------------------------

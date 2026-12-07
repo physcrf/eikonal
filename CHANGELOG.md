@@ -5,6 +5,14 @@
 
 ## 未发布
 
+- **写端切到 `(preamble …)` 新格式（2026-12-07，PF1.4 部分）**：核心
+  `write-document-to-stream` 与 `eikonal.eikon:write-eikon-document-to-stream`
+  都改产 `(preamble :version 1 :requires (…))` + `(document …)`，不再写 `;;;`
+  头；正文在页面命名空间打印（登记过的操作符写短名）。导言写 `:style`/`:title`，
+  `eikonal.eikon` 把旧页头的 author/未知字段映射成 `:author`/`:…` 写回，
+  `eikon-document-field` 两个方向都认带不带 `eikonal-` 前缀的键。旧 `;;;` 读路径
+  仍保留到 PF1.5。`check-page-preamble` 15/0；`make test` 382/0；eikonal.eikon 的
+  format/page-package/book/include/style 等检查全绿。
 - **页面导言 `(preamble …)` 读端（2026-12-07，PF1.1）**：首个顶层形式为
   `(preamble :version 1 :requires ("…"))` 的新页面能读：先建空 requires 的命名空间
   读导言，校验版本/requires，再把 provider 操作符 import 进同一个包，按类别读

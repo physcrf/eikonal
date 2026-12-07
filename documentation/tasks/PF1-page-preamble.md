@@ -1,7 +1,7 @@
 # PF1 · `.eikon` 页格式重写：导言 + definitions + pagedata，命名空间 = 操作符白名单（in-progress）
 
-> 状态：**in-progress**（2026-12-07 登记；PF1.0/PF1.1 已落地，PF1.2–PF1.6 为 design）。
-> 下一步 PF1.2（pagedata）或 PF1.4（写端）。
+> 状态：**in-progress**（2026-12-07 登记；PF1.0/PF1.1/PF1.4（preamble+document）已落地，PF1.2/1.3/1.4 的引用/1.5/1.6 仍为 design）。
+> 下一步 PF1.2（pagedata）→ PF1.3（definitions/引用）。
 > 来源：作者 2026-12-07 连问——「目前 eikon 文档可以内置图片吗？就像 pdf 那样可以直接把
 > 图片包含进来，而不是图片放外面然后链接进来」「能否像 pdf 那样，把图片内容放 document
 > 后面，然后在 document 里面用 image 引用」「eikon 文档为什么不是一个 lisp 程序?」
@@ -303,6 +303,33 @@ document 形式」扩成「比较四段」；`document-form-equal`（`page-codec
 3. **任务号**：保持 `PF1`，不并进 EF 线；`PF` 是任务线名，与「格式版本仍是 1」无关。
 
 ## 12. 结果
+
+PF1.4（部分，2026-12-07，已提交）：
+
+- 写端切到新格式：`write-page-preamble` + `(document …)`，不再写 `;;;` 头。
+  - 核心 `write-document-to-stream`（buffer → `.eikon`）：requires 从元素推导，
+    正文在页面命名空间里打印（登记过的操作符写短名，非操作符构造器仍写全名）。
+  - `eikonal.eikon:write-eikon-document-to-stream`（页面 → `.eikon`）：同上；
+    导言写 `:style` / `:title`，旧页头的 `eikonal-author`/未知字段映射成
+    `:author`/`:…` 写回（`eikon-document-field` 两个方向都认带不带 `eikonal-`
+    前缀的键）。
+  - `document-form` 改用 `eikonal.page:document`，正文写 `(document …)` 短名。
+- 读端仍保留旧 `;;;` 头（PF1.5 删），所以旧文件在写端切换后仍能打开；一旦保存
+  就变成新格式。
+- 修 `read.lisp`：求值 document 段时 `*package*` 绑回页面命名空间，占位源码
+  `(foo bar)` 不再带 `EIKONAL.PAGE.NAMESPACE.*` 前缀；`document-fields` 回到旧页头
+  同一接缝（小写字符串键的 alist），`:style` 存字符串。
+- 新增核心 writer 检查（`check-page-preamble` 15 条）：写端产 preamble+document、
+  同一正文两次字节相同、写出的新格式能读回。
+- 跨仓 `eikonal.eikon`：writer 切新格式；`check-eikon-format` 47/0、
+  `check-eikon-page-package` 17/0、`check-eikon-book` 67/0、
+  `check-eikon-include` 49/0、`check-eikon-style` 26/0、`check-eikon-cross-reference`
+  23/0、`check-eikon-figure` 20/0、`check-eikon-mode` 95/0、`check-eikon-surface`
+  28/0、`check-eikon-package` 11/0。
+- 未做：definitions/pagedata 的求值与引用（PF1.2/1.3），所以 PF1.4 的
+  「引用结构识别/归一一字节」输出尚未完整；`check-eikon-image-formats` 被
+  `eikonal.pdf` 仍调用已删的 `make-empty-standard-buffer` 挡住（与本切片的格式
+  逻辑无关，见阻塞）。
 
 PF1.1（2026-12-07，已提交）：
 

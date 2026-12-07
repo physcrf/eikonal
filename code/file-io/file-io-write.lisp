@@ -11,22 +11,23 @@
 optional v1 header keys.  Kept for callers that still reference the constant.")
 
 (defun write-document-to-stream (buffer stream)
-  "把 BUFFER 的正文写成一个 v1 页面（`.eikon`）：页头 + 一个可运行形式。
+  "把 BUFFER 的正文写成一个 v1 页面（`.eikon`）：`(preamble …)` + `(document …)`。
 
-页头的 `eikonal-requires` 由 ELEMENTS 推导（`COLLECT-PAGE-PROVIDERS`）；遇到未登记
-的操作符在写盘时就报错，写入端不产生自己读不回来的页面。
+导言的 `:requires` 由 ELEMENTS 推导（`COLLECT-PAGE-PROVIDERS`）；遇到未登记的
+操作符在写盘时就报错，写入端不产生自己读不回来的页面。
 
-`*PACKAGE*` 绑在 CL-USER 上，于是构造函数名统统带上包名（`eikonal.math:make-math-formula`）
-—— 文件里写的就是真名字，一眼看得出它怎么造出来，读回来也不会落到别的包上。"
-  (let ((elements (document-of-buffer buffer))
-        (*package* (find-package '#:cl-user))
-        ;; 页面里的字符串要写成普通 "…"（readably 会印成 #A(...)）。
-        (*print-readably* nil)
-        (*print-pretty* t)
-        (*print-case* :downcase)
-        (*print-circle* t))
-    (eikonal.page:write-page-header
-     stream :elements elements :read-only-p (buffer-read-only-p buffer))
+PF1.4 起正文在页面命名空间里打印：登记过的操作符写短名（`math-formula`），
+非操作符的构造器仍写全名。"
+  (let* ((elements (document-of-buffer buffer))
+         (requires (eikonal.page:collect-page-providers elements))
+         (*package* (eikonal.page:make-page-namespace requires))
+         ;; 页面里的字符串要写成普通 "…"（readably 会印成 #A(...)）。
+         (*print-readably* nil)
+         (*print-pretty* t)
+         (*print-case* :downcase)
+         (*print-circle* t))
+    (eikonal.page:write-page-preamble
+     stream :requires requires :read-only-p (buffer-read-only-p buffer))
     (format stream ";; eikonal 文档（.eikon v1）：一个页面。~%")
     (format stream ";; 载入时只有登记过的构造器会运行；跑不了的形式变成占位对象。~%")
     (eikonal.page:write-page-form (document-form elements) stream)

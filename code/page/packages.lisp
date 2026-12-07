@@ -61,6 +61,7 @@
    #:page-preamble-fields
    #:page-preamble-field
    #:read-page-preamble
+   #:write-page-preamble
    #:page-provider-declared-p
    ;; MC1d: page package / controlled import
    #:page-import-conflict

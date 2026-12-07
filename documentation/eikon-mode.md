@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）
 
-> 状态：current；最后核对：2026-12-04（EL1 审计退役状态复核；XR1 引用、L5 relation 节点删除与 HX1 link 归 core 后的现行格式复核）。
+> 状态：current；最后核对：2026-12-07（PF1.4：写端产 `(preamble …)` 新格式；旧 `;;;` 读路径 PF1.5 删）。
 > 实现：`../eikonal.eikon/`（普通运行时包）；核心只保留 document / session /
 > 页面 codec 框架与文档格式注册表。
 > 历史规划见 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)。
@@ -14,49 +14,55 @@
 `.eikon` 与 `.md` 是同一套 document 模型的两种 codec，不是两套模型；差异在
 mode / capabilities / view。
 
-## 1. 页面格式（v1，EF1）
+## 1. 页面格式（v1，PF1）
 
-`.eikon` 是**页面**，不是任意可执行文件：只有登记过的页面操作符会运行。文件以页头
-开始，页头声明版本与 provider。
-
-> **PF1.1 过渡**：读端也接受新格式的第一个形式
-> `(preamble :version 1 :requires ("…"))`（后面跟 `(document …)`，definitions /
-> pagedata 可省）；写端仍产下面的 `;;;` 页头，PF1.4 切换。旧 `;;;` 读路径 PF1.5 删。
+`.eikon` 是**页面**，不是任意可执行文件：只有登记过的页面操作符会运行。文件由四个
+纯文本段组成，第一段必须是导言：
 
 ```lisp
-;;; eikonal-version: 1
-;;; eikonal-requires: eikonal.hyperlink eikonal.image eikonal.math
-;;; eikonal-use: eikonal.base eikonal.math eikonal.image eikonal.hyperlink
-(eikonal.base:document
+(preamble :version 1
+          :requires ("eikonal.hyperlink" "eikonal.image" "eikonal.math")
+          :style generic
+          :title "First-Order Parquet Calculation")
+
+(definitions
+  (quartic (image "figs/quartic.png" :width 640)))
+
+(document
   "text"
-  :line
-  (eikonal.math:math-formula ...)
-  (eikonal.image:image ...)
-  (eikonal.hyperlink:hyperlink ...)
-  (eikonal.eikon:embedded-document :path "chapter.eikon")
-  (eikonal.base:block-page :heading (list "Title") :attributes (:level 1)))
+  (math-formula ...)
+  (image ...)
+  (hyperlink ...)
+  (embedded-document :path "chapter.eikon")
+  (block-page :heading (list "Title") :attributes (:level 1)))
+
+(pagedata
+  (spectrum-png :png "iVBOR…"))
 ```
 
-页面构造器都有**去掉 `MAKE-` 的短别名**（`block-page`、`image`、`drawing`、
-`hyperlink`、`citation`、`pdf-image`、`tex-block`、`latex-document`、
-`embedded-document`；`math-formula`/`figure`/`cross-reference` 一直是短名）。
-写回新页面用短名。`make-…` 仍是 Lisp 构造器，但不再登记为页面操作符；
-旧页面里的 `make-…` 形式读入后按未登记操作符落占位（`.eikon` 没有历史兼容层）。
-
-`;;; eikonal-requires:` 是依赖声明，也是**命名空间的来源**（PF1.0）：读正文前
-会建一个页面包，预置核心词汇（`document` / `block-page` / `make-inline-object`…），
-再 import 这些 provider **登记过的页面操作符**（`*page-operators*` 的条目，不是整包
-导出）。于是正文可以省略前缀，而且不会被 provider 的无关导出符号污染：
-
-```lisp
-;;; eikonal-version: 1
-;;; eikonal-requires: eikonal.math
-(document (math-formula (seq #\a #\= #\b)))
-```
-
-`;;; eikonal-use:`（可选）仍然被接受，作为补充的有序 import（PF1.5 会删）；
-新页面不需要它。限定名写法照旧可读。两个 provider 登记同名不同符号时报
-`page-operator-conflict`。
+- `preamble` 必须第一个；`definitions` / `document` / `pagedata` 各**至多一次**，
+  顺序任意；`document` 恰好一个。求值顺序是 definitions → pagedata → document
+  （与文本位置无关，所以数据段可以压在文件末尾）。
+- 导言是托管区：`:version` 必须是 1，`:requires` 是 ASDF 系统名字符串表；
+  `:style` / `:title` / `:read-only` / 未知键进 `document-fields`。写端按规范形式
+  重排（requires 重算、键排序），注释不保留。
+- **正文不写包前缀**：命名空间 = 核心格式词汇 + `:requires` 里 provider **登记过的
+  页面操作符**（不是整包导出）。两个 provider 登记同名不同符号时报
+  `page-operator-conflict`。限定名写法照旧可读。
+- `definitions` / `pagedata` 的完整语义（pagedata 编码、`(definition NAME)` 引用）
+  在 PF1.2/1.3 落地中；当前读端接受这两段、只求值 `document`。
+- **数据表自求值**（PF1.0）：CAR 不是「非关键字符号」的表按数据解释，
+  `(:level 1)`、`("eikonal.image")` 不再是函数调用；`:attributes (:level 1)` 因此
+  能载入。未知**符号**开头的表仍按未登记操作符落占位，不会静默变数据。
+- 旧 `;;;` 注释头：PF1.5 前读端暂时还认；写端已只产新格式。旧笔记用
+  `tools/migrate-page-preamble.py`（PF1.6）一次性迁移。
+- 页面包保持存活，`'a` 这类 quote 符号的身份不会丢；`(var "a")` 的字符串身份仍是
+  canonical 写法。
+- 页面构造器都有**去掉 `MAKE-` 的短别名**（`block-page`、`image`、`drawing`、
+  `hyperlink`、`citation`、`pdf-image`、`tex-block`、`latex-document`、
+  `embedded-document`；`math-formula`/`figure`/`cross-reference` 一直是短名）。
+  `make-…` 仍是 Lisp 构造器，但不再登记为页面操作符；旧 `make-…` 形式读入后按
+  未登记操作符落占位（`.eikon` 没有历史兼容层）。
 
 - **原子是字符**（方言 2026-12-04）：`#\a` 是变量（字母），`#\=`/`#\+`/`#\†`/`#\∞`
   是带 TeX spacing class 的符号原子；多字母标识符写字符串（`"sgn"`）；字面文字写
@@ -78,17 +84,8 @@ mode / capabilities / view。
 - 写端把编辑器里的 infix（加减乘）节点展开成这种平坦序列（同样的字符、同样的
   顺序），所以保存后的页面不会再有 `(+ …)` 包装。relation 节点 2026-11-29 已整个
   删除：编辑器里键入 `a = b` 直接就是平坦序列，没有关系分组。
-- 两个 provider 登记同名但不同符号时直接报 `page-operator-conflict`，
-  不静默选一个；解决方式是只留一个 provider，或给符号写限定名。
 - requires 里缺失的 provider 不 import：正文里的无前缀符号会 intern 到页面包，
   解释器按未登记操作符处理成占位（页面只读），不会崩。
-- 页面包保持存活，`'a` 这类 quote 符号的身份不会丢；canonical 写法仍是
-  `(var "a")` 的字符串身份。写端：页面有 `eikonal-use` 时保留同一个 import 头，
-  正文按页面包的 import 写**短名**；没有 use 时写限定名（MC1 §5.5）。
-- **数据表自求值**（PF1.0）：CAR 不是「非关键字符号」的表按数据解释，
-  `(:level 1)`、`("eikonal.image")` 不再被当成 `:LEVEL` / 字符串的函数调用；
-  `:attributes (:level 1)` 这类写法因此能载入。未知**符号**开头的表仍按未登记
-  操作符落占位，不会静默变成数据。
 
 > **2026-11-25 MC1**：公式已从 quoted list 改成构造器 + `math-*` 语义节点
 > （MC1a/MC1b），页面 import 已落地（MC1d）；`big` 是算符原子、上下限走

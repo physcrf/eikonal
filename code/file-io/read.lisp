@@ -153,7 +153,10 @@ FILE-POSITION 重试（EF1 §6）。"
              (eikonal.page:import-page-namespace-providers
               package (eikonal.page:page-preamble-requires preamble))
              (let ((eikonal.page:*page-requires*
-                     (eikonal.page:page-preamble-requires preamble)))
+                     (eikonal.page:page-preamble-requires preamble))
+                   ;; EVAL-PAGE-FORM 的占位源码按当前包打印；这里必须还是页面
+                   ;; 命名空间，否则 `(foo bar)` 会带上 EIKONAL.PAGE.NAMESPACE 前缀。
+                   (*package* package))
                (%page-from-sections
                 preamble
                 (%read-page-sections content end package

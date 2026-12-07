@@ -76,18 +76,52 @@
     (let ((requires (getf plist :requires '())))
       (unless (and (listp requires) (every #'stringp requires))
         (error 'page-form-error :form form)))
-    (let* ((fields (loop for (key value) on plist by #'cddr
-                         unless (member key '(:version :requires) :test #'eq)
-                           append (list key value)))
-           ;; `:style generic` 里的 GENERIC 读在页面包里；规范成关键字，写端/主题
-           ;; 查询才不会依赖某次读取的包身份。
-           (style (getf fields :style))
-           (style (if (and style (symbolp style) (not (keywordp style)))
-                      (intern (string-upcase (symbol-name style)) :keyword)
-                      style)))
-      (when style (setf (getf fields :style) style))
+    (let ((fields
+            ;; 与旧页头同一个接缝：document-fields 是 `(小写字符串 . 值)` 的 alist。
+            (loop for (key value) on plist by #'cddr
+                  unless (member key '(:version :requires :read-only) :test #'eq)
+                    collect (cons (string-downcase (symbol-name key))
+                                  (if (eq key :style)
+                                      (string-downcase
+                                       (if (symbolp value)
+                                           (symbol-name value)
+                                           (string value)))
+                                      value)))))
       (%make-page-preamble
        :version (getf plist :version)
        :requires (copy-list (getf plist :requires '()))
        :read-only-p (getf plist :read-only nil)
        :fields fields))))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 写（PF1.4）
+;;; ---------------------------------------------------------------------------
+
+(defparameter +page-preamble-known-fields+
+  '(:style :title)
+  "已知的导言字段；其余字段按原顺序写回（键名转关键字）。")
+
+(defun write-page-preamble (stream &key requires fields read-only-p)
+  "把规范形式的 `(preamble …)` 写进 STREAM。
+
+REQUIRES 是 provider 字符串表（会排序，保证同一内容同一字节）；FIELDS 是
+`(:style :generic :title "…")` 这样的 plist，未知键也写回。"
+  (let* ((requires (sort (remove-duplicates (copy-list requires)
+                                            :test #'string-equal)
+                         #'string-lessp))
+         (fields (copy-list fields)))
+    (format stream "(preamble :version ~d :requires (~{~s~^ ~})"
+            +page-format-version+ requires)
+    ;; 已知字段按固定顺序；未知字段保持 plist 顺序。
+    (dolist (key +page-preamble-known-fields+)
+      (let ((value (getf fields key)))
+        (when value
+          (format stream " ~s ~s" key value))))
+    (loop for (key value) on fields by #'cddr
+          unless (member key +page-preamble-known-fields+ :test #'eq)
+            do (format stream " ~s ~s" key value))
+    (when read-only-p
+      (format stream " :read-only t"))
+    (format stream ")~%")
+    (values)))
