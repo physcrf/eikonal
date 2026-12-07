@@ -1,5 +1,5 @@
 ;;; Lisp eval 的批量/失败导航命令（GB1：从 EVAL-COMMANDS.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (eikonal.editor.base:define-user-command
     (lisp-load-file :name "Load Lisp file"

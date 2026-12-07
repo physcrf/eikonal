@@ -29,6 +29,8 @@
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
                 #:eval-form
                 #:eval-string
+                #:read-minibuffer-line
+                #:save-buffer-file
                 #:document-surface-pane-of-frame
                 #:document-surface-session
                 #:help-find-symbol
@@ -264,5 +266,15 @@
    #:%platform-project-arg-present-p
    #:%platform-project-call-args
    #:platform-project-query
-   #:platform-runtime-query)
+   #:platform-runtime-query
+   #:lisp-load-file
+   #:eval-region
+   #:lisp-compile-defun
+   #:eval-defun
+   #:eval-last-sexp
+   #:eval-expression
+   #:lisp-refresh-font-lock
+   #:%revoke-live-write-grants
+   #:live-write-revoke
+)
 )

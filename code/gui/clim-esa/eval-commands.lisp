@@ -1,4 +1,4 @@
-;;; EVAL-COMMANDS --- eval-defun/region/expression and source jumps.
+;;; EVAL-COMMANDS --- eikonal.editor.platform:eval-defun/region/expression and source jumps.
 (cl:in-package #:eikonal.editor.base)
 
 (defvar *last-eval-buffer* nil
