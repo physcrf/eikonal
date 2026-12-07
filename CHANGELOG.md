@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.1 计价测试（2026-12-07）**：`turn-usage-cost` 纯函数抽出，覆盖四个
+  usage 桶/nil；turn 测试 56 checks。checkpoint/混沌待做。
 - **RH1.1 统一 deadline（2026-12-07）**：`util.timeout` 共享 600s 工具预算 +
   20s 组余量；dispatch pool 620s、timeout-policy 600s，180/600 二义消失。
   util.timeout 88 / timeout-policy 12 / tools 2227 checks。checkpoint/混沌待做。
