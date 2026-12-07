@@ -507,6 +507,12 @@
   `tool-dispatch` 在噪声内不变。200 回合 profile sample 数 **343 → 266**
   （约 −22% CPU），`json-object-field` 退出顶部，下一目标是
   `%EVENT-DATA-FIELD`（10.9% self）与 `DECODE-EVENT`（39.1% cumul）。
+- **第二遍（2026-12-08）**：`%event-data-field` 与 `%message-field` 加
+  `declaim inline`（生成的事件读者与解码器在调用点展开 pair walk）。同一个
+  200 回合 profile：**343 → 266 → 235** samples（累计约 **−31% CPU**），
+  `%EVENT-DATA-FIELD` 退出顶部，`DECODE-EVENT` 从 54.2% 降到 **28.1% cumul**；
+  bench `event-codec` 在噪声内（中位 0.307 vs 0.310 µs），`tool-dispatch`
+  18.5–19.4 µs。
 - 全量 118/118。
 - **未做**：41 个 test-only 目录合并、`tree.lisp` 改 `.sexp`、v0 codec 移出 prod
   伞、>800 行文件按协议拆分。

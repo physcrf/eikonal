@@ -22,6 +22,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.6 第二遍（2026-12-08）**：`%event-data-field`/`%message-field` inline；
+  200 回合 profile 343→235（累计 −31% CPU），`decode-event` 54.2%→28.1% cumul，
+  bench event-codec 在噪声内。清理项仍未做。
 - **RH2.6 热点优化（2026-12-08）**：按 profile 证据优化 `json-object-field`
   （inline + 符号名 eq 匹配）与 `decode-event`（type 只读一次）；bench
   event-codec 约 −25%、tool-result-codec 约 −31%，200 回合 profile sample
