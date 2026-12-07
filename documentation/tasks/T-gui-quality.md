@@ -384,6 +384,9 @@ T3 独立（先 T3a 审计，再决定 T3b）；T4 在 S1 分类之后，或先�
   `chat-code` 场景改成真实 chat 代码卡，T5 基线随之更新（16 张重新生成）。
 - 默认仍是 `fix`（作者决定）；`prose` 是 opt-in。缺字体回退仍由
   `fc-match` + `font-fallback-sources` 负责，T5 belt 记录字体命中。
+- 2026-12-07 补 2：`check-heading-ramp` 直接量 typesetter 实际 text style：
+  文档 H1/H2/H3 = 30/26/23 @20（1.50/1.30/1.15），聊天 H1/H2 = 23/22
+  （1.15/1.08），且 H1>H2>H3>body、聊天小于文档；**8/0**。
 - T2 标 completed；真窗口人工看 H1–H3 的验收项仍未做。
 
 ### T5（2026-12-06，同一窗口）

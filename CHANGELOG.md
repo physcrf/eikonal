@@ -30,6 +30,8 @@
   点/侧距/间隙/分隔条），四个优先文件的该模式计数 13→0；16 场景与 T5 基线
   0 像素差。浮层 padding 仍记为遗留，不挡量化指标。
 
+- **T2 标题 ramp 证据（2026-12-07）**：`check-heading-ramp` 量实际 text style：
+  文档 30/26/23 @20（1.50/1.30/1.15），聊天 23/22（1.15/1.08），8/0。
 - **T2 代码卡 3 色（2026-12-07）**：聊天 code block 在进 typesetter 前按
   `lisp-comment`/`lisp-string`/`lisp-keyword` 拆 run 并写 `:ink`；字符/offset/
   path 不变。`check-code-colors` 4/0（3 个 token ink 与 theme face 相等）；
