@@ -1,5 +1,5 @@
 ;;; EVAL-REPL --- minibuffer and *Lisp REPL* entry points, history.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defun repl-prompt-string (package-name)
   "The *Lisp REPL* prompt line prefix, e.g. ";; CL-USER> "."

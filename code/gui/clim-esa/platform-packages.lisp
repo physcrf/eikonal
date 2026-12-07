@@ -30,6 +30,9 @@
                 #:eval-form
                 #:eval-string
                 #:read-minibuffer-line
+                #:eval-result-plist
+                #:eval-session-transcript-summary
+                #:show-buffer
                 #:save-buffer-file
                 #:document-surface-pane-of-frame
                 #:document-surface-session
@@ -276,5 +279,32 @@
    #:lisp-refresh-font-lock
    #:%revoke-live-write-grants
    #:live-write-revoke
+
+   #:repl-prompt-string
+   #:lisp-repl-result-text
+   #:%lisp-repl-history-path
+   #:load-lisp-repl-history
+   #:save-lisp-repl-history
+   #:*lisp-repl-history*
+   #:*lisp-repl-history-load-error*
+   #:*lisp-repl-input-buffer*
+   #:*lisp-repl-input-pane*
+   #:*lisp-repl-input-start*
+   #:lisp-repl-buffer
+   #:lisp-repl-clear
+   #:lisp-repl-submit
+   #:*lisp-transcript-buffer*
+   #:*lisp-transcript-pane*
+   #:%lisp-transcript-time
+   #:lisp-transcript-text
+   #:lisp-transcript
+   #:lisp-search-repl-history
+   #:lisp-remove-corrupt-history
+   #:lisp-history-status
+   #:lisp-show-repl-history
+   #:lisp-insert-repl-history
+   #:lisp-run-repl-history
+   #:lisp-repl-last
+   #:lisp-repl
 )
 )

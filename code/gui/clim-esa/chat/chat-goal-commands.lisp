@@ -183,7 +183,7 @@ CHAT-GOAL-BEGIN-EDIT / CHAT-GOAL-INPUT-SEND）。已有目标会预填正文。"
   (chat-goal-show-todos eikonal.clim:*application-frame*))
 
 ;;; ---------------------------------------------------------------------------
-;;; 键位：C-c a 前缀（a = agent）。`C-c g' 已被 lisp-repl-clear 占用，所以用 a。
+;;; 键位：C-c a 前缀（a = agent）。`C-c g' 已被 eikonal.editor.platform:lisp-repl-clear 占用，所以用 a。
 ;;; ---------------------------------------------------------------------------
 
 (bind-key 'global-table '((#\c :control) (#\a :control) (#\g)) 'goal)
