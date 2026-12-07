@@ -333,8 +333,13 @@
   显式列出（包可能定义在别的系统文件里）。`tools/check-reference.lisp` 重新
   生成并逐字节比较，改动后 diff 非空即 exit 1（实测：插入一行 → MISMATCH/1，
   还原 → OK/0）。
-- **未做**：`docs/capabilities.sexp` 从内省生成、其余系统的 reference、覆盖/
-  profile 报告；审批表依赖 RH2.4。
+- **capabilities 快照可校验（2026-12-08，第三片）**：`export-capabilities.lisp`
+  拆成 `generate-capabilities` / `write-capabilities` / `--check`；
+  `tools/check-capabilities.lisp` 重新 boot 标准树并比较
+  `docs/capabilities.sexp`，不一致 exit 1。比较用 `equalp`：`equal` 不递归
+  general vector，参数 schema 里的 `#("label")` 会让它误报。重生成时抓到快照已
+  漂移（bash 沙箱说明、todo_write/working_directory 描述），已更新。
+- **未做**：其余系统的 reference、覆盖/profile 报告；审批表依赖 RH2.4。
 
 **验收**：
 

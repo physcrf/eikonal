@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.3 capabilities 校验（2026-12-08）**：`export-capabilities.lisp` 支持
+  `--check`（重新 boot 标准树 → 与 `docs/capabilities.sexp` 比较，exit 1），
+  新增 `tools/check-capabilities.lisp`；用 `equalp` 修正 `equal` 不比较 general
+  vector 造成的误报。重生成还抓到快照漂移（bash/todo_write/working_directory
+  描述），已更新。
 - **RH2.3 reference 生成（2026-12-08）**：`tools/reference.lisp` 从已加载 image
   的包外部符号生成 `docs/reference/<system>.md`（签名/槽/文档首行），覆盖
   native.tools 与 boot.turn；`tools/check-reference.lisp` 重新生成并逐字节比较
