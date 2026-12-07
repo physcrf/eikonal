@@ -313,7 +313,11 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   text-only fuzz（每回合恰好一个 `turn/end`、inbox 空）。
 - checkpoint 标记（harness `1056271`）：`run-turn :checkpoint` 在用户消息前写
   `:turn/checkpoint`，`last-turn-checkpoint` 可读；**只标记，不撤回**。
-  turn 测试 **63 checks**。rollback、abort/OOM/子 agent 混沌待做。
+  turn 测试 **68 checks**。
+- fork 回滚（harness `dbe9d04`）：`last-turn-checkpoint-seq` +
+  `rollback-to-checkpoint` 在 checkpoint seq 上 fork 子会话；子会话只含回滚点前
+  事件，源日志仍 append-only（**不是原地截断**，调用方切到子会话 id）。
+- 未做：原地 rollback、abort/OOM/子 agent 混沌。
 - 统一 deadline（harness `35f4fea`）：默认工具预算 600s、组余量 20s 放进
   `util.timeout`；dispatch pool 620s、timeout-policy 600s 共用，180/600 二义消失。
   工具声明的 `timeout-ms` 仍优先。
@@ -328,7 +332,11 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   text-only fuzz（每回合恰好一个 `turn/end`、inbox 空）。
 - checkpoint 标记（harness `1056271`）：`run-turn :checkpoint` 在用户消息前写
   `:turn/checkpoint`，`last-turn-checkpoint` 可读；**只标记，不撤回**。
-  turn 测试 **63 checks**。rollback、abort/OOM/子 agent 混沌待做。
+  turn 测试 **68 checks**。
+- fork 回滚（harness `dbe9d04`）：`last-turn-checkpoint-seq` +
+  `rollback-to-checkpoint` 在 checkpoint seq 上 fork 子会话；子会话只含回滚点前
+  事件，源日志仍 append-only（**不是原地截断**，调用方切到子会话 id）。
+- 未做：原地 rollback、abort/OOM/子 agent 混沌。
 - harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
 
 
