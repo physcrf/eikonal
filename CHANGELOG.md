@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.4 tool-safety 声明化（2026-12-08）**：安全类别从导出器的手写表移到
+  工具定义（`TOOL-SAFETY`、定义期校验、`SCHEMA-OF` 发布 `:safety`），21 个标准
+  工具逐个声明；capabilities 导出器不再维护表，未声明即报错。测试覆盖声明发布
+  与未知类别拒绝；全量 118/118、`check-capabilities` 21/21 OK。
 - **RH2.4 api.values 拆分（2026-12-08）**：`eikonal.harness.api` 收窄到 10 个
   入口，访问器/服务常量/条件类移到新系统 `eikonal.harness.api.values`；api 测试
   钉住两侧导出面。eikonal chat 的 76 处引用与系统依赖同步迁移（BUILD-OK、

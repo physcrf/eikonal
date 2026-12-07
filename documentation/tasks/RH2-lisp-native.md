@@ -430,7 +430,13 @@
   断言代表性访问器不再从 api 导出、但在 api.values 是 external；eikonal chat
   的 ~76 处引用与其系统依赖已同步迁移（`EIKONAL_RUN=0 ./run.sh` BUILD-OK +
   CHAT-BACKEND-LOADED）。
-- **未做**：`tool-safety` / `approval-required-p` / `tool-allowed-p` 泛型
+- **`tool-safety` 声明化（2026-12-08，第五片）**：`TOOL` 类新增 `SAFETY` 槽与
+  `TOOL-SAFETY` 读者；`MAKE-TOOL-DEFINITION` 接受 `:safety`、只允许
+  `:read/:write/:execute/:network`（定义期拒绝其它值）、并把 `"safety"` 发布到
+  定义 plist，`SCHEMA-OF` 以 `:safety` 暴露；21 个标准工具在定义处逐个声明；
+  `export-capabilities.lisp` 删除手写表，工具未声明就报错。测试固定两个方向
+  （声明被发布、未知类别被拒）。`check-capabilities` 仍 21/21 OK。
+- **未做**：`approval-required-p` / `tool-allowed-p` 泛型与由方法生成的审批表
   （目前 preset spec 已有 `preset-spec-sandbox`/`preset-spec-approval` 泛型
   访问器）、`check-api-only` 的包锁检查。
 
