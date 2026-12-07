@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.4 断网红队单测（2026-12-07）**：两档沙箱 argv 断言 `--unshare-net`
+  且无 `--share-net`；sandbox-local 91 checks。
 - **RH1.3 context prompt 片段（2026-12-07）**：`context-prompt` 渲染
   `## name` 段；宏运行时注册有测试；context-provider 10 checks。
 - **RH1.3 context-provider 协议（2026-12-07）**：新系统

@@ -345,7 +345,8 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
   已知 exfil 路径被阻断；需要网络的工具必须显式走 `:danger-full-access`（绕过
   provider，是明确的权限边界）。
 - 文件系统 binds / dev / proc / workspace grant 不变。
-- `native.sandbox-local/tests` **87 checks**。
+- `native.sandbox-local/tests` **91 checks**：含两档 argv 必带
+  `--unshare-net`、绝不带 `--share-net` 的红队单测（harness `a559ef7`）。
 ### RH1.3 首片：context-provider 协议（2026-12-07，harness `a6f5f27`）
 
 - 新系统 `eikonal.harness.native.context-provider`：
