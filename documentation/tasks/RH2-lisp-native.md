@@ -339,7 +339,14 @@
   `docs/capabilities.sexp`，不一致 exit 1。比较用 `equalp`：`equal` 不递归
   general vector，参数 schema 里的 `#("label")` 会让它误报。重生成时抓到快照已
   漂移（bash 沙箱说明、todo_write/working_directory 描述），已更新。
-- **未做**：其余系统的 reference、覆盖/profile 报告；审批表依赖 RH2.4。
+- **覆盖报告（2026-12-08，第四片）**：`tools/coverage.lisp` 用
+  sb-cover 把 `native.tools/tests` 编到独立的 coverage fasl 树、直接跑套件、
+  生成 HTML；`tools/coverage-report.py` 产出 `docs/coverage.txt`（每文件
+  expression/branch 百分比 + 从未执行的行）。**证据**：`recovery-policy.lisp`
+  的 `:retry/:continue/:abort/:debugger` 与审批 `:retry/:continue/:deny/:debugger`
+  处理分支（122–136 行）从未执行；`batch.lisp` 整个文件 0/577 未覆盖。
+  正常 fasl 不受影响（coverage 用独立 output translation）。
+- **未做**：其余系统的 reference、`sb-sprof` profile 热点报告；审批表依赖 RH2.4。
 
 **验收**：
 

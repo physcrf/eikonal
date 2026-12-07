@@ -22,6 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.3 覆盖报告（2026-12-08）**：`tools/coverage.lisp` + `tools/coverage-report.py`
+  生成 `docs/coverage.txt`（native.tools 套件的 sb-cover 覆盖）。证据：11 条
+  recovery/审批 handler 分支从未执行（recovery-policy.lisp 122–136 行），
+  batch.lisp 0/577 完全未覆盖。profile 热点报告仍待做。
 - **RH2.3 capabilities 校验（2026-12-08）**：`export-capabilities.lisp` 支持
   `--check`（重新 boot 标准树 → 与 `docs/capabilities.sexp` 比较，exit 1），
   新增 `tools/check-capabilities.lisp`；用 `equalp` 修正 `equal` 不比较 general
