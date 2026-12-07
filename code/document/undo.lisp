@@ -202,6 +202,16 @@ old behaviour."
 
 ;;; ---------------------------------------------------------------------------
 ;;; Undo / redo
+(defun %history-change-bumps-revision-p (document transaction)
+  "Whether moving TRANSACTION through the undo history counts as a content change.
+
+Same rule as a commit: node edits always bump; an annotation-only transaction
+bumps only on a document whose annotations are content (the
+DOCUMENT-ANNOTATION-CHANGE-BUMPS-REVISION-P predicate), never on a view-state
+backend such as text-buffer.  Commit, undo and redo therefore agree (IN1.1)."
+  (or (document-transaction-edits transaction)
+      (document-annotation-change-bumps-revision-p document)))
+
 ;;; ---------------------------------------------------------------------------
 
 (defmethod document-undo ((document simple-document))
@@ -220,12 +230,15 @@ old behaviour."
               ;; Undo splices nodes through the low-level primitives, which do not
               ;;; record an edit; epoch-keyed caches (the line index) need to see
               ;; that the content moved (IN1.0).
-              (note-document-edit-epoch document)
+              (when (document-transaction-edits transaction)
+                (note-document-edit-epoch document))
               (setf (document-change-state document)
                     (document-transaction-annotations-before transaction))
               (push transaction (%simple-redo-stack document))
               (document-note-history-change document transaction :undo)
-              (note-document-change document)
+              (if (%history-change-bumps-revision-p document transaction)
+                  (note-document-change document)
+                  (notify-document-listeners document))
               t)
           (error (condition)
             ;; A failed inverse must not eat the entry or leave a half-undone
@@ -247,12 +260,15 @@ old behaviour."
             (progn
               (dolist (edit (reverse (document-transaction-edits transaction)))
                 (apply-edit-forward document edit))
-              (note-document-edit-epoch document)
+              (when (document-transaction-edits transaction)
+                (note-document-edit-epoch document))
               (setf (document-change-state document)
                     (document-transaction-annotations-after transaction))
               (push transaction (%simple-undo-stack document))
               (document-note-history-change document transaction :redo)
-              (note-document-change document)
+              (if (%history-change-bumps-revision-p document transaction)
+                  (note-document-change document)
+                  (notify-document-listeners document))
               t)
           (error (condition)
             (restore-document-content document snapshot)
