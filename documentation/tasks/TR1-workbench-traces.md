@@ -1,7 +1,7 @@
 # TR1 · 工作台端到端轨迹（design）
 
-> 状态：**in-progress**（2026-12-08：轨迹一 12/0、轨迹二 5/0 已落地；轨迹三
-> 「工具改 buffer + undo 归属」未做）。来源：2026-12-07 的 Lisp 视角复审
+> 状态：**completed**（2026-12-08：轨迹一 12/0、轨迹二 5/0、轨迹三 11/0
+> 全部落地）。来源：2026-12-07 的 Lisp 视角复审
 > （现有 3 条 trajectory 不覆盖最危险的写路径）。
 > 相关：`dev/traces/run.lisp`（S0，GUI 轨迹）、`dev/repro/scenario.lisp`（LD1，
 > headless 场景）、[../debugging.md](../debugging.md)、[../no-gates.md](../no-gates.md)。
@@ -177,8 +177,24 @@ offscreen frame + 临时 `.lisp` 文件（两个顶层 form）：
    回到 2；
 5. 把 form 换成不可读的 `(defun broken`：条件被拒、源码逐字节不变。
 
-### 未做
+### 轨迹三：工具改 buffer + undo（`dev/probes/tr1-tool-edit-undo.lisp`，11/0）
 
-- 轨迹三（工具改 buffer → revision/undo 归属 → undo 回原状）；
-- `dev/traces/run.lisp` 的 `:save`/`:reopen`/`:tool` 步骤（轨迹一、二先用独立
-  headless 探针，没改 GUI runner）。
+offscreen frame + `EIKONAL.CHAT:EDITOR-EDIT`（模型 `editor-edit` 工具背后的同一
+入口）：
+
+1. 安装 frame 的编辑器桥（直接 `make-editor-frame` 不会走 EIKONAL 启动函数），
+   确认桥带 `EDIT` 能力；
+2. 一次 `:replace_text`：正文改为 `hello module`，结果 `:revision-after = before+1`、
+   `:undo-count = 1`，`document-undo-depth` +1；
+3. 用**陈旧 revision** 再调：`DOCUMENT_CHANGED`，正文不变；
+4. 一次 `document-undo` 回到 `hello world`。
+
+### 轨迹一、二的记录
+
+轨迹一 12/0（源码回路）、轨迹二 5/0（块内跨 run 注解存盘/重开），见
+`dev/probes/tr1-source-loop.lisp`、`dev/probes/tr1-block-annotation-roundtrip.lisp`。
+
+### 未做（不阻塞本条验收）
+
+- `dev/traces/run.lisp` 的 `:save`/`:reopen`/`:tool` 步骤：三条轨迹都先用独立
+  headless 探针（G2 允许「不适合 GUI 的用 headless」），没有改 GUI runner。

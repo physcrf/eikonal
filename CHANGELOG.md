@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **TR1 收口（2026-12-08）**：轨迹三探针（11/0）——编辑器桥 `EDITOR-EDIT`
+  改 buffer、revision-after/undo-count、陈旧 revision 拒绝、一次 undo 复原；三条
+  轨迹全部落地，TR1 标记完成。
 - **TR1 轨迹一（2026-12-08）**：源码回路探针（12/0）——outline → dry-run →
   replace+save+load → undo 恢复缓冲区 → 保存/重载恢复文件与 image → 不可读
   form 被拒且源码不变。

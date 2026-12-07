@@ -82,7 +82,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | TX1 事务上下文：一个值 + 线程归属 | [TX1-transaction-context.md](TX1-transaction-context.md) | completed（TX1.1–TX1.5，2026-12-08） | P0 |
 | DT1 document 代数的 property tests | [DT1-document-property-tests.md](DT1-document-property-tests.md) | completed（DT1.1–1.3，2026-12-08；L1–L13，100 seed + 32.5 万例探针） | P1 |
 | ER2 模型层条件与 restart | [ER2-error-restarts.md](ER2-error-restarts.md) | completed（ER2.1–ER2.5，2026-12-08；plain-error 40/44，结果带 condition/restarts） | P1 |
-| TR1 工作台端到端轨迹 | [TR1-workbench-traces.md](TR1-workbench-traces.md) | in-progress（轨迹一 12/0、轨迹二 5/0；轨迹三未做） | P2 |
+| TR1 工作台端到端轨迹 | [TR1-workbench-traces.md](TR1-workbench-traces.md) | completed（轨迹一 12/0、轨迹二 5/0、轨迹三 11/0，2026-12-08） | P2 |
 | CK1 检查器清理：不留“只报告”的假绿 | [CK1-checker-cleanup.md](CK1-checker-cleanup.md) | completed（2026-12-07） | P0 |
 | PK1 打包与发布演练：让 1.0.0 真的能装 | [PK1-packaging-release.md](PK1-packaging-release.md) | completed（PK1.0 归档 + PK1.1 演练 + PK1.2 tag/pin，2026-12-08） | P1 |
 | PS1 持久化与冒烟探针：chat store / autosave / smoke | [PS1-persistence-smoke.md](PS1-persistence-smoke.md) | completed（PS1.0 24/24、PS1.1 9/0、PS1.2 smoke 22/22，2026-12-08） | P1 |
