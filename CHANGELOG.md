@@ -13,6 +13,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **RH1.2 第九个 system 合并（2026-12-07）**：v1-to-v2 并入 v3-to-v4，
+  系统 176→175；v3 测试 303+520+218；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.2 第八个 system 合并（2026-12-07）**：v2-to-v3 并入 v3-to-v4，
   系统 177→176；v3 测试 303+520；BUILD-OK/382/0/SMOKE-OK。
 - **RH1.4 收口（2026-12-07）**：断网 + threat model + approval policy + argv 单测；
