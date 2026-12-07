@@ -33,7 +33,7 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
            (since mark)
            ;; 耗时那一支仍按派生消息下标走；它自己的对齐失败会整批当「不知道」。
            (since-index
-             (length (eikonal.harness.native.session:session-derive-messages before))))
+             (length (eikonal.harness.api:session-derive-messages before))))
       (multiple-value-bind (after streamed streamed-messages)
           (handler-case
               (if on-message

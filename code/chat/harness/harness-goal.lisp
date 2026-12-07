@@ -40,7 +40,7 @@
   (let* ((ctx (eikonal.harness.api:agent-ctx agent))
          (tree (%preset-tree agent)))
     (when (and tree ctx)
-      (if (eikonal.harness.native.host:host-tree-p tree)
+      (if (eikonal.harness.api:host-tree-p tree)
           ;; The native host mounts the preset as its own host tree; its host is
           ;; the preset scope the composition lives under.
           (eikonal.harness.native.host:tree-host tree)
@@ -79,12 +79,12 @@
 
 (defun %fiber-within-p (fiber root)
   "FIBER 是不是 ROOT 本身或挂在它下面（按对象同一性走父链）。"
-  (loop for current = fiber then (let ((parent (eikonal.harness.native.host:fiber-parent current)))
-                                   (and parent (eikonal.harness.native.host:context-fiber parent)))
+  (loop for current = fiber then (let ((parent (eikonal.harness.api:fiber-parent current)))
+                                   (and parent (eikonal.harness.api:context-fiber parent)))
         while current
         do (when (eq current root) (return t))
-           (let ((next (let ((parent (eikonal.harness.native.host:fiber-parent current)))
-                         (and parent (eikonal.harness.native.host:context-fiber parent)))))
+           (let ((next (let ((parent (eikonal.harness.api:fiber-parent current)))
+                         (and parent (eikonal.harness.api:context-fiber parent)))))
              (when (eq next current) (return nil)))
         finally (return nil)))
 
@@ -102,7 +102,7 @@ realm 里，服务标签属于那个 realm 的上下文；agent 的 preset 树�
   (let ((tree (%preset-tree agent)))
     (cond
       ((null tree) nil)
-      ((eikonal.harness.native.host:host-tree-p tree)
+      ((eikonal.harness.api:host-tree-p tree)
        ;; A native tree exposes each row's constructed service directly, so the
        ;; answer is the entry whose `:provide' names this key.
        (let ((entry (find-if (lambda (entry)

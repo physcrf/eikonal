@@ -339,7 +339,7 @@ agent 由 `RESTRICT-AGENT-ACTION-SPACE` 在创建后直接裁（见那个函数�
 SOURCE 是 `:open` / `:resume`（v1 只区分新建与续聊）。读取端取最后一条：重复 open
 只代表重新选择，不累积语义。会话 header 不加 key——那是上游 SessionHeader 的形状。
 minimal 档没有持久化，事件只留在内存会话里，不影响本进程的行为。"
-  (eikonal.harness.native.session:session-append
+  (eikonal.harness.api:session-append
    (eikonal.harness.api:agent-session agent)
    :action-space/selected
    (list :action-space (action-space-name mode) :source source)))

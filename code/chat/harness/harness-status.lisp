@@ -77,7 +77,7 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
   (let ((tool-durations (turn-tool-durations session mark))
         (reasoning (turn-reasoning-durations session mark))
         (durations '()))
-    (loop for message across (eikonal.harness.native.session:session-derive-messages session)
+    (loop for message across (eikonal.harness.api:session-derive-messages session)
           for index from 0
           when (>= index since)
             do (if (eq (getf message :role) :tool)
@@ -228,8 +228,8 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
              (ctx (and agent (eikonal.harness.api:agent-ctx agent)))
              (persona (and ctx (status-persona-text ctx agent)))
              (preset (and harness-session
-                          (eikonal.harness.native.session:session-header-agent-preset
-                           (eikonal.harness.native.session:session-header harness-session))))
+                          (eikonal.harness.api:session-header-agent-preset
+                           (eikonal.harness.api:session-header harness-session))))
              (identity (or persona preset "助手")))
         (when (and agent harness-session)
           (setf (gethash session *status-identity-cache*) identity))
@@ -261,7 +261,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
           (ignore-errors
             (length (funcall function
                              ctx
-                             (eikonal.harness.native.session:session-id
+                             (eikonal.harness.api:session-id
                               harness-session)))))))))
 
 (defun status-permission-mode (backend session &optional agent)
