@@ -26,6 +26,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **RH2.6 第六批合并 + 计数修正（2026-12-08）**：jobs/workspace/web 的 tests asd
+  收进源码 asd，jobs-local/workspace-changes/web-fetch-http/web-search-deepseek
+  并入 owner；`debt-report` 改为按目录聚合系统（原先每个 asd 各算一次，把
+  「源系统 + tests asd」误报为 test-only）。当前 test-only 目录 **19**。
 - **RH2.6 第五批合并（2026-12-08）**：`fs-local`、`fs-observation`、`fs-sandbox`、
   `fs/fs-patch` 并入 `eikonal.harness.native.fs` 的 secondary systems
   （423/12/51/43，全 0 失败）；test-only 目录 47→28。

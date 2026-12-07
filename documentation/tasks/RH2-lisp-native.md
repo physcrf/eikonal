@@ -505,11 +505,17 @@ ASDF** 计数，而不是从散文：
 | `native/tool-workflow` | 42/42 |
 | `native/tool-ask-user` … `tool-skill`（9 个） | 64/206/118/6/486/182/172/39/98，全 0 失败 |
 | `native/fs-local` / `fs-observation` / `fs-sandbox` / `fs/fs-patch` | 423/12/51/43，全 0 失败 |
+| `native/jobs`, `jobs-local`, `workspace`, `workspace-changes`, `web`, `web-fetch-http`, `web-search-deepseek` | 23/214/43/26/33/78/99，全 0 失败 |
 
-test-only 目录 **47 → 28**；共享 image `selected=118 passed=118 failed=0`。踩到的
+test-only 目录**按目录聚合后**当前 **19**（首次工具的「47」按每个 tests asd 各算一次，把「源系统 + 独立 tests asd」同目录的也计了进去；已修工具，见下）。共享 image `selected=118 passed=118 failed=0`。踩到的
 坑：secondary system 的名字要能映射到存在的 primary asd（`…tool-todo.asd` 不存在
 时 ASDF 报 MISSING-COMPONENT），以及组件顺序必须照原 asd（否则 `in-suite` 在
 `def-suite` 之前 → `Unknown suite`）。
+
+**计数修正（2026-12-08）**：`debt-report` 原先对每个 `.asd` 单独判断，同目录
+「源系统 + tests.asd」会被误报成 test-only；改为先按目录聚合所有系统再判断。
+修正后当前 **19** 个 test-only 目录（本轮又并了 4 个纯测试目录，并把
+jobs/workspace/web 的 tests asd 收进源码 asd）。
 
 **未做**：其余 test-only 目录、`tree.lisp` 改 `.sexp`、v0 codec 移出 prod 伞、
 >800 行文件按协议拆分——施工项现在都有数字可对照（`tools/debt-report.lisp`）。
