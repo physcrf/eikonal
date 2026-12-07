@@ -22,6 +22,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **RH2.2 场景 20 条（2026-12-08）**：场景集扩到 **20/20**（~4s、两次一致），
+  新增 text+tool、empty answer、审批 allow/reject/cancel、retry 预算耗尽、
+  token 预算、两步工具；`eval/scenarios/smoke.sexp` 提供纯数据形态，runner 同时
+  读 `.lisp` 与 `.sexp`。RH2.2 仍差 fs/bwrap deny、compaction/subagent/goal 与
+  工具参数/文件内容断言。
 - **RH2.2 场景 10 条（2026-12-08）**：场景层支持 approval seam（`:requires-approval`
   + `:approval-outcomes` + `:retry-approval` 策略）与工具体内取消；新增审批重问、
   取消两条场景（10/10、两次一致）。修掉 `recovery-policy.lisp` 审批分支的三处

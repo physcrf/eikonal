@@ -266,11 +266,12 @@
   （`fail-times` / `error-code` 注入故障）、`run-turn` 驱动、断言词汇：
   `:turn-status` / `:tool-calls` / `:tool-result-error` / `:event-count` /
   `:closed-turn` / `:answer-contains`。
-- `eval/scenarios/core.lisp` **10 条**：text-only、tool success、tool failure
-  可见、transient 重试、provider error 回合闭合、multi-tool、unknown-tool、
-  `max-steps 1` 预算停、审批 `:unavailable` 重问（场景挂 approval seam，两次
-  approval/asked）、工具体内取消（turn `:aborted`、日志闭合）。
-- `eval/scenario.lisp`：`SCENARIO run=10 passed=10 failed=0 skipped=0`，**<5s**，
+- `eval/scenarios/core.lisp` + `eval/scenarios/smoke.sexp` **20 条**：text-only、
+  tool success/failure、transient 重试、provider error、multi-tool、unknown-tool、
+  `max-steps`/`max-tokens` 预算、审批 allow/reject/cancel/unavailable 重问、取消、
+  text+tool、empty answer、两步工具、retry 预算耗尽；`.sexp` 是纯数据形态，
+  由 `run-scenario-files` 直接 `read`。
+- `eval/scenario.lisp`：`SCENARIO run=20 passed=20 failed=0 skipped=0`，**~4s**，
   连续两次输出一致；`HARNESS_BWRAP_OK=1` 才跑 `:requires-bwrap`，否则 SKIP。
 - 写审批场景时发现并修掉 `recovery-policy.lisp` 的审批分支 bug：`retry-approval`
   被传了消息、`accept-approval` 根本不存在（restart 名是 `request-approval`）、
@@ -279,9 +280,13 @@
   用例。
 - `eval/README.md` 顶部改为指向场景 runner，40 条真实录制降级为历史 field test；
   README 顶部不再出现 6/40。
-- **未做**：剩余 ~12 条（fs/bwrap deny、approval、cancel、compaction、subagent、
-  goal）、`.sexp` 数据文件形态、20 条总量；`FS_SANDBOX_DENIED` 断言要等 bwrap
-  场景。
+- **未做（RH2.2 收口还差的三处）**：
+  1. `fs/bwrap deny` 场景与 `:allow` 动作空间真正执行（只读下写被拒、
+     `FS_SANDBOX_DENIED`、文件未变）——需要真实的 sandboxed fs 工具与可用的
+     bwrap；本机 namespace 不可用，只能记 SKIP。
+  2. compaction / subagent / goal 场景——各自需要额外服务挂载。
+  3. 断言还停在结果 code / turn 状态 / 事件计数 / 答案文本；工具参数与文件内容
+     的断言随 fs 场景一起补。
 
 ### RH2.3 image / ASDF / 内省生成事实源（1–2 周，P1）
 
