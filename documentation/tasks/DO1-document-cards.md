@@ -1,0 +1,118 @@
+# DO1 · 卡片/表格/代码框：从「字符拼的框」到「文档对象 + 绘制协议」（design）
+
+> 状态：**design**（2026-12-07 登记；未开工）。建议先开 DO1.1（引擎）→ DO1.2（选择框）。
+> 来源：作者 2026-12-07「表格框和代码框似乎也都是 text，所以不够现代；eikon 文档
+> 在这方面给了充足的可扩展性，充分利用 lisp 特性再好好设计一下」。
+> 相关：[TM1-theme-settings.md](TM1-theme-settings.md)（装饰值将来由主题给）。
+
+## 0. 问题
+
+提问选择框、代码框、表格框现在都是**字符拼的**（`╭─│┼`、`▸ [×]`、背景只染字形），
+所以看起来「像终端里的 ASCII 画」，不是现代 UI。而 eikonal 的文档模型与排版引擎
+**本来就有**画出来的能力（气泡、圆角卡已经在画），只是这三处没接上去。
+
+## 1. 现状证据（2026-12-07 读码）
+
+| 能力 | 位置 | 结论 |
+| :--- | :--- | :--- |
+| 文档节点类型 | `code/document/protocol-nodes.lisp:9/34/58/88` | `text-run` / `line-break` / `inline-object` / **`block`（`:block-kind` + `:children`）** |
+| 行内对象盒 | `code/typesetting/clim/paint.lisp:12` | `typeset-object-box`：带 `object`、`width/height/depth`，还有 **`children` 子盒** |
+| 绘制协议 | `code/typesetting/clim/paint-boxes.lisp:42/84/97` | `paint-typeset-text` / **`paint-typeset-object`** / `paint-typeset-piece`，第一个参数是 **painter**（后端） |
+| 后端类 | `code/typesetting/clim/paint.lisp:133` | `typeset-painter`，GUI 特化走 `draw-inline-object`；导出设备同一条路径只画不记录 |
+| 圆角绘制 | `eikonal.clim.extensions:draw-rounded-rectangle*`，`chat/chat-presentation.lisp:164` | 气泡/代码卡**已经在画** |
+| 命中共用几何 | `chat/chat-presentation-paint.lisp:487` `chat-presentation-region-at` | 已有「几何表 ↔ 命中」的成熟做法 |
+| 选择框现状 | `chat/questions.lisp` `chat-question-choice-nodes` | 纯 `text-run` + 字形底色 |
+
+一句话：**引擎有对象盒与绘制泛型，选择框/代码框/表格框却都还停在「文字近似」。**
+
+### 1.1 现状实测（截图 `local-projects/Pasted image.png`，745×471，用 PIL 量的）
+
+| 量 | 实测 | 目标（dsh web CSS） |
+| :--- | :--- | :--- |
+| 高亮底色范围 | **98×21 px，只裹住字形** | 整行（40px 高、左右各 12px 内边距） |
+| 卡片容器 | **没有**：文字直接落在面板上 | 圆角 `radius-xl` + 与页面不同的底色 + 四边留白 |
+| 行距 | 23px（18px 字号，行高 ≈1.28） | 选项行 `min-height 40px` |
+| 选项间距 | 71px（`选项 + 说明` 一组） | header 18px + 选项 8px 间隙 |
+| 描边 | 无 | `0.5px` 半透明 |
+| 提示/说明墨色 | 已淡（`shadow` face） | `--dsw-alias-label-dimmed` ✔ 已对齐 |
+| 面板底色 | `#f2f3f4`，圆角 ≈20px | — |
+| 文字色 / 高亮色 | `#16181c` / `#e3ecfd` | — |
+
+结论：**淡墨分层已经对了，缺的是「容器」和「整行色带」** —— 恰好就是 §2.3 要画的两样。
+
+## 2. 设计
+
+### 2.1 卡片是 block，文字是孩子
+
+```lisp
+(doc:make-block :block-kind :card
+                :children <text-run 列表>          ; 文字仍是文字
+                :attributes (:spec <装饰 spec>))   ; 装饰是数据
+```
+
+- 文字**必须**仍是 `text-run`：可选、可搜、可复制、可导出、屏幕阅读器能读。凡是把
+  选项画成图形的方案一律否掉（那是把可访问性拿去换观感）。
+- 装饰 spec 是 plist（`：fill` `:border` `:border-width` `:radius` `:padding`
+  `:row-bands`（哪些行铺底）`:checkbox-column` `:badge-style`），将来由主题给（TM1）。
+
+### 2.2 度量：块 → 带子盒的 `card-box`
+
+块在排版时：量孩子 → 加内边距 → 产出 `card-box`（`typeset-object-box` 的一种，
+`children` 放孩子的盒），并记一张**行几何表** `(#(y0 h0) #(y1 h1) …)`。
+这张表是绘制、命中、滚动映射**共用的唯一真相** —— 气泡当年就是靠这一条解决的，
+不要再各自算一次。
+
+### 2.3 绘制：一个泛型，三种后端
+
+```lisp
+(defmethod paint-typeset-object ((painter clim-painter) (box card-box) x baseline) …)
+(defmethod paint-typeset-object ((painter svg-painter)  (box card-box) x baseline) …)
+(defmethod paint-typeset-object ((painter text-painter) (box card-box) x baseline) …)
+```
+
+- **CLIM**：圆角卡片底 + 1px 边框 + **整行**色带（radius 8）+ 复选框小方（选中填色）+
+  方形序号徽标；
+- **SVG/PDF**：同几何，矩形/路径，无渐变；
+- **纯文本**（终端导出、日志、`make test` 的文本快照）：退回现在的 `╭─│` 字符，
+  一份节点数据两条路。
+
+分派靠 `typeset-painter` 子类，**不是** `if (eq backend :pdf)`。加一种后端 = 加一个方法。
+
+### 2.4 为什么这算「充分利用 Lisp」
+
+1. **开放扩展**：块种类与绘制都是方法 —— 插件 `defmethod` 就能加一种卡片（引用块、
+   提示框、diff 卡），引擎一行不改；
+2. **装饰是数据**：spec plist 可由主题覆盖，接 TM1 的 setting 层；
+3. **多重分派替掉条件分支**：节点 × 后端 × 状态（hover/selected）三维，方法组合天然；
+4. **同一份几何**：绘制/命中/滚动共用行几何表，避免「看着在这、点着在那」；
+5. **可导出**：文字节点的既有保证不变，PDF/SVG 只是多一个 painter。
+
+## 3. 阶段与验收
+
+**DO1.1 引擎**：`card-box` + 内边距 + 行几何表；先做「无装饰直通」。
+验收：现有文档与聊天转录**像素零变化**；`make test` 382/0。
+
+**DO1.2 选择框**（第一张卡，观感提升最明显）：卡片底 + 整行色带 + 复选框 +
+序号徽标；文字仍是 text-run。
+验收：点选项能选中（整行命中，不只是字形）；方向键换高亮时色带跟着走；截图对比。
+
+**DO1.3 代码卡**：复用 card-box，装饰换 fill/border，语言标签留在 header；
+验收：`make chrome-icons` 26/26，代码卡在聊天里画出来且文字可复制。
+
+**DO1.4 表格框**：行列几何 → 网格线（替掉 `│─┼` 字符）。
+验收：表格仍是文本可选中；对齐与现在一致。
+
+**DO1.5 导出后端**：SVG/PDF/text 三个 painter 补齐。
+验收：同一份文档导出 PDF，卡片有框；纯文本导出不出现黑方块。
+
+## 4. 风险与约束
+
+- **折行/滚动映射**：几何表必须按「像素行」记，不能按节点记（气泡踩过这个坑）。
+- **命中**：整行可点意味着命中区要按行几何算；不能和字形盒子脱节。
+- **可访问性红线**：选项、代码、表格单元格的文字永远是 `text-run`，装饰只画在下面一层。
+- **性能**：卡片绘制每帧都跑，圆角矩形 + 色带是常量开销；不要每帧重新量文本。
+- **不要一次改三处**：先选择框（用户天天见），再代码卡，最后表格。
+
+## 5. 结果
+
+（未开工。）

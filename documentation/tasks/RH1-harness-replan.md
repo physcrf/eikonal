@@ -1,0 +1,277 @@
+# RH1 · harness 重规划：从移植到产品内核（design）
+
+> 状态：**design**（2026-12-07 登记；未开工）。
+> 来源：2026-12-07 对 `eikonal.harness` 的评审（AI 系统 + Lisp 工艺），前提改为
+> **不再追随上游**。评审 HEAD `60b56e1`；证据见 §2。评审是输入，不是验收。
+> 主仓是 [`eikonal.harness/`](../../../eikonal.harness/)；eikonal 侧只动
+> `code/chat/harness/` 的 API 迁移。本线**不改** [roadmap.md](../roadmap.md)，
+> 与 Q/R/S/T/U 同；队列与窗口规则见 [README.md](README.md)。
+>
+> 拥有文件（开窗时按切片补，不要一次全占）：
+>
+> - **RH1.0**：`eikonal.harness/docs/replan-2026-12.md`（新建）、
+>   `eikonal.harness/docs/usage.tsv`（新建，生成物）、`eikonal.harness/eval/`（新建）、
+>   `eikonal.harness/README.md` 的「平台/非目标/验证」段、
+>   `eikonal.harness/docs/README.md`（只加规划入口）。
+> - **RH1.1**：`eikonal.harness/native/agent-loop/src/agent.lisp`、
+>   `eikonal.harness/boot/turn/src/turn.lisp`、
+>   `eikonal.harness/native/tools/src/dispatch-pool.lisp`、
+>   `eikonal.harness/native/timeout-policy/src/index.lisp`、
+>   `eikonal.harness/native/checkpoint-policy/src/*`（只接回合前 checkpoint）、
+>   `eikonal.harness/native/compaction-basic/src/index.lisp`（只接预算/取消）。
+> - **RH1.2**：`eikonal.harness/eikonal.harness.asd`、
+>   `eikonal.harness/eikonal.harness.host.asd`、
+>   `eikonal.harness/tools/generate-umbrellas.py`、
+>   `eikonal.harness/native/host/src/{events,loader,context}.lisp`、
+>   `eikonal.harness/native/service/src/service.lisp`、
+>   `eikonal.harness/native/agent-preset-*/src/*`（合并）、
+>   `eikonal.harness/eikonal.harness.api.asd`（新建）与 `api/`（新建）、
+>   `eikonal/code/chat/harness/*.lisp`（eikonal 侧只改 API 调用）。
+> - **RH1.3**：`eikonal.harness/native/session/*`、
+>   `eikonal.harness/native/system-prompt/*`、
+>   `eikonal.harness/native/context-providers/`（新建）、
+>   `eikonal.harness/eval/`。
+> - **RH1.4**：`eikonal.harness/native/sandbox-local/src/profiles.lisp`、
+>   `eikonal.harness/native/fs-sandbox/*`、
+>   `eikonal.harness/native/permission-presets/*`、
+>   `eikonal.harness/native/tool-web/*`、`eikonal.harness/eval/`。
+>
+> **不要碰**：`eikonal.harness/native/llm-deepseek` 的 wire 行为（只改文档里的
+> 「流式」表述）；`eikonal.harness/docs/history/`（只读）；`eikonal` 的 GUI 文件
+> （`code/gui/clim-esa/base/global-command-table.lisp`、`ui-scale.lisp`、`gui*.lisp`
+> 等正在被另一个窗口改）；`eikonal.harness/docs/handler-case-inventory.tsv`
+> （生成物，随删除批次重生成，不手改）。
+
+## 1. 一句话
+
+**把 `eikonal.harness` 从「dsh 的 Lisp 译本」改成「eikonal 的 agent 内核」**：
+冻结上游、删未挂载的移植面、给回合加预算与取消、把 GUI 收到一个 API 后面、
+把编辑器的活状态变成上下文；先建评测，再谈智能。
+
+顺序是 **RH1.0（定标）→ RH1.1（回合事务）→ RH1.2（API/收窄）→ RH1.3（活上下文）
++ RH1.4（信任边界）**。RH1.0 不先做，后面每一步都无法证伪。
+
+## 2. 现状与证据（2026-12-07，HEAD `60b56e1`）
+
+| 项 | 实测 | 说明 |
+| :--- | :--- | :--- |
+| 生产规模 | 172,447 行 / 830 文件 / 182 system | 含测试 30.8 万行、1,521 个 `.lisp` |
+| 测试 | 全量 **162/162 套件通过**（exit 0） | 工具套件单套 2,227 项检查；单测是强项 |
+| 上游痕迹 | 691 个文件头写 `Port of`（含测试）；生产 547/830（65%） | 452 份生产文件逐条列「与原版差异」 |
+| 未挂载 system | 16 个 / 约 **12,313 行** | auto-review、schedule 家族、terminal 家族（minimal 用 terminal-bash）、PTC-node、sqlite、telemetry、fs-ssh、computer-use、deepseek-account、mcp-client |
+| session 迁移 | v0→v1/v1→v2/v2→v3/v3→v4 四代 codec 约 **10,004 行** | 可一次性 upgrade 后删 |
+| plist | **6,623** 处生产 `getf` | I1 名义规则，实际仍是内部通用语 |
+| condition | 约 **478** handler 站点；**13** 处 `restart-case` | 更像 typed exception，不是 restart 系统 |
+| 类型 | 9 `deftype` / 31 `check-type` / 51 `ftype` | I7 主要是文档性的 |
+| 回合 | `%turn` 的 step 循环无计数器 | 一个回合可无限步；只有单工具超时 |
+| deadline | 工具 **600s** vs 并行组 **180s** | 两套预算互相矛盾 |
+| 多 agent | subagent 在父线程跑；workflow `:parallel` 是顺序 `mapcar` | 没有真并发；`max-total-agents` 只是计数器 |
+| 沙箱 | bwrap `--ro-bind / /`、`--unshare-pid`，无 `--unshare-net` | 全盘可读 + 网络可通；prompt injection 有 exfil 路径 |
+| 文档 | `docs/` 676K；`docs/history/` 216K | README 仍写「流式：非目标」，代码已 SSE + `on-chunk` |
+
+这些数字只用于判断缺口；开窗时以命令输出为准，不再手抄进 README/AGENTS（S3 的教训）。
+
+## 3. 目标与非目标
+
+### 目标（6 个月）
+
+1. 生产行数 **−25%~35%**；system **182 → ≤80**；一个公开 API（`eikonal.harness.api`）。
+2. 回合 **100% 有预算**（step / wall-clock / token / cost）；**无无界回合**。
+3. **40 任务评测**有基线；压缩后任务退化可度量。
+4. 已知 exfiltration 场景全部阻断或需显式批准；threat-model 文档在。
+5. 冷启动 **≤250 ms**；文档 **<150K**；新维护者一天能跑起来。
+
+### 非目标
+
+- **不追 upstream**：冻结在当前 tag，只作语义参考；不保 dsh wire；不再写「差异论文」。
+- 不跨 OS / 跨 Lisp；不做多租户 / 远程。
+- 不重写 `native/host` / `native/session` / `native/tools` 的核心——它们是这个项目最好的部分。
+- 不做通用 RAG / 向量记忆；编辑器的活状态才是护城河。
+- 不为「Lisp 纯度」重写；七不变量收敛成 3–4 条可执行规则。
+- 不把文档当交付物；不新增门禁（[no-gates.md](../no-gates.md) 不变）。
+
+## 4. 设计
+
+### 4.1 RH1.0 定标与止血（P0，1–2 周）
+
+**要做什么**
+
+1. **冻结**：打 tag `port-freeze-2026-12`；README 写明「上游冻结，只作参考」；
+   `upstream-drift-checklist` / `upgrade-guides` 移入 history，不再维护。
+2. **消费者清单**：`docs/usage.tsv`，每个 system 一行：
+   `system | GUI | CLI | 测试 | 无 | 处置`。以 `eikonal.chat.harness`、
+   `boot/delivery`、`eikonal.harness.host` 的依赖闭包为准，不按目录名猜。
+3. **评测骨架**：新建 `eval/`：
+   - `record`：真实 session → 事件流（JSONL）+ 任务标签；
+   - `replay`：回放并断言 `turn/end` reason、工具序列、token 曲线、未应答 tool call 为 0；
+   - 首批 **10 个任务**：读代码、改代码、跑测试、修失败、压缩后继续、权限拒绝、
+     沙箱拒绝、长会话、abort、并行工具。
+4. **基线**：冷启动、tool-dispatch、tokens/turn、tool error rate、p95 回合时长；
+   写 `eval/baseline.sexp`（生成物，带日期/HEAD/SBCL 版本）。
+5. **删第一批死代码**：
+   - 删未挂载 system：`auto-review`、`schedule` / `schedule-runtime` / `tool-schedule`、
+     `telemetry-otel`、`fs-ssh`、`computer-use`、`deepseek-account` /
+     `deepseek-account-platform`、`mcp-client`；terminal 家族先确认 CLI 是否保留；
+   - 写一次性 `session-upgrade`，把 v0–v4 全部转成当前格式，删四代 codec；
+   - 删 `define-tool` 的 legacy plist 路径（生产已无使用者）。
+
+**判据**
+
+- `docs/usage.tsv` 覆盖全部 182 system；每项有消费者或「删」的结论。
+- 10 个任务可录制/回放；`eval/baseline.sexp` 有数字。
+- 删除后全量套件仍绿（或按删除项同步裁测试）；不碰 GUI/CLI 的公开行为。
+
+**风险**：删错 `terminal-bash` 会断 minimal/CLI；先回答「CLI 是否作为产品保留」。
+
+### 4.2 RH1.1 回合事务化（P1，3–5 周）
+
+**要做什么**
+
+1. **预算对象**：`:max-steps`、`:max-wall-ms`、`:max-tokens`、`:max-cost`；
+   任一耗尽写 `turn/end` 的 `:kind :budget` 与具体项；默认值进配置 schema，
+   可按 preset/部署覆盖。
+2. **取消**：LLM 请求、工具、subagent、workflow 节点都检查同一个 abort signal；
+   工具 body 协作式退出 + 进程组回收；`close-unanswered-tool-calls` 保持并加测试。
+3. **统一 deadline**：删 `native/tools/src/dispatch-pool.lisp` 的 180s 与
+   `native/timeout-policy` 的 600s 二义；组等待 = 工具预算 + 调度余量；
+   工具自己声明的 `timeout-ms` 优先。
+4. **回合前 checkpoint**：接 `checkpoint-policy`，加「撤回最近一回合」；
+   失败/abort 后状态可回。
+5. **观测**：每回合记 steps / wall / tokens / cost / abort 原因；进 session 事件，
+   `turn-transcript` 可读。
+
+**判据**
+
+- 混沌套件：挂死工具、abort、image quit、OOM、子 agent 挂死，全部在预算内收口。
+- fuzz 100 回合：0 个无界回合；0 个未应答 tool call。
+- 180/600 二义消失；并行安全工具不再被 180s 误杀。
+- `turn/end` 的 reason 覆盖所有退出路径。
+
+### 4.3 RH1.2 API 与收窄（P2，6–9 周）
+
+**要做什么**
+
+1. **API**：新建 `eikonal.harness.api`，只导出七个入口与少量值类型：
+   `open-session` / `run-turn` / `register-tool` / `on-event` / `approve` /
+   `checkpoint` / `define-context-provider`。
+2. **GUI 迁移**：`eikonal/code/chat/harness` 只依赖 api，删掉它对约 30 个
+   `eikonal.harness.native.*` 的直接依赖；测试可白盒，生产不行。
+3. **system 合并**（先低风险家族）：
+   - `agent` / `agent-default-model` / `agent-instructions` / `agent-preset-*`
+     → `agent-presets`（`agent-loop` 保留）；
+   - `session` / `session-projection*` / `session-persistence-jsonl` /
+     `session-title*` / `session-log-deepseek` / `session-format-*`
+     → `session-core` + `session-io`；
+   - `compaction` 三件 → 一件；`sandbox` 四件 → 一件；`llm-retry` → `llm`；
+   - `util/*` 十余件 → 三件（json / text / system）。
+4. **删未用层**：`eikonal.harness.host` 里 eikonal 不用的 web/desktop 入口；
+   若保留 host 作为独立产品，移出伞并单独发版。
+5. **Lisp 原生清理**：
+   - 事件名只允许 keyword/symbol，删 `event-key` 的 string `intern`；
+   - 组合根用 `defplugin-tree` 宏在编译期校验 row 名/依赖（替代运行期 fixpoint
+     才发现拼错）；
+   - `context-get` 生产例外清零；
+   - 内部协议只传对象：先收掉 agent-loop inbox 的 state plist 与工具的
+     「对象 + wire plist」双表示。
+
+**判据**
+
+- GUI 只通过 api 编译；`grep -rn 'eikonal.harness.native' code/chat/harness`
+  只出现在测试/注释里。
+- system 数 ≤80；伞表由 `generate-umbrellas.py --check` 生成且无漂移。
+- 生产 `context-get` 例外 0；事件名 string 调用 0。
+- 冷启动 ≤250 ms；全量套件绿。
+
+### 4.4 RH1.3 活上下文（P3，10–13 周）
+
+**要做什么**
+
+1. **context-provider 协议**：
+   `(define-context-provider name &key priority max-tokens collect)`；
+   首批：`current-buffer`、`region`、`diagnostics`、`repl-history`、
+   `project-index`、`recent-edits`。
+2. **prompt section registry**：每个 provider 生成一节，带 token 预算、优先级、
+   可关闭开关；system prompt 组装可解释（哪节来自谁、为什么被裁）。
+3. **压缩保真评测**：压缩前后同一任务的工具序列、成功率、token 曲线；
+   「压缩后任务退化」进评测项。
+4. **A/B**：40 任务，有/无 editor context；记录 success@1、tokens/turn、步数、
+   人工干预次数。
+
+**判据**
+
+- 40 任务评测有 before/after；至少一项显著改善且无 >10% 回归。
+- 每个 prompt section 可追溯到 provider；关掉某节能看到差异。
+- 压缩后任务退化可度量；不达标时不发布（发布证据，不是门禁）。
+
+### 4.5 RH1.4 信任边界（P4，14–16 周）
+
+**要做什么**
+
+1. **读边界**：敏感路径 denylist（`~/.ssh`、`~/.aws`、`.env`、浏览器配置）+
+   读权限审批；`fs-sandbox` 的路径判定补符号链接/TOCTOU 测试。
+2. **网络边界**：bwrap profile 加网络策略（默认 allow / 按域 allow / deny）；
+   `web_fetch` / `web_search` / `bash` 都遵循；策略可被部署配置覆盖；
+   无策略时 fail-closed（或显式 `danger-full-access`）。
+3. **审批 UX**：拒绝、一次性批准、本会话批准；每次决定进 session 审计事件，
+   可回放。
+4. **红队进 eval**：网页注入、恶意仓库、伪造工具结果、路径穿越、符号链接。
+
+**判据**
+
+- 红队场景全部阻断或需显式批准；`docs/threat-model.md` 在。
+- bwrap profile 有网络策略测试；无策略时 fail-closed。
+- 审批记录可从 session 回放。
+
+### 4.6 RH1.5 文档与发布（持续）
+
+- `docs/` 676K → **<150K**；history 归档；`docs/adr/` 只留现行决定。
+- 每个 release 有：版本号、CHANGELOG、兼容性说明、评测基线。
+- 新维护者按 `docs/README.md` 一天内能 load、跑一个回合、跑评测。
+
+## 5. 窗口拆分与依赖
+
+| 窗口 | 内容 | 依赖 | 共享文件风险 |
+| :--- | :--- | :--- | :--- |
+| RH1.0 | 冻结 / usage / eval 骨架 / 删死代码 | 无 | README、asd、伞表 |
+| RH1.1 | 预算 / 取消 / deadline / checkpoint | RH1.0 | agent-loop、boot/turn、tools |
+| RH1.2 | api / GUI 迁移 / system 合并 / 事件符号化 | RH1.1 | asd、host、service、伞表 |
+| RH1.3 | context providers / prompt / eval | RH1.2 | session、system-prompt、eval |
+| RH1.4 | 信任边界 / 红队 | RH1.1 | sandbox、fs、permission、eval |
+
+同一时间只开一个改 `eikonal.harness.asd` / 伞表 / `native/host` 的窗口；
+RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
+
+## 6. 总体验收（6 个月）
+
+| 指标 | 目标 | 测法 |
+| :--- | :--- | :--- |
+| 生产行数 | −25%~35% | `tools/stats.py` |
+| system 数 | ≤80 | `run-tests.sh --list` / asd 计数 |
+| 冷启动 | ≤250 ms | `tools/gate-image.sh` / bench |
+| 无界回合 | 0 | fuzz 100 回合 |
+| 未应答 tool call | 0 | eval replay 断言 |
+| 评测 | 40 任务有基线 | `eval/` |
+| 已知 exfil 路径 | 0 | 红队 + threat model |
+| 公开 API | 1 个 | `eikonal.harness.api` |
+| 文档 | <150K | `du -sh docs` |
+
+**停止条件**：如果 RH1.3 的 40 任务 A/B 显示 editor context 对成功率/成本没有
+显著影响，停止「智能层」投入，把后续转到编辑器集成与模型路由；harness 定位为
+基础设施，不再加机制。
+
+## 7. 不做
+
+- 不重写 `native/host` / `session` / `tools` 核心。
+- 不做通用 RAG / 向量记忆。
+- 不做多租户 / 远程 / 跨 OS。
+- 不为「Lisp 纯度」重写；不把七不变量当教条。
+- 不再追上游；不再写差异论文；不再把文档当交付物。
+- 不新增门禁；不为绿灯放宽断言。
+
+## 8. 结果
+
+（窗口完成后填：改了哪些文件、跑过哪些命令、数字与遗留。）
+
+## 9. 阻塞
+
+（没有就写「无」。）

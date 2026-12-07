@@ -46,8 +46,12 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-07 更新）**：`tasks/` 只剩两条——D（human-acceptance）与
-V（design，2026-12-07 新登记）。A/K/L/N/O/Q/R/S/T/U 已全部归档
+**当前队列（2026-12-07 更新）**：`tasks/` 现有八条——D（human-acceptance）、
+V（design，2026-12-07 新登记）、TM1（design v2，界面设置）、DO1（design，
+文档卡片/表格/代码框）、RH1（design，harness 重规划）、CM1（design，
+光标移动/删除语义收敛，2026-12-07 新登记）、KN1（in-progress，按键表收敛，
+2026-12-07 登记，K0 已落地）、PF1（design，`.eikon` 页格式重写，2026-12-07 新登记）。
+A/K/L/N/O/Q/R/S/T/U 已全部归档
 （[batch3](../archive/2026-12-archive-batch3.tar.gz)）；B/C/E/F/G/H/I 在
 [batch2](../archive/2026-12-archive-batch2.tar.gz)。D 见
 [D-editor-correctness.md](D-editor-correctness.md)；V 见
@@ -60,9 +64,47 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | :--- | :--- | :--- | :--- |
 | D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | human-acceptance（D1–D10 代码项完成；窗口清单移交人工） | P1 |
 | V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | design（V0–V5；建议先开 V0；不设门禁） | P0 |
+| TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | design v2（TM1.1 已落地；建议先开 TM1.2 协议地基） | P1 |
+| DO1 卡片/表格/代码框：文档对象 + 绘制协议 | [DO1-document-cards.md](DO1-document-cards.md) | design（建议先开 DO1.1 引擎，再 DO1.2 选择框） | P1 |
+| RH1 harness 重规划：从移植到产品内核 | [RH1-harness-replan.md](RH1-harness-replan.md) | design（RH1.0–RH1.4；主仓 `eikonal.harness`；建议先开 RH1.0） | P0 |
+| CM1 光标移动/删除语义收敛 | [CM1-caret-motion.md](CM1-caret-motion.md) | design（CM1.1–CM1.6；建议先开 CM1.1 no-op 可见） | P1 |
+| KN1 按键表收敛：一个规范事件/一张名字表/一个描述函数 | [KN1-gesture-names.md](KN1-gesture-names.md) | in-progress（K0 已落地未提交；K1–K4 design；建议先开 K1） | P1 |
+| PF1 `.eikon` 页格式：导言 + definitions + pagedata，无前缀命名空间 | [PF1-page-preamble.md](PF1-page-preamble.md) | design（PF1.0–PF1.5；建议先开 PF1.0 命名空间） | P0 |
 
 V 是 2026-12-07 三方联合评审转出的工程线，同 Q/R/S/T/U 不改 roadmap；只登记、
 未开工，建议先开 V0，只做按需探针、不设门禁。
+
+RH1 是 harness 侧重规划（2026-12-07 登记，前提是不再追随上游）：主仓是
+[`eikonal.harness`](../../../eikonal.harness/)，eikonal 侧只动 `code/chat/harness/`
+的 API 迁移；不改 [roadmap.md](../roadmap.md)。建议先开 RH1.0（冻结与评测骨架），
+它不先做，后面的行数/API/上下文都无法证伪。
+
+CM1 是作者 2026-12-07「退格依然不行…光标的移动逻辑也应该统一」转出的收敛线：
+界面的键位已经统一（都走 document），没统一的是**位置表示 / 移动单位 / 删除范围**
+三层语义。不改 [roadmap.md](../roadmap.md)。建议先开 CM1.1（no-op 可见，只碰
+`document-editor-commands.lisp`），它做完，同类报障才分得清「逻辑错」与「键没到」。
+另注：[../interaction-state.md](../interaction-state.md) §3 声称的
+`:line-edge` / `:word` / `:paragraph` 三个移动单位**代码里没有注册**（漂移见 CM1 §1.1）。
+
+KN1 是作者 2026-12-07「按 `C-S-2` 却提示 `C-2` 没有绑定」转出的收敛线：问题不在拼
+字符串，而在**同一个键的「长什么样」被五处各自决定**（匹配层、未绑定消息、帮助页、
+M-x 短名、后端补字符）。参照 Emacs 的三件套（规范事件 / `function-key-map` 解码层 /
+单一 `key-description`），目标是**入口归一一次、之后只读一个答案**。K0（数字键字符 +
+`S-` 前缀 + 修饰键序）已落地；K1 起才动结构。**跨仓**：K0 已改
+`eikonal.clim`（`silex/windowing/standard-keys.lisp`、`tests/keyboard.lisp`、
+`eikonal.clim.asd`），提交时与 eikonal 仓分开，pin 规则见 V3。与 CM1 是两条独立线：
+CM1 只碰 `code/gui/clim-esa` 的光标语义，KN1 碰键名与匹配。
+
+PF1 是作者 2026-12-07「能不能像 pdf 那样把图片内容放 document 后面」「文档里面最好
+不用写包」转出的格式线：把 `.eikon` 从「`;;;` 注释头 + 恰好一个形式」改成**四段纯文本**
+（preamble / definitions / document / pagedata），图片字节以 base64 随文件走、正文用
+`(definition quartic)` 引用，包前缀靠「命名空间 = 操作符白名单」消失。**不做历史兼容**
+（旧注释头文件打不开，迁移只留一次性工具），格式版本仍是 1。建议先开 PF1.0：它不动文件
+格式，先补「数据表自求值」并修掉 `:attributes (:level 1)` 那条活 bug（今天载入直接报
+`The function :LEVEL is undefined.`）。三处格式细节已定（2026-12-07 按推荐）：
+pagedata 写端只产 base64、读端两种编码都认；旧笔记走 `tools/migrate-page-preamble.py`
+一次性迁移（PF1.6，不进格式、不进读路径）；任务号保持 PF1。不改
+[roadmap.md](../roadmap.md)。
 
 已归档的 B/C/E/F/G/H/I 在
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
