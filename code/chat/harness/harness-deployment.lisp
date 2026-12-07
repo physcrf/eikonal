@@ -209,7 +209,7 @@ standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSI
                  ;; 服务 —— 两档共用（见文件头）。它回的第二个值就是
                  ;; 这条会话的持久身份，第三个值用来关掉它。
                  (multiple-value-setq (agent id dispose)
-                   (eikonal.harness.boot.turn:create-agent
+                   (eikonal.harness.api:open-session
                     ctx config (getf config :workspace)))
                  (setf (chat:chat-session-backend-session session) id))
                ;; AM1：`agent/created' 是在 agent 自己的 carrier 上发的，树根监听看不到
