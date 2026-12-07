@@ -328,7 +328,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                (old-width (slot-value pane 'layout-width))
                (old-state (and session (base:session-view-state session)))
                (old-scroll (and old-state (base:view-state-scroll old-state)))
-               (old-pane-height (and old-layout (document-surface-view-height pane)))
+               (old-pane-height (and old-layout (eikonal.editor.surface:document-surface-view-height pane)))
                (old-bottom-p
                  (and old-layout old-scroll old-pane-height
                       (>= old-scroll
@@ -437,7 +437,7 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
               ;; 2026-11-25: opening the panel changed the visible page end).
               (when (and old-bottom-p old-state
                          (not (equal width old-width)))
-                (let ((pane-height (document-surface-view-height pane)))
+                (let ((pane-height (eikonal.editor.surface:document-surface-view-height pane)))
                   (setf (base:view-state-scroll old-state)
                         (max 0 (- (document-surface-content-height-for layout)
                                   pane-height)))))

@@ -93,7 +93,7 @@
                 (document-surface-set-caret pane end)
                 (document-surface-set-selection
                  pane (doc:make-document-range start end))
-                (document-surface-ensure-caret-visible pane)
+                (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
                 (document-surface-refresh frame))
               (document-window-scroll-to
                frame (* (help-span-start-line span) 20)))

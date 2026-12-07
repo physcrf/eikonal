@@ -1,6 +1,6 @@
 ;;; 滚动上限、定位与跟随光标。
 ;;; 光标见 DOCUMENT-SURFACE-CARET.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 滚动

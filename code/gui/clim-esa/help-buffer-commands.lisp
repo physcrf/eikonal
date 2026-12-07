@@ -81,7 +81,7 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
             (let ((position (base:document-line-column-position
                              buffer line column)))
               (document-surface-set-caret pane position)
-              (document-surface-ensure-caret-visible pane)
+              (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
               (document-surface-refresh pane))
             (progn
               (edit:move-cursor-to-line (edit:point buffer) line column)

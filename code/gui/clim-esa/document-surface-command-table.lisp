@@ -31,14 +31,14 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-scroll pane 32))))
+    (when pane (eikonal.editor.surface:document-surface-scroll pane 32))))
 
 (define-internal-command (com-document-surface-scroll-up
                           :name "Scroll document up"
                           :command-table document-surface-table)
     ()
   (let ((pane (document-surface-current-pane)))
-    (when pane (document-surface-scroll pane -32))))
+    (when pane (eikonal.editor.surface:document-surface-scroll pane -32))))
 
 (define-internal-command (com-document-surface-page-down
                           :name "Scroll document page down"

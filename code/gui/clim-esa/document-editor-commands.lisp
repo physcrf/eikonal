@@ -40,7 +40,7 @@
     (when (typep frame 'eikonal)
       (setf (frame-chat-caret-activity-at frame) (get-internal-real-time))))
   (setf (document-surface-mark pane) nil)
-  (document-surface-ensure-caret-visible pane)
+  (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
   ;; RD1.0：连打时只改模型，队列空了再整块画（见 DOCUMENT-SURFACE-REQUEST-REFRESH）。
   (eikonal.editor.surface:document-surface-request-refresh pane))
 
@@ -111,7 +111,7 @@
     (declare (ignore frame))
     (when (and pane session (base:session-undo session))
       (document-surface-sync-buffer-point pane)
-      (document-surface-ensure-caret-visible pane)
+      (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
       (eikonal.editor.surface:document-surface-request-refresh pane))))
 
 (define-internal-command (com-document-editor-redo
@@ -123,7 +123,7 @@
     (declare (ignore frame))
     (when (and pane session (base:session-redo session))
       (document-surface-sync-buffer-point pane)
-      (document-surface-ensure-caret-visible pane)
+      (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
       (eikonal.editor.surface:document-surface-request-refresh pane))))
 
 ;;; 编辑表在只读表的基础上加文本编辑键；只读 session 的 frame 用只读表，所以这些

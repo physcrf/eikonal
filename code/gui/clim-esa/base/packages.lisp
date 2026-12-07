@@ -193,7 +193,17 @@
    #:with-current-cursor
    #:register-document-surface-motion-unit
    #:document-editor
-   #:document-surface-repaint-inline-object)
+   #:document-surface-repaint-inline-object
+   #:document-surface-pointer-inside-p
+   #:document-surface-caret-affinity
+   #:document-surface-caret-goal
+   #:document-surface-caret-repaint-deferred-p
+   #:document-surface-drag-anchor
+   #:document-surface-drag-origin-x
+   #:document-surface-drag-origin-y
+   #:document-surface-scrollbar-drag
+   #:document-surface-scrollbar-hover
+   #:document-surface-whole-lines-p)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

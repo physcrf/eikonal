@@ -79,7 +79,7 @@
                    (document-surface-set-caret pane start)
                    (document-surface-set-selection
                     pane (doc:make-document-range start end))
-                   (document-surface-ensure-caret-visible pane)
+                   (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
                    (document-surface-refresh pane)))
                (clear ()
                  (setf last-match nil)
@@ -218,7 +218,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
           (document-surface-set-selection
            pane (doc:make-document-range from to))
           (document-surface-set-selection pane nil))
-      (document-surface-ensure-caret-visible pane))
+      (eikonal.editor.surface:document-surface-ensure-caret-visible pane))
     (when (eikonal.clim:sheet-grafted-p pane)
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
     index))

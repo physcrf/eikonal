@@ -137,7 +137,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                   (when range
                     (document-surface-set-caret
                      pane (doc:document-range-start range))
-                    (document-surface-ensure-caret-visible pane)))))
+                    (eikonal.editor.surface:document-surface-ensure-caret-visible pane)))))
             (eikonal.esclados.minibuffer:display-message "已切换过程折叠")
             (return-from chat-surface-toggle-fold target)))
         (when target
@@ -154,7 +154,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                 (when range
                   (document-surface-set-caret
                    pane (doc:document-range-start range))
-                  (document-surface-ensure-caret-visible pane)))))
+                  (eikonal.editor.surface:document-surface-ensure-caret-visible pane)))))
           (eikonal.esclados.minibuffer:display-message "已切换消息折叠")
           target)))))
 

@@ -47,6 +47,24 @@
                 #:inline-object-delete
                 #:inline-object-insert-character
                 #:inline-object-newline
+                #:with-noted-errors
+                #:command-table
+                #:current-document-session
+                #:document-surface-caret-affinity
+                #:document-surface-caret-goal
+                #:document-surface-caret-repaint-deferred-p
+                #:document-surface-display
+                #:document-surface-drag-anchor
+                #:document-surface-drag-origin-x
+                #:document-surface-drag-origin-y
+                #:document-surface-scrollbar-drag
+                #:document-surface-scrollbar-hover
+                #:document-surface-whole-lines-p
+                #:eikonal
+                #:open-link
+                #:document-surface-pointer-inside-p
+                #:document-surface-content-height
+                #:*ui-scale*
                 #:document-word-boundary-kind
                 #:mode-word-boundary-subword-p
                 #:document-surface-refresh-pending-p
@@ -188,5 +206,25 @@
    #:document-surface-select-all
    #:document-surface-node-range
    #:document-surface-unit-range
+   #:document-surface-view-scrolled
+   #:document-surface-view-height
+   #:document-surface-line-step
+   #:document-surface-scroll-limit
+   #:document-surface-scroll-pending-p
+   #:document-surface-scroll-to
+   #:document-surface-scroll
+   #:document-surface-caret-in-viewport-p
+   #:document-surface-ensure-caret-visible
+   #:+document-surface-scrollbar-width+
+   #:+document-surface-scrollbar-hover-width+
+   #:+document-surface-scrollbar-margin+
+   #:+document-surface-scrollbar-min-thumb+
+   #:document-surface-scrollbar-ink
+   #:document-surface-scrollbar-geometry
+   #:document-surface-scrollbar-hit-x
+   #:document-surface-scrollbar-part
+   #:document-surface-scrollbar-scroll-to-y
+   #:document-surface-update-scrollbar-hover
+   #:paint-document-surface-scrollbar
 )
 )

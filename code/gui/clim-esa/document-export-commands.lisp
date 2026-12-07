@@ -49,9 +49,9 @@
   "窗格可见区的 (values width height scroll layout inset base-style)。"
   (let* ((layout (document-surface-layout pane))
          (width (round (eikonal.clim:bounding-rectangle-width pane)))
-         (height (document-surface-view-height pane))
+         (height (eikonal.editor.surface:document-surface-view-height pane))
          (scroll (max 0 (min (base:view-state-scroll (base:session-view-state session))
-                             (document-surface-scroll-limit pane))))
+                             (eikonal.editor.surface:document-surface-scroll-limit pane))))
          (inset (ui-body-padding))
          (base-style (eikonal.clim:medium-text-style pane)))
     (unless (and layout (plusp width) (> height inset))

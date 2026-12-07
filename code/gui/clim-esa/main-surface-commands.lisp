@@ -21,7 +21,7 @@
       (t
        (yank-fragment-into-session
         session fragment :position (document-surface-caret pane))
-       (document-surface-ensure-caret-visible pane)
+       (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
        (document-surface-refresh (eikonal.clim:pane-frame pane))
        (display-message "已粘贴 ~d 个字符"
                              (length (doc:document-fragment-plain-text

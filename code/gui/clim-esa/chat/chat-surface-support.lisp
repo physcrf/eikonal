@@ -83,7 +83,7 @@
         ;; 光标进入对话区就消失）。
         (let ((caret-rect (eikonal.editor.surface:document-surface-caret-rect pane)))
           (unless (and caret-rect
-                       (document-surface-caret-in-viewport-p pane))
+                       (eikonal.editor.surface:document-surface-caret-in-viewport-p pane))
             (when (or (chat-transcript-surface-follow-p pane)
                       (null caret-rect))
               (let* ((session (document-surface-session pane))
@@ -92,7 +92,7 @@
                   (with-noted-errors ()
                     (document-surface-set-caret
                      pane (doc:document-end-position document))))))
-            (document-surface-ensure-caret-visible pane)))
+            (eikonal.editor.surface:document-surface-ensure-caret-visible pane)))
         ;; 旧焦点窗格的光标灭掉、对话区亮起、模式行改过来（CH1-C：不整帧重放）。
         (refresh-focus-panes frame old pane))
       t))))

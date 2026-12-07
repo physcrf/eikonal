@@ -586,7 +586,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
           (when (document-surface-caret-shown-p pane)
             (document-surface-draw-caret pane layout draw-y))
           ;; 浮层滚动条画在最上面：它贴着窗格右沿，不该被正文或光标盖住。
-          (paint-document-surface-scrollbar pane)
+          (eikonal.editor.surface:paint-document-surface-scrollbar pane)
           (schedule-inline-animation-tick pane))))))
 
 (defmethod eikonal.clim:handle-repaint ((pane document-surface-pane) region)
