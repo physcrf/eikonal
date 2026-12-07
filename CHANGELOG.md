@@ -22,6 +22,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   Shift 且不命中时才去掉 Shift 重试；`canonical-key`/`+key-decode-table+` 接进
   匹配层（`:kp-enter`/`:backtab`/`:linefeed`）。clim 套件 2193/0（原 2178/1），
   `check-eikon-mode` 95/0，`check-gesture-names` 17/0。
+- **发布与 pin 元数据（2026-12-08，RF1.4）**：`gen-manifest.py` 从 releases 目录
+  取最高版本，manifest 的 `released-version` 回到 **1.0.0**（原硬编码 0.8.0）；
+  `deps.sexp` 的 harness 版本改 **0.1.0**；`check-compatibility.py` 先把 pin 解析
+  成完整 commit 再比祖先，输出 `PIN-AHEAD ±N`，短哈希不再误报
+  （harness `+144`、clim `+1`）；`fresh-checkout.sh` 新增 `--pin`/`--head` 并打印
+  三仓实际 HEAD，`--pin` 冷构建 34s BUILD-OK。release note / README 的漂移数字
+  （18→19 场景、419/48→425/49、166→118 套件）一并收口。
 - **harness 测试孤儿与 usage 解析（2026-12-08，RF1.2/RF1.3）**：五个 `tests/`
   目录（jobs/shell/spill/web/workspace）补回 `.tests.asd`，sandbox-local 的 4 个
   `local-test-*.lisp` 接进 sandbox-policy 的测试系统；`run-tests.sh` 从 113 回到

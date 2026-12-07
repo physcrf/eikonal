@@ -33,6 +33,23 @@ def git_head() -> str:
         capture_output=True, text=True, check=False).stdout.strip() or "unknown"
 
 
+def released_version() -> str:
+    """The highest version with a release note, e.g. 1.0.0.
+
+    Was hardcoded to 0.8.0, so the manifest reported 0.8.0 after the 1.0.0
+    release (RF1.4).  Release notes are the only hand-written version source;
+    version tuples sort numerically, not lexically.
+    """
+    notes = []
+    for path in (ROOT / "documentation" / "releases").glob("*.md"):
+        match = re.fullmatch(r"(\d+(?:\.\d+)*)\.md", path.name)
+        if not match:
+            continue
+        version = tuple(int(part) for part in match.group(1).split("."))
+        notes.append((version, match.group(1)))
+    return max(notes)[1] if notes else "unknown"
+
+
 def parse_api() -> dict:
     text = read(API)
     def value(key: str) -> int:
@@ -74,7 +91,7 @@ def main() -> int:
     versions = {row["version"] for row in packages}
     product = versions.pop() if len(versions) == 1 else "mixed"
     package_api = max((row["api-version"] for row in packages), default=0)
-    released = "0.8.0" if (ROOT / "documentation" / "releases" / "0.8.0.md").is_file() else "unknown"
+    released = released_version()
     lines = [
         "(:format 1",
         f' :generated "{time.strftime("%Y-%m-%dT%H:%M:%S")}"',

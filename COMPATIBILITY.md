@@ -2,7 +2,9 @@
 
 > 2026-12-07 复核（V3）：三份 checkout 的 commit 是
 > [dev/deps.sexp](dev/deps.sexp) 里的 pin；`python3 dev/probes/check-compatibility.py`
-> 读同一份文件并打印 `PIN-OK` / `PIN-MISMATCH`。本仓不设门禁，探针只报告。
+> 读同一份文件并打印 `PIN-OK` / `PIN-AHEAD` / `PIN-BEHIND` / `PIN-MISMATCH`
+> （RF1.4：短哈希与 tag 都先解析成完整 commit 再比祖先，短 pin 不再误报）。
+> 本仓不设门禁，探针只报告。
 > 历史上的人工核对组合（0.8.0 及更早）见
 > [documentation/archive/README.md](documentation/archive/README.md)。
 
@@ -25,6 +27,9 @@
 工具链也记在同一份文件：SBCL `2.6.0.debian`、SDL2 `2.32.10`、quicklisp dist
 `2026-01-01`。换 checkout 后先跑
 `python3 dev/probes/check-compatibility.py`；它只报告，不判定。
+
+`eikonal.clim` 的 1.0.0 发布 pin 是 `3d078ee`；KN1 K3 之后本表与 deps 已前进到
+`c01fb16`（发布记录见 [releases/1.0.0.md](documentation/releases/1.0.0.md)）。
 
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，
 `EIKONAL_CHAT=0` 时可以缺席。SDL2 绑定在 `eikonal.clim/sdl2/`，没有独立的 `sdl2/`

@@ -315,6 +315,29 @@
   [`docs/system-merge-audit-2026-12.md`](../../../eikonal.harness/docs/system-merge-audit-2026-12.md)。
 - 同步修正 `docs/replan-2026-12.md` 里「none 68」的旧数字。
 
+### RF1.4 发布与 pin 元数据（2026-12-08，完成）
+
+- `tools/gen-manifest.py` 的 `released-version` 不再硬编码 `0.8.0`：取
+  `documentation/releases/*.md` 里版本号最大的那份；重新生成 manifest 后报
+  **1.0.0**。`tools/gen-manifest.py --check` 通过。
+- `dev/deps.sexp`：harness 版本 `1.0.0` → **`0.1.0`**（与其 asd 一致）。
+- `dev/probes/check-compatibility.py`：pin 一律先用
+  `git rev-parse --verify <pin>^{commit}` 解析成完整 commit，再比相等/祖先；
+  输出 `PIN-OK` / `PIN-AHEAD ±N` / `PIN-BEHIND ±N` / `PIN-MISMATCH` /
+  `PIN-UNRESOLVED`。短哈希 pin 不再误报：harness `60b56e1` → `PIN-AHEAD +144`
+  （RF1 记录时是 +143，本线又多了两次提交），clim `c01fb16` → `+1`，
+  eikonal `v1.0.0`（tag）→ `+180`。
+- `dev/fresh-checkout.sh`：新增 `--pin` / `--head`。`--pin` 把 eikonal 也从干净
+  clone 取并 checkout deps pin（不再复制脏工作树）；`--head` 三仓都取各自 HEAD。
+  日志打印三仓**实际** HEAD。实测：`--pin --keep` 冷构建 **BUILD-OK 34s**，
+  eikonal=13b816e6（v1.0.0）/ clim=c01fb16 / harness=60b56e1。
+- 数字收口：release note 的 `18 场景`→19（并注明现在 23）、`419 文件 / 48 system`
+  →注明重新生成后 425/49、删掉无法复现的「系统图 34 system」；harness README 的
+  `166 个 /tests 套件`→**118**；COMPATIBILITY 补 pin 状态语义与 1.0.0 的 clim
+  发布 pin（`3d078ee`）和当前 pin（`c01fb16`）的区别。
+- 遗留：`release-facts` 检查器已于 2026-12-07 删除（CK1），版本一致性改人工核对
+  （status / manifest / releases / tag 四处）；本线不新增检查器。
+
 ### 未开工
 
-RF1.4（manifest/pin 元数据）、RF1.5（PF1 边角）、RF1.6/1.7（等 DP1.0 / RH2.1）。
+RF1.5（PF1 边角）、RF1.6/1.7（等 DP1.0 / RH2.1）。

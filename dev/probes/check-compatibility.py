@@ -118,22 +118,34 @@ def main() -> int:
             count = git(path, "rev-list", "--count", f"{base}..{head}")
             delta = f"+{count}" if count.isdigit() else "unknown"
         pin = pinned_commit(name)
-        pin_commit = pin
-        if pin and not re.fullmatch(r"[0-9a-f]{7,40}", pin):
-            pin_commit = git(path, "rev-parse", f"{pin}^{{commit}}") or pin
+        # RF1.4: resolve tags *and* short hashes to a full commit before comparing.
+        # A short pin (`60b56e1') used to fall through to PIN-MISMATCH because the
+        # old code only resolved non-hash pins and then compared HEAD with the
+        # short string.
+        pin_commit = git(path, "rev-parse", "--verify", f"{pin}^{{commit}}") if pin else ""
+        pin_delta = "-"
         if not pin:
             pin_status = "PIN-MISSING"
-        elif head.startswith(pin_commit):
+        elif not pin_commit:
+            pin_status = "PIN-UNRESOLVED"
+        elif pin_commit == head:
             pin_status = "PIN-OK"
-        elif (not re.fullmatch(r"[0-9a-f]{7,40}", pin)
-              and is_ancestor(path, pin_commit, head)):
+        elif is_ancestor(path, pin_commit, head):
             pin_status = "PIN-AHEAD"
+            count = git(path, "rev-list", "--count", f"{pin_commit}..{head}")
+            pin_delta = f"+{count}" if count.isdigit() else "unknown"
+        elif is_ancestor(path, head, pin_commit):
+            pin_status = "PIN-BEHIND"
+            count = git(path, "rev-list", "--count", f"{head}..{pin_commit}")
+            pin_delta = f"-{count}" if count.isdigit() else "unknown"
         else:
             pin_status = "PIN-MISMATCH"
         rows.append({
             "checkout": name,
             "pin": pin or "-",
+            "pin_commit": pin_commit,
             "pin_status": pin_status,
+            "pin_delta": pin_delta,
             "head": head,
             "describe": tag,
             "dirty": dirty,
@@ -153,7 +165,8 @@ def main() -> int:
         print(f"@@@ {row['checkout']}: head={row['head']} "
               f"describe={row['describe']} dirty={row['dirty']} "
               f"asdf={row['asdf_version']} baseline={row['baseline']} "
-              f"delta={row['delta']} pin={row['pin']} {row['pin_status']}")
+              f"delta={row['delta']} pin={row['pin']} {row['pin_status']}"
+              f"{'' if row['pin_delta'] == '-' else ' ' + row['pin_delta']}")
     print("@@@ 只报告，不判定；COMPATIBILITY.md 的基线组合需要人工核对。")
     if args.write:
         out = ROOT / "dev/compat.sexp"

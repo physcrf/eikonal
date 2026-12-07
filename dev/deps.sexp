@@ -8,4 +8,4 @@
  :checkouts
  ((:name "eikonal" :commit "v1.0.0" :version "1.0.0")
   (:name "eikonal.clim" :commit "c01fb16" :version "1.0.0")
-  (:name "eikonal.harness" :commit "60b56e1" :version "1.0.0")))
+  (:name "eikonal.harness" :commit "60b56e1" :version "0.1.0")))
