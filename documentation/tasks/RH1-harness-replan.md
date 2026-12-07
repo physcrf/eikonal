@@ -297,8 +297,16 @@ RH1.3 与 RH1.4 可在 RH1.2 之后并行（文件不重叠）。
 - `:max-cost` 预算（harness `88fb65a`）：按 `:prices`（每百万 token）给
   `:assistant/message` usage 计价，耗尽写 `turn/end :kind :budget :budget :max-cost`。
 - 预算对象齐：steps / wall-ms / tokens / cost；turn 测试 **53 checks**。
-- 未做：统一 deadline、checkpoint/rollback、混沌套件。
-- 未做：统一 deadline、checkpoint/rollback、混沌套件。
+- 统一 deadline（harness `35f4fea`）：默认工具预算 600s、组余量 20s 放进
+  `util.timeout`；dispatch pool 620s、timeout-policy 600s 共用，180/600 二义消失。
+  工具声明的 `timeout-ms` 仍优先。
+- 验证：util.timeout 88 checks、timeout-policy 12 checks、tools 2227 checks。
+- 未做：checkpoint/rollback、混沌套件。
+- 统一 deadline（harness `35f4fea`）：默认工具预算 600s、组余量 20s 放进
+  `util.timeout`；dispatch pool 620s、timeout-policy 600s 共用，180/600 二义消失。
+  工具声明的 `timeout-ms` 仍优先。
+- 验证：util.timeout 88 checks、timeout-policy 12 checks、tools 2227 checks。
+- 未做：checkpoint/rollback、混沌套件。
 - harness 校验：`python3 tools/check-doc-drift.py` **DOC-DRIFT-OK**。
 
 
