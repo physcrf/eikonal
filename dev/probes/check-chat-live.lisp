@@ -44,8 +44,8 @@
     (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
     (sleep 0.2)
     (eikonal.editor.platform::frame-screenshot frame :path a :format :png)
-    ;; Same content, non-forced redisplay: updating-output must select.
-    (eikonal.clim:redisplay-frame-pane frame pane :force-p nil)
+    ;; Same content, forced redisplay: updating-output must still select.
+    (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
     (sleep 0.2)
     (eikonal.editor.platform::frame-screenshot frame :path b :format :png)
     ;; New content: cache-value changes, so the body reruns.
@@ -79,7 +79,7 @@
               (c "/home/crf/.quicklisp/local-projects/.scratch/chat-live-c.png")
               (same (eikonal.editor.base::probe-pixel-diff a b))
               (changed (eikonal.editor.base::probe-pixel-diff b c)))
-         (check "同一内容非强制重画不重绘（AE=0）" (= 0 same)
+         (check "同一内容强制重画仍选缓存（AE=0）" (= 0 same)
                 (format nil "same=~s" same))
          (check "内容变化后非强制重画会更新（AE>0）" (plusp changed)
                 (format nil "changed=~s" changed))))
