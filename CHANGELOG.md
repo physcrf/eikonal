@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **record 路径回退与 draw+record 试验（CG1.3，2026-12-09）**：默认仍 NIL；
+  试过 `:record t :draw t` 单遍记录+绘制，CLIM 只记录不画正文（AE=6768），
+  因此保留两遍 record/replay。`check-records-replay` 3/0；rd1-scene 12ms。
+
 - **整树 record replay 仍为 opt-in（CG1.3，2026-12-09）**：record 路径默认
   NIL；小文档刷新 record median 3ms（scene 2ms），但 `check-rd1-scene` 较大
   文档 p95 **32ms** 超过 25ms，暂不默认。`check-records-replay` 3/0。
