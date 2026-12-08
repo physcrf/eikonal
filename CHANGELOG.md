@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **GP1 拆包漏 import 补齐（2026-12-08）**：chat / platform / surface 在 GP1.1
+  迁移后仍直接引用 base / minibuffer / eikonal.base 等包的名字，每个都读到新包里的
+  同名符号，运行时报 undefined function（聊天时钟与提问锁、goal 草稿、
+  `display-message`、agent 的 `command-plist`/help 查询等）。按「在已加载镜像里
+  逐文件编译、收集 undefined-function 警告」审计：238 → 11 条；余下 11 条是已删
+  view 层留下的死代码（`pointer-event-view` 恒为 NIL）与一条 SBCL 版本探测，不是
+  import 问题。补齐 base 的 54 个导出与三个包的 `:import-from`；`buffer-switch`
+  的 `cycle-chat-session`、`delete-table-kill` 的粘贴改走 `%chat-call` /
+  `%surface-call` 运行期查找；`document-window` 去掉旧的
+  `eikonal.editor.base::document-surface-style-context` 限定。离屏 `make smoke`
+  22/0、M-x provider 21/0，`platform-command-plist find-file` 恢复 `:keys`
+  `("C-x C-f")`。
 - **IS1.5 根谓词与工具/persona（2026-12-08）**：`image-source-root-p` 成为唯一
   根谓词（eikonal root ∪ workspace ∪ `EIKONAL_DEV_ROOTS`），`lisp-load-file` /
   `lisp-load-form` / `compile` / `compile-load` 共用；`EIKONAL_DEV_ROOTS` 用平台
