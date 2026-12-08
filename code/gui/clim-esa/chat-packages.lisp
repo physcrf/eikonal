@@ -45,6 +45,10 @@
                 #:chats-table
                 #:chat-input-table
                 #:chat-surface-table
+                ;; 命令表继承用的设计符必须与注册时的符号是同一个：chat 包的
+                ;; 表从这两张继承，本包内的同名符号会让 find-command-table 找不到。
+                #:document-surface-table
+                #:text-editing-table
                 #:set-key
                 #:with-noted-errors
                 #:refresh-chat-transcript
