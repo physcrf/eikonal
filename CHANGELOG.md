@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **round 139 复核（2026-12-09）**：project-test 83/0、test-esa 12 包、
+  make test 383/0、make smoke 22/0、run-all 42/42。
+
 - **CG1.5 状态校准（round 138，2026-12-09）**：共享队列、pointer context、
   block/node 左/右键 translator 已完成；accept on surface、拖拽、嵌套文本坐标
   仍缺。run-all 42/42、make test 383/0、make smoke 22/0。
