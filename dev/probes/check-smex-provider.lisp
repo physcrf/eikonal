@@ -155,11 +155,12 @@
        (equal '("save-buffer") eikonal.smex:*smex-history*))
 
 ;;; ---------------------------------------------------------------------------
-;;; 2b. 指针 hover：鼠标在第 k 行 → 选中第 k 行
+;;; 2b. 鼠标：M-x 选择器不响应指针（不 hover、不点击）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 回归：指针事件有时从迷你缓冲的输入流出来，EVENT-SHEET 是浮层、坐标是浮层局部
-;;; 坐标，但旧的取行代码拿迷你缓冲的宽/字号算（2026-12-08 鼠标与蓝色条错位）。
+;;; 2026-12-08 用户要求「直接改成对鼠标无响应」：指针事件的坐标系随来源不同
+;;; （浮层/迷你缓冲/状态栏），行号与蓝色条难以一致；现在所有 pointer-event 都被
+;;; 吞掉。这里注入两处移动，选中必须不动。
 
 (eikonal.smex:smex-reset)
 (start-mx)
@@ -168,12 +169,12 @@
                          (eikonal.clim:sheet-native-transformation overlay)
                          0 0))))
   (push-pointer-motion (+ ox 100) (overlay-row-window-y overlay 2))
-  (check "鼠标在第 3 行时选中第 3 行"
-         (= 2 (eikonal.smex:smex-overlay-selected overlay))
+  (check "M-x 不响应鼠标移动（第 3 行不抢选中）"
+         (= 0 (eikonal.smex:smex-overlay-selected overlay))
          (list :selected (eikonal.smex:smex-overlay-selected overlay)))
   (push-pointer-motion (+ ox 100) (overlay-row-window-y overlay 5))
-  (check "鼠标在第 6 行时选中第 6 行"
-         (= 5 (eikonal.smex:smex-overlay-selected overlay))
+  (check "M-x 移过更多行也不改选中"
+         (= 0 (eikonal.smex:smex-overlay-selected overlay))
          (list :selected (eikonal.smex:smex-overlay-selected overlay))))
 (press-escape)
 
