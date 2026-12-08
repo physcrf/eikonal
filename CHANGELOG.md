@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **frame / standard-key-bindings 迁入 `eikonal.clim.esa`（CG1.7 第七、八片，
+  2026-12-08）**：`esclados/frame`（191 行）与
+  `esclados/standard-key-bindings`（47 行）搬到
+  `eikonal.clim/esa/{frame,standard-key-bindings}/`，系统名
+  `eikonal.clim.esa.frame` / `eikonal.clim.esa.standard-key-bindings`；
+  top-level/editor.base 依赖改名，旧目录删除。BUILD-OK、`make test` 383/0、
+  `make smoke` 22/0；`make index` 更新。
+
 - **keyboard-macros 迁入 `eikonal.clim.esa`（CG1.7 第六片，2026-12-08）**：
   `esclados/keyboard-macros`（73 行）搬到
   `eikonal.clim/esa/keyboard-macros/`，系统名

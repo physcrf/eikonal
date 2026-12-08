@@ -658,6 +658,15 @@ keyboard-macros/standard-key-bindings/frame/top-level。
 BUILD-OK、`make test` 383/0、`make smoke` 22/0；`make index` 更新。已迁 9 个模块，
 剩余 `standard-key-bindings`（依赖 `frame`，需先迁 frame）、`frame`、`top-level`。
 
+**结果（第七、八片：frame / standard-key-bindings 迁入，2026-12-08，完成）**：
+`esclados/frame`（191 行）与 `esclados/standard-key-bindings`（47 行）搬到
+`eikonal.clim/esa/{frame,standard-key-bindings}/`，系统名
+`eikonal.clim.esa.frame` / `eikonal.clim.esa.standard-key-bindings`；两者的依赖
+（CLIM、command-processing、pane、command-table-manipulation、minibuffer）都已在
+CLIM 侧；top-level/editor/base 的依赖改名，旧目录删除。BUILD-OK、
+`make test` 383/0、`make smoke` 22/0；`make index` 更新。已迁 11 个模块，
+`esclados/` 只剩 `top-level`。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

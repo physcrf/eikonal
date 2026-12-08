@@ -6,7 +6,7 @@
                "eikonal.clim.esa.utilities"
                "eikonal.clim.esa.command-processing"
                "eikonal.clim.esa.minibuffer"
-               "eikonal.esclados.frame"
+               "eikonal.clim.esa.frame"
                "eikonal.clim.esa.command-parser")
   :serial t
   :components

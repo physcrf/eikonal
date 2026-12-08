@@ -24,14 +24,14 @@
                ;; 和 CLUFFER 以前靠 EIKONAL.BASE 传递，ALEXANDRIA 靠 CLIM 传递。
                "alexandria"
                "eikonal.text.editing"
-               "eikonal.esclados.standard-key-bindings"
+               "eikonal.clim.esa.standard-key-bindings"
                "eikonal.clim.esa.command-table-manipulation"
                ;; PACKAGES.LISP 里的 #:cmd nickname 指的就是它（没人绑的按键交给谁，
                ;; 见 CHAT.LISP 的「输入行」一节）。注意系统名是 `...command.processing`，
                ;; 包名才是 `...command.processor`。
                "eikonal.clim.esa.command-processing"
                "eikonal.clim.esa.minibuffer"
-               "eikonal.esclados.frame"
+               "eikonal.clim.esa.frame"
                "eikonal.clim.esa.pane"
                "eikonal.esclados.top-level"
                "eikonal.clim.esa.buffer"
