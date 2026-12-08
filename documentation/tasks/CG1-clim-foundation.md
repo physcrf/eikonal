@@ -433,6 +433,15 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 `dev/probes/check-ask.lisp`（3/0）。非阻塞 `accept-values-pane` 宿主仍是后续片；
 当前 `ask` 阻塞直到提交/取消。
 
+**结果（第七片：多字段 accepting-values `ASK-FIELDS`，2026-12-09，完成）**：
+`ASK-FIELDS` 在一个 inline `accepting-values` 表单里依次接收多字段
+（`:name/:prompt/:type/:default`），返回 `(name . value)` alist；continuation
+可能跑多次，每次替换结果，最终返回最后一次显示的值。支持 string/integer/
+`(member "a" "b")`（completion）等 presentation 类型。CLIM 侧修了 completion
+`present` 的默认比较：EQL 找不到时用 EQUAL 兜底，字符串 member 的默认值不再报
+“not of presentation type”。`check-ask` 扩到 5/0（单字段 + 三字段）；非阻塞宿主
+仍未做。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

@@ -25,6 +25,7 @@
 (defvar *frame* nil)
 (defvar *process* nil)
 (defvar *result* nil)
+(defvar *fields* nil)
 (defvar *error* nil)
 
 (cl:in-package #:eikonal.editor.base)
@@ -36,6 +37,20 @@
             (ask "Probe name: " :default "probe" :auto-submit t))
     (error (condition)
       (setf cl-user::*error* condition))))
+(define-internal-command (com-probe-ask-fields :command-table global-table) ()
+  (setf cl-user::*fields* nil
+        cl-user::*error* nil)
+  (handler-case
+      (setf cl-user::*fields*
+            (ask-fields
+             (list (list :name :name :prompt "Name: " :type 'string :default "probe")
+                   (list :name :count :prompt "Count: " :type 'integer :default 7)
+                   (list :name :choice :prompt "Choice: "
+                         :type '(member "a" "b") :default "b"))
+             :auto-submit t))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
 (cl:in-package #:cl-user)
 
 (defun wait-until (predicate &key (seconds 10))
@@ -45,6 +60,7 @@
   (funcall predicate))
 
 (check "ASK 已导出" (fboundp 'eikonal.editor.base:ask))
+(check "ASK-FIELDS 已导出" (fboundp 'eikonal.editor.base:ask-fields))
 
 (unwind-protect
      (progn
@@ -63,7 +79,17 @@
        (if *error*
            (check "ASK 没有报错" nil (princ-to-string *error*))
            (check "ASK 返回表单默认值" (equal "probe" *result*)
-                  (format nil "result=~s" *result*))))
+                  (format nil "result=~s" *result*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-ask-fields))
+       (wait-until (lambda () (or *fields* *error*)))
+       (if *error*
+           (check "ASK-FIELDS 没有报错" nil (princ-to-string *error*))
+           (check "ASK-FIELDS 返回三个字段的当前值"
+                  (equal '((:name . "probe") (:count . 7) (:choice . "b"))
+                         *fields*)
+                  (format nil "fields=~s" *fields*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

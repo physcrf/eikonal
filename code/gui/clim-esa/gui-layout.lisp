@@ -487,6 +487,43 @@ runs immediately with the action derived from EXIT-BOXES (default `:exit`).
 ;;; inline 表单（不另开 frame），返回值是用户确认后的字符串。`:auto-submit` 是
 ;;; 探针/测试用的——表单一显示就排一个 submit 事件，便于离屏验证返回路径。
 
+(defun ask-fields (fields &key auto-submit)
+  "Read several fields in one inline ACCEPTING-VALUES form.
+
+FIELDS is a list of plists: (:name symbol :prompt string :type presentation-type
+:default value).  Each field is accepted in order during the form display, so
+the returned alist holds the current value of every field (the defaults until
+the user edits).  AUTO-SUBMIT is the offscreen-probe seam (queue a submit once
+the form has been displayed).
+"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (or (editor-window frame)
+                   (eikonal.clim:frame-standard-input frame)))
+         (results '()))
+    (eikonal.clim:accepting-values (pane)
+      ;; ACCEPTING-VALUES may run the continuation more than once (initial
+      ;; display, then after submit); replace the alist each time so the last
+      ;; display's values are the ones returned.
+      (let ((current '()))
+        (dolist (field fields)
+          (let ((name (getf field :name))
+                (type (getf field :type 'string))
+                (prompt (getf field :prompt))
+                (default (getf field :default)))
+            (push (cons name
+                        (eikonal.clim:accept type
+                                             :stream pane
+                                             :prompt prompt
+                                             :default default
+                                             :insert-default t))
+                  current)))
+        (setf results (nreverse current)))
+      (when auto-submit
+        (eikonal.clim:queue-function-event
+         (eikonal.clim:frame-top-level-sheet frame)
+         #'eikonal.clim:submit-accept-values)))
+    results))
+
 (defun ask (prompt &key (default "") (insert-default t) auto-submit)
   "Read one string in an inline CLIM accepting-values form.
 

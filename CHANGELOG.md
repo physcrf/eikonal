@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **多字段 `ASK-FIELDS`（CG1.2 第七片，2026-12-09）**：新增
+  `EIKONAL.EDITOR.BASE:ASK-FIELDS`：一个 inline accepting-values 表单依次接收
+  `:name/:prompt/:type/:default` 字段，返回 `(name . value)` alist（continuation
+  多次运行时取最后一次的值）。支持 string/integer/member 等类型。CLIM 修了
+  completion `PRESENT`：EQL 找不到时用 EQUAL 兜底，字符串 member 默认值不再报
+  “not of presentation type”。`check-ask` 扩到 5/0；CLIM 测试 2193/0、
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。非阻塞宿主仍未做。
+
 - **单字段 accepting-values `ASK`（CG1.2 第六片，2026-12-09）**：新增
   `EIKONAL.EDITOR.BASE:ASK`：inline `accepting-values` 显示一个字符串字段并返回
   提交值（`:auto-submit` 为离屏测试缝）。CLIM 补公共 `QUEUE-FUNCTION-EVENT`、
