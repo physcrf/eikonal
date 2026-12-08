@@ -478,6 +478,7 @@ existing painter.  The default nil keeps the old direct painting.
                      pane box
                      :x (eikonal.typesetting.clim:typeset-painter-x painter)
                      :y (eikonal.typesetting.clim:typeset-painter-y painter)
+                     :unique-id (eikonal.typesetting:block-box-path box)
                      :painter (lambda (stream layout x y)
                                 (declare (ignore stream x y))
                                 (eikonal.typesetting:paint-box painter layout)))))

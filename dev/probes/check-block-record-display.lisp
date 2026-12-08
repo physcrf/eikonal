@@ -27,6 +27,7 @@
 (defvar *frame* nil)
 (defvar *process* nil)
 (defvar *result* nil)
+(defvar *ids* nil)
 (defvar *error* nil)
 
 (defparameter *document-path*
@@ -53,12 +54,16 @@
                (eikonal.clim:redisplay-frame-pane
                 eikonal.clim:*application-frame* pane :force-p t)
             (setf eikonal.typesetting.clim:*record-block-boxes* nil))
-          (let ((count 0))
+          (let ((count 0)
+                (ids 0))
             (eikonal.clim:map-over-output-records
              (lambda (record)
                (when (typep record 'eikonal.typesetting.clim:typeset-block-record)
-                 (incf count)))
+                 (incf count)
+                 (when (eikonal.typesetting.clim:typeset-block-record-unique-id record)
+                   (incf ids))))
              (eikonal.clim:stream-output-history pane))
+            (setf cl-user::*ids* ids)
             (eikonal.editor.platform::frame-screenshot
              eikonal.clim:*application-frame*
              :path "/home/crf/.quicklisp/local-projects/.scratch/block-record.png")
@@ -90,9 +95,13 @@
        (wait-until (lambda () (or *result* *error*)))
        (if *error*
            (check "块记录 display 探针没有报错" nil (princ-to-string *error*))
-           (check "display 为块盒创建 TYPESET-BLOCK-RECORD"
-                  (and (integerp *result*) (plusp *result*))
-                  (format nil "count=~s" *result*))))
+           (progn
+             (check "display 为块盒创建 TYPESET-BLOCK-RECORD"
+                    (and (integerp *result*) (plusp *result*))
+                    (format nil "count=~s" *result*))
+             (check "块记录带 block path 作 unique-id"
+                    (and (integerp *ids*) (plusp *ids*))
+                    (format nil "ids=~s" *ids*)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*))

@@ -116,5 +116,7 @@
    #:add-typeset-block-record
    #:*record-block-boxes*
    #:typeset-block-record-layout
+   #:typeset-block-record-unique-id
+   #:typeset-block-record-cache-value
    #:typeset-block-record-painter
    #:default-typeset-block-painter))

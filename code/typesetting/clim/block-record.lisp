@@ -21,7 +21,15 @@ accumulate across frames.
    (painter :initarg :painter
             :initform nil
             :reader typeset-block-record-painter
-            :documentation "可选绘制函数 (STREAM LAYOUT X Y)；NIL 用 PAINT-TYPESET-LAYOUT。"))
+            :documentation "可选绘制函数 (STREAM LAYOUT X Y)；NIL 用 PAINT-TYPESET-LAYOUT。")
+   (unique-id :initarg :unique-id
+              :initform nil
+              :reader typeset-block-record-unique-id
+              :documentation "块的稳定身份（block path）；updating-output 缓存用。")
+   (cache-value :initarg :cache-value
+                :initform nil
+                :reader typeset-block-record-cache-value
+                :documentation "决定块是否需要重画的键（revision/epoch/width/fold…）。"))
   (:documentation "A document block as a CLIM displayed output record.
 
 The record's bounding rectangle comes from the layout box (width,
@@ -40,25 +48,30 @@ painter.  No children: block-level records are leaves in this first slice.")
         (setf (clim:rectangle-edges* record)
               (values x y (+ x width) (+ y height depth)))))))
 
-(defun make-typeset-block-record (layout &key (x 0) (y 0) painter)
+(defun make-typeset-block-record (layout &key (x 0) (y 0) painter unique-id cache-value)
   "Create a TYPESET-BLOCK-RECORD for LAYOUT at (X, Y).
 
 PAINTER, when supplied, is called as (PAINTER STREAM LAYOUT X Y); otherwise the
-shared block painter is used.  The record is a leaf (no children).
+shared block painter is used.  UNIQUE-ID/CACHE-VALUE are carried for the future
+UPDATING-OUTPUT incremental redisplay; the record is a leaf (no children).
 "
   (make-instance 'typeset-block-record
                  :layout layout
                  :x-position x
                  :y-position y
-                 :painter painter))
+                 :painter painter
+                 :unique-id unique-id
+                 :cache-value cache-value))
 
-(defun add-typeset-block-record (stream layout &key (x 0) (y 0) painter)
+(defun add-typeset-block-record (stream layout &key (x 0) (y 0) painter unique-id cache-value)
   "Create a block record for LAYOUT and add it to STREAM's output history.
 
 Returns the record.  STREAM must be an output-recording stream; otherwise the
 record is created but not added (caller can replay it itself).
 "
-  (let ((record (make-typeset-block-record layout :x x :y y :painter painter)))
+  (let ((record (make-typeset-block-record layout :x x :y y :painter painter
+                                           :unique-id unique-id
+                                           :cache-value cache-value)))
     (when (eikonal.clim:output-recording-stream-p stream)
       (eikonal.clim:add-output-record record
                                       (eikonal.clim:stream-output-history stream)))

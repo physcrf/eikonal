@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **块记录带 unique-id/cache-value（CG1.3，2026-12-08）**：`TYPESET-BLOCK-RECORD`
+  新增 `unique-id`（display 传 block path）与 `cache-value` 槽，构造器/`ADD-TYPESET-BLOCK-RECORD`
+  透传；为后续 `updating-output` 缓存准备。`check-typeset-block-record` 10/0、
+  `check-block-record-display` 4/0（6 个记录都带 block path）；`make test` 383/0、
+  `make smoke` 22/0、BUILD-OK。
+
 - **块记录默认进入 display（CG1.3，2026-12-08）**：`*RECORD-BLOCK-BOXES*` 默认改为
   T：`document-surface` 的 `BLOCK-BOX` 默认走 `ADD-TYPESET-BLOCK-RECORD` + replay；
   `check-block-record-display`（3/0）验证默认值并数到 6 个块记录，截图确认代码块

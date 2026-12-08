@@ -23,9 +23,12 @@
 (let* ((box (eikonal.typesetting:make-box :width 120 :height 20 :depth 5))
        (calls '())
        (record (eikonal.typesetting.clim:make-typeset-block-record
-                box :x 10 :y 30
+                box :x 10 :y 30 :unique-id :probe-block :cache-value :epoch-1
                 :painter (lambda (stream layout x y)
                            (push (list stream layout x y) calls)))))
+  (check "unique-id / cache-value 保留"
+         (and (eq :probe-block (eikonal.typesetting.clim:typeset-block-record-unique-id record))
+              (eq :epoch-1 (eikonal.typesetting.clim:typeset-block-record-cache-value record))))
   (check "块记录是 CLIM displayed-output-record"
          (typep record 'eikonal.clim:displayed-output-record))
   (multiple-value-bind (x1 y1 x2 y2) (eikonal.clim:bounding-rectangle* record)

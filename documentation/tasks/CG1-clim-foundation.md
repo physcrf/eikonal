@@ -437,8 +437,8 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 box 的 width / height+depth 得出，`REPLAY-OUTPUT-RECORD` 调块 painter
 （默认 `PAINT-TYPESET-LAYOUT`，可注入）；带 x/y offset 叠加。CLIM 侧公开
 `STANDARD-DISPLAYED-OUTPUT-RECORD`（之前是 internals 实现类），应用 internals
-引用仍为 0。新增 `dev/probes/check-typeset-block-record.lisp`（9/0，含 `ADD-TYPESET-BLOCK-RECORD`
-加入 CLIM output history、parent 与遍历）；补了
+引用仍为 0。新增 `dev/probes/check-typeset-block-record.lisp`（10/0，含 `ADD-TYPESET-BLOCK-RECORD`、
+`unique-id`/`cache-value`、history/parent/遍历）；补了
 `MAKE-TYPESET-BLOCK-RECORD` 构造器、`ADD-TYPESET-BLOCK-RECORD`（创建并挂进
 output-recording stream 的 history）与 region 裁剪：replay 传 `+EVERYWHERE+`/NIL
 不裁，传矩形时只有与记录 bbox 相交才调 painter。这一片建立块级 record 类型与回放契约；
@@ -446,8 +446,9 @@ output-recording stream 的 history）与 region 裁剪：replay 传 `+EVERYWHER
 `document-surface-pane` 的 output history（parent/遍历/replay/删除）。
 显示路径由 `*RECORD-BLOCK-BOXES*` 控制，**默认开启**：scene 里的
 `BLOCK-BOX` 走 `ADD-TYPESET-BLOCK-RECORD` 并 replay，而不是直接 `PAINT-BOX`；
-`dev/probes/check-block-record-display.lisp`（3/0）确认默认值、在带代码块的
-Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，并用
+`dev/probes/check-block-record-display.lisp`（4/0）确认默认值、在带代码块的
+Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，且 6 个都带 block path
+作 `unique-id`（`cache-value` 槽留给 `updating-output`），并用
 `FRAME-SCREENSHOT` 人工核对代码块像素正常（PPM 截图转 PNG 后检查）。NIL 可回到
 旧的直接绘制；`updating-output` 缓存与整棵 record 树仍留后续片。
 
