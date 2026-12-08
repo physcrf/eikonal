@@ -415,6 +415,50 @@ NL1.5 与 NL1.7 的恢复/性能加固后补。
 
 ## 8. 结果
 
+### 2026-12-08 · NL1.4 UI 切到原生模型（已落地）
+
+**改了哪些文件**（`eikonal.ebib/`）
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `ui/packages.lisp` | 新增 `native`/`bib` 昵称；`core` 只留给 citation/page 协议 |
+| `ui/ebib-mode.lisp` | `*ebib-database*`；`ebib-load-file`（`.ebib` 直接 open；`.bib` 经 bib 系统导入成 transient 库）；列表用 `native:find-entries`/`all-entries` + `sort-entries`；filter/sort 刷新；打开条目 |
+| `ui/entry-mode.lisp` | Key/Type/字段编辑器：多行字段缩进续行；提交时 key 改名（旧 key 进 aliases）、type/fields 写回；列表刷新与原缓冲区关闭 |
+| `ui/commands.lisp` | 保存（transient 库提示另存 `.ebib`）、save-all、reload、add/delete、filter、sort、quit；citation 插入/打开走原生 entry；citation resolver（原生 author-year 标签） |
+| `ui` 依赖 | `eikonal.ebib.ui.asd` 依赖可选 `eikonal.ebib.bib`（打开 .bib） |
+| `page/render.lisp`、`page/packages.lisp` | 新增 `*citation-entry-resolver*`，页面层不再只能读 v1 `*default-database*`；`citation-entry-label` 兼容 v1 entry 与原生 plist |
+| `entry.lisp`、`database.lisp`、`native-packages.lisp` | `rename-entry-key`（aliases、索引、`:suffix`）、`register-library`、内存库注册键（无 path 的导入库可以先编辑再另存） |
+| `tests/check-ebib-ui.lisp` | 改成原生：`.bib` 打开、列表、filter/sort、条目编辑、citation 插入/打开、`.ebib` 打开；`_test-state` 目录先建 |
+
+**跑过的命令与数字**
+
+- `make test-ui`：page **40 / 0**、UI **29 / 0**（离屏 frame，真实命令/M-x/键路径）。
+- `make test`：核心 **PASS**（native 44、query 42、bib 42、v1 65）。
+- 覆盖：`.bib`（simple）导入后列表含 knuth1984；`author:knuth` 过滤只留 knuth、
+  清空恢复；`M-x ebib` 的 4 个用户命令可见；条目编辑器 `Key: knuth1984`、
+  改 title 提交后原生 entry 的 title 变了；citation 显示 `(see Knuth 1984)`
+  （resolver 走原生库）、打开引用定位到列表条目；`.ebib`（normal）打开后列出现
+  vaswani2017，database 有两个库。
+
+**语义与取舍**
+
+- **UI 与 v1 解耦**：UI 不再写 `core:*default-database*`；v1 仍供 latex/eikon。
+- **`filter` 用原生查询**：`tag:`/`author:`/`year:` 等语法直接复用 NL1.2 的 AST；
+  列表仍用固定 5 列，列宽/可配置列留到 NL1.5。
+- **条目编辑器只改 Key/Type/字段**：标签/状态/评分/附件/关系/批量留给 NL1.5 的
+  元数据命令；字段值多行用缩进续行保真。
+- **transient 库**：`.bib` 打开的库保存时必须另存 `.ebib`（避免悄悄改写源）；
+  源 `.bib` 不动。
+- **citation resolver**：页面层保留 v1 默认路径；UI 安装原生 resolver 后
+  author-year 不再依赖 `*default-database*`。
+
+**剩余**
+
+- **NL1.5**：元数据命令（tags/status/rating/attachments/notes）、批量标记/操作、
+  虚拟库（saved search 视图）、列配置。
+- **NL1.6**：reader 搬进 `bib/`、`ebib:` 兼容别名与上游 latex/eikon 切换。
+- **NL1.7**：加固/文档/打包；真实数据迁移先 dry-run。
+
 ### 2026-12-08 · NL1.3 `.bib` 导入 / 导出 / 迁移（已落地）
 
 **改了哪些文件**（`eikonal.ebib/`）
