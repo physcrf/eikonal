@@ -526,6 +526,12 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 打印一行说明（14px sans）。`check-menu-filter` 扩到 6/0（两个入口都暴露
 `:description`；过滤/默认项/说明都不再 ignore）。
 
+**结果（themes 迁移，2026-12-09，完成）**：`com-load-theme` 不再走迷你缓冲
+completion，新增 `READ-THEME-NAME` 用 CLIM `CHOOSE-ONE` 选主题（空列表返回 NIL，
+取消返回 NIL）；`com-disable-theme` 仍走原有的启用列表读取，后续同样可切。
+`check-ask` 扩到 14/0：用假主题名 `theme-a/theme-b` 验证 `read-theme-name`
+返回默认项。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

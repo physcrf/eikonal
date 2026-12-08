@@ -43,7 +43,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-esa-deps.lisp` | CG1.7：13 个 ESA 系统只依赖 `eikonal.clim*`，不反向依赖 domain 系统（2 项） |
 | `check-command-accept.lisp` | CG1.1：M-x 回落用 smex 候选 + `complete-input`（输入 Undo 返回命令、Escape、空 Return、历史排序、fuzzy `lsthm`→`list-themes`；8 项；离屏 frame + 合成按键） |
 | `check-menu-filter.lisp` | CG1.2：`menu-choose :filter`/`:description`（谓词过滤、NIL 原样、两入口关键字；6 项） |
-| `check-ask.lisp` | CG1.2：`ask`/`ask-fields`/`choose-one`/`choose-many` + `:timeout` + 校验 + 字段 `:view`/`:style`（13 项） |
+| `check-ask.lisp` | CG1.2：`ask`/`ask-fields`/`choose-one`/`choose-many` + `:timeout` + 校验 + 字段 `:view`/`:style`/主题选择（14 项） |
 | `check-ask-async.lisp` | CG1.2：后台 `ask-async` 排到 frame 线程、超时撤销表单、随后仍可询问（4 项） |
 | `check-av-pane.lisp` | CG1.2：嵌入式 `accept-values-pane` 非阻塞（display 返回、查询存在、frame 命令循环仍跑；5 项） |
 | `check-ask-pane.lisp` | CG1.2：编辑器内的非阻塞 `ASK-PANE`（立即返回、命令循环、焦点切换/回退、OK 取值/回调、取消、超时、校验保持打开；11 项） |

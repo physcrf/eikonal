@@ -32,6 +32,7 @@
 (defvar *choose-many-result* nil)
 (defvar *enforce-valid-result* nil)
 (defvar *enforce-invalid-result* nil)
+(defvar *theme-result* nil)
 (defvar *error* nil)
 
 (cl:in-package #:eikonal.editor.base)
@@ -130,6 +131,15 @@
                        :default 7 :validate #'evenp))
            :auto-submit t :enforce-validation t :max-attempts 1)
         (setf cl-user::*enforce-invalid-result* (list result cancelled invalid)))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
+(define-internal-command (com-probe-theme-choice :command-table global-table) ()
+  (setf cl-user::*theme-result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (setf cl-user::*theme-result*
+            (read-theme-name :names '("theme-a" "theme-b") :auto-submit t))
     (error (condition)
       (setf cl-user::*error* condition))))
 
@@ -232,7 +242,16 @@
            (check "强制校验（超限）没有报错" nil (princ-to-string *error*))
            (check "强制校验超限后返回失败字段"
                   (equal '(((:count . 7)) nil (:count)) *enforce-invalid-result*)
-                  (format nil "result=~s" *enforce-invalid-result*))))
+                  (format nil "result=~s" *enforce-invalid-result*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-theme-choice))
+       (wait-until (lambda () (or *theme-result* *error*)))
+       (if *error*
+           (check "主题选择没有报错" nil (princ-to-string *error*))
+           (check "read-theme-name 返回默认主题"
+                  (equal "theme-a" *theme-result*)
+                  (format nil "result=~s" *theme-result*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

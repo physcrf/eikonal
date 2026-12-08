@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **themes 迁移到 choose-one（CG1.2，2026-12-09）**：`com-load-theme` 改走新增的
+  `READ-THEME-NAME`（CLIM `CHOOSE-ONE`，空列表/取消返回 NIL），不再用迷你缓冲
+  completion。`check-ask` 14/0；`make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **menu-choose `:description`（CG1.2，2026-12-09）**：`menu-choose` /
   `frame-manager-menu-choose` 接受 `:description`，`draw-standard-menu` 在条目上方
   打印说明行。`check-menu-filter` 6/0；CLIM 测试 2193/0、`make test` 383/0、

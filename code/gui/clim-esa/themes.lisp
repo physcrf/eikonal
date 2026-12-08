@@ -60,14 +60,20 @@
     (error (condition)
       (display-message "列主题失败：~a" condition))))
 
+(defun read-theme-name (&key auto-submit (names (theme-names)))
+  "Pick a theme with CLIM CHOOSE-ONE; NIL when cancelled or NAMES is empty."
+  (when names
+    (multiple-value-bind (name cancelled)
+        (choose-one names :prompt "Load theme: "
+                          :default (first names)
+                          :auto-submit auto-submit)
+      (unless cancelled name))))
+
 (define-internal-command (com-load-theme :name "Load theme" :command-table global-table) ()
   "按名字加载并启用一个主题（之后所有窗格的 face 立即重算）。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Load eikonal.theme: "
-                                         :completions (theme-names))))
-        (when (and name (plusp (length name)))
+      (let ((name (read-theme-name)))
+        (when name
           (eikonal.theme:load-theme name)
           (display-message "已启用主题 ~a" name)))
     (error (condition)
