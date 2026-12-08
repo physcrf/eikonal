@@ -246,6 +246,11 @@ eikonal.clim/
   本地 `HANDLE-EMPTY-INPUT` 宏；空输入按 Enter 不再报 undefined function。
   **后续（CG1.1）**：整个 `accept-1-for-minibuffer` 副本已删除，迷你缓冲改调标准
   `accept-1`；本地宏也随副本一起删除。
+- **回归修复（2026-12-08）**：导出 `ENSURE-COMPLETE-COMMAND` 时符号被 re-home，
+  追加的包装变成递归，导致 frame 命令循环所有命令都不执行（测试/smoke 未覆盖外部
+  命令投递）。已删除递归包装，原实现即导出符号；同时新增 `COMMAND-PARSER-P`
+  区分零参数命令与未定义命令。全部探针恢复绿色。
+
 - 应用里的 `eikonal.clim.internals::` 从 18 处降到 3 处（只剩
   `gui-layout.lisp` 的 clipping mixin，留给 CG1.6；CG1.6 已把类收进 CLIM）。
   2026-12-08 又补了公共命令元数据包装（`COMMAND-REQUIRED-ARGS` /

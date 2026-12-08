@@ -86,7 +86,7 @@ used.")
     (eikonal.clim:with-delimiter-gestures
         (eikonal.clim:*command-argument-delimiters* :override t)
       (let ((required-args (eikonal.clim:command-required-args command-name)))
-        (if (null required-args)
+        (if (not (eikonal.clim:command-parser-p command-name))
             ;; `command' is not a real command! Well, we can still
             ;; replace numeric argument markers.
             (eikonal.clim:substitute-numeric-argument-marker

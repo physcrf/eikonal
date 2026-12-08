@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **修复命令循环递归（CG1 回归，2026-12-08）**：`ENSURE-COMPLETE-COMMAND` 导出后
+  符号被 re-home 到 `EIKONAL.CLIM`，之前追加的公共包装变成“调用自己”，导致
+  `EXECUTE-FRAME-COMMAND` 发出的命令全部递归、探针/真实命令看不到效果（测试与
+  smoke 没覆盖外部命令投递）。删除递归包装，原实现即导出符号；新增
+  `COMMAND-PARSER-P` 区分“零参数命令”与“未定义命令”，ESA partial parser 用它。
+  所有探针恢复绿色（rack 4/0、minibuffer pane 11/0、M-x 8/0 等）；
+  `eikonal.clim/test` 2193/0、`make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **公共命令元数据包装的探针（CG1，2026-12-08）**：新增
   `check-command-metadata`（6/0），验证 `COMMAND-REQUIRED-ARGS` /
   `COMMAND-KEYWORD-ARGS` / `ENSURE-COMPLETE-COMMAND` 已导出，`com-set-mode`
