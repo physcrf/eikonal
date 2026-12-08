@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **pointer/translator 接线的第二组负结果（CG1.5，2026-12-09）**：加
+  `:single-box t` + context handler 执行 command form 后，自研点击仍被
+  `handle-presentation-button-press` 挡住、translator 计数仍 0；已回退。
+
 - **presentation translator 选择定位（CG1.5，2026-12-09）**：在 surface pointer
   press 直接调 finder+throw，presentation 能找到、正常点击被挡住，但 translator
   计数仍 0；第二次 `find-innermost-presentation-match`（top record=presentation）

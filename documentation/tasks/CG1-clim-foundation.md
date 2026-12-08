@@ -816,7 +816,12 @@ path。这样既有的右键 `document-node->describe-block` translator（用
 说明 `THROW-HIGHLIGHTED-PRESENTATION` 内部的第二次
 `find-innermost-presentation-match`（以 presentation 为 top record）没有选中
 translator。问题进一步缩到“以 presentation 为 top record 的 translator 选择”，
-而不是 pointer 分发。该接线会挡住正常点击，已回退。
+而不是 pointer 分发。之后又试了 `:single-box t` 和“context handler 执行 command form”两项：
+自研点击仍被挡住、translator 计数仍为 0；说明 `handle-presentation-button-press`
+找到的可能是 blank-area/presentation 之外的匹配，或第二次 finder 仍未选 translator。
+两项都已回退；surface 点击保持自研路径。
+
+该接线会挡住正常点击，已回退。
 
 **修正（2026-12-09，重要）**：上面的“块左键 translator 接管”结论**不成立**。
 探针只断言了 caret 从 0 移到 10；在 `%DOCUMENT-CLICK-FROM-PRESENTATION` 里临时加
