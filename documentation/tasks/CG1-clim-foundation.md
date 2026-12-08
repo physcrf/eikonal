@@ -456,8 +456,16 @@ presentation；一个事件队列；前缀键/数字参数/abort 行为不回归
 compose/allocate 方法一并搬入，应用只按 `EIKONAL.CLIM:CLIPPING-SLOT-PANE` 使用。
 应用源码对 `EIKONAL.CLIM.INTERNALS::` 的引用于是 **3 → 0**；新增
 `dev/probes/check-clim-internals.lisp`（1/0）做源码扫描。`eikonal.clim/test`
-2193/0、`make test` 383/0、`make smoke` 22/0。CG1.6 余下的 layout protocol /
-gadget 迁移未做。
+2193/0、`make test` 383/0、`make smoke` 22/0。
+
+**结果（第二片：rack 的 enabled children，2026-12-08，完成）**：
+1. box/rack 布局的 `compose-space` 与 `allocate-space` 跳过 `(not (sheet-enabled-p
+   child))` 的 child：不占 major/minor，也不产生 spacing；
+2. 根因是 `NOTE-SHEET-ENABLED` / `NOTE-SHEET-DISABLED` 默认是空操作，父 pane 的
+   `PANE-SPACE-REQUIREMENT` 缓存不失效——现在 enabled 变化会
+   `NOTE-SPACE-REQUIREMENTS-CHANGED` 通知父级、清缓存并重排。
+新增 `dev/probes/check-rack-enabled.lisp`（4/0：禁用 child 后 hrack 宽度 100→50，
+重新启用恢复 100）。CG1.6 余下的 layout protocol / gadget 迁移未做。
 
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 

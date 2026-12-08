@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **rack 忽略 disabled children（CG1.6 第二片，2026-12-08）**：box/rack 布局的
+  compose/allocate 现在跳过 disabled child（不占 major/minor、不产生 spacing）；
+  根因是 `NOTE-SHEET-ENABLED` / `NOTE-SHEET-DISABLED` 默认空操作，父 pane 的
+  空间需求缓存不会失效——enabled 变化现在通知父级 `NOTE-SPACE-REQUIREMENTS-CHANGED`，
+  清缓存并重排。新增 `dev/probes/check-rack-enabled.lisp`（4/0：hrack 禁用 child
+  前后宽度 100→50→100）；`eikonal.clim/test` 2193/0、`make test` 383/0、
+  `make smoke` 22/0、BUILD-OK。
+
 - **clipping-slot-pane 收进 CLIM（CG1.6 第一片，2026-12-08）**：应用里最后 3 处
   `EIKONAL.CLIM.INTERNALS::` 是 `gui-layout.lisp` 的 clipping mixin；把
   `CLIPPING-SLOT-PANE`（可 0 宽、child 保持自然宽并被裁剪）连同 compose/allocate
