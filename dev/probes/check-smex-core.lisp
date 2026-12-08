@@ -145,18 +145,15 @@
            (null (eikonal.smex:smex-load old)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 3. 浮层文字/边框走核心 rich-text 与主题 face
+;;; 3. 浮层文字/选中色走核心 rich-text 与主题 face
 ;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-12-08 改成 Doom/vertico 的平铺列表后没有描边了，原来的
+;;; COMPLETION-OVERLAY-BORDER 检查随边框删除；选中底色、说明列仍在这里钉住。
 
 (defun theme-rgb (ink)
   (multiple-value-list (eikonal.clim:color-rgb ink)))
 
-(eikonal.theme:set-face-attribute :completion-overlay-border
-                                  nil :foreground "#102030")
-(check "M-x 浮层边框跟 completion-overlay-border face"
-       (equal (theme-rgb (eikonal.smex::smex-overlay-border-ink))
-              (theme-rgb (eikonal.clim:make-rgb-color
-                          (/ #x10 255.0) (/ #x20 255.0) (/ #x30 255.0)))))
 (eikonal.theme:set-face-attribute :completion-overlay-selected
                                   nil :background "#405060")
 (check "M-x 选中行跟 completion-overlay-selected face"
@@ -166,6 +163,12 @@
 (check "浮层文字节点是核心 rich-text 的 text-run"
        (typep (eikonal.smex::smex-text-node "x" :ink eikonal.clim:+black+)
               'eikonal.document:text-run))
+(check "候选说明取命令 docstring 首行（无换行）"
+       (let ((line (eikonal.smex::smex-command-docstring
+                    (find-symbol "FIND-FILE" "EIKONAL.EDITOR.BASE"))))
+         (and (stringp line)
+              (plusp (length line))
+              (null (position #\Newline line)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 状态目录：自己的 smex.sexp，不共用聊天内部路径
