@@ -657,6 +657,13 @@ output history。**尚未接进 surface**（下一片替换直接 `draw-rectangl
 `updating-output` 缓存树。`check-typeset-highlight-record` 扩到 6/0。
 `make test` 383/0、`make smoke` 22/0。
 
+**结果（第九片：高亮记录进入 output history，2026-12-09，完成）**：caret（普通与
+IME 组合串）与选区不再“临时 replay 后丢弃”，改由
+`ADD-TYPESET-HIGHLIGHT-RECORD` 挂进 stream 的 output history，再 replay；
+`stream-output-history` 里因此同时有块记录与高亮记录，为后续整树 replay/
+`updating-output` 做准备。`make test` 383/0、`make smoke` 22/0；离屏截图与
+改前同量级（约 0.06% 像素差来自光标/抗锯齿抖动）。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

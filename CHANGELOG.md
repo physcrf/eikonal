@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **高亮记录进入 output history（CG1.3 第九片，2026-12-09）**：caret/IME caret/
+  选区用 `ADD-TYPESET-HIGHLIGHT-RECORD` 挂进 stream history 再 replay；
+  `make test` 383/0、`make smoke` 22/0。
+
 - **CG1 复核（round 100，2026-12-09）**：探针 sweep 30/30（新增
   `check-question-choice`、`check-rd1-scene`），`make test` 383/0，
   `EIKONAL_CHAT=0` BUILD-OK（0 own warnings）。

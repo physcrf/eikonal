@@ -67,8 +67,8 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                       (y2 (+ y draw-y height)))
                   ;; CG1.3：选区底色也走高亮记录。
                   (eikonal.clim:replay-output-record
-                   (eikonal.typesetting.clim:make-typeset-highlight-record
-                    x1 y1 (- x2 x1) (- y2 y1)
+                   (eikonal.typesetting.clim:add-typeset-highlight-record
+                    pane x1 y1 (- x2 x1) (- y2 y1)
                     :ink ink :role :selection)
                    pane))))))))))
 
@@ -210,8 +210,8 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                                        0))))
                  ;; CG1.3：IME 组合串里的 caret 也走高亮记录。
                  (eikonal.clim:replay-output-record
-                  (eikonal.typesetting.clim:make-typeset-highlight-record
-                   caret-x (- baseline ascent) 2 (+ ascent descent)
+                  (eikonal.typesetting.clim:add-typeset-highlight-record
+                   pane caret-x (- baseline ascent) 2 (+ ascent descent)
                    :ink (document-surface-caret-ink) :role :caret)
                   pane)))
           (setf (eikonal.clim:medium-clipping-region medium) old-clip))))))
@@ -292,7 +292,8 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                           ;; CG1.3：光标矩形由高亮记录 replay，不再直接
                           ;; draw-rectangle*；记录让光标进入 output record 世界。
                           (let ((record
-                                  (eikonal.typesetting.clim:make-typeset-highlight-record
+                                  (eikonal.typesetting.clim:add-typeset-highlight-record
+                                   pane
                                    x (+ top top-inset)
                                    width
                                    (- height bottom-inset top-inset)
