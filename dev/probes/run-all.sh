@@ -32,6 +32,7 @@ probes=(
   check-block-record-pane
   check-block-record-display
   check-records-replay
+  check-status-line
   check-progress-bar
   check-task-bar-progress
   check-thin-scroll-bar

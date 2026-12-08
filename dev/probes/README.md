@@ -5,7 +5,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 
 | 工具 | 用途 |
 | --- | --- |
-| `run-all.sh` | 批量跑稳定的离屏探针（默认 36 个，可传名字过滤）；不是门禁 |
+| `run-all.sh` | 批量跑稳定的离屏探针（默认 37 个，可传名字过滤）；不是门禁 |
 | `check-rd1-refresh.lisp` | RD1.0 刷新合并：10 连击 = 2 次整块刷新、欠帧标志清掉 |
 | `check-rd1-scene.lisp` | RD1.1 retained scene：曝光/滚动/命中/刷新（10 项；依赖 `eikonal.editor.platform::%copy-frame-mirror`） |
 | `check-rd1-formula.lisp` | RD1.3 公式连打/连删：layout/refresh p50/p95（判据 refresh p95 ≤30ms） |
