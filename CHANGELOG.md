@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.5 presentation 查找试验（2026-12-09）**：命令体内临时
+  `WITH-INPUT-CONTEXT` 查块 presentation 返回 NIL（context 只在事件循环读手势时
+  有效），因此 translator 接线仍需在 `process-gestures` 读事件的作用域内做；
+  块 presentation 记录本身已由 `check-records-replay` 4/0 覆盖。
+
 - **记录路径下块建 CLIM presentation（CG1.5 第二片，2026-12-09）**：
   `PAINT-SCENE-ITEM` 在 record 路径用 `WITH-OUTPUT-AS-PRESENTATION` 包块；
   `check-records-replay` 4/0（3 条 presentation，AE=1516）。CLIM 2193/0、

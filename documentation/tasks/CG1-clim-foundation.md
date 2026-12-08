@@ -773,7 +773,10 @@ top/editor/minibuffer 的 queue 相同；CLIM 测试 2193/0、`make test` 383/0�
 `WITH-OUTPUT-AS-PRESENTATION`（object = block path，type = `T`）包住块记录的
 replay；scene 路径不变。`check-records-replay` 扩到 4/0：history 里出现 3 条
 CLIM `PRESENTATION` 记录，截图仍与 scene AE=1516。`check-chat-transcript-records`
-的 43 条记录现在也包含 presentation，供 translator 接管点击。
+的 43 条记录现在也包含 presentation，供 translator 接管点击。另试在命令体内
+用 `WITH-INPUT-CONTEXT` + `FIND-INNERMOST-APPLICABLE-PRESENTATION` 直接查块，
+返回 NIL：命令执行时 context 已 unwound，presentation 查找必须发生在事件循环
+读手势的同一动态作用域里；translator 接线仍待后续片。
 
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
