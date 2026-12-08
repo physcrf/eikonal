@@ -679,6 +679,14 @@ CG1.7 的目录/系统搬迁完成（包名仍保留 `eikonal.esclados.*`，后�
 `make index` 更新。（`make project-test` 仍有既有的 header/deps 检查失败，与本次
 搬迁无关，非日常门禁。）
 
+**结果（第十片：包名统一第一批，2026-12-08，完成）**：把 `pane`、`info-pane`、
+`buffer` 三个模块的包名从 `eikonal.esclados.*` 改成 `eikonal.clim.esa.*`
+（defpackage/in-package、frame 的 nickname、app 的 import/限定引用同步）；
+旧包名引用已清零。BUILD-OK、`make test` 383/0、`make smoke` 22/0。剩余包名
+`eikonal.esclados.{utils,command-table-manipulation,minibuffer,command-parser,
+command-processing,frame,standard-key-bindings,keyboard-macros,top-level}`
+按模块继续改。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **包名统一第一批（CG1.7，2026-12-08）**：`pane`、`info-pane`、`buffer` 的包名从
+  `eikonal.esclados.*` 改为 `eikonal.clim.esa.*`（defpackage/in-package、frame
+  nickname、app import/限定引用同步），旧包名引用清零。BUILD-OK、
+  `make test` 383/0、`make smoke` 22/0。
+
 - **top-level 迁入、`esclados/` 删除（CG1.7 第九片，2026-12-08）**：
   `esclados/top-level`（132 行）搬到 `eikonal.clim/esa/top-level/`，系统名
   `eikonal.clim.esa.top-level`；LICENSE/README 移到 `eikonal.clim/esa/`；

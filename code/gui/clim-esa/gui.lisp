@@ -70,7 +70,7 @@
 (defparameter *info-pane-text-style*
   *ui-text-style*)
 
-(defclass info-pane (eikonal.esclados.info-pane:info-pane)
+(defclass info-pane (eikonal.clim.esa.info-pane:info-pane)
   ()
   (:default-initargs
    :height (ui-bottom-bar-height)

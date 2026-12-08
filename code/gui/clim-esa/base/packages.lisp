@@ -84,7 +84,7 @@
                 #:noted-error-summary
                 #:with-noted-errors)
 
-  (:import-from #:eikonal.esclados.pane
+  (:import-from #:eikonal.clim.esa.pane
                 #:pane-mixin)
   (:import-from #:eikonal.esclados.top-level
                 #:frame-standard-output-stream
