@@ -835,6 +835,13 @@ translator。问题进一步缩到“以 presentation 为 top record 的 transla
 而不是 pointer 分发。之后又试了 `:single-box t` 和“context handler 执行 command form”两项：
 自研点击仍被挡住、translator 计数仍为 0；说明 `handle-presentation-button-press`
 找到的可能是 blank-area/presentation 之外的匹配，或第二次 finder 仍未选 translator。
+再把 `handle-presentation-button-press` 改成直接用
+`FIND-APPLICABLE-TRANSLATORS`（绕过 `THROW-HIGHLIGHTED-PRESENTATION` 的第二次
+finder）+ context handler 执行 command form：自研点击仍被挡住、translator 计数仍
+0。最可能的解释是第一次 finder 返回的是 **blank-area 兜底 presentation**（真实块
+记录没有在 pointer 坐标上命中），因此 applicable translator 不是块 translator。
+坐标/hit 这一层需要单独查；surface 点击仍保持自研路径。
+
 两项都已回退；surface 点击保持自研路径。
 
 该接线会挡住正常点击，已回退。

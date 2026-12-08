@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **presentation 命中层仍未解决（CG1.5，2026-12-09）**：直接
+  `FIND-APPLICABLE-TRANSLATORS` 仍无块 translator；第一次 finder 很可能返回
+  blank-area 兜底。接线回退，点击保持自研。
+
 - **record 阈值提到 6144（CG1.3，2026-12-09）**：rd1 在 6144 仍 scene（p95 11ms），
   8192 会切到 record（p95 36ms 失败）；小文档探针 3/0，typing/rd1 不回归。
 
