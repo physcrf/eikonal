@@ -13,9 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
-- **record 路径单遍 record+draw（CG1.3，2026-12-09）**：去掉第二遍 replay；
-  check-records-replay 5/0（AE=0），小文档 history 18 条。强制 rd1 record 时
-  p95 15–19ms，但滚动/expose 两项失败，阈值仍 6144。
+- **单遍 record+draw 负结果（CG1.3，2026-12-09）**：`:record t :draw t` 没有
+  真正画到 medium；小文档 AE=0 是旧帧残留，rd1 滚动/expose 失败。已回退到
+  record + replay 两遍路径。
 
 - **round 172 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
   49/49。

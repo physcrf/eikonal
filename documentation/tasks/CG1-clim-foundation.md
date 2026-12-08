@@ -586,12 +586,10 @@ rd1 在大文档一侧仍 scene（p95 11ms），8192 会把它切到 record（p9
 路径找到 presentation，排队一次左键后 caret 0→10，普通编辑点击不因 record tree
 失效。配合 `check-typing-latency`，小文档默认切换的交互延迟没有回归。
 
-**结果（record 路径单遍 record+draw，2026-12-09，完成）**：`DOCUMENT-SURFACE-REDRAW-SCENE`
-的 record 分支从“`:record t :draw nil` 记录 + 第二遍 replay”改成
-“`:record t :draw t` 单遍记录并绘制”。`check-records-replay` 5/0、截图 AE=0；小文档
-路径 history 仍 18 条。强制大文档（rd1）也走 record 时 p95 **15–19ms**（过 25ms），
-但滚动 240px 画面不变、expose 重画差 64728 px 两项失败，所以阈值仍保持 6144；
-单遍只用于已默认的小文档。
+**修正（2026-12-09）**：尝试过 `:record t :draw t` 单遍 record+draw，看似
+`check-records-replay` AE=0、rd1 p95 15–19ms，但实际**没有画到 medium**：小文档
+AE=0 是旧帧像素残留；rd1 的滚动 240px 画面不变、expose 重画差 64728px 正好暴露。
+已回退到 `:record t :draw nil` + replay 的两遍路径；阈值保持 6144。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
