@@ -828,7 +828,10 @@ presentation（`TEXT-RUN`）在 output history 里是**顶层绝对 bbox**
 坐标。给它加 `TEXT-RUN` translator，再加一个 `T` 的通配 translator，排队左键后
 caret 仍不变；块 translator 同路径却 4/0。因此问题不在坐标，而在
 `find-innermost-presentation-match` 对文本记录/输入 context 的选择，需要单独查。
-块级 translator 的端到端探针（4/0）仍有效。
+随后在 `POINTER-INPUT-CONTEXT-HANDLER` 里临时记录“最后找到的 presentation”：
+文本点击后该值为 **NIL**（块点击有值），说明 finder 在 `TEXT-RUN` 记录上直接
+返回 NIL，translator 根本没被查询；不是 translator/坐标问题。块级 translator 的
+端到端探针（4/0）仍有效。
 
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
