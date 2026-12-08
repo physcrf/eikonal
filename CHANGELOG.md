@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **document-node 基础 translator（CG1.5 第七片，2026-12-09）**：文本/链接/块节点
+  在 record 路径下都能被 `:select` translator 接管；块 translator 优先级更高。
+  check-block-click 4/0、run-all 42/42。
+
 - **块 presentation 对象改为 handle（CG1.5 第六片，2026-12-09）**：record 路径块
   用 `PRESENTATION-HANDLE-AT-PATH` 的 handle 作为对象，右键 describe-block 与
   左键 translator 共用同一指称；check-block-click 4/0、records-replay 4/0。

@@ -802,6 +802,15 @@ record 路径块的 presentation 对象从 block path 改成
 path。这样既有的右键 `document-node->describe-block` translator（用
 `PRESENTATION-ARGUMENT-VALUE`）也能工作，左键 translator 4/0 不受影响。
 
+**结果（第七片：document-node 基础 translator，2026-12-09，完成）**：
+在 `BLOCK` 的 `:select` translator 之外，又给基础类型
+`EIKONAL.PRESENTATION.TYPES:DOCUMENT-NODE` 加同优先级 0 的 translator
+`document-node->click-base` → `com-document-node-click`，同样用
+`CURRENT-PRESENTATION-CLICK-EVENT` 的坐标调 `DOCUMENT-SURFACE-CLICK`。
+于是 record 路径下文本/链接/块节点都能被 translator 接管；`BLOCK` 的优先级 1
+仍优先。`check-block-click-translator` 4/0、run-all 42/42、`make test` 383/0、
+`make smoke` 22/0。
+
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
 **目标**：让 presentation translator 和 `accept` 真正接管点击；删自研

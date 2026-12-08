@@ -154,12 +154,8 @@
 ;;; record 路径的块现在是 CLIM presentation；pointer-only input context 命中后
 ;;; 跑这个 translator。命令从 *PRESENTATION-CLICK-EVENT* 取同一次点击的坐标，
 ;;; 调 DOCUMENT-SURFACE-CLICK，光标/选区/对象/链接的语义与未记录路径完全一致。
-(define-internal-command (com-document-block-click
-                          :name "Click block"
-                          :command-table global-table)
-    ((object t))
-  "把块 presentation 的左键点击交给 DOCUMENT-SURFACE-CLICK。"
-  (declare (ignore object))
+(defun %document-click-from-presentation ()
+  "Reuse the original pointer coordinates of the presentation click."
   (let ((event (eikonal.clim:current-presentation-click-event)))
     (when event
       (let ((pane (eikonal.clim:event-sheet event)))
@@ -168,6 +164,22 @@
            pane (eikonal.clim:pointer-event-x event)
            (eikonal.clim:pointer-event-y event)))))))
 
+(define-internal-command (com-document-block-click
+                          :name "Click block"
+                          :command-table global-table)
+    ((object t))
+  "把块 presentation 的左键点击交给 DOCUMENT-SURFACE-CLICK。"
+  (declare (ignore object))
+  (%document-click-from-presentation))
+
+(define-internal-command (com-document-node-click
+                          :name "Click document node"
+                          :command-table global-table)
+    ((object t))
+  "把任意节点 presentation 的左键点击交给 DOCUMENT-SURFACE-CLICK。"
+  (declare (ignore object))
+  (%document-click-from-presentation))
+
 (eikonal.clim:define-presentation-to-command-translator
     document-node->click
     (eikonal.presentation.types:block com-document-block-click global-table
@@ -175,3 +187,11 @@
     (handle)
   "左键一个块：用同一次点击的坐标走文档点击逻辑。"
   `(com-document-block-click ,handle))
+
+(eikonal.clim:define-presentation-to-command-translator
+    document-node->click-base
+    (eikonal.presentation.types:document-node com-document-node-click global-table
+     :gesture :select :priority 0)
+    (handle)
+  "左键文本/链接等节点：同样走文档点击逻辑。"
+  `(com-document-node-click ,handle))
