@@ -247,6 +247,19 @@ walks block and line boxes alike."
                                                            :choice-rows)))))))
                    (when choice (return-from document-surface-card-choice-at-pixel choice))))))))
 
+(defun focus-choice-input (pane)
+  "点选择框只把键盘焦点交回迷你缓冲（提问循环正在读它），不选行。
+
+PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲）。不抢回来，点一下
+选择框焦点就落到 surface 上，后面的 ↑/↓/空格没人读。
+"
+  (ignore-errors
+    (let* ((frame (eikonal.clim:pane-frame pane))
+           (minibuffer (and frame (eikonal.clim:frame-standard-input frame)))
+           (port (and frame (eikonal.clim:port frame))))
+      (when (and port minibuffer)
+        (setf (eikonal.clim:port-keyboard-input-focus port) minibuffer)))))
+
 (defun document-surface-click (pane x y &key shift)
   "处理 PANE 上 (X, Y) 的左键点击，返回是否消费。
 
@@ -327,10 +340,12 @@ walks block and line boxes alike."
                 t)
               (progn
                 (when (document-layout-has-blocks-p layout)
-                ;; 2026-12-08：聊天里弹出的选择框不再响应鼠标。点中卡片/选项行就
-                ;; 把这一下吞掉（不改高亮、也不让点击落进下面的正文）。
+                ;; 2026-12-08：聊天里弹出的选择框不按鼠标选行。点中卡片/选项行
+                ;; 只把键盘焦点交回迷你缓冲，然后把这一下吞掉（不改高亮、也不让
+                ;; 点击落进下面的正文）。
                 (when (document-surface-card-choice-at-pixel
                        layout layout-x content-y)
+                  (focus-choice-input pane)
                   (return-from document-surface-click t))
                 (let ((position (document-surface-position-at-pixel-position
                                  document layout x content-y pane)))
@@ -342,6 +357,7 @@ walks block and line boxes alike."
                                       (eq (doc:node-kind node) :text)
                                       (integerp (getf (doc:node-attributes node)
                                                       :choice-index)))))
+                      (focus-choice-input pane)
                       (return-from document-surface-click t))
                     (unless shift
                       (setf (document-surface-mark pane) nil))

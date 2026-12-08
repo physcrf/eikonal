@@ -570,6 +570,20 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
    :display-time t
    :incremental-redisplay nil))
 
+(defmethod clim:handle-event ((pane smex-overlay-pane)
+                              (event clim:pointer-button-press-event))
+  "点浮层只做一件事：把键盘焦点交回迷你缓冲。
+
+M-x 的读键循环读的是迷你缓冲输入流；不抢回来，点完浮层后续按键就进不了选择器。
+选行仍然只认键盘（鼠标不 hover、不点选）。
+"
+  (declare (ignore event))
+  (ignore-errors
+    (let* ((frame (smex-overlay-pane-frame pane))
+           (minibuffer (clim:frame-standard-input frame)))
+      (when minibuffer
+        (setf (clim:port-keyboard-input-focus (clim:port pane)) minibuffer)))))
+
 (defun smex-overlay-parent (frame)
   "浮层的父：迷你缓冲所在的 VRACK；没有窗口时给 NIL。"
   (extended-command-overlay-parent frame))
@@ -1008,11 +1022,19 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                      ;; 键盘 50ms 没动静：什么都不做（M-x 不再响应鼠标 hover）。
                      nil
                    (cond
-                   ;; **M-x 只认键盘**：移动/点击/滚轮一律吞掉——不改选中、不响铃、
+                   ;; **M-x 只按键盘选行**：移动/点击/滚轮都不改选中、不响铃、
                    ;; 不把事件漏给下面的缓冲区。2026-12-08 起取消鼠标 hover：
                    ;; 指针事件的坐标系随来源不同（浮层/迷你缓冲/状态栏），行号与
-                   ;; 蓝色条很难长期保持一致，直接不响应最稳。
-                   ((typep raw 'clim:pointer-event) nil)
+                   ;; 蓝色条很难长期保持一致。
+                   ;;
+                   ;; 但点击要能**聚焦**：把键盘焦点交回迷你缓冲（本循环正在读它），
+                   ;; 否则点一下浮层焦点落到浮层上，后面的键就没人读了。
+                   ((typep raw 'clim:pointer-event)
+                    (when (typep raw 'clim:pointer-button-press-event)
+                      (ignore-errors
+                        (setf (clim:port-keyboard-input-focus (clim:port pane))
+                              pane)))
+                    nil)
                    ((or (and (characterp gesture) (char= gesture #\Escape))
                         (eq gesture :escape)
                         (smex-control-key-p raw '(:g)))
