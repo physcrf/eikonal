@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **split 变换被 layout 重置（CG1.6，2026-12-09）**：手动 `%PLACE-WINDOWS`
+  能给出正确 (0,0)/(361,0)，但 RELAYOUT-FRAME 后被重置为两个 (361,0)，且 group
+  顺序与窗口相反。需要让 rack layout 独占定位。
+
 - **split 布局定位 bug 记录（CG1.6，2026-12-09）**：split rack 的两个 group
   transformation 都是 `(361 0)`，surface parent 不是 rack 直接 child；
   `%PLACE-WINDOWS`/分组树定位需先修。CG1.6 滚动条结果也移回自己的 section。

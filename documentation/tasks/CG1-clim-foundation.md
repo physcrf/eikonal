@@ -1277,7 +1277,14 @@ hrack/vrack 互换）。方向确实从 :HORIZONTAL 变 :VERTICAL，但 offscree
 
 **补充（2026-12-09）**：单独打印 split rack：两个 child group 的
 `SHEET-TRANSFORMATION` 都是 `(361 0)`（不是 0/361），且两个 surface 的 parent 都不是
-rack 的直接 child；说明 `%PLACE-WINDOWS`/split 分组树存在重复/嵌套定位错误，不只是
+rack 的直接 child；说明 进一步手动调 `%PLACE-WINDOWS`：调用后两个 group 的变换变成正确的
+`(0 0)`/`(361 0)`，说明问题不是分组重复；但 split 走完 `RELAYOUT-FRAME` 后变换又被
+布局/重绘重置成两个 `(361 0)`。另外 group 顺序相对窗口是反的（主窗格 parent 在
+`SHEET-CHILDREN` 的第 2 位）。结论：`%PLACE-WINDOWS` 与 CLIM layout 在抢写
+`SHEET-TRANSFORMATION`，split/rotate 必须先让 rank 的 allocate/layout 协议独占
+定位，而不是继续手工摆。
+
+`%PLACE-WINDOWS`/split 分组树存在重复/嵌套定位错误，不只是
 rotate。窗口 split 的验收需要先修这个布局 bug。
 
 ### CG1.7 ESA 收编 + 清理
