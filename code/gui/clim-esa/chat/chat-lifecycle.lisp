@@ -90,8 +90,8 @@
   (dolist (pane (list (frame-chat-transcript-surface-pane frame)
                       (frame-chat-status frame)
                       (frame-chat-input frame)))
-    (when (and pane (boundp '*chat-question-choice-records*))
-      (remhash pane *chat-question-choice-records*)))
+    (when (and pane (boundp 'eikonal.editor.chat:*chat-question-choice-records*))
+      (remhash pane eikonal.editor.chat:*chat-question-choice-records*)))
   (forget-editor-bridge frame)
   frame)
 

@@ -136,8 +136,8 @@ dsh web 的 composer 收起后是 36px（13px 正文）；这里按**一行文�
 ALLOCATE-SPACE 里，不能去问后端。"
   (let ((frame (chat-composer-frame pane)))
     (if (and frame
-             (or (chat-task-bar-visible-p frame :peek t)
-                 (not (chat-composer-input-empty-p frame))))
+             (or (eikonal.editor.chat:chat-task-bar-visible-p frame :peek t)
+                 (not (eikonal.editor.chat:chat-composer-input-empty-p frame))))
         1
         0)))
 
@@ -149,10 +149,10 @@ ALLOCATE-SPACE 里，不能去问后端。"
   (cond
     ((chat-composer-expanded-p pane) 3)
     ((let ((frame (chat-composer-frame pane)))
-       (and frame (chat-task-bar-visible-p frame :peek t)))
+       (and frame (eikonal.editor.chat:chat-task-bar-visible-p frame :peek t)))
      0)
     ((let ((frame (chat-composer-frame pane)))
-       (and frame (not (chat-composer-input-empty-p frame))))
+       (and frame (not (eikonal.editor.chat:chat-composer-input-empty-p frame))))
      1)
     (t 0)))
 
@@ -429,14 +429,14 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
 `+CHAT-COMPOSER-INSET+` 再一像素边框）。"
   (let ((frame (eikonal.clim:pane-frame pane)))
     (if (and (typep frame 'eikonal)
-             (chat-task-bar-visible-p frame :peek t))
+             (eikonal.editor.chat:chat-task-bar-visible-p frame :peek t))
         (multiple-value-bind (outer-l outer-t outer-r outer-b
                               inner-l inner-t inner-r inner-b)
             (chat-composer-ring-device-rect pane)
           (declare (ignore outer-l outer-t outer-r outer-b))
           (when (and inner-l (< inner-l inner-r) (< inner-t inner-b))
             (setf (chat-composer-task-regions pane)
-                  (chat-task-bar-draw
+                  (eikonal.editor.chat:chat-task-bar-draw
                    pane frame
                    (chat-sheet-x-at-device-x pane inner-l)
                    (chat-sheet-y-at-device-y pane inner-t)

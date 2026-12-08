@@ -5,16 +5,16 @@
 (defun question-choice-needed-p (question)
   "这一问该不该摆选择框：**有选项才摆**。没有选项就是自由文本，直接回迷你缓冲读一行
 （与从前一样），面板上就不出那个框。"
-  (and (option-labels question) t))
+  (and (eikonal.editor.chat:option-labels question) t))
 
 (defun read-free-text-question (pane index count question)
   "一问没有选项（或人要走「自己写…」）时读一行：返回 (选中标签 自定义文本 取消了吗)。"
   (multiple-value-bind (line cancelled-p)
-      (eikonal.editor.chat:read-minibuffer-line pane (question-prompt index count question))
+      (eikonal.editor.chat:read-minibuffer-line pane (eikonal.editor.chat:question-prompt index count question))
     (if cancelled-p
         (values '() nil t)
         (multiple-value-bind (selected custom)
-            (parse-question-answer line (option-labels question)
+            (eikonal.editor.chat:parse-question-answer line (eikonal.editor.chat:option-labels question)
                                    :multi-select-p (getf question :multi-select))
           (values selected custom nil)))))
 
@@ -40,13 +40,13 @@
   (let ((choice (%make-question-choice (list* :progress (1+ index)
                                              :total (max 1 count)
                                              question)
-                                      (option-labels question))))
+                                      (eikonal.editor.chat:option-labels question))))
     (setf (pending-question-choice pending) choice)
     ;; 多选：推荐项**预先打勾**（dsh web 的 e2e 用例「preselects every recommended
     ;; option and submits them unchanged」同款）；单选不用动 —— 高亮本来就在第 0 项，
     ;; 而单选只认第 0 项上的推荐标记（RECOMMENDED-OPTION-INDICES）。
     (when (getf question :multi-select)
-      (setf (question-choice-chosen choice) (recommended-option-indices question)))
+      (setf (question-choice-chosen choice) (eikonal.editor.chat:recommended-option-indices question)))
     ;; CH1-E：提问框是模态浮层；关闭时焦点回到打开前的 KIND。
     (open-overlay frame :question :modal t)
     (flet ((show-hint ()
@@ -55,7 +55,7 @@
              ;; 字体吃掉，这一行仍能告诉他选中了什么。
              (eikonal.clim:window-clear pane)
              (format pane "[~d/~d] 当前：~a" index count
-                     (question-choice-current-label choice))
+                     (eikonal.editor.chat:question-choice-current-label choice))
              (finish-output pane)))
     (unwind-protect
          (progn
@@ -77,19 +77,19 @@
                             (eq gesture :escape))
                         (return (values '() nil t)))
                        ((member gesture '(:up :kp-up) :test #'eq)
-                        (question-choice-move choice -1)
+                        (eikonal.editor.chat:question-choice-move choice -1)
                         (show-hint)
-                        (refresh-question-choice frame))
+                        (eikonal.editor.chat:refresh-question-choice frame))
                        ((member gesture '(:down :kp-down) :test #'eq)
-                        (question-choice-move choice 1)
+                        (eikonal.editor.chat:question-choice-move choice 1)
                         (show-hint)
-                        (refresh-question-choice frame))
-                       ((and (question-choice-multi-select-p choice)
+                        (eikonal.editor.chat:refresh-question-choice frame))
+                       ((and (eikonal.editor.chat:question-choice-multi-select-p choice)
                              (or (and (characterp gesture) (char= gesture #\Space))
                                  (eq gesture :space)))
-                        (question-choice-toggle choice)
+                        (eikonal.editor.chat:question-choice-toggle choice)
                         (show-hint)
-                        (refresh-question-choice frame))
+                        (eikonal.editor.chat:refresh-question-choice frame))
                        ;; 回车：单选就交高亮那一行；多选交打勾的那些；高亮在「自己写…」上
                        ;; 就回到迷你缓冲读一行（与从前一样）。三种手势形状都要认，见
                        ;; GESTURE-CHAR-OR-KEY-NAME 的注释。
@@ -98,14 +98,14 @@
                                  (or (char= gesture #\Return) (char= gesture #\Newline)))
                             (member gesture '(:return :newline :enter :kp-enter :linefeed)
                                     :test #'eq))
-                        (if (question-choice-custom-selected-p choice)
+                        (if (eikonal.editor.chat:question-choice-custom-selected-p choice)
                             (multiple-value-bind (selected custom cancelled-p)
                                 (read-free-text-question pane index count question)
                               (return (values (or selected
-                                                  (question-choice-selected-labels choice))
+                                                  (eikonal.editor.chat:question-choice-selected-labels choice))
                                               custom
                                               cancelled-p)))
-                            (return (values (question-choice-selected-labels choice)
+                            (return (values (eikonal.editor.chat:question-choice-selected-labels choice)
                                             nil nil))))
                        ;; **C-c C-c 在这里自己认**：选择框读键是迷你缓冲那一套裸手势，
                        ;; 命令循环被这个循环占着，`eikonal.editor.chat:com-chat-interrupt` 根本轮不到执行 ——
@@ -130,7 +130,7 @@
                         (setf (question-choice-index choice)
                               (1- (digit-char-p gesture)))
                         (show-hint)
-                        (refresh-question-choice frame))))))))
+                        (eikonal.editor.chat:refresh-question-choice frame))))))))
         ;; 这一问答完（或取消）：把框收掉，面板下一次重画就只剩消息了。
         (setf (pending-question-choice pending) nil)
         (with-noted-errors () (close-overlay frame :question))))))
@@ -170,7 +170,7 @@ ASKING-SESSION 是**提问的会话**：frame 当前显示的可能是另一条�
                (unless card-appended-p
                  (when session
                    (eikonal.chat:chat-append-message
-                    session :assistant (question-card-text request) :kind :question))
+                    session :assistant (eikonal.editor.chat:question-card-text request) :kind :question))
                  (setf card-appended-p t)))))
       (unless choice-first-p
         (funcall append-card)
@@ -201,7 +201,7 @@ ASKING-SESSION 是**提问的会话**：frame 当前显示的可能是另一条�
                ;; 像一段对话；回复正文也不再重复列出提问（见 QUESTION-CARD-TEXT）。
                (when (and session ordered)
                  (eikonal.chat:chat-append-message
-                  session :user (question-answer-text request ordered)))
+                  session :user (eikonal.editor.chat:question-answer-text request ordered)))
                (list :answers (coerce ordered 'vector))))
         ;; 问完了：迷你缓冲那一行擦掉，并请面板再画一次 —— CHOICE 已经在
         ;; READ-QUESTION-CHOICE 里清掉，这一次重画才把选择框从屏幕上收走（不然最后那一问
@@ -297,7 +297,7 @@ the full hour before giving up."
 
 ABORT-P 是后端给的一个谓词：为真表示**这一问已经被中止**（回合被取消之类），别再等了。
 界面不认识「中止」是什么东西（那是后端的事），只管问一句。"
-  (let ((frame (resolve-question-frame session)))
+  (let ((frame (eikonal.editor.chat:resolve-question-frame session)))
     (unless (and frame (typep frame 'eikonal))
       (return-from answer-user-questions nil))
     (unless (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled)

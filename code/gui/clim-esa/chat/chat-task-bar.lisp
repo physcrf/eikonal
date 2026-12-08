@@ -21,7 +21,7 @@
 ;;;; 数据走 `CHAT-BACKEND-STATUS` 的 `:GOAL` / `:PLAN` / `:TODOS`（和顶栏同一份投影），
 ;;;; 每秒最多问后端一次（见 CHAT-BACKEND-STATUS-CACHED）。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defparameter +chat-task-bar-text-scale+ 0.8
   "任务条文字相对正文的缩放。dsh web 是 13px 正文配 16px 页面（0.81），照这个比例。")

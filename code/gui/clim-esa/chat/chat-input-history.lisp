@@ -115,7 +115,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
   ;; 先把后端状态问一遍（`CHAT-TASK-BAR-MODEL` 不带 `:PEEK`，最多一秒缓存一次）：
   ;; 任务条要**立刻**出现，不能等下一拍 tick，否则先按「什么都没有」收起、焦点也按
   ;; 那个判断走，下一秒才补上任务条。
-  (chat-task-bar-model frame)
+  (eikonal.editor.chat:chat-task-bar-model frame)
   (let ((changed (eikonal.editor.chat:chat-layout-transition frame :stop-typing)))
     ;; 已经收着时 SET-EXPANDED 不会再重排，可「一行 → 0 行」的差别必须自己排。
     (unless changed

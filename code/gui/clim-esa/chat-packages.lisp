@@ -215,6 +215,18 @@
                 #:gesture-command-modifier-p
                 #:insert-characters
                 #:restart-last-turn)
+  (:import-from #:eikonal.editor.base
+                #:%make-pending-question
+                #:%make-question-choice
+                #:*ui-font-size*
+                #:chat-persona
+                #:com-chat-persona
+                #:frame-user-question
+                #:pending-question-choice
+                #:question-choice-chosen
+                #:question-choice-index
+                #:question-choice-labels
+                #:question-choice-question)
   (:export
    #:present-block-label
    #:present-block
@@ -728,5 +740,63 @@
    #:chat-table-header-ink
    #:chat-table-outer-border-ink
    #:chat-user-message-fill-ink
-   #:chat-user-message-p)
+   #:chat-user-message-p
+   #:*chat-question-choice-records*
+   #:+question-choice-label-indent+
+   #:+recommended-suffixes+
+   #:chat-question-choice-nodes
+   #:document-surface-question-choice-click
+   #:option-labels
+   #:parse-question-answer
+   #:parse-recommended-label
+   #:pending-question
+   #:question-answer-text
+   #:question-card-text
+   #:question-choice
+   #:question-choice-card-nodes
+   #:question-choice-current-label
+   #:question-choice-custom-selected-p
+   #:question-choice-hint
+   #:question-choice-move
+   #:question-choice-multi-select-p
+   #:question-choice-muted-ink
+   #:question-choice-row-count
+   #:question-choice-rows
+   #:question-choice-selected-labels
+   #:question-choice-toggle
+   #:question-choice-ui-size
+   #:question-choice-ui-style
+   #:question-prompt
+   #:recommended-option-indices
+   #:refresh-question-choice
+   #:resolve-question-frame
+   #:+chat-status-cache-seconds+
+   #:+chat-task-bar-button-gap+
+   #:+chat-task-bar-button-size+
+   #:+chat-task-bar-chip-gap+
+   #:+chat-task-bar-detail-min-width+
+   #:+chat-task-bar-gap+
+   #:+chat-task-bar-glyph-size+
+   #:+chat-task-bar-icon-size+
+   #:+chat-task-bar-pad-x+
+   #:+chat-task-bar-text-scale+
+   #:chat-backend-status-cached
+   #:chat-composer-input-empty-p
+   #:chat-task-bar-actions
+   #:chat-task-bar-chips
+   #:chat-task-bar-draw
+   #:chat-task-bar-draw-action-icon
+   #:chat-task-bar-draw-glyph
+   #:chat-task-bar-fit-text
+   #:chat-task-bar-goal-label
+   #:chat-task-bar-ink
+   #:chat-task-bar-line-thickness
+   #:chat-task-bar-model
+   #:chat-task-bar-plan-label
+   #:chat-task-bar-signature-of
+   #:chat-task-bar-text-style
+   #:chat-task-bar-text-width
+   #:chat-task-bar-todo-current
+   #:chat-task-bar-todo-done-count
+   #:chat-task-bar-visible-p)
 )

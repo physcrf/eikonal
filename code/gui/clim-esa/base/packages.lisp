@@ -520,7 +520,18 @@
    #:com-chat-transcript-ignore
    #:gesture-character
    #:gesture-command-modifier-p
-   #:restart-last-turn)
+   #:restart-last-turn
+   #:%make-pending-question
+   #:%make-question-choice
+   #:*ui-font-size*
+   #:chat-persona
+   #:com-chat-persona
+   #:frame-user-question
+   #:pending-question-choice
+   #:question-choice-chosen
+   #:question-choice-index
+   #:question-choice-labels
+   #:question-choice-question)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

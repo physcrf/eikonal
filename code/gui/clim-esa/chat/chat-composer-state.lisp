@@ -78,13 +78,13 @@
 （任务出现/消失，单行输入框 ⇄ 任务条）才重排 —— 卡片高度不变，但输入区从 1 行变 0 行。
 "
   (when (typep frame 'eikonal)
-    (let* ((model (chat-task-bar-model frame))
-           (signature (chat-task-bar-signature-of model))
+    (let* ((model (eikonal.editor.chat:chat-task-bar-model frame))
+           (signature (eikonal.editor.chat:chat-task-bar-signature-of model))
            (shown (and (not (null model))
                        (not (frame-chat-composer-expanded-p frame))
                        ;; 有草稿时任务条不占位（见 CHAT-TASK-BAR-VISIBLE-P），
                        ;; 指纹里也要按「没显示」算，不然一有草稿就白排一次版。
-                       (chat-composer-input-empty-p frame)))
+                       (eikonal.editor.chat:chat-composer-input-empty-p frame)))
            (old (frame-chat-task-bar-signature frame))
            (old-shown (and old (getf old :shown))))
       (setf (frame-chat-task-bar-signature frame)

@@ -329,7 +329,7 @@ walks block and line boxes alike."
                 (when (document-layout-has-blocks-p layout)
                 (let ((choice (document-surface-card-choice-at-pixel layout layout-x content-y)))
                   (when (and choice
-                             (document-surface-question-choice-click pane choice))
+                             (%chat-call "DOCUMENT-SURFACE-QUESTION-CHOICE-CLICK" pane choice))
                     (return-from document-surface-click t)))
                 (let ((position (document-surface-position-at-pixel-position
                                  document layout x content-y pane)))
@@ -343,7 +343,7 @@ walks block and line boxes alike."
                                               (getf (doc:node-attributes node)
                                                     :choice-index)))
                                         (and (integerp choice-index)
-                                             (document-surface-question-choice-click
+                                             (%chat-call "DOCUMENT-SURFACE-QUESTION-CHOICE-CLICK"
                                               pane choice-index))))))
                       (return-from document-surface-click t))
                     (unless shift

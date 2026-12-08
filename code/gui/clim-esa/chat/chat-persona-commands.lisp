@@ -1,5 +1,5 @@
 ;;; 身份（persona）的命令入口：从 CHAT-COMMANDS 拆出（文件大小棘轮）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 身份（persona）
