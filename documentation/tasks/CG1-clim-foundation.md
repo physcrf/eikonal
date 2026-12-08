@@ -1287,6 +1287,16 @@ rack 的直接 child；说明 进一步手动调 `%PLACE-WINDOWS`：调用后两
 `%PLACE-WINDOWS`/split 分组树存在重复/嵌套定位错误，不只是
 rotate。窗口 split 的验收需要先修这个布局 bug。
 
+**结果（第十七片：manual split rack + rotate-window，2026-12-09，完成）**：
+CLIM 新增 `MANUAL-HRACK-PANE`/`MANUAL-VRACK-PANE`（`ALLOCATE-SPACE` no-op），
+初始编辑区 rack 和分窗/外层 rack 都改用它；`%PLACE-WINDOWS` 成为唯一 transform
+writer，CLIM layout 不再把两个 group 重置成同一位置。同方向分窗把新 group 放到
+最后（右侧/下方）。新增 `ROTATE-WINDOW`（递归把 partition rack 在 manual
+hrack/vrack 间翻转，保留 group 内部方向）并绑 `C-M-r`。`check-split-layout`
+（4/0：manual rack、group 0/361、surface 左右分开）、`check-rotate-window`
+（6/0：horizontal→vertical→horizontal，bbox 跟着变）。make test 383/0、
+make smoke 22/0、run-all 47/47。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

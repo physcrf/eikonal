@@ -42,21 +42,54 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
             (clone-document-session-view old-session))
       (eikonal.clim:sheet-adopt-child group surface)
       (if (eq (rack-direction rack) direction)
-          ;; 同方向：新分组直接成为现有 rack 的兄弟
-          (eikonal.clim:sheet-adopt-child rack group)
+          ;; 同方向：新分组成为现有 rack 的**最后一个**兄弟（用户预期新窗格在右侧/下方）。
+          (let ((before (copy-list (eikonal.clim:sheet-children rack))))
+            (eikonal.clim:sheet-adopt-child rack group)
+            (eikonal.clim:reorder-sheets rack (append before (list group))))
           ;; 换方向：新的外层 rack 把整个现有 rack 装进去（必须 REPLACE-CHILD，
           ;; 见 SPLIT-WINDOW-IN-FRAME 的注释）。
           (let ((outer (eikonal.clim:make-pane
-                        (if vertical 'vrack-pane 'hrack-pane)))
+                        (if vertical 'eikonal.clim:manual-vrack-pane
+                            'eikonal.clim:manual-hrack-pane)))
                 (parent (eikonal.clim:sheet-parent rack)))
             (replace-child parent rack outer)
             (eikonal.clim:sheet-adopt-child outer rack)
             (eikonal.clim:sheet-adopt-child outer group)
+            (eikonal.clim:reorder-sheets outer (list rack group))
             (setf (frame-split-rack frame) outer)))
       (push surface (frame-main-surface-extra-panes frame))
       (relayout-frame frame)
       (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
       surface)))
+
+(defun rotate-partition-rack (rack)
+  "Flip every partition level between manual-hrack and manual-vrack.
+
+Group racks (children are surfaces/gutters, not all racks) are left alone, so
+each window's internal group keeps its orientation."
+  (if (not (rack-of-groups-p rack))
+      rack
+      (let ((new (eikonal.clim:make-pane
+                  (if (typep rack 'eikonal.clim:hrack-pane)
+                      'eikonal.clim:manual-vrack-pane
+                      'eikonal.clim:manual-hrack-pane))))
+        (dolist (child (copy-list (eikonal.clim:sheet-children rack)))
+          (eikonal.clim:sheet-disown-child rack child)
+          (eikonal.clim:sheet-adopt-child new (rotate-partition-rack child)))
+        new)))
+
+(defun rotate-window-in-frame (&optional (frame eikonal.clim:*application-frame*))
+  "Rotate the split layout: side-by-side becomes stacked and vice versa."
+  (let* ((old (frame-split-rack frame))
+         (parent (and old (eikonal.clim:sheet-parent old))))
+    (when (and old parent (rack-of-groups-p old)
+               (> (length (eikonal.clim:sheet-children old)) 1))
+      (let ((new (rotate-partition-rack old)))
+        (replace-child parent old new)
+        (setf (frame-split-rack frame) new)
+        (relayout-frame frame)
+        (eikonal.clim:redisplay-frame-panes frame :force-p t)
+        t))))
 
 (defun split-window-in-frame (&optional (frame eikonal.clim:*application-frame*)
                        (direction :horizontal)

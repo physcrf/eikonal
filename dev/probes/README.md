@@ -61,6 +61,8 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-small-doc-record-path.lisp` | CG1.3：≤6144 字文档默认 record path（history 33 vs 大文档 1；3 项） |
 | `check-small-doc-click.lisp` | CG1.3：小文档默认 record path 下 point 点击仍工作（presentation 找到、caret 0→10；4 项） |
 | `check-document-scrollbar-gadget.lisp` | CG1.6：document surface 的滚动条是 6px thin gadget（启用/宽度/max/value 跟随滚动；5 项） |
+| `check-split-layout.lisp` | CG1.6：manual-hrack 分窗，group 变换 0/361、surface 左右分开（4 项） |
+| `check-rotate-window.lisp` | CG1.6：分窗方向 horizontal↔vertical 旋转，窗格 bbox 跟着改（6 项） |
 | `check-debugger-choice.lisp` | CG1.2：debugger restart 选择改 `choose-one`（标签/映射、默认索引 0；4 项） |
 | `check-question-ask.lisp` | CG1.2：自由文本提问改 CLIM `ASK`（空答案返回 NIL NIL NIL；2 项） |
 | `check-question-choice.lisp` | CG1.2：选择题改用 `choose-one`/`choose-many`（单选默认、多选推荐预选；3 项） |

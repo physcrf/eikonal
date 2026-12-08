@@ -333,7 +333,7 @@
       ;; 编辑面不显示行号（2026-12-01）：line-numbers-p 默认 NIL，gutter 宽度随之为 0。
       ;; 绘制/宽度代码仍在（DOCUMENT-SURFACE-GUTTER-WIDTH），要恢复就显式置 T。
       (setf (eikonal.clim.esa.frame:windows eikonal.clim:*application-frame*) (list pane))
-      (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))
+      (let ((rack (eikonal.clim:make-pane 'eikonal.clim:manual-hrack-pane :width *editor-pane-width*))
             (group (eikonal.clim:make-pane 'hrack-pane)))
         ;; 不套 scroller：document surface 自己按滚动偏移画（聊天 surface 也是这么摆的），
         ;; 套一层 scroller 反而让 CLIM 用 viewport 的首选宽 400 去压 surface。

@@ -11,6 +11,11 @@
   "把当前窗格一分为二（:horizontal 并排，:vertical 上下）。"
   (split-window-in-frame eikonal.clim:*application-frame* direction))
 
+(eikonal.editor.base:define-internal-command (com-rotate-window :name "Rotate window layout"
+                                               :command-table eikonal) ()
+  "把分窗方向从左右改成上下，或从上下改成左右。"
+  (rotate-window-in-frame eikonal.clim:*application-frame*))
+
 (eikonal.editor.base:define-internal-command (com-delete-window :name "Delete window" :command-table eikonal) ()
   "关掉当前窗格（只剩一块时不动）。"
   (delete-window-in-frame eikonal.clim:*application-frame*))
@@ -48,6 +53,7 @@
 (bind-key 'global-table '(#\3 :control :meta) 'split-window :direction :horizontal)
 (bind-key 'global-table '(#\0 :control :meta) 'delete-window)
 (bind-key 'global-table '(#\1 :control :meta) 'delete-other-windows)
+(bind-key 'global-table '(#\r :control :meta) 'com-rotate-window)
 
 ;;; C-x e：开/关右侧编辑区。**开窗默认是关**（只留聊天面板，见 FRAME 的 EDITOR-VISIBLE-P
 ;;; 与 SET-EDITOR-VISIBLE）。C-x 一族是文件那几条（C-x C-f / C-x C-s / C-x C-w /
