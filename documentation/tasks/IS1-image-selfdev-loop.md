@@ -512,12 +512,17 @@ grep 无遗漏；现有 image 探针全绿。
 **阻塞（不是本次改动引入，但挡住真实窗口回合）**
 
 - `lisp-source replace-form` 的 frame 交接超时：`editor-edit-in-frame` →
-  `editor-call-on-frame` 把 `com-editor-apply-edit` 排进 frame 命令循环后，
-  5 秒内拿不到完成；旧的 `dev/probes/tr1-source-loop.lisp` 在同一处失败
-  （3 项后 `编辑器在 5 秒内没有完成这次读取`）。纯读 query 能过，纯 edit 交接
-  过不去。下一步在 frame 线程上查 `com-editor-bridge-read` /
-  `com-editor-apply-edit` 为什么没被处理（命令表/命令符号身份是首要嫌疑，
-  与 2026-12-08 的 chat 表身份修复同类）。
+  `editor-call-on-frame` 用 `execute-frame-command` 把 `com-editor-bridge-read`
+  排进 CLIM 事件队列后，5 秒内拿不到完成；旧的
+  `dev/probes/tr1-source-loop.lisp` 在同一处失败（3 项后
+  `编辑器在 5 秒内没有完成这次读取`）。**定位结果**：这不是 IS1 改出来的——
+  offscreen SDL2 的 frame 空闲时不再处理排队的 `EXECUTE-COMMAND-EVENT`；本 image
+  里 `eikonal.sdl2::*wakeup-event*` 是 NIL（没有注册 wakeup 事件），所以
+  `execute-frame-command` 之后没有东西唤醒 `SDL_WAIT-EVENT`。真实窗口里用户的
+  鼠标/键盘事件会顺手唤醒它，agent 驱动的 edit 只是“等到下一次输入”；探针里
+  没有输入，于是永远等不到。要给 agent 驱动补 wakeup（需要在 eikonal.clim/SDL
+  端口侧或 execute-frame-command 后显式 push 一个已注册的 user event），那是
+  独立的跨仓任务，不在 IS1 的 image 记账范围内。
 - 因此 §4 的真实窗口回合尚未跑；本探针只覆盖“编辑”之外整条链。
 
 **IS1 剩余**：修 frame edit 交接 → 在真实窗口跑
