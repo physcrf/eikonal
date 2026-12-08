@@ -85,7 +85,7 @@
    :name "eikonal rd1 scene probe"))
 
 (defun on-frame (thunk)
-  (eikonal.editor.base::editor-call-on-frame
+  (eikonal.editor.platform:editor-call-on-frame
    *frame*
    (lambda ()
      (handler-bind ((error (lambda (condition)
@@ -108,7 +108,7 @@
                           segments))))
 
 (defun refresh-and-copy (surface)
-  (eikonal.editor.base::document-surface-refresh surface)
+  (eikonal.editor.surface:document-surface-refresh surface)
   (sleep 0.1)
   (snapshot surface))
 
@@ -176,7 +176,7 @@
                 (= (getf a :segments) (getf d :segments))))
        ;; 随机点击命中稳定（scene 不参与命中，防的是 layout/坐标被重画改坏）。
        (let* ((surface (pane))
-              (layout (eikonal.editor.base::document-surface-layout surface))
+              (layout (eikonal.editor.surface:document-surface-layout surface))
               (w (round (eikonal.clim:bounding-rectangle-width surface)))
               (h (round (eikonal.clim:bounding-rectangle-height surface)))
               (seed 20261130)
@@ -187,11 +187,11 @@
                   (y (mod (floor seed 7) (max 1 h)))
                   (position
                     (multiple-value-list
-                     (eikonal.editor.base::document-surface-position-at-pixel
+                     (eikonal.editor.surface:document-surface-position-at-pixel
                       surface layout x y)))
                   (again
                     (multiple-value-list
-                     (eikonal.editor.base::document-surface-position-at-pixel
+                     (eikonal.editor.surface:document-surface-position-at-pixel
                       surface layout x y))))
              (unless (equal position again)
                (incf mismatch))))
@@ -202,10 +202,10 @@
                 (lambda ()
                   (let ((surface (pane))
                         (samples '()))
-                    (let ((eikonal.editor.base::*document-surface-refresh-instrumentation* t))
+                    (let ((eikonal.editor.surface:*document-surface-refresh-instrumentation* t))
                       (dotimes (i 5)
-                        (eikonal.editor.base::document-surface-refresh surface)
-                        (push eikonal.editor.base::*document-surface-last-refresh-ms*
+                        (eikonal.editor.surface:document-surface-refresh surface)
+                        (push eikonal.editor.surface:*document-surface-last-refresh-ms*
                               samples)))
                     samples)))))
          (let ((p50 (percentile samples 0.5))

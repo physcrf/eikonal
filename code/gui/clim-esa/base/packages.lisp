@@ -610,7 +610,11 @@
    #:search-test-for
    #:source-pager-load-page
    #:source-pager-state
-   #:source-pager-total-characters)
+   #:source-pager-total-characters
+   #:block-fold-unfold-position
+   #:isearch-document-surface
+   #:refresh-editor-info-pane
+   #:word-boundary-offset)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

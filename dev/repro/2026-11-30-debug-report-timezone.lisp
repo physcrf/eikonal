@@ -16,7 +16,7 @@
             (floor offset 60) (mod offset 60))))
 
 (eikonal.repro:with-editor-scenario (:name "debug-report-timezone")
-  (let* ((report (eikonal.editor.base::debug-report))
+  (let* ((report (eikonal.editor.platform:debug-report))
          (time (getf report :time))
          (expected (expected-offset)))
     (eikonal.repro:check 'timezone-suffix

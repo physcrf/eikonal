@@ -237,6 +237,8 @@
                 #:com-motion-word-extend
                 #:com-motion-word-forward)
   (:export
+   #:chats-mode
+
    #:present-block-label
    #:present-block
    #:chat-input-swap-session-draft

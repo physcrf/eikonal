@@ -180,15 +180,15 @@
 ;;; --- trust modes
 (sb-posix:unsetenv "EIKONAL_AGENT_TRUST")
 (check "U4 default trust is trusted"
-       (eq (eikonal.editor.base::platform-agent-trust) :trusted))
+       (eq (eikonal.editor.platform:platform-agent-trust) :trusted))
 (check "U4 trusted is not guarded"
-       (not (eikonal.editor.base::platform-agent-guarded-p)))
+       (not (eikonal.editor.platform:platform-agent-guarded-p)))
 (check "U4 trusted auto-allows lisp-eval"
        (hcall "AUTO-ALLOWED-LIVE-EVAL-TOOL-P" "lisp-eval"))
 
 (setf (uiop:getenv "EIKONAL_AGENT_TRUST") "guarded")
 (check "U4 guarded trust"
-       (eikonal.editor.base::platform-agent-guarded-p))
+       (eikonal.editor.platform:platform-agent-guarded-p))
 (check "U4 guarded hides auto-allow for lisp-eval"
        (not (hcall "AUTO-ALLOWED-LIVE-EVAL-TOOL-P" "lisp-eval")))
 (check "U4 guarded hides auto-allow for load-file"
@@ -197,15 +197,15 @@
 (setf (uiop:getenv "EIKONAL_AGENT_TRUST") "typo")
 (check "U4 unknown trust value errors"
        (handler-case
-           (progn (eikonal.editor.base::platform-agent-trust) nil)
+           (progn (eikonal.editor.platform:platform-agent-trust) nil)
          (error () t)))
 
 (setf (uiop:getenv "EIKONAL_AGENT_TRUST") "guarded")
-(let* ((before (eikonal.editor.base::platform-image-state))
-       (row (eikonal.editor.base::%platform-lisp-eval "(+ 40 2)" nil
+(let* ((before (eikonal.editor.platform:platform-image-state))
+       (row (eikonal.editor.platform:%platform-lisp-eval "(+ 40 2)" nil
                                                       :approval :none
                                                       :timeout 30))
-       (after (eikonal.editor.base::platform-image-state)))
+       (after (eikonal.editor.platform:platform-image-state)))
   (check "U4 guarded eval is marked"
          (eq (getf row :guarded) t)
          (format nil "~s" (getf row :guarded)))
@@ -226,7 +226,7 @@
 
 (check "U4 guarded batch is refused"
        (handler-case
-           (progn (eikonal.editor.base::platform-lisp-eval-batch
+           (progn (eikonal.editor.platform:platform-lisp-eval-batch
                    (vector "(+ 1 2)") :approval :none)
                   nil)
          (error (condition)

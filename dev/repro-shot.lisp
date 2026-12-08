@@ -114,8 +114,8 @@ base context 与主题前景/背景；聊天场景仍用 chat 段落样式（V0�
   (let ((pattern nil)
         (layout nil)
         (paragraph-style (if document-p
-                             #'eikonal.editor.base::document-surface-default-paragraph-style
-                             #'eikonal.editor.base::chat-paragraph-style)))
+                             #'eikonal.editor.surface:document-surface-default-paragraph-style
+                             #'eikonal.editor.chat:chat-paragraph-style)))
     (setf pattern
           (eikonal.clim.extensions:with-output-to-drawing-stream
               (stream :raster :pattern :width *width* :height *height*)
@@ -132,23 +132,23 @@ base context 与主题前景/背景；聊天场景仍用 chat 段落样式（V0�
               (setf (eikonal.clim:medium-background stream) background
                     (eikonal.clim:medium-foreground stream) foreground)
               (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
-                     (eikonal.editor.base::*document-surface-style-stream* stream)
+                     (eikonal.editor.surface:*document-surface-style-stream* stream)
                      (eikonal.editor.base::*font-size*
                        (let ((size (eikonal.clim:text-style-size
                                     (eikonal.clim:medium-text-style stream))))
                          (if (numberp size) size eikonal.editor.base::+base-font-size+)))
-                     (eikonal.editor.base::*document-surface-style-base-context*
+                     (eikonal.editor.surface:*document-surface-style-base-context*
                        (when document-p
                          (eikonal.typesetting.clim::make-render-context
                           :text-style (if *family*
                                     (eikonal.clim:make-text-style
                                      *family* :roman eikonal.editor.base::*font-size*)
-                                    (eikonal.editor.base::document-surface-base-text-style stream))
+                                    (eikonal.editor.surface:document-surface-base-text-style stream))
                           :ink foreground)))
                      (draw-y 12)
                      (content-width (- *width* 24))
                      (measure (and (eq *family* :prose)
-                                   (eikonal.editor.base::document-surface-measure-px)))
+                                   (eikonal.editor.surface:document-surface-measure-px)))
                      (layout-width (if (and measure (< measure content-width))
                                        measure
                                        content-width))
@@ -162,7 +162,7 @@ base context 与主题前景/背景；聊天场景仍用 chat 段落样式（V0�
                                   (eikonal.editor.base::ui-line-leading))))
                         (eikonal.typesetting:typeset-document
                          document metrics :width layout-width
-                         :style-context #'eikonal.editor.base::document-surface-style-context
+                         :style-context #'eikonal.editor.surface:document-surface-style-context
                          :paragraph-style paragraph-style)))
               ;; 版心场景只画排版层（块框自带代码卡/表格框）；聊天层按整窗宽排版，
               ;; 跟着平移会画出界，所以只在非版心场景跑。
@@ -170,17 +170,17 @@ base context 与主题前景/背景；聊天场景仍用 chat 段落样式（V0�
                   (eikonal.editor.base:paint-typeset-layout
                    layout stream :x draw-x :y draw-y)
                   (eikonal.clim:with-translation (stream (- draw-x 12) 0)
-                    (eikonal.editor.base::chat-presentation-draw-user-bubbles
+                    (eikonal.editor.chat:chat-presentation-draw-user-bubbles
                      stream document layout draw-y 0 *height*)
-                    (eikonal.editor.base::chat-presentation-draw-code-cards
+                    (eikonal.editor.chat:chat-presentation-draw-code-cards
                      stream document layout draw-y 0 *height*)
-                    (eikonal.editor.base::chat-presentation-draw-table-frames
+                    (eikonal.editor.chat:chat-presentation-draw-table-frames
                      stream document layout draw-y 0 *height*)
                     (eikonal.editor.base:paint-typeset-layout
                      layout stream :x 12 :y draw-y)
-                    (eikonal.editor.base::chat-presentation-draw-times
+                    (eikonal.editor.chat:chat-presentation-draw-times
                      stream document layout draw-y 0 *height*)
-                    (eikonal.editor.base::chat-presentation-draw-actions
+                    (eikonal.editor.chat:chat-presentation-draw-actions
                      stream document layout draw-y 0 *height*)))
                 (when caret-mode
                   (draw-caret-marker stream document layout draw-y caret-mode))))))
@@ -416,10 +416,10 @@ projection exactly like isearch does."
                                            (themes '(:eikonal-light)))
   "用真实的 QUESTION-CHOICE-ROWS 出一个选择框场景（GM1.2）。"
   (let* ((choice (eikonal.editor.base::%make-question-choice question labels)))
-    (setf (eikonal.editor.base::question-choice-index choice) index
-          (eikonal.editor.base::question-choice-chosen choice) chosen)
-    (let* ((rows (eikonal.editor.base::question-choice-rows choice))
-           (block (eikonal.editor.base::question-choice-card-nodes rows))
+    (setf (eikonal.editor.chat:question-choice-index choice) index
+          (eikonal.editor.chat:question-choice-chosen choice) chosen)
+    (let* ((rows (eikonal.editor.chat:question-choice-rows choice))
+           (block (eikonal.editor.chat:question-choice-card-nodes rows))
            (document (eikonal.document:make-simple-document :nodes (list block))))
       (values document nil themes nil :document))))
 

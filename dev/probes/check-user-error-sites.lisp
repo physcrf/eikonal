@@ -65,20 +65,20 @@
 (check "chat store failure records :chat/save" (inbox-has-p :chat/save))
 
 ;; 3. image: real decode failure (bad relative path, ready state).
-(let ((eikonal.editor.base::+chat-whale-apng-relative-path+
+(let ((eikonal.editor.chat:+chat-whale-apng-relative-path+
         "does-not-exist-t4-drill.png")
-      (eikonal.editor.base::*chat-whale-apng-state* :ready)
-      (eikonal.editor.base::*chat-whale-image-error-reported-p* nil))
+      (eikonal.editor.chat:*chat-whale-apng-state* :ready)
+      (eikonal.editor.chat:*chat-whale-image-error-reported-p* nil))
   (ignore-errors
-   (eikonal.editor.base::chat-whale-animation eikonal.clim:+black+)))
+   (eikonal.editor.chat:chat-whale-animation eikonal.clim:+black+)))
 (check "image decode failure records :image/load" (inbox-has-p :image/load))
 
 ;; 4. eval: a real failed eval result goes through PRESENT-EVAL-RESULT.
 (let ((condition (handler-case (error "T4 eval drill") (error (c) c))))
   (ignore-errors
-   (eikonal.editor.base::present-eval-result
+   (eikonal.editor.platform:present-eval-result
     '(error "T4 eval drill")
-    (eikonal.editor.base::%eval-failure condition :source :command))))
+    (eikonal.editor.platform:%eval-failure condition :source :command))))
 (check "failed eval records :eval" (inbox-has-p :eval))
 
 ;; package: seeded contract path; still checks the first line/action/category.

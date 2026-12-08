@@ -70,19 +70,19 @@
 (let* ((eikonal.clim:*application-frame* *frame*)
        (session (eikonal.chat:make-chat-session))
        (input (eikonal.editor.base::frame-chat-input-buffer *frame*)))
-  (eikonal.editor.base::show-chat-session *frame* session)
+  (eikonal.editor.chat:show-chat-session *frame* session)
   (loop for i below *messages*
         do (eikonal.chat:chat-append-message
             session :assistant
             (format nil "第~d条：这是一段用来压对话区的正文，中文大约一百个字，带标点、数字 12345 和 English words。" i)
             :kind :text))
-  (eikonal.editor.base::refresh-chat-transcript *frame*)
+  (eikonal.editor.chat:refresh-chat-transcript *frame*)
   (sleep 0.8)
-  (eikonal.editor.base::chat-input-focus *frame*)
+  (eikonal.editor.chat:chat-input-focus *frame*)
   (sleep 0.5)
   ;; 热身：首帧、字体、版面都要建一次
   (dotimes (i 5) (declare (ignore i)) (push-key #\x) (sleep 0.15))
-  (eikonal.editor.base::chat-input-clear input)
+  (eikonal.editor.chat:chat-input-clear input)
   (sleep 0.4)
 
   (let* ((times (pace-keys input *keys*))

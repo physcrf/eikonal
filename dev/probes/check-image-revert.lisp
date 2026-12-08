@@ -68,12 +68,12 @@
 
 ;;; A round: record the old text, write the new text, load it, leave the turn.
 (defun run-turn (path old-text new-text &key (load t))
-  (eikonal.editor.base::begin-source-checkpoint-turn)
-  (eikonal.editor.base::record-source-checkpoint path)
+  (eikonal.editor.platform:begin-source-checkpoint-turn)
+  (eikonal.editor.platform:record-source-checkpoint path)
   (write-file-text path new-text)
-  (eikonal.editor.base::end-source-checkpoint-turn)
+  (eikonal.editor.platform:end-source-checkpoint-turn)
   (when load
-    (eikonal.editor.base::%load-file-into-image path :require-repo t))
+    (eikonal.editor.platform:%load-file-into-image path :require-repo t))
   (format t "~&probe: 写完并装载 ~a~%" path))
 
 (unwind-protect
@@ -86,7 +86,7 @@
               (new-text (format nil "(defun u2-not-loaded () :new)~%")))
          (write-file-text path old-text)
          (run-turn path old-text new-text :load nil)
-         (let ((result (eikonal.editor.base::%revert-last-turn)))
+         (let ((result (eikonal.editor.platform:%revert-last-turn)))
            (check "U2 未装载文件 restored 1" (eql 1 (getf result :restored)))
            (check "U2 未装载文件 :no-image-change"
                   (eq (getf result :image) :no-image-change)
@@ -101,11 +101,11 @@
               (old-text (format nil "(defun u2-loaded-probe () :old)~%"))
               (new-text (format nil "(defun u2-loaded-probe () :new)~%")))
          (write-file-text path old-text)
-         (eikonal.editor.base::%load-file-into-image path :require-repo t)
+         (eikonal.editor.platform:%load-file-into-image path :require-repo t)
          (check "U2 装载后行为是旧的" (eq :old (funcall (probe-fn "u2-loaded-probe"))))
          (run-turn path old-text new-text)
          (check "U2 改后行为是新的" (eq :new (funcall (probe-fn "u2-loaded-probe"))))
-         (let ((result (eikonal.editor.base::%revert-last-turn)))
+         (let ((result (eikonal.editor.platform:%revert-last-turn)))
            (check "U2 默认回滚 restored 1" (eql 1 (getf result :restored)))
            (check "U2 默认回滚 :reload-required"
                   (eq (getf result :image) :reload-required)
@@ -124,11 +124,11 @@
               (old-text (format nil "(defun u2-reload-probe () :old)~%"))
               (new-text (format nil "(defun u2-reload-probe () :new)~%")))
          (write-file-text path old-text)
-         (eikonal.editor.base::%load-file-into-image path :require-repo t)
+         (eikonal.editor.platform:%load-file-into-image path :require-repo t)
          (run-turn path old-text new-text)
          (check "U2 reload 前行为是新的"
                 (eq :new (funcall (probe-fn "u2-reload-probe"))))
-         (let ((result (eikonal.editor.base::%revert-last-turn :reload t)))
+         (let ((result (eikonal.editor.platform:%revert-last-turn :reload t)))
            (check "U2 reload :reloaded"
                   (eq (getf result :image) :reloaded)
                   (format nil "~s" (getf result :image)))
@@ -147,10 +147,10 @@
          (write-file-text path old-text)
          ;; Simulate "this file is part of the live image" without evaluating a
          ;; class (the real path would be an ASDF system load; U5 tracks those).
-         (eikonal.editor.base::platform-note-image-load
+         (eikonal.editor.platform:platform-note-image-load
           :file (namestring (uiop:probe-file* path)))
          (run-turn path old-text (format nil "(defun u2-structural () :new)~%") :load nil)
-         (let ((result (eikonal.editor.base::%revert-last-turn :reload t)))
+         (let ((result (eikonal.editor.platform:%revert-last-turn :reload t)))
            (check "U2 结构改动 :restart-required"
                   (eq (getf result :image) :restart-required)
                   (format nil "~s" (getf result :image)))

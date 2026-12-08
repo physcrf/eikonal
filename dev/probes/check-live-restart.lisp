@@ -49,7 +49,7 @@
   (funcall predicate))
 
 (defun on-frame (thunk)
-  (eikonal.editor.base::editor-call-on-frame
+  (eikonal.editor.platform:editor-call-on-frame
    *frame* thunk :seconds 20))
 
 (unwind-protect

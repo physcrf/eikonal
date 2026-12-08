@@ -28,23 +28,23 @@
          (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") "0"
                (uiop:getenv "EIKONAL_AGENT_SOURCE_WRITE") "")
          (check "runtime=0 时 eval 写关"
-                (not (eikonal.editor.base::platform-lisp-write-enabled-p)))
+                (not (eikonal.editor.platform:platform-lisp-write-enabled-p)))
          (check "runtime=0 时 source 写关"
-                (not (eikonal.editor.base::platform-source-write-enabled-p)))
+                (not (eikonal.editor.platform:platform-source-write-enabled-p)))
          ;; runtime 开、source 未设：source 跟随开。
          (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") "1"
                (uiop:getenv "EIKONAL_AGENT_SOURCE_WRITE") "")
          (check "runtime=1、source 未设时 source 跟随开"
-                (eikonal.editor.base::platform-source-write-enabled-p))
+                (eikonal.editor.platform:platform-source-write-enabled-p))
          ;; source 显式 0：即使 runtime 开也关。
          (setf (uiop:getenv "EIKONAL_AGENT_SOURCE_WRITE") "0")
          (check "source=0 可单独关"
-                (not (eikonal.editor.base::platform-source-write-enabled-p)))
+                (not (eikonal.editor.platform:platform-source-write-enabled-p)))
          ;; source 显式 1、runtime 关：source 仍开（分开授权）。
          (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") "0"
                (uiop:getenv "EIKONAL_AGENT_SOURCE_WRITE") "1")
          (check "source=1 可在 runtime 关时单独开"
-                (eikonal.editor.base::platform-source-write-enabled-p)))
+                (eikonal.editor.platform:platform-source-write-enabled-p)))
     (if runtime
         (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") runtime)
         (setf (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") ""))

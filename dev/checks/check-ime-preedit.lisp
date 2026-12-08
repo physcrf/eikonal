@@ -16,7 +16,7 @@
                                          :filled t :ink eikonal.clim:+blue+)
            (eikonal.clim:draw-rectangle* stream 140 0 145 60
                                          :filled t :ink eikonal.clim:+green+)
-           (eikonal.editor.base::%document-surface-draw-composition
+           (eikonal.editor.surface:%document-surface-draw-composition
             stream 10 40 10 3 "WW" 1)))
        (array (climi::pattern-array pattern))
        (blue (aref array 30 80))

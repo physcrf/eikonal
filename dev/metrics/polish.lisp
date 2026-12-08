@@ -15,7 +15,7 @@
 
 (defun report-size (outcome)
   (let ((eikonal.editor.base:*command-outcome* outcome))
-    (length (princ-to-string (eikonal.editor.base::debug-report)))))
+    (length (princ-to-string (eikonal.editor.platform:debug-report)))))
 
 (defun huge-outcome ()
   (make-instance 'eikonal.editor.base:command-outcome
@@ -24,14 +24,14 @@
                  :condition (make-condition 'simple-error :format-control "probe")
                  :recoveries '((:name :retry :label "Retry"))))
 
-(let* ((methods-all (let ((eikonal.editor.base::*debug-report-max-value-chars*
+(let* ((methods-all (let ((eikonal.editor.platform:*debug-report-max-value-chars*
                             most-positive-fixnum))
-                      (eikonal.editor.base::platform-lisp-methods
+                      (eikonal.editor.platform:platform-lisp-methods
                        "print-object" :limit 1000)))
-       (methods-default (eikonal.editor.base::platform-lisp-methods
+       (methods-default (eikonal.editor.platform:platform-lisp-methods
                           "print-object" :limit 50))
        (outcome (huge-outcome))
-       (report-before (let ((eikonal.editor.base::*debug-report-max-value-chars*
+       (report-before (let ((eikonal.editor.platform:*debug-report-max-value-chars*
                               most-positive-fixnum))
                         (report-size outcome)))
        (report-after (report-size outcome))

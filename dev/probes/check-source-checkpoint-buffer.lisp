@@ -56,18 +56,18 @@
          (let* ((surface (eikonal.editor.api:frame-main-surface-pane *frame*))
                 (session (and surface (eikonal.editor.api:document-surface-session surface))))
            (check "文件已打开" (not (null session)))
-           (eikonal.editor.base::begin-source-checkpoint-turn)
-           (eikonal.editor.base::record-source-checkpoint path)
+           (eikonal.editor.platform:begin-source-checkpoint-turn)
+           (eikonal.editor.platform:record-source-checkpoint path)
            (let ((eikonal.clim:*application-frame* *frame*))
              (eikonal.editor.api:session-edit
               session :insert-text
               :nodes (list (eikonal.document:make-text-run "X"))))
-           (eikonal.editor.base::end-source-checkpoint-turn)
+           (eikonal.editor.platform:end-source-checkpoint-turn)
            (check "缓冲区已改"
                   (not (equal (read-text path)
                               (eikonal.document:document-plain-text
                                (eikonal.editor.api:session-document session)))))
-           (let* ((result (eikonal.editor.base::%revert-last-turn :frame *frame*))
+           (let* ((result (eikonal.editor.platform:%revert-last-turn :frame *frame*))
                   (count (getf result :restored))
                   (refreshed (getf result :refreshed)))
              (check "回滚了一个文件" (= 1 count))

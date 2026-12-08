@@ -49,16 +49,16 @@
       (progn (format t "~&@@@ ~a-FAILED~%" tag) (uiop:quit 1))))
 
 (defun probe-identity ()
-  (eikonal.editor.base::image-identity))
+  (eikonal.editor.platform:image-identity))
 
 (defun probe-generation ()
-  (eikonal.editor.base::platform-image-generation))
+  (eikonal.editor.platform:platform-image-generation))
 
 (defun probe-status ()
-  (eikonal.editor.base::image-status))
+  (eikonal.editor.platform:image-status))
 
 (defun probe-eval (form)
-  (eikonal.editor.base::eval-string form :caller :agent :source :tool
+  (eikonal.editor.platform:eval-string form :caller :agent :source :tool
                                           :package :cl-user :timeout 10))
 
 (defun image-of (result)
@@ -125,7 +125,7 @@
 (check "U1 definition is live" (eql 42 (image-drift-probe-f 21)))
 
 ;;; --- U1: LISP-COMPILE is a mutation too (it used to stay generation 0) -----
-(let ((row (eikonal.editor.base::platform-lisp-compile
+(let ((row (eikonal.editor.platform:platform-lisp-compile
             "(defun image-drift-probe-g () :compiled)")))
   (check "U1 lisp-compile returns an image"
          (eq (getf (getf row :image) :boot-mode) :source)
@@ -137,7 +137,7 @@
          (eq (getf (probe-identity) :drift) :evals)))
 
 ;;; --- U1: checkpoint is explicitly a load recipe ---------------------------
-(let ((checkpoint (eikonal.editor.base::platform-image-checkpoint)))
+(let ((checkpoint (eikonal.editor.platform:platform-image-checkpoint)))
   (check "U1 checkpoint kind :load-recipe"
          (eq (getf checkpoint :kind) :load-recipe))
   (check "U1 checkpoint restores nothing in-image"
@@ -149,12 +149,12 @@
          (stringp (getf (getf checkpoint :image) :image-id))))
 
 ;;; --- U1: a timeout leaves a sticky suspect --------------------------------
-(let ((result (eikonal.editor.base::eval-form '(loop) :timeout 1 :thread :worker
+(let ((result (eikonal.editor.platform:eval-form '(loop) :timeout 1 :thread :worker
                                                         :caller :agent)))
   (check "U1 timeout is a failed result"
          (eq (eikonal.editor.base::eval-result-status result) :failed))
   (check "U1 timeout code EVAL_TIMEOUT"
-         (equal (getf (eikonal.editor.base::%eval-condition-plist
+         (equal (getf (eikonal.editor.platform:%eval-condition-plist
                        (eikonal.editor.base::eval-result-condition result))
                       :code)
                 "EVAL_TIMEOUT"))
@@ -162,20 +162,20 @@
     (check "U1 timeout sets suspect" (not (null (getf identity :suspect))))
     (check "U1 suspect has a reason"
            (stringp (getf (getf identity :suspect) :reason)))))
-(eikonal.editor.base::platform-note-image-suspect "second reason must not win")
+(eikonal.editor.platform:platform-note-image-suspect "second reason must not win")
 (check "U1 suspect is sticky (first reason kept)"
        (not (search "second reason"
                     (getf (getf (probe-identity) :suspect) :reason))))
 
 ;;; --- U1: replay is drift :replay and still counts definition mutations ----
 (let* ((session "u0-u1-probe")
-       (result (eikonal.editor.base::eval-session-eval-string
+       (result (eikonal.editor.platform:eval-session-eval-string
                 session "(defun image-drift-probe-h () :replayed)"
                 :caller :agent :source :tool :package :cl-user))
        (before (getf (probe-identity) :mutation-generation)))
   (check "U1 replay seed defun ok"
          (eq (eikonal.editor.base::eval-result-status result) :ok))
-  (let ((replay (eikonal.editor.base::eval-session-replay
+  (let ((replay (eikonal.editor.platform:eval-session-replay
                  session :limit 5 :continue-on-error t :approval :session)))
     (check "U1 replay returns ok"
            (eq (getf replay :status) :ok)

@@ -25,7 +25,7 @@
 (setf (symbol-value (find-symbol "*EIKONAL-BOOTSTRAP-LOADED*" :cl-user)) nil)
 (format t "~&=== CORE-BUILD-OK ===~%")
 (format t "~&metadata: ~a~%"
-        (eikonal.editor.base:write-core-metadata))
+        (eikonal.editor.platform:write-core-metadata))
 (format t "~&core: ~a~%" (namestring *core-path*))
 (finish-output)
 

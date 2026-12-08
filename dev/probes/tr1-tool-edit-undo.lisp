@@ -97,9 +97,9 @@
                              nil)
                          (error (caught) caught))))
         (check "陈旧 revision 被拒（DOCUMENT_CHANGED）"
-               (and (typep condition 'eikonal.editor.base::editor-edit-error)
+               (and (typep condition 'eikonal.editor.platform:editor-edit-error)
                     (string= "DOCUMENT_CHANGED"
-                             (eikonal.editor.base::editor-edit-error-code condition)))
+                             (eikonal.editor.platform:editor-edit-error-code condition)))
                (and condition (princ-to-string condition))))
       (check "被拒后正文不变"
              (equal "hello module" (document-text document)))

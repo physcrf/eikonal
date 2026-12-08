@@ -22,7 +22,7 @@
                  (lambda () (setf ran t)))))
   (setf (eikonal.editor.base::pending-editor-read-cancelled-p pending) t
         (eikonal.editor.base::pending-editor-read-done-p pending) t)
-  (eikonal.editor.base::%run-pending-editor-read pending)
+  (eikonal.editor.platform:%run-pending-editor-read pending)
   (check "cancelled thunk 不执行" (null ran))
   (check "cancelled thunk 不发布结果"
          (null (eikonal.editor.base::pending-editor-read-result pending))))
@@ -30,7 +30,7 @@
 ;; 2) 正常：thunk 跑，结果发布，done=T。
 (let* ((pending (eikonal.editor.base::%make-pending-editor-read
                  (lambda () :ok))))
-  (eikonal.editor.base::%run-pending-editor-read pending)
+  (eikonal.editor.platform:%run-pending-editor-read pending)
   (check "正常 thunk 发布结果"
          (and (eq :ok (eikonal.editor.base::pending-editor-read-result pending))
               (eikonal.editor.base::pending-editor-read-done-p pending))))
@@ -38,7 +38,7 @@
 ;; 3) 出错：错误发布，done=T。
 (let* ((pending (eikonal.editor.base::%make-pending-editor-read
                  (lambda () (error "boom")))))
-  (eikonal.editor.base::%run-pending-editor-read pending)
+  (eikonal.editor.platform:%run-pending-editor-read pending)
   (check "出错 thunk 发布 error"
          (and (typep (eikonal.editor.base::pending-editor-read-error pending)
                      'simple-error)

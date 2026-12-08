@@ -34,15 +34,15 @@
 (defun tool-call (op args)
   "Call one platform op; frame-local ops are handed to the frame thread."
   (incf *tool-calls*)
-  (if (eikonal.editor.base::platform-frame-local-op-p op)
-      (eikonal.editor.base::editor-call-on-frame
+  (if (eikonal.editor.platform:platform-frame-local-op-p op)
+      (eikonal.editor.platform:editor-call-on-frame
        *frame*
-       (lambda () (eikonal.editor.base::platform-query op args *frame*))
+       (lambda () (eikonal.editor.platform:platform-query op args *frame*))
        :seconds 20)
-      (eikonal.editor.base::platform-query op args *frame*)))
+      (eikonal.editor.platform:platform-query op args *frame*)))
 
 (defun on-frame (thunk)
-  (eikonal.editor.base::editor-call-on-frame *frame* thunk :seconds 20))
+  (eikonal.editor.platform:editor-call-on-frame *frame* thunk :seconds 20))
 
 (defun wait-until (predicate &key (seconds 20))
   (loop repeat (round (* seconds 200))
@@ -67,7 +67,7 @@
       (setf *frame* frame)
       ;; The real run.sh startup registers the frame for socket/screenshot/eval;
       ;; this suite builds the frame directly, so do the same here.
-      (ignore-errors (eikonal.editor.base::register-eval-frame frame))
+      (ignore-errors (eikonal.editor.platform:register-eval-frame frame))
       (sleep 0.3)
       t)))
 
@@ -100,7 +100,7 @@
 
 (defun document-for (path)
   (on-frame (lambda ()
-              (eikonal.editor.base::editor-edit-target
+              (eikonal.editor.platform:editor-edit-target
                (namestring path) *frame*))))
 
 (defun buffer-text (path)

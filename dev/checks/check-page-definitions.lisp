@@ -253,9 +253,9 @@
        (document (eikonal.eikon:eikon-document-load path)))
   (check "document-page-requires 读 preamble 的 :requires"
          (equal '("eikonal.math" "eikonal.eikon")
-                (eikonal.editor.base::document-page-requires document))
+                (eikonal.editor.surface:document-page-requires document))
          (format nil "~s"
-                 (eikonal.editor.base::document-page-requires document)))
+                 (eikonal.editor.surface:document-page-requires document)))
   (ignore-errors (delete-file path)))
 
 (report-audit :label "页面 definitions")

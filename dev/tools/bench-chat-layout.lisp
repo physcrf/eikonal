@@ -14,7 +14,7 @@
            internal-time-units-per-second)))
 (let* ((frame (make-instance 'eikonal.editor.base::eikonal))
        (session (eikonal.chat:make-chat-session))
-       (pane (make-instance 'eikonal.editor.base::chat-transcript-buffer-pane))
+       (pane (make-instance 'eikonal.editor.chat:chat-transcript-buffer-pane))
        (paragraph (format nil "~{~a ~}" (loop repeat 60 collect "这是一段用于测量长会话布局的中文正文。"))))
   (setf (eikonal.editor.base::frame-chat-session frame) session
         (eikonal.editor.base::frame-chat-buffer-pane frame) pane)
@@ -42,15 +42,15 @@
     (format t "build: ~d ms~%"
             (ms (lambda () (setf view (eikonal.editor.base::build-chat-transcript-buffer-view frame)))))
     (format t "entries: ~d ms~%"
-            (ms (lambda () (setf entries (eikonal.editor.base::chat-transcript-buffer-entries pane view 868)))))
+            (ms (lambda () (setf entries (eikonal.editor.chat:chat-transcript-buffer-entries pane view 868)))))
     (format t "entry-count: ~d~%" (length entries))
     (format t "metrics: ~d ms~%"
             (ms (lambda ()
                   (dolist (entry entries)
                     (eikonal.editor.base::chat-transcript-entry-metrics pane entry))))))
   (eikonal.chat:chat-append-message session :assistant "新的一条回答" :kind :text :final-p t)
-  (setf (eikonal.editor.base::chat-transcript-buffer-view pane) nil
-        (eikonal.editor.base::chat-transcript-buffer-view-stamp pane) nil)
+  (setf (eikonal.editor.chat:chat-transcript-buffer-view pane) nil
+        (eikonal.editor.chat:chat-transcript-buffer-view-stamp pane) nil)
   (format t "after-append: ~d ms~%"
           (ms (lambda ()
                 (ignore-errors

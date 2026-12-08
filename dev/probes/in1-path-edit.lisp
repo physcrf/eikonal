@@ -86,8 +86,8 @@
                             nil)
                         (error (caught) caught))))
       (check "块内 path 被明确拒绝"
-             (and (typep condition 'eikonal.editor.base::editor-edit-error)
-                  (member (eikonal.editor.base::editor-edit-error-code condition)
+             (and (typep condition 'eikonal.editor.platform:editor-edit-error)
+                  (member (eikonal.editor.platform:editor-edit-error-code condition)
                           '("INVALID_RANGE" "DOCUMENT_CHANGED" "OBJECT_IN_RANGE")
                           :test #'string=))
              (and condition (princ-to-string condition))))

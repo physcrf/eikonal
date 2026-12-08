@@ -66,7 +66,7 @@
   "Answer a restart-required reason string, or OTHER: ... for another error."
   (handler-case
       (progn (funcall thunk) nil)
-    (eikonal.editor.base::load-restart-required (condition)
+    (eikonal.editor.platform:load-restart-required (condition)
       (princ-to-string condition))
     (error (condition)
       (format nil "OTHER: ~a" condition))))

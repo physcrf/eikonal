@@ -5,7 +5,7 @@
 (load (merge-pathnames "support.lisp" *load-truename*))
 
 (defun bsr (document position)
-  (eikonal.editor.base::document-surface-backspace-range document position))
+  (eikonal.editor.surface:document-surface-backspace-range document position))
 
 (defun rstart (range) (eikonal.document:document-range-start range))
 (defun rend (range) (eikonal.document:document-range-end range))
@@ -106,7 +106,7 @@
 
 ;;; Delete 的对称 range
 (defun dsr (document position)
-  (eikonal.editor.base::document-surface-delete-range-after document position))
+  (eikonal.editor.surface:document-surface-delete-range-after document position))
 
 (let* ((document (eikonal.base:make-tree-document
                   :nodes (list (eikonal.document:make-text-run "ab")

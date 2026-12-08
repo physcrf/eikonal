@@ -106,8 +106,8 @@
                                               :name "alpha" :revision stale
                                               :new-text "(defun alpha () :stale)"))
                              nil)
-                         (eikonal.editor.base::editor-edit-error (condition)
-                           (eikonal.editor.base::editor-edit-error-code condition)))))
+                         (eikonal.editor.platform:editor-edit-error (condition)
+                           (eikonal.editor.platform:editor-edit-error-code condition)))))
             (list :code code :before before :after (buffer-text *current-file*))))
   :expect (lambda (r)
             (if (and (equal (getf r :code) "DOCUMENT_CHANGED")
@@ -156,7 +156,7 @@
               (with-open-file (out path :direction :output :if-exists :supersede
                                         :external-format :utf-8)
                 (write-string (buffer-text *current-file*) out))
-              (eikonal.editor.base::eval-compile-file path))))
+              (eikonal.editor.platform:eval-compile-file path))))
   :expect (lambda (row)
             (if (and (eq (getf row :status) :ok)
                      (not (getf row :warnings-p))
@@ -176,7 +176,7 @@
             (incf *tool-calls*)         ; edit call
             (let ((result (on-frame
                            (lambda ()
-                             (eikonal.editor.base::editor-edit-in-frame
+                             (eikonal.editor.platform:editor-edit-in-frame
                               document revision
                               (list (list :op :replace_text
                                           :old "(defun gamma () :gamma)"

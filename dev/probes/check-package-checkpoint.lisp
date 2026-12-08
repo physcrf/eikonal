@@ -31,11 +31,11 @@
   (let ((eikonal.package::*package-directory* root))
     (unwind-protect
          (progn
-           (eikonal.editor.base::begin-source-checkpoint-turn)
-           (eikonal.editor.base::record-package-checkpoint :install)
+           (eikonal.editor.platform:begin-source-checkpoint-turn)
+           (eikonal.editor.platform:record-package-checkpoint :install)
            (write-text selected "(:selected (\"new\"))\n")
-           (eikonal.editor.base::end-source-checkpoint-turn)
-           (eikonal.editor.base::%revert-last-turn)
+           (eikonal.editor.platform:end-source-checkpoint-turn)
+           (eikonal.editor.platform:%revert-last-turn)
            (check "包目录恢复旧 selected"
                   (search "old" (read-text selected))))
          (let ((flag nil))

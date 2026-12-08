@@ -58,7 +58,7 @@
     (eikonal.editor.api:open-path (namestring *path*)))
   (sleep 0.3)
   (let* ((eikonal.clim:*application-frame* *frame*)
-         (outline (eikonal.editor.base::lisp-source-outline
+         (outline (eikonal.editor.platform:lisp-source-outline
                    (namestring *path*) *frame*))
          (revision (getf outline :revision))
          (form (find "TR1-PROBE-B" (getf outline :forms)
@@ -66,7 +66,7 @@
                      :test #'string-equal))
          (new-text "(defun tr1-probe-b () 3)"))
     (check "outline 找到第二个顶层 form" (and form (getf form :name)))
-    (let ((preview (eikonal.editor.base::lisp-source-replace-form
+    (let ((preview (eikonal.editor.platform:lisp-source-replace-form
                     (namestring *path*) new-text
                     :index-number (getf form :index) :revision revision
                     :dry-run t :frame *frame*)))
@@ -74,7 +74,7 @@
              (and (search "tr1-probe-b () 2" (getf preview :old-text))
                   (string= new-text (getf preview :new-text)))
              (getf preview :old-text)))
-    (let ((result (eikonal.editor.base::lisp-source-replace-form
+    (let ((result (eikonal.editor.platform:lisp-source-replace-form
                    (namestring *path*) new-text
                    :index-number (getf form :index) :revision revision
                    :save t :load t :frame *frame*)))
@@ -100,7 +100,7 @@
         (let ((condition
                 (handler-case
                     (progn
-                      (eikonal.editor.base::lisp-source-replace-form
+                      (eikonal.editor.platform:lisp-source-replace-form
                        (namestring *path*) "(defun broken"
                        :index-number (getf form :index)
                        :revision (eikonal.document:document-revision document)

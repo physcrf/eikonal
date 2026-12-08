@@ -71,7 +71,7 @@
 
 (defun on-frame (thunk)
   "在 frame 线程上跑 THUNK（命令执行、焦点、重画都只能在那里做）。"
-  (eikonal.editor.base::editor-call-on-frame
+  (eikonal.editor.platform:editor-call-on-frame
    *frame*
    (lambda ()
      (handler-bind ((error (lambda (condition)
@@ -83,7 +83,7 @@
 (defun surface () (eikonal.editor.api:frame-main-surface-pane *frame*))
 (defun info-pane () (eikonal.editor.base::frame-editor-info *frame*))
 (defun caret-line ()
-  (eikonal.editor.base::document-surface-caret-line-number (surface)))
+  (eikonal.editor.surface:document-surface-caret-line-number (surface)))
 
 ;; 「移动期间 info 窗格被重画了几次」——由 frame 线程上的 shim 写，探针线程读。
 (defvar *info-calls* 0)
@@ -102,7 +102,7 @@
             (original (eikonal.clim.internals::pane-display-function pane))
             (calls 0)
             (segments nil))
-       (eikonal.editor.base::document-surface-goto-position
+       (eikonal.editor.surface:document-surface-goto-position
         (surface) (eikonal.document:make-document-position 0 0) :direction :up)
        (unwind-protect
             (progn
@@ -113,7 +113,7 @@
                             (multiple-value-list
                              (eikonal.editor.base::editor-status-segments frame)))
                       (funcall original frame pane)))
-              (eikonal.editor.base::document-surface-move-caret (surface) :down))
+              (eikonal.editor.surface:document-surface-move-caret (surface) :down))
          (setf (eikonal.clim.internals::pane-display-function pane) original)
          (setf *info-calls* calls
                *info-segments* segments))))))
@@ -135,7 +135,7 @@
                         (document (and session
                                        (eikonal.editor.api:session-document session)))
                         (layout (and pane
-                                     (eikonal.editor.base::document-surface-layout pane))))
+                                     (eikonal.editor.surface:document-surface-layout pane))))
                    (and document
                         (= 7 (length (eikonal.document:document-nodes document)))
                         layout
@@ -150,14 +150,14 @@
 
        (on-frame (lambda ()
                    (let ((eikonal.clim:*application-frame* *frame*))
-                     (eikonal.editor.base::focus-frame-on *frame* :editor))))
+                     (eikonal.editor.surface:focus-frame-on *frame* :editor))))
        (check "光标在页面第一行" (= 1 (or (caret-line) 0)) (caret-line))
 
        ;; 抑制表里确实有上下移动命令 —— 这就是「命令自己重画、命令边界不重画」的来源，
        ;; 也是为什么状态栏只能由光标移动这一侧补刷。
        (check "com-document-surface-down 抑制整帧重画"
               (eikonal.esclados.frame:command-inhibits-frame-redisplay-p
-               *frame* (list 'eikonal.editor.base::com-document-surface-down)))
+               *frame* (list 'eikonal.editor.surface:com-document-surface-down)))
 
        ;; 报告 2：移动本身要把 info 窗格刷成新的行号。
        (move-down-and-count)
@@ -171,7 +171,7 @@
        ;; 报告 1：NIL 不是缓冲区，谓词应当直接答 NIL，不往错误收件箱记东西。
        (let ((before (eikonal.conditions:error-inbox-count)))
          (check "chats-buffer-p NIL 答 NIL"
-                (null (eikonal.editor.base::chats-buffer-p nil)))
+                (null (eikonal.editor.chat:chats-buffer-p nil)))
          (check "chats-buffer-p NIL 不记错误"
                 (= before (eikonal.conditions:error-inbox-count))
                 (format nil "~d -> ~d" before

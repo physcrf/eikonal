@@ -62,8 +62,8 @@
 
 (defun recipe-step (step)
   (ecase (getf step :kind)
-    (:file (eikonal.editor.base::platform-lisp-load-file (getf step :name)))
-    (:system (eikonal.editor.base::platform-lisp-load-system (getf step :name)))))
+    (:file (eikonal.editor.platform:platform-lisp-load-file (getf step :name)))
+    (:system (eikonal.editor.platform:platform-lisp-load-system (getf step :name)))))
 
 (defun read-sexp (path)
   (when (probe-file path)
@@ -85,7 +85,7 @@
                                 (progn (recipe-step step) :ok)
                               (error (condition) (princ-to-string condition))))
                           recipe))
-         (generation (eikonal.editor.base::platform-image-generation)))
+         (generation (eikonal.editor.platform:platform-image-generation)))
     (write-sexp *recipe-result*
                 (list :generation (getf generation :generation)
                       :cold-p (getf generation :cold-p)
@@ -95,10 +95,10 @@
 (defun main-checks ()
   (write-fixture)
   (check "冷 image 代数为 0"
-         (zerop (getf (eikonal.editor.base::platform-image-generation) :generation)))
-  (eikonal.editor.base::platform-lisp-load-file (namestring *fixture*))
-  (eikonal.editor.base::platform-lisp-load-system "eikonal.base")
-  (let ((checkpoint (eikonal.editor.base::platform-image-checkpoint)))
+         (zerop (getf (eikonal.editor.platform:platform-image-generation) :generation)))
+  (eikonal.editor.platform:platform-lisp-load-file (namestring *fixture*))
+  (eikonal.editor.platform:platform-lisp-load-system "eikonal.base")
+  (let ((checkpoint (eikonal.editor.platform:platform-image-checkpoint)))
     (check "checkpoint 代数为 2" (= (getf checkpoint :generation) 2)
            (format nil "~s" checkpoint))
     (check "checkpoint recipe 是 file → system"
@@ -136,13 +136,13 @@
              (format nil "~s" result))))
 
   ;; Child replay-session: define in the conversation, then use it in a child.
-  (eikonal.editor.base::eval-session-eval-string
+  (eikonal.editor.platform:eval-session-eval-string
    "chat:im2-probe" "(in-package :cl-user)"
    :source :tool :caller :agent :approval :ask)
-  (eikonal.editor.base::eval-session-eval-string
+  (eikonal.editor.platform:eval-session-eval-string
    "chat:im2-probe" "(defun im2-probe-fn () :im2-ok)"
    :source :tool :caller :agent :approval :ask)
-  (let ((row (eikonal.editor.base::platform-eval-child
+  (let ((row (eikonal.editor.platform:platform-eval-child
               "(im2-probe-fn)" :profile :workspace :package :cl-user
               :timeout 90 :replay-session t :replay-limit 20
               :session-id "chat:im2-probe")))
@@ -162,7 +162,7 @@
   (let ((error-text
           (handler-case
               (progn
-                (eikonal.editor.base::platform-eval-child
+                (eikonal.editor.platform:platform-eval-child
                  "(+ 1 2)" :profile :core :replay-session t
                  :session-id "chat:im2-probe")
                 nil)
@@ -172,7 +172,7 @@
            (format nil "~a" error-text)))
 
   ;; A class defined in a child does not leak into the main image.
-  (let ((row (eikonal.editor.base::platform-eval-child
+  (let ((row (eikonal.editor.platform:platform-eval-child
               "(defclass im2-child-only () ())" :profile :workspace
               :package :cl-user :timeout 90)))
     (check "child 里定义类成功" (eq (getf row :status) :ok)
@@ -180,29 +180,29 @@
   (check "child 的类没有进入主 image"
          (null (find-class 'im2-child-only nil)))
   (check "主 image 仍能 eval"
-         (eq (getf (eikonal.editor.base::eval-result-plist
-                    (eikonal.editor.base::eval-string "(+ 1 2)" :caller :agent
+         (eq (getf (eikonal.editor.platform:eval-result-plist
+                    (eikonal.editor.platform:eval-string "(+ 1 2)" :caller :agent
                                                       :thread :worker))
                    :status)
              :ok))
 
   ;; Simulated bounded history: generation 65 with 64 records is truncated.
-  (let ((saved-loads eikonal.editor.base::*platform-image-loads*)
-        (saved-generation eikonal.editor.base::*platform-image-generation*))
+  (let ((saved-loads eikonal.editor.platform:*platform-image-loads*)
+        (saved-generation eikonal.editor.platform:*platform-image-generation*))
     (unwind-protect
          (progn
-           (setf eikonal.editor.base::*platform-image-generation* 65
-                 eikonal.editor.base::*platform-image-loads*
+           (setf eikonal.editor.platform:*platform-image-generation* 65
+                 eikonal.editor.platform:*platform-image-loads*
                  (loop repeat 64
                        for generation downfrom 65 to 2
                        collect (list :generation generation :kind :file
                                      :name (format nil "old-~a.lisp" generation))))
-           (let ((checkpoint (eikonal.editor.base::platform-image-checkpoint)))
+           (let ((checkpoint (eikonal.editor.platform:platform-image-checkpoint)))
              (check "loads 超限时 :truncated 为真" (getf checkpoint :truncated))
              (check "截断的 recipe 只有 64 条"
                     (= (length (getf checkpoint :recipe)) 64))))
-      (setf eikonal.editor.base::*platform-image-loads* saved-loads
-            eikonal.editor.base::*platform-image-generation* saved-generation))))
+      (setf eikonal.editor.platform:*platform-image-loads* saved-loads
+            eikonal.editor.platform:*platform-image-generation* saved-generation))))
 
 (let ((phase (uiop:getenv "IM2_PHASE")))
   (cond

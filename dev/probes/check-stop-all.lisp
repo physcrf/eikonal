@@ -10,7 +10,7 @@
   (ql:quickload "eikonal.editor" :silent t))
 
 ;; D6：document-surface-pane 的默认指针（实际 make-instance，不查 MOP 表）。
-(let ((pane (make-instance 'eikonal.editor.base::document-surface-pane)))
+(let ((pane (make-instance 'eikonal.editor.surface:document-surface-pane)))
   (format t "~&pane cursor: ~s~%" (eikonal.clim:sheet-pointer-cursor pane))
   (assert (eq :i-beam (eikonal.clim:sheet-pointer-cursor pane))))
 
@@ -20,12 +20,12 @@
   (bt:make-thread
    (lambda ()
      (setf *child-result*
-           (eikonal.editor.base::eval-in-child '(loop) :timeout 60 :profile :core)))
+           (eikonal.editor.platform:eval-in-child '(loop) :timeout 60 :profile :core)))
    :name "stop-all-probe-child"))
 
 (defun inflight-count ()
-  (bt:with-lock-held (eikonal.editor.base::*eval-child-inflight-lock*)
-    (hash-table-count eikonal.editor.base::*eval-child-inflight*)))
+  (bt:with-lock-held (eikonal.editor.platform:*eval-child-inflight-lock*)
+    (hash-table-count eikonal.editor.platform:*eval-child-inflight*)))
 
 (let ((deadline (+ (get-internal-real-time) (* 10 internal-time-units-per-second))))
   (loop until (plusp (inflight-count))
@@ -35,7 +35,7 @@
 (assert (plusp (inflight-count)))
 
 (let* ((start (get-internal-real-time))
-       (result (eikonal.editor.base::stop-running-work))
+       (result (eikonal.editor.platform:stop-running-work))
        (killed (getf result :eval-children)))
   (format t "~&stop-running-work: ~s~%" result)
   (assert (>= killed 1))

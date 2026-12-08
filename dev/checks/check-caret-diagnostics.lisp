@@ -5,7 +5,7 @@
 (load (merge-pathnames "support.lisp" *load-truename*))
 
 (defun description (document position)
-  (eikonal.editor.base::document-caret-description document position))
+  (eikonal.editor.surface:document-caret-description document position))
 
 ;; 块内叶节点：描述必须带 path，而不是只看根层 index。
 (let* ((block (eikonal.document:make-block
@@ -36,7 +36,7 @@
 ;; where-is 的命令表扫描不应超过 5s（探针只测不判定原因的慢路径）。
 (let ((start (get-internal-real-time)))
   (let ((bindings (eikonal.editor.base::help-command-bindings
-                   'eikonal.editor.base::com-document-editor-backspace)))
+                   'eikonal.editor.surface:com-document-editor-backspace)))
     (declare (ignore bindings)))
   (let ((ms (round (* 1000 (/ (- (get-internal-real-time) start)
                               internal-time-units-per-second)))))

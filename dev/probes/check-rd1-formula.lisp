@@ -68,7 +68,7 @@
    :name "eikonal rd1 formula probe"))
 
 (defun on-frame (thunk)
-  (eikonal.editor.base::editor-call-on-frame
+  (eikonal.editor.platform:editor-call-on-frame
    *frame*
    (lambda ()
      (handler-bind ((error (lambda (condition)
@@ -82,10 +82,10 @@
 
 (defun %measure (thunk)
   "跑一次编辑，返回 (list layout-ms refresh-ms)。"
-  (let ((eikonal.editor.base::*document-surface-refresh-instrumentation* t))
+  (let ((eikonal.editor.surface:*document-surface-refresh-instrumentation* t))
     (funcall thunk)
-    (list eikonal.editor.base::*document-surface-last-layout-ms*
-          eikonal.editor.base::*document-surface-last-refresh-ms*)))
+    (list eikonal.editor.surface:*document-surface-last-layout-ms*
+          eikonal.editor.surface:*document-surface-last-refresh-ms*)))
 
 (unwind-protect
      (progn

@@ -25,9 +25,9 @@
 (let* ((pane (make-instance 'eikonal.editor.api:document-surface-pane))
        (refresh-calls 0)
        (pending nil)
-       (old-refresh (symbol-function 'eikonal.editor.base::document-surface-refresh))
+       (old-refresh (symbol-function 'eikonal.editor.surface:document-surface-refresh))
        (old-pending
-         (symbol-function 'eikonal.editor.base::document-surface-input-pending-p))
+         (symbol-function 'eikonal.editor.surface:document-surface-input-pending-p))
        (base-package (find-package '#:eikonal.editor.base)))
   (flet ((set-fn (name function)
            (setf (symbol-function (find-symbol (string name) base-package))
@@ -39,7 +39,7 @@
            (set-fn "DOCUMENT-SURFACE-REFRESH"
                    (lambda (pane)
                      (incf refresh-calls)
-                     (setf (eikonal.editor.base:document-surface-refresh-pending-p
+                     (setf (eikonal.editor.surface:document-surface-refresh-pending-p
                             pane)
                            nil)))
            (set-fn "DOCUMENT-SURFACE-INPUT-PENDING-P"
@@ -55,13 +55,13 @@
              (loop repeat 8 do (funcall request pane))
              (check "中间帧合并为 0 次整块刷新" (= refresh-calls 1))
              (check "欠帧标志已置"
-                    (eikonal.editor.base:document-surface-refresh-pending-p pane))
+                    (eikonal.editor.surface:document-surface-refresh-pending-p pane))
              ;; 尾帧：队列空 -> 画一次，标志清掉。
              (setf pending nil)
              (funcall request pane)
              (check "尾帧落帧" (= refresh-calls 2))
              (check "落帧后欠帧标志清掉"
-                    (not (eikonal.editor.base:document-surface-refresh-pending-p
+                    (not (eikonal.editor.surface:document-surface-refresh-pending-p
                           pane)))))
       (setf (symbol-function
              (find-symbol "DOCUMENT-SURFACE-REFRESH" base-package))

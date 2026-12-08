@@ -62,10 +62,10 @@
    :name "eikonal sf1 probe"))
 
 (defun on-frame (thunk)
-  (eikonal.editor.base::editor-call-on-frame *frame* thunk :seconds 15))
+  (eikonal.editor.platform:editor-call-on-frame *frame* thunk :seconds 15))
 (defun query (op args)
   (on-frame (lambda ()
-              (eikonal.editor.base::platform-query op args *frame*))))
+              (eikonal.editor.platform:platform-query op args *frame*))))
 
 (defun file-text (path)
   (with-open-file (in path :direction :input :external-format :utf-8)
@@ -84,8 +84,8 @@
 (defun failed-code (thunk)
   (handler-case
       (progn (funcall thunk) nil)
-    (eikonal.editor.base::editor-edit-error (condition)
-      (eikonal.editor.base::editor-edit-error-code condition))
+    (eikonal.editor.platform:editor-edit-error (condition)
+      (eikonal.editor.platform:editor-edit-error-code condition))
     (error (condition)
       (format nil "~a" condition))))
 
@@ -121,11 +121,11 @@
 (defun buffer-text ()
   (on-frame (lambda ()
               (eikonal.document:document-plain-text
-               (eikonal.editor.base::editor-edit-target
+               (eikonal.editor.platform:editor-edit-target
                 (namestring *forms-path*) *frame*)))))
 (defun target ()
   (on-frame (lambda ()
-              (eikonal.editor.base::editor-edit-target
+              (eikonal.editor.platform:editor-edit-target
                (namestring *forms-path*) *frame*))))
 
 
@@ -184,7 +184,7 @@
                   (format nil "span=~s" span))))
 
        ;; --- 1b: no evaluation ----------------------------------------------
-       (let* ((row (eikonal.editor.base::eval-compile-file *forms-path*))
+       (let* ((row (eikonal.editor.platform:eval-compile-file *forms-path*))
               (definitions (getf row :definitions)))
          (check "1 outline/compile 没有求值 (error ...) 形式"
                 (eq (getf row :status) :ok)
@@ -228,7 +228,7 @@
                 (string= (buffer-text) expected))
          (let* ((temp (merge-pathnames "compiled.lisp" *state*))
                 (row (progn (write-file temp (buffer-text))
-                            (eikonal.editor.base::eval-compile-file temp))))
+                            (eikonal.editor.platform:eval-compile-file temp))))
            (check "2 替换结果编译 0 warning"
                   (and (eq (getf row :status) :ok)
                        (not (getf row :warnings-p))

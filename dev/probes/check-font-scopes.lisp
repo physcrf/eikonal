@@ -71,12 +71,12 @@
          (eikonal.editor.base:set-window-font-profile :probe-serif surface)
          (check "视图 profile 生效"
                 (eq :probe-serif
-                    (eikonal.editor.base::document-surface-font-profile-name
+                    (eikonal.editor.surface:document-surface-font-profile-name
                      surface session)))
          (check "基准 text-style 用 profile 的 family"
                 (eq :serif
                     (eikonal.clim:text-style-family
-                     (eikonal.editor.base::document-surface-base-text-style
+                     (eikonal.editor.surface:document-surface-base-text-style
                       surface session))))
          ;; 清掉视图覆盖，buffer-local 应当接手。
          (eikonal.editor.base:set-window-font-profile nil surface)
@@ -84,7 +84,7 @@
            (setf (eikonal.base:editor-variable document :font-profile) :probe-serif)
            (check "buffer-local :font-profile 生效"
                   (eq :probe-serif
-                      (eikonal.editor.base::document-surface-font-profile-name
+                      (eikonal.editor.surface:document-surface-font-profile-name
                        surface session)))
            (setf (eikonal.base:editor-variable document :font-profile) nil))
          ;; 视图 span 样式：强制排一次版，确认钩子真的被调用。
@@ -95,7 +95,7 @@
               (incf calls)
               attributes)
             surface)
-           (eikonal.editor.base::document-surface-layout surface)
+           (eikonal.editor.surface:document-surface-layout surface)
            (check "视图 span 样式钩子被排版调用" (plusp calls) calls))
          (eikonal.editor.base:set-window-view-style-function nil surface)
          (check "清除视图样式钩子"
@@ -105,7 +105,7 @@
          ;; 会把上一版 :CHAT 的盒复用给 :FIX 的窗格（2026-12-06 现场）。
          (let ((families nil))
            (eikonal.typesetting:map-box-tree
-            (eikonal.editor.base::document-surface-layout surface)
+            (eikonal.editor.surface:document-surface-layout surface)
             (lambda (box x y line)
               (declare (ignore x y line))
               (when (and (eikonal.typesetting:text-box-p box)
@@ -123,9 +123,9 @@
                 (family nil))
            (setf (eikonal.clim:medium-text-style medium)
                  (eikonal.clim:make-text-style :chat :roman 18))
-           (eikonal.editor.base::document-surface-invalidate-layout surface)
+           (eikonal.editor.surface:document-surface-invalidate-layout surface)
            (eikonal.typesetting:map-box-tree
-            (eikonal.editor.base::document-surface-layout surface)
+            (eikonal.editor.surface:document-surface-layout surface)
             (lambda (box x y line)
               (declare (ignore x y line))
               (when (and (eikonal.typesetting:text-box-p box)
@@ -134,7 +134,7 @@
                               (eikonal.typesetting:text-box-style box))))))
            (check "medium 脱同步不影响布局族" (eq family :fix) (format nil "~s" family))
            (setf (eikonal.clim:medium-text-style medium) saved)
-           (eikonal.editor.base::document-surface-invalidate-layout surface))
+           (eikonal.editor.surface:document-surface-invalidate-layout surface))
          ;; C-+ 不能把编辑器 medium 拉回 CLIM 的 :SANS-SERIF 默认。
          (let ((medium (eikonal.clim:sheet-medium surface))
                (chat-family (eikonal.clim:text-style-family
@@ -193,12 +193,12 @@
          (handler-case
              (let* ((surface (eikonal.editor.api:frame-main-surface-pane *frame*))
                     (session (eikonal.editor.api:document-surface-session surface))
-                    (before (eikonal.editor.base::document-surface-style-key
+                    (before (eikonal.editor.surface:document-surface-style-key
                              surface session)))
                (eikonal.editor.base::bump-style-epoch :font-p t)
                (check "style key 随 epoch 变化"
                       (not (equal before
-                                  (eikonal.editor.base::document-surface-style-key
+                                  (eikonal.editor.surface:document-surface-style-key
                                    surface session)))))
            (error (c) (format t "~&STYLEKEY-ERROR ~a~%" c)))
          ;; 运行时刷新路径：清 font cache、丢全局 layout、重画，不应报错。

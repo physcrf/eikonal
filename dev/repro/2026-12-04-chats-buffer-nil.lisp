@@ -13,7 +13,7 @@
 
 (let ((before (eikonal.conditions:error-inbox-count)))
   (eikonal.repro:check "NIL 不是 Chats 缓冲区"
-                       (null (eikonal.editor.base::chats-buffer-p nil)))
+                       (null (eikonal.editor.chat:chats-buffer-p nil)))
   (eikonal.repro:check "NIL 不往错误收件箱记一条"
                        (= before (eikonal.conditions:error-inbox-count))
                        (format nil "~d -> ~d" before
@@ -22,4 +22,4 @@
   ;; 真缓冲区照旧：模式的判断没有因为加一个 NIL 短路而失效。
   (let ((buffer (eikonal.base:make-text-buffer-from-string "x")))
     (eikonal.repro:check "普通缓冲区不是 Chats"
-                         (null (eikonal.editor.base::chats-buffer-p buffer)))))
+                         (null (eikonal.editor.chat:chats-buffer-p buffer)))))

@@ -71,17 +71,17 @@
     (stream :raster :pattern :width 600 :height 400)
   (let* ((document (probe-document))
          (nodes (heading-nodes document))
-         (eikonal.editor.base::*document-surface-style-stream* stream)
-         (eikonal.editor.base::*document-surface-style-base-context*
+         (eikonal.editor.surface:*document-surface-style-stream* stream)
+         (eikonal.editor.surface:*document-surface-style-base-context*
            (eikonal.typesetting.clim::make-render-context
             :text-style (eikonal.clim:make-text-style :fix :roman 20)))
          (eikonal.editor.base::*font-size* 20)
          (metrics (eikonal.editor.base:make-clim-metrics stream))
          (layout (eikonal.typesetting:typeset-document
                   document metrics :width 500
-                  :style-context #'eikonal.editor.base::document-surface-style-context
+                  :style-context #'eikonal.editor.surface:document-surface-style-context
                   :paragraph-style
-                  #'eikonal.editor.base::document-surface-default-paragraph-style))
+                  #'eikonal.editor.surface:document-surface-default-paragraph-style))
          (lines (coerce (eikonal.typesetting:layout-lines layout) 'list)))
     (check "doc-heading typesets three heading blocks"
            (= 3 (length nodes))
@@ -98,7 +98,7 @@
                                    (eikonal.typesetting:box-height line)))
                            lines)))
     (let ((styles (mapcar (lambda (node)
-                            (eikonal.editor.base::document-surface-default-paragraph-style
+                            (eikonal.editor.surface:document-surface-default-paragraph-style
                              (list node) 500))
                           nodes)))
       (check "heading blocks ask for before/after space"

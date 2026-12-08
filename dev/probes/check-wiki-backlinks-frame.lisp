@@ -48,7 +48,7 @@
 
 (defun pane-document (frame)
   "The document shown in FRAME (editor frame or document-editor frame)."
-  (or (ignore-errors (eikonal.editor.base::document-editor-source frame))
+  (or (ignore-errors (eikonal.editor.surface:document-editor-source frame))
       (let* ((surface (and frame
                            (ignore-errors
                              (eikonal.editor.api:frame-main-surface-pane frame))))

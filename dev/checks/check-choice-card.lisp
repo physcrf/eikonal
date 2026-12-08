@@ -7,14 +7,14 @@
 (let* ((rows '(("【午饭】午饭吃什么？" :title nil nil)
                ("▸ 1. 面" :option t 0)
                ("    汤面，热的" :detail nil nil)))
-       (block (eikonal.editor.base::question-choice-card-nodes rows)))
+       (block (eikonal.editor.chat:question-choice-card-nodes rows)))
   (check "选择框是一个 :card 块"
          (and (eq (eikonal.document:node-kind block) :block)
               (eq (eikonal.document:node-block-kind block) :card)))
   (check "卡片 children 仍是 text-run + line-break"
          (= 5 (length (eikonal.document:node-children block))))
   (check "卡片 padding 跟 UI 字号走"
-         (= (eikonal.editor.base::question-choice-ui-size 0.86)
+         (= (eikonal.editor.chat:question-choice-ui-size 0.86)
             (getf (eikonal.document:node-attributes block) :padding)))
   (check "选择框卡片带 :choice-p"
          (getf (getf (eikonal.document:node-attributes block) :decorations)
@@ -33,7 +33,7 @@
                       :choice-index)))))
 
 ;; 真的排版：card-box 带行几何，行色带可按 geometry 画。
-(let* ((block (eikonal.editor.base::question-choice-card-nodes
+(let* ((block (eikonal.editor.chat:question-choice-card-nodes
                '(("Q" :title nil nil) ("A" :option t 0))))
        (document (eikonal.document:make-simple-document :nodes (list block)))
        (layout (eikonal.typesetting:typeset-document
@@ -48,7 +48,7 @@
 (let* ((rows '(("Q" :title nil nil)
                ("Option A" :option t 0)
                ("Option B" :option nil 1)))
-       (block (eikonal.editor.base::question-choice-card-nodes rows))
+       (block (eikonal.editor.chat:question-choice-card-nodes rows))
        (document (eikonal.document:make-simple-document :nodes (list block)))
        (layout (eikonal.typesetting:typeset-document
                 document (eikonal.typesetting:make-fixed-metrics) :width 300))
@@ -61,15 +61,15 @@
   (check "卡片记录行号到选项号的映射"
          (equal '((1 . 0) (2 . 1)) choice-rows))
   (check "空白行命中第 1 个选项"
-         (= 0 (eikonal.editor.base::document-surface-card-choice-at-pixel
+         (= 0 (eikonal.editor.surface:document-surface-card-choice-at-pixel
                layout 20 (+ (eikonal.typesetting:line-box-y line)
                             (car (aref geom 1)) 2))))
   (check "空白行命中第 2 个选项"
-         (= 1 (eikonal.editor.base::document-surface-card-choice-at-pixel
+         (= 1 (eikonal.editor.surface:document-surface-card-choice-at-pixel
                layout 20 (+ (eikonal.typesetting:line-box-y line)
                             (car (aref geom 2)) 2))))
   (check "卡片外不命中"
-         (null (eikonal.editor.base::document-surface-card-choice-at-pixel
+         (null (eikonal.editor.surface:document-surface-card-choice-at-pixel
                 layout 20 200))))
 
 (report-audit :label "选择框卡片")

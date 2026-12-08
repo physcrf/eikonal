@@ -30,7 +30,7 @@
                                 :paragraph
                                 (list (eikonal.document:make-text-run "hello world"))))))
        (range (eikonal.document:make-document-range (pos #(0 0) 0) (pos #(0 0) 5)))
-       (fragment (eikonal.editor.base::document-copy-fragment-for-range
+       (fragment (eikonal.editor.surface:document-copy-fragment-for-range
                   document range)))
   (check "块内部分文字复制返回 fragment（不再报错）"
          (typep fragment 'fragment-p)
@@ -55,7 +55,7 @@
        (caret (pos #(0 0) 11)))
   (check "fragment 带一条注解"
          (= 1 (length (eikonal.document:document-fragment-annotations fragment))))
-  (eikonal.editor.base::yank-fragment-into-session session fragment :position caret)
+  (eikonal.editor.surface:yank-fragment-into-session session fragment :position caret)
   (check "粘回后正文追加"
          (equal "hello worldhello" (text-of document))
          (text-of document))

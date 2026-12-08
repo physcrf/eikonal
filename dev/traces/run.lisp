@@ -64,7 +64,7 @@
 (defun wait-session (frame)
   (wait-until (lambda ()
                 (let ((pane (frame-pane frame)))
-                  (and pane (eikonal.editor.base:document-surface-session pane))))))
+                  (and pane (eikonal.editor.surface:document-surface-session pane))))))
 
 (defun close-frame (frame)
   (ignore-errors (eikonal.clim:frame-exit frame))
@@ -96,13 +96,13 @@
       (:block
        (let* ((session (eikonal.base:make-document-session
                         (block-document) :backend :tree))
-              (frame (eikonal.editor.base::open-document-session
+              (frame (eikonal.editor.surface:open-document-session
                       session :title "trace block")))
          (values frame (frame-pane frame) kind)))
       (:text
        (let* ((session (eikonal.base:make-document-session
                         (text-document (getf setup :lines)) :backend :tree))
-              (frame (eikonal.editor.base::open-document-session
+              (frame (eikonal.editor.surface:open-document-session
                       session :title "trace text")))
          (values frame (frame-pane frame) kind)))
       (:chats
@@ -112,12 +112,12 @@
                            (write-string line out)
                            (terpri out)))))
               (session (eikonal.base:make-buffer-document-session
-                        buffer :mode eikonal.editor.base::chats-mode)))
+                        buffer :mode eikonal.editor.chat:chats-mode)))
          (eikonal.editor.base:set-buffer-mode
-          buffer eikonal.editor.base::chats-mode nil)
+          buffer eikonal.editor.chat:chats-mode nil)
          (setf (eikonal.base:buffer-local-value buffer :chats-heading-lines)
                (getf setup :headings))
-         (let ((frame (eikonal.editor.base::open-document-session
+         (let ((frame (eikonal.editor.surface:open-document-session
                        session :title "trace chats")))
            (values frame (frame-pane frame) kind))))
       (:dired
@@ -133,7 +133,7 @@
            (values frame (frame-pane frame) kind)))))))
 
 (defun current-caret (pane)
-  (eikonal.editor.base:document-surface-caret pane))
+  (eikonal.editor.surface:document-surface-caret pane))
 
 (defun caret-path (pane)
   (eikonal.document:document-position-path (current-caret pane)))
@@ -142,16 +142,16 @@
   (eikonal.document:document-position-offset (current-caret pane)))
 
 (defun caret-line (pane)
-  (let* ((session (eikonal.editor.base:document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (eikonal.base:session-document session)))
     (nth-value 0 (eikonal.base:document-position-line-column
                   document (current-caret pane)))))
 
 (defun set-caret (pane path offset)
-  (let ((session (eikonal.editor.base:document-surface-session pane)))
+  (let ((session (eikonal.editor.surface:document-surface-session pane)))
     (eikonal.base:session-set-caret
      session (eikonal.document:make-document-position-path path offset))
-    (eikonal.editor.base:document-surface-invalidate-layout pane)))
+    (eikonal.editor.surface:document-surface-invalidate-layout pane)))
 
 (defparameter +trace-key-commands+
   '((:c-a . "com-document-surface-line-start")
@@ -182,7 +182,7 @@ would reach (and the existing cursor probe uses the same entry)."
     (apply (symbol-function symbol) args)))
 
 (defun dired-entry-name (pane)
-  (let* ((session (eikonal.editor.base:document-surface-session pane))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (eikonal.base:session-document session))
          (dired (eikonal.editor.base::dired-of-document document))
          (node (eikonal.document:document-position-index (current-caret pane)))
@@ -223,7 +223,7 @@ would reach (and the existing cursor probe uses the same entry)."
               (= (caret-line pane) (second step))
               (second step) (caret-line pane)))
       (:assert-text
-       (let* ((session (eikonal.editor.base:document-surface-session pane))
+       (let* ((session (eikonal.editor.surface:document-surface-session pane))
               (actual (eikonal.document:document-plain-text
                        (eikonal.base:session-document session))))
          (check trace "document text" (equal actual (second step))

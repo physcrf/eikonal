@@ -38,18 +38,18 @@
        (let ((eikonal.clim:*application-frame* *frame*))
          ;; 没有会话。
          (check "没有会话时拒绝"
-                (null (eikonal.editor.base::%restart-last-turn *frame*)))
+                (null (eikonal.editor.chat:%restart-last-turn *frame*)))
          (let ((session (eikonal.chat:make-chat-session)))
            (setf (eikonal.editor.base::frame-chat-session *frame*) session)
            ;; 没有用户消息。
            (check "没有用户消息时拒绝"
-                  (null (eikonal.editor.base::%restart-last-turn *frame*)))
+                  (null (eikonal.editor.chat:%restart-last-turn *frame*)))
            (eikonal.chat:chat-append-message session :user "hello")
            (eikonal.chat:chat-append-message session :assistant "hi")
            ;; 正常运行：sender 收到最后一条 user 文本。
            (let ((sent nil))
              (check "正常重发最后一条 user 消息"
-                    (eikonal.editor.base::%restart-last-turn
+                    (eikonal.editor.chat:%restart-last-turn
                      *frame*
                      :sender (lambda (frame text)
                                (declare (ignore frame))
@@ -60,7 +60,7 @@
            (setf (eikonal.chat:chat-session-state session) :running)
            (let ((called nil))
              (check "回合忙时拒绝"
-                    (null (eikonal.editor.base::%restart-last-turn
+                    (null (eikonal.editor.chat:%restart-last-turn
                            *frame*
                            :sender (lambda (frame text)
                                      (declare (ignore frame text))

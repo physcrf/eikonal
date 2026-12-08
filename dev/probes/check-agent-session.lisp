@@ -50,7 +50,7 @@
   (funcall predicate))
 
 (defun query (op args)
-  (eikonal.editor.base::platform-query op args))
+  (eikonal.editor.platform:platform-query op args))
 
 (defun eval-in (session form)
   (query :lisp-eval (list :form form :session-id session :approval :ask)))
@@ -106,7 +106,7 @@
                          :entries))
        (entry (find form transcript :key (lambda (item) (getf item :form))
                                  :test #'equal))
-       (log (find form (eikonal.editor.base::eval-log-entries :limit 100)
+       (log (find form (eikonal.editor.platform:eval-log-entries :limit 100)
                   :key (lambda (item) (getf item :form))
                   :test #'equal :from-end t)))
   (check "5 the eval succeeded" (eq (getf row :status) :ok))
@@ -144,7 +144,7 @@
        (setf eikonal.chat:*editor-bridge*
              (eikonal.editor.base::editor-bridge-for-frame *frame*))
        (check "6 :lisp-state is in the frame-local op set"
-              (eikonal.editor.base::platform-frame-local-op-p :lisp-state))
+              (eikonal.editor.platform:platform-frame-local-op-p :lisp-state))
        (let ((row (eikonal.chat:editor-query :lisp-state '())))
          (check "6 lisp-state reads document/buffer/view through the bridge"
                 (and row

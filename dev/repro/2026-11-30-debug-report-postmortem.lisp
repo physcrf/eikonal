@@ -18,7 +18,7 @@
                                                :source "probe.lisp" :line 1
                                                :form 0))))
          (report (let ((eikonal.editor.base:*command-outcome* outcome))
-                   (eikonal.editor.base::debug-report))))
+                   (eikonal.editor.platform:debug-report))))
     (let ((restarts (getf report :restarts)))
       (eikonal.repro:check 'restarts-from-outcome
                            (and (= 1 (length restarts))

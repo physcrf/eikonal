@@ -14,6 +14,10 @@
   (:import-from #:eikonal.esclados.minibuffer
                 #:display-message)
   (:import-from #:eikonal.editor.base
+                #:word-boundary-offset
+                #:block-fold-unfold-position
+                #:isearch-document-surface
+                #:refresh-editor-info-pane
                 #:define-user-command
                 #:global-table
                 #:bind-key

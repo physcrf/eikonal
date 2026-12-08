@@ -8,7 +8,7 @@
   (ql:quickload "eikonal.editor.api" :silent t))
 
 (eikonal.repro:with-editor-scenario (:name "lisp-slots-finalize")
-  (let* ((row (eikonal.editor.base::platform-lisp-slots "text-buffer"))
+  (let* ((row (eikonal.editor.platform:platform-lisp-slots "text-buffer"))
          (slots (getf row :slots)))
     (eikonal.repro:check 'slot-count
                          (and slots (>= (length slots) 10))

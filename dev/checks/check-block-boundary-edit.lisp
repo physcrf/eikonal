@@ -15,13 +15,13 @@
 (load (merge-pathnames "support.lisp" *load-truename*))
 
 (defun bsr (document position)
-  (eikonal.editor.base::document-surface-backspace-range document position))
+  (eikonal.editor.surface:document-surface-backspace-range document position))
 
 (defun del (document position)
-  (eikonal.editor.base::document-surface-delete-range-after document position))
+  (eikonal.editor.surface:document-surface-delete-range-after document position))
 
 (defun move (document position direction)
-  (eikonal.editor.base::%document-surface-move-path-position
+  (eikonal.editor.surface:%document-surface-move-path-position
    document position direction))
 
 (defun text (string)

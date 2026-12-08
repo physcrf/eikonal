@@ -25,12 +25,12 @@
   (eikonal.chat:register-chat-session session-b)
 
   ;; 清单盯 B 工作区，范围是「本工作区」。
-  (setf (eikonal.editor.base::chats-list-scope buffer) :workspace)
-  (setf (eikonal.editor.base::chats-list-anchor buffer) anchor-b)
+  (setf (eikonal.editor.chat:chats-list-scope buffer) :workspace)
+  (setf (eikonal.editor.chat:chats-list-anchor buffer) anchor-b)
 
   ;; 1. A 在跑：即使属于别的工作区，也必须出现。
   (setf (eikonal.chat:chat-session-state session-a) :running)
-  (let ((visible (eikonal.editor.base::chats-visible-sessions buffer)))
+  (let ((visible (eikonal.editor.chat:chats-visible-sessions buffer)))
     (eikonal.repro:check
      "别的工作区正在跑的会话列在本工作区清单里"
      (member session-a visible :test #'eq)
@@ -41,7 +41,7 @@
 
   ;; 2. A 不跑了：回到原设计，不把别的工作区塞进本工作区清单。
   (setf (eikonal.chat:chat-session-state session-a) :idle)
-  (let ((visible (eikonal.editor.base::chats-visible-sessions buffer)))
+  (let ((visible (eikonal.editor.chat:chats-visible-sessions buffer)))
     (eikonal.repro:check
      "别的工作区的空闲会话不混进本工作区清单"
      (not (member session-a visible :test #'eq))

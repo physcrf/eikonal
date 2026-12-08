@@ -96,7 +96,7 @@
             (error (caught) caught))))
     (check "U3 timeout signals an error" (not (null condition)))
     (check "U3 timeout is IMAGE_BUSY"
-           (typep condition 'eikonal.editor.base::image-busy)
+           (typep condition 'eikonal.editor.platform:image-busy)
            (format nil "~a" condition))
     (check "U3 message says IMAGE_BUSY"
            (search "IMAGE_BUSY" (princ-to-string condition))))
@@ -119,7 +119,7 @@
                     (loop until release do (sleep 0.005)))))
           :name "u3-eval-holder")))
   (wait-until (lambda () held))
-  (let* ((eikonal.editor.base::*platform-image-write-timeout* 0.05)
+  (let* ((eikonal.editor.platform:*platform-image-write-timeout* 0.05)
          (result (base eval-form '(+ 1 2) :thread :worker :caller :agent
                                           :timeout 2))
          (code (getf (base %eval-condition-plist

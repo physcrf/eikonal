@@ -14,29 +14,29 @@
   (format t "~&~:[FAIL~;PASS~] ~a~@[  ~a~]~%" ok name detail))
 
 (let* ((result nil)
-       (eikonal.editor.base::*eval-debugger-p* nil)
+       (eikonal.editor.platform:*eval-debugger-p* nil)
        (thread (sb-thread:make-thread
                 (lambda ()
                   (setf result
-                        (eikonal.editor.base::eval-form
+                        (eikonal.editor.platform:eval-form
                          '(loop) :thread :worker :timeout 60)))
                 :name "worker loop")))
   ;; 等它登记（最长 2s）。
   (loop repeat 200
-        until (plusp (eikonal.editor.base::active-worker-eval-count))
+        until (plusp (eikonal.editor.platform:active-worker-eval-count))
         do (sleep 0.01))
   (check "worker eval 已登记"
-         (= 1 (eikonal.editor.base::active-worker-eval-count)))
-  (let ((cancelled (eikonal.editor.base::cancel-active-worker-evals)))
+         (= 1 (eikonal.editor.platform:active-worker-eval-count)))
+  (let ((cancelled (eikonal.editor.platform:cancel-active-worker-evals)))
     (check "Stop 取消 1 个 worker" (= 1 cancelled)))
   (sb-thread:join-thread thread :timeout 5 :default nil)
   (let ((condition (and result (eikonal.editor.base::eval-result-condition result))))
     (check "worker 收到 EVAL-CANCELLED"
            (and result
                 (eq :failed (eikonal.editor.base::eval-result-status result))
-                (typep condition 'eikonal.editor.base::eval-cancelled))))
+                (typep condition 'eikonal.editor.platform:eval-cancelled))))
   (check "登记表已清空"
-         (zerop (eikonal.editor.base::active-worker-eval-count))))
+         (zerop (eikonal.editor.platform:active-worker-eval-count))))
 
 (format t "~&@@@ B1-STOP-WORKER checks=~d failures=~d~%" *checks* *failures*)
 (uiop:quit (if (zerop *failures*) 0 1))

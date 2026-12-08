@@ -61,7 +61,7 @@
       ""))
 
 (defun run-eval (session form &key (source :tool))
-  (eikonal.editor.base::eval-session-eval-string
+  (eikonal.editor.platform:eval-session-eval-string
    session form :source source :caller :agent :approval :ask))
 
 (defun marker-write-form ()
@@ -74,38 +74,38 @@
   (run-eval "chat:sp1-probe" "(in-package :eikonal.editor.base)")
   (run-eval "chat:sp1-probe" "(defun sp1-probe-marker () :sp1-ok)")
   (run-eval "chat:sp1-probe" (marker-write-form))
-  (eikonal.editor.base::eval-session-reset "chat:sp1-probe")
+  (eikonal.editor.platform:eval-session-reset "chat:sp1-probe")
   ;; RESET clears the package; set it again so process B can prove the package
   ;; (not just the transcript) survives, and leave the marker form newest so a
   ;; LIMIT 1 replay selects it.
   (run-eval "chat:sp1-probe" "(in-package :eikonal.editor.base)")
   (run-eval "chat:sp1-probe" (marker-write-form))
-  (let ((row (eikonal.editor.base::eval-session-plist "chat:sp1-probe")))
+  (let ((row (eikonal.editor.platform:eval-session-plist "chat:sp1-probe")))
     (check "A 会话快照写入成功" (getf row :persisted)
            (format nil "~s" row))
     (check "A snapshot 是 0600"
            (= #o600 (stat-mode
-                     (eikonal.editor.base::%eval-session-file
-                      (eikonal.editor.base::find-eval-session "chat:sp1-probe")))))
+                     (eikonal.editor.platform:%eval-session-file
+                      (eikonal.editor.platform:find-eval-session "chat:sp1-probe")))))
     (check "A transcript 有 eval 与 reset 标记"
            (and (>= (getf row :transcript-count) 5)
-                (loop for entry in (getf (eikonal.editor.base::eval-session-transcript-summary
+                (loop for entry in (getf (eikonal.editor.platform:eval-session-transcript-summary
                                           "chat:sp1-probe" :limit 20)
                                          :entries)
                       thereis (eq (getf entry :status) :reset))))))
 
 (defun phase-read ()
   (load-editor)
-  (let* ((session (eikonal.editor.base::find-eval-session "chat:sp1-probe"))
-         (row (eikonal.editor.base::eval-session-plist "chat:sp1-probe")))
-    (check "B 进程读回同一个 key" (eq session (eikonal.editor.base::find-eval-session "chat:sp1-probe")))
+  (let* ((session (eikonal.editor.platform:find-eval-session "chat:sp1-probe"))
+         (row (eikonal.editor.platform:eval-session-plist "chat:sp1-probe")))
+    (check "B 进程读回同一个 key" (eq session (eikonal.editor.platform:find-eval-session "chat:sp1-probe")))
     (check "B restored 为真" (getf row :restored))
     (check "B package 仍是 EIKONAL.EDITOR.BASE"
            (equal (getf row :package) "EIKONAL.EDITOR.BASE")
            (format nil "~s" row))
     (check "B transcript 含原条目与 :reset 标记"
            (and (>= (getf row :transcript-count) 5)
-                (loop for entry in (getf (eikonal.editor.base::eval-session-transcript-summary
+                (loop for entry in (getf (eikonal.editor.platform:eval-session-transcript-summary
                                           "chat:sp1-probe" :limit 20)
                                          :entries)
                       thereis (eq (getf entry :status) :reset))))
@@ -115,16 +115,16 @@
 
   ;; 3: dry-run must not execute the file-writing form.
   (when (probe-file *marker*) (delete-file *marker*))
-  (let ((row (eikonal.editor.base::eval-session-replay "chat:sp1-probe"
+  (let ((row (eikonal.editor.platform:eval-session-replay "chat:sp1-probe"
                                                       :limit 1 :dry-run t)))
     (check "B dry-run 选中 1 条" (= (getf row :count) 1) (format nil "~s" row))
     (check "B dry-run 没有写文件" (not (probe-file *marker*))))
 
   ;; 4: explicit replay executes and tags.
-  (let ((row (eikonal.editor.base::eval-session-replay "chat:sp1-probe" :limit 1)))
+  (let ((row (eikonal.editor.platform:eval-session-replay "chat:sp1-probe" :limit 1)))
     (check "B replay 状态 :ok" (eq (getf row :status) :ok) (format nil "~s" row))
     (check "B replay 写下了 marker" (string= (read-text *marker*) "replayed"))
-    (let* ((summary (eikonal.editor.base::eval-session-transcript-summary
+    (let* ((summary (eikonal.editor.platform:eval-session-transcript-summary
                      "chat:sp1-probe" :limit 1))
            (entry (first (getf summary :entries))))
       (check "B replay 条目带 :replay-of"
@@ -136,15 +136,15 @@
   ;; 5: corrupt snapshot is renamed, a new session still works.
   (let* ((name "chat:sp1-corrupt")
          (path (merge-pathnames
-                (eikonal.editor.base::%eval-session-store-name name)
-                (eikonal.editor.base::%eval-session-store-directory)))
+                (eikonal.editor.platform:%eval-session-store-name name)
+                (eikonal.editor.platform:%eval-session-store-directory)))
          (corrupt (merge-pathnames
                    (concatenate 'string (file-namestring path) ".corrupt")
                    (uiop:pathname-directory-pathname path))))
     (with-open-file (out path :direction :output :if-exists :supersede
                               :external-format :utf-8)
       (write-string "(:version 1 :key \"chat:sp1-corrupt\" :entries (:bad))" out))
-    (let ((session (eikonal.editor.base::find-eval-session name)))
+    (let ((session (eikonal.editor.platform:find-eval-session name)))
       (check "B 坏文件改名 .corrupt" (probe-file corrupt))
       (check "B 坏文件不阻塞新会话"
              (and session
@@ -152,13 +152,13 @@
 
   ;; 6: socket request's eval-log entry has :session.
   (setf (uiop:getenv "EIKONAL_REPL_LIVE") "1")
-  (let ((response (eikonal.editor.base::handle-eval-socket-request
+  (let ((response (eikonal.editor.platform:handle-eval-socket-request
                    (list :op :eval-live :session "chat:sp1-sock"
                          :form "(+ 1 2)"))))
     (check "B socket :eval-live 成功" (eq (getf response :status) :ok)
            (format nil "~s" response)))
   (let ((entry (find "(+ 1 2)"
-                     (eikonal.editor.base::eval-log-entries :limit 50)
+                     (eikonal.editor.platform:eval-log-entries :limit 50)
                      :key (lambda (item) (getf item :form))
                      :test #'equal :from-end t)))
     (check "B socket 的 eval-log entry 带 :session"
