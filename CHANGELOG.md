@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **IME 组合串 caret 走高亮记录（CG1.3 第五片，2026-12-09）**：
+  `%document-surface-draw-composition` 的 caret 改用
+  `TYPESET-HIGHLIGHT-RECORD`；`make test` 383/0、`make smoke` 22/0。
+
 - **分栏/编辑列走 RESIZE-SHEET（CG1.6 第六片，2026-12-09）**：
   `%PLACE-WINDOWS` 普通模式的分隔线、编辑列、dired info 与 `SEED-SURFACES`
   改用 `RESIZE-SHEET`；离屏截图逐像素相同（AE=0）。`make test` 383/0、

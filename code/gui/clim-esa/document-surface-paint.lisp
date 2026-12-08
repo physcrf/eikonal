@@ -208,10 +208,12 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                                               pane (subseq text 0 caret)))
                                            0)
                                        0))))
-                 (eikonal.clim:draw-rectangle* pane caret-x (- baseline ascent)
-                                               (+ caret-x 2) (+ baseline descent)
-                                               :filled t
-                                               :ink (document-surface-caret-ink))))
+                 ;; CG1.3：IME 组合串里的 caret 也走高亮记录。
+                 (eikonal.clim:replay-output-record
+                  (eikonal.typesetting.clim:make-typeset-highlight-record
+                   caret-x (- baseline ascent) 2 (+ ascent descent)
+                   :ink (document-surface-caret-ink) :role :caret)
+                  pane)))
           (setf (eikonal.clim:medium-clipping-region medium) old-clip))))))
 
 (defun %document-surface-note-caret-position (pane x y width height)

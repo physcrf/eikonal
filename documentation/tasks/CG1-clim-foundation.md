@@ -607,6 +607,12 @@ output history。**尚未接进 surface**（下一片替换直接 `draw-rectangl
 `make smoke` 22/0，`EIKONAL_CHAT=0 EIKONAL_RUN=0` BUILD-OK（own warnings 0）。
 选区/候选高亮尚未接入。
 
+**结果（第五片：IME 组合串 caret 也走高亮记录，2026-12-09，完成）**：
+`%DOCUMENT-SURFACE-DRAW-COMPOSITION` 里的组合串 caret 不再直接
+`draw-rectangle*`，改为 `TYPESET-HIGHLIGHT-RECORD`（`:role :caret`）replay；
+组合串背景/下划线仍直接画。`make test` 383/0、`make smoke` 22/0、
+`EIKONAL_CHAT=0` BUILD-OK。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成
