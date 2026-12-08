@@ -1,6 +1,7 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-08（IS1.0–1.5 落地、IS1.6 headless 探针；D 接受、V 完成；验证口径不变）。
+> 状态：current；最后核对：2026-12-08（IS1.0–1.6 完成，真实窗口工具回合
+> 43/0；NL1.0–1.7 完成；D 接受、V 完成；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
 > 是按需探针，不阻断提交/发布，也不当验收证据。
 > 同日：**收敛路线图** [roadmap.md](roadmap.md) 登记（A–I 九条线、唯一验收场景、
@@ -156,8 +157,10 @@ load-file/load-form/compile/compile-load，工具描述与 persona 同步为
 `check-image-transaction` 80/0、`make test` 382/0。同日 IS1.6：headless 自开发
 探针（load → checkpoint → load form → run-test → revert）43/0；bootstrap 忽略
 `.tmp-*` 副本、GP1 遗留的 frame-editor-edit/read 等 base 符号补包名。真实窗口
-回合仍被 `lisp-source replace-form` 的 frame edit 交接超时挡住（`tr1-source-loop`
-同点失败），未跑。
+回合的 frame edit 交接超时已修（eikonal.clim `333bd24`：wakeup 事件 +
+stream-input-wait drain frame 命令队列）；`check-image-self-dev-round` 离屏真实
+frame **43/0**（run-test 383/0、image-status verified、revert :reloaded、
+defclass :restart-required），eikonal.clim 自测 2193/0。
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
 S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），

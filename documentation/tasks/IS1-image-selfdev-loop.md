@@ -1,6 +1,7 @@
 # IS1 · image 自开发闭环：一个写入口、一个读入口、一个已验证代（in-progress）
 
-> 状态：**in-progress**（2026-12-08：IS1.0–IS1.5 已落地；IS1.6 headless 探针 43/0，真实窗口回合被 SDL wakeup 缺口挡住）。来源：2026-12-08 对
+> 状态：**completed**（2026-12-08：IS1.0–IS1.6 全部落地；真实窗口工具回合
+> `check-image-self-dev-round` 43/0，frame 交接修复见 §8 末节）。来源：2026-12-08 对
 > 2026-12-07 真实自开发会话（`~/.eikonal.d/chats/sf-89f03e2f/4005505034-…lisp`）
 > 的复盘：live image 被 471 次 `lisp-eval` 使用，但 `lisp-load` 在带 `doc:` 局部
 > 昵称的文件上两次报 `Package DOC does not exist`；agent 退回
@@ -555,5 +556,38 @@ image-status → revert-last-turn :reload t → defclass :restart-required`。�
 **结论**：IS1.0–IS1.5 + IS1.6 headless 全部落地；§4 的“一条真实工具回合”仍差
 frame 事件循环这一跨仓修复。IS1 保持 in-progress，不把 tr1 的偶然通过当作回合证据。
 
-**IS1 剩余**：修 frame edit 交接 → 在真实窗口跑
-`replace-form save/load → run-test → image-status → revert` 并留 transcript。
+### 2026-12-08 · IS1.6 frame edit 交接修复（completed）
+
+**根因**：eikonal 的 frame 用 esclados `:top-level (top-level)`，命令循环是
+`cmd:process-gestures-or-command` + `read-gesture`，**根本不走**
+`READ-FRAME-COMMAND`。跨线程 `execute-frame-command` 把
+`EXECUTE-COMMAND-EVENT` 排进 top-level sheet 队列后，没有 `SIMPLE-EVENT-LOOP`
+来取；frame 线程阻塞在 `SDL_WAIT_EVENT`，5 秒超时。之前只 push SDL user event
+不够，因为 CLIM 队列没有被读。
+
+**修复**（`eikonal.clim` commit `333bd24`）：
+
+- `execute-frame-command` 跨线程分支排完命令后，再往 frame 的 standard input
+  （minibuffer）队列塞一个 `FRAME-WAKEUP-EVENT`，把 frame 线程从
+  `SDL_WAIT_EVENT` 叫醒；
+- `stream-input-wait` 在每次等待前调用 `%drain-frame-command-events`：
+  `frame-command-depth` 为 0 时，先执行 `frame-command-queue` 里的命令
+  （等价于命令边界取队列），再 `queue-read-no-hang` + `handle-event` 处理
+  top-level sheet 的排队事件；depth > 0 不 drain，避免命令内部读 minibuffer
+  时被排队命令打断；
+- `FRAME-WAKEUP-EVENT` 是无副作用的唤醒事件。
+
+**证据**：`dev/probes/check-image-self-dev-round.lisp`（本次入库）离屏真实 frame、
+工具入口，**43 / 0**：
+
+- warmup handoff `:WARM`（不再 5 秒超时）；
+- `lisp-source-replace-form` save/load `STATUS OK / LOAD OK`，code-generation
+  前进；`lisp-eval` 看到 `:new`；
+- `run-test {mode:"image"}` **383 / 0**，`image-status` 的
+  verified-generation = code-generation；
+- `revert-last-turn :reload t` → `:reloaded`，行为回 `:old`、verified 清空；
+- `defclass` 改动整体 `:restart-required`，不推进 code-generation。
+- `eikonal.clim` 自测 **2193 / 0**（含 frames/stream-input 套件）。
+
+**IS1 结论**：一个写入口、一个读入口、一个已验证代、可逆回合、真实窗口
+transcript 全部齐了；任务完成。
