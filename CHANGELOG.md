@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **themes 三个命令都改 choose-one（CG1.2，2026-12-09）**：`READ-THEME-NAME`
+  支持 `:NAMES`/`:PROMPT`，`com-disable-theme`（启用列表）与
+  `com-describe-theme`（全部主题）不再用迷你缓冲 completion。`check-ask` 14/0；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **debugger restart 迁移（CG1.2，2026-12-09）**：`READ-DEBUGGER-CHOICE` 改为
   `DEBUGGER-CHOICE-OPTIONS` + CLIM `CHOOSE-ONE`（`"0: NAME"` → index，另有
   abort/retry 项），不再用迷你缓冲解析。`check-debugger-choice` 4/0。

@@ -60,11 +60,11 @@
     (error (condition)
       (display-message "列主题失败：~a" condition))))
 
-(defun read-theme-name (&key auto-submit (names (theme-names)))
+(defun read-theme-name (&key auto-submit (names (theme-names)) (prompt "Load theme: "))
   "Pick a theme with CLIM CHOOSE-ONE; NIL when cancelled or NAMES is empty."
   (when names
     (multiple-value-bind (name cancelled)
-        (choose-one names :prompt "Load theme: "
+        (choose-one names :prompt prompt
                           :default (first names)
                           :auto-submit auto-submit)
       (unless cancelled name))))
@@ -82,11 +82,8 @@
 (define-internal-command (com-disable-theme :name "Disable theme" :command-table global-table) ()
   "停用一个已启用的主题；后面的主题与默认 face 自动回落。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (enabled (eikonal.theme:custom-enabled-themes))
-             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Disable eikonal.theme: "
-                                         :completions enabled)))
+      (let* ((enabled (eikonal.theme:custom-enabled-themes))
+             (name (read-theme-name :names enabled :prompt "Disable theme: ")))
         (when (and name (plusp (length name)))
           (if (eikonal.theme:disable-theme name)
               (display-message "已停用主题 ~a" name)
@@ -97,10 +94,7 @@
 (define-internal-command (com-describe-theme :name "Describe theme" :command-table global-table) ()
   "显示一个主题的状态、文件、face/变量数量与说明。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Describe eikonal.theme: "
-                                         :completions (theme-names))))
+      (let* ((name (read-theme-name :prompt "Describe theme: ")))
         (when (and name (plusp (length name)))
           (let ((lines (eikonal.theme:describe-theme-lines name)))
             (eikonal.editor.surface:open-document-window

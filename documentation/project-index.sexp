@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-09T01:05:40"
- :commit "07283819"
+ :generated "2026-12-09T01:06:40"
+ :commit "2dc08ee8"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -369,7 +369,7 @@
 (:PATH "code/gui/clim-esa/text-editing-commands.lisp" :SYSTEM "eikonal.editor/editing" :LINES 84 :PURPOSE "共享文本编辑命令与键位：编辑区、聊天输入框、帮助页共用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/text-editing-table.lisp" :SYSTEM "eikonal.editor/editing" :LINES 11 :PURPOSE "共享文本编辑表：编辑区与聊天输入框都从它继承。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/theme.lisp" :SYSTEM "eikonal.editor/surface" :LINES 149 :PURPOSE "把主题的 face 接到已打开的窗格上：换底色、换默认前景、丢掉旧的布局并重画。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/themes.lisp" :SYSTEM "eikonal.editor/packages" :LINES 132 :PURPOSE "主题界面：M-x list-themes / load-theme / disable-theme / describe-theme。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/themes.lisp" :SYSTEM "eikonal.editor/packages" :LINES 126 :PURPOSE "主题界面：M-x list-themes / load-theme / disable-theme / describe-theme。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/ui-icons.lisp" :SYSTEM "eikonal.editor/surface" :LINES 100 :PURPOSE "界面里共用的一套 16×16 线稿图标" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/window-position.lisp" :SYSTEM "eikonal.editor/windows" :LINES 262 :PURPOSE "窗口在屏幕上的位置：记住上次的位置，下次启动把窗口开回原处。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows-commands.lisp" :SYSTEM "eikonal.editor/windows" :LINES 73 :PURPOSE "分/关窗与编辑区开合的命令、按键绑定。" :PACKAGES NIL :IMPORTS NIL)
