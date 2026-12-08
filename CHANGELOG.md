@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **questions 自由文本走 ASK（CG1.2，2026-12-09）**：`READ-FREE-TEXT-QUESTION`
+  改用 CLIM `ASK`（inline accepting-values），保留 `(selected custom cancelled)`
+  契约；`check-question-ask` 2/0。带选项的选择框仍是自绘卡片。
+
 - **themes 三个命令都改 choose-one（CG1.2，2026-12-09）**：`READ-THEME-NAME`
   支持 `:NAMES`/`:PROMPT`，`com-disable-theme`（启用列表）与
   `com-describe-theme`（全部主题）不再用迷你缓冲 completion。`check-ask` 14/0；

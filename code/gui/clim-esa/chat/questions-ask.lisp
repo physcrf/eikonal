@@ -7,15 +7,23 @@
 （与从前一样），面板上就不出那个框。"
   (and (eikonal.editor.chat:option-labels question) t))
 
-(defun read-free-text-question (pane index count question)
-  "一问没有选项（或人要走「自己写…」）时读一行：返回 (选中标签 自定义文本 取消了吗)。"
+(defun read-free-text-question (pane index count question &key auto-submit)
+  "一问没有选项（或人要走「自己写…」）时读一行：返回 (选中标签 自定义文本 取消了吗)。
+
+读入走 CLIM `ASK`（inline accepting-values）；`:AUTO-SUBMIT` 是离屏探针缝。
+"
+  (declare (ignore pane))
   (multiple-value-bind (line cancelled-p)
-      (eikonal.editor.chat:read-minibuffer-line pane (eikonal.editor.chat:question-prompt index count question))
+      (eikonal.editor.base:ask
+       (eikonal.editor.chat:question-prompt index count question)
+       :auto-submit auto-submit)
     (if cancelled-p
         (values '() nil t)
         (multiple-value-bind (selected custom)
-            (eikonal.editor.chat:parse-question-answer line (eikonal.editor.chat:option-labels question)
-                                   :multi-select-p (getf question :multi-select))
+            (eikonal.editor.chat:parse-question-answer
+             (or line "")
+             (eikonal.editor.chat:option-labels question)
+             :multi-select-p (getf question :multi-select))
           (values selected custom nil)))))
 
 (defun question-interrupt-gesture-p (raw next)

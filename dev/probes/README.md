@@ -48,6 +48,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-av-pane.lisp` | CG1.2：嵌入式 `accept-values-pane` 非阻塞（display 返回、查询存在、frame 命令循环仍跑；5 项） |
 | `check-ask-pane.lisp` | CG1.2：编辑器内的非阻塞 `ASK-PANE`（立即返回、命令循环、焦点切换/回退、OK 取值/回调、取消、超时、校验保持打开；11 项） |
 | `check-debugger-choice.lisp` | CG1.2：debugger restart 选择改 `choose-one`（标签/映射、默认索引 0；4 项） |
+| `check-question-ask.lisp` | CG1.2：自由文本提问改 CLIM `ASK`（空答案返回 NIL NIL NIL；2 项） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |
 | `check-dired-confirm.lisp` | CG1.2：dired 删除确认走 CLIM 补全（空 Return 默认 no、输入 yes、Escape 取消；4 项） |
 | `check-dired-paths.lisp` | CG1.2：dired 路径提示补全（文件/子目录/文件路径同目录/不存在目录 NIL；4 项） |

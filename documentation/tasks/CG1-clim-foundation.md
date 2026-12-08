@@ -538,6 +538,12 @@ completion：新增 `READ-THEME-NAME` 用 CLIM `CHOOSE-ONE` 选主题（可传 `
 取消/无 frame 仍返回 `:abort`。新增 `check-debugger-choice`（4/0）：标签/值映射、
 离屏默认选择索引 0。
 
+**结果（questions 自由文本迁移，2026-12-09，完成）**：`READ-FREE-TEXT-QUESTION`
+不再用迷你缓冲，改走 CLIM `ASK`（inline accepting-values），保持
+`(选中标签 自定义文本 取消了吗)` 返回契约；`:AUTO-SUBMIT` 是离屏探针缝。
+`check-question-ask`（2/0）：空答案返回 `(NIL NIL NIL)`。带选项的**选择框**
+（多选/方向键/C-c C-c 打断/超时）仍是自绘卡片，留给后续片。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。
