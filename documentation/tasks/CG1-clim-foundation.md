@@ -779,6 +779,12 @@ input context。`check-pointer-input-context`（4/0：context 已装、handler �
 wait-test 未改）；M-x 8/0、迷你缓冲 11/0、CLIM 2193/0、`make test` 383/0、
 `make smoke` 22/0、run-all 41/41。
 
+**结果（第四片：块 presentation 使用既有类型，2026-12-09，完成）**：
+record 路径下块 presentation 的类型从 `T` 改为
+`EIKONAL.PRESENTATION.TYPES:BLOCK`（继承 `DOCUMENT-NODE`），对象仍是 block path。
+`check-records-replay` 4/0，仍看到 3 条 presentation；这是 translator 按
+`BLOCK`/`DOCUMENT-NODE` 选择的前提。
+
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
 **目标**：让 presentation translator 和 `accept` 真正接管点击；删自研

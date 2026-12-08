@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **块 presentation 用既有类型（CG1.5 第四片，2026-12-09）**：record 路径块记录
+  的类型由 `T` 改为 `EIKONAL.PRESENTATION.TYPES:BLOCK`；`check-records-replay`
+  4/0。
+
 - **pointer-only input context（CG1.5 第三片，2026-12-09）**：CLIM
   `CALL-WITH-POINTER-INPUT-CONTEXT` 只装 presentation context/handler，不改
   input-wait-test；ESA 命令循环用它包 `process-gestures-or-command`。
