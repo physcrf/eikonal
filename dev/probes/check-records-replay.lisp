@@ -19,7 +19,7 @@
   (incf *checks*) (unless ok (incf *failures*))
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail) ok)
 
-(defvar *frame* nil) (defvar *process* nil) (defvar *error* nil) (defvar *count* 0)
+(defvar *frame* nil) (defvar *process* nil) (defvar *error* nil) (defvar *count* 0) (defvar *presentations* 0)
 (defparameter *document-path*
   (format nil "/tmp/eikonal-records-replay-~d.md" (random 1000000)))
 (with-open-file (out *document-path* :direction :output :if-exists :supersede)
@@ -44,11 +44,13 @@
             (eikonal.editor.platform::frame-screenshot
              eikonal.clim:*application-frame*
              :path "/home/crf/.quicklisp/local-projects/.scratch/records-replay.png")
-            (let ((n 0))
+            (let ((n 0) (p 0))
               (eikonal.clim:map-over-output-records
-               (lambda (record) (declare (ignore record)) (incf n))
+               (lambda (record)
+                 (incf n)
+                 (when (typep record 'eikonal.clim:presentation) (incf p)))
                (eikonal.clim:stream-output-history pane))
-              (setf cl-user::*count* n)))))
+              (setf cl-user::*count* n cl-user::*presentations* p)))))
     (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
 
@@ -81,6 +83,9 @@
            (progn
              (check "record path 的 history 非空" (plusp *count*)
                     (format nil "records=~s" *count*))
+             (check "record path 含 CLIM presentation 记录"
+                    (plusp *presentations*)
+                    (format nil "presentations=~s" *presentations*))
              (let ((diff (pixel-diff
                           "/home/crf/.quicklisp/local-projects/.scratch/records-scene.png"
                           "/home/crf/.quicklisp/local-projects/.scratch/records-replay.png")))

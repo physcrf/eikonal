@@ -512,7 +512,13 @@ existing painter.  The default nil keeps the old direct painting.
                      :painter (lambda (stream layout x y)
                                 (declare (ignore stream x y))
                                 (eikonal.typesetting:paint-box painter layout)))))
-        (eikonal.clim:replay-output-record record pane))
+        (if (or *document-surface-record-path*
+                (eikonal.editor.surface:document-surface-record-path-p pane))
+            ;; CG1.5：记录路径下块也建 CLIM presentation，供 translator 后续接管。
+            (eikonal.clim:with-output-as-presentation
+                (pane (eikonal.typesetting:block-box-path box) 't)
+              (eikonal.clim:replay-output-record record pane))
+            (eikonal.clim:replay-output-record record pane)))
       (eikonal.typesetting:paint-box painter box)))
 
 (defun paint-document-surface-scene (pane scene &key object-sink)

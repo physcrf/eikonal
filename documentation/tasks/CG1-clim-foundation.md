@@ -768,6 +768,13 @@ sheet 的 queue 一律转发到 `GET-TOP-LEVEL-SHEET` 的 queue（top-level 自�
 top/editor/minibuffer 的 queue 相同；CLIM 测试 2193/0、`make test` 383/0、
 `make smoke` 22/0。`with-input-context`/translator 接管点击仍是后续。
 
+**结果（第二片：record 路径下块建 CLIM presentation，2026-12-09，完成）**：
+`PAINT-SCENE-ITEM` 在 record 路径（全局或 pane 的 `RECORD-PATH-P`）下用
+`WITH-OUTPUT-AS-PRESENTATION`（object = block path，type = `T`）包住块记录的
+replay；scene 路径不变。`check-records-replay` 扩到 4/0：history 里出现 3 条
+CLIM `PRESENTATION` 记录，截图仍与 scene AE=1516。`check-chat-transcript-records`
+的 43 条记录现在也包含 presentation，供 translator 接管点击。
+
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
 **目标**：让 presentation translator 和 `accept` 真正接管点击；删自研

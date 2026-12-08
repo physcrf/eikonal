@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **记录路径下块建 CLIM presentation（CG1.5 第二片，2026-12-09）**：
+  `PAINT-SCENE-ITEM` 在 record 路径用 `WITH-OUTPUT-AS-PRESENTATION` 包块；
+  `check-records-replay` 4/0（3 条 presentation，AE=1516）。CLIM 2193/0、
+  `make test` 383/0、`make smoke` 22/0、run-all 39/39。
+
 - **`make test-esa`（CG1.7，2026-12-09）**：根 Makefile 增加 ESA 单系统的独立
   测试入口（`asdf:test-system "eikonal.clim.esa"`，12 包）；project-test 83/0、
   `make test` 383/0。
