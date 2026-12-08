@@ -450,9 +450,10 @@ output-recording stream 的 history）与 region 裁剪：replay 传 `+EVERYWHER
 Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，且每个记录的
 `cache-value` 是 `(revision edit-epoch width fold layout-epoch)` 五元组，且 6 个都带 block path
 作 `unique-id`；display 计算的 cache-value 为 `(0 0 692 NIL 0)` 这类五元组。
-下一步接 `updating-output` 的 `:select`。，并用
-`FRAME-SCREENSHOT` 人工核对代码块像素正常（PPM 截图转 PNG 后检查）。NIL 可回到
-旧的直接绘制；`updating-output` 缓存与整棵 record 树仍留后续片。
+`dev/probes/check-updating-output.lisp`（3/0）先验证了 CLIM 的
+`:select`/`:update` 语义（cache 不变不重跑 body、变化才重跑）；正式把块输出放进
+`UPDATING-OUTPUT` 缓存记录仍是后续片。另用 `FRAME-SCREENSHOT` 人工核对代码块
+像素正常（PPM 截图转 PNG 后检查）。NIL 可回到旧的直接绘制。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
