@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **round 127 复核（2026-12-09）**：input-context 负结果回退后，run-all 39/39、
+  project-test 83/0、test-esa 12 包、make test 383/0、make smoke 22/0。
+
 - **input-context 包裹命令循环的负结果（CG1.5，2026-12-09）**：在 ESA
   `process-gestures-or-command` 外包 `WITH-INPUT-CONTEXT` 会让 20 个合成键盘
   探针（M-x/迷你缓冲/dired/ask）失败，虽 CLIM/make test/smoke 仍绿；已回退，
