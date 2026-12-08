@@ -270,14 +270,11 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
             (subseq sorted 0 *smex-candidate-limit*)
             sorted)))))
 
-(defparameter +smex-overlay-rows+ 8
-  "候选一次显示几行；选中项走到边上时整页滚。")
+(defparameter +smex-overlay-rows+ 12
+  "候选一次显示几行；选中项走到边上时整页滚（Doom/vertico 那种高列表）。")
 
 (defparameter +smex-overlay-padding+ 10
   "浮层内边距（像素）。")
-
-(defparameter +smex-overlay-shadow-margin+ 4
-  "浮层卡片外侧留给伪阴影的宽度（像素）。")
 
 (defparameter +smex-overlay-row-gap+ 2
   "候选行之间的空隙（像素）。")
@@ -350,20 +347,6 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   (or (ignore-errors (theme-face-ink :completion-overlay :foreground nil))
       clim:+black+))
 
-(defun smex-overlay-backdrop-ink ()
-  "阴影四周的页面底色；主题没有 default 时用白。"
-  (or (ignore-errors (theme-face-background-ink :default nil))
-      clim:+white+))
-
-(defun smex-overlay-shadow-ink ()
-  (or (ignore-errors (theme-face-background-ink :overlay-shadow nil))
-      (clim:make-gray-color 0.88)))
-
-(defun smex-overlay-border-ink ()
-  (or (ignore-errors
-        (theme-face-ink :completion-overlay-border :foreground nil))
-      (clim:make-gray-color 0.70)))
-
 (defun smex-overlay-selected-ink ()
   (or (ignore-errors
         (theme-face-ink :completion-overlay-selected :background nil))
@@ -394,14 +377,11 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   (max 0.5 (/ (smex-pane-font-size pane) 26.0)))
 
 (defun smex-overlay-panel-width (parent reference)
-  "命令面板的宽度：最多 760@26px，两侧至少留 32@26px 的边。"
-  (let* ((scale (smex-overlay-scale reference))
-         (parent-width (or (ignore-errors
-                             (round (clim:bounding-rectangle-width parent)))
-                           800))
-         (margin (round (* 32 scale)))
-         (max-width (round (* 760 scale))))
-    (max 240 (min max-width (- parent-width margin margin)))))
+  "命令面板的宽度：占满 PARENT（Doom/vertico 的列表是整行，不再做居中卡片）。"
+  (declare (ignore reference))
+  (max 240 (or (ignore-errors
+                 (round (clim:bounding-rectangle-width parent)))
+               800)))
 
 (defun smex-overlay-bottom-gap (frame reference)
   "面板底边离窗口底部的距离：迷你缓冲 + 底部 info 条 + 10@26px 的缝。
@@ -465,6 +445,25 @@ PANE 还没 engraft、读不到样式时按 PANE 的字号拼一个。"
   (clim:make-text-style (smex-overlay-font-family pane)
                         :roman
                         (max 12 (- (smex-pane-font-size pane) 6))))
+
+(defun smex-doc-text-style (pane)
+  "候选说明的样式：族跟正文，face 叠 :ITALIC（Doom/vertico 的说明是斜体）。
+
+字号仍按浮层自己的；:CHAT 族没有真斜体时后端会退回同族 Regular。"
+  (clim:merge-text-styles
+   (clim:make-text-style (smex-overlay-font-family pane) :italic nil)
+   (smex-overlay-text-style pane)))
+
+(defun smex-command-docstring (command)
+  "候选后面那句说明：命令 docstring 的第一行（去掉首尾空白）；没有给 NIL。
+
+Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首行，避免两行说明把
+行高撑乱。"
+  (let ((doc (and command (ignore-errors (documentation command 'function)))))
+    (when (and doc (plusp (length doc)))
+      (let* ((end (or (position #\Newline doc) (length doc)))
+             (line (string-trim '(#\Space #\Tab #\Return) (subseq doc 0 end))))
+        (and (plusp (length line)) line)))))
 
 (defun smex-text-attributes (ink text-style)
   "把可选的 :INK / :TEXT-STYLE 拼成属性表。
@@ -587,138 +586,124 @@ PANE 还没 engraft、读不到样式时按 PANE 的字号拼一个。"
     (and session (smex-session-command-table session))))
 
 (defun display-smex-overlay (frame pane)
-  "画加高的迷你缓冲：第一行 `M-x 查询 (n/m)`，下面每行「命令名 …… 按键」。
+  "画 Doom/vertico 风格的选择器：整行宽的平铺列表。
 
-外层留一圈 PADDING 给伪阴影；卡片本身在 inset 内。文字全部走核心 rich-text 的
-text-run/RENDER-NODE；选中底色、边框和光标这些 chrome 才直接画 CLIM。
+第一行 `1/N M-x 查询`，下面每行「命令名 (按键)  斜体说明」；选中行整行铺底色。
+不再是居中的圆角卡片：没有描边、没有阴影、没有外侧留白，列表占满窗格宽度。
+文字仍走核心 rich-text 的 text-run/RENDER-NODE；底色/光标这些 chrome 才用 CLIM。
 "
   (clim:window-clear pane)
-  (let ((session (gethash frame *smex-sessions*))
-        (inset +smex-overlay-shadow-margin+))
+  (let ((session (gethash frame *smex-sessions*)))
     (when session
-      (let* ((outer-width (or (ignore-errors
-                                (round (clim:bounding-rectangle-width pane)))
-                              800))
-             (outer-height (or (ignore-errors
-                                 (round (clim:bounding-rectangle-height pane)))
-                               (smex-overlay-height pane)))
-             (width (max 10 (- outer-width (* 2 inset))))
-             (height (max 10 (- outer-height (* 2 inset))))
-             (radius (max 6 (round (* 0.55 (smex-pane-font-size pane))))))
-        ;; 页面底色：浮层比卡片大一圈，margin 不能是窗格默认的白。
-        (clim:draw-rectangle* pane 0 0 outer-width outer-height
-                              :filled t :ink (smex-overlay-backdrop-ink))
-        ;; 右下 3px 伪阴影（CLIM ink 没有 alpha，用预混合色）。
-        (eikonal.clim.extensions:draw-rounded-rectangle*
-         pane (+ inset 3) (+ inset 2) (+ inset width 3) (+ inset height 3)
-         :radius radius :filled t :ink (smex-overlay-shadow-ink))
-        (clim:with-translation (pane inset inset)
-          (let* ((row-height (smex-overlay-row-height pane))
-                 (key-style (smex-key-text-style pane))
-                 (name-x (+ +smex-overlay-padding+
-                            (round (* 1.2 (smex-pane-font-size pane)))))
-                 (prompt-y (smex-row-baseline pane "M" +smex-overlay-padding+
-                                              row-height
-                                              :ink (smex-overlay-foreground-ink)))
-                 (first-row-y (+ +smex-overlay-padding+ row-height
-                                 +smex-overlay-row-gap+))
-                 (candidates (smex-session-candidates session))
-                 (count (length candidates))
-                 (selected (smex-session-selected session))
-                 (scroll (smex-session-scroll session))
-                 (card-right (max 1 (1- width)))
-                 (card-bottom (max 1 (1- height))))
-            ;; 卡片：圆角底色 + 1 像素圆角描边。
-            (eikonal.clim.extensions:draw-rounded-rectangle*
-             pane 0 0 card-right card-bottom
-             :radius radius :filled t :ink (smex-overlay-fill))
-            (eikonal.clim.extensions:draw-rounded-rectangle*
-             pane 0 0 card-right card-bottom
-             :radius radius :filled nil
-             :ink (smex-overlay-border-ink) :line-thickness 1)
-            ;; 表头下一条细分隔线。
-            (let ((line-y (max 2 (- first-row-y 2))))
-              (clim:draw-line* pane (+ +smex-overlay-padding+ radius) line-y
-                               (- card-right +smex-overlay-padding+ radius) line-y
-                               :ink (smex-overlay-border-ink)
-                               :line-thickness 1))
-            ;; 第一行：查询与计数。
-            (let* ((query (smex-session-query session))
-                   (prompt (smex-session-prompt session))
-                   (prompt-text (format nil "~a~a" prompt query))
-                   (count-text (and (plusp count)
-                                    (format nil "(~d/~d)" (max 1 (1+ selected)) count)))
-                   (count-width (and count-text
-                                     (smex-text-width pane count-text
-                                                      :ink (smex-overlay-key-ink)
-                                                      :text-style key-style))))
-              (smex-draw-text pane prompt-text +smex-overlay-padding+ prompt-y
-                              :ink (smex-overlay-foreground-ink))
-              (clim:with-drawing-options
-                  (pane :ink clim:+blue+ :line-thickness 2)
-                (let ((caret-x (+ +smex-overlay-padding+
-                                  (smex-text-width
-                                   pane prompt-text
-                                   :ink (smex-overlay-foreground-ink)))))
-                  (clim:draw-line* pane caret-x (- prompt-y 10)
-                                   caret-x (+ prompt-y 10))))
-              (when count-text
-                (smex-draw-text pane count-text
-                                (- card-right +smex-overlay-padding+ count-width)
-                                prompt-y
-                                :ink (smex-overlay-key-ink) :text-style key-style)))
-            (if (zerop count)
-                (smex-draw-text pane "[没有匹配]" name-x
-                                (smex-row-baseline pane "[没有匹配]" first-row-y
-                                                   row-height
-                                                   :ink (smex-overlay-key-ink))
-                                :ink (smex-overlay-key-ink))
-                (multiple-value-bind (start end)
-                    (smex-overlay-range count selected scroll)
-                  (loop for index from start below end
-                        for row-y = (+ first-row-y
-                                       (* (- index start)
-                                          (+ row-height +smex-overlay-row-gap+)))
-                        for candidate = (nth index candidates)
-                        for command = (smex-candidate-command candidate)
-                        for name = (smex-candidate-name candidate)
-                        for key = (smex-command-key-string
-                                   command (smex-session-command-table session))
-                        for name-ink = (if (= index selected)
-                                           (smex-overlay-selected-text-ink)
-                                           (smex-overlay-foreground-ink))
-                        do (progn
-                             (when (= index selected)
-                               (eikonal.clim.extensions:draw-rounded-rectangle*
-                                pane 2 row-y (max 3 (- card-right 2))
-                                (+ row-y row-height)
-                                :radius (min 6 (floor row-height 2))
-                                :filled t
-                                :ink (smex-overlay-selected-ink)))
-                             (let* ((key-width (and key
-                                                    (smex-text-width
-                                                     pane key :ink (smex-overlay-key-ink)
-                                                     :text-style key-style)))
-                                    (name-limit (- card-right name-x
-                                                   +smex-overlay-padding+
-                                                   (if key (+ key-width 16) 0))))
+      (let* ((width (max 1 (or (ignore-errors
+                                 (round (clim:bounding-rectangle-width pane)))
+                               800)))
+             (height (max 1 (or (ignore-errors
+                                  (round (clim:bounding-rectangle-height pane)))
+                                (smex-overlay-height pane))))
+             (row-height (smex-overlay-row-height pane))
+             (scale (smex-overlay-scale pane))
+             (pad (max 4 (round (* 8 scale))))
+             (gap-x (max 4 (round (* 8 scale))))
+             (fg (smex-overlay-foreground-ink))
+             (dim (smex-overlay-key-ink))
+             (selected-ink (smex-overlay-selected-ink))
+             (selected-fg (smex-overlay-selected-text-ink))
+             (key-style (smex-key-text-style pane))
+             (doc-style (smex-doc-text-style pane))
+             (candidates (smex-session-candidates session))
+             (count (length candidates))
+             (selected (smex-session-selected session))
+             (scroll (smex-session-scroll session))
+             (query (smex-session-query session))
+             (prompt (or (smex-session-prompt session) "M-x "))
+             ;; 说明列的固定缩进（Doom/vertico 约 30% 宽）；名字+按键不够位置时让位。
+             (doc-x (max (+ pad 140) (round (* width 0.30))))
+             (doc-max (max 40 (- width doc-x pad))))
+        ;; 整块底：平铺、无卡片。
+        (clim:draw-rectangle* pane 0 0 width height :filled t
+                              :ink (smex-overlay-fill))
+        ;; 表头：`1/N M-x 查询` + 块光标（Doom 的顺序：计数在提示前面）。
+        (let* ((count-text (if (plusp count)
+                               (format nil "~d/~d" (max 1 (1+ selected)) count)
+                               "0/0"))
+               (baseline (smex-row-baseline pane "M" 0 row-height :ink fg))
+               (metrics (smex-text-metrics pane "M" :ink fg))
+               (ascent (second metrics))
+               (descent (third metrics))
+               (x pad))
+          (smex-draw-text pane count-text x baseline :ink dim)
+          (incf x (+ (smex-text-width pane count-text :ink dim) gap-x))
+          (smex-draw-text pane prompt x baseline :ink fg)
+          (incf x (smex-text-width pane prompt :ink fg))
+          (smex-draw-text pane query x baseline :ink fg)
+          (let ((caret-x (+ x (smex-text-width pane query :ink fg) 1)))
+            (clim:draw-rectangle* pane caret-x (- baseline ascent)
+                                 (+ caret-x 2) (+ baseline descent)
+                                 :filled t :ink clim:+blue+)))
+        ;; 候选行。
+        (if (zerop count)
+            (let ((row-y row-height))
+              (smex-draw-text pane "[没有匹配]"
+                              pad
+                              (smex-row-baseline pane "[没有匹配]"
+                                                 row-y row-height :ink dim)
+                              :ink dim))
+            (multiple-value-bind (start end)
+                (smex-overlay-range count selected scroll)
+              (loop for index from start below end
+                    for row-y = (+ row-height
+                                   (* (- index start)
+                                      (+ row-height +smex-overlay-row-gap+)))
+                    for candidate = (nth index candidates)
+                    for command = (smex-candidate-command candidate)
+                    for name = (smex-candidate-name candidate)
+                    for key = (smex-command-key-string
+                               command (smex-session-command-table session))
+                    for doc = (smex-command-docstring command)
+                    for chosen = (= index selected)
+                    for ink = (if chosen selected-fg fg)
+                    for key-ink = (if chosen selected-fg dim)
+                    do (progn
+                         (when chosen
+                           (clim:draw-rectangle* pane 0 row-y width
+                                                 (+ row-y row-height)
+                                                 :filled t :ink selected-ink))
+                         (let* ((key-text (and key (format nil "(~a)" key)))
+                                (key-width (and key-text
+                                                (smex-text-width
+                                                 pane key-text :ink key-ink
+                                                 :text-style key-style)))
+                                (name-limit (max 48
+                                                 (- doc-x pad
+                                                    (if key-width
+                                                        (+ key-width gap-x)
+                                                        0))))
+                                (name-text (smex-overlay-fit-string
+                                            pane name name-limit nil ink))
+                                (name-width (smex-text-width
+                                             pane name-text :ink ink))
+                                (baseline (smex-row-baseline
+                                           pane name-text row-y row-height
+                                           :ink ink)))
+                           (smex-draw-text pane name-text pad baseline :ink ink)
+                           (when key-text
+                             (let ((key-max (max 24 (- doc-x pad name-width
+                                                       gap-x))))
                                (smex-draw-text
                                 pane (smex-overlay-fit-string
-                                      pane name (max 40 name-limit) nil name-ink)
-                                name-x
-                                (smex-row-baseline pane name row-y row-height
-                                                   :ink name-ink)
-                                :ink name-ink)
-                               (when key
-                                 (smex-draw-text
-                                  pane key
-                                  (- card-right +smex-overlay-padding+ key-width)
-                                  (smex-row-baseline pane key row-y row-height
-                                                     :ink (smex-overlay-key-ink)
-                                                     :text-style key-style)
-                                  :ink (smex-overlay-key-ink)
-                                  :text-style key-style))))))))
-        (finish-output pane))))))
+                                      pane key-text key-max nil key-ink)
+                                (+ pad name-width gap-x)
+                                baseline
+                                :ink key-ink
+                                :text-style key-style)))
+                           (when doc
+                             (smex-draw-text
+                              pane (smex-overlay-fit-string
+                                    pane doc doc-max doc-style key-ink)
+                              doc-x baseline
+                              :ink key-ink :text-style doc-style))))))))
+      (finish-output pane))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 与 eikonal 的浮层栈对接（可选依赖）
@@ -750,12 +735,12 @@ text-run/RENDER-NODE；选中底色、边框和光标这些 chrome 才直接画 
       (let* ((window-width (round (clim:bounding-rectangle-width parent)))
              (window-height (round (clim:bounding-rectangle-height parent)))
              (reference (or pane parent))
-             (width (+ (smex-overlay-panel-width parent reference)
-                       (* 2 +smex-overlay-shadow-margin+)))
-             (x (max 0 (round (- window-width width) 2)))
-             ;; 卡片底边保持原来的缝：浮层多出来的 margin 从 gap 里扣掉。
-             (gap (max 0 (- (smex-overlay-bottom-gap frame reference)
-                            +smex-overlay-shadow-margin+)))
+             ;; Doom/vertico 的列表占满整行：不再缩成居中的 760px 卡片。
+             (width (min (smex-overlay-panel-width parent reference)
+                         window-width))
+             (x 0)
+             ;; 仍在 info 行 + 迷你缓冲之上（Doom 的列表也贴着底栏）。
+             (gap (smex-overlay-bottom-gap frame reference))
              ;; 浮层继承 SHEET-OVERLAY-MIXIN：rack 不把它当排版客户，既不按
              ;; min-height 压成 1px（实测），也不会把 rack 撑得比窗口还高。
              ;; 大小由这里显式给，位置由下面的 MOVE-SHEET 与 rack 的
@@ -767,12 +752,10 @@ text-run/RENDER-NODE；选中底色、边框和光标这些 chrome 才直接画 
              (overlay (clim:make-pane 'smex-overlay-pane
                                       :smex-frame frame
                                       :width width :height 10))
-             (height (min (+ (smex-overlay-height overlay)
-                             (* 2 +smex-overlay-shadow-margin+))
+             (height (min (smex-overlay-height overlay)
                           window-height)))
         (clim:sheet-adopt-child parent overlay)
         (clim:resize-sheet overlay width height)
-        ;; 浮在迷你缓冲上方的一块居中面板（离底一条缝），不再是贴着窗口两边的长条。
         (clim:move-sheet overlay x (- window-height height gap))
         ;; 最后再 RAISE：真的迷你缓冲 / 聊天输入框都是普通 frame pane，必须盖住它们。
         (clim:raise-sheet overlay)
@@ -880,21 +863,20 @@ text-run/RENDER-NODE；选中底色、边框和光标这些 chrome 才直接画 
         (t nil)))
 
 (defun smex-overlay-pointer-row (pane event)
-  "指针在候选区第几行（0 起，已含浮层 margin/滚动前的可视行）；不在候选区给 NIL。"
-  (let* ((inset +smex-overlay-shadow-margin+)
-         (x (clim:pointer-event-x event))
+  "指针在候选区第几行（0 起，滚动前的可视行）；不在候选区给 NIL。
+
+整行宽的平铺列表：表头占第一行（ROW-HEIGHT 高），下面每行再高 ROW-HEIGHT + 行距；
+列表外边不再有阴影留白。"
+  (let* ((x (clim:pointer-event-x event))
          (y (clim:pointer-event-y event))
          (width (or (ignore-errors
                       (round (clim:bounding-rectangle-width pane)))
                     0))
-         (inner-x (- x inset))
-         (inner-y (- y inset))
          (row-height (smex-overlay-row-height pane))
-         (first-row-y (+ +smex-overlay-padding+ row-height
-                         +smex-overlay-row-gap+)))
-    (when (and (>= inner-x 0) (< inner-x (- width inset))
-               (>= inner-y first-row-y))
-      (let ((row (floor (- inner-y first-row-y)
+         (first-row-y row-height))
+    (when (and (>= x 0) (< x width)
+               (>= y first-row-y))
+      (let ((row (floor (- y first-row-y)
                         (+ row-height +smex-overlay-row-gap+))))
         (and (< row +smex-overlay-rows+) row)))))
 

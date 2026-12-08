@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **M-x 选择器改成 Doom/vertico 风格（2026-12-08）**：整行宽平铺列表，不再
+  是居中的圆角卡片；表头 `1/N M-x 查询`（计数在前）+ 块光标；候选行是
+  「名字 (按键)」、右侧固定列显示 docstring 首行（斜体）；选中行整行铺
+  `completion-overlay-selected` 底色；删掉描边/阴影/外侧留白，一次显示
+  8→12 行。离屏截图与 M-x provider 21/0 验证。
 - **IS1.6 headless 自开发探针 + frame 路径修复（2026-12-08）**：新增
   `dev/probes/check-image-self-dev.lisp`——/tmp dev root 下 load 旧文件 → 回合
   checkpoint → 载入新 form（`:load-form` change）→ 新行为 → `run-test` 绿
