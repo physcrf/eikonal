@@ -1,0 +1,44 @@
+#!/bin/bash
+# Run the stable, self-contained probes (no external services, offscreen SDL).
+# Not a gate: this is the manual sweep referenced by documentation/clim-foundation.md.
+# Usage: dev/probes/run-all.sh [probe ...]
+set -u
+cd "$(dirname "$0")/../.." || exit 2
+export SDL_VIDEODRIVER=offscreen
+export EIKONAL_AUTOSAVE=0
+probes=(
+  check-minibuffer-accept
+  check-minibuffer-pane-accept
+  check-command-accept
+  check-command-metadata
+  check-dired-confirm
+  check-dired-paths
+  check-clim-internals
+  check-av-keys
+  check-notify
+  check-menu-filter
+  check-rack-enabled
+  check-clipping-slot
+  check-typeset-block-record
+  check-block-record-pane
+  check-block-record-display
+  check-updating-output
+  check-esa-umbrella
+  check-smex-core
+  check-smex-provider
+  check-typing-latency
+)
+if [ "$#" -gt 0 ]; then probes=("$@"); fi
+fail=0
+for probe in "${probes[@]}"; do
+  printf '== %s ... ' "$probe"
+  if timeout 180 sbcl --non-interactive --disable-debugger \
+       --load "dev/probes/${probe}.lisp" >"/tmp/eikonal-probe-${probe}.log" 2>&1; then
+    tail -1 "/tmp/eikonal-probe-${probe}.log"
+  else
+    echo "FAILED (see /tmp/eikonal-probe-${probe}.log)"
+    fail=$((fail+1))
+  fi
+done
+if [ "$fail" -ne 0 ]; then echo "probes: $fail failed"; exit 1; fi
+echo "probes: all passed"
