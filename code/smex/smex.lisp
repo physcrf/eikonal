@@ -991,7 +991,7 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                  (if (null raw)
                      ;; 键盘 50ms 没动静：顺手把浮层收到的指针移动读掉，做 hover。
                      (smex-drain-pointer-events
-                      (smex-session-overlay session) session redraw)
+                      (smex-session-overlay session) session #'redraw)
                    (cond
                    ;; 指针在候选行上移动：把高亮挪过去（只改 selected，不改查询）。
                    ((typep raw 'clim:pointer-motion-event)
