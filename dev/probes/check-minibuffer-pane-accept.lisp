@@ -183,7 +183,7 @@
               (format nil "~s" (eikonal.clim:frame-process *frame*)))
        (check "frame-standard-input 是 minibuffer-pane"
               (typep (minibuffer-pane)
-                     'eikonal.esclados.minibuffer::minibuffer-pane)
+                     'eikonal.clim.esa.minibuffer::minibuffer-pane)
               (format nil "~s" (type-of (minibuffer-pane))))
        ;; CG1.1 过渡入口：普通提示现在走 CLIM accept（read-minibuffer-line* 的
        ;; accept 分支），带 :completions 的仍走手写读入器。合成键只稳定回放
