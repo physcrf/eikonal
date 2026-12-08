@@ -571,13 +571,15 @@ NIL）；`check-ask` 扩到 16/0（假包名默认项）。CG1.2 的 dired/packa
 `menu-choose` 默认项生效；`make smoke`。
 
 **结果（记录路径默认化：小文档，2026-12-09，完成）**：
-新增 `*DOCUMENT-SURFACE-RECORD-PATH-MAX-TEXT-LENGTH*`（4096）和按 document
+新增 `*DOCUMENT-SURFACE-RECORD-PATH-MAX-TEXT-LENGTH*`（6144）和按 document
 revision 缓存的 `DOCUMENT-SURFACE-TEXT-LENGTH`；`DOCUMENT-SURFACE-RECORD-PATH-ACTIVE-P`
 = 全局开关 / pane slot / 小文档。`DOCUMENT-SURFACE-REDRAW-SCENE` 与
-`PAINT-SCENE-ITEM` 都用这一个判断，所以 ≤4096 字的普通文档**默认走
+`PAINT-SCENE-ITEM` 都用这一个判断，所以 ≤6144 字的普通文档**默认走
 record tree**（含 block `UPDATING-OUTPUT`/presentation），大文档继续 scene。
 `check-small-doc-record-path`（3/0）：小文档 history 33 条、大文档 1 条；
-`check-rd1-scene`、`check-typing-latency` 都不回归。全量探针 43/43。
+`check-rd1-scene`、`check-typing-latency` 都不回归。阈值从 4096 试到 6144：
+rd1 在大文档一侧仍 scene（p95 11ms），8192 会把它切到 record（p95 36ms 失败），
+所以 6144 是当前实测的安全上界。全量探针 44/44。
 
 **结果（小文档 record path 的编辑闭环，2026-12-09，完成）**：
 `check-small-doc-click`（4/0）在**不设置全局 record 开关**的小文档上：默认 record

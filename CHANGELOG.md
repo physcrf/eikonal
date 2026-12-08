@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **record 阈值提到 6144（CG1.3，2026-12-09）**：rd1 在 6144 仍 scene（p95 11ms），
+  8192 会切到 record（p95 36ms 失败）；小文档探针 3/0，typing/rd1 不回归。
+
 - **小文档 record path 点击闭环（CG1.3，2026-12-09）**：
   `check-small-doc-click` 4/0；默认 record 路径下 presentation 可找到、caret
   点击正常。run-all 44/44。
