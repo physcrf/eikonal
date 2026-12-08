@@ -841,6 +841,13 @@ CLIM `PRESENTATION` 记录，截图仍与 scene AE=1516。`check-chat-transcript
 ask 等合成键盘探针都读不到命令），说明这个宏会改变 ESA 命令循环的读键路径，
 不是安全的接线点；已回退。translator 接线需要更低层的 input-wait-test 集成。
 
+**结果（负结果：任务条动作无法直接挂 icon-button 子窗格，2026-12-09）**：
+尝试把任务条动作改成真正的 `ICON-BUTTON-PANE` 子窗格，先挂到
+`CHAT-COMPOSER-PANE`，再改挂 frame top-level；两者都报
+`SHEET-SUPPORTS-ONLY-ONE-CHILD`（composer 是 spacing/single-child，top-level
+sheet 也只有一个 child）。要 gadget 化必须先在 frame layout 里加一个多 child
+overlay 层；当前保留自绘图标 + 命中区。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

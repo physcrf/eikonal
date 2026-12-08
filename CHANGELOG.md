@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **任务条 icon-button 子窗格负结果（CG1.6，2026-12-09）**：composer（spacing）
+  与 frame top-level 都是 single-child，无法直接 adopt 动作按钮；需要多 child
+  overlay 层。已回退，保留自绘图标 + 命中区。
+
 - **input context 包 ESA 读事件的负结果（CG1.5，2026-12-09）**：把
   `EIKONAL.CLIM:READ-GESTURE` 包进 `WITH-INPUT-CONTEXT` 会让 M-x 8/2、迷你缓冲
   11/8 失败；接线点需在 port event loop，已回退。
