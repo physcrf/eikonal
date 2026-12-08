@@ -741,7 +741,8 @@ returned with TIMED-OUT true.
   ((state :initarg :state :reader ask-pane-state)))
 
 (defstruct (ask-pane-state (:constructor %make-ask-pane-state))
-  frame pane fields done result cancelled invalid callback enforce-validation)
+  frame pane fields done result cancelled invalid callback enforce-validation
+  previous-focus)
 
 (defun ask-pane-result (state)
   "Submitted alist, or NIL before the form is done."
@@ -782,6 +783,11 @@ returned with TIMED-OUT true.
             (ask-pane-state-cancelled state) (not (null cancel))
             (ask-pane-state-invalid state) invalid)
       (with-noted-errors () (close-overlay frame :ask-pane))
+      (with-noted-errors ()
+        (let ((port (eikonal.clim:port frame)))
+          (when (and port (ask-pane-state-previous-focus state))
+            (setf (eikonal.clim:port-keyboard-input-focus port)
+                  (ask-pane-state-previous-focus state)))))
       (with-noted-errors ()
         (let ((parent (eikonal.clim:sheet-parent pane)))
           (when parent
@@ -842,6 +848,10 @@ to drive it programmatically.
       (eikonal.clim:resize-sheet pane 420 140)
       (eikonal.clim:move-sheet pane 24 24)
       (eikonal.clim:raise-sheet pane)
+      (let ((port (eikonal.clim:port frame)))
+        (setf (ask-pane-state-previous-focus state)
+              (eikonal.clim:port-keyboard-input-focus port))
+        (setf (eikonal.clim:port-keyboard-input-focus port) pane))
       (open-overlay frame :ask-pane :pane pane :modal t)
       (when timeout
         (eikonal.clim:schedule-function-event

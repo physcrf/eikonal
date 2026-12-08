@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ASK-PANE 键盘焦点（CG1.2，2026-12-09）**：打开时把 port 键盘焦点切到表单，
+  关闭（提交/取消/超时）后回退到打开前的 sheet。`check-ask-pane` 扩到 11/0；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **CG1.1 收尾（2026-12-09）**：smex 浮层（`SMEX-OVERLAY-PANE` +
   `SHEET-OVERLAY-MIXIN`、rack 宿主、`open-overlay :extended-command` /
   `hide-extended-command-overlay`）由 `check-smex-provider` 26/0 覆盖，CG1.1 的

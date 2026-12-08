@@ -28,6 +28,7 @@
 (defvar *callback* nil)
 (defvar *marker* nil)
 (defvar *error* nil)
+(defvar *previous-focus* nil)
 
 (defun wait-until (predicate &key (seconds 10))
   (loop repeat (round (* seconds 100))
@@ -97,6 +98,8 @@
        (check "离屏 editor frame 起来"
               (and (wait-until (lambda () (and *frame* (eikonal.editor.api:editor-window *frame*))))
                    (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
+       (setf *previous-focus*
+             (eikonal.clim:port-keyboard-input-focus (eikonal.clim:port *frame*)))
        ;; Open the form; it should return immediately.
        (eikonal.clim:execute-frame-command *frame*
                                           '(eikonal.editor.base::com-probe-ask-pane))
@@ -106,6 +109,10 @@
            (progn
              (check "ASK-PANE 立即返回状态（未阻塞）"
                     (and *state* (not (eikonal.editor.base:ask-pane-done-p *state*))))
+             (check "ASK-PANE 打开时键盘焦点在表单上"
+                    (typep (eikonal.clim:port-keyboard-input-focus
+                            (eikonal.clim:port *frame*))
+                           'eikonal.editor.base::ask-pane))
              ;; The frame loop is free while the pane is displayed.
              (setf *marker* nil)
              (eikonal.clim:execute-frame-command *frame*
@@ -120,7 +127,11 @@
                     (format nil "result=~s" (eikonal.editor.base:ask-pane-result *state*)))
              (check "ASK-PANE 回调收到同样的结果"
                     (equal '(((:name . "pane")) nil nil) *callback*)
-                    (format nil "callback=~s" *callback*))))
+                    (format nil "callback=~s" *callback*))
+             (check "ASK-PANE 关闭后焦点回退"
+                    (eq *previous-focus*
+                        (eikonal.clim:port-keyboard-input-focus
+                         (eikonal.clim:port *frame*))))))
        ;; Cancel path.
        (setf *state* nil *callback* nil *error* nil)
        (eikonal.clim:execute-frame-command *frame*
