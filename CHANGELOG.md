@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **探针 sweep 扩到 24 个（CG1，2026-12-09）**：`run-all.sh` 纳入
+  `check-av-pane`、`check-esa-deps`、`check-ask-async` 等；输出改为每个探针的
+  `@@@ ...-OK` 标记。本次 24/24 全通过。
+
 - **ASK/ASK-FIELDS 字段 view（CG1.2，2026-12-09）**：字段支持 `:view`（CLIM
   presentation view），统一由 `%accept-field` 传给 `ACCEPT`；`ASK-FIELDS` 可逐字段
   指定（textual/gadget）。`check-ask` 六字段用例混用两种 view，仍 11/0；

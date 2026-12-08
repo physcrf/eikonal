@@ -38,7 +38,8 @@ for probe in "${probes[@]}"; do
   printf '== %s ... ' "$probe"
   if timeout 180 sbcl --non-interactive --disable-debugger \
        --load "dev/probes/${probe}.lisp" >"/tmp/eikonal-probe-${probe}.log" 2>&1; then
-    tail -1 "/tmp/eikonal-probe-${probe}.log"
+    marker=$(grep -E '@@@' "/tmp/eikonal-probe-${probe}.log" | tail -1)
+    echo "${marker:-passed}"
   else
     echo "FAILED (see /tmp/eikonal-probe-${probe}.log)"
     fail=$((fail+1))
