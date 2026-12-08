@@ -33,6 +33,7 @@ probes=(
   check-block-record-display
   check-records-replay
   check-progress-bar
+  check-thin-scroll-bar
   check-rd1-scene
   check-updating-output
   check-esa-umbrella

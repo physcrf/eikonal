@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **thin-scroll-bar gadget（CG1.6 第八片，2026-12-09）**：新增
+  `THIN-SCROLL-BAR-PANE`（6px 厚度，两方向）；`check-thin-scroll-bar` 3/0。
+  尚未接入实际滚动条。
+
 - **progress-bar gadget（CG1.6 第七片，2026-12-09）**：新增
   `PROGRESS-BAR-PANE`（value/range、fraction 夹取、space requirement、repaint）；
   `check-progress-bar` 5/0。尚未接入实际状态栏。

@@ -827,6 +827,11 @@ surface 孩子改用 `RESIZE-SHEET`（变换仍显式按槽位设）。离屏截
 夹到 [0,1]、`COMPOSE-SPACE` 高 8/宽 fill、`handle-repaint` 画 track + bar。
 公开类；`check-progress-bar`（5/0）。尚未接入状态栏/任务条的实际进度显示。
 
+**结果（第八片：thin-scroll-bar gadget，2026-12-09，完成）**：新增
+`THIN-SCROLL-BAR-PANE`（`scroll-bar-pane` 子类），`COMPOSE-SPACE` 在竖直/水平
+方向都报 6px 厚度（高度/宽度至少 18/36）；公开类。`check-thin-scroll-bar`（3/0）。
+尚未替换应用自绘滚动条。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
