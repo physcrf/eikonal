@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **块记录挂到真实 editor pane（CG1.3，2026-12-08）**：新增
+  `check-block-record-pane`（8/0）：`document-surface-pane` 确认是
+  output-recording stream，块记录加入其 output history 后计数 +1、parent 正确、
+  `MAP-OUTPUT-RECORDS` 可见、replay 到 pane 会调 painter、删除后计数回到 0。
+  显示函数尚未主动建 record。`make test` 383/0、BUILD-OK。
+
 - **修复命令循环递归（CG1 回归，2026-12-08）**：`ENSURE-COMPLETE-COMMAND` 导出后
   符号被 re-home 到 `EIKONAL.CLIM`，之前追加的公共包装变成“调用自己”，导致
   `EXECUTE-FRAME-COMMAND` 发出的命令全部递归、探针/真实命令看不到效果（测试与

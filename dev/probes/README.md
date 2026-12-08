@@ -35,6 +35,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-rack-enabled.lisp` | CG1.6：hrack 的 disabled child 不占空间（100→50→100），enabled 变化使父级缓存失效（4 项；离屏 frame） |
 | `check-clipping-slot.lisp` | CG1.6：公共 clipping-slot-pane（min-width 0、自然宽、disabled child 不参与；3 项） |
 | `check-typeset-block-record.lisp` | CG1.3：块级 output record（bbox/replay/offset/region、可加入并遍历 CLIM output history；8 项） |
+| `check-block-record-pane.lisp` | CG1.3：块记录挂到真实 editor pane 的 output history（记录数、parent、遍历、replay 调 painter、删除；8 项） |
 | `check-command-accept.lisp` | CG1.1：M-x 回落用 smex 候选 + `complete-input`（输入 Undo 返回命令、Escape、空 Return、历史排序、fuzzy `lsthm`→`list-themes`；8 项；离屏 frame + 合成按键） |
 | `check-menu-filter.lisp` | CG1.2：`menu-choose :filter`（谓词过滤、NIL 原样、两入口暴露关键字；4 项） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |

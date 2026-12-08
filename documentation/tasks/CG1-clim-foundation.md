@@ -441,7 +441,9 @@ box 的 width / height+depth 得出，`REPLAY-OUTPUT-RECORD` 调块 painter
 与遍历）；补了
 `MAKE-TYPESET-BLOCK-RECORD` 构造器与 region 裁剪：replay 传 `+EVERYWHERE+`/NIL
 不裁，传矩形时只有与记录 bbox 相交才调 painter。这一片只建立块级 record 类型与
-回放契约，**尚未接进 document-surface**（整棵 record 树/重绘留后续片）。
+回放契约；`dev/probes/check-block-record-pane.lisp`（8/0）进一步证明记录能挂到真实
+`document-surface-pane` 的 output history（parent/遍历/replay/删除），但**显示函数
+仍不主动建 record**（整棵 record 树/重绘留后续片）。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
