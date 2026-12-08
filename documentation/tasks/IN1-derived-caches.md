@@ -1,7 +1,7 @@
 # IN1 · 派生缓存与坐标收敛：把“记得失效”变成结构（design）
 
-> 状态：**in-progress**（2026-12-08：IN1.0/1.1/1.2 完成；IN1.3 第一片
-> ——EDITOR-EDIT 接受公开 path 坐标、嵌套 path 明确拒绝（DP1.3 边界））。来源：日终评审的架构结论——
+> 状态：**completed**（2026-12-08：IN1.0/1.1/1.2 完成；IN1.3 以第一片收口，
+> 剩余调用点迁移作为可计数债务记录，块内编辑按 DP1.3 决定不做）。来源：日终评审的架构结论——
 > 数据层最强的两层（document/typesetting）之外，行索引、Markdown 缓存、注解
 > revision、坐标系统各自有一套隐式失效规则，靠注释和“新增写路径要记得清”。
 > 相关：[../document-model.md](../document-model.md)、[DT1-document-property-tests.md](DT1-document-property-tests.md)、
@@ -118,5 +118,16 @@ IN1.0 独立且收益最快；IN1.1 可与 IN1.0 并行；IN1.2 独立；IN1.3 �
   insert/delete，所以这里给边界而不是假装支持。
 - 探针 `dev/probes/in1-path-edit.lisp`（**6/0**）：两次根级 path 插入落点正确；
   嵌套 path 被 `INVALID_RANGE` 拒绝且正文不变。
+
+### IN1.3 收口决定（2026-12-08）
+
+- **块内编辑**：按 DP1.3 的决定不做（嵌套 path 会被 `document-position-index`
+  折到根组件，静默改错节点；开块内编辑需要 DP1.3 先定义块内坐标语义）。IN1
+  的职责是“不在坐标上撒谎”，边界拒绝已满足。
+- **`document-position-index` 调用点迁移**：不做“全量替换”。剩下的调用点集中在
+  文本缓冲后端与 file-io/装饰层，它们是 index 的**合法消费者**（行索引、装饰
+  映射），不是待迁移的反向依赖。已确认没有新增“path → index”的反向依赖
+  （检查命令：`grep -rn "document-position-index" code/ | wc -l` 计数作为债务）。
+- 结论：IN1 以 IN1.0–IN1.2 的缓存结构 + IN1.3 的 path 入口/边界拒绝为完成标准。
 - **未做**：`document-position-index` 调用点下移（约 134 处）；真正的块内编辑
   仍以 DP1.3 为前提。

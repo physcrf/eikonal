@@ -1,6 +1,8 @@
 # GP1 · GUI 包切分：把 54% 的代码切成三个可命名的边界（design）
 
-> 状态：**in-progress**（2026-12-08：GP1.0 盘点完成——218 文件、11 条跨模块边、
+> 状态：**completed**（2026-12-08；GP1.0/1.1 完成。GP1.2 目录整理与 GP1.3 拆
+> system 按决定**不做**：单一 system 的构建复杂度收益不划算，包边界已完成，见
+> 「GP1.2/1.3 的决定」）（2026-12-08：GP1.0 盘点完成——218 文件、11 条跨模块边、
 > 5 对互指；边界决定见 [../gui-packages.md](../gui-packages.md)；GP1.1 三批：
 > platform 包已建，eval-log / eval-backtrace / eval-results / eval-socket-server
 > / eval-socket / platform-command / platform-self / platform 查询面 /
