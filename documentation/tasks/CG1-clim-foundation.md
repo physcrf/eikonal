@@ -687,6 +687,15 @@ CG1.7 的目录/系统搬迁完成（包名仍保留 `eikonal.esclados.*`，后�
 command-processing,frame,standard-key-bindings,keyboard-macros,top-level}`
 按模块继续改。
 
+**结果（第十一片：包名统一第二批，2026-12-08，完成）**：再把
+`command-table-manipulation`、`command-parser`、`top-level`、
+`standard-key-bindings`、`keyboard-macros`、`command-processor`（模块名
+command-processing）的包名从 `eikonal.esclados.*` 改为 `eikonal.clim.esa.*`；
+app、`eikonal.eikon`、`eikonal.markdown` 的引用同步更新。第一次全量构建暴露
+sibling 仓的旧包名引用，已一并修掉。BUILD-OK、`make test` 383/0、
+`make smoke` 22/0、`check-gesture-names` 17/0；`make index` 更新。剩余包名
+`utils`（61 处）、`minibuffer`（40 处）、`frame`（90 处）。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

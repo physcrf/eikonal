@@ -16,7 +16,7 @@
                 (subseq *help-lossage* 0 *help-lossage-limit*))))))
   gesture)
 
-(defmethod eikonal.esclados.command-processor:process-gesture :before ((processor eikonal.esclados.command-processor:command-processor) gesture)
+(defmethod eikonal.clim.esa.command-processor:process-gesture :before ((processor eikonal.clim.esa.command-processor:command-processor) gesture)
   "命令循环每收到一个键就记一笔（帮助的 view-lossage）。"
   (declare (ignore processor))
   (help-log-gesture gesture))

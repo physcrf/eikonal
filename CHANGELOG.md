@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **包名统一第二批（CG1.7，2026-12-08）**：`command-table-manipulation`、
+  `command-parser`、`top-level`、`standard-key-bindings`、`keyboard-macros`、
+  `command-processor`（command-processing 模块）的包名改为
+  `eikonal.clim.esa.*`；app 与 `eikonal.eikon`、`eikonal.markdown` 的引用同步。
+  BUILD-OK、`make test` 383/0、`make smoke` 22/0、`check-gesture-names` 17/0；
+  `make index` 更新。剩余包名 utils/minibuffer/frame。
+
 - **包名统一第一批（CG1.7，2026-12-08）**：`pane`、`info-pane`、`buffer` 的包名从
   `eikonal.esclados.*` 改为 `eikonal.clim.esa.*`（defpackage/in-package、frame
   nickname、app import/限定引用同步），旧包名引用清零。BUILD-OK、

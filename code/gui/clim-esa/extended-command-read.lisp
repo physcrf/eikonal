@@ -377,7 +377,7 @@ EXTENDED-COMMAND-READ 先于 `eikonal.smex` 加载（后者依赖本系统），
         (clear-minibuffer-prompt)))))
 
 ;;; M-x 绑在**本树的** global-table（`base/global-command-table.lisp`，它继承
-;;; `eikonal.esclados.standard-key-bindings:global-table`）。子表自己的按键先查，所以这条盖掉 ESA 那条走 ACCEPT 的
+;;; `eikonal.clim.esa.standard-key-bindings:global-table`）。子表自己的按键先查，所以这条盖掉 ESA 那条走 ACCEPT 的
 ;;; `COM-EXTENDED-COMMAND`。`SET-KEY` 对带 `:meta` 的手势还会顺带补上 `ESC x`
 ;;; （见它的注释），Emacs 里那也是 M-x。
 (eikonal.editor.base:define-user-command (execute-extended-command :from com-execute-extended-command

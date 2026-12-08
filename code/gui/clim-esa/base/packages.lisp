@@ -86,11 +86,11 @@
 
   (:import-from #:eikonal.clim.esa.pane
                 #:pane-mixin)
-  (:import-from #:eikonal.esclados.top-level
+  (:import-from #:eikonal.clim.esa.top-level
                 #:frame-standard-output-stream
                 #:top-level)
 
-  (:import-from #:eikonal.esclados.command-table-manipulation
+  (:import-from #:eikonal.clim.esa.command-table-manipulation
                 #:set-key)
 
   (:import-from #:eikonal.esclados.minibuffer

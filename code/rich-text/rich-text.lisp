@@ -279,7 +279,7 @@ enough.
               (api:refresh-current-pane eikonal.clim:*application-frame*)
               attributes))))))
 
-(eikonal.esclados.command-table-manipulation:set-key
+(eikonal.clim.esa.command-table-manipulation:set-key
  'edit-rich-text-at-point 'api:global-table
  '((#\c :control) (#\r :control)))
 

@@ -147,7 +147,7 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
     (let ((frame (eikonal.clim:pane-frame pane)))
       (when (typep frame 'eikonal) (eikonal.editor.chat:chat-input-leave frame)))))
 
-(defmethod eikonal.esclados.command-processor:command-for-unbound-gestures ((frame eikonal) gestures)
+(defmethod eikonal.clim.esa.command-processor:command-for-unbound-gestures ((frame eikonal) gestures)
   "**没人绑过的按键**：只要它是个打得出来的字符，就当成「把这个字插进去」。
 
 命令表里只有 ASCII 32–126 逐个绑了（见 insert-table.lisp），所以汉字以及别的非 ASCII
@@ -170,11 +170,11 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
   ;; 让默认的 UNBOUND-GESTURE-SEQUENCE 路径报 “C-f is not bound”。这条要在
   ;; 面板的「吞掉普通字符」之前：面板焦点下按 C-f 也应该得到同一条提示。
   (when (some #'gesture-command-modifier-p gestures)
-    (return-from eikonal.esclados.command-processor:command-for-unbound-gestures nil))
+    (return-from eikonal.clim.esa.command-processor:command-for-unbound-gestures nil))
   ;; 焦点在输出面板上：打的字**不该**悄悄跑进输入框（面板上根本看不见它们）。吞掉，
   ;; 什么也不做 —— 用户按 Tab 是想翻折叠框，按别的字多半是误触。
   (when (eq (frame-chat-focus frame) :transcript)
-    (return-from eikonal.esclados.command-processor:command-for-unbound-gestures
+    (return-from eikonal.clim.esa.command-processor:command-for-unbound-gestures
       (list 'com-chat-transcript-ignore)))
   (let ((character (gesture-character (car (last gestures)))))
     (when (and character (graphic-char-p character))

@@ -1,4 +1,4 @@
-;;; global-table 命令表（继承 eikonal.esclados.standard-key-bindings:global-table）与 com-set-font-size：调字号并
+;;; global-table 命令表（继承 eikonal.clim.esa.standard-key-bindings:global-table）与 com-set-font-size：调字号并
 ;;; 绑定 C-+ / C-- / C-0 和 Ctrl+滚轮。
 (cl:in-package #:eikonal.editor.base)
 
@@ -20,7 +20,7 @@
   (cl:require :sb-posix))
 
 (eikonal.clim:define-command-table global-table
-  :inherit-from (eikonal.esclados.standard-key-bindings:global-table))
+  :inherit-from (eikonal.clim.esa.standard-key-bindings:global-table))
 
 ;;; 字号命令
 

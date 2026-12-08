@@ -17,7 +17,7 @@
    (#:base #:eikonal.base)
    (#:clim #:eikonal.clim)
    (#:mini #:eikonal.esclados.minibuffer)
-   (#:tbl #:eikonal.esclados.command-table-manipulation)
+   (#:tbl #:eikonal.clim.esa.command-table-manipulation)
    (#:theme #:eikonal.theme))
 
   (:export

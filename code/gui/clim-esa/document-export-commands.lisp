@@ -128,7 +128,7 @@ PATHNAME 给定时用它（并确保父目录存在）；否则用 `%PANE-EXPORT
 与 `export-document :format :svg` 不同：这里不按 A4 重排，断行、位置、页面尺寸
 都来自窗格自己缓存的 layout，所以可以和窗口截图逐像素对比。"
   (handler-case
-      (let ((prefix eikonal.esclados.command-processor:*current-numeric-argument*))
+      (let ((prefix eikonal.clim.esa.command-processor:*current-numeric-argument*))
         (multiple-value-bind (pane session document) (%pane-export-target)
           (declare (ignore pane session))
           (let ((pathname
