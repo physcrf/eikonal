@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **rotate-window 试验（CG1.6，2026-12-09）**：递归换 rack 方向可改
+  :HORIZONTAL/:VERTICAL，但 offscreen 探针显示分窗 surface 的 absolute bbox
+  重叠；place/transform 仍需查。实现回退。
+
 - **round 162 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
   45/45；CG1.6 rotate 仍未实现。
 

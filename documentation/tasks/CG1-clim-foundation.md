@@ -1023,6 +1023,12 @@ make test 383/0、make smoke 22/0、run-all 45/45。
 `SCROLLBAR-PART/SCROLL-TO-Y/INK/HIT-X`、`UPDATE-SCROLLBAR-HOVER`、
 `+SCROLLBAR-HOVER-WIDTH+`）。BUILD-OK、`make test` 383/0、`make smoke` 22/0。
 
+**未完成（2026-12-09）**：尝试实现 `rotate-window`（递归把 partition rack 的
+hrack/vrack 互换）。方向确实从 :HORIZONTAL 变 :VERTICAL，但 offscreen 探针里
+分窗后的两个 surface **absolute bbox 完全重叠**（split 后就重叠，不只旋转后），
+说明 split 的 placement/transform 还有问题，不能把 rotate 当作已验收。实现已
+回退；窗口 rotate 仍未完成。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
