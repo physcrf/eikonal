@@ -26,6 +26,7 @@ probes=(
   check-block-record-display
   check-updating-output
   check-esa-umbrella
+  check-esa-deps
   check-smex-core
   check-smex-provider
   check-typing-latency
