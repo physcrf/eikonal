@@ -1043,8 +1043,17 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                       (smex-session-overlay session) session #'redraw)
                    (cond
                    ;; 指针在候选行上移动：把高亮挪过去（只改 selected，不改查询）。
+                   ;;
+                   ;; **几何必须用浮层自己**：指针事件有时从迷你缓冲的输入流里出来
+                   ;; （EVENT-SHEET 已经是浮层、坐标也是浮层局部坐标），但 PANE 是
+                   ;; 迷你缓冲。拿迷你缓冲的宽/字号算行号，鼠标和蓝色条就会差一行
+                   ;; 甚至更多（2026-12-08 用户报「鼠标和蓝色条位置不一致」）。
+                   ;; 只认 sheet 是浮层的事件；别的 sheet（状态栏/迷你缓冲）忽略。
                    ((typep raw 'clim:pointer-motion-event)
-                    (let* ((row (smex-overlay-pointer-row pane raw))
+                    (let* ((overlay (smex-session-overlay session))
+                           (row (and overlay
+                                     (eq (clim:event-sheet raw) overlay)
+                                     (smex-overlay-pointer-row overlay raw)))
                            (scroll (smex-session-scroll session))
                            (index (and row (+ scroll row)))
                            (candidates (smex-session-candidates session)))
