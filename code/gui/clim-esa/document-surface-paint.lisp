@@ -503,28 +503,32 @@ existing painter.  The default nil keeps the old direct painting.
 "
   (if (and eikonal.typesetting.clim:*record-block-boxes*
            (typep box 'eikonal.typesetting:block-box))
-      (let ((record (eikonal.typesetting.clim:add-typeset-block-record
-                     pane box
-                     :x (eikonal.typesetting.clim:typeset-painter-x painter)
-                     :y (eikonal.typesetting.clim:typeset-painter-y painter)
-                     :unique-id (eikonal.typesetting:block-box-path box)
-                     :cache-value (document-surface-block-cache-key pane)
-                     :painter (lambda (stream layout x y)
-                                (declare (ignore stream x y))
-                                (eikonal.typesetting:paint-box painter layout)))))
+      (let* ((path (eikonal.typesetting:block-box-path box))
+             (session (document-surface-session pane))
+             (document (and session (base:session-document session)))
+             (handle (and document
+                          (eikonal.presentation:presentation-handle-at-path
+                           document path :kind :block)))
+             (cache (document-surface-block-cache-key pane))
+             (record (eikonal.typesetting.clim:add-typeset-block-record
+                      pane box
+                      :x (eikonal.typesetting.clim:typeset-painter-x painter)
+                      :y (eikonal.typesetting.clim:typeset-painter-y painter)
+                      :unique-id path
+                      :cache-value cache
+                      :painter (lambda (stream layout x y)
+                                 (declare (ignore stream x y))
+                                 (eikonal.typesetting:paint-box painter layout)))))
         (if (or *document-surface-record-path*
                 (eikonal.editor.surface:document-surface-record-path-p pane))
             ;; CG1.5：记录路径下块也建 CLIM presentation，供 translator 后续接管。
-            (eikonal.clim:with-output-as-presentation
-                (pane (or (let* ((session (document-surface-session pane))
-                                 (document (and session (base:session-document session)))
-                                 (path (eikonal.typesetting:block-box-path box)))
-                            (and document
-                                 (eikonal.presentation:presentation-handle-at-path
-                                  document path :kind :block)))
-                          (eikonal.typesetting:block-box-path box))
-                      'eikonal.presentation.types:block)
-              (eikonal.clim:replay-output-record record pane))
+            ;; CG1.4：块记录再包一层 UPDATING-OUTPUT，消息/块的 cache-value 在这里。
+            (eikonal.clim:updating-output
+                (pane :unique-id (list :block path) :cache-value cache
+                      :cache-test #'equal)
+              (eikonal.clim:with-output-as-presentation
+                  (pane (or handle path) 'eikonal.presentation.types:block)
+                (eikonal.clim:replay-output-record record pane)))
             (eikonal.clim:replay-output-record record pane)))
       (eikonal.typesetting:paint-box painter box)))
 

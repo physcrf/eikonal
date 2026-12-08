@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **块记录包 UPDATING-OUTPUT（CG1.4 第三片，2026-12-09）**：record 路径的块记录用
+  `:unique-id (list :block path)` + block cache key 包 `UPDATING-OUTPUT`；history
+  18 条、其中 6 条 updating-output。`check-records-replay` 5/0；整帧仍 clear，
+  跨帧 cache 复用待 transcript 持久 history。
+
 - **round 141 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
   42/42；文本 presentation 点击仍待查。
 

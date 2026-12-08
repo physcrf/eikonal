@@ -722,6 +722,14 @@ IME 组合串）与选区不再“临时 replay 后丢弃”，改由
 “record t/draw nil → replay”两遍。又试 `STREAM-REPLAY` 代替 `REPLAY-OUTPUT-RECORD`
 （默认 T 测 rd1-scene）：p95 39ms，比 32ms 更慢，也不采用。
 
+**结果（第三片：块记录包 UPDATING-OUTPUT，2026-12-09，完成）**：
+record 路径下每个块记录再包一层 `UPDATING-OUTPUT`：`:unique-id (list :block
+path)`、`:cache-value` = 现有 block cache key、`:cache-test #'equal`，里面仍是
+`WITH-OUTPUT-AS-PRESENTATION` + replay。record history 由 8 → 18 条，其中 6 条
+`STANDARD-UPDATING-OUTPUT-RECORD`；`check-records-replay` 5/0、截图与 scene
+AE=1674。**注意**：整帧仍 `window-clear`，所以 cache 只在“记录树结构”层面成立；
+跨帧 `:select` 复用要等 transcript 持久 history 那一步。
+
 ### CG1.4 聊天 = output record / redisplay（依赖 CG1.3）
 
 **目标**：聊天转录/流式输出改用 CLIM 增量，不再整段 `window-clear`。
