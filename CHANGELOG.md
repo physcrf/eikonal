@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **WIP：all-record 阈值试验（CG1.3，2026-12-09，未验证）**：阈值临时 1e9，
+  探针改为小文档 double refresh/大文档 record；按用户要求未跑检查，先提交推送。
+  尚未包含 block-only hybrid，rd1 滚动/expose 可能回归，需后续验收或回退。
+
 - **round 180 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
   50/50。
 

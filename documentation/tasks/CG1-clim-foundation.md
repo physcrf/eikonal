@@ -612,6 +612,12 @@ record 路径大文档仍高于 25ms，阈值保持 6144。
 但小文档“默认 record”下 presentation 变成 0，`check-small-doc-click` 4/2；差异只在
 默认判断 vs 全局开关，尚未查清。为避免回退 presentation 语义，混合路径未提交。
 
+**WIP（2026-12-09，round 181）**：为验证“所有文档默认 record”，把
+`*DOCUMENT-SURFACE-RECORD-PATH-MAX-TEXT-LENGTH*` 临时提高到 1e9，并调整探针
+（小文档 double refresh、大文档也断言 record）。按用户要求本轮**不跑检查**先提交；
+WIP 尚未包含 block-only hybrid，rd1 的滚动/expose 可能回归。恢复安全阈值 6144 或补齐
+hybrid 并验收后再继续。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成
