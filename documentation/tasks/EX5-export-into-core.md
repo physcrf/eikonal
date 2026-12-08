@@ -1,6 +1,6 @@
 # EX5 · 输出层归一：`eikonal.export` 收进 core（design）
 
-> 状态：**in-progress**（2026-12-08 开；EX5.0–5.3 完成 2026-12-09；EX5.4 待做）。
+> 状态：**done**（2026-12-08 开；EX5.0–5.4 完成 2026-12-09；EX5.5 后续不在本任务）。
 > 来源：2026-12-08 关于「`eikonal.export` 是否该收进 eikonal 仓库」的讨论。
 > 结论：按 **core 内部输出层**收进 `code/export/`，不注册成第七个可安装包。
 > 相关：[README.md](README.md)（队列）、[../architecture.md](../architecture.md) §2.1、
@@ -344,6 +344,22 @@ archive 索引能从任务文件指到旧仓快照。
 - `grep -rn "旧称" documentation README.md` 不再命中 export（任务文件里的旧口径
   也已改写）。
 
+### EX5.4 验证与旧仓退役（2026-12-09）
+
+| 项 | 结果 |
+| :--- | :--- |
+| `make test-export` | 76 项、2 失败（与 EX5.0 相同：golden text mean=24.82 / outliers=0.039，既有漂移） |
+| `make test-export-latex` | 仍在旧测试缺页头 `PAGE-PREAMBLE-MISSING`（与基线相同） |
+| `make test` | 383/0 |
+| `EIKONAL_RUN=0 ./run.sh` | BUILD-OK（迁移后 own warnings 0） |
+| 懒加载 | 新进程加载 `eikonal.editor` 后 `(find-package "EIKONAL.EXPORT")`=NIL、`(find-package "OPTICL")`=NIL |
+| 系统源 | `asdf:system-source-file "eikonal.export"` → `eikonal/code/export/eikonal.export.asd`；旧 checkout 移走后仍如此 |
+| 旧仓退役 | `eikonal.export` 打 tag `archive-before-ex5`，bundle 到 `.archive/eikonal.export-before-ex5.bundle`，checkout 移到 `.archive/eikonal.export-2026-12-09` |
+| 活窗口 `M-x export-pane-svg` | 未跑（无交互窗口；`make export-example` 已产出 PNG/SVG 作为离屏代理） |
+| `eikonal.eikon` LaTeX 消费 | 未单独跑（其 latex 测试基线即失败；`find-package` 可选路径未改） |
+
+旧仓移走后再次验证：`make test-export` 仍 76/2、`EIKONAL_RUN=0` BUILD-OK。
+
 ### EX5.0 迁移前基线（2026-12-09）
 
 - 工作树：`git -C ../eikonal.export status --short` 为空；最后提交
@@ -365,4 +381,8 @@ archive 索引能从任务文件指到旧仓快照。
 
 ## 5. 结果
 
-（未开工。）
+`eikonal.export` 已作为 core 输出层落在 `code/export/`：四个系统名与 API 不变，
+根 Makefile 提供 `test-export` / `test-export-latex` / `export-goldens` /
+`export-example`，文档与项目索引改指 core。旧同级 checkout 已打 tag、bundle 并
+移入 `.archive/`。基线里的 golden text 漂移与 LaTeX 测试缺页头是迁移前既有问题，
+不在本任务范围内修复。

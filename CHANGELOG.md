@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **EX5 完成（2026-12-09）**：EX5.4 验证——`make test-export` 76/2（与基线
+  相同）、`make test` 383/0、BUILD-OK、懒加载（EIKONAL.EXPORT/OPTICL 未加载）、
+  `system-source-file` 指向 `code/export/`；旧 checkout 打 tag
+  `archive-before-ex5`、bundle 并移入 `.archive/eikonal.export-2026-12-09`。
+  活窗口 `M-x export-pane-svg` 与 eikon LaTeX 消费未交互复跑（见任务 §4）。
+
 - **EX5：`eikonal.export` 收进 core（2026-12-09）**：`code/export/` 由 subtree
   迁入，四个系统名与 API 不变；根 Makefile 增加 `test-export` 等入口，路径与
   README 归一；架构/状态/包索引/README 改指 core 源码。`make test-export` 仍为

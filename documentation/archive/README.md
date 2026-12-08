@@ -422,6 +422,11 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [2026-12-E4-system-merge-audit.md](2026-12-archive-decisions.tar.gz) | E4 决策记录：48 系统/editor 10 桶的事实，为什么 1.0 不做 34→~12 整体合并 | 决定已计入 E 线；打包保留，避免以后重复论证 | [../systems.md](../systems.md)、[../roadmap.md](../roadmap.md) |
 | [2026-12-H2-H4-decisions-needed.md](2026-12-archive-decisions.tar.gz) | H2–H4 决策 brief 与作者勾选：1.0 范围、harness 形态、安全模型 | 已决定；打包保留选项与理由供回溯 | [../permissions.md](../permissions.md)、[../runbook.md](../runbook.md)、[../roadmap.md](../roadmap.md) |
 
+**2026-12-09 EX5**：旧同级 `eikonal.export` checkout 已归档为
+`.archive/eikonal.export-2026-12-09`（tag `archive-before-ex5`，bundle
+`.archive/eikonal.export-before-ex5.bundle`）；现行替代是 core 的 `code/export/`，
+四个系统名不变。详见 [../tasks/EX5-export-into-core.md](../tasks/EX5-export-into-core.md)。
+
 ## 使用约定
 
 - 不要在归档文档里改内容；要修正事实，请改当前文档，并在提交信息里说明。
