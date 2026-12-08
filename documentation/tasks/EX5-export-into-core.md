@@ -1,6 +1,6 @@
 # EX5 · 输出层归一：`eikonal.export` 收进 core（design）
 
-> 状态：**design**（2026-12-08 开；未开工）。
+> 状态：**in-progress**（2026-12-08 开；EX5.0 基线完成 2026-12-09，EX5.1 待做）。
 > 来源：2026-12-08 关于「`eikonal.export` 是否该收进 eikonal 仓库」的讨论。
 > 结论：按 **core 内部输出层**收进 `code/export/`，不注册成第七个可安装包。
 > 相关：[README.md](README.md)（队列）、[../architecture.md](../architecture.md) §2.1、
@@ -294,7 +294,24 @@ archive 索引能从任务文件指到旧仓快照。
 
 ## 4. 验证记录
 
-（未开工。开工后每条记录：日期、命令、结果数字、未跑及原因。）
+### EX5.0 迁移前基线（2026-12-09）
+
+- 工作树：`git -C ../eikonal.export status --short` 为空；最后提交
+  `8766d6f 2026-12-06 21:17:49 +0800 fix(export): 把 base-text-style 传到 backend-page`。
+- `make test`（在 `eikonal.export/`）：**76 项，2 失败**，失败都在 golden text：
+  - `平均差 ≤ 12.0` 实际 `mean=24.82`；
+  - `>60 的点 ≤ 2%` 实际 `outliers=0.039`。
+  其余 74 项（SVG/PNG 后端、形状/golden image、LaTeX 系统等）通过。两处是既有
+  golden 文字渲染漂移，不是迁移引入；迁移后以同样命令对照。
+- `make test-latex`：**未通过**（基线即红）。`eikonal.export/latex/tests` 的旧测试
+  document 没有 v1 页头，`EIKONAL.PAGE:PAGE-PREAMBLE-MISSING`（第一个形式应是
+  `(preamble :version 1 ...)`）。迁移后若仍红，记录同一原因，不当作 EX5 回归。
+- 按路径引用 `eikonal.export` 的地方（系统名引用不算）：
+  `eikonal.eikon/export-latex.lisp` 的注释/`find-package` 路径说明；
+  `eikonal.clim` 的两处注释提到后端；`dev/tools/formula-parity/export-formulas.lisp`
+  硬编码 `../eikonal.export/eikonal.export.asd`（EX5.2 要改）。
+- core 当前没有 `code/export/`，`asdf:find-system "eikonal.export"` 仍解析到同级
+  checkout（迁移后应反过来）。
 
 ## 5. 结果
 
