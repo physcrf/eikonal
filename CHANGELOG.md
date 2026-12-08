@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **删除任务条动作自绘命中（CG1.6 第十三片，2026-12-09）**：composer 的
+  pointer press 只做“点卡片要打字”，动作点击全部由 ICON-BUTTON-PANE 子窗格接收；
+  矩形表只用于同步按钮布局。`check-task-bar-buttons` 6/0。
+
 - **overlay-pane + 任务条动作 gadget 化（CG1.6 第十二片，2026-12-09）**：
   CLIM 新增公共 `OVERLAY-PANE`；composer 改为其子类，任务条动作成为
   `ICON-BUTTON-PANE` 子窗格（3 个，激活走 gadget callback）。

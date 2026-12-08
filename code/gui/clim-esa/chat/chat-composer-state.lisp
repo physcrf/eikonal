@@ -105,21 +105,6 @@
 ;;; 点卡片：动作按钮 / 展开输入框
 ;;; ---------------------------------------------------------------------------
 
-(defun chat-composer-action-at (pane x y)
-  "PANE 上 (X, Y) 落在一个任务条动作按钮里时返回那个动作，否则 NIL。
-
-命中区是 `(X1 Y1 X2 Y2 ACTION)` 五个元素：**动作是第五个**，不是点对里的 CDR ——
-用 `(x1 y1 x2 y2 . action)` 拆出来的是 `(:PAUSE)` 这种单元素表，CASE 永远匹配不上
-（点暂停会掉进「展开输入框」那一支）。
-"
-  (loop for region in (chat-composer-task-regions pane)
-        for x1 = (first region)
-        for y1 = (second region)
-        for x2 = (third region)
-        for y2 = (fourth region)
-        when (and (<= x1 x x2) (<= y1 y y2))
-          return (fifth region)))
-
 (defmethod eikonal.clim:handle-event ((pane chat-composer-pane)
                                       (event eikonal.clim:pointer-button-press-event))
   "点输入卡片：动作按钮执行目标动作；别处展开输入框并聚焦。
@@ -127,12 +112,10 @@
 任务条占住卡片时输入框是零行的（见 CHAT-COMPOSER-INPUT-LINES），所以这里的
 HANDLE-EVENT 能接到整条任务条上的点击；展开之后点卡片留白也是「我要打字」。
 "
-  (let* ((frame (eikonal.clim:pane-frame pane))
-         (x (eikonal.clim:pointer-event-x event))
-         (y (eikonal.clim:pointer-event-y event))
-         (action (chat-composer-action-at pane x y)))
+  (declare (ignore event))
+  (let ((frame (eikonal.clim:pane-frame pane)))
     (when (typep frame 'eikonal)
-      (if action
-          (chat-composer-do-task-action pane action)
-          (eikonal.editor.chat:chat-layout-intent frame :type)))
+      ;; 任务条动作由 composer 的 ICON-BUTTON-PANE 子窗格先接收；落到 composer
+      ;; 本身只可能是「点卡片要打字」。
+      (eikonal.editor.chat:chat-layout-intent frame :type))
     nil))

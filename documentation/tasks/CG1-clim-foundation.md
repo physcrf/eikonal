@@ -857,6 +857,12 @@ CLIM 新增公共 `OVERLAY-PANE`（`SHEET-MULTIPLE-CHILD-MIXIN`+`COMPOSITE-PANE`
 `check-task-bar-buttons`（6/0）：3 个按钮、动作 pause/edit/clear、父窗格 composer、
 清空归零。CLIM 2193/0、`make test` 383/0、`make smoke` 22/0。
 
+**结果（第十三片：删除任务条动作的自绘命中，2026-12-09，完成）**：
+`CHAT-COMPOSER-PANE` 的 pointer press 不再查 `(X1 Y1 X2 Y2 ACTION)` 矩形，只保留
+“点卡片 = 要打字”；动作点击完全由 `CHAT-TASK-ACTION-BUTTON` 子窗格接收。
+`CHAT-COMPOSER-TASK-REGIONS` 现在只用于同步按钮布局。`check-task-bar-buttons`
+6/0、`make test` 383/0、`make smoke` 22/0。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

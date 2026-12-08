@@ -165,8 +165,8 @@ ALLOCATE-SPACE 里，不能去问后端。"
 (defclass chat-composer-pane (eikonal.clim:overlay-pane)
   ((task-regions :accessor chat-composer-task-regions :initform nil
                  :documentation
-                 "任务条上动作按钮的命中区：((X1 Y1 X2 Y2 . ACTION) …)，窗格坐标。
-每次重画任务条时重算（见 CHAT-TASK-BAR-DRAW）。")
+                 "任务条上动作按钮的布局区：((X1 Y1 X2 Y2 ACTION) …)，窗格坐标。
+每次重画任务条时重算（见 CHAT-TASK-BAR-DRAW），并据此同步 ICON-BUTTON-PANE 子窗格。")
    (task-buttons :accessor chat-composer-task-buttons :initform nil
                  :documentation "任务条动作按钮的 ICON-BUTTON-PANE 子窗格。")
    (focus-state :accessor chat-composer-focus-state :initform :unknown
