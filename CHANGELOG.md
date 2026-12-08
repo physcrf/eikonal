@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **实时窗格 updating-output（CG1.4 第一片，2026-12-09）**：`chat-live-pane`
+  开启 incremental redisplay，四行正文包 `updating-output`（文本/宽度/行数/字体
+  作 cache-value）；同内容非强制重画 AE=0、内容变化 AE>0。`check-chat-live` 5/0。
+
 - **高亮记录进入 output history（CG1.3 第九片，2026-12-09）**：caret/IME caret/
   选区用 `ADD-TYPESET-HIGHLIGHT-RECORD` 挂进 stream history 再 replay；
   `make test` 383/0、`make smoke` 22/0。

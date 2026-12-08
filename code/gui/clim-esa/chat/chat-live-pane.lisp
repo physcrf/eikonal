@@ -42,7 +42,7 @@
    :display-function 'display-chat-live
    ;; 与转录区/状态行一样只在显式刷新时画（见 CHAT.LISP 里 :DISPLAY-TIME 那段长注释）。
    :display-time t
-   :incremental-redisplay nil
+   :incremental-redisplay t
    :end-of-line-action :allow
    :end-of-page-action :allow)
   (:documentation
@@ -212,14 +212,19 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
                               (eikonal.editor.chat:chat-meta-ink)
                               eikonal.clim:+black+)))
                 (when (plusp count)
-                  (eikonal.clim:with-drawing-options
-                      (pane :ink ink :text-style style)
-                    (loop for line in lines
-                          for index from 0
-                          do (eikonal.clim:draw-text*
-                              pane line
-                              +chat-live-side-margin+
-                              (+ top (* index (ui-ai-line-height)) ascent))))))))))))))
+                  ;; CG1.4：实时窗格用 updating-output；内容/宽度/字体没变时
+                  ;; CLIM 选旧记录，不重画这四行。
+                  (eikonal.clim:updating-output
+                      (pane :unique-id :chat-live
+                            :cache-value (list text width count style-key))
+                    (eikonal.clim:with-drawing-options
+                        (pane :ink ink :text-style style)
+                      (loop for line in lines
+                            for index from 0
+                            do (eikonal.clim:draw-text*
+                                pane line
+                                +chat-live-side-margin+
+                                (+ top (* index (ui-ai-line-height)) ascent)))))))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 显示 / 隐藏与重画

@@ -20,6 +20,7 @@ probes=(
   check-ask-async
   check-av-pane
   check-ask-pane
+  check-chat-live
   check-debugger-choice
   check-question-ask
   check-question-choice
