@@ -140,93 +140,46 @@ empty Return only if INITIAL is empty."
       (eikonal.clim:abort-gesture ()
         (values nil t)))))
 
-(defun read-minibuffer-line* (pane prompt &key default initial completions history)
-  "Read one line: CLIM accept/input editing for everything except history.
+(defun read-minibuffer-line-with-history (pane prompt history &key default)
+  "Read a line with M-p/M-n history through CLIM accept (CG1.1).
 
-CG1.1 过渡实现：普通提示走 `READ-MINIBUFFER-LINE-VIA-ACCEPT`（CLIM accept），
-`:COMPLETIONS` 走 `COMPLETE-INPUT`，`:INITIAL` 走 accept 的 `:insert-default`；
-只有 `:HISTORY`（M-p/M-n）仍走手写读入器——fork 的 input editing 还没有历史
-手势，等 CG1.5 的 input context/命令循环一起补。"
+HISTORY is a list of strings, newest first; the fork's non-standard
+`:history-entries` accept keyword installs it on the editing stream.  M-p/M-n
+replace the buffer and restart READ-TOKEN, so consecutive history keys work."
+  (let ((eikonal.clim:*abort-gestures*
+          (cons #\Escape eikonal.clim:*abort-gestures*)))
+    (handler-case
+        (values (if default
+                    (eikonal.clim:accept 'string
+                                         :stream pane
+                                         :prompt prompt
+                                         :default default
+                                         :default-type 'string
+                                         :history-entries history)
+                    (eikonal.clim:accept 'string
+                                         :stream pane
+                                         :prompt prompt
+                                         :history-entries history))
+                nil)
+      (eikonal.clim:abort-gesture ()
+        (values nil t)))))
+
+(defun read-minibuffer-line* (pane prompt &key default initial completions history)
+  "Read one line through CLIM input editing.
+
+- plain / `:DEFAULT` -> `READ-MINIBUFFER-LINE-VIA-ACCEPT` (accept 'string)
+- `:COMPLETIONS` -> `READ-MINIBUFFER-LINE-COMPLETING` (complete-input)
+- `:INITIAL` -> `READ-MINIBUFFER-LINE-WITH-INITIAL` (:insert-default)
+- `:HISTORY` -> `READ-MINIBUFFER-LINE-WITH-HISTORY` (fork's :history-entries +
+  READ-TOKEN restart)
+
+The hand-written reader that used to back all four paths is gone (CG1.1)."
   (cond
-    ;; M-p/M-n 历史还不能在 CLIM 的 READ-TOKEN 层做（它会累积半行文本，替换缓冲区
-    ;; 只会把新条目接到旧累积串后面；重扫又吞掉后续 M-p）。历史留给 CG1.5 的
-    ;; input context/命令循环；这里保留一个只做历史的读入器。
     (history
-     (%read-minibuffer-line-legacy pane prompt
-                                   :default default
-                                   :history history))
+     (read-minibuffer-line-with-history pane prompt history :default default))
     (initial
      (read-minibuffer-line-with-initial pane prompt initial :default default))
     (completions
      (read-minibuffer-line-completing pane prompt completions :default default))
     (t
      (read-minibuffer-line-via-accept pane prompt :default default))))
-
-(defun %read-minibuffer-line-legacy (pane prompt &key default history)
-  "History-only line reader: M-p/M-n, Return, Escape, Backspace, printable chars.
-
-Temporary (CG1.5): CLIM's ACCEPT cannot do history yet.  READ-TOKEN accumulates
-the token it is parsing, so replacing the editing buffer when M-p arrives mid-token
-appends instead of replacing ("onetwo"); rescuing with a rescan swallows the
-following M-p.  History therefore stays in this small reader until the input
-context/command-loop slice integrates it with CLIM input editing.  Completion and
-initial prefill no longer use this function."
-  (let ((chars (make-array 0 :adjustable t :fill-pointer 0))
-        (entries (copy-list history))
-        (index -1)
-        (draft ""))
-    (labels ((text () (coerce chars 'string))
-             (redraw ()
-               (eikonal.clim:window-clear pane)
-               (format pane "~a~a" prompt (text))
-               (finish-output pane))
-             (replace-text (string)
-               (setf (fill-pointer chars) 0)
-               (loop for char across string do (vector-push-extend char chars))
-               (redraw))
-             (previous ()
-               (cond ((< (1+ index) (length entries))
-                      (when (= index -1)
-                        (setf draft (text)))
-                      (incf index)
-                      (replace-text (nth index entries)))
-                     (t (eikonal.clim:beep))))
-             (next ()
-               (cond ((plusp index)
-                      (decf index)
-                      (replace-text (nth index entries)))
-                     ((zerop index)
-                      (setf index -1)
-                      (replace-text draft))
-                     (t (eikonal.clim:beep)))))
-      (redraw)
-      (loop
-        (let* ((raw (eikonal.clim:read-gesture :stream pane))
-               (gesture (gesture-char-or-key-name raw)))
-          (cond
-            ((or (and (characterp gesture) (char= gesture #\Escape))
-                 (eq gesture :escape))
-             (return (values nil t)))
-            ((or (eikonal.clim:activation-gesture-p raw)
-                 (and (characterp gesture)
-                      (or (char= gesture #\Return) (char= gesture #\Newline)))
-                 (member gesture '(:return :newline :enter :kp-enter :linefeed)
-                         :test #'eq))
-             (let ((line (text)))
-               (return (values (if (and (zerop (length line)) default) default line)
-                               nil))))
-            ((or (and (characterp gesture)
-                      (or (char= gesture #\Backspace) (char= gesture #\Rubout)))
-                 (member gesture '(:backspace :delete) :test #'eq))
-             (when (plusp (fill-pointer chars))
-               (decf (fill-pointer chars))
-               (redraw)))
-            ((gesture-meta-key-p raw '(:p)) (previous))
-            ((gesture-meta-key-p raw '(:n)) (next))
-            ((gesture-command-modifier-p raw)
-             (display-message "~a is not bound"
-                              (eikonal.esclados.utils:gesture-name raw)))
-            ((and (characterp gesture) (graphic-char-p gesture))
-             (setf index -1)
-             (vector-push-extend gesture chars)
-             (redraw))))))))

@@ -103,6 +103,21 @@
       (setf cl-user::*accept-error* condition
             cl-user::*accept-result* nil))))
 
+(eikonal.editor.base:define-internal-command (com-probe-read-history
+                                             :command-table eikonal.editor.base:global-table)
+    ()
+  (setf cl-user::*accept-error* nil)
+  (handler-case
+      (multiple-value-bind (line cancelled)
+          (eikonal.editor.chat:read-minibuffer-line
+           (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+           "Probe: " :history '("one" "two"))
+        (setf cl-user::*accept-result* (list line)
+              cl-user::*accept-cancelled* cancelled))
+    (error (condition)
+      (setf cl-user::*accept-error* condition
+            cl-user::*accept-result* nil))))
+
 (cl:in-package #:cl-user)
 
 (defun wait-until (predicate &key (seconds 10))
@@ -208,11 +223,24 @@
        (multiple-value-bind (result error cancelled)
            (run-accept-case (list (list :meta #\p))
                             :command 'eikonal.editor.base::com-probe-read-history)
-         (check ":history 仍走历史读入器，M-p 取上一条"
+         (check ":history 的 M-p 取到上一条"
                 (and (null error) (not cancelled) result
                      (string= "one" (first result)))
-                (format nil "result=~s error=~s cancelled=~s"
-                        result (and error (type-of error)) cancelled)))
+                (format nil "result=~s error=~s" result (and error (type-of error)))))
+       (multiple-value-bind (result error cancelled)
+           (run-accept-case (list (list :meta #\p) (list :meta #\p))
+                            :command 'eikonal.editor.base::com-probe-read-history)
+         (check ":history 连按 M-p 到更早一条"
+                (and (null error) (not cancelled) result
+                     (string= "two" (first result)))
+                (format nil "result=~s error=~s" result (and error (type-of error)))))
+       (multiple-value-bind (result error cancelled)
+           (run-accept-case (list (list :meta #\p) (list :meta #\n))
+                            :command 'eikonal.editor.base::com-probe-read-history)
+         (check ":history M-p 后 M-n 回到空草稿"
+                (and (null error) (not cancelled) result
+                     (string= "" (first result)))
+                (format nil "result=~s error=~s" result (and error (type-of error)))))
        (multiple-value-bind (result error)
            (run-accept-case ())
          (check "直接 accept 空输入无 default 被接受为空串"

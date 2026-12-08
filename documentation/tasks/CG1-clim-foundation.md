@@ -1,8 +1,7 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 四片完成
-> （普通提示 accept、补全 complete-input、initial 预填、删 accept 副本），
-> 历史（CG1.5）与 CG1.2–1.7 未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 核心五片完成
+> （accept/补全/initial/历史/删副本），M-x 命令选择待接；CG1.2–1.7 未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -311,22 +310,20 @@ Escape 仍取消。完成规则改用 CLIM 的匹配（大小写不敏感，和�
 唯一调用点（chat 标题重命名）仍按“先 trim、空则自动标题”处理，清空+Return 现在
 等于保持原标题。探针增加 `:initial` 预填后 Return 的检查。
 
-**历史（未接，根因已定位）**：`:history`（M-p/M-n）仍是唯一 legacy 路径，但已缩成
-一个约 70 行的**只做历史**的读入器（不再有补全/预填分支）。两次 `:history-entries`
-实现尝试都回退，根因是 CLIM `ACCEPT` 的解析层：
-1. 在 editing stream 里替换缓冲区后把 scan pointer 复位，单次 M-p 可以读回；
-2. 但 `READ-TOKEN` 在 M-p 到达前已经把当前 token 累积进局部字符串，第二次替换只会
-   把新条目接到旧累积串后面（实测 `"onetwo"`）；
-3. 改用 `IMMEDIATE-RESCAN` 重启解析，又会在重扫期间吞掉后续 M-p（结果停在第一条）。
-这说明历史不能放在 `STREAM-READ-GESTURE` 层做；要在 CG1.5 的 input context/命令
-循环里，由 accept 在“开始读 token 之前”消费历史手势。两次实验都已干净回退。
+**第五片（2026-12-08，完成）**：`:history`（M-p/M-n）也改走 CLIM accept，手写读入器
+**整个删除**。做法：fork 的 editing stream 接受非标准 `:HISTORY-ENTRIES` 列表，M-p/M-n
+替换编辑缓冲区后 signal 一个 `INPUT-HISTORY-CHANGED` 条件；`READ-TOKEN` 捕获它、丢弃
+已经累积的 token 并递归重读——这正是前两次尝试缺的那一步（只换缓冲区会得到
+`"onetwo"`，`IMMEDIATE-RESCAN` 会吞掉后续 M-p）。现在连按 M-p、M-p 后 M-n 回草稿都
+正确。CLIM 测试套件 2193/0，应用探针 11/0。
+
 
 **第四片（2026-12-08，完成）**：删掉 `esclados/minibuffer/minibuffer-pane.lisp`
 里的整个 ACCEPT 副本（`HANDLE-EMPTY-INPUT` / `EMPTY-INPUT-P` /
 `INVOKE-HANDLE-EMPTY-INPUT` / `ACCEPT-1-FOR-MINIBUFFER`，共 154 行），
 `STREAM-ACCEPT` 直接调标准 `EIKONAL.CLIM:ACCEPT-1`。探针
-`check-minibuffer-pane-accept` 9/0（default、Escape、completion、initial、
-legacy history）与 `check-minibuffer-accept` 16/0（accept 本身、副本已删、
+`check-minibuffer-pane-accept` 9/0（default、Escape、completion、initial）
+与 `check-minibuffer-accept` 16/0（accept 本身、副本已删、
 公共面）都通过——CG1.0 时的“accept 不可用”误诊彻底清掉。
 
 **拥有文件**：`eikonal/esclados/minibuffer/*`、`eikonal/code/gui/clim-esa/chat/chat-input-minibuffer.lisp`、

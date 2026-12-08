@@ -22,6 +22,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   legacy completions、直接 accept），`make test` 383/0、`make smoke` 22/0、
   `EIKONAL_RUN=0` BUILD-OK。改动文件：`code/gui/clim-esa/chat/chat-input-minibuffer.lisp`。
 
+- **迷你缓冲历史改走 CLIM（CG1.1 第五片，2026-12-08）**：`:history` 的 M-p/M-n
+  不再依赖手写读入器。fork 的 editing stream 接受非标准 `:HISTORY-ENTRIES`，
+  历史手势替换缓冲区后 signal `INPUT-HISTORY-CHANGED`；`READ-TOKEN` 捕获并丢弃
+  已累积 token、重读（前两次失败正是缺这一步：只换缓冲区得到 `"onetwo"`，
+  `IMMEDIATE-RESCAN` 会吞掉后续 M-p）。手写读入器整个删除；连按 M-p、M-p+M-n
+  正确。CLIM 测试 2193/0，应用探针 11/0；`make test` 383/0、`make smoke` 22/0。
+
 - **删除迷你缓冲的 ACCEPT-1 副本（CG1.1 第四片，2026-12-08）**：
   `esclados/minibuffer/minibuffer-pane.lisp` 里的 `HANDLE-EMPTY-INPUT` /
   `EMPTY-INPUT-P` / `INVOKE-HANDLE-EMPTY-INPUT` / `ACCEPT-1-FOR-MINIBUFFER`
@@ -30,7 +37,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   `check-minibuffer-pane-accept` 9/0、`check-minibuffer-accept` 16/0；
   `make test` 383/0、`make smoke` 22/0、BUILD-OK。
 
-- **迷你缓冲 legacy 读入器缩成 history-only（CG1.1，2026-12-08）**：普通提示、
+- **迷你缓冲 legacy 读入器缩成 history-only（CG1.1，2026-12-08；已被第五片取代，读入器已删）**：普通提示、
   `:completions`、`:initial` 都改走 CLIM 之后，手写读入器只剩 `:history` 一条
   调用路径；从约 200 行缩到一个约 70 行的只做 M-p/M-n/Return/Escape/Backspace 的
   读入器。历史仍不能放 `STREAM-READ-GESTURE` 层的根因已记入任务文件：`READ-TOKEN`
