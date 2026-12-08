@@ -1001,34 +1001,6 @@ CLIM 新增公共 `OVERLAY-PANE`（`SHEET-MULTIPLE-CHILD-MIXIN`+`COMPOSITE-PANE`
 中删除，按钮是唯一绘制者（命中/激活也已是按钮）。`check-task-bar-buttons` 6/0、
 `make test` 383/0、`make smoke` 22/0、run-all 40/40。
 
-**结果（第十五片：document surface 滚动条换成 thin-scroll-bar gadget，2026-12-09，完成）**：
-`DOCUMENT-SURFACE-PANE` 新增 `SCROLLBAR-GADGET` 槽，采用
-`EIKONAL.CLIM:THIN-SCROLL-BAR-PANE` 子窗格（6px 竖条）。同步函数在
-pointer enter/exit/scroll 时调用，**不在 paint 中**移动/改值（否则 repaint 递归
-栈溢出）；值 = 当前 scroll，max = scroll limit。旧自绘
-`PAINT-DOCUMENT-SURFACE-SCROLLBAR` 调用和 pointer 的矩形拖动/命中已删除。
-`check-document-scrollbar-gadget`（5/0）：gadget 存在、启用、宽 6、max 为 limit、
-value 随 scroll；`check-rd1-scene` p95 20ms、`check-small-doc-click` 4/0；
-make test 383/0、make smoke 22/0、run-all 45/45。
-
-**结果（第十六片：删除旧自绘滚动条代码，2026-12-09，完成）**：
-删除 `SCROLLBAR-HOVER`/`SCROLLBAR-DRAG` 槽、`PAINT-DOCUMENT-SURFACE-SCROLLBAR`、
-`SCROLLBAR-PART`/`SCROLLBAR-SCROLL-TO-Y`/`UPDATE-SCROLLBAR-HOVER`/`SCROLLBAR-INK`
-以及 pointer 的拖滚动条分支；`DOCUMENT-SURFACE-SCROLLBAR-GEOMETRY` 只服务
-`THIN-SCROLL-BAR-PANE` 的显隐/轨道高度。`check-document-scrollbar-gadget` 5/0、
-`check-rd1-scene` 10/0、make test 383/0、make smoke 22/0、run-all 45/45。
-
-**清理（2026-12-09）**：移除 `SURFACE-PACKAGES`/`BASE-PACKAGES` 中旧自绘滚动条
-函数/槽的导出与导入（`SCROLLBAR-HOVER/DRAG`、`PAINT-DOCUMENT-SURFACE-SCROLLBAR`、
-`SCROLLBAR-PART/SCROLL-TO-Y/INK/HIT-X`、`UPDATE-SCROLLBAR-HOVER`、
-`+SCROLLBAR-HOVER-WIDTH+`）。BUILD-OK、`make test` 383/0、`make smoke` 22/0。
-
-**未完成（2026-12-09）**：尝试实现 `rotate-window`（递归把 partition rack 的
-hrack/vrack 互换）。方向确实从 :HORIZONTAL 变 :VERTICAL，但 offscreen 探针里
-分窗后的两个 surface **absolute bbox 完全重叠**（split 后就重叠，不只旋转后），
-说明 split 的 placement/transform 还有问题，不能把 rotate 当作已验收。实现已
-回退；窗口 rotate 仍未完成。
-
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
@@ -1274,6 +1246,39 @@ CLIM 新增公共 `DRAW-ICON-BUTTON`（可选背景/边框 + icon），`ICON-BUT
 改用它；聊天任务条动作图标也走同一 painter（无边框/底色，保持原观感）。
 命中区仍由任务条自己处理（完整 gadget 化留给后续）。`make test` 383/0、
 `make smoke` 22/0。
+
+**结果（第十五片：document surface 滚动条换成 thin-scroll-bar gadget，2026-12-09，完成）**：
+`DOCUMENT-SURFACE-PANE` 新增 `SCROLLBAR-GADGET` 槽，采用
+`EIKONAL.CLIM:THIN-SCROLL-BAR-PANE` 子窗格（6px 竖条）。同步函数在
+pointer enter/exit/scroll 时调用，**不在 paint 中**移动/改值（否则 repaint 递归
+栈溢出）；值 = 当前 scroll，max = scroll limit。旧自绘
+`PAINT-DOCUMENT-SURFACE-SCROLLBAR` 调用和 pointer 的矩形拖动/命中已删除。
+`check-document-scrollbar-gadget`（5/0）：gadget 存在、启用、宽 6、max 为 limit、
+value 随 scroll；`check-rd1-scene` p95 20ms、`check-small-doc-click` 4/0；
+make test 383/0、make smoke 22/0、run-all 45/45。
+
+**结果（第十六片：删除旧自绘滚动条代码，2026-12-09，完成）**：
+删除 `SCROLLBAR-HOVER`/`SCROLLBAR-DRAG` 槽、`PAINT-DOCUMENT-SURFACE-SCROLLBAR`、
+`SCROLLBAR-PART`/`SCROLLBAR-SCROLL-TO-Y`/`UPDATE-SCROLLBAR-HOVER`/`SCROLLBAR-INK`
+以及 pointer 的拖滚动条分支；`DOCUMENT-SURFACE-SCROLLBAR-GEOMETRY` 只服务
+`THIN-SCROLL-BAR-PANE` 的显隐/轨道高度。`check-document-scrollbar-gadget` 5/0、
+`check-rd1-scene` 10/0、make test 383/0、make smoke 22/0、run-all 45/45。
+
+**清理（2026-12-09）**：移除 `SURFACE-PACKAGES`/`BASE-PACKAGES` 中旧自绘滚动条
+函数/槽的导出与导入（`SCROLLBAR-HOVER/DRAG`、`PAINT-DOCUMENT-SURFACE-SCROLLBAR`、
+`SCROLLBAR-PART/SCROLL-TO-Y/INK/HIT-X`、`UPDATE-SCROLLBAR-HOVER`、
+`+SCROLLBAR-HOVER-WIDTH+`）。BUILD-OK、`make test` 383/0、`make smoke` 22/0。
+
+**未完成（2026-12-09）**：尝试实现 `rotate-window`（递归把 partition rack 的
+hrack/vrack 互换）。方向确实从 :HORIZONTAL 变 :VERTICAL，但 offscreen 探针里
+分窗后的两个 surface **absolute bbox 完全重叠**（split 后就重叠，不只旋转后），
+说明 split 的 placement/transform 还有问题，不能把 rotate 当作已验收。实现已
+回退；窗口 rotate 仍未完成。
+
+**补充（2026-12-09）**：单独打印 split rack：两个 child group 的
+`SHEET-TRANSFORMATION` 都是 `(361 0)`（不是 0/361），且两个 surface 的 parent 都不是
+rack 的直接 child；说明 `%PLACE-WINDOWS`/split 分组树存在重复/嵌套定位错误，不只是
+rotate。窗口 split 的验收需要先修这个布局 bug。
 
 ### CG1.7 ESA 收编 + 清理
 
