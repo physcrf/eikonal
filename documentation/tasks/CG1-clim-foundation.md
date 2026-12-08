@@ -352,6 +352,12 @@ view 待后续。新增 `dev/probes/check-command-accept.lisp`（5/0）。
 视觉高亮只能留真实窗口回合；`eikonal.clim/test` 2193/0、`make test` 383/0、
 `make smoke` 22/0 验证了加载与既有布局不回归。
 
+**结果（第二片：menu-choose :filter，2026-12-08，完成）**：`MENU-CHOOSE` /
+`FRAME-MANAGER-MENU-CHOOSE` 接受 `:FILTER`（对调用者传入的 item 调谓词），
+`MENU-FILTER-ITEMS` 做过滤并保留原顺序；子菜单递归沿用同一 `:FILTER`。新增
+`dev/probes/check-menu-filter.lisp`（4/0：谓词过滤、NIL 原样、两个入口都暴露
+`:FILTER`）。
+
 ### CG1.2 对话框 = accepting-values / menu-choose / notify
 
 **目标**：把 `questions`、确认、重命名、主题、restart 选择从自绘卡片/迷你缓冲

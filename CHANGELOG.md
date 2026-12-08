@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **menu-choose 支持 :filter（CG1.2 第二片，2026-12-08）**：`MENU-CHOOSE` /
+  `FRAME-MANAGER-MENU-CHOOSE` 新增 `:FILTER` 谓词，`MENU-FILTER-ITEMS` 过滤后保持
+  原顺序，子菜单递归沿用。新增 `dev/probes/check-menu-filter.lisp`（4/0）；
+  `eikonal.clim/test` 2193/0、`make test` 383/0、`make smoke` 22/0。
+
 - **menu-choose 支持 :default-item 高亮（CG1.2 第一片，2026-12-08）**：菜单绘制默认项时
   记录其 presentation 包围盒（`MENU-PANE-DEFAULT-BBOX`），`DRAW-MENU-BODY` 在没有
   指针悬停时用它铺默认药丸，指针移出后恢复默认高亮；默认项按对象 `EQ` 或
