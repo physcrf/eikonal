@@ -1,9 +1,8 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 完成
-> （accept/补全/initial/历史/删副本/M-x 回落 accept + smex 补全/浮层）；
-> CG1.2 完成（非阻塞 ASK-PANE/字段/校验/timeout/chooser/迁移）；
-> CG1.3–1.7 进行中/未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0/1.1/1.2/1.7 完成；
+> CG1.3 record 类型与 opt-in replay、CG1.4 实时窗格/转录 record path、
+> CG1.6 布局入口与部分 gadget；CG1.5 未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -1077,6 +1076,12 @@ minibuffer 依赖改指伞系统。`check-esa-umbrella`（14/0，12 包 + 单系
 
 **判据**：`eikonal.clim.esa` 独立加载/测试；eikonal 不再有 `esclados/`；
 `make smoke`；全量探针；行数/依赖图报告。
+
+**状态：完成（2026-12-09）**。12 个模块已合并为单系统并带 `/tests`；
+`check-esa-umbrella` 14/0、`check-esa-deps` 2/0、全量探针 38/38。任务书
+第 4 条的旧包装清理项（`read-minibuffer-line`、段表、`%place-windows`、
+旧 chat 刷新/滚动条/dialog）分别归 CG1.1/CG1.3/CG1.5/CG1.6 的迁移切片，
+不在 CG1.7 重复做。
 
 ---
 

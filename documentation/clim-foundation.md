@@ -45,7 +45,7 @@
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 规划 |
 | CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 规划 |
 | CG1.6 | 布局 / pane / gadget | 尺寸入口统一走 `RESIZE-SHEET`；progress-bar 已接入任务条，icon-button/thin-scroll-bar 类已加但未接入 |
-| CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 搬迁 + 包名 + 伞系统 `eikonal.clim.esa` 完成；清理项待做 |
+| CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 完成（单系统 + `/tests`、包名统一；清理项归其他切片） |
 
 CG1.0 的验收：`dev/probes/check-minibuffer-accept.lisp` 16/0；eikonal 源码里的
 `eikonal.clim.internals::` 从 18 处降到 0（CG1.6 收进 clipping-slot-pane，

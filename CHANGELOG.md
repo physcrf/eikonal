@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.7 完成（2026-12-09）**：12 个 ESA 模块合并为单系统
+  `eikonal.clim.esa` + `/tests`，eikonal 侧只依赖这一个名字；包名统一、
+  `eikonal.esclados` 清零；`check-esa-umbrella` 14/0、`check-esa-deps` 2/0、
+  run-all 38/38、`make test` 383/0、`make smoke` 22/0。任务第 4 条的旧包装清理
+  按分工留给 CG1.1/1.3/1.5/1.6。
+
 - **ESA 合并为单系统（CG1.7，2026-12-09）**：删除 12 个模块 `.asd`，
   `eikonal.clim.esa` 一个 serial 系统装入 30 个文件，并带 `/tests`
   （12 包检查）；`eikonal.api`/`eikonal.smex` 依赖改指伞系统；探针
