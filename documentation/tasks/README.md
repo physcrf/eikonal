@@ -46,8 +46,8 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-08 收口）**：队列里的任务已**全部 completed**，没有
-in-progress / human-acceptance 行。最后完成的是：
+**当前队列（2026-12-08 更新）**：只剩 **IS1**（in-progress：IS1.0 事务层已落地，
+IS1.1–IS1.6 未做）。此前的收口是：
 
 - **D**（编辑器正确性债）：D1–D10 代码项 + 自动证据（test TEST-OK、smoke 22/0、
   check-cursor-motion 23/0、typing 4.30–4.55 ms/stroke），窗口项由用户于 2026-12-08
@@ -56,7 +56,7 @@ in-progress / human-acceptance 行。最后完成的是：
   eikonal.editor.base` 213→99，GP1.2/1.3 决定不做；
 - **IN1**（派生缓存与坐标）：IN1.0–1.2 + IN1.3 path 入口/边界，其余记为债务。
 
-下一项工作需先在本目录建任务文件、登记队列再开窗（规则见 §0）。
+下一项新工作仍先在本目录建任务文件、登记队列再开窗（规则见 §0）。
 A/K/L/N/O/Q/R/S/T/U 已全部归档
 （[batch3](../archive/2026-12-archive-batch3.tar.gz)）；B/C/E/F/G/H/I 在
 [batch2](../archive/2026-12-archive-batch2.tar.gz)。D 见
