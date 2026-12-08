@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.1 收尾（2026-12-09）**：smex 浮层（`SMEX-OVERLAY-PANE` +
+  `SHEET-OVERLAY-MIXIN`、rack 宿主、`open-overlay :extended-command` /
+  `hide-extended-command-overlay`）由 `check-smex-provider` 26/0 覆盖，CG1.1 的
+  accept/补全/initial/历史/删副本/M-x 回落 + smex 浮层全部完成。
+
 - **ASK-PANE 校验拦截（CG1.2，2026-12-09）**：`ASK-PANE` 支持
   `:enforce-validation`：失败时显示消息、保持 pane 打开（不置 done），用户修正或
   取消。`check-ask-pane` 扩到 9/0；`make test` 383/0、`make smoke` 22/0、

@@ -1,8 +1,8 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 七片完成
-> （accept/补全/initial/历史/删副本/M-x 回落 accept + smex 补全），
-> smex 浮层待接；CG1.2–1.7 未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 完成
+> （accept/补全/initial/历史/删副本/M-x 回落 accept + smex 补全/浮层）；
+> CG1.2 十四片完成（含非阻塞 ASK-PANE），CG1.3–1.7 进行中/未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -343,6 +343,13 @@ Escape 仍取消。完成规则改用 CLIM 的匹配（大小写不敏感，和�
 输入 `Undo` 返回命令 `UNDO` 都正确。smex 浮层仍是默认 provider（fuzzy/次数排序/
 浮层不在这一片），所以 CG1.1 的 M-x 目标只完成“回落 = accept”，浮层/completion
 view 待后续。新增 `dev/probes/check-command-accept.lisp`（5/0）。
+
+**第八片（smex 浮层，2026-12-09 标记完成）**：smex 的 `SMEX-OVERLAY-PANE` 继承
+`SHEET-OVERLAY-MIXIN`，挂在迷你缓冲上方的 rack；`COM-EXECUTE-EXTENDED-COMMAND`
+进入时 `open-overlay :extended-command`，退出 `unwind-protect` 里
+`hide-extended-command-overlay` + `close-overlay`。`check-smex-provider` 26/0
+覆盖 provider 接管/摘除、浮层存在与候选、两 frame 独立、隐藏后无残留；CG1.1 的
+“smex 浮层”目标完成。
 
 **第七片（2026-12-08，完成）**：M-x 回落的**候选/补全函数**改为 smex 引擎：
 `EXTENDED-COMMAND-COMPLETION-NAMES` 在运行时找 `EIKONAL.SMEX:SMEX-CANDIDATES`
