@@ -72,6 +72,18 @@
     (error (condition)
       (setf cl-user::*error* condition))))
 
+(define-internal-command (com-probe-ask-pane-invalid :command-table global-table) ()
+  (setf cl-user::*callback* nil
+        cl-user::*error* nil)
+  (handler-case
+      (setf cl-user::*state*
+            (ask-pane (list (list :name :count :prompt "Even: "
+                                  :type 'integer :default 7
+                                  :validate #'evenp))
+                      :enforce-validation t))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
 (cl:in-package #:cl-user)
 
 (unwind-protect
@@ -133,7 +145,22 @@
                      (eikonal.editor.base:ask-pane-done-p *state*))
                 (format nil "cancelled=~s done=~s"
                         (eikonal.editor.base:ask-pane-cancelled *state*)
-                        (eikonal.editor.base:ask-pane-done-p *state*)))))
+                        (eikonal.editor.base:ask-pane-done-p *state*))))
+       ;; Enforced validation keeps the pane open on an invalid submit.
+       (setf *state* nil *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-ask-pane-invalid))
+       (wait-until (lambda () (or *state* *error*)))
+       (when *state*
+         (eikonal.editor.base:ask-pane-submit *state*)
+         (sleep 0.3)
+         (check "ASK-PANE 校验失败时保持打开"
+                (not (eikonal.editor.base:ask-pane-done-p *state*))
+                (format nil "done=~s" (eikonal.editor.base:ask-pane-done-p *state*)))
+         (eikonal.editor.base:ask-pane-submit *state* :cancel t)
+         (wait-until (lambda () (eikonal.editor.base:ask-pane-done-p *state*)))
+         (check "ASK-PANE 校验失败后可取消"
+                (eikonal.editor.base:ask-pane-cancelled *state*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

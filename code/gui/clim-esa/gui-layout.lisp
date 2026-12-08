@@ -741,7 +741,7 @@ returned with TIMED-OUT true.
   ((state :initarg :state :reader ask-pane-state)))
 
 (defstruct (ask-pane-state (:constructor %make-ask-pane-state))
-  frame pane fields done result cancelled invalid callback)
+  frame pane fields done result cancelled invalid callback enforce-validation)
 
 (defun ask-pane-result (state)
   "Submitted alist, or NIL before the form is done."
@@ -773,6 +773,11 @@ returned with TIMED-OUT true.
                      for validate = (getf field :validate)
                      when (and validate (not (funcall validate value)))
                        collect (getf field :name)))))
+      (when (and (ask-pane-state-enforce-validation state)
+                 invalid
+                 (not cancel))
+        (display-message "校验失败：~{~a~^, ~}；请修正。" invalid)
+        (return-from ask-pane-finish nil))
       (setf (ask-pane-state-result state) result
             (ask-pane-state-cancelled state) (not (null cancel))
             (ask-pane-state-invalid state) invalid)
@@ -811,7 +816,7 @@ returned with TIMED-OUT true.
          "Cancel"
          (ask-pane-finish state :cancel t))))))
 
-(defun ask-pane (fields &key callback timeout)
+(defun ask-pane (fields &key callback timeout enforce-validation)
   "Open FIELDS in a non-blocking accept-values-pane; return its state.
 
 The pane is adopted into the rack above the minibuffer (same host as the M-x
@@ -826,7 +831,8 @@ to drive it programmatically.
       (error "ASK-PANE: no rack above the minibuffer"))
     (let* ((state (%make-ask-pane-state :frame frame
                                         :fields fields
-                                        :callback callback))
+                                        :callback callback
+                                        :enforce-validation enforce-validation))
            (pane (eikonal.clim:make-pane 'ask-pane
                                          :state state
                                          :display-function 'ask-pane-display
