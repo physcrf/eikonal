@@ -4,7 +4,7 @@
 ;;; plist next to the core; IMAGE-STATUS compares that hash with the current
 ;;; worktree so an agent can tell whether the image it is about to evaluate in
 ;;; matches the source tree.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defun %image-root ()
   (or (base:with-optional-value (eikonal.editor.platform:platform-eikonal-root))

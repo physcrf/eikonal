@@ -208,7 +208,7 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
                                 :limit (getf args :limit)
                                 :frame frame))
     ;; LD1.1：失败现场合并视图（文本给人，plist 给 agent）。
-    (:debug-report (platform-debug-report frame))
+    (:debug-report (eikonal.editor.platform:platform-debug-report frame))
     ;; AS1: per-conversation eval session.  The harness supplies :SESSION-ID
     ;; ("chat:<id>"); direct callers share "default".
     (:lisp-session
@@ -247,7 +247,7 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
                                       :replay-stop-on-error
                                       (getf args :replay-stop-on-error)
                                       :session-id (getf args :session-id)))
-    (:image-status (image-status))
+    (:image-status (eikonal.editor.platform:image-status))
     (:call-command (platform-call-command (getf args :name)
                                           (getf args :args)
                                           :frame frame

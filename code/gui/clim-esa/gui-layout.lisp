@@ -325,7 +325,7 @@
                 :documentation "PENDING-EDITOR-READ，或 NIL。"))
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 EIKONAL → "Eikonal"，
   ;; 这里显式写成 Eikonal。标题不再带 git hash；要确认跑的是哪份源码，看
-  ;; `M-x image-status` 或进程命令行，不要靠窗口标题。
+  ;; `M-x eikonal.editor.platform:image-status` 或进程命令行，不要靠窗口标题。
   (:pretty-name "Eikonal")
   ;; 聊天列顶上那条不再是菜单栏：用户 2026-10-22 要把它换成 AI 状态栏（身份 / 模式 /
   ;; 模型 / 子代理 / 后台任务 / 回合状态，见 AI-STATUS-BAR.LISP）。所以这里是 NIL，

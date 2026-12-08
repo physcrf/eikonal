@@ -291,7 +291,7 @@ runtime-write gate plus the top-level operator whitelist."
       (let ((*eval-session-id* (getf request :session)))
       (case (getf request :op)
         (:ping (list :status :ok :pong t))
-        (:image-status (list :status :ok :image (image-status)))
+        (:image-status (list :status :ok :image (eikonal.editor.platform:image-status)))
         (:eval
          (let ((*eval-child-request-id* (getf request :id)))
            (note-request-session

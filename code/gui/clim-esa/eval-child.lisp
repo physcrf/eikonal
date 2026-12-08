@@ -86,9 +86,9 @@ is the truth, the core is a cache."
                                      (merge-pathnames "_eikonal-fasl/" root))))
          (when (probe-file path)
            (handler-case
-               (if (fboundp 'image-status)
+               (if (fboundp 'eikonal.editor.platform:image-status)
                    ;; Full metadata/source-hash check when IMAGE.LISP is loaded.
-                   (unless (getf (image-status) :stale) path)
+                   (unless (getf (eikonal.editor.platform:image-status) :stale) path)
                    ;; Old core/image: fall back to the cheap mtime check.
                    (let ((core-date (file-write-date path))
                          (source-date (file-write-date

@@ -24,7 +24,7 @@
    (message :initarg :message :initform nil :accessor command-outcome-message)
    (recoveries :initarg :recoveries :initform nil :accessor command-outcome-recoveries)
    (backtrace :initarg :backtrace :initform nil :accessor command-outcome-backtrace)
-   (debug-report :initarg :debug-report :initform nil :accessor command-outcome-debug-report)
+   (eikonal.editor.platform:debug-report :initarg :debug-report :initform nil :accessor command-outcome-debug-report)
    (undo-group :initarg :undo-group :initform nil :accessor command-outcome-undo-group))
   (:documentation "一条命令的结果：成功值、条件、错误码与可恢复项。"))
 
@@ -199,10 +199,10 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
   ;; LD1.4：strict 失败时把现场合并进结果对象（默认关）。
   (when (and (boundp 'eikonal.document:*eikonal-strict*)
              eikonal.document:*eikonal-strict*
-             (fboundp 'debug-report))
+             (fboundp 'eikonal.editor.platform:debug-report))
     (setf (command-outcome-debug-report outcome)
           (with-noted-errors ()
-            (funcall 'debug-report
+            (funcall 'eikonal.editor.platform:debug-report
                      :condition condition
                      :frame (and (boundp 'eikonal.clim:*application-frame*)
                                  (symbol-value 'eikonal.clim:*application-frame*))))))

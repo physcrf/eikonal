@@ -588,7 +588,8 @@
    #:frame-chat-transcript-document-session
    #:frame-chat-transcript-document
    #:frame-chat-transcript-surface-session
-   #:frame-chat-status-cache)
+   #:frame-chat-status-cache
+)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

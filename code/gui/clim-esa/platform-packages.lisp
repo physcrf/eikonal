@@ -529,5 +529,41 @@
    #:eval-result-plist
    #:%eval-session-write-gate-check
    #:eval-session-replay
-)
+   #:%image-core-input-paths
+   #:%image-core-inputs-hash
+   #:%image-core-path
+   #:%image-git
+   #:%image-meta-path
+   #:%image-meta-text-path
+   #:%image-root
+   #:%image-sha256
+   #:%image-source-hash
+   #:*image-core-inputs-cache*
+   #:image-status
+   #:image-status-plist
+   #:read-core-metadata
+   #:write-core-metadata
+   #:%condition-slot-plist
+   #:%debug-backtrace
+   #:%debug-command-outcome
+   #:%debug-document-state
+   #:%debug-input-trace
+   #:%debug-noted-errors
+   #:%debug-outcome-plist
+   #:%debug-outcome-restarts
+   #:%debug-print-value
+   #:%debug-recent-evals
+   #:%debug-report-size
+   #:%debug-restarts
+   #:%debug-time-string
+   #:%debug-trim
+   #:*debug-report-backtrace-limit*
+   #:*debug-report-eval-limit*
+   #:*debug-report-input-limit*
+   #:*debug-report-max-bytes*
+   #:*debug-report-max-value-chars*
+   #:condition->plist
+   #:debug-report
+   #:debug-report-text
+   #:platform-debug-report)
 )

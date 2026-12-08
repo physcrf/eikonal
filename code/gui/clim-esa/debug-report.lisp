@@ -6,7 +6,7 @@
 ;;; Nothing is collected on the normal path: callers build a report only when a
 ;;; failure is already being examined, and every section is bounded so a report
 ;;; stays under *DEBUG-REPORT-MAX-BYTES*.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.platform)
 
 (defparameter *debug-report-backtrace-limit* 20)
 (defparameter *debug-report-input-limit* 20)
