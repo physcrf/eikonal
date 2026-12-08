@@ -9,7 +9,16 @@
   (:import-from #:eikonal.base
                 #:check-editor-thread
                 #:note-editor-thread
-                #:*editor-thread*)
+                #:*editor-thread*
+                ;; link.lisp 读 session 的文档/视图状态（2026-12-08 补齐）。
+                #:session-document
+                #:session-view-state
+                #:view-state-caret
+                #:view-state-selection)
+  ;; lisp-indent-command.lisp 按缓冲区 mode 缩进（eikonal.mode 是 base 的依赖）。
+  (:import-from #:eikonal.mode
+                #:buffer-mode
+                #:mode-name)
   (:import-from #:eikonal.typesetting.clim
                 #:animated-inline-object-frame-token
                 #:animated-inline-object-next-delay
@@ -892,4 +901,62 @@
    #:eval-denied
    #:image-status
    #:image-status-plist
-   #:write-core-metadata))
+   #:write-core-metadata)
+  ;; GP1.1 拆分后 chat / platform / surface 仍在用的 base 入口。2026-12-08 补齐：
+  ;; 这些名字原来只在 base 内部，消费包写出来会读到各自包里的同名符号，运行时
+  ;; 报 undefined function；导出后才能 :import-from 到消费包。
+  (:export
+   #:buffer-external-change-p
+   #:buffer-for-name
+   #:%chat-call
+   #:close-overlay
+   #:close-temporary-window
+   #:command-condition-code
+   #:command-outcome-backtrace
+   #:delete-window-in-frame
+   #:design-px
+   #:editor-buffer-by-designator
+   #:find-buffer-for-object
+   #:frame-chat-clock-thread
+   #:frame-chat-clock-token
+   #:frame-chat-input-intent-draft
+   #:frame-editor-edit
+   #:frame-editor-read
+   #:frame-last-command-outcome
+   #:frame-user-question-lock
+   #:frame-user-question-queue
+   #:gesture-char-or-key-name
+   #:gesture-control-key-p
+   #:gesture-meta-key-p
+   #:help-all-commands
+   #:help-binding-sequence
+   #:help-command-bindings
+   #:help-command-display-name
+   #:help-command-source-line
+   #:help-line-at-character-offset
+   #:help-out-missing-note
+   #:help-sequence-string
+   #:help-show-topic
+   #:help-symbol-source-info
+   #:inline-object-position-at
+   #:inline-object-select-internal
+   #:%make-presentation-accept-state
+   #:open-overlay
+   #:open-temporary-window
+   #:parse-presentation-path-string
+   #:presentation-accept-state-cancelled
+   #:presentation-accept-state-kind
+   #:presentation-accept-state-pane
+   #:presentation-accept-state-prompt
+   #:presentation-accept-state-result
+   #:presentation-accept-state-stream
+   #:presentation-accept-state-text
+   #:presentation-argument-kind
+   #:presentation-handle-at-layout-path
+   #:presentation-kind-label
+   #:read-path-into-buffer
+   #:%replace-buffer-from-source
+   #:set-chat-visible
+   #:%string-document-nodes
+   #:unique-buffer-name
+   #:with-help-errors))

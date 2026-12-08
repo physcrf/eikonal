@@ -390,7 +390,8 @@ UNIQUE-BUFFER-NAME）。"
     (when (typep frame 'eikonal)
       (if (eq (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame)) :editor)
           (cycle-buffer direction)
-          (cycle-chat-session direction)))))
+          ;; CYCLE-CHAT-SESSION 在 EIKONAL.EDITOR.CHAT（本文件先加载）；按名找。
+          (%chat-call "CYCLE-CHAT-SESSION" direction)))))
 
 (bind-key 'global-table '((#\x :control) (:left)) 'com-cycle-tab -1)
 (bind-key 'global-table '((#\x :control) (:right)) 'com-cycle-tab 1)

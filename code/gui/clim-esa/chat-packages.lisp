@@ -835,4 +835,40 @@
    #:chat-input-placeholder
    #:chat-status-pane
    #:make-chat-input-pane)
+  ;; GP1.1 拆分时漏掉的跨包引用（2026-12-08 审计补齐）。写出来在 CHAT 包里是
+  ;; 独立符号，不 import 就是运行时 undefined function（聊天时钟、提问锁、
+  ;; goal 草稿、临时窗口、display-message 都在这些调用里）。
+  (:import-from #:eikonal.editor.base
+                #:buffer-for-name
+                #:buffer-of-pane
+                #:close-overlay
+                #:close-temporary-window
+                #:current-line-number
+                #:design-px
+                #:document-editor-refresh-builder
+                #:editor-window
+                #:erase-buffer-document
+                #:frame-chat-clock-thread
+                #:frame-chat-clock-token
+                #:frame-chat-input-intent-draft
+                #:frame-main-surface-extra-panes
+                #:frame-user-question-lock
+                #:frame-user-question-queue
+                #:gesture-char-or-key-name
+                #:gesture-control-key-p
+                #:gesture-meta-key-p
+                #:insert-document
+                #:open-overlay
+                #:open-temporary-window
+                #:set-chat-visible
+                #:show-buffer
+                #:unique-buffer-name)
+  (:import-from #:eikonal.base
+                #:session-document
+                #:session-pathname
+                #:session-view-state
+                #:view-state-caret
+                #:view-state-selection)
+  (:import-from #:eikonal.esclados.minibuffer
+                #:display-message)
 )

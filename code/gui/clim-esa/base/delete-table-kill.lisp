@@ -139,7 +139,7 @@ Markdown 文档里 current-buffer 是 NIL，命令静默什么都不做（用户
     (cond
       ((or (null text) (zerop (length text)))
        (display-message "系统剪贴板里没有文本"))
-      ((%paste-text-at-caret text)
+      ((%surface-call "PASTE-TEXT-AT-CARET" text)
        (display-message "从系统剪贴板粘贴了 ~d 个字符" (length text)))
       (t
        (display-message "光标不在可编辑的正文里")))))

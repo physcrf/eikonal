@@ -982,4 +982,27 @@
    #:set-editor-visible-flag
    #:set-help-full-window-flag
    #:transcript-focus)
+  ;; GP1.1 拆分时漏掉的跨包引用（2026-12-08 审计补齐）：presentation accept
+  ;; 状态、行内对象命中、聊天桥与迷你缓冲提示都在 surface 里直接调用。
+  (:import-from #:eikonal.editor.base
+                #:%chat-call
+                #:gesture-char-or-key-name
+                #:gesture-control-key-p
+                #:inline-object-position-at
+                #:inline-object-select-internal
+                #:%make-presentation-accept-state
+                #:parse-presentation-path-string
+                #:presentation-accept-state-cancelled
+                #:presentation-accept-state-kind
+                #:presentation-accept-state-pane
+                #:presentation-accept-state-prompt
+                #:presentation-accept-state-result
+                #:presentation-accept-state-stream
+                #:presentation-accept-state-text
+                #:presentation-argument-kind
+                #:presentation-handle-at-layout-path
+                #:presentation-kind-label)
+  (:import-from #:eikonal.esclados.minibuffer
+                #:clear-minibuffer-prompt
+                #:show-minibuffer-prompt)
 )

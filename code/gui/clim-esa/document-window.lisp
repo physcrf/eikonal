@@ -64,7 +64,7 @@
                            (eikonal.typesetting:typeset-document
                             source metrics :width (or wrap-width 800)
                             :style-context
-                            #'eikonal.editor.base::document-surface-style-context))))
+                            #'document-surface-style-context))))
             (let ((scroll (document-window-pane-scroll pane))
                   (pane-height (or (with-noted-errors ()
                                      (round (eikonal.clim:bounding-rectangle-height

@@ -7,6 +7,10 @@
 
 (defpackage #:eikonal.hyperlink
   (:use #:common-lisp)
+  ;; 命令/渲染里的错误提示（2026-12-08 审计补齐；原来写出来是 HYPERLINK 包里的
+  ;; 同名未定义符号）。
+  (:import-from #:eikonal.esclados.minibuffer
+                #:display-message)
   (:local-nicknames
    (#:eb #:eikonal.editor.base)
    (#:doc #:eikonal.document)

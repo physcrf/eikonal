@@ -607,4 +607,61 @@
    #:debug-report
    #:debug-report-text
    #:platform-debug-report)
+  ;; GP1.1 拆分时漏掉的跨包引用（2026-12-08 审计补齐）：agent 的 command-plist、
+  ;; eval/编辑窗口切换、help 查询、窗口与缓冲操作都在用这些 base 入口。
+  (:import-from #:eikonal.editor.base
+                #:buffer-external-change-p
+                #:command-condition-code
+                #:command-metadata
+                #:command-outcome-args
+                #:command-outcome-backtrace
+                #:command-outcome-code
+                #:command-outcome-command
+                #:command-outcome-condition
+                #:command-outcome-message
+                #:command-outcome-ok-p
+                #:command-outcome-recoveries
+                #:command-outcome-status
+                #:command-outcome-undo-group
+                #:command-outcome-value
+                #:command-source-string
+                #:command-visibility
+                #:command-visible-p
+                #:current-buffer
+                #:delete-window-in-frame
+                #:editor-buffer-by-designator
+                #:editor-window
+                #:find-buffer-for-object
+                #:frame-chat-session
+                #:frame-editor-edit
+                #:frame-editor-read
+                #:frame-last-command-outcome
+                #:frame-main-surface-extra-panes
+                #:frame-main-surface-tree-document
+                #:help-all-commands
+                #:help-binding-sequence
+                #:help-command-bindings
+                #:help-command-display-name
+                #:help-command-source-line
+                #:help-line-at-character-offset
+                #:help-out-missing-note
+                #:help-sequence-string
+                #:help-show-topic
+                #:help-symbol-source-info
+                #:read-path-into-buffer
+                #:%replace-buffer-from-source
+                #:split-window-in-frame
+                #:%string-document-nodes
+                #:user-command-p
+                #:with-help-errors)
+  (:import-from #:eikonal.buffer
+                #:buffer-filepath
+                #:buffer-file-saved-p
+                #:buffer-file-write-time)
+  (:import-from #:eikonal.document
+                #:document-pathname)
+  (:import-from #:eikonal.conditions
+                #:noted-error-count
+                #:noted-error-last
+                #:noted-error-summary)
 )
