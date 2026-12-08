@@ -722,21 +722,6 @@ IME 组合串）与选区不再“临时 replay 后丢弃”，改由
 `stream-output-history` 有稳定 record 树；段表删除、自研 accept 不再读段表；
 `make smoke` + 活窗一次。
 
-**结果（第一片：实时窗格 `updating-output`，2026-12-09，完成）**：
-`chat-live-pane` 改 `:incremental-redisplay t`，四行实时正文包在
-`updating-output`（`:unique-id :chat-live`、cache-value = 文本/宽度/行数/字体）；
-同内容重画（`refresh-chat-live-pane` 仍用 force）时 CLIM 选旧记录（探针 AE=0），
-内容变化后重画（AE>0）。
-`check-chat-live`（5/0）覆盖展开、非零高度与两条缓存行为。转录区整段刷新与
-消息 record 仍是后续片。
-
-**结果（第二片：转录 pane 使用 record path，2026-12-09，完成）**：
-`document-surface-pane` 新增 `RECORD-PATH-P` 槽（默认 NIL），聊天
-`CHAT-TRANSCRIPT-SURFACE-PANE` 默认 T；`DOCUMENT-SURFACE-REDRAW-SCENE` 在该槽为真
-时也走“record t/draw nil + replay”。`check-chat-transcript-records`（4/0）：转录
-pane 选择 record path、history 43 个记录、与 scene 截图 AE=0。消息级
-`updating-output` 仍是后续。
-
 ### CG1.4 聊天 = output record / redisplay（依赖 CG1.3）
 
 **目标**：聊天转录/流式输出改用 CLIM 增量，不再整段 `window-clear`。
@@ -760,27 +745,20 @@ pane 选择 record path、history 43 个记录、与 scene 截图 AE=0。消息�
 **判据**：长会话（>3000 字）追加一条只重画新增/变化块；按键 p95 不回归；
 滚动跟底/离开底部行为一致；`check-chat-context` 等相关探针。
 
-**结果（第一片：frame 层次共享一个 event queue，2026-12-09，完成）**：
-`STANDARD-SHEET-INPUT-MIXIN` 的 `SHEET-EVENT-QUEUE` 加 `:around` 方法：非 top-level
-sheet 的 queue 一律转发到 `GET-TOP-LEVEL-SHEET` 的 queue（top-level 自己仍用自己的）。
-于是 editor pane、minibuffer、聊天 pane 等共享同一队列，正是 CLIM
-`INPUT-CONTEXT-WAIT-TEST` 假设的形态。`check-event-queue`（3/0）验证
-top/editor/minibuffer 的 queue 相同；CLIM 测试 2193/0、`make test` 383/0、
-`make smoke` 22/0。`with-input-context`/translator 接管点击仍是后续。
+**结果（第一片：实时窗格 `updating-output`，2026-12-09，完成）**：
+`chat-live-pane` 改 `:incremental-redisplay t`，四行实时正文包在
+`updating-output`（`:unique-id :chat-live`、cache-value = 文本/宽度/行数/字体）；
+同内容重画（`refresh-chat-live-pane` 仍用 force）时 CLIM 选旧记录（探针 AE=0），
+内容变化后重画（AE>0）。
+`check-chat-live`（5/0）覆盖展开、非零高度与两条缓存行为。转录区整段刷新与
+消息 record 仍是后续片。
 
-**结果（第二片：record 路径下块建 CLIM presentation，2026-12-09，完成）**：
-`PAINT-SCENE-ITEM` 在 record 路径（全局或 pane 的 `RECORD-PATH-P`）下用
-`WITH-OUTPUT-AS-PRESENTATION`（object = block path，type = `T`）包住块记录的
-replay；scene 路径不变。`check-records-replay` 扩到 4/0：history 里出现 3 条
-CLIM `PRESENTATION` 记录，截图仍与 scene AE=1516。`check-chat-transcript-records`
-的 43 条记录现在也包含 presentation，供 translator 接管点击。另试在命令体内
-用 `WITH-INPUT-CONTEXT` + `FIND-INNERMOST-APPLICABLE-PRESENTATION` 直接查块，
-返回 NIL：命令执行时 context 已 unwound，presentation 查找必须发生在事件循环
-读手势的同一动态作用域里。随后直接在 ESA `top-level` 的
-`process-gestures-or-command` 外包 `WITH-INPUT-CONTEXT ('T)`：`make test`/
-`make smoke`/CLIM 测试仍绿，但 **sweep 20 个探针失败**（M-x/迷你缓冲/dired/
-ask 等合成键盘探针都读不到命令），说明这个宏会改变 ESA 命令循环的读键路径，
-不是安全的接线点；已回退。translator 接线需要更低层的 input-wait-test 集成。
+**结果（第二片：转录 pane 使用 record path，2026-12-09，完成）**：
+`document-surface-pane` 新增 `RECORD-PATH-P` 槽（默认 NIL），聊天
+`CHAT-TRANSCRIPT-SURFACE-PANE` 默认 T；`DOCUMENT-SURFACE-REDRAW-SCENE` 在该槽为真
+时也走“record t/draw nil + replay”。`check-chat-transcript-records`（4/0）：转录
+pane 选择 record path、history 43 个记录、与 scene 截图 AE=0。消息级
+`updating-output` 仍是后续。
 
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
@@ -833,57 +811,27 @@ disabled child 不再被 compose/allocate。新增 `dev/probes/check-clipping-sl
 新增 `dev/probes/check-rack-enabled.lisp`（4/0：禁用 child 后 hrack 宽度 100→50，
 重新启用恢复 100）。CG1.6 余下的 layout protocol / gadget 迁移未做。
 
-**结果（第三片：聊天转录宽度走 RESIZE-SHEET，2026-12-09，完成）**：
-`SYNC-CHAT-TRANSCRIPT-SURFACE-WIDTH` 不再直接 `SETF SHEET-REGION`，改用
-`EIKONAL.CLIM:RESIZE-SHEET`（布局协议入口）设 pane/scroller 的宽高，再补
-`CHANGE-SPACE-REQUIREMENTS`；裁剪槽/滚动条行为不变。`make test` 383/0、
-`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
+**结果（第一片：frame 层次共享一个 event queue，2026-12-09，完成）**：
+`STANDARD-SHEET-INPUT-MIXIN` 的 `SHEET-EVENT-QUEUE` 加 `:around` 方法：非 top-level
+sheet 的 queue 一律转发到 `GET-TOP-LEVEL-SHEET` 的 queue（top-level 自己仍用自己的）。
+于是 editor pane、minibuffer、聊天 pane 等共享同一队列，正是 CLIM
+`INPUT-CONTEXT-WAIT-TEST` 假设的形态。`check-event-queue`（3/0）验证
+top/editor/minibuffer 的 queue 相同；CLIM 测试 2193/0、`make test` 383/0、
+`make smoke` 22/0。`with-input-context`/translator 接管点击仍是后续。
 
-**结果（第四片：底部 info 行走 RESIZE-SHEET，2026-12-09，完成）**：
-`PLACE-HELP-INFO-ROWS` 的聊天 info / 分隔 / 编辑 info 三个槽不再直接
-`SETF SHEET-REGION`，改用 `RESIZE-SHEET` 设宽高，位置仍显式设 transformation。
-`make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
-
-**结果（第五片：rack/帮助整窗走 RESIZE-SHEET，2026-12-09，完成）**：
-`%PLACE-WINDOWS` 的 rack、分组、surface 孩子与帮助整窗的聊天槽/分隔/dired info/
-编辑列不再直接 `SETF SHEET-REGION`，统一用 `RESIZE-SHEET` 设大小；sheet 变换仍按
-槽位显式设置。离屏截图布局与改前一致（1120×910，标题/聊天/底栏位置不变）。
-`make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
-
-**结果（第六片：分栏/编辑列/dired info 走 RESIZE-SHEET，2026-12-09，完成）**：
-`%PLACE-WINDOWS` 普通模式的分隔线、编辑列、dired info，以及 `SEED-SURFACES` 的
-surface 孩子改用 `RESIZE-SHEET`（变换仍显式按槽位设）。离屏截图与改前逐像素相同
-（`compare -metric AE` = 0）。`make test` 383/0、`make smoke` 22/0、
-`EIKONAL_CHAT=0` BUILD-OK。
-
-**结果（第七片：progress-bar gadget，2026-12-09，完成）**：在
-`toolkits/clim/gadgets/concrete.lisp` 新增 `PROGRESS-BAR-PANE`（`sheet-leaf-mixin`
-+ `value-gadget` + `range-gadget-mixin`）：`VALUE/MIN/MAX`、`PROGRESS-BAR-FRACTION`
-夹到 [0,1]、`COMPOSE-SPACE` 高 8/宽 fill、`handle-repaint` 画 track + bar。
-公开类；`check-progress-bar`（5/0）。尚未接入状态栏/任务条的实际进度显示。
-
-**结果（第八片：thin-scroll-bar gadget，2026-12-09，完成）**：新增
-`THIN-SCROLL-BAR-PANE`（`scroll-bar-pane` 子类），`COMPOSE-SPACE` 在竖直/水平
-方向都报 6px 厚度（高度/宽度至少 18/36）；公开类。`check-thin-scroll-bar`（3/0）。
-尚未替换应用自绘滚动条。
-
-**结果（第九片：icon-button gadget，2026-12-09，完成）**：新增
-`ICON-BUTTON-PANE`（`push-button-pane` 子类）：`ICON` 是
-`(STREAM X1 Y1 X2 Y2)` painter，`ICON-SIZE` 决定方形空间要求；repaint 画底/边框
-再调 icon，激活/arm 沿用 push-button。`check-icon-button`（4/0）。尚未替换状态栏
-的自绘图标按钮。
-
-**结果（第十片：任务条接入 progress-bar painter，2026-12-09，完成）**：
-CLIM 新增公共 `DRAW-PROGRESS-BAR`（track+bar，fraction 夹到 [0,1]），
-`PROGRESS-BAR-PANE` 改用它。聊天任务条模型带 `:TODO-DONE/:TODO-TOTAL`，底部 3px
-用同一 painter 画待办完成度（`CHAT-TASK-BAR-TODO-FRACTION`）。新增
-`check-task-bar-progress`（3/0）。这是第一个接入真实 UI 的 gadget painter。
-
-**结果（第十一片：icon-button painter 共享到任务条，2026-12-09，完成）**：
-CLIM 新增公共 `DRAW-ICON-BUTTON`（可选背景/边框 + icon），`ICON-BUTTON-PANE`
-改用它；聊天任务条动作图标也走同一 painter（无边框/底色，保持原观感）。
-命中区仍由任务条自己处理（完整 gadget 化留给后续）。`make test` 383/0、
-`make smoke` 22/0。
+**结果（第二片：record 路径下块建 CLIM presentation，2026-12-09，完成）**：
+`PAINT-SCENE-ITEM` 在 record 路径（全局或 pane 的 `RECORD-PATH-P`）下用
+`WITH-OUTPUT-AS-PRESENTATION`（object = block path，type = `T`）包住块记录的
+replay；scene 路径不变。`check-records-replay` 扩到 4/0：history 里出现 3 条
+CLIM `PRESENTATION` 记录，截图仍与 scene AE=1516。`check-chat-transcript-records`
+的 43 条记录现在也包含 presentation，供 translator 接管点击。另试在命令体内
+用 `WITH-INPUT-CONTEXT` + `FIND-INNERMOST-APPLICABLE-PRESENTATION` 直接查块，
+返回 NIL：命令执行时 context 已 unwound，presentation 查找必须发生在事件循环
+读手势的同一动态作用域里。随后直接在 ESA `top-level` 的
+`process-gestures-or-command` 外包 `WITH-INPUT-CONTEXT ('T)`：`make test`/
+`make smoke`/CLIM 测试仍绿，但 **sweep 20 个探针失败**（M-x/迷你缓冲/dired/
+ask 等合成键盘探针都读不到命令），说明这个宏会改变 ESA 命令循环的读键路径，
+不是安全的接线点；已回退。translator 接线需要更低层的 input-wait-test 集成。
 
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
@@ -1078,6 +1026,58 @@ minibuffer 依赖改指伞系统。`check-esa-umbrella`（14/0，12 包 + 单系
 `make test-esa` 作为独立入口。BUILD-OK、`make test`
 383/0、`make smoke` 22/0。剩余清理项（`read-minibuffer-line` 等）按任务分工
 留给 CG1.3/1.5/1.6。
+
+**结果（第三片：聊天转录宽度走 RESIZE-SHEET，2026-12-09，完成）**：
+`SYNC-CHAT-TRANSCRIPT-SURFACE-WIDTH` 不再直接 `SETF SHEET-REGION`，改用
+`EIKONAL.CLIM:RESIZE-SHEET`（布局协议入口）设 pane/scroller 的宽高，再补
+`CHANGE-SPACE-REQUIREMENTS`；裁剪槽/滚动条行为不变。`make test` 383/0、
+`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
+
+**结果（第四片：底部 info 行走 RESIZE-SHEET，2026-12-09，完成）**：
+`PLACE-HELP-INFO-ROWS` 的聊天 info / 分隔 / 编辑 info 三个槽不再直接
+`SETF SHEET-REGION`，改用 `RESIZE-SHEET` 设宽高，位置仍显式设 transformation。
+`make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
+
+**结果（第五片：rack/帮助整窗走 RESIZE-SHEET，2026-12-09，完成）**：
+`%PLACE-WINDOWS` 的 rack、分组、surface 孩子与帮助整窗的聊天槽/分隔/dired info/
+编辑列不再直接 `SETF SHEET-REGION`，统一用 `RESIZE-SHEET` 设大小；sheet 变换仍按
+槽位显式设置。离屏截图布局与改前一致（1120×910，标题/聊天/底栏位置不变）。
+`make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
+
+**结果（第六片：分栏/编辑列/dired info 走 RESIZE-SHEET，2026-12-09，完成）**：
+`%PLACE-WINDOWS` 普通模式的分隔线、编辑列、dired info，以及 `SEED-SURFACES` 的
+surface 孩子改用 `RESIZE-SHEET`（变换仍显式按槽位设）。离屏截图与改前逐像素相同
+（`compare -metric AE` = 0）。`make test` 383/0、`make smoke` 22/0、
+`EIKONAL_CHAT=0` BUILD-OK。
+
+**结果（第七片：progress-bar gadget，2026-12-09，完成）**：在
+`toolkits/clim/gadgets/concrete.lisp` 新增 `PROGRESS-BAR-PANE`（`sheet-leaf-mixin`
++ `value-gadget` + `range-gadget-mixin`）：`VALUE/MIN/MAX`、`PROGRESS-BAR-FRACTION`
+夹到 [0,1]、`COMPOSE-SPACE` 高 8/宽 fill、`handle-repaint` 画 track + bar。
+公开类；`check-progress-bar`（5/0）。尚未接入状态栏/任务条的实际进度显示。
+
+**结果（第八片：thin-scroll-bar gadget，2026-12-09，完成）**：新增
+`THIN-SCROLL-BAR-PANE`（`scroll-bar-pane` 子类），`COMPOSE-SPACE` 在竖直/水平
+方向都报 6px 厚度（高度/宽度至少 18/36）；公开类。`check-thin-scroll-bar`（3/0）。
+尚未替换应用自绘滚动条。
+
+**结果（第九片：icon-button gadget，2026-12-09，完成）**：新增
+`ICON-BUTTON-PANE`（`push-button-pane` 子类）：`ICON` 是
+`(STREAM X1 Y1 X2 Y2)` painter，`ICON-SIZE` 决定方形空间要求；repaint 画底/边框
+再调 icon，激活/arm 沿用 push-button。`check-icon-button`（4/0）。尚未替换状态栏
+的自绘图标按钮。
+
+**结果（第十片：任务条接入 progress-bar painter，2026-12-09，完成）**：
+CLIM 新增公共 `DRAW-PROGRESS-BAR`（track+bar，fraction 夹到 [0,1]），
+`PROGRESS-BAR-PANE` 改用它。聊天任务条模型带 `:TODO-DONE/:TODO-TOTAL`，底部 3px
+用同一 painter 画待办完成度（`CHAT-TASK-BAR-TODO-FRACTION`）。新增
+`check-task-bar-progress`（3/0）。这是第一个接入真实 UI 的 gadget painter。
+
+**结果（第十一片：icon-button painter 共享到任务条，2026-12-09，完成）**：
+CLIM 新增公共 `DRAW-ICON-BUTTON`（可选背景/边框 + icon），`ICON-BUTTON-PANE`
+改用它；聊天任务条动作图标也走同一 painter（无边框/底色，保持原观感）。
+命中区仍由任务条自己处理（完整 gadget 化留给后续）。`make test` 383/0、
+`make smoke` 22/0。
 
 ### CG1.7 ESA 收编 + 清理
 
