@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **updating-output 缓存语义验证（CG1.3，2026-12-08）**：新增
+  `check-updating-output`（3/0）：同一 `:cache-value` 的非强制重画不重跑 body
+  （`:select`），cache-value 变化才重跑（`:update`）。这验证了块记录下一步所依赖的
+  CLIM 机制；显示路径的正式接入仍待后续片。
+
 - **block-key cache-value（CG1.3，2026-12-08）**：`document-surface-block-cache-key`
   计算 `(revision edit-epoch width fold layout-epoch)`，display 为每个块记录填
   `cache-value`；`check-block-record-display` 5/0（记录带五元组键，如
