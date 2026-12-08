@@ -669,6 +669,7 @@
    #:ask-fields
    #:choose-one
    #:choose-many
+   #:ask-async
    ;; M-x: command metadata, the selector provider registry, the overlay host
    ;; and the state directory (API v5 exports this narrow face).
    #:command-line-entries-of-table

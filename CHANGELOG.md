@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **后台 `ASK-ASYNC`（CG1.2 第十三片，2026-12-09）**：`ASK-ASYNC` 用
+  `EXECUTE-FRAME-COMMAND` 把 `COM-ASK-ASYNC` 排到 frame 线程，命令在 frame 线程
+  跑 `ASK` 并用 mutex/waitqueue 返回 `(value cancelled)`；调用方带 `:timeout`，
+  超时返回 `(values nil nil t)`。不新开 frame。`check-ask-async` 2/0；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **ASK-FIELDS 校验拦截/重开（CG1.2 第十二片，2026-12-09）**：新增
   `:enforce-validation` 与 `:max-attempts`（默认 3）；失败时显示提示、把提交值
   设为下一次 `:default` 并重开表单，超限才返回失败字段。`check-ask` 11/0；

@@ -657,3 +657,67 @@ for the offscreen probe, normal callers leave it NIL.
              (eikonal.clim:cancel-accept-values))
            timeout))))
     (values value cancelled)))
+
+;;; ---------------------------------------------------------------------------
+;;; CG1.2：后台线程的同步 ask（排到 frame 线程，不新开 frame）
+;;; ---------------------------------------------------------------------------
+
+(defstruct (ask-async-state (:constructor %make-ask-async-state))
+  (mutex (sb-thread:make-mutex :name "eikonal ask-async") :read-only t)
+  (queue (sb-thread:make-waitqueue :name "eikonal ask-async") :read-only t)
+  (done nil)
+  (value nil)
+  (cancelled nil)
+  (error nil)
+  (thread nil))
+
+(defun %finish-ask-async (state value cancelled error)
+  (sb-thread:with-mutex ((ask-async-state-mutex state))
+    (setf (ask-async-state-done state) t
+          (ask-async-state-value state) value
+          (ask-async-state-cancelled state) cancelled
+          (ask-async-state-error state) error)
+    (sb-thread:condition-notify (ask-async-state-queue state))))
+
+(eikonal.editor.base:define-internal-command (com-ask-async :command-table global-table)
+    ((prompt t) (default t) (auto-submit t) (state t))
+  "Frame-thread half of ASK-ASYNC: run ASK and publish the result to STATE."
+  (setf (ask-async-state-thread state) sb-thread:*current-thread*)
+  (handler-case
+      (multiple-value-bind (value cancelled)
+          (ask prompt :default default :auto-submit auto-submit)
+        (%finish-ask-async state value cancelled nil))
+    (error (condition)
+      (%finish-ask-async state nil nil condition))))
+
+(defun ask-async (frame prompt &key (default "") auto-submit (timeout 10))
+  "Run ASK on FRAME's thread and wait for the answer.
+
+Unlike ASK, this may be called from a background thread: the form is queued
+with EXECUTE-FRAME-COMMAND (no new frame).  Returns (values value cancelled
+timed-out).  On timeout the form is left for the frame thread and NIL is
+returned with TIMED-OUT true.
+"
+  (let ((state (%make-ask-async-state)))
+    (eikonal.clim:execute-frame-command
+     frame (list 'com-ask-async prompt default auto-submit state))
+    (let ((deadline (+ (get-internal-real-time)
+                       (round (* timeout internal-time-units-per-second)))))
+      (sb-thread:with-mutex ((ask-async-state-mutex state))
+        (loop until (ask-async-state-done state)
+              for remaining = (/ (- deadline (get-internal-real-time))
+                                 internal-time-units-per-second)
+              do (unless (plusp remaining)
+                   (return))
+                 (sb-thread:condition-wait (ask-async-state-queue state)
+                                           (ask-async-state-mutex state)
+                                           :timeout remaining))
+        (cond ((not (ask-async-state-done state))
+               (values nil nil t))
+              ((ask-async-state-error state)
+               (error (ask-async-state-error state)))
+              (t
+               (values (ask-async-state-value state)
+                       (ask-async-state-cancelled state)
+                       nil))))))
+)
