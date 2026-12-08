@@ -488,6 +488,37 @@ grep 无遗漏；现有 image 探针全绿。
   设 `EIKONAL_DEV_ROOTS`。
 - **IS1.6** 真实窗口回合未做。
 
-### 2026-12-08 · IS1.6 端到端探针（进行中）
+### 2026-12-08 · IS1.6 端到端探针（headless 切片已落地；窗口半场被 GUI 线程回归挡住）
 
-见 `dev/probes/check-image-self-dev.lisp`（下一步）。
+**新增** `dev/probes/check-image-self-dev.lisp`：`/tmp` dev root 下的文件 →
+整文件 load（旧行为）→ 回合 checkpoint → 写入并 `%load-form-into-image` 新 form
+（`:load-form` change，code-generation +1）→ 新行为 → `run-test` 绿
+（verified = code-generation）→ `revert-last-turn :reload t`（`:reloaded`、
+`:edits` 1、行为回旧、verified 清空、unverified）。**43 checks / 0 failures**
+（含 run-test 382/0），`@@@ IMAGE-SELF-DEV`。
+
+**同时撞出并修掉的 GP1 遗留**
+
+- `dev/bootstrap-body.lisp`：source registry 忽略 `.tmp-*` 目录。并发会话留下的
+  `eikonal/.tmp-imp/` 里有一份同名 checkout，曾把 build/probe 全部导向旧源码
+  （`asdf:system-source-directory` 返回 `.tmp-imp`）；修后重新指向本 checkout。
+- `editor-tools.lisp` / `editor-edit-apply.lisp` / `eval-agent.lisp`：
+  `frame-editor-edit` / `frame-editor-read` / `editor-buffer-by-designator` /
+  `find-buffer-for-object` / `buffer-filepath` / `read-path-into-buffer` /
+  `%replace-buffer-from-source` / `buffer-file-write-time` /
+  `buffer-file-saved-p` 显式加 `eikonal.editor.base::`——GP1 拆分后这些在
+  platform 包里是未定义函数，replace-form / revert 的 frame 路径根本走不到。
+
+**阻塞（不是本次改动引入，但挡住真实窗口回合）**
+
+- `lisp-source replace-form` 的 frame 交接超时：`editor-edit-in-frame` →
+  `editor-call-on-frame` 把 `com-editor-apply-edit` 排进 frame 命令循环后，
+  5 秒内拿不到完成；旧的 `dev/probes/tr1-source-loop.lisp` 在同一处失败
+  （3 项后 `编辑器在 5 秒内没有完成这次读取`）。纯读 query 能过，纯 edit 交接
+  过不去。下一步在 frame 线程上查 `com-editor-bridge-read` /
+  `com-editor-apply-edit` 为什么没被处理（命令表/命令符号身份是首要嫌疑，
+  与 2026-12-08 的 chat 表身份修复同类）。
+- 因此 §4 的真实窗口回合尚未跑；本探针只覆盖“编辑”之外整条链。
+
+**IS1 剩余**：修 frame edit 交接 → 在真实窗口跑
+`replace-form save/load → run-test → image-status → revert` 并留 transcript。

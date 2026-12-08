@@ -103,8 +103,13 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
         ;; 不按真实路径去重就会无限递归，启动从 7 秒变成 90 秒以上。
         (seen (make-hash-table :test #'equal)))
     (labels ((scratch-directory-name-p (name)
-               (and (>= (length name) 8)
-                    (string= name ".scratch-" :end1 8)))
+               ;; .scratch-* 是临时 HOME；.tmp-* 是一次性 worktree/拷贝，里面
+               ;; 有同名 eikonal.*.asd，扫进来会遮蔽当前 checkout（2026-12-08
+               ;; 实测：build/probe 一直加载 eikonal/.tmp-imp 的旧源码）。
+               (or (and (>= (length name) 8)
+                        (string= name ".scratch-" :end1 8))
+                   (and (>= (length name) 5)
+                        (string= name ".tmp-" :end1 5))))
              (walk (directory)
                (let ((truename (handler-case (truename directory)
                                  (error () nil))))

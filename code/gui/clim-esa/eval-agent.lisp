@@ -778,21 +778,23 @@ text (KIND is :REPLACE-FORM or :WRITE-FILE)."
       (let ((count 0))
         (dolist (path paths count)
           (let ((buffer (ignore-errors
-                          (find-buffer-for-object
+                          (eikonal.editor.base::find-buffer-for-object
                            (base:make-object path :kind :file) frame))))
             (when buffer
               ;; Read into a temporary buffer, then swap it in: reading directly
               ;; into a non-empty buffer appends instead of replacing.
               (let ((source (base:make-text-buffer-from-string "")))
-                (setf (buffer-filepath source) path)
-                (when (ignore-errors (read-path-into-buffer source (pathname path) :hooks nil))
+                (setf (eikonal.editor.base::buffer-filepath source) path)
+                (when (ignore-errors
+                        (eikonal.editor.base::read-path-into-buffer
+                         source (pathname path) :hooks nil))
                   (ignore-errors
-                    (%replace-buffer-from-source buffer source)
+                    (eikonal.editor.base::%replace-buffer-from-source buffer source)
                     (setf (base:buffer-read-only-p buffer)
                           (base:buffer-read-only-p source)
-                          (buffer-file-write-time buffer)
-                          (buffer-file-write-time source)
-                          (buffer-file-saved-p buffer) t
+                          (eikonal.editor.base::buffer-file-write-time buffer)
+                          (eikonal.editor.base::buffer-file-write-time source)
+                          (eikonal.editor.base::buffer-file-saved-p buffer) t
                           (base:buffer-file-format buffer)
                           (base:buffer-file-format source))
                     (base:note-buffer-saved buffer)
@@ -1107,7 +1109,7 @@ preview without touching the document."
              (unless (open-path (namestring path))
                (%source-error "BUFFER_NOT_FOUND" "打不开 ~a。" path))
              (setf target (or (eikonal.editor.platform:editor-edit-target path frame)
-                              (editor-buffer-by-designator (namestring path) frame)))
+                              (eikonal.editor.base::editor-buffer-by-designator (namestring path) frame)))
              (unless target
                (%source-error "BUFFER_NOT_FOUND" "打开后仍找不到 ~a 的缓冲区。" path))
              ;; The document that just opened must still hold the text the
@@ -1197,7 +1199,7 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
            (unless (open-path (namestring path))
              (%source-error "BUFFER_NOT_FOUND" "打不开 ~a。" path))
            (setf target (or (eikonal.editor.platform:editor-edit-target path frame)
-                            (editor-buffer-by-designator (namestring path) frame)))
+                            (eikonal.editor.base::editor-buffer-by-designator (namestring path) frame)))
            (unless target
              (%source-error "BUFFER_NOT_FOUND" "打开后仍找不到 ~a 的缓冲区。" path))
            (setf target-revision (doc:document-revision target))

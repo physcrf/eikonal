@@ -248,7 +248,7 @@ every primitive edit.
 它自己开一次 `:commit-on-error nil` 的事务（见 EDITOR-APPLY-EDIT），所以命令边界
 必须把它放进例外名单，不能再套一层当前缓冲区事务。"
   (let* ((frame eikonal.clim:*application-frame*)
-         (pending (and (typep frame 'eikonal) (frame-editor-edit frame))))
+         (pending (and (typep frame 'eikonal) (eikonal.editor.base::frame-editor-edit frame))))
     (when pending
       (handler-case
           (let* ((designator (pending-editor-edit-designator pending))
@@ -332,9 +332,9 @@ mistake a live frame for one without a thread and run THUNK on its own thread.
 再互相覆盖对方的 pending（2026-11-21）。
 "
   (eikonal.clim.sys:with-lock-held (*editor-handoff-lock*)
-    (when (frame-editor-read frame)
+    (when (eikonal.editor.base::frame-editor-read frame)
       (error "编辑器正忙（另一条读取/命令还没完成），稍后再试。"))
-    (setf (frame-editor-read frame) pending))
+    (setf (eikonal.editor.base::frame-editor-read frame) pending))
   pending)
 
 (defun %release-editor-read (frame pending)
@@ -342,8 +342,8 @@ mistake a live frame for one without a thread and run THUNK on its own thread.
 
 超时的调用方不能把后来者的 pending 一起清掉。"
   (eikonal.clim.sys:with-lock-held (*editor-handoff-lock*)
-    (when (eq (frame-editor-read frame) pending)
-      (setf (frame-editor-read frame) nil))))
+    (when (eq (eikonal.editor.base::frame-editor-read frame) pending)
+      (setf (eikonal.editor.base::frame-editor-read frame) nil))))
 
 (defun editor-call-on-frame (frame thunk &key (seconds 5))
   "在 FRAME 的线程里跑 THUNK，返回它的值。
@@ -405,7 +405,7 @@ only abandon its result (B4: cancel the queued thunk, not just the waiter)."
   (let* ((frame eikonal.clim:*application-frame*)
          (pending (and (typep frame 'eikonal)
                        (eikonal.clim.sys:with-lock-held (*editor-handoff-lock*)
-                         (frame-editor-read frame)))))
+                         (eikonal.editor.base::frame-editor-read frame)))))
     (when pending
       (%run-pending-editor-read pending))))
 
@@ -418,7 +418,7 @@ COM-EDITOR-BRIDGE-READ, the same frame-entry command as reads and edits, so
 commands and reads share one queue and one busy check."
   (unless (and frame (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
     (eikonal.editor.platform:editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
-  (when (frame-editor-edit frame)
+  (when (eikonal.editor.base::frame-editor-edit frame)
     (eikonal.editor.platform:editor-edit-fail "PLATFORM_BUSY"
                       "编辑器正忙（另一条修改还没完成），稍后再试。"))
   (editor-call-on-frame
@@ -442,10 +442,10 @@ still gets exactly its own target-document transaction.
 "
   (unless (and frame (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled))
     (eikonal.editor.platform:editor-edit-fail "NO_FRAME" "没有可用的编辑器窗口。"))
-  (when (frame-editor-edit frame)
+  (when (eikonal.editor.base::frame-editor-edit frame)
     (eikonal.editor.platform:editor-edit-fail "PLATFORM_BUSY" "另一条编辑器编辑还没完成，稍后再试。"))
   (let ((pending (%make-pending-editor-edit designator expect-revision ops)))
-    (setf (frame-editor-edit frame) pending)
+    (setf (eikonal.editor.base::frame-editor-edit frame) pending)
     (unwind-protect
          (progn
            (handler-case
@@ -459,4 +459,4 @@ still gets exactly its own target-document transaction.
                  (setf (pending-editor-edit-error pending) condition)
                  (setf (pending-editor-edit-done-p pending) t))))
            (wait-for-editor-edit pending))
-      (setf (frame-editor-edit frame) nil))))
+      (setf (eikonal.editor.base::frame-editor-edit frame) nil))))

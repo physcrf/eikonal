@@ -153,7 +153,11 @@ reader，结构改动整体拒绝；`check-image-transaction` 73/0、
 `image-source-root-p`（root ∪ workspace ∪ `EIKONAL_DEV_ROOTS`）接进
 load-file/load-form/compile/compile-load，工具描述与 persona 同步为
 `replace-form load:true → run-test → image-status → revert` 的自开发配方；
-`check-image-transaction` 80/0、`make test` 382/0。IS1.6 端到端探针/真窗口未做。
+`check-image-transaction` 80/0、`make test` 382/0。同日 IS1.6：headless 自开发
+探针（load → checkpoint → load form → run-test → revert）43/0；bootstrap 忽略
+`.tmp-*` 副本、GP1 遗留的 frame-editor-edit/read 等 base 符号补包名。真实窗口
+回合仍被 `lisp-source replace-form` 的 frame edit 交接超时挡住（`tr1-source-loop`
+同点失败），未跑。
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
 S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），

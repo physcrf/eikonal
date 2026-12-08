@@ -46,8 +46,8 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-08 更新）**：只剩 **IS1**（in-progress：IS1.0 事务层已落地，
-IS1.1–IS1.6 未做）。此前的收口是：
+**当前队列（2026-12-08 更新）**：只剩 **IS1**（in-progress：IS1.0–IS1.5 已落地，
+IS1.6 的 headless 探针已落地；真实窗口回合被 frame edit 交接超时挡住）。此前的收口是：
 
 - **D**（编辑器正确性债）：D1–D10 代码项 + 自动证据（test TEST-OK、smoke 22/0、
   check-cursor-motion 23/0、typing 4.30–4.55 ms/stroke），窗口项由用户于 2026-12-08
@@ -89,14 +89,16 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | PS1 持久化与冒烟探针：chat store / autosave / smoke | [PS1-persistence-smoke.md](PS1-persistence-smoke.md) | completed（PS1.0 24/24、PS1.1 9/0、PS1.2 smoke 22/22，2026-12-08） | P1 |
 | IN1 派生缓存与坐标收敛 | [IN1-derived-caches.md](IN1-derived-caches.md) | completed（IN1.0/1.1/1.2 + IN1.3 path 入口/边界；块内编辑按 DP1.3 不做、调用点作债务，2026-12-08） | P1 |
 | GP1 GUI 包切分：surface / chat / platform 三个包 | [GP1-gui-packages.md](GP1-gui-packages.md) | completed（GP1.0 + GP1.1：213→99，三模块全部移出 base；GP1.2/1.3 决定不做，2026-12-08） | P2 |
-| IS1 image 自开发闭环：一个写入口、一个读入口、一个已验证代 | [IS1-image-selfdev-loop.md](IS1-image-selfdev-loop.md) | in-progress（2026-12-08：IS1.0–1.5 落地；IS1.6 端到端探针/真窗口未做） | P1 |
+| IS1 image 自开发闭环：一个写入口、一个读入口、一个已验证代 | [IS1-image-selfdev-loop.md](IS1-image-selfdev-loop.md) | in-progress（2026-12-08：IS1.0–1.5 落地；IS1.6 headless 探针 43/0，真窗口被 frame edit 交接超时挡住） | P1 |
 | PF2 `.eikon` 页面：run 级样式与注解的序列化 | [PF2-page-run-styles.md](PF2-page-run-styles.md) | completed（G1/G2/G3，2026-12-08；注解段 6/0 + eikon 端到端 4/0） | P1 |
 
 IS1 是 2026-12-08 从 12-07 真实自开发会话复盘转出的 image 闭环。**2026-12-08
 开窗：IS1.0（事务层、code-generation、verified-generation、change 记录）与
 IS1.1（单 reader，`doc:` 局部昵称文件可 load）、IS1.2（eval 内字面 load 入账）、
 IS1.3（run-test 已验证代）、IS1.4（revert inverse）、IS1.5（根谓词 + 工具/persona）已落地**，工具结果开始带
-`:change`；IS1.6 端到端探针/真窗口回合未做。真实会话里
+`:change`；IS1.6 的 headless 端到端探针已落地（43/0），真实窗口回合仍被
+`lisp-source replace-form` 的 frame edit 交接超时挡住（`tr1-source-loop` 同样失败）。
+真实会话里
 `lisp-load` 在带 `doc:` 局部昵称的文件上两次失败（`Package DOC does not exist`），
 agent 退回 `lisp-eval (load ...)`，18 次 load 后 generation 仍是 0；
 `run-test {mode:"image"}` 的 generation 1 来自它自己 load `eikonal.test`。

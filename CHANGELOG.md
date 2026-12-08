@@ -13,6 +13,20 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **IS1.6 headless 自开发探针 + frame 路径修复（2026-12-08）**：新增
+  `dev/probes/check-image-self-dev.lisp`——/tmp dev root 下 load 旧文件 → 回合
+  checkpoint → 载入新 form（`:load-form` change）→ 新行为 → `run-test` 绿
+  （verified = code-generation）→ `revert-last-turn :reload t`（`:reloaded`、
+  edits 1、行为回旧、verified 清空、unverified）；43/0。
+  同时修：`dev/bootstrap-body.lisp` 的 source registry 忽略 `.tmp-*`（并发会话的
+  `eikonal/.tmp-imp` 副本曾让 asdf 一直加载旧源码）；GP1 拆分后
+  `frame-editor-edit/-read`、`editor-buffer-by-designator`、
+  `find-buffer-for-object`、`buffer-filepath`、`read-path-into-buffer`、
+  `%replace-buffer-from-source`、`buffer-file-write-time/-saved-p` 在 platform
+  包里未定义，已显式加 `eikonal.editor.base::`。**已知阻塞**：
+  `lisp-source replace-form` 的 frame edit 交接仍超时（`tr1-source-loop` 同点
+  失败），IS1.6 的真实窗口回合与 transcript 未跑。`check-image-transaction`
+  80/0、`make test` 382/0。
 - **M-x 浮层字体跟聊天族（2026-12-08）**：M-x 选择框是 `APPLICATION-PANE`，
   默认族是 `:SANS-SERIF`，和已经改成 JetBrains 的迷你缓冲不是一套。浮层正文与
   右侧按键列改为跟迷你缓冲同族（`MINIBUFFER-TEXT-STYLE`，即聊天族），字号与
