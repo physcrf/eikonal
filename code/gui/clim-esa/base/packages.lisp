@@ -508,10 +508,6 @@
    #:chat-persona
    #:com-chat-persona
    #:frame-user-question
-   #:question-choice-chosen
-   #:question-choice-index
-   #:question-choice-labels
-   #:question-choice-question
    #:*info-pane-text-style*
    #:*chat-status-height*
    #:frame-chat-buffer-scroller

@@ -226,15 +226,10 @@
                 #:restart-last-turn)
   (:import-from #:eikonal.editor.base
                 #:%make-pending-question
-                #:%make-question-choice
                 #:*ui-font-size*
                 #:chat-persona
                 #:com-chat-persona
-                #:frame-user-question
-                #:question-choice-chosen
-                #:question-choice-index
-                #:question-choice-labels
-                #:question-choice-question)
+                #:frame-user-question)
   (:import-from #:eikonal.editor.surface
                 #:com-motion-word-backward
                 #:com-motion-word-extend
@@ -750,7 +745,6 @@
    #:chat-table-outer-border-ink
    #:chat-user-message-fill-ink
    #:chat-user-message-p
-   #:+question-choice-label-indent+
    #:+recommended-suffixes+
    #:option-labels
    #:parse-question-answer
@@ -758,20 +752,6 @@
    #:pending-question
    #:question-answer-text
    #:question-card-text
-   #:question-choice
-   #:question-choice-card-nodes
-   #:question-choice-current-label
-   #:question-choice-custom-selected-p
-   #:question-choice-hint
-   #:question-choice-move
-   #:question-choice-multi-select-p
-   #:question-choice-muted-ink
-   #:question-choice-row-count
-   #:question-choice-rows
-   #:question-choice-selected-labels
-   #:question-choice-toggle
-   #:question-choice-ui-size
-   #:question-choice-ui-style
    #:question-prompt
    #:recommended-option-indices
    #:resolve-question-frame

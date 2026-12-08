@@ -648,8 +648,9 @@ output history。**尚未接进 surface**（下一片替换直接 `draw-rectangl
 **清理（2026-12-09）**：选择题迁到 `choose-one`/`choose-many` 后，旧的
 `chat-question-choice-nodes`、`refresh-question-choice`、`pending-question-choice`
 槽与 `*chat-question-choice-records*` 表已无调用方，一并删除（含包导出）；
-`chat-transcript-follow` 不再传 `:extra-nodes`。`make test` 383/0、
-`make smoke` 22/0。
+`chat-transcript-follow` 不再传 `:extra-nodes`。随后把整个旧
+`QUESTION-CHOICE` 结构、card/rows/UI 辅助函数与相关导出删掉（约 250 行），只留
+`QUESTION-CHOICE-NEEDED-P` 供 chooser 分流。`make test` 383/0、`make smoke` 22/0。
 
 **状态：完成（2026-12-09）**。验收探针：`check-ask` 16/0、`check-ask-pane`
 11/0、`check-ask-async` 4/0、`check-menu-filter` 6/0、`check-notify` 5/0、
