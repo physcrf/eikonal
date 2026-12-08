@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **`:cancel-predicate`（CG1.2，2026-12-09）**：`ASK-FIELDS`/`CHOOSE-ONE`/
+  `CHOOSE-MANY` 可传取消谓词，frame 线程每 0.2s 检查并取消；取消时 choose 不返回
+  默认值。`check-ask` 15/0；`make test` 383/0、`make smoke` 22/0。
+
 - **块记录接上 CLIM 缓存协议（CG1.3 第七片，2026-12-09）**：
   `TYPESET-BLOCK-RECORD` 实现 `OUTPUT-RECORD-UNIQUE-ID` /
   `OUTPUT-RECORD-CACHE-VALUE`，`updating-output` 可直接读其 unique-id/cache-value；

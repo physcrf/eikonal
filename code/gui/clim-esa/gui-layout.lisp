@@ -524,14 +524,20 @@ ACCEPT with the field's presentation type and default.
       (t
        (%accept-field pane type prompt default view)))))
 
-(defun %ask-fields-once (fields &key auto-submit timeout style)
-  "Run one inline ACCEPTING-VALUES form for FIELDS; see ASK-FIELDS."
+(defun %ask-fields-once (fields &key auto-submit timeout style cancel-predicate)
+  "Run one inline ACCEPTING-VALUES form for FIELDS; see ASK-FIELDS.
+
+CANCEL-PREDICATE, when supplied, is polled every 0.2s; a true value cancels the
+form (used by the question panel's abort/timeout path).
+"
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (or (editor-window frame)
                    (eikonal.clim:frame-standard-input frame)))
          (results '())
          (cancelled nil)
-         (invalid '()))
+         (invalid '())
+         (done nil))
+    (unwind-protect
     (eikonal.clim:accepting-values (pane)
       ;; ACCEPTING-VALUES may run the continuation more than once (initial
       ;; display, then after submit); replace the alist each time so the last
@@ -557,10 +563,22 @@ ACCEPT with the field's presentation type and default.
            (lambda ()
              (setf cancelled t)
              (eikonal.clim:cancel-accept-values))
-           timeout))))
+           timeout))
+        (when cancel-predicate
+          (labels ((check ()
+                     (when (and (not done) cancel-predicate)
+                       (if (funcall cancel-predicate)
+                           (progn
+                             (setf cancelled t)
+                             (eikonal.clim:cancel-accept-values))
+                           (eikonal.clim:schedule-function-event
+                            sheet #'check 0.2)))))
+            (eikonal.clim:schedule-function-event sheet #'check 0.2)))))
+      (setf done t))
     (values results cancelled invalid)))
 
-(defun ask-fields (fields &key auto-submit timeout enforce-validation (max-attempts 3) style)
+(defun ask-fields (fields &key auto-submit timeout enforce-validation
+                             (max-attempts 3) style cancel-predicate)
   "Read several fields in one inline ACCEPTING-VALUES form.
 
 FIELDS is a list of plists: (:name symbol :prompt string :type presentation-type
@@ -578,7 +596,8 @@ the invalid fields).  Returns (values alist cancelled invalid-names).
                (%ask-fields-once current-fields
                                  :auto-submit auto-submit
                                  :timeout timeout
-                                 :style style)
+                                 :style style
+                                 :cancel-predicate cancel-predicate)
              (if (and enforce-validation invalid (not cancelled)
                       (< attempt max-attempts))
                  (progn
@@ -594,7 +613,8 @@ the invalid fields).  Returns (values alist cancelled invalid-names).
                                            field))))
                  (return (values results cancelled invalid))))))
 
-(defun choose-one (items &key (prompt "Choice: ") default auto-submit timeout)
+(defun choose-one (items &key (prompt "Choice: ") default auto-submit timeout
+                              cancel-predicate)
   "Choose one of ITEMS in an inline form; returns (values item cancelled invalid).
 
 The field is a MEMBER presentation type, so the choice is validated by CLIM.
@@ -609,10 +629,13 @@ DEFAULT (or the first item) is preselected.
                                 :type `(member ,@items)
                                 :default (or default (first items))))
                     :auto-submit auto-submit
-                    :timeout timeout)
-      (values (cdr (assoc :choice result)) cancelled (first invalid)))))
+                    :timeout timeout
+                    :cancel-predicate cancel-predicate)
+      (values (unless cancelled (cdr (assoc :choice result)))
+              cancelled (first invalid)))))
 
-(defun choose-many (items &key (prompt "Select") default auto-submit timeout)
+(defun choose-many (items &key (prompt "Select") default auto-submit timeout
+                               cancel-predicate)
   "Choose any of ITEMS with one boolean field per item.
 
 Returns (values selected cancelled invalid); DEFAULT is the list of initially
@@ -630,11 +653,13 @@ same way as ASK-FIELDS.
                                              (not (null (member item default
                                                                 :test #'equal))))))))
     (multiple-value-bind (result cancelled invalid)
-        (ask-fields fields :auto-submit auto-submit :timeout timeout)
-      (values (loop for item in items
-                    for index from 0
-                    when (cdr (assoc index result))
-                      collect item)
+        (ask-fields fields :auto-submit auto-submit :timeout timeout
+                            :cancel-predicate cancel-predicate)
+      (values (unless cancelled
+                (loop for item in items
+                      for index from 0
+                      when (cdr (assoc index result))
+                        collect item))
               cancelled
               invalid))))
 

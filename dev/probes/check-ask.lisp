@@ -33,6 +33,7 @@
 (defvar *enforce-valid-result* nil)
 (defvar *enforce-invalid-result* nil)
 (defvar *theme-result* nil)
+(defvar *cancel-result* nil)
 (defvar *error* nil)
 
 (cl:in-package #:eikonal.editor.base)
@@ -140,6 +141,17 @@
   (handler-case
       (setf cl-user::*theme-result*
             (read-theme-name :names '("theme-a" "theme-b") :auto-submit t))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
+(define-internal-command (com-probe-choose-cancel :command-table global-table) ()
+  (setf cl-user::*cancel-result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (setf cl-user::*cancel-result*
+            (multiple-value-list
+             (choose-one '("a" "b") :prompt "Cancel me: "
+                         :cancel-predicate (lambda () t))))
     (error (condition)
       (setf cl-user::*error* condition))))
 
@@ -251,7 +263,16 @@
            (check "主题选择没有报错" nil (princ-to-string *error*))
            (check "read-theme-name 返回默认主题"
                   (equal "theme-a" *theme-result*)
-                  (format nil "result=~s" *theme-result*))))
+                  (format nil "result=~s" *theme-result*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-choose-cancel))
+       (wait-until (lambda () (or *cancel-result* *error*)) :seconds 5)
+       (if *error*
+           (check "CANCEL-PREDICATE 没有报错" nil (princ-to-string *error*))
+           (check "CANCEL-PREDICATE 取消表单"
+                  (equal '(nil t nil) *cancel-result*)
+                  (format nil "result=~s" *cancel-result*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

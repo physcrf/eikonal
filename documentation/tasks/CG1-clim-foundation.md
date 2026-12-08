@@ -544,6 +544,12 @@ completion：新增 `READ-THEME-NAME` 用 CLIM `CHOOSE-ONE` 选主题（可传 `
 `check-question-ask`（2/0）：空答案返回 `(NIL NIL NIL)`。带选项的**选择框**
 （多选/方向键/C-c C-c 打断/超时）仍是自绘卡片，留给后续片。
 
+**结果（`:cancel-predicate`，2026-12-09，完成）**：`ASK-FIELDS` / `CHOOSE-ONE` /
+`CHOOSE-MANY` 接受 `:cancel-predicate`：每 0.2s 由 frame 线程检查一次，为真就
+`CANCEL-ACCEPT-VALUES` 并返回 `cancelled`；取消时 `choose-one`/`choose-many`
+不再返回默认项/选中项。这是 questions 选择题框迁移的取消/超时接缝。
+`check-ask` 扩到 15/0。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。
