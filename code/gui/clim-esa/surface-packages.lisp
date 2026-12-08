@@ -318,6 +318,13 @@
                 #:main-document-surface-table)
   (:import-from #:eikonal.editor.base
                 #:main-line-view-table)
+  ;; FOCUS-TARGET.LISP 在这些焦点上按名字取表（%FOCUS-TARGET-TABLE）；不 import 就会
+  ;; 读成 SURFACE::CHAT-INPUT-TABLE 之类未登记符号，取表失败后回落到 frame 自己的
+  ;; EIKONAL 表，聊天输入/对话区/补全里所有 C-x、C-c 组合键都报 unbound（2026-12-08）。
+  (:import-from #:eikonal.editor.base
+                #:chat-input-table
+                #:chat-surface-table
+                #:completion-table)
   (:import-from #:eikonal.editor.base
                 #:%focus-target-command-table
                 #:%temporary-window-of-frame

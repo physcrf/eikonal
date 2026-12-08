@@ -585,6 +585,8 @@
    #:window-group-of
    #:main-document-surface-table
    #:main-line-view-table
+   ;; FOCUS-TARGET 在 surface 包里按名字找这三张表；导出后 surface 才能 import。
+   #:completion-table
    #:frame-chat-transcript-document-session
    #:frame-chat-transcript-document
    #:frame-chat-transcript-surface-session
