@@ -478,3 +478,35 @@ runs immediately with the action derived from EXIT-BOXES (default `:exit`).
                             :async t
                             :exit-boxes (or exit-boxes '((:exit "OK")))
                             :callback callback))
+
+;;; ---------------------------------------------------------------------------
+;;; CG1.2：单字段 inline 表单（accepting-values）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `ASK` 是 accepting-values 在编辑器里的最小入口：一个字符串字段、CLIM 的
+;;; inline 表单（不另开 frame），返回值是用户确认后的字符串。`:auto-submit` 是
+;;; 探针/测试用的——表单一显示就排一个 submit 事件，便于离屏验证返回路径。
+
+(defun ask (prompt &key (default "") (insert-default t) auto-submit)
+  "Read one string in an inline CLIM accepting-values form.
+
+PROMPT names the field; DEFAULT pre-fills it (INSERT-DEFAULT controls whether it
+is selected text).  Returns the submitted string (DEFAULT when the form is
+submitted without changes).  AUTO-SUBMIT queues a submit immediately; it exists
+for the offscreen probe, normal callers leave it NIL.
+"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (pane (or (editor-window frame)
+                   (eikonal.clim:frame-standard-input frame)))
+         (value default))
+    (eikonal.clim:accepting-values (pane)
+      (setf value (eikonal.clim:accept 'string
+                                       :stream pane
+                                       :prompt prompt
+                                       :default default
+                                       :insert-default insert-default))
+      (when auto-submit
+        (eikonal.clim:queue-function-event
+         (eikonal.clim:frame-top-level-sheet frame)
+         #'eikonal.clim:submit-accept-values)))
+    value))

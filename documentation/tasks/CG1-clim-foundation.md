@@ -424,6 +424,15 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 `SUBMIT`/`CANCEL` restart。inline 对话框本身仍需真实窗口驱动，这一片只证明键盘
 加速器接线正确；是接入非阻塞 `accept-values` 宿主的前置修复。
 
+**结果（第六片：单字段 accepting-values `ask`，2026-12-09，完成）**：新增
+`ASK`（`EIKONAL.EDITOR.BASE`）：用 CLIM `accepting-values` 在编辑器主窗格上
+显示一个字符串字段（inline，不另开 frame），返回提交后的字符串；`:AUTO-SUBMIT`
+是离屏探针的测试缝（表单显示后排队一个 submit 事件）。CLIM 侧补公共
+`QUEUE-FUNCTION-EVENT`、`SUBMIT-ACCEPT-VALUES`、`CANCEL-ACCEPT-VALUES`，
+应用不需要再拼 `lambda-event`/internals restart 符号。新增
+`dev/probes/check-ask.lisp`（3/0）。非阻塞 `accept-values-pane` 宿主仍是后续片；
+当前 `ask` 阻塞直到提交/取消。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

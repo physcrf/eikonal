@@ -1,0 +1,74 @@
+;;; check-ask.lisp --- CG1.2: one-field inline accepting-values form.
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-ask.lisp
+;;;
+;;; ASK opens an inline ACCEPTING-VALUES form and returns the submitted string.
+;;; The probe uses the :AUTO-SUBMIT test seam (queue a submit event once the form
+;;; is displayed) so the round-trip can be checked without a human.
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.editor.api" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+
+(defvar *frame* nil)
+(defvar *process* nil)
+(defvar *result* nil)
+(defvar *error* nil)
+
+(cl:in-package #:eikonal.editor.base)
+(define-internal-command (com-probe-ask :command-table global-table) ()
+  (setf cl-user::*result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (setf cl-user::*result*
+            (ask "Probe name: " :default "probe" :auto-submit t))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+(cl:in-package #:cl-user)
+
+(defun wait-until (predicate &key (seconds 10))
+  (loop repeat (round (* seconds 100))
+        until (funcall predicate)
+        do (sleep 0.01))
+  (funcall predicate))
+
+(check "ASK 已导出" (fboundp 'eikonal.editor.base:ask))
+
+(unwind-protect
+     (progn
+       (setf *process*
+             (eikonal.clim.sys:make-process
+              (lambda ()
+                (setf *frame* (eikonal.editor.api:make-editor-frame))
+                (eikonal.clim:run-frame-top-level *frame*))
+              :name "eikonal ask probe"))
+       (check "离屏 editor frame 起来"
+              (and (wait-until (lambda () (and *frame* (eikonal.editor.api:editor-window *frame*))))
+                   (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-ask))
+       (wait-until (lambda () (or *result* *error*)))
+       (if *error*
+           (check "ASK 没有报错" nil (princ-to-string *error*))
+           (check "ASK 返回表单默认值" (equal "probe" *result*)
+                  (format nil "result=~s" *result*))))
+  (ignore-errors (eikonal.clim:frame-exit *frame*))
+  (sleep 0.3)
+  (ignore-errors (eikonal.clim.sys:destroy-process *process*)))
+
+(format t "~&@@@ ASK：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ ASK-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ ASK-FAILED~%") (uiop:quit 1)))

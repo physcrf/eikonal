@@ -664,6 +664,8 @@
    #:read-minibuffer-line
    ;; CG1.2: non-blocking minibuffer notification with an exit-box callback.
    #:notify
+   ;; CG1.2: one-field inline accepting-values form.
+   #:ask
    ;; M-x: command metadata, the selector provider registry, the overlay host
    ;; and the state directory (API v5 exports this narrow face).
    #:command-line-entries-of-table

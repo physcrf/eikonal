@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **单字段 accepting-values `ASK`（CG1.2 第六片，2026-12-09）**：新增
+  `EIKONAL.EDITOR.BASE:ASK`：inline `accepting-values` 显示一个字符串字段并返回
+  提交值（`:auto-submit` 为离屏测试缝）。CLIM 补公共 `QUEUE-FUNCTION-EVENT`、
+  `SUBMIT-ACCEPT-VALUES`、`CANCEL-ACCEPT-VALUES`，应用不再拼 internals 事件/
+  restart 符号。`check-ask` 3/0；`eikonal.clim/test` 2193/0、`make test` 383/0、
+  `make smoke` 22/0、BUILD-OK。非阻塞 `accept-values-pane` 宿主仍未做。
+
 - **探针批量入口（CG1，2026-12-09）**：新增 `dev/probes/run-all.sh`，默认跑 20 个
   稳定离屏探针（迷你缓冲、命令、dired、菜单、notify、布局、块记录、updating-output、
   ESA 伞、smex、typing latency），可传名字过滤；本次全部通过。仍不是自动门禁。

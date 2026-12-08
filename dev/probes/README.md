@@ -41,6 +41,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-updating-output.lisp` | CG1.3：CLIM `updating-output` 缓存语义（cache 不变 body 不重跑、变化重跑；3 项） |
 | `check-command-accept.lisp` | CG1.1：M-x 回落用 smex 候选 + `complete-input`（输入 Undo 返回命令、Escape、空 Return、历史排序、fuzzy `lsthm`→`list-themes`；8 项；离屏 frame + 合成按键） |
 | `check-menu-filter.lisp` | CG1.2：`menu-choose :filter`（谓词过滤、NIL 原样、两入口暴露关键字；4 项） |
+| `check-ask.lisp` | CG1.2：`ask` 单字段 inline accepting-values（auto-submit 返回默认值；3 项） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |
 | `check-dired-confirm.lisp` | CG1.2：dired 删除确认走 CLIM 补全（空 Return 默认 no、输入 yes、Escape 取消；4 项） |
 | `check-dired-paths.lisp` | CG1.2：dired 路径提示补全（文件/子目录/文件路径同目录/不存在目录 NIL；4 项） |

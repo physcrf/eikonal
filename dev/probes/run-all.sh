@@ -16,6 +16,7 @@ probes=(
   check-clim-internals
   check-av-keys
   check-notify
+  check-ask
   check-menu-filter
   check-rack-enabled
   check-clipping-slot
