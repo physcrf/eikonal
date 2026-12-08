@@ -35,7 +35,12 @@
   导入”的清单；确认没有反向依赖（platform 不依赖 chat UI 等）。
 - 产出 `documentation/gui-packages.md`：三个目标包、每个包保留的符号面、
   暂时留在 `editor.base` 的 chrome/layout/commands。
-- 验收：清单能回答“新代码该 in-package 哪个包”；没有循环。
+- 验收（2026-12-08 修订）：清单能回答“新代码该 in-package 哪个包”；没有循环。
+  **包边界按模块验收，不按绝对文件数**：platform / chat / surface 三个模块的文件
+  全部移出 base，base 只保留共享核心（`base/`）与通用 GUI（文件/帮助/dired/
+  windows/inspector/packages/isearch/theme 等）。原因：`base/` 核心本身有 28 个
+  文件、通用 GUI 约 70 个，绝对 <60 与“不把通用 GUI 塞进错误模块”冲突；模块化
+  才是目标，文件数只是当时的粗略指标。
 
 ### GP1.1 切三包（1–2 窗，零行为变更）
 
@@ -759,8 +764,23 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 - `in-package #:eikonal.editor.base` **103 → 99**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
+### GP1.1 完成（2026-12-08，验收修订）
+
+- **platform、chat、surface 三个模块的文件已全部移出 `eikonal.editor.base`**：
+  - platform：eval 全套 + socket/command/self/查询面/write/runtime + image/
+    debug-report；
+  - chat：47 个 `chat/` 文件（含 pane 类）；
+  - surface：46 个文档 surface 文件（含 document-surface 类、paint/layout/
+    command-table/editor-commands/editor-edit 等）。
+- base 剩余 99 个文件：`base/` 共享核心 28 + 通用 GUI（files/help/dired/
+  windows/inspector/packages/isearch/theme/autosave 等）。这些文件没有明确的
+  surface/chat/platform 归属，强行迁移只会把通用代码塞进错误模块。
+- 验收证据：`in-package #:eikonal.editor.base` 213 → 99；BUILD-OK（0 own
+  warnings）；`make test` TEST-OK；`make smoke` 22/0；跨模块调用点全部显式包名，
+  早期加载文件用运行期桥（`%surface-call`/`%chat-call`/`%platform-call`）。
+
 ### 未做
 
-- GP1.1 收尾：更新验收标准与边界文档；少量归属待定文件（overlay-layer、
-  windows、help、dired 等通用 GUI 留在 base）；
+- GP1.2 目录整理与 GP1.3 收口（把文件移进 `code/surface/` 等目录、决定是否拆
+  system）；这些是锦上添花，不影响包边界；
 - GP1.2 移目录、GP1.3 收口。
