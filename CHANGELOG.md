@@ -13,11 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
-- **整树 record replay 成为默认（CG1.3 第十片，2026-12-09）**：
-  `*DOCUMENT-SURFACE-RECORD-PATH*` 默认 T：display 以 `:record t :draw nil`
-  生成 45 个 output records 后 replay，scene 路径保留为 NIL 回退。30 次刷新
-  scene median 2ms / record median 3ms；typing latency、`make test` 383/0、
-  `make smoke` 22/0、`check-records-replay` 3/0。
+- **整树 record replay 仍为 opt-in（CG1.3，2026-12-09）**：record 路径默认
+  NIL；小文档刷新 record median 3ms（scene 2ms），但 `check-rd1-scene` 较大
+  文档 p95 **32ms** 超过 25ms，暂不默认。`check-records-replay` 3/0。
 
 - **整树 record replay（CG1.3 第十片，2026-12-09）**：新增 opt-in
   `*DOCUMENT-SURFACE-RECORD-PATH*`：`:record t :draw nil` 记录整帧（45 个

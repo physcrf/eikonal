@@ -760,12 +760,13 @@ existing painter.  The default nil keeps the old direct painting.
       (document-surface-refresh pane))
     session))
 
-(defvar *document-surface-record-path* t
+(defvar *document-surface-record-path* nil
   "When true, redraw through a recorded output tree and replay it.
 
-CG1.3: DISPLAY runs with :record t/:draw nil, then the stream output history
-(block/text/highlight records) is replayed.  This is the default redraw path;
-NIL keeps the direct-draw scene path for comparison/fallback.
+CG1.3 opt-in: DISPLAY runs with :record t/:draw nil, then the stream output
+history (block/text/highlight records) is replayed.  NIL keeps the production
+direct-draw scene path.  The record path measured p95 32ms in check-rd1-scene
+(limit 25ms), so it is not the default yet.
 ")
 
 (defun document-surface-redraw-scene (frame pane)
