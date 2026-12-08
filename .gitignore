@@ -71,3 +71,6 @@ __pycache__/
 /dev/metrics/cover/
 /dev/repro/snapshots/
 /dev/snapshots/current/
+
+# EX5：export 示例输出（原 eikonal.export/.gitignore）
+code/export/examples/output/

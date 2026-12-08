@@ -1,6 +1,6 @@
 # EX5 · 输出层归一：`eikonal.export` 收进 core（design）
 
-> 状态：**in-progress**（2026-12-08 开；EX5.0 基线完成 2026-12-09，EX5.1 待做）。
+> 状态：**in-progress**（2026-12-08 开；EX5.0 基线、EX5.1 subtree 迁入完成 2026-12-09；EX5.2 待做）。
 > 来源：2026-12-08 关于「`eikonal.export` 是否该收进 eikonal 仓库」的讨论。
 > 结论：按 **core 内部输出层**收进 `code/export/`，不注册成第七个可安装包。
 > 相关：[README.md](README.md)（队列）、[../architecture.md](../architecture.md) §2.1、
@@ -293,6 +293,20 @@ archive 索引能从任务文件指到旧仓快照。
 ---
 
 ## 4. 验证记录
+
+### EX5.1 subtree 迁入（2026-12-09）
+
+- `git subtree add --prefix=code/export /home/crf/.quicklisp/local-projects/eikonal.export master -m "merge(export): import eikonal.export into core"` 成功；
+  生成 merge commit `ed284eee`，第二父为 export 仓历史。
+- 历史验证：`git log --oneline --all --full-history -- code/export/svg.lisp` 含
+  `ed284eee merge(export)...`；`git show HEAD^2:svg.lisp` 非空（旧仓的 SVG 源码）。
+- 删除重复文件：`code/export/LICENSE`（与根 `LICENSE-BSD` 逐字节相同）、
+  `code/export/.gitignore`；根 `.gitignore` 增补 `code/export/examples/output/`。
+  保留 `code/export/README.md`（路径下一片改）。
+- 系统解析验证（加载 `code/export/eikonal.export.asd` 后）：
+  `eikonal.export`、`eikonal.export/latex`、`eikonal.export/tests`、
+  `eikonal.export/latex/tests` 的 `asdf:system-source-file` 都指向
+  `/…/eikonal/code/export/eikonal.export.asd`。
 
 ### EX5.0 迁移前基线（2026-12-09）
 
