@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **icon-button painter 共享到任务条（CG1.6 第十一片，2026-12-09）**：CLIM 公共
+  `DRAW-ICON-BUTTON`；icon-button 与聊天任务条动作图标共用。`make test` 383/0、
+  `make smoke` 22/0。
+
 - **CG1 状态校准（round 117，2026-12-09）**：project-test 83/0；CG1.6 状态表注明
   progress-bar 已接入任务条、icon-button/thin-scroll-bar 类已加未接入；
   run-all 37/37。

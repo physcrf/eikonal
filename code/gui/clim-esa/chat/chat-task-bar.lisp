@@ -395,16 +395,23 @@ MEASURE 是**量文字用的流**：卡片自己（`CHAT-COMPOSER-PANE`）不是
                             (+ by +chat-task-bar-button-size+)
                             (first action))
                       regions)
-                (chat-task-bar-draw-action-icon
-                 pane (first action)
-                 (+ bx (round (- +chat-task-bar-button-size+
-                                 +chat-task-bar-icon-size+)
-                              2))
-                 (+ by (round (- +chat-task-bar-button-size+
-                                 +chat-task-bar-icon-size+)
-                              2))
-                 +chat-task-bar-icon-size+
-                 dim))
+                ;; CG1.6：动作图标走 icon-button 的公共 painter（无边框/底色，
+                ;; 保持任务条现有观感；点击仍由任务条自己的命中区处理）。
+                (eikonal.clim:draw-icon-button
+                 pane bx by (+ bx +chat-task-bar-button-size+)
+                 (+ by +chat-task-bar-button-size+)
+                 (lambda (stream x1 y1 x2 y2)
+                   (declare (ignore x2 y2))
+                   (chat-task-bar-draw-action-icon
+                    stream (first action)
+                    (+ x1 (round (- +chat-task-bar-button-size+
+                                    +chat-task-bar-icon-size+)
+                                 2))
+                    (+ y1 (round (- +chat-task-bar-button-size+
+                                    +chat-task-bar-icon-size+)
+                                 2))
+                    +chat-task-bar-icon-size+
+                    dim))))
               (decf actions-left +chat-task-bar-button-gap+))
             (let* ((left (+ x1 +chat-task-bar-pad-x+))
                    (glyph-y (- middle (round +chat-task-bar-glyph-size+ 2)))

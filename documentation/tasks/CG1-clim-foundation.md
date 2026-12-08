@@ -851,6 +851,12 @@ CLIM 新增公共 `DRAW-PROGRESS-BAR`（track+bar，fraction 夹到 [0,1]），
 用同一 painter 画待办完成度（`CHAT-TASK-BAR-TODO-FRACTION`）。新增
 `check-task-bar-progress`（3/0）。这是第一个接入真实 UI 的 gadget painter。
 
+**结果（第十一片：icon-button painter 共享到任务条，2026-12-09，完成）**：
+CLIM 新增公共 `DRAW-ICON-BUTTON`（可选背景/边框 + icon），`ICON-BUTTON-PANE`
+改用它；聊天任务条动作图标也走同一 painter（无边框/底色，保持原观感）。
+命中区仍由任务条自己处理（完整 gadget 化留给后续）。`make test` 383/0、
+`make smoke` 22/0。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
