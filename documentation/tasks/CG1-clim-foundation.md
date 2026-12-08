@@ -521,6 +521,11 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 公共 `ASK-FIELD-PROMPT` 暴露这条规则。`check-ask` 扩到 13/0（compact/default
 提示 + 六字段 compact 表单仍返回默认值）；`ASK-PANE` 也走同一规则。
 
+**结果（menu `:description`，2026-12-09，完成）**：`menu-choose` /
+`frame-manager-menu-choose` 接受 `:description`，`draw-standard-menu` 在条目上方
+打印一行说明（14px sans）。`check-menu-filter` 扩到 6/0（两个入口都暴露
+`:description`；过滤/默认项/说明都不再 ignore）。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

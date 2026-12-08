@@ -37,7 +37,11 @@
   (check "menu-choose 暴露 :filter"
          (key-arg-p #'eikonal.clim:menu-choose :filter))
   (check "frame-manager-menu-choose 暴露 :filter"
-         (key-arg-p #'eikonal.clim.internals::frame-manager-menu-choose :filter)))
+         (key-arg-p #'eikonal.clim.internals::frame-manager-menu-choose :filter))
+  (check "menu-choose 暴露 :description"
+         (key-arg-p #'eikonal.clim:menu-choose :description))
+  (check "frame-manager-menu-choose 暴露 :description"
+         (key-arg-p #'eikonal.clim.internals::frame-manager-menu-choose :description)))
 
 (format t "~&@@@ menu filter：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (if (zerop *failures*)

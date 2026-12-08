@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **menu-choose `:description`（CG1.2，2026-12-09）**：`menu-choose` /
+  `frame-manager-menu-choose` 接受 `:description`，`draw-standard-menu` 在条目上方
+  打印说明行。`check-menu-filter` 6/0；CLIM 测试 2193/0、`make test` 383/0、
+  `make smoke` 22/0、BUILD-OK。
+
 - **`:style :compact`（CG1.2，2026-12-09）**：`ASK-FIELDS` / `ASK-PANE` 的
   `:style :compact` 用字段名作提示（`name: `），默认仍用 `:prompt`；公共
   `ASK-FIELD-PROMPT` 暴露规则。`check-ask` 13/0；`make test` 383/0、
