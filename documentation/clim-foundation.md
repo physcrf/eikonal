@@ -40,7 +40,7 @@
 | :--- | :--- | :--- |
 | CG1.0 | 解除 accept 误诊 + 公共面（internals → 公共封装） | **完成（2026-12-08）** |
 | CG1.1 | 迷你缓冲 = `accept` / input editing / 补全 / 历史 | 完成（accept/补全/initial/历史/删副本/M-x 回落 + smex 补全/浮层） |
-| CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 字段 view/ASK-PANE/`:style`/menu `:description`/themes/restart/questions 自由文本完成；选择题框未做 |
+| CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 完成（ASK-PANE、字段/校验/timeout/chooser、notify/menu、dired/themes/restart/questions/packages 迁移） |
 | CG1.3 | document = output record / presentation / `redisplay` | 块记录 + 高亮记录 + caret/selection/smex 候选接入；record 树/`updating-output` 主体未做 |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 规划 |
 | CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 规划 |

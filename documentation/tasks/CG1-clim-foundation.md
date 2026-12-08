@@ -2,7 +2,8 @@
 
 > 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 完成
 > （accept/补全/initial/历史/删副本/M-x 回落 accept + smex 补全/浮层）；
-> CG1.2 十四片完成（含非阻塞 ASK-PANE），CG1.3–1.7 进行中/未开工）。
+> CG1.2 完成（非阻塞 ASK-PANE/字段/校验/timeout/chooser/迁移）；
+> CG1.3–1.7 进行中/未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -643,6 +644,12 @@ output history。**尚未接进 surface**（下一片替换直接 `draw-rectangl
 `OUTPUT-RECORD-CACHE-VALUE`，直接返回记录自己的 unique-id/cache-value；
 `updating-output` 查找缓存时不再需要外层包装。`check-typeset-block-record` 扩到
 11/0（新增协议读取检查）。`make test` 383/0、`make smoke` 22/0。
+
+**状态：完成（2026-12-09）**。验收探针：`check-ask` 16/0、`check-ask-pane`
+11/0、`check-ask-async` 4/0、`check-menu-filter` 6/0、`check-notify` 5/0、
+`check-dired-confirm` 4/0、`check-dired-paths` 4/0、`check-av-keys` 6/0、
+`check-debugger-choice` 4/0、`check-question-ask` 2/0、`check-question-choice` 3/0；
+`run-all.sh` 全部通过。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
