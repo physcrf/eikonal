@@ -527,7 +527,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
                        '((#\c :control) (#\q :control)))
                  (cons 'com-markdown-tree-insert-list-item
                        '((#\c :control) (#\l :control)))))
-    (eikonal.esclados.command-table-manipulation:set-key
+    (eikonal.clim.esa.command-table-manipulation:set-key
      (car binding)
      (find-symbol "DOCUMENT-EDITOR" :eikonal.editor.base)
      (cdr binding))))
@@ -636,7 +636,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
                        '((#\c :control) (#\m :control)))
                  (cons 'com-markdown-tree-cycle-align
                        '((#\c :control) (#\a :control)))))
-    (eikonal.esclados.command-table-manipulation:set-key
+    (eikonal.clim.esa.command-table-manipulation:set-key
      (car binding)
      (find-symbol "DOCUMENT-EDITOR" :eikonal.editor.base)
      (cdr binding))))
@@ -676,7 +676,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
              (eikonal.editor.api:display-message "~a" condition))))))))
 
 (ignore-errors
-  (eikonal.esclados.command-table-manipulation:set-key
+  (eikonal.clim.esa.command-table-manipulation:set-key
    'com-markdown-tree-toggle-task
    (find-symbol "DOCUMENT-EDITOR" :eikonal.editor.base)
    '((#\c :control) (#\t :control))))
