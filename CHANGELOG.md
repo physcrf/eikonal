@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **typeset-block-record（CG1.3 第一片，2026-12-08）**：新增块级 CLIM output record
+  `EIKONAL.TYPESETTING.CLIM:TYPESET-BLOCK-RECORD`：bbox 取 layout box 的
+  width/height+depth，`REPLAY-OUTPUT-RECORD` 调块 painter（默认
+  `PAINT-TYPESET-LAYOUT`）并叠加 x/y offset；CLIM 公开
+  `STANDARD-DISPLAYED-OUTPUT-RECORD`。尚未接入 document-surface（下一片）。
+  新增 `check-typeset-block-record`（4/0）；`eikonal.clim/test` 2193/0、
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **M-x 回落补全改用 smex 候选（CG1.1 第七片，2026-12-08）**：
   `EXTENDED-COMMAND-COMPLETION-NAMES` 运行时查找 `EIKONAL.SMEX:SMEX-CANDIDATES`
   （smex 依赖本包，不能编译期依赖），把 fuzzy/prefix/substring 与最近使用/次数

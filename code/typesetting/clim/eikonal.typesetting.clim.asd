@@ -31,4 +31,6 @@
                ;; 叶子绘制、结构盒方法与 PAINT-TYPESET-LAYOUT。
                (:file "paint-boxes")
                ;; 块框：代码卡 / 表格框 / 引用条 / 规则线。
-               (:file "block-frames")))
+               (:file "block-frames")
+               ;; CG1.3：块级 output record（bbox 来自 layout box，replay 走块 painter）。
+               (:file "block-record")))

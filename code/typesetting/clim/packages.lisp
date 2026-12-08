@@ -109,4 +109,9 @@
    #:note-typeset-object-presentation
    #:call-with-typeset-presentation-scope
    ;; 块框
-   #:block-frame-ink))
+   #:block-frame-ink
+   ;; CG1.3：块级 output record
+   #:typeset-block-record
+   #:typeset-block-record-layout
+   #:typeset-block-record-painter
+   #:default-typeset-block-painter))

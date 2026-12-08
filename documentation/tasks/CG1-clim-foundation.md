@@ -407,6 +407,16 @@ elapsed 5ms、不阻塞）。
 **判据**：后台线程 `ask-async` 可取消/超时；不新开 frame；焦点/布局恢复；
 `menu-choose` 默认项生效；`make smoke`。
 
+**结果（第一片：typeset-block-record，2026-12-08，完成）**：新增
+`eikonal.typesetting.clim:typeset-block-record`（继承
+`EIKONAL.CLIM:STANDARD-DISPLAYED-OUTPUT-RECORD`）：bounding rectangle 由 layout
+box 的 width / height+depth 得出，`REPLAY-OUTPUT-RECORD` 调块 painter
+（默认 `PAINT-TYPESET-LAYOUT`，可注入）；带 x/y offset 叠加。CLIM 侧公开
+`STANDARD-DISPLAYED-OUTPUT-RECORD`（之前是 internals 实现类），应用 internals
+引用仍为 0。新增 `dev/probes/check-typeset-block-record.lisp`（4/0）。这一片只建立
+块级 record 类型与回放契约，**尚未接进 document-surface**（整棵 record 树/重绘留
+后续片）。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

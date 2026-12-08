@@ -1,0 +1,47 @@
+;;;; 块级 output record（CG1.3 第一片）。
+;;;;
+;;;; 文档 surface 现在按“段表 + 自绘”重画；这一步先给单个排版块一个 CLIM
+;;;; output record：region 来自 layout box 的宽/高/深，replay 时调用现有的
+;;;; block painter（PAINT-TYPESET-LAYOUT）。整棵 record 树的接入留给后续片。
+(cl:in-package #:eikonal.typesetting.clim)
+
+(defclass typeset-block-record (clim:standard-displayed-output-record)
+  ((layout :initarg :layout
+           :reader typeset-block-record-layout
+           :documentation "这个块对应的排版盒（BOX 结构）。")
+   (painter :initarg :painter
+            :initform nil
+            :reader typeset-block-record-painter
+            :documentation "可选绘制函数 (STREAM LAYOUT X Y)；NIL 用 PAINT-TYPESET-LAYOUT。"))
+  (:documentation "A document block as a CLIM displayed output record.
+
+The record's bounding rectangle comes from the layout box (width,
+height+depth); TYPESET-BLOCK-RECORD-REPLAY paints it with the existing block
+painter.  No children: block-level records are leaves in this first slice.")
+  (:default-initargs :stream nil :ink nil))
+
+(defmethod initialize-instance :after ((record typeset-block-record)
+                                       &key layout
+                                       &allow-other-keys)
+  (when layout
+    (multiple-value-bind (x y) (clim:output-record-position record)
+      (let* ((width (box-width layout))
+             (height (box-height layout))
+             (depth (box-depth layout)))
+        (setf (clim:rectangle-edges* record)
+              (values x y (+ x width) (+ y height depth)))))))
+
+(defun default-typeset-block-painter (stream layout x y)
+  "Paint LAYOUT at (X, Y) with the shared block painter."
+  (paint-typeset-layout layout stream :x x :y y))
+
+(defmethod clim:replay-output-record ((record typeset-block-record) stream
+                                      &optional region x-offset y-offset)
+  (declare (ignore region))
+  (multiple-value-bind (x y) (clim:output-record-position record)
+    (let ((painter (or (typeset-block-record-painter record)
+                       #'default-typeset-block-painter)))
+      (funcall painter stream
+               (typeset-block-record-layout record)
+               (+ x (or x-offset 0))
+               (+ y (or y-offset 0))))))

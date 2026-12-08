@@ -1,0 +1,52 @@
+;;; check-typeset-block-record.lisp --- CG1.3: block-level output record.
+;;;
+;;;   sbcl --non-interactive --load dev/probes/check-typeset-block-record.lisp
+;;;
+;;; TYPESET-BLOCK-RECORD takes its bounding rectangle from the layout box
+;;; (width, height+depth) and REPLAY-OUTPUT-RECORD calls the painter with the
+;;; record position and offsets.  Headless; the painter is a recording lambda.
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.typesetting.clim" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+
+(let* ((box (eikonal.typesetting:make-box :width 120 :height 20 :depth 5))
+       (calls '())
+       (record (make-instance 'eikonal.typesetting.clim:typeset-block-record
+                              :layout box
+                              :x-position 10
+                              :y-position 30
+                              :painter (lambda (stream layout x y)
+                                         (push (list stream layout x y) calls)))))
+  (check "块记录是 CLIM displayed-output-record"
+         (typep record 'eikonal.clim:displayed-output-record))
+  (multiple-value-bind (x1 y1 x2 y2) (eikonal.clim:bounding-rectangle* record)
+    (check "bbox 来自 layout box"
+           (and (= x1 10) (= y1 30) (= x2 130) (= y2 55))
+           (format nil "(~s,~s)-(~s,~s)" x1 y1 x2 y2)))
+  (eikonal.clim:replay-output-record record nil)
+  (destructuring-bind (stream layout x y) (first calls)
+    (check "replay 调 painter 并传位置"
+           (and (null stream) (eq layout box) (= x 10) (= y 30))
+           (format nil "~s" (first calls))))
+  (eikonal.clim:replay-output-record record nil eikonal.clim:+everywhere+ 3 4)
+  (destructuring-bind (stream layout x y) (first calls)
+    (declare (ignore stream layout))
+    (check "replay 叠加 x/y offset"
+           (and (= x 13) (= y 34))
+           (format nil "x=~s y=~s" x y))))
+
+(format t "~&@@@ typeset block record：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ TYPESET-BLOCK-RECORD-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ TYPESET-BLOCK-RECORD-FAILED~%") (uiop:quit 1)))
