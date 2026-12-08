@@ -104,6 +104,14 @@ ALLOCATE-SPACE 里不能去敲后端（那可能是几十毫秒的投影查询�
 (defun chat-task-bar-todo-done-count (todos)
   (count :completed todos :key (lambda (todo) (getf todo :status))))
 
+(defun chat-task-bar-todo-fraction (model)
+  "0..1 completion fraction carried by MODEL, or 0 when it has no todos."
+  (let ((total (getf model :todo-total))
+        (done (getf model :todo-done)))
+    (if (and total (plusp total))
+        (/ (min done total) total)
+        0)))
+
 (defun chat-task-bar-todo-current (todos)
   "当前该做的那条待办：第一条 in-progress，没有就第一条 pending。"
   (or (find :in-progress todos :key (lambda (todo) (getf todo :status)))
@@ -137,6 +145,8 @@ ALLOCATE-SPACE 里不能去敲后端（那可能是几十毫秒的投影查询�
                              (format nil "待办 ~d/~d"
                                      (chat-task-bar-todo-done-count todos)
                                      (length todos)))
+             :todo-done (and todos-p (chat-task-bar-todo-done-count todos))
+             :todo-total (and todos-p (length todos))
              :plan plan-label
              :goal goal))
       (todos-p
@@ -147,6 +157,8 @@ ALLOCATE-SPACE 里不能去敲后端（那可能是几十毫秒的投影查询�
                :todo-chip (format nil "~d/~d"
                                   (chat-task-bar-todo-done-count todos)
                                   (length todos))
+               :todo-done (chat-task-bar-todo-done-count todos)
+               :todo-total (length todos)
                :plan plan-label)))
       (plan-label
        (list :kind :plan :label "计划" :detail "下一次请求先出计划" :plan plan-label))
@@ -440,5 +452,14 @@ MEASURE 是**量文字用的流**：卡片自己（`CHAT-COMPOSER-PANE`）不是
                                  measure (getf model :detail) detail-width)))
                       (when text
                         (eikonal.clim:draw-text* pane text detail-x middle
-                                                 :align-y :center :ink dim)))))))))
+                                                 :align-y :center :ink dim)))))))
+          ;; CG1.6：待办完成度用 progress-bar 的公共 painter 画在底部 3px。
+          (when (plusp (or (getf model :todo-total) 0))
+            (eikonal.clim:draw-progress-bar
+             pane (+ x1 +chat-task-bar-pad-x+) (- y2 4)
+             (- x2 +chat-task-bar-pad-x+) (- y2 1)
+             (chat-task-bar-todo-fraction model)
+             :track-ink (chat-task-bar-ink :shadow :foreground
+                                           (eikonal.clim:make-gray-color 0.85))
+             :bar-ink accent))))
         regions))))

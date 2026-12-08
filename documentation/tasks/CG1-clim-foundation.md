@@ -845,6 +845,12 @@ surface 孩子改用 `RESIZE-SHEET`（变换仍显式按槽位设）。离屏截
 再调 icon，激活/arm 沿用 push-button。`check-icon-button`（4/0）。尚未替换状态栏
 的自绘图标按钮。
 
+**结果（第十片：任务条接入 progress-bar painter，2026-12-09，完成）**：
+CLIM 新增公共 `DRAW-PROGRESS-BAR`（track+bar，fraction 夹到 [0,1]），
+`PROGRESS-BAR-PANE` 改用它。聊天任务条模型带 `:TODO-DONE/:TODO-TOTAL`，底部 3px
+用同一 painter 画待办完成度（`CHAT-TASK-BAR-TODO-FRACTION`）。新增
+`check-task-bar-progress`（3/0）。这是第一个接入真实 UI 的 gadget painter。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

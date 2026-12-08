@@ -40,6 +40,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-block-record-display.lisp` | CG1.3：默认开启的块记录（6 个记录、block path unique-id、五元组 cache-value、截图；5 项） |
 | `check-records-replay.lisp` | CG1.3：opt-in 整树 record replay（history 非空、与 scene 截图 AE≤3000；3 项） |
 | `check-progress-bar.lisp` | CG1.6：`progress-bar-pane` gadget（value/range、fraction 夹取、space requirement；5 项） |
+| `check-task-bar-progress.lisp` | CG1.6：任务条待办完成度 → progress-bar fraction（1/4、无待办、超界夹 1；3 项） |
 | `check-thin-scroll-bar.lisp` | CG1.6：`thin-scroll-bar-pane` gadget（6px 厚度、水平/竖直；3 项） |
 | `check-icon-button.lisp` | CG1.6：`icon-button-pane` gadget（push-button 子类、icon/icon-size、方形空间；4 项） |
 | `check-updating-output.lisp` | CG1.3：CLIM `updating-output` 缓存语义（cache 不变 body 不重跑、变化重跑；3 项） |
