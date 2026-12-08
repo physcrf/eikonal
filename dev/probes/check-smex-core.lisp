@@ -154,6 +154,11 @@
 (defun theme-rgb (ink)
   (multiple-value-list (eikonal.clim:color-rgb ink)))
 
+(eikonal.theme:set-face-attribute :shadow nil :foreground "#102030")
+(check "M-x 浮层边框跟 shadow face"
+       (equal (theme-rgb (eikonal.smex::smex-overlay-border-ink))
+              (theme-rgb (eikonal.clim:make-rgb-color
+                          (/ #x10 255.0) (/ #x20 255.0) (/ #x30 255.0)))))
 (eikonal.theme:set-face-attribute :completion-overlay-selected
                                   nil :background "#405060")
 (check "M-x 选中行跟 completion-overlay-selected face"
