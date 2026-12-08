@@ -845,6 +845,11 @@ index/blank-area），pointer handler 仍找不到 presentation，点击继续�
 结论：点击时刻 history 里很可能已经没有 presentation 记录（record 路径在重画/
 焦点变化时被 clear），不是遍历算法问题。要接 translator，必须先让 presentation
 记录在两次点击之间**持久存在**，或者从 scene segments 合成 presentation；这是
+另试在 pane 上维护**持久 presentation hit 表**（paint 时记录 block handle/type/bbox，
+pointer press 直接查表 + 合成 `STANDARD-PRESENTATION` 调 translator）：探针仍走
+自研点击，translator 计数 0；说明表/坐标或 applicable translator 环节还有问题。
+该实现已回退。
+
 CG1.5 的前置改造。
 
 坐标/hit 这一层需要单独查；surface 点击仍保持自研路径。

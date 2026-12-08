@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **持久 presentation hit 表负结果（CG1.5，2026-12-09）**：paint 时记录 block
+  handle/type/bbox、pointer 查表 + 合成 presentation 调 translator，仍未触发；
+  已回退。
+
 - **presentation 记录生命周期（CG1.5，2026-12-09）**：线性扫描 output history 也
   找不到点击时的 presentation；history 在重画/焦点变化时被 clear。translator 接线
   需要持久的 presentation 记录或从 scene segments 合成。接线回退。
