@@ -95,44 +95,10 @@
 
 **IS1**（image 自开发闭环）、**NL1**（原生文献库）、**TF1**（字体接进主题）、
 **SM2**（M-x 选择器延迟）、**GP2**（BASE 包导出壳清理）与 **CM2**（光标模型续）
-均已完成（GP2/CM2 已归档 batch4）；**CG1**（CLIM 根基回归，in-progress：CG1.0 已完成——
-accept 误诊解除、internals 18 → 3、公共面补齐，见
-[clim-foundation.md](clim-foundation.md)）是 2026-12-08 邻居会话 CLIM 讨论后的
-重规划，CG1.1–1.7 待开。
-字体接线（TF1 基线）的未提交改动不在窗口队列里，清单见 [TF1 §9](tasks/TF1-theme-fonts.md)。
-
-- IS1.0 事务层（change 记录 / code-generation / verified-generation）、
-  IS1.1 单 reader（`doc:` 局部昵称文件可 load）、IS1.2 eval 内字面 load 入账、
-  IS1.3 run-test 已验证代、IS1.4 revert inverse、IS1.5 根谓词 + 工具/persona
-  已落地；
-- IS1.6 的 headless 端到端探针 `dev/probes/check-image-self-dev.lisp` 已落地
-  （43/0，含 run-test 382/0）；**真实窗口回合未跑**，被 offscreen SDL2 的
-  frame command wakeup 缺口挡住（`execute-frame-command` 入队后没人唤醒
-  `SDL_WAIT_EVENT`；`tr1-source-loop` 同点失败），这是独立的跨仓任务。
-
-**NL1（原生文献库，design）**：把 `eikonal.ebib` 从 `.bib` 文件管理器改成论文/
-书籍文献库，自写单文件 S-expression `.ebib`；`.bib` 只做导入/导出。详细设计与
-现有 Lisp 库调研见
-[eikonal.ebib/docs/native-library-plan.md](../../eikonal.ebib/docs/native-library-plan.md)，
-任务切片/拥有文件/验收见 [tasks/NL1-native-library.md](tasks/NL1-native-library.md)。
-未开工；先做 NL1.0（格式/API/fixtures）。
-
-**TF1（字体接进主题，design）**：2026-12-08 审计发现主题层只能驱动 face，
-不能驱动字体族/metrics/code-family；`apply-appearance` 还会把
-`define-font-profile` 设的正文重置回 Noto Sans Mono，运行中启停主题也不更新
-已有窗格。目标是把字体变成主题可设置、运行中即时生效的单一真源。证据、切片、
-拥有文件见 [tasks/TF1-theme-fonts.md](tasks/TF1-theme-fonts.md)。未开工；
-先做 TF1.0（探针固化 + 显式 face 方案决策）。11:21 的二次审查补了 6 项
-（Chat Document 窗口、只设代码族、粗斜体、环境变量 metrics、`run.sh` 文档、
-小项），已挂到 TF1.0–TF1.5，见 [TF1 §9](tasks/TF1-theme-fonts.md)。
-
-**SM2（M-x 选择器延迟，design）**：2026-12-08 测得每按一个键
-`smex-overlay-show` 约 35.9 ms（整块 redisplay 约 20 ms，且每键重画两遍）；
-候选匹配/按键查询/docstring 都 < 1 ms，成本在软件光栅化（整卡圆角 AA 填充、
-字形混合、清屏）。计划分「一次重画 → 便宜背景 → 输入合帧 → 只重画选中两行」
-四步，把单键 p95 压到 10 ms 以内，不改外观与键鼠行为。切片、拥有文件与验收见
-[tasks/SM2-mx-latency.md](tasks/SM2-mx-latency.md)。未开工；先做 SM2.0
-（测量探针）与 SM2.1（一次重画）。
+均已完成并随 batch4 归档；当前活跃任务只剩 **CG1**（CLIM 根基回归，
+in-progress：CG1.0 已完成——accept 误诊解除、internals 18 → 3、公共面补齐，见
+[clim-foundation.md](clim-foundation.md)；CG1.1–1.7 待开）与 **EX5**
+（`eikonal.export` 收进 core，design，另一窗口）。
 
 **GP2（BASE 包导出壳清理，completed）**：`EIKONAL.EDITOR.BASE` 曾在 GP1.1 拆包后
 仍导出 123 个三态全无的名字，`eikonal.editor.api` 一度把 `EVAL-FORM` /
@@ -148,7 +114,7 @@ surface 直写 0，运行时 16/16）；公式里 C-k 清当前格（保留槽�
 `.eikon` surface 33/0）。任务文件已随 batch4 归档（包内
 `2026-12-CM2-caret-model-continuation.md`）。
 
-**CG1（CLIM 根基回归，design）**：不追上游、CLIM 是 GUI 根基；主轴是“每个关注点
+**CG1（CLIM 根基回归，in-progress）**：不追上游、CLIM 是 GUI 根基；主轴是“每个关注点
 一个可写真相、缓存只做只读派生”（显示=record、交互=presentation、
 焦点=input context、几何=layout protocol、光标=view-state-caret）；把
 document/chat 的显示改回 CLIM 的 output record + presentation + `redisplay`，
@@ -156,10 +122,11 @@ document/chat 的显示改回 CLIM 的 output record + presentation + `redisplay
 layout protocol/gadget，并把 `esclados` 收进 `eikonal.clim.esa`。切片
 CG1.0–CG1.7（accept 误诊与公共面 → 迷你缓冲 → 对话框 → document record →
 聊天增量 → input context → 布局/gadget → ESA 收编），每片有拥有文件与验收。
-任务文件见 [tasks/CG1-clim-foundation.md](tasks/CG1-clim-foundation.md)。
+任务文件见 [tasks/CG1-clim-foundation.md](tasks/CG1-clim-foundation.md)；
+CG1.0 的结果见该文 §7 与 [clim-foundation.md](clim-foundation.md)。
 
 其余任务（D/V/TM1/DO1/RH1/RH2/CM1/KN1/PF1/PF2/GM1/DP1/TX1/DT1/ER2/TR1/RF1/
-CK1/PK1/PS1/IN1/GP1/GP2/CM2 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
+CK1/PK1/PS1/IN1/GP1/GP2/CM2/IS1/NL1/TF1/SM2 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
 接受关闭。逐条状态、证据与归档入口只维护在
 [tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md)，
 这里不再抄写。路线图（A–I）已全部收口，见 [roadmap.md](roadmap.md)。

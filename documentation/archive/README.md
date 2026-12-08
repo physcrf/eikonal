@@ -187,9 +187,8 @@ A/K/L/N/O/Q/R/S/T/U 十份已完成任务文件打包在
 ## 2026-12-08 归档批次（batch4）
 
 CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/
-TX1/V 二十二份已完成任务文件，加上随后完成的 GP2
-（`2026-12-GP2-package-export-cleanup.md`）与 CM2
-（`2026-12-CM2-caret-model-continuation.md`），共二十四份打包在
+TX1/V 二十二份已完成任务文件，加上随后完成的 GP2、CM2、IS1、NL1、TF1、SM2
+（`2026-12-GP2-package-export-cleanup.md` 等六份），共二十八份打包在
 [2026-12-archive-batch4.tar.gz](2026-12-archive-batch4.tar.gz)；包内文件名加
 `2026-12-` 前缀。`tasks/` 只剩 IS1（in-progress）与 README。同日把两份审查报告
 打包为 [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)，见
@@ -209,7 +208,9 @@ TX1/V 二十二份已完成任务文件，加上随后完成的 GP2
 | [2026-12-GP1-gui-packages.md](2026-12-archive-batch4.tar.gz) | GUI 包切分：platform / chat / surface 三包 | GP1.0/1.1 完成（base 213→99）；GP1.2/1.3 决定不做（2026-12-08） | [../gui-packages.md](../gui-packages.md)、[../package-index.md](../package-index.md) |
 | [2026-12-GP2-package-export-cleanup.md](2026-12-archive-batch4.tar.gz) | BASE 包导出壳清理：三态绑定审计后删 103 个空壳、保留 26 个设计符 | GP2.0–2.3 完成（2026-12-08）；BASE missing 123→0，`check-package-bindings` 严格模式 0 | [../gui-packages.md](../gui-packages.md) §5、[../tasks/README.md](../tasks/README.md)、[../../dev/probes/check-package-bindings.lisp](../../dev/probes/check-package-bindings.lisp) |
 | [2026-12-IN1-derived-caches.md](2026-12-archive-batch4.tar.gz) | 派生缓存与坐标收敛：把「记得失效」变成结构 | IN1.0–1.2 + IN1.3 第一片；剩余调用点记为债务（2026-12-08） | [../architecture.md](../architecture.md)、[../document-model.md](../document-model.md) |
+| [2026-12-IS1-image-selfdev-loop.md](2026-12-archive-batch4.tar.gz) | image 自开发闭环：一个写入口、一个读入口、一个已验证代 | IS1.0–1.6 全部落地（2026-12-08）；真实窗口工具回合 43/0 | [../status.md](../status.md) §1、[../debugging.md](../debugging.md) |
 | [2026-12-KN1-gesture-names.md](2026-12-archive-batch4.tar.gz) | 按键表收敛：一个规范事件 / 一张名字表 / 一个描述函数 | K0–K4 落地（2026-12-07） | [../interaction-state.md](../interaction-state.md)、[../../../eikonal.clim/silex/windowing/standard-keys.lisp](../../../eikonal.clim/silex/windowing/standard-keys.lisp) |
+| [2026-12-NL1-native-library.md](2026-12-archive-batch4.tar.gz) | 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2） | NL1.0–1.7 落地（2026-12-08）；2.0.0/API 14；latex `.ebib`→`.bbl`、eikon 页头通过 | [../../../eikonal.ebib/docs/native-library-plan.md](../../../eikonal.ebib/docs/native-library-plan.md)、[../status.md](../status.md) |
 | [2026-12-PF1-page-preamble.md](2026-12-archive-batch4.tar.gz) | `.eikon` 页格式：导言 + definitions + pagedata，命名空间 = 操作符白名单 | PF1.0–PF1.6 落地（2026-12-07） | [../eikon-mode.md](../eikon-mode.md)、[../../../eikonal.eikon/README.md](../../../eikonal.eikon/README.md) |
 | [2026-12-PF2-page-run-styles.md](2026-12-archive-batch4.tar.gz) | `.eikon` 页面 run 级样式与注解序列化 | G1–G3 落地（2026-12-08） | [../eikon-mode.md](../eikon-mode.md)、[../document-model.md](../document-model.md) |
 | [2026-12-PK1-packaging-release.md](2026-12-archive-batch4.tar.gz) | 打包与发布演练：让 1.0.0 真的能装 | PK1.0 归档脚本、PK1.1 演练、PK1.2 tag/pin（2026-12-08） | [../releases/1.0.0.md](../releases/1.0.0.md)、[../../dev/build-package-archive.sh](../../dev/build-package-archive.sh) |
@@ -217,7 +218,9 @@ TX1/V 二十二份已完成任务文件，加上随后完成的 GP2
 | [2026-12-RF1-regression-fixes.md](2026-12-archive-batch4.tar.gz) | 2026-12-07 复核修复：回归、证据与元数据 | RF1.0–RF1.7 落地；RF1.7 输入交 RH2.1/RH2.4（2026-12-08） | [../status.md](../status.md)、[../../../eikonal.harness/docs/rf1-7-boundaries.md](../../../eikonal.harness/docs/rf1-7-boundaries.md) |
 | [2026-12-RH1-harness-replan.md](2026-12-archive-batch4.tar.gz) | harness 重规划：从移植到产品内核 | RH1.0–RH1.4 完成（2026-12-07） | [../../../eikonal.harness/docs/native-architecture.md](../../../eikonal.harness/docs/native-architecture.md) |
 | [2026-12-RH2-lisp-native.md](2026-12-archive-batch4.tar.gz) | harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源 | RH2.0–RH2.6 完成；v0 codec 与超 800 行文件记为可数债务（2026-12-08） | [../../../eikonal.harness/docs/debt.sexp](../../../eikonal.harness/docs/debt.sexp) |
+| [2026-12-SM2-mx-latency.md](2026-12-archive-batch4.tar.gz) | M-x 选择器延迟：一次重画、便宜背景、输入合帧 | P0–P3 落地（2026-12-08）；show p95 4 ms、16 字符连打 21 ms 一次重画；`check-smex-latency` 12/0 | [../interaction-state.md](../interaction-state.md)、[../../dev/probes/check-smex-latency.lisp](../../dev/probes/check-smex-latency.lisp) |
 | [2026-12-TM1-theme-settings.md](2026-12-archive-batch4.tar.gz) | 界面设置收进 theme：分层设计（v2） | TM1.1–TM1.5 落地（2026-12-07） | [../theme.md](../theme.md) |
+| [2026-12-TF1-theme-fonts.md](2026-12-archive-batch4.tar.gz) | 字体接进主题：设置、派生样式与运行时应用 | TF1.0–1.3 落地 + 1.4 文档（2026-12-08）；`check-theme-fonts` 26/0；A/B 选 B | [../theme.md](../theme.md)、[../theme-settings-plan.md](../theme-settings-plan.md) |
 | [2026-12-TR1-workbench-traces.md](2026-12-archive-batch4.tar.gz) | 工作台端到端轨迹：三条最危险写路径 | 轨迹一 12/0、轨迹二 5/0、轨迹三 11/0（2026-12-08） | [../../dev/traces/](../../dev/traces/) |
 | [2026-12-TX1-transaction-context.md](2026-12-archive-batch4.tar.gz) | 事务上下文：一个值 + 线程归属 | TX1.1–TX1.5 落地（2026-12-08） | [../document-model.md](../document-model.md) §2.7 |
 | [2026-12-V-review-followup.md](2026-12-archive-batch4.tar.gz) | 三方评审落地：证据、错误与发布；不建门禁 | V0–V5 落地（2026-12-07） | [../status.md](../status.md)、[../no-gates.md](../no-gates.md) |
