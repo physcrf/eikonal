@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、chat 收口、surface 44 文件（in-package 213→103））。来源：日终评审的架构结论——
+> …、chat 收口、surface 46 文件、platform 收尾（in-package 213→99））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -751,7 +751,16 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 - `in-package #:eikonal.editor.base` **106 → 103**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
+### GP1.1 第五十七、五十八批（2026-12-08，module 收尾）
+
+- 第五十七批：`image`、`debug-report` 迁入 **platform**（37 个定义）。
+- 第五十八批：`source-pager`、`focus-target` 迁入 **surface**（36 个定义，
+  22 个新 base 导出）。
+- `in-package #:eikonal.editor.base` **103 → 99**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
 ### 未做
 
-- GP1.1 其余批次（surface 其余文件与 platform 收尾）；
+- GP1.1 收尾：更新验收标准与边界文档；少量归属待定文件（overlay-layer、
+  windows、help、dired 等通用 GUI 留在 base）；
 - GP1.2 移目录、GP1.3 收口。
