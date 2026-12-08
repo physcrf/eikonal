@@ -251,6 +251,104 @@ just raw occurrences; the probe excludes the two allowed files by name."
   (is1-check "IS1.0 image-status has :last-change"
          (consp (getf status :last-change))))
 
+;;; ---------------------------------------------------------------------------
+;;; 9. IS1.2: literal LOAD inside lisp-eval is accounted; quoted/dynamic differ
+;;; ---------------------------------------------------------------------------
+(let ((load (eikonal.editor.platform:scan-eval-effect '(load "a.lisp")))
+      (quoted (eikonal.editor.platform:scan-eval-effect '(quote (load "a.lisp"))))
+      (system (eikonal.editor.platform:scan-eval-effect '(asdf:load-system :eikonal.test)))
+      (dynamic (eikonal.editor.platform:scan-eval-effect '(load path))))
+  (is1-check "IS1.2 scan finds a literal LOAD"
+         (equal (getf load :loads) '((:operator "LOAD" :file "a.lisp")))
+         (format nil "~s" load))
+  (is1-check "IS1.2 scan ignores a quoted LOAD"
+         (and (null (getf quoted :loads))
+              (null (getf quoted :dynamic-load-p))))
+  (is1-check "IS1.2 scan finds a literal LOAD-SYSTEM"
+         (equal (getf system :systems) '("EIKONAL.TEST"))
+         (format nil "~s" system))
+  (is1-check "IS1.2 scan marks a dynamic target"
+         (getf dynamic :dynamic-load-p))
+  (let ((definition (eikonal.editor.platform:scan-eval-effect
+                     '(defun is1-scan-f () (load "not-run.lisp")))))
+    (is1-check "IS1.2 scan does not count a LOAD inside a definition body"
+           (and (null (getf definition :loads))
+                (equal (getf definition :definitions) '("IS1-SCAN-F")))
+           (format nil "~s" definition)))
+  (let ((initform (eikonal.editor.platform:scan-eval-effect
+                   '(defparameter *is1-scan-x* (load "p.lisp")))))
+    (is1-check "IS1.2 scan counts a DEFPARAMETER initform LOAD"
+           (equal (getf initform :loads) '((:operator "LOAD" :file "p.lisp")))
+           (format nil "~s" initform))))
+
+(let* ((target (merge-pathnames "probe-eval-load.lisp" *work*))
+       (before (eikonal.editor.platform:platform-image-code-generation)))
+  (is1-write-text target (format nil "(defun is1-probe-eval-load () :loaded)~%"))
+  (let* ((result (eikonal.editor.platform:eval-form
+                  (list 'load (namestring target))
+                  :thread :worker :caller :agent))
+         (change (eikonal.editor.platform::eval-result-change result))
+         (after (eikonal.editor.platform:platform-image-code-generation)))
+    (is1-check "IS1.2 lisp-eval (load ...) succeeds"
+           (eq (eikonal.editor.platform::eval-result-status result) :ok)
+           (format nil "~s" (eikonal.editor.platform:eval-result-plist result)))
+    (is1-check "IS1.2 lisp-eval (load ...) moves code-generation"
+           (= after (1+ before)) (format nil "~d -> ~d" before after))
+    (is1-check "IS1.2 lisp-eval (load ...) change records a :load effect"
+           (find-if (lambda (effect)
+                      (and (eq (first effect) :load)
+                           (equal (third effect) (namestring target))))
+                    (getf change :effects))
+           (format nil "~s" change))
+    (is1-check "IS1.2 image-status lists the eval-loaded file"
+           (find-if (lambda (row)
+                      (and (eq (getf row :kind) :file)
+                           (equal (getf row :name) (namestring target))))
+                    (getf (eikonal.editor.platform:image-status) :loaded)))
+    (is1-check "IS1.2 the eval-loaded definition is live"
+           (fboundp 'is1-probe-eval-load))))
+
+(let* ((before (eikonal.editor.platform:platform-image-code-generation))
+       (result (eikonal.editor.platform:eval-form
+                '(quote (load "/nonexistent-is1.lisp"))
+                :thread :worker :caller :agent))
+       (after (eikonal.editor.platform:platform-image-code-generation)))
+  (is1-check "IS1.2 quoted LOAD does not move code-generation" (= after before))
+  (is1-check "IS1.2 quoted LOAD records no load effect"
+         (null (find-if (lambda (effect) (eq (first effect) :load))
+                        (getf (eikonal.editor.platform::eval-result-change result)
+                              :effects)))))
+
+(eikonal.editor.platform:eval-form
+ '(load (car (list "/nonexistent-is1-dynamic.lisp")))
+ :thread :worker :caller :agent)
+(let ((suspect (getf (eikonal.editor.platform:platform-image-state) :suspect)))
+  (is1-check "IS1.2 dynamic LOAD target sets suspect"
+         (and suspect (search "动态" (getf suspect :reason)))
+         (format nil "~s" suspect)))
+
+;;; ---------------------------------------------------------------------------
+;;; 10. IS1.3: a failing run-test must not verify the generation
+;;; ---------------------------------------------------------------------------
+(let* ((name 'eikonal.test:run-all)
+       (original (and (fboundp name) (symbol-function name))))
+  (is1-check "IS1.3 run-all is fbound (probe can force a failure)"
+         (not (null original)))
+  (when original
+    (unwind-protect
+         (progn
+           (setf (symbol-function name)
+                 (lambda () (error "IS1 forced run-test failure")))
+           (let ((row (eikonal.editor.platform:platform-run-test-image)))
+             (is1-check "IS1.3 failed run-test reports :failed"
+                    (eq (getf row :status) :failed)
+                    (format nil "~s" (getf row :status)))
+             (is1-check "IS1.3 failed run-test does not verify the generation"
+                    (null (eikonal.editor.platform:platform-image-verified-generation)))
+             (is1-check "IS1.3 failed run-test leaves the image unverified"
+                    (eikonal.editor.platform:platform-image-unverified-p))))
+      (setf (symbol-function name) original))))
+
 (ignore-errors (uiop:delete-directory-tree *work* :validate t))
 
 (format t "~%~d checks, ~d failures~%" *is1-checks* *is1-failures*)

@@ -142,7 +142,11 @@ compile-load / eval / run-test / revert 都落一条 change（结果带 `:change
 `validate-source-unit` / `eval-source-unit`）只读一次、按 form 记 `in-package`；
 `doc:` 局部昵称文件可 load（真实事故文件 15 forms、generation 1），
 `check-image-transaction` 43/0、`check-image-semantics` 14/0、`make test` 382/0。
-IS1.2 eval 入账 / IS1.4 revert inverse / IS1.5 根谓词接线 / IS1.6 真窗口回合未做。
+同日 IS1.2/IS1.3：`scan-eval-effect` 把 `lisp-eval` 里的字面 `(load ...)` /
+`(compile-file ...)` / `(load-system ...)` 记成真实 load（非字面 target 置
+suspect，quote/定义体不误记），`run-test` 成功才 verified、失败不验证；
+`check-image-transaction` 61/0、`make test` 382/0。IS1.4 revert inverse /
+IS1.5 根谓词接线 / IS1.6 真窗口回合未做。
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
 S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），

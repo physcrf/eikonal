@@ -557,6 +557,9 @@
    #:+frame-eval-timeout-cap+
    #:+eval-mutation-operators+
    #:%eval-mutation-name
+   #:+eval-load-operators+
+   #:+eval-system-operators+
+   #:scan-eval-effect
    #:%eval-note-image-mutation
    #:eval-form
    #:eval-string

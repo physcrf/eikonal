@@ -378,3 +378,40 @@ grep 无遗漏；现有 image 探针全绿。
 - **IS1.4** revert inverse（source checkpoint 的 path/form-index/package/before/after）。
 - **IS1.5** `image-source-root-p` 接进 load/compile/source/revert；工具描述与 persona。
 - **IS1.6** 真实窗口回合与 `dev/probes/check-image-self-dev.lisp`。
+
+### 2026-12-08 · IS1.2 eval 入账 + IS1.3 已验证代（已落地）
+
+**改了哪些文件**
+
+| 文件 | 改动 |
+| :--- | :--- |
+| `eval.lisp` | 新增 `scan-eval-effect`、`+eval-load-operators+`、`+eval-system-operators+`；`%eval-note-image-mutation` 把扫描结果作为 `:effect` 交给事务层 |
+| `image-transaction.lisp` | `%image-note-eval-effect`：字面文件/系统 load 记 `platform-note-image-load`；非字面 target 置 sticky suspect；`image-note-eval` 增加 `:effect` |
+| `platform-packages.lisp` | 导出扫描 API |
+| `dev/probes/check-image-transaction.lisp` | +7 项：字面 / 引号 / 系统 / 动态扫描，`lisp-eval (load ...)` 的代数与 `:loaded`，定义体不误记，DEFPARAMETER initform 记账，失败 run-test 不验证 |
+
+**跑过的命令与数字**
+
+- `(ql:quickload "eikonal.editor")`：BUILD-OK，0 warnings。
+- `check-image-transaction`：**61 / 0**，`@@@ IMAGE-TRANSACTION-OK`。
+- `make test`：**382 / 0**。
+- `check-image-drift`：45 / 0。
+
+**语义**
+
+- `lisp-eval` 里的字面 `(load "x")` / `(compile-file "x")` /
+  `(asdf:load-system :x)`：记一次真实 load（文件 hash / system 组件），
+  `code-generation` +1，`image-status` 的 `:loaded` 能看到文件。
+- 非字面 target（`(load path-var)` / `(load (format ...))`）：置 sticky
+  `suspect`（“动态 LOAD/LOAD-SYSTEM target”），不假装能静态记账。
+- `(quote (load ...))`、`#'(lambda ...)` 子树不扫；定义体不扫（eval 时不执行），
+  但 `DEFPARAMETER` / `DEFVAR` / `DEFCONSTANT` 的 initform 会扫（它真的执行）。
+- `run-test {mode:"image"}` 成功：`verified-generation` = 当前代；失败：置
+  `suspect` 且**不**验证；之后任何 change 自然清空。
+
+**剩余**
+
+- **IS1.4** revert inverse（source checkpoint 记录 path/form-index/package/
+  before/after/generation，`revert-last-turn :reload t` 重放旧 form）。
+- **IS1.5** `image-source-root-p` 接进 load/compile/source/revert；工具描述与 persona。
+- **IS1.6** 真实窗口回合与 `dev/probes/check-image-self-dev.lisp`。

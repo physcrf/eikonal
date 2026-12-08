@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **IS1.2 eval 入账 + IS1.3 已验证代（2026-12-08）**：`scan-eval-effect` 静态扫
+  `lisp-eval` 里的字面 `(load "x")` / `(compile-file "x")` /
+  `(asdf:load-system :x)`（含 DEFPARAMETER/DEFVAR/DEFCONSTANT 的 initform，跳过
+  quote/lambda/定义体），命中就记一次真实 load：文件 hash、system 组件、
+  `code-generation` +1、`image-status` 的 `:loaded` 可见；非字面 target 置 sticky
+  `suspect`（“动态 LOAD/LOAD-SYSTEM target”），不假装能静态记账。
+  `run-test {mode:"image"}` 成功 verified=当前代，失败置 suspect 且不验证；
+  任何后续 change 清空 verified。`check-image-transaction` 61/0（+7 项扫描/
+  失败验证检查）、`make test` 382/0、`check-image-drift` 45/0。
+  IS1.4 revert inverse / IS1.5 根谓词接线 / IS1.6 真窗口回合未做。
 - **IS1.1 单 reader（2026-12-08）**：`read-source-unit` / `read-source-text-unit` /
   `validate-source-unit` / `eval-source-unit`——文件只读一次，按每个顶层 form 读时
   的 `in-package` 记录 `(form . package)`，全检后按各自 package 求值；

@@ -316,10 +316,27 @@ The patched plist also gets the current generation when it has none."
 ;;; EVAL 的入账（一个 eval = 一条 change）
 ;;; ---------------------------------------------------------------------------
 
-(defun %image-note-eval-accounting (source name suspect)
+(defun %image-note-eval-effect (effect)
+  "Record the literal LOAD / COMPILE-FILE / LOAD-SYSTEM targets of one eval.
+
+EFFECT is SCAN-EVAL-EFFECT's plist (built by EVAL.LISP, which owns the
+definition-operator list).  A literal target records a real load; a non-literal
+target cannot be accounted statically and becomes sticky SUSPECT.  Quoted
+LOAD forms never reach here because the scanner skips QUOTE subtrees."
+  (when effect
+    (when (getf effect :dynamic-load-p)
+      (platform-note-image-suspect
+       "动态 LOAD/LOAD-SYSTEM target：静态扫描无法记账，按 suspect 处理"))
+    (dolist (load (getf effect :loads))
+      (platform-note-image-load :file (getf load :file)))
+    (dolist (system (getf effect :systems))
+      (platform-note-image-load :system system))))
+
+(defun %image-note-eval-accounting (source name suspect &key effect)
   "Drift/mutation/suspect accounting shared by standalone and nested evals."
   (when suspect
     (platform-note-image-suspect suspect))
+  (%image-note-eval-effect effect)
   (cond
     ((and (eq source :replay) name)
      (platform-note-image-mutation :eval name)
@@ -333,7 +350,7 @@ The patched plist also gets the current generation when it has none."
     (t
      (platform-note-image-drift :evals))))
 
-(defun image-note-eval (status source thread name &key suspect)
+(defun image-note-eval (status source thread name &key suspect effect)
   "Record one live eval; answer its change plist (or NIL for a :CHILD result).
 
 The caller (EVAL.LISP) keeps the type knowledge: it passes the mutation NAME
@@ -345,7 +362,7 @@ a second one."
   (unless (eq thread :child)
     (if *platform-image-change-context*
         (progn
-          (%image-note-eval-accounting source name suspect)
+          (%image-note-eval-accounting source name suspect :effect effect)
           (image-change-plist *platform-image-change-context*))
         (let ((change (%make-image-change
                        :index (%next-image-change-index)
@@ -356,7 +373,7 @@ a second one."
                        :generation *platform-image-code-generation*
                        :at (get-universal-time))))
           (let ((*platform-image-change-context* change))
-            (%image-note-eval-accounting source name suspect)
+            (%image-note-eval-accounting source name suspect :effect effect)
             (setf (image-change-status change)
                   (if (eq status :ok) :ok :failed))
             (%image-change-finish change))))))

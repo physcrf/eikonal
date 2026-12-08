@@ -908,6 +908,81 @@ decides whether MUTATION-GENERATION also moves and under which name.")
                (symbol-name (car name)))
               (t (symbol-name (car form))))))))
 
+;;; IS1.2: what a form's literal LOAD/COMPILE-FILE/LOAD-SYSTEM does to the image.
+;;;
+;;; EVAL owns this scan because it owns +EVAL-MUTATION-OPERATORS+ and the
+;;; condition classes; the transaction layer only applies the answer (records a
+;;; load, or marks SUSPECT for a non-literal target).  QUOTE and FUNCTION
+;;; subtrees are skipped: `(quote (load ...))` is data, not a load.
+
+(defparameter +eval-load-operators+ '("LOAD" "COMPILE-FILE")
+  "Operators whose literal string/pathname argument is a file load for EVAL.")
+
+(defparameter +eval-system-operators+ '("LOAD-SYSTEM" "LOAD-ASD")
+  "Operators whose literal keyword/string/symbol argument is a system load.")
+
+(defun scan-eval-effect (form)
+  "Statically scan FORM; answer (:loads :systems :definitions :dynamic-load-p).
+
+:LOADS is ((:operator \"LOAD\" :file \"...\") ...); :SYSTEMS is a list of
+names; :DEFINITIONS names nested definitions (information only, the mutation is
+counted once by %EVAL-MUTATION-NAME); :DYNAMIC-LOAD-P says some load target was
+not a literal, so the image cannot be accounted statically."
+  (let ((loads '())
+        (systems '())
+        (definitions '())
+        (dynamic nil))
+    (labels ((walk (form)
+               (when (consp form)
+                 (let ((operator (and (symbolp (car form))
+                                      (string-upcase (symbol-name (car form))))))
+                   (cond
+                     ;; Data, not code: (quote (load ...)) / #'(lambda ...).
+                     ((member operator '("QUOTE" "FUNCTION" "LAMBDA")
+                              :test #'string=)
+                      nil)
+                     (t
+                      (cond
+                        ((member operator +eval-load-operators+ :test #'string=)
+                         (let ((target (second form)))
+                           (if (or (stringp target) (pathnamep target))
+                               (push (list :operator operator
+                                           :file (namestring target))
+                                     loads)
+                               (setf dynamic t))))
+                        ((member operator +eval-system-operators+ :test #'string=)
+                         (let ((target (second form)))
+                           (if (or (keywordp target) (stringp target)
+                                   (symbolp target))
+                               (push (if (symbolp target)
+                                         (symbol-name target)
+                                         target)
+                                     systems)
+                               (setf dynamic t))))
+                        ((and operator
+                              (member operator +eval-mutation-operators+
+                                      :test #'string=))
+                         ;; A definition's body is not executed by the eval
+                         ;; itself: record the name, do not scan the body (a
+                         ;; (load ...) there would be a false positive).  The
+                         ;; exception is a variable's initform, which DOES run.
+                         (let ((name (second form)))
+                           (when (symbolp name)
+                             (push (symbol-name name) definitions)))
+                         (when (member operator '("DEFPARAMETER" "DEFVAR"
+                                                  "DEFCONSTANT")
+                                       :test #'string=)
+                           (dolist (sub (cddr form))
+                             (walk sub))))
+                        (t
+                         (dolist (sub (cdr form))
+                           (walk sub))))))))))
+      (walk form))
+    (list :loads (nreverse loads)
+          :systems (nreverse systems)
+          :definitions (nreverse definitions)
+          :dynamic-load-p dynamic)))
+
 (defun %eval-suspect-reason (condition)
   "One-line SUSPECT reason for a failed eval, or NIL.
 
@@ -937,7 +1012,8 @@ Child evals keep their own image identity; the parent image did not change."
                       (%eval-mutation-name form)))
            (change (eikonal.editor.platform:image-note-eval
                     (eval-result-status result) source thread name
-                    :suspect suspect)))
+                    :suspect suspect
+                    :effect (scan-eval-effect form))))
       (setf (eval-result-change result) change)
       ;; The result should show the image as it is *after* this eval: a
       ;; definition result that still said mut=0 would repeat the old lie.
