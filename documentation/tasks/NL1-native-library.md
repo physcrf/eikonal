@@ -415,6 +415,55 @@ NL1.5 与 NL1.7 的恢复/性能加固后补。
 
 ## 8. 结果
 
+### 2026-12-08 · NL1.3 `.bib` 导入 / 导出 / 迁移（已落地）
+
+**改了哪些文件**（`eikonal.ebib/`）
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `eikonal.ebib.bib.asd` | 从空壳变成真系统：`bib/packages` → `bib/read` → `bib/import` → `bib/export` → `bib/migrate`；独立 test-op；核心生产系统仍不依赖它 |
+| `bib/packages.lisp`（新） | `EBIB.BIB` 包与导出 |
+| `bib/read.lisp`（新） | 解析视图：暂时复用核心已测的 `EBIB:PARSE-BIB-TEXT`（NL1.6 把 reader 搬进来后 API 不变），投影成 `bibtex-entry`/`bibtex-document`（entries 按源顺序、diagnostics、comments 计数、preamble） |
+| `bib/import.lisp`（新） | `import-bibtex`/`import-bibtex-files`：`:suffix`/`:skip`/`:replace`、dry-run、provenance 幂等跳过；`@string` 展开、crossref→关系（缺目标保留字段 + 诊断）、annote→notes、keywords→tags、file→attachments、未知字段/类型保留 |
+| `bib/export.lisp`（新） | `export-bibtex`：反向映射（tags→keywords、notes→annote、attachments→file、crossref 关系→字段），字段顺序保序，`{`/`}` 转义，preamble 写出 |
+| `bib/migrate.lisp`（新） | `migrate-bib-files`：目录 `*.bib` → 一个 `.ebib`；默认 dry-run；真迁移读现有目标、按 provenance 跳过已导入条目、最后一次原子保存；源文件只读 |
+| `library.lisp` | 新增 `make-library`（无路径的内存库，导入用） |
+| `tests/check-migrate.lisp`（新） | 42 项：@string 拼接、注释计数、preamble；crossref/缺目标；元数据映射；三种 merge policy；导出→再解析→再导入；migrate dry-run/真迁移/第二次幂等/源文件不变 |
+| `eikonal.ebib.asd`、`tests/{run-tests,check-ebib}.lisp` | 测试系统依赖可选的 bib 测试系统并调用它；生产核心依赖不变 |
+
+**跑过的命令与数字**
+
+- `sbcl --non-interactive --load tests/run-tests.lisp`：native **44 / 0**、
+  query **42 / 0**、bib **42 / 0**、v1 **65 / 0**。
+- `make test`（ASDF test-op `eikonal.ebib`）：**PASS，全部通过**。
+- `asdf:test-system "eikonal.ebib.bib"`：**42 / 0，BIB-TEST-OP-OK**。
+- 覆盖到的具体行为：`strings.bib` 的 `cacm = "Communications of the " # acm`
+  展开正确；`crossref.bib` 的 5 条全部导入、`child2020` 的 crossref 关系指向
+  `parent2020` 的 id、`orphan` 缺目标时保留 `crossref` 字段并有
+  `:missing-crossref-target` 诊断；`keywords/annote/file/custom-field` 映射；
+  `simple.bib` 的三种重复 key 策略（3/6、3/skip3、3/update3）；导出后重新解析
+  三条 entry、year 一致；迁移 dry-run 不写目标、真迁移 4 条、第二次 0 added /
+  4 skipped、源 `.bib` 字节不变。
+
+**语义与取舍**
+
+- **解析器暂时复用核心 v1 reader**（bib 系统依赖 core 是允许方向）。NL1.6 把
+  `bib-reader.lisp`/`bib-writer.lisp` 搬进 `bib/` 后，`bib/read.lisp` 的
+  `parse-bibtex` 签名/返回不变；这样 NL1.3 先测语义，不在同一片里搬文件。
+- **Tolerant**：坏条目由 v1 reader 变成 diagnostics；导入仍继续其余条目
+  （`malformed.bib` 的 good 条目可导入）。
+- **provenance 幂等**：迁移第二次运行按 `(:source 文件名 :source-key 原 key)`
+  跳过；目标库里手工新增的同 key 条目按 merge policy 处理。
+- **导出不写 @string 宏**：值全部展开写回；preamble 原样写出。旧 `.tex` 的
+  `\cite{old}` 不自动改，改 key 时旧 key 进 aliases（导出只写当前 key）。
+
+**剩余**
+
+- **NL1.6**：把 v1 reader/writer 搬进 `bib/`，核心不再引用；上游
+  latex/eikon 的 `.ebib` 优先解析与兼容别名切换。
+- NL1.4/NL1.5：UI 列表/条目编辑/元数据/批量/虚拟库（仍跑在 v1 模型上）。
+- NL1.7：加固/文档/打包；迁移真实数据前先 dry-run（本片已提供）。
+
 ### 2026-12-08 · NL1.2 数据库、索引、查询、store（已落地）
 
 **改了哪些文件**（`eikonal.ebib/`）
