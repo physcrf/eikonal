@@ -494,7 +494,13 @@ runs immediately with the action derived from EXIT-BOXES (default `:exit`).
       (setf args (append args (list :view view))))
     (apply #'eikonal.clim:accept type args)))
 
-(defun ask-field-value (pane field)
+(defun ask-field-prompt (field style)
+  "Prompt shown for FIELD; :COMPACT uses the field name instead of the long text."
+  (if (eq style :compact)
+      (format nil "~(~a~): " (getf field :name))
+      (getf field :prompt)))
+
+(defun ask-field-value (pane field &optional style)
   "Accept one ASK-FIELDS field on PANE; handles :BOOLEAN and :PATHNAME.
 
 BOOLEAN uses a member-alist so the field renders as Yes/No and returns T/NIL;
@@ -502,7 +508,7 @@ PATHNAME accepts a string and parses it with UIOP.  Other types go straight to
 ACCEPT with the field's presentation type and default.
 "
   (let ((type (getf field :type 'string))
-        (prompt (getf field :prompt))
+        (prompt (ask-field-prompt field style))
         (default (getf field :default))
         (view (getf field :view)))
     (cond
@@ -518,7 +524,7 @@ ACCEPT with the field's presentation type and default.
       (t
        (%accept-field pane type prompt default view)))))
 
-(defun %ask-fields-once (fields &key auto-submit timeout)
+(defun %ask-fields-once (fields &key auto-submit timeout style)
   "Run one inline ACCEPTING-VALUES form for FIELDS; see ASK-FIELDS."
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (or (editor-window frame)
@@ -554,7 +560,7 @@ ACCEPT with the field's presentation type and default.
            timeout))))
     (values results cancelled invalid)))
 
-(defun ask-fields (fields &key auto-submit timeout enforce-validation (max-attempts 3))
+(defun ask-fields (fields &key auto-submit timeout enforce-validation (max-attempts 3) style)
   "Read several fields in one inline ACCEPTING-VALUES form.
 
 FIELDS is a list of plists: (:name symbol :prompt string :type presentation-type
@@ -571,7 +577,8 @@ the invalid fields).  Returns (values alist cancelled invalid-names).
         do (multiple-value-bind (results cancelled invalid)
                (%ask-fields-once current-fields
                                  :auto-submit auto-submit
-                                 :timeout timeout)
+                                 :timeout timeout
+                                 :style style)
              (if (and enforce-validation invalid (not cancelled)
                       (< attempt max-attempts))
                  (progn
@@ -742,7 +749,7 @@ returned with TIMED-OUT true.
 
 (defstruct (ask-pane-state (:constructor %make-ask-pane-state))
   frame pane fields done result cancelled invalid callback enforce-validation
-  previous-focus)
+  previous-focus style)
 
 (defun ask-pane-result (state)
   "Submitted alist, or NIL before the form is done."
@@ -810,7 +817,7 @@ returned with TIMED-OUT true.
        (dolist (field (ask-pane-state-fields state))
          (%accept-field s
                         (getf field :type 'string)
-                        (getf field :prompt)
+                        (ask-field-prompt field (ask-pane-state-style state))
                         (getf field :default)
                         (getf field :view)))
        (eikonal.clim:accept-values-command-button
@@ -822,7 +829,7 @@ returned with TIMED-OUT true.
          "Cancel"
          (ask-pane-finish state :cancel t))))))
 
-(defun ask-pane (fields &key callback timeout enforce-validation)
+(defun ask-pane (fields &key callback timeout enforce-validation style)
   "Open FIELDS in a non-blocking accept-values-pane; return its state.
 
 The pane is adopted into the rack above the minibuffer (same host as the M-x
@@ -838,7 +845,8 @@ to drive it programmatically.
     (let* ((state (%make-ask-pane-state :frame frame
                                         :fields fields
                                         :callback callback
-                                        :enforce-validation enforce-validation))
+                                        :enforce-validation enforce-validation
+                                        :style style))
            (pane (eikonal.clim:make-pane 'ask-pane
                                          :state state
                                          :display-function 'ask-pane-display

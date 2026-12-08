@@ -666,6 +666,7 @@
    #:notify
    ;; CG1.2: inline accepting-values forms (one field / several fields).
    #:ask
+   #:ask-field-prompt
    #:ask-fields
    #:choose-one
    #:choose-many

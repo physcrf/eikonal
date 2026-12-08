@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **`:style :compact`（CG1.2，2026-12-09）**：`ASK-FIELDS` / `ASK-PANE` 的
+  `:style :compact` 用字段名作提示（`name: `），默认仍用 `:prompt`；公共
+  `ASK-FIELD-PROMPT` 暴露规则。`check-ask` 13/0；`make test` 383/0、
+  `make smoke` 22/0、BUILD-OK。
+
 - **ASK-PANE 键盘焦点（CG1.2，2026-12-09）**：打开时把 port 键盘焦点切到表单，
   关闭（提交/取消/超时）后回退到打开前的 sheet。`check-ask-pane` 扩到 11/0；
   `make test` 383/0、`make smoke` 22/0、BUILD-OK。

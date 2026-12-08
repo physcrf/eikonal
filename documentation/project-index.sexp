@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-09T00:59:56"
- :commit "b7d06137"
+ :generated "2026-12-09T01:01:30"
+ :commit "d98a25c1"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -184,7 +184,7 @@
 (:PATH "code/gui/clim-esa/base/macros.lisp" :SYSTEM "eikonal.editor.base" :LINES 118 :PURPOSE "base 包共用的命令相关宏（define-buffer-command、define-command-specialization(s)、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/mode.lisp" :SYSTEM "eikonal.editor.base" :LINES 90 :PURPOSE "CLIM 侧的模式支持：显示一个缓冲区时该用哪个视图。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/motion-table.lisp" :SYSTEM "eikonal.editor.base" :LINES 272 :PURPOSE "The motion-table: scrolling, moving by item/word/sentence/expression, setting" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/packages.lisp" :SYSTEM "eikonal.editor.base" :LINES 875 :PURPOSE "The eikonal.editor.base package: the CLIM-side core exports (view and layout" :PACKAGES ("EIKONAL.EDITOR.BASE") :IMPORTS ("EIKONAL.BASE" "EIKONAL.CLIM.ESA.COMMAND-TABLE-MANIPULATION" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.CLIM.ESA.PANE" "EIKONAL.CLIM.ESA.TOP-LEVEL" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.MODE" "EIKONAL.TYPESETTING.CLIM"))
+(:PATH "code/gui/clim-esa/base/packages.lisp" :SYSTEM "eikonal.editor.base" :LINES 876 :PURPOSE "The eikonal.editor.base package: the CLIM-side core exports (view and layout" :PACKAGES ("EIKONAL.EDITOR.BASE") :IMPORTS ("EIKONAL.BASE" "EIKONAL.CLIM.ESA.COMMAND-TABLE-MANIPULATION" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.CLIM.ESA.PANE" "EIKONAL.CLIM.ESA.TOP-LEVEL" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.MODE" "EIKONAL.TYPESETTING.CLIM"))
 (:PATH "code/gui/clim-esa/base/presentation.lisp" :SYSTEM "eikonal.editor.base" :LINES 298 :PURPOSE "CLIM glue for the node -> presentation spine." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/renderer.lisp" :SYSTEM "eikonal.editor.base" :LINES 181 :PURPOSE "节点渲染注册表：一个 document 节点怎么变成像素。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/typeset-hooks.lisp" :SYSTEM "eikonal.editor.base" :LINES 133 :PURPOSE "GUI 侧的 typeset 绘制钩子。" :PACKAGES NIL :IMPORTS NIL)
@@ -316,7 +316,7 @@
 (:PATH "code/gui/clim-esa/gui-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 293 :PURPOSE "启动、命令执行、重画与命令表/高亮。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 125 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 159 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 868 :PURPOSE "主窗格几何与启动 session。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 876 :PURPOSE "主窗格几何与启动 session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 271 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 694 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands-log.lisp" :SYSTEM "eikonal.editor/help" :LINES 224 :PURPOSE "帮助日志/手势/document 窗口选择（GB1：从 HELP-BUFFER-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)

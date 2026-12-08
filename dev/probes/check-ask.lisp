@@ -60,7 +60,7 @@
                          :view eikonal.clim:+gadget-dialog-view+)
                    (list :name :path :prompt "Path: " :type :pathname
                          :default #p"/tmp/x"))
-             :auto-submit t))
+             :auto-submit t :style :compact))
     (error (condition)
       (setf cl-user::*error* condition))))
 
@@ -142,6 +142,14 @@
   (funcall predicate))
 
 (check "ASK 已导出" (fboundp 'eikonal.editor.base:ask))
+(check "COMPACT 提示用字段名"
+       (equal "name: "
+              (eikonal.editor.base:ask-field-prompt
+               '(:name :name :prompt "Long name: ") :compact)))
+(check "默认提示用 :prompt"
+       (equal "Long name: "
+              (eikonal.editor.base:ask-field-prompt
+               '(:name :name :prompt "Long name: ") nil)))
 (check "ASK-FIELDS 已导出" (fboundp 'eikonal.editor.base:ask-fields))
 
 (unwind-protect
