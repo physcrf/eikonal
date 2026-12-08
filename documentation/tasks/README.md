@@ -47,9 +47,10 @@
 
 **当前队列（2026-12-08 更新）**：**IS1**（in-progress：IS1.0–IS1.5 已落地，
 IS1.6 的 headless 探针已落地；真实窗口回合被 frame edit 交接超时挡住）、
-**NL1**（in-progress：原生文献库；NL1.0–NL1.4 已落地（格式/API、codec+模型+
-原子保存、database/索引/查询/store、`.bib` 导入/导出/幂等迁移、UI 切原生），
-NL1.5 起未开工，见 [NL1](NL1-native-library.md) §8）、
+**NL1**（in-progress：原生文献库；NL1.0–NL1.5 已落地（格式/API、codec+模型+
+原子保存、database/索引/查询/store、`.bib` 导入/导出/幂等迁移、UI 切原生、
+元数据/批量/虚拟库/列），NL1.6 起未开工，见
+[NL1](NL1-native-library.md) §8）、
 **TF1**（completed：字体接进主题；TF1.0–1.3 落地 + 1.4 文档，探针
 `check-theme-fonts` 26/0，见 [TF1](TF1-theme-fonts.md) §8）与
 **SM2**（completed：M-x 选择器延迟；P0–P3 落地，单键 show p95 4 ms、
@@ -65,7 +66,7 @@ GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/TX1/V，包内文件名加 `2026
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
 | IS1 image 自开发闭环：一个写入口、一个读入口、一个已验证代 | [IS1-image-selfdev-loop.md](IS1-image-selfdev-loop.md) | in-progress（2026-12-08：IS1.0–1.5 落地；`check-image-self-dev` 44/0；工具级回合仍被 frame 事件循环挡住，见 §8 复核） | P1 |
-| NL1 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2） | [NL1-native-library.md](NL1-native-library.md) | in-progress（2026-12-08：NL1.0–1.4 落地；UI 离屏 29/0） | P1（独立仓库，不与 IS1 抢文件） |
+| NL1 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2） | [NL1-native-library.md](NL1-native-library.md) | in-progress（2026-12-08：NL1.0–1.5 落地；UI 离屏 43/0） | P1（独立仓库，不与 IS1 抢文件） |
 | TF1 字体接进主题：设置、派生样式与运行时应用 | [TF1-theme-fonts.md](TF1-theme-fonts.md) | completed（2026-12-08：TF1.0–1.3 落地；`check-theme-fonts` 26/0；A/B 选 B，见 §8；待归档） | P1（GUI 字体/主题文件，不与 IS1 抢文件） |
 | SM2 M-x 选择器延迟：一次重画、便宜背景、输入合帧 | [SM2-mx-latency.md](SM2-mx-latency.md) | completed（2026-12-08：P0–P3 落地；`check-smex-latency` 12/0；待归档） | P1（只动 `code/smex/` 与自己的探针） |
 

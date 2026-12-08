@@ -415,6 +415,41 @@ NL1.5 与 NL1.7 的恢复/性能加固后补。
 
 ## 8. 结果
 
+### 2026-12-08 · NL1.5 元数据 / 批量 / 虚拟库 / 列（已落地）
+
+**改了哪些文件**（`eikonal.ebib/`）
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `ui/ebib-mode.lisp` | 列渲染（可选列 + 宽度 + 库设置 `:columns`）；标记前缀 `*`；filter/sort/标记统计 |
+| `ui/commands.lisp` | 标记/清除；批量加标签/去标签、状态、评分、notes、附件（对标记条目，未标记时对当前条目）；保存/应用虚拟库；设置列；对应键位 |
+| `tests/check-ebib-ui.lisp` | +14 项：标记两条、批量 tag/status/rating/notes/attachment、虚拟库保存/应用、列切换与持久化、清标记 |
+
+**跑过的命令与数字**
+
+- `make test-ui`：page **40 / 0**、UI **43 / 0**。
+- `make test`：**PASS**（native 44、query 42、bib 42、v1 65）。
+- 覆盖：标记两条后批量 `batch-tag`/`reading`/`4`/`batch note`/附件都落到两条
+  原生 entry；保存 `batch-view = tag:batch-tag`（sort year）后应用，filter/sort
+  正确、列表只剩两条；列切成 key+title 后表头无 Type，且库设置里持久化
+  `("key" "title")`；清标记后 hash 为空。
+
+**语义**
+
+- 批量命令作用域：有标记 → 所有标记条目；没有标记 → 当前条目；作用完自动
+  refresh，并提示“s 保存库”（不自动写盘）。
+- 虚拟库就是库里的 saved search（`save-search`），应用时写回 buffer 的
+  `:ebib-filter`/`:ebib-sort`；条目本身不复制。
+- 列配置写回 library settings 的 `:columns`（字符串列表），下次打开沿用；
+  缓冲区可临时覆盖。
+- 附件只做添加；删除/打开附件、批量集合/关系留给后续加固片。
+
+**剩余**
+
+- **NL1.6**：reader/writer 搬进 `bib/`（核心不再引用）、`ebib:` 兼容别名、
+  上游 latex/eikon 的 `.ebib` 优先解析与切换。
+- **NL1.7**：加固/文档/打包；真实数据迁移先 dry-run。
+
 ### 2026-12-08 · NL1.4 UI 切到原生模型（已落地）
 
 **改了哪些文件**（`eikonal.ebib/`）
