@@ -1,0 +1,95 @@
+;;; check-block-record-display.lisp --- CG1.3: display creates block records.
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-block-record-display.lisp
+;;;
+;;; Opens a Markdown file with a fenced code block, enables the opt-in
+;;; *RECORD-BLOCK-BOXES* switch, forces a redisplay and counts
+;;; TYPESET-BLOCK-RECORD instances in the pane's output history.  The switch is
+;;; turned off again; default painting is untouched.
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.editor.api" :silent t)
+  (ql:quickload "eikonal.markdown" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+
+(defvar *frame* nil)
+(defvar *process* nil)
+(defvar *result* nil)
+(defvar *error* nil)
+
+(defparameter *document-path*
+  (format nil "/tmp/eikonal-block-record-~d.md" (random 1000000)))
+
+(with-open-file (out *document-path* :direction :output :if-exists :supersede)
+  (format out "# Block record probe~%~%```lisp~%(+ 1 2)~%```~%~%tail~%"))
+
+(cl:in-package #:eikonal.editor.base)
+(define-internal-command (com-probe-block-record-display :command-table global-table) ()
+  (setf cl-user::*result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (progn
+        (eikonal.editor.base::open-path cl-user::*document-path*)
+        (let ((pane (eikonal.editor.api:editor-window eikonal.clim:*application-frame*)))
+          (setf eikonal.typesetting.clim:*record-block-boxes* t)
+          (unwind-protect
+               (eikonal.clim:redisplay-frame-pane
+                eikonal.clim:*application-frame* pane :force-p t)
+            (setf eikonal.typesetting.clim:*record-block-boxes* nil))
+          (let ((count 0))
+            (eikonal.clim:map-over-output-records
+             (lambda (record)
+               (when (typep record 'eikonal.typesetting.clim:typeset-block-record)
+                 (incf count)))
+             (eikonal.clim:stream-output-history pane))
+            (setf cl-user::*result* count))))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+(cl:in-package #:cl-user)
+
+(defun wait-until (predicate &key (seconds 15))
+  (loop repeat (round (* seconds 100))
+        until (funcall predicate)
+        do (sleep 0.01))
+  (funcall predicate))
+
+(unwind-protect
+     (progn
+       (setf *process*
+             (eikonal.clim.sys:make-process
+              (lambda ()
+                (setf *frame* (eikonal.editor.api:make-editor-frame))
+                (eikonal.clim:run-frame-top-level *frame*))
+              :name "eikonal block record display probe"))
+       (check "离屏 editor frame 起来"
+              (and (wait-until (lambda () (and *frame* (eikonal.editor.api:editor-window *frame*))))
+                   (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
+       (eikonal.clim:execute-frame-command
+        *frame* '(eikonal.editor.base::com-probe-block-record-display))
+       (wait-until (lambda () (or *result* *error*)))
+       (if *error*
+           (check "块记录 display 探针没有报错" nil (princ-to-string *error*))
+           (check "display 为块盒创建 TYPESET-BLOCK-RECORD"
+                  (and (integerp *result*) (plusp *result*))
+                  (format nil "count=~s" *result*))))
+  (ignore-errors (eikonal.clim:frame-exit *frame*))
+  (sleep 0.3)
+  (ignore-errors (eikonal.clim.sys:destroy-process *process*))
+  (ignore-errors (delete-file *document-path*)))
+
+(format t "~&@@@ block record display：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ BLOCK-RECORD-DISPLAY-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ BLOCK-RECORD-DISPLAY-FAILED~%") (uiop:quit 1)))

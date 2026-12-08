@@ -465,14 +465,30 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
           (setf (document-surface-scene-cache pane) scene)
           scene))))
 
+(defun paint-scene-item (pane painter box)
+  "Draw one scene item; block boxes may be recorded (CG1.3 opt-in).
+
+With `*RECORD-BLOCK-BOXES*` true a block box becomes a
+TYPESET-BLOCK-RECORD in PANE's output history and is replayed through the
+existing painter.  The default nil keeps the old direct painting.
+"
+  (if (and eikonal.typesetting.clim:*record-block-boxes*
+           (typep box 'eikonal.typesetting:block-box))
+      (let ((record (eikonal.typesetting.clim:add-typeset-block-record
+                     pane box :x 0 :y 0
+                     :painter (lambda (stream layout x y)
+                                (declare (ignore stream x y))
+                                (eikonal.typesetting:paint-box painter layout)))))
+        (eikonal.clim:replay-output-record record pane))
+      (eikonal.typesetting:paint-box painter box)))
+
 (defun paint-document-surface-scene (pane scene &key object-sink)
   "按 scene 的顺序重放绘制；presentation 作用域与旧路径同一份。"
-  (declare (ignore pane))
   (let ((eikonal.typesetting.clim:*inline-object-paint-sink* object-sink))
     (eikonal.typesetting.clim:call-with-typeset-presentation-scope
      (lambda ()
        (dolist (item (surface-scene-items scene))
-         (eikonal.typesetting:paint-box (car item) (cdr item)))))))
+         (paint-scene-item pane (car item) (cdr item)))))))
 
 (defun document-surface-display (frame pane)
   "display function：量版面、画选区与内容、画光标。"

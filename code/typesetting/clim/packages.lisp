@@ -114,6 +114,7 @@
    #:typeset-block-record
    #:make-typeset-block-record
    #:add-typeset-block-record
+   #:*record-block-boxes*
    #:typeset-block-record-layout
    #:typeset-block-record-painter
    #:default-typeset-block-painter))

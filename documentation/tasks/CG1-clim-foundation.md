@@ -441,10 +441,14 @@ box 的 width / height+depth 得出，`REPLAY-OUTPUT-RECORD` 调块 painter
 加入 CLIM output history、parent 与遍历）；补了
 `MAKE-TYPESET-BLOCK-RECORD` 构造器、`ADD-TYPESET-BLOCK-RECORD`（创建并挂进
 output-recording stream 的 history）与 region 裁剪：replay 传 `+EVERYWHERE+`/NIL
-不裁，传矩形时只有与记录 bbox 相交才调 painter。这一片只建立块级 record 类型与
-回放契约；`dev/probes/check-block-record-pane.lisp`（8/0）进一步证明记录能挂到真实
-`document-surface-pane` 的 output history（parent/遍历/replay/删除），但**显示函数
-仍不主动建 record**（整棵 record 树/重绘留后续片）。
+不裁，传矩形时只有与记录 bbox 相交才调 painter。这一片建立块级 record 类型与回放契约；
+`dev/probes/check-block-record-pane.lisp`（8/0）证明记录能挂到真实
+`document-surface-pane` 的 output history（parent/遍历/replay/删除）。
+显示路径加了**实验开关** `*RECORD-BLOCK-BOXES*`（默认 NIL）：为真时 scene 里的
+`BLOCK-BOX` 改走 `ADD-TYPESET-BLOCK-RECORD` 并 replay，而不是直接
+`PAINT-BOX`；`dev/probes/check-block-record-display.lisp`（2/0）在打开带代码块的
+Markdown 后强制重画，记录到 **6 个** `TYPESET-BLOCK-RECORD`。默认关闭，像素路径
+不变；整棵 record 树/`updating-output` 缓存留后续片。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
