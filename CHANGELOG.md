@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **round 167 复核（2026-12-09）**：project-test 83/0、test-esa 12 包、
+  make test 383/0、make smoke 22/0、run-all 47/47。
+
 - **manual split rack + rotate-window（CG1.6 第十七片，2026-12-09）**：
   `MANUAL-HRACK-PANE`/`MANUAL-VRACK-PANE` 让 `%PLACE-WINDOWS` 独占 transform；
   分窗顺序改为新窗格在右/下；新增 `rotate-window`（C-M-r）。
