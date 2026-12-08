@@ -832,6 +832,12 @@ surface 孩子改用 `RESIZE-SHEET`（变换仍显式按槽位设）。离屏截
 方向都报 6px 厚度（高度/宽度至少 18/36）；公开类。`check-thin-scroll-bar`（3/0）。
 尚未替换应用自绘滚动条。
 
+**结果（第九片：icon-button gadget，2026-12-09，完成）**：新增
+`ICON-BUTTON-PANE`（`push-button-pane` 子类）：`ICON` 是
+`(STREAM X1 Y1 X2 Y2)` painter，`ICON-SIZE` 决定方形空间要求；repaint 画底/边框
+再调 icon，激活/arm 沿用 push-button。`check-icon-button`（4/0）。尚未替换状态栏
+的自绘图标按钮。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

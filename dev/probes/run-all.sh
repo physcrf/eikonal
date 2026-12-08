@@ -34,6 +34,7 @@ probes=(
   check-records-replay
   check-progress-bar
   check-thin-scroll-bar
+  check-icon-button
   check-rd1-scene
   check-updating-output
   check-esa-umbrella
