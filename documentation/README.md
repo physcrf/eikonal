@@ -98,7 +98,7 @@
 均已完成并随 batch4 归档；当前活跃任务只剩 **CG1**（CLIM 根基回归，
 in-progress：CG1.0 已完成——accept 误诊解除、internals 18 → 3、公共面补齐，见
 [clim-foundation.md](clim-foundation.md)；CG1.1–1.7 待开）与 **EX5**
-（`eikonal.export` 收进 core，design，另一窗口）。
+（`eikonal.export` 收进 core；EX5.0–5.2 完成，EX5.3 进行中）。
 
 **GP2（BASE 包导出壳清理，completed）**：`EIKONAL.EDITOR.BASE` 曾在 GP1.1 拆包后
 仍导出 123 个三态全无的名字，`eikonal.editor.api` 一度把 `EVAL-FORM` /

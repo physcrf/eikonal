@@ -70,7 +70,7 @@ GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/TX1/V，包内文件名加 `2026
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
 | CG1 CLIM 根基回归：每个关注点一个可写真相（presentation/output-record/accept/pane）收进 `eikonal.clim` | [CG1-clim-foundation.md](CG1-clim-foundation.md) | in-progress（2026-12-08：CG1.0 完成；CG1.1–1.7 规划） | P0（GUI 根基；先 CG1.0–1.2；CG1.3+ 碰 `code/gui` 时与 CM2 串行） |
-| EX5 输出层归一：`eikonal.export` 收进 core | [EX5-export-into-core.md](EX5-export-into-core.md) | design（2026-12-08 开；按内部输出层收，不注册第七个包；未开工） | P1（`code/export/` + core Makefile + 文档；不抢 CM2/CG1 文件） |
+| EX5 输出层归一：`eikonal.export` 收进 core | [EX5-export-into-core.md](EX5-export-into-core.md) | in-progress（2026-12-09：EX5.0–5.2 完成；按内部输出层收，不注册第七个包） | P1（`code/export/` + core Makefile + 文档；不抢 CM2/CG1 文件） |
 
 CG1 是 2026-12-08 邻居会话 CLIM 讨论 + 只读审计后的重规划。口径：`eikonal.clim`
 是个人 fork，不追上游，**CLIM 是 GUI 的根基**；判据从“有没有第二个消费者”改为

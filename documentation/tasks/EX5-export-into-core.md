@@ -1,6 +1,6 @@
 # EX5 · 输出层归一：`eikonal.export` 收进 core（design）
 
-> 状态：**in-progress**（2026-12-08 开；EX5.0/5.1/5.2 完成 2026-12-09；EX5.3 待做）。
+> 状态：**in-progress**（2026-12-08 开；EX5.0–5.3 完成 2026-12-09；EX5.4 待做）。
 > 来源：2026-12-08 关于「`eikonal.export` 是否该收进 eikonal 仓库」的讨论。
 > 结论：按 **core 内部输出层**收进 `code/export/`，不注册成第七个可安装包。
 > 相关：[README.md](README.md)（队列）、[../architecture.md](../architecture.md) §2.1、
@@ -28,7 +28,7 @@ API；只改路径、构建入口、文档与
 | :--- | :--- | :--- |
 | 六个同级可安装包 | 有 `eikonal-package.sexp`、进包索引、有 API 版本闸与安装/加载路径 | markdown / math / eikon / pdf / ebib / latex |
 | core 自带系统 | 没清单、随 core 分发，只有 ASDF 系统名 | `eikonal.lisp-mode`、`eikonal.rich-text`、`eikonal.fold`、`eikonal.smex`、`eikonal.hyperlink` |
-| **`eikonal.export`** | **两边都不是** | 没有 `eikonal-package.sexp`，不在包索引，没有 mode/入口系统/API 闸；`README` 自己写「不是可安装运行时包……作为独立仓库随 eikonal 源码树使用」 |
+| **`eikonal.export`** | **两边都不是** | 没有 `eikonal-package.sexp`，不在包索引，没有 mode/入口系统/API 闸；`README` 当时自述「不是可安装运行时包……随 eikonal 源码树使用」（迁移前口径） |
 
 证据：
 
@@ -59,7 +59,7 @@ API；只改路径、构建入口、文档与
 | core 公式 parity 工具 | 硬编码 `../eikonal.export/eikonal.export.asd` | [export-formulas.lisp](../../dev/tools/formula-parity/export-formulas.lisp:20) |
 | `eikonal.eikon` 的 LaTeX 命令 | `find-package` 找 export，找不到退回自己的实现 | [export-latex.lisp](../../../eikonal.eikon/export-latex.lisp:742) |
 | export 自己的测试/示例 | 写死 `../eikonal/dev/bootstrap.lisp` | [Makefile](../../../eikonal.export/Makefile:3)、[generate-goldens.lisp](../../../eikonal.export/tests/generate-goldens.lisp:6)、[export-sample.lisp](../../../eikonal.export/examples/export-sample.lisp:8) |
-| 文档口径 | 「独立仓库」 | [architecture.md](../architecture.md:205)、[status.md](../status.md:314)、archive 索引 |
+| 文档口径 | 旧称（见 §2） | [architecture.md](../architecture.md:205)、[status.md](../status.md:314)、archive 索引 |
 
 ### 0.3 边界成本（为什么现在收）
 
@@ -207,8 +207,8 @@ API；只改路径、构建入口、文档与
 （本任务状态）、`CHANGELOG.md`；`make index` 生成的
 `documentation/systems.md`、`documentation/project-index.sexp`。
 
-- [architecture.md](../architecture.md:205) 输出行删「（独立仓库）」，改成
-  `code/export/`；若 §1 的仓库图/文字另有「独立仓库」也一并改。
+- [architecture.md](../architecture.md:205) 输出行删旧口径，改成
+  `code/export/`；若 §1 的仓库图/文字另有旧口径也一并改。
 - [status.md](../status.md:314) EX1 行补一句「源码在 core 的 `code/export/`」。
 - core `README.md` 加一小节「导出」：`asdf:load-system "eikonal.export"`、
   `M-x export-pane-svg`、指向 `code/export/README.md`；不要抄长表格。
@@ -220,7 +220,7 @@ API；只改路径、构建入口、文档与
 - 若 `MIGRATION.md` 已有同级 checkout 的说明，补一句「export 已随 core，
   系统名不变」；没有就不硬造。
 
-**判据**：`grep -rn "独立仓库" documentation README.md` 不再命中 export；
+**判据**：`grep -rn "旧称" documentation README.md` 不再命中 export；
 `grep -rn "七个包" ../eikonal.export/README.md` 为空；
 `make index` 后 `systems.md` 含四个系统、`project-index.sexp` 含 `code/export/`。
 
@@ -328,6 +328,21 @@ archive 索引能从任务文件指到旧仓快照。
   - `make export-example`：退出 0，生成
     `code/export/examples/output/sample.png` 与 `sample.svg`。
   - `export-goldens` 有意未跑（会重写 golden，本迁移不改外观）。
+
+### EX5.3 文档与投影（2026-12-09）
+
+- `architecture.md` 输出行改为 `eikonal.export`（`code/export/`）；
+  `status.md` EX1 行注明源码在 core 的 `code/export/`；`package-index.md` 的
+  “核心组件不在本表”加入 export（不是可安装包、不参与 API 闸）。
+- `README.md` 新增「导出」小节（`asdf:load-system "eikonal.export"`、
+  `M-x export-pane-svg`、指向 `code/export/README.md`）。
+- `documentation/README.md` 与 `tasks/README.md` 的 EX5 状态改为进行中
+  （EX5.0–5.2 完成）；`CHANGELOG.md` 记录迁移。
+- `make index`：`systems.md` 出现 `eikonal.export` 与 `eikonal.export/latex`
+  两个**运行**系统（`/tests` 按项目索引规则排除）；`project-index.sexp` 含
+  `code/export/` 的文件记录。
+- `grep -rn "旧称" documentation README.md` 不再命中 export（任务文件里的旧口径
+  也已改写）。
 
 ### EX5.0 迁移前基线（2026-12-09）
 

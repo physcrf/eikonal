@@ -115,6 +115,14 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 `~/.eikonal.d/themes/`，`EIKONAL_THEME_PATH` 可追加目录。写法见
 [theme.md](documentation/theme.md)。
 
+## 导出
+
+`eikonal.export` 是 core 的输出层（源码在 `code/export/`）：把已经排好版的
+document 写成 PNG/SVG/LaTeX，不重新排版。`(asdf:load-system "eikonal.export")`
+后可用 `eikonal.export:export-page` / `export-document`，窗格里用
+`M-x export-pane-svg`。它不是可安装包，细节见
+[code/export/README.md](code/export/README.md)。
+
 ## 仓库地图
 
 | 路径 | 作用 |

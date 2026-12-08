@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **EX5：`eikonal.export` 收进 core（2026-12-09）**：`code/export/` 由 subtree
+  迁入，四个系统名与 API 不变；根 Makefile 增加 `test-export` 等入口，路径与
+  README 归一；架构/状态/包索引/README 改指 core 源码。`make test-export` 仍为
+  EX5.0 基线的 76/2（既有 golden text 漂移），`make test-export-latex` 仍卡在
+  旧测试缺页头。旧 checkout 的退役在 EX5.4。
+
 - **questions 自由文本走 ASK（CG1.2，2026-12-09）**：`READ-FREE-TEXT-QUESTION`
   改用 CLIM `ASK`（inline accepting-values），保留 `(selected custom cancelled)`
   契约；`check-question-ask` 2/0。带选项的选择框仍是自绘卡片。

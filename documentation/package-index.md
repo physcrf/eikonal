@@ -9,7 +9,8 @@
 
 **核心组件不在本表**：`eikonal.lisp-mode`（`code/lisp-mode/`）、`eikonal.rich-text`
 （`code/rich-text/`）、`eikonal.fold`（`code/fold/`）、`eikonal.hyperlink`
-（`code/gui/clim-esa/base/hyperlink-*.lisp`）、`eikonal.smex`（`code/smex/`）都是
+（`code/gui/clim-esa/base/hyperlink-*.lisp`）、`eikonal.smex`（`code/smex/`）、
+`eikonal.export`（`code/export/`，输出层；不是可安装包、不参与包 API 闸）都是
 核心自带的系统，没有 `eikonal-package.sexp`、不走安装/加载/API 版本闸。见
 [archive/2026-11-LM1-lisp-mode.md](archive/2026-11-LM1-lisp-mode.md) 与
 [archive/2026-12-SM1-smex-merge.md](archive/2026-12-archive-batch.tar.gz)。

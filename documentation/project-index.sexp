@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-09T01:07:43"
- :commit "030d7769"
+ :generated "2026-12-09T01:09:57"
+ :commit "75f75300"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -23,6 +23,8 @@
 (:NAME "eikonal.editor/runtime" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor/help" "zpng") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor/surface" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor.base" "eikonal.lisp-mode" "eikonal.rich-text" "eikonal.clim" "eikonal.document" "eikonal.conditions" "eikonal.buffer" "eikonal.typesetting.clim" "eikonal.fold" "eikonal.chat" "eikonal.text.editing" "eikonal.clim.esa" "cl-ppcre") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor/windows" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor/editing") :EXTERNAL-P NIL)
+(:NAME "eikonal.export" :LAYER "其他" :DIRECTORY "code/export/" :SOURCE-FILE "code/export/eikonal.export.asd" :DESCRIPTION "eikonal 输出层：PNG / SVG / LaTeX" :DEPS ("eikonal.clim" "eikonal.clim.raster-image" "eikonal.typesetting" "eikonal.typesetting.clim" "eikonal.document" "eikonal.theme" "eikonal.base" "cffi") :EXTERNAL-P NIL)
+(:NAME "eikonal.export/latex" :LAYER "其他" :DIRECTORY "code/export/" :SOURCE-FILE "code/export/eikonal.export.asd" :DESCRIPTION "eikonal.export 的 LaTeX 后端（语义投影，不编译）" :DEPS ("eikonal.export" "eikonal.document" "eikonal.math" "eikonal.image" "eikonal.eikon") :EXTERNAL-P NIL)
 (:NAME "eikonal.file-io" :LAYER "存储与编辑协议" :DIRECTORY "code/file-io/" :SOURCE-FILE "code/file-io/eikonal.file-io.asd" :DESCRIPTION "File format registry and page reader (PB1 phase C)" :DEPS ("eikonal.conditions" "eikonal.page" "eikonal.document" "eikonal.buffer" "eikonal.mode") :EXTERNAL-P NIL)
 (:NAME "eikonal.fold" :LAYER "折叠" :DIRECTORY "code/fold/" :SOURCE-FILE "code/fold/eikonal.fold.asd" :DESCRIPTION NIL :DEPS NIL :EXTERNAL-P NIL)
 (:NAME "eikonal.lisp-mode" :LAYER "宿主 Lisp 模式" :DIRECTORY "code/lisp-mode/" :SOURCE-FILE "code/lisp-mode/eikonal.lisp-mode.asd" :DESCRIPTION "Host Common Lisp major mode (core-shipped, not a package)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme") :EXTERNAL-P NIL)
@@ -145,6 +147,14 @@
 (:PATH "code/document/transaction.lisp" :SYSTEM "eikonal.document" :LINES 638 :PURPOSE "Document transactions: the unit of change every edit goes through." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/tree-insert-protocol.lisp" :SYSTEM "eikonal.document" :LINES 18 :PURPOSE "TREE-DOCUMENT-INSERT-TEXT --- source-aware text insertion hook for tree codecs." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/document/undo.lisp" :SYSTEM "eikonal.document" :LINES 303 :PURPOSE "Document-level undo and redo." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/export/api.lisp" :SYSTEM "eikonal.export" :LINES 101 :PURPOSE "公共 API：export-page / export-document。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/export/backend.lisp" :SYSTEM "eikonal.export" :LINES 90 :PURPOSE "后端协议与登记表。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/export/latex.lisp" :SYSTEM "eikonal.export/latex" :LINES 63 :PURPOSE "eikonal.export/latex — LaTeX 后端（语义投影，不跑 TeX）。" :PACKAGES ("EIKONAL.EXPORT.LATEX") :IMPORTS NIL)
+(:PATH "code/export/layout.lisp" :SYSTEM "eikonal.export" :LINES 70 :PURPOSE "排版与分页：把 document 变成一组 page。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/export/model.lisp" :SYSTEM "eikonal.export" :LINES 147 :PURPOSE "页面模型与错误条件（EX1.2 §5/§6）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/export/packages.lisp" :SYSTEM "eikonal.export" :LINES 65 :PURPOSE "eikonal.export 的公共面。" :PACKAGES ("EIKONAL.EXPORT") :IMPORTS NIL)
+(:PATH "code/export/png.lisp" :SYSTEM "eikonal.export" :LINES 81 :PURPOSE "PNG 后端：CLIM 离屏光栅设备 + 共享 painter + opticl 编码。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/export/svg.lisp" :SYSTEM "eikonal.export" :LINES 772 :PURPOSE "SVG 后端：矢量 painter（EX1.3）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/core.lisp" :SYSTEM "eikonal.file-io" :LINES 89 :PURPOSE "2026-11-02 LF1：本文件是拆分后的入口；页面编解码见 FILE-IO-PAGE.LISP，" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/document-backend.lisp" :SYSTEM "eikonal.file-io" :LINES 75 :PURPOSE "存储后端无关的 document 操作（UD2）：改没改、只读、存盘、格式名。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/file-io-write.lisp" :SYSTEM "eikonal.file-io" :LINES 197 :PURPOSE "写：页面形式写流、纯文本写流与原子替换文件。" :PACKAGES NIL :IMPORTS NIL)

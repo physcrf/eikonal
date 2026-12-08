@@ -202,7 +202,7 @@ eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
 | 主题 | `eikonal.theme` | face 与主题 |
 | 排版 | `eikonal.typesetting` | 文本盒模型、度量、断行、索引、查询（不依赖 CLIM） |
 | 排版绘制 | `eikonal.typesetting.clim` | CLIM 后端：`clim-metrics`、样式上下文、`render-text`、`paint-typeset-layout`、行内对象与块框；GUI 与导出共用，不依赖 editor |
-| 输出 | `eikonal.export`（独立仓库） | 已排版 layout → PNG/SVG/LaTeX 文件；页面模型、行分页、离屏 raster 与 SVG painter；LaTeX 语义投影薄封装 |
+| 输出 | `eikonal.export`（`code/export/`） | 已排版 layout → PNG/SVG/LaTeX 文件；页面模型、行分页、离屏 raster 与 SVG painter；LaTeX 语义投影薄封装 |
 | 数学排版 | `eikonal.math` 的 `typesetting/` 模块 | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
 | 工具 | `eikonal.project` | ASDF 图 + 文件元数据（文件头/包/顶层定义）的按需查询面；开发工具，不参与运行时分层，第一次查询时才加载 |
 
