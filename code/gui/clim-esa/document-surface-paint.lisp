@@ -59,12 +59,18 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
             (dolist (rect (eikonal.typesetting:layout-selection-rects
                            layout text-range :y-min y-min :y-max y-max))
               (destructuring-bind (x y width height) rect
-                (eikonal.clim:draw-rectangle* pane
-                                              (eikonal.editor.surface:document-surface-layout-x->pane-x x pane)
-                                              (+ y draw-y)
-                                              (eikonal.editor.surface:document-surface-layout-x->pane-x (+ x width) pane)
-                                              (+ y draw-y height)
-                                              :filled t :ink ink)))))))))
+                (let ((x1 (eikonal.editor.surface:document-surface-layout-x->pane-x
+                           x pane))
+                      (y1 (+ y draw-y))
+                      (x2 (eikonal.editor.surface:document-surface-layout-x->pane-x
+                           (+ x width) pane))
+                      (y2 (+ y draw-y height)))
+                  ;; CG1.3：选区底色也走高亮记录。
+                  (eikonal.clim:replay-output-record
+                   (eikonal.typesetting.clim:make-typeset-highlight-record
+                    x1 y1 (- x2 x1) (- y2 y1)
+                    :ink ink :role :selection)
+                   pane))))))))))
 
 (defun %document-surface-text-editing (pane)
   "输入法正在组合的 (values TEXT CARET)；没有就 NIL。"

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **选区改用高亮记录（CG1.3 第四片，2026-12-09）**：
+  `document-surface-draw-selection` 用 `TYPESET-HIGHLIGHT-RECORD`
+  （`:role :selection`）replay 选区矩形，坐标/宽高与旧路径一致；不再直接
+  `draw-rectangle*`。`make test` 383/0、`make smoke` 22/0。
+
 - **caret 改用高亮记录（CG1.3 第三片，2026-12-09）**：`document-surface-draw-caret`
   通过 `TYPESET-HIGHLIGHT-RECORD` + `replay-output-record` 画光标块，不再直接
   `draw-rectangle*`；截图仍正确。`make test` 383/0、`make smoke` 22/0。

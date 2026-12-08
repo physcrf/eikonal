@@ -591,6 +591,14 @@ Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，且每个记�
 `check-typeset-highlight-record`（5/0）验证类型、role/ink、bbox、replay 与
 output history。**尚未接进 surface**（下一片替换直接 `draw-rectangle*`）。
 
+**结果（第四片：选区改用高亮记录，2026-12-09，完成）**：
+`document-surface-draw-selection` 的每段选区底色改用
+`TYPESET-HIGHLIGHT-RECORD`（`:role :selection`、selection ink）replay，坐标映射
+（layout→pane x、draw-y、宽高）与旧路径一致；不再直接 `draw-rectangle*`。
+`make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
+（旧的 `check-rd1-scene` 本轮跑失败于它自己引用的已删除
+`%COPY-FRAME-MIRROR`，与本改动无关。）
+
 **结果（第三片：caret 改用高亮记录，2026-12-09，完成）**：`document-surface-draw-caret`
 的实心方块不再直接 `draw-rectangle*`，改为构造
 `TYPESET-HIGHLIGHT-RECORD`（`:role :caret`、当前 caret ink）并
