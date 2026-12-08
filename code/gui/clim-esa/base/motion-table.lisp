@@ -12,7 +12,7 @@
 
 (eikonal.editor.base:define-command (com-scroll :command-table motion-table)
     ((amount 'integer))
-  (scroll (eikonal.esclados.frame:current-window) amount 0))
+  (scroll (eikonal.clim.esa.frame:current-window) amount 0))
 (define-command-specializations (motion-table com-scroll)
   (com-scroll-down ( 10) (#\v :control))
   (com-scroll-up   (-10) (#\v :meta)))
@@ -29,7 +29,7 @@
 
 (eikonal.editor.base:define-command (com-scroll-page :command-table motion-table)
     ((direction 'direction))
-  (let ((pane (eikonal.esclados.frame:current-window)))
+  (let ((pane (eikonal.clim.esa.frame:current-window)))
     (scroll pane
             (* (ecase direction (:forward 1) (:backward -1))
                (viewport-page-line-count pane))
@@ -97,7 +97,7 @@ DIRECTION is :forward (down) or :backward (up)."
           (:backward -1))))))
 
 (define-motion-command com-move-display-line (&key (direction 'direction))
-  (let ((view (eikonal.clim:stream-default-view (eikonal.esclados.frame:current-window))))
+  (let ((view (eikonal.clim:stream-default-view (eikonal.clim.esa.frame:current-window))))
     (dolist (site (edit:sites buffer))
       (let ((cursor (edit:point site)))
         (multiple-value-bind (line column)

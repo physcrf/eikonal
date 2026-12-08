@@ -64,7 +64,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
 
 (eikonal.editor.base:define-internal-command (com-set-font-size :name t :command-table global-table)
     ((raw-size '(or integer (member :smaller :larger :normal)))
-     &key (window 't :default (eikonal.esclados.frame:current-window)))
+     &key (window 't :default (eikonal.clim.esa.frame:current-window)))
   ;; 焦点在哪块就改哪块：聊天面板里按 C-+ 要改聊天面板的字（见 FOCUSED-TEXT-PANE）。
   (let ((window (or (focused-text-pane window) window)))
   ;; :LARGER/:SMALLER/:NORMAL 先折成绝对字号，新窗格才能继承同一个值。
@@ -234,7 +234,7 @@ FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测
           (eikonal.clim:redisplay-frame-panes frame :force-p t))))
     t))
 
-(defun set-window-font-profile (profile &optional (window (eikonal.esclados.frame:current-window)))
+(defun set-window-font-profile (profile &optional (window (eikonal.clim.esa.frame:current-window)))
   "给 WINDOW 这块视图选 font profile；PROFILE 为 NIL 表示回继承。
 
 只改这个视图（同一 document 的其它分区不受影响）；profile 名是 CLIM family
@@ -252,7 +252,7 @@ FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测
     profile))
 
 (defun set-window-view-style-function (function
-                                       &optional (window (eikonal.esclados.frame:current-window)))
+                                       &optional (window (eikonal.clim.esa.frame:current-window)))
   "给 WINDOW 这块视图装逐文段样式覆盖 FUNCTION；NIL 清掉。
 
 FUNCTION 收 (NODE START END ATTRIBUTES)，返回覆盖后的属性 plist；只影响这一个
@@ -284,7 +284,7 @@ FUNCTION 收 (NODE START END ATTRIBUTES)，返回覆盖后的属性 plist；只�
                                             :name "Set font size"
                                             :command-table global-table)
     ((size '(or integer (member :smaller :larger :normal)))
-     &key (window 't :default (eikonal.esclados.frame:current-window)))
+     &key (window 't :default (eikonal.clim.esa.frame:current-window)))
   "用户入口：调当前窗口的字号。"
   (com-set-font-size size :window window))
 

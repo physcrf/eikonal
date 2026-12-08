@@ -26,7 +26,7 @@
 (defun find-buffer-list-buffer (&optional (frame eikonal.clim:*application-frame*))
   (and frame
        (typep frame 'eikonal)
-       (find-if #'buffer-list-buffer-p (eikonal.esclados.frame:buffers frame))))
+       (find-if #'buffer-list-buffer-p (eikonal.clim.esa.frame:buffers frame))))
 
 (defun ensure-buffer-list-buffer (&optional (frame eikonal.clim:*application-frame*))
   "拿 `*Buffers*` 缓冲区（没有就造一个）：只读、`buffer-list-mode`。"
@@ -41,7 +41,7 @@
 (defun buffer-list-entries (frame)
   "清单条目：`(行文本 . 缓冲区)`；排除聊天输入框和清单自己。"
   (let ((current (with-noted-errors () (eikonal.editor.chat:editor-page-buffer frame))))
-    (loop for buffer in (eikonal.esclados.frame:buffers frame)
+    (loop for buffer in (eikonal.clim.esa.frame:buffers frame)
           for name = (with-noted-errors () (eikonal.clim.esa.utils:name buffer))
           for path = (with-noted-errors () (buffer-filepath buffer))
           for modified = (with-noted-errors () (base:buffer-modified-p buffer))

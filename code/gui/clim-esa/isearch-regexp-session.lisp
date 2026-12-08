@@ -72,7 +72,7 @@
 (define-internal-command (com-query-replace-regexp
                  :name "Query replace regexp" :command-table global-table) ()
   (let ((session (handler-case (eikonal.editor.surface:current-document-session) (error () nil)))
-        (buffer (eikonal.esclados.frame:current-buffer)))
+        (buffer (eikonal.clim.esa.frame:current-buffer)))
     (when (or session buffer)
       (let ((pattern (eikonal.editor.chat:read-minibuffer-line
                       (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)

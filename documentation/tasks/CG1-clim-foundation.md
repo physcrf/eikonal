@@ -707,6 +707,14 @@ sibling 仓的旧包名引用，已一并修掉。BUILD-OK、`make test` 383/0�
 nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test` 383/0、
 `make smoke` 22/0；`make index` 更新。只剩最后一个旧包名 `frame`（90 处）。
 
+**结果（第十四片：frame 包名，2026-12-08，完成）**：最后一个旧包名
+`eikonal.esclados.frame` 改为 `eikonal.clim.esa.frame`；app（41 处）、CLIM
+（nickname/defpackage）与 `eikonal.ebib` 引用同步。至此工作树里
+**`eikonal.esclados.*` 包名引用为 0**（dist 归档不计）。BUILD-OK、
+`make test` 383/0、`make smoke` 22/0、rack/minibuffer/M-x/smex provider 探针全绿；
+`make index` 更新。CG1.7 的目录搬迁与包名统一完成，剩余清理项（旧包装层、
+`read-minibuffer-line` 残留、`presentation-accept` 等）按后续片推进。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

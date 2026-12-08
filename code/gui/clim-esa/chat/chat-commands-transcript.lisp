@@ -224,7 +224,7 @@ when the user has not turned on C-c C-f for the snapshot.
   (when (or force (gethash frame *chat-transcript-follow*))
     (let ((buffer (or buffer
                       (buffer-for-name "*chat-transcript*"
-                                       (eikonal.esclados.frame:buffers frame))))
+                                       (eikonal.clim.esa.frame:buffers frame))))
           (session (and (typep frame 'eikonal) (frame-chat-session frame))))
       (when (and buffer session)
         (let ((base:*allow-read-only-edit* t))
@@ -301,7 +301,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
     (if (null session)
         (display-message "还没有对话。")
         (let* ((buffer (or (buffer-for-name "*chat-transcript*"
-                                           (eikonal.esclados.frame:buffers frame))
+                                           (eikonal.clim.esa.frame:buffers frame))
                            (make-new-buffer frame "*chat-transcript*"))))
           ;; 同一个缓冲区原地刷新，不攒 *chat-transcript*<2>；渲染器同时建立
           ;; 消息区间表（供 message-at-point / 后续 presentation 用）。
@@ -326,7 +326,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
        (display-message "对话缓冲区：停止跟随。"))
       (t
        (let ((buffer (or (buffer-for-name "*chat-transcript*"
-                                          (eikonal.esclados.frame:buffers frame))
+                                          (eikonal.clim.esa.frame:buffers frame))
                          (make-new-buffer frame "*chat-transcript*"))))
          ;; 用同一个渲染器：只读、lazy 布局、消息区间与快照都会一起建好；
          ;; 否则下面的 REFRESH 会因为快照是空的再把整段替换一遍（多花约 1 秒）。

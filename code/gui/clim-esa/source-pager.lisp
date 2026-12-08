@@ -2,7 +2,7 @@
 (cl:in-package #:eikonal.editor.surface)
 
 (defun source-pager-current-buffer ()
-  (or (eikonal.esclados.frame:current-buffer)
+  (or (eikonal.clim.esa.frame:current-buffer)
       (error "没有当前缓冲区。")))
 
 (defun source-pager-require ()

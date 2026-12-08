@@ -29,7 +29,7 @@
 焦点规则只有一份（见 DOCUMENT-SURFACE-FOCUS-PANE）：谁收字就是谁。
 "
   (or (eikonal.editor.surface:document-surface-focus-pane frame)
-      (eikonal.esclados.frame:present-window frame)))
+      (eikonal.clim.esa.frame:present-window frame)))
 
 (defun isearch-control-key-p (raw char)
   "RAW 是不是带 Control 的 CHAR。

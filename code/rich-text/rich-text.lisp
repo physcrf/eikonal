@@ -207,7 +207,7 @@ the stale copy.
 
 (defun refresh-rich-text-in-frame (frame object)
   "Refresh OBJECT's decorations in every buffer of FRAME."
-  (dolist (buffer (eikonal.esclados.frame:buffers frame))
+  (dolist (buffer (eikonal.clim.esa.frame:buffers frame))
     (refresh-rich-text-decorations buffer object))
   object)
 

@@ -70,7 +70,7 @@
                        *startup-file-opened-p* t)
                  (base:make-buffer-document-session buffer))))))))))
 
-(eikonal.clim:define-application-frame eikonal (eikonal.esclados.frame:frame-mixin
+(eikonal.clim:define-application-frame eikonal (eikonal.clim.esa.frame:frame-mixin
                                         eikonal.clim:standard-application-frame)
   ((split-rack :accessor frame-split-rack :initform nil
                :documentation "装着文本窗格分组的 rack；窗口分区命令往里加分组。")
@@ -332,7 +332,7 @@
               (frame-main-surface-session eikonal.clim:*application-frame*) session))
       ;; 编辑面不显示行号（2026-12-01）：line-numbers-p 默认 NIL，gutter 宽度随之为 0。
       ;; 绘制/宽度代码仍在（DOCUMENT-SURFACE-GUTTER-WIDTH），要恢复就显式置 T。
-      (setf (eikonal.esclados.frame:windows eikonal.clim:*application-frame*) (list pane))
+      (setf (eikonal.clim.esa.frame:windows eikonal.clim:*application-frame*) (list pane))
       (let ((rack (eikonal.clim:make-pane 'hrack-pane :width *editor-pane-width*))
             (group (eikonal.clim:make-pane 'hrack-pane)))
         ;; 不套 scroller：document surface 自己按滚动偏移画（聊天 surface 也是这么摆的），

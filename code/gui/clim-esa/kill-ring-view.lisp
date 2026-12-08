@@ -151,7 +151,7 @@ kill 当时的行/列并重画。"
   (let* ((frame (kill-ring-editor-frame))
          (buffer (base:kill-ring-origin-buffer origin))
          (path (base:kill-ring-origin-path origin)))
-    (unless (and buffer frame (member buffer (eikonal.esclados.frame:buffers frame)))
+    (unless (and buffer frame (member buffer (eikonal.clim.esa.frame:buffers frame)))
       (when (and path frame)
         (let ((object (with-noted-errors () (open-path (namestring path)))))
           (when object

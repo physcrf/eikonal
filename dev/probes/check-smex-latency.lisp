@@ -91,7 +91,7 @@
                       (ignore-errors (eikonal.smex:smex-overlay-parent *frame*))))))
        (sleep 1)                        ; 等字形缓存/首帧就位
        (let* ((table (let ((eikonal.clim:*application-frame* *frame*))
-                       (eikonal.esclados.frame:find-applicable-command-table
+                       (eikonal.clim.esa.frame:find-applicable-command-table
                         *frame*)))
               (re (eikonal.smex:smex-candidates table "re"))
               (rea (eikonal.smex:smex-candidates table "rea"))

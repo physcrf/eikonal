@@ -56,7 +56,7 @@
   (handler-case
       (multiple-value-bind (command name)
           (read-extended-command-fallback
-           eikonal.esclados.frame:applicable-command-table
+           eikonal.clim.esa.frame:applicable-command-table
            (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*))
         (setf cl-user::*result* (list command name)))
     (error (condition)

@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **frame 包名统一，`eikonal.esclados.*` 清零（CG1.7 第十四片，2026-12-08）**：
+  最后一个旧包名 `eikonal.esclados.frame` 改为 `eikonal.clim.esa.frame`；app（41
+  处）、CLIM 与 `eikonal.ebib` 引用同步。工作树里 `eikonal.esclados.*` 引用为 0
+  （dist 归档不计）。BUILD-OK、`make test` 383/0、`make smoke` 22/0、rack/
+  minibuffer/M-x/smex provider 探针全绿；`make index` 更新。CG1.7 的搬迁与包名
+  统一完成，剩清理项。
+
 - **utils 包名统一（CG1.7 第十三片，2026-12-08）**：`eikonal.esclados.utils` 改为
   `eikonal.clim.esa.utils`；app（28 处）、CLIM（10 处）与 `eikonal.ebib` 引用同步。
   BUILD-OK、`make test` 383/0、`make smoke` 22/0；`make index` 更新。只剩 `frame`

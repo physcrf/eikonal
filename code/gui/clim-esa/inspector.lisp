@@ -146,9 +146,9 @@ documentation, bound slots (standard objects) and sequence elements."
 
 (defun %inspect-buffer-designator (buffer-name frame)
   (if (and buffer-name (plusp (length buffer-name)))
-      (or (buffer-for-name buffer-name (eikonal.esclados.frame:buffers frame))
+      (or (buffer-for-name buffer-name (eikonal.clim.esa.frame:buffers frame))
           (error "没有打开的缓冲区叫 ~a（用 editor-buffers 列出来）。" buffer-name))
-      (eikonal.esclados.frame:present-buffer frame)))
+      (eikonal.clim.esa.frame:present-buffer frame)))
 
 (defun %inspect-decoration-at (buffer index)
   (let ((decorations (%inspect-probe (lambda () (base:buffer-decorations buffer)))))

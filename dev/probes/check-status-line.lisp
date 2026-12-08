@@ -156,7 +156,7 @@
        ;; 抑制表里确实有上下移动命令 —— 这就是「命令自己重画、命令边界不重画」的来源，
        ;; 也是为什么状态栏只能由光标移动这一侧补刷。
        (check "com-document-surface-down 抑制整帧重画"
-              (eikonal.esclados.frame:command-inhibits-frame-redisplay-p
+              (eikonal.clim.esa.frame:command-inhibits-frame-redisplay-p
                *frame* (list 'eikonal.editor.surface:com-document-surface-down)))
 
        ;; 报告 2：移动本身要把 info 窗格刷成新的行号。

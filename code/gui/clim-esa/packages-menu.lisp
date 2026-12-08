@@ -36,7 +36,7 @@
 (defun find-package-menu-buffer (&optional (frame eikonal.clim:*application-frame*))
   (and frame
        (typep frame 'eikonal)
-       (find-if #'package-menu-buffer-p (eikonal.esclados.frame:buffers frame))))
+       (find-if #'package-menu-buffer-p (eikonal.clim.esa.frame:buffers frame))))
 
 (defun package-menu-marks (buffer)
   (or (base:buffer-local-value buffer :package-menu-marks)

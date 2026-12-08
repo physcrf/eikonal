@@ -184,7 +184,7 @@ FIND-COMMAND-BY-NAME.
         ((equal type-name "BUFFER")
          (unless frame
            (error "buffer 参数需要一个 frame（当前上下文没有）"))
-         (or (find trimmed (eikonal.esclados.frame:buffers frame)
+         (or (find trimmed (eikonal.clim.esa.frame:buffers frame)
                    :key #'eikonal.clim.esa.utils:name :test #'string-equal)
              (error "~a 不是已打开的缓冲区" trimmed)))
         ((equal type-name "BLOCK")
@@ -337,7 +337,7 @@ EXTENDED-COMMAND-READ 先于 `eikonal.smex` 加载（后者依赖本系统），
 两条路的命令执行、参数读取、取消行为一致。
 "
   (let* ((frame eikonal.clim:*application-frame*)
-         (table eikonal.esclados.frame:applicable-command-table)
+         (table eikonal.clim.esa.frame:applicable-command-table)
          (pane (eikonal.clim:frame-standard-input frame))
          (provider (extended-command-provider))
          (finished-p nil))

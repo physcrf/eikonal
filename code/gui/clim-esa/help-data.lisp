@@ -78,7 +78,7 @@
 最后在编辑器自己的包里按符号名找。"
   (let* ((name (string-trim '(#\Space #\Tab #\Return #\Newline) name))
          (table (or (and frame (typep frame 'eikonal)
-                         (with-noted-errors () (eikonal.esclados.frame:find-applicable-command-table frame)))
+                         (with-noted-errors () (eikonal.clim.esa.frame:find-applicable-command-table frame)))
                     (with-noted-errors () (eikonal.clim:find-command-table
                                     'global-table :errorp nil)))))
     (when (plusp (length name))
@@ -286,4 +286,4 @@ COMPLETION-TABLE 甚至还没定义；运行时它们都在。"
                      (member mode (base:active-minor-modes buffer)
                              :test #'eq)))
                (with-noted-errors ()
-                 (eikonal.esclados.frame:buffers eikonal.clim:*application-frame*)))))
+                 (eikonal.clim.esa.frame:buffers eikonal.clim:*application-frame*)))))

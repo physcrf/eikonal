@@ -348,7 +348,7 @@ mistake a live frame for one without a thread and run THUNK on its own thread.
 (defun editor-call-on-frame (frame thunk &key (seconds 5))
   "在 FRAME 的线程里跑 THUNK，返回它的值。
 
-聊天后端从回合/工具线程调编辑器桥；`eikonal.esclados.frame:buffers` 与缓冲区读取必须留在 frame
+聊天后端从回合/工具线程调编辑器桥；`eikonal.clim.esa.frame:buffers` 与缓冲区读取必须留在 frame
 线程。已经在该线程（或 frame 还没有进程）时直接调用；否则交给命令循环，按墙钟
 最多等 SECONDS 秒。
 "

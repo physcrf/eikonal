@@ -55,7 +55,7 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
 (defun find-chats-buffer (&optional (frame eikonal.clim:*application-frame*))
   (and frame
        (typep frame 'eikonal)
-       (find-if #'chats-buffer-p (eikonal.esclados.frame:buffers frame))))
+       (find-if #'chats-buffer-p (eikonal.clim.esa.frame:buffers frame))))
 
 (defun chats-list-scope (buffer)
   "清单范围：`:WORKSPACE`（本工作区）/ `:ALL`（全部工作区）/ `:ARCHIVED`（归档+废纸篓）。"

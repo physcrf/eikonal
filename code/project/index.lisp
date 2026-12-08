@@ -61,8 +61,7 @@
 
 (defun %external-system-p (name)
   "Vendored systems: kept as dependency boundaries, never file-indexed."
-  (or (uiop:string-prefix-p "eikonal.esclados." name)
-      (string= name "eikonal.text.editing")
+  (or (string= name "eikonal.text.editing")
       (uiop:string-prefix-p "eikonal.utilities.print-items" name)))
 
 (defun %under-root-p (path root)

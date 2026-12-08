@@ -7,7 +7,7 @@
 ;;; 0.2 秒的菜单栏初始化定时器一并删除。现在这里只负责切/开/关缓冲区：
 ;;; C-x b（TAB 补全，见 buffers.lisp）、C-M-N 新建、C-M-W 关闭、C-x C-f / C-M-O 打开。
 ;;;
-;;; eikonal.esclados.frame:buffers 现在按 FRAME-BUFFER-ORDER 回答；不再有「一个缓冲区一个 view」
+;;; eikonal.clim.esa.frame:buffers 现在按 FRAME-BUFFER-ORDER 回答；不再有「一个缓冲区一个 view」
 ;;; 的全局视图表。
 (cl:in-package #:eikonal.editor.base)
 
@@ -45,7 +45,7 @@ document surface 窗格的正文在 session 里；buffer backend 时 session 的
        (and (typep document 'base:buffer) document)))
     (t nil)))
 
-(defmethod eikonal.esclados.frame:present-buffer ((frame eikonal))
+(defmethod eikonal.clim.esa.frame:present-buffer ((frame eikonal))
   "当前**正在编辑的**缓冲区：当前窗格上显示的那个。
 
 ESCLADOS 的默认方法（frame-mixin.lisp）是 `(FIRST (BUFFERS FRAME))`，和「窗格上正在
@@ -61,9 +61,9 @@ ESCLADOS 的默认方法（frame-mixin.lisp）是 `(FIRST (BUFFERS FRAME))`，�
 当前窗格用 PRESENT-WINDOW —— M-X 的窗口命令（SPLIT-WINDOW / DELETE-OTHER-WINDOWS）
 用的也是它，所以三处指的是同一个窗格。布局早期窗格可能还没建好（那时 PRESENT-WINDOW
 是 NIL），就退回默认方法的第一个缓冲区。"
-  (or (let ((pane (eikonal.esclados.frame:present-window frame)))
+  (or (let ((pane (eikonal.clim.esa.frame:present-window frame)))
         (and pane (buffer-of-pane pane)))
-      (first (eikonal.esclados.frame:buffers frame))))
+      (first (eikonal.clim.esa.frame:buffers frame))))
 
 (defun unique-buffer-name (frame base-name)
   "在 FRAME 的缓冲区里没被占用的名字：BASE-NAME 空着就用它，占了就 BASE-NAME<2>、<3>…
@@ -75,7 +75,7 @@ ESCLADOS 给每个新缓冲区的默认名字都是 "*scratch*"，所以「连�
 
 FRAME 为 NIL（比如还没建好）时就当没有占用，直接用 BASE-NAME。"
   (let ((taken (and frame
-                    (loop for buffer in (eikonal.esclados.frame:buffers frame)
+                    (loop for buffer in (eikonal.clim.esa.frame:buffers frame)
                           for name = (with-noted-errors () (eikonal.clim.esa.utils:name buffer))
                           when (stringp name) collect name))))
     (if (not (member base-name taken :test #'string=))
@@ -135,7 +135,7 @@ NOTE-BUFFER-SHOWN 攒的那张；缓冲区顺序只是兜底（历史还没攒�
 
 当前那块按**编辑区**算（EDITOR-WINDOW），不吃 PRESENT-WINDOW —— 字交在聊天输入框里时
 后者指的是输入框，而 C-x b 是编辑区的事。"
-  (let ((buffers (eikonal.esclados.frame:buffers frame)))
+  (let ((buffers (eikonal.clim.esa.frame:buffers frame)))
     (when (cdr buffers)
       (choose-other-buffer (or (and (editor-window frame)
                                     (buffer-of-pane (editor-window frame)))
@@ -168,7 +168,7 @@ session 的 view-state 里，正文仍在缓冲区；不再有 per-buffer 的 vi
 SHOW 又切回 surface）。其他 document 窗格先回 line view 再换 session。
 
 「最近用过的另一块」（`C-x b` 空输入的默认值）由 NOTE-BUFFER-SHOWN 记，
-FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
+FRAME-BUFFER-ORDER 决定 `eikonal.clim.esa.frame:buffers` 的顺序。"
   ;; **用 EDITOR-WINDOW 而不是 PRESENT-WINDOW**：字交给聊天输入框时，后者指的是输入框
   ;; （见 GUI.LISP），照着它切缓冲区就把编辑器那块缓冲区塞进面板底下那个框里了。
   ;; 布局早期 PRESENT-WINDOW 可能是 NIL，EDITOR-WINDOW 是更稳的入口。
@@ -291,7 +291,7 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
   (let* ((input-buffer (frame-chat-input-buffer frame))
          (remaining-buffers
            (remove-if (lambda (b) (or (eq b buffer) (eq b input-buffer)))
-                      (eikonal.esclados.frame:buffers frame)))
+                      (eikonal.clim.esa.frame:buffers frame)))
          (replacement-buffer
            (or (and (typep replacement 'base:buffer)
                     (not (eq replacement buffer))
@@ -312,7 +312,7 @@ document surface 窗格都换成替换缓冲区；不换的话窗格会停在一
           (frame-buffer-order frame)
           (remove buffer (frame-buffer-order frame) :test #'eq))
     ;; 显示着被关缓冲区的窗格，各自换成替换缓冲区。
-    (dolist (pane (eikonal.esclados.frame:windows frame))
+    (dolist (pane (eikonal.clim.esa.frame:windows frame))
       (when (and (typep pane 'eikonal.editor.surface:document-surface-pane)
                  (not (eq pane (frame-chat-input frame)))
                  (eq (buffer-of-pane pane) buffer))
@@ -353,7 +353,7 @@ UNIQUE-BUFFER-NAME）。"
     (if (and session (eq (base:session-backend session) :tree))
         (display-message
          "这是 .md/.eikon 文档标签：用 C-x b 切到别的缓冲区，别按 C-M-W 关错缓冲区")
-        (let ((buffer (eikonal.esclados.frame:current-buffer)))
+        (let ((buffer (eikonal.clim.esa.frame:current-buffer)))
           (if buffer
               (close-buffer buffer eikonal.clim:*application-frame* t nil t)
               (display-message "没有可关闭的缓冲区"))))))
@@ -361,9 +361,9 @@ UNIQUE-BUFFER-NAME）。"
 (defun cycle-buffer (count)
   "往后（COUNT 个）切缓冲区，绕回开头；COUNT 为负就往前。"
   (let* ((frame eikonal.clim:*application-frame*)
-         (buffers (eikonal.esclados.frame:buffers frame))
+         (buffers (eikonal.clim.esa.frame:buffers frame))
          (current (or (with-noted-errors ()
-                        (eikonal.esclados.frame:current-buffer))
+                        (eikonal.clim.esa.frame:current-buffer))
                       (%chat-call "EDITOR-PAGE-BUFFER" frame)))
          (at (or (position current buffers) 0)))
     (when buffers
