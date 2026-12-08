@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **delete-window 支持主窗格（CG1.6 第十八片，2026-12-09）**：主 surface 被删时
+  提升第一块 extra 为 main 再摘旧主；`check-window-close` 4/0；run-all 48/48。
+
 - **round 167 复核（2026-12-09）**：project-test 83/0、test-esa 12 包、
   make test 383/0、make smoke 22/0、run-all 47/47。
 

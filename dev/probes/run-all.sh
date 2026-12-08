@@ -31,6 +31,7 @@ probes=(
   check-document-scrollbar-gadget
   check-split-layout
   check-rotate-window
+  check-window-close
   check-debugger-choice
   check-question-ask
   check-question-choice

@@ -1297,6 +1297,12 @@ hrack/vrack 间翻转，保留 group 内部方向）并绑 `C-M-r`。`check-spli
 （6/0：horizontal→vertical→horizontal，bbox 跟着变）。make test 383/0、
 make smoke 22/0、run-all 47/47。
 
+**结果（第十八片：delete-window 支持主窗格，2026-12-09，完成）**：
+`DELETE-WINDOW-IN-FRAME` 以前只删 extra surface，点到主窗格只显示提示；现在若目标是
+主 surface 且存在 extra，则把第一块 extra 提升为 main（同步 session/extra 列表/
+`WINDOWS`），再摘掉旧主的分组并 relayout。`check-window-close`（4/0）：分窗 2 →
+delete-window 1 → delete-other 仍 1。make test 383/0、make smoke 22/0、run-all 48/48。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

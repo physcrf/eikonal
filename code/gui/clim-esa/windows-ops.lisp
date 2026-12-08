@@ -155,7 +155,27 @@ each window's internal group keeps its orientation."
                (relayout-frame frame)
                (eikonal.clim:redisplay-frame-panes frame :force-p t))))
           (t
-           (display-message "主 surface 窗格请先回 line view（C-c C-r）")))
+           ;; 关主 surface：把第一块 extra 提升为主窗格，再摘掉旧主。
+           (let ((replacement (first (frame-main-surface-extra-panes frame))))
+             (if (null replacement)
+                 (display-message "只剩这一块窗格")
+                 (progn
+                   (setf (frame-main-surface-pane frame) replacement
+                         (frame-main-surface-session frame)
+                         (eikonal.editor.surface:document-surface-session replacement)
+                         (frame-main-surface-extra-panes frame)
+                         (remove replacement (frame-main-surface-extra-panes frame)
+                                 :test #'eq))
+                   (let* ((group (window-group-of frame window))
+                          (parent (and group (eikonal.clim:sheet-parent group))))
+                     (when parent
+                       (eikonal.clim:sheet-disown-child parent group)
+                       (tidy-after-removal parent frame)))
+                   (setf (eikonal.clim.esa.frame:windows frame)
+                         (remove window (eikonal.clim.esa.frame:windows frame)
+                                 :test #'eq))
+                   (relayout-frame frame)
+                   (eikonal.clim:redisplay-frame-panes frame :force-p t))))))
         (return-from delete-window-in-frame window))
       (let* ((group (window-group-of frame window))
              (parent (eikonal.clim:sheet-parent group)))
