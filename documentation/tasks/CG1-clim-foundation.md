@@ -606,6 +606,12 @@ p95 **28ms**（>25），所以阈值仍 6144。`check-records-replay` 5/0、
 `MEDIUM-CLEAR-AREA`，强制 rd1 record 时 p95 反而 **37ms**（比 28ms 更慢）；已回退。
 record 路径大文档仍高于 25ms，阈值保持 6144。
 
+**混合路径试验（2026-12-09，未采用）**：只记录 block、文本直接
+`:record nil :draw t` 绘制，强制 rd1 走 record 后 **10/0、p95 13ms**；全局 record
+开关下 `check-records-replay` 仍 5/0（18 记录、6 updating、2 presentation）。
+但小文档“默认 record”下 presentation 变成 0，`check-small-doc-click` 4/2；差异只在
+默认判断 vs 全局开关，尚未查清。为避免回退 presentation 语义，混合路径未提交。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

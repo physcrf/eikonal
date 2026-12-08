@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **block-only record 混合路径试验（CG1.3，2026-12-09）**：文本直接画、只记录 block，
+  rd1 10/0 p95 13ms；全局 record 下 5/0，但小文档默认路径 presentation=0、small
+  click 4/2。未采用，状态回退到两遍 record+replay。
+
 - **record 擦底性能试验（CG1.3，2026-12-09）**：`MEDIUM-CLEAR-AREA` 比
   `DRAW-RECTANGLE*` 慢（p95 37ms），已回退；阈值仍 6144。
 
