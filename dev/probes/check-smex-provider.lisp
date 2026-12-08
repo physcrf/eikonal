@@ -89,6 +89,26 @@
   (push-key #\Escape)
   (sleep 0.2))
 
+(defun push-pointer-motion (x y)
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:pointer-motion-event
+                  :sheet (eikonal.clim:frame-top-level-sheet *frame*)
+                  :pointer (eikonal.clim:port-pointer (eikonal.clim:find-port))
+                  :modifier-state 0 :x x :y y))
+  (sleep 0.4))
+
+(defun overlay-row-window-y (overlay row)
+  "OVERLAY 里第 ROW 行（0 起，表头不算）中心点的窗口 y。"
+  (let* ((row-height (eikonal.smex::smex-overlay-row-height overlay))
+         (gap eikonal.smex::+smex-overlay-row-gap+)
+         (local-y (+ row-height (* row (+ row-height gap))
+                     (floor row-height 2))))
+    (+ (nth-value 1 (eikonal.clim:transform-position
+                     (eikonal.clim:sheet-native-transformation overlay)
+                     0 0))
+       local-y)))
+
 (defun start-mx ()
   (push-meta #\x)
   (sleep 0.3))
@@ -133,6 +153,29 @@
 (press-escape)
 (check "fuzzy + TAB 选中 Save buffer"
        (equal '("save-buffer") eikonal.smex:*smex-history*))
+
+;;; ---------------------------------------------------------------------------
+;;; 2b. 指针 hover：鼠标在第 k 行 → 选中第 k 行
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 回归：指针事件有时从迷你缓冲的输入流出来，EVENT-SHEET 是浮层、坐标是浮层局部
+;;; 坐标，但旧的取行代码拿迷你缓冲的宽/字号算（2026-12-08 鼠标与蓝色条错位）。
+
+(eikonal.smex:smex-reset)
+(start-mx)
+(let* ((overlay (eikonal.smex:smex-overlay-for-frame *frame*))
+       (ox (nth-value 0 (eikonal.clim:transform-position
+                         (eikonal.clim:sheet-native-transformation overlay)
+                         0 0))))
+  (push-pointer-motion (+ ox 100) (overlay-row-window-y overlay 2))
+  (check "鼠标在第 3 行时选中第 3 行"
+         (= 2 (eikonal.smex:smex-overlay-selected overlay))
+         (list :selected (eikonal.smex:smex-overlay-selected overlay)))
+  (push-pointer-motion (+ ox 100) (overlay-row-window-y overlay 5))
+  (check "鼠标在第 6 行时选中第 6 行"
+         (= 5 (eikonal.smex:smex-overlay-selected overlay))
+         (list :selected (eikonal.smex:smex-overlay-selected overlay))))
+(press-escape)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 两 frame 独立：另一 frame 的会话不被抢
