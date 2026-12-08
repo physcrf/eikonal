@@ -343,6 +343,15 @@ view 待后续。新增 `dev/probes/check-command-accept.lisp`（5/0）。
 **判据**：M-x 的 p95 不高于 SM2 基线；`read-minibuffer-line` 的调用点全部走
 `accept`/`read-line`；补全/历史/取消/IME 探针；`make smoke`。
 
+**结果（第一片：menu-choose 默认项，2026-12-08，完成）**：
+`DIALOGS/MENU-CHOOSE.LISP` 的 `:DEFAULT-ITEM` 不再被 ignore。绘制每一行时，若该行是
+默认项（按对象 `EQ` 或 `MENU-ITEM-VALUE` 相等），记下它的 presentation 记录包围盒到
+`MENU-PANE-DEFAULT-BBOX`；`DRAW-MENU-BODY` 没有指针悬停高亮时用这个包围盒画默认
+药丸，指针移出后也恢复默认高亮（以前直接消失）。菜单打开时会重画一遍以显示默认项。
+自动探针在离屏环境里 graft 菜单 pane 失败（`TRANSFORM-REGION` 收到 NIL），
+视觉高亮只能留真实窗口回合；`eikonal.clim/test` 2193/0、`make test` 383/0、
+`make smoke` 22/0 验证了加载与既有布局不回归。
+
 ### CG1.2 对话框 = accepting-values / menu-choose / notify
 
 **目标**：把 `questions`、确认、重命名、主题、restart 选择从自绘卡片/迷你缓冲

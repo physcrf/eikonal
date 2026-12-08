@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **menu-choose 支持 :default-item 高亮（CG1.2 第一片，2026-12-08）**：菜单绘制默认项时
+  记录其 presentation 包围盒（`MENU-PANE-DEFAULT-BBOX`），`DRAW-MENU-BODY` 在没有
+  指针悬停时用它铺默认药丸，指针移出后恢复默认高亮；默认项按对象 `EQ` 或
+  `MENU-ITEM-VALUE` 匹配。离屏环境无法 graft 菜单 pane，视觉高亮留真实窗口回合；
+  `eikonal.clim/test` 2193/0、`make test` 383/0、`make smoke` 22/0。
+
 - **M-x 回落选择器改走 CLIM accept（CG1.1 第六片，2026-12-08）**：
   `READ-EXTENDED-COMMAND-FALLBACK` 现在直接 `accept '(command-name :command-table
   ...)`，删掉手写字符累积/前缀补全/TAB 循环（约 100 行）；Escape 取消、空 Return
