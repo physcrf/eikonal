@@ -397,27 +397,130 @@ Only constantp values are compared; a non-literal initializer is left alone
                                 +platform-declaim-whitelist+ (rest form))))))
     ))
 
-(defun %load-file-check-source (path)
-  "Apply the file-level operator whitelist to every top-level form in PATH.
+;;; ---------------------------------------------------------------------------
+;;; IS1.1: one reader（load-file / replace-form / compile-load / revert 共用）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 旧路径把整份文件在 CL-USER 里预读一遍做算子检查，再从头上读第二遍求值。
+;;; 预读里 `(in-package #:pkg)` 只被读、不被求值，后面的 `doc:` 局部昵称就在错的
+;;; 包里读，报 `Package DOC does not exist`。新路径只读一次：按每个顶层 form 读时
+;;; 的 package 记录 (form . package)，全检后按各自的 package 求值。
+;;;
+;;; 文件里如果 `defpackage` 之后 `in-package` 一个当前不存在的包，后面的 form 在
+;;; 读的时候就无法 intern：直接 :restart-required，不 eval defpackage 做半装。
 
-Used by --compile-load before COMPILE-FILE so a class/structure/EVAL-WHEN file
-cannot execute compile-time code and then be refused only at load time; the
-compile path and the load path must see the same whitelist.
-"
-  (with-open-file (in path :direction :input :external-format :utf-8)
-    (let ((*read-eval* nil)
-          (*package* (find-package :cl-user)))
-      (loop for form = (read in nil :eof)
-            until (eq form :eof)
-            do (%load-file-check-form path form))))
-  t)
+(defstruct (source-unit (:constructor %make-source-unit (&key path forms)))
+  (path nil)
+  (forms '()))
 
-(defun %load-file-into-image (file &key (require-repo t))
+(defstruct (source-unit-form (:constructor %make-source-unit-form
+                                (&key form package operator definition)))
+  form
+  package
+  operator
+  definition)
+
+(defun %source-unit-operator (form)
+  (and (consp form) (symbolp (car form)) (symbol-name (car form))))
+
+(defun %read-source-unit-from (stream path package)
+  "Read one stream, tracking IN-PACKAGE per top-level form."
+  (let ((*read-eval* nil)
+        (*package* (or (find-package package) (find-package :cl-user)))
+        (forms '()))
+    (loop for form = (read stream nil :eof)
+          until (eq form :eof)
+          do (let ((operator (%source-unit-operator form))
+                   (form-package *package*))
+               (when (and operator (string= operator "IN-PACKAGE"))
+                 (let ((next (and (second form) (find-package (second form)))))
+                   (unless next
+                     (error 'load-restart-required
+                            :path (and path (namestring path))
+                            :operator operator
+                            :reason (format nil "~s 在读取时不存在；含 defpackage 的文件不能热装，需重启"
+                                            (second form))))
+                   ;; 本条 form 仍属于旧包；从下一条起用新包读。
+                   (setf *package* next)))
+               (push (%make-source-unit-form
+                      :form form
+                      :package form-package
+                      :operator operator
+                      :definition (and operator
+                                       (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC")
+                                               :test #'string=)
+                                       (second form)))
+                     forms)))
+    (%make-source-unit :path (and path (namestring path))
+                       :forms (nreverse forms))))
+
+(defun read-source-unit (source &key (package :cl-user))
+  "Read SOURCE (pathname/string) once; answer a SOURCE-UNIT.
+
+Every top-level form carries the package it was read in, so EVAL-SOURCE-UNIT can
+bind that package instead of re-reading the file."
+  (let* ((pathname (cond ((stringp source)
+                          (with-noted-errors () (uiop:parse-native-namestring source)))
+                         ((pathnamep source) source)
+                         (t nil)))
+         (truename (and pathname (uiop:probe-file* pathname))))
+    (unless truename
+      (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" source))
+    (with-open-file (in truename :direction :input :external-format :utf-8)
+      (%read-source-unit-from in truename package))))
+
+(defun read-source-text-unit (text path &key (package :cl-user))
+  "Read TEXT (a replaced form's text) once, as if it were PATH."
+  (with-input-from-string (in (or text ""))
+    (%read-source-unit-from in path package)))
+
+(defun validate-source-unit (unit)
+  "Apply the top-level operator whitelist to UNIT without evaluating anything."
+  (dolist (entry (source-unit-forms unit))
+    (%load-file-check-form (source-unit-path unit)
+                           (source-unit-form-form entry)))
+  unit)
+
+(defun eval-source-unit (unit)
+  "Evaluate UNIT form by form, each in the package it was read in.
+
+Answers (:forms N :operators (...) :definitions (...)).  A form that fails
+after earlier ones already ran signals RUNTIME_LOAD_FILE_PARTIAL: the image has
+moved, so the generation must say so."
+  (let ((forms 0)
+        (operators '())
+        (definitions '()))
+    (handler-case
+        (dolist (entry (source-unit-forms unit))
+          (incf forms)
+          (let ((operator (source-unit-form-operator entry))
+                (definition (source-unit-form-definition entry)))
+            (when operator
+              (pushnew operator operators :test #'string=))
+            (when definition
+              (push (symbol-name definition) definitions))
+            ;; 每条 form 用自己读时的 package；IN-PACKAGE 不再靠流式副作用。
+            (let ((*package* (source-unit-form-package entry))
+                  (*read-eval* nil))
+              (eval (source-unit-form-form entry)))))
+      (error (condition)
+        (error "RUNTIME_LOAD_FILE_PARTIAL: ~a 装到一半失败（~a）；这个 image 已经不一致，重启"
+               (or (source-unit-path unit) "form") condition)))
+    (list :forms forms
+          :operators (nreverse operators)
+          :definitions (nreverse definitions))))
+
+(defun %load-file-into-image (file &key (require-repo t) unit)
   "把一份 .lisp 源文件逐条判、逐条装进当前 image（LOAD-FILE 的唯一实现）。
 
 REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工具）；socket 的
 `--load` 是显式开发通道，允许仓库外的探针文件，但同样要过运行时写闸与顶层算子
-白名单（见 +PLATFORM-LOAD-FILE-OPERATORS+）。"
+白名单（见 +PLATFORM-LOAD-FILE-OPERATORS+）。
+
+IS1.1: the file is read ONCE by READ-SOURCE-UNIT (each form remembers its
+IN-PACKAGE), validated, then EVAL-SOURCE-UNIT evaluates the recorded forms.  A
+caller that already read and checked a unit (REVERT) passes it as UNIT so the
+file is not read twice."
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
   (eikonal.editor.platform:with-image-write (:timeout eikonal.editor.platform:*platform-image-write-timeout*)
@@ -439,40 +542,20 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
              truename (or root (eikonal.editor.platform:platform-workspace-root))))
     (unless (string-equal "lisp" (or (pathname-type truename) ""))
       (error "RUNTIME_COMPILE_REFUSED: 只允许 .lisp 源文件，~a 不是" truename))
-    ;; 先把整份文件的顶层算子都判一遍，再开始 eval：后面的 form 不合法时，
-    ;; 前面的定义不会被装进 image 后才报错；这类拒绝不是“装到一半”，
-    ;; 所以不记失败代际（事务层在 %LOAD-FILE-CHECK-SOURCE 之前还没开始）。
-    (%load-file-check-source truename)
-    (eikonal.editor.platform:call-with-image-change-result
-     (lambda ()
-       (let ((forms 0)
-             (operators '())
-             (definitions '()))
-         (handler-case
-             (with-open-file (in truename :direction :input :external-format :utf-8)
-               (let ((*read-eval* nil)
-                     (*package* (find-package :cl-user)))
-                 (loop for form = (read in nil :eof)
-                       until (eq form :eof)
-                       do (incf forms)
-                          (%load-file-check-form truename form)
-                          (let ((operator (symbol-name (car form))))
-                            (pushnew operator operators :test #'string=)
-                            (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC")
-                                          :test #'string=)
-                              (push (symbol-name (second form)) definitions)))
-                          ;; 判一条装一条：与 LOAD 一样，IN-PACKAGE 立刻对后面的读生效。
-                          (eval form))))
-           (error (condition)
-             (error "RUNTIME_LOAD_FILE_PARTIAL: ~a 装到一半失败（~a）；这个 image 已经不一致，重启"
-                    truename condition)))
-         (list :file (namestring truename)
-               :forms forms
-               :operators (nreverse operators)
-               :definitions (nreverse definitions))))
-     :kind :load-file
-     :source (namestring truename)
-     :failure-dirty-p t))))
+    ;; 读一次 → 全检 → 按记录下来的 package 求值。读/检失败都发生在事务之前，
+    ;; 所以不是“装到一半”，不记代际。
+    (let ((unit (or unit (read-source-unit truename))))
+      (validate-source-unit unit)
+      (eikonal.editor.platform:call-with-image-change-result
+       (lambda ()
+         (let ((row (eval-source-unit unit)))
+           (list :file (namestring truename)
+                 :forms (getf row :forms)
+                 :operators (getf row :operators)
+                 :definitions (getf row :definitions))))
+       :kind :load-file
+       :source (namestring truename)
+       :failure-dirty-p t)))))
 
 (defun %load-form-into-image (text file &key package)
   "Load just the top-level forms of TEXT (a replaced form) into this image.
@@ -480,9 +563,12 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
 LISP-SOURCE {op:\"replace-form\", load:true} used to re-evaluate the whole file,
 which could reset DEFPARAMETERs and re-run DECLAIMs the agent did not touch.
 This path evaluates only the replaced text, with the same gates as a file load:
-write gate, eikonal checkout, .lisp, and the top-level operator whitelist.  All
-forms are checked before any is evaluated, so a multi-form replacement cannot
-half-load.
+write gate, eikonal checkout, .lisp, and the top-level operator whitelist.
+
+IS1.1: the text is read through READ-SOURCE-TEXT-UNIT, so every form remembers
+the package it was read in; a `doc:` local nickname after IN-PACKAGE reads in
+the right package instead of CL-USER.  All forms are validated before any is
+evaluated, so a multi-form replacement cannot half-load.
 
 PACKAGE seeds the reader (the buffer's package); IN-PACKAGE forms are honored
 while reading, exactly as in a file."
@@ -504,44 +590,19 @@ while reading, exactly as in a file."
              truename (or root (eikonal.editor.platform:platform-workspace-root))))
     (unless (string-equal "lisp" (or (pathname-type truename) ""))
       (error "RUNTIME_COMPILE_REFUSED: 只允许 .lisp 源文件，~a 不是" truename))
-    (let ((read-package (or (and package (find-package package))
-                            (find-package :cl-user)))
-          (forms '()))
-      (with-input-from-string (in (or text ""))
-        (let ((*read-eval* nil)
-              (*package* read-package))
-          (loop for form = (read in nil :eof)
-                until (eq form :eof)
-                do (push form forms)
-                   (when (and (consp form) (symbolp (car form))
-                              (string= (symbol-name (car form)) "IN-PACKAGE"))
-                     (let ((next (find-package (second form))))
-                       (when next (setf *package* next)))))))
-      (setf forms (nreverse forms))
-      (unless forms
+    (let* ((read-package (or (and package (find-package package))
+                             (find-package :cl-user)))
+           (unit (read-source-text-unit (or text "") truename
+                                        :package read-package)))
+      (when (null (source-unit-forms unit))
         (error "RUNTIME_COMPILE_REFUSED: 新文本里没有顶层 form"))
-      (dolist (form forms)
-        (%load-file-check-form truename form))
+      (validate-source-unit unit)
       (eikonal.editor.platform:call-with-image-change-result
        (lambda ()
-         (let ((definitions '()))
-           (handler-case
-               (let ((*read-eval* nil)
-                     (*package* read-package))
-                 (dolist (form forms)
-                   (let ((operator (symbol-name (car form))))
-                     (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC")
-                                   :test #'string=)
-                       (push (symbol-name (second form)) definitions)))
-                   (eval form)))
-             (error (condition)
-               ;; Same accounting as a file load: a form that fails after the
-               ;; checks still moved the image, so the generation must say so.
-               (error "RUNTIME_LOAD_FILE_PARTIAL: ~a 装到一半失败（~a）；这个 image 已经不一致，重启"
-                      truename condition)))
+         (let ((row (eval-source-unit unit)))
            (list :file (namestring truename)
-                 :forms (length forms)
-                 :definitions (nreverse definitions))))
+                 :forms (getf row :forms)
+                 :definitions (getf row :definitions))))
        :kind :load-form
        :source (namestring truename)
        :failure-dirty-p t)))))

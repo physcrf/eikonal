@@ -33,28 +33,28 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-(defvar *checks* 0)
-(defvar *failures* 0)
+(defvar *is1-checks* 0)
+(defvar *is1-failures* 0)
 
-(defun check (name ok &optional detail)
-  (incf *checks*)
+(defun is1-check (name ok &optional detail)
+  (incf *is1-checks*)
   (unless ok
-    (incf *failures*)
+    (incf *is1-failures*)
     (format t "FAIL ~a~@[~%  ~a~]~%" name detail)))
 
-(defun write-text (path text)
+(defun is1-write-text (path text)
   (ensure-directories-exist path)
   (with-open-file (out path :direction :output :if-exists :supersede
                             :external-format :utf-8)
     (write-string text out)))
 
-(defun lisp-files-under (dir)
+(defun is1-lisp-files-under (dir)
   (let ((files (directory (merge-pathnames "*.lisp" dir))))
     (dolist (sub (uiop:subdirectories dir))
-      (setf files (append files (lisp-files-under sub))))
+      (setf files (append files (is1-lisp-files-under sub))))
     files))
 
-(defun note-writers (file)
+(defun is1-note-writers (file)
   "Count PLATFORM-NOTE-IMAGE- occurrences in FILE outside comments/strings... no:
 just raw occurrences; the probe excludes the two allowed files by name."
   (let ((text (uiop:read-file-string file))
@@ -70,13 +70,13 @@ just raw occurrences; the probe excludes the two allowed files by name."
 ;;; 1. One writer: the note functions only live in the transaction layer
 ;;; ---------------------------------------------------------------------------
 (let ((offenders '()))
-  (dolist (file (lisp-files-under (merge-pathnames "code/" *root*)))
+  (dolist (file (is1-lisp-files-under (merge-pathnames "code/" *root*)))
     (let ((name (namestring file)))
       (unless (or (search "image-transaction.lisp" name)
                   (search "platform-packages.lisp" name))
-        (when (plusp (note-writers file))
+        (when (plusp (is1-note-writers file))
           (push name offenders)))))
-  (check "IS1.0 one writer: PLATFORM-NOTE-IMAGE-* only in image-transaction.lisp"
+  (is1-check "IS1.0 one writer: PLATFORM-NOTE-IMAGE-* only in image-transaction.lisp"
          (null offenders)
          (format nil "~{~a~^, ~}" offenders)))
 
@@ -86,26 +86,26 @@ just raw occurrences; the probe excludes the two allowed files by name."
 (let* ((path (merge-pathnames "probe-a.lisp" *work*))
        (before (eikonal.editor.platform:platform-image-code-generation))
        (history-before (length (eikonal.editor.platform:platform-image-changes))))
-  (write-text path (format nil "(defun is1-probe-a () :a)~%"))
+  (is1-write-text path (format nil "(defun is1-probe-a () :a)~%"))
   (let* ((row (eikonal.editor.platform:%load-file-into-image path :require-repo t))
          (change (getf row :change))
          (after (eikonal.editor.platform:platform-image-code-generation)))
-    (check "IS1.0 load-file answers :change" (consp change) (format nil "~s" row))
-    (check "IS1.0 load-file change :kind" (eq (getf change :kind) :load-file)
+    (is1-check "IS1.0 load-file answers :change" (consp change) (format nil "~s" row))
+    (is1-check "IS1.0 load-file change :kind" (eq (getf change :kind) :load-file)
            (format nil "~s" change))
-    (check "IS1.0 load-file change :status" (eq (getf change :status) :ok))
-    (check "IS1.0 load-file change :source is the file"
+    (is1-check "IS1.0 load-file change :status" (eq (getf change :status) :ok))
+    (is1-check "IS1.0 load-file change :source is the file"
            (equal (getf change :source) (namestring path)))
-    (check "IS1.0 load-file moves code-generation by one"
+    (is1-check "IS1.0 load-file moves code-generation by one"
            (= after (1+ before)) (format nil "~d -> ~d" before after))
-    (check "IS1.0 load-file change :generation is the new generation"
+    (is1-check "IS1.0 load-file change :generation is the new generation"
            (= (getf change :generation) after))
-    (check "IS1.0 load-file result :image carries code-generation"
+    (is1-check "IS1.0 load-file result :image carries code-generation"
            (= (getf (getf row :image) :code-generation) after))
-    (check "IS1.0 load-file records one finished change"
+    (is1-check "IS1.0 load-file records one finished change"
            (= (length (eikonal.editor.platform:platform-image-changes))
               (1+ history-before)))
-    (check "IS1.0 loaded definition is live" (eq :a (funcall 'is1-probe-a)))))
+    (is1-check "IS1.0 loaded definition is live" (eq :a (funcall 'is1-probe-a)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. COMPILE: a mutation change, same single generation
@@ -115,12 +115,12 @@ just raw occurrences; the probe excludes the two allowed files by name."
              "(defun is1-probe-b () :b)"))
        (change (getf row :change))
        (after (eikonal.editor.platform:platform-image-code-generation)))
-  (check "IS1.0 compile answers :change :compile"
+  (is1-check "IS1.0 compile answers :change :compile"
          (and (consp change) (eq (getf change :kind) :compile))
          (format nil "~s" change))
-  (check "IS1.0 compile change target" (equal (getf change :target) "IS1-PROBE-B"))
-  (check "IS1.0 compile moves code-generation by one" (= after (1+ before)))
-  (check "IS1.0 compiled definition is live" (eq :b (funcall 'is1-probe-b))))
+  (is1-check "IS1.0 compile change target" (equal (getf change :target) "IS1-PROBE-B"))
+  (is1-check "IS1.0 compile moves code-generation by one" (= after (1+ before)))
+  (is1-check "IS1.0 compiled definition is live" (eq :b (funcall 'is1-probe-b))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. EVAL: a definition is a change; a plain form is drift only
@@ -131,11 +131,11 @@ just raw occurrences; the probe excludes the two allowed files by name."
                 :thread :worker :caller :agent))
        (change (eikonal.editor.platform::eval-result-change result))
        (after (eikonal.editor.platform:platform-image-code-generation)))
-  (check "IS1.0 eval result carries :change" (consp change) (format nil "~s" change))
-  (check "IS1.0 eval change :kind :eval" (eq (getf change :kind) :eval))
-  (check "IS1.0 eval change :target" (equal (getf change :target) "IS1-PROBE-C"))
-  (check "IS1.0 eval moves code-generation by one" (= after (1+ before)))
-  (check "IS1.0 eval wire plist carries :change"
+  (is1-check "IS1.0 eval result carries :change" (consp change) (format nil "~s" change))
+  (is1-check "IS1.0 eval change :kind :eval" (eq (getf change :kind) :eval))
+  (is1-check "IS1.0 eval change :target" (equal (getf change :target) "IS1-PROBE-C"))
+  (is1-check "IS1.0 eval moves code-generation by one" (= after (1+ before)))
+  (is1-check "IS1.0 eval wire plist carries :change"
          (consp (getf (eikonal.editor.platform:eval-result-plist result) :change))))
 
 (let* ((before (eikonal.editor.platform:platform-image-code-generation))
@@ -143,8 +143,8 @@ just raw occurrences; the probe excludes the two allowed files by name."
                                                   :thread :worker :caller :agent))
        (change (eikonal.editor.platform::eval-result-change result))
        (after (eikonal.editor.platform:platform-image-code-generation)))
-  (check "IS1.0 plain eval change has no target" (null (getf change :target)))
-  (check "IS1.0 plain eval does not move code-generation" (= after before)))
+  (is1-check "IS1.0 plain eval change has no target" (null (getf change :target)))
+  (is1-check "IS1.0 plain eval does not move code-generation" (= after before)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 5. A refused structure is not a change: no code generation, no history row
@@ -153,14 +153,14 @@ just raw occurrences; the probe excludes the two allowed files by name."
        (before (eikonal.editor.platform:platform-image-code-generation))
        (history-before (length (eikonal.editor.platform:platform-image-changes)))
        (refused nil))
-  (write-text path (format nil "(defclass is1-probe-class () ())~%"))
+  (is1-write-text path (format nil "(defclass is1-probe-class () ())~%"))
   (handler-case (eikonal.editor.platform:%load-file-into-image path :require-repo t)
     (eikonal.editor.platform:load-restart-required (condition)
       (setf refused (princ-to-string condition))))
-  (check "IS1.0 structural load is refused" (stringp refused))
-  (check "IS1.0 refused structure leaves code-generation alone"
+  (is1-check "IS1.0 structural load is refused" (stringp refused))
+  (is1-check "IS1.0 refused structure leaves code-generation alone"
          (= (eikonal.editor.platform:platform-image-code-generation) before))
-  (check "IS1.0 refused structure records no change"
+  (is1-check "IS1.0 refused structure records no change"
          (= (length (eikonal.editor.platform:platform-image-changes))
             history-before)))
 
@@ -168,42 +168,92 @@ just raw occurrences; the probe excludes the two allowed files by name."
 ;;; 6. RUN-TEST verifies the current generation; a later load un-verifies it
 ;;; ---------------------------------------------------------------------------
 (let ((row (eikonal.editor.platform:platform-run-test-image)))
-  (check "IS1.0 run-test answers :change" (consp (getf row :change)))
-  (check "IS1.0 run-test change :kind :run-test"
+  (is1-check "IS1.0 run-test answers :change" (consp (getf row :change)))
+  (is1-check "IS1.0 run-test change :kind :run-test"
          (eq (getf (getf row :change) :kind) :run-test))
-  (check "IS1.0 run-test green" (eq (getf row :status) :ok)
+  (is1-check "IS1.0 run-test green" (eq (getf row :status) :ok)
          (format nil "~s" (getf row :status)))
-  (check "IS1.0 run-test verifies the current code generation"
+  (is1-check "IS1.0 run-test verifies the current code generation"
          (and (eikonal.editor.platform:platform-image-verified-generation)
               (= (eikonal.editor.platform:platform-image-verified-generation)
                  (eikonal.editor.platform:platform-image-code-generation))))
-  (check "IS1.0 image is verified after a green run-test"
+  (is1-check "IS1.0 image is verified after a green run-test"
          (null (eikonal.editor.platform:platform-image-unverified-p))))
 
 (let ((path (merge-pathnames "probe-d.lisp" *work*)))
-  (write-text path (format nil "(defun is1-probe-d () :d)~%"))
+  (is1-write-text path (format nil "(defun is1-probe-d () :d)~%"))
   (eikonal.editor.platform:%load-file-into-image path :require-repo t)
-  (check "IS1.0 a load after run-test marks the image unverified"
+  (is1-check "IS1.0 a load after run-test marks the image unverified"
          (eikonal.editor.platform:platform-image-unverified-p))
-  (check "IS1.0 verified generation is cleared by the load"
+  (is1-check "IS1.0 verified generation is cleared by the load"
          (null (eikonal.editor.platform:platform-image-verified-generation))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 7. IMAGE-STATUS exposes the new fields
+;;; 7. IS1.1: the single reader honors IN-PACKAGE and doc: local nicknames
+;;; ---------------------------------------------------------------------------
+(let* ((path (merge-pathnames "probe-doc.lisp" *work*))
+       (before (eikonal.editor.platform:platform-image-code-generation)))
+  (is1-write-text path
+                  (concatenate 'string
+                               "(cl:in-package #:eikonal.editor.surface)"
+                               (string #\Newline)
+                               "(defun is1-probe-doc-nickname () (doc:document-nodes nil))"
+                               (string #\Newline)))
+  (let* ((unit (eikonal.editor.platform:read-source-unit path))
+         (forms (eikonal.editor.platform:source-unit-forms unit))
+         (packages (mapcar (lambda (entry)
+                             (eikonal.editor.platform:source-unit-form-package entry))
+                           forms)))
+    (is1-check "IS1.1 reader records the package per form"
+           (and (= (length forms) 2)
+                (eq (first packages) (find-package :cl-user))
+                (eq (second packages) (find-package :eikonal.editor.surface)))
+           (format nil "~s" packages)))
+  (let* ((row (eikonal.editor.platform:%load-file-into-image path :require-repo t))
+         (change (getf row :change))
+         (symbol (find-symbol "IS1-PROBE-DOC-NICKNAME"
+                              "EIKONAL.EDITOR.SURFACE")))
+    (is1-check "IS1.1 doc: file loads (two forms)" (eql (getf row :forms) 2)
+           (format nil "~s" row))
+    (is1-check "IS1.1 doc: definition is live" (and symbol (fboundp symbol)))
+    (is1-check "IS1.1 doc: load records a :load-file change"
+           (eq (getf change :kind) :load-file))
+    (is1-check "IS1.1 doc: load moves code-generation"
+           (> (eikonal.editor.platform:platform-image-code-generation) before))
+    (when symbol (fmakunbound symbol))))
+
+;; A file that switches to a package that does not exist yet cannot be read
+;; past that point: restart-required, no half-evaluated defun.
+(let* ((path (merge-pathnames "probe-missing-package.lisp" *work*))
+       (before (eikonal.editor.platform:platform-image-code-generation))
+       (refused nil))
+  (is1-write-text path
+              (format nil "(cl:in-package #:is1-no-such-package)~%(defun is1-probe-bad () nil)~%"))
+  (handler-case (eikonal.editor.platform:%load-file-into-image path :require-repo t)
+    (eikonal.editor.platform:load-restart-required (condition)
+      (setf refused (princ-to-string condition))))
+  (is1-check "IS1.1 missing IN-PACKAGE is restart-required" (stringp refused))
+  (is1-check "IS1.1 missing IN-PACKAGE moves no generation"
+         (= before (eikonal.editor.platform:platform-image-code-generation)))
+  (is1-check "IS1.1 missing IN-PACKAGE never evaluates the defun"
+         (null (find-symbol "IS1-PROBE-BAD" "CL-USER"))))
+
+;;; ---------------------------------------------------------------------------
+;;; 8. IMAGE-STATUS exposes the new fields
 ;;; ---------------------------------------------------------------------------
 (let ((status (eikonal.editor.platform:image-status)))
-  (check "IS1.0 image-status has :code-generation"
+  (is1-check "IS1.0 image-status has :code-generation"
          (integerp (getf status :code-generation)))
-  (check "IS1.0 image-status has :verified-generation"
+  (is1-check "IS1.0 image-status has :verified-generation"
          (member :verified-generation status))
-  (check "IS1.0 image-status has :unverified-p"
+  (is1-check "IS1.0 image-status has :unverified-p"
          (member :unverified-p status))
-  (check "IS1.0 image-status has :last-change"
+  (is1-check "IS1.0 image-status has :last-change"
          (consp (getf status :last-change))))
 
 (ignore-errors (uiop:delete-directory-tree *work* :validate t))
 
-(format t "~%~d checks, ~d failures~%" *checks* *failures*)
-(if (zerop *failures*)
+(format t "~%~d checks, ~d failures~%" *is1-checks* *is1-failures*)
+(if (zerop *is1-failures*)
     (progn (format t "@@@ IMAGE-TRANSACTION-OK~%") (uiop:quit 0))
     (progn (format t "@@@ IMAGE-TRANSACTION-FAILED~%") (uiop:quit 1)))

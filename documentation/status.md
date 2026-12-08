@@ -138,8 +138,11 @@ compile-load / eval / run-test / revert 都落一条 change（结果带 `:change
 `:last-change`。结构改动仍整体拒绝且不记代数。验证：`check-image-transaction`
 46/0（含 run-test 382/0）、`make test` 382/0；GP1 包拆分后红掉的
 `check-image-{drift,stale,write-lock}` 修旧包名后 45/0、17/0、15/0，
-`check-image-revert` 18/0。IS1.1 单 reader / IS1.2 eval 入账 / IS1.4 revert
-inverse / IS1.5 根谓词接线 / IS1.6 真窗口回合未做。
+`check-image-revert` 18/0。同日 IS1.1：单 reader（`read-source-unit` /
+`validate-source-unit` / `eval-source-unit`）只读一次、按 form 记 `in-package`；
+`doc:` 局部昵称文件可 load（真实事故文件 15 forms、generation 1），
+`check-image-transaction` 43/0、`check-image-semantics` 14/0、`make test` 382/0。
+IS1.2 eval 入账 / IS1.4 revert inverse / IS1.5 根谓词接线 / IS1.6 真窗口回合未做。
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
 S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），

@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **IS1.1 单 reader（2026-12-08）**：`read-source-unit` / `read-source-text-unit` /
+  `validate-source-unit` / `eval-source-unit`——文件只读一次，按每个顶层 form 读时
+  的 `in-package` 记录 `(form . package)`，全检后按各自 package 求值；
+  `%load-file-check-source` 的“CL-USER 预读 + 流式读第二遍”删除，
+  `%load-file-into-image` / `%load-form-into-image` / revert 共用同一份 unit。
+  带 `doc:` 局部昵称的文件现在能装：真实事故文件
+  `document-surface-motion-core.lisp` 15 forms、`:load-file` change、generation 1。
+  `defpackage` 后 `in-package` 一个当前不存在的包仍明确 `:restart-required`。
+  `check-image-transaction` 43/0（新增 6 项 reader 检查）、
+  `check-image-semantics` 14/0（顺带修该探针 GP1 后的 `base` 宏）、
+  `check-image-revert` 18/0、`check-image-stale` 17/0、`make test` 382/0。
+  IS1.2 eval 入账 / IS1.4 revert inverse / IS1.5 根谓词接线 / IS1.6 真窗口回合未做。
 - **IS1.0 image 写事务（2026-12-08）**：新增 `image-transaction.lisp`——一次
   live 写（load-file / load-system / compile / compile-load / eval / run-test /
   revert）落一条 change（kind/source/target/status/generation/condition/effects），

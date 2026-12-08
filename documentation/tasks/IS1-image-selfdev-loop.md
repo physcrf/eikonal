@@ -325,10 +325,9 @@ grep 无遗漏；现有 image 探针全绿。
 - `lisp-eval` / `eval-batch` / socket eval 的结果都带 `:change`（socket 走
   `eval-form`，同一路径）。
 
-**遗留**
+**当时的遗留**（IS1.1 已由下一节关闭）
 
-- **IS1.1 单 reader 未做**：`%load-file-check-source` 仍是“预读一遍 + 流式读一遍”，
-  带 `doc:` 局部昵称的文件仍会在预检时报 `Package DOC does not exist`。
+- ~~IS1.1 单 reader~~（见下一节）。
 - **IS1.2 未做**：`lisp-eval` 里的字面 `(load ...)` 仍只加 `mutation`/`drift`，
   不记文件、不加 code-generation。
 - **IS1.3 最小片已做**（run-test → verified、load → unverified、失败 → suspect），
@@ -339,3 +338,43 @@ grep 无遗漏；现有 image 探针全绿。
 - **IS1.5 未做**：`image-source-root-p` 已写但没接进 load/compile/source/revert；
   `lisp-load` 描述、`image-status` 文案、persona 未改。
 - **IS1.6 未做**：没有真实窗口回合，只有探针。
+
+### 2026-12-08 · IS1.1 单 reader（已落地）
+
+**改了哪些文件**
+
+| 文件 | 改动 |
+| :--- | :--- |
+| `platform-write.lisp` | 新增 `read-source-unit` / `read-source-text-unit` / `validate-source-unit` / `eval-source-unit` 与 `source-unit` / `source-unit-form`：读一次，按每个顶层 form 读时的 package 记录 `(form . package)`；`%load-file-into-image`、`%load-form-into-image` 改走它；删除 `%load-file-check-source`（不再“预读一遍 + 流式读一遍”） |
+| `eval-agent.lisp` | `%revert-last-turn` 先 read+validate 全部 affected 文件并保留 unit，再把 unit 传给 `%load-file-into-image`（真正只读一次）；`%agent-compile-file` 的 compile-load 预检用同一 reader |
+| `platform-packages.lisp` | 导出新 reader，移除 `%load-file-check-source` |
+| `dev/probes/check-image-transaction.lisp` | +6 项 IS1.1 检查：`doc:` 局部昵称文件可 load、per-form package、缺包文件 `:restart-required` 且不 eval defun |
+| `dev/probes/check-image-semantics.lisp` | `base` 宏先解析 platform 再 base（GP1 包拆分后该探针实际是红的） |
+
+**跑过的命令与数字**
+
+- `(ql:quickload "eikonal.editor")`：BUILD-OK，0 warnings。
+- `check-image-transaction`：**43 / 0**，`@@@ IMAGE-TRANSACTION-OK`。
+- `check-image-semantics`：**14 / 0**，`IMAGE-SEMANTICS-OK`。
+- `check-image-revert`：18 / 0；`check-image-stale`：17 / 0。
+- `make test`：**382 / 0**。
+- **真实事故文件**：`%load-file-into-image` 装
+  `code/gui/clim-esa/document-surface-motion-core.lisp` 成功——**15 forms，
+  `:load-file` change，generation 1**；旧路径在 `Package DOC does not exist` 处失败。
+
+**语义**
+
+- `read-source-unit` 只读一次；`IN-PACKAGE` 在读之后切换 package，记录到后续 form；
+  `eval-source-unit` 按每条 form 自己的 package 绑定求值。
+- 文件在 `defpackage` 之后 `in-package` 一个当前不存在的包：读不过去，直接
+  `:restart-required`（不 eval defpackage 做半装）。
+- 全检仍在 eval 之前，结构改动整体拒绝；revert 的“先全检再装”现在共享同一份
+  unit。
+
+**剩余**
+
+- **IS1.2** eval 入账（字面 `(load ...)` / `compile-file` / `load-system`）。
+- **IS1.3** 一次独立验收回合（run-test/verified/unverified 已接好）。
+- **IS1.4** revert inverse（source checkpoint 的 path/form-index/package/before/after）。
+- **IS1.5** `image-source-root-p` 接进 load/compile/source/revert；工具描述与 persona。
+- **IS1.6** 真实窗口回合与 `dev/probes/check-image-self-dev.lisp`。

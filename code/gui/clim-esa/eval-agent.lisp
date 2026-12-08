@@ -834,10 +834,15 @@ loads them; a structural change stops before any file is loaded and reports
                ;; Check every affected file before evaluating any: a
                ;; structural form must refuse the whole reload, not leave the
                ;; first files installed and the rest not.
-               (let ((problem nil))
+               (let ((problem nil)
+                     (units '()))
                  (handler-case
                      (dolist (path affected)
-                       (eikonal.editor.platform:%load-file-check-source path))
+                       ;; IS1.1: read once and keep the unit; the reload below
+                       ;; passes it to %LOAD-FILE-INTO-IMAGE instead of re-reading.
+                       (let ((unit (eikonal.editor.platform:read-source-unit path)))
+                         (eikonal.editor.platform:validate-source-unit unit)
+                         (push (cons path unit) units)))
                    (eikonal.editor.platform:load-restart-required (condition)
                      (setf problem (princ-to-string condition)))
                    (error (condition)
@@ -852,19 +857,21 @@ loads them; a structural change stops before any file is loaded and reports
                              :image-identity (eikonal.editor.platform:image-identity)))
                      (let ((reloaded '())
                            (failed nil))
-                       (dolist (path affected)
-                         (handler-case
-                             (progn
-                               (eikonal.editor.platform:%load-file-into-image path :require-repo t)
-                               (push path reloaded))
-                           (eikonal.editor.platform:load-restart-required (condition)
-                             (setf failed (list :path path
-                                                :reason (princ-to-string condition)))
-                             (return))
-                           (error (condition)
-                             (setf failed (list :path path
-                                                :reason (princ-to-string condition)))
-                             (return))))
+                       (dolist (pair (nreverse units))
+                         (let ((path (car pair)))
+                           (handler-case
+                               (progn
+                                 (eikonal.editor.platform:%load-file-into-image
+                                  path :require-repo t :unit (cdr pair))
+                                 (push path reloaded))
+                             (eikonal.editor.platform:load-restart-required (condition)
+                               (setf failed (list :path path
+                                                  :reason (princ-to-string condition)))
+                               (return))
+                             (error (condition)
+                               (setf failed (list :path path
+                                                  :reason (princ-to-string condition)))
+                               (return)))))
                        ;; The transaction layer records DRIFT :REVERTED from
                        ;; the :RELOADED/:RELOAD-REQUIRED result; the nested
                        ;; loads have already moved the code generation.
@@ -1135,7 +1142,9 @@ the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
     ;; --compile-load must not become a second, unwhitelisted loader: apply the
     ;; same top-level operator check before COMPILE-FILE runs EVAL-WHEN.
     (when load
-      (eikonal.editor.platform:%load-file-check-source truename))
+      ;; IS1.1: the same single reader the load path uses; no separate pre-read.
+      (eikonal.editor.platform:validate-source-unit
+       (eikonal.editor.platform:read-source-unit truename)))
     (eval-compile-file truename :package package :load load)))
 
 (defparameter +read-file-max-bytes+ (* 8 1024 1024)

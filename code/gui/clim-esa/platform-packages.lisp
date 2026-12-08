@@ -18,6 +18,9 @@
                 ;; eval results that the log formats (still owned by base).
                 #:global-table
                 #:bind-key
+                ;; DEBUGGER-TABLE / LISP-REPL-TABLE 的 :INHERIT-FROM 设计符；
+                ;; 用本包内同名符号会找不到这张表（见 2026-12-08 的按键显示回归）。
+                #:text-editing-table
                 ;; eval-socket state/helpers still defined in eval-socket.lisp.
                 #:buffer-file
                 #:open-path
@@ -240,9 +243,20 @@
    #:%defconstant-conflict-p
    #:%declaim-allowed-p
    #:%load-file-check-form
-   #:%load-file-check-source
    #:%load-file-into-image
    #:%load-form-into-image
+   ;; source-unit.lisp section in platform-write.lisp (IS1.1)
+   #:source-unit
+   #:source-unit-form
+   #:source-unit-path
+   #:source-unit-forms
+   #:source-unit-form-form
+   #:source-unit-form-package
+   #:source-unit-form-operator
+   #:read-source-unit
+   #:read-source-text-unit
+   #:validate-source-unit
+   #:eval-source-unit
    #:platform-lisp-load-file
    #:%parse-image-test-output
    #:%test-output-summary

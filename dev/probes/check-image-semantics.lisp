@@ -50,9 +50,15 @@
       (progn (format t "~&@@@ ~a-FAILED~%" tag) (uiop:quit 1))))
 
 (defmacro base (name &rest args)
-  `(funcall (symbol-function (find-symbol ,(string-upcase (symbol-name name))
-                                          "EIKONAL.EDITOR.BASE"))
-            ,@args))
+  "Resolve NAME in PLATFORM first, then BASE (GP1 moved the load/eval surface)."
+  (let ((symbol (string-upcase (symbol-name name))))
+    (if (and (null args) (char= #\* (char symbol 0)))
+        `(symbol-value (or (find-symbol ,symbol "EIKONAL.EDITOR.PLATFORM")
+                           (find-symbol ,symbol "EIKONAL.EDITOR.BASE")))
+        `(funcall (symbol-function
+                   (or (find-symbol ,symbol "EIKONAL.EDITOR.PLATFORM")
+                       (find-symbol ,symbol "EIKONAL.EDITOR.BASE")))
+                  ,@args))))
 
 (defun text-line (text)
   (concatenate 'string text (string #\Newline)))
