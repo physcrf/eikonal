@@ -46,6 +46,8 @@ command-table-manipulation、minibuffer、command-parser、command-processing、
 keyboard-macros、frame、standard-key-bindings、top-level）已搬到本仓的
 `esa/`，系统名与包名统一为 `eikonal.clim.esa.*`；`eikonal` 仓不再有
 `esclados/`。ESA 只依赖 `eikonal.clim`，不反向依赖 eikonal 的 domain 包。
+`esa/eikonal.clim.esa.asd` 提供伞系统 `eikonal.clim.esa`（依赖 12 个模块），
+eikonal 侧只依赖这一个名字。
 
 ## 3. 最小冒烟
 

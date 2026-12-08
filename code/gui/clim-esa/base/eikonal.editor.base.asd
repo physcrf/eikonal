@@ -24,21 +24,9 @@
                ;; 和 CLUFFER 以前靠 EIKONAL.BASE 传递，ALEXANDRIA 靠 CLIM 传递。
                "alexandria"
                "eikonal.text.editing"
-               "eikonal.clim.esa.standard-key-bindings"
-               "eikonal.clim.esa.command-table-manipulation"
-               ;; PACKAGES.LISP 里的 #:cmd nickname 指的就是它（没人绑的按键交给谁，
-               ;; 见 CHAT.LISP 的「输入行」一节）。注意系统名是 `...command.processing`，
-               ;; 包名才是 `...command.processor`。
-               "eikonal.clim.esa.command-processing"
-               "eikonal.clim.esa.minibuffer"
-               "eikonal.clim.esa.frame"
-               "eikonal.clim.esa.pane"
-               "eikonal.clim.esa.top-level"
-               "eikonal.clim.esa.buffer"
-               ;; PACKAGES.LISP 里的 #:info nickname 指的就是它，必须显式声明：
-               ;; 以前是靠 esclados.io（现已收编到 eikonal.clim.esa）顺带加载进来的。
-               "eikonal.clim.esa.info-pane"
-               "eikonal.clim.esa.utilities")
+               ;; ESA 收编（CG1.7）：12 个模块由伞系统一次装齐；PACKAGES.LISP 的
+               ;; #:cmd/#:mini/#:info 等 nickname 依赖的包都在这里。
+               "eikonal.clim.esa")
   :serial t
   :components ((:file "packages")
                ;; 文件/显示元数据：base:buffer 的槽 + esclados 协议转发。

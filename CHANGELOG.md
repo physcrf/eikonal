@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ESA 伞系统 `eikonal.clim.esa`（CG1.7 第十五片，2026-12-08）**：新增
+  `esa/eikonal.clim.esa.asd` 依赖 12 个模块；eikonal 的 editor.base 与 editor 伞
+  改为单一 `eikonal.clim.esa` 依赖。`check-esa-umbrella` 13/0（伞系统 + 12 模块
+  全部加载）；BUILD-OK、`make test` 383/0、`make smoke` 22/0；`make index` 更新。
+
 - **frame 包名统一，`eikonal.esclados.*` 清零（CG1.7 第十四片，2026-12-08）**：
   最后一个旧包名 `eikonal.esclados.frame` 改为 `eikonal.clim.esa.frame`；app（41
   处）、CLIM 与 `eikonal.ebib` 引用同步。工作树里 `eikonal.esclados.*` 引用为 0

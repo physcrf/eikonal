@@ -9,7 +9,6 @@
                "eikonal.lisp-mode"
                ;; 内容样式的唯一实现；editor 依赖它，editor.base 只提供泛型。
                "eikonal.rich-text"
-               "eikonal.clim.esa.info-pane"
                ;; GUI/BUFFER-SWITCH/WINDOWS 这三个文件接着用 EIKONAL.EDITOR.BASE 的包，直接
                ;; 引用的东西写全：CLIM 本身（EIKONAL.CLIM / CLIMI / EIKONAL.CLIM.SYS
                ;; 等包，由伞系统带进来）、TEXT.EDITING，以及 BUFFER-SWITCH.LISP
@@ -22,13 +21,13 @@
                ;; system no longer depends on the chat model.
                "eikonal.chat"
                "eikonal.text.editing"
-               "eikonal.clim.esa.frame"
-               "eikonal.clim.esa.utilities"
+               ;; ESA 收编（CG1.7）：frame/utilities 等由伞系统装齐。
+               "eikonal.clim.esa"
                ;; 帮助系统的 apropos 要按 Emacs 的习惯收正则；CL-PPCRE 是唯一新增的
                ;; 第三方依赖，解析器本身很小。
                "cl-ppcre"
-               ;; 键盘宏：esclados 的 keyboard-macro-table；本层只把它接到 global-table。
-               "eikonal.clim.esa.keyboard-macros")
+               ;; 键盘宏（eikonal.clim.esa.keyboard-macros）由伞系统带进来。
+               )
   :serial t
   :components (;; GP1.1：平台模块的包要在任何文件提到它之前定义。
                (:file "platform-packages")
