@@ -61,7 +61,7 @@
 
 (defun probe-minibuffer-source ()
   (let* ((root (merge-pathnames "../../" *load-truename*))
-         (path (merge-pathnames "esclados/minibuffer/minibuffer-pane.lisp" root))
+         (path (merge-pathnames "../eikonal.clim/esa/minibuffer/minibuffer-pane.lisp" root))
          (text (uiop:read-file-string path)))
     (check "迷你缓冲不再有 accept-1-for-minibuffer 副本"
            (null (search "accept-1-for-minibuffer" text)))

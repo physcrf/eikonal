@@ -177,7 +177,6 @@ Accepts relative strings (resolved against ROOT) and absolute pathnames."
     ;; The query tool itself: a dev-only system, not a runtime layer.
     ("code/project/" . "工具")
     ;; Vendored trees: boundary only, never indexed for file metadata.
-    ("esclados/" . :external)
     ("text-editing/" . :external)
     ("utilities/" . :external))
   "Explicit directory-prefix table, and the single source of layer facts.

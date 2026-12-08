@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **top-level 迁入、`esclados/` 删除（CG1.7 第九片，2026-12-08）**：
+  `esclados/top-level`（132 行）搬到 `eikonal.clim/esa/top-level/`，系统名
+  `eikonal.clim.esa.top-level`；LICENSE/README 移到 `eikonal.clim/esa/`；
+  `eikonal/esclados/` 整体删除。同时清理 README/MIGRATION 仓库地图、project model
+  的 `esclados/` layer、两个探针的旧路径/扫描目录与 gen-project-index 说明。
+  BUILD-OK、`make test` 383/0、`make smoke` 22/0、探针 16/0 与 1/0；
+  `make index` 更新。包名统一（`eikonal.clim.esa.*`）仍待后续片。
+
 - **frame / standard-key-bindings 迁入 `eikonal.clim.esa`（CG1.7 第七、八片，
   2026-12-08）**：`esclados/frame`（191 行）与
   `esclados/standard-key-bindings`（47 行）搬到

@@ -33,7 +33,7 @@
                "eikonal.clim.esa.minibuffer"
                "eikonal.clim.esa.frame"
                "eikonal.clim.esa.pane"
-               "eikonal.esclados.top-level"
+               "eikonal.clim.esa.top-level"
                "eikonal.clim.esa.buffer"
                ;; PACKAGES.LISP 里的 #:info nickname 指的就是它，必须显式声明：
                ;; 以前是靠 esclados.io → eikonal.esclados（伞系统）顺带加载进来的。

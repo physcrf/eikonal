@@ -2,7 +2,7 @@
 ;;; 浮层宿主、回落选择器与参数读取见 EXTENDED-COMMAND-READ.LISP。
 ;;; M-x：按名字执行一条命令（Emacs 的 execute-extended-command）。
 ;;;
-;;; **为什么 M-x 不直接用 ESA 那条**：`esclados/standard-key-bindings` 里的
+;;; **为什么 M-x 不直接用 ESA 那条**：`eikonal.clim.esa.standard-key-bindings` 里的
 ;;; `COM-EXTENDED-COMMAND` 没有 smex 浮层、历史排序和最近使用；本树要那条交互。
 ;;; （历史上 CLIM accept 曾在迷你缓冲上报「COMMON-LISP:STREAM is undefined」，
 ;;; CG1.0/CG1.1 修好后 accept 已可正常工作——现在的回落

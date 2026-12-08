@@ -56,7 +56,7 @@
   (is (equal "工具"
              (eikonal.project::project-layer-for-path "code/project/x.lisp")))
   (is (eq :external
-          (eikonal.project::project-layer-for-path "esclados/frame/x.lisp")))
+          (eikonal.project::project-layer-for-path "text-editing/x.lisp")))
   (is (equal "其他"
              (eikonal.project::project-layer-for-path "elsewhere/x.lisp"))))
 

@@ -123,7 +123,7 @@ light/dark/contrast，启动时 `EIKONAL_THEME=eikonal-dark ./run.sh`，开窗�
 | [`code/conditions/`](code/conditions) | 条件根与错误策略（系统图最底层，无内部依赖） |
 | [`code/themes/`](code/themes) | 内置主题（light/dark/contrast） |
 | [`code/typesetting/`](code/typesetting) | 文本排版内核（收编） |
-| [`esclados/`](esclados) | ESA 应用框架（收编） |
+| [`../eikonal.clim/esa/`](../eikonal.clim/esa) | ESA 应用框架（已迁入 CLIM 仓） |
 | [`text-editing/`](text-editing) | 文本编辑操作协议（收编） |
 | [`utilities/print-items/`](utilities/print-items) | 对象摘要打印（收编） |
 | [`dev/`](dev) | 核心检查、REPL 探针、冒烟、构建脚本 |

@@ -6,7 +6,7 @@
 ;;; package.  CG1.0 moved the application off it except for the clipping mixins;
 ;;; CG1.6 moved CLIPPING-SLOT-PANE into EIKONAL.CLIM, and CG1.20 added public
 ;;; command-metadata wrappers, so the scan now requires zero hits for both
-;;; spellings under eikonal/code and eikonal/esclados.  Source scan only; manual,
+;;; spellings under eikonal/code.  Source scan only; manual,
 ;;; not a gate.
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
@@ -40,8 +40,7 @@
 
 (let* ((root (merge-pathnames "../../" *load-truename*))
        (eikonal (merge-pathnames "code/" root))
-       (esclados (merge-pathnames "esclados/" root))
-       (hits (append (scan eikonal) (scan esclados))))
+       (hits (scan eikonal)))
   (dolist (hit hits)
     (format t "~&      ~a:~d ~a~%" (first hit) (second hit)
             (string-trim " " (third hit))))

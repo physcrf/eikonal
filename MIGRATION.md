@@ -15,7 +15,7 @@
 | Second-Climacs | 仓库根 | 编辑器主体 |
 | CLIM | [`../eikonal.clim/`](../eikonal.clim)（独立仓） | CLIM 实现、SDL2 后端与 SDL2 绑定（`sdl2/`） |
 | cl-sdl2 | [`../eikonal.clim/sdl2/`](../eikonal.clim/sdl2) | SDL2 的 Lisp 绑定（2026-10-25 并回 CLIM 仓） |
-| esclados | [`esclados/`](esclados) | ESA 应用框架 |
+| esclados | [`../eikonal.clim/esa/`](../eikonal.clim/esa) | ESA 应用框架（已迁入 CLIM 仓） |
 | text.editing | [`text-editing/`](text-editing) | 文本编辑操作协议 |
 | typesetting | [`../eikonal.math/typesetting/`](../eikonal.math/typesetting/) | 数学排版引擎（已并入 math） |
 | utilities.print-items | [`utilities/print-items/`](utilities/print-items) | 对象摘要打印库 |

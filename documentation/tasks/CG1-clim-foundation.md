@@ -667,6 +667,18 @@ CLIM 侧；top-level/editor/base 的依赖改名，旧目录删除。BUILD-OK、
 `make test` 383/0、`make smoke` 22/0；`make index` 更新。已迁 11 个模块，
 `esclados/` 只剩 `top-level`。
 
+**结果（第九片：top-level 迁入 + esclados 删除，2026-12-08，完成）**：
+`esclados/top-level`（132 行）搬到 `eikonal.clim/esa/top-level/`，系统名
+`eikonal.clim.esa.top-level`；`esclados/LICENSE.text` 与 README 一并放到
+`eikonal.clim/esa/`；editor.base 依赖改名。**`eikonal/esclados/` 目录整体删除**，
+CG1.7 的目录/系统搬迁完成（包名仍保留 `eikonal.esclados.*`，后续统一）。同时清掉
+遗留引用：README/MIGRATION 的仓库地图、project model 的 `esclados/` layer、
+`check-minibuffer-accept` 的源码路径、`check-clim-internals` 的扫描目录、
+`gen-project-index` 的说明与一条过时注释。BUILD-OK、`make test` 383/0、
+`make smoke` 22/0、`check-minibuffer-accept` 16/0、`check-clim-internals` 1/0；
+`make index` 更新。（`make project-test` 仍有既有的 header/deps 检查失败，与本次
+搬迁无关，非日常门禁。）
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），
