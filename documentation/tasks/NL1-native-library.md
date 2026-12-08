@@ -415,6 +415,48 @@ NL1.5 与 NL1.7 的恢复/性能加固后补。
 
 ## 8. 结果
 
+### 2026-12-08 · NL1.6 上游集成 + 兼容桥（已落地）
+
+**改了哪些文件**
+
+| 仓/文件 | 内容 |
+| :--- | :--- |
+| `eikonal.ebib/bib-ast.lisp` | `bib-file` 加 `native-library` 槽（只读桥标记） |
+| `eikonal.ebib/bib-database.lisp` | `load-file` 识别 `.ebib`，把原生库投影成只读 v1 `BIB-FILE`（entry/field/索引）；`save-file` 拒绝覆写原生文件。`.bib` 路径原样 |
+| `eikonal.ebib/tests/check-compat.lisp`（新） | 12 项：`.ebib` → v1 `load-database`/`find-entry`/`all-entries`/`entry-author/year/title/field`；`save-file` 报错；`.bib`+`.ebib` 同库 |
+| `eikonal.latex/latex-bibliography.lisp` | 无扩展名的 `\bibliography{refs}` 先找 `refs.ebib`，再 `refs.bib` |
+| `eikonal.latex/tests/check-latex.lisp` | `.ebib` → `.bbl`：三条 bibitem、author order；资源解析优先 `.ebib` |
+| `eikonal.eikon/bibliography.lisp` | 注释更新（页头 .bib/.ebib 都行；代码本身无需改） |
+| `eikonal.eikon/tests/check-eikon-bibliography.lisp`（新） | 页头 `eikonal-bibliography = refs.ebib` → 原生 database、条目 author/year、桥标记、2 条 corpus |
+
+**跑过的命令与数字**
+
+- eikonal.ebib `make test`：**PASS**（native 44、query 42、bib 42、compat 12、
+  v1 65）。
+- eikonal.ebib `make test-ui`：page **40 / 0**、UI **43 / 0**。
+- eikonal.latex `make test`：**PASS**；新增 4 项（`resource resolution prefers
+  .ebib`、`native .ebib produces a .bbl`、三条 bibitem、author order）都通过。
+- eikonal.eikon 新检查：**4 / 0**（页头 `.ebib` 建库/查条目/桥标记/条目数）。
+
+**语义与取舍**
+
+- **兼容桥是只读的**：v1 `save-file` 遇到原生 `BIB-FILE` 报 `BIB-ERROR`；
+  原生写入仍走 `EBIB.NATIVE:SAVE-LIBRARY`/UI，避免把 `.ebib` 覆写成 `.bib`。
+- `make-bib-database`/`load-file`/`find-entry`/`all-entries`/`bib-entry-key/type`/
+  `entry-field`/`entry-author/year/title` 符号与签名都没变，只是 `.ebib` 也能
+  喂给它们；这就是本片的兼容别名层。
+- **reader/writer 没有物理搬进 `bib/`**：`bib` 是可选系统、依赖 core，而 v1
+  `.bib` API 必须留在 core 给 latex/eikon 的旧路径；当前由 `bib/read.lisp`
+  适配 core reader（NL1.3 已注明）。真正的文件搬迁会把 core 变成对 bib 的
+  反向依赖，留到取消 v1 API 时一起做（NL1.7/后续），不在本片制造循环。
+- latex/eikon 的资源路径都接受显式 `.ebib`；latex 的无扩展名资源优先 `.ebib`。
+
+**剩余**
+
+- **NL1.7**：恢复（`.tmp` 残留、`.bak`、损坏文件、只读挂载、外部修改提示）、
+  1 万条预算复核、README/design/format/api/package 文档、版本 2.0.0/API 14、
+  dist、`make test`/`make test-ui` 打包验收。
+
 ### 2026-12-08 · NL1.5 元数据 / 批量 / 虚拟库 / 列（已落地）
 
 **改了哪些文件**（`eikonal.ebib/`）
