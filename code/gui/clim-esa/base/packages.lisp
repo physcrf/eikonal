@@ -667,6 +667,8 @@
    ;; CG1.2: inline accepting-values forms (one field / several fields).
    #:ask
    #:ask-fields
+   #:choose-one
+   #:choose-many
    ;; M-x: command metadata, the selector provider registry, the overlay host
    ;; and the state directory (API v5 exports this narrow face).
    #:command-line-entries-of-table

@@ -28,6 +28,8 @@
 (defvar *fields* nil)
 (defvar *timeout-result* nil)
 (defvar *invalid-result* nil)
+(defvar *choose-one-result* nil)
+(defvar *choose-many-result* nil)
 (defvar *error* nil)
 
 (cl:in-package #:eikonal.editor.base)
@@ -78,6 +80,26 @@
                        :default 7 :validate #'evenp))
            :auto-submit t)
         (setf cl-user::*invalid-result* (list result cancelled invalid)))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
+(define-internal-command (com-probe-choose-one :command-table global-table) ()
+  (setf cl-user::*choose-one-result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (multiple-value-bind (item cancelled)
+          (choose-one '("x" "y") :default "y" :auto-submit t)
+        (setf cl-user::*choose-one-result* (list item cancelled)))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
+(define-internal-command (com-probe-choose-many :command-table global-table) ()
+  (setf cl-user::*choose-many-result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (multiple-value-bind (selected cancelled)
+          (choose-many '("x" "y") :default '("x") :auto-submit t)
+        (setf cl-user::*choose-many-result* (list selected cancelled)))
     (error (condition)
       (setf cl-user::*error* condition))))
 
@@ -138,7 +160,23 @@
            (check "ASK-FIELDS 校验没有报错" nil (princ-to-string *error*))
            (check "ASK-FIELDS 报告校验失败的字段"
                   (equal '(((:count . 7)) nil (:count)) *invalid-result*)
-                  (format nil "result=~s" *invalid-result*))))
+                  (format nil "result=~s" *invalid-result*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-choose-one))
+       (wait-until (lambda () (or *choose-one-result* *error*)))
+       (if *error*
+           (check "CHOOSE-ONE 没有报错" nil (princ-to-string *error*))
+           (check "CHOOSE-ONE 返回默认项" (equal '("y" nil) *choose-one-result*)
+                  (format nil "result=~s" *choose-one-result*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-choose-many))
+       (wait-until (lambda () (or *choose-many-result* *error*)))
+       (if *error*
+           (check "CHOOSE-MANY 没有报错" nil (princ-to-string *error*))
+           (check "CHOOSE-MANY 返回默认选中项" (equal '(("x") nil) *choose-many-result*)
+                  (format nil "result=~s" *choose-many-result*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

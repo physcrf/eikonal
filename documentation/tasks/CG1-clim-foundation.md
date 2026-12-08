@@ -462,6 +462,14 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 用户在表单里提交（拒绝提交/重新打开留给宿主或后续片）。`check-ask` 扩到 **7/0**：
 `evenp` 校验失败时返回 `((:count . 7)) NIL (:count)`。
 
+**结果（第十一片：`CHOOSE-ONE` / `CHOOSE-MANY`，2026-12-09，完成）**：
+- `CHOOSE-ONE`：一个 `MEMBER` 类型字段，返回 `(values item cancelled invalid)`；
+- `CHOOSE-MANY`：每个 item 一个 boolean（Yes/No）字段，返回选中的 item 列表
+  （`default` 指定初始选中项）。
+
+`check-ask` 扩到 **9/0**：`choose-one ("x" "y")` 默认 `"y"` 返回 `"y"`；
+`choose-many ("x" "y")` 默认 `("x")` 返回 `("x")`。仍是非阻塞宿主的后续片。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

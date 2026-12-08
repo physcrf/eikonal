@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **`CHOOSE-ONE` / `CHOOSE-MANY`（CG1.2 第十一片，2026-12-09）**：
+  `CHOOSE-ONE` 用 MEMBER 字段返回 `(values item cancelled invalid)`；
+  `CHOOSE-MANY` 每个 item 一个 boolean 字段，返回选中列表。`check-ask` 9/0
+  （默认项/默认选中项各一项）；`make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **ASK-FIELDS 字段校验报告（CG1.2 第十片，2026-12-09）**：字段支持 `:validate`
   谓词，`ASK-FIELDS` 返回 `(values alist cancelled invalid-names)`；本片只报告
   失败字段，不阻止提交（拦截/重开留给宿主或后续）。`check-ask` 7/0（`evenp`

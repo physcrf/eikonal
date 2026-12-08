@@ -556,6 +556,50 @@ the form has been displayed).
            timeout))))
     (values results cancelled invalid)))
 
+(defun choose-one (items &key (prompt "Choice: ") default auto-submit timeout)
+  "Choose one of ITEMS in an inline form; returns (values item cancelled invalid).
+
+The field is a MEMBER presentation type, so the choice is validated by CLIM.
+DEFAULT (or the first item) is preselected.
+"
+  (let ((items (coerce items 'list)))
+    (unless items
+      (return-from choose-one (values nil nil nil)))
+    (multiple-value-bind (result cancelled invalid)
+        (ask-fields (list (list :name :choice
+                                :prompt prompt
+                                :type `(member ,@items)
+                                :default (or default (first items))))
+                    :auto-submit auto-submit
+                    :timeout timeout)
+      (values (cdr (assoc :choice result)) cancelled (first invalid)))))
+
+(defun choose-many (items &key (prompt "Select") default auto-submit timeout)
+  "Choose any of ITEMS with one boolean field per item.
+
+Returns (values selected cancelled invalid); DEFAULT is the list of initially
+selected items (default: none).  One inline form, so auto-submit/tests work the
+same way as ASK-FIELDS.
+"
+  (let* ((items (coerce items 'list))
+         (fields
+           (loop for item in items
+                 for index from 0
+                 collect (list :name index
+                               :prompt (format nil "~a ~a? " prompt item)
+                               :type :boolean
+                               :default (and default
+                                             (not (null (member item default
+                                                                :test #'equal))))))))
+    (multiple-value-bind (result cancelled invalid)
+        (ask-fields fields :auto-submit auto-submit :timeout timeout)
+      (values (loop for item in items
+                    for index from 0
+                    when (cdr (assoc index result))
+                      collect item)
+              cancelled
+              invalid))))
+
 (defun ask (prompt &key (default "") (insert-default t) auto-submit timeout)
   "Read one string in an inline CLIM accepting-values form.
 
