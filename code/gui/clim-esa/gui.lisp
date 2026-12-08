@@ -611,7 +611,7 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
 (defparameter *minibuffer-pane-text-style*
   (eikonal.clim:make-text-style :fix :roman *font-size*))
 
-(defclass minibuffer-pane (eikonal.esclados.minibuffer:minibuffer-pane)
+(defclass minibuffer-pane (eikonal.clim.esa.minibuffer:minibuffer-pane)
   ()
   (:default-initargs
    :text-style *minibuffer-pane-text-style*

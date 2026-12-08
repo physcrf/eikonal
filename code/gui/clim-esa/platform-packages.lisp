@@ -12,7 +12,7 @@
   (:local-nicknames (#:base #:eikonal.base)
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
-  (:import-from #:eikonal.esclados.minibuffer
+  (:import-from #:eikonal.clim.esa.minibuffer
                 #:display-message)
   (:import-from #:eikonal.editor.base
                 ;; eval results that the log formats (still owned by base).

@@ -13,7 +13,7 @@
                 #:make-render-context #:node-metrics
                 #:register-extended-command-provider #:render-node
                 #:unregister-extended-command-provider)
-  (:import-from #:eikonal.esclados.minibuffer
+  (:import-from #:eikonal.clim.esa.minibuffer
                 #:display-message)
   (:import-from #:eikonal.document
                 #:make-text-run)

@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **minibuffer 包名统一（CG1.7 第十二片，2026-12-08）**：
+  `eikonal.esclados.minibuffer` 改为 `eikonal.clim.esa.minibuffer`；app 与
+  `eikonal.eikon`、`eikonal.ebib` 的引用同步。BUILD-OK、`make test` 383/0、
+  `make smoke` 22/0、迷你缓冲探针 16/0 与 11/0；`make index` 更新。剩余包名
+  utils、frame。
+
 - **包名统一第二批（CG1.7，2026-12-08）**：`command-table-manipulation`、
   `command-parser`、`top-level`、`standard-key-bindings`、`keyboard-macros`、
   `command-processor`（command-processing 模块）的包名改为

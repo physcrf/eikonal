@@ -11,7 +11,7 @@
   (:local-nicknames (#:base #:eikonal.base)
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
-  (:import-from #:eikonal.esclados.minibuffer
+  (:import-from #:eikonal.clim.esa.minibuffer
                 #:display-message)
   (:import-from #:eikonal.editor.base
                 #:word-boundary-offset
@@ -1003,7 +1003,7 @@
                 #:presentation-argument-kind
                 #:presentation-handle-at-layout-path
                 #:presentation-kind-label)
-  (:import-from #:eikonal.esclados.minibuffer
+  (:import-from #:eikonal.clim.esa.minibuffer
                 #:clear-minibuffer-prompt
                 #:show-minibuffer-prompt)
 )

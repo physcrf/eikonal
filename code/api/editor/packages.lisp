@@ -331,7 +331,7 @@
 )
   (:import-from #:eikonal.editor.base
                 #:fundamental-table)
-  (:import-from #:eikonal.esclados.minibuffer
+  (:import-from #:eikonal.clim.esa.minibuffer
                 #:display-message)
   (:import-from #:eikonal.package
                 #:define-runtime-package

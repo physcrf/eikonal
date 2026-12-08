@@ -93,7 +93,7 @@
   (:import-from #:eikonal.clim.esa.command-table-manipulation
                 #:set-key)
 
-  (:import-from #:eikonal.esclados.minibuffer
+  (:import-from #:eikonal.clim.esa.minibuffer
                 #:clear-minibuffer-prompt
                 #:display-message
                 #:show-minibuffer-prompt)

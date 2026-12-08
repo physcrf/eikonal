@@ -113,7 +113,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                    (null target))
           (eikonal.editor.chat:toggle-chat-message (eikonal.chat:message-node-message node))
           (eikonal.editor.chat:chat-transcript-surface-refresh frame)
-          (eikonal.esclados.minibuffer:display-message "已切换消息折叠")
+          (eikonal.clim.esa.minibuffer:display-message "已切换消息折叠")
           (return-from chat-surface-toggle-fold nil))
         ;; 光标在**过程串**那一行上：翻的是整串（键是串里第一条消息）。
         (when (and group-p target)
@@ -138,7 +138,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                     (eikonal.editor.surface:document-surface-set-caret
                      pane (doc:document-range-start range))
                     (eikonal.editor.surface:document-surface-ensure-caret-visible pane)))))
-            (eikonal.esclados.minibuffer:display-message "已切换过程折叠")
+            (eikonal.clim.esa.minibuffer:display-message "已切换过程折叠")
             (return-from chat-surface-toggle-fold target)))
         (when target
           (eikonal.editor.chat:toggle-chat-message (nth target
@@ -155,7 +155,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                   (eikonal.editor.surface:document-surface-set-caret
                    pane (doc:document-range-start range))
                   (eikonal.editor.surface:document-surface-ensure-caret-visible pane)))))
-          (eikonal.esclados.minibuffer:display-message "已切换消息折叠")
+          (eikonal.clim.esa.minibuffer:display-message "已切换消息折叠")
           target)))))
 
 (eikonal.editor.base:define-internal-command
@@ -165,7 +165,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
     ()
   "在聊天 surface 里翻当前消息的展开/略缩。"
   (or (chat-surface-toggle-fold eikonal.clim:*application-frame*)
-      (eikonal.esclados.minibuffer:display-message "光标不在消息上")))
+      (eikonal.clim.esa.minibuffer:display-message "光标不在消息上")))
 
 (eikonal.editor.base:define-internal-command
     (com-chat-surface-follow
@@ -184,7 +184,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
         (base:session-set-caret session end)
         (eikonal.editor.chat:chat-transcript-surface-scroll-bottom pane)
         (eikonal.editor.chat:chat-transcript-surface-refresh frame)
-        (eikonal.esclados.minibuffer:display-message "已跟到底部")))))
+        (eikonal.clim.esa.minibuffer:display-message "已跟到底部")))))
 
 (bind-key 'chat-surface-table '(#\Tab) 'com-chat-surface-toggle-fold)
 (bind-key 'chat-surface-table '((#\c :control) (#\f :control))

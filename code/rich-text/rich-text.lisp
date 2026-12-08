@@ -261,7 +261,7 @@ enough.
   "改光标处富文本 run 的属性；不需要 presentation 选择。"
   (let ((object (rich-text-at-point)))
     (if (null object)
-        (eikonal.esclados.minibuffer:display-message "光标处没有富文本。")
+        (eikonal.clim.esa.minibuffer:display-message "光标处没有富文本。")
         (let* ((default (format nil "~s" (rich-text-attributes object)))
                (text (eikonal.editor.base:read-minibuffer-line
                       (eikonal.clim:frame-standard-input

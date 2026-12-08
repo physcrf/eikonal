@@ -869,6 +869,6 @@
                 #:session-view-state
                 #:view-state-caret
                 #:view-state-selection)
-  (:import-from #:eikonal.esclados.minibuffer
+  (:import-from #:eikonal.clim.esa.minibuffer
                 #:display-message)
 )

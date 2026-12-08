@@ -260,13 +260,13 @@ affinity 与局部重画。
   (let ((entry (dired-current-entry)))
     (cond
       ((null entry)
-       (eikonal.esclados.minibuffer:display-message "光标处没有目录条目。"))
+       (eikonal.clim.esa.minibuffer:display-message "光标处没有目录条目。"))
       ((eq :dir (dired-entry-kind entry))
        (open-dired (dired-entry-path entry)))
       (t
        (let ((opened (with-noted-errors () (open-path (namestring (dired-entry-path entry))))))
          (unless opened
-           (eikonal.esclados.minibuffer:display-message "打不开：~a"
+           (eikonal.clim.esa.minibuffer:display-message "打不开：~a"
                                                         (dired-entry-name entry))))))))
 
 (define-internal-command (com-dired-up

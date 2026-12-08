@@ -104,21 +104,21 @@ dired confirmations (CG1.2)."
          (paths (and dired (dired-marked-paths dired #\D))))
     (cond
       ((null paths)
-       (eikonal.esclados.minibuffer:display-message
+       (eikonal.clim.esa.minibuffer:display-message
         "没有待删除的条目（先按 d）。"))
       (t
        (let ((answer (dired-confirm
                       frame
                       (format nil "删除 ~d 项？(yes/no) " (length paths)))))
          (if (not (dired-yes-p answer))
-             (eikonal.esclados.minibuffer:display-message "取消。")
+             (eikonal.clim.esa.minibuffer:display-message "取消。")
              (multiple-value-bind (deleted errors)
                  (dired-execute-deletions paths)
                (dired-rebuild frame)
                (if errors
-                   (eikonal.esclados.minibuffer:display-message
+                   (eikonal.clim.esa.minibuffer:display-message
                     "删除 ~d 项，~d 项失败。" deleted (length errors))
-                   (eikonal.esclados.minibuffer:display-message
+                   (eikonal.clim.esa.minibuffer:display-message
                     "删除了 ~d 项。" deleted)))))))))
 
 (define-internal-command (com-dired-execute
@@ -137,11 +137,11 @@ dired confirmations (CG1.2)."
   "操作后重列并汇总。"
   (dired-rebuild frame)
   (if errors
-      (eikonal.esclados.minibuffer:display-message
+      (eikonal.clim.esa.minibuffer:display-message
        "~a ~d 项，~d 项失败：~a" label done (length errors)
        (handler-case (princ-to-string (cdar errors))
          (error () "未知错误")))
-      (eikonal.esclados.minibuffer:display-message "~a ~d 项。" label done)))
+      (eikonal.clim.esa.minibuffer:display-message "~a ~d 项。" label done)))
 
 (define-internal-command (com-dired-delete-now
                           :name "Delete marked dired entries now"
@@ -153,12 +153,12 @@ dired confirmations (CG1.2)."
          (paths (and dired (dired-action-paths dired))))
     (cond
       ((null paths)
-       (eikonal.esclados.minibuffer:display-message "光标处没有条目。"))
+       (eikonal.clim.esa.minibuffer:display-message "光标处没有条目。"))
       ((not (dired-yes-p
              (dired-confirm
               frame
               (format nil "删除 ~d 项？(yes/no) " (length paths)))))
-       (eikonal.esclados.minibuffer:display-message "取消。"))
+       (eikonal.clim.esa.minibuffer:display-message "取消。"))
       (t
        (multiple-value-bind (deleted errors)
            (dired-execute-deletions paths)
@@ -206,7 +206,7 @@ dired confirmations (CG1.2)."
         (when (and input (plusp (length input)))
           (let ((target (uiop:parse-native-namestring input)))
             (when (and many-p (not (uiop:directory-pathname-p target)))
-              (eikonal.esclados.minibuffer:display-message
+              (eikonal.clim.esa.minibuffer:display-message
                "多选时目标必须是目录：~a" input)
               (return-from com-dired-rename nil))
             (multiple-value-bind (renamed errors)
@@ -235,9 +235,9 @@ dired confirmations (CG1.2)."
                                    (uiop:parse-native-namestring name))
                                   (dired-document-directory dired)))
                 (dired-rebuild frame)
-                (eikonal.esclados.minibuffer:display-message "建好了：~a" name))
+                (eikonal.clim.esa.minibuffer:display-message "建好了：~a" name))
             (error (condition)
-              (eikonal.esclados.minibuffer:display-message
+              (eikonal.clim.esa.minibuffer:display-message
                "建目录失败：~a" condition))))))))
 
 (bind-key 'dired-table '(#\m) 'com-dired-mark)
@@ -277,7 +277,7 @@ dired confirmations (CG1.2)."
           (multiple-value-bind (directory caret-on) (dired-jump-target path)
             (cond
               ((null directory)
-               (eikonal.esclados.minibuffer:display-message
+               (eikonal.clim.esa.minibuffer:display-message
                 "当前缓冲区没有文件路径。"))
               ((typep frame 'eikonal)
                (open-dired-page directory :caret-on caret-on))
@@ -302,7 +302,7 @@ dired confirmations (CG1.2)."
             (if (typep frame 'eikonal)
                 (open-dired-page directory)
                 (open-dired directory))
-            (eikonal.esclados.minibuffer:display-message "没有这个目录：~a"
+            (eikonal.clim.esa.minibuffer:display-message "没有这个目录：~a"
                                                          input))))))
 
 (bind-key 'global-table '((#\x :control) (#\d)) 'dired)

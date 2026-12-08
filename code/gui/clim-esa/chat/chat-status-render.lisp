@@ -544,5 +544,5 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
   "把对话区版面每一行的属性倒到文件里（诊断代码卡用）。"
   (let ((path (chat-write-layout-dump eikonal.clim:*application-frame*)))
     (if path
-        (eikonal.esclados.minibuffer:display-message "已写到 ~a" path)
-        (eikonal.esclados.minibuffer:display-message "当前没有对话区"))))
+        (eikonal.clim.esa.minibuffer:display-message "已写到 ~a" path)
+        (eikonal.clim.esa.minibuffer:display-message "当前没有对话区"))))

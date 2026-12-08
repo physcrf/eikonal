@@ -696,6 +696,12 @@ sibling 仓的旧包名引用，已一并修掉。BUILD-OK、`make test` 383/0�
 `make smoke` 22/0、`check-gesture-names` 17/0；`make index` 更新。剩余包名
 `utils`（61 处）、`minibuffer`（40 处）、`frame`（90 处）。
 
+**结果（第十二片：minibuffer 包名，2026-12-08，完成）**：`eikonal.esclados.minibuffer`
+改为 `eikonal.clim.esa.minibuffer`；app、`eikonal.eikon`、`eikonal.ebib` 的引用同步。
+构建先暴露了 eikon/ebib 的旧包名，已一起修掉。BUILD-OK、`make test` 383/0、
+`make smoke` 22/0、两个迷你缓冲探针 16/0 与 11/0；`make index` 更新。剩余包名
+`utils`（61 处）与 `frame`（90 处）。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），
