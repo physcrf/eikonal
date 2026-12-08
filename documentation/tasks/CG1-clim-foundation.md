@@ -583,6 +583,14 @@ Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，且每个记�
 原渲染恢复。另用 `FRAME-SCREENSHOT` 人工核对代码块
 像素正常（PPM 截图转 PNG 后检查）。NIL 可回到旧的直接绘制。
 
+**结果（第二片：光标/选区/候选高亮记录，2026-12-09，完成）**：在
+`code/typesetting/clim/highlight-record.lisp` 新增 `TYPESET-HIGHLIGHT-RECORD`
+（`displayed-output-record`）：bbox 是 `(x,y)-(x+w,y+h)`，`ROLE` 取
+`:caret/:selection/:candidate`，`replay` 用 `INK` 填矩形。新增
+`make-typeset-highlight-record` / `add-typeset-highlight-record`。
+`check-typeset-highlight-record`（5/0）验证类型、role/ink、bbox、replay 与
+output history。**尚未接进 surface**（下一片替换直接 `draw-rectangle*`）。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

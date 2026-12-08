@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **光标/选区/候选高亮记录（CG1.3 第二片，2026-12-09）**：新增
+  `TYPESET-HIGHLIGHT-RECORD`（bbox + role + ink，replay 填矩形）及
+  make/add 入口；`check-typeset-highlight-record` 5/0。尚未接入 surface。
+
 - **EX5 完成（2026-12-09）**：EX5.4 验证——`make test-export` 76/2（与基线
   相同）、`make test` 383/0、BUILD-OK、懒加载（EIKONAL.EXPORT/OPTICL 未加载）、
   `system-source-file` 指向 `code/export/`；旧 checkout 打 tag

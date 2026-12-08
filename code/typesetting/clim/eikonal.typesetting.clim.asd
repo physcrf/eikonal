@@ -33,4 +33,5 @@
                ;; 块框：代码卡 / 表格框 / 引用条 / 规则线。
                (:file "block-frames")
                ;; CG1.3：块级 output record（bbox 来自 layout box，replay 走块 painter）。
-               (:file "block-record")))
+               (:file "block-record")
+               (:file "highlight-record")))

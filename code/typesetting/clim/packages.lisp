@@ -111,6 +111,15 @@
    ;; 块框
    #:block-frame-ink
    ;; CG1.3：块级 output record
+   #:typeset-highlight-record
+   #:make-typeset-highlight-record
+   #:add-typeset-highlight-record
+   #:typeset-highlight-record-x
+   #:typeset-highlight-record-y
+   #:typeset-highlight-record-width
+   #:typeset-highlight-record-height
+   #:typeset-highlight-record-ink
+   #:typeset-highlight-record-role
    #:typeset-block-record
    #:make-typeset-block-record
    #:add-typeset-block-record

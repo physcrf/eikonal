@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-09T01:11:41"
- :commit "187782e6"
+ :generated "2026-12-09T01:13:07"
+ :commit "0d2a04cd"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -458,10 +458,11 @@
 (:PATH "code/typesetting/box.lisp" :SYSTEM "eikonal.typesetting" :LINES 155 :PURPOSE "盒模型。盒子带节点区间和几何，绘制/命中不再回头问 document。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/block-frames.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 365 :PURPOSE "块的外框/底色（UD1 Stage 3.2）：代码卡、表格框、引用条。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/block-record.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 100 :PURPOSE "块级 output record（CG1.3 第一片）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/typesetting/clim/highlight-record.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 54 :PURPOSE "光标/选区/候选高亮 output record（CG1.3 第二片）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-object-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 128 :PURPOSE "pattern / box-object / placeholder 的现成行内对象实现" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/inline-objects.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 130 :PURPOSE "行内对象：不是字符的项，自报尺寸并在行内自绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/metrics.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 97 :PURPOSE "CLIM 度量后端：引擎只拿 measure-run 的结果，不依赖 CLIM。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/typesetting/clim/packages.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 122 :PURPOSE "eikonal.typesetting.clim 的公共面。" :PACKAGES ("EIKONAL.TYPESETTING.CLIM") :IMPORTS ("EIKONAL.CONDITIONS"))
+(:PATH "code/typesetting/clim/packages.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 131 :PURPOSE "eikonal.typesetting.clim 的公共面。" :PACKAGES ("EIKONAL.TYPESETTING.CLIM") :IMPORTS ("EIKONAL.CONDITIONS"))
 (:PATH "code/typesetting/clim/paint-boxes.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 323 :PURPOSE "typeset 盒的叶子绘制与结构遍历（paint.lisp 的后半，文件大小棘轮拆分）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/paint.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 160 :PURPOSE "typeset 盒的绘制遍历。盒子已经带几何；这里只画，不再度量。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/typesetting/clim/style-context.lisp" :SYSTEM "eikonal.typesetting.clim" :LINES 104 :PURPOSE "共享样式上下文：属性 → text style / ink / 行高。" :PACKAGES NIL :IMPORTS NIL)

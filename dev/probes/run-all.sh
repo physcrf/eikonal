@@ -26,6 +26,7 @@ probes=(
   check-rack-enabled
   check-clipping-slot
   check-typeset-block-record
+  check-typeset-highlight-record
   check-block-record-pane
   check-block-record-display
   check-updating-output
