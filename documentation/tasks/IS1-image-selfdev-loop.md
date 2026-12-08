@@ -1,6 +1,6 @@
-# IS1 · image 自开发闭环：一个写入口、一个读入口、一个已验证代（design）
+# IS1 · image 自开发闭环：一个写入口、一个读入口、一个已验证代（in-progress）
 
-> 状态：**in-progress**（2026-12-08 开窗；IS1.0 已落地，IS1.1–IS1.6 未做）。来源：2026-12-08 对
+> 状态：**in-progress**（2026-12-08：IS1.0–IS1.5 已落地；IS1.6 headless 探针 43/0，真实窗口回合被 SDL wakeup 缺口挡住）。来源：2026-12-08 对
 > 2026-12-07 真实自开发会话（`~/.eikonal.d/chats/sf-89f03e2f/4005505034-…lisp`）
 > 的复盘：live image 被 471 次 `lisp-eval` 使用，但 `lisp-load` 在带 `doc:` 局部
 > 昵称的文件上两次报 `Package DOC does not exist`；agent 退回

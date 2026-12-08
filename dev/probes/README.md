@@ -23,6 +23,8 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-source-forms.lisp` | SF1：注释/字符串/`#| |#`/`#;`/`#+` 的 source index、整块替换、dry-run、revision CAS、undo、未打开文件、未读完 form（25 项） |
 | `check-session-persist.lisp` | SP1：两个 SBCL 进程的 session 快照/读回、dry-run 与 `:replay-of`、坏文件 `.corrupt`、0600、socket eval-log `:session`（3+14 项） |
 | `check-image-repro.lisp` | IM2：checkpoint 配方 + 新进程按配方重建、child `:replay-session`、core+replay 拒绝、child 类隔离、`:truncated`（15 项） |
+| `check-image-transaction.lisp` | IS1.0–IS1.5：change 记录 / code-generation / verified-generation / 单 reader（`doc:` 昵称）/ eval 字面 load / revert inverse / `EIKONAL_DEV_ROOTS`（80 项） |
+| `check-image-self-dev.lisp` | IS1.6 headless 自开发闭环：load → checkpoint → load replaced form → run-test → revert-last-turn（43 项；真实窗口半场未跑，见任务文件） |
 | `check-headless-image-tools.lisp` | IMG-05：无编辑器桥时 image 工具（lisp-eval/state/stale/generation/read-file/run-test）真的能调用，以及 read-file/snapshot 的路径边界（36 项；`make headless-image-tools`） |
 | `runtime-recovery-poison.lisp` / `runtime-recovery-check.lisp` | 一次性进程把 image 弄坏，再验证新进程能恢复 |
 | `check-cursor-motion.lisp` | 光标移动一致性：块内 C-a/C-e/C-k/复制、方向键/词、dired `:entry`、chats `:heading`（21 项；离屏 frame） |

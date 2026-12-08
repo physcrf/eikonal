@@ -63,7 +63,7 @@ A/K/L/N/O/Q/R/S/T/U 已全部归档
 [D-editor-correctness.md](D-editor-correctness.md)；V 见
 [V-review-followup.md](V-review-followup.md)：V0 视觉证据、V1 `:face` 契约、
 V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双路径（条件）；
-**只登记、未开工**，建议先开 V0（V1 的像素证据依赖它）；只做按需探针、不设门禁。
+V0–V5 已完成（见上表）；以下为登记时笔记。只做按需探针、不设门禁。
 历史证据、边界与未做项在 [../archive/README.md](../archive/README.md)：
 
 | 线 | 任务文件 | 状态 | 优先级 |
@@ -92,6 +92,9 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | IS1 image 自开发闭环：一个写入口、一个读入口、一个已验证代 | [IS1-image-selfdev-loop.md](IS1-image-selfdev-loop.md) | in-progress（2026-12-08：IS1.0–1.5 落地；IS1.6 headless 探针 43/0，真窗口被 frame edit 交接超时挡住） | P1 |
 | PF2 `.eikon` 页面：run 级样式与注解的序列化 | [PF2-page-run-styles.md](PF2-page-run-styles.md) | completed（G1/G2/G3，2026-12-08；注解段 6/0 + eikon 端到端 4/0） | P1 |
 
+> 下表之后按登记日期保留的段落是**开窗时的笔记**（“建议先开…”“未开工”等）；2026-12-08
+> 复核时表内条目均已 completed，只有 IS1 为 in-progress。状态以本表为准。
+
 IS1 是 2026-12-08 从 12-07 真实自开发会话复盘转出的 image 闭环。**2026-12-08
 开窗：IS1.0（事务层、code-generation、verified-generation、change 记录）与
 IS1.1（单 reader，`doc:` 局部昵称文件可 load）、IS1.2（eval 内字面 load 入账）、
@@ -111,8 +114,8 @@ agent 退回 `lisp-eval (load ...)`，18 次 load 后 generation 仍是 0；
 记录**；这些命令与脚本已删除，不要照跑。当前只保留 `make test` / `make test-fast`
 / `make smoke` 与 `dev/probes/`（见 [../no-gates.md](../no-gates.md) §7）。
 
-V 是 2026-12-07 三方联合评审转出的工程线，同 Q/R/S/T/U 不改 roadmap；只登记、
-未开工，建议先开 V0，只做按需探针、不设门禁。
+V 是 2026-12-07 三方联合评审转出的工程线，同 Q/R/S/T/U 不改 roadmap；V0–V5
+已完成（见上表），只做按需探针、不设门禁。
 
 RH1 是 harness 侧重规划（2026-12-07 登记，前提是不再追随上游）：主仓是
 [`eikonal.harness`](../../../eikonal.harness/)，eikonal 侧只动 `code/chat/harness/`
@@ -164,7 +167,7 @@ QuestionComposer 的解剖重做视觉（卡片、选项 pill、序号徽标、�
 默认不做。建议先开 GM1.1（prose 字体与行距，1 窗，可用 `repro-shot` 出前后图），再开
 GM1.2（选择框）。不改 [roadmap.md](../roadmap.md)。
 
-**2026-12-07 Lisp 视角复审转出五条**（DP1/TX1/DT1/ER2/TR1，均 design、未开工；
+**2026-12-07 Lisp 视角复审转出五条**（DP1/TX1/DT1/ER2/TR1；登记时均 design，现已全部 completed；
 不改 [roadmap.md](../roadmap.md)）：DP1 先做 DP1.0 决策复核，回答「D3
 （2026-12-03）的根路径边界是否要改」——**不假设 D3 是错的**，复核结论为
 「不需要」就以「维持 D3 + 删掉半实现」关闭；TX1 与 DT1 可以并行（TX1.1 是结构体

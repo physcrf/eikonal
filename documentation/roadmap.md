@@ -1,12 +1,12 @@
 # 收敛路线图：一步到位（2026-12）
 
-> 状态：**design**；最后核对：2026-12-07。未开工。
+> 状态：**completed**（A–I 全部收口；D 于 2026-12-08 由作者接受）。最后核对：2026-12-08。
 > 本文是当前唯一的收敛路线图；完成后移入 [archive/](archive/README.md)。
 > 定位：不是新功能计划，是把已有能力收成一个「每天敢用」的 release。
 > 验证口径见 [no-gates.md](no-gates.md)：**不设门禁；检查是探针，不是关卡。**
 > 范围冻结：**2026-12-06 已解除**。本文仍是收敛 release 的范围与验收口径；新功能/
 > 新包不再被本文阻塞，按 [tasks/README.md](tasks/README.md) 队列开窗。
-> 任务清单已按工作线拆到 [tasks/](tasks/README.md)：A–I 里只剩 D；其余已完成并归档；
+> 任务清单已按工作线拆到 [tasks/](tasks/README.md)：A–I 已全部收口；D 于 2026-12-08 接受，其余已完成并归档；
 > 本文只保留唯一验收场景、原则、波次与依赖，不复制条目。
 
 ## 0. 一句话与唯一验收场景
@@ -55,8 +55,8 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 各线的现状/证据、条目与完成判据只在任务文件里维护；开窗口、改状态时同时更新
 [tasks/README.md](tasks/README.md) 的队列。B/C/E/F/G/H/I 已于 2026-12-04 归档
 （[batch2](archive/2026-12-archive-batch2.tar.gz)）；A/K/L/N/O/Q/R/S/T/U 已于
-2026-12-07 归档（[batch3](archive/2026-12-archive-batch3.tar.gz)）。本目录只剩
-D（human-acceptance）；V 是另开的评审落地线，见
+2026-12-07 归档（[batch3](archive/2026-12-archive-batch3.tar.gz)）。本目录已无未完成线；D 于
+2026-12-08 由作者接受，V 是另开的评审落地线且已完成（V0–V5），见
 [tasks/V-review-followup.md](tasks/V-review-followup.md)。
 
 ## 3. 波次与依赖
@@ -94,7 +94,7 @@ D（human-acceptance）；V 是另开的评审落地线，见
 | A 页面/语料 | done（A1–A8；2026-12-07 归档） | [A](archive/2026-12-archive-batch3.tar.gz)；`eikonal.knowledge` 888 页已迁移，旧方言 0 处（当时的扫描器已删） |
 | B 安全/控制 | done（B1–B10；2026-12-04 归档） | [B](archive/2026-12-archive-batch2.tar.gz)；流式 HTTP 可取消（关流+回收 reader）、全局 Stop、默认 10min、不可信标记、error inbox、仪表盘 |
 | C harness 收口 | done（C1–C7；C1/C5 决策收口；2026-12-04 归档） | [C](archive/2026-12-archive-batch2.tar.gz)；166/166、25,643 项、6,620 `getf` |
-| D 编辑器债 | human-acceptance（D4/D5 与窗口清单移交人工） | [D](tasks/D-editor-correctness.md)；200k 行 3.90ms/字符基准、最优断行 32.9s→15ms、模型错误统一 |
+| D 编辑器债 | done（D1–D10；窗口项 2026-12-08 由作者接受） | [D](tasks/D-editor-correctness.md)；200k 行 3.90ms/字符基准、最优断行 32.9s→15ms、模型错误统一 |
 | E API/版本/系统 | done（E1–E7；E4 决策不做整体合并；2026-12-04 归档） | [E](archive/2026-12-archive-batch2.tar.gz)；两条已知红清零（include 49/0、ebib page 40/0）；0 处 `eikonal.api:`、344 `editor.api` |
 | F 构建/复现 | done（F1–F7；2026-12-04 归档） | [F](archive/2026-12-archive-batch2.tar.gz)；30min soak fd/线程稳定、RSS 曲线+归因、启动预算可重复、core 只给 headless |
 | G 验证/文档 | done（G1–G8；2026-12-04 归档） | [G](archive/2026-12-archive-batch2.tar.gz)；[no-gates.md](no-gates.md)；harness 全量套件改称证据 |
