@@ -25,7 +25,7 @@
                "alexandria"
                "eikonal.text.editing"
                "eikonal.esclados.standard-key-bindings"
-               "eikonal.esclados.command-table-manipulation"
+               "eikonal.clim.esa.command-table-manipulation"
                ;; PACKAGES.LISP 里的 #:cmd nickname 指的就是它（没人绑的按键交给谁，
                ;; 见 CHAT.LISP 的「输入行」一节）。注意系统名是 `...command.processing`，
                ;; 包名才是 `...command.processor`。
@@ -34,7 +34,7 @@
                "eikonal.esclados.frame"
                "eikonal.clim.esa.pane"
                "eikonal.esclados.top-level"
-               "eikonal.esclados.buffer"
+               "eikonal.clim.esa.buffer"
                ;; PACKAGES.LISP 里的 #:info nickname 指的就是它，必须显式声明：
                ;; 以前是靠 esclados.io → eikonal.esclados（伞系统）顺带加载进来的。
                "eikonal.clim.esa.info-pane"

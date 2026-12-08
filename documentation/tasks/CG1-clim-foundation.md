@@ -623,6 +623,16 @@ frame/editor/base 的 ASDF 依赖同步改名，旧目录删除。BUILD-OK、
 （buffer/minibuffer/frame/top-level/keyboard-macros/command-parser/
 command-processing/standard-key-bindings/command-table-manipulation）继续按片推进。
 
+**结果（第三片：buffer / command-table-manipulation 迁入，2026-12-08，完成）**：
+`esclados/buffer`（57 行）与 `esclados/command-table-manipulation`（79 行）搬到
+`eikonal.clim/esa/{buffer,command-table-manipulation}/`，系统名
+`eikonal.clim.esa.buffer` / `eikonal.clim.esa.command-table-manipulation`；
+editor.base 与 keyboard-macros/standard-key-bindings 的 ASDF 依赖同步改名，旧目录
+删除。包名仍保留 `eikonal.esclados.*`。BUILD-OK、`make test` 383/0、
+`make smoke` 22/0；`make index` 更新。CG1.7 已迁 5 个模块，剩余
+minibuffer/frame/top-level/keyboard-macros/command-parser/command-processing/
+standard-key-bindings 待迁。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

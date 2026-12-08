@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **buffer / command-table-manipulation 迁入 `eikonal.clim.esa`（CG1.7 第三片，
+  2026-12-08）**：`esclados/buffer`（57 行）与
+  `esclados/command-table-manipulation`（79 行）搬到
+  `eikonal.clim/esa/{buffer,command-table-manipulation}/`，系统名改为
+  `eikonal.clim.esa.buffer` / `eikonal.clim.esa.command-table-manipulation`；
+  editor.base、keyboard-macros、standard-key-bindings 的 ASDF 依赖同步改名，
+  旧目录删除。BUILD-OK、`make test` 383/0、`make smoke` 22/0；`make index` 更新。
+
 - **info-pane / pane 迁入 `eikonal.clim.esa`（CG1.7 第二片，2026-12-08）**：
   `esclados/info-pane`（20 行）与 `esclados/pane`（29 行）搬到
   `eikonal.clim/esa/{info-pane,pane}/`，系统名 `eikonal.clim.esa.info-pane` /

@@ -3,7 +3,7 @@
 (defsystem "eikonal.esclados.standard-key-bindings"
   :version "1.0.0"
   :depends-on ("eikonal.clim"
-               "eikonal.esclados.command-table-manipulation"
+               "eikonal.clim.esa.command-table-manipulation"
                "eikonal.esclados.frame"
                "eikonal.esclados.minibuffer")
   :serial t
