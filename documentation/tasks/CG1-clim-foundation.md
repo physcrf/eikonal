@@ -651,6 +651,12 @@ output history。**尚未接进 surface**（下一片替换直接 `draw-rectangl
 `check-debugger-choice` 4/0、`check-question-ask` 2/0、`check-question-choice` 3/0；
 `run-all.sh` 全部通过。
 
+**结果（第八片：高亮记录缓存协议，2026-12-09，完成）**：
+`TYPESET-HIGHLIGHT-RECORD` 实现 `OUTPUT-RECORD-UNIQUE-ID`（role+x+y）与
+`OUTPUT-RECORD-CACHE-VALUE`（role+ink+宽高），使高亮记录也能直接进入
+`updating-output` 缓存树。`check-typeset-highlight-record` 扩到 6/0。
+`make test` 383/0、`make smoke` 22/0。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

@@ -25,6 +25,11 @@
        (stream (make-instance 'eikonal.clim:standard-output-recording-stream)))
   (check "高亮记录是 displayed-output-record"
          (typep record 'eikonal.clim:displayed-output-record))
+  (check "CLIM 缓存协议读到 role/几何"
+         (and (equal '(:caret 10 20)
+                     (eikonal.clim:output-record-unique-id record))
+              (equal '(:caret :black 2 18)
+                     (eikonal.clim:output-record-cache-value record))))
   (check "role/ink 保留"
          (and (eq :caret (eikonal.typesetting.clim:typeset-highlight-record-role record))
               (eq :black (eikonal.typesetting.clim:typeset-highlight-record-ink record))))

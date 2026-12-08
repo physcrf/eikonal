@@ -52,3 +52,16 @@ INK.  ROLE identifies the kind for future updating-output ids.")
       (eikonal.clim:add-output-record record
                                       (eikonal.clim:stream-output-history stream)))
     record))
+
+;;; CG1.3：高亮记录也实现 CLIM 缓存协议。候选高亮会随选中行变化，所以
+;;; unique-id 带上 role 与几何；cache-value 用 role/ink/尺寸，行内容变了自然失效。
+(defmethod eikonal.clim:output-record-unique-id ((record typeset-highlight-record))
+  (list (typeset-highlight-record-role record)
+        (typeset-highlight-record-x record)
+        (typeset-highlight-record-y record)))
+
+(defmethod eikonal.clim:output-record-cache-value ((record typeset-highlight-record))
+  (list (typeset-highlight-record-role record)
+        (typeset-highlight-record-ink record)
+        (typeset-highlight-record-width record)
+        (typeset-highlight-record-height record)))
