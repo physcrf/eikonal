@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ASK-FIELDS 字段类型覆盖（CG1.2 第八片，2026-12-09）**：新增
+  `ASK-FIELD-VALUE` 分派：string/integer/member/completion 走 presentation
+  accept；`:boolean` 用 MEMBER-ALIST（Yes/No → T/NIL）；`:pathname` 收字符串后
+  `uiop:parse-native-namestring`。`check-ask` 5/0 覆盖六字段默认值与返回类型；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。校验/`:timeout`/非阻塞宿主未做。
+
 - **多字段 `ASK-FIELDS`（CG1.2 第七片，2026-12-09）**：新增
   `EIKONAL.EDITOR.BASE:ASK-FIELDS`：一个 inline accepting-values 表单依次接收
   `:name/:prompt/:type/:default` 字段，返回 `(name . value)` alist（continuation

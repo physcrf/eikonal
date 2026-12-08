@@ -442,6 +442,13 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 “not of presentation type”。`check-ask` 扩到 5/0（单字段 + 三字段）；非阻塞宿主
 仍未做。
 
+**结果（第八片：字段 view / 类型覆盖，2026-12-09，完成）**：`ASK-FIELDS` 增加
+`ask-field-value` 分派：`string`、`integer`、`(member ...)`、`(completion ...)`
+直接走 presentation accept；`:boolean` 用 `MEMBER-ALIST`（Yes/No，返回 T/NIL）；
+`:pathname` 以字符串接收后 `uiop:parse-native-namestring`。`check-ask` 扩到
+**5/0**，一次验证 string/integer/member/boolean/completion/pathname 六个字段的
+默认值与返回类型。校验钩子、`:style :compact`、`:timeout` 与非阻塞宿主仍未做。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

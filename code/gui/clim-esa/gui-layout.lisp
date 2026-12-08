@@ -487,6 +487,32 @@ runs immediately with the action derived from EXIT-BOXES (default `:exit`).
 ;;; inline 表单（不另开 frame），返回值是用户确认后的字符串。`:auto-submit` 是
 ;;; 探针/测试用的——表单一显示就排一个 submit 事件，便于离屏验证返回路径。
 
+(defun ask-field-value (pane field)
+  "Accept one ASK-FIELDS field on PANE; handles :BOOLEAN and :PATHNAME.
+
+BOOLEAN uses a member-alist so the field renders as Yes/No and returns T/NIL;
+PATHNAME accepts a string and parses it with UIOP.  Other types go straight to
+ACCEPT with the field's presentation type and default.
+"
+  (let ((type (getf field :type 'string))
+        (prompt (getf field :prompt))
+        (default (getf field :default)))
+    (cond
+      ((eq type :boolean)
+       (eikonal.clim:accept
+        '(eikonal.clim:member-alist (("Yes" . t) ("No" . nil)))
+        :stream pane :prompt prompt :default default :insert-default t))
+      ((eq type :pathname)
+       (let ((string (eikonal.clim:accept 'string
+                                          :stream pane :prompt prompt
+                                          :default (if default (namestring default) "")
+                                          :insert-default t)))
+         (uiop:parse-native-namestring string)))
+      (t
+       (eikonal.clim:accept type
+                            :stream pane :prompt prompt
+                            :default default :insert-default t)))))
+
 (defun ask-fields (fields &key auto-submit)
   "Read several fields in one inline ACCEPTING-VALUES form.
 
@@ -510,12 +536,7 @@ the form has been displayed).
                 (type (getf field :type 'string))
                 (prompt (getf field :prompt))
                 (default (getf field :default)))
-            (push (cons name
-                        (eikonal.clim:accept type
-                                             :stream pane
-                                             :prompt prompt
-                                             :default default
-                                             :insert-default t))
+            (push (cons name (ask-field-value pane field))
                   current)))
         (setf results (nreverse current)))
       (when auto-submit

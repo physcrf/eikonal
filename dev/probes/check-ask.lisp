@@ -46,7 +46,12 @@
              (list (list :name :name :prompt "Name: " :type 'string :default "probe")
                    (list :name :count :prompt "Count: " :type 'integer :default 7)
                    (list :name :choice :prompt "Choice: "
-                         :type '(member "a" "b") :default "b"))
+                         :type '(member "a" "b") :default "b")
+                   (list :name :flag :prompt "Flag: " :type :boolean :default t)
+                   (list :name :comp :prompt "Comp: "
+                         :type '(eikonal.clim:completion ("a" "b")) :default "a")
+                   (list :name :path :prompt "Path: " :type :pathname
+                         :default #p"/tmp/x"))
              :auto-submit t))
     (error (condition)
       (setf cl-user::*error* condition))))
@@ -86,8 +91,9 @@
        (wait-until (lambda () (or *fields* *error*)))
        (if *error*
            (check "ASK-FIELDS 没有报错" nil (princ-to-string *error*))
-           (check "ASK-FIELDS 返回三个字段的当前值"
-                  (equal '((:name . "probe") (:count . 7) (:choice . "b"))
+           (check "ASK-FIELDS 返回六个字段的当前值"
+                  (equal '((:name . "probe") (:count . 7) (:choice . "b")
+                           (:flag . t) (:comp . "a") (:path . #p"/tmp/x"))
                          *fields*)
                   (format nil "fields=~s" *fields*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
