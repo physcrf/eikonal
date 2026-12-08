@@ -26,6 +26,11 @@
                 box :x 10 :y 30 :unique-id :probe-block :cache-value :epoch-1
                 :painter (lambda (stream layout x y)
                            (push (list stream layout x y) calls)))))
+  (check "CLIM 缓存协议读到 unique-id/cache-value"
+         (and (eq :probe-block
+                  (eikonal.clim:output-record-unique-id record))
+              (eq :epoch-1
+                  (eikonal.clim:output-record-cache-value record))))
   (check "unique-id / cache-value 保留"
          (and (eq :probe-block (eikonal.typesetting.clim:typeset-block-record-unique-id record))
               (eq :epoch-1 (eikonal.typesetting.clim:typeset-block-record-cache-value record))))

@@ -619,6 +619,12 @@ output history。**尚未接进 surface**（下一片替换直接 `draw-rectangl
 `check-smex-provider` 26/0、`make test` 383/0、`make smoke` 22/0、
 `EIKONAL_CHAT=0` BUILD-OK（own warnings 0）。
 
+**结果（第七片：块记录接上 CLIM 缓存协议，2026-12-09，完成）**：
+`TYPESET-BLOCK-RECORD` 实现 `EIKONAL.CLIM:OUTPUT-RECORD-UNIQUE-ID` 与
+`OUTPUT-RECORD-CACHE-VALUE`，直接返回记录自己的 unique-id/cache-value；
+`updating-output` 查找缓存时不再需要外层包装。`check-typeset-block-record` 扩到
+11/0（新增协议读取检查）。`make test` 383/0、`make smoke` 22/0。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **块记录接上 CLIM 缓存协议（CG1.3 第七片，2026-12-09）**：
+  `TYPESET-BLOCK-RECORD` 实现 `OUTPUT-RECORD-UNIQUE-ID` /
+  `OUTPUT-RECORD-CACHE-VALUE`，`updating-output` 可直接读其 unique-id/cache-value；
+  探针 11/0。`make test` 383/0、`make smoke` 22/0。
+
 - **CG1 整体复核（2026-12-09）**：`run-all.sh` 29/29、`make test` 383/0、
   `EIKONAL_CHAT=0` BUILD-OK（0 own warnings）；状态表更新 CG1.3/CG1.6 已完成面。
 

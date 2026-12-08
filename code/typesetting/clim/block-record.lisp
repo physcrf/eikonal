@@ -98,3 +98,14 @@ record is created but not added (caller can replay it itself).
                (typeset-block-record-layout record)
                (+ x (or x-offset 0))
                (+ y (or y-offset 0)))))))
+
+;;; CG1.3：把记录交给 CLIM 的 updating-output 缓存协议。
+;;;
+;;; 之前 unique-id/cache-value 只是记录自己的槽；updating-output 查的是这两个
+;;; 泛函。补上方法后，块记录可以直接放进带 unique-id/cache-value 的缓存树，
+;;; 不必在接入时再包一层。
+(defmethod eikonal.clim:output-record-unique-id ((record typeset-block-record))
+  (typeset-block-record-unique-id record))
+
+(defmethod eikonal.clim:output-record-cache-value ((record typeset-block-record))
+  (typeset-block-record-cache-value record))
