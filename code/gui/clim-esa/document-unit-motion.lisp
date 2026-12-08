@@ -74,7 +74,7 @@
 (defun %document-unit-move (cursor unit direction)
   (let* ((buffer (edit:cursor-buffer cursor))
          (text (base:buffer-text buffer))
-         (offset (%buffer-point-offset buffer))
+         (offset (eikonal.editor.surface:%buffer-point-offset buffer))
          (forward-p (eq direction :forward))
          (target (cond
                    ((typep unit 'edit:sentence)
@@ -86,7 +86,7 @@
                         (%paragraph-forward-offset text offset)
                         (%paragraph-backward-offset text offset)))
                    (t (if forward-p (length text) 0)))))
-    (multiple-value-bind (line column) (%buffer-offset-position buffer target)
+    (multiple-value-bind (line column) (eikonal.editor.surface:%buffer-offset-position buffer target)
       (edit:move-cursor-to-line cursor line column))))
 
 (defmethod edit:move ((cursor base::document-cursor)

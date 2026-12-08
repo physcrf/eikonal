@@ -149,8 +149,8 @@
                  eikonal.editor.surface:com-document-surface-line-end
                  com-motion-word-forward
                  com-motion-word-backward
-                 com-motion-word-extend
-                 com-motion-mark-word
+                 eikonal.editor.surface:com-motion-word-extend
+                 eikonal.editor.surface:com-motion-mark-word
                  eikonal.editor.surface:com-document-surface-forward-paragraph
                  eikonal.editor.surface:com-document-surface-backward-paragraph
                  eikonal.editor.surface:com-document-surface-scroll-up

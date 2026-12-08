@@ -5,7 +5,7 @@
 ;;;
 ;;; 为什么单独一个文件：DOCUMENT-SURFACE-MOTION.LISP 已顶到 LF1 的 25 个顶层定义上限
 ;;; （见 tools/check-file-size.py），词位移这一摊本来也是另一件事。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 位置适配器

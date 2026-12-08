@@ -253,6 +253,10 @@
                 #:refresh-after-structure-edit
                 #:replace-top-level-block
                 #:structure-edit-target)
+  (:import-from #:eikonal.editor.base
+                #:define-command-specializations)
+  (:import-from #:eikonal.editor.base
+                #:motion-table)
   (:export
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
@@ -697,5 +701,24 @@
    #:%yank-annotate-tree
    #:yank-fragment-into-session
    #:paste-text-at-caret
-)
+   #:document-editor-command-table
+   #:%export-function
+   #:%load-export-system
+   #:%pane-export-geometry
+   #:%pane-export-page
+   #:%pane-export-pathname
+   #:%pane-export-target
+   #:export-pane-svg
+   #:export-pane-svg-file
+   #:%buffer-mark-word
+   #:%buffer-move-by-word
+   #:%buffer-offset-position
+   #:%buffer-point-offset
+   #:%buffer-word-target
+   #:%tree-document-word-range
+   #:%word-motion-pane
+   #:com-motion-mark-word
+   #:com-motion-word
+   #:com-motion-word-extend
+   #:document-word-range)
 )

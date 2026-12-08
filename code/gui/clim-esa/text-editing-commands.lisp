@@ -17,7 +17,7 @@
          (mode (base:session-mode session))
          (kind (document-word-boundary-kind mode document caret text flat))
          (subword (and (eq kind :code) (mode-word-boundary-subword-p mode))))
-    (document-word-range document caret direction :kind kind :subword subword)))
+    (eikonal.editor.surface:document-word-range document caret direction :kind kind :subword subword)))
 
 (define-internal-command (com-document-editor-kill-word
                           :name "Kill word forward"

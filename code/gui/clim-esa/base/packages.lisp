@@ -538,7 +538,8 @@
    #:*chat-scroll-height*
    #:frame-chat-content-width
    #:sync-chat-transcript-surface-width
-   #:frame-chat-transcript-surface-active-p)
+   #:frame-chat-transcript-surface-active-p
+   #:define-command-specializations)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

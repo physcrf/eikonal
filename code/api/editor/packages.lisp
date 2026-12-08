@@ -213,7 +213,6 @@
                 #:editor-state-directory
                 #:open-path
                 #:document-surface-sync-command-table
-                #:document-editor-command-table
                 #:register-focus-escape-handler
                 #:current-buffer
                 #:current-line-number

@@ -7,7 +7,7 @@
 ;;;;
 ;;;; `eikonal.export` 是懒加载的可选系统：本文件在读取期不能出现 `eikonal.export:`
 ;;;; 符号（否则没装导出层时 eikonal.editor 直接编译失败），一律用 FIND-SYMBOL 现找。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; eikonal.export 延迟加载

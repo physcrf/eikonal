@@ -148,9 +148,6 @@
                 #:com-describe-chat-message
                 #:com-focus-chat-input
                 #:com-motion-mark-word
-                #:com-motion-word-backward
-                #:com-motion-word-extend
-                #:com-motion-word-forward
                 #:document-surface-caret
                 #:document-surface-clear-mark
                 #:document-surface-selection
@@ -231,6 +228,10 @@
                 #:question-choice-index
                 #:question-choice-labels
                 #:question-choice-question)
+  (:import-from #:eikonal.editor.surface
+                #:com-motion-word-backward
+                #:com-motion-word-extend
+                #:com-motion-word-forward)
   (:export
    #:present-block-label
    #:present-block
