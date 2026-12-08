@@ -807,7 +807,7 @@ nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test
 ESA 系统的 `eikonal.*` 依赖都以 `eikonal.clim` 开头（不反向依赖 domain 包）。BUILD-OK、`make test` 383/0、`make smoke` 22/0；
 `make index` 更新。模块仍保留独立系统（真正合并成单 `.asd` 可后续再做）。
 
-**验证收尾（2026-12-09）**：新增 `dev/probes/run-all.sh`，一次跑 24 个稳定离屏
+**验证收尾（2026-12-09）**：新增 `dev/probes/run-all.sh`，一次跑 25 个稳定离屏
 探针（迷你缓冲/命令/菜单/布局/块记录/ESA 伞与依赖方向/smex/延迟/ask 系列），
 全部通过；输出改为显示每个探针的 `@@@ ...-OK` 标记。README 记录用法。这给 CG1 的跨切片检查提供单命令入口（仍不是门禁）。
 
