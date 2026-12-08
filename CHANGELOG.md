@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **任务条不再自绘动作图标（CG1.6 第十四片，2026-12-09）**：动作图标只由
+  ICON-BUTTON-PANE 子窗格绘制，任务条只保留文字/布局区。check-task-bar-buttons
+  6/0；make test 383/0；make smoke 22/0；run-all 40/40。
+
 - **删除任务条动作自绘命中（CG1.6 第十三片，2026-12-09）**：composer 的
   pointer press 只做“点卡片要打字”，动作点击全部由 ICON-BUTTON-PANE 子窗格接收；
   矩形表只用于同步按钮布局。`check-task-bar-buttons` 6/0。

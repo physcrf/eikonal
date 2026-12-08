@@ -863,6 +863,12 @@ CLIM 新增公共 `OVERLAY-PANE`（`SHEET-MULTIPLE-CHILD-MIXIN`+`COMPOSITE-PANE`
 `CHAT-COMPOSER-TASK-REGIONS` 现在只用于同步按钮布局。`check-task-bar-buttons`
 6/0、`make test` 383/0、`make smoke` 22/0。
 
+**结果（第十四片：任务条不再自绘动作图标，2026-12-09，完成）**：
+`CHAT-TASK-BAR-DRAW` 只算动作区并返回；图标由 `CHAT-TASK-ACTION-BUTTON` 的
+`HANDLE-REPAINT` 用 `CHAT-TASK-BAR-DRAW-ACTION-ICON` 画。自绘图标路径从任务条绘制
+中删除，按钮是唯一绘制者（命中/激活也已是按钮）。`check-task-bar-buttons` 6/0、
+`make test` 383/0、`make smoke` 22/0、run-all 40/40。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
