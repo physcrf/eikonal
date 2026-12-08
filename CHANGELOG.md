@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ESA 合并为单系统（CG1.7，2026-12-09）**：删除 12 个模块 `.asd`，
+  `eikonal.clim.esa` 一个 serial 系统装入 30 个文件，并带 `/tests`
+  （12 包检查）；`eikonal.api`/`eikonal.smex` 依赖改指伞系统；探针
+  `check-esa-umbrella` 14/0、`check-esa-deps` 2/0。BUILD-OK、`make test`
+  383/0、`make smoke` 22/0。
+
 - **聊天转录 pane 使用 record path（CG1.4 第二片，2026-12-09）**：
   `document-surface-pane` 的 `RECORD-PATH-P` 槽；chat transcript 默认 T，整帧
   record+replay。`check-chat-transcript-records` 4/0（43 记录、AE=0）。

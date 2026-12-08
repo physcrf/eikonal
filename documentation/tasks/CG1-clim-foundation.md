@@ -1046,6 +1046,15 @@ smex provider 26/0。
 draw-*-output-record 内部类），重新 1/0。`run-all.sh` 纳入 rd1-scene，现 29 个探针
 全部通过。
 
+**结果（第十六片：12 个 ASDF 合并为 1 个系统，2026-12-09，完成）**：
+删除 12 个模块 `.asd`，`esa/eikonal.clim.esa.asd` 用一个 `:serial t` 系统按原顺序
+装入 30 个文件；`eikonal.clim.esa/tests` 同文件定义，`asdf:test-system
+"eikonal.clim.esa"` 检查 12 个包（12/12）。`eikonal.api`/`eikonal.smex` 的
+minibuffer 依赖改指伞系统。`check-esa-umbrella`（14/0，12 包 + 单系统 + 依赖）、
+`check-esa-deps`（2/0，只依赖 `eikonal.clim`）更新。BUILD-OK、`make test`
+383/0、`make smoke` 22/0。剩余清理项（`read-minibuffer-line` 等）按任务分工
+留给 CG1.3/1.5/1.6。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

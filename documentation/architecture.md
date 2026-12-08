@@ -189,7 +189,7 @@ eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
 | 层 | 系统 | 职责 |
 | :--- | :--- | :--- |
 | 渲染 | `eikonal.clim*`（含 `eikonal.sdl2` 包） | 窗口、绘图、字体、事件、presentation |
-| 复用 | `eikonal.clim.esa.*`（在 CLIM 仓）、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、编辑操作协议、对象摘要 |
+| 复用 | `eikonal.clim.esa`（单系统，在 CLIM 仓）、`eikonal.text.editing`、`eikonal.utilities.print-items` | Emacs 风格框架、编辑操作协议、对象摘要 |
 | 条件 | `eikonal.conditions` | 条件根（`eikonal.error` 与 bug/user/environment 词汇）与 noted-error 策略；**不依赖任何 eikonal 系统**，是系统图最底层 |
 | document | `eikonal.document` | 节点、位置、范围、注解、片段、事务、undo；不依赖 CLIM |
 | 存储/协议 | `eikonal.buffer`、`eikonal.buffer-storage`、`eikonal.mode`、`eikonal.page`、`eikonal.file-io` | 缓冲区、存储后端、模式注册、页面 codec、文件格式；ASDF 里是五个系统，概念上在 base 之下 |

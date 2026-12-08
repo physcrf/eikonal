@@ -1,10 +1,6 @@
-;;; check-esa-deps.lisp --- CG1.7: ESA systems depend only on eikonal.clim.
+;;; check-esa-deps.lisp --- CG1.7: the merged ESA only depends on eikonal.clim.
 ;;;
 ;;;   sbcl --non-interactive --load dev/probes/check-esa-deps.lisp
-;;;
-;;; The adopted ESA modules must not reach back into eikonal's domain systems;
-;;; every eikonal.* dependency must start with eikonal.clim.  This pins the
-;;; one-way dependency direction from CG1.7.
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -26,24 +22,19 @@
         ((and (consp dep) (stringp (first dep))) (first dep))
         (t nil)))
 
-(defun esa-system-names ()
-  (remove-if-not (lambda (name) (uiop:string-prefix-p "eikonal.clim.esa" name))
-                 (asdf:registered-systems)))
-
-(let* ((names (esa-system-names))
-       (bad '()))
-  (dolist (name names)
-    (let ((system (asdf:find-system name)))
-      (dolist (dep (asdf:system-depends-on system))
-        (let ((dependency (dependency-name dep)))
-          (when (and dependency
-                     (uiop:string-prefix-p "eikonal." dependency)
-                     (not (uiop:string-prefix-p "eikonal.clim" dependency)))
-            (push (list name dependency) bad))))))
-  (check "ESA 系统数量为 13（12 模块 + 伞）" (= 13 (length names))
-         (format nil "count=~d" (length names)))
-  (check "ESA 只依赖 eikonal.clim*" (null bad)
-         (format nil "bad=~s" bad)))
+(let* ((system (asdf:find-system "eikonal.clim.esa"))
+       (deps (mapcar #'dependency-name
+                     (asdf:system-depends-on system))))
+  (check "ESA 系统只有 eikonal.clim 一个依赖"
+         (equal '("eikonal.clim") deps)
+         (format nil "deps=~s" deps))
+  (check "没有 eikonal.* domain 依赖"
+         (null (remove-if (lambda (dep)
+                            (or (null dep)
+                                (not (uiop:string-prefix-p "eikonal." dep))
+                                (uiop:string-prefix-p "eikonal.clim" dep)))
+                          deps))
+         (format nil "deps=~s" deps)))
 
 (format t "~&@@@ ESA deps：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (if (zerop *failures*)

@@ -44,10 +44,10 @@
 原 `eikonal/esclados/` 的 12 个模块（utilities、info-pane、pane、buffer、
 command-table-manipulation、minibuffer、command-parser、command-processing、
 keyboard-macros、frame、standard-key-bindings、top-level）已搬到本仓的
-`esa/`，系统名与包名统一为 `eikonal.clim.esa.*`；`eikonal` 仓不再有
-`esclados/`。ESA 只依赖 `eikonal.clim`，不反向依赖 eikonal 的 domain 包。
-`esa/eikonal.clim.esa.asd` 提供伞系统 `eikonal.clim.esa`（依赖 12 个模块），
-eikonal 侧只依赖这一个名字。
+`esa/`，包名统一为 `eikonal.clim.esa.*`；`eikonal` 仓不再有 `esclados/`。
+`esa/eikonal.clim.esa.asd` 是**一个**系统，按原顺序装入 12 个模块的 30 个文件
+（不再有模块级 `.asd`），并带 `eikonal.clim.esa/tests`；ESA 只依赖
+`eikonal.clim`，eikonal 侧只依赖 `eikonal.clim.esa`。
 
 ## 3. 最小冒烟
 

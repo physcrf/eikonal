@@ -20,7 +20,7 @@
                "eikonal.document"
                "eikonal.theme"
                ;; display-message 直接来自迷你缓冲（editor.base 不导出它）。
-               "eikonal.clim.esa.minibuffer"
+               "eikonal.clim.esa"
                "eikonal.clim"
                ;; CG1.3：候选行/光标用 TYPESET-HIGHLIGHT-RECORD。
                "eikonal.typesetting.clim")
