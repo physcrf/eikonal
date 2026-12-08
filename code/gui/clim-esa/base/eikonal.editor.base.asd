@@ -32,12 +32,12 @@
                "eikonal.esclados.command-processing"
                "eikonal.esclados.minibuffer"
                "eikonal.esclados.frame"
-               "eikonal.esclados.pane"
+               "eikonal.clim.esa.pane"
                "eikonal.esclados.top-level"
                "eikonal.esclados.buffer"
                ;; PACKAGES.LISP 里的 #:info nickname 指的就是它，必须显式声明：
                ;; 以前是靠 esclados.io → eikonal.esclados（伞系统）顺带加载进来的。
-               "eikonal.esclados.info-pane"
+               "eikonal.clim.esa.info-pane"
                "eikonal.clim.esa.utilities")
   :serial t
   :components ((:file "packages")

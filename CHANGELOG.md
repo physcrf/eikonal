@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **info-pane / pane 迁入 `eikonal.clim.esa`（CG1.7 第二片，2026-12-08）**：
+  `esclados/info-pane`（20 行）与 `esclados/pane`（29 行）搬到
+  `eikonal.clim/esa/{info-pane,pane}/`，系统名 `eikonal.clim.esa.info-pane` /
+  `eikonal.clim.esa.pane`；frame/editor/base 依赖改名，旧目录删除。
+  BUILD-OK、`make test` 383/0、`make smoke` 22/0；`make index` 重生成。
+
 - **utilities 迁入 `eikonal.clim.esa`（CG1.7 第一片，2026-12-08）**：
   `eikonal/esclados/utilities`（153 行，只依赖 `eikonal.clim`）搬到
   `eikonal.clim/esa/utilities/`，系统名 `eikonal.clim.esa.utilities`（包名暂留

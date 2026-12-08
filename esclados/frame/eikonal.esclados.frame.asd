@@ -4,7 +4,7 @@
   :version "1.0.0"
   :depends-on ("eikonal.clim"
                "eikonal.esclados.command-processing"
-               "eikonal.esclados.pane")
+               "eikonal.clim.esa.pane")
   :serial t
   :components
   ((:file "packages")

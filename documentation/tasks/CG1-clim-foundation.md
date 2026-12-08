@@ -612,7 +612,16 @@ ESA 的 buffer/top-level/keyboard-macros/command-processing、editor 伞与 base
 ASDF 依赖、`dev/checks/check-gesture-names` 全部改为新系统名；旧目录删除。
 `EIKONAL_RUN=0` BUILD-OK、`make test` 383/0、`make smoke` 22/0、
 `check-gesture-names` 17/0；`make index` 重生成 project-index。这是 CG1.7 的
-第一个模块，目录搬迁/系统合并继续按片推进。
+第一个模块。
+
+**结果（第二片：info-pane / pane 迁入，2026-12-08，完成）**：再把
+`esclados/info-pane`（20 行）与 `esclados/pane`（29 行）搬到
+`eikonal.clim/esa/{info-pane,pane}/`，系统名为
+`eikonal.clim.esa.info-pane` / `eikonal.clim.esa.pane`（包名不变）；
+frame/editor/base 的 ASDF 依赖同步改名，旧目录删除。BUILD-OK、
+`make test` 383/0、`make smoke` 22/0；`make index` 更新。CG1.7 剩余模块
+（buffer/minibuffer/frame/top-level/keyboard-macros/command-parser/
+command-processing/standard-key-bindings/command-table-manipulation）继续按片推进。
 
 ### CG1.7 ESA 收编 + 清理
 
