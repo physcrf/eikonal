@@ -420,6 +420,46 @@ just raw occurrences; the probe excludes the two allowed files by name."
   (is1-check "IS1.4 eval-only definition is still live"
          (fboundp 'is1-revert-eval-only)))
 
+;;; ---------------------------------------------------------------------------
+;;; 12. IS1.5: one root predicate + EIKONAL_DEV_ROOTS
+;;; ---------------------------------------------------------------------------
+(let* ((dev-root (merge-pathnames "is1-dev-root/" (uiop:temporary-directory)))
+       (path (merge-pathnames "probe-dev-root.lisp" dev-root))
+       (old-env (uiop:getenv "EIKONAL_DEV_ROOTS"))
+       (before (eikonal.editor.platform:platform-image-code-generation)))
+  (ensure-directories-exist path)
+  (is1-write-text path (format nil "(defun is1-probe-dev-root () :dev)~%"))
+  (unwind-protect
+       (progn
+         (setf (uiop:getenv "EIKONAL_DEV_ROOTS") (namestring dev-root))
+         (is1-check "IS1.5 EIKONAL_DEV_ROOTS parses"
+                (member (namestring dev-root)
+                        (mapcar #'namestring
+                                (eikonal.editor.platform:image-dev-roots))
+                        :test #'equal))
+         (is1-check "IS1.5 dev-root file is inside the source root"
+                (eikonal.editor.platform:image-source-root-p path))
+         (let ((row (eikonal.editor.platform:%load-file-into-image path :require-repo t)))
+           (is1-check "IS1.5 a file under EIKONAL_DEV_ROOTS loads"
+                  (and (eql (getf row :forms) 1)
+                       (equal (getf row :file) (namestring path)))
+                  (format nil "~s" row))
+           (is1-check "IS1.5 the dev-root definition is live"
+                  (fboundp 'is1-probe-dev-root)))
+         (is1-check "IS1.5 the dev-root load moved code-generation"
+                (> (eikonal.editor.platform:platform-image-code-generation) before))
+         ;; Without the env the same path is outside every root.
+         (setf (uiop:getenv "EIKONAL_DEV_ROOTS") "")
+         (is1-check "IS1.5 without the env the dev-root file is outside"
+                (null (eikonal.editor.platform:image-source-root-p path)))
+         (let ((refused nil))
+           (handler-case (eikonal.editor.platform:%load-file-into-image path :require-repo t)
+             (error (condition) (setf refused (princ-to-string condition))))
+           (is1-check "IS1.5 load refuses a path outside every root"
+                  (and refused (search "RUNTIME_COMPILE_REFUSED" refused)))))
+    (setf (uiop:getenv "EIKONAL_DEV_ROOTS") (or old-env ""))
+    (ignore-errors (uiop:delete-directory-tree dev-root :validate t))))
+
 (ignore-errors (uiop:delete-directory-tree *work* :validate t))
 
 (format t "~%~d checks, ~d failures~%" *is1-checks* *is1-failures*)

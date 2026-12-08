@@ -450,3 +450,44 @@ grep 无遗漏；现有 image 探针全绿。
 - **IS1.5** `image-source-root-p` 接进 load/compile/source/revert；`lisp-load`
   描述、`image-status` 文案、persona 的自开发配方。
 - **IS1.6** 真实窗口回合 + `dev/probes/check-image-self-dev.lisp`。
+
+### 2026-12-08 · IS1.5 根谓词与工具/persona（已落地）
+
+**改了哪些文件**
+
+| 文件 | 改动 |
+| :--- | :--- |
+| `platform-write.lisp` | `%load-file-into-image` / `%load-form-into-image` 的 root 检查改成 `image-source-root-p`（eikonal root ∪ workspace ∪ `EIKONAL_DEV_ROOTS`），错误文本同步 |
+| `eval-agent.lisp` | `%agent-compile-file`（compile / compile-load）用同一谓词 |
+| `image-transaction.lisp` | `image-dev-roots` / `image-source-root-p`（IS1.0 已写）成为唯一根谓词；`EIKONAL_DEV_ROOTS` 用平台路径分隔符（Windows `;`）切分、空条目忽略 |
+| `code/chat/harness/harness-tool-registration-platform.lisp` | `lisp-load-system` / `lisp-load-file` / `lisp-generation` / `lisp-source-replace-form` 描述同步：dev roots、单 reader（`doc:` 昵称）、`:change`、code/verified generation、replace-form `load:true` 是默认自开发路径 |
+| `code/chat/persona.lisp` | 自开发配方：`replace-form save/load` → `run-test` → `image-status`（`:verified-generation` / `:unverified-p`）→ `revert-last-turn :reload t` |
+| `dev/probes/check-image-transaction.lisp` | +7 项：`EIKONAL_DEV_ROOTS` 解析、dev-root 文件可 load、移除 env 后拒绝、code-generation 移动 |
+
+**跑过的命令与数字**
+
+- `(ql:quickload "eikonal.editor")`：BUILD-OK，0 warnings。
+- `check-image-transaction`：**80 / 0**，`@@@ IMAGE-TRANSACTION-OK`。
+- `check-image-revert`：18 / 0。
+- `make test`：**382 / 0**。
+
+**语义**
+
+- 根谓词 = eikonal root ∪ workspace ∪ `EIKONAL_DEV_ROOTS`；load-file / load-form /
+  compile / compile-load 共用，跨仓 self-dev 不再各写一套 root 检查。
+- 探针在 `/tmp` 下建 dev root，`EIKONAL_DEV_ROOTS=<dir>` 时 load 成功；
+  移除 env 后同一路径被 `RUNTIME_COMPILE_REFUSED` 拒绝。
+- persona 与工具描述不再鼓励裸 `(load ...)`；`lisp-source replace-form
+  load:true` 明确为默认自开发路径，并要求跑 `run-test` 看 verified。
+
+**未做 / 边界**
+
+- `lisp-source replace-form` 本身没有加「路径必须在根内」的限制：它编辑的是已打开
+  的 buffer / 用户指定的文件，保留人工编辑与临时探针（`/tmp`）的能力；agent 的
+  load / compile 已经收口。若下一步也要限制 source，需要同时给现有临时目录探针
+  设 `EIKONAL_DEV_ROOTS`。
+- **IS1.6** 真实窗口回合未做。
+
+### 2026-12-08 · IS1.6 端到端探针（进行中）
+
+见 `dev/probes/check-image-self-dev.lisp`（下一步）。

@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **IS1.5 根谓词与工具/persona（2026-12-08）**：`image-source-root-p` 成为唯一
+  根谓词（eikonal root ∪ workspace ∪ `EIKONAL_DEV_ROOTS`），`lisp-load-file` /
+  `lisp-load-form` / `compile` / `compile-load` 共用；`EIKONAL_DEV_ROOTS` 用平台
+  路径分隔符切分。`lisp-load-*`、`lisp-generation`、`lisp-source-replace-form`
+  描述与 persona 同步：单 reader（`doc:` 昵称）、`:change`、code/verified
+  generation、`replace-form load:true` 为默认自开发路径。探针在 `/tmp` 建 dev
+  root 验证：有 env 可 load、无 env 拒绝。`check-image-transaction` 80/0、
+  `check-image-revert` 18/0、`make test` 382/0。IS1.6 端到端探针/真窗口未做。
 - **IS1.4 revert inverse（2026-12-08）**：source checkpoint 每次 replace-form /
   write-file 追加 `path/form-index/package/before/after/generation` 记录（`.edits`），
   回合开始写 `meta.sexp`（mutation 代数）。`revert-last-turn` 用 meta 区分

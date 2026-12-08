@@ -1246,13 +1246,11 @@ the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
   (unless (eikonal.editor.platform:platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
   (let* ((path (handler-case (uiop:ensure-pathname file) (error () nil)))
-         (truename (and path (uiop:probe-file* path)))
-         (root (eikonal.editor.platform:platform-eikonal-root))
-         (workspace (eikonal.editor.platform:platform-workspace-root)))
+         (truename (and path (uiop:probe-file* path))))
     (unless (and truename
-                 (or (and root (uiop:subpathp truename root))
-                     (and workspace (uiop:subpathp truename workspace))))
-      (error "RUNTIME_COMPILE_REFUSED: 只允许编译 eikonal 仓库或工作区里的文件，~a" file))
+                 (eikonal.editor.platform:image-source-root-p truename))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许编译 eikonal 仓库、工作区或 EIKONAL_DEV_ROOTS 里的文件，~a"
+             file))
     ;; --compile-load must not become a second, unwhitelisted loader: apply the
     ;; same top-level operator check before COMPILE-FILE runs EVAL-WHEN.
     (when load

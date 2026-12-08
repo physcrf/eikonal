@@ -286,7 +286,9 @@ skipped.  Use dry-run to see what would run.")
                       (list "text" (%lisp-session-replay-text row)))))))))
 (%editor-tool
           "lisp-load-system"
-          "Load an ASDF system into this image (auto-approved; deployment gate)."
+          "Load an ASDF system into this image (auto-approved; deployment gate). ~
+Only eikonal* systems are accepted. The load is recorded in the image change ~
+history (code-generation +1) and clears verified-generation."
           (list "system"
                 (list "type" "string" "required" t
                       "description" "ASDF system name."))
@@ -301,12 +303,15 @@ skipped.  Use dry-run to see what would run.")
 (%editor-tool
           "lisp-load-file"
           (format nil "Load one source file into this image (auto-approved; ~
-deployment gate). Only .lisp files inside the eikonal checkout or the workspace ~
-(sibling checkouts), and only when every top-level form is a definition ~
-(defun/defmethod/defmacro/defgeneric/defparameter/defvar/defconstant/in-package/~
-declaim). Files that touch classes, command tables or eval-when are refused: ~
-those need a restart. DEFGENERIC lambda-list changes, bound DEFCONSTANT value ~
-changes and non-whitelisted DECLAIMs also refuse with :restart-required.")
+deployment gate). Only .lisp files inside the eikonal checkout, the workspace ~
+(sibling checkouts), or EIKONAL_DEV_ROOTS. The file is read once with ~
+IN-PACKAGE tracked per top-level form, so doc: local nicknames resolve ~
+correctly. Every top-level form must be a definition (defun/defmethod/defmacro/~
+defgeneric/defparameter/defvar/defconstant/in-package/declaim). Files that ~
+touch classes, command tables or eval-when are refused: those need a restart. ~
+DEFGENERIC lambda-list changes, bound DEFCONSTANT value changes and ~
+non-whitelisted DECLAIMs also refuse with :restart-required. The result carries ~
+:change and the image becomes unverified until a green run-test.")
           (list "file"
                 (list "type" "string" "required" t
                       "description" "Path to the .lisp file.")
@@ -330,25 +335,30 @@ changes and non-whitelisted DECLAIMs also refuse with :restart-required.")
                             (getf row :definitions) (getf row :generation))))))
 (%editor-tool
           "lisp-generation"
-          "Show this image's identity: load generation, mutation generation and drift. ~
-LOAD counts load operations (load-file / load-system); MUTATION counts live definition ~
-changes (lisp-compile / definition evals / replay), which have no file to reload from. ~
-DRIFT is why the image is no longer the cold source image (:none :loads :evals :tests ~
-:replay :reverted). 0/0/none is the cold source image; anything else needs a restart to ~
-return to it (there is no in-image rollback)."
+          "Show this image's identity: load generation, mutation generation, code ~
+generation, verified generation and drift. LOAD counts load operations (load-file / ~
+load-system); MUTATION counts live definition changes (lisp-compile / definition ~
+evals / replay); CODE is the single behaviour generation (loads + mutations + ~
+reverts); VERIFIED is the code generation last covered by a green run-test ~
+{mode:\"image\"} and is cleared by any later change. DRIFT is why the image is no ~
+longer the cold source image (:none :loads :evals :tests :replay :reverted). ~
+0/0/none is the cold source image; anything else needs a restart to return to it ~
+(there is no in-image rollback)."
           eikonal.harness.util.json:+empty-object+
           (lambda (args exec)
             (declare (ignore args))
             (let ((row (%platform-query :lisp-generation '() exec)))
               (list "text"
                     (format nil "~a~%load 第 ~a 代~:[（装过东西；重启回到源码那一代）~;（冷启动）~]，~
-mutation ~a 次，drift ~a~@[，suspect：~a（建议重启）~]~@[~%~{  ~a ~a~}~]"
+mutation ~a 次，drift ~a~@[，suspect：~a（建议重启）~]~%，code 第 ~a 代，verified ~a~@[~%~{  ~a ~a~}~]"
                             (%image-identity-line row)
                             (getf row :generation)
                             (getf row :cold-p)
                             (or (getf row :mutation-generation) 0)
                             (or (getf row :drift) :none)
                             (getf (getf row :suspect) :reason)
+                            (or (getf row :code-generation) 0)
+                            (or (getf row :verified-generation) "未验证")
                             (loop for load in (getf row :loads)
                                   append (list (getf load :kind) (getf load :name))))))))
 
@@ -461,7 +471,9 @@ or by 0-based INDEX from lisp-source-outline.")
 buffer. REVISION is mandatory: the revision from lisp-source-outline (an open ~
 buffer) or its file stamp (a file that is not open; it is opened first, never ~
 written directly). NEW-TEXT must be exactly one form; reading uses *read-eval* ~
-off. DRY-RUN previews the diff without writing. One transaction, one undo entry.")
+off. DRY-RUN previews the diff without writing. One transaction, one undo entry. ~
+LOAD:true is the default self-development path: replace one form, load it, then ~
+run-test {mode:\"image\"}; the image stays unverified until that test is green.")
           (list "path"
                 (list "type" "string"
                       "description" "File path or buffer name (default: current page).")

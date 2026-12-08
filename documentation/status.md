@@ -149,8 +149,11 @@ suspect，quote/定义体不误记），`run-test` 成功才 verified、失败�
 记 form/package/before/after/代数，revert 用 meta 区分「只有 eval 定义」的回合
 （`:restart-required`），成功与 `:reload-required` 清 verified；重装走 single
 reader，结构改动整体拒绝；`check-image-transaction` 73/0、
-`check-image-revert` 18/0、`make test` 382/0。IS1.5 根谓词接线 / IS1.6
-真窗口回合未做。
+`check-image-revert` 18/0、`make test` 382/0。同日 IS1.5：唯一根谓词
+`image-source-root-p`（root ∪ workspace ∪ `EIKONAL_DEV_ROOTS`）接进
+load-file/load-form/compile/compile-load，工具描述与 persona 同步为
+`replace-form load:true → run-test → image-status → revert` 的自开发配方；
+`check-image-transaction` 80/0、`make test` 382/0。IS1.6 端到端探针/真窗口未做。
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
 S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），

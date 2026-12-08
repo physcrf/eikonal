@@ -524,8 +524,7 @@ file is not read twice."
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
   (eikonal.editor.platform:with-image-write (:timeout eikonal.editor.platform:*platform-image-write-timeout*)
-   (let* ((root (and require-repo (eikonal.editor.platform:platform-eikonal-root)))
-         ;; 调用方可能给字符串（工具参数）或 pathname（socket 的 :load-file 已在
+   (let* (;; 调用方可能给字符串（工具参数）或 pathname（socket 的 :load-file 已在
          ;; EVAL-LOAD-FILE 里 ensure-pathname 过）。两种都收（2026-11-21）。
          (path (cond ((stringp file)
                       (with-noted-errors () (uiop:parse-native-namestring file)))
@@ -535,11 +534,9 @@ file is not read twice."
     (unless truename
       (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
     (when (and require-repo
-               (not (or (and root (uiop:subpathp truename root))
-                        (let ((workspace (eikonal.editor.platform:platform-workspace-root)))
-                          (and workspace (uiop:subpathp truename workspace))))))
-      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库或工作区里的文件，~a 不在 ~a 底下"
-             truename (or root (eikonal.editor.platform:platform-workspace-root))))
+               (not (eikonal.editor.platform:image-source-root-p truename)))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库、工作区或 EIKONAL_DEV_ROOTS 里的文件，~a"
+             truename))
     (unless (string-equal "lisp" (or (pathname-type truename) ""))
       (error "RUNTIME_COMPILE_REFUSED: 只允许 .lisp 源文件，~a 不是" truename))
     ;; 读一次 → 全检 → 按记录下来的 package 求值。读/检失败都发生在事务之前，
@@ -579,15 +576,12 @@ while reading, exactly as in a file."
                        (with-noted-errors () (uiop:parse-native-namestring file)))
                       ((pathnamep file) file)
                       (t nil)))
-          (truename (and path (uiop:probe-file* path)))
-          (root (eikonal.editor.platform:platform-eikonal-root)))
+          (truename (and path (uiop:probe-file* path))))
     (unless truename
       (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
-    (when (not (or (and root (uiop:subpathp truename root))
-                   (let ((workspace (eikonal.editor.platform:platform-workspace-root)))
-                     (and workspace (uiop:subpathp truename workspace)))))
-      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库或工作区里的文件，~a 不在 ~a 底下"
-             truename (or root (eikonal.editor.platform:platform-workspace-root))))
+    (when (not (eikonal.editor.platform:image-source-root-p truename))
+      (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库、工作区或 EIKONAL_DEV_ROOTS 里的文件，~a"
+             truename))
     (unless (string-equal "lisp" (or (pathname-type truename) ""))
       (error "RUNTIME_COMPILE_REFUSED: 只允许 .lisp 源文件，~a 不是" truename))
     (let* ((read-package (or (and package (find-package package))
