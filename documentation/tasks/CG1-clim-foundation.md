@@ -485,6 +485,13 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 `(NIL NIL T)`，随后同一 frame 仍可再次询问并得到 `("after" NIL NIL)`。任务书里的
 “后台线程 ask-async 可取消/超时”到此成立。
 
+**结果（非阻塞宿主验证，2026-12-09）**：`check-av-pane`（5/0）在独立 probe frame
+里把 `ACCEPT-VALUES-PANE` 作为普通窗格嵌入：display function 调
+`accept-values-pane-displayer`，`ACCEPT` 返回默认值后 display 返回（没有模态
+`accept-values-top-level`），查询对象留在 pane 里，且此后 frame 命令循环仍能执行
+命令。证明任务要求的“以 accept-values-pane 为非阻塞宿主”在 fork 里可行；
+`eikonal` 侧把它接成 `ASK-PANE` 仍是下一片。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

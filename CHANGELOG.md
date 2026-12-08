@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **非阻塞 accept-values-pane 可行性验证（CG1.2，2026-12-09）**：新增
+  `check-av-pane`（5/0）：独立 frame 中把 `ACCEPT-VALUES-PANE` 当普通窗格嵌入，
+  display function 调 `accept-values-pane-displayer`，`ACCEPT` 返回默认值后
+  display 正常返回（没有模态循环），查询留在 pane 里，且 frame 命令循环仍能执行
+  命令。`ASK-PANE` 的应用集成留给下一片；已加入 `run-all.sh`。
+
 - **ESA 依赖方向探针（CG1.7，2026-12-09）**：新增 `check-esa-deps`（2/0）：13 个
   `eikonal.clim.esa*` 系统的 `eikonal.*` 依赖全部以 `eikonal.clim` 开头，确认
   ESA 不反向依赖 eikonal 的 domain 包；已加入 `run-all.sh` 与探针 README。

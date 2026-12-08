@@ -18,6 +18,7 @@ probes=(
   check-notify
   check-ask
   check-ask-async
+  check-av-pane
   check-menu-filter
   check-rack-enabled
   check-clipping-slot
