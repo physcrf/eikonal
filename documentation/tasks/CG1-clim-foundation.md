@@ -633,6 +633,16 @@ editor.base 与 keyboard-macros/standard-key-bindings 的 ASDF 依赖同步改�
 minibuffer/frame/top-level/keyboard-macros/command-parser/command-processing/
 standard-key-bindings 待迁。
 
+**结果（第四片：minibuffer / command-parser 迁入，2026-12-08，完成）**：
+`esclados/minibuffer`（258 行，含 CG1.1 的迷你缓冲）与
+`esclados/command-parser`（125 行）搬到
+`eikonal.clim/esa/{minibuffer,command-parser}/`，系统名
+`eikonal.clim.esa.minibuffer` / `eikonal.clim.esa.command-parser`；top-level、
+standard-key-bindings、command-processing、editor.base/api、smex 的 ASDF 依赖
+同步改名，旧目录删除（包名仍不变）。BUILD-OK、`make test` 383/0、
+`make smoke` 22/0；`make index` 更新。已迁 7 个模块，剩余
+frame/top-level/keyboard-macros/command-processing/standard-key-bindings。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

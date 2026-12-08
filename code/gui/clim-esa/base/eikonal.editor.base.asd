@@ -30,7 +30,7 @@
                ;; 见 CHAT.LISP 的「输入行」一节）。注意系统名是 `...command.processing`，
                ;; 包名才是 `...command.processor`。
                "eikonal.esclados.command-processing"
-               "eikonal.esclados.minibuffer"
+               "eikonal.clim.esa.minibuffer"
                "eikonal.esclados.frame"
                "eikonal.clim.esa.pane"
                "eikonal.esclados.top-level"

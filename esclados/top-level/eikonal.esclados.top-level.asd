@@ -5,9 +5,9 @@
   :depends-on ("eikonal.clim"
                "eikonal.clim.esa.utilities"
                "eikonal.esclados.command-processing"
-               "eikonal.esclados.minibuffer"
+               "eikonal.clim.esa.minibuffer"
                "eikonal.esclados.frame"
-               "eikonal.esclados.command-parser")
+               "eikonal.clim.esa.command-parser")
   :serial t
   :components
   ((:file "packages")

@@ -20,7 +20,7 @@
                "eikonal.document"
                "eikonal.theme"
                ;; display-message 直接来自迷你缓冲（editor.base 不导出它）。
-               "eikonal.esclados.minibuffer"
+               "eikonal.clim.esa.minibuffer"
                "eikonal.clim")
   :serial t
   :components ((:file "packages")

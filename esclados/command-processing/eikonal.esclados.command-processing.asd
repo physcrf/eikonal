@@ -4,7 +4,7 @@
   :version "1.0.0"
   :depends-on ("eikonal.clim"
                "eikonal.clim.esa.utilities"
-               "eikonal.esclados.minibuffer")
+               "eikonal.clim.esa.minibuffer")
   :serial t
   :components
   ((:file "packages")

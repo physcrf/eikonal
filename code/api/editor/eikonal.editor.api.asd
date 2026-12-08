@@ -13,7 +13,7 @@
                "eikonal.base"
                "eikonal.document"
                "eikonal.chat"
-               "eikonal.esclados.minibuffer")
+               "eikonal.clim.esa.minibuffer")
   :serial t
   :components ((:file "packages")
                (:file "frame")))

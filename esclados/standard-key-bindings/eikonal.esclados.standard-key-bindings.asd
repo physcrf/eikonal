@@ -5,7 +5,7 @@
   :depends-on ("eikonal.clim"
                "eikonal.clim.esa.command-table-manipulation"
                "eikonal.esclados.frame"
-               "eikonal.esclados.minibuffer")
+               "eikonal.clim.esa.minibuffer")
   :serial t
   :components
   ((:file "packages")

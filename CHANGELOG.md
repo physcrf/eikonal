@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **minibuffer / command-parser 迁入 `eikonal.clim.esa`（CG1.7 第四片，
+  2026-12-08）**：`esclados/minibuffer`（258 行）与 `esclados/command-parser`
+  （125 行）搬到 `eikonal.clim/esa/{minibuffer,command-parser}/`，系统名
+  `eikonal.clim.esa.minibuffer` / `eikonal.clim.esa.command-parser`；top-level、
+  standard-key-bindings、command-processing、editor.base/api、smex 的依赖改名，
+  旧目录删除。BUILD-OK、`make test` 383/0、`make smoke` 22/0；`make index` 更新。
+
 - **buffer / command-table-manipulation 迁入 `eikonal.clim.esa`（CG1.7 第三片，
   2026-12-08）**：`esclados/buffer`（57 行）与
   `esclados/command-table-manipulation`（79 行）搬到
