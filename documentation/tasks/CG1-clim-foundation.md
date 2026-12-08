@@ -850,6 +850,12 @@ pointer press 直接查表 + 合成 `STANDARD-PRESENTATION` 调 translator）：
 自研点击，translator 计数 0；说明表/坐标或 applicable translator 环节还有问题。
 该实现已回退。
 
+再试从 **scene presentation segments**（`PANE-PRESENTATION-SEGMENTS`，painter 每帧
+记录）取 kind/handle，合成 `STANDARD-PRESENTATION` 后直接
+`FIND-APPLICABLE-TRANSLATORS`：探针仍走自研点击，translator 计数 0。可能是
+record 路径下 segments 未收集，或合成 presentation 的 type 映射不对。该路线同样
+回退。CG1.5 需要单独设计，不再在本轮继续试。
+
 CG1.5 的前置改造。
 
 坐标/hit 这一层需要单独查；surface 点击仍保持自研路径。
