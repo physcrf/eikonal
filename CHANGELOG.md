@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **overlay-pane + 任务条动作 gadget 化（CG1.6 第十二片，2026-12-09）**：
+  CLIM 新增公共 `OVERLAY-PANE`；composer 改为其子类，任务条动作成为
+  `ICON-BUTTON-PANE` 子窗格（3 个，激活走 gadget callback）。
+  `check-task-bar-buttons` 6/0；CLIM 2193/0、`make test` 383/0、`make smoke` 22/0。
+
 - **任务条 icon-button 子窗格负结果（CG1.6，2026-12-09）**：composer（spacing）
   与 frame top-level 都是 single-child，无法直接 adopt 动作按钮；需要多 child
   overlay 层。已回退，保留自绘图标 + 命中区。

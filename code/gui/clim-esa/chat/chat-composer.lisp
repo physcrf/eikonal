@@ -162,15 +162,17 @@ ALLOCATE-SPACE 里，不能去问后端。"
       *chat-input-height*
       (* (chat-composer-collapsed-rows pane) +chat-composer-collapsed-height+)))
 
-(defclass chat-composer-pane (eikonal.clim:spacing-pane)
+(defclass chat-composer-pane (eikonal.clim:overlay-pane)
   ((task-regions :accessor chat-composer-task-regions :initform nil
                  :documentation
                  "任务条上动作按钮的命中区：((X1 Y1 X2 Y2 . ACTION) …)，窗格坐标。
 每次重画任务条时重算（见 CHAT-TASK-BAR-DRAW）。")
+   (task-buttons :accessor chat-composer-task-buttons :initform nil
+                 :documentation "任务条动作按钮的 ICON-BUTTON-PANE 子窗格。")
    (focus-state :accessor chat-composer-focus-state :initform :unknown
                 :documentation
                 "上一帧输入框有没有焦点：焦点切换时只重画一次边框，不重画整帧。"))
-  (:default-initargs :thickness 9 :background eikonal.clim:+white+)
+  (:default-initargs :background eikonal.clim:+white+)
   (:documentation
    "输入框外面的圆角卡片：左右各留 16 像素、上下各留 8 像素，边框画在留白的内沿
 （1 像素线）。横向和纵向分开，所以不用 SPACING-PANE 那个两向相同的 THICKNESS。
@@ -422,6 +424,51 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
       ;; 任务条：输入框收起、而且有目标/待办/计划时，占住卡片里那一行。
       (chat-draw-composer-task-bar pane))))
 
+(defun chat-composer-do-task-action (pane action)
+  (let ((frame (eikonal.clim:pane-frame pane)))
+    (when (typep frame 'eikonal)
+      (case action
+        (:pause (eikonal.editor.chat:chat-goal-action frame :pause))
+        (:resume (eikonal.editor.chat:chat-goal-action frame :resume))
+        (:edit (eikonal.editor.chat:chat-goal-edit frame))
+        (:clear (eikonal.editor.chat:chat-goal-action frame :clear))))))
+
+(defun chat-composer-sync-task-buttons (pane regions)
+  "Create/move/disown ICON-BUTTON-PANE children for the task-bar actions in REGIONS."
+  (let* ((pairs (loop for region in regions
+                      for action = (fifth region)
+                      when action collect (cons action region)))
+         (old (chat-composer-task-buttons pane))
+         (buttons '()))
+    (dolist (pair pairs)
+      (let* ((action (car pair))
+             (region (cdr pair))
+             (button (find action old :key #'eikonal.editor.chat::chat-task-action-button-action
+                           :test #'eq)))
+        (unless button
+          (setf button
+                (make-instance 'eikonal.editor.chat::chat-task-action-button
+                               :action action
+                               :activate-callback
+                               (lambda (b)
+                                 (declare (ignore b))
+                                 (chat-composer-do-task-action pane action)))))
+        (unless (eq (eikonal.clim:sheet-parent button) pane)
+          (eikonal.clim:sheet-adopt-child pane button))
+        (eikonal.clim:move-sheet button (first region) (second region))
+        (eikonal.clim:resize-sheet button
+                                    (- (third region) (first region))
+                                    (- (fourth region) (second region)))
+        (eikonal.clim:raise-sheet button)
+        (push button buttons)))
+    (dolist (button old)
+      (unless (member button buttons)
+        (when (eikonal.clim:sheet-parent button)
+          (ignore-errors
+            (eikonal.clim:sheet-disown-child (eikonal.clim:sheet-parent button)
+                                             button :errorp nil)))))
+    (setf (chat-composer-task-buttons pane) (nreverse buttons))))
+
 (defun chat-draw-composer-task-bar (pane)
   "画卡片里的任务条，并把动作按钮的命中区记在 PANE 上（见 CHAT-TASK-BAR）。
 
@@ -435,16 +482,20 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
             (chat-composer-ring-device-rect pane)
           (declare (ignore outer-l outer-t outer-r outer-b))
           (when (and inner-l (< inner-l inner-r) (< inner-t inner-b))
-            (setf (chat-composer-task-regions pane)
-                  (eikonal.editor.chat:chat-task-bar-draw
-                   pane frame
-                   (chat-sheet-x-at-device-x pane inner-l)
-                   (chat-sheet-y-at-device-y pane inner-t)
-                   (chat-sheet-x-at-device-x pane inner-r)
-                   (chat-sheet-y-at-device-y pane inner-b)
-                   ;; 卡片自己不是流，量字要借输入窗格（它有 medium）。
-                   :measure (frame-chat-input frame)))))
-        (setf (chat-composer-task-regions pane) nil))))
+            (let ((regions
+                    (eikonal.editor.chat:chat-task-bar-draw
+                     pane frame
+                     (chat-sheet-x-at-device-x pane inner-l)
+                     (chat-sheet-y-at-device-y pane inner-t)
+                     (chat-sheet-x-at-device-x pane inner-r)
+                     (chat-sheet-y-at-device-y pane inner-b)
+                     ;; 卡片自己不是流，量字要借输入窗格（它有 medium）。
+                     :measure (frame-chat-input frame))))
+              (setf (chat-composer-task-regions pane) regions)
+              (chat-composer-sync-task-buttons pane regions))))
+        (progn
+          (setf (chat-composer-task-regions pane) nil)
+          (chat-composer-sync-task-buttons pane nil)))))
 
 (defmethod eikonal.clim:repaint-sheet :after ((pane chat-composer-pane) region)
   "整棵子树画完之后补装饰（CH1-C 的 decoration pass）。

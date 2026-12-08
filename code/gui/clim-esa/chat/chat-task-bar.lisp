@@ -327,6 +327,26 @@ CHAT-ICON-LINE-THICKNESS，跟正文里的过程行图标一样粗。"
        (eikonal.clim:draw-line* pane (px 9) (py 7) (px 9) (py 11.5)
                                 :ink ink :line-thickness (thickness))))))
 
+(defclass chat-task-action-button (eikonal.clim:icon-button-pane)
+  ((action :initarg :action :reader chat-task-action-button-action))
+  (:default-initargs :background eikonal.clim:+white+ :icon-size +chat-task-bar-icon-size+)
+  (:documentation "任务条动作按钮：透明的 ICON-BUTTON-PANE，命中/激活走 gadget。"))
+
+(defmethod eikonal.clim:handle-repaint ((button chat-task-action-button) region)
+  (declare (ignore region))
+  (eikonal.clim:with-bounding-rectangle* (x1 y1 x2 y2) (eikonal.clim:sheet-region button)
+    (let* ((size +chat-task-bar-icon-size+)
+           (offset (round (- (min (- x2 x1) (- y2 y1)) size) 2))
+           (dim (chat-task-bar-ink :shadow :foreground
+                                  (eikonal.clim:make-gray-color 0.45))))
+      (eikonal.clim:draw-icon-button
+       button x1 y1 x2 y2
+       (lambda (stream x1 y1 x2 y2)
+         (declare (ignore x2 y2))
+         (chat-task-bar-draw-action-icon
+          stream (chat-task-action-button-action button)
+          (+ x1 offset) (+ y1 offset) size dim))))))
+
 (defun chat-task-bar-actions (model)
   "条上那一组动作按钮（只属于目标）。返回 ((ACTION LABEL) …)。"
   (when (eq (getf model :kind) :goal)

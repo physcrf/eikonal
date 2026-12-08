@@ -132,10 +132,7 @@ HANDLE-EVENT 能接到整条任务条上的点击；展开之后点卡片留白�
          (y (eikonal.clim:pointer-event-y event))
          (action (chat-composer-action-at pane x y)))
     (when (typep frame 'eikonal)
-      (case action
-        (:pause (eikonal.editor.chat:chat-goal-action frame :pause))
-        (:resume (eikonal.editor.chat:chat-goal-action frame :resume))
-        (:edit (eikonal.editor.chat:chat-goal-edit frame))
-        (:clear (eikonal.editor.chat:chat-goal-action frame :clear))
-        (t (eikonal.editor.chat:chat-layout-intent frame :type))))
+      (if action
+          (chat-composer-do-task-action pane action)
+          (eikonal.editor.chat:chat-layout-intent frame :type)))
     nil))

@@ -848,6 +848,15 @@ ask 等合成键盘探针都读不到命令），说明这个宏会改变 ESA �
 sheet 也只有一个 child）。要 gadget 化必须先在 frame layout 里加一个多 child
 overlay 层；当前保留自绘图标 + 命中区。
 
+**结果（第十二片：overlay-pane + 任务条动作按钮 gadget 化，2026-12-09，完成）**：
+CLIM 新增公共 `OVERLAY-PANE`（`SHEET-MULTIPLE-CHILD-MIXIN`+`COMPOSITE-PANE`，接受
+`:contents`；首个 child 由应用布局，其余用 `MOVE-SHEET`/`RESIZE-SHEET` 手工摆）。
+`CHAT-COMPOSER-PANE` 改为 `OVERLAY-PANE` 子类，原有 compose/allocate 不变；
+任务条动作按钮现在是透明的 `CHAT-TASK-ACTION-BUTTON`（`ICON-BUTTON-PANE` 子类）
+子窗格，激活走 gadget callback，旧矩形命中区保留作后备。
+`check-task-bar-buttons`（6/0）：3 个按钮、动作 pause/edit/clear、父窗格 composer、
+清空归零。CLIM 2193/0、`make test` 383/0、`make smoke` 22/0。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
@@ -997,7 +1006,7 @@ nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test
 ESA 系统的 `eikonal.*` 依赖都以 `eikonal.clim` 开头（不反向依赖 domain 包）。BUILD-OK、`make test` 383/0、`make smoke` 22/0；
 `make index` 更新。模块仍保留独立系统（真正合并成单 `.asd` 可后续再做）。
 
-**整体复核（2026-12-09，round 127）**：`dev/probes/run-all.sh` **39/39** 全通过；
+**整体复核（2026-12-09，round 131）**：`dev/probes/run-all.sh` **39/39** 全通过；
 `make project-test` 83/0、`make test-esa` 12 包、`make test` 383/0、`make smoke`
 22/0；
 `make project-test` **83/0**；
