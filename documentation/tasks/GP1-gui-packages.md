@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、chat 收口、surface 36 文件（in-package 213→111））。来源：日终评审的架构结论——
+> …、chat 收口、surface 40 文件（in-package 213→107））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -719,6 +719,17 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
   surface 导入）；chat 包改为从 surface 导入 `com-motion-word-*`；editor API 的
   `document-editor-command-table` 改从 surface 导入。
 - `in-package #:eikonal.editor.base` **115 → 111**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
+
+### GP1.1 第五十四批（2026-12-08，surface 第十九批）
+
+- 4 个文件迁入 surface：`document-window`、`document-surface-caret`、
+  `document-structure-actions`、`comment-commands`，导出 54 个定义。
+- document-window 是 application frame：类/表符号归 surface；help 文件里的
+  `:command-table` 与 bind-key 显式包名；base 侧 surface 函数走 `%surface-call`；
+  surface 导入 `define-buffer-command`（及展开所需的 `register-internal-command`）；
+  editor API 的 `open-document-window` 改从 surface 导入。
+- `in-package #:eikonal.editor.base` **111 → 107**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做

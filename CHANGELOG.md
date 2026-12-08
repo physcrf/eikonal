@@ -26,6 +26,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   provider + delegation 工具，父子三回合场景通过；上轮阻塞定位为配置缺
   `:provider`（服务 ACTIVE 但不注册工具）。场景集 25/25，只剩 compaction 与
   bwrap 用例。
+- **GP1.1 第五十四批（2026-12-08）**：surface 迁入 document-window/caret/
+  structure-actions/comment；frame 类符号与命令表共享处理。in-package 111→107，
+  BUILD-OK（0 warnings）、`make test`、`make smoke` 22/22。
 - **GP1.1 第五十三批（2026-12-08）**：surface 迁入 editor-table/export/
   word-motion；宏与命令表符号共享。in-package 115→111，BUILD-OK（0 warnings）、
   `make test`、`make smoke` 22/22。
