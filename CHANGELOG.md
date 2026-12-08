@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **块记录接入 CLIM output history（CG1.3，2026-12-08）**：`check-typeset-block-record`
+  扩到 8/0，验证 `TYPESET-BLOCK-RECORD` 能被 `ADD-OUTPUT-RECORD` 挂进
+  `STANDARD-OUTPUT-RECORDING-STREAM` 的 output history 并被
+  `MAP-OUTPUT-RECORDS` 遍历——这是接进 document-surface 前的最后一块模型验证。
+  `make test` 383/0、BUILD-OK（0 warnings）。
+
 - **accept-values 键盘提交/取消修复（CG1.2，2026-12-08）**：C-[ / C-] 加速器不再
   调用未定义的 `XXX "implementme"`，改为 `INVOKE-RESTART 'submit` / `'cancel`
   （restart 由 `ACCEPT-VALUES-TOP-LEVEL` 建立）。`check-av-keys`（6/0）从命令表
