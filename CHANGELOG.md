@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ASK-FIELDS 字段校验报告（CG1.2 第十片，2026-12-09）**：字段支持 `:validate`
+  谓词，`ASK-FIELDS` 返回 `(values alist cancelled invalid-names)`；本片只报告
+  失败字段，不阻止提交（拦截/重开留给宿主或后续）。`check-ask` 7/0（`evenp`
+  校验失败返回 `((:count . 7)) NIL (:count)`）；`make test` 383/0、
+  `make smoke` 22/0、BUILD-OK。
+
 - **`ask` / `ask-fields` 的 `:timeout`（CG1.2 第九片，2026-12-09）**：表单显示后
   调度一个函数事件，到点标记 cancelled 并 `CANCEL-ACCEPT-VALUES`；返回值改为
   `(values value cancelled)`（ask-fields 为 alist + cancelled）。CLIM 补公共

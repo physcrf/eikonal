@@ -27,6 +27,7 @@
 (defvar *result* nil)
 (defvar *fields* nil)
 (defvar *timeout-result* nil)
+(defvar *invalid-result* nil)
 (defvar *error* nil)
 
 (cl:in-package #:eikonal.editor.base)
@@ -64,6 +65,19 @@
       (multiple-value-bind (value cancelled)
           (ask "Probe timeout: " :default "probe" :timeout 0.3)
         (setf cl-user::*timeout-result* (list value cancelled)))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
+(define-internal-command (com-probe-ask-invalid :command-table global-table) ()
+  (setf cl-user::*invalid-result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (multiple-value-bind (result cancelled invalid)
+          (ask-fields
+           (list (list :name :count :prompt "Even count: " :type 'integer
+                       :default 7 :validate #'evenp))
+           :auto-submit t)
+        (setf cl-user::*invalid-result* (list result cancelled invalid)))
     (error (condition)
       (setf cl-user::*error* condition))))
 
@@ -115,7 +129,16 @@
            (check "ASK timeout 没有报错" nil (princ-to-string *error*))
            (check "ASK timeout 取消并返回默认值"
                   (equal '("probe" t) *timeout-result*)
-                  (format nil "result=~s" *timeout-result*))))
+                  (format nil "result=~s" *timeout-result*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-ask-invalid))
+       (wait-until (lambda () (or *invalid-result* *error*)))
+       (if *error*
+           (check "ASK-FIELDS 校验没有报错" nil (princ-to-string *error*))
+           (check "ASK-FIELDS 报告校验失败的字段"
+                  (equal '(((:count . 7)) nil (:count)) *invalid-result*)
+                  (format nil "result=~s" *invalid-result*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

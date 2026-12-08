@@ -526,20 +526,23 @@ the form has been displayed).
          (pane (or (editor-window frame)
                    (eikonal.clim:frame-standard-input frame)))
          (results '())
-         (cancelled nil))
+         (cancelled nil)
+         (invalid '()))
     (eikonal.clim:accepting-values (pane)
       ;; ACCEPTING-VALUES may run the continuation more than once (initial
       ;; display, then after submit); replace the alist each time so the last
       ;; display's values are the ones returned.
-      (let ((current '()))
+      (let ((current '())
+            (bad '()))
         (dolist (field fields)
-          (let ((name (getf field :name))
-                (type (getf field :type 'string))
-                (prompt (getf field :prompt))
-                (default (getf field :default)))
-            (push (cons name (ask-field-value pane field))
-                  current)))
-        (setf results (nreverse current)))
+          (let* ((name (getf field :name))
+                 (value (ask-field-value pane field))
+                 (validate (getf field :validate)))
+            (when (and validate (not (funcall validate value)))
+              (push name bad))
+            (push (cons name value) current)))
+        (setf results (nreverse current)
+              invalid (nreverse bad)))
       (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
         (when auto-submit
           (eikonal.clim:queue-function-event sheet
@@ -551,7 +554,7 @@ the form has been displayed).
              (setf cancelled t)
              (eikonal.clim:cancel-accept-values))
            timeout))))
-    (values results cancelled)))
+    (values results cancelled invalid)))
 
 (defun ask (prompt &key (default "") (insert-default t) auto-submit timeout)
   "Read one string in an inline CLIM accepting-values form.

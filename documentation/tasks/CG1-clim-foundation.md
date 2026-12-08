@@ -456,6 +456,12 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 + extensions 的 `schedule-event`）。`check-ask` 扩到 **6/0**：`timeout 0.3` 的
 单字段表单被取消并返回默认值 `("probe" T)`。非阻塞 `accept-values-pane` 宿主仍未做。
 
+**结果（第十片：字段校验报告，2026-12-09，完成）**：`ASK-FIELDS` 的字段可带
+`:validate` 谓词；每次 continuation 收集值后运行谓词，失败字段名通过**第三个
+返回值**报告：`(values alist cancelled invalid-names)`。这一片只做“报告”，不阻止
+用户在表单里提交（拒绝提交/重新打开留给宿主或后续片）。`check-ask` 扩到 **7/0**：
+`evenp` 校验失败时返回 `((:count . 7)) NIL (:count)`。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。
