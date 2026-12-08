@@ -532,6 +532,12 @@ completion，新增 `READ-THEME-NAME` 用 CLIM `CHOOSE-ONE` 选主题（空列�
 `check-ask` 扩到 14/0：用假主题名 `theme-a/theme-b` 验证 `read-theme-name`
 返回默认项。
 
+**结果（debugger restart 迁移，2026-12-09，完成）**：`read-debugger-choice`
+不再用迷你缓冲读一行 + `debugger-choice` 解析，改为 `DEBUGGER-CHOICE-OPTIONS`
+（`"0: NAME"` → index，末尾 `"q: abort"`/`"R: retry"`）+ CLIM `CHOOSE-ONE`；
+取消/无 frame 仍返回 `:abort`。新增 `check-debugger-choice`（4/0）：标签/值映射、
+离屏默认选择索引 0。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

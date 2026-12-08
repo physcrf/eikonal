@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-09T01:03:56"
- :commit "2a927b08"
+ :generated "2026-12-09T01:05:40"
+ :commit "07283819"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -250,7 +250,7 @@
 (:PATH "code/gui/clim-esa/completion-request.lisp" :SYSTEM "eikonal.editor/finish" :LINES 121 :PURPOSE "补全的请求/起点识别（GB1：从 COMPLETION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/completion.lisp" :SYSTEM "eikonal.editor/finish" :LINES 301 :PURPOSE "缓冲区里的补全（M1 的补全逻辑 + M2 的会话与候选浮层）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/debug-report.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 300 :PURPOSE "DEBUG-REPORT --- one merged, bounded failure report (LD1.1)." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/debugger.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 209 :PURPOSE "DEBUGGER --- *Debugger* buffer for the last failed eval (RP1 A4)." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/debugger.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 221 :PURPOSE "DEBUGGER --- *Debugger* buffer for the last failed eval (RP1 A4)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/dired-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 310 :PURPOSE "标记、删除/复制/改名/建目录与 dired 用户入口。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/dired-info.lisp" :SYSTEM "eikonal.editor/windows" :LINES 348 :PURPOSE "dired 临时页下半的摘要面板：目录统计 + 光标所在条目的详情。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/dired-ops.lisp" :SYSTEM "eikonal.editor/editing" :LINES 394 :PURPOSE "dired 的文件系统层：只读目录、排序、行格式。不弹提示，不依赖 frame。" :PACKAGES NIL :IMPORTS NIL)

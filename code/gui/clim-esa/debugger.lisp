@@ -101,24 +101,36 @@ NIL when RESULT has no form to re-run."
 ;;; Blocking restart prompt (opt-in via M-x lisp-debugger-toggle)
 ;;; ---------------------------------------------------------------------------
 
-(defun read-debugger-choice (condition restarts)
-  "Minibuffer chooser for the blocking debugger.
+(defun debugger-choice-options (restarts)
+  "Label -> value alist for READ-DEBUGGER-CHOICE.
+
+Each restart becomes \"INDEX: NAME\" mapped to INDEX; the last two entries are
+\"q: abort\" -> :ABORT and \"R: retry\" -> :RETRY.
+"
+  (append
+   (loop for restart in restarts
+         for index from 0
+         collect (cons (format nil "~d: ~a" index (getf restart :name)) index))
+   (list (cons "q: abort" :abort)
+         (cons "R: retry" :retry))))
+
+(defun read-debugger-choice (condition restarts &key auto-submit)
+  "CLIM chooser for the blocking debugger.
 
 Answers an index, :ABORT, or :RETRY (see DEBUGGER-CHOICE).  A missing frame or
 a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
-:ABORT as well."
-  (let* ((frame eikonal.clim:*application-frame*)
-         (choices (with-output-to-string (out)
-                    (loop for restart in restarts
-                          for index from 0
-                          do (format out " [~d]~a" index (getf restart :name))))))
-    (multiple-value-bind (line cancelled-p)
-        (eikonal.editor.chat:read-minibuffer-line
-         (eikonal.clim:frame-standard-input frame)
-         (format nil "~a~%~a | q=abort R=retry: " condition choices))
-      (if cancelled-p
+:ABORT as well.  AUTO-SUBMIT is the offscreen-test seam.
+"
+  (let* ((options (debugger-choice-options restarts))
+         (labels (mapcar #'car options)))
+    (multiple-value-bind (label cancelled)
+        (eikonal.editor.base:choose-one labels
+                    :prompt (format nil "~a | Restart: " condition)
+                    :default (first labels)
+                    :auto-submit auto-submit)
+      (if cancelled
           :abort
-          (or (eikonal.editor.platform:debugger-choice line (length restarts)) :abort)))))
+          (or (cdr (assoc label options :test #'string=)) :abort)))))
 
 (setf eikonal.editor.platform:*eval-debugger-choice-function* #'read-debugger-choice)
 
