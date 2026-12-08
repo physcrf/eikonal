@@ -768,6 +768,17 @@ pane 选择 record path、history 43 个记录、与 scene 截图 AE=0。消息�
 接线点必须在 port 的 event loop / `process-next-event` 层，不在 ESA command
 processor 里。已回退。
 
+**结果（第三片：pointer-only input context，2026-12-09，完成）**：
+CLIM 新增公共 `CALL-WITH-POINTER-INPUT-CONTEXT`：只绑定 `*INPUT-CONTEXT*` 和
+`*POINTER-BUTTON-PRESS-HANDLER*`，**不碰** `*INPUT-WAIT-TEST*`；命中
+presentation 时走 `THROW-HIGHLIGHTED-PRESENTATION`/translator，否则
+`HANDLE-EVENT` 派发回应用。ESA `top-level` 用它包住
+`CMD:PROCESS-GESTURES-OR-COMMAND`。这样键盘/迷你缓冲读取完全不变（之前两种
+`WITH-INPUT-CONTEXT` 包法会破坏 20 个/8+11 个键盘探针），而 pointer 点击有了
+input context。`check-pointer-input-context`（4/0：context 已装、handler 正确、
+wait-test 未改）；M-x 8/0、迷你缓冲 11/0、CLIM 2193/0、`make test` 383/0、
+`make smoke` 22/0、run-all 41/41。
+
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
 **目标**：让 presentation translator 和 `accept` 真正接管点击；删自研

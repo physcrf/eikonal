@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **pointer-only input context（CG1.5 第三片，2026-12-09）**：CLIM
+  `CALL-WITH-POINTER-INPUT-CONTEXT` 只装 presentation context/handler，不改
+  input-wait-test；ESA 命令循环用它包 `process-gestures-or-command`。
+  `check-pointer-input-context` 4/0；M-x 8/0、迷你缓冲 11/0、CLIM 2193/0、
+  make test 383/0、make smoke 22/0、run-all 41/41。
+
 - **任务条不再自绘动作图标（CG1.6 第十四片，2026-12-09）**：动作图标只由
   ICON-BUTTON-PANE 子窗格绘制，任务条只保留文字/布局区。check-task-bar-buttons
   6/0；make test 383/0；make smoke 22/0；run-all 40/40。

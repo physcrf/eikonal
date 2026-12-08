@@ -24,6 +24,7 @@ probes=(
   check-chat-transcript-records
   check-event-queue
   check-task-bar-buttons
+  check-pointer-input-context
   check-debugger-choice
   check-question-ask
   check-question-choice
