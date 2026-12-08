@@ -442,3 +442,39 @@
                 (make-info-slot editor-info :editor))
               minibuffer)))
   (:top-level (top-level)))
+
+;;; ---------------------------------------------------------------------------
+;;; CG1.2：非阻塞 notify（状态行/迷你缓冲）+ 回调
+;;; ---------------------------------------------------------------------------
+;;;
+;;; CLIM 的 NOTIFY-USER 默认开一个模态 frame 并 RUN-FRAME-TOP-LEVEL。编辑器主
+;;; frame 上带 `:async t` 时改成往迷你缓冲写一行、立即返回；`:callback` 收到
+;;; 返回的 exit-box action。没有 `:async` 时仍走 CLIM 的同步对话框（call-next-method）。
+
+(defmethod eikonal.clim:notify-user ((frame eikonal) message
+                                     &rest args
+                                     &key async callback
+                                     &allow-other-keys)
+  (if (not async)
+      (let ((clean (loop for (key value) on args by #'cddr
+                         unless (member key '(:async :callback))
+                           append (list key value))))
+        (apply #'call-next-method frame message clean))
+      (let* ((exit-boxes (getf args :exit-boxes '((:exit "OK"))))
+             (action (or (caar exit-boxes) :exit)))
+        (display-message "~a" message)
+        (when callback
+          (funcall callback action))
+        action)))
+
+(defun notify (message &key exit-boxes callback)
+  "Show MESSAGE without blocking the command; return the exit-box action.
+
+This is the non-modal counterpart of `eikonal.clim:notify-user` on the editor
+frame (CG1.2): the message goes to the minibuffer and CALLBACK, when supplied,
+runs immediately with the action derived from EXIT-BOXES (default `:exit`).
+"
+  (eikonal.clim:notify-user eikonal.clim:*application-frame* message
+                            :async t
+                            :exit-boxes (or exit-boxes '((:exit "OK")))
+                            :callback callback))

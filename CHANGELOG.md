@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **非阻塞 notify（CG1.2 第三片，2026-12-08）**：编辑器 frame 上的
+  `NOTIFY-USER` 支持 `:ASYNC T`：消息写迷你缓冲并立即返回 exit-box action，
+  `:CALLBACK` 同步收到该 action；不带 `:ASYNC` 仍是 CLIM 同步对话框。公共入口
+  `EIKONAL.EDITOR.BASE:NOTIFY`。新增 `check-notify`（5/0，含 elapsed 5ms）；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **menu-choose 支持 :filter（CG1.2 第二片，2026-12-08）**：`MENU-CHOOSE` /
   `FRAME-MANAGER-MENU-CHOOSE` 新增 `:FILTER` 谓词，`MENU-FILTER-ITEMS` 过滤后保持
   原顺序，子菜单递归沿用。新增 `dev/probes/check-menu-filter.lisp`（4/0）；

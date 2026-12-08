@@ -376,6 +376,14 @@ view 待后续。新增 `dev/probes/check-command-accept.lisp`（5/0）。
 5. 迁移 `questions.lisp`/`questions-ask.lisp`、`debugger.lisp` 的 restart、
    `themes.lisp`、dired/packages 的确认/重命名。
 
+**结果（第三片：notify 非阻塞，2026-12-08，完成）**：编辑器 frame 上
+`NOTIFY-USER` 新增 `:ASYNC T` 分支——消息写迷你缓冲、立即返回 exit-box action，
+`:CALLBACK` 同步收到同一个 action；不带 `:ASYNC` 时仍走 CLIM 的同步对话框
+（`call-next-method`，`:ASYNC`/`:CALLBACK` 会从参数里剔掉）。公共入口
+`NOTIFY`（`EIKONAL.EDITOR.BASE` 导出）走这条异步路径。新增
+`dev/probes/check-notify.lisp`（5/0：方法适用、返回 `:EXIT`、回调收到 `:EXIT`、
+elapsed 5ms、不阻塞）。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。
