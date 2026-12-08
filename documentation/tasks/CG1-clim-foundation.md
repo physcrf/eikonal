@@ -712,7 +712,8 @@ nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test
 （nickname/defpackage）与 `eikonal.ebib` 引用同步。至此工作树里
 **`eikonal.esclados.*` 包名引用为 0**（dist 归档不计）。BUILD-OK、
 `make test` 383/0、`make smoke` 22/0、rack/minibuffer/M-x/smex provider 探针全绿；
-`make index` 更新。CG1.7 的目录搬迁与包名统一完成，剩余清理项（旧包装层、
+`make index` 更新。CG1.7 的目录搬迁与包名统一完成；`architecture.md` 的分层表与
+`clim-fork.md` 新增 §2.1 记录 ESA 收编。剩余清理项（旧包装层、
 `read-minibuffer-line` 残留、`presentation-accept` 等）按后续片推进。
 
 ### CG1.7 ESA 收编 + 清理

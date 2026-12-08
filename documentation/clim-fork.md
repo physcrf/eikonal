@@ -39,6 +39,14 @@
 
 更细的逐条提交用 `git -C ../eikonal.clim log --oneline` 读，不在这里复制。
 
+## 2.1 ESA 收编（CG1.7）
+
+原 `eikonal/esclados/` 的 12 个模块（utilities、info-pane、pane、buffer、
+command-table-manipulation、minibuffer、command-parser、command-processing、
+keyboard-macros、frame、standard-key-bindings、top-level）已搬到本仓的
+`esa/`，系统名与包名统一为 `eikonal.clim.esa.*`；`eikonal` 仓不再有
+`esclados/`。ESA 只依赖 `eikonal.clim`，不反向依赖 eikonal 的 domain 包。
+
 ## 3. 最小冒烟
 
 **窗口栈冒烟（离屏，5 项）**：
