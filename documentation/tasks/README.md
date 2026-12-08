@@ -57,10 +57,17 @@
 **SM2**（completed：M-x 选择器延迟；P0–P3 落地，单键 show p95 4 ms、
 16 字符连打 21 ms 一次重画、导航重画 p95 4 ms，见
 [SM2](SM2-mx-latency.md) §6）、
-**GP2**（design：BASE 包导出壳清理；129 个未绑定导出先审计再按新家重导，见
-[GP2](GP2-package-export-cleanup.md)）、
-**CM2**（design：光标模型续；position/point 投影收口 + 公式 C-k/段落协议，见
-[CM2](CM2-caret-model-continuation.md)）。
+**GP2**（completed 并归档 batch4：BASE 导出壳清理；123 → 0，探针
+`check-package-bindings` 严格模式 0 missing，见
+[batch4](../archive/2026-12-archive-batch4.tar.gz) 包内
+`2026-12-GP2-package-export-cleanup.md`）、
+**CM2**（completed 并归档 batch4：光标模型续；surface 直写 11 → 0，公式 C-k /
+段落协议落地，见 [batch4](../archive/2026-12-archive-batch4.tar.gz) 包内
+`2026-12-CM2-caret-model-continuation.md`）、
+**CG1**（design：CLIM 根基回归；presentation/output-record/accept/pane 收进
+`eikonal.clim`，见 [CG1](CG1-clim-foundation.md)）、
+**EX5**（design：`eikonal.export` 收进 core 的内部输出层；保留系统名与懒加载，
+旧仓库验证后归档，见 [EX5](EX5-export-into-core.md)）。
 2026-12-08
 已把此前登记的 22 份 completed 任务文件归档为
 [batch4](../archive/2026-12-archive-batch4.tar.gz)（CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/
@@ -74,8 +81,24 @@ GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/TX1/V，包内文件名加 `2026
 | NL1 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2） | [NL1-native-library.md](NL1-native-library.md) | completed（2026-12-08：NL1.0–1.7；2.0.0/API 14；latex `.ebib`→`.bbl`、eikon 页头通过） | P1 |
 | TF1 字体接进主题：设置、派生样式与运行时应用 | [TF1-theme-fonts.md](TF1-theme-fonts.md) | completed（2026-12-08：TF1.0–1.3 落地；`check-theme-fonts` 26/0；A/B 选 B，见 §8；待归档） | P1（GUI 字体/主题文件，不与 IS1 抢文件） |
 | SM2 M-x 选择器延迟：一次重画、便宜背景、输入合帧 | [SM2-mx-latency.md](SM2-mx-latency.md) | completed（2026-12-08：P0–P3 落地；`check-smex-latency` 12/0；待归档） | P1（只动 `code/smex/` 与自己的探针） |
-| GP2 BASE 包导出壳清理：绑定审计、按新家重导 | [GP2-package-export-cleanup.md](GP2-package-export-cleanup.md) | design（2026-12-08 开；BASE 129 个未绑定导出；先做审计探针） | P1（包导出/导入与消费方扫描；不与 CM2 抢 `code/base`） |
-| CM2 光标模型续：position/point 投影收口 + 公式命令协议 | [CM2-caret-model-continuation.md](CM2-caret-model-continuation.md) | design（2026-12-08 开；导航写入已收口，剩 point 直写与公式 C-k/段落） | P1（`code/gui` 光标/公式 + `eikonal.math` 公式表；不与 GP2 抢包文件） |
+| CG1 CLIM 根基回归：每个关注点一个可写真相（presentation/output-record/accept/pane）收进 `eikonal.clim` | [CG1-clim-foundation.md](CG1-clim-foundation.md) | design（2026-12-08 开；CG1.0–CG1.7 规划；未开工） | P0（GUI 根基；先 CG1.0–1.2；CG1.3+ 碰 `code/gui` 时与 CM2 串行） |
+| EX5 输出层归一：`eikonal.export` 收进 core | [EX5-export-into-core.md](EX5-export-into-core.md) | design（2026-12-08 开；按内部输出层收，不注册第七个包；未开工） | P1（`code/export/` + core Makefile + 文档；不抢 CM2/CG1 文件） |
+
+CG1 是 2026-12-08 邻居会话 CLIM 讨论 + 只读审计后的重规划。口径：`eikonal.clim`
+是个人 fork，不追上游，**CLIM 是 GUI 的根基**；判据从“有没有第二个消费者”改为
+“是不是 GUI 机制”——presentation/output record/accept/redisplay/input context、
+accepting-values/menu-choose/notify、layout protocol、gadget、minibuffer，能进
+CLIM 的就进 CLIM，应用只留 document 模型、排版、编辑语义与聊天协议。主轴是
+**每个关注点一个可写真相、缓存只做只读派生**（CG1 §2.3）：
+显示=record 树、交互=presentation、焦点=input context、几何=layout protocol、
+光标=view-state-caret。CG1 按
+CG1.0（accept 误诊 + 公共面）→ CG1.1（迷你缓冲=accept）→ CG1.2（对话框）→
+CG1.3（document = output record/presentation/redisplay）→ CG1.4（聊天增量）→
+CG1.5（input context/命令循环）→ CG1.6（布局/gadget）→ CG1.7（ESA 收编）切片；
+每片有拥有文件与验收，未开工。**CG1.0–1.2 不碰 `code/gui` 光标/公式文件**，
+可与 CM2 并行；CG1.3+ 与 CM2 串行；CG1.7 会动 `eikonal/esclados/` 与
+`eikonal.clim/` 的 ASDF，开工前先和对面的窗口对齐。详见
+[CG1](CG1-clim-foundation.md)。
 
 IS1 是 2026-12-08 从 12-07 真实自开发会话复盘转出的 image 闭环。**2026-12-08
 开窗：IS1.0（事务层、code-generation、verified-generation、change 记录）与
@@ -126,18 +149,25 @@ SM2 是 2026-12-08 用户报「M-x 的选择框卡顿」后的测量结果：每
 都已随 batch4 归档；引用它们时先解包
 [../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)。
 
-GP2 是 2026-12-08 光标/移动复查（CM1 后续）时的包绑定审计结果：
-`EIKONAL.EDITOR.BASE` 仍导出 129 个未绑定符号（GP1.1 后搬到
-surface/platform/chat 的定义），`eikonal.editor.api` 曾因此把 `EVAL-FORM` /
-`EVAL-RESULT-*` 当作已绑定导入。本轮已修 eval 组与 surface/mode/format 的
-测试辅助查找；GP2 负责把 BASE 的“兼容导出壳”按定义处重导/删除，并加一个可重复
-的绑定审计探针。它只动包导出/导入与消费方扫描，不改函数行为。
+GP2（2026-12-08 完成，随 batch4 归档）是光标/移动复查（CM1 后续）时的包绑定
+审计结果：`EIKONAL.EDITOR.BASE` 曾导出 123 个三态全无的兼容壳（GP1.1 后搬到
+surface/platform/chat 的定义），`eikonal.editor.api` 一度把 `EVAL-FORM` /
+`EVAL-RESULT-*` 当作已绑定导入。清理后 BASE missing 123 → 0，保留 26 个设计符；
+新增 `dev/probes/check-package-bindings.lisp`（严格模式 0 missing）。
 
-CM2 接手 CM1 之后剩下的光标模型问题：位置真相仍是
-`view-state-caret`，buffer 的 `document point` 是它的投影；CM2 先把 surface
-上下文的 point 直写收进 session/apply 写入点，并加“caret 行 == point 行”探针；
-再给公式补 C-k / 段落类 `INLINE-OBJECT-*` 协议（语义先在任务文件里定稿）。
-它只动光标/公式命令与自己的探针，不与 GP2 抢包文件。
+CM2（2026-12-08 完成，随 batch4 归档）接手 CM1 之后剩下的光标模型问题：位置真相
+仍是 `view-state-caret`，buffer 的 `document point` 是它的投影。CM2 把 surface 上下文
+的 point 直写收进 session/apply 写入点，新增 `check-caret-point`（caret 行 == point
+行，严格模式 surface 直写 0）；再给公式补 C-k 清格 / 段落先退出公式的
+`INLINE-OBJECT-KILL` / `-PARAGRAPH` 协议（模型 24/0、真实 `.eikon` surface 33/0）。
+
+EX5 是 2026-12-08 用户提出「`eikonal.export` 是否该收进 eikonal 仓库」后的
+迁移规划：结论是按 core 内部输出层收（`code/export/`），保留 `eikonal.export` /
+`eikonal.export/latex` / `eikonal.export/tests` /
+`eikonal.export/latex/tests` 四个系统名与懒加载、API 不变，
+不注册第七个包；旧仓库验证后打 tag/快照并归档。它只动 `code/export/`、core 构建
+入口与文档，不碰包导出/光标/CLIM 文件，可与 CM2/CG1 并行；`eikonal.eikon` 的
+LaTeX fallback 去重另开一刀（EX5.5）。详见 [EX5](EX5-export-into-core.md)。
 
 **共同不做**：远程/MCP 接入、完整 REPL/交互式 debugger、in-image 回滚（理由见
 各文 §2；架构口径见 [../architecture.md](../architecture.md) §1.2 与
@@ -167,9 +197,10 @@ B/C/E/F/G/H/I 七份任务文件与 B5 supervisor 审计打进
 [../archive/2026-12-archive-batch2.tar.gz](../archive/2026-12-archive-batch2.tar.gz)；
 E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive 下可读。
 
-2026-12-08 的 batch4 收走本目录最后 22 份 completed 文件
+2026-12-08 的 batch4 收走 22 份 completed 文件，随后 GP2 与 CM2 也追加进同一个包
 （[../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)）；
-本目录只剩 IS1 / NL1 / TF1 / SM2 四份已完成任务文件与这份 README，待归档。
+本目录现在只剩 IS1 / NL1 / TF1 / SM2 四份已完成待归档文件、
+CG1 / EX5 两份 design 文件与这份 README。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。

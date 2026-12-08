@@ -188,7 +188,8 @@ A/K/L/N/O/Q/R/S/T/U 十份已完成任务文件打包在
 
 CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/
 TX1/V 二十二份已完成任务文件，加上随后完成的 GP2
-（`2026-12-GP2-package-export-cleanup.md`），共二十三份打包在
+（`2026-12-GP2-package-export-cleanup.md`）与 CM2
+（`2026-12-CM2-caret-model-continuation.md`），共二十四份打包在
 [2026-12-archive-batch4.tar.gz](2026-12-archive-batch4.tar.gz)；包内文件名加
 `2026-12-` 前缀。`tasks/` 只剩 IS1（in-progress）与 README。同日把两份审查报告
 打包为 [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)，见
@@ -198,6 +199,7 @@ TX1/V 二十二份已完成任务文件，加上随后完成的 GP2
 | :--- | :--- | :--- | :--- |
 | [2026-12-CK1-checker-cleanup.md](2026-12-archive-batch4.tar.gz) | 检查器清理：删掉全部文本扫描器、门禁目标与提交钩子，规则回到人工核对 | CK1 完成（2026-12-07）；只留 `make test` / `test-fast` / `smoke` | [../no-gates.md](../no-gates.md) §7、[../tasks/README.md](../tasks/README.md) |
 | [2026-12-CM1-caret-motion.md](2026-12-archive-batch4.tar.gz) | 光标移动/删除语义收敛：位置表示、移动单位、删除范围三层统一 | CM1.1–CM1.6 落地（2026-12-07） | [../document-model.md](../document-model.md)、[../interaction-state.md](../interaction-state.md) |
+| [2026-12-CM2-caret-model-continuation.md](2026-12-archive-batch4.tar.gz) | 光标模型续：position/point 投影收口 + 公式 C-k/段落协议 | CM2.0–2.2 完成（2026-12-08）；surface 直写 11→0，公式模型 24/0、真实 surface 33/0 | [../interaction-state.md](../interaction-state.md)、[../extension-protocol.md](../extension-protocol.md)、[../../dev/probes/check-caret-point.lisp](../../dev/probes/check-caret-point.lisp) |
 | [2026-12-D-editor-correctness.md](2026-12-archive-batch4.tar.gz) | 编辑器正确性债：分窗、块文档、布局、焦点；D1–D10 与自动证据 | D 于 2026-12-08 由作者接受关闭，窗口用眼验收退役 | [../status.md](../status.md) §1、[../document-model.md](../document-model.md) |
 | [2026-12-DO1-document-cards.md](2026-12-archive-batch4.tar.gz) | 卡片/表格/代码框：从字符拼框改为文档对象 + 绘制协议 | DO1.1–DO1.5 落地（2026-12-07） | [../document-model.md](../document-model.md)、[../typesetting.md](../typesetting.md) |
 | [2026-12-DP1-document-path-edit.md](2026-12-archive-batch4.tar.gz) | document 写路径：嵌套注解与跨块 fragment；DP1.3 判定不开 | DP1.0/1.1/1.2/1.4 完成（2026-12-08） | [../document-model.md](../document-model.md) §2.7 |

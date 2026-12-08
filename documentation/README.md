@@ -94,10 +94,9 @@
 ### 当前任务
 
 **IS1**（image 自开发闭环）、**NL1**（原生文献库）、**TF1**（字体接进主题）、
-**SM2**（M-x 选择器延迟）与 **GP2**（BASE 包导出壳清理）均已完成（GP2 已归档
-batch4）；**CM2**（光标模型续，design）是 2026-12-08 光标/移动复查后剩下的
-设计项；**CG1**（CLIM 根基回归，design）是同日邻居会话 CLIM 讨论后新登记的
-重规划，未开工。
+**SM2**（M-x 选择器延迟）、**GP2**（BASE 包导出壳清理）与 **CM2**（光标模型续）
+均已完成（GP2/CM2 已归档 batch4）；**CG1**（CLIM 根基回归，design）是 2026-12-08
+邻居会话 CLIM 讨论后新登记的重规划，未开工。
 字体接线（TF1 基线）的未提交改动不在窗口队列里，清单见 [TF1 §9](tasks/TF1-theme-fonts.md)。
 
 - IS1.0 事务层（change 记录 / code-generation / verified-generation）、
@@ -140,11 +139,12 @@ batch4）；**CM2**（光标模型续，design）是 2026-12-08 光标/移动复
 （严格模式 0 missing）；`make test` 383/0、`make smoke` 22/0。任务文件已随
 batch4 归档（包内 `2026-12-GP2-package-export-cleanup.md`）。
 
-**CM2（光标模型续，design）**：CM1/本轮的导航写入已收口到
-`APPLY-CARET`、pane 呈现状态已合成 `CARET-PRESENTATION`；剩下两件是
-surface 上下文的 buffer point 直写（位置真相 vs 投影）和公式里 C-k/段落类
-命令的 `INLINE-OBJECT-*` 协议。语义先在任务文件里定稿，再实现。任务文件见
-[tasks/CM2-caret-model-continuation.md](tasks/CM2-caret-model-continuation.md)。
+**CM2（光标模型续，completed）**：surface 上下文的 buffer point 直写已收进
+`SESSION-SET-CARET` / `GOTO-BUFFER-LINE-COLUMN`（`check-caret-point` 严格模式
+surface 直写 0，运行时 16/16）；公式里 C-k 清当前格（保留槽）、C-↑/C-↓ 先退出
+公式再走文档段落，新增 `INLINE-OBJECT-KILL` / `-PARAGRAPH`（模型 24/0、真实
+`.eikon` surface 33/0）。任务文件已随 batch4 归档（包内
+`2026-12-CM2-caret-model-continuation.md`）。
 
 **CG1（CLIM 根基回归，design）**：不追上游、CLIM 是 GUI 根基；主轴是“每个关注点
 一个可写真相、缓存只做只读派生”（显示=record、交互=presentation、
@@ -157,7 +157,7 @@ CG1.0–CG1.7（accept 误诊与公共面 → 迷你缓冲 → 对话框 → doc
 任务文件见 [tasks/CG1-clim-foundation.md](tasks/CG1-clim-foundation.md)。
 
 其余任务（D/V/TM1/DO1/RH1/RH2/CM1/KN1/PF1/PF2/GM1/DP1/TX1/DT1/ER2/TR1/RF1/
-CK1/PK1/PS1/IN1/GP1/GP2 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
+CK1/PK1/PS1/IN1/GP1/GP2/CM2 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
 接受关闭。逐条状态、证据与归档入口只维护在
 [tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md)，
 这里不再抄写。路线图（A–I）已全部收口，见 [roadmap.md](roadmap.md)。
