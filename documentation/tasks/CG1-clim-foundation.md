@@ -591,6 +591,14 @@ Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，且每个记�
 `check-typeset-highlight-record`（5/0）验证类型、role/ink、bbox、replay 与
 output history。**尚未接进 surface**（下一片替换直接 `draw-rectangle*`）。
 
+**结果（第三片：caret 改用高亮记录，2026-12-09，完成）**：`document-surface-draw-caret`
+的实心方块不再直接 `draw-rectangle*`，改为构造
+`TYPESET-HIGHLIGHT-RECORD`（`:role :caret`、当前 caret ink）并
+`replay-output-record` 到 pane；坐标/宽高/inset 与旧路径一致。离屏截图
+（`check-block-record-display`）里光标块仍出现在标题前；`make test` 383/0、
+`make smoke` 22/0，`EIKONAL_CHAT=0 EIKONAL_RUN=0` BUILD-OK（own warnings 0）。
+选区/候选高亮尚未接入。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

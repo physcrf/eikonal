@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **caret 改用高亮记录（CG1.3 第三片，2026-12-09）**：`document-surface-draw-caret`
+  通过 `TYPESET-HIGHLIGHT-RECORD` + `replay-output-record` 画光标块，不再直接
+  `draw-rectangle*`；截图仍正确。`make test` 383/0、`make smoke` 22/0。
+
 - **光标/选区/候选高亮记录（CG1.3 第二片，2026-12-09）**：新增
   `TYPESET-HIGHLIGHT-RECORD`（bbox + role + ink，replay 填矩形）及
   make/add 入口；`check-typeset-highlight-record` 5/0。尚未接入 surface。

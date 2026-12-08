@@ -281,11 +281,16 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                         (multiple-value-bind (top-inset bottom-inset)
                             (document-surface-caret-block-insets
                              ascent descent)
-                          (eikonal.clim:draw-rectangle*
-                           pane x (+ top top-inset)
-                           (+ x width) (- (+ top height) bottom-inset)
-                           :filled t
-                           :ink (document-surface-caret-ink))
+                          ;; CG1.3：光标矩形由高亮记录 replay，不再直接
+                          ;; draw-rectangle*；记录让光标进入 output record 世界。
+                          (let ((record
+                                  (eikonal.typesetting.clim:make-typeset-highlight-record
+                                   x (+ top top-inset)
+                                   width
+                                   (- height bottom-inset top-inset)
+                                   :ink (document-surface-caret-ink)
+                                   :role :caret)))
+                            (eikonal.clim:replay-output-record record pane))
                           (when character
                             (eikonal.clim:with-drawing-options
                                 (pane :ink (document-surface-caret-text-ink)
