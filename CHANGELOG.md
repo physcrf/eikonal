@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **record 路径显式擦底（CG1.3，2026-12-09）**：WINDOW-CLEAR 不擦介质；记录前
+  用背景色填满窗格。强制 rd1 record 的滚动/expose 通过，p95 28ms 仍高，阈值保持
+  6144。check-record-draws 3/0；run-all 50/50。
+
 - **record 路径视觉验证（CG1.3，2026-12-09）**：`check-record-draws` 3/0；
   重新打开后 AE=0、与 blank 差 2805，确认小文档 record 路径真正绘制。run-all 50/50。
 

@@ -596,6 +596,12 @@ AE=0 是旧帧像素残留；rd1 的滚动 240px 画面不变、expose 重画差
 截屏。两次原文档截图 **AE=0**，且与空白文档差 2805，证明 record 路径确实绘制而非
 旧帧残留。添加到 run-all 后 50/50。
 
+**结果（record 路径显式擦底，2026-12-09，完成）**：record 路径下
+`WINDOW-CLEAR` 只清 output history，不保证擦介质；在记录前先显式用 pane 背景色
+填满窗格。强制 rd1 走 record 后，滚动 240px/extpose 两项不再失败（10/0 除 p95 外），
+p95 **28ms**（>25），所以阈值仍 6144。`check-records-replay` 5/0、
+`check-record-draws` 3/0、run-all 50/50。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

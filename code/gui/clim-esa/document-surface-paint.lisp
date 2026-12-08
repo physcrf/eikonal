@@ -839,6 +839,15 @@ direct-draw scene path.  The record path measured p95 32ms in check-rd1-scene
   (eikonal.clim:with-output-buffered (pane)
     (if (document-surface-record-path-active-p pane)
         (progn
+          ;; 记录路径下 WINDOW-CLEAR 只清 output history，不保证擦介质；先显式擦底，
+          ;; 否则滚动/expose 会留下旧像素（rd1 probe 实测滚动画面不变）。
+          (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+            (multiple-value-bind (x1 y1 x2 y2)
+                (eikonal.clim:bounding-rectangle* pane)
+              (eikonal.clim:draw-rectangle*
+               pane x1 y1 x2 y2 :filled t
+               :ink (or (with-noted-errors () (eikonal.clim:pane-background pane))
+                        eikonal.clim:+white+))))
           (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
             (document-surface-display frame pane))
           (let ((history (eikonal.clim:stream-output-history pane)))
