@@ -19,6 +19,7 @@ probes=(
   check-ask
   check-ask-async
   check-av-pane
+  check-ask-pane
   check-menu-filter
   check-rack-enabled
   check-clipping-slot

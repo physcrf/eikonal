@@ -728,3 +728,120 @@ returned with TIMED-OUT true.
                        (ask-async-state-cancelled state)
                        nil))))))
 )
+
+;;; ---------------------------------------------------------------------------
+;;; CG1.2：非阻塞 ask-pane（AV pane 挂在迷你缓冲上方的 rack）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `ASK-PANE` 立即返回一个状态对象；表单是 frame 里的普通 accept-values-pane，
+;;; 不进入模态 accepting-values 循环，frame 命令循环继续跑。OK/Cancel 按钮在
+;;; frame 线程收值、摘掉 pane、关浮层，再调回调。
+
+(defclass ask-pane (eikonal.clim.extensions:accept-values-pane)
+  ((state :initarg :state :reader ask-pane-state)))
+
+(defstruct (ask-pane-state (:constructor %make-ask-pane-state))
+  frame pane fields done result cancelled invalid callback)
+
+(defun ask-pane-result (state)
+  "Submitted alist, or NIL before the form is done."
+  (ask-pane-state-result state))
+
+(defun ask-pane-cancelled (state)
+  (ask-pane-state-cancelled state))
+
+(defun ask-pane-done-p (state)
+  (ask-pane-state-done state))
+
+(defun ask-pane-finish (state &key cancel)
+  (unless (ask-pane-state-done state)
+    (let* ((pane (ask-pane-state-pane state))
+           (frame (ask-pane-state-frame state))
+           (pairs (unless cancel
+                    (eikonal.clim.extensions:accept-values-pane-values pane)))
+
+           (result
+             (unless cancel
+               (loop for field in (ask-pane-state-fields state)
+                     for pair in pairs
+                     collect (cons (getf field :name) (cdr pair)))))
+           (invalid
+             (unless cancel
+               (loop for field in (ask-pane-state-fields state)
+                     for pair in pairs
+                     for value = (cdr pair)
+                     for validate = (getf field :validate)
+                     when (and validate (not (funcall validate value)))
+                       collect (getf field :name)))))
+      (setf (ask-pane-state-result state) result
+            (ask-pane-state-cancelled state) (not (null cancel))
+            (ask-pane-state-invalid state) invalid)
+      (with-noted-errors () (close-overlay frame :ask-pane))
+      (with-noted-errors ()
+        (let ((parent (eikonal.clim:sheet-parent pane)))
+          (when parent
+            (eikonal.clim:sheet-disown-child parent pane))))
+      ;; DONE is set only after the callback returns, so pollers that see DONE
+      ;; also see the callback's effects.
+      (unwind-protect
+           (when (ask-pane-state-callback state)
+             (funcall (ask-pane-state-callback state)
+                      result (not (null cancel)) invalid))
+        (setf (ask-pane-state-done state) t)))))
+
+(defun ask-pane-display (frame pane)
+  (let ((state (ask-pane-state pane)))
+    (eikonal.clim.extensions:accept-values-pane-displayer
+     frame pane
+     :displayer
+     (lambda (f s)
+       (declare (ignore f))
+       (dolist (field (ask-pane-state-fields state))
+         (%accept-field s
+                        (getf field :type 'string)
+                        (getf field :prompt)
+                        (getf field :default)
+                        (getf field :view)))
+       (eikonal.clim:accept-values-command-button
+           (s :query-identifier 'ask-pane-ok)
+         "OK"
+         (ask-pane-finish state))
+       (eikonal.clim:accept-values-command-button
+           (s :query-identifier 'ask-pane-cancel)
+         "Cancel"
+         (ask-pane-finish state :cancel t))))))
+
+(defun ask-pane (fields &key callback)
+  "Open FIELDS in a non-blocking accept-values-pane; return its state.
+
+The pane is adopted into the rack above the minibuffer (same host as the M-x
+overlay), so the frame command loop keeps running.  FIELDS use the ASK-FIELDS
+plist format; CALLBACK receives (result cancelled invalid) when OK/Cancel is
+pressed.  Use ASK-PANE-RESULT / ASK-PANE-CANCELLED to poll, or ASK-PANE-SUBMIT
+to drive it programmatically.
+"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (parent (extended-command-overlay-parent frame)))
+    (unless parent
+      (error "ASK-PANE: no rack above the minibuffer"))
+    (let* ((state (%make-ask-pane-state :frame frame
+                                        :fields fields
+                                        :callback callback))
+           (pane (eikonal.clim:make-pane 'ask-pane
+                                         :state state
+                                         :display-function 'ask-pane-display
+                                         :width 420 :height 140)))
+      (setf (ask-pane-state-pane state) pane)
+      (eikonal.clim:sheet-adopt-child parent pane)
+      (eikonal.clim:resize-sheet pane 420 140)
+      (eikonal.clim:move-sheet pane 24 24)
+      (eikonal.clim:raise-sheet pane)
+      (open-overlay frame :ask-pane :pane pane :modal t)
+      state)))
+
+(defun ask-pane-submit (state &key cancel)
+  "Submit CANCEL or OK from any thread by scheduling it on the frame thread."
+  (eikonal.clim:queue-function-event
+   (eikonal.clim:frame-top-level-sheet (ask-pane-state-frame state))
+   (lambda () (ask-pane-finish state :cancel cancel)))
+  state)

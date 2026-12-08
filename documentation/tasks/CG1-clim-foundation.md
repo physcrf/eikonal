@@ -497,6 +497,16 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 `ASK-FIELDS` 可为每个字段单独指定，例如 `+textual-dialog-view+` 与
 `+gadget-dialog-view+`。`check-ask` 的六字段用例混用两种 view，仍 11/0。
 
+**结果（第十四片：非阻塞 `ASK-PANE`，2026-12-09，完成）**：任务要求的
+`accept-values-pane` 宿主落地。`ASK-PANE` 立即返回状态对象：把
+`ASK-PANE`（`ACCEPT-VALUES-PANE` 子类）挂到迷你缓冲上方的 rack（与 M-x 浮层同一
+宿主），做 resize/move/raise，`open-overlay` 后即返回，**frame 命令循环继续跑**。
+表单里的 `ACCEPT` 生成 query；OK/Cancel 按钮在 frame 线程用 CLIM 新增的公共
+`ACCEPT-VALUES-PANE-VALUES` 收值、摘 pane、关浮层，再调回调。任何线程可用
+`ASK-PANE-SUBMIT` 排 submit/cancel 事件。`check-ask-pane`（6/0）：创建后立即返回、
+显示期间执行命令、提交返回 `((:name . "pane"))`、回调收到同样结果、取消返回
+cancelled。表单无模态循环，真正非阻塞。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

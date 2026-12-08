@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **非阻塞 `ASK-PANE`（CG1.2 第十四片，2026-12-09）**：`ASK-PANE` 把
+  `ACCEPT-VALUES-PANE` 挂到迷你缓冲上方的 rack，立即返回状态；frame 命令循环继续
+  跑。OK/Cancel 在 frame 线程收 query、摘 pane、关浮层并回调；任意线程可用
+  `ASK-PANE-SUBMIT` 排 submit/cancel。CLIM 新增公共
+  `ACCEPT-VALUES-PANE-VALUES`。`check-ask-pane` 6/0；CLIM 测试 2193/0、
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **探针 sweep 扩到 24 个（CG1，2026-12-09）**：`run-all.sh` 纳入
   `check-av-pane`、`check-esa-deps`、`check-ask-async` 等；输出改为每个探针的
   `@@@ ...-OK` 标记。本次 24/24 全通过。

@@ -670,6 +670,11 @@
    #:choose-one
    #:choose-many
    #:ask-async
+   #:ask-pane
+   #:ask-pane-submit
+   #:ask-pane-result
+   #:ask-pane-cancelled
+   #:ask-pane-done-p
    ;; M-x: command metadata, the selector provider registry, the overlay host
    ;; and the state directory (API v5 exports this narrow face).
    #:command-line-entries-of-table
