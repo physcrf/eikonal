@@ -422,9 +422,10 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 box 的 width / height+depth 得出，`REPLAY-OUTPUT-RECORD` 调块 painter
 （默认 `PAINT-TYPESET-LAYOUT`，可注入）；带 x/y offset 叠加。CLIM 侧公开
 `STANDARD-DISPLAYED-OUTPUT-RECORD`（之前是 internals 实现类），应用 internals
-引用仍为 0。新增 `dev/probes/check-typeset-block-record.lisp`（4/0）。这一片只建立
-块级 record 类型与回放契约，**尚未接进 document-surface**（整棵 record 树/重绘留
-后续片）。
+引用仍为 0。新增 `dev/probes/check-typeset-block-record.lisp`（6/0）；补了
+`MAKE-TYPESET-BLOCK-RECORD` 构造器与 region 裁剪：replay 传 `+EVERYWHERE+`/NIL
+不裁，传矩形时只有与记录 bbox 相交才调 painter。这一片只建立块级 record 类型与
+回放契约，**尚未接进 document-surface**（整棵 record 树/重绘留后续片）。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 

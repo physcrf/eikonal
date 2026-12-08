@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **typeset-block-record 补构造器与 region 裁剪（CG1.3，2026-12-08）**：
+  `MAKE-TYPESET-BLOCK-RECORD` 公共构造器；`REPLAY-OUTPUT-RECORD` 在 region 非
+  NIL/非 `+EVERYWHERE+` 时先与记录 bbox 求交，不相交就跳过 painter。
+  `check-typeset-block-record` 扩到 6/0；`make test` 383/0、`make smoke` 22/0、
+  BUILD-OK。
+
 - **公共命令元数据包装，`climi::` 清零（CG1，2026-12-08）**：CLIM 新增
   `COMMAND-REQUIRED-ARGS` / `COMMAND-KEYWORD-ARGS` / `ENSURE-COMPLETE-COMMAND`
   公共包装，ESA 命令解析与 M-x 参数读取不再用 `climi::*command-parser-table*`；

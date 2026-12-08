@@ -31,17 +31,36 @@ painter.  No children: block-level records are leaves in this first slice.")
         (setf (clim:rectangle-edges* record)
               (values x y (+ x width) (+ y height depth)))))))
 
+(defun make-typeset-block-record (layout &key (x 0) (y 0) painter)
+  "Create a TYPESET-BLOCK-RECORD for LAYOUT at (X, Y).
+
+PAINTER, when supplied, is called as (PAINTER STREAM LAYOUT X Y); otherwise the
+shared block painter is used.  The record is a leaf (no children).
+"
+  (make-instance 'typeset-block-record
+                 :layout layout
+                 :x-position x
+                 :y-position y
+                 :painter painter))
+
+(defun %record-region-overlaps-p (record region)
+  (multiple-value-bind (x1 y1 x2 y2) (clim:bounding-rectangle* record)
+    (multiple-value-bind (rx1 ry1 rx2 ry2) (clim:bounding-rectangle* region)
+      (and (< rx1 x2) (> rx2 x1) (< ry1 y2) (> ry2 y1)))))
+
 (defun default-typeset-block-painter (stream layout x y)
   "Paint LAYOUT at (X, Y) with the shared block painter."
   (paint-typeset-layout layout stream :x x :y y))
 
 (defmethod clim:replay-output-record ((record typeset-block-record) stream
                                       &optional region x-offset y-offset)
-  (declare (ignore region))
-  (multiple-value-bind (x y) (clim:output-record-position record)
+  (when (or (null region)
+            (eq region clim:+everywhere+)
+            (%record-region-overlaps-p record region))
+    (multiple-value-bind (x y) (clim:output-record-position record)
     (let ((painter (or (typeset-block-record-painter record)
                        #'default-typeset-block-painter)))
       (funcall painter stream
                (typeset-block-record-layout record)
                (+ x (or x-offset 0))
-               (+ y (or y-offset 0))))))
+               (+ y (or y-offset 0)))))))

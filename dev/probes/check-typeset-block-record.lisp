@@ -22,12 +22,10 @@
 
 (let* ((box (eikonal.typesetting:make-box :width 120 :height 20 :depth 5))
        (calls '())
-       (record (make-instance 'eikonal.typesetting.clim:typeset-block-record
-                              :layout box
-                              :x-position 10
-                              :y-position 30
-                              :painter (lambda (stream layout x y)
-                                         (push (list stream layout x y) calls)))))
+       (record (eikonal.typesetting.clim:make-typeset-block-record
+                box :x 10 :y 30
+                :painter (lambda (stream layout x y)
+                           (push (list stream layout x y) calls)))))
   (check "块记录是 CLIM displayed-output-record"
          (typep record 'eikonal.clim:displayed-output-record))
   (multiple-value-bind (x1 y1 x2 y2) (eikonal.clim:bounding-rectangle* record)
@@ -44,7 +42,15 @@
     (declare (ignore stream layout))
     (check "replay 叠加 x/y offset"
            (and (= x 13) (= y 34))
-           (format nil "x=~s y=~s" x y))))
+           (format nil "x=~s y=~s" x y)))
+  (setf calls nil)
+  (eikonal.clim:replay-output-record
+   record nil (eikonal.clim:make-rectangle* 1000 1000 1100 1100))
+  (check "region 不相交时跳过 painter" (null calls) (format nil "calls=~s" calls))
+  (eikonal.clim:replay-output-record
+   record nil (eikonal.clim:make-rectangle* 0 0 200 200))
+  (check "region 相交时调 painter" (= 1 (length calls))
+         (format nil "calls=~d" (length calls))))
 
 (format t "~&@@@ typeset block record：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (if (zerop *failures*)
