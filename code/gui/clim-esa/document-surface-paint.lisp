@@ -223,7 +223,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
 **对话区那块 surface**；焦点在输入框/编辑区时，CARET-PANE 自然换成它们。"
   (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
     (or (not (typep frame 'eikonal))
-        (eq pane (focus-target-caret-pane (focus-target frame))))))
+        (eq pane (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))))
 
 (declaim (ftype (function (t) t) eikonal.editor.surface:document-surface-inline-object-at-caret))
 

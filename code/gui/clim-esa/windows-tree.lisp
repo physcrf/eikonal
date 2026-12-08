@@ -111,12 +111,12 @@ operation all-or-nothing (2026-11-30 LR7)."
                               (copy-list (eikonal.clim:sheet-children info-row))))
           (chat-visible (frame-chat-visible-p frame))
           (editor-visible (frame-editor-visible-p frame))
-          (focus (focus-target frame)))
+          (focus (eikonal.editor.surface:focus-target frame)))
       (handler-case (funcall function)
         (error (condition)
-          (set-chat-visible-flag frame chat-visible)
-          (set-editor-visible-flag frame editor-visible)
-          (focus-frame-on frame (focus-target-kind focus))
+          (eikonal.editor.surface:set-chat-visible-flag frame chat-visible)
+          (eikonal.editor.surface:set-editor-visible-flag frame editor-visible)
+          (eikonal.editor.surface:focus-frame-on frame (eikonal.editor.surface:focus-target-kind focus))
           (with-noted-errors ()
             (when main (restore-pane-children main main-children)))
           (with-noted-errors ()
@@ -133,14 +133,14 @@ operation all-or-nothing (2026-11-30 LR7)."
   (call-with-chat-layout-rollback
    frame
    (lambda ()
-    (set-chat-visible-flag frame visible)
+    (eikonal.editor.surface:set-chat-visible-flag frame visible)
     (if visible
         (attach-chat-column frame)
         (detach-chat-column frame))
     (unless visible
-      (focus-frame-on frame :editor)
+      (eikonal.editor.surface:focus-frame-on frame :editor)
       (unless (frame-editor-visible-p frame)
-        (set-editor-visible-flag frame t)))
+        (eikonal.editor.surface:set-editor-visible-flag frame t)))
     (relayout-frame frame :refresh-panes refresh-panes)
     (refresh-ai-status-bar frame)
     ;; DL1 D2：surface 显/隐记一条（hover 命中会随布局变化）。
@@ -168,11 +168,11 @@ FRAME:PRESENT-WINDOW），显回来时把「字在聊天里」的两个焦点开
 CARET-SHOWN-P），于是字继续被面板吞掉。"
   ;; 只剩编辑区时再把它收起来就整窗空白了：这时把聊天列放回来，变成「只聊天」。
   (when (and (not visible) (not (frame-chat-visible-p frame)))
-    (set-chat-visible-flag frame t)
+    (eikonal.editor.surface:set-chat-visible-flag frame t)
     (attach-chat-column frame))
-  (set-editor-visible-flag frame visible)
+  (eikonal.editor.surface:set-editor-visible-flag frame visible)
   (when visible
-    (focus-frame-on frame :editor))
+    (eikonal.editor.surface:focus-frame-on frame :editor))
   (relayout-frame frame :refresh-panes refresh-panes)
   ;; 底栏两段在编辑区开合时宽度会变：显式按新宽度重画一次。只靠布局那趟整帧
   ;; 重画时，info 的增量显示可能还拿着旧宽度，把模型名/路径折到第二行又被

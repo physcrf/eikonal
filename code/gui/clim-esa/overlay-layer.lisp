@@ -27,7 +27,7 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
 重复打开同 KIND 会先把旧项移除再压到最上层 —— 补全会在同一轮里反复重开，
 这样 z-order 始终反映最近一次打开。"
   (when (typep frame 'eikonal)
-    (let ((focus-kind (with-noted-errors () (focus-target-kind (focus-target frame)))))
+    (let ((focus-kind (with-noted-errors () (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame)))))
       (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
         (setf (frame-chat-overlays frame)
               (cons (list :kind kind :pane pane :modal modal
@@ -58,7 +58,7 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
         (when (and restore-focus top-p
                    (getf entry :modal)
                    (getf entry :focus-kind))
-          (focus-frame-on frame (getf entry :focus-kind)))
+          (eikonal.editor.surface:focus-frame-on frame (getf entry :focus-kind)))
         (let ((pane (getf entry :pane)))
           (when pane
             (eikonal.clim:redisplay-frame-pane

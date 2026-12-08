@@ -1,5 +1,5 @@
 ;;; 大文件只读分页（EL1 P4）：不建 document、不排版整份，只换只读缓冲区的页。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defun source-pager-current-buffer ()
   (or (eikonal.esclados.frame:current-buffer)

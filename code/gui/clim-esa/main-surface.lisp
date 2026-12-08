@@ -382,7 +382,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                                    (return-from open-tree-main-surface
                                      (open-raw-source path))))
                              (base:document-too-large (condition)
-                               (display-message "~a；以只读源码分页打开（M-x source-pager-next-page）。" condition)
+                               (display-message "~a；以只读源码分页打开（M-x eikonal.editor.surface:source-pager-next-page）。" condition)
                                (return-from open-tree-main-surface
                                  (open-raw-source
                                   path

@@ -97,7 +97,7 @@
               (chat-composer-relayout frame)
               ;; 任务条刚出现：输入框变成零行，字不能还打给一块看不见的窗格。
               (when (and shown
-                         (eq (focus-target-kind (focus-target frame)) :input))
+                         (eq (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame)) :input))
                 (with-noted-errors ()
                   (eikonal.editor.chat:chat-layout-intent frame :to-transcript)))))))))
 

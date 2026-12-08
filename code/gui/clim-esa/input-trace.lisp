@@ -143,8 +143,8 @@ while waiting for input, so fall back to that."
                   :x x
                   :y y
                   :focus (with-input-trace-guard
-                           (let ((target (focus-target frame)))
-                             (list :kind (focus-target-kind target)
+                           (let ((target (eikonal.editor.surface:focus-target frame)))
+                             (list :kind (eikonal.editor.surface:focus-target-kind target)
                                    :owner (focus-target-owner target)
                                    :pane (and (focus-target-pane target)
                                               (class-name

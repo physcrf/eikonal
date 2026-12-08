@@ -398,10 +398,10 @@ When the editor is the focused object, use its pane (multi-window keeps the
 focused one); otherwise fall back to EDITOR-WINDOW.  We do not use the chat
 input even when it has focus: BLOCK/TABLE-CELL commands are editor commands, and
 the chat input is a different document."
-  (let* ((target (with-noted-errors () (focus-target frame)))
+  (let* ((target (with-noted-errors () (eikonal.editor.surface:focus-target frame)))
          (focused (and target (focus-target-pane target)))
          (pane (if (and focused
-                        (eq :editor (focus-target-kind target))
+                        (eq :editor (eikonal.editor.surface:focus-target-kind target))
                         (typep focused 'eikonal.editor.surface:document-surface-pane))
                    focused
                    (with-noted-errors () (editor-window frame)))))

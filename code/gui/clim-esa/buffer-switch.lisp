@@ -388,7 +388,7 @@ UNIQUE-BUFFER-NAME）。"
   "C-x ←/→：按当前焦点切对话或缓冲区。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (if (eq (focus-target-kind (focus-target frame)) :editor)
+      (if (eq (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame)) :editor)
           (cycle-buffer direction)
           (cycle-chat-session direction)))))
 

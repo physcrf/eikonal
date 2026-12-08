@@ -324,10 +324,10 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
 **不 DISOWN 聊天列**：拆/接树 + 重排要 ~400ms（用户 2026-10-25 报的 q 卡顿）。
 这里靠 CHAT-SLOT-PANE：槽 0 宽、里面的聊天列保持原宽，q 时只把槽改回原宽，
 不用重排正文。"
-  (push-focus-owner frame :help :pane (editor-window frame))
-  (set-help-full-window-flag frame t)
-  (set-editor-visible-flag frame t)
-  (set-chat-visible-flag frame t)
+  (eikonal.editor.surface:push-focus-owner frame :help :pane (editor-window frame))
+  (eikonal.editor.surface:set-help-full-window-flag frame t)
+  (eikonal.editor.surface:set-editor-visible-flag frame t)
+  (eikonal.editor.surface:set-chat-visible-flag frame t)
   (multiple-value-bind (width height) (frame-window-dimensions frame)
     (declare (ignore height))
     ;; D4：帮助整窗也走 RELAYOUT-FRAME；REFLOW-P NIL 只同步尺寸/摆位，不重排正文
@@ -337,10 +337,10 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
 
 (defun place-help-restore-chat (frame)
   "帮助页关掉：槽改回整幅、编辑区 0；聊天正文不重排。"
-  (pop-focus-owner frame :help)
-  (set-help-full-window-flag frame nil)
-  (set-editor-visible-flag frame nil)
-  (set-chat-visible-flag frame t)
+  (eikonal.editor.surface:pop-focus-owner frame :help)
+  (eikonal.editor.surface:set-help-full-window-flag frame nil)
+  (eikonal.editor.surface:set-editor-visible-flag frame nil)
+  (eikonal.editor.surface:set-chat-visible-flag frame t)
   (multiple-value-bind (width height) (frame-window-dimensions frame)
     (declare (ignore height))
     (relayout-frame frame :reflow-p nil :refresh-panes nil)

@@ -79,7 +79,7 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
 (defun chat-live-refresh-interval (frame)
   "FRAME 现在该用的流式刷新间隔（秒），见 `CHAT-LIVE-REFRESH-INTERVAL-FOR-FOCUS`。"
   (chat-live-refresh-interval-for-focus
-   (with-noted-errors () (focus-target-kind (focus-target frame)))
+   (with-noted-errors () (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame)))
    (chat-caret-busy-p frame)
    (chat-live-refresh-duration frame)))
 
@@ -224,7 +224,7 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
                   (eikonal.clim:pointer-event-y event))))
    (let ((frame (eikonal.clim:pane-frame pane)))
     (when (typep frame 'eikonal)
-      (focus-frame-on frame :transcript)
+      (eikonal.editor.surface:focus-frame-on frame :transcript)
       (let ((input (frame-chat-input frame)))
         (when input
           (eikonal.clim:redisplay-frame-pane frame input :force-p t)))

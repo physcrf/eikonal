@@ -233,7 +233,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                   :total (and truncated-p nil)))
       (show-buffer buffer)
       (display-message
-       "以纯文本只读打开 ~a~@[（~a）~]~@[；只显示前 ~d 字符~]~@[；M-x source-pager-next-page 看下一段~]"
+       "以纯文本只读打开 ~a~@[（~a）~]~@[；只显示前 ~d 字符~]~@[；M-x eikonal.editor.surface:source-pager-next-page 看下一段~]"
        (file-namestring path) note
        (and truncated-p max-characters) truncated-p))
     object))

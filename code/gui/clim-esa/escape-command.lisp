@@ -55,7 +55,7 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
      nil)
     ;; 一个 owner 决定这一下 Esc 归谁；模态层优先，其次聊天焦点，最后编辑区。
     (t
-     (let* ((target (focus-target frame))
+     (let* ((target (eikonal.editor.surface:focus-target frame))
             (owner (focus-target-owner target)))
        (case owner
          (:completion

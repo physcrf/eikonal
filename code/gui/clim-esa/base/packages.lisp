@@ -589,7 +589,28 @@
    #:frame-chat-transcript-document
    #:frame-chat-transcript-surface-session
    #:frame-chat-status-cache
-)
+   #:%focus-target-command-table
+   #:%temporary-window-of-frame
+   #:buffer-of-pane
+   #:editor-area-visible-p
+   #:focus-target-buffer
+   #:focus-target-frame
+   #:focus-target-overlays
+   #:focus-target-owner
+   #:focus-target-pane
+   #:focus-target-present-pane
+   #:focus-target-session
+   #:frame-chat-info
+   #:frame-chat-overlays
+   #:frame-completion-session
+   #:frame-editor-info
+   #:frame-focus-owners
+   #:frame-help-full-window-p
+   #:present
+   #:search-test-for
+   #:source-pager-load-page
+   #:source-pager-state
+   #:source-pager-total-characters)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

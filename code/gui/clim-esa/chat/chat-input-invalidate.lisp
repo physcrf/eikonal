@@ -30,9 +30,9 @@
          (eikonal.editor.surface:document-surface-invalidate-layout pane)
          (eikonal.editor.surface:document-surface-refresh pane))))
     (:focus
-     (refresh-focus-panes
+     (eikonal.editor.surface:refresh-focus-panes
       frame old-caret-pane
-      (focus-target-caret-pane (focus-target frame)))))
+      (focus-target-caret-pane (eikonal.editor.surface:focus-target frame)))))
   frame)
 
 (defun chat-input-refresh (frame)

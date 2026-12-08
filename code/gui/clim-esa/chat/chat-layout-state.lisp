@@ -68,7 +68,7 @@
        :composer-expanded (frame-chat-composer-expanded-p frame)
        :input-hidden (and composer
                           (zerop (eikonal.editor.chat:chat-composer-input-lines composer)))
-       :focus (focus-target-kind (focus-target frame))
+       :focus (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame))
        :editor-visible (frame-editor-visible-p frame)
        :transcript-shown (eikonal.editor.chat:chat-transcript-buffer-shown-p frame)))))
 
@@ -124,7 +124,7 @@
      (unless (frame-chat-visible-p frame)
        (set-chat-visible frame t))
      (eikonal.editor.chat:chat-composer-set-expanded frame t)
-     (focus-frame-on frame :input)
+     (eikonal.editor.surface:focus-frame-on frame :input)
      t)
     (:stop-typing
      (eikonal.editor.chat:chat-composer-set-expanded frame nil))
@@ -187,7 +187,7 @@
     (unless (frame-editor-visible-p frame)
       (set-editor-visible frame t))
     (if was-open
-        (focus-frame-on frame :editor)
+        (eikonal.editor.surface:focus-frame-on frame :editor)
         (chat-layout-to-chat frame))
     t))
 
@@ -202,7 +202,7 @@
 人已经把字交给编辑区时不抢焦点 —— 自动抢焦点会打断正在敲的字（用户 2026-11-15）。
 "
   (chat-layout-transition frame :restore)
-  (when (eq (focus-target-kind (focus-target frame)) :transcript)
+  (when (eq (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame)) :transcript)
     (chat-layout-intent frame :type))
   t)
 

@@ -9,7 +9,7 @@
 ;;; CARET-PANE / BUFFER 一次算清，其余访问器从它派生（见 GUI-FRAME / GUI-EVENTS /
 ;;; GUI-COMMANDS）。帮助与补全是**覆盖层**：它们叠在焦点之上决定命令表，但不改写焦点
 ;;; 本身；关掉覆盖层，焦点还是原来那个。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;; 这些函数在本文件之后加载（GUI-EVENTS / MAIN-SURFACE / BUFFER-SWITCH 等）。这里只声明
 ;; 签名，运行时才调用；不声明的话编译期会报一堆「undefined function」。

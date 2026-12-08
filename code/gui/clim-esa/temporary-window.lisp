@@ -40,13 +40,13 @@
                   (frame-chat-visible-p frame)
                   (frame-editor-visible-p frame)
                   (with-noted-errors ()
-                    (focus-target-kind (focus-target frame)))
+                    (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame)))
                   (and window (buffer-of-pane window))))))
-  (push-focus-owner frame :temporary :pane (editor-window frame))
+  (eikonal.editor.surface:push-focus-owner frame :temporary :pane (editor-window frame))
   (set-chat-visible frame nil)
   (set-editor-visible frame t)
   ;; 焦点必须交给临时窗口：否则方向键和 q 都落在聊天输入框上（光标不动、q 关错缓冲区）。
-  (focus-frame-on frame :editor)
+  (eikonal.editor.surface:focus-frame-on frame :editor)
   buffer)
 
 (defun open-temporary-window (buffer &optional (frame eikonal.clim:*application-frame*))
@@ -63,7 +63,7 @@
       (close-temporary-window existing frame)))
   (temporary-window-enter buffer frame)
   (show-buffer buffer frame)
-  (focus-frame-on frame :editor)
+  (eikonal.editor.surface:focus-frame-on frame :editor)
   buffer)
 
 (defun close-temporary-window (buffer &optional (frame eikonal.clim:*application-frame*))
@@ -80,7 +80,7 @@
       (return-from close-temporary-window nil))
     (remhash buffer *temporary-window-states*)
     (destructuring-bind (frame chat-visible editor-visible focus replacement) state
-      (pop-focus-owner frame :temporary)
+      (eikonal.editor.surface:pop-focus-owner frame :temporary)
       (set-chat-visible frame chat-visible)
       (set-editor-visible frame editor-visible)
       ;; **临时窗口的缓冲区必须销毁**：CLOSE-BUFFER 在「没有别的缓冲区」时会拒绝
@@ -98,7 +98,7 @@
         (close-buffer buffer frame nil target))
       ;; 焦点放回打开前那一块（聊天列回来时可能是输入框/对话区）。
       (with-noted-errors ()
-        (focus-frame-on frame (or focus :editor))))
+        (eikonal.editor.surface:focus-frame-on frame (or focus :editor))))
     buffer))
 
 ;;; 缓冲区被**别的**路径关掉（`C-x k`、扩展自己 `CLOSE-BUFFER`）时把登记清掉：
@@ -107,7 +107,7 @@
 (defun %temporary-window-forget-closed-buffer (buffer &optional file)
   (declare (ignore file))
   (let ((state (gethash buffer *temporary-window-states*)))
-    (when state (pop-focus-owner (first state) :temporary)))
+    (when state (eikonal.editor.surface:pop-focus-owner (first state) :temporary)))
   (remhash buffer *temporary-window-states*)
   nil)
 
@@ -165,7 +165,7 @@
       (setf (eikonal.clim:frame-command-table frame) old-command
             (eikonal.clim:frame-pretty-name frame) old-pretty)
       (when old-focus
-        (focus-frame-on frame old-focus))
+        (eikonal.editor.surface:focus-frame-on frame old-focus))
       (when old-chat-session
         (%chat-call "SHOW-CHAT-SESSION" frame old-chat-session))
       ;; dired 摘要窗格只属于临时页；恢复旧 session 之后再摘，摘完按旧页面重排。
@@ -199,7 +199,7 @@
                       :old-pretty-name (eikonal.clim:frame-pretty-name frame)
                       :old-chat-visible (frame-chat-visible-p frame)
                       :old-editor-visible (frame-editor-visible-p frame)
-                      :old-focus (focus-target-kind (focus-target frame))
+                      :old-focus (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame))
                       :old-chat-session (frame-chat-session frame))))
     (setf (gethash frame *temporary-document-states*) state)
     (set-chat-visible frame nil)
@@ -209,8 +209,8 @@
      :tree-document (base:session-document session))
     (setf (eikonal.clim:frame-pretty-name frame)
           (or title (eikonal.clim:frame-pretty-name frame)))
-    (push-focus-owner frame :temporary :pane (editor-window frame))
-    (focus-frame-on frame :editor)
+    (eikonal.editor.surface:push-focus-owner frame :temporary :pane (editor-window frame))
+    (eikonal.editor.surface:focus-frame-on frame :editor)
     ;; 工作区变了，AI 会话跟着变；chat 列现在藏着，但会话状态必须已经切过去。
     (when anchor
       (%chat-call "SHOW-CHAT-SESSION" frame (eikonal.chat:chat-session-for-anchor anchor)))
@@ -233,4 +233,4 @@
 
 ;;; owner 栈里只记 KIND，不记对象；弹出时保持与 push 对称。
 (defun %temporary-window-pop-owner (frame)
-  (pop-focus-owner frame :temporary))
+  (eikonal.editor.surface:pop-focus-owner frame :temporary))

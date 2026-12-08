@@ -26,7 +26,7 @@
 
 顺带把**输出面板的焦点**摘掉（两者互斥）：面板上那根光标由 CHAT.LISP 画，不摘的话
 一次 POST 之后输入框与面板各亮一根，看不出字会打到哪里。"
-  (let ((old (focus-target-caret-pane (focus-target frame))))
+  (let ((old (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))
     ;; 状态推进只有这一个入口（放回聊天列 → 展开 → 焦点），见 CHAT-LAYOUT-TRANSITION。
     (eikonal.editor.chat:chat-layout-transition frame :start-typing)
     ;; 只重画旧光标窗格、输入框与模式行；不再整帧重放（CH1-C）。
@@ -55,13 +55,13 @@
 "
   (when (eikonal.editor.chat:chat-goal-input-mode-p frame)
     (eikonal.editor.chat:chat-goal-input-cancel frame :focus nil))
-  (let* ((old (focus-target-caret-pane (focus-target frame)))
+  (let* ((old (focus-target-caret-pane (eikonal.editor.surface:focus-target frame)))
          (changed (or (eq (frame-chat-focus frame) :input)
                       (eq (frame-chat-focus frame) :transcript))))
     (when changed
-      (focus-frame-on frame :editor)
+      (eikonal.editor.surface:focus-frame-on frame :editor)
       ;; 旧焦点窗格的光标灭掉、编辑区亮起、模式行改回来 —— 三块，不是整帧。
-      (refresh-focus-panes frame old (focus-target-caret-pane (focus-target frame))))))
+      (eikonal.editor.surface:refresh-focus-panes frame old (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))))
 
 (defun chat-input-toggle-editor (frame)
   "ESC 在输入框里的落点：编辑区收着就打开并交回字；已经展开就收起它。

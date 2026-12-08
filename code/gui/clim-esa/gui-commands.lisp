@@ -57,8 +57,8 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
       ;; 用户按 Esc 才由 CHAT-LAYOUT-INTENT 把它放回来（并关联当前页锚点）。
       (when (uiop:getenv "EIKONAL_OPEN_FILE")
         ;; 启动早于窗格树/布局：只设可见性标志，不做 RELAYOUT-FRAME。
-        (set-editor-visible-flag frame t)
-        (set-chat-visible-flag frame nil))
+        (eikonal.editor.surface:set-editor-visible-flag frame t)
+        (eikonal.editor.surface:set-chat-visible-flag frame nil))
       ;; 让模型能读到/改**没落盘**的缓冲区。多窗口时按会话找 frame，全局那只作回落。
       (let ((bridge (editor-bridge-for-frame frame)))
         (setf eikonal.chat:*editor-bridge* bridge)
@@ -252,12 +252,12 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
   ;; 按键查哪张表：**唯一答案是 FOCUS-TARGET 的 COMMAND-TABLE**（见 FOCUS-TARGET.LISP）。
   ;; 以前这里是一条 7 分支的 `cond`，把帮助、补全、对话区、输入框、主 surface 各判一遍，
   ;; 其中帮助的第二条分支还永远不可达；现在补全/帮助作为**覆盖层**叠在焦点对象上算一次，
-  ;; 其余分支由 (focus-target frame) 的 kind 决定。
+  ;; 其余分支由 (eikonal.editor.surface:focus-target frame) 的 kind 决定。
   ;;
   ;; 这条方法**每轮命令循环都会被调一次**（esclados 顶层把
   ;; `(command-table eikonal.esclados.frame:applicable-command-table)` 写在循环体里）；表在 CHAT 等文件里
   ;; 按名字找，找不到回落 frame 自己的表 —— 启动早期那一轮不能因为表还没建就报错。
-  (or (focus-target-command-table (focus-target frame))
+  (or (eikonal.editor.surface:focus-target-command-table (eikonal.editor.surface:focus-target frame))
       (eikonal.clim:frame-command-table frame)))
 
 ;;; 文本窗格四周那圈 1 像素黑框，是 CLIM 的 presentation 高亮，不是重画留下的。

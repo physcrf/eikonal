@@ -314,6 +314,35 @@
                 #:main-document-surface-table)
   (:import-from #:eikonal.editor.base
                 #:main-line-view-table)
+  (:import-from #:eikonal.editor.base
+                #:%focus-target-command-table
+                #:%temporary-window-of-frame
+                #:buffer-of-pane
+                #:editor-area-visible-p
+                #:focus-target-buffer
+                #:focus-target-frame
+                #:focus-target-overlays
+                #:focus-target-owner
+                #:focus-target-pane
+                #:focus-target-present-pane
+                #:focus-target-session
+                #:frame-chat-focus
+                #:frame-chat-info
+                #:frame-chat-input
+                #:frame-chat-input-buffer
+                #:frame-chat-overlays
+                #:frame-chat-transcript-surface-pane
+                #:frame-chat-visible-p
+                #:frame-completion-session
+                #:frame-editor-info
+                #:frame-editor-visible-p
+                #:frame-focus-owners
+                #:frame-help-full-window-p
+                #:present
+                #:search-test-for
+                #:source-pager-load-page
+                #:source-pager-state
+                #:source-pager-total-characters)
   (:export
    #:document-window
 
@@ -905,5 +934,41 @@
    #:make-input-trace-ring
    #:note-input-trace-transition
    #:record-input-trace
-   #:with-input-trace-guard)
+   #:with-input-trace-guard
+   #:source-pager-current-buffer
+   #:source-pager-goto-percent
+   #:source-pager-next-page
+   #:source-pager-previous-page
+   #:source-pager-refresh
+   #:source-pager-require
+   #:source-pager-search
+   #:source-pager-search-file
+   #:source-pager-show
+   #:%focus-target-document-editor-p
+   #:%focus-target-editor-table
+   #:%focus-target-fallback-table
+   #:%focus-target-help-table
+   #:%focus-target-kind
+   #:%focus-target-overlay-table
+   #:%focus-target-overlays
+   #:%focus-target-owner
+   #:%focus-target-present-pane
+   #:%focus-target-session-table
+   #:%focus-target-sync-editor-point
+   #:%focus-target-table
+   #:editor-focus
+   #:focus-frame-on
+   #:focus-target
+   #:focus-target-command-table
+   #:focus-target-default-owner
+   #:focus-target-kind
+   #:frame-top-focus-owner
+   #:input-focus
+   #:pop-focus-owner
+   #:push-focus-owner
+   #:refresh-focus-panes
+   #:set-chat-visible-flag
+   #:set-editor-visible-flag
+   #:set-help-full-window-flag
+   #:transcript-focus)
 )

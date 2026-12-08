@@ -66,8 +66,8 @@
     ;; 面板被 Escape 收起来时，先把聊天列放回来，否则焦点标记指向一块看不见的窗格。
     (unless (frame-chat-visible-p frame)
       (set-chat-visible frame t))
-    (let ((old (focus-target-caret-pane (focus-target frame))))
-      (focus-frame-on frame :transcript)
+    (let ((old (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))
+      (eikonal.editor.surface:focus-frame-on frame :transcript)
       (let ((pane (chat-surface-pane frame)))
       (when pane
         ;; 焦点进来时把光标放到**看得见的地方**：跟底时就是最后一条消息的末尾。
@@ -94,7 +94,7 @@
                      pane (doc:document-end-position document))))))
             (eikonal.editor.surface:document-surface-ensure-caret-visible pane)))
         ;; 旧焦点窗格的光标灭掉、对话区亮起、模式行改过来（CH1-C：不整帧重放）。
-        (refresh-focus-panes frame old pane))
+        (eikonal.editor.surface:refresh-focus-panes frame old pane))
       t))))
 
 (defun chat-transcript-scrolled-up-p (frame)

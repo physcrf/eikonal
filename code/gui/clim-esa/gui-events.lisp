@@ -64,7 +64,7 @@ surface；反过来，关掉对话区焦点，光标自然回到输入框/编辑
     (or (not (typep frame 'eikonal))
         ;; surface 自己画光标（DOCUMENT-SURFACE-DISPLAY）；这里只要回答「这块窗格现在
         ;; 该不该有光标」，surface 与文本窗格同一套焦点规则。
-        (eq pane (focus-target-caret-pane (focus-target frame))))))
+        (eq pane (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))))
 
 (defun editor-window (frame)
   "编辑器那一块当前窗格。
