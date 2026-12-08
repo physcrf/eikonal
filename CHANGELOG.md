@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **修正 CG1.5 translator 结论（2026-12-09）**：临时计数器证明块点击时
+  translator 命令执行次数为 0；caret 移动来自原自研 `HANDLE-EVENT` 路径，
+  pointer handler 未接到事件。presentation/translator 定义保留，但“点击走
+  translator”尚未实现；需要 port/event loop 层接线。
+
 - **文本 translator 注册正常（CG1.5，2026-12-09）**：`FIND-PRESENTATION-TRANSLATORS`
   对 `TEXT-RUN` 返回 4 个 translator；因此 finder 的 NIL 来自
   `map-over-output-records-containing-position`/hit rectangle，而非注册。

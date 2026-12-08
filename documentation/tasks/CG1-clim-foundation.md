@@ -810,6 +810,16 @@ record 路径块的 presentation 对象从 block path 改成
 path。这样既有的右键 `document-node->describe-block` translator（用
 `PRESENTATION-ARGUMENT-VALUE`）也能工作，左键 translator 4/0 不受影响。
 
+**修正（2026-12-09，重要）**：上面的“块左键 translator 接管”结论**不成立**。
+探针只断言了 caret 从 0 移到 10；在 `%DOCUMENT-CLICK-FROM-PRESENTATION` 里临时加
+计数器后再点块，计数保持 **0**，说明 translator 命令没有被调用，caret 移动来自
+原来的 `HANDLE-EVENT`/`DOCUMENT-SURFACE-CLICK` 自研路径。`POINTER-INPUT-CONTEXT-HANDLER`
+没有接到 pointer press（ESA 的事件派发绕过了 stream 的 pointer handler）；
+`CALL-WITH-POINTER-INPUT-CONTEXT` 目前只是装了 context，没有改变点击路径。
+presentation 记录/类型/translator 定义仍在，但“点击走 translator”尚未实现。
+后续需要把 pointer press 真正送进 `*POINTER-BUTTON-PRESS-HANDLER*`（port/event
+loop 层），而不是 ESA 命令循环。
+
 **结果（第七片：document-node 基础 translator，2026-12-09，完成）**：
 在 `BLOCK` 的 `:select` translator 之外，又给基础类型
 `EIKONAL.PRESENTATION.TYPES:DOCUMENT-NODE` 加同优先级 0 的 translator
