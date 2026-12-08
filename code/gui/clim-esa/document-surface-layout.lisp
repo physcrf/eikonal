@@ -205,8 +205,10 @@ major/minor mode、全局表回落）→ tree 文档的 session 模式 → 窗�
                      (and mode (base:mode-variable mode :font-profile))))
               (eikonal.clim:text-style-family (eikonal.clim:pane-text-style pane))
               :fix)))
-    ;; 字体缺失时 :PROSE 没注册：回 :FIX，不让一页文档变成无字体。
-    (if (and (eq name :prose) (null (font-profile :prose)))
+    ;; 字体缺失/主题正在换族时 :PROSE / :CHAT / :UI 可能还没注册：回 :FIX，
+    ;; 不让一页文档变成无字体（TF1：主题启停与 frame 重画可以并发）。
+    (if (and (member name '(:prose :chat :chat-code :ui) :test #'eq)
+             (null (font-profile name)))
         :fix
         name)))
 
@@ -379,9 +381,9 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                    (font-profile-name
                      (document-surface-font-profile-name pane session))
                    (eikonal.typesetting.clim:*code-font-family*
-                     (or (font-profile-code-family
-                          (font-profile font-profile-name))
-                         :fix))
+                     (let ((profile (font-profile font-profile-name)))
+                       (or (and profile (font-profile-code-family profile))
+                           :fix)))
                    (*document-surface-style-base-context*
                      (make-render-context
                       :text-style (document-surface-base-text-style stream session)))

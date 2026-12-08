@@ -48,7 +48,8 @@
 **当前队列（2026-12-08 更新）**：**IS1**（in-progress：IS1.0–IS1.5 已落地，
 IS1.6 的 headless 探针已落地；真实窗口回合被 frame edit 交接超时挡住）、
 **NL1**（design：eikonal.ebib 原生文献库 / 自写 `.ebib` 数据库；规划完成、未开工）、
-**TF1**（design：字体接进主题；审计完成、未开工，不与 IS1 抢文件）与
+**TF1**（completed：字体接进主题；TF1.0–1.3 落地 + 1.4 文档，探针
+`check-theme-fonts` 26/0，见 [TF1](TF1-theme-fonts.md) §8）与
 **SM2**（completed：M-x 选择器延迟；P0–P3 落地，单键 show p95 4 ms、
 16 字符连打 21 ms 一次重画、导航重画 p95 4 ms，见
 [SM2](SM2-mx-latency.md) §6）。
@@ -63,7 +64,7 @@ GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/TX1/V，包内文件名加 `2026
 | :--- | :--- | :--- | :--- |
 | IS1 image 自开发闭环：一个写入口、一个读入口、一个已验证代 | [IS1-image-selfdev-loop.md](IS1-image-selfdev-loop.md) | in-progress（2026-12-08：IS1.0–1.5 落地；IS1.6 headless 探针 43/0，真窗口被 frame edit 交接超时挡住） | P1 |
 | NL1 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2） | [NL1-native-library.md](NL1-native-library.md) | design（2026-12-08：规划完成，未开工） | P1（独立仓库，不与 IS1 抢文件） |
-| TF1 字体接进主题：设置、派生样式与运行时应用 | [TF1-theme-fonts.md](TF1-theme-fonts.md) | design（2026-12-08：审计完成，未开工；11:21 二次审查补 6 项，见 §9） | P1（GUI 字体/主题文件，不与 IS1 抢文件） |
+| TF1 字体接进主题：设置、派生样式与运行时应用 | [TF1-theme-fonts.md](TF1-theme-fonts.md) | completed（2026-12-08：TF1.0–1.3 落地；`check-theme-fonts` 26/0；A/B 选 B，见 §8；待归档） | P1（GUI 字体/主题文件，不与 IS1 抢文件） |
 | SM2 M-x 选择器延迟：一次重画、便宜背景、输入合帧 | [SM2-mx-latency.md](SM2-mx-latency.md) | completed（2026-12-08：P0–P3 落地；`check-smex-latency` 12/0；待归档） | P1（只动 `code/smex/` 与自己的探针） |
 
 IS1 是 2026-12-08 从 12-07 真实自开发会话复盘转出的 image 闭环。**2026-12-08

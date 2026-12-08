@@ -162,7 +162,11 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
         (setf (base:view-state-selection new-state)
               (base:view-state-selection old-state)
               (base:view-state-scroll new-state)
-              (base:view-state-scroll old-state))))
+              (base:view-state-scroll old-state)
+              ;; TF1 #11：只复制 caret/selection/scroll 会把 C-c C-d 里手动
+              ;; M-x set-font-profile 的效果在 0.5s tick 后丢掉。profile 也一起搬。
+              (base:view-font-profile new-state)
+              (base:view-font-profile old-state))))
     (setf (document-editor-session frame) new)
     (when pane
       (setf (eikonal.editor.surface:document-surface-session pane) new))

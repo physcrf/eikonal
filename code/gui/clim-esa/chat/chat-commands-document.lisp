@@ -26,11 +26,20 @@
            frame (chat-document-for-session session))
           (eikonal.clim:raise-frame frame)
           frame)
-        (setf *chat-document-window*
-              (eikonal.editor.surface:open-read-only-document-session
-               (chat-document-for-session session)
-               :title "*Chat Document*"
-               :builder (lambda () (chat-document-for-session session)))))))
+        (let ((frame
+                (eikonal.editor.surface:open-read-only-document-session
+                 (chat-document-for-session session)
+                 :title "*Chat Document*"
+                 :builder (lambda () (chat-document-for-session session)))))
+          ;; TF1 #11：C-c C-d 与主转录同族（设了聊天族 :CHAT，否则 :PROSE）。
+          (let* ((window-session (eikonal.editor.surface::document-editor-session frame))
+                 (state (and window-session
+                             (base:session-view-state window-session))))
+            (when state
+              (setf (base:view-font-profile state)
+                    (eikonal.editor.base:chat-transcript-font-profile))))
+          (eikonal.editor.surface:document-surface-refresh frame)
+          (setf *chat-document-window* frame)))))
 
 (eikonal.editor.base:define-internal-command (com-show-chat-document
                                 :name "Show chat document"

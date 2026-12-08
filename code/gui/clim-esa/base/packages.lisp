@@ -135,6 +135,10 @@
    #:set-body-font-family
    ;; 聊天框独立字体族（BASE/UI-SCALE.LISP + CJK-FONT.LISP）。
    #:set-chat-font-family
+   ;; 聊天里代码块/行内代码的字体族；底栏与迷你缓冲也跟着它（2026-12-08）。
+   #:set-chat-code-font-family
+   ;; 聊天转录 surface 选哪个 profile（:chat；没设聊天族时回 :prose）。
+   #:chat-transcript-font-profile
    ;; 字体 profile（R-font-scopes）：注册一套命名字体，或给当前视图选一套。
    #:define-font-profile
    #:set-window-font-profile

@@ -13,6 +13,23 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **字体接进主题：一套字体角色、一条应用路径（2026-12-08，TF1）**：主题现在能设
+  正文/聊天/聊天代码/界面/阅读面的族与 metrics，启用/停用/切换主题对**已打开的
+  窗口**即时生效（`apply-font-state`：face → profile → text style → 窗格 → 一次
+  重画）。`DEFINE-FONT-PROFILE` 显式定义的 profile 不再被 `APPLY-APPEARANCE` 或
+  主题启停重置（`font-profile` 加 `:manual`，派生 profile 跳过手工项）；只设
+  `:chat-code-font-family` 时聊天转录的代码 run 也落到 `:CHAT-CODE`（`:PROSE`
+  的 code-family 指过去）；没有斜体脸的 CJK 族 bold-italic 回退 bold（Noto CJK
+  以前退回 Regular，粗斜体都不生效）；`EIKONAL_FONT_PROFILE=prose` 的聊天族带
+  `:proportional` metrics；主题钩子不在命令上下文时按 frame manager 找到所有
+  frame 更新聊天输入/实时、底栏、迷你缓冲、聊天转录（只换 view profile，不重建
+  session），`C-c C-d` 的 Chat Document 窗口同族，刷新时保留 view profile。
+  A/B 选 B（`fc-match` 已带 `.ttc` index，不新增显式 face 设置）。
+  验证：`dev/probes/check-theme-fonts.lisp` **26/0**（改前 6 项红 + 运行中启主题
+  抛 `can't map the text style :CHAT`）；`check-font-scopes` 28/0；
+  `eikonal.document` 90/90；`make smoke` 22/0；离屏截图（serif 主题 vs 默认）
+  像素差 2073、无未处理错误。`documentation/theme.md` / `command-layer.md` /
+  `examples/eikonal-default-theme.lisp` 与 `run.sh` 的目录说明同步更新。
 - **M-x 选择器延迟：每键一次重画、局部重画、输入合帧（2026-12-08，SM2）**：
   `smex-overlay-show` 以前每键都调 `open-overlay`（内部已经 redisplay 一次）再
   redisplay 一次，且整块 1090×460 圆角 AA 填充 + 39 个 text 节点；实测

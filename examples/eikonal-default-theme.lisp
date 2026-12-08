@@ -20,7 +20,10 @@
 (custom-theme-set-settings
  'eikonal-default
  '(:body-font-family nil)
+ '(:body-font-metrics :monospace)
  '(:chat-font-family nil)
+ '(:chat-font-metrics :monospace)
+ '(:chat-code-font-family nil)
  '(:ui-font-family "Inter")
  '(:body-font-size 18)
  '(:ui-font-size 14)

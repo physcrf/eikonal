@@ -316,7 +316,7 @@ harness / 同级包，而不是先怀疑编辑器。
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码；core 只留通用 UI face，`formula` / `markdown-*` 由对应插件 `defface` |
 | 包系统 | ✅ | `eikonal.package`：目录归档（内置只含 `code/themes/`）、版本约束、依赖事务（冲突回溯）、安装/升级/删除、selected、主题包、启动自动加载、可标记包菜单；安装复制跳过 `.git`/`_eikonal-fasl`/`dist` |
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
-| 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `EIKONAL_PACKAGE_PATH=EIKONAL_DIRECTORY`；自动加载缺省 `:selected`（H2 Q2.1 A；`auto-load.sexp` 可存 `:none` / `:all`）；`:all` 在开窗时执行工作区包代码，工作区需可信；headless 构建不跑包自动加载；`:all` 递归加载本目录所有运行时包（冷启动慢）；`EIKONAL_PACKAGE_AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `EIKONAL_PACKAGE_AUTO_LOAD=none` 退出 |
+| 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `EIKONAL_PACKAGE_PATH=工作区根`（默认目录在工作区外时追加它）；自动加载缺省 `:selected`（H2 Q2.1 A；`auto-load.sexp` 可存 `:none` / `:all`）；`:all` 在开窗时执行工作区包代码，工作区需可信；headless 构建不跑包自动加载；`:all` 递归加载本目录所有运行时包（冷启动慢）；`EIKONAL_PACKAGE_AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `EIKONAL_PACKAGE_AUTO_LOAD=none` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → math、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
 | 包运行时 API 边界 | ✅ | 六个可安装包（markdown / math / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 与 smex 已入核，直接依赖 editor.base / clim |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |

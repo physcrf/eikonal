@@ -129,14 +129,21 @@
 时中文仍走逐字回退）：
 
 ```lisp
-(eikonal.editor.base:set-body-font-family "JetBrains Mono")
-(eikonal.editor.base:set-chat-font-family "Iosevka Term")
+;; 正文：族与 metrics 一起进外观设置；比例族（Noto Serif / Sans 这类）要 :metrics，
+;; 否则 install-font-profiles 会按等宽档排（0.32 行距、不套阅读版心）。
+(eikonal.editor.base:set-body-font-family "Noto Sans CJK SC" :metrics :proportional)
+;; 聊天正文；比例族同样要同时给 :metrics。
+(eikonal.editor.base:set-chat-font-family "Noto Sans CJK SC" :metrics :proportional)
+;; 聊天里代码块/行内代码单独一族；底栏信息条与迷你缓冲也跟它。
+(eikonal.editor.base:set-chat-code-font-family "JetBrains Mono")
 ```
 
-两者都只在造 frame 之前调用；`NIL` 回到默认（正文 Noto Sans Mono CJK SC，聊天跟随
-正文）。`define-font-profile` 可以注册自己的 profile（如 `(define-font-profile
-:prose :match "Source Serif 4")`），`M-x set-font-profile` 给当前分区选一套；空串
-回到继承（视图 → buffer-local `:font-profile` → mode → 窗格角色）。
+三个函数也可以在运行中调用：它们会跑同一条 `apply-font-state`，已打开窗口的
+编辑区/聊天/底栏/迷你缓冲立即换族（不重启）。`NIL` 回到默认（正文 Noto Sans Mono
+CJK SC，聊天跟随正文，代码 run 跟聊天族）。`define-font-profile` 可以注册自己的 profile（如
+`(define-font-profile :prose :match "Source Serif 4")`），`M-x set-font-profile`
+给当前分区选一套；空串回到继承（视图 → buffer-local `:font-profile` → mode → 窗格
+角色）。
 
 | `save-buffer` | `com-save-buffer` / `com-document-editor-save` | `C-x C-s`（M-x 省略 `:buffer` 时按主编辑区 session 分派；普通函数改名为 `save-buffer-file`） |
 | `execute-extended-command` | `com-execute-extended-command` | `M-x` |

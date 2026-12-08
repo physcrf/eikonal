@@ -31,6 +31,11 @@
 
 只注册真的取到文件的 face：fc-match 在字体缺失时会退回别的家族，那是可以接受的
 （界面仍是比例字体），但取不到文件时不要往表里塞 NIL。"
+  ;; TF1.1：用户显式 DEFINE-FONT-PROFILE :UI 时不要用默认族盖回去。
+  (when (and (null (ui-ui-font-family))
+             (let ((profile (font-profile :ui)))
+               (and profile (font-profile-manual profile))))
+    (return-from install-ui-font 0))
   (let ((faces '())
         (registered 0))
     (loop for (key . query)
@@ -40,16 +45,19 @@
                            (cons '(:ui :bold) (format nil "~a:weight=bold" family))
                            (cons '(:ui :italic) (format nil "~a:style=Italic" family)))
                      *ui-font-faces*))
-          for path = (ignore-errors
-                       (eikonal.clim.truetype:find-fontconfig-font query))
-          when (and path (probe-file path))
-            do (push (cons (second key) (cons path 0)) faces)
-               (incf registered))
+          ;; TF1.5：用带 index 的解析（.ttc 的 UI 族不再固定拿 index 0，
+          ;; 那通常是 JP 脸）。
+          do (multiple-value-bind (path index)
+                 (%fontconfig-face query)
+               (when (and path (probe-file path))
+                 (push (cons (second key) (cons path index)) faces)
+                 (incf registered))))
     (when faces
       (define-font-profile :ui
         :faces faces
         :fallback (font-fallback-sources)
-        :metrics :proportional))
+        :metrics :proportional
+        :manual nil))
     registered))
 
 (install-ui-font)

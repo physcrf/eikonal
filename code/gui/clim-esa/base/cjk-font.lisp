@@ -74,36 +74,91 @@ Bold 是 /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc 里的脸 7。")
         (remove key eikonal.clim.truetype:*freetype-families/faces*
                 :key #'car :test #'equal)))
 
-(defun %install-font-family (family-key family)
-  "按 FAMILY 解析 FAMILY-KEY 的四个 face；返回装上了几个（0 表示一个都没找到）。
+(defun %fontconfig-face (query)
+  "FONTCONFIG 查询串 QUERY → (values 文件 脸序号)。
 
-粗斜体在 CLIM 里有 :BOLD-ITALIC、(:BOLD :ITALIC)、(:ITALIC :BOLD) 三种写法（见
-clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其中一种会掉回 DejaVu。"
-  (let ((count 0)
-        (seen '())
-        (bold-italic (format nil "~a:style=Bold Italic" family)))
-    (dolist (pair (list (cons (list family-key :roman) family)
-                        (cons (list family-key :bold)
-                              (format nil "~a:weight=bold" family))
-                        (cons (list family-key :italic)
-                              (format nil "~a:style=Italic" family))
-                        (cons (list family-key :bold-italic) bold-italic)
-                        (cons (list family-key '(:bold :italic)) bold-italic)
-                        (cons (list family-key '(:italic :bold)) bold-italic)))
-      (let ((path (ignore-errors
-                   (eikonal.clim.truetype:find-fontconfig-font (cdr pair)))))
-        (when (and path (probe-file path))
-          (%register-body-face (car pair) path 0)
-          (unless (member path seen :test #'equal)
-            (push path seen)
-            (incf count)))))
-    count))
+和 EIKONAL.CLIM 的 FIND-FONTCONFIG-FONT 不同，这里一并取回集合内的 index：
+Noto CJK 是 .ttc，SC 那张是 index 2（JP 是 0），只按 0 打开会拿到日文字形
+（见 ~/.eikonal.d/config.lisp 里 :fix 的注释）。fc-match 的 `-f' 输出是
+「文件<TAB>index」；fc-match 不在/查询失败时给 (values NIL 0)。"
+  (let ((format-string (concatenate 'string "%{file}" (string #\Tab) "%{index}")))
+    (multiple-value-bind (output errors code)
+        (ignore-errors
+          (uiop:run-program (list "fc-match" "-f" format-string query)
+                            :output :string :input nil :error-output nil
+                            :ignore-error-status t))
+      (declare (ignore errors))
+      (when (and output (eql code 0))
+        (let ((tab (position #\Tab output)))
+          (when tab
+            (values (ignore-errors
+                      (probe-file (string-trim '(#\Space #\Newline #\Return)
+                                               (subseq output 0 tab))))
+                    (or (ignore-errors
+                          (parse-integer output :start (1+ tab)
+                                                :junk-allowed t))
+                        0))))))))
 
 (defun %uninstall-font-family (family-key)
   "去掉 FAMILY-KEY 的全部 FreeType 映射，让该族回到 zpb-ttf/默认映射。"
   (dolist (face '(:roman :bold :italic :bold-italic
                   (:bold :italic) (:italic :bold)))
     (%unregister-body-face (list family-key face))))
+
+(defun %install-font-family (family-key family)
+  "按 FAMILY 解析 FAMILY-KEY 的四个 face；返回装上的不同文件数（0 = 一个都没找到）。
+
+FAMILY 走 fc-match，**带上集合内的脸序号**（Noto CJK 的 SC 是 .ttc 里的 index 2；
+按 0 打开会拿到日文字形）。
+
+粗斜体在 CLIM 里有 :BOLD-ITALIC、(:BOLD :ITALIC)、(:ITALIC :BOLD) 三种写法（见
+clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其中一种会掉回 DejaVu。
+
+TF1.1：没有斜体脸的族（Noto Serif CJK 这类）fc-match 会把 `:style=Bold Italic`
+退回 **Regular**；这时粗斜体改用 bold 那份脸，至少保住粗体。安装前先清掉旧映射，
+部分 face 找不到时不会留下上一族的混搭。"
+  (let* ((bold-query (format nil "~a:weight=bold" family))
+         (italic-query (format nil "~a:style=Italic" family))
+         (bold-italic-query (format nil "~a:style=Bold Italic" family)))
+    (%uninstall-font-family family-key)
+    (multiple-value-bind (roman-path roman-index)
+        (%fontconfig-face family)
+      (multiple-value-bind (bold-path bold-index)
+          (%fontconfig-face bold-query)
+        (multiple-value-bind (italic-path italic-index)
+            (%fontconfig-face italic-query)
+          (multiple-value-bind (bold-italic-path bold-italic-index)
+              (%fontconfig-face bold-italic-query)
+            ;; 没有斜体脸：粗斜体的查询回到 Regular，就用 bold 顶。
+            (when (and bold-italic-path roman-path bold-path
+                       (equal (cons bold-italic-path bold-italic-index)
+                              (cons roman-path roman-index)))
+              (setf bold-italic-path bold-path
+                    bold-italic-index bold-index))
+            (let ((faces (list (cons :roman (list roman-path roman-index))
+                               (cons :bold (list bold-path bold-index))
+                               (cons :italic (list italic-path italic-index))
+                               (cons :bold-italic
+                                     (list bold-italic-path bold-italic-index))))
+                  (count 0)
+                  (seen '()))
+              (dolist (entry faces)
+                (destructuring-bind (path index) (cdr entry)
+                  (when (and path (probe-file path))
+                    (%register-body-face (list family-key (car entry))
+                                         path index)
+                    (unless (member path seen :test #'equal)
+                      (push path seen)
+                      (incf count)))))
+              ;; 三种粗斜体键写法都指到同一份。
+              (let ((bi (assoc :bold-italic faces)))
+                (when (and bi (first (cdr bi)) (probe-file (first (cdr bi))))
+                  (%register-body-face (list family-key '(:bold :italic))
+                                       (first (cdr bi)) (second (cdr bi)))
+                  (%register-body-face (list family-key '(:italic :bold))
+                                       (first (cdr bi)) (second (cdr bi)))))
+              count)))))))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; Font profile（R-font-scopes P0）
@@ -125,7 +180,10 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
   (metrics :monospace :read-only t)
   ;; `:CODE` run 用哪个 family；NIL 表示默认 :FIX。聊天 profile 指到 :CHAT，
   ;; 让代码块跟聊天字体走（R 的 code 分支不再硬编码 :FIX）。
-  (code-family nil :read-only t))
+  (code-family nil :read-only t)
+  ;; TF1.1：用户/插件用 DEFINE-FONT-PROFILE 显式定义的 profile；
+  ;; APPLY-APPEARANCE 不再用“无设置时的默认”把它重置回去。
+  (manual nil :read-only t))
 
 (defvar *font-profiles* nil
   "NAME -> FONT-PROFILE 的 alist。写时换新表；display 线程只读。")
@@ -163,15 +221,19 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
   profile)
 
 (defun %set-font-profile (name &key family match fallback (metrics :monospace)
-                                          code-family)
-  "记录/更新 NAME 的 profile；face 映射由调用方先装好。"
+                                          code-family manual)
+  "记录/更新 NAME 的 profile；face 映射由调用方先装好。
+
+MANUAL 为真表示这是用户显式定义（TF1.1）：后续 APPLY-APPEARANCE 只更新派生
+profile（:FIX/:CHAT/:PROSE），不覆盖它。"
   (setf (font-profile name)
         (%make-font-profile :name name
                             :family (or family name)
                             :match match
                             :fallback fallback
                             :metrics metrics
-                            :code-family code-family)))
+                            :code-family code-family
+                            :manual manual)))
 
 (defun font-profile-family-name (name)
   "NAME 解析成 text-style 的 family 关键字；没注册的名字原样返回。"
@@ -179,12 +241,16 @@ clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其�
     (or (and profile (font-profile-family profile)) name)))
 
 (defun define-font-profile (name &key match faces fallback
-                                  (as name) (metrics :monospace) code-family)
+                                  (as name) (metrics :monospace) code-family
+                                  (manual t))
   "注册一个字体 profile；NAME 是 family 关键字，也是 profile 名。
 
 MATCH 是 fontconfig 族名（fc-match 查询串），会装 roman/bold/italic/bold-italic
 四个 face；FACES 是显式 ((FACE . (PATH INDEX)) ...)，给了就不查 fontconfig。
-AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回装上的 face 数。"
+AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回装上的 face 数。
+
+MANUAL（缺省 T）表示这是用户显式定义：APPLY-APPEARANCE 不会把它重置回默认
+（TF1.1）。内部派生 :UI/:PROSE profile 时传 :MANUAL NIL。"
   (let ((count 0))
     (cond
       (faces
@@ -206,7 +272,7 @@ AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回�
        (setf count (%install-font-family name match))))
     (%set-font-profile name :family as :match match
                             :fallback fallback :metrics metrics
-                            :code-family code-family)
+                            :code-family code-family :manual manual)
     (eikonal.clim.truetype:register-font-fallback name fallback)
     (unless (eq as name)
       (eikonal.clim.truetype:register-font-fallback as fallback))
@@ -221,6 +287,12 @@ AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回�
 才换，缺一份就那一份不换（照旧 zpb-ttf 的 DejaVu）。设了族名则用 fc-match 解析；
 一个 face 都找不到时退回 Noto 规则，不会把正文留成无字体。缺字退回始终是 zpb-ttf
 的那份 .ttf，文件不在就不装（主字体没有的字画成 .notdef 空框，与从前一样）。"
+  ;; TF1.1：用户 DEFINE-FONT-PROFILE 手工定义了 :FIX、又没设正文族时，
+  ;; APPLY-APPEARANCE 不能把 face 映射重置回 Noto 默认。
+  (when (and (null (ui-body-font-family))
+             (let ((profile (font-profile :fix)))
+               (and profile (font-profile-manual profile))))
+    (return-from install-body-font 0))
   (let ((family-count (and (ui-body-font-family)
                            (%install-font-family :fix (ui-body-font-family)))))
     (unless (and family-count (plusp family-count))
@@ -241,25 +313,50 @@ AS 是 text-style 里实际用的 family（别名用，默认 NAME）。返回�
                *body-fallback-font-pathname*))
     family-count))
 
-(defun set-body-font-family (family)
+(defun set-body-font-family (family &key (metrics :monospace))
   "把正文换成 fontconfig 族名 FAMILY（如 “JetBrains Mono”），并立即重装 face。
+
+METRICS 取 :MONOSPACE（缺省，等宽族）或 :PROPORTIONAL（Noto Serif/Sans 这类比例
+族）：它决定 :FIX profile 的行距与阅读版心，不参与 face 解析。
 
 在用户初始化文件里、造 frame 之前调用（见 ~/.eikonal.d/config.lisp）。返回装上的
 face 数；FAMILY 为 NIL 时回到默认的 Noto/DejaVu 规则。"
+  (check-type metrics (member :monospace :proportional))
   (eikonal.appearance:set-setting :body-font-family family)
+  (eikonal.appearance:set-setting :body-font-metrics metrics)
   (prog1 (install-body-font)
     (when (fboundp 'install-font-profiles)
-      (install-font-profiles))))
+      (install-font-profiles))
+    (when (fboundp 'apply-font-state-to-panes)
+      (apply-font-state-to-panes))))
 
 ; 聊天族名改读 (UI-CHAT-FONT-FAMILY)，见 APPEARANCE-UI.LISP。
 
 (defun install-chat-font ()
   "装聊天框 :CHAT 的四个 face；没设 *CHAT-FONT-FAMILY* 或一个都没找到时清掉映射。
 返回装上的 face 数。"
+  (when (and (null (ui-chat-font-family))
+             (let ((profile (font-profile :chat)))
+               (and profile (font-profile-manual profile))))
+    (return-from install-chat-font 0))
   (let ((count (and (ui-chat-font-family)
                     (%install-font-family :chat (ui-chat-font-family)))))
     (unless (and count (plusp count))
       (%uninstall-font-family :chat))
+    count))
+
+(defun install-chat-code-font ()
+  "装聊天代码族 :CHAT-CODE（代码块/行内代码）；没设或一个 face 都没找到时清掉映射。
+返回装上的 face 数。"
+  (when (and (null (ui-chat-code-font-family))
+             (let ((profile (font-profile :chat-code)))
+               (and profile (font-profile-manual profile))))
+    (return-from install-chat-code-font 0))
+  (let ((count (and (ui-chat-code-font-family)
+                    (%install-font-family :chat-code
+                                          (ui-chat-code-font-family)))))
+    (unless (and count (plusp count))
+      (%uninstall-font-family :chat-code))
     count))
 
 ;;; ---------------------------------------------------------------------------
@@ -354,24 +451,41 @@ P0 只是把它记进 profile；P4 才让回退链按 profile 查。"
   "把当前装好的 face 记成 :FIX / :CHAT 的 profile（:UI 由 UI-FONT.LISP 注册）。
 
 字体安装函数仍负责映射；这里只登记「这套字体叫什么、回退链是什么」。返回 :FIX
-的 profile。"
-  (let ((fallback (font-fallback-sources)))
-    (%set-font-profile :fix :family :fix :match (ui-body-font-family)
-                       :fallback fallback :metrics :monospace
-                       :code-family :fix)
-    (%set-font-profile :chat
-                       :family (if (assoc '(:chat :roman)
-                                          eikonal.clim.truetype:*freetype-families/faces*
-                                          :test #'equal)
-                                   :chat :fix)
-                       :match (ui-chat-font-family)
-                       :fallback fallback :metrics :monospace
-                       :code-family :chat)
+的 profile。
+
+:CHAT 的 metrics 读 `:CHAT-FONT-METRICS'（默认 :MONOSPACE）：聊天正文改成
+Noto Serif 这类比例族时要 :PROPORTIONAL，行距才走 0.45 那一档。code-family 在
+装了 :CHAT-CODE 时指它（代码块/行内代码），否则仍是 :CHAT（旧行为）。"
+  (let ((fallback (font-fallback-sources))
+        (chat-installed (and (assoc '(:chat :roman)
+                                    eikonal.clim.truetype:*freetype-families/faces*
+                                    :test #'equal)
+                             t))
+        (chat-code-installed (and (assoc '(:chat-code :roman)
+                                         eikonal.clim.truetype:*freetype-families/faces*
+                                         :test #'equal)
+                                  t)))
+    (unless (let ((profile (font-profile :fix)))
+              (and profile (font-profile-manual profile)))
+      (%set-font-profile :fix :family :fix :match (ui-body-font-family)
+                         :fallback fallback :metrics (ui-body-font-metrics)
+                         :code-family :fix))
+    (unless (let ((profile (font-profile :chat)))
+              (and profile (font-profile-manual profile)))
+      (%set-font-profile :chat
+                         :family (if chat-installed :chat :fix)
+                         :match (ui-chat-font-family)
+                         :fallback fallback
+                         :metrics (ui-chat-font-metrics)
+                         :code-family (if chat-code-installed :chat-code :chat)))
     ;; GM1.1：文档/帮助/聊天正文的比例字体 profile。族名可经
     ;; :PROSE-FONT-FAMILY 覆盖；字体找不到时不注册，DOCUMENT-SURFACE 会回 :fix。
     (let ((prose-family (ui-prose-font-family))
           (regular *prose-font-source*)
-          (bold *prose-bold-font-source*))
+          (bold *prose-bold-font-source*)
+          (prose-profile (font-profile :prose)))
+      (when (or (null prose-profile)
+                (not (font-profile-manual prose-profile)))
       (cond
         ;; 默认族用显式 .ttc 脸：fontconfig 只给路径，index 0 是 JP，不是 SC。
         ((and (equal prose-family "Noto Sans CJK SC")
@@ -384,16 +498,21 @@ P0 只是把它记进 profile；P4 才让回退链按 profile 查。"
                     (:italic . (#p"/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf" 0))
                     (:bold-italic . (#p"/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf" 0)))
            :fallback fallback
-           :metrics :proportional))
+           :metrics :proportional
+           :code-family (if chat-code-installed :chat-code :fix)
+           :manual nil))
         ((and prose-family
               (ignore-errors
                 (eikonal.clim.truetype:find-fontconfig-font prose-family)))
          (define-font-profile :prose
            :match prose-family
            :fallback fallback
-           :metrics :proportional))))
+           :metrics :proportional
+           :code-family (if chat-code-installed :chat-code :fix)
+           :manual nil)))))
     (eikonal.clim.truetype:register-font-fallback :fix fallback)
     (eikonal.clim.truetype:register-font-fallback :chat fallback)
+    (eikonal.clim.truetype:register-font-fallback :chat-code fallback)
     (when (fboundp 'refresh-font-state-after-change)
       (refresh-font-state-after-change))
     (font-profile :fix)))

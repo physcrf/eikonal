@@ -55,8 +55,11 @@ sudo apt-get install -y sbcl build-essential git curl rsync pkg-config \
   eikonal.pdf/    eikonal.ebib/  eikonal.latex/
 ```
 
-`run.sh` 的 `EIKONAL_DIRECTORY` 默认取 `eikonal/..`（就是上面这个 `<workspace>`），
-所以**从哪起进程不重要，工作区根才是默认目录**。
+`run.sh` 的 `EIKONAL_DIRECTORY` 默认是**调用者所在目录**（和 emacs 一样）；只有在
+`$HOME`、`/` 或工作区根里面启动时才取 `<workspace>`。包搜索路径
+`EIKONAL_PACKAGE_PATH` 默认是 `<workspace>`（工作区外的默认目录再追加进去），
+所以从工作区外启动时开的是那个目录，但同级的 `eikonal.*` 包仍能被发现
+（2026-12-08 改；见 `run.sh` 76–112 行）。
 
 ## 4. 步骤
 

@@ -123,13 +123,98 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
           (when frame
             (eikonal.clim:redisplay-frame-pane frame window :force-p t))))))))
 
-(defun refresh-font-state-after-change ()
+;;; ---------------------------------------------------------------------------
+;;; 运行中把字体 text style 推到已开窗格（TF1.3）
+;;; ---------------------------------------------------------------------------
+
+(defun %pane-class-p (pane package name)
+  "PANE 是不是 PACKAGE 里 NAME 这个类；类还没定义时给 NIL（不炸）。"
+  (let ((symbol (find-symbol name package)))
+    (let ((class (and symbol (find-class symbol nil))))
+      (and class (typep pane class)))))
+
+(defun %apply-pane-text-style (pane style)
+  "只改 PANE 的 text style（含 medium 的默认样式）；失败跳过这一块。"
+  (when (and pane style)
+    (with-noted-errors ()
+      (setf (eikonal.clim:pane-text-style pane) style))
+    (let ((medium (ignore-errors (eikonal.clim:sheet-medium pane))))
+      (when medium
+        (with-noted-errors ()
+          (setf (eikonal.clim:medium-text-style medium) style))
+        (with-noted-errors ()
+          (setf (eikonal.clim:medium-default-text-style medium) style))))
+    t))
+
+(defun %font-state-frames ()
+  "当前要更新字体的 editor frame 列表。
+
+主题启停的钩子可能不在命令上下文里跑（`*APPLICATION-FRAME*` 是默认 application），
+所以先认它，认不出再向 CLIM 的 frame manager 要所有打开的 frame。"
+  (let ((app (and (boundp 'eikonal.clim:*application-frame*)
+                  eikonal.clim:*application-frame*)))
+    (cond
+      ((and app (typep app 'eikonal)) (list app))
+      (t (let ((frames '()))
+           (ignore-errors
+             (eikonal.clim:map-over-frames
+              (lambda (frame)
+                (when (typep frame 'eikonal)
+                  (pushnew frame frames :test #'eq)))))
+           frames)))))
+
+(defun apply-font-state-to-panes (&optional frames)
+  "把当前字体 text style 推到已打开窗口：聊天输入/实时、底栏、迷你缓冲、聊天转录。
+
+TF1.3：只改 text style / view profile，不重建聊天 session（保光标、滚动、选区）。
+FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测试）时什么都不做；
+单个窗格失败只跳过它。"
+  (dolist (frame (or frames (%font-state-frames)))
+    (when (and frame (typep frame 'eikonal))
+      (let ((chat *chat-text-style*)
+            (info (info-pane-text-style))
+            (mini (minibuffer-text-style))
+            (panes (if (fboundp 'theme-frame-panes)
+                       (theme-frame-panes frame)
+                       (ignore-errors (eikonal.clim:frame-panes frame)))))
+        (when (boundp '*info-pane-text-style*)
+          (setf *info-pane-text-style* info))
+        (dolist (pane panes)
+          (cond
+            ((or (%pane-class-p pane :eikonal.editor.chat "CHAT-INPUT-PANE")
+                 (%pane-class-p pane :eikonal.editor.chat "CHAT-LIVE-PANE"))
+             (%apply-pane-text-style pane chat))
+            ((%pane-class-p pane :eikonal.editor.base "INFO-PANE")
+             (%apply-pane-text-style pane info))))
+        (%apply-pane-text-style
+         (ignore-errors (eikonal.clim:frame-standard-input frame)) mini)
+        ;; 聊天转录：换 view font profile + 失效版面；不重建 session。
+        (let* ((transcript
+                 (and (fboundp 'frame-chat-transcript-surface-pane)
+                      (ignore-errors
+                        (frame-chat-transcript-surface-pane frame))))
+               (session (and transcript
+                             (%surface-call "DOCUMENT-SURFACE-SESSION" transcript))))
+          (when session
+            (let ((state (ignore-errors
+                           (eikonal.base:session-view-state session))))
+              (when state
+                (setf (eikonal.base:view-font-profile state)
+                      (chat-transcript-font-profile))))
+            (%invalidate-document-surface-layout transcript)
+            (%refresh-document-surface transcript))))
+        (refresh-font-state-after-change frame)))
+  (values))
+
+(defun refresh-font-state-after-change (&optional frame)
   "字体/样式配置在运行中变了：清 font cache、全局 layout，重画现有窗格。
 
 配置通常在建 frame 前跑；这条路径是给运行中的 `set-body-font-family' /
-`define-font-profile' 用的，避免文本按旧 face/映射继续画。"
-  (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
-                    eikonal.clim:*application-frame*)))
+`define-font-profile' / 主题启停用的，避免文本按旧 face/映射继续画。FRAME 缺省
+取 `*APPLICATION-FRAME*`（命令上下文）；主题钩子不在命令里跑时要显式给 frame。"
+  (let ((frame (or frame
+                   (and (boundp 'eikonal.clim:*application-frame*)
+                        eikonal.clim:*application-frame*))))
     (when (and frame (typep frame 'eikonal))
       (ignore-errors
         (eikonal.clim.truetype:invalidate-port-font-cache
@@ -141,8 +226,12 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
         (when (%surface-typep pane "DOCUMENT-SURFACE-PANE")
           (ignore-errors (%invalidate-document-surface-layout pane))
           (ignore-errors (%refresh-document-surface pane))))
-      (ignore-errors
-        (eikonal.clim:redisplay-frame-panes frame :force-p t)))
+      ;; APPLY-FONT-STATE 会先装 face/重建 text style；中间那次整帧重画等最后
+      ;; APPLY-FONT-STATE-TO-PANES 一起做（TF1.5：一次主题启停只画一遍）。
+      (unless (and (boundp '*apply-font-state-in-progress*)
+                   *apply-font-state-in-progress*)
+        (ignore-errors
+          (eikonal.clim:redisplay-frame-panes frame :force-p t))))
     t))
 
 (defun set-window-font-profile (profile &optional (window (eikonal.esclados.frame:current-window)))

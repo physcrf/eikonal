@@ -162,6 +162,84 @@
                       (eikonal.clim:text-style-family
                        (eikonal.typesetting.clim:text-attributes-text-style
                         '(:code t) context nil)))))
+         ;; 2026-12-08：聊天正文/代码分族。默认（没设族）仍是等宽档、代码跟聊天族。
+         (check "聊天 profile 默认等宽档、代码跟 :CHAT"
+                (let ((profile (eikonal.editor.base:font-profile :chat)))
+                  (and (eq :monospace
+                           (eikonal.editor.base:font-profile-metrics profile))
+                       (eq :chat
+                           (eikonal.editor.base:font-profile-code-family profile)))))
+         ;; 没设聊天族时转录沿用只读阅读面的 :PROSE（GM1.1a 的默认，不回归）。
+         (check "聊天转录默认 profile 是 :PROSE"
+                (eq :prose (eikonal.editor.base:chat-transcript-font-profile)))
+         ;; 聊天正文换 Noto Serif：fc-match 必须带回 .ttc 的 SC 脸（index 2）。
+         (eikonal.editor.base:set-chat-font-family
+          "Noto Serif CJK SC" :metrics :proportional)
+         (check "设了聊天族后转录 profile 是 :CHAT"
+                (eq :chat (eikonal.editor.base:chat-transcript-font-profile)))
+         (let ((face (cdr (assoc '(:chat :roman)
+                                 eikonal.clim.truetype:*freetype-families/faces*
+                                 :test #'equal)))
+               (profile (eikonal.editor.base:font-profile :chat)))
+           (check "聊天正文装成 Noto Serif 比例档"
+                  (and (eq :proportional
+                           (eikonal.editor.base:font-profile-metrics profile))
+                       (string= "NotoSerifCJK-Regular.ttc"
+                                (file-namestring (getf face :path)))))
+           (check "Noto Serif 的 .ttc 取到 SC 脸（index 2）"
+                  (eql 2 (getf face :index))
+                  (format nil "~s" face)))
+         ;; 代码族单独装 JetBrains；聊天 profile 的 code-family 指过去。
+         (eikonal.editor.base:set-chat-code-font-family "JetBrains Mono")
+         (let* ((profile (eikonal.editor.base:font-profile :chat))
+                (code-family (eikonal.editor.base:font-profile-code-family profile))
+                (context (eikonal.typesetting.clim:make-render-context
+                          :text-style (eikonal.clim:make-text-style
+                                       :chat :roman 18))))
+           (check "聊天代码 run 换成 :CHAT-CODE 族"
+                  (and (eq :chat-code code-family)
+                       (eq :chat-code
+                           (let ((eikonal.typesetting.clim:*code-font-family*
+                                   code-family))
+                             (eikonal.clim:text-style-family
+                              (eikonal.typesetting.clim:text-attributes-text-style
+                               '(:code t) context nil)))))
+                  (format nil "code-family=~s" code-family)))
+         (check "底栏与迷你缓冲跟代码族"
+                (and (eq :chat-code
+                         (eikonal.clim:text-style-family
+                          (eikonal.editor.base::info-pane-text-style)))
+                     (eq :chat-code
+                         (eikonal.clim:text-style-family
+                          (eikonal.editor.base::minibuffer-text-style)))))
+         ;; 2026-12-08：正文也进外观设置。以前 install-body-font 在
+         ;; :body-font-family 为 NIL 时会把 :fix 重置回 Noto Sans Mono；
+         ;; set-body-font-family 现在同时写 family + metrics，apply-appearance
+         ;; 之后必须还是 Noto Sans SC index 2 / :proportional。
+         (eikonal.editor.base:set-body-font-family
+          "Noto Sans CJK SC" :metrics :proportional)
+         (let ((face (cdr (assoc '(:fix :roman)
+                                 eikonal.clim.truetype:*freetype-families/faces*
+                                 :test #'equal))))
+           (check "正文设成 Noto Sans SC 比例档"
+                  (and (eq :proportional
+                           (eikonal.editor.base:font-profile-metrics
+                            (eikonal.editor.base:font-profile :fix)))
+                       (string= "NotoSansCJK-Regular.ttc"
+                                (file-namestring (getf face :path)))
+                       (eql 2 (getf face :index))))
+           (eikonal.appearance:apply-appearance)
+           (check "apply-appearance 后正文不被重置"
+                  (and (eq :proportional
+                           (eikonal.editor.base:font-profile-metrics
+                            (eikonal.editor.base:font-profile :fix)))
+                       (string= "NotoSansCJK-Regular.ttc"
+                                (file-namestring
+                                 (getf (cdr (assoc '(:fix :roman)
+                                                   eikonal.clim.truetype:*freetype-families/faces*
+                                                   :test #'equal))
+                                       :path))))
+                  (format nil "~s" face)))
          ;; P4：同一主字体、不同回退链的两个 profile 必须是不同 font 实例，
          ;; 各自带自己的链；否则 glyph 缓存会串。
          (let* ((path #p"/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")

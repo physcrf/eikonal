@@ -95,19 +95,44 @@
 (defun ui-measure-doc-em ()
   (eikonal.appearance:app-value-resolved :measure-doc-em nil :phase :layout))
 
-;; 主题文件的 :settings 通过 theme 包的 hook 进入 :theme 层；字体族变化要重装 face。
+;;; ---------------------------------------------------------------------------
+;;; 单一字体应用路径（TF1.2）
+;;; ---------------------------------------------------------------------------
+
+(defvar *apply-font-state-in-progress* nil
+  "APPLY-FONT-STATE 正在运行：中间的 install-font-profiles 不要自己整帧重画。
+
+否则一次主题启停会先按旧 text style 画一遍、更新完窗格再画一遍（TF1.5 的
+「不整帧重画两次」）。")
+
+(defun apply-font-state ()
+  "把当前外观设置应用到字体：face → profile → text style → 窗格 → 一次重画。
+
+TF1.2 的唯一路径：setter、APPLY-APPEARANCE、主题启停、启动都走它。字体函数尚未
+加载时（纯层测试）安静跳过。幂等：同一设置组合重复调用不产生新字体实例。"
+  (let ((*apply-font-state-in-progress* t))
+    (when (fboundp 'install-body-font) (install-body-font))
+    (when (fboundp 'install-chat-font) (install-chat-font))
+    (when (fboundp 'install-chat-code-font) (install-chat-code-font))
+    (when (fboundp 'install-ui-font) (install-ui-font))
+    ;; *CHAT-TEXT-STYLE* 必须在 profile/窗格更新之前重算：install-font-profiles
+    ;; 结束时可能已经触发一次失效/重画。
+    (when (fboundp 'refresh-chat-text-style) (refresh-chat-text-style))
+    (when (fboundp 'install-font-profiles) (install-font-profiles))
+    (when (fboundp 'apply-body-font-size)
+      (unless (= *font-size* (ui-body-font-size))
+        (apply-body-font-size (ui-body-font-size))))
+    (when (fboundp 'set-ui-font-size)
+      (unless (= *ui-font-size* (ui-ui-font-size))
+        (set-ui-font-size (ui-ui-font-size)))))
+  ;; 窗格更新放最后：只在这里重画一次。
+  (when (fboundp 'apply-font-state-to-panes)
+    (apply-font-state-to-panes))
+  (values))
+
 (defun refresh-font-appearance ()
-  "按当前外观设置重装 face/profile；字体函数尚未加载时什么都不做。"
-  (when (fboundp 'install-body-font) (install-body-font))
-  (when (fboundp 'install-chat-font) (install-chat-font))
-  (when (fboundp 'install-ui-font) (install-ui-font))
-  (when (fboundp 'install-font-profiles) (install-font-profiles))
-  (when (fboundp 'apply-body-font-size)
-    (unless (= *font-size* (ui-body-font-size))
-      (apply-body-font-size (ui-body-font-size))))
-  (when (fboundp 'set-ui-font-size)
-    (unless (= *ui-font-size* (ui-ui-font-size))
-      (set-ui-font-size (ui-ui-font-size)))))
+  "TF1.2 起是 APPLY-FONT-STATE 的别名，保留旧名字给现有调用点/探针。"
+  (apply-font-state))
 
 (setf eikonal.theme:*theme-setting-hook*
       #'eikonal.appearance:set-theme-appearance)

@@ -280,20 +280,73 @@ SET-CHAT-FONT-FAMILY 可以把它单独指到 :CHAT 族。")
               :test #'equal)
        t))
 
-(defun set-chat-font-family (family)
-  "把聊天框换成 fontconfig 族名 FAMILY（如 “JetBrains Mono”），文档正文不变。
+(defun %chat-code-font-installed-p ()
+  (and (assoc '(:chat-code :roman) eikonal.clim.truetype:*freetype-families/faces*
+              :test #'equal)
+       t))
 
-在用户初始化文件里、造 frame 之前调用。返回装上的 face 数；FAMILY 为 NIL 或一个
-face 都找不到时聊天框跟着正文走。"
-  (eikonal.appearance:set-setting :chat-font-family family)
-  (let ((count (install-chat-font)))
+(defun chat-transcript-font-profile ()
+  "聊天转录 surface 用哪个 font profile：装了聊天族就 :CHAT，否则沿用只读阅读面的 :PROSE。
+
+`read-only-document-mode' 默认 `:font-profile :prose`（GM1.1a：帮助/文档的比例正文），
+聊天转录也走它；但聊天面板的族由 SET-CHAT-FONT-FAMILY 决定，不显式选 :CHAT 的话
+聊天正文永远走 :PROSE（Noto Sans），代码 run 也落回 :FIX。没设聊天族（默认安装）
+时返回 :PROSE，与 GM1.1a 之后完全一样。"
+  (if (%chat-font-installed-p) :chat :prose))
+
+(defun refresh-chat-text-style ()
+  "按当前装好的 :CHAT 映射重算 *CHAT-TEXT-STYLE*；字号/族从默认样式派生。
+
+TF1.2：setter、APPLY-APPEARANCE、主题启停都走这里，不再各自写一份「装上了才换族」
+的判断。字号只跟着 *DEFAULT-TEXT-STYLE* 走（C-+ 仍由 APPLY-BODY-FONT-SIZE 管）。"
+  (let ((size (eikonal.clim:text-style-size *default-text-style*)))
     (setf *chat-text-style*
-          (if (and family (plusp count) (%chat-font-installed-p))
-              (eikonal.clim:make-text-style :chat :roman *font-size*)
-              *default-text-style*))
+          (if (%chat-font-installed-p)
+              (eikonal.clim:make-text-style :chat :roman size)
+              (eikonal.clim:make-text-style
+               (eikonal.clim:text-style-family *default-text-style*)
+               :roman size))))
+  *chat-text-style*)
+
+(defun set-chat-font-family (family &key (metrics :monospace))
+  "把聊天框正文换成 fontconfig 族名 FAMILY（如 “Noto Serif CJK SC”），文档正文不变。
+
+METRICS 取 :MONOSPACE（缺省，JetBrains Mono 这类等宽族）或 :PROPORTIONAL
+（Noto Serif/Sans 这类比例族）；它只决定行距档（0.32 / 0.45），不参与 face 解析。
+
+代码块/行内代码另有 SET-CHAT-CODE-FONT-FAMILY：那是「聊天里的代码族」，不跟这里
+的正文族走。在用户初始化文件里、造 frame 之前调用。返回装上的 face 数；FAMILY
+为 NIL 或一个 face 都找不到时聊天框跟着正文走。"
+  (check-type metrics (member :monospace :proportional))
+  (eikonal.appearance:set-setting :chat-font-family family)
+  (eikonal.appearance:set-setting :chat-font-metrics metrics)
+  (let ((count (install-chat-font)))
+    ;; TF1.2：统一走 REFRESH-CHAT-TEXT-STYLE（APPLY-APPEARANCE 也调它）。
+    (refresh-chat-text-style)
     ;; 映射变了，:CHAT profile 也要跟着换（R-font-scopes P0）；没有映射时它回 :FIX。
     (when (fboundp 'install-font-profiles)
       (install-font-profiles))
+    (when (fboundp 'apply-font-state-to-panes)
+      (apply-font-state-to-panes))
+    count))
+
+(defun set-chat-code-font-family (family)
+  "把聊天面板里的代码块/行内代码换成 fontconfig 族名 FAMILY（如 “JetBrains Mono”）。
+
+只动代码 run：对话正文、输入框、实时窗格仍由 SET-CHAT-FONT-FAMILY 决定。FAMILY
+为 NIL 时清掉 :CHAT-CODE 映射，代码 run 回到聊天族（旧行为）。
+
+底栏信息条、迷你缓冲、M-x 浮层也读这个族（INFO-PANE-TEXT-STYLE /
+MINIBUFFER-TEXT-STYLE）—— 它们显示路径/命令回显这类「代码感」的字，跟聊天正文
+一起变成衬线会很怪（用户 2026-12-07 要它们用 JetBrains）。
+
+在用户初始化文件里、造 frame 之前调用。返回装上的 face 数。"
+  (eikonal.appearance:set-setting :chat-code-font-family family)
+  (let ((count (install-chat-code-font)))
+    (when (fboundp 'install-font-profiles)
+      (install-font-profiles))
+    (when (fboundp 'apply-font-state-to-panes)
+      (apply-font-state-to-panes))
     count))
 
 (defun apply-body-font-size (size)
@@ -342,7 +395,8 @@ default: no environment variable means today's :FIX body."
       ((string-equal value "prose")
        (setf *default-text-style*
              (eikonal.clim:make-text-style :serif :roman *font-size*))
-       (set-chat-font-family "Noto Serif CJK SC")
+       ;; TF1 #14：衬线聊天必须同时给比例 metrics，否则 0.32 等宽行距。
+       (set-chat-font-family "Noto Serif CJK SC" :metrics :proportional)
        :prose)
       (t
        (warn "EIKONAL_FONT_PROFILE=~s 不认识（fix|prose）；保持 :fix。" value)
@@ -368,30 +422,38 @@ default: no environment variable means today's :FIX body."
   (eikonal.clim:make-text-style :ui :bold *ui-font-size*))
 
 (defun info-pane-text-style ()
-  "底栏信息条与迷你缓冲的 text style：**跟着聊天族**。
+  "底栏信息条与迷你缓冲的 text style：**跟着聊天代码族**。
 
 用户 2026-12-07 要「info 和 minibuffer 的字体也改成 JetBrains」：底栏那行状态与
-迷你缓冲显示的是路径、模式、命令回显这类「代码感」的字，和聊天框同族比和 Inter 同族
-更像一套。聊天族没设（`*CHAT-FONT-FAMILY*` 为 NIL，或系统里一个 face 都没取到）时
-退回界面族 `*UI-TEXT-STYLE*` —— 默认安装与从前完全一样。
+迷你缓冲显示的是路径、模式、命令回显这类「代码感」的字。2026-12-08 聊天正文改成
+Noto 后，它们仍跟**代码族**（`SET-CHAT-CODE-FONT-FAMILY`，喂的是 JetBrains Mono），
+不跟正文一起变衬线。代码族没设时退回聊天族，再退回界面族 `*UI-TEXT-STYLE*` ——
+默认安装与从前完全一样。
 
 **字号仍按界面档**（`*UI-FONT-SIZE*`）：底栏窗格高度固定为 `*BOTTOM-BAR-HEIGHT*`，
 用正文字号会把它顶出去。
 
 返回新的 text style 对象；造 frame 时调（`INFO-PANE` 的 `:DEFAULT-INITARGS` 与
-迷你缓冲的 `:TEXT-STYLE`），所以用户初始化文件在造 frame 之前设聊天族就够了。"
-  (if (%chat-font-installed-p)
-      (eikonal.clim:make-text-style :chat :roman *ui-font-size*)
-      *ui-text-style*))
+迷你缓冲的 `:TEXT-STYLE`），所以用户初始化文件在造 frame 之前设代码族就够了。"
+  (cond
+    ((%chat-code-font-installed-p)
+     (eikonal.clim:make-text-style :chat-code :roman *ui-font-size*))
+    ((%chat-font-installed-p)
+     (eikonal.clim:make-text-style :chat :roman *ui-font-size*))
+    (t *ui-text-style*)))
 
 (defun minibuffer-text-style ()
-  "迷你缓冲的 text style：**族跟着聊天族，字号跟着正文**。
+  "迷你缓冲的 text style：**族跟着聊天代码族，字号跟着正文**。
 
 它一直是正文那档（`*DEFAULT-TEXT-STYLE*`，实测 18 pt），比底栏的界面档大一号 ——
-命令回显要能看清，不是状态栏。所以只换族：族换聊天族，字号原样留着（用户
-2026-12-07 只要「字体也改成 JetBrains」，别顺手把它缩小）。聊天族没设时返回
-`*DEFAULT-TEXT-STYLE*`，与从前一样。"
-  (if (%chat-font-installed-p)
-      (eikonal.clim:make-text-style
-       :chat :roman (eikonal.clim:text-style-size *default-text-style*))
-      *default-text-style*))
+命令回显要能看清，不是状态栏。所以只换族：族换聊天代码族（JetBrains Mono），字号
+原样留着（用户 2026-12-07 只要「字体也改成 JetBrains」，别顺手把它缩小）。代码族
+没设时退回聊天族，再没有就返回 `*DEFAULT-TEXT-STYLE*`，与从前一样。"
+  (cond
+    ((%chat-code-font-installed-p)
+     (eikonal.clim:make-text-style
+      :chat-code :roman (eikonal.clim:text-style-size *default-text-style*)))
+    ((%chat-font-installed-p)
+     (eikonal.clim:make-text-style
+      :chat :roman (eikonal.clim:text-style-size *default-text-style*)))
+    (t *default-text-style*)))

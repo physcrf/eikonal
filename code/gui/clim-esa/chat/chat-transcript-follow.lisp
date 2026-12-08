@@ -160,10 +160,28 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
          (caret (and session (eikonal.editor.surface:document-surface-caret pane))))
     (when (and document caret)
       (eikonal.chat:chat-flat-message-at-position document caret))))
+
+(defun make-chat-transcript-session (document)
+  "聊天转录用的只读 session：视图 font profile 选 `CHAT-TRANSCRIPT-FONT-PROFILE`。
+
+ATTACH（第一次接上）与 `CHAT-TRANSCRIPT-SURFACE-REFRESH`（document 身份变了时的
+回落）两处共用。只改一处的话，刷新路径会再 `MAKE-READ-ONLY-SESSION` 造一个不带
+profile 的 session，字体又回 :PROSE。"
+  (let ((session (eikonal.editor.surface:make-read-only-session document)))
+    (setf (base:view-font-profile (base:session-view-state session))
+          (eikonal.editor.base:chat-transcript-font-profile))
+    session))
+
 (defun make-chat-transcript-surface-session (frame)
-  "聊天会话 -> 主聊天 surface 的只读 session；没有会话给 NIL。"
+  "聊天会话 -> 主聊天 surface 的只读 session；没有会话给 NIL。
+
+2026-12-08：显式把视图 profile 选成 `CHAT-TRANSCRIPT-FONT-PROFILE`（设了聊天族
+是 :CHAT，否则 :PROSE）。只读 session 的 READ-ONLY-DOCUMENT-MODE 默认 :PROSE
+（GM1.1a 给帮助/文档的比例正文），聊天转录也走它；聊天面板的族由
+SET-CHAT-FONT-FAMILY 决定，不覆盖的话聊天正文永远走 :PROSE（Noto Sans），代码
+run 也落回 :FIX。"
   (let ((document (chat-transcript-surface-document frame)))
-    (and document (eikonal.editor.surface:make-read-only-session document))))
+    (and document (make-chat-transcript-session document))))
 
 (defun make-chat-transcript-surface-pane (frame)
   "造（或复用）主聊天面板的 surface 窗格；**不需要会话**（会话出现前它就是空白占位）。"
@@ -329,7 +347,7 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
            (old-document (and old (base:session-document old)))
            (reuse (and document old (eq document old-document)))
            (session (cond (reuse old)
-                          (document (eikonal.editor.surface:make-read-only-session document))
+                          (document (make-chat-transcript-session document))
                           (t nil))))
       (when (and document pane)
         ;; 稳定 session 下选区不再每帧拷贝，但「顶到旧末尾」的选区仍要丢掉：流式时

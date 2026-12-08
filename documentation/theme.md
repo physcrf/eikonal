@@ -63,7 +63,9 @@
 
 主题不只给 face，也可以给**外观设置**：`custom-theme-set-settings` 写出的
 `(KEYWORD SPEC)` 会经 `*theme-setting-hook*` 合并进 `eikonal.appearance` 的
-`:theme` 层，启用/停用主题后下一次布局/重绘即生效（无需重启）。
+`:theme` 层。启用/停用主题会跑同一条 `apply-font-state`：装 face → 派生 profile →
+重算 text style → 更新已开窗口 → 画一遍，所以字体/字号对**已打开的窗口**即时生效
+（无需重启）。
 
 ```lisp
 (custom-theme-set-settings
@@ -82,11 +84,42 @@
 | 设置 | 作用 | 读取点 |
 | :--- | :--- | :--- |
 | `:body-font-family` / `:chat-font-family` / `:ui-font-family` | 三个字体族 | `install-*-font` |
+| `:body-font-metrics` | 正文字族是 `:monospace`（0.32 行距）还是 `:proportional`（0.45 行距 + 阅读版心） | `install-font-profiles` |
+| `:chat-code-font-family` | 聊天代码块/行内代码（底栏与迷你缓冲也跟着） | `install-chat-code-font` |
+| `:chat-font-metrics` | 聊天族是 `:monospace`（0.32 行距）还是 `:proportional`（0.45） | `document-surface-line-leading` |
 | `:body-font-size` / `:ui-font-size` | 两个字号 | `apply-body-font-size` / `set-ui-font-size` |
 | `:line-leading` / `:heading-scale` | 行距 / 标题字号倍率 | surface 排版入口 |
 | `:bottom-bar-height` / `:ai-line-height` / `:panel-separator-width` | 界面尺寸 | 窗口布局 / 聊天实时窗格 |
 | `:body-padding` | 正文左右留白 | document surface |
 | `:info-bar-segments` | 底栏显示哪些段 | `draw-editor-status-bar` |
+
+### 字体：族、metrics、代码族
+
+主题里的字体项是「一套字体角色」的唯一真源：
+
+```lisp
+(custom-theme-set-settings
+ 'my-theme
+ '(:body-font-family "Noto Serif CJK SC")
+ '(:body-font-metrics :proportional)    ; 比例族必须给，否则按等宽 0.32 行距排
+ '(:chat-font-family "Noto Serif CJK SC")
+ '(:chat-font-metrics :proportional)
+ '(:chat-code-font-family "JetBrains Mono")  ; 代码 run / 底栏 / 迷你缓冲
+ '(:ui-font-family "Sarasa Gothic SC")
+ '(:prose-font-family "Noto Serif CJK SC"))
+```
+
+- `:body-font-family` / `:chat-font-family` / `:chat-code-font-family` /
+  `:ui-font-family` / `:prose-font-family` 走 `fc-match`，**带回 `.ttc` 的
+  index**（Noto CJK 的 SC 是 index 2，按 0 会拿到日文字形）。
+- `:body-font-metrics` / `:chat-font-metrics` 只决定行距档（`:monospace` = 0.32，
+  `:proportional` = 0.45 + 阅读版心），不参与 face 解析。
+- 聊天转录的代码 run 跟 `:chat-code-font-family`（没设时跟聊天族）；只设代码族
+  也会生效，不再要求先设聊天正文族。
+- 字体只写在主题文件；`config.lisp` 再调 `set-*-font-family` 会写 `:user` 层压过
+  主题（`user > theme` 不变）。想「主题说了算」就别在 config 里调字体 setter。
+- `define-font-profile` 仍是运行时/插件逃生口：显式定义的 profile 不会被
+  `apply-appearance` 或主题启停重置（只有显式 setter 会改它）。
 
 `describe-appearance`（`M-x`）打印每个设置的有效值、作用域、类型与来源
 （`:default` / `:user` / `:theme` / `:local`），排查「为什么字体是 14」时先看它。
