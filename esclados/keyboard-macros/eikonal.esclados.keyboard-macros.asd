@@ -3,7 +3,7 @@
 (defsystem "eikonal.esclados.keyboard-macros"
   :version "1.0.0"
   :depends-on ("eikonal.clim"
-               "eikonal.esclados.utilities"
+               "eikonal.clim.esa.utilities"
                "eikonal.esclados.command-table-manipulation"
                "eikonal.esclados.command-processing")
   :serial t

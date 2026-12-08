@@ -604,6 +604,16 @@ disabled child 不再被 compose/allocate。新增 `dev/probes/check-clipping-sl
 **判据**：三档窗口 bbox 一致；split/close/rotate/拖分隔条；显隐聊天列不 disown
 也能腾宽；滚动条/按钮的悬停/点击；`make smoke`。
 
+**结果（第一片：utilities 迁入 CLIM，2026-12-08，完成）**：把
+`eikonal/esclados/utilities`（153 行、只依赖 `eikonal.clim`）搬到
+`eikonal.clim/esa/utilities/`，系统名改为 **`eikonal.clim.esa.utilities`**
+（包名暂时仍是 `eikonal.esclados.utilities`，避免一次性改所有调用方）。
+ESA 的 buffer/top-level/keyboard-macros/command-processing、editor 伞与 base 的
+ASDF 依赖、`dev/checks/check-gesture-names` 全部改为新系统名；旧目录删除。
+`EIKONAL_RUN=0` BUILD-OK、`make test` 383/0、`make smoke` 22/0、
+`check-gesture-names` 17/0；`make index` 重生成 project-index。这是 CG1.7 的
+第一个模块，目录搬迁/系统合并继续按片推进。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

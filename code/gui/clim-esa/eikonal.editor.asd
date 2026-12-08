@@ -23,7 +23,7 @@
                "eikonal.chat"
                "eikonal.text.editing"
                "eikonal.esclados.frame"
-               "eikonal.esclados.utilities"
+               "eikonal.clim.esa.utilities"
                ;; 帮助系统的 apropos 要按 Emacs 的习惯收正则；CL-PPCRE 是唯一新增的
                ;; 第三方依赖，解析器本身很小。
                "cl-ppcre"

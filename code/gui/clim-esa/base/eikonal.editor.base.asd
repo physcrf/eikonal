@@ -38,7 +38,7 @@
                ;; PACKAGES.LISP 里的 #:info nickname 指的就是它，必须显式声明：
                ;; 以前是靠 esclados.io → eikonal.esclados（伞系统）顺带加载进来的。
                "eikonal.esclados.info-pane"
-               "eikonal.esclados.utilities")
+               "eikonal.clim.esa.utilities")
   :serial t
   :components ((:file "packages")
                ;; 文件/显示元数据：base:buffer 的槽 + esclados 协议转发。

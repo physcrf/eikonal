@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **utilities 迁入 `eikonal.clim.esa`（CG1.7 第一片，2026-12-08）**：
+  `eikonal/esclados/utilities`（153 行，只依赖 `eikonal.clim`）搬到
+  `eikonal.clim/esa/utilities/`，系统名 `eikonal.clim.esa.utilities`（包名暂留
+  `eikonal.esclados.utilities`）；所有 ASDF/检查依赖改新名，旧目录删除。
+  BUILD-OK、`make test` 383/0、`make smoke` 22/0、`check-gesture-names` 17/0；
+  `make index` 重生成项目索引。
+
 - **UPDATING-OUTPUT 直接包块的尝试失败并回退（CG1.3，2026-12-08）**：把块记录包进
   `UPDATING-OUTPUT` 并挂到 current output record 后，第二次非强制重画确实 `:select`
   （body 不重跑），但截图显示标题/代码块消失——缓存选中后历史没被重放，而现有

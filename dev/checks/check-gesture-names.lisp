@@ -23,7 +23,7 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (load (merge-pathnames "support.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
-  (ql:quickload "eikonal.esclados.utilities" :silent t)
+  (ql:quickload "eikonal.clim.esa.utilities" :silent t)
   ;; K1 的属性测试要读三张真实命令表（帮助/M-x/未绑定都用它们）。
   (ql:quickload "eikonal.editor" :silent t))
 

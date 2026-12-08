@@ -3,7 +3,7 @@
 (defsystem "eikonal.esclados.buffer"
   :version "1.0.0"
   :depends-on ("eikonal.clim"
-               "eikonal.esclados.utilities")
+               "eikonal.clim.esa.utilities")
   :serial t
   :components
   ((:file "packages")
