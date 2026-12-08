@@ -27,6 +27,7 @@ probes=(
   check-pointer-input-context
   check-block-click-translator
   check-small-doc-record-path
+  check-small-doc-click
   check-debugger-choice
   check-question-ask
   check-question-choice

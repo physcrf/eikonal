@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **小文档 record path 点击闭环（CG1.3，2026-12-09）**：
+  `check-small-doc-click` 4/0；默认 record 路径下 presentation 可找到、caret
+  点击正常。run-all 44/44。
+
 - **小文档默认 record path（CG1.3，2026-12-09）**：≤4096 字文档默认走 record
   tree（按 revision 缓存文本长度）；大文档仍 scene。
   `check-small-doc-record-path` 3/0（小 33 条 / 大 1 条）；rd1-scene、

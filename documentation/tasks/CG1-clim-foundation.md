@@ -579,6 +579,11 @@ record tree**（含 block `UPDATING-OUTPUT`/presentation），大文档继续 sc
 `check-small-doc-record-path`（3/0）：小文档 history 33 条、大文档 1 条；
 `check-rd1-scene`、`check-typing-latency` 都不回归。全量探针 43/43。
 
+**结果（小文档 record path 的编辑闭环，2026-12-09，完成）**：
+`check-small-doc-click`（4/0）在**不设置全局 record 开关**的小文档上：默认 record
+路径找到 presentation，排队一次左键后 caret 0→10，普通编辑点击不因 record tree
+失效。配合 `check-typing-latency`，小文档默认切换的交互延迟没有回归。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成
