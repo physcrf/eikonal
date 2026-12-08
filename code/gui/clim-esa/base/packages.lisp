@@ -146,7 +146,6 @@
    #:global-table
    #:motion-table
    #:ascii-insert-table
-   #:insert-table
    #:delete-table
    ;; 纯文本命令表（GLOBAL-COMMAND-TABLE.LISP）：帮助/补全/聊天输入框/line view 都用。
    #:fundamental-table
@@ -155,18 +154,7 @@
    #:mode-word-boundary-provider
    #:mode-word-boundary-subword-p
    #:document-word-boundary-kind
-   #:list-size
-   #:push-to-prefix
-   #:pop-from-prefix
-   #:push-to-suffix
-   #:pop-from-suffix
-   #:prefix-to-suffix
-   #:suffix-to-prefix
-   #:adjust-prefix-and-suffix
-   #:scavenge
-   #:make-mode-analyzer
    ;; Which view a buffer should use: ask its mode (see MODE.LISP).
-   #:make-mode-view
    #:install-mode-key-bindings
    ;; The buffer's effective command table: minor + major + global minor
    ;; stacked (see MODE.LISP).
@@ -201,8 +189,6 @@
    #:command-metadata-key-p
    ;; Switch mode: replace the view in every pane that shows the buffer (see MODE.LISP).
    #:set-buffer-mode
-   #:command-table
-   #:left-gutter
    #:with-current-cursor
    #:register-document-surface-motion-unit
    #:document-editor
@@ -316,7 +302,6 @@
    #:note-pane-presentation-segments
    #:paint-block-fold-indicators
    #:presentation-accept-active-p
-   #:document-surface-default-paragraph-style
    #:%document-child-count-at
    #:%document-first-leaf-position
    #:%document-last-leaf-position
@@ -372,10 +357,6 @@
    #:presented-block-url
    #:register-presented-block
    #:show-chat-session
-   #:chat-input-insert
-   #:chat-input-submit
-   #:chat-input-newline
-   #:chat-input-swap-session-draft
    #:*chat-text-style*
    #:*chat-transcript-snapshots*
    #:*reading-extended-command*
@@ -388,9 +369,6 @@
    #:chat-meta-ink
    #:chat-presentation-region-at
    #:chat-transcript-header
-   #:document-surface-caret-moved
-   #:focus-frame-on
-   #:focus-target-kind
    #:frame-chat-input
    #:frame-chat-live-pane
    #:frame-chat-live-refresh-queued
@@ -400,8 +378,6 @@
    #:frame-chat-ui-lock
    #:refresh-chat-live-pane
    #:replace-buffer-text
-   #:chat-transcript-surface-pane
-   #:chat-input-pane
    #:refresh-chat-transcript
    #:ui-ai-line-height
    #:%frame-document-panes
@@ -452,10 +428,6 @@
    #:com-chat-write
    #:com-describe-chat-message
    #:com-focus-chat-input
-   #:com-motion-mark-word
-   #:com-motion-word-backward
-   #:com-motion-word-extend
-   #:com-motion-word-forward
    #:frame-chat-focus
    #:frame-chat-transcript-surface-pane
    #:new-chat
@@ -478,7 +450,6 @@
    #:frame-chat-status
    #:stop-chat-clock
    #:chats-table
-   #:chat-composer-pane
    #:*chat-input-height*
    #:*chat-panel-width*
    #:*status-pane-height*
@@ -495,12 +466,10 @@
    #:install-chat-transcript-pane
    #:make-chat-input-pane
    #:make-new-buffer
-   #:chat-status-pane
    #:vrack-pane
    #:chat-input-invalidate
    #:chat-layout-input-focusable-p
    #:chat-layout-transition
-   #:refresh-focus-panes
    #:set-editor-visible
    #:+chat-whale-frame-duration+
    #:chat-message-presentation
@@ -621,7 +590,6 @@
    #:frame-editor-info
    #:frame-focus-owners
    #:frame-help-full-window-p
-   #:present
    #:search-test-for
    #:source-pager-load-page
    #:source-pager-state
@@ -635,27 +603,6 @@
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).
    #:caret-shown-p)
 
-  ;; Layout protocol: (line, column) <-> pixels.  A view may specialize any of
-  ;; these; the default methods are the fixed grid (see EIKONAL.CLIM.VIEW.LISP).
-  (:export
-   #:view-stream
-   #:view-buffer
-   #:view-text-dimensions
-   #:view-text-style
-   #:view-line-top
-   #:view-line-height
-   #:view-line-width
-   #:view-layout-height
-   #:view-layout-width
-   #:view-line-at-y
-   #:view-column-x
-   #:view-column-at-x
-   #:view-position-at-pixel
-   #:view-position-pixels
-   #:view-inline-object-at-pixel
-   #:view-wrap-width
-   ;; A grey placeholder drawn while the buffer is empty (chat input box).
-   #:view-placeholder)
 
   ;; Inline objects: buffer items that are not characters and draw themselves
   ;; inside a line - an image, a formula, or anything else an extension
@@ -776,7 +723,6 @@
    #:document-surface-content-height
    #:document-surface-scroll-limit
    #:document-surface-scroll
-   #:document-surface-scroll-to
    #:document-surface-ensure-caret-visible
    #:document-surface-caret
    #:document-surface-set-caret
@@ -789,17 +735,11 @@
    #:document-surface-copy
    ;; surface 的 C-x h / C-c C-w
    #:document-surface-select-all
-   #:document-surface-copy-selection-or-node
    #:document-surface-unit-range
-   #:document-surface-write-file
    #:document-surface-move-by-paragraph
-   #:document-surface-move-by-word
    #:document-surface-line-edge
-   #:document-surface-flat-position
    #:document-surface-position-from-flat
    #:document-surface-click
-   #:document-surface-link-at
-   #:document-surface-position-at-pixel
    #:document-surface-object-box-at-pixel
    #:document-surface-object-editable-p
    #:document-surface-display
@@ -808,11 +748,7 @@
    #:document-surface-refresh-pending-p
    #:document-surface-reset-refresh-counts
    #:document-surface-invalidate-layout
-   #:document-surface-move-caret
-   #:document-surface-command-table-designator
-   #:document-surface-sync-command-table
    #:document-surface-table
-   #:open-document-session
    ;; T5a: typeset metrics/paint（CLIM 后端留在 GUI，不进 typeset 引擎）。
    #:clim-metrics
    #:make-clim-metrics
@@ -851,62 +787,19 @@
   ;; editor-side names are exported here so audits and the tool layer do not
   ;; need double colons.
   (:export
-   #:eval-form
-   #:eval-string
-   #:eval-batch
-   #:eval-in-child
-   #:eval-result
-   #:eval-result-status
-   #:eval-result-values
-   #:eval-result-printed
-   #:eval-result-output
-   #:eval-result-condition
-   #:eval-result-restarts
-   #:eval-result-backtrace
-   #:eval-result-warnings
-   #:eval-result-image
-   #:eval-result-duration
-   #:eval-result-package
    #:platform-runtime-print
-   #:%eval-shorten-text
    #:platform-page-root
    #:platform-render-page
    #:platform-inspect
    #:platform-eval-child
-   #:platform-document-summary
    #:platform-debug-report
-   #:platform-commands
-   #:platform-buffer-state
-   #:eval-session-transcript-summary
-   #:eval-session-reset
-   #:eval-session-replay
-   #:eval-session-plist
    #:editor-call-command-in-frame
    #:frame-main-surface-pane
-   #:platform-command-policy
    #:help-find-symbol
    #:parse-command-argument
    #:command-required-args
-   #:platform-current-document
-   #:%eval-condition-wire
    #:split-window-in-frame
-   #:show-buffer
-   #:*eval-session-id*
-   #:*eval-approval*
-   #:*eval-log-hook*
-   #:eval-result-source
-   #:eval-result-form
-   #:eval-result-batch
-   #:eval-result-plist
-   #:eval-result-summary
-   #:eval-request
-   #:make-eval-request
-   #:incomplete-form
-   #:eval-error
-   #:eval-denied
-   #:image-status
-   #:image-status-plist
-   #:write-core-metadata)
+   #:show-buffer)
   ;; GP1.1 拆分后 chat / platform / surface 仍在用的 base 入口。2026-12-08 补齐：
   ;; 这些名字原来只在 base 内部，消费包写出来会读到各自包里的同名符号，运行时
   ;; 报 undefined function；导出后才能 :import-from 到消费包。

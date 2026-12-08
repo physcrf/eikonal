@@ -73,3 +73,29 @@ sbcl --non-interactive --load dev/tools/gui-package-inventory.lisp -- --write # 
 - 三包建立后，重新跑本清单：**环的数量应从 5 降到 0 或只剩 base 参与**。
 - 验收沿用 GP1：`EIKONAL_RUN=0 ./run.sh` BUILD-OK、`make test`/`make smoke` 不变、
   `in-package #:eikonal.editor.base` 的文件数从 213 降到 <60。
+
+## 5. 绑定审计（GP2.0）
+
+**规则：一个包导出的名字，导入方应当能依赖它的绑定。** 函数/宏/变量/类三态全无
+的导出是“兼容壳”，编译期不报错、运行到才 `undefined function`；BASE 在 GP1.1
+拆包后积累了一批这样的名字。
+
+```sh
+# 报告模式：打印每个被审计包的 missing 数与明细，退出 0
+sbcl --non-interactive --load dev/probes/check-package-bindings.lisp
+
+# 严格模式：除 allowlist 外还有 missing 就非零退出（GP2 验收用）
+CHECK_PACKAGE_BINDINGS_STRICT=1 sbcl --non-interactive --load dev/probes/check-package-bindings.lisp
+```
+
+审计范围：`EIKONAL.EDITOR.BASE` / `SURFACE` / `CHAT` / `PLATFORM` /
+`EIKONAL.EDITOR.API` 的 external symbols。三态检查是 `fboundp`、`boundp`、
+`find-class`；allowlist 只收**设计符**（CLIM 命令表、`slot-value` 的槽名、
+presentation 类型名）——符号本身就是协议值，不需要绑定，每条在探针里写明理由。
+
+2026-12-08（GP2）的结果：BASE `missing 123 → 0`，SURFACE `13 → 0`，CHAT /
+PLATFORM / API 全 0；allowlist 41 条（含 SURFACE 重导的槽名）。删掉的 70 个
+`:move` 壳（定义在 platform/surface/chat/clim）与 33 个 `:retired` 名字见
+[archive 里的 GP2 任务文件](archive/2026-12-archive-batch4.tar.gz)（包内
+`2026-12-GP2-package-export-cleanup.md`）。新增导出前先问：这个名字有没有
+一个可执行/可读的绑定？没有就只是壳。

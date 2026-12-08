@@ -54,7 +54,6 @@
                 #:inline-object-insert-character
                 #:inline-object-newline
                 #:with-noted-errors
-                #:command-table
                 #:current-document-session
                 #:document-surface-caret-affinity
                 #:document-surface-caret-goal
@@ -349,7 +348,6 @@
                 #:frame-editor-visible-p
                 #:frame-focus-owners
                 #:frame-help-full-window-p
-                #:present
                 #:search-test-for
                 #:source-pager-load-page
                 #:source-pager-state

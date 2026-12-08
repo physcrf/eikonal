@@ -93,11 +93,11 @@
 
 ### 当前任务
 
-**IS1（image 自开发闭环，in-progress）** 是当前唯一 in-progress 的窗口；
-**NL1**（原生文献库，design）、**TF1**（字体接进主题，design）与
-**SM2**（M-x 选择器延迟，design）已登记、未开工；
-**GP2**（BASE 包导出壳清理，design）与 **CM2**（光标模型续，design）是
-2026-12-08 光标/移动复查后新登记的两项。
+**IS1**（image 自开发闭环）、**NL1**（原生文献库）、**TF1**（字体接进主题）、
+**SM2**（M-x 选择器延迟）与 **GP2**（BASE 包导出壳清理）均已完成（GP2 已归档
+batch4）；**CM2**（光标模型续，design）是 2026-12-08 光标/移动复查后剩下的
+设计项；**CG1**（CLIM 根基回归，design）是同日邻居会话 CLIM 讨论后新登记的
+重规划，未开工。
 字体接线（TF1 基线）的未提交改动不在窗口队列里，清单见 [TF1 §9](tasks/TF1-theme-fonts.md)。
 
 - IS1.0 事务层（change 记录 / code-generation / verified-generation）、
@@ -133,12 +133,12 @@
 [tasks/SM2-mx-latency.md](tasks/SM2-mx-latency.md)。未开工；先做 SM2.0
 （测量探针）与 SM2.1（一次重画）。
 
-**GP2（BASE 包导出壳清理，design）**：`EIKONAL.EDITOR.BASE` 仍导出 129 个
-未绑定符号（GP1.1 后搬到 surface/platform/chat 的定义），`eikonal.editor.api`
-曾因此把 `EVAL-FORM` / `EVAL-RESULT-*` 当已绑定导入（本轮已修 eval 组）。
-GP2 先加绑定审计探针，再按“真函数 / 命令表设计符 / 退役名”分类重导或删除，
-并扫描兄弟仓的 BASE 导入。任务文件见
-[tasks/GP2-package-export-cleanup.md](tasks/GP2-package-export-cleanup.md)。
+**GP2（BASE 包导出壳清理，completed）**：`EIKONAL.EDITOR.BASE` 曾在 GP1.1 拆包后
+仍导出 123 个三态全无的名字，`eikonal.editor.api` 一度把 `EVAL-FORM` /
+`EVAL-RESULT-*` 当已绑定导入。2026-12-08 清理完成：删 103 个空壳、保留 26 个
+设计符，BASE missing 123 → 0；新增 `dev/probes/check-package-bindings.lisp`
+（严格模式 0 missing）；`make test` 383/0、`make smoke` 22/0。任务文件已随
+batch4 归档（包内 `2026-12-GP2-package-export-cleanup.md`）。
 
 **CM2（光标模型续，design）**：CM1/本轮的导航写入已收口到
 `APPLY-CARET`、pane 呈现状态已合成 `CARET-PRESENTATION`；剩下两件是
@@ -146,8 +146,18 @@ surface 上下文的 buffer point 直写（位置真相 vs 投影）和公式里
 命令的 `INLINE-OBJECT-*` 协议。语义先在任务文件里定稿，再实现。任务文件见
 [tasks/CM2-caret-model-continuation.md](tasks/CM2-caret-model-continuation.md)。
 
+**CG1（CLIM 根基回归，design）**：不追上游、CLIM 是 GUI 根基；主轴是“每个关注点
+一个可写真相、缓存只做只读派生”（显示=record、交互=presentation、
+焦点=input context、几何=layout protocol、光标=view-state-caret）；把
+document/chat 的显示改回 CLIM 的 output record + presentation + `redisplay`，
+输入改回 `accept`/input context，对话框/布局/控件改用 `accepting-values`/
+layout protocol/gadget，并把 `esclados` 收进 `eikonal.clim.esa`。切片
+CG1.0–CG1.7（accept 误诊与公共面 → 迷你缓冲 → 对话框 → document record →
+聊天增量 → input context → 布局/gadget → ESA 收编），每片有拥有文件与验收。
+任务文件见 [tasks/CG1-clim-foundation.md](tasks/CG1-clim-foundation.md)。
+
 其余任务（D/V/TM1/DO1/RH1/RH2/CM1/KN1/PF1/PF2/GM1/DP1/TX1/DT1/ER2/TR1/RF1/
-CK1/PK1/PS1/IN1/GP1 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
+CK1/PK1/PS1/IN1/GP1/GP2 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
 接受关闭。逐条状态、证据与归档入口只维护在
 [tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md)，
 这里不再抄写。路线图（A–I）已全部收口，见 [roadmap.md](roadmap.md)。

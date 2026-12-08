@@ -62,9 +62,6 @@
                 #:with-noted-errors
                 #:refresh-chat-transcript
                 #:ui-ai-line-height
-                #:chat-input-newline
-                #:chat-input-submit
-                #:chat-input-insert
                 #:bind-key
                 #:global-table
                 #:*ui-scale*
@@ -101,10 +98,7 @@
                 #:chat-transcript-header
                 #:current-buffer
                 #:define-internal-command
-                #:document-surface-caret-moved
-                #:focus-frame-on
                 #:focus-target
-                #:focus-target-kind
                 #:frame-chat-caret-activity-at
                 #:frame-chat-input
                 #:frame-chat-live-pane
@@ -164,7 +158,6 @@
                 #:com-chat-write
                 #:com-describe-chat-message
                 #:com-focus-chat-input
-                #:com-motion-mark-word
                 #:document-surface-caret
                 #:document-surface-clear-mark
                 #:document-surface-selection
@@ -213,7 +206,6 @@
                 #:chat-layout-input-focusable-p
                 #:chat-layout-transition
                 #:focus-target-caret-pane
-                #:refresh-focus-panes
                 #:set-editor-visible)
   (:import-from #:eikonal.editor.base
                 #:goal

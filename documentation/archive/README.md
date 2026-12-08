@@ -187,7 +187,8 @@ A/K/L/N/O/Q/R/S/T/U 十份已完成任务文件打包在
 ## 2026-12-08 归档批次（batch4）
 
 CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/
-TX1/V 二十二份已完成任务文件打包在
+TX1/V 二十二份已完成任务文件，加上随后完成的 GP2
+（`2026-12-GP2-package-export-cleanup.md`），共二十三份打包在
 [2026-12-archive-batch4.tar.gz](2026-12-archive-batch4.tar.gz)；包内文件名加
 `2026-12-` 前缀。`tasks/` 只剩 IS1（in-progress）与 README。同日把两份审查报告
 打包为 [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)，见
@@ -204,6 +205,7 @@ TX1/V 二十二份已完成任务文件打包在
 | [2026-12-ER2-error-restarts.md](2026-12-archive-batch4.tar.gz) | 模型层条件与 restart：错误按类型可恢复 | ER2.1–ER2.5 落地（2026-12-08） | [../error-surface.md](../error-surface.md) |
 | [2026-12-GM1-gui-modernization.md](2026-12-archive-batch4.tar.gz) | 阅读版式、聊天选择框与界面细节；GM1.4 侧栏按决定不做 | GM1.1a/1.1b/1.2/1.3/1.3b 落地（2026-12-08） | [../theme.md](../theme.md)、[../gui-packages.md](../gui-packages.md) |
 | [2026-12-GP1-gui-packages.md](2026-12-archive-batch4.tar.gz) | GUI 包切分：platform / chat / surface 三包 | GP1.0/1.1 完成（base 213→99）；GP1.2/1.3 决定不做（2026-12-08） | [../gui-packages.md](../gui-packages.md)、[../package-index.md](../package-index.md) |
+| [2026-12-GP2-package-export-cleanup.md](2026-12-archive-batch4.tar.gz) | BASE 包导出壳清理：三态绑定审计后删 103 个空壳、保留 26 个设计符 | GP2.0–2.3 完成（2026-12-08）；BASE missing 123→0，`check-package-bindings` 严格模式 0 | [../gui-packages.md](../gui-packages.md) §5、[../tasks/README.md](../tasks/README.md)、[../../dev/probes/check-package-bindings.lisp](../../dev/probes/check-package-bindings.lisp) |
 | [2026-12-IN1-derived-caches.md](2026-12-archive-batch4.tar.gz) | 派生缓存与坐标收敛：把「记得失效」变成结构 | IN1.0–1.2 + IN1.3 第一片；剩余调用点记为债务（2026-12-08） | [../architecture.md](../architecture.md)、[../document-model.md](../document-model.md) |
 | [2026-12-KN1-gesture-names.md](2026-12-archive-batch4.tar.gz) | 按键表收敛：一个规范事件 / 一张名字表 / 一个描述函数 | K0–K4 落地（2026-12-07） | [../interaction-state.md](../interaction-state.md)、[../../../eikonal.clim/silex/windowing/standard-keys.lisp](../../../eikonal.clim/silex/windowing/standard-keys.lisp) |
 | [2026-12-PF1-page-preamble.md](2026-12-archive-batch4.tar.gz) | `.eikon` 页格式：导言 + definitions + pagedata，命名空间 = 操作符白名单 | PF1.0–PF1.6 落地（2026-12-07） | [../eikon-mode.md](../eikon-mode.md)、[../../../eikonal.eikon/README.md](../../../eikonal.eikon/README.md) |

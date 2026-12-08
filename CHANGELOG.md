@@ -13,6 +13,22 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **包导出壳清理（GP2，2026-12-08）**：`EIKONAL.EDITOR.BASE` 在 GP1.1 拆包后仍
+  导出 123 个三态全无的名字（函数/变量/类都没有），导入方拿到的是“看起来已绑定”
+  的空壳，运行到才 `undefined function`。现在删掉 103 个：70 个 `:move`（定义在
+  `EIKONAL.EDITOR.PLATFORM` / `SURFACE` / `CHAT` / `EIKONAL.CLIM`，如
+  `EVAL-RESULT-*`、`DOCUMENT-SURFACE-CARET-MOVED`、`CHAT-STATUS-PANE`、
+  `PRESENT`）与 33 个 `:retired`（旧 `VIEW-*` 协议、`PUSH-*-PREFIX` 等）；
+  保留 26 个设计符（CLIM 命令表、surface 槽名、presentation 类型名）。chat/surface
+  的包文件删掉 7 个残留 import；`eikonal.editor.api` 的 eval 组此前已改从 platform
+  导入。新增手动探针 `dev/probes/check-package-bindings.lisp`（三态审计 +
+  带理由的 allowlist，`CHECK_PACKAGE_BINDINGS_STRICT=1` 时非零退出）。
+  验证：探针 BASE/SURFACE/CHAT/PLATFORM/API 全 `missing=0`（allowlisted 41）；
+  `make test` 383/0（API surface 基线不变）；`make smoke` 22/0；
+  `EIKONAL_RUN=0 ./run.sh` `BUILD-OK`，own compile warnings 8（同文件在 HEAD
+  强制重编译为 20）；`eikonal.math` / `eikonal.eikon` / `eikonal.ebib` /
+  `eikonal.ebib.ui` / `eikonal.harness` 均可加载。
+
 - **光标复查：块内软换行、块外进入块、点击列偏移（2026-12-08，用户报「大修改后
   光标 bug 多，尤其框架和移动逻辑是否统一」）**：一次收口四处根因，都是「同一件事
   有两套算法」：
