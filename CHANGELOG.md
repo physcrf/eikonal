@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1 复核（round 110，2026-12-09）**：探针 sweep **35/35**（新增
+  progress-bar/thin-scroll-bar/icon-button/records-replay/chat-live）；
+  `make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
+
 - **icon-button gadget（CG1.6 第九片，2026-12-09）**：新增 `ICON-BUTTON-PANE`
   （push-button 子类，icon painter + icon-size 方形空间）；`check-icon-button` 4/0。
   尚未接入状态栏图标。
