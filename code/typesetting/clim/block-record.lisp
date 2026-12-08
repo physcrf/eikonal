@@ -5,13 +5,13 @@
 ;;;; block painter（PAINT-TYPESET-LAYOUT）。整棵 record 树的接入留给后续片。
 (cl:in-package #:eikonal.typesetting.clim)
 
-(defvar *record-block-boxes* nil
+(defvar *record-block-boxes* t
   "When true, the document surface records block boxes as TYPESET-BLOCK-RECORDs.
 
-Opt-in experimental switch for CG1.3: the display path uses
-ADD-TYPESET-BLOCK-RECORD instead of painting the block directly.  It defaults
-to NIL so the existing pixel path is unchanged until incremental redisplay is
-wired up.
+CG1.3: the display path uses ADD-TYPESET-BLOCK-RECORD and replays the record
+instead of painting the block directly.  NIL restores the old direct painting
+for debugging; the history is rebuilt on each redisplay, so records do not
+accumulate across frames.
 ")
 
 (defclass typeset-block-record (clim:standard-displayed-output-record)

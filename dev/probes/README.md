@@ -36,7 +36,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-clipping-slot.lisp` | CG1.6：公共 clipping-slot-pane（min-width 0、自然宽、disabled child 不参与；3 项） |
 | `check-typeset-block-record.lisp` | CG1.3：块级 output record（bbox/replay/offset/region、`add-typeset-block-record` 加入 history/parent/遍历；9 项） |
 | `check-block-record-pane.lisp` | CG1.3：块记录挂到真实 editor pane 的 output history（记录数、parent、遍历、replay 调 painter、删除；8 项） |
-| `check-block-record-display.lisp` | CG1.3：实验开关 `*RECORD-BLOCK-BOXES*` 下 display 为 Markdown 代码块创建 `TYPESET-BLOCK-RECORD`（计数 6；2 项） |
+| `check-block-record-display.lisp` | CG1.3：默认开启的块记录（Markdown 代码块 → 6 个 `TYPESET-BLOCK-RECORD` + 截图核对；3 项） |
 | `check-command-accept.lisp` | CG1.1：M-x 回落用 smex 候选 + `complete-input`（输入 Undo 返回命令、Escape、空 Return、历史排序、fuzzy `lsthm`→`list-themes`；8 项；离屏 frame + 合成按键） |
 | `check-menu-filter.lisp` | CG1.2：`menu-choose :filter`（谓词过滤、NIL 原样、两入口暴露关键字；4 项） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |

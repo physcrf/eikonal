@@ -475,7 +475,9 @@ existing painter.  The default nil keeps the old direct painting.
   (if (and eikonal.typesetting.clim:*record-block-boxes*
            (typep box 'eikonal.typesetting:block-box))
       (let ((record (eikonal.typesetting.clim:add-typeset-block-record
-                     pane box :x 0 :y 0
+                     pane box
+                     :x (eikonal.typesetting.clim:typeset-painter-x painter)
+                     :y (eikonal.typesetting.clim:typeset-painter-y painter)
                      :painter (lambda (stream layout x y)
                                 (declare (ignore stream x y))
                                 (eikonal.typesetting:paint-box painter layout)))))

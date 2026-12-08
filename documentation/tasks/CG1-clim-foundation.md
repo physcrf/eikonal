@@ -444,11 +444,12 @@ output-recording stream 的 history）与 region 裁剪：replay 传 `+EVERYWHER
 不裁，传矩形时只有与记录 bbox 相交才调 painter。这一片建立块级 record 类型与回放契约；
 `dev/probes/check-block-record-pane.lisp`（8/0）证明记录能挂到真实
 `document-surface-pane` 的 output history（parent/遍历/replay/删除）。
-显示路径加了**实验开关** `*RECORD-BLOCK-BOXES*`（默认 NIL）：为真时 scene 里的
-`BLOCK-BOX` 改走 `ADD-TYPESET-BLOCK-RECORD` 并 replay，而不是直接
-`PAINT-BOX`；`dev/probes/check-block-record-display.lisp`（2/0）在打开带代码块的
-Markdown 后强制重画，记录到 **6 个** `TYPESET-BLOCK-RECORD`。默认关闭，像素路径
-不变；整棵 record 树/`updating-output` 缓存留后续片。
+显示路径由 `*RECORD-BLOCK-BOXES*` 控制，**默认开启**：scene 里的
+`BLOCK-BOX` 走 `ADD-TYPESET-BLOCK-RECORD` 并 replay，而不是直接 `PAINT-BOX`；
+`dev/probes/check-block-record-display.lisp`（3/0）确认默认值、在带代码块的
+Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，并用
+`FRAME-SCREENSHOT` 人工核对代码块像素正常（PPM 截图转 PNG 后检查）。NIL 可回到
+旧的直接绘制；`updating-output` 缓存与整棵 record 树仍留后续片。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 

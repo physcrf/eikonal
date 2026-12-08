@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **块记录默认进入 display（CG1.3，2026-12-08）**：`*RECORD-BLOCK-BOXES*` 默认改为
+  T：`document-surface` 的 `BLOCK-BOX` 默认走 `ADD-TYPESET-BLOCK-RECORD` + replay；
+  `check-block-record-display`（3/0）验证默认值并数到 6 个块记录，截图确认代码块
+  像素正常。NIL 可回旧路径。`make test` 383/0、`make smoke` 22/0、BUILD-OK
+  （21 条 own warning 来自 CLIM 源码变更后的全量重编译，均为既有警告；改动文件
+  本身无警告）。
+
 - **display 可把块盒记成 record（CG1.3 实验开关，2026-12-08）**：新增
   `*RECORD-BLOCK-BOXES*`（默认 NIL）。开启时 `document-surface` 的 scene 对
   `BLOCK-BOX` 走 `ADD-TYPESET-BLOCK-RECORD` + replay，不再直接 `PAINT-BOX`；

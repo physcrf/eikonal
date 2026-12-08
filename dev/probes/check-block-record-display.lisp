@@ -48,12 +48,20 @@
                (eikonal.clim:redisplay-frame-pane
                 eikonal.clim:*application-frame* pane :force-p t)
             (setf eikonal.typesetting.clim:*record-block-boxes* nil))
+          (setf eikonal.typesetting.clim:*record-block-boxes* t)
+          (unwind-protect
+               (eikonal.clim:redisplay-frame-pane
+                eikonal.clim:*application-frame* pane :force-p t)
+            (setf eikonal.typesetting.clim:*record-block-boxes* nil))
           (let ((count 0))
             (eikonal.clim:map-over-output-records
              (lambda (record)
                (when (typep record 'eikonal.typesetting.clim:typeset-block-record)
                  (incf count)))
              (eikonal.clim:stream-output-history pane))
+            (eikonal.editor.platform::frame-screenshot
+             eikonal.clim:*application-frame*
+             :path "/home/crf/.quicklisp/local-projects/.scratch/block-record.png")
             (setf cl-user::*result* count))))
     (error (condition)
       (setf cl-user::*error* condition))))
@@ -73,6 +81,7 @@
                 (setf *frame* (eikonal.editor.api:make-editor-frame))
                 (eikonal.clim:run-frame-top-level *frame*))
               :name "eikonal block record display probe"))
+       (check "块记录默认开启" eikonal.typesetting.clim:*record-block-boxes*)
        (check "离屏 editor frame 起来"
               (and (wait-until (lambda () (and *frame* (eikonal.editor.api:editor-window *frame*))))
                    (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
