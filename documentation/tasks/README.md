@@ -45,8 +45,12 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-08 更新）**：只剩 **IS1**（in-progress：IS1.0–IS1.5 已落地，
-IS1.6 的 headless 探针已落地；真实窗口回合被 frame edit 交接超时挡住）。2026-12-08
+**当前队列（2026-12-08 更新）**：**IS1**（in-progress：IS1.0–IS1.5 已落地，
+IS1.6 的 headless 探针已落地；真实窗口回合被 frame edit 交接超时挡住）、
+**NL1**（design：eikonal.ebib 原生文献库 / 自写 `.ebib` 数据库；规划完成、未开工）、
+**TF1**（design：字体接进主题；审计完成、未开工，不与 IS1 抢文件）与
+**SM2**（design：M-x 选择器延迟；测量与切片完成、未开工，只动 `code/smex/`）。
+2026-12-08
 已把此前登记的 22 份 completed 任务文件归档为
 [batch4](../archive/2026-12-archive-batch4.tar.gz)（CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/
 GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/TX1/V，包内文件名加 `2026-12-` 前缀），
@@ -56,6 +60,9 @@ GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/TX1/V，包内文件名加 `2026
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
 | IS1 image 自开发闭环：一个写入口、一个读入口、一个已验证代 | [IS1-image-selfdev-loop.md](IS1-image-selfdev-loop.md) | in-progress（2026-12-08：IS1.0–1.5 落地；IS1.6 headless 探针 43/0，真窗口被 frame edit 交接超时挡住） | P1 |
+| NL1 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2） | [NL1-native-library.md](NL1-native-library.md) | design（2026-12-08：规划完成，未开工） | P1（独立仓库，不与 IS1 抢文件） |
+| TF1 字体接进主题：设置、派生样式与运行时应用 | [TF1-theme-fonts.md](TF1-theme-fonts.md) | design（2026-12-08：审计完成，未开工；11:21 二次审查补 6 项，见 §9） | P1（GUI 字体/主题文件，不与 IS1 抢文件） |
+| SM2 M-x 选择器延迟：一次重画、便宜背景、输入合帧 | [SM2-mx-latency.md](SM2-mx-latency.md) | design（2026-12-08：离屏测量与切片完成，未开工） | P1（只动 `code/smex/` 与自己的探针） |
 
 IS1 是 2026-12-08 从 12-07 真实自开发会话复盘转出的 image 闭环。**2026-12-08
 开窗：IS1.0（事务层、code-generation、verified-generation、change 记录）与
@@ -70,6 +77,32 @@ agent 退回 `lisp-eval (load ...)`，18 次 load 后 generation 仍是 0；
 目标是换成一个写入口、一个读入口、一个已验证代，让
 `replace-form load:true → run-test → image-status(verified) → revert` 成为一条真实
 回合；GP1 已完成，可开窗。详见 [IS1](IS1-image-selfdev-loop.md)。
+
+NL1 是 2026-12-08 用户要求的「按 eikonal 风格自写一个数据库」：把 ebib 从
+`.bib` 文件管理器改成论文/书籍文献库，自写单文件 S-expression `.ebib`，`.bib`
+只做导入/导出。详细设计、格式示例、现有 Lisp 库调研与决策记录在
+[eikonal.ebib/docs/native-library-plan.md](../../../eikonal.ebib/docs/native-library-plan.md)；
+任务切片、拥有文件与验收在 [NL1](NL1-native-library.md)。先做 NL1.0（格式/API/
+fixtures），再按 NL1.1–NL1.7 开窗；它只动 `eikonal.ebib` 与 latex/eikon 的文献
+集成文件，不动 eikonal 核心/frame/GUI，不与 IS1 抢文件。
+
+TF1 是 2026-12-08 用户改完聊天字体后问「为什么改字体需要这么长时间？检查一下
+theme 相关代码」的审计结果：主题层目前只能驱动 face，不能驱动字体族/metrics/
+code-family；且 `apply-appearance` 会把 `define-font-profile` 设的正文重置回
+Noto Sans Mono（`config.lisp` 的 Noto Serif 实际每次启动都被主题加载打回）。
+TF1 的目标是让字体成为主题可设置、运行中即时生效的单一真源；切片、证据与
+拥有文件见 [TF1](TF1-theme-fonts.md)。它只动 GUI 字体/主题/外观文件与探针，
+不动平台/IO，不与 IS1 抢文件。2026-12-08 11:21 的二次审查又补了 6 项
+（Chat Document 窗口、只设代码族、粗斜体、环境变量 metrics、`run.sh` 文档、
+小项），已挂到 TF1.0–TF1.5，见 TF1 §9。
+
+SM2 是 2026-12-08 用户报「M-x 的选择框卡顿」后的测量结果：每按一个键
+`smex-overlay-show` 约 35.9 ms，其中整块浮层 redisplay 约 19–21 ms，而且每次
+按键会重画两遍（`smex-overlay-show` 里的 `%eikonal-overlay-open` → `open-overlay`
+已经 redisplay 一次）；候选匹配、按键查询、docstring 都 < 1 ms。SBCL 采样显示
+成本在软件光栅化（整卡圆角 AA 填充、字形混合、清屏）。SM2 按
+「一次重画 → 便宜背景 → 输入合帧 → 只重画选中两行」分期，单键目标 p95 < 10 ms；
+切片、拥有文件与验收见 [SM2](SM2-mx-latency.md)，不与 IS1/TF1/NL1 抢文件。
 
 2026-12-07 检查器清理（CK1）后，旧任务文件里出现的 `make docs` / `make style`
 / `make error-policy` / `make manifest-check` / `make release-check` 都是**当时的
@@ -110,7 +143,7 @@ E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive �
 
 2026-12-08 的 batch4 收走本目录最后 22 份 completed 文件
 （[../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)）；
-本目录只剩 IS1 与这份 README。
+本目录只剩 IS1（in-progress）、NL1（design）、TF1（design）与这份 README。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。

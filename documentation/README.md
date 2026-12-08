@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-12-08（IS1 image 自开发闭环：IS1.0–1.5 落地，IS1.6 headless 探针 43/0；真实窗口回合待 SDL wakeup 修复。D 窗口项由作者接受；GP1/IN1/RH2/DP1/TX1/DT1/ER2/TR1/RF1/CK1/PK1/PS1/PF2 等已完成）。2026-12-07（大规模归档 batch3：A/K/L/N/O/Q/R/S/T/U 十份已完成任务压缩进 archive，`tasks/` 只剩 D/V；同日登记 V 线：三方评审落地，V0–V5）。2026-12-06（光标移动 path/kernel 收口；状态页补“光标移动一致性”一行）。2026-12-04（收敛线 B/C/E/F/G/H/I 与 B5 审计归档为 batch2；E4/H2–H4 决定记录与三份冻结历史压缩为两包；tasks/ 剩 A（completed）/D（human-acceptance）与 K/L/N/O（completed））。2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
+> 2026-12-08（IS1 image 自开发闭环：IS1.0–1.5 落地，IS1.6 headless 探针 43/0；真实窗口回合待 SDL wakeup 修复。NL1 原生文献库 design 登记，未开工。D 窗口项由作者接受；GP1/IN1/RH2/DP1/TX1/DT1/ER2/TR1/RF1/CK1/PK1/PS1/PF2 等已完成）。2026-12-07（大规模归档 batch3：A/K/L/N/O/Q/R/S/T/U 十份已完成任务压缩进 archive，`tasks/` 只剩 D/V；同日登记 V 线：三方评审落地，V0–V5）。2026-12-06（光标移动 path/kernel 收口；状态页补“光标移动一致性”一行）。2026-12-04（收敛线 B/C/E/F/G/H/I 与 B5 审计归档为 batch2；E4/H2–H4 决定记录与三份冻结历史压缩为两包；tasks/ 剩 A（completed）/D（human-acceptance）与 K/L/N/O（completed））。2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
@@ -93,7 +93,10 @@
 
 ### 当前任务
 
-**IS1（image 自开发闭环，in-progress）** 是当前唯一开着的窗口：
+**IS1（image 自开发闭环，in-progress）** 是当前唯一 in-progress 的窗口；
+**NL1**（原生文献库，design）、**TF1**（字体接进主题，design）与
+**SM2**（M-x 选择器延迟，design）已登记、未开工。
+字体接线（TF1 基线）的未提交改动不在窗口队列里，清单见 [TF1 §9](tasks/TF1-theme-fonts.md)。
 
 - IS1.0 事务层（change 记录 / code-generation / verified-generation）、
   IS1.1 单 reader（`doc:` 局部昵称文件可 load）、IS1.2 eval 内字面 load 入账、
@@ -103,6 +106,30 @@
   （43/0，含 run-test 382/0）；**真实窗口回合未跑**，被 offscreen SDL2 的
   frame command wakeup 缺口挡住（`execute-frame-command` 入队后没人唤醒
   `SDL_WAIT_EVENT`；`tr1-source-loop` 同点失败），这是独立的跨仓任务。
+
+**NL1（原生文献库，design）**：把 `eikonal.ebib` 从 `.bib` 文件管理器改成论文/
+书籍文献库，自写单文件 S-expression `.ebib`；`.bib` 只做导入/导出。详细设计与
+现有 Lisp 库调研见
+[eikonal.ebib/docs/native-library-plan.md](../../eikonal.ebib/docs/native-library-plan.md)，
+任务切片/拥有文件/验收见 [tasks/NL1-native-library.md](tasks/NL1-native-library.md)。
+未开工；先做 NL1.0（格式/API/fixtures）。
+
+**TF1（字体接进主题，design）**：2026-12-08 审计发现主题层只能驱动 face，
+不能驱动字体族/metrics/code-family；`apply-appearance` 还会把
+`define-font-profile` 设的正文重置回 Noto Sans Mono，运行中启停主题也不更新
+已有窗格。目标是把字体变成主题可设置、运行中即时生效的单一真源。证据、切片、
+拥有文件见 [tasks/TF1-theme-fonts.md](tasks/TF1-theme-fonts.md)。未开工；
+先做 TF1.0（探针固化 + 显式 face 方案决策）。11:21 的二次审查补了 6 项
+（Chat Document 窗口、只设代码族、粗斜体、环境变量 metrics、`run.sh` 文档、
+小项），已挂到 TF1.0–TF1.5，见 [TF1 §9](tasks/TF1-theme-fonts.md)。
+
+**SM2（M-x 选择器延迟，design）**：2026-12-08 测得每按一个键
+`smex-overlay-show` 约 35.9 ms（整块 redisplay 约 20 ms，且每键重画两遍）；
+候选匹配/按键查询/docstring 都 < 1 ms，成本在软件光栅化（整卡圆角 AA 填充、
+字形混合、清屏）。计划分「一次重画 → 便宜背景 → 输入合帧 → 只重画选中两行」
+四步，把单键 p95 压到 10 ms 以内，不改外观与键鼠行为。切片、拥有文件与验收见
+[tasks/SM2-mx-latency.md](tasks/SM2-mx-latency.md)。未开工；先做 SM2.0
+（测量探针）与 SM2.1（一次重画）。
 
 其余任务（D/V/TM1/DO1/RH1/RH2/CM1/KN1/PF1/PF2/GM1/DP1/TX1/DT1/ER2/TR1/RF1/
 CK1/PK1/PS1/IN1/GP1 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
