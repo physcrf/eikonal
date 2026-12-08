@@ -43,7 +43,7 @@
 | CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 完成（ASK-PANE、字段/校验/timeout/chooser、notify/menu、dired/themes/restart/questions/packages 迁移） |
 | CG1.3 | document = output record / presentation / `redisplay` | 块记录 + 高亮记录 + caret/selection/smex 候选接入；record 树/`updating-output` 主体未做 |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 规划 |
-| CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | frame 共享 event queue + record 路径块 presentation 完成；translator 点击未接 |
+| CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 共享 event queue、pointer-only context、块/节点左键+右键 translator 完成；accept on surface、拖拽、嵌套文本坐标未完成 |
 | CG1.6 | 布局 / pane / gadget | 尺寸入口统一走 `RESIZE-SHEET`；progress-bar 已接入任务条，icon-button/thin-scroll-bar 类已加但未接入 |
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 完成（单系统 + `/tests`、包名统一；清理项归其他切片） |
 

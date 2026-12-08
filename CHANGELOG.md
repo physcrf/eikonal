@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.5 状态校准（round 138，2026-12-09）**：共享队列、pointer context、
+  block/node 左/右键 translator 已完成；accept on surface、拖拽、嵌套文本坐标
+  仍缺。run-all 42/42、make test 383/0、make smoke 22/0。
+
 - **CG1.5 accept/文本点击未完成记录（2026-12-09）**：`accept :stream surface`
   与 ESA 事件循环未对齐（点击不能完成 accept）；嵌套文本 presentation bbox 需
   坐标变换才能用于 pointer 事件。块级 translator 端到端 4/0 不受影响。
