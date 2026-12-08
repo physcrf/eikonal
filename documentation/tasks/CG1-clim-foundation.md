@@ -602,6 +602,10 @@ AE=0 是旧帧像素残留；rd1 的滚动 240px 画面不变、expose 重画差
 p95 **28ms**（>25），所以阈值仍 6144。`check-records-replay` 5/0、
 `check-record-draws` 3/0、run-all 50/50。
 
+**性能试验（2026-12-09）**：把显式擦底从 `DRAW-RECTANGLE*` 换成
+`MEDIUM-CLEAR-AREA`，强制 rd1 record 时 p95 反而 **37ms**（比 28ms 更慢）；已回退。
+record 路径大文档仍高于 25ms，阈值保持 6144。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成
