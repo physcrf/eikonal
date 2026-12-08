@@ -175,8 +175,6 @@ column, instead of leaving a stale goal behind for the next up/down.
                        :reader eikonal.editor.surface::document-surface-caret-presentation)
    ;; 浮层滚动条：悬停在 :thumb / :track 上，或正在拖动（值是按下时指针在 thumb 里的
    ;; 偏移像素）。只在内容比视口高时出现，见 DOCUMENT-SURFACE-SCROLL 的滚动条一节。
-   (scrollbar-hover :initform nil :accessor eikonal.editor.surface:document-surface-scrollbar-hover)
-   (scrollbar-drag :initform nil :accessor eikonal.editor.surface:document-surface-scrollbar-drag)
    ;; 鼠标是否停在窗格里：浮层滚动条只在鼠标进来时出现（见 DOCUMENT-SURFACE-SCROLL）。
    (pointer-inside-p :initform nil :accessor eikonal.editor.surface:document-surface-pointer-inside-p)
    ;; 左侧行号列：默认关闭（2026-12-01 起编辑面不显示行号）；显式置 T 才画，且

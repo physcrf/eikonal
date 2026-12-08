@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **删除旧自绘滚动条代码（CG1.6 第十六片，2026-12-09）**：hover/drag 槽、自绘
+  paint/hit/scroll-to-y/ink 函数与 pointer 拖滚动条分支全部移除；geometry 只服务
+  thin gadget。scrollbar probe 5/0、run-all 45/45。
+
 - **document surface 滚动条 gadget 化（CG1.6 第十五片，2026-12-09）**：
   `THIN-SCROLL-BAR-PANE` 子窗格（6px）替代自绘滚动条；sync 在 enter/exit/scroll
   调用而非 paint。`check-document-scrollbar-gadget` 5/0；rd1 p95 20ms；

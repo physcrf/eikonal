@@ -1005,6 +1005,13 @@ pointer enter/exit/scroll 时调用，**不在 paint 中**移动/改值（否则
 value 随 scroll；`check-rd1-scene` p95 20ms、`check-small-doc-click` 4/0；
 make test 383/0、make smoke 22/0、run-all 45/45。
 
+**结果（第十六片：删除旧自绘滚动条代码，2026-12-09，完成）**：
+删除 `SCROLLBAR-HOVER`/`SCROLLBAR-DRAG` 槽、`PAINT-DOCUMENT-SURFACE-SCROLLBAR`、
+`SCROLLBAR-PART`/`SCROLLBAR-SCROLL-TO-Y`/`UPDATE-SCROLLBAR-HOVER`/`SCROLLBAR-INK`
+以及 pointer 的拖滚动条分支；`DOCUMENT-SURFACE-SCROLLBAR-GEOMETRY` 只服务
+`THIN-SCROLL-BAR-PANE` 的显隐/轨道高度。`check-document-scrollbar-gadget` 5/0、
+`check-rd1-scene` 10/0、make test 383/0、make smoke 22/0、run-all 45/45。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

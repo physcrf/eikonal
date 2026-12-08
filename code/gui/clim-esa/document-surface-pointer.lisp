@@ -34,10 +34,9 @@
 
 (defmethod eikonal.clim:handle-event
     ((pane document-surface-pane) (event eikonal.clim:pointer-exit-event))
-  "鼠标离开窗格：滚动条藏起来（正在拖动时 geometry 仍因 drag 非 NIL 而保留）。"
+  "鼠标离开窗格：滚动条藏起来。"
   (when (document-surface-pointer-inside-p pane)
-    (setf (document-surface-pointer-inside-p pane) nil
-          (document-surface-scrollbar-hover pane) nil)
+    (setf (document-surface-pointer-inside-p pane) nil)
     (when (fboundp 'document-surface-sync-scrollbar-gadget)
       (document-surface-sync-scrollbar-gadget pane))
     (document-surface-refresh pane))
@@ -57,9 +56,6 @@
                          eikonal.clim:+shift-key+))
          (px (eikonal.clim:pointer-event-x event))
          (py (eikonal.clim:pointer-event-y event)))
-    ;; 上一次在窗口外松开时收不到 RELEASE：新按下先把残留的拖动状态清掉，
-    ;; 否则下一次移动会被当成拖滚动条（选区反而拉不出来）。
-    (setf (document-surface-scrollbar-drag pane) nil)
     ;; A pending ACCEPT owns the next click.  Consume any button: a wrong-kind
     ;; click while waiting for an object must not move the caret or start a
     ;; selection, and a right-click must not open a translator menu.
@@ -87,16 +83,7 @@
 (defmethod eikonal.clim:handle-event
     ((pane document-surface-pane)
      (event eikonal.clim:pointer-motion-event))
-  "按住左键拖动：从按下时的锚点拉出选区；拖滚动条时改滚动量。"
-  (let ((x (eikonal.clim:pointer-event-x event))
-        (y (eikonal.clim:pointer-event-y event)))
-    (when (document-surface-scrollbar-drag pane)
-      (document-surface-scrollbar-scroll-to-y
-       pane y :grab (document-surface-scrollbar-drag pane))
-      (return-from eikonal.clim:handle-event t))
-    ;; 悬停态：只改外观，不动内容；拖选区时不做（否则每次移动都可能多刷一帧）。
-    (unless (document-surface-drag-anchor pane)
-      (document-surface-update-scrollbar-hover pane x y)))
+  "按住左键拖动：从按下时的锚点拉出选区。"
   (when (document-surface-drag-anchor pane)
     (let ((x (eikonal.clim:pointer-event-x event))
           (y (eikonal.clim:pointer-event-y event))
@@ -116,11 +103,6 @@
 (defmethod eikonal.clim:handle-event
     ((pane document-surface-pane)
      (event eikonal.clim:pointer-button-release-event))
-  (when (document-surface-scrollbar-drag pane)
-    (setf (document-surface-scrollbar-drag pane) nil)
-    (document-surface-update-scrollbar-hover
-     pane (eikonal.clim:pointer-event-x event) (eikonal.clim:pointer-event-y event))
-    (return-from eikonal.clim:handle-event t))
   (setf (document-surface-drag-anchor pane) nil
         (document-surface-drag-origin-x pane) nil
         (document-surface-drag-origin-y pane) nil)
