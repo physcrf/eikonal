@@ -365,7 +365,7 @@ current editor page.  The chat input buffer is never a target.
     ((or (null designator)
          (and (stringp designator) (zerop (length designator))))
      (or (and frame (with-noted-errors () (eikonal.editor.platform:platform-current-document frame)))
-         (and frame (with-noted-errors () (editor-page-buffer frame)))))
+         (and frame (with-noted-errors () (eikonal.editor.chat:editor-page-buffer frame)))))
     ((stringp designator)
      (or (and frame (editor-buffer-by-designator designator frame))
          (find-if (lambda (document)

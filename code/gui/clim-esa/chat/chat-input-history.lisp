@@ -116,13 +116,13 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
   ;; 任务条要**立刻**出现，不能等下一拍 tick，否则先按「什么都没有」收起、焦点也按
   ;; 那个判断走，下一秒才补上任务条。
   (chat-task-bar-model frame)
-  (let ((changed (chat-layout-transition frame :stop-typing)))
+  (let ((changed (eikonal.editor.chat:chat-layout-transition frame :stop-typing)))
     ;; 已经收着时 SET-EXPANDED 不会再重排，可「一行 → 0 行」的差别必须自己排。
     (unless changed
       (eikonal.editor.chat:chat-composer-relayout frame))
     (let ((composer (frame-chat-composer frame)))
       (when (and composer (zerop (eikonal.editor.chat:chat-composer-input-lines composer)))
-        (chat-layout-intent frame :to-transcript)))))
+        (eikonal.editor.chat:chat-layout-intent frame :to-transcript)))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-input-pane)
                                       (event eikonal.clim:pointer-button-press-event))
@@ -251,7 +251,7 @@ QUEUE-CHAT-REFRESH 的 FULL）：那改的是已经画好的那一行的字，�
 **人已经把字交给编辑区时不抢焦点**：回合期间去改代码，回来时卡片照样放回来，但焦点
 留在编辑器里 —— 自动抢焦点会把人正在敲的字打断。
 "
-  (chat-layout-intent eikonal.clim:*application-frame* :turn-end))
+  (eikonal.editor.chat:chat-layout-intent eikonal.clim:*application-frame* :turn-end))
 
 (eikonal.editor.base:define-internal-command (com-chat-store-error :name "Report a chat store error"
                                                       :command-table global-table)
@@ -349,8 +349,8 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
     (when session
       ;; 这一回合的 auto 身份按发送那一刻的编辑页算；显式选择在 persona 槽里，优先于它。
       (setf (eikonal.chat:chat-session-page-persona session)
-            (current-page-persona frame))
-      (multiple-value-bind (context label) (current-page-context frame)
+            (eikonal.editor.chat:current-page-persona frame))
+      (multiple-value-bind (context label) (eikonal.editor.chat:current-page-context frame)
         (let ((prompt (eikonal.chat:chat-begin-turn session text)))
           (cond
             ((null prompt)

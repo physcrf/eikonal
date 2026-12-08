@@ -29,7 +29,7 @@
 
 以前这里「编辑区收着时只提示 C-x e」，和 M-左 那边「聊天列收着就放回来」不对称；
 现在两边都走 `CHAT-LAYOUT-INTENT`：M-右 也会把编辑区放回来（2026-11-21）。"
-  (chat-layout-intent frame :to-editor))
+  (eikonal.editor.chat:chat-layout-intent frame :to-editor))
 
 (defun chat-input-focused-p (frame)
   "字是不是已经打在聊天输入框里（答案来自布局快照的 FOCUS，见 CHAT-LAYOUT-STATE）。
@@ -37,7 +37,7 @@
 编辑区收着时焦点 KIND 也是 :INPUT（输入框是唯一可见的收字窗格）；以前这里靠
 「PRESENT-WINDOW 是不是输入框」补一条，现在那两种情形已经在焦点对象里合成一个答案。
 "
-  (let ((layout (chat-layout frame)))
+  (let ((layout (eikonal.editor.chat:chat-layout frame)))
     (and layout (eq (chat-layout-focus layout) :input))))
 
 ;;; M-方向键：**导航**。只搬焦点、把需要的列放回来，**不展开输入卡片**（用户 2026-11-21）：
@@ -47,16 +47,16 @@
   "M-上：编辑区 -> 聊天（能收字就输入框，否则对话区）；已经在输入框就上到对话区。"
   (cond ((eq (frame-chat-focus frame) :transcript) nil)
         ((chat-input-focused-p frame)
-         (chat-layout-intent frame :to-transcript))
-        (t (chat-layout-intent frame :to-chat))))
+         (eikonal.editor.chat:chat-layout-intent frame :to-transcript))
+        (t (eikonal.editor.chat:chat-layout-intent frame :to-chat))))
 
 (defun window-focus-down (frame)
   "M-下：对话区 -> 输入框（收起时展开它）；输入框 -> 编辑区。"
   (cond ((eq (frame-chat-focus frame) :transcript)
-         (chat-layout-intent frame :type)
+         (eikonal.editor.chat:chat-layout-intent frame :type)
          t)
         ((chat-input-focused-p frame)
-         (chat-layout-intent frame :to-editor))
+         (eikonal.editor.chat:chat-layout-intent frame :to-editor))
         (t nil)))
 
 (defun window-focus-left (frame)
@@ -64,13 +64,13 @@
   (cond ((or (eq (frame-chat-focus frame) :transcript)
              (chat-input-focused-p frame))
          nil)
-        (t (chat-layout-intent frame :to-chat))))
+        (t (eikonal.editor.chat:chat-layout-intent frame :to-chat))))
 
 (defun window-focus-right (frame)
   "M-右：回编辑区（编辑区收着就放回来）。"
   (cond ((or (eq (frame-chat-focus frame) :transcript)
              (chat-input-focused-p frame))
-         (chat-layout-intent frame :to-editor))
+         (eikonal.editor.chat:chat-layout-intent frame :to-editor))
         (t nil)))
 
 (eikonal.editor.base:define-command (com-window-focus-up

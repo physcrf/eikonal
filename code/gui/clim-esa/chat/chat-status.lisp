@@ -101,7 +101,7 @@ CONTEXT 是 `(:USED N :WINDOW M)`；缺项或窗口为 0 时不算告急。"
   "状态行还没有任何回合数据时显示的灰色操作提示（不是状态本身；见 DISPLAY-CHAT-STATUS）。")
 
 (defparameter +chat-status-whale-drop+
-  (round (* +chat-icon-box+ 0.28))
+  (round (* eikonal.editor.chat:+chat-icon-box+ 0.28))
   "状态行鲸鱼在「窗格垂直居中」之外再往下挪多少像素。
 
 状态行高 28px（1.0 缩放 40px）时文字墨迹落在窗格中下部，鲸鱼的墨迹（APNG/SVG 的上下

@@ -205,7 +205,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
 走 `:TYPE`（点卡片 / C-M-R）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (chat-layout-intent frame :to-chat))))
+      (eikonal.editor.chat:chat-layout-intent frame :to-chat))))
 
 
 ;;; 输出面板 / 输入框之间那道门：C-c C-p 去面板（p = panel），面板里 Escape / C-M-R 回
@@ -217,7 +217,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   (let ((frame eikonal.clim:*application-frame*))
     (if (and (typep frame 'eikonal)
              (eikonal.editor.chat:chat-transcript-buffer-shown-p frame))
-        (chat-layout-intent frame :to-transcript)
+        (eikonal.editor.chat:chat-layout-intent frame :to-transcript)
         (display-message "还没有对话面板"))))
 
 (set-key 'eikonal.editor.chat:chat-focus-transcript 'global-table '((#\c :control) (#\p :control)))
@@ -232,14 +232,14 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   "把焦点交给聊天输入框（M-x 用；编辑区里的 Escape 现在管聊天面板的开/收）。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
-      (chat-layout-intent frame :type))))
+      (eikonal.editor.chat:chat-layout-intent frame :type))))
 
 (eikonal.editor.base:define-internal-command (com-toggle-chat-panel
                               :name "Toggle the chat panel (Escape)"
                               :command-table global-table) ()
   "编辑区里按 Escape：开/收聊天列。放回来时**光标跟着进聊天**（收得了字就输入框，
 收着就给对话区）；收起时焦点留在编辑区。都不展开输入卡片（用户 2026-11-16/19/21）。"
-  (chat-layout-intent eikonal.clim:*application-frame* :toggle-chat))
+  (eikonal.editor.chat:chat-layout-intent eikonal.clim:*application-frame* :toggle-chat))
 
 (eikonal.editor.base:define-user-command (toggle-chat-panel :from com-toggle-chat-panel
                                               :name "Toggle the chat panel (Escape)"

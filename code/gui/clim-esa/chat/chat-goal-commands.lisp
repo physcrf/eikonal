@@ -17,7 +17,7 @@
 ;;;
 ;;; 这里调用的 READ-MINIBUFFER-LINE* / REFRESH-CHAT-TRANSCRIPT 在 CHAT-INPUT /
 ;;; CHAT-SURFACE-SUPPORT 之后才加载，先声明签名。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (declaim (ftype (function (t &key (:follow t) (:full t)) t) eikonal.editor.chat:refresh-chat-transcript)
          (ftype (function (t) t) eikonal.editor.chat:chat-goal-begin-edit))

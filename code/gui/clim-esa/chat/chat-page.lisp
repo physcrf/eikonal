@@ -2,7 +2,7 @@
 ;;;
 ;;; 从 CHAT-INPUT 拆出（文件大小 ratchet）：页面可以是 BUFFER，也可以是 `.md` /
 ;;; `.eikon` 的 TREE-DOCUMENT；判断只有一个入口 EDITOR-PAGE-SESSION。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 当前页面的正文：随回合带给 AI 的那一块

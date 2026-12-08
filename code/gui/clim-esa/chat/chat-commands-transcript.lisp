@@ -345,7 +345,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
   (let ((frame eikonal.clim:*application-frame*))
     (if (null (frame-chat-session frame))
         (display-message "还没有对话：C-M-O 先打开一个目录或文件")
-        (chat-layout-intent frame :type))))
+        (eikonal.editor.chat:chat-layout-intent frame :type))))
 
 (eikonal.editor.base:define-internal-command (com-chat-scroll-to-bottom
                                 :name "Scroll the chat panel to the bottom"

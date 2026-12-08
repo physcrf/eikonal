@@ -30,13 +30,13 @@
   (unless (typep frame 'eikonal)
     (return-from chat-goal-begin-edit nil))
   (let ((buffer (frame-chat-input-buffer frame)))
-    (unless (and buffer (nth-value 0 (chat-goal-context frame)))
+    (unless (and buffer (nth-value 0 (eikonal.editor.chat:chat-goal-context frame)))
       (display-message "没有可用的会话")
       (return-from chat-goal-begin-edit nil))
     (if (chat-goal-input-mode-p frame)
         (eikonal.editor.chat:chat-input-start-typing frame)
         (let ((draft (base:buffer-text buffer))
-              (goal (getf (chat-goal-status frame) :goal)))
+              (goal (getf (eikonal.editor.chat:chat-goal-status frame) :goal)))
           ;; 先改正文，成功后再写 frame 槽：跨 document / 只读等失败时不能留下
           ;; 「intent = :GOAL、正文还是旧草稿」的半截状态（下一次回车会把草稿当目标）。
           (chat-input-set-text buffer
@@ -93,8 +93,8 @@
        (display-message "目标不能为空")
        nil)
       (t
-       (let* ((goal (getf (chat-goal-status frame) :goal))
-              (ok (chat-goal-execute
+       (let* ((goal (getf (eikonal.editor.chat:chat-goal-status frame) :goal))
+              (ok (eikonal.editor.chat:chat-goal-execute
                    frame
                    (list :action (if goal :edit :create)
                          :objective trimmed))))

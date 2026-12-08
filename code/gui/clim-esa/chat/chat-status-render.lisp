@@ -59,9 +59,9 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
                    (eikonal.clim:with-drawing-options (pane :ink ink)
                      (unless (and animation
                                   (eikonal.editor.chat:chat-draw-whale-apng
-                                   pane x y +chat-icon-box+
+                                   pane x y eikonal.editor.chat:+chat-icon-box+
                                    animation frame-index))
-                       (chat-draw-whale-frame pane x y +chat-icon-box+
+                       (eikonal.editor.chat:chat-draw-whale-frame pane x y eikonal.editor.chat:+chat-icon-box+
                                               frame-index))))))
     (eikonal.clim:stream-add-output-record pane record)
     record))
@@ -97,7 +97,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
                          (max 0 (- +chat-transcript-side-margin+ left))
                          0))
          (icon-gap eikonal.editor.chat:+chat-status-icon-gap+)
-         (text-offset (if running (+ run-indent +chat-icon-box+ icon-gap) 0))
+         (text-offset (if running (+ run-indent eikonal.editor.chat:+chat-icon-box+ icon-gap) 0))
          (text (if running (or status "")
                    (format nil " ~a" (or status ""))))
          (context (and session (eikonal.chat:chat-session-turn-context session)))
@@ -121,7 +121,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
               (chat-draw-status-whale-record
                pane (+ left run-indent)
                (round (+ (/ (- (eikonal.clim:bounding-rectangle-height pane)
-                               +chat-icon-box+)
+                               eikonal.editor.chat:+chat-icon-box+)
                            2)
                         eikonal.editor.chat:+chat-status-whale-drop+))
                (chat-whale-frame-index session)))

@@ -20,7 +20,7 @@
 ;;;; `CHAT-DRAW-USER-MESSAGE-BORDER` 的注释）。所以图标**先收进一条输出记录**再由
 ;;;; `CHAT-DRAW-CATEGORY-ICON-RECORD` 挂上去。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 方框与网格

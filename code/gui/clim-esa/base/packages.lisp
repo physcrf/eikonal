@@ -505,7 +505,14 @@
    #:maybe-enable-chat-transcript-surface
    #:refresh-ai-status-bar
    #:frame-chat-pane-lock
-   #:frame-chat-input-intent)
+   #:frame-chat-input-intent
+   #:goal
+   #:goal-clear
+   #:goal-pause
+   #:goal-resume
+   #:goal-status
+   #:plan-mode
+   #:todos)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

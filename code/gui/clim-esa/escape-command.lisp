@@ -71,15 +71,15 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
           ;; 回输入框是**导航**（`:TO-CHAT`，不展开卡片）。卡片收着（回合在跑）时这一层
           ;; 没了，Esc 落到编辑区列：**收着就开、开着就收**（用户 2026-11-22：以前这一支
           ;; 只会「开」，于是在聊天面板里按 Esc 关不掉编辑区，非得回到输入框）。
-          (if (chat-layout-input-focusable-p frame)
+          (if (eikonal.editor.chat:chat-layout-input-focusable-p frame)
               (progn
-                (chat-layout-intent frame :to-chat)
+                (eikonal.editor.chat:chat-layout-intent frame :to-chat)
                 'eikonal.editor.chat:com-chat-focus-input)
               (progn
-                (chat-layout-intent frame :toggle-editor)
+                (eikonal.editor.chat:chat-layout-intent frame :toggle-editor)
                 'eikonal.editor.chat:com-chat-toggle-editor)))
          (:chat-input
-          (chat-layout-intent frame :toggle-editor)
+          (eikonal.editor.chat:chat-layout-intent frame :toggle-editor)
           'eikonal.editor.chat:com-chat-toggle-editor)
          (t
           (or (run-focus-escape-handlers)
@@ -106,11 +106,11 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
                    (unless was-open
                      (when (fboundp 'eikonal.editor.chat:refresh-chat-panel)
                        (eikonal.editor.chat:refresh-chat-panel frame)))
-                   (chat-layout-intent frame :toggle-chat)
+                   (eikonal.editor.chat:chat-layout-intent frame :toggle-chat)
                    (unless was-open
-                     (let* ((page (and (fboundp 'editor-page-description)
+                     (let* ((page (and (fboundp 'eikonal.editor.chat:editor-page-description)
                                        (with-noted-errors ()
-                                         (editor-page-description frame))))
+                                         (eikonal.editor.chat:editor-page-description frame))))
                             (path (getf page :path)))
                        (when path
                          (display-message

@@ -229,7 +229,7 @@ PEEK 同 CHAT-BACKEND-STATUS-CACHED：布局里传 T，别在 COMPOSE-SPACE 里�
       fallback))
 
 (defun chat-task-bar-line-thickness ()
-  (with-noted-errors () (chat-icon-line-thickness)))
+  (with-noted-errors () (eikonal.editor.chat:chat-icon-line-thickness)))
 
 (defun chat-task-bar-draw-glyph (pane kind x y size ink)
   "行首图标：目标=靶心，待办=清单，计划=旗子；都画在 (X, Y) 左上、边长 SIZE 的方框里。

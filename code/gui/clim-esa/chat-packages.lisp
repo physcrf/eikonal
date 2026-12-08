@@ -197,6 +197,14 @@
                 #:focus-target-caret-pane
                 #:refresh-focus-panes
                 #:set-editor-visible)
+  (:import-from #:eikonal.editor.base
+                #:goal
+                #:goal-clear
+                #:goal-pause
+                #:goal-resume
+                #:goal-status
+                #:plan-mode
+                #:todos)
   (:export
    #:present-block-label
    #:present-block
@@ -591,5 +599,58 @@
    #:toggle-all-chat-message-expanded
    #:toggle-chat-fold-item
    #:toggle-chat-group
-   #:toggle-chat-message)
+   #:toggle-chat-message
+   #:chat-goal-action
+   #:chat-goal-context
+   #:chat-goal-edit
+   #:chat-goal-execute
+   #:chat-goal-first-line
+   #:chat-goal-report
+   #:chat-goal-set-plan
+   #:chat-goal-show
+   #:chat-goal-show-todos
+   #:chat-goal-status
+   #:chat-goal-toggle-plan
+   #:+chat-icon-box+
+   #:+chat-icon-line+
+   #:+chat-think-icon+
+   #:+chat-whale-curves+
+   #:+chat-whale-points+
+   #:chat-draw-category-icon
+   #:chat-draw-icon-object
+   #:chat-draw-sparkle
+   #:chat-draw-think-icon
+   #:chat-draw-whale-frame
+   #:chat-draw-whale-icon
+   #:chat-icon-baseline-drop
+   #:chat-icon-glyph-text-style
+   #:chat-icon-line-thickness
+   #:chat-whale-points
+   #:%page-context-session
+   #:buffer-ai-text
+   #:buffer-object-bearing-p
+   #:current-page-context
+   #:current-page-label
+   #:current-page-persona
+   #:editor-page-buffer
+   #:editor-page-description
+   #:editor-page-document
+   #:editor-page-session
+   #:editor-page-session-by-designator
+   #:editor-session-description
+   #:frame-page-sessions
+   #:chat-composer-input-hidden-p
+   #:chat-layout
+   #:chat-layout-input-focusable-p
+   #:chat-layout-intent
+   #:chat-layout-show-chat
+   #:chat-layout-show-editor
+   #:chat-layout-to-chat
+   #:chat-layout-to-editor
+   #:chat-layout-to-transcript
+   #:chat-layout-toggle-chat
+   #:chat-layout-toggle-editor
+   #:chat-layout-transition
+   #:chat-layout-turn-end
+   #:chat-pane-live-p)
 )

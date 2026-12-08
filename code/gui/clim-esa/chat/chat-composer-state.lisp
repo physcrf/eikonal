@@ -16,7 +16,7 @@
 (declaim (ftype (function (t) t) eikonal.editor.chat:chat-input-focus)
          (ftype (function (t) t) eikonal.editor.chat:chat-input-start-typing)
          (ftype (function (t) t) eikonal.editor.chat:chat-transcript-buffer-focus)
-         (ftype (function (t t) t) chat-layout-intent))
+         (ftype (function (t t) t) eikonal.editor.chat:chat-layout-intent))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 收起 / 展开
@@ -99,7 +99,7 @@
               (when (and shown
                          (eq (focus-target-kind (focus-target frame)) :input))
                 (with-noted-errors ()
-                  (chat-layout-intent frame :to-transcript)))))))))
+                  (eikonal.editor.chat:chat-layout-intent frame :to-transcript)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 点卡片：动作按钮 / 展开输入框
@@ -133,9 +133,9 @@ HANDLE-EVENT 能接到整条任务条上的点击；展开之后点卡片留白�
          (action (chat-composer-action-at pane x y)))
     (when (typep frame 'eikonal)
       (case action
-        (:pause (chat-goal-action frame :pause))
-        (:resume (chat-goal-action frame :resume))
-        (:edit (chat-goal-edit frame))
-        (:clear (chat-goal-action frame :clear))
-        (t (chat-layout-intent frame :type))))
+        (:pause (eikonal.editor.chat:chat-goal-action frame :pause))
+        (:resume (eikonal.editor.chat:chat-goal-action frame :resume))
+        (:edit (eikonal.editor.chat:chat-goal-edit frame))
+        (:clear (eikonal.editor.chat:chat-goal-action frame :clear))
+        (t (eikonal.editor.chat:chat-layout-intent frame :type))))
     nil))

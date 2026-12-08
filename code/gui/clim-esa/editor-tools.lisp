@@ -229,7 +229,7 @@ lie entirely in character items on one line: the object items are never rewritte
 or deleted, and their identity survives.  The command wrapper's undo group records
 every primitive edit.
 "
-  (if (buffer-object-bearing-p buffer)
+  (if (eikonal.editor.chat:buffer-object-bearing-p buffer)
       (or (%replace-text-in-object-buffer buffer old new)
           (error "对象缓冲区里 OLD 不在同一行的纯字符段内；EDITOR_WRITE 不改对象本身。"))
       (let* ((text (base:buffer-text buffer))

@@ -148,11 +148,11 @@
          (caret (and state (with-noted-errors () (base:view-state-caret state))))
          (selection (and state (with-noted-errors () (base:view-state-selection state))))
          (mark (and state (with-noted-errors () (base:view-state-mark state))))
-         (description (and frame (with-noted-errors () (editor-page-description frame)))))
+         (description (and frame (with-noted-errors () (eikonal.editor.chat:editor-page-description frame)))))
     (list :schema-version +platform-schema-version+
           :buffer (cond
-                    ((and frame (editor-page-buffer frame))
-                     (with-noted-errors () (eikonal.esclados.utils:name (editor-page-buffer frame))))
+                    ((and frame (eikonal.editor.chat:editor-page-buffer frame))
+                     (with-noted-errors () (eikonal.esclados.utils:name (eikonal.editor.chat:editor-page-buffer frame))))
                     (session (platform-page-name session))
                     (t nil))
           :page description

@@ -48,7 +48,7 @@
   ;; 当前编辑页缓冲区即使还没进 buffer-order 也要出现：启动时的 *scratch* 就是
   ;; 这样（gui.lisp 造了它，show-buffer 之前 order 还是空）。不补这一条，
   ;; editor-buffers 返回 NIL，聊天 surface 会误报“没有编辑器桥”。
-  (let* ((current (handler-case (editor-page-buffer frame) (error () nil)))
+  (let* ((current (handler-case (%chat-call "EDITOR-PAGE-BUFFER" frame) (error () nil)))
          (order (frame-buffer-order frame))
          (order (if (and current (not (member current order :test #'eq)))
                     (cons current order)
@@ -72,7 +72,7 @@ pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
           :format (with-noted-errors () (base:buffer-file-format buffer))
           :revision (with-noted-errors ()
                       (doc:document-revision buffer))
-          :current (eq buffer (editor-page-buffer frame)))))
+          :current (eq buffer (%chat-call "EDITOR-PAGE-BUFFER" frame)))))
 
 (defun editor-buffer-by-designator (designator frame)
   "The open buffer named DESIGNATOR (name first, then file path), or NIL."
@@ -107,10 +107,10 @@ Both keep buffer/frame state on FRAME's thread.
                                  (editor-buffer-description buffer frame))
                                (remove (frame-chat-input-buffer frame)
                                        (eikonal.esclados.frame:buffers frame)))
-                       (loop for session in (frame-page-sessions frame)
+                       (loop for session in (%chat-call "FRAME-PAGE-SESSIONS" frame)
                              for document = (base:session-document session)
                              unless (typep document 'base:buffer)
-                               collect (editor-session-description session))))))
+                               collect (%chat-call "EDITOR-SESSION-DESCRIPTION" session))))))
    :read-buffer (lambda (designator)
                   (eikonal.editor.platform:editor-call-on-frame
                    frame
@@ -119,15 +119,15 @@ Both keep buffer/frame state on FRAME's thread.
                        (cond
                          (buffer
                           (append (editor-buffer-description buffer frame)
-                                  (list :text (buffer-ai-text buffer))))
+                                  (list :text (%chat-call "BUFFER-AI-TEXT" buffer))))
                          (t
                           ;; tree 页面：按路径/当前页找 session，序列化它的正文。
-                          (let ((session (editor-page-session-by-designator
+                          (let ((session (%chat-call "EDITOR-PAGE-SESSION-BY-DESIGNATOR"
                                           designator frame)))
                             (when (and session
                                        (not (eq :buffer
                                                 (base:session-backend session))))
-                              (append (editor-session-description session)
+                              (append (%chat-call "EDITOR-SESSION-DESCRIPTION" session)
                                       (list :text
                                             (or (with-noted-errors ()
                                                   (base:session-serialize session))
@@ -136,16 +136,16 @@ Both keep buffer/frame state on FRAME's thread.
                      (eikonal.editor.platform:editor-call-on-frame
                       frame
                       (lambda ()
-                        (let ((buffer (editor-page-buffer frame)))
+                        (let ((buffer (%chat-call "EDITOR-PAGE-BUFFER" frame)))
                           (when buffer
                             (append (editor-buffer-description buffer frame)
-                                    (list :text (buffer-ai-text buffer))))))))
+                                    (list :text (%chat-call "BUFFER-AI-TEXT" buffer))))))))
    ;; tree 页面不是缓冲区：EDITOR-BUFFERS 只能列缓冲区，模型另从这一格看到
    ;; 「当前编辑页」是谁（见 HARNESS-SURFACE 的提示词与 CHAT-PAGE）。
    :current-page (lambda ()
                    (eikonal.editor.platform:editor-call-on-frame
                     frame
-                    (lambda () (editor-page-description frame))))
+                    (lambda () (%chat-call "EDITOR-PAGE-DESCRIPTION" frame))))
    :edit (lambda (designator revision ops)
            (eikonal.editor.platform:editor-edit-in-frame designator revision ops frame))
    :query (lambda (op args)

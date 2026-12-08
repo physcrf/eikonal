@@ -40,7 +40,7 @@
 
 (defun buffer-list-entries (frame)
   "清单条目：`(行文本 . 缓冲区)`；排除聊天输入框和清单自己。"
-  (let ((current (with-noted-errors () (editor-page-buffer frame))))
+  (let ((current (with-noted-errors () (eikonal.editor.chat:editor-page-buffer frame))))
     (loop for buffer in (eikonal.esclados.frame:buffers frame)
           for name = (with-noted-errors () (eikonal.esclados.utils:name buffer))
           for path = (with-noted-errors () (buffer-filepath buffer))
@@ -100,7 +100,7 @@
   (let* ((frame eikonal.clim:*application-frame*)
          ;; 用主 surface 的页面，不用 CURRENT-BUFFER：后者跟焦点走，临时窗口刚开时
          ;; 焦点/动态实例未必已经落到清单上。
-         (list-buffer (or (editor-page-buffer frame) (current-buffer)))
+         (list-buffer (or (eikonal.editor.chat:editor-page-buffer frame) (current-buffer)))
          (target (and list-buffer (buffer-list-entry-at-point list-buffer))))
     (cond
       ((null target)
@@ -115,7 +115,7 @@
                           :command-table buffer-list-table)
     ()
   "g：按当前 frame 重画清单。"
-  (let ((buffer (or (editor-page-buffer eikonal.clim:*application-frame*)
+  (let ((buffer (or (eikonal.editor.chat:editor-page-buffer eikonal.clim:*application-frame*)
                     (current-buffer)))
         (frame eikonal.clim:*application-frame*))
     (when buffer
@@ -126,7 +126,7 @@
                           :command-table buffer-list-table)
     ()
   "q：关掉清单窗口并销毁这份缓冲区。"
-  (let ((buffer (or (editor-page-buffer eikonal.clim:*application-frame*)
+  (let ((buffer (or (eikonal.editor.chat:editor-page-buffer eikonal.clim:*application-frame*)
                     (current-buffer)))
         (frame eikonal.clim:*application-frame*))
     (when buffer

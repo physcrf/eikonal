@@ -32,7 +32,7 @@
 ;;;
 ;;; `C-x e` 是例外，且是**有意的**：它只改布局、不搬焦点（开着编辑器继续在聊天里打字）。
 ;;; `Esc`（输入框）才是「开编辑区、字交过去」。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;; 输入框/对话区的机械动作在别的文件里（CHAT-INPUT 在本文件之后加载）：先声明签名，
 ;; 免得编译期一堆 undefined function。

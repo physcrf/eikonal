@@ -312,8 +312,8 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
 (defmethod inline-object-metrics ((object eikonal.chat:chat-icon-object) stream)
   "图标在行内占一个 +CHAT-ICON-BOX+ 见方的盒子，坐在基线上。"
   (declare (ignore stream))
-  (values +chat-icon-box+ +chat-icon-box+ 0))
+  (values eikonal.editor.chat:+chat-icon-box+ eikonal.editor.chat:+chat-icon-box+ 0))
 
 (defmethod draw-inline-object ((object eikonal.chat:chat-icon-object) stream x y ascent)
   "在 (X, Y) 的基线上把图标画进 ASCENT 高的盒子里（淡色见 CHAT-DRAW-ICON-OBJECT）。"
-  (chat-draw-icon-object object stream x y ascent))
+  (eikonal.editor.chat:chat-draw-icon-object object stream x y ascent))

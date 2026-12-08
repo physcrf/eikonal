@@ -224,7 +224,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
       (with-noted-errors () (open-main-document-surface frame)))
     pane))
 
-(declaim (ftype (function (t &optional t) t) save-buffer-file))
+
 
 (defvar *confirm-kill-modified-buffer* t
   "关缓冲区/退 frame 前，modified 的缓冲区要不要先问一句。审计可绑 NIL 旁路。")
@@ -364,7 +364,7 @@ UNIQUE-BUFFER-NAME）。"
          (buffers (eikonal.esclados.frame:buffers frame))
          (current (or (with-noted-errors ()
                         (eikonal.esclados.frame:current-buffer))
-                      (editor-page-buffer frame)))
+                      (%chat-call "EDITOR-PAGE-BUFFER" frame)))
          (at (or (position current buffers) 0)))
     (when buffers
       (show-buffer (nth (mod (+ at count) (length buffers)) buffers)))))

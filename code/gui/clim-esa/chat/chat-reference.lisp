@@ -141,14 +141,14 @@ PAGE 是 EDITOR-PAGE-DESCRIPTION 的 plist（名字/路径/kind）。返回一�
 
 (defun chat-reference-string (frame)
   "FRAME 的编辑区当前光标（或选区）的引用文本；没有可引用的页面给 NIL。"
-  (let* ((session (editor-page-session frame))
+  (let* ((session (eikonal.editor.chat:editor-page-session frame))
          (document (and session (base:session-document session)))
          (state (and session (base:session-view-state session)))
          (caret (and state (base:view-state-caret state)))
          (selection (and state (base:view-state-selection state))))
     (when (and document caret)
       (chat-reference-text document caret
-                           :page (editor-page-description frame)
+                           :page (eikonal.editor.chat:editor-page-description frame)
                            :selection selection))))
 
 ;;; ---------------------------------------------------------------------------
