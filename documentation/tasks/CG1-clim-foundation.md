@@ -1308,6 +1308,12 @@ press/motion/release 到 `PANEL-SEPARATOR-PANE`，聊天列宽保持 392→392�
 没有触发 scheduled resize（或事件没到 separator 的 drag 状态）。分隔条的真实拖拽仍需
 用 SDL 级事件/活窗口验证，本轮不把它算作已验收。
 
+**结果（第十九片：分隔条拖拽验收，2026-12-09，完成）**：
+之前排队 press/motion/release 到 separator 没有触发 resize；改为在 frame 线程直接
+`HANDLE-EVENT` 调 press/motion，等 scheduled resize 跑完再 release：
+聊天列宽 **392 → 422**。`check-separator-drag`（3/0）。make test 383/0、
+make smoke 22/0、run-all 49/49。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

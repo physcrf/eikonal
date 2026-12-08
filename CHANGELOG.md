@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **分隔条拖拽验收（CG1.6 第十九片，2026-12-09）**：直接驱动 separator 的
+  press/motion/release，聊天列宽 392→422；`check-separator-drag` 3/0；
+  run-all 49/49。
+
 - **分隔条拖拽探针未通过（CG1.6，2026-12-09）**：合成 press/motion/release 后
   chat 列宽 392→392；scheduled resize 未触发。真实拖拽需 SDL 级事件验证。
 
