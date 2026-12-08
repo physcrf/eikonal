@@ -776,7 +776,11 @@ CLIM `PRESENTATION` 记录，截图仍与 scene AE=1516。`check-chat-transcript
 的 43 条记录现在也包含 presentation，供 translator 接管点击。另试在命令体内
 用 `WITH-INPUT-CONTEXT` + `FIND-INNERMOST-APPLICABLE-PRESENTATION` 直接查块，
 返回 NIL：命令执行时 context 已 unwound，presentation 查找必须发生在事件循环
-读手势的同一动态作用域里；translator 接线仍待后续片。
+读手势的同一动态作用域里。随后直接在 ESA `top-level` 的
+`process-gestures-or-command` 外包 `WITH-INPUT-CONTEXT ('T)`：`make test`/
+`make smoke`/CLIM 测试仍绿，但 **sweep 20 个探针失败**（M-x/迷你缓冲/dired/
+ask 等合成键盘探针都读不到命令），说明这个宏会改变 ESA 命令循环的读键路径，
+不是安全的接线点；已回退。translator 接线需要更低层的 input-wait-test 集成。
 
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
