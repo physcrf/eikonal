@@ -713,6 +713,12 @@ returned with TIMED-OUT true.
                                            (ask-async-state-mutex state)
                                            :timeout remaining))
         (cond ((not (ask-async-state-done state))
+               ;; The caller gave up: cancel the in-flight form on the frame
+               ;; thread instead of leaving it open.
+               (eikonal.clim:schedule-function-event
+                (eikonal.clim:frame-top-level-sheet frame)
+                #'eikonal.clim:cancel-accept-values
+                0)
                (values nil nil t))
               ((ask-async-state-error state)
                (error (ask-async-state-error state)))

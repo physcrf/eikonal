@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ASK-ASYNC 超时撤销表单（CG1.2，2026-12-09）**：调用方超时时向 frame 线程排
+  `CANCEL-ACCEPT-VALUES` 函数事件，撤销仍打开的表单（此前只是放弃等待）。
+  `check-ask-async` 4/0：超时返回 `(NIL NIL T)`，随后同一 frame 仍可再次询问并
+  得到 `("after" NIL NIL)`。`make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **后台 `ASK-ASYNC`（CG1.2 第十三片，2026-12-09）**：`ASK-ASYNC` 用
   `EXECUTE-FRAME-COMMAND` 把 `COM-ASK-ASYNC` 排到 frame 线程，命令在 frame 线程
   跑 `ASK` 并用 mutex/waitqueue 返回 `(value cancelled)`；调用方带 `:timeout`，

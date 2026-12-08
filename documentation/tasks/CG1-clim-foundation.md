@@ -479,9 +479,11 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 **结果（第十三片：`ASK-ASYNC`，2026-12-09，完成）**：`ASK-ASYNC` 供后台线程用：
 用 `EXECUTE-FRAME-COMMAND` 把 `COM-ASK-ASYNC` 排到 frame 线程（不新开 frame），
 命令在 frame 线程跑 `ASK`，通过 mutex/waitqueue 把 `(value cancelled)` 交回；
-调用方带 `:timeout` 等待，超时返回 `(values nil nil t)`。`check-ask-async`
-（2/0）从 worker 线程拿到 `("async" NIL NIL)`。表单仍是 inline/阻塞的，但调用
-线程不再阻塞 frame。任务书里的“后台线程 ask-async 可取消/超时”到此成立。
+调用方带 `:timeout` 等待，超时返回 `(values nil nil t)`。`ASK-ASYNC` 的调用方超时时会向 frame 线程
+排一个 `CANCEL-ACCEPT-VALUES` 函数事件，撤销还在打开的表单（不再只是放弃等待）。
+`check-ask-async`（4/0）从 worker 线程拿到 `("async" NIL NIL)`，超时返回
+`(NIL NIL T)`，随后同一 frame 仍可再次询问并得到 `("after" NIL NIL)`。任务书里的
+“后台线程 ask-async 可取消/超时”到此成立。
 
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
