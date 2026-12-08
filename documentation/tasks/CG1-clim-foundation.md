@@ -736,6 +736,12 @@ disabled child 不再被 compose/allocate。新增 `dev/probes/check-clipping-sl
 槽位显式设置。离屏截图布局与改前一致（1120×910，标题/聊天/底栏位置不变）。
 `make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
 
+**结果（第六片：分栏/编辑列/dired info 走 RESIZE-SHEET，2026-12-09，完成）**：
+`%PLACE-WINDOWS` 普通模式的分隔线、编辑列、dired info，以及 `SEED-SURFACES` 的
+surface 孩子改用 `RESIZE-SHEET`（变换仍显式按槽位设）。离屏截图与改前逐像素相同
+（`compare -metric AE` = 0）。`make test` 383/0、`make smoke` 22/0、
+`EIKONAL_CHAT=0` BUILD-OK。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

@@ -214,8 +214,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
                                          (eikonal.clim:sheet-children sheet)))
                            (if (typep child 'eikonal.editor.surface:document-surface-pane)
                                (progn
-                                 (setf (eikonal.clim:sheet-region child)
-                                       (eikonal.clim:make-rectangle* 0 0 width height))
+                                 (eikonal.clim:resize-sheet child width height)
                                  ;; region 变了不会清父级的空间要求缓存；不清的话 rack
                                  ;; 仍按旧的小宽度组合，显式宽度又被夹回去。
                                  (with-noted-errors ()
@@ -450,17 +449,14 @@ X 空出左边的聊天面板）。"
                    (list-height (max 0 (- scroll-height info-height))))
               (let ((separator (frame-panel-separator frame)))
                 (when separator
-                  (setf (eikonal.clim:sheet-region separator)
-                        (eikonal.clim:make-rectangle* 0 0 separator-width scroll-height)
-                        (eikonal.clim:sheet-transformation separator)
+                  (eikonal.clim:resize-sheet separator separator-width scroll-height)
+                  (setf (eikonal.clim:sheet-transformation separator)
                         (eikonal.clim:make-translation-transformation
                          chat-width 0))))
               (let ((column (frame-editor-column frame)))
                 (when column
-                  (setf (eikonal.clim:sheet-region column)
-                        (eikonal.clim:make-rectangle* 0 0 (max 0 editor-width)
-                                                      scroll-height)
-                        (eikonal.clim:sheet-transformation column)
+                  (eikonal.clim:resize-sheet column (max 0 editor-width) scroll-height)
+                  (setf (eikonal.clim:sheet-transformation column)
                         (eikonal.clim:make-translation-transformation
                          (+ chat-width separator-width) 0))))
               (setf (eikonal.clim:sheet-transformation rack)
@@ -468,10 +464,8 @@ X 空出左边的聊天面板）。"
               (place rack editor-width list-height)
               (let ((info (frame-dired-info-pane frame)))
                 (when info
-                  (setf (eikonal.clim:sheet-region info)
-                        (eikonal.clim:make-rectangle* 0 0 (max 0 editor-width)
-                                                      info-height)
-                        (eikonal.clim:sheet-transformation info)
+                  (eikonal.clim:resize-sheet info (max 0 editor-width) info-height)
+                  (setf (eikonal.clim:sheet-transformation info)
                         (eikonal.clim:make-translation-transformation
                          0 list-height)))))))))))
 
