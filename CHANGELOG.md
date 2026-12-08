@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1 状态校准（round 117，2026-12-09）**：project-test 83/0；CG1.6 状态表注明
+  progress-bar 已接入任务条、icon-button/thin-scroll-bar 类已加未接入；
+  run-all 37/37。
+
 - **status-line 探针纳入 sweep（2026-12-09）**：功能性检查 10/0，重画耗时只打印
   信息（旧 2ms 阈值环境相关）；`run-all.sh` 现 **37/37**。
 
