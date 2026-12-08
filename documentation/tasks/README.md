@@ -46,18 +46,17 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-08 更新）**：`tasks/` 现有二十三条——D（human-acceptance）、
-V（completed，V0–V5）、TM1（completed，界面设置协议）、DO1（completed，
-文档卡片/表格/代码框）、RH1（completed，RH1.0–RH1.4）、RH2（design，harness 的
-Lisp 原生加固，2026-12-07 登记）、CM1（completed，光标移动/删除语义收敛，
-2026-12-07，CM1.1–CM1.6 已落地）、KN1（completed，按键表收敛，2026-12-07 登记，
-K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）、GM1（design，
-阅读版式/选择框/界面细节，2026-12-07 登记）。本轮另登记六条：DP1（design，
-document 写路径：嵌套注解/跨块 fragment）、TX1（design，事务上下文与线程归属）、
-DT1（design，document 代数的 property tests）、ER2（design，模型层条件与 restart）、
-TR1（design，工作台端到端轨迹）、RF1（completed，2026-12-07 复核修复：回归/证据/元数据）。
-2026-12-08 另登记 IS1（design，image 自开发闭环：一个写入口/一个读入口/一个已验证代；
-GP1 完成后已可开窗）。
+**当前队列（2026-12-08 收口）**：队列里的任务已**全部 completed**，没有
+in-progress / human-acceptance 行。最后完成的是：
+
+- **D**（编辑器正确性债）：D1–D10 代码项 + 自动证据（test TEST-OK、smoke 22/0、
+  check-cursor-motion 23/0、typing 4.30–4.55 ms/stroke），窗口项由用户于 2026-12-08
+  接受关闭；
+- **GP1**（GUI 包切分）：platform / chat / surface 三包迁移完成，`in-package
+  eikonal.editor.base` 213→99，GP1.2/1.3 决定不做；
+- **IN1**（派生缓存与坐标）：IN1.0–1.2 + IN1.3 path 入口/边界，其余记为债务。
+
+下一项工作需先在本目录建任务文件、登记队列再开窗（规则见 §0）。
 A/K/L/N/O/Q/R/S/T/U 已全部归档
 （[batch3](../archive/2026-12-archive-batch3.tar.gz)）；B/C/E/F/G/H/I 在
 [batch2](../archive/2026-12-archive-batch2.tar.gz)。D 见
