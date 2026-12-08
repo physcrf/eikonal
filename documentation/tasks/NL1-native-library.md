@@ -415,6 +415,50 @@ NL1.5 与 NL1.7 的恢复/性能加固后补。
 
 ## 8. 结果
 
+### 2026-12-08 · NL1.1 模型 + codec + 原子保存（已落地）
+
+**改了哪些文件**（`eikonal.ebib/`）
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `native-packages.lisp`（新） | `EBIB.NATIVE` 包与导出（过渡期；NL1.6 再切到 `EBIB`） |
+| `sexp.lisp`（新） | 条件（format/validation/unknown-format/duplicate-id/key/read-only/external-modification）；`read-library-data`（UTF-8、`*read-eval* nil`、`*read-circle* nil`、单顶层 form、大小/深度/字符串上限、行列定位）；`validate-library-form`（键白名单、类型、集合树无环、条目 id/key 唯一、未知键进 `:extra`）；`write-library-data`（固定顺序 plist + PRIN1 pretty，稳定字节） |
+| `library.lisp`（新） | `library`/`collection`/`attachment`/`relation` 结构；plist↔对象；`load-library`/`create-library`/`save-library`/`reload-library`；`validate-library`；原子保存（同目录 `.tmp` → fsync → `~a.bak` → rename、revision +1、mtime/revision 外部修改检测、`:force`、只读/临时库 `:path` 另存）；读入诊断（未知类型/缺必填字段/附件缺失/关系目标缺失） |
+| `entry.lisp`（新） | `entry`/`field` 结构；`make-entry`、`entry-field`（沿 `:crossref` 继承，最多 4 层）、`entry-authors/author/year/title`、字段/标签/状态/评分/笔记/附件/关系的基本写入、`find-entry`（key + alias）、`add-entry`/`delete-entry` |
+| `tests/check-native.lisp`（新） | 44 项：normal/empty/unicode、读写往返、字节稳定、7 个 corrupt fixture 的条件、保存 revision/.bak/重读、外部修改与 force、只读 save-as、重复 key 保存校验 |
+| `eikonal.ebib.asd`、`tests/check-ebib.lisp` | 接入新文件与 native 测试套件（v1 套件仍跑） |
+
+**跑过的命令与数字**
+
+- `sbcl --non-interactive --load tests/run-tests.lisp`：native **44 / 0**；v1 套件
+  **65 / 0**（合计 0 失败）。
+- `make test`（ASDF test-op）：**PASS**，`make test: 全部通过`。
+- 覆盖到的具体行为：`normal.ebib` 的 2 条 entry、别名解析（`knuth84` →
+  `knuth1984`）、条目/库两层 `:extra` 往返、集合树、saved-search、附件路径；
+  两次写同一模型字节一致；截断/两个顶层 form/坏头/`:format 99`/`#.`/重复
+  id/重复 key 各自命中对应条件。
+
+**语义与取舍**
+
+- **过渡包**：原生 API 先放 `EBIB.NATIVE`，v1 `EBIB`/`.bib` 套件保持绿；NL1.6
+  再把 `EBIB` 的公开符号/兼容别名切过来（签名不变）。
+- **reader** 只把 CL reader 当 tokenizer（`*read-eval* nil`、`*read-circle* nil`、
+  CL-USER），随后全量白名单校验；`#.` 在读取阶段就被拒。
+- **writer** 暂时用固定顺序 plist + `PRIN1` pretty（两次写字节一致已验证）；
+  手写 writer 留到布局需要更严时替换 `write-library-data`，调用方不变。
+- **保存**：revision 先 +1 再写一次；覆盖前留 `<file>.bak`；外部 revision 变化
+  默认拒绝，`:force t` 覆盖；只读/临时库不给 `:path` 报 `native-read-only-error`，
+  给 `:path` 可另存。
+- **诊断**：未知类型/缺必填字段/附件不存在/关系目标缺失是 warning，不阻止保存；
+  重复 id/key、坏集合父/引用、非法 key/rating 是保存前的 validation error。
+
+**剩余**
+
+- **NL1.2**：`database`/多库、索引（id/key/type/year/tag/collection/status/
+  text-cache）、查询 AST + 排序、`library-store` 协议、1 万条性能预算、
+  `tests/check-query.lisp`。
+- NL1.3–NL1.7 按任务顺序；UI（NL1.4/1.5）仍跑在 v1 模型上，NL1.6 统一切换。
+
 ### 2026-12-08 · NL1.0 设计冻结、格式规范、fixtures（已落地）
 
 **改了哪些文件**（都在 `eikonal.ebib/`，独立仓）
