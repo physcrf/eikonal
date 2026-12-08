@@ -470,6 +470,12 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 `check-ask` 扩到 **9/0**：`choose-one ("x" "y")` 默认 `"y"` 返回 `"y"`；
 `choose-many ("x" "y")` 默认 `("x")` 返回 `("x")`。仍是非阻塞宿主的后续片。
 
+**结果（第十二片：校验拦截/重开，2026-12-09，完成）**：`ASK-FIELDS` 增加
+`:enforce-validation` 与 `:max-attempts`（默认 3）。有失败字段时显示
+“校验失败：…”并把本次提交值写成下一次的 `:default`，重新打开 inline 表单；
+超过尝试次数才返回失败字段。`check-ask` 扩到 **11/0**：校验通过直接返回；
+强制校验 + `max-attempts 1` 时返回 `((:count . 7)) NIL (:count)`。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ASK-FIELDS 校验拦截/重开（CG1.2 第十二片，2026-12-09）**：新增
+  `:enforce-validation` 与 `:max-attempts`（默认 3）；失败时显示提示、把提交值
+  设为下一次 `:default` 并重开表单，超限才返回失败字段。`check-ask` 11/0；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **`CHOOSE-ONE` / `CHOOSE-MANY`（CG1.2 第十一片，2026-12-09）**：
   `CHOOSE-ONE` 用 MEMBER 字段返回 `(values item cancelled invalid)`；
   `CHOOSE-MANY` 每个 item 一个 boolean 字段，返回选中列表。`check-ask` 9/0

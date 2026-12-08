@@ -30,6 +30,8 @@
 (defvar *invalid-result* nil)
 (defvar *choose-one-result* nil)
 (defvar *choose-many-result* nil)
+(defvar *enforce-valid-result* nil)
+(defvar *enforce-invalid-result* nil)
 (defvar *error* nil)
 
 (cl:in-package #:eikonal.editor.base)
@@ -100,6 +102,32 @@
       (multiple-value-bind (selected cancelled)
           (choose-many '("x" "y") :default '("x") :auto-submit t)
         (setf cl-user::*choose-many-result* (list selected cancelled)))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
+(define-internal-command (com-probe-ask-enforce-valid :command-table global-table) ()
+  (setf cl-user::*enforce-valid-result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (multiple-value-bind (result cancelled invalid)
+          (ask-fields
+           (list (list :name :count :prompt "Even: " :type 'integer
+                       :default 8 :validate #'evenp))
+           :auto-submit t :enforce-validation t)
+        (setf cl-user::*enforce-valid-result* (list result cancelled invalid)))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
+(define-internal-command (com-probe-ask-enforce-invalid :command-table global-table) ()
+  (setf cl-user::*enforce-invalid-result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (multiple-value-bind (result cancelled invalid)
+          (ask-fields
+           (list (list :name :count :prompt "Even: " :type 'integer
+                       :default 7 :validate #'evenp))
+           :auto-submit t :enforce-validation t :max-attempts 1)
+        (setf cl-user::*enforce-invalid-result* (list result cancelled invalid)))
     (error (condition)
       (setf cl-user::*error* condition))))
 
@@ -176,7 +204,25 @@
        (if *error*
            (check "CHOOSE-MANY 没有报错" nil (princ-to-string *error*))
            (check "CHOOSE-MANY 返回默认选中项" (equal '(("x") nil) *choose-many-result*)
-                  (format nil "result=~s" *choose-many-result*))))
+                  (format nil "result=~s" *choose-many-result*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-ask-enforce-valid))
+       (wait-until (lambda () (or *enforce-valid-result* *error*)))
+       (if *error*
+           (check "校验通过的表单没有报错" nil (princ-to-string *error*))
+           (check "校验通过时直接返回"
+                  (equal '(((:count . 8)) nil nil) *enforce-valid-result*)
+                  (format nil "result=~s" *enforce-valid-result*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-ask-enforce-invalid))
+       (wait-until (lambda () (or *enforce-invalid-result* *error*)))
+       (if *error*
+           (check "强制校验（超限）没有报错" nil (princ-to-string *error*))
+           (check "强制校验超限后返回失败字段"
+                  (equal '(((:count . 7)) nil (:count)) *enforce-invalid-result*)
+                  (format nil "result=~s" *enforce-invalid-result*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

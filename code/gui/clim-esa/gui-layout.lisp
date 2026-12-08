@@ -513,15 +513,8 @@ ACCEPT with the field's presentation type and default.
                             :stream pane :prompt prompt
                             :default default :insert-default t)))))
 
-(defun ask-fields (fields &key auto-submit timeout)
-  "Read several fields in one inline ACCEPTING-VALUES form.
-
-FIELDS is a list of plists: (:name symbol :prompt string :type presentation-type
-:default value).  Each field is accepted in order during the form display, so
-the returned alist holds the current value of every field (the defaults until
-the user edits).  AUTO-SUBMIT is the offscreen-probe seam (queue a submit once
-the form has been displayed).
-"
+(defun %ask-fields-once (fields &key auto-submit timeout)
+  "Run one inline ACCEPTING-VALUES form for FIELDS; see ASK-FIELDS."
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (or (editor-window frame)
                    (eikonal.clim:frame-standard-input frame)))
@@ -555,6 +548,39 @@ the form has been displayed).
              (eikonal.clim:cancel-accept-values))
            timeout))))
     (values results cancelled invalid)))
+
+(defun ask-fields (fields &key auto-submit timeout enforce-validation (max-attempts 3))
+  "Read several fields in one inline ACCEPTING-VALUES form.
+
+FIELDS is a list of plists: (:name symbol :prompt string :type presentation-type
+:default value :validate predicate).  Each field is accepted in order during the
+form display, so the returned alist holds the current value of every field (the
+defaults until the user edits).  AUTO-SUBMIT is the offscreen-probe seam.
+
+With ENFORCE-VALIDATION, an invalid submission reopens the form with the
+submitted values as the new defaults (at most MAX-ATTEMPTS times, then returns
+the invalid fields).  Returns (values alist cancelled invalid-names).
+"
+  (loop with current-fields = fields
+        with attempt = 0
+        do (multiple-value-bind (results cancelled invalid)
+               (%ask-fields-once current-fields
+                                 :auto-submit auto-submit
+                                 :timeout timeout)
+             (if (and enforce-validation invalid (not cancelled)
+                      (< attempt max-attempts))
+                 (progn
+                   (incf attempt)
+                   (display-message "校验失败：~{~a~^, ~}；请修正。" invalid)
+                   (setf current-fields
+                         (loop for field in fields
+                               for pair = (assoc (getf field :name) results)
+                               collect (if pair
+                                           (let ((copy (copy-list field)))
+                                             (setf (getf copy :default) (cdr pair))
+                                             copy)
+                                           field))))
+                 (return (values results cancelled invalid))))))
 
 (defun choose-one (items &key (prompt "Choice: ") default auto-submit timeout)
   "Choose one of ITEMS in an inline form; returns (values item cancelled invalid).
