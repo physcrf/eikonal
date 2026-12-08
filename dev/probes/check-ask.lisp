@@ -34,6 +34,7 @@
 (defvar *enforce-invalid-result* nil)
 (defvar *theme-result* nil)
 (defvar *cancel-result* nil)
+(defvar *package-result* nil)
 (defvar *error* nil)
 
 (cl:in-package #:eikonal.editor.base)
@@ -155,6 +156,15 @@
     (error (condition)
       (setf cl-user::*error* condition))))
 
+(define-internal-command (com-probe-package-choice :command-table global-table) ()
+  (setf cl-user::*package-result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (setf cl-user::*package-result*
+            (read-package-name "Package: " '("pkg-a" "pkg-b") :auto-submit t))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
 (cl:in-package #:cl-user)
 
 (defun wait-until (predicate &key (seconds 10))
@@ -272,7 +282,16 @@
            (check "CANCEL-PREDICATE 没有报错" nil (princ-to-string *error*))
            (check "CANCEL-PREDICATE 取消表单"
                   (equal '(nil t nil) *cancel-result*)
-                  (format nil "result=~s" *cancel-result*))))
+                  (format nil "result=~s" *cancel-result*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-package-choice))
+       (wait-until (lambda () (or *package-result* *error*)))
+       (if *error*
+           (check "包名选择没有报错" nil (princ-to-string *error*))
+           (check "read-package-name 返回默认包"
+                  (equal "pkg-a" *package-result*)
+                  (format nil "result=~s" *package-result*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

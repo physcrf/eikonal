@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **packages 名称提示迁移（CG1.2，2026-12-09）**：install/load/unload/delete/
+  upgrade/describe 六个命令改用 `READ-PACKAGE-NAME`（CLIM `CHOOSE-ONE`），不再
+  走迷你缓冲 completion；`check-ask` 16/0。`make test` 383/0、`make smoke` 22/0。
+
 - **questions 选择题改 CLIM chooser（CG1.2，2026-12-09）**：
   `READ-QUESTION-CHOICE` 单选改 `CHOOSE-ONE`（含“Write my own…”），多选改
   `CHOOSE-MANY`（推荐预选），abort/timeout 走 `:CANCEL-PREDICATE`；

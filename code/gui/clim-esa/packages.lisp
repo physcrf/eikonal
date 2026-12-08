@@ -46,14 +46,20 @@
     (error (condition)
       (display-message "刷新归档失败：~a" condition))))
 
+(defun read-package-name (prompt names &key auto-submit)
+  "Pick one package from NAMES with CLIM CHOOSE-ONE; NIL when empty/cancelled."
+  (when names
+    (multiple-value-bind (name cancelled)
+        (choose-one names :prompt prompt :default (first names)
+                          :auto-submit auto-submit)
+      (unless cancelled name))))
+
 (define-internal-command (com-install-package :name "Install package" :command-table global-table) ()
   "按名字安装包；依赖会先装，用户请求的包进入 selected。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Install package: "
-                                         :completions (package-names-for-completion))))
-        (when (and name (plusp (length name)))
+      (let ((name (read-package-name "Install package: "
+                                     (package-names-for-completion))))
+        (when name
           (let ((descriptor (package-manager-call "PACKAGE-INSTALL" name)))
             (display-message "已安装 ~a ~a"
                                   (funcall (find-symbol "PACKAGE-DESC-NAME"
@@ -68,11 +74,9 @@
 (define-internal-command (com-load-package :name "Load package" :command-table global-table) ()
   "按名字加载一个包（运行它的初始化；安装与加载是两步）。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Load package: "
-                                         :completions (package-names-for-completion))))
-        (when (and name (plusp (length name)))
+      (let ((name (read-package-name "Load package: "
+                                     (package-names-for-completion))))
+        (when name
           (package-manager-call "PACKAGE-LOAD" name)
           (display-message "已加载包 ~a" name)))
     (error (condition)
@@ -81,11 +85,9 @@
 (define-internal-command (com-unload-package :name "Unload package" :command-table global-table) ()
   "卸载一个包的运行时注册；ASDF 代码仍在镜像里。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Unload package: "
-                                         :completions (package-names-for-completion))))
-        (when (and name (plusp (length name)))
+      (let ((name (read-package-name "Unload package: "
+                                     (package-names-for-completion))))
+        (when name
           (package-manager-call "PACKAGE-UNLOAD" name)
           (display-message "已卸载包 ~a" name)))
     (error (condition)
@@ -94,12 +96,9 @@
 (define-internal-command (com-delete-package :name "Delete package" :command-table global-table) ()
   "删除一个已安装包；有其它包依赖它时拒绝。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Delete package: "
-                                         :completions
-                                         (installed-package-names-for-completion))))
-        (when (and name (plusp (length name)))
+      (let ((name (read-package-name "Delete package: "
+                                     (installed-package-names-for-completion))))
+        (when name
           (package-manager-call "PACKAGE-DELETE" name)
           (display-message "已删除包 ~a" name)))
     (error (condition)
@@ -108,12 +107,9 @@
 (define-internal-command (com-upgrade-package :name "Upgrade package" :command-table global-table) ()
   "把已安装包升级到归档里的最高版本。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Upgrade package: "
-                                         :completions
-                                         (installed-package-names-for-completion))))
-        (when (and name (plusp (length name)))
+      (let ((name (read-package-name "Upgrade package: "
+                                     (installed-package-names-for-completion))))
+        (when name
           (let ((descriptor (package-manager-call "PACKAGE-UPGRADE" name)))
             (if descriptor
                 (display-message "已升级包 ~a" name)
@@ -152,11 +148,9 @@
 (define-internal-command (com-describe-package :name "Describe package" :command-table global-table) ()
   "显示一个包的版本、状态、依赖、系统与目录。"
   (handler-case
-      (let* ((frame eikonal.clim:*application-frame*)
-             (name (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame)
-                                         "Describe package: "
-                                         :completions (package-names-for-completion))))
-        (when (and name (plusp (length name)))
+      (let ((name (read-package-name "Describe package: "
+                                     (package-names-for-completion))))
+        (when name
           (describe-package-window name)))
     (error (condition)
       (display-message "描述包失败：~a" condition))))

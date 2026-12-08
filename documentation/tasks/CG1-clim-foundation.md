@@ -557,6 +557,12 @@ completion：新增 `READ-THEME-NAME` 用 CLIM `CHOOSE-ONE` 选主题（可传 `
 `(selected custom cancelled)`。`check-question-choice`（3/0）覆盖单选默认、多选
 推荐预选。自绘 `question-choice` 状态代码暂留（未删）。
 
+**结果（packages 名称提示迁移，2026-12-09，完成）**：包管理的
+install/load/unload/delete/upgrade/describe 六个名称提示不再走迷你缓冲
+completion，新增 `READ-PACKAGE-NAME` 用 CLIM `CHOOSE-ONE`（空列表/取消返回
+NIL）；`check-ask` 扩到 16/0（假包名默认项）。CG1.2 的 dired/packages 迁移项
+完成；包操作仍保持“先选名再执行”的语义。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。
