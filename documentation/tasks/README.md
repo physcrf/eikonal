@@ -1,6 +1,6 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-12-07。当前验证方式、工具数与启动时长以
+> 状态：current；最后核对：2026-12-08。当前验证方式、工具数与启动时长以
 > [../status.md](../status.md) §1 与 `make test` 的输出为准；本文件只维护窗口与规则，
 > 不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
@@ -46,7 +46,7 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-07 更新）**：`tasks/` 现有二十一条——D（human-acceptance）、
+**当前队列（2026-12-08 更新）**：`tasks/` 现有二十三条——D（human-acceptance）、
 V（completed，V0–V5）、TM1（completed，界面设置协议）、DO1（completed，
 文档卡片/表格/代码框）、RH1（completed，RH1.0–RH1.4）、RH2（design，harness 的
 Lisp 原生加固，2026-12-07 登记）、CM1（completed，光标移动/删除语义收敛，
@@ -56,6 +56,8 @@ K0/K1 已落地）、PF1（completed，`.eikon` 页格式重写，2026-12-07）�
 document 写路径：嵌套注解/跨块 fragment）、TX1（design，事务上下文与线程归属）、
 DT1（design，document 代数的 property tests）、ER2（design，模型层条件与 restart）、
 TR1（design，工作台端到端轨迹）、RF1（completed，2026-12-07 复核修复：回归/证据/元数据）。
+2026-12-08 另登记 IS1（design，image 自开发闭环：一个写入口/一个读入口/一个已验证代；
+GP1 完成后已可开窗）。
 A/K/L/N/O/Q/R/S/T/U 已全部归档
 （[batch3](../archive/2026-12-archive-batch3.tar.gz)）；B/C/E/F/G/H/I 在
 [batch2](../archive/2026-12-archive-batch2.tar.gz)。D 见
@@ -88,7 +90,16 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 | PS1 持久化与冒烟探针：chat store / autosave / smoke | [PS1-persistence-smoke.md](PS1-persistence-smoke.md) | completed（PS1.0 24/24、PS1.1 9/0、PS1.2 smoke 22/22，2026-12-08） | P1 |
 | IN1 派生缓存与坐标收敛 | [IN1-derived-caches.md](IN1-derived-caches.md) | completed（IN1.0/1.1/1.2 + IN1.3 path 入口/边界；块内编辑按 DP1.3 不做、调用点作债务，2026-12-08） | P1 |
 | GP1 GUI 包切分：surface / chat / platform 三个包 | [GP1-gui-packages.md](GP1-gui-packages.md) | completed（GP1.0 + GP1.1：213→99，三模块全部移出 base；GP1.2/1.3 决定不做，2026-12-08） | P2 |
+| IS1 image 自开发闭环：一个写入口、一个读入口、一个已验证代 | [IS1-image-selfdev-loop.md](IS1-image-selfdev-loop.md) | design（2026-12-08 登记；GP1 已完成，可开窗） | P1 |
 | PF2 `.eikon` 页面：run 级样式与注解的序列化 | [PF2-page-run-styles.md](PF2-page-run-styles.md) | completed（G1/G2/G3，2026-12-08；注解段 6/0 + eikon 端到端 4/0） | P1 |
+
+IS1 是 2026-12-08 从 12-07 真实自开发会话复盘转出的 image 闭环：真实会话里
+`lisp-load` 在带 `doc:` 局部昵称的文件上两次失败（`Package DOC does not exist`），
+agent 退回 `lisp-eval (load ...)`，18 次 load 后 generation 仍是 0；
+`run-test {mode:"image"}` 的 generation 1 来自它自己 load `eikonal.test`。
+目标是换成一个写入口、一个读入口、一个已验证代，让
+`replace-form load:true → run-test → image-status(verified) → revert` 成为一条真实
+回合；GP1 已完成，可开窗。详见 [IS1](IS1-image-selfdev-loop.md)。
 
 2026-12-07 检查器清理（CK1）后，旧任务文件里出现的 `make docs` / `make style`
 / `make error-policy` / `make manifest-check` / `make release-check` 都是**当时的

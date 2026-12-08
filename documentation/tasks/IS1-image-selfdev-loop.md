@@ -1,0 +1,283 @@
+# IS1 · image 自开发闭环：一个写入口、一个读入口、一个已验证代（design）
+
+> 状态：**design**（2026-12-08 登记；GP1 已于 2026-12-08 完成，可开窗）。来源：2026-12-08 对
+> 2026-12-07 真实自开发会话（`~/.eikonal.d/chats/sf-89f03e2f/4005505034-…lisp`）
+> 的复盘：live image 被 471 次 `lisp-eval` 使用，但 `lisp-load` 在带 `doc:` 局部
+> 昵称的文件上两次报 `Package DOC does not exist`；agent 退回
+> `lisp-eval (load ...)`，18 次 load 后 `:GENERATION` 仍是 0；
+> `run-test {mode:"image"}` 的 generation 1 来自它自己
+> `load-system "eikonal.test"`。U 线 U0–U8 已归档
+> （[batch3](../archive/2026-12-archive-batch3.tar.gz)），本任务补的是**真实自开发
+> 回合里的闭环**，不是再加一组 read 工具。
+> 相关：[../status.md](../status.md) §1、[../no-gates.md](../no-gates.md)、
+> [../../code/gui/clim-esa/platform-self.lisp](../../code/gui/clim-esa/platform-self.lisp)、
+> [../../code/gui/clim-esa/platform-write.lisp](../../code/gui/clim-esa/platform-write.lisp)。
+
+**一句话**：把自开发从 `edit + lisp-eval (load ...) + run-test` 的旁路，收成
+`lisp-source replace-form load:true → run-test {mode:"image"} →
+image-status(verified) → revert-last-turn :reload t` 的一条可证伪回合。
+
+## 0. 现状证据（2026-12-07 真实会话）
+
+| # | 现象 | 位置 / 证据 |
+| :--- | :--- | :--- |
+| 1 | `lisp-load {op:"load-file"}` 在 `document-surface-motion-core.lisp` 上两次失败：`Package DOC does not exist`。预检把 `*package*` 绑在 `CL-USER` 先读整文件，`(cl:in-package #:eikonal.editor.surface)` 只被读、没被求值，后面的 `doc:` 在 CL-USER 里读就炸。 | `%load-file-check-source`（[`platform-write.lisp`](../../code/gui/clim-esa/platform-write.lisp)）；文件自己的注释还写着“不能先整份读完再判” |
+| 2 | agent 退回 `lisp-eval` 的裸 `(load ...)`；18 处这样的 load 后结果仍是 `:GENERATION 0`。`+eval-mutation-operators+` 只认 `DEFUN`/`DEFMACRO`/`DEFCLASS` 等，不认 `LOAD`；`image-status` 只剩 `:drift :evals`。 | [`eval.lisp`](../../code/gui/clim-esa/eval.lisp) 的 `%eval-mutation-name` / `%eval-note-image-mutation` |
+| 3 | `run-test {mode:"image"}` 返回 `:GENERATION 1`，但那是它自己 `load-system "eikonal.test"` 的代，不是前面代码装载的代。 | `platform-run-test-image`（[`platform-write.lisp`](../../code/gui/clim-esa/platform-write.lisp)） |
+| 4 | `revert-last-turn :reload t` 复用同一个 `%load-file-check-source` 预检，所以回滚同样会在包局部昵称文件上失败。 | `%revert-last-turn`（[`eval-agent.lisp`](../../code/gui/clim-esa/eval-agent.lisp)） |
+| 5 | `image-identity` 没有 `verified-generation`；“装了但没测”不是可观察状态，`drift` 只知道“有 eval”。 | `image-identity` / `platform-image-state`（[`platform-self.lisp`](../../code/gui/clim-esa/platform-self.lisp)） |
+| 6 | 跨仓 scope 由每个工具各写一套：`eikonal.math` 的 `compile-load` 被 `RUNTIME_COMPILE_REFUSED` 拒绝（会话 workspace 是 notes 目录，不是 `local-projects`），agent 又退回 eval+load。 | `platform-write.lisp` / `eval-agent.lisp` 各自的 root 检查 |
+| 7 | 真实会话使用量：471 次 `lisp-eval`；两份 eval transcript 146/151 条全 `:OK`；`lisp-source {op:"replace-form", load:true}` 一次没用；`revert-last-turn` 一次没用。U 文档自己写着“真窗口人工试用未跑”。 | `~/.eikonal.d/agent-eval-sessions/{238B6438-…,default}.sexp`；U [batch3](../archive/2026-12-archive-batch3.tar.gz) §8 |
+
+**结论**：执行层（live eval + 简单 load + run-test）是通的；自证层（专用
+load/source → generation/stale → revert）没有在真实回合里闭环。真实自开发退化成
+`edit + lisp-eval (load ...) + run-test`。
+
+## 1. 目标与非目标
+
+### 目标
+
+1. **一个写入口**：所有 live image 写（eval/eval-batch/load-file/load-system/
+   compile/compile-load/replace-form/write-file/run-test/revert/socket/package）
+   都走同一个事务入口；`platform-note-image-*` 收成内部函数。
+2. **一个读入口**：文件/form 只读一次，按 `in-package` 逐 form 记录 package；
+   全检后按各自的 package 求值；`load-file`、`replace-form`、`compile-load`、
+   `revert` 共用。
+3. **一个已验证代**：`generation` 是“任何可能改变行为的 change”，不再把 load 代和
+   mutation 代混着给 agent 看；`verified-generation` 记录最近一次成功测试。
+4. **eval 也入账**：`lisp-eval` 里的字面 `(load ...)` / `(compile-file ...)` /
+   `(asdf:load-system ...)` 记成 load；非字面 target 置 suspect。
+5. **可逆事务**：source change 记录 inverse；`revert-last-turn :reload t` 用同一个
+   reader 恢复并重放旧 form；结构改动整体 `:restart-required`。
+6. **一个根谓词**：`image-source-root-p` = eikonal root ∪ workspace ∪
+   `EIKONAL_DEV_ROOTS`；跨仓 self-dev 不再各写一套检查。
+
+### 非目标
+
+- **不做 in-image 回滚任意 eval**：没有源的定义只能 `:restart-required`；重启仍是
+  唯一的世界回滚。不引入快照。
+- 不新增门禁；验收仍是按需探针 + 一次真实窗口回合。
+- 不改 document/typesetting 语义；不改 `.eikon` / `.md` 格式。
+- 不改 `eikonal.harness` 核心；只改 eikonal 侧 `code/chat/harness` 的工具描述、
+  返回形状与 persona。
+- 不做流式、不新增工具面（只收口现有 `lisp-load` / `lisp-source` / `lisp-inspect`）。
+
+## 2. 目标结构
+
+### 2.1 一个写入口：`call-with-image-change`
+
+```lisp
+(call-with-image-change (lambda () ...)
+  :kind :load-file
+  :source path
+  :target form-name)
+```
+
+职责：
+- 拿 image 世界写锁（现有 `with-image-write`）；
+- 绑定事务上下文；
+- 成功/失败都写一条 change：`kind`、`source`、`target`、`generation`、`status`、
+  `condition`、`file-hash`；
+- 返回 `:change` + `:image`。
+
+`platform-note-image-load` / `-mutation` / `-drift` / `-suspect` 只允许出现在
+事务层文件里；加静态探针 grep 全仓，防止下一个工具绕过。
+
+### 2.2 一个读入口：`read-source-unit`
+
+```lisp
+(defun read-source-unit (source &key (package :cl-user))
+  ;; 只读一次，按 in-package 逐 form 记录 (form . package)
+  ...)
+```
+
+```lisp
+(read-source-unit path)        ; 读
+(validate-source-unit unit)    ; 全检顶层算子，不 eval
+(eval-source-unit unit)        ; 按每个 form 自己的 package 依次 eval
+```
+
+同时拿到：
+- 不半装：先全检，再 eval；
+- 包正确：`doc:` 这类局部昵称在 form 自己的 package 里读；
+- 一个实现：`load-file`、`replace-form`、`compile-load`、`revert` 全走它。
+
+文件里如果 `defpackage` 之后立刻 `in-package` 一个当前不存在的包，读不了后续
+form：这类直接 `:restart-required`，不要假装能装。
+
+### 2.3 一个 code generation
+
+- `code-generation`：任何可能改变行为的 change +1（load、定义、eval 里的 literal
+  load、revert）；
+- `load-count` / `mutation-count`：只做细分历史与 recipe；
+- `verified-generation`：最近一次 `run-test {mode:"image"}` 成功时的
+  code generation；
+- `image-status` 报 `:generation`、`:verified-generation`、`:unverified-p`、
+  `:drift`、`:suspect`。
+
+“装了但没测”成为可观察状态，不再用 `run-test` 自己 load `eikonal.test` 产生的 1
+冒充代码代。
+
+### 2.4 eval 也入账
+
+```lisp
+(scan-eval-effect form)
+;; => (:loads ("/path") :systems ("eikonal.test")
+;;     :definitions ("foo") :dynamic-load-p nil)
+```
+
+- 字面 `(load "x")`：记 load + 文件 hash；
+- 字面 `(compile-file "x")` / `(asdf:load-system :x)`：同样记；
+- 非字面 target：记 `:unknown` 并置 suspect；
+- 嵌套 `defun`/`defclass`：记 mutation。
+
+### 2.5 可逆事务
+
+source change 记录 `path`、`form-index`、`package`、`before`、`after`、
+`generation`、`undo-group`。`revert-last-turn :reload t`：
+- 用 `read-source-unit` 读恢复后的文件，不调预检；
+- 重放旧 form，或整文件 reload；
+- 结构改动整体 `:restart-required`，不半装；
+- 纯 eval 定义没有源：明确 `:restart-required`；
+- 成功后把 `verified-generation` 清成 NIL，要求重测。
+
+### 2.6 一个根谓词
+
+```lisp
+(image-source-root-p path)
+;; = eikonal root ∪ workspace ∪ EIKONAL_DEV_ROOTS
+```
+
+`EIKONAL_DEV_ROOTS` 默认加 `local-projects`（或 `run.sh --dev` 设）。
+load/compile/source/revert 都用它。
+
+## 3. 工作项
+
+### IS1.0 事务层与 generation 模型（1 窗）
+
+- 在 `platform-self.lisp` 或新 `image-transaction.lisp` 定义
+  `call-with-image-change`、change 记录、`code-generation`、`verified-generation`。
+- 把所有 `platform-note-image-*` 调用迁进事务层；`platform-note-image-*` 收成内部。
+- 让 eval/load/revert 的结果都带 `:change` + `:image`。
+- 加静态探针：`platform-note-image-` 只允许出现在事务层文件。
+
+**验收**：`lisp-load` / `lisp-eval` / `run-test` / `revert` 的返回都有 `:change`；
+grep 无遗漏；现有 image 探针全绿。
+
+### IS1.1 单 reader：`read-source-unit`（1 窗）
+
+- 新建 `read-source-unit` / `validate-source-unit` / `eval-source-unit`；
+  按 `in-package` 逐 form 记录 package。
+- `%load-file-into-image`、`%load-form-into-image`、`compile-load`、revert 改用它。
+- 删除 `%load-file-check-source`；不再有“预读一遍 + 流式读一遍”。
+- 用 `doc:` 局部昵称文件做回归。
+
+**验收**：带 `doc:` 的文件 `lisp-load {op:"load-file"}` 成功；结构改动整体拒绝；
+没有半装；`replace-form load:true` 同样成功。
+
+### IS1.2 eval 入账（0.5 窗）
+
+- `scan-eval-effect` 扫字面 load/compile-file/load-system 与嵌套定义。
+- 字面 load 记 `platform-note-image-load`（或事务层等价物）；非字面置 suspect。
+- `lisp-eval` / `eval-batch` / socket 的 eval 都走同一扫描。
+
+**验收**：`lisp-eval (load "...")` 后 `code-generation` +1，`image-status` 能看到
+文件；动态 target 置 suspect；`(quote (load ...))` 不误记。
+
+### IS1.3 已验证代（0.5 窗）
+
+- `run-test {mode:"image"}` 成功把 `verified-generation` 推到当前 generation；
+  失败置 suspect。
+- `image-status` / `image-identity` 暴露 `:verified-generation`、`:unverified-p`。
+- 每次 load/definition 后自然变成 unverified。
+
+**验收**：382/0 后 verified = generation；再 load 一个 form 后 unverified 为真；
+测试失败不冒充 verified。
+
+### IS1.4 revert inverse（1 窗）
+
+- source checkpoint 记录 `path/form-index/package/before/after/generation`。
+- `revert-last-turn :reload t` 用 `read-source-unit` 重放旧 form 或整文件。
+- 结构改动整体 `:restart-required`；纯 eval 定义 `:restart-required`。
+- 成功后清空 verified。
+
+**验收**：改一个 form → load:true → 行为新 → revert:reload t → 行为旧、
+`:reloaded`；结构改动不半装；带 `doc:` 的文件也能回滚。
+
+### IS1.5 scope + 工具/persona（0.5 窗）
+
+- `image-source-root-p` + `EIKONAL_DEV_ROOTS`；load/compile/source/revert 共用。
+- `lisp-load` 描述、`lisp-inspect {op:"image-status"}` 输出、persona 的
+  自开发配方同步；明确 `lisp-source replace-form load:true` 是默认路径。
+- 不先改 persona；等 1.0–1.4 落地后再改。
+
+**验收**：`EIKONAL_DEV_ROOTS=...` 下 `eikonal.math` 可 load；persona 不再鼓励
+裸 `(load ...)`；工具描述与实际 accounting 一致。
+
+### IS1.6 端到端探针与真实回合（1 窗）
+
+- `dev/probes/check-image-self-dev.lisp`：在临时源文件上跑
+  replace-form → load → eval → run-test → image-status → revert。
+- 真实窗口跑一次同一条回合，留 transcript 到 `dev/traces/` 或 CHANGELOG。
+- 探针不是门禁，按 [../no-gates.md](../no-gates.md)。
+
+**验收**：一条真实回合，不是探针拼图；上面 §4 的七条全过。
+
+## 4. 验收（一条真实回合）
+
+1. 在带 `doc:` 局部昵称的文件上 `lisp-source replace-form load:true` 成功；
+2. `lisp-eval` 看到新行为；
+3. `run-test {mode:"image"}` 382/0，`image-status` 的 `verified-generation` =
+   当前 generation；
+4. `revert-last-turn :reload t` 返回 `:reloaded`，行为回旧，`verified` 清空；
+5. `lisp-eval (load ...)` 让 generation +1 并记录文件；
+6. `defclass` / `defstruct` 改动返回 `:restart-required`，image 不动；
+7. `EIKONAL_DEV_ROOTS=...` 下 `eikonal.math` 可 load。
+
+## 5. 依赖与边界
+
+- **GP1 已完成（2026-12-08）**：GP1.1 已把 `platform-*` / `eval-*` 迁入
+  `eikonal.editor.platform` 并改完 `in-package`；开窗前确认最终包名/文件路径，
+  IS1 的拥有文件与它重叠。
+- U 线 U0–U8 已归档；先读 [batch3](../archive/2026-12-archive-batch3.tar.gz) §8 的
+  “未跑/遗留”，不要重复实现 image identity/write lock/stale/replay。
+- IN1.3（`EDITOR-EDIT` 接受 path）、DP1（source path 边界）、TX1（事务上下文）
+  与 `replace-form` 有交集；IS1 只加 image 事务，不改 document 事务语义。
+- 不改 `eikonal.harness` 核心；`code/chat/harness` 只改描述/返回/persona。
+
+## 6. 拥有文件
+
+| 文件 | 用途 |
+| :--- | :--- |
+| `code/gui/clim-esa/platform-self.lisp` 或新 `image-transaction.lisp` | 事务层、code generation、verified |
+| `code/gui/clim-esa/platform-write.lisp` 或新 `source-unit.lisp` | 单 reader、load/compile |
+| `code/gui/clim-esa/eval.lisp` | eval 入账、结果 `:change` |
+| `code/gui/clim-esa/eval-agent.lisp` | replace-form/write-file、revert inverse |
+| `code/gui/clim-esa/image.lisp` | `IMAGE-STATUS` 的 verified/unverified |
+| `code/gui/clim-esa/eval-socket.lisp` | socket eval/load 走事务 |
+| `code/gui/clim-esa/platform-packages.lisp` | package 写走事务 |
+| `code/gui/clim-esa/eikonal.editor.asd` | 新文件（若新建） |
+| `code/chat/harness/harness-tool-registration-platform.lisp` | 工具描述/返回形状 |
+| `code/chat/persona.lisp` | 自开发配方 |
+| `dev/probes/check-image-self-dev.lisp` | 端到端探针 |
+| `documentation/status.md`、`documentation/tasks/README.md` | 状态与队列 |
+
+## 7. 实施顺序与风险
+
+1. **IS1.0 + IS1.1 + IS1.2** 一个 change set：事务层、单 reader、eval 入账；
+   这一步就能让真实会话里的 `(load ...)` 不再绕过 generation。
+2. **IS1.3 + IS1.4**：verified 与 revert inverse。
+3. **IS1.5 + IS1.6**：scope、工具/persona、真实回合。
+4. 不要先改 persona；工具没修好之前，agent 会继续走旧路。
+
+风险：
+- `read-source-unit` 遇到“文件里先 `defpackage` 再 `in-package`”读不了后续 form：
+  明确 `:restart-required`，不要 eval `defpackage` 做半装。
+- eval 静态扫描会漏掉动态 `(funcall (intern "LOAD") ...)`：这类只能置 suspect；
+  边界写进 `permissions.md`，不假装是沙箱。
+- 收成单一 code generation 会动现有探针的 `:generation` 断言：同窗更新
+  `check-image-*`，不要保留两套语义。
+
+## 8. 结果
+
+（开窗后填写：改了哪些文件、跑过哪些命令、真实回合的 transcript、遗留。）
