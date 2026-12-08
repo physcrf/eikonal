@@ -99,7 +99,7 @@
 
 (defun snapshot (surface)
   (let ((segments (eikonal.editor.base::pane-presentation-segments surface)))
-    (list :pixels (eikonal.editor.base::%copy-frame-mirror *frame*)
+    (list :pixels (eikonal.editor.platform::%copy-frame-mirror *frame*)
           :segments (length segments)
           :shapes (mapcar (lambda (segment)
                             (list (first segment)

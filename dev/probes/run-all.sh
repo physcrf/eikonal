@@ -29,6 +29,7 @@ probes=(
   check-typeset-highlight-record
   check-block-record-pane
   check-block-record-display
+  check-rd1-scene
   check-updating-output
   check-esa-umbrella
   check-esa-deps

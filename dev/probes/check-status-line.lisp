@@ -83,7 +83,17 @@
 (defun surface () (eikonal.editor.api:frame-main-surface-pane *frame*))
 (defun info-pane () (eikonal.editor.base::frame-editor-info *frame*))
 (defun caret-line ()
-  (eikonal.editor.surface:document-surface-caret-line-number (surface)))
+  "光标所在逻辑行（1 起）：数 document 里光标 index 之前的 line-break 节点。"
+  (let* ((pane (surface))
+         (session (eikonal.editor.surface:document-surface-session pane))
+         (document (and session (eikonal.base:session-document session)))
+         (caret (eikonal.editor.surface:document-surface-caret pane)))
+    (when (and document caret)
+      (let* ((index (eikonal.document:document-position-index caret))
+             (nodes (eikonal.document:document-nodes document)))
+        (1+ (loop for i below (min index (length nodes))
+                  count (typep (elt nodes i)
+                               'eikonal.document:line-break)))))))
 
 ;; 「移动期间 info 窗格被重画了几次」——由 frame 线程上的 shim 写，探针线程读。
 (defvar *info-calls* 0)

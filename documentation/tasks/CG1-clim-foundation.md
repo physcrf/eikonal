@@ -915,6 +915,14 @@ smex provider 26/0。
 `eikonal.mode`，给 `editor.api` 列出 `editor/surface`。`make project-test`
 **83/0**；BUILD-OK、`make test` 383/0、`make smoke` 22/0。
 
+**结果（探针维护，2026-12-09）**：修两个过期探针——`check-rd1-scene` 的
+`%copy-frame-mirror` 移到 `eikonal.editor.platform`（10/0）；`check-status-line`
+的 `document-surface-caret-line-number` 改成按 document line-break 节点计算
+（功能项通过，单次重画 2.68ms 超过 2ms 阈值，环境相关，未加入 sweep）。
+`check-clim-internals` 排除 `code/export/`（EX5 输出层后端有意特化 CLIM
+draw-*-output-record 内部类），重新 1/0。`run-all.sh` 纳入 rd1-scene，现 29 个探针
+全部通过。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

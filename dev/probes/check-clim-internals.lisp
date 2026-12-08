@@ -22,12 +22,17 @@
   ok)
 
 (defun source-files (root)
-  (remove-if-not (lambda (path) (search "/code/" (namestring path)))
+  (remove-if-not (lambda (path)
+                   (let ((name (namestring path)))
+                     (and (search "/code/" name)
+                          ;; EX5：code/export/ 是输出层后端，SVG 发射器直接特化
+                          ;; CLIM 的 draw-*-output-record 内部类，属有意为之。
+                          (not (search "/code/export/" name)))))
                  (uiop:directory-files root "**/*.lisp")))
 
 (defun scan (root)
   (let ((hits '()))
-    (dolist (path (uiop:directory-files root "**/*.lisp"))
+    (dolist (path (source-files root))
       (let ((text (uiop:read-file-string path)))
         (with-input-from-string (in text)
           (loop for line = (read-line in nil)

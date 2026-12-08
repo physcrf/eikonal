@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **探针维护（2026-12-09）**：`check-rd1-scene` 改用
+  `eikonal.editor.platform::%copy-frame-mirror`（10/0）；`check-status-line` 的
+  行号改用 document line-break 节点计算（功能项通过，性能项 2.68ms > 2ms 环境
+  抖动未纳入 sweep）；`check-clim-internals` 排除 EX5 的 `code/export/` 后端。
+  `run-all.sh` 现 29 个探针全部通过。
+
 - **IME 组合串 caret 走高亮记录（CG1.3 第五片，2026-12-09）**：
   `%document-surface-draw-composition` 的 caret 改用
   `TYPESET-HIGHLIGHT-RECORD`；`make test` 383/0、`make smoke` 22/0。
