@@ -29,7 +29,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `runtime-recovery-poison.lisp` / `runtime-recovery-check.lisp` | 一次性进程把 image 弄坏，再验证新进程能恢复 |
 | `check-cursor-motion.lisp` | 光标移动一致性：块内 C-a/C-e/C-k/复制、方向键/词、dired `:entry`、chats `:heading`（21 项；离屏 frame） |
 | `check-cursor-writes.py` | 静态扫描：导航文件不得直接写 `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET` |
-| `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 11 处 surface 直写待 CM2.1） |
+| `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 surface 直写 11→6，CM2.1 进行中） |
 | `revision-keys.sexp` | `document-revision` 使用点分类（历史数据；对应审计已删） |
 
 用法示例：

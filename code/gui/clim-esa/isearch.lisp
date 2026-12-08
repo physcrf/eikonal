@@ -137,7 +137,16 @@
            (origin (isearch-text-offset text original-line original-column))
            (query "")
            (last-match nil))
-      (flet ((refresh (&optional (done nil))
+      (flet ((goto-match (line column)
+               ;; 位置真相是 session 的 caret；buffer 的 point 只是投影。直接挪
+               ;; point 会让 C-s 之后光标/行号分叉（CM2.1）。
+               (let ((session (eikonal.editor.surface:document-surface-session pane)))
+                 (if session
+                     (eikonal.base:session-set-caret
+                      session (document-line-column-position buffer line column))
+                     ;; CM2-ALLOW: 没有 surface session（纯 buffer 回退），不是投影分叉。
+                     (edit:move-cursor-to-line (edit:point buffer) line column))))
+             (refresh (&optional (done nil))
                (display-message
                 "I-search~:[ forward~; backward~]: ~a~:[~; (done)~]~@[ [no match]~]"
                 (eq direction :backward)
@@ -151,7 +160,7 @@
                        (setf last-match offset)
                        (multiple-value-bind (line column)
                            (isearch-offset-line-column text offset)
-                         (edit:move-cursor-to-line point line column))
+                         (goto-match line column))
                        (isearch-highlight-match buffer text offset (length query))
                        ;; T8d-3：视图层已删；surface 自己按选区/光标重画。
                        nil)
@@ -160,7 +169,7 @@
                        (isearch-clear-highlight buffer)))))
              (isearch-abort ()
                (isearch-clear-highlight buffer)
-               (edit:move-cursor-to-line point original-line original-column)
+               (goto-match original-line original-column)
                (eikonal.clim:redisplay-frame-panes frame :force-p t)
                (display-message "Quit")))
         (refresh)
@@ -174,7 +183,7 @@
                    (when last-match
                      (multiple-value-bind (line column)
                          (isearch-offset-line-column text last-match)
-                       (edit:move-cursor-to-line point line column)))
+                       (goto-match line column)))
                    (isearch-clear-highlight buffer)
                    (eikonal.clim:redisplay-frame-panes frame :force-p t)
                    (display-message "")

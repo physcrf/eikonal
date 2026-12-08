@@ -193,6 +193,19 @@ allowlist 并写理由。
 - 命令：`sbcl --non-interactive --load dev/probes/check-caret-point.lisp`
   → `@@@ CARET-POINT-OK checks=16 failures=0 surface-direct=11`。
 
+### CM2.1 第一片：isearch / query-replace（2026-12-08，完成）
+
+- `isearch.lisp`：新增 `goto-match`，匹配/接受/取消都先写
+  `SESSION-SET-CARET`（`DOCUMENT-LINE-COLUMN-POSITION`），只有没有 surface
+  session 的纯 buffer 回退才直接挪 point（标 `CM2-ALLOW`）。
+- `isearch-query-replace.lisp`：两处替换结束后的光标收进
+  `%QUERY-REPLACE-GOTO-OFFSET`，surface 上写 session caret，回退同上。
+- 探针给 `CM2-ALLOW` 行（含上一行注释）开内联豁免；静态 surface 直写
+  **11 → 6**（剩 `eval-repl` 3、`eval-commands` 1、`editor-tools` 1、`xref` 1）。
+- 验证：`check-caret-point` 仍 16/16、surface-direct=6；`make test` 383/0；
+  `make smoke` 22/0。isearch 的真实按键回合未手试（交互 loop 读 gesture），
+  改动只换写入点，搜索匹配/高亮逻辑未动。
+
 ## 5. 结果
 
-（CM2.1/CM2.2 未做。CM2.0 的产出见 §4；11 处 surface 直写是 CM2.1 的输入。）
+（CM2.0 完成；CM2.1 第一片完成，剩 6 处 surface 直写；CM2.2 未做。）

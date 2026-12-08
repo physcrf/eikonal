@@ -93,14 +93,16 @@
              (relative (if pos (subseq full (+ pos (length marker))) full))
              (reason (cdr (assoc relative *point-write-allowlist* :test #'string=)))
              (text (uiop:read-file-string file)))
-        (with-input-from-string (in text)
-          (loop for line = (read-line in nil)
+        (let ((lines (uiop:split-string text :separator '(#\Newline))))
+          (loop for line in lines
                 for number from 1
-                while line
                 do (dolist (pattern *point-write-patterns*)
                      (when (search (car pattern) line)
                        (incf count)
-                       (if reason
+                       (if (or reason
+                               (search "CM2-ALLOW" line)
+                               (and (> number 1)
+                                    (search "CM2-ALLOW" (nth (- number 2) lines))))
                            (push (list relative number (cdr pattern) line) allowed)
                            (push (list relative number (cdr pattern) line) surface))))))))
     (format t "~&@@@ CARET-POINT 静态扫描：直接写 point/point-mark 的站点 ~d 处~%" count)

@@ -4,6 +4,25 @@
 ;;; 入口：C-s / C-r
 ;;; ---------------------------------------------------------------------------
 
+(defun %query-replace-goto-offset (buffer offset)
+  "把 BUFFER 的点挪到 OFFSET；若它显示在 document surface 上，写 session 的 caret。
+
+query-replace 可能从 line view/纯 buffer 调用，所以保留 point 回退；surface 上下文
+里位置真相是 `VIEW-STATE-CARET`，只挪 point 会让替换后的光标与行号分叉（CM2.1）。
+"
+  (multiple-value-bind (line column)
+      (text-offset-location (base:buffer-text buffer) offset)
+    (let* ((pane (with-noted-errors ()
+                   (eikonal.editor.surface:document-surface-current-pane)))
+           (session (and pane
+                         (eikonal.editor.surface:document-surface-session pane))))
+      (if (and session (eq (buffer-of-pane pane) buffer))
+          (eikonal.base:session-set-caret
+           session (document-line-column-position buffer line column))
+          ;; CM2-ALLOW: 没有 surface session（纯 buffer 回退），不是投影分叉。
+          (edit:move-cursor-to-line (edit:point buffer) line column)))))
+
+
 (defun isearch-start (frame direction)
   "按当前焦点分派：空聊天输入框/对话面板搜历史，其余搜当前缓冲区。"
   (let* ((pane (isearch-pane frame))
@@ -118,8 +137,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                        (:quit (setf done t))
                        (t (setf offset (+ match (length from)))))))))
     (when (plusp count)
-      (multiple-value-bind (line column) (text-offset-location (base:buffer-text buffer) offset)
-        (edit:move-cursor-to-line (edit:point buffer) line column)))
+      (%query-replace-goto-offset buffer offset))
     count))
 
 (defun query-replace-answer (frame match)
@@ -320,9 +338,7 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
                        (:quit (setf done t))
                        (t (setf offset match-end)))))))
     (when (plusp count)
-      (multiple-value-bind (line column)
-          (text-offset-location (base:buffer-text buffer) offset)
-        (edit:move-cursor-to-line (edit:point buffer) line column)))
+      (%query-replace-goto-offset buffer offset))
     count))
 
 (set-key 'query-replace-regexp 'global-table '((#\q :meta)))
