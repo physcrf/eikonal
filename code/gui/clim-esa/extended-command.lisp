@@ -16,7 +16,7 @@
 ;;; 命令」，命令的必填参数仍由本文件逐个读。
 ;;;
 ;;; 命令名与参数**从 CLIM 的命令表里查**（`map-over-command-table-names` /
-;;; `climi::*command-parser-table*` 的 `required-args`），不另立名册：菜单里能看见的
+;;; `EIKONAL.CLIM:COMMAND-REQUIRED-ARGS` 这套公共包装（内部是 `*command-parser-table*`）），不另立名册：菜单里能看见的
 ;;; 名字就是 M-x 能补全的名字，`com-set-mode` 这种 `:name` 显式写过的也照原样用。
 ;;;
 ;;; 必填参数逐个读（Emacs 的 M-x 也提示参数）。呈现类型里常见的几种（`mode`、

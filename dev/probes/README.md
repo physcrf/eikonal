@@ -31,7 +31,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-cursor-writes.py` | 静态扫描：导航文件不得直接写 `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET` |
 | `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 surface 直写 11→0，严格模式通过） |
 | `check-minibuffer-accept.lisp` | CG1.0：`accept 'integer` 在扩展输入流上可用、迷你缓冲本地 `handle-empty-input` 宏可展开/不再引用 `CLIMI::`、CLIM 公共封装 external（16 项） |
-| `check-clim-internals.lisp` | CG1：应用源码（`code/`、`esclados/`）不再出现 `EIKONAL.CLIM.INTERNALS::`（1 项；源码扫描） |
+| `check-clim-internals.lisp` | CG1：应用源码（`code/`、`esclados/`）不再出现 `EIKONAL.CLIM.INTERNALS::` 或 `climi::`（1 项；源码扫描） |
 | `check-rack-enabled.lisp` | CG1.6：hrack 的 disabled child 不占空间（100→50→100），enabled 变化使父级缓存失效（4 项；离屏 frame） |
 | `check-clipping-slot.lisp` | CG1.6：公共 clipping-slot-pane（min-width 0、自然宽、disabled child 不参与；3 项） |
 | `check-typeset-block-record.lisp` | CG1.3：块级 output record（bbox 取 layout box、replay 调 painter、x/y offset；4 项） |

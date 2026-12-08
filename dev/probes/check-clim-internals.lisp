@@ -2,10 +2,11 @@
 ;;;
 ;;;   sbcl --non-interactive --load dev/probes/check-clim-internals.lisp
 ;;;
-;;; `EIKONAL.CLIM.INTERNALS::` is the fork's private package.  CG1.0 moved the
-;;; application off it except for the clipping mixins; CG1.6 moved
-;;; CLIPPING-SLOT-PANE into EIKONAL.CLIM.  This probe makes the result checkable:
-;;; zero hits under eikonal/code and eikonal/esclados.  Source scan only; manual,
+;;; `EIKONAL.CLIM.INTERNALS::` and its `climi::` nickname are the fork's private
+;;; package.  CG1.0 moved the application off it except for the clipping mixins;
+;;; CG1.6 moved CLIPPING-SLOT-PANE into EIKONAL.CLIM, and CG1.20 added public
+;;; command-metadata wrappers, so the scan now requires zero hits for both
+;;; spellings under eikonal/code and eikonal/esclados.  Source scan only; manual,
 ;;; not a gate.
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
@@ -32,7 +33,8 @@
           (loop for line = (read-line in nil)
                 for number from 1
                 while line
-                when (search "eikonal.clim.internals::" line)
+                when (or (search "eikonal.clim.internals::" line)
+                         (search "climi::" line))
                   do (push (list path number line) hits)))))
     (nreverse hits)))
 
@@ -43,7 +45,7 @@
   (dolist (hit hits)
     (format t "~&      ~a:~d ~a~%" (first hit) (second hit)
             (string-trim " " (third hit))))
-  (check "应用源码不再引用 EIKONAL.CLIM.INTERNALS::"
+  (check "应用源码不再引用 CLIM internals（两种写法）"
          (null hits)
          (format nil "hits=~d" (length hits))))
 

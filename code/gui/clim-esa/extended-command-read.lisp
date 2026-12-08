@@ -247,9 +247,8 @@ FIND-COMMAND-BY-NAME.
 `DEFINE-COMMAND` 把 `(名字 呈现类型 &rest 选项)` 这份表挂在
 `CLIMI:*COMMAND-PARSER-TABLE*` 上（键就是命令符号）；M-x 选完命令后照着它逐个问参数。
 这个函数原来在别处，2026-10-25 合并时丢了 —— `check-extended-command` 会直接调它。"
-  (let ((parser (with-noted-errors ()
-                  (gethash command climi::*command-parser-table*))))
-    (and parser (climi::required-args parser))))
+  (with-noted-errors ()
+    (eikonal.clim:command-required-args command)))
 
 (defun read-command-arguments (pane command)
   "逐个读 COMMAND 的必填参数（在 PANE 上提示）。

@@ -469,7 +469,7 @@ command that wants the prefix can read it without adding a required argument
     (eikonal.clim:command
      (funcall (command-executor command-processor)
               command-processor
-              (climi::ensure-complete-command
+              (eikonal.clim:ensure-complete-command
                object
                (command-table command-processor)
                *standard-input*)))))

@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **公共命令元数据包装，`climi::` 清零（CG1，2026-12-08）**：CLIM 新增
+  `COMMAND-REQUIRED-ARGS` / `COMMAND-KEYWORD-ARGS` / `ENSURE-COMPLETE-COMMAND`
+  公共包装，ESA 命令解析与 M-x 参数读取不再用 `climi::*command-parser-table*`；
+  `eval-socket` 的 pattern 访问改用 `eikonal.clim.extensions:pattern-array` 与
+  公共 width/height。应用源码 `eikonal.clim.internals::` 与 `climi::` 两种写法
+  均为 0；`check-clim-internals` 同时扫两种写法（1/0）。`eikonal.clim/test`
+  2193/0、`make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **dired 路径提示带补全（CG1.2 第五片，2026-12-08）**：copy/rename/mkdir/dired 的
   路径提示通过 `DIRED-PATH-COMPLETIONS` 列出默认路径所在目录的兄弟条目（目录带尾
   斜杠），TAB 走 CLIM `complete-input`。新增 `check-dired-paths`（4/0）；

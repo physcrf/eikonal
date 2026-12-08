@@ -66,10 +66,8 @@ used.")
       (maybe-clear-input stream))
     (eikonal.clim:with-delimiter-gestures
         (eikonal.clim:*command-argument-delimiters* :override t)
-      ;; FIXME, except we can't: use of CLIM-INTERNALS.
-      (let* ((info (gethash command-name climi::*command-parser-table*))
-             (required-args (climi::required-args info))
-             (keyword-args (climi::keyword-args info)))
+      (let* ((required-args (eikonal.clim:command-required-args command-name))
+             (keyword-args (eikonal.clim:command-keyword-args command-name)))
         ;; keyword arguments not yet supported
         (declare (ignore keyword-args))
         (let ((result '()))
@@ -87,15 +85,13 @@ used.")
 	(command-args (cdr eikonal.clim:command)))
     (eikonal.clim:with-delimiter-gestures
         (eikonal.clim:*command-argument-delimiters* :override t)
-      ;; FIXME, except we can't: use of CLIM-INTERNALS.
-      (let ((info (gethash command-name climi::*command-parser-table*)))
-        (if (null info)
+      (let ((required-args (eikonal.clim:command-required-args command-name)))
+        (if (null required-args)
             ;; `command' is not a real command! Well, we can still
             ;; replace numeric argument markers.
             (eikonal.clim:substitute-numeric-argument-marker
              eikonal.clim:command numeric-argument)
-            (let ((required-args (climi::required-args info))
-                  (keyword-args (climi::keyword-args info)))
+            (let ((keyword-args nil))
               ;; keyword arguments not yet supported
               (declare (ignore keyword-args))
               (let ((result '())

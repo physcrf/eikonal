@@ -141,9 +141,9 @@ replaced while this thread is copying, so the socket never reads it directly."
          (image (and mirror (eikonal.clim.render:image-mirror-image mirror))))
     (unless image
       (error "no mirror image for ~s (window not painted yet?)" frame))
-    (let* ((array (climi::pattern-array image))
-           (width (climi::pattern-width image))
-           (height (climi::pattern-height image))
+    (let* ((array (eikonal.clim.extensions:pattern-array image))
+           (width (eikonal.clim:pattern-width image))
+           (height (eikonal.clim:pattern-height image))
            (copy (make-array (list height width))))
       (dotimes (y height)
         (dotimes (x width)

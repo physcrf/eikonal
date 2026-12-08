@@ -247,8 +247,11 @@ eikonal.clim/
   **后续（CG1.1）**：整个 `accept-1-for-minibuffer` 副本已删除，迷你缓冲改调标准
   `accept-1`；本地宏也随副本一起删除。
 - 应用里的 `eikonal.clim.internals::` 从 18 处降到 3 处（只剩
-  `gui-layout.lisp` 的 clipping mixin，留给 CG1.6；CG1.6 已把类收进 CLIM，
-  现在是 **0 处**，见 `dev/probes/check-clim-internals.lisp`）。公共面：
+  `gui-layout.lisp` 的 clipping mixin，留给 CG1.6；CG1.6 已把类收进 CLIM）。
+  2026-12-08 又补了公共命令元数据包装（`COMMAND-REQUIRED-ARGS` /
+  `COMMAND-KEYWORD-ARGS` / `ENSURE-COMPLETE-COMMAND`）与 pattern 访问器，
+  `eikonal.clim.internals::` 和 `climi::` **两种写法现在都是 0 处**；
+  `dev/probes/check-clim-internals.lisp` 同时扫两种写法。公共面：
   `eikonal.clim:+control-key+/+shift-key+/+meta-key+/+super-key+/+hyper-key+`
   （原本已导出）、`frame-process`、`pane-user-height`、`make-named-color`、
   `queue-head`、`event-queue-empty-p`；后两个由

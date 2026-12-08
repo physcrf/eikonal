@@ -48,8 +48,9 @@
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 规划 |
 
 CG1.0 的验收：`dev/probes/check-minibuffer-accept.lisp` 16/0；eikonal 源码里的
-`eikonal.clim.internals::` 只剩 `gui-layout.lisp` 的 3 个 clipping mixin（留给
-CG1.6）；`CLIMI::HANDLE-EMPTY-INPUT` 的失效调用已改为本地宏。
+`eikonal.clim.internals::` 从 18 处降到 0（CG1.6 收进 clipping-slot-pane，
+2026-12-08 又用公共命令元数据包装清掉最后几处 `climi::`）；
+`CLIMI::HANDLE-EMPTY-INPUT` 的失效调用已随 accept 副本一起删除。
 
 ## 4. 相关
 
