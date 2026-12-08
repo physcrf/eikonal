@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **M-x 浮层字体跟聊天族（2026-12-08）**：M-x 选择框是 `APPLICATION-PANE`，
+  默认族是 `:SANS-SERIF`，和已经改成 JetBrains 的迷你缓冲不是一套。浮层正文与
+  右侧按键列改为跟迷你缓冲同族（`MINIBUFFER-TEXT-STYLE`，即聊天族），字号与
+  face 不动；`SMEX-OVERLAY-TEXT-STYLE` 同时给测量和绘制用，候选宽度不漂。
+  离屏截图确认候选已是等宽族。
 - **GP1 拆包漏 import 补齐（2026-12-08）**：chat / platform / surface 在 GP1.1
   迁移后仍直接引用 base / minibuffer / eikonal.base 等包的名字，每个都读到新包里的
   同名符号，运行时报 undefined function（聊天时钟与提问锁、goal 草稿、

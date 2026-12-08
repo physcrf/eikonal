@@ -427,9 +427,43 @@ frame 底下是两层同样高的横条（info 行 + 迷你缓冲）。只减迷
           (and (numberp size) size)))
       26))
 
+(defun smex-overlay-font-family (pane)
+  "浮层正文的字体族：跟迷你缓冲同一族。
+
+M-x 浮层是迷你缓冲的加高版，但 APPLICATION-PANE 默认族是 :SANS-SERIF；迷你缓冲的
+:TEXT-STYLE 是 MINIBUFFER-TEXT-STYLE（聊天族，用户把聊天族设成 “JetBrains Mono”
+时它就是 JetBrains）。不显式跟过去，M-x 框会一直是比例字，和其它输入行不是一套。
+
+只换族，字号/face 仍按浮层自己的（见 SMEX-OVERLAY-TEXT-STYLE）；拿不到迷你缓冲时
+保持 PANE 自己的族。"
+  (let* ((frame (ignore-errors (clim:pane-frame pane)))
+         (mini (and frame (ignore-errors (clim:frame-standard-input frame))))
+         (style (and mini (or (ignore-errors (clim:pane-text-style mini))
+                              (ignore-errors (clim:medium-text-style mini))))))
+    (or (and style (ignore-errors (clim:text-style-family style)))
+        (ignore-errors (clim:text-style-family (clim:pane-text-style pane)))
+        :fix)))
+
+(defun smex-overlay-text-style (pane)
+  "浮层文字样式：PANE 自己的字号/face + 迷你缓冲的族。
+
+给 RENDER-NODE 的 context 与 SMEX-KEY-TEXT-STYLE 共用，测量与绘制因此同族。
+PANE 还没 engraft、读不到样式时按 PANE 的字号拼一个。"
+  (let ((own (or (ignore-errors (clim:pane-text-style pane))
+                 (ignore-errors (clim:medium-text-style pane)))))
+    (if own
+        (clim:merge-text-styles
+         (clim:make-text-style (smex-overlay-font-family pane) nil nil)
+         own)
+        (clim:make-text-style (smex-overlay-font-family pane)
+                              :roman (smex-pane-font-size pane)))))
+
 (defun smex-key-text-style (pane)
-  "候选右边按键提示的小一号等宽样式；只作为 text-run 的 :TEXT-STYLE 属性。"
-  (clim:make-text-style :fix :roman
+  "候选右边按键提示的小一号等宽样式；只作为 text-run 的 :TEXT-STYLE 属性。
+
+族跟浮层正文一致（迷你缓冲族）；以前硬编码 :FIX，框换成 JetBrains 后按键列会不跟。"
+  (clim:make-text-style (smex-overlay-font-family pane)
+                        :roman
                         (max 12 (- (smex-pane-font-size pane) 6))))
 
 (defun smex-text-attributes (ink text-style)
@@ -442,9 +476,9 @@ frame 底下是两层同样高的横条（info 行 + 迷你缓冲）。只减迷
           (and text-style (list :text-style text-style))))
 
 (defun smex-render-context (pane &key ink)
-  "rich-text 绘制上下文：默认样式取窗格本身，文字颜色按调用方给的 INK。"
+  "rich-text 绘制上下文：默认样式跟迷你缓冲同族，文字颜色按调用方给的 INK。"
   (make-render-context
-   :text-style (ignore-errors (clim:medium-text-style pane))
+   :text-style (smex-overlay-text-style pane)
    :ink (or ink (smex-overlay-foreground-ink))))
 
 (defun smex-text-node (string &key ink text-style)
