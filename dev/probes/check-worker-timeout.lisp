@@ -20,24 +20,24 @@
   ;; 正常 form 仍然成功。
   (let ((result (eikonal.editor.platform:eval-form '(+ 1 2) :thread :worker :timeout 5)))
     (check "正常 worker eval 成功"
-           (and (eq :ok (eikonal.editor.base::eval-result-status result))
-                (equal '(3) (eikonal.editor.base::eval-result-values result)))))
+           (and (eq :ok (eikonal.editor.platform::eval-result-status result))
+                (equal '(3) (eikonal.editor.platform::eval-result-values result)))))
   ;; (loop) 在预算内收成 EVAL-TIMEOUT。
   (let* ((start (get-internal-real-time))
          (result (eikonal.editor.platform:eval-form '(loop) :thread :worker :timeout 1))
          (ms (round (* 1000 (/ (- (get-internal-real-time) start)
                                internal-time-units-per-second))))
-         (condition (eikonal.editor.base::eval-result-condition result)))
+         (condition (eikonal.editor.platform::eval-result-condition result)))
     (format t "~&(loop) took ~dms~%" ms)
     (check "死循环被硬超时收住"
-           (and (eq :failed (eikonal.editor.base::eval-result-status result))
+           (and (eq :failed (eikonal.editor.platform::eval-result-status result))
                 (typep condition 'eikonal.editor.platform:eval-timeout)
                 (< ms 5000))))
   ;; 停完以后 image 还在。
   (let ((result (eikonal.editor.platform:eval-form '(+ 2 2) :thread :worker :timeout 5)))
     (check "超时后 image 仍可 eval"
-           (and (eq :ok (eikonal.editor.base::eval-result-status result))
-                (equal '(4) (eikonal.editor.base::eval-result-values result))))))
+           (and (eq :ok (eikonal.editor.platform::eval-result-status result))
+                (equal '(4) (eikonal.editor.platform::eval-result-values result))))))
 
 (format t "~&@@@ B4-WORKER-TIMEOUT checks=~d failures=~d~%" *checks* *failures*)
 (uiop:quit (if (zerop *failures*) 0 1))

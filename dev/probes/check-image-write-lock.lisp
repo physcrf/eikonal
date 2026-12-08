@@ -48,11 +48,18 @@
       (progn (format t "~&@@@ ~a-FAILED~%" tag) (uiop:quit 1))))
 
 (defmacro base (name &rest args)
-  "Call (or read, for *special*) a symbol in EIKONAL.EDITOR.BASE by name."
+  "Call (or read, for *special*) a symbol in BASE, falling back to PLATFORM.
+
+GP1 moved the image write lock / eval results from EIKONAL.EDITOR.BASE to
+EIKONAL.EDITOR.PLATFORM; the probe keeps its short BASE spelling and resolves
+the symbol in either package so it is not coupled to the split."
   (let ((symbol (string-upcase (symbol-name name))))
     (if (and (null args) (char= #\* (char symbol 0)))
-        `(symbol-value (find-symbol ,symbol "EIKONAL.EDITOR.BASE"))
-        `(funcall (symbol-function (find-symbol ,symbol "EIKONAL.EDITOR.BASE"))
+        `(symbol-value (or (find-symbol ,symbol "EIKONAL.EDITOR.PLATFORM")
+                           (find-symbol ,symbol "EIKONAL.EDITOR.BASE")))
+        `(funcall (symbol-function
+                   (or (find-symbol ,symbol "EIKONAL.EDITOR.PLATFORM")
+                       (find-symbol ,symbol "EIKONAL.EDITOR.BASE")))
                   ,@args))))
 
 (defun now-ms ()

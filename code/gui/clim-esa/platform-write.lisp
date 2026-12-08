@@ -71,7 +71,7 @@ while source edits can be disabled without disabling eval/compile."
   "编译一条定义：只接受 DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC。"
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
-  (let* ((form (read-command-argument form-string))
+  (let* ((form (eikonal.editor.base::read-command-argument form-string))
          (operator (and (consp form) (symbolp (car form)) (symbol-name (car form)))))
     (unless (member operator +platform-compile-operators+ :test #'string=)
       (error "RUNTIME_COMPILE_REFUSED: 只接受 ~{~a~^/ ~}，收到 ~s"
@@ -83,12 +83,15 @@ while source edits can be disabled without disabling eval/compile."
       (error 'load-restart-required
              :path nil :operator operator
              :reason "DEFGENERIC 的 lambda list 与已加载的 generic 不同，已编译调用点会失效"))
-    (let ((value (eikonal.editor.platform:call-with-image-write (lambda () (eval form))
-                                       :timeout eikonal.editor.platform:*platform-image-write-timeout*)))
-      (eikonal.editor.platform:platform-note-image-mutation :compile (%eval-mutation-name form))
-      (list :form (eikonal.editor.platform:platform-runtime-print form 500)
-            :value (eikonal.editor.platform:platform-runtime-print value 500)
-            :image (eikonal.editor.platform:image-identity)))))
+    (eikonal.editor.platform:call-with-image-change-result
+     (lambda ()
+       (let ((value (eikonal.editor.platform:call-with-image-write
+                     (lambda () (eval form))
+                     :timeout eikonal.editor.platform:*platform-image-write-timeout*)))
+         (list :form (eikonal.editor.platform:platform-runtime-print form 500)
+               :value (eikonal.editor.platform:platform-runtime-print value 500))))
+     :kind :compile
+     :target (%eval-mutation-name form))))
 
 (defun %platform-lisp-eval (form-string restart &key (approval :ask) package
                                                      session-id (thread :worker)
@@ -270,19 +273,19 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
     (unless (and (>= (length name) 7)
                  (string-equal "eikonal" name :end2 7))
       (error "RUNTIME_COMPILE_REFUSED: 只能加载 eikonal* 系统，~s 不合法" name))
-    (eikonal.editor.platform:call-with-image-write
+    (eikonal.editor.platform:call-with-image-change-result
      (lambda ()
-       ;; 装到一半炸了，image 一样已经不是源码那一代了——照样记一代，别让代际数说谎。
-       (handler-case (asdf:load-system name)
-         (error (condition)
-           (eikonal.editor.platform:platform-note-image-load :system (format nil "~a（失败）" name))
-           (error condition)))
-       (list :system name
-             :version (with-noted-errors ()
-                        (asdf:component-version (asdf:find-system name)))
-             :generation (eikonal.editor.platform:platform-note-image-load :system name)
-             :image (eikonal.editor.platform:image-identity)))
-     :timeout eikonal.editor.platform:*platform-image-write-timeout*)))
+       (eikonal.editor.platform:call-with-image-write
+        (lambda ()
+          ;; 装到一半炸了，image 一样已经不是源码那一代了——照样记一代，别让代际数说谎。
+          (asdf:load-system name)
+          (list :system name
+                :version (with-noted-errors ()
+                           (asdf:component-version (asdf:find-system name)))))
+        :timeout eikonal.editor.platform:*platform-image-write-timeout*))
+     :kind :load-system
+     :source name
+     :failure-dirty-p t)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 文件级装载（自举的中间档）
@@ -436,38 +439,40 @@ REQUIRE-REPO 为真时只允许 eikonal 仓库里的文件（镜像内 agent 工
              truename (or root (eikonal.editor.platform:platform-workspace-root))))
     (unless (string-equal "lisp" (or (pathname-type truename) ""))
       (error "RUNTIME_COMPILE_REFUSED: 只允许 .lisp 源文件，~a 不是" truename))
-    (let ((forms 0)
-          (operators '())
-          (definitions '()))
-      ;; 先把整份文件的顶层算子都判一遍，再开始 eval：后面的 form 不合法时，
-      ;; 前面的定义不会被装进 image 后才报错；这类拒绝不是“装到一半”，
-      ;; 所以不记失败代际。
-      (%load-file-check-source truename)
-      (handler-case
-          (with-open-file (in truename :direction :input :external-format :utf-8)
-            (let ((*read-eval* nil)
-                  (*package* (find-package :cl-user)))
-              (loop for form = (read in nil :eof)
-                    until (eq form :eof)
-                    do (incf forms)
-                       (%load-file-check-form truename form)
-                       (let ((operator (symbol-name (car form))))
-                         (pushnew operator operators :test #'string=)
-                         (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC")
-                                       :test #'string=)
-                           (push (symbol-name (second form)) definitions)))
-                       ;; 判一条装一条：与 LOAD 一样，IN-PACKAGE 立刻对后面的读生效。
-                       (eval form))))
-        (error (condition)
-          (eikonal.editor.platform:platform-note-image-load :file (format nil "~a（失败）" (namestring truename)))
-          (error "RUNTIME_LOAD_FILE_PARTIAL: ~a 装到一半失败（~a）；这个 image 已经不一致，重启"
-                 truename condition)))
-      (list :file (namestring truename)
-            :forms forms
-            :operators (nreverse operators)
-            :definitions (nreverse definitions)
-            :generation (eikonal.editor.platform:platform-note-image-load :file (namestring truename))
-            :image (eikonal.editor.platform:image-identity))))))
+    ;; 先把整份文件的顶层算子都判一遍，再开始 eval：后面的 form 不合法时，
+    ;; 前面的定义不会被装进 image 后才报错；这类拒绝不是“装到一半”，
+    ;; 所以不记失败代际（事务层在 %LOAD-FILE-CHECK-SOURCE 之前还没开始）。
+    (%load-file-check-source truename)
+    (eikonal.editor.platform:call-with-image-change-result
+     (lambda ()
+       (let ((forms 0)
+             (operators '())
+             (definitions '()))
+         (handler-case
+             (with-open-file (in truename :direction :input :external-format :utf-8)
+               (let ((*read-eval* nil)
+                     (*package* (find-package :cl-user)))
+                 (loop for form = (read in nil :eof)
+                       until (eq form :eof)
+                       do (incf forms)
+                          (%load-file-check-form truename form)
+                          (let ((operator (symbol-name (car form))))
+                            (pushnew operator operators :test #'string=)
+                            (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC")
+                                          :test #'string=)
+                              (push (symbol-name (second form)) definitions)))
+                          ;; 判一条装一条：与 LOAD 一样，IN-PACKAGE 立刻对后面的读生效。
+                          (eval form))))
+           (error (condition)
+             (error "RUNTIME_LOAD_FILE_PARTIAL: ~a 装到一半失败（~a）；这个 image 已经不一致，重启"
+                    truename condition)))
+         (list :file (namestring truename)
+               :forms forms
+               :operators (nreverse operators)
+               :definitions (nreverse definitions))))
+     :kind :load-file
+     :source (namestring truename)
+     :failure-dirty-p t))))
 
 (defun %load-form-into-image (text file &key package)
   "Load just the top-level forms of TEXT (a replaced form) into this image.
@@ -517,28 +522,29 @@ while reading, exactly as in a file."
         (error "RUNTIME_COMPILE_REFUSED: 新文本里没有顶层 form"))
       (dolist (form forms)
         (%load-file-check-form truename form))
-      (let ((definitions '()))
-        (handler-case
-            (let ((*read-eval* nil)
-                  (*package* read-package))
-              (dolist (form forms)
-                (let ((operator (symbol-name (car form))))
-                  (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC")
-                                :test #'string=)
-                    (push (symbol-name (second form)) definitions)))
-                (eval form)))
-          (error (condition)
-            ;; Same accounting as a file load: a form that fails after the
-            ;; checks still moved the image, so the generation must say so.
-            (eikonal.editor.platform:platform-note-image-load :file (format nil "~a（失败）"
-                                                    (namestring truename)))
-            (error "RUNTIME_LOAD_FILE_PARTIAL: ~a 装到一半失败（~a）；这个 image 已经不一致，重启"
-                   truename condition)))
-        (list :file (namestring truename)
-              :forms (length forms)
-              :definitions (nreverse definitions)
-              :generation (eikonal.editor.platform:platform-note-image-load :file (namestring truename))
-              :image (eikonal.editor.platform:image-identity)))))))
+      (eikonal.editor.platform:call-with-image-change-result
+       (lambda ()
+         (let ((definitions '()))
+           (handler-case
+               (let ((*read-eval* nil)
+                     (*package* read-package))
+                 (dolist (form forms)
+                   (let ((operator (symbol-name (car form))))
+                     (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC")
+                                   :test #'string=)
+                       (push (symbol-name (second form)) definitions)))
+                   (eval form)))
+             (error (condition)
+               ;; Same accounting as a file load: a form that fails after the
+               ;; checks still moved the image, so the generation must say so.
+               (error "RUNTIME_LOAD_FILE_PARTIAL: ~a 装到一半失败（~a）；这个 image 已经不一致，重启"
+                      truename condition)))
+           (list :file (namestring truename)
+                 :forms (length forms)
+                 :definitions (nreverse definitions))))
+       :kind :load-form
+       :source (namestring truename)
+       :failure-dirty-p t)))))
 
 (defun platform-lisp-load-file (file &key (thread :worker))
   "镜像内 agent 的 LOAD-FILE：只装 eikonal 仓库里的 .lisp，顶层算子受白名单限制。
@@ -603,23 +609,26 @@ and a bounded :OUTPUT (failures and a tail; never the 382 passing lines)."
   ;; LOAD-SYSTEM and EVAL-BATCH take the image lock themselves (in that order:
   ;; no session lock here).  Holding it across both would not add serialization
   ;; but would make the lock ordering harder to audit.
-  (let* ((load (platform-lisp-load-system "eikonal.test"))
-         (row (platform-lisp-eval-batch
-               (vector "(eikonal.test:run-all)")
-               :timeout timeout :approval :none))
-         (text (or (getf row :output) (getf row :printed) "")))
-    (multiple-value-bind (checks failures failed ok)
-        (%parse-image-test-output text)
-      (eikonal.editor.platform:platform-note-image-drift :tests)
-      (list :status (if (and ok (zerop failures)) :ok :failed)
-            :mode :image
-            :tests checks
-            :failures failures
-            :failed-names failed
-            :duration-ms (getf row :duration-ms)
-            :generation (getf load :generation)
-            :image (eikonal.editor.platform:image-identity)
-            :output (%test-output-summary checks failures failed text)))))
+  (eikonal.editor.platform:call-with-image-change-result
+   (lambda ()
+     (let* ((load (platform-lisp-load-system "eikonal.test"))
+            (row (platform-lisp-eval-batch
+                  (vector "(eikonal.test:run-all)")
+                  :timeout timeout :approval :none))
+            (text (or (getf row :output) (getf row :printed) "")))
+       (multiple-value-bind (checks failures failed ok)
+           (%parse-image-test-output text)
+         (list :status (if (and ok (zerop failures)) :ok :failed)
+               :mode :image
+               :tests checks
+               :failures failures
+               :failed-names failed
+               :duration-ms (getf row :duration-ms)
+               :generation (getf load :generation)
+               :output (%test-output-summary checks failures failed text)))))
+   :kind :run-test
+   :source "eikonal.test"
+   :failure-dirty-p t))
 
 (defun platform-write-query (op args)
   (case op

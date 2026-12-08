@@ -607,7 +607,7 @@ happened instead of flattening it to one string."))
              (:constructor %make-eval-result
                  (&key (status :ok) values printed output condition restarts
                        backtrace warnings image duration source form batch package
-                       replay)))
+                       replay change)))
   (status :ok)
   (values nil)
   (printed "")
@@ -626,7 +626,9 @@ happened instead of flattening it to one string."))
   (package nil)
   ;; IM2: child replay summary (:COUNT :FAILED ...), only on :CHILD results that
   ;; asked for a replay.  NIL means no replay was requested.
-  (replay nil))
+  (replay nil)
+  ;; IS1.0: the image change this eval produced (nil for :child results).
+  (change nil))
 
 (defmethod print-object ((result eval-result) stream)
   (print-unreadable-object (result stream :type t)
@@ -906,39 +908,37 @@ decides whether MUTATION-GENERATION also moves and under which name.")
                (symbol-name (car name)))
               (t (symbol-name (car form))))))))
 
+(defun %eval-suspect-reason (condition)
+  "One-line SUSPECT reason for a failed eval, or NIL.
+
+IS1.0 keeps the condition-class knowledge here (EVAL owns these classes) and
+hands the transaction layer a plain string; EVAL no longer calls
+PLATFORM-NOTE-IMAGE-* directly."
+  (cond
+    ((typep condition 'eval-timeout)
+     "EVAL_TIMEOUT：求值被中断，镜像可能停在半完成状态")
+    ((typep condition 'eval-cancelled)
+     "EVAL_CANCELLED：求值被取消，镜像可能停在半完成状态")
+    ((search "RUNTIME_LOAD_FILE_PARTIAL" (princ-to-string condition))
+     "RUNTIME_LOAD_FILE_PARTIAL：文件装到一半失败，镜像已不一致")
+    (t nil)))
+
 (defun %eval-note-image-mutation (form result source thread)
   "Account FORM's effect on the live image (never on a :CHILD parent result).
 
-Sets SUSPECT for timeout/cancel/partial load, bumps the mutation generation
-for definition forms, and sets DRIFT for every live eval.  Child evals keep
-their own image identity; the parent image did not change."
+IS1.0: the write itself moved into the transaction layer (IMAGE-NOTE-EVAL in
+IMAGE-TRANSACTION.LISP).  This function only extracts the mutation name and the
+suspect reason from the EVAL-RESULT, then attaches the returned change.
+Child evals keep their own image identity; the parent image did not change."
   (unless (eq thread :child)
-    (let ((condition (eval-result-condition result)))
-      (when condition
-        (cond
-          ((typep condition 'eval-timeout)
-           (eikonal.editor.platform:platform-note-image-suspect
-            "EVAL_TIMEOUT：求值被中断，镜像可能停在半完成状态"))
-          ((typep condition 'eval-cancelled)
-           (eikonal.editor.platform:platform-note-image-suspect
-            "EVAL_CANCELLED：求值被取消，镜像可能停在半完成状态"))
-          ((search "RUNTIME_LOAD_FILE_PARTIAL" (princ-to-string condition))
-           (eikonal.editor.platform:platform-note-image-suspect
-            "RUNTIME_LOAD_FILE_PARTIAL：文件装到一半失败，镜像已不一致"))))
-      (let ((name (and (eq (eval-result-status result) :ok)
-                       (%eval-mutation-name form))))
-        (cond
-          ((and (eq source :replay) name)
-           (eikonal.editor.platform:platform-note-image-mutation :eval name)
-           (eikonal.editor.platform:platform-note-image-drift :replay))
-          ((eq source :replay)
-           (eikonal.editor.platform:platform-note-image-drift :replay))
-          ((eq source :test)
-           (eikonal.editor.platform:platform-note-image-drift :tests))
-          (name
-           (eikonal.editor.platform:platform-note-image-mutation :eval name))
-          (t
-           (eikonal.editor.platform:platform-note-image-drift :evals))))
+    (let* ((condition (eval-result-condition result))
+           (suspect (and condition (%eval-suspect-reason condition)))
+           (name (and (eq (eval-result-status result) :ok)
+                      (%eval-mutation-name form)))
+           (change (eikonal.editor.platform:image-note-eval
+                    (eval-result-status result) source thread name
+                    :suspect suspect)))
+      (setf (eval-result-change result) change)
       ;; The result should show the image as it is *after* this eval: a
       ;; definition result that still said mut=0 would repeat the old lie.
       (setf (eval-result-image result) (%eval-image))))
@@ -1189,6 +1189,9 @@ previous form may have changed it."
    :output (format nil "~{~a~}" (mapcar #'eval-result-output results))
    :batch results
    :image (%eval-image)
+   ;; The batch's own change is the last entry's; each entry still carries its
+   ;; own :CHANGE in :BATCH.
+   :change (and results (eval-result-change (car (last results))))
    :duration (- (%eval-now-ms) start)
    :source source
    ;; Where the last form left the reader; the session records this.
@@ -1246,7 +1249,8 @@ does that.  PACKAGE only seeds the first form."
                    (eikonal.editor.platform:platform-runtime-print (eval-result-form result) 500))
         :batch (and (eval-result-batch result)
                     (mapcar #'eval-result-plist (eval-result-batch result)))
-        :replay (eval-result-replay result)))
+        :replay (eval-result-replay result)
+        :change (eval-result-change result)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; SP1: explicit replay

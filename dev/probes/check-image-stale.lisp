@@ -52,8 +52,11 @@
 (defmacro base (name &rest args)
   (let ((symbol (string-upcase (symbol-name name))))
     (if (and (null args) (char= #\* (char symbol 0)))
-        `(symbol-value (find-symbol ,symbol "EIKONAL.EDITOR.BASE"))
-        `(funcall (symbol-function (find-symbol ,symbol "EIKONAL.EDITOR.BASE"))
+        `(symbol-value (or (find-symbol ,symbol "EIKONAL.EDITOR.PLATFORM")
+                           (find-symbol ,symbol "EIKONAL.EDITOR.BASE")))
+        `(funcall (symbol-function
+                   (or (find-symbol ,symbol "EIKONAL.EDITOR.PLATFORM")
+                       (find-symbol ,symbol "EIKONAL.EDITOR.BASE")))
                   ,@args))))
 
 (defun text-line (text)

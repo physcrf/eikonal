@@ -85,6 +85,7 @@ reads its unqualified symbols where the caller asked."
         (warnings '())
         (output "")
         (loaded nil)
+        (change nil)
         (fasl nil))
     (labels ((elapsed ()
                (round (* 1000 (- (get-internal-real-time) start))
@@ -95,7 +96,8 @@ reads its unqualified symbols where the caller asked."
                              :warnings (reverse warnings)
                              :definitions (and path (scan-source-definitions path))
                              :loaded loaded
-                             :duration-ms (elapsed))
+                             :duration-ms (elapsed)
+                             :change change)
                        keys))
              (finish (status &rest keys)
                (when (and fasl (probe-file fasl))
@@ -143,14 +145,22 @@ reads its unqualified symbols where the caller asked."
                                      warnings-p compile-warnings-p
                                      failure-p compile-failure-p)
                                (when (and load fasl-path (not failure-p))
-                                 (let ((*package* (or (and package
-                                                          (find-package package))
-                                                      *package*)))
-                                   (load fasl-path :external-format :utf-8))
-                                 (setf loaded t)
-                                 ;; compile-load is a real image write: bump the
-                                 ;; generation and record the file for STALE.
-                                 (eikonal.editor.platform:platform-note-image-load :file (namestring path))))))))
+                                 ;; compile-load is a real image write: the
+                                 ;; transaction records the source file for
+                                 ;; STALE and moves the code generation (IS1.0).
+                                 (let ((row
+                                         (eikonal.editor.platform:call-with-image-change-result
+                                          (lambda ()
+                                            (let ((*package* (or (and package
+                                                                     (find-package package))
+                                                                 *package*)))
+                                              (load fasl-path :external-format :utf-8))
+                                            (list :file (namestring path)))
+                                          :kind :load-file
+                                          :source (namestring path)
+                                          :failure-dirty-p t)))
+                                   (setf loaded t
+                                         change (getf row :change)))))))))
                  (finish (if failure-p :failed :ok)
                          :warnings-p (and warnings-p t)
                          :failure-p (and failure-p t)
@@ -754,7 +764,8 @@ still live, so behavior remains new until a reload or a restart).  RELOAD T
 first checks every affected file against the same top-level whitelist, then
 loads them; a structural change stops before any file is loaded and reports
 :RESTART-REQUIRED instead of half-installing."
-  (let* ((root (%source-checkpoint-root))
+  (eikonal.editor.platform:with-image-change-result (:kind :revert :source nil)
+   (let* ((root (%source-checkpoint-root))
          (dirs (ignore-errors
                  (sort (remove-if-not
                         (lambda (path)
@@ -812,7 +823,6 @@ loads them; a structural change stops before any file is loaded and reports
                      :reason "源文件已恢复；这些文件没有装进当前 image"
                      :image-identity identity))
               ((not reload)
-               (eikonal.editor.platform:platform-note-image-drift :reverted)
                (list :restored count
                      :refreshed refreshed
                      :image :reload-required
@@ -834,7 +844,6 @@ loads them; a structural change stops before any file is loaded and reports
                      (setf problem (princ-to-string condition))))
                  (if problem
                      (progn
-                       (eikonal.editor.platform:platform-note-image-drift :reverted)
                        (list :restored count
                              :refreshed refreshed
                              :image :restart-required
@@ -856,9 +865,9 @@ loads them; a structural change stops before any file is loaded and reports
                              (setf failed (list :path path
                                                 :reason (princ-to-string condition)))
                              (return))))
-                       ;; The image now has the old file contents back; say
-                       ;; :reverted even though the loads also bumped :loads.
-                       (eikonal.editor.platform:platform-note-image-drift :reverted)
+                       ;; The transaction layer records DRIFT :REVERTED from
+                       ;; the :RELOADED/:RELOAD-REQUIRED result; the nested
+                       ;; loads have already moved the code generation.
                        (if failed
                            (list :restored count
                                  :refreshed refreshed
@@ -875,7 +884,7 @@ loads them; a structural change stops before any file is loaded and reports
                                  :reloaded-files (nreverse reloaded)
                                  :reason (format nil "源文件已恢复，并重装了 ~d 个文件"
                                                   (length reloaded))
-                                 :image-identity (eikonal.editor.platform:image-identity)))))))))))))
+                                 :image-identity (eikonal.editor.platform:image-identity))))))))))))))
 
 (defun %source-save-and-load (target save load frame &key form-text form-package)
   "Save TARGET (a buffer) and optionally load it; answer the save/load plist.

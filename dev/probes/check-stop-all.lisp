@@ -44,8 +44,8 @@
                     internal-time-units-per-second)))
     (format t "~&child finished in ~,2fs, status=~a~%"
             elapsed
-            (eikonal.editor.base::eval-result-status *child-result*))
+            (eikonal.editor.platform::eval-result-status *child-result*))
     (assert (< elapsed 10))
-    (assert (not (eq :ok (eikonal.editor.base::eval-result-status *child-result*))))))
+    (assert (not (eq :ok (eikonal.editor.platform::eval-result-status *child-result*))))))
 
 (format t "~&@@@ B1-STOP-ALL-PROBE-OK~%")

@@ -394,6 +394,9 @@
                ;; PLATFORM-NOTE-IMAGE-LOAD, so the generation counter moves
                ;; before both; EVAL sits between the read/write halves.
                (:file "platform-self")
+               ;; IS1.0：live image 写事务（一个 change 记录 / code-generation /
+               ;; verified-generation）。要早于 EVAL / platform-write：两边都走它。
+               (:file "image-transaction")
                ;; RP1 A2：失败结果的 (:index :function :source ...) 帧；EVAL 用。
                (:file "eval-backtrace")
                (:file "eval")

@@ -30,10 +30,10 @@
   (let ((cancelled (eikonal.editor.platform:cancel-active-worker-evals)))
     (check "Stop 取消 1 个 worker" (= 1 cancelled)))
   (sb-thread:join-thread thread :timeout 5 :default nil)
-  (let ((condition (and result (eikonal.editor.base::eval-result-condition result))))
+  (let ((condition (and result (eikonal.editor.platform::eval-result-condition result))))
     (check "worker 收到 EVAL-CANCELLED"
            (and result
-                (eq :failed (eikonal.editor.base::eval-result-status result))
+                (eq :failed (eikonal.editor.platform::eval-result-status result))
                 (typep condition 'eikonal.editor.platform:eval-cancelled))))
   (check "登记表已清空"
          (zerop (eikonal.editor.platform:active-worker-eval-count))))

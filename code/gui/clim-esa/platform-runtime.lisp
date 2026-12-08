@@ -22,7 +22,7 @@
   (when (and name (plusp (length (string-trim '(#\Space) name))))
     (let ((name (string-trim '(#\Space #\Tab #\Return #\Newline) name)))
       (or (with-noted-errors () (help-find-symbol name :kind :any))
-          (with-noted-errors () (read-command-argument name))
+          (with-noted-errors () (eikonal.editor.base::read-command-argument name))
           (find-symbol (string-upcase name) :cl)
           (find-symbol (string-upcase name) :cl-user)))))
 

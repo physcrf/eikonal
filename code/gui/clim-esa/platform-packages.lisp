@@ -143,6 +143,12 @@
    #:*platform-image-mutations*
    #:*platform-image-drift*
    #:*platform-image-suspect*
+   #:*platform-image-code-generation*
+   #:*platform-image-verified-generation*
+   #:*platform-image-change-count*
+   #:*platform-image-changes-limit*
+   #:*platform-image-changes*
+   #:*platform-image-change-context*
    #:*platform-image-source-hash*
    #:*platform-image-file-hashes*
    #:*platform-image-state-lock*
@@ -158,10 +164,27 @@
    #:platform-note-image-drift
    #:platform-note-image-mutation
    #:platform-note-image-suspect
+   ;; image-transaction.lisp (IS1.0)
+   #:image-change
+   #:image-change-plist
+   #:call-with-image-change
+   #:with-image-change
+   #:call-with-image-change-result
+   #:with-image-change-result
+   #:image-note-eval
+   #:platform-image-mark-verified
+   #:platform-image-code-generation
+   #:platform-image-verified-generation
+   #:platform-image-load-generation
+   #:platform-image-unverified-p
+   #:platform-image-last-change
+   #:platform-image-changes
+   #:image-dev-roots
+   #:image-source-root-p
    #:%platform-image-core-paths
    #:%platform-image-read-core-meta
    #:platform-image-source-hash
-   #:platform-note-image-source-hash
+   #:platform-cache-image-source-hash
    #:platform-invalidate-image-source-hash
    #:image-identity
    #:platform-image-checkpoint

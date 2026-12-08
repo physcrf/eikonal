@@ -13,6 +13,21 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **IS1.0 image 写事务（2026-12-08）**：新增 `image-transaction.lisp`——一次
+  live 写（load-file / load-system / compile / compile-load / eval / run-test /
+  revert）落一条 change（kind/source/target/status/generation/condition/effects），
+  工具结果开始带 `:change` 与最新 `:image`；`platform-note-image-*` 收进事务层，
+  探针扫 `code/` 防止下一个工具绕过。新增单一 `code-generation`（load + 定义
+  mutation + revert 重装）与 `verified-generation`：`run-test {mode:"image"}`
+  成功推到当前代，之后任何 load/编译/定义清空，`image-status` 报
+  `:code-generation` / `:verified-generation` / `:unverified-p` / `:last-change`。
+  结构改动仍整体拒绝、不记代数；半装失败记 `（失败）` load。
+  `check-image-transaction` 46/0（含 run-test 382/0），`make test` 382/0；
+  `check-image-{drift,stale,revert,write-lock}` 45/0、17/0、18/0、15/0
+  （其中 drift / stale / write-lock 同时修了 GP1 包拆分后遗留的
+  `eval-result-*` / `image-status` / `eval-form` 旧包名）。`platform-lisp-compile` 的
+  `read-command-argument` 补显式包名（GP1 后实际未定义）。IS1.1 单 reader /
+  IS1.2 eval 入账 / IS1.4 revert inverse / IS1.5 根谓词接线 / IS1.6 真窗口回合未做。
 - **RF1.0.1 扁平表排版（2026-12-08）**：`%table-column-widths` 外层遍历从
   `dolist` 改成 `loop ... across`，V4 把 `%paragraphs` 改成 vector 后，任何
   无 `:table-row` 子块的扁平 `:table`（以及 `check-eikon-figure`）都会

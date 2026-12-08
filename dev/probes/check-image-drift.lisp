@@ -62,7 +62,7 @@
                                           :package :cl-user :timeout 10))
 
 (defun image-of (result)
-  (eikonal.editor.base::eval-result-image result))
+  (eikonal.editor.platform::eval-result-image result))
 
 ;;; --- U0: the identity has a stable shape before anything runs --------------
 (let ((identity (probe-identity)))
@@ -104,7 +104,7 @@
 
 ;;; --- U1: an eval that is not a definition moves drift only -----------------
 (let ((result (probe-eval "(+ 1 2)")))
-  (check "U1 arithmetic eval ok" (eq (eikonal.editor.base::eval-result-status result) :ok))
+  (check "U1 arithmetic eval ok" (eq (eikonal.editor.platform::eval-result-status result) :ok))
   (check "U1 arithmetic drift :evals"
          (eq (getf (image-of result) :drift) :evals))
   (check "U1 arithmetic does not bump mutation"
@@ -113,7 +113,7 @@
 ;;; --- U1: a definition eval bumps mutation, and the result carries it ------
 (let* ((result (probe-eval "(defun image-drift-probe-f (x) (* x 2))"))
        (image (image-of result)))
-  (check "U1 defun eval ok" (eq (eikonal.editor.base::eval-result-status result) :ok))
+  (check "U1 defun eval ok" (eq (eikonal.editor.platform::eval-result-status result) :ok))
   (check "U1 defun image has boot-mode"
          (member (getf image :boot-mode) '(:source :core)))
   (check "U1 defun bumps mutation to 1"
@@ -152,10 +152,10 @@
 (let ((result (eikonal.editor.platform:eval-form '(loop) :timeout 1 :thread :worker
                                                         :caller :agent)))
   (check "U1 timeout is a failed result"
-         (eq (eikonal.editor.base::eval-result-status result) :failed))
+         (eq (eikonal.editor.platform::eval-result-status result) :failed))
   (check "U1 timeout code EVAL_TIMEOUT"
          (equal (getf (eikonal.editor.platform:%eval-condition-plist
-                       (eikonal.editor.base::eval-result-condition result))
+                       (eikonal.editor.platform::eval-result-condition result))
                       :code)
                 "EVAL_TIMEOUT"))
   (let ((identity (probe-identity)))
@@ -174,7 +174,7 @@
                 :caller :agent :source :tool :package :cl-user))
        (before (getf (probe-identity) :mutation-generation)))
   (check "U1 replay seed defun ok"
-         (eq (eikonal.editor.base::eval-result-status result) :ok))
+         (eq (eikonal.editor.platform::eval-result-status result) :ok))
   (let ((replay (eikonal.editor.platform:eval-session-replay
                  session :limit 5 :continue-on-error t :approval :session)))
     (check "U1 replay returns ok"

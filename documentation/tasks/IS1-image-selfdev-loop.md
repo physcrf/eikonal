@@ -1,6 +1,6 @@
 # IS1 · image 自开发闭环：一个写入口、一个读入口、一个已验证代（design）
 
-> 状态：**design**（2026-12-08 登记；GP1 已于 2026-12-08 完成，可开窗）。来源：2026-12-08 对
+> 状态：**in-progress**（2026-12-08 开窗；IS1.0 已落地，IS1.1–IS1.6 未做）。来源：2026-12-08 对
 > 2026-12-07 真实自开发会话（`~/.eikonal.d/chats/sf-89f03e2f/4005505034-…lisp`）
 > 的复盘：live image 被 471 次 `lisp-eval` 使用，但 `lisp-load` 在带 `doc:` 局部
 > 昵称的文件上两次报 `Package DOC does not exist`；agent 退回
@@ -280,4 +280,62 @@ grep 无遗漏；现有 image 探针全绿。
 
 ## 8. 结果
 
-（开窗后填写：改了哪些文件、跑过哪些命令、真实回合的 transcript、遗留。）
+### 2026-12-08 · IS1.0 事务层与 generation 模型（已落地）
+
+**改了哪些文件**
+
+| 文件 | 改动 |
+| :--- | :--- |
+| `code/gui/clim-esa/image-transaction.lisp`（新） | `call-with-image-change` / `call-with-image-change-result` / 两个 `with-*` 宏；change 记录（`index kind source target status generation condition effects at`）；唯一的 `platform-note-image-*` 写入口；`image-note-eval`；`code-generation` / `verified-generation` / `platform-image-mark-verified`；`image-dev-roots` + `image-source-root-p`（IS1.5 的根谓词先落地，未接工具） |
+| `platform-self.lisp` | 新增 `*platform-image-code-generation*` `*platform-image-verified-generation*` `*platform-image-change-count*` `*platform-image-changes*` `*platform-image-change-context*` 与访问器；`image-identity` / `platform-image-generation` / `image-status` 暴露 `:code-generation` `:verified-generation` `:verified-p` `:unverified-p` `:last-change`；note 函数迁出，只留 `platform-cache-image-source-hash` |
+| `platform-write.lisp` | `lisp-compile` / `load-system` / `load-file` / `%load-form-into-image` / `run-test` 全部走事务；结果补 `:change` 与最新 `:image`；**拒绝**（白名单/结构）不记代数，**半装失败**照样记 `（失败）` load |
+| `eval.lisp` | `eval-result` 增加 `change` 槽，wire plist 增加 `:change`；`%eval-note-image-mutation` 改为调 `image-note-eval`（条件类型知识留在 eval，记账在事务层）；batch 的 `:change` 取最后一条 |
+| `eval-agent.lisp` | `compile-load` 走 `:load-file` 事务；`%revert-last-turn` 整体包进 `:revert` 事务（revert 的 `:image` 是结果关键字，事务层**不覆盖**它） |
+| `image.lisp` | `image-status` 新增上述字段；source-hash 缓存改用 `platform-cache-image-source-hash` |
+| `platform-packages.lisp` | 导出/改名同步 |
+| `platform-runtime.lisp` | `read-command-argument` 改显式 `eikonal.editor.base::`：GP1 拆分后 `eikonal.editor.platform` 没导入它，`lisp-compile` 实际是坏的 |
+| `eikonal.editor.asd` | `image-transaction` 接在 `platform-self` 之后、`eval` 之前 |
+| `dev/probes/check-image-transaction.lisp`（新） | 静态“唯一写入口”检查 + 46 项行为检查 |
+| `dev/probes/check-image-{drift,stale,write-lock,revert}.lisp` | 修 GP1 之后遗留的 `eikonal.editor.base::eval-result-*` / `image-status` / `eval-form` 包名与 `base` 宏（原先这些探针已经因包拆分而红） |
+
+**跑过的命令与数字**
+
+- `sbcl --load dev/bootstrap.lisp` + `(ql:quickload "eikonal.editor")`：BUILD-OK，0 warnings。
+- `sbcl --load dev/probes/check-image-transaction.lisp`：**46 checks / 0 failures**，
+  `@@@ IMAGE-TRANSACTION-OK`；其中 `run-test` 382/0，`verified-generation` =
+  `code-generation`。
+- `make test`：**382 / 0**，`@@@ TEST-OK`。
+- `check-image-drift`：45 / 0，`IMAGE-DRIFT-OK`。
+- `check-image-stale`：17 / 0，`IMAGE-STALE-OK`。
+- `check-image-revert`：18 / 0，`IMAGE-REVERT-OK`。
+- `check-image-write-lock`：15 / 0，`IMAGE-WRITE-LOCK-OK`。
+- **没跑**：真实窗口回合（IS1.6）、`lisp-eval (load ...)` 的入账（IS1.2）、
+  `doc:` 昵称文件的 load（IS1.1）、revert inverse（IS1.4）。
+
+**语义（与旧行为的差别）**
+
+- `code-generation` 是“任何可能改变行为”的单一计数：load、定义 mutation、
+  revert 的重装；`load-generation` / `mutation-generation` 保留为子计数
+  （`platform-image-checkpoint` 仍用 load 序列）。
+- 被顶层算子白名单拒绝的 load **不**加代数、不产生 change（检查在事务之前）；
+  事务层内部的 `:refused` 用于没开始求值就失败的路径。
+- 已经求值后失败（`RUNTIME_LOAD_FILE_PARTIAL`）记录 `（失败）` load 并加一代。
+- `run-test {mode:"image"}` 成功后 `verified-generation` = 当前代；之后任何
+  load/compile/定义 eval 清空它；测试失败置 `suspect`。
+- `lisp-eval` / `eval-batch` / socket eval 的结果都带 `:change`（socket 走
+  `eval-form`，同一路径）。
+
+**遗留**
+
+- **IS1.1 单 reader 未做**：`%load-file-check-source` 仍是“预读一遍 + 流式读一遍”，
+  带 `doc:` 局部昵称的文件仍会在预检时报 `Package DOC does not exist`。
+- **IS1.2 未做**：`lisp-eval` 里的字面 `(load ...)` 仍只加 `mutation`/`drift`，
+  不记文件、不加 code-generation。
+- **IS1.3 最小片已做**（run-test → verified、load → unverified、失败 → suspect），
+  但还缺一次独立验收回合。
+- **IS1.4 未做**：revert 只包了事务；source checkpoint 的
+  path/form-index/package/before/after 还没记，`revert-last-turn :reload t`
+  仍走旧 `%load-file-check-source`。
+- **IS1.5 未做**：`image-source-root-p` 已写但没接进 load/compile/source/revert；
+  `lisp-load` 描述、`image-status` 文案、persona 未改。
+- **IS1.6 未做**：没有真实窗口回合，只有探针。

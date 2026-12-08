@@ -130,6 +130,16 @@ U3 同日落地：live image 一把递归写锁（session → image → bookkeep
 8 线程 × 20 次 defun 无交错（p50/p95 5ms）。U5 同日落地：`image-status` 拆
 `:core-stale-p` / `:image-drift` / `:files-stale`，core 缺失不再报 fresh，
 `lisp-stale` 用内容哈希并记录 system 组件；`check-image-stale` 18/0。
+2026-12-08（IS1.0）：**image 写事务**——load-file / load-system / compile /
+compile-load / eval / run-test / revert 都落一条 change（结果带 `:change`），
+`platform-note-image-*` 只允许事务层写；单一 `code-generation` 与
+`verified-generation`（run-test 绿后 verified=当前代，再 load/定义即 unverified），
+`image-status` 报 `:code-generation` / `:verified-generation` / `:unverified-p` /
+`:last-change`。结构改动仍整体拒绝且不记代数。验证：`check-image-transaction`
+46/0（含 run-test 382/0）、`make test` 382/0；GP1 包拆分后红掉的
+`check-image-{drift,stale,write-lock}` 修旧包名后 45/0、17/0、15/0，
+`check-image-revert` 18/0。IS1.1 单 reader / IS1.2 eval 入账 / IS1.4 revert
+inverse / IS1.5 根谓词接线 / IS1.6 真窗口回合未做。
 U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
 `:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
 S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），

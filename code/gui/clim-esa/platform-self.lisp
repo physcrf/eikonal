@@ -159,6 +159,37 @@ the image keeps advertising that it may be inconsistent.  It does not block
 writing (this repository has no gates); it makes the next load/eval result say
 \"restart recommended\".")
 
+;;; IS1.0: one behaviour generation, one verified generation, one change log.
+;;;
+;;; Before this, an agent saw load-generation and mutation-generation as two
+;;; unrelated numbers, and a failed load or an eval-timeout could leave the
+;;; recipe looking clean.  CODE-GENERATION moves on every recorded load,
+;;; definition mutation or revert; LOAD/MUTATION counters stay as subdivisions
+;;; for the checkpoint recipe.  VERIFIED-GENERATION is the code generation of
+;;; the last RUN-TEST {mode:\"image\"} with zero failures; any later change
+;;; clears it, so \"installed but untested\" is observable.
+
+(defvar *platform-image-code-generation* 0
+  "Any change that may alter behaviour: loads, definition mutations, reverts.")
+
+(defvar *platform-image-verified-generation* nil
+  "Code generation that last passed RUN-TEST {mode:\"image\"}, or NIL.")
+
+(defvar *platform-image-change-count* 0
+  "Monotonic change index; counts refused attempts too, unlike the generation.")
+
+(defparameter *platform-image-changes-limit* 64
+  "Bounded change history; the index keeps counting past it.")
+
+(defvar *platform-image-changes* '()
+  "Newest-first finished change plists (see IMAGE-TRANSACTION.LISP).")
+
+(defvar *platform-image-change-context* nil
+  "The in-flight change struct, or NIL outside a transaction.
+
+Nested CALL-WITH-IMAGE-CHANGE folds into this context, so a RUN-TEST that loads
+a system and runs a batch is one change, not one per step.")
+
 (defvar *platform-image-source-hash* :unknown
   "Cached content hash of the source tree, or :UNKNOWN.
 
@@ -181,6 +212,34 @@ LISP-STALE reads the hash table from another one.  SBCL hash tables tolerate
 concurrent readers but not a writer; two overlapping loads could corrupt the
 table or leave a half-updated recipe.")
 
+(defun platform-image-code-generation ()
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    *platform-image-code-generation*))
+
+(defun platform-image-verified-generation ()
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    *platform-image-verified-generation*))
+
+(defun platform-image-load-generation ()
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    *platform-image-generation*))
+
+(defun platform-image-unverified-p ()
+  "True when no successful test covers the current code generation."
+  (let ((verified (platform-image-verified-generation)))
+    (or (null verified)
+        (/= verified (platform-image-code-generation)))))
+
+(defun platform-image-last-change ()
+  "The newest finished image change plist, or NIL."
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    (first *platform-image-changes*)))
+
+(defun platform-image-changes ()
+  "Finished image changes, newest first, bounded by *...-CHANGES-LIMIT*."
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    (copy-list *platform-image-changes*)))
+
 (defun platform-image-state ()
   "Snapshot of counters, drift, suspect and bounded load/mutation history.
 
@@ -190,6 +249,8 @@ in U3)."
   (sb-thread:with-mutex (*platform-image-state-lock*)
     (list :load-generation *platform-image-generation*
           :mutation-generation *platform-image-mutation-generation*
+          :code-generation *platform-image-code-generation*
+          :verified-generation *platform-image-verified-generation*
           :drift *platform-image-drift*
           :suspect (copy-tree *platform-image-suspect*)
           :loads (copy-list *platform-image-loads*)
@@ -238,6 +299,9 @@ and :SUSPECT is sticky after a timeout/cancel/partial load."
           :truncated (> (getf state :load-generation)
                         (length (getf state :loads)))
           :mutation-generation (getf state :mutation-generation)
+          :code-generation (getf state :code-generation)
+          :verified-generation (getf state :verified-generation)
+          :unverified-p (platform-image-unverified-p)
           :drift (getf state :drift)
           :suspect (getf state :suspect)
           :mutation-history-count (length (getf state :mutation-history))
@@ -276,85 +340,6 @@ system name was recorded, so a changed component could not be reported."
   (setf (gethash file *platform-image-file-hashes*)
         (list :hash hash :loaded-at (get-universal-time))))
 
-(defun platform-note-image-load (kind name)
-  "记一次装载，返回新的代数。KIND 是 :system 或 :file，NAME 是系统名/文件路径。
-
-U5: also records a content hash per loaded .lisp, and for a system load every
-ASDF component (.lisp) it covers.  Hashing happens before the bookkeeping lock
-so a large load does not hold the table while reading files."
-  (let ((records
-          (unless (search "（失败）" name)
-            (case kind
-              (:file
-               (let ((hash (%platform-file-content-hash name)))
-                 (and hash (list (cons (namestring (or (probe-file name) name))
-                                       hash)))))
-              (:system
-               (loop for file in (%platform-system-component-files name)
-                     for hash = (%platform-file-content-hash file)
-                     when hash collect (cons file hash)))
-              (t nil)))))
-    (sb-thread:with-mutex (*platform-image-state-lock*)
-      (incf *platform-image-generation*)
-      (setf *platform-image-drift* :loads)
-      (dolist (record records)
-        (%platform-record-loaded-file (car record) (cdr record)))
-      (push (list :generation *platform-image-generation*
-                  :kind kind
-                  :name name)
-            *platform-image-loads*)
-      (when (> (length *platform-image-loads*) *platform-image-loads-limit*)
-        (setf *platform-image-loads*
-              (subseq *platform-image-loads* 0 *platform-image-loads-limit*)))
-      *platform-image-generation*)))
-
-(defun platform-note-image-drift (kind)
-  "Record that the image deviated for KIND (:evals/:tests/:replay/:reverted).
-
-Cheap and conservative: a drift value is a reason to distrust \"cold image\",
-not an error.  The last reason wins; the counters say how much happened."
-  (sb-thread:with-mutex (*platform-image-state-lock*)
-    (setf *platform-image-drift* kind))
-  kind)
-
-(defun platform-note-image-mutation (kind name &key suspect)
-  "Record a live definition/state change, answer the new mutation generation.
-
-KIND is :compile or :eval; NAME is a definition name or a short description.
-Any mutation also sets DRIFT :EVALS.  SUSPECT, when given, is a one-line reason
-(a timeout/cancel/partial load) and is sticky until restart."
-  (sb-thread:with-mutex (*platform-image-state-lock*)
-    (incf *platform-image-mutation-generation*)
-    (setf *platform-image-drift* :evals)
-    (push (list :mutation *platform-image-mutation-generation*
-                :kind kind
-                :name name
-                :at (get-universal-time))
-          *platform-image-mutations*)
-    (when (> (length *platform-image-mutations*)
-             *platform-image-mutations-limit*)
-      (setf *platform-image-mutations*
-            (subseq *platform-image-mutations* 0
-                    *platform-image-mutations-limit*)))
-    (when suspect
-      (unless *platform-image-suspect*
-        (setf *platform-image-suspect*
-              (list :reason (princ-to-string suspect)
-                    :at (get-universal-time)))))
-    *platform-image-mutation-generation*))
-
-(defun platform-note-image-suspect (reason)
-  "Keep one sticky SUSPECT reason; later reasons do not overwrite the first.
-
-Answers the suspect plist (existing or new).  Nothing is reset here; a restart
-is the only clear."
-  (sb-thread:with-mutex (*platform-image-state-lock*)
-    (unless *platform-image-suspect*
-      (setf *platform-image-suspect*
-            (list :reason (princ-to-string reason)
-                  :at (get-universal-time))))
-    *platform-image-suspect*))
-
 ;;; U0: core-vs-source identity, cheap enough for an eval result.
 ;;;
 ;;; The whole-tree hash is *not* computed here.  IMAGE-STATUS computes it and
@@ -381,7 +366,7 @@ is the only clear."
   "The cached whole-tree source hash, or :UNKNOWN (see *...-SOURCE-HASH*)."
   *platform-image-source-hash*)
 
-(defun platform-note-image-source-hash (hash)
+(defun platform-cache-image-source-hash (hash)
   "Cache HASH (a string or :UNKNOWN) for later eval-result identities."
   (setf *platform-image-source-hash* (or hash :unknown)))
 
@@ -426,6 +411,11 @@ computed on demand by IMAGE-STATUS; here it may be :UNKNOWN."
             :core-stale-reason core-reason
             :load-generation load-generation
             :mutation-generation (getf state :mutation-generation)
+            :code-generation (getf state :code-generation)
+            :verified-generation (getf state :verified-generation)
+            :verified-p (and (getf state :verified-generation) t)
+            :unverified-p (platform-image-unverified-p)
+            :last-change (platform-image-last-change)
             :drift (getf state :drift)
             :suspect (getf state :suspect)
             :recipe-truncated-p (> load-generation (length loads))
