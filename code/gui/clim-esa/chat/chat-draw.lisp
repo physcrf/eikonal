@@ -5,7 +5,7 @@
 (defun chat-transcript-cursor-ink ()
   "聊天窗格光标的底色：优先主题的 `cursor' face，取不到才用旧常量。"
   (or (with-noted-errors () (eikonal.theme:face-ink :cursor :background nil))
-      +chat-transcript-cursor-ink+))
+      eikonal.editor.chat:+chat-transcript-cursor-ink+))
 
 (defparameter +chat-fold-ink+ (eikonal.clim:make-gray-color 0.50)
   "**过程噪音**（思考 / 工具调用 / 工具结果 / 打断）用的灰：折叠行那一行、展开后的正文、

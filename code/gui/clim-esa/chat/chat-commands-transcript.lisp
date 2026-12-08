@@ -351,7 +351,7 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
                                 :name "Scroll the chat panel to the bottom"
                                 :command-table global-table) ()
   "把对话面板滚回最新一条（与状态行右端那个 `↓` 同一个动作）。"
-  (chat-scroll-transcript-to-bottom eikonal.clim:*application-frame*))
+  (eikonal.editor.chat:chat-scroll-transcript-to-bottom eikonal.clim:*application-frame*))
 
 (eikonal.editor.base:define-internal-command (com-chat-toggle-folded :name "Fold or unfold long messages"
                                                      :command-table global-table) ()

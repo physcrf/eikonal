@@ -103,7 +103,7 @@
     (and pane (not (chat-transcript-surface-follow-p pane)))))
 
 (defmethod document-surface-caret-moved
-    ((pane chat-transcript-surface-pane) direction)
+    ((pane eikonal.editor.chat:chat-transcript-surface-pane) direction)
   "光标离开文档末尾就停跟底；「人在动」的时刻由默认方法记（`DOCUMENT-SURFACE-PANE`）。
 
 以前只有往**上**走才关 FOLLOW：下一次流式刷新仍把滚动条拉回底部，光标留在上面看不见，
@@ -145,7 +145,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
   (when full
     (setf (frame-chat-transcript-document frame) nil
           (frame-chat-transcript-document-session frame) nil))
-  (with-noted-errors () (maybe-enable-chat-transcript-surface frame))
+  (with-noted-errors () (eikonal.editor.chat:maybe-enable-chat-transcript-surface frame))
   ;; 切会话 / 回合收尾时，实时小窗格的显隐要跟着当前会话走（它显示的是实时槽，
   ;; 不是转录 document）。这一步**在重画之前**：先按需重排聊天列，同一次刷新就按
   ;; 新高度画，不会先画一遍旧尺寸再改。
@@ -156,7 +156,7 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
     (when pane
       (when follow
         (setf (chat-transcript-surface-follow-p pane) t))
-      (chat-transcript-surface-refresh frame)
+      (eikonal.editor.chat:chat-transcript-surface-refresh frame)
       ;; 整段重放再直画一遍：输出记录的裁剪区可能还停在上一帧的几行上，
       ;; 代码块只画第一行、其余留白就是这种残影（用户 2026-11-11 截图）。
       (when full

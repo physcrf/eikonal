@@ -531,7 +531,14 @@
    #:question-choice-chosen
    #:question-choice-index
    #:question-choice-labels
-   #:question-choice-question)
+   #:question-choice-question
+   #:*info-pane-text-style*
+   #:*chat-status-height*
+   #:frame-chat-buffer-scroller
+   #:*chat-scroll-height*
+   #:frame-chat-content-width
+   #:sync-chat-transcript-surface-width
+   #:frame-chat-transcript-surface-active-p)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

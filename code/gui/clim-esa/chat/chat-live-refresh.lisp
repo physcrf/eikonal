@@ -191,7 +191,7 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
 ;;; ---------------------------------------------------------------------------
 
 (defmethod eikonal.clim:handle-event :after
-    ((pane chat-transcript-surface-pane) (event eikonal.clim:pointer-motion-event))
+    ((pane eikonal.editor.chat:chat-transcript-surface-pane) (event eikonal.clim:pointer-motion-event))
   "指针移到代码卡的“复制”按钮上时高亮它。"
   (let* ((x (eikonal.clim:pointer-event-x event))
          (y (eikonal.clim:pointer-event-y event))
@@ -205,7 +205,7 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
 (defmethod eikonal.clim:handle-event :after
-    ((pane chat-transcript-surface-pane) (event eikonal.clim:pointer-button-press-event))
+    ((pane eikonal.editor.chat:chat-transcript-surface-pane) (event eikonal.clim:pointer-button-press-event))
   "点对话区：焦点交给它，另把点到「复制」的代码卡内容推进 kill ring。
 
 **焦点必须在这里（`:after`）立**：`DOCUMENT-SURFACE-PANE` 那条 `:before`（CHAT-INPUT-LEAVE）

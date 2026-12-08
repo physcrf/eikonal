@@ -490,7 +490,7 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
   ;; 临时节点（CHAT-QUESTION-CHOICE-NODES），换高亮就是换节点再重画整块 surface。
   (when (typep frame 'eikonal)
     (return-from refresh-question-choice
-      (chat-transcript-surface-refresh frame)))
+      (eikonal.editor.chat:chat-transcript-surface-refresh frame)))
   (eikonal.editor.chat:refresh-chat-transcript frame))
 
 ;;; ---------------------------------------------------------------------------

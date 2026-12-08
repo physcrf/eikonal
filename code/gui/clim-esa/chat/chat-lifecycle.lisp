@@ -43,7 +43,7 @@
 
 (defun chat-forget-pane (pane)
   "把 PANE 名下的窗格缓存复位，返回 PANE。幂等；不是聊天窗格就原样返回。"
-  (when (typep pane 'chat-status-pane)
+  (when (typep pane 'eikonal.editor.chat:chat-status-pane)
     (setf (chat-status-send-region pane) nil
           (chat-status-button-region pane) nil))
   pane)

@@ -9,7 +9,7 @@
   "最近打开的聊天 document 窗口；再按 M-x show-chat-document 时复用。")
 
 (defun chat-document-for-session (session)
-  (chat-session-document-for-display session))
+  (eikonal.editor.chat:chat-session-document-for-display session))
 
 (defun show-chat-document-window (session)
   "打开或复用 SESSION 的只读 document session，返回那个 frame。
@@ -89,19 +89,19 @@
                                             :name "Scroll the chat panel up"
                                             :command-table global-table) ()
   "用户入口：聊天面板向旧消息方向翻（surface 上滚 400px）。"
-  (chat-surface-scroll-by eikonal.clim:*application-frame* -400))
+  (eikonal.editor.chat:chat-surface-scroll-by eikonal.clim:*application-frame* -400))
 
 (eikonal.editor.base:define-user-command (chat-transcript-buffer-scroll-down
                                             :name "Scroll the chat panel down"
                                             :command-table global-table) ()
   "用户入口：聊天面板向新消息方向翻（surface 上滚 400px）。"
-  (chat-surface-scroll-by eikonal.clim:*application-frame* 400))
+  (eikonal.editor.chat:chat-surface-scroll-by eikonal.clim:*application-frame* 400))
 
 (eikonal.editor.base:define-user-command (chat-transcript-buffer-scroll-bottom
                                             :name "Jump the chat panel to the latest"
                                             :command-table global-table) ()
   "用户入口：聊天面板跳回最新一页。"
-  (chat-scroll-transcript-to-bottom eikonal.clim:*application-frame*))
+  (eikonal.editor.chat:chat-scroll-transcript-to-bottom eikonal.clim:*application-frame*))
 
 (eikonal.editor.base:define-user-command (chat-write :from com-chat-write :name "Write a chat message"
                                                       :command-table global-table) ()

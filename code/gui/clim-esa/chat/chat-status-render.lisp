@@ -94,7 +94,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
          ;; 用户 2026-10-20 连着要「字右移一点」「鲸鱼尾巴也一起」「多移动一点」，最后
          ;; 就落到正文那一列 —— 和折叠行的「[图标] 标题」同一条左沿。
          (run-indent (if (and running left)
-                         (max 0 (- +chat-transcript-side-margin+ left))
+                         (max 0 (- eikonal.editor.chat:+chat-transcript-side-margin+ left))
                          0))
          (icon-gap eikonal.editor.chat:+chat-status-icon-gap+)
          (text-offset (if running (+ run-indent eikonal.editor.chat:+chat-icon-box+ icon-gap) 0))
@@ -233,7 +233,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
           (eikonal.clim.extensions:draw-rounded-rectangle*
            pane x1 y1 x2 y2 :radius radius :filled nil))))))
 
-(defmethod eikonal.clim:handle-event ((pane chat-status-pane)
+(defmethod eikonal.clim:handle-event ((pane eikonal.editor.chat:chat-status-pane)
                                       (event eikonal.clim:pointer-motion-event))
   "悬停提示：指针进/出可点箭头的横向区间时，只重画这一行。
 
@@ -317,7 +317,7 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
                       (max (third old-box) (third new-box))
                       (max (fourth old-box) (fourth new-box))))))))))))))
 
-(defmethod eikonal.clim:handle-event ((pane chat-status-pane)
+(defmethod eikonal.clim:handle-event ((pane eikonal.editor.chat:chat-status-pane)
                                       (event eikonal.clim:pointer-button-press-event))
   "点状态行右端的 `↑` 发送 / `↓` 回到底部。
 
@@ -344,11 +344,11 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
                  (<= (first region) x (second region))
                  (<= 0 y (eikonal.clim:bounding-rectangle-height pane)))
         (press)
-        (chat-scroll-transcript-to-bottom (eikonal.clim:pane-frame pane))
+        (eikonal.editor.chat:chat-scroll-transcript-to-bottom (eikonal.clim:pane-frame pane))
         (refresh-chat-status (eikonal.clim:pane-frame pane))))))
 
 (defmethod eikonal.clim:handle-event
-    ((pane chat-status-pane) (event eikonal.clim:pointer-button-release-event))
+    ((pane eikonal.editor.chat:chat-status-pane) (event eikonal.clim:pointer-button-release-event))
   "松开可点箭头：去掉按下态，重画这一行。"
   (when (chat-status-pressed-p pane)
     (setf (chat-status-pressed-p pane) nil)

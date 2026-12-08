@@ -20,7 +20,7 @@
   "小窗格展开时的高度：四行正文 + 下沿留白（随 :AI-LINE-HEIGHT 设置变）。"
   (+ (* +chat-live-line-count+ (ui-ai-line-height)) +chat-live-gap+))
 
-(defparameter +chat-live-side-margin+ +chat-transcript-side-margin+
+(defparameter +chat-live-side-margin+ eikonal.editor.chat:+chat-transcript-side-margin+
   "实时正文离聊天列左右沿的空白：与转录区正文同一条左沿。")
 
 (defparameter +chat-live-max-chars+ 2000
@@ -209,7 +209,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
                      (top (- pane-height +chat-live-gap+
                              (* count (ui-ai-line-height))))
                      (ink (if (eq kind :reasoning)
-                              (chat-meta-ink)
+                              (eikonal.editor.chat:chat-meta-ink)
                               eikonal.clim:+black+)))
                 (when (plusp count)
                   (eikonal.clim:with-drawing-options

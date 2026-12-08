@@ -10,7 +10,7 @@
 ;;; %DOCUMENT-EDITOR-SESSION-AND-PANE）；IME/汉字也走 COM-DOCUMENT-EDITOR-INSERT。
 ;;; 这里只剩「编辑完把 buffer point 对齐、把光标滚进可见区、重画输入框」。
 
-(defmethod document-surface-caret-moved ((pane chat-input-pane) direction)
+(defmethod document-surface-caret-moved ((pane eikonal.editor.chat:chat-input-pane) direction)
   "输入框里移光标也算「人在动」，流式刷新先让路（同 CHAT-INPUT-AFTER-EDIT）。
 
 时刻由默认方法记（`DOCUMENT-SURFACE-PANE`），这里只留这条特化当文档锚点。"

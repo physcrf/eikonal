@@ -28,7 +28,7 @@
 ;;; 这棵树里 `READ-GESTURE` 读的那串事件是整个 frame 共享的（不是每个窗格一份），所以
 ;;; 不能给输入行另起一个读取线程 —— 实测那样做时聊天会把打字全吃掉、编辑器一个字都
 ;;; 收不到。唯一的读取者是命令循环，这里只是换一下它查哪张表。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; 状态行与排队刷新在 CHAT-STATUS.LISP / CHAT-COMMANDS.LISP 里，本文件先声明签名，
 ;;; 免得编译时把它们当未定义函数（运行时它们都已加载）。

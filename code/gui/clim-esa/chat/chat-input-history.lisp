@@ -124,7 +124,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
       (when (and composer (zerop (eikonal.editor.chat:chat-composer-input-lines composer)))
         (eikonal.editor.chat:chat-layout-intent frame :to-transcript)))))
 
-(defmethod eikonal.clim:handle-event ((pane chat-input-pane)
+(defmethod eikonal.clim:handle-event ((pane eikonal.editor.chat:chat-input-pane)
                                       (event eikonal.clim:pointer-button-press-event))
   "点输入框：先把光标放到点中的字上，再把焦点交给输入框。
 
@@ -142,8 +142,8 @@ DOCUMENT-SURFACE-SET-CARET；这里原来只有 CHAT-INPUT-FOCUS，于是点输�
 输入框与对话面板要跳过去：它们各自有方法管焦点，这里再摘一遍会把刚立起来的焦点清掉
 （点对话区光标不出现／不再移动，用户 2026-11-02 报）。"
   (declare (ignore event))
-  (unless (or (typep pane 'chat-input-pane)
-              (typep pane 'chat-transcript-surface-pane))
+  (unless (or (typep pane 'eikonal.editor.chat:chat-input-pane)
+              (typep pane 'eikonal.editor.chat:chat-transcript-surface-pane))
     (let ((frame (eikonal.clim:pane-frame pane)))
       (when (typep frame 'eikonal) (eikonal.editor.chat:chat-input-leave frame)))))
 

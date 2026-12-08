@@ -9,8 +9,8 @@
 （有自己的 session）。它不是 frame 的编辑窗格，所以 FRAME:BUFFERS 与 FRAME:WINDOWS
 都要把它滤掉（见 GUI.LISP），否则面板底下那块会变成一个标签页。
 "
-  (let* ((status (eikonal.clim:make-pane 'chat-status-pane))
-         (input (make-chat-input-pane))
+  (let* ((status (eikonal.clim:make-pane 'eikonal.editor.chat:chat-status-pane))
+         (input (eikonal.editor.chat:make-chat-input-pane))
          (buffer (eikonal.editor.chat:prepare-chat-input-buffer (make-new-buffer frame "*chat*")))
          ;; 宽要 min = max = 指定的宽：只写 :WIDTH 的话这一侧就成了「剩下多少给我多少」，
          ;; 分区之后文本区那块 rack 会被换成一个没有宽度提示的新 rack，布局引擎于是把
@@ -35,7 +35,7 @@
           (base:make-buffer-document-session
            buffer :mode (base:buffer-mode buffer)))
     ;; 对话区只有这一块：surface（没有会话时是空白占位），不再有旧自绘窗格。
-    (eikonal.clim:sheet-adopt-child rack (install-chat-transcript-pane frame))
+    (eikonal.clim:sheet-adopt-child rack (eikonal.editor.chat:install-chat-transcript-pane frame))
     ;; 实时思考/回答的小窗格：转录区下面、状态行上面。没内容时高度为 0（见
     ;; CHAT-LIVE-PANE.LISP），所以平时看不见，流式期间也只重画这一块。
     (eikonal.clim:sheet-adopt-child rack (eikonal.editor.chat:install-chat-live-pane frame))
@@ -87,7 +87,7 @@
 `--harness-composer-side-clearance: 16px`；2026-10-17 从 8 改成 16。")
 
 (defparameter +chat-composer-right-inset+
-    (+ +chat-composer-inset+ +chat-transcript-right-ink-slack+)
+    (+ +chat-composer-inset+ eikonal.editor.chat:+chat-transcript-right-ink-slack+)
   "输入框卡片**右边**离面板右沿的留白（像素）：16 + 8 = 24。
 
 对话区的页区左边距是 16，右边距是 16 + 那份墨外溢余量 8（见

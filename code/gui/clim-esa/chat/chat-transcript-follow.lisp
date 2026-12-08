@@ -1,6 +1,6 @@
 ;;; 对话 surface：构造、切换、滚动到底、刷新与跟随。
 ;;; 窗格类见 CHAT.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;; CHAT-STATUS.LISP / CHAT-COMMANDS.LISP 在本文件之后加载；回到底部这条命令要顺带
 ;; 刷新底下那行状态，这里先声明签名，免得编译期报未定义。

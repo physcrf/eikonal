@@ -70,7 +70,7 @@
   :inherit-from (document-surface-table global-table))
 
 (defmethod eikonal.editor.base:document-surface-unit-range
-    ((pane chat-transcript-surface-pane))
+    ((pane eikonal.editor.chat:chat-transcript-surface-pane))
   "聊天 surface 的「当前单位」是**一条消息**（摊平投影里它的全部节点）。
 
 C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
@@ -78,9 +78,9 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
          (document (and session (base:session-document session))))
     (or (and document
              (multiple-value-bind (message role)
-                 (chat-surface-message-at-caret pane)
+                 (eikonal.editor.chat:chat-surface-message-at-caret pane)
                (declare (ignore role))
-               (and message (chat-surface-message-range
+               (and message (eikonal.editor.chat:chat-surface-message-range
                              document message))))
         (call-next-method))))
 
@@ -105,21 +105,21 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                (cond ((typep node 'eikonal.chat:message-node)
                       (position (eikonal.chat:message-node-message node)
                                 (eikonal.chat:chat-session-messages chat-session)))
-                     (t (chat-surface-message-at-caret pane)))))
+                     (t (eikonal.editor.chat:chat-surface-message-at-caret pane)))))
         ;; 实时思考是**不进会话**的块（没有 :MESSAGE 下标）：直接翻它自己，折叠键
         ;; 固定到 :LIVE-REASONING，刷新后状态还在（见 CHAT-MESSAGE-FOLD-KEY）。
         (when (and (typep node 'eikonal.chat:message-node)
                    (getf attributes :live)
                    (null target))
           (eikonal.editor.chat:toggle-chat-message (eikonal.chat:message-node-message node))
-          (chat-transcript-surface-refresh frame)
+          (eikonal.editor.chat:chat-transcript-surface-refresh frame)
           (eikonal.esclados.minibuffer:display-message "已切换消息折叠")
           (return-from chat-surface-toggle-fold nil))
         ;; 光标在**过程串**那一行上：翻的是整串（键是串里第一条消息）。
         (when (and group-p target)
           (let ((key (nth target (eikonal.chat:chat-session-messages chat-session))))
             (eikonal.editor.chat:toggle-chat-group key)
-            (chat-transcript-surface-refresh frame)
+            (eikonal.editor.chat:chat-transcript-surface-refresh frame)
             ;; **展开 / 收起之后立刻整块直画一遍**：节点数一下子变了，靠输出记录的
             ;; 「坏掉区域」重放修不好那一块（实测展开之后那几行留在屏幕上的是旧的、
             ;; 空白的样子，光标扫过去才被局部重绘补上 —— 用户 2026-11-02 报）。
@@ -133,7 +133,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                    (new-document (and new-session
                                       (base:session-document new-session))))
               (when new-document
-                (let ((range (chat-surface-message-range new-document target)))
+                (let ((range (eikonal.editor.chat:chat-surface-message-range new-document target)))
                   (when range
                     (document-surface-set-caret
                      pane (doc:document-range-start range))
@@ -143,13 +143,13 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
         (when target
           (eikonal.editor.chat:toggle-chat-message (nth target
                                     (eikonal.chat:chat-session-messages chat-session)))
-          (chat-transcript-surface-refresh frame)
+          (eikonal.editor.chat:chat-transcript-surface-refresh frame)
           ;; 投影重建了：新 session 里把光标放回同一条消息的开头。
           (let* ((new-session (eikonal.editor.surface:document-surface-session pane))
                  (new-document (and new-session
                                     (base:session-document new-session))))
             (when new-document
-              (let ((range (chat-surface-message-range
+              (let ((range (eikonal.editor.chat:chat-surface-message-range
                             new-document target :skip-group-header t)))
                 (when range
                   (document-surface-set-caret
@@ -182,8 +182,8 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
       (setf (chat-transcript-surface-follow-p pane) t)
       (let ((end (doc:document-end-position document)))
         (base:session-set-caret session end)
-        (chat-transcript-surface-scroll-bottom pane)
-        (chat-transcript-surface-refresh frame)
+        (eikonal.editor.chat:chat-transcript-surface-scroll-bottom pane)
+        (eikonal.editor.chat:chat-transcript-surface-refresh frame)
         (eikonal.esclados.minibuffer:display-message "已跟到底部")))))
 
 (bind-key 'chat-surface-table '(#\Tab) 'com-chat-surface-toggle-fold)

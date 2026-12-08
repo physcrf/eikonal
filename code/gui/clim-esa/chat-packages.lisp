@@ -12,6 +12,14 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:frame-chat-transcript-surface-active-p
+                #:sync-chat-transcript-surface-width
+                #:frame-chat-content-width
+                #:*chat-scroll-height*
+                #:frame-chat-buffer-scroller
+                #:*chat-status-height*
+                #:*info-pane-text-style*
+                #:pane-mixin
                 #:frame-chat-input-intent
                 #:frame-chat-pane-lock
                 #:refresh-ai-status-bar
@@ -30,8 +38,6 @@
                 #:chat-message-presentation
                 #:+chat-whale-frame-duration+
                 #:vrack-pane
-                #:chat-status-pane
-                #:chat-composer-pane
                 #:chats-table
                 #:chat-input-table
                 #:chat-surface-table
@@ -39,8 +45,6 @@
                 #:with-noted-errors
                 #:refresh-chat-transcript
                 #:ui-ai-line-height
-                #:chat-transcript-surface-pane
-                #:chat-input-pane
                 #:chat-input-newline
                 #:chat-input-submit
                 #:chat-input-insert
@@ -288,7 +292,6 @@
    #:chat-live-height
    #:+chat-live-side-margin+
    #:+chat-live-max-chars+
-   #:chat-live-pane
    #:chat-live-text
    #:chat-live-active-p
    #:chat-live-char-width
@@ -314,7 +317,6 @@
    #:chat-caret-busy-p
    #:chat-live-refresh-interval-for-focus
    #:chat-live-refresh-interval
-   #:chat-live-refresh-tick-event
    #:*chat-live-refresh-times*
    #:chat-live-refresh-due-p
    #:chat-live-refresh-tick
@@ -467,7 +469,6 @@
    #:chat-composer-collapsed-rows
    #:chat-composer-input-lines
    #:chat-composer-card-height
-   #:chat-composer-pane
    #:chat-sheet-x-at-device-x
    #:chat-sheet-y-at-device-y
    #:chat-composer-ring-device-rect
@@ -558,7 +559,6 @@
    #:chat-dump-layout-file
    #:chat-status-draw-hover-ring
    #:chat-status-pane-height
-   #:chat-status-whale-icon-record
    #:chat-whale-frame-index
    #:chat-whale-frame-index-for-elapsed
    #:chat-write-layout-dump
@@ -798,5 +798,30 @@
    #:chat-task-bar-text-width
    #:chat-task-bar-todo-current
    #:chat-task-bar-todo-done-count
-   #:chat-task-bar-visible-p)
+   #:chat-task-bar-visible-p
+   #:attach-chat-transcript-session
+   #:chat-fit-process-summary
+   #:chat-meta-ink
+   #:chat-scroll-transcript-to-bottom
+   #:chat-session-document-for-display
+   #:chat-surface-message-at-caret
+   #:chat-surface-message-range
+   #:chat-surface-scroll-by
+   #:chat-transcript-surface-document
+   #:chat-transcript-surface-pane
+   #:chat-transcript-surface-refresh
+   #:chat-transcript-surface-scroll-bottom
+   #:enable-chat-transcript-surface
+   #:install-chat-transcript-pane
+   #:make-chat-transcript-surface-pane
+   #:make-chat-transcript-surface-session
+   #:maybe-enable-chat-transcript-surface
+   #:+chat-transcript-cursor-ink+
+   #:+chat-transcript-right-ink-slack+
+   #:+chat-transcript-side-margin+
+   #:chat-input-display
+   #:chat-input-pane
+   #:chat-input-placeholder
+   #:chat-status-pane
+   #:make-chat-input-pane)
 )
