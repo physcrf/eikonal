@@ -66,8 +66,8 @@
         (setf (frame-chat-composer-expanded-p frame) new)
         (chat-composer-relayout frame)
         ;; DL1 D2：composer 收起/展开是 hover/焦点类 bug 的常见现场，记一条迁移。
-        (when (fboundp 'note-input-trace-transition)
-          (note-input-trace-transition frame :composer
+        (when (fboundp 'eikonal.editor.surface:note-input-trace-transition)
+          (eikonal.editor.surface:note-input-trace-transition frame :composer
                                        :detail (list :from old :to new)))
         t))))
 

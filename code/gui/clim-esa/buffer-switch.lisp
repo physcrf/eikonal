@@ -149,7 +149,7 @@ NOTE-BUFFER-SHOWN 攒的那张；缓冲区顺序只是兜底（历史还没攒�
 有文件的 txt/md 一律；没文件的只有**普通命名**的用户缓冲区（名字不以 * 开头），
 帮助、聊天、包列表这些内部缓冲区保持 line view。
 "
-  (and (document-main-mode-p (base:buffer-mode buffer))
+  (and (eikonal.editor.surface:document-main-mode-p (base:buffer-mode buffer))
        (or (buffer-file buffer)
            (let ((name (with-noted-errors () (eikonal.esclados.utils:name buffer))))
              (and (stringp name)
@@ -189,8 +189,8 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
       (note-buffer-shown buffer frame)
       (return-from show-buffer buffer))
     (when (and (typep pane 'eikonal.editor.surface:document-surface-pane)
-               (eq pane (main-surface-current-pane frame)))
-      (let ((session (main-surface-show-buffer frame buffer)))
+               (eq pane (eikonal.editor.surface:main-surface-current-pane frame)))
+      (let ((session (eikonal.editor.surface:main-surface-show-buffer frame buffer)))
         (when session
           (note-buffer-shown buffer frame)
           (when refresh
@@ -199,7 +199,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
           (return-from show-buffer buffer))))
     ;; 其他 surface（document 窗口等）先回 line view：那层只读 session 是逃生口。
     (when (typep pane 'eikonal.editor.surface:document-surface-pane)
-      (return-main-document-surface frame t)
+      (eikonal.editor.surface:return-main-document-surface frame t)
       (setf pane (editor-window frame))
       (when (null pane)
         (return-from show-buffer nil)))
@@ -221,7 +221,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
                (frame-main-surface-auto-p frame)
                (eq (with-noted-errors () (eikonal.clim:frame-state frame)) :enabled)
                (auto-surface-buffer-p buffer))
-      (with-noted-errors () (open-main-document-surface frame)))
+      (with-noted-errors () (eikonal.editor.surface:open-main-document-surface frame)))
     pane))
 
 

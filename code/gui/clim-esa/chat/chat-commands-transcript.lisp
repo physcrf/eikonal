@@ -50,8 +50,8 @@
     (setf (frame-chat-session frame) session)
     (when changed
       (eikonal.editor.chat:reset-chat-input-history frame)
-      (when (fboundp 'note-input-trace-transition)
-        (note-input-trace-transition frame :session
+      (when (fboundp 'eikonal.editor.surface:note-input-trace-transition)
+        (eikonal.editor.surface:note-input-trace-transition frame :session
                                      :detail (list :changed t))))
     ;; 换了会话才重画：还是同一条会话时，面板上已经画着同一段对话，
     ;; SHOW-BUFFER 切到 `*chat-transcript*` 之类不该把整段几千条消息重放一遍

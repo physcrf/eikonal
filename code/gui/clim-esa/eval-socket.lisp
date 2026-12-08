@@ -55,8 +55,8 @@ twice."
     (eikonal.clim.sys:with-lock-held (*eval-frames-lock*)
       (let ((before *eval-frames*))
         (setf *eval-frames* (remove frame before :test #'eq))
-        (when (fboundp 'clear-input-trace)
-          (clear-input-trace frame))
+        (when (fboundp 'eikonal.editor.surface:clear-input-trace)
+          (eikonal.editor.surface:clear-input-trace frame))
         (not (eq before *eval-frames*))))))
 
 (defun eval-target-frame ()
@@ -401,7 +401,7 @@ runtime-write gate plus the top-level operator whitelist."
                (list :status :failed :error "no live frame for :trace")
                (list :status :ok
                      :frame (princ-to-string frame)
-                     :entries (input-trace-entries-plist
+                     :entries (eikonal.editor.surface:input-trace-entries-plist
                                frame :limit (or (getf request :limit) 20))))))
         (:cancel
          (let ((id (getf request :id)))

@@ -93,7 +93,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                          :backend :tree
                          :read-only (tree-document-session-read-only-p
                                      path document)))
-               (frame (eikonal.editor.base:open-document-session
+               (frame (eikonal.editor.surface:open-document-session
                        session
                        :title (file-namestring path))))
           (setf *tree-document-frames*
@@ -322,7 +322,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                                 (display-message "打不开 ~a：~a"
                                                       (namestring path) condition)
                                 (return-from open-path nil)))))
-        (let ((result (open-tree-main-surface path)))
+        (let ((result (eikonal.editor.surface:open-tree-main-surface path)))
           (refresh-info-panes frame)
           (return-from open-path result))))
     ;; 目录进 dired（设计见 documentation/dired.md）：dired 未加载时保留旧的目录

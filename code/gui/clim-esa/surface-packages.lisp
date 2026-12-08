@@ -11,6 +11,8 @@
   (:local-nicknames (#:base #:eikonal.base)
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
+  (:import-from #:eikonal.esclados.minibuffer
+                #:display-message)
   (:import-from #:eikonal.editor.base
                 #:define-user-command
                 #:global-table
@@ -292,6 +294,26 @@
                 #:document-editor-refresh-builder
                 #:frame-main-surface-pane
                 #:read-only-document-mode)
+  (:import-from #:eikonal.editor.base
+                #:editor-window
+                #:file-writable-p
+                #:frame-main-surface-auto-p
+                #:frame-main-surface-extra-panes
+                #:frame-main-surface-fallback-buffer
+                #:frame-main-surface-line-view-p
+                #:frame-main-surface-old-command-table
+                #:frame-main-surface-old-window
+                #:frame-main-surface-session
+                #:frame-main-surface-tree-document
+                #:open-raw-source
+                #:open-tree-document-path
+                #:relayout-frame
+                #:window-buffer
+                #:window-group-of)
+  (:import-from #:eikonal.editor.base
+                #:main-document-surface-table)
+  (:import-from #:eikonal.editor.base
+                #:main-line-view-table)
   (:export
    #:document-window
 
@@ -829,5 +851,59 @@
    #:open-document-session
    #:open-read-only-document-session
    #:refresh-read-only-document-session
-   #:schedule-document-refresh-tick)
+   #:schedule-document-refresh-tick
+   #:apply-view-state-to-session
+   #:buffer-view-state-snapshot
+   #:com-open-buffer-document-surface
+   #:com-return-buffer-from-document-surface
+   #:com-return-main-surface
+   #:com-toggle-main-document-surface
+   #:document-main-mode-p
+   #:document-position-line-column
+   #:install-main-document-surface
+   #:main-surface-current-pane
+   #:main-surface-put-session
+   #:main-surface-show-buffer
+   #:open-buffer-document-surface
+   #:open-buffer-in-document-surface
+   #:open-main-document-surface
+   #:open-tree-main-surface
+   #:remove-main-surface-extras
+   #:replace-scroller-child
+   #:return-buffer-from-document-surface
+   #:return-buffer-to-line-view
+   #:return-main-document-surface
+   #:return-main-surface
+   #:show-session-in-main-surface
+   #:toggle-main-document-surface
+   #:com-main-line-view-resume-editing
+   #:com-main-surface-isearch-backward
+   #:com-main-surface-isearch-forward
+   #:com-main-surface-yank
+   #:main-line-view-resume-editing
+   #:%input-trace-frame
+   #:%input-trace-hit
+   #:%input-trace-note-motion
+   #:%input-trace-now-ms
+   #:%input-trace-pointer
+   #:%ring-list
+   #:%ring-push
+   #:*input-trace-lock*
+   #:*input-trace-motion-last*
+   #:*input-trace-motion-lock*
+   #:*input-trace-size*
+   #:*input-traces*
+   #:clear-input-trace
+   #:input-trace-enabled-p
+   #:input-trace-entries
+   #:input-trace-entries-plist
+   #:input-trace-entry
+   #:input-trace-entry-plist
+   #:input-trace-motion
+   #:input-trace-ring
+   #:input-trace-size
+   #:make-input-trace-ring
+   #:note-input-trace-transition
+   #:record-input-trace
+   #:with-input-trace-guard)
 )

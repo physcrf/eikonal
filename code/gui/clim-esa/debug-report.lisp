@@ -145,7 +145,7 @@ Counts are O(1) except annotations, which is a list length."
 (defun %debug-input-trace (&optional frame &key (limit *debug-report-input-limit*))
   (and frame
        (with-noted-errors ()
-         (input-trace-entries-plist frame :limit limit))))
+         (eikonal.editor.surface:input-trace-entries-plist frame :limit limit))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The report

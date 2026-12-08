@@ -159,6 +159,27 @@
                 #:make-simple-document
                 #:make-text-document
                 #:document-from-elements)
+  (:import-from #:eikonal.editor.surface
+                #:document-surface-sync-command-table
+                #:current-document-session
+                #:current-view-state
+                #:return-main-document-surface
+                #:open-main-document-surface
+                #:open-document-session
+                #:document-surface-pane
+                #:document-surface-session
+                #:document-editor-command-table
+                #:document-surface-sync-command-table
+                #:show-session-in-main-surface
+                #:return-main-document-surface
+                #:open-main-document-surface
+                #:current-document-session
+                #:current-view-state
+                #:open-document-window
+                #:open-document-session
+                #:document-surface-pane
+                #:document-surface-session
+)
   (:import-from #:eikonal.editor.platform
                 #:platform-query
                 #:platform-render-page
@@ -212,7 +233,6 @@
                 #:extended-command-overlay-parent
                 #:editor-state-directory
                 #:open-path
-                #:document-surface-sync-command-table
                 #:register-focus-escape-handler
                 #:current-buffer
                 #:current-line-number
@@ -253,8 +273,6 @@
                 #:refresh-current-pane
                 ;; 当前 document session / view state（v5）：包的命令与绘制共用，
                 ;; 不再用全局“当前公式/当前链接”。
-                #:current-document-session
-                #:current-view-state
                 ;; 只读 document 窗口（v2）：插件可以把缓冲区或自己的 document
                 ;; 开到一个独立窗口。
                 ;; 渲染器协议（v2）：插件给新节点类加 NODE-METRICS /
@@ -276,9 +294,6 @@
                 #:set-editor-visible
                 #:frame-main-surface-pane
                 #:frame-main-surface-extra-panes
-                #:show-session-in-main-surface
-                #:return-main-document-surface
-                #:open-main-document-surface
                 ;; v12：M-x 历史只给只读副本（内部列表仍是 C 类）。
                 #:extended-command-history
                 ;; 只给 MAKE-EDITOR-FRAME 用；frame 类名本身不导出（C 类）。
@@ -350,9 +365,6 @@
                 ;; WB1：mode 给词边界提供 kind（markdown 的围栏代码块用）。
                 #:mode-word-boundary-kind
                 ;; 只读 document session 的独立窗口（markdown 渲染视图用）。
-                #:open-document-session
-                #:document-surface-pane
-                #:document-surface-session
                 #:make-clim-metrics
                 #:paint-typeset-layout
                 #:typeset-object-box
@@ -450,7 +462,6 @@
    #:session-redo
    #:session-object-at
    #:session-command-table-override
-   #:document-editor-command-table
    #:make-view-state
    #:view-state-caret
    #:view-state-package-state
@@ -506,7 +517,6 @@
    #:platform-lisp-write-enabled-p
    #:platform-lisp-build-system
    #:open-path
-   #:document-surface-sync-command-table
    #:current-buffer
    #:current-line-number
    #:buffer-line-string
@@ -529,9 +539,6 @@
    #:set-editor-visible
    #:frame-main-surface-pane
    #:frame-main-surface-extra-panes
-   #:show-session-in-main-surface
-   #:return-main-document-surface
-   #:open-main-document-surface
    #:make-editor-frame
    #:extended-command-history
    #:add-decoration
@@ -591,8 +598,6 @@
    #:insert-document-object
    #:insert-characters
    #:refresh-current-pane
-   #:current-document-session
-   #:current-view-state
    #:point
    #:move-cursor-to-line
    #:define-hook
@@ -664,7 +669,6 @@
    #:make-simple-document
    #:make-text-document
    #:document-from-elements
-   #:open-document-window
    #:make-render-context
    #:text-render-metrics
    #:node-metrics
@@ -704,13 +708,10 @@
    #:read-only-mode
    #:mode-lighter
    #:mode-word-boundary-kind
-   #:open-document-session
    #:buffer-closed-hook
    #:document-file-p
    #:file-format-for-path
    #:set-buffer-mode
-   #:document-surface-pane
-   #:document-surface-session
    #:make-clim-metrics
    #:paint-typeset-layout
    #:typeset-object-box
@@ -750,4 +751,14 @@
    #:eval-in-child
    #:buffer-character-offset
    #:mode-symbol-at-point
-   ))
+   #:document-surface-sync-command-table
+   #:current-document-session
+   #:current-view-state
+   #:return-main-document-surface
+   #:open-main-document-surface
+   #:open-document-session
+   #:document-surface-pane
+   #:document-surface-session
+   #:document-editor-command-table
+   #:show-session-in-main-surface
+   #:open-document-window))

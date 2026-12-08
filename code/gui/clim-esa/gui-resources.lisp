@@ -70,7 +70,7 @@
   (let ((start (get-internal-real-time)))
     (unwind-protect (call-next-method)
       (%resource-note-sample
-       (%input-trace-frame sheet) :input
+       (eikonal.editor.surface:%input-trace-frame sheet) :input
        (round (* 1000 (/ (- (get-internal-real-time) start)
                          internal-time-units-per-second)))))))
 
@@ -80,7 +80,7 @@
   (let ((start (get-internal-real-time)))
     (unwind-protect (call-next-method)
       (%resource-note-sample
-       (%input-trace-frame sheet) :input
+       (eikonal.editor.surface:%input-trace-frame sheet) :input
        (round (* 1000 (/ (- (get-internal-real-time) start)
                          internal-time-units-per-second)))))))
 
@@ -91,7 +91,7 @@
   (let ((start (get-internal-real-time)))
     (unwind-protect (call-next-method)
       (%resource-note-sample
-       (%input-trace-frame sheet) :repaint
+       (eikonal.editor.surface:%input-trace-frame sheet) :repaint
        (round (* 1000 (/ (- (get-internal-real-time) start)
                          internal-time-units-per-second)))))))
 

@@ -144,8 +144,8 @@ operation all-or-nothing (2026-11-30 LR7)."
     (relayout-frame frame :refresh-panes refresh-panes)
     (refresh-ai-status-bar frame)
     ;; DL1 D2：surface 显/隐记一条（hover 命中会随布局变化）。
-    (when (fboundp 'note-input-trace-transition)
-      (note-input-trace-transition frame :surface
+    (when (fboundp 'eikonal.editor.surface:note-input-trace-transition)
+      (eikonal.editor.surface:note-input-trace-transition frame :surface
                                    :detail (list :chat-visible visible)))
      visible)))
 
@@ -185,8 +185,8 @@ CARET-SHOWN-P），于是字继续被面板吞掉。"
   ;; 布局那一趟已经整帧重画过，这里再显式刷一下，免得增量重画把顶栏漏掉。
   (refresh-ai-status-bar frame)
   ;; DL1 D2：同 SET-CHAT-VISIBLE，surface 开合记一条。
-  (when (fboundp 'note-input-trace-transition)
-    (note-input-trace-transition frame :surface
+  (when (fboundp 'eikonal.editor.surface:note-input-trace-transition)
+    (eikonal.editor.surface:note-input-trace-transition frame :surface
                                  :detail (list :editor-visible visible)))
   visible)
 

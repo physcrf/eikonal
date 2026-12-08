@@ -568,7 +568,27 @@
    #:document-editor-editor-pane
    #:document-editor-help-link-index
    #:document-editor-refresh-builder
-   #:read-only-document-mode)
+   #:read-only-document-mode
+   #:editor-window
+   #:file-writable-p
+   #:frame-main-surface-auto-p
+   #:frame-main-surface-extra-panes
+   #:frame-main-surface-fallback-buffer
+   #:frame-main-surface-line-view-p
+   #:frame-main-surface-old-command-table
+   #:frame-main-surface-old-window
+   #:frame-main-surface-tree-document
+   #:open-raw-source
+   #:open-tree-document-path
+   #:relayout-frame
+   #:window-buffer
+   #:window-group-of
+   #:main-document-surface-table
+   #:main-line-view-table
+   #:frame-chat-transcript-document-session
+   #:frame-chat-transcript-document
+   #:frame-chat-transcript-surface-session
+   #:frame-chat-status-cache)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

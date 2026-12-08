@@ -15,7 +15,7 @@
 ;; 签名，运行时才调用；不声明的话编译期会报一堆「undefined function」。
 (declaim (ftype (function (t) t) editor-window)
          (ftype (function (t) t) editor-area-visible-p)
-         (ftype (function (t) t) main-surface-current-pane)
+         (ftype (function (t) t) eikonal.editor.surface:main-surface-current-pane)
          (ftype (function (t) t) buffer-of-pane)
          (ftype (function (t) t) document-editor-command-table-override))
 
@@ -118,7 +118,7 @@ COMMAND-TABLE / OVERLAYS / OWNER 由 FOCUS-TARGET 构造后填入。"))
 
 (defun %focus-target-help-table (frame fallback)
   "帮助页占整窗时它自己的表：主 surface 的 session 模式表，没有就只读 surface 表。"
-  (let* ((pane (or (with-noted-errors () (main-surface-current-pane frame))
+  (let* ((pane (or (with-noted-errors () (eikonal.editor.surface:main-surface-current-pane frame))
                    (with-noted-errors () (editor-window frame))))
          (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (mode (and session (base:session-mode session)))
@@ -158,7 +158,7 @@ FORMULA-EDITOR-TABLE，Tab / C-c C-] 这些公式键才解析得到。**编辑�
 
 公式这类“对象内部的临时编辑上下文”由 session 自己声明要哪张表（见
 SESSION-COMMAND-TABLE-OVERRIDE）；它比模式表更具体，必须在模式表之前问。"
-  (let* ((pane (or (with-noted-errors () (main-surface-current-pane frame))
+  (let* ((pane (or (with-noted-errors () (eikonal.editor.surface:main-surface-current-pane frame))
                    (with-noted-errors () (editor-window frame))))
          (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (mode (and session (base:session-mode session)))
@@ -314,10 +314,10 @@ invalidate 调用，漏一处就回到「四个答案」。"
 
 多窗格下每个 session 有自己的 view-state caret，buffer point 只有一份；后台窗格
 编辑过以后，切回编辑区如果不同步，模式行/搜索读到的 point 还是旧位置。"
-  (when (and (fboundp 'main-surface-current-pane)
+  (when (and (fboundp 'eikonal.editor.surface:main-surface-current-pane)
              (fboundp 'eikonal.editor.surface:document-surface-caret))
     (let* ((pane (with-noted-errors ()
-                    (main-surface-current-pane frame)))
+                    (eikonal.editor.surface:main-surface-current-pane frame)))
            (session (and pane
                          (with-noted-errors ()
                            (eikonal.editor.surface:document-surface-session pane))))
@@ -343,9 +343,9 @@ DL1 D2：焦点迁移记进 INPUT-TRACE（如果那一层已加载），hover/�
               (:input :input)
               (:transcript :transcript)
               (t (error "未知的焦点种类：~s" kind))))
-      (when (and (fboundp 'note-input-trace-transition)
+      (when (and (fboundp 'eikonal.editor.surface:note-input-trace-transition)
                  (not (eq before (frame-chat-focus frame))))
-        (note-input-trace-transition frame :focus
+        (eikonal.editor.surface:note-input-trace-transition frame :focus
                                      :detail (list :from before
                                                    :to (frame-chat-focus frame)))))
     (when (eq kind :editor)

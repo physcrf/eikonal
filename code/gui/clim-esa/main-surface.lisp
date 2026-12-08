@@ -5,7 +5,7 @@
 ;;; 文件里是 surface 与缓冲区的桥：把缓冲区的 view state（光标、选区、滚动）迁进
 ;;; buffer backend 的 document session，在 surface 里编辑，返回时把光标放回缓冲区的
 ;;; point。line view 是同一块 surface 的只读 session（Esc / C-x C-v），是逃生口。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;; FILES.LISP（后加载）里的坏页面逃生口；主 surface 只负责在失败点调用它。
 (declaim (ftype (function (t &key (:max-characters t) (:note t)) t)

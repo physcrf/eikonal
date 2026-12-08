@@ -9,7 +9,7 @@
 ;;;
 ;;; One writer (the event hook plus a few named transitions), many readers:
 ;;; DEV/REPL.SH --trace and the failure dump in DEV/AUDITS/AUDIT-SUPPORT.LISP.
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Entries and the per-frame ring

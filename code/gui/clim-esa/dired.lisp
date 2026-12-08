@@ -26,7 +26,7 @@
   (cond
     ((typep frame 'document-editor) (document-editor-session frame))
     ((temporary-document-open-p frame) (temporary-document-session frame))
-    (t (let ((pane (and frame (main-surface-current-pane frame))))
+    (t (let ((pane (and frame (eikonal.editor.surface:main-surface-current-pane frame))))
          (and pane (eikonal.editor.surface:document-surface-session pane))))))
 
 (defun dired-info-refresh (frame)
@@ -148,7 +148,7 @@
 
 (defun dired-rebuild-page (frame fresh name)
   "临时 dired 页重列：换 session/文档，保留 frame 的临时页状态与命令表。"
-  (let* ((pane (main-surface-current-pane frame))
+  (let* ((pane (eikonal.editor.surface:main-surface-current-pane frame))
          (session (dired-session (dired-document-document fresh)))
          (document (base:session-document session)))
     (setf (gethash document *dired-by-document*) fresh)

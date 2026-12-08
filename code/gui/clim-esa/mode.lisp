@@ -21,7 +21,7 @@
 离开/进入或钩子报错都只显示一条消息，不把切模式本身打断（同 INIT-FILE 的处理：
 配置错误不该让人卡在命令循环里）。"
   (when (and frame (frame-main-surface-pane frame))
-    (return-main-document-surface frame))
+    (eikonal.editor.surface:return-main-document-surface frame))
   (let ((old (base:buffer-mode buffer)))
     (when (and old (not (eq old mode)))
       (base:leave-mode buffer old)
@@ -42,7 +42,7 @@
     ;; 显示着这个缓冲区的 surface：按新模式重建 session（光标保留）。
     (let ((main (frame-main-surface-pane frame)))
       (when (and main (eq (buffer-of-pane main) buffer))
-        (with-noted-errors () (main-surface-show-buffer frame buffer)))))
+        (with-noted-errors () (eikonal.editor.surface:main-surface-show-buffer frame buffer)))))
   mode)
 
 ;;; ---------------------------------------------------------------------------

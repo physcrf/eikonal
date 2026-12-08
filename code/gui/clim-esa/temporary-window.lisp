@@ -155,7 +155,7 @@
       (set-chat-visible frame (getf state :old-chat-visible))
       (set-editor-visible frame (getf state :old-editor-visible))
       (when pane
-        (install-main-document-surface
+        (eikonal.editor.surface:install-main-document-surface
          frame pane old-session
          :tree-document old-tree :fallback-buffer old-fallback)
         (setf (frame-main-surface-line-view-p frame) old-line-view
@@ -184,7 +184,7 @@
     (close-temporary-document frame))
   (when (%temporary-window-of-frame frame)
     (close-temporary-window (%temporary-window-of-frame frame) frame))
-  (let* ((pane (main-surface-current-pane frame))
+  (let* ((pane (eikonal.editor.surface:main-surface-current-pane frame))
          (old-session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (state (list :session session
                       :pane pane
@@ -204,7 +204,7 @@
     (setf (gethash frame *temporary-document-states*) state)
     (set-chat-visible frame nil)
     (set-editor-visible frame t)
-    (install-main-document-surface
+    (eikonal.editor.surface:install-main-document-surface
      frame (editor-window frame) session
      :tree-document (base:session-document session))
     (setf (eikonal.clim:frame-pretty-name frame)

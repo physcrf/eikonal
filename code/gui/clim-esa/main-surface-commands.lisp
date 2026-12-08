@@ -1,6 +1,6 @@
 ;;; 主 surface 内的 yank / isearch 命令。
 ;;; surface 安装与切换见 MAIN-SURFACE.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (define-internal-command (com-main-surface-yank
                           :name "Yank into document surface"
@@ -31,12 +31,12 @@
           'com-main-surface-yank)
 
 (bind-key 'global-table '((#\x :control) (#\v :control))
-          'toggle-main-document-surface)
+          'eikonal.editor.surface:toggle-main-document-surface)
 ;;; 编辑面板里的 Esc 由 ESCAPE-COMMAND.LISP 的 COM-FOCUS-ESCAPE 统一分派：
 ;;; 实际动作是「开/收聊天列」，不是回 line view，更不是关窗。line view 仍由
 ;;; C-c C-r（下面这条）/ C-x C-v 进出。
 (bind-key 'main-document-surface-table '((#\c :control) (#\r :control))
-          'return-main-surface)
+          'eikonal.editor.surface:return-main-surface)
 
 ;;; C-s / C-r 在 surface 上直接搜 document，不依赖 PRESENT-WINDOW 是不是 surface。
 (define-internal-command (com-main-surface-isearch-forward
@@ -85,7 +85,7 @@ line view 之外的只读视图（只读缓冲区）没有可回的 session，�
       ((not (typep frame 'eikonal))
        (display-message "只读 surface：Esc 不退出编辑器"))
       ((frame-main-surface-line-view-p frame)
-       (open-main-document-surface frame))
+       (eikonal.editor.surface:open-main-document-surface frame))
       (t
        (display-message "只读视图：Esc 不退出编辑器（C-x C-v 回到可编辑 surface）")))))
 

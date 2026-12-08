@@ -12,6 +12,10 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                #:frame-chat-status-cache
+                #:frame-chat-transcript-surface-session
+                #:frame-chat-transcript-document
+                #:frame-chat-transcript-document-session
                 #:frame-chat-transcript-surface-active-p
                 #:sync-chat-transcript-surface-width
                 #:frame-chat-content-width
