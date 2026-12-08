@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **round 172 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
+  49/49。
+
 - **直接 translator-function 负结果（CG1.5，2026-12-09）**：从 scene segment 直接
   调 translator-function 仍为 0；点击时 segment 表可能为空。实现回退。
 
