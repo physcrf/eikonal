@@ -4,10 +4,10 @@
 layout 写成文件。它不重新排版外观；页面几何、文字度量、块框与行内对象绘制都来自
 `eikonal.typesetting.clim`（与 GUI 同一个 painter）。
 
-> 状态：current；最后核对：2026-12-01。
+> 状态：current；最后核对：2026-12-09。
 >
-> 它**不是**可安装运行时包，不在 [eikonal 包索引](../eikonal/documentation/package-index.md)
-> 的七个包里；作为独立仓库随 eikonal 源码树使用。
+> 它**不是**可安装运行时包，不在 [eikonal 包索引](../../documentation/package-index.md)
+> 的六个包里；作为 core 的输出层随 eikonal 源码树分发，源码在 `code/export/`。
 
 ## 范围
 
@@ -17,7 +17,7 @@ layout 写成文件。它不重新排版外观；页面几何、文字度量、�
 | SVG | ✅ | 页面矢量输出；文字是可选中的 `<text>`，矩形/线/图片 |
 | LaTeX | ✅ | 语义投影（编号/引用/图题/bib）；只写 `.tex`，**不跑 TeX** |
 | PDF | ❌ | 后续任务；LaTeX 后端不调用 XeLaTeX |
-| JPEG/WebP/HTML | ❌ | 不在本仓库 |
+| JPEG/WebP/HTML | ❌ | 不在输出层 |
 
 SVG 的文字优先写成字形轮廓（`<path>`），不是 `<text>`：`eikonal.clim.truetype:font-glyph-outline`
 （EX3.1）对 zpb-ttf 与 FreeType 各有一个方法，输出统一的
@@ -79,7 +79,7 @@ eikonal.export/latex
 2. `paginate`（页高 = 内容高）→ 行分页；行不拆，超高行独占一页；
 3. 每页绘制时把 layout 的 `y0` 平移到内容框顶部，页面外围留给背景。
 
-只做行分页；块级分页、孤行寡行、页眉页脚不在本仓库范围。
+只做行分页；块级分页、孤行寡行、页眉页脚不在输出层范围。
 
 ## SVG 的第一版边界
 
@@ -99,12 +99,12 @@ eikonal.export/latex
 
 ```sh
 sbcl --non-interactive \
-  --eval '(load "../eikonal/dev/bootstrap.lisp")' \
+  --eval '(load "../../dev/bootstrap.lisp")' \
   --eval '(asdf:test-system "eikonal.export")'
 
 # LaTeX（会加载 eikonal.eikon，较重）
 SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
-  --eval '(load "../eikonal/dev/bootstrap.lisp")' \
+  --eval '(load "../../dev/bootstrap.lisp")' \
   --eval '(asdf:test-system "eikonal.export/latex/tests")'
 ```
 

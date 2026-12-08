@@ -1,6 +1,6 @@
 # EX5 · 输出层归一：`eikonal.export` 收进 core（design）
 
-> 状态：**in-progress**（2026-12-08 开；EX5.0 基线、EX5.1 subtree 迁入完成 2026-12-09；EX5.2 待做）。
+> 状态：**in-progress**（2026-12-08 开；EX5.0/5.1/5.2 完成 2026-12-09；EX5.3 待做）。
 > 来源：2026-12-08 关于「`eikonal.export` 是否该收进 eikonal 仓库」的讨论。
 > 结论：按 **core 内部输出层**收进 `code/export/`，不注册成第七个可安装包。
 > 相关：[README.md](README.md)（队列）、[../architecture.md](../architecture.md) §2.1、
@@ -307,6 +307,27 @@ archive 索引能从任务文件指到旧仓快照。
   `eikonal.export`、`eikonal.export/latex`、`eikonal.export/tests`、
   `eikonal.export/latex/tests` 的 `asdf:system-source-file` 都指向
   `/…/eikonal/code/export/eikonal.export.asd`。
+
+### EX5.2 路径与构建入口（2026-12-09）
+
+- `code/export/tests/generate-goldens.lisp`、`code/export/examples/export-sample.lisp`
+  的 bootstrap 路径改为 `../../../dev/bootstrap.lisp`（从文件位置到 core 根）。
+- 删除 `code/export/Makefile`；根 `Makefile` 新增
+  `test-export`、`test-export-latex`、`export-goldens`、`export-example`，
+  均从 core 根加载 `dev/bootstrap.lisp`。
+- `dev/tools/formula-parity/export-formulas.lisp` 的 `load-asd` 改为
+  `eikonal/code/export/eikonal.export.asd`。
+- `code/export/README.md`：包索引链接改 `../../documentation/package-index.md`，
+  bootstrap 命令改 `../../dev/bootstrap.lisp`，状态句改为“core 的输出层，
+  源码 `code/export/`，不是可安装包、不参与包 API 闸”。
+- 验证：
+  - `make test-export`：**76 项，2 失败**（与 EX5.0 相同：golden text
+    mean=24.82、outliers=0.039；既有基线，不新增失败）。
+  - `make test-export-latex`：仍在旧测试缺页头处
+    `PAGE-PREAMBLE-MISSING`（与基线相同）。
+  - `make export-example`：退出 0，生成
+    `code/export/examples/output/sample.png` 与 `sample.svg`。
+  - `export-goldens` 有意未跑（会重写 golden，本迁移不改外观）。
 
 ### EX5.0 迁移前基线（2026-12-09）
 

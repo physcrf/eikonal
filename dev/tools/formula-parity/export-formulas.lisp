@@ -17,7 +17,7 @@
 (load (merge-pathnames "dev/bootstrap.lisp" *eikonal*))
 (asdf:load-asd (merge-pathnames "eikonal.eikon/eikonal.eikon.asd" *workspace*))
 (asdf:load-asd (merge-pathnames "eikonal.eikon/eikonal.eikon.generic.asd" *workspace*))
-(asdf:load-asd (merge-pathnames "eikonal.export/eikonal.export.asd" *workspace*))
+(asdf:load-asd (merge-pathnames "eikonal/code/export/eikonal.export.asd" *workspace*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (asdf:load-system "eikonal.eikon")

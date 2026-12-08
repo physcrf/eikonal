@@ -107,6 +107,22 @@ smoke:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/smoke.lisp
 
+# EX5：输出层（code/export/）的按需测试与示例。不是默认门禁。
+test-export:
+	sbcl --non-interactive --disable-debugger --load dev/bootstrap.lisp \
+		--eval '(handler-bind ((warning (function muffle-warning))) (asdf:test-system "eikonal.export"))'
+
+test-export-latex:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/bootstrap.lisp \
+		--eval '(handler-bind ((warning (function muffle-warning))) (asdf:test-system "eikonal.export/latex/tests"))'
+
+export-goldens:
+	sbcl --non-interactive --disable-debugger --load code/export/tests/generate-goldens.lisp
+
+export-example:
+	sbcl --non-interactive --disable-debugger --load code/export/examples/export-sample.lisp
+
 # F3：包自动加载三档的启动预算（每档一个独立进程，热 fasl）。
 # 数字只算 PACKAGE-STARTUP 段；不是门禁。
 startup-budget:

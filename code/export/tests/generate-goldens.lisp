@@ -3,7 +3,7 @@
 ;;;;   sbcl --non-interactive --load tests/generate-goldens.lisp
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames "../../eikonal/dev/bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (asdf:load-system "eikonal.export")
   (asdf:load-system "eikonal.export/tests"))
