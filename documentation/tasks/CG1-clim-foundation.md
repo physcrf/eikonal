@@ -781,7 +781,8 @@ nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test
 `eikonal.clim/esa/eikonal.clim.esa.asd`，系统 **`eikonal.clim.esa`** 依赖 12 个
 模块；eikonal 的 `editor.base` 与 editor 伞从“逐个列出 esa 系统”改为单一
 `eikonal.clim.esa` 依赖。`dev/probes/check-esa-umbrella.lisp`（13/0）确认伞系统与
-12 个模块全部注册并加载。BUILD-OK、`make test` 383/0、`make smoke` 22/0；
+12 个模块全部注册并加载；`dev/probes/check-esa-deps.lisp`（2/0）确认 13 个
+ESA 系统的 `eikonal.*` 依赖都以 `eikonal.clim` 开头（不反向依赖 domain 包）。BUILD-OK、`make test` 383/0、`make smoke` 22/0；
 `make index` 更新。模块仍保留独立系统（真正合并成单 `.asd` 可后续再做）。
 
 **验证收尾（2026-12-09）**：新增 `dev/probes/run-all.sh`，一次跑 20 个稳定离屏

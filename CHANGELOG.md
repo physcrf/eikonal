@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ESA 依赖方向探针（CG1.7，2026-12-09）**：新增 `check-esa-deps`（2/0）：13 个
+  `eikonal.clim.esa*` 系统的 `eikonal.*` 依赖全部以 `eikonal.clim` 开头，确认
+  ESA 不反向依赖 eikonal 的 domain 包；已加入 `run-all.sh` 与探针 README。
+
 - **project-check 转绿（CG1.7 清理，2026-12-09）**：补齐
   `eikonal.appearance/packages.lisp` 文件头；按 project-check 报告为
   `editor/surface`、`editor/chat`、`editor.base`、`editor.api` 显式声明直接引用的
