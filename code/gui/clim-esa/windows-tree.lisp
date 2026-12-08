@@ -12,9 +12,9 @@
   (let* ((chat (frame-chat-rack frame))
          (column (or (and chat (eikonal.clim:sheet-parent chat))
                      (frame-chat-layout-column frame)))
-         (slot (cond ((typep column 'clipping-slot-pane) column)
+         (slot (cond ((typep column 'eikonal.clim:clipping-slot-pane) column)
                      ((and column
-                           (typep (eikonal.clim:sheet-parent column) 'clipping-slot-pane))
+                           (typep (eikonal.clim:sheet-parent column) 'eikonal.clim:clipping-slot-pane))
                       (eikonal.clim:sheet-parent column))
                      (t (frame-chat-slot frame))))
          (main (or (and slot (eikonal.clim:sheet-parent slot))

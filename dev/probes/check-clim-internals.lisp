@@ -1,0 +1,53 @@
+;;; check-clim-internals.lisp --- CG1: the application must not name CLIM internals.
+;;;
+;;;   sbcl --non-interactive --load dev/probes/check-clim-internals.lisp
+;;;
+;;; `EIKONAL.CLIM.INTERNALS::` is the fork's private package.  CG1.0 moved the
+;;; application off it except for the clipping mixins; CG1.6 moved
+;;; CLIPPING-SLOT-PANE into EIKONAL.CLIM.  This probe makes the result checkable:
+;;; zero hits under eikonal/code and eikonal/esclados.  Source scan only; manual,
+;;; not a gate.
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+
+(defun source-files (root)
+  (remove-if-not (lambda (path) (search "/code/" (namestring path)))
+                 (uiop:directory-files root "**/*.lisp")))
+
+(defun scan (root)
+  (let ((hits '()))
+    (dolist (path (uiop:directory-files root "**/*.lisp"))
+      (let ((text (uiop:read-file-string path)))
+        (with-input-from-string (in text)
+          (loop for line = (read-line in nil)
+                for number from 1
+                while line
+                when (search "eikonal.clim.internals::" line)
+                  do (push (list path number line) hits)))))
+    (nreverse hits)))
+
+(let* ((root (merge-pathnames "../../" *load-truename*))
+       (eikonal (merge-pathnames "code/" root))
+       (esclados (merge-pathnames "esclados/" root))
+       (hits (append (scan eikonal) (scan esclados))))
+  (dolist (hit hits)
+    (format t "~&      ~a:~d ~a~%" (first hit) (second hit)
+            (string-trim " " (third hit))))
+  (check "应用源码不再引用 EIKONAL.CLIM.INTERNALS::"
+         (null hits)
+         (format nil "hits=~d" (length hits))))
+
+(format t "~&@@@ CLIM internals：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ CLIM-INTERNALS-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ CLIM-INTERNALS-FAILED~%") (uiop:quit 1)))

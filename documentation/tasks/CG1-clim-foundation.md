@@ -246,7 +246,8 @@ eikonal.clim/
   **后续（CG1.1）**：整个 `accept-1-for-minibuffer` 副本已删除，迷你缓冲改调标准
   `accept-1`；本地宏也随副本一起删除。
 - 应用里的 `eikonal.clim.internals::` 从 18 处降到 3 处（只剩
-  `gui-layout.lisp` 的 clipping mixin，留给 CG1.6）。公共面：
+  `gui-layout.lisp` 的 clipping mixin，留给 CG1.6；CG1.6 已把类收进 CLIM，
+  现在是 **0 处**，见 `dev/probes/check-clim-internals.lisp`）。公共面：
   `eikonal.clim:+control-key+/+shift-key+/+meta-key+/+super-key+/+hyper-key+`
   （原本已导出）、`frame-process`、`pane-user-height`、`make-named-color`、
   `queue-head`、`event-queue-empty-p`；后两个由
@@ -448,6 +449,15 @@ presentation accept/按帧切命令表。
 
 **判据**：document 节点点击/右键/拖拽走 translator；`accept` 能接受 surface 上的
 presentation；一个事件队列；前缀键/数字参数/abort 行为不回归；`make smoke`。
+
+**结果（第一片，2026-12-08，完成）**：`CLIPPING-SLOT-PANE`（可 0 宽、child 保持
+自然宽并被裁剪的槽）从 `eikonal/code/gui/clim-esa/gui-layout.lisp` 搬进
+`eikonal.clim/toolkits/clim/panes/composition.lisp`，由 `EIKONAL.CLIM` 导出；
+compose/allocate 方法一并搬入，应用只按 `EIKONAL.CLIM:CLIPPING-SLOT-PANE` 使用。
+应用源码对 `EIKONAL.CLIM.INTERNALS::` 的引用于是 **3 → 0**；新增
+`dev/probes/check-clim-internals.lisp`（1/0）做源码扫描。`eikonal.clim/test`
+2193/0、`make test` 383/0、`make smoke` 22/0。CG1.6 余下的 layout protocol /
+gadget 迁移未做。
 
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 

@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **clipping-slot-pane 收进 CLIM（CG1.6 第一片，2026-12-08）**：应用里最后 3 处
+  `EIKONAL.CLIM.INTERNALS::` 是 `gui-layout.lisp` 的 clipping mixin；把
+  `CLIPPING-SLOT-PANE`（可 0 宽、child 保持自然宽并被裁剪）连同 compose/allocate
+  方法搬进 `eikonal.clim/toolkits/clim/panes/composition.lisp` 并从 `EIKONAL.CLIM`
+  导出，应用只按公共类名使用。应用源码 internals 引用 **3 → 0**；新增
+  `dev/probes/check-clim-internals.lisp`（1/0）；`eikonal.clim/test` 2193/0、
+  `make test` 383/0、`make smoke` 22/0。
+
 - **迷你缓冲普通提示改走 CLIM accept（CG1.1 第一片，2026-12-08）**：
   `read-minibuffer-line*` 分流：没有 `:initial` / `:completions` / `:history` 的
   提示走 `accept 'string` + 迷你缓冲自己的 `stream-accept`（input editing），

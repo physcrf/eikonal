@@ -1,51 +1,16 @@
-;;; 主窗格几何：clipping-slot-pane 的 compose/allocate（GB1：从 GUI.LISP 拆出）。
+;;; 主窗格几何与启动 session。
+;;;
+;;; CLIPPING-SLOT-PANE 已收进 EIKONAL.CLIM（CG1.6，见 panes/composition.lisp），
+;;; 本文件不再定义 pane 类，只留 frame 的启动/布局辅助。
 (cl:in-package #:eikonal.editor.base)
 
 ;;; ---------------------------------------------------------------------------
-;;; 通用的外层“视口槽”：宽度可以是 0，child 保持自然宽度并被裁剪
+;;; 通用的外层“视口槽”
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 为什么需要它：聊天列自己压不到 0 —— 它的孩子有最小宽（实测 403），
-;;; CHANGE-SPACE-REQUIREMENTS 的用户宽度在 vrack 上传不到底。整窗帮助/窄窗口
-;;; 需要“这一列不占地方、但正文别重排”，于是外面套一层自己可以 0 宽的槽：
-;;; 槽按给定宽度排；宽度小于 child 的自然宽时，child 保持自然宽（不重排），
-;;; 槽自己 0 宽、靠 region 裁剪。
-(defclass clipping-slot-pane (eikonal.clim.internals::single-child-composite-pane
-                         eikonal.clim.internals::layout-protocol-mixin
-                         eikonal.clim.internals::standard-space-requirement-options-mixin)
-  ()
-  (:documentation "Clipping slot: can be 0 wide while the child keeps its natural width."))
-
-(defmethod eikonal.clim::compose-space ((pane clipping-slot-pane) &key width height)
-  (declare (ignore width height))
-  (let ((child (first (eikonal.clim:sheet-children pane))))
-    (if child
-        (let ((cs (eikonal.clim::compose-space child)))
-          ;; **min-width 必须是 0**：MERGE-USER-SPECIFIED-OPTIONS 会把用户宽度
-          ;; clamp 在算出来的 min/max 之间；这里若照抄 child 的 min（1600/560），
-          ;; 就永远压不到 0。自然宽仍由 child 的 requirement 决定，见 ALLOCATE-SPACE。
-          (eikonal.clim::make-space-requirement
-           :width (eikonal.clim::space-requirement-width cs)
-           :min-width 0
-           :max-width eikonal.clim:+fill+
-           :height (eikonal.clim::space-requirement-height cs)
-           :min-height (eikonal.clim::space-requirement-min-height cs)
-           :max-height (eikonal.clim::space-requirement-max-height cs)))
-        (call-next-method))))
-
-(defmethod eikonal.clim::allocate-space ((pane clipping-slot-pane) width height)
-  (let ((child (first (eikonal.clim:sheet-children pane))))
-    (when child
-      (let* ((req (eikonal.clim::compose-space child))
-             (natural (eikonal.clim::space-requirement-width req)))
-        ;; 槽 0 宽：child 保持自然宽、不重排正文（裁剪掉）。
-        ;; 槽有宽度：正常 reflow（窄窗口也把正文排到槽宽，而不是切掉一截）。
-        (eikonal.clim::resize-sheet child
-                                    (if (plusp width) width natural)
-                                    height)))))
-
-
-
+;;; `EIKONAL.CLIM:CLIPPING-SLOT-PANE`（CG1.6）：槽可以为 0 宽，child 保持自然
+;;; 宽度并被 region 裁剪。类与 compose/allocate 已从本文件移到 CLIM——
+;;; 它是通用 pane 机制，应用不再引用 `EIKONAL.CLIM.INTERNALS::` 的 mixin。
 (defvar *startup-file-opened-p* nil
   "EIKONAL_OPEN_FILE 是否已经处理过（启动时新建缓冲区也算处理过）。")
 

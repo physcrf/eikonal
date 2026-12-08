@@ -44,7 +44,7 @@
 | CG1.3 | document = output record / presentation / `redisplay` | 规划 |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 规划 |
 | CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 规划 |
-| CG1.6 | 布局 / pane / gadget | 规划 |
+| CG1.6 | 布局 / pane / gadget | 第一片完成（clipping-slot-pane 收进 CLIM，internals 0）；布局/gadget 未做 |
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 规划 |
 
 CG1.0 的验收：`dev/probes/check-minibuffer-accept.lisp` 16/0；eikonal 源码里的
