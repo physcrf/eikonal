@@ -190,7 +190,7 @@ S1 分类，状态栏“错误 N”可点击，`copy-error-inbox` 复制整张�
 completed（T3b 原生渲染 deferred）。2026-12-07 三方评审复核：T5 的
 `visual-belt` 用 `--max-ratio 1.0`，diff 恒过；文档场景用 chat 段落样式、暗色场景
 无主题底色，16 张 0 差异不作为视觉证据；V0 修复见
-[V](tasks/V-review-followup.md)。autosave/package 后来也改成真实失败路径（见上），六个 face 全部真实；
+[V](archive/2026-12-archive-batch4.tar.gz)。autosave/package 后来也改成真实失败路径（见上），六个 face 全部真实；
 真窗口点击由作者按代码+探针证据接受，未实际点击。T0 同日落地：`repro-shot`
 修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
 `visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：

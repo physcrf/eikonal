@@ -93,7 +93,7 @@
 `with-appearance` 只做临时覆盖，退出后连字号/字体都恢复。
 
 **spec** 仍是组件数据（AI 状态栏段、图标几何），TM1.4 的段列表/图标几何还在地基上，
-见 [tasks/TM1-theme-settings.md](tasks/TM1-theme-settings.md)。
+见 [TM1](archive/2026-12-archive-batch4.tar.gz)。
 
 **config.lisp 的边界**：`~/.eikonal.d/config.lisp` 只放 API key、窗口位置这类
 **进程/环境**配置；外观（face / setting / spec）写主题文件，这样换主题、停用主题

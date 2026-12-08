@@ -15,6 +15,11 @@
 > eikon-mode-plan 与三份设计笔记，共 18 份）与
 > [2026-12-archive-batch3.tar.gz](2026-12-archive-batch3.tar.gz)（2026-12-07 打包的
 > 10 份：A/K/L/N/O/Q/R/S/T/U）与
+> [2026-12-archive-batch4.tar.gz](2026-12-archive-batch4.tar.gz)（2026-12-08 打包的
+> 22 份已完成任务：CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/
+> RF1/RH1/RH2/TM1/TR1/TX1/V；`tasks/` 只剩 IS1）与
+> [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)（2026-12-08 打包的
+> 2 份审查报告：2026-11-23 自开发评估、2026-12-04 大文档 + knowledge 链接审查）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
 > 5 份 eikonal 代码审查报告，2026-11-15 至 2026-11-21）与
 > [2026-11-archive-batch3.tar.gz](2026-11-archive-batch3.tar.gz)（2026-11-30 打包的
@@ -118,9 +123,9 @@
 > roadmap、tasks/README、CHANGELOG 与跨仓链接同步。
 > **2026-12-07（大规模归档 batch3）**：A/K/L/N/O/Q/R/S/T/U 十份已完成任务文件打进
 > `2026-12-archive-batch3.tar.gz`（包内文件名加 `2026-12-` 前缀）；D（human-acceptance）
-> 与 V（design）留在 `tasks/`；主索引、roadmap、status、tasks/README、
-> hidpi/error-surface 的链接改指包。V 是同日新登记的三方评审落地线，见
-> [../tasks/V-review-followup.md](../tasks/V-review-followup.md)。
+> 与 V（design）当时留在 `tasks/`；主索引、roadmap、status、tasks/README、
+> hidpi/error-surface 的链接改指包。V 是同日新登记的三方评审落地线，已完成并于
+> 2026-12-08 随 batch4 归档（[2026-12-archive-batch4.tar.gz](2026-12-archive-batch4.tar.gz)）。
 
 
 ## 为什么归档
@@ -172,12 +177,46 @@ A/K/L/N/O/Q/R/S/T/U 十份已完成任务文件打包在
 | [2026-12-K-wiki-backlinks.md](2026-12-archive-batch3.tar.gz) | knowledge 双向链接：forward hyperlink + derived backlinks、B0–B7/B9/B10 | K 完成；B8 生成块与 183k 页是条件阶段，明确未做 | [../../../eikonal.knowledge/eikonal.wiki/README.md](../../../eikonal.knowledge/eikonal.wiki/README.md)、[../status.md](../status.md) |
 | [2026-12-L-large-40mb-cjk.md](2026-12-archive-batch3.tar.gz) | 40MB 中文大文档承重：L0–L9、打开/保存/快照、单段只读与首排 5.3s | L 完成；中段键入另开 O，不把 L 读成“中段可编辑” | [../status.md](../status.md)、[2026-12-O-large-edit-latency.md](2026-12-archive-batch3.tar.gz) |
 | [2026-12-N-knowledge-foundation.md](2026-12-archive-batch3.tar.gz) | knowledge 根基加固：N0–N6/N8、888 页语料基线、183k 条件项 | N 完成；183k 页与 1,296 页常驻未做 | [../../../eikonal.knowledge/README.md](../../../eikonal.knowledge/README.md)、[../status.md](../status.md) |
-| [2026-12-O-large-edit-latency.md](2026-12-archive-batch3.tar.gz) | 40MB flat 页中段编辑：O0/O1、p50 99–114ms、p95 175–242ms | O 完成；O2/O3/O4 条件项未做，热路径转 V4 | [../status.md](../status.md)、[../tasks/V-review-followup.md](../tasks/V-review-followup.md) |
+| [2026-12-O-large-edit-latency.md](2026-12-archive-batch3.tar.gz) | 40MB flat 页中段编辑：O0/O1、p50 99–114ms、p95 175–242ms | O 完成；O2/O3/O4 条件项未做，热路径转 V4 | [../status.md](../status.md)、[V](2026-12-archive-batch4.tar.gz) |
 | [2026-12-Q-wiki-markdown-split.md](2026-12-archive-batch3.tar.gz) | wiki 依赖 markdown+math、OCR 职责外移：Q0–Q4 | Q 完成；408 本重转 1296 页/0 unresolved | [../../../eikonal.markdown/README.md](../../../eikonal.markdown/README.md)、[../status.md](../status.md) |
 | [2026-12-R-font-scopes.md](2026-12-archive-batch3.tar.gz) | 字体作用域：分区/模式/文段三条粒度、font profile、P0–P5 | R 完成；`make font-scopes` 12/0 | [../../code/gui/clim-esa/base/ui-scale.lisp](../../code/gui/clim-esa/base/ui-scale.lisp)、[../status.md](../status.md) |
-| [2026-12-S-review-plan.md](2026-12-archive-batch3.tar.gz) | 评审落地：S0 可重放现场、S1 吞错分类、S2 结构拆分、S3 事实源、S4/S5 | S0–S5 完成；跟踪项转 V2/V3 | [../tasks/V-review-followup.md](../tasks/V-review-followup.md)、[../../dev/traces/](../../dev/traces/) |
-| [2026-12-T-gui-quality.md](2026-12-archive-batch3.tar.gz) | GUI 质量：T0 视觉基线、T1 token、T2 字体层级、T3 HiDPI、T4 错误面、T5 安全带 | T 已由作者接受（2026-12-07）；T3b 原生渲染 deferred | [../tasks/V-review-followup.md](../tasks/V-review-followup.md)、[../../dev/visual-belt.sh](../../dev/visual-belt.sh) |
+| [2026-12-S-review-plan.md](2026-12-archive-batch3.tar.gz) | 评审落地：S0 可重放现场、S1 吞错分类、S2 结构拆分、S3 事实源、S4/S5 | S0–S5 完成；跟踪项转 V2/V3 | [V](2026-12-archive-batch4.tar.gz)、[../../dev/traces/](../../dev/traces/) |
+| [2026-12-T-gui-quality.md](2026-12-archive-batch3.tar.gz) | GUI 质量：T0 视觉基线、T1 token、T2 字体层级、T3 HiDPI、T4 错误面、T5 安全带 | T 已由作者接受（2026-12-07）；T3b 原生渲染 deferred | [V](2026-12-archive-batch4.tar.gz)、[../../dev/visual-belt.sh](../../dev/visual-belt.sh) |
 | [2026-12-U-image-chain-closure.md](2026-12-archive-batch3.tar.gz) | image 链路：U0–U8 身份/变更入账/撤销/写锁/权限/stale/replay | U 完成（2026-12-06） | [../debugging.md](../debugging.md)、[../status.md](../status.md) |
+
+## 2026-12-08 归档批次（batch4）
+
+CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/
+TX1/V 二十二份已完成任务文件打包在
+[2026-12-archive-batch4.tar.gz](2026-12-archive-batch4.tar.gz)；包内文件名加
+`2026-12-` 前缀。`tasks/` 只剩 IS1（in-progress）与 README。同日把两份审查报告
+打包为 [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)，见
+「代码审查报告（打包）」。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-CK1-checker-cleanup.md](2026-12-archive-batch4.tar.gz) | 检查器清理：删掉全部文本扫描器、门禁目标与提交钩子，规则回到人工核对 | CK1 完成（2026-12-07）；只留 `make test` / `test-fast` / `smoke` | [../no-gates.md](../no-gates.md) §7、[../tasks/README.md](../tasks/README.md) |
+| [2026-12-CM1-caret-motion.md](2026-12-archive-batch4.tar.gz) | 光标移动/删除语义收敛：位置表示、移动单位、删除范围三层统一 | CM1.1–CM1.6 落地（2026-12-07） | [../document-model.md](../document-model.md)、[../interaction-state.md](../interaction-state.md) |
+| [2026-12-D-editor-correctness.md](2026-12-archive-batch4.tar.gz) | 编辑器正确性债：分窗、块文档、布局、焦点；D1–D10 与自动证据 | D 于 2026-12-08 由作者接受关闭，窗口用眼验收退役 | [../status.md](../status.md) §1、[../document-model.md](../document-model.md) |
+| [2026-12-DO1-document-cards.md](2026-12-archive-batch4.tar.gz) | 卡片/表格/代码框：从字符拼框改为文档对象 + 绘制协议 | DO1.1–DO1.5 落地（2026-12-07） | [../document-model.md](../document-model.md)、[../typesetting.md](../typesetting.md) |
+| [2026-12-DP1-document-path-edit.md](2026-12-archive-batch4.tar.gz) | document 写路径：嵌套注解与跨块 fragment；DP1.3 判定不开 | DP1.0/1.1/1.2/1.4 完成（2026-12-08） | [../document-model.md](../document-model.md) §2.7 |
+| [2026-12-DT1-document-property-tests.md](2026-12-archive-batch4.tar.gz) | document 代数 property tests：生成器 + 13 条定律 L1–L13 | 100 seed 进 `make test`，32.5 万例探针（2026-12-08） | [../document-model.md](../document-model.md) |
+| [2026-12-ER2-error-restarts.md](2026-12-archive-batch4.tar.gz) | 模型层条件与 restart：错误按类型可恢复 | ER2.1–ER2.5 落地（2026-12-08） | [../error-surface.md](../error-surface.md) |
+| [2026-12-GM1-gui-modernization.md](2026-12-archive-batch4.tar.gz) | 阅读版式、聊天选择框与界面细节；GM1.4 侧栏按决定不做 | GM1.1a/1.1b/1.2/1.3/1.3b 落地（2026-12-08） | [../theme.md](../theme.md)、[../gui-packages.md](../gui-packages.md) |
+| [2026-12-GP1-gui-packages.md](2026-12-archive-batch4.tar.gz) | GUI 包切分：platform / chat / surface 三包 | GP1.0/1.1 完成（base 213→99）；GP1.2/1.3 决定不做（2026-12-08） | [../gui-packages.md](../gui-packages.md)、[../package-index.md](../package-index.md) |
+| [2026-12-IN1-derived-caches.md](2026-12-archive-batch4.tar.gz) | 派生缓存与坐标收敛：把「记得失效」变成结构 | IN1.0–1.2 + IN1.3 第一片；剩余调用点记为债务（2026-12-08） | [../architecture.md](../architecture.md)、[../document-model.md](../document-model.md) |
+| [2026-12-KN1-gesture-names.md](2026-12-archive-batch4.tar.gz) | 按键表收敛：一个规范事件 / 一张名字表 / 一个描述函数 | K0–K4 落地（2026-12-07） | [../interaction-state.md](../interaction-state.md)、[../../../eikonal.clim/silex/windowing/standard-keys.lisp](../../../eikonal.clim/silex/windowing/standard-keys.lisp) |
+| [2026-12-PF1-page-preamble.md](2026-12-archive-batch4.tar.gz) | `.eikon` 页格式：导言 + definitions + pagedata，命名空间 = 操作符白名单 | PF1.0–PF1.6 落地（2026-12-07） | [../eikon-mode.md](../eikon-mode.md)、[../../../eikonal.eikon/README.md](../../../eikonal.eikon/README.md) |
+| [2026-12-PF2-page-run-styles.md](2026-12-archive-batch4.tar.gz) | `.eikon` 页面 run 级样式与注解序列化 | G1–G3 落地（2026-12-08） | [../eikon-mode.md](../eikon-mode.md)、[../document-model.md](../document-model.md) |
+| [2026-12-PK1-packaging-release.md](2026-12-archive-batch4.tar.gz) | 打包与发布演练：让 1.0.0 真的能装 | PK1.0 归档脚本、PK1.1 演练、PK1.2 tag/pin（2026-12-08） | [../releases/1.0.0.md](../releases/1.0.0.md)、[../../dev/build-package-archive.sh](../../dev/build-package-archive.sh) |
+| [2026-12-PS1-persistence-smoke.md](2026-12-archive-batch4.tar.gz) | 持久化与冒烟探针：chat store / autosave / smoke | PS1.0 24/24、PS1.1 9/0、PS1.2 22/22（2026-12-08） | [../status.md](../status.md) §1、[../../dev/README.md](../../dev/README.md) |
+| [2026-12-RF1-regression-fixes.md](2026-12-archive-batch4.tar.gz) | 2026-12-07 复核修复：回归、证据与元数据 | RF1.0–RF1.7 落地；RF1.7 输入交 RH2.1/RH2.4（2026-12-08） | [../status.md](../status.md)、[../../../eikonal.harness/docs/rf1-7-boundaries.md](../../../eikonal.harness/docs/rf1-7-boundaries.md) |
+| [2026-12-RH1-harness-replan.md](2026-12-archive-batch4.tar.gz) | harness 重规划：从移植到产品内核 | RH1.0–RH1.4 完成（2026-12-07） | [../../../eikonal.harness/docs/native-architecture.md](../../../eikonal.harness/docs/native-architecture.md) |
+| [2026-12-RH2-lisp-native.md](2026-12-archive-batch4.tar.gz) | harness 的 Lisp 原生加固：回合恢复、场景评测与 image 事实源 | RH2.0–RH2.6 完成；v0 codec 与超 800 行文件记为可数债务（2026-12-08） | [../../../eikonal.harness/docs/debt.sexp](../../../eikonal.harness/docs/debt.sexp) |
+| [2026-12-TM1-theme-settings.md](2026-12-archive-batch4.tar.gz) | 界面设置收进 theme：分层设计（v2） | TM1.1–TM1.5 落地（2026-12-07） | [../theme.md](../theme.md) |
+| [2026-12-TR1-workbench-traces.md](2026-12-archive-batch4.tar.gz) | 工作台端到端轨迹：三条最危险写路径 | 轨迹一 12/0、轨迹二 5/0、轨迹三 11/0（2026-12-08） | [../../dev/traces/](../../dev/traces/) |
+| [2026-12-TX1-transaction-context.md](2026-12-archive-batch4.tar.gz) | 事务上下文：一个值 + 线程归属 | TX1.1–TX1.5 落地（2026-12-08） | [../document-model.md](../document-model.md) §2.7 |
+| [2026-12-V-review-followup.md](2026-12-archive-batch4.tar.gz) | 三方评审落地：证据、错误与发布；不建门禁 | V0–V5 落地（2026-12-07） | [../status.md](../status.md)、[../no-gates.md](../no-gates.md) |
 
 ## 已清空的路线图（2026-11-27）
 
@@ -256,7 +295,7 @@ A/K/L/N/O/Q/R/S/T/U 十份已完成任务文件打包在
 | [2026-11-W2-cut1d-tree-surface.md](2026-11-archive-batch2.tar.gz) | Cut 1d：树 surface 的 IME / 搜索回归 | 完成（2026-11-06），2026-11-08 归档 | [../status.md](../status.md) §3.1 |
 | [2026-11-W3-cut2-command-outcome.md](2026-11-archive-batch2.tar.gz) | Cut 2：`command-outcome`、恢复选择器、5 条 restart | 完成（2026-11-06，tag `cut-2`），2026-11-08 归档 | [../status.md](../status.md) §3.1、[../command-layer.md](../command-layer.md) |
 | [2026-11-W4-command-handoff.md](2026-11-archive-batch2.tar.gz) | 命令交接：frame accessor 与 minibuffer 重绘断言 | 完成（2026-11-08），同日归档 | [../status.md](../status.md) |
-| [2026-11-LP1-deep-lispification.md](2026-11-archive-batch2.tar.gz) | harness 深层 Lisp 化：object-first、restart、event-message、拆 god files | 完成（2026-11-08），同日归档；2026-11-16 决策收口 | [../../../eikonal.harness/docs/lispification-status.md](../../../eikonal.harness/docs/lispification-status.md) §9–§10 |
+| [2026-11-LP1-deep-lispification.md](2026-11-archive-batch2.tar.gz) | harness 深层 Lisp 化：object-first、restart、event-message、拆 god files | 完成（2026-11-08），同日归档；2026-11-16 决策收口 | [../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)（包内 `lispification-status.md`）§9–§10 |
 
 document-first 迁移的索引与压缩包仍单独保留：
 
@@ -271,12 +310,14 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [decisions.md](decisions.md) | 删除 / 停止 / 暂缓的决定记录（C4）：日期、为什么、在哪取回或复查 | 只读决定记录；能力事实不在这里 | [2026-11-engineering-roadmap.md](2026-11-archive-batch5.tar.gz) C1/C4、[../status.md](../status.md) |
 | [2026-11-G3s-incremental-spike.md](2026-11-archive-batch2.tar.gz) | Q2-A2：CLIM 增量重画的调用点、耗时对比与「CLIM 省不了什么」的实测 | G3 于 2026-11-11 暂停，spike 作为当时的判断依据归档 | [2026-11-editing-roadmap.md](2026-11-archive-batch5.tar.gz) G3s / G3 |
 | [2026-11-G5-agent-presentation-notes.md](2026-11-archive-batch2.tar.gz) | G5 剩余部分：agent 结果里可点 presentation 的三个方向与代价 | 只做到设计笔记，未实施；G5 仍按 editing-roadmap 排期 | [2026-11-editing-roadmap.md](2026-11-archive-batch5.tar.gz) G5 |
-| [2026-11-swallow-rationale.md](2026-11-archive-batch2.tar.gz) | B1 停点：剩下 `ignore-errors` 的分类保留理由与新增代码规则 | 数值已随清理变化，保留理由仍作为当时的分类依据 | [../../dev/README.md](../../dev/README.md)、[../../tools/check-error-policy.py](../../tools/check-error-policy.py) |
+| [2026-11-swallow-rationale.md](2026-11-archive-batch2.tar.gz) | B1 停点：剩下 `ignore-errors` 的分类保留理由与新增代码规则 | 数值已随清理变化，保留理由仍作为当时的分类依据 | [../../dev/README.md](../../dev/README.md)、[../no-gates.md](../no-gates.md) §7 |
 
 
 ## 代码审查报告（打包）
 
-工作区根目录散落的 `eikonal-review-*.md` 于 2026-11-21 统一打包；解包后文件名不变。
+工作区根目录散落的 `eikonal-review-*.md` 于 2026-11-21 统一打包；2026-12-08 又补了
+2026-11-23 与 2026-12-04 两份（[2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)）。
+解包后文件名不变。
 报告是**当时的审查现场**，结论以现行 [../status.md](../status.md) 与
 [../../CHANGELOG.md](../../CHANGELOG.md) 为准。
 
@@ -287,6 +328,8 @@ document-first 迁移的索引与压缩包仍单独保留：
 | [eikonal-review-2026-11-16-full.md](2026-11-archive-reviews.tar.gz) | 全量审查（HEAD `ac8da148`，143/143）：代码、文档与门禁 | 只读 | [../status.md](../status.md) |
 | [eikonal-review-2026-11-16-gui.md](2026-11-archive-reviews.tar.gz) | GUI 显示审查（HEAD `9b6aea5c`）：真实离屏 frame 的几何/排版问题 | 多数在门禁覆盖之外，留作现场 | [../status.md](../status.md) §3 |
 | [eikonal-review-2026-11-21.md](2026-11-archive-reviews.tar.gz) | 最近一周审查（HEAD `035625d3`，254 个提交） | 只读 | [../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
+| [eikonal-review-2026-11-23.md](2026-12-archive-reviews.tar.gz) | 自开发评估（HEAD `e771c7a7` + 未提交工作树）：对当天 WIP 快照的只读审查 | 只读 | [../status.md](../status.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
+| [review-2026-12-04-eikon-large-knowledge-links.md](2026-12-archive-reviews.tar.gz) | EL1 大文档与 knowledge 链接层审查：按「20MB 承诺 / 丢数据 / 链接可用」排序 | 只读 | [../status.md](../status.md)、[../eikon-mode.md](../eikon-mode.md) |
 
 > **2026-11-28（AQ1 / EX2 / EX3 / EX4）**：审批/提问选择框（AQ1）修好并做活窗口
 > 假审批验证；窗格 SVG 逐像素收口（EX3）完成，`M-x export-pane-svg` 带 `C-u`

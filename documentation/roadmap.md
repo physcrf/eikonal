@@ -45,7 +45,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | A 页面格式与真实语料 | P0 | 页面方言只剩一种；旧页面不再静默变 placeholder | [归档](archive/2026-12-archive-batch3.tar.gz) |
 | B 运行时安全与控制 | P0 | 停得住、退得回、看得见、炸得小 | [归档](archive/2026-12-archive-batch2.tar.gz) |
 | C harness 收口 | P1 | 从「能跑的 TS 移植」变成「有 Lisp 骨架、停得住」的系统 | [归档](archive/2026-12-archive-batch2.tar.gz) |
-| D 编辑器正确性债 | P1 | 分窗、块文档、布局、焦点不再「按下葫芦浮起瓢」 | [tasks/D-editor-correctness.md](tasks/D-editor-correctness.md) |
+| D 编辑器正确性债 | P1 | 分窗、块文档、布局、焦点不再「按下葫芦浮起瓢」 | [归档](archive/2026-12-archive-batch4.tar.gz) |
 | E API / 版本 / 系统 / 包边界 | P1 | 一个版本号、一个 API 面、一个系统图 | [归档](archive/2026-12-archive-batch2.tar.gz) |
 | F 构建 / 复现 / 部署 | P2 | 换台机器按脚本能起；启动/内存/恢复有数字 | [归档](archive/2026-12-archive-batch2.tar.gz) |
 | G 验证方式与文档 | P2，贯穿 | 两套哲学说清楚；验证靠使用、扫描、红队，而不是关卡 | [归档](archive/2026-12-archive-batch2.tar.gz) |
@@ -57,7 +57,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 （[batch2](archive/2026-12-archive-batch2.tar.gz)）；A/K/L/N/O/Q/R/S/T/U 已于
 2026-12-07 归档（[batch3](archive/2026-12-archive-batch3.tar.gz)）。本目录已无未完成线；D 于
 2026-12-08 由作者接受，V 是另开的评审落地线且已完成（V0–V5），见
-[tasks/V-review-followup.md](tasks/V-review-followup.md)。
+[V](archive/2026-12-archive-batch4.tar.gz)。
 
 ## 3. 波次与依赖
 
@@ -94,7 +94,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | A 页面/语料 | done（A1–A8；2026-12-07 归档） | [A](archive/2026-12-archive-batch3.tar.gz)；`eikonal.knowledge` 888 页已迁移，旧方言 0 处（当时的扫描器已删） |
 | B 安全/控制 | done（B1–B10；2026-12-04 归档） | [B](archive/2026-12-archive-batch2.tar.gz)；流式 HTTP 可取消（关流+回收 reader）、全局 Stop、默认 10min、不可信标记、error inbox、仪表盘 |
 | C harness 收口 | done（C1–C7；C1/C5 决策收口；2026-12-04 归档） | [C](archive/2026-12-archive-batch2.tar.gz)；166/166、25,643 项、6,620 `getf` |
-| D 编辑器债 | done（D1–D10；窗口项 2026-12-08 由作者接受） | [D](tasks/D-editor-correctness.md)；200k 行 3.90ms/字符基准、最优断行 32.9s→15ms、模型错误统一 |
+| D 编辑器债 | done（D1–D10；窗口项 2026-12-08 由作者接受） | [D](archive/2026-12-archive-batch4.tar.gz)；200k 行 3.90ms/字符基准、最优断行 32.9s→15ms、模型错误统一 |
 | E API/版本/系统 | done（E1–E7；E4 决策不做整体合并；2026-12-04 归档） | [E](archive/2026-12-archive-batch2.tar.gz)；两条已知红清零（include 49/0、ebib page 40/0）；0 处 `eikonal.api:`、344 `editor.api` |
 | F 构建/复现 | done（F1–F7；2026-12-04 归档） | [F](archive/2026-12-archive-batch2.tar.gz)；30min soak fd/线程稳定、RSS 曲线+归因、启动预算可重复、core 只给 headless |
 | G 验证/文档 | done（G1–G8；2026-12-04 归档） | [G](archive/2026-12-archive-batch2.tar.gz)；[no-gates.md](no-gates.md)；harness 全量套件改称证据 |
