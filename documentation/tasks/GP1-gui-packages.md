@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、chat 包 45 文件（in-package 213→117））。来源：日终评审的架构结论——
+> …、chat 包 47 文件（in-package 213→115））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -697,7 +697,21 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
 - `in-package #:eikonal.editor.base` **120 → 117**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。
 
+### GP1.1 第五十二批（2026-12-08，chat 收口）
+
+- `chat.lisp`（chat-status/chat-input pane 类 + 事件方法）与
+  `chat-transcript-follow.lisp`（transcript surface pane 类）迁入 chat；
+  chat pane 类从此归 chat 包。
+- 移除 chat 包对这些类符号的 base 导入，让 DEFCLASS 重新归位；相关子类文件
+  （chat-composer/chat-live-pane/chat-live-refresh/chat-status-render）重新编译；
+  frame 槽名（chat-transcript-surface-pane/chat-live-pane）仍是 base 槽名。
+- smoke 循环补齐剩余 base 助手/特殊变量导入（info-pane-text-style、
+  chat-status-height、chat-scroll-height、buffer-scroller、content-width、
+  sync-chat-transcript-surface-width、transcript-surface-active-p、pane-mixin）。
+- `in-package #:eikonal.editor.base` **117 → 115**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。**chat 模块全部移出 base。**
+
 ### 未做
 
-- GP1.1 其余批次（surface 其余文件、chat 包其余文件与剩余 platform 文件）；
+- GP1.1 其余批次（surface 其余文件与 platform 收尾）；
 - GP1.2 移目录、GP1.3 收口。
