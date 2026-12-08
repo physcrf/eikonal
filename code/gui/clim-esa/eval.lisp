@@ -1101,7 +1101,7 @@ never falls back to the live image: child failure is a failed result."
          (if (and frame (typep frame 'eikonal))
              (let* ((budget (min (or timeout 15) +frame-eval-timeout-cap+))
                     (frame-thread (ignore-errors
-                                    (eikonal.clim.internals::frame-process frame)))
+                                    (eikonal.clim:frame-process frame)))
                     (lock (sb-thread:make-mutex :name "eikonal frame eval done"))
                     (done nil)
                     (watchdog

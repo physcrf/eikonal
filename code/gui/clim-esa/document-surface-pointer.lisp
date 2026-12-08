@@ -50,7 +50,7 @@
      (event eikonal.clim:pointer-button-press-event))
   (let* ((button (with-noted-errors () (eikonal.clim:pointer-event-button event)))
          (shift (logtest (eikonal.clim:event-modifier-state event)
-                         eikonal.clim.internals::+shift-key+))
+                         eikonal.clim:+shift-key+))
          (px (eikonal.clim:pointer-event-x event))
          (py (eikonal.clim:pointer-event-y event)))
     ;; 上一次在窗口外松开时收不到 RELEASE：新按下先把残留的拖动状态清掉，

@@ -1,6 +1,6 @@
 # eikonal.clim：CLIM fork 的锁点与本地改动（F5）
 
-> 状态：current；最后核对：2026-12-03。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
+> 状态：current；最后核对：2026-12-08。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
 > **锁在哪个 commit、本地改了什么、最小冒烟怎么跑、跟不跟上游**。基线事实以
 > `COMPATIBILITY.md` 的「三份 checkout」表为准，本文不复制 commit 号以外的数字。
 
@@ -35,6 +35,7 @@
 | SDL2 后端 / 事件 / graft | `320c25f`、`049e365`、`56a2de1`、`59303d9` | teardown 竞态、事件循环、修饰键逻辑字符、ungraft 后重画放弃 |
 | 字体 | `76124b2`、`d60261d`、`e2632fb`、`b1b99a1` | FreeType（CFF/OpenType CJK）与 zpb-ttf 兜底、`:bold-italic` 别名、位图通道归一化 |
 | 输入法 / 文档 | `72d4c0b`、`b4d41af`、`8da783a` 等 | 把 caret 位置交给输入法、应用自绘 composition；上游文档打包进 archive |
+| accept / 输入编辑 | 2026-12-08 CG1.0 | 迷你缓冲的自研副本曾调用已不存在的 `CLIMI::HANDLE-EMPTY-INPUT`（被误诊成“CLIM accept 不可用”）；改用同文件里的本地宏，并用 16 项探针验证 `accept 'integer` 在扩展输入流上可用、公共封装已导出。见 [clim-foundation.md](clim-foundation.md)。 |
 
 更细的逐条提交用 `git -C ../eikonal.clim log --oneline` 读，不在这里复制。
 

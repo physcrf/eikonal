@@ -21,8 +21,8 @@
                   (eikonal.clim:sheet-event-queue
                    (eikonal.clim:frame-top-level-sheet frame)))))
     (and queue
-         (not (null (with-noted-errors ()
-                       (eikonal.clim.internals::queue-head queue)))))))
+         (not (with-noted-errors ()
+                (eikonal.clim:event-queue-empty-p queue))))))
 
 (defun %chat-live-refresh-defer (frame seconds state)
   "把补拍排上（只排一次），返回 NIL —— 这一帧不画。"

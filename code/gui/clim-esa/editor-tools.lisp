@@ -319,9 +319,9 @@ ENABLE-FRAME sets `frame-state' to :enabled before RUN-FRAME-TOP-LEVEL binds
 the process slot; a caller that reads the slot in that window would otherwise
 mistake a live frame for one without a thread and run THUNK on its own thread.
 "
-  (or (eikonal.clim.internals::frame-process frame)
+  (or (eikonal.clim:frame-process frame)
       (loop repeat (round (* seconds 20))
-            for process = (eikonal.clim.internals::frame-process frame)
+            for process = (eikonal.clim:frame-process frame)
             when process return process
             do (sleep 0.05))))
 

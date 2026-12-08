@@ -64,8 +64,9 @@
 **CM2**（completed 并归档 batch4：光标模型续；surface 直写 11 → 0，公式 C-k /
 段落协议落地，见 [batch4](../archive/2026-12-archive-batch4.tar.gz) 包内
 `2026-12-CM2-caret-model-continuation.md`）、
-**CG1**（design：CLIM 根基回归；presentation/output-record/accept/pane 收进
-`eikonal.clim`，见 [CG1](CG1-clim-foundation.md)）、
+**CG1**（in-progress：CLIM 根基回归；CG1.0 已完成——accept 误诊解除、internals
+18 → 3、公共面补齐，见 [CG1](CG1-clim-foundation.md) 与
+[../clim-foundation.md](../clim-foundation.md)）、
 **EX5**（design：`eikonal.export` 收进 core 的内部输出层；保留系统名与懒加载，
 旧仓库验证后归档，见 [EX5](EX5-export-into-core.md)）。
 2026-12-08
@@ -81,7 +82,7 @@ GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/TX1/V，包内文件名加 `2026
 | NL1 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2） | [NL1-native-library.md](NL1-native-library.md) | completed（2026-12-08：NL1.0–1.7；2.0.0/API 14；latex `.ebib`→`.bbl`、eikon 页头通过） | P1 |
 | TF1 字体接进主题：设置、派生样式与运行时应用 | [TF1-theme-fonts.md](TF1-theme-fonts.md) | completed（2026-12-08：TF1.0–1.3 落地；`check-theme-fonts` 26/0；A/B 选 B，见 §8；待归档） | P1（GUI 字体/主题文件，不与 IS1 抢文件） |
 | SM2 M-x 选择器延迟：一次重画、便宜背景、输入合帧 | [SM2-mx-latency.md](SM2-mx-latency.md) | completed（2026-12-08：P0–P3 落地；`check-smex-latency` 12/0；待归档） | P1（只动 `code/smex/` 与自己的探针） |
-| CG1 CLIM 根基回归：每个关注点一个可写真相（presentation/output-record/accept/pane）收进 `eikonal.clim` | [CG1-clim-foundation.md](CG1-clim-foundation.md) | design（2026-12-08 开；CG1.0–CG1.7 规划；未开工） | P0（GUI 根基；先 CG1.0–1.2；CG1.3+ 碰 `code/gui` 时与 CM2 串行） |
+| CG1 CLIM 根基回归：每个关注点一个可写真相（presentation/output-record/accept/pane）收进 `eikonal.clim` | [CG1-clim-foundation.md](CG1-clim-foundation.md) | in-progress（2026-12-08：CG1.0 完成；CG1.1–1.7 规划） | P0（GUI 根基；先 CG1.0–1.2；CG1.3+ 碰 `code/gui` 时与 CM2 串行） |
 | EX5 输出层归一：`eikonal.export` 收进 core | [EX5-export-into-core.md](EX5-export-into-core.md) | design（2026-12-08 开；按内部输出层收，不注册第七个包；未开工） | P1（`code/export/` + core Makefile + 文档；不抢 CM2/CG1 文件） |
 
 CG1 是 2026-12-08 邻居会话 CLIM 讨论 + 只读审计后的重规划。口径：`eikonal.clim`
@@ -97,8 +98,11 @@ CG1.3（document = output record/presentation/redisplay）→ CG1.4（聊天增�
 CG1.5（input context/命令循环）→ CG1.6（布局/gadget）→ CG1.7（ESA 收编）切片；
 每片有拥有文件与验收，未开工。**CG1.0–1.2 不碰 `code/gui` 光标/公式文件**，
 可与 CM2 并行；CG1.3+ 与 CM2 串行；CG1.7 会动 `eikonal/esclados/` 与
-`eikonal.clim/` 的 ASDF，开工前先和对面的窗口对齐。详见
-[CG1](CG1-clim-foundation.md)。
+`eikonal.clim/` 的 ASDF，开工前先和对面的窗口对齐。**CG1.0 已完成（2026-12-08）**：
+迷你缓冲的失效 `CLIMI::HANDLE-EMPTY-INPUT` 改成本地宏，internals 引用 18 → 3，
+CLIM 公共面补齐 `frame-process` / `pane-user-height` / `make-named-color` /
+`queue-head` / `event-queue-empty-p`；探针 `check-minibuffer-accept` 16/0。详见
+[CG1](CG1-clim-foundation.md) §7 与 [../clim-foundation.md](../clim-foundation.md)。
 
 IS1 是 2026-12-08 从 12-07 真实自开发会话复盘转出的 image 闭环。**2026-12-08
 开窗：IS1.0（事务层、code-generation、verified-generation、change 记录）与

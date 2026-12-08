@@ -150,7 +150,7 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
                         (eikonal.clim:frame-top-level-sheet frame)))))
          (events (and queue
                       (with-noted-errors ()
-                        (eikonal.clim.internals::queue-head queue)))))
+                        (eikonal.clim:queue-head queue)))))
     (> (count-if (lambda (event)
                    (typep event 'eikonal.clim:keyboard-event))
                  events)

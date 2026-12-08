@@ -1,6 +1,6 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**design**（2026-12-08 开；未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1–1.7 未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -238,6 +238,23 @@ eikonal.clim/
 **判据**：探针 `@@@ MINIBUFFER-ACCEPT ok`；`eikonal.clim/test` 0 失败；
 `make smoke` 0 失败；EIKONAL 源码的 `internals::` 除 `clipping-slot` 那 3 处（留给 CG1.6）外降到 0。
 
+**结果（2026-12-08，完成）**：
+
+- 迷你缓冲副本的调用点 `CLIMI::HANDLE-EMPTY-INPUT`（fork 里已不存在）改成同文件的
+  本地 `HANDLE-EMPTY-INPUT` 宏；空输入按 Enter 不再报 undefined function。
+- 应用里的 `eikonal.clim.internals::` 从 18 处降到 3 处（只剩
+  `gui-layout.lisp` 的 clipping mixin，留给 CG1.6）。公共面：
+  `eikonal.clim:+control-key+/+shift-key+/+meta-key+/+super-key+/+hyper-key+`
+  （原本已导出）、`frame-process`、`pane-user-height`、`make-named-color`、
+  `queue-head`、`event-queue-empty-p`；后两个由
+  `eikonal.clim/toolkits/clim/frames/public-api.lisp` 补空队列语义。
+- 新增 `dev/probes/check-minibuffer-accept.lisp`：16/0，覆盖
+  `accept 'integer` 在扩展输入流上读回、本地宏可展开、源码不再有
+  `(climi::handle-empty-input`、公共面符号都是 external。
+- 新增 [documentation/clim-foundation.md](../clim-foundation.md)（判据/唯一真相/切片表）；
+  `clim-fork.md` §2 记“accept 不再回避”。
+- 验证明细见 §7。
+
 ### CG1.1 迷你缓冲 = accept（输入回到 CLIM）
 
 **目标**：删除自研 `read-minibuffer-line`/`extended-command-read` 的读入骨架；
@@ -472,4 +489,27 @@ presentation；一个事件队列；前缀键/数字参数/abort 行为不回归
 
 ## 7. 结果
 
-（未开工；每片完成后在这里补：改了哪些文件、跑过的命令、数字、遗留。）
+### CG1.0（2026-12-08，完成）
+
+改了 `eikonal/esclados/minibuffer/minibuffer-pane.lisp`（本地宏）、
+`eikonal/code/gui/clim-esa/{eval,gesture-read,document-surface-scroll,
+document-surface-pointer,editor-tools,document-surface-motion,
+base/inline-object-box,chat/chat-live-throttle}.lisp`（公共面替换）、
+`eikonal.clim/silex/system/packages.lisp`（导出）、
+`eikonal.clim/toolkits/clim/frames/public-api.lisp`（新，`event-queue-empty-p`）、
+`eikonal.clim/toolkits/clim/eikonal.clim.core.asd`、新增
+`eikonal/dev/probes/check-minibuffer-accept.lisp` 与
+`eikonal/documentation/clim-foundation.md`。
+
+跑过：
+
+- `dev/probes/check-minibuffer-accept.lisp`：**16/0**（accept、宏、源码扫描、公共面）。
+- `grep -rn 'eikonal.clim.internals::' eikonal/code eikonal/esclados`：**3 处**，
+  全是 `gui-layout.lisp` 的 clipping mixin（CG1.6）。
+- `EIKONAL_RUN=0 ./run.sh` BUILD-OK；`make test` / `make smoke` 数字见 §7 之后
+  的验证记录（本文件只留 CG1.0 这一段，后续切片继续追加）。
+- `eikonal.clim/test`：见本轮运行记录（fork 自带套件，不是 eikonal 的 `make test`）。
+
+遗留：accept 的“空输入 + default / 无 default”交互路径没有在真实按键回合里手试
+（离屏 interactive stream 的 activation 语义不同，探针只验了本地宏可展开与非空
+accept）；这条留给 CG1.1 把迷你缓冲真正换成 accept 时用真实窗口回合覆盖。

@@ -59,7 +59,7 @@
                         (eikonal.clim:frame-top-level-sheet frame)))))
          (events (and queue
                       (with-noted-errors ()
-                        (eikonal.clim.internals::queue-head queue)))))
+                        (eikonal.clim:queue-head queue)))))
     (> (count-if (lambda (event)
                    (typep event 'eikonal.clim.extensions:pointer-scroll-event))
                  events)

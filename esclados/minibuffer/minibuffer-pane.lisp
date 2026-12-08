@@ -128,7 +128,7 @@ arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
            ;; :HEIGHT when one was supplied (which PANE-HEIGHT reports, and
            ;; which is checked here first since the medium cannot be measured
            ;; yet), falling back to room for one line of a fixed text style.
-           (height (or (eikonal.clim.internals::pane-user-height eikonal.clim:pane) 32)))
+           (height (or (eikonal.clim:pane-user-height eikonal.clim:pane) 32)))
       (eikonal.clim:make-space-requirement
        :height height :min-height height :max-height height
        :width (eikonal.clim:space-requirement-width sr)
@@ -247,7 +247,10 @@ arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
                                         delimiter-gestures)
                                     :override delimitersp)
             (let ((accept-results nil))
-              (climi::handle-empty-input
+              ;; CG1.0：这个副本本来就在本文件里（见 HANDLE-EMPTY-INPUT 宏），
+              ;; 调用点却写成 CLIMI::HANDLE-EMPTY-INPUT —— 那个符号在 fork 里
+              ;; 已经不存在，空输入按 Enter 会报 undefined function。用本地宏。
+              (handle-empty-input
                   (stream)
                   (setq accept-results
                         (multiple-value-list

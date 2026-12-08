@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CLIM accept 误诊解除（CG1.0，2026-12-08）**：迷你缓冲的自研 accept 副本调用
+  `CLIMI::HANDLE-EMPTY-INPUT`，那个符号在 fork 里已不存在，空输入按 Enter 会报
+  undefined function；于是“CLIM accept 不可用”的误诊长出了 `read-minibuffer-line`
+  副本。现在调用本文件的 `HANDLE-EMPTY-INPUT` 宏，并新增
+  `dev/probes/check-minibuffer-accept.lisp`（16/0：扩展输入流上的
+  `accept 'integer`、宏可展开、源码不再有失效调用、公共面符号齐全）。
+  应用对 `eikonal.clim.internals::` 的引用 **18 → 3**（只剩 CG1.6 的 clipping
+  mixin）；`eikonal.clim` 公共导出补齐 `frame-process`、`pane-user-height`、
+  `make-named-color`、`queue-head`、`event-queue-empty-p`（修饰键常量原本已导出）。
+  新增 [documentation/clim-foundation.md](documentation/clim-foundation.md) 记录
+  “GUI 机制归 CLIM、domain 归 eikonal”的判据与切片。
+
 - **公式 C-k / 段落命令协议（CM2.2，2026-12-08）**：C-k 在聚焦公式里不再落到
   “无反应/文档 kill”的模糊状态：它清当前格内容、保留槽与结构焦点（一步 undo），
   与 `C-c C-k` 的删格分开；`C-↑/C-↓` 先退出公式再按文档段落移动，不会留下“文档

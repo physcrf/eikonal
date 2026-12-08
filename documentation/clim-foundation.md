@@ -1,0 +1,60 @@
+# CLIM 作为 GUI 根基：所有权与切片
+
+> 状态：current；2026-12-08 起（CG1）。这是 [tasks/CG1](tasks/CG1-clim-foundation.md)
+> 的面向读者摘要；切片细节、拥有文件与逐条证据只在任务文件里维护。
+
+## 0. 一句话
+
+`eikonal.clim` 是个人 fork，不追上游；**CLIM 是 GUI 的根基**。应用不再另起一套
+显示/交互/输入/布局机制：能用 CLIM 的关注点就回 CLIM，`eikonal` 只留 domain
+（document 模型、排版、编辑语义、聊天协议）。
+
+## 1. 判据
+
+旧判据是“有没有第二个消费者”，它让很多 GUI 机制留在应用里（只有一个消费者
+也得自己维护）。CG1 改成：
+
+- **是不是 GUI 机制？** presentation / output record / `redisplay` / `accept` /
+  input context / `accepting-values` / `menu-choose` / `notify` / layout protocol /
+  gadget / minibuffer —— 是就归 `eikonal.clim`（或 `eikonal.clim.esa`）。
+- **是不是 domain？** document 节点、断行/段距、编辑命令语义、聊天协议 —— 留在
+  `eikonal`。
+
+## 2. 每个关注点一个可写真相
+
+| 关注点 | 可写真相 | 允许的只读派生 | 禁止的第二真相 |
+| :--- | :--- | :--- | :--- |
+| 文档内容 | document 节点树 / buffer | 排版、导出模型 | 第二份正文 |
+| 版面 | typeset layout | line index / box / scene 缓存 | 手写 pane 坐标 |
+| 显示 | CLIM output record tree | 屏幕像素 | scene / 段矩形表 |
+| 交互 | presentation record | 候选高亮 | 自研段命中 / pending kind |
+| 焦点 | input context + focused sheet | 命令表选择 | 全局 focus 标志 / 按帧切表 |
+| 窗格几何 | pane tree + space requirement | frame layout | 手动 `sheet-region` |
+| 光标 | `view-state-caret` | buffer point / caret rect | GUI 直写 point |
+
+缓存只能由 owner 的变更事件失效；不导出 writer；跨层不反向写。
+
+## 3. 切片状态
+
+| 切片 | 内容 | 状态 |
+| :--- | :--- | :--- |
+| CG1.0 | 解除 accept 误诊 + 公共面（internals → 公共封装） | **完成（2026-12-08）** |
+| CG1.1 | 迷你缓冲 = `accept` / input editing / 补全 / 历史 | 规划 |
+| CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 规划 |
+| CG1.3 | document = output record / presentation / `redisplay` | 规划 |
+| CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 规划 |
+| CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 规划 |
+| CG1.6 | 布局 / pane / gadget | 规划 |
+| CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 规划 |
+
+CG1.0 的验收：`dev/probes/check-minibuffer-accept.lisp` 16/0；eikonal 源码里的
+`eikonal.clim.internals::` 只剩 `gui-layout.lisp` 的 3 个 clipping mixin（留给
+CG1.6）；`CLIMI::HANDLE-EMPTY-INPUT` 的失效调用已改为本地宏。
+
+## 4. 相关
+
+- 任务文件：[tasks/CG1-clim-foundation.md](tasks/CG1-clim-foundation.md)
+- fork 锁点与本地上游差异：[clim-fork.md](clim-fork.md)
+- CLIM 能力清单：`eikonal.clim/documentation/clim-capabilities.md`
+- 文档/交互模型：[document-model.md](document-model.md)、
+  [interaction-state.md](interaction-state.md)

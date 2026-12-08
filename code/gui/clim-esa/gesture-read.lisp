@@ -26,10 +26,10 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
 "
   (and (typep gesture 'eikonal.clim:keyboard-event)
        (plusp (logand (eikonal.clim:event-modifier-state gesture)
-                      (logior eikonal.clim.internals::+control-key+
-                              eikonal.clim.internals::+meta-key+
-                              eikonal.clim.internals::+super-key+
-                              eikonal.clim.internals::+hyper-key+)))))
+                      (logior eikonal.clim:+control-key+
+                              eikonal.clim:+meta-key+
+                              eikonal.clim:+super-key+
+                              eikonal.clim:+hyper-key+)))))
 
 (defun gesture-char-or-key-name (gesture)
   "把手势规整成「字符或键名关键字」；认不出给 NIL。
@@ -59,7 +59,7 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
 字符打进去），所以从事件对象上读 `EVENT-MODIFIER-STATE`。"
   (and (typep gesture 'eikonal.clim:keyboard-event)
        (plusp (logand (eikonal.clim:event-modifier-state gesture)
-                      eikonal.clim.internals::+control-key+))
+                      eikonal.clim:+control-key+))
        ;; 键名的读法不固定（`:N` / `:n` 都见过），按符号名不分大小写比。
        (some (lambda (name)
                (string-equal (symbol-name
@@ -71,7 +71,7 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
   "GESTURE 是不是按着 Meta 的 KEY-NAMES 之一（例如 M-p / M-n）。"
   (and (typep gesture 'eikonal.clim:keyboard-event)
        (plusp (logand (eikonal.clim:event-modifier-state gesture)
-                      eikonal.clim.internals::+meta-key+))
+                      eikonal.clim:+meta-key+))
        (some (lambda (name)
                (string-equal (symbol-name
                               (eikonal.clim:keyboard-event-key-name gesture))

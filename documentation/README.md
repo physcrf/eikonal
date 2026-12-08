@@ -95,8 +95,10 @@
 
 **IS1**（image 自开发闭环）、**NL1**（原生文献库）、**TF1**（字体接进主题）、
 **SM2**（M-x 选择器延迟）、**GP2**（BASE 包导出壳清理）与 **CM2**（光标模型续）
-均已完成（GP2/CM2 已归档 batch4）；**CG1**（CLIM 根基回归，design）是 2026-12-08
-邻居会话 CLIM 讨论后新登记的重规划，未开工。
+均已完成（GP2/CM2 已归档 batch4）；**CG1**（CLIM 根基回归，in-progress：CG1.0 已完成——
+accept 误诊解除、internals 18 → 3、公共面补齐，见
+[clim-foundation.md](clim-foundation.md)）是 2026-12-08 邻居会话 CLIM 讨论后的
+重规划，CG1.1–1.7 待开。
 字体接线（TF1 基线）的未提交改动不在窗口队列里，清单见 [TF1 §9](tasks/TF1-theme-fonts.md)。
 
 - IS1.0 事务层（change 记录 / code-generation / verified-generation）、

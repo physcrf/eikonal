@@ -22,7 +22,7 @@
 ;;; so the whitelist registers them as :CORE here (EF1 §3.3/§3.6).
 
 (eval-when (:load-toplevel :execute)
-  (eikonal.page:define-page-operator 'eikonal.clim.internals::make-named-color
+  (eikonal.page:define-page-operator 'eikonal.clim:make-named-color
                                      :provider :core
                                      :documentation "CLIM 的命名颜色。")
   (eikonal.page:define-page-operator 'eikonal.clim:make-text-style
