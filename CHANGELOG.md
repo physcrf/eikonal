@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **清理旧滚动条包符号（CG1.6，2026-12-09）**：删除已无定义的 scrollbar 导出/
+  导入；BUILD-OK、make test 383/0、make smoke 22/0。
+
 - **scene segment 合成 presentation 负结果（CG1.5，2026-12-09）**：从
   `PANE-PRESENTATION-SEGMENTS` 合成 presentation 调 translator 仍未触发；已回退。
   CG1.5 暂停，留待单独设计。

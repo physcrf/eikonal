@@ -64,8 +64,6 @@
                 #:document-surface-drag-anchor
                 #:document-surface-drag-origin-x
                 #:document-surface-drag-origin-y
-                #:document-surface-scrollbar-drag
-                #:document-surface-scrollbar-hover
                 #:document-surface-whole-lines-p
                 #:eikonal
                 #:open-link
@@ -489,16 +487,9 @@
    #:document-surface-caret-in-viewport-p
    #:document-surface-ensure-caret-visible
    #:+document-surface-scrollbar-width+
-   #:+document-surface-scrollbar-hover-width+
    #:+document-surface-scrollbar-margin+
    #:+document-surface-scrollbar-min-thumb+
-   #:document-surface-scrollbar-ink
    #:document-surface-scrollbar-geometry
-   #:document-surface-scrollbar-hit-x
-   #:document-surface-scrollbar-part
-   #:document-surface-scrollbar-scroll-to-y
-   #:document-surface-update-scrollbar-hover
-   #:paint-document-surface-scrollbar
    #:+document-paragraph-gap-ratio+
    #:+document-display-skip-ratio+
    #:+document-heading-space-ratios+
@@ -684,8 +675,6 @@
    #:document-surface-refresh-pending-p
    #:document-surface-reset-refresh-counts
    #:document-surface-scene-cache
-   #:document-surface-scrollbar-drag
-   #:document-surface-scrollbar-hover
    #:document-surface-session
    #:document-surface-whole-lines-p
    #:document-surface-wrap-width

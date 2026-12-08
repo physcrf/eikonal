@@ -200,8 +200,6 @@
    #:document-surface-drag-anchor
    #:document-surface-drag-origin-x
    #:document-surface-drag-origin-y
-   #:document-surface-scrollbar-drag
-   #:document-surface-scrollbar-hover
    #:document-surface-whole-lines-p
    #:%document-surface-milliseconds-since
    #:%document-surface-session-editable-p

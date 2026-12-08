@@ -1018,6 +1018,11 @@ make test 383/0、make smoke 22/0、run-all 45/45。
 `THIN-SCROLL-BAR-PANE` 的显隐/轨道高度。`check-document-scrollbar-gadget` 5/0、
 `check-rd1-scene` 10/0、make test 383/0、make smoke 22/0、run-all 45/45。
 
+**清理（2026-12-09）**：移除 `SURFACE-PACKAGES`/`BASE-PACKAGES` 中旧自绘滚动条
+函数/槽的导出与导入（`SCROLLBAR-HOVER/DRAG`、`PAINT-DOCUMENT-SURFACE-SCROLLBAR`、
+`SCROLLBAR-PART/SCROLL-TO-Y/INK/HIT-X`、`UPDATE-SCROLLBAR-HOVER`、
+`+SCROLLBAR-HOVER-WIDTH+`）。BUILD-OK、`make test` 383/0、`make smoke` 22/0。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
