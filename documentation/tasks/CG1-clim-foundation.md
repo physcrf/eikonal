@@ -309,11 +309,15 @@ Escape 仍取消。完成规则改用 CLIM 的匹配（大小写不敏感，和�
 唯一调用点（chat 标题重命名）仍按“先 trim、空则自动标题”处理，清空+Return 现在
 等于保持原标题。探针增加 `:initial` 预填后 Return 的检查。
 
-**历史（未接）**：`:history`（M-p/M-n）仍走手写读入器，是目前唯一保留的 legacy
-路径；fork 的 input editing 没有历史手势，原计划“presentation history”需要在
-CG1.5 的 input context/命令循环里补。试过的 `:history-entries` 方案在 accept 的
-rescan/scan-pointer 语义下解析为空串（记录为失败的实现尝试，已回退），不进入
-代码。
+**历史（未接，根因已定位）**：`:history`（M-p/M-n）仍是唯一 legacy 路径，但已缩成
+一个约 70 行的**只做历史**的读入器（不再有补全/预填分支）。两次 `:history-entries`
+实现尝试都回退，根因是 CLIM `ACCEPT` 的解析层：
+1. 在 editing stream 里替换缓冲区后把 scan pointer 复位，单次 M-p 可以读回；
+2. 但 `READ-TOKEN` 在 M-p 到达前已经把当前 token 累积进局部字符串，第二次替换只会
+   把新条目接到旧累积串后面（实测 `"onetwo"`）；
+3. 改用 `IMMEDIATE-RESCAN` 重启解析，又会在重扫期间吞掉后续 M-p（结果停在第一条）。
+这说明历史不能放在 `STREAM-READ-GESTURE` 层做；要在 CG1.5 的 input context/命令
+循环里，由 accept 在“开始读 token 之前”消费历史手势。两次实验都已干净回退。
 
 **拥有文件**：`eikonal/esclados/minibuffer/*`、`eikonal/code/gui/clim-esa/chat/chat-input-minibuffer.lisp`、
 `eikonal/code/gui/clim-esa/extended-command*.lisp`、`eikonal/code/smex/*`（只改候选/显示，

@@ -22,6 +22,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   legacy completions、直接 accept），`make test` 383/0、`make smoke` 22/0、
   `EIKONAL_RUN=0` BUILD-OK。改动文件：`code/gui/clim-esa/chat/chat-input-minibuffer.lisp`。
 
+- **迷你缓冲 legacy 读入器缩成 history-only（CG1.1，2026-12-08）**：普通提示、
+  `:completions`、`:initial` 都改走 CLIM 之后，手写读入器只剩 `:history` 一条
+  调用路径；从约 200 行缩到一个约 70 行的只做 M-p/M-n/Return/Escape/Backspace 的
+  读入器。历史仍不能放 `STREAM-READ-GESTURE` 层的根因已记入任务文件：`READ-TOKEN`
+  会累积半行文本，替换缓冲区只能得到 `"onetwo"`；`IMMEDIATE-RESCAN` 又会吞掉后续
+  M-p——留给 CG1.5 的 input context/命令循环。探针 `check-minibuffer-pane-accept`
+  9/0（新增 legacy history 的 M-p）。
+
 - **迷你缓冲 :initial 改走 accept（CG1.1 第三片，2026-12-08）**：预填文本改走
   `accept` 的 `:insert-default T`（`READ-MINIBUFFER-LINE-WITH-INITIAL`），进 input
   editing 缓冲区、可继续编辑；清空后 Return 返回初始文本（旧读入器返回空串，已知
