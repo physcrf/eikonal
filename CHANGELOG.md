@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **progress-bar gadget（CG1.6 第七片，2026-12-09）**：新增
+  `PROGRESS-BAR-PANE`（value/range、fraction 夹取、space requirement、repaint）；
+  `check-progress-bar` 5/0。尚未接入实际状态栏。
+
 - **record 路径两种 replay 试验（CG1.3，2026-12-09）**：`STREAM-REPLAY` 比
   `REPLAY-OUTPUT-RECORD` 更慢（rd1 p95 39ms vs 32ms），仍用后者；record 路径
   保持 opt-in。`check-records-replay` 3/0。

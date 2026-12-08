@@ -821,6 +821,12 @@ surface 孩子改用 `RESIZE-SHEET`（变换仍显式按槽位设）。离屏截
 （`compare -metric AE` = 0）。`make test` 383/0、`make smoke` 22/0、
 `EIKONAL_CHAT=0` BUILD-OK。
 
+**结果（第七片：progress-bar gadget，2026-12-09，完成）**：在
+`toolkits/clim/gadgets/concrete.lisp` 新增 `PROGRESS-BAR-PANE`（`sheet-leaf-mixin`
++ `value-gadget` + `range-gadget-mixin`）：`VALUE/MIN/MAX`、`PROGRESS-BAR-FRACTION`
+夹到 [0,1]、`COMPOSE-SPACE` 高 8/宽 fill、`handle-repaint` 画 track + bar。
+公开类；`check-progress-bar`（5/0）。尚未接入状态栏/任务条的实际进度显示。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

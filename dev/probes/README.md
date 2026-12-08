@@ -39,6 +39,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-block-record-pane.lisp` | CG1.3：块记录挂到真实 editor pane 的 output history（记录数、parent、遍历、replay 调 painter、删除；8 项） |
 | `check-block-record-display.lisp` | CG1.3：默认开启的块记录（6 个记录、block path unique-id、五元组 cache-value、截图；5 项） |
 | `check-records-replay.lisp` | CG1.3：opt-in 整树 record replay（history 非空、与 scene 截图 AE≤3000；3 项） |
+| `check-progress-bar.lisp` | CG1.6：`progress-bar-pane` gadget（value/range、fraction 夹取、space requirement；5 项） |
 | `check-updating-output.lisp` | CG1.3：CLIM `updating-output` 缓存语义（cache 不变 body 不重跑、变化重跑；3 项） |
 | `check-esa-umbrella.lisp` | CG1.7：伞系统 `eikonal.clim.esa` 与 12 模块全部注册/加载（13 项） |
 | `check-esa-deps.lisp` | CG1.7：13 个 ESA 系统只依赖 `eikonal.clim*`，不反向依赖 domain 系统（2 项） |
