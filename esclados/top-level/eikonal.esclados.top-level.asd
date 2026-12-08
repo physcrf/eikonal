@@ -4,7 +4,7 @@
   :version "1.0.0"
   :depends-on ("eikonal.clim"
                "eikonal.clim.esa.utilities"
-               "eikonal.esclados.command-processing"
+               "eikonal.clim.esa.command-processing"
                "eikonal.clim.esa.minibuffer"
                "eikonal.esclados.frame"
                "eikonal.clim.esa.command-parser")

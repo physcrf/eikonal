@@ -5,7 +5,7 @@
   :depends-on ("eikonal.clim"
                "eikonal.clim.esa.utilities"
                "eikonal.clim.esa.command-table-manipulation"
-               "eikonal.esclados.command-processing")
+               "eikonal.clim.esa.command-processing")
   :serial t
   :components
   ((:file "packages")

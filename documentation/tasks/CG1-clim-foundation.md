@@ -643,6 +643,14 @@ standard-key-bindings、command-processing、editor.base/api、smex 的 ASDF 依
 `make smoke` 22/0；`make index` 更新。已迁 7 个模块，剩余
 frame/top-level/keyboard-macros/command-processing/standard-key-bindings。
 
+**结果（第五片：command-processing 迁入，2026-12-08，完成）**：
+`esclados/command-processing`（606 行，依赖 CLIM + 已迁的 utilities/minibuffer）
+搬到 `eikonal.clim/esa/command-processing/`，系统名
+`eikonal.clim.esa.command-processing`；frame/top-level/keyboard-macros/
+editor.base 的 ASDF 依赖改名，旧目录删除。BUILD-OK、`make test` 383/0、
+`make smoke` 22/0；`make index` 更新。已迁 8 个模块，剩余
+keyboard-macros/standard-key-bindings/frame/top-level。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

@@ -29,7 +29,7 @@
                ;; PACKAGES.LISP 里的 #:cmd nickname 指的就是它（没人绑的按键交给谁，
                ;; 见 CHAT.LISP 的「输入行」一节）。注意系统名是 `...command.processing`，
                ;; 包名才是 `...command.processor`。
-               "eikonal.esclados.command-processing"
+               "eikonal.clim.esa.command-processing"
                "eikonal.clim.esa.minibuffer"
                "eikonal.esclados.frame"
                "eikonal.clim.esa.pane"
