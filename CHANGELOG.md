@@ -15,9 +15,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 - **accept-values 键盘提交/取消修复（CG1.2，2026-12-08）**：C-[ / C-] 加速器不再
   调用未定义的 `XXX "implementme"`，改为 `INVOKE-RESTART 'submit` / `'cancel`
-  （restart 由 `ACCEPT-VALUES-TOP-LEVEL` 建立）。离屏无法聚焦 inline 对话框，
-  交互验证留真实窗口；`eikonal.clim/test` 2193/0、`make test` 383/0、
-  `make smoke` 22/0、BUILD-OK。
+  （restart 由 `ACCEPT-VALUES-TOP-LEVEL` 建立）。`check-av-keys`（6/0）从命令表
+  取出两个 `:ACTION` 并在模拟 `RESTART-CASE` 里调用，确认命中 internals 的
+  submit/cancel restart；inline 对话框本身仍需真实窗口驱动。`eikonal.clim/test`
+  2193/0、`make test` 383/0、`make smoke` 22/0、BUILD-OK。
 
 - **typeset-block-record 补构造器与 region 裁剪（CG1.3，2026-12-08）**：
   `MAKE-TYPESET-BLOCK-RECORD` 公共构造器；`REPLAY-OUTPUT-RECORD` 在 region 非

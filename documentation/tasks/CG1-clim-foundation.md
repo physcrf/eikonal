@@ -409,12 +409,14 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 `dev/probes/check-dired-paths.lisp`（4/0：文件、子目录、从文件路径找到同一目录、
 不存在目录返回 NIL）。
 
-**结果（第六片：accept-values 键盘提交/取消，2026-12-08，部分）**：
+**结果（第六片：accept-values 键盘提交/取消，2026-12-08，完成）**：
 `accept-values-mixin.lisp` 的 C-[（submit）/ C-]（cancel）加速器原来调用未定义的
 `XXX "kbd-submit: implementme"`；现在改为在存在时 `INVOKE-RESTART 'submit` /
-`'cancel`（restart 由 `ACCEPT-VALUES-TOP-LEVEL` 建立）。离屏探针无法把焦点给
-inline 对话框（事件投递到迷你缓冲/编辑窗都驱动不了它），所以交互路径仍待真实
-窗口验证；这是接入非阻塞 `accept-values` 宿主的前置修复。
+`'cancel`（restart 由 `ACCEPT-VALUES-TOP-LEVEL` 建立）。新增
+`dev/probes/check-av-keys.lisp`（6/0）：从 `accept-values-pane` 命令表取出两个
+`:ACTION`，在模拟的 `RESTART-CASE` 里调用，确认分别命中 internals 的
+`SUBMIT`/`CANCEL` restart。inline 对话框本身仍需真实窗口驱动，这一片只证明键盘
+加速器接线正确；是接入非阻塞 `accept-values` 宿主的前置修复。
 
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
