@@ -570,6 +570,44 @@ NIL）；`check-ask` 扩到 16/0（假包名默认项）。CG1.2 的 dired/packa
 **判据**：后台线程 `ask-async` 可取消/超时；不新开 frame；焦点/布局恢复；
 `menu-choose` 默认项生效；`make smoke`。
 
+### CG1.3 document surface = output record / presentation / redisplay（最大一片）
+
+**目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成
+“CLIM recording stream + 自定义 record + presentation + `updating-output`”。
+
+**做法**：
+
+1. 在 `code/typesetting/clim/` 新增 `typeset-block-record`（继承
+   `displayed-output-record`），`replay-output-record` 调现有 block painter；
+   bbox 用 layout box。先做**块级** record，不做逐字 record。
+2. `document-surface-pane` 改成 `clim-stream-pane` 子类：
+   `:incremental-redisplay t`、`:display-time :command-loop`（或显式
+   `redisplay-frame-pane`）；display function 遍历可见块：
+   `updating-output (:unique-id (list :block path) :cache-value (block-key))` +
+   `with-output-as-presentation` + `add-output-record`。
+3. `block-key` 用 `(document revision, edit epoch, width, fold, layout epoch)`；
+   `:cache-test #'equal`；同一块未变时 CLIM 选 `:select`，不重画。
+4. 光标/选区/候选高亮做独立 `updating-output :unique-id :caret/:selection`；
+   IME composition 也走 record；滚动用 `scroller-pane`（需要像素滚动就扩展
+   scroller，见 CG1.6）。
+5. expose/滚动交给 `stream-replay`/scroller；删 `handle-repaint` 的整块重画、
+   `document-surface-scene`、`pane-presentation-segments`、`present-node-segment`；
+   `presentation-accept` 的段命中先改成 layout 盒树（临时），文件本身留到 CG1.5
+   在 input context 落地后删。
+6. 文本命中/光标仍用 layout 盒树（这是 editor 语义）；**节点点击**改 presentation
+   translator + `with-input-context`（CG1.5）。
+7. 性能探针：record 数、`redisplay` 时间、按键 p95、内存；确认块级 record 不慢于
+   现有 scene 路径。
+
+**拥有文件**：`eikonal/code/gui/clim-esa/document-surface*.lisp`、
+`base/presentation.lisp`、`base/inline-object*.lisp`、
+`code/typesetting/clim/*`、`code/presentation/*`（type 映射保留）、
+`eikonal.clim/toolkits/clim/extended-output/*`（如需 record/redisplay 修正）。
+
+**判据**：像素对比（`check-rd1-scene`）一致；按键/滚动/选区延迟不回归；
+`stream-output-history` 有稳定 record 树；段表删除、自研 accept 不再读段表；
+`make smoke` + 活窗一次。
+
 **结果（第一片：typeset-block-record，2026-12-08，完成）**：新增
 `eikonal.typesetting.clim:typeset-block-record`（继承
 `EIKONAL.CLIM:STANDARD-DISPLAYED-OUTPUT-RECORD`）：bounding rectangle 由 layout
@@ -683,44 +721,6 @@ IME 组合串）与选区不再“临时 replay 后丢弃”，改由
 组合下只记录、正文没画出来（截图只剩 chrome，AE=6768），所以仍保留
 “record t/draw nil → replay”两遍。又试 `STREAM-REPLAY` 代替 `REPLAY-OUTPUT-RECORD`
 （默认 T 测 rd1-scene）：p95 39ms，比 32ms 更慢，也不采用。
-
-### CG1.3 document surface = output record / presentation / redisplay（最大一片）
-
-**目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成
-“CLIM recording stream + 自定义 record + presentation + `updating-output`”。
-
-**做法**：
-
-1. 在 `code/typesetting/clim/` 新增 `typeset-block-record`（继承
-   `displayed-output-record`），`replay-output-record` 调现有 block painter；
-   bbox 用 layout box。先做**块级** record，不做逐字 record。
-2. `document-surface-pane` 改成 `clim-stream-pane` 子类：
-   `:incremental-redisplay t`、`:display-time :command-loop`（或显式
-   `redisplay-frame-pane`）；display function 遍历可见块：
-   `updating-output (:unique-id (list :block path) :cache-value (block-key))` +
-   `with-output-as-presentation` + `add-output-record`。
-3. `block-key` 用 `(document revision, edit epoch, width, fold, layout epoch)`；
-   `:cache-test #'equal`；同一块未变时 CLIM 选 `:select`，不重画。
-4. 光标/选区/候选高亮做独立 `updating-output :unique-id :caret/:selection`；
-   IME composition 也走 record；滚动用 `scroller-pane`（需要像素滚动就扩展
-   scroller，见 CG1.6）。
-5. expose/滚动交给 `stream-replay`/scroller；删 `handle-repaint` 的整块重画、
-   `document-surface-scene`、`pane-presentation-segments`、`present-node-segment`；
-   `presentation-accept` 的段命中先改成 layout 盒树（临时），文件本身留到 CG1.5
-   在 input context 落地后删。
-6. 文本命中/光标仍用 layout 盒树（这是 editor 语义）；**节点点击**改 presentation
-   translator + `with-input-context`（CG1.5）。
-7. 性能探针：record 数、`redisplay` 时间、按键 p95、内存；确认块级 record 不慢于
-   现有 scene 路径。
-
-**拥有文件**：`eikonal/code/gui/clim-esa/document-surface*.lisp`、
-`base/presentation.lisp`、`base/inline-object*.lisp`、
-`code/typesetting/clim/*`、`code/presentation/*`（type 映射保留）、
-`eikonal.clim/toolkits/clim/extended-output/*`（如需 record/redisplay 修正）。
-
-**判据**：像素对比（`check-rd1-scene`）一致；按键/滚动/选区延迟不回归；
-`stream-output-history` 有稳定 record 树；段表删除、自研 accept 不再读段表；
-`make smoke` + 活窗一次。
 
 ### CG1.4 聊天 = output record / redisplay（依赖 CG1.3）
 
