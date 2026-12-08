@@ -76,19 +76,64 @@ string (the old reader's behaviour)."
       (eikonal.clim:abort-gesture ()
         (values nil t)))))
 
+(defun read-minibuffer-line-completing (pane prompt completions &key default)
+  "Read a line with CLIM completion (CG1.1).
+
+Completion goes through `COMPLETE-INPUT` + `COMPLETE-FROM-POSSIBILITIES`, so the
+editing buffer, completion gestures and possibility listing are CLIM's.
+`:ALLOW-ANY-INPUT T` keeps the old contract: text that matches no candidate is
+still returned as typed.  An empty Return yields DEFAULT (old semantics).
+Escape cancels via the same abort-gesture binding as the plain accept path."
+  ;; TAB 在 CLIM 里是抽象的 :COMPLETE 手势（默认没有物理映射），旧读入器直接
+  ;; 认 #\Tab。这里补上；C-n 仍可用来列候选（:POSSIBILITIES）。
+  (handler-case (eikonal.clim:add-gesture-name :complete :keyboard #\Tab)
+    (error () nil))
+  (handler-case (eikonal.clim:add-gesture-name :possibilities :keyboard '(#\n :control))
+    (error () nil))
+  (let ((eikonal.clim:*abort-gestures*
+          (cons #\Escape eikonal.clim:*abort-gestures*))
+        (completion-function
+          (lambda (input mode)
+            (eikonal.clim:complete-from-possibilities
+             input (mapcar #'list completions) nil :action mode))))
+    (handler-case
+        (progn
+          (format pane "~a" prompt)
+          (finish-output pane)
+          ;; COMPLETE-INPUT 本身不绑定 activation gestures（ACCEPT 通过
+          ;; WITH-ACCEPT-ACTIVATORS 绑）；不绑的话 Return 只进缓冲区，永远结束不了。
+          ;; 返回值是 (object success string)：allow-any-input 下 object 可能是 NIL，
+          ;; 真正可用的文本是 string。
+          (multiple-value-bind (object success string)
+              (eikonal.clim:with-activation-gestures
+                  (eikonal.clim:*standard-activation-gestures*)
+                (eikonal.clim:complete-input
+                 pane completion-function :allow-any-input t))
+            (declare (ignore object success))
+            (let ((line (or string "")))
+              (if (and default (zerop (length line)))
+                  (values default nil)
+                  (values line nil)))))
+      (eikonal.clim:abort-gesture ()
+        (values nil t)))))
+
 (defun read-minibuffer-line* (pane prompt &key default initial completions history)
   "Read one line: CLIM accept for plain reads, legacy loop for extras.
 
 CG1.1 过渡实现：`:INITIAL` / `:COMPLETIONS` / `:HISTORY` 仍走手写读入器（CLIM
 accept 在这几项上还没接好）；其余（绝大多数提示）走
 `READ-MINIBUFFER-LINE-VIA-ACCEPT`，由 CLIM 的 input editing 负责读入。"
-  (if (or initial completions history)
-      (%read-minibuffer-line-legacy pane prompt
-                                    :default default
-                                    :initial initial
-                                    :completions completions
-                                    :history history)
-      (read-minibuffer-line-via-accept pane prompt :default default)))
+  (cond
+    ;; 预填与 M-p/M-n 历史还没接 CLIM，仍走手写读入器。
+    ((or initial history)
+     (%read-minibuffer-line-legacy pane prompt
+                                   :default default
+                                   :initial initial
+                                   :history history))
+    (completions
+     (read-minibuffer-line-completing pane prompt completions :default default))
+    (t
+     (read-minibuffer-line-via-accept pane prompt :default default))))
 
 (defun %read-minibuffer-line-legacy (pane prompt &key default initial completions history)
   "Legacy hand-written line reader (completions / history / initial content).

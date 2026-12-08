@@ -39,7 +39,7 @@
 | 切片 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | CG1.0 | 解除 accept 误诊 + 公共面（internals → 公共封装） | **完成（2026-12-08）** |
-| CG1.1 | 迷你缓冲 = `accept` / input editing / 补全 / 历史 | 第一片完成（普通提示走 CLIM accept，6/0）；补全/历史/initial 待接 |
+| CG1.1 | 迷你缓冲 = `accept` / input editing / 补全 / 历史 | 前两片完成（普通提示 accept + 补全 complete-input，6/0）；历史/initial 待接 |
 | CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 规划 |
 | CG1.3 | document = output record / presentation / `redisplay` | 规划 |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 规划 |

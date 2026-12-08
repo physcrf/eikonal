@@ -1,7 +1,8 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 第一片完成
-> （普通提示走 CLIM accept），补全/历史/initial 与 CG1.2–1.7 未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 前两片完成
+> （普通提示走 CLIM accept，补全走 complete-input），历史/initial 与
+> CG1.2–1.7 未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -292,6 +293,15 @@ CLIM）。accept 路径把 `#\Escape` 临时加进 `*abort-gestures*`，保持�
 `check-minibuffer-pane-accept` 6/0：accept 路径 default/空输入、Escape 取消、
 带 `:completions` 仍走 legacy、直接 accept 空串。**大部分自由文本提示现在由
 CLIM input editing 读入**。
+
+**第二片（2026-12-08，完成）**：`:completions` 改走
+`COMPLETE-INPUT` + `COMPLETE-FROM-POSSIBILITIES`（`READ-MINIBUFFER-LINE-COMPLETING`），
+TAB 映射到 CLIM 的 `:COMPLETE` 手势、C-n 列表到 `:POSSIBILITIES`；
+`:allow-any-input t` 保留“没匹配也原样返回”，空 Return + default 仍给 default，
+Escape 仍取消。完成规则改用 CLIM 的匹配（大小写不敏感，和旧 `COMPLETE-STRING`
+的大小写敏感不同——这是切片的已知行为变化）。预填 `:initial` 与 M-p/M-n 历史
+仍走手写读入器。探针 `check-minibuffer-pane-accept` 6/0 增加“带 `:completions`
+调用走 CLIM completion（空 Return）”。TAB 选中候选只能真实窗口回合验。
 
 **拥有文件**：`eikonal/esclados/minibuffer/*`、`eikonal/code/gui/clim-esa/chat/chat-input-minibuffer.lisp`、
 `eikonal/code/gui/clim-esa/extended-command*.lisp`、`eikonal/code/smex/*`（只改候选/显示，

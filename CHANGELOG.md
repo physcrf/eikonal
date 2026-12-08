@@ -22,6 +22,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   legacy completions、直接 accept），`make test` 383/0、`make smoke` 22/0、
   `EIKONAL_RUN=0` BUILD-OK。改动文件：`code/gui/clim-esa/chat/chat-input-minibuffer.lisp`。
 
+- **迷你缓冲补全改走 CLIM（CG1.1 第二片，2026-12-08）**：带 `:completions` 的
+  提示改走 `COMPLETE-INPUT` + `COMPLETE-FROM-POSSIBILITIES`；TAB 映射到 CLIM 的
+  `:COMPLETE` 手势、C-n 显示候选（`:POSSIBILITIES`），`allow-any-input` 保留
+  “无匹配也原样返回”，空 Return + default 与 Escape 取消不变。完成匹配改用 CLIM
+  规则（大小写不敏感，旧 `COMPLETE-STRING` 是敏感）——已知行为变化。`:initial`
+  与 M-p/M-n 历史仍走手写读入器。探针 `check-minibuffer-pane-accept` 6/0。
+
 - **CLIM accept 误诊解除（CG1.0，2026-12-08）**：迷你缓冲的自研 accept 副本调用
   `CLIMI::HANDLE-EMPTY-INPUT`，那个符号在 fork 里已不存在，空输入按 Enter 会报
   undefined function；于是“CLIM accept 不可用”的误诊长出了 `read-minibuffer-line`

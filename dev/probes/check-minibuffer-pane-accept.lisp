@@ -152,7 +152,7 @@
            (run-accept-case () :default ""
                              :completions '("alpha" "beta")
                              :command 'eikonal.editor.base::com-probe-read-line)
-         (check "带 :completions 的调用仍走手写读入器"
+         (check "带 :completions 的调用走 CLIM completion（空输入 Return）"
                 (and (null error) (not cancelled) result
                      (string= "" (first result)))
                 (format nil "result=~s error=~s cancelled=~s"
