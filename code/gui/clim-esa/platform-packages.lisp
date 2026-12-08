@@ -40,6 +40,12 @@
                 #:parse-command-argument
                 #:help-find-symbol
                 #:frame-main-surface-pane
+                ;; 帧类是 base 的 EIKONAL（GUI-LAYOUT 里的 define-application-frame）。
+                ;; 不导入的话，本包里的 'EIKONAL 会 intern 成
+                ;; EIKONAL.EDITOR.PLATFORM::EIKONAL，(TYPEP FRAME 'EIKONAL) 直接
+                ;; 信号 `unknown type specifier: EIKONAL` —— 帧读取/截图/eval 的
+                ;; 平台入口全在错误类型上（2026-12-08 用户报 mins 缓冲 unknown type）。
+                #:eikonal
                 #:editor-call-command-in-frame
                 #:platform-debug-report
                 #:platform-eval-child

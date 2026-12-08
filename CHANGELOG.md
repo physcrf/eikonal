@@ -13,6 +13,20 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **platform 包补 import 帧类 `eikonal`（2026-12-08）**：GUI 文件按名字写
+  `(typep frame 'eikonal)`，但 `EIKONAL.EDITOR.PLATFORM` 的 defpackage 没从
+  `eikonal.editor.base` import `#:eikonal`，该包里的 `eikonal` 一直 intern 成
+  没有类绑定的 `EIKONAL.EDITOR.PLATFORM::EIKONAL`。活镜像里 socket 的
+  `:screenshot` / `:trace` / `:inspect` / `:eval-frame`（`eval-target-frame`）、
+  平台的 `platform-lisp-state`、`eval-form :frame`、`editor-tools` 的
+  编辑/读取交接全部报 `unknown type specifier: EIKONAL`；迷你缓冲显示的就是
+  这条。修法：platform 的 defpackage 补 `#:eikonal`（surface/chat 早已 import）。
+  离屏探针：`eval-target-frame` / `platform-lisp-state` / `frame-screenshot`
+  4/4（截图写出真实窗口）。**未跑**：活窗口（包改动需要重启）。
+- **`platform-lisp-state` 的模式名（2026-12-08）**：`mode-name` 存的是字符串
+  （`define-mode` 写 `(string-downcase (symbol-name name))`），再套一层
+  `symbol-name` 报 `"text-mode" is not of type SYMBOL`，被 `with-noted-errors`
+  收成一条提示；改为直接 `string-downcase`。
 - **M-x hover 行列修正（2026-12-08）**：指针事件有时从迷你缓冲的输入流出来，
   `EVENT-SHEET` 已经是浮层、坐标也是浮层局部坐标，但取行代码拿 `PANE`（迷你
   缓冲）的宽/字号算，行高 22 vs 浮层 32，鼠标与蓝色条错一行以上。改为只认

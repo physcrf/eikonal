@@ -392,8 +392,11 @@ no-frame fallback keeps the old dynamic-variable path for a human command.
                                  (and path (namestring path))))
                        :mode (with-noted-errors ()
                                (let ((mode (base:buffer-mode buffer)))
+                                 ;; MODE-NAME 是字符串（define-mode 存
+                                 ;; `(string-downcase (symbol-name name))`），
+                                 ;; 再 SYMBOL-NAME 会报 "not of type SYMBOL"。
                                  (and mode (string-downcase
-                                            (symbol-name (base:mode-name mode))))))
+                                            (base:mode-name mode)))))
                        :read-only (with-noted-errors ()
                                     (base:buffer-read-only-p buffer))))
        :transaction (list :depth (with-noted-errors ()
