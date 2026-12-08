@@ -41,10 +41,10 @@
 | CG1.0 | 解除 accept 误诊 + 公共面（internals → 公共封装） | **完成（2026-12-08）** |
 | CG1.1 | 迷你缓冲 = `accept` / input editing / 补全 / 历史 | 完成（accept/补全/initial/历史/删副本/M-x 回落 + smex 补全/浮层） |
 | CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 字段 view/ASK-PANE/`:style`/menu `:description`/themes/restart/questions 自由文本完成；选择题框未做 |
-| CG1.3 | document = output record / presentation / `redisplay` | 第一片完成（typeset-block-record 类型/回放，未接入 surface）；其余未做 |
+| CG1.3 | document = output record / presentation / `redisplay` | 块记录 + 高亮记录 + caret/selection/smex 候选接入；record 树/`updating-output` 主体未做 |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 规划 |
 | CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 规划 |
-| CG1.6 | 布局 / pane / gadget | 两片完成（clipping-slot-pane 收进 CLIM 并忽略 disabled child、rack 忽略 disabled child）；layout protocol/gadget 未做 |
+| CG1.6 | 布局 / pane / gadget | 尺寸入口统一走 `RESIZE-SHEET`（聊天/info/rack/帮助/分栏）；gadget 未做 |
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 搬迁 + 包名 + 伞系统 `eikonal.clim.esa` 完成；清理项待做 |
 
 CG1.0 的验收：`dev/probes/check-minibuffer-accept.lisp` 16/0；eikonal 源码里的

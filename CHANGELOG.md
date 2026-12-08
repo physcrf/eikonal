@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1 整体复核（2026-12-09）**：`run-all.sh` 29/29、`make test` 383/0、
+  `EIKONAL_CHAT=0` BUILD-OK（0 own warnings）；状态表更新 CG1.3/CG1.6 已完成面。
+
 - **smex 候选高亮走高亮记录（CG1.3 第六片，2026-12-09）**：选中候选行
   `:role :candidate`、表头输入光标 `:role :caret` 均改用
   `TYPESET-HIGHLIGHT-RECORD`；`eikonal.smex` 依赖 `eikonal.typesetting.clim`。
