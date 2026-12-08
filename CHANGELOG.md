@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **rack/帮助整窗走 RESIZE-SHEET（CG1.6 第五片，2026-12-09）**：
+  `%PLACE-WINDOWS` 的 rack、分组、surface 与帮助整窗槽位改用 `RESIZE-SHEET`，
+  变换仍显式设置；离屏截图布局不变。`make test` 383/0、`make smoke` 22/0。
+
 - **底部 info 行走 RESIZE-SHEET（CG1.6 第四片，2026-12-09）**：
   `PLACE-HELP-INFO-ROWS` 的三个槽用 `RESIZE-SHEET` 而非直接改 `SHEET-REGION`；
   `make test` 383/0、`make smoke` 22/0。

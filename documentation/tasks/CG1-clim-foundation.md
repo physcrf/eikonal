@@ -730,6 +730,12 @@ disabled child 不再被 compose/allocate。新增 `dev/probes/check-clipping-sl
 `SETF SHEET-REGION`，改用 `RESIZE-SHEET` 设宽高，位置仍显式设 transformation。
 `make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
 
+**结果（第五片：rack/帮助整窗走 RESIZE-SHEET，2026-12-09，完成）**：
+`%PLACE-WINDOWS` 的 rack、分组、surface 孩子与帮助整窗的聊天槽/分隔/dired info/
+编辑列不再直接 `SETF SHEET-REGION`，统一用 `RESIZE-SHEET` 设大小；sheet 变换仍按
+槽位显式设置。离屏截图布局与改前一致（1120×910，标题/聊天/底栏位置不变）。
+`make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
