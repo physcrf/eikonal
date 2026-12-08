@@ -705,7 +705,8 @@ IME 组合串）与选区不再“临时 replay 后丢弃”，改由
 **结果（第一片：实时窗格 `updating-output`，2026-12-09，完成）**：
 `chat-live-pane` 改 `:incremental-redisplay t`，四行实时正文包在
 `updating-output`（`:unique-id :chat-live`、cache-value = 文本/宽度/行数/字体）；
-同内容非强制重画时 CLIM 选旧记录（探针 AE=0），内容变化后重画（AE>0）。
+同内容重画（`refresh-chat-live-pane` 仍用 force）时 CLIM 选旧记录（探针 AE=0），
+内容变化后重画（AE>0）。
 `check-chat-live`（5/0）覆盖展开、非零高度与两条缓存行为。转录区整段刷新与
 消息 record 仍是后续片。
 
