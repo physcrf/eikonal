@@ -446,9 +446,11 @@ output-recording stream 的 history）与 region 裁剪：replay 传 `+EVERYWHER
 `document-surface-pane` 的 output history（parent/遍历/replay/删除）。
 显示路径由 `*RECORD-BLOCK-BOXES*` 控制，**默认开启**：scene 里的
 `BLOCK-BOX` 走 `ADD-TYPESET-BLOCK-RECORD` 并 replay，而不是直接 `PAINT-BOX`；
-`dev/probes/check-block-record-display.lisp`（4/0）确认默认值、在带代码块的
-Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，且 6 个都带 block path
-作 `unique-id`（`cache-value` 槽留给 `updating-output`），并用
+`dev/probes/check-block-record-display.lisp`（5/0）确认默认值、在带代码块的
+Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，且每个记录的
+`cache-value` 是 `(revision edit-epoch width fold layout-epoch)` 五元组，且 6 个都带 block path
+作 `unique-id`；display 计算的 cache-value 为 `(0 0 692 NIL 0)` 这类五元组。
+下一步接 `updating-output` 的 `:select`。，并用
 `FRAME-SCREENSHOT` 人工核对代码块像素正常（PPM 截图转 PNG 后检查）。NIL 可回到
 旧的直接绘制；`updating-output` 缓存与整棵 record 树仍留后续片。
 

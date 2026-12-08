@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **block-key cache-value（CG1.3，2026-12-08）**：`document-surface-block-cache-key`
+  计算 `(revision edit-epoch width fold layout-epoch)`，display 为每个块记录填
+  `cache-value`；`check-block-record-display` 5/0（记录带五元组键，如
+  `(0 0 692 NIL 0)`）。下一片把它交给 `updating-output`；`make test` 383/0、
+  `make smoke` 22/0、BUILD-OK。
+
 - **块记录带 unique-id/cache-value（CG1.3，2026-12-08）**：`TYPESET-BLOCK-RECORD`
   新增 `unique-id`（display 传 block path）与 `cache-value` 槽，构造器/`ADD-TYPESET-BLOCK-RECORD`
   透传；为后续 `updating-output` 缓存准备。`check-typeset-block-record` 10/0、

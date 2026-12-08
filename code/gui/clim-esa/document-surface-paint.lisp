@@ -465,6 +465,21 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
           (setf (document-surface-scene-cache pane) scene)
           scene))))
 
+(defun document-surface-block-cache-key (pane)
+  "Cache key shared by the block records of the current display.
+
+CG1.3 block-key: document revision, edit epoch, layout width, hidden (fold)
+key and layout epoch.  Records carry it as CACHE-VALUE; the future
+UPDATING-OUTPUT integration compares it to decide :select vs :update.
+"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session))))
+    (list (and document (doc:document-revision document))
+          (and document (doc:document-edit-epoch document))
+          (slot-value pane 'layout-width)
+          (slot-value pane 'layout-hidden-key)
+          (slot-value pane 'layout-epoch))))
+
 (defun paint-scene-item (pane painter box)
   "Draw one scene item; block boxes may be recorded (CG1.3 opt-in).
 
@@ -479,6 +494,7 @@ existing painter.  The default nil keeps the old direct painting.
                      :x (eikonal.typesetting.clim:typeset-painter-x painter)
                      :y (eikonal.typesetting.clim:typeset-painter-y painter)
                      :unique-id (eikonal.typesetting:block-box-path box)
+                     :cache-value (document-surface-block-cache-key pane)
                      :painter (lambda (stream layout x y)
                                 (declare (ignore stream x y))
                                 (eikonal.typesetting:paint-box painter layout)))))

@@ -28,6 +28,7 @@
 (defvar *process* nil)
 (defvar *result* nil)
 (defvar *ids* nil)
+(defvar *cvs* nil)
 (defvar *error* nil)
 
 (defparameter *document-path*
@@ -55,15 +56,19 @@
                 eikonal.clim:*application-frame* pane :force-p t)
             (setf eikonal.typesetting.clim:*record-block-boxes* nil))
           (let ((count 0)
-                (ids 0))
+                (ids 0)
+                (cvs '()))
             (eikonal.clim:map-over-output-records
              (lambda (record)
                (when (typep record 'eikonal.typesetting.clim:typeset-block-record)
                  (incf count)
                  (when (eikonal.typesetting.clim:typeset-block-record-unique-id record)
-                   (incf ids))))
+                   (incf ids))
+                 (push (eikonal.typesetting.clim:typeset-block-record-cache-value record)
+                       cvs)))
              (eikonal.clim:stream-output-history pane))
-            (setf cl-user::*ids* ids)
+            (setf cl-user::*ids* ids
+                  cl-user::*cvs* (nreverse cvs))
             (eikonal.editor.platform::frame-screenshot
              eikonal.clim:*application-frame*
              :path "/home/crf/.quicklisp/local-projects/.scratch/block-record.png")
@@ -101,7 +106,15 @@
                     (format nil "count=~s" *result*))
              (check "块记录带 block path 作 unique-id"
                     (and (integerp *ids*) (plusp *ids*))
-                    (format nil "ids=~s" *ids*)))))
+                    (format nil "ids=~s" *ids*))
+             (check "块记录带 block-key cache-value"
+                    (and *cvs*
+                         (every (lambda (cv)
+                                  (and (= 5 (length cv))
+                                       (first cv) (second cv)))
+                                *cvs*)
+                         (equal (first *cvs*) (second *cvs*)))
+                    (format nil "first=~s" (first *cvs*))))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*))
