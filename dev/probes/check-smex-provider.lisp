@@ -98,6 +98,16 @@
                   :modifier-state 0 :x x :y y))
   (sleep 0.4))
 
+(defun push-pointer-click (x y)
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:pointer-button-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet *frame*)
+                  :pointer (eikonal.clim:port-pointer (eikonal.clim:find-port))
+                  :button eikonal.clim:+pointer-left-button+
+                  :modifier-state 0 :x x :y y))
+  (sleep 0.3))
+
 (defun overlay-row-window-y (overlay row)
   "OVERLAY 里第 ROW 行（0 起，表头不算）中心点的窗口 y。"
   (let* ((row-height (eikonal.smex::smex-overlay-row-height overlay))
@@ -175,7 +185,20 @@
   (push-pointer-motion (+ ox 100) (overlay-row-window-y overlay 5))
   (check "M-x 移过更多行也不改选中"
          (= 0 (eikonal.smex:smex-overlay-selected overlay))
-         (list :selected (eikonal.smex:smex-overlay-selected overlay))))
+         (list :selected (eikonal.smex:smex-overlay-selected overlay)))
+  ;; 点击只聚焦：焦点交回迷你缓冲（M-x 的读键循环），选中不动、键盘继续可用。
+  (push-pointer-click (+ ox 100) (overlay-row-window-y overlay 3))
+  (check "点击 M-x 浮层把键盘焦点交回迷你缓冲"
+         (eq (eikonal.clim:port-keyboard-input-focus (eikonal.clim:find-port))
+             (eikonal.clim:frame-standard-input *frame*)))
+  (check "点击浮层不改选中"
+         (= 0 (eikonal.smex:smex-overlay-selected overlay))
+         (list :selected (eikonal.smex:smex-overlay-selected overlay)))
+  (push-string "un")
+  (check "点击浮层后键盘仍能输入查询"
+         (string= "un"
+                  (eikonal.smex:smex-session-query
+                   (eikonal.smex:smex-session-for-frame *frame*)))))
 (press-escape)
 
 ;;; ---------------------------------------------------------------------------
