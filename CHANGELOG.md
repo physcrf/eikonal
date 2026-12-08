@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **分隔条拖拽探针未通过（CG1.6，2026-12-09）**：合成 press/motion/release 后
+  chat 列宽 392→392；scheduled resize 未触发。真实拖拽需 SDL 级事件验证。
+
 - **delete-window 支持主窗格（CG1.6 第十八片，2026-12-09）**：主 surface 被删时
   提升第一块 extra 为 main 再摘旧主；`check-window-close` 4/0；run-all 48/48。
 

@@ -1303,6 +1303,11 @@ make smoke 22/0、run-all 47/47。
 `WINDOWS`），再摘掉旧主的分组并 relayout。`check-window-close`（4/0）：分窗 2 →
 delete-window 1 → delete-other 仍 1。make test 383/0、make smoke 22/0、run-all 48/48。
 
+**分隔条拖拽探针（2026-12-09，未通过）**：在 offscreen 探针里排队
+press/motion/release 到 `PANEL-SEPARATOR-PANE`，聊天列宽保持 392→392；合成 motion
+没有触发 scheduled resize（或事件没到 separator 的 drag 状态）。分隔条的真实拖拽仍需
+用 SDL 级事件/活窗口验证，本轮不把它算作已验收。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），
