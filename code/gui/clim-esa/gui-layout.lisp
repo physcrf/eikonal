@@ -811,7 +811,7 @@ returned with TIMED-OUT true.
          "Cancel"
          (ask-pane-finish state :cancel t))))))
 
-(defun ask-pane (fields &key callback)
+(defun ask-pane (fields &key callback timeout)
   "Open FIELDS in a non-blocking accept-values-pane; return its state.
 
 The pane is adopted into the rack above the minibuffer (same host as the M-x
@@ -837,6 +837,11 @@ to drive it programmatically.
       (eikonal.clim:move-sheet pane 24 24)
       (eikonal.clim:raise-sheet pane)
       (open-overlay frame :ask-pane :pane pane :modal t)
+      (when timeout
+        (eikonal.clim:schedule-function-event
+         (eikonal.clim:frame-top-level-sheet frame)
+         (lambda () (ask-pane-finish state :cancel t))
+         timeout))
       state)))
 
 (defun ask-pane-submit (state &key cancel)

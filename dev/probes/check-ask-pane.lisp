@@ -61,6 +61,17 @@
                                   :type 'string :default "pane"))))
     (error (condition)
       (setf cl-user::*error* condition))))
+(define-internal-command (com-probe-ask-pane-timeout :command-table global-table) ()
+  (setf cl-user::*callback* nil
+        cl-user::*error* nil)
+  (handler-case
+      (setf cl-user::*state*
+            (ask-pane (list (list :name :name :prompt "Name: "
+                                  :type 'string :default "pane"))
+                      :timeout 0.3))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
 (cl:in-package #:cl-user)
 
 (unwind-protect
@@ -109,7 +120,20 @@
          (check "ASK-PANE 取消返回 cancelled"
                 (and (eikonal.editor.base:ask-pane-cancelled *state*)
                      (null (eikonal.editor.base:ask-pane-result *state*)))
-                (format nil "cancelled=~s" (eikonal.editor.base:ask-pane-cancelled *state*)))))
+                (format nil "cancelled=~s" (eikonal.editor.base:ask-pane-cancelled *state*))))
+       ;; Timeout path.
+       (setf *state* nil *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-ask-pane-timeout))
+       (wait-until (lambda () (or *state* *error*)))
+       (when *state*
+         (wait-until (lambda () (eikonal.editor.base:ask-pane-done-p *state*)) :seconds 3)
+         (check "ASK-PANE 超时自动取消"
+                (and (eikonal.editor.base:ask-pane-cancelled *state*)
+                     (eikonal.editor.base:ask-pane-done-p *state*))
+                (format nil "cancelled=~s done=~s"
+                        (eikonal.editor.base:ask-pane-cancelled *state*)
+                        (eikonal.editor.base:ask-pane-done-p *state*)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

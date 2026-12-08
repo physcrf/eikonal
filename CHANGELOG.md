@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ASK-PANE 超时（CG1.2，2026-12-09）**：`ASK-PANE` 接受 `:timeout`，到点由
+  frame 线程自动取消（`ask-pane-finish :cancel t`）。`check-ask-pane` 7/0
+  （新增超时自动取消）；`make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **非阻塞 `ASK-PANE`（CG1.2 第十四片，2026-12-09）**：`ASK-PANE` 把
   `ACCEPT-VALUES-PANE` 挂到迷你缓冲上方的 rack，立即返回状态；frame 命令循环继续
   跑。OK/Cancel 在 frame 线程收 query、摘 pane、关浮层并回调；任意线程可用

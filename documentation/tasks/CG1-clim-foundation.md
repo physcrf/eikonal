@@ -503,9 +503,9 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 宿主），做 resize/move/raise，`open-overlay` 后即返回，**frame 命令循环继续跑**。
 表单里的 `ACCEPT` 生成 query；OK/Cancel 按钮在 frame 线程用 CLIM 新增的公共
 `ACCEPT-VALUES-PANE-VALUES` 收值、摘 pane、关浮层，再调回调。任何线程可用
-`ASK-PANE-SUBMIT` 排 submit/cancel 事件。`check-ask-pane`（6/0）：创建后立即返回、
+`ASK-PANE-SUBMIT` 排 submit/cancel 事件。`check-ask-pane`（7/0）：创建后立即返回、
 显示期间执行命令、提交返回 `((:name . "pane"))`、回调收到同样结果、取消返回
-cancelled。表单无模态循环，真正非阻塞。
+cancelled、`:timeout` 到点自动取消。表单无模态循环，真正非阻塞。
 
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
