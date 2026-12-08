@@ -29,6 +29,8 @@
 (defvar *accept-result* nil)
 (defvar *accept-error* nil)
 (defvar *accept-default* nil)
+(defvar *accept-cancelled* nil)
+(defvar *accept-completions* nil)
 
 ;;; 临时命令：在 frame 线程上对 minibuffer accept 一个 string。
 (cl:in-package #:eikonal.editor.base)
@@ -49,6 +51,27 @@
       (error (condition)
         (setf cl-user::*accept-error* condition
               cl-user::*accept-result* nil)))))
+
+;;; CG1.1 的过渡入口：普通提示走 accept，带 :completions 的仍走手写读入器。
+(eikonal.editor.base:define-internal-command (com-probe-read-line
+                                             :command-table eikonal.editor.base:global-table)
+    ()
+  (setf cl-user::*accept-error* nil)
+  (handler-case
+      (multiple-value-bind (line cancelled)
+          (if cl-user::*accept-completions*
+              (eikonal.editor.chat:read-minibuffer-line
+               (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+               "Probe: " :default cl-user::*accept-default*
+               :completions cl-user::*accept-completions*)
+              (eikonal.editor.chat:read-minibuffer-line
+               (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+               "Probe: " :default cl-user::*accept-default*))
+        (setf cl-user::*accept-result* (list line)
+              cl-user::*accept-cancelled* cancelled))
+    (error (condition)
+      (setf cl-user::*accept-error* condition
+            cl-user::*accept-result* nil))))
 
 (cl:in-package #:cl-user)
 
@@ -75,16 +98,22 @@
 (defun push-return ()
   (push-key #\Return :key-name :return))
 
-(defun run-accept-case (keys &key default)
-  (setf *accept-result* nil *accept-error* nil *accept-default* default)
+(defun run-accept-case (keys &key default completions command)
+  (setf *accept-result* nil *accept-error* nil *accept-cancelled* nil
+        *accept-default* default
+        *accept-completions* completions)
   (dolist (key keys)
-    (push-key key)
+    (if (eq key :escape)
+        (push-key #\Escape :key-name :escape)
+        (push-key key))
     (sleep 0.05))
-  (push-return)
+  (unless (member :escape keys)
+    (push-return))
   (eikonal.clim:execute-frame-command *frame*
-                                     '(eikonal.editor.base::com-probe-minibuffer-accept))
+                                     (list (or command
+                                               'eikonal.editor.base::com-probe-minibuffer-accept)))
   (wait-until (lambda () (or *accept-result* *accept-error*)) :seconds 5)
-  (values *accept-result* *accept-error*))
+  (values *accept-result* *accept-error* *accept-cancelled*))
 
 (unwind-protect
      (progn
@@ -101,17 +130,36 @@
               (typep (minibuffer-pane)
                      'eikonal.esclados.minibuffer::minibuffer-pane)
               (format nil "~s" (type-of (minibuffer-pane))))
-       ;; 合成键盘事件只能驱动到“accept 在真实迷你缓冲上跑起来”这一层；
-       ;; 多字符/单字符的 rescan 依赖真实输入流，直接 dispatch 的结果不稳定
-       ;; （同一段代码有时读回 h、有时只读回空串）。字符回放留给 CG1.1 的真实
-       ;; 窗口回合，这里只验 accept 可用与空输入路径。
-       (multiple-value-bind (result error) (run-accept-case () :default "DEF")
-         (check "空输入 + default 返回 DEF"
-                (and (null error) result (string= "DEF" (first result)))
-                (format nil "result=~s error=~s" result error)))
-       (multiple-value-bind (result error) (run-accept-case ())
-         (declare (ignore result))
-         (check "空输入 + 无 default 被接受为空串（不是 undefined function）"
+       ;; CG1.1 过渡入口：普通提示现在走 CLIM accept（read-minibuffer-line* 的
+       ;; accept 分支），带 :completions 的仍走手写读入器。合成键只稳定回放
+       ;; Return/Escape；字符输入留给真实窗口回合。
+       (multiple-value-bind (result error cancelled)
+           (run-accept-case () :default "DEF"
+                             :command 'eikonal.editor.base::com-probe-read-line)
+         (check "read-minibuffer-line（accept 分支）空输入 + default 返回 DEF"
+                (and (null error) (not cancelled) result
+                     (string= "DEF" (first result)))
+                (format nil "result=~s error=~s cancelled=~s"
+                        result (and error (type-of error)) cancelled)))
+       (multiple-value-bind (result error cancelled)
+           (run-accept-case (list :escape)
+                            :command 'eikonal.editor.base::com-probe-read-line)
+         (check "read-minibuffer-line（accept 分支）Escape 取消"
+                (and (null error) cancelled result (null (first result)))
+                (format nil "result=~s error=~s cancelled=~s"
+                        result (and error (type-of error)) cancelled)))
+       (multiple-value-bind (result error cancelled)
+           (run-accept-case () :default ""
+                             :completions '("alpha" "beta")
+                             :command 'eikonal.editor.base::com-probe-read-line)
+         (check "带 :completions 的调用仍走手写读入器"
+                (and (null error) (not cancelled) result
+                     (string= "" (first result)))
+                (format nil "result=~s error=~s cancelled=~s"
+                        result (and error (type-of error)) cancelled)))
+       (multiple-value-bind (result error)
+           (run-accept-case ())
+         (check "直接 accept 空输入无 default 被接受为空串"
                 (and (null error) result (string= "" (first result)))
                 (format nil "result=~s error=~s" result (and error (type-of error))))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))

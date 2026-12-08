@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **迷你缓冲普通提示改走 CLIM accept（CG1.1 第一片，2026-12-08）**：
+  `read-minibuffer-line*` 分流：没有 `:initial` / `:completions` / `:history` 的
+  提示走 `accept 'string` + 迷你缓冲自己的 `stream-accept`（input editing），
+  带三者的仍走手写读入器（补全/历史/预填还没接 CLIM）。accept 路径把 `#\Escape`
+  加进本次 `*abort-gestures*`，保持 Escape 取消；`:default` 仍只在空输入时生效。
+  探针 `dev/probes/check-minibuffer-pane-accept.lisp` **6/0**（default、Escape、
+  legacy completions、直接 accept），`make test` 383/0、`make smoke` 22/0、
+  `EIKONAL_RUN=0` BUILD-OK。改动文件：`code/gui/clim-esa/chat/chat-input-minibuffer.lisp`。
+
 - **CLIM accept 误诊解除（CG1.0，2026-12-08）**：迷你缓冲的自研 accept 副本调用
   `CLIMI::HANDLE-EMPTY-INPUT`，那个符号在 fork 里已不存在，空输入按 Enter 会报
   undefined function；于是“CLIM accept 不可用”的误诊长出了 `read-minibuffer-line`

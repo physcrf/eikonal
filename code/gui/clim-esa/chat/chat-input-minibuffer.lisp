@@ -46,8 +46,58 @@
                          :completions completions
                          :history history))
 
+(defun read-minibuffer-line-via-accept (pane prompt &key default)
+  "Read one line through CLIM `accept 'string` on the minibuffer pane (CG1.1).
+
+The pane's `stream-accept` method supplies the minibuffer-specific input
+editing (no input sensitizer, fixed height); `accept` provides the editing
+buffer, prompt display and Return/Escape behaviour.  Returns (values line
+cancelled-p), like the legacy reader.
+
+DEFAULT is only passed when non-NIL so an empty Return yields it (Emacs
+default-value semantics); without a default an empty Return returns the empty
+string (the old reader's behaviour)."
+  ;; CLIM 的默认 abort gesture 是 (:ABORT)，不是 Escape；旧读入器用 Escape
+  ;; 取消。把 Escape 字符加进本次 accept 的 abort gesture 表，语义保持不变
+  ;; （手势匹配按 KEY-CHARACTER 比，:ESCAPE 这个键名匹配不上）。
+  (let ((eikonal.clim:*abort-gestures*
+          (cons #\Escape eikonal.clim:*abort-gestures*)))
+    (handler-case
+        (values (if default
+                    (eikonal.clim:accept 'string
+                                         :stream pane
+                                         :prompt prompt
+                                         :default default
+                                         :default-type 'string)
+                    (eikonal.clim:accept 'string
+                                         :stream pane
+                                         :prompt prompt))
+                nil)
+      (eikonal.clim:abort-gesture ()
+        (values nil t)))))
+
 (defun read-minibuffer-line* (pane prompt &key default initial completions history)
-  "在 PANE 上读一整行（先显示 PROMPT）：可打印字符累积、退格删一个、Return 结束、Escape 取消。
+  "Read one line: CLIM accept for plain reads, legacy loop for extras.
+
+CG1.1 过渡实现：`:INITIAL` / `:COMPLETIONS` / `:HISTORY` 仍走手写读入器（CLIM
+accept 在这几项上还没接好）；其余（绝大多数提示）走
+`READ-MINIBUFFER-LINE-VIA-ACCEPT`，由 CLIM 的 input editing 负责读入。"
+  (if (or initial completions history)
+      (%read-minibuffer-line-legacy pane prompt
+                                    :default default
+                                    :initial initial
+                                    :completions completions
+                                    :history history)
+      (read-minibuffer-line-via-accept pane prompt :default default)))
+
+(defun %read-minibuffer-line-legacy (pane prompt &key default initial completions history)
+  "Legacy hand-written line reader (completions / history / initial content).
+
+Kept only for the features CLIM accept does not cover yet in this fork: a
+completion list with TAB/C-n/C-p cycling, M-p/M-n history, and :INITIAL prefill.
+Plain reads go through `READ-MINIBUFFER-LINE-VIA-ACCEPT` (CG1.1).
+
+在 PANE 上读一整行（先显示 PROMPT）：可打印字符累积、退格删一个、Return 结束、Escape 取消。
 
 返回（读到的字符串，取消了吗）两个值；取消时第一个值是 NIL。
 
