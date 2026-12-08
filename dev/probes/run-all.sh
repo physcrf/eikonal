@@ -28,6 +28,7 @@ probes=(
   check-block-click-translator
   check-small-doc-record-path
   check-small-doc-click
+  check-document-scrollbar-gadget
   check-debugger-choice
   check-question-ask
   check-question-choice

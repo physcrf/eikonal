@@ -995,6 +995,16 @@ CLIM 新增公共 `OVERLAY-PANE`（`SHEET-MULTIPLE-CHILD-MIXIN`+`COMPOSITE-PANE`
 中删除，按钮是唯一绘制者（命中/激活也已是按钮）。`check-task-bar-buttons` 6/0、
 `make test` 383/0、`make smoke` 22/0、run-all 40/40。
 
+**结果（第十五片：document surface 滚动条换成 thin-scroll-bar gadget，2026-12-09，完成）**：
+`DOCUMENT-SURFACE-PANE` 新增 `SCROLLBAR-GADGET` 槽，采用
+`EIKONAL.CLIM:THIN-SCROLL-BAR-PANE` 子窗格（6px 竖条）。同步函数在
+pointer enter/exit/scroll 时调用，**不在 paint 中**移动/改值（否则 repaint 递归
+栈溢出）；值 = 当前 scroll，max = scroll limit。旧自绘
+`PAINT-DOCUMENT-SURFACE-SCROLLBAR` 调用和 pointer 的矩形拖动/命中已删除。
+`check-document-scrollbar-gadget`（5/0）：gadget 存在、启用、宽 6、max 为 limit、
+value 随 scroll；`check-rd1-scene` p95 20ms、`check-small-doc-click` 4/0；
+make test 383/0、make smoke 22/0、run-all 45/45。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

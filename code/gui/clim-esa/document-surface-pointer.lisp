@@ -27,6 +27,8 @@
   "鼠标进窗格：浮层滚动条出现（见 DOCUMENT-SURFACE-SCROLL 的自动隐藏）。"
   (unless (document-surface-pointer-inside-p pane)
     (setf (document-surface-pointer-inside-p pane) t)
+    (when (fboundp 'document-surface-sync-scrollbar-gadget)
+      (document-surface-sync-scrollbar-gadget pane))
     (document-surface-refresh pane))
   t)
 
@@ -36,6 +38,8 @@
   (when (document-surface-pointer-inside-p pane)
     (setf (document-surface-pointer-inside-p pane) nil
           (document-surface-scrollbar-hover pane) nil)
+    (when (fboundp 'document-surface-sync-scrollbar-gadget)
+      (document-surface-sync-scrollbar-gadget pane))
     (document-surface-refresh pane))
   t)
 
@@ -56,21 +60,6 @@
     ;; 上一次在窗口外松开时收不到 RELEASE：新按下先把残留的拖动状态清掉，
     ;; 否则下一次移动会被当成拖滚动条（选区反而拉不出来）。
     (setf (document-surface-scrollbar-drag pane) nil)
-    ;; 滚动条先接管：点在 thumb 上开始拖，点在轨道上让 thumb 跳过来并继续拖。
-    ;; 只有内容有溢出时 PART 才非 NIL，所以正文右沿的普通点选不受影响。
-    (let ((part (document-surface-scrollbar-part pane px py)))
-      (when part
-        (multiple-value-bind (track-x top width track-height thumb-top thumb-height)
-            (document-surface-scrollbar-geometry pane)
-          (declare (ignore track-x top width track-height))
-          (setf (document-surface-scrollbar-drag pane)
-                (if (eq part :thumb)
-                    (round (- py thumb-top))
-                    (round (/ thumb-height 2))))
-          (when (eq part :track)
-            (document-surface-scrollbar-scroll-to-y
-             pane py :grab (round (/ thumb-height 2)))))
-        (return-from eikonal.clim:handle-event t)))
     ;; A pending ACCEPT owns the next click.  Consume any button: a wrong-kind
     ;; click while waiting for an object must not move the caret or start a
     ;; selection, and a right-click must not open a translator menu.

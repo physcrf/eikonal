@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **document surface 滚动条 gadget 化（CG1.6 第十五片，2026-12-09）**：
+  `THIN-SCROLL-BAR-PANE` 子窗格（6px）替代自绘滚动条；sync 在 enter/exit/scroll
+  调用而非 paint。`check-document-scrollbar-gadget` 5/0；rd1 p95 20ms；
+  run-all 45/45。
+
 - **round 156 复核（2026-12-09）**：project-test 83/0、test-esa 12 包、
   make test 383/0、make smoke 22/0、run-all 44/44。
 

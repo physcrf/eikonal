@@ -693,7 +693,6 @@ existing painter.  The default nil keeps the old direct painting.
           (when (document-surface-caret-shown-p pane)
             (document-surface-draw-caret pane layout draw-y))
           ;; 浮层滚动条画在最上面：它贴着窗格右沿，不该被正文或光标盖住。
-          (eikonal.editor.surface:paint-document-surface-scrollbar pane)
           (schedule-inline-animation-tick pane))))))
 
 (defmethod eikonal.clim:handle-repaint ((pane document-surface-pane) region)

@@ -77,6 +77,8 @@
         (unless (document-surface-scroll-pending-p pane)
           (document-surface-refresh pane))
         (document-surface-view-scrolled pane)
+        (when (fboundp 'document-surface-sync-scrollbar-gadget)
+          (document-surface-sync-scrollbar-gadget pane))
         ;; 重画会按当时的窗格高度再夹一次；返回真正生效的值，而不是夹之前的猜测。
         (base:view-state-scroll state)))))
 
@@ -220,6 +222,50 @@ THUMB-TOP THUMB-HEIGHT)。
                                0
                                (round (* travel (/ scroll (float limit))))))))
         (values x top width track-height thumb-top thumb-height)))))
+
+(defvar *document-surface-scrollbar-sync* nil)
+
+(defun document-surface-scrollbar-gadget-moved (gadget value)
+  (let ((pane (eikonal.clim:gadget-client gadget)))
+    (when (and pane (not *document-surface-scrollbar-sync*))
+      (document-surface-scroll-to pane (round value)))))
+
+(defun document-surface-ensure-scrollbar-gadget (pane)
+  (or (document-surface-scrollbar-gadget pane)
+      (let ((gadget (make-instance 'eikonal.clim:thin-scroll-bar-pane
+                                   :orientation :vertical
+                                   :client pane
+                                   :min-value 0 :max-value 1
+                                   :thumb-size 1 :value 0
+                                   :drag-callback #'document-surface-scrollbar-gadget-moved
+                                   :value-changed-callback #'document-surface-scrollbar-gadget-moved)))
+        (eikonal.clim:sheet-adopt-child pane gadget)
+        (setf (document-surface-scrollbar-gadget pane) gadget)
+        gadget)))
+
+(defun document-surface-sync-scrollbar-gadget (pane)
+  "Position/update the thin scroll-bar child from the current overflow."
+  (let ((gadget (document-surface-ensure-scrollbar-gadget pane)))
+    (multiple-value-bind (x top width track-height thumb-top thumb-height)
+        (document-surface-scrollbar-geometry pane)
+      (declare (ignore thumb-top))
+      (cond
+        ((null x) (setf (eikonal.clim:sheet-enabled-p gadget) nil))
+        (t
+         (setf (eikonal.clim:sheet-enabled-p gadget) t)
+         (let* ((pane-width (round (eikonal.clim:bounding-rectangle-width pane)))
+                (gadget-width 6)
+                (gadget-x (- pane-width +document-surface-scrollbar-margin+ gadget-width)))
+           (eikonal.clim:move-sheet gadget gadget-x top)
+           (eikonal.clim:resize-sheet gadget gadget-width track-height)
+           (let ((*document-surface-scrollbar-sync* t))
+             (setf (eikonal.clim:gadget-min-value gadget) 0
+                   (eikonal.clim:gadget-max-value gadget)
+                   (max 0 (document-surface-scroll-limit pane))
+                   (eikonal.clim:gadget-value gadget)
+                   (base:view-state-scroll
+                    (base:session-view-state (document-surface-session pane)))))
+           (eikonal.clim:raise-sheet gadget)))))))
 
 (defun document-surface-scrollbar-hit-x (pane)
   "滚动条命中区的左沿：比可见的 thumb 宽（悬停区），但只占最右十几个像素。"
