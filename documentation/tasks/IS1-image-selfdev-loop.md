@@ -525,5 +525,35 @@ grep 无遗漏；现有 image 探针全绿。
   独立的跨仓任务，不在 IS1 的 image 记账范围内。
 - 因此 §4 的真实窗口回合尚未跑；本探针只覆盖“编辑”之外整条链。
 
+
+### 2026-12-08 复核：窗口半场仍被 frame 事件循环挡住（跨仓）
+
+**tr1 源码回路**：`dev/probes/tr1-source-loop.lisp` 连跑三次 **12 / 0**（此前记录为
+3 项后超时）；`check-image-self-dev` **44 / 0**。说明 headless 半场稳定，窗口路径
+至少在「文件已打开、后续 handoff 能跑」的时序下可用。
+
+**工具级回合探针**（放在会话工作区 `.scratch/is1-round-probe.lisp`，未入库）：离屏
+frame + `lisp-source-outline → lisp-source-replace-form(save/load) → run-test →
+image-status → revert-last-turn :reload t → defclass :restart-required`。在
+`open-path` 打开文件之后，第一次 `editor-call-on-frame` 就超时：
+
+- `(frame-process frame)` 是 frame 线程，`current-process` 是主线程 → 走
+  `execute-frame-command` 队列；
+- 队列事件是 `EXECUTE-COMMAND-EVENT`，只有 `SIMPLE-EVENT-LOOP` 会
+  `queue-read + handle-event`；eikonal 的 frame 有 minibuffer 作为 standard input，
+  `READ-FRAME-COMMAND` 走的是 `READ-COMMAND ... :stream minibuffer`，没有运行
+  `SIMPLE-EVENT-LOOP`，所以排队的 execute-command 事件没人取；
+- 试验过在 SDL 端口层「排队 CLIM 事件时 push 一个 SDL user event」：事件确实被 push
+  （trace 确认），但 `%next-sdl2` 消费它之后只是回到 `SDL_WAIT_EVENT`，
+  `process-next-event` 不会读 sheet 的 CLIM 队列 —— 没有解决问题，已回退
+  （`eikonal.clim` 工作树恢复干净）。
+- 对照：`tr1` 在 `open-path` 前后 `frame-process` 有时是 NIL，`editor-call-on-frame`
+  会**直接在主线程跑 thunk**（没有队列），所以它“通过”不代表 handoff 正确。真正的
+  修复是让 frame 循环 drain `EXECUTE-COMMAND-EVENT`（或在 `read-gesture` 等待时
+  也处理 top-level sheet 队列），属 CLIM/frame 层，不在 IS1 的 image 记账范围。
+
+**结论**：IS1.0–IS1.5 + IS1.6 headless 全部落地；§4 的“一条真实工具回合”仍差
+frame 事件循环这一跨仓修复。IS1 保持 in-progress，不把 tr1 的偶然通过当作回合证据。
+
 **IS1 剩余**：修 frame edit 交接 → 在真实窗口跑
 `replace-form save/load → run-test → image-status → revert` 并留 transcript。
