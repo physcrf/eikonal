@@ -25,6 +25,7 @@ probes=(
   check-event-queue
   check-task-bar-buttons
   check-pointer-input-context
+  check-block-click-translator
   check-debugger-choice
   check-question-ask
   check-question-choice

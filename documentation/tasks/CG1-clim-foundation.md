@@ -785,6 +785,17 @@ record 路径下块 presentation 的类型从 `T` 改为
 `check-records-replay` 4/0，仍看到 3 条 presentation；这是 translator 按
 `BLOCK`/`DOCUMENT-NODE` 选择的前提。
 
+**结果（第五片：块左键 translator 接管，2026-12-09，完成）**：
+CLIM 增加 `*PRESENTATION-CLICK-EVENT*`/`CURRENT-PRESENTATION-CLICK-EVENT`
+（pointer handler 在 `THROW-HIGHLIGHTED-PRESENTATION` 期间绑定当前事件）。
+`document-block-actions` 新增 `BLOCK` 的 `:SELECT` translator
+`document-node->click` → `com-document-block-click`：命令取同一次点击的
+坐标调用 `DOCUMENT-SURFACE-CLICK`，光标/选区/对象/链接语义不变。
+`check-block-click-translator`（4/0）：record 路径找到块 presentation，排队一次
+左键，caret 从 0 移到 10，证明 pointer context → translator → 原点击逻辑整条链
+生效。`check-pointer-input-context` 4/0、M-x 8/0、CLIM 2193/0、
+`make test` 383/0、`make smoke` 22/0。
+
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
 **目标**：让 presentation translator 和 `accept` 真正接管点击；删自研

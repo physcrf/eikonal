@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **块左键 translator（CG1.5 第五片，2026-12-09）**：CLIM 绑定
+  `*PRESENTATION-CLICK-EVENT*`；BLOCK 的 `:select` translator 调
+  `com-document-block-click`，用同一次点击坐标走原 `DOCUMENT-SURFACE-CLICK`。
+  `check-block-click-translator` 4/0（caret 0→10）；run-all 42/42。
+
 - **块 presentation 用既有类型（CG1.5 第四片，2026-12-09）**：record 路径块记录
   的类型由 `T` 改为 `EIKONAL.PRESENTATION.TYPES:BLOCK`；`check-records-replay`
   4/0。
