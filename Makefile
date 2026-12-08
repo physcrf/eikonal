@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-fast smoke startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
+.PHONY: chrome-icons test test-esa test-fast smoke startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -21,6 +21,11 @@ test:
 # 改了代码后 core 会过期，run.sh 自动回退源码；需要快的时候再 make core。
 core:
 	sbcl --non-interactive --disable-debugger --load dev/make-core.lisp
+
+# CG1.7：ESA 单系统的独立加载/包存在测试（12 个包）。
+test-esa:
+	sbcl --non-interactive --disable-debugger --load dev/bootstrap.lisp \
+		--eval '(asdf:test-system "eikonal.clim.esa")'
 
 # 纯层快速套件（Q2-B2）：document 协议 + typesetting，in-image、无 CLIM、秒级。
 # 预算默认 5s（超了只提示）。

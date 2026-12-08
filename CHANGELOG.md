@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **`make test-esa`（CG1.7，2026-12-09）**：根 Makefile 增加 ESA 单系统的独立
+  测试入口（`asdf:test-system "eikonal.clim.esa"`，12 包）；project-test 83/0、
+  `make test` 383/0。
+
 - **frame 层次共享 event queue（CG1.5 第一片，2026-12-09）**：
   `STANDARD-SHEET-INPUT-MIXIN` 的 `SHEET-EVENT-QUEUE` 非 top-level 时转发到
   top-level queue；editor/minibuffer/聊天共享一个队列。`check-event-queue` 3/0；
