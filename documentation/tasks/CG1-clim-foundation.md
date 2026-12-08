@@ -613,6 +613,12 @@ output history。**尚未接进 surface**（下一片替换直接 `draw-rectangl
 组合串背景/下划线仍直接画。`make test` 383/0、`make smoke` 22/0、
 `EIKONAL_CHAT=0` BUILD-OK。
 
+**结果（第六片：候选高亮/浮层光标走高亮记录，2026-12-09，完成）**：smex 浮层的
+选中候选行整行底色改用 `TYPESET-HIGHLIGHT-RECORD`（`:role :candidate`），表头
+输入光标改用 `:role :caret`；`eikonal.smex` 显式依赖 `eikonal.typesetting.clim`。
+`check-smex-provider` 26/0、`make test` 383/0、`make smoke` 22/0、
+`EIKONAL_CHAT=0` BUILD-OK（own warnings 0）。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **smex 候选高亮走高亮记录（CG1.3 第六片，2026-12-09）**：选中候选行
+  `:role :candidate`、表头输入光标 `:role :caret` 均改用
+  `TYPESET-HIGHLIGHT-RECORD`；`eikonal.smex` 依赖 `eikonal.typesetting.clim`。
+  `check-smex-provider` 26/0、`make test` 383/0、`make smoke` 22/0。
+
 - **探针维护（2026-12-09）**：`check-rd1-scene` 改用
   `eikonal.editor.platform::%copy-frame-mirror`（10/0）；`check-status-line` 的
   行号改用 document line-break 节点计算（功能项通过，性能项 2.68ms > 2ms 环境

@@ -792,9 +792,12 @@ M-x 的读键循环读的是迷你缓冲输入流；不抢回来，点完浮层�
       (incf x (smex-text-width pane prompt :ink fg))
       (smex-draw-text pane query x baseline :ink fg)
       (let ((caret-x (+ x (smex-text-width pane query :ink fg) 1)))
-        (clim:draw-rectangle* pane caret-x (- baseline ascent)
-                             (+ caret-x 2) (+ baseline descent)
-                             :filled t :ink clim:+blue+)))))
+        ;; CG1.3：候选浮层的输入光标也走高亮记录。
+        (clim:replay-output-record
+         (eikonal.typesetting.clim:make-typeset-highlight-record
+          caret-x (- baseline ascent) 2 (+ ascent descent)
+          :ink clim:+blue+ :role :caret)
+         pane)))))
 
 (defun smex-overlay-paint-row (pane state slot)
   "画第 SLOT 行（0 起，表头不计）；先铺整行底色再画内容。"
@@ -803,8 +806,12 @@ M-x 的读键循环读的是迷你缓冲输入流；不抢回来，点完浮层�
          (row-y (+ row-height
                    (* slot (+ row-height +smex-overlay-row-gap+))))
          (model (aref (getf state :rows) slot)))
-    (clim:draw-rectangle* pane 1 row-y (- width 2) (+ row-y row-height)
-                          :filled t :ink (getf state :fill))
+    ;; CG1.3：候选行的整行底色走高亮记录。
+    (clim:replay-output-record
+     (eikonal.typesetting.clim:make-typeset-highlight-record
+      1 row-y (- width 2) row-height
+      :ink (getf state :fill) :role :candidate)
+     pane)
     (when (and (zerop (getf state :count)) (zerop slot))
       (let ((text "[没有匹配]"))
         (smex-draw-text pane text (getf state :pad)
