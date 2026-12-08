@@ -32,8 +32,9 @@
       (progn
         (eikonal.editor.base::open-path cl-user::*document-path*)
         (let ((pane (eikonal.editor.api:editor-window eikonal.clim:*application-frame*)))
-          (eikonal.editor.surface:document-surface-refresh
-           eikonal.clim:*application-frame*)
+          (let ((eikonal.editor.surface::*document-surface-record-path* nil))
+            (eikonal.editor.surface:document-surface-refresh
+             eikonal.clim:*application-frame*))
           (eikonal.editor.platform::frame-screenshot
            eikonal.clim:*application-frame*
            :path "/home/crf/.quicklisp/local-projects/.scratch/records-scene.png")
