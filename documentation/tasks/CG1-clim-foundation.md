@@ -1,0 +1,475 @@
+# CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
+
+> 状态：**design**（2026-12-08 开；未开工）。
+> 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
+> **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
+> 思路，并充分利用 Lisp 的特性。**
+> 相关：[README.md](README.md)、[../architecture.md](../architecture.md)、
+> [../clim-fork.md](../clim-fork.md)、[../document-contract.md](../document-contract.md)、
+> [`clim-capabilities.md`](../../../eikonal.clim/documentation/clim-capabilities.md)。
+
+**一句话**：不再在应用里另起一套 GUI 机制；以“每个关注点一个可写真相、缓存只做派生”为轴，
+把 document/chat 的显示改成 CLIM 的
+**output record + presentation + redisplay**，把输入改成 **accept + input editing +
+input context**，把对话框/布局/控件改成 **accepting-values / layout protocol /
+gadget**；CLIM 缺的能力就改 fork，缺的层（编辑器 substrate）就收进
+`eikonal.clim.esa`。应用只保留 document 模型、排版、编辑语义与聊天协议。
+
+---
+
+## 0. 现状与证据
+
+| 现状 | 位置 | 后果 |
+| :--- | :--- | :--- |
+| 主 surface 每帧 `window-clear` + `:record nil` 自绘 | `code/gui/clim-esa/document-surface-paint.lisp:714-726` | output history 没有常驻记录，`stream-replay` / `redisplay` 用不上 |
+| 自研 scene 缓存 + 段矩形表 | `document-surface-paint.lisp:392-475`、`base/presentation.lisp:76-135` | 平行于 output record 的第二份显示/命中结构 |
+| 自研命中与 accept | `document-surface-hit-test.lisp`、`presentation-accept.lisp:304-388` | 不用 presentation translator / `with-input-context` |
+| 迷你缓冲的 accept 副本调用已不存在的宏 | `esclados/minibuffer/minibuffer-pane.lisp:250`（`climi::handle-empty-input`） | 误诊为“CLIM accept 不可用”，长出 M-x/typed args 的自研读参 |
+| 聊天关掉 incremental redisplay | `chat/chat.lisp:53-70` | 显式整段刷新 + 节流；增量能力没用上 |
+| 聊天转录是 document surface 子类 | `chat/chat-transcript-follow.lisp:13` | 和编辑器共用自绘路径，第二份消费者已经在 |
+| 自研列布局 + `%place-windows` | `gui-layout.lisp`、`windows-layout.lisp:349-485`、`windows-tree.lisp:193-213` | 在 `layout-frame` 之后直接设 region/transformation，绕过 layout protocol |
+| `accepting-values` / `notify-user` / `formatting-table` / gadget 使用为 0 | 全仓 grep | 对话框、列表、按钮全是自绘或迷你缓冲 |
+| ESA 整棵 vendored | `eikonal/esclados/`（29 文件 / 1,918 行，BSD） | 命令循环/解析/minibuffer 与应用分家，accept 副本漂移 |
+| 19 处 `eikonal.clim.internals::` | 修饰键、`frame-process`、`queue-head`、`pane-user-height`、clipping 类 | 应用知道 CLIM 内部包名 |
+
+完整证据与行号在 2026-12-08 的只读审计里；本文件只保留做 CG1 需要的结论。
+
+### 0.1 为什么光标/界面小 bug 反复出现：四套“第二真相”
+
+历史 bug（CM1 的四个事实、2026-11-02 的残影、2026-11-26 的点击偏移、2026-11-30 的
+选区卡顿……）反复出现，根因不是单点，而是应用在 CLIM 之外维护了第二套真相：
+
+| 第二真相 | 第一真相（CLIM） | 典型现象 | 对应切片 |
+| :--- | :--- | :--- | :--- |
+| scene 缓存 / 段矩形表 | output record + `redisplay` | 残影、重影、整段重放、选区卡 | CG1.3/1.4 |
+| 盒树/段矩形的自研命中 | presentation + record 命中 | 点偏一格、公式进出位置错、对象点不中 | CG1.3/1.5 |
+| 全局 port focus + 按帧切命令表 | input context + `accept` | 键进聊天框、光标不动、M-x 后焦点错 | CG1.1/1.5 |
+| 手动 `place` / 宽度同步 | layout protocol + space requirement | pane 重叠、底栏裁切、位置偏低、显隐卡 | CG1.6 |
+
+每多一套真相，就多一类“只在某个组合下错”的小 bug；CG1 是拆掉第二套，不是逐条修。
+反过来，**光标模型/移动单位/删除范围（CM1/CM2）、纯视觉参数（TF1）、fork 自身缺陷
+（frame wakeup / rack / IME）不在这个表里**：前者是 editor 语义，后两者要单独修/调。
+
+迁移以四类不变量验收，而不是“看起来好了”：
+
+1. **presentation**：一帧画完后，每个可点对象的中心点命中它自己；滚动/折行/块内一致。
+2. **caret**：光标矩形与当前 position 的 layout box 一致；滚动后不需要“左右移一下才
+   刷新”。
+3. **repaint**：连续移动 N 次后的截图 == 强制整帧重画的截图（无残影/叠影）。
+4. **focus**：键盘目标 == 当前 focused pane；命令结束后没有残留队列/命令表。
+
+---
+
+## 1. 目标与非目标
+
+### 1.1 目标
+
+1. **显示回到 CLIM**：document/chat 的显示函数写 **output record**；
+   每个块/消息用 `updating-output` + 稳定 `:unique-id` + `:cache-value`；
+   `redisplay` / `stream-replay` / scroller 由 CLIM 负责。删除 scene 缓存、段矩形表、
+   自绘局部重画。
+2. **交互回到 CLIM**：对象用 `with-output-as-presentation` 呈现；点击/右键/拖拽走
+   presentation translator + `with-input-context`；对象参数用 `accept`。
+   删除自研 accept、段命中、按帧切命令表。
+3. **输入回到 CLIM**：迷你缓冲变成 `accept`/input editing stream；补全用
+   `complete-input`/`completing-from-suggestions`；历史用 presentation history。
+   删除 `accept-1` 副本、M-x 自研读参、`read-minibuffer-line` 的独立 reader。
+4. **对话框回到 CLIM**：扩展 `accepting-values` 的 view/字段/校验/异步入口；
+   `menu-choose` 补默认项/过滤/描述；`notify-user` 补非阻塞模式。
+5. **布局/控件回到 CLIM**：`:layouts` + composite pane + `change-space-requirements`；
+   修 rack 的 enabled children；scroller/scroll-bar 用 gadget；新增
+   `clipping-pane`、`split-pane`、`icon-button`、`progress-bar` 等 CLIM 类。
+6. **层收进 fork**：`esclados` 搬成 `eikonal.clim.esa`；通用 pane/gadget/dialog/
+   record 扩展放 `toolkits/clim/`；应用不再出现 `internals::`。
+7. **用 Lisp 的方式扩展**：CLOS 类/泛函/方法组合、宏、动态变量、条件系统、
+   闭包、符号/包、多个值、活镜像重定义；不写 `case`/`typep` 的平行分发。
+
+### 1.2 非目标
+
+- 不重写 document 模型、typesetting 排版、Markdown/eikon codec、导出。
+- 不重写聊天协议、agent/harness、命令语义、buffer/mode/undo。
+- 不为“CLIM 原生”而牺牲已知的输入延迟/像素行为；每步都要有测量。
+- 不做“大爆炸”一次提交；按 §4 切片，每片可编译、可回退。
+- 不把 domain 类型（document node、chat message）搬进 CLIM；CLIM 只认
+  presentation type 符号和通用 record/pane/gadget 协议。
+- 不保留上游兼容 shim；fork 内可以直接改语义，但要在 CHANGELOG/本文件记录。
+
+---
+
+## 2. 设计原则：CLIM-first + Lisp-native
+
+### 2.1 必须沿用的 CLIM 基本思路
+
+| CLIM 思路 | 本任务的要求 | 禁止 |
+| :--- | :--- | :--- |
+| **Presentation 是接口** | 每个可交互对象 `present`，带 type/object；点击由 translator 解析 | 自建“段表 + 最深命中 + pending kind” |
+| **Output 是记录** | display function 写 recording stream；output record 是显示列表和命中结构 | `:record nil` 主路径 + scene 缓存 |
+| **Redisplay 是差集** | `updating-output` 稳定 ID + `:cache-value`；`redisplay` 只画变化 | 每帧 `window-clear` + 整段重放 |
+| **Input 是 accept** | `accept` + input editing + completion + history | 每个提示自己写 read-gesture 循环 |
+| **Command 是数据** | command table + `define-command` + `execute-frame-command` | pane 里散落键处理 |
+| **Pane 是组合** | `:layouts`、composite pane、space requirement、`layout-frame` | `%place-windows` 直接 setf region |
+| **Gadget 是 CLIM 类** | `push-button`/`list-pane`/`scroll-bar`/`slider` + view/theme | 自绘按钮 + 自管 hit region |
+| **Dialog 是 CLIM 设施** | `accepting-values`/`menu-choose`/`notify-user`，缺的补 view | 自绘卡片 + 迷你缓冲拼表单 |
+| **Context 是动态变量** | `*application-frame*`、`*standard-output*`、`*input-context*`、`*accepting-values*` | 全局单例/参数串传 |
+| **Protocol 是 CLOS** | `defgeneric` + `defmethod`，按类/类型分派 | `typecase`/`case` 大分发 |
+| **镜像是活的** | 重定义 record/pane/gadget 方法，UI 立即变 | 为改样式重启进程 |
+
+### 2.2 Lisp 特性怎么用
+
+| 特性 | 在 CG1 里的用法 |
+| :--- | :--- |
+| **CLOS / MOP** | `typeset-block-record`、`chat-message-record` 继承 `displayed-output-record`；pane/gadget 新类；presentation type/view 的 `defmethod`；`:around` 做主题/度量；必要时 `change-class` 热换主题 |
+| **宏** | `define-application-frame`、`define-command`、`define-presentation-type`、`updating-output`、`with-output-as-presentation`、`accepting-values`；只加少量声明式宏（如 `define-gadget-view`），不造隐藏 CLIM 的第二套 DSL |
+| **动态变量** | `*application-frame*`、`*standard-output*`、`*input-context*`、`*accepting-values-stream*`；新增 `*theme*`/`*surface*` 这类上下文也用 `let`/`letf`，不用全局槽 |
+| **条件系统 / restart** | `abort-gesture`、`parse-error`、`accept` 的 restart；对话框的 retry/cancel 用 `restart-case`；校验错误用 condition，不用返回 `nil` 猜 |
+| **闭包** | display function、translator、completion、`updating-output` body、回调；用闭包捕获 document/epoch，不用全局状态 |
+| **符号 / 包** | presentation type、command、gadget view 都是符号；包边界就是扩展边界 |
+| **多个值** | `accept` 返回 object/type；`with-input-context` 的 object/type/event；不用 out 参数 |
+| **序列 / 哈希** | presentation history、record 缓存、unique-id 表；用 `equal`/`eql` 测试明确 |
+| **活镜像** | 重定义 `replay-output-record`/`accept`/gadget 方法即可看效果；新增扩展点一律 `defgeneric` |
+| **`format` / `pprint`** | 只用于 default presentation/日志，不用于布局 |
+
+### 2.3 唯一真相与派生缓存
+
+原则：**每个关注点只有一个可写真相；其它表示只能是它的只读派生，并且有明确的失效来源。**
+不是“整个应用一个真相”（那会变成 god object），也不是“缓存都删”（性能需要缓存）。
+
+| 关注点 | 可写真相 | 允许的派生/缓存 | 禁止的第二真相 | 切片 |
+| :--- | :--- | :--- | :--- | :--- |
+| 文档内容 | document 节点树 / buffer | layout、导出模型 | 第二份正文 | 已有 |
+| 版面 | typeset layout（由 document + 宽度派生） | line index、box tree、scene | 手写 pane 坐标当版面 | CG1.3 |
+| 显示 | CLIM output record tree | 屏幕像素、scene 缓存 | scene/段表当显示真相 | CG1.3 |
+| 交互 | presentation record（type/object/bbox） | 候选高亮、pointer documentation | 段矩形表、pending-kind 表 | CG1.3/1.5 |
+| 焦点/输入 | input context + focused sheet | 命令表选择、光标可见性 | 全局 focus 标志、手动 port focus、按帧切表 | CG1.1/1.5 |
+| 窗格几何 | pane tree + space requirement | 列宽缓存、frame-layout 结构 | 手动 `sheet-region`/`sheet-transformation` | CG1.6 |
+| 光标 | `view-state-caret`（path position） | buffer point、caret rect、affinity/goal | GUI 直写 point、多份 caret | CM2 |
+| 移动/删除 | 一个 move kernel + range 函数 | 命令包装 | 每个命令自己算左右/前驱 | CM1 |
+| 主题/字体 | theme + text-style 解析 | face/font 缓存 | 每个站点写死字号/颜色、配置互相覆盖 | TF1 |
+| 聊天状态 | chat session store | transcript document、live view | 摊平的第二份消息状态 | 已有/CG1.4 |
+
+规则：
+
+1. **缓存是派生的，不是第二个写入口**：缓存只能由 owner 的变更事件重建/失效，别的路径
+   不许写。
+2. **不导出 writer**：类用 `:reader`；写走唯一 `SET-*`/`DEFSETF` 展开；GUI/命令只能调
+   canonical writer。
+3. **跨层不反向写**：CLIM 不写 document；app 不写 pane region（走 layout protocol）；
+   presentation 不写 document。
+4. **缓存要有数字**：scene/segment/layout cache 必须证明它省下的时间；不能证明就删。
+5. **验收**：静态扫描第二 writer + 运行时“派生 == 真相”不变量（§0.1 四条）。
+
+这样 CG1 的切片不是“把文件搬进 CLIM”，而是“拆掉每个关注点的第二写入口”。
+
+---
+
+## 3. 目标结构
+
+不新建“surface 框架”。**surface 就是 CLIM 的 recording stream**；document 只定义
+record 类和 display function。
+
+```
+eikonal.clim/
+  toolkits/clim/
+    input-editor/     accept 选项、complete-input、history、minibuffer 集成
+    presentations/    presentation type/view 的通用扩展（如 completion view）
+    extended-output/  record/redisplay 的通用修正；streaming 记录
+    panes/            clipping-pane、split-pane、pixel scroller、rack 修正
+    gadgets/          icon-button、progress-bar、thin scroll-bar、theme 钩子
+    dialogs/          accepting-values view/async、notify、menu-choose
+    frames/           input delegation、maximize、跨线程重画
+  esa/                eikonal.clim.esa（从 eikonal/esclados 搬入）
+```
+
+- `eikonal` 继续依赖 `eikonal.clim`（+ `eikonal.clim.esa`）；不再依赖
+  `eikonal.clim.internals`。
+- document 的 record 类、typesetting、presentation kind 定义留在 `eikonal`。
+- 新增系统只有 `eikonal.clim.esa`；其它扩展进现有 `eikonal.clim` 系统/模块，
+  避免再造一层“gui”包。
+
+---
+
+## 4. 切片
+
+> 每片的交付不是“文件搬到 eikonal.clim”，而是“这个关注点的第二写入口被删除，
+> CLIM 的真相成为唯一写入点”（§2.3）。
+> 顺序是建议；CG1.1/1.2（输入/对话框）与 CG1.3（document 记录）可并行，
+> 但 CG1.4 依赖 CG1.3，CG1.5 依赖 CG1.1+CG1.3，CG1.6 依赖 CG1.5。
+> 每片只改“拥有文件”；跨片共享文件（`accept.lisp`、`panes/composition.lisp`）
+> 由先开的窗口改完再交给下一片。
+
+### 4.0 规划总览
+
+| 切片 | 删掉的第二写入口 | CLIM 的唯一真相 | 交付判据 |
+| :--- | :--- | :--- | :--- |
+| CG1.0 | 旧 accept 副本、internals 引用 | `accept` + 公共 API | accept 探针、internals 仅剩 clipping |
+| CG1.1 | 自研 reader/按帧切命令表 | `accept` + input editing | M-x/提示/补全/历史 |
+| CG1.2 | 自绘卡片/迷你缓冲拼表单 | `accepting-values`/`menu-choose`/`notify` | 后台 `ask-async`、默认项 |
+| CG1.3 | scene/段表/自绘局部重画 | output record + `redisplay` | record 树、像素/延迟 |
+| CG1.4 | 整段重放/自定义 live 刷新 | `redisplay` + scroller | 只画变化、跟底 |
+| CG1.5 | 全局 focus/命令表切换/自研 accept | input context + translator | 点击/右键/焦点 |
+| CG1.6 | 手动 `place`/自绘滚动条/按钮 | layout protocol + gadget | bbox/拖拽/悬停 |
+| CG1.7 | vendored ESA 副本 | `eikonal.clim.esa` | 独立加载/测试 |
+
+### CG1.0 解除误诊 + 公共面（先做，低风险）
+
+**目标**：让 `accept` 真正可用；把应用被迫用的 `internals` 变成公共 API；
+写死“不再自研”的边界文档。
+
+**做法**：
+
+1. `esclados/minibuffer/minibuffer-pane.lisp:250` 改调本地 `handle-empty-input`
+   （或直接删副本，见 CG1.1）；写一个 headless 探针
+   `dev/probes/check-minibuffer-accept.lisp`，验 `accept 'integer`、取消、无
+   `CL:STREAM`。
+2. `accept-1` 增加 `:input-sensitizer`（或等价）选项：迷你缓冲固定高度，
+   不需要 sensitizer；`with-input-editing` 已支持 `:input-sensitizer nil`。
+3. 导出：修饰键常量、`frame-process`、`event-queue-empty-p`、`pane-user-height`；
+   `clipping-slot-pane` 的三个 internals mixin 要么导出、要么并入新的
+   `clipping-pane`（CG1.6）。
+4. 文档：`documentation/clim-foundation.md` 写“GUI 机制归 CLIM、domain 归 eikonal”
+   的判据和本任务切片；`clim-fork.md` 记一条“不再回避 CLIM accept”。
+
+**拥有文件**：`eikonal/esclados/minibuffer/minibuffer-pane.lisp`、
+`eikonal.clim/toolkits/clim/input-editor/accept.lisp`、
+`eikonal.clim/silex/system/packages.lisp`、`eikonal.clim/eikonal.clim.asd`（如需新测试）、
+`eikonal/dev/probes/check-minibuffer-accept.lisp`（新增）、
+`documentation/clim-foundation.md`（新增）、`documentation/clim-fork.md`。
+
+**判据**：探针 `@@@ MINIBUFFER-ACCEPT ok`；`eikonal.clim/test` 0 失败；
+`make smoke` 0 失败；EIKONAL 源码的 `internals::` 除 `clipping-slot` 那 3 处（留给 CG1.6）外降到 0。
+
+### CG1.1 迷你缓冲 = accept（输入回到 CLIM）
+
+**目标**：删除自研 `read-minibuffer-line`/`extended-command-read` 的读入骨架；
+迷你缓冲变成 CLIM input editing stream；补全/历史用 CLIM。
+
+**做法**：
+
+1. `minibuffer-pane` 改成 `clim-stream-pane`/`interactor-pane` 组合，`accept` 直接
+   在它上面工作；保留固定高度、message/timeout 外观。
+2. `read-line` 变成 `accept 'string` 的薄包装；历史接 presentation history；
+   补全接 `completing-from-suggestions`/`complete-input`。
+3. M-x：恢复 `accept '(command :command-table ...)`；smex 的 fuzzy/次数排序做成
+   completion 函数（不是第二套 reader）；浮层候选用 **completion view**（presentation
+   view）挂到迷你缓冲上方，不用独立 overlay DS。
+4. `read-presentation-argument` 改成 `accept` + `with-input-context`（依赖 CG1.5
+   的点击路径；在此之前保留一个键盘 fallback）。
+5. 迁移 `read-minibuffer-line` 的调用点；删 `accept-1-for-minibuffer`、
+   `handle-empty-input`、`empty-input-p`、`invoke-handle-empty-input`
+   （`minibuffer-pane.lisp:145-287`）。
+
+**拥有文件**：`eikonal/esclados/minibuffer/*`、`eikonal/code/gui/clim-esa/chat/chat-input-minibuffer.lisp`、
+`eikonal/code/gui/clim-esa/extended-command*.lisp`、`eikonal/code/smex/*`（只改候选/显示，
+不改命令源）、`eikonal.clim/toolkits/clim/input-editor/*`（补全/history）、
+`eikonal.clim/toolkits/clim/presentations/*`（completion view）。
+
+**判据**：M-x 的 p95 不高于 SM2 基线；`read-minibuffer-line` 的调用点全部走
+`accept`/`read-line`；补全/历史/取消/IME 探针；`make smoke`。
+
+### CG1.2 对话框 = accepting-values / menu-choose / notify
+
+**目标**：把 `questions`、确认、重命名、主题、restart 选择从自绘卡片/迷你缓冲
+迁到扩展后的 CLIM 对话框。
+
+**做法**：
+
+1. `accepting-values`：以 `accept-values-pane`（非阻塞）为宿主；新增
+   `ask`（inline form）、`:style :compact`、字段 view（string/completion/member/
+   boolean/integer/pathname/text）、`choose-one`/`choose-many`、校验、`:timeout`。
+2. 异步：`ask-async` 用 `execute-frame-command` 把表单排到 frame 线程，
+   后台线程等 condition/mailbox；不新开 frame、不嵌套 top-level。
+3. `notify`：非阻塞消息/状态行 + 回调；保留同步 `notify-user`。
+4. `menu-choose`：修 `:default-item`（`dialogs/menu-choose.lisp:137` 现在 ignore）、
+   加过滤/description。
+5. 迁移 `questions.lisp`/`questions-ask.lisp`、`debugger.lisp` 的 restart、
+   `themes.lisp`、dired/packages 的确认/重命名。
+
+**拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
+`eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
+`dired-actions.lisp`、`packages.lisp`（只改对话入口）。
+
+**判据**：后台线程 `ask-async` 可取消/超时；不新开 frame；焦点/布局恢复；
+`menu-choose` 默认项生效；`make smoke`。
+
+### CG1.3 document surface = output record / presentation / redisplay（最大一片）
+
+**目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成
+“CLIM recording stream + 自定义 record + presentation + `updating-output`”。
+
+**做法**：
+
+1. 在 `code/typesetting/clim/` 新增 `typeset-block-record`（继承
+   `displayed-output-record`），`replay-output-record` 调现有 block painter；
+   bbox 用 layout box。先做**块级** record，不做逐字 record。
+2. `document-surface-pane` 改成 `clim-stream-pane` 子类：
+   `:incremental-redisplay t`、`:display-time :command-loop`（或显式
+   `redisplay-frame-pane`）；display function 遍历可见块：
+   `updating-output (:unique-id (list :block path) :cache-value (block-key))` +
+   `with-output-as-presentation` + `add-output-record`。
+3. `block-key` 用 `(document revision, edit epoch, width, fold, layout epoch)`；
+   `:cache-test #'equal`；同一块未变时 CLIM 选 `:select`，不重画。
+4. 光标/选区/候选高亮做独立 `updating-output :unique-id :caret/:selection`；
+   IME composition 也走 record；滚动用 `scroller-pane`（需要像素滚动就扩展
+   scroller，见 CG1.6）。
+5. expose/滚动交给 `stream-replay`/scroller；删 `handle-repaint` 的整块重画、
+   `document-surface-scene`、`pane-presentation-segments`、`present-node-segment`；
+   `presentation-accept` 的段命中先改成 layout 盒树（临时），文件本身留到 CG1.5
+   在 input context 落地后删。
+6. 文本命中/光标仍用 layout 盒树（这是 editor 语义）；**节点点击**改 presentation
+   translator + `with-input-context`（CG1.5）。
+7. 性能探针：record 数、`redisplay` 时间、按键 p95、内存；确认块级 record 不慢于
+   现有 scene 路径。
+
+**拥有文件**：`eikonal/code/gui/clim-esa/document-surface*.lisp`、
+`base/presentation.lisp`、`base/inline-object*.lisp`、
+`code/typesetting/clim/*`、`code/presentation/*`（type 映射保留）、
+`eikonal.clim/toolkits/clim/extended-output/*`（如需 record/redisplay 修正）。
+
+**判据**：像素对比（`check-rd1-scene`）一致；按键/滚动/选区延迟不回归；
+`stream-output-history` 有稳定 record 树；段表删除、自研 accept 不再读段表；
+`make smoke` + 活窗一次。
+
+### CG1.4 聊天 = output record / redisplay（依赖 CG1.3）
+
+**目标**：聊天转录/流式输出改用 CLIM 增量，不再整段 `window-clear`。
+
+**做法**：
+
+1. 聊天转录 pane 复用 CG1.3 的 record；每条消息一个
+   `updating-output :unique-id (list :message id)`，流式内容用
+   `:cache-value content-revision` 更新最后一条。
+2. 追加/更新后调 `redisplay-frame-pane`（非 force）或 scroller 的
+   `scroll-extent`；不再 `refresh-chat-transcript` 的 force 全量。
+3. 跟底改 `scroll-extent`/scroller API；保留“读者离开底部就停止跟底”的应用判断。
+4. 删除 `chat-live-refresh`/`chat-live-throttle` 的“整段重放”路径；节流保留为
+   对 `redisplay` 的调用合并（输入优先让路可以用 `event-queue-empty-p` 公共 API）。
+5. `chat-live-pane`（4 行实时窗格）改为一个小的 `updating-output` record 或
+   直接复用消息 record；不再单独维护刷新时钟。
+
+**拥有文件**：`eikonal/code/gui/clim-esa/chat/chat*.lisp`（转录/刷新/跟底/live）、
+`eikonal.clim/toolkits/clim/extended-output/redisplay.lisp`（如需要）。
+
+**判据**：长会话（>3000 字）追加一条只重画新增/变化块；按键 p95 不回归；
+滚动跟底/离开底部行为一致；`check-chat-context` 等相关探针。
+
+### CG1.5 命令循环 / input context（点击回到 CLIM）
+
+**目标**：让 presentation translator 和 `accept` 真正接管点击；删自研
+presentation accept/按帧切命令表。
+
+**做法**：
+
+1. 顶层 sheet 用 `delegate-sheet-input-mixin` 收全部事件（silex 已实现、当前没有
+   使用者），一个事件队列；`input-context-wait-test` 不再因 pane 队列不同失败。
+2. ESA 的 `top-level` 在命令读取外包 `with-input-context`；presentation 点击/右键
+   走 `throw-highlighted-presentation`/translator；`accept` 在 surface 上可用。
+3. 焦点用 `port-keyboard-input-focus` + input context，不再每次点击手动搬回
+   迷你缓冲；聊天输入/编辑器焦点用 CLIM 的 input context 表达。
+4. 逐步收敛到 CLIM 的 `read-frame-command`/`simple-event-loop`/command parser：
+   Emacs 前缀键/数字参数作为 CLIM partial command parser 的扩展；不再保留两套
+   parser。若风险大，先保留 ESA parser 但接 input context，parser 收敛另开切片。
+5. 删除 `presentation-accept.lisp`（CG1.3 已把它改成 layout 盒树临时路径）；
+   `document-surface-pointer.lisp` 只保留文本选区/滚动/拖拽，节点点击交给
+   translator。
+
+**拥有文件**：`eikonal.clim/toolkits/clim/frames/*`、
+`eikonal.clim/toolkits/clim/panes/stream-panes.lisp`、
+`eikonal.clim/silex/windowing/*`、`eikonal/esclados/top-level/*`、
+`eikonal/esclados/command-processing/*`、`eikonal/esclados/command-parser/*`、
+`eikonal/code/gui/clim-esa/document-surface-pointer.lisp`、`gui-commands.lisp`。
+
+**判据**：document 节点点击/右键/拖拽走 translator；`accept` 能接受 surface 上的
+presentation；一个事件队列；前缀键/数字参数/abort 行为不回归；`make smoke`。
+
+### CG1.6 布局 / pane / gadget（CLIM 组合）
+
+**目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
+
+**做法**：
+
+1. `clipping-pane` 进 `panes/`（从 `clipping-slot-pane` 搬），公开
+   `clipping-pane`；`document-surface`/聊天列用它。
+2. 分窗树改成 `split-pane`（composite pane，实现 `compose-space`/`allocate-space`/
+   `layout-child`）；列布局用 `:layouts` + `change-space-requirements`。
+3. 修 rack：compose/allocate 只用 `sheet-enabled-children`；修
+   `change-space-requirements` 传播；显隐用 `sheet-enabled-p`/`:layouts`，不再
+   disown/adopt。
+4. 滚动：`scroller-pane` + `scroll-bar`；需要像素滚动就扩 scroller（fork）；
+   删自绘滚动条，改 gadget/theme。
+5. 控件：`icon-button`（`push-button` 子类/新 gadget）、`progress-bar`、
+   `thin-scroll-bar`；状态栏/任务条的图标用 gadget 或 presentation；删自定义
+   hit region/自绘按钮（保留视觉由 theme 控制）。
+6. 整页/临时窗口：用 `:layouts` 或 frame maximize（`backends/sdl2/window.lisp` 已有
+   request）；收敛 `temporary-window` 与 `PLACE-HELP-FULL-WINDOW` 两套。
+
+**拥有文件**：`eikonal.clim/toolkits/clim/panes/*`、`gadgets/*`、`frames/*`、
+`eikonal.clim/backends/sdl2/window.lisp`、`eikonal/code/gui/clim-esa/windows-*.lisp`、
+`gui-layout.lisp`、`frame-layout.lisp`、`ui-icons.lisp`、`chat/chat-icons.lisp`、
+`chat/chat-task-bar.lisp`、`ai-status-bar.lisp`（绘制/命中部分）。
+
+**判据**：三档窗口 bbox 一致；split/close/rotate/拖分隔条；显隐聊天列不 disown
+也能腾宽；滚动条/按钮的悬停/点击；`make smoke`。
+
+### CG1.7 ESA 收编 + 清理
+
+**目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），
+消掉 vendored 漂移；删 CG1 产生的包装层。
+
+**做法**：
+
+1. 目录搬迁 + 合并 12 个 `.asd` 到 1 个 system（+ test）；保留 BSD 头。
+2. 删 accept 副本；适配 CG1.1/CG1.5 的 accept/input context；`buffers`/`windows`
+   保持 generic protocol，eikonal 实现。
+3. eikonal 的 ASDF 改依赖 `eikonal.clim.esa`；更新包名/导入；删旧 `esclados/`。
+4. 清理：删 `read-minibuffer-line` 残留、`extended-command-read` 骨架、段表、
+   `%place-windows`、旧 chat 刷新、旧滚动条、旧 dialog 卡片。
+5. 文档/CHANGELOG/COMPATIBILITY：记 fork 新系统、许可、锁点。
+
+**拥有文件**：`eikonal/esclados/**` → `eikonal.clim/esa/**`、
+`eikonal.clim/eikonal.clim.asd`、`eikonal.clim/esa/eikonal.clim.esa.asd`（新增）、
+`eikonal/code/gui/clim-esa/eikonal.editor.asd`、`eikonal/COMPATIBILITY.md`、
+`eikonal/documentation/clim-fork.md`。
+
+**判据**：`eikonal.clim.esa` 独立加载/测试；eikonal 不再有 `esclados/`；
+`make smoke`；全量探针；行数/依赖图报告。
+
+---
+
+## 5. 全局验收
+
+- **CLIM 使用面**：document/chat 的 display 走 recording stream；节点点击走
+  presentation/translator；对象参数走 `accept`；表单走 `accepting-values`；
+  分窗走 layout protocol；按钮/滚动条走 gadget。
+- **删除项**：`pane-presentation-segments`、`presentation-accept`、
+  `document-surface-scene`、`document-surface-repaint` 的手工 clip、
+  `%place-windows`、`sync-pane-widths` 手工阶段、`chat-live-refresh` 的整段重放、
+  `read-minibuffer-line` 独立 reader、`accept-1` 副本。
+- **依赖项**：eikonal 不出现 `eikonal.clim.internals::`；eikonal.clim 不引用
+  `eikonal.*` 的 domain 包。
+- **唯一真相**：§2.3 表中每个关注点只有一个 writer；静态扫描无第二写入；四条不变量
+  （§0.1）通过。
+- **数字**：按键/滚动/选区/聊天追加的 p95 不高于 2026-12-08 基线；
+  record 数/内存有记录；`eikonal.clim/test` + `eikonal.clim.esa/test`（CG1.7 后）+
+  `make smoke` 0 失败。
+- **回归**：IS1 image 回合、TF1 字体、SM2 M-x、NL1 文献 UI 的探针仍通过。
+
+## 6. 风险与不做
+
+- **output record 的性能**：块级 record 是硬约束；先做“块级 + scene 作为 record
+  内部缓存”的混合，不要逐字 record。每次切片都测 p95，不靠感觉。
+- **redisplay 的语义**：`updating-output` 的 unique-id/cache-value 必须稳定；
+  根记录无 cache 时会整树 `:update`（已知），所以树要有层次，不是一个大根。
+- **input context 与单 gesture 流**：delegate input 是前提；不先统一队列，不要
+  直接换 `with-input-context`。
+- **对话框异步**：单 frame 线程；`ask-async` 必须排队，不能嵌套 top-level；
+  `notify` 不能阻塞回合线程。
+- **布局删除**：`%place-windows` 删除前必须活窗 bbox 对比；CLIM 布局是否摆对
+  不能靠静态审计。
+- **fork 膨胀/许可**：ESA 是 BSD，新的 CLIM 文件 LGPL；保留版权头；domain 不进
+  fork。
+- **不做**：不改 document 模型/排版算法；不把聊天协议搬进 CLIM；不为“纯 CLIM”
+  牺牲已验证的像素/延迟；不做无测量的“大重构”。
+
+## 7. 结果
+
+（未开工；每片完成后在这里补：改了哪些文件、跑过的命令、数字、遗留。）
