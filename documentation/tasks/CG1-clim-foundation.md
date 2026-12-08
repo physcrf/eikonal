@@ -384,6 +384,13 @@ view 待后续。新增 `dev/probes/check-command-accept.lisp`（5/0）。
 `dev/probes/check-notify.lisp`（5/0：方法适用、返回 `:EXIT`、回调收到 `:EXIT`、
 elapsed 5ms、不阻塞）。
 
+**结果（第四片：dired 确认走 CLIM 补全，2026-12-08，完成）**：`dired-actions.lisp`
+的两处删除确认从裸 `%chat-call "READ-MINIBUFFER-LINE"` 收敛到 `DIRED-CONFIRM`：
+带 `:COMPLETIONS '("yes" "no")`、`:DEFAULT "no"`，走 CLIM `complete-input`；
+空 Return 取默认、Escape 取消、输入 yes 返回 `"yes"`。新增
+`dev/probes/check-dired-confirm.lisp`（4/0）。这是朝向 accepting-values 的过渡，
+仍用迷你缓冲而不是 presentation 对话框。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

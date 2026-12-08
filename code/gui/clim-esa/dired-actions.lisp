@@ -71,6 +71,18 @@
                :test #'string=)
        t))
 
+(defun dired-confirm (frame prompt &key (default "no"))
+  "Ask a yes/no PROMPT through CLIM input editing (completions yes/no).
+
+Empty Return yields DEFAULT; Escape cancels with NIL.  Invalid text is treated
+as no by DIRED-YES-P.  This replaces the ad-hoc %CHAT-CALL line reader for
+dired confirmations (CG1.2)."
+  (%chat-call "READ-MINIBUFFER-LINE"
+              (eikonal.clim:frame-standard-input frame)
+              prompt
+              :completions '("yes" "no")
+              :default default))
+
 (defun dired-run-deletions (frame)
   "删除所有 `D` 旗标：删前确认，结果汇总到迷你缓冲。"
   (let* ((dired (dired-current))
@@ -80,10 +92,9 @@
        (eikonal.esclados.minibuffer:display-message
         "没有待删除的条目（先按 d）。"))
       (t
-       (let ((answer (%chat-call "READ-MINIBUFFER-LINE"
-                      (eikonal.clim:frame-standard-input frame)
-                      (format nil "删除 ~d 项？(yes/no) " (length paths))
-                      :default "no")))
+       (let ((answer (dired-confirm
+                      frame
+                      (format nil "删除 ~d 项？(yes/no) " (length paths)))))
          (if (not (dired-yes-p answer))
              (eikonal.esclados.minibuffer:display-message "取消。")
              (multiple-value-bind (deleted errors)
@@ -129,10 +140,9 @@
       ((null paths)
        (eikonal.esclados.minibuffer:display-message "光标处没有条目。"))
       ((not (dired-yes-p
-             (%chat-call "READ-MINIBUFFER-LINE"
-              (eikonal.clim:frame-standard-input frame)
-              (format nil "删除 ~d 项？(yes/no) " (length paths))
-              :default "no")))
+             (dired-confirm
+              frame
+              (format nil "删除 ~d 项？(yes/no) " (length paths)))))
        (eikonal.esclados.minibuffer:display-message "取消。"))
       (t
        (multiple-value-bind (deleted errors)

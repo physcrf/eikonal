@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **dired 删除确认走 CLIM 补全（CG1.2 第四片，2026-12-08）**：`DIRED-CONFIRM` 统一
+  两处删除确认，`read-minibuffer-line` 带 `:completions '("yes" "no")` 与
+  `:default "no"`（CLIM `complete-input`）；空 Return 取默认、Escape 取消、yes/no
+  原样返回。新增 `check-dired-confirm`（4/0）；`make test` 383/0、`make smoke`
+  22/0、BUILD-OK（0 own warnings）。
+
 - **非阻塞 notify（CG1.2 第三片，2026-12-08）**：编辑器 frame 上的
   `NOTIFY-USER` 支持 `:ASYNC T`：消息写迷你缓冲并立即返回 exit-box action，
   `:CALLBACK` 同步收到该 action；不带 `:ASYNC` 仍是 CLIM 同步对话框。公共入口
