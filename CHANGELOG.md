@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **聊天转录宽度走 RESIZE-SHEET（CG1.6 第三片，2026-12-09）**：
+  `SYNC-CHAT-TRANSCRIPT-SURFACE-WIDTH` 用 `RESIZE-SHEET` 而非直接改
+  `SHEET-REGION`，再补空间要求；`make test` 383/0、`make smoke` 22/0。
+
 - **选区改用高亮记录（CG1.3 第四片，2026-12-09）**：
   `document-surface-draw-selection` 用 `TYPESET-HIGHLIGHT-RECORD`
   （`:role :selection`）replay 选区矩形，坐标/宽高与旧路径一致；不再直接

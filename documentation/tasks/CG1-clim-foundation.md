@@ -719,6 +719,12 @@ disabled child 不再被 compose/allocate。新增 `dev/probes/check-clipping-sl
 新增 `dev/probes/check-rack-enabled.lisp`（4/0：禁用 child 后 hrack 宽度 100→50，
 重新启用恢复 100）。CG1.6 余下的 layout protocol / gadget 迁移未做。
 
+**结果（第三片：聊天转录宽度走 RESIZE-SHEET，2026-12-09，完成）**：
+`SYNC-CHAT-TRANSCRIPT-SURFACE-WIDTH` 不再直接 `SETF SHEET-REGION`，改用
+`EIKONAL.CLIM:RESIZE-SHEET`（布局协议入口）设 pane/scroller 的宽高，再补
+`CHANGE-SPACE-REQUIREMENTS`；裁剪槽/滚动条行为不变。`make test` 383/0、
+`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

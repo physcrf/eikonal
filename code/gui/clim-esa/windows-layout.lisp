@@ -118,16 +118,16 @@ SPLIT-WINDOW），于是树里留着一层「旧 rack」的壳。删掉它里面
                        (round (eikonal.clim:bounding-rectangle-width pane)))))
         (when (and current (eql current width))
           (return-from sync-chat-transcript-surface-width pane)))
-      (let* ((height (or (with-noted-errors ()
-                           (round (eikonal.clim:bounding-rectangle-height pane)))
-                         *chat-scroll-height*))
-             (region (eikonal.clim:make-rectangle* 0 0 width (max 1 height))))
-        (setf (eikonal.clim:sheet-region pane) region)
+      (let ((height (or (with-noted-errors ()
+                          (round (eikonal.clim:bounding-rectangle-height pane)))
+                        *chat-scroll-height*)))
+        ;; CG1.6：走 RESIZE-SHEET（布局协议入口），不再直接 SETF SHEET-REGION。
+        (eikonal.clim:resize-sheet pane width (max 1 height))
         (eikonal.clim:change-space-requirements
          pane :width width :min-width width :max-width width)
         (let ((scroller (frame-chat-buffer-scroller frame)))
           (when scroller
-            (setf (eikonal.clim:sheet-region scroller) region)
+            (eikonal.clim:resize-sheet scroller width (max 1 height))
             (eikonal.clim:change-space-requirements
              scroller :width width :min-width width :max-width width)))))))
 
