@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **文本 translator 注册正常（CG1.5，2026-12-09）**：`FIND-PRESENTATION-TRANSLATORS`
+  对 `TEXT-RUN` 返回 4 个 translator；因此 finder 的 NIL 来自
+  `map-over-output-records-containing-position`/hit rectangle，而非注册。
+
 - **文本点击定位到 finder（CG1.5，2026-12-09）**：临时记录 pointer handler 找到的
   presentation；文本点击后为 NIL，块点击有值，证明
   `find-innermost-presentation-match` 在 `TEXT-RUN` 记录上返回 NIL，translator
