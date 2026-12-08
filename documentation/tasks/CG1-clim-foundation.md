@@ -854,7 +854,11 @@ pointer press 直接查表 + 合成 `STANDARD-PRESENTATION` 调 translator）：
 记录）取 kind/handle，合成 `STANDARD-PRESENTATION` 后直接
 `FIND-APPLICABLE-TRANSLATORS`：探针仍走自研点击，translator 计数 0。可能是
 record 路径下 segments 未收集，或合成 presentation 的 type 映射不对。该路线同样
-回退。CG1.5 需要单独设计，不再在本轮继续试。
+回退。再试**绕过 presentation 查找**：从 scene segment 取 handle/kind，直接调用
+command translator 的 `TRANSLATOR-FUNCTION` 并执行 command form；translator 计数仍
+0。说明点击时 scene segment 表本身可能为空/未覆盖该块。该实现已回退。
+
+CG1.5 需要单独设计，不再在本轮继续试。
 
 CG1.5 的前置改造。
 
