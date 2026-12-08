@@ -343,6 +343,14 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   (or (ignore-errors (theme-face-ink :completion-overlay :background nil))
       clim:+white+))
 
+(defun smex-overlay-backdrop-ink ()
+  "圆角卡片外面的那圈底色（= 主题页面底色）。
+
+浮层矮一点、窄一点之后，卡片圆角外的像素仍由窗格背景填；用页面底色而不是写死
+白色，深色主题下圆角才不会镶一圈白。"
+  (or (ignore-errors (theme-face-background-ink :default nil))
+      clim:+white+))
+
 (defun smex-overlay-foreground-ink ()
   (or (ignore-errors (theme-face-ink :completion-overlay :foreground nil))
       clim:+black+))
@@ -385,11 +393,16 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   (max 0.5 (/ (smex-pane-font-size pane) 26.0)))
 
 (defun smex-overlay-panel-width (parent reference)
-  "命令面板的宽度：占满 PARENT（Doom/vertico 的列表是整行，不再做居中卡片）。"
-  (declare (ignore reference))
-  (max 240 (or (ignore-errors
-                 (round (clim:bounding-rectangle-width parent)))
-               800)))
+  "命令面板的宽度：PARENT 减去两侧留白（比整窗略窄，浮起来像一张卡片）。
+
+留白按字号缩放（26px 档 22px，0.7 档约 15px），居中；不再贴着窗口两边。
+"
+  (let* ((scale (smex-overlay-scale reference))
+         (parent-width (or (ignore-errors
+                             (round (clim:bounding-rectangle-width parent)))
+                           800))
+         (margin (round (* 22 scale))))
+    (max 240 (- parent-width margin margin))))
 
 (defun smex-overlay-bottom-gap (frame reference)
   "面板底边离窗口底部的距离：迷你缓冲 + 底部 info 条 + 10@26px 的缝。
@@ -611,8 +624,11 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
                                 (smex-overlay-height pane))))
              (row-height (smex-overlay-row-height pane))
              (scale (smex-overlay-scale pane))
-             (pad (max 4 (round (* 8 scale))))
+             (radius (max 6 (round (* 12 scale))))
+             ;; 文字从圆角弧线右边开始，别让首字压进切角。
+             (pad (max radius (round (* 8 scale))))
              (gap-x (max 4 (round (* 8 scale))))
+             (row-inset (max 4 (round (* 6 scale))))
              (fg (smex-overlay-foreground-ink))
              (dim (smex-overlay-key-ink))
              (selected-ink (smex-overlay-selected-ink))
@@ -628,9 +644,14 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
              ;; 说明列的固定缩进（Doom/vertico 约 30% 宽）；名字+按键不够位置时让位。
              (doc-x (max (+ pad 140) (round (* width 0.30))))
              (doc-max (max 40 (- width doc-x pad))))
-        ;; 整块底：平铺、无卡片。
-        (clim:draw-rectangle* pane 0 0 width height :filled t
-                              :ink (smex-overlay-fill))
+        ;; 圆角卡片：整块底 + 1px 边框；圆角外的像素留给窗格背景（页面底色）。
+        (eikonal.clim.extensions:draw-rounded-rectangle*
+         pane 0 0 (1- width) (1- height)
+         :radius radius :filled t :ink (smex-overlay-fill))
+        (eikonal.clim.extensions:draw-rounded-rectangle*
+         pane 0 0 (1- width) (1- height)
+         :radius radius :filled nil
+         :ink (smex-overlay-border-ink) :line-thickness 1)
         ;; 表头：`1/N M-x 查询` + 块光标（Doom 的顺序：计数在提示前面）。
         (let* ((count-text (if (plusp count)
                                (format nil "~d/~d" (max 1 (1+ selected)) count)
@@ -674,9 +695,11 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
                     for key-ink = (if chosen selected-fg dim)
                     do (progn
                          (when chosen
-                           (clim:draw-rectangle* pane 0 row-y width
-                                                 (+ row-y row-height)
-                                                 :filled t :ink selected-ink))
+                           (eikonal.clim.extensions:draw-rounded-rectangle*
+                            pane row-inset row-y (- width row-inset)
+                            (+ row-y row-height)
+                            :radius (min radius (floor row-height 2))
+                            :filled t :ink selected-ink))
                          (let* ((key-text (and key (format nil "(~a)" key)))
                                 (key-width (and key-text
                                                 (smex-text-width
@@ -711,18 +734,6 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
                                     pane doc doc-max doc-style key-ink)
                               doc-x baseline
                               :ink key-ink :text-style doc-style))))))))
-      ;; 整圈 1px 边框：列表浮在编辑器之上，用一条边把浮层的范围说清楚。
-      (let ((w (or (ignore-errors
-                     (round (clim:bounding-rectangle-width pane)))
-                   0))
-            (h (or (ignore-errors
-                     (round (clim:bounding-rectangle-height pane)))
-                   0)))
-        (when (and (plusp w) (plusp h))
-          (clim:draw-rectangle* pane 0 0 (1- w) (1- h)
-                                :filled nil
-                                :ink (smex-overlay-border-ink)
-                                :line-thickness 1)))
       (finish-output pane))))
 
 ;;; ---------------------------------------------------------------------------
@@ -755,10 +766,10 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
       (let* ((window-width (round (clim:bounding-rectangle-width parent)))
              (window-height (round (clim:bounding-rectangle-height parent)))
              (reference (or pane parent))
-             ;; Doom/vertico 的列表占满整行：不再缩成居中的 760px 卡片。
+             ;; 比整窗略窄并居中：两侧留白让浮层像一张浮起来的卡片。
              (width (min (smex-overlay-panel-width parent reference)
                          window-width))
-             (x 0)
+             (x (max 0 (round (- window-width width) 2)))
              ;; 仍在 info 行 + 迷你缓冲之上（Doom 的列表也贴着底栏）。
              (gap (smex-overlay-bottom-gap frame reference))
              ;; 浮层继承 SHEET-OVERLAY-MIXIN：rack 不把它当排版客户，既不按
@@ -771,6 +782,8 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
              ;; 会被自己的窗格裁掉（截图里 chat-refresh-full 只剩半行）。
              (overlay (clim:make-pane 'smex-overlay-pane
                                       :smex-frame frame
+                                      ;; 圆角外的像素由窗格背景填；跟着页面底色走。
+                                      :background (smex-overlay-backdrop-ink)
                                       :width width :height 10))
              (height (min (smex-overlay-height overlay)
                           window-height)))
