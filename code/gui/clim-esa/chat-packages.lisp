@@ -205,6 +205,16 @@
                 #:goal-status
                 #:plan-mode
                 #:todos)
+  (:import-from #:eikonal.editor.base
+                #:chat-user-message-p
+                #:com-chat-composer-restore
+                #:com-chat-reclaim-trees
+                #:com-chat-store-error
+                #:com-chat-transcript-ignore
+                #:gesture-character
+                #:gesture-command-modifier-p
+                #:insert-characters
+                #:restart-last-turn)
   (:export
    #:present-block-label
    #:present-block
@@ -652,5 +662,71 @@
    #:chat-layout-toggle-editor
    #:chat-layout-transition
    #:chat-layout-turn-end
-   #:chat-pane-live-p)
+   #:chat-pane-live-p
+   #:%chat-reference-line-at
+   #:%chat-reference-line-column
+   #:%chat-reference-one-line
+   #:%chat-reference-plain-text-offset
+   #:%chat-reference-quoted
+   #:%chat-reference-selection-text
+   #:%chat-reference-snippet
+   #:%chat-reference-trim
+   #:+chat-reference-selection-limit+
+   #:+chat-reference-snippet-limit+
+   #:chat-input-append-text
+   #:chat-reference-point
+   #:chat-reference-string
+   #:chat-reference-text
+   #:%last-user-message
+   #:%restart-last-turn
+   #:*chat-input-history*
+   #:*chat-registry-lock*
+   #:*chat-session-frames*
+   #:*last-chat-frame*
+   #:chat-composer-collapse
+   #:chat-input-history
+   #:chat-input-history-cursor
+   #:chat-input-send
+   #:chat-input-set-text
+   #:note-chat-frame
+   #:note-chat-message-live
+   #:reset-chat-input-history
+   #:send-chat-message
+   #:*chat-presentation-group-cache*
+   #:+chat-presentation-max-line-height+
+   #:chat-paragraph-style
+   #:chat-presentation-code-groups
+   #:chat-presentation-draw-rounded
+   #:chat-presentation-group-lines
+   #:chat-presentation-group-rect
+   #:chat-presentation-groups
+   #:chat-presentation-ink
+   #:chat-presentation-line-attributes
+   #:chat-presentation-line-bottom
+   #:chat-presentation-line-node
+   #:chat-presentation-line-role
+   #:chat-presentation-line-top
+   #:chat-presentation-message-groups
+   #:chat-presentation-table-groups
+   #:chat-presentation-visible-p
+   #:*chat-heading-font-family*
+   #:*chat-heading-freetype-fonts*
+   #:*chat-heading-truetype-fonts*
+   #:+chat-code-block-border-ink+
+   #:+chat-code-block-header-ink+
+   #:+chat-code-block-ink+
+   #:+chat-heading-size-steps+
+   #:+chat-table-header-ink+
+   #:+chat-table-outer-border-ink+
+   #:+chat-user-message-fill-ink+
+   #:chat-code-block-border-ink
+   #:chat-code-block-header-ink
+   #:chat-code-block-ink
+   #:chat-heading-size
+   #:chat-markdown-run-style
+   #:chat-register-heading-font-family
+   #:chat-table-header-ink
+   #:chat-table-outer-border-ink
+   #:chat-user-message-fill-ink
+   #:chat-user-message-p)
 )

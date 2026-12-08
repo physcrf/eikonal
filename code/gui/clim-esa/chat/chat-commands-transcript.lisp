@@ -49,7 +49,7 @@
     (when changed (eikonal.editor.chat:chat-goal-cancel-if-active frame) (eikonal.editor.chat:chat-input-swap-session-draft frame session))
     (setf (frame-chat-session frame) session)
     (when changed
-      (reset-chat-input-history frame)
+      (eikonal.editor.chat:reset-chat-input-history frame)
       (when (fboundp 'note-input-trace-transition)
         (note-input-trace-transition frame :session
                                      :detail (list :changed t))))

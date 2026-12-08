@@ -29,7 +29,7 @@ EVAL-LOG。"
   (declare (ignore frame-manager))
   ;; 记成「最近接管的窗口」：模型向人提问时（见 QUESTIONS.LISP）按会话找不到窗口就回落
   ;; 到它。
-  (note-chat-frame frame)
+  (%chat-call "NOTE-CHAT-FRAME" frame)
   ;; **先把宽度要求按初始状态对齐**（编辑区默认收着）：不然 split rack 还带着
   ;; MAKE-PANE 时给的 *EDITOR-PANE-WIDTH* / 孩子最小宽，布局会把它撑到 309 宽放在
   ;; 窗口右缘外，整棵树的最小宽也跟着变大（帮助整窗时尤其明显）。

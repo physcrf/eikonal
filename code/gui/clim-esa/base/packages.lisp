@@ -512,7 +512,15 @@
    #:goal-resume
    #:goal-status
    #:plan-mode
-   #:todos)
+   #:todos
+   #:chat-user-message-p
+   #:com-chat-composer-restore
+   #:com-chat-reclaim-trees
+   #:com-chat-store-error
+   #:com-chat-transcript-ignore
+   #:gesture-character
+   #:gesture-command-modifier-p
+   #:restart-last-turn)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

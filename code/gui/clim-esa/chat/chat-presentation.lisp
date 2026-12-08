@@ -10,7 +10,7 @@
 ;;; :CODE-LANGUAGE / :TABLE-ROW / :TABLE-HEADER / :TIMESTAMP）由 eikonal.chat 的摊平
 ;;; 投影与 eikonal.markdown 的块转换提供；本文件只消费，不解析文本。
 
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 读版面：一行属于哪条消息 / 是不是代码 / 是不是表格

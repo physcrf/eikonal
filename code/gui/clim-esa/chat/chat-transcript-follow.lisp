@@ -186,7 +186,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
               (eikonal.editor.surface:document-surface-foreground-painter pane)
               #'eikonal.editor.chat:chat-presentation-paint-foreground
               (eikonal.editor.surface:document-surface-paragraph-style pane)
-              #'chat-paragraph-style
+              #'eikonal.editor.chat:chat-paragraph-style
               ;; 表格已改成块节点（UD1 3.3）：表格外框/表头底色交给通用块框绘制，
               ;; 代码卡仍由聊天自己画。`:TABLE-ROW` 负责表头底色；`:QUOTE`/`:RULE`
               ;; 是 2026-11-16 GUI 审查后从摊平文本升级成块的两类（§3.1/§3.2）。

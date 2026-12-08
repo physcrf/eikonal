@@ -1,5 +1,5 @@
 ;;; 输入历史/发送/事件/消息（GB1：从 CHAT-INPUT.LISP 拆出）。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 输入框历史：上下方向键像 bash 那样翻
@@ -360,7 +360,7 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
              ;; 刚发的那条接在最后，只画它一条就够 —— **不整段重放**（长会话下那是
              ;; 好几秒的卡顿，见 APPEND-CHAT-TRANSCRIPT-MESSAGE）。
              (let ((message (car (last (eikonal.chat:chat-session-messages session)))))
-               (when (chat-user-message-p message)
+               (when (eikonal.editor.chat:chat-user-message-p message)
                  (eikonal.editor.chat:append-chat-transcript-message frame message)))
              ;; 底下那行状态立刻转成「深度求索中，用时 0.0 秒」，并由那口钟接着走（见
              ;; START-CHAT-CLOCK）：模型想事儿时可能几十秒不吐一个字，没有它那一行就冻着。

@@ -10,7 +10,7 @@
 ;;;;   - 代码卡 / 表格的配色常量。
 ;;;;
 ;;;; 具体怎么画（用户气泡、代码卡、表格、图标、光标）都在 CHAT-TRANSCRIPT-VIEW.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 一条聊天消息的 presentation

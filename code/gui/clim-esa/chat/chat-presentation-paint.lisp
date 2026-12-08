@@ -64,7 +64,7 @@
   (let ((line (first (cdr group))))
     (and line
          (chat-presentation-time-label
-          (getf (chat-presentation-line-attributes document line) :timestamp)))))
+          (getf (eikonal.editor.chat:chat-presentation-line-attributes document line) :timestamp)))))
 
 (defun chat-presentation-group-min-inner-width (pane document group)
   "这一组气泡的文字区至少要有多宽：右侧时间要能整个画在气泡里。
@@ -84,17 +84,17 @@
             (pad-x (or (getf bubble :padding-x) (design-px base:+space-4+)))
             (pad-y (or (getf bubble :padding-y) (design-px base:+space-1+)))
             (pad-bottom (or (getf bubble :padding-bottom) (design-px base:+space-4+)))
-            (ink (chat-presentation-ink
+            (ink (eikonal.editor.chat:chat-presentation-ink
                   (or (getf bubble :face) :chat-user) :background
                   (eikonal.clim:make-rgb-color 0.93 0.96 1.00))))
-        (dolist (group (chat-presentation-message-groups document layout))
-          (when (eq (chat-presentation-line-role document (first (cdr group))) :user)
+        (dolist (group (eikonal.editor.chat:chat-presentation-message-groups document layout))
+          (when (eq (eikonal.editor.chat:chat-presentation-line-role document (first (cdr group))) :user)
             (let ((lines (cdr group)))
               (when (some (lambda (line)
-                            (chat-presentation-visible-p line draw-y scroll pane-height))
+                            (eikonal.editor.chat:chat-presentation-visible-p line draw-y scroll pane-height))
                           lines)
                 (multiple-value-bind (x1 y1 x2 y2)
-                    (chat-presentation-group-rect
+                    (eikonal.editor.chat:chat-presentation-group-rect
                      group draw-y pad-x pad-y pad-bottom
                      ;; 气泡内宽至少要容下右下角的时间，否则短消息的时间画不出来。
                      :min-inner-width (chat-presentation-group-min-inner-width
@@ -105,7 +105,7 @@
                     ;; 在忙的时候还要去按 M-x。
                     (when (> (- y2 y1) 320)
                       (chat-presentation-auto-dump pane))
-                    (chat-presentation-draw-rounded
+                    (eikonal.editor.chat:chat-presentation-draw-rounded
                      pane x1 y1 x2 y2 radius ink)))))))))))
 
 (defun chat-presentation-code-card-x-range (card content-width)
@@ -129,8 +129,8 @@
 `SPACING-BEFORE/AFTER` 与 `INDENT`。卡片要贴着代码文字，不能把块留白也算进去，
 否则卡片比原来高出一圈（视觉基线的 code 场景会整块变样）。
 "
-  (let ((top (chat-presentation-line-top line draw-y))
-        (bottom (chat-presentation-line-bottom line draw-y)))
+  (let ((top (eikonal.editor.chat:chat-presentation-line-top line draw-y))
+        (bottom (eikonal.editor.chat:chat-presentation-line-bottom line draw-y)))
     (dolist (box (eikonal.typesetting:line-box-boxes line))
       (when (eikonal.typesetting:block-box-p box)
         (incf top (+ (eikonal.typesetting:block-box-spacing-before box)
@@ -144,22 +144,22 @@
     (when (and (listp card) (getf card :enabled))
       (let ((radius (or (getf card :radius) base:+radius-card+))
             (padding (or (getf card :padding) 8))
-            (fill (chat-presentation-ink
+            (fill (eikonal.editor.chat:chat-presentation-ink
                    (or (getf card :face) :chat-code) :background
                    (eikonal.clim:make-gray-color 0.955)))
-            (border (chat-presentation-ink
+            (border (eikonal.editor.chat:chat-presentation-ink
                      (or (getf card :border-face) :chat-code-border) :foreground
                      (eikonal.clim:make-gray-color 0.88)))
-            (header-ink (chat-presentation-ink
+            (header-ink (eikonal.editor.chat:chat-presentation-ink
                          (or (getf card :header-face) :chat-code-header)
                          :background (eikonal.clim:make-gray-color 0.92)))
             (content-width (or (eikonal.editor.surface:document-surface-wrap-width pane) 0)))
-        (dolist (group (chat-presentation-code-groups document layout))
+        (dolist (group (eikonal.editor.chat:chat-presentation-code-groups document layout))
           (let* ((lines (cdr group))
                  (first (first lines))
                  (last (car (last lines))))
             (when (and (some (lambda (line)
-                               (chat-presentation-visible-p
+                               (eikonal.editor.chat:chat-presentation-visible-p
                                 line draw-y scroll pane-height))
                              lines)
                        (plusp content-width)
@@ -167,7 +167,7 @@
                        ;; 「复制」按钮，看着就是个莫名其妙的空框（用户 2026-11-03 报）。
                        ;; 这是最后一道闸：投影那边已经丢空围栏了，画这一层再兜一次。
                        (some (lambda (line)
-                               (let ((node (chat-presentation-line-node document line)))
+                               (let ((node (eikonal.editor.chat:chat-presentation-line-node document line)))
                                  (and node
                                       (some (lambda (ch)
                                               (not (or (member ch '(#\Space #\Tab
@@ -177,7 +177,7 @@
                                                                '(160 8203 65279)))))
                                             (doc:node-plain-text node)))))
                              lines))
-              (let* ((language (getf (chat-presentation-line-attributes
+              (let* ((language (getf (eikonal.editor.chat:chat-presentation-line-attributes
                                       document first)
                                      :code-language))
                      (header-height (if (getf card :header t) 22 0))
@@ -193,7 +193,7 @@
                      (y2 (+ (nth-value 1 (chat-presentation-code-ink-bounds
                                           last draw-y))
                             2)))
-                (chat-presentation-draw-rounded
+                (eikonal.editor.chat:chat-presentation-draw-rounded
                  pane x1 y1 x2 y2 radius fill)
                 (when (plusp header-height)
                   ;; 抬头带跟着卡片圆角走：整块方形会盖住卡片顶部两个圆角。先画一个
@@ -211,7 +211,7 @@
                        pane x1 y1 x2 (+ y1 header-height)
                        :filled t :ink header-ink))
                   (eikonal.clim:with-drawing-options
-                      (pane :ink (chat-presentation-ink :shadow :foreground
+                      (pane :ink (eikonal.editor.chat:chat-presentation-ink :shadow :foreground
                                                         (eikonal.clim:make-gray-color 0.45))
                             :text-style (eikonal.clim:make-text-style
                                          :sans-serif :roman :small))
@@ -245,23 +245,23 @@
     (when (and (listp table) (getf table :frame))
       (let ((padding (or (getf table :padding) 6))
             (radius (max 0 (or (getf table :radius) 6)))
-            (border (chat-presentation-ink
+            (border (eikonal.editor.chat:chat-presentation-ink
                      (or (getf table :border-face) :chat-table-border) :foreground
                      (eikonal.clim:make-gray-color 0.78)))
-            (header-ink (chat-presentation-ink
+            (header-ink (eikonal.editor.chat:chat-presentation-ink
                          (or (getf table :header-face) :chat-table-header)
                          :background (eikonal.clim:make-gray-color 0.95)))
-            (accent (chat-presentation-ink
+            (accent (eikonal.editor.chat:chat-presentation-ink
                      (or (getf table :accent-face) :chat-table-accent) :foreground
                      (eikonal.clim:make-rgb-color 0.72 0.79 0.91)))
             (content-width (or (eikonal.editor.surface:document-surface-wrap-width pane) 0)))
         (when (plusp content-width)
-          (dolist (group (chat-presentation-table-groups document layout))
+          (dolist (group (eikonal.editor.chat:chat-presentation-table-groups document layout))
             (let* ((lines (cdr group))
                    (first (first lines))
                    (last (car (last lines))))
               (when (some (lambda (line)
-                            (chat-presentation-visible-p
+                            (eikonal.editor.chat:chat-presentation-visible-p
                              line draw-y scroll pane-height))
                           lines)
                 (let* ((max-width (loop for line in lines
@@ -271,15 +271,15 @@
                                          table max-width pane-width)))
                        (x2 (nth-value 1 (chat-presentation-table-x-range
                                          table max-width pane-width)))
-                       (y1 (- (chat-presentation-line-top first draw-y) padding))
-                       (y2 (+ (chat-presentation-line-bottom last draw-y) padding)))
+                       (y1 (- (eikonal.editor.chat:chat-presentation-line-top first draw-y) padding))
+                       (y2 (+ (eikonal.editor.chat:chat-presentation-line-bottom last draw-y) padding)))
                   ;; 表头：上角跟着外框圆，底边保持平直（先画圆角带，再把下半截
                   ;; 补成方角）。表头底色不再从圆角框里漏出两个小角。
                   (when (getf table :header)
                     (dolist (line lines)
-                      (let ((attributes (chat-presentation-line-attributes document line)))
+                      (let ((attributes (eikonal.editor.chat:chat-presentation-line-attributes document line)))
                         (when (getf attributes :table-header)
-                          (let ((bottom (chat-presentation-line-bottom line draw-y)))
+                          (let ((bottom (eikonal.editor.chat:chat-presentation-line-bottom line draw-y)))
                             (when (plusp radius)
                               (eikonal.clim.extensions:draw-rounded-rectangle*
                                pane x1 y1 x2 bottom :radius radius
@@ -326,27 +326,27 @@
 (defun chat-presentation-draw-times (pane document layout draw-y scroll pane-height)
   (when (eikonal.chat:chat-presentation-right-time-p)
     (let ((bubble (eikonal.chat:chat-presentation-value :user-bubble))
-          (ink (chat-presentation-ink :shadow :foreground
+          (ink (eikonal.editor.chat:chat-presentation-ink :shadow :foreground
                                       (eikonal.clim:make-gray-color 0.55))))
       (when (listp bubble)
         (let ((pad-x (or (getf bubble :padding-x) 14))
               (pad-top (or (getf bubble :padding-y) 5))
               (pad-bottom (or (getf bubble :padding-bottom) 18)))
-          (dolist (group (chat-presentation-message-groups document layout))
-            (when (eq (chat-presentation-line-role
+          (dolist (group (eikonal.editor.chat:chat-presentation-message-groups document layout))
+            (when (eq (eikonal.editor.chat:chat-presentation-line-role
                        document (first (cdr group)))
                       :user)
               (let* ((lines (cdr group))
                      (label (chat-presentation-group-time-label document group)))
                 (when (and label
                            (some (lambda (line)
-                                   (chat-presentation-visible-p
+                                   (eikonal.editor.chat:chat-presentation-visible-p
                                     line draw-y scroll pane-height))
                                  lines))
                   ;; 和气泡用同一份矩形：`MIN-INNER-WIDTH` 让短消息的气泡也容得下
                   ;; 时间（否则「测试」这种两三字的消息一个时间都看不见）。
                   (multiple-value-bind (x1 y1 x2 y2)
-                      (chat-presentation-group-rect
+                      (eikonal.editor.chat:chat-presentation-group-rect
                        group draw-y pad-x pad-top pad-bottom
                        :min-inner-width (chat-presentation-group-min-inner-width
                                          pane document group))
@@ -431,15 +431,15 @@
          (by1 (+ y1 2))
          (by2 (+ by1 button-height)))
     (when hovered
-      (chat-presentation-draw-rounded
+      (eikonal.editor.chat:chat-presentation-draw-rounded
        pane bx1 by1 bx2 by2 4
-       (chat-presentation-ink :highlight :background
+       (eikonal.editor.chat:chat-presentation-ink :highlight :background
                               (eikonal.clim:make-gray-color 0.90))))
     (eikonal.clim:with-drawing-options
         (pane :ink (if hovered
-                       (chat-presentation-ink :link :foreground
+                       (eikonal.editor.chat:chat-presentation-ink :link :foreground
                                               eikonal.clim:+blue+)
-                       (chat-presentation-ink :shadow :foreground
+                       (eikonal.editor.chat:chat-presentation-ink :shadow :foreground
                                               (eikonal.clim:make-gray-color 0.55)))
               :text-style (eikonal.clim:make-text-style :sans-serif :roman :small))
       (eikonal.clim:draw-text* pane label (+ bx1 5) (- by2 4)))
@@ -455,7 +455,7 @@
          (header-height (if (getf card :header t) 22 0)))
     (when (and (plusp content-width)
                (some (lambda (line)
-                       (chat-presentation-visible-p line draw-y scroll pane-height))
+                       (eikonal.editor.chat:chat-presentation-visible-p line draw-y scroll pane-height))
                      lines))
       (let* ((x1 (nth-value 0 (chat-presentation-code-card-x-range
                                card content-width)))
@@ -478,7 +478,7 @@
   (let ((regions '())
         (card (eikonal.chat:chat-presentation-value :code-card)))
     (when (and (listp card) (getf card :enabled))
-      (dolist (group (chat-presentation-code-groups document layout))
+      (dolist (group (eikonal.editor.chat:chat-presentation-code-groups document layout))
         (let ((region (chat-presentation-code-action-region
                        pane document group draw-y scroll pane-height card)))
           (when region (push region regions)))))

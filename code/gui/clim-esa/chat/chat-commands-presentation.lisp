@@ -74,7 +74,7 @@
 
 (eikonal.editor.base:define-command (com-chat-send :name "Send chat message"
                                             :command-table chat-input-table) ()
-  (chat-input-send eikonal.clim:*application-frame*))
+  (eikonal.editor.chat:chat-input-send eikonal.clim:*application-frame*))
 
 (eikonal.editor.base:define-command (com-chat-toggle-editor :name "Toggle the editor panel (Escape)"
                                                    :command-table chat-input-table) ()
@@ -87,11 +87,11 @@
 ;;; 手势是**键名** `(:up)` / `(:down)`：SDL2 把箭头键报成没有字符的键名。
 (eikonal.editor.base:define-command (com-chat-history-previous :name "Previous chat input history"
                                                         :command-table chat-input-table) ()
-  (chat-input-history eikonal.clim:*application-frame* :previous))
+  (eikonal.editor.chat:chat-input-history eikonal.clim:*application-frame* :previous))
 
 (eikonal.editor.base:define-command (com-chat-history-next :name "Next chat input history"
                                                     :command-table chat-input-table) ()
-  (chat-input-history eikonal.clim:*application-frame* :next))
+  (eikonal.editor.chat:chat-input-history eikonal.clim:*application-frame* :next))
 
 (bind-key 'chat-input-table '(#\Return) 'com-chat-send)
 (bind-key 'chat-input-table '(#\Newline) 'com-chat-send)

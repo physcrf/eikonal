@@ -143,7 +143,7 @@
              (find-if (lambda (candidate)
                         (typep candidate 'eikonal))
                       (eikonal.clim:frame-manager-frames manager)))
-        *last-chat-frame*)))
+        eikonal.editor.chat:*last-chat-frame*)))
 
 (defmethod base:open-kill-ring-origin ((origin base:kill-ring-origin))
   "回到 ORIGIN 的来源：先找仍打开的缓冲区，没有就按 PATH 重新打开；然后把点放到

@@ -422,8 +422,8 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
  (lambda (session kind)
    ;; 实时分片一到就排重画，别等那口 50ms 的钟（它可能正被长会话的重排拖住）。
    (declare (ignore kind))
-   (let ((frame (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
-                  (gethash session *chat-session-frames*))))
+   (let ((frame (eikonal.clim.sys:with-lock-held (eikonal.editor.chat:*chat-registry-lock*)
+                  (gethash session eikonal.editor.chat:*chat-session-frames*))))
      (when (and frame (typep frame 'eikonal))
        (queue-chat-live-refresh frame)))))
 
@@ -511,8 +511,8 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                  (base:session-view-state session)))
               (length (eikonal.typesetting:layout-lines layout)))
       (loop for line across (eikonal.typesetting:layout-lines layout)
-            for attributes = (chat-presentation-line-attributes document line)
-            for node = (chat-presentation-line-node document line)
+            for attributes = (eikonal.editor.chat:chat-presentation-line-attributes document line)
+            for node = (eikonal.editor.chat:chat-presentation-line-node document line)
             for text = (and node (doc:node-plain-text node))
             do (format out "y=~8,2f h=~6,2f msg=~a kind=~a code=~a first=~a |~a|~%"
                        (eikonal.typesetting:line-box-y line)
@@ -534,7 +534,7 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                         (let ((lines (cdr group)))
                           (list (eikonal.typesetting:line-box-y (first lines))
                                 (eikonal.typesetting:line-box-y (car (last lines))))))
-                      (chat-presentation-code-groups document layout))))
+                      (eikonal.editor.chat:chat-presentation-code-groups document layout))))
     path))
 
 (eikonal.editor.base:define-user-command (chat-dump-layout

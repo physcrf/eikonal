@@ -9,7 +9,7 @@
 ;;;;   * 文本缓冲：`路径:行:列`，给人读；
 ;;;;   * 一律写 `[index, offset]`，这是 EDITOR-EDIT / 文档协议认的位置。
 ;;;; 路径/名字来自 EDITOR-PAGE-DESCRIPTION，tree 页面（.eikon/.md）也能引用。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.chat)
 
 (defparameter +chat-reference-snippet-limit+ 200
   "引用里贴的当前行原文最多多少字符。")
@@ -162,7 +162,7 @@ PAGE 是 EDITOR-PAGE-DESCRIPTION 的 plist（名字/路径/kind）。返回一�
          (prefix (if (plusp (length (%chat-reference-trim existing)))
                      blank-lines
                      "")))
-    (chat-input-set-text buffer (concatenate 'string existing prefix text
+    (eikonal.editor.chat:chat-input-set-text buffer (concatenate 'string existing prefix text
                                              blank-lines)
                          frame)
     (when frame

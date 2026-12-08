@@ -39,7 +39,7 @@
               (goal (getf (eikonal.editor.chat:chat-goal-status frame) :goal)))
           ;; 先改正文，成功后再写 frame 槽：跨 document / 只读等失败时不能留下
           ;; 「intent = :GOAL、正文还是旧草稿」的半截状态（下一次回车会把草稿当目标）。
-          (chat-input-set-text buffer
+          (eikonal.editor.chat:chat-input-set-text buffer
                                (or (and goal (getf goal :objective)) "")
                                frame)
           (setf (frame-chat-input-intent-draft frame) draft
@@ -59,7 +59,7 @@
     (if (and draft
              (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return)
                                          draft))))
-        (chat-input-set-text buffer draft frame)
+        (eikonal.editor.chat:chat-input-set-text buffer draft frame)
         (eikonal.editor.chat:chat-input-clear buffer))
     (setf (frame-chat-input-intent frame) nil
           (frame-chat-input-intent-draft frame) nil)

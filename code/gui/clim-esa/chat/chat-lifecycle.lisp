@@ -22,12 +22,12 @@
 
 (defun note-editor-bridge (frame bridge)
   "记下 FRAME 的编辑器桥，返回 BRIDGE。"
-  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+  (eikonal.clim.sys:with-lock-held (eikonal.editor.chat:*chat-registry-lock*)
     (setf (gethash frame *editor-bridges*) bridge)))
 
 (defun forget-editor-bridge (frame)
   "摘掉 FRAME 的桥；幂等。"
-  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+  (eikonal.clim.sys:with-lock-held (eikonal.editor.chat:*chat-registry-lock*)
     (remhash frame *editor-bridges*))
   frame)
 
@@ -35,9 +35,9 @@
   "让聊天层按会话找 frame：`*CHAT-SESSION-FRAMES*' → frame → 该 frame 的桥。"
   (setf eikonal.chat:*editor-bridge-selector*
         (lambda (session)
-          (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
-            (let ((frame (and (boundp '*chat-session-frames*)
-                              (gethash session *chat-session-frames*))))
+          (eikonal.clim.sys:with-lock-held (eikonal.editor.chat:*chat-registry-lock*)
+            (let ((frame (and (boundp 'eikonal.editor.chat:*chat-session-frames*)
+                              (gethash session eikonal.editor.chat:*chat-session-frames*))))
               (and frame (gethash frame *editor-bridges*))))))
   t)
 
@@ -64,11 +64,11 @@
   (eikonal.editor.chat:stop-chat-clock frame)
   ;; 回合正跑着时这张表把会话指向窗口；窗口先没了就别再指过去。回合线程收尾时还会再
   ;; REMHASH 一次（见 SEND-CHAT-MESSAGE），这里只是不让死窗口继续被找到。
-  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+  (eikonal.clim.sys:with-lock-held (eikonal.editor.chat:*chat-registry-lock*)
     (maphash (lambda (session frame-for-session)
                (when (eq frame-for-session frame)
-                 (remhash session *chat-session-frames*)))
-             *chat-session-frames*))
+                 (remhash session eikonal.editor.chat:*chat-session-frames*)))
+             eikonal.editor.chat:*chat-session-frames*))
   ;; 按缓冲区 / frame 索引的临时状态：frame 没了就摘掉（表本身也是弱键，双保险）。
   ;; **键要看准**：*CHAT-INPUT-HISTORY* 按输入框缓冲区，*CHAT-TRANSCRIPT-SNAPSHOTS*
   ;; 按手动快照缓冲区（`*chat-transcript*`），都不是 frame。以前这里拿 input buffer
@@ -79,11 +79,11 @@
                            (and input (list input)))
                    :test #'eq)))
     (dolist (buffer buffers)
-      (remhash buffer *chat-input-history*)
+      (remhash buffer eikonal.editor.chat:*chat-input-history*)
       (remhash buffer eikonal.editor.chat:*chat-transcript-snapshots*)))
   (remhash frame eikonal.editor.chat:*chat-transcript-follow*)
-  (when (eq *last-chat-frame* frame)
-    (setf *last-chat-frame* nil))
+  (when (eq eikonal.editor.chat:*last-chat-frame* frame)
+    (setf eikonal.editor.chat:*last-chat-frame* nil))
   ;; 按窗格索引的选择框记录：值是一条 updating-output 记录，记录里的显示闭包捕获了
   ;; SESSION；窗口关了还留在全局表里就是真泄漏。项渲染缓存同理（键里不含 frame，
   ;; 关窗时整表清掉最省心；下一次重画会重新生成本窗口需要的那些）。
