@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **round 155 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
+  44/44；CG1.5 命中层仍待设计。
+
 - **持久 presentation hit 表负结果（CG1.5，2026-12-09）**：paint 时记录 block
   handle/type/bbox、pointer 查表 + 合成 presentation 调 translator，仍未触发；
   已回退。
