@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.5 状态校准（round 125，2026-12-09）**：共享 event queue + record 路径块
+  presentation 已完成；translator 点击未接。run-all 39/39、project-test 83/0、
+  test-esa 12 包。
+
 - **CG1.5 presentation 查找试验（2026-12-09）**：命令体内临时
   `WITH-INPUT-CONTEXT` 查块 presentation 返回 NIL（context 只在事件循环读手势时
   有效），因此 translator 接线仍需在 `process-gestures` 读事件的作用域内做；

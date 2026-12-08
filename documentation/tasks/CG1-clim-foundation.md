@@ -1030,7 +1030,8 @@ nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test
 ESA 系统的 `eikonal.*` 依赖都以 `eikonal.clim` 开头（不反向依赖 domain 包）。BUILD-OK、`make test` 383/0、`make smoke` 22/0；
 `make index` 更新。模块仍保留独立系统（真正合并成单 `.asd` 可后续再做）。
 
-**整体复核（2026-12-09，round 121）**：`dev/probes/run-all.sh` **39/39** 全通过；
+**整体复核（2026-12-09，round 125）**：`dev/probes/run-all.sh` **39/39** 全通过；
+`make project-test` 83/0、`make test-esa` 12 包；
 `make project-test` **83/0**；
 `check-status-line` 的功能检查已纳入（重画耗时只作信息，旧 2ms 阈值受环境波动）；
 `make test` 383/0；`EIKONAL_CHAT=0 EIKONAL_RUN=0` BUILD-OK、own warnings 0。CG1.3 的记录类型
