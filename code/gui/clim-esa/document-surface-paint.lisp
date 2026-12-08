@@ -760,6 +760,14 @@ existing painter.  The default nil keeps the old direct painting.
       (document-surface-refresh pane))
     session))
 
+(defvar *document-surface-record-path* nil
+  "When true, redraw through a recorded output tree and replay it.
+
+CG1.3 opt-in experiment: DISPLAY runs with :record t/:draw nil, then the
+stream output history (block/text/highlight records) is replayed.  NIL keeps
+the production direct-draw scene path.
+")
+
 (defun document-surface-redraw-scene (frame pane)
   "scene 模式的整帧重画：直接画到介质，不经 CLIM 的 record/replay。
 
@@ -771,8 +779,15 @@ existing painter.  The default nil keeps the old direct painting.
   (let ((*document-surface-redrawing-scene* t))
     (eikonal.clim:window-clear pane))
   (eikonal.clim:with-output-buffered (pane)
-    (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-      (document-surface-display frame pane))))
+    (if *document-surface-record-path*
+        (progn
+          (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
+            (document-surface-display frame pane))
+          (let ((history (eikonal.clim:stream-output-history pane)))
+            (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+              (eikonal.clim:replay-output-record history pane))))
+        (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+          (document-surface-display frame pane)))))
 
 (defun document-surface-refresh (target)
   "重画 TARGET：一块 surface 就画它自己，一个 frame 就画那个 frame 的主 surface。

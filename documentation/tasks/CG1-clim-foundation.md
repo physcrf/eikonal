@@ -664,6 +664,13 @@ IME 组合串）与选区不再“临时 replay 后丢弃”，改由
 `updating-output` 做准备。`make test` 383/0、`make smoke` 22/0；离屏截图与
 改前同量级（约 0.06% 像素差来自光标/抗锯齿抖动）。
 
+**结果（第十片：整树 record replay（opt-in），2026-12-09，完成）**：新增
+`*DOCUMENT-SURFACE-RECORD-PATH*`。为真时 `DOCUMENT-SURFACE-REDRAW-SCENE` 用
+`:record t :draw nil` 跑 display，得到包含块/文本/高亮记录的 output history
+（探针 45 个记录），再以 `:record nil :draw t` replay；截图与直接 scene 路径
+像素近似一致（AE=1516，0.15%，抗锯齿/光标）。默认仍走 scene；这给了后续
+`updating-output`/增量重画一个可用的整树入口。`check-records-replay`（3/0）。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

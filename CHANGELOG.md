@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **整树 record replay（CG1.3 第十片，2026-12-09）**：新增 opt-in
+  `*DOCUMENT-SURFACE-RECORD-PATH*`：`:record t :draw nil` 记录整帧（45 个
+  output records），再 replay；与 scene 截图 AE=1516（0.15%）。默认不变。
+  `check-records-replay` 3/0。
+
 - **CG1 复核（2026-12-09）**：探针 sweep **31/31**（含 `check-chat-live`），
   `make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
 
