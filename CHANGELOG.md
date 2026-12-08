@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **frame 层次共享 event queue（CG1.5 第一片，2026-12-09）**：
+  `STANDARD-SHEET-INPUT-MIXIN` 的 `SHEET-EVENT-QUEUE` 非 top-level 时转发到
+  top-level queue；editor/minibuffer/聊天共享一个队列。`check-event-queue` 3/0；
+  CLIM 2193/0、`make test` 383/0、`make smoke` 22/0、run-all 39/39。
+
 - **CG1.7 完成（2026-12-09）**：12 个 ESA 模块合并为单系统
   `eikonal.clim.esa` + `/tests`，eikonal 侧只依赖这一个名字；包名统一、
   `eikonal.esclados` 清零；`check-esa-umbrella` 14/0、`check-esa-deps` 2/0、

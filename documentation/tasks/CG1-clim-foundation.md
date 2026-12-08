@@ -760,6 +760,14 @@ pane 选择 record path、history 43 个记录、与 scene 截图 AE=0。消息�
 **判据**：长会话（>3000 字）追加一条只重画新增/变化块；按键 p95 不回归；
 滚动跟底/离开底部行为一致；`check-chat-context` 等相关探针。
 
+**结果（第一片：frame 层次共享一个 event queue，2026-12-09，完成）**：
+`STANDARD-SHEET-INPUT-MIXIN` 的 `SHEET-EVENT-QUEUE` 加 `:around` 方法：非 top-level
+sheet 的 queue 一律转发到 `GET-TOP-LEVEL-SHEET` 的 queue（top-level 自己仍用自己的）。
+于是 editor pane、minibuffer、聊天 pane 等共享同一队列，正是 CLIM
+`INPUT-CONTEXT-WAIT-TEST` 假设的形态。`check-event-queue`（3/0）验证
+top/editor/minibuffer 的 queue 相同；CLIM 测试 2193/0、`make test` 383/0、
+`make smoke` 22/0。`with-input-context`/translator 接管点击仍是后续。
+
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
 **目标**：让 presentation translator 和 `accept` 真正接管点击；删自研
@@ -1012,7 +1020,7 @@ nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test
 ESA 系统的 `eikonal.*` 依赖都以 `eikonal.clim` 开头（不反向依赖 domain 包）。BUILD-OK、`make test` 383/0、`make smoke` 22/0；
 `make index` 更新。模块仍保留独立系统（真正合并成单 `.asd` 可后续再做）。
 
-**整体复核（2026-12-09，round 117）**：`dev/probes/run-all.sh` **37/37** 全通过；
+**整体复核（2026-12-09，round 121）**：`dev/probes/run-all.sh` **39/39** 全通过；
 `make project-test` **83/0**；
 `check-status-line` 的功能检查已纳入（重画耗时只作信息，旧 2ms 阈值受环境波动）；
 `make test` 383/0；`EIKONAL_CHAT=0 EIKONAL_RUN=0` BUILD-OK、own warnings 0。CG1.3 的记录类型
