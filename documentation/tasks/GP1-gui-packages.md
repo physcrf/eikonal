@@ -8,7 +8,7 @@
 > eval-commands / debugger / eval-child / editor-edit* / editor-tools /
 > eval-agent / eval（核心）已迁入；`eikonal.editor.surface` 已建并迁入
 > object-input/goto/pointer/table-navigation/copy/motion-core/paging/
-> …、chat 包 47 文件（in-package 213→115））。来源：日终评审的架构结论——
+> …、chat 收口、surface 36 文件（in-package 213→111））。来源：日终评审的架构结论——
 > `code/gui` 52,706 行、218 个文件，其中 213 个同属 `eikonal.editor.base` 一个包；
 > 10 个 `eikonal.editor/*` 系统只是文件加载顺序，挡不住任何跨模块引用。
 > 相关：[../architecture.md](../architecture.md) §2、[../systems.md](../systems.md)、
@@ -710,6 +710,16 @@ command-table 21 个、editor-commands 60 个。注意清单包含**该文件自
   sync-chat-transcript-surface-width、transcript-surface-active-p、pane-mixin）。
 - `in-package #:eikonal.editor.base` **117 → 115**；BUILD-OK（0 own warnings）、
   `make test` TEST-OK、`make smoke` 22/0。**chat 模块全部移出 base。**
+
+### GP1.1 第五十三批（2026-12-08，surface 第十八批）
+
+- 4 个文件迁入 surface：`document-editor-table`、`text-editing-table`、
+  `document-export-commands`、`word-motion`，导出 20 个定义。
+- 修：`define-command-specializations` 宏与 `motion-table` 命令表符号（base 导出、
+  surface 导入）；chat 包改为从 surface 导入 `com-motion-word-*`；editor API 的
+  `document-editor-command-table` 改从 surface 导入。
+- `in-package #:eikonal.editor.base` **115 → 111**；BUILD-OK（0 own warnings）、
+  `make test` TEST-OK、`make smoke` 22/0。
 
 ### 未做
 
