@@ -327,10 +327,11 @@ walks block and line boxes alike."
                 t)
               (progn
                 (when (document-layout-has-blocks-p layout)
-                (let ((choice (document-surface-card-choice-at-pixel layout layout-x content-y)))
-                  (when (and choice
-                             (%chat-call "DOCUMENT-SURFACE-QUESTION-CHOICE-CLICK" pane choice))
-                    (return-from document-surface-click t)))
+                ;; 2026-12-08：聊天里弹出的选择框不再响应鼠标。点中卡片/选项行就
+                ;; 把这一下吞掉（不改高亮、也不让点击落进下面的正文）。
+                (when (document-surface-card-choice-at-pixel
+                       layout layout-x content-y)
+                  (return-from document-surface-click t))
                 (let ((position (document-surface-position-at-pixel-position
                                  document layout x content-y pane)))
                   (when position
@@ -339,12 +340,8 @@ walks block and line boxes alike."
                                       (node (doc:document-node-at-path document path)))
                                  (and node
                                       (eq (doc:node-kind node) :text)
-                                      (let ((choice-index
-                                              (getf (doc:node-attributes node)
-                                                    :choice-index)))
-                                        (and (integerp choice-index)
-                                             (%chat-call "DOCUMENT-SURFACE-QUESTION-CHOICE-CLICK"
-                                              pane choice-index))))))
+                                      (integerp (getf (doc:node-attributes node)
+                                                      :choice-index)))))
                       (return-from document-surface-click t))
                     (unless shift
                       (setf (document-surface-mark pane) nil))

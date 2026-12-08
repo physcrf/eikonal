@@ -756,7 +756,6 @@
    #:+question-choice-label-indent+
    #:+recommended-suffixes+
    #:chat-question-choice-nodes
-   #:document-surface-question-choice-click
    #:option-labels
    #:parse-question-answer
    #:parse-recommended-label

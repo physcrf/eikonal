@@ -452,18 +452,6 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
                  :pill-radius (question-choice-ui-size 0.57)
                  :choice-rows (nreverse choice-lines))))))
 
-(defun document-surface-question-choice-click (pane choice-index)
-  "把选择框高亮挪到 CHOICE-INDEX；返回 T 表示这一问确实在等选择。"
-  (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
-         (pending (and (typep frame 'eikonal) (frame-user-question frame)))
-         (choice (and pending (pending-question-choice pending))))
-    (when (and choice (integerp choice-index)
-               (<= 0 choice-index)
-               (< choice-index (question-choice-row-count choice)))
-      (setf (question-choice-index choice) choice-index)
-      (refresh-question-choice frame)
-      t)))
-
 (defun chat-question-choice-nodes (frame)
   "把这一问的选择框做成 document 节点，接在主聊天 surface 的对话末尾。
 

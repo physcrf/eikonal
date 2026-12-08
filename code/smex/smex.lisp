@@ -895,24 +895,6 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
          (clim:keyboard-event-key-name gesture))
         (t nil)))
 
-(defun smex-overlay-pointer-row (pane event)
-  "指针在候选区第几行（0 起，滚动前的可视行）；不在候选区给 NIL。
-
-整行宽的平铺列表：表头占第一行（ROW-HEIGHT 高），下面每行再高 ROW-HEIGHT + 行距；
-列表外边不再有阴影留白。"
-  (let* ((x (clim:pointer-event-x event))
-         (y (clim:pointer-event-y event))
-         (width (or (ignore-errors
-                      (round (clim:bounding-rectangle-width pane)))
-                    0))
-         (row-height (smex-overlay-row-height pane))
-         (first-row-y row-height))
-    (when (and (>= x 0) (< x width)
-               (>= y first-row-y))
-      (let ((row (floor (- y first-row-y)
-                        (+ row-height +smex-overlay-row-gap+))))
-        (and (< row +smex-overlay-rows+) row)))))
-
 (defun smex-control-key-p (gesture key-names)
   "GESTURE 是不是按着 Control 的 KEY-NAMES 之一（例如 C-g / C-n / C-p）。"
   (and (typep gesture 'clim:keyboard-event)
@@ -926,21 +908,6 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
 
 (defun smex-printable-gesture-p (gesture)
   (and (characterp gesture) (graphic-char-p gesture)))
-
-(defun smex-drain-pointer-events (overlay session redraw)
-  "把浮层队里积压的指针移动读掉；命中候选行就挪高亮。REDRAW 是调用方的重画闭包。"
-  (when overlay
-    (loop for event = (ignore-errors (clim:event-read-no-hang overlay))
-          while event
-          do (when (typep event 'clim:pointer-motion-event)
-               (let* ((row (smex-overlay-pointer-row overlay event))
-                      (scroll (smex-session-scroll session))
-                      (index (and row (+ scroll row)))
-                      (candidates (smex-session-candidates session)))
-                 (when (and index (< index (length candidates))
-                            (/= index (smex-session-selected session)))
-                   (setf (smex-session-selected session) index)
-                   (funcall redraw)))))))
 
 (defun smex-read-command (command-table pane &key (prompt "M-x ") frame)
   "在 PANE 上读一条命令（ido/Emacs 风格）；返回（命令符号，显示名），取消给 NIL。
@@ -1038,29 +1005,14 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                (let* ((raw (clim:read-gesture :stream pane :timeout 0.05))
                       (gesture (smex-gesture-char-or-key-name raw)))
                  (if (null raw)
-                     ;; 键盘 50ms 没动静：顺手把浮层收到的指针移动读掉，做 hover。
-                     (smex-drain-pointer-events
-                      (smex-session-overlay session) session #'redraw)
+                     ;; 键盘 50ms 没动静：什么都不做（M-x 不再响应鼠标 hover）。
+                     nil
                    (cond
-                   ;; 指针在候选行上移动：把高亮挪过去（只改 selected，不改查询）。
-                   ;;
-                   ;; **几何必须用浮层自己**：指针事件有时从迷你缓冲的输入流里出来
-                   ;; （EVENT-SHEET 已经是浮层、坐标也是浮层局部坐标），但 PANE 是
-                   ;; 迷你缓冲。拿迷你缓冲的宽/字号算行号，鼠标和蓝色条就会差一行
-                   ;; 甚至更多（2026-12-08 用户报「鼠标和蓝色条位置不一致」）。
-                   ;; 只认 sheet 是浮层的事件；别的 sheet（状态栏/迷你缓冲）忽略。
-                   ((typep raw 'clim:pointer-motion-event)
-                    (let* ((overlay (smex-session-overlay session))
-                           (row (and overlay
-                                     (eq (clim:event-sheet raw) overlay)
-                                     (smex-overlay-pointer-row overlay raw)))
-                           (scroll (smex-session-scroll session))
-                           (index (and row (+ scroll row)))
-                           (candidates (smex-session-candidates session)))
-                      (when (and index (< index (length candidates))
-                                 (/= index (smex-session-selected session)))
-                        (setf (smex-session-selected session) index)
-                        (redraw))))
+                   ;; **M-x 只认键盘**：移动/点击/滚轮一律吞掉——不改选中、不响铃、
+                   ;; 不把事件漏给下面的缓冲区。2026-12-08 起取消鼠标 hover：
+                   ;; 指针事件的坐标系随来源不同（浮层/迷你缓冲/状态栏），行号与
+                   ;; 蓝色条很难长期保持一致，直接不响应最稳。
+                   ((typep raw 'clim:pointer-event) nil)
                    ((or (and (characterp gesture) (char= gesture #\Escape))
                         (eq gesture :escape)
                         (smex-control-key-p raw '(:g)))

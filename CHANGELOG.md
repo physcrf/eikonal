@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **M-x 与 agent 选择框不再响应鼠标（2026-12-08）**：用户要求「直接改成对鼠标
+  无响应」——M-x 选择器吞掉所有 `pointer-event`（不 hover、不点击、不响铃），
+  删掉 `SMEX-OVERLAY-POINTER-ROW`/`SMEX-DRAIN-POINTER-EVENTS`；agent 提问的
+  选项卡片不再按点击选行（删 `DOCUMENT-SURFACE-QUESTION-CHOICE-CLICK` 及其
+  导出），点中卡片只吞掉这一次点击，不改高亮、不落到下面正文。M-x provider
+  探针换成「注入鼠标移动后选中不变」两项检查（23/0）；`make smoke` 22/0。
+  chat 包少一个导出，需重启。
 - **platform 包补 import 帧类 `eikonal`（2026-12-08）**：GUI 文件按名字写
   `(typep frame 'eikonal)`，但 `EIKONAL.EDITOR.PLATFORM` 的 defpackage 没从
   `eikonal.editor.base` import `#:eikonal`，该包里的 `eikonal` 一直 intern 成
