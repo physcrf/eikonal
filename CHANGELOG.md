@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1 复核（round 115，2026-12-09）**：探针 sweep **36/36**（新增
+  task-bar progress）；`make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **任务条接入 progress-bar（CG1.6 第十片，2026-12-09）**：CLIM 公共
   `DRAW-PROGRESS-BAR`；聊天任务条按 `:TODO-DONE/:TODO-TOTAL` 画底部 3px 进度。
   `check-task-bar-progress` 3/0。
