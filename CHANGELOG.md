@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **round 141 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
+  42/42；文本 presentation 点击仍待查。
+
 - **文本 presentation 点击诊断（CG1.5，2026-12-09）**：`TEXT-RUN` 记录是顶层
   绝对 bbox；加 text-run/通配 translator 后左键仍不触发，块 translator 却 4/0。
   问题在 presentation 选择/input context，不是坐标。修正了先前“嵌套局部坐标”
