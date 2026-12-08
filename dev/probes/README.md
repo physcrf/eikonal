@@ -33,6 +33,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-minibuffer-accept.lisp` | CG1.0：`accept 'integer` 在扩展输入流上可用、迷你缓冲本地 `handle-empty-input` 宏可展开/不再引用 `CLIMI::`、CLIM 公共封装 external（16 项） |
 | `check-clim-internals.lisp` | CG1：应用源码（`code/`、`esclados/`）不再出现 `EIKONAL.CLIM.INTERNALS::`（1 项；源码扫描） |
 | `check-rack-enabled.lisp` | CG1.6：hrack 的 disabled child 不占空间（100→50→100），enabled 变化使父级缓存失效（4 项；离屏 frame） |
+| `check-clipping-slot.lisp` | CG1.6：公共 clipping-slot-pane（min-width 0、自然宽、disabled child 不参与；3 项） |
 | `check-command-accept.lisp` | CG1.1：M-x 回落用 `accept command-name`（输入 Undo 返回命令、Escape 取消、空 Return 不选；5 项；离屏 frame + 合成按键） |
 | `check-menu-filter.lisp` | CG1.2：`menu-choose :filter`（谓词过滤、NIL 原样、两入口暴露关键字；4 项） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |

@@ -496,6 +496,11 @@ compose/allocate 方法一并搬入，应用只按 `EIKONAL.CLIM:CLIPPING-SLOT-P
 `dev/probes/check-clim-internals.lisp`（1/0）做源码扫描。`eikonal.clim/test`
 2193/0、`make test` 383/0、`make smoke` 22/0。
 
+**结果（第一片补充：clipping-slot 的 disabled child，2026-12-08，完成）**：
+`CLIPPING-SLOT-PANE` 的 compose/allocate 只在 child 存在且 `SHEET-ENABLED-P` 时处理它；
+disabled child 不再被 compose/allocate。新增 `dev/probes/check-clipping-slot.lisp`
+（3/0：min-width 0、自然宽 50、disabled child 仍能 compose）。
+
 **结果（第二片：rack 的 enabled children，2026-12-08，完成）**：
 1. box/rack 布局的 `compose-space` 与 `allocate-space` 跳过 `(not (sheet-enabled-p
    child))` 的 child：不占 major/minor，也不产生 spacing；

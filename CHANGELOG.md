@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **clipping-slot 忽略 disabled child（CG1.6，2026-12-08）**：`CLIPPING-SLOT-PANE`
+  的 compose/allocate 只在 child 存在且启用时处理，与 rack 的 disabled 语义一致；
+  新增 `check-clipping-slot`（3/0）。`eikonal.clim/test` 2193/0、`make test`
+  383/0、`make smoke` 22/0、BUILD-OK。
+
 - **dired 删除确认走 CLIM 补全（CG1.2 第四片，2026-12-08）**：`DIRED-CONFIRM` 统一
   两处删除确认，`read-minibuffer-line` 带 `:completions '("yes" "no")` 与
   `:default "no"`（CLIM `complete-input`）；空 Return 取默认、Escape 取消、yes/no
