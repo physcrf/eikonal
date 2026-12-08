@@ -12,6 +12,15 @@
                     (#:doc #:eikonal.document)
                     (#:edit #:eikonal.text.editing))
   (:import-from #:eikonal.editor.base
+                ;; 行内对象协议：CHAT-PRESENTATION 的 DEFMETHOD 必须落在
+                ;; EIKONAL.TYPESETTING.CLIM 的 generic 上；本包没有 import 时，
+                ;; DEFMETHOD 会在 EIKONAL.EDITOR.CHAT 里另建一个同名 generic，
+                ;; 排版器（typesetting）仍走原本的 default method，于是过程行图标
+                ;; 报 `No inline object metrics for CHAT-ICON-OBJECT`，聊天页启动
+                ;; 即崩（2026-12-08 用户重启后输入框不显示、方向键闪退）。
+                #:draw-inline-object
+                #:inline-object-metrics
+                #:inline-object-presentation-type
                 #:frame-chat-status-cache
                 #:frame-chat-transcript-surface-session
                 #:frame-chat-transcript-document
