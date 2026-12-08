@@ -31,182 +31,34 @@
 ;;; 核心回落：普通的迷你缓冲选择器
 ;;; ---------------------------------------------------------------------------
 
-(defun %extended-command-prefix-match-p (prefix string)
-  "STRING 是否以 PREFIX 开头；大小写不敏感（M-x 名字按 Emacs 习惯小写）。"
-  (and (stringp string)
-       (<= (length prefix) (length string))
-       (string-equal prefix string :end2 (length prefix))))
+(defun read-extended-command-fallback (command-table pane &key (prompt "M-x "))
+  "Read one command through CLIM `accept` on PANE; cancel returns NIL.
 
-(defun extended-command-fallback-candidates (command-table query)
-  "COMMAND-TABLE 里匹配 QUERY 的命令，返回 `(显示名 . 命令)` 列表。
-
-QUERY 同时按显示名和 Emacs 函数名做前缀匹配；结果按共享历史排序，再按函数名排序。
-这是回落用的简单候选，没有 fuzzy、次数排序和浮层。
+The presentation type is CLIM's `command-name` (not the local `command`
+symbol): it parses the typed name against COMMAND-TABLE and returns the command
+symbol.  Esc cancels; an empty Return gives no command.  This replaces the
+hand-written fallback selector — completion is CLIM's command-name completion.
 "
-  (let ((query (or query ""))
-        (entries '())
-        (seen (make-hash-table :test #'eq)))
-    (dolist (entry (command-line-entries-of-table command-table))
-      (let ((command (cdr entry)))
-        (unless (gethash command seen)
-          (setf (gethash command seen) t)
-          (when (or (zerop (length query))
-                    (%extended-command-prefix-match-p query (car entry))
-                    (%extended-command-prefix-match-p query (command-name command)))
-            (push entry entries)))))
-    (stable-sort (nreverse entries)
-                 (lambda (a b)
-                   (let ((ia (extended-command-history-position (cdr a)))
-                         (ib (extended-command-history-position (cdr b))))
-                     (cond ((and ia ib (/= ia ib)) (< ia ib))
-                           (ia t)
-                           (ib nil)
-                           (t (string-lessp (command-name (cdr a))
-                                            (command-name (cdr b))))))))))
-
-(defun extended-command-fallback-completion-strings (candidates)
-  "回落 TAB 的候选字符串：只收 Emacs 函数名。
-
-显示名带空格（`Save buffer`），和函数名（`save-buffer`）一起做前缀补全时会在
-空格/连字符处分叉，TAB 补不动。M-x 的补全本来就用函数名；显示名只用于 RET 查找。"
-  (let ((strings '()))
-    (dolist (entry candidates)
-      (pushnew (command-name (cdr entry)) strings :test #'string-equal))
-    (sort strings #'string-lessp)))
-
-(defun extended-command-complete (input completions)
-  "把 INPUT 按 COMPLETIONS 做大小写不敏感的前缀补全。
-
-返回（补好的字符串，补动了吗）。只剩一个候选就整个补上，否则补到最长公共前缀
-（用下半形式比较，`Save buffer` 与 `save-buffer` 也能一起补）。
-"
-  (let* ((lower (string-downcase input))
-         (matches (remove-if-not
-                   (lambda (candidate)
-                     (%extended-command-prefix-match-p lower
-                                                       (string-downcase candidate)))
-                   completions)))
-    (cond ((null matches) (values input nil))
-          ((null (cdr matches))
-           (values (first matches) (not (string= input (first matches)))))
-          (t (let ((prefix (base:completion-common-prefix
-                            (mapcar #'string-downcase matches))))
-               (values prefix (not (string= prefix lower))))))))
-
-(defun extended-command-fallback-redraw (pane prompt text candidates command-table)
-  "画回落的一行提示与第一条候选；绝不把迷你缓冲留空。"
-  ;; 提示记成**常驻**（`SHOW-MINIBUFFER-PROMPT`）：不记的话别的窗格一重画，
-  ;; `DISPLAY-MINIBUFFER` 只按 `MESSAGE-STRING` 重画，提示就被抹掉
-  ;; （用户 2026-11-03 报「M-x 点开就被刷走」）。
-  (with-noted-errors () (show-minibuffer-prompt (format nil "~a~a" prompt text) :pane pane))
-  (eikonal.clim:window-clear pane)
-  (format pane "~a~a" prompt text)
-  (let ((first (first candidates)))
-    (cond
-      ((null first)
-       (format pane "   [没有匹配]"))
-      (t
-       (let ((key (with-noted-errors ()
-                    (command-key-string-for-command (cdr first) command-table))))
-         (format pane "   → ~a~@[  ~a~]  (~d 条)"
-                 (command-name (cdr first)) key (length candidates))))))
-  (finish-output pane))
+  (let ((eikonal.clim:*abort-gestures*
+          (cons #\Escape eikonal.clim:*abort-gestures*)))
+    (handler-case
+        (let ((command (eikonal.clim:accept
+                        `(eikonal.clim:command-name :command-table ,command-table)
+                        :stream pane
+                        :prompt prompt)))
+          (when (and command
+                     (symbolp command)
+                     (eikonal.clim:command-accessible-in-command-table-p
+                      command command-table))
+            (values command (command-name command))))
+      (eikonal.clim:abort-gesture ()
+        (values nil nil)))))
 
 (defun extended-command-history-command (command-table)
   "共享历史里第一条仍然存在的命令；没有给 NIL。"
   (loop for name in *extended-command-history*
         for command = (find-command-by-name name command-table)
         when command return command))
-
-(defun read-extended-command-fallback (command-table pane &key (prompt "M-x "))
-  "在 PANE 上用普通迷你缓冲读一条命令；返回（命令符号，显示名），取消给 NIL。
-
-可打印字符收窄查询，TAB 按显示名/函数名前缀补全，RET 执行，Escape / C-g 取消。
-这是没有 smex 时的回落：命令执行、参数读取、取消行为都与装了 smex 时一致，只是
-没有 fuzzy、最近使用/次数排序和加高浮层。
-"
-  (let ((chars (make-array 0 :adjustable t :fill-pointer 0)))
-    (labels ((text () (coerce chars 'string))
-             (replace-text (string)
-               (setf (fill-pointer chars) 0)
-               (loop for char across string do (vector-push-extend char chars)))
-             (candidates ()
-               (extended-command-fallback-candidates command-table (text)))
-             (redraw ()
-               (extended-command-fallback-redraw
-                pane prompt (text) (candidates) command-table))
-             (accept (command)
-               (return-from read-extended-command-fallback
-                 (values command (command-name command))))
-             (complete ()
-               (let* ((entries (candidates))
-                      (strings (extended-command-fallback-completion-strings entries)))
-                 (multiple-value-bind (completed changed-p)
-                     (extended-command-complete (text) strings)
-                   (cond (changed-p (replace-text completed))
-                         (t (eikonal.clim:beep)
-                            (display-message
-                             "补全候选：~{~a~^  ~}~:[~;  …~]"
-                             (subseq strings 0 (min 8 (length strings)))
-                             (> (length strings) 8))))
-                   (redraw)))))
-      (redraw)
-      (loop
-        (let* ((raw (eikonal.clim:read-gesture :stream pane))
-               (gesture (gesture-char-or-key-name raw)))
-          (cond
-            ((or (and (characterp gesture) (char= gesture #\Escape))
-                 (eq gesture :escape)
-                 (gesture-control-key-p raw '(:g)))
-             (return (values nil nil)))
-            ((or (eikonal.clim:activation-gesture-p raw)
-                 (and (characterp gesture)
-                      (or (char= gesture #\Return) (char= gesture #\Newline)))
-                 (member gesture '(:return :newline :enter :kp-enter :linefeed)
-                         :test #'eq))
-             (let* ((typed (text))
-                    (exact (and (plusp (length typed))
-                                (find-command-by-name typed command-table)))
-                    (matches (extended-command-fallback-candidates
-                              command-table typed))
-                    (choice (cond (exact exact)
-                                  ((= 1 (length matches)) (cdr (first matches)))
-                                  ((zerop (length typed))
-                                   (extended-command-history-command command-table))
-                                  (t nil))))
-               (if choice
-                   (accept choice)
-                   (progn
-                     (eikonal.clim:beep)
-                     (display-message "没有这条命令：~a" typed)
-                     (redraw)))))
-            ((or (and (characterp gesture)
-                      (or (char= gesture #\Backspace)
-                          (char= gesture #\Rubout)))
-                 (member gesture '(:backspace :delete) :test #'eq))
-             (when (plusp (fill-pointer chars))
-               (decf (fill-pointer chars))
-               (redraw)))
-            ((or (and (characterp gesture) (char= gesture #\Tab))
-                 (eq gesture :tab) (eq gesture :backtab)
-                 (eq gesture :iso-left-tab))
-             (complete))
-            ((and (characterp gesture) (graphic-char-p gesture))
-             (vector-push-extend gesture chars)
-             (redraw))
-            (t
-             (eikonal.clim:beep))))))))
-
-;;; ---------------------------------------------------------------------------
-;;; 参数：提示、补全、解析
-;;; ---------------------------------------------------------------------------
-
-(defparameter +presentation-only-argument-types+
-  '("RICH-TEXT-RUN" "CHAT-MESSAGE-PRESENTATION" "HELP-LINK")
-  "这些参数只能从界面上的对象（presentation）取得，M-x / agent 不能拿字符串造。
-
-它们不是「退化成字符串」的类型：`read-command-arguments` 会直接报错取消，而不是把
-字符串硬塞给期待对象的命令（Q3-G1）。")
 
 (defun presentation-only-argument-type-p (ptype)
   (and (symbolp ptype)

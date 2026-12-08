@@ -39,7 +39,7 @@
 | 切片 | 内容 | 状态 |
 | :--- | :--- | :--- |
 | CG1.0 | 解除 accept 误诊 + 公共面（internals → 公共封装） | **完成（2026-12-08）** |
-| CG1.1 | 迷你缓冲 = `accept` / input editing / 补全 / 历史 | 核心完成（accept/补全/initial/历史/删副本，11/0）；M-x 命令选择待接 |
+| CG1.1 | 迷你缓冲 = `accept` / input editing / 补全 / 历史 | 六片完成（accept/补全/initial/历史/删副本/M-x 回落 accept）；smex 浮层待接 |
 | CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 规划 |
 | CG1.3 | document = output record / presentation / `redisplay` | 规划 |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 规划 |

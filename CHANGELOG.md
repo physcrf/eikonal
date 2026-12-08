@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **M-x 回落选择器改走 CLIM accept（CG1.1 第六片，2026-12-08）**：
+  `READ-EXTENDED-COMMAND-FALLBACK` 现在直接 `accept '(command-name :command-table
+  ...)`，删掉手写字符累积/前缀补全/TAB 循环（约 100 行）；Escape 取消、空 Return
+  不选、输入 `Undo` 返回命令 `UNDO`。smex 浮层仍是默认 M-x provider，fuzzy/次数
+  排序/浮层的 completion view 尚未迁移。新增 `check-command-accept`（5/0）；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **rack 忽略 disabled children（CG1.6 第二片，2026-12-08）**：box/rack 布局的
   compose/allocate 现在跳过 disabled child（不占 major/minor、不产生 spacing）；
   根因是 `NOTE-SHEET-ENABLED` / `NOTE-SHEET-DISABLED` 默认空操作，父 pane 的

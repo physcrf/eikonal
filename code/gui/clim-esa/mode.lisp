@@ -51,7 +51,7 @@
 
 ;;; 模式的呈现类型定在这里，别的扩展也能用。M-x 的必填参数由
 ;;; READ-COMMAND-ARGUMENTS 按类型直接读（COMPLETIONS 列模式名），不经过 CLIM 的
-;;; ACCEPT；这里不再挂 ACCEPT 方法（ACCEPT 在迷你缓冲上本来也不可用）。
+;;; ACCEPT（accept 本身已可用，见 CG1.1；参数读取以后可迁到 presentation accept）。
 (eikonal.clim:define-presentation-type mode () :inherit-from t)
 
 (eikonal.editor.base:define-internal-command (com-set-mode :name "Set mode" :command-table global-table)

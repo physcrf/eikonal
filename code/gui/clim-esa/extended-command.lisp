@@ -2,12 +2,13 @@
 ;;; 浮层宿主、回落选择器与参数读取见 EXTENDED-COMMAND-READ.LISP。
 ;;; M-x：按名字执行一条命令（Emacs 的 execute-extended-command）。
 ;;;
-;;; **为什么不接着用 ESA 自带的那条**：`esclados/standard-key-bindings` 里的
-;;; `COM-EXTENDED-COMMAND` 走 `eikonal.clim:accept`，而本树的迷你缓冲不是 interactor
-;;; pane —— accept 在那条路上内部会报「The function COMMON-LISP:STREAM is undefined」
-;;; （CLIM 的 ACCEPT 在迷你缓冲上不可用，见 CHAT.LISP 文件头那段），用户按 M-x 看到的
-;;; 就是那个 "undefined"。本树读自由文本只有一条路：CHAT.LISP 的 `READ-MINIBUFFER-LINE`
-;;; （`C-x b` 与「模型提问」都走它）。
+;;; **为什么 M-x 不直接用 ESA 那条**：`esclados/standard-key-bindings` 里的
+;;; `COM-EXTENDED-COMMAND` 没有 smex 浮层、历史排序和最近使用；本树要那条交互。
+;;; （历史上 CLIM accept 曾在迷你缓冲上报「COMMON-LISP:STREAM is undefined」，
+;;; CG1.0/CG1.1 修好后 accept 已可正常工作——现在的回落
+;;; `READ-EXTENDED-COMMAND-FALLBACK` 就是走 `accept 'command-name`。）
+;;; 读自由文本的公共入口仍是 CHAT.LISP 的 `READ-MINIBUFFER-LINE`（`C-x b` 与
+;;; 「模型提问」都走它），它也是 CLIM accept 的薄包装。
 ;;;
 ;;; 选择器现在分两层：核心保留一条可用的迷你缓冲回落（本文件的
 ;;; READ-EXTENDED-COMMAND-FALLBACK）；核心 smex 组件（`code/smex/`）用

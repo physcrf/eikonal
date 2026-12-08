@@ -2,8 +2,8 @@
 ;;; 名字不认识就开一块同名的 —— 三条都是 Emacs 的行为（下面各自写明了理由）。
 ;;;
 ;;; 为什么单独一个文件、又排在 CHAT.LISP 之后：读那一行用的是 CHAT.LISP 的
-;;; READ-MINIBUFFER-LINE（本树里读自由文本的唯一一条路，理由见那里 —— CLIM 的 ACCEPT
-;;; 在迷你缓冲上不可用），所以这个文件必须在它之后加载。切缓冲区本身（SHOW-BUFFER、
+;;; READ-MINIBUFFER-LINE（本树读自由文本的公共入口，CLIM accept 的薄包装），所以
+;;; 这个文件必须在它之后加载。切缓冲区本身（SHOW-BUFFER、
 ;;; 缓冲区历史、OTHER-BUFFER）在 BUFFER-SWITCH.LISP。
 (cl:in-package #:eikonal.editor.base)
 

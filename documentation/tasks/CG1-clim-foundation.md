@@ -1,7 +1,8 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 核心五片完成
-> （accept/补全/initial/历史/删副本），M-x 命令选择待接；CG1.2–1.7 未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 六片完成
+> （accept/补全/initial/历史/删副本/M-x 回落 accept），smex 浮层待接；
+> CG1.2–1.7 未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -326,6 +327,13 @@ Escape 仍取消。完成规则改用 CLIM 的匹配（大小写不敏感，和�
 `check-minibuffer-pane-accept` 9/0（default、Escape、completion、initial）
 与 `check-minibuffer-accept` 16/0（accept 本身、副本已删、
 公共面）都通过——CG1.0 时的“accept 不可用”误诊彻底清掉。
+
+**第六片（2026-12-08，完成）**：M-x 的**回落选择器**改走 CLIM
+`accept '(command-name :command-table ...)`（`READ-EXTENDED-COMMAND-FALLBACK`），
+删掉手写的字符累积/前缀补全/TAB 循环（约 100 行）；Escape 取消、空 Return 不选、
+输入 `Undo` 返回命令 `UNDO` 都正确。smex 浮层仍是默认 provider（fuzzy/次数排序/
+浮层不在这一片），所以 CG1.1 的 M-x 目标只完成“回落 = accept”，浮层/completion
+view 待后续。新增 `dev/probes/check-command-accept.lisp`（5/0）。
 
 **拥有文件**：`eikonal/esclados/minibuffer/*`、`eikonal/code/gui/clim-esa/chat/chat-input-minibuffer.lisp`、
 `eikonal/code/gui/clim-esa/extended-command*.lisp`、`eikonal/code/smex/*`（只改候选/显示，
