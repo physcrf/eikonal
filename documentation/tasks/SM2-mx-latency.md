@@ -1,6 +1,8 @@
-# SM2 · M-x 选择器延迟：一次重画、便宜背景、输入合帧（design）
+# SM2 · M-x 选择器延迟：一次重画、便宜背景、输入合帧（completed）
 
-> 状态：**design**（2026-12-08：测量与切片完成，未开工）。
+> 状态：**completed**（2026-12-08：P0–P3 落地，探针 `check-smex-latency.lisp`
+> 12/0；单项 show p95 4 ms、连续 16 字符 21 ms 一次重画；页内导航重画 p95
+> 3–4 ms（计划目标 3 ms，边缘），原因见 §6）。
 > 来源：2026-12-08 用户报「M-x 的选择框卡顿，应该如何修改，给一个规划」。
 > 相关：[tasks/README.md](README.md)、[command-layer.md](../command-layer.md)、
 > [theme.md](../theme.md)、[CHANGELOG.md](../../CHANGELOG.md)。
@@ -214,6 +216,63 @@ CHANGELOG.md
 
 ---
 
-## 6. 结果（待填）
+## 6. 结果（2026-12-08）
 
-（完成后写：改了哪些文件、探针实际数字、窗口试用/截图、遗留。）
+### 6.1 改了哪些文件
+
+| 文件 | 改动 |
+| :--- | :--- |
+| `code/smex/smex.lisp` | **SM2.1** `smex-overlay-show` 只在新建浮层时调 `%eikonal-overlay-open`（不再每键注册/raise/内部 redisplay）；**SM2.2** 浮层 pane 背景改卡片色，整块圆角 AA 填充换成一次普通矩形填充 + 4 个 corner 遮罩 + 4 个 1/4 椭圆 + 1px 边框；**SM2.3** 读键循环把已排队的连续可打印字符一次吃掉（`read-gesture :timeout 0`，非打印键 `unread-gesture` 放回），每批只 `refresh`+`redraw` 一次；**SM2.4** 新增 `smex-overlay-model`（几何/表头/12 行模型）、`smex-overlay-paint-all`、`smex-overlay-paint-diff`、`smex-overlay-refresh`：状态没变的行不重画，局部重画走 `with-output-recording-options (:record nil :draw t)` 的直绘 + `with-output-buffered`（否则每个 `DRAW-*` 都被记成输出记录各自 flush，实测 16 字符 270 ms）。pane 增加 `%paint-state` 槽 |
+| `dev/probes/check-smex-latency.lisp`（新） | SM2.0 测量 + 验收：浮层真的画出来（像素级圆角/重画检查）、同状态 show、查询变化 show、只换选中、整块 force 重画、12 项检查（含连打 16 字符只重画一次、导航重画 p95）、机器可读一行 |
+| `documentation/tasks/README.md`、本文、`CHANGELOG.md` | 状态与结果 |
+
+不改：`overlay-layer.lisp` 的公共语义、鼠标策略、字体/主题、IS1/TF1/NL1 文件。
+
+### 6.2 跑过的命令与数字
+
+基线（同一台机器、离屏 0.7 档、`"re"` 92 条候选）：
+
+| 指标 | 改前 | 改后 |
+| :--- | ---: | ---: |
+| `smex-overlay-show`（同状态，p50/p95 ms） | 30 / 37 | **0 / 1** |
+| `smex-overlay-show`（查询变化，p50/p95 ms） | —（每键都整块重画） | **4 / 4** |
+| 只换选中（p50/p95 ms） | 13 / 16（整块） | **3 / 4** |
+| 整块 force 重画（外部补画，p50/p95 ms） | 15 / 22 | 14 / 18 |
+| 连续 16 字符：总耗时 / 重画次数 | 568 ms / 34 次 | **21 ms / 1 次** |
+| 页内 C-n/C-p（重画 p95 / 墙钟 p95 ms） | ~20（含 20 ms sleep，旧测法） | **3–4 / 10** |
+
+命令：
+
+- `SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-smex-latency.lisp`：
+  **12 checks / 0 failures**；输出见 §6.3。
+- `dev/probes/check-smex-provider.lisp`：**26 / 0**（鼠标不选行、点击只聚焦、
+  C-g/Esc/RET/TAB/Backspace、两 frame 独立、卸载回落全过）。
+- `dev/probes/check-smex-core.lisp`：**33 / 0**。
+- `make test`：**383 / 0**，`@@@ TEST-OK`。
+- `make smoke`：**22 / 0**，`@@@ SMOKE-OK`。
+- 截图：`.scratch/sm2/overlay-{re,rea,read,scrolled,live-ren,closed}.png`（离屏镜像
+  导出 PPM 再转 PNG）。核对：`re→rea` 行全换、`rea→read` 12 行缩到 4 行且旧行被擦掉、
+  选中第 21 条整页滚动、真实 C-n 两次后表头 `3/92` 且第 3 行选中、C-g 收起无残留。
+
+### 6.3 语义与取舍
+
+- **一次重画**：`open-overlay` 只在创建时调一次；已有浮层每键只 `redisplay` 一次。
+- **便宜背景**：整块底色用普通矩形填充（窗格背景本来就是卡片色），不再每键做
+  1090×460 的圆角 AA 填充；四角用 `radius×radius` 遮罩 + 1/4 椭圆保持原圆角。
+- **输入合帧**：只合并**连续可打印字符**；Backspace/TAB/RET/Esc/C-n/C-p 仍逐键
+  走原语义（`unread-gesture` 放回队列）。
+- **局部重画**：`smex-overlay-model` 是唯一绘制输入；比较前后两份 state，表头或行
+  内容变了才画那一行。滚动/几何/主题变化仍整块重画。`REDISPLAY-FRAME-PANE` 会先清
+  输出记录，局部只画几行会把整块卡片清成空白（实测截图）——所以快路径直接画到
+  medium（`:record nil :draw t`），外部补画仍走整块 `redisplay-frame-pane`。
+
+### 6.4 未达 / 遗留
+
+- **导航重画 p95 = 3–4 ms，恰在计划目标 3 ms 的边缘**：多次运行落在 3 ms，
+  偶发 4 ms；差距来自 `finish-output` 的 present 与每键一次表头 `1/N` 重绘。
+  进一步只能去掉表头计数或引入 glyph/行位图缓存，收益小于风险，先不做。
+- **墙钟 p95 ~10 ms**：包含 SDL 事件投递（离屏 60 Hz 轮询），不是重画成本；真窗口
+  里这个数字随事件循环，不随 `smex` 变。
+- **整块 force 重画仍 14–18 ms**：只在别的 pane 把浮层盖掉后的补画发生
+  （`redisplay-frame-overlays`），不是每键路径；没有做位图缓存（§1.2 非目标）。
+- SM2.5（减少 text 节点）未做：P1–P3 已把每键压到 4 ms，不需要改外观。

@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **M-x 选择器延迟：每键一次重画、局部重画、输入合帧（2026-12-08，SM2）**：
+  `smex-overlay-show` 以前每键都调 `open-overlay`（内部已经 redisplay 一次）再
+  redisplay 一次，且整块 1090×460 圆角 AA 填充 + 39 个 text 节点；实测
+  `"re"`（92 条候选）单键 30–37 ms。现在：登记/raise 只在创建时做；窗格背景就是
+  卡片色，整块底色改普通矩形填充 + 4 个 corner 遮罩；读键循环把连续可打印字符
+  合帧（每批只重画一次）；选中/查询变化按 `smex-overlay-model` 差分，只重画变了
+  的表头和行（快路径直接画 medium，绕开 `redisplay-frame-pane` 的输出记录清理）。
+  实测单键 show p50/p95 **4/4 ms**（改前 30/37），连续 16 字符 21 ms / 1 次重画
+  （改前 568 ms / 34 次），页内导航重画 p95 **3–4 ms**。外观/键鼠语义不变
+  （`check-smex-provider` 26/0、`check-smex-core` 33/0、`make test` 383/0、
+  `make smoke` 22/0）。新探针 `dev/probes/check-smex-latency.lisp`（12/0）。
 - **选择框点击只聚焦（2026-12-08）**：M-x 浮层和 agent 提问卡片仍然不按鼠标
   选行（点击被吞掉、不 hover），但会把键盘焦点交回迷你缓冲——否则点一下浮层
   焦点落到浮层/surface 上，后续按键就进不了读键循环。M-x provider 探针加三项
