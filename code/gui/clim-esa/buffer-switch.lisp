@@ -76,7 +76,7 @@ ESCLADOS 给每个新缓冲区的默认名字都是 "*scratch*"，所以「连�
 FRAME 为 NIL（比如还没建好）时就当没有占用，直接用 BASE-NAME。"
   (let ((taken (and frame
                     (loop for buffer in (eikonal.esclados.frame:buffers frame)
-                          for name = (with-noted-errors () (eikonal.esclados.utils:name buffer))
+                          for name = (with-noted-errors () (eikonal.clim.esa.utils:name buffer))
                           when (stringp name) collect name))))
     (if (not (member base-name taken :test #'string=))
         base-name
@@ -95,7 +95,7 @@ FRAME 为 NIL（比如还没建好）时就当没有占用，直接用 BASE-NAME
 `text-mode` —— 写进 `BUFFER-MODE`，info 行与 session 读到的是同一个。
 "
   (let ((buffer (base:make-scratch-buffer :mode (default-scratch-mode))))
-    (setf (eikonal.esclados.utils:name buffer) (unique-buffer-name frame base-name))
+    (setf (eikonal.clim.esa.utils:name buffer) (unique-buffer-name frame base-name))
     buffer))
 
 (defun note-buffer-in-history (buffer history input-buffer)
@@ -151,7 +151,7 @@ NOTE-BUFFER-SHOWN 攒的那张；缓冲区顺序只是兜底（历史还没攒�
 "
   (and (eikonal.editor.surface:document-main-mode-p (base:buffer-mode buffer))
        (or (buffer-file buffer)
-           (let ((name (with-noted-errors () (eikonal.esclados.utils:name buffer))))
+           (let ((name (with-noted-errors () (eikonal.clim.esa.utils:name buffer))))
              (and (stringp name)
                   (plusp (length name))
                   (not (char= (char name 0) #\*)))))))
@@ -244,7 +244,7 @@ FRAME-BUFFER-ORDER 决定 `eikonal.esclados.frame:buffers` 的顺序。"
        :associated-window (and frame
                                (eikonal.clim:frame-top-level-sheet frame))
        :label (format nil "~a has unsaved changes"
-                      (or (with-noted-errors () (eikonal.esclados.utils:name buffer)) "buffer"))
+                      (or (with-noted-errors () (eikonal.clim.esa.utils:name buffer)) "buffer"))
        :default-item :cancel)
       :cancel))
 

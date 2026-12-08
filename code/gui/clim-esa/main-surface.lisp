@@ -119,7 +119,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
                      session
                      :title (format nil "~a — document surface"
                                     (or (with-noted-errors ()
-                                          (eikonal.esclados.utils:name buffer))
+                                          (eikonal.clim.esa.utils:name buffer))
                                         "buffer")))))
         (apply-view-state-to-session session caret selection scroll)
         frame))))

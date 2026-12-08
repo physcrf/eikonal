@@ -141,7 +141,7 @@
           (help-out-text out "  完整按键表：")
           (help-out-link out "C-h b"
                          (list :bindings (effective-command-table buffer)
-                               (with-noted-errors () (eikonal.esclados.utils:name buffer))))
+                               (with-noted-errors () (eikonal.clim.esa.utils:name buffer))))
           (help-out-line out ""))
         (help-out-line out "  没有关联缓冲区，无法列出按键表。"))
     (help-out-doc out (and (symbolp (base:mode-name mode))

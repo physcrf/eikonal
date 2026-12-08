@@ -378,7 +378,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                     write-time
                     (getf entry :saved-at)))
          (buffer (base:make-text-buffer-from-string "")))
-    (setf (eikonal.esclados.utils:name buffer)
+    (setf (eikonal.clim.esa.utils:name buffer)
           (unique-buffer-name
            frame
            (format nil "~a [autosave]"

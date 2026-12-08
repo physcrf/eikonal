@@ -126,7 +126,7 @@
 (defun ensure-package-menu-buffer (&optional (frame eikonal.clim:*application-frame*))
   (or (find-package-menu-buffer frame)
       (let ((buffer (base:make-text-buffer-from-string "")))
-        (setf (eikonal.esclados.utils:name buffer) (unique-buffer-name frame "*Packages*"))
+        (setf (eikonal.clim.esa.utils:name buffer) (unique-buffer-name frame "*Packages*"))
         (set-buffer-mode buffer package-menu-mode nil)
         (base:enable-minor-mode buffer base:read-only-mode)
         buffer)))

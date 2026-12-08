@@ -53,14 +53,14 @@
          (display-message "~a：~:[可写~;只读~]"
                                (or (base:document-pathname document)
                                    (and buffer
-                                        (handler-case (eikonal.esclados.utils:name buffer)
+                                        (handler-case (eikonal.clim.esa.utils:name buffer)
                                           (error () nil)))
                                    "文档")
                                read-only)))
       (buffer
        (base:toggle-minor-mode buffer base:read-only-mode)
        (display-message "~a：~:[可写~;只读~]"
-                             (or (with-noted-errors () (eikonal.esclados.utils:name buffer)) "缓冲区")
+                             (or (with-noted-errors () (eikonal.clim.esa.utils:name buffer)) "缓冲区")
                              (base:buffer-read-only-p buffer)))
       (t
        (display-message "没有当前页面。")))))

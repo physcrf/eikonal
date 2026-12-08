@@ -110,7 +110,7 @@
   (let ((path (and buffer (with-noted-errors () (buffer-filepath buffer)))))
     (if path
         (display-directory-name path)
-        (eikonal.esclados.utils:name buffer))))
+        (eikonal.clim.esa.utils:name buffer))))
 
 (defun buffer-mode-label (buffer fallback)
   "当前缓冲区的主模式名；没有主模式时退回视图名（FALLBACK）。"

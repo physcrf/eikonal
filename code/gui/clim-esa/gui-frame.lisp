@@ -66,7 +66,7 @@
 pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
 "
   (let ((path (with-noted-errors () (buffer-filepath buffer))))
-    (list :name (with-noted-errors () (eikonal.esclados.utils:name buffer))
+    (list :name (with-noted-errors () (eikonal.clim.esa.utils:name buffer))
           :path (and path (namestring path))
           :modified (with-noted-errors () (base:buffer-modified-p buffer))
           :format (with-noted-errors () (base:buffer-file-format buffer))
@@ -78,7 +78,7 @@ pass it back as EDITOR-EDIT's expect_revision instead of re-reading the text.
   "The open buffer named DESIGNATOR (name first, then file path), or NIL."
   (let ((buffers (remove (frame-chat-input-buffer frame) (eikonal.esclados.frame:buffers frame))))
     (or (find designator buffers
-              :key (lambda (buffer) (with-noted-errors () (eikonal.esclados.utils:name buffer)))
+              :key (lambda (buffer) (with-noted-errors () (eikonal.clim.esa.utils:name buffer)))
               :test #'equal)
         (find (namestring (uiop:ensure-pathname designator))
               buffers

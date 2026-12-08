@@ -26,7 +26,7 @@
   "造一块新的帮助缓冲区（只读、help-mode）。正文存 text-document。"
   (let ((buffer (base:make-text-buffer-from-string "")))
     (change-class buffer 'help-buffer)
-    (setf (eikonal.esclados.utils:name buffer) (unique-buffer-name frame "*Help*"))
+    (setf (eikonal.clim.esa.utils:name buffer) (unique-buffer-name frame "*Help*"))
     (set-buffer-mode buffer help-mode nil)
     (base:enable-minor-mode buffer base:read-only-mode)
     buffer))

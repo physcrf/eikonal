@@ -32,7 +32,7 @@
   "拿 `*Buffers*` 缓冲区（没有就造一个）：只读、`buffer-list-mode`。"
   (or (find-buffer-list-buffer frame)
       (let ((buffer (base:make-text-buffer-from-string "")))
-        (setf (eikonal.esclados.utils:name buffer)
+        (setf (eikonal.clim.esa.utils:name buffer)
               (unique-buffer-name frame "*Buffers*"))
         (set-buffer-mode buffer buffer-list-mode nil)
         (base:enable-minor-mode buffer base:read-only-mode)
@@ -42,7 +42,7 @@
   "清单条目：`(行文本 . 缓冲区)`；排除聊天输入框和清单自己。"
   (let ((current (with-noted-errors () (eikonal.editor.chat:editor-page-buffer frame))))
     (loop for buffer in (eikonal.esclados.frame:buffers frame)
-          for name = (with-noted-errors () (eikonal.esclados.utils:name buffer))
+          for name = (with-noted-errors () (eikonal.clim.esa.utils:name buffer))
           for path = (with-noted-errors () (buffer-filepath buffer))
           for modified = (with-noted-errors () (base:buffer-modified-p buffer))
           unless (or (eq buffer (frame-chat-input-buffer frame))
@@ -108,7 +108,7 @@
       (t
        (close-temporary-window list-buffer frame)
        (show-buffer target frame)
-       (display-message "~a" (eikonal.esclados.utils:name target))))))
+       (display-message "~a" (eikonal.clim.esa.utils:name target))))))
 
 (define-internal-command (com-buffer-list-refresh
                           :name "Refresh buffer list"

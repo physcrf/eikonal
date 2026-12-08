@@ -68,7 +68,7 @@
   (let ((buffer (or buffer (with-noted-errors () (current-buffer)))))
     (when buffer
       (list :schema-version +platform-schema-version+
-            :name (with-noted-errors () (eikonal.esclados.utils:name buffer))
+            :name (with-noted-errors () (eikonal.clim.esa.utils:name buffer))
             :path (let ((path (with-noted-errors () (buffer-filepath buffer))))
                     (and path (namestring path)))
             :modified (not (null (with-noted-errors () (base:buffer-modified-p buffer))))
@@ -132,7 +132,7 @@
   "SESSION 的页面短名：缓冲区用 buffer 名，tree 页面用文件名。"
   (let ((document (base:session-document session)))
     (cond
-      ((typep document 'base:buffer) (eikonal.esclados.utils:name document))
+      ((typep document 'base:buffer) (eikonal.clim.esa.utils:name document))
       ((base:session-pathname session)
        (file-namestring (base:session-pathname session)))
       (t "未命名页面"))))
@@ -152,7 +152,7 @@
     (list :schema-version +platform-schema-version+
           :buffer (cond
                     ((and frame (eikonal.editor.chat:editor-page-buffer frame))
-                     (with-noted-errors () (eikonal.esclados.utils:name (eikonal.editor.chat:editor-page-buffer frame))))
+                     (with-noted-errors () (eikonal.clim.esa.utils:name (eikonal.editor.chat:editor-page-buffer frame))))
                     (session (platform-page-name session))
                     (t nil))
           :page description

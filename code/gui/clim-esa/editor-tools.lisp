@@ -236,7 +236,7 @@ every primitive edit.
              (start (search old text)))
         (unless start
           (error "缓冲区 ~a 里找不到要替换的文本。"
-                 (or (with-noted-errors () (eikonal.esclados.utils:name buffer)) "?")))
+                 (or (with-noted-errors () (eikonal.clim.esa.utils:name buffer)) "?")))
         (or (%replace-text-locally buffer old new)
             (error "替换失败：位置无法映射。")))))
 

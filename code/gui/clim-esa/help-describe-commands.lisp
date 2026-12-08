@@ -151,7 +151,7 @@
       (if table
           (help-show-topic (list :bindings table
                                  (and buffer (with-noted-errors ()
-                                               (eikonal.esclados.utils:name buffer)))))
+                                               (eikonal.clim.esa.utils:name buffer)))))
           (display-message "没有当前缓冲区。")))))
 
 (define-internal-command (com-view-lossage :name "View lossage"

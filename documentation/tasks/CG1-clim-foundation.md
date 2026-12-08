@@ -702,6 +702,11 @@ sibling 仓的旧包名引用，已一并修掉。BUILD-OK、`make test` 383/0�
 `make smoke` 22/0、两个迷你缓冲探针 16/0 与 11/0；`make index` 更新。剩余包名
 `utils`（61 处）与 `frame`（90 处）。
 
+**结果（第十三片：utils 包名，2026-12-08，完成）**：`eikonal.esclados.utils` 改为
+`eikonal.clim.esa.utils`；app（28 处）、CLIM（10 处，含 utilities 自身的
+nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test` 383/0、
+`make smoke` 22/0；`make index` 更新。只剩最后一个旧包名 `frame`（90 处）。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

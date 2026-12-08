@@ -321,7 +321,7 @@ BUILDER 给了的话，每次重画都调用它来取源（插件列表用它：
 FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲区还能在编辑区里被编辑；
 窗口按 `g` 重画时读到的是那时候的内容。"
   (let* ((title (or title
-                    (with-noted-errors () (eikonal.esclados.utils:name source))
+                    (with-noted-errors () (eikonal.clim.esa.utils:name source))
                     "Document"))
          (reused (and source (null builder) (live-document-window source))))
     (when reused
@@ -431,7 +431,7 @@ FRAME 自己跑在自己的进程里（和主窗口一样），所以源缓冲�
             (display-message "当前没有缓冲区")
             (progn
               (open-document-window buffer)
-              (display-message "Document 窗口已打开：~a" (eikonal.esclados.utils:name buffer)))))
+              (display-message "Document 窗口已打开：~a" (eikonal.clim.esa.utils:name buffer)))))
     (error (condition)
       (display-message "打开 document 窗口失败：~a" condition))))
 

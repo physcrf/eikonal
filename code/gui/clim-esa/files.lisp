@@ -209,7 +209,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
   (when (base:buffer-read-only-p buffer)
     (display-message "缓冲区是只读的，不能保存：~a"
                           (or (with-noted-errors () (buffer-filepath buffer))
-                              (eikonal.esclados.utils:name buffer)))
+                              (eikonal.clim.esa.utils:name buffer)))
     (return-from save-buffer-file nil))
   (let ((path (buffer-file buffer)))
     (if path
@@ -254,7 +254,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
                  (fboundp 'autosave-forget-saved-buffer))
         (handler-case (autosave-forget-saved-buffer buffer had-file) (error () nil)))
       (unless had-file
-        (setf (eikonal.esclados.utils:name buffer)
+        (setf (eikonal.clim.esa.utils:name buffer)
               (unique-buffer-name
                frame (base:object-name (base:make-object path :kind :file)))))
       (display-message "已保存：~a" (namestring path))

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **utils 包名统一（CG1.7 第十三片，2026-12-08）**：`eikonal.esclados.utils` 改为
+  `eikonal.clim.esa.utils`；app（28 处）、CLIM（10 处）与 `eikonal.ebib` 引用同步。
+  BUILD-OK、`make test` 383/0、`make smoke` 22/0；`make index` 更新。只剩 `frame`
+  一个旧包名。
+
 - **minibuffer 包名统一（CG1.7 第十二片，2026-12-08）**：
   `eikonal.esclados.minibuffer` 改为 `eikonal.clim.esa.minibuffer`；app 与
   `eikonal.eikon`、`eikonal.ebib` 的引用同步。BUILD-OK、`make test` 383/0、
