@@ -651,6 +651,13 @@ editor.base 的 ASDF 依赖改名，旧目录删除。BUILD-OK、`make test` 383
 `make smoke` 22/0；`make index` 更新。已迁 8 个模块，剩余
 keyboard-macros/standard-key-bindings/frame/top-level。
 
+**结果（第六片：keyboard-macros 迁入，2026-12-08，完成）**：
+`esclados/keyboard-macros`（73 行，依赖已全部在 CLIM）搬到
+`eikonal.clim/esa/keyboard-macros/`，系统名
+`eikonal.clim.esa.keyboard-macros`；editor 伞的依赖改名，旧目录删除。
+BUILD-OK、`make test` 383/0、`make smoke` 22/0；`make index` 更新。已迁 9 个模块，
+剩余 `standard-key-bindings`（依赖 `frame`，需先迁 frame）、`frame`、`top-level`。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

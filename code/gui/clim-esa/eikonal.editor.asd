@@ -28,7 +28,7 @@
                ;; 第三方依赖，解析器本身很小。
                "cl-ppcre"
                ;; 键盘宏：esclados 的 keyboard-macro-table；本层只把它接到 global-table。
-               "eikonal.esclados.keyboard-macros")
+               "eikonal.clim.esa.keyboard-macros")
   :serial t
   :components (;; GP1.1：平台模块的包要在任何文件提到它之前定义。
                (:file "platform-packages")
