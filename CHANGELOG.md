@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **round 180 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
+  50/50。
+
 - **block-only record 混合路径试验（CG1.3，2026-12-09）**：文本直接画、只记录 block，
   rd1 10/0 p95 13ms；全局 record 下 5/0，但小文档默认路径 presentation=0、small
   click 4/2。未采用，状态回退到两遍 record+replay。
