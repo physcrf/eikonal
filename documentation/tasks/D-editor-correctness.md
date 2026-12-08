@@ -1,6 +1,6 @@
 # D · 编辑器正确性债（P1）
 
-> 状态：**human-acceptance**（2026-12-04；D1–D10 的代码项全部落地，D4/D5 的
+> 状态：**human-acceptance**（2026-12-08 复核：所有代码项完成，自动证据见 §23；窗口用眼项仍待人工。2026-12-04；D1–D10 的代码项全部落地，D4/D5 的
 > 实现于同日收口；2026-12-06 补记光标移动 path/kernel 收口；窗口用眼验收退役，移交人工）。
 > 来源：[../roadmap.md](../roadmap.md)「收敛路线图：一步到位（2026-12）」§D。
 > 本文是该线的现状、任务与出口；路线图只保留验收场景、原则、波次与依赖。
@@ -446,3 +446,20 @@ affinity/局部重画；chats 还把 buffer 源行号当 `LAYOUT-LINES` 的显�
 BUILD-OK；`make smoke` 5/0；`dev/probes/check-cursor-motion.lisp` 23/0；
 `check-cursor-writes.py` 导航文件直接写 caret = 0；`make docs` 绿。真实窗口按键仍归
 人工（见 §20）。
+
+
+## 23. 2026-12-08 复核（agent 侧证据）
+
+GP1.1 GUI 包切分收尾后，重新跑了与 D 相关的自动证据：
+
+- `make test`：**TEST-OK**（document 90/90、typesetting 215/215、chat store 24/24 + 核心检查）。
+- `make smoke`：**22/22，SMOKE-OK**（离屏 frame、打开/编辑/撤销/存盘）。
+- `dev/probes/check-cursor-motion.lisp`：**23/0，CURSOR-MOTION-OK**（块内 C-a/C-e/C-k、
+  方向键 kernel、dired :entry、chats :heading）。
+- `make typing-latency`：**4.30 ms/stroke**，`D8-TYPING-LATENCY-OK`。
+- GP1.1 切包造成的探针回归已修（probe 里的 `eikonal.editor.base:` 引用迁到
+  surface/chat，补 `chats-mode`、`word-boundary-offset` 等导出）。
+
+仍归人工的项（本文件 §20–§22 已列）：真实窗口逐条按键（D1 分窗 A/B 打字、D4/D5
+布局/焦点、D6 I-beam、D10.5 窗口键入）。agent 无法替代窗口用眼验收；自动证据已全部
+绿，代码项无遗留。
