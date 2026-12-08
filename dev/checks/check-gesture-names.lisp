@@ -28,7 +28,7 @@
   (ql:quickload "eikonal.editor" :silent t))
 
 (defun name-of (key-name modifiers)
-  (eikonal.esclados.utils::translate-name-and-modifiers key-name modifiers))
+  (eikonal.clim.esa.utils::translate-name-and-modifiers key-name modifiers))
 
 (defun keysym-char (key-name modifiers)
   (eikonal.clim.internals::find-keysym-character key-name modifiers))
@@ -64,21 +64,21 @@
 
   ;; ---- 2. 名字：整条路（事件 → 名字） ----
   (check "C-S-2 的整条路显示 C-@（用户按的就是这个键）"
-         (string= "C-@" (eikonal.esclados.utils:gesture-name
+         (string= "C-@" (eikonal.clim.esa.utils:gesture-name
                          (key-press :|2| #\@ (logior control shift))))
-         (eikonal.esclados.utils:gesture-name
+         (eikonal.clim.esa.utils:gesture-name
           (key-press :|2| #\@ (logior control shift))))
   (check "没有字符可吸收时写出 Shift：C-S-<backspace>"
          (string= "C-S-<backspace>"
-                  (eikonal.esclados.utils:gesture-name
+                  (eikonal.clim.esa.utils:gesture-name
                    (key-press :backspace nil (logior control shift))))
-         (eikonal.esclados.utils:gesture-name
+         (eikonal.clim.esa.utils:gesture-name
           (key-press :backspace nil (logior control shift))))
   (check "多字符键名走 <name> 写法，不是大写 PRINC"
          (string= "<kp-enter>"
-                  (eikonal.esclados.utils:gesture-name
+                  (eikonal.clim.esa.utils:gesture-name
                    (key-press :kp-enter nil 0)))
-         (eikonal.esclados.utils:gesture-name
+         (eikonal.clim.esa.utils:gesture-name
           (key-press :kp-enter nil 0)))
   (check "已被字符吸收时不重复写：C-@ 而不是 C-S-@"
          (string= "C-@" (name-of #\@ control))
@@ -97,9 +97,9 @@
          (name-of #\x (logior control meta shift)))
   (check "列表方法（迷你缓冲/顶层消息走这条）同样带 Shift"
          (string= "C-S-2"
-                  (eikonal.esclados.utils:gesture-name
+                  (eikonal.clim.esa.utils:gesture-name
                    (list :keyboard #\2 (logior control shift))))
-         (eikonal.esclados.utils:gesture-name
+         (eikonal.clim.esa.utils:gesture-name
           (list :keyboard #\2 (logior control shift))))
   (check "没有修饰键时只有键名"
          (string= "2" (name-of #\2 0))
@@ -131,7 +131,7 @@
                (parsed (eikonal.clim:parse-key-description description))
                (help (eikonal.editor.base::help-sequence-string sequence))
                (command (eikonal.editor.base::command-sequence-string sequence))
-               (unbound (eikonal.esclados.utils:gesture-name sequence)))
+               (unbound (eikonal.clim.esa.utils:gesture-name sequence)))
           (incf total)
           (unless (equal (canonical sequence)
                          (canonical (parsed-canonical parsed)))
