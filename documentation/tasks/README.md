@@ -69,7 +69,7 @@ V2 错误边界、V3 1.0.0/三仓 pin、V4 热路径（条件）、V5 结构/双
 
 | 线 | 任务文件 | 状态 | 优先级 |
 | :--- | :--- | :--- | :--- |
-| D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | human-acceptance（D1–D10 代码项完成；窗口清单移交人工） | P1 |
+| D 编辑器正确性债 | [D-editor-correctness.md](D-editor-correctness.md) | completed（D1–D10 + 自动证据；用户 2026-12-08 接受窗口项，2026-12-08） | P1 |
 | V 三方评审落地：证据/错误/发布 | [V-review-followup.md](V-review-followup.md) | completed（V0–V5；不设门禁） | P0 |
 | RF1 2026-12-07 复核修复：回归、证据与元数据 | [RF1-regression-fixes.md](RF1-regression-fixes.md) | completed（RF1.0–RF1.7，2026-12-08；RF1.7 输入交 RH2.1/RH2.4） | P0 |
 | TM1 界面设置收进 theme（Lisp 原生协议 + 默认主题 + 组件 spec） | [TM1-theme-settings.md](TM1-theme-settings.md) | completed（TM1.1–TM1.5） | P1 |
