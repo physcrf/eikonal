@@ -1,8 +1,8 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 六片完成
-> （accept/补全/initial/历史/删副本/M-x 回落 accept），smex 浮层待接；
-> CG1.2–1.7 未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 七片完成
+> （accept/补全/initial/历史/删副本/M-x 回落 accept + smex 补全），
+> smex 浮层待接；CG1.2–1.7 未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -334,6 +334,15 @@ Escape 仍取消。完成规则改用 CLIM 的匹配（大小写不敏感，和�
 输入 `Undo` 返回命令 `UNDO` 都正确。smex 浮层仍是默认 provider（fuzzy/次数排序/
 浮层不在这一片），所以 CG1.1 的 M-x 目标只完成“回落 = accept”，浮层/completion
 view 待后续。新增 `dev/probes/check-command-accept.lisp`（5/0）。
+
+**第七片（2026-12-08，完成）**：M-x 回落的**候选/补全函数**改为 smex 引擎：
+`EXTENDED-COMMAND-COMPLETION-NAMES` 在运行时找 `EIKONAL.SMEX:SMEX-CANDIDATES`
+（smex 依赖本包，不能编译期依赖），把 fuzzy/prefix/substring 匹配与
+最近使用/次数排序直接交给 `COMPLETE-INPUT`；smex 未加载时回落到命令表显示名。
+这就是任务要求的“smex 排序做成 completion 函数（不是第二套 reader）”，
+默认 M-x 仍走 smex 浮层（provider 未摘）。`check-command-accept` 扩到 8/0：
+新增“空查询按 smex 历史把 undo 排第一”和“fuzzy 查询 `lsthm` 命中
+`list-themes`”。
 
 **拥有文件**：`eikonal/esclados/minibuffer/*`、`eikonal/code/gui/clim-esa/chat/chat-input-minibuffer.lisp`、
 `eikonal/code/gui/clim-esa/extended-command*.lisp`、`eikonal/code/smex/*`（只改候选/显示，

@@ -31,26 +31,50 @@
 ;;; 核心回落：普通的迷你缓冲选择器
 ;;; ---------------------------------------------------------------------------
 
-(defun read-extended-command-fallback (command-table pane &key (prompt "M-x "))
-  "Read one command through CLIM `accept` on PANE; cancel returns NIL.
+(defun extended-command-completion-names (command-table query)
+  "Completion names for QUERY, sorted by the smex candidate engine when loaded.
 
-The presentation type is CLIM's `command-name` (not the local `command`
-symbol): it parses the typed name against COMMAND-TABLE and returns the command
-symbol.  Esc cancels; an empty Return gives no command.  This replaces the
-hand-written fallback selector — completion is CLIM's command-name completion.
+SMEX is a separate system (it imports this package), so look it up at runtime;
+without it, fall back to the command table's display names.
+"
+  (let ((candidates (find-symbol "SMEX-CANDIDATES" "EIKONAL.SMEX"))
+        (name (find-symbol "SMEX-CANDIDATE-NAME" "EIKONAL.SMEX")))
+    (if (and candidates (fboundp candidates) name (fboundp name))
+        ;; Command names are lowercase; accept display-case typing ("Undo").
+        (mapcar (lambda (candidate) (funcall name candidate))
+                (funcall candidates command-table (string-downcase query)))
+        (command-line-names-of-table command-table))))
+
+(defun read-extended-command-fallback (command-table pane &key (prompt "M-x "))
+  "Read one command through CLIM completion on PANE; cancel returns NIL.
+
+Completion possibilities come from EXTENDED-COMMAND-COMPLETION-NAMES, i.e. the
+smex candidate engine (fuzzy/prefix/substring, ranked by history and counts)
+when the smex system is loaded.  READ-TOKEN/COMPLETE-INPUT handle editing; Esc
+cancels, empty Return selects nothing, and the typed name is resolved with
+FIND-COMMAND-BY-NAME.
 "
   (let ((eikonal.clim:*abort-gestures*
           (cons #\Escape eikonal.clim:*abort-gestures*)))
     (handler-case
-        (let ((command (eikonal.clim:accept
-                        `(eikonal.clim:command-name :command-table ,command-table)
-                        :stream pane
-                        :prompt prompt)))
-          (when (and command
-                     (symbolp command)
-                     (eikonal.clim:command-accessible-in-command-table-p
-                      command command-table))
-            (values command (command-name command))))
+        (multiple-value-bind (object successp string)
+            (eikonal.clim:complete-input
+             pane
+             (lambda (string mode)
+               (eikonal.clim:complete-from-possibilities
+                string
+                (extended-command-completion-names command-table string)
+                nil
+                :action mode
+                :name-key #'identity
+                :value-key #'identity))
+             :allow-any-input t)
+          (when successp
+            (let* ((typed (if (stringp object) object string))
+                   (command (and typed (plusp (length typed))
+                                 (find-command-by-name typed command-table))))
+              (when command
+                (values command (command-name command))))))
       (eikonal.clim:abort-gesture ()
         (values nil nil)))))
 

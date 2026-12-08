@@ -24,6 +24,26 @@
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
   ok)
 
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.smex" :silent t))
+
+(let* ((reset (find-symbol "SMEX-RESET" "EIKONAL.SMEX"))
+       (record (find-symbol "SMEX-RECORD-INVOCATION" "EIKONAL.SMEX")))
+  (check "smex 候选引擎可用" (and reset (fboundp reset) record (fboundp record)))
+  (when (and reset record)
+    (funcall reset)
+    (funcall record "undo")
+    (let ((names (eikonal.editor.base::extended-command-completion-names
+                  'eikonal.editor.base:global-table "")))
+      (check "空查询按 smex 历史把 undo 排第一"
+             (and names (string= "undo" (first names)))
+             (format nil "first=~s count=~d" (first names) (length names))))
+    (let ((names (eikonal.editor.base::extended-command-completion-names
+                  'eikonal.editor.base:global-table "lsthm")))
+      (check "fuzzy 查询 lsthm 命中 list-themes"
+             (and names (string= "list-themes" (first names)))
+             (format nil "first=~s" (first names))))))
+
 (defvar *frame* nil)
 (defvar *process* nil)
 (defvar *result* nil)
@@ -91,7 +111,7 @@
            (run-case (loop for char across "Undo"
                            collect (list (intern (string-upcase (string char)) :keyword) char)))
          (check "输入命令名后返回命令符号" (and (null error) (first result))
-                (format nil "result=~s error=~s" result (and error (type-of error))))
+                (format nil "result=~s error=~s" result (and error (princ-to-string error))))
          (check "返回 Emacs 风格命令名" (and (first result) (string= "undo" (second result)))
                 (format nil "name=~s" (second result))))
        (multiple-value-bind (result error)
@@ -99,11 +119,11 @@
          (push-key (eikonal.clim:frame-standard-input *frame*) :escape #\Escape)
          (wait-until (lambda () (or *result* *error*)) :seconds 5)
          (check "Escape 取消返回 NIL" (and (null error) (null result))
-                (format nil "result=~s error=~s" result (and error (type-of error)))))
+                (format nil "result=~s error=~s" result (and error (princ-to-string error)))))
        (multiple-value-bind (result error)
            (run-case nil)
-         (check "空 Return 不选命令" (and (null error) (null result))
-                (format nil "result=~s error=~s" result (and error (type-of error))))))
+         (check "空 Return 不选命令" (and (null error) (or (null result) (null (first result))))
+                (format nil "result=~s error=~s" result (and error (princ-to-string error))))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

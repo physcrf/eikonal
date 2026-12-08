@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **M-x 回落补全改用 smex 候选（CG1.1 第七片，2026-12-08）**：
+  `EXTENDED-COMMAND-COMPLETION-NAMES` 运行时查找 `EIKONAL.SMEX:SMEX-CANDIDATES`
+  （smex 依赖本包，不能编译期依赖），把 fuzzy/prefix/substring 与最近使用/次数
+  排序交给 CLIM `COMPLETE-INPUT`；smex 未加载时回落到命令表显示名。默认 M-x 仍是
+  smex 浮层。`check-command-accept` 8/0（新增历史排序、fuzzy `lsthm`→
+  `list-themes`）；`make test` 383/0、`make smoke` 22/0、BUILD-OK（0 warnings）。
+
 - **clipping-slot 忽略 disabled child（CG1.6，2026-12-08）**：`CLIPPING-SLOT-PANE`
   的 compose/allocate 只在 child 存在且启用时处理，与 rack 的 disabled 语义一致；
   新增 `check-clipping-slot`（3/0）。`eikonal.clim/test` 2193/0、`make test`
