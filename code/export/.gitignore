@@ -1,0 +1,3 @@
+*.fasl
+_eikonal-fasl/
+examples/output/
