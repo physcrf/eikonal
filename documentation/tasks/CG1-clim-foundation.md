@@ -725,6 +725,11 @@ disabled child 不再被 compose/allocate。新增 `dev/probes/check-clipping-sl
 `CHANGE-SPACE-REQUIREMENTS`；裁剪槽/滚动条行为不变。`make test` 383/0、
 `make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
 
+**结果（第四片：底部 info 行走 RESIZE-SHEET，2026-12-09，完成）**：
+`PLACE-HELP-INFO-ROWS` 的聊天 info / 分隔 / 编辑 info 三个槽不再直接
+`SETF SHEET-REGION`，改用 `RESIZE-SHEET` 设宽高，位置仍显式设 transformation。
+`make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
