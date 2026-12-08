@@ -814,9 +814,13 @@ path。这样既有的右键 `document-node->describe-block` translator（用
 **未完成（2026-12-09）**：尝试在命令里对 surface pane 调
 `CLIM:ACCEPT 'BLOCK :stream pane`，再把左键事件排到同一 pane：accept 一直等待，
 点击没有完成它（命令阻塞、没有返回 handle）。判断是 accept 的输入流/事件循环与
-ESA 命令循环还没对齐，需要单独的 stream/input-context 接法。另：嵌套文本
-presentation 的 bbox 是父记录局部坐标，直接用于 pointer 事件会点不中；文本
-translator 的端到端探针暂缺。块级 translator 的端到端探针（4/0）仍有效。
+ESA 命令循环还没对齐，需要单独的 stream/input-context 接法。另：文本
+presentation（`TEXT-RUN`）在 output history 里是**顶层绝对 bbox**
+（例：`(15 14 57 42)`，parent 是 history，position `(15 14)`），并不是嵌套局部
+坐标。给它加 `TEXT-RUN` translator，再加一个 `T` 的通配 translator，排队左键后
+caret 仍不变；块 translator 同路径却 4/0。因此问题不在坐标，而在
+`find-innermost-presentation-match` 对文本记录/输入 context 的选择，需要单独查。
+块级 translator 的端到端探针（4/0）仍有效。
 
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
