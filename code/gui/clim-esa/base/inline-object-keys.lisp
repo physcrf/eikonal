@@ -79,6 +79,32 @@ the object and left the formula on the next line (user 2026-11-22).")
     (declare (ignore object))
     nil))
 
+(defgeneric inline-object-kill (object)
+  (:documentation
+   "Let OBJECT consume C-k at its item before the document kills a visual line.
+
+Returning true means the object handled the key.  The default does not consume
+it.  A focused formula clears its current cell content but keeps the slot and
+the structural focus (C-c C-k remains the command that deletes the cell itself);
+without this hook C-k fell through to the document kill, which cannot form a
+range for an inline-object node and either did nothing or, inside a block, could
+look like a document edit while the formula focus stayed active (CM2.2).")
+  (:method ((object t))
+    (declare (ignore object))
+    nil))
+
+(defgeneric inline-object-paragraph (object direction)
+  (:documentation
+   "Let OBJECT answer a paragraph motion (C-UP / C-DOWN) at its item.
+
+DIRECTION is :FORWARD or :BACKWARD.  Returning true means the object handled
+the motion.  NIL lets the ordinary document paragraph motion run; an object that
+leaves its own focus first may still return NIL so the document caret moves on
+without a stale structural focus (a focused formula does exactly that, CM2.2).")
+  (:method ((object t) direction)
+    (declare (ignore object direction))
+    nil))
+
 ;;; 行内对象协议：插入、退格/删除、换行都先问对象；定位见 INLINE-OBJECT-AT-POSITION。
 
 (defgeneric inline-object-insert-character (object character)

@@ -144,6 +144,11 @@ focus-owner
   对象没吃才走文本的 `:LINE-EDGE` 单位 —— 与方向键同一套「对象先吃键」规则，命令层
   不再为公式单独分支。公式表还把 M-left 覆盖成窗口焦点命令；命令查找按
   `EIKONAL.EDITOR.CHAT` → `SURFACE` → `BASE` 依次找，避免 GP1.1 包迁移后把绑定装丢。
+- **公式里的 C-k / 段落（CM2.2）**：C-k 清当前格内容、保留槽与结构焦点，`C-c C-k`
+  仍是删格；C-↑/C-↓ 先退出公式，再走文档段落单位。两者都先问对象
+  （`INLINE-OBJECT-KILL` / `INLINE-OBJECT-PARAGRAPH`），不会出现“文档光标走了、
+  公式焦点还藏着”。语义决定与测试见 [tasks/CM2](tasks/CM2-caret-model-continuation.md)
+  §2.2.1。
 - 开发构建断言：同一 pane 的 caret 行 == point 行；不等时打印调用点。
 - 静态探针：`python3 dev/probes/check-cursor-writes.py` 检查导航文件不再直接写
   `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET`。
@@ -207,7 +212,10 @@ math 注册的 handler 会先“离开公式”，所以第 8 层“编辑区 �
 ## 6. 验收
 
 - 任意 owner 组合下，Esc 只有一个确定答案，任何序列都不 `frame-exit`；
-- 任意导航命令后 caret 行 == point 行；顶部/底部不环绕；
+- 任意导航命令后 caret 行 == point 行；顶部/底部不环绕；`check-caret-point` 严格模式
+  surface 直写 0；
+- 公式里 C-k 清当前格（C-c C-k 删格）、C-↑/C-↓ 先退出再段落；模型与真实 surface
+  测试都不允许“文档光标走了、公式焦点还藏着”；
 - 临时窗口关闭后对象不在栈、不在 buffer 表、不可再显示；
 - 3000 条消息 + 流式时按住方向键不卡，停键不滑行（p95 < 50ms，目标 < 16ms）；
 - 今天用户报过的 22 条交互反馈都能在 `check-*` 里找到对应 trace。

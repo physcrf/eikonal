@@ -51,3 +51,47 @@ Backspace 还要看光标**前面**紧挨着的对象：公式右侧的光标通
                (inline-object-newline object))
       t)))
 
+
+(defun document-surface-try-inline-object-kill (pane)
+  "光标处的行内对象先吃掉 C-k；吃掉就重画并返回 T（CM2.2）。
+
+公式把 C-k 解释成“清空当前格内容、保留槽与结构焦点”，与 C-c C-k 的“删掉这一格”
+分开。对象没吃才落回文档的视觉行 kill。
+"
+  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+    ;; 公式编辑时文档光标停在公式**右侧**（2:0），结构焦点在公式内部；只查
+    ;; AT-CARET 找不到它。Backspace 协议同样补看“光标前紧挨着的对象”，但 C-k
+    ;; 只在对象确实画着自己的 caret（正在结构编辑）时才吃，避免把光标左边的
+    ;; 普通公式清掉。
+    (let ((from-before nil))
+      (when (null object)
+        (multiple-value-setq (object node)
+          (document-surface-inline-object-before-caret pane))
+        (setf from-before t))
+      (when (and object node
+                 (document-surface-object-editable-p pane node)
+                 ;; 光标在对象右侧时，只有对象正在结构编辑才吃 C-k。
+                 (or (not from-before)
+                     (inline-object-caret-p object pane))
+                 (inline-object-kill object))
+        (document-surface-invalidate-layout pane :keep-metrics t)
+        (document-surface-request-refresh pane)
+        t))))
+
+(defun document-surface-try-inline-object-paragraph (pane direction)
+  "光标处的行内对象先回答段落移动（CM2.2）；吃掉返回 T。
+
+公式在这里**退出结构编辑并返回 NIL**：段落是文档单位，公式不自己按格跳；先退出
+才不会出现“文档光标走了、公式焦点还藏着”。"
+  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+    (when (null object)
+      (multiple-value-setq (object node)
+        (document-surface-inline-object-before-caret pane)))
+    (when (and object node
+               (document-surface-object-editable-p pane node))
+      ;; 公式退出时会先清掉自己的结构光标；对象画过自己的 caret 就要重画这一块，
+      ;; 否则最后一个结构光标会留到下一次整块刷新。
+      (let ((owned (inline-object-caret-p object pane)))
+        (prog1 (inline-object-paragraph object direction)
+          (when owned
+            (document-surface-request-refresh pane)))))))

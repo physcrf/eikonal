@@ -44,6 +44,9 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
+      ;; CM2.2：对象先吃 C-k。公式清当前格内容（保留槽），不与 C-c C-k 的删格重复。
+      (when (document-surface-try-inline-object-kill pane)
+        (return-from com-document-editor-kill-line nil))
       (let* ((document (base:session-document session))
              (caret (eikonal.editor.surface:document-surface-caret pane))
              (layout (with-noted-errors () (eikonal.editor.surface:document-surface-layout pane)))

@@ -256,6 +256,8 @@
                 #:inline-object-select-internal
                 #:inline-object-insert-character
                 #:inline-object-newline
+                #:inline-object-kill
+                #:inline-object-paragraph
                 #:inline-object-caret-p
                 #:inline-object-delete
                 #:inline-object-move
@@ -585,6 +587,8 @@
    #:inline-object-select-internal
    #:inline-object-insert-character
    #:inline-object-newline
+   #:inline-object-kill
+   #:inline-object-paragraph
    #:inline-object-caret-p
    #:inline-object-delete
    #:inline-object-move

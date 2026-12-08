@@ -210,6 +210,8 @@ api:inline-object-click
 api:inline-object-insert-character
 api:inline-object-delete
 api:inline-object-newline
+api:inline-object-kill
+api:inline-object-paragraph
 api:inline-object-move
 api:inline-object-enter
 api:inline-object-caret-p
@@ -218,7 +220,10 @@ api:inline-object-redo
 ```
 
 **规则只有一条**：任何会改动「光标处」内容的编辑动作（插入字符、退格/删除、Enter）都
-先问对象——对象吃掉就按它的来，没吃才执行文本编辑。普通 Backspace 在公式右侧
+先问对象——对象吃掉就按它的来，没吃才执行文本编辑。C-k 与段落移动也走同一条规则：
+`inline-object-kill` 让对象吃掉 C-k（公式清当前格内容、保留槽，与 C-c C-k 的删格分开）；
+`inline-object-paragraph` 让对象先处理 C-↑/C-↓（公式退出结构编辑后返回 NIL，段落仍按
+文档单位走），这样不会出现“文档光标走了、对象焦点还藏着”（CM2.2，2026-12-08）。普通 Backspace 在公式右侧
 （光标落在后一个节点的 0 列）用 `:backward-enter` 问对象：公式先进入并从最后一叶
 删一格；`C-Backspace` 不走这条，仍整块删。解析对象是 `INLINE-OBJECT-AT-POSITION`
 （document + position，跟后端无关），调用点是文档面的

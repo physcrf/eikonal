@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **公式 C-k / 段落命令协议（CM2.2，2026-12-08）**：C-k 在聚焦公式里不再落到
+  “无反应/文档 kill”的模糊状态：它清当前格内容、保留槽与结构焦点（一步 undo），
+  与 `C-c C-k` 的删格分开；`C-↑/C-↓` 先退出公式再按文档段落移动，不会留下“文档
+  光标走了、公式焦点还藏着”。新增 `INLINE-OBJECT-KILL` /
+  `INLINE-OBJECT-PARAGRAPH` 泛型（默认 NIL），经 `eikonal.editor.api` 导出；
+  surface 的 kill/段落命令先问对象。测试：公式模型 24/0（清格、焦点、undo、
+  空槽 no-op）、真实 `.eikon` surface 33/0（C-k 清格且文档节点不变、空槽再按
+  不删节点、段落退出并移动光标）；`make test` 383/0、`make smoke` 22/0、
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+
 - **光标投影收口（CM2，2026-12-08）**：位置真相是 session 的 `VIEW-STATE-CARET`，
   buffer 的 `EDIT:POINT` 只是投影；isearch / query-replace / eval 跳转 / xref-pop /
   editor-tools 的替换后定位曾直接挪 point，导致“搜索/替换/跳转之后光标画在旧位置、

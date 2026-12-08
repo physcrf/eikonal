@@ -1,6 +1,7 @@
-# CM2 · 光标模型续：position/point 投影 + 公式命令协议（in-progress）
+# CM2 · 光标模型续：position/point 投影 + 公式命令协议（completed）
 
-> 状态：**in-progress**（2026-12-08 开；CM2.0 投影审计已落地，CM2.1/CM2.2 待做）。
+> 状态：**completed**（2026-12-08 开并完成 CM2.0–CM2.2；surface 直写 11 → 0，
+> 公式 C-k / 段落协议落地，见 §4/§5）。
 > 来源：2026-12-08 光标/移动统一复查（CM1 后续）。CM1 已把方向键、C-a/C-e、
 > 词/段、表格、公式方向键、点击、拖选、翻页、跳转收进
 > `DOCUMENT-SURFACE-APPLY-CARET`；本轮又把 pane 的 `CARET-AFFINITY` +
@@ -136,13 +137,23 @@ allowlist 并写理由。
 `eikonal.math/input-mode.lisp`、`eikonal.math/editor-table.lisp`、
 `eikonal.math/tests/check-formula-*.lisp`。
 
-先写一段**语义决定**（进本文件 §2.2.1）：
+#### §2.2.1 语义决定（2026-12-08 定稿）
 
-- C-k 在公式里是“杀当前格的内容”还是“杀到公式末尾”？是否需要 undo 一步？
-  当前文档 C-k 在公式上什么也不做，不能保持“看起来没反应”；
-- 段落移动（若做）在公式里是“按因子/按格”还是“退出公式”？
-- 与公式已有的结构命令（C-c C-k 删除格、C-c C-n/p 上下格）如何分工，避免
-  两套键做同一件事。
+- **C-k = 清空当前格内容，保留槽与结构焦点**。公式里的“一行”不是一个文档行：
+  文档 C-k 按视觉折行/源码行算，在行内对象上根本凑不出可删 range（实测“看起来
+  没反应”）。清格是 C-k 在文本里“杀掉行内容、留下空行”的对应物：它不改结构，
+  只把当前格变成可见空槽，焦点仍在这一格，继续输入直接填回去。
+- **与 C-c C-k 分工**：`C-c C-k`（`formula-structure-delete`）删掉这一格本身，
+  父结构少一个参数；C-k 只清内容、不动结构。两把键做的是不同粒度的事，不是
+  同一个命令的第二个绑定。`C-c C-n/p`（上下格）也不受影响。
+- **undo 一步**：清格走 `formula-editor-replace-content`，与其它公式编辑一样
+  只压一条 undo；已输入但未提交的字符 run 先 flush（那是它自己的一条），所以
+  C-_ 先回到“有内容、焦点还在”。
+- **C-↑/C-↓（段落）在公式里 = 先退出公式，再走文档段落移动**。公式不发明
+  “按格/按因子”的段落单位：段落是文档单位，退出后光标按文档的 `:PARAGRAPH`
+  单位走。这样不会出现“文档光标走了、公式结构焦点还藏着”的第二状态。
+- 不新增键位：沿用 `document-surface-table` 的 C-k 与 C-↑/C-↓；公式表继承它，
+  所以公式焦点下自然落到这两个协议入口。
 
 实现：
 - 新增 `INLINE-OBJECT-KILL`（默认 NIL），surface 的 kill 命令在写文档 range
@@ -220,6 +231,38 @@ allowlist 并写理由。
   `make test` 383/0；`make smoke` 22/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK
   （own warnings 8，未增加）。
 
+### CM2.2 公式 kill / 段落协议（2026-12-08，完成）
+
+- 语义按 §2.2.1 定稿：C-k 清当前格内容、保留槽（C-c C-k 仍删格）；C-↑/C-↓ 先退出公式
+  再按文档段落移动；不新增键位。
+- `code/gui/clim-esa/base/inline-object-keys.lisp`：新增 `inline-object-kill` /
+  `inline-object-paragraph` 泛型（默认 NIL）；`code/api/editor/packages.lisp` 经
+  editor API 导出（不影响 `eikonal.api` 的 80 项稳定面基线）。
+- `document-surface-object-input.lisp`：`DOCUMENT-SURFACE-TRY-INLINE-OBJECT-KILL/-PARAGRAPH`。
+  C-k 先查光标处对象，光标停在公式右侧时补看“紧挨着的对象”，但只有对象正在结构编辑
+  （`inline-object-caret-p`）才吃；段落移动对焦点公式返回 NIL，让文档继续走。
+- `document-editor-kill.lisp` 与 `document-surface-motion.lisp` 在写文档 range / 移动段落
+  之前先问对象。
+- `eikonal.math/structure.lisp`：`formula-editor-clear-cell`（清当前格、一步 undo）+
+  两个 `api:inline-object-*` 方法。
+- 模型测试（`eikonal.math/tests/check-formula-caret-selection.lisp`）：24/0，覆盖清格后
+  表达式、焦点仍在原路径、一步 undo 回原式、空槽 no-op。
+- 真实 surface 测试（`eikonal.eikon/tests/check-eikon-surface.lisp`）：33/0，新增 5 项——
+  C-k 清格且文档节点数不变、焦点仍在公式、空槽再按 C-k 不删节点、段落移动后公式状态
+  清空、文档光标确实移动。
+- 验证：`make test` 383/0；`make smoke` 22/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+
 ## 5. 结果
 
-（CM2.0 与 CM2.1 完成，surface 直写 11 → 0；CM2.2 公式 kill/段落协议未做。）
+CM2 完成：位置真相仍是 `view-state-caret`，buffer point 只是投影，surface 直写点
+**11 → 0**；公式的 C-k 与段落移动有了明确协议和两层测试（模型 24/0、真实 surface
+33/0）。改动的拥有文件：`dev/probes/check-caret-point.lisp`、
+`code/gui/clim-esa/{isearch,isearch-query-replace,eval-commands,eval-repl,xref,
+editor-tools,document-unit-motion,document-editor-kill,document-surface-motion,
+document-surface-object-input,base/inline-object-keys,base/packages,
+surface-packages}.lisp`、`code/api/editor/packages.lisp`、
+`eikonal.math/{structure.lisp,tests/check-formula-caret-selection.lisp}`、
+`eikonal.eikon/tests/check-eikon-surface.lisp`、文档与 CHANGELOG。
+
+遗留：isearch 的真实按键回合仍只做了静态/模型验证（交互 loop 读 gesture）；公式
+C-k 的“清当前格”是产品语义决定，若以后要“杀到公式末尾”属于新切片。

@@ -304,8 +304,12 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
    (document-surface-paragraph-target pane direction)))
 
 (defun document-surface-move-by-paragraph (pane direction)
-  "C-上 / C-下：按段移动。"
-  (eikonal.editor.surface:document-surface-move pane :paragraph direction))
+  "C-上 / C-下：按段移动。
+
+公式焦点先退出（对象返回 NIL 让文档继续走），避免“文档光标动了、公式状态还藏着”
+（CM2.2）。"
+  (unless (document-surface-try-inline-object-paragraph pane direction)
+    (eikonal.editor.surface:document-surface-move pane :paragraph direction)))
 
 (defun document-surface-select-all (pane)
   "把整篇 document 选上：mark 在开头，caret 在末尾；返回选区。"
