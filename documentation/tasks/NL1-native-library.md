@@ -415,6 +415,55 @@ NL1.5 与 NL1.7 的恢复/性能加固后补。
 
 ## 8. 结果
 
+### 2026-12-08 · NL1.2 数据库、索引、查询、store（已落地）
+
+**改了哪些文件**（`eikonal.ebib/`）
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `database.lisp`（新） | `database` 容器；`open-library`（`:reuse`/`:reload`/`:error`）、`create-library`（database-first 与旧单文件两种入口）、`close-library`、`save-all`、默认库、跨库 `find-entry`/`all-entries`/`find-entry-by-id`、跨库重复 key 诊断 |
+| `index.lisp`（新） | id/key/alias/type/year/tag/collection/status/text-cache；打开/导入全量重建，`add-entry` 与字段/标签/状态/集合写入增量更新（`%reindex-entry`）；`rebuild-indexes` |
+| `query.lisp`（新） | tokenizer + 递归下降 parser（AND/OR/NOT/括号、`field:value`、`=`/`!=`/`~`/`>=`/`<=`/`>`/`<`、引号裸词）；简单过滤键走索引桶，query 词走 text-cache；多键稳定排序（空值最后）；`run-query`、`saved-searches`/`save-search`/`delete-search` |
+| `store.lisp`（新） | `library-store` 协议（load/save-library/save-entry/delete-entry）+ `sexp-file-store` + `*default-store*` |
+| `library.lisp` / `entry.lisp` / `native-packages.lisp` / `eikonal.ebib.asd` | library 加索引槽与 `database` 槽；`create-library` 拆成内部构造；entry 写入触发重索引；导出与组件接入 |
+| `tests/check-query.lisp`（新） | 42 项：parser、AND/OR/NOT、数值/集合/状态/类型、排序、索引桶增量、跨库查找/诊断、save-all/close、store、saved-search、1 万条 perf |
+
+**跑过的命令与数字**
+
+- `sbcl --non-interactive --load tests/run-tests.lisp`：native **44 / 0**、
+  query **42 / 0**、v1 **65 / 0**。
+- `make test`（ASDF test-op）：**PASS，全部通过**。
+- 1 万条性能（本机、生成数据；预算见 §5.4）：
+  - open **281–295 ms**（预算 500）
+  - save **155–163 ms**（预算 500）
+  - 子串查询 **9–11 ms**（预算 50）
+  - tag 过滤 **< 1 ms**（预算 10）
+- 测试不再改写仓库 fixture：`test-database` 先复制 `normal.ebib` 到
+  `_test-tmp/` 再 `save-all`（第一次跑曾把 fixture 规范化写回，已修）。
+
+**语义**
+
+- `find-entries` 的简单过滤键（tag/collection/status/type/year）用索引桶先缩集，
+  query 词用 `text-cache`；默认只查默认库，`:all t` 跨库。
+- 排序是稳定多键；字符串 `"-year"` 表示降序；空值永远排最后。
+- `status:`/`tag:` 的默认操作符按精确匹配（`status:read` 不匹配 `reading`），
+  显式 `~` 才是子串；其他字段默认子串。
+- `save-search` 写入 library 的 `:saved-searches` 并标 dirty；`delete-search`
+  幂等。
+- 索引是缓存：`add-entry` 以及字段/标签/状态/评分/集合写入都走
+  `%reindex-entry`；外部直接改 `library-entries` 后调用 `rebuild-indexes`。
+- store 第一版只有单文件实现；`save-entry`/`delete-entry` 仍是整库原子写
+  （1 万条 163 ms，在预算内），将来换后端不动模型/API。
+
+**剩余**
+
+- **NL1.3**：`.bib` 导入/导出/迁移（`eikonal.ebib.bib` 真正实现），含
+  `@string` 展开、crossref→关系、annote→notes、keywords→tags、迁移幂等与
+  dry-run。
+- NL1.4–NL1.7：UI、元数据/批量/虚拟库、上游集成与兼容层、加固/文档/打包。
+- 性能预算里「编辑一条并刷新列表 < 50 ms」尚未单独测；索引增量已做，等 UI
+  列表存在后测端到端。
+
 ### 2026-12-08 · NL1.1 模型 + codec + 原子保存（已落地）
 
 **改了哪些文件**（`eikonal.ebib/`）
