@@ -57,8 +57,6 @@
   * REQUEST —— 后端交过来的整份请求（一问或多问）；
   * ANSWER —— 读完的答案 plist（回合线程按它走）；
   * CANCELLED-P —— 人按了 Esc（与「答了空答案」是两件事）；
-  * CHOICE —— 正在画的那个选择框的状态（QUESTION-CHOICE 结构）。面板的显示函数按它
-    决定画不画框、高亮在哪一行；一问没问完之前一直有值，问完清掉（于是框自然收起）；
   * ABORTED-P —— 回合那边已经不等了（超时、打断、窗口关掉）。选择框读键时每 0.2 秒
     看一次这个标志，看到就收起；否则模型早走了，界面还停在模态框里吃键。"
   (request nil :read-only t)
@@ -67,8 +65,7 @@
   (session nil :read-only t)
   (answer nil)
   (cancelled-p nil)
-  (aborted-p nil)
-  (choice nil))
+  (aborted-p nil))
 
 (defun option-labels (question)
   "QUESTION 的选项标签，一个字符串列表。"
@@ -389,14 +386,6 @@ DSH web 的 composer 用 14px 选项 / 16px 标题 / 13px 说明 / 11px 眉毛�
       (push-row (question-choice-hint multi) :hint nil)
       (nreverse rows))))
 
-(defvar *chat-question-choice-records* (make-hash-table :test #'eq :weakness :key)
-  "面板 → 最近一帧画出来的那个选择框的**输出记录**（见 CHAT-DRAW-QUESTION-CHOICE）。
-
-面板整段重画时框记录会重建，所以显示函数每次都把新的那条记进来；挪高亮只要
-`REDISPLAY` 这一条，不必把整段对话重放一遍（见 REFRESH-QUESTION-CHOICE）。面板被清掉时
-CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因此只是「下一次整段重画之前」
-的临时值 —— 真要用它之前都先看窗格还在不在（SHEET-GRAFTED-P）。")
-
 (defun question-choice-card-nodes (rows)
   "ROWS（`(TEXT KIND HIGHLIGHTED CHOICE-INDEX PROPS)`）→ 一个 `:card` 块。
 
@@ -451,35 +440,6 @@ CLIM 会把旧记录从那本更新映射里删掉，这里留着的旧记录因
                  :radius (question-choice-ui-size 0.86)
                  :pill-radius (question-choice-ui-size 0.57)
                  :choice-rows (nreverse choice-lines))))))
-
-(defun chat-question-choice-nodes (frame)
-  "把这一问的选择框做成 document 节点，接在主聊天 surface 的对话末尾。
-
-旧的自绘窗格按输出记录画框（CHAT-DRAW-QUESTION-CHOICE）；surface 是 document，所以
-把 QUESTION-CHOICE-ROWS 做成一个 `:card` 块：卡片底、选中 pill、序号徽标/复选框、
-推荐 chip 由 block-frames 按行里的 `:CHOICE-*` 属性画，文字仍是 text-run（可选中/复制）。
-这些节点不写进会话：答完 CHOICE 清掉，下一次重画就只剩消息。"
-  (let* ((pending (and (typep frame 'eikonal) (frame-user-question frame)))
-         (choice (and pending (pending-question-choice pending))))
-    (when choice
-      (append
-       (list (doc:make-line-break))
-       (list (question-choice-card-nodes (question-choice-rows choice)))
-       (list (doc:make-line-break))))))
-
-(defun refresh-question-choice (frame)
-  "挪高亮 / 打勾之后只重画选择框那一条记录（不整段重放对话面板）。
-
-**必须在 frame 线程上调**（和 REFRESH-CHAT-TRANSCRIPT 一样）：它动的是窗格上的输出
-记录。没有记录（框还没画过）、窗格没了或没挂上时回落到整段重画 —— 那几种时候本来就该
-从头画一遍。锁与 REFRESH-CHAT-TRANSCRIPT 共用同一把，免得和别处的整段重放撞上（见那里
-的注释）；回落的调用放在锁**外面**，不然同那把不递归的锁会自己等自己。"
-  ;; 主聊天面板是 surface 时**没有**输出记录可局部重画：选择框是 document 末尾的
-  ;; 临时节点（CHAT-QUESTION-CHOICE-NODES），换高亮就是换节点再重画整块 surface。
-  (when (typep frame 'eikonal)
-    (return-from refresh-question-choice
-      (eikonal.editor.chat:chat-transcript-surface-refresh frame)))
-  (eikonal.editor.chat:refresh-chat-transcript frame))
 
 ;;; ---------------------------------------------------------------------------
 ;;; frame 线程上读一个答案（↑/↓/回车/Esc）

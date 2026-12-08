@@ -128,8 +128,7 @@ CHAT-LIVE-PANE.LISP）。留在转录 document 里的话，每片分片都会改
                :pane pane
                :flat t
                :document cached
-               :live nil
-               :extra-nodes (eikonal.editor.chat:chat-question-choice-nodes frame))))
+               :live nil)))
         (setf (frame-chat-transcript-document frame) document
               (frame-chat-transcript-document-session frame) session)
         document))))

@@ -437,7 +437,6 @@
    #:chat-input-table
    #:chat-surface-table
    #:*chat-input-history*
-   #:*chat-question-choice-records*
    #:*chat-registry-lock*
    #:*chat-session-frames*
    #:*chat-transcript-follow*
@@ -509,7 +508,6 @@
    #:chat-persona
    #:com-chat-persona
    #:frame-user-question
-   #:pending-question-choice
    #:question-choice-chosen
    #:question-choice-index
    #:question-choice-labels

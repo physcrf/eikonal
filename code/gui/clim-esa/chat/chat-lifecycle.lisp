@@ -84,14 +84,6 @@
   (remhash frame eikonal.editor.chat:*chat-transcript-follow*)
   (when (eq eikonal.editor.chat:*last-chat-frame* frame)
     (setf eikonal.editor.chat:*last-chat-frame* nil))
-  ;; 按窗格索引的选择框记录：值是一条 updating-output 记录，记录里的显示闭包捕获了
-  ;; SESSION；窗口关了还留在全局表里就是真泄漏。项渲染缓存同理（键里不含 frame，
-  ;; 关窗时整表清掉最省心；下一次重画会重新生成本窗口需要的那些）。
-  (dolist (pane (list (frame-chat-transcript-surface-pane frame)
-                      (frame-chat-status frame)
-                      (frame-chat-input frame)))
-    (when (and pane (boundp 'eikonal.editor.chat:*chat-question-choice-records*))
-      (remhash pane eikonal.editor.chat:*chat-question-choice-records*)))
   (forget-editor-bridge frame)
   frame)
 

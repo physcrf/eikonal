@@ -172,8 +172,7 @@
                 #:toggle-chat-group)
   (:import-from #:eikonal.editor.base
                 #:*chat-input-history*
-                #:*chat-question-choice-records*
-                #:*chat-registry-lock*
+                             #:*chat-registry-lock*
                 #:*chat-session-frames*
                 #:*chat-transcript-follow*
                 #:*last-chat-frame*
@@ -232,7 +231,6 @@
                 #:chat-persona
                 #:com-chat-persona
                 #:frame-user-question
-                #:pending-question-choice
                 #:question-choice-chosen
                 #:question-choice-index
                 #:question-choice-labels
@@ -752,10 +750,8 @@
    #:chat-table-outer-border-ink
    #:chat-user-message-fill-ink
    #:chat-user-message-p
-   #:*chat-question-choice-records*
    #:+question-choice-label-indent+
    #:+recommended-suffixes+
-   #:chat-question-choice-nodes
    #:option-labels
    #:parse-question-answer
    #:parse-recommended-label
@@ -778,7 +774,6 @@
    #:question-choice-ui-style
    #:question-prompt
    #:recommended-option-indices
-   #:refresh-question-choice
    #:resolve-question-frame
    #:+chat-status-cache-seconds+
    #:+chat-task-bar-button-gap+

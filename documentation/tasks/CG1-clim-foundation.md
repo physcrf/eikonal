@@ -645,6 +645,12 @@ output history。**尚未接进 surface**（下一片替换直接 `draw-rectangl
 `updating-output` 查找缓存时不再需要外层包装。`check-typeset-block-record` 扩到
 11/0（新增协议读取检查）。`make test` 383/0、`make smoke` 22/0。
 
+**清理（2026-12-09）**：选择题迁到 `choose-one`/`choose-many` 后，旧的
+`chat-question-choice-nodes`、`refresh-question-choice`、`pending-question-choice`
+槽与 `*chat-question-choice-records*` 表已无调用方，一并删除（含包导出）；
+`chat-transcript-follow` 不再传 `:extra-nodes`。`make test` 383/0、
+`make smoke` 22/0。
+
 **状态：完成（2026-12-09）**。验收探针：`check-ask` 16/0、`check-ask-pane`
 11/0、`check-ask-async` 4/0、`check-menu-filter` 6/0、`check-notify` 5/0、
 `check-dired-confirm` 4/0、`check-dired-paths` 4/0、`check-av-keys` 6/0、

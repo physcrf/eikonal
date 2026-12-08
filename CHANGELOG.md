@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **清理旧 questions 选择框代码（CG1.2，2026-12-09）**：删除
+  `chat-question-choice-nodes`、`refresh-question-choice`、`pending-question-choice`
+  槽/导出与 `*chat-question-choice-records*`；transcript 不再传 `:extra-nodes`。
+  `make test` 383/0、`make smoke` 22/0。
+
 - **CG1 复核（round 110，2026-12-09）**：探针 sweep **35/35**（新增
   progress-bar/thin-scroll-bar/icon-button/records-replay/chat-live）；
   `make test` 383/0、`make smoke` 22/0、`EIKONAL_CHAT=0` BUILD-OK。
