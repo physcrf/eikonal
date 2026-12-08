@@ -1,6 +1,7 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1–1.7 未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 前置验证完成，
+> CG1.1 实现与 CG1.2–1.7 未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -274,6 +275,13 @@ eikonal.clim/
 5. 迁移 `read-minibuffer-line` 的调用点；删 `accept-1-for-minibuffer`、
    `handle-empty-input`、`empty-input-p`、`invoke-handle-empty-input`
    （`minibuffer-pane.lisp:145-287`）。
+
+**前置验证（2026-12-08）**：新增 `dev/probes/check-minibuffer-pane-accept.lisp`，
+在真实离屏 editor frame 上从 frame 线程对 `frame-standard-input`（minibuffer pane）
+调用 `accept 'string`：空输入 + default 返回 `DEF`、空输入无 default 返回空串、
+不报 undefined function，4/0。字符回放（多字符/退格/TAB）用直接 `dispatch-event`
+不稳定（同一段代码有时只读回部分字符），留给 CG1.1 的真实窗口回合；这证明
+“accept 在迷你缓冲上可用”的前提成立，可以开始把 `read-minibuffer-line*` 迁过去。
 
 **拥有文件**：`eikonal/esclados/minibuffer/*`、`eikonal/code/gui/clim-esa/chat/chat-input-minibuffer.lisp`、
 `eikonal/code/gui/clim-esa/extended-command*.lisp`、`eikonal/code/smex/*`（只改候选/显示，
