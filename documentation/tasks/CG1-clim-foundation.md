@@ -251,7 +251,8 @@ eikonal.clim/
   2026-12-08 又补了公共命令元数据包装（`COMMAND-REQUIRED-ARGS` /
   `COMMAND-KEYWORD-ARGS` / `ENSURE-COMPLETE-COMMAND`）与 pattern 访问器，
   `eikonal.clim.internals::` 和 `climi::` **两种写法现在都是 0 处**；
-  `dev/probes/check-clim-internals.lisp` 同时扫两种写法。公共面：
+  `dev/probes/check-clim-internals.lisp` 同时扫两种写法；公共包装本身由
+  `dev/probes/check-command-metadata.lisp`（6/0）验证。公共面：
   `eikonal.clim:+control-key+/+shift-key+/+meta-key+/+super-key+/+hyper-key+`
   （原本已导出）、`frame-process`、`pane-user-height`、`make-named-color`、
   `queue-head`、`event-queue-empty-p`；后两个由

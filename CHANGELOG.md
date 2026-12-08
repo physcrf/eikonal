@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **公共命令元数据包装的探针（CG1，2026-12-08）**：新增
+  `check-command-metadata`（6/0），验证 `COMMAND-REQUIRED-ARGS` /
+  `COMMAND-KEYWORD-ARGS` / `ENSURE-COMPLETE-COMMAND` 已导出，`com-set-mode`
+  的必填参数、无关键字命令与未定义命令的返回值都符合预期。
+
 - **块记录接入 CLIM output history（CG1.3，2026-12-08）**：`check-typeset-block-record`
   扩到 8/0，验证 `TYPESET-BLOCK-RECORD` 能被 `ADD-OUTPUT-RECORD` 挂进
   `STANDARD-OUTPUT-RECORDING-STREAM` 的 output history 并被
