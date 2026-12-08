@@ -102,6 +102,28 @@
                 (%document-editor-after-edit pane))
               (display-message "光标已在文档或块末尾，没有可删的字符")))))))
 
+;; 左/右：编辑区、聊天输入框、帮助页共用 TEXT-EDITING-TABLE 的那两条绑定
+;; （TEXT-EDITING-COMMANDS.LISP 的 :LEFT/:RIGHT）。55f27e42（CM1.5 重写 Delete）
+;; 把这两个命令一起删掉了，绑定还在 —— 2026-12-08 用户按左右键报
+;; "com-document-editor-left is undefined"。CM1.3 起左右先让行内对象吃键，再走光标。
+(define-internal-command (com-document-editor-left
+                          :name "Document caret left"
+                          :command-table text-editing-table)
+    ()
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame session))
+    (when pane (document-surface-move-caret-with-object pane :left))))
+
+(define-internal-command (com-document-editor-right
+                          :name "Document caret right"
+                          :command-table text-editing-table)
+    ()
+  (multiple-value-bind (frame pane session)
+      (%document-editor-session-and-pane)
+    (declare (ignore frame session))
+    (when pane (document-surface-move-caret-with-object pane :right))))
+
 (define-internal-command (com-document-editor-undo
                           :name "Undo document edit"
                           :command-table document-editor)
