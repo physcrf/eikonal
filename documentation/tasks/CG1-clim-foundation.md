@@ -1,8 +1,8 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 前两片完成
-> （普通提示走 CLIM accept，补全走 complete-input），历史/initial 与
-> CG1.2–1.7 未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 前三片完成
+> （普通提示 accept、补全 complete-input、initial 预填），历史与 CG1.2–1.7
+> 未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -302,6 +302,18 @@ Escape 仍取消。完成规则改用 CLIM 的匹配（大小写不敏感，和�
 的大小写敏感不同——这是切片的已知行为变化）。预填 `:initial` 与 M-p/M-n 历史
 仍走手写读入器。探针 `check-minibuffer-pane-accept` 6/0 增加“带 `:completions`
 调用走 CLIM completion（空 Return）”。TAB 选中候选只能真实窗口回合验。
+
+**第三片（2026-12-08，完成）**：`:initial` 改走 accept 的 `:insert-default T`
+（`READ-MINIBUFFER-LINE-WITH-INITIAL`）：初始文本进 input editing 缓冲区、可继续
+编辑；清空后 Return 返回初始文本（旧读入器返回空串），这是已记录的产品语义变化。
+唯一调用点（chat 标题重命名）仍按“先 trim、空则自动标题”处理，清空+Return 现在
+等于保持原标题。探针增加 `:initial` 预填后 Return 的检查。
+
+**历史（未接）**：`:history`（M-p/M-n）仍走手写读入器，是目前唯一保留的 legacy
+路径；fork 的 input editing 没有历史手势，原计划“presentation history”需要在
+CG1.5 的 input context/命令循环里补。试过的 `:history-entries` 方案在 accept 的
+rescan/scan-pointer 语义下解析为空串（记录为失败的实现尝试，已回退），不进入
+代码。
 
 **拥有文件**：`eikonal/esclados/minibuffer/*`、`eikonal/code/gui/clim-esa/chat/chat-input-minibuffer.lisp`、
 `eikonal/code/gui/clim-esa/extended-command*.lisp`、`eikonal/code/smex/*`（只改候选/显示，

@@ -22,6 +22,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   legacy completions、直接 accept），`make test` 383/0、`make smoke` 22/0、
   `EIKONAL_RUN=0` BUILD-OK。改动文件：`code/gui/clim-esa/chat/chat-input-minibuffer.lisp`。
 
+- **迷你缓冲 :initial 改走 accept（CG1.1 第三片，2026-12-08）**：预填文本改走
+  `accept` 的 `:insert-default T`（`READ-MINIBUFFER-LINE-WITH-INITIAL`），进 input
+  editing 缓冲区、可继续编辑；清空后 Return 返回初始文本（旧读入器返回空串，已知
+  产品语义变化）。`:history`（M-p/M-n）仍是唯一 legacy 路径，留给 CG1.5 的
+  input context/命令循环；探针 `check-minibuffer-pane-accept` 8/0。
+
 - **迷你缓冲补全改走 CLIM（CG1.1 第二片，2026-12-08）**：带 `:completions` 的
   提示改走 `COMPLETE-INPUT` + `COMPLETE-FROM-POSSIBILITIES`；TAB 映射到 CLIM 的
   `:COMPLETE` 手势、C-n 显示候选（`:POSSIBILITIES`），`allow-any-input` 保留

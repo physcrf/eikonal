@@ -117,19 +117,44 @@ Escape cancels via the same abort-gesture binding as the plain accept path."
       (eikonal.clim:abort-gesture ()
         (values nil t)))))
 
-(defun read-minibuffer-line* (pane prompt &key default initial completions history)
-  "Read one line: CLIM accept for plain reads, legacy loop for extras.
+(defun read-minibuffer-line-with-initial (pane prompt initial &key default)
+  "Read a line with INITIAL prefilled as editable text (CG1.1).
 
-CG1.1 过渡实现：`:INITIAL` / `:COMPLETIONS` / `:HISTORY` 仍走手写读入器（CLIM
-accept 在这几项上还没接好）；其余（绝大多数提示）走
-`READ-MINIBUFFER-LINE-VIA-ACCEPT`，由 CLIM 的 input editing 负责读入。"
+CLIM's `:insert-default T` puts the value into the input editing buffer.  The
+initial text therefore doubles as the default for an emptied Return: clearing the
+line and pressing Return yields INITIAL, not the empty string (difference from
+the legacy reader, documented in the task).  DEFAULT, when given, wins for an
+empty Return only if INITIAL is empty."
+  (let ((eikonal.clim:*abort-gestures*
+          (cons #\Escape eikonal.clim:*abort-gestures*)))
+    (handler-case
+        (values (eikonal.clim:accept 'string
+                                     :stream pane
+                                     :prompt prompt
+                                     :default (if (and initial (plusp (length initial)))
+                                                  initial
+                                                  (or default ""))
+                                     :default-type 'string
+                                     :insert-default t)
+                nil)
+      (eikonal.clim:abort-gesture ()
+        (values nil t)))))
+
+(defun read-minibuffer-line* (pane prompt &key default initial completions history)
+  "Read one line: CLIM accept/input editing for everything except history.
+
+CG1.1 过渡实现：普通提示走 `READ-MINIBUFFER-LINE-VIA-ACCEPT`（CLIM accept），
+`:COMPLETIONS` 走 `COMPLETE-INPUT`，`:INITIAL` 走 accept 的 `:insert-default`；
+只有 `:HISTORY`（M-p/M-n）仍走手写读入器——fork 的 input editing 还没有历史
+手势，等 CG1.5 的 input context/命令循环一起补。"
   (cond
-    ;; 预填与 M-p/M-n 历史还没接 CLIM，仍走手写读入器。
-    ((or initial history)
+    ;; M-p/M-n 历史还没接 CLIM（input editing 需要历史手势），仍走手写读入器。
+    (history
      (%read-minibuffer-line-legacy pane prompt
                                    :default default
-                                   :initial initial
                                    :history history))
+    (initial
+     (read-minibuffer-line-with-initial pane prompt initial :default default))
     (completions
      (read-minibuffer-line-completing pane prompt completions :default default))
     (t

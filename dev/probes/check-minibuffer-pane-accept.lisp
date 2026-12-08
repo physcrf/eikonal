@@ -73,6 +73,21 @@
       (setf cl-user::*accept-error* condition
             cl-user::*accept-result* nil))))
 
+(eikonal.editor.base:define-internal-command (com-probe-read-initial
+                                             :command-table eikonal.editor.base:global-table)
+    ()
+  (setf cl-user::*accept-error* nil)
+  (handler-case
+      (multiple-value-bind (line cancelled)
+          (eikonal.editor.chat:read-minibuffer-line*
+           (eikonal.clim:frame-standard-input eikonal.clim:*application-frame*)
+           "Probe: " :initial "OLD")
+        (setf cl-user::*accept-result* (list line)
+              cl-user::*accept-cancelled* cancelled))
+    (error (condition)
+      (setf cl-user::*accept-error* condition
+            cl-user::*accept-result* nil))))
+
 (cl:in-package #:cl-user)
 
 (defun wait-until (predicate &key (seconds 10))
@@ -85,13 +100,14 @@
   (and *frame* (ignore-errors (eikonal.clim:frame-standard-input *frame*))))
 
 (defun push-key (char &key (key-name (and (characterp char)
-                                         (intern (string-upcase (string char)) :keyword))))
+                                         (intern (string-upcase (string char)) :keyword)))
+                          (modifier-state 0))
   ;; 命令正在 frame 线程里读 minibuffer；没有 frame 循环替我们转发，直接把
   ;; 键盘事件派发到 minibuffer 窗格自己的队列。
   (let* ((pane (minibuffer-pane))
          (event (make-instance 'eikonal.clim:key-press-event
                                :sheet pane
-                               :x 0 :y 0 :modifier-state 0
+                               :x 0 :y 0 :modifier-state modifier-state
                                :key-name key-name :key-character char)))
     (eikonal.clim:dispatch-event pane event)))
 
@@ -102,16 +118,22 @@
   (setf *accept-result* nil *accept-error* nil *accept-cancelled* nil
         *accept-default* default
         *accept-completions* completions)
-  (dolist (key keys)
-    (if (eq key :escape)
-        (push-key #\Escape :key-name :escape)
-        (push-key key))
-    (sleep 0.05))
-  (unless (member :escape keys)
-    (push-return))
+  ;; 先把命令排进 frame 线程，等 accept 真正开始读键后再推键；否则空闲的
+  ;; frame 命令循环会先吃掉这些键（单字符回放不稳定的原因）。
   (eikonal.clim:execute-frame-command *frame*
                                      (list (or command
                                                'eikonal.editor.base::com-probe-minibuffer-accept)))
+  (sleep 0.3)
+  (dolist (key keys)
+    (cond ((eq key :escape)
+           (push-key #\Escape :key-name :escape))
+          ((and (consp key) (eq (first key) :meta))
+           (push-key (second key) :key-name (intern (string-upcase (string (second key))) :keyword)
+                     :modifier-state eikonal.clim:+meta-key+))
+          (t (push-key key)))
+    (sleep 0.05))
+  (unless (member :escape keys)
+    (push-return))
   (wait-until (lambda () (or *accept-result* *accept-error*)) :seconds 5)
   (values *accept-result* *accept-error* *accept-cancelled*))
 
@@ -126,6 +148,9 @@
        (check "离屏 editor frame 起来"
               (and (wait-until (lambda () (and *frame* (eikonal.editor.api:editor-window *frame*))))
                    (wait-until (lambda () (minibuffer-pane)))))
+       (check "frame 有独立进程（execute 才会排队而不是同步执行）"
+              (wait-until (lambda () (eikonal.clim:frame-process *frame*)))
+              (format nil "~s" (eikonal.clim:frame-process *frame*)))
        (check "frame-standard-input 是 minibuffer-pane"
               (typep (minibuffer-pane)
                      'eikonal.esclados.minibuffer::minibuffer-pane)
@@ -155,6 +180,14 @@
          (check "带 :completions 的调用走 CLIM completion（空输入 Return）"
                 (and (null error) (not cancelled) result
                      (string= "" (first result)))
+                (format nil "result=~s error=~s cancelled=~s"
+                        result (and error (type-of error)) cancelled)))
+       (multiple-value-bind (result error cancelled)
+           (run-accept-case ()
+                            :command 'eikonal.editor.base::com-probe-read-initial)
+         (check ":initial 预填后 Return 返回初始文本"
+                (and (null error) (not cancelled) result
+                     (string= "OLD" (first result)))
                 (format nil "result=~s error=~s cancelled=~s"
                         result (and error (type-of error)) cancelled)))
        (multiple-value-bind (result error)
