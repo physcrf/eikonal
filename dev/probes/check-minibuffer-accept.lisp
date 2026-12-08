@@ -6,8 +6,7 @@
 ;;; 的自研副本；副本调用点还写着已不存在的 `CLIMI::HANDLE-EMPTY-INPUT`。这个探针：
 ;;;   1. 在扩展输入流上直接跑 `ACCEPT 'INTEGER`（有输入 / 空输入 + default /
 ;;;      空输入无 default 的 parse error），证明 accept 本身可用；
-;;;   2. 检查迷你缓冲的副本确实调用本文件的 `HANDLE-EMPTY-INPUT` 宏，不再引用
-;;;      internals；
+;;;   2. 检查迷你缓冲的 accept-1 副本已经删除、STREAM-ACCEPT 调标准 accept-1；
 ;;;   3. 检查 CG1.0 新增的公共封装（frame-process / event-queue-* /
 ;;;      pane-user-height / make-named-color）在 EIKONAL.CLIM 里是 external。
 ;;; 手动探针，不是门禁。
@@ -64,15 +63,10 @@
   (let* ((root (merge-pathnames "../../" *load-truename*))
          (path (merge-pathnames "esclados/minibuffer/minibuffer-pane.lisp" root))
          (text (uiop:read-file-string path)))
-    (check "迷你缓冲有本地 handle-empty-input 宏"
-           (not (null (macro-function 'eikonal.esclados.minibuffer::handle-empty-input))))
-    (check "本地 handle-empty-input 宏可以展开"
-           (handler-case
-               (progn (macroexpand-1
-                       '(eikonal.esclados.minibuffer::handle-empty-input
-                         (stream) (accept-input) (handle-empty)))
-                      t)
-             (error () nil)))
+    (check "迷你缓冲不再有 accept-1-for-minibuffer 副本"
+           (null (search "accept-1-for-minibuffer" text)))
+    (check "迷你缓冲的 stream-accept 调标准 accept-1"
+           (not (null (search "eikonal.clim:accept-1" text))))
     (check "迷你缓冲不再以 (climi::handle-empty-input 调用"
            (null (search "(climi::handle-empty-input" text))
            path)))

@@ -107,8 +107,9 @@ arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
      &allow-other-keys)
   ;; default CLIM prompting is OK for now...
   (apply #'eikonal.clim:prompt-for-accept eikonal.clim:pane type eikonal.clim:view args)
-  ;; but we need to turn some of ACCEPT-1 off.
-  (apply #'accept-1-for-minibuffer eikonal.clim:pane type args))
+  ;; CG1.1：先试标准 ACCEPT-1；若迷你缓冲的 sensitizer/空输入语义不兼容再回退
+  ;; 到本文件的历史副本（见探针 check-minibuffer-pane-accept）。
+  (apply #'eikonal.clim:accept-1 eikonal.clim:pane type args))
 
 (defmethod eikonal.clim:compose-space ((eikonal.clim:pane minibuffer-pane) &key width height)
   (declare (ignore width height))
@@ -135,160 +136,12 @@ arrives, not disappear after *MINIMUM-MESSAGE-TIME* seconds.")
        :min-width (eikonal.clim:space-requirement-min-width sr)
        :max-width (eikonal.clim:space-requirement-max-width sr)))))
 
-;;; simpler version of CLIM's internal operators of the same names:
-;;; HANDLE-EMPTY-INPUT to make default processing work, EMPTY-INPUT-P
-;;; and INVOKE-HANDLE-EMPTY-INPUT to support it.  We don't support
-;;; recursive bouncing to see who most wants to handle the empty
-;;; input, but that's OK, because we are always conceptually one-level
-;;; deep in accept (even if sometimes we call ACCEPT recursively for
-;;; e.g. command-names and arguments).
-(defmacro handle-empty-input ((stream) input-form &body handler-forms)
-  "see climi::handle-empty-input"
-  (let ((input-cont (gensym "INPUT-CONT"))
-        (handler-cont (gensym "HANDLER-CONT")))
-    `(flet ((,input-cont ()
-              ,input-form)
-            (,handler-cont ()
-              ,@handler-forms))
-       (declare (dynamic-extent #',input-cont #',handler-cont))
-       (invoke-handle-empty-input ,stream #',input-cont #',handler-cont))))
-
-;;; The code that signaled the error might have consumed the gesture, or
-;;; not.
-;;; XXX Actually, it would be a violation of the `accept' protocol to consume
-;;; the gesture, but who knows what random accept methods are doing.
-(defun empty-input-p
-    (stream begin-scan-pointer activation-gestures delimiter-gestures)
-  (let ((scan-pointer (eikonal.clim:stream-scan-pointer stream))
-        (fill-pointer (fill-pointer (eikonal.clim:stream-input-buffer stream))))
-    ;; activated?
-    (cond ((and (eql begin-scan-pointer scan-pointer)
-                (eql scan-pointer fill-pointer))
-           t)
-          ((or (eql begin-scan-pointer scan-pointer)
-               (eql begin-scan-pointer (1- scan-pointer)))
-           (let ((gesture
-                   (aref (eikonal.clim:stream-input-buffer stream) begin-scan-pointer)))
-             (and (characterp gesture)
-                  (flet ((gesture-matches-p (g)
-                           (if (characterp g)
-                               (char= gesture g)
-                               ;; FIXME: not quite portable --
-                               ;; apparently
-                               ;; EVENT-MATCHES-GESTURE-NAME-P need
-                               ;; not work on raw characters
-                               (eikonal.clim:event-matches-gesture-name-p gesture g))))
-                    (or (some #'gesture-matches-p activation-gestures)
-                        (some #'gesture-matches-p delimiter-gestures))))))
-          (t nil))))
-
-(defun invoke-handle-empty-input
-    (stream input-continuation handler-continuation)
-  (unless (eikonal.clim:input-editing-stream-p stream)
-    (return-from invoke-handle-empty-input (funcall input-continuation)))
-  (let ((begin-scan-pointer (eikonal.clim:stream-scan-pointer stream))
-        (activation-gestures eikonal.clim:*activation-gestures*)
-        (delimiter-gestures eikonal.clim:*delimiter-gestures*))
-    (block empty-input
-      (handler-bind
-          ((parse-error
-             #'(lambda (c)
-                 (declare (ignore c))
-                 (when (empty-input-p stream begin-scan-pointer
-                                      activation-gestures delimiter-gestures)
-                   (return-from empty-input nil)))))
-        (return-from invoke-handle-empty-input (funcall input-continuation))))
-    (funcall handler-continuation)))
-
-(defun accept-1-for-minibuffer
-    (stream type
-     &key
-       (eikonal.clim:view (eikonal.clim:stream-default-view stream))
-       (default nil defaultp) (default-type nil default-type-p)
-       provide-default insert-default (eikonal.clim:replace-input t)
-       history active-p prompt prompt-mode display-default
-       query-identifier (activation-gestures nil activationsp)
-       (additional-activation-gestures nil additional-activations-p)
-       (delimiter-gestures nil delimitersp)
-       (additional-delimiter-gestures nil  additional-delimiters-p))
-  (declare (ignore provide-default history active-p
-                   prompt prompt-mode
-                   display-default query-identifier))
-  (when (and defaultp (not default-type-p))
-    (error ":default specified without :default-type"))
-  (when (and activationsp additional-activations-p)
-    (error "only one of :activation-gestures or ~
-            :additional-activation-gestures may be passed to accept."))
-  (unless (or activationsp additional-activations-p eikonal.clim:*activation-gestures*)
-    (setq activation-gestures eikonal.clim:*standard-activation-gestures*))
-  (eikonal.clim:with-input-editing
-      ;; this is the main change from eikonal.clim:ACCEPT-1 -- no sensitizer.
-      (stream :input-sensitizer nil)
-    ;; KLUDGE: no call to CLIMI::WITH-INPUT-POSITION here, but that's
-    ;; OK because we are always going to create a new editing stream
-    ;; for each call to accept/accept-1-for-minibuffer, so the default
-    ;; default for the BUFFER-START argument to REPLACE-INPUT is
-    ;; right.
-    (when (and insert-default
-               (not (eikonal.clim:stream-rescanning-p stream)))
-      ;; Insert the default value to the input stream. It should
-      ;; become fully keyboard-editable. We do not want to insert
-      ;; the default if we're rescanning, only during initial
-      ;; setup.
-      (eikonal.clim:presentation-replace-input stream default default-type eikonal.clim:view))
-    (eikonal.clim:with-input-context (type)
-        (object object-type eikonal.clim:event options)
-        (eikonal.clim:with-activation-gestures ((if additional-activations-p
-                                       additional-activation-gestures
-                                       activation-gestures)
-                                   :override activationsp)
-          (eikonal.clim:with-delimiter-gestures ((if additional-delimiters-p
-                                        additional-delimiter-gestures
-                                        delimiter-gestures)
-                                    :override delimitersp)
-            (let ((accept-results nil))
-              ;; CG1.0：这个副本本来就在本文件里（见 HANDLE-EMPTY-INPUT 宏），
-              ;; 调用点却写成 CLIMI::HANDLE-EMPTY-INPUT —— 那个符号在 fork 里
-              ;; 已经不存在，空输入按 Enter 会报 undefined function。用本地宏。
-              (handle-empty-input
-                  (stream)
-                  (setq accept-results
-                        (multiple-value-list
-                         (if defaultp
-                             (eikonal.clim:funcall-presentation-generic-function
-                              eikonal.clim:accept type stream eikonal.clim:view
-                              :default default :default-type default-type)
-                             (eikonal.clim:funcall-presentation-generic-function
-                              eikonal.clim:accept type stream eikonal.clim:view))))
-                ;; User entered activation or delimiter gesture
-                ;; without any input.
-                (if defaultp
-                    (eikonal.clim:presentation-replace-input
-                     stream default default-type eikonal.clim:view :rescan nil)
-                    (eikonal.clim:simple-parse-error
-                     "Empty input for type ~S with no supplied default"
-                     type))
-                (setq accept-results (list default default-type)))
-              ;; Eat trailing activation gesture
-              ;; XXX what about pointer gestures?
-              ;; XXX and delimiter gestures?
-              ;;
-              ;; deleted check for *RECURSIVE-ACCEPT-P*
-              (let ((ag (eikonal.clim:read-gesture :stream stream :timeout 0)))
-                (unless (or (null ag) (eq ag stream))
-                  (unless (eikonal.clim:activation-gesture-p ag)
-                    (eikonal.clim:unread-gesture ag :stream stream))))
-              (values (car accept-results)
-                      (if (cdr accept-results) (cadr accept-results) type)))))
-      ;; A presentation was clicked on, or something.
-      (t
-       (when (and eikonal.clim:replace-input
-                  (getf options :echo t)
-                  (not (eikonal.clim:stream-rescanning-p stream)))
-         (eikonal.clim:presentation-replace-input
-          stream object object-type eikonal.clim:view :rescan nil))
-       (values object object-type)))))
-
+;;; CG1.1: the former ACCEPT-1 copy (HANDLE-EMPTY-INPUT / EMPTY-INPUT-P /
+;;; INVOKE-HANDLE-EMPTY-INPUT / ACCEPT-1-FOR-MINIBUFFER) is gone.  The
+;;; minibuffer's STREAM-ACCEPT method above calls the standard
+;;; EIKONAL.CLIM:ACCEPT-1, whose empty-input/default handling now covers the
+;;; minibuffer too (probe: check-minibuffer-pane-accept).  Only the history
+;;; reader left in the application is unrelated to this copy.
 (defgeneric invoke-with-minibuffer-stream (minibuffer continuation))
 
 (defmethod invoke-with-minibuffer-stream

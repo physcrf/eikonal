@@ -22,6 +22,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   legacy completions、直接 accept），`make test` 383/0、`make smoke` 22/0、
   `EIKONAL_RUN=0` BUILD-OK。改动文件：`code/gui/clim-esa/chat/chat-input-minibuffer.lisp`。
 
+- **删除迷你缓冲的 ACCEPT-1 副本（CG1.1 第四片，2026-12-08）**：
+  `esclados/minibuffer/minibuffer-pane.lisp` 里的 `HANDLE-EMPTY-INPUT` /
+  `EMPTY-INPUT-P` / `INVOKE-HANDLE-EMPTY-INPUT` / `ACCEPT-1-FOR-MINIBUFFER`
+  全部删除（154 行）；`STREAM-ACCEPT` 直接调标准 `EIKONAL.CLIM:ACCEPT-1`。
+  CG1.0 的“CLIM accept 不可用”误诊到此彻底清除：探针
+  `check-minibuffer-pane-accept` 9/0、`check-minibuffer-accept` 16/0；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **迷你缓冲 legacy 读入器缩成 history-only（CG1.1，2026-12-08）**：普通提示、
   `:completions`、`:initial` 都改走 CLIM 之后，手写读入器只剩 `:history` 一条
   调用路径；从约 200 行缩到一个约 70 行的只做 M-p/M-n/Return/Escape/Backspace 的

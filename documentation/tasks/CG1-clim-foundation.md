@@ -1,8 +1,8 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 前三片完成
-> （普通提示 accept、补全 complete-input、initial 预填），历史与 CG1.2–1.7
-> 未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0 完成，CG1.1 四片完成
+> （普通提示 accept、补全 complete-input、initial 预填、删 accept 副本），
+> 历史（CG1.5）与 CG1.2–1.7 未开工）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -244,6 +244,8 @@ eikonal.clim/
 
 - 迷你缓冲副本的调用点 `CLIMI::HANDLE-EMPTY-INPUT`（fork 里已不存在）改成同文件的
   本地 `HANDLE-EMPTY-INPUT` 宏；空输入按 Enter 不再报 undefined function。
+  **后续（CG1.1）**：整个 `accept-1-for-minibuffer` 副本已删除，迷你缓冲改调标准
+  `accept-1`；本地宏也随副本一起删除。
 - 应用里的 `eikonal.clim.internals::` 从 18 处降到 3 处（只剩
   `gui-layout.lisp` 的 clipping mixin，留给 CG1.6）。公共面：
   `eikonal.clim:+control-key+/+shift-key+/+meta-key+/+super-key+/+hyper-key+`
@@ -318,6 +320,14 @@ Escape 仍取消。完成规则改用 CLIM 的匹配（大小写不敏感，和�
 3. 改用 `IMMEDIATE-RESCAN` 重启解析，又会在重扫期间吞掉后续 M-p（结果停在第一条）。
 这说明历史不能放在 `STREAM-READ-GESTURE` 层做；要在 CG1.5 的 input context/命令
 循环里，由 accept 在“开始读 token 之前”消费历史手势。两次实验都已干净回退。
+
+**第四片（2026-12-08，完成）**：删掉 `esclados/minibuffer/minibuffer-pane.lisp`
+里的整个 ACCEPT 副本（`HANDLE-EMPTY-INPUT` / `EMPTY-INPUT-P` /
+`INVOKE-HANDLE-EMPTY-INPUT` / `ACCEPT-1-FOR-MINIBUFFER`，共 154 行），
+`STREAM-ACCEPT` 直接调标准 `EIKONAL.CLIM:ACCEPT-1`。探针
+`check-minibuffer-pane-accept` 9/0（default、Escape、completion、initial、
+legacy history）与 `check-minibuffer-accept` 16/0（accept 本身、副本已删、
+公共面）都通过——CG1.0 时的“accept 不可用”误诊彻底清掉。
 
 **拥有文件**：`eikonal/esclados/minibuffer/*`、`eikonal/code/gui/clim-esa/chat/chat-input-minibuffer.lisp`、
 `eikonal/code/gui/clim-esa/extended-command*.lisp`、`eikonal/code/smex/*`（只改候选/显示，
