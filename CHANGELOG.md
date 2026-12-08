@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **input context 包 ESA 读事件的负结果（CG1.5，2026-12-09）**：把
+  `EIKONAL.CLIM:READ-GESTURE` 包进 `WITH-INPUT-CONTEXT` 会让 M-x 8/2、迷你缓冲
+  11/8 失败；接线点需在 port event loop，已回退。
+
 - **round 127 复核（2026-12-09）**：input-context 负结果回退后，run-all 39/39、
   project-test 83/0、test-esa 12 包、make test 383/0、make smoke 22/0。
 

@@ -760,6 +760,14 @@ IME 组合串）与选区不再“临时 replay 后丢弃”，改由
 pane 选择 record path、history 43 个记录、与 scene 截图 AE=0。消息级
 `updating-output` 仍是后续。
 
+**结果（负结果：input context 不能包在 ESA 读事件函数里，2026-12-09）**：
+把 `READ-GESTURE` 的 `EIKONAL.CLIM:READ-GESTURE` 调用包进 `WITH-INPUT-CONTEXT ('T)`、
+并让 pointer case 返回 NIL（命令循环跳过 NIL），BUILD 与 typing 探针正常，但
+`check-command-accept` 8/2、`check-minibuffer-pane-accept` 11/8 失败。结论：只要
+`*input-wait-test*` 被 input-context 改写，ESA 的合成键盘/迷你缓冲读取路径就会变；
+接线点必须在 port 的 event loop / `process-next-event` 层，不在 ESA command
+processor 里。已回退。
+
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
 **目标**：让 presentation translator 和 `accept` 真正接管点击；删自研
