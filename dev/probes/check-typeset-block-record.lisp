@@ -53,14 +53,20 @@
          (format nil "calls=~d" (length calls)))
   ;; CLIM 输出历史：块记录能作为普通 output record 挂进去并被遍历。
   (let* ((stream (make-instance 'eikonal.clim:standard-output-recording-stream))
-         (history (eikonal.clim:stream-output-history stream)))
-    (eikonal.clim:add-output-record record history)
-    (check "块记录能加入 CLIM output history"
+         (history (eikonal.clim:stream-output-history stream))
+         (added (eikonal.typesetting.clim:add-typeset-block-record
+                 stream box :x 10 :y 30
+                 :painter (lambda (stream layout x y)
+                            (declare (ignore stream))
+                            (push (list layout x y) calls)))))
+    (check "add-typeset-block-record 加入记录"
            (= 1 (eikonal.clim:output-record-count history))
            (format nil "count=~s" (eikonal.clim:output-record-count history)))
+    (check "记录 parent 是 output history"
+           (eq (eikonal.clim:output-record-parent added) history))
     (let ((seen nil))
       (eikonal.clim:map-over-output-records (lambda (child) (setf seen child)) history)
-      (check "output history 遍历到块记录" (eq record seen)))))
+      (check "output history 遍历到块记录" (eq added seen)))))
 
 (format t "~&@@@ typeset block record：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (if (zerop *failures*)

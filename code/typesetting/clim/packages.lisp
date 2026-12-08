@@ -113,6 +113,7 @@
    ;; CG1.3：块级 output record
    #:typeset-block-record
    #:make-typeset-block-record
+   #:add-typeset-block-record
    #:typeset-block-record-layout
    #:typeset-block-record-painter
    #:default-typeset-block-painter))

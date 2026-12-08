@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **`ADD-TYPESET-BLOCK-RECORD`（CG1.3，2026-12-08）**：块记录新增公共入口：创建记录
+  并挂进 output-recording stream 的 output history（非 recording stream 只返回
+  记录）。`check-typeset-block-record` 扩到 9/0（加入/ parent /遍历）；
+  `make test` 383/0、BUILD-OK。
+
 - **块记录挂到真实 editor pane（CG1.3，2026-12-08）**：新增
   `check-block-record-pane`（8/0）：`document-surface-pane` 确认是
   output-recording stream，块记录加入其 output history 后计数 +1、parent 正确、

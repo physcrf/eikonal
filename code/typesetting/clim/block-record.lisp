@@ -43,6 +43,18 @@ shared block painter is used.  The record is a leaf (no children).
                  :y-position y
                  :painter painter))
 
+(defun add-typeset-block-record (stream layout &key (x 0) (y 0) painter)
+  "Create a block record for LAYOUT and add it to STREAM's output history.
+
+Returns the record.  STREAM must be an output-recording stream; otherwise the
+record is created but not added (caller can replay it itself).
+"
+  (let ((record (make-typeset-block-record layout :x x :y y :painter painter)))
+    (when (eikonal.clim:output-recording-stream-p stream)
+      (eikonal.clim:add-output-record record
+                                      (eikonal.clim:stream-output-history stream)))
+    record))
+
 (defun %record-region-overlaps-p (record region)
   (multiple-value-bind (x1 y1 x2 y2) (clim:bounding-rectangle* record)
     (multiple-value-bind (rx1 ry1 rx2 ry2) (clim:bounding-rectangle* region)
