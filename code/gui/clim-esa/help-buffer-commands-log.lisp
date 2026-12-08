@@ -55,7 +55,7 @@
 ;;; 帮助 document 窗口里的键盘链接：Tab / Shift-Tab 选择，RET 跟随，l/r 后退/前进。
 (defun help-document-frame-source (frame)
   "帮助 document 视图的源：旧 document-window 或新的只读 document session。"
-  (cond ((typep frame 'document-window) (document-window-source frame))
+  (cond ((typep frame 'eikonal.editor.surface:document-window) (document-window-source frame))
         ((typep frame 'document-editor) (document-editor-source frame))
         (t nil)))
 
@@ -90,28 +90,28 @@
                            source
                            (help-span-end-line span)
                            (help-span-end-column span))))
-                (document-surface-set-caret pane end)
-                (document-surface-set-selection
+                (eikonal.editor.surface:document-surface-set-caret pane end)
+                (eikonal.editor.surface:document-surface-set-selection
                  pane (doc:make-document-range start end))
                 (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
                 (eikonal.editor.surface:document-surface-refresh frame))
-              (document-window-scroll-to
+              (eikonal.editor.surface:document-window-scroll-to
                frame (* (help-span-start-line span) 20)))
           (display-message "帮助链接 ~d/~d" (1+ index) count))))))
 
 (eikonal.clim:define-command (com-document-window-next-help-link
                               :name "Next help link in document window"
-                              :command-table document-window) ()
+                              :command-table eikonal.editor.surface:document-window) ()
   (help-document-window-select-link eikonal.clim:*application-frame* 1))
 
 (eikonal.clim:define-command (com-document-window-previous-help-link
                               :name "Previous help link in document window"
-                              :command-table document-window) ()
+                              :command-table eikonal.editor.surface:document-window) ()
   (help-document-window-select-link eikonal.clim:*application-frame* -1))
 
 (eikonal.clim:define-command (com-document-window-follow-help-link
                               :name "Follow help link in document window"
-                              :command-table document-window) ()
+                              :command-table eikonal.editor.surface:document-window) ()
   (let* ((frame eikonal.clim:*application-frame*)
          (spans (help-document-window-spans frame)))
     (when (plusp (length spans))
@@ -119,14 +119,14 @@
         (help-follow (help-span-link span))
         (display-message "已跟随帮助链接。")))))
 
-(bind-key 'document-window '(#\Tab) 'com-document-window-next-help-link)
-(bind-key 'document-window '(:backtab) 'com-document-window-previous-help-link)
-(bind-key 'document-window '(#\Return) 'com-document-window-follow-help-link)
+(bind-key 'eikonal.editor.surface:document-window '(#\Tab) 'com-document-window-next-help-link)
+(bind-key 'eikonal.editor.surface:document-window '(:backtab) 'com-document-window-previous-help-link)
+(bind-key 'eikonal.editor.surface:document-window '(#\Return) 'com-document-window-follow-help-link)
 (eikonal.clim:define-command (com-document-window-help-back
                               :name "Help back in document window"
-                              :command-table document-window) ()
+                              :command-table eikonal.editor.surface:document-window) ()
   (let* ((frame eikonal.clim:*application-frame*)
-         (source (and (typep frame 'document-window)
+         (source (and (typep frame 'eikonal.editor.surface:document-window)
                       (document-window-source frame))))
     (when (typep source 'help-buffer)
       (unless (help-history-back source)
@@ -134,16 +134,16 @@
 
 (eikonal.clim:define-command (com-document-window-help-forward
                               :name "Help forward in document window"
-                              :command-table document-window) ()
+                              :command-table eikonal.editor.surface:document-window) ()
   (let* ((frame eikonal.clim:*application-frame*)
-         (source (and (typep frame 'document-window)
+         (source (and (typep frame 'eikonal.editor.surface:document-window)
                       (document-window-source frame))))
     (when (typep source 'help-buffer)
       (unless (help-history-forward source)
         (display-message "没有更晚的帮助主题。")))))
 
-(bind-key 'document-window '(#\l) 'com-document-window-help-back)
-(bind-key 'document-window '(#\r) 'com-document-window-help-forward)
+(bind-key 'eikonal.editor.surface:document-window '(#\l) 'com-document-window-help-back)
+(bind-key 'eikonal.editor.surface:document-window '(#\r) 'com-document-window-help-forward)
 
 ;;; 只读 document session 里的帮助链接键。
 (eikonal.editor.base:define-internal-command

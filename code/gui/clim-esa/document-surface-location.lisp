@@ -142,7 +142,7 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                            (eikonal.clim:text-style-descent style pane)))
                     0)))
       (let* ((position (or position
-                           (let ((caret (and pane (document-surface-caret pane))))
+                           (let ((caret (and pane (eikonal.editor.surface:document-surface-caret pane))))
                              (and caret
                                   (= node-index
                                      (doc:document-position-index caret))
@@ -164,7 +164,7 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                                    (doc:document-node-at
                                     document (1- node-index)))
                                   :inline-object))
-                         +inline-object-caret-gap+
+                         eikonal.editor.surface:+inline-object-caret-gap+
                          0))
                    0)))
         (if nested

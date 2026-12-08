@@ -25,7 +25,7 @@
   (let* ((frame eikonal.clim:*application-frame*)
          (session (and frame (frame-main-surface-session frame)))
          (document (and session (session-document session)))
-         (index (and document (top-level-block-index document block))))
+         (index (and document (eikonal.editor.surface:top-level-block-index document block))))
     (unless (and session document index)
       (error "这个块不在当前顶层文档里，没法呈现。"))
     (let* ((start (doc:make-document-position index 0))
@@ -36,7 +36,7 @@
                 (lambda ()
                   (setf (view-state-selection (session-view-state session)) range
                         (view-state-caret (session-view-state session)) start)
-                  (refresh-after-structure-edit pane))))
+                  (eikonal.editor.surface:refresh-after-structure-edit pane))))
            (chat (and (typep frame 'eikonal) (frame-chat-session frame)))
            (label (present-block-label block))
            ;; 有文件路径就用可跨进程的 URL；未保存的页面退回进程内 handle。

@@ -12,7 +12,7 @@
 ;;; 还没做：选择/光标/搜索；源是缓冲区时不会自动跟随（按 `g` 重画）。builder 源
 ;;; （插件列表、聊天会话 document）会周期性重画，所以流式回答能自己长出来。
 ;;; 滚动是逐行像素偏移，按 `n`/`p` 或上下键。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (defparameter +document-window-inset+ 12
   "窗口内容距离左/上边的留白（像素）。")

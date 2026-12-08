@@ -315,7 +315,7 @@ invalidate 调用，漏一处就回到「四个答案」。"
 多窗格下每个 session 有自己的 view-state caret，buffer point 只有一份；后台窗格
 编辑过以后，切回编辑区如果不同步，模式行/搜索读到的 point 还是旧位置。"
   (when (and (fboundp 'main-surface-current-pane)
-             (fboundp 'document-surface-caret))
+             (fboundp 'eikonal.editor.surface:document-surface-caret))
     (let* ((pane (with-noted-errors ()
                     (main-surface-current-pane frame)))
            (session (and pane
@@ -323,7 +323,7 @@ invalidate 调用，漏一处就回到「四个答案」。"
                            (eikonal.editor.surface:document-surface-session pane))))
            (caret (and session
                        (with-noted-errors ()
-                         (document-surface-caret pane)))))
+                         (eikonal.editor.surface:document-surface-caret pane)))))
       (when (and session caret)
         (base::%session-note-caret session caret)))))
 

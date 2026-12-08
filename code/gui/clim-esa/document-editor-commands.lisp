@@ -54,7 +54,7 @@
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
       (unless (eikonal.editor.surface:document-surface-try-inline-object-insert pane character)
-        (let ((position (document-surface-caret pane)))
+        (let ((position (eikonal.editor.surface:document-surface-caret pane)))
           (base:session-edit
            session :insert-text
            :range (doc:make-document-range position position)
@@ -70,7 +70,7 @@
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
       (unless (eikonal.editor.surface:document-surface-try-inline-object-delete pane :backward)
-        (let* ((position (document-surface-caret pane))
+        (let* ((position (eikonal.editor.surface:document-surface-caret pane))
                (document (base:session-document session))
                ;; CM1.2：扁平与块内只有一条规则（见
                ;; DOCUMENT-SURFACE-BACKSPACE-RANGE）：它返回要删的 range，
@@ -91,7 +91,7 @@
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
       (unless (eikonal.editor.surface:document-surface-try-inline-object-delete pane :forward)
-        (let* ((position (document-surface-caret pane))
+        (let* ((position (eikonal.editor.surface:document-surface-caret pane))
                (document (base:session-document session))
                ;; CM1.5：与退格对称，Delete 也只从移动层拿一个 range；不再有
                ;; 块内「先右移、失败再回退」的分支。
@@ -756,7 +756,7 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
       (let* ((document (base:session-document session))
-             (caret (document-surface-caret pane))
+             (caret (eikonal.editor.surface:document-surface-caret pane))
              (link (and caret (link-value-at-position document caret))))
         (cond
           ;; 光标在带链接的文字上（生成的目录、图表目录、文献索引条目）：Enter 跟随
@@ -768,7 +768,7 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
            ;; 光标在行内对象上时先让对象处理 Enter：公式会收尾并把光标交到自己后面，
            ;; 换行才落在公式之后（用户 2026-11-22）。
            (eikonal.editor.surface:document-surface-try-inline-object-newline pane)
-           (let ((caret (document-surface-caret pane)))
+           (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
              (base:session-edit
               session :insert-text
               :range (doc:make-document-range caret caret)
@@ -798,7 +798,7 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
 
 (defun %document-editor-kill-range (pane session range)
   (let* ((document (base:session-document session))
-         (range (%document-surface-normalize-range document range))
+         (range (eikonal.editor.surface:%document-surface-normalize-range document range))
          (start (doc:document-range-start range))
          (nested-p (or (> (length (doc:document-position-path start)) 1)
                        (> (length (doc:document-position-path
@@ -832,7 +832,7 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
-      (let ((range (document-surface-selection pane)))
+      (let ((range (eikonal.editor.surface:document-surface-selection pane)))
         (when (and range (not (doc:range-empty-p range)))
           (%document-editor-kill-range pane session range))))))
 
@@ -847,7 +847,7 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
       (let ((fragment (yank-source-fragment)))
         (when fragment
           (yank-fragment-into-session
-           session fragment :position (document-surface-caret pane))
+           session fragment :position (eikonal.editor.surface:document-surface-caret pane))
           (%document-editor-after-edit pane))))))
 
 ;;; ---------------------------------------------------------------------------

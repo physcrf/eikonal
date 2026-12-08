@@ -1,6 +1,6 @@
 ;;; 光标与选区：pixel、normalize、set/copy。
 ;;; 布局见 DOCUMENT-SURFACE-LAYOUT.LISP。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;; 光标一动就要把 INFO 条的行号刷掉；这两个函数在后面的文件里（GUI-EVENTS.LISP /
 ;; GUI.LISP），本文件先加载，先说一声免得编译时当成没定义。

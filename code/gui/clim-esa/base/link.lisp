@@ -181,7 +181,7 @@ handler; see `UNREGISTER-LINK-SCHEME`."
                              start (doc:make-document-position (1+ index) 0))))
                 (setf (view-state-selection (session-view-state session)) range
                       (view-state-caret (session-view-state session)) start)
-                (refresh-after-structure-edit (frame-main-surface-pane frame))
+                (%surface-call "REFRESH-AFTER-STRUCTURE-EDIT" (frame-main-surface-pane frame))
                 t)
               (progn (display-message "打开了 ~a，但没有可选中的块。" path)
                      nil))))))

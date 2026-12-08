@@ -171,7 +171,7 @@ CURRENT-BUFFER 是 NIL，命令静默什么都不做（用户 2026-11-17 报「�
          (let ((session (eikonal.editor.surface:document-surface-session pane)))
            (yank-fragment-into-session
             session (base::kill-ring-fragment-of text)
-            :position (document-surface-caret pane))
+            :position (eikonal.editor.surface:document-surface-caret pane))
            (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
            (eikonal.editor.surface:document-surface-refresh pane)
            t)))

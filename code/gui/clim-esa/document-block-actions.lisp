@@ -86,8 +86,8 @@
              (start (doc:document-position-from-path document path 0))
              (end (doc:document-position-from-path
                    document path (length text))))
-        (document-surface-set-caret pane end)
-        (document-surface-set-selection
+        (eikonal.editor.surface:document-surface-set-caret pane end)
+        (eikonal.editor.surface:document-surface-set-selection
          pane (doc:make-document-range start end))
         (eikonal.editor.surface:document-surface-refresh pane)
         (display-message "已选中块（~d 字符）" (length text))))))

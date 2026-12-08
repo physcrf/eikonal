@@ -157,7 +157,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
   "光标所在消息的下标（摊平投影）；不在消息上给 NIL。"
   (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session)))
-         (caret (and session (document-surface-caret pane))))
+         (caret (and session (eikonal.editor.surface:document-surface-caret pane))))
     (when (and document caret)
       (eikonal.chat:chat-flat-message-at-position document caret))))
 (defun make-chat-transcript-surface-session (frame)

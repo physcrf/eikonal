@@ -20,7 +20,7 @@
        (display-message "kill ring 是空的"))
       (t
        (eikonal.editor.surface:yank-fragment-into-session
-        session fragment :position (document-surface-caret pane))
+        session fragment :position (eikonal.editor.surface:document-surface-caret pane))
        (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
        (eikonal.editor.surface:document-surface-refresh (eikonal.clim:pane-frame pane))
        (display-message "已粘贴 ~d 个字符"

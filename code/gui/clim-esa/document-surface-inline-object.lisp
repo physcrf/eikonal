@@ -82,12 +82,12 @@ document delete removes the whole item (user 2026-11-24)."
       (unless (and (not owned)
                    (eq direction :right)
                    (document-surface-try-inline-object-enter pane :right))
-        (let ((before (document-surface-caret pane)))
+        (let ((before (eikonal.editor.surface:document-surface-caret pane)))
           (document-surface-move-caret pane direction)
           ;; 光标没真的移动（文档开头左移、末尾右移），不能再让同一个对象接管：
           ;; 公式在开头按左键会先退出、又被原地 ENTER 拉回最后一格，看起来永远
           ;; 出不了数学模式（用户 2026-11-24：f(x) 从最前面离不开）。
-          (unless (equalp before (document-surface-caret pane))
+          (unless (equalp before (eikonal.editor.surface:document-surface-caret pane))
             (document-surface-try-inline-object-enter pane direction)))))))
 
 (defun document-surface-try-inline-object-enter (pane direction)

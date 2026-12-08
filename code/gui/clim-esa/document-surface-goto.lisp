@@ -23,7 +23,7 @@
 
 (defun %goto-document-position (pane position)
   "把 PANE 的光标放 POSITION，滚到可见并重画。"
-  (document-surface-set-caret pane position)
+  (eikonal.editor.surface:document-surface-set-caret pane position)
   (with-noted-errors () (document-surface-ensure-caret-visible pane))
   (document-surface-refresh pane)
   position)

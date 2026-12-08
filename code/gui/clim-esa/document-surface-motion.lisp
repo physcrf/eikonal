@@ -197,7 +197,7 @@ boundary error，也不会把整块当成一个范围。
   "移动要用的 (values document text 扁平偏移)；缺东西给 NIL。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
-         (caret (and session (document-surface-caret pane))))
+         (caret (and session (eikonal.editor.surface:document-surface-caret pane))))
     (when (and document caret)
       (values document
               (doc:document-plain-text document)
@@ -220,7 +220,7 @@ boundary error，也不会把整块当成一个范围。
                               (document-surface-line-end-offset text offset)))
                          nil)))))
     (let* ((layout (with-noted-errors () (document-surface-layout pane)))
-           (caret (document-surface-caret pane))
+           (caret (eikonal.editor.surface:document-surface-caret pane))
            (session (document-surface-session pane))
            (document (and session (base:session-document session)))
            ;; 用**路径**取节点：块内光标的第一段只是块下标，拿它去
@@ -264,7 +264,7 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
       (let* ((session (document-surface-session pane))
              (mode (and session (base:session-mode session)))
              (kind (document-word-boundary-kind
-                    mode document (document-surface-caret pane) text offset))
+                    mode document (eikonal.editor.surface:document-surface-caret pane) text offset))
              ;; WB1 可选 :subword：只对 :CODE 标识符生效，mode 说要才开。
              (subword (and (eq kind :code)
                            (mode-word-boundary-subword-p mode))))
@@ -310,8 +310,8 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
       (let ((start (doc:make-document-position 0 0))
             (end (doc:document-end-position document)))
         (setf (document-surface-mark pane) start)
-        (document-surface-set-caret pane end)
-        (document-surface-selection pane)))))
+        (eikonal.editor.surface:document-surface-set-caret pane end)
+        (eikonal.editor.surface:document-surface-selection pane)))))
 
 (defun document-surface-node-range (pane)
   "光标所在**节点**的范围（没有 document/光标时 NIL）。
@@ -320,7 +320,7 @@ surface 上一条消息是一个 block 节点；聊天面板因此可以「复�
 的 C-c C-w 在无选区时复制当前行，surface 的对应物就是这么一条。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
-         (caret (and session (document-surface-caret pane))))
+         (caret (and session (eikonal.editor.surface:document-surface-caret pane))))
     (when (and document caret)
       (let* ((count (doc:document-node-count document))
              (index (min (doc:document-position-index caret)

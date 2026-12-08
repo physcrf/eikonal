@@ -11,7 +11,7 @@
    "视图被**用户**滚过之后的通知（滚轮、翻页、滚到顶/底）。默认不做事。
 
 聊天对话区用它停跟底：跟底时下一片流式会把视图拽回底部，读者刚翻上去的一页就没了
-（`document-surface-caret-moved` 只管光标；翻页以前不经过它，所以「翻上去又被拉回底部」
+（`eikonal.editor.surface:document-surface-caret-moved` 只管光标；翻页以前不经过它，所以「翻上去又被拉回底部」
 一直修不掉，用户 2026-11-16 报）。")
   (:method ((pane t))
     (declare (ignore pane))
@@ -90,7 +90,7 @@
 (defun document-surface-caret-in-viewport-p (pane)
   "光标现在是不是就落在可视区里。"
   (let* ((layout (document-surface-layout pane))
-         (caret (document-surface-caret pane))
+         (caret (eikonal.editor.surface:document-surface-caret pane))
          (session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (pane-height (with-noted-errors ()
@@ -115,7 +115,7 @@
          (state (and session (base:session-view-state session)))
          (layout (document-surface-layout pane)))
     (when (and state layout)
-      (let* ((caret (document-surface-caret pane))
+      (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
              (index (doc:document-position-index caret))
              (offset (doc:document-position-offset caret))
              (pane-height (or (with-noted-errors ()

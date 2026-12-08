@@ -257,7 +257,6 @@
                 #:current-view-state
                 ;; 只读 document 窗口（v2）：插件可以把缓冲区或自己的 document
                 ;; 开到一个独立窗口。
-                #:open-document-window
                 ;; 渲染器协议（v2）：插件给新节点类加 NODE-METRICS /
                 ;; RENDER-NODE 方法就能画。
                 #:make-render-context

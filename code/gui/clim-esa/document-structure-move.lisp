@@ -20,7 +20,7 @@
 
 (defun move-block-in-document (document block direction)
   "把 DOCUMENT 顶层 BLOCK 与 DIRECTION 方向相邻块交换；返回新下标。"
-  (let ((index (top-level-block-index document block)))
+  (let ((index (eikonal.editor.surface:top-level-block-index document block)))
     (unless index
       (error "只移动顶层块；这个块在别的块里。"))
     (let ((other (adjacent-top-level-block-index document index direction)))
@@ -37,18 +37,18 @@
              ;; 两块都标 :ATTRIBUTES-EDITED，让 Markdown 按当前内容重建。
              (attrs-a (doc:node-attributes node-a))
              (attrs-b (doc:node-attributes node-b))
-             (b-at-a (block-with-attributes
+             (b-at-a (eikonal.editor.surface:block-with-attributes
                       node-b
-                      (mark-block-attributes-edited
-                       (plist-set-key
-                        (plist-set-key attrs-b
+                      (eikonal.editor.surface:mark-block-attributes-edited
+                       (eikonal.editor.surface:plist-set-key
+                        (eikonal.editor.surface:plist-set-key attrs-b
                                        :source-start (getf attrs-a :source-start))
                         :source-end (getf attrs-a :source-end)))))
-             (a-at-b (block-with-attributes
+             (a-at-b (eikonal.editor.surface:block-with-attributes
                       node-a
-                      (mark-block-attributes-edited
-                       (plist-set-key
-                        (plist-set-key attrs-a
+                      (eikonal.editor.surface:mark-block-attributes-edited
+                       (eikonal.editor.surface:plist-set-key
+                        (eikonal.editor.surface:plist-set-key attrs-a
                                        :source-start (getf attrs-b :source-start))
                         :source-end (getf attrs-b :source-end))))))
         (setf (aref copy index) b-at-a
@@ -63,11 +63,11 @@
 
 (defun move-top-level-block (block direction)
   "把顶层 BLOCK 与 DIRECTION 方向相邻的块交换；返回新位置下标。"
-  (multiple-value-bind (frame pane session) (structure-edit-target)
+  (multiple-value-bind (frame pane session) (eikonal.editor.surface:structure-edit-target)
     (declare (ignore frame))
     (let* ((document (base:session-document session))
            (new-index (move-block-in-document document block direction)))
-      (refresh-after-structure-edit pane)
+      (eikonal.editor.surface:refresh-after-structure-edit pane)
       (display-message "块已~a移。" (if (eq direction :up) "上" "下"))
       new-index)))
 

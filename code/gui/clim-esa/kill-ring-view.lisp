@@ -124,7 +124,7 @@
             frame (document-window-document-pane frame) :force-p t)
           frame)
         (setf *kill-ring-window*
-              (open-document-window nil
+              (eikonal.editor.surface:open-document-window nil
                                     :builder #'kill-ring-document
                                     :title "Kill ring")))))
 

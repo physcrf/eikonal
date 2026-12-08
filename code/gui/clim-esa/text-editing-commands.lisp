@@ -11,7 +11,7 @@
 范围来自 `DOCUMENT-WORD-RANGE` —— 和 C-左/右 同一条边界、同一个 kind，
 移动与删词不会各算一套。"
   (let* ((document (base:session-document session))
-         (caret (document-surface-caret pane))
+         (caret (eikonal.editor.surface:document-surface-caret pane))
          (text (doc:document-plain-text document))
          (flat (eikonal.editor.surface:document-surface-flat-position document caret))
          (mode (base:session-mode session))

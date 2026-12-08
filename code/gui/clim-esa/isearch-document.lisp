@@ -76,15 +76,15 @@
                  (let* ((start (eikonal.editor.surface:document-surface-position-from-flat document offset))
                         (end (eikonal.editor.surface:document-surface-position-from-flat
                               document (+ offset (length query)))))
-                   (document-surface-set-caret pane start)
-                   (document-surface-set-selection
+                   (eikonal.editor.surface:document-surface-set-caret pane start)
+                   (eikonal.editor.surface:document-surface-set-selection
                     pane (doc:make-document-range start end))
                    (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
                    (eikonal.editor.surface:document-surface-refresh pane)))
                (clear ()
                  (setf last-match nil)
-                 (document-surface-set-caret pane original-caret)
-                 (document-surface-set-selection pane original-selection)
+                 (eikonal.editor.surface:document-surface-set-caret pane original-caret)
+                 (eikonal.editor.surface:document-surface-set-selection pane original-selection)
                  (eikonal.editor.surface:document-surface-refresh pane))
                (refresh (&optional done)
                  (display-message
@@ -103,8 +103,8 @@
                                        (isearch-search-forward text query start)))))
                    (if offset (show offset) (clear))))
                (isearch-abort ()
-                 (document-surface-set-caret pane original-caret)
-                 (document-surface-set-selection pane original-selection)
+                 (eikonal.editor.surface:document-surface-set-caret pane original-caret)
+                 (eikonal.editor.surface:document-surface-set-selection pane original-selection)
                  (eikonal.editor.surface:document-surface-refresh pane)
                  (display-message "Quit")))
         (refresh)
@@ -158,8 +158,8 @@
                    nil))
             ;; 错误 / throw 也要把 caret、选区、画面恢复回搜索前；正常 RET 保留命中。
             (unless finished
-              (document-surface-set-caret pane original-caret)
-              (document-surface-set-selection pane original-selection)
+              (eikonal.editor.surface:document-surface-set-caret pane original-caret)
+              (eikonal.editor.surface:document-surface-set-selection pane original-selection)
               (eikonal.editor.surface:document-surface-refresh pane))))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -213,11 +213,11 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
     (let ((from (eikonal.editor.surface:document-surface-position-from-flat document start))
           (to (eikonal.editor.surface:document-surface-position-from-flat
                document (+ start (if match (length query) 0)))))
-      (document-surface-set-caret pane from)
+      (eikonal.editor.surface:document-surface-set-caret pane from)
       (if match
-          (document-surface-set-selection
+          (eikonal.editor.surface:document-surface-set-selection
            pane (doc:make-document-range from to))
-          (document-surface-set-selection pane nil))
+          (eikonal.editor.surface:document-surface-set-selection pane nil))
       (eikonal.editor.surface:document-surface-ensure-caret-visible pane))
     (when (eikonal.clim:sheet-grafted-p pane)
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
@@ -232,8 +232,8 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
         (eikonal.clim:beep)
         (return-from isearch-history-document nil))
       (let* ((count (length messages))
-             (original-caret (document-surface-caret pane))
-             (original-selection (document-surface-selection pane))
+             (original-caret (eikonal.editor.surface:document-surface-caret pane))
+             (original-selection (eikonal.editor.surface:document-surface-selection pane))
              (origin (or (multiple-value-bind (message role)
                              (eikonal.chat:chat-flat-message-at-position
                               document original-caret)
@@ -243,8 +243,8 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
              (query "")
              (current-index nil))
         (flet ((isearch-abort ()
-                 (document-surface-set-caret pane original-caret)
-                 (document-surface-set-selection pane original-selection)
+                 (eikonal.editor.surface:document-surface-set-caret pane original-caret)
+                 (eikonal.editor.surface:document-surface-set-selection pane original-selection)
                  (when (eikonal.clim:sheet-grafted-p pane)
                    (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
                  (display-message "Quit")))

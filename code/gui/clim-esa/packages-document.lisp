@@ -26,7 +26,7 @@
          (session (and buffer (document-editor-session frame)))
          (pane (and session (eikonal.editor.surface:document-surface-pane-of-frame frame))))
     (when (and buffer session pane)
-      (let ((caret (document-surface-caret pane)))
+      (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
         (multiple-value-bind (line column)
             (base:document-position-line-column buffer caret)
           (declare (ignore column))

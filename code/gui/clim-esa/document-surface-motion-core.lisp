@@ -299,7 +299,7 @@ GOAL-X 是上一次上下移动留下的目标列（像素），给了就用它�
 短的行之后，下一次还回到原来的列（Emacs 的 goal column）。返回第五个值就是这一趟用的
 x，调用方存起来当新的目标列。"
   (let* ((layout (document-surface-layout pane))
-         (caret (document-surface-caret pane))
+         (caret (eikonal.editor.surface:document-surface-caret pane))
          (session (document-surface-session pane))
          (document (and session (base:session-document session))))
     (when (and layout caret)

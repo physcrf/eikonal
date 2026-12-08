@@ -167,7 +167,7 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
   (let ((pane (%word-motion-pane)))
     (when pane
       (unless (eikonal.editor.surface:document-surface-mark pane)
-        (document-surface-set-mark pane))
+        (eikonal.editor.surface:document-surface-set-mark pane))
       (eikonal.editor.surface:document-surface-move-by-word pane direction))))
 
 (define-internal-command (com-motion-mark-word
@@ -178,7 +178,7 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
   (let ((pane (%word-motion-pane)))
     (if pane
         (progn
-          (document-surface-set-mark pane)
+          (eikonal.editor.surface:document-surface-set-mark pane)
           (eikonal.editor.surface:document-surface-move-by-word pane :forward))
         (%buffer-mark-word))))
 

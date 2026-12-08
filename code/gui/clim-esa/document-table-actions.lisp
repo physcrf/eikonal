@@ -54,11 +54,11 @@
 (defun table-rebuild-with-rows (table rows &key aligns)
   "用 ROWS 重建 TABLE，保留属性并标 `:EDITED`；ALIGNS 给了就替换对齐向量。"
   (let ((attributes (list* :edited t
-                           (plist-without-key
+                           (eikonal.editor.surface:plist-without-key
                             (doc:node-attributes table)
                             :edited))))
     (when aligns
-      (setf attributes (plist-set-key attributes :aligns aligns)))
+      (setf attributes (eikonal.editor.surface:plist-set-key attributes :aligns aligns)))
     (doc:make-block :table rows :attributes attributes)))
 
 (defun table-replace (document table-index new-table)

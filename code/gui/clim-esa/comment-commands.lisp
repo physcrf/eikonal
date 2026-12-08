@@ -5,7 +5,7 @@
 ;;;
 ;;; 只做单行：region 的 line-wise 操作协议还没有，硬做会把「区域里哪些行该动」这件事
 ;;; 藏进命令里。等区域协议成形再加。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 (define-buffer-command (com-comment-line global-table :name "Comment line") ()
   "用当前模式的 `:COMMENT-SYNTAX` 注释当前行。"

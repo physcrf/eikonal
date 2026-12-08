@@ -97,7 +97,7 @@
                                          :completions (theme-names))))
         (when (and name (plusp (length name)))
           (let ((lines (eikonal.theme:describe-theme-lines name)))
-            (open-document-window
+            (eikonal.editor.surface:open-document-window
              nil
              :builder (lambda ()
                         (let ((nodes '()))

@@ -29,9 +29,9 @@
                      (base:kill-ring-current)))))))
           (setf range (document-surface-unit-range pane))
           (when range
-            (document-surface-set-selection pane range)))
+            (eikonal.editor.surface:document-surface-set-selection pane range)))
         (when range
-          (document-surface-copy pane))))))
+          (eikonal.editor.surface:document-surface-copy pane))))))
 
 (define-internal-command (com-document-surface-select-all
                           :name "Select the whole document"
@@ -61,7 +61,7 @@
                           :command-table document-surface-table)
     ()
   (let* ((pane (document-surface-current-pane))
-         (fragment (and pane (document-surface-copy pane))))
+         (fragment (and pane (eikonal.editor.surface:document-surface-copy pane))))
     (if fragment
         (display-message "已复制 ~d 个字符到 kill ring"
                               (length (doc:document-fragment-plain-text

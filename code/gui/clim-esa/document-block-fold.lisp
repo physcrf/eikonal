@@ -30,9 +30,9 @@
     (let ((folded (block-fold-toggle session block)))
       ;; 折叠后光标不能留在被隐藏的正文里：把它放到块开头。
       (when folded
-        (let ((index (top-level-block-index (base:session-document session) block)))
+        (let ((index (eikonal.editor.surface:top-level-block-index (base:session-document session) block)))
           (when index
-            (document-surface-set-caret
+            (eikonal.editor.surface:document-surface-set-caret
              pane (doc:make-document-position index 0)))))
       (eikonal.editor.surface:document-surface-invalidate-layout pane)
       (eikonal.editor.surface:document-surface-refresh pane)
@@ -66,7 +66,7 @@
                           :command-table document-surface-table)
     ()
   "C-c TAB：切换光标所在标题/列表项的折叠。"
-  (let ((block (block-at-caret)))
+  (let ((block (eikonal.editor.surface:block-at-caret)))
     (cond
       ((null block) (display-message "光标不在块里。"))
       ((not (block-foldable-p block))

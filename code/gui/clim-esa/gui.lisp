@@ -397,7 +397,7 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
 树文档（`.eikon` / `.md`）的正文常常是一个/几个对象，按节点数逻辑行没有意义；
 这里按排版后的视觉行给号，和用户在页面上看到的行一致。"
   (let ((layout (eikonal.editor.surface:document-surface-layout pane))
-        (caret (document-surface-caret pane)))
+        (caret (eikonal.editor.surface:document-surface-caret pane)))
     (when (and layout caret)
       (multiple-value-bind (x y)
           (eikonal.editor.surface:document-surface-caret-pixels

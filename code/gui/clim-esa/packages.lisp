@@ -124,7 +124,7 @@
 (defun describe-package-window (name)
   "打开 NAME 的描述 document 窗口。"
   (let ((lines (package-manager-call "DESCRIBE-PACKAGE-LINES" name)))
-    (open-document-window
+    (eikonal.editor.surface:open-document-window
      nil
      :builder (lambda ()
                 (let ((nodes '()))
@@ -138,7 +138,7 @@
 (defun package-lock-report-window (report)
   "把锁检查 REPORT 开成普通的摘要 document 窗口（内容全是文本）。"
   (let ((lines (package-manager-call "PACKAGE-LOCK-VERIFICATION-LINES" report)))
-    (open-document-window
+    (eikonal.editor.surface:open-document-window
      nil
      :builder (lambda ()
                 (let ((nodes '()))

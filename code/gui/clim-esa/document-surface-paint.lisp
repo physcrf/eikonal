@@ -241,7 +241,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
     (declare (ignore node))
     (when (and object (inline-object-caret-p object pane))
       (return-from document-surface-draw-caret nil)))
-  (let ((caret (document-surface-caret pane)))
+  (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
     (when caret
       (let ((index (doc:document-position-index caret))
             (offset (doc:document-position-offset caret))
@@ -703,7 +703,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
       (when caret
         (base::%session-note-caret
          session
-         (canonical-document-position (base:session-document session) caret)))
+         (eikonal.editor.surface:canonical-document-position (base:session-document session) caret)))
       (when scroll (setf (base:view-state-scroll state) scroll)))
     (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
       (eikonal.editor.surface:document-surface-sync-command-table frame)

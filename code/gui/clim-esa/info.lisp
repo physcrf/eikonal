@@ -331,7 +331,7 @@
       (return-from info-follow nil))
     (when (eq mode :search)
       (return-from info-follow (info-follow-search-result)))
-    (let* ((caret (document-surface-caret pane))
+    (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
            (flat (eikonal.editor.surface:document-surface-flat-position document caret))
            (text (doc:document-plain-text document))
            (line-start (eikonal.editor.surface:document-surface-line-start-offset text flat))
@@ -368,7 +368,7 @@
          (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session))))
     (when document
-      (let* ((caret (document-surface-caret pane))
+      (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
              (flat (eikonal.editor.surface:document-surface-flat-position document caret))
              (text (doc:document-plain-text document))
              (line-start (eikonal.editor.surface:document-surface-line-start-offset text flat))

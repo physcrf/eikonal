@@ -5,27 +5,27 @@
   "克隆代码块 BLOCK，把语言设成 LANGUAGE（空串表示清除）。"
   (let* ((attributes (doc:node-attributes block))
          (language (string-trim '(#\Space #\Tab #\Return #\Newline) (or language "")))
-         (attributes (mark-block-attributes-edited
+         (attributes (eikonal.editor.surface:mark-block-attributes-edited
                       (if (zerop (length language))
-                          (plist-without-key
-                           (plist-without-key attributes :language) :code-language)
-                          (plist-set-key
-                           (plist-set-key attributes :language language)
+                          (eikonal.editor.surface:plist-without-key
+                           (eikonal.editor.surface:plist-without-key attributes :language) :code-language)
+                          (eikonal.editor.surface:plist-set-key
+                           (eikonal.editor.surface:plist-set-key attributes :language language)
                            :code-language language)))))
-    (block-with-attributes block attributes)))
+    (eikonal.editor.surface:block-with-attributes block attributes)))
 
 (defun change-code-block-language (block language)
-  (multiple-value-bind (frame pane session) (structure-edit-target)
+  (multiple-value-bind (frame pane session) (eikonal.editor.surface:structure-edit-target)
     (declare (ignore frame))
     (let* ((document (base:session-document session))
-           (index (top-level-block-index document block)))
+           (index (eikonal.editor.surface:top-level-block-index document block)))
       (unless index
         (error "这个代码块不在文档顶层；先选父块。"))
       (let* ((old (getf (doc:node-attributes block) :language))
              (new-block (code-block-with-language block language))
              (new (getf (doc:node-attributes new-block) :language)))
-        (replace-top-level-block document index new-block)
-        (refresh-after-structure-edit pane)
+        (eikonal.editor.surface:replace-top-level-block document index new-block)
+        (eikonal.editor.surface:refresh-after-structure-edit pane)
         (display-message "代码语言 ~a → ~a。"
                               (or old "（无）") (or new "（无）"))
         new-block))))
@@ -91,7 +91,7 @@
                           :command-table document-surface-table)
     ()
   "M-<left>：标题升一级；列表项缩出一级；其他块报消息。"
-  (let ((block (block-at-caret)))
+  (let ((block (eikonal.editor.surface:block-at-caret)))
     (cond ((null block) (display-message "光标不在结构块里。"))
           ((eq (doc:node-block-kind block) :heading)
            (heading-promote block))
@@ -104,7 +104,7 @@
                           :command-table document-surface-table)
     ()
   "M-<right>：标题降一级；列表项缩进一级；其他块报消息。"
-  (let ((block (block-at-caret)))
+  (let ((block (eikonal.editor.surface:block-at-caret)))
     (cond ((null block) (display-message "光标不在结构块里。"))
           ((eq (doc:node-block-kind block) :heading)
            (heading-demote block))
@@ -116,14 +116,14 @@
                           :name "Move block up at point"
                           :command-table document-surface-table)
     ()
-  (let ((block (block-at-caret)))
+  (let ((block (eikonal.editor.surface:block-at-caret)))
     (if block (block-move-up block) (display-message "光标不在块里。"))))
 
 (define-internal-command (com-structure-move-down
                           :name "Move block down at point"
                           :command-table document-surface-table)
     ()
-  (let ((block (block-at-caret)))
+  (let ((block (eikonal.editor.surface:block-at-caret)))
     (if block (block-move-down block) (display-message "光标不在块里。"))))
 
 (bind-key 'document-surface-table '((:left :meta)) 'com-structure-left)

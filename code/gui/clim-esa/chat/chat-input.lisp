@@ -98,7 +98,7 @@ M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一
                            (doc:make-document-position 0 0))))
         ;; 唯一写入口：它规范化位置并同步 buffer point（flat→行列的换算也只在这里）。
         (with-noted-errors ()
-          (document-surface-set-caret pane position))
+          (eikonal.editor.surface:document-surface-set-caret pane position))
         (eikonal.editor.surface:document-surface-invalidate-layout pane)))))
 
 (defun call-with-chat-input-edit (buffer function)

@@ -539,7 +539,32 @@
    #:frame-chat-content-width
    #:sync-chat-transcript-surface-width
    #:frame-chat-transcript-surface-active-p
-   #:define-command-specializations)
+   #:define-command-specializations
+   #:com-document-window-quit
+   #:com-document-window-refresh
+   #:com-document-window-scroll-bottom
+   #:com-document-window-scroll-down
+   #:com-document-window-scroll-page-down
+   #:com-document-window-scroll-page-up
+   #:com-document-window-scroll-top
+   #:com-document-window-scroll-up
+   #:document-window-animation-tick-generation
+   #:document-window-animation-tick-pane
+   #:document-window-builder
+   #:document-window-document-pane
+   #:document-window-follow-bottom-p
+   #:document-window-help-link-index
+   #:document-window-pane-animation-generation
+   #:document-window-pane-animation-objects
+   #:document-window-pane-animation-pending-p
+   #:document-window-pane-content-height
+   #:document-window-pane-scroll
+   #:document-window-pane-text-boxes
+   #:document-window-pane-typeset-layout
+   #:document-window-pane-typeset-metrics
+   #:document-window-source
+   #:document-window-source-epoch
+   #:define-buffer-command)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

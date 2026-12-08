@@ -26,10 +26,10 @@
                    (eikonal.editor.chat:chat-surface-pane frame))))
     (when (and pane (eikonal.editor.surface:document-surface-session pane))
       (let ((changed (or (eikonal.editor.surface:document-surface-mark pane)
-                         (document-surface-selection pane))))
+                         (eikonal.editor.surface:document-surface-selection pane))))
         (when changed
           (setf (eikonal.editor.surface:document-surface-mark pane) nil)
-          (document-surface-set-selection pane nil)
+          (eikonal.editor.surface:document-surface-set-selection pane nil)
           (eikonal.editor.chat:chat-transcript-buffer-redraw frame pane))
         (and changed t)))))
 
@@ -50,8 +50,8 @@
         (dolist (pane (%frame-document-panes frame))
           (when (and (typep pane 'eikonal.editor.surface:document-surface-pane)
                      (or (eikonal.editor.surface:document-surface-mark pane)
-                         (document-surface-selection pane)))
-            (document-surface-clear-mark pane)
+                         (eikonal.editor.surface:document-surface-selection pane)))
+            (eikonal.editor.surface:document-surface-clear-mark pane)
             (eikonal.editor.surface:document-surface-refresh pane)
             (setf cleared t)))
         (when cleared
@@ -95,7 +95,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
          (document (and session (base:session-document session)))
          (chat-session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (when (and pane document chat-session)
-      (let* ((caret (document-surface-caret pane))
+      (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
              (index (doc:document-position-index caret))
              (node (and (< index (doc:document-node-count document))
                         (doc:document-node-at document index)))
@@ -135,7 +135,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
               (when new-document
                 (let ((range (eikonal.editor.chat:chat-surface-message-range new-document target)))
                   (when range
-                    (document-surface-set-caret
+                    (eikonal.editor.surface:document-surface-set-caret
                      pane (doc:document-range-start range))
                     (eikonal.editor.surface:document-surface-ensure-caret-visible pane)))))
             (eikonal.esclados.minibuffer:display-message "已切换过程折叠")
@@ -152,7 +152,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
               (let ((range (eikonal.editor.chat:chat-surface-message-range
                             new-document target :skip-group-header t)))
                 (when range
-                  (document-surface-set-caret
+                  (eikonal.editor.surface:document-surface-set-caret
                    pane (doc:document-range-start range))
                   (eikonal.editor.surface:document-surface-ensure-caret-visible pane)))))
           (eikonal.esclados.minibuffer:display-message "已切换消息折叠")

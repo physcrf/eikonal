@@ -125,7 +125,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
     (when pane
       (unless (eikonal.editor.surface:document-surface-try-inline-object-extend-selection pane direction)
         (unless (document-surface-mark pane)
-          (document-surface-set-mark pane))
+          (eikonal.editor.surface:document-surface-set-mark pane))
         (eikonal.editor.surface:document-surface-move-caret pane direction)))))
 
 (define-internal-command (com-document-surface-set-mark
@@ -134,7 +134,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
     ()
   (let ((pane (document-surface-current-pane)))
     (when pane
-      (document-surface-set-mark pane)
+      (eikonal.editor.surface:document-surface-set-mark pane)
       (display-message "选区锚点已设置"))))
 
 (define-internal-command (com-document-surface-clear-mark
@@ -143,7 +143,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
     ()
   (let ((pane (document-surface-current-pane)))
     (when pane
-      (document-surface-clear-mark pane)
+      (eikonal.editor.surface:document-surface-clear-mark pane)
       (document-surface-refresh pane))))
 
 ;;; ---------------------------------------------------------------------------
@@ -162,7 +162,7 @@ session，不要求 pane 已经存在。只在 frame run 之前调用：已经 g
 返回 NIL（调用方照常执行，session-edit 会自己报错）。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
-         (caret (and session (document-surface-caret pane))))
+         (caret (and session (eikonal.editor.surface:document-surface-caret pane))))
     (when (and document caret)
       (let ((flat (eikonal.editor.surface:document-surface-flat-position document caret)))
         (when (typep document 'base:buffer)

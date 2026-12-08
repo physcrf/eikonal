@@ -12,7 +12,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
 2026-11-02 报的「从左往右没有残影，从右往左有」就是它（在此之前，不擦底让整块都留着，
 方向看不出来）。"
   (let* ((layout (document-surface-layout pane))
-         (caret (and layout (document-surface-caret pane)))
+         (caret (and layout (eikonal.editor.surface:document-surface-caret pane)))
          (session (and caret (document-surface-session pane)))
          (state (and session (base:session-view-state session))))
     (when (and layout caret state)
@@ -214,7 +214,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (layout (and state (document-surface-layout pane)))
-         (range (and start end (%document-surface-ordered-range start end))))
+         (range (and start end (eikonal.editor.surface:%document-surface-ordered-range start end))))
     (when (and layout range (not (doc:range-empty-p range)))
       (let ((draw-y (document-surface-content-origin-y
                      (base:view-state-scroll state))))
@@ -237,7 +237,7 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (new-scroll (and state (base:view-state-scroll state)))
-         (new-position (document-surface-caret pane))
+         (new-position (eikonal.editor.surface:document-surface-caret pane))
          (new-rect (and old-rect (document-surface-caret-rect pane))))
     (if (or (null old-rect)
             (null new-rect)
@@ -302,7 +302,7 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
       (if (null old-rect)
           (document-surface-refresh pane)
           (handler-case
-              (let* ((new-selection (document-surface-selection pane))
+              (let* ((new-selection (eikonal.editor.surface:document-surface-selection pane))
                      (rects (list old-rect (document-surface-caret-rect pane))))
                 (dolist (range (append (%document-range-difference
                                         old-selection new-selection)
@@ -357,19 +357,19 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
 - GOAL-X / GOAL-P：上下移动的目标列；没给就清掉旧目标。
 - EXTEND：没有 mark 时先把锚点放在旧光标再移动。
 "
-  (let* ((old-position (document-surface-caret pane))
+  (let* ((old-position (eikonal.editor.surface:document-surface-caret pane))
          (old-rect (document-surface-caret-rect pane))
          (session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (old-scroll (and state (base:view-state-scroll state)))
          (pending (document-surface-input-pending-p pane)))
     (when (and extend (not (document-surface-mark pane)))
-      (document-surface-set-mark pane))
-    (document-surface-set-caret pane position)
+      (eikonal.editor.surface:document-surface-set-mark pane))
+    (eikonal.editor.surface:document-surface-set-caret pane position)
     (setf (document-surface-caret-affinity pane) side
           (document-surface-caret-goal pane)
           (and goal-supplied-p goal-x
-               (cons (document-surface-caret pane) goal-x)))
+               (cons (eikonal.editor.surface:document-surface-caret pane) goal-x)))
     ;; 有按键排队时只改模型；最后一个键看到空队列再做 ensure + 重画。
     (if pending
         (setf (document-surface-caret-repaint-deferred-p pane) t)
@@ -378,8 +378,8 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
           (document-surface-repaint-caret-move
            pane old-position old-rect old-scroll)))
     (when direction
-      (document-surface-caret-moved pane direction))
-    (document-surface-caret pane)))
+      (eikonal.editor.surface:document-surface-caret-moved pane direction))
+    (eikonal.editor.surface:document-surface-caret pane)))
 
 (defun document-surface-move (pane unit direction &key (count 1) extend)
   "按 UNIT/DIRECTION 移动 COUNT 步；返回最终位置（走不动给 NIL）。
@@ -411,7 +411,7 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
   (declare (ignore goal-x))
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
-         (caret (document-surface-caret pane))
+         (caret (eikonal.editor.surface:document-surface-caret pane))
          (layout (document-surface-layout pane))
          (affinity (document-surface-caret-affinity pane)))
     (when (and document caret)
@@ -440,11 +440,11 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
           (t
            (cond
               ;; 边界上：右移先换到下一行行首，左移先换回上一行行尾。
-              ((and (document-surface-caret-boundary-p pane)
+              ((and (eikonal.editor.surface:document-surface-caret-boundary-p pane)
                     (eq direction :right)
                     (null affinity))
                (values caret :next nil))
-              ((and (document-surface-caret-boundary-p pane)
+              ((and (eikonal.editor.surface:document-surface-caret-boundary-p pane)
                     (eq direction :left)
                     (eq affinity :next))
                (values caret nil nil))
@@ -465,7 +465,7 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
   "上下走显示行；没有版面时退回按节点走。"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
-         (caret (document-surface-caret pane))
+         (caret (eikonal.editor.surface:document-surface-caret pane))
          (affinity (document-surface-caret-affinity pane))
          (stored (or goal-x (document-surface-goal-x pane caret))))
     (when (and document caret)

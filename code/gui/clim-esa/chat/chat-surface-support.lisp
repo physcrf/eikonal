@@ -90,7 +90,7 @@
                      (document (and session (base:session-document session))))
                 (when document
                   (with-noted-errors ()
-                    (document-surface-set-caret
+                    (eikonal.editor.surface:document-surface-set-caret
                      pane (doc:document-end-position document))))))
             (eikonal.editor.surface:document-surface-ensure-caret-visible pane)))
         ;; 旧焦点窗格的光标灭掉、对话区亮起、模式行改过来（CH1-C：不整帧重放）。
@@ -102,7 +102,7 @@
   (let ((pane (chat-surface-pane frame)))
     (and pane (not (chat-transcript-surface-follow-p pane)))))
 
-(defmethod document-surface-caret-moved
+(defmethod eikonal.editor.surface:document-surface-caret-moved
     ((pane eikonal.editor.chat:chat-transcript-surface-pane) direction)
   "光标离开文档末尾就停跟底；「人在动」的时刻由默认方法记（`DOCUMENT-SURFACE-PANE`）。
 

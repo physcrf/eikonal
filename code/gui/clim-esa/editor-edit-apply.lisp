@@ -309,7 +309,7 @@ codes when refused.  An error inside the transaction rolls the whole batch back
              ;; 这里读 (VIEW-STATE-CARET STATE) 只会拿到编辑前的位置，
              ;; SESSION-REDO 会把光标放错（2026-11-21）。
              (setf (doc:document-transaction-caret-after transaction)
-                   (canonical-document-position document caret)))))
+                   (eikonal.editor.surface:canonical-document-position document caret)))))
        :commit-on-error nil
        ;; 工具编辑在当前页时归当前 session；否则目标可能是「打开着但没显示」的
        ;; buffer，没有活 session 可记，就标 :TOOL。SESSION-UNDO 接受同一 document
@@ -318,7 +318,7 @@ codes when refused.  An error inside the transaction rolls the whole batch back
        :owner (or session :tool))
       (when state
         (base::%session-note-caret
-         session (canonical-document-position document caret))
+         session (eikonal.editor.surface:canonical-document-position document caret))
         (setf (base:view-state-selection state) selection
               (base:view-state-mark state) mark)
         nil)

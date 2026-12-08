@@ -12,7 +12,7 @@
 的事，删掉一折只会在软断点处接上一截，不是「删掉这一行」。
 "
   (let* ((document (base:session-document session))
-         (caret (document-surface-caret pane))
+         (caret (eikonal.editor.surface:document-surface-caret pane))
          (text (doc:document-plain-text document))
          (flat (min (eikonal.editor.surface:document-surface-flat-position document caret)
                     (length text)))
@@ -45,7 +45,7 @@
     (declare (ignore frame))
     (when (and pane session (document-surface-editable-p pane))
       (let* ((document (base:session-document session))
-             (caret (document-surface-caret pane))
+             (caret (eikonal.editor.surface:document-surface-caret pane))
              (layout (with-noted-errors () (eikonal.editor.surface:document-surface-layout pane)))
              (path (doc:document-position-path caret))
              (nested-p (> (length path) 1))

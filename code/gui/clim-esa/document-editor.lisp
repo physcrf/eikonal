@@ -101,7 +101,7 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
         0)))
 
 (defun document-editor-caret-clamped (pane)
-  (let ((caret (document-surface-caret pane)))
+  (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
     (if caret
         (values (doc:document-position-index caret)
                 (doc:document-position-offset caret))

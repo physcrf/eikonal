@@ -4,7 +4,7 @@
 ;;; `:ATTRIBUTES-EDITED` / `:EDITED` 重建被改过的块（见 eikonal.markdown/tree.lisp）。
 ;;; M-x 与右键 translator 调同一条用户命令；`M-<方向键>` 只是先取光标所在块，再调同一条
 ;;; 命令函数。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; plist / 顶层块工具

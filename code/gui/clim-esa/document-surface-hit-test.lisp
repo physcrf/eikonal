@@ -298,7 +298,7 @@ walks block and line boxes alike."
                                            (t :cell))))
                           (inline-object-select-internal
                            object pane internal side)))
-                      (document-surface-set-caret
+                      (eikonal.editor.surface:document-surface-set-caret
                        pane (if path
                                 (doc:make-document-position-path
                                  path 0 internal)
@@ -307,8 +307,8 @@ walks block and line boxes alike."
                     (progn
                       (setf (document-surface-mark pane) nil)
                       (if path
-                          (document-surface-select-object-path pane path)
-                          (document-surface-select-object pane index))
+                          (eikonal.editor.surface:document-surface-select-object-path pane path)
+                          (eikonal.editor.surface:document-surface-select-object pane index))
                       (let* ((node (if path
                                        (doc:document-node-at-path document path)
                                        (doc:document-node-at document index)))
@@ -348,7 +348,7 @@ walks block and line boxes alike."
                       (return-from document-surface-click t))
                     (unless shift
                       (setf (document-surface-mark pane) nil))
-                    (document-surface-set-caret pane position)
+                    (eikonal.editor.surface:document-surface-set-caret pane position)
                     ;; 块内位置没有「软换行边界定侧」这一说（那是扁平折行的事）。
                     (setf (document-surface-caret-affinity pane) nil)
                     (document-surface-refresh pane)
@@ -361,12 +361,12 @@ walks block and line boxes alike."
                           (base:view-state-caret state)))
                   (unless shift
                     (setf (document-surface-mark pane) nil))
-                  (document-surface-set-caret
+                  (eikonal.editor.surface:document-surface-set-caret
                    pane (doc:make-document-position index offset))
                   ;; 点在软换行边界上时按**点在哪一行**定侧：点下一行行首就画在下一行，
                   ;; 别又跳回上一行行尾。
                   (setf (document-surface-caret-affinity pane)
-                        (and (document-surface-caret-boundary-p pane)
+                        (and (eikonal.editor.surface:document-surface-caret-boundary-p pane)
                              (let ((clicked (eikonal.typesetting:layout-line-at-y
                                              layout content-y)))
                                (and clicked
@@ -396,10 +396,10 @@ walks block and line boxes alike."
              ;; 拖选的每次 motion 都改一次光标/选区；以前这里 `REFRESH` 整块窗格，
              ;; 鼠标一动就是 70ms（用户 2026-11-30 报「复制选区的时候尤其卡顿」）。
              ;; 记下移动前的位置，下面只重画旧/新光标与它们之间的选区变化。
-             (old-position (document-surface-caret pane))
+             (old-position (eikonal.editor.surface:document-surface-caret pane))
              (old-rect (document-surface-caret-rect pane))
              (old-mark (document-surface-mark pane))
-             (old-selection (document-surface-selection pane)))
+             (old-selection (eikonal.editor.surface:document-surface-selection pane)))
         (if (document-layout-has-blocks-p layout)
             (let* ((layout-x (document-surface-pane-x->layout-x x pane))
                    (object-hit
@@ -423,19 +423,19 @@ walks block and line boxes alike."
                                      (document-layout-box-node-index box) 0)))
                          (end (if path
                                   (doc:make-document-position-path
-                                   (%document-path-after-node path) 0)
+                                   (eikonal.editor.surface:%document-path-after-node path) 0)
                                   (doc:make-document-position
                                    (1+ (document-layout-box-node-index box)) 0))))
                     (cond
                       ((doc:position<= anchor start)
                        (setf (document-surface-mark pane) anchor)
-                       (document-surface-set-caret pane end))
+                       (eikonal.editor.surface:document-surface-set-caret pane end))
                       ((doc:position<= end anchor)
                        (setf (document-surface-mark pane) start)
-                       (document-surface-set-caret pane anchor))
+                       (eikonal.editor.surface:document-surface-set-caret pane anchor))
                       (t
                        (setf (document-surface-mark pane) start)
-                       (document-surface-set-caret pane end)))
+                       (eikonal.editor.surface:document-surface-set-caret pane end)))
                     (setf (document-surface-caret-affinity pane) nil)
                     (document-surface-repaint-drag-move
                      pane old-position old-rect scroll old-mark old-selection)
@@ -462,7 +462,7 @@ walks block and line boxes alike."
                     ;; EIKONAL.EDITOR.BASE::ANCHOR is unbound」，整个拖选失败
                     ;;（2026-11-30 用户窗口实测）。
                     (setf (document-surface-mark pane) anchor)
-                    (document-surface-set-caret pane position))
+                    (eikonal.editor.surface:document-surface-set-caret pane position))
                   (setf (document-surface-caret-affinity pane) nil)
                   (document-surface-repaint-drag-move
                    pane old-position old-rect scroll old-mark old-selection)
@@ -472,10 +472,10 @@ walks block and line boxes alike."
               (when index
                 (setf (document-surface-mark pane)
                       (document-surface-drag-anchor pane))
-                (document-surface-set-caret
+                (eikonal.editor.surface:document-surface-set-caret
                  pane (doc:make-document-position index offset))
                 (setf (document-surface-caret-affinity pane)
-                      (and (document-surface-caret-boundary-p pane)
+                      (and (eikonal.editor.surface:document-surface-caret-boundary-p pane)
                            (let ((dragged (eikonal.typesetting:layout-line-at-y
                                            layout content-y)))
                              (and dragged

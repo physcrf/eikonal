@@ -257,7 +257,38 @@
                 #:define-command-specializations)
   (:import-from #:eikonal.editor.base
                 #:motion-table)
+  (:import-from #:eikonal.editor.base
+                #:com-document-window-quit
+                #:com-document-window-refresh
+                #:com-document-window-scroll-bottom
+                #:com-document-window-scroll-down
+                #:com-document-window-scroll-page-down
+                #:com-document-window-scroll-page-up
+                #:com-document-window-scroll-top
+                #:com-document-window-scroll-up
+                #:document-window-animation-tick-generation
+                #:document-window-animation-tick-pane
+                #:document-window-builder
+                #:document-window-document-pane
+                #:document-window-follow-bottom-p
+                #:document-window-help-link-index
+                #:document-window-pane-animation-generation
+                #:document-window-pane-animation-objects
+                #:document-window-pane-animation-pending-p
+                #:document-window-pane-content-height
+                #:document-window-pane-scroll
+                #:document-window-pane-text-boxes
+                #:document-window-pane-typeset-layout
+                #:document-window-pane-typeset-metrics
+                #:document-window-source
+                #:document-window-source-epoch)
+  (:import-from #:eikonal.editor.base
+                #:define-buffer-command)
+  (:import-from #:eikonal.editor.base
+                #:register-internal-command)
   (:export
+   #:document-window
+
    ;; document-surface-object-input.lisp
    #:document-surface-try-inline-object-insert
    #:document-surface-try-inline-object-delete
@@ -720,5 +751,59 @@
    #:com-motion-mark-word
    #:com-motion-word
    #:com-motion-word-extend
-   #:document-word-range)
+   #:document-word-range
+   #:*document-window-cache*
+   #:+document-window-animation-tick-interval+
+   #:+document-window-inset+
+   #:+document-window-refresh-interval+
+   #:com-show-document-window
+   #:document-window-animation-tick-event
+   #:document-window-current
+   #:document-window-current-source
+   #:document-window-display
+   #:document-window-link-at
+   #:document-window-pane
+   #:document-window-scroll
+   #:document-window-scroll-limit
+   #:document-window-scroll-to
+   #:document-window-tick-event
+   #:forget-document-window
+   #:live-document-window
+   #:open-document-window
+   #:schedule-document-window-animation-tick
+   #:schedule-document-window-tick
+   #:show-document-window
+   #:%document-nested-sibling-nodes
+   #:%document-path-after-node
+   #:%document-surface-normalize-position
+   #:%document-surface-normalize-range
+   #:%document-surface-ordered-range
+   #:%document-surface-sync-buffer-point
+   #:+inline-object-caret-gap+
+   #:canonical-document-position
+   #:document-copy-fragment-for-range
+   #:document-surface-caret
+   #:document-surface-caret-boundary-p
+   #:document-surface-caret-moved
+   #:document-surface-clear-mark
+   #:document-surface-copy
+   #:document-surface-select-object
+   #:document-surface-select-object-path
+   #:document-surface-selection
+   #:document-surface-set-caret
+   #:document-surface-set-mark
+   #:document-surface-set-selection
+   #:block-at-caret
+   #:block-with-attributes
+   #:heading-level
+   #:heading-with-level
+   #:mark-block-attributes-edited
+   #:plist-set-key
+   #:plist-without-key
+   #:refresh-after-structure-edit
+   #:replace-top-level-block
+   #:structure-edit-target
+   #:top-level-block-index
+   #:comment-line
+   #:uncomment-line)
 )

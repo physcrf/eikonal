@@ -88,7 +88,7 @@
       ;; 按下时记锚点；真正的 mark 等 motion 超过阈值才立，普通点击不留下选区。
       (setf (document-surface-drag-anchor pane)
             (or (document-surface-mark pane)
-                (document-surface-caret pane))
+                (eikonal.editor.surface:document-surface-caret pane))
             (document-surface-drag-origin-x pane)
             (eikonal.clim:pointer-event-x event)
             (document-surface-drag-origin-y pane)

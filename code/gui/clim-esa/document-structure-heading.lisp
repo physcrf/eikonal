@@ -3,22 +3,22 @@
 
 (defun change-heading-level (block delta &optional absolute)
   "把 BLOCK 的级别改到 ABSOLUTE，或加上 DELTA；替换进文档并返回新块。"
-  (multiple-value-bind (frame pane session) (structure-edit-target)
+  (multiple-value-bind (frame pane session) (eikonal.editor.surface:structure-edit-target)
     (declare (ignore frame))
     (let* ((document (base:session-document session))
-           (index (top-level-block-index document block)))
+           (index (eikonal.editor.surface:top-level-block-index document block)))
       (unless index
         (error "这个标题不在文档顶层；先选父块。"))
-      (let* ((old-level (heading-level block))
+      (let* ((old-level (eikonal.editor.surface:heading-level block))
              (new-level (if absolute absolute (+ old-level delta))))
         (when (= old-level (max 1 (min 6 new-level)))
           (display-message "标题已经是 ~d 级。" old-level)
           (return-from change-heading-level block))
-        (let ((new-block (heading-with-level block new-level)))
-          (replace-top-level-block document index new-block)
-          (refresh-after-structure-edit pane)
+        (let ((new-block (eikonal.editor.surface:heading-with-level block new-level)))
+          (eikonal.editor.surface:replace-top-level-block document index new-block)
+          (eikonal.editor.surface:refresh-after-structure-edit pane)
           (display-message "标题级别 ~d → ~d。"
-                                old-level (heading-level new-block))
+                                old-level (eikonal.editor.surface:heading-level new-block))
           new-block)))))
 
 (define-user-command (heading-promote :name "Promote heading"
@@ -59,24 +59,24 @@
 (defun list-item-with-indent (item new-indent)
   "克隆列表项 ITEM，把 :INDENT 设成 NEW-INDENT（非负）。"
   (let* ((new-indent (max 0 new-indent))
-         (attributes (mark-block-attributes-edited
-                      (plist-set-key (doc:node-attributes item)
+         (attributes (eikonal.editor.surface:mark-block-attributes-edited
+                      (eikonal.editor.surface:plist-set-key (doc:node-attributes item)
                                      :indent new-indent))))
-    (block-with-attributes item attributes)))
+    (eikonal.editor.surface:block-with-attributes item attributes)))
 
 (defun change-list-item-indent (item delta)
   "把列表项 ITEM 的缩进加 DELTA；替换进文档并返回新块。"
-  (multiple-value-bind (frame pane session) (structure-edit-target)
+  (multiple-value-bind (frame pane session) (eikonal.editor.surface:structure-edit-target)
     (declare (ignore frame))
     (let* ((document (base:session-document session))
-           (index (top-level-block-index document item)))
+           (index (eikonal.editor.surface:top-level-block-index document item)))
       (unless index
         (error "这个列表项不在文档顶层；先选父块。"))
       (let* ((old (list-item-indent-value item))
              (new (max 0 (+ old delta)))
              (new-block (list-item-with-indent item new)))
-        (replace-top-level-block document index new-block)
-        (refresh-after-structure-edit pane)
+        (eikonal.editor.surface:replace-top-level-block document index new-block)
+        (eikonal.editor.surface:refresh-after-structure-edit pane)
         (display-message "列表缩进 ~d → ~d。" old new)
         new-block))))
 
