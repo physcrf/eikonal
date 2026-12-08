@@ -164,6 +164,11 @@ it does not move CODE-GENERATION by itself."
     (%note-change-effect (list :suspect (princ-to-string reason)))
     *platform-image-suspect*))
 
+(defun platform-image-clear-verified ()
+  "Forget the verified generation: a revert invalidated the tested state."
+  (sb-thread:with-mutex (*platform-image-state-lock*)
+    (setf *platform-image-verified-generation* nil)))
+
 (defun platform-image-mark-verified (&optional (generation nil))
   "Record GENERATION (default: the current code generation) as tested green.
 
@@ -275,7 +280,11 @@ records."
          (platform-note-image-suspect "run-test 失败")))
     (:revert
      (when (member (getf value :image) '(:reloaded :reload-required) :test #'eq)
-       (platform-note-image-drift :reverted)))
+       (platform-note-image-drift :reverted)
+       ;; The source is back on disk but the image may still hold new
+       ;; definitions (reload-required) or just changed (reloaded): either way
+       ;; the previous test result no longer covers the source tree.
+       (platform-image-clear-verified)))
     (t nil)))
 
 (defun call-with-image-change-result (thunk &key kind source target failure-dirty-p)

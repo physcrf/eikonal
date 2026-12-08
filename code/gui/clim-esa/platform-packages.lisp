@@ -176,6 +176,7 @@
    #:with-image-change-result
    #:image-note-eval
    #:platform-image-mark-verified
+   #:platform-image-clear-verified
    #:platform-image-code-generation
    #:platform-image-verified-generation
    #:platform-image-load-generation

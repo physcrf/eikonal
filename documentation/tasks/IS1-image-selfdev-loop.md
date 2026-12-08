@@ -415,3 +415,38 @@ grep 无遗漏；现有 image 探针全绿。
   before/after/generation，`revert-last-turn :reload t` 重放旧 form）。
 - **IS1.5** `image-source-root-p` 接进 load/compile/source/revert；工具描述与 persona。
 - **IS1.6** 真实窗口回合与 `dev/probes/check-image-self-dev.lisp`。
+
+### 2026-12-08 · IS1.4 revert inverse（已落地）
+
+**改了哪些文件**
+
+| 文件 | 改动 |
+| :--- | :--- |
+| `eval-agent.lisp` | `record-source-checkpoint` 增加 `:form-index :package :before :after :kind`，每次 replace-form / write-file 追加一条 `<key>.edits`；`begin-source-checkpoint-turn` 写 `<dir>/meta.sexp`（回合开始时的 mutation generation）；`%revert-last-turn` 读 meta/edits：纯 eval 回合（mutation 增加且没有源文件/没有 affected）返回 `:restart-required`；重装继续走 IS1.1 的 reader |
+| `image-transaction.lisp` | 新增 `platform-image-clear-verified`；`:revert` 的 `:reloaded` / `:reload-required` 结果清 verified 并记 drift |
+| `platform-packages.lisp` | 导出 `platform-image-clear-verified` |
+| `dev/probes/check-image-transaction.lisp` | +12 项：改 form → load → revert reload 行为回旧、`:edits` 记录、verified 清空；无 reload 的 `:reload-required`；纯 eval 回合 `:restart-required` |
+
+**跑过的命令与数字**
+
+- `(ql:quickload "eikonal.editor")`：BUILD-OK，0 warnings。
+- `check-image-transaction`：**73 / 0**，`@@@ IMAGE-TRANSACTION-OK`。
+- `check-image-revert`：18 / 0，`IMAGE-REVERT-OK`。
+- `make test`：**382 / 0**。
+
+**语义**
+
+- 回合开始记录 mutation 代数；revert 用它区分「这一回合只有 eval 定义」与
+  「这一回合没改 image」，前者明确 `:restart-required`，不再假报
+  “没有可回滚的回合”。
+- 每次 replace-form / write-file 记 `path/form-index/package/before/after/generation`
+  （`.edits`；恢复仍用整文件 snapshot，重装走 single reader，**不是**按 form 重放）。
+- 结构改动仍是 `:restart-required` 且不半装（reader 全检）；带 `doc:` 的文件
+  也因 reader 而能回滚。
+- `:reloaded` / `:reload-required` 都清 `verified-generation`，要求重测。
+
+**剩余**
+
+- **IS1.5** `image-source-root-p` 接进 load/compile/source/revert；`lisp-load`
+  描述、`image-status` 文案、persona 的自开发配方。
+- **IS1.6** 真实窗口回合 + `dev/probes/check-image-self-dev.lisp`。

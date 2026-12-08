@@ -666,6 +666,22 @@ marker so revert can remove it again."
          (hook (and package (find-symbol "*PACKAGE-CHANGE-HOOK*" package))))
     (when hook
       (setf (symbol-value hook) #'record-package-checkpoint)))
+  ;; IS1.4: record the mutation generation at turn start so REVERT can tell
+  ;; "this turn only evaluated definitions" from "this turn changed no image".
+  (ignore-errors
+    (let ((meta (merge-pathnames "meta.sexp"
+                                 (%source-checkpoint-dir *source-checkpoint-generation*))))
+      (ensure-directories-exist meta)
+      (eikonal.file-io:call-with-atomic-output-file
+       meta
+       (lambda (out)
+         (let ((*print-readably* t))
+           (write (list :generation *source-checkpoint-generation*
+                        :mutation-generation
+                        (getf (eikonal.editor.platform:platform-image-state)
+                              :mutation-generation)
+                        :at (get-universal-time))
+                  :stream out))))))
   ;; Keep only the newest LIMIT generations.
   (ignore-errors
     (let* ((root (%source-checkpoint-root))
@@ -686,14 +702,50 @@ marker so revert can remove it again."
 (defun %source-checkpoint-key (path)
   (format nil "~8,'0x" (sxhash (namestring path))))
 
-(defun record-source-checkpoint (path)
-  "Snapshot PATH once for the current turn, if a turn is armed and PATH exists."
+(defun %source-checkpoint-note-edit (dir key truename
+                                    &key form-index package before after kind)
+  "Append one edit record (path/form-index/package/before/after/generation).
+
+IS1.4: the snapshot is the whole before-file; this sidecar says WHICH form
+changed and keeps the old/new text, so a future revert can replay a form
+instead of the whole file.  It is information, not a second source of truth."
+  (when (and dir key truename)
+    (let ((file (merge-pathnames (format nil "~a.edits" key) dir)))
+      (ensure-directories-exist file)
+      (with-open-file (out file :direction :output :if-exists :append
+                                  :if-does-not-exist :create
+                                  :external-format :utf-8)
+        (let ((*print-readably* t))
+          (write (list :path (namestring truename)
+                       :form-index form-index
+                       :package (and package
+                                     (etypecase package
+                                       (string package)
+                                       (package (package-name package))
+                                       (symbol (symbol-name package))))
+                       :before before
+                       :after after
+                       :kind kind
+                       :generation *source-checkpoint-generation*
+                       :at (get-universal-time))
+                 :stream out))
+        (terpri out)))))
+
+(defun record-source-checkpoint (path &key form-index package before after kind)
+  "Snapshot PATH once for the current turn, if a turn is armed and PATH exists.
+
+IS1.4: also append an .edits record with the form index, package and old/new
+text (KIND is :REPLACE-FORM or :WRITE-FILE)."
   (when (and *source-checkpoint-armed-p* path)
     (let* ((truename (ignore-errors (probe-file path)))
            (dir (%source-checkpoint-dir *source-checkpoint-generation*))
            (key (and truename (%source-checkpoint-key truename)))
            (snapshot (and key (merge-pathnames (format nil "~a.snapshot" key) dir)))
            (path-file (and key (merge-pathnames (format nil "~a.path" key) dir))))
+      (when (and truename key)
+        (%source-checkpoint-note-edit dir key truename
+                                      :form-index form-index :package package
+                                      :before before :after after :kind kind))
       (when (and truename snapshot (not (probe-file snapshot)))
         (ensure-directories-exist snapshot)
         (let ((text (with-open-file (in truename :direction :input
@@ -747,6 +799,28 @@ marker so revert can remove it again."
                     (doc:document-clear-undo-history buffer))
                   (incf count)))))))))
 
+(defun %source-checkpoint-meta (dir)
+  "Read the turn's meta.sexp (:generation :mutation-generation :at), or NIL."
+  (let ((file (merge-pathnames "meta.sexp" dir)))
+    (when (probe-file file)
+      (handler-case
+          (with-open-file (in file :direction :input :external-format :utf-8)
+            (let ((*read-eval* nil))
+              (read in nil nil)))
+        (error () nil)))))
+
+(defun %source-checkpoint-edit-count (dir)
+  "How many .edits records the turn recorded (informational)."
+  (let ((count 0))
+    (dolist (file (ignore-errors (directory (merge-pathnames "*.edits" dir))) count)
+      (when file
+        (ignore-errors
+          (with-open-file (in file :direction :input :external-format :utf-8)
+            (let ((*read-eval* nil))
+              (loop for record = (read in nil :eof)
+                    until (eq record :eof)
+                    do (incf count)))))))))
+
 (defun %revert-last-turn (&key frame (reload nil))
   "Copy the newest checkpoint generation's snapshots back; report the image.
 
@@ -778,8 +852,15 @@ loads them; a structural change stops before any file is loaded and reports
               :image :no-image-change
               :reason "没有可回滚的回合"
               :image-identity (eikonal.editor.platform:image-identity))
-        (let ((dir (first dirs))
-              (paths '()))
+        (let* ((dir (first dirs))
+               (meta (%source-checkpoint-meta dir))
+               (edits (%source-checkpoint-edit-count dir))
+               (eval-changes-p
+                 (and meta
+                      (> (getf (eikonal.editor.platform:platform-image-state)
+                               :mutation-generation)
+                         (getf meta :mutation-generation))))
+               (paths '()))
           (dolist (path-file (ignore-errors (directory (merge-pathnames "*.path" dir))))
             (let* ((base (pathname-name path-file))
                    (snapshot (merge-pathnames (format nil "~a.snapshot" base) dir))
@@ -811,22 +892,41 @@ loads them; a structural change stops before any file is loaded and reports
                     paths)))
             (cond
               ((null paths)
-               (list :restored 0
-                     :refreshed refreshed
-                     :image :no-image-change
-                     :reason "这一回合只恢复了包/配置，没有源文件"
-                     :image-identity identity))
+               (if eval-changes-p
+                   (list :restored 0
+                         :refreshed refreshed
+                         :image :restart-required
+                         :edits edits
+                         :eval-changes-p t
+                         :reason "这一回合只有 eval 定义（没有源文件）；in-image 回滚不支持，重启或重放旧定义"
+                         :image-identity identity)
+                   (list :restored 0
+                         :refreshed refreshed
+                         :image :no-image-change
+                         :edits edits
+                         :reason "这一回合只恢复了包/配置，没有源文件"
+                         :image-identity identity)))
               ((null affected)
-               (list :restored count
-                     :refreshed refreshed
-                     :image :no-image-change
-                     :reason "源文件已恢复；这些文件没有装进当前 image"
-                     :image-identity identity))
+               (if eval-changes-p
+                   (list :restored count
+                         :refreshed refreshed
+                         :image :restart-required
+                         :edits edits
+                         :eval-changes-p t
+                         :reason "源文件已恢复，但这一回合另有 eval 定义仍在 image 里；重启或重放旧定义"
+                         :image-identity identity)
+                   (list :restored count
+                         :refreshed refreshed
+                         :image :no-image-change
+                         :edits edits
+                         :reason "源文件已恢复；这些文件没有装进当前 image"
+                         :image-identity identity)))
               ((not reload)
                (list :restored count
                      :refreshed refreshed
                      :image :reload-required
                      :affected (length affected)
+                     :edits edits
                      :reason (format nil "源文件已恢复；~d 个文件的定义仍在 image 里，重载或重启后才回到旧行为"
                                       (length affected))
                      :image-identity (eikonal.editor.platform:image-identity)))
@@ -888,6 +988,7 @@ loads them; a structural change stops before any file is loaded and reports
                                  :refreshed refreshed
                                  :image :reloaded
                                  :affected (length affected)
+                                 :edits edits
                                  :reloaded-files (nreverse reloaded)
                                  :reason (format nil "源文件已恢复，并重装了 ~d 个文件"
                                                   (length reloaded))
@@ -1022,7 +1123,17 @@ preview without touching the document."
              (%source-error "DOCUMENT_CHANGED"
                             "缓冲区 revision ~a 与传入的 ~a 不一致。"
                             (doc:document-revision document) revision))
-           (record-source-checkpoint path)
+           (let ((form-package (and (typep target 'base:buffer)
+                                    (ignore-errors (base:buffer-package target)))))
+             ;; IS1.4: record which form and the old/new span (the whole-file
+             ;; snapshot above is still the restore source).
+             (record-source-checkpoint path
+                                       :form-index (getf form :index)
+                                       :package form-package
+                                       :before (ignore-errors
+                                                 (subseq old-text start end))
+                                       :after new-text
+                                       :kind :replace-form))
            (let* ((result (%source-apply-replace
                            target target-revision start end new-text frame))
                   (form-package (and (typep target 'base:buffer)
@@ -1104,7 +1215,10 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
            (%source-error "DOCUMENT_CHANGED"
                           "缓冲区 revision ~a 与传入的 ~a 不一致。"
                           (doc:document-revision document) revision))
-         (record-source-checkpoint path)
+         (record-source-checkpoint path
+                                   :before old-text
+                                   :after new-text
+                                   :kind :write-file)
          (let ((result (%source-apply-replace
                         target target-revision 0 (length text) new-text frame)))
            (append

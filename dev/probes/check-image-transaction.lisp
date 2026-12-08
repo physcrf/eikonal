@@ -349,6 +349,77 @@ just raw occurrences; the probe excludes the two allowed files by name."
                     (eikonal.editor.platform:platform-image-unverified-p))))
       (setf (symbol-function name) original))))
 
+;;; ---------------------------------------------------------------------------
+;;; 11. IS1.4: revert restores source through the single reader and clears
+;;; verified; an eval-only turn is explicitly :restart-required.
+;;; ---------------------------------------------------------------------------
+(let* ((path (merge-pathnames "probe-revert.lisp" *work*))
+       (old-text "(defun is1-revert-probe () :old)~%")
+       (new-text "(defun is1-revert-probe () :new)~%"))
+  (is1-write-text path (format nil old-text))
+  (eikonal.editor.platform:%load-file-into-image path :require-repo t)
+  (eikonal.editor.platform:begin-source-checkpoint-turn)
+  (eikonal.editor.platform:record-source-checkpoint
+   path :form-index 0 :package "CL-USER" :before old-text :after new-text
+   :kind :replace-form)
+  (is1-write-text path (format nil new-text))
+  (eikonal.editor.platform:%load-file-into-image path :require-repo t)
+  (is1-check "IS1.4 new definition is live" (eq :new (funcall 'is1-revert-probe)))
+  (eikonal.editor.platform:platform-image-mark-verified)
+  (let ((result (eikonal.editor.platform:%revert-last-turn :reload t)))
+    (is1-check "IS1.4 revert reload reports :reloaded"
+           (eq (getf result :image) :reloaded) (format nil "~s" result))
+    (is1-check "IS1.4 revert reload restores the old behavior"
+           (eq :old (funcall 'is1-revert-probe)))
+    (is1-check "IS1.4 revert reports the recorded edit"
+           (eql (getf result :edits) 1) (format nil "~s" (getf result :edits)))
+    (is1-check "IS1.4 revert clears the verified generation"
+           (null (eikonal.editor.platform:platform-image-verified-generation))))
+  (fmakunbound 'is1-revert-probe))
+
+;; reload without RELOAD T: source restored, image says :reload-required,
+;; verified is cleared, old behavior only after a reload.
+(let* ((path (merge-pathnames "probe-revert-2.lisp" *work*))
+       (old-text "(defun is1-revert-probe2 () :old)~%")
+       (new-text "(defun is1-revert-probe2 () :new)~%"))
+  (is1-write-text path (format nil old-text))
+  (eikonal.editor.platform:%load-file-into-image path :require-repo t)
+  (eikonal.editor.platform:begin-source-checkpoint-turn)
+  (eikonal.editor.platform:record-source-checkpoint
+   path :form-index 0 :package "CL-USER" :before old-text :after new-text
+   :kind :replace-form)
+  (is1-write-text path (format nil new-text))
+  (eikonal.editor.platform:%load-file-into-image path :require-repo t)
+  (eikonal.editor.platform:platform-image-mark-verified)
+  (let ((result (eikonal.editor.platform:%revert-last-turn :reload nil)))
+    (is1-check "IS1.4 revert without reload reports :reload-required"
+           (eq (getf result :image) :reload-required) (format nil "~s" result))
+    (is1-check "IS1.4 revert without reload clears verified"
+           (null (eikonal.editor.platform:platform-image-verified-generation)))
+    (is1-check "IS1.4 revert without reload leaves the new behavior live"
+           (eq :new (funcall 'is1-revert-probe2))))
+  ;; The file on disk now holds OLD text: one manual load restores the behavior.
+  (eikonal.editor.platform:%load-file-into-image path :require-repo t)
+  (is1-check "IS1.4 reloading the restored file returns the old behavior"
+         (eq :old (funcall 'is1-revert-probe2)))
+  (fmakunbound 'is1-revert-probe2))
+
+;; An eval-only turn has no source file to restore: :restart-required, not a
+;; fake "restored nothing" success.
+(eikonal.editor.platform:begin-source-checkpoint-turn)
+(eikonal.editor.platform:eval-form
+ '(defun is1-revert-eval-only () :new)
+ :thread :worker :caller :agent)
+(let ((result (eikonal.editor.platform:%revert-last-turn :reload t)))
+  (is1-check "IS1.4 eval-only turn revert is :restart-required"
+         (eq (getf result :image) :restart-required) (format nil "~s" result))
+  (is1-check "IS1.4 eval-only turn revert says why"
+         (and (stringp (getf result :reason))
+              (search "eval" (getf result :reason) :test #'char-equal))
+         (format nil "~s" (getf result :reason)))
+  (is1-check "IS1.4 eval-only definition is still live"
+         (fboundp 'is1-revert-eval-only)))
+
 (ignore-errors (uiop:delete-directory-tree *work* :validate t))
 
 (format t "~%~d checks, ~d failures~%" *is1-checks* *is1-failures*)

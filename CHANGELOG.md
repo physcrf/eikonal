@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **IS1.4 revert inverse（2026-12-08）**：source checkpoint 每次 replace-form /
+  write-file 追加 `path/form-index/package/before/after/generation` 记录（`.edits`），
+  回合开始写 `meta.sexp`（mutation 代数）。`revert-last-turn` 用 meta 区分
+  「只有 eval 定义」的回合——明确 `:restart-required`，不再假报没有可回滚内容；
+  `:reloaded` / `:reload-required` 都会清 `verified-generation`，要求重测；
+  重装仍走 IS1.1 的 single reader，结构改动整体拒绝。`check-image-transaction`
+  73/0（+12 项 revert 检查）、`check-image-revert` 18/0、`make test` 382/0。
+  IS1.5 根谓词接线 / IS1.6 真窗口回合未做。
 - **IS1.2 eval 入账 + IS1.3 已验证代（2026-12-08）**：`scan-eval-effect` 静态扫
   `lisp-eval` 里的字面 `(load "x")` / `(compile-file "x")` /
   `(asdf:load-system :x)`（含 DEFPARAMETER/DEFVAR/DEFCONSTANT 的 initform，跳过
