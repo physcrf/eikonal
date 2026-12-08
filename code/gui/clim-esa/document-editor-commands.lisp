@@ -9,20 +9,20 @@
                           :name "Quit document editor"
                           :command-table document-editor)
     ()
-  (eikonal.clim:frame-exit (document-editor-current)))
+  (eikonal.clim:frame-exit (eikonal.editor.surface:document-editor-current)))
 (defun %document-editor-session-and-pane (&key (focus t))
   "焦点窗格、它的 session，以及编辑前的 buffer point 同步。
 
 命令作用于**焦点 session**（主编辑区/输入框/帮助页），不再固定主窗格；buffer point
 在编辑前对齐到 surface 光标，否则 `%SESSION-INSERT` 会插到旧 point 上。"
-  (let* ((frame (document-editor-current))
+  (let* ((frame (eikonal.editor.surface:document-editor-current))
          (pane (cond ((typep frame 'document-editor)
-                      (document-editor-pane frame))
+                      (eikonal.editor.surface:document-editor-pane frame))
                      ((and focus (typep frame 'eikonal))
                       (or (with-noted-errors () (document-surface-current-pane))
-                          (document-editor-pane frame)))
+                          (eikonal.editor.surface:document-editor-pane frame)))
                      ((typep frame 'eikonal)
-                      (document-editor-pane frame))
+                      (eikonal.editor.surface:document-editor-pane frame))
                      (t nil)))
          (session (and pane (document-surface-session pane))))
     (when (and pane session)
@@ -306,7 +306,7 @@ document-editor 时连 frame 的 session 槽一起换；命令表由
       (%document-editor-session-and-pane)
     (let ((document (and session (base:session-document session))))
       (when (and session (null (base:document-pathname document)))
-        (let ((main (document-editor-pane frame)))
+        (let ((main (eikonal.editor.surface:document-editor-pane frame)))
           (when (and main (document-surface-session main))
             (setf pane main
                   session (document-surface-session main)))))
@@ -862,7 +862,7 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
   (let ((buffer (current-buffer)))
     (if buffer
         (progn
-          (open-document-editor buffer)
+          (eikonal.editor.surface:open-document-editor buffer)
           (display-message "Document editor 已打开：~a" (eikonal.esclados.utils:name buffer)))
         (display-message "当前没有缓冲区"))))
 

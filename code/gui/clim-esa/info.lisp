@@ -232,7 +232,7 @@
           (info-put-document frame document)
           frame)
         (setf *info-window*
-              (open-read-only-document-session
+              (eikonal.editor.surface:open-read-only-document-session
                document :title title :command-table 'info-table)))))
 
 (defun info-put-document (frame document)
@@ -242,7 +242,7 @@
     (when session
       (eikonal.editor.surface:document-surface-set-session
        (eikonal.editor.surface:document-surface-pane-of-frame frame)
-       (make-read-only-session document) :caret nil :scroll 0))))
+       (eikonal.editor.surface:make-read-only-session document) :caret nil :scroll 0))))
 
 (defun info-show-listing (&optional (frame eikonal.clim:*application-frame*))
   "显示 Info 目录（手册列表）。"

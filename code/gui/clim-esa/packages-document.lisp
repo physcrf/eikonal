@@ -110,7 +110,7 @@
         (let* ((buffer (ensure-package-menu-buffer frame))
                (new (progn
                       (package-menu-render buffer)
-                      (open-read-only-document-session
+                      (eikonal.editor.surface:open-read-only-document-session
                        buffer :title "*Packages*"
                               :command-table 'package-document-table))))
           (setf *package-menu-document-window* new)

@@ -22,12 +22,12 @@
         (progn
           (setf (document-editor-refresh-builder frame)
                 (lambda () (chat-document-for-session session)))
-          (refresh-read-only-document-session
+          (eikonal.editor.surface:refresh-read-only-document-session
            frame (chat-document-for-session session))
           (eikonal.clim:raise-frame frame)
           frame)
         (setf *chat-document-window*
-              (open-read-only-document-session
+              (eikonal.editor.surface:open-read-only-document-session
                (chat-document-for-session session)
                :title "*Chat Document*"
                :builder (lambda () (chat-document-for-session session)))))))
@@ -77,7 +77,7 @@
                            '(:enabled :shrunk)))
           (setf (document-editor-refresh-builder document-window)
                 (lambda () (chat-document-for-session session)))
-          (refresh-read-only-document-session
+          (eikonal.editor.surface:refresh-read-only-document-session
            document-window (chat-document-for-session session)))))))
 
 (eikonal.editor.base:define-user-command (chat-transcript-follow :from com-chat-transcript-follow

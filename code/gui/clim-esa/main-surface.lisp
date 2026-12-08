@@ -115,7 +115,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
     (multiple-value-bind (caret selection scroll)
         (buffer-view-state-snapshot buffer)
       (let* ((session (base:make-buffer-document-session buffer :mode mode))
-             (frame (open-document-session
+             (frame (eikonal.editor.surface:open-document-session
                      session
                      :title (format nil "~a — document surface"
                                     (or (with-noted-errors ()
@@ -161,7 +161,7 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
                           :name "Return buffer to line view"
                           :command-table document-editor)
     ()
-  (return-buffer-from-document-surface (document-editor-current)))
+  (return-buffer-from-document-surface (eikonal.editor.surface:document-editor-current)))
 
 (define-user-command (return-buffer-to-line-view :from com-return-buffer-from-document-surface
                       :name "Return buffer to line view"
@@ -290,7 +290,7 @@ here gives packages one exported entry point (E5) without exposing the slots."
                             (not (base:buffer-read-only-p buffer))))
              (session (if editable
                           (base:make-buffer-document-session buffer :mode mode)
-                          (make-read-only-session buffer)))
+                          (eikonal.editor.surface:make-read-only-session buffer)))
              (caret (if editable
                         (multiple-value-bind (caret selection scroll)
                             (buffer-view-state-snapshot buffer pane)
@@ -448,7 +448,7 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
       (return-from return-main-document-surface
         (frame-main-surface-fallback-buffer frame)))
     (remove-main-surface-extras frame)
-    (let ((read-only (make-read-only-session document)))
+    (let ((read-only (eikonal.editor.surface:make-read-only-session document)))
       (setf (frame-main-surface-pane frame) pane
             (frame-main-surface-original-session frame) session
             (frame-main-surface-line-view-p frame) t

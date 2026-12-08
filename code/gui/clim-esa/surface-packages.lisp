@@ -286,6 +286,12 @@
                 #:define-buffer-command)
   (:import-from #:eikonal.editor.base
                 #:register-internal-command)
+  (:import-from #:eikonal.editor.base
+                #:document-editor-editor-pane
+                #:document-editor-help-link-index
+                #:document-editor-refresh-builder
+                #:frame-main-surface-pane
+                #:read-only-document-mode)
   (:export
    #:document-window
 
@@ -805,5 +811,23 @@
    #:structure-edit-target
    #:top-level-block-index
    #:comment-line
-   #:uncomment-line)
+   #:uncomment-line
+   #:+document-refresh-interval+
+   #:document-editor-caret-clamped
+   #:document-editor-current
+   #:document-editor-pane
+   #:document-editor-pane-caret-node
+   #:document-editor-pane-caret-offset
+   #:document-editor-pane-content-height
+   #:document-editor-pane-layout
+   #:document-editor-pane-scroll
+   #:document-editor-source
+   #:document-editor-title
+   #:document-refresh-tick-event
+   #:make-read-only-session
+   #:open-document-editor
+   #:open-document-session
+   #:open-read-only-document-session
+   #:refresh-read-only-document-session
+   #:schedule-document-refresh-tick)
 )

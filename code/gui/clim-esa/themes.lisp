@@ -46,7 +46,7 @@
           (eikonal.editor.surface:document-surface-refresh frame)
           frame)
         (setf *theme-list-window*
-              (open-read-only-document-session
+              (eikonal.editor.surface:open-read-only-document-session
                (theme-list-document) :title "*Themes*")))))
 
 (define-internal-command (com-list-themes :name "List themes" :command-table global-table) ()

@@ -56,7 +56,7 @@
 (defun help-document-frame-source (frame)
   "帮助 document 视图的源：旧 document-window 或新的只读 document session。"
   (cond ((typep frame 'eikonal.editor.surface:document-window) (document-window-source frame))
-        ((typep frame 'document-editor) (document-editor-source frame))
+        ((typep frame 'document-editor) (eikonal.editor.surface:document-editor-source frame))
         (t nil)))
 
 (defun help-document-window-spans (frame)

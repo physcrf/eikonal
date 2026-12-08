@@ -376,7 +376,7 @@ to a key inside the help page any more.")
           (eikonal.editor.surface:document-surface-refresh frame)
           frame)
         (setf *help-document-window*
-              (open-read-only-document-session
+              (eikonal.editor.surface:open-read-only-document-session
                buffer :title "*Help Document*"
                       :command-table 'help-document-table)))))
 

@@ -7,7 +7,7 @@
 ;;;
 ;;; 旧的 `document-editor-*` 文本编辑原语已删：窗口命令一律走 `SESSION-EDIT` 与
 ;;; document surface，不再有第二套直接改节点的入口。
-(cl:in-package #:eikonal.editor.base)
+(cl:in-package #:eikonal.editor.surface)
 
 ;;; ---------------------------------------------------------------------------
 ;;; Frame

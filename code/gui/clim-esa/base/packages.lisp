@@ -564,7 +564,11 @@
    #:document-window-pane-typeset-metrics
    #:document-window-source
    #:document-window-source-epoch
-   #:define-buffer-command)
+   #:define-buffer-command
+   #:document-editor-editor-pane
+   #:document-editor-help-link-index
+   #:document-editor-refresh-builder
+   #:read-only-document-mode)
 
   (:export
    ;; Which pane draws the caret: only the one the keys go to (see GUI.LISP).

@@ -163,7 +163,7 @@ SKIP-GROUP-HEADER 为真时跳过打头的 `:GROUP-HEADER` 行（展开的过程
 (defun make-chat-transcript-surface-session (frame)
   "聊天会话 -> 主聊天 surface 的只读 session；没有会话给 NIL。"
   (let ((document (chat-transcript-surface-document frame)))
-    (and document (make-read-only-session document))))
+    (and document (eikonal.editor.surface:make-read-only-session document))))
 
 (defun make-chat-transcript-surface-pane (frame)
   "造（或复用）主聊天面板的 surface 窗格；**不需要会话**（会话出现前它就是空白占位）。"
@@ -329,7 +329,7 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
            (old-document (and old (base:session-document old)))
            (reuse (and document old (eq document old-document)))
            (session (cond (reuse old)
-                          (document (make-read-only-session document))
+                          (document (eikonal.editor.surface:make-read-only-session document))
                           (t nil))))
       (when (and document pane)
         ;; 稳定 session 下选区不再每帧拷贝，但「顶到旧末尾」的选区仍要丢掉：流式时

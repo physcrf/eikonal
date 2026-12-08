@@ -105,7 +105,7 @@
          (document (dired-document-document dired))
          (session (dired-session document)))
     (setf (gethash document *dired-by-document*) dired)
-    (let ((frame (open-document-session
+    (let ((frame (eikonal.editor.surface:open-document-session
                   session
                   :title (format nil "Dired ~a" (namestring root))
                   :command-table 'dired-table)))
@@ -198,7 +198,7 @@
           ((dired-page-p frame)
            (dired-rebuild-page frame fresh name))
           (t
-           (refresh-read-only-document-session frame new-document)
+           (eikonal.editor.surface:refresh-read-only-document-session frame new-document)
            (when frame
              (setf (eikonal.clim:frame-pretty-name frame)
                    (format nil "Dired ~a" (namestring directory))))
