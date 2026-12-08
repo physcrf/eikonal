@@ -675,7 +675,8 @@ IME 组合串）与选区不再“临时 replay 后丢弃”，改由
 `updating-output`/增量重画的入口保留；`check-records-replay`（3/0）。
 另试过一轮 `:record t :draw t` 的“边画边记”（想去掉第二次 replay），CLIM 在这个
 组合下只记录、正文没画出来（截图只剩 chrome，AE=6768），所以仍保留
-“record t/draw nil → replay”两遍。
+“record t/draw nil → replay”两遍。又试 `STREAM-REPLAY` 代替 `REPLAY-OUTPUT-RECORD`
+（默认 T 测 rd1-scene）：p95 39ms，比 32ms 更慢，也不采用。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 

@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **record 路径两种 replay 试验（CG1.3，2026-12-09）**：`STREAM-REPLAY` 比
+  `REPLAY-OUTPUT-RECORD` 更慢（rd1 p95 39ms vs 32ms），仍用后者；record 路径
+  保持 opt-in。`check-records-replay` 3/0。
+
 - **record 路径回退与 draw+record 试验（CG1.3，2026-12-09）**：默认仍 NIL；
   试过 `:record t :draw t` 单遍记录+绘制，CLIM 只记录不画正文（AE=6768），
   因此保留两遍 record/replay。`check-records-replay` 3/0；rd1-scene 12ms。
