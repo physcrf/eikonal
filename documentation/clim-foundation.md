@@ -40,7 +40,7 @@
 | :--- | :--- | :--- |
 | CG1.0 | 解除 accept 误诊 + 公共面（internals → 公共封装） | **完成（2026-12-08）** |
 | CG1.1 | 迷你缓冲 = `accept` / input editing / 补全 / 历史 | 七片完成（accept/补全/initial/历史/删副本/M-x 回落 accept + smex 补全）；smex 浮层待接 |
-| CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 非阻塞宿主可行性已验证（嵌入式 AV pane）；`ask-pane` 集成未做 |
+| CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 字段 view（`:view`）+ 非阻塞宿主可行性已验；`ask-pane` 集成未做 |
 | CG1.3 | document = output record / presentation / `redisplay` | 第一片完成（typeset-block-record 类型/回放，未接入 surface）；其余未做 |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 规划 |
 | CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 规划 |

@@ -487,6 +487,13 @@ runs immediately with the action derived from EXIT-BOXES (default `:exit`).
 ;;; inline 表单（不另开 frame），返回值是用户确认后的字符串。`:auto-submit` 是
 ;;; 探针/测试用的——表单一显示就排一个 submit 事件，便于离屏验证返回路径。
 
+(defun %accept-field (pane type prompt default view)
+  (let ((args (list :stream pane :prompt prompt
+                    :default default :insert-default t)))
+    (when view
+      (setf args (append args (list :view view))))
+    (apply #'eikonal.clim:accept type args)))
+
 (defun ask-field-value (pane field)
   "Accept one ASK-FIELDS field on PANE; handles :BOOLEAN and :PATHNAME.
 
@@ -496,22 +503,20 @@ ACCEPT with the field's presentation type and default.
 "
   (let ((type (getf field :type 'string))
         (prompt (getf field :prompt))
-        (default (getf field :default)))
+        (default (getf field :default))
+        (view (getf field :view)))
     (cond
       ((eq type :boolean)
-       (eikonal.clim:accept
-        '(eikonal.clim:member-alist (("Yes" . t) ("No" . nil)))
-        :stream pane :prompt prompt :default default :insert-default t))
+       (%accept-field pane
+                      '(eikonal.clim:member-alist (("Yes" . t) ("No" . nil)))
+                      prompt default view))
       ((eq type :pathname)
-       (let ((string (eikonal.clim:accept 'string
-                                          :stream pane :prompt prompt
-                                          :default (if default (namestring default) "")
-                                          :insert-default t)))
+       (let ((string (%accept-field pane 'string prompt
+                                    (if default (namestring default) "")
+                                    view)))
          (uiop:parse-native-namestring string)))
       (t
-       (eikonal.clim:accept type
-                            :stream pane :prompt prompt
-                            :default default :insert-default t)))))
+       (%accept-field pane type prompt default view)))))
 
 (defun %ask-fields-once (fields &key auto-submit timeout)
   "Run one inline ACCEPTING-VALUES form for FIELDS; see ASK-FIELDS."
@@ -626,7 +631,7 @@ same way as ASK-FIELDS.
               cancelled
               invalid))))
 
-(defun ask (prompt &key (default "") (insert-default t) auto-submit timeout)
+(defun ask (prompt &key (default "") (insert-default t) auto-submit timeout view)
   "Read one string in an inline CLIM accepting-values form.
 
 PROMPT names the field; DEFAULT pre-fills it (INSERT-DEFAULT controls whether it
@@ -640,11 +645,7 @@ for the offscreen probe, normal callers leave it NIL.
          (value default)
          (cancelled nil))
     (eikonal.clim:accepting-values (pane)
-      (setf value (eikonal.clim:accept 'string
-                                       :stream pane
-                                       :prompt prompt
-                                       :default default
-                                       :insert-default insert-default))
+      (setf value (%accept-field pane 'string prompt default view))
       (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
         (when auto-submit
           (eikonal.clim:queue-function-event sheet

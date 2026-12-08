@@ -492,6 +492,11 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 命令。证明任务要求的“以 accept-values-pane 为非阻塞宿主”在 fork 里可行；
 `eikonal` 侧把它接成 `ASK-PANE` 仍是下一片。
 
+**结果（字段 view，2026-12-09，完成）**：`ASK` / `ASK-FIELDS` 的字段支持
+`:view`（CLIM presentation view），统一经 `%accept-field` 传给 `ACCEPT`；
+`ASK-FIELDS` 可为每个字段单独指定，例如 `+textual-dialog-view+` 与
+`+gadget-dialog-view+`。`check-ask` 的六字段用例混用两种 view，仍 11/0。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

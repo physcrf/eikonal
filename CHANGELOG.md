@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **ASK/ASK-FIELDS 字段 view（CG1.2，2026-12-09）**：字段支持 `:view`（CLIM
+  presentation view），统一由 `%accept-field` 传给 `ACCEPT`；`ASK-FIELDS` 可逐字段
+  指定（textual/gadget）。`check-ask` 六字段用例混用两种 view，仍 11/0；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **非阻塞 accept-values-pane 可行性验证（CG1.2，2026-12-09）**：新增
   `check-av-pane`（5/0）：独立 frame 中把 `ACCEPT-VALUES-PANE` 当普通窗格嵌入，
   display function 调 `accept-values-pane-displayer`，`ACCEPT` 返回默认值后

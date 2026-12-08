@@ -49,13 +49,15 @@
   (handler-case
       (setf cl-user::*fields*
             (ask-fields
-             (list (list :name :name :prompt "Name: " :type 'string :default "probe")
+             (list (list :name :name :prompt "Name: " :type 'string :default "probe"
+                         :view eikonal.clim:+textual-dialog-view+)
                    (list :name :count :prompt "Count: " :type 'integer :default 7)
                    (list :name :choice :prompt "Choice: "
                          :type '(member "a" "b") :default "b")
                    (list :name :flag :prompt "Flag: " :type :boolean :default t)
                    (list :name :comp :prompt "Comp: "
-                         :type '(eikonal.clim:completion ("a" "b")) :default "a")
+                         :type '(eikonal.clim:completion ("a" "b")) :default "a"
+                         :view eikonal.clim:+gadget-dialog-view+)
                    (list :name :path :prompt "Path: " :type :pathname
                          :default #p"/tmp/x"))
              :auto-submit t))
