@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **round 161 复核（2026-12-09）**：project-test 83/0、test-esa 12 包、
+  make test 383/0、make smoke 22/0、run-all 45/45。
+
 - **清理旧滚动条包符号（CG1.6，2026-12-09）**：删除已无定义的 scrollbar 导出/
   导入；BUILD-OK、make test 383/0、make smoke 22/0。
 
