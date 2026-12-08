@@ -796,6 +796,12 @@ CLIM 增加 `*PRESENTATION-CLICK-EVENT*`/`CURRENT-PRESENTATION-CLICK-EVENT`
 生效。`check-pointer-input-context` 4/0、M-x 8/0、CLIM 2193/0、
 `make test` 383/0、`make smoke` 22/0。
 
+**结果（第六片：块 presentation 对象改为 handle，2026-12-09，完成）**：
+record 路径块的 presentation 对象从 block path 改成
+`PRESENTATION-HANDLE-AT-PATH` 得到的 handle（同 kind/revision）；没有文档时回退
+path。这样既有的右键 `document-node->describe-block` translator（用
+`PRESENTATION-ARGUMENT-VALUE`）也能工作，左键 translator 4/0 不受影响。
+
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
 **目标**：让 presentation translator 和 `accept` 真正接管点击；删自研

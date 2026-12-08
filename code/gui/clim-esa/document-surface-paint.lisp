@@ -516,7 +516,13 @@ existing painter.  The default nil keeps the old direct painting.
                 (eikonal.editor.surface:document-surface-record-path-p pane))
             ;; CG1.5：记录路径下块也建 CLIM presentation，供 translator 后续接管。
             (eikonal.clim:with-output-as-presentation
-                (pane (eikonal.typesetting:block-box-path box)
+                (pane (or (let* ((session (document-surface-session pane))
+                                 (document (and session (base:session-document session)))
+                                 (path (eikonal.typesetting:block-box-path box)))
+                            (and document
+                                 (eikonal.presentation:presentation-handle-at-path
+                                  document path :kind :block)))
+                          (eikonal.typesetting:block-box-path box))
                       'eikonal.presentation.types:block)
               (eikonal.clim:replay-output-record record pane))
             (eikonal.clim:replay-output-record record pane)))

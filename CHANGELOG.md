@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **块 presentation 对象改为 handle（CG1.5 第六片，2026-12-09）**：record 路径块
+  用 `PRESENTATION-HANDLE-AT-PATH` 的 handle 作为对象，右键 describe-block 与
+  左键 translator 共用同一指称；check-block-click 4/0、records-replay 4/0。
+
 - **块左键 translator（CG1.5 第五片，2026-12-09）**：CLIM 绑定
   `*PRESENTATION-CLICK-EVENT*`；BLOCK 的 `:select` translator 调
   `com-document-block-click`，用同一次点击坐标走原 `DOCUMENT-SURFACE-CLICK`。
