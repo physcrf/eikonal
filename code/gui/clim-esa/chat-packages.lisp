@@ -586,7 +586,6 @@
    #:chat-input-invalidate
    #:chat-input-refresh
    #:chat-input-refresh-full
-   #:complete-string
    #:read-minibuffer-line
    #:read-minibuffer-line*
    #:+chat-transcript-selection-ink+

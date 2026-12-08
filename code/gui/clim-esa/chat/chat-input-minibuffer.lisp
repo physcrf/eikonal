@@ -17,24 +17,6 @@
 ;;; 读一行、发出去
 ;;; ---------------------------------------------------------------------------
 
-(defun complete-string (input completions)
-  "把 INPUT 按 COMPLETIONS 补全，返回（补好的字符串，补动了吗）两个值。
-
-规则就是迷你缓冲的通用规则：候选里以 INPUT 开头的那些，若只剩一个就整个补上，否则补到
-它们的最长公共前缀。**补不动时第一个值原样返回、第二个值是 NIL**，调用方去 BEEP、去列
-候选。大小写敏感（Emacs 的缓冲区名也是敏感的）。"
-  ;; 匹配与公共前缀走 BASE 的同一套（CJK 按字符、大小写敏感），迷你缓冲和缓冲区
-  ;; 补全不再各写一份规则。
-  (let ((matches (remove-if-not
-                  (lambda (candidate)
-                    (base:completion-prefix-match-p input candidate))
-                  completions)))
-    (cond ((null matches) (values input nil))
-          ((null (cdr matches))
-           (values (first matches) (not (string= (first matches) input))))
-          (t (let ((prefix (base:completion-common-prefix matches)))
-               (values prefix (not (string= prefix input))))))))
-
 (defun read-minibuffer-line (pane prompt &key default completions history)
   "读一整行；公开面保持原签名（eikonal.api 的 READ-MINIBUFFER-LINE）。
 

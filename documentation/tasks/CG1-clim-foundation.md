@@ -788,6 +788,13 @@ nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test
 探针（迷你缓冲/命令/菜单/布局/块记录/ESA 伞/smex/延迟），全部通过；README 记录
 用法。这给 CG1 的跨切片检查提供单命令入口（仍不是门禁）。
 
+**结果（清理片：删无用包装，2026-12-09）**：删掉三个已无调用方的函数——
+`COMPLETE-STRING`（CG1.1 之前的手写补全工具，CLIM `complete-input` 接管后无人用，
+连导出一起删）、`EXTENDED-COMMAND-HISTORY-POSITION` 与
+`EXTENDED-COMMAND-HISTORY-COMMAND`（M-x 历史排序/history 命令在 smex 接管后无人用）。
+BUILD-OK（own warnings 从 17 降到 3）、`make test` 383/0、`make smoke` 22/0、
+smex provider 26/0。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），

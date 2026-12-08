@@ -78,12 +78,6 @@ FIND-COMMAND-BY-NAME.
       (eikonal.clim:abort-gesture ()
         (values nil nil)))))
 
-(defun extended-command-history-command (command-table)
-  "共享历史里第一条仍然存在的命令；没有给 NIL。"
-  (loop for name in *extended-command-history*
-        for command = (find-command-by-name name command-table)
-        when command return command))
-
 (defun presentation-only-argument-type-p (ptype)
   (and (symbolp ptype)
        (member (symbol-name ptype) +presentation-only-argument-types+

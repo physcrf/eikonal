@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **清理无用包装（CG1.7，2026-12-09）**：删除无调用方的 `COMPLETE-STRING`（及其
+  导出）、`EXTENDED-COMMAND-HISTORY-POSITION`、`EXTENDED-COMMAND-HISTORY-COMMAND`。
+  BUILD-OK（own warnings 17→3）、`make test` 383/0、`make smoke` 22/0、
+  smex provider 26/0。
+
 - **ASK-ASYNC 超时撤销表单（CG1.2，2026-12-09）**：调用方超时时向 frame 线程排
   `CANCEL-ACCEPT-VALUES` 函数事件，撤销仍打开的表单（此前只是放弃等待）。
   `check-ask-async` 4/0：超时返回 `(NIL NIL T)`，随后同一 frame 仍可再次询问并

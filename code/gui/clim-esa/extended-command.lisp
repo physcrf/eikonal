@@ -206,8 +206,3 @@ core 的 smex 组件在加载时登记，也可以由别的选择器接管；核
             (subseq *extended-command-history* 0
                     +extended-command-history-limit+)))
     name))
-
-(defun extended-command-history-position (command)
-  "COMMAND 在共享历史里的位置；没有给 NIL。"
-  (position (command-name command) *extended-command-history* :test #'string=))
-
