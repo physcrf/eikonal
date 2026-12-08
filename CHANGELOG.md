@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **UPDATING-OUTPUT 直接包块的尝试失败并回退（CG1.3，2026-12-08）**：把块记录包进
+  `UPDATING-OUTPUT` 并挂到 current output record 后，第二次非强制重画确实 `:select`
+  （body 不重跑），但截图显示标题/代码块消失——缓存选中后历史没被重放，而现有
+  display 不是完整 CLIM incremental redisplay。已回退并截图确认原渲染恢复；
+  结论记入任务文件：需先整体切到 CLIM redisplay 记录树，不能只包块。
+
 - **updating-output 缓存语义验证（CG1.3，2026-12-08）**：新增
   `check-updating-output`（3/0）：同一 `:cache-value` 的非强制重画不重跑 body
   （`:select`），cache-value 变化才重跑（`:update`）。这验证了块记录下一步所依赖的

@@ -451,8 +451,16 @@ Markdown 上强制重画得到 **6 个** `TYPESET-BLOCK-RECORD`，且每个记�
 `cache-value` 是 `(revision edit-epoch width fold layout-epoch)` 五元组，且 6 个都带 block path
 作 `unique-id`；display 计算的 cache-value 为 `(0 0 692 NIL 0)` 这类五元组。
 `dev/probes/check-updating-output.lisp`（3/0）先验证了 CLIM 的
-`:select`/`:update` 语义（cache 不变不重跑 body、变化才重跑）；正式把块输出放进
-`UPDATING-OUTPUT` 缓存记录仍是后续片。另用 `FRAME-SCREENSHOT` 人工核对代码块
+`:select`/`:update` 语义（cache 不变不重跑 body、变化才重跑）。
+
+**失败的集成尝试（2026-12-08，已回退）**：试过直接在每个块记录外包
+`UPDATING-OUTPUT`，并把记录 `ADD-OUTPUT-RECORD` 到
+`STREAM-CURRENT-OUTPUT-RECORD`。第二次**非强制**重画确实走了 `:select`
+（body 计数不再增加），但截图显示标题/代码块消失、只剩光标和正文——缓存选中后
+历史里的块没有被 CLIM 重放，而现有 display 又不是完整的 CLIM incremental redisplay。
+结论：不能只包块；必须先把整个 scene/display 切到 CLIM 的 redisplay 记录树
+（或自己维护 history 重放），再启用 `UPDATING-OUTPUT`。改动已干净回退，截图确认
+原渲染恢复。另用 `FRAME-SCREENSHOT` 人工核对代码块
 像素正常（PPM 截图转 PNG 后检查）。NIL 可回到旧的直接绘制。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
