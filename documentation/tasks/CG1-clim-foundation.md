@@ -570,6 +570,15 @@ NIL）；`check-ask` 扩到 16/0（假包名默认项）。CG1.2 的 dired/packa
 **判据**：后台线程 `ask-async` 可取消/超时；不新开 frame；焦点/布局恢复；
 `menu-choose` 默认项生效；`make smoke`。
 
+**结果（记录路径默认化：小文档，2026-12-09，完成）**：
+新增 `*DOCUMENT-SURFACE-RECORD-PATH-MAX-TEXT-LENGTH*`（4096）和按 document
+revision 缓存的 `DOCUMENT-SURFACE-TEXT-LENGTH`；`DOCUMENT-SURFACE-RECORD-PATH-ACTIVE-P`
+= 全局开关 / pane slot / 小文档。`DOCUMENT-SURFACE-REDRAW-SCENE` 与
+`PAINT-SCENE-ITEM` 都用这一个判断，所以 ≤4096 字的普通文档**默认走
+record tree**（含 block `UPDATING-OUTPUT`/presentation），大文档继续 scene。
+`check-small-doc-record-path`（3/0）：小文档 history 33 条、大文档 1 条；
+`check-rd1-scene`、`check-typing-latency` 都不回归。全量探针 43/43。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成

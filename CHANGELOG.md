@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **小文档默认 record path（CG1.3，2026-12-09）**：≤4096 字文档默认走 record
+  tree（按 revision 缓存文本长度）；大文档仍 scene。
+  `check-small-doc-record-path` 3/0（小 33 条 / 大 1 条）；rd1-scene、
+  typing-latency 不回归；run-all 43/43。
+
 - **pointer/translator 接线的第二组负结果（CG1.5，2026-12-09）**：加
   `:single-box t` + context handler 执行 command form 后，自研点击仍被
   `handle-presentation-button-press` 挡住、translator 计数仍 0；已回退。

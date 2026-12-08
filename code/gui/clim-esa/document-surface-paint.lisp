@@ -479,6 +479,48 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
           (setf (document-surface-scene-cache pane) scene)
           scene))))
 
+(defparameter *document-surface-record-path-max-text-length* 4096
+  "Documents at or below this many characters default to the record path (CG1.3).
+
+Big documents stay on the scene path until the record path's p95 catches up;
+the small-document default gives the output-record tree to ordinary files
+without regressing the long-document latency probes.
+")
+
+(defvar *document-surface-text-length-cache* (make-hash-table :test #'eq
+                                                            :weakness :key))
+
+(defun document-surface-text-length (document)
+  "Cached approximate character count of DOCUMENT by concatenating top nodes."
+  (when document
+    (let* ((revision (doc:document-revision document))
+           (cached (gethash document *document-surface-text-length-cache*)))
+      (if (and cached (= revision (car cached)))
+          (cdr cached)
+          (let ((total 0))
+            (loop for i below (doc:document-node-count document)
+                  for node = (doc:document-node-at document i)
+                  for text = (ignore-errors (doc:node-plain-text node))
+                  while (<= total *document-surface-record-path-max-text-length*)
+                  do (incf total (length (or text ""))))
+            (setf (gethash document *document-surface-text-length-cache*)
+                  (cons revision total))
+            total)))))
+
+(defun document-surface-small-document-p (pane)
+  "True when PANE's document is small enough to default to the record path."
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session))))
+    (and document
+         (<= (or (document-surface-text-length document) 0)
+             *document-surface-record-path-max-text-length*))))
+
+(defun document-surface-record-path-active-p (pane)
+  "True when PANE redraws through the output-record path."
+  (or *document-surface-record-path*
+      (eikonal.editor.surface:document-surface-record-path-p pane)
+      (document-surface-small-document-p pane)))
+
 (defun document-surface-block-cache-key (pane)
   "Cache key shared by the block records of the current display.
 
@@ -519,8 +561,7 @@ existing painter.  The default nil keeps the old direct painting.
                       :painter (lambda (stream layout x y)
                                  (declare (ignore stream x y))
                                  (eikonal.typesetting:paint-box painter layout)))))
-        (if (or *document-surface-record-path*
-                (eikonal.editor.surface:document-surface-record-path-p pane))
+        (if (document-surface-record-path-active-p pane)
             ;; CG1.5：记录路径下块也建 CLIM presentation，供 translator 后续接管。
             ;; CG1.4：块记录再包一层 UPDATING-OUTPUT，消息/块的 cache-value 在这里。
             (eikonal.clim:updating-output
@@ -797,8 +838,7 @@ direct-draw scene path.  The record path measured p95 32ms in check-rd1-scene
   (let ((*document-surface-redrawing-scene* t))
     (eikonal.clim:window-clear pane))
   (eikonal.clim:with-output-buffered (pane)
-    (if (or *document-surface-record-path*
-            (eikonal.editor.surface:document-surface-record-path-p pane))
+    (if (document-surface-record-path-active-p pane)
         (progn
           (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
             (document-surface-display frame pane))

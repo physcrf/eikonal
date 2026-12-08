@@ -58,6 +58,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-task-bar-buttons.lisp` | CG1.6：任务条动作按钮是 composer 的 ICON-BUTTON-PANE 子窗格（3 个、父窗格/清空；6 项） |
 | `check-pointer-input-context.lisp` | CG1.5：`CALL-WITH-POINTER-INPUT-CONTEXT` 只装 context/handler、不改 input-wait-test（4 项） |
 | `check-block-click-translator.lisp` | CG1.5：块 presentation 左键 translator → 普通 document click（caret 0→10；4 项） |
+| `check-small-doc-record-path.lisp` | CG1.3：≤4096 字文档默认 record path（history 33 vs 大文档 1；3 项） |
 | `check-debugger-choice.lisp` | CG1.2：debugger restart 选择改 `choose-one`（标签/映射、默认索引 0；4 项） |
 | `check-question-ask.lisp` | CG1.2：自由文本提问改 CLIM `ASK`（空答案返回 NIL NIL NIL；2 项） |
 | `check-question-choice.lisp` | CG1.2：选择题改用 `choose-one`/`choose-many`（单选默认、多选推荐预选；3 项） |

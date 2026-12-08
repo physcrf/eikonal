@@ -26,6 +26,7 @@ probes=(
   check-task-bar-buttons
   check-pointer-input-context
   check-block-click-translator
+  check-small-doc-record-path
   check-debugger-choice
   check-question-ask
   check-question-choice
