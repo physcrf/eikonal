@@ -348,7 +348,10 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
 (defun document-surface-apply-caret (pane position
                                     &key direction side
                                          goal-x (goal-p nil goal-supplied-p)
-                                         extend)
+                                         extend
+                                         (refresh :incremental)
+                                         (ensure t)
+                                         scrolled)
   "所有导航唯一的 caret 写入点：位置、侧、目标列、选区、滚动、重画。
 
 - POSITION 是 path+offset 位置；`DOCUMENT-SURFACE-SET-CARET` 负责规范化、
@@ -356,13 +359,20 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
 - SIDE 是软换行边界那一侧（:next / NIL）；SET-CARET 会先清成 NIL，这里再写。
 - GOAL-X / GOAL-P：上下移动的目标列；没给就清掉旧目标。
 - EXTEND：没有 mark 时先把锚点放在旧光标再移动。
+- REFRESH：`:INCREMENTAL`（方向键，只重画旧/新光标与选区）、`:FULL`（翻页/跳转/
+  点击，整块重画）或 `:NONE`（调用方自己重画，例如拖选）。`:FULL` 不看输入队列，
+  跳转必须立刻落帧。
+- ENSURE：是否把光标滚进视口；拖选/点击已有自己的滚动语义时传 NIL。
+- SCROLLED：写完是否通知 `DOCUMENT-SURFACE-VIEW-SCROLLED`（翻页/跳转要让聊天
+  对话区停跟底）。
 "
   (let* ((old-position (eikonal.editor.surface:document-surface-caret pane))
          (old-rect (document-surface-caret-rect pane))
          (session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (old-scroll (and state (base:view-state-scroll state)))
-         (pending (document-surface-input-pending-p pane)))
+         (pending (and (eq refresh :incremental)
+                       (document-surface-input-pending-p pane))))
     (when (and extend (not (document-surface-mark pane)))
       (eikonal.editor.surface:document-surface-set-mark pane))
     (eikonal.editor.surface:document-surface-set-caret pane position)
@@ -370,13 +380,22 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
           (document-surface-caret-goal pane)
           (and goal-supplied-p goal-x
                (cons (eikonal.editor.surface:document-surface-caret pane) goal-x)))
-    ;; 有按键排队时只改模型；最后一个键看到空队列再做 ensure + 重画。
+    ;; 有按键排队时只改模型；最后一个键看到空队列再做 ensure + 重画。跳转用
+    ;; :FULL，必须无视队列立刻落帧。
     (if pending
         (setf (document-surface-caret-repaint-deferred-p pane) t)
         (progn
-          (document-surface-ensure-caret-visible pane)
-          (document-surface-repaint-caret-move
-           pane old-position old-rect old-scroll)))
+          (when ensure
+            (document-surface-ensure-caret-visible pane))
+          (case refresh
+            (:incremental
+             (document-surface-repaint-caret-move
+              pane old-position old-rect old-scroll))
+            (:full
+             (document-surface-refresh pane))
+            (:none nil))
+          (when scrolled
+            (document-surface-view-scrolled pane))))
     (when direction
       (eikonal.editor.surface:document-surface-caret-moved pane direction))
     (eikonal.editor.surface:document-surface-caret pane)))
@@ -476,10 +495,12 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
             (eikonal.editor.surface:%document-surface-move-display-row
              pane direction affinity :goal-x stored)
           (if row-index
-              (values (or row-position
-                          (doc:make-document-position row-index row-offset))
-                      row-affinity
-                      (or stored row-x))
+              (let ((position (or row-position
+                                  (doc:make-document-position row-index row-offset))))
+                ;; 「这一按到底有没有往下走」由 `%DOCUMENT-SURFACE-MOVE-DISPLAY-ROW`
+                ;; 自己判（用带软换行侧的 y）；这里不再补第二次 —— 两处各前进一个字，
+                ;; 边界那一按就会跳过下一行的第一个字（2026-12-08）。
+                (values position row-affinity (or stored row-x)))
               (ecase direction
                 (:up
                  (multiple-value-bind (new-index new-offset)

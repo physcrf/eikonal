@@ -15,9 +15,12 @@
          (lines (layout-lines layout)))
     (is (= 2 (length lines)))
     (is (= 40.0 (layout-width layout)))
-    ;; 行距 *LINE-LEADING-RATIO* = 0.32：14 的行高 + 4 的行距 = 每行 18。
-    (is (= 18.0 (line-box-y (aref lines 1))))
-    (is (= 36.0 (layout-height layout)))
+    ;; 这两行是**同一段折出来的**：「hello world」在 40 宽里放不下。行距
+    ;; *LINE-LEADING-RATIO* = 0.32（14 的行高 + 4 的行距），但段内续行只吃
+    ;; *INTRA-PARAGRAPH-LEADING-SCALE* = 0.4 那一档（4 × 0.4 = 2）：14 + 2 = 16。
+    ;; 段与段之间仍是整档 18（见 WRAPPED-ROWS-TIGHTER-THAN-PARAGRAPH-GAP）。
+    (is (= 16.0 (line-box-y (aref lines 1))))
+    (is (= 34.0 (layout-height layout)))
     (is (every (lambda (line) (= 40.0 (box-width line))) lines))))
 
 (test boxes-in-and-caret

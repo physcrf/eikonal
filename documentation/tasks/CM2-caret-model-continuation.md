@@ -1,0 +1,182 @@
+# CM2 · 光标模型续：position/point 投影 + 公式命令协议（design）
+
+> 状态：**design**（2026-12-08 开；未开工）。
+> 来源：2026-12-08 光标/移动统一复查（CM1 后续）。CM1 已把方向键、C-a/C-e、
+> 词/段、表格、公式方向键、点击、拖选、翻页、跳转收进
+> `DOCUMENT-SURFACE-APPLY-CARET`；本轮又把 pane 的 `CARET-AFFINITY` +
+> `CARET-GOAL` 合成 `CARET-PRESENTATION`，并修了 path 软换行、表格行导航、
+> 公式 C-a/C-e/Home/End、M-left 包查找、拖选/对象选中、eval API 未绑定、
+> surface 打字撤销合并等。剩下的两件是**存储模型**和**公式命令覆盖**。
+> 相关：[README.md](README.md)、[../interaction-state.md](../interaction-state.md)、
+> [../document-contract.md](../document-contract.md)、
+> [../document-model.md](../document-model.md)、
+> [../extension-protocol.md](../extension-protocol.md)、
+> [CM1 归档](../archive/2026-12-archive-batch4.tar.gz)（包内 `2026-12-CM1-*.md`）。
+
+**一句话**：光标的位置真相仍是 session 的 `view-state-caret`，buffer 的
+`document point` 是它的投影；这份任务把投影的写入口收干净（不再有 GUI 直接
+写 point），并把公式里剩下的 C-k / 段落类命令补进 `INLINE-OBJECT-*` 协议，
+让“对象先吃键”覆盖所有光标移动/删除命令。
+
+---
+
+## 0. 现状与证据
+
+### 0.1 位置：一个真相 + 一个投影
+
+- 真相：`base:view-state-caret`（tree/read-only 也只有它）。
+- 投影：buffer backend 的 `edit:point`（`document-cursor`，行/列）；
+  `%SESSION-SYNC-BUFFER-POINT` 在每次 `%SESSION-NOTE-CARET` 时把它挪到同一
+  行/列（[document-session-edit.lisp](../../code/base/document-session-edit.lisp)）。
+- GUI 的 `DOCUMENT-SURFACE-SET-CARET` 调 `%SESSION-SYNC-BUFFER-POINT`；
+  非 GUI 路径（undo/redo、session 切换、编辑提交）走
+  `%SESSION-NOTE-CARET`。
+- 这条投影是**必要**的：line view、补全、isearch、模式行仍读 `edit:point`，
+  不能直接删。但它不是第二份内容真相，只是“活动 session 的 cursor 投影”。
+
+已收口（2026-12-08）：
+- `DOCUMENT-SURFACE-APPLY-CARET` 是导航写入点，支持
+  `:REFRESH :INCREMENTAL/:FULL/:NONE`、`:ENSURE`、`:SCROLLED`；
+- 点击/拖选/对象选中/翻页/跳转/Home/End 都走它；
+- pane 的侧 + goal column 合成 `CARET-PRESENTATION`；
+- `SET-CARET` 一处清侧与 goal。
+
+仍未收：
+- GUI 里仍有直接 `edit:move-cursor-to-line` / `setf edit:mark` 的路径
+  （word-motion、completion、isearch、help、line view）；其中一部分是 line view
+  专用，一部分在 surface 上下文里应该经 `SESSION-SET-CARET`。
+- 没有自动断言“caret 行 == point 行”（`interaction-state.md` §3 提到开发构建
+  断言，但当前不是常跑探针）。
+
+### 0.2 公式命令覆盖
+
+已由 math 实现/本轮补齐：
+
+- 方向键：`INLINE-OBJECT-MOVE` / `-ENTER`（进入/逐格/退出）；
+- C-a/C-e/Home/End：`INLINE-OBJECT-LINE-EDGE`，落到整条公式首/末内容格；
+- M-left：公式表覆盖为窗口焦点命令，按 CHAT → SURFACE → BASE 查找；
+- Shift+方向键：`INLINE-OBJECT-EXTEND-SELECTION`；
+- 键入/Backspace/Delete/Enter：`INLINE-OBJECT-{INSERT-CHARACTER,DELETE,NEWLINE}`。
+
+仍未覆盖：
+
+- **C-k**（kill-line）：公式焦点时落到文档 `COM-DOCUMENT-EDITOR-KILL-LINE`；
+  实测不会误删公式后的正文（在公式节点上拿不到可删 range），但也没有公式自己的
+  kill 语义（杀当前格/到公式尾？）；
+- **段落/词单位**：`M-{` / `M-}` / C-上/下 等落到文档命令；公式里没有“按格/按
+  因子跳”的协议；
+- 公式内 `C-y`/`M-w` 等已有结构剪贴板命令；不需要改。
+
+---
+
+## 1. 目标与非目标
+
+### 1.1 目标
+
+1. **投影写入单一**：surface 上下文里的光标移动/选区写入只经
+   `SESSION-SET-CARET` / `DOCUMENT-SURFACE-APPLY-CARET`；不再有 GUI 命令直接
+   `edit:move-cursor-to-line` 改 point 而不同步 view-state。
+2. **投影不变量可测**：加探针验证“任意导航/编辑/undo 后，surface caret 的
+   行 == buffer point 行”（tree session 跳过）；失败时打印调用点。
+3. **公式命令协议补齐**：给“对象先吃键”补 `INLINE-OBJECT-KILL`（和必要的
+   `INLINE-OBJECT-PARAGRAPH` / `-WORD`），让公式里的 C-k / 段落移动要么由公式
+   处理，要么明确退出公式再走文档命令；不能出现“文档光标动了、公式状态还藏着”。
+4. **回归**：现有 `check-cursor-motion`、`eikonal.eikon/check-eikon-surface`、
+   `eikonal.math/check-formula-*`、`make test/smoke` 保持 0 失败。
+
+### 1.2 非目标
+
+- 不删除 buffer point / 不改 line view、补全、isearch 的 cursor API；
+- 不重写 `text-editing` 的 unit 协议；
+- 不把公式结构位置并入 document position（公式格不是 document 字符位置）；
+- 不改公式现有键入/撤销/结构编辑语义；
+- 不新增键位（C-k / M-{ 等沿用现有绑定；公式表里已有 M-f=分式等语义，不动）。
+
+---
+
+## 2. 切片与做法
+
+### CM2.0 投影审计（先做，低风险）
+
+**拥有文件**：`dev/probes/check-caret-point.lisp`（新增）；
+`documentation/interaction-state.md`（只加“投影审计”一段）。
+
+- 扫 GUI 树里所有 `(edit:move-cursor-to-line …)`、`(setf (edit:mark …))`、
+  `(edit:point …)` 写入点，输出文件/行/是否 surface 上下文；
+- 对每个 surface 文档跑一组导航（方向键、C-a/C-e、词/段、点击、拖选、翻页、
+  跳转、undo/redo），断言 `(edit:cursor-line-number (edit:point buffer))` ==
+  `(document-position-line-column document (document-surface-caret pane))` 的
+  行；
+- 失败时打印命令名/位置/两边的行，便于定位。
+
+判据：探针在 HEAD 上能跑；把已知例外（line view、help、只读 tree）列入
+allowlist 并写理由。
+
+### CM2.1 收掉 surface 上下文的 point 直写（按命令分片）
+
+**拥有文件**（每片只碰自己那片）：
+`code/gui/clim-esa/word-motion.lisp`、`completion*.lisp`、`isearch*.lisp`、
+`help-buffer-commands.lisp`、`document-surface-*.lisp`、
+`code/base/document-session-edit.lisp`（只在需要时）。
+
+做法：
+- 对每个直写点判断：它是 line view/help（保留），还是 surface 文档（改成
+  `SESSION-SET-CARET` / `DOCUMENT-SURFACE-SET-CARET`，必要时
+  `DOCUMENT-SURFACE-APPLY-CARET :REFRESH :FULL`）；
+- 选区/point 只在 `SESSION-SET-CARET` 内推；
+- 不为省一次同步而绕过 session 层。
+
+判据（每片）：`check-caret-point` 对应例外减少；`make test` 383/0；
+`make smoke` 22/0（碰 UI 时）；不新增 compile warnings。
+
+### CM2.2 公式 kill / 段落协议（先定语义，再实现）
+
+**拥有文件**：`code/gui/clim-esa/base/inline-object-keys.lisp`（协议）、
+`code/gui/clim-esa/document-surface-*.lisp`（命令先问对象）、
+`eikonal.math/input-mode.lisp`、`eikonal.math/editor-table.lisp`、
+`eikonal.math/tests/check-formula-*.lisp`。
+
+先写一段**语义决定**（进本文件 §2.2.1）：
+
+- C-k 在公式里是“杀当前格的内容”还是“杀到公式末尾”？是否需要 undo 一步？
+  当前文档 C-k 在公式上什么也不做，不能保持“看起来没反应”；
+- 段落移动（若做）在公式里是“按因子/按格”还是“退出公式”？
+- 与公式已有的结构命令（C-c C-k 删除格、C-c C-n/p 上下格）如何分工，避免
+  两套键做同一件事。
+
+实现：
+- 新增 `INLINE-OBJECT-KILL`（默认 NIL），surface 的 kill 命令在写文档 range
+  之前先问对象；公式实现 kill 时走公式自己的格/结构删除与 undo；
+- 若决定做段落/词，新增 `INLINE-OBJECT-PARAGRAPH`（默认 NIL），surface 的
+  段落移动先问对象；公式没吃才走文档 `:PARAGRAPH`；
+- 公式表只绑必要键，避免覆盖 M-f=分式等既有语义。
+
+判据：公式里按 C-k 不再落到“无反应/文档命令”的模糊状态；有模型测试
+（公式表达式/undo 一步）+ 真实 surface 探针（eikonal.eikon 或新 probe）；
+文档命令在公式外行为不变。
+
+### CM2.3 收尾
+
+- `check-caret-point` 加入 allowlist 说明；
+- 更新 `documentation/interaction-state.md` §3/§6 与
+  `documentation/extension-protocol.md` 的协议表；
+- CHANGELOG 记行为变化与验证数字；
+- 本文件移进 archive，更新 README 队列。
+
+---
+
+## 3. 风险与回退
+
+- **point 直写改成 session 写**可能改变 line view/补全的刷新节奏：按命令分片，
+  每片跑 `make smoke` 与对应探针。
+- **公式 C-k 语义**是产品决定：先在 §2.2.1 定稿，再写代码；不先实现再猜。
+- **公式 undo**：kill 必须和现有公式编辑 run/undo 粒度一致，不能每键一条 undo。
+- **回退**：CM2.1 每片独立提交；CM2.2 的协议默认 NIL，删掉方法即回到文档命令。
+
+## 4. 验证记录
+
+（未开工。开工后每片追加：日期、片名、探针 before/after、跑过的命令与数字。）
+
+## 5. 结果
+
+（未开工。）

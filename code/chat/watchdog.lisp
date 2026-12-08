@@ -115,7 +115,7 @@
             year month day hour minute second)))
 
 (defun chat-watchdog-dump-pathname ()
-  "这一份栈写到哪儿：状态目录下的 `turn-stall-<时间戳>.log`（和 chats.lisp 同一个目录）。"
+  "这一份栈写到哪儿：状态目录下的 `turn-stall-<时间戳>.log`（和会话文件同一个目录）。"
   (merge-pathnames (format nil "turn-stall-~d.log" (get-universal-time))
                    (chat-state-directory)))
 

@@ -56,7 +56,11 @@
 `check-theme-fonts` 26/0，见 [TF1](TF1-theme-fonts.md) §8）与
 **SM2**（completed：M-x 选择器延迟；P0–P3 落地，单键 show p95 4 ms、
 16 字符连打 21 ms 一次重画、导航重画 p95 4 ms，见
-[SM2](SM2-mx-latency.md) §6）。
+[SM2](SM2-mx-latency.md) §6）、
+**GP2**（design：BASE 包导出壳清理；129 个未绑定导出先审计再按新家重导，见
+[GP2](GP2-package-export-cleanup.md)）、
+**CM2**（design：光标模型续；position/point 投影收口 + 公式 C-k/段落协议，见
+[CM2](CM2-caret-model-continuation.md)）。
 2026-12-08
 已把此前登记的 22 份 completed 任务文件归档为
 [batch4](../archive/2026-12-archive-batch4.tar.gz)（CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/
@@ -70,6 +74,8 @@ GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/TX1/V，包内文件名加 `2026
 | NL1 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2） | [NL1-native-library.md](NL1-native-library.md) | completed（2026-12-08：NL1.0–1.7；2.0.0/API 14；latex `.ebib`→`.bbl`、eikon 页头通过） | P1 |
 | TF1 字体接进主题：设置、派生样式与运行时应用 | [TF1-theme-fonts.md](TF1-theme-fonts.md) | completed（2026-12-08：TF1.0–1.3 落地；`check-theme-fonts` 26/0；A/B 选 B，见 §8；待归档） | P1（GUI 字体/主题文件，不与 IS1 抢文件） |
 | SM2 M-x 选择器延迟：一次重画、便宜背景、输入合帧 | [SM2-mx-latency.md](SM2-mx-latency.md) | completed（2026-12-08：P0–P3 落地；`check-smex-latency` 12/0；待归档） | P1（只动 `code/smex/` 与自己的探针） |
+| GP2 BASE 包导出壳清理：绑定审计、按新家重导 | [GP2-package-export-cleanup.md](GP2-package-export-cleanup.md) | design（2026-12-08 开；BASE 129 个未绑定导出；先做审计探针） | P1（包导出/导入与消费方扫描；不与 CM2 抢 `code/base`） |
+| CM2 光标模型续：position/point 投影收口 + 公式命令协议 | [CM2-caret-model-continuation.md](CM2-caret-model-continuation.md) | design（2026-12-08 开；导航写入已收口，剩 point 直写与公式 C-k/段落） | P1（`code/gui` 光标/公式 + `eikonal.math` 公式表；不与 GP2 抢包文件） |
 
 IS1 是 2026-12-08 从 12-07 真实自开发会话复盘转出的 image 闭环。**2026-12-08
 开窗：IS1.0（事务层、code-generation、verified-generation、change 记录）与
@@ -119,6 +125,19 @@ SM2 是 2026-12-08 用户报「M-x 的选择框卡顿」后的测量结果：每
 下一项新工作仍先在本目录建任务文件、登记队列再开窗（规则见 §0）。D/V/RF1 的窗口
 都已随 batch4 归档；引用它们时先解包
 [../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)。
+
+GP2 是 2026-12-08 光标/移动复查（CM1 后续）时的包绑定审计结果：
+`EIKONAL.EDITOR.BASE` 仍导出 129 个未绑定符号（GP1.1 后搬到
+surface/platform/chat 的定义），`eikonal.editor.api` 曾因此把 `EVAL-FORM` /
+`EVAL-RESULT-*` 当作已绑定导入。本轮已修 eval 组与 surface/mode/format 的
+测试辅助查找；GP2 负责把 BASE 的“兼容导出壳”按定义处重导/删除，并加一个可重复
+的绑定审计探针。它只动包导出/导入与消费方扫描，不改函数行为。
+
+CM2 接手 CM1 之后剩下的光标模型问题：位置真相仍是
+`view-state-caret`，buffer 的 `document point` 是它的投影；CM2 先把 surface
+上下文的 point 直写收进 session/apply 写入点，并加“caret 行 == point 行”探针；
+再给公式补 C-k / 段落类 `INLINE-OBJECT-*` 协议（语义先在任务文件里定稿）。
+它只动光标/公式命令与自己的探针，不与 GP2 抢包文件。
 
 **共同不做**：远程/MCP 接入、完整 REPL/交互式 debugger、in-image 回滚（理由见
 各文 §2；架构口径见 [../architecture.md](../architecture.md) §1.2 与

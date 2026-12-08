@@ -45,6 +45,7 @@
            (path (chat-session-pathname session)))
       (is (eikonal.chat::chat-store-write-session session))
       (is (probe-file path))
+      (is (string= "sexp" (pathname-type path)))
       (multiple-value-bind (count sessions)
           (eikonal.chat::chat-store-load-session-files (list path))
         (is (= 1 count))
@@ -93,7 +94,7 @@
 
 (test store-skips-a-broken-file-without-crashing
   (with-state-directory (state)
-    (let ((path (merge-pathnames "workspace/broken.lisp"
+    (let ((path (merge-pathnames "workspace/broken.sexp"
                                  (eikonal.chat::chat-store-directory))))
       (ensure-directories-exist path)
       (with-open-file (out path :direction :output :if-exists :supersede)
@@ -125,6 +126,37 @@
       (uiop:delete-directory-tree chats :validate t)
       (is (zerop (eikonal.chat::chat-store-load :force t)))
       (is (not (uiop:directory-exists-p chats))))))
+
+;;; --- extension and workspace record ----------------------------------------
+
+(test store-session-files-are-sexp-and-record-is-excluded
+  (with-state-directory (state)
+    (let* ((anchor (merge-pathnames "workspace/" state))
+           (session (make-session-with-messages :anchor anchor))
+           (directory (eikonal.chat::chat-workspace-directory anchor)))
+      (is (eikonal.chat::chat-store-write-session session))
+      (is (eikonal.chat::chat-store-write-workspace-record anchor))
+      (is (string= "sexp" (pathname-type (chat-session-pathname session))))
+      (let ((files (eikonal.chat::chat-store-list-session-files directory)))
+        (is (= 1 (length files)))
+        (is (string= (namestring (chat-session-pathname session))
+                     (namestring (first files))))
+        (is (notany (lambda (path)
+                      (string= "workspace.sexp" (file-namestring path)))
+                    files)))
+      ;; A leftover `.lisp` session is no longer part of the directory listing.
+      (let ((old (merge-pathnames "old.lisp" directory)))
+        (with-open-file (out old :direction :output :if-exists :supersede
+                                 :if-does-not-exist :create
+                                 :external-format :utf-8)
+          (write-string "(:version 2 :session nil)" out))
+        (is (= 1 (length (eikonal.chat::chat-store-list-session-files
+                          directory))))))))
+
+(test store-rejects-the-workspace-record-id
+  (is (not (eikonal.chat::chat-session-id-safe-p "workspace")))
+  (signals error
+    (chat-session-pathname (make-chat-session :id "workspace"))))
 
 ;;; --- runner ----------------------------------------------------------------
 

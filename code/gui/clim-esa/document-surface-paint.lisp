@@ -697,7 +697,8 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
 按需恢复光标与滚动，再重画。"
   (let ((state (and session (base:session-view-state session))))
     (setf (document-surface-session pane) session
-          (document-surface-caret-affinity pane) nil)
+          (document-surface-caret-affinity pane) nil
+          (document-surface-caret-goal pane) nil)
     (eikonal.editor.surface:document-surface-invalidate-layout pane)
     (when state
       (when caret

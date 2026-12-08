@@ -146,4 +146,55 @@
   (check "块内 Delete 断点后两行拼接"
          (string= "xy" (eikonal.document:document-plain-text document))))
 
+;;; 空行：两个 LINE-BREAK 挨着，两端都没有 TEXT-RUN 可落（2026-12-08 用户在
+;;; *scratch* 的空行行首按退格，minibuffer 报「光标已在文档或块开头」）。空行
+;;; 必须能删：按节点删光标那个断点，Delete 也只吃紧挨着的一个换行。
+(defun blank-line-document ()
+  (eikonal.base:make-tree-document
+   :nodes (list (eikonal.document:make-text-run "fff")
+                (eikonal.document:make-line-break)
+                (eikonal.document:make-text-run "ffff")
+                (eikonal.document:make-line-break)
+                (eikonal.document:make-line-break))))
+
+(let* ((document (blank-line-document))
+       (range (bsr document (eikonal.document:make-document-position 4 0))))
+  (check "空行行首退格 -> 删掉光标所在的断点"
+         (and range
+              (= 4 (eikonal.document:document-position-index (rstart range)))
+              (eikonal.document:position=
+               (rend range) (eikonal.document:document-end-position document))))
+  (eikonal.base::%tree-document-delete document range)
+  (check "空行删掉之后只剩两行"
+         (string= (format nil "fff~%ffff~%")
+                  (eikonal.document:document-plain-text document))))
+
+(let* ((document (eikonal.base:make-tree-document
+                  :nodes (list (eikonal.document:make-text-run "a")
+                               (eikonal.document:make-line-break)
+                               (eikonal.document:make-line-break)
+                               (eikonal.document:make-text-run "b"))))
+       (range (bsr document (eikonal.document:make-document-position 2 0))))
+  (check "中间空行退格 -> 空行消失"
+         (and range
+              (progn (eikonal.base::%tree-document-delete document range) t)
+              (string= (format nil "a~%b")
+                       (eikonal.document:document-plain-text document)))))
+
+(let* ((document (blank-line-document))
+       (range (dsr document (eikonal.document:make-document-position 2 4))))
+  (check "行末 Delete 后面是空行 -> 只删一个断点"
+         (and range
+              (progn (eikonal.base::%tree-document-delete document range) t)
+              (string= (format nil "fff~%ffff~%")
+                       (eikonal.document:document-plain-text document)))))
+
+(let* ((document (blank-line-document))
+       (range (dsr document (eikonal.document:make-document-position 3 0))))
+  (check "空行断点处 Delete -> 删一个断点"
+         (and range
+              (progn (eikonal.base::%tree-document-delete document range) t)
+              (string= (format nil "fff~%ffff~%")
+                       (eikonal.document:document-plain-text document)))))
+
 (report-audit :label "退格/Delete range")

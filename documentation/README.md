@@ -95,7 +95,9 @@
 
 **IS1（image 自开发闭环，in-progress）** 是当前唯一 in-progress 的窗口；
 **NL1**（原生文献库，design）、**TF1**（字体接进主题，design）与
-**SM2**（M-x 选择器延迟，design）已登记、未开工。
+**SM2**（M-x 选择器延迟，design）已登记、未开工；
+**GP2**（BASE 包导出壳清理，design）与 **CM2**（光标模型续，design）是
+2026-12-08 光标/移动复查后新登记的两项。
 字体接线（TF1 基线）的未提交改动不在窗口队列里，清单见 [TF1 §9](tasks/TF1-theme-fonts.md)。
 
 - IS1.0 事务层（change 记录 / code-generation / verified-generation）、
@@ -130,6 +132,19 @@
 四步，把单键 p95 压到 10 ms 以内，不改外观与键鼠行为。切片、拥有文件与验收见
 [tasks/SM2-mx-latency.md](tasks/SM2-mx-latency.md)。未开工；先做 SM2.0
 （测量探针）与 SM2.1（一次重画）。
+
+**GP2（BASE 包导出壳清理，design）**：`EIKONAL.EDITOR.BASE` 仍导出 129 个
+未绑定符号（GP1.1 后搬到 surface/platform/chat 的定义），`eikonal.editor.api`
+曾因此把 `EVAL-FORM` / `EVAL-RESULT-*` 当已绑定导入（本轮已修 eval 组）。
+GP2 先加绑定审计探针，再按“真函数 / 命令表设计符 / 退役名”分类重导或删除，
+并扫描兄弟仓的 BASE 导入。任务文件见
+[tasks/GP2-package-export-cleanup.md](tasks/GP2-package-export-cleanup.md)。
+
+**CM2（光标模型续，design）**：CM1/本轮的导航写入已收口到
+`APPLY-CARET`、pane 呈现状态已合成 `CARET-PRESENTATION`；剩下两件是
+surface 上下文的 buffer point 直写（位置真相 vs 投影）和公式里 C-k/段落类
+命令的 `INLINE-OBJECT-*` 协议。语义先在任务文件里定稿，再实现。任务文件见
+[tasks/CM2-caret-model-continuation.md](tasks/CM2-caret-model-continuation.md)。
 
 其余任务（D/V/TM1/DO1/RH1/RH2/CM1/KN1/PF1/PF2/GM1/DP1/TX1/DT1/ER2/TR1/RF1/
 CK1/PK1/PS1/IN1/GP1 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08

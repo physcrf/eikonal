@@ -259,6 +259,7 @@
                 #:inline-object-caret-p
                 #:inline-object-delete
                 #:inline-object-move
+                #:inline-object-line-edge
                 #:inline-object-extend-selection
                 #:inline-object-enter
                 #:inline-object-break-pieces
@@ -385,7 +386,9 @@
   (:import-from #:eikonal.page
                 #:define-page-operator
 )
-  (:import-from #:eikonal.editor.base
+  ;; GP1.1：eval/结果/镜像状态都定义在 EIKONAL.EDITOR.PLATFORM；BASE 只留了
+  ;; 同名的空导出，API 以前从 BASE 导入拿到的是未绑定符号。按定义处导入。
+  (:import-from #:eikonal.editor.platform
                 #:eval-form
                 #:eval-string
                 #:eval-batch
@@ -585,6 +588,7 @@
    #:inline-object-caret-p
    #:inline-object-delete
    #:inline-object-move
+   #:inline-object-line-edge
    #:inline-object-extend-selection
    #:inline-object-enter
    #:inline-object-break-pieces

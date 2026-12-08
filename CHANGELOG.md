@@ -13,6 +13,106 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **光标复查：块内软换行、块外进入块、点击列偏移（2026-12-08，用户报「大修改后
+  光标 bug 多，尤其框架和移动逻辑是否统一」）**：一次收口四处根因，都是「同一件事
+  有两套算法」：
+  1. `LAYOUT-PATH-CARET` 的 path 索引 `NREVERSE` 之后**没写回哈希表**，表里一直是
+     `PUSH` 的倒序（后一折在前）。默认侧于是取到下一折行首、`:PREFER-NEXT-LINE`
+     取到上一折行尾；块内软换行边界的侧永远反着。现在写回表，并让
+     `LAYOUT-PATH-CARET` 像扁平 `LAYOUT-CARET` 一样报 `BOUNDARY-P`、支持
+     `:PREFER-NEXT-LINE`。块内点击/拖动以前直接把 side 清成 `NIL`（注释还写着
+     「块内没有软换行定侧」），现在与方向键共用
+     `%DOCUMENT-SURFACE-SOFT-WRAP-SIDE-AT-Y`。
+  2. `DOCUMENT-SURFACE-LAYOUT` 重排时清 `CARET-AFFINITY`：方向键一趟里「取旧光标
+     矩形 / ensure-visible」都可能触发首次排版，刚算出的侧被清掉，下一次按键又从
+     上一行行尾起算 —— 软换行边界连按 `↓` 原地不动（trace 里 35 次同一个位置）。
+     改成在 `DOCUMENT-SURFACE-INVALIDATE-LAYOUT` / `SET-CARET` 清；移动兜底改用
+     带侧的 y 判「有没有走一行」，块内行移动也返回 side。
+  3. 从块外按 `↓`/`↑` 进入引用/列表/代码卡/表格：目标列在块左缩进外时
+     `LAYOUT-PATH-AT` 只回顶层块起点，随后「落点必须在目标行」把整块跳过；探针 y 又
+     贴行顶/行底，卡片 padding 与表格列缝都可能落空（从表格下方按 ↑ 直接飞到表格
+     前面的正文）。现在按块自己的第一/最后一行取行中心与行内文字 x（padding/列缝
+     不影响），目标列不中再试行中心、块左沿 +1。
+  4. 块内点击/按列落位用 `x` 和 `offsets[i]` 比：第 0 列永远不命中（整体偏右
+     一格），行尾/更短的行又夹在最后一个字上（`COUNT-1`）。改成和下一个边界比，
+     行尾给 `COUNT`（与 `LAYOUT-POSITION-AT` 一致）。
+  验证：`make test-fast` **231/0**（新增 `BLOCK-SOFT-WRAP-BOUNDARY-PREFERS-NEXT-LINE`、
+  `PATH-HIT-COLUMNS-AT-BOX-EDGES`）；`make test` **383/0**；`make smoke` **22/0**；
+  `dev/probes/check-cursor-motion.lisp` **31/0**（新增块外 ↓ 进块、块下方 ↑ 进块末折、块内折行连按 ↓ 不原地）；另用树/缓冲区文档逐显示行跑
+  ↓/↑、C-e/C-a、→/←、像素点回原位置的不变量探针各 5/0，块内折行点击定侧、从块外
+  进入引用/列表/代码卡人工探针确认。
+- **继续统一：表格 ↑/↓ 行导航 + 数学公式 C-a/C-e / M-left（2026-12-08）**：
+  - **表格行导航**：单元格自己的行走到底后，`↑`/`↓` 落到相邻行的同一列（列号越界
+    夹到末列），只有到了表格首/末行才离开整张表。以前表格在顶层行表里是一整行，
+    从表格下方按 `↑` 会直接飞到表格前面的正文。新
+    `%DOCUMENT-SURFACE-TABLE-ROW-NEIGHBOR-POSITION` 用
+    `LAYOUT-INNERMOST-BLOCK-AT-PATH` + 块边缘行探针定位目标格，并复用同一套软换行侧。
+  - **数学公式**：`FORMULA-EDITOR-COMMAND-TABLE` 里的 M-left 仍按旧包
+    `EIKONAL.EDITOR.BASE` 找 `COM-WINDOW-FOCUS-LEFT`；GP1.1 之后命令住在
+    `EIKONAL.EDITOR.CHAT`，绑定装不上，公式里按 M-left 落回继承表的块结构命令报
+    「光标不在结构块里」。现在按 CHAT → SURFACE → BASE 依次找。C-a/C-e/Home/End
+    走 `INLINE-OBJECT-LINE-EDGE` 协议：`DOCUMENT-SURFACE-LINE-EDGE` 先把 C-a/C-e/Home/End
+    交给光标处的对象，公式落到整条公式的第一/最后一个内容格（C-e 落格尾），对象没吃
+    才走统一的 `:LINE-EDGE` 单位。不再为公式单独加命令表分支，也不会把文档光标悄悄
+    移出公式、留下不可见的编辑状态。
+  - 验证：eikonal `dev/probes/check-cursor-motion.lisp` **37/0**（新增表格行导航 6 项）；
+    `make test-fast` **231/0**、`make test` **383/0**；数学仓
+    `tests/check-formula-input.lisp` **454/0**、`tests/check-formula-caret-selection.lisp`
+    **20/0**（新增 C-a/C-e/Home/End 落点、继承绑定与 M-left 绑定断言）。
+- **继续统一：翻页/跳转/普通点击收进 `APPLY-CARET`（2026-12-08）**：
+  `DOCUMENT-SURFACE-APPLY-CARET` 增加 `:REFRESH`（`:INCREMENTAL` / `:FULL` /
+  `:NONE`）、`:ENSURE`、`:SCROLLED` 三个参数；翻页（PageUp/PageDown、Home/End）与
+  跳转不再自己拼 `SET-CARET + ENSURE + VIEW-SCROLLED + REFRESH + CARET-MOVED`，
+  普通文本点击也走同一个写入点（`:REFRESH :FULL`，side 由目标位置直接算，不再依赖
+  pane 当前 caret）。拖选/对象点击改用 `:REFRESH :NONE` + 自己的局部重画：
+  `DOCUMENT-SURFACE-DRAG-TO` 三处 set-caret/affinity 合并成一次 apply，
+  `DOCUMENT-SURFACE-SELECT-OBJECT-PATH` 也不再直接 `%SESSION-NOTE-CARET`，改走
+  `SET-CARET` 再覆盖对象选区。
+  验证：`dev/probes/check-cursor-motion.lisp` **39/0**（新增「每一行行首点击回到
+  原位置」）；`make test-fast` 231/0、`make test` 383/0、`make smoke` 22/0；
+  离屏探针确认拖选 mark/caret/selection、对象选中路径与选区。
+- **光标呈现状态收成一个结构（2026-12-08）**：pane 上原来的 `CARET-AFFINITY`
+  （软换行侧）与 `CARET-GOAL`（上下移动目标列）两个槽合进一个
+  `CARET-PRESENTATION`（`SIDE` + `GOAL`）。位置仍在 session 的 view state（那是
+  session 真相，不并进 pane），呈现状态是 pane 真相。`DOCUMENT-SURFACE-SET-CARET`
+  一处清掉旧侧与旧 goal，`APPLY-CARET` 再按本次移动写回；点击/搜索/翻页/撤销走
+  SET-CARET 时不会再留下上一趟的 goal column。对外访问器
+  `DOCUMENT-SURFACE-CARET-AFFINITY` / `-GOAL` 名称不变，调用点零改动。
+  验证：`dev/probes/check-cursor-motion.lisp` **39/0**；`make test-fast` 231/0、
+  `make test` 383/0、`make smoke` 22/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK 0 own
+  compile warnings；eikonal.eikon `check-eikon-surface` 28/0。
+- **撤销合并：surface 打字命令真的被认出来了（2026-12-08）**：
+  `UNDO-AMALGAMATING-COMMAND-P` 里 surface 插入命令被写进了**引号表**：
+  `'(com-insert-item (find-symbol ...))`，`EQ` 永远不命中
+  `EIKONAL.EDITOR.SURFACE:COM-DOCUMENT-EDITOR-INSERT`，于是主编辑区/聊天输入框
+  每打一个字符都是一条独立撤销。改成 `(list 'com-insert-item (find-symbol ...))`
+  后普通字符合并、Newline/Return 仍自成一步；Backspace/Delete 的 run 合并本来
+  就写对了。由 eikonal.eikon 的 `check-eikon-mode` 暴露（测试辅助也同步按
+  SURFACE → BASE 找命令），现在 **95/0**。
+- **API：eval 系列符号从来不是“已绑定”的（2026-12-08）**：
+  `eikonal.editor.api` 的 `EVAL-FORM` / `EVAL-STRING` / `EVAL-BATCH` /
+  `EVAL-RESULT-*` / `EVAL-REQUEST` / `IMAGE-STATUS` 一直从
+  `EIKONAL.EDITOR.BASE` 导入，而 BASE 只是留了同名导出、没有函数；真正定义在
+  `EIKONAL.EDITOR.PLATFORM`。于是 `eikonal.editor.api:eval-form` 是未绑定符号，
+  页面里 `(eikonal.editor.api:eval-form ...)` 被当成 unknown-operator 而不是
+  `page-operator-not-allowed`。现在 API 从 PLATFORM 导入，PLATFORM 导出
+  `EVAL-RESULT` / `EVAL-REQUEST` 及全部访问器；`make test` 的 API surface 基线
+  仍然通过。`eikonal.eikon` 的 `check-eikon-format` 从 42/1 恢复 **42/0**。
+  另外 `eikonal.eikon/tests/check-eikon-surface.lisp` 的 `EDITOR-COMMAND` 辅助函数
+  还只按 `EIKONAL.EDITOR.BASE` 找命令（GP1.1 后命令在 SURFACE），修成 SURFACE →
+  BASE 后整条真实 surface 回归 **28/0**（公式键入/Enter/方向键进入公式/长页滚动/
+  line view 往返）。
+- **聊天会话文件后缀改成 `.sexp`（2026-12-08，用户要求「只改后缀名」）**：
+  `chats/<工作区>/<id>.lisp` → `<id>.sexp`，落盘格式不变，仍是版本 2 的 Lisp 可读
+  数据（`(:version 2 :session …)`）。`CHAT-SESSION-PATHNAME`、工作区扫描
+  `chats/<工作区>/*.sexp`、store 测试与 `agent-baseline` / `make-chat-fixtures`
+  两个 dev 工具同步；扫描时按文件名排除 `workspace.sexp` 挂载记录，`workspace`
+  这个会话 id 保留给记录，避免会话文件覆盖记录。旧 `.lisp` 会话文件不再读取（本项目
+  不做历史兼容；要保留就手动改名），`workspace.sexp` 名字与格式都不变。
+  验证：`eikonal.chat/tests` **34/0**（新增后缀、记录排除、保留 id 三项断言）；
+  `make test` **383/0**（核心检查；chat store 套件另跑）。隔离状态目录写读一遍：
+  路径 `<id>.sexp`，`workspace.sexp` 与旧 `old.lisp` 都不进会话清单，
+  `chat-store-load` 恢复 1 条。
 - **字体接进主题：一套字体角色、一条应用路径（2026-12-08，TF1）**：主题现在能设
   正文/聊天/聊天代码/界面/阅读面的族与 metrics，启用/停用/切换主题对**已打开的
   窗口**即时生效（`apply-font-state`：face → profile → text style → 窗格 → 一次
@@ -41,6 +141,82 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   （改前 568 ms / 34 次），页内导航重画 p95 **3–4 ms**。外观/键鼠语义不变
   （`check-smex-provider` 26/0、`check-smex-core` 33/0、`make test` 383/0、
   `make smoke` 22/0）。新探针 `dev/probes/check-smex-latency.lisp`（12/0）。
+- **排版：块的行内让位（圆点、卡片内边距）不再让行冲出可用宽（2026-12-08，
+  用户报「一个长行换行的时候，字符显示可能超出边界」）**：`TYPESET-NODE
+  ((NODE DOC:BLOCK))` 里内层文字的可用宽只扣了 `INDENT`，但行首圆点（`%PREFIX-BLOCK-LINE`
+  插在最前面的盒）和卡片两侧的 `PADDING` 同样占行内宽度。结果：列表项文字按「可用宽 −
+  INDENT」排满，圆点再挤在前面 → 行右沿 = 可用宽 + 圆点宽；卡片行右沿 = 可用宽 +
+  2×PADDING。实测聊天版面宽 1090 时 29 行越界，最宽 1109（+19px），长行折行时正好
+  「字显示在边界外」。现在内层可用宽扣 `INDENT + MARKER-WIDTH + 2×CARD-PADDING`，
+  圆点宽与 `%PREFIX-BLOCK-LINE` 用同一把尺；`WIDTH` 只按行盒的右沿取大。
+  验证：`make test-fast` **219/0**（新增 2 项：`LIST-ITEM-MARKER-BUDGETED-INTO-WIDTH`、
+  `CARD-PADDING-BUDGETED-INTO-WIDTH`，去掉修复两项都失败）；`make test` 唯一失败是
+  既有 `check-api-surface`（`EIKONAL.SMEX::SMEX-OVERLAY-PAINT-STATE` 槽访问器与同文件
+  的 `DEFUN` 重名，与本次无关）；`lisp-build :force` 冷编译 exit 0；活镜像重排后
+  聊天 572 行**零行越界**（最宽 1090），截图最右墨迹 1101 < 边界 1105。
+- **正文字体也进外观设置：`:body-font-metrics`（2026-12-08）**：
+  `SET-BODY-FONT-FAMILY` 增加 `:metrics`（`:monospace` 缺省 / `:proportional`），
+  落成新设置 `:body-font-metrics`；`install-font-profiles` 用它决定 `:FIX` 的行距
+  与阅读版心，不再硬编码 `:monospace`。此前用户 config 用 `define-font-profile
+  :fix` 设的正文（Noto Serif）会被启动末尾的 `load-theme` → `apply-appearance` →
+  `install-body-font` 重置回 Noto Sans Mono——每次启动都悄悄打回默认；现在族与
+  metrics 都在设置层，`apply-appearance` 之后仍是 Noto Sans SC index 2 / 比例档。
+  本机 `~/.eikonal.d/config.lisp` 改成聊天 + 正文都用 `Noto Sans CJK SC`
+  （两个 setter 都带 `:metrics :proportional`），代码/底栏/迷你缓冲仍
+  JetBrains Mono；界面文字由
+  `~/.eikonal.d/themes/eikonal-default-theme.lisp` 设成 `Sarasa Gothic SC`
+  （OFL，`SarasaGothicSC-TTF-1.0.44.7z`，装到 `~/.local/share/fonts/`），
+  验证字体走 `:theme` 层生效且不影响 `:CHAT-CODE`。
+  验证：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；离屏
+  `dev/probes/check-font-scopes.lisp` **28/0**（新增 2 项：正文设成 Noto Sans SC
+  index 2 / 比例档、`apply-appearance` 之后不被重置）；另起 offscreen 实例注入
+  测试会话截图，确认聊天正文/行内代码/代码块、编辑区正文、顶栏（Sarasa）与
+  底栏（JetBrains）各自对版。TF1 任务（字体接主题）仍只做了这一个切片。
+- **聊天面板：正文换成 Noto Serif，代码块/行内代码用 JetBrains（2026-12-08，
+  用户要求「聊天面板的字体改成 noto 系列，里面代码相关字体用 jetbrains」）**：
+  聊天转录 surface 现在显式选 `:CHAT` profile（`CHAT-TRANSCRIPT-FONT-PROFILE`；
+  只读 session 的 `read-only-document-mode` 默认 `:PROSE`，不覆盖的话聊天正文
+  一直走 :PROSE 的 Noto Sans、代码 run 落回 :FIX）。ATTACH 与
+  `CHAT-TRANSCRIPT-SURFACE-REFRESH` 的回落路径共用 `MAKE-CHAT-TRANSCRIPT-SESSION`，
+  所以刷新重建 session 时 profile 不再丢；没设聊天族时仍返回 :PROSE（GM1.1a 的
+  默认不回归）。
+  `SET-CHAT-FONT-FAMILY` 增加 `:metrics`（`:monospace` 缺省 / `:proportional`），
+  落成新设置 `:chat-font-metrics`，`install-font-profiles` 用它决定 `:CHAT`
+  profile 的行距档（0.32 / 0.45）—— 比例衬线不能继续按等宽行距排。新增
+  `:chat-code-font-family` 设置与 `SET-CHAT-CODE-FONT-FAMILY`（`:CHAT-CODE` 族，
+  `install-chat-code-font`）；`install-font-profiles` 在装上代码族时把聊天
+  profile 的 `code-family` 指过去，于是聊天里 `:CODE` run（代码卡/行内代码）用
+  JetBrains Mono，对话正文/输入框是 `:CHAT` 的 Noto Serif CJK SC。
+  `INFO-PANE-TEXT-STYLE` / `MINIBUFFER-TEXT-STYLE`（底栏、迷你缓冲，M-x 浮层
+  经迷你缓冲跟着）改为**优先跟代码族**：2026-12-07 的「info/minibuffer 用
+  JetBrains」不因聊天正文变衬线而失效。
+  同时修 `%INSTALL-FONT-FAMILY`：fc-match 取 face 时一并取回集合内的 index
+  （Noto CJK 的 SC 是 .ttc 里的 index 2；原来一律按 0 注册会拿到日文字形）。
+  本机 `~/.eikonal.d/config.lisp` 改成
+  `(set-chat-font-family "Noto Serif CJK SC" :metrics :proportional)` +
+  `(set-chat-code-font-family "JetBrains Mono")`。
+  验证：`EIKONAL_RUN=0 ./run.sh` BUILD-OK；离屏
+  `dev/probes/check-font-scopes.lisp` 26/0（新增 7 项：聊天 profile 默认等宽档
+  + 代码跟 :CHAT、默认转录 profile :PROSE、设族后转录 :CHAT、Noto Serif 装成
+  比例档、.ttc 取到 SC 脸 index 2、聊天代码 run 换 :CHAT-CODE、底栏/迷你缓冲
+  跟代码族）。另起一个 offscreen 实例（`EIKONAL_STATE_DIR` 指向工作区临时目录）
+  注入一条测试会话截图：正文与内联代码/代码卡分族，布局族实测 :CHAT/:CHAT-CODE。
+  用户的活窗口没碰（改设置时那个 image 已退出，外观由用户起新窗口看）。
+- **`run.sh` 的默认目录改成「启动时所在的目录」（2026-12-08）**：用户从
+  `~/Nutstore/Notes/sf` 里启动，状态栏的工作区地址却还是 `local-projects`。
+  原因不在聊天层：`run.sh` 一直无条件 `cd "$here/.."`（本 checkout 的上一级 =
+  工作区根），`invocation_dir` 只在解析相对 FILE 参数时用过一次，于是进程 cwd
+  永远落在工作区根 —— 而没有 filepath 的缓冲区（聊天输入框、scratch 页）的 AI
+  锚点取 `(uiop:getcwd)`、聊天后端也拿锚点当 agent 的 cwd，工作区地址自然还是
+  `local-projects`。现在默认取调用者所在目录（`cd ~/Notes/sf && eikonal` 就开在
+  sf）；在**工作区根里面**（checkout 自己、同级 `eikonal.*` checkout）和 `$HOME` /
+  `/` 里启动仍取工作区根，显式 `EIKONAL_DIRECTORY` 一律优先。
+  `EIKONAL_PACKAGE_PATH` 默认仍是工作区根（包是那里的同级 checkout），默认目录与
+  它不同时把默认目录也追加进去 —— 否则从工作区外面启动会把包系统一起清空。
+  检查：`sh -n` + 五个启动目录的 `sh -x` 追踪（sf / checkout / local-projects /
+  `$HOME` / eikonal.clim）各自 `cd` 到预期目录、`EIKONAL_PACKAGE_PATH` 也符合预期；
+  从 sf 跑一次完整的 `EIKONAL_RUN=0 ./run.sh`：`BUILD-OK` +
+  `CHAT-BACKEND-LOADED: harness (STANDARD)`，退出 0。
 - **选择框点击只聚焦（2026-12-08）**：M-x 浮层和 agent 提问卡片仍然不按鼠标
   选行（点击被吞掉、不 hover），但会把键盘焦点交回迷你缓冲——否则点一下浮层
   焦点落到浮层/surface 上，后续按键就进不了读键循环。M-x provider 探针加三项

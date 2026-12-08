@@ -46,6 +46,18 @@ Projections are recognised by their `:MESSAGE` node attribute (see
   以前每行只前进 ascent+descent，行与行是「贴」在一起的：中文尤其明显，
   TeX/TeXmacs 的正文都比它松两成。")
 
+(defparameter *intra-paragraph-leading-scale* 0.4
+  "折行（同一段内的续行）行距相对段间行距的比例：0.4 = 续行只吃四成行距。
+
+  行距本身是**段与段之间**那一档（`:LEADING` 或行高 × `*LINE-LEADING-RATIO*`）：
+  段内续行如果吃满同一档，一段长文的每一行看上去和「另起一段」一样松，读者分不出
+  「这句话还没说完」和「换段了」（用户 2026-12-08 报「长行换行的时候，这种换行的
+  行间距比正常行的行间距还大」——截图里折行两行的字间空白 20px，而列表/代码里的
+  正常行只有 7~12px）。段内取换算后的一小部分，段间仍是整档。
+
+  0 = 续行完全贴合（等同单倍行距）；1 = 旧行为（段内段间同档）。样式用 :LEADING 直接
+  给像素时同样按这个比例摊，所以代码块 / display 公式（:LEADING 0）不受影响。")
+
 (defun %line-requests-height-p (line)
   "这一行自己指定了行高吗（代码块的 :LINE-HEIGHT，见 %LINE-BOX）？
 
@@ -497,12 +509,19 @@ typeset paragraphs -> assemble layout."
                 (let ((clones (%paragraph-line-clones
                                paragraph-lines metrics style wrap-width indent
                                justify number key)))
-                  (dolist (cloned clones)
-                    (setf (line-box-y cloned) y)
-                    (push cloned pending)
-                    (incf y (+ (line-box-height cloned) leading))
-                    (setf max-width (max max-width
-                                         (+ indent (line-box-width cloned)))))
+                  ;; 段内续行只吃 INTRA 那一档行距，段与段之间仍是整档 LEADING：
+                  ;; 折行的长文才看得出「同一段」，换段才明显（见
+                  ;; *INTRA-PARAGRAPH-LEADING-SCALE*）。
+                  (let ((intra (round (* leading *intra-paragraph-leading-scale*)))
+                        (last-index (1- (length clones))))
+                    (loop for cloned in clones
+                          for index from 0
+                          do (setf (line-box-y cloned) y)
+                             (push cloned pending)
+                             (incf y (+ (line-box-height cloned)
+                                        (if (< index last-index) intra leading)))
+                             (setf max-width (max max-width
+                                                  (+ indent (line-box-width cloned))))))
                   (when (and lazy-p key)
                     (let* ((old-source (gethash key old-lazy-sources))
                            (reuse-build (and old-source

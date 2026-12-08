@@ -42,13 +42,13 @@
 (defun chat-session-files ()
   "本机已有的会话文件，新的在前。
 
-分层之后会话在 `chats/<工作区>/*.lisp`；也把旧的扁平 `chats/*.lisp` 扫进来，分层之前
-留下的文件还没搬时也能取样。"
-  (let ((files (and (probe-file *chat-dir*)
-                    (directory (merge-pathnames "*.lisp" *chat-dir*)))))
+会话在 `chats/<工作区>/*.sexp`；`workspace.sexp` 是挂载记录，不是会话，跳过。"
+  (let ((files '()))
     (when (probe-file *chat-dir*)
       (dolist (dir (uiop:subdirectories *chat-dir*))
-        (setf files (append files (directory (merge-pathnames "*.lisp" dir))))))
+        (dolist (path (uiop:directory-files dir "*.sexp"))
+          (unless (string= (file-namestring path) "workspace.sexp")
+            (push path files)))))
     (sort files #'string> :key #'namestring)))
 
 (defun main ()

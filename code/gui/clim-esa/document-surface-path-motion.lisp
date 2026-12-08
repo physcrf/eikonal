@@ -223,6 +223,46 @@
       ((%document-text-position-p document after) after)
       (t nil))))
 
+(defun %document-flat-line-break-range (document position)
+  "POSITION 那个顶层 LINE-BREAK 节点自己的 range（整节点删除）。
+
+空行专用：两行之间夹着空行时，第二个断点前后都不是文字，「端点在 TEXT-RUN 上」
+的规则一条也给不出，用户在空行行首按退格只看到「光标已在文档或块开头」
+（2026-12-08 报）。一层路径的整节点删除在 SIMPLE-DOCUMENT 上是合法的
+（见 %DOCUMENT-RANGE-EDITABLE-P），所以这里按节点删；块内断点不在这里猜边界
+（长度不是一层就给 NIL），末尾那个断点删到 END-POSITION。"
+  (let ((path (doc:document-position-path position)))
+    (when (= (length path) 1)
+      (let* ((index (aref path 0))
+             (start (doc:make-document-position index 0))
+             (end (if (< (1+ index) (doc:document-node-count document))
+                      (doc:make-document-position (1+ index) 0)
+                      (doc:document-end-position document))))
+        (when (and (doc:position< start end)
+                   (%document-range-editable-p start end))
+          (doc:make-document-range start end))))))
+
+(defun %document-flat-line-break-range-after (document position)
+  "Delete 的 range：删掉紧挨着 POSITION 的那个顶层 LINE-BREAK 节点，只这一个。
+
+端点是「光标 → 断点后面那个节点的起点」。不能用「下一段文字的起点」：空行连着
+空行时那个起点会跳过好几个断点，一次 Delete 吃掉两个换行（两行正文之间夹一个
+空行时，行末 Delete 会把文末那个换行也一起吃掉）。不是一层路径就给 NIL —— 块内
+跨容器的删除不在这里猜，交给 %DOCUMENT-TEXT-START-AFTER-BREAK 的老规则。"
+  (let ((path (doc:document-position-path position)))
+    (when (= (length path) 1)
+      (let* ((break-index (1+ (aref path 0)))
+             (node (and (< break-index (doc:document-node-count document))
+                        (doc:document-node-at-path document (vector break-index)))))
+        (when (and node (eq (doc:node-kind node) :line-break))
+          (let ((node-range
+                  (%document-flat-line-break-range
+                   document (doc:make-document-position break-index 0))))
+            (when (and node-range (doc:position< position
+                                                 (doc:document-range-end node-range)))
+              (doc:make-document-range position
+                                       (doc:document-range-end node-range)))))))))
+
 (defun document-surface-backspace-range (document position)
   "Backspace 在 POSITION 应删的 range；文档/块开头没有可删的给 NIL。
 
@@ -238,8 +278,12 @@
       ((and node (eq (doc:node-kind node) :line-break) (zerop offset))
        (let ((start (%document-text-end-before-break document position))
              (end (%document-text-start-after-break document position)))
-         (when (and start end (doc:position< start end))
-           (doc:make-document-range start end))))
+         (or (and start end (doc:position< start end)
+                  (doc:make-document-range start end))
+             ;; 空行：光标这个断点两边都不是文字（空行行首按退格），按节点删掉
+             ;; 光标所在的断点；0 号节点是文档开头，退格不动它。
+             (and (plusp (aref path 0))
+                  (%document-flat-line-break-range document position)))))
       (t
        (let ((previous (eikonal.editor.surface:%document-surface-move-left document position)))
          (when previous
@@ -281,8 +325,10 @@
       ((and node (eq (doc:node-kind node) :line-break) (zerop offset))
        (let ((start (%document-text-end-before-break document position))
              (end (%document-text-start-after-break document position)))
-         (when (and start end (doc:position< start end))
-           (doc:make-document-range start end))))
+         (or (and start end (doc:position< start end)
+                  (doc:make-document-range start end))
+             ;; 空行：Delete 落在断点上时删的也是这个断点节点自己（与退格对称）。
+             (%document-flat-line-break-range document position))))
       ((and node (eq (doc:node-kind node) :text)
             (< offset (length (doc:node-text node))))
        (doc:make-document-range
@@ -296,10 +342,12 @@
                     document (doc:document-position-path next))))
              (cond
                ((and next-node (eq (doc:node-kind next-node) :line-break))
-                (let ((end (%document-text-start-after-break document next)))
-                  (when (and end (doc:position< position end)
-                             (%document-range-editable-p position end))
-                    (doc:make-document-range position end))))
+                (or ;; 扁平文档：删紧挨着光标的那个断点，一次只吃一个换行。
+                    (%document-flat-line-break-range-after document position)
+                    (let ((end (%document-text-start-after-break document next)))
+                      (and end (doc:position< position end)
+                           (%document-range-editable-p position end)
+                           (doc:make-document-range position end)))))
                ((and next-node (eq (doc:node-kind next-node) :text)
                      (%document-range-editable-p position next))
                 (doc:make-document-range position next))

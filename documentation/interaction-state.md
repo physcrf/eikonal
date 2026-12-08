@@ -36,7 +36,9 @@
 - 光标仍是「view-state caret」与「buffer document point」两份存储，但 session 层
   已收出 `%SESSION-NOTE-CARET`：undo/redo、编辑后夹取、session 切换、GUI 的
   选区/恢复/编辑/行移动，以及焦点切回编辑区时对齐当前 surface caret 都走它；GUI 的
-  `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的同一实现。GUI 的**移动命令**
+  `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的同一实现。pane 侧的
+  「软换行侧 + goal column」已合成一个 `CARET-PRESENTATION` 结构：位置仍是 session
+  真相，呈现状态是 pane 真相，`SET-CARET` 一处清两者。GUI 的**移动命令**
   已再收一层到 `DOCUMENT-SURFACE-APPLY-CARET`（位置/侧/goal/选区/滚动/局部重画），
   方向键、C-a/C-e、词/段、表格、dired/chats 都只提供 unit handler。仍直接写
   view-state 的只剩分窗 clone、只读 tree session、点击/翻页/跳转和聊天转录区这些
@@ -116,14 +118,32 @@ focus-owner
 - tree/read-only：只有 session caret，没有 point。
 - **移动命令的唯一写入口是 `DOCUMENT-SURFACE-APPLY-CARET`**：它调
   `DOCUMENT-SURFACE-SET-CARET` 做规范化/折叠/选区/point 同步，再统一处理
-  soft-wrap 侧、goal column、ensure-visible 与局部重画。点击/翻页/跳转仍可走
-  `DOCUMENT-SURFACE-SET-CARET` + 整块刷新（它们本来就要整块重排）；
-  `SESSION-SET-CARET` 是 session 层入口，undo/恢复/编辑提交这类非导航路径才直接
-  `%SESSION-NOTE-CARET`。
+  soft-wrap 侧、goal column、ensure-visible 与重画。`APPLY-CARET` 的 `:REFRESH`
+  选 `:INCREMENTAL`（方向键）、`:FULL`（点击/翻页/跳转）或 `:NONE`（调用方自己
+  重画，例如拖选）；翻页/跳转/普通点击不再自己拼 `SET-CARET + ENSURE + REFRESH`。
+  拖选和对象点击也走 `APPLY-CARET :REFRESH :NONE`（位置/侧/选区/point 同一写入），
+  只把「擦哪些矩形」留给自己的局部重画；对象选中路径也不再直接
+  `%SESSION-NOTE-CARET`。`SESSION-SET-CARET` 是 session 层入口，undo/恢复/编辑提交
+  这类非导航路径才直接 `%SESSION-NOTE-CARET`。
 - 移动按 **unit + direction** 走同一个 kernel（`DOCUMENT-SURFACE-MOVE`）：
   `:character` / `:display-line` / `:line-edge` / `:word` / `:paragraph`；dired 与
   chats 只注册 `:entry` / `:heading`，不再自己写 caret。unit handler 只回答目标
   document 位置（path+offset），不碰 view state。
+- **软换行「侧」不是扁平文档的特例**：`LAYOUT-CARET`（扁平）与
+  `LAYOUT-PATH-CARET`（块内路径）都报 `BOUNDARY-P`、都接受
+  `:PREFER-NEXT-LINE`；方向键、点击、拖选共用一个定侧函数
+  `%DOCUMENT-SURFACE-SOFT-WRAP-SIDE-AT-Y`。2026-12-08 复查前 path 索引是倒序、
+  path 版忽略 `:PREFER-NEXT-LINE`、块内点击把侧清成 `NIL`，于是块里折行的边界
+  「按下不动」、点下一折行首又跳回上一折行尾。块内按列落位与点击列也改成和扁平
+  路径一样的边界算法（左沿第 0 列、行尾列 = 字符数）。
+- **表格的 ↑/↓ 也在同一内核里**：单元格内先按块自己的行走；走到首/末行后落到
+  相邻行的同一列（列号夹到末列），只有表格首/末行才离开表格。`Tab/Shift-Tab`
+  仍是格间移动（`:table-cell` 单位）。
+- **公式（math inline object）**：方向键由 `INLINE-OBJECT-MOVE` / `-ENTER` 接管；
+  C-a/C-e/Home/End 走 `INLINE-OBJECT-LINE-EDGE`，公式落到整条公式的首/末内容格，
+  对象没吃才走文本的 `:LINE-EDGE` 单位 —— 与方向键同一套「对象先吃键」规则，命令层
+  不再为公式单独分支。公式表还把 M-left 覆盖成窗口焦点命令；命令查找按
+  `EIKONAL.EDITOR.CHAT` → `SURFACE` → `BASE` 依次找，避免 GP1.1 包迁移后把绑定装丢。
 - 开发构建断言：同一 pane 的 caret 行 == point 行；不等时打印调用点。
 - 静态探针：`python3 dev/probes/check-cursor-writes.py` 检查导航文件不再直接写
   `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET`。

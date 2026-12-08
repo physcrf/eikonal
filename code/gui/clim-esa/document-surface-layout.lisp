@@ -135,6 +135,10 @@ KEEP-METRICS 给“行内对象内容变了、正文字体/字号没变”的编
 重建不等于全排：TYPESET-DOCUMENT 的段落缓存按节点/对象编辑指纹复用，只有被改对象
 的段落重排。500 段文档（含一个公式）headless 热排约 0.6ms/键。"
   (setf (document-surface-pane-layout pane) nil
+        ;; 版面要变了：旧的软换行「下一行行首」一侧与旧 goal 列都不再可信，
+        ;; 下一次按键从默认侧/当前位置起算。
+        (document-surface-caret-affinity pane) nil
+        (document-surface-caret-goal pane) nil
         (slot-value pane 'layout-document) nil
         (slot-value pane 'layout-revision) :none
         (slot-value pane 'layout-epoch) :none
@@ -422,9 +426,11 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                         :view-style-key font-key
                         :paragraph-style (document-surface-paragraph-style pane))))))
               (setf (document-surface-pane-layout pane) layout
-                    ;; 文档/宽度/注解变了：旧的软换行边界可能已经不在，别把上一版的
-                    ;; 「下一行行首」一侧带过来（编辑后光标应回到默认的上一行行尾）。
-                    (document-surface-caret-affinity pane) nil
+                    ;; 软换行侧（:NEXT）不在重排时清：方向键的一次移动里，取旧光标矩形 /
+                    ;; ensure-visible 都可能触发**首次**排版，清在这里会把刚算出的侧丢掉，
+                    ;; 下一次按键又从上一行行尾起算 —— 边界位置连按 ↓ 原地不动
+                    ;; （2026-12-08）。真正改变版面的事件走
+                    ;; DOCUMENT-SURFACE-INVALIDATE-LAYOUT / SET-CARET，由它们清。
                     (slot-value pane 'layout-document) document
                     (slot-value pane 'layout-revision) revision
                     (slot-value pane 'layout-node-count)

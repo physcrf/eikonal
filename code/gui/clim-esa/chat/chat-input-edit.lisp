@@ -17,6 +17,16 @@
   (declare (ignore direction))
   (call-next-method))
 
+(defmethod eikonal.editor.surface:document-surface-measure-cap-p ((pane eikonal.editor.chat:chat-input-pane))
+  "输入框不吃 36em 版心。
+
+输入框本来就在 composer 卡片里（卡片自己已有 16px 留白 + 1px 边框），再套一层
+「版心居中」会把它当阅读面：编辑器面板一关、面板铺满整窗，可用宽过了版心，版心
+偏移就把正文和光标推到卡片中间——最前面那段空白永远进不去（用户 2026-12-08 报
+「光标在输入框无法到最前面」）。输入框是写作位，不是阅读面。"
+  (declare (ignore pane))
+  nil)
+
 (defun chat-input-after-edit (frame)
   "编辑之后：光标跟着走、重画输入框。"
   (let ((pane (frame-chat-input frame)))

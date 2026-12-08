@@ -95,11 +95,19 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便�
           (refresh-editor-info-pane frame))))))
 
 (defun document-surface-caret-boundary-p (pane)
-  "光标是否正好落在**软换行边界**上（同一个 offset 既是上一行行尾、又是下一行行首）。"
-  (let ((layout (eikonal.editor.surface:document-surface-layout pane))
-        (caret (document-surface-caret pane)))
-    (and layout caret
-         (nth-value 4 (eikonal.typesetting:layout-caret layout caret)))))
+  "光标是否正好落在**软换行边界**上（同一个 offset 既是上一行行尾、又是下一行行首）。
+
+块内路径位置也走 `LAYOUT-PATH-CARET` 的边界判定：块里的长段落同样折行，以前只问
+`LAYOUT-CARET`（扁平位置），块内的边界永远回答 NIL，点击/拖动定不了侧。
+"
+  (let* ((layout (eikonal.editor.surface:document-surface-layout pane))
+         (caret (document-surface-caret pane)))
+    (when (and layout caret)
+      (let ((path (doc:document-position-path caret)))
+        (if (> (length path) 1)
+            (nth-value 4 (eikonal.typesetting:layout-path-caret
+                          layout path (doc:document-position-offset caret)))
+            (nth-value 4 (eikonal.typesetting:layout-caret layout caret)))))))
 
 (defparameter +inline-object-caret-gap+ 3.0
   "文档光标紧跟在一个行内对象后面时，向右让出的像素。
@@ -149,7 +157,10 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
       (when (and document position
                  (block-fold-unfold-position session position))
         (eikonal.editor.surface:document-surface-invalidate-layout pane))
+      ;; 光标由任何路径挪动：旧的软换行侧与旧 goal column 都作废。放在这里，
+      ;; 点击/搜索/撤销/翻页不需要各自记着清。
       (setf (eikonal.editor.surface:document-surface-caret-affinity pane) nil
+            (eikonal.editor.surface:document-surface-caret-goal pane) nil
             (base:view-state-caret state) position)
       (%document-surface-sync-buffer-point session position)
       (let ((mark (eikonal.editor.surface:document-surface-mark pane)))
@@ -196,7 +207,9 @@ so the old top-level INDEX could only select the whole block."
                (%document-path-after-node path) 0)))
     (when state
       (base:ensure-document-operation session :select)
-      (base::%session-note-caret session start)
+      ;; 走唯一的 caret 写入点：它会同步 buffer point、清旧侧/goal、展开折叠。
+      ;; 之后再把选区覆盖成整个对象（SET-CARET 在 mark 为 NIL 时会清选区）。
+      (document-surface-set-caret pane start)
       (setf (base:view-state-selection state)
             (doc:make-document-range start end)
             (eikonal.editor.surface:document-surface-mark pane) nil))

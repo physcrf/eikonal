@@ -574,6 +574,23 @@
    #:%eval-batch-result
    #:eval-batch
    #:eval-result-plist
+   ;; EF1 / API 稳定面：eval 结果与请求类型由 API 包再导出，平台包必须先导出。
+   #:eval-result
+   #:eval-result-status
+   #:eval-result-values
+   #:eval-result-printed
+   #:eval-result-output
+   #:eval-result-condition
+   #:eval-result-restarts
+   #:eval-result-backtrace
+   #:eval-result-warnings
+   #:eval-result-image
+   #:eval-result-duration
+   #:eval-result-source
+   #:eval-result-form
+   #:eval-result-batch
+   #:eval-request
+   #:make-eval-request
    #:%eval-session-write-gate-check
    #:eval-session-replay
    #:%image-core-input-paths

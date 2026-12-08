@@ -449,7 +449,27 @@ automatically.")
     (let ((rows (%table-rows node)))
       (when rows (return-from typeset-node (%typeset-table-block node context)))))
   (let* ((children (doc:node-children node))
+         (kind (doc:node-block-kind node))
+         (attributes (doc:node-attributes node))
          (paragraphs (%paragraphs children))
+         ;; 列表项的圆点/任务框也占**行内宽度**：它插在内层文字前面。内层可用宽要先
+         ;; 让出它，否则文字按「可用宽 - indent」排满、圆点再挤在前面一行里，右沿就冲
+         ;; 出可用宽（实测 1090 的版面上列表项右沿到 1102 —— 4~19px，用户 2026-12-08
+         ;; 报「一个长行换行的时候，字符显示可能超出边界」）。宽度与 %PREFIX-BLOCK-LINE
+         ;; 用同一把尺，两处才对得上。
+         (marker (and (eq kind :list-item) (%list-marker-text attributes)))
+         (marker-width (if marker
+                           (or (nth-value 0 (measure-run
+                                             (typeset-context-metrics context)
+                                             nil marker))
+                               0.0)
+                           0.0))
+         ;; 卡片的内边距也是行内让出的宽度：行先右移 PADDING、块宽再加回两侧 PADDING，
+         ;; 所以内层可用宽必须扣掉两侧 —— 不扣的话文字能排到「可用宽 + PADDING」，
+         ;; 卡的右沿再溢出 2×PADDING。
+         (card-padding (if (eq kind :card)
+                           (or (getf attributes :padding) 0)
+                           0))
          (*typeset-heading-level*
            (and (eq (doc:node-block-kind node) :heading)
                 (let ((raw (getf (doc:node-attributes node) :level)))
@@ -462,13 +482,13 @@ automatically.")
           for index from 0
           do (setf (gethash child child-indices) index))
     (multiple-value-bind (indent before after background)
-        (%block-style (doc:node-block-kind node)
-                      :compact (getf (doc:node-attributes node) :compact))
+        (%block-style kind
+                      :compact (getf attributes :compact))
       ;; 列表项的 :INDENT 是源码里的缩进**列数**（嵌套），不是像素；先按一个空格的
       ;; 宽度换算，再叠在块的基础横向缩进上。以前直接当像素用，`  - nested` 只多 2px，
       ;; 嵌套层级在版面上看不出来（2026-11-16 GUI 审查 §2.1）。
-      (when (eq (doc:node-block-kind node) :list-item)
-        (let* ((columns (or (getf (doc:node-attributes node) :indent) 0))
+      (when (eq kind :list-item)
+        (let* ((columns (or (getf attributes :indent) 0))
                (space (or (nth-value
                            0 (measure-run (typeset-context-metrics context) nil " "))
                           0)))
@@ -500,7 +520,9 @@ automatically.")
                      ;; **可用宽要扣掉块的横向缩进**：代码卡左边留 8px、引用条 12px，
                      ;; 行随后整体右移 INDENT。不扣的话行宽仍是整幅宽，右边缘就冲出
                      ;; 可用宽（实测宽 300 的版面上代码块到 304，右边被窗格裁掉）。
-                     (max 1.0 (- (typeset-context-width context) indent))
+                     ;; 列表项的圆点（MARKER-WIDTH）同理先让出来：它是插在文字前面的盒。
+                     (max 1.0 (- (typeset-context-width context) indent marker-width
+                                     (* 2 card-padding)))
                      :style-context (typeset-context-style-context context)
                      :boundaries (typeset-context-boundaries context)
                      :line-break (typeset-context-line-break context)
@@ -521,12 +543,7 @@ automatically.")
               (incf y (line-box-height line))
               (setf width (max width (line-box-width cloned)))))))
       (incf y after)
-      (let* ((kind (doc:node-block-kind node))
-             (attributes (doc:node-attributes node))
-             (ordered (nreverse lines))
-             (marker (and (eq kind :list-item)
-                          (%list-marker-text attributes)))
-             (marker-width 0.0))
+      (let* ((ordered (nreverse lines)))
         ;; 选择框卡片：行间留呼吸，中文密排时不互相压字（DO1.2）。
         ;; GM1.2：间距可由 :ROW-GAP 覆盖（选择框要更紧的 4px，默认仍是 10）。
         (let ((row-gap (if (eq kind :card)
@@ -541,13 +558,13 @@ automatically.")
         (when marker
           (let ((first-line (first ordered)))
             (when first-line
-              (setf marker-width
-                    (%prefix-block-line
-                     first-line marker
-                     (typeset-context-metrics context)
-                     0 *typeset-path*))
+              ;; 圆点从第一行行首起（行已经右移 INDENT），后面的字再整体让出它的宽。
+              (%prefix-block-line
+               first-line marker
+               (typeset-context-metrics context)
+               0 *typeset-path*)
               (setf (box-x (first (line-box-boxes first-line))) indent)
-              (incf width marker-width))))
+              (setf width (max width (line-box-width first-line))))))
         (when (eq kind :rule)
           ;; 水平线没有子节点：块宽取可用宽，高度由 before/after 撑出来。
           (setf width (typeset-context-width context)))
@@ -580,48 +597,45 @@ automatically.")
             (incf y (line-box-height caption-line))
             (setf ordered (cons caption-line ordered)
                   width (max width (line-box-width caption-line)))))
-        (let ((card-padding (if (eq kind :card)
-                                (or (getf attributes :padding) 0)
-                                0)))
-          (when (plusp card-padding)
-            ;; 内边距是块内容整体让出的空间：行右移/下移 PADDING，块宽高各加 2P。
-            (dolist (line ordered)
-              (%shift-line-x line card-padding)
-              (incf (line-box-y line) card-padding))
-            (incf width (* 2 card-padding))
-            (incf y (* 2 card-padding)))
-          ;; GM1.2：选择框卡片可以撑满可用宽（DSH 的 composer 是整列宽）。
-          ;; 只放大、不缩小；文字仍按自然宽从左排。
-          (when (and (eq kind :card) (getf attributes :stretch))
-            (let ((room (- (typeset-context-width context) indent)))
-              (when (> room width)
-                (setf width room))))
-          (let ((common (list :children ordered
-                            ;; 行已经右移 INDENT；块宽只再加左侧这一份，别把缩进算两遍。
-                            :width (+ width indent)
-                            :height y :depth 0.0
-                            :path *typeset-path*
-                            :language (getf attributes :language)
-                            :block-kind kind
-                            :padding (or card-padding 0) :indent indent
-                            :spacing-before before :spacing-after after
-                            :background background
-                            :columns (if (eq kind :table)
-                                         (%table-column-widths
-                                          paragraphs
-                                          (typeset-context-metrics context))
-                                         #()))))
-          (if (member kind '(:card :code))
-              (apply #'make-card-box
-                     (append common
-                             (list :row-geometry
-                                   (coerce
-                                    (loop for line in ordered
-                                          collect (cons (line-box-y line)
-                                                        (line-box-height line)))
-                                    'vector)
-                                   :decorations (getf attributes :decorations))))
-              (apply #'make-block-box common))))))))
+        (when (plusp card-padding)
+          ;; 内边距是块内容整体让出的空间：行右移/下移 PADDING，块宽高各加 2P。
+          (dolist (line ordered)
+            (%shift-line-x line card-padding)
+            (incf (line-box-y line) card-padding))
+          (incf width (* 2 card-padding))
+          (incf y (* 2 card-padding)))
+        ;; GM1.2：选择框卡片可以撑满可用宽（DSH 的 composer 是整列宽）。
+        ;; 只放大、不缩小；文字仍按自然宽从左排。
+        (when (and (eq kind :card) (getf attributes :stretch))
+          (let ((room (- (typeset-context-width context) indent)))
+            (when (> room width)
+              (setf width room))))
+        (let ((common (list :children ordered
+                          ;; 行已经右移 INDENT；块宽只再加左侧这一份，别把缩进算两遍。
+                          :width (+ width indent)
+                          :height y :depth 0.0
+                          :path *typeset-path*
+                          :language (getf attributes :language)
+                          :block-kind kind
+                          :padding (or card-padding 0) :indent indent
+                          :spacing-before before :spacing-after after
+                          :background background
+                          :columns (if (eq kind :table)
+                                       (%table-column-widths
+                                        paragraphs
+                                        (typeset-context-metrics context))
+                                       #()))))
+        (if (member kind '(:card :code))
+            (apply #'make-card-box
+                   (append common
+                           (list :row-geometry
+                                 (coerce
+                                  (loop for line in ordered
+                                        collect (cons (line-box-y line)
+                                                      (line-box-height line)))
+                                  'vector)
+                                 :decorations (getf attributes :decorations))))
+            (apply #'make-block-box common)))))))
 
 (defvar *layouts* (make-hash-table :test #'eq :weakness :key :synchronized t)
   "document -> 最近一次 layout；弱键，document 回收后缓存跟着回收。")

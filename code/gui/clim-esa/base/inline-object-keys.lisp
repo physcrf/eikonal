@@ -30,6 +30,18 @@ object handled the key; NIL lets the ordinary document selection run.")
     (declare (ignore object direction))
     nil))
 
+(defgeneric inline-object-line-edge (object edge)
+  (:documentation
+   "Let OBJECT consume a C-a / C-e (or Home / End) at its item.
+
+EDGE is :START or :END.  Returning true means OBJECT moved its own focus (a
+formula jumping to the first/last content cell) and the document line-edge
+motion must not run.  NIL lets the ordinary line-edge command run.  The default
+does not consume the key.")
+  (:method ((object t) edge)
+    (declare (ignore object edge))
+    nil))
+
 (defgeneric inline-object-enter (object direction)
   (:documentation
    "Let OBJECT take a caret that just landed on it; NIL leaves the item alone.

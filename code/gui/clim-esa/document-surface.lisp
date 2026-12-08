@@ -98,6 +98,38 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
 ;;; 窗格
 ;;; ---------------------------------------------------------------------------
 
+(defstruct (caret-presentation (:constructor make-caret-presentation))
+  "Per-pane presentation state that is NOT the document caret position.
+
+The position lives in the session view state; SIDE and GOAL are properties of
+how this pane draws/moves that position (soft-wrap side, goal column).  Grouping
+them in one object gives `DOCUMENT-SURFACE-SET-CARET` a single reset point —
+moving the caret by any route drops both the old soft-wrap side and the old goal
+column, instead of leaving a stale goal behind for the next up/down.
+"
+  (side nil)
+  (goal nil))
+
+(defun eikonal.editor.surface:document-surface-caret-affinity (pane)
+  "软换行边界画在哪一侧（:NEXT / NIL）。"
+  (caret-presentation-side
+   (eikonal.editor.surface::document-surface-caret-presentation pane)))
+
+(defun (setf eikonal.editor.surface:document-surface-caret-affinity) (value pane)
+  (setf (caret-presentation-side
+         (eikonal.editor.surface::document-surface-caret-presentation pane))
+        value))
+
+(defun eikonal.editor.surface:document-surface-caret-goal (pane)
+  "上下移动的 goal column：(光标位置 . 像素 x) 或 NIL。"
+  (caret-presentation-goal
+   (eikonal.editor.surface::document-surface-caret-presentation pane)))
+
+(defun (setf eikonal.editor.surface:document-surface-caret-goal) (value pane)
+  (setf (caret-presentation-goal
+         (eikonal.editor.surface::document-surface-caret-presentation pane))
+        value))
+
 (defclass eikonal.editor.surface:document-surface-pane (eikonal.clim:application-pane)
   ((session :initarg :session :initform nil :accessor eikonal.editor.surface:document-surface-session)
    ;; 最近一次量出的版面；布局原点固定在内容左上角，滚动只影响绘制原点。
@@ -137,15 +169,10 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
    ;; 都报过，见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES）。编辑区不要这条：滚动时下沿露出
    ;; 半行是正常的。
    (whole-lines-p :initform nil :accessor eikonal.editor.surface:document-surface-whole-lines-p)
-   ;; **软换行边界画在哪一侧**：一个 offset 同时是上一行行尾、下一行行首时，NIL 画在
-   ;; 上一行行尾（默认，打到行尾时光标留在刚写完的那一行），:NEXT 画在下一行行首。
-   ;; 方向键跨过断点时在两侧之间切换；否则同一个 offset 只有一种画法，光标会从行尾
-   ;; 直接跳到下一行末尾，「越过」行首那个字（用户 2026-11-04 报）。
-   (caret-affinity :initform nil :accessor eikonal.editor.surface:document-surface-caret-affinity)
-   ;; **目标列**（像素）：上下移动时记住这一趟的 x，穿过比它短的行之后再回去还是原来的
-   ;; 列（Emacs 的 goal column）。存 (光标位置 . x)，位置对不上就作废 —— 左/右、打字、
-   ;; 点击把光标挪走之后不需要任何地方显式清它（见 DOCUMENT-SURFACE-GOAL-X）。
-   (caret-goal :initform nil :accessor eikonal.editor.surface:document-surface-caret-goal)
+   ;; **光标的呈现状态**：软换行画在哪一侧 + 上下移动的 goal column。位置本身在
+   ;; session 的 view state 里；两者放在一个结构里，SET-CARET 一处清掉旧侧与旧列。
+   (caret-presentation :initform (make-caret-presentation)
+                       :reader eikonal.editor.surface::document-surface-caret-presentation)
    ;; 浮层滚动条：悬停在 :thumb / :track 上，或正在拖动（值是按下时指针在 thumb 里的
    ;; 偏移像素）。只在内容比视口高时出现，见 DOCUMENT-SURFACE-SCROLL 的滚动条一节。
    (scrollbar-hover :initform nil :accessor eikonal.editor.surface:document-surface-scrollbar-hover)
@@ -331,11 +358,16 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
       0))
 
 (defun eikonal.editor.surface:document-surface-wrap-width (pane)
-  "正文可用宽度：窗格宽 - 左（留白 + 行号列）- 右（留白）。"
+  "正文可用宽度：窗格宽 - 左（留白 + 行号列 + 版心偏移）- 右（留白 + 版心偏移）。
+
+  版心偏移两边都要让：`CONTENT-ORIGIN-X` 把它加进了左原点，右边不减就等于版心
+  靠右——正文行一直顶到窗格右沿，左边留一大块（用户 2026-12-08 报页面看着右对齐）。
+  不吃版心的窗格（聊天输入框）偏移是 0，行为不变。"
   (let ((width (with-noted-errors ()
                  (round (eikonal.clim:bounding-rectangle-width pane))))
-         (left (eikonal.editor.surface:document-surface-content-origin-x pane))
-         (right (ui-body-padding)))
+        (left (eikonal.editor.surface:document-surface-content-origin-x pane))
+        (right (+ (ui-body-padding)
+                  (or (document-surface-measure-offset pane) 0))))
     (and width
          (> width (+ left right))
          (- width left right))))

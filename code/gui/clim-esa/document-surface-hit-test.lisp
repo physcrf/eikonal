@@ -260,6 +260,32 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
       (when (and port minibuffer)
         (setf (eikonal.clim:port-keyboard-input-focus port) minibuffer)))))
 
+(defun %document-surface-soft-wrap-side-at-y (pane layout position y)
+  "点击/拖到版面 Y 时软换行边界该用哪一侧：目标行不是默认侧 → :NEXT。
+
+点击、拖选、方向键现在共用同一个边界/侧概念（`DOCUMENT-SURFACE-CARET-BOUNDARY-P`
+对块内路径也回答真）；以前块内分支直接把侧清成 NIL，点在块里折行的下一行行首时
+光标又跳回上一行行尾。
+"
+  (and position
+       (let* ((path (doc:document-position-path position))
+              (offset (doc:document-position-offset position))
+              (deep (> (length path) 1))
+              (caret-y (if deep
+                           (nth-value 1 (eikonal.typesetting:layout-path-caret
+                                         layout path offset))
+                           (nth-value 1 (eikonal.typesetting:layout-caret
+                                         layout position))))
+              (boundary-p (if deep
+                              (nth-value 4 (eikonal.typesetting:layout-path-caret
+                                            layout path offset))
+                              (nth-value 4 (eikonal.typesetting:layout-caret
+                                            layout position))))
+              (target (eikonal.typesetting:layout-line-at-y layout y)))
+         (and boundary-p caret-y target
+              (/= (eikonal.typesetting:line-box-y target) caret-y)
+              :next))))
+
 (defun document-surface-click (pane x y &key shift)
   "处理 PANE 上 (X, Y) 的左键点击，返回是否消费。
 
@@ -311,12 +337,13 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
                                            (t :cell))))
                           (inline-object-select-internal
                            object pane internal side)))
-                      (eikonal.editor.surface:document-surface-set-caret
+                      (document-surface-apply-caret
                        pane (if path
                                 (doc:make-document-position-path
                                  path 0 internal)
                                 (doc:make-document-position
-                                 index 0 internal))))
+                                 index 0 internal))
+                       :refresh :full))
                     (progn
                       (setf (document-surface-mark pane) nil)
                       (if path
@@ -361,10 +388,13 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
                       (return-from document-surface-click t))
                     (unless shift
                       (setf (document-surface-mark pane) nil))
-                    (eikonal.editor.surface:document-surface-set-caret pane position)
-                    ;; 块内位置没有「软换行边界定侧」这一说（那是扁平折行的事）。
-                    (setf (document-surface-caret-affinity pane) nil)
-                    (document-surface-refresh pane)
+                    ;; 点击也是导航：位置/侧/选区/滚动/整块刷新走同一个
+                    ;; `DOCUMENT-SURFACE-APPLY-CARET`，不再自己拼 SET-CARET + REFRESH。
+                    (document-surface-apply-caret
+                     pane position
+                     :side (%document-surface-soft-wrap-side-at-y
+                            pane layout position content-y)
+                     :refresh :full)
                     (return-from document-surface-click t))))
               (multiple-value-bind (index offset)
                   (document-surface-position-at-pixel-near pane layout x content-y)
@@ -374,23 +404,14 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
                           (base:view-state-caret state)))
                   (unless shift
                     (setf (document-surface-mark pane) nil))
-                  (eikonal.editor.surface:document-surface-set-caret
-                   pane (doc:make-document-position index offset))
-                  ;; 点在软换行边界上时按**点在哪一行**定侧：点下一行行首就画在下一行，
-                  ;; 别又跳回上一行行尾。
-                  (setf (document-surface-caret-affinity pane)
-                        (and (eikonal.editor.surface:document-surface-caret-boundary-p pane)
-                             (let ((clicked (eikonal.typesetting:layout-line-at-y
-                                             layout content-y)))
-                               (and clicked
-                                    (/= (eikonal.typesetting:line-box-y clicked)
-                                        (nth-value
-                                         1 (eikonal.typesetting:layout-caret
-                                            layout
-                                            (doc:make-document-position
-                                             index offset))))
-                                    :next))))
-                  (document-surface-refresh pane)
+                  (let ((position (doc:make-document-position index offset)))
+                    ;; 点在软换行边界上时按**点在哪一行**定侧：点下一行行首就画在
+                    ;; 下一行，别又跳回上一行行尾。
+                    (document-surface-apply-caret
+                     pane position
+                     :side (%document-surface-soft-wrap-side-at-y
+                            pane layout position content-y)
+                     :refresh :full))
                   t)))))))))
 
 (defun document-surface-drag-to (pane x y)
@@ -442,14 +463,16 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
                     (cond
                       ((doc:position<= anchor start)
                        (setf (document-surface-mark pane) anchor)
-                       (eikonal.editor.surface:document-surface-set-caret pane end))
+                       (document-surface-apply-caret
+                        pane end :refresh :none :ensure nil))
                       ((doc:position<= end anchor)
                        (setf (document-surface-mark pane) start)
-                       (eikonal.editor.surface:document-surface-set-caret pane anchor))
+                       (document-surface-apply-caret
+                        pane anchor :refresh :none :ensure nil))
                       (t
                        (setf (document-surface-mark pane) start)
-                       (eikonal.editor.surface:document-surface-set-caret pane end)))
-                    (setf (document-surface-caret-affinity pane) nil)
+                       (document-surface-apply-caret
+                        pane end :refresh :none :ensure nil)))
                     (document-surface-repaint-drag-move
                      pane old-position old-rect scroll old-mark old-selection)
                     (return-from document-surface-drag-to t))))
@@ -475,8 +498,11 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
                     ;; EIKONAL.EDITOR.BASE::ANCHOR is unbound」，整个拖选失败
                     ;;（2026-11-30 用户窗口实测）。
                     (setf (document-surface-mark pane) anchor)
-                    (eikonal.editor.surface:document-surface-set-caret pane position))
-                  (setf (document-surface-caret-affinity pane) nil)
+                    (document-surface-apply-caret
+                     pane position
+                     :side (%document-surface-soft-wrap-side-at-y
+                            pane layout position content-y)
+                     :refresh :none :ensure nil))
                   (document-surface-repaint-drag-move
                    pane old-position old-rect scroll old-mark old-selection)
                   t)))
@@ -485,20 +511,12 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
               (when index
                 (setf (document-surface-mark pane)
                       (document-surface-drag-anchor pane))
-                (eikonal.editor.surface:document-surface-set-caret
-                 pane (doc:make-document-position index offset))
-                (setf (document-surface-caret-affinity pane)
-                      (and (eikonal.editor.surface:document-surface-caret-boundary-p pane)
-                           (let ((dragged (eikonal.typesetting:layout-line-at-y
-                                           layout content-y)))
-                             (and dragged
-                                  (/= (eikonal.typesetting:line-box-y dragged)
-                                      (nth-value
-                                       1 (eikonal.typesetting:layout-caret
-                                          layout
-                                          (doc:make-document-position
-                                           index offset))))
-                                  :next))))
+                (let ((position (doc:make-document-position index offset)))
+                  (document-surface-apply-caret
+                   pane position
+                   :side (%document-surface-soft-wrap-side-at-y
+                          pane layout position content-y)
+                   :refresh :none :ensure nil))
                 (document-surface-repaint-drag-move
                  pane old-position old-rect scroll old-mark old-selection)
                 t)))))))

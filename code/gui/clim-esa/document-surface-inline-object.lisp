@@ -90,6 +90,19 @@ document delete removes the whole item (user 2026-11-24)."
           (unless (equalp before (eikonal.editor.surface:document-surface-caret pane))
             (document-surface-try-inline-object-enter pane direction)))))))
 
+(defun document-surface-try-inline-object-line-edge (pane edge)
+  "让光标处的行内对象吃掉 C-a/C-e（EDGE 是 :START/:END）；吃了返回 T。
+
+公式把它映射到整条公式的第一/最后一个内容格；默认实现不消费，文本行首/行尾照常。
+与 `DOCUMENT-SURFACE-TRY-INLINE-OBJECT-MOVE` 同一个「对象先吃键」协议，所以命令
+层不用为公式再写一条 C-a/C-e 分支。
+"
+  (multiple-value-bind (object node)
+      (document-surface-inline-object-at-caret pane)
+    (when (and object node
+               (document-surface-object-editable-p pane node))
+      (eikonal.editor.base:inline-object-line-edge object edge))))
+
 (defun document-surface-try-inline-object-enter (pane direction)
   "光标刚落到行内对象上时让它接管；吃掉时返回 T。
 

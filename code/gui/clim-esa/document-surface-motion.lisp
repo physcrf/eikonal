@@ -249,8 +249,14 @@ boundary error，也不会把整块当成一个范围。
    (document-surface-line-edge-target pane edge)))
 
 (defun document-surface-line-edge (pane edge)
-  "C-a / C-e：**视觉行**的行首（:START）/ 行尾（:END）。"
-  (eikonal.editor.surface:document-surface-move pane :line-edge edge))
+  "C-a / C-e：**视觉行**的行首（:START）/ 行尾（:END）。
+
+先把键交给光标处的行内对象（公式落到整条公式的首/末内容格）；对象没吃才走
+统一的 `:LINE-EDGE` 单位。这与方向键的 `INLINE-OBJECT-MOVE` 是同一个「对象先吃键」
+规则，命令层不再为公式单独分支。
+"
+  (unless (document-surface-try-inline-object-line-edge pane edge)
+    (eikonal.editor.surface:document-surface-move pane :line-edge edge)))
 
 (defun document-surface-word-target (pane direction)
   "C-左 / C-右 的目标位置。

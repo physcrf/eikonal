@@ -50,10 +50,13 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
   "TEXT-BOX 内 X 落在第几个字符（0 起）。"
   (let* ((offsets (text-box-offsets box))
          (count (1- (length offsets))))
+    ;; 比到**下一个**字符边界：拿 x 和 offsets[INDEX] 比，第 0 列永远不命中，
+    ;; 点在行首/第一个字上会落到第 1 列（2026-12-08 复查：块文档点选总偏右一格）。
     (loop for index below count
-          when (< x (+ left (aref offsets index)))
+          when (< x (+ left (aref offsets (1+ index))))
             return index
-          finally (return (max 0 (1- count))))))
+          ;; 点到/越过最后一个字之后：列是 COUNT（行尾之后），不是最后一个字本身。
+          finally (return count))))
 
 (defun layout-path-at (layout x y)
   "像素 (X, Y) → (values PATH OFFSET)；没命中给 NIL。
@@ -134,9 +137,11 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
                           (and path (plusp (length path)))))
                (push (list box line bx by)
                      (gethash (text-box-path box) table)))))
+          ;; **要写回表**：只 `(setf entries ...)` 是改局部变量，表里仍是
+          ;; PUSH 出来的倒序（后一折在前）。倒序下默认侧取到下一折行首、
+          ;; PREFER-NEXT-LINE 反倒取到上一折行尾 —— 块内软换行边界的侧永远反着。
           (maphash (lambda (path entries)
-                     (declare (ignore path))
-                     (setf entries (nreverse entries)))
+                     (setf (gethash path table) (nreverse entries)))
                    table)
           (setf (gethash layout *layout-path-box-index-cache*)
                 (cons table tick))
@@ -213,11 +218,24 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
 (defun layout-path-caret (layout path offset &key prefer-next-line)
   "路径位置 → (values x y ascent descent boundary-p)；找不到给 NIL。
 
-`PREFER-NEXT-LINE` 与 `LAYOUT-CARET` 同义（软换行边界取下一行行首），这里先按
-路径盒里的行回答，不做跨行边界判定（块内行本来就是独立的行）。
+`PREFER-NEXT-LINE` 与 `LAYOUT-CARET` 同义：软换行边界上取下一折行首，并在第五个
+返回值报 BOUNDARY-P。块里的长段落同样会折行，所以路径版不能假设「块内行都是独立的
+行」——同一路径的两折共用同一个 offset。
 "
-  (declare (ignore prefer-next-line))
-  (let ((entry (%layout-path-entry-at layout path offset)))
+  (let* ((entry (%layout-path-entry-at layout path offset))
+         ;; 同一个 offset 既是上一折行尾（盒 A 的 end）、又是下一折行首（盒 B 的
+         ;; start）时，strict-end 查询会跳过 A、给出 B —— 两者在不同行就是软换行
+         ;; 边界。块里的长段落也会折行，所以路径版光标必须和扁平 `LAYOUT-CARET`
+         ;; 一样有「画在哪一侧」。
+         (next-entry (and entry
+                          (= offset (text-box-end (first entry)))
+                          (%layout-path-entry-at layout path offset :strict-end t)))
+         (boundary-p (and next-entry
+                          (second entry) (second next-entry)
+                          (not (eq (second entry) (second next-entry)))
+                          (= offset (text-box-start (first next-entry))))))
+    (when (and prefer-next-line boundary-p)
+      (setf entry next-entry))
     (if entry
         (destructuring-bind (box line bx by) entry
           (let* ((relative (- offset (text-box-start box)))
@@ -231,7 +249,7 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
                     by
                     (if line (line-box-ascent line) (box-height box))
                     (if line (line-box-descent line) (box-depth box))
-                    nil)))
+                    boundary-p)))
         ;; 不是文字位置：块/行起点（offset 0 的块路径）。
         (let ((line (%path-first-line layout path)))
           (when line

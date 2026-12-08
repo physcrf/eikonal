@@ -673,6 +673,7 @@
    #:inline-object-at-position
    #:inline-object-delete
    #:inline-object-move
+   #:inline-object-line-edge
    #:inline-object-extend-selection
    ;; MI1: a package can run before the built-in Esc routing (leave a formula).
    #:register-focus-escape-handler

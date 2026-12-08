@@ -27,7 +27,8 @@ EIKONAL_PACKAGES=0 ./run.sh       # 完全不加载包系统/任何包
 EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh  # 只加载 selected.sexp（更快）
 EIKONAL_CHAT=0 ./run.sh           # 不加载聊天后端
 EIKONAL_CHAT_PROFILE=minimal ./run.sh
-EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是工作区根）
+EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是启动时所在的目录；在工作区根里启动时
+                                  # 取工作区根，于是 ./run.sh 开箱就是「整个工作区」）
 ./run.sh --core                   # 只给 EIKONAL_RUN=0；开窗会直接报错退出（用 --source）
                                   # 先跑 sbcl --non-interactive --load dev/make-core.lisp
                                   # 会先预检；core 过期/损坏则打印原因并回退源码

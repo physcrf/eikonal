@@ -35,6 +35,7 @@
    #:advances-for-string
    ;; 引擎
    #:*line-leading-ratio*
+   #:*intra-paragraph-leading-scale*
    #:*typeset-hidden-node-p*
    #:*typeset-hidden-key*
    #:*typeset-section-numbers-p*

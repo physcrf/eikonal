@@ -144,6 +144,10 @@ NIL 全都不要。未知角色按「要」处理。"
              ((or (search "task" tool) (search "agent" tool)
                   (search "subagent" tool))
               :checklist)
+             ;; `lisp-*` 那一族是本机自己的 Lisp 工具（lisp-eval / lisp-inspect /
+             ;; lisp-load / lisp-source / lisp-build …），单独一档：太极（黑白）。
+             ((and (>= (length tool) 4) (string= "lisp" tool :end2 4))
+              :taiji)
              ((or (search "code" tool) (search "lisp" tool))
               :code)
              (t :sparkle)))

@@ -585,6 +585,7 @@
    #:layout-location
    #:surface-location=
    #:document-surface-measure-px
+   #:document-surface-measure-cap-p
    #:document-surface-prose-p
    #:document-surface-measure-offset
    #:document-surface-base-content-origin-x

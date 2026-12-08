@@ -11,7 +11,8 @@
 #   EIKONAL_RUN=0 ./run.sh            # 只做构建与加载检查，不开窗
 #   EIKONAL_CHAT=0 ./run.sh           # 完全不加载聊天后端
 #   EIKONAL_CHAT_PROFILE=minimal ./run.sh
-#   EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是本 checkout 的上一级）
+#   EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是调用者所在目录；在工作区根里
+#                                     # 启动时取工作区根，见下面「默认目录」一段）
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
@@ -75,11 +76,38 @@ export EIKONAL_PACKAGES EIKONAL_PACKAGE_AUTO_LOAD
 
 # 默认目录：编辑器的「默认目录」就是进程的当前目录 —— 没有 filepath 的缓冲区（scratch
 # 页、聊天输入框）的 AI 锚点取 (uiop:getcwd)（chat.lisp 的 BUFFER-ANCHOR），`C-x C-f`
-# 的相对路径也从它算（files.lisp）。默认取本 checkout 的上一级，也就是**工作区根**
-# （本机是 ~/.quicklisp/local-projects），于是开箱就是「整个工作区」而不是 eikonal 自己。
-: "${EIKONAL_DIRECTORY:=$(cd "$here/.." && pwd)}"
-# 包发现路径默认就是本目录：只认带清单的 eikonal.* 包，不扫任意 .asd/tests。
-: "${EIKONAL_PACKAGE_PATH:=$EIKONAL_DIRECTORY}"
+# 的相对路径也从它算（files.lisp），聊天后端拿会话锚点当 agent 的 cwd
+# （harness-backend.lisp 的 CHAT-WORKSPACE）。所以它默认就是**调用者当时所在的目录**：
+# `cd ~/Notes/sf && eikonal` 就把工作区开在 sf，和 emacs 一样。
+# （2026-12-08 用户报：从 ~/Nutstore/Notes/sf 里启动，状态栏的工作区还写着 local-projects
+# —— 那时候这一行无条件取本 checkout 的上一级，`invocation_dir` 只在解析相对 FILE 参数时
+# 用过一次。）
+#
+# 两种情况仍然取**工作区根**（本 checkout 的上一级，本机是 ~/.quicklisp/local-projects）：
+#   1. 在工作区根里面（含 checkout 自己和同级的 eikonal.* checkout）启动 —— `./run.sh`
+#      开箱是「整个工作区」而不是 eikonal 自己，自开发回路要的就是这个，从 eikonal.clim
+#      里启动也不该换一个空工作区；
+#   2. 在 $HOME（或 /）里启动 —— 那多半是「随手开个编辑器」，把整个家目录（或根）当工作
+#      区太宽，也不该因此改变开箱行为。
+# 工作区**外面**的目录才按启动目录开；显式 EIKONAL_DIRECTORY 一律优先。
+workspace_root=$(cd "$here/.." && pwd)
+if [ -z "${EIKONAL_DIRECTORY:-}" ]; then
+  case "$invocation_dir" in
+    "$HOME"|/|"$workspace_root"|"$workspace_root"/*) EIKONAL_DIRECTORY=$workspace_root ;;
+    *) EIKONAL_DIRECTORY=$invocation_dir ;;
+  esac
+fi
+# 包发现路径：默认**工作区根**（包是那里的同级 checkout：eikonal.markdown / .math /
+# .harness …），从一个别处的目录启动不该把包系统一起清空。默认目录与它不同（例如从
+# ~/Notes/sf 启动）就把那个目录也捎上：发现只扫一层、只认带清单的包，代价可以忽略，
+# 而「EIKONAL_DIRECTORY 指向放着自己包的目录」的老用法照旧能发现包。显式
+# EIKONAL_PACKAGE_PATH 一律优先。
+if [ -z "${EIKONAL_PACKAGE_PATH:-}" ]; then
+  EIKONAL_PACKAGE_PATH=$workspace_root
+  if [ "$EIKONAL_DIRECTORY" != "$workspace_root" ]; then
+    EIKONAL_PACKAGE_PATH=$EIKONAL_PACKAGE_PATH:$EIKONAL_DIRECTORY
+  fi
+fi
 export EIKONAL_PACKAGE_PATH
 cd "$EIKONAL_DIRECTORY"
 

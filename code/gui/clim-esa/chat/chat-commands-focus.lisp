@@ -12,7 +12,7 @@
 ;;; 「上面」并没有窗格（几何上算的话 M-上 哪里也去不了）。所以：
 ;;;
 ;;;   M-上   编辑区 -> 聊天输入框；输入框 -> 对话区；对话区已在最上面，不动
-;;;   M-下   对话区 -> 输入框；输入框 -> 编辑区；编辑区已经在最下面，不动
+;;;   M-下   对话区 -> 输入框（收着时不展开，见下）；输入框 -> 编辑区；编辑区已经在最下面，不动
 ;;;   M-左   去聊天（从编辑区进输入框；已经在聊天里就不动）
 ;;;   M-右   回编辑区（从输入框或对话区离开）
 ;;;
@@ -51,10 +51,14 @@
         (t (eikonal.editor.chat:chat-layout-intent frame :to-chat))))
 
 (defun window-focus-down (frame)
-  "M-下：对话区 -> 输入框（收起时展开它）；输入框 -> 编辑区。"
+  "M-下：对话区 -> 输入框（收着就留在对话区，**不把它展开**）；输入框 -> 编辑区。
+
+  这里走 `:TO-CHAT`（导航意图），不走 `:TYPE`：`:TYPE` 是「我要打字」，它会把收起的
+  卡片展开回三行。M-下 只是搬焦点，回合在跑（输入框零行）时按它不是「输入框又冒出来」
+  ——和 Esc / M-左 同一条口径（用户 2026-11-19 报 Esc、2026-12-08 报 M-下，
+  同一个病：导航路径调了打字的意图）。"
   (cond ((eq (frame-chat-focus frame) :transcript)
-         (eikonal.editor.chat:chat-layout-intent frame :type)
-         t)
+         (eikonal.editor.chat:chat-layout-intent frame :to-chat))
         ((chat-input-focused-p frame)
          (eikonal.editor.chat:chat-layout-intent frame :to-editor))
         (t nil)))
@@ -82,7 +86,7 @@
 (eikonal.editor.base:define-command (com-window-focus-down
                               :name "Move focus down (chat / editor)"
                               :command-table global-table) ()
-  "M-下：对话区 -> 输入框，输入框 -> 编辑区。"
+  "M-下：对话区 -> 输入框，输入框 -> 编辑区（都不展开收起中的输入卡片）。"
   (window-focus-down eikonal.clim:*application-frame*))
 
 (eikonal.editor.base:define-command (com-window-focus-left

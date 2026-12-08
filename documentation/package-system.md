@@ -325,7 +325,9 @@ selected 列表，最后抛 `package-install-error`。
    `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖（`run.sh` 只在显式设置时导出，
    不再写死 `all`，否则会压掉 `auto-load.sexp` 里的选择）；缺省 `selected`；显式 `all` 时递归加载 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 下所有运行时包，
    冷启动会多几十秒；`selected` 只装显式选中的包，`none` 退出），
-   `EIKONAL_PACKAGE_PATH` 默认指向 `EIKONAL_DIRECTORY`；
+   `EIKONAL_PACKAGE_PATH` 默认是**工作区根**（`run.sh` 的 checkout 上一级，包就在那里的
+   同级 checkout 里）；默认目录与它不同时（从工作区外面的目录启动），`run.sh` 把那个默认
+   目录也加进这个路径，所以 `EIKONAL_DIRECTORY` 指向放着自己包的目录时照旧能发现；
 4. `:selected` 加载 `selected.sexp` 里的包，`:all` 加载所有已发现运行时包（含同级
    checkout 与 `EIKONAL_PACKAGE_PATH` 里的包），`:none` 只初始化；每个包都会先
    递归加载它的 `:requires`，所以 selected 里的 `eikon` 会带出 `math/image`；

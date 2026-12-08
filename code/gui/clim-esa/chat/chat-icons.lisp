@@ -139,6 +139,62 @@
                              (* s (/ 1.129 14))
                              :filled t))
 
+(defun chat-draw-taiji-icon (pane x y s)
+  "太极（黑白）—— `lisp-*` 那一族工具的那一档，画进以 (X, Y) 为左上角、边长 S 的方框。
+
+这一颗**不是** dsh web 那套线稿里的（那套没有它）：它是本机 Lisp 工具自己的标记 —— Lisp
+的笔。16×16 网格、中心 (8,8)、外圆半径 7.1、半圆半径 R/2、鱼眼半径 R/5。
+
+方向是**定死的**：**左白右黑、黑鱼头在下**（用户 2026-12-08：「太极图应该是左白右黑，黑色
+鱼头朝下」）。落到几何上就是「黑 = 右半边 ∪ 下半个小圆 − 上半个小圆」：下面那半个小圆是
+黑鱼头（向左鼓进白的那半），上面那半个小圆归白鱼（它朝上鼓的那块是白鱼的头），于是那条 S
+从顶点起沿上半个小圆的**右**弧收到圆心、再沿下半个小圆的**左**弧拐到低点。
+
+四笔画成（一支笔没有第二层色，阴阳靠「填 / 挖」区分，与 CHAT-DRAW-THINK-ICON 的挖空同法）：
+
+  1. 右半边填墨（外圆右半段 + 竖直直径）；
+  2. 下半个小圆填墨（向左鼓出一块 = 黑鱼头）；上半个小圆再挖成底色（从右半边里咬掉一块，
+     那块留给上头的白鱼）—— 这一步之后那条 S 就出来了；
+  3. 外圆描一圈轮廓（左半边那道弧靠它）；
+  4. 两只眼：黑鱼头里那只挖底色、白鱼头里那只填墨（阴中有阳、阳中有阴）。
+
+鱼眼是 R/5，不是半个内圆（R/4）：26 px 的方框里 R/4 的鱼眼直径约 5.8 px、占了鱼头宽的一半，
+看着比太极本身还抢眼（用户 2026-12-08：「里面的黑白两点可以更小一点」）。"
+  (flet ((px (value) (+ x (* s (/ value 16))))
+         (py (value) (+ y (* s (/ value 16)))))
+    (let* ((cx (px 8))
+           (cy (py 8))
+           (outer (* s (/ 7.1 16)))
+           (inner (/ outer 2))
+           (eye (/ outer 5))
+           (steps 16)
+           (half '()))
+      ;; 屏幕坐标系 y 向下：角度 -π/2 = 上，+π/2 = 下。外圆右半段采样完直接连回起点 ——
+      ;; 那一笔回边就是竖直直径，半个圆面就闭合成形了。每点**先 push 横坐标再 push 纵
+      ;; 坐标**，最后整体 NREVERSE（与 SPARKLE 那段同一个坑：别在中途反转）。
+      (loop for i from 0 to steps
+            for angle = (+ (- (/ pi 2)) (* pi (/ i steps)))
+            do (push (+ cx (* outer (cos angle))) half)
+               (push (+ cy (* outer (sin angle))) half))
+      (eikonal.clim:draw-polygon* pane (nreverse half) :filled t)
+      ;; 下半个小圆填墨：往下面那半个（本来是空的那边）鼓出去 —— 黑鱼头朝下。
+      (eikonal.clim:draw-circle* pane cx (+ cy inner) inner :filled t)
+      ;; 上半个小圆挖底色：从填墨的右半边里咬掉一块，那块归白鱼的头。
+      (eikonal.clim:draw-circle* pane cx (- cy inner) inner
+                                 :filled t
+                                 :ink eikonal.clim:+background-ink+)
+      ;; 外圆轮廓：空心的左半边就靠这道弧立住。
+      (eikonal.clim:draw-circle* pane cx cy outer
+                                 :filled nil
+                                 :line-thickness (chat-icon-line-thickness))
+      ;; 阴中有阳：黑鱼头（下半个）里的眼挖成底色。
+      (eikonal.clim:draw-circle* pane cx (+ cy inner) eye
+                                 :filled t
+                                 :ink eikonal.clim:+background-ink+)
+      ;; 阳中有阴：白鱼头（上半个）里的点是实心。
+      (eikonal.clim:draw-circle* pane cx (- cy inner) eye :filled t))))
+
+
 (defparameter +chat-whale-curves+
   ;; dsh web `RunningWhaleTail` 的静态 SVG path（viewBox 0 0 16 16）：
   ;; `M8.844 13.742` 后面 15 段 C。每段是 (起点 x y、两个控制点、终点)。
@@ -322,6 +378,9 @@
          (eikonal.clim:draw-text* pane "?" (gx 8) (gy 12.4)
                                   :text-style (chat-icon-glyph-text-style)
                                   :align-x :center :align-y :baseline))
+
+        ;; 太极：`lisp-*` 那一族工具（本机 Lisp 工具的标记，见 CHAT-DRAW-TAIJI-ICON）。
+        (:taiji (chat-draw-taiji-icon pane x y s))
 
         ;; IconThinkOutline14：思考 —— 一枚**交织的环结** + 中心一点。这个不是拿椭圆拼的近似：
         ;; 照 SVG 那条 path 拍平成多边形画（数据见 +CHAT-THINK-ICON+，画法见 CHAT-DRAW-THINK-ICON）。

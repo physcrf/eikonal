@@ -158,22 +158,97 @@ PATH 长度可以是 1（光标停在块自己的起点上，例如点到目录�
              (offsets (eikonal.typesetting:text-box-offsets text))
              (left (eikonal.typesetting:box-x text))
              (count (1- (length offsets)))
+             ;; 比到**下一个**字符边界：`(< x offsets[i])` 永远为假（x 至少等于
+             ;; offsets[i]），第 0 列会被算成第 1 列 —— 光标在块内按列落位总是偏右一格。
+             ;; X 在最后一个字右边：落点应是行尾之后（列 = COUNT），和
+             ;; `LAYOUT-POSITION-AT` 一致；取 COUNT-1 会让「下移到更短的行」停在
+             ;; 最后一个字上而不是字后。
              (column (loop for i below count
-                           when (< (- x left) (aref offsets i))
+                           when (< (- x left) (aref offsets (1+ i)))
                              return i
-                           finally (return (max 0 (1- count))))))
+                           finally (return count))))
         (values (eikonal.typesetting:text-box-path text)
                 (+ (eikonal.typesetting:text-box-start text) column))))))
 
-(defun %document-surface-move-block-row (layout path y x direction)
+(defun %document-surface-table-cell-path (document path)
+  "PATH 里最内层 TABLE-CELL 的路径；不在表格单元格里给 NIL。"
+  (loop for length downfrom (length path) to 3
+        for prefix = (subseq path 0 length)
+        for node = (doc:document-node-at-path document prefix)
+        when (and node
+                  (eq (doc:node-kind node) :block)
+                  (eq (doc:node-block-kind node) :table-cell))
+          return prefix))
+
+(defun %document-surface-table-row-neighbor-position (document layout path direction)
+  "在表格里从 PATH 的单元格按 DIRECTION 走到相邻一行的同一列。
+
+只处理「本单元格的行走到头、外面还有一行」的情况；返回 (VALUES PATH OFFSET X SIDE)
+或 NIL。表格在顶层行表里是一整块，以前这里直接离开表格，↑/↓ 会跨过整张表。
+"
+  (let* ((cell-path (%document-surface-table-cell-path document path))
+         (cell-length (and cell-path (length cell-path))))
+    (when (and cell-path (>= cell-length 3))
+      (let* ((row-path (subseq cell-path 0 (1- cell-length)))
+             (table-path (subseq row-path 0 (1- (length row-path))))
+             (table (doc:document-node-at-path document table-path))
+             (row (doc:document-node-at-path document row-path)))
+        (when (and table row
+                   (eq (doc:node-kind table) :block)
+                   (eq (doc:node-block-kind table) :table)
+                   (eq (doc:node-kind row) :block)
+                   (eq (doc:node-block-kind row) :table-row))
+          (let* ((rows (table-block-rows table))
+                 (row-index (position row rows :test #'eq))
+                 (target-row (and row-index
+                                  (+ row-index (if (eq direction :up) -1 1)))))
+            (when (and target-row (<= 0 target-row (1- (length rows))))
+              (let* ((cells (table-row-cells (nth target-row rows)))
+                     (column (min (aref cell-path (1- cell-length))
+                                  (1- (length cells))))
+                     (target-path (concatenate 'vector
+                                               table-path
+                                               (vector target-row column))))
+                (when (plusp (length cells))
+                  (multiple-value-bind (box bx by)
+                      (eikonal.typesetting:layout-innermost-block-at-path
+                       layout target-path)
+                    (when box
+                      (multiple-value-bind (probe-y probe-x)
+                          (%document-surface-block-edge-probe
+                           box by bx direction)
+                        (when probe-y
+                          (multiple-value-bind (new-path new-offset)
+                              (eikonal.typesetting:layout-path-at
+                               layout probe-x probe-y)
+                            (when (and new-path
+                                       (> (length new-path) (length cell-path)))
+                              (let* ((prefer-y
+                                       (nth-value
+                                        1 (eikonal.typesetting:layout-path-caret
+                                           layout new-path new-offset
+                                           :prefer-next-line t)))
+                                     (default-y
+                                       (nth-value
+                                        1 (eikonal.typesetting:layout-path-caret
+                                           layout new-path new-offset)))
+                                     (side (and (eq direction :down)
+                                                prefer-y default-y
+                                                (> prefer-y default-y)
+                                                :next)))
+                                (values new-path new-offset probe-x side)))))))))))))))))
+
+(defun %document-surface-move-block-row (document layout path y x direction)
   "光标在块里时，按**块自己的行盒**上下走一行。
 
 块在版面里是顶层的一整行（目录、引用、代码卡、聊天气泡都是），`LAYOUT-LINES` 里只有
 它这一条：不进块里走的话，从目录第一行按「下」会直接落到块后面的正文，目录整块被
 当成一个原子跳过去（用户 2026-11-30 报「光标没法在目录里面移动」）。
 
-返回 (VALUES NEW-PATH NEW-OFFSET X)；到了块的首/末行返回 NIL —— 调用方接着按顶层行
-走，于是再按一次就干干净净地离开块。"
+返回 (VALUES NEW-PATH NEW-OFFSET X SIDE)；到了块的首/末行返回 NIL —— 调用方接着
+按顶层行走，于是再按一次就干干净净地离开块。SIDE 是软换行边界上的显示侧：块里的
+一段长文也会折行，同一条边界的那一侧不记下来，下一次按键又把光标算回上一折
+（2026-12-08 复查：进入引用后第一折往下走不动）。"
   (multiple-value-bind (block block-x by)
       (%document-surface-innermost-block layout path)
     (declare (ignore block-x))
@@ -203,7 +278,29 @@ PATH 长度可以是 1（光标停在块自己的起点上，例如点到目录�
                            (> (length new-path) (length block-path))
                            (equalp block-path
                                    (subseq new-path 0 (length block-path))))
-                  (values new-path new-offset x))))))))))
+                  ;; 目标位置如果正好是软换行边界，记下「下一折行首」这一侧：
+                  ;; 默认侧画在上一折行尾，下一次按键会从同一行重新算起。
+                  (let* ((prefer-y
+                           (nth-value
+                            1 (eikonal.typesetting:layout-path-caret
+                               layout new-path new-offset :prefer-next-line t)))
+                         (default-y
+                           (nth-value
+                            1 (eikonal.typesetting:layout-path-caret
+                               layout new-path new-offset)))
+                         (row-y (+ by (eikonal.typesetting:line-box-y
+                                       (nth target rows))))
+                         (side (and (eq direction :down)
+                                    prefer-y default-y
+                                    (/= prefer-y default-y)
+                                    (= prefer-y row-y)
+                                    :next)))
+                    (return-from %document-surface-move-block-row
+                      (values new-path new-offset x side))))))
+            ;; 单元格自己的行走到了头：表格里还有相邻行就落到那一行的同一列，
+            ;; 没有才回 NIL 让调用方离开整张表（2026-12-08 复查：以前 ↑/↓ 跨表）。
+            (%document-surface-table-row-neighbor-position
+             document layout path direction)))))))
 
 (defun %display-row-clamped-x (layout line desired-x offset target-y)
   "The x to ask LAYOUT-POSITION-AT for when moving to LINE.
@@ -239,6 +336,48 @@ the resulting caret x; that is kept."
                 line-x))
            (t (min desired-x line-right))))))
 
+(defun %document-surface-block-edge-probe (block top left direction)
+  "BLOCK（绝对顶 TOP、绝对左 LEFT）里最靠近 DIRECTION 那一端的内行探针。
+
+返回 (VALUES Y X)：Y 是那一行行盒的中心，X 是行内第一个文字盒的中心（没有文字盒
+时退回行/块左沿）。进入块时不能拿「块顶 +1px / 块底 -1px」当探针：卡片有 padding，
+贴边那几像素落在内边距上；目标列又可能落在表格的列缝/块的左缩进外，
+`LAYOUT-PATH-AT` 只回顶层块起点，随后整块被当成不可落位跳过（从下方按 ↑ 直接飞过
+代码卡/表格）。按块自己的行盒取第一/最后一行的中心与行内文字位置，padding、列缝、
+行距都不影响。
+"
+  (let ((best-y nil) (best-x nil))
+    (labels ((child-y (child)
+               (if (eikonal.typesetting:block-box-p child)
+                   (eikonal.typesetting:block-box-y child)
+                   0))
+             (walk (box x y)
+               (typecase box
+                 (eikonal.typesetting:line-box
+                  (let* ((top (+ y (eikonal.typesetting:line-box-y box)))
+                         (center (+ top (/ (eikonal.typesetting:box-height box) 2))))
+                    (when (or (null best-y)
+                              (if (eq direction :up) (> center best-y) (< center best-y)))
+                      (setf best-y center)
+                      (let ((text (find-if #'eikonal.typesetting:text-box-p
+                                           (eikonal.typesetting:line-box-boxes box))))
+                        (setf best-x
+                              (if text
+                                  (+ x (eikonal.typesetting:box-x text)
+                                     (/ (eikonal.typesetting:box-width text) 2))
+                                  (+ x (eikonal.typesetting:box-x box))))))))
+                 (eikonal.typesetting:block-box
+                  (dolist (child (eikonal.typesetting:vbox-children box))
+                    (walk child (+ x (eikonal.typesetting:box-x child))
+                          (+ y (child-y child)))))
+                 (eikonal.typesetting:vbox
+                  (dolist (child (eikonal.typesetting:vbox-children box))
+                    (walk child (+ x (eikonal.typesetting:box-x child))
+                          (+ y (child-y child))))))))
+      (when block
+        (walk block left top)))
+    (values best-y best-x)))
+
 (defun %display-row-path-position (layout line x target-y direction
                                      new-position new-index new-offset)
   "Resolve the path/deep-offset for a candidate on LINE, if it is a block.
@@ -248,25 +387,70 @@ up/down look like \"back to the first line\".  LAYOUT-PATH-AT returns the real
 path inside the block; probe the near edge so entering a multi-line block from
 below lands on its last inner line.  Answers (VALUES POSITION INDEX OFFSET);
 POSITION is the original one when no deeper path was found."
-                              (let ((path nil) (deep-offset nil)
-                                    ;; 进入块时问目标行的**近端**：从上往下落在块顶，
+                              (let* ((path nil) (deep-offset nil)
+                                     ;; 进入块时问目标行的**近端**：从上往下落在块顶，
                                     ;; 从下往上落在块底。多行块（目录、代码卡、聊天
                                     ;; 气泡）在顶层行表里只有一行，问「行顶附近」会让
                                     ;; 从块下方按「上」一路回到块的第一行，跨过整个
                                     ;; 目录（用户 2026-11-30 报目录进不去，这是同一条
                                     ;; 路径的另一半）。
-                                    (probe-y (if (eq direction :up)
-                                                 (max (eikonal.typesetting:line-box-y line)
-                                                      (1- (+ (eikonal.typesetting:line-box-y line)
-                                                             (eikonal.typesetting:box-height line))))
-                                                 (1+ (eikonal.typesetting:line-box-y line)))))
-                                (multiple-value-setq (path deep-offset)
-                                  (eikonal.typesetting:layout-path-at
-                                   layout x probe-y))
-                                (when (or (null path) (<= (length path) 1))
+                                    ;; 离行沿要有几个像素：块的第一个文字盒通常比行盒顶低
+                                    ;; 几像素，贴边问 `LAYOUT-PATH-AT` 只回顶层块起点，
+                                    ;; 于是回落到行中心 —— 对多行块就是「从上方按 ↓ 直接
+                                    ;; 落到块中间」（2026-12-08 复查）。取 6px（行矮时取半行）。
+                                    (block-box (find-if #'eikonal.typesetting:block-box-p
+                                                    (eikonal.typesetting:line-box-boxes line)))
+                                    (edge (min 6 (/ (eikonal.typesetting:box-height line) 2)))
+                                    (block-top (+ (eikonal.typesetting:line-box-y line)
+                                                  (if block-box
+                                                      (eikonal.typesetting:block-box-y block-box)
+                                                      0)))
+                                    (block-left (+ (eikonal.typesetting:box-x line)
+                                                   (if block-box
+                                                       (eikonal.typesetting:box-x block-box)
+                                                       0)))
+                                    (edge-probe-y
+                                      (and block-box
+                                           (nth-value 0
+                                                      (%document-surface-block-edge-probe
+                                                       block-box block-top block-left direction))))
+                                    (edge-probe-x
+                                      (and block-box
+                                           (nth-value 1
+                                                      (%document-surface-block-edge-probe
+                                                       block-box block-top block-left direction))))
+                                    (probe-y (or edge-probe-y
+                                                 (if (eq direction :up)
+                                                     (- (+ (eikonal.typesetting:line-box-y line)
+                                                           (eikonal.typesetting:box-height line))
+                                                        edge 1)
+                                                     (+ (eikonal.typesetting:line-box-y line)
+                                                        edge))))
+                                    ;; 目标列可能落在块**外面**：引用/列表/卡片有自己的
+                                    ;; 左缩进，goal x 在缩进左边时 `LAYOUT-PATH-AT` 只回
+                                    ;; 顶层块起点（或者干脆 NIL），随后「落点必须在目标行」
+                                    ;; 那一关把整块当成不可落位跳过 —— 从块上方按下会直接
+                                    ;; 飞过目录/引用/代码卡（2026-12-08 复查）。目标列不
+                                    ;; 行就依次改问行中心、块自己的左沿 +1，仍只取深路径。
+                                    (tries (remove-duplicates
+                                            (remove nil
+                                                    (list edge-probe-x
+                                                          x
+                                                          (+ (eikonal.typesetting:box-x line)
+                                                             (max 1 (/ (eikonal.typesetting:box-width line) 2)))
+                                                          (and block-box
+                                                               (+ (eikonal.typesetting:box-x block-box) 1))))
+                                            :test #'=)))
+                                (dolist (px tries)
                                   (multiple-value-setq (path deep-offset)
                                     (eikonal.typesetting:layout-path-at
-                                     layout x target-y)))
+                                     layout px probe-y))
+                                  (unless (and path (> (length path) 1))
+                                    (multiple-value-setq (path deep-offset)
+                                      (eikonal.typesetting:layout-path-at
+                                       layout px (if block-box probe-y target-y))))
+                                  (when (and path (> (length path) 1))
+                                    (return)))
                                 (when (and path deep-offset
                                            (> (length path) 1))
                                   (let ((candidate
@@ -280,6 +464,21 @@ POSITION is the original one when no deeper path was found."
                                           (doc:document-position-offset
                                            candidate)))))
   (values new-position new-index new-offset))
+
+(defun %document-surface-visual-row-y (layout position affinity)
+  "POSITION 在版面里**画出来的**那一行的顶边 y：AFFINITY 是 :NEXT 时按下一行行首算。
+
+上下移动判「有没有走一行」必须用这个，不能用默认侧的 y：软换行边界上同一个位置有
+两种画法（上一行行尾 / 下一行行首），默认侧算出来的 y 永远是上一行。"
+  (when (and layout position)
+    (let* ((path (doc:document-position-path position))
+           (offset (doc:document-position-offset position))
+           (prefer (eq affinity :next)))
+      (if (and path (> (length path) 1))
+          (nth-value 1 (eikonal.typesetting:layout-path-caret
+                        layout path offset :prefer-next-line prefer))
+          (nth-value 1 (eikonal.typesetting:layout-caret
+                        layout position :prefer-next-line prefer))))))
 
 (defun %document-surface-move-display-row (pane direction affinity &key goal-x)
   "光标上下移一个**显示行**（软换行之后的视觉行），尽量保持横向位置。
@@ -325,16 +524,16 @@ x，调用方存起来当新的目标列。"
                            (< index (doc:document-node-count document))
                            (eq (doc:node-kind (doc:document-node-at document index))
                                :block)))
-              (multiple-value-bind (block-path block-offset block-x)
+              (multiple-value-bind (block-path block-offset block-x block-side)
                   (%document-surface-move-block-row
-                   layout path y desired-x direction)
+                   document layout path y desired-x direction)
                 (when block-path
                   (let ((position (doc:make-document-position-path
                                    block-path block-offset)))
                     (return-from %document-surface-move-display-row
                       (values (doc:document-position-index position)
                               (doc:document-position-offset position)
-                              affinity position block-x))))))
+                              block-side position block-x))))))
             ;; **按「行」走，不按像素凑**：光标格的 ascent/descent 未必等于行高（折叠行里
             ;; 图标、标题、摘要的盒子高度各不相同），拿它去加会落在本行内部 —— 方向键就
             ;; 变成在本行里横着跳（用户 2026-11-02 报「在折叠行按上下不是到上下行，而是
@@ -447,17 +646,33 @@ x，调用方存起来当新的目标列。"
                                           (and boundary-p
                                                (/= cy (eikonal.typesetting:line-box-y line))
                                                :next))
-                                    (when (and (= new-index index) (= new-offset offset)
-                                               (eq direction :down)
-                                               (null found-affinity))
-                                      ;; 目标行不是这条边界的下一行、位置却又没变：旧兜底 ——
-                                      ;; 往下再前进一个字符，别让方向键原地不动。
-                                      (multiple-value-bind (ni no)
-                                          (%document-surface-move-right-flat
-                                           (base:session-document
-                                            (document-surface-session pane))
-                                           new-index new-offset)
-                                        (setf new-index ni new-offset no)))
+                                    ;; 位置没变、画出来的行也没往下走：往下再前进一个字符。
+                                    ;;
+                                    ;; 判据必须用**带侧**的 y（`%document-surface-visual-row-y`）：
+                                    ;; 边界上的同一个位置，:NEXT 一侧已经画到下一行，那算走动了，
+                                    ;; 不能再前进（否则第一行行尾按 ↓ 会跳过下一行第一个字）。
+                                    ;; 反过来，侧在整趟移动中被弄丢（重排/ensure 清掉）时，
+                                    ;; 这里就是唯一兜底：前进之后**位置本身也要跟着换**，
+                                    ;; 否则光标回到原地、再按一次还是同一个结果（用户
+                                    ;; 2026-12-08 报「光标到换行的位置按下无法移动」，trace
+                                    ;; 里连按 35 次全部返回同一个位置）。
+                                    (when (eq direction :down)
+                                      (let ((old-y (%document-surface-visual-row-y
+                                                    layout
+                                                    (doc:make-document-position index offset)
+                                                    affinity))
+                                            (new-y (%document-surface-visual-row-y
+                                                    layout new-position found-affinity)))
+                                        (when (and old-y new-y (<= new-y old-y))
+                                          (let ((next (%document-surface-move-right
+                                                       document new-position)))
+                                            (when next
+                                              (setf new-position next
+                                                    new-index
+                                                    (doc:document-position-index next)
+                                                    new-offset
+                                                    (doc:document-position-offset next)
+                                                    found-affinity nil))))))
                                     (setf found (cons new-index new-offset)
                                           found-position new-position)
                                     (return)))))))))

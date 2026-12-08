@@ -26,7 +26,7 @@
 ;;; 当 cwd；见 SESSION.LISP 的 CHAT-SESSION-ANCHOR）。同一个目录下可以有很多条对话
 ;;; （NEW-CHAT-SESSION 每开一条新的就多一条），它们属于同一个工作区：
 ;;;
-;;;   <状态目录>/chats/<工作区>/<会话 id>.lisp    一条对话一个文件（版本 2）
+;;;   <状态目录>/chats/<工作区>/<会话 id>.sexp    一条对话一个文件（版本 2）
 ;;;   <状态目录>/chats/<工作区>/workspace.sexp    这个工作区的挂载记录（锚点 + 当前会话）
 ;;;   <状态目录>/chats.lisp                       旧版单文件（只读；不再写，旧安装的导入入口）
 ;;;
@@ -53,7 +53,7 @@
 (cl:in-package #:eikonal.chat)
 
 ;;; 状态目录、工作区目录名与会话文件路径在 WORKSPACE.LISP（本文件之后是数据的读写）。
-;;; 下面只留一句提醒：`chats/` 不是平铺的，`chats/<工作区>/<id>.lisp` 才是会话文件。
+;;; 下面只留一句提醒：`chats/` 不是平铺的，`chats/<工作区>/<id>.sexp` 才是会话文件。
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话 ↔ Lisp 可读数据
@@ -333,7 +333,7 @@ signalling: chat must keep working when the disk is full or read-only.
         nil))))
 
 (defun chat-store-write-session (session)
-  "把一条 SESSION 原子地写进它工作区里自己的 `<id>.lisp`（格式版本 2）。"
+  "把一条 SESSION 原子地写进它工作区里自己的 `<id>.sexp`（格式版本 2）。"
   (chat-store-write-value
    (list :version 2
          :session (chat-store-truncate-session-plist (chat-session-plist session)))
@@ -343,9 +343,10 @@ signalling: chat must keep working when the disk is full or read-only.
   "把工作区 ANCHOR 的挂载记录写进 `chats/<工作区>/workspace.sexp`。
 
 记录只写两件事：这个目录挂的是哪个锚点，以及当前显示的是哪条会话（`:CURRENT` 存会话
-id）。**对话清单不抄进记录** —— `chats/<工作区>/*.lisp` 自己就是清单，抄一份只会多出一份
-会过期的第二真相。恢复时按记录里的 id 把当前会话重新登记到该锚点那组的最前面，于是
-「上次在看哪条」跨进程留得住（以前只能靠创建时间推「最新那条」）。
+id）。**对话清单不抄进记录** —— `chats/<工作区>/*.sexp` 自己就是清单（扫描时排除
+`workspace.sexp` 记录），抄一份只会多出一份会过期的第二真相。恢复时按记录里的 id
+把当前会话重新登记到该锚点那组的最前面，于是「上次在看哪条」跨进程留得住（以前
+只能靠创建时间推「最新那条」）。
 "
   (chat-store-write-value
    (list :version 1

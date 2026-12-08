@@ -82,7 +82,7 @@ own workspace directory is left alone, so start-up does not rewrite every chat.
   "Restore sessions from disk, answering how many were registered.
 
 **Idempotent**: one real read per process (`*CHAT-STORE-LOADED-P*`); FORCE rereads.
-Reads `chats/<workspace>/*.lisp` — one version-2 file per session, one directory
+Reads `chats/<workspace>/*.sexp` — one version-2 file per session, one directory
 per workspace; each workspace's `workspace.sexp` names the session to restore as
 current.
 

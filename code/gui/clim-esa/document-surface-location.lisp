@@ -39,9 +39,21 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
     (and (integerp em) (plusp em)
          (max 1 (round (* em (ui-body-font-size)))))))
 
+(defgeneric eikonal.editor.surface:document-surface-measure-cap-p (pane)
+  (:documentation
+   "PANE 吃不吃 36em 版心（封顶 + 居中）。默认吃：阅读面（document/help）该封顶。
+
+   塞在卡片里的窗格要显式关掉 —— 它们外面已经有 composer 的留白 + 边框，再加一层
+   版心偏移，输入起点会被推到卡片中间，光标到不了最前面（用户 2026-12-08 报
+   「输入框最前端是一段空格，过不去」）。")
+  (:method ((pane t))
+    (declare (ignore pane))
+    t))
+
 (defun document-surface-prose-p (pane)
   "PANE 是不是比例正文的阅读面（document/help，不是 chat、不是 source）。"
   (and (typep pane 'document-surface-pane)
+       (eikonal.editor.surface:document-surface-measure-cap-p pane)
        (eq (document-surface-paragraph-style pane)
            'eikonal.editor.surface:document-surface-default-paragraph-style)
        (let* ((session (document-surface-session pane))

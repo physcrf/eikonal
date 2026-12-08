@@ -17,12 +17,13 @@ Home / End 用它：**视图和光标一起走**。只滚视图（旧行为）�
 来的（用户 2026-11-16 报，翻页同一处病）。"
   (let ((session (document-surface-session pane)))
     (when session
-      (eikonal.editor.surface:document-surface-set-caret pane position)
-      (setf (document-surface-caret-affinity pane) nil)
-      (document-surface-ensure-caret-visible pane)
-      (document-surface-view-scrolled pane)
-      (document-surface-refresh pane)
-      (eikonal.editor.surface:document-surface-caret-moved pane direction)
+      ;; 跳转和方向键共用同一个 caret 写入点；`：REFRESH :FULL` 让它整块落帧，
+      ;; 不再自己拼 SET-CARET + ENSURE + REFRESH 一套。
+      (document-surface-apply-caret
+       pane position
+       :direction direction
+       :refresh :full
+       :scrolled t)
       position)))
 
 (defun %document-surface-page-target (pane layout document caret scroll new-scroll height)
@@ -78,22 +79,22 @@ Home / End 用它：**视图和光标一起走**。只滚视图（旧行为）�
         (cond
           ((or (null caret) (null layout) (null document))
            ;; 没有版面/光标：退化成只滚视图。
-           nil)
+           (document-surface-ensure-caret-visible pane)
+           (document-surface-view-scrolled pane)
+           (document-surface-refresh pane))
           ;; 已经在那一端、翻不动：光标送到端点（Emacs 的 beginning/end-of-buffer）。
           ((= new-scroll scroll)
-           (eikonal.editor.surface:document-surface-set-caret
-            pane (if (eq direction :up)
-                     (doc:make-document-position 0 0)
-                     (doc:document-end-position document)))
-           (setf (document-surface-caret-affinity pane) nil))
+           (document-surface-apply-caret
+            pane
+            (if (eq direction :up)
+                (doc:make-document-position 0 0)
+                (doc:document-end-position document))
+            :direction direction :refresh :full :scrolled t))
           (t
            (let ((target (%document-surface-page-target
                           pane layout document caret scroll new-scroll height)))
              (when target
-               (eikonal.editor.surface:document-surface-set-caret pane target)
-               (setf (document-surface-caret-affinity pane) nil)))))
-        (document-surface-ensure-caret-visible pane)
-        (document-surface-view-scrolled pane)
-        (document-surface-refresh pane)
-        (eikonal.editor.surface:document-surface-caret-moved pane direction)
+               (document-surface-apply-caret
+                pane target
+                :direction direction :refresh :full :scrolled t)))))
         (base:view-state-scroll state)))))

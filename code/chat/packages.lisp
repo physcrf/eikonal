@@ -209,7 +209,7 @@
    ;; 工作区（锚点目录）在 chats/ 下的那一层：目录名规则与目录本身（见 STORE.LISP）
    #:chat-workspace-key
    #:chat-workspace-directory
-   ;; 一条会话的落盘文件：chats/<工作区>/<id>.lisp
+   ;; 一条会话的落盘文件：chats/<工作区>/<id>.sexp
    #:chat-session-pathname
    #:chat-store-save
    ;; 「这条会话变了」：标脏 + 节流落盘（改标题/文件夹之后要叫一声）

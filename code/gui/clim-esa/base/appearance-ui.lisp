@@ -44,16 +44,29 @@
     0.32
   :type (real 0.0 2.0) :scope :layout :doc "正文行距比例")
 
+;;; 比例正文的行距：行高来自字体自身的 ascent+descent，本机正文字体 Noto Sans
+;;; CJK 算下来已经是 1.45 个字号（18px 字号 = 26px 行高）。原来 0.45 + 0.75 两档
+;;; 叠着走，源码里每敲一次回车就是 26 + 12 + 14 = 52px 的基线距（2.9 个字号），
+;;; 三行字看上去像三段各带一大块空气（用户 2026-12-08 在 *scratch* 里报「行间距
+;;; 实在太大」）。收到 0.15 之后同样的三行是 33px（1.84 个字号），和 TeXmacs 的
+;;; par-line-sep = 0.2fn 一个档；段落之间的空气由源码里的空行本身（整整一行）提供，
+;;; 不再靠段距叠第二份。
 (eikonal.appearance:defsetting :prose-line-leading
-    0.45
+    0.15
   :type (real 0.0 2.0) :scope :layout :doc "比例字体正文的行距比例")
 
+;;; 段间距同理：源码里「换段」是空行本身占一整行，再叠 0.75 个字号就成三段空气。
+;;; 收到 0.15（≈3px）只当「换段比换行松一点点」的提示，不承担分段的全部责任。
 (eikonal.appearance:defsetting :prose-paragraph-gap
-    0.75
+    0.15
   :type (real 0.0 3.0) :scope :layout :doc "比例字体正文的段间距（字号倍数）")
 
+;;; 版心封顶：36em 在 18px 字号下只有 648px，1100px 宽的编辑区就要左右各让 210px，
+;;; 行首离左边缘很远（用户 2026-12-08 在 *scratch* 里报「离左边缘距离也大」）。
+;;; 60em（18px = 1080px）只在很宽的窗格上才收窄：普通窗口里版心偏移为 0，行首就停在
+;;; BODY-PADDING 上；大屏上仍然给长文一个上限，不至于一行跨满整块屏幕。
 (eikonal.appearance:defsetting :measure-doc-em
-    36
+    60
   :type (integer 0 200) :scope :layout :doc "阅读面版心宽（em）；0 表示不封顶")
 
 (defun ui-bottom-bar-height ()

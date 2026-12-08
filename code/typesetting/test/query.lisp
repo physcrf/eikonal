@@ -377,3 +377,64 @@ LINE-BOX-Y，剪枝必须按「块顶 + 行长 y」算，不能拿 MAP-BOX-TREE 
     (is (equalp (list #(0) 10)
                 (multiple-value-list
                  (layout-line-edge-path-at layout position :end))))))
+
+(test block-soft-wrap-boundary-prefers-next-line
+  "块内长段落的软换行边界：默认画上一折行尾，PREFER-NEXT-LINE 画下一折行首。
+
+PATH 索引以前 `NREVERSE` 之后没写回表，映射里是倒序（下一折在前）；默认侧于是
+取到下一折、PREFER-NEXT-LINE 反倒取到上一折。块内上下移动、点击定侧都靠这两个值，
+倒序会让光标在边界上「按下不动」或跳错折。
+"
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-block
+                                  :quote
+                                  (list (eikonal.document:make-text-run
+                                         "abcdefghij")))
+                                 (eikonal.document:make-text-run "tail"))))
+         (layout (typeset-document document (make-fixed-metrics) :width 60))
+         (boundary nil))
+    (loop for offset from 1 below 10
+          for y-default = (nth-value 1 (layout-path-caret layout #(0 0) offset))
+          for y-next = (nth-value 1 (layout-path-caret
+                                     layout #(0 0) offset :prefer-next-line t))
+          when (and y-default y-next (/= y-default y-next))
+            do (setf boundary offset)
+               (return))
+    (is (not (null boundary)) "块内应当折行并找到边界")
+    (when boundary
+      (multiple-value-bind (x-default y-default ascent descent boundary-p)
+          (layout-path-caret layout #(0 0) boundary)
+        (declare (ignore ascent descent))
+        (is (not (null boundary-p)) "边界位置要报 BOUNDARY-P")
+        (multiple-value-bind (x-next y-next ascent-next descent-next boundary-p-next)
+            (layout-path-caret layout #(0 0) boundary :prefer-next-line t)
+          (declare (ignore ascent-next descent-next))
+          (is (not (null boundary-p-next)))
+          (is (< y-default y-next) "默认侧在上一折、下一侧在下一折")
+          (is (> x-default x-next) "上一折行尾在右、下一折行首在左"))))))
+
+(test path-hit-columns-at-box-edges
+  "块内文字盒的像素 → 列：左沿是第 0 列，右沿是行尾之后（列 = 字符数）。
+
+以前拿 `x` 和 `offsets[i]` 比：左沿永远不命中第 0 列（落到第 1 列），右沿/行尾
+又夹在最后一个字上（COUNT-1）。块文档的点击/拖动因此整体偏右一格、行尾差一个字。
+"
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-block
+                                  :quote
+                                  (list (eikonal.document:make-text-run
+                                         "abcdef"))))))
+         (layout (typeset-document document (make-fixed-metrics) :width 200)))
+    (multiple-value-bind (left top ascent)
+        (layout-path-caret layout #(0 0) 0)
+      (let ((y (+ top (/ ascent 2))))
+        (flet ((hit (x) (multiple-value-list (layout-path-at layout x y))))
+          (is (equalp (list #(0 0) 0) (hit left))
+              "点在左沿是第 0 列")
+          (is (equalp (list #(0 0) 0) (hit (1+ left)))
+              "点第一个字里仍是第 0 列")
+          (multiple-value-bind (right right-y right-ascent)
+              (layout-path-caret layout #(0 0) 6)
+            (declare (ignore right-y right-ascent))
+            (is (equalp (list #(0 0) 6) (hit right))
+                "点在右沿是行尾之后（列 = COUNT）")))))))

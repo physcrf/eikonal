@@ -90,6 +90,14 @@ eikonal.clim 改用树内 `eikonal.clim.line-buffer`，同级 `../cluffer` 已�
 `.eikon` 是大小写不敏感后缀；格式与页面版本只由 eikon 包/页面 codec 决定，
 math/link/image 包不判断后缀。
 
+## 3d. 聊天会话文件：`.lisp` → `.sexp`（2026-12-08）
+
+> 只改后缀，格式不变：仍是 `(:version 2 :session …)` 的 Lisp 可读数据。
+
+- `chats/<工作区>/<id>.lisp` → `<id>.sexp`；`workspace.sexp` 挂载记录不变。
+- 旧 `.lisp` 会话文件不再被扫描；需要保留就手动改名。
+- 扫描 `*.sexp` 时按文件名排除 `workspace.sexp`；`workspace` 这个会话 id 保留给记录。
+
 ## 4. 状态
 
 收编与改名已经完成，全树统一为 eikonal 命名（含 2026-10-25 的 checkout 目录改名）。

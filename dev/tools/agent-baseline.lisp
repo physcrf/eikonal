@@ -2,7 +2,7 @@
 ;;;;
 ;;;;   sbcl --non-interactive --load dev/tools/agent-baseline.lisp [-- --chat-dir DIR]
 ;;;;
-;;;; 输入是 eikonal 自己的聊天会话文件（默认 ~/.eikonal.d/chats/<workspace>/<id>.lisp，
+;;;; 输入是 eikonal 自己的聊天会话文件（默认 ~/.eikonal.d/chats/<workspace>/<id>.sexp，
 ;;;; 版本 2）。每个会话当一个“任务”：
 ;;;;   * 回合数 = assistant 的 text/tool-call 消息数（不含 reasoning）；
 ;;;;   * 墙钟 = 最后一条消息时间 - 第一条 user 消息时间（秒）；
@@ -95,8 +95,9 @@
 (defun %session-files (directory)
   (let ((result '()))
     (dolist (workspace (uiop:subdirectories directory))
-      (dolist (file (uiop:directory-files workspace "*.lisp"))
-        (push file result)))
+      (dolist (file (uiop:directory-files workspace "*.sexp"))
+        (unless (string= (file-namestring file) "workspace.sexp")
+          (push file result))))
     (sort result #'string< :key #'namestring)))
 
 (let* ((directory (probe-file (%arg-after "--chat-dir"

@@ -1055,6 +1055,16 @@ which is classified by type, not by message text."
           :load-error load-error
           :image (eikonal.editor.platform:image-identity))))
 
+(defun %source-restore-page (buffer frame)
+  "把 BUFFER 放回主编辑区：agent 改源码之前用户正在看的那一页。
+
+源码写只是**写文件**；OPEN-PATH 会把要改的文件切成当前页面，写完就停在源文件
+上，用户眼前那一页被换掉了（2026-12-08 报「每次思考完为什么默认给我打开了
+eikonal 源代码文件？应该保持在当前页面」）。BUFFER 是 NIL（文件本来就开着、或者
+拿不到当前缓冲区）时什么都不做；恢复失败也不该把一次成功的写算成失败。"
+  (when (and buffer frame)
+    (ignore-errors (eikonal.editor.base:show-buffer buffer frame))))
+
 (defun lisp-source-replace-form (designator new-text
                                  &key index-number name revision dry-run frame
                                       save load)
@@ -1097,10 +1107,12 @@ preview without touching the document."
          (unless (eikonal.editor.platform:platform-source-write-enabled-p)
            (%source-error "RUNTIME_COMPILE_REFUSED"
                           "源码写没有开启（EIKONAL_AGENT_SOURCE_WRITE / RUNTIME_WRITE）"))
-         (when (null frame)
-           (%source-error "NO_FRAME" "替换需要在编辑器窗口里执行。"))
-         (let ((target document)
-               (target-revision revision))
+          (when (null frame)
+            (%source-error "NO_FRAME" "替换需要在编辑器窗口里执行。"))
+          (let ((page-before (unless document
+                               (ignore-errors (current-buffer))))
+                (target document)
+                (target-revision revision))
            (unless target
              (unless (eql revision (%source-text-stamp text))
                (%source-error "DOCUMENT_CHANGED"
@@ -1140,22 +1152,25 @@ preview without touching the document."
                            target target-revision start end new-text frame))
                   (form-package (and (typep target 'base:buffer)
                                      (ignore-errors (base:buffer-package target)))))
-             (append
-              (list :status :ok
-                    :dry-run nil
-                    :path (and path (namestring path))
-                    :index (getf form :index)
-                    :name (getf form :name)
-                    :start start
-                    :end end
-                    :revision-before (getf result :revision-before)
-                    :revision-after (getf result :revision-after)
-                    :undo-count (or (getf result :undo-count) 1))
-              (%source-save-and-load target save load frame
-                                     :form-text new-text
-                                     :form-package form-package)
-              (list :old-text old-text
-                    :new-text new-text)))))))))
+              (prog1
+                  (append
+                   (list :status :ok
+                         :dry-run nil
+                         :path (and path (namestring path))
+                         :index (getf form :index)
+                         :name (getf form :name)
+                         :start start
+                         :end end
+                         :revision-before (getf result :revision-before)
+                         :revision-after (getf result :revision-after)
+                         :undo-count (or (getf result :undo-count) 1))
+                   (%source-save-and-load target save load frame
+                                          :form-text new-text
+                                          :form-package form-package)
+                   (list :old-text old-text
+                         :new-text new-text))
+                ;; 保存/装载都做完再放回用户原来那一页：中途切回去等于一边改一边抢页面。
+                (%source-restore-page page-before frame)))))))))
 
 (defun lisp-source-write-file (designator new-text
                                 &key revision dry-run save load frame)
@@ -1170,7 +1185,10 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
   (multiple-value-bind (text document path) (%source-current-text designator frame)
     (let ((target document)
           (target-revision revision)
-          (old-text text))
+          (old-text text)
+          ;; 用户在看的这一页；改名/写文件不该把它换成源文件（见 %SOURCE-RESTORE-PAGE）。
+          (page-before (unless document
+                         (ignore-errors (current-buffer)))))
       (cond
         (dry-run
          (list :status :ok
@@ -1221,17 +1239,20 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
                                    :before old-text
                                    :after new-text
                                    :kind :write-file)
-         (let ((result (%source-apply-replace
-                        target target-revision 0 (length text) new-text frame)))
-           (append
-            (list :status :ok
-                  :dry-run nil
-                  :path (and path (namestring path))
-                  :revision-before (getf result :revision-before)
-                  :revision-after (getf result :revision-after)
-                  :undo-count (or (getf result :undo-count) 1))
-            (%source-save-and-load target save load frame)
-            (list :old-text old-text :new-text new-text))))))))
+          (let ((result (%source-apply-replace
+                         target target-revision 0 (length text) new-text frame)))
+            (prog1
+                (append
+                 (list :status :ok
+                       :dry-run nil
+                       :path (and path (namestring path))
+                       :revision-before (getf result :revision-before)
+                       :revision-after (getf result :revision-after)
+                       :undo-count (or (getf result :undo-count) 1))
+                 (%source-save-and-load target save load frame)
+                 (list :old-text old-text :new-text new-text))
+              ;; 保存/装载做完再放回用户原来那一页。
+              (%source-restore-page page-before frame))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; In-process agent surface (same core as the socket ops)

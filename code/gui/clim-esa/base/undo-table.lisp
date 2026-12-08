@@ -91,8 +91,13 @@ COM-DOCUMENT-EDITOR-INSERT。连续 Backspace/Delete 同样合并成一段（MI3
         (member (car command) (list (find-symbol "COM-DOCUMENT-EDITOR-BACKSPACE" :eikonal.editor.surface)
                                       (find-symbol "COM-DOCUMENT-EDITOR-DELETE" :eikonal.editor.surface))
                 :test #'eq)
-        (and (member (car command) '(com-insert-item
-                                     (find-symbol "COM-DOCUMENT-EDITOR-INSERT" :eikonal.editor.surface))
+        ;; 第二个元素必须**求值**：写进引号里就是一张字面表
+        ;; `(FIND-SYMBOL ...)`，`EQ` 永远不命中 SURFACE 的插入命令 —— 每个字符都
+        ;; 变成独立撤销步（2026-12-08 由 eikonal.eikon 的 mode 检查暴露）。
+        (and (member (car command)
+                     (list 'com-insert-item
+                           (find-symbol "COM-DOCUMENT-EDITOR-INSERT"
+                                        :eikonal.editor.surface))
                      :test #'eq)
              (characterp (cadr command))
              (not (member (cadr command) '(#\Newline #\Return)

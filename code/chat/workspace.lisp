@@ -3,7 +3,7 @@
 ;;; 从 STORE.LISP 拆出来（2026-11-12，文件大小 ratchet）：那一份仍是「会话 ↔ Lisp 可读
 ;;; 数据」和「怎么原子地写、怎么读回来」，这一份只管**文件放在哪**。两半合起来的布局是：
 ;;;
-;;;   <状态目录>/chats/<工作区>/<会话 id>.lisp    一条对话一个文件（版本 2）
+;;;   <状态目录>/chats/<工作区>/<会话 id>.sexp    一条对话一个文件（版本 2）
 ;;;   <状态目录>/chats/<工作区>/workspace.sexp    挂载记录（锚点 + 当前会话）
 ;;;   <状态目录>/chats.lisp                       旧版单文件（只读，不再写）
 ;;;
@@ -15,8 +15,9 @@
 ;;; 哪个目录，哈希保证不同路径（哪怕目录名相同）落进不同目录。规则见 CHAT-WORKSPACE-KEY。
 ;;; 没有锚点的会话（审计、临时会话）落在 `chats/scratch/`。
 ;;;
-;;; **目录即清单**：`chats/<工作区>/*.lisp` 列出来就是这个工作区的全部对话；挂载记录不
-;;; 抄一份对话列表（抄了就会有过期的第二真相），只记锚点与 `:CURRENT`。
+;;; **目录即清单**：`chats/<工作区>/*.sexp` 列出来就是这个工作区的全部对话（按文件名
+;;; 排除 `workspace.sexp` 挂载记录）；挂载记录不抄一份对话列表（抄了就会有过期的第二
+;;; 真相），只记锚点与 `:CURRENT`。
 (cl:in-package #:eikonal.chat)
 
 ;;; ---------------------------------------------------------------------------
@@ -32,11 +33,14 @@
 (defparameter +chat-store-session-directory-name+ "chats"
   "每会话文件的根目录名（在状态目录下）；它下面再按工作区分层。")
 
+(defparameter +chat-workspace-record-stem+ "workspace"
+  "工作区挂载记录的文件名主干；`workspace` 这个会话 id 保留给它。")
+
 (defparameter +chat-workspace-record-name+ "workspace.sexp"
   "工作区挂载记录的文件名（在 `chats/<工作区>/` 里）。
 
-用 `.sexp` 而不是 `.lisp`：`chats/<工作区>/*.lisp` 现在只等于「会话文件」，加载时按这个
-通配扫，不用再把记录文件从结果里剔掉。")
+会话文件现在也是 `.sexp`，所以扫描 `*.sexp` 时必须按文件名排除这一份；`workspace`
+这个 id 也不能当会话 id（见 `CHAT-SESSION-ID-SAFE-P`），否则会话文件会覆盖记录。")
 
 (defparameter +chat-workspace-slug-limit+ 40
   "工作区目录名里可读 slug 的最大字符数；超了截断（哈希那 8 位始终保留）。")
@@ -136,10 +140,14 @@ HASH 是锚点规范 namestring 的 FNV-1a 32 位值，八位小写十六进制 
 
 生成的 id 是 `<time>-<internal-time>-<counter>-<random>`；这里收紧是为了防止损坏/
 被篡改的状态文件把 `:id` 写成 `../../foo`，下一次保存时写出工作区目录。审计与脚本
-会用 `audit-chat-log` 这类带字母的 id，所以不能只允许数字。"
+会用 `audit-chat-log` 这类带字母的 id，所以不能只允许数字。
+
+`workspace` 保留给工作区挂载记录 `workspace.sexp`：会话文件也是 `.sexp`，同名 id
+会覆盖记录。"
 
   (and (stringp id)
        (plusp (length id))
+       (not (string-equal id +chat-workspace-record-stem+))
        (not (char= (char id 0) #\.))
        (not (find #\/ id))
        (not (find #\\ id))
@@ -150,12 +158,12 @@ HASH 是锚点规范 namestring 的 FNV-1a 32 位值，八位小写十六进制 
               id)))
 
 (defun chat-session-pathname (session)
-  "SESSION 的落盘文件：`chats/<它的工作区>/<会话 id>.lisp`。"
+  "SESSION 的落盘文件：`chats/<它的工作区>/<会话 id>.sexp`。"
   (let ((id (chat-session-id session)))
     (unless (chat-session-id-safe-p id)
       (error "会话 id 不合法（不能拼进文件名）：~s" id))
     (merge-pathnames
-     (format nil "~a.lisp" id)
+     (format nil "~a.sexp" id)
      (chat-workspace-directory (chat-session-anchor session)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -177,13 +185,17 @@ the store down.
       nil)))
 
 (defun chat-store-list-session-files (directory)
-  "DIRECTORY 里**直接躺着**的 `*.lisp`（不递归），按文件名排。
+  "DIRECTORY 里**直接躺着**的 `*.sexp`（不递归），按文件名排。
 
-会话 id 前头是零填充的创建时间，所以文件名的顺序就是创建顺序。按 mtime 排会让「今天又
-保存了一条旧会话」看起来像最新的 —— 那正是恢复时当前会话会认错的那条路。
+`workspace.sexp` 是挂载记录，不是会话文件，按文件名排除。会话 id 前头是零填充的
+创建时间，所以文件名的顺序就是创建顺序。按 mtime 排会让「今天又保存了一条旧会话」
+看起来像最新的 —— 那正是恢复时当前会话会认错的那条路。
 "
   (and (probe-file directory)
-       (sort (directory (merge-pathnames "*.lisp" directory))
+       (sort (loop for path in (directory (merge-pathnames "*.sexp" directory))
+                   unless (string= (file-namestring path)
+                                   +chat-workspace-record-name+)
+                     collect path)
              #'string< :key #'namestring)))
 
 (defun chat-store-list-workspace-directories (directory)

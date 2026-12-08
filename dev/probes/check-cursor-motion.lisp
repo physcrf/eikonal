@@ -229,9 +229,292 @@
                         (format nil "line ~d" (line))))))
         (close-frame frame)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 4. 块内软换行边界：按 ↓ 要换侧，再按一次要往下走（2026-12-08）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 块里一折走完、下一折从**同一个偏移**开始时，那个偏移是「一个位置两种画法」：默认
+;;; 画在上一折行尾，:NEXT 画在下一折行首。往下走正好落在它上面时位置没变 —— 不改侧
+;;; 光标就还画在上一折行尾，屏幕上什么都没动，再按一次又算回同一个位置（用户报「光标
+;;; 到换行的位置按下无法移动」，trace 里连按 35 次全部返回同一个位置）。
+
+(defun wrap-block-document ()
+  (eikonal.document:make-simple-document
+   :nodes (list (eikonal.document:make-text-run "before")
+                (eikonal.document:make-block
+                 :quote
+                 (list (eikonal.document:make-text-run
+                        (with-output-to-string (stream)
+                          (dotimes (i 120)
+                            (format stream "汉字~2,'0d" i))))))
+                (eikonal.document:make-text-run "after"))))
+
+(defun probe-block-wrap-boundary ()
+  (let* ((session (eikonal.base:make-document-session
+                   (wrap-block-document) :backend :tree))
+         (frame (eikonal.editor.surface:open-document-session
+                 session :title "cursor block wrap")))
+    (unwind-protect
+         (progn
+           (check "块内换行 frame/session 就绪" (wait-session frame))
+           (let* ((pane (frame-pane frame))
+                  (session (eikonal.editor.surface:document-surface-session pane))
+                  (layout (eikonal.editor.surface::document-surface-layout pane))
+                  (text-length (length (eikonal.document:document-plain-text
+                                        (eikonal.base:session-document session)))))
+             (labels ((caret ()
+                        (eikonal.editor.surface:document-surface-caret pane))
+                      (side ()
+                        (eikonal.editor.surface::document-surface-caret-affinity pane))
+                      (row-y (offset)
+                        (nth-value 1 (eikonal.typesetting:layout-path-caret
+                                      layout #(1 0) offset)))
+                      (same-place-p (a b)
+                        (and (equalp (eikonal.document:document-position-path a)
+                                     (eikonal.document:document-position-path b))
+                             (= (eikonal.document:document-position-offset a)
+                                (eikonal.document:document-position-offset b))))
+                      (goto (offset)
+                        (eikonal.base:session-set-caret
+                         session
+                         (eikonal.document:make-document-position-path #(1 0) offset))
+                        (setf (eikonal.editor.surface::document-surface-caret-affinity
+                               pane)
+                              nil)
+                        (eikonal.editor.surface:document-surface-invalidate-layout
+                         pane)))
+               (let ((top (row-y 0))
+                     (boundary nil))
+                 (loop for offset from 1 below text-length
+                       for y = (row-y offset)
+                       when (and y top (/= y top))
+                         do (setf boundary offset)
+                            (return))
+                 (check "块内确实折了行（找得到换行边界）"
+                        (and boundary (plusp boundary))
+                        (format nil "boundary=~a top=~a" boundary top))
+                 (when boundary
+                   ;; 不变量：按 ↓ 之后**要么位置变了、要么换到了下一折行首**（:NEXT）。
+                   ;; 只换侧不改位置时肉眼就是「往下走一行」，同样算走动了。
+                   (goto boundary)
+                   (let ((before (caret)))
+                     (eikonal.editor.surface:document-surface-move-caret pane :down)
+                     (check "块内边界按 ↓ 走到下一折（或换侧）"
+                            (or (not (same-place-p before (caret)))
+                                (eq (side) :next))
+                            (format nil "~a -> ~a side=~a"
+                                    before (caret) (side))))
+                   ;; 再按一次必须继续往下，不能又算回原处。
+                   (let ((before (caret)))
+                     (eikonal.editor.surface:document-surface-move-caret pane :down)
+                     (check "块内边界再按一次 ↓ 真的往下走"
+                            (not (same-place-p before (caret)))
+                            (format nil "~a -> ~a" before (caret)))))))))
+      (close-frame frame))))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 5. 块外按 ↓ 进入块 + 块内折行连按不原地（2026-12-08 复查）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 块在顶层行表里只有一行；目标列落在块左缩进外时以前会整块跳过，探针 y 贴着行顶
+;;; 又可能落到块中间。这里只断言两件事：从块上方的文本按 ↓ 第一次就进块；进去之后
+;;; 连按 ↓ 每次都换位置或换侧（不能 35 次同一个结果）。
+
+(defun probe-block-entry ()
+  (let* ((document (eikonal.document:make-simple-document
+                    :nodes (list (eikonal.document:make-text-run "before")
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-block
+                                  :quote
+                                  (list (eikonal.document:make-text-run
+                                         (with-output-to-string (stream)
+                                           (dotimes (i 80)
+                                             (format stream "汉字~2,'0d" i))))))
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "after"))))
+         (frame (eikonal.editor.surface:open-document-session
+                 (eikonal.base:make-document-session document :backend :tree)
+                 :title "cursor block entry")))
+    (unwind-protect
+         (progn
+           (check "块外进入 frame/session 就绪" (wait-session frame))
+           (let* ((pane (frame-pane frame))
+                  (session (eikonal.editor.surface:document-surface-session pane)))
+             (eikonal.base:session-set-caret
+              session (eikonal.document:make-document-position 0 6))
+             (eikonal.editor.surface:document-surface-move-caret pane :down)
+             (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
+               (check "块外按 ↓ 进入块（不跳过整块）"
+                      (and (> (length (eikonal.document:document-position-path caret)) 1)
+                           (= 2 (aref (eikonal.document:document-position-path caret) 0)))
+                      (format nil "~a" caret)))
+             (let ((stuck 0))
+               (dotimes (i 5)
+                 (let* ((before (eikonal.editor.surface:document-surface-caret pane))
+                        (before-side
+                          (eikonal.editor.surface:document-surface-caret-affinity pane)))
+                   (eikonal.editor.surface:document-surface-move-caret pane :down)
+                   (let ((after (eikonal.editor.surface:document-surface-caret pane))
+                         (after-side
+                           (eikonal.editor.surface:document-surface-caret-affinity pane)))
+                     (when (and (equalp before after)
+                                (eq before-side after-side))
+                       (incf stuck)))))
+               (check "块内折行连按 ↓ 不原地" (zerop stuck)
+                      (format nil "stuck=~d" stuck)))
+             ;; 从块下方按 ↑ 同样要进入块（落在最后一折），不能跳过整块。
+             (eikonal.base:session-set-caret
+              session (eikonal.document:make-document-position 4 0))
+             ;; 块后还有一个硬换行节点：第一下 ↑ 到那一条，第二下才进块末折。
+             (dotimes (i 2)
+               (eikonal.editor.surface:document-surface-move-caret pane :up))
+             (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
+               (check "块下方按 ↑ 进入块（最后一折）"
+                      (and (> (length (eikonal.document:document-position-path caret)) 1)
+                           (= 2 (aref (eikonal.document:document-position-path caret) 0)))
+                      (format nil "~a" caret)))))
+      (close-frame frame))))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 表格里的 ↑/↓：相邻行同一列（2026-12-08 继续统一）
+;;; ---------------------------------------------------------------------------
+
+(defun probe-table-rows ()
+  (let* ((document
+           (eikonal.document:make-simple-document
+            :nodes (list
+                    (eikonal.document:make-text-run "before")
+                    (eikonal.document:make-line-break)
+                    (eikonal.document:make-block
+                     :table
+                     (list
+                      (eikonal.document:make-block
+                       :table-row
+                       (list (eikonal.document:make-block
+                              :table-cell (list (eikonal.document:make-text-run "a")))
+                             (eikonal.document:make-block
+                              :table-cell (list (eikonal.document:make-text-run "b")))))
+                      (eikonal.document:make-block
+                       :table-row
+                       (list (eikonal.document:make-block
+                              :table-cell (list (eikonal.document:make-text-run "c")))
+                             (eikonal.document:make-block
+                              :table-cell (list (eikonal.document:make-text-run "d")))))))
+                    (eikonal.document:make-line-break)
+                    (eikonal.document:make-text-run "after"))))
+         (frame (eikonal.editor.surface:open-document-session
+                 (eikonal.base:make-document-session document :backend :tree)
+                 :title "cursor table rows")))
+    (unwind-protect
+         (progn
+           (check "表格 ↑/↓ frame/session 就绪" (wait-session frame))
+           (let* ((pane (frame-pane frame))
+                  (session (eikonal.editor.surface:document-surface-session pane)))
+             (labels ((put (index offset)
+                        (eikonal.base:session-set-caret
+                         session (eikonal.document:make-document-position index offset)))
+                      (path () (eikonal.document:document-position-path
+                                (eikonal.editor.surface:document-surface-caret pane)))
+                      (down () (eikonal.editor.surface:document-surface-move-caret
+                                pane :down))
+                      (up () (eikonal.editor.surface:document-surface-move-caret
+                              pane :up)))
+               (put 0 6)
+               (down)
+               (check "表格第一行第一格" (equalp #(2 0 0 0) (path))
+                      (format nil "~a" (path)))
+               (down)
+               (check "表格 ↓ 到下一行同一列" (equalp #(2 1 0 0) (path))
+                      (format nil "~a" (path)))
+               (down)
+               (check "表格末行再 ↓ 离开表格" (= 3 (aref (path) 0))
+                      (format nil "~a" (path)))
+               ;; 第二列：↓ 保持列号，而不是回到第一列。
+               (eikonal.base:session-set-caret
+                session (eikonal.document:make-document-position-path #(2 0 1 0) 0))
+               (down)
+               (check "表格 ↓ 保持列号" (equalp #(2 1 1 0) (path))
+                      (format nil "~a" (path)))
+               (put 4 0)
+               ;; 表格后有一个硬换行节点：第一下 ↑ 到它，第二下才进表格末行。
+               (up)
+               (up)
+               (check "表格下方 ↑ 进入末行" (equalp #(2 1 0 0) (path))
+                      (format nil "~a" (path))))))
+      (close-frame frame))))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 点击：每一行行首的像素点回去 = 原位置（2026-12-08 点击统一到 apply-caret）
+;;; ---------------------------------------------------------------------------
+
+(defun probe-click-roundtrip ()
+  (let* ((document
+           (eikonal.document:make-simple-document
+            :nodes (list
+                    (eikonal.document:make-text-run "alpha beta gamma")
+                    (eikonal.document:make-line-break)
+                    (eikonal.document:make-text-run
+                     (with-output-to-string (stream)
+                       (dotimes (i 40)
+                         (format stream "汉字~2,'0d" i))))
+                    (eikonal.document:make-line-break)
+                    (eikonal.document:make-text-run "tail"))))
+         (session (eikonal.base:make-document-session document :backend :tree))
+         (frame (eikonal.editor.surface:open-document-session
+                 session :title "cursor click")))
+    (unwind-protect
+         (progn
+           (check "点击 roundtrip frame/session 就绪" (wait-session frame))
+           (let* ((pane (frame-pane frame))
+                  (session (eikonal.editor.surface:document-surface-session pane))
+                  (layout (eikonal.editor.surface:document-surface-layout pane))
+                  (state (eikonal.base:session-view-state session)))
+             (labels ((caret () (eikonal.editor.surface:document-surface-caret pane))
+                      (pos= (a b)
+                        (and (equalp (eikonal.document:document-position-path a)
+                                     (eikonal.document:document-position-path b))
+                             (= (eikonal.document:document-position-offset a)
+                                (eikonal.document:document-position-offset b)))))
+               (let ((bad 0))
+                 (dotimes (i (length (eikonal.typesetting:layout-lines layout)))
+                   (let ((line (aref (eikonal.typesetting:layout-lines layout) i)))
+                     (multiple-value-bind (index offset)
+                         (eikonal.typesetting:layout-position-at
+                          layout (eikonal.typesetting:box-x line)
+                          (+ (eikonal.typesetting:line-box-y line)
+                             (/ (eikonal.typesetting:box-height line) 2)))
+                       (when index
+                         (let ((position (eikonal.document:make-document-position
+                                          index offset)))
+                           (eikonal.editor.surface:document-surface-set-caret
+                            pane position)
+                           (setf (eikonal.editor.surface:document-surface-caret-affinity
+                                  pane)
+                                 nil)
+                           (multiple-value-bind (x y ascent)
+                               (eikonal.editor.surface:document-surface-caret-pixels
+                                pane layout index offset nil position)
+                             (eikonal.editor.surface:document-surface-click
+                              pane x
+                              (eikonal.editor.surface:document-surface-content-y->pane-y
+                               (+ y (/ ascent 2))
+                               (eikonal.base:view-state-scroll state)))
+                             (unless (pos= (caret) position)
+                               (incf bad))))))))
+                 (check "每一行行首点击回到原位置" (zerop bad)
+                        (format nil "bad=~d" bad))))))
+      (close-frame frame))))
+
 (probe-block-caret)
 (probe-dired)
 (probe-chats)
+(probe-block-wrap-boundary)
+(probe-block-entry)
+(probe-table-rows)
+(probe-click-roundtrip)
 
 (format t "~&@@@ 光标移动探针：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (finish-output)

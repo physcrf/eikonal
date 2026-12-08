@@ -196,3 +196,66 @@
     (is (every (lambda (box)
                  (equalp #(0 0) (eikonal.typesetting:text-box-path box)))
                boxes))))
+
+(test list-item-marker-budgeted-into-width
+  "列表项的行（含行首圆点）不超过可用宽。
+
+  圆点是插在第一行文字**前面**的盒：内层可用宽必须先让出它，否则文字按「可用宽 −
+  indent」排满、圆点再挤在前面，右沿就冲出可用宽（实测 1090 的版面上列表项到 1102，
+  用户 2026-12-08 报「一个长行换行的时候，字符显示可能超出边界」）。"
+  (let* ((long (make-string 200 :initial-element #\a))
+         (item (eikonal.document:make-block
+                :list-item
+                (list (eikonal.document:make-text-run long))
+                :attributes (list :marker "-")))
+         (document (eikonal.document:make-simple-document :nodes (list item)))
+         (width 200)
+         (layout (typeset-document document (make-fixed-metrics) :width width))
+         (lines (layout-lines layout)))
+    (is (plusp (length lines)))
+    (is (every (lambda (line)
+                 (let* ((first (first (line-box-boxes line)))
+                        (right (and first (+ (box-x first) (box-width line)))))
+                   (and right (<= right (+ width 0.5)))))
+               lines))))
+
+(test card-padding-budgeted-into-width
+  "卡片行（含两侧内边距）不超过可用宽。
+
+  行先右移 PADDING、块宽再加回两侧 PADDING，所以内层可用宽必须扣掉两侧；不扣的话
+  文字能排到「可用宽 + PADDING」，卡的右沿再溢出 2×PADDING。"
+  (let* ((long (make-string 200 :initial-element #\a))
+         (card (eikonal.document:make-block
+                :card
+                (list (eikonal.document:make-text-run long))
+                :attributes (list :padding 8)))
+         (document (eikonal.document:make-simple-document :nodes (list card)))
+         (width 200)
+         (layout (typeset-document document (make-fixed-metrics) :width width))
+         (line (aref (layout-lines layout) 0))
+         (box (first (line-box-boxes line))))
+    (is (not (null line)))
+    (is (<= (+ (box-x box) (box-width box)) (+ width 0.5)))))
+
+(test wrapped-rows-tighter-than-paragraph-gap
+  "折行的两行比「另起一段」更紧：段内只吃 *INTRA-PARAGRAPH-LEADING-SCALE* 那一档。
+
+  行距吃满同一档时，长文的每个折行看上去都和换段一样松，读者分不出「这句话没说完」
+  和「换段」（用户 2026-12-08 报「折行的行间距比正常行的行间距还大」）。"
+  (let* ((document
+           (eikonal.document:make-text-document
+            (format nil "~a~%~a~%"
+                    (make-string 120 :initial-element #\a)
+                    (make-string 10 :initial-element #\b))))
+         (width 200)
+         (layout (typeset-document document (make-fixed-metrics) :width width))
+         (lines (layout-lines layout))
+         (distances (loop for i from 1 below (length lines)
+                          collect (round (- (eikonal.typesetting:line-box-y (aref lines i))
+                                            (eikonal.typesetting:line-box-y (aref lines (1- i))))))))
+    ;; 第一段折成多行；段内续行吃小数档，最后一行到第二段才吃整档。
+    (is (>= (length distances) 2))
+    (is (< (first distances) (car (last distances)))
+        "段内的折行间距要小于段与段之间的间距")
+    (is (= 16 (first distances)) "行高 14 + 行距 4 × 0.4（取整 2）")
+    (is (= 18 (car (last distances))) "段间：行高 14 + 行距 4")))
