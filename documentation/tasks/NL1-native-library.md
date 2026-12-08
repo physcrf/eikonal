@@ -1,7 +1,7 @@
-# NL1 · 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2，in-progress）
+# NL1 · 原生文献库：自写 `.ebib` 数据库（eikonal.ebib v2，completed）
 
-> 状态：**in-progress**（2026-12-08：NL1.0 格式/API/fixtures/`eikonal.ebib.bib`
-> 空壳已落地，见 §8；NL1.1 起未开工）。本文是任务窗口的说明书，
+> 状态：**completed**（2026-12-08：NL1.0–NL1.7 全部落地；`eikonal.ebib` 2.0.0 /
+> API 14，见 §8）。本文是任务窗口的说明书，
 > 详细格式/API/UI 契约见
 > [eikonal.ebib/docs/native-library-plan.md](../../../eikonal.ebib/docs/native-library-plan.md)。
 > 来源：用户 2026-12-08 要求「按照 eikonal 的风格自写一个数据库，可以参考现有
@@ -414,6 +414,51 @@ NL1.5 与 NL1.7 的恢复/性能加固后补。
 ---
 
 ## 8. 结果
+
+### 2026-12-08 · NL1.7 加固 / 文档 / 打包（已落地）
+
+**改了哪些文件**（`eikonal.ebib/`）
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `sexp.lisp`、`library.lisp` | `native-write-error`（path/detail）；`save-library` 写失败包成它；`recover-library`（`.bak` → `.<name>.tmp`，指回原路径、清 disk-revision） |
+| `ui/commands.lisp` | 保存遇 `native-external-modification-error` 时问“覆盖？”，yes 后 `:force t` 重试 |
+| `tests/check-recovery.lisp`（新） | 14 项：二次保存留 `.bak`、损坏主文件从 `.bak` 恢复、stale `.tmp`、显式 `:tmp`、外部修改报错/`:force`、只读目录、缺文件 |
+| `eikonal.ebib.asd`、`eikonal.ebib.page.asd`、`eikonal.ebib.ui.asd`、`Makefile` | 版本 **2.0.0**；`dist` 把 `bib/` 打进包 |
+| `eikonal-package.sexp` | version 2.0.0、API 14、systems 加 `eikonal.ebib.bib`、file-types `("ebib" "bib")`、新增元数据/批量/虚拟库/列命令 |
+| `README.md`、`docs/design.md`、`docs/native-format.md`、`docs/native-api.md` | 恢复/写错误、兼容桥、2.0.0/API 14、`.ebib` 默认运行时格式 |
+
+**跑过的命令与数字**
+
+- `make test`：**PASS**（native 44、query 42、bib 42、compat 12、recovery 14、
+  v1 65）。
+- `make test-ui`：page **40 / 0**、UI **43 / 0**。
+- 1 万条复核：open **254 ms**、save **149 ms**、子串 **11 ms**、tag 过滤
+  **1 ms**（预算 500/500/50/10）。
+- `make dist`：`dist/ebib-2.0.0/` 生成，`bib/`、`eikonal.ebib.bib.asd` 在包里。
+- 清单读取（`*read-eval* nil`）：version 2.0.0 / api 14 / systems 含
+  `eikonal.ebib.bib` / file-types 含 `ebib`。
+
+**语义**
+
+- `.bak` 是覆盖前快照；损坏的主文件不会被自动改写。恢复需显式
+  `recover-library`，恢复后第一次保存才写回主文件。
+- 写失败（只读挂载、磁盘满、权限）统一 `native-write-error`；只读库
+  （`read-only-p`/`transient-p` 且无 `:path`）仍是 `native-read-only-error`。
+- 外部修改由 revision 检测；UI 询问后带 `:force t` 覆盖，否则保留磁盘版本。
+
+### NL1 总验收（2026-12-08）
+
+- 创建/打开/保存/关闭 `.ebib`：原子保存、`.bak`、外部修改检测、恢复 ✅
+- 增删改条目：id 稳定、key 冲突/改名/alias、字段顺序/多行/UTF-8/未知字段 ✅
+- 标签/集合/状态/评分/附件/笔记/关系：批量与虚拟库 ✅
+- 查询/过滤/排序/标记：1 万条预算达标 ✅
+- `.bib` 导入/导出/迁移幂等、源不变 ✅
+- UI 列表/编辑/元数据/引用插入：离屏检查 ✅
+- latex `.ebib`→`.bbl`、旧 `.bib` 兼容 ✅
+- eikon 页头 `.ebib`、citation 正常 ✅
+- 总计：native 44、query 42、bib 42、compat 12、recovery 14、v1 65；
+  UI 43 + page 40；latex PASS；eikon 页头 4/0。
 
 ### 2026-12-08 · NL1.6 上游集成 + 兼容桥（已落地）
 
