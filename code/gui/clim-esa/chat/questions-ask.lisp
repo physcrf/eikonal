@@ -35,113 +35,50 @@
        (gesture-control-key-p next '(:c))))
 
 (defun read-question-choice (frame pane pending index count question
-                             &key before-read)
-  "把 QUESTION 的选择框摆出来，读 ↑/↓/空格/回车/Esc，返回 (选中标签 自定义文本 取消了吗)。
+                             &key before-read auto-submit)
+  "Ask QUESTION with CLIM CHOOSE-ONE / CHOOSE-MANY; return (selected custom cancelled).
 
-只能**在 frame 线程**上调（读键那一段与 READ-MINIBUFFER-LINE 同一套：键是整个 frame
-共享的那串事件，只有命令循环能读）。读一个键就改一下 CHOICE 的状态、再请面板重画一次，
-于是高亮跟着走；挪高亮 / 打勾只重画框那一条记录（REFRESH-QUESTION-CHOICE），不整段重放
-对话面板 —— 会话一长，整段重放就是方向键迟钝的全部来源。"
-  ;; 进度（第 n/共 m 问）挂在 QUESTION 这个 plist 上，**不**给 QUESTION-CHOICE 加槽：
-  ;; 加槽是对 STRUCTURE-OBJECT 的不兼容重定义，运行中的镜像装不进去（得重启），
-  ;; 而 plist 多两个键既向后兼容又立刻生效（2026-12-07）。
-  (let ((choice (%make-question-choice (list* :progress (1+ index)
-                                             :total (max 1 count)
-                                             question)
-                                      (eikonal.editor.chat:option-labels question))))
-    (setf (pending-question-choice pending) choice)
-    ;; 多选：推荐项**预先打勾**（dsh web 的 e2e 用例「preselects every recommended
-    ;; option and submits them unchanged」同款）；单选不用动 —— 高亮本来就在第 0 项，
-    ;; 而单选只认第 0 项上的推荐标记（RECOMMENDED-OPTION-INDICES）。
-    (when (getf question :multi-select)
-      (setf (question-choice-chosen choice) (eikonal.editor.chat:recommended-option-indices question)))
-    ;; CH1-E：提问框是模态浮层；关闭时焦点回到打开前的 KIND。
-    (open-overlay frame :question :modal t)
-    (flet ((show-hint ()
-             ;; 迷你缓冲这一行只写**进度与当前高亮的那一项**：用法提示已经进选择框
-             ;; （最后一行，紧贴选项下面，用户 2026-11-16）。面板上的底色要是被主题/
-             ;; 字体吃掉，这一行仍能告诉他选中了什么。
-             (eikonal.clim:window-clear pane)
-             (format pane "[~d/~d] 当前：~a" index count
-                     (eikonal.editor.chat:question-choice-current-label choice))
-             (finish-output pane)))
-    (unwind-protect
-         (progn
-           (show-hint)
-           ;; 交互状态（choice/overlay）已经立起来，再画可能失败的卡片/整段；
-           ;; 这样 question 卡片重画失败也不会回到「pending 有、choice 无」。
-           (when before-read (funcall before-read))
-           (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
-           (loop
-             (let ((raw (eikonal.clim:read-gesture :stream pane :timeout 0.2)))
-               (if (null raw)
-                   ;; 回合已经不等这一问了（超时/打断/窗口关掉）：别再吃键。
-                   (when (pending-question-aborted-p pending)
-                     (return (values '() nil t)))
-                   (let* ((gesture (gesture-char-or-key-name raw)))
-                     (cond
-                       ;; Esc 取消整份请求（模型会知道人没答）。
-                       ((or (and (characterp gesture) (char= gesture #\Escape))
-                            (eq gesture :escape))
-                        (return (values '() nil t)))
-                       ((member gesture '(:up :kp-up) :test #'eq)
-                        (eikonal.editor.chat:question-choice-move choice -1)
-                        (show-hint)
-                        (eikonal.editor.chat:refresh-question-choice frame))
-                       ((member gesture '(:down :kp-down) :test #'eq)
-                        (eikonal.editor.chat:question-choice-move choice 1)
-                        (show-hint)
-                        (eikonal.editor.chat:refresh-question-choice frame))
-                       ((and (eikonal.editor.chat:question-choice-multi-select-p choice)
-                             (or (and (characterp gesture) (char= gesture #\Space))
-                                 (eq gesture :space)))
-                        (eikonal.editor.chat:question-choice-toggle choice)
-                        (show-hint)
-                        (eikonal.editor.chat:refresh-question-choice frame))
-                       ;; 回车：单选就交高亮那一行；多选交打勾的那些；高亮在「自己写…」上
-                       ;; 就回到迷你缓冲读一行（与从前一样）。三种手势形状都要认，见
-                       ;; GESTURE-CHAR-OR-KEY-NAME 的注释。
-                       ((or (eikonal.clim:activation-gesture-p raw)
-                            (and (characterp gesture)
-                                 (or (char= gesture #\Return) (char= gesture #\Newline)))
-                            (member gesture '(:return :newline :enter :kp-enter :linefeed)
-                                    :test #'eq))
-                        (if (eikonal.editor.chat:question-choice-custom-selected-p choice)
-                            (multiple-value-bind (selected custom cancelled-p)
-                                (read-free-text-question pane index count question)
-                              (return (values (or selected
-                                                  (eikonal.editor.chat:question-choice-selected-labels choice))
-                                              custom
-                                              cancelled-p)))
-                            (return (values (eikonal.editor.chat:question-choice-selected-labels choice)
-                                            nil nil))))
-                       ;; **C-c C-c 在这里自己认**：选择框读键是迷你缓冲那一套裸手势，
-                       ;; 命令循环被这个循环占着，`eikonal.editor.chat:com-chat-interrupt` 根本轮不到执行 ——
-                       ;; 用户 2026-11-16 报「选择列表出现时按 C-c C-c 响应很慢」。认到
-                       ;; 就把打断请求发给后端，并且把这一问取消（回合都要收了，答它没意义）。
-                       ((gesture-control-key-p raw '(:c))
-                        (let ((next (eikonal.clim:read-gesture
-                                     :stream pane :timeout 0.3)))
-                          (when (question-interrupt-gesture-p raw next)
-                            (let ((session (frame-chat-session frame)))
-                              (when (and session
-                                         (eikonal.chat:chat-interrupt-turn session))
-                                (eikonal.editor.chat:refresh-chat-status frame)
-                                (display-message
-                                 "已请求打断这一回合，等它收尾")))
-                            (return (values '() nil t)))))
-                       ;; 老习惯的顺延：敲 1..n 直接把高亮挪到第 n 个（再多按一次回车）。
-                       ((and (characterp gesture)
-                             (digit-char-p gesture)
-                             (<= 1 (digit-char-p gesture)
-                                 (length (question-choice-labels choice))))
-                        (setf (question-choice-index choice)
-                              (1- (digit-char-p gesture)))
-                        (show-hint)
-                        (eikonal.editor.chat:refresh-question-choice frame))))))))
-        ;; 这一问答完（或取消）：把框收掉，面板下一次重画就只剩消息了。
-        (setf (pending-question-choice pending) nil)
-        (with-noted-errors () (close-overlay frame :question))))))
+Single-select uses choose-one (plus a \"Write my own…\" entry that falls back to
+READ-FREE-TEXT-QUESTION); multi-select uses choose-many with the recommended
+options preselected.  PENDING supplies the abort/timeout predicate, polled by
+the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
+"
+  (declare (ignore pane))
+  (when before-read (funcall before-read))
+  (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
+  (open-overlay frame :question :modal t)
+  (unwind-protect
+       (let* ((labels (eikonal.editor.chat:option-labels question))
+              (prompt (eikonal.editor.chat:question-prompt index count question))
+              (cancel (and pending
+                           (lambda ()
+                             (pending-question-aborted-p pending)))))
+         (if (getf question :multi-select)
+             (multiple-value-bind (selected cancelled)
+                 (eikonal.editor.base:choose-many labels
+                              :prompt prompt
+                              :default (loop for label in labels
+                                             for i from 0
+                                             when (member i (eikonal.editor.chat:recommended-option-indices question))
+                                               collect label)
+                              :auto-submit auto-submit
+                              :cancel-predicate cancel)
+               (if cancelled
+                   (values '() nil t)
+                   (values selected nil nil)))
+             (let ((choices (append labels (list "Write my own…"))))
+               (multiple-value-bind (choice cancelled)
+                   (eikonal.editor.base:choose-one choices
+                               :prompt prompt
+                               :default (first labels)
+                               :auto-submit auto-submit
+                               :cancel-predicate cancel)
+                 (cond (cancelled (values '() nil t))
+                       ((equal choice "Write my own…")
+                        (read-free-text-question index count question
+                                                 :auto-submit auto-submit))
+                       (t (values (list choice) nil nil)))))))
+    (with-noted-errors () (close-overlay frame :question))))
 
 (defun ask-one-question-in-panel (frame pane pending index count question
                                   &key before-read)

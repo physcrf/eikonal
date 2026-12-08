@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **questions 选择题改 CLIM chooser（CG1.2，2026-12-09）**：
+  `READ-QUESTION-CHOICE` 单选改 `CHOOSE-ONE`（含“Write my own…”），多选改
+  `CHOOSE-MANY`（推荐预选），abort/timeout 走 `:CANCEL-PREDICATE`；
+  `check-question-choice` 3/0。旧自绘 choice 状态代码暂留。
+
 - **`:cancel-predicate`（CG1.2，2026-12-09）**：`ASK-FIELDS`/`CHOOSE-ONE`/
   `CHOOSE-MANY` 可传取消谓词，frame 线程每 0.2s 检查并取消；取消时 choose 不返回
   默认值。`check-ask` 15/0；`make test` 383/0、`make smoke` 22/0。

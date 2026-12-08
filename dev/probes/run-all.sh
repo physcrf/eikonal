@@ -22,6 +22,7 @@ probes=(
   check-ask-pane
   check-debugger-choice
   check-question-ask
+  check-question-choice
   check-menu-filter
   check-rack-enabled
   check-clipping-slot

@@ -550,6 +550,13 @@ completion：新增 `READ-THEME-NAME` 用 CLIM `CHOOSE-ONE` 选主题（可传 `
 不再返回默认项/选中项。这是 questions 选择题框迁移的取消/超时接缝。
 `check-ask` 扩到 15/0。
 
+**结果（questions 选择题改 CLIM chooser，2026-12-09，完成）**：
+`READ-QUESTION-CHOICE` 不再自绘选择框/读键：单选走 `CHOOSE-ONE`（额外
+“Write my own…”项回落到自由文本），多选走 `CHOOSE-MANY`（推荐项预选）；
+`PENDING` 的 abort/timeout 通过 `:CANCEL-PREDICATE` 传入。调用方返回契约不变
+`(selected custom cancelled)`。`check-question-choice`（3/0）覆盖单选默认、多选
+推荐预选。自绘 `question-choice` 状态代码暂留（未删）。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。
