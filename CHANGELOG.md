@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **光标投影收口（CM2，2026-12-08）**：位置真相是 session 的 `VIEW-STATE-CARET`，
+  buffer 的 `EDIT:POINT` 只是投影；isearch / query-replace / eval 跳转 / xref-pop /
+  editor-tools 的替换后定位曾直接挪 point，导致“搜索/替换/跳转之后光标画在旧位置、
+  行号却已变”。现在这 11 处改走 `SESSION-SET-CARET`（新
+  `GOTO-BUFFER-LINE-COLUMN`；eval-repl 改成先设 point 再 `SHOW-BUFFER`，由后者建
+  session caret）；只有后台 buffer / line view 没有 surface 时才写 point。
+  新增 `dev/probes/check-caret-point.lisp`：静态扫 GUI 直接写 point 的站点（回退行
+  标 `CM2-ALLOW` 并写理由）+ 真实 buffer surface 上 caret 行/列 == point 行/列。
+  验证：严格模式 surface-direct=0、运行时 16/16；`check-cursor-motion` 39/0；
+  `make test` 383/0；`make smoke` 22/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+
 - **包导出壳清理（GP2，2026-12-08）**：`EIKONAL.EDITOR.BASE` 在 GP1.1 拆包后仍
   导出 123 个三态全无的名字（函数/变量/类都没有），导入方拿到的是“看起来已绑定”
   的空壳，运行到才 `undefined function`。现在删掉 103 个：70 个 `:move`（定义在

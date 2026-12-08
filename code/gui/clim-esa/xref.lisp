@@ -68,7 +68,7 @@
       (if (and buffer line column)
           (progn
             (show-buffer buffer)
-            (edit:move-cursor-to-line (edit:point buffer) line column)
+            (goto-buffer-line-column buffer line column)
             (display-message "回到上次跳转的位置"))
           (progn
             (eikonal.clim:beep)

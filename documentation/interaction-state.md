@@ -155,8 +155,9 @@ focus-owner
      `caret 行 == point 行`，并用“直接挪 point”做负控制确认探针抓得到。
   2026-12-08 基线：运行时 16/16 通过；静态 45 处里 **11 处仍是 surface 直写**
   （isearch 5、eval 4、editor-tools 1、xref 1）。CM2.1 第一片已把 isearch /
-  query-replace 的 5 处改成 `SESSION-SET-CARET`，剩 **6 处**（eval 4、
-  editor-tools 1、xref 1）。命中的回退若确实不在 surface 上，行内标
+  query-replace 的 5 处改成 `SESSION-SET-CARET`；CM2.1 第二片再把 eval / xref /
+  editor-tools 的 6 处收进 `GOTO-BUFFER-LINE-COLUMN`，现在 **0 处** surface 直写
+  （surface 上写 session caret，后台 buffer/line view 回退才写 point）。命中的回退若确实不在 surface 上，行内标
   `CM2-ALLOW` 并在上一行写理由。命令：`sbcl --non-interactive --load dev/probes/check-caret-point.lisp`
   （`CHECK_CARET_POINT_STRICT=1` 时 11 处非零退出）。
 

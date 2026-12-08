@@ -124,8 +124,8 @@
 
 (defun %goto-buffer-offset (buffer offset)
   (multiple-value-bind (line column) (%offset-line-column buffer offset)
-    (edit:move-cursor-to-line (edit:point buffer) line column)
-    (values line column)))
+    ;; CM2.1：buffer 显示在 surface 上时写 session caret，point 是投影。
+    (goto-buffer-line-column buffer line column)))
 
 ;; :FACE decorations; `clim-style-context` resolves them to text-style/ink (V1).
 (defun %decorate-eval-form (buffer start end)

@@ -206,6 +206,20 @@ allowlist 并写理由。
   `make smoke` 22/0。isearch 的真实按键回合未手试（交互 loop 读 gesture），
   改动只换写入点，搜索匹配/高亮逻辑未动。
 
+### CM2.1 第二片：eval / xref / editor-tools（2026-12-08，完成）
+
+- `document-unit-motion.lisp` 新增 `GOTO-BUFFER-LINE-COLUMN`：buffer 显示在当前
+  document surface 上时写 `SESSION-SET-CARET`，否则才写 point；回退标 `CM2-ALLOW`。
+- `eval-commands.lisp`（`%GOTO-BUFFER-OFFSET`）、`editor-tools.lisp`
+  （`REPLACE-TEXT-VIA-DOCUMENT`）、`xref.lisp`（`XREF-POP`）改走它。
+- `eval-repl.lisp` 两处“先 show-buffer 再挪 point”改成“先挪 point 再 show-buffer”
+  （`SHOW-BUFFER` 用 buffer 的 point 建 session caret）；插入历史那条不 show-buffer，
+  直接走 `GOTO-BUFFER-LINE-COLUMN`。
+- 静态 surface 直写 **6 → 0**；`CHECK_CARET_POINT_STRICT=1` 通过。
+- 验证：`check-caret-point` 16/16、surface-direct=0；`check-cursor-motion` 39/0；
+  `make test` 383/0；`make smoke` 22/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK
+  （own warnings 8，未增加）。
+
 ## 5. 结果
 
-（CM2.0 完成；CM2.1 第一片完成，剩 6 处 surface 直写；CM2.2 未做。）
+（CM2.0 与 CM2.1 完成，surface 直写 11 → 0；CM2.2 公式 kill/段落协议未做。）

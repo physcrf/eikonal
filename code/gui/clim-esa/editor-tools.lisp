@@ -136,7 +136,7 @@ attributes.  Answers the new range's end position; point ends after it."
                   nodes)))
       (multiple-value-bind (after-line after-column)
           (base:document-position-line-column buffer after)
-        (edit:move-cursor-to-line (edit:point buffer) after-line after-column))
+        (goto-buffer-line-column buffer after-line after-column))
       after)))
 
 (defun %replace-text-locally (buffer old new)

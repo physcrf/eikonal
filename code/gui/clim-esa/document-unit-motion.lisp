@@ -104,3 +104,35 @@
 (defmethod edit:move ((cursor base::document-cursor)
                      (unit edit:semi-buffer) (direction t))
   (%document-unit-move cursor unit direction))
+
+;;; ---------------------------------------------------------------------------
+;;; point 投影写入（CM2.1）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 位置真相是 session 的 `VIEW-STATE-CARET`，buffer 的 `EDIT:POINT` 只是投影。
+;;; 命令要把点放到某行某列时走这里：BUFFER 正显示在 document surface 上就写
+;;; session caret（point 由 session 同步），否则才写 point。直接写 point 的
+;;; 回退只发生在后台 buffer / line view，不是第二份投影。
+
+(defun %buffer-shown-in-surface-p (buffer)
+  "BUFFER 是否显示在当前焦点的 document surface 上；是则返回该 pane。"
+  (let ((pane (with-noted-errors ()
+                (eikonal.editor.surface:document-surface-current-pane))))
+    (and pane
+         (typep pane 'eikonal.editor.surface:document-surface-pane)
+         (eq (buffer-of-pane pane) buffer)
+         pane)))
+
+(defun goto-buffer-line-column (buffer line column)
+  "Set BUFFER's point to LINE/COLUMN, through the session caret when it is shown.
+
+Returns (values line column)."
+  (let* ((pane (%buffer-shown-in-surface-p buffer))
+         (session (and pane
+                       (eikonal.editor.surface:document-surface-session pane))))
+    (if session
+        (eikonal.base:session-set-caret
+         session (document-line-column-position buffer line column))
+        ;; CM2-ALLOW: BUFFER 没有显示中的 surface（后台/line view 回退），只有 point 投影。
+        (edit:move-cursor-to-line (edit:point buffer) line column))
+    (values line column)))

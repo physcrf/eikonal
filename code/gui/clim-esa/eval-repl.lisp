@@ -120,15 +120,17 @@
                (kept (subseq text 0 start)))
           (base:fill-text-buffer-from-stream
            buffer (make-string-input-stream kept))
+          ;; CM2.1：先挪 point，再 show-buffer —— show-buffer 用 buffer 的 point
+          ;; 建 session caret；反过来写会让 caret 停在旧位置。
+          (let* ((lines (uiop:split-string kept :separator '(#\Newline)))
+                 (last-line (car (last lines))))
+            (edit:move-cursor-to-line (edit:point buffer) ; CM2-ALLOW: show-buffer 之前的落点
+                                      (1- (length lines))
+                                      (length last-line)))
           (when (and *lisp-repl-input-pane*
                      (eikonal.clim:sheet-grafted-p *lisp-repl-input-pane*))
             (show-buffer buffer eikonal.clim:*application-frame*
                          *lisp-repl-input-pane*))
-          (let* ((lines (uiop:split-string kept :separator '(#\Newline)))
-                 (last-line (car (last lines))))
-            (edit:move-cursor-to-line (edit:point buffer)
-                                      (1- (length lines))
-                                      (length last-line)))
           (display-message "已清空 REPL 输入尾巴。")))))
 
 (eikonal.editor.base:define-user-command
@@ -171,15 +173,16 @@
                 (base:fill-text-buffer-from-stream
                  buffer (make-string-input-stream new-text))
                 (setf *lisp-repl-input-start* (length new-text))
+                ;; CM2.1：point 先于 show-buffer（后者按 point 建 session caret）。
+                (let* ((lines (uiop:split-string new-text :separator '(#\Newline)))
+                       (last-line (car (last lines))))
+                  (edit:move-cursor-to-line (edit:point buffer) ; CM2-ALLOW: show-buffer 之前的落点
+                                            (1- (length lines))
+                                            (length last-line)))
                 (when (and *lisp-repl-input-pane*
                            (eikonal.clim:sheet-grafted-p *lisp-repl-input-pane*))
                   (show-buffer buffer eikonal.clim:*application-frame*
                                *lisp-repl-input-pane*))
-                (let* ((lines (uiop:split-string new-text :separator '(#\Newline)))
-                       (last-line (car (last lines))))
-                  (edit:move-cursor-to-line (edit:point buffer)
-                                            (1- (length lines))
-                                            (length last-line)))
                 (display-message "~a" summary)))))))
 
 (defvar *lisp-transcript-buffer* nil
@@ -361,9 +364,10 @@
                       (let* ((lines (uiop:split-string new-text
                                                        :separator '(#\Newline)))
                              (last-line (car (last lines))))
-                        (edit:move-cursor-to-line (edit:point buffer)
-                                                  (1- (length lines))
-                                                  (length last-line)))
+                        ;; CM2.1：显示中的 REPL 走 session caret（这里不 show-buffer）。
+                        (goto-buffer-line-column buffer
+                                                 (1- (length lines))
+                                                 (length last-line)))
                       (display-message "已插入历史 ~d。" index)))))))))
 
 (eikonal.editor.base:define-user-command
