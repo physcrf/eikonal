@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **presentation translator 选择定位（CG1.5，2026-12-09）**：在 surface pointer
+  press 直接调 finder+throw，presentation 能找到、正常点击被挡住，但 translator
+  计数仍 0；第二次 `find-innermost-presentation-match`（top record=presentation）
+  未选中 translator。接线回退。
+
 - **修正 CG1.5 translator 结论（2026-12-09）**：临时计数器证明块点击时
   translator 命令执行次数为 0；caret 移动来自原自研 `HANDLE-EVENT` 路径，
   pointer handler 未接到事件。presentation/translator 定义保留，但“点击走

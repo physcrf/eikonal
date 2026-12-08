@@ -810,6 +810,14 @@ record 路径块的 presentation 对象从 block path 改成
 path。这样既有的右键 `document-node->describe-block` translator（用
 `PRESENTATION-ARGUMENT-VALUE`）也能工作，左键 translator 4/0 不受影响。
 
+**继续定位（2026-12-09）**：在 `DOCUMENT-SURFACE-PANE` 的 pointer press 里直接调
+`HANDLE-PRESENTATION-BUTTON-PRESS`（finder + throw，绕开 stream handler）：
+块 presentation 能被找到，且自研 caret 点击被挡住；但 translator 计数器仍是 **0**，
+说明 `THROW-HIGHLIGHTED-PRESENTATION` 内部的第二次
+`find-innermost-presentation-match`（以 presentation 为 top record）没有选中
+translator。问题进一步缩到“以 presentation 为 top record 的 translator 选择”，
+而不是 pointer 分发。该接线会挡住正常点击，已回退。
+
 **修正（2026-12-09，重要）**：上面的“块左键 translator 接管”结论**不成立**。
 探针只断言了 caret 从 0 移到 10；在 `%DOCUMENT-CLICK-FROM-PRESENTATION` 里临时加
 计数器后再点块，计数保持 **0**，说明 translator 命令没有被调用，caret 移动来自
