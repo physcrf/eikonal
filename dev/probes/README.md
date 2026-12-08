@@ -39,6 +39,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-menu-filter.lisp` | CG1.2：`menu-choose :filter`（谓词过滤、NIL 原样、两入口暴露关键字；4 项） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |
 | `check-dired-confirm.lisp` | CG1.2：dired 删除确认走 CLIM 补全（空 Return 默认 no、输入 yes、Escape 取消；4 项） |
+| `check-dired-paths.lisp` | CG1.2：dired 路径提示补全（文件/子目录/文件路径同目录/不存在目录 NIL；4 项） |
 | `check-minibuffer-pane-accept.lisp` | CG1.1：真实 editor frame 上 accept 路径（default/空输入）、Escape 取消、`:completions` 走 CLIM completion、`:initial` 预填、`:history` M-p/M-n 连按与回草稿（11 项；TAB 选中留给真实窗口） |
 | `revision-keys.sexp` | `document-revision` 使用点分类（历史数据；对应审计已删） |
 

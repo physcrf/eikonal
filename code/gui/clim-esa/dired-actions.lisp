@@ -71,6 +71,21 @@
                :test #'string=)
        t))
 
+(defun dired-path-completions (default)
+  "Completion strings for a path prompt whose current value is DEFAULT.
+
+Lists the entries of DEFAULT's directory as full namestrings (directories keep
+their trailing slash), so TAB in DIRED-COPY/RENAME/MKDIR/DIRED shows siblings.
+NIL when the directory cannot be resolved.
+"
+  (let* ((path (ignore-errors (uiop:parse-native-namestring default)))
+         (dir (and path (uiop:pathname-directory-pathname path))))
+    (when (and dir (uiop:directory-exists-p dir))
+      (sort (mapcar #'namestring
+                    (append (uiop:subdirectories dir)
+                            (uiop:directory-files dir)))
+            #'string<))))
+
 (defun dired-confirm (frame prompt &key (default "no"))
   "Ask a yes/no PROMPT through CLIM input editing (completions yes/no).
 
@@ -161,7 +176,9 @@ dired confirmations (CG1.2)."
       (let ((target (%chat-call "READ-MINIBUFFER-LINE"
                      (eikonal.clim:frame-standard-input frame)
                      "Copy to directory: "
-                     :default (namestring (dired-document-directory dired)))))
+                     :default (namestring (dired-document-directory dired))
+                     :completions (dired-path-completions
+                                   (namestring (dired-document-directory dired))))))
         (when (and target (plusp (length target)))
           (multiple-value-bind (copied errors)
               (dired-copy-files paths (uiop:ensure-directory-pathname
@@ -184,7 +201,8 @@ dired confirmations (CG1.2)."
              (input (%chat-call "READ-MINIBUFFER-LINE"
                      (eikonal.clim:frame-standard-input frame)
                      (if many-p "Move to directory: " "New name: ")
-                     :default default)))
+                     :default default
+                     :completions (dired-path-completions default))))
         (when (and input (plusp (length input)))
           (let ((target (uiop:parse-native-namestring input)))
             (when (and many-p (not (uiop:directory-pathname-p target)))
@@ -205,7 +223,10 @@ dired confirmations (CG1.2)."
     (when dired
       (let ((name (%chat-call "READ-MINIBUFFER-LINE"
                    (eikonal.clim:frame-standard-input frame)
-                   "Create directory: ")))
+                   "Create directory: "
+                   :default (namestring (dired-document-directory dired))
+                   :completions (dired-path-completions
+                                 (namestring (dired-document-directory dired))))))
         (when (and name (plusp (length name)))
           (handler-case
               (progn
@@ -272,7 +293,8 @@ dired confirmations (CG1.2)."
          (input (%chat-call "READ-MINIBUFFER-LINE"
                  (eikonal.clim:frame-standard-input frame)
                  "Directory: "
-                 :default default)))
+                 :default default
+                 :completions (dired-path-completions default))))
     (when (and input (plusp (length input)))
       (let ((directory (uiop:ensure-directory-pathname
                         (uiop:parse-native-namestring input))))

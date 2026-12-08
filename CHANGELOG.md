@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **dired 路径提示带补全（CG1.2 第五片，2026-12-08）**：copy/rename/mkdir/dired 的
+  路径提示通过 `DIRED-PATH-COMPLETIONS` 列出默认路径所在目录的兄弟条目（目录带尾
+  斜杠），TAB 走 CLIM `complete-input`。新增 `check-dired-paths`（4/0）；
+  `make test` 383/0、`make smoke` 22/0、BUILD-OK（0 warnings）。
+
 - **typeset-block-record（CG1.3 第一片，2026-12-08）**：新增块级 CLIM output record
   `EIKONAL.TYPESETTING.CLIM:TYPESET-BLOCK-RECORD`：bbox 取 layout box 的
   width/height+depth，`REPLAY-OUTPUT-RECORD` 调块 painter（默认

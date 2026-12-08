@@ -400,6 +400,12 @@ elapsed 5ms、不阻塞）。
 `dev/probes/check-dired-confirm.lisp`（4/0）。这是朝向 accepting-values 的过渡，
 仍用迷你缓冲而不是 presentation 对话框。
 
+**结果（第五片：dired 路径补全，2026-12-08，完成）**：dired 的 copy / rename /
+mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：列出默认路径
+所在目录的兄弟条目（目录带尾斜杠），TAB 走 CLIM `complete-input`。新增
+`dev/probes/check-dired-paths.lisp`（4/0：文件、子目录、从文件路径找到同一目录、
+不存在目录返回 NIL）。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。
