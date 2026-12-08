@@ -347,6 +347,14 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   (or (ignore-errors (theme-face-ink :completion-overlay :foreground nil))
       clim:+black+))
 
+(defun smex-overlay-border-ink ()
+  "浮层四周那圈 1px 边框。
+
+用 `:shadow`（次要文字灰）而不是 `COMPLETION-OVERLAY-BORDER`：后者在浅色主题里是
+#e1e4e8，白底整宽面板上几乎看不见；这里要的是一条能分清「浮层/编辑器」的界线。"
+  (or (ignore-errors (theme-face-ink :shadow :foreground nil))
+      (clim:make-gray-color 0.55)))
+
 (defun smex-overlay-selected-ink ()
   (or (ignore-errors
         (theme-face-ink :completion-overlay-selected :background nil))
@@ -703,6 +711,18 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
                                     pane doc doc-max doc-style key-ink)
                               doc-x baseline
                               :ink key-ink :text-style doc-style))))))))
+      ;; 整圈 1px 边框：列表浮在编辑器之上，用一条边把浮层的范围说清楚。
+      (let ((w (or (ignore-errors
+                     (round (clim:bounding-rectangle-width pane)))
+                   0))
+            (h (or (ignore-errors
+                     (round (clim:bounding-rectangle-height pane)))
+                   0)))
+        (when (and (plusp w) (plusp h))
+          (clim:draw-rectangle* pane 0 0 (1- w) (1- h)
+                                :filled nil
+                                :ink (smex-overlay-border-ink)
+                                :line-thickness 1)))
       (finish-output pane))))
 
 ;;; ---------------------------------------------------------------------------
