@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **presentation 记录生命周期（CG1.5，2026-12-09）**：线性扫描 output history 也
+  找不到点击时的 presentation；history 在重画/焦点变化时被 clear。translator 接线
+  需要持久的 presentation 记录或从 scene segments 合成。接线回退。
+
 - **round 152 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
   44/44；CG1.5 命中层仍待设计。
 

@@ -840,6 +840,13 @@ translator。问题进一步缩到“以 presentation 为 top record 的 transla
 finder）+ context handler 执行 command form：自研点击仍被挡住、translator 计数仍
 0。最可能的解释是第一次 finder 返回的是 **blank-area 兜底 presentation**（真实块
 记录没有在 pointer 坐标上命中），因此 applicable translator 不是块 translator。
+再试**线性扫描** `STREAM-OUTPUT-HISTORY`（`PRESENTATION-AT-POSITION`，绕开 tree
+index/blank-area），pointer handler 仍找不到 presentation，点击继续落到自研路径。
+结论：点击时刻 history 里很可能已经没有 presentation 记录（record 路径在重画/
+焦点变化时被 clear），不是遍历算法问题。要接 translator，必须先让 presentation
+记录在两次点击之间**持久存在**，或者从 scene segments 合成 presentation；这是
+CG1.5 的前置改造。
+
 坐标/hit 这一层需要单独查；surface 点击仍保持自研路径。
 
 两项都已回退；surface 点击保持自研路径。
