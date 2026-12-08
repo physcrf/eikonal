@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **record 路径视觉验证（CG1.3，2026-12-09）**：`check-record-draws` 3/0；
+  重新打开后 AE=0、与 blank 差 2805，确认小文档 record 路径真正绘制。run-all 50/50。
+
 - **单遍 record+draw 负结果（CG1.3，2026-12-09）**：`:record t :draw t` 没有
   真正画到 medium；小文档 AE=0 是旧帧残留，rd1 滚动/expose 失败。已回退到
   record + replay 两遍路径。

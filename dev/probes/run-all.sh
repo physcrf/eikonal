@@ -28,6 +28,7 @@ probes=(
   check-block-click-translator
   check-small-doc-record-path
   check-small-doc-click
+  check-record-draws
   check-document-scrollbar-gadget
   check-split-layout
   check-rotate-window

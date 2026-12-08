@@ -591,6 +591,11 @@ rd1 在大文档一侧仍 scene（p95 11ms），8192 会把它切到 record（p9
 AE=0 是旧帧像素残留；rd1 的滚动 240px 画面不变、expose 重画差 64728px 正好暴露。
 已回退到 `:record t :draw nil` + replay 的两遍路径；阈值保持 6144。
 
+**结果（record 路径视觉验证，2026-12-09，完成）**：
+`check-record-draws`：打开小文档（默认 record）→截屏；换空白文档截屏；再打开原文档
+截屏。两次原文档截图 **AE=0**，且与空白文档差 2805，证明 record 路径确实绘制而非
+旧帧残留。添加到 run-all 后 50/50。
+
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成
