@@ -501,6 +501,27 @@
 (check "GLOBAL-TABLE 从 editor.api 导出"
        (eq :external (nth-value 1 (find-symbol "GLOBAL-TABLE" :eikonal.editor.api))))
 
+;;; ---------------------------------------------------------------------------
+;;; 7. 帧类符号 EIKONAL 在 GUI 包里是同一个
+;;; ---------------------------------------------------------------------------
+;;;
+;;; GUI 文件按名字引用帧类：`(typep frame 'eikonal)`。包没有 `(:import-from
+;;; #:eikonal.editor.base #:eikonal)` 时，读到的 `eikonal` 会 intern 进本包，
+;;; TYPEP 直接报 `unknown type specifier: EIKONAL`。platform 包曾漏掉这一个
+;;; import：帧读取 / 截图 / eval 的平台入口在活镜像里全报 unknown type
+;;; （2026-12-08 用户报迷你缓冲 unknown type）。这里钉住符号同一性，不是类型行为。
+
+(check "GUI 包里的 EIKONAL 都解析到编辑器帧类"
+       (let ((class (find-class 'eikonal.editor.base:eikonal)))
+         (and class
+              (loop for name in '("EIKONAL.EDITOR.PLATFORM" "EIKONAL.EDITOR.SURFACE"
+                                  "EIKONAL.EDITOR.CHAT" "EIKONAL.EDITOR.API")
+                    for package = (find-package name)
+                    always (and package
+                                (let ((symbol (find-symbol "EIKONAL" package)))
+                                  (and symbol
+                                       (eq (find-class symbol nil) class))))))))
+
 (let ((ok (report-audit :label "API 分层检查")))
   (format t "~&@@@ ~:[API-SURFACE-FAILED~;API-SURFACE-OK~]~%" ok)
   (finish-output)
