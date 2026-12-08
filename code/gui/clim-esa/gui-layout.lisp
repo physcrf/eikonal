@@ -513,7 +513,7 @@ ACCEPT with the field's presentation type and default.
                             :stream pane :prompt prompt
                             :default default :insert-default t)))))
 
-(defun ask-fields (fields &key auto-submit)
+(defun ask-fields (fields &key auto-submit timeout)
   "Read several fields in one inline ACCEPTING-VALUES form.
 
 FIELDS is a list of plists: (:name symbol :prompt string :type presentation-type
@@ -525,7 +525,8 @@ the form has been displayed).
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (or (editor-window frame)
                    (eikonal.clim:frame-standard-input frame)))
-         (results '()))
+         (results '())
+         (cancelled nil))
     (eikonal.clim:accepting-values (pane)
       ;; ACCEPTING-VALUES may run the continuation more than once (initial
       ;; display, then after submit); replace the alist each time so the last
@@ -539,13 +540,20 @@ the form has been displayed).
             (push (cons name (ask-field-value pane field))
                   current)))
         (setf results (nreverse current)))
-      (when auto-submit
-        (eikonal.clim:queue-function-event
-         (eikonal.clim:frame-top-level-sheet frame)
-         #'eikonal.clim:submit-accept-values)))
-    results))
+      (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
+        (when auto-submit
+          (eikonal.clim:queue-function-event sheet
+                                             #'eikonal.clim:submit-accept-values))
+        (when timeout
+          (eikonal.clim:schedule-function-event
+           sheet
+           (lambda ()
+             (setf cancelled t)
+             (eikonal.clim:cancel-accept-values))
+           timeout))))
+    (values results cancelled)))
 
-(defun ask (prompt &key (default "") (insert-default t) auto-submit)
+(defun ask (prompt &key (default "") (insert-default t) auto-submit timeout)
   "Read one string in an inline CLIM accepting-values form.
 
 PROMPT names the field; DEFAULT pre-fills it (INSERT-DEFAULT controls whether it
@@ -556,15 +564,23 @@ for the offscreen probe, normal callers leave it NIL.
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (or (editor-window frame)
                    (eikonal.clim:frame-standard-input frame)))
-         (value default))
+         (value default)
+         (cancelled nil))
     (eikonal.clim:accepting-values (pane)
       (setf value (eikonal.clim:accept 'string
                                        :stream pane
                                        :prompt prompt
                                        :default default
                                        :insert-default insert-default))
-      (when auto-submit
-        (eikonal.clim:queue-function-event
-         (eikonal.clim:frame-top-level-sheet frame)
-         #'eikonal.clim:submit-accept-values)))
-    value))
+      (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
+        (when auto-submit
+          (eikonal.clim:queue-function-event sheet
+                                             #'eikonal.clim:submit-accept-values))
+        (when timeout
+          (eikonal.clim:schedule-function-event
+           sheet
+           (lambda ()
+             (setf cancelled t)
+             (eikonal.clim:cancel-accept-values))
+           timeout))))
+    (values value cancelled)))

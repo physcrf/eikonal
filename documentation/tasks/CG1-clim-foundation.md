@@ -449,6 +449,13 @@ mkdir / dired 四个路径提示把 `DIRED-PATH-COMPLETIONS` 传给读入器：�
 **5/0**，一次验证 string/integer/member/boolean/completion/pathname 六个字段的
 默认值与返回类型。校验钩子、`:style :compact`、`:timeout` 与非阻塞宿主仍未做。
 
+**结果（第九片：`:timeout`，2026-12-09，完成）**：`ASK` / `ASK-FIELDS` 增加
+`:timeout` 秒数：表单显示后由 CLIM 调度一个函数事件，到点设置 `cancelled` 并
+`CANCEL-ACCEPT-VALUES`；两个函数改为返回 `(values value cancelled)` /
+`(values alist cancelled)`。CLIM 补公共 `SCHEDULE-FUNCTION-EVENT`（`lambda-event`
++ extensions 的 `schedule-event`）。`check-ask` 扩到 **6/0**：`timeout 0.3` 的
+单字段表单被取消并返回默认值 `("probe" T)`。非阻塞 `accept-values-pane` 宿主仍未做。
+
 **拥有文件**：`eikonal.clim/toolkits/clim/dialogs/*`、
 `eikonal/code/gui/clim-esa/chat/questions*`、`debugger.lisp`、`themes.lisp`、
 `dired-actions.lisp`、`packages.lisp`（只改对话入口）。

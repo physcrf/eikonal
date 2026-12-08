@@ -26,6 +26,7 @@
 (defvar *process* nil)
 (defvar *result* nil)
 (defvar *fields* nil)
+(defvar *timeout-result* nil)
 (defvar *error* nil)
 
 (cl:in-package #:eikonal.editor.base)
@@ -53,6 +54,16 @@
                    (list :name :path :prompt "Path: " :type :pathname
                          :default #p"/tmp/x"))
              :auto-submit t))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+
+(define-internal-command (com-probe-ask-timeout :command-table global-table) ()
+  (setf cl-user::*timeout-result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (multiple-value-bind (value cancelled)
+          (ask "Probe timeout: " :default "probe" :timeout 0.3)
+        (setf cl-user::*timeout-result* (list value cancelled)))
     (error (condition)
       (setf cl-user::*error* condition))))
 
@@ -95,7 +106,16 @@
                   (equal '((:name . "probe") (:count . 7) (:choice . "b")
                            (:flag . t) (:comp . "a") (:path . #p"/tmp/x"))
                          *fields*)
-                  (format nil "fields=~s" *fields*))))
+                  (format nil "fields=~s" *fields*)))
+       (setf *error* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-ask-timeout))
+       (wait-until (lambda () (or *timeout-result* *error*)))
+       (if *error*
+           (check "ASK timeout 没有报错" nil (princ-to-string *error*))
+           (check "ASK timeout 取消并返回默认值"
+                  (equal '("probe" t) *timeout-result*)
+                  (format nil "result=~s" *timeout-result*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **`ask` / `ask-fields` 的 `:timeout`（CG1.2 第九片，2026-12-09）**：表单显示后
+  调度一个函数事件，到点标记 cancelled 并 `CANCEL-ACCEPT-VALUES`；返回值改为
+  `(values value cancelled)`（ask-fields 为 alist + cancelled）。CLIM 补公共
+  `SCHEDULE-FUNCTION-EVENT`。`check-ask` 6/0（超时返回 `("probe" T)`）；
+  CLIM 测试 2193/0、`make test` 383/0、`make smoke` 22/0、BUILD-OK。
+
 - **ASK-FIELDS 字段类型覆盖（CG1.2 第八片，2026-12-09）**：新增
   `ASK-FIELD-VALUE` 分派：string/integer/member/completion 走 presentation
   accept；`:boolean` 用 MEMBER-ALIST（Yes/No → T/NIL）；`:pathname` 收字符串后
