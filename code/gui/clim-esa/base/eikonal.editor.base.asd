@@ -24,6 +24,7 @@
                ;; 和 CLUFFER 以前靠 EIKONAL.BASE 传递，ALEXANDRIA 靠 CLIM 传递。
                "alexandria"
                "eikonal.text.editing"
+               "eikonal.mode"
                ;; ESA 收编（CG1.7）：12 个模块由伞系统一次装齐；PACKAGES.LISP 的
                ;; #:cmd/#:mini/#:info 等 nickname 依赖的包都在这里。
                "eikonal.clim.esa")

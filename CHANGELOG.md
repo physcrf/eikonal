@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **project-check 转绿（CG1.7 清理，2026-12-09）**：补齐
+  `eikonal.appearance/packages.lisp` 文件头；按 project-check 报告为
+  `editor/surface`、`editor/chat`、`editor.base`、`editor.api` 显式声明直接引用的
+  系统依赖。`make project-test` 83/0；BUILD-OK、`make test` 383/0、
+  `make smoke` 22/0、`make index` 更新。
+
 - **清理无用包装（CG1.7，2026-12-09）**：删除无调用方的 `COMPLETE-STRING`（及其
   导出）、`EXTENDED-COMMAND-HISTORY-POSITION`、`EXTENDED-COMMAND-HISTORY-COMMAND`。
   BUILD-OK（own warnings 17→3）、`make test` 383/0、`make smoke` 22/0、

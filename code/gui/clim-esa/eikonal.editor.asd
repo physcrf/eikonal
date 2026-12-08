@@ -14,6 +14,11 @@
                ;; 等包，由伞系统带进来）、TEXT.EDITING，以及 BUFFER-SWITCH.LISP
                ;; 里切缓冲区用到的 ESA 的 frame 与 utilities。
                "eikonal.clim"
+               ;; PLATFORM-/SURFACE-PACKAGES.LISP directly import these.
+               "eikonal.document"
+               "eikonal.conditions"
+               "eikonal.buffer"
+               "eikonal.typesetting.clim"
                ;; 折叠机制是核心系统（纯 CL）：聊天面板的展开状态、分组都建立在它上面。
                ;; 它不依赖 chat/document/CLIM，方向只有 editor/chat → fold。
                "eikonal.fold"
@@ -176,7 +181,11 @@
 (defsystem "eikonal.editor/chat"
   :version "1.0.0"
   :license "BSD"
-  :depends-on ("eikonal.editor/windows")
+  :depends-on ("eikonal.editor/windows"
+               ;; CHAT-PACKAGES.LISP directly imports these.
+               "eikonal.editor/surface"
+               "eikonal.editor.base"
+               "eikonal.base")
   :serial t
   :components (
                ;; 运行状态那只鲸鱼的逐帧折线（dsh web 的 APNG 抽出来的数据），见

@@ -1,3 +1,4 @@
+;;; appearance/packages.lisp — 命名 face 与外观协议的包定义。
 (cl:defpackage #:eikonal.appearance
   (:use #:common-lisp)
   (:import-from #:eikonal.conditions

@@ -795,6 +795,13 @@ nickname/build-menu）与 `eikonal.ebib` 的引用同步。BUILD-OK、`make test
 BUILD-OK（own warnings 从 17 降到 3）、`make test` 383/0、`make smoke` 22/0、
 smex provider 26/0。
 
+**结果（清理片：project-check 转绿，2026-12-09）**：修掉 `make project-test` 的
+3 类失败——补 `eikonal.appearance/packages.lisp` 的文件头；给
+`eikonal.editor/surface` 显式列出 `document/conditions/buffer/typesetting.clim`
+依赖，给 `editor/chat` 列出 `surface/base/eikonal.base`，给 `editor.base` 列出
+`eikonal.mode`，给 `editor.api` 列出 `editor/surface`。`make project-test`
+**83/0**；BUILD-OK、`make test` 383/0、`make smoke` 22/0。
+
 ### CG1.7 ESA 收编 + 清理
 
 **目标**：把 `eikonal/esclados/` 搬成 `eikonal.clim/esa/`（`eikonal.clim.esa`），
