@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.5 accept/文本点击未完成记录（2026-12-09）**：`accept :stream surface`
+  与 ESA 事件循环未对齐（点击不能完成 accept）；嵌套文本 presentation bbox 需
+  坐标变换才能用于 pointer 事件。块级 translator 端到端 4/0 不受影响。
+
 - **document-node 基础 translator（CG1.5 第七片，2026-12-09）**：文本/链接/块节点
   在 record 路径下都能被 `:select` translator 接管；块 translator 优先级更高。
   check-block-click 4/0、run-all 42/42。

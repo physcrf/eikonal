@@ -811,6 +811,13 @@ path。这样既有的右键 `document-node->describe-block` translator（用
 仍优先。`check-block-click-translator` 4/0、run-all 42/42、`make test` 383/0、
 `make smoke` 22/0。
 
+**未完成（2026-12-09）**：尝试在命令里对 surface pane 调
+`CLIM:ACCEPT 'BLOCK :stream pane`，再把左键事件排到同一 pane：accept 一直等待，
+点击没有完成它（命令阻塞、没有返回 handle）。判断是 accept 的输入流/事件循环与
+ESA 命令循环还没对齐，需要单独的 stream/input-context 接法。另：嵌套文本
+presentation 的 bbox 是父记录局部坐标，直接用于 pointer 事件会点不中；文本
+translator 的端到端探针暂缺。块级 translator 的端到端探针（4/0）仍有效。
+
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
 **目标**：让 presentation translator 和 `accept` 真正接管点击；删自研
