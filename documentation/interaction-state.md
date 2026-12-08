@@ -147,6 +147,16 @@ focus-owner
 - 开发构建断言：同一 pane 的 caret 行 == point 行；不等时打印调用点。
 - 静态探针：`python3 dev/probes/check-cursor-writes.py` 检查导航文件不再直接写
   `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET`。
+- **投影审计（CM2.0）**：位置真相是 `VIEW-STATE-CARET`，buffer 的 `EDIT:POINT` 只是
+  投影；`dev/probes/check-caret-point.lisp` 做两件事：
+  1. 扫 GUI 树里直接写 point 的站点（`EDIT:MOVE-CURSOR-TO-LINE`、`(setf (edit:mark`、
+     `(setf (edit:point`），把 line view/help/列表 pane 等已知例外列进 allowlist；
+  2. 在真实 buffer surface 上跑方向键/C-a/C-e/词/段/跳转，每步断言
+     `caret 行 == point 行`，并用“直接挪 point”做负控制确认探针抓得到。
+  2026-12-08 基线：运行时 16/16 通过；静态 45 处里 **11 处仍是 surface 直写**
+  （isearch 5、eval 4、editor-tools 1、xref 1），留给 CM2.1 逐片改成
+  `SESSION-SET-CARET`。命令：`sbcl --non-interactive --load dev/probes/check-caret-point.lisp`
+  （`CHECK_CARET_POINT_STRICT=1` 时 11 处非零退出）。
 
 ## 4. Esc 的优先级（已落地）
 

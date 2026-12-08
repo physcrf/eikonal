@@ -1,6 +1,6 @@
-# CM2 · 光标模型续：position/point 投影 + 公式命令协议（design）
+# CM2 · 光标模型续：position/point 投影 + 公式命令协议（in-progress）
 
-> 状态：**design**（2026-12-08 开；未开工）。
+> 状态：**in-progress**（2026-12-08 开；CM2.0 投影审计已落地，CM2.1/CM2.2 待做）。
 > 来源：2026-12-08 光标/移动统一复查（CM1 后续）。CM1 已把方向键、C-a/C-e、
 > 词/段、表格、公式方向键、点击、拖选、翻页、跳转收进
 > `DOCUMENT-SURFACE-APPLY-CARET`；本轮又把 pane 的 `CARET-AFFINITY` +
@@ -175,8 +175,24 @@ allowlist 并写理由。
 
 ## 4. 验证记录
 
-（未开工。开工后每片追加：日期、片名、探针 before/after、跑过的命令与数字。）
+### CM2.0 投影审计（2026-12-08，完成）
+
+- 新增 `dev/probes/check-caret-point.lisp`：
+  - 静态扫描 `code/gui/clim-esa/**/*.lisp` 里 `(edit:move-cursor-to-line`、
+    `(setf (edit:mark`、`(setf (edit:point`；line view/help/列表 pane/编辑原语等
+    16 个文件列进 allowlist（每条带理由），其余计为 surface 直写。
+  - 运行时：真实 buffer surface（`open-document-session` + `make-buffer-document-session`）
+    跑初始 set-caret、←/→/↑/↓、C-a/C-e、M-f/M-b、C-↑/C-↓、跳文末/文首，
+    每步断言 caret 行 == point 行；负控制直接 `move-cursor-to-line`，探针必须抓到
+    caret=0:0 / point=2:0，再 `session-set-caret` 回同步。
+- 基线：静态 45 处，**11 处 surface 直写**（`isearch.lisp` 3、
+  `isearch-query-replace.lisp` 2、`eval-repl.lisp` 3、`eval-commands.lisp` 1、
+  `editor-tools.lisp` 1、`xref.lisp` 1）；运行时 16/16 通过。
+- 文档：`documentation/interaction-state.md` §3 加“投影审计”一段；
+  `dev/probes/README.md` 登记探针。
+- 命令：`sbcl --non-interactive --load dev/probes/check-caret-point.lisp`
+  → `@@@ CARET-POINT-OK checks=16 failures=0 surface-direct=11`。
 
 ## 5. 结果
 
-（未开工。）
+（CM2.1/CM2.2 未做。CM2.0 的产出见 §4；11 处 surface 直写是 CM2.1 的输入。）
