@@ -673,6 +673,7 @@
    #:document-surface-hover-action
    #:document-surface-line-number-cache
    #:document-surface-line-number-cache-layout
+   #:document-surface-record-path-p
    #:document-surface-line-numbers
    #:document-surface-mark
    #:document-surface-pane

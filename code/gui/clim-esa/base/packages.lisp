@@ -234,6 +234,7 @@
    #:document-surface-hover-action
    #:document-surface-line-number-cache
    #:document-surface-line-number-cache-layout
+   #:document-surface-record-path-p
    #:document-surface-line-numbers
    #:document-surface-pane-layout
    #:document-surface-paragraph-style

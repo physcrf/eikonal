@@ -731,6 +731,13 @@ IME 组合串）与选区不再“临时 replay 后丢弃”，改由
 `check-chat-live`（5/0）覆盖展开、非零高度与两条缓存行为。转录区整段刷新与
 消息 record 仍是后续片。
 
+**结果（第二片：转录 pane 使用 record path，2026-12-09，完成）**：
+`document-surface-pane` 新增 `RECORD-PATH-P` 槽（默认 NIL），聊天
+`CHAT-TRANSCRIPT-SURFACE-PANE` 默认 T；`DOCUMENT-SURFACE-REDRAW-SCENE` 在该槽为真
+时也走“record t/draw nil + replay”。`check-chat-transcript-records`（4/0）：转录
+pane 选择 record path、history 43 个记录、与 scene 截图 AE=0。消息级
+`updating-output` 仍是后续。
+
 ### CG1.4 聊天 = output record / redisplay（依赖 CG1.3）
 
 **目标**：聊天转录/流式输出改用 CLIM 增量，不再整段 `window-clear`。

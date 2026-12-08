@@ -21,6 +21,7 @@ probes=(
   check-av-pane
   check-ask-pane
   check-chat-live
+  check-chat-transcript-records
   check-debugger-choice
   check-question-ask
   check-question-choice

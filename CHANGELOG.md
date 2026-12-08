@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **聊天转录 pane 使用 record path（CG1.4 第二片，2026-12-09）**：
+  `document-surface-pane` 的 `RECORD-PATH-P` 槽；chat transcript 默认 T，整帧
+  record+replay。`check-chat-transcript-records` 4/0（43 记录、AE=0）。
+
 - **icon-button painter 共享到任务条（CG1.6 第十一片，2026-12-09）**：CLIM 公共
   `DRAW-ICON-BUTTON`；icon-button 与聊天任务条动作图标共用。`make test` 383/0、
   `make smoke` 22/0。

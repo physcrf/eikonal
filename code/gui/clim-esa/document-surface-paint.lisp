@@ -780,7 +780,8 @@ direct-draw scene path.  The record path measured p95 32ms in check-rd1-scene
   (let ((*document-surface-redrawing-scene* t))
     (eikonal.clim:window-clear pane))
   (eikonal.clim:with-output-buffered (pane)
-    (if *document-surface-record-path*
+    (if (or *document-surface-record-path*
+            (eikonal.editor.surface:document-surface-record-path-p pane))
         (progn
           (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
             (document-surface-display frame pane))

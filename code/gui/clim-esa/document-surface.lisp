@@ -181,6 +181,8 @@ column, instead of leaving a stale goal behind for the next up/down.
    (pointer-inside-p :initform nil :accessor eikonal.editor.surface:document-surface-pointer-inside-p)
    ;; 左侧行号列：默认关闭（2026-12-01 起编辑面不显示行号）；显式置 T 才画，且
    ;; 当前文档是可编辑缓冲区时才画（见 DOCUMENT-SURFACE-GUTTER-WIDTH）。
+   (record-path-p :initform nil :initarg :record-path-p
+                  :accessor eikonal.editor.surface:document-surface-record-path-p)
    (line-numbers-p :initform nil :accessor eikonal.editor.surface:document-surface-line-numbers)
    ;; 行号按 layout 缓存：layout 换一次才重算「第 i 行是文档第几行」。
    (line-number-cache-layout :initform nil :accessor eikonal.editor.surface:document-surface-line-number-cache-layout)

@@ -16,6 +16,7 @@
    ;; 几像素 —— 看上去就是「末行下面一条很细的残线」（用户 2026-10-26 报过一次，
    ;; 2026-11-04 又见）。见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES。
    (whole-lines-p :initform t))
+  (:default-initargs :record-path-p t)
   (:documentation
    "主聊天面板里显示只读聊天 document 的 surface 窗格。
 
