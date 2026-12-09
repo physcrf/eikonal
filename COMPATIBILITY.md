@@ -29,8 +29,9 @@
 `python3 dev/probes/check-compatibility.py`；它只报告，不判定。
 
 上表是**发布 pin**：`eikonal.clim` 1.0.0 的发布 pin 是 `3d078ee`，本表与 deps
-当前指向 `7ba3cac`（KN1/RF1 之后的人工核对点）。开发树 HEAD 领先这些 pin：
-eikonal `19693656`、eikonal.clim `cd05178`、eikonal.harness `8b32c07`；
+当前指向 `7ba3cac`（KN1/RF1 之后的人工核对点）。开发树 HEAD 领先这些 pin（2026-12-09 核对时）：
+eikonal `19693656`+（之后只有文档/注释提交）、eikonal.clim `cd05178`、
+eikonal.harness `8b32c07`；
 `dev/fresh-checkout.sh` 按上表 pin clone，下一版发布时再统一前进。
 发布记录见 [releases/1.0.0.md](documentation/releases/1.0.0.md)。
 
