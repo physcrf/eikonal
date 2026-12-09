@@ -1,0 +1,122 @@
+# CG2 · CG1 补完：surface accept、聊天 cache、大文档 record、布局收尾（in-progress）
+
+> 状态：in-progress；2026-12-09 开。来源：CG1 以「完成（带偏差）」结项并随
+> [batch5](../archive/2026-12-archive-batch5.tar.gz) 归档后，作者要求按
+> CG1.5 → CG1.4 → CG1.3 → CG1.6 的顺序把偏差补完。
+> 相关：[CG1（batch5）](../archive/2026-12-archive-batch5.tar.gz)、
+> [../clim-foundation.md](../clim-foundation.md)、[README.md](README.md)。
+
+**一句话**：CG1 的机制已落地，但每条线都留了一个可数的缺口。本任务只补这些缺口，
+不重做 CG1 已验收的部分；每片先写一个会红的探针，再改代码，最后删掉对应的旧副本。
+
+---
+
+## 1. 缺口清单（CG1 归档时明确记录的）
+
+| 原切片 | 缺口 | 当前证据 |
+| :--- | :--- | :--- |
+| CG1.5 | surface 上的 CLIM `accept` 未接；焦点 input context 全链路未验证；拖拽 translator 未验证；自研 `presentation-accept` 保留 | `code/gui/clim-esa/presentation-accept.lisp` 428 行；`document-surface-pointer.lisp` 的 `presentation-accept-active-p` 分支 |
+| CG1.4 | 聊天消息级 `:unique-id` cache 未做；跨帧持久 history 未做；transcript 仍整帧 record+replay | [../clim-foundation.md](../clim-foundation.md) 表 |
+| CG1.3 | 大文档仍走 scene；record 没有大文档性能数据，scene 分支未删 | 同上 |
+| CG1.6 | `%PLACE-WINDOWS` 保留为 placement adapter；状态栏 permission 图标仍是只读指示器 | 同上 |
+
+「拖拽 translator」并入 CG2.1：surface 已经有真实 SDL 点击基础设施，先把 accept 与
+焦点接上，再补拖拽（拖拽语义仍是编辑器选区，不强行改成 CLIM drag-and-drop）。
+
+## 2. 切片与顺序
+
+### CG2.1 = CG1.5：surface CLIM accept + 焦点 input context
+
+1. 写 `dev/probes/check-surface-accept.lisp`：真实 SDL 点击 record 路径上的块
+   presentation，`accept 'eikonal.presentation.types:block` 返回该 handle；再验证
+   取消（Esc）与「点错类型不返回」。
+2. 把 `read-presentation-argument` 从自研循环改为 CLIM `accept`；保留「输入路径/
+   类型名」的回退只在 `accept` 不可用的 headless 场景。
+3. 焦点：`port-keyboard-input-focus` + input context 表达编辑器/迷你缓冲焦点；
+   删除点击后手工搬焦点的代码路径（先列点，再逐条改）。
+4. 删除 `presentation-accept.lisp`（候选高亮改 presentation highlighting；若 CLIM
+   高亮不满足视觉，再在 CLIM 侧补一个公共入口，不在应用里留第二份 accept）。
+5. 判据：新探针 ≥6 项；`check-sdl-click-translator` 不回归；M-x 节点参数仍可用；
+   Esc/前缀键/abort 不回归；`make test`、`make smoke`。
+
+**拥有文件**：`code/gui/clim-esa/presentation-accept.lisp`（删）、
+`extended-command-read.lisp`、`document-surface-pointer.lisp`、
+`document-surface-paint.lisp`、`base/presentation.lisp`、
+`eikonal.clim/toolkits/clim/presentations/*`、`toolkits/clim/frames/*`、
+`toolkits/clim/panes/stream-panes.lisp`、`silex/windowing/*`、`esa/top-level/*`。
+
+### CG2.2 = CG1.4：聊天消息级 cache + 持久 history
+
+1. 每条消息一个 `updating-output`，`:unique-id` = 消息 id + revision，
+   `:cache-value` = 渲染输入摘要；追加只重画新消息。
+2. transcript 的 output history 跨帧持久（按会话存/取 record tree，或把历史消息
+   保留在 output history 而不是每帧重建）；探针验证「重开窗口后 history 仍在」。
+3. 判据：`check-chat-live` 不回归；新增 `check-chat-message-cache`（同内容重画
+   AE=0、追加只重画 1 条）；持久 history 探针。
+
+**拥有文件**：`code/gui/clim-esa/chat/*`、`code/typesetting/clim/*record*`。
+
+### CG2.3 = CG1.3：大文档 record 性能或删除 scene 分支
+
+先测：大文档（例如 40MB 级 fixtures / `dev/fixtures`）在 record 路径的打开与滚动
+p95；若 record 路径可接受，删除 scene 分支与 `document-surface-scene`；若不可接受，
+把 scene 明确降为 record 的只读缓存并记录数字。判据写在结果里，不靠感觉。
+
+**拥有文件**：`code/gui/clim-esa/document-surface-paint.lisp`、`base/presentation.lisp`、
+`document-surface-hit-test.lisp`、`code/typesetting/clim/*`。
+
+### CG2.4 = CG1.6：移除 `%PLACE-WINDOWS` + 状态图标 gadget 化
+
+1. 让 CLIM layout/allocate 独占 `SHEET-TRANSFORMATION`，删 `%PLACE-WINDOWS` 与
+   manual rack 的 placement adapter；分窗/rotate/分隔条探针保持通过。
+2. 状态栏 permission 图标改 `ICON-BUTTON-PANE`（或 presentation），删除只读指示器分支。
+3. 判据：`check-split-layout`/`check-rotate-window`/`check-separator-drag` 不回归；
+   新增 `check-status-bar-gadget`。
+
+**拥有文件**：`code/gui/clim-esa/windows-layout.lisp`、`windows-tree.lisp`、
+`gui-layout.lisp`、`ai-status-bar.lisp`、`eikonal.clim/toolkits/clim/panes/*`、
+`toolkits/clim/gadgets/*`。
+
+### CG2.5：收尾
+
+全部切片完成后归档进新的 batch，更新 [README.md](README.md)、
+[../README.md](../README.md)、[../archive/README.md](../archive/README.md)。
+
+## 3. 共同约束
+
+- 每片先写会红的探针；探针不是门禁，但结果必须写数字。
+- 不重开 CG1 已完成的机制；只补上表四行。
+- 改 `code/gui` 光标/公式文件时与其它窗口串行；一次只动一个所有权集合。
+- 归档前 `make test` 与 `dev/probes/run-all.sh` 必须通过；`make smoke` 用于窗口栈改动。
+
+## 4. 结果
+
+### CG2.1（2026-12-09，进行中）
+
+**已完成：surface 上的 CLIM `accept`**
+
+- 新增 `dev/probes/check-surface-accept.lisp`：真实 SDL 点击 record 路径的块
+  presentation，`accept 'eikonal.presentation.types:block` 返回该 handle
+  （`:KIND :BLOCK`、`:PATH #(2)`）；点 text presentation 不满足 block accept。
+  探针 **6/0**。
+- 根因与修复在 `eikonal.clim`（commit `90f79b1`）：
+  1. `STREAM-READ-CHAR` / `-NO-HANG` 原来显式传
+     `:pointer-button-press-handler nil`。`accept` 对没有专门方法的类型走
+     `ACCEPT-USING-READ` → `read` → `read-char`，所以 surface 点击全被丢掉；
+     改为传当前 `*POINTER-BUTTON-PRESS-HANDLER*`。
+  2. `STREAM-INPUT-WAIT` 收到 pointer press 时原来直接 `handle-event` 到事件
+     sheet。现在最内层 input context 既不是 pointer-only `T`、也不是 command
+     context 时，先走 `FRAME-INPUT-CONTEXT-BUTTON-PRESS-HANDLER`；命中就 throw
+     到 accept 的 continuation，没命中再照旧 dispatch。throw 外层绑定
+     `*PRESENTATION-CLICK-EVENT*`，点击 translator 保留原坐标。
+- 回归：`check-sdl-click-translator` **6/0**（caret 0→4、translator 2、右键
+  describe 1）；`check-minibuffer-accept` 16/0、`check-minibuffer-pane-accept`
+  11/0、`check-command-accept` 8/0；`make test` **383/0**。
+
+**未完成（下一片）**
+
+- accept 的 ESC 取消仍会卡住：探针的取消分支现在只验证“text 不满足 block”，
+  ESC 之后 frame 仍停在 `accept`，随后排队的命令不再执行。下一步查键盘事件为何
+  没进 `accept-using-read` 的读路径（`stream-read-char` 的 editing stream 状态 /
+  `*input-wait-test*`），修好取消再替换自研 `presentation-accept`。
+- 焦点 input context、拖拽 translator、删 `presentation-accept.lisp` 未开始。

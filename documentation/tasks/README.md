@@ -46,17 +46,18 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-09 更新）：空。** CG1 与 EX5 已于 2026-12-09 结项并随
-[batch5](../archive/2026-12-archive-batch5.tar.gz) 归档（包内
-`2026-12-CG1-clim-foundation.md`、`2026-12-EX5-export-into-core.md`）。本目录
-现在只有这份 README；下一项新工作仍按 §0 建任务文件、登记队列再开窗。
+**当前队列（2026-12-09 更新）：CG2**（CG1 补完；in-progress，见
+[CG2-clim-completion.md](CG2-clim-completion.md)）。CG1 与 EX5 已于 2026-12-09
+结项并随 [batch5](../archive/2026-12-archive-batch5.tar.gz) 归档（包内
+`2026-12-CG1-clim-foundation.md`、`2026-12-EX5-export-into-core.md`）。
 2026-12-08 的 22 份 completed 任务文件在
 [batch4](../archive/2026-12-archive-batch4.tar.gz)
 （CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/
 TR1/TX1/V，包内文件名加 `2026-12-` 前缀）。
 
-| 线 | 任务文件（batch5 内） | 状态 | 结果 |
+| 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
+| CG2 CG1 补完：surface accept/焦点、聊天消息 cache、大文档 record、布局收尾 | [CG2-clim-completion.md](CG2-clim-completion.md) | in-progress（2026-12-09 开） | 按 CG1.5 → 1.4 → 1.3 → 1.6 补偏差 |
 | CG1 CLIM 根基回归：每个关注点一个可写真相（presentation/output-record/accept/pane）收进 `eikonal.clim` | [2026-12-CG1-clim-foundation.md](../archive/2026-12-archive-batch5.tar.gz) | 完成（带偏差，2026-12-09） | CG1.0–1.7 全部结项；偏差逐片写在包内文件 |
 | EX5 输出层归一：`eikonal.export` 收进 core | [2026-12-EX5-export-into-core.md](../archive/2026-12-archive-batch5.tar.gz) | done（2026-12-09） | `code/export/` 内部输出层；四个系统名与 API 不变，旧仓退役 |
 
@@ -134,7 +135,7 @@ E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive �
 2026-12-08 的 batch4 共收 28 份 completed 文件（22 份原批 + GP2/CM2/IS1/NL1/
 TF1/SM2 追加，[../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)）；
 2026-12-09 的 batch5 收 CG1/EX5 两份（[../archive/2026-12-archive-batch5.tar.gz](../archive/2026-12-archive-batch5.tar.gz)）。
-本目录现在只有这份 README。
+本目录现在只有这份 README 与 CG2（in-progress）。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。
