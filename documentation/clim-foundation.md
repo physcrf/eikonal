@@ -48,6 +48,12 @@
 | CG1.6 | 布局 / pane / gadget | 完成（带偏差）：split/close/rotate/分隔条/滚动条/任务按钮探针通过；`%place-windows` 保留为 manual rack 的 placement adapter |
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 完成（单系统 + `/tests`、包名统一；清理项归其他切片） |
 
+CG1.6 的 `%PLACE-WINDOWS` 2026-12-09 复测：CLIM 自己的 `hrack-pane` 在 editor
+frame 里只把两个 child 放到 (100,0)/(0,0)，region 仍是 100×100，不按可用宽/高分配；
+`manual-hrack-pane`/`manual-vrack-pane` + `%PLACE-WINDOWS` 因此仍是必要的
+placement adapter，删除它需要先重做 split pane 的 space requirement 与顺序，
+不是删一行。
+
 CG1.0 的验收：`dev/probes/check-minibuffer-accept.lisp` 16/0；eikonal 源码里的
 `eikonal.clim.internals::` 从 18 处降到 0（CG1.6 收进 clipping-slot-pane，
 2026-12-08 又用公共命令元数据包装清掉最后几处 `climi::`）；
