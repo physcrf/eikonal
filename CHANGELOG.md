@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.4 结项（2026-12-09，带偏差）**：转录 record path、块级
+  updating-output、实时窗格增量刷新完成；消息级 `:unique-id` cache 复用和
+  跨帧持久 history 未做，transcript 仍整帧 record+replay。
+
 - **event 坐标来源（CG1.5，2026-12-09）**：`DEVICE-EVENT` 初始化把 `:X/:Y` 当
   native 坐标再 untransform；probe 传局部坐标导致 (-370,212)。改传 native 后仍
   hit table 不中。已回退。

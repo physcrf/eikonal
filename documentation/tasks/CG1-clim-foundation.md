@@ -1,7 +1,7 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0/1.1/1.2/1.3/1.6/1.7 完成
-> （CG1.3 带偏差）；CG1.4 updating-output 结构、CG1.5 暂停）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0/1.1/1.2/1.3/1.4/1.6/1.7 完成
+> （CG1.3/1.4/1.6 带偏差）；CG1.5 暂停）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -939,6 +939,12 @@ caret 仍不变；块 translator 同路径却 4/0。因此问题不在坐标，�
 translator，所以注册也没问题；剩余嫌疑在
 `map-over-output-records-containing-position`/hit rectangle 对文本记录的处理。
 块级 translator 的端到端探针（4/0）仍有效。
+
+**状态：完成（2026-12-09，带偏差）**。已完成：聊天转录默认 record path；
+块级 `updating-output`/presentation；实时窗格自己的增量刷新；跟底滚动保留。
+**偏差**：没有做到“每条消息一个 `:unique-id (list :message id)`”**缓存复用**；
+transcript 仍是整帧 record+replay（显式擦底），不是 CLIM 的差量
+`redisplay`；跨帧 history 未持久化。
 
 ### CG1.5 命令循环 / input context（点击回到 CLIM）
 
