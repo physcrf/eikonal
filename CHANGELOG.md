@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **presentation hit snapshot（CG1.5，2026-12-09，未采用）**：history 扫描快照
+  命中，但 surface `HANDLE-EVENT` 未被调用（attempts=0），事件在 input context
+  层已被消费。自研 hit table 不可行。
+
 - **corrected command + app finder（CG1.5，2026-12-09，未采用）**：command 已正确，
   probe 内可直接执行；但 surface click 时 finder 返回 NIL，history 已被刷新替换。
   已回退。

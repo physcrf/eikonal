@@ -1085,6 +1085,12 @@ pointer handler 后，translator 仍不执行（caret 0，自定义 click 被跳
 pointer handler 后，finder 仍返回 NIL，translator count=0，自研 click 继续。
 说明点击发生前 history 已被刷新替换，finder 在 surface 事件上下文里命不中。
 
+**结果（presentation hit snapshot，2026-12-09，未采用）**：每次 record 重画后扫描
+output history，把 presentation bbox/object/type 快照到 pane；pointer handler 用快照
+查表。结果快照有 7 条、直接在 bbox 处查表命中，但 pointer 事件处理时
+`*document-surface-hit-attempts*` 始终 **0** —— surface 的 `HANDLE-EVENT` 根本没被
+调用，事件在 CLIM input context 层就被消费/分派了。自研 hit table 路线不可行。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
