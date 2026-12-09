@@ -1,7 +1,10 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-08（IS1.0–1.6 完成，真实窗口工具回合
-> 43/0；NL1.0–1.7 完成；D 接受、V 完成；验证口径不变）。
+> 状态：current；最后核对：2026-12-09（CG2 完成：surface CLIM accept/焦点、
+> 聊天刷新走记录重画、状态栏权限 presentation；`presentation-accept.lisp` 删除；
+> 大文档 record/scene 实测；文档索引/链接对齐）。
+> 2026-12-08（IS1.0–1.6 完成，真实窗口工具回合 43/0；NL1.0–1.7 完成；D 接受、
+> V 完成；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
 > 是按需探针，不阻断提交/发布，也不当验收证据。
 > 同日：**收敛路线图** [roadmap.md](roadmap.md) 登记（A–I 九条线、唯一验收场景、
@@ -106,159 +109,20 @@ KN1 手势描述器、CM1 光标移动单位、V0/V1 视觉证据、V2a/V2c 错�
 探针结果，不是交付证据；绿不说明功能对，红不阻塞提交。验收靠作者在活窗口里的
 真实使用，以及坏了以后能不能看见、能不能退回。
 
-2026-11-30（LD1）：调试/打磨工具已落地——`debug-report`（condition/restarts/
-backtrace/input-trace/document/evals 合并，≤8KB）、`lisp-debug-report`、
-`lisp-methods` / `lisp-who-references|binds|sets` / `lisp-slots` / `lisp-state`、
-`dev/repro/scenario.lisp` + runner（5 个日期场景）、`run.sh --strict`（默认关）、
-命令边界 `:retry/:continue/:skip/:abort`、`make metrics|metrics-compare|polish|
-profile|cover|snap-diff`。协议见 [debugging.md](debugging.md)。
+2026-12-09（CG2）：**CLIM 侧补完**——surface 上的 CLIM `accept` 可用（真实 SDL
+点击 block presentation 返回 handle；M-x 节点参数同一条路径；C-g 取消、焦点锁在
+接受输入的流上）；自研 `presentation-accept.lisp` 与 pointer/paint 的 pending-accept
+分支删除。聊天转录刷新改走记录重画，追加一条 ~150ms → ~91–101ms（record 11 /
+replay 64–74；消息级跨帧 cache 经实测收益 ≤11ms，未做；位图平移快速路径有 1px
+字形差异，回退）。大文档实测（735KB）record 刷新 p95 17ms、滚动 p95 122ms，
+scene 11/14ms，因此保留 scene 分支与 6144 字 cutoff。状态栏权限盾牌成为
+`AI-STATUS-PERMISSION` presentation，点击说明档位。`%PLACE-WINDOWS` 保留为
+manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用空间分配）。
+归档：[batch6](archive/2026-12-archive-batch6.tar.gz)。
 
-2026-12-06（U0/U1/U2）：**image 自证**——`IMAGE-IDENTITY` 是 eval/load/source/
-run-test/child 结果共用的出处（boot mode、image id、root、profile、load/mutation
-generation、drift、suspect、core 状态）；`lisp-compile` 与定义类 eval 现在 bump
-mutation，不再假装 generation 0；timeout/cancel/半装置 sticky suspect。
-`revert-last-turn` 恢复源码后明确返回 `:reload-required` / `:reloaded` /
-`:restart-required`（`:reload t` 先预检再重装，结构改动整体拒绝），不再只说
-"回滚了 N 个文件"。`lisp-checkpoint` 标成 `:kind :load-recipe`。验证：
-`check-image-drift` 45/0、`check-image-revert` 18/0、`check-image-repro` 15/0、
-`check-source-checkpoint` 6/0、`check-source-checkpoint-buffer` 7/0、
-`check-package-checkpoint` 2/0；真窗口人工试用未跑。
-U4 同日落地：动作空间在 pre-execute 按真实工具名校验 + visible⊆allowed 子集断言，
-`EIKONAL_AGENT_TRUST=guarded` 把 `lisp-eval` 路由到 child、live load 每次审批；
-`check-action-space-closed` 38/0。
-U3 同日落地：live image 一把递归写锁（session → image → bookkeeping），frame 最多
-等 1s、worker 5s，超时可重试 `IMAGE_BUSY`；`check-image-write-lock` 15/0，
-8 线程 × 20 次 defun 无交错（p50/p95 5ms）。U5 同日落地：`image-status` 拆
-`:core-stale-p` / `:image-drift` / `:files-stale`，core 缺失不再报 fresh，
-`lisp-stale` 用内容哈希并记录 system 组件；`check-image-stale` 18/0。
-2026-12-08（IS1.0）：**image 写事务**——load-file / load-system / compile /
-compile-load / eval / run-test / revert 都落一条 change（结果带 `:change`），
-`platform-note-image-*` 只允许事务层写；单一 `code-generation` 与
-`verified-generation`（run-test 绿后 verified=当前代，再 load/定义即 unverified），
-`image-status` 报 `:code-generation` / `:verified-generation` / `:unverified-p` /
-`:last-change`。结构改动仍整体拒绝且不记代数。验证：`check-image-transaction`
-46/0（含 run-test 382/0）、`make test` 382/0；GP1 包拆分后红掉的
-`check-image-{drift,stale,write-lock}` 修旧包名后 45/0、17/0、15/0，
-`check-image-revert` 18/0。同日 IS1.1：单 reader（`read-source-unit` /
-`validate-source-unit` / `eval-source-unit`）只读一次、按 form 记 `in-package`；
-`doc:` 局部昵称文件可 load（真实事故文件 15 forms、generation 1），
-`check-image-transaction` 43/0、`check-image-semantics` 14/0、`make test` 382/0。
-同日 IS1.2/IS1.3：`scan-eval-effect` 把 `lisp-eval` 里的字面 `(load ...)` /
-`(compile-file ...)` / `(load-system ...)` 记成真实 load（非字面 target 置
-suspect，quote/定义体不误记），`run-test` 成功才 verified、失败不验证；
-`check-image-transaction` 61/0、`make test` 382/0。同日 IS1.4：source checkpoint
-记 form/package/before/after/代数，revert 用 meta 区分「只有 eval 定义」的回合
-（`:restart-required`），成功与 `:reload-required` 清 verified；重装走 single
-reader，结构改动整体拒绝；`check-image-transaction` 73/0、
-`check-image-revert` 18/0、`make test` 382/0。同日 IS1.5：唯一根谓词
-`image-source-root-p`（root ∪ workspace ∪ `EIKONAL_DEV_ROOTS`）接进
-load-file/load-form/compile/compile-load，工具描述与 persona 同步为
-`replace-form load:true → run-test → image-status → revert` 的自开发配方；
-`check-image-transaction` 80/0、`make test` 382/0。同日 IS1.6：headless 自开发
-探针（load → checkpoint → load form → run-test → revert）43/0；bootstrap 忽略
-`.tmp-*` 副本、GP1 遗留的 frame-editor-edit/read 等 base 符号补包名。真实窗口
-回合的 frame edit 交接超时已修（eikonal.clim `333bd24`：wakeup 事件 +
-stream-input-wait drain frame 命令队列）；`check-image-self-dev-round` 离屏真实
-frame **43/0**（run-test 383/0、image-status verified、revert :reloaded、
-defclass :restart-required），eikonal.clim 自测 2193/0。
-U6 同日落地：`lisp-session-replay` 按 entry package 重放，包消失跳过，返回
-`:ok`/`:partial` + `:diverged`/`:truncated`；`check-replay-package` 16/0。
-S0 同日落地：`dev/traces/run.lisp` + 三条可重放轨迹（块内光标、dired、chats），
-15/0；不新增 make 目标，`check-cursor-motion` 23/0。S1 同日落地：
-`dev/error-sites.sexp` 静态分类（943 站点，677 noted-error），轨迹收尾打印
-未归类 noted error，4 处 `swallow-ok`；`check-error-classification` 10/0。
-S2 同日落地：motion 两内核 + typeset 段流拆分（主函数 240→171 / 234→76 行），
-`make test` 与 16 场景 0 像素差。S3 同日落地：AGENTS 手抄测试数字删除、
-重复 `#:mode-lighter` 修掉、协议/模型文档声明单一规范源；`make docs`（当时）通过。
-S4 同日落地：storage spike（COW/gap/piece）结论不换存储，瓶颈仍是盒克隆/GC；
-未加 hot-path 声明。S5 同日落地：`check-compatibility.py` 一条命令并排打印
-三份 checkout 的 head/describe/dirty、ASDF 版本、quicklisp dist 与基线差；
-只报告不判定。S 线 S0–S5 全部落地。T1 同日落地（部分）：design token +
-聊天/状态栏/文档比例替换，smoke 5/5、16 场景出图；四文件字面量指标未达，
-T1 随后收口（四文件 13→0）。T2/T5/T3a 同日落地：文档 1.50/1.30/1.15 与聊天
-1.15/1.08 两级 ramp；`dev/visual-belt.sh` 30.5s、5 次 0/16 差异；HiDPI
-审计写入 `documentation/hidpi.md`；T3b 第一切片随后由作者批准落地，原生
-1.5x/2x 渲染 deferred。T2 补：`EIKONAL_FONT_PROFILE=fix|prose` 字体角色入口（默认 fix；prose 正文/
-聊天比例字体、代码/UI 不变）；聊天代码卡按 comment/string/keyword 三色
-（`check-code-colors` 4/0；`check-heading-ramp` 8/0（文档 1.50/1.30/1.15，聊天
-1.15/1.08）），T5 基线随之更新。T3b 第一切片（原生 1.5x/2x 渲染 deferred，作者接受未验证）；作者批准后，`eikonal.clim` 加 `EIKONAL_HIDPI=1` opt-in
-`:allow-highdpi` 与 framebuffer scale 探针；默认 1x 不变，原生渲染仍待做。
-T4 收口（六个真实站点 + 单条/整表复制）：
-`code/base/user-error.lisp` + 六个已知面接入；inbox 合并 user errors、显示
-S1 分类，状态栏“错误 N”可点击，`copy-error-inbox` 复制整张表；
-`check-user-errors` 34/0；`M-x user-error-drill` 可把六个 face 的 seed
-填进 inbox；`check-user-error-sites` 覆盖 theme/chat/image/eval/autosave/package
-六个真实失败路径（9/0）；`copy-user-error` 单条复制（`check-user-errors`
-39/0），1800 次错误模拟 inbox 50 条、0–1ms。T 线按作者 2026-12-07 接受标记
-completed（T3b 原生渲染 deferred）。2026-12-07 三方评审复核：T5 的
-`visual-belt` 用 `--max-ratio 1.0`，diff 恒过；文档场景用 chat 段落样式、暗色场景
-无主题底色，16 张 0 差异不作为视觉证据；V0 修复见
-[V](archive/2026-12-archive-batch4.tar.gz)。autosave/package 后来也改成真实失败路径（见上），六个 face 全部真实；
-真窗口点击由作者按代码+探针证据接受，未实际点击。T0 同日落地：`repro-shot`
-修好，16 个场景出 PNG（T0 的 10 个固定场景 + 原 6），`make visuals` /
-`visuals-diff` / `visuals-baseline`；连续两次渲染 0 像素差。U7 同日落地：
-`dev/core-status.sh` 在 shell 侧按内容哈希判 core，headless 启动
-1.63s（`--source` 6.57s），不再恢复一次 core 预检；GUI core 20s spike 正常开窗但
-未接进 run.sh。U8 同日收口：DEFGENERIC/DEFCONSTANT/DECLAIM 的结构改动
-`:restart-required`（带 reason），`lisp-load`/compile-file 放宽到工作区，死代码
-删除；`check-image-semantics` 14/0。U 线 U0–U8 全部落地。详见
-[U](archive/2026-12-archive-batch3.tar.gz) §8。
-
-2026-12-01（AS1）：镜像内 agent 的 **eval session + 只读 transcript**——`lisp-eval` /
-`eval-batch` 按对话（`chat:<chat-session-id>`）持久 package，`(in-package ...)`
-保留到同对话的下一次调用；`lisp-session` / `lisp-transcript` 读会话，
-`lisp-session-reset` 清 package/history（transcript 保留 reset 标记；**不是**
-image 回滚）。手动探针 `dev/probes/check-agent-session.lisp` 16/16；
-`make test` 380 条核心检查 + 28/197 纯层全绿，`make smoke` 5/5。详见
-[archive/2026-12-AS1-agent-session.md](archive/2026-12-archive-batch.tar.gz)。
-
-
-2026-11-30（GT1）起没有批处理门禁：**4 条核心数据完整性检查 + 两个纯层套件**，全在
-一个 SBCL 进程里跑。探针判据是「数据会不会坏 / 契约会不会断」，不再用检查条数、文档计数
-或门禁报告当交付证据。
-
-```sh
-make test                               # 4 条核心检查 + document/typesetting 纯层（约 6s；条数以输出为准）
-make test-fast                          # 只跑纯层（秒级）
-make smoke                              # 可选：offscreen 开/编辑/撤销/存盘
-make index                              # 可选：重写 documentation/project-index.sexp
-make project-test                       # 可选：eikonal.project 的 83 项纯层断言
-```
-
-2026-12-07 起，`make docs` / `make style` / `make error-policy` / `make manifest-check`
-/ `make release-check` 随文本扫描器一并删除（见 [no-gates.md](no-gates.md) §7）。
-
-2026-12-01（PJ1）：`eikonal.project` 项目索引查询面落地。`make project-test` 83/83；
-`make test` 377 + 28/197；`make smoke` 5/5；快照 `documentation/project-index.sexp`
-96,511 字节；33 个自有系统、412 个组件文件；冷启动索引 ~0.8s、热查询 p95 ≤1ms；
-`project-check` 报 0 未声明 import。见
-[help-system.md §11](help-system.md) 与
-[archive/2026-12-PJ1-project-index.md](archive/2026-12-archive-batch.tar.gz)。
-
-- 4 条检查：document model / transaction / paths / api-surface，名单与判据见
-  [dev/checks/README.md](../dev/checks/README.md)。
-- 记账类（style / 链接 / 退役词 / trailer / 发布事实）都只是可选手动检查，不阻断。
-- 断言不替代真窗口：改 UI/输入/版面之后跑 `make smoke`，或按
-  [AGENTS.md](../AGENTS.md)「开发环路」在活镜像里试。
-- **2026-11-30：LR2–LR18 / BF1 / CR1 / GF1 收口**。两套纯层测试当时全绿（条数见
-  git 历史）；200k 行连续键入 21.1→3.9 ms/次（历史测量）；
-  `frame-layout` 在 offscreen frame 的四种可见性状态下与
-  `window-column-widths` 逐项一致。当天最后一次批处理门禁是 19:07 的 quick
-  `CHECK-ALL-OK`（历史）；GT1 之后改跑 `make test`。
-- 旧 151 项门禁在 2026-11-22 收口时为 146/146；2026-11-23 的 151/151 是收缩前最后一
-  次全量，数字与命令都只作为历史记录。逐日验证见
-  [history/2026-11-verification-log.md](history/2026-12-history-frozen.tar.gz) 与
-  [CHANGELOG.md](../CHANGELOG.md)。
-
-逐日验证记录（2026-11-02～2026-11-10，含每次审计数、耗时与已知红）已归档：
-[history/2026-11-verification-log.md](history/2026-12-history-frozen.tar.gz)；
-2026-11-01 及以前见
-[history/2026-11-history-logs.tar.gz](history/2026-11-history-logs.tar.gz)。
-
-跨仓集成不再进探针：需要时手动跑
-[dev/probes/check-package-repos.sh](../dev/probes/check-package-repos.sh) 与
-[dev/probes/check-structure.lisp](../dev/probes/check-structure.lisp)。它们失败时应先看
-harness / 同级包，而不是先怀疑编辑器。
+更早的逐日验证记录（2026-11-30～2026-12-08：LD1、image 自证/事务/会话、
+U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
+[history/2026-12-status-verification-log.tar.gz](history/2026-12-status-verification-log.tar.gz)。
 
 ## 2. 能力矩阵
 
@@ -294,7 +158,7 @@ harness / 同级包，而不是先怀疑编辑器。
 | 补全 | ✅ | provider / 浮层 / 异步源；LSP 客户端未接 |
 | 帮助 `C-h` | ✅ | 帮助缓冲区、链接、apropos、lossage；M-. 跳定义、M-? 列引用（xref v1；旧 `check-xref` 已退役，按手工验收） |
 | 多窗口 / 分区 | ✅ | 分/合窗格、窗口位置 |
-| 键盘宏 | ✅ | `C-x (` / `C-x )` / `C-x C-k`；命令复用 esclados |
+| 键盘宏 | ✅ | `C-x (` / `C-x )` / `C-x C-k`；命令复用 `eikonal.clim.esa` |
 | 聊天 / harness | ✅ | 流式、Markdown、折叠、问答、打断、落盘、minimal/standard 两档、动作空间五档（`EIKONAL_CHAT_MODE`，后端默认 `editor-act`、`run.sh` 默认 `runtime-dev`，`--lite` 回 `runtime-dev-lite`，部署级）；身份 persona（`M-x chat-persona`，显式会话档 \> 按页面推 \> 部署默认，闭集）；顶栏显示目标 / 计划模式 / 待办短标签，操作走 `M-x goal` 等命令与 `C-c a` 前缀键（`check-chat-goal`）；折叠直接用 `eikonal.fold`，跑着时的鲸鱼直接用 `eikonal.image` 播 `running-whale.png`（没有 eikonal.image 时退回向量帧）；外观走可加载的 `eikonal-chat-dsh` 主题（不加载则纯文本）；输入框/对话区的 M-方向键优先窗口焦点，聊天跟底按“光标是否仍在文末”判断 |
 | 折叠机制 | ✅ | 核心系统 `eikonal.fold`（`code/fold/`）：`fold-state` 展开状态 + `fold-group-adjacent` 相邻分组；聊天策略/界面适配分层；`check-fold` 31 项 |
 | 聊天节点坐标 | ✅ | document 模式折叠/选择/光标统一 `(消息下标 . 偏移)`；折叠行偏移 -1 |

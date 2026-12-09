@@ -1,6 +1,6 @@
 # eikonal.clim：CLIM fork 的锁点与本地改动（F5）
 
-> 状态：current；最后核对：2026-12-08。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
+> 状态：current；最后核对：2026-12-09（开发树 HEAD 与 accept/焦点补丁复核）。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
 > **锁在哪个 commit、本地改了什么、最小冒烟怎么跑、跟不跟上游**。基线事实以
 > `COMPATIBILITY.md` 的「三份 checkout」表为准，本文不复制 commit 号以外的数字。
 
@@ -12,7 +12,9 @@
 ## 1. 锁点
 
 - 人工核对基线：`93766bc`（2026-12-03；`COMPATIBILITY.md` 同一行）。
-- 当前工作树：`bba62db`（2026-12-07，T3b HiDPI 第一切片）；未整体验证，换版本后重跑探针。
+- 当前开发树 HEAD：`cd05178`（2026-12-09，CG2.1 input context/accept 修复；之下含
+  CG1.6 manual rack、CG1.5 event queue/pointer context）。发布 pin 仍是
+  `dev/deps.sexp` 的 `7ba3cac`，换 pin 时按 §1 的流程核对。
 - 核对方式（只报告，不判定）：
 
   ```sh
@@ -36,6 +38,7 @@
 | 字体 | `76124b2`、`d60261d`、`e2632fb`、`b1b99a1` | FreeType（CFF/OpenType CJK）与 zpb-ttf 兜底、`:bold-italic` 别名、位图通道归一化 |
 | 输入法 / 文档 | `72d4c0b`、`b4d41af`、`8da783a` 等 | 把 caret 位置交给输入法、应用自绘 composition；上游文档打包进 archive |
 | accept / 输入编辑 | 2026-12-08 CG1.0 | 迷你缓冲的自研副本曾调用已不存在的 `CLIMI::HANDLE-EMPTY-INPUT`（被误诊成“CLIM accept 不可用”）；改用同文件里的本地宏，并用 16 项探针验证 `accept 'integer` 在扩展输入流上可用、公共封装已导出。见 [clim-foundation.md](clim-foundation.md)。 |
+| accept / 焦点 / 布局 | `90f79b1`、`cd05178`、`a576a20` | CG2.1：`stream-input-wait` 把 pointer press 先交给 input context、`stream-read-char` 不再丢 pointer handler；`with-input-focus` 在 input context 活动时锁键盘焦点。CG1.6：`manual-hrack/vrack-pane` 作为 split 的 placement adapter。 |
 
 更细的逐条提交用 `git -C ../eikonal.clim log --oneline` 读，不在这里复制。
 

@@ -1788,7 +1788,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   写成字符串、`:attributes` 没有页面表示（注解只有 presentation 认领的才写）。
   结论：**注解与 fragment 需要嵌套路径**（DP1.1/DP1.2 开），
   insert/delete 维持 D3 根级（DP1.3 不开）；页面格式缺口独立登记为
-  [PF2](documentation/tasks/PF2-page-run-styles.md)。
+  [PF2](documentation/archive/2026-12-archive-batch4.tar.gz)。
 - **RF1.7 输入清单（2026-12-08）**：三条回合边界（排队回合预算随动态绑定丢失、
   `max-steps 0` 留 prompt 在 inbox、`run-turn` 返回旧 reason）写成现象+证据+失败
   测试草案，交 RH2.1；API 导出面 86 个、13 个服务常量、5 个 native 条件、
@@ -1821,7 +1821,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   EXIT=0——latex 写页改用 PF1 四段式（原调用已删除的 `write-page-header`，系统
   编译即失败），math 的三个 check 文件改用 `make-empty-text-buffer` 并把页面断言
   改成「短名 + `:requires`」。复跑表见
-  [documentation/verification-2026-12-07.md](documentation/verification-2026-12-07.md)。
+  [documentation/verification-2026-12-07.md](documentation/history/2026-12-verification-snapshots.tar.gz)。
 - **RF1.1 V0 `document-p`（2026-12-08）**：`dev/repro-shot` 把场景声明的
   `document-p` 真的传给 `render`，并加渲染期自检（不一致即失败、退出码 3）；
   12 张视觉基线重建（7 张 doc-* 因 document surface 生效，4 张是 GM1.3 漏更的
@@ -1830,7 +1830,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   深色主题不再露白边；`M-x` 读键改 50ms 超时并 drain 浮层指针事件，指针移到
   候选行即挪高亮。`make smoke` 5/5、`make test` 382/0；offscreen 真窗口截图
   确认卡片/阴影/选中态。点击确认与底栏 hover 未做。
-- **检查器清理（2026-12-07）**：删除全部文本扫描器（style / docs / retired-terms / page-dialect / name-collisions / internal-references / error-policy / release-facts）与 commit-msg 钩子、12 个 make 目标（`style`/`docs`/`error-policy`/`manifest-check`/`project-index-check`/`release-facts`/`release-check`/`warnings*`/`collisions`/`internals`/`hooks`）以及 7 个同级包的 `docs:` 目标；保留 `make test` / `test-fast` / `smoke` 与 `dev/probes/`。规则回到 AGENTS/STYLE 的人工核对，新增 [CK1](documentation/tasks/CK1-checker-cleanup.md)。
+- **检查器清理（2026-12-07）**：删除全部文本扫描器（style / docs / retired-terms / page-dialect / name-collisions / internal-references / error-policy / release-facts）与 commit-msg 钩子、12 个 make 目标（`style`/`docs`/`error-policy`/`manifest-check`/`project-index-check`/`release-facts`/`release-check`/`warnings*`/`collisions`/`internals`/`hooks`）以及 7 个同级包的 `docs:` 目标；保留 `make test` / `test-fast` / `smoke` 与 `dev/probes/`。规则回到 AGENTS/STYLE 的人工核对，新增 [CK1](documentation/archive/2026-12-archive-batch4.tar.gz)。
 - **GM1.3 表面层级（2026-12-07）**：新增 `surface-0/1/2`、`border-subtle`、
   `accent`、`overlay-shadow`；状态栏/补全浮层/代码块/选择框改用同一套表面与细边；
   选择框加 3px 伪阴影。`make smoke` 5/5、`make test` 382/0；11 个视觉基线更新。

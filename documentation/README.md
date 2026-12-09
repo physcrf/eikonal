@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 2026-12-08（IS1 image 自开发闭环：IS1.0–1.5 落地，IS1.6 headless 探针 43/0；真实窗口回合待 SDL wakeup 修复。NL1 原生文献库 design 登记，未开工。D 窗口项由作者接受；GP1/IN1/RH2/DP1/TX1/DT1/ER2/TR1/RF1/CK1/PK1/PS1/PF2 等已完成）。2026-12-07（大规模归档 batch3：A/K/L/N/O/Q/R/S/T/U 十份已完成任务压缩进 archive，`tasks/` 只剩 D/V；同日登记 V 线：三方评审落地，V0–V5）。2026-12-06（光标移动 path/kernel 收口；状态页补“光标移动一致性”一行）。2026-12-04（收敛线 B/C/E/F/G/H/I 与 B5 审计归档为 batch2；E4/H2–H4 决定记录与三份冻结历史压缩为两包；tasks/ 剩 A（completed）/D（human-acceptance）与 K/L/N/O（completed））。2026-12-03（路线图任务拆到 tasks/；2026-11 剩余归档打包成 batch5、2026-12 归档打包成 batch，索引收口）。2026-12-01（PJ1 项目索引归档；LD1 调试/打磨归档；2026-11-30 的 LR2–LR18 / BF1 / CR1 / GF1 / GT1 / RD1 / IMG1 收口与归档；旧归档 batch3 打包、0.3–0.4.1 发布说明移入 archive）。**先看定位，再看状态，最后按角色选文档。**
+> 状态：current；最后核对：2026-12-09。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
@@ -91,112 +91,23 @@
 ## 任务与验证
 
 任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
-2026-12-07 的验收快照（当时的命令与数字，历史记录）见
-[verification-2026-12-07.md](verification-2026-12-07.md)。
+2026-12-07 的验收快照（当时的命令与数字，历史记录）已归档到
+[history/2026-12-verification-snapshots.tar.gz](history/2026-12-verification-snapshots.tar.gz)
+（包内 `2026-12-07-verification.md`）。
 
 ### 当前任务
 
-**IS1**（image 自开发闭环）、**NL1**（原生文献库）、**TF1**（字体接进主题）、
-**SM2**（M-x 选择器延迟）、**GP2**（BASE 包导出壳清理）与 **CM2**（光标模型续）
-均已完成并随 batch4 归档；**CG1**（CLIM 根基回归）与 **EX5**（`eikonal.export`
-收进 core）已于 2026-12-09 完成并随 batch5 归档；**CG2**（CG1 补完）同日
-完成并随 batch6 归档。**当前没有活跃任务**，开新窗按
-[tasks/README.md](tasks/README.md) §0。
-
-**GP2（BASE 包导出壳清理，completed）**：`EIKONAL.EDITOR.BASE` 曾在 GP1.1 拆包后
-仍导出 123 个三态全无的名字，`eikonal.editor.api` 一度把 `EVAL-FORM` /
-`EVAL-RESULT-*` 当已绑定导入。2026-12-08 清理完成：删 103 个空壳、保留 26 个
-设计符，BASE missing 123 → 0；新增 `dev/probes/check-package-bindings.lisp`
-（严格模式 0 missing）；`make test` 383/0、`make smoke` 22/0。任务文件已随
-batch4 归档（包内 `2026-12-GP2-package-export-cleanup.md`）。
-
-**CM2（光标模型续，completed）**：surface 上下文的 buffer point 直写已收进
-`SESSION-SET-CARET` / `GOTO-BUFFER-LINE-COLUMN`（`check-caret-point` 严格模式
-surface 直写 0，运行时 16/16）；公式里 C-k 清当前格（保留槽）、C-↑/C-↓ 先退出
-公式再走文档段落，新增 `INLINE-OBJECT-KILL` / `-PARAGRAPH`（模型 24/0、真实
-`.eikon` surface 33/0）。任务文件已随 batch4 归档（包内
-`2026-12-CM2-caret-model-continuation.md`）。
-
-**CG1（CLIM 根基回归，完成/带偏差）**：不追上游、CLIM 是 GUI 根基；主轴是“每个关注点
-一个可写真相、缓存只做只读派生”（显示=record、交互=presentation、
-焦点=input context、几何=layout protocol、光标=view-state-caret）。2026-12-09
-CG1.0–1.7 全部结项：迷你缓冲走 `accept`、对话框走 `accepting-values`/
-`menu-choose`/`notify`、document/chat 走 output record、点击走 presentation
-translator、布局/滚动条/任务按钮用 layout protocol/gadget，`esclados` 收编为
-`eikonal.clim.esa`。CG1 当时的缺口（拖拽 translator、surface 上的 CLIM
-`accept`、焦点 input context、`presentation-accept`、`%place-windows`）在 CG2
-里补了前三项并删掉 `presentation-accept`；拖拽 translator 与 `%place-windows`
-仍保留。详情见 [batch5](archive/2026-12-archive-batch5.tar.gz) /
-[batch6](archive/2026-12-archive-batch6.tar.gz)，读者摘要见
-[clim-foundation.md](clim-foundation.md)。
-
-**EX5（输出层归一，完成）**：`eikonal.export` 按 core 内部输出层落在
-`code/export/`，保留四个系统名与懒加载、API 不变，不注册第七个包；旧同级
-checkout 已打 tag/bundle 并退役。任务文件随 batch5 归档。
-
-**CG2（CG1 补完，完成/带偏差）**：CG1 归档时留下的四处偏差。CG2.1 完成
-（surface CLIM `accept`、C-g 取消/焦点锁、M-x 节点参数、删自研
-`presentation-accept.lisp`，`check-surface-accept` 10/0）；CG2.2 把聊天刷新改走
-记录重画（追加 ~150ms → ~91–101ms），消息级跨帧 cache 因 record 只占 11ms 而未做；
-CG2.3 实测 735KB 文档后保留 scene 分支（record 滚动 p95 122ms vs scene 14ms）；
-CG2.4 权限盾牌成为 presentation，`%place-windows` 保留为 manual-rack adapter。
-任务文件随 batch6 归档。
-
-其余任务（D/V/TM1/DO1/RH1/RH2/CM1/KN1/PF1/PF2/GM1/DP1/TX1/DT1/ER2/TR1/RF1/
-CK1/PK1/PS1/IN1/GP1/GP2/CM2/CG1/EX5/IS1/NL1/TF1/SM2 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
-接受关闭。逐条状态、证据与归档入口只维护在
-[tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md)，
-这里不再抄写。路线图（A–I）已全部收口，见 [roadmap.md](roadmap.md)。
+**当前没有活跃任务**（2026-12-09）。CG2 已随
+[batch6](archive/2026-12-archive-batch6.tar.gz) 归档，CG1/EX5 随
+[batch5](archive/2026-12-archive-batch5.tar.gz) 归档。任务状态、证据与归档入口只在
+[tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md) 维护；
+本页不复制已完成窗口的细节，避免两处漂移。
 
 ### 最近任务（均已归档）
 
-2026-11-28～12-01 的批次全部完成并归档；每份的目标、证据、
-边界与现行替代见 [archive/README.md](archive/README.md) 的对应小节，这里只留一行。
-
-| 归档日 | 窗口 | 一句话 |
-| :--- | :--- | :--- |
-| 2026-12-01 | [PJ1](archive/2026-12-archive-batch.tar.gz) | `eikonal.project` 项目索引查询面：ASDF 图 + 文件元数据、反向依赖、check、快照与 agent/人工入口 |
-| 2026-11-30 | LR2–LR18、BF1、CR1、GF1、GT1、RD1、IMG1、LD1 | 核心/后端/API/布局/存储/绘制/lisp-mode 收口；代码审计四 bug、光标局部重画、数学字形回退；GT1 拆门禁，验证下沉到 `make test` |
-| 2026-11-28 | AQ1、EX2、EX3、EX4 | 审批选择框；pane SVG 导出/对齐；LaTeX 导出可编译 |
-| 2026-11-27 | XR1（含审查修复）、HX1、CD1、EX1 | 引用/编号、hyperlink 并入 core、CLIM 设备能力、导出层 |
-| 2026-11-26 | CB1、BK1、EL1、LR1、MC2 | citation 对象、eikon style、`.eikon` 大文档、Lisp 还债队列、数学格 |
-| 2026-11-25 | MC1、MI3、GB1、G6 | 数学构造器、typed-run 输入层、GUI 拆分、Markdown profile |
-| 2026-11-24 | EF1、ER1、TD1、DI1、PB1、CP3、MI2、MR1 | `.eikon` v1、错误恢复、小账、不变量、包边界、公式 presentation、增量输入、数学审查 |
-| 2026-11-23 | CP1、CP2、CP2b、MI1 | presentation 脊柱、结构化文本、折叠、数学输入 |
-| 2026-11-22 | GC1、UD2 | GUI/公式批次收口、buffer/tree 对偶 |
-| 2026-11-21 | DL1 | 开发环路（活窗口 eval/截图/事件环/失败现场） |
-| 2026-11-14 | EP1、RP1、LM1、GS1、ST1、LV1 | eval 协议/闭环、Lisp 模式、门禁与启动速度、live 会话 |
-| 更早 | UD1、WB1、DS1、CL1、W1–W4、LP1 等 | 打包在 batch2/docs 包内 |
-
-- 当前没有 in-progress 任务；[LD1 Lisp 原生调试/打磨](archive/2026-11-archive-batch5.tar.gz)
-  已完成并归档（debug-report、scenario DSL、live restart、metrics）。
-  [IMG1 图片/绘图](archive/2026-11-archive-batch5.tar.gz)
-  已完成并归档（provider facade、SVG/PDF/DSL、LaTeX assets）。
-  [RD1 渲染/重画](archive/2026-11-archive-batch5.tar.gz) 已完成并归档
-  （scene 唯一绘制路径、整帧 p95 12ms）。
-- 2026-11-30 的 GT1 结果（拆门禁、4 条检查、`make test` 数字）见
-  [archive/2026-11-GT1-gate-teardown.md](archive/2026-11-archive-batch5.tar.gz)。
-- 2026-11-28 批的审计数（AQ1 13/13、EX2/EX3 31/31、EX4 24/24）在 archive 对应小节。
-
-### 已归档（只读引用）
-
-完整索引与「当时是什么 / 归档原因 / 现行替代」在 [archive/README.md](archive/README.md)：
-2026-11 的 LM1、MI1、UD1、refoundation 与 decisions 仍可读（被现行文档、AGENTS 或
-代码注释直接引用）；2026-10 的 document-migration 也保留为可读摘要（另有独立包）；
-其余 33 份 2026-11 归档（AQ1/BK1/CB1/CD1/CP1/CP2/CP2b/CR1/
-EF1/EL1/EX1/EX3/EX4/G6/GT1/HX1/IMG1/LD1/LR1/MC1/MC2/MI2/MI3/MR1/RD1/UD2/WB1/
-XR1/XR1-review 与四份已清空路线图）在 `archive/2026-11-archive-batch5.tar.gz`；
-2026-12 的 AE1/AS1/AT1/IM2/MG1/PJ1/SF1/SM1/SP1 在
-`archive/2026-12-archive-batch.tar.gz`；2026-12-04 归档的
-B/C/E/F/G/H/I 与 B5 审计在 `archive/2026-12-archive-batch2.tar.gz`，
-E4 系统合并审计与 H2–H4 决策记录在
-`archive/2026-12-archive-decisions.tar.gz`。更早的 EP1/RP1/GS1/ST1/LV1、Q1 与
-DI1/TD1/ER1/GB1/PB1 在 `archive/2026-11-archive-batch3.tar.gz`，
-LR2–LR18/BF1/GF1/CP3/DL1/EX2/GC1 在 `archive/2026-11-archive-batch4.tar.gz`，
-0.1.0–0.4.1 发布说明在 `archive/2026-11-archive-releases-0.1-0.2.tar.gz` 与
-`archive/2026-11-archive-releases-0.3-0.4.tar.gz`；更早的 CL1/DS1、W1–W4、LP1、CH1
-等 18 份在 `archive/2026-11-archive-batch2.tar.gz`，5 份代码审查报告在
-`archive/2026-11-archive-reviews.tar.gz`。所有索引都在 archive/README.md。
+2026-11～12 的窗口与批次全部完成并归档；每份的目标、证据、边界与现行替代见
+[archive/README.md](archive/README.md)。本页不再抄写最近任务表——那是 archive 索引
+的重复副本，容易漂移。
 
 ## 仓库级
 
@@ -235,3 +146,10 @@ B5 supervisor 审计（打包）、E4 系统合并审计与 H2–H4 决策记录
   `README.md`；主索引只给入口。归档文档不改写，事实修正写回当前文档。
 - **人工核对**：状态头、索引覆盖、链接、退役术语、API/包/审计计数都要手工维护；
   2026-12-07 起连 `make docs` 也已删除。新增或改名文档时按本页规则补索引。
+- **历史快照进 history**：一次性的验收快照、逐日验证长段、已完成任务表不在
+  `documentation/` 根留正文；压进 `history/*.tar.gz` 并在 `history/README.md` 记一行。
+  当前文档只保留结论与入口，避免「最近更新」长段年久失修。
+- **不复制归档索引**：任务的「当时是什么 / 为什么归档 / 现行替代」只在
+  `archive/README.md` 维护；本页与 `tasks/README.md` 只给入口。
+- **探针名是历史记录**：文档里的 `check-*.lisp` 可能是当时的探针，现已退役；
+  现行名单以 `dev/probes/` 的实际文件与 `run-all.sh` 为准，不在文档里维护第二份清单。

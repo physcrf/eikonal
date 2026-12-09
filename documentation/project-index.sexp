@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-09T23:04:27"
- :commit "2f1454d2"
+ :generated "2026-12-09T23:21:13"
+ :commit "19693656"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -194,7 +194,7 @@
 (:PATH "code/gui/clim-esa/base/macros.lisp" :SYSTEM "eikonal.editor.base" :LINES 118 :PURPOSE "base 包共用的命令相关宏（define-buffer-command、define-command-specialization(s)、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/mode.lisp" :SYSTEM "eikonal.editor.base" :LINES 90 :PURPOSE "CLIM 侧的模式支持：显示一个缓冲区时该用哪个视图。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/motion-table.lisp" :SYSTEM "eikonal.editor.base" :LINES 272 :PURPOSE "The motion-table: scrolling, moving by item/word/sentence/expression, setting" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/packages.lisp" :SYSTEM "eikonal.editor.base" :LINES 861 :PURPOSE "The eikonal.editor.base package: the CLIM-side core exports (view and layout" :PACKAGES ("EIKONAL.EDITOR.BASE") :IMPORTS ("EIKONAL.BASE" "EIKONAL.CLIM.ESA.COMMAND-TABLE-MANIPULATION" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.CLIM.ESA.PANE" "EIKONAL.CLIM.ESA.TOP-LEVEL" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.MODE" "EIKONAL.TYPESETTING.CLIM"))
+(:PATH "code/gui/clim-esa/base/packages.lisp" :SYSTEM "eikonal.editor.base" :LINES 860 :PURPOSE "The eikonal.editor.base package: the CLIM-side core exports (view and layout" :PACKAGES ("EIKONAL.EDITOR.BASE") :IMPORTS ("EIKONAL.BASE" "EIKONAL.CLIM.ESA.COMMAND-TABLE-MANIPULATION" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.CLIM.ESA.PANE" "EIKONAL.CLIM.ESA.TOP-LEVEL" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.MODE" "EIKONAL.TYPESETTING.CLIM"))
 (:PATH "code/gui/clim-esa/base/presentation.lisp" :SYSTEM "eikonal.editor.base" :LINES 244 :PURPOSE "CLIM glue for the node -> presentation spine." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/renderer.lisp" :SYSTEM "eikonal.editor.base" :LINES 181 :PURPOSE "节点渲染注册表：一个 document 节点怎么变成像素。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/typeset-hooks.lisp" :SYSTEM "eikonal.editor.base" :LINES 133 :PURPOSE "GUI 侧的 typeset 绘制钩子。" :PACKAGES NIL :IMPORTS NIL)
@@ -289,13 +289,13 @@
 (:PATH "code/gui/clim-esa/document-surface-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 352 :PURPOSE "扁平位置、行/词/段移动与选区命令。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-object-input.lisp" :SYSTEM "eikonal.editor/surface" :LINES 97 :PURPOSE "行内对象的编辑键入口：插入字符、退格/删除、Enter。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-paging.lisp" :SYSTEM "eikonal.editor/surface" :LINES 100 :PURPOSE "翻页（PageUp/PageDown）与 Home/End：视图和光标一起走。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-paint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 900 :PURPOSE "绘制：选区/光标/文本/对象，以及动画图片的局部重绘时钟。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-paint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 902 :PURPOSE "绘制：选区/光标/文本/对象，以及动画图片的局部重绘时钟。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-path-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 354 :PURPOSE "树路径位置的光标移动（GB1）：块内左右邻居与块边界进出。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-pointer.lisp" :SYSTEM "eikonal.editor/surface" :LINES 99 :PURPOSE "鼠标/指针事件：按下、拖动、滚轮、右键。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-repaint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 532 :PURPOSE "光标矩形与重画：pane 坐标、裁剪与增量重绘。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-scroll.lisp" :SYSTEM "eikonal.editor/surface" :LINES 249 :PURPOSE "滚动上限、定位与跟随光标。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-table-navigation.lisp" :SYSTEM "eikonal.editor/editing" :LINES 118 :PURPOSE "表格单元格导航：Tab / Shift-Tab 在表格里走格，行尾到下一行行首。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface.lisp" :SYSTEM "eikonal.editor/surface" :LINES 392 :PURPOSE "2026-11-02 LF1：本文件保留 DOCUMENT-LAYOUT-BOX、surface pane 类、" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface.lisp" :SYSTEM "eikonal.editor/surface" :LINES 390 :PURPOSE "2026-11-02 LF1：本文件保留 DOCUMENT-LAYOUT-BOX、surface pane 类、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-table-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 268 :PURPOSE "表格行的增删：P1 的 typed argument 用例。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-unit-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 138 :PURPOSE "DOCUMENT-UNIT-MOTION：句 / 段 / 整缓冲区单位的光标移动（document cursor）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-window.lisp" :SYSTEM "eikonal.editor/surface" :LINES 468 :PURPOSE "一个独立的、只读的 document 窗口：把 buffer（或 document）按节点画出来。" :PACKAGES NIL :IMPORTS NIL)
@@ -373,7 +373,7 @@
 (:PATH "code/gui/clim-esa/project-command.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 30 :PURPOSE "PROJECT-COMMAND --- M-x project-describe-file." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/read-only-command.lisp" :SYSTEM "eikonal.editor/files" :LINES 74 :PURPOSE "交互式开关只读。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/source-pager.lisp" :SYSTEM "eikonal.editor/files" :LINES 139 :PURPOSE "大文件只读分页（EL1 P4）：不建 document、不排版整份，只换只读缓冲区的页。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/surface-packages.lisp" :SYSTEM "eikonal.editor/surface" :LINES 981 :PURPOSE "GP1.1: eikonal.editor.surface." :PACKAGES ("EIKONAL.EDITOR.SURFACE") :IMPORTS ("EIKONAL.CLIM" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.EDITOR.BASE" "EIKONAL.TYPESETTING.CLIM"))
+(:PATH "code/gui/clim-esa/surface-packages.lisp" :SYSTEM "eikonal.editor/surface" :LINES 979 :PURPOSE "GP1.1: eikonal.editor.surface." :PACKAGES ("EIKONAL.EDITOR.SURFACE") :IMPORTS ("EIKONAL.CLIM" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.EDITOR.BASE" "EIKONAL.TYPESETTING.CLIM"))
 (:PATH "code/gui/clim-esa/temporary-window.lisp" :SYSTEM "eikonal.editor/windows" :LINES 236 :PURPOSE "临时窗口：占满整页、一次性、关闭即销毁内容。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/text-editing-commands.lisp" :SYSTEM "eikonal.editor/editing" :LINES 84 :PURPOSE "共享文本编辑命令与键位：编辑区、聊天输入框、帮助页共用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/text-editing-table.lisp" :SYSTEM "eikonal.editor/editing" :LINES 11 :PURPOSE "共享文本编辑表：编辑区与聊天输入框都从它继承。" :PACKAGES NIL :IMPORTS NIL)

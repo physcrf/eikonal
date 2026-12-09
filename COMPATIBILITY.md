@@ -1,6 +1,6 @@
 # 兼容版本与按需探针
 
-> 2026-12-07 复核（V3）：三份 checkout 的 commit 是
+> 2026-12-09 复核：三份 checkout 的 commit 是
 > [dev/deps.sexp](dev/deps.sexp) 里的 pin；`python3 dev/probes/check-compatibility.py`
 > 读同一份文件并打印 `PIN-OK` / `PIN-AHEAD` / `PIN-BEHIND` / `PIN-MISMATCH`
 > （RF1.4：短哈希与 tag 都先解析成完整 commit 再比祖先，短 pin 不再误报）。
@@ -18,7 +18,7 @@
 
 ## 三份 checkout
 
-| 目录 | 系统前缀 | 角色 | pin（dev/deps.sexp） |
+| 目录 | 系统前缀 | 角色 | 发布 pin（dev/deps.sexp） |
 | --- | --- | --- | --- |
 | `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `1a3a01bc` |
 | `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `7ba3cac` |
@@ -28,8 +28,11 @@
 `2026-01-01`。换 checkout 后先跑
 `python3 dev/probes/check-compatibility.py`；它只报告，不判定。
 
-`eikonal.clim` 的 1.0.0 发布 pin 是 `3d078ee`；KN1 K3 之后本表与 deps 已前进到
-`c01fb16`（发布记录见 [releases/1.0.0.md](documentation/releases/1.0.0.md)）。
+上表是**发布 pin**：`eikonal.clim` 1.0.0 的发布 pin 是 `3d078ee`，本表与 deps
+当前指向 `7ba3cac`（KN1/RF1 之后的人工核对点）。开发树 HEAD 领先这些 pin：
+eikonal `19693656`、eikonal.clim `cd05178`、eikonal.harness `8b32c07`；
+`dev/fresh-checkout.sh` 按上表 pin clone，下一版发布时再统一前进。
+发布记录见 [releases/1.0.0.md](documentation/releases/1.0.0.md)。
 
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，
 `EIKONAL_CHAT=0` 时可以缺席。SDL2 绑定在 `eikonal.clim/sdl2/`，没有独立的 `sdl2/`
