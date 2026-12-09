@@ -6,7 +6,8 @@
 ;;; presentation-accept loop.  This probe runs ACCEPT on the real frame while a
 ;;; real SDL click (SDL_PushEvent, native coordinates) lands on a recorded block
 ;;; presentation.  Expected: ACCEPT returns that presentation's handle.  A click
-;;; on a text presentation must NOT satisfy a BLOCK accept; ESC cancels.
+;;; on a text presentation must NOT satisfy a BLOCK accept; C-g (the ESA abort
+;;; gesture) cancels and the command loop keeps working afterwards.
 ;;;
 ;;; Manual probe, not a gate.
 
@@ -85,15 +86,34 @@ presentations, so the border is the only reliable block hit."
   (push-sdl-button pane :mousebuttondown x y 1 :button button)
   (push-sdl-button pane :mousebuttonup x y 0 :button button))
 
-(defun push-key (char &key (key-name (and (characterp char)
-                                         (intern (string-upcase (string char)) :keyword)))
-                          (modifier-state 0))
-  (let* ((pane (eikonal.clim:frame-standard-input *frame*))
-         (event (make-instance 'eikonal.clim:key-press-event
-                               :sheet pane
-                               :x 0 :y 0 :modifier-state modifier-state
-                               :key-name key-name :key-character char)))
-    (eikonal.clim:dispatch-event pane event)))
+(defun push-sdl-key (pane scancode sym &key (state 1) (modifier 0))
+  "Push a real SDL key event (state 1 = down).  Direct DISPATCH-EVENT of a
+key-press-event does not reach the ACCEPT read loop; the SDL path is what the
+user actually exercises."
+  (let* ((mirror (or (eikonal.clim:sheet-direct-mirror pane)
+                     (eikonal.clim:sheet-direct-mirror
+                      (eikonal.clim:frame-top-level-sheet
+                       (eikonal.clim:pane-frame pane)))))
+         (window-id (eikonal.sdl2.ffi.functions:sdl-get-window-id
+                     (eikonal.clim.sdl2::sdl2-mirror-window mirror))))
+    (plus-c:c-with ((event eikonal.sdl2.ffi:sdl-event))
+      (setf (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :type)
+            (eikonal.sdl2::get-event-code (if (= state 1) :keydown :keyup))
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :window-id) window-id
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :state) state
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :repeat) 0
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :keysym :scancode) scancode
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :keysym :sym) sym
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :keysym :mod) modifier)
+      (eikonal.sdl2.ffi.functions:sdl-push-event (event plus-c:&)))))
+
+(defun push-abort-key ()
+  "Push C-g (the ESA abort gesture) as a real SDL key event.
+SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
+  (push-sdl-key (eikonal.editor.api:editor-window *frame*) 10 103
+                :state 1 :modifier #x40)
+  (push-sdl-key (eikonal.editor.api:editor-window *frame*) 10 103
+                :state 0 :modifier #x40))
 
 (cl:in-package #:eikonal.editor.base)
 
@@ -188,8 +208,8 @@ presentations, so the border is the only reliable block hit."
       (sleep 0.3)))
   ;; Always ESC after the click when no result arrived, so a mismatch cannot
   ;; leave the frame blocked in the next ACCEPT.
-  (unless (or expect-cancel *accept-result* *accept-error*)
-    (push-key #\Escape :key-name :escape)
+  (unless (or *accept-result* *accept-error*)
+    (push-abort-key)
     (sleep 0.2))
   (wait-until (lambda () (or *accept-result* *accept-error*)) :seconds 5)
   (values *accept-result* *accept-error*))
@@ -240,7 +260,19 @@ presentations, so the border is the only reliable block hit."
          (check "text 点击不满足 BLOCK accept"
                 (and (null error) (null result))
                 (format nil "result=~s error=~s" *accept-result*
-                        (and error (type-of error))))))
+                        (and error (type-of error)))))
+       ;; 第三例：不点击，C-g 取消；取消后命令循环必须还能执行命令。
+       (multiple-value-bind (result error)
+           (run-accept-case :none :expect-cancel t)
+         (check "不点击时 C-g 取消 accept"
+                (and (null error) (null result))
+                (format nil "result=~s error=~s" *accept-result*
+                        (and error (type-of error)))))
+       (setf *ping* nil)
+       (eikonal.clim:execute-frame-command *frame*
+                                          '(eikonal.editor.base::com-probe-ping))
+       (check "取消之后命令循环仍可执行命令"
+              (wait-until (lambda () *ping*) :seconds 3)))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

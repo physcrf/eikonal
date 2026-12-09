@@ -113,10 +113,26 @@ p95；若 record 路径可接受，删除 scene 分支与 `document-surface-scen
   describe 1）；`check-minibuffer-accept` 16/0、`check-minibuffer-pane-accept`
   11/0、`check-command-accept` 8/0；`make test` **383/0**。
 
-**未完成（下一片）**
+**取消与焦点（同日补完）**
 
-- accept 的 ESC 取消仍会卡住：探针的取消分支现在只验证“text 不满足 block”，
-  ESC 之后 frame 仍停在 `accept`，随后排队的命令不再执行。下一步查键盘事件为何
-  没进 `accept-using-read` 的读路径（`stream-read-char` 的 editing stream 状态 /
-  `*input-wait-test*`），修好取消再替换自研 `presentation-accept`。
-- 焦点 input context、拖拽 translator、删 `presentation-accept.lisp` 未开始。
+- ESC 不是本应用的 abort 手势（`cmd:*abort-gestures*` 只有 C-g），所以
+  `accept-using-read` 不会因 ESC 退出；探针改用真实 SDL C-g（scancode 10 /
+  keysym 103 / LCTRLMOD）。
+- 取消后仍卡住的根因是焦点：点击 surface 时 `distribute-event` 派发
+  `window-manager-focus-event`，`clim.stream-pane` 的处理把
+  `port-keyboard-input-focus` 从迷你缓冲抢到 surface，后续 C-g 送错窗格。
+  修法是给 port 加 `keyboard-input-focus-lock` 计数：`WITH-INPUT-FOCUS`
+  进入时加一、退出时减一并恢复旧焦点；锁定期间 `(setf port-keyboard-input-focus)`
+  忽略指针驱动的焦点变更。这样 accept 期间键盘焦点留在接受输入的流上，正是
+  CG2.1 的“焦点 input context”。
+- `STREAM-READ-CHAR` 还要把 `*INPUT-WAIT-TEST*` / `*INPUT-WAIT-HANDLER*` 一起
+  传下去；只传 pointer handler 时，handle-event 收下的手势不会被 wait test 看见。
+- 探针现在 **8/0**：block 点击返回 handle、text 不满足 block、C-g 取消、
+  取消后命令循环仍能执行排队命令。
+
+**下一片**
+
+- 把 `READ-PRESENTATION-ARGUMENT`（`extended-command-read.lisp`）从自研
+  `accept-presentation` 换成 CLIM `accept`，保留 headless 回退；然后删
+  `presentation-accept.lisp` 与 pointer/paint 里的 pending accept 分支。
+- 拖拽 translator 仍未验证。
