@@ -244,6 +244,44 @@ FIND-COMMAND-BY-NAME.
   (with-noted-errors ()
     (eikonal.clim:command-required-args command)))
 
+(defun presentation-accept-target-pane (frame)
+  "The surface an M-x argument should be accepted from, or NIL.
+
+When the editor is the focused object, use its pane (multi-window keeps the
+focused one); otherwise fall back to EDITOR-WINDOW.  We do not use the chat
+input even when it has focus: BLOCK/TABLE-CELL commands are editor commands, and
+the chat input is a different document."
+  (let* ((target (with-noted-errors () (eikonal.editor.surface:focus-target frame)))
+         (focused (and target (focus-target-pane target)))
+         (pane (if (and focused
+                        (eq :editor (eikonal.editor.surface:focus-target-kind target))
+                        (typep focused 'eikonal.editor.surface:document-surface-pane))
+                   focused
+                   (with-noted-errors () (editor-window frame)))))
+    (and (typep pane 'eikonal.editor.surface:document-surface-pane) pane)))
+
+(defun read-presentation-argument (frame type prompt)
+  "Read one presentation-typed command argument through CLIM ACCEPT.
+
+Returns (values VALUE CANCELLED AVAILABLE).  AVAILABLE is NIL when there is no
+editor surface or TYPE is not a node presentation type; the caller then falls
+back to the old text reader.  The click is resolved by the CLIM input context
+(translator/default translator), not by a private accept loop."
+  (let* ((pane (presentation-accept-target-pane frame))
+         (kind (presentation-argument-kind type)))
+    (if (or (null pane) (null kind))
+        (values nil nil nil)
+        (let ((stream (eikonal.clim:frame-standard-input frame)))
+          (handler-case
+              (let ((object (eikonal.clim:accept type
+                                                 :stream stream
+                                                 :prompt (format nil "~a: " prompt))))
+                (if (eikonal.presentation:presentation-handle-p object)
+                    (values (presentation-argument-value object type) nil t)
+                    (values nil t t)))
+            (eikonal.clim:abort-gesture ()
+              (values nil t t)))))))
+
 (defun read-command-arguments (pane command)
   "逐个读 COMMAND 的必填参数（在 PANE 上提示）。
 
@@ -251,11 +289,11 @@ FIND-COMMAND-BY-NAME.
 没有必填参数时参数表是空表、第二个值是 NIL。
 
 BLOCK / TABLE-CELL / DOCUMENT-NODE / TEXT-RUN / INLINE-OBJECT 这类节点参数走
-`ACCEPT-PRESENTATION`：M-x 要用户点一个对象（或输入路径/名字），而不是把字符串
-硬塞给期待节点的命令。接受路径不可用（没有编辑区窗格、headless frame）时仍回落到
-原来的文本读法，所以审计/脚本行为不变。"
+CLIM `ACCEPT`：M-x 要用户点一个对象，presentation 点击由 input context 的
+translator 接住（CG2.1；自研 accept 副本已删）。接受路径不可用（没有编辑区窗格、
+headless frame）时仍回落到原来的文本读法，所以审计/脚本行为不变。"
   (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
-         (target-pane (and frame (eikonal.editor.surface:presentation-accept-target-pane frame)))
+         (target-pane (and frame (presentation-accept-target-pane frame)))
          (target-document (and target-pane
                                (let ((session (eikonal.editor.surface:document-surface-session target-pane)))
                                  (and session (base:session-document session)))))

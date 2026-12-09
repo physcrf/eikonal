@@ -62,11 +62,16 @@ node's kind exactly; use PRESENTATION-KIND-SUBTYPE-P for accept matching."
   (:documentation
    "HANDLE 的 KIND 是否匹配 NODE。
 
-默认要求 exact；包（公式）可以特化，让 `formula-subexpression` handle 仍然按
-document path 解析到 inline-object 节点，具体子式路径放在 handle 参数里。")
+默认按 kind 层级判断：节点 kind 是 handle kind 的子类型就匹配（handle
+`:block` 可以解析到 `:code-block` / `:heading` 节点——这正是 accept 的语义，
+也是画 block presentation 时用通用 `:block` kind 的原因）。包（公式）仍可
+特化，让 `formula-subexpression` handle 按 document path 解析到
+inline-object 节点，具体子式路径放在 handle 参数里。")
   (:method ((handle presentation-handle) (node t))
-    (eq (presentation-handle-kind handle)
-        (node-presentation-kind node))))
+    (or (eq (presentation-handle-kind handle)
+            (node-presentation-kind node))
+        (presentation-kind-subtype-p (node-presentation-kind node)
+                                     (presentation-handle-kind handle)))))
 
 (defun presentation-handle-resolve (handle)
   "The node HANDLE still names, or NIL when it is stale or malformed.

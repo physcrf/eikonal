@@ -300,7 +300,6 @@
    #:inline-animation-tick-pane
    #:note-pane-presentation-segments
    #:paint-block-fold-indicators
-   #:presentation-accept-active-p
    #:%document-child-count-at
    #:%document-first-leaf-position
    #:%document-last-leaf-position
@@ -848,18 +847,12 @@
    #:help-symbol-source-info
    #:inline-object-position-at
    #:inline-object-select-internal
-   #:%make-presentation-accept-state
    #:open-overlay
    #:open-temporary-window
    #:parse-presentation-path-string
-   #:presentation-accept-state-cancelled
-   #:presentation-accept-state-kind
-   #:presentation-accept-state-pane
-   #:presentation-accept-state-prompt
-   #:presentation-accept-state-result
-   #:presentation-accept-state-stream
-   #:presentation-accept-state-text
+   #:presentation-accept-target-pane
    #:presentation-argument-kind
+   #:read-presentation-argument
    #:presentation-handle-at-layout-path
    #:presentation-kind-label
    #:read-path-into-buffer

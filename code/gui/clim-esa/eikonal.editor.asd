@@ -247,7 +247,6 @@
                ;; 放在 CHAT-INPUT 之后：它复用那里的 GESTURE-CHAR-OR-KEY-NAME /
                ;; GESTURE-CONTROL-KEY-P；早于 EXTENDED-COMMAND-READ（参数读取调用它）。
                (:file "gesture-read")
-               (:file "presentation-accept")
                ;; 输入框的失效接口（:line / :text / :focus），从 chat-input 拆出（ratchet）。
                (:file "chat/chat-input-invalidate")
                ;; 切会话时的输入框草稿（从 chat-input 拆出，ratchet）。

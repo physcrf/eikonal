@@ -36,6 +36,9 @@
 (defvar *accept-error* nil)
 (defvar *accept-cancelled* nil)
 (defvar *ping* nil)
+(defvar *argument-started* nil)
+(defvar *argument-result* nil)
+(defvar *argument-error* nil)
 (defvar *block-native* nil)
 (defvar *text-native* nil)
 
@@ -143,6 +146,23 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
     ()
   (setf cl-user::*ping* t))
 
+(eikonal.editor.base:define-internal-command (com-probe-read-block-argument
+                                              :command-table eikonal.editor.base:global-table)
+    ()
+  (setf cl-user::*argument-started* nil
+        cl-user::*argument-result* nil
+        cl-user::*argument-error* nil)
+  (handler-case
+      (progn
+        (setf cl-user::*argument-started* t)
+        (multiple-value-bind (value cancelled available)
+            (eikonal.editor.surface:read-presentation-argument
+             eikonal.clim:*application-frame*
+             'eikonal.presentation.types:block "Block")
+          (setf cl-user::*argument-result* (list value cancelled available))))
+    (error (condition)
+      (setf cl-user::*argument-error* condition))))
+
 (eikonal.editor.base:define-internal-command (com-probe-accept-setup
                                               :command-table eikonal.editor.base:global-table)
     ()
@@ -244,8 +264,20 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
            (run-accept-case :block)
          (check "block presentation 的 SDL 点击满足 ACCEPT"
                 (and (null error) result (block-handle-p (first result)))
-                (format nil "result=~s error=~s native=~s"
-                        *accept-result* (and error (type-of error))
+                (format nil "valid=~s debug=~s native=~s"
+                        (and result
+                             (eikonal.presentation:presentation-handle-valid-p
+                              (first result)))
+                        (and result
+                             (let* ((h (first result))
+                                    (d (eikonal.presentation:presentation-handle-document h))
+                                    (path (eikonal.presentation:presentation-handle-path h)))
+                               (list :rev (eikonal.presentation:presentation-handle-revision h)
+                                     :epoch (eikonal.document:document-edit-epoch d)
+                                     :kind (eikonal.presentation:presentation-handle-kind h)
+                                     :node (ignore-errors
+                                            (eikonal.presentation:node-presentation-kind
+                                             (eikonal.document:document-node-at-path d path))))))
                         *block-native*)))
        (setf *ping* nil)
        (eikonal.clim:execute-frame-command *frame*
@@ -272,7 +304,24 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
        (eikonal.clim:execute-frame-command *frame*
                                           '(eikonal.editor.base::com-probe-ping))
        (check "取消之后命令循环仍可执行命令"
-              (wait-until (lambda () *ping*) :seconds 3)))
+              (wait-until (lambda () *ping*) :seconds 3))
+       ;; 第四例：M-x 的 presentation 参数走同一条 CLIM ACCEPT。
+       (setf *argument-started* nil *argument-result* nil *argument-error* nil)
+       (eikonal.clim:execute-frame-command
+        *frame* '(eikonal.editor.base::com-probe-read-block-argument))
+       (check "M-x 参数读取进入 ACCEPT"
+              (wait-until (lambda () *argument-started*) :seconds 5))
+       (when *block-native*
+         (click-native (eikonal.editor.api:editor-window *frame*)
+                       (first *block-native*) (second *block-native*)))
+       (wait-until (lambda () (or *argument-result* *argument-error*)) :seconds 5)
+       (check "M-x 块参数经 CLIM accept 返回块节点"
+              (and (null *argument-error*) *argument-result*
+                   (null (second *argument-result*))
+                   (third *argument-result*)
+                   (eq (eikonal.document:node-kind (first *argument-result*)) :block))
+              (format nil "result=~s error=~s" *argument-result*
+                      (and *argument-error* (princ-to-string *argument-error*)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

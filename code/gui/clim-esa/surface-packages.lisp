@@ -208,8 +208,7 @@
                 #:inline-animation-tick-generation
                 #:inline-animation-tick-pane
                 #:note-pane-presentation-segments
-                #:paint-block-fold-indicators
-                #:presentation-accept-active-p)
+                #:paint-block-fold-indicators)
   (:import-from #:eikonal.editor.base
                 #:%document-child-count-at
                 #:%document-first-leaf-position
@@ -402,17 +401,6 @@
    #:document-surface-goto-position
    #:%document-surface-page-target
    #:document-surface-page
-   #:presentation-accept-candidate-segments
-   #:presentation-accept-candidate-handles
-   #:presentation-accept-content-y
-   #:presentation-accept-object-click
-   #:presentation-candidate-ink
-   #:%accept-redraw-prompt
-   #:%parse-internal-path-string
-   #:%accept-object-internal-handle
-   #:%accept-handle-for-path
-   #:%accept-resolve-typed
-   #:accept-presentation
    #:presentation-accept-target-pane
    #:read-presentation-argument
    #:%typeset-box-at
@@ -981,16 +969,10 @@
                 #:gesture-control-key-p
                 #:inline-object-position-at
                 #:inline-object-select-internal
-                #:%make-presentation-accept-state
                 #:parse-presentation-path-string
-                #:presentation-accept-state-cancelled
-                #:presentation-accept-state-kind
-                #:presentation-accept-state-pane
-                #:presentation-accept-state-prompt
-                #:presentation-accept-state-result
-                #:presentation-accept-state-stream
-                #:presentation-accept-state-text
+                #:presentation-accept-target-pane
                 #:presentation-argument-kind
+                #:read-presentation-argument
                 #:presentation-handle-at-layout-path
                 #:presentation-kind-label)
   (:import-from #:eikonal.clim.esa.minibuffer

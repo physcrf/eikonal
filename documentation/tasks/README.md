@@ -57,7 +57,7 @@ TR1/TX1/V，包内文件名加 `2026-12-` 前缀）。
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
-| CG2 CG1 补完：surface accept/焦点、聊天消息 cache、大文档 record、布局收尾 | [CG2-clim-completion.md](CG2-clim-completion.md) | in-progress（2026-12-09 开） | 按 CG1.5 → 1.4 → 1.3 → 1.6 补偏差 |
+| CG2 CG1 补完：surface accept/焦点、聊天消息 cache、大文档 record、布局收尾 | [CG2-clim-completion.md](CG2-clim-completion.md) | in-progress（CG2.1 完成，2026-12-09） | 按 CG1.5 → 1.4 → 1.3 → 1.6 补偏差；自研 accept 已删 |
 | CG1 CLIM 根基回归：每个关注点一个可写真相（presentation/output-record/accept/pane）收进 `eikonal.clim` | [2026-12-CG1-clim-foundation.md](../archive/2026-12-archive-batch5.tar.gz) | 完成（带偏差，2026-12-09） | CG1.0–1.7 全部结项；偏差逐片写在包内文件 |
 | EX5 输出层归一：`eikonal.export` 收进 core | [2026-12-EX5-export-into-core.md](../archive/2026-12-archive-batch5.tar.gz) | done（2026-12-09） | `code/export/` 内部输出层；四个系统名与 API 不变，旧仓退役 |
 

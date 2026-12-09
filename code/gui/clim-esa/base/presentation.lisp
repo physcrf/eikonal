@@ -144,60 +144,6 @@ for callers that have a node and no box (tests, future output-record paths)."
                         x1 y1 x2 y2
                         :parameters (eikonal.presentation:node-presentation-parameters node)))
 
-;;; ---------------------------------------------------------------------------
-;;; Accept state (implemented by the editor system; the protocol is here so
-;;; paint/pointer code can call it without depending on the surface class)
-;;; ---------------------------------------------------------------------------
-
-(defstruct (presentation-accept-state (:constructor %make-presentation-accept-state))
-  "The one pending accept: target pane, expected kind, keyboard stream, and result.
-
-RESULT is a handle once a click or a typed path resolved; CANCELLED is true when
-Esc/C-g ended it.  The accept loop polls both because mouse events are dispatched
-by the port while the loop waits on the minibuffer's gesture stream."
-  (pane nil :read-only t)
-  (kind nil :type symbol :read-only t)
-  (prompt "对象" :read-only t)
-  (stream nil :read-only t)
-  (text "")
-  (result nil)
-  (cancelled nil))
-
-(defvar *presentation-accept-state* nil
-  "The pending accept, or NIL.  One frame per process, so one pending accept.")
-
-(defun presentation-accept-active-p (&optional pane)
-  "True when an accept is pending; with PANE, only for that target pane."
-  (let ((state *presentation-accept-state*))
-    (and state
-         (or (null pane) (eq pane (presentation-accept-state-pane state))))))
-
-(defun presentation-accept-pending-kind (&optional pane)
-  "The kind the pending accept wants, or NIL."
-  (let ((state *presentation-accept-state*))
-    (when (and state (or (null pane) (eq pane (presentation-accept-state-pane state))))
-      (presentation-accept-state-kind state))))
-
-(defgeneric paint-presentation-candidates (pane layout draw-y)
-  (:documentation
-   "Draw a hint around the pending accept's candidate segments on PANE.
-
-The editor system specializes this for DOCUMENT-SURFACE-PANE; the default does
-nothing, which keeps headless panes and the chat transcript unaffected.")
-  (:method (pane layout draw-y)
-    (declare (ignore pane layout draw-y))
-    nil))
-
-(defgeneric presentation-accept-click (pane x y)
-  (:documentation
-   "Handle a pointer click while an accept is pending on PANE.
-
-Return true when the click was consumed.  The editor system specializes this for
-DOCUMENT-SURFACE-PANE; the default refuses to consume anything.")
-  (:method (pane x y)
-    (declare (ignore pane x y))
-    nil))
-
 (defun presentation-argument-kind (type)
   "The kind a command argument TYPE names, or NIL when it is not a node type.
 

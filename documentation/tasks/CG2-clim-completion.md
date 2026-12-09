@@ -137,9 +137,25 @@ p95；若 record 路径可接受，删除 scene 分支与 `document-surface-scen
 `check-minibuffer-accept` 16/0、`check-minibuffer-pane-accept` 11/0、
 `check-command-accept` 8/0、`check-ask-pane` 11/0。
 
-**下一片**
+**收尾：M-x 参数与删除自研 accept（同日完成）**
 
-- 把 `READ-PRESENTATION-ARGUMENT`（`extended-command-read.lisp`）从自研
-  `accept-presentation` 换成 CLIM `accept`，保留 headless 回退；然后删
-  `presentation-accept.lisp` 与 pointer/paint 里的 pending accept 分支。
-- 拖拽 translator 仍未验证。
+- `READ-PRESENTATION-ARGUMENT` 改为 CLIM `accept`：在 `extended-command-read.lisp`
+  里直接用 `(accept type :stream (frame-standard-input frame) :prompt ...)`，
+  拿到的 handle 交给 `PRESENTATION-ARGUMENT-VALUE`；headless / 非节点类型仍返回
+  `AVAILABLE=NIL` 走文本回退。
+- `presentation-accept.lisp`（428 行）整体删除；`eikonal.editor.asd`、
+  base/surface 的包导出/导入、pointer 的 pending-accept 分支、paint 的候选高亮
+  调用一并删掉。`PANE-PRESENTATION-SEGMENTS` 只剩只读记录（handle/测试用）。
+- 顺手修了 handle 的 kind 校验：画 block 时用通用 `:block`，节点实际是
+  `:code-block`；`PRESENTATION-HANDLE-KIND-VALID-P` 原来要求 exact，导致
+  `PRESENTATION-ARGUMENT-VALUE` 对刚点中的块报“handle 已失效”。默认方法改为
+  “节点 kind 是 handle kind 的子类型就匹配”，与 accept 的语义一致。
+- 探针扩到 **10/0**：block 点击返回 handle 且 `valid-p`、text 不满足 block、
+  C-g 取消、取消后命令循环可用、M-x 块参数经 CLIM accept 返回块节点。
+
+**CG2.1 状态：完成（2026-12-09）**。surface accept、取消/焦点、M-x 节点参数、
+删除自研副本都已验收。
+
+**剩余（非阻塞）**
+
+- 拖拽 translator 仍未单独验证（编辑器选区语义保留）。
