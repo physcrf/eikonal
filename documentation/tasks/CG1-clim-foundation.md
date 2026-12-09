@@ -1097,6 +1097,11 @@ output history，把 presentation bbox/object/type 快照到 pane；pointer hand
 所以点击确实走自研 `DOCUMENT-SURFACE-CLICK`，没有走 translator/input context。
 后续测 translator 必须只在事件处理之后计数。
 
+**结果（click 坐标偏移，2026-12-09）**：在 pointer handler 里记录事件坐标，
+presentation bbox 在 (15..104, 101..147)，事件却是 **(-370, 212)**；hit table 有 7 条
+仍命不中。坐标来自父/滚动容器空间，pane-local 转换在现有 transform 下没有补正。
+自研 hit table/坐标修补因此不可靠；需要先统一事件坐标与输出记录坐标。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

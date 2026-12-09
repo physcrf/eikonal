@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **click 坐标偏移（CG1.5，2026-12-09）**：pointer 事件坐标 (-370,212) 与
+  presentation bbox (15..104,101..147) 不同空间；hit table 有 7 条仍命不中。
+  已回退，需先统一事件/输出记录坐标。
+
 - **probe 计数时机（CG1.5，2026-12-09）**：pointer event 前读 count 会误报；改为
   event 后读取，`translated-after` 仍 0，确认走自研 click、未走 translator。
 
