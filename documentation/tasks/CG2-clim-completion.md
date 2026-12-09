@@ -132,6 +132,11 @@ p95；若 record 路径可接受，删除 scene 分支与 `document-surface-scen
 - 探针现在 **8/0**：block 点击返回 handle、text 不满足 block、C-g 取消、
   取消后命令循环仍能执行排队命令。
 
+**当日终态验证**：`dev/probes/run-all.sh` **51/51**；`make test` **383/0**；
+`check-surface-accept` 8/0、`check-sdl-click-translator` 6/0、
+`check-minibuffer-accept` 16/0、`check-minibuffer-pane-accept` 11/0、
+`check-command-accept` 8/0、`check-ask-pane` 11/0。
+
 **下一片**
 
 - 把 `READ-PRESENTATION-ARGUMENT`（`extended-command-read.lisp`）从自研
