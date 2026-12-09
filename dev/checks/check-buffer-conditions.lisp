@@ -62,6 +62,41 @@
                       text))))
   (delete-file path))
 
+;;; --- 2b. 生产路径：DOCUMENT-SAVE 自己建立 restart -----------------------------
+;;;
+;;; 2 里包了一层 CALL-WITH-SAVE-RESTARTS，所以只证明了 restart 存在。命令层直接
+;;; 调 DOCUMENT-SAVE 时也得能恢复，否则这两个 restart 只在测试里活着
+;;; （2026-12-09 的审查结论）。
+
+(let* ((path (merge-pathnames (format nil "eikonal-er2-~a.txt" (random 1000000))
+                              (uiop:temporary-directory)))
+       (buffer (text-buffer "direct text")))
+  (setf (eikonal.buffer:buffer-filepath buffer) path)
+  (eikonal.file-io:document-save buffer)
+  (sleep 1.1)
+  (with-open-file (out path :direction :output :if-exists :supersede)
+    (write-string "external text" out))
+  (let ((stale nil)
+        (failure nil))
+    (handler-case
+        (handler-bind ((eikonal.buffer:buffer-stale-error
+                         (lambda (condition)
+                           (setf stale condition)
+                           (invoke-restart 'eikonal.file-io::save-anyway))))
+          (eikonal.file-io:document-save buffer))
+      (error (c) (setf failure c)))
+    (check "document-save 直接调用也建立了 save-anyway restart"
+           (and (typep stale 'eikonal.buffer:buffer-stale-error)
+                (null failure))
+           (format nil "stale=~a failure=~a" stale failure)))
+  (check "直接 save-anyway 覆盖了磁盘"
+         (string= "direct text"
+                  (with-open-file (in path :direction :input)
+                    (let ((text (make-string (file-length in))))
+                      (read-sequence text in)
+                      text))))
+  (delete-file path))
+
 ;;; --- 3. 磁盘比缓冲区新：reload-from-disk 返回指令 ----------------------------
 
 (let* ((path (merge-pathnames (format nil "eikonal-er2-~a.txt" (random 1000000))
