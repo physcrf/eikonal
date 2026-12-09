@@ -1054,6 +1054,12 @@ translator；并修掉 `presentation-handle-at-path :kind :block` 对 `:CODE-BLO
 `COM-DOCUMENT-BLOCK-CLICK` command form；但 probe 的 input-context 查找仍未选中它
 （history 在 click 时被刷新替换），所以点击仍未真正送达 translator。
 
+**结果（pointer handler 直查 presentation，2026-12-09，未采用）**：在 surface 的
+pointer handler 里直接 `FIND-INNERMOST-APPLICABLE-PRESENTATION`（含 fake input
+context）再调 translator；translator 计数仍 0，随后仍走自研 `DOCUMENT-SURFACE-CLICK`
+（caret 0→10）。说明不是简单 finder 参数问题，点击必须进入真正的 input context
+事件循环。该试验已回退。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
