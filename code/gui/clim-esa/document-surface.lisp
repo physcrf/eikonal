@@ -26,8 +26,6 @@
   "RD1.1 起：scene 重建次数；旧路径下恒为 0。")
 (defvar eikonal.editor.surface:*document-surface-last-layout-ms* nil
   "最近一次显示里量版面用的毫秒数；仅为 RD1 基线，生产路径不读。")
-(defvar eikonal.editor.surface:*document-surface-last-display-ms* nil
-  "最近一次显示函数自己画完的毫秒数（不含 CLIM 记录/上传）。")
 (defvar eikonal.editor.surface:*document-surface-last-refresh-ms* nil
   "最近一次整块刷新的毫秒数（含 CLIM 记录/回放/上传）。")
 (defvar *document-surface-last-clear-ms* nil

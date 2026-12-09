@@ -95,7 +95,6 @@
                 #:*document-surface-cjk-spacing-p*
                 #:*document-surface-clip-band*
                 #:*document-surface-justify-p*
-                #:*document-surface-last-display-ms*
                 #:*document-surface-last-layout-ms*
                 #:*document-surface-last-refresh-ms*
                 #:*document-surface-line-break*
@@ -614,7 +613,6 @@
    #:*document-surface-cjk-spacing-p*
    #:*document-surface-clip-band*
    #:*document-surface-justify-p*
-   #:*document-surface-last-display-ms*
    #:*document-surface-last-layout-ms*
    #:*document-surface-last-refresh-ms*
    #:*document-surface-line-break*

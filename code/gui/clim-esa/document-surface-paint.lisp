@@ -482,9 +482,10 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
 (defparameter *document-surface-record-path-max-text-length* 6144
   "Documents at or below this many characters default to the record path (CG1.3).
 
-Big documents stay on the scene path until the record path's p95 catches up;
-the small-document default gives the output-record tree to ordinary files
-without regressing the long-document latency probes.
+Big documents stay on the scene path.  CG2.3 measured a 735KB document on
+2026-12-09: record refresh p50/p95 15/17ms but a 40px scroll 32/122ms; scene was
+5/6 and 11/14.  Scrolling re-records the visible content and replays it, so the
+cutoff stays until the record path gets a real scroll path.
 ")
 
 (defvar *document-surface-text-length-cache* (make-hash-table :test #'eq
@@ -525,8 +526,8 @@ without regressing the long-document latency probes.
   "Cache key shared by the block records of the current display.
 
 CG1.3 block-key: document revision, edit epoch, layout width, hidden (fold)
-key and layout epoch.  Records carry it as CACHE-VALUE; the future
-UPDATING-OUTPUT integration compares it to decide :select vs :update.
+key and layout epoch.  Records carry it as CACHE-VALUE; UPDATING-OUTPUT
+compares it to decide :select vs :update.
 "
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session))))
@@ -820,14 +821,15 @@ existing painter.  The default nil keeps the old direct painting.
 (defvar *document-surface-record-path* nil
   "When true, redraw through a recorded output tree and replay it.
 
-CG1.3 opt-in: DISPLAY runs with :record t/:draw nil, then the stream output
-history (block/text/highlight records) is replayed.  NIL keeps the production
-direct-draw scene path.  The record path measured p95 32ms in check-rd1-scene
-(limit 25ms), so it is not the default yet.
+DISPLAY runs with :record t/:draw nil, then the stream output history
+(block/text/highlight records) is replayed.  NIL keeps the scene path.  Small
+documents default to the record path (6144-character cutoff); large documents
+keep the scene path because record-path scrolling is much slower (CG2.3:
+735KB record scroll p95 122ms vs scene 14ms).
 ")
 
 (defun document-surface-redraw-scene (frame pane)
-  "scene 模式的整帧重画：直接画到介质，不经 CLIM 的 record/replay。
+  "整帧重画：record 路径记录再回放，scene 路径直接画到介质。
 
 旧路径把显示函数的输出记进 output history 再回放；scene 模式下 scene 就是可见真相，
 输出历史没有读者。这里只擦 viewport 再画一遍，避免 `WINDOW-CLEAR` 触发

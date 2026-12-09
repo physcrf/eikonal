@@ -205,7 +205,6 @@
    #:%document-surface-session-editable-p
    #:*default-text-style*
    #:*document-surface-clip-band*
-   #:*document-surface-last-display-ms*
    #:*document-surface-last-layout-ms*
    #:*document-surface-last-refresh-ms*
    #:*document-surface-refresh-count*

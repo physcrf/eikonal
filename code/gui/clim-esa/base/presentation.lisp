@@ -138,7 +138,7 @@ Returns the handle, or NIL when nothing was recorded."
   "Record NODE at PATH, fetching its kind and parameters from the node.
 
 Painting uses PRESENT-NODE-SEGMENT directly with a known kind; this wrapper is
-for callers that have a node and no box (tests, future output-record paths)."
+for callers that have a node and no box (tests)."
   (present-node-segment stream path
                         (eikonal.presentation:node-presentation-kind node)
                         x1 y1 x2 y2
