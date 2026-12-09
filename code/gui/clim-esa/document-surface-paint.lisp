@@ -834,8 +834,13 @@ direct-draw scene path.  The record path measured p95 32ms in check-rd1-scene
 `HANDLE-REPAINT` 造成同帧画两次。"
   ;; 先按旧语义把窗格清干净（清 output history + 擦 viewport）。清的时候挂上
   ;; “正在重画”的守卫，避免 WINDOW-CLEAR 触发的 HANDLE-REPAINT 在清完前又画一遍。
-  (let ((*document-surface-redrawing-scene* t))
-    (eikonal.clim:window-clear pane))
+  (let ((clear-start (and *document-surface-refresh-instrumentation*
+                          (get-internal-real-time))))
+    (let ((*document-surface-redrawing-scene* t))
+      (eikonal.clim:window-clear pane))
+    (when clear-start
+      (setf *document-surface-last-clear-ms*
+            (%document-surface-milliseconds-since clear-start))))
   (eikonal.clim:with-output-buffered (pane)
     (if (document-surface-record-path-active-p pane)
         (progn
@@ -848,11 +853,21 @@ direct-draw scene path.  The record path measured p95 32ms in check-rd1-scene
                pane x1 y1 x2 y2 :filled t
                :ink (or (with-noted-errors () (eikonal.clim:pane-background pane))
                         eikonal.clim:+white+))))
-          (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
-            (document-surface-display frame pane))
-          (let ((history (eikonal.clim:stream-output-history pane)))
+          (let ((record-start (and *document-surface-refresh-instrumentation*
+                                   (get-internal-real-time))))
+            (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
+              (document-surface-display frame pane))
+            (when record-start
+              (setf *document-surface-last-record-ms*
+                    (%document-surface-milliseconds-since record-start))))
+          (let ((history (eikonal.clim:stream-output-history pane))
+                (replay-start (and *document-surface-refresh-instrumentation*
+                                   (get-internal-real-time))))
             (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-              (eikonal.clim:replay-output-record history pane))))
+              (eikonal.clim:replay-output-record history pane))
+            (when replay-start
+              (setf *document-surface-last-replay-ms*
+                    (%document-surface-milliseconds-since replay-start)))))
         (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
           (document-surface-display frame pane)))))
 

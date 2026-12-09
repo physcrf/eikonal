@@ -43,10 +43,11 @@
          sorted)))
 
 (defun probe-refresh-append (frame session times)
+  (declare (ignore frame session))
   (let ((times (nreverse times)))
     (list :times times
-          :p50 (probe-percentile times 0.5)
-          :max (reduce #'max times))))
+          :p50 (probe-percentile (mapcar #'first times) 0.5)
+          :max (reduce #'max times :key #'first))))
 
 (define-internal-command (com-probe-chat-append-cost :command-table global-table) ()
   (setf cl-user::*out* nil cl-user::*error* nil)
@@ -69,8 +70,12 @@
                                (eikonal.chat:chat-append-message
                                 session :assistant "append at 50")
                                (let ((eikonal.editor.surface::*document-surface-refresh-instrumentation* t))
-                                 (eikonal.editor.chat:refresh-chat-transcript frame :follow t))
-                               (probe-ms start))))
+                                 (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
+                                 (list (probe-ms start)
+                                       eikonal.editor.surface::*document-surface-last-layout-ms*
+                                       eikonal.editor.surface::*document-surface-last-clear-ms*
+                                       eikonal.editor.surface::*document-surface-last-record-ms*
+                                       eikonal.editor.surface::*document-surface-last-replay-ms*)))))
               results)
         (dotimes (i 150)
           (eikonal.chat:chat-append-message
@@ -85,8 +90,12 @@
                                (eikonal.chat:chat-append-message
                                 session :assistant "append at 200")
                                (let ((eikonal.editor.surface::*document-surface-refresh-instrumentation* t))
-                                 (eikonal.editor.chat:refresh-chat-transcript frame :follow t))
-                               (probe-ms start))))
+                                 (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
+                                 (list (probe-ms start)
+                                       eikonal.editor.surface::*document-surface-last-layout-ms*
+                                       eikonal.editor.surface::*document-surface-last-clear-ms*
+                                       eikonal.editor.surface::*document-surface-last-record-ms*
+                                       eikonal.editor.surface::*document-surface-last-replay-ms*)))))
               results)
         (let ((records 0))
           (eikonal.clim:map-over-output-records
@@ -114,8 +123,10 @@
               (and *error* (princ-to-string *error*)))
        (when *out*
          (let ((runs (getf *out* :runs)))
-           (format t "~&@@@ 追加耗时（50 条）: ~s~%" (first runs))
-           (format t "~&@@@ 追加耗时（200 条）: ~s~%" (second runs))
+           (format t "~&@@@ 追加耗时（50 条, total/layout/clear/record/replay）: ~s~%"
+                   (getf (first runs) :times))
+           (format t "~&@@@ 追加耗时（200 条, total/layout/clear/record/replay）: ~s~%"
+                   (getf (second runs) :times))
            (check "50 条时追加 p50 有数且低于 1s"
                   (and (first runs)
                        (numberp (getf (first runs) :p50))

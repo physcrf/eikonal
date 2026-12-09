@@ -119,6 +119,17 @@ history 的记录数。当前基线：
 
 这是下一步 CG2.2 的实现路线；`check-chat-append-cost` 留作 before/after 基线。
 
+**又发现一层**：给 `document-surface-redraw-scene` 的记录路径加了
+`last-clear/record/replay-ms` 后，聊天追加探针里三个值都是 **NIL**，而总时间是
+150ms。说明 `refresh-chat-transcript` → `redisplay-frame-pane` **没有走
+`document-surface-redraw-scene`**（record 路径只被显式 `document-surface-refresh`
+走到，探针里那些 history 记录也是那次留下的）。所以 CG2.2 的第一步不是改缓存，
+而是先把聊天刷新接到记录重画（或给 `redisplay-frame-pane` 一条增量路径）；
+否则消息级记录在真实刷新里根本不会建立。
+
+计时变量：`*document-surface-last-clear-ms*` / `-record-ms*` / `-replay-ms*`
+（仅 instrumentation 为真时写）。
+
 ### CG2.1（2026-12-09，进行中）
 
 **已完成：surface 上的 CLIM `accept`**

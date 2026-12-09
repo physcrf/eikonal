@@ -30,6 +30,12 @@
   "最近一次显示函数自己画完的毫秒数（不含 CLIM 记录/上传）。")
 (defvar eikonal.editor.surface:*document-surface-last-refresh-ms* nil
   "最近一次整块刷新的毫秒数（含 CLIM 记录/回放/上传）。")
+(defvar *document-surface-last-clear-ms* nil
+  "最近一次整块刷新里清 history/擦底用的毫秒数（CG2.2 基线拆分）。")
+(defvar *document-surface-last-record-ms* nil
+  "最近一次整块刷新里 display 记录阶段的毫秒数（含绘制计算）。")
+(defvar *document-surface-last-replay-ms* nil
+  "最近一次整块刷新里 replay history 的毫秒数。")
 
 (defun eikonal.editor.surface:%document-surface-milliseconds-since (start)
   (round (* 1000.0 (- (get-internal-real-time) start))
