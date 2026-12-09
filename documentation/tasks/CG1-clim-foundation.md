@@ -1091,6 +1091,12 @@ output history，把 presentation bbox/object/type 快照到 pane；pointer hand
 `*document-surface-hit-attempts*` 始终 **0** —— surface 的 `HANDLE-EVENT` 根本没被
 调用，事件在 CLIM input context 层就被消费/分派了。自研 hit table 路线不可行。
 
+**结果（probe 计数时机修正，2026-12-09）**：之前 probe 在 pointer event 处理**前**
+就读 translator count，得到 0 不能证明未执行。把读取移到 `com-probe-block-click-after`
+后：caret 0→10，但 `translated-after` 仍 **0**；同时 CLIM input-context trace 为 NIL。
+所以点击确实走自研 `DOCUMENT-SURFACE-CLICK`，没有走 translator/input context。
+后续测 translator 必须只在事件处理之后计数。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

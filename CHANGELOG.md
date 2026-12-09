@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **probe 计数时机（CG1.5，2026-12-09）**：pointer event 前读 count 会误报；改为
+  event 后读取，`translated-after` 仍 0，确认走自研 click、未走 translator。
+
 - **presentation hit snapshot（CG1.5，2026-12-09，未采用）**：history 扫描快照
   命中，但 surface `HANDLE-EVENT` 未被调用（attempts=0），事件在 input context
   层已被消费。自研 hit table 不可行。
