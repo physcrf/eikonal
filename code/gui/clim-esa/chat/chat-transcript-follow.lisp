@@ -390,7 +390,9 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
           (unless old
             (base:session-set-caret session (doc:document-end-position document)))
           (chat-transcript-surface-scroll-bottom pane))
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+        ;; CG2.2：走记录重画，而不是 CLIM 的 redisplay-frame-pane。后者不经过
+        ;; DOCUMENT-SURFACE-REDRAW-SCENE，消息级记录永远不会建立/复用。
+        (eikonal.editor.surface:document-surface-refresh pane)))))
 
 (defun enable-chat-transcript-surface (frame)
   "把主聊天转录区切到只读 document surface；已是 surface 就只刷新。

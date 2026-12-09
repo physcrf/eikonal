@@ -130,6 +130,27 @@ history 的记录数。当前基线：
 计时变量：`*document-surface-last-clear-ms*` / `-record-ms*` / `-replay-ms*`
 （仅 instrumentation 为真时写）。
 
+**接上记录重画（2026-12-09，完成）**：`CHAT-TRANSCRIPT-SURFACE-REFRESH` 最后的
+`redisplay-frame-pane :force-p t` 改成 `DOCUMENT-SURFACE-REFRESH`。追加一条的
+时间从 **~150ms 降到 ~90ms**（50/200 条消息都是），拆开是：
+
+| 阶段 | 毫秒 |
+| :--- | ---: |
+| clear（清 history + 擦底） | 2 |
+| record（记录可见内容） | 11 |
+| replay（回放记录到介质） | 61 |
+| 合计 | ~88–93 |
+
+版面仍是 0ms（段落缓存命中）。`check-chat-transcript-records` 4/0、
+`check-chat-live` 5/0、`check-chat-context`、`make test` 383/0 不回归。
+
+这也修正了 CG2.2 的判断：消息级缓存最多省掉 record 的 11ms；真正的瓶颈是
+replay 61ms（把可见记录逐条画到介质）。下一步的优化要针对 replay（部分重画/
+位图平移），而不是继续加消息级 cache。
+
+**CG2.2 状态：部分完成**——刷新已走记录重画且快了 40%；消息级跨帧复用与
+replay 优化仍未做。
+
 ### CG2.1（2026-12-09，进行中）
 
 **已完成：surface 上的 CLIM `accept`**
