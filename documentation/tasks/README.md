@@ -1,6 +1,6 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-12-08。当前验证方式、工具数与启动时长以
+> 状态：current；最后核对：2026-12-09。当前验证方式、工具数与启动时长以
 > [../status.md](../status.md) §1 与 `make test` 的输出为准；本文件只维护窗口与规则，
 > 不复制这些数字，避免两处漂移。
 > 已完成并归档：DL1 / EP1 / RP1 / LM1 / GS1 / ST1 / LV1 / CP1 / EF1 / ER1 / TD1 /
@@ -12,7 +12,8 @@
 > [batch3](../archive/2026-12-archive-batch3.tar.gz)；2026-12-08 的
 > CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/
 > TR1/TX1/V 二十二份在
-> [batch4](../archive/2026-12-archive-batch4.tar.gz)。每份的当时目标、证据与现行替代见
+> [batch4](../archive/2026-12-archive-batch4.tar.gz)；2026-12-09 的 CG1/EX5 两份在
+> [batch5](../archive/2026-12-archive-batch5.tar.gz)。每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)（`action-space-modes-plan.md`）。
@@ -45,51 +46,27 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-08 更新）**：IS1 / NL1 / TF1 / SM2 四份 completed 文件已随
-batch4 归档（包内 `2026-12-*` 前缀；当时的结论见包内文件与
-[../archive/README.md](../archive/README.md)）。现在只剩：
-**GP2**（completed 并归档 batch4：BASE 导出壳清理；123 → 0，探针
-`check-package-bindings` 严格模式 0 missing，见
-[batch4](../archive/2026-12-archive-batch4.tar.gz) 包内
-`2026-12-GP2-package-export-cleanup.md`）、
-**CM2**（completed 并归档 batch4：光标模型续；surface 直写 11 → 0，公式 C-k /
-段落协议落地，见 [batch4](../archive/2026-12-archive-batch4.tar.gz) 包内
-`2026-12-CM2-caret-model-continuation.md`）、
-**CG1**（in-progress：CLIM 根基回归；CG1.0 已完成——accept 误诊解除、internals
-18 → 3、公共面补齐，见 [CG1](CG1-clim-foundation.md) 与
-[../clim-foundation.md](../clim-foundation.md)）、
-**EX5**（design：`eikonal.export` 收进 core 的内部输出层；保留系统名与懒加载，
-旧仓库验证后归档，见 [EX5](EX5-export-into-core.md)）。
-2026-12-08
-已把此前登记的 22 份 completed 任务文件归档为
-[batch4](../archive/2026-12-archive-batch4.tar.gz)（CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/
-GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/TR1/TX1/V，包内文件名加 `2026-12-` 前缀），
-当时的排期、证据与遗留见包内文件与
-[../archive/README.md](../archive/README.md) 的「2026-12-08 归档批次（batch4）」。
+**当前队列（2026-12-09 更新）：空。** CG1 与 EX5 已于 2026-12-09 结项并随
+[batch5](../archive/2026-12-archive-batch5.tar.gz) 归档（包内
+`2026-12-CG1-clim-foundation.md`、`2026-12-EX5-export-into-core.md`）。本目录
+现在只有这份 README；下一项新工作仍按 §0 建任务文件、登记队列再开窗。
+2026-12-08 的 22 份 completed 任务文件在
+[batch4](../archive/2026-12-archive-batch4.tar.gz)
+（CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/
+TR1/TX1/V，包内文件名加 `2026-12-` 前缀）。
 
-| 线 | 任务文件 | 状态 | 优先级 |
+| 线 | 任务文件（batch5 内） | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
-| CG1 CLIM 根基回归：每个关注点一个可写真相（presentation/output-record/accept/pane）收进 `eikonal.clim` | [CG1-clim-foundation.md](CG1-clim-foundation.md) | in-progress（2026-12-08：CG1.0 完成；CG1.1–1.7 规划） | P0（GUI 根基；先 CG1.0–1.2；CG1.3+ 碰 `code/gui` 时与 CM2 串行） |
-| EX5 输出层归一：`eikonal.export` 收进 core | [EX5-export-into-core.md](EX5-export-into-core.md) | done（2026-12-09：EX5.0–5.4 完成；按内部输出层收，不注册第七个包） | P1（`code/export/` + core Makefile + 文档；不抢 CM2/CG1 文件） |
+| CG1 CLIM 根基回归：每个关注点一个可写真相（presentation/output-record/accept/pane）收进 `eikonal.clim` | [2026-12-CG1-clim-foundation.md](../archive/2026-12-archive-batch5.tar.gz) | 完成（带偏差，2026-12-09） | CG1.0–1.7 全部结项；偏差逐片写在包内文件 |
+| EX5 输出层归一：`eikonal.export` 收进 core | [2026-12-EX5-export-into-core.md](../archive/2026-12-archive-batch5.tar.gz) | done（2026-12-09） | `code/export/` 内部输出层；四个系统名与 API 不变，旧仓退役 |
 
-CG1 是 2026-12-08 邻居会话 CLIM 讨论 + 只读审计后的重规划。口径：`eikonal.clim`
-是个人 fork，不追上游，**CLIM 是 GUI 的根基**；判据从“有没有第二个消费者”改为
-“是不是 GUI 机制”——presentation/output record/accept/redisplay/input context、
-accepting-values/menu-choose/notify、layout protocol、gadget、minibuffer，能进
-CLIM 的就进 CLIM，应用只留 document 模型、排版、编辑语义与聊天协议。主轴是
-**每个关注点一个可写真相、缓存只做只读派生**（CG1 §2.3）：
-显示=record 树、交互=presentation、焦点=input context、几何=layout protocol、
-光标=view-state-caret。CG1 按
-CG1.0（accept 误诊 + 公共面）→ CG1.1（迷你缓冲=accept）→ CG1.2（对话框）→
-CG1.3（document = output record/presentation/redisplay）→ CG1.4（聊天增量）→
-CG1.5（input context/命令循环）→ CG1.6（布局/gadget）→ CG1.7（ESA 收编）切片；
-每片有拥有文件与验收，未开工。**CG1.0–1.2 不碰 `code/gui` 光标/公式文件**，
-可与 CM2 并行；CG1.3+ 与 CM2 串行；CG1.7 会动 `eikonal/esclados/` 与
-`eikonal.clim/` 的 ASDF，开工前先和对面的窗口对齐。**CG1.0 已完成（2026-12-08）**：
-迷你缓冲的失效 `CLIMI::HANDLE-EMPTY-INPUT` 改成本地宏，internals 引用 18 → 3，
-CLIM 公共面补齐 `frame-process` / `pane-user-height` / `make-named-color` /
-`queue-head` / `event-queue-empty-p`；探针 `check-minibuffer-accept` 16/0。详见
-[CG1](CG1-clim-foundation.md) §7 与 [../clim-foundation.md](../clim-foundation.md)。
+CG1（2026-12-09 结项，带偏差）把 CLIM 重新作为 GUI 根基：迷你缓冲走 `accept`、
+对话框走 `accepting-values`/`menu-choose`/`notify`、document/chat 走 output record、
+点击走 presentation translator、布局/滚动条/任务按钮用 CLIM layout protocol 与
+gadget，`esclados` 收编为单系统 `eikonal.clim.esa`。已知缺口在包内逐片列明：
+拖拽 translator、surface 上的 CLIM `accept`、焦点 input context 未独立验证，
+自研 `presentation-accept` 保留，`%place-windows` 保留为 manual rack 的 placement
+adapter。面向读者的摘要见 [../clim-foundation.md](../clim-foundation.md)。
 
 IS1 / NL1 / TF1 / SM2（2026-12-08 完成）已随 batch4 归档：IS1 image 自开发闭环
 （真实窗口工具回合 43/0）、NL1 原生 `.ebib`（2.0.0 / API 14）、TF1 字体接进主题
@@ -102,9 +79,10 @@ IS1 / NL1 / TF1 / SM2（2026-12-08 完成）已随 batch4 归档：IS1 image 自
 记录**；这些命令与脚本已删除，不要照跑。当前只保留 `make test` / `make test-fast`
 / `make smoke` 与 `dev/probes/`（见 [../no-gates.md](../no-gates.md) §7）。
 
-下一项新工作仍先在本目录建任务文件、登记队列再开窗（规则见 §0）。D/V/RF1 的窗口
-都已随 batch4 归档；引用它们时先解包
-[../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)。
+下一项新工作仍先在本目录建任务文件、登记队列再开窗（规则见 §0）。D/V/RF1 与
+CG1/EX5 的窗口都已归档；引用它们时先解包
+[batch4](../archive/2026-12-archive-batch4.tar.gz) 或
+[batch5](../archive/2026-12-archive-batch5.tar.gz)。
 
 GP2（2026-12-08 完成，随 batch4 归档）是光标/移动复查（CM1 后续）时的包绑定
 审计结果：`EIKONAL.EDITOR.BASE` 曾导出 123 个三态全无的兼容壳（GP1.1 后搬到
@@ -118,13 +96,12 @@ CM2（2026-12-08 完成，随 batch4 归档）接手 CM1 之后剩下的光标�
 行，严格模式 surface 直写 0）；再给公式补 C-k 清格 / 段落先退出公式的
 `INLINE-OBJECT-KILL` / `-PARAGRAPH` 协议（模型 24/0、真实 `.eikon` surface 33/0）。
 
-EX5 是 2026-12-08 用户提出「`eikonal.export` 是否该收进 eikonal 仓库」后的
-迁移规划：结论是按 core 内部输出层收（`code/export/`），保留 `eikonal.export` /
-`eikonal.export/latex` / `eikonal.export/tests` /
-`eikonal.export/latex/tests` 四个系统名与懒加载、API 不变，
-不注册第七个包；旧仓库验证后打 tag/快照并归档。它只动 `code/export/`、core 构建
-入口与文档，不碰包导出/光标/CLIM 文件，可与 CM2/CG1 并行；`eikonal.eikon` 的
-LaTeX fallback 去重另开一刀（EX5.5）。详见 [EX5](EX5-export-into-core.md)。
+EX5（2026-12-09 结项，随 batch5 归档）：`eikonal.export` 按 core 内部输出层收进
+`code/export/`，保留 `eikonal.export` / `eikonal.export/latex` /
+`eikonal.export/tests` / `eikonal.export/latex/tests` 四个系统名与懒加载、API 不变，
+不注册第七个包；旧同级 checkout 已打 tag/bundle 并退役。`eikonal.eikon` 的 LaTeX
+fallback 去重仍另开一刀（EX5.5，不在原任务内）。详见包内
+`2026-12-EX5-export-into-core.md`。
 
 **共同不做**：远程/MCP 接入、完整 REPL/交互式 debugger、in-image 回滚（理由见
 各文 §2；架构口径见 [../architecture.md](../architecture.md) §1.2 与
@@ -156,7 +133,8 @@ E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive �
 
 2026-12-08 的 batch4 共收 28 份 completed 文件（22 份原批 + GP2/CM2/IS1/NL1/
 TF1/SM2 追加，[../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)）；
-本目录现在只剩 CG1（in-progress）与 EX5（design）两份任务文件与这份 README。
+2026-12-09 的 batch5 收 CG1/EX5 两份（[../archive/2026-12-archive-batch5.tar.gz](../archive/2026-12-archive-batch5.tar.gz)）。
+本目录现在只有这份 README。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。
@@ -170,4 +148,5 @@ B/C/E/F/G/H/I 与 B5 审计打包在 `../archive/2026-12-archive-batch2.tar.gz`�
 E4/H2–H4 两份决定记录与其它 2026-12 任务分开，打进 archive/2026-12-archive-decisions.tar.gz。
 2026-12-08 的 22 份 completed 任务打包在
 `../archive/2026-12-archive-batch4.tar.gz`（包内文件名加 `2026-12-` 前缀）；同日两份
-审查报告打包在 `../archive/2026-12-archive-reviews.tar.gz`。
+审查报告打包在 `../archive/2026-12-archive-reviews.tar.gz`。2026-12-09 的 CG1/EX5
+打包在 `../archive/2026-12-archive-batch5.tar.gz`（包内文件名加 `2026-12-` 前缀）。

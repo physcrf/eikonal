@@ -95,10 +95,9 @@
 
 **IS1**（image 自开发闭环）、**NL1**（原生文献库）、**TF1**（字体接进主题）、
 **SM2**（M-x 选择器延迟）、**GP2**（BASE 包导出壳清理）与 **CM2**（光标模型续）
-均已完成并随 batch4 归档；当前活跃任务只剩 **CG1**（CLIM 根基回归，
-in-progress：CG1.0 已完成——accept 误诊解除、internals 18 → 3、公共面补齐，见
-[clim-foundation.md](clim-foundation.md)；CG1.1–1.7 待开）与 **EX5**
-（`eikonal.export` 收进 core；EX5.0–5.2 完成，EX5.3 进行中）。
+均已完成并随 batch4 归档；**CG1**（CLIM 根基回归）与 **EX5**（`eikonal.export`
+收进 core）已于 2026-12-09 完成并随 batch5 归档。**当前没有活跃任务**，
+开新窗按 [tasks/README.md](tasks/README.md) §0。
 
 **GP2（BASE 包导出壳清理，completed）**：`EIKONAL.EDITOR.BASE` 曾在 GP1.1 拆包后
 仍导出 123 个三态全无的名字，`eikonal.editor.api` 一度把 `EVAL-FORM` /
@@ -114,19 +113,23 @@ surface 直写 0，运行时 16/16）；公式里 C-k 清当前格（保留槽�
 `.eikon` surface 33/0）。任务文件已随 batch4 归档（包内
 `2026-12-CM2-caret-model-continuation.md`）。
 
-**CG1（CLIM 根基回归，in-progress）**：不追上游、CLIM 是 GUI 根基；主轴是“每个关注点
+**CG1（CLIM 根基回归，完成/带偏差）**：不追上游、CLIM 是 GUI 根基；主轴是“每个关注点
 一个可写真相、缓存只做只读派生”（显示=record、交互=presentation、
-焦点=input context、几何=layout protocol、光标=view-state-caret）；把
-document/chat 的显示改回 CLIM 的 output record + presentation + `redisplay`，
-输入改回 `accept`/input context，对话框/布局/控件改用 `accepting-values`/
-layout protocol/gadget，并把 `esclados` 收进 `eikonal.clim.esa`。切片
-CG1.0–CG1.7（accept 误诊与公共面 → 迷你缓冲 → 对话框 → document record →
-聊天增量 → input context → 布局/gadget → ESA 收编），每片有拥有文件与验收。
-任务文件见 [tasks/CG1-clim-foundation.md](tasks/CG1-clim-foundation.md)；
-CG1.0 的结果见该文 §7 与 [clim-foundation.md](clim-foundation.md)。
+焦点=input context、几何=layout protocol、光标=view-state-caret）。2026-12-09
+CG1.0–1.7 全部结项：迷你缓冲走 `accept`、对话框走 `accepting-values`/
+`menu-choose`/`notify`、document/chat 走 output record、点击走 presentation
+translator、布局/滚动条/任务按钮用 layout protocol/gadget，`esclados` 收编为
+`eikonal.clim.esa`。已知缺口（拖拽 translator、surface 上的 CLIM `accept`、
+焦点 input context、保留的 `presentation-accept` 与 `%place-windows`）写在
+[archive/2026-12-archive-batch5.tar.gz](archive/2026-12-archive-batch5.tar.gz)
+包内；面向读者的摘要见 [clim-foundation.md](clim-foundation.md)。
+
+**EX5（输出层归一，完成）**：`eikonal.export` 按 core 内部输出层落在
+`code/export/`，保留四个系统名与懒加载、API 不变，不注册第七个包；旧同级
+checkout 已打 tag/bundle 并退役。任务文件随 batch5 归档。
 
 其余任务（D/V/TM1/DO1/RH1/RH2/CM1/KN1/PF1/PF2/GM1/DP1/TX1/DT1/ER2/TR1/RF1/
-CK1/PK1/PS1/IN1/GP1/GP2/CM2/IS1/NL1/TF1/SM2 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
+CK1/PK1/PS1/IN1/GP1/GP2/CM2/CG1/EX5/IS1/NL1/TF1/SM2 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
 接受关闭。逐条状态、证据与归档入口只维护在
 [tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md)，
 这里不再抄写。路线图（A–I）已全部收口，见 [roadmap.md](roadmap.md)。

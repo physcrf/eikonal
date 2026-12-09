@@ -18,6 +18,8 @@
 > [2026-12-archive-batch4.tar.gz](2026-12-archive-batch4.tar.gz)（2026-12-08 打包的
 > 22 份已完成任务：CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/
 > RF1/RH1/RH2/TM1/TR1/TX1/V；`tasks/` 只剩 IS1）与
+> [2026-12-archive-batch5.tar.gz](2026-12-archive-batch5.tar.gz)（2026-12-09 打包的
+> 2 份已完成任务：CG1/EX5；`tasks/` 队列清空）与
 > [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)（2026-12-08 打包的
 > 2 份审查报告：2026-11-23 自开发评估、2026-12-04 大文档 + knowledge 链接审查）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
@@ -145,7 +147,7 @@
 | `2026-10-plan-0.2.0.md` | 0.1.9 之后 0.2.0 的范围、波次与验收 | 0.2.0 已发布 | [../status.md](../status.md)、[2026-11-platform-roadmap.md](2026-11-archive-batch5.tar.gz) |
 | `2026-10-T8-remove-legacy.md` | T8/M0 旧栈删除任务：清单、验收与踩坑 | T8 完成 | [0.2.0](2026-11-archive-releases-0.1-0.2.tar.gz)、[../status.md](../status.md) §3.1 |
 | `2026-10-post-T9-backlog.md` | document-first 之后的缺口队列与建议顺序 | 大部分被 0.2.0 收掉；剩余以 status §3 为准 | [../status.md](../status.md) §3 |
-| [2026-11-EX1-export-layer.md](2026-11-archive-batch5.tar.gz) | 输出层：页面模型/分页、共享 CLIM 绘制层下沉（`eikonal.typesetting.clim`）、PNG 离屏 raster、SVG 矢量 painter、LaTeX 薄封装 | EX1.0–EX1.5 完成（2026-11-27；quick/full 绿、presentation 48/48、export 53+10、eikon 9 脚本）；LaTeX 实现仍在 eikonal.eikon（§8 风险 3），公式 SVG 等见 §10.5 | [../../../eikonal.export/README.md](../../../eikonal.export/README.md)、[../status.md](../status.md)、[../architecture.md](../architecture.md) |
+| [2026-11-EX1-export-layer.md](2026-11-archive-batch5.tar.gz) | 输出层：页面模型/分页、共享 CLIM 绘制层下沉（`eikonal.typesetting.clim`）、PNG 离屏 raster、SVG 矢量 painter、LaTeX 薄封装 | EX1.0–EX1.5 完成（2026-11-27；quick/full 绿、presentation 48/48、export 53+10、eikon 9 脚本）；LaTeX 实现仍在 eikonal.eikon（§8 风险 3），公式 SVG 等见 §10.5 | [../../code/export/README.md](../../code/export/README.md)、[../status.md](../status.md)、[../architecture.md](../architecture.md) |
 | [2026-11-CD1-clim-device-capabilities.md](2026-11-archive-batch5.tar.gz) | CLIM 2D 设备能力：设备协议与离屏 raster、文字仿射（缓存 mask）、dash/cap/join、medium 裁剪合成、字体回退链、能力矩阵与审计 | WP1–WP8 完成并合并（`ca6f264`）；core 2101、raster 79、sdl2 137（软/硬窗口 104 点 mean 0.00）、审计 20、eikonal quick/full 绿 | [../../../eikonal.clim/documentation/clim-capabilities.md](../../../eikonal.clim/documentation/clim-capabilities.md)、[../status.md](../status.md) |
 | [2026-11-HX1-hyperlink.md](2026-11-archive-batch5.tar.gz) | `eikonal.link` 并入 core 的 `eikonal.hyperlink` + `document-reference` 全链改名 `cross-reference` | HX1.0–HX1.5 完成；eikonal.link 仓库归档删除；quick 绿、eikon 9 脚本、hyperlink 审计 53 项 | [../hyperlink-system.md](../hyperlink-system.md)、[../package-index.md](../package-index.md)、[../status.md](../status.md) |
 | [2026-12-SM1-smex-merge.md](2026-12-archive-batch.tar.gz) | `eikonal.smex` 从同级可安装包并入 core（`code/smex/`），随 `eikonal.editor` 默认加载；仓库快照归档 | SM1 完成；`make test`、`make smoke`、`make docs`、smex core 32/0 + provider 21/0；包索引八→七 | [../package-index.md](../package-index.md)、[../status.md](../status.md)、[../command-layer.md](../command-layer.md)、[../../CHANGELOG.md](../../CHANGELOG.md) |
@@ -224,6 +226,17 @@ TX1/V 二十二份已完成任务文件，加上随后完成的 GP2、CM2、IS1�
 | [2026-12-TR1-workbench-traces.md](2026-12-archive-batch4.tar.gz) | 工作台端到端轨迹：三条最危险写路径 | 轨迹一 12/0、轨迹二 5/0、轨迹三 11/0（2026-12-08） | [../../dev/traces/](../../dev/traces/) |
 | [2026-12-TX1-transaction-context.md](2026-12-archive-batch4.tar.gz) | 事务上下文：一个值 + 线程归属 | TX1.1–TX1.5 落地（2026-12-08） | [../document-model.md](../document-model.md) §2.7 |
 | [2026-12-V-review-followup.md](2026-12-archive-batch4.tar.gz) | 三方评审落地：证据、错误与发布；不建门禁 | V0–V5 落地（2026-12-07） | [../status.md](../status.md)、[../no-gates.md](../no-gates.md) |
+
+## 2026-12-09 归档批次（batch5）
+
+CG1/EX5 两份已完成任务文件打包在
+[2026-12-archive-batch5.tar.gz](2026-12-archive-batch5.tar.gz)；包内文件名加
+`2026-12-` 前缀。`tasks/` 队列清空，只剩 README。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-CG1-clim-foundation.md](2026-12-archive-batch5.tar.gz) | CLIM 根基回归：accept/对话框/document record/聊天增量/input context/布局 gadget/ESA 收编，CG1.0–1.7 | CG1 完成（2026-12-09，带偏差）；拖拽 translator、surface CLIM accept、焦点 input context 未独立验证，`presentation-accept`/`%place-windows` 保留 | [../clim-foundation.md](../clim-foundation.md)、[../clim-fork.md](../clim-fork.md)、[../../dev/probes/](../../dev/probes/) |
+| [2026-12-EX5-export-into-core.md](2026-12-archive-batch5.tar.gz) | `eikonal.export` 按 core 内部输出层收进 `code/export/`，四个系统名与 API 不变 | EX5.0–5.4 完成（2026-12-09）；旧同级 checkout 已 tag/bundle 退役，EX5.5 另开 | [../../code/export/README.md](../../code/export/README.md)、[../package-index.md](../package-index.md)、[../architecture.md](../architecture.md) |
 
 ## 已清空的路线图（2026-11-27）
 
@@ -425,7 +438,8 @@ document-first 迁移的索引与压缩包仍单独保留：
 **2026-12-09 EX5**：旧同级 `eikonal.export` checkout 已归档为
 `.archive/eikonal.export-2026-12-09`（tag `archive-before-ex5`，bundle
 `.archive/eikonal.export-before-ex5.bundle`）；现行替代是 core 的 `code/export/`，
-四个系统名不变。详见 [../tasks/EX5-export-into-core.md](../tasks/EX5-export-into-core.md)。
+四个系统名不变。详见 [batch5](2026-12-archive-batch5.tar.gz) 包内
+`2026-12-EX5-export-into-core.md`。
 
 ## 使用约定
 

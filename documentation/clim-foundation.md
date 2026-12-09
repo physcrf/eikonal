@@ -1,6 +1,7 @@
 # CLIM 作为 GUI 根基：所有权与切片
 
-> 状态：current；2026-12-08 起（CG1）。这是 [tasks/CG1](tasks/CG1-clim-foundation.md)
+> 状态：current；2026-12-08 起（CG1）。这是
+> [batch5 归档里的 CG1 任务文件](archive/2026-12-archive-batch5.tar.gz)
 > 的面向读者摘要；切片细节、拥有文件与逐条证据只在任务文件里维护。
 
 ## 0. 一句话
@@ -43,7 +44,7 @@
 | CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 完成（ASK-PANE、字段/校验/timeout/chooser、notify/menu、dired/themes/restart/questions/packages 迁移） |
 | CG1.3 | document = output record / presentation / `redisplay` | 完成（带偏差）：块/高亮记录、record 树与 `updating-output`、小文档默认 record；大文档仍 scene |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 完成（带偏差）：转录 record path、块级 updating-output；消息级 cache/持久 history 未做 |
-| CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 共享 event queue、pointer-only context、presentation 记录/translator 定义完成；translator 实际未被 pointer 路径调用，accept/拖拽未完成 |
+| CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 完成（带偏差）：共享 event queue、pointer-only context、真实 SDL 左键块/文本 translator 与右键块边框 `describe-block` 验证；拖拽 translator、surface CLIM `accept`、焦点 input context 未独立验证，自研 `presentation-accept` 保留 |
 | CG1.6 | 布局 / pane / gadget | 完成（带偏差）：split/close/rotate/分隔条/滚动条/任务按钮探针通过；`%place-windows` 保留为 manual rack 的 placement adapter |
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 完成（单系统 + `/tests`、包名统一；清理项归其他切片） |
 
@@ -54,7 +55,8 @@ CG1.0 的验收：`dev/probes/check-minibuffer-accept.lisp` 16/0；eikonal 源�
 
 ## 4. 相关
 
-- 任务文件：[tasks/CG1-clim-foundation.md](tasks/CG1-clim-foundation.md)
+- 任务文件：[batch5 归档](archive/2026-12-archive-batch5.tar.gz) 内的
+  `2026-12-CG1-clim-foundation.md`
 - fork 锁点与本地上游差异：[clim-fork.md](clim-fork.md)
 - CLIM 能力清单：`eikonal.clim/documentation/clim-capabilities.md`
 - 文档/交互模型：[document-model.md](document-model.md)、

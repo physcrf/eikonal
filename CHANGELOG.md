@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **任务队列归档（2026-12-09）**：CG1/EX5 两份已完成任务文件打包为
+  `documentation/archive/2026-12-archive-batch5.tar.gz`（包内文件名加
+  `2026-12-` 前缀）；`documentation/tasks/` 队列清空，archive 索引、tasks/README
+  与 `clim-foundation.md` 的链接改指 batch5。归档前 `make test` 383/0、
+  `dev/probes/run-all.sh` 51/51。
+
 - **CG1.5 结项（2026-12-09，带偏差）**：真实 SDL 左键 block/文本 translator、
   右键 block 边框 describe translator 均验证；translator priority/body 修复。
   偏差：拖拽 translator、surface CLIM accept、焦点 input context 未独立验证，
