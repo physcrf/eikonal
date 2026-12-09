@@ -1127,6 +1127,10 @@ context。改用 **SDL_PushEvent** 推真实 `:MOUSEBUTTONDOWN/:MOUSEBUTTONUP`�
 执行：**translator count=1、caret 0→4**。`check-sdl-click-translator` 4/0。
 合成 pane 事件的旧 probe 不能用于判断 translator 是否生效。
 
+**补充（文本节点 SDL click，2026-12-09）**：同一真实 SDL 路径再点一个非 block 的
+文本 presentation，translator count 从 1 增到 **2**，证明 `document-node->click-base`
+也生效。`check-sdl-click-translator` 5/0。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

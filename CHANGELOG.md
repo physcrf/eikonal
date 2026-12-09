@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **文本节点 SDL click（CG1.5，2026-12-09）**：同一 SDL 路径点击文本 presentation，
+  translator count 1→2；`check-sdl-click-translator` 5/0。
+
 - **真实 SDL click（CG1.5，2026-12-09，完成）**：`SDL_PushEvent` 的
   mouse down/up 走 port/input context，block translator 执行（count=1、
   caret 0→4）。新增 `check-sdl-click-translator`；run-all 51/51；

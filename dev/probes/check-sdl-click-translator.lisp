@@ -64,6 +64,26 @@
                   (cl-user::push-sdl-button pane :mousebuttondown nx ny 1)
                   (cl-user::push-sdl-button pane :mousebuttonup nx ny 0)))))
           (sleep 0.5)
+          ;; A non-block text presentation: click it through the same SDL path.
+          (let ((text-presentation nil))
+            (eikonal.clim:map-over-output-records
+             (lambda (r)
+               (when (and (typep r 'eikonal.clim:presentation)
+                          (not (eql (eikonal.clim:presentation-type r)
+                                    'eikonal.presentation.types:block)))
+                 (setf text-presentation r)))
+             (eikonal.clim:stream-output-history pane))
+            (when text-presentation
+              (multiple-value-bind (x1 y1 x2 y2)
+                  (eikonal.clim:bounding-rectangle* text-presentation)
+                (multiple-value-bind (nx ny)
+                    (eikonal.clim:transform-position
+                     (eikonal.clim:sheet-native-transformation pane)
+                     (round (+ x1 x2) 2) (round (+ y1 y2) 2))
+                  (cl-user::push-sdl-button pane :mousemotion nx ny 0)
+                  (cl-user::push-sdl-button pane :mousebuttondown nx ny 1)
+                  (cl-user::push-sdl-button pane :mousebuttonup nx ny 0)))))
+          (sleep 0.3)
           (let ((after (eikonal.editor.surface:document-surface-caret pane)))
             (setf cl-user::*out*
                   (list :before (and before (eikonal.document:document-position-index before))
@@ -85,6 +105,9 @@
        (check "SDL click 探测无错误" (null *error*) (and *error* (princ-to-string *error*)))
        (check "SDL click 后 translator 执行"
               (and *out* (plusp (getf *out* :translated)))
+              (format nil "~s" *out*))
+       (check "SDL 文本节点 click 也走 translator"
+              (and *out* (>= (getf *out* :translated) 2))
               (format nil "~s" *out*))
        (check "SDL click 后 caret 移动"
               (and *out* (getf *out* :after) (getf *out* :before)
