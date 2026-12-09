@@ -202,7 +202,11 @@
     (and node (eq (doc:node-kind node) :text))))
 
 (defun %document-text-end-before-break (document break-position)
-  "断点前的文字末尾位置；紧挨着的不是文字就给 NIL。"
+  "断点前的文字末尾位置；紧挨着的不是文字就给 NIL。
+
+顶层断点只认**同一层**的前一个节点：前一个块要落到它最后一折才能取位置，但那是
+另一个容器，不能和断点后的顶层文字拼成跨容器 range（RF1.6 的边界，2026-12-09 补）。
+块内断点仍用同父兄弟，路径深度自然一致。"
   (let* ((path (doc:document-position-path break-position))
          (previous
            (if (= (length path) 1)
@@ -210,7 +214,10 @@
                 document (doc:document-position-index break-position))
                (%document-surface-move-path-position
                 document break-position :left))))
-    (when (and previous (%document-text-position-p document previous))
+    (when (and previous
+               (%document-text-position-p document previous)
+               (or (> (length path) 1)
+                   (= (length (doc:document-position-path previous)) 1)))
       previous)))
 
 (defun %document-text-start-after-break (document break-position)
@@ -279,6 +286,7 @@
        (let ((start (%document-text-end-before-break document position))
              (end (%document-text-start-after-break document position)))
          (or (and start end (doc:position< start end)
+                  (%document-range-editable-p start end)
                   (doc:make-document-range start end))
              ;; 空行：光标这个断点两边都不是文字（空行行首按退格），按节点删掉
              ;; 光标所在的断点；0 号节点是文档开头，退格不动它。
@@ -326,6 +334,7 @@
        (let ((start (%document-text-end-before-break document position))
              (end (%document-text-start-after-break document position)))
          (or (and start end (doc:position< start end)
+                  (%document-range-editable-p start end)
                   (doc:make-document-range start end))
              ;; 空行：Delete 落在断点上时删的也是这个断点节点自己（与退格对称）。
              (%document-flat-line-break-range document position))))
