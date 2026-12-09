@@ -612,11 +612,10 @@ record 路径大文档仍高于 25ms，阈值保持 6144。
 但小文档“默认 record”下 presentation 变成 0，`check-small-doc-click` 4/2；差异只在
 默认判断 vs 全局开关，尚未查清。为避免回退 presentation 语义，混合路径未提交。
 
-**WIP（2026-12-09，round 181）**：为验证“所有文档默认 record”，把
-`*DOCUMENT-SURFACE-RECORD-PATH-MAX-TEXT-LENGTH*` 临时提高到 1e9，并调整探针
-（小文档 double refresh、大文档也断言 record）。按用户要求本轮**不跑检查**先提交；
-WIP 尚未包含 block-only hybrid，rd1 的滚动/expose 可能回归。恢复安全阈值 6144 或补齐
-hybrid 并验收后再继续。
+**WIP 回退（2026-12-09）**：all-record 阈值 1e9 与相关探针只是未验证 checkpoint；
+`ab79fe9b` 已恢复安全阈值 6144/两遍 record+replay。block-only hybrid 在全局
+record 开关下 rd1 10/0、p95 13ms，但**默认路径**（small/adaptive）丢失
+presentation（records 3、presentations 0），所以也未保留。所有探针恢复 50/50。
 
 ### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 

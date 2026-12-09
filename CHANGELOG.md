@@ -13,9 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
-- **WIP：all-record 阈值试验（CG1.3，2026-12-09，未验证）**：阈值临时 1e9，
-  探针改为小文档 double refresh/大文档 record；按用户要求未跑检查，先提交推送。
-  尚未包含 block-only hybrid，rd1 滚动/expose 可能回归，需后续验收或回退。
+- **WIP all-record 试验已回退（CG1.3，2026-12-09）**：阈值 1e9/探针编辑是
+  未验证 checkpoint；`ab79fe9b` 恢复 6144 两遍路径。block-only hybrid 全局开关下
+  rd1 p95 13ms/10/0，但默认路径 presentations=0，未保留。run-all 50/50。
 
 - **round 180 复核（2026-12-09）**：make test 383/0、make smoke 22/0、run-all
   50/50。
