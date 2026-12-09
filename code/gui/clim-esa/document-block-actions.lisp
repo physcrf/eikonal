@@ -101,6 +101,7 @@
      :gesture :menu :priority 1)
     (handle)
   "右键一个块：用 describe-block 报它的信息。"
+  (incf *block-describe-translator-count*)
   (list (presentation-argument-value handle 'block)))
 
 ;;; 键盘：C-h . 报**光标所在块**的信息（与右键、M-x 同一个命令语义）。
@@ -154,6 +155,9 @@
 ;;; record 路径的块现在是 CLIM presentation；pointer-only input context 命中后
 ;;; 跑这个 translator。命令从 *PRESENTATION-CLICK-EVENT* 取同一次点击的坐标，
 ;;; 调 DOCUMENT-SURFACE-CLICK，光标/选区/对象/链接的语义与未记录路径完全一致。
+(defvar *block-describe-translator-count* 0
+  "Test instrumentation: describe-block translator invocations.")
+
 (defvar *document-click-translator-count* 0
   "Test instrumentation: number of translator-driven document clicks.")
 

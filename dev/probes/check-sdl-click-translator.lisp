@@ -80,12 +80,27 @@
             (probe-click-presentation pane text-presentation))
           (sleep 0.4)
           (sleep 0.4)
+          ;; Right-click the block border (not the text inside it) to hit the
+          ;; block presentation itself.
+          (when block-presentation
+            (multiple-value-bind (x1 y1 x2 y2)
+                (eikonal.clim:bounding-rectangle* block-presentation)
+              (declare (ignore x2 y2))
+              (multiple-value-bind (nx ny)
+                  (eikonal.clim:transform-position
+                   (eikonal.clim:sheet-native-transformation pane)
+                   (round (+ x1 2)) (round (+ y1 2)))
+                (cl-user::push-sdl-button pane :mousemotion nx ny 0 :button 3)
+                (cl-user::push-sdl-button pane :mousebuttondown nx ny 1 :button 3)
+                (cl-user::push-sdl-button pane :mousebuttonup nx ny 0 :button 3))))
+          (sleep 0.4)
           (let ((after (eikonal.editor.surface:document-surface-caret pane)))
             (setf cl-user::*out*
                   (list :before (and before (eikonal.document:document-position-index before))
                         :after (and after (eikonal.document:document-position-index after))
                         :block (not (null block-presentation))
                         :text (not (null text-presentation))
+                        :described eikonal.editor.surface::*block-describe-translator-count*
                         :translated eikonal.editor.surface::*document-click-translator-count*)))))
     (error (c) (setf cl-user::*error* c))))
 (cl:in-package #:cl-user)
@@ -106,6 +121,9 @@
               (format nil "~s" *out*))
        (check "SDL 文本节点 click 也走 translator"
               (and *out* (getf *out* :text) (>= (getf *out* :translated) 2))
+              (format nil "~s" *out*))
+       (check "SDL 右键 block 边框触发 describe translator"
+              (and *out* (plusp (or (getf *out* :described) 0)))
               (format nil "~s" *out*))
        (check "SDL click 后 caret 移动"
               (and *out* (getf *out* :after) (getf *out* :before)

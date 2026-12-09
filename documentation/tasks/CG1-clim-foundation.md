@@ -1137,6 +1137,11 @@ presentation（1 条）；改成 replay 之后单独调 `PRESENT-NODE-SEGMENT`�
 增到 **3 条**，block 也有自己的 presentation。真实 SDL 点击 block + text 后
 translator count=2；`check-sdl-click-translator` 5/0、`check-records-replay` 5/0。
 
+**结果（右键 :menu translator，2026-12-09，完成）**：右键必须点在 **block 边框**，
+不是里面的文本（文本 presentation 更小，会抢 innermost）。真实 SDL 右键 block
+边框后 `describe-block` translator 执行，计数 1；`check-sdl-click-translator`
+6/0（block 左键、文本左键、block 右键）。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
