@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **block presentation 记录（CG1.3/CG1.5，2026-12-09）**：块记录把 presentation
+  单独建在 replay 之后；history presentation 1→3，block 有 presentation。
+  真实 SDL block+text click translator count=2；run-all 51/51、test 383/0、
+  smoke 22/0。
+
 - **文本节点 SDL click（CG1.5，2026-12-09）**：同一 SDL 路径点击文本 presentation，
   translator count 1→2；`check-sdl-click-translator` 5/0。
 

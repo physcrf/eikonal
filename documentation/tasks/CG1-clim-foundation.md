@@ -1131,6 +1131,12 @@ context。改用 **SDL_PushEvent** 推真实 `:MOUSEBUTTONDOWN/:MOUSEBUTTONUP`�
 文本 presentation，translator count 从 1 增到 **2**，证明 `document-node->click-base`
 也生效。`check-sdl-click-translator` 5/0。
 
+**结果（block presentation 记录，2026-12-09，完成）**：块记录原来把
+`WITH-OUTPUT-AS-PRESENTATION` 嵌在 `UPDATING-OUTPUT` 里，history 里只剩 text-run
+presentation（1 条）；改成 replay 之后单独调 `PRESENT-NODE-SEGMENT`，presentation
+增到 **3 条**，block 也有自己的 presentation。真实 SDL 点击 block + text 后
+translator count=2；`check-sdl-click-translator` 5/0、`check-records-replay` 5/0。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

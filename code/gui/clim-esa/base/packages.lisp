@@ -633,6 +633,7 @@
    #:foreign-object-ink
    #:present-inline-object
    #:present-text-span
+   #:present-node-segment
    #:insert-document
    #:open-path
    #:save-buffer-file

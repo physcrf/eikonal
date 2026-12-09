@@ -564,12 +564,17 @@ existing painter.  The default nil keeps the old direct painting.
         (if (document-surface-record-path-active-p pane)
             ;; CG1.5：记录路径下块也建 CLIM presentation，供 translator 后续接管。
             ;; CG1.4：块记录再包一层 UPDATING-OUTPUT，消息/块的 cache-value 在这里。
-            (eikonal.clim:updating-output
-                (pane :unique-id (list :block path) :cache-value cache
-                      :cache-test #'equal)
-              (eikonal.clim:with-output-as-presentation
-                  (pane (or handle path) 'eikonal.presentation.types:block)
-                (eikonal.clim:replay-output-record record pane)))
+            (progn
+              (eikonal.clim:updating-output
+                  (pane :unique-id (list :block path) :cache-value cache
+                        :cache-test #'equal)
+                (eikonal.clim:replay-output-record record pane))
+              ;; Presentation record separately: nesting it inside
+              ;; UPDATING-OUTPUT leaves no presentation in the history.
+              (multiple-value-bind (x1 y1 x2 y2)
+                  (eikonal.clim:bounding-rectangle* record)
+                (eikonal.editor.base:present-node-segment
+                 pane path :block x1 y1 x2 y2)))
             (eikonal.clim:replay-output-record record pane)))
       (eikonal.typesetting:paint-box painter box)))
 
