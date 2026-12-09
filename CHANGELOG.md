@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **corrected command + app finder（CG1.5，2026-12-09，未采用）**：command 已正确，
+  probe 内可直接执行；但 surface click 时 finder 返回 NIL，history 已被刷新替换。
+  已回退。
+
 - **translator body 修正（CG1.5，2026-12-09）**：body 原来返回完整 command
   form，宏又 cons 一次 command name，导致 `(com com handle)` 执行时报
   `invalid number of arguments: 2`。改为 `(list handle)`；直接执行 command 成功

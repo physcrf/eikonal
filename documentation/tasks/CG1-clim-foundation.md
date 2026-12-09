@@ -1080,6 +1080,11 @@ pointer handler 后，translator 仍不执行（caret 0，自定义 click 被跳
 直接执行 translator 返回的 command 成功，translator count=1、caret 0→10。
 输入 context 仍没自动调用 translator，但 command form 本身现在是正确的。
 
+**结果（corrected command + app finder，2026-12-09，未采用）**：在 translator body
+修正后，从 probe 直接执行 command 成功；但把 `PRESENTATION-AT-CLICK` 接到 surface
+pointer handler 后，finder 仍返回 NIL，translator count=0，自研 click 继续。
+说明点击发生前 history 已被刷新替换，finder 在 surface 事件上下文里命不中。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
