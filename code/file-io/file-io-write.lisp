@@ -180,18 +180,24 @@ action, because it owns the view/cursor that must survive the reload."
       :reload-from-disk)))
 
 (defmethod document-save ((document buffer) &optional path)
-  (let ((path (pathname (or path (buffer-filepath document)))))
-    (unless path
-      (error "这个缓冲区没有保存路径。"))
-    (%check-save-conflict document path)
-    (run-hook-for-buffer before-save-hook document document path)
-    (call-with-atomic-output-file
-     path
-     (lambda (out) (%write-buffer-document-to-stream document path out)))
-    (setf (buffer-filepath document) path
-          (buffer-file-write-time document) (file-write-date path)
-          (buffer-file-saved-p document) t
-          (buffer-file-format document) (file-format-for-path path))
-    (note-buffer-saved document)
-    (run-hook-for-buffer after-save-hook document document path)
-    path))
+  ;; The restarts have to exist on the production path: a command that just calls
+  ;; DOCUMENT-SAVE (no CALL-WITH-SAVE-RESTARTS wrapper) must still be able to
+  ;; choose SAVE-ANYWAY / RELOAD-FROM-DISK at the command boundary.
+  (call-with-save-restarts
+   document
+   (lambda ()
+     (let ((path (pathname (or path (buffer-filepath document)))))
+       (unless path
+         (error "这个缓冲区没有保存路径。"))
+       (%check-save-conflict document path)
+       (run-hook-for-buffer before-save-hook document document path)
+       (call-with-atomic-output-file
+        path
+        (lambda (out) (%write-buffer-document-to-stream document path out)))
+       (setf (buffer-filepath document) path
+             (buffer-file-write-time document) (file-write-date path)
+             (buffer-file-saved-p document) t
+             (buffer-file-format document) (file-format-for-path path))
+       (note-buffer-saved document)
+       (run-hook-for-buffer after-save-hook document document path)
+       path))))
