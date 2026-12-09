@@ -5,10 +5,14 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 
 | 工具 | 用途 |
 | --- | --- |
-| `run-all.sh` | 批量跑稳定的离屏探针（默认 37 个，可传名字过滤）；不是门禁 |
+| `run-all.sh` | 批量跑稳定的离屏探针（默认 53 个，可传名字过滤）；不是门禁 |
 | `check-rd1-refresh.lisp` | RD1.0 刷新合并：10 连击 = 2 次整块刷新、欠帧标志清掉 |
 | `check-rd1-scene.lisp` | RD1.1 retained scene：曝光/滚动/命中/刷新（10 项；依赖 `eikonal.editor.platform::%copy-frame-mirror`） |
 | `check-rd1-formula.lisp` | RD1.3 公式连打/连删：layout/refresh p50/p95（判据 refresh p95 ≤30ms） |
+| `check-surface-accept.lisp` | CG2.1：真实 SDL 点击块 presentation 满足 CLIM `accept`、text 不满足、C-g 取消、焦点留在接受流、M-x 节点参数返回块节点（10 项） |
+| `check-status-permission.lisp` | CG2.4：状态栏权限盾牌记成 `AI-STATUS-PERMISSION` presentation（类型/包围盒/点击命令；5 项） |
+| `check-chat-append-cost.lisp` | CG2.2 基线：50/200 条消息时追加一条的 total/layout/clear/record/replay 与 history 记录数 |
+| `check-large-doc-record.lisp` | CG2.3：735KB 文档 record vs scene 的整块刷新/滚动 p50/p95 |
 | `check-status-line.lisp` | 底部状态栏：光标下移后 info 窗格确实重画成 `L2`（上下命令抑制整帧重画，见 `COMMAND-INHIBITS-FRAME-REDISPLAY-P`）、`CHATS-BUFFER-P` 对 NIL 不记错误、状态栏单次重画 p95 |
 | `check-clim-capabilities.lisp` | 离屏 raster 设备的尺寸/scale/裁剪/文字旋转等能力 |
 | `probe-viewport.lisp` | 打印离屏画布 stream 的 viewport 与父 sheet |

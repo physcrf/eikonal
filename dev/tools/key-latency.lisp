@@ -9,7 +9,7 @@
 ;;;
 ;;;   端到端  发键 -> document 里真的多了一个字（事件投递 + 命令 + 编辑）
 ;;;   命令    一次 execute-frame-command 的耗时（含命令边界后的整帧重画），
-;;;           由 esclados 的 EIKONAL_PROFILE_KEYS 探针自己打到 stderr
+;;;           由 eikonal.clim.esa 的 EIKONAL_PROFILE_KEYS 探针自己打到 stderr
 ;;;
 ;;; 2026-11-12 用它定位过「每次输入之后略有卡顿」：端到端 52ms/键，其中命令本身
 ;;; 47ms，而打字只占 2.7ms —— 其余是整帧重画里对每个窗格各合成一次

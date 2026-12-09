@@ -74,3 +74,6 @@ __pycache__/
 
 # EX5：export 示例输出（原 eikonal.export/.gitignore）
 code/export/examples/output/
+
+# Session scratch (logs/prototypes); never part of the checkout
+/.scratch/

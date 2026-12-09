@@ -459,7 +459,6 @@
    #:chat-composer-relayout
    #:chat-composer-set-expanded
    #:refresh-chat-task-bar
-   #:chat-composer-action-at
    #:make-chat-rack
    #:+chat-composer-border-ink+
    #:chat-composer-focus-p

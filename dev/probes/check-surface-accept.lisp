@@ -2,10 +2,10 @@
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-surface-accept.lisp
 ;;;
-;;; CG1.5 closed with "surface 上的 CLIM ACCEPT 未验证" and kept the custom
-;;; presentation-accept loop.  This probe runs ACCEPT on the real frame while a
-;;; real SDL click (SDL_PushEvent, native coordinates) lands on a recorded block
-;;; presentation.  Expected: ACCEPT returns that presentation's handle.  A click
+;;; CG1.5 closed with the private presentation-accept loop; CG2.1 deleted it and
+;;; routed M-x node arguments through CLIM ACCEPT.  This probe runs ACCEPT on the
+;;; real frame while a real SDL click (SDL_PushEvent, native coordinates) lands on
+;;; a recorded block presentation.  Expected: ACCEPT returns that presentation's handle.  A click
 ;;; on a text presentation must NOT satisfy a BLOCK accept; C-g (the ESA abort
 ;;; gesture) cancels and the command loop keeps working afterwards.
 ;;;

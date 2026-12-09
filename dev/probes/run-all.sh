@@ -27,6 +27,8 @@ probes=(
   check-pointer-input-context
   check-block-click-translator
   check-sdl-click-translator
+  check-surface-accept
+  check-status-permission
   check-small-doc-record-path
   check-small-doc-click
   check-record-draws
