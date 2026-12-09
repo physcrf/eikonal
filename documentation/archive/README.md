@@ -20,6 +20,8 @@
 > RF1/RH1/RH2/TM1/TR1/TX1/V；`tasks/` 只剩 IS1）与
 > [2026-12-archive-batch5.tar.gz](2026-12-archive-batch5.tar.gz)（2026-12-09 打包的
 > 2 份已完成任务：CG1/EX5；`tasks/` 队列清空）与
+> [2026-12-archive-batch6.tar.gz](2026-12-archive-batch6.tar.gz)（2026-12-09 打包的
+> 1 份已完成任务：CG2）与
 > [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)（2026-12-08 打包的
 > 2 份审查报告：2026-11-23 自开发评估、2026-12-04 大文档 + knowledge 链接审查）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
@@ -237,6 +239,16 @@ CG1/EX5 两份已完成任务文件打包在
 | :--- | :--- | :--- | :--- |
 | [2026-12-CG1-clim-foundation.md](2026-12-archive-batch5.tar.gz) | CLIM 根基回归：accept/对话框/document record/聊天增量/input context/布局 gadget/ESA 收编，CG1.0–1.7 | CG1 完成（2026-12-09，带偏差）；拖拽 translator、surface CLIM accept、焦点 input context 未独立验证，`presentation-accept`/`%place-windows` 保留 | [../clim-foundation.md](../clim-foundation.md)、[../clim-fork.md](../clim-fork.md)、[../../dev/probes/](../../dev/probes/) |
 | [2026-12-EX5-export-into-core.md](2026-12-archive-batch5.tar.gz) | `eikonal.export` 按 core 内部输出层收进 `code/export/`，四个系统名与 API 不变 | EX5.0–5.4 完成（2026-12-09）；旧同级 checkout 已 tag/bundle 退役，EX5.5 另开 | [../../code/export/README.md](../../code/export/README.md)、[../package-index.md](../package-index.md)、[../architecture.md](../architecture.md) |
+
+## 2026-12-09 归档批次（batch6）
+
+CG2 一份已完成任务文件打包在
+[2026-12-archive-batch6.tar.gz](2026-12-archive-batch6.tar.gz)；包内文件名加
+`2026-12-` 前缀。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-CG2-clim-completion.md](2026-12-archive-batch6.tar.gz) | CG1 补完：CG1.5 surface accept/焦点、CG1.4 聊天刷新、CG1.3 大文档 record、CG1.6 布局收尾 | CG2 完成（2026-12-09，带偏差）：CG2.1 完成；CG2.2 消息级 cache 以实测判为无收益；CG2.3 保留 scene；CG2.4 `%place-windows` 保留 | [../clim-foundation.md](../clim-foundation.md)、[../../dev/probes/](../../dev/probes/)、[../tasks/README.md](../tasks/README.md) |
 
 ## 已清空的路线图（2026-11-27）
 

@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG2 结项并归档（2026-12-09）**：CG1 补完任务完成并随
+  `documentation/archive/2026-12-archive-batch6.tar.gz` 归档。CG2.1（surface
+  CLIM accept、C-g 取消/焦点锁、M-x 节点参数、删自研 `presentation-accept`）
+  完成；CG2.2 聊天刷新改走记录重画（追加 ~150ms → ~91–101ms），消息级跨帧
+  cache 以实测（record 11ms vs replay 64–74ms）判为无收益；CG2.3 实测 735KB
+  文档后保留 scene 分支；CG2.4 权限盾牌成为 presentation，`%place-windows`
+  按 CG1.6 的 manual-rack 决定保留。
+
 - **任务队列归档（2026-12-09）**：CG1/EX5 两份已完成任务文件打包为
   `documentation/archive/2026-12-archive-batch5.tar.gz`（包内文件名加
   `2026-12-` 前缀）；`documentation/tasks/` 队列清空，archive 索引、tasks/README

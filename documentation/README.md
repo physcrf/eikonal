@@ -96,9 +96,8 @@
 **IS1**（image 自开发闭环）、**NL1**（原生文献库）、**TF1**（字体接进主题）、
 **SM2**（M-x 选择器延迟）、**GP2**（BASE 包导出壳清理）与 **CM2**（光标模型续）
 均已完成并随 batch4 归档；**CG1**（CLIM 根基回归）与 **EX5**（`eikonal.export`
-收进 core）已于 2026-12-09 完成并随 batch5 归档。**当前活跃任务：CG2**
-（CG1 补完；CG2.1 已完成，CG2.2 起待做），见
-[tasks/CG2-clim-completion.md](tasks/CG2-clim-completion.md)。开新窗按
+收进 core）已于 2026-12-09 完成并随 batch5 归档；**CG2**（CG1 补完）同日
+完成并随 batch6 归档。**当前没有活跃任务**，开新窗按
 [tasks/README.md](tasks/README.md) §0。
 
 **GP2（BASE 包导出壳清理，completed）**：`EIKONAL.EDITOR.BASE` 曾在 GP1.1 拆包后
@@ -130,12 +129,13 @@ translator、布局/滚动条/任务按钮用 layout protocol/gadget，`esclados
 `code/export/`，保留四个系统名与懒加载、API 不变，不注册第七个包；旧同级
 checkout 已打 tag/bundle 并退役。任务文件随 batch5 归档。
 
-**CG2（CG1 补完，in-progress）**：CG1 归档时留下的四处偏差按顺序补。
-CG2.1（=CG1.5）已完成：surface 上的 CLIM `accept` 可用（真实 SDL 点击块
-presentation 返回 handle）、C-g 取消与键盘焦点锁、M-x 节点参数改走 CLIM
-`accept`、自研 `presentation-accept.lisp` 已删。`check-surface-accept` 10/0、
-`run-all` 51/51、`make test` 383/0。下一步 CG2.2（=CG1.4）：聊天消息级
-`updating-output` cache 与跨帧持久 history。
+**CG2（CG1 补完，完成/带偏差）**：CG1 归档时留下的四处偏差。CG2.1 完成
+（surface CLIM `accept`、C-g 取消/焦点锁、M-x 节点参数、删自研
+`presentation-accept.lisp`，`check-surface-accept` 10/0）；CG2.2 把聊天刷新改走
+记录重画（追加 ~150ms → ~91–101ms），消息级跨帧 cache 因 record 只占 11ms 而未做；
+CG2.3 实测 735KB 文档后保留 scene 分支（record 滚动 p95 122ms vs scene 14ms）；
+CG2.4 权限盾牌成为 presentation，`%place-windows` 保留为 manual-rack adapter。
+任务文件随 batch6 归档。
 
 其余任务（D/V/TM1/DO1/RH1/RH2/CM1/KN1/PF1/PF2/GM1/DP1/TX1/DT1/ER2/TR1/RF1/
 CK1/PK1/PS1/IN1/GP1/GP2/CM2/CG1/EX5/IS1/NL1/TF1/SM2 与已归档的 A–I 等）均已完成；D 的窗口项由作者 2026-12-08
