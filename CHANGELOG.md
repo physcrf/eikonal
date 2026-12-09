@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.3 结项（2026-12-09，带偏差）**：block/highlight record、
+  presentation/updating、≤6144 字默认 record、显式擦底与滚动/expose 均已验收。
+  大文档仍 scene（record p95 28ms），scene/段表/自研 hit-test 保留；hybrid 未采用。
+
 - **CG1.6 结项（2026-12-09，带偏差）**：split/close/rotate/分隔条/滚动条/任务条
   按钮均有探针，run-all 50/50、make test 383/0、make smoke 22/0。`%place-windows`
   未按字面删除，保留为 manual rack 的 placement adapter；状态栏图标仍是只读指示器。

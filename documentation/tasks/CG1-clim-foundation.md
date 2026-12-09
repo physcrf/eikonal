@@ -1,7 +1,7 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0/1.1/1.2/1.6/1.7 完成；
-> CG1.3 小文档 record tree、CG1.4 updating-output 结构、CG1.5 暂停）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0/1.1/1.2/1.3/1.6/1.7 完成
+> （CG1.3 带偏差）；CG1.4 updating-output 结构、CG1.5 暂停）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -616,7 +616,13 @@ record 路径大文档仍高于 25ms，阈值保持 6144。
 record 开关下 rd1 10/0、p95 13ms，但**默认路径**（small/adaptive）丢失
 presentation（records 3、presentations 0），所以也未保留。所有探针恢复 50/50。
 
-### CG1.3 document surface = output record / presentation / redisplay（最大一片）
+**状态：完成（2026-12-09，带偏差）**。已完成：`typeset-block-record`/
+`typeset-highlight-record`；record 路径（两遍 record+replay、显式擦底）；
+block presentation + `updating-output`；≤6144 字文档默认 record；滚动/expose
+正确；`check-records-replay`/`check-record-draws`/`check-rd1-scene` 等全绿。
+**偏差**：大文档仍走 scene（record p95 28ms >25）；`document-surface-scene`、
+`pane-presentation-segments` 和自研 hit-test 仍在；block-only hybrid（rd1 p95 13ms）
+因默认路径 block layout/点击不一致未采用。### CG1.3 document surface = output record / presentation / redisplay（最大一片）
 
 **目标**：把 `document-surface-*` 从“自绘 + scene + 段表”改成
 “CLIM recording stream + 自定义 record + presentation + `updating-output`”。
