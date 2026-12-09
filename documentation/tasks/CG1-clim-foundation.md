@@ -1102,6 +1102,13 @@ presentation bbox 在 (15..104, 101..147)，事件却是 **(-370, 212)**；hit t
 仍命不中。坐标来自父/滚动容器空间，pane-local 转换在现有 transform 下没有补正。
 自研 hit table/坐标修补因此不可靠；需要先统一事件坐标与输出记录坐标。
 
+**结果（event 坐标来源，2026-12-09）**：`DEVICE-EVENT` 的
+`INITIALIZE-INSTANCE :AFTER` 会把构造时的 `:X/:Y` 当作 **native/window 坐标**，
+再用 `UNTRANSFORM-POSITION` 转成 sheet 坐标。之前 probe 直接传 bbox 局部坐标，
+于是事件坐标变成 (-370,212)。改成先用 `TRANSFORM-POSITION` 把 bbox 转成 native
+坐标后，事件才有正确局部坐标；但 hit table 仍命不中，说明还有一层坐标/命中问题。
+该试验已回退。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

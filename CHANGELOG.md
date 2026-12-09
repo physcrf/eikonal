@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **event 坐标来源（CG1.5，2026-12-09）**：`DEVICE-EVENT` 初始化把 `:X/:Y` 当
+  native 坐标再 untransform；probe 传局部坐标导致 (-370,212)。改传 native 后仍
+  hit table 不中。已回退。
+
 - **click 坐标偏移（CG1.5，2026-12-09）**：pointer 事件坐标 (-370,212) 与
   presentation bbox (15..104,101..147) 不同空间；hit table 有 7 条仍命不中。
   已回退，需先统一事件/输出记录坐标。
