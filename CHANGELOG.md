@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.6 结项（2026-12-09，带偏差）**：split/close/rotate/分隔条/滚动条/任务条
+  按钮均有探针，run-all 50/50、make test 383/0、make smoke 22/0。`%place-windows`
+  未按字面删除，保留为 manual rack 的 placement adapter；状态栏图标仍是只读指示器。
+
 - **WIP all-record 试验已回退（CG1.3，2026-12-09）**：阈值 1e9/探针编辑是
   未验证 checkpoint；`ab79fe9b` 恢复 6144 两遍路径。block-only hybrid 全局开关下
   rd1 p95 13ms/10/0，但默认路径 presentations=0，未保留。run-all 50/50。

@@ -1,8 +1,7 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0/1.1/1.2/1.7 完成；
-> CG1.3 record 类型与 opt-in replay、CG1.4 实时窗格/转录 record path、
-> CG1.6 布局入口与部分 gadget；CG1.5 未开工）。
+> 状态：**in-progress**（2026-12-08 开；CG1.0/1.1/1.2/1.6/1.7 完成；
+> CG1.3 小文档 record tree、CG1.4 updating-output 结构、CG1.5 暂停）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -1064,6 +1063,16 @@ CLIM 新增公共 `OVERLAY-PANE`（`SHEET-MULTIPLE-CHILD-MIXIN`+`COMPOSITE-PANE`
 
 **判据**：三档窗口 bbox 一致；split/close/rotate/拖分隔条；显隐聊天列不 disown
 也能腾宽；滚动条/按钮的悬停/点击；`make smoke`。
+
+**状态：完成（2026-12-09，带实现偏差）**。判据均有探针：
+`check-split-layout`/`check-rotate-window`/`check-window-close`/
+`check-separator-drag`/`check-document-scrollbar-gadget`/
+`check-task-bar-buttons`；`make test` 383/0、`make smoke` 22/0、run-all 50/50。
+
+**偏差**：任务书要求删 `%PLACE-WINDOWS`，实际保留了它，改为
+`MANUAL-HRACK-PANE`/`MANUAL-VRACK-PANE` 的 placement adapter（由 manual rack 的
+`ALLOCATE-SPACE` no-op 让 `%PLACE-WINDOWS` 成为唯一 transform writer）。状态栏
+permission 图标仍是只读指示器，没有做成按钮/presentation。
 
 **结果（第一片：utilities 迁入 CLIM，2026-12-08，完成）**：把
 `eikonal/esclados/utilities`（153 行、只依赖 `eikonal.clim`）搬到
