@@ -1041,6 +1041,13 @@ CLIM 新增公共 `OVERLAY-PANE`（`SHEET-MULTIPLE-CHILD-MIXIN`+`COMPOSITE-PANE`
 中删除，按钮是唯一绘制者（命中/激活也已是按钮）。`check-task-bar-buttons` 6/0、
 `make test` 383/0、`make smoke` 22/0、run-all 40/40。
 
+**结果（block presentation hit-table 试验，2026-12-09，未采用）**：在 record 路径
+把块的 bbox/handle 存进 pane 的 hit table，pointer press 时直接调 command
+translator；并修掉 `presentation-handle-at-path :kind :block` 对 `:CODE-BLOCK`
+返回 NIL 的问题。结果：hit table 有有效 handle，但 pointer press 的
+`*presentation-hit-attempts*` 始终 0 —— 事件在到达 surface 的 `HANDLE-EVENT` 前
+就被 CLIM presentation input context 消费；自研 hit table 接不到点击。该试验已回退。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
