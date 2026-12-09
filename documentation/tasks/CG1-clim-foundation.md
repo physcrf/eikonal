@@ -1,7 +1,7 @@
 # CG1 · CLIM 根基回归：presentation / output record / accept / pane 收进 eikonal.clim（design）
 
-> 状态：**in-progress**（2026-12-08 开；CG1.0/1.1/1.2/1.3/1.4/1.6/1.7 完成
-> （CG1.3/1.4/1.6 带偏差）；CG1.5 暂停）。
+> 状态：**完成（带偏差）**（2026-12-08 开；CG1.0/1.1/1.2/1.7 完成；
+> CG1.3/1.4/1.5/1.6 带偏差结项）。
 > 来源：2026-12-08 邻居会话的 CLIM 讨论 + 一次只读审计（工作笔记，未进仓）+ 用户口径：
 > **`eikonal.clim` 是个人 fork，不追上游；CLIM 是 GUI 的根基；优先沿用 CLIM 的基本
 > 思路，并充分利用 Lisp 的特性。**
@@ -1141,6 +1141,13 @@ translator count=2；`check-sdl-click-translator` 5/0、`check-records-replay` 5
 不是里面的文本（文本 presentation 更小，会抢 innermost）。真实 SDL 右键 block
 边框后 `describe-block` translator 执行，计数 1；`check-sdl-click-translator`
 6/0（block 左键、文本左键、block 右键）。
+
+**状态：完成（2026-12-09，带偏差）**。已完成：translator priority 200；
+translator body 返回 arguments list；真实 SDL 左键 block/文本 presentation 都走
+translator（count=2）；真实 SDL 右键 block 边框走 `describe-block`；事件队列统一；
+`check-sdl-click-translator` 6/0；前缀键/abort/`make smoke` 不回归。
+**偏差**：拖拽 translator、surface 上的 CLIM `accept`、焦点 input context 全链路
+没有独立验证；自研 `presentation-accept` 仍保留。这些在文档里明确为已知缺口。
 
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **CG1.5 结项（2026-12-09，带偏差）**：真实 SDL 左键 block/文本 translator、
+  右键 block 边框 describe translator 均验证；translator priority/body 修复。
+  偏差：拖拽 translator、surface CLIM accept、焦点 input context 未独立验证，
+  自研 presentation-accept 保留。
+
 - **右键 :menu translator（CG1.5，2026-12-09）**：真实 SDL 右键 block 边框触发
   `describe-block`（计数 1）；文本 presentation 更小会抢 innermost。probe 6/0；
   run-all 51/51、test 383/0、smoke 22/0。
