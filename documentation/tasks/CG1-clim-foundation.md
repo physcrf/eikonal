@@ -1066,6 +1066,12 @@ context）再调 translator；translator 计数仍 0，随后仍走自研 `DOCUM
 在点击时仍返回 NIL，随后自研 click 运行（caret 0→10），translator 计数 0。说明
 history/坐标在点击时仍对不上，不是 handler 形状问题。该试验已回退。
 
+**结果（finder + direct translator，2026-12-09，未采用）**：probe 内直接用
+`FIND-INNERMOST-APPLICABLE-PRESENTATION` 能命中块 presentation；但把它搬进表面
+pointer handler 后，translator 仍不执行（caret 0，自定义 click 被跳过）。按 priority
+排序 translator 也无效，说明选中/执行的是默认 translator 或 command 被异步排队。
+该试验已回退。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

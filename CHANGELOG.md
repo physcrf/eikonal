@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **finder + direct translator（CG1.5，2026-12-09，未采用）**：probe 内 finder
+  能命中，搬进 pointer handler 后 translator 仍不执行；priority 排序无效。已回退。
+
 - **input-context click（CG1.5，2026-12-09，未采用）**：按真实 context type T
   handler 调 `THROW-HIGHLIGHTED-PRESENTATION`，finder 仍返回 NIL；translator 0，
   自研 click 继续。已回退。
