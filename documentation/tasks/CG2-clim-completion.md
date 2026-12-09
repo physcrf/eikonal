@@ -91,6 +91,26 @@ p95；若 record 路径可接受，删除 scene 分支与 `document-surface-scen
 
 ## 4. 结果
 
+### CG2.4（=CG1.6，2026-12-09：status 权限图标 presentation）
+
+**完成：权限盾牌是 presentation 了**。`AI-STATUS-PIECE` 新增
+`ICON-PRESENTATION` 槽；权限项的盾牌用
+`WITH-OUTPUT-AS-PRESENTATION` 记成 `AI-STATUS-PERMISSION`（对象是权限模式），
+并加了一个 `:SELECT` translator → `COM-AI-STATUS-PERMISSION-INFO`：点击在迷你缓冲
+报当前档位和来源（档位由 dsh 后端配置，M-x 不能改）。文字仍是普通绘制，不动
+persona 的 presentation。
+
+探针 `dev/probes/check-status-permission.lisp`（5/0）：在状态栏 history 里画出权限
+项，确认 presentation 类型/包围盒（14.4×14.5 px）与点击命令。`check-status-line`
+10/0、`check-chat-live` 5/0、`make test` 383/0。
+
+**未做：删 `%PLACE-WINDOWS`**。CG1.6 的 manual rack 就是为「让
+`%PLACE-WINDOWS` 成为唯一 transform writer」而加的；CG1 的记录里 split 的
+CLIM layout 会把两个 group 重置到同一位置（`(361 0)`/`(361 0)`）。删它等于重做
+分窗 layout，先要一个能复现该重叠的探针，再用 `compose-space`/`allocate-space`
+接管；本轮不动，避免把已验收的 split/rotate/分隔条打回去。
+
+
 ### CG2.3（=CG1.3，2026-12-09：大文档 record/scene 实测）
 
 新增 `dev/probes/check-large-doc-record.lisp`：合成 **735KB** markdown（2000 节，

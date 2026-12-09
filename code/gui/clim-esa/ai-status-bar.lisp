@@ -59,7 +59,7 @@
 （用户 2026-10-25 报「位置稍微高了一点」），所以往下补这一档。")
 
 (defstruct (ai-status-piece (:constructor make-ai-status-piece
-                                 (text ink &key icon presentation)))
+                                 (text ink &key icon icon-presentation presentation)))
   "顶栏里的一项：文字、墨色，以及可选的行首图标。
 
 ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh web 对应的
@@ -67,6 +67,9 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
   (text "" :read-only t)
   (ink eikonal.clim:+gray40+ :read-only t)
   (icon nil :read-only t)
+  ;; When non-NIL, the ICON is recorded as this CLIM presentation type (the
+  ;; permission shield opens its explanation on click).
+  (icon-presentation nil :read-only t)
   ;; When non-NIL, the text is recorded as this CLIM presentation type; the
   ;; status bar uses it for the clickable persona label.
   (presentation nil :read-only t))
@@ -134,7 +137,9 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
   (let* ((mode (getf data :permission))
          (label (ai-status-permission-label mode)))
     (and label
-         (make-ai-status-piece label eikonal.clim:+gray40+ :icon mode))))
+         (make-ai-status-piece label eikonal.clim:+gray40+
+                               :icon mode
+                               :icon-presentation 'ai-status-permission))))
 
 (defun ai-status-data (frame)
   "状态栏要显示的那份数据；没有会话时给一份默认身份，别让顶栏空着。
@@ -271,11 +276,22 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
                                         :ink (ai-status-muted-ink eikonal.clim:+gray75+))
                (incf x separator-width))
              (when (ai-status-piece-icon piece)
-               (ai-status-draw-permission-icon
-                pane x (+ (- y (floor (ui-ai-status-icon-size) 2))
-                          +ai-status-icon-drop+)
-                (ui-ai-status-icon-size) (ai-status-piece-ink piece)
-                (ai-status-piece-icon piece))
+               (let ((icon-x x)
+                     (icon-y (+ (- y (floor (ui-ai-status-icon-size) 2))
+                                +ai-status-icon-drop+))
+                     (size (ui-ai-status-icon-size))
+                     (ink (ai-status-piece-ink piece))
+                     (mode (ai-status-piece-icon piece))
+                     (presentation (ai-status-piece-icon-presentation piece)))
+                 (if (and presentation
+                          (eikonal.clim:output-recording-stream-p pane)
+                          (eikonal.clim:stream-recording-p pane))
+                     (eikonal.clim:with-output-as-presentation
+                         (pane mode presentation :single-box t)
+                       (ai-status-draw-permission-icon
+                        pane icon-x icon-y size ink mode))
+                     (ai-status-draw-permission-icon
+                      pane icon-x icon-y size ink mode)))
                (incf x (+ (ui-ai-status-icon-size) (ui-ai-status-icon-gap))))
              (ai-status-draw-piece-text pane piece x y)
              (incf x (ai-status-text-width pane
@@ -463,6 +479,7 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 
 (eikonal.clim:define-presentation-type ai-status-identity () :inherit-from t)
 (eikonal.clim:define-presentation-type ai-status-errors () :inherit-from t)
+(eikonal.clim:define-presentation-type ai-status-permission () :inherit-from t)
 
 (eikonal.editor.base:define-internal-command (com-ai-status-show-error-inbox
                                                :name "Show error inbox from the status bar"
@@ -473,6 +490,27 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 (eikonal.clim:define-presentation-to-command-translator
     ai-status-errors->show-inbox
     (ai-status-errors com-ai-status-show-error-inbox global-table
+     :gesture :select
+     :priority 1)
+    (object)
+  nil)
+
+;;; 权限图标：点一下说明当前权限档（只读信息；档位由 dsh 后端配置）。
+
+(eikonal.editor.base:define-internal-command (com-ai-status-permission-info
+                                               :name "Explain permission mode from the status bar"
+                                               :command-table global-table)
+    ((object t))
+  "Click handler for the permission shield: report the mode and where it comes from."
+  (declare (ignore object))
+  (let ((mode (getf (ai-status-data eikonal.clim:*application-frame*) :permission)))
+    (display-message
+     "权限：~a（由 dsh 后端配置，M-x 不能改）"
+     (or (ai-status-permission-label mode) "未知"))))
+
+(eikonal.clim:define-presentation-to-command-translator
+    ai-status-permission->info
+    (ai-status-permission com-ai-status-permission-info global-table
      :gesture :select
      :priority 1)
     (object)
