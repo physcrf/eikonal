@@ -186,7 +186,7 @@
      :gesture :select :priority 200)
     (handle)
   "左键一个块：用同一次点击的坐标走文档点击逻辑。"
-  `(com-document-block-click ,handle))
+  (list handle))
 
 (eikonal.clim:define-presentation-to-command-translator
     document-node->click-base
@@ -194,4 +194,4 @@
      :gesture :select :priority 200)
     (handle)
   "左键文本/链接等节点：同样走文档点击逻辑。"
-  `(com-document-node-click ,handle))
+  (list handle))

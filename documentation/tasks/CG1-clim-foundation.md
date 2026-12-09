@@ -1072,6 +1072,14 @@ pointer handler 后，translator 仍不执行（caret 0，自定义 click 被跳
 排序 translator 也无效，说明选中/执行的是默认 translator 或 command 被异步排队。
 该试验已回退。
 
+**结果（translator body 修正，2026-12-09，完成）**：`document-node->click` /
+`document-node->click-base` 的 body 原来返回 **command form**
+`` `(com-document-block-click ,handle) ``；`DEFINE-PRESENTATION-TO-COMMAND-TRANSLATOR`
+会把 command name 再 cons 一次，得到 `(com com handle)` → 执行时报
+**invalid number of arguments: 2**。改成返回 **arguments list** `(list handle)` 后：
+直接执行 translator 返回的 command 成功，translator count=1、caret 0→10。
+输入 context 仍没自动调用 translator，但 command form 本身现在是正确的。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
