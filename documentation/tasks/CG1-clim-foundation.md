@@ -1115,6 +1115,11 @@ presentation bbox 在 (15..104, 101..147)，事件却是 **(-370, 212)**；hit t
 坐标后，事件才有正确局部坐标；但 hit table 仍命不中，说明还有一层坐标/命中问题。
 该试验已回退。
 
+**结果（STREAM-INPUT-WAIT 路由，2026-12-09，未采用）**：把 `STREAM-INPUT-WAIT`
+里直接 `HANDLE-EVENT` 的 pointer press 改为先走 `*POINTER-BUTTON-PRESS-HANDLER*`；
+probe 里 `POINTER-INPUT-CONTEXT-HANDLER` 调用计数仍 **0**。说明合成 pane 事件不走
+标准输入的 `STREAM-INPUT-WAIT`，或者事件在更早的 sheet 分派就被处理。该改动已回退。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

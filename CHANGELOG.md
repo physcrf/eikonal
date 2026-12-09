@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **STREAM-INPUT-WAIT 路由（CG1.5，2026-12-09，未采用）**：pointer press 先走
+  pointer handler 后，probe 里 context 调用计数仍 0；合成事件不走该路径。已回退。
+
 - **CG1.4 结项（2026-12-09，带偏差）**：转录 record path、块级
   updating-output、实时窗格增量刷新完成；消息级 `:unique-id` cache 复用和
   跨帧持久 history 未做，transcript 仍整帧 record+replay。
