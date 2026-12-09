@@ -91,6 +91,34 @@ p95；若 record 路径可接受，删除 scene 分支与 `document-surface-scen
 
 ## 4. 结果
 
+### CG2.2（=CG1.4，2026-12-09：调查 + 基线）
+
+**先量了再改**。新增 `dev/probes/check-chat-append-cost.lisp`（5/0）：在 50 条和
+200 条消息处各追加一条，测整个 refresh 的墙钟时间、layout 时间与 transcript
+history 的记录数。当前基线：
+
+- 追加一条：50 条时 p50 **~155ms**、200 条时 p50 **~153ms**（最慢一次 333ms）。
+- `document-surface-last-layout-ms` 为 **0**：版面已经按段落缓存命中，慢的不是排版。
+- 成本在 record+replay 当前可见屏（history ~1969 条记录），与消息总数无关。
+
+**试过并回退的方案**：把同一消息的所有 scene item 包进
+`updating-output :unique-id (:message index)`、cache-value 只含该消息的节点身份与
+几何，并让 `paint-scene-items` 按消息分组。结果：探针能证明消息级 cache key 稳定
+（同内容重画不变、追加后旧消息不变、新消息索引出现），但**追加一次从 ~150ms 涨到
+~1.5s**，而且是在现有“每帧 window-clear”路径里复用了上一帧的记录（位置/内容可能
+是旧的）。已整体回退。
+
+**结论**：消息级 cache 不能塞进现在的 clear-and-rerecord 路径。它需要先做记录生命
+周期拆分：
+
+1. 持久 history：块/消息记录不再每帧清掉；
+2. 记录坐标改内容空间，回放时按当前 scroll 给 y-offset（滚动只改 offset）；
+3. 背景/选区/光标这些每帧瞬态改直接画（`record nil`），不要进持久 history；
+4. 追加时只让新消息 create，其余 select/modify；非追加（编辑/折叠/换宽）走全量
+   失效。
+
+这是下一步 CG2.2 的实现路线；`check-chat-append-cost` 留作 before/after 基线。
+
 ### CG2.1（2026-12-09，进行中）
 
 **已完成：surface 上的 CLIM `accept`**
