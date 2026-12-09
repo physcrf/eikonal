@@ -74,25 +74,6 @@ top-level node vector; accepting one here would silently edit the wrong node
        copy)
      (document-position-offset position))))
 
-(defun %run-merge-insert-endpoint (index offset inserted-length position advance)
-  "POSITION after INSERTED-LENGTH characters were merged into run INDEX at OFFSET.
-
-The node count does not change (plain text is merged back into the same run), so
-only positions inside that root run move; nested annotations keep their paths."
-  (let ((path (document-position-path position)))
-    (if (> (length path) 1)
-        position
-        (let ((position-index (document-position-index position))
-              (position-offset (document-position-offset position)))
-          (cond
-            ((/= position-index index) position)
-            ((< position-offset offset) position)
-            ((or (and (= position-offset offset) (not advance))
-                 (<= position-offset offset))
-             position)
-            (t (make-document-position
-                index (+ position-offset inserted-length))))))))
-
 (defun %run-insert-endpoint (index offset inserted-count position advance)
   "POSITION 在「(INDEX, OFFSET) 处插入 INSERTED-COUNT 个节点」之后的位置。
 
