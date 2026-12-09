@@ -183,7 +183,7 @@
 (eikonal.clim:define-presentation-to-command-translator
     document-node->click
     (eikonal.presentation.types:block com-document-block-click global-table
-     :gesture :select :priority 1)
+     :gesture :select :priority 200)
     (handle)
   "左键一个块：用同一次点击的坐标走文档点击逻辑。"
   `(com-document-block-click ,handle))
@@ -191,7 +191,7 @@
 (eikonal.clim:define-presentation-to-command-translator
     document-node->click-base
     (eikonal.presentation.types:document-node com-document-node-click global-table
-     :gesture :select :priority 0)
+     :gesture :select :priority 200)
     (handle)
   "左键文本/链接等节点：同样走文档点击逻辑。"
   `(com-document-node-click ,handle))

@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **translator priority（CG1.5，2026-12-09）**：块/节点点击 translator priority
+  提到 200，高于 default-translator 100；direct translator function 已能返回
+  `COM-DOCUMENT-BLOCK-CLICK`，但 input-context 查找仍因 history 刷新未选中。
+
 - **block hit-table 试验（CG1.5，2026-12-09，未采用）**：record 路径 bbox/handle
   表与直接 translator 调用均就绪，但 pointer press 在到 surface `HANDLE-EVENT`
   前已被 presentation input context 消费（attempts=0）；已回退。

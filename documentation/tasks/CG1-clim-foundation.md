@@ -1048,6 +1048,12 @@ translator；并修掉 `presentation-handle-at-path :kind :block` 对 `:CODE-BLO
 `*presentation-hit-attempts*` 始终 0 —— 事件在到达 surface 的 `HANDLE-EVENT` 前
 就被 CLIM presentation input context 消费；自研 hit table 接不到点击。该试验已回退。
 
+**结果（translator priority，2026-12-09）**：`document-node->click`/
+`document-node->click-base` 的 `:priority` 从 1/0 提到 **200**，高于 CLIM
+`default-translator` 的 100。直接调用 translator function 能返回
+`COM-DOCUMENT-BLOCK-CLICK` command form；但 probe 的 input-context 查找仍未选中它
+（history 在 click 时被刷新替换），所以点击仍未真正送达 translator。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。
