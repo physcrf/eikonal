@@ -99,7 +99,7 @@ p95；若 record 路径可接受，删除 scene 分支与 `document-surface-scen
   presentation，`accept 'eikonal.presentation.types:block` 返回该 handle
   （`:KIND :BLOCK`、`:PATH #(2)`）；点 text presentation 不满足 block accept。
   探针 **6/0**。
-- 根因与修复在 `eikonal.clim`（commit `90f79b1`）：
+- 根因与修复在 `eikonal.clim`（commit `90f79b1` 与 `cd05178`）：
   1. `STREAM-READ-CHAR` / `-NO-HANG` 原来显式传
      `:pointer-button-press-handler nil`。`accept` 对没有专门方法的类型走
      `ACCEPT-USING-READ` → `read` → `read-char`，所以 surface 点击全被丢掉；
@@ -121,10 +121,12 @@ p95；若 record 路径可接受，删除 scene 分支与 `document-surface-scen
 - 取消后仍卡住的根因是焦点：点击 surface 时 `distribute-event` 派发
   `window-manager-focus-event`，`clim.stream-pane` 的处理把
   `port-keyboard-input-focus` 从迷你缓冲抢到 surface，后续 C-g 送错窗格。
-  修法是给 port 加 `keyboard-input-focus-lock` 计数：`WITH-INPUT-FOCUS`
-  进入时加一、退出时减一并恢复旧焦点；锁定期间 `(setf port-keyboard-input-focus)`
-  忽略指针驱动的焦点变更。这样 accept 期间键盘焦点留在接受输入的流上，正是
-  CG2.1 的“焦点 input context”。
+  修法是给 port 加 `keyboard-input-focus-lock` 计数：`WITH-INPUT-FOCUS` 只在
+  `*INPUT-CONTEXT*` 活动时加一、退出时减一并恢复旧焦点；锁定期间
+  `(setf port-keyboard-input-focus)` 忽略指针驱动的焦点变更。顶层循环的
+  `WITH-INPUT-FOCUS` 不在 input context 里，所以不锁——ASK-PANE 打开时仍能
+  主动拿键盘（`check-ask-pane` 11/0）。这样 accept 期间键盘焦点留在接受输入的
+  流上，正是 CG2.1 的“焦点 input context”。
 - `STREAM-READ-CHAR` 还要把 `*INPUT-WAIT-TEST*` / `*INPUT-WAIT-HANDLER*` 一起
   传下去；只传 pointer handler 时，handle-event 收下的手势不会被 wait test 看见。
 - 探针现在 **8/0**：block 点击返回 handle、text 不满足 block、C-g 取消、
