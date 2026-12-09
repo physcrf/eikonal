@@ -44,12 +44,15 @@
         (eikonal.editor.base::open-path cl-user::*small-doc*)
         (sleep 0.2)
         (eikonal.editor.surface:document-surface-refresh frame)
-        (let ((small (count-output-records pane)))
+        (let ((small (count-output-records pane))
+              (small-active (eikonal.editor.surface::document-surface-record-path-active-p pane)))
           (eikonal.editor.base::open-path cl-user::*large-doc*)
           (sleep 0.2)
           (eikonal.editor.surface:document-surface-refresh frame)
-          (let ((large (count-output-records pane)))
-            (setf cl-user::*out* (list :small small :large large)))))
+          (let ((large (count-output-records pane))
+                (large-active (eikonal.editor.surface::document-surface-record-path-active-p pane)))
+            (setf cl-user::*out* (list :small small :small-active small-active
+                                       :large large :large-active large-active)))))
     (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
 
@@ -70,10 +73,16 @@
        (if *error*
            (check "小/大文档 record path 探测无错误" nil (princ-to-string *error*))
            (progn
-             (check "小文档默认有 output-record history"
-                    (plusp (getf *out* :small)) (format nil "~s" *out*))
-             (check "大文档默认仍走 scene（history 远少于小文档）"
-                    (< (getf *out* :large) (getf *out* :small))
+             (check "小文档默认走 record 路径且有 history"
+                    (and (getf *out* :small-active) (plusp (getf *out* :small)))
+                    (format nil "~s" *out*))
+             (check "大文档默认走 scene 路径"
+                    (not (getf *out* :large-active))
+                    (format nil "~s" *out*))
+             ;; scene 也记 presentation（2026-12-09），所以 history 不再为空；
+             ;; 记录数不再能区分两条路径（可见盒数量不同），只要求非空。
+             (check "大文档的 scene history 有 presentation 记录"
+                    (plusp (getf *out* :large))
                     (format nil "~s" *out*)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)
