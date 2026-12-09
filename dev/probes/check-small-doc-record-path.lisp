@@ -72,8 +72,8 @@
            (progn
              (check "小文档默认有 output-record history"
                     (plusp (getf *out* :small)) (format nil "~s" *out*))
-             (check "大文档也默认 record（history 非空）"
-                    (plusp (getf *out* :large))
+             (check "大文档默认仍走 scene（history 远少于小文档）"
+                    (< (getf *out* :large) (getf *out* :small))
                     (format nil "~s" *out*)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)

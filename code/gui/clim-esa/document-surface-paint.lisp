@@ -479,7 +479,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
           (setf (document-surface-scene-cache pane) scene)
           scene))))
 
-(defparameter *document-surface-record-path-max-text-length* 1000000000
+(defparameter *document-surface-record-path-max-text-length* 6144
   "Documents at or below this many characters default to the record path (CG1.3).
 
 Big documents stay on the scene path until the record path's p95 catches up;

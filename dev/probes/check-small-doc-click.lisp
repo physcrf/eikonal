@@ -35,7 +35,6 @@
         (let* ((frame eikonal.clim:*application-frame*)
                (pane (eikonal.editor.api:editor-window frame)))
           (eikonal.editor.surface:document-surface-refresh frame)
-          (eikonal.editor.surface:document-surface-refresh frame)
           (let ((before (eikonal.editor.surface:document-surface-caret pane))
                 (presentation nil))
             (eikonal.clim:map-over-output-records
