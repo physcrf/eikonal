@@ -274,8 +274,14 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
                                   (if prefix-node (length prefix) 0))
                                  ((eq (doc:node-kind last-insert) :text)
                                   (length (doc:node-text last-insert)))
-                                 (t 0))))
-        (%replace-top-node document block-index new-block)
+                                 (t 0)))
+             ;; DP1.2：跨 run 重建也要映射注解，否则块内注解留着旧下标。被替换的
+             ;; 子节点里的注解丢掉（文字已经没了），之后的按子节点数差平移。
+             (remap (doc:make-block-span-annotation-mapper
+                     (vector block-index) s e
+                     (- (length new-children) (length children)))))
+        (%replace-top-node document block-index new-block
+                           :remap-annotations remap)
         (doc:make-document-position-path
          (vector block-index caret-index) caret-offset)))))
 
@@ -325,6 +331,32 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
            (%table-cell-with-text cell "")
            cell))
       (t cell))))
+
+(defun %table-edited-cell-paths (block block-index start-row end-row
+                                   start-column end-column)
+  "被表格跨格编辑碰到的单元格路径，用来丢掉那些单元格里的注解。
+
+行/列序号按 %TREE-TABLE-EDIT-SPAN 的过滤口径数（只数 table-row / table-cell），
+写进路径的却是真实子节点下标：表格里混进别的子节点时两者可能不同。
+"
+  (let ((paths '())
+        (row-number -1))
+    (loop for row in (doc:node-children block)
+          for row-child from 0
+          when (and (eq (doc:node-kind row) :block)
+                    (eq (doc:node-block-kind row) :table-row))
+            do (incf row-number)
+               (when (<= start-row row-number end-row)
+                 (let ((column-number -1))
+                   (loop for cell in (doc:node-children row)
+                         for cell-child from 0
+                         when (and (eq (doc:node-kind cell) :block)
+                                   (eq (doc:node-block-kind cell) :table-cell))
+                           do (incf column-number)
+                              (when (<= start-column column-number end-column)
+                                (push (vector block-index row-child cell-child)
+                                      paths))))))
+    (nreverse paths)))
 
 (defun %tree-table-edit-span (document block block-index start end nodes)
   "表格块里跨单元格的替换：保留表格结构，把选中范围的文字清掉/换掉。
@@ -376,8 +408,16 @@ NODES 只接文字，接在起点格后面。
               :table new-rows
               :attributes (list* :edited t
                                  (%without-plist-key
-                                  (doc:node-attributes block) :edited)))))
-      (%replace-top-node document block-index new-block)
+                                  (doc:node-attributes block) :edited))))
+           ;; 表格结构没变、只重写了编辑范围内的单元格文字：那些单元格里的注解
+           ;; 丢掉（偏移无法可靠平移），其余单元格的注解原样保留。
+           (remap
+             (doc:make-paths-drop-annotation-mapper
+              (%table-edited-cell-paths block block-index
+                                        start-row end-row
+                                        start-column end-column))))
+      (%replace-top-node document block-index new-block
+                         :remap-annotations remap)
       (doc:make-document-position-path
        start-path (+ start-offset (length inserted))))))
 
