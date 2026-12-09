@@ -212,12 +212,16 @@ position 映射函数（`%RUN-INSERT-ENDPOINT` / `%RUN-DELETE-ENDPOINT` /
   (map-document-annotations
    document
    (lambda (annotation)
-     (let ((start (%canonical-annotation-position
-                   document (funcall start-mapper (annotation-start annotation))))
-           (end (%canonical-annotation-position
-                 document (funcall end-mapper (annotation-end annotation)))))
-       (when (position< start end)
-         (make-annotation start end (annotation-attributes annotation)))))))
+     ;; Mapper may answer NIL for an endpoint whose container was rebuilt: the
+     ;; edited text is gone, so the annotation is dropped instead of surviving
+     ;; with a stale index (MAKE-BLOCK-SPAN-ANNOTATION-MAPPER does this).
+     (let ((new-start (funcall start-mapper (annotation-start annotation)))
+           (new-end (funcall end-mapper (annotation-end annotation))))
+       (when (and new-start new-end)
+         (let ((start (%canonical-annotation-position document new-start))
+               (end (%canonical-annotation-position document new-end)))
+           (when (position< start end)
+             (make-annotation start end (annotation-attributes annotation)))))))))
 
 (defun document-remap-annotations (document mapper)
   "把 DOCUMENT 的全部注解端点过一遍 MAPPER（position -> position）。

@@ -100,6 +100,8 @@
    #:document-swap-node
    #:document-remap-annotations
    #:make-block-edit-annotation-mapper
+   #:make-block-span-annotation-mapper
+   #:make-paths-drop-annotation-mapper
    #:document-annotations
    #:document-annotations-projection-p
    #:document-add-annotation

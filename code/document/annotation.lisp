@@ -44,6 +44,45 @@
     (setf (aref copy index) value)
     copy))
 
+(defun make-block-span-annotation-mapper (block-path start-index end-index delta)
+  "为块内一次**跨 run** 重建造 position 映射。
+
+BLOCK-PATH 是块自身的路径（例如 #(2)），START-INDEX/END-INDEX 是旧块里被替换的
+子节点下标（含两端），DELTA 是新旧子节点数之差。块内其他容器的位置原样保留：
+被替换区间之前的下标不变，之后的平移 DELTA，落在区间里的返回 NIL（那段文字已经
+没了，调用方据此丢掉注解，而不是留下一个指向别人下标的位置）。
+"
+  (let ((depth (length block-path)))
+    (lambda (position)
+      (let ((path (document-position-path position)))
+        (if (or (< (length path) (1+ depth))
+                (not (equalp (subseq path 0 depth) block-path)))
+            position
+            (let ((child (aref path depth)))
+              (cond ((< child start-index) position)
+                    ((> child end-index)
+                     (make-document-position-path
+                      (%path-replace-index path depth (+ child delta))
+                      (document-position-offset position)))
+                    (t nil))))))))
+
+(defun make-paths-drop-annotation-mapper (paths)
+  "丢掉落在 PATHS 任一前缀下的位置，其余原样。
+
+表格重建用：结构没变、只有被重新生成的单元格里的文字变了，那些单元格里的注解
+无法按偏移平移（文字可能整段换掉），丢掉比留下旧下标安全；没碰到的单元格不受
+影响。
+"
+  (let ((prefixes (mapcar (lambda (path) (coerce path 'vector)) paths)))
+    (lambda (position)
+      (let ((path (document-position-path position)))
+        (if (some (lambda (prefix)
+                    (and (>= (length path) (length prefix))
+                         (equalp (subseq path 0 (length prefix)) prefix)))
+                  prefixes)
+            nil
+            position)))))
+
 (defun make-block-edit-annotation-mapper (path start end old-length new-runs)
   "为块内一次文字编辑造 position 映射。
 

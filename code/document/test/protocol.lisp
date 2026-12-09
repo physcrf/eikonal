@@ -379,3 +379,34 @@
     (is (eq 'eikonal.document:document-redo
                 (document-state-error-operation redo-condition)))
     (is (equal "abc" (document-plain-text document)))))
+
+(test block-span-annotation-mapper-drops-edited-and-shifts-following
+  ;; DP1.2：跨 run 重建块时，被替换子节点里的注解丢掉，后面的按子节点数差平移，
+  ;; 前面的不动。路径是 #(block child ...)，只比较本层 child。
+  (let* ((mapper (make-block-span-annotation-mapper #(0) 1 2 -1))
+         (before (make-document-position-path #(0 0) 1))
+         (inside-start (make-document-position-path #(0 2) 0))
+         (inside-end (make-document-position-path #(0 2) 2))
+         (after (make-document-position-path #(0 3) 1)))
+    (is (equalp #(0 0) (document-position-path (funcall mapper before))))
+    (is (= 1 (document-position-offset (funcall mapper before))))
+    (is (null (funcall mapper inside-start)))
+    (is (null (funcall mapper inside-end)))
+    (let ((moved (funcall mapper after)))
+      (is (equalp #(0 2) (document-position-path moved)))
+      (is (= 1 (document-position-offset moved))))))
+
+(test paths-drop-annotation-mapper-only-drops-under-the-prefix
+  ;; 表格重建用：只有落在被重写单元格下面的位置丢掉，其他单元格/块外不动。
+  (let ((mapper (make-paths-drop-annotation-mapper (list #(0 1 0)))))
+    (is (null (funcall mapper (make-document-position-path #(0 1 0) 0))))
+    (is (null (funcall mapper (make-document-position-path #(0 1 0 2) 0))))
+    (is (equalp #(0 0 0)
+                (document-position-path
+                 (funcall mapper (make-document-position-path #(0 0 0) 0)))))
+    (is (equalp #(0 1)
+                (document-position-path
+                 (funcall mapper (make-document-position-path #(0 1) 0)))))
+    (is (equalp #(1)
+                (document-position-path
+                 (funcall mapper (make-document-position 1 0)))))))

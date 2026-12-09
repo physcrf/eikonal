@@ -51,6 +51,8 @@
                 #:*document-context*
                 #:*strict-document-transactions*
                 #:make-block-edit-annotation-mapper
+                #:make-block-span-annotation-mapper
+                #:make-paths-drop-annotation-mapper
                 #:annotation-attributes
                 #:annotation-start
                 #:annotation-end
