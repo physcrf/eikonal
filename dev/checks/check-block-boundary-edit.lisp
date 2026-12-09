@@ -87,6 +87,38 @@
   (check "block + line-break + text：块末 Delete 跨顶层 -> NIL"
          (null (del document block-end))))
 
+;;; 断点**本身**也要查：上面两条查的是断点两侧的文字位置，光标落在断点上时
+;;; %DOCUMENT-TEXT-END-BEFORE-BREAK 曾从上一个块里取到嵌套位置，拼出
+;;; #(0 0):2 → #(2):0 的跨容器 range（RF1.6 的同一个坑，2026-12-09 补）。
+(let* ((document (tree (paragraph (text "ab"))
+                       (eikonal.document:make-line-break)
+                       (text "cd")))
+       (on-break (eikonal.document:make-document-position 1 0))
+       (range (bsr document on-break)))
+  (check "block + line-break + text：断点上退格不给跨容器 range"
+         (or (null range)
+             (and (= 1 (length (path-p (eikonal.document:document-range-start range))))
+                  (= 1 (length (path-p (eikonal.document:document-range-end range))))))
+         (format nil "~s" range))
+  (check "block + line-break + text：断点上的 range 能交给 session-edit"
+         (handler-case
+             (let ((session (eikonal.base:make-document-session
+                             document :backend :tree)))
+               (when range
+                 (eikonal.base:session-edit session :delete :range range))
+               t)
+           (error (condition) (format nil "~a" condition)))))
+(let* ((document (tree (paragraph (text "ab"))
+                       (eikonal.document:make-line-break)
+                       (text "cd")))
+       (on-break (eikonal.document:make-document-position 1 0))
+       (range (del document on-break)))
+  (check "block + line-break + text：断点上 Delete 不给跨容器 range"
+         (or (null range)
+             (and (= 1 (length (path-p (eikonal.document:document-range-start range))))
+                  (= 1 (length (path-p (eikonal.document:document-range-end range))))))
+         (format nil "~s" range)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 块中块：左右移动逐层找兄弟；退格在同一顶层容器内仍可用
 ;;; ---------------------------------------------------------------------------
