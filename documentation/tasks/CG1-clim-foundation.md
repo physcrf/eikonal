@@ -1060,6 +1060,12 @@ context）再调 translator；translator 计数仍 0，随后仍走自研 `DOCUM
 （caret 0→10）。说明不是简单 finder 参数问题，点击必须进入真正的 input context
 事件循环。该试验已回退。
 
+**结果（input-context click，2026-12-09，未采用）**：实现了真实
+`*INPUT-CONTEXT*` 形状的上下文（context type T，handler 执行 command form）并调
+`THROW-HIGHLIGHTED-PRESENTATION`；但 `FIND-INNERMOST-APPLICABLE-PRESENTATION`
+在点击时仍返回 NIL，随后自研 click 运行（caret 0→10），translator 计数 0。说明
+history/坐标在点击时仍对不上，不是 handler 形状问题。该试验已回退。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

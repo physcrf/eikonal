@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **input-context click（CG1.5，2026-12-09，未采用）**：按真实 context type T
+  handler 调 `THROW-HIGHLIGHTED-PRESENTATION`，finder 仍返回 NIL；translator 0，
+  自研 click 继续。已回退。
+
 - **pointer handler 直查 presentation（CG1.5，2026-12-09，未采用）**：直接
   `FIND-INNERMOST-APPLICABLE-PRESENTATION` + translator 仍计数 0；仍走自研 click。
   已回退，确认需要真正的 input-context 事件循环。
