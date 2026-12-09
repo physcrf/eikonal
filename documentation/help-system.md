@@ -254,5 +254,5 @@ schema 版本与「harness 渲染层没有从文本反解析」。当前没有�
   逐文件层与定义（层可由系统/路径表恢复，定义按需重建）。进程缓存
   `_eikonal-fasl/project-index.sexp` 按 git commit + 文件 mtime/size 失效，不入库。
 - 边界：ASDF `:depends-on` 漏写由 `project-check` 报、不自动修；vendored 树
-  （`esclados/`、`text-editing/`、`utilities/print-items/`）只作为依赖边界，不索引
+  （`eikonal.clim/esa/`、`text-editing/`、`utilities/print-items/`）只作为依赖边界，不索引
   文件元数据；同级 checkout 只记系统名，不读源码树。

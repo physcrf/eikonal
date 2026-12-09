@@ -147,8 +147,9 @@ focus-owner
 - **公式里的 C-k / 段落（CM2.2）**：C-k 清当前格内容、保留槽与结构焦点，`C-c C-k`
   仍是删格；C-↑/C-↓ 先退出公式，再走文档段落单位。两者都先问对象
   （`INLINE-OBJECT-KILL` / `INLINE-OBJECT-PARAGRAPH`），不会出现“文档光标走了、
-  公式焦点还藏着”。语义决定与测试见 [tasks/CM2](tasks/CM2-caret-model-continuation.md)
-  §2.2.1。
+  公式焦点还藏着”。语义决定与测试见
+  [batch4 里的 CM2](archive/2026-12-archive-batch4.tar.gz)（包内
+  `2026-12-CM2-caret-model-continuation.md`）§2.2.1。
 - 开发构建断言：同一 pane 的 caret 行 == point 行；不等时打印调用点。
 - 静态探针：`python3 dev/probes/check-cursor-writes.py` 检查导航文件不再直接写
   `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET`。

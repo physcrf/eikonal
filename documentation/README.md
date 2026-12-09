@@ -69,6 +69,7 @@
 | [interaction-state.md](interaction-state.md) | 焦点/光标/临时窗口的单一真相与 Esc 分派；owner 栈迁移契约 | design |
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
+| [hidpi.md](hidpi.md) | HiDPI 审计与方案：drawable/window ratio、`EIKONAL_HIDPI` opt-in、原生 2x 未完成 | current（T3b 第一切片） |
 | [package-system.md](package-system.md) | 归档、版本约束、依赖事务、安装/升级/删除 | current |
 | [extending.md](extending.md) | 加语言 / 加对象 / 包清单与运行时、主题、打包 | current |
 | [extension-protocol.md](extension-protocol.md) | 插件扩展协议：core 只认协议、插件自注册；行内对象与块 kind 的共同词汇 | current |
@@ -90,6 +91,8 @@
 ## 任务与验证
 
 任务状态与窗口规则见 [tasks/README.md](tasks/README.md)；这里只列入口。
+2026-12-07 的验收快照（当时的命令与数字，历史记录）见
+[verification-2026-12-07.md](verification-2026-12-07.md)。
 
 ### 当前任务
 
