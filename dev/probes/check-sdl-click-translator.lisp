@@ -18,7 +18,7 @@
   (format o "# SDL click~%~%```lisp~%(+ 1 2)~%```~%~%tail~%"))
 (defun wait-until (p &key (s 10)) (loop repeat (round (* s 100)) until (funcall p) do (sleep 0.01)) (funcall p))
 
-(defun push-sdl-button (pane type x y state)
+(defun push-sdl-button (pane type x y state &key (button 1))
   (let* ((mirror (or (eikonal.clim:sheet-direct-mirror pane)
                      (eikonal.clim:sheet-direct-mirror
                       (eikonal.clim:frame-top-level-sheet
@@ -30,7 +30,7 @@
             (eikonal.sdl2::get-event-code type)
             (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :window-id) window-id
             (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :which) 0
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :button) 1
+            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :button) button
             (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :state) state
             (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :clicks) 1
             (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :x) x
@@ -38,6 +38,23 @@
       (eikonal.sdl2.ffi.functions:sdl-push-event (event plus-c:&)))))
 
 (cl:in-package #:eikonal.editor.base)
+(defun probe-block-presentation-p (r)
+  (when (typep r 'eikonal.clim:presentation)
+    (eikonal.clim:presentation-subtypep
+     (eikonal.clim:presentation-type r)
+     'eikonal.presentation.types:block)))
+
+(defun probe-click-presentation (pane presentation &key (button 1))
+  (multiple-value-bind (x1 y1 x2 y2)
+      (eikonal.clim:bounding-rectangle* presentation)
+    (multiple-value-bind (nx ny)
+        (eikonal.clim:transform-position
+         (eikonal.clim:sheet-native-transformation pane)
+         (round (+ x1 x2) 2) (round (+ y1 y2) 2))
+      (cl-user::push-sdl-button pane :mousemotion nx ny 0 :button button)
+      (cl-user::push-sdl-button pane :mousebuttondown nx ny 1 :button button)
+      (cl-user::push-sdl-button pane :mousebuttonup nx ny 0 :button button))))
+
 (define-internal-command (com-probe-sdl-click :command-table global-table) ()
   (setf cl-user::*out* nil cl-user::*error* nil)
   (handler-case
@@ -46,48 +63,29 @@
         (sleep 0.2)
         (let* ((frame eikonal.clim:*application-frame*)
                (pane (eikonal.editor.api:editor-window frame))
-               (before (eikonal.editor.surface:document-surface-caret pane)))
+               (before (eikonal.editor.surface:document-surface-caret pane))
+               (block-presentation nil)
+               (text-presentation nil))
           (setf (eikonal.editor.surface:document-surface-record-path-p pane) t)
           (eikonal.editor.surface:document-surface-refresh frame)
-          (let ((presentation nil))
-            (eikonal.clim:map-over-output-records
-             (lambda (r) (when (typep r 'eikonal.clim:presentation) (setf presentation r)))
-             (eikonal.clim:stream-output-history pane))
-            (when presentation
-              (multiple-value-bind (x1 y1 x2 y2)
-                  (eikonal.clim:bounding-rectangle* presentation)
-                (multiple-value-bind (nx ny)
-                    (eikonal.clim:transform-position
-                     (eikonal.clim:sheet-native-transformation pane)
-                     (round (+ x1 x2) 2) (round (+ y1 y2) 2))
-                  (cl-user::push-sdl-button pane :mousemotion nx ny 0)
-                  (cl-user::push-sdl-button pane :mousebuttondown nx ny 1)
-                  (cl-user::push-sdl-button pane :mousebuttonup nx ny 0)))))
-          (sleep 0.5)
-          ;; A non-block text presentation: click it through the same SDL path.
-          (let ((text-presentation nil))
-            (eikonal.clim:map-over-output-records
-             (lambda (r)
-               (when (and (typep r 'eikonal.clim:presentation)
-                          (not (eql (eikonal.clim:presentation-type r)
-                                    'eikonal.presentation.types:block)))
-                 (setf text-presentation r)))
-             (eikonal.clim:stream-output-history pane))
-            (when text-presentation
-              (multiple-value-bind (x1 y1 x2 y2)
-                  (eikonal.clim:bounding-rectangle* text-presentation)
-                (multiple-value-bind (nx ny)
-                    (eikonal.clim:transform-position
-                     (eikonal.clim:sheet-native-transformation pane)
-                     (round (+ x1 x2) 2) (round (+ y1 y2) 2))
-                  (cl-user::push-sdl-button pane :mousemotion nx ny 0)
-                  (cl-user::push-sdl-button pane :mousebuttondown nx ny 1)
-                  (cl-user::push-sdl-button pane :mousebuttonup nx ny 0)))))
-          (sleep 0.3)
+          (eikonal.clim:map-over-output-records
+           (lambda (r)
+             (cond ((probe-block-presentation-p r) (setf block-presentation r))
+                   ((typep r 'eikonal.clim:presentation) (setf text-presentation r))))
+           (eikonal.clim:stream-output-history pane))
+          (when block-presentation
+            (probe-click-presentation pane block-presentation))
+          (sleep 0.4)
+          (when text-presentation
+            (probe-click-presentation pane text-presentation))
+          (sleep 0.4)
+          (sleep 0.4)
           (let ((after (eikonal.editor.surface:document-surface-caret pane)))
             (setf cl-user::*out*
                   (list :before (and before (eikonal.document:document-position-index before))
                         :after (and after (eikonal.document:document-position-index after))
+                        :block (not (null block-presentation))
+                        :text (not (null text-presentation))
                         :translated eikonal.editor.surface::*document-click-translator-count*)))))
     (error (c) (setf cl-user::*error* c))))
 (cl:in-package #:cl-user)
@@ -107,7 +105,7 @@
               (and *out* (plusp (getf *out* :translated)))
               (format nil "~s" *out*))
        (check "SDL 文本节点 click 也走 translator"
-              (and *out* (>= (getf *out* :translated) 2))
+              (and *out* (getf *out* :text) (>= (getf *out* :translated) 2))
               (format nil "~s" *out*))
        (check "SDL click 后 caret 移动"
               (and *out* (getf *out* :after) (getf *out* :before)
