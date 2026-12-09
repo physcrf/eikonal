@@ -91,6 +91,31 @@ p95；若 record 路径可接受，删除 scene 分支与 `document-surface-scen
 
 ## 4. 结果
 
+### CG2.3（=CG1.3，2026-12-09：大文档 record/scene 实测）
+
+新增 `dev/probes/check-large-doc-record.lisp`：合成 **735KB** markdown（2000 节，
+标题/段落/列表/代码块混排），同一窗格分别强制 record 与 scene，各测 8 次整块刷新
+与 8 次 40px 滚动：
+
+| 路径 | 整块刷新 p50 / p95 | 滚动 p50 / p95 |
+| :--- | ---: | ---: |
+| record | **15 / 17 ms** | **32 / 122 ms** |
+| scene | **5 / 6 ms** | **11 / 14 ms** |
+
+结论：
+
+- 大文档的**整块刷新** record 路径可接受（p95 17ms），但**滚动** p95 122ms，
+  是 scene 的 8.7 倍。滚动要清 history、重新记录可见内容再回放，
+  而 scene 只画可见盒；这条差距不是调参数能消掉的。
+- 所以 `*document-surface-record-path-max-text-length*` 的 6144 字 cutoff
+  **保留**，大文档继续走 scene；CG1.3 的“删除 scene 分支”**不做**。理由是可复跑
+  的数字，不是“怕动”。
+- 小文档（≤6144 字）的 record 默认不变；`check-rd1-scene`/`check-records-replay`
+  仍覆盖 record 路径。
+
+**CG2.3 状态：完成（带偏差，2026-12-09）**——实测后决定保留 scene 分支，不删除。
+
+
 ### CG2.2（=CG1.4，2026-12-09：调查 + 基线）
 
 **先量了再改**。新增 `dev/probes/check-chat-append-cost.lisp`（5/0）：在 50 条和
