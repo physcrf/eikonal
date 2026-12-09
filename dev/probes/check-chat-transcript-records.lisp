@@ -34,7 +34,8 @@
              (pane (eikonal.editor.chat::frame-chat-transcript-surface-pane frame)))
         (eikonal.chat:chat-append-message session :assistant "transcript record probe")
         (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
-        (setf cl-user::*opted* (eikonal.editor.surface:document-surface-record-path-p pane))
+        (setf cl-user::*opted*
+              (eikonal.editor.surface::document-surface-record-path-active-p pane))
         ;; scene screenshot
         (setf (eikonal.editor.surface:document-surface-record-path-p pane) nil)
         (eikonal.editor.surface:document-surface-refresh pane)
@@ -75,7 +76,7 @@
        (if *error*
            (check "transcript record path 没有报错" nil (princ-to-string *error*))
            (progn
-             (check "transcript pane 选择 record path" *opted*)
+             (check "小 transcript 自动选择 record path" *opted*)
              (check "transcript history 非空" (plusp *records*)
                     (format nil "records=~s" *records*))
              (let ((diff (pixel-diff

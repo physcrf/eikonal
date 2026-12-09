@@ -13,6 +13,29 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-09 审查修复**（对应 [status 3.5](documentation/status.md)）：
+  - RF1.6 断点边界：顶层断点只认同层前驱，退格/Delete 两个分支都过
+    `%document-range-editable-p`。`check-block-boundary-edit` 12 → 15 项，修复前
+    2 红（跨容器 range `#(0 0):2 → #(2):0`）。
+  - DP1.2 调用点：跨 run 块重建用 `make-block-span-annotation-mapper`（区间内
+    注解丢弃、之后按下标平移），表格重建只丢被重写单元格里的注解；
+    `dev/probes/check-tree-annotation-remap.lisp` 2/2。
+  - DT1：`check-property` 失败改成计数，`run-document-properties` 返回
+    runs/failures，独立探针失败非零退出（旧版打印 PROPERTY-FAILED 后 exit 0）；
+    L1/L4 用带注解的随机文档比端点，L5/L6/L7/L9/L12 真随机。document 套件
+    101 → 102 项。
+  - ER2.2：`document-save` 自己建立 `save-anyway`/`reload-from-disk` restart，
+    两个 restart 不再只有测试能调用（`check-buffer-conditions` 9/0）。
+  - CG1.3/CG2：scene 全帧也记 block presentation（只记盒子、不重放），
+    大文档的块 ACCEPT/右键 describe 不再随 6144 截断失效；文本 presentation
+    仍 record-only（两路径坐标未统一）。`check-surface-accept` record 11/0、
+    scene 10/0；`check-rd1-scene` p95 13ms。
+  - CG2.2 补：聊天转录不再强制 record，跟随 6144 截断（小会话 record、
+    长会话 scene）；`check-chat-transcript-records` 4/0（record/scene 截图 AE=0）。
+  - 清理：删掉重复的 `%run-merge-insert-endpoint`；`make manifest` 重新生成
+    （files 439 / ebib 2.0.0 / package api 14，`--check` 恢复 0）。
+  - 核对：`make test` 383/0、`make smoke` 22/0、`make test-fast` 102+231。
+
 - **CG2 结项并归档（2026-12-09）**：CG1 补完任务完成并随
   `documentation/archive/2026-12-archive-batch6.tar.gz` 归档。CG2.1（surface
   CLIM accept、C-g 取消/焦点锁、M-x 节点参数、删自研 `presentation-accept`）

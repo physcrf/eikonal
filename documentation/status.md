@@ -459,6 +459,33 @@ U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
 - 开发期工具 `dev/reload.sh`（热加载镜像）与 `dev/self-dev/`（人机结对循环）已于
   2026-11-04 删除：作者按「改完重启」走，不再维护常驻镜像与旁路状态。
 
+### 3.5 2026-12-09 复核：已修与残余
+
+已修（均有探针/检查，细节见 CHANGELOG 同日条目）：顶层断点的退格/Delete 不再拼
+跨容器 range（RF1.6）；跨 run 块与表格重建带注解映射（DP1.2）；DT1 的失败改成
+计数、独立探针非零退出、L5/L6/L7/L9/L12 真随机；`document-save` 自己建立
+`save-anyway`/`reload-from-disk` restart（ER2.2）；scene 全帧记 block presentation，
+大文档的块 ACCEPT/describe 不再受 6144 截断影响（CG1.3/CG2）；删掉重复的
+`%run-merge-insert-endpoint`；`make manifest` 重新生成（files 439、ebib 2.0.0、
+package api 14）。
+
+残余（不改口径，只记账）：
+
+- **文本 presentation 仍只在 record 路径**：scene 下的 text-box 钩子给的是排版
+  坐标，记出来的盒子会偏（探针实测 text y 34 vs 190）。点选 caret 不受影响
+  （translator 用事件坐标），但大文档的文本节点不能当 presentation 用。
+- **record 路径仍是整帧重录 + 重放**（CG2.2/CG2.3）：`updating-output` 的 cache
+  跨不了帧。聊天转录 2026-12-09 起跟随 6144 截断（小会话 record、长会话 scene；
+  `check-chat-transcript-records` 4/0），但长转录的滚动成本仍没有独立计时。
+- **线程归属只在已有事务上下文内检查**：没有 context 的线程直接
+  `document-insert` 会走 implicit transaction，不报 `thread-ownership-error`；
+  这是 TX1.3 写明的边界，不是回归。
+- **包 import 列表是手写的**：`surface-packages.lisp` 一个文件 31 个
+  `:import-from`，`dev/tools/surface-import-audit.lisp` 仍是手动工具；移动文件后
+  漏 import 只能靠加载失败发现。
+- **pin**：`dev/deps.sexp` 仍是发布 pin（eikonal `1a3a01bc`、clim `7ba3cac`）；
+  master 需要 clim `cd05178`+ 的新面。下一次发布前统一前进。
+
 ## 4. 下一步
 
 - **收敛路线图（2026-12-03）**：[roadmap.md](roadmap.md) 登记 A–I 九条线：页面语料、
