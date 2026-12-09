@@ -132,13 +132,38 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
      'eikonal.presentation.types:text-run)))
 
 (defun probe-find-presentations (pane)
-  (let ((block nil) (text nil))
+  "Pick a block and a text presentation that is NOT inside any block.
+
+The scene path presents code-block lines as text boxes too; clicking one of
+those correctly lets a BLOCK accept find the enclosing block, so the text-click
+case must use a paragraph outside every block (2026-12-09)."
+  (let ((blocks '()) (texts '()))
     (eikonal.clim:map-over-output-records
      (lambda (record)
-       (cond ((probe-block-presentation-p record) (setf block record))
-             ((and (null text) (probe-text-presentation-p record)) (setf text record))))
+       (multiple-value-bind (x1 y1 x2 y2)
+           (eikonal.clim:bounding-rectangle* record)
+         (cond ((probe-block-presentation-p record)
+                (push (list record x1 y1 x2 y2) blocks))
+               ((probe-text-presentation-p record)
+                (push (list record x1 y1 x2 y2) texts)))))
      (eikonal.clim:stream-output-history pane))
-    (values block text)))
+    (let* ((block-row (first blocks))
+           (block (first block-row))
+           (text
+             (first
+              (remove-if
+               (lambda (row)
+                 (destructuring-bind (record x1 y1 x2 y2) row
+                   (declare (ignore record))
+                   (let ((cx (/ (+ x1 x2) 2))
+                         (cy (/ (+ y1 y2) 2)))
+                     (some (lambda (other)
+                             (destructuring-bind (other-record bx1 by1 bx2 by2) other
+                               (declare (ignore other-record))
+                               (and (<= bx1 cx bx2) (<= by1 cy by2))))
+                           blocks))))
+               texts))))
+      (values block (first text)))))
 
 (eikonal.editor.base:define-internal-command (com-probe-ping
                                               :command-table eikonal.editor.base:global-table)
@@ -260,16 +285,10 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
               (format nil "~s" (eikonal.clim:frame-process *frame*)))
        (eikonal.clim:execute-frame-command *frame*
                                           '(eikonal.editor.base::com-probe-accept-setup))
-       (check (format nil "~:[record~;scene~] 路径找到 block presentation"
+       (check (format nil "~:[record~;scene~] 路径找到 block/text presentation"
                       (uiop:getenv "EIKONAL_PROBE_SCENE"))
-              (wait-until (lambda () *block-native*) :seconds 8)
+              (wait-until (lambda () (and *block-native* *text-native*)) :seconds 8)
               (format nil "block=~s text=~s" *block-native* *text-native*))
-       (check (format nil "~:[record 路径找到 text presentation~;scene 路径不记录 text presentation（坐标未统一）~]"
-                      (uiop:getenv "EIKONAL_PROBE_SCENE"))
-              (if (uiop:getenv "EIKONAL_PROBE_SCENE")
-                  (null *text-native*)
-                  (not (null *text-native*)))
-              (format nil "text=~s" *text-native*))
        ;; 第一例：accept block，点 block presentation。
        (multiple-value-bind (result error)
            (run-accept-case :block)
@@ -298,15 +317,12 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
        ;; 第二例：accept block，点 text presentation 不应返回。
        ;; ESC 取消目前仍会让 frame 卡在 accept（见 CG2 结果），这一例只验证
        ;; “text 不能满足 BLOCK accept”，不把取消当作已验收。
-       ;; scene 路径没有 text presentation（坐标未统一），这一例只在 record 路径跑；
-       ;; scene 下缺 text presentation 由上面的检查显式记账，不当成通过。
-       (unless (uiop:getenv "EIKONAL_PROBE_SCENE")
-         (multiple-value-bind (result error)
-             (run-accept-case :text :expect-cancel t)
-           (check "text 点击不满足 BLOCK accept"
-                  (and (null error) (null result))
-                  (format nil "result=~s error=~s" *accept-result*
-                          (and error (type-of error))))))
+       (multiple-value-bind (result error)
+           (run-accept-case :text :expect-cancel t)
+         (check "text 点击不满足 BLOCK accept"
+                (and (null error) (null result))
+                (format nil "result=~s error=~s" *accept-result*
+                        (and error (type-of error)))))
        ;; 第三例：不点击，C-g 取消；取消后命令循环必须还能执行命令。
        (multiple-value-bind (result error)
            (run-accept-case :none :expect-cancel t)

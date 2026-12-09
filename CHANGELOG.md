@@ -26,10 +26,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
     101 → 102 项。
   - ER2.2：`document-save` 自己建立 `save-anyway`/`reload-from-disk` restart，
     两个 restart 不再只有测试能调用（`check-buffer-conditions` 9/0）。
-  - CG1.3/CG2：scene 全帧也记 block presentation（只记盒子、不重放），
-    大文档的块 ACCEPT/右键 describe 不再随 6144 截断失效；文本 presentation
-    仍 record-only（两路径坐标未统一）。`check-surface-accept` record 11/0、
-    scene 10/0；`check-rd1-scene` p95 13ms。
+  - CG1.3/CG2：scene 全帧也记 block 与 text presentation（只记盒子、不重放），
+    大文档的块 ACCEPT/右键 describe 不再随 6144 截断失效。`check-surface-accept`
+    record/scene 各 10/0（block/text 的 native 坐标两条路径相同）；
+    `check-scene-presentation-coords` 5/0（block 盒完全一致，scene 多出的 text 盒
+    是代码块行且都在块盒内）；`check-rd1-scene` p50 11–12ms（原 11–14）。
   - CG2.2 补：聊天转录不再强制 record，跟随 6144 截断（小会话 record、
     长会话 scene）；`check-chat-transcript-records` 4/0（record/scene 截图 AE=0）。
   - 清理：删掉重复的 `%run-merge-insert-endpoint`；`make manifest` 重新生成

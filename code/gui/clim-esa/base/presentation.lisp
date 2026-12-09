@@ -112,7 +112,7 @@ Only a recording paint fills it; partial repaints do not.")
                    (eikonal.presentation:document-presentation-revision document)
                    kind))))))
 
-(defun present-node-segment (stream path kind x1 y1 x2 y2 &key parameters presentation-type scene)
+(defun present-node-segment (stream path kind x1 y1 x2 y2 &key parameters presentation-type)
   "Record one :SINGLE-BOX presentation for the node at PATH over the given box.
 
 PATH is the node's child-index chain; KIND is its NODE-PRESENTATION-KIND.  The
@@ -135,13 +135,12 @@ Returns the handle, or NIL when nothing was recorded."
                      'eikonal.presentation.types:document-node))
            (recording (and (eikonal.clim:output-recording-stream-p stream)
                            (eikonal.clim:stream-recording-p stream)))
-           ;; SCENE is passed by the block hook only: the scene painter hands it
-           ;; pane coordinates, while the text-box hook still speaks layout
-           ;; coordinates, so recording a text presentation here would pin the
-           ;; box to the wrong place (2026-12-09 probe: y off by the scroll).
+           ;; 2026-12-09: the scene painter hands both the text-box and block
+           ;; hooks pane coordinates; check-scene-presentation-coords compares
+           ;; their boxes with the record path (block exact, text differs only by
+           ;; code-block lines that the record path does not present).
            (scene-recording (and (not recording)
                                  *record-scene-presentations*
-                                 scene
                                  (eikonal.clim:output-recording-stream-p stream))))
       ;; RD1.1 起：scene 全帧在 `:record nil` 下画，仍然要留下 handle/段（折叠提示
       ;; 与审计读它）；只有真正在 recording 的路径才写 CLIM output record。两件事分开。

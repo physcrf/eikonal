@@ -27,7 +27,7 @@
 | :--- | :--- | :--- | :--- |
 | 文档内容 | document 节点树 / buffer | 排版、导出模型 | 第二份正文 |
 | 版面 | typeset layout | line index / box / scene 缓存 | 手写 pane 坐标 |
-| 显示 | CLIM output record tree | 屏幕像素 | scene / 段矩形表（大文档仍是 scene，2026-12-09 起全帧也记 block presentation） |
+| 显示 | CLIM output record tree | 屏幕像素 | scene / 段矩形表（大文档仍是 scene；2026-12-09 起全帧也记 block/text presentation，只记盒子不重放） |
 | 交互 | presentation record | 候选高亮 | 自研段命中 / pending kind（块点击的 caret 仍按事件坐标定位，见 CG1.5） |
 | 焦点 | input context + focused sheet | 命令表选择 | 全局 focus 标志 / 按帧切表 |
 | 窗格几何 | pane tree + space requirement | frame layout | 手动 `sheet-region` |
@@ -42,7 +42,7 @@
 | CG1.0 | 解除 accept 误诊 + 公共面（internals → 公共封装） | **完成（2026-12-08）** |
 | CG1.1 | 迷你缓冲 = `accept` / input editing / 补全 / 历史 | 完成（accept/补全/initial/历史/删副本/M-x 回落 + smex 补全/浮层） |
 | CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 完成（ASK-PANE、字段/校验/timeout/chooser、notify/menu、dired/themes/restart/questions/packages 迁移） |
-| CG1.3 | document = output record / presentation / `redisplay` | 完成（带偏差）：块/高亮记录、record 树与 `updating-output`、小文档默认 record；大文档仍 scene。2026-12-09 起 scene 全帧也记 block presentation（只记盒子不重放），文本 presentation 仍只在 record 路径（两路径坐标未统一） |
+| CG1.3 | document = output record / presentation / `redisplay` | 完成（带偏差）：块/高亮记录、record 树与 `updating-output`、小文档默认 record；大文档仍 scene。2026-12-09 起 scene 全帧也记 block 与 text presentation（只记盒子不重放）；坐标对照 record：block 完全一致，text 多出的是代码块行且都落在块盒内（check-scene-presentation-coords 5/0） |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 完成（带偏差）：转录 record path、块级 updating-output；消息级 cache/持久 history 未做 |
 | CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 完成（CG2.1 补齐）：共享 event queue、pointer-only context、真实 SDL 左键块/文本 translator 与右键块边框 `describe-block`；surface CLIM `accept`、C-g 取消/焦点锁、M-x 节点参数已验收，自研 `presentation-accept` 已删除。点击 translator 用同一次事件的坐标定位 caret，presentation 身份用于 accept/describe；2026-12-09 起大文档的块 accept 也成立（`check-surface-accept` record 11/0、scene 10/0）。拖拽 translator 仍未单独验证 |
 | CG1.6 | 布局 / pane / gadget | 完成（带偏差）：split/close/rotate/分隔条/滚动条/任务按钮探针通过；`%place-windows` 保留为 manual rack 的 placement adapter |

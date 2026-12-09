@@ -130,7 +130,4 @@ CHILD 的几何是相对对象左缘/基线的；NODE-PATH 指向 document 里�
       (present-node-segment
        (eikonal.typesetting.clim:typeset-painter-stream painter)
        (eikonal.typesetting:block-box-path box)
-       kind x y (+ x width) (+ y height)
-       ;; 块盒在 scene 路径下已经是 pane 坐标；文本钩子不是（见
-       ;; PRESENT-NODE-SEGMENT），所以只有块在 scene 下记 presentation。
-       :scene t))))
+       kind x y (+ x width) (+ y height)))))
