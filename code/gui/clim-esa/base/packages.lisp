@@ -850,7 +850,7 @@
    #:open-overlay
    #:open-temporary-window
    #:parse-presentation-path-string
-   #:presentation-accept-target-pane
+   #:presentation-argument-target-pane
    #:presentation-argument-kind
    #:read-presentation-argument
    #:presentation-handle-at-layout-path

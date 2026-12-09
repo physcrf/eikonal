@@ -401,7 +401,7 @@
    #:document-surface-goto-position
    #:%document-surface-page-target
    #:document-surface-page
-   #:presentation-accept-target-pane
+   #:presentation-argument-target-pane
    #:read-presentation-argument
    #:%typeset-box-at
    #:%box-absolute-rect
@@ -970,7 +970,7 @@
                 #:inline-object-position-at
                 #:inline-object-select-internal
                 #:parse-presentation-path-string
-                #:presentation-accept-target-pane
+                #:presentation-argument-target-pane
                 #:presentation-argument-kind
                 #:read-presentation-argument
                 #:presentation-handle-at-layout-path

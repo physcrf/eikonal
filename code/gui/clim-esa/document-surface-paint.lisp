@@ -651,7 +651,7 @@ existing painter.  The default nil keeps the old direct painting.
                   (*presentation-segments* nil)
                   (*collect-presentation-segments-p* t)
                   ;; 只有记录的整帧才给绘制层文档（才能记 presentation）；局部重绘
-                  ;; （:record nil）不记，accept 缓存也不该被它覆盖。聊天转录有自己的
+                  ;; （:record nil）不记，段缓存也不该被它覆盖。聊天转录有自己的
                   ;; 背景绘制器，不参与节点 presentation（它已有自己的对象记录）。
                   (*presentation-document*
                     ;; 最后一项必须是 DOCUMENT：AND 返回最后一个真值，写成

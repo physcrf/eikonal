@@ -244,7 +244,7 @@ FIND-COMMAND-BY-NAME.
   (with-noted-errors ()
     (eikonal.clim:command-required-args command)))
 
-(defun presentation-accept-target-pane (frame)
+(defun presentation-argument-target-pane (frame)
   "The surface an M-x argument should be accepted from, or NIL.
 
 When the editor is the focused object, use its pane (multi-window keeps the
@@ -267,7 +267,7 @@ Returns (values VALUE CANCELLED AVAILABLE).  AVAILABLE is NIL when there is no
 editor surface or TYPE is not a node presentation type; the caller then falls
 back to the old text reader.  The click is resolved by the CLIM input context
 (translator/default translator), not by a private accept loop."
-  (let* ((pane (presentation-accept-target-pane frame))
+  (let* ((pane (presentation-argument-target-pane frame))
          (kind (presentation-argument-kind type)))
     (if (or (null pane) (null kind))
         (values nil nil nil)
@@ -293,7 +293,7 @@ CLIM `ACCEPT`：M-x 要用户点一个对象，presentation 点击由 input cont
 translator 接住（CG2.1；自研 accept 副本已删）。接受路径不可用（没有编辑区窗格、
 headless frame）时仍回落到原来的文本读法，所以审计/脚本行为不变。"
   (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
-         (target-pane (and frame (presentation-accept-target-pane frame)))
+         (target-pane (and frame (presentation-argument-target-pane frame)))
          (target-document (and target-pane
                                (let ((session (eikonal.editor.surface:document-surface-session target-pane)))
                                  (and session (base:session-document session)))))

@@ -7,8 +7,8 @@
 ;;;     EIKONAL.PRESENTATION.TYPES;
 ;;;   * records one :SINGLE-BOX presentation per painted node segment, with the
 ;;;     handle as object (never one record per character);
-;;;   * keeps the segments of the last recorded frame, which is what accept uses
-;;;     for candidate highlighting and what the audit counts.
+;;;   * keeps the segments of the last recorded frame: the block-fold `…`
+;;;     indicators read them, and the audits count them.
 ;;;
 ;;; The document is always the model.  Records are output-history objects and
 ;;; are recreated on every recorded repaint; they are never stored in a node.
@@ -124,8 +124,8 @@ Returns the handle, or NIL when nothing was recorded."
                      'eikonal.presentation.types:document-node))
            (recording (and (eikonal.clim:output-recording-stream-p stream)
                            (eikonal.clim:stream-recording-p stream))))
-      ;; RD1.1 起：scene 全帧在 `:record nil` 下画，仍然要留下 handle/段给 accept；
-      ;; 只有真正在 recording 的旧路径才写 CLIM output record。两件事分开。
+      ;; RD1.1 起：scene 全帧在 `:record nil` 下画，仍然要留下 handle/段（折叠提示
+      ;; 与审计读它）；只有真正在 recording 的路径才写 CLIM output record。两件事分开。
       (when recording
         (eikonal.clim:with-output-as-presentation
             (stream handle type :single-box t)
@@ -224,8 +224,8 @@ NIL."
 (defun parse-presentation-path-string (string)
   "Parse \"1.0\" / \"1/0\" into a simple-vector of non-negative integers.
 
-Answers NIL for an empty or malformed string; the accept loop turns that into a
-message instead of signalling, because the user is mid-typing."
+Answers NIL for an empty or malformed string; the typed-argument path turns that
+into a message instead of signalling, because the user is mid-typing."
   (let ((trimmed (string-trim '(#\Space #\Tab #\Return #\Newline) string)))
     (when (plusp (length trimmed))
       (let* ((parts (remove "" (uiop:split-string trimmed :separator '(#\. #\/))

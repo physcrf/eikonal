@@ -120,10 +120,12 @@ surface 直写 0，运行时 16/16）；公式里 C-k 清当前格（保留槽�
 CG1.0–1.7 全部结项：迷你缓冲走 `accept`、对话框走 `accepting-values`/
 `menu-choose`/`notify`、document/chat 走 output record、点击走 presentation
 translator、布局/滚动条/任务按钮用 layout protocol/gadget，`esclados` 收编为
-`eikonal.clim.esa`。已知缺口（拖拽 translator、surface 上的 CLIM `accept`、
-焦点 input context、保留的 `presentation-accept` 与 `%place-windows`）写在
-[archive/2026-12-archive-batch5.tar.gz](archive/2026-12-archive-batch5.tar.gz)
-包内；面向读者的摘要见 [clim-foundation.md](clim-foundation.md)。
+`eikonal.clim.esa`。CG1 当时的缺口（拖拽 translator、surface 上的 CLIM
+`accept`、焦点 input context、`presentation-accept`、`%place-windows`）在 CG2
+里补了前三项并删掉 `presentation-accept`；拖拽 translator 与 `%place-windows`
+仍保留。详情见 [batch5](archive/2026-12-archive-batch5.tar.gz) /
+[batch6](archive/2026-12-archive-batch6.tar.gz)，读者摘要见
+[clim-foundation.md](clim-foundation.md)。
 
 **EX5（输出层归一，完成）**：`eikonal.export` 按 core 内部输出层落在
 `code/export/`，保留四个系统名与懒加载、API 不变，不注册第七个包；旧同级

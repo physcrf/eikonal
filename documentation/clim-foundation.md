@@ -44,7 +44,7 @@
 | CG1.2 | 对话框 = `accepting-values` / `menu-choose` / `notify` | 完成（ASK-PANE、字段/校验/timeout/chooser、notify/menu、dired/themes/restart/questions/packages 迁移） |
 | CG1.3 | document = output record / presentation / `redisplay` | 完成（带偏差）：块/高亮记录、record 树与 `updating-output`、小文档默认 record；大文档仍 scene |
 | CG1.4 | 聊天 = record / 增量 `redisplay`（依赖 CG1.3） | 完成（带偏差）：转录 record path、块级 updating-output；消息级 cache/持久 history 未做 |
-| CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 完成（带偏差）：共享 event queue、pointer-only context、真实 SDL 左键块/文本 translator 与右键块边框 `describe-block` 验证；拖拽 translator、surface CLIM `accept`、焦点 input context 未独立验证，自研 `presentation-accept` 保留 |
+| CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 完成（CG2.1 补齐）：共享 event queue、pointer-only context、真实 SDL 左键块/文本 translator 与右键块边框 `describe-block`；surface CLIM `accept`、C-g 取消/焦点锁、M-x 节点参数已验收，自研 `presentation-accept` 已删除；拖拽 translator 仍未单独验证 |
 | CG1.6 | 布局 / pane / gadget | 完成（带偏差）：split/close/rotate/分隔条/滚动条/任务按钮探针通过；`%place-windows` 保留为 manual rack 的 placement adapter |
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 完成（单系统 + `/tests`、包名统一；清理项归其他切片） |
 

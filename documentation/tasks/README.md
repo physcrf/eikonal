@@ -69,7 +69,9 @@ CG1（2026-12-09 结项，带偏差）把 CLIM 重新作为 GUI 根基：迷你�
 gadget，`esclados` 收编为单系统 `eikonal.clim.esa`。已知缺口在包内逐片列明：
 拖拽 translator、surface 上的 CLIM `accept`、焦点 input context 未独立验证，
 自研 `presentation-accept` 保留，`%place-windows` 保留为 manual rack 的 placement
-adapter。面向读者的摘要见 [../clim-foundation.md](../clim-foundation.md)。
+adapter。**CG2 已补 surface accept/焦点、删 `presentation-accept`；拖拽 translator
+与 `%place-windows` 仍保留**（见 [batch6](../archive/2026-12-archive-batch6.tar.gz)）。
+面向读者的摘要见 [../clim-foundation.md](../clim-foundation.md)。
 
 IS1 / NL1 / TF1 / SM2（2026-12-08 完成）已随 batch4 归档：IS1 image 自开发闭环
 （真实窗口工具回合 43/0）、NL1 原生 `.ebib`（2.0.0 / API 14）、TF1 字体接进主题

@@ -276,7 +276,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
 ;;; **块也一样**（表格 / 代码卡 / 引用）：节点的 presentation 是按**每一段盒**记的，
 ;;; 表格行挨得紧，默认高亮在指针下描的那一圈看着就是「上一行亮了」
 ;;; （用户 2026-11-19：「鼠标指到 notes.md 那一行，起一个黑框的是 *scratch* 那一行」）。
-;;; 指针扫过表格/正文本来就不需要视觉反馈；右键、块命令（accept 有自己那圈候选高亮）
+;;; 指针扫过表格/正文本来就不需要视觉反馈；右键、块命令走 presentation/translator。
 ;;; 仍按记录指认，不受影响。行内对象用的是别的类型（`INLINE-OBJECT-PRESENTATION-TYPE`），
 ;;; 不在这条抑制里，悬停高亮照旧。
 (defun %presentation-highlight-suppressed-p (type)

@@ -34,7 +34,6 @@
 (defvar *accept-started* nil)
 (defvar *accept-result* nil)
 (defvar *accept-error* nil)
-(defvar *accept-cancelled* nil)
 (defvar *ping* nil)
 (defvar *argument-started* nil)
 (defvar *argument-result* nil)
@@ -192,8 +191,7 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
     ()
   (setf cl-user::*accept-started* nil
         cl-user::*accept-result* nil
-        cl-user::*accept-error* nil
-        cl-user::*accept-cancelled* nil)
+        cl-user::*accept-error* nil)
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
              (stream (eikonal.clim:frame-standard-input frame)))
@@ -208,8 +206,7 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
 
 (defun run-accept-case (target-kind &key (expect-cancel nil))
   "Run COM-PROBE-ACCEPT-BLOCK, click TARGET-KIND (:block/:text/:none), then ESC."
-  (setf *accept-started* nil *accept-result* nil *accept-error* nil
-        *accept-cancelled* nil)
+  (setf *accept-started* nil *accept-result* nil *accept-error* nil)
   (eikonal.clim:execute-frame-command *frame*
                                      '(eikonal.editor.base::com-probe-accept-block))
   (unless (wait-until (lambda () *accept-started*) :seconds 5)
