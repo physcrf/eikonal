@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-esa test-fast smoke startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
+.PHONY: chrome-icons test test-esa test-fast smoke import-audit startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -111,6 +111,13 @@ packages:
 smoke:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/smoke.lisp
+
+# GP1.1：移动/新增 GUI 文件后查漏 import（手动报告，不是门禁）。
+# 默认查 surface 包；换包：make import-audit FILE=x.lisp PACKAGE=eikonal.editor.chat
+import-audit:
+	@test -n "$(FILE)" || { echo "用法：make import-audit FILE=文件.lisp [PACKAGE=包]" >&2; exit 2; }
+	sbcl --non-interactive --disable-debugger \
+		--load dev/tools/surface-import-audit.lisp -- $(FILE) $(or $(PACKAGE),eikonal.editor.surface)
 
 # EX5：输出层（code/export/）的按需测试与示例。不是默认门禁。
 test-export:
