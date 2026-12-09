@@ -26,6 +26,7 @@ probes=(
   check-task-bar-buttons
   check-pointer-input-context
   check-block-click-translator
+  check-sdl-click-translator
   check-small-doc-record-path
   check-small-doc-click
   check-record-draws

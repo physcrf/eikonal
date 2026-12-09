@@ -154,8 +154,12 @@
 ;;; record 路径的块现在是 CLIM presentation；pointer-only input context 命中后
 ;;; 跑这个 translator。命令从 *PRESENTATION-CLICK-EVENT* 取同一次点击的坐标，
 ;;; 调 DOCUMENT-SURFACE-CLICK，光标/选区/对象/链接的语义与未记录路径完全一致。
+(defvar *document-click-translator-count* 0
+  "Test instrumentation: number of translator-driven document clicks.")
+
 (defun %document-click-from-presentation ()
   "Reuse the original pointer coordinates of the presentation click."
+  (incf *document-click-translator-count*)
   (let ((event (eikonal.clim:current-presentation-click-event)))
     (when event
       (let ((pane (eikonal.clim:event-sheet event)))

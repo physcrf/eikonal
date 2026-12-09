@@ -1120,6 +1120,13 @@ presentation bbox 在 (15..104, 101..147)，事件却是 **(-370, 212)**；hit t
 probe 里 `POINTER-INPUT-CONTEXT-HANDLER` 调用计数仍 **0**。说明合成 pane 事件不走
 标准输入的 `STREAM-INPUT-WAIT`，或者事件在更早的 sheet 分派就被处理。该改动已回退。
 
+**结果（真实 SDL click，2026-12-09，完成）**：之前所有“translator 不执行”的结论来自
+`QUEUE-EVENT` 到 pane：它绕过 SDL port 的 `DISTRIBUTE-EVENT`，也不进入 input
+context。改用 **SDL_PushEvent** 推真实 `:MOUSEBUTTONDOWN/:MOUSEBUTTONUP`（native
+坐标）后，事件走 port → sheet → input context；`document-node->click` translator
+执行：**translator count=1、caret 0→4**。`check-sdl-click-translator` 4/0。
+合成 pane 事件的旧 probe 不能用于判断 translator 是否生效。
+
 ### CG1.6 布局 / pane / gadget（CLIM 组合）
 
 **目标**：删 `%place-windows`/手工宽度；用 layout protocol、scroller、gadget。

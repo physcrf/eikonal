@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **真实 SDL click（CG1.5，2026-12-09，完成）**：`SDL_PushEvent` 的
+  mouse down/up 走 port/input context，block translator 执行（count=1、
+  caret 0→4）。新增 `check-sdl-click-translator`；run-all 51/51；
+  make test 383/0、make smoke 22/0。合成 pane `queue-event` 的旧结论作废。
+
 - **STREAM-INPUT-WAIT 路由（CG1.5，2026-12-09，未采用）**：pointer press 先走
   pointer handler 后，probe 里 context 调用计数仍 0；合成事件不走该路径。已回退。
 
