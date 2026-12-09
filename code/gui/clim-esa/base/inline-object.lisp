@@ -40,15 +40,26 @@ which does not record presentations, showed it -- the user saw the bottom of
 `f(x)=sin x` appear and disappear (2026-11-24).  Drawing the object last keeps
 the record and cannot cover the ink.  A stream that is not recording has nowhere
 to keep the presentation, and there is nothing to record."
-  (when (and (eikonal.clim:output-recording-stream-p stream)
-             (eikonal.clim:stream-recording-p stream))
-    (multiple-value-bind (width ascent-here descent)
-        (inline-object-metrics object stream)
-      (declare (ignore ascent-here))
-      (eikonal.clim:with-output-as-presentation
-          (stream object (inline-object-presentation-type object) :single-box t)
-        (outline-with-background stream x (- y ascent)
-                                 (+ x width) (+ y descent)))))
+  (let* ((recording (and (eikonal.clim:output-recording-stream-p stream)
+                         (eikonal.clim:stream-recording-p stream)))
+         (scene-recording (and (not recording)
+                               *record-scene-presentations*
+                               (eikonal.clim:output-recording-stream-p stream))))
+    (when (or recording scene-recording)
+      (multiple-value-bind (width ascent-here descent)
+          (inline-object-metrics object stream)
+        (declare (ignore ascent-here))
+        (flet ((present ()
+                 (eikonal.clim:with-output-as-presentation
+                     (stream object (inline-object-presentation-type object)
+                             :single-box t)
+                   (outline-with-background stream x (- y ascent)
+                                            (+ x width) (+ y descent)))))
+          (if recording
+              (present)
+              (eikonal.clim:with-output-recording-options
+                  (stream :record t :draw nil)
+                (present)))))))
   (draw-inline-object object stream x y ascent))
 
 (defun present-text-span (object stream x1 y1 x2 y2)

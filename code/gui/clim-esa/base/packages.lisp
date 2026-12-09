@@ -630,6 +630,7 @@
    #:present-inline-object
    #:present-text-span
    #:present-node-segment
+   #:*record-scene-presentations*
    #:insert-document
    #:open-path
    #:save-buffer-file

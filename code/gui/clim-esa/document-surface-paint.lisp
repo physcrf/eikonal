@@ -871,7 +871,11 @@ keep the scene path because record-path scrolling is much slower (CG2.3:
               (setf *document-surface-last-replay-ms*
                     (%document-surface-milliseconds-since replay-start)))))
         (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-          (document-surface-display frame pane)))))
+          ;; 全帧 scene 也记 presentation（只记盒子、不重放）；band 局部重绘不记，
+          ;; 否则每按一次键就往 history 里叠一份。
+          (let ((eikonal.editor.base:*record-scene-presentations*
+                  (null *document-surface-clip-band*)))
+            (document-surface-display frame pane))))))
 
 (defun document-surface-refresh (target)
   "重画 TARGET：一块 surface 就画它自己，一个 frame 就画那个 frame 的主 surface。

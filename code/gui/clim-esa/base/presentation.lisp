@@ -14,6 +14,17 @@
 ;;; are recreated on every recorded repaint; they are never stored in a node.
 (cl:in-package #:eikonal.editor.base)
 
+(defvar *record-scene-presentations* nil
+  "T during a full scene redraw: record node/object presentations without replay.
+
+The record path records everything and replays; the scene path draws directly.
+Documents above the size cutoff use the scene path, so without this flag their
+nodes have no presentations at all and ACCEPT / describe only work below the
+cutoff.  The flag makes the two paths semantically equal; the scene still
+draws (records are not replayed).  Partial (band) redraws leave it NIL so
+history does not accumulate one copy per keystroke.
+")
+
 ;;; ---------------------------------------------------------------------------
 ;;; Presentation types
 ;;; ---------------------------------------------------------------------------
@@ -101,7 +112,7 @@ Only a recording paint fills it; partial repaints do not.")
                    (eikonal.presentation:document-presentation-revision document)
                    kind))))))
 
-(defun present-node-segment (stream path kind x1 y1 x2 y2 &key parameters presentation-type)
+(defun present-node-segment (stream path kind x1 y1 x2 y2 &key parameters presentation-type scene)
   "Record one :SINGLE-BOX presentation for the node at PATH over the given box.
 
 PATH is the node's child-index chain; KIND is its NODE-PRESENTATION-KIND.  The
@@ -123,13 +134,29 @@ Returns the handle, or NIL when nothing was recorded."
                      (eikonal.presentation:presentation-type-for-kind kind)
                      'eikonal.presentation.types:document-node))
            (recording (and (eikonal.clim:output-recording-stream-p stream)
-                           (eikonal.clim:stream-recording-p stream))))
+                           (eikonal.clim:stream-recording-p stream)))
+           ;; SCENE is passed by the block hook only: the scene painter hands it
+           ;; pane coordinates, while the text-box hook still speaks layout
+           ;; coordinates, so recording a text presentation here would pin the
+           ;; box to the wrong place (2026-12-09 probe: y off by the scroll).
+           (scene-recording (and (not recording)
+                                 *record-scene-presentations*
+                                 scene
+                                 (eikonal.clim:output-recording-stream-p stream))))
       ;; RD1.1 起：scene 全帧在 `:record nil` 下画，仍然要留下 handle/段（折叠提示
       ;; 与审计读它）；只有真正在 recording 的路径才写 CLIM output record。两件事分开。
-      (when recording
-        (eikonal.clim:with-output-as-presentation
-            (stream handle type :single-box t)
-          (outline-with-background stream x1 y1 x2 y2)))
+      ;; 2026-12-09：scene 全帧也记 presentation（只记盒子、不重放），否则大文档的
+      ;; accept/describe 只在小文档成立。
+      (when (or recording scene-recording)
+        (flet ((present ()
+                 (eikonal.clim:with-output-as-presentation
+                     (stream handle type :single-box t)
+                   (outline-with-background stream x1 y1 x2 y2))))
+          (if recording
+              (present)
+              (eikonal.clim:with-output-recording-options
+                  (stream :record t :draw nil)
+                (present)))))
       (when *collect-presentation-segments-p*
         (push (list kind handle x1 y1 x2 y2) *presentation-segments*))
       handle)))

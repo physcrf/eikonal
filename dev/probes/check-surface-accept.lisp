@@ -172,8 +172,15 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
         (eikonal.editor.base::open-path cl-user::*doc*)
         (sleep 0.2)
         (let* ((frame eikonal.clim:*application-frame*)
-               (pane (eikonal.editor.api:editor-window frame)))
-          (setf (eikonal.editor.surface:document-surface-record-path-p pane) t)
+               (pane (eikonal.editor.api:editor-window frame))
+               ;; EIKONAL_PROBE_SCENE=1 forces the scene path (threshold 0), so the
+               ;; same probe checks that presentations/accept are not limited to
+               ;; documents below the record-path cutoff (2026-12-09).
+               (scene (uiop:getenv "EIKONAL_PROBE_SCENE")))
+          (when scene
+            (setf eikonal.editor.surface::*document-surface-record-path-max-text-length* 0))
+          (setf (eikonal.editor.surface:document-surface-record-path-p pane)
+                (not scene))
           (eikonal.editor.surface:document-surface-refresh frame)
           (multiple-value-bind (block text) (probe-find-presentations pane)
             (when block
@@ -253,9 +260,16 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
               (format nil "~s" (eikonal.clim:frame-process *frame*)))
        (eikonal.clim:execute-frame-command *frame*
                                           '(eikonal.editor.base::com-probe-accept-setup))
-       (check "record 路径找到 block/text presentation"
-              (wait-until (lambda () (and *block-native* *text-native*)) :seconds 8)
+       (check (format nil "~:[record~;scene~] 路径找到 block presentation"
+                      (uiop:getenv "EIKONAL_PROBE_SCENE"))
+              (wait-until (lambda () *block-native*) :seconds 8)
               (format nil "block=~s text=~s" *block-native* *text-native*))
+       (check (format nil "~:[record 路径找到 text presentation~;scene 路径不记录 text presentation（坐标未统一）~]"
+                      (uiop:getenv "EIKONAL_PROBE_SCENE"))
+              (if (uiop:getenv "EIKONAL_PROBE_SCENE")
+                  (null *text-native*)
+                  (not (null *text-native*)))
+              (format nil "text=~s" *text-native*))
        ;; 第一例：accept block，点 block presentation。
        (multiple-value-bind (result error)
            (run-accept-case :block)
@@ -284,12 +298,15 @@ SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
        ;; 第二例：accept block，点 text presentation 不应返回。
        ;; ESC 取消目前仍会让 frame 卡在 accept（见 CG2 结果），这一例只验证
        ;; “text 不能满足 BLOCK accept”，不把取消当作已验收。
-       (multiple-value-bind (result error)
-           (run-accept-case :text :expect-cancel t)
-         (check "text 点击不满足 BLOCK accept"
-                (and (null error) (null result))
-                (format nil "result=~s error=~s" *accept-result*
-                        (and error (type-of error)))))
+       ;; scene 路径没有 text presentation（坐标未统一），这一例只在 record 路径跑；
+       ;; scene 下缺 text presentation 由上面的检查显式记账，不当成通过。
+       (unless (uiop:getenv "EIKONAL_PROBE_SCENE")
+         (multiple-value-bind (result error)
+             (run-accept-case :text :expect-cancel t)
+           (check "text 点击不满足 BLOCK accept"
+                  (and (null error) (null result))
+                  (format nil "result=~s error=~s" *accept-result*
+                          (and error (type-of error))))))
        ;; 第三例：不点击，C-g 取消；取消后命令循环必须还能执行命令。
        (multiple-value-bind (result error)
            (run-accept-case :none :expect-cancel t)
