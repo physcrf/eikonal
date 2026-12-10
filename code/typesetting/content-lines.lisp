@@ -24,24 +24,16 @@
   "True when TEXT-BOX names a document position.
 
 Generated boxes — the line prefix (section numbers, list markers) and the
-equation number — are painted text with an **empty path**: they belong to no
+equation number — are DECORATION-BOXes with an **empty path**: they belong to no
 document node, so `MAKE-DOCUMENT-POSITION-PATH` rejects them.  Geometry queries
 must treat them like decorations, not content (2026-12-10: a caret after a
 display equation hit the equation-number box through LAYOUT-STOP-GEOMETRY and
 raised \"document-position 的路径不能为空\").
 "
   (and (text-box-p box)
+       (not (decoration-box-p box))
        (let ((path (text-box-path box)))
          (and path (plusp (length path))))))
-
-(defun %content-boxes (line)
-  "LINE 里参与文档位置的盒：文字盒（跳过行首生成前缀/公式编号）和行内对象盒。"
-  (remove-if (lambda (box)
-               (if (text-box-p box)
-                   (not (text-box-document-p box))
-                   (not (and (box-source box)
-                             (not (typep box 'block-box))))))
-             (line-box-boxes line)))
 
 (defun %object-box-document-path (box)
   "对象盒对应的文档路径；不是对象盒/没有路径给 NIL。"
@@ -50,6 +42,15 @@ raised \"document-position 的路径不能为空\").
          (vectorp source)
          (plusp (length source))
          source)))
+
+(defun box-document-p (box)
+  "True when BOX names a document position (content text or inline object)."
+  (or (text-box-document-p box)
+      (and (%object-box-document-path box) t)))
+
+(defun %content-boxes (line)
+  "LINE 里参与文档位置的盒：内容文字盒和行内对象盒。"
+  (remove-if-not #'box-document-p (line-box-boxes line)))
 
 (defun %path-after (path)
   "PATH 之后那个缝隙的路径：末段加一（对象是原子，占一个槽位）。"
@@ -252,10 +253,7 @@ anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
 ;;; ---------------------------------------------------------------------------
 
 (defun %line-first-content-box (line)
-  (find-if (lambda (box)
-             (or (text-box-document-p box)
-                 (%object-box-document-path box)))
-           (content-line-boxes line)))
+  (find-if #'box-document-p (content-line-boxes line)))
 
 (defun %line-last-content-box (line)
   (car (last (%content-boxes (content-line-line line)))))
@@ -478,11 +476,7 @@ content box (the line end).
                      (eikonal.document:make-document-position-path
                       (%object-box-document-path box) 0)))))
              ;; 行内空白/行尾：盒左边之前算行首，其余算这一行最后一个内容盒之后的缝隙。
-             (let ((content (remove-if-not
-                             (lambda (box)
-                               (or (text-box-document-p box)
-                                   (%object-box-document-path box)))
-                             boxes)))
+             (let ((content (remove-if-not #'box-document-p boxes)))
                (if (and content
                         (< x (+ line-x (box-x (first content)))))
                    position

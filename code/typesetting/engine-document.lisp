@@ -336,10 +336,8 @@ is centered or justified: the number sits in the margin, the formula keeps the
 text width.  When the formula is wide enough to reach the tag, the tag steps left
 instead of shrinking the formula.
 "
-  (let ((box (%make-text-box metrics nil 0 (length string) string -1 nil)))
-    (setf (text-box-path box) #()
-          (box-source box) :equation-number
-          (box-x box) (max 0 (- width (box-width box))))
+  (let ((box (%make-decoration-text-box metrics nil string :equation-number)))
+    (setf (box-x box) (max 0 (- width (box-width box))))
     box))
 
 (defparameter *lazy-boxes-threshold* (* 3 512 1024)

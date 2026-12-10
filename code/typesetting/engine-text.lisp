@@ -61,6 +61,30 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
        :start start
        :end end))))
 
+(defun %make-decoration-text-box (metrics style string source)
+  "Measure STRING and return a DECORATION-BOX for SOURCE.
+
+The geometry comes from the same MEASURE-RUN path as content text; the box type
+guarantees PATH #() and NODE-INDEX -1."
+  (multiple-value-bind (width ascent descent advances)
+      (measure-run metrics style string)
+    (let* ((length (length string))
+           (offsets (make-array (1+ length) :initial-element 0.0))
+           (x 0.0))
+      (if advances
+          (loop for index below length
+                for advance across advances
+                do (setf (aref offsets index) x)
+                   (incf x advance))
+          (setf x width))
+      (setf (aref offsets length) x)
+      (make-decoration-box
+       :string string :style style
+       :width (if advances x width)
+       :height ascent :depth descent
+       :offsets offsets :start 0 :end length
+       :source source))))
+
 (defun %text-boxes-range (node metrics style node-index start end context)
   (let* ((text (doc:node-text node))
          (boxes '())

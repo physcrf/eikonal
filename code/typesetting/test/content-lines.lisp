@@ -262,3 +262,23 @@ object, nested list) and a trailing paragraph."
       (is (numberp y))
       (is (plusp ascent))
       (is (>= descent 0)))))
+
+;;; CG3.0：装饰盒（节号/公式编号）是类型，不再是「文字盒 + 空路径」的口头约定。
+(test decoration-boxes-are-not-document-boxes
+  "Line prefixes and equation numbers are DECORATION-BOXes without a document position."
+  (let* ((layout (typeset-document
+                  (content-lines-equation-document) (make-fixed-metrics)
+                  :width 120 :equation-numbers t))
+         (decorations '()))
+    (loop for line across (layout-lines layout)
+          do (dolist (box (line-box-boxes line))
+               (when (decoration-box-p box)
+                 (push box decorations))))
+    (is (plusp (length decorations))
+        "test setup needs a generated prefix or equation number")
+    (dolist (box decorations)
+      (is (member (box-source box) '(:line-prefix :equation-number)))
+      (is (equalp #() (text-box-path box)))
+      (is (= -1 (text-box-node-index box)))
+      (is (not (text-box-document-p box)))
+      (is (not (box-document-p box))))))

@@ -38,6 +38,29 @@ CONTEXT 是样式 plist（:text-style/:ink/:background-ink/:strikethrough/:prese
   (start 0 :type integer)
   (end 0 :type integer))
 
+(defstruct (decoration-box (:include text-box)
+                           (:constructor %make-decoration-box))
+  "A generated text box that belongs to no document node (CG3.0).
+
+Line prefixes (section numbers, list markers) and equation numbers are painted
+text with an empty path.  Keeping them in their own type makes that a
+constructor invariant instead of a comment: no geometry entry may turn one into
+a DOCUMENT-POSITION.  See TEXT-BOX-DOCUMENT-P / BOX-DOCUMENT-P in
+CONTENT-LINES.LISP.")
+
+(defun make-decoration-box (&key string (style nil) (context nil)
+                                 (width 0) (height 0) (depth 0)
+                                 (offsets #()) (start 0) (end 0)
+                                 (source :line-prefix))
+  "Build a generated text box; PATH is always #() and NODE-INDEX is -1."
+  (let ((box (%make-decoration-box
+              :string string :style style :context context
+              :width width :height height :depth depth :offsets offsets
+              :node-index -1 :start start :end end)))
+    (setf (text-box-path box) #()
+          (box-source box) source)
+    box))
+
 (defun text-box-line-prefix-p (box)
   "BOX 是不是行首那个**生成**的前缀（节号、列表圆点）。
 
