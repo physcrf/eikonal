@@ -14,17 +14,6 @@
 ;;; are recreated on every recorded repaint; they are never stored in a node.
 (cl:in-package #:eikonal.editor.base)
 
-(defvar *record-scene-presentations* nil
-  "T during a full scene redraw: record node/object presentations without replay.
-
-The record path records everything and replays; the scene path draws directly.
-Documents above the size cutoff use the scene path, so without this flag their
-nodes have no presentations at all and ACCEPT / describe only work below the
-cutoff.  The flag makes the two paths semantically equal; the scene still
-draws (records are not replayed).  Partial (band) redraws leave it NIL so
-history does not accumulate one copy per keystroke.
-")
-
 ;;; ---------------------------------------------------------------------------
 ;;; Presentation types
 ;;; ---------------------------------------------------------------------------
@@ -135,27 +124,11 @@ Returns the handle, or NIL when nothing was recorded."
                      'eikonal.presentation.types:document-node))
            (recording (and (eikonal.clim:output-recording-stream-p stream)
                            (eikonal.clim:stream-recording-p stream)))
-           ;; 2026-12-09: the scene painter hands both the text-box and block
-           ;; hooks pane coordinates; check-scene-presentation-coords compares
-           ;; their boxes with the record path (block exact, text differs only by
-           ;; code-block lines that the record path does not present).
-           (scene-recording (and (not recording)
-                                 *record-scene-presentations*
-                                 (eikonal.clim:output-recording-stream-p stream))))
-      ;; RD1.1 起：scene 全帧在 `:record nil` 下画，仍然要留下 handle/段（折叠提示
-      ;; 与审计读它）；只有真正在 recording 的路径才写 CLIM output record。两件事分开。
-      ;; 2026-12-09：scene 全帧也记 presentation（只记盒子、不重放），否则大文档的
-      ;; accept/describe 只在小文档成立。
-      (when (or recording scene-recording)
-        (flet ((present ()
-                 (eikonal.clim:with-output-as-presentation
-                     (stream handle type :single-box t)
-                   (outline-with-background stream x1 y1 x2 y2))))
-          (if recording
-              (present)
-              (eikonal.clim:with-output-recording-options
-                  (stream :record t :draw nil)
-                (present)))))
+           )
+      (when recording
+        (eikonal.clim:with-output-as-presentation
+            (stream handle type :single-box t)
+          (outline-with-background stream x1 y1 x2 y2)))
       (when *collect-presentation-segments-p*
         (push (list kind handle x1 y1 x2 y2) *presentation-segments*))
       handle)))

@@ -102,8 +102,7 @@
                 #:*document-surface-refresh-count*
                 #:*document-surface-refresh-defer-count*
                 #:*document-surface-refresh-instrumentation*
-                #:*document-surface-scene-rebuild-count*
-                #:*editor-pane-width*
+                                #:*editor-pane-width*
                 #:+document-surface-line-number-gutter+
                 #:+document-surface-line-number-text-style+
                 #:+document-surface-selection-ink+
@@ -131,8 +130,7 @@
                 #:document-surface-pane-layout
                 #:document-surface-paragraph-style
                 #:document-surface-reset-refresh-counts
-                #:document-surface-scene-cache
-                #:document-surface-wrap-width
+                                #:document-surface-wrap-width
                 #:editor-scroll-height
                 #:make-document-layout-box
                 #:ui-body-padding)
@@ -584,21 +582,12 @@
    #:document-surface-draw-caret
    #:document-surface-line-number-map
    #:paint-document-surface-line-numbers
-   #:*document-surface-redrawing-scene*
-   #:surface-scene
-   #:%scene-line-holds-block-p
-   #:%scene-line-visible-p
-   #:build-document-surface-scene
-   #:%surface-scene-matches-p
-   #:document-surface-scene-for
-   #:paint-document-surface-scene
    #:document-surface-display
    #:+inline-animation-tick-interval+
    #:inline-animation-tick-event
    #:%inline-animation-next-delays
    #:schedule-inline-animation-tick
    #:document-surface-set-session
-   #:document-surface-redraw-scene
    #:document-surface-refresh
    #:%document-surface-milliseconds-since
    #:%document-surface-session-editable-p
@@ -611,8 +600,7 @@
    #:*document-surface-refresh-count*
    #:*document-surface-refresh-defer-count*
    #:*document-surface-refresh-instrumentation*
-   #:*document-surface-scene-rebuild-count*
-   #:+document-surface-line-number-gutter+
+      #:+document-surface-line-number-gutter+
    #:+document-surface-line-number-text-style+
    #:+document-surface-selection-ink+
    #:current-document-session
@@ -645,7 +633,6 @@
    #:document-surface-hover-action
    #:document-surface-line-number-cache
    #:document-surface-line-number-cache-layout
-   #:document-surface-record-path-p
    #:document-surface-line-numbers
    #:document-surface-mark
    #:document-surface-pane
@@ -655,8 +642,7 @@
    #:document-surface-pointer-inside-p
    #:document-surface-refresh-pending-p
    #:document-surface-reset-refresh-counts
-   #:document-surface-scene-cache
-   #:document-surface-session
+      #:document-surface-session
    #:document-surface-whole-lines-p
    #:document-surface-wrap-width
    #:layout-annotation-count

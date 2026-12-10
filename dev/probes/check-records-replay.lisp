@@ -2,9 +2,9 @@
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-records-replay.lisp
 ;;;
-;;; With *DOCUMENT-SURFACE-RECORD-PATH* true, DOCUMENT-SURFACE-REFRESH records
-;;; the display into the stream history (record t/draw nil) and replays it; the
-;;; screenshot must match the direct scene path and the history must be non-empty.
+;;; CG3.2: every refresh records into the stream history (record t/draw nil) and
+;;; replays it; two consecutive refreshes must be pixel-identical and history
+;;; must be non-empty.
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
@@ -32,19 +32,17 @@
       (progn
         (eikonal.editor.base::open-path cl-user::*document-path*)
         (let ((pane (eikonal.editor.api:editor-window eikonal.clim:*application-frame*)))
-          (let ((eikonal.editor.surface::*document-surface-record-path* nil))
-            (eikonal.editor.surface:document-surface-refresh
-             eikonal.clim:*application-frame*))
+          (eikonal.editor.surface:document-surface-refresh
+           eikonal.clim:*application-frame*)
           (eikonal.editor.platform::frame-screenshot
            eikonal.clim:*application-frame*
-           :path "/home/crf/.quicklisp/local-projects/.scratch/records-scene.png")
-          (let ((eikonal.editor.surface::*document-surface-record-path* t))
-            (eikonal.editor.surface:document-surface-refresh
-             eikonal.clim:*application-frame*)
-            (eikonal.editor.platform::frame-screenshot
-             eikonal.clim:*application-frame*
-             :path "/home/crf/.quicklisp/local-projects/.scratch/records-replay.png")
-            (let ((n 0) (p 0) (u 0))
+           :path "/home/crf/.quicklisp/local-projects/.scratch/records-a.png")
+          (eikonal.editor.surface:document-surface-refresh
+           eikonal.clim:*application-frame*)
+          (eikonal.editor.platform::frame-screenshot
+           eikonal.clim:*application-frame*
+           :path "/home/crf/.quicklisp/local-projects/.scratch/records-b.png")
+          (let ((n 0) (p 0) (u 0))
               (eikonal.clim:map-over-output-records
                (lambda (record)
                  (incf n)
@@ -53,7 +51,7 @@
                    (incf u)))
                (eikonal.clim:stream-output-history pane))
               (setf cl-user::*count* n cl-user::*presentations* p
-                    cl-user::*updating* u)))))
+                    cl-user::*updating* u))))
     (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
 
@@ -86,16 +84,16 @@
            (progn
              (check "record path 的 history 非空" (plusp *count*)
                     (format nil "records=~s" *count*))
-             (check "record path 含 UPDATING-OUTPUT 记录"
+             (check "history 含 presentation 记录"
                     (plusp *updating*)
                     (format nil "updating=~s" *updating*))
              (check "record path 含 CLIM presentation 记录"
                     (plusp *presentations*)
                     (format nil "presentations=~s" *presentations*))
              (let ((diff (pixel-diff
-                          "/home/crf/.quicklisp/local-projects/.scratch/records-scene.png"
-                          "/home/crf/.quicklisp/local-projects/.scratch/records-replay.png")))
-               (check "record replay 与 scene 像素近似一致（AE ≤ 3000）"
+                          "/home/crf/.quicklisp/local-projects/.scratch/records-a.png"
+                          "/home/crf/.quicklisp/local-projects/.scratch/records-b.png")))
+               (check "两次 record 刷新像素一致（AE ≤ 3000）"
                       (<= diff 3000) (format nil "diff=~s" diff))))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)

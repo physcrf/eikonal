@@ -34,7 +34,7 @@
         (eikonal.editor.base::open-path cl-user::*doc*)
         (let* ((frame eikonal.clim:*application-frame*)
                (pane (eikonal.editor.api:editor-window frame)))
-          (let ((eikonal.editor.surface::*document-surface-record-path* t))
+          (progn
             (eikonal.editor.surface:document-surface-refresh frame))
           (let ((before (eikonal.editor.surface:document-surface-caret pane))
                 (presentation nil))

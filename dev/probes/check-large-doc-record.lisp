@@ -1,4 +1,4 @@
-;;; check-large-doc-record.lisp --- CG2.3: record vs scene on a large document.
+;;; check-large-doc-record.lisp --- CG2.3/CG3.2: record path on a large document.
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-large-doc-record.lisp
 ;;;
@@ -56,8 +56,6 @@
                (size (with-open-file (in cl-user::*doc*)
                        (file-length in))))
           (flet ((measure (mode)
-                   (setf (eikonal.editor.surface:document-surface-record-path-p pane)
-                         (eq mode :record))
                    (eikonal.editor.surface:document-surface-refresh pane)
                    (sleep 0.2)
                    (let ((refresh '()) (scroll '()))
@@ -77,11 +75,9 @@
                            :scroll-p50 (probe-percentile scroll 0.5)
                            :scroll-p95 (probe-percentile scroll 0.95)))))
             (push (measure :record) results)
-            (push (measure :scene) results)
+            (push (measure :record-warm) results)
             (setf cl-user::*out*
                   (list :size size
-                        :record-path-active
-                        (eikonal.editor.surface::document-surface-record-path-active-p pane)
                         :runs (nreverse results))))))
     (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
@@ -114,7 +110,7 @@
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))
 
-(format t "~&@@@ 大文档 record/scene：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(format t "~&@@@ 大文档 record：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (if (zerop *failures*)
     (progn (format t "~&@@@ LARGE-DOC-RECORD-OK~%") (uiop:quit 0))
     (progn (format t "~&@@@ LARGE-DOC-RECORD-FAILED~%") (uiop:quit 1)))

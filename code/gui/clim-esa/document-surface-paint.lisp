@@ -396,28 +396,17 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
 
 
 ;;; ---------------------------------------------------------------------------
-;;; RD1.1 retained scene 原型
+;;; 记录路径的可见行判定
 ;;; ---------------------------------------------------------------------------
-;;;
-;;; 目标不是「再缓存一层版面」：版面已经有了。这里把**可见行的绘制单元**固定下来
-;;; （painter + box），落帧时按顺序重放，不再从 layout 行索引重新遍历。这样滚动/
-;;; 局部重画/未来的 blit 都读同一份「这一屏有什么」；scene 的键是
-;;; (layout, x, draw-y, clip, whole-lines)，版面或视口一变就整份重建。
-;;;
-;;; 默认关闭；旧 `PAINT-TYPESET-LAYOUT` 一字不改，作为对照。像素一致性由
-;;; `dev/probes/check-rd1-scene.lisp` 的整窗截图比对验证。
 
-(defvar *document-surface-redrawing-scene* nil
-  "整帧 scene 重画期间为真：WINDOW-CLEAR 触发的 HANDLE-REPAINT 不要再画一遍。")
+(defvar *document-surface-redrawing-p* nil
+  "整帧重画期间为真：WINDOW-CLEAR 触发的 HANDLE-REPAINT 不要再画一遍。")
 
-(defstruct (surface-scene (:constructor %make-surface-scene))
-  layout x draw-y clip-y0 clip-y1 whole-lines items)
-
-(defun %scene-line-holds-block-p (line)
+(defun %document-line-holds-block-p (line)
   (some (lambda (box) (typep box 'eikonal.typesetting:block-box))
         (eikonal.typesetting:line-box-boxes line)))
 
-(defun %scene-line-visible-p (line clip-y0 clip-y1 whole-lines)
+(defun %document-line-visible-p (line clip-y0 clip-y1 whole-lines)
   "与 PAINT-TYPESET-LAYOUT 的 %PAINT-LINE-P 同一判据（那份在 typesetting 内部）。"
   (let* ((y (eikonal.typesetting:line-box-y line))
          (bottom (+ y
@@ -425,112 +414,9 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
                     (eikonal.typesetting:line-box-descent line))))
     (and (or (null clip-y0) (>= bottom clip-y0))
          (or (null clip-y1)
-             (if (and whole-lines (not (%scene-line-holds-block-p line)))
+             (if (and whole-lines (not (%document-line-holds-block-p line)))
                  (<= bottom clip-y1)
                  (<= y clip-y1))))))
-
-(defun build-document-surface-scene (pane layout &key (x 0) (draw-y 0)
-                                                 clip-y0 clip-y1 whole-lines)
-  "把 LAYOUT 可见行里的盒按绘制顺序收成 scene；只遍历，不画、不记 presentation。"
-  (let ((line-index (eikonal.typesetting:layout-page-line-index layout))
-        (items '()))
-    (multiple-value-bind (start end)
-        (if (and clip-y0 clip-y1 (< clip-y0 clip-y1))
-            (eikonal.typesetting:line-index-range-in-y line-index clip-y0 clip-y1)
-            (values 0 (eikonal.typesetting:line-index-count line-index)))
-      (loop for line-number from start below end
-            for line = (eikonal.typesetting:line-index-line line-index line-number)
-            when (%scene-line-visible-p line clip-y0 clip-y1 whole-lines)
-              do (let* ((line-y (eikonal.typesetting:line-box-y line))
-                        (baseline (+ draw-y line-y
-                                     (eikonal.typesetting:line-box-ascent line)))
-                        (painter
-                          (eikonal.typesetting.clim:make-typeset-painter
-                           :stream pane
-                           :x x
-                           :y (+ draw-y line-y)
-                           :baseline baseline)))
-                   (dolist (box (eikonal.typesetting:line-box-boxes line))
-                     ;; 每个盒单独进 scene：文本/对象/块都由 PAINT-BOX 自己分派，
-                     ;; 顺序与旧遍历一致，像素才可能 0 差异。
-                     (push (cons painter box) items)))))
-    (%make-surface-scene :layout layout :x x :draw-y draw-y
-                         :clip-y0 clip-y0 :clip-y1 clip-y1
-                         :whole-lines whole-lines
-                         :items (nreverse items))))
-
-(defun %surface-scene-matches-p (scene layout x draw-y clip-y0 clip-y1 whole-lines)
-  (and scene
-       (eq (surface-scene-layout scene) layout)
-       (eql (surface-scene-x scene) x)
-       (eql (surface-scene-draw-y scene) draw-y)
-       (eql (surface-scene-clip-y0 scene) clip-y0)
-       (eql (surface-scene-clip-y1 scene) clip-y1)
-       (eql (surface-scene-whole-lines scene) whole-lines)))
-
-(defun document-surface-scene-for (pane layout &key (x 0) (draw-y 0)
-                                                    clip-y0 clip-y1 whole-lines)
-  "取 PANE 的 scene；键不匹配就重建并记一次重建。"
-  (let ((old (document-surface-scene-cache pane)))
-    (if (%surface-scene-matches-p old layout x draw-y clip-y0 clip-y1 whole-lines)
-        old
-        (let ((scene (build-document-surface-scene
-                      pane layout :x x :draw-y draw-y
-                      :clip-y0 clip-y0 :clip-y1 clip-y1
-                      :whole-lines whole-lines)))
-          (when *document-surface-refresh-instrumentation*
-            (incf *document-surface-scene-rebuild-count*))
-          (setf (document-surface-scene-cache pane) scene)
-          scene))))
-
-(defparameter *document-surface-record-path-max-text-length* 6144
-  "Documents at or below this many characters default to the record path (CG1.3).
-
-Big documents stay on the scene path.  CG2.3 measured a 735KB document on
-2026-12-09: record refresh p50/p95 15/17ms but a 40px scroll 32/122ms; scene was
-5/6 and 11/14.  Scrolling re-records the visible content and replays it, so the
-cutoff stays until the record path gets a real scroll path.
-")
-
-(defvar *document-surface-text-length-cache* (make-hash-table :test #'eq
-                                                            :weakness :key))
-
-(defun document-surface-text-length (document)
-  "Cached approximate character count of DOCUMENT by concatenating top nodes.
-
-Counts the **rendered** text, not the content projection: formulas and images
-produce no content characters since CM3 T5, but they still take layout/paint
-work (and were counted through their `$...$` projection before).  Counting
-content alone made a 50 KiB math-heavy page look like 1.2 k characters and
-pushed it onto the record path (2026-12-10: headings vanished)."
-  (when document
-    (let* ((revision (doc:document-revision document))
-           (cached (gethash document *document-surface-text-length-cache*)))
-      (if (and cached (= revision (car cached)))
-          (cdr cached)
-          (let ((total 0))
-            (loop for i below (doc:document-node-count document)
-                  for node = (doc:document-node-at document i)
-                  for text = (ignore-errors (doc:node-rendered-text node))
-                  while (<= total *document-surface-record-path-max-text-length*)
-                  do (incf total (length (or text ""))))
-            (setf (gethash document *document-surface-text-length-cache*)
-                  (cons revision total))
-            total)))))
-
-(defun document-surface-small-document-p (pane)
-  "True when PANE's document is small enough to default to the record path."
-  (let* ((session (document-surface-session pane))
-         (document (and session (base:session-document session))))
-    (and document
-         (<= (or (document-surface-text-length document) 0)
-             *document-surface-record-path-max-text-length*))))
-
-(defun document-surface-record-path-active-p (pane)
-  "True when PANE redraws through the output-record path."
-  (or *document-surface-record-path*
-      (eikonal.editor.surface:document-surface-record-path-p pane)
-      (document-surface-small-document-p pane)))
 
 (defun document-surface-block-cache-key (pane)
   "Cache key shared by the block records of the current display.
@@ -547,16 +433,14 @@ compares it to decide :select vs :update.
           (slot-value pane 'layout-hidden-key)
           (slot-value pane 'layout-epoch))))
 
-(defun paint-scene-item (pane painter box)
-  "Draw one scene item; block boxes may be recorded (CG1.3 opt-in).
+(defun paint-document-item (pane painter box)
+  "Draw one box on the record path; block boxes become TYPESET-BLOCK-RECORDs.
 
-With `*RECORD-BLOCK-BOXES*` true a block box becomes a
-TYPESET-BLOCK-RECORD in PANE's output history and is replayed through the
-existing painter.  The record is replayed **on every display**: the document
-surface is not a retained-output pane (each refresh records a new history), so
-UPDATING-OUTPUT's cache cannot skip the replay — doing so left every block
-(headings included) unpainted once the cache reported "unchanged"
-(2026-12-10: chapter titles disappeared while paragraph text stayed).
+The block record is replayed on every display: the surface records a fresh
+history each refresh, so UPDATING-OUTPUT's cache cannot skip the replay —
+doing so left every block (headings included) unpainted once the cache
+reported "unchanged" (2026-12-10: chapter titles disappeared while paragraph
+text stayed).
 "
   (if (and eikonal.typesetting.clim:*record-block-boxes*
            (typep box 'eikonal.typesetting:block-box))
@@ -576,21 +460,12 @@ UPDATING-OUTPUT's cache cannot skip the replay — doing so left every block
         ;; 于是整块（标题、卡片、表格）在新一帧里没有像素（2026-12-10 用户报「章节
         ;; 名不可见」）。CACHE 仍随记录保存，将来有真正的保留式 pane 再用。
         (eikonal.clim:replay-output-record record pane)
-        (when (document-surface-record-path-active-p pane)
-          ;; CG1.5：记录路径下块也建 CLIM presentation，供 translator 后续接管。
-          (multiple-value-bind (x1 y1 x2 y2)
-              (eikonal.clim:bounding-rectangle* record)
-            (eikonal.editor.base:present-node-segment
-             pane path :block x1 y1 x2 y2))))
+        ;; 块记录也建 CLIM presentation，供 translator 接管。
+        (multiple-value-bind (x1 y1 x2 y2)
+            (eikonal.clim:bounding-rectangle* record)
+          (eikonal.editor.base:present-node-segment
+           pane path :block x1 y1 x2 y2)))
       (eikonal.typesetting:paint-box painter box)))
-
-(defun paint-document-surface-scene (pane scene &key object-sink)
-  "按 scene 的顺序重放绘制；presentation 作用域与旧路径同一份。"
-  (let ((eikonal.typesetting.clim:*inline-object-paint-sink* object-sink))
-    (eikonal.typesetting.clim:call-with-typeset-presentation-scope
-     (lambda ()
-       (dolist (item (surface-scene-items scene))
-         (paint-scene-item pane (car item) (cdr item)))))))
 
 (defun document-surface-display (frame pane)
   "display function：量版面、画选区与内容、画光标。"
@@ -672,16 +547,31 @@ UPDATING-OUTPUT's cache cannot skip the replay — doing so left every block
                         (push (list object x1 y1 x2 y2
                                     (animated-inline-object-frame-token object))
                               animated)))))
-              (paint-document-surface-scene
-               pane
-               (document-surface-scene-for
-                pane layout
-                :x (eikonal.editor.surface:document-surface-content-origin-x pane)
-                :draw-y draw-y
-                :clip-y0 clip-y0
-                :clip-y1 clip-y1
-                :whole-lines (document-surface-whole-lines-p pane))
-               :object-sink sink)
+              (eikonal.typesetting.clim:call-with-typeset-presentation-scope
+               (lambda ()
+                 (let* ((line-index (eikonal.typesetting:layout-page-line-index layout))
+                        (x (eikonal.editor.surface:document-surface-content-origin-x pane))
+                        (whole-lines (document-surface-whole-lines-p pane))
+                        (eikonal.typesetting.clim:*inline-object-paint-sink* sink))
+                   (multiple-value-bind (start end)
+                       (if (and clip-y0 clip-y1 (< clip-y0 clip-y1))
+                           (eikonal.typesetting:line-index-range-in-y
+                            line-index clip-y0 clip-y1)
+                           (values 0 (eikonal.typesetting:line-index-count line-index)))
+                     (loop for line-number from start below end
+                           for line = (eikonal.typesetting:line-index-line
+                                       line-index line-number)
+                           when (%document-line-visible-p line clip-y0 clip-y1 whole-lines)
+                             do (let* ((line-y (eikonal.typesetting:line-box-y line))
+                                       (baseline (+ draw-y line-y
+                                                    (eikonal.typesetting:line-box-ascent line)))
+                                       (painter
+                                         (eikonal.typesetting.clim:make-typeset-painter
+                                          :stream pane :x x
+                                          :y (+ draw-y line-y)
+                                          :baseline baseline)))
+                                  (dolist (box (eikonal.typesetting:line-box-boxes line))
+                                    (paint-document-item pane painter box))))))))
               ;; 行号画在正文之后、presentation 记录之前：它在 gutter 里，不会压到字。
               (paint-document-surface-line-numbers
                pane layout draw-y clip-y0 clip-y1)
@@ -707,30 +597,27 @@ UPDATING-OUTPUT's cache cannot skip the replay — doing so left every block
           (schedule-inline-animation-tick pane))))))
 
 (defmethod eikonal.clim:handle-repaint ((pane document-surface-pane) region)
-  "surface 没有输出历史可回放，expose/窗口重绘要自己按 scene 画。
+  "expose/窗口重绘：擦 REGION，再按记录路径画一遍。
 
-先按背景色擦掉 REGION：repaint 协议里的 `:before` 背景填充在这棵树上会被
-`WINDOW-CLEAR`/直接调用绕过，不擦就会把文字叠在旧文字上（探针实测 5.3 万像素
-变深）。擦底后 scene 从干净底上重画，与整帧刷新逐像素一致。"
-  (unless *document-surface-redrawing-scene*
-    (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
-      (when (and frame (eikonal.clim:sheet-grafted-p pane))
-        (eikonal.clim:with-output-buffered (pane)
-          (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-            (let ((ink (or (with-noted-errors ()
-                             (eikonal.clim:compose-over
-                              (eikonal.clim:medium-background pane)
-                              eikonal.clim:+black+))
-                           eikonal.clim:+white+)))
-              (multiple-value-bind (x1 y1 x2 y2)
-                  (if (eql region eikonal.clim:+everywhere+)
-                      (eikonal.clim:bounding-rectangle* pane)
-                      (eikonal.clim:bounding-rectangle* region))
-                ;; 不要像 REPAINT-PANE-RECTS 那样 +1：这里的矩形就是介质坐标，
-                ;; 多要一行会把窗格底沿那条状态行（在 pane 坐标 y2 之外）擦掉。
-                (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
-                                              :filled t :ink ink)))
-            (document-surface-display frame pane)))))))
+记录路径下输出历史是显示真相；窗口重绘不重建历史，直接以 `:record nil` 走
+display（块记录关闭）再画一遍，避免每次 expose 往历史里叠一份记录。"
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+    (when (and frame (eikonal.clim:sheet-grafted-p pane))
+      (eikonal.clim:with-output-buffered (pane)
+        (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+          (let ((ink (or (with-noted-errors ()
+                           (eikonal.clim:compose-over
+                            (eikonal.clim:medium-background pane)
+                            eikonal.clim:+black+))
+                         eikonal.clim:+white+)))
+            (multiple-value-bind (x1 y1 x2 y2)
+                (if (eql region eikonal.clim:+everywhere+)
+                    (eikonal.clim:bounding-rectangle* pane)
+                    (eikonal.clim:bounding-rectangle* region))
+              (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
+                                            :filled t :ink ink))))
+        (let ((eikonal.typesetting.clim:*record-block-boxes* nil))
+          (document-surface-display frame pane))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 动画时钟
@@ -831,64 +718,42 @@ UPDATING-OUTPUT's cache cannot skip the replay — doing so left every block
       (document-surface-refresh pane))
     session))
 
-(defvar *document-surface-record-path* nil
-  "When true, redraw through a recorded output tree and replay it.
-
-DISPLAY runs with :record t/:draw nil, then the stream output history
-(block/text/highlight records) is replayed.  NIL keeps the scene path.  Small
-documents default to the record path (6144-character cutoff); large documents
-keep the scene path because record-path scrolling is much slower (CG2.3:
-735KB record scroll p95 122ms vs scene 14ms).
-")
-
-(defun document-surface-redraw-scene (frame pane)
-  "整帧重画：record 路径记录再回放，scene 路径直接画到介质。
-
-旧路径把显示函数的输出记进 output history 再回放；scene 模式下 scene 就是可见真相，
-输出历史没有读者。这里只擦 viewport 再画一遍，避免 `WINDOW-CLEAR` 触发
-`HANDLE-REPAINT` 造成同帧画两次。"
-  ;; 先按旧语义把窗格清干净（清 output history + 擦 viewport）。清的时候挂上
-  ;; “正在重画”的守卫，避免 WINDOW-CLEAR 触发的 HANDLE-REPAINT 在清完前又画一遍。
+(defun document-surface-redraw (frame pane)
+  "整帧重画：清 output history，重新记录本帧，再 replay。"
+  ;; 清的时候挂上“正在重画”的守卫，避免 WINDOW-CLEAR 触发的 HANDLE-REPAINT 在
+  ;; 清完前又画一遍。
   (let ((clear-start (and *document-surface-refresh-instrumentation*
                           (get-internal-real-time))))
-    (let ((*document-surface-redrawing-scene* t))
+    (let ((*document-surface-redrawing-p* t))
       (eikonal.clim:window-clear pane))
     (when clear-start
       (setf *document-surface-last-clear-ms*
             (%document-surface-milliseconds-since clear-start))))
   (eikonal.clim:with-output-buffered (pane)
-    (if (document-surface-record-path-active-p pane)
-        (progn
-          ;; 记录路径下 WINDOW-CLEAR 只清 output history，不保证擦介质；先显式擦底，
-          ;; 否则滚动/expose 会留下旧像素（rd1 probe 实测滚动画面不变）。
-          (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-            (multiple-value-bind (x1 y1 x2 y2)
-                (eikonal.clim:bounding-rectangle* pane)
-              (eikonal.clim:draw-rectangle*
-               pane x1 y1 x2 y2 :filled t
-               :ink (or (with-noted-errors () (eikonal.clim:pane-background pane))
-                        eikonal.clim:+white+))))
-          (let ((record-start (and *document-surface-refresh-instrumentation*
-                                   (get-internal-real-time))))
-            (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
-              (document-surface-display frame pane))
-            (when record-start
-              (setf *document-surface-last-record-ms*
-                    (%document-surface-milliseconds-since record-start))))
-          (let ((history (eikonal.clim:stream-output-history pane))
-                (replay-start (and *document-surface-refresh-instrumentation*
-                                   (get-internal-real-time))))
-            (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-              (eikonal.clim:replay-output-record history pane))
-            (when replay-start
-              (setf *document-surface-last-replay-ms*
-                    (%document-surface-milliseconds-since replay-start)))))
-        (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-          ;; 全帧 scene 也记 presentation（只记盒子、不重放）；band 局部重绘不记，
-          ;; 否则每按一次键就往 history 里叠一份。
-          (let ((eikonal.editor.base:*record-scene-presentations*
-                  (null *document-surface-clip-band*)))
-            (document-surface-display frame pane))))))
+    ;; WINDOW-CLEAR 只清 output history，不保证擦介质；先显式擦底，否则滚动/expose
+    ;; 会留下旧像素。
+    (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+      (multiple-value-bind (x1 y1 x2 y2)
+          (eikonal.clim:bounding-rectangle* pane)
+        (eikonal.clim:draw-rectangle*
+         pane x1 y1 x2 y2 :filled t
+         :ink (or (with-noted-errors () (eikonal.clim:pane-background pane))
+                  eikonal.clim:+white+))))
+    (let ((record-start (and *document-surface-refresh-instrumentation*
+                             (get-internal-real-time))))
+      (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
+        (document-surface-display frame pane))
+      (when record-start
+        (setf *document-surface-last-record-ms*
+              (%document-surface-milliseconds-since record-start))))
+    (let ((history (eikonal.clim:stream-output-history pane))
+          (replay-start (and *document-surface-refresh-instrumentation*
+                             (get-internal-real-time))))
+      (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+        (eikonal.clim:replay-output-record history pane))
+      (when replay-start
+        (setf *document-surface-last-replay-ms*
+              (%document-surface-milliseconds-since replay-start))))))
 
 (defun document-surface-refresh (target)
   "重画 TARGET：一块 surface 就画它自己，一个 frame 就画那个 frame 的主 surface。
@@ -912,7 +777,7 @@ keep the scene path because record-path scrolling is much slower (CG2.3:
         (setf (document-surface-caret-repaint-deferred-p target) nil))
       (let ((start (and *document-surface-refresh-instrumentation*
                         (get-internal-real-time))))
-        (prog1 (document-surface-redraw-scene frame pane)
+        (prog1 (document-surface-redraw frame pane)
           (when start
             (setf *document-surface-last-refresh-ms*
                   (%document-surface-milliseconds-since start))))))))

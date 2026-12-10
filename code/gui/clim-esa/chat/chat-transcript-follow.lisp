@@ -16,9 +16,8 @@
    ;; 几像素 —— 看上去就是「末行下面一条很细的残线」（用户 2026-10-26 报过一次，
    ;; 2026-11-04 又见）。见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES。
    (whole-lines-p :initform t))
-  ;; 2026-12-09：不再强制 record。跟随 6144 截断（小会话 record、长会话 scene），
-  ;; 否则长转录会撞上 CG2.3 实测的 record 滚动成本（735KB 时 p95 122ms vs 14ms）；
-  ;; 消息的 presentation 由 PRESENT-INLINE-OBJECT 在两条路径都记。
+  ;; CG3.2 起只有 record 一条路径（6144 截断与 scene 已删）；消息的 presentation
+  ;; 由 PRESENT-INLINE-OBJECT 记录。
   (:documentation
    "主聊天面板里显示只读聊天 document 的 surface 窗格。
 

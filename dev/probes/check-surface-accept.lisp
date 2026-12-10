@@ -198,14 +198,8 @@ case must use a paragraph outside every block (2026-12-09)."
         (sleep 0.2)
         (let* ((frame eikonal.clim:*application-frame*)
                (pane (eikonal.editor.api:editor-window frame))
-               ;; EIKONAL_PROBE_SCENE=1 forces the scene path (threshold 0), so the
-               ;; same probe checks that presentations/accept are not limited to
-               ;; documents below the record-path cutoff (2026-12-09).
-               (scene (uiop:getenv "EIKONAL_PROBE_SCENE")))
-          (when scene
-            (setf eikonal.editor.surface::*document-surface-record-path-max-text-length* 0))
-          (setf (eikonal.editor.surface:document-surface-record-path-p pane)
-                (not scene))
+               )
+          ;; CG3.2: every surface is record-only; no scene branch.
           (eikonal.editor.surface:document-surface-refresh frame)
           (multiple-value-bind (block text) (probe-find-presentations pane)
             (when block
@@ -285,7 +279,7 @@ case must use a paragraph outside every block (2026-12-09)."
               (format nil "~s" (eikonal.clim:frame-process *frame*)))
        (eikonal.clim:execute-frame-command *frame*
                                           '(eikonal.editor.base::com-probe-accept-setup))
-       (check (format nil "~:[record~;scene~] 路径找到 block/text presentation"
+       (check (format nil "record 路径找到 block/text presentation"
                       (uiop:getenv "EIKONAL_PROBE_SCENE"))
               (wait-until (lambda () (and *block-native* *text-native*)) :seconds 8)
               (format nil "block=~s text=~s" *block-native* *text-native*))

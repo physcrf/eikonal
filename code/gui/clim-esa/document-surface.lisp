@@ -22,8 +22,6 @@
   "交给 REDISPLAY-FRAME-PANE 的整块刷新次数（强制或队列空时落帧）。")
 (defvar eikonal.editor.surface:*document-surface-refresh-defer-count* 0
   "请求时键盘队列非空、只改模型没有落帧的次数（RD1.0 合并掉的帧）。")
-(defvar eikonal.editor.surface:*document-surface-scene-rebuild-count* 0
-  "RD1.1 起：scene 重建次数；旧路径下恒为 0。")
 (defvar eikonal.editor.surface:*document-surface-last-layout-ms* nil
   "最近一次显示里量版面用的毫秒数；仅为 RD1 基线，生产路径不读。")
 (defvar eikonal.editor.surface:*document-surface-last-refresh-ms* nil
@@ -42,8 +40,7 @@
 (defun eikonal.editor.surface:document-surface-reset-refresh-counts ()
   "审计用：把 RD1 计数清零。"
   (setf eikonal.editor.surface:*document-surface-refresh-count* 0
-        eikonal.editor.surface:*document-surface-refresh-defer-count* 0
-        eikonal.editor.surface:*document-surface-scene-rebuild-count* 0))
+        eikonal.editor.surface:*document-surface-refresh-defer-count* 0))
 
 (defvar eikonal.editor.surface:*document-surface-clip-band* nil
   "局部重绘时坏掉的那一条带（窗格 Y 的 (TOP . BOTTOM)）；NIL = 不限制。
@@ -194,8 +191,6 @@ column, instead of leaving a stale goal behind for the next up/down.
    ;; 当前文档是可编辑缓冲区时才画（见 DOCUMENT-SURFACE-GUTTER-WIDTH）。
    (scrollbar-gadget :initform nil :accessor document-surface-scrollbar-gadget
                      :documentation "Thin vertical CLIM scroll-bar child (CG1.6).")
-   (record-path-p :initform nil :initarg :record-path-p
-                  :accessor eikonal.editor.surface:document-surface-record-path-p)
    (line-numbers-p :initform nil :accessor eikonal.editor.surface:document-surface-line-numbers)
    ;; 行号按 layout 缓存：layout 换一次才重算「第 i 行是文档第几行」。
    (line-number-cache-layout :initform nil :accessor eikonal.editor.surface:document-surface-line-number-cache-layout)
@@ -240,9 +235,7 @@ column, instead of leaving a stale goal behind for the next up/down.
    ;; 欠下的帧会被后续光标局部重画「盖过去」，插入的字永远不上屏。
    (refresh-pending-p :initform nil
                       :accessor eikonal.editor.surface:document-surface-refresh-pending-p)
-   ;; RD1.1：retained scene 原型。scene 是可见盒的缓存列表（painter + box），
-   ;; 落帧时直接重放；键不匹配才重建。默认关闭，旧路径不变。
-   (scene :initform nil :accessor eikonal.editor.surface:document-surface-scene-cache))
+   )
   (:default-initargs
    :display-time t
    ;; D6：文字区用 I-beam 指针；SDL2 后端已把 :I-BEAM 映射到系统 ibeam。

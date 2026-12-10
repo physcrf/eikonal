@@ -66,7 +66,6 @@
                (before (eikonal.editor.surface:document-surface-caret pane))
                (block-presentation nil)
                (text-presentation nil))
-          (setf (eikonal.editor.surface:document-surface-record-path-p pane) t)
           (eikonal.editor.surface:document-surface-refresh frame)
           (eikonal.clim:map-over-output-records
            (lambda (r)

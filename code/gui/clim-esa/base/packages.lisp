@@ -219,7 +219,6 @@
    #:*document-surface-refresh-count*
    #:*document-surface-refresh-defer-count*
    #:*document-surface-refresh-instrumentation*
-   #:*document-surface-scene-rebuild-count*
    #:*editor-pane-width*
    #:+document-surface-line-number-gutter+
    #:+document-surface-line-number-text-style+
@@ -244,7 +243,6 @@
    #:document-surface-line-numbers
    #:document-surface-pane-layout
    #:document-surface-paragraph-style
-   #:document-surface-scene-cache
    #:document-surface-wrap-width
    #:editor-scroll-height
    #:make-document-layout-box
@@ -648,7 +646,6 @@
    #:present-inline-object
    #:present-text-span
    #:present-node-segment
-   #:*record-scene-presentations*
    #:insert-document
    #:open-path
    #:save-buffer-file
