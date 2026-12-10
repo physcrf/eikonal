@@ -665,6 +665,7 @@
    #:ask-pane
    #:ask-pane-submit
    #:ask-pane-close
+   #:overlay-bottom-gap
    #:ask-pane-result
    #:ask-pane-cancelled
    #:ask-pane-done-p

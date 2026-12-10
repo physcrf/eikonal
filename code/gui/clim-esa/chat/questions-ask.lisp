@@ -192,68 +192,173 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                              (%question-count pending)))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 选择框：选项是**一行一个、可点**的 presentation（不是下拉/输入框）
+;;; ---------------------------------------------------------------------------
+;;; 大选择框（SMEX 那种）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 2026-12-10 用户口径：提问要像 dsh web 那种「选择框」。ASK-PANE 自带的字段表单
-;;; 只有一个下拉/输入框（`(member ...)` 的默认 view），不是选择框；这里给 ASK-PANE
-;;; 一个自定义 displayer：问题一行，选项一行一个，整行就是 presentation，点哪行答
-;;; 哪个。取消单独一行。多选仍然走字段表单（每个选项一个布尔），自由文本走输入框。
+;;; 2026-12-10 用户口径：提问要「类似 smex 的那种大选择框」——整块卡片、一行一个
+;;; 选项、当前行高亮、↑/↓ 挪、Enter 确认、Esc 取消（再带 1..9 直选）。
+;;; 不走 ASK-PANE 的字段表单（那只有一个下拉/输入框），也不依赖点击：
+;;; 浮层自己处理 KEY-PRESS-EVENT，所以它在哪儿都吃得着键。
 
-(defstruct (question-option (:constructor %make-question-option (label thunk)))
-  (label "" :read-only t)
-  (thunk nil :read-only t))
+(defconstant +question-overlay-row-height+ 34)
+(defconstant +question-overlay-padding+ 14)
+(defconstant +question-overlay-width-margin+ 48)
 
-(eikonal.clim:define-presentation-type question-option ())
+(defclass question-overlay-pane (eikonal.clim:sheet-overlay-mixin
+                                 eikonal.clim:application-pane)
+  ((state :initarg :state :reader question-overlay-state)))
 
-(eikonal.clim:define-presentation-action answer-question-option
-    (question-option nil eikonal.clim.internals::accept-values-pane :gesture :select)
-    (object)
-  (funcall (question-option-thunk object)))
+(defstruct (question-overlay-state (:constructor %make-question-overlay-state))
+  frame pending question rows (index 0) pane previous-focus)
 
-(defun %open-choice-pane (frame pending question index count labels)
-  "单选的选项框：点一行就是答那一行。"
-  (let* ((pane-state nil)
-         (choose (lambda (label)
-                   (eikonal.editor.base:ask-pane-close pane-state)
-                   (%record-question-answer frame pending question (list label) nil)))
-         (cancel (lambda ()
-                   (eikonal.editor.base:ask-pane-close pane-state)
-                   (%finish-question-request frame pending :cancelled t)))
-         (options (append
-                   (loop for label in labels
-                         collect (%make-question-option
-                                  label
-                                  (let ((chosen label))
-                                    (lambda () (funcall choose chosen)))))
-                   (list (%make-question-option
-                          +question-custom-label+
-                          (lambda ()
-                            (eikonal.editor.base:ask-pane-close pane-state)
-                            (%open-custom-question-pane frame pending question)))
-                         (%make-question-option "取消" cancel))))
-         (displayer
-           (lambda (stream state)
-             (declare (ignore state))
-             (format stream "~@[【~a】~]~a~%"
-                     (getf question :header)
-                     (getf question :question))
-             (dolist (option options)
-               (eikonal.clim:with-output-as-presentation
-                   (stream option 'question-option :single-box t)
-                 (format stream "   • ~a~%" (question-option-label option)))))))
-    (setf pane-state
-          (eikonal.editor.base:ask-pane nil
-                                        :displayer displayer
-                                        :rows (+ 2 (length options))))
-    (setf (pending-question-pane-state pending) pane-state)
-    (%watch-question-abort frame pending pane-state)
-    pane-state))
+(defun question-overlay-title (state)
+  (let ((question (question-overlay-state-question state)))
+    (format nil "~@[【~a】~]~a" (getf question :header) (getf question :question))))
+
+(defun question-overlay-row-label (row)
+  (getf row :label))
+
+(defun %question-overlay-display (frame pane)
+  (declare (ignore frame))
+  (let* ((state (question-overlay-state pane))
+         (width (round (eikonal.clim:bounding-rectangle-width pane)))
+         (height (round (eikonal.clim:bounding-rectangle-height pane)))
+         (rows (question-overlay-state-rows state))
+         (selected (question-overlay-state-index state)))
+    (eikonal.clim:draw-rectangle* pane 0 0 width height
+                                  :filled t :ink eikonal.clim:+white+)
+    (eikonal.clim:draw-rectangle* pane 0 0 width height
+                                  :filled nil :ink eikonal.clim:+light-grey+)
+    (eikonal.clim:draw-text* pane (question-overlay-title state)
+                             20 (+ +question-overlay-padding+ 16))
+    (let ((y (+ +question-overlay-padding+ 30)))
+      (loop for row in rows
+            for index from 0
+            do (when (= index selected)
+                 (eikonal.clim:draw-rectangle* pane 10 y (- width 10) (+ y 28)
+                                               :filled t
+                                               :ink eikonal.clim:+light-steel-blue+))
+               (eikonal.clim:draw-text* pane
+                                        (format nil "~:[  ~;▸ ~]~d. ~a"
+                                                (= index selected)
+                                                (1+ index)
+                                                (question-overlay-row-label row))
+                                        22 (+ y 20))
+               (incf y +question-overlay-row-height+)))
+    (eikonal.clim:draw-text* pane "↑/↓ 选择 · Enter 确认 · Esc 取消"
+                             20 (- height 10))))
+
+(defun %question-overlay-restore-focus (state)
+  (let ((port (eikonal.clim:port (question-overlay-state-frame state))))
+    (when (and port (question-overlay-state-previous-focus state))
+      (setf (eikonal.clim:port-keyboard-input-focus port)
+            (question-overlay-state-previous-focus state)))))
+
+(defun %question-overlay-close (state)
+  (let ((pane (question-overlay-state-pane state)))
+    (when (and pane (eikonal.clim:sheet-parent pane))
+      (eikonal.clim:sheet-disown-child (eikonal.clim:sheet-parent pane) pane))
+    (with-noted-errors () (%question-overlay-restore-focus state))
+    (setf (question-overlay-state-pane state) nil)
+    state))
+
+(defun %question-overlay-cancel (state)
+  (let ((frame (question-overlay-state-frame state))
+        (pending (question-overlay-state-pending state)))
+    (%question-overlay-close state)
+    (setf (pending-question-pane-state pending) nil)
+    (%finish-question-request frame pending :cancelled t)))
+
+(defun %question-overlay-choose (state)
+  (let* ((row (nth (question-overlay-state-index state)
+                   (question-overlay-state-rows state)))
+         (kind (getf row :kind))
+         (frame (question-overlay-state-frame state))
+         (pending (question-overlay-state-pending state))
+         (question (question-overlay-state-question state)))
+    (ecase kind
+      (:cancel (%question-overlay-cancel state))
+      (:custom
+       (%question-overlay-close state)
+       (setf (pending-question-pane-state pending) nil)
+       (%open-custom-question-pane frame pending question))
+      (:option
+       (%question-overlay-close state)
+       (setf (pending-question-pane-state pending) nil)
+       (%record-question-answer frame pending question
+                                (list (question-overlay-row-label row)) nil)))))
+
+(defun %question-overlay-move (state delta)
+  (let* ((rows (question-overlay-state-rows state))
+         (count (length rows))
+         (index (mod (+ (question-overlay-state-index state) delta) count)))
+    (setf (question-overlay-state-index state) index)
+    (eikonal.clim:redisplay-frame-pane (question-overlay-state-frame state)
+                                       (question-overlay-state-pane state)
+                                       :force-p t)))
+
+(defmethod eikonal.clim:handle-event ((pane question-overlay-pane)
+                                      (event eikonal.clim:key-press-event))
+  (let* ((state (question-overlay-state pane))
+         (name (eikonal.clim:keyboard-event-key-name event)))
+    (cond
+      ((member name '(:up :kp-up) :test #'equal) (%question-overlay-move state -1))
+      ((member name '(:down :kp-down) :test #'equal) (%question-overlay-move state 1))
+      ((member name '(:return :enter :newline :kp-enter) :test #'equal)
+       (%question-overlay-choose state))
+      ((member name '(:escape :abort :cancel) :test #'equal)
+       (%question-overlay-cancel state))
+      ((and (characterp name) (digit-char-p name))
+       (let ((n (digit-char-p name)))
+         (when (<= 1 n (length (question-overlay-state-rows state)))
+           (setf (question-overlay-state-index state) (1- n))
+           (%question-overlay-choose state))))
+      (t nil))))
+
+(defun %open-question-overlay (frame pending question labels)
+  "单选的提问：一块 SMEX 那样的大选择框（非阻塞，键由浮层自己读）。"
+  (let* ((parent (eikonal.editor.base:extended-command-overlay-parent frame))
+         (rows (append (loop for label in labels
+                             collect (list :label label :kind :option))
+                       (list (list :label +question-custom-label+ :kind :custom)
+                             (list :label "取消" :kind :cancel))))
+         (state (%make-question-overlay-state :frame frame
+                                              :pending pending
+                                              :question question
+                                              :rows rows))
+         (pane (eikonal.clim:make-pane 'question-overlay-pane
+                                       :state state
+                                       :display-function '%question-overlay-display
+                                       :width 600 :height 200)))
+    (setf (question-overlay-state-pane state) pane)
+    (eikonal.clim:sheet-adopt-child parent pane)
+    (let* ((window-width (round (eikonal.clim:bounding-rectangle-width parent)))
+           (window-height (round (eikonal.clim:bounding-rectangle-height parent)))
+           (width (max 320 (- window-width +question-overlay-width-margin+)))
+           (height (+ (* 2 +question-overlay-padding+)
+                      50
+                      (* +question-overlay-row-height+ (length rows))))
+           (gap (eikonal.editor.base:overlay-bottom-gap))
+           (x (max 0 (round (- window-width width) 2)))
+           (y (max 0 (- window-height height gap))))
+      (eikonal.clim:resize-sheet pane width height)
+      (eikonal.clim:move-sheet pane x y))
+    (eikonal.clim:raise-sheet pane)
+    (let ((port (eikonal.clim:port frame)))
+      (setf (question-overlay-state-previous-focus state)
+            (eikonal.clim:port-keyboard-input-focus port))
+      (setf (eikonal.clim:port-keyboard-input-focus port) pane))
+    (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
+    (setf (pending-question-pane-state pending) state)
+    (%watch-question-abort frame pending state
+                           (lambda () (%question-overlay-cancel state)))
+    state))
 
 (defun %open-question-pane (frame pending question index count)
   (let ((labels (eikonal.editor.chat:option-labels question)))
     (if (and labels (not (getf question :multi-select)))
-        (%open-choice-pane frame pending question index count labels)
+        (%open-question-overlay frame pending question labels)
         (let ((state (eikonal.editor.base:ask-pane
                       (%question-fields question index count)
                       :callback
@@ -261,7 +366,9 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                         (declare (ignore invalid))
                         (%question-pane-answered frame pending question result cancelled)))))
           (setf (pending-question-pane-state pending) state)
-          (%watch-question-abort frame pending state)
+          (%watch-question-abort frame pending state
+                                     (lambda ()
+                                       (eikonal.editor.base:ask-pane-submit state :cancel t)))
           state))))
 
 (defun %question-pane-answered (frame pending question result cancelled)
@@ -303,23 +410,25 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                       (%record-question-answer frame pending question '()
                                                (cdr (assoc :value result))))))))
     (setf (pending-question-pane-state pending) state)
-    (%watch-question-abort frame pending state)
+    (%watch-question-abort frame pending state
+                                 (lambda ()
+                                   (eikonal.editor.base:ask-pane-submit state :cancel t)))
     state))
 
-(defun %watch-question-abort (frame pending state)
-  "回合那边（超时/打断/关窗）把 ABORTED-P 置真时，把这张表单收掉。
+(defun %watch-question-abort (frame pending handle close)
+  "回合那边（超时/打断/关窗）把 ABORTED-P 置真时，用 CLOSE 把这张框收掉。
 不盯的话，回合线程一小时后才走人，界面还停在框上吃键。"
   (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
     (labels ((check ()
                (cond
-                 ((not (eq (pending-question-pane-state pending) state)) nil)
+                 ((not (eq (pending-question-pane-state pending) handle)) nil)
                  ((pending-question-aborted-p pending)
                   (setf (pending-question-pane-state pending) nil)
-                  (eikonal.editor.base:ask-pane-submit state :cancel t))
+                  (funcall close))
                  (t
                   (eikonal.clim:schedule-function-event sheet #'check 0.2)))))
       (eikonal.clim:schedule-function-event sheet #'check 0.2)
-      state)))
+      handle)))
 
 (defun %advance-question-queue (frame answering)
   "Remove ANSWERING from the frame's question state and show the next one, if any.

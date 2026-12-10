@@ -904,10 +904,7 @@ to drive it programmatically.
                           (+ 56 (* 34 (max 1 (or rows (length fields)))))))
              ;; 底边让开底栏 + 聊天状态行 + 输入卡片（那两块属于聊天列，不是 frame
              ;; 的底栏，光让 info 行 + 迷你缓冲不够）。
-             (gap (+ (* 2 (ui-bottom-bar-height))
-                     *chat-status-height*
-                     *chat-input-height*
-                     (design-px base:+space-2+)))
+             (gap (overlay-bottom-gap))
              (x (max 0 (round (- window-width width) 2)))
              (y (max 0 (- window-height height gap))))
         (eikonal.clim:resize-sheet pane width height)
@@ -931,6 +928,16 @@ to drive it programmatically.
    (eikonal.clim:frame-top-level-sheet (ask-pane-state-frame state))
    (lambda () (ask-pane-finish state :cancel cancel)))
   state)
+
+(defun overlay-bottom-gap ()
+  "浮层底边该让开多少：info 行 + 迷你缓冲 + 聊天状态行 + 输入卡片。
+
+    那两块（状态行 + 输入卡片）属于聊天列，不是 frame 的底栏；只让底栏的话
+    OK/Cancel 会压在「Enter 发送」那行上（2026-12-10 实测）。"
+  (+ (* 2 (ui-bottom-bar-height))
+     *chat-status-height*
+     *chat-input-height*
+     (design-px base:+space-2+)))
 
 (defun ask-pane-close (state)
   "Close STATE's pane **without** running its callback.

@@ -29,9 +29,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
     抛回，只有界面自己的错误才按「没有回答」交回。
   - `READ-QUESTION-CHOICE` 退役为只给离屏探针用（它在窗口里画不出东西）；
     `ANSWER-REQUEST-IN-PANEL` 已删。
-  - 单选的问答在 ASK-PANE 里画成**选择框**（对齐 dsh web）：问题一行、选项一行一个
-    （每个选项是一块 presentation，点一行答那一行），另有「自己写…」与「取消」；
-    不再用 `(member ...)` 默认 view 的下拉/输入框。多选仍是每个选项一个布尔的表单。
+  - 单选的问答画成 **SMEX 那种大选择框**：整块卡片、问题一行、选项一行一个、
+    当前行高亮，↑/↓ 挪、Enter 确认、Esc 取消，1..9 直选（`CHAT/QUESTIONS-ASK.LISP`
+    的 `QUESTION-OVERLAY-PANE`，自己处理 KEY-PRESS-EVENT，非阻塞、`SHEET-OVERLAY-MIXIN`
+    浮在输入框上方）。多选仍是每个选项一个布尔的表单，自由文本仍是输入框。
 - **2026-12-09 审查修复**（对应 [status 3.5](documentation/status.md)）：
   - RF1.6 断点边界：顶层断点只认同层前驱，退格/Delete 两个分支都过
     `%document-range-editable-p`。`check-block-boundary-edit` 12 → 15 项，修复前
