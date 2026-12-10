@@ -159,6 +159,11 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 Noto Sans Symbols2 → Symbola；CJK → Symbols2 → Symbola → emoji），emoji 只追加。
 `check-font-fallback` 9/0；图片仿射、device recording、拖拽 translator 仍是缺口。
 
+2026-12-11（CG5.3 真实输入）：活窗口注入 50 个 SDL `:TEXTINPUT` 事件到 `.txt`
+缓冲区，revision 0→51、undo 2、长度 28→79、caret (4,50)，截图可见 50 个 x；
+鼠标点击也把焦点/caret 落到编辑器。`.md` tree document 的注入因点击空白、
+caret 在 root 没有插入，tree 文档真实输入仍待验。
+
 2026-12-11（CG5.3 部分）：真实 SDL 窗口（DISPLAY=:0，状态目录指到工作区）打开
 MND 并滚动 600px，顶部/滚动截图都正确（公式居中、编号、无空白带）；窗口正常退出。
 真实键盘连打与鼠标点击验收仍未做。

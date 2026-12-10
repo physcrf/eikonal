@@ -62,8 +62,17 @@ back recorded=0/reused=26。
 - 滚动 600px 后截图：内容连续、公式居中、无空白带/残影；
 - 窗口已正常退出。
 
-未做：真实键盘连打 50 字（需要 SDL/键盘注入或人工）、鼠标点击 choice card/
-presentation、Markdown/表格/公式逐场景。
+2026-12-11 又补了真实输入：
+
+- 在活窗口里注入 **50 个真实 SDL `:TEXTINPUT` 事件**（`sdl-push-event`）到一个
+  `.txt` 文本缓冲区：document revision 0→51、undo depth 2、正文长度 28→79、
+  caret 到 (4,50)，截图里 50 个 x 和修改标记都在。真实鼠标点击 (600,300) 也把
+  焦点/caret 落到编辑器。
+- 同一个注入在 `.md`（tree document）上没有插入：点击落在正文下方空白处，caret
+  停在 root (0,0)，不是文本节点；这是注入坐标的问题，不是 tree document 打字
+  结论。tree 文档的真实键盘/点击仍需人工或更准的坐标。
+
+未做：鼠标点击 choice card/presentation 的活窗口验收、Markdown/表格/公式逐场景。
 
 ## 3. 结果
 

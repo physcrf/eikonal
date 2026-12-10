@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 CG5.3（真实输入）：活窗口注入 50 个 SDL textinput 事件**：在
+  `DISPLAY=:0` 的活窗口里打开 `.txt` 文本缓冲区，注入 50 个真实 `:TEXTINPUT`
+  事件：revision 0→51、undo depth 2、正文长度 28→79、caret 到 (4,50)，截图里
+  50 个 x 与修改标记都在；真实鼠标点击也把焦点/caret 落到编辑器。`.md` tree
+  document 的同一次注入因点击落在空白、caret 停在 root 而没有插入，tree 文档的
+  真实键盘/点击仍需人工或用更准的坐标。
+
 - **2026-12-11 CG5.3（部分）：真实窗口滚动验收**：在 `DISPLAY=:0` 起真实 SDL 窗口
   （`EIKONAL_STATE_DIR` 指到工作区，避开只读状态目录的 socket bind 失败），
   `dev/repl.sh` 打开 MND、滚动 600px 并截图：顶部与滚动后都正确（公式居中/编号、
