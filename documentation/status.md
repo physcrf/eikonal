@@ -144,13 +144,12 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 跨页才重录一页。浮层在 replay 后单独画，不进 retained tree。实测 735KB scroll p95
 61ms→11ms（warm；refresh p95 13ms）、MND scroll p95 42ms/refresh 15ms；
 `check-repaint-idempotence` 5/0（5 次滚动记录数 1204 不变、两次 replay 像素一致）。
-**偏差**：一页窗口不是全文档，跨页仍重录；独立光标/选区记录未做（CG4.2）。
+**偏差**：一页窗口不是全文档，跨页仍重录；独立光标/选区记录当时未做，CG4.2 后续补上（部分）。
 
-2026-12-10（CG4.6 收口）：`make test` 383/0、`make test-fast` 417/0、`make smoke`
-22/0；CLIM core 2193/0、raster 81/0、sdl2 139/0；探针 `check-repaint-idempotence`
-6/0、`check-overlay-adapter` 3/0、`check-font-fallback` 9/0、`check-caret-line-start`
-13/0、`check-paredit-ai` 38/0。CG4 任务文件归档 batch8，队列清空；偏差见任务文件
-§9 与本文 §3。
+2026-12-10（CG4.2，部分）：光标/选区从正文 cache key 拆出，只重录自己的高亮记录。
+`check-repaint-idempotence` 6/0：滚动与光标移动后记录数都保持 1204，两次 replay
+像素一致。**未做**：普通段落没有块记录，revision 变化仍整页重录，连打 50 字 ≤2 块
+未达成；光标没有 blink 定时器。
 
 2026-12-10（CG4.3，adapter）：choice card 继续用 `OVERLAY-PAINTER`（独立 pane 会闪）；
 修复浮层绘制没有关 `:record` 导致每次刷新多一条 history 记录的泄漏，新增
@@ -160,10 +159,11 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 Noto Sans Symbols2 → Symbola；CJK → Symbols2 → Symbola → emoji），emoji 只追加。
 `check-font-fallback` 9/0；图片仿射、device recording、拖拽 translator 仍是缺口。
 
-2026-12-10（CG4.2，部分）：光标/选区从正文 cache key 拆出，只重录自己的高亮记录。
-`check-repaint-idempotence` 6/0：滚动与光标移动后记录数都保持 1204，两次 replay
-像素一致。**未做**：普通段落没有块记录，revision 变化仍整页重录，连打 50 字 ≤2 块
-未达成；光标没有 blink 定时器。
+2026-12-10（CG4.6 收口）：`make test` 383/0、`make test-fast` 417/0、`make smoke`
+22/0；CLIM core 2193/0、raster 81/0、sdl2 139/0；探针 `check-repaint-idempotence`
+6/0、`check-overlay-adapter` 3/0、`check-font-fallback` 9/0、`check-caret-line-start`
+13/0、`check-paredit-ai` 38/0。CG4 任务文件归档 batch8，队列清空；偏差见任务文件
+§9 与本文 §3。
 
 更早的逐日验证记录（2026-11-30～2026-12-08：LD1、image 自证/事务/会话、
 U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
