@@ -1,8 +1,8 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-10（CG4.0 基线收口：caret WIP 落盘、CLIM 三套
-> 与 pin/HEAD 对齐；CG3 的偏差仍在：document surface 只剩 output record 一条显示
-> 路径，跨帧增量与独立 overlay pane 未做，见 §3/§4）。
+> 状态：current；最后核对：2026-12-10（CG4 收口，带偏差：页窗口 retained content、
+> 光标/选区记录独立、overlay adapter、manual rack 例外、字体多级链；50 字 ≤2 块、
+> 独立 overlay pane、图片仿射/device recording/拖拽仍是缺口，见 §3/§4）。
 > 2026-12-08（IS1.0–1.6 完成，真实窗口工具回合 43/0；NL1.0–1.7 完成；D 接受、
 > V 完成；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
@@ -145,6 +145,12 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 61ms→11ms（warm；refresh p95 13ms）、MND scroll p95 42ms/refresh 15ms；
 `check-repaint-idempotence` 5/0（5 次滚动记录数 1204 不变、两次 replay 像素一致）。
 **偏差**：一页窗口不是全文档，跨页仍重录；独立光标/选区记录未做（CG4.2）。
+
+2026-12-10（CG4.6 收口）：`make test` 383/0、`make test-fast` 417/0、`make smoke`
+22/0；CLIM core 2193/0、raster 81/0、sdl2 139/0；探针 `check-repaint-idempotence`
+6/0、`check-overlay-adapter` 3/0、`check-font-fallback` 9/0、`check-caret-line-start`
+13/0、`check-paredit-ai` 38/0。CG4 任务文件归档 batch8，队列清空；偏差见任务文件
+§9 与本文 §3。
 
 2026-12-10（CG4.3，adapter）：choice card 继续用 `OVERLAY-PAINTER`（独立 pane 会闪）；
 修复浮层绘制没有关 `:record` 导致每次刷新多一条 history 记录的泄漏，新增

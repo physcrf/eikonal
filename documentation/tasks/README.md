@@ -15,7 +15,8 @@
 > [batch4](../archive/2026-12-archive-batch4.tar.gz)；2026-12-09 的 CG1/EX5 两份在
 > [batch5](../archive/2026-12-archive-batch5.tar.gz)，同日的 CG2 在
 > [batch6](../archive/2026-12-archive-batch6.tar.gz)，2026-12-10 的 SK1/CM3/PF1.7
-> 三份在 [batch7](../archive/2026-12-archive-batch7.tar.gz)。每份的当时目标、证据与现行替代见
+> 三份在 [batch7](../archive/2026-12-archive-batch7.tar.gz)，2026-12-10 的 PA1/CG4 两份在
+> [batch8](../archive/2026-12-archive-batch8.tar.gz)。每份的当时目标、证据与现行替代见
 > [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)（`action-space-modes-plan.md`）。
@@ -48,31 +49,14 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-10 更新）：CG4（in-progress，CG4.0/CG4.1 完成）。** PA1（Lisp AI 写入的
-paredit 平衡闸门）已完成 PA1.0–PA1.5，PA1.6 记为不扩展的边界、PA1.7 暂缓；文件见
-[2026-12-PA1-lisp-paredit-ai.md](2026-12-PA1-lisp-paredit-ai.md)。CG3（document
-surface 只有 CLIM output record 一条路径，删 scene 与按长度切换）已完成（带偏差），
-文件留在本目录。CG4（CLIM 根基夯实：retained record、布局协议与验收收口）已完成
-CG4.0 基线收口（caret WIP 落盘、CLIM 三套重跑、HEAD/pin 前进到 `44a064f`），
-CG4.1–CG4.6 未开工；文件见
-[2026-12-CG4-clim-foundation-consolidation.md](2026-12-CG4-clim-foundation-consolidation.md)。SK1（sketch
-演示动画对象，SK1.1–1.5；SK1.6 可选未做）、CM3（光标缝隙模型 T1–T5，含 T2 尾巴）
-与 PF1.7（`.eikon` pagedata 的 zlib 压缩）均已完成，随
-[batch7](../archive/2026-12-archive-batch7.tar.gz) 归档；本目录不再保留这三份任务
-文件。CG2 已于 2026-12-09 结项并随
-[batch6](../archive/2026-12-archive-batch6.tar.gz) 归档（包内
-`2026-12-CG2-clim-completion.md`）。CG1 与 EX5 同日随
-[batch5](../archive/2026-12-archive-batch5.tar.gz) 归档（包内
-`2026-12-CG1-clim-foundation.md`、`2026-12-EX5-export-into-core.md`）。
-2026-12-08 的 22 份 completed 任务文件在
-[batch4](../archive/2026-12-archive-batch4.tar.gz)
-（CK1/CM1/D/DO1/DP1/DT1/ER2/GM1/GP1/IN1/KN1/PF1/PF2/PK1/PS1/RF1/RH1/RH2/TM1/
-TR1/TX1/V，包内文件名加 `2026-12-` 前缀）。
+**当前队列（2026-12-10 更新）：空。** PA1（Lisp AI 的 paredit 闸门，PA1.0–PA1.5；
+PA1.6 不扩展、PA1.7 暂缓）与 CG4（CLIM 根基夯实，CG4.0–CG4.6，带偏差）均已完成并
+随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档。CG3（document surface
+只有 CLIM output record 一条路径）完成（带偏差），文件仍留在本目录作历史参考。
+下一步新工作按 §0 建任务文件、登记队列再开窗。
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
-| CG4 CLIM 根基夯实：retained record、跨帧增量、overlay pane、布局协议与验收收口 | [2026-12-CG4-clim-foundation-consolidation.md](2026-12-CG4-clim-foundation-consolidation.md) | in-progress（CG4.0/CG4.1 完成，CG4.2/CG4.3/CG4.4/CG4.5 部分，2026-12-10） | CG4.0：caret WIP 落盘 `7a2ecc83`，CLIM core 2193/0、raster 81/0、sdl2 139/0，pin `ab01c6b`。CG4.1（偏差：页窗口）：页内滚动只平移 history + replay，735KB scroll p95 61→11ms（warm），MND 42ms。CG4.2（部分）：光标/选区记录拆出正文，滚动/光标移动记录数 1204 不变，`check-repaint-idempotence` 6/0；连打 50 字 ≤2 块未达成。`make test` 383/0、`make smoke` 22/0。CG4.3 保留 overlay adapter 并修掉浮层记录泄漏（`check-overlay-adapter` 3/0）；CG4.4 记为 manual rack 正式例外；CG4.5（字体链）多级回退 9/0，图片仿射/device recording/拖拽未做。CG4.6 收口未开工 |
-| PA1 Lisp AI 写入的 paredit 平衡闸门：`paredit-mode` 约束 `editor-act edit` / `lisp-source replace-form` / `write-file` 的最终括号平衡 | [2026-12-PA1-lisp-paredit-ai.md](2026-12-PA1-lisp-paredit-ai.md) | completed（2026-12-10） | PA1.0–PA1.5 完成：PA1.0 事务内校验；PA1.1 call-command 白名单；PA1.2 `|...|`/`\`；PA1.3 `check-paredit-ai` 38/0；PA1.4 code/before-report/`:paredit` 状态；PA1.5 文档。PA1.6 为不扩展边界，PA1.7 暂缓 |
 | CG3 CLIM 单一显示真相：document surface 全量走 output record，删 scene 与运行时切换 | [2026-12-CG3-clim-single-truth.md](2026-12-CG3-clim-single-truth.md) | 完成（带偏差，2026-12-10） | CG3.0/3.2/3.5 完成：装饰盒类型化、record-only、scene/cutoff/变量删除；retained record 原型回退，跨帧增量与独立 overlay pane 未做；实测见文件 §9 |
 | SK1 Sketch 演示动画对象：把 sketch 的 API 移植成 CLIM 绘制，文档里放行内对象 | [2026-12-SK1-sketch-animation.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | 新系统 `eikonal.sketch`（只依赖 CLIM）+ `.eikon` 的 `sketch-object`：惰性、显式 run、逐帧只重画对象矩形；鼠标走新的行内对象协议 + 指针捕获，键盘走 view-state 焦点 + 会话命令表 provider（`C-x`/`M-x` 归编辑器、`C-c`/`C-g` 归 sketch、Esc 退出）。实测核心 `make test` 383/0，sketch 套件 48/0；eikon `check-sketch` 30/0。详见文末「结果」 |
 | CM3 光标缝隙模型：位置/几何/移动/编辑一次归一，删对象侧别与扁平/路径两套几何 | [2026-12-CM3-caret-gap-model.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | T1 位置代数、T2 内容行/停靠几何（旧几何已删）、T3 gap 移动/退格、T4 同容器嵌套 replace、T5 plain/rendered 投影；`make test` 383/0、`make smoke` 22/0，探针 10/0+8/0+7/0 |
@@ -91,14 +75,11 @@ adapter。**CG2 已补 surface accept/焦点、删 `presentation-accept`；拖�
 与 `%place-windows` 仍保留**（见 [batch6](../archive/2026-12-archive-batch6.tar.gz)）。
 面向读者的摘要见 [../clim-foundation.md](../clim-foundation.md)。
 
-CG4 直接承接 CG3 §9.3 的偏差：retained record 回退、跨帧增量与独立 overlay pane
-未做、`%PLACE-WINDOWS` 保留。它不是新功能，而是「夯地基」：先把当前
-**每帧清 history → 重录 → replay** 改成 retained content record，再补跨帧增量、
-独立光标/选区记录、浮层 pane 与布局协议，最后把测试数字、HEAD 与 pin 收口。
-开工前先做 CG4.0：当前工作树有另一个会话留下的、未提交的 content-lines caret 修复；
-该会话最后 `make test` 实跑全绿（467/417/34、核心 383/0），但改动没有提交。CG4.0
-先审阅并落盘这份 WIP，再收口测试数字、HEAD 与 pin；在它完成前不要开 CG4.1 之后的
-新窗口。
+CG4 直接承接 CG3 §9.3 的偏差，已于 2026-12-10 完成并随
+[batch8](../archive/2026-12-archive-batch8.tar.gz) 归档：CG4.0 基线收口、CG4.1
+页窗口 retained content、CG4.2 光标/选区记录独立、CG4.3 overlay adapter、CG4.4
+manual rack 正式例外、CG4.5 字体多级链、CG4.6 收口。偏差（50 字 ≤2 块、独立
+overlay pane、图片仿射/device recording/拖拽）见包内文件 §9。
 
 IS1 / NL1 / TF1 / SM2（2026-12-08 完成）已随 batch4 归档：IS1 image 自开发闭环
 （真实窗口工具回合 43/0）、NL1 原生 `.ebib`（2.0.0 / API 14）、TF1 字体接进主题
@@ -167,7 +148,7 @@ E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive �
 TF1/SM2 追加，[../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)）；
 2026-12-09 的 batch5 收 CG1/EX5 两份（[../archive/2026-12-archive-batch5.tar.gz](../archive/2026-12-archive-batch5.tar.gz)）；
 batch6 收 CG2 一份（[../archive/2026-12-archive-batch6.tar.gz](../archive/2026-12-archive-batch6.tar.gz)）。
-本目录现在只有这份 README。
+本目录现在只剩 CG3 的历史文件与这份 README。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。
@@ -183,4 +164,6 @@ E4/H2–H4 两份决定记录与其它 2026-12 任务分开，打进 archive/202
 `../archive/2026-12-archive-batch4.tar.gz`（包内文件名加 `2026-12-` 前缀）；同日两份
 审查报告打包在 `../archive/2026-12-archive-reviews.tar.gz`。2026-12-09 的 CG1/EX5
 打包在 `../archive/2026-12-archive-batch5.tar.gz`；同日 CG2 打包在
-`../archive/2026-12-archive-batch6.tar.gz`（包内文件名加 `2026-12-` 前缀）。
+`../archive/2026-12-archive-batch6.tar.gz`（包内文件名加 `2026-12-` 前缀）；
+2026-12-10 的 PA1/CG4 打包在
+`../archive/2026-12-archive-batch8.tar.gz`（包内文件名保持 `2026-12-` 前缀）。

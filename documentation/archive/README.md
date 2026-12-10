@@ -24,6 +24,8 @@
 > 1 份已完成任务：CG2）与
 > [2026-12-archive-batch7.tar.gz](2026-12-archive-batch7.tar.gz)（2026-12-10 打包的
 > 3 份已完成任务：SK1/CM3/PF1.7；`tasks/` 队列清空）与
+> [2026-12-archive-batch8.tar.gz](2026-12-archive-batch8.tar.gz)（2026-12-10 打包的
+> 2 份已完成任务：PA1/CG4）与
 > [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)（2026-12-08 打包的
 > 2 份审查报告：2026-11-23 自开发评估、2026-12-04 大文档 + knowledge 链接审查）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
@@ -264,6 +266,17 @@ SK1（sketch 演示动画）、CM3（光标缝隙模型）与 PF1.7（`.eikon` p
 | [2026-12-SK1-sketch-animation.md](2026-12-archive-batch7.tar.gz) | sketch 演示动画对象：`eikonal.sketch`（只依赖 CLIM）+ `.eikon` 的 `sketch-object`，显式 run、惰性动画、行内对象鼠标协议/指针捕获、会话命令表键盘焦点 | 完成（2026-12-10，SK1.1–1.5；SK1.6 可选未做）。核心 `make test` 383/0，sketch 套件 48/0，eikon `check-sketch` 30/0 | [../eikon-mode.md](../eikon-mode.md) §13、[../systems.md](../systems.md)、[../package-index.md](../package-index.md) |
 | [2026-12-CM3-caret-gap-model.md](2026-12-archive-batch7.tar.gz) | 光标缝隙模型一次归一：缝隙代数、行携带位置/内容行索引、caret-stop 移动、同容器嵌套 `DOCUMENT-REPLACE`、plain/rendered 文本投影 | 完成（2026-12-10，T1–T5 + T2 尾巴）。旧 `LAYOUT-CARET` 家族已删；`make test` 383/0、`make smoke` 22/0，探针 10/0+8/0+7/0 | [../document-model.md](../document-model.md) §2.4、[../typesetting.md](../typesetting.md) §4–5、[../status.md](../status.md) §3.1 |
 | [2026-12-PF1.7-pagedata-zlib.md](2026-12-archive-batch7.tar.gz) | `.eikon` pagedata 的 zlib 压缩：条目可按 `:compression :zlib` 声明，写端 `:auto`（≥1 KiB 且省 ≥2%），读端只认声明、坏数据报 `page-data-corrupt` | 完成（2026-12-10）。`check-page-pagedata` 26/0、`check-eikon-format` 42/0、`make test` 383/0 | [../eikon-mode.md](../eikon-mode.md) §3、[../../CHANGELOG.md](../../CHANGELOG.md) |
+
+## 2026-12-10 归档批次（batch8）
+
+PA1（Lisp AI 写入的 paredit 闸门）与 CG4（CLIM 根基夯实）两份已完成任务文件打包在
+[2026-12-archive-batch8.tar.gz](2026-12-archive-batch8.tar.gz)；包内文件名保持
+`2026-12-` 前缀。`tasks/` 队列清空。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-PA1-lisp-paredit-ai.md](2026-12-archive-batch8.tar.gz) | AI 写 Lisp 的括号平衡闸门：`paredit-mode`、`|...|`/`\` 扫描、`PAREDIT_UNBALANCED` 事务回滚、`call-command` 白名单、`:paredit` 状态 | 完成（2026-12-10，PA1.0–PA1.5；PA1.6 不扩展，PA1.7 暂缓）。`check-paredit-ai` 38/0；`make test` 383/0 | [../status.md](../status.md) §1、[../status.md](../status.md)、[../../dev/probes/](../../dev/probes/) |
+| [2026-12-CG4-clim-foundation-consolidation.md](2026-12-archive-batch8.tar.gz) | CLIM 根基夯实：retained content、跨帧增量、overlay、布局协议、设备/字体与收口 | 完成（2026-12-10，带偏差）：页窗口 retained content、光标/选区记录独立、overlay adapter、manual rack 例外、字体多级链；50 字 ≤2 块、独立 overlay pane、图片仿射/device recording/拖拽未做 | [../clim-foundation.md](../clim-foundation.md)、[../status.md](../status.md) §1/§3、[../../dev/probes/](../../dev/probes/) |
 
 ## 已清空的路线图（2026-11-27）
 

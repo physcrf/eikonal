@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CG4.6：CG4 收口（带偏差）**：CG4 任务文件与 PA1 一起归档
+  `documentation/archive/2026-12-archive-batch8.tar.gz`，`tasks/` 队列清空。
+  收口实测：`make test` 383/0、`make test-fast` 417/0、`make smoke` 22/0；CLIM core
+  2193/0、raster 81/0、sdl2 139/0；`check-repaint-idempotence` 6/0、
+  `check-overlay-adapter` 3/0、`check-font-fallback` 9/0、`check-caret-line-start`
+  13/0、`check-paredit-ai` 38/0。偏差：页窗口 retained、50 字 ≤2 块未达成、
+  overlay 非独立 pane、manual rack 例外、图片仿射/device recording/拖拽未做。
+
 - **2026-12-10 CG4.3（adapter 决定）：浮层不落记录**：choice card 继续走
   `OVERLAY-PAINTER` adapter（独立 pane 在 `:DISPLAY-TIME T` 的转录区会闪）。修复
   `DOCUMENT-SURFACE-PAINT-OVERLAY-LIVE` 没有关 `:record` 的泄漏：之前每次刷新都会把

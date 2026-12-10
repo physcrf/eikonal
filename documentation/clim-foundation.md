@@ -47,6 +47,7 @@
 | CG1.5 | input context / 命令循环（依赖 CG1.1+1.3） | 完成（CG2.1 补齐）：共享 event queue、pointer-only context、真实 SDL 左键块/文本 translator 与右键块边框 `describe-block`；surface CLIM `accept`、C-g 取消/焦点锁、M-x 节点参数已验收，自研 `presentation-accept` 已删除。点击 translator 用同一次事件的坐标定位 caret，presentation 身份用于 accept/describe；大文档的块 accept 也成立（`check-surface-accept` 10/0）。拖拽 translator 仍未单独验证 |
 | CG1.6 | 布局 / pane / gadget | 完成（带偏差）：split/close/rotate/分隔条/滚动条/任务按钮探针通过；`%place-windows` 保留为 manual rack 的 placement adapter |
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 完成（单系统 + `/tests`、包名统一；清理项归其他切片） |
+| CG4.0–4.6 | retained content / 增量 / 浮层 / 布局 / 设备字体收口 | **完成（带偏差，2026-12-10）**：页窗口 retained content（735KB scroll p95 61→11ms warm）、光标/选区记录独立、overlay adapter 记录泄漏修复、manual rack 正式例外、字体多级链；偏差：50 字 ≤2 块未达成、overlay 非独立 pane、图片仿射/device recording/拖拽未做。见 [batch8](archive/2026-12-archive-batch8.tar.gz) |
 | CG3.0–3.5 | 单一显示真相：document surface 只留 output record | 完成（带偏差，2026-12-10）：装饰盒类型化、record-only、scene/cutoff/变量删除；retained record 原型回退，跨帧增量与独立 overlay pane 未做。见 [tasks/2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md) §9 |
 
 CG4.4（2026-12-10）决定：**不修 CLIM hrack，把 manual rack 写成正式例外**。
