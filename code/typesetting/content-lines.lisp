@@ -20,13 +20,27 @@
 ;;; 行 → 位置（排版时写进 line-box）
 ;;; ---------------------------------------------------------------------------
 
+(defun text-box-document-p (box)
+  "True when TEXT-BOX names a document position.
+
+Generated boxes — the line prefix (section numbers, list markers) and the
+equation number — are painted text with an **empty path**: they belong to no
+document node, so `MAKE-DOCUMENT-POSITION-PATH` rejects them.  Geometry queries
+must treat them like decorations, not content (2026-12-10: a caret after a
+display equation hit the equation-number box through LAYOUT-STOP-GEOMETRY and
+raised \"document-position 的路径不能为空\").
+"
+  (and (text-box-p box)
+       (let ((path (text-box-path box)))
+         (and path (plusp (length path))))))
+
 (defun %content-boxes (line)
-  "LINE 里参与文档位置的盒：文字盒（跳过行首生成前缀）和行内对象盒。"
+  "LINE 里参与文档位置的盒：文字盒（跳过行首生成前缀/公式编号）和行内对象盒。"
   (remove-if (lambda (box)
-               (or (text-box-line-prefix-p box)
-                   (not (or (typep box 'text-box)
-                            (and (box-source box)
-                                 (not (typep box 'block-box)))))))
+               (if (text-box-p box)
+                   (not (text-box-document-p box))
+                   (not (and (box-source box)
+                             (not (typep box 'block-box))))))
              (line-box-boxes line)))
 
 (defun %object-box-document-path (box)
@@ -239,9 +253,8 @@ anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
 
 (defun %line-first-content-box (line)
   (find-if (lambda (box)
-             (and (not (text-box-line-prefix-p box))
-                  (or (typep box 'text-box)
-                      (%object-box-document-path box))))
+             (or (text-box-document-p box)
+                 (%object-box-document-path box)))
            (content-line-boxes line)))
 
 (defun %line-last-content-box (line)
@@ -305,8 +318,7 @@ boundary (two lines share it; AFFINITY picked one).
           (t
            (let* ((boxes (content-line-boxes line))
                   (x (or (loop for box in boxes
-                               when (and (text-box-p box)
-                                         (not (text-box-line-prefix-p box))
+                               when (and (text-box-document-p box)
                                          (%gap<= (eikonal.document:make-document-position-path
                                                   (text-box-path box)
                                                   (text-box-start box))
@@ -419,8 +431,7 @@ content box (the line end).
              (dolist (box boxes)
                (let ((left (+ line-x (box-x box)))
                      (right (+ line-x (box-x box) (box-width box))))
-                 (when (and (text-box-p box)
-                            (not (text-box-line-prefix-p box))
+                 (when (and (text-box-document-p box)
                             (<= left x)
                             (< x right))
                    (return-from layout-gap-at-pixel
@@ -437,8 +448,7 @@ content box (the line end).
              ;; 行内空白/行尾：盒左边之前算行首，其余算这一行最后一个内容盒之后的缝隙。
              (let ((content (remove-if-not
                              (lambda (box)
-                               (or (and (text-box-p box)
-                                        (not (text-box-line-prefix-p box)))
+                               (or (text-box-document-p box)
                                    (%object-box-document-path box)))
                              boxes)))
                (if (and content

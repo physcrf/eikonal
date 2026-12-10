@@ -166,3 +166,52 @@ object, nested list) and a trailing paragraph."
             (layout-stop-geometry layout (first stops))
           (let ((hit (layout-gap-at-pixel layout x (+ y 1.0))))
             (is (and (consp hit) (eq (first hit) :prefix)))))))))
+
+;;; 2026-12-10：编号 display 公式的行尾缝隙。公式行里除了对象盒还有**公式编号**文字盒
+;;; （SOURCE :EQUATION-NUMBER、PATH #()）。它不指向任何 document 节点，几何查询必须
+;;; 跳过；以前 LAYOUT-STOP-GEOMETRY 对它调用 MAKE-DOCUMENT-POSITION-PATH，报
+;;; 「document-position 的路径不能为空」。用户看到的是打开 mnd.eikon 后按 Esc
+;;; 重画 INFO-PANE / AI-STATUS-PANE 出错。
+(defclass content-lines-display-object () ())
+
+(defmethod typeset-display-object-p ((object content-lines-display-object))
+  (declare (ignore object))
+  t)
+
+(defmethod typeset-numbered-equation-p ((object content-lines-display-object))
+  (declare (ignore object))
+  t)
+
+(defun content-lines-equation-document ()
+  (eikonal.document:make-simple-document
+   :nodes (list (eikonal.document:make-text-run "before")
+                (eikonal.document:make-inline-object
+                 (make-instance 'content-lines-display-object))
+                (eikonal.document:make-text-run "after"))))
+
+(test stop-geometry-skips-the-equation-number
+  "The gap after a numbered display object must not feed its #() number box in."
+  (let* ((document (content-lines-equation-document))
+         (layout (typeset-document document (make-fixed-metrics)
+                                   :width 120 :equation-numbers t))
+         (gaps (content-lines-document-gaps document))
+         (errs 0)
+         (number-box
+           (loop for line across (layout-content-lines layout)
+                 thereis (find-if (lambda (box)
+                                    (and (text-box-p box)
+                                         (eq (box-source box) :equation-number)))
+                                  (line-box-boxes
+                                   (content-line-line line))))))
+    (is (not (null number-box))
+        "test setup needs a numbered display equation")
+    (dolist (gap gaps)
+      (handler-case (layout-stop-geometry layout gap)
+        (error () (incf errs))))
+    (is (zerop errs))
+    ;; 公式后的缝隙（对象节点之后那个兄弟）照样答得出几何。
+    (let ((after (eikonal.document:make-document-position 2 0)))
+      (multiple-value-bind (x y)
+          (layout-stop-geometry layout after)
+        (is (numberp x))
+        (is (numberp y))))))

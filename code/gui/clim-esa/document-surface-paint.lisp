@@ -148,8 +148,7 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
                           (eikonal.typesetting:text-box-style box))))))
           (let ((box
                   (find-if (lambda (box)
-                             (and (eikonal.typesetting:text-box-p box)
-                                  (not (eikonal.typesetting:text-box-line-prefix-p box))
+                             (and (eikonal.typesetting:text-box-document-p box)
                                   (<= (eikonal.typesetting:text-box-start box) offset)
                                   (<= offset (eikonal.typesetting:text-box-end box))))
                            boxes)))
@@ -497,7 +496,13 @@ cutoff stays until the record path gets a real scroll path.
                                                             :weakness :key))
 
 (defun document-surface-text-length (document)
-  "Cached approximate character count of DOCUMENT by concatenating top nodes."
+  "Cached approximate character count of DOCUMENT by concatenating top nodes.
+
+Counts the **rendered** text, not the content projection: formulas and images
+produce no content characters since CM3 T5, but they still take layout/paint
+work (and were counted through their `$...$` projection before).  Counting
+content alone made a 50 KiB math-heavy page look like 1.2 k characters and
+pushed it onto the record path (2026-12-10: headings vanished)."
   (when document
     (let* ((revision (doc:document-revision document))
            (cached (gethash document *document-surface-text-length-cache*)))
@@ -506,7 +511,7 @@ cutoff stays until the record path gets a real scroll path.
           (let ((total 0))
             (loop for i below (doc:document-node-count document)
                   for node = (doc:document-node-at document i)
-                  for text = (ignore-errors (doc:node-plain-text node))
+                  for text = (ignore-errors (doc:node-rendered-text node))
                   while (<= total *document-surface-record-path-max-text-length*)
                   do (incf total (length (or text ""))))
             (setf (gethash document *document-surface-text-length-cache*)
@@ -547,16 +552,15 @@ compares it to decide :select vs :update.
 
 With `*RECORD-BLOCK-BOXES*` true a block box becomes a
 TYPESET-BLOCK-RECORD in PANE's output history and is replayed through the
-existing painter.  The default nil keeps the old direct painting.
+existing painter.  The record is replayed **on every display**: the document
+surface is not a retained-output pane (each refresh records a new history), so
+UPDATING-OUTPUT's cache cannot skip the replay — doing so left every block
+(headings included) unpainted once the cache reported "unchanged"
+(2026-12-10: chapter titles disappeared while paragraph text stayed).
 "
   (if (and eikonal.typesetting.clim:*record-block-boxes*
            (typep box 'eikonal.typesetting:block-box))
       (let* ((path (eikonal.typesetting:block-box-path box))
-             (session (document-surface-session pane))
-             (document (and session (base:session-document session)))
-             (handle (and document
-                          (eikonal.presentation:presentation-handle-at-path
-                           document path :kind :block)))
              (cache (document-surface-block-cache-key pane))
              (record (eikonal.typesetting.clim:add-typeset-block-record
                       pane box
@@ -567,21 +571,17 @@ existing painter.  The default nil keeps the old direct painting.
                       :painter (lambda (stream layout x y)
                                  (declare (ignore stream x y))
                                  (eikonal.typesetting:paint-box painter layout)))))
-        (if (document-surface-record-path-active-p pane)
-            ;; CG1.5：记录路径下块也建 CLIM presentation，供 translator 后续接管。
-            ;; CG1.4：块记录再包一层 UPDATING-OUTPUT，消息/块的 cache-value 在这里。
-            (progn
-              (eikonal.clim:updating-output
-                  (pane :unique-id (list :block path) :cache-value cache
-                        :cache-test #'equal)
-                (eikonal.clim:replay-output-record record pane))
-              ;; Presentation record separately: nesting it inside
-              ;; UPDATING-OUTPUT leaves no presentation in the history.
-              (multiple-value-bind (x1 y1 x2 y2)
-                  (eikonal.clim:bounding-rectangle* record)
-                (eikonal.editor.base:present-node-segment
-                 pane path :block x1 y1 x2 y2)))
-            (eikonal.clim:replay-output-record record pane)))
+        ;; CG1.3/CG1.4：块记录直接重放，不包 UPDATING-OUTPUT。这个 pane 每次显示
+        ;; 都重建输出历史；UPDATING-OUTPUT 的 cache-test 认为块没变就会跳过显示体，
+        ;; 于是整块（标题、卡片、表格）在新一帧里没有像素（2026-12-10 用户报「章节
+        ;; 名不可见」）。CACHE 仍随记录保存，将来有真正的保留式 pane 再用。
+        (eikonal.clim:replay-output-record record pane)
+        (when (document-surface-record-path-active-p pane)
+          ;; CG1.5：记录路径下块也建 CLIM presentation，供 translator 后续接管。
+          (multiple-value-bind (x1 y1 x2 y2)
+              (eikonal.clim:bounding-rectangle* record)
+            (eikonal.editor.base:present-node-segment
+             pane path :block x1 y1 x2 y2))))
       (eikonal.typesetting:paint-box painter box)))
 
 (defun paint-document-surface-scene (pane scene &key object-sink)

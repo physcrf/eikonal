@@ -13,6 +13,19 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 修复 mnd.eikon 章节名不可见与 Esc 重画出错**：
+  1) 记录路径的阈值 `DOCUMENT-SURFACE-TEXT-LENGTH` 改数 **rendered** 文本（CM3 T5
+  之后公式/图片的 content 是空的，一份 50 KiB 的数学页只报 1.2 k 字符，被误判成
+  「小文档」走 record 路径）；
+  2) record 路径的块记录不再包 `UPDATING-OUTPUT`，每帧直接重放——这个 pane 每次显示
+  都重建输出历史，缓存认为块没变就跳过显示体，标题/卡片/表格整块没有像素；
+  3) `LAYOUT-STOP-GEOMETRY` / `LAYOUT-GAP-AT-PIXEL` / `DOCUMENT-SURFACE-CARET-CELL`
+  只认带非空 path 的文字盒：公式编号（`SOURCE :EQUATION-NUMBER`、`PATH #()`）是装饰
+  盒，之前显示公式后面的缝隙查询会对它调 `MAKE-DOCUMENT-POSITION-PATH`，报
+  「document-position 的路径不能为空」，并让 INFO-PANE / AI-STATUS-PANE 重画失败。
+  纯层回归 `typesetting/test/content-lines.lisp` 的
+  `stop-geometry-skips-the-equation-number`；`make test-fast` 383/0。
+
 - **2026-12-10 CM3 T2 尾巴：旧光标几何删除**：`LAYOUT-CARET`、
   `LAYOUT-PATH-CARET`、`LAYOUT-POSITION-AT`、`LAYOUT-PATH-AT` 及只服务它们的
   私有辅助从生产代码删除；`LAYOUT-LINE-EDGE-AT` / `LAYOUT-LINE-NEXT-ROW-START`

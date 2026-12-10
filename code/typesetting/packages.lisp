@@ -11,6 +11,7 @@
    #:text-box #:text-box-p #:make-text-box #:text-box-string #:text-box-style
    #:text-box-ink #:text-box-context #:text-box-offsets #:text-box-node-index #:text-box-path
    #:text-box-start #:text-box-end #:text-box-line-prefix-p
+   #:text-box-document-p
    #:hbox #:hbox-p #:make-hbox #:hbox-children
    #:hbox-from-boxes
    #:vbox #:vbox-p #:make-vbox #:vbox-children
