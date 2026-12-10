@@ -447,8 +447,6 @@
    #:read-free-text-question
    #:question-interrupt-gesture-p
    #:read-question-choice
-   #:ask-one-question-in-panel
-   #:answer-request-in-panel
    #:%advance-question-queue
    #:com-answer-user-question
    #:+user-question-poll-interval+

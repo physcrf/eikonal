@@ -1,5 +1,10 @@
-;;; frame 线程读一个答案、队列推进、超时与 ANSWER-USER-QUESTIONS。
-;;; 卡片/选择框渲染见 QUESTIONS.LISP。
+;;; 提问的界面：非阻塞 ASK-PANE、队列推进、超时与 ANSWER-USER-QUESTIONS。
+;;; 卡片文案见 QUESTIONS.LISP。
+;;;
+;;; 2026-12-10：生产路径不再用同步 ACCEPTING-VALUES（CHOOSE-ONE/CHOOSE-MANY）——
+;;; 它把表单画进 DOCUMENT-SURFACE-PANE，屏幕上不显示、键也到不了，frame 线程还会
+;;; 停在模态读键里把整个编辑器冻住。READ-QUESTION-CHOICE / ASK-ONE-QUESTION-IN-PANEL
+;;; 只剩离屏探针在用（见 dev/probes/check-question-choice.lisp），不要在界面路径上调。
 (cl:in-package #:eikonal.editor.chat)
 
 (defun question-choice-needed-p (question)
@@ -80,83 +85,179 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                        (t (values (list choice) nil nil)))))))
     (with-noted-errors () (close-overlay frame :question))))
 
-(defun ask-one-question-in-panel (frame pane pending index count question
-                                  &key before-read)
-  "问 QUESTION：有选项就摆选择框（READ-QUESTION-CHOICE），没有就回迷你缓冲读一行。
-返回 (选中标签 自定义文本 取消了吗)。"
-  (if (question-choice-needed-p question)
-      (read-question-choice frame pane pending index count question
-                           :before-read before-read)
-      (read-free-text-question pane index count question)))
-
-(defun answer-request-in-panel (frame request &optional asking-session)
-  "在 FRAME 上把 REQUEST 问完，返回回答 plist（用户取消时返回 NIL）。
-
-ASKING-SESSION 是**提问的会话**：frame 当前显示的可能是另一条（回合跑着时切了标签），
-问题卡片要写回提问那条，不能写进别人家（2026-11-16 全量审查）。
-
-只能在 **frame 线程**上调（读键）。"
-  (let ((pane (eikonal.clim:frame-standard-input frame))
-        (session (or asking-session (frame-chat-session frame)))
-        (pending (frame-user-question frame)))
-    (unless (typep pane 'eikonal.clim:standard-extended-input-stream)
-      ;; 没地方读键（没有迷你缓冲的窗口）：当作答不了。
-      (return-from answer-request-in-panel nil))
-    ;; 问题整段写进对话面板（标题、细节、选项都在那一条里）：选择框接在它后面。
-    ;; 有选项时**先让 READ-QUESTION-CHOICE 立起 choice/overlay，再追加卡片**：
-    ;; 卡片重画失败也不能让 pending 停在「有请求、没选择框」。
-    (let* ((questions (getf request :questions))
-           (first-question (and (plusp (length questions)) (aref questions 0)))
-           (choice-first-p (and first-question
-                                (question-choice-needed-p first-question)))
-           (card-appended-p nil)
-           (append-card
-             (lambda ()
-               (unless card-appended-p
-                 (when session
-                   (eikonal.chat:chat-append-message
-                    session :assistant (eikonal.editor.chat:question-card-text request) :kind :question))
-                 (setf card-appended-p t)))))
-      (unless choice-first-p
-        (funcall append-card)
-        (when (and session (eq session (frame-chat-session frame)))
-          (eikonal.editor.chat:refresh-chat-transcript frame :follow t)))
-      (unwind-protect
-           (let ((answers '()))
-             (loop for question across questions
-                   for index from 1
-                   do (multiple-value-bind (selected custom cancelled-p)
-                          (ask-one-question-in-panel
-                           frame pane pending index (length questions) question
-                           :before-read (unless card-appended-p append-card))
-                        (when cancelled-p
-                          (display-message "取消这一问（模型会知道你没答）")
-                          (return-from answer-request-in-panel nil))
-                        ;; `:CUSTOM` **只在真有自定义答案时才带上**：eikonal.harness 那边的输出 schema
-                        ;; 说它是「可选的字符串」，而带成 NIL 就是 `"custom": null` —— 工具当场
-                        ;; 拒收（实测：invalid output: value.answers[0].custom must be a string）。
-                        (push (list* :id (getf question :id)
-                                     :selected (coerce selected 'vector)
-                                     (when (and custom (plusp (length custom)))
-                                       (list :custom custom)))
-                              answers)))
-             (let ((ordered (nreverse answers)))
-               ;; 用户 2026-11-16（对齐 dsh web）：**选一下就是用户说了一句**。把回答作为
-               ;; 一条用户消息写进对话 —— 模型那边拿到的是工具结果，这里只是让记录读起来
-               ;; 像一段对话；回复正文也不再重复列出提问（见 QUESTION-CARD-TEXT）。
-               (when (and session ordered)
-                 (eikonal.chat:chat-append-message
-                  session :user (eikonal.editor.chat:question-answer-text request ordered)))
-               (list :answers (coerce ordered 'vector))))
-        ;; 问完了：迷你缓冲那一行擦掉，并请面板再画一次 —— CHOICE 已经在
-        ;; READ-QUESTION-CHOICE 里清掉，这一次重画才把选择框从屏幕上收走（不然最后那一问
-        ;; 的框要等到下一条消息来时才会消失）。
-        (eikonal.clim:window-clear pane)
-        (eikonal.editor.chat:refresh-chat-transcript frame)))))
-
 ;;; ---------------------------------------------------------------------------
-;;; 命令：frame 线程上的那一半
+;;; 2026-12-10：非阻塞问答题（ASK-PANE）
 ;;; ---------------------------------------------------------------------------
+;;;
+;;; 以前这一问用同步 ACCEPTING-VALUES（CHOOSE-ONE / CHOOSE-MANY）：表单画在
+;;; (EDITOR-WINDOW FRAME) —— 一块 DOCUMENT-SURFACE-PANE —— 上，而键盘焦点在迷你缓冲。
+;;; 结果是屏幕上什么都不出现、键也到不了表单，frame 线程停在模态读键里，整个编辑器
+;;; 跟着冻住（2026-12-10 实测：审批一问挂了五分钟，重开窗口才解开）。
+;;;
+;;; 现在走 ASK-PANE：挂在迷你缓冲上方 rack 里的 ACCEPT-VALUES-PANE，打开立刻返回、
+;;; 把键盘焦点拿到表单上，命令循环继续跑；OK/Cancel 在 frame 线程回填。答案仍然写进
+;;; PENDING-QUESTION，回合线程在 ANSWER-USER-QUESTIONS 里轮询 —— 两边接口没变。
+
+(defparameter +question-custom-label+ "自己写…"
+  "单选里的「自己写…」：选中后换一张自由文本的 ASK-PANE，不另起一问。")
+
+(defun %question-count (pending)
+  (length (getf (pending-question-request pending) :questions)))
+
+(defun %current-question (pending)
+  (let* ((questions (getf (pending-question-request pending) :questions))
+         (index (pending-question-index pending)))
+    (and (< index (length questions))
+         (aref questions index))))
+
+(defun %append-question-card (frame pending)
+  "把这一份请求的卡片写进**提问那条**会话（只写一次；用户可能已经切了标签）。"
+  (unless (pending-question-card-appended-p pending)
+    (setf (pending-question-card-appended-p pending) t)
+    (let ((session (pending-question-session pending)))
+      (when session
+        (eikonal.chat:chat-append-message
+         session :assistant
+         (eikonal.editor.chat:question-card-text (pending-question-request pending))
+         :kind :question)
+        (when (eq session (frame-chat-session frame))
+          (eikonal.editor.chat:refresh-chat-transcript frame :follow t))))))
+
+(defun %finish-question-request (frame pending &key cancelled)
+  "这一份请求问完（或取消）了：定状态、叫醒回合线程、收掉浮层。
+取消也算「答完了」：等着的线程看到 CANCELLED-P 就去拒绝那一问。"
+  (setf (pending-question-pane-state pending) nil)
+  (let ((session (pending-question-session pending))
+        (answers (nreverse (pending-question-answers pending))))
+    (cond
+      (cancelled
+       (display-message "取消这一问（模型会知道你没答）")
+       (setf (pending-question-answer pending) nil
+             (pending-question-cancelled-p pending) t))
+      (t
+       ;; `:CUSTOM` **只在真有自定义答案时才带上**：eikonal.harness 的输出 schema 说它是
+       ;; 可选字符串，带成 NIL 就是 `"custom": null`，工具当场拒收（实测）。
+       ;; 用户 2026-11-16（对齐 dsh web）：**选一下就是用户说了一句**。
+       (setf (pending-question-answer pending)
+             (list :answers (coerce answers 'vector))
+             (pending-question-cancelled-p pending) nil)
+       (when session
+         (eikonal.chat:chat-append-message
+          session :user
+          (eikonal.editor.chat:question-answer-text
+           (pending-question-request pending) answers))))))
+  (with-noted-errors () (%advance-question-queue frame pending))
+  (when (eq (pending-question-session pending) (frame-chat-session frame))
+    (with-noted-errors () (eikonal.editor.chat:refresh-chat-transcript frame :follow t))))
+
+(defun %record-question-answer (frame pending question selected custom)
+  (push (list* :id (getf question :id)
+               :selected (coerce selected 'vector)
+               (when (and custom (plusp (length custom)))
+                 (list :custom custom)))
+        (pending-question-answers pending))
+  (incf (pending-question-index pending))
+  (%ask-next-question frame pending))
+
+(defun %question-fields (question index count)
+  "这一问的 ASK-PANE 字段：没有选项就是一个字符串；多选是每个选项一个布尔；
+单选是一个 MEMBER（选项 +「自己写…」）。"
+  (let ((labels (eikonal.editor.chat:option-labels question)))
+    (cond
+      ((null labels)
+       (list (list :name :value
+                   :prompt (eikonal.editor.chat:question-prompt index count question)
+                   :type 'string :default "")))
+      ((getf question :multi-select)
+       (loop for label in labels
+             for i from 0
+             collect (list :name (intern (format nil "OPTION-~d" i) :keyword)
+                           :prompt (format nil "~a？ " label)
+                           :type :boolean
+                           :default (and (member i (eikonal.editor.chat:recommended-option-indices
+                                                     question))
+                                         t))))
+      (t
+       (list (list :name :choice
+                   :prompt (eikonal.editor.chat:question-prompt index count question)
+                   :type `(member ,@(append labels (list +question-custom-label+)))
+                   :default (first labels)))))))
+
+(defun %ask-next-question (frame pending)
+  (let ((question (%current-question pending)))
+    (if (null question)
+        (%finish-question-request frame pending)
+        (%open-question-pane frame pending question
+                             (1+ (pending-question-index pending))
+                             (%question-count pending)))))
+
+(defun %open-question-pane (frame pending question index count)
+  (let ((state (eikonal.editor.base:ask-pane
+                (%question-fields question index count)
+                :callback
+                (lambda (result cancelled invalid)
+                  (declare (ignore invalid))
+                  (%question-pane-answered frame pending question result cancelled)))))
+    (setf (pending-question-pane-state pending) state)
+    (%watch-question-abort frame pending state)
+    state))
+
+(defun %question-pane-answered (frame pending question result cancelled)
+  (cond
+    (cancelled (%finish-question-request frame pending :cancelled t))
+    (t
+     (let ((labels (eikonal.editor.chat:option-labels question)))
+       (cond
+         ((null labels)
+          (%record-question-answer frame pending question '()
+                                   (cdr (assoc :value result))))
+         ((getf question :multi-select)
+          (%record-question-answer
+           frame pending question
+           (loop for label in labels
+                 for i from 0
+                 when (cdr (assoc (intern (format nil "OPTION-~d" i) :keyword) result))
+                   collect label)
+           nil))
+         (t
+          (let ((choice (cdr (assoc :choice result))))
+            (cond
+              ((equal choice +question-custom-label+)
+               (%open-custom-question-pane frame pending question))
+              (t
+               (%record-question-answer frame pending question
+                                        (and choice (list choice)) nil))))))))))
+
+(defun %open-custom-question-pane (frame pending question)
+  (let ((state (eikonal.editor.base:ask-pane
+                (list (list :name :value
+                            :prompt (format nil "~a " (getf question :question))
+                            :type 'string :default ""))
+                :callback
+                (lambda (result cancelled invalid)
+                  (declare (ignore invalid))
+                  (if cancelled
+                      (%finish-question-request frame pending :cancelled t)
+                      (%record-question-answer frame pending question '()
+                                               (cdr (assoc :value result))))))))
+    (setf (pending-question-pane-state pending) state)
+    (%watch-question-abort frame pending state)
+    state))
+
+(defun %watch-question-abort (frame pending state)
+  "回合那边（超时/打断/关窗）把 ABORTED-P 置真时，把这张表单收掉。
+不盯的话，回合线程一小时后才走人，界面还停在框上吃键。"
+  (let ((sheet (eikonal.clim:frame-top-level-sheet frame)))
+    (labels ((check ()
+               (cond
+                 ((not (eq (pending-question-pane-state pending) state)) nil)
+                 ((pending-question-aborted-p pending)
+                  (setf (pending-question-pane-state pending) nil)
+                  (eikonal.editor.base:ask-pane-submit state :cancel t))
+                 (t
+                  (eikonal.clim:schedule-function-event sheet #'check 0.2)))))
+      (eikonal.clim:schedule-function-event sheet #'check 0.2)
+      state)))
 
 (defun %advance-question-queue (frame answering)
   "Remove ANSWERING from the frame's question state and show the next one, if any.
@@ -189,25 +290,29 @@ the full hour before giving up."
                                                ;; 丢掉（实测：命令一直没跑）。global-table
                                                ;; 是各表共同的根，哪儿都够得着。
                                                :command-table global-table) ()
-  "把 FRAME 上挂着的那一问问完（frame 线程）。回合线程在 ANSWER-USER-QUESTIONS 里等。"
+  "开始问 FRAME 上挂着的那一问（frame 线程）。回合线程在 ANSWER-USER-QUESTIONS 里等。
+
+表单是**非阻塞**的 ASK-PANE（迷你缓冲上方的 rack）：命令立刻返回，命令循环继续跑；
+人点 OK/Cancel 之后回调写 PENDING-QUESTION，回合线程那一侧的轮询接口不变。"
   (let* ((frame eikonal.clim:*application-frame*)
          (pending (and (typep frame 'eikonal) (frame-user-question frame))))
     (when pending
-      ;; AQ1.1：面板/重画任何一步出错，也必须把这一问按取消交回后端，
-      ;; 不能停在「pending 有、answer/cancelled 都没设」的状态。
-      (unwind-protect
-           (handler-case
-               (setf (pending-question-answer pending)
-                     (answer-request-in-panel
-                      frame (pending-question-request pending)
-                      (pending-question-session pending)))
-             (error (condition)
-               (display-message "提问界面出错，按取消交回：~a" condition)
-               (setf (pending-question-answer pending) nil)))
-        ;; 取消也算「答完了」：等着的那个线程看到 cancelled-p 就去拒绝那一问。
-        (setf (pending-question-cancelled-p pending)
-              (null (pending-question-answer pending)))
-        (with-noted-errors () (%advance-question-queue frame pending))))))
+      (unless (pending-question-session pending)
+        (setf (pending-question-session pending) (frame-chat-session frame)))
+      ;; AQ1.1：界面起不来的话也必须把这一问按「没有回答」交回后端，不能停在
+      ;; 「pending 有、answer/cancelled 都没设」的状态。
+      (handler-case
+          (progn
+            (%append-question-card frame pending)
+            (%ask-next-question frame pending))
+        ;; **别人**打断 frame 线程（eval 请求超时、全局 Stop）不是这一问的错：
+        ;; 以前这两类条件被 (ERROR ...) 一起吞掉，于是「frame 线程被 eval 超时打断」
+        ;; 被伪装成「用户取消了审批」（2026-12-10 实测）。原样抛回去。
+        (eikonal.editor.platform:eval-timeout (condition) (error condition))
+        (eikonal.editor.platform:eval-cancelled (condition) (error condition))
+        (error (condition)
+          (display-message "提问界面出错，按未回答交回：~a" condition)
+          (%finish-question-request frame pending :cancelled t))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 回合线程上的那一半 + 装钩子

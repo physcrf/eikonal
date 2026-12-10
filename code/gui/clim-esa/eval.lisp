@@ -548,8 +548,10 @@ NOT touched; this is not an image rollback.
   ()
   (:report (lambda (condition stream)
              (declare (ignore condition))
-             (format stream "Eval timed out (child or worker image).")))
-  (:documentation "The child process, or a :WORKER form, exceeded the request timeout."))
+             (format stream "Eval timed out (child, worker, or editor frame).")))
+  (:documentation "The child process, a :WORKER form, or a :FRAME form exceeded
+the request timeout.  For :FRAME the timer covers only the form itself, never
+the frame thread's other work (see the :FRAME branch of EVAL)."))
 
 (define-condition eval-cancelled (eval-error)
   ()
@@ -1099,59 +1101,46 @@ never falls back to the live image: child failure is a failed result."
          ;; Headless audits bind *APPLICATION-FRAME* to a default application,
          ;; not an EIKONAL frame; that is "no frame", not a handoff failure.
          (if (and frame (typep frame 'eikonal))
-             (let* ((budget (min (or timeout 15) +frame-eval-timeout-cap+))
-                    (frame-thread (ignore-errors
-                                    (eikonal.clim:frame-process frame)))
-                    (lock (sb-thread:make-mutex :name "eikonal frame eval done"))
-                    (done nil)
-                    (watchdog
-                      (and frame-thread
-                           (sb-thread:make-thread
-                            (lambda ()
-                              (sleep budget)
-                              (let ((fire nil))
-                                (sb-thread:with-mutex (lock)
-                                  (unless done (setf fire t)))
-                                (when fire
-                                  (ignore-errors
-                                    (sb-thread:interrupt-thread
-                                     frame-thread
-                                     (lambda () (error 'eval-timeout)))))))
-                            :name "eikonal frame eval watchdog"))))
-               (unwind-protect
-                    (handler-case
-                     (eikonal.editor.platform:call-with-image-write
-                      (lambda ()
-                       (handler-case
-                           (eikonal.editor.platform:editor-call-on-frame
-                            frame
-                            (lambda ()
-                              (unwind-protect
-                                   (%eval-form-now form check source package restart)
-                                (sb-thread:with-mutex (lock) (setf done t))))
-                            ;; The wait and the interrupt share BUDGET: at the cap
-                            ;; the caller gives up and the frame thread is
-                            ;; interrupted, instead of the frame staying frozen.
-                            :seconds budget)
-                         ;; EDITOR-CALL-ON-FRAME signals when the application has
-                         ;; no enabled frame (headless audit, boot window).  Turn
-                         ;; that into an EVAL-DENIED result; the agent must not get
-                         ;; a raw condition from a thread handoff.
-                         (error (condition)
-                           (%eval-failure
-                            (make-condition 'eval-frame-error
-                                            :reason (princ-to-string condition)
-                                            :cause condition)
-                            :form form :source source))))
-                      :timeout eikonal.editor.platform:*platform-image-write-frame-timeout*)
-                     (eikonal.editor.platform:image-busy (condition)
-                       (%eval-failure condition :form form :source source)))
-                 (sb-thread:with-mutex (lock) (setf done t))
-                 (when watchdog
-                   (ignore-errors
-                     (sb-thread:interrupt-thread
-                      watchdog
-                      (lambda () (sb-thread:terminate-thread watchdog)))))))
+             (let ((budget (min (or timeout 15) +frame-eval-timeout-cap+)))
+               ;; **不要**用看门狗线程 INTERRUPT-THREAD 打断 frame 线程：frame 线程
+               ;; 可能正在做别的事（等人在审批框上回答、跑命令），一次超时的 eval
+               ;; 会把那件事一起打断 —— 2026-12-10 实测：一个排队中的 frame eval
+               ;; 超时，正好把正在等批准的问答打断，问答被判成「界面出错」并取消，
+               ;; 于是审批自己消失、编辑器却仍停在模态读键里。
+               ;;
+               ;; 超时只包 FORM 自己：EDITOR-CALL-ON-FRAME 已经按墙钟等 BUDGET 秒，
+               ;; 并把还没跑到的排队 thunk 标成 cancelled（EDITOR-TOOLS.LISP 的
+               ;; B4 路径），所以「表单跑飞了」仍然收得回来，且只收这一条 ——
+               ;; 定时器只在 %EVAL-FORM-NOW 的动态范围里有效。
+               (handler-case
+                   (eikonal.editor.platform:call-with-image-write
+                    (lambda ()
+                      (handler-case
+                          (eikonal.editor.platform:editor-call-on-frame
+                           frame
+                           (lambda ()
+                             (handler-case
+                                 (sb-ext:with-timeout budget
+                                   (%eval-form-now form check source package restart))
+                               (sb-ext:timeout ()
+                                 (%eval-failure (make-condition 'eval-timeout)
+                                                :form form :source source))))
+                           :seconds budget)
+                        ;; EDITOR-CALL-ON-FRAME signals when the application has
+                        ;; no enabled frame (headless audit, boot window) or when
+                        ;; the frame thread did not get to the thunk inside
+                        ;; BUDGET.  Turn that into an EVAL-FRAME-ERROR result:
+                        ;; the agent must not get a raw condition from a thread
+                        ;; handoff.
+                        (error (condition)
+                          (%eval-failure
+                           (make-condition 'eval-frame-error
+                                           :reason (princ-to-string condition)
+                                           :cause condition)
+                           :form form :source source))))
+                    :timeout eikonal.editor.platform:*platform-image-write-frame-timeout*)
+                 (eikonal.editor.platform:image-busy (condition)
+                   (%eval-failure condition :form form :source source))))
              (%eval-failure (make-condition 'eval-denied
                                             :reason "no frame for :frame eval")
                             :form form :source source))))

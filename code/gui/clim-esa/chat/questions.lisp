@@ -62,10 +62,20 @@
   (request nil :read-only t)
   ;; 提问的会话（不一定是 frame 当前显示的那条）：卡片要写回它，不能写进用户后来
   ;; 切过去的另一条对话（2026-11-16 全量审查）。
-  (session nil :read-only t)
+  ;; 提问的会话：后端给的就是它；没给时由 com-answer-user-question 回落成
+  ;; frame 当前那条（所以这里不再是 :READ-ONLY）。
+  (session nil)
   (answer nil)
   (cancelled-p nil)
-  (aborted-p nil))
+  (aborted-p nil)
+  ;; --- 2026-12-10：非阻塞问答题（ASK-PANE）的进度 ---
+  ;; 一份请求可能有好几问：INDEX 是正在问第几问（0 基），ANSWERS 是已经答完的
+  ;; （push 进去的倒序，收尾时 nreverse）。PANE-STATE 是当前那张 ASK-PANE 的状态，
+  ;; 收掉/答完之后置 NIL —— 中止轮询靠它认「这一张还在不在」。
+  (index 0)
+  (answers '())
+  (pane-state nil)
+  (card-appended-p nil))
 
 (defun option-labels (question)
   "QUESTION 的选项标签，一个字符串列表。"
@@ -151,7 +161,7 @@
 (defun question-card-text (request)
   "面板上那一条 :QUESTION 消息的正文：**只写问题与细节，不列选项**（用户 2026-11-16）。
 
-选项由紧接着的选择框负责（`QUESTION-CHOICE-ROWS`）；把同一份选项再抄进正文，等于让
+选项由迷你缓冲上方的 ASK-PANE 表单负责（`QUESTIONS-ASK.LISP`）；把同一份选项再抄进正文，等于让
 回复正文把提问整个念一遍 —— 与 dsh web 的口径相反。答完由用户那条消息（`QUESTION-ANSWER-TEXT`）
 留下选了什么。"
   (with-output-to-string (stream)

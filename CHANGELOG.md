@@ -13,6 +13,22 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 审批/提问界面与 frame eval 超时**：
+  - 提问不再用同步 ACCEPTING-VALUES：表单画在 `(EDITOR-WINDOW FRAME)`
+    （`DOCUMENT-SURFACE-PANE`）上，实测该 pane 在 `editor-visible=NIL` 时是 0×0，
+    屏幕上没有像素、键盘焦点仍在迷你缓冲，key 到不了表单，frame 线程还停在模态
+    读键里 —— 整个编辑器冻住，只能等超时或别的 eval 把它打断。现在走非阻塞
+    `ASK-PANE`（`chat/questions-ask.lisp`）：挂在迷你缓冲上方、开的时候抢键盘焦点、
+    命令立刻返回；答案由回调写回 `PENDING-QUESTION`，回合线程的轮询接口不变。
+    `ASK-PANE` 补 `SHEET-OVERLAY-MIXIN`（没有它父 rack 把浮层当排版客户压成 1px，
+    实测「焦点在表单上、屏幕上什么都没有」），位置照 SMEX 浮层压在底栏之上。
+  - `:FRAME` eval 超时不再 `INTERRUPT-THREAD` frame 线程（会让正在等人的审批被
+    判成「界面出错」并取消，模型收到「审批被取消」）；超时改由 `SB-EXT:WITH-TIMEOUT`
+    只包 `%EVAL-FORM-NOW` 的动态范围，排队中的 thunk 仍由 B4 的 cancelled 标记跳过。
+  - 提问命令的 handler-case 不再吞 `EVAL-TIMEOUT` / `EVAL-CANCELLED`：外部打断原样
+    抛回，只有界面自己的错误才按「没有回答」交回。
+  - `READ-QUESTION-CHOICE` 退役为只给离屏探针用（它在窗口里画不出东西）；
+    `ANSWER-REQUEST-IN-PANEL` 已删。
 - **2026-12-09 审查修复**（对应 [status 3.5](documentation/status.md)）：
   - RF1.6 断点边界：顶层断点只认同层前驱，退格/Delete 两个分支都过
     `%document-range-editable-p`。`check-block-boundary-edit` 12 → 15 项，修复前

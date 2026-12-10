@@ -81,7 +81,8 @@
   `:restart-required`。要重装整文件用 `lisp-load {op:"load-file" / "compile-load"}`。
 - 跑探针：`lisp-eval {op:"eval", form:"..."}`（worker，纯 Lisp）；
   碰 buffer/CLIM 用 `lisp-eval {op:"eval", thread:"frame"}`，只做秒级探针：
-  frame 有 10 秒硬上限，到点由看门狗打断，窗口不再被一个 `(sleep 600)` 冻住。
+  frame 有 10 秒硬上限；超时只打断 `%EVAL-FORM-NOW` 自己（`SB-EXT:WITH-TIMEOUT`），
+  不再 `INTERRUPT-THREAD` 整个 frame 线程 —— 那会把正在等人的审批一起打断（2026-12-10）。
 - 分题型：静态事实（定义在哪、源码/文档/表里写了什么、列表有几个名字）先
   `grep` / `read`；只有运行时状态（已注册/可见工具、当前值、类/实例状态、
   buffer/document 内容、行为）才用 `lisp-inspect` / `lisp-eval`。工具面直接

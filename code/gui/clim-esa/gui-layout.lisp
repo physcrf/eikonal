@@ -769,8 +769,14 @@ returned with TIMED-OUT true.
 ;;; 不进入模态 accepting-values 循环，frame 命令循环继续跑。OK/Cancel 按钮在
 ;;; frame 线程收值、摘掉 pane、关浮层，再调回调。
 
-(defclass ask-pane (eikonal.clim.extensions:accept-values-pane)
-  ((state :initarg :state :reader ask-pane-state)))
+(defclass ask-pane (eikonal.clim:sheet-overlay-mixin
+                   eikonal.clim.extensions:accept-values-pane)
+  ((state :initarg :state :reader ask-pane-state))
+  (:documentation "迷你缓冲上方那张非阻塞表单。
+
+必须带 SHEET-OVERLAY-MIXIN：父 rack 已经排满（聊天列 + 信息行 + 迷你缓冲），
+不带这个标记类的孩子会被当成布局客户，挤到 min-height（常常 1px），
+于是「表单开了、键盘焦点也在，屏幕上却什么都没有」（2026-12-10 实测）。"))
 
 (defstruct (ask-pane-state (:constructor %make-ask-pane-state))
   frame pane fields done result cancelled invalid callback enforce-validation
@@ -878,8 +884,18 @@ to drive it programmatically.
                                          :width 420 :height 140)))
       (setf (ask-pane-state-pane state) pane)
       (eikonal.clim:sheet-adopt-child parent pane)
-      (eikonal.clim:resize-sheet pane 420 140)
-      (eikonal.clim:move-sheet pane 24 24)
+      ;; 位置照 SMEX 浮层那一套：横向居中、纵向压在 info 行 + 迷你缓冲之上。
+      ;; 不这样做的话 (24,24) 会把它钉在窗口左上角（2026-12-10 实测），
+      ;; 和「迷你缓冲上方」的注释对不上。
+      (let* ((window-width (round (eikonal.clim:bounding-rectangle-width parent)))
+             (window-height (round (eikonal.clim:bounding-rectangle-height parent)))
+             (width (min 560 window-width))
+             (height 140)
+             (gap (+ (* 2 (ui-bottom-bar-height)) (design-px base:+space-2+)))
+             (x (max 0 (round (- window-width width) 2)))
+             (y (max 0 (- window-height height gap))))
+        (eikonal.clim:resize-sheet pane width height)
+        (eikonal.clim:move-sheet pane x y))
       (eikonal.clim:raise-sheet pane)
       (let ((port (eikonal.clim:port frame)))
         (setf (ask-pane-state-previous-focus state)
