@@ -300,3 +300,29 @@ T4 依赖 T1–T3；T5 最后。
 ## 8. 结果
 
 （未开工，待填：改了哪些文件、跑过哪些命令、数字、遗留。）
+
+## 9. 进展（2026-12-10，未完成）
+
+状态：**进行中**。T1 完成；T2 完成第一半（行携带位置 + 内容行索引 + 缝隙几何/
+命中，纯层测试通过），GUI 尚未切换、旧几何未删；T3/T4/T5 未开工。
+
+- **T1（完成，提交 `feat(document): one gap algebra for positions`）**：
+  `DOCUMENT-POSITION-VALID-P` 成为唯一判定，`FROM-PATH`/注解/片段/编辑原语都
+  委托它；新增 `CANONICAL`、`GAP-P`、`GAP-PREV/NEXT`、`GAP-ATOMS`、
+  `GAP-CONTAINER`；删 `%POSITION-IN-DOCUMENT-BOUNDS-P`、编辑侧重复检查与未用的
+  `CHECK-NODE-BOUNDARY`。契约写进 [document-model.md §2.4.1](../document-model.md)。
+  纯层 `code/document/test/gap.lisp` 枚举全部缝隙；`make test-fast` 文档套件
+  448 项（原 231）、`make test` 383/0。
+- **T2 第一半（完成，提交 `feat(typesetting): line positions and gap geometry`）**：
+  `line-box` 加 `START-POSITION`/`END-POSITION`（成行时写；包装行 NIL；克隆行
+  复制）；新 `content-lines.lisp`：`LAYOUT-CONTENT-LINES`（含嵌套行、绝对 x/y）、
+  `LAYOUT-LINE-INDEX`（缝隙 + affinity）、`LAYOUT-STOP-GEOMETRY`、
+  `LAYOUT-GAP-AT-PIXEL`、`LAYOUT-LINE-PREFIX-STOPS`；旧纵向索引改名
+  `LAYOUT-PAGE-LINE-INDEX` 让出名字。测试 `typesetting/test/content-lines.lisp`
+  对每个缝隙与旧 `LAYOUT-PATH-CARET` 等价（旧答不出的缝隙也要求有限几何）、
+  像素往返、软换行 affinity、前缀停靠位；`make test-fast` 排版套件 372 项、
+  `make test` 383/0。
+- **下一步**：T2 第二半（`DOCUMENT-SURFACE-*` 切到 stop 几何/命中，删
+  `LAYOUT-CARET`/`LAYOUT-PATH-CARET`/`LAYOUT-POSITION-AT`/`LAYOUT-PATH-AT` 与
+  对象矩形补丁）、T3（caret-stop 类型、`GAP-PREV/NEXT` 移动、前缀停靠位、删
+  侧别/前缀槽）、T4（嵌套 `DOCUMENT-REPLACE`）、T5（plain/rendered 投影）。
