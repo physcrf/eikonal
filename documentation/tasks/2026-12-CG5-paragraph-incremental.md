@@ -68,9 +68,10 @@ back recorded=0/reused=26。
   `.txt` 文本缓冲区：document revision 0→51、undo depth 2、正文长度 28→79、
   caret 到 (4,50)，截图里 50 个 x 和修改标记都在。真实鼠标点击 (600,300) 也把
   焦点/caret 落到编辑器。
-- 同一个注入在 `.md`（tree document）上没有插入：点击落在正文下方空白处，caret
-  停在 root (0,0)，不是文本节点；这是注入坐标的问题，不是 tree document 打字
-  结论。tree 文档的真实键盘/点击仍需人工或更准的坐标。
+- 同一个注入在 `.md`（tree document）上**没有插入**：按 native 坐标点击 text
+  caret（439,15）能把 caret 放到 (0,3)，但随后 50 个 `:TEXTINPUT` 与真实
+  keydown 'z' 都没有改变 revision/正文；`.txt` 缓冲区同一条路径正常。这**不是**
+  坐标问题，原因未定；tree document 的键盘插入仍需真键盘或继续查 key 事件路径。
 
 未做：鼠标点击 choice card/presentation 的活窗口验收、Markdown/表格/公式逐场景。
 
