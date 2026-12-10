@@ -30,16 +30,16 @@ EIKONAL_AGENT_RUNTIME_WRITE 约束，工具自己会拒绝。")
   "审批面板的第三个选项；只有 live 写工具的请求才出现。")
 
 (defparameter *auto-allow-live-eval-p* t
-  "When true, LISP-EVAL / EVAL-BATCH / LISP-LOAD-SYSTEM / LISP-LOAD-FILE need no
+  "When true, LISP-EVAL / EVAL-BATCH and the whole LISP-LOAD family need no
 approval prompt.
 
 The user asked for eval to run without repeated prompts (2026-11-24), for
-`lisp-load-system` to be allowed in every workspace (2026-11-26), and for
-`lisp-load-file` to be allowed in every workspace without approval (2026-11-26).
-`lisp-compile` still asks: it is usually the deliberate next step and can compile
-arbitrary files.  `lisp-load-file` is narrower: definition-only `.lisp` inside the
-eikonal checkout.  Bind this to NIL to restore the old per-session approval panel
-for all of them.")
+`lisp-load-system` / `lisp-load-file` in every workspace (2026-11-26), and on
+2026-12-10 for `lisp-load` as a whole: `lisp-eval` is the strongest of them and
+already runs silently, so keeping `compile` behind a prompt was inconsistent.
+`lisp-source` write ops (`replace-form` / `write-file` / `session-replay`) are
+NOT in this list: editing source still asks.  Bind this to NIL to restore the
+old per-session approval panel for all of them.")
 
 (defun guarded-agent-trust-p ()
   "True when the deployment runs EIKONAL_AGENT_TRUST=guarded.
@@ -60,8 +60,13 @@ this check)."
   (and *auto-allow-live-eval-p*
        (not (guarded-agent-trust-p))
        (stringp name)
-       (member name '("lisp-eval" "eval-batch" "lisp-load-system" "lisp-load-file"
-                      "lisp-compile-load")
+       (member name '("lisp-eval" "eval-batch"
+                      ;; 2026-12-10：lisp-load 整族放行（用户「lisp-load 仍然在审批」）。
+                      ;; 合并名兜底 op 省略/不认识的情况；其余是它映射出的原名。
+                      ;; lisp-eval 本来就是这个名单里最强的那个，compile 留在提示
+                      ;; 后面只是自相矛盾。lisp-source 的写 op 仍不在此列。
+                      "lisp-load" "lisp-load-system" "lisp-load-file"
+                      "lisp-compile" "lisp-compile-file" "lisp-compile-load")
                :test #'string=)
        t))
 

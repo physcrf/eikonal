@@ -176,20 +176,13 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                             layout path offset))))
              (nested (and path (> (length path) 1) path))
              (object-gap
-               (if (and (not nested) (zerop offset) (plusp node-index))
-                   (let* ((session (document-surface-session pane))
-                          (document (and session
-                                         (base:session-document session)))
-                          (count (and document
-                                      (doc:document-node-count
-                                       document))))
-                     (if (and count (< (1- node-index) count)
-                              (eq (doc:node-kind
-                                   (doc:document-node-at
-                                    document (1- node-index)))
-                                  :inline-object))
-                         eikonal.editor.surface:+inline-object-caret-gap+
-                         0))
+               ;; 行内对象**就在这一行、紧挨在光标左边**时让 3px；对象独占一行
+               ;; （display 公式）时不让 —— 否则段首那个字的光标会偏离左缘
+               ;; （用户 2026-12-09 报「段首的 T，光标落上去的时候有偏差」）。
+               (if (and (not nested) (zerop offset) (plusp node-index)
+                        (document-surface-object-on-caret-line-p
+                         pane))
+                   eikonal.editor.surface:+inline-object-caret-gap+
                    0)))
         (cond
           ;; 前缀里的停止位：x = 前缀盒左缘 + 第 K 个字符的偏移。

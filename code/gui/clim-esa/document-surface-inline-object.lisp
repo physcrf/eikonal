@@ -35,6 +35,56 @@ document delete removes the whole item (user 2026-11-24)."
         (when (eq (doc:node-kind node) :inline-object)
           (values (doc:node-object node) node))))))
 
+(defun document-surface-object-on-caret-line-p (pane)
+  "光标左/右那个行内对象**就在这一视觉行上**吗。
+
+display 公式/图片独占一行时，光标落在下一行行首（节点序列里前一个节点确实是对象），
+但屏幕上它并不在左边。按「紧挨对象」处理会让光标离开第一个字的左缘 3px
+（`+INLINE-OBJECT-CARET-GAP+`）、还画成细竖条 —— 用户 2026-12-09 报
+「段首的 T，光标落上去的时候有偏差」。
+
+两个方向都算「挨着对象」：光标在它后面（offset 0、前一个节点是对象），或光标在文字
+末尾、后一个节点是对象。判据是排版事实：光标这一行的盒子里有没有那个对象节点。"
+  (let* ((session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session)))
+         (layout (and pane (document-surface-layout pane)))
+         (caret (and session
+                     (base:view-state-caret (base:session-view-state session))))
+         (index (and caret (doc:document-position-index caret)))
+         (offset (and caret (doc:document-position-offset caret))))
+    (when (and document layout caret index offset)
+      (let* ((count (doc:document-node-count document))
+             (before (and (zerop offset) (plusp index) (< index count)
+                          (eq (doc:node-kind (doc:document-node-at document (1- index)))
+                              :inline-object)
+                          (1- index)))
+             (wanted
+               (or before
+                   (let ((node (and (< index count)
+                                    (doc:document-node-at document index))))
+                     (when (and node
+                                (eq (doc:node-kind node) :text)
+                                (= offset (length (doc:node-text node)))
+                                (< (1+ index) count)
+                                (eq (doc:node-kind
+                                     (doc:document-node-at document (1+ index)))
+                                    :inline-object))
+                       (1+ index))))))
+        (when wanted
+          (let* ((path (doc:document-position-path caret))
+                 (y (nth-value 1 (if (> (length path) 1)
+                                     (eikonal.typesetting:layout-path-caret
+                                      layout path offset)
+                                     (eikonal.typesetting:layout-caret layout caret))))
+                 (line (and y (eikonal.typesetting:layout-line-at-y layout y))))
+            (when line
+              (eikonal.typesetting:ensure-line-boxes layout line)
+              (and (find wanted (eikonal.typesetting:line-box-boxes line)
+                         :key (lambda (box)
+                                (eikonal.typesetting:box-node-index box))
+                         :test #'eql)
+                   t))))))))
+
 (defun document-surface-inline-object-adjacent-p (pane)
   "光标压在行内对象上，或紧挨在它前面时返回真。
 

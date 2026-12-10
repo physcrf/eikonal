@@ -13,6 +13,20 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 lisp-load 整族免审批**（用户「lisp-load 仍然在审批」）：
+  `*AUTO-ALLOW-LIVE-EVAL-P*` 的白名单扩到合并名 `lisp-load` 加它映射的五个原名
+  （compile / compile-file / compile-load / load-file / load-system）。理由和
+  bash/editor 那几条同源：`lisp-eval` 是最强的那个、本来就静默放行，把 compile 留在
+  提示后面自相矛盾。`lisp-source` 的写 op（replace-form / write-file /
+  session-replay）仍然逐次问。
+- **2026-12-09 段首那个字的光标不再偏 3px**（用户口径：「段首的 T，光标落上去的时候有偏差」）：
+  `+INLINE-OBJECT-CARET-GAP+`（3px）和新行内对象的细竖条光标，以前只看**节点序列**
+  ——前一个节点是行内对象就让位。可 display 公式/图片是独占一行的，光标落在下一行行首时
+  屏幕上对象并不在左边，于是段首那个字的光标离开左缘 3px、方块盖住半个字。
+  新增 `DOCUMENT-SURFACE-OBJECT-ON-CARET-LINE-P`（`document-surface-inline-object.lisp`）：
+  按排版事实判断那个对象盒是否**就在光标这一视觉行上**，`DOCUMENT-SURFACE-CARET-PIXELS`
+  的间隙与 `DOCUMENT-SURFACE-DRAW-CARET` 的细竖条都改用它。文档里有 15 处真行内公式
+  （对象与文字同一行）行为不变，25 处独占一行的 display 公式不再让位。
 - **2026-12-09 行首生成前缀（节号/列表圆点）的光标位**（用户口径：编号是排版生成的，
   「改成光标按左也能移动过去，看起来和普通字符串一样，只是无法改写」）：
   `%PREFIX-BLOCK-LINE` 造的前缀盒以前借用后面那段文字的 `PATH`/`NODE-INDEX`，于是标题

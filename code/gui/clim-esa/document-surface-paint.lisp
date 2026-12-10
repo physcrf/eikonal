@@ -312,8 +312,14 @@ PREFIX 非 NIL 时光标停在**生成的行首前缀**（节号、圆点）里�
                                                      caret
                                                      (eikonal.editor.surface:document-surface-caret-prefix
                                                       pane))
-                      (let ((width (if (eikonal.editor.surface:document-surface-inline-object-adjacent-p
-                                        pane)
+                      (let ((width (if (and (eikonal.editor.surface:document-surface-inline-object-adjacent-p
+                                            pane)
+                                           ;; 对象必须在**同一视觉行**上：独占一行的
+                                           ;; display 公式后面那个字，光标仍是宽方块
+                                           ;; （用户 2026-12-09 报「段首的 T，光标落
+                                           ;; 上去的时候有偏差」）。
+                                           (document-surface-object-on-caret-line-p
+                                            pane))
                                        ;; 光标在行内对象前/后（或紧挨着前一个文本节点
                                        ;; 末尾）时，宽方块会盖住对象的第一个字形
                                        ;; （用户 2026-11-24：f 被光标遮住）。
