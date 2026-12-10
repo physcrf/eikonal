@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 CG5.0/CG5.1：段落级跨帧增量记录**：普通段落现在各有一条
+  `DOCUMENT-PARAGRAPH-RECORD`，键是排版层 `LINE-BOX-PARAGRAPH-KEY`；重排后键没变
+  的段落直接复用旧记录并平移位置，只重录受影响段落。带行内对象的段落仍逐行直录
+  （否则公式丢居中/字号）；presentation 按绝对坐标单独录，复用不影响点击。
+  新增 `check-record-incremental` 7/0：首帧 26 段，首段连打 50 字后
+  **recorded=1 / reused=25**；`check-surface-accept` 10/0；`check-repaint-idempotence`
+  6/0；MND 截图与改前逐像素一致。`make test` 383/0、`make smoke` 22/0。
+  **代价**：MND 滚动 p95 约 73–80ms（CG4.1 为 42ms），CG5.2 处理跨页/平移成本。
+
 - **2026-12-10 CG4.6：CG4 收口（带偏差）**：CG4 任务文件与 PA1 一起归档
   `documentation/archive/2026-12-archive-batch8.tar.gz`，`tasks/` 队列清空。
   收口实测：`make test` 383/0、`make test-fast` 417/0、`make smoke` 22/0；CLIM core

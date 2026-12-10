@@ -1,0 +1,81 @@
+# CG5 段落级跨帧增量记录：编辑只重录受影响段落
+
+> 状态：**in-progress（2026-12-11）**。CG5.0/CG5.1 已落地；CG5.2 的跨页
+> retained 与真实窗口验收待做。
+>
+> 目标：普通段落也进入 CLIM output record 树；revision 变化时，只要段落的排版
+> key 没变就复用旧记录，只重录受影响段落。这样 CG4.2 未达成的「连打 50 字
+> ≤2 块」在段落粒度上成立。
+>
+> 非目标：不改排版/盒模型；不追求 presentation 记录也复用；不重开 scene。
+
+## 1. 不变量
+
+1. 每个普通段落一条 `DOCUMENT-PARAGRAPH-RECORD`，键是排版层
+   `LINE-BOX-PARAGRAPH-KEY`（内容 + 段首下标 + 宽度/样式/断行）。
+2. key 没变的段落复用旧记录，只 `(setf output-record-position)` 平移到新 Y；
+   key 变了才重录该段。
+3. presentation 记录不放进段落记录：按绝对页面坐标单独录进 history，复用段落
+   时不会留下旧坐标的点击区，也不需要移动 presentation 记录。
+4. 块行（`BLOCK-BOX`）仍走原来的块记录路径，不参与段落分组。
+
+## 2. 切片
+
+### CG5.0 基线探针（完成）
+
+`dev/probes/check-record-incremental.lisp`：打开 300 段合成文档，首帧记录
+26 段；在首段连打 50 字后刷新，断言「重录 ≤2 段、复用 >0 段」。当前实测
+**recorded=1, reused=25**。
+
+### CG5.1 段落记录与复用（完成）
+
+- `document-record.lisp`：`DOCUMENT-PARAGRAPH-RECORD`、复用表、计数；
+- `document-surface-paint.lisp`：按 `LINE-BOX-PARAGRAPH-KEY` 分组，key 相同
+  复用旧记录并平移；新段落用 `WITH-OUTPUT-TO-OUTPUT-RECORD` 在段内相对坐标
+  录制后定位；
+- presentation 单独录：`%DOCUMENT-SURFACE-RECORD-PARAGRAPH-PRESENTATIONS`；
+- `document-surface.lisp`：最近一次新录/复用段数槽（探针读）。
+
+### CG5.2 跨页 retained（待做）
+
+当前仍是一页窗口；跨页 `WINDOW-CLEAR` 后只复用**同一页里 key 相同的段落**。
+下一步让跨页重录也先收集旧段落记录，按 key 复用（位置可平移），把跨页的
+重录量从整页降到新页里真正变化的段落。
+
+### CG5.3 真实窗口验收（待做）
+
+离屏探针只覆盖记录/像素/点击；需要真实窗口里连打、滚动、点击、公式/表格
+各过一遍。
+
+## 3. 结果
+
+### CG5.0/CG5.1（2026-12-11）
+
+跑了：
+
+- `check-record-incremental`：7/0，首帧 recorded=26/reused=0；50 字后
+  recorded=1/reused=25；
+- `check-repaint-idempotence`：6/0（记录数 1230 不变、两次 replay 像素一致）；
+- `check-surface-accept`：10/0（文本 presentation 在段落记录外，点击仍命中）；
+- `check-cg3-record-only`（MND）：7/0，records `(3996 . 1446)`；
+  MND 顶部截图与 CG5 之前逐像素一致（仅状态栏 1px 行差 72 像素）；
+- `make smoke` 22/0、`make test` 383/0。
+
+实现细节（CG5.1 修正）：
+
+- 带行内对象（公式/图片）的段落**不进段落记录**，继续逐行直录：段落记录在
+  `WITH-OUTPUT-TO-OUTPUT-RECORD` 的 pristine viewport 里录，公式会丢居中/字号
+  （CG3.1 的同一个坑）。纯文本段落才分组。
+- presentation 不放进段落记录，按绝对页面坐标单独录进 history；复用段落不会
+  留下旧坐标的点击区。`check-surface-accept` 10/0。
+- `typeset-block-record` 的默认 `:ink` 从 NIL 改成 `+BLACK+`，否则平移块记录时
+  CLIM 的 `gs-ink-mixin` 会拿 NIL region 调 `TRANSFORM-REGION`。
+
+已知问题/待办：
+
+- MND 滚动 p95 从 42ms 升到约 73–80ms（段落记录 + presentation 分开录 + 平移
+  成本）；CG5.2 要把跨页/平移成本收回来，再决定是否接受；
+- `typeset-block-record` 的 `:ink` 默认从 NIL 改成 `+BLACK+`：否则平移块记录
+  时 CLIM 的 `gs-ink-mixin` 会拿 NIL region 调 `TRANSFORM-REGION`（MND 探针
+  实测报错）；
+- 段落内动画行内对象在复用段落里不会重新登记动画 sink（下次重录才恢复）。

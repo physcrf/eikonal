@@ -255,6 +255,11 @@ column, instead of leaving a stale goal behind for the next up/down.
    ;; 不 WINDOW-CLEAR 正文。
    (content-chrome-key :initform :none
                        :accessor eikonal.editor.surface::document-surface-content-chrome-key)
+   ;; CG5：上一次重录 retained 页时新录/复用了几段（探针读；缓存命中时保留旧值）。
+   (last-recorded-paragraph-count :initform 0
+                                  :accessor eikonal.editor.surface::document-surface-last-recorded-paragraph-count)
+   (last-reused-paragraph-count :initform 0
+                                :accessor eikonal.editor.surface::document-surface-last-reused-paragraph-count)
    )
   (:default-initargs
    :display-time t

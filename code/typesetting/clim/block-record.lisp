@@ -35,7 +35,7 @@ accumulate across frames.
 The record's bounding rectangle comes from the layout box (width,
 height+depth); TYPESET-BLOCK-RECORD-REPLAY paints it with the existing block
 painter.  No children: block-level records are leaves in this first slice.")
-  (:default-initargs :stream nil :ink nil))
+  (:default-initargs :stream nil :ink eikonal.clim:+black+))
 
 (defmethod initialize-instance :after ((record typeset-block-record)
                                        &key layout

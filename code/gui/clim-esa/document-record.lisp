@@ -57,8 +57,13 @@ history 根记录会递归移动子记录并刷新各自的 band 索引，所以
 "
   (let ((history (with-noted-errors () (eikonal.clim:stream-output-history pane))))
     (when history
-      (let ((delta (- scroll (document-surface-content-record-scroll pane))))
+      ;; 记录存的是**屏幕**坐标：滚动量变大时内容要向上走，所以平移量是
+      ;; 「旧滚动 - 新滚动」。
+      (let ((delta (- (document-surface-content-record-scroll pane) scroll)))
         (unless (zerop delta)
+          ;; 平移 history 根一次：复合记录的 position setter 递归移动子记录并刷新
+          ;; band 索引。块记录必须有真 ink（见 typeset-block-record 的 default
+          ;; initargs），否则 gs-ink-mixin 会拿 NIL region 调 TRANSFORM-REGION。
           (multiple-value-bind (x y)
               (eikonal.clim:output-record-position history)
             (setf (eikonal.clim:output-record-position history)
@@ -76,7 +81,8 @@ replayed.  Answers the history record, or NIL when the pane has no history yet.
   (let ((history (document-surface-translate-content
                   pane (document-surface-scroll-value pane))))
     (when history
-      (let ((region (or region (document-surface-visible-region pane))))
+      (let ((region (or region (document-surface-visible-region pane)
+                        eikonal.clim:+everywhere+)))
         (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
           (eikonal.clim:replay-output-record history pane region)))
       history)))
@@ -87,3 +93,47 @@ replayed.  Answers the history record, or NIL when the pane has no history yet.
 
 (defvar *document-surface-record-window-height* nil
   "录制 retained content 时覆盖的内容高度（版面 y，px）。")
+
+;;; ---------------------------------------------------------------------------
+;;; Paragraph records (CG5.1)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 普通段落以前没有记录：display 把每一行、每个盒直接画进 history。于是 revision
+;;; 一变，整页的 text/graphics record 都要重录。这里给**每个段落**一条 compound
+;;; record，键是排版层的 `LINE-BOX-PARAGRAPH-KEY`（内容 + 段首下标 + 宽度/样式）；
+;;; 下一次重排时键没变的段落直接复用旧记录，只平移位置，不再重录。
+;;;
+;;; 段落记录里保存 presentation segment（相对记录原点的 y），复用时按新位置平移，
+;;; 这样 `PANE-PRESENTATION-SEGMENTS` 的缓存不会因为复用而丢。
+
+(defclass document-paragraph-record (eikonal.clim:standard-sequence-output-record)
+  ((paragraph-key :initarg :paragraph-key :reader document-paragraph-record-key)
+   (segments :initarg :segments :initform nil
+             :accessor document-paragraph-record-segments))
+  (:documentation "One typeset paragraph as a CLIM compound output record.
+
+Children are the paragraph's text/graphics/presentation records, recorded at page
+coordinates.  Reusing the record across a relayout moves the whole compound; the
+paragraph key is what decides reuse."))
+
+(defvar *document-surface-reused-paragraphs* nil
+  "Hash KEY -> old DOCUMENT-PARAGRAPH-RECORD, bound while a retained page rebuilds.")
+
+(defvar *document-surface-recorded-paragraph-count* 0
+  "How many paragraphs were newly recorded in the current display (CG5 probe).")
+
+(defvar *document-surface-reused-paragraph-count* 0
+  "How many paragraphs were reused from the previous page (CG5 probe).")
+
+(defun document-surface-collect-paragraph-records (history)
+  "Collect HISTORY's direct DOCUMENT-PARAGRAPH-RECORD children into a KEY->record hash.
+
+Called before WINDOW-CLEAR, so the old records stay alive while the new page is
+recorded; the display loop re-adds the ones whose key still matches.
+"
+  (let ((table (make-hash-table :test #'equal)))
+    (when history
+      (dolist (child (eikonal.clim:output-record-children history))
+        (when (typep child 'document-paragraph-record)
+          (setf (gethash (document-paragraph-record-key child) table) child))))
+    table))

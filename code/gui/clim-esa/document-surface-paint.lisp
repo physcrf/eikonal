@@ -501,6 +501,105 @@ CG4.1：浮层不随滚动走，悬停/选中状态也不该让正文重建；�
       (with-noted-errors ()
         (funcall overlay pane layout draw-y scroll pane-height)))))
 
+(defun %document-surface-line-at (line-index number)
+  (eikonal.typesetting:line-index-line line-index number))
+
+(defun %document-surface-paragraph-groupable-p (line)
+  "This line can join a paragraph record: it has a paragraph key and no block box."
+  (and (eikonal.typesetting:line-box-paragraph-key line)
+       (not (%document-line-holds-block-p line))))
+
+(defun %document-surface-line-holds-object-p (line)
+  "LINE 里有没有行内对象盒（公式/图片/占位符）。
+
+段落记录在 `WITH-OUTPUT-TO-OUTPUT-RECORD` 的 pristine viewport 里录；对象绘制依赖
+当时的 medium transformation，录进段落记录会丢公式居中/字号（CG3.1 的同一个坑）。
+带对象的段落继续逐行直录。
+"
+  (some (lambda (box)
+          (or (typep box 'eikonal.typesetting.clim:typeset-object-box)
+              (typep box 'eikonal.typesetting.clim:typeset-object-piece-box)))
+        (eikonal.typesetting:line-box-boxes line)))
+
+(defun %document-surface-paragraph-recordable-p (line-index start end)
+  (loop for number from start below end
+        for line = (eikonal.typesetting:line-index-line line-index number)
+        never (%document-surface-line-holds-object-p line)))
+
+(defun %document-surface-same-paragraph-p (line key)
+  (and (eq (eikonal.typesetting:line-box-paragraph-key line) key)
+       (not (%document-line-holds-block-p line))))
+
+(defun %document-surface-record-paragraph-presentations
+    (pane line-index start end x draw-y)
+  "Record CLIM presentations for the paragraph's text/object boxes.
+
+They are recorded **outside** the paragraph record, at absolute page
+coordinates, so reuse never has to move a presentation record and click
+hit-testing still sees the screen position.
+"
+  (loop for number from start below end
+        for line = (eikonal.typesetting:line-index-line line-index number)
+        for line-y = (+ draw-y (eikonal.typesetting:line-box-y line))
+        for baseline = (+ line-y (eikonal.typesetting:line-box-ascent line))
+        for painter = (eikonal.typesetting.clim:make-typeset-painter
+                       :stream pane :x x :y line-y :baseline baseline)
+        do (dolist (box (eikonal.typesetting:line-box-boxes line))
+             (cond
+               ((eikonal.typesetting:text-box-p box)
+                (eikonal.typesetting.clim:note-typeset-text-presentation
+                 painter box 0 0 0 0))
+               ((typep box 'eikonal.typesetting.clim:typeset-object-box)
+                (let ((box-x (+ x (eikonal.typesetting:box-x box))))
+                  (eikonal.typesetting.clim:note-typeset-object-presentation
+                   painter box
+                   box-x
+                   (- baseline (eikonal.typesetting:box-height box))
+                   (+ box-x (eikonal.typesetting:box-width box))
+                   (+ baseline (eikonal.typesetting:box-depth box)))))))))
+
+(defun %document-surface-record-paragraph (pane line-index start end x draw-y)
+  "Record (or reuse) the paragraph covering LINE-INDEX lines START..END.
+
+The visual record is built at paragraph-relative coordinates, then positioned
+at (X, DRAW-Y + first line Y), so a reused record is moved by setting its
+position.  Presentations are recorded separately at absolute coordinates.
+"
+  (let* ((first (eikonal.typesetting:line-index-line line-index start))
+         (base-y (eikonal.typesetting:line-box-y first))
+         (key (eikonal.typesetting:line-box-paragraph-key first))
+         (reused (and *document-surface-reused-paragraphs*
+                      (gethash key *document-surface-reused-paragraphs*)))
+         (record-y (+ draw-y base-y)))
+    (cond
+      (reused
+       (remhash key *document-surface-reused-paragraphs*)
+       (setf (eikonal.clim:output-record-position reused) (values x record-y))
+       (incf *document-surface-reused-paragraph-count*)
+       (eikonal.clim:add-output-record
+        reused (eikonal.clim:stream-output-history pane)))
+      (t
+       (let ((record nil)
+             (*presentation-document* nil)
+             (*presentation-segments* nil))
+         (setf record
+               (eikonal.clim:with-output-to-output-record
+                   (pane 'document-paragraph-record record :paragraph-key key)
+                 (loop for number from start below end
+                       for line = (eikonal.typesetting:line-index-line line-index number)
+                       for y = (- (eikonal.typesetting:line-box-y line) base-y)
+                       for baseline = (+ y (eikonal.typesetting:line-box-ascent line))
+                       for painter = (eikonal.typesetting.clim:make-typeset-painter
+                                      :stream pane :x 0 :y y :baseline baseline)
+                       do (dolist (box (eikonal.typesetting:line-box-boxes line))
+                            (paint-document-item pane painter box)))))
+         (setf (eikonal.clim:output-record-position record) (values x record-y))
+         (incf *document-surface-recorded-paragraph-count*)
+         (eikonal.clim:add-output-record
+          record (eikonal.clim:stream-output-history pane)))))
+    (%document-surface-record-paragraph-presentations
+     pane line-index start end x draw-y)))
+
 (defun document-surface-display (frame pane)
   "display function：量版面、画选区与内容、画光标。"
   (declare (ignore frame))
@@ -599,20 +698,90 @@ CG4.1：浮层不随滚动走，悬停/选中状态也不该让正文重建；�
                            (eikonal.typesetting:line-index-range-in-y
                             line-index clip-y0 clip-y1)
                            (values 0 (eikonal.typesetting:line-index-count line-index)))
-                     (loop for line-number from start below end
-                           for line = (eikonal.typesetting:line-index-line
-                                       line-index line-number)
-                           when (%document-line-visible-p line clip-y0 clip-y1 whole-lines)
-                             do (let* ((line-y (eikonal.typesetting:line-box-y line))
-                                       (baseline (+ draw-y line-y
-                                                    (eikonal.typesetting:line-box-ascent line)))
-                                       (painter
-                                         (eikonal.typesetting.clim:make-typeset-painter
-                                          :stream pane :x x
-                                          :y (+ draw-y line-y)
-                                          :baseline baseline)))
-                                  (dolist (box (eikonal.typesetting:line-box-boxes line))
-                                    (paint-document-item pane painter box))))))))
+                     (if *document-surface-record-at-content-origin*
+                         ;; CG5.1：录制 retained 页时按段落建记录，键没变的段落
+                         ;; 复用旧记录；块行仍逐行/逐块走原路径。
+                         (let ((count (eikonal.typesetting:line-index-count line-index))
+                               (number start))
+                           (loop while (< number end)
+                                 do (let* ((line (eikonal.typesetting:line-index-line
+                                                  line-index number))
+                                           (key (and (%document-surface-paragraph-groupable-p line)
+                                                     (eikonal.typesetting:line-box-paragraph-key line))))
+                                      (if (null key)
+                                          (progn
+                                            (when (%document-line-visible-p
+                                                   line clip-y0 clip-y1 whole-lines)
+                                              (let* ((line-y (eikonal.typesetting:line-box-y line))
+                                                     (baseline
+                                                       (+ draw-y line-y
+                                                          (eikonal.typesetting:line-box-ascent line)))
+                                                     (painter
+                                                       (eikonal.typesetting.clim:make-typeset-painter
+                                                        :stream pane :x x
+                                                        :y (+ draw-y line-y)
+                                                        :baseline baseline)))
+                                                (dolist (box (eikonal.typesetting:line-box-boxes line))
+                                                  (paint-document-item pane painter box))))
+                                            (incf number))
+                                          (let ((paragraph-start number)
+                                                (paragraph-end (1+ number)))
+                                            (loop while (and (plusp paragraph-start)
+                                                             (%document-surface-same-paragraph-p
+                                                              (eikonal.typesetting:line-index-line
+                                                               line-index (1- paragraph-start))
+                                                              key))
+                                                  do (decf paragraph-start))
+                                            (loop while (and (< paragraph-end count)
+                                                             (%document-surface-same-paragraph-p
+                                                              (eikonal.typesetting:line-index-line
+                                                               line-index paragraph-end)
+                                                              key))
+                                                  do (incf paragraph-end))
+                                            (if (%document-surface-paragraph-recordable-p
+                                                 line-index paragraph-start paragraph-end)
+                                                (%document-surface-record-paragraph
+                                                 pane line-index paragraph-start paragraph-end
+                                                 x draw-y)
+                                                ;; 带行内对象的段落：逐行直录，保住对象的
+                                                ;; medium transformation（公式居中）。
+                                                (loop for n from paragraph-start below paragraph-end
+                                                      for para-line =
+                                                        (eikonal.typesetting:line-index-line
+                                                         line-index n)
+                                                      when (%document-line-visible-p
+                                                            para-line clip-y0 clip-y1 whole-lines)
+                                                        do (let* ((line-y
+                                                                    (eikonal.typesetting:line-box-y
+                                                                     para-line))
+                                                                  (baseline
+                                                                    (+ draw-y line-y
+                                                                       (eikonal.typesetting:line-box-ascent
+                                                                        para-line)))
+                                                                  (painter
+                                                                    (eikonal.typesetting.clim:make-typeset-painter
+                                                                     :stream pane :x x
+                                                                     :y (+ draw-y line-y)
+                                                                     :baseline baseline)))
+                                                             (dolist (box (eikonal.typesetting:line-box-boxes
+                                                                           para-line))
+                                                               (paint-document-item
+                                                                pane painter box)))))
+                                            (setf number paragraph-end))))))
+                         (loop for line-number from start below end
+                               for line = (eikonal.typesetting:line-index-line
+                                           line-index line-number)
+                               when (%document-line-visible-p line clip-y0 clip-y1 whole-lines)
+                                 do (let* ((line-y (eikonal.typesetting:line-box-y line))
+                                           (baseline (+ draw-y line-y
+                                                        (eikonal.typesetting:line-box-ascent line)))
+                                           (painter
+                                             (eikonal.typesetting.clim:make-typeset-painter
+                                              :stream pane :x x
+                                              :y (+ draw-y line-y)
+                                              :baseline baseline)))
+                                      (dolist (box (eikonal.typesetting:line-box-boxes line))
+                                        (paint-document-item pane painter box)))))))))
               ;; 行号画在正文之后、presentation 记录之前：它在 gutter 里，不会压到字。
               (paint-document-surface-line-numbers
                pane layout draw-y clip-y0 clip-y1)
@@ -909,8 +1078,15 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                 (setf *document-surface-last-refresh-ms*
                       (%document-surface-milliseconds-since start)))))
           (t
-            (let ((clear-start (and *document-surface-refresh-instrumentation*
-                                    (get-internal-real-time))))
+            (let* ((clear-start (and *document-surface-refresh-instrumentation*
+                                     (get-internal-real-time)))
+                   ;; CG5.1：WINDOW-CLEAR 之前把旧段落记录收起来；键没变的段落
+                   ;; 在新一页里直接复用，不重录。
+                   (*document-surface-reused-paragraphs*
+                     (document-surface-collect-paragraph-records
+                      (with-noted-errors () (eikonal.clim:stream-output-history pane))))
+                   (*document-surface-recorded-paragraph-count* 0)
+                   (*document-surface-reused-paragraph-count* 0))
               ;; 清的时候挂上“正在重画”的守卫，避免 WINDOW-CLEAR 触发的
               ;; HANDLE-REPAINT 在清完前又画一遍。
               (let ((*document-surface-redrawing-p* t))
@@ -943,6 +1119,10 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                     (document-surface-content-chrome-key pane) chrome-key
                     (document-surface-content-record-scroll pane)
                     (document-surface-scroll-value pane)
+                    (document-surface-last-recorded-paragraph-count pane)
+                    *document-surface-recorded-paragraph-count*
+                    (document-surface-last-reused-paragraph-count pane)
+                    *document-surface-reused-paragraph-count*
                     (document-surface-content-record-p pane) t)
               (let ((replay-start (and *document-surface-refresh-instrumentation*
                                        (get-internal-real-time))))
