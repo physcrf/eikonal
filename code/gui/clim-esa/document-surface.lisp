@@ -215,6 +215,21 @@ column, instead of leaving a stale goal behind for the next up/down.
    (drag-anchor :initform nil :accessor eikonal.editor.surface:document-surface-drag-anchor)
    (drag-origin-x :initform nil :accessor eikonal.editor.surface:document-surface-drag-origin-x)
    (drag-origin-y :initform nil :accessor eikonal.editor.surface:document-surface-drag-origin-y)
+   ;; 行内对象的鼠标捕获（SK1.3）：按下时记下对象与它的版面位置，移动/松开一直
+   ;; 送到这个对象（拖到盒外也不夹紧）；期间不拉文本选区。
+   (pointer-capture-object :initform nil
+                           :accessor eikonal.editor.surface::document-surface-pointer-capture-object)
+   (pointer-capture-position :initform nil
+                             :accessor eikonal.editor.surface::document-surface-pointer-capture-position)
+   (pointer-capture-x :initform nil
+                      :accessor eikonal.editor.surface::document-surface-pointer-capture-x)
+   (pointer-capture-y :initform nil
+                      :accessor eikonal.editor.surface::document-surface-pointer-capture-y)
+   ;; 最近一个收过 hover 的对象；进入/离开只在它变化时发。
+   (hover-object :initform nil
+                 :accessor eikonal.editor.surface::document-surface-hover-object)
+   (hover-repaint-time :initform 0
+                       :accessor eikonal.editor.surface::document-surface-hover-repaint-time)
    ;; 这一屏真正画到的动画行内对象：(OBJECT X1 Y1 X2 Y2 TOKEN)。
    (animation-objects :initform nil :accessor eikonal.editor.surface:document-surface-animation-objects)
    (animation-pending-p :initform nil :accessor eikonal.editor.surface:document-surface-animation-pending-p)

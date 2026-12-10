@@ -71,6 +71,9 @@
                ;; 删句/删段）；扫描整篇纯文本，复用 WORD-MOTION 的偏移换算。
                (:file "document-unit-motion")
                (:file "document-surface-pointer")
+               ;; SK1.3：行内对象自己收鼠标（sketch 的 press/drag/release/hover），
+               ;; 指针捕获期间不拉文本选区。
+               (:file "document-surface-inline-mouse")
                ;; 主题 → 窗格的胶水：换底色、丢旧布局、重画。要早于 GUI.LISP，
                ;; 因为 ADOPT-FRAME 会调 APPLY-THEME-TO-FRAME。
                (:file "theme")

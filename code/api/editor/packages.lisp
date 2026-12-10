@@ -59,6 +59,12 @@
                 #:session-redo
                 #:session-object-at
                 #:session-command-table-override
+   #:session-plugin-command-table
+   #:register-session-command-table-provider
+   #:unregister-session-command-table-provider
+                #:session-plugin-command-table
+                #:register-session-command-table-provider
+                #:unregister-session-command-table-provider
                 #:make-view-state
                 #:view-state-caret
                 #:view-state-selection
@@ -265,6 +271,13 @@
                 #:inline-object-extend-selection
                 #:inline-object-enter
                 #:inline-object-break-pieces
+                #:inline-object-mouse-p
+                #:inline-object-mouse-down
+                #:inline-object-mouse-move
+                #:inline-object-mouse-up
+                #:inline-object-hover
+   #:inline-object-hover-p
+                #:inline-object-pointer-leave
                 #:paint-inline-object-piece
                 #:inline-object-undo
                 #:inline-object-redo
@@ -375,7 +388,8 @@
                 #:present-inline-object
                 #:animated-inline-object-p
                 #:animated-inline-object-frame-token
-                #:animated-inline-object-next-delay)
+                #:animated-inline-object-next-delay
+                #:animated-inline-object-tick)
   ;; v14：eval/result 与 image-status；v15：buffer-character-offset /
   ;; mode-symbol-at-point（LM1/EP1）。
   (:import-from #:eikonal.base
@@ -467,6 +481,9 @@
    #:session-redo
    #:session-object-at
    #:session-command-table-override
+   #:session-plugin-command-table
+   #:register-session-command-table-provider
+   #:unregister-session-command-table-provider
    #:make-view-state
    #:view-state-caret
    #:view-state-package-state
@@ -596,6 +613,13 @@
    #:inline-object-extend-selection
    #:inline-object-enter
    #:inline-object-break-pieces
+   #:inline-object-mouse-p
+   #:inline-object-mouse-down
+   #:inline-object-mouse-move
+   #:inline-object-mouse-up
+   #:inline-object-hover
+   #:inline-object-hover-p
+   #:inline-object-pointer-leave
    #:paint-inline-object-piece
    #:render-inline-object
    #:inline-object-undo
@@ -728,6 +752,7 @@
    #:animated-inline-object-p
    #:animated-inline-object-frame-token
    #:animated-inline-object-next-delay
+   #:animated-inline-object-tick
    #:eval-form
    #:define-page-operator
    #:placeholder-provider

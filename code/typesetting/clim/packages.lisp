@@ -60,9 +60,17 @@
    #:paint-inline-object-piece
    #:inline-object-undo
    #:inline-object-redo
+   #:inline-object-mouse-p
+   #:inline-object-mouse-down
+   #:inline-object-mouse-move
+   #:inline-object-mouse-up
+   #:inline-object-hover
+   #:inline-object-hover-p
+   #:inline-object-pointer-leave
    #:animated-inline-object-p
    #:animated-inline-object-frame-token
    #:animated-inline-object-next-delay
+   #:animated-inline-object-tick
    #:draw-inline-object
    #:draw-typeset-inline-object
    #:inline-object-typeset-box

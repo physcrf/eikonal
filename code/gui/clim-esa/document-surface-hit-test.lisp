@@ -320,6 +320,21 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
                 (when (and shift (not (document-surface-mark pane)))
                   (setf (document-surface-mark pane)
                         (base:view-state-caret state)))
+                ;; SK1.3：自己收鼠标的行内对象（sketch 演示）先拿按下：记捕获、
+                ;; 把光标放到对象上（键盘焦点靠它），不走选中/公式点击。
+                (when (and (not shift)
+                           object
+                           (inline-object-mouse-p object))
+                  (document-surface-start-inline-mouse
+                   pane object
+                   (if path
+                       (doc:make-document-position-path path 0)
+                       (doc:make-document-position index 0))
+                   layout-x content-y
+                   (document-layout-box-x box)
+                   (document-layout-box-y box))
+                  (document-surface-refresh pane)
+                  (return-from document-surface-click t))
                 (if shift
                     (let* ((local-x (- layout-x (document-layout-box-x box)))
                            (local-y (- content-y (document-layout-box-y box)))

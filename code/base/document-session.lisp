@@ -234,6 +234,37 @@ override.  The table may be a designator or a table object.")
     (declare (ignore session))
     nil))
 
+;;; ---------------------------------------------------------------------------
+;;; 插件声明的会话命令表
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `SESSION-COMMAND-TABLE-OVERRIDE` 的默认/特化方法只能有一个：math 已经对
+;;; DOCUMENT-SESSION 特化了它，别的包再对同一个类特化就会覆盖掉 math。所以再给
+;;; 一个**注册表**：包把自己的 provider 函数登记进来，focus target 在两个都问；
+;;; provider 自己判断「现在是否该由我接管」。返回 NIL 表示不接管。
+
+(defvar *session-command-table-providers* '()
+  "会话命令表的插件 provider：每个函数收 SESSION，返回表设计符或 NIL。")
+
+(defun register-session-command-table-provider (function)
+  "登记 FUNCTION 为会话命令表 provider；重复登记是幂等的。"
+  (check-type function function)
+  (pushnew function *session-command-table-providers* :test #'eq)
+  function)
+
+(defun unregister-session-command-table-provider (function)
+  "摘掉 FUNCTION；返回是否真的摘掉了。"
+  (let ((before (length *session-command-table-providers*)))
+    (setf *session-command-table-providers*
+          (delete function *session-command-table-providers* :test #'eq))
+    (/= before (length *session-command-table-providers*))))
+
+(defun session-plugin-command-table (session)
+  "按登记顺序问 provider，第一个非 NIL 的表设计符胜出；都没有给 NIL。"
+  (loop for provider in *session-command-table-providers*
+        for table = (ignore-errors (funcall provider session))
+        when table return table))
+
 (defun make-buffer-document-session (buffer &key mode)
   "为 BUFFER 造一个 `:BUFFER` backend 的 session。
 

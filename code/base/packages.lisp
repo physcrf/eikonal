@@ -696,6 +696,9 @@
    #:session-serialize
    #:session-object-at
    #:session-command-table-override
+   #:session-plugin-command-table
+   #:register-session-command-table-provider
+   #:unregister-session-command-table-provider
    #:ensure-document-operation
    #:document-operation-read-only-p
    #:document-view-state

@@ -86,6 +86,53 @@ The text pane resolves the object from the layout instead.")
     (declare (ignore piece))
     (draw-typeset-inline-object object stream x baseline ascent)))
 
+;;; ---------------------------------------------------------------------------
+;;; 行内对象的鼠标
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 默认 NIL：图片/公式/链接都不收鼠标，走的还是普通光标/选区路径。只有自己
+;;; 收鼠标的对象（SK1 的 sketch 演示）实现这些；坐标是**对象局部像素**、y 向下
+;;; （对象左上角是 0,0）。按下/移动/松开分开，是因为 sketch 的 on-click 发生在
+;;; 松开时，而按下还要能开始拖拽。
+
+(defgeneric inline-object-mouse-p (object)
+  (:documentation "OBJECT 现在要不要自己收鼠标（按下/移动/松开）？默认 NIL。")
+  (:method ((object t)) (declare (ignore object)) nil))
+
+(defgeneric inline-object-mouse-down (object pane x y button)
+  (:documentation "在对象局部 (X, Y) 按下 BUTTON（:LEFT/:MIDDLE/:RIGHT）。")
+  (:method ((object t) pane x y button)
+    (declare (ignore object pane x y button))
+    nil))
+
+(defgeneric inline-object-mouse-move (object pane x y)
+  (:documentation "按住期间的移动；坐标可以出对象盒（capture 不夹紧）。")
+  (:method ((object t) pane x y)
+    (declare (ignore object pane x y))
+    nil))
+
+(defgeneric inline-object-mouse-up (object pane x y button)
+  (:documentation "在对象局部 (X, Y) 松开 BUTTON；拖到盒外再松开也要能到这里。")
+  (:method ((object t) pane x y button)
+    (declare (ignore object pane x y button))
+    nil))
+
+(defgeneric inline-object-hover-p (object)
+  (:documentation "OBJECT 要不要收未按下的 hover？默认 NIL（避免鼠标一动就重画）。")
+  (:method ((object t)) (declare (ignore object)) nil))
+
+(defgeneric inline-object-hover (object pane x y)
+  (:documentation "未按下时指针在对象上移动；默认 NIL（不收 hover 的对象不实现）。")
+  (:method ((object t) pane x y)
+    (declare (ignore object pane x y))
+    nil))
+
+(defgeneric inline-object-pointer-leave (object pane)
+  (:documentation "指针离开对象（或离开窗口）。")
+  (:method ((object t) pane)
+    (declare (ignore object pane))
+    nil))
+
 (defgeneric inline-object-undo (object)
   (:documentation
    "Undo the object's own last edit, before the buffer's undo history.
@@ -120,6 +167,14 @@ buffer/document history.")
 (defgeneric animated-inline-object-next-delay (object)
   (:documentation "OBJECT 到下一帧还有多少秒；已经播完/暂停/不播放给 NIL。")
   (:method ((object t)) nil))
+
+(defgeneric animated-inline-object-tick (object)
+  (:documentation
+   "推进 OBJECT 一帧（动画时钟每拍对可见动画对象调一次）；默认什么也不做。
+
+**不要在 `ANIMATED-INLINE-OBJECT-FRAME-TOKEN' 里推进**：token 在绘制、登记、
+调度时都会被读，写在里面会一帧多步。surface 的 tick 先调这个，再比较 token。")
+  (:method ((object t)) (declare (ignore object)) nil))
 
 (defgeneric draw-inline-object (object stream x y ascent)
   (:documentation

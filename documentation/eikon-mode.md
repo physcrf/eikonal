@@ -339,7 +339,8 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 
 ## 10. 验证
 
-- `eikonal.eikon`：`check-eikon-format` / `check-eikon-mode` / `check-eikon-surface`；
+- `eikonal.eikon`：`check-eikon-format` / `check-eikon-mode` / `check-eikon-surface` /
+  `check-sketch`（SK1：页面往返、惰性、逐帧、鼠标、键盘焦点）；
 - 核心：`check-file-io` / `check-eikon-cross` / `check-api-surface`；
 - 退役：`.eik` 不再有注册格式、不是 document 文件、不自动进 `eikon-mode`；
 - 审计以脚本输出为准，数字不写死在这里。
@@ -397,3 +398,44 @@ numeric/author-year 显示 provider；文献条目身份是 `(book database, key
 - **边界**：`M-x eikon-goto-bibliography-entry` 仍跳到 `:bibliography` 块首；
   裸图片/link/PDF/嵌入文档等无编号行内对象仍不建索引条目，不能由
   `eikon-insert-cross-reference` 选。
+
+## 13. Sketch 演示动画（SK1，2026-12-10）
+
+页面里放一个 `sketch-object`，用 Processing/sketch 风格的代码画动画；**页面不存
+代码**，只存来源与参数：
+
+```lisp
+(sketch "demos/wave.lisp" :class "WAVE"
+        :width 480 :height 320 :fps 20
+        :params (:amplitude 80) :alt "wave demo")
+```
+
+- 编程模型在核心新系统 `eikonal.sketch`（`code/sketch/`）：只依赖 `eikonal.clim`，
+  没有 SDL2/OpenGL、没有第二个事件循环、没有外挂进程。`defsketch` 生成类，body 是
+  每帧的 `draw`；`setup`/`update` 可选。笔/颜色/形状/变换映射到 CLIM 图元：
+  `make-pen`、`with-pen`/`with-fill`/`with-stroke`/`no-fill`/`no-stroke`、
+  `background`、`rgb`/`rgba`/`gray`、`rect`/`circle`/`ellipse`/`line`/`polyline`/
+  `polygon`/`ngon`/`text`/`image`、`with-translation`/`with-rotation`（度）/
+  `with-scaling`/`push-matrix`/`pop-matrix`/`with-font`。写演示用便利包
+  `eikonal.sketch.user`（形状与 `*time*`/`*frame*` 都不用包限定）。
+- **惰性 + 显式运行**：打开 `.eikon` 不 `load`/`eval` 任何源码，对象画占位框并提示
+  `M-x sketch-run-at-point`；命令先显示文件路径确认，`load` 后建实例、跑 `setup`、
+  开始播放。缺文件/类/异常都进对象自己的失败原因，占位框显示原因。
+- **播放**：帧时钟接在 document surface 已有的动画 tick 上（上限 20fps、滚出视口
+  停）；`TICK` 钩子推进 `update`/帧号/时间，绘制只重画对象那块矩形。
+  `M-x sketch-pause/resume/reset/stop-at-point`。每帧有形状数/时间预算，超了只停
+  该对象。
+- **鼠标**：对象自己声明收鼠标时（有 `on-click`/`on-mouse-*`），按下/拖动/松开都
+  送进 demo（局部像素、y 向下），拖出对象盒也继续送；捕获期间不拉文本选区。
+  `on-hover`/`on-enter`/`on-leave` 只有 demo 声明 `on-hover` 时才收。按下只发一次
+  down，`on-click` 在松开时发。
+- **键盘（v1）**：命中的 demo 收全部绑定键（可打印字符、方向/翻页/编辑键、F1–F12、
+  `C-a`…`C-z`、`M-<char>`）；`C-x`/`M-x` 仍解析到编辑器前缀，`C-c`/`C-g` 归
+  sketch，`Esc` 退出。焦点只看「光标是否还在这个对象上」：状态挂在 view-state 的
+  包私有槽，会话命令表由注册的 provider 接管；光标移走/停播/换 buffer 后自动落回
+  普通编辑。聚焦时对象画 2px 焦点框，编辑器方块光标隐藏。
+- **导出**：`draw-inline-object` 本来就被导出层画进录制流，所以 SVG/PDF 里是矢量
+  图元；导出取**当前帧**。没运行的对象导出为占位（导出不替你 `load` 代码）。
+- **验证**：`make test`（核心 383/0）；eikonal.eikon 的 `tests/check-sketch.lisp`
+  （页面往返/惰性/逐帧/鼠标一次 down/键盘投递/焦点 provider/C-x、M-x、Esc 绑定，
+  30 项）与 `tests/check-eikon-format.lisp`、`tests/check-eikon-package.lisp`。

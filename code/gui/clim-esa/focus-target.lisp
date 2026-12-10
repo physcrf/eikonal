@@ -148,10 +148,13 @@ FORMULA-EDITOR-TABLE，Tab / C-c C-] 这些公式键才解析得到。**编辑�
 但 Tab、C-c C-/、C-c C-] 全都落到文档键上（用户 2026-11-29 要求输入框能数学输入）。"
   (let ((override (and session
                        (with-noted-errors ()
-                         (base:session-command-table-override session)))))
-    (and override
+                         (base:session-command-table-override session))))
+        (plugin (and session
+                     (with-noted-errors ()
+                       (base:session-plugin-command-table session)))))
+    (and (or override plugin)
          (with-noted-errors ()
-           (eikonal.clim:find-command-table override :errorp nil)))))
+           (eikonal.clim:find-command-table (or override plugin) :errorp nil)))))
 
 (defun %focus-target-editor-table (frame fallback)
   "编辑区的表：session 编辑上下文 > 命令表覆盖项 > session 模式表 > surface 表。

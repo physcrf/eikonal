@@ -197,7 +197,15 @@
   (:import-from #:eikonal.typesetting.clim
                 #:animated-inline-object-frame-token
                 #:animated-inline-object-next-delay
-                #:animated-inline-object-p)
+                #:animated-inline-object-p
+                #:animated-inline-object-tick
+                #:inline-object-mouse-p
+                #:inline-object-mouse-down
+                #:inline-object-mouse-move
+                #:inline-object-mouse-up
+                #:inline-object-hover
+                #:inline-object-hover-p
+                #:inline-object-pointer-leave)
   (:import-from #:eikonal.editor.base
                 #:*collect-presentation-segments-p*
                 #:*presentation-document*

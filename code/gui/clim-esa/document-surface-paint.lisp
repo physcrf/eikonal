@@ -869,6 +869,9 @@ existing painter.  The default nil keeps the old direct painting.
       (let ((changed '()))
         (dolist (entry (document-surface-animation-objects pane))
           (destructuring-bind (object x1 y1 x2 y2 token) entry
+            ;; 先让对象推进一帧（sketch 的 update/帧号/时间），再比较 token。
+            ;; 推进不能放在 FRAME-TOKEN 里：token 在绘制/登记/调度时都会读。
+            (with-noted-errors () (animated-inline-object-tick object))
             (let ((current (with-noted-errors ()
                              (animated-inline-object-frame-token object))))
               (unless (eql current token)

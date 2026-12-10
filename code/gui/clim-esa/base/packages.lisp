@@ -22,6 +22,7 @@
   (:import-from #:eikonal.typesetting.clim
                 #:animated-inline-object-frame-token
                 #:animated-inline-object-next-delay
+                #:animated-inline-object-tick
                 #:animated-inline-object-p
                 #:box-object
                 #:box-object-ascent
@@ -39,7 +40,14 @@
                 #:inline-object-break-pieces
                 #:inline-object-click
                 #:inline-object-metrics
+                #:inline-object-mouse-down
+                #:inline-object-mouse-move
+                #:inline-object-mouse-p
+                #:inline-object-mouse-up
+                #:inline-object-hover
+   #:inline-object-hover-p
                 #:inline-object-p
+                #:inline-object-pointer-leave
                 #:inline-object-presentation-type
                 #:inline-object-redo
                 #:inline-object-sub-box-source-at
@@ -624,9 +632,17 @@
    #:paint-inline-object-piece
    #:inline-object-undo
    #:inline-object-redo
+   #:inline-object-mouse-p
+   #:inline-object-mouse-down
+   #:inline-object-mouse-move
+   #:inline-object-mouse-up
+   #:inline-object-hover
+   #:inline-object-hover-p
+   #:inline-object-pointer-leave
    #:animated-inline-object-p
    #:animated-inline-object-frame-token
    #:animated-inline-object-next-delay
+   #:animated-inline-object-tick
    #:draw-inline-object
    #:foreign-object-ink
    #:present-inline-object

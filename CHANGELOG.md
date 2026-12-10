@@ -13,6 +13,20 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 SK1：`.eikon` 里的 sketch 演示动画对象**：新核心系统
+  `eikonal.sketch`（`code/sketch/`）把 Processing/sketch 的 `defsketch`/`setup`/
+  `update`/`draw` + pen/形状/变换重新实现在 CLIM 上（无 SDL2/GL、无第二事件循环），
+  `eikonal.eikon` 加 `sketch-object`：页面只存 `(sketch "wave.lisp" :class "WAVE"
+  :width … :height … :fps …)`，打开文档不执行代码，`M-x sketch-run-at-point` 确认
+  后才 load；帧时钟接 surface 现有动画 tick（逐帧只重画对象矩形，20fps 上限、
+  滚出视口停）。鼠标按下/拖动/松开与 hover 走新的 `INLINE-OBJECT-MOUSE-*` 协议 +
+  pane 指针捕获（一次按下只发一个 down，拖动不拉选区）；键盘用 view-state 焦点 +
+  注册的会话命令表 provider 接管（`C-x`/`M-x` 仍归编辑器，`C-c`/`C-g` 归 sketch，
+  Esc 退出）。每帧有形状/时间预算，超限只停该对象。实测：`make test` 383/0；
+  `tests/check-sketch.lisp` 30/0（页面往返、惰性、tick、离屏光栅背景/小球、
+  一次 down、键盘投递、焦点 provider、绑定表）；`check-eikon-format` 42/0；
+  `check-eikon-package` 11/0。**结构性改动（新系统/新槽/新协议）→ 需要重启。**
+
 - **2026-12-10 块里只有一个行内对象时，光标可以站到对象两侧（`→` / `←` 切换）**：
   对象不占字符（`DOCUMENT-CHARACTER-COUNT` 的注释写明 inline object 投影为空），块里
   只有偏移 0 一个文档位置，所以「对象之后」从来不是位置——用户按 `→` 只能停在对象左边
