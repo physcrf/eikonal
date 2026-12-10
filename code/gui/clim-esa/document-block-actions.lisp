@@ -150,11 +150,13 @@
 
 (bind-key 'global-table '((#\h :control) (#\.)) 'com-describe-block-at-caret)
 
-;;; 左键块 → 交给原来的“按像素处理点击”逻辑（CG1.5 第五片）。
+;;; 左键块 → 交给原来的“按像素处理点击”逻辑（CG1.5 第五片，CG2.1 修正）。
 ;;;
-;;; record 路径的块现在是 CLIM presentation；pointer-only input context 命中后
-;;; 跑这个 translator。命令从 *PRESENTATION-CLICK-EVENT* 取同一次点击的坐标，
-;;; 调 DOCUMENT-SURFACE-CLICK，光标/选区/对象/链接的语义与未记录路径完全一致。
+;;; record 路径的块现在是 CLIM presentation；命令循环里点击命中 presentation 时
+;;; STREAM-INPUT-WAIT 先跑 translator，命中就不再把这个点击交给 pane 的
+;;; HANDLE-EVENT。命令从 *PRESENTATION-CLICK-EVENT* 取同一次点击的坐标，调
+;;; DOCUMENT-SURFACE-NOTE-PRESS（与 HANDLE-EVENT 共用，含拖动锚点），
+;;; 光标/选区/对象/链接的语义与未记录路径完全一致，且不会被处理两次。
 (defvar *block-describe-translator-count* 0
   "Test instrumentation: describe-block translator invocations.")
 
@@ -168,9 +170,7 @@
     (when event
       (let ((pane (eikonal.clim:event-sheet event)))
         (when (typep pane 'document-surface-pane)
-          (document-surface-click
-           pane (eikonal.clim:pointer-event-x event)
-           (eikonal.clim:pointer-event-y event)))))))
+          (document-surface-note-press pane event))))))
 
 (define-internal-command (com-document-block-click
                           :name "Click block"

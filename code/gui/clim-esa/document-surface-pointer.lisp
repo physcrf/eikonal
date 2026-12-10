@@ -48,9 +48,12 @@
 普通点击时手会抖 1px；没有阈值就会留下一个看不见的 mark，下一按方向键就意外扩选。
 ")
 
-(defmethod eikonal.clim:handle-event
-    ((pane document-surface-pane)
-     (event eikonal.clim:pointer-button-press-event))
+(defun document-surface-note-press (pane event)
+  "把一次左键按下变成光标/选区/对象动作，并记下拖动锚点。
+
+窗格的 HANDLE-EVENT 和 presentation translator 都走这里：translator 命中时
+STREAM-INPUT-WAIT 不再把同一次点击交给 HANDLE-EVENT，所以锚点必须在这里记，
+否则从块里开始拖动会没有选区。"
   (let* ((button (with-noted-errors () (eikonal.clim:pointer-event-button event)))
          (shift (logtest (eikonal.clim:event-modifier-state event)
                          eikonal.clim:+shift-key+)))
@@ -69,6 +72,11 @@
             (document-surface-drag-origin-y pane)
             (eikonal.clim:pointer-event-y event)))
     t))
+
+(defmethod eikonal.clim:handle-event
+    ((pane document-surface-pane)
+     (event eikonal.clim:pointer-button-press-event))
+  (document-surface-note-press pane event))
 
 (defmethod eikonal.clim:handle-event
     ((pane document-surface-pane)

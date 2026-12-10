@@ -324,8 +324,14 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
       (t nil))))
 
 (defun %open-question-overlay (frame pending question labels)
-  "单选的提问：一块 SMEX 那样的大选择框（非阻塞，键由浮层自己读）。"
-  (let* ((parent (eikonal.editor.base:extended-command-overlay-parent frame))
+  "单选的提问：一块 SMEX 那样的大选择框（非阻塞，键由浮层自己读）。
+
+父窗格用**卡片底下那块聊天转录 surface**，不是整帧的 vrack：REPAINT-SHEET 先画
+父再画孩子，所以聊天区自己的重画（鼠标掠过、流式刷新）会把卡片一起重画；挂在 vrack
+上时它是聊天 pane 的兄弟，聊天一重画就把卡片盖掉，下一次重画才补回来 —— 那就是
+「鼠标掠过闪一下」（2026-12-10 实测）。"
+  (let* ((parent (or (eikonal.editor.chat:chat-surface-pane frame)
+                     (eikonal.editor.base:extended-command-overlay-parent frame)))
          (rows (append (loop for label in labels
                              collect (list :label label :kind :option))
                        (list (list :label +question-custom-label+ :kind :custom)
@@ -342,18 +348,13 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
     (eikonal.clim:sheet-adopt-child parent pane)
     (let* ((window-width (round (eikonal.clim:bounding-rectangle-width parent)))
            (window-height (round (eikonal.clim:bounding-rectangle-height parent)))
-           ;; 卡片只占**聊天列**，不横跨整个窗口（2026-12-10 用户口径）。列的宽取
-           ;; frame 自己的当前值（用户可能拖过），列在窗口最左边，左右各留一点边距。
-           (chat-width (or (ignore-errors
-                             (eikonal.editor.base::frame-chat-column-width* frame))
-                           window-width))
-           (width (max 240 (min (- chat-width 24) (- window-width 24))))
+           (width (max 240 (min (- window-width 24) 640)))
            (height (+ (* 2 +question-overlay-padding+)
                       50
                       (* +question-overlay-row-height+ (length rows))))
-           (gap (eikonal.editor.base:overlay-bottom-gap))
-           (x (max 8 (round (- chat-width width) 2)))
-           (y (max 0 (- window-height height gap))))
+           (x (max 8 (round (- window-width width) 2)))
+           ;; 贴着父窗格底边：父是聊天转录区时，这就是输入卡片正上方那段。
+           (y (max 0 (- window-height height 8))))
       (eikonal.clim:resize-sheet pane width height)
       (eikonal.clim:move-sheet pane x y))
     (eikonal.clim:raise-sheet pane)
