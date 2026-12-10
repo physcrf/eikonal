@@ -161,8 +161,9 @@ Noto Sans Symbols2 → Symbola；CJK → Symbols2 → Symbola → emoji），emo
 
 2026-12-11（CG5.3 真实输入）：活窗口注入 50 个 SDL `:TEXTINPUT` 事件到 `.txt`
 缓冲区，revision 0→51、undo 2、长度 28→79、caret (4,50)，截图可见 50 个 x；
-鼠标点击也把焦点/caret 落到编辑器。`.md` tree document 的注入即使把 caret
-放到 (0,3) 也没有插入（`.txt` 同路径正常），原因未定，tree 文档真实输入仍待验。
+鼠标点击也把焦点/caret 落到编辑器。`.md` tree document 的点击在 native caret 坐标
+上没有移动 caret（仍是 path #(0)/offset 0），注入文本也没有插入；`.txt` 同路径
+正常。tree 文档点击/键盘事件路径仍未验清。
 
 2026-12-11（CG5.3 部分）：真实 SDL 窗口（DISPLAY=:0，状态目录指到工作区）打开
 MND 并滚动 600px，顶部/滚动截图都正确（公式居中、编号、无空白带）；窗口正常退出。
