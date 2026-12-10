@@ -1,8 +1,8 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-10（CG3 完成，带偏差：document surface 只剩
-> output record 一条显示路径，scene/cutoff/切换已删；装饰盒类型化；MND/735KB
-> 实测见 §1；跨帧增量与独立 overlay pane 未做）。
+> 状态：current；最后核对：2026-12-10（CG4.0 基线收口：caret WIP 落盘、CLIM 三套
+> 与 pin/HEAD 对齐；CG3 的偏差仍在：document surface 只剩 output record 一条显示
+> 路径，跨帧增量与独立 overlay pane 未做，见 §3/§4）。
 > 2026-12-08（IS1.0–1.6 完成，真实窗口工具回合 43/0；NL1.0–1.7 完成；D 接受、
 > V 完成；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
@@ -130,6 +130,15 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 因此仍是每帧重录可见内容，跨帧增量和独立 overlay pane 未做；详见
 [tasks/2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md) §9。
 
+2026-12-10（CG4.0）：**基线收口**。上一会话留下的 content-lines caret 修复审阅后
+落盘：段落/块边界不再算成「上一行行尾」（`%LINE-ENDS-AT-GAP-P`）、盒覆盖按文档
+位置而不是只比偏移（`TEXT-BOX-COVERS-POSITION-P`）、行首/行尾/盒边界的光标格
+分别踩字、方块、还给右边的字；新增 `dev/probes/check-caret-line-start.lisp` 13/0。
+实测：`make test` 383/0、`make test-fast` 417/0、`make smoke` 22/0；三套 CLIM
+测试 `eikonal.clim/test` 2193/0、`eikonal.clim.raster-image/test` 81/0、
+`eikonal.clim.sdl2/test` 139/0（`eikonal.clim/README.md` 的 2101 已改 2193）。
+`clim-fork.md` 的 HEAD 与 `dev/deps.sexp` 的 clim pin 一起前进到 `ab01c6b`。
+
 更早的逐日验证记录（2026-11-30～2026-12-08：LD1、image 自证/事务/会话、
 U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
 [history/2026-12-status-verification-log.tar.gz](history/2026-12-status-verification-log.tar.gz)。
@@ -187,7 +196,7 @@ U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
 | 文档对象与文献引用（XR1） | ✅ | `eikonal.document` 对象 identity（弱表、公式共用同一 id 空间）、`document-numbering` 单一来源（含已加载 include 子树）、`eikonal.eikon` 引用索引（label/identity/重复/未加载/30 章 0.20ms）、`reference`/`figure` 对象、表/代码题注、`:list-of-*`/`:bibliography` 生成块（layout 前按需刷新）、citation numeric/author-year 与 ebib provider、LaTeX/PDF 字面号 + `\hyperlink`/`\hyperref` 投影；2026-11-27 审查修复：figure 不再消耗公式号、bibliography 先加载再建索引、numeric 缺 key/括号/切 style、`ENTRY-TITLE` 包查找、XeLaTeX+ctex+amsmath+caption 导出、figure/块 label 物化、insert-reference 全索引目标；object identity 24、numbering 16、reference index 26、render 11、citation reference 18、bibliography 8、export refs 11、PDF 5，eikonal.eikon 9 脚本 + math 39 脚本全绿 |
 | 导出层（PNG/SVG/LaTeX，EX1） | ✅ | `eikonal.export`（源码在 core 的 `code/export/`）：页面模型（pt/A4/边距/页码）、行分页、PNG 离屏 raster（`dpi/72` 或 `:scale`、白/透明底、多页 `<basename>-<n>.png`，A4@2× 398ms）、SVG 矢量 painter（`<text>`、矩形/线/块框、pattern→base64 `<image>`，`rsvg-convert` 回栅格 1190×1684，vs PNG mean 6.68）、LaTeX 语义投影薄封装（只写 `.tex`，不跑 TeX）；EX1.1 把 metrics/painter/行内对象/块框下沉到 `eikonal.typesetting.clim`，GUI 与导出同源。公式 SVG、PDF、页眉页脚、页面级裁剪未做，见 [EX1 归档](archive/2026-11-archive-batch5.tar.gz) §10.5。IMG1 起 LaTeX 导出把图片统一写进 `assets/`：PDF 复制并保留页号，SVG/DSL 生成矢量 PDF（缺工具退回 PNG），导出目录可直接编译。 |
 | 嵌入文档引用 | ✅ | 按 path/title 保存，只读预览，`C-c C-o` 打开；`M-x eikon-import-document` 铺平 |
-| 宿主 Lisp 模式 | ✅ | 核心自带 `eikonal.lisp-mode`（`.lisp` / `.asd` / `.cl` / `.lsp`）：`IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`、注释/字符串/关键字 font-lock（变更行起增量扫描）。键：`M-.` / `M-?` xref，`C-c C-d` describe，`C-M-x` defun，`M-:` expression，`C-x C-e` last sexp，`C-c C-e` region，`C-c C-m` compile defun，`C-c C-k` load file，`C-c C-r` REPL，`C-c C-j` 提交 REPL（`*Lisp REPL*` 里 `C-j` / `C-RET` 同效），`C-c C-f` 刷新 font-lock，`C-c C-g` 清 REPL 输入。`check-lisp-mode` 57 项；见 [LM1](archive/2026-11-LM1-lisp-mode.md) |
+| 宿主 Lisp 模式 | ✅ | 核心自带 `eikonal.lisp-mode`（`.lisp` / `.asd` / `.cl` / `.lsp`）：`IN-PACKAGE` 跟踪、`mode-evaluate`、`mode-defun-bounds`、`mode-symbol-at-point`、注释/字符串/关键字 font-lock（变更行起增量扫描）。键：`M-.` / `M-?` xref，`C-c C-d` describe，`C-M-x` defun，`M-:` expression，`C-x C-e` last sexp，`C-c C-e` region，`C-c C-m` compile defun，`C-c C-k` load file，`C-c C-r` REPL，`C-c C-j` 提交 REPL（`*Lisp REPL*` 里 `C-j` / `C-RET` 同效），`C-c C-f` 刷新 font-lock，`C-c C-g` 清 REPL 输入。PA1（2026-12-10）：`paredit-mode` 在 `EDITOR-APPLY-EDIT` 的事务内扫描最终纯文本，字符串/注释/`#\(`/`|...|`/`\(` 不计数；不平衡报 `PAREDIT_UNBALANCED` 并整批回滚（`editor-act edit` / `lisp-source replace-form` / `write-file`）。Lisp 缓冲区上的 `call-command` 只放行 save/write/undo/redo，其余写命令报 `PAREDIT_COMMAND_BLOCKED`；`editor-mode` / `lisp-state` 报 `:paredit` 状态与 last-report。`check-lisp-mode` 57 项、`check-paredit-ai` 38/0；见 [LM1](archive/2026-11-LM1-lisp-mode.md) 与 [PA1](tasks/2026-12-PA1-lisp-paredit-ai.md) |
 | `text-mode` / `.txt` | ✅ | `.txt` / `.text` / 无后缀回落到 text-mode；能力只有 text.edit/selection/copy，codec 是纯文本；对象/块拒绝且不改正文；含对象的缓冲区进入时只读并显式诊断、存盘拒绝 |
 | 包运行时 Phase 1 | ✅ | 发现 / 清单 / API 版本 / 生命周期 / UI |
 | face / 主题 | ✅ | `eikonal.theme` + API v3；face 可继承/覆盖，主题可叠加，不动包代码；core 只留通用 UI face，`formula` / `markdown-*` 由对应插件 `defface` |
@@ -495,8 +504,9 @@ package api 14）。
 - **包 import 列表是手写的**：`surface-packages.lisp` 一个文件 31 个
   `:import-from`，`dev/tools/surface-import-audit.lisp` 仍是手动工具；移动文件后
   漏 import 只能靠加载失败发现。
-- **pin**：`dev/deps.sexp` 仍是发布 pin（eikonal `1a3a01bc`、clim `7ba3cac`）；
-  master 需要 clim `cd05178`+ 的新面。下一次发布前统一前进。
+- **pin**：`dev/deps.sexp` 的 eikonal pin 仍是 `1a3a01bc`，clim pin 在 CG4.0
+  （2026-12-10）前进到 `ab01c6b`，harness pin 仍是 `bdf609a`；master 领先 pin 的
+  部分等下一次发布统一前进。
 
 ## 4. 下一步
 

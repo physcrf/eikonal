@@ -48,12 +48,13 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-10 更新）：PA1（in-progress）、CG4（design）。** PA1（Lisp AI 写入的
-paredit 平衡闸门）PA1.0 已完成并提交 `e0fd5089`，PA1.1–PA1.6 未开工；文件见
+**当前队列（2026-12-10 更新）：CG4（in-progress，CG4.0 完成）。** PA1（Lisp AI 写入的
+paredit 平衡闸门）已完成 PA1.0–PA1.5，PA1.6 记为不扩展的边界、PA1.7 暂缓；文件见
 [2026-12-PA1-lisp-paredit-ai.md](2026-12-PA1-lisp-paredit-ai.md)。CG3（document
 surface 只有 CLIM output record 一条路径，删 scene 与按长度切换）已完成（带偏差），
-文件留在本目录。CG4（CLIM 根基夯实：retained record、布局协议与验收收口）只登记了
-计划、未开工；文件见
+文件留在本目录。CG4（CLIM 根基夯实：retained record、布局协议与验收收口）已完成
+CG4.0 基线收口（caret WIP 落盘、CLIM 三套重跑、HEAD/pin 前进到 `44a064f`），
+CG4.1–CG4.6 未开工；文件见
 [2026-12-CG4-clim-foundation-consolidation.md](2026-12-CG4-clim-foundation-consolidation.md)。SK1（sketch
 演示动画对象，SK1.1–1.5；SK1.6 可选未做）、CM3（光标缝隙模型 T1–T5，含 T2 尾巴）
 与 PF1.7（`.eikon` pagedata 的 zlib 压缩）均已完成，随
@@ -70,8 +71,8 @@ TR1/TX1/V，包内文件名加 `2026-12-` 前缀）。
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
-| CG4 CLIM 根基夯实：retained record、跨帧增量、overlay pane、布局协议与验收收口 | [2026-12-CG4-clim-foundation-consolidation.md](2026-12-CG4-clim-foundation-consolidation.md) | design（2026-12-10） | 仅计划、未开工：CG4.0 基线收口、CG4.1 retained content record、CG4.2 跨帧增量与独立光标记录、CG4.3 浮层归记录、CG4.4 布局协议、CG4.5 设备/字体/交互边界、CG4.6 收口；依赖、预算与回退见文件 |
-| PA1 Lisp AI 写入的 paredit 平衡闸门：`paredit-mode` 约束 `editor-act edit` / `lisp-source replace-form` / `write-file` 的最终括号平衡 | [2026-12-PA1-lisp-paredit-ai.md](2026-12-PA1-lisp-paredit-ai.md) | in-progress（PA1.0 完成，2026-12-10） | PA1.0 已提交 `e0fd5089`：容错扫描、`paredit-mode`、`editor-apply-edit` 事务内校验；`EIKONAL_RUN=0` BUILD-OK 0 own warnings、`make test` 383/0；`call-command`、`fs`/`bash`、竖线与反斜杠转义、可重复 check 仍待做 |
+| CG4 CLIM 根基夯实：retained record、跨帧增量、overlay pane、布局协议与验收收口 | [2026-12-CG4-clim-foundation-consolidation.md](2026-12-CG4-clim-foundation-consolidation.md) | in-progress（CG4.0 完成，2026-12-10） | CG4.0 完成：caret WIP 落盘 `7a2ecc83`，CLIM core 2193/0、raster 81/0、sdl2 139/0，`make test` 383/0、`make smoke` 22/0；HEAD/pin 前进到 `44a064f`。CG4.1–CG4.6 未开工 |
+| PA1 Lisp AI 写入的 paredit 平衡闸门：`paredit-mode` 约束 `editor-act edit` / `lisp-source replace-form` / `write-file` 的最终括号平衡 | [2026-12-PA1-lisp-paredit-ai.md](2026-12-PA1-lisp-paredit-ai.md) | completed（2026-12-10） | PA1.0–PA1.5 完成：PA1.0 事务内校验；PA1.1 call-command 白名单；PA1.2 `|...|`/`\`；PA1.3 `check-paredit-ai` 38/0；PA1.4 code/before-report/`:paredit` 状态；PA1.5 文档。PA1.6 为不扩展边界，PA1.7 暂缓 |
 | CG3 CLIM 单一显示真相：document surface 全量走 output record，删 scene 与运行时切换 | [2026-12-CG3-clim-single-truth.md](2026-12-CG3-clim-single-truth.md) | 完成（带偏差，2026-12-10） | CG3.0/3.2/3.5 完成：装饰盒类型化、record-only、scene/cutoff/变量删除；retained record 原型回退，跨帧增量与独立 overlay pane 未做；实测见文件 §9 |
 | SK1 Sketch 演示动画对象：把 sketch 的 API 移植成 CLIM 绘制，文档里放行内对象 | [2026-12-SK1-sketch-animation.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | 新系统 `eikonal.sketch`（只依赖 CLIM）+ `.eikon` 的 `sketch-object`：惰性、显式 run、逐帧只重画对象矩形；鼠标走新的行内对象协议 + 指针捕获，键盘走 view-state 焦点 + 会话命令表 provider（`C-x`/`M-x` 归编辑器、`C-c`/`C-g` 归 sketch、Esc 退出）。实测核心 `make test` 383/0，sketch 套件 48/0；eikon `check-sketch` 30/0。详见文末「结果」 |
 | CM3 光标缝隙模型：位置/几何/移动/编辑一次归一，删对象侧别与扁平/路径两套几何 | [2026-12-CM3-caret-gap-model.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | T1 位置代数、T2 内容行/停靠几何（旧几何已删）、T3 gap 移动/退格、T4 同容器嵌套 replace、T5 plain/rendered 投影；`make test` 383/0、`make smoke` 22/0，探针 10/0+8/0+7/0 |

@@ -1,7 +1,8 @@
 # CG4 CLIM 根基夯实：retained record、布局协议与验收收口
 
-> 状态：**design（2026-12-10）**。本文件只登记计划，尚未开工；开工时把状态改成
-> `in-progress`，在文末「结果」逐片记录改了哪些文件、跑过哪些命令、实测数字与遗留。
+> 状态：**in-progress（2026-12-10，CG4.0 完成）**。CG4.0 已收口：caret WIP 落盘、
+> 三套 CLIM 测试重跑、README/HEAD/pin 对齐。CG4.1–CG4.6 未开工；开工时在文末「结果」
+> 逐片记录改了哪些文件、跑过哪些命令、实测数字与遗留。
 >
 > 目标：把 CG1–CG3 已经建立的「每个关注点一个可写真相」从**每帧重建**推进到
 > **跨帧留存**，并把布局、浮层、设备/字体与验收口径的欠账一次收口。
@@ -316,7 +317,35 @@ CG4.6（全部完成后）
 
 ## 9. 结果（2026-12-10）
 
-尚未开工。开工后按 CG4.0 → CG4.6 逐片填写；至少记录：
+### CG4.0 基线收口（2026-12-10）
+
+改了：
+
+- 上一会话的 content-lines caret 修复已审阅并落盘（commit `7a2ecc83`）：
+  `%LINE-ENDS-AT-GAP-P`、`TEXT-BOX-COVERS-POSITION-P`、`BOUNDARY-P` 收紧、
+  `DOCUMENT-SURFACE-CARET-CELL` 的位置判定；回归测试与 `dev/probes/check-caret-line-start.lisp`。
+- CLIM 三套测试重跑并更新 `eikonal.clim/README.md` 的计数：core 2193/2193（原写
+  2101）、raster 81/81、sdl2 139/139。
+- `documentation/clim-fork.md`：开发树 HEAD 与发布 pin 都写 `44a064f`；`dev/deps.sexp`
+  的 `eikonal.clim` pin 从 `7ba3cac` 前进到 `44a064f`；`COMPATIBILITY.md` 同步。
+- `documentation/status.md` 记录本轮实测数字与 pin。
+
+跑过：
+
+- `make test`：383/0；`make test-fast`：417/0；`make smoke`：22/0；
+- `eikonal.clim/test`：2193 检查 0 失败；`eikonal.clim.raster-image/test`：81/0；
+  `eikonal.clim.sdl2/test`（offscreen）：139/0；
+- `dev/probes/check-caret-line-start.lisp`：13/0；
+- `dev/probes/check-paredit-ai.lisp`（PA1，与 CG4.0 同日的另一任务）：38/0。
+
+未做：
+
+- CG4.1–CG4.6 全部未开工；
+- 没开真实窗口逐场景验收（本片只做测试/探针与文档收口）。
+
+### CG4.1–CG4.6
+
+尚未开工。开工后按切片逐条填写：
 
 - 每片改动的文件与 commit；
 - `make test` / `make smoke` / 三套 CLIM 测试的实际数字；
