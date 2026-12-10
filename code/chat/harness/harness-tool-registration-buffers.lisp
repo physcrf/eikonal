@@ -73,7 +73,9 @@ replace_text keeps the old OLD->NEW convenience. Ops are interpreted against ~
 the snapshot and applied back to front, so coordinates never shift under you. ~
 One call is one undo entry; a stale revision, an invalid range or an object/ ~
 tree-node boundary refuses the whole batch (DOCUMENT_CHANGED / INVALID_RANGE / ~
-OBJECT_IN_RANGE / READ_ONLY_BUFFER / PLATFORM_BUSY).")
+OBJECT_IN_RANGE / READ_ONLY_BUFFER / PLATFORM_BUSY).  For a Lisp buffer the ~
+final text must be structurally balanced; PAREDIT_UNBALANCED rolls the whole ~
+batch back.")
           (list "buffer"
                 (list "type" "string"
                       "description" "Buffer name or file path; omit for the current editor page.")

@@ -303,6 +303,11 @@ codes when refused.  An error inside the transaction rolls the whole batch back
                (when mark
                  (setf mark (%editor-map-edit-position
                              document mark mark-flat start end delta))))))
+         ;; PAREDIT-MODE's enforcement point: the whole batch is applied, so a
+         ;; legal multi-op edit may have been transiently unbalanced.  Scan the
+         ;; final text once, inside the same transaction; a structural error
+         ;; rolls the batch back and leaves no undo entry.
+         (eikonal.lisp-mode:validate-lisp-edit-for-tool document)
          (let ((transaction (doc:current-document-transaction document)))
            (when (and transaction state caret)
              ;; CARET 是已经映射过的编辑后位置。view state 要等事务结束才写回，

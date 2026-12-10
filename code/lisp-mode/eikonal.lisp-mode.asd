@@ -6,8 +6,10 @@
   :serial t
   :components ((:file "packages")
                (:file "reader")
+               (:file "structure")
                (:file "faces")
                (:file "font-lock")
                (:file "completion")
                (:file "mode")
+               (:file "paredit")
                (:file "indent")))

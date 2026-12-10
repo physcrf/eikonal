@@ -16,4 +16,17 @@
    #:definition-operator-p
    #:%skip-trivia
    #:%skip-block-comment
-   #:font-lock-buffer))
+   #:font-lock-buffer
+   ;; PAREDIT-MODE (AI Lisp edit policy; STRUCTURE.LISP + PAREDIT.LISP).
+   #:paredit-mode
+   #:paredit-unbalanced
+   #:paredit-unbalanced-report
+   #:delimiter-report
+   #:delimiter-report-kind
+   #:delimiter-report-offset
+   #:delimiter-report-line
+   #:delimiter-report-column
+   #:delimiter-report-count
+   #:delimiter-report-message
+   #:lisp-delimiter-scan
+   #:validate-lisp-edit-for-tool))
