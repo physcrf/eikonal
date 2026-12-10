@@ -159,6 +159,11 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 Noto Sans Symbols2 → Symbola；CJK → Symbols2 → Symbola → emoji），emoji 只追加。
 `check-font-fallback` 9/0；图片仿射、device recording、拖拽 translator 仍是缺口。
 
+2026-12-11（Markdown document 输入修复）：`markdown-document-mode` 改用
+`MARKDOWN-DOCUMENT-TABLE`（先 `text-editing-table` 后 `markdown-table`）；修前
+可打印键落到 buffer 的 `COM-INSERT-ITEM`，tree document 打字无反应。活窗口注入
+50 个 `:TEXTINPUT` 后 revision 49/undo 49/49 个 x；`check-markdown-modes` 13/0。
+
 2026-12-11（CG5.3 真实输入）：活窗口注入 50 个 SDL `:TEXTINPUT` 事件到 `.txt`
 缓冲区，revision 0→51、undo 2、长度 28→79、caret (4,50)，截图可见 50 个 x；
 鼠标点击也把焦点/caret 落到编辑器。`.md` tree document 的点击在 native caret 坐标

@@ -1,7 +1,8 @@
 # CG5 段落级跨帧增量记录：编辑只重录受影响段落
 
-> 状态：**in-progress（2026-12-11）**。CG5.0/CG5.1/CG5.2（wrapper + 跨页段落
-> 缓存）已落地；CG5.3 真实窗口已做滚动/截图，键盘与鼠标验收仍待做。
+> 状态：**完成（带偏差，2026-12-11）**。CG5.0/CG5.1/CG5.2（wrapper + 跨页段落
+> 缓存）已落地；CG5.3 真实窗口已验滚动、鼠标点击/焦点与 tree document 连打
+> 50 字。偏差：活窗口的 presentation/choice card 点击仍只有离屏 SDL 证据。
 >
 > 目标：普通段落也进入 CLIM output record 树；revision 变化时，只要段落的排版
 > key 没变就复用旧记录，只重录受影响段落。这样 CG4.2 未达成的「连打 50 字
@@ -52,7 +53,7 @@ presentation 仍是 history 直接孩子；平移 wrapper 时逐个平移这些�
 从旧 wrapper 摘掉 parent）。实测翻到远处再翻回：page2 recorded=26/reused=0，
 back recorded=0/reused=26。
 
-### CG5.3 真实窗口验收（部分）
+### CG5.3 真实窗口验收（完成，带偏差）
 
 2026-12-11 在 `DISPLAY=:0` 起真实 SDL 窗口（`EIKONAL_STATE_DIR` 指到工作区，
 避开只读状态目录的 socket bind 失败），用 `dev/repl.sh` 打开 MND、滚动 600px、
@@ -74,7 +75,20 @@ back recorded=0/reused=26。
   与真实 keydown 'z' 都没有改变 revision/正文。tree document 的点击与键盘插入
   仍需真键盘/鼠标或继续查事件路径。
 
-未做：鼠标点击 choice card/presentation 的活窗口验收、Markdown/表格/公式逐场景。
+2026-12-11 最后一刀：查清了 `.md` 输入不进去的原因——
+
+- Markdown document 模式用的是 `MARKDOWN-TABLE`，只继承 `fundamental-table`，可打印
+  字符落到面向 buffer 的 `COM-INSERT-ITEM`；tree document 没有 buffer，所以点击后
+  打字无反应。
+- 修法：新增 `MARKDOWN-DOCUMENT-TABLE`，**先**继承 `text-editing-table`、再继承
+  `markdown-table`（顺序反了 ASCII 插入仍会赢），document 模式改用它；API 导出
+  `text-editing-table` 给模式插件。
+- 活窗口复测：打开 `.md`、点击段落、注入 **50 个真实 SDL `:TEXTINPUT`**，得到
+  revision 49、undo depth 49、正文 49 个 x，位置在 `alpha` 前。
+
+`check-markdown-modes` 13/0（新增表继承与模式表检查）。偏差：鼠标点击
+choice card/presentation 的活窗口验收仍未做，只有 `check-surface-accept` 10/0
+的离屏 SDL 点击证据。
 
 ## 3. 结果
 

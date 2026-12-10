@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 修复 Markdown document 模式打字**：`markdown-document-mode` 改用新的
+  `MARKDOWN-DOCUMENT-TABLE`，**先**继承 `text-editing-table` 再继承 `markdown-table`；
+  以前只继承 `fundamental-table`，可打印字符落到 buffer 的 `COM-INSERT-ITEM`，
+  tree document 没有 buffer，点击后打字无反应。API 导出 `text-editing-table` 供
+  模式插件使用。`check-markdown-modes` 13/0；活窗口打开 `.md`、点击段落后注入
+  50 个真实 `:TEXTINPUT`，revision 49、undo 49、正文 49 个 x。
+
 - **2026-12-11 CG5.3（真实输入）：活窗口注入 50 个 SDL textinput 事件**：在
   `DISPLAY=:0` 的活窗口里打开 `.txt` 文本缓冲区，注入 50 个真实 `:TEXTINPUT`
   事件：revision 0→51、undo depth 2、正文长度 28→79、caret 到 (4,50)，截图里

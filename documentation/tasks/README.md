@@ -49,10 +49,10 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-11 更新）：CG5（in-progress）。** CG5（段落级跨帧增量记录）
-CG5.0/CG5.1/CG5.2 已落地：普通段落一条记录，key 不变则复用，连打 50 字只重录 1 段；
-整页 wrapper 把滚动 p95 收回 27ms，跨页段落缓存 recorded 0/reused 26。CG5.3
-真实窗口已过滚动截图，键盘/鼠标验收待做。文件见
+**当前队列（2026-12-11 更新）：空。** CG5（段落级跨帧增量记录）完成（带偏差）：
+普通段落一条记录，key 不变则复用，连打 50 字只重录 1 段；整页 wrapper 把滚动
+p95 收回 27ms，跨页段落缓存 recorded 0/reused 26；真实窗口已验滚动与 50 字
+连打，presentation 点击仍只有离屏证据。文件见
 [2026-12-CG5-paragraph-incremental.md](2026-12-CG5-paragraph-incremental.md)。
 PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；CG3
 （document surface 只有 CLIM output record 一条路径）完成（带偏差），文件仍留在
@@ -60,7 +60,7 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
-| CG5 段落级跨帧增量记录：普通段落一条 output record，key 不变则复用，编辑只重录受影响段落 | [2026-12-CG5-paragraph-incremental.md](2026-12-CG5-paragraph-incremental.md) | in-progress（CG5.0/CG5.1/CG5.2 完成，CG5.3 部分，2026-12-11） | `check-record-incremental` 8/0：首帧 26 段，连打 50 字后 recorded=1/reused=25；`check-surface-accept` 10/0；MND scroll p95 27ms、735KB scroll p95 28ms（wrapper 后）；跨页 recorded 0/reused 26；真实 SDL 窗口滚动截图通过，键盘/鼠标验收待做 |
+| CG5 段落级跨帧增量记录：普通段落一条 output record，key 不变则复用，编辑只重录受影响段落 | [2026-12-CG5-paragraph-incremental.md](2026-12-CG5-paragraph-incremental.md) | 完成（带偏差，2026-12-11） | `check-record-incremental` 8/0：首帧 26 段，连打 50 字后 recorded=1/reused=25；`check-surface-accept` 10/0；MND scroll p95 27ms、735KB scroll p95 28ms；跨页 recorded 0/reused 26；真实 SDL 窗口滚动通过，tree document 注入 50 个 `:TEXTINPUT` 得到 revision 49；presentation 活窗口点击未做 |
 | CG3 CLIM 单一显示真相：document surface 全量走 output record，删 scene 与运行时切换 | [2026-12-CG3-clim-single-truth.md](2026-12-CG3-clim-single-truth.md) | 完成（带偏差，2026-12-10） | CG3.0/3.2/3.5 完成：装饰盒类型化、record-only、scene/cutoff/变量删除；retained record 原型回退，跨帧增量与独立 overlay pane 未做；实测见文件 §9 |
 | SK1 Sketch 演示动画对象：把 sketch 的 API 移植成 CLIM 绘制，文档里放行内对象 | [2026-12-SK1-sketch-animation.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | 新系统 `eikonal.sketch`（只依赖 CLIM）+ `.eikon` 的 `sketch-object`：惰性、显式 run、逐帧只重画对象矩形；鼠标走新的行内对象协议 + 指针捕获，键盘走 view-state 焦点 + 会话命令表 provider（`C-x`/`M-x` 归编辑器、`C-c`/`C-g` 归 sketch、Esc 退出）。实测核心 `make test` 383/0，sketch 套件 48/0；eikon `check-sketch` 30/0。详见文末「结果」 |
 | CM3 光标缝隙模型：位置/几何/移动/编辑一次归一，删对象侧别与扁平/路径两套几何 | [2026-12-CM3-caret-gap-model.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | T1 位置代数、T2 内容行/停靠几何（旧几何已删）、T3 gap 移动/退格、T4 同容器嵌套 replace、T5 plain/rendered 投影；`make test` 383/0、`make smoke` 22/0，探针 10/0+8/0+7/0 |
