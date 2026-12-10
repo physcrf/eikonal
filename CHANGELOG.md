@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CM3 T2 尾巴：旧光标几何删除**：`LAYOUT-CARET`、
+  `LAYOUT-PATH-CARET`、`LAYOUT-POSITION-AT`、`LAYOUT-PATH-AT` 及只服务它们的
+  私有辅助从生产代码删除；`LAYOUT-LINE-EDGE-AT` / `LAYOUT-LINE-NEXT-ROW-START`
+  及 path 版改由内容行索引回答，C-a/C-e/C-k 行为不变。纯层测试用测试包内的
+  `test-caret`/`test-position-at`/`test-path-*` 兼容入口跑同一套 stop 几何，
+  命中语义按新模型（夹到最近缝隙）更新。CM3 五片至此全部完成；`make test-fast`
+  全绿、`make test` 383/0、`make smoke` 22/0。
+
 - **2026-12-10 CM3 T5：正文文本与渲染文本分开（搜索/标签看渲染，内容定律只看正文）**：
   新 `DOCUMENT-OBJECT-DISPLAY-TEXT`（默认 = plain）、`NODE-RENDERED-TEXT`、
   `DOCUMENT-RENDERED-TEXT`。公式的 content 投影变成空串（`$…$`/`\[…\]` 是

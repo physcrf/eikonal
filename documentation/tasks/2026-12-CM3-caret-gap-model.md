@@ -1,6 +1,6 @@
 # CM3 光标缝隙模型：位置 / 几何 / 移动 / 编辑的一次性归一
 
-> 状态：design（2026-12-10）；未开工。
+> 状态：**完成**（2026-12-10）。T1–T5 全部落地；旧几何入口已删除，测试迁到新入口。
 > 目标：把「文档位置 = 缝隙」补成完整契约，让光标只由**停靠点 + 版面行**决定；
 > 删掉对象侧别、块路径光标、扁平/路径两套几何、六种边界猜测。
 > 非目标：A 方案（把偏移改成字符原子序号）、bidi、前缀以外的虚拟文本、公式内部结构编辑。
@@ -299,15 +299,53 @@ T4 依赖 T1–T3；T5 最后。
 
 ## 8. 结果
 
-（未开工，待填：改了哪些文件、跑过哪些命令、数字、遗留。）
+**完成情况**：T1–T5 全部完成，一次模型贯穿位置/几何/命中/移动/编辑/投影，旧机制
+没有留在生产路径。最终验证：`make test-fast`（document 448+、typesetting 372+，
+全绿）、`make test` 383/0、`make smoke` 22/0；探针
+`check-caret-gaps` 10/0、`check-nested-edit` 8/0、`check-rendered-search` 7/0；
+math `check-latex-export` 94/0、`check-markdown-math-resolver` 14/0；
+eikon `check-sketch` 30/0、`check-eikon-format` 42/0。
+
+**改了哪些文件（按切片）**：
+
+- T1：`code/document/protocol-position.lisp`、`protocol-document.lisp`、
+  `simple-document.lisp`、`simple-document-edit.lisp`、`fragment.lisp`、
+  `packages.lisp`、`test/gap.lisp`、`document-model.md` §2.4.1。
+- T2：`code/typesetting/box.lisp`、`metrics.lisp`、`engine-document.lisp`、
+  `content-lines.lisp`（新）、`query.lisp`、`query-paths.lisp`、
+  `line-index.lisp`、`packages.lisp`、`test/content-lines.lisp`、
+  `test/query.lisp`、`test/incremental.lisp`、`test/snapshots.lisp`、
+  `test/lazy.lisp`、`test/line-break.lisp`。
+- T3：`code/gui/clim-esa/document-surface-caret.lisp`、`-location.lisp`、
+  `-paint.lisp`、`-repaint.lisp`、`-hit-test.lisp`、`-motion-core.lisp`、
+  `-path-motion.lisp`、`-inline-object.lisp`、`-surface.lisp`、
+  `surface-packages.lisp`、`document-editor-commands.lisp`。
+- T4：`code/document/simple-document-edit.lisp`、`simple-document.lisp`、
+  `code/base/document-session-tree.lisp`、`document/test/nested-edit.lisp`、
+  `dev/probes/check-nested-edit.lisp`。
+- T5：`code/document/objects-resolve.lisp`、`protocol-nodes.lisp`、
+  `protocol-document.lisp`、`packages.lisp`、`code/api/editor/packages.lisp`、
+  `code/gui/clim-esa/isearch-document.lisp`、`document/test/text-projection.lisp`、
+  `dev/probes/check-rendered-search.lisp`；跨仓：math `latex-export.lisp` + 两个
+  check、eikon `anchor/navigation/generated/index/export-latex/image`、
+  markdown `tree.lisp`、pdf `pdf-image.lisp`。
+
+**删掉的旧机制**：`%POSITION-IN-DOCUMENT-BOUNDS-P`、`CHECK-NODE-BOUNDARY`、
+`LAYOUT-CARET`、`LAYOUT-PATH-CARET`、`LAYOUT-POSITION-AT`、`LAYOUT-PATH-AT`（及
+只服务它们的 `%TRAILING-CARET-X`、`%BLOCK-LINE-GEOMETRY`、`%PATH-FIRST-LINE`、
+`LAYOUT-PATH-LINE-PREFIX`）、`CARET-OBJECT-SIDE`、`%DOCUMENT-SURFACE-MOVE-BLOCK-ROW`、
+显示行/表格行路径、扁平移动、`%CARET-CELL-BY-PATH`、path-motion 的祖先链辅助。
+旧几何测试改用 `test-caret`/`test-position-at`/`test-path-*` 兼容入口（只存在于
+测试包），断言按新命中语义（夹到最近缝隙）更新。
+
+**遗留**：无功能遗留。isearch 的渲染搜索对 >256 KiB 的 tree document 仍走分块
+plain 扫描（增量渲染索引不在本任务范围）；块内跨容器的退格是 no-op，块合并留给
+结构命令。
 
 ## 9. 进展（2026-12-10，未完成）
 
-状态：**进行中**。T1 完成；T2 完成第一半（行携带位置 + 内容行索引 + 缝隙几何/
-命中，纯层测试通过），GUI 尚未切换、旧几何未删；T4 完成（嵌套 replace/insert/
-delete + tree backend 整节点快路）；T2 第二半 + T3 生产路径完成（GUI 绘制/命中/
-移动/退格已切到 stop 几何，对象侧别删除；旧几何只剩测试引用待删）；T5 完成
-（plain/rendered 分开、搜索按渲染文本并映射回对象）。
+状态：**完成**。T1–T5 全部落地；T2 尾巴（旧几何删除、测试迁移）也已完成，
+生产与测试都只走内容行索引/stop 几何。
 
 - **T1（完成，提交 `feat(document): one gap algebra for positions`）**：
   `DOCUMENT-POSITION-VALID-P` 成为唯一判定，`FROM-PATH`/注解/片段/编辑原语都
@@ -345,7 +383,8 @@ delete + tree backend 整节点快路）；T2 第二半 + T3 生产路径完成�
   改用 rendered；isearch 在 ≤256 KiB 的 tree document 上搜渲染串并映射回对象范围。
   测试 `document/test/text-projection.lisp`、探针 `check-rendered-search.lisp`；
   `make test` 383/0、`make smoke` 22/0；math 94/0 + 14/0；eikon 30/0 + 42/0。
-- **下一步**：迁移旧几何测试并删除 `LAYOUT-CARET` 家族（T2 尾巴）（`DOCUMENT-SURFACE-*` 切到 stop 几何/命中，删
-  `LAYOUT-CARET`/`LAYOUT-PATH-CARET`/`LAYOUT-POSITION-AT`/`LAYOUT-PATH-AT` 与
-  对象矩形补丁）、T3（caret-stop 类型、`GAP-PREV/NEXT` 移动、前缀停靠位、删
-  侧别/前缀槽）、T4（嵌套 `DOCUMENT-REPLACE`）、T5（plain/rendered 投影）。
+- **T2 尾巴（完成）**：`LAYOUT-CARET`/`LAYOUT-PATH-CARET`/`LAYOUT-POSITION-AT`/
+  `LAYOUT-PATH-AT` 及私有辅助从生产代码删除；`LAYOUT-LINE-EDGE-AT` /
+  `-NEXT-ROW-START`（含 path 版）改用内容行索引；纯层测试通过测试包内的
+  `test-caret`/`test-position-at`/`test-path-*` 兼容入口跑同一套 stop 几何。
+  `make test-fast` 全绿、`make test` 383/0、`make smoke` 22/0。

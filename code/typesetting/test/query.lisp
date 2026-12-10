@@ -70,7 +70,7 @@ BOX-X 由 %PATH-SELECTION-RECTS 加。以前前者多加了 BOX-X，屏幕上第
          (boxes (layout-boxes-in layout 0 100))
          (object-box (find-if (lambda (box) (not (text-box-p box))) boxes)))
     (is (not (null object-box)))
-    (is (= 1 (nth-value 0 (layout-position-at
+    (is (= 1 (nth-value 0 (test-position-at
                           layout (+ (box-x object-box) 1) 1))))))
 
 (test annotation-attributes-invalidate-layout
@@ -106,13 +106,16 @@ x 是 0 —— 光标画在气泡左边的空白里（方块里还带着正文�
          (box (first (line-box-boxes line))))
     (is (plusp (box-x box)))
     (multiple-value-bind (x y)
-        (layout-caret layout (eikonal.document:make-document-position 0 0))
+        (test-caret layout (eikonal.document:make-document-position 0 0))
       (declare (ignore y))
       (is (= (box-x box) x)))
-    ;; 行首那片空白不在任何盒里：不回答位置（由 near 版本夹到行首）。
-    (is (null (nth-value 0 (layout-position-at layout 0 (line-box-y line)))))
+    ;; CM3：命中会夹到这一行最近的缝隙；点右侧空白/行左沿给行首，不再给 NIL。
+    (multiple-value-bind (index offset)
+        (test-position-at layout 0 (line-box-y line))
+      (is (eql 0 index))
+      (is (eql 0 offset)))
     ;; 点在盒上：第一个字符。
-    (is (= 0 (nth-value 1 (layout-position-at
+    (is (= 0 (nth-value 1 (test-position-at
                            layout (+ (box-x box) 1) (line-box-y line)))))))
 
 (test indented-paragraph-starts-after-indent
@@ -133,7 +136,7 @@ x 是 0 —— 光标画在气泡左边的空白里（方块里还带着正文�
     (is (= 1 (length (layout-lines layout))))
     ;; 光标跟缩进走。
     (multiple-value-bind (x y)
-        (layout-caret layout (eikonal.document:make-document-position 0 0))
+        (test-caret layout (eikonal.document:make-document-position 0 0))
       (declare (ignore y))
       (is (= 16.0 x)))
     ;; 折行宽度让出缩进：12 个字（96px）在 90px 的可用宽度里要折，不缩进时不用折。
@@ -154,19 +157,19 @@ Surface 靠这两个值让左右键在断点两侧各停一站（用户 2026-11-
          (position (eikonal.document:make-document-position 0 3)))
     (is (> (length lines) 1))
     (multiple-value-bind (x y ascent descent boundary-p)
-        (layout-caret layout position)
+        (test-caret layout position)
       (declare (ignore ascent descent))
       (is (not (null boundary-p)))
       (is (= 24.0 x))
       (is (= (line-box-y (aref lines 0)) y)))
     (multiple-value-bind (x y ascent descent boundary-p)
-        (layout-caret layout position :prefer-next-line t)
+        (test-caret layout position :prefer-next-line t)
       (declare (ignore ascent descent))
       (is (not (null boundary-p)))
       (is (= 0.0 x))
       (is (= (line-box-y (aref lines 1)) y)))
     ;; 不在断点的位置没有第二个画法。
-    (is (null (nth-value 4 (layout-caret
+    (is (null (nth-value 4 (test-caret
                             layout
                             (eikonal.document:make-document-position 0 2)))))))
 
@@ -215,7 +218,7 @@ CR1.3 把 `LAYOUT-PATH-CARET` 从每次 `MAP-BOX-TREE` 改成按 path 查询；�
       (dolist (entry '((#(0 0) 1) (#(0 0) 2) (#(0 2) 0) (#(0 2) 3)))
         (destructuring-bind (path offset) entry
           (let ((indexed (multiple-value-list
-                          (eikonal.typesetting:layout-path-caret
+                          (test-path-caret
                            layout path offset)))
                 (scanned (reference path offset)))
             (is (equalp indexed scanned) (format nil "~s @~d: ~s vs ~s"
@@ -289,8 +292,12 @@ LINE-BOX-Y，剪枝必须按「块顶 + 行长 y」算，不能拿 MAP-BOX-TREE 
     ;; 前提：块确实比一行高，否则这条测不出「整块高」那个 bug。
     (is (> (box-height block)
            (* 2 (+ (box-height first-line) (box-depth first-line)))))
+    ;; CM3：块路径不是光标位置；SET-CARET 会先折到第一个叶子缝隙，这里照做。
     (multiple-value-bind (x y ascent descent boundary-p)
-        (layout-caret layout (eikonal.document:make-document-position 0 0))
+        (test-caret layout
+                    (or (eikonal.document:document-gap-next
+                         document (eikonal.document:make-document-position 0 0))
+                        (eikonal.document:make-document-position 0 0)))
       (declare (ignore x))
       (is (= (line-box-ascent first-line) ascent))
       (is (= (line-box-descent first-line) descent))
@@ -394,8 +401,8 @@ PATH 索引以前 `NREVERSE` 之后没写回表，映射里是倒序（下一折
          (layout (typeset-document document (make-fixed-metrics) :width 60))
          (boundary nil))
     (loop for offset from 1 below 10
-          for y-default = (nth-value 1 (layout-path-caret layout #(0 0) offset))
-          for y-next = (nth-value 1 (layout-path-caret
+          for y-default = (nth-value 1 (test-path-caret layout #(0 0) offset))
+          for y-next = (nth-value 1 (test-path-caret
                                      layout #(0 0) offset :prefer-next-line t))
           when (and y-default y-next (/= y-default y-next))
             do (setf boundary offset)
@@ -403,11 +410,11 @@ PATH 索引以前 `NREVERSE` 之后没写回表，映射里是倒序（下一折
     (is (not (null boundary)) "块内应当折行并找到边界")
     (when boundary
       (multiple-value-bind (x-default y-default ascent descent boundary-p)
-          (layout-path-caret layout #(0 0) boundary)
+          (test-path-caret layout #(0 0) boundary)
         (declare (ignore ascent descent))
         (is (not (null boundary-p)) "边界位置要报 BOUNDARY-P")
         (multiple-value-bind (x-next y-next ascent-next descent-next boundary-p-next)
-            (layout-path-caret layout #(0 0) boundary :prefer-next-line t)
+            (test-path-caret layout #(0 0) boundary :prefer-next-line t)
           (declare (ignore ascent-next descent-next))
           (is (not (null boundary-p-next)))
           (is (< y-default y-next) "默认侧在上一折、下一侧在下一折")
@@ -426,15 +433,15 @@ PATH 索引以前 `NREVERSE` 之后没写回表，映射里是倒序（下一折
                                          "abcdef"))))))
          (layout (typeset-document document (make-fixed-metrics) :width 200)))
     (multiple-value-bind (left top ascent)
-        (layout-path-caret layout #(0 0) 0)
+        (test-path-caret layout #(0 0) 0)
       (let ((y (+ top (/ ascent 2))))
-        (flet ((hit (x) (multiple-value-list (layout-path-at layout x y))))
+        (flet ((hit (x) (multiple-value-list (test-path-at layout x y))))
           (is (equalp (list #(0 0) 0) (hit left))
               "点在左沿是第 0 列")
           (is (equalp (list #(0 0) 0) (hit (1+ left)))
               "点第一个字里仍是第 0 列")
           (multiple-value-bind (right right-y right-ascent)
-              (layout-path-caret layout #(0 0) 6)
+              (test-path-caret layout #(0 0) 6)
             (declare (ignore right-y right-ascent))
             (is (equalp (list #(0 0) 6) (hit right))
                 "点在右沿是行尾之后（列 = COUNT）")))))))

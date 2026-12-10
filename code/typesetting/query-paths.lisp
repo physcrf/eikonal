@@ -1,10 +1,8 @@
 ;;; 按**路径**查询版面（UD1 Stage 1.5 第二片）。
 ;;;
-;;; `QUERY.LISP` 的 `LAYOUT-POSITION-AT` / `LAYOUT-CARET` 按顶层 `NODE-INDEX` 找盒，
-;;; 看不见块里（表格单元格/引用）的文字。这里沿盒树递归、用 `TEXT-BOX-PATH`：
-;;;
-;;;   * `LAYOUT-PATH-AT`：像素 → (values path offset)；落在块内 padding 上给块路径；
-;;;   * `LAYOUT-PATH-CARET`：路径 + 偏移 → 光标像素与行度量。
+;;; CM3 T2 之后光标几何只看 CONTENT-LINES.LISP 的内容行索引；本文件的
+;;; `LAYOUT-LINE-EDGE-PATH-AT` / `LAYOUT-LINE-NEXT-ROW-START-PATH` 仍然按路径
+;;; 回答视觉行两端，其余是选区/对象盒/块边缘的查询辅助。
 ;;;
 ;;; 坐标与绘制同源：行盒加自己的 Y，块/单元格按 `BOX-X` / `BLOCK-BOX-Y` 叠放。
 (cl:in-package #:eikonal.typesetting)
@@ -57,105 +55,6 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
             return index
           ;; 点到/越过最后一个字之后：列是 COUNT（行尾之后），不是最后一个字本身。
           finally (return count))))
-
-(defun layout-path-at (layout x y)
-  "像素 (X, Y) → (values PATH OFFSET)；没命中给 NIL。
-
-优先回答**最深**的文字盒（块里的字符）；只落在块/单元格的内边距上时回答块路径、
-偏移 0。
-
-生成的行首前缀（节号、圆点）不是文档位置，跳过它：点在节号上回答块路径、偏移 0，
-光标落在标题第一个文字前面（见 `TEXT-BOX-LINE-PREFIX-P`）。
-
-点在**同一行文字右边**的空白（标题只有一个字、整行大半是空白时最常见）时按「最近的
-那个字」回答：那里没有盒，但视觉上属于这一行。以前这种情况给 NIL，于是点标题右侧的
-空白毫无反应、上下移动的目标列越过短线也走不进来（用户 2026-12-10 报「有个
-1.1.1.1.1 G，光标无法进去」，点、方向键都不行）。整行一个文字盒都没有（内容全是
-行内对象）时退回最近的块盒。"
-  (let ((best nil)
-        (best-depth -1)
-        (block nil)
-        (block-depth -1)
-        (next-box nil)                  ; 在点的右边、最近的那个文字盒
-        (prev-box nil)                  ; 在点的左边、最近的那个文字盒
-        (near-block nil)                ; 同一行里离点最近的块盒（不要求点在盒里）
-        (near-dist most-positive-double-float))
-    (map-box-tree
-     layout
-     (lambda (box bx by line)
-       (declare (ignore line))
-       (multiple-value-bind (left top right bottom) (%box-absolute-rect box bx by)
-         (cond ((and (text-box-p box)
-                     (not (text-box-line-prefix-p box))
-                     (<= left x right)
-                     (<= top y bottom)
-                     (> (length (text-box-path box)) best-depth))
-                (let* ((path (text-box-path box))
-                       (column (%text-box-hit-column box x left)))
-                  (setf best (list path (+ (text-box-start box) column))
-                        best-depth (length path))))
-               ((and (block-box-p box)
-                     (<= left x right)
-                     (<= top y bottom)
-                     (> (length (block-box-path box)) block-depth))
-                (setf block (list (block-box-path box) 0)
-                      block-depth (length (block-box-path box))))
-           ;; 行内对象：点落在对象盒里就是**对象自己的路径**（`#(17 0)`），不是块路径
-           ;; —— B 方案：位置可以指向节点本身，删除/选中才有对象可谈。
-           ((and (not (typep box 'text-box))
-                 (not (typep box 'block-box))
-                 (let ((source (ignore-errors (box-source box))))
-                   (and source (> (length source) 1)))
-                 (<= left x right)
-                 (<= top y bottom)
-                 (> (length (box-source box)) best-depth))
-            (setf best (list (coerce (box-source box) 'simple-vector) 0)
-                  best-depth (length (box-source box))))
-               ((and (text-box-p box)
-                     (not (text-box-line-prefix-p box))
-                     (<= top y bottom))
-                (if (> left x)
-                    (when (or (null next-box)
-                              (< left (box-x next-box)))
-                      (setf next-box box))
-                    (when (or (null prev-box)
-                              (> right (+ (box-x prev-box) (box-width prev-box))))
-                      (setf prev-box box))))
-               ((and (block-box-p box)
-                     (<= top y bottom))
-                (let ((dist (cond ((< x left) (- left x))
-                                  ((> x right) (- x right))
-                                  (t 0.0))))
-                  (when (or (< dist near-dist)
-                            (and (= dist near-dist)
-                                 (or (null near-block)
-                                     (> (length (block-box-path box))
-                                        (length (block-box-path near-block))))))
-                    (setf near-block box
-                          near-dist dist))))))))
-    (cond (best (values (first best) (second best)))
-          (block (values (first block) (second block)))
-          (next-box (values (text-box-path next-box)
-                            (text-box-start next-box)))
-          (prev-box (values (text-box-path prev-box)
-                            (+ (text-box-start prev-box)
-                               (length (text-box-string prev-box)))))
-          (near-block (values (block-box-path near-block) 0))
-          (t nil))))
-(defun %path-first-line (layout path)
-  "PATH 所指块的第一行（块里没有行时退回 NIL）。"
-  (let ((found nil))
-    (map-box-tree
-     layout
-     (lambda (box bx by line)
-       (declare (ignore bx by))
-       (when (and (null found)
-                  (block-box-p box)
-                  (equalp (block-box-path box) path))
-         (setf found (or (find-if (lambda (child) (typep child 'line-box))
-                                 (vbox-children box))
-                         line)))))
-    found))
 
 (defvar *layout-path-box-index-cache*
   (make-hash-table :test #'eq :weakness :key)
@@ -266,46 +165,6 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
           when entry
             return (values (first entry) (second entry) (third entry)))))
 
-(defun layout-path-line-prefix (layout path offset)
-  "PATH + OFFSET 所在视觉行上**生成**的行首前缀（节号、列表圆点）。
-
-Returns (values PREFIX-BOX LINE X Y ASCENT DESCENT FIRST-TEXT-BOX)；行上没有前缀给
-NIL。X/Y 与 `LAYOUT-PATH-CARET` 用同一个原点（只差那个盒的 `BOX-X`），所以前缀里的
-光标位和文字上的光标位不会互相错一格。FIRST-TEXT-BOX 是这一行第一个真文字盒：调用方
-用它判断「光标正停在文字开头」，从而允许往左走进前缀。
-"
-  (let* ((path (or path #()))
-         (entry (and (plusp (length path))
-                     (%layout-path-entry-at layout path offset)))
-         (line (second entry))
-         (bx (or (third entry) 0.0))
-         (by (or (fourth entry) 0.0)))
-    (unless line
-      ;; 位置不在文字盒里（块路径、软换行边界的行尾侧）：退回块的第一折行。
-      (let ((block-entry (and (plusp (length path))
-                              (gethash (coerce path 'simple-vector)
-                                       (layout-block-box-index layout)))))
-        (when block-entry
-          (let ((first-line (find-if #'line-box-p (vbox-children (first block-entry)))))
-            (when first-line
-              (setf line first-line
-                    bx (+ (second block-entry) (box-x first-line))
-                    by (+ (third block-entry)
-                          (line-box-y first-line))))))))
-    (when line
-      (ensure-line-boxes layout line)
-      (let ((prefix (find-if #'text-box-line-prefix-p (line-box-boxes line)))
-            (first-text (find-if (lambda (box)
-                                   (and (text-box-p box)
-                                        (not (text-box-line-prefix-p box))))
-                                 (line-box-boxes line))))
-        (when prefix
-          (values prefix line
-                  (+ bx (box-x prefix)) by
-                  (line-box-ascent line) (line-box-descent line)
-                  first-text))))))
-
-
 (defun %object-box-at-path (layout path)
   "PATH 指向**行内对象**时返回 (values BOX BX BY)。
 
@@ -339,74 +198,6 @@ NIL。X/Y 与 `LAYOUT-PATH-CARET` 用同一个原点（只差那个盒的 `BOX-X
               by
               (box-height box)
               (box-depth box)))))
-
-(defun layout-path-caret (layout path offset &key prefer-next-line)
-  "路径位置 → (values x y ascent descent boundary-p)；找不到给 NIL。
-
-`PREFER-NEXT-LINE` 与 `LAYOUT-CARET` 同义：软换行边界上取下一折行首，并在第五个
-返回值报 BOUNDARY-P。块里的长段落同样会折行，所以路径版不能假设「块内行都是独立的
-行」——同一路径的两折共用同一个 offset。
-"
-  (let* ((entry (%layout-path-entry-at layout path offset))
-         ;; 同一个 offset 既是上一折行尾（盒 A 的 end）、又是下一折行首（盒 B 的
-         ;; start）时，strict-end 查询会跳过 A、给出 B —— 两者在不同行就是软换行
-         ;; 边界。块里的长段落也会折行，所以路径版光标必须和扁平 `LAYOUT-CARET`
-         ;; 一样有「画在哪一侧」。
-         (next-entry (and entry
-                          (= offset (text-box-end (first entry)))
-                          (%layout-path-entry-at layout path offset :strict-end t)))
-         (boundary-p (and next-entry
-                          (second entry) (second next-entry)
-                          (not (eq (second entry) (second next-entry)))
-                          (= offset (text-box-start (first next-entry))))))
-    (when (and prefer-next-line boundary-p)
-      (setf entry next-entry))
-    (if entry
-        (destructuring-bind (box line bx by) entry
-          (let* ((relative (- offset (text-box-start box)))
-                 (offsets (text-box-offsets box))
-                 (dx (cond ((< relative (1- (length offsets)))
-                            (aref offsets relative))
-                           ((= relative (1- (length offsets)))
-                            (box-width box))
-                           (t 0.0))))
-            (values (+ bx (box-x box) dx)
-                    by
-                    (if line (line-box-ascent line) (box-height box))
-                    (if line (line-box-descent line) (box-depth box))
-                    boundary-p)))
-        ;; 行内对象的位置（`#(17 0)`）：对象的盒就是它的几何，没有字符偏移。
-        (multiple-value-bind (object-box obx oby)
-            (%object-box-at-path layout path)
-          (if object-box
-              (values (+ obx (box-x object-box))
-                      oby
-                      (box-height object-box)
-                      (box-depth object-box)
-                      nil)
-              ;; 不是文字位置：块/行起点（offset 0 的块路径）。
-              (let ((line (%path-first-line layout path)))
-                (when line
-            (let ((first-box (find-if (lambda (box)
-                                        (and (typep box 'text-box)
-                                             (not (text-box-line-prefix-p box))))
-                                      (line-box-boxes line))))
-              (values (if first-box
-                          (box-x first-box)
-                          (box-x line))
-                      (line-box-y line)
-                      (line-box-ascent line)
-                      (line-box-descent line)
-                      nil)))))))))
-
-;;; ---------------------------------------------------------------------------
-;;; 路径版视觉行首/行尾与下一折（块内 C-a / C-e / C-k）
-;;; ---------------------------------------------------------------------------
-;;;
-;;; QUERY.LISP 的 `LAYOUT-LINE-EDGE-AT` / `LAYOUT-LINE-NEXT-ROW-START` 回答
-;;; `(NODE-INDEX OFFSET)`；块内的文字盒 `TEXT-BOX-NODE-INDEX` 是**块内局部**下标，
-;;; 拿它拼顶层位置会落到别的节点或块首。这里用 `TEXT-BOX-PATH` 回答路径位置，
-;;; 与 document 的 path+offset 位置协议一致。
 
 (defun %path-after-node (path)
   "PATH 指向的节点之后那个兄弟路径。"
@@ -474,73 +265,36 @@ NIL。X/Y 与 `LAYOUT-PATH-CARET` 用同一个原点（只差那个盒的 `BOX-X
       (t nil))))
 
 (defun layout-line-edge-path-at (layout position edge &key prefer-next-line)
-  "PATH 位置所在**视觉行**的行首/行尾，回答 (values PATH OFFSET)。
+  "POSITION 所在**视觉行**的行首/行尾，回答 (values PATH OFFSET)。
 
-和 `LAYOUT-LINE-EDGE-AT` 同一语义，但块内位置也按这一折回答，不把块当成
-一个没有位置的行。找不到版面位置给 NIL，调用方可以退回按源码行算。
+和 `LAYOUT-LINE-EDGE-AT` 同一语义，块内位置也按内容行索引回答。
 "
-  (let* ((path (doc:document-position-path position))
-         (offset (doc:document-position-offset position)))
-    (if (> (length path) 1)
-        (let ((entry (%layout-path-entry-at layout path offset)))
-          (if entry
-              (destructuring-bind (box line bx by) entry
-                (declare (ignore box bx by))
-                (%line-edge-path line edge))
-              (multiple-value-bind (block bx by)
-                  (layout-innermost-block-at-path layout path)
-                (declare (ignore bx by))
-                (let ((line (and block (%block-edge-line block edge))))
-                  (when line (%line-edge-path line edge))))))
-        (multiple-value-bind (x y)
-            (layout-caret layout position :prefer-next-line prefer-next-line)
-          (declare (ignore x))
-          (let ((line (and y (layout-line-at-y layout y))))
-            (when line (%line-edge-path line edge)))))))
+  (let ((line (layout-line-index layout position (and prefer-next-line :next))))
+    (when line
+      (%line-edge-path (content-line-line line) edge))))
 
 (defun layout-line-next-row-start-path (layout position &key prefer-next-line)
   "POSITION 所在视觉行的下一折行首，回答 (values PATH OFFSET)；没有给 NIL。
 
-块内只在同一块的行之间走，走到块末就返回 NIL —— 不跨出块。跨块/顶层
-行由 `LAYOUT-LINE-NEXT-ROW-START` 的老语义负责；C-k 在块末宁可不动，
-也不能算出覆盖整块的 range（2026-12-06 块内 C-k 事故）。
+块内只在同一块的行之间走，走到块末返回 NIL（C-k 在块末宁可不动，也不能
+算出覆盖整块的 range）。
 "
-  (let* ((path (doc:document-position-path position))
-         (offset (doc:document-position-offset position)))
-    (if (> (length path) 1)
-        (let ((entry (%layout-path-entry-at layout path offset)))
-          (when entry
-            (destructuring-bind (box line bx by) entry
-              (declare (ignore box bx))
-              ;; `MAP-BOX-TREE` 给块内文字盒的 LINE 可能是外层顶行（甚至 NIL）；
-              ;; 这里用绝对 Y 找到块自己的那一折，找不到行对象也不影响。
-              (multiple-value-bind (block block-x block-y)
-                  (layout-innermost-block-at-path layout path)
-                (declare (ignore block-x))
-                (when block
-                  (let* ((rows (remove-if-not #'line-box-p (vbox-children block)))
-                         (here (or (and line (position line rows :test #'eq))
-                                   (and by
-                                        (loop for i below (length rows)
-                                              for row = (nth i rows)
-                                              when (= (+ block-y
-                                                         (line-box-y row))
-                                                      by)
-                                                return i)))))
-                    (when (and here (< (1+ here) (length rows)))
-                      (%line-edge-path (nth (1+ here) rows) :start))))))))
-        (multiple-value-bind (x y)
-            (layout-caret layout position :prefer-next-line prefer-next-line)
-          (declare (ignore x))
-          (let* ((lines (layout-lines layout))
-                 (line (and y (layout-line-at-y layout y)))
-                 (here (and line (position line lines :test #'eq))))
-            (when (and here (< (1+ here) (length lines)))
-              (%line-edge-path (aref lines (1+ here)) :start)))))))
-
-;;; ---------------------------------------------------------------------------
-;;; 选区（UD1 4.1 前置）：带块版面上的选区矩形
-;;; ---------------------------------------------------------------------------
+  (let* ((lines (layout-content-lines layout))
+         (line (layout-line-index layout position (and prefer-next-line :next)))
+         (here (and line (position line lines :test #'eq))))
+    (when (and here (< (1+ here) (length lines)))
+      (let ((start (line-box-start-position
+                    (content-line-line (aref lines (1+ here))))))
+        (when start
+          (let* ((current-path (eikonal.document:document-position-path position))
+                 (next-path (eikonal.document:document-position-path start))
+                 (same-container
+                   (and (= (length current-path) (length next-path))
+                        (equalp (subseq current-path 0 (1- (length current-path)))
+                                (subseq next-path 0 (1- (length next-path)))))))
+            (when (or (= 1 (length current-path)) same-container)
+              (values next-path
+                      (eikonal.document:document-position-offset start)))))))))
 
 (defun layout-has-block-boxes-p (layout)
   "LAYOUT 的顶层行里有没有块盒（与 GUI 的 `DOCUMENT-LAYOUT-HAS-BLOCKS-P` 同判断）。"

@@ -44,7 +44,8 @@
                             (layout-lines second))))
       (is (not (null line-b)))
       (is (= 3 (line-box-node-first line-b)))
-      (is (= 3 (nth-value 0 (layout-position-at second 1 15)))))))
+      ;; 第二行 y=18；命中用内容行索引，x=1 落在这一行里。
+      (is (= 3 (nth-value 0 (test-position-at second 1 20)))))))
 
 (test invalidate-clears-paragraphs
   (let* ((document (eikonal.document:make-text-document "abc"))

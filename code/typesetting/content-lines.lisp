@@ -434,5 +434,14 @@ content box (the line end).
                    (return-from layout-gap-at-pixel
                      (eikonal.document:make-document-position-path
                       (%object-box-document-path box) 0)))))
-             ;; 行内空白/行尾：这一行最后一个内容盒之后的缝隙。
-             (line-box-end-position (content-line-line line)))))))))
+             ;; 行内空白/行尾：盒左边之前算行首，其余算这一行最后一个内容盒之后的缝隙。
+             (let ((content (remove-if-not
+                             (lambda (box)
+                               (or (and (text-box-p box)
+                                        (not (text-box-line-prefix-p box)))
+                                   (%object-box-document-path box)))
+                             boxes)))
+               (if (and content
+                        (< x (+ line-x (box-x (first content)))))
+                   position
+                   (line-box-end-position (content-line-line line)))))))))))
