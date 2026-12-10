@@ -260,6 +260,33 @@ anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
 (defun %line-last-content-box (line)
   (car (last (%content-boxes (content-line-line line)))))
 
+(defun %line-trailing-stop-x (line position)
+  "POSITION 落在**被裁掉的行尾空白**里时的行内 X；不在里面给 NIL。
+
+成行时行尾空白盒被裁出来放进 `LINE-BOX-TRAILING`：它们不占行宽，也不再出现在
+`CONTENT-LINE-BOXES` 里（见 %TRIM-TRAILING-WHITESPACE）。少了这一眼，停在行尾空白里的
+光标一律算成「行尾」，于是聊天输入框里按空格时字进了文档、光标却不动，要等下一个可见
+字符整段跳过去 —— 用户 2026-12-10 报的「按空格无响应，再输入才会体现，多次空格只显示
+一个」。旧版 `LAYOUT-CARET` 有一条专门的 %TRAILING-CARET-X 处理这件事，CM3 T2 把光标
+几何搬进内容行时没跟过来，这里是补回来。
+
+X 从行尾（`BOX-WIDTH`，即裁掉空白后的行宽）起逐盒往右加：裁剪时这些盒没被赋过
+`BOX-X`，位置只能这样累出来。"
+  (let* ((line-box (content-line-line line))
+         (offset (eikonal.document:document-position-offset position))
+         (cursor-x (box-width line-box)))
+    (dolist (box (line-box-trailing line-box))
+      (when (and (text-box-document-p box)
+                 (%gap<= (%box-start-position box) position)
+                 (%gap<= position (%box-end-position box)))
+        (let* ((offsets (text-box-offsets box))
+               (relative (max 0 (min (- offset (text-box-start box))
+                                     (1- (length offsets))))))
+          (return-from %line-trailing-stop-x
+            (+ cursor-x (aref offsets relative)))))
+      (incf cursor-x (box-width box)))
+    nil))
+
 (defun %stop-prefix-p (stop)
   (and (consp stop) (eq (first stop) :prefix)))
 
@@ -317,6 +344,9 @@ boundary (two lines share it; AFFINITY picked one).
                  (values line-x line-y ascent descent boundary-p))))
           (t
            (let* ((boxes (content-line-boxes line))
+                  ;; 行尾空白不在 BOXES 里（被裁进 LINE-BOX-TRAILING）：先问它，否则
+                  ;; 行尾敲出来的空格会把光标按在行尾不动（见 %LINE-TRAILING-STOP-X）。
+                  (trailing-x (%line-trailing-stop-x line position))
                   (x (or (loop for box in boxes
                                when (and (text-box-document-p box)
                                          (%gap<= (eikonal.document:make-document-position-path
@@ -341,6 +371,8 @@ boundary (two lines share it; AFFINITY picked one).
                                           (eikonal.document:make-document-position-path
                                            (%object-box-document-path box) 0)))
                                  return (+ line-x (box-x box)))
+                         ;; 行尾空白里：X 由 %LINE-TRAILING-STOP-X 给，已相对行左缘。
+                         (and trailing-x (+ line-x trailing-x))
                          (let ((first-box (%line-first-content-box line))
                                (last-box (%line-last-content-box line)))
                            (cond

@@ -215,3 +215,50 @@ object, nested list) and a trailing paragraph."
           (layout-stop-geometry layout after)
         (is (numberp x))
         (is (numberp y))))))
+
+;;; 2026-12-10：行尾空白的停靠几何。成行时空白盒被裁进 LINE-BOX-TRAILING（不占行宽、
+;;; 也不在 CONTENT-LINE-BOXES 里），几何查询以前只认内容行盒 —— 光标落在被裁掉的行尾
+;;; 空白里时一律算成「行尾」，于是在聊天输入框里按空格：字进了文档、光标一动不动，
+;;; 要等下一个可见字符整段跳过去（用户报「按空格无响应，多次空格只显示一个」）。
+;;; 旧版 LAYOUT-CARET 有一条 %TRAILING-CARET-X 专职处理，CM3 T2 搬进内容行时没跟过来。
+(defun content-lines-trailing-layout (&rest runs)
+  "A paragraph made of RUNS, typeset with fixed metrics (8px per ASCII char)."
+  (let ((*preserve-blank-lines* t))
+    (typeset-document
+     (eikonal.document:make-simple-document
+      :nodes (mapcar #'eikonal.document:make-text-run runs))
+     (make-fixed-metrics) :width 200)))
+
+(defun content-lines-run-stop-x (layout node offsets)
+  (loop for offset in offsets
+        collect (multiple-value-bind (x y)
+                    (layout-stop-geometry
+                     layout (eikonal.document:make-document-position-path
+                             (vector node) offset))
+                  (declare (ignore y))
+                  x)))
+
+(test stop-geometry-walks-trailing-whitespace
+  "Gaps inside the trimmed trailing whitespace advance one character cell each."
+  (let ((layout (content-lines-trailing-layout "ab" "   ")))
+    ;; "ab" 占 16；行尾三个空格被裁掉，停靠位仍要一格一格往右走。
+    (loop for x in (content-lines-run-stop-x layout 1 '(0 1 2 3))
+          for expected in '(16.0 24.0 32.0 40.0)
+          do (is (close-enough-p x expected)))))
+
+(test stop-geometry-keeps-an-all-whitespace-line
+  "A line of nothing but spaces still answers geometry for every gap."
+  (let* ((layout (content-lines-trailing-layout "   "))
+         (lines (layout-content-lines layout)))
+    (is (= 1 (length lines)))
+    (loop for x in (content-lines-run-stop-x layout 0 '(0 1 2 3))
+          for expected in '(0.0 8.0 16.0 24.0)
+          do (is (close-enough-p x expected)))
+    ;; 一个内容盒都没有的行，度量仍来自空白盒（否则光标没有 y、画不出来）。
+    (multiple-value-bind (x y ascent descent)
+        (layout-stop-geometry
+         layout (eikonal.document:make-document-position-path #(0) 2))
+      (is (numberp x))
+      (is (numberp y))
+      (is (plusp ascent))
+      (is (>= descent 0)))))

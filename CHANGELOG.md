@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 修复行尾空格不推光标（聊天输入框里按空格像没反应）**：成行时行尾空白盒
+  被裁进 `LINE-BOX-TRAILING`（不占行宽、也不在 `CONTENT-LINE-BOXES` 里），而 CM3 T2 把
+  光标几何搬进内容行时只认 `CONTENT-LINE-BOXES`，于是停在被裁掉的空白里的缝隙一律算成
+  「行尾」：空格进了文档、光标一动不动，要等下一个可见字符才整段跳过去（用户报「按空格
+  无响应，再输入才会体现」）。旧版 `LAYOUT-CARET` 有一条专门的 `%TRAILING-CARET-X`,
+  删除旧几何时没跟过来。现补 `%LINE-TRAILING-STOP-X`（`code/typesetting/content-lines.lisp`），
+  `LAYOUT-STOP-GEOMETRY` 在内容盒都对不上时按 `BOX-WIDTH` 起逐盒累加行尾空白盒的 X。
+  纯层回归 `typesetting/test/content-lines.lisp` 的
+  `stop-geometry-walks-trailing-whitespace` / `stop-geometry-keeps-an-all-whitespace-line`；
+  端到端探针 `dev/probes/check-caret-trailing-space.lisp` 4/0（无此修时两个断言都失败：
+  光标 X 连打三格停在原值）；`make test-fast` 396/0。
+
 - **2026-12-10 `lisp-build` 也免逐次审批，并加了审批面整表审计**：
   `+NO-APPROVAL-AGENT-TOOLS+` 扩到 `("run-test" "run-audit" "lisp-build")`
   （`code/chat/harness/harness-platform-query.lisp`）。`lisp-build` 在一次性 SBCL 里
