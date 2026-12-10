@@ -262,3 +262,373 @@ the start past the insertion instead."
   (make-document-range
    (map-position-after-deletion (document-range-start range) deleted)
    (map-position-after-deletion (document-range-end range) deleted)))
+
+;;; ---------------------------------------------------------------------------
+;;; CM3 T1: gap algebra
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 位置是节点树里的**缝隙**。这里把「这个位置合法吗 / 唯一写法是什么 /
+;;; 左右下一个缝隙 / 缝隙两边是什么原子」收成一处；表面/编辑器/片段/注解不再
+;;; 各写一套边界规则。
+;;;
+;;; 缝隙的写法（见 documentation/document-model.md §1.1）：
+;;;   * 非末段 0 <= ci < count(level i)，末段 0 <= cn <= count(level n)；
+;;;   * 末段 cn == count 是「容器尾隙」；
+;;;   * offset 只在 cn < count 且第 cn 个孩子是 TEXT-RUN 时有意义。
+;;; 规范写法只有一种：run 末尾（offset == len）折叠成下一个缝隙。
+
+(defun document-position-valid-p (document position)
+  "True when POSITION is a legal gap of DOCUMENT, at any depth.
+
+This is the single validator: annotations, fragments and the editing entry
+points all ask it (CM3 T1).  A container tail gap (last component == child
+count, offset 0) is legal."
+  (and (typep position 'document-position)
+       (let* ((path (document-position-path position))
+              (offset (document-position-offset position)))
+         (and path (integerp offset) (<= 0 offset)
+              (%position-path-valid-p document path offset)))))
+
+(defun %position-path-valid-p (document path offset)
+  "Walk PATH in DOCUMENT and check OFFSET at its end."
+  (let ((depth (length path)))
+    (dotimes (level depth)
+      (let* ((parent (and (plusp level)
+                          (subseq path 0 level)))
+             (index (aref path level))
+             (last-level-p (= level (1- depth)))
+             (child-count (%children-count document parent)))
+        (cond
+          ((not (integerp index)) (return-from %position-path-valid-p nil))
+          ((= index child-count)
+           ;; 只有**末段**允许等于孩子数（容器尾隙）。
+           (return-from %position-path-valid-p
+             (and last-level-p (zerop offset))))
+          ((> index child-count)
+           (return-from %position-path-valid-p nil))
+          (t
+           (let ((child (%child-at document parent index)))
+             (unless child (return-from %position-path-valid-p nil))
+             (if last-level-p
+                 (return-from %position-path-valid-p
+                   (etypecase child
+                     (text-run (<= offset (length (node-text child))))
+                     (node (zerop offset))))
+                 (unless (typep child 'block)
+                   (return-from %position-path-valid-p nil))))))))
+    ;; 走到这里只可能是空路径；空路径不是位置。
+    nil))
+
+(defun document-position-valid-in-nodes-p (nodes position)
+  "True when POSITION is a legal root-level gap in the flat child list NODES.
+
+Used by fragments (a slice is a flat list) and by callers that have children
+rather than a document; the rule is the one parent of the single validator
+`DOCUMENT-POSITION-VALID-P'."
+  (and (typep position 'document-position)
+       (let* ((path (document-position-path position))
+              (offset (document-position-offset position))
+              (count (length nodes)))
+         (and (= (length path) 1)
+              (let ((index (aref path 0)))
+                (and (integerp index) (<= 0 index count)
+                     (cond
+                       ((= index count) (zerop offset))
+                       (t
+                        (let ((node (nth index nodes)))
+                          (etypecase node
+                            (text-run (<= offset (length (node-text node))))
+                            (node (zerop offset))))))))))))
+
+(defun document-position-canonical (document position)
+  "The unique spelling of the gap POSITION names; signals a boundary error.
+
+The only fold is the run-end equivalence: `(path, len)` becomes
+`(path with last+1, 0)` -- the same gap written the other way (CM3 §1.1).
+Idempotent; the answer is itself a legal gap when the input is."
+  (unless (document-position-valid-p document position)
+    (error 'document-boundary-error :document document :position position))
+  (let* ((path (document-position-path position))
+         (offset (document-position-offset position))
+         (depth (length path))
+         (node (%node-at document path)))
+    (if (and node
+             (typep node 'text-run)
+             (= offset (length (node-text node))))
+        ;; 折叠到同层下一个缝隙；run 是孩子，最后一个加一不会超过孩子数。
+        (%make-document-position (%path-with-component path (1- depth) 1)
+                                 0
+                                 (document-position-internal position))
+        position)))
+
+(defun document-position-gap-p (document position)
+  "True when POSITION is a legal, canonical gap of DOCUMENT.
+
+Kept as the spelling callers use when they mean \"a gap\" rather than \"the
+position of a node\"; it is the same predicate as `DOCUMENT-POSITION-VALID-P'
+plus canonical form (CM3 T1)."
+  (and (document-position-valid-p document position)
+       (position= position (document-position-canonical document position))))
+
+;;; --- 容器与孩子 ------------------------------------------------------------
+
+(defun %children-count (document parent-path)
+  "How many children the container at PARENT-PATH has (root when empty)."
+  (if (zerop (length parent-path))
+      (document-node-count document)
+      (let ((node (%node-at document parent-path)))
+        (if (typep node 'block) (length (node-children node)) 0))))
+
+(defun %child-at (document parent-path index)
+  "The child at INDEX of the container at PARENT-PATH (root when empty)."
+  (if (zerop (length parent-path))
+      (and (< -1 index (document-node-count document))
+           (document-node-at document index))
+      (let ((node (%node-at document parent-path)))
+        (when (typep node 'block)
+          (nth index (node-children node))))))
+
+(defun %node-at (document path)
+  "The node PATH addresses, NIL when the path is a tail gap or runs off."
+  (and path
+       (plusp (length path))
+       (let ((last (aref path (1- (length path))))
+             (parent (subseq path 0 (1- (length path)))))
+         (and (< last (%children-count document parent))
+              (%child-at document parent last)))))
+
+(defun document-gap-container (document position)
+  "Where the gap POSITION stops: (values KIND CHILDREN SLOT).
+
+KIND is `:inside-run` when the gap is between two characters of a TEXT-RUN
+(CHILDREN is that run's parent container and SLOT its index), otherwise
+`:between` (the gap is between SLOT-1 and SLOT).  CHILDREN is the child list of
+the container (the document itself uses its node vector); SLOT is the local
+child index.  A tail gap has SLOT == (length CHILDREN)."
+  (let* ((canonical (document-position-canonical document position))
+         (path (document-position-path canonical))
+         (offset (document-position-offset canonical))
+         (depth (length path))
+         (parent (subseq path 0 (1- depth)))
+         (slot (aref path (1- depth)))
+         (node (%node-at document path)))
+    (if (and node (typep node 'text-run) (plusp offset))
+        (values :inside-run
+                (if (zerop (length parent))
+                    (document-nodes document)
+                    (node-children (%node-at document parent)))
+                slot)
+        (values :between
+                (if (zerop (length parent))
+                    (document-nodes document)
+                    (node-children (%node-at document parent)))
+                slot))))
+
+;;; --- prev/next --------------------------------------------------------------
+
+(defun %first-gap-of-node (node path)
+  "The first caret gap inside NODE: a block recurses to its first leaf.
+
+An empty block has no leaf: its only caret stop is the inner tail gap (the
+block's own position is a node position, not a caret stop; CM3 §1.1)."
+  (cond
+    ((typep node 'block)
+     (let ((children (node-children node)))
+       (if children
+           (%first-gap-of-node (first children)
+                               (concatenate 'simple-vector
+                                            path (vector 0)))
+           (%make-document-position
+            (concatenate 'simple-vector path (vector 0)) 0))))
+    (t (%make-document-position path 0))))
+
+(defun %gap-before-node (document path)
+  "The caret gap immediately before the node at PATH.
+
+A previous block sibling contributes its inner tail gap (its last line's end),
+not its first/last leaf; walking out of a container repeats at the parent."
+  (let* ((depth (length path))
+         (parent (subseq path 0 (1- depth)))
+         (slot (aref path (1- depth))))
+    (cond
+      ((> slot 0)
+       (let* ((sibling-slot (1- slot))
+              (sibling (%child-at document parent sibling-slot))
+              (sibling-path (concatenate 'simple-vector parent
+                                         (vector sibling-slot))))
+         (if (typep sibling 'block)
+             (%make-document-position
+              (concatenate 'simple-vector sibling-path
+                           (vector (length (node-children sibling))))
+              0)
+             (%last-gap-of-node sibling sibling-path))))
+      ((zerop (length parent)) nil)
+      (t (%gap-before-node document parent)))))
+
+(defun %last-gap-of-node (node path)
+  "The last gap inside NODE (a block recurses to its last leaf)."
+  (cond
+    ((typep node 'text-run)
+     (%make-document-position path (max 0 (1- (length (node-text node))))))
+    ((typep node 'block)
+     (let ((children (node-children node)))
+       (if children
+           (%last-gap-of-node (car (last children))
+                              (concatenate 'simple-vector path
+                                           (vector (1- (length children)))))
+           ;; 空块没有叶子：最后一个 caret 缝隙是它的内侧尾隙。
+           (%make-document-position
+            (concatenate 'simple-vector path (vector 0)) 0))))
+    (t (%make-document-position path 0))))
+
+(defun %gap-after-node (document path)
+  "The gap immediately after the node at PATH: next sibling, else the tail gap.
+
+The tail of a nested container is a position of its own (the last line's end);
+it is **not** the same visual point as the gap after the container in its
+parent, so this stops at the container tail instead of walking out."
+  (let* ((depth (length path))
+         (parent (subseq path 0 (1- depth)))
+         (slot (aref path (1- depth)))
+         (count (%children-count document parent)))
+    (if (< (1+ slot) count)
+        (%first-gap-of-node (%child-at document parent (1+ slot))
+                            (concatenate 'simple-vector parent
+                                         (vector (1+ slot))))
+        (%make-document-position (concatenate 'simple-vector parent
+                                              (vector count))
+                                 0))))
+
+(defun document-gap-prev (document position)
+  "The gap immediately before POSITION in document order, or NIL at the start.
+
+Accepts every legal gap; the run-end spelling is canonicalized first, so
+`(run, len)` and the next gap answer the same."
+  (unless (document-position-valid-p document position)
+    (error 'document-boundary-error :document document :position position))
+  (let* ((canonical (document-position-canonical document position))
+         (path (document-position-path canonical))
+         (offset (document-position-offset canonical))
+         (depth (length path)))
+    (if (plusp offset)
+        (%make-document-position path (1- offset))
+        ;; offset 0：缝隙在这个节点/容器之前。
+        (let* ((parent (subseq path 0 (1- depth)))
+               (slot (aref path (1- depth)))
+               (count (%children-count document parent)))
+          (cond
+            ;; 空容器的尾隙：它没有内容，前一个 caret 缝隙在容器之前。
+            ((and (= slot count) (zerop count))
+             (if (zerop (length parent))
+                 nil
+                 (%gap-before-node document parent)))
+            (t (%gap-before-node document path)))))))
+
+(defun document-gap-next (document position)
+  "The gap immediately after POSITION in document order, or NIL at the end.
+
+A block is entered (next from before it is its first leaf gap); leaving a
+container tail gap walks out to the gap after the container."
+  (unless (document-position-valid-p document position)
+    (error 'document-boundary-error :document document :position position))
+  (let* ((canonical (document-position-canonical document position))
+         (path (document-position-path canonical))
+         (offset (document-position-offset canonical))
+         (depth (length path))
+         (parent (subseq path 0 (1- depth)))
+         (slot (aref path (1- depth)))
+         (count (%children-count document parent))
+         (node (%node-at document path)))
+    (cond
+      ;; 容器尾隙：离开容器。
+      ((= slot count)
+       (if (zerop (length parent))
+           nil
+           (%gap-after-node document parent)))
+      ((and node (typep node 'text-run) (< offset (1- (length (node-text node)))))
+       (%make-document-position path (1+ offset)))
+      ((and node (typep node 'block) (node-children node) (zerop offset))
+       (%first-gap-of-node node path))
+      ((and node (typep node 'block) (null (node-children node)) (zerop offset))
+       ;; 空块：先到它自己的尾隙，再到块的后面。
+       (%make-document-position (concatenate 'simple-vector path (vector 0)) 0))
+      (t (%gap-after-node document path)))))
+
+;;; --- 缝隙两边的原子 --------------------------------------------------------
+
+(defun %atom-of-node (node path first-p)
+  "The first/last content atom inside NODE, as a plist, or NIL."
+  (cond
+    ((typep node 'text-run)
+     (let ((text (node-text node)))
+       (unless (zerop (length text))
+         (list :kind :text
+               :path path
+               :offset (if first-p 0 (1- (length text)))
+               :character (char text (if first-p 0 (1- (length text))))))))
+    ((typep node 'line-break)
+     (list :kind :line-break :path path))
+    ((typep node 'inline-object)
+     (list :kind :object :path path :object (node-object node)))
+    ((typep node 'block)
+     (let ((children (node-children node)))
+       (when children
+         (let ((index (if first-p 0 (1- (length children)))))
+           (%atom-of-node (nth index children)
+                          (concatenate 'simple-vector path (vector index))
+                          first-p)))))
+    (t nil)))
+
+(defun %atom-before-gap (document canonical)
+  "The content atom immediately left of the canonical gap, or NIL at the start.
+
+Walks previous gaps: a text gap contributes the character at its offset, an
+object/line-break its node, and structural points (block positions, container
+tails) contribute nothing and are skipped."
+  (loop for gap = (document-gap-prev document canonical) then (document-gap-prev document gap)
+        while gap
+        do (let* ((path (document-position-path gap))
+                  (offset (document-position-offset gap))
+                  (node (%node-at document path)))
+             (cond
+               ((and node (typep node 'text-run) (< offset (length (node-text node))))
+                (return (list :kind :text :path path :offset offset
+                              :character (char (node-text node) offset))))
+               ((typep node 'inline-object)
+                (return (list :kind :object :path path :object (node-object node))))
+               ((typep node 'line-break)
+                (return (list :kind :line-break :path path)))))
+        finally (return nil)))
+
+(defun %atom-after-gap (document canonical)
+  "The content atom immediately right of the canonical gap, or NIL at the end.
+
+Mirror of `%ATOM-BEFORE-GAP': text gaps contribute their character, blocks
+descend to their first atom, and structural points are skipped."
+  (loop for gap = canonical then (document-gap-next document gap)
+        while gap
+        do (let* ((path (document-position-path gap))
+                  (offset (document-position-offset gap))
+                  (node (%node-at document path)))
+             (cond
+               ((and node (typep node 'text-run) (< offset (length (node-text node))))
+                (return (list :kind :text :path path :offset offset
+                              :character (char (node-text node) offset))))
+               ((typep node 'inline-object)
+                (return (list :kind :object :path path :object (node-object node))))
+               ((typep node 'line-break)
+                (return (list :kind :line-break :path path)))))
+        finally (return nil)))
+
+(defun document-gap-atoms (document position)
+  "The content atoms on each side of POSITION: (values LEFT RIGHT).
+
+Each atom is a plist: `(:kind :text :path P :offset N :character C)`,
+`(:kind :object :path P :object O)`, or `(:kind :line-break :path P)`.
+NIL means the document edge.  Shared by deletion, copying and diagnostics so
+they agree on what a gap touches (CM3 §1.6)."
+  (unless (document-position-valid-p document position)
+    (error 'document-boundary-error :document document :position position))
+  (let ((canonical (document-position-canonical document position)))
+    (values (%atom-before-gap document canonical)
+            (%atom-after-gap document canonical))))

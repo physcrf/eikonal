@@ -184,6 +184,37 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
   - `TEXT-BUFFER` 的 `DOCUMENT-ADD-ANNOTATION` 仍只接受根级（它投影到行/列），
     嵌套路径显式报 `DOCUMENT-BOUNDARY-ERROR`。
 
+#### 2.4.1 缝隙代数（CM3 T1，2026-12-10）
+
+位置合法性只有**一个**判定：`DOCUMENT-POSITION-VALID-P`（任意深度）。所有别的
+检查都委托它，不再各写一套：
+
+| 入口 | 规则 |
+| :--- | :--- |
+| `DOCUMENT-POSITION-FROM-PATH` | 构造后问同一个判定，非法报 `DOCUMENT-BOUNDARY-ERROR` |
+| `DOCUMENT-ADD-ANNOTATION` / `CHECK-ANNOTATION-SPAN` | 两个端点都问它 |
+| `FRAGMENT` 的 `CHECK-SLICE-POSITION` | 问 `DOCUMENT-POSITION-VALID-IN-NODES-P`（同一个判定，根级平铺版） |
+| 编辑原语 `%EDIT-POSITION` | 先问它，再额外要求根级路径（T4 之前编辑只 splice 根级向量） |
+
+唯一的**规范写法**是 `DOCUMENT-POSITION-CANONICAL`：把 run 末尾 `(path, len)` 折成
+`(path last+1, 0)`；幂等，非法输入显式报错。`DOCUMENT-POSITION-GAP-P` 是「合法且已
+规范」的别名。
+
+移动与内容查询各只有一个入口：
+
+- `DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`：按文档顺序在**caret 缝隙**之间走。
+  caret 缝隙 = 文字 run 的每个字符位、对象/换行节点、**容器尾隙**、根尾隙；
+  块节点自己的位置是合法的选区/命令端点，但**不是** caret 缝隙（光标规范写法会把它
+  折进第一个叶子缝隙，见 CM3 §1.1）。从块位置向右进入它的第一个叶子缝隙/空块的
+  内侧尾隙；从容器尾隙向右才走出容器（父层「块之后」的缝隙是另一个结构点）。
+- `DOCUMENT-GAP-ATOMS`：缝隙左右最近的**内容原子**（`:text` 带 path/offset/character、
+  `:object`、`:line-break`），结构性点跳过。删除/复制/诊断共用。
+- `DOCUMENT-GAP-CONTAINER`：缝隙停在哪个容器（`:inside-run` / `:between`）与本地槽位。
+
+不变量（`code/document/test/gap.lisp` 对纯文本/对象/换行/嵌套块/空块/空文档枚举
+全部缝隙）：合法性与规范写法、`position<` 全序、相邻缝隙 prev/next 互逆、run 末尾
+两种写法邻居一致、左右原子与 prev/next 一致、容器 kind/槽位正确。
+
 ### 2.5 Fragment
 
 `document-fragment` 是不可变的「连续节点 + 相对注解」快照：

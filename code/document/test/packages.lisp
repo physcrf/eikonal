@@ -18,6 +18,7 @@
                 #:annotation-attributes-at
                 #:document-add-annotation
                 #:position<
+                #:position=
                 #:range-empty-p
                 #:make-document-range
                 #:document-range-start
@@ -27,9 +28,25 @@
                 #:make-text-run
                 #:make-line-break
                 #:make-block
+                #:make-inline-object
                 #:make-simple-document
                 #:simple-document
                 #:document-position-from-path
+                #:document-position-valid-p
+                #:document-position-valid-in-nodes-p
+                #:document-position-canonical
+                #:document-position-gap-p
+                #:document-gap-prev
+                #:document-gap-next
+                #:document-gap-atoms
+                #:document-gap-container
+                #:document-node-at
+                #:document-node-at-path
+                #:document-nodes
+                #:node-kind
+                #:node-text
+                #:node-children
+                #:node-object
                 #:document-boundary-error
                 #:document-fragment
                 #:document-fragment-plain-text

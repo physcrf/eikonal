@@ -34,36 +34,26 @@
   "Answer (VALUES INDEX OFFSET) for POSITION, folding a run end onto the next gap.
 
 Signals DOCUMENT-BOUNDARY-ERROR when POSITION is outside the node vector, points
-into a non-text node, or carries a nested path.  Nested paths address block
-interiors in the read protocol, but the edit primitives below splice the
-top-level node vector; accepting one here would silently edit the wrong node
-(2026-11-29 LR2.5).  Implement path-aware editing before lifting this rejection."
-  (let* ((nodes (%simple-nodes document))
-         (count (length nodes))
+into a non-text node, or carries a nested path.  The legality test is the one
+gap validator (`DOCUMENT-POSITION-VALID-P'); the extra rule here is that the
+edit primitives splice the top-level vector, so a nested path is rejected until
+CM3 T4 makes `DOCUMENT-REPLACE' path-aware (2026-11-29 LR2.5)."
+  (let* ((path (document-position-path position))
          (index (document-position-index position))
          (offset (document-position-offset position)))
-    (unless (= 1 (length (document-position-path position)))
+    (unless (= 1 (length path))
       (error 'document-boundary-error :document document :position position))
-    (unless (and (integerp index) (integerp offset) (not (minusp offset)))
+    (unless (document-position-valid-p document position)
       (error 'document-boundary-error :document document :position position))
     (cond
-      ((> index count)
-       (error 'document-boundary-error :document document :position position))
-      ((= index count)
-       (if (plusp offset)
-           (error 'document-boundary-error :document document :position position)
-           (values index 0)))
+      ((= index (document-node-count document)) (values index 0))
       ((zerop offset) (values index 0))
       (t
-       (let* ((node (aref nodes index))
-              (length (and (typep node 'text-run)
-                           (length (node-text node)))))
-         (unless length
-           (error 'document-boundary-error :document document :position position))
-         (cond ((> offset length)
-                (error 'document-boundary-error :document document :position position))
-               ((= offset length) (values (1+ index) 0))
-               (t (values index offset))))))))
+       (let* ((node (document-node-at document index))
+              (length (length (node-text node))))
+         (if (= offset length)
+             (values (1+ index) 0)
+             (values index offset)))))))
 
 (defun %shift-top-path (position delta)
   "POSITION with its top-level component shifted by DELTA; deeper path kept."

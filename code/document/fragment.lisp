@@ -76,26 +76,14 @@ projection is computed here so that every fragment has one."
 ;;; ---------------------------------------------------------------------------
 
 (defun check-slice-position (nodes position)
-  "Signal a boundary error unless POSITION is a valid gap in NODES."
-  (let* ((index (document-position-index position))
-         (offset (document-position-offset position))
-         (count (length nodes)))
-    (unless (<= 0 index count)
-      (error 'document-boundary-error :position position))
-    (cond ((= index count)
-           (unless (zerop offset)
-             (error 'document-boundary-error :position position)))
-          (t
-           (let ((node (nth index nodes)))
-             (if (typep node 'text-run)
-                 ;; DP1.1: OFFSET may equal the run's length — that is the gap
-                 ;; after its last character (an annotation's end naturally lands
-                 ;; there).  SLICE-NODES turns that into the empty slice and drops
-                 ;; it, i.e. "the run is included whole".
-                 (unless (<= offset (length (node-text node)))
-                   (error 'document-boundary-error :position position))
-                 (unless (zerop offset)
-                   (error 'document-boundary-error :position position))))))))
+  "Signal a boundary error unless POSITION is a valid root-level gap in NODES.
+
+The rule is the same one `DOCUMENT-POSITION-VALID-P' applies to a document
+(CM3 T1): a run end is a legal gap, a non-text node only accepts offset 0, and
+the position after the last node is the tail gap.  Nested paths are not
+addressable here because NODES is a flat slice."
+  (unless (document-position-valid-in-nodes-p nodes position)
+    (error 'document-boundary-error :position position)))
 
 (defun %slice-node (node from to)
   "The part of NODE between the offsets FROM and TO (:end means to the end).

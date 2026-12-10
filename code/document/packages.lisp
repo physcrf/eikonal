@@ -125,6 +125,15 @@
    #:make-document-position-path
    #:document-node-at-path
    #:document-position-from-path
+   ;; CM3 T1: gap algebra -- one validator, one canonical spelling, prev/next.
+   #:document-position-valid-p
+   #:document-position-valid-in-nodes-p
+   #:document-position-canonical
+   #:document-position-gap-p
+   #:document-gap-prev
+   #:document-gap-next
+   #:document-gap-atoms
+   #:document-gap-container
    #:position=
    #:position<
    #:position<=

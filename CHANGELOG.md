@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CM3 T1：缝隙代数（位置合法/规范/prev/next/原子一次归一）**：
+  `DOCUMENT-POSITION-VALID-P` 成为唯一的位置判定（任意深度）；`FROM-PATH`、注解
+  校验、fragment 的切片校验与编辑原语都委托它（fragment 走同一个判定的根级平铺版
+  `DOCUMENT-POSITION-VALID-IN-NODES-P`），删掉 `%POSITION-IN-DOCUMENT-BOUNDS-P`
+  和编辑侧重复的下标/偏移检查。新增 `DOCUMENT-POSITION-CANONICAL`（run 末尾折成
+  下一个缝隙，幂等）、`DOCUMENT-POSITION-GAP-P`、`DOCUMENT-GAP-PREV/-NEXT`
+  （caret 缝隙：文字字符位/对象/换行/容器尾隙/根尾隙；块位置不是 caret 缝隙）、
+  `DOCUMENT-GAP-ATOMS`（左右内容原子，结构性点跳过）与 `DOCUMENT-GAP-CONTAINER`。
+  纯层测试 `code/document/test/gap.lisp` 对纯文本/对象/换行/嵌套块/空块/空文档
+  枚举全部缝隙，验证合法性、全序、prev/next 互逆、run 末尾两种写法、原子与容器；
+  `make test-fast` 231→448 项全绿，`make test` 383/0。
+
 - **2026-12-10 SK1：`.eikon` 里的 sketch 演示动画对象**：新核心系统
   `eikonal.sketch`（`code/sketch/`）把 Processing/sketch 的 `defsketch`/`setup`/
   `update`/`draw` + pen/形状/变换重新实现在 CLIM 上（无 SDL2/GL、无第二事件循环），

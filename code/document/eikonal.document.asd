@@ -58,7 +58,10 @@
                 :serial t
                 :components ((:file "packages")
                              (:file "protocol")
-                             (:file "properties"))))
+                             (:file "properties")
+                             ;; CM3 T1: the gap algebra (valid/canonical/prev/
+                             ;; next/atoms) checked over every shape.
+                             (:file "gap"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (unless (uiop:symbol-call :eikonal.document.tests :run-document-tests)

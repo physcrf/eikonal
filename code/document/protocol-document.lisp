@@ -71,47 +71,14 @@ callers usually ask whether a path still exists, e.g. after deletions.")
 (defun document-position-from-path (document path &optional (offset 0))
   "The path position at PATH relative to DOCUMENT.
 
-Signals DOCUMENT-BOUNDARY-ERROR when the path or the offset is out of range:
-an offset past the text-run's text is invalid, and a non-text node only accepts
-offset 0.
-
-The **last** component may equal the child count at that level.  That is the gap
-after the last child -- the same gap `DOCUMENT-END-POSITION` names with
-`#(node-count)` -- and it only accepts offset 0.  Deletion ranges need it: the
-end of a deleted run of siblings is a position, not a node."
-  (let* ((copy (copy-seq (coerce path 'simple-vector)))
-         (depth (length copy))
-         (position (make-document-position-path copy offset))
-         (node nil)
-         (child-count (document-node-count document)))
-    (dotimes (level depth)
-      (let ((index (aref copy level))
-            (last-level-p (= level (1- depth))))
-        (cond
-          ((and last-level-p (= index child-count))
-           (unless (zerop offset)
-             (error 'document-boundary-error :document document :position position))
-           (return-from document-position-from-path position))
-          ((>= index child-count)
-           (error 'document-boundary-error :document document :position position))
-          (t
-           (setf node (if (zerop level)
-                          (document-node-at document index)
-                          (nth index (node-children node))))
-           ;; A deeper component can only address a child of NODE.  A BLOCK is
-           ;; a container even when it currently has no children: #(i 0) is the
-           ;; gap at the end of an empty block.  A text run / inline object is a
-           ;; leaf, so #(0 0) over one must not pass the reader (2026-11-29
-           ;; LR2.5; corrected 2026-11-30 after the empty-block case).
-           (when (and (not last-level-p) (not (typep node 'block)))
-             (error 'document-boundary-error :document document :position position))
-           (setf child-count (length (node-children node)))))))
-    (let ((text (node-text node)))
-      (if text
-          (unless (<= offset (length text))
-            (error 'document-boundary-error :document document :position position))
-          (unless (zerop offset)
-            (error 'document-boundary-error :document document :position position))))
+Signals DOCUMENT-BOUNDARY-ERROR when the path or the offset is out of range.
+The **last** component may equal the child count at that level: that is the gap
+after the last child (`DOCUMENT-END-POSITION` names the root one), and it only
+accepts offset 0.  The rule is the single gap validator, so this constructor and
+`DOCUMENT-POSITION-VALID-P' cannot drift apart (CM3 T1)."
+  (let ((position (make-document-position-path path offset)))
+    (unless (document-position-valid-p document position)
+      (error 'document-boundary-error :document document :position position))
     position))
 
 (defgeneric document-character-count (document)
