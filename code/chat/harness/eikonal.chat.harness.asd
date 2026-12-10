@@ -77,4 +77,7 @@
                ;; 目标 / 计划模式的写命令与状态读取。排在 STATUS 前：状态把三份视图一起
                ;; 交给界面（见 HARNESS-STATUS.LISP 的 CHAT-BACKEND-STATUS）。
                (:file "harness-goal")
-               (:file "harness-status")))
+               (:file "harness-status")
+               ;; 2026-12-10：按「越不越界」审批（沙箱内的 execute 不问）。
+               ;; 排在 STATUS 之后：它用 STATUS-PERMISSION-MODE 解当前会话的档位。
+               (:file "harness-capability")))

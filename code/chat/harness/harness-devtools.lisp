@@ -552,7 +552,10 @@ pinned by `check-action-space`."
           ;; 注册符号而不是函数对象：钩子存的是回调本身，重新 --load 只换符号的
           ;; 函数定义；传 #'%EDITOR-COMMAND-GATE 会让活树一直调用旧对象。
           ;; Headless image writes still need the same pre-execute gate.
-          (eikonal.harness.api:on-event ctx 'tools/pre-execute '%editor-command-gate :prepend t))
+          (eikonal.harness.api:on-event ctx 'tools/pre-execute '%editor-command-gate :prepend t)
+          ;; 能力闸排在后面（默认追加）：上面那些显式拒绝/提问先说话，到这里还没被
+          ;; 拦下的沙箱内调用直接放行（见 HARNESS-CAPABILITY.LISP）。
+          (eikonal.harness.api:on-event ctx 'tools/pre-execute '%capability-gate))
       (error (condition)
         (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
     (nreverse registered)))
