@@ -139,6 +139,13 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 `eikonal.clim.sdl2/test` 139/0（`eikonal.clim/README.md` 的 2101 已改 2193）。
 `clim-fork.md` 的 HEAD 与 `dev/deps.sexp` 的 clim pin 一起前进到 `ab01c6b`。
 
+2026-12-10（CG4.1）：**页内 retained content**。`DOCUMENT-SURFACE-REDRAW` 命中缓存键时
+不再 `WINDOW-CLEAR` + 重录：擦介质、把 output history 平移滚动差、按可见区 replay；
+跨页才重录一页。浮层在 replay 后单独画，不进 retained tree。实测 735KB scroll p95
+61ms→11ms（warm；refresh p95 13ms）、MND scroll p95 42ms/refresh 15ms；
+`check-repaint-idempotence` 5/0（5 次滚动记录数 1204 不变、两次 replay 像素一致）。
+**偏差**：一页窗口不是全文档，跨页仍重录；独立光标/选区记录未做（CG4.2）。
+
 更早的逐日验证记录（2026-11-30～2026-12-08：LD1、image 自证/事务/会话、
 U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
 [history/2026-12-status-verification-log.tar.gz](history/2026-12-status-verification-log.tar.gz)。

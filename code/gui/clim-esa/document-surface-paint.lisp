@@ -451,7 +451,11 @@ compares it to decide :select vs :update.
           (and document (doc:document-edit-epoch document))
           (slot-value pane 'layout-width)
           (slot-value pane 'layout-hidden-key)
-          (slot-value pane 'layout-epoch))))
+          (slot-value pane 'layout-epoch)
+          ;; CG4.1：字体/主题换过也要换 retained content 的键；否则新字体下
+          ;; replay 的是旧字形记录。
+          (slot-value pane 'layout-font-key)
+          (slot-value pane 'layout-node-count))))
 
 (defun paint-document-item (pane painter box)
   "Draw one box on the record path; block boxes become TYPESET-BLOCK-RECORDs.
@@ -487,6 +491,16 @@ text stayed).
            pane path :block x1 y1 x2 y2)))
       (eikonal.typesetting:paint-box painter box)))
 
+(defun document-surface-paint-overlay (pane layout draw-y scroll pane-height)
+  "视口级浮层（提问选择框）：按当前视口坐标直接画，不进入 retained content。
+
+CG4.1：浮层不随滚动走，悬停/选中状态也不该让正文重建；每次 replay 后单独画一层。
+"
+  (let ((overlay (document-surface-overlay-painter pane)))
+    (when (and overlay layout)
+      (with-noted-errors ()
+        (funcall overlay pane layout draw-y scroll pane-height)))))
+
 (defun document-surface-display (frame pane)
   "display function：量版面、画选区与内容、画光标。"
   (declare (ignore frame))
@@ -516,7 +530,9 @@ text stayed).
              (scroll (max 0 (min (base:view-state-scroll session-state) limit))))
         (setf (base:view-state-scroll session-state) scroll
               (document-surface-content-height pane) content-height)
-        (let ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll)))
+        ;; CG4.1：录制 retained content 时用内容原点（scroll=0）记，replay 时再按
+        ;; 滚动量平移；可见带仍按实际 SCROLL 裁剪，不会把整篇文档都录进 history。
+        (let* ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll)))
           ;; 背景层：聊天气泡/代码卡/表格框画在正文下面。
           (let ((painter (document-surface-background-painter pane)))
             (when painter
@@ -527,8 +543,13 @@ text stayed).
                 ;; 但裁剪只丢像素、不省 CPU —— 不在这里再收一道，一次方向键就会把整个可见
                 ;; 视口的所有盒重画一遍（实测 9~13ms/步，按着方向键就是一顿一顿的）。
                 (band *document-surface-clip-band*)
-                (clip-y0 scroll)
-                (clip-y1 (+ scroll pane-height)))
+                (clip-y0 (if *document-surface-record-at-content-origin*
+                             *document-surface-record-window-start*
+                             scroll))
+                (clip-y1 (if *document-surface-record-at-content-origin*
+                             (+ *document-surface-record-window-start*
+                                *document-surface-record-window-height*)
+                             (+ scroll pane-height))))
             (when band
               ;; 窗格 Y → 版面 Y：`pane-y = line-y + draw-y`，draw-y = INSET - SCROLL，
               ;; 所以 `line-y = pane-y - INSET + SCROLL`。**符号别写反**：写成
@@ -609,35 +630,34 @@ text stayed).
           (when (document-surface-caret-shown-p pane)
             (document-surface-draw-caret pane layout draw-y))
           ;; 视口级浮层画在最后（光标之上）：提问的选择框走这条，和整页同一次绘制。
-          (let ((overlay (document-surface-overlay-painter pane)))
-            (when overlay
-              (with-noted-errors ()
-                (funcall overlay pane layout draw-y scroll pane-height))))
+          ;; CG4.1：retained content 里不录浮层 —— 它按视口坐标画、不随滚动走，而且
+          ;; 悬停状态每帧都可能变；每次 replay 之后单独画（见 DOCUMENT-SURFACE-REDRAW）。
+          (unless *document-surface-record-at-content-origin*
+            (document-surface-paint-overlay pane layout draw-y scroll pane-height))
           ;; 浮层滚动条画在最上面：它贴着窗格右沿，不该被正文或光标盖住。
           (schedule-inline-animation-tick pane))))))
 
 (defmethod eikonal.clim:handle-repaint ((pane document-surface-pane) region)
-  "expose/窗口重绘：擦 REGION，再按记录路径画一遍。
+  "expose/窗口重绘：擦 REGION，再从 retained content replay 一次。
 
-记录路径下输出历史是显示真相；窗口重绘不重建历史，直接以 `:record nil` 走
-display（块记录关闭）再画一遍，避免每次 expose 往历史里叠一份记录。"
+CG4.1：history 是显示真相。已经有 retained content 时只 replay（带滚动偏移和
+REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display 兜底。
+"
   (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
     (when (and frame (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim:with-output-buffered (pane)
-        (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-          (let ((ink (or (with-noted-errors ()
-                           (eikonal.clim:compose-over
-                            (eikonal.clim:medium-background pane)
-                            eikonal.clim:+black+))
-                         eikonal.clim:+white+)))
-            (multiple-value-bind (x1 y1 x2 y2)
-                (if (eql region eikonal.clim:+everywhere+)
-                    (eikonal.clim:bounding-rectangle* pane)
-                    (eikonal.clim:bounding-rectangle* region))
-              (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
-                                            :filled t :ink ink))))
-        (let ((eikonal.typesetting.clim:*record-block-boxes* nil))
-          (document-surface-display frame pane))))))
+        (if (document-surface-content-record-p pane)
+            (progn
+              (document-surface-erase-region
+               pane (unless (eql region eikonal.clim:+everywhere+) region))
+              (document-surface-replay-content
+               pane (unless (eql region eikonal.clim:+everywhere+) region))
+              (document-surface-paint-overlay-live pane))
+            (progn
+              (document-surface-erase-region
+               pane (unless (eql region eikonal.clim:+everywhere+) region))
+              (let ((eikonal.typesetting.clim:*record-block-boxes* nil))
+                (document-surface-display frame pane))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 动画时钟
@@ -725,7 +745,11 @@ display（块记录关闭）再画一遍，避免每次 expose 往历史里叠�
   (let ((state (and session (base:session-view-state session))))
     (setf (document-surface-session pane) session
           (document-surface-caret-affinity pane) nil
-          (document-surface-caret-goal pane) nil)
+          (document-surface-caret-goal pane) nil
+          ;; CG4.1：换 session 必须丢 retained content，否则 revision 恰好相同
+          ;; 时会 replay 上一个文档的历史。
+          (document-surface-content-record-p pane) nil
+          (document-surface-content-record-key pane) :none)
     (eikonal.editor.surface:document-surface-invalidate-layout pane)
     (when state
       (when caret
@@ -738,42 +762,133 @@ display（块记录关闭）再画一遍，避免每次 expose 往历史里叠�
       (document-surface-refresh pane))
     session))
 
+(defun document-surface-content-window (pane)
+  "Retained content 覆盖的 (VALUES START HEIGHT)（版面 y，px）。
+
+一页 = 视口高 + 上下各 256px 余量（至少 900px）。滚动还在这一页里时只 replay 平移；
+跨页才重建。这样 735KB 文档不会为滚动一次重录整篇，也不会把整篇都留在内存里。
+"
+  (let* ((pane-height (or (with-noted-errors ()
+                            (round (eikonal.clim:bounding-rectangle-height pane)))
+                          0))
+         (height (max 900 (+ pane-height 512)))
+         (scroll (document-surface-scroll-value pane)))
+    (values (* height (floor scroll height)) height)))
+
+(defun document-surface-content-cache-key (pane window-start)
+  "Retained content 的刷新键：内容、布局、折叠、光标、选区、焦点。
+
+键没变就只 replay；键变了才 `WINDOW-CLEAR` + 重录当前页。光标与选区都在键里，
+所以 CG4.1 的每帧重录范围仍是「当前页」，CG4.2 再把它们拆成独立记录。
+"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (state (and session (base:session-view-state session)))
+         (caret (document-surface-caret pane))
+         (range (and state (base:view-state-selection state))))
+    (list (document-surface-block-cache-key pane)
+          window-start
+          (and caret (list (doc:document-position-index caret)
+                           (doc:document-position-offset caret)))
+          (document-surface-caret-affinity pane)
+          (document-surface-caret-prefix pane)
+          (document-surface-caret-shown-p pane)
+          (and range
+               (list (doc:document-position-index (doc:document-range-start range))
+                     (doc:document-position-offset (doc:document-range-start range))
+                     (doc:document-position-index (doc:document-range-end range))
+                     (doc:document-position-offset (doc:document-range-end range))))
+          (and (typep document 'base:buffer)
+               (base:buffer-read-only-p document))
+          (document-surface-whole-lines-p pane))))
+
+(defun document-surface-paint-overlay-live (pane)
+  "Replay 之后画视口浮层（不进入 retained content）。"
+  (let* ((layout (document-surface-layout pane))
+         (scroll (document-surface-scroll-value pane))
+         (pane-height (or (with-noted-errors ()
+                            (round (eikonal.clim:bounding-rectangle-height pane)))
+                          0)))
+    (when layout
+      (document-surface-paint-overlay
+       pane layout (eikonal.editor.surface:document-surface-content-origin-y scroll)
+       scroll pane-height))))
+
 (defun document-surface-redraw (frame pane)
-  "整帧重画：清 output history，重新记录本帧，再 replay。"
-  ;; 清的时候挂上“正在重画”的守卫，避免 WINDOW-CLEAR 触发的 HANDLE-REPAINT 在
-  ;; 清完前又画一遍。
-  (let ((clear-start (and *document-surface-refresh-instrumentation*
-                          (get-internal-real-time))))
-    (let ((*document-surface-redrawing-p* t))
-      (eikonal.clim:window-clear pane))
-    (when clear-start
-      (setf *document-surface-last-clear-ms*
-            (%document-surface-milliseconds-since clear-start))))
-  (eikonal.clim:with-output-buffered (pane)
-    ;; WINDOW-CLEAR 只清 output history，不保证擦介质；先显式擦底，否则滚动/expose
-    ;; 会留下旧像素。
-    (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-      (multiple-value-bind (x1 y1 x2 y2)
-          (eikonal.clim:bounding-rectangle* pane)
-        (eikonal.clim:draw-rectangle*
-         pane x1 y1 x2 y2 :filled t
-         :ink (or (with-noted-errors () (eikonal.clim:pane-background pane))
-                  eikonal.clim:+white+))))
-    (let ((record-start (and *document-surface-refresh-instrumentation*
-                             (get-internal-real-time))))
-      (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
-        (document-surface-display frame pane))
-      (when record-start
-        (setf *document-surface-last-record-ms*
-              (%document-surface-milliseconds-since record-start))))
-    (let ((history (eikonal.clim:stream-output-history pane))
-          (replay-start (and *document-surface-refresh-instrumentation*
-                             (get-internal-real-time))))
-      (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-        (eikonal.clim:replay-output-record history pane))
-      (when replay-start
-        (setf *document-surface-last-replay-ms*
-              (%document-surface-milliseconds-since replay-start))))))
+  "重画 PANE：retained content 命中时只擦介质 + 按滚动偏移 replay；否则重录当前页。
+
+CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原点是本页起点
+（`*DOCUMENT-SURFACE-RECORD-AT-CONTENT-ORIGIN*`），replay 时偏移 `页起点 - 滚动`，
+所以一页内容可以跨多次滚动复用。浮层不录，replay 后单独画。
+"
+  (multiple-value-bind (window-start window-height)
+      (document-surface-content-window pane)
+    (let* ((key (document-surface-content-cache-key pane window-start))
+           (retained (and (document-surface-content-record-p pane)
+                          (equal key (document-surface-content-record-key pane))
+                          (eql window-start
+                               (document-surface-content-window-start pane))
+                          (eql window-height
+                               (document-surface-content-window-height pane)))))
+      (eikonal.clim:with-output-buffered (pane)
+        (if retained
+            (let ((start (and *document-surface-refresh-instrumentation*
+                              (get-internal-real-time))))
+              (document-surface-erase-region pane)
+              (when start
+                (setf *document-surface-last-clear-ms*
+                      (%document-surface-milliseconds-since start))
+                    *document-surface-last-record-ms* 0)
+              (let ((replay-start (and *document-surface-refresh-instrumentation*
+                                       (get-internal-real-time))))
+                (document-surface-replay-content pane)
+                (when replay-start
+                  (setf *document-surface-last-replay-ms*
+                        (%document-surface-milliseconds-since replay-start))))
+              (document-surface-paint-overlay-live pane)
+              (schedule-inline-animation-tick pane))
+            (let ((clear-start (and *document-surface-refresh-instrumentation*
+                                    (get-internal-real-time))))
+              ;; 清的时候挂上“正在重画”的守卫，避免 WINDOW-CLEAR 触发的
+              ;; HANDLE-REPAINT 在清完前又画一遍。
+              (let ((*document-surface-redrawing-p* t))
+                (eikonal.clim:window-clear pane))
+              ;; 上一次滚动可能把 history 根平移过；重录前回到 (0,0)，否则新记录
+              ;; 会叠在旧偏移上。
+              (let ((history (with-noted-errors ()
+                               (eikonal.clim:stream-output-history pane))))
+                (when history
+                  (setf (eikonal.clim:output-record-position history)
+                        (values 0 0))))
+              (when clear-start
+                (setf *document-surface-last-clear-ms*
+                      (%document-surface-milliseconds-since clear-start)))
+              ;; WINDOW-CLEAR 只清 output history，不保证擦介质；先显式擦底。
+              (document-surface-erase-region pane)
+              (let ((*document-surface-record-at-content-origin* t)
+                    (*document-surface-record-window-start* window-start)
+                    (*document-surface-record-window-height* window-height)
+                    (record-start (and *document-surface-refresh-instrumentation*
+                                       (get-internal-real-time))))
+                (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
+                  (document-surface-display frame pane))
+                (when record-start
+                  (setf *document-surface-last-record-ms*
+                        (%document-surface-milliseconds-since record-start))))
+              (setf (document-surface-content-window-start pane) window-start
+                    (document-surface-content-window-height pane) window-height
+                    (document-surface-content-record-key pane) key
+                    (document-surface-content-record-scroll pane)
+                    (document-surface-scroll-value pane)
+                    (document-surface-content-record-p pane) t)
+              (let ((replay-start (and *document-surface-refresh-instrumentation*
+                                       (get-internal-real-time))))
+                (document-surface-replay-content pane)
+                (when replay-start
+                  (setf *document-surface-last-replay-ms*
+                        (%document-surface-milliseconds-since replay-start))))
+              (document-surface-paint-overlay-live pane)
+              (schedule-inline-animation-tick pane)))))))
 
 (defun document-surface-refresh (target)
   "重画 TARGET：一块 surface 就画它自己，一个 frame 就画那个 frame 的主 surface。

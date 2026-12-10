@@ -47,6 +47,9 @@
                (:file "document-surface-layout")
                (:file "document-surface-caret")
                (:file "document-surface-scroll")
+               ;; CG4.1：retained content replay（必须在 paint 之前：paint 的
+               ;; DOCUMENT-SURFACE-REDRAW 调它）。
+               (:file "document-record")
                (:file "document-surface-paint")
                (:file "document-surface-location")
                (:file "document-surface-hit-test")

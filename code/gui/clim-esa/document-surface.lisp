@@ -235,6 +235,22 @@ column, instead of leaving a stale goal behind for the next up/down.
    ;; 欠下的帧会被后续光标局部重画「盖过去」，插入的字永远不上屏。
    (refresh-pending-p :initform nil
                       :accessor eikonal.editor.surface:document-surface-refresh-pending-p)
+   ;; CG4.1：retained content。缓存键覆盖 revision/edit epoch/宽度/折叠/光标/选区；
+   ;; 键没变时 `DOCUMENT-SURFACE-REDRAW` 只擦介质并按滚动偏移 replay history，
+   ;; 不再 WINDOW-CLEAR + 重录整帧（滚动是主要收益）。
+   (content-record-key :initform :none
+                       :accessor eikonal.editor.surface::document-surface-content-record-key)
+   (content-record-p :initform nil
+                     :accessor eikonal.editor.surface::document-surface-content-record-p)
+   ;; 本页 retained content 覆盖的内容纵坐标起点（px）。滚动还在这个窗口里时只
+   ;; replay 平移；跨页才重建（全文档录制对 735KB 文档不现实，见 CG4 任务文件）。
+   (content-window-start :initform 0
+                         :accessor eikonal.editor.surface::document-surface-content-window-start)
+   (content-window-height :initform 0
+                          :accessor eikonal.editor.surface::document-surface-content-window-height)
+   ;; 本页记录时的滚动量；replay 前把 history 平移「当前 scroll - 这个值」。
+   (content-record-scroll :initform 0
+                          :accessor eikonal.editor.surface::document-surface-content-record-scroll)
    )
   (:default-initargs
    :display-time t

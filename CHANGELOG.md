@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CG4.1：document surface 的内容跨帧留存（页窗口）**：`DOCUMENT-SURFACE-REDRAW`
+  不再每次 `WINDOW-CLEAR` + 整帧重录。新增 `code/gui/clim-esa/document-record.lisp` 与
+  `CONTENT-RECORD-*` 槽：以「视口 + 上下 256px、至少 900px」为一页录制，页内滚动只把
+  output history 平移滚动差并按可见区 replay；跨页才重录一页。浮层（choice card）不进
+  retained tree，replay 后单独画。记录保持屏幕坐标（平移 compound history 根），CLIM 的
+  点击命中仍按屏幕坐标工作。实测：735KB refresh p50/p95 8/13ms、scroll 19/61ms（warm
+  5/9、10/11；CG3 基线 46–68ms）；MND refresh p95 15ms、scroll p95 42ms；新增
+  `check-repaint-idempotence` 5/0（5 次滚动 history 不换、记录数 1204 不变、连续两次
+  replay 像素一致）。`make test` 383/0、`make smoke` 22/0。**偏差**：一页窗口而非全文档；
+  跨页仍重录；独立光标/选区记录（CG4.2）未做。
+
 - **2026-12-10 段落边界上的光标不再算成「上一行行尾」**：`LAYOUT-LINE-INDEX` 在「上一行的
   END == 这一行的 START」的缝隙上把光标留给上一行（软换行就是这样），可**段落/块边界**也满足
   同一个条件：上一行是公式/图片行时，它的 END 就是下一段的第一个节点，上一行却没有任何盒

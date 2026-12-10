@@ -1,8 +1,8 @@
 # CG4 CLIM 根基夯实：retained record、布局协议与验收收口
 
-> 状态：**in-progress（2026-12-10，CG4.0 完成）**。CG4.0 已收口：caret WIP 落盘、
-> 三套 CLIM 测试重跑、README/HEAD/pin 对齐。CG4.1–CG4.6 未开工；开工时在文末「结果」
-> 逐片记录改了哪些文件、跑过哪些命令、实测数字与遗留。
+> 状态：**in-progress（2026-12-10，CG4.0/CG4.1 完成）**。CG4.0 已收口：caret WIP
+> 落盘、三套 CLIM 测试重跑、README/HEAD/pin 对齐。CG4.1 以「页窗口」形态落地
+> retained content；CG4.2–CG4.6 未开工。
 >
 > 目标：把 CG1–CG3 已经建立的「每个关注点一个可写真相」从**每帧重建**推进到
 > **跨帧留存**，并把布局、浮层、设备/字体与验收口径的欠账一次收口。
@@ -343,12 +343,38 @@ CG4.6（全部完成后）
 - CG4.1–CG4.6 全部未开工；
 - 没开真实窗口逐场景验收（本片只做测试/探针与文档收口）。
 
-### CG4.1–CG4.6
+### CG4.1 retained content（2026-12-10，偏差：页窗口）
 
-尚未开工。开工后按切片逐条填写：
+改了：
 
-- 每片改动的文件与 commit；
-- `make test` / `make smoke` / 三套 CLIM 测试的实际数字；
-- 735KB / MND 的滚动、输入、聊天追加 p50/p95；
-- 记录数与内存对比；
-- 未做/回退的条目及原因。
+- 新增 `code/gui/clim-esa/document-record.lisp`：滚动平移/裁剪 replay、
+  `*DOCUMENT-SURFACE-RECORD-AT-CONTENT-ORIGIN*`、窗口变量；
+- `document-surface.lisp`：`CONTENT-RECORD-{KEY,P,WINDOW-START,WINDOW-HEIGHT,SCROLL}`；
+- `document-surface-paint.lisp`：`DOCUMENT-SURFACE-REDRAW` 命中 retained 键时只擦介质
+  + 平移 history + replay；`HANDLE-REPAINT` 也 replay 而不是重画；浮层在 replay 后
+  单独画；`DOCUMENT-SURFACE-CONTENT-WINDOW` 把一页定为「视口 + 上下 256px，至少
+  900px」；
+- `eikonal.editor.asd`：`document-record` 排在 `document-surface-paint` 之前；
+- 新增 `dev/probes/check-repaint-idempotence.lisp`。
+
+跑过：
+
+- `make test` 383/0；`make smoke` 22/0；
+- `check-large-doc-record`（735340 bytes）：record 路径 refresh p50 8ms/p95 13ms、
+  scroll p50 19ms/p95 61ms；warm refresh 5/9ms、scroll 10/11ms（CG3 基线 scroll
+  46–68ms）；
+- `check-cg3-record-only`（MND）：records `(3927 . 1425)`、refresh p95 15ms、
+  scroll p95 42ms，7/0；
+- `check-repaint-idempotence`：5/0（5 次滚动 history 不换、记录数 1204 不变、
+  连续两次 replay 像素一致）。
+
+偏差与未做：
+
+- **页窗口，不是全文档**：735KB 全量录制/常驻内存不可接受；跨页仍会 `WINDOW-CLEAR`
+  重录一页。页内滚动满足「不清 history、记录数不增长」；
+- 记录位置用「平移 history 根」保持屏幕坐标，点击命中仍可用；没有走
+  `REPLAY-OUTPUT-RECORD` 的 x/y offset（那会让 hit-test 错位）；
+- CG4.2 的独立光标/选区记录、连打 50 字 ≤2 块未做（光标/选区仍在 cache key 里，
+  移动光标会重录当前页）；
+- 没开真实窗口做逐场景验收（只有离屏探针）。
+
