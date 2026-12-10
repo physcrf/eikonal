@@ -73,25 +73,45 @@
                           (eikonal.editor.surface::document-surface-last-recorded-paragraph-count pane))
                         (first-reused
                           (eikonal.editor.surface::document-surface-last-reused-paragraph-count pane)))
+                    ;; 翻到下一页再翻回：回来的页面应从跨页缓存复用。
+                    (eikonal.editor.surface:document-surface-scroll-to pane 5000)
+                    (eikonal.editor.surface:document-surface-refresh pane)
+                    (let ((page2-recorded
+                            (eikonal.editor.surface::document-surface-last-recorded-paragraph-count pane))
+                          (page2-reused
+                            (eikonal.editor.surface::document-surface-last-reused-paragraph-count pane)))
+                      (eikonal.editor.surface:document-surface-scroll-to pane 0)
+                      (eikonal.editor.surface:document-surface-refresh pane)
+                      (let ((back-recorded
+                              (eikonal.editor.surface::document-surface-last-recorded-paragraph-count pane))
+                            (back-reused
+                              (eikonal.editor.surface::document-surface-last-reused-paragraph-count pane)))
+                        (setf cl-user::*out*
+                              (list :first-recorded first-recorded
+                                    :first-reused first-reused
+                                    :page2-recorded page2-recorded
+                                    :page2-reused page2-reused
+                                    :back-recorded back-recorded
+                                    :back-reused back-reused))))
                     (let ((position (eikonal.document:make-document-position 0 0)))
                       (dotimes (i 50)
                         (eikonal.document:document-insert
                          document position
                          (list (eikonal.document:make-text-run "x")))))
                     (eikonal.editor.surface:document-surface-refresh pane)
-                    (list :first-recorded first-recorded
-                          :first-reused first-reused
-                          :recorded (eikonal.editor.surface::document-surface-last-recorded-paragraph-count pane)
-                          :reused (eikonal.editor.surface::document-surface-last-reused-paragraph-count pane)
-                          :nodes (eikonal.document:document-node-count document)
-                          :plain-length (length (eikonal.document:document-plain-text document))))))
+                    (append cl-user::*out*
+                            (list :recorded (eikonal.editor.surface::document-surface-last-recorded-paragraph-count pane)
+                                  :reused (eikonal.editor.surface::document-surface-last-reused-paragraph-count pane)
+                                  :nodes (eikonal.document:document-node-count document)
+                                  :plain-length (length (eikonal.document:document-plain-text document)))))))
               :seconds 30))
        (check "incremental 测量无错误" (null *error*))
        (check "incremental 测量无错误" (null *error*)
               (and *error* (princ-to-string *error*)))
        (when *out*
          (format t "~&@@@ ~s~%" *out*)
-         (check "首帧录了多段" (> (getf *out* :first-recorded) 5)
+         (check "首帧建立了多段记录"
+                (> (+ (getf *out* :first-recorded) (getf *out* :first-reused)) 5)
                 (format nil "first recorded=~d reused=~d"
                         (getf *out* :first-recorded) (getf *out* :first-reused)))
          (check "连打 50 字只重录 ≤2 段" (<= (getf *out* :recorded) 2)
@@ -99,6 +119,11 @@
                         (getf *out* :recorded) (getf *out* :reused)))
          (check "其余段落复用" (plusp (getf *out* :reused))
                 (format nil "reused=~d" (getf *out* :reused)))
+         (check "翻回上一页从缓存复用"
+                (and (<= (getf *out* :back-recorded) 2)
+                     (plusp (getf *out* :back-reused)))
+                (format nil "back recorded=~d reused=~d"
+                        (getf *out* :back-recorded) (getf *out* :back-reused)))
          (check "文本真的加进去了" (> (getf *out* :plain-length) 5000))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)

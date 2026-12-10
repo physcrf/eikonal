@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 CG5.2b：跨页段落缓存**：窗格上保留段落记录 cache（上限 1024），
+  每次重录后并入本页段落；翻页重建时按 key 复用旧页记录（复用前从旧 wrapper 摘
+  parent）。实测 `check-record-incremental` 8/0：page2 recorded=26/reused=0，
+  翻回 recorded=0/reused=26，连打 50 字仍 recorded=1/reused=25。MND 滚动 p95
+  27–29ms、735KB scroll p50/p95 17/27ms，`check-surface-accept` 10/0、
+  `check-repaint-idempotence` 6/0。`make test` 383/0、`make smoke` 22/0。
+
 - **2026-12-11 CG5.2：滚动 wrapper 把 p95 收回来**：整页的段落/块/高亮记录包进一个
   `DOCUMENT-CONTENT-RECORD`，滚动只平移这个 compound；presentation **不进** wrapper，
   仍是 history 直接孩子（进去后 CLIM 的块/文本 presentation 命中会失效）。MND 滚动

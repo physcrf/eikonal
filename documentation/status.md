@@ -159,6 +159,10 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 Noto Sans Symbols2 → Symbola；CJK → Symbols2 → Symbola → emoji），emoji 只追加。
 `check-font-fallback` 9/0；图片仿射、device recording、拖拽 translator 仍是缺口。
 
+2026-12-11（CG5.2b）：跨页段落缓存落地。翻到远处 recorded=26/reused=0，翻回
+recorded=0/reused=26；连打 50 字仍 1/25。MND 滚动 p95 27–29ms、735KB scroll p95
+27ms；accept 10/0、idempotence 6/0。只剩真实窗口验收。
+
 2026-12-11（CG5.2）：整页内容收进 `DOCUMENT-CONTENT-RECORD` wrapper，滚动只平移
 它；presentation 留在 history 直接孩子（进 wrapper 会让块/文本 presentation 命中
 失效）。MND 滚动 p95 73→27ms、735KB scroll p95 61→28ms，warm refresh 6ms；

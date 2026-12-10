@@ -180,3 +180,21 @@ wrapper made them unreachable to CLIM's presentation hit-testing."))
                   (document-surface-content-record-scroll pane)
                   (document-surface-scroll-value pane))
             wrapper)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Cross-page paragraph cache (CG5.2b)
+;;; ---------------------------------------------------------------------------
+
+(defparameter +document-surface-paragraph-cache-limit+ 1024
+  "最多留住多少条段落记录；超了整表清空（每页 ~26 段，远达不到）。")
+
+(defun document-surface-merge-paragraph-cache (pane history)
+  "Merge HISTORY's paragraph records into PANE's cross-page cache; return the cache."
+  (let ((cache (document-surface-paragraph-record-cache pane))
+        (records (document-surface-collect-paragraph-records history)))
+    (maphash (lambda (key record)
+               (setf (gethash key cache) record))
+             records)
+    (when (> (hash-table-count cache) +document-surface-paragraph-cache-limit+)
+      (clrhash cache))
+    cache))

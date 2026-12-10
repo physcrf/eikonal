@@ -1,7 +1,7 @@
 # CG5 段落级跨帧增量记录：编辑只重录受影响段落
 
-> 状态：**in-progress（2026-12-11）**。CG5.0/CG5.1 已落地；CG5.2 的滚动
-> wrapper 已落地；跨页段落缓存与真实窗口验收待做。
+> 状态：**in-progress（2026-12-11）**。CG5.0/CG5.1/CG5.2（wrapper + 跨页段落
+> 缓存）已落地；只剩 CG5.3 真实窗口验收。
 >
 > 目标：普通段落也进入 CLIM output record 树；revision 变化时，只要段落的排版
 > key 没变就复用旧记录，只重录受影响段落。这样 CG4.2 未达成的「连打 50 字
@@ -36,7 +36,7 @@
 - presentation 单独录：`%DOCUMENT-SURFACE-RECORD-PARAGRAPH-PRESENTATIONS`；
 - `document-surface.lisp`：最近一次新录/复用段数槽（探针读）。
 
-### CG5.2 滚动 wrapper（完成）+ 跨页 retained（待做）
+### CG5.2 滚动 wrapper + 跨页段落缓存（完成）
 
 整页的段落/块/高亮记录包进一个 `DOCUMENT-CONTENT-RECORD`（sequence compound），
 滚动只移动它；history 根只剩 wrapper + presentation 两类孩子，tree band 重索引
@@ -47,7 +47,10 @@ CLIM 的 `map-over-output-records-containing-position` 找不到块/文本 prese
 块点击和 M-x 块参数全部回归（10/3）。现在 wrapper 只收非 presentation 记录，
 presentation 仍是 history 直接孩子；平移 wrapper 时逐个平移这些直接孩子。
 
-跨页仍是一页窗口；下一刀是让旧页段落记录跨页缓存复用。
+**跨页段落缓存**：窗格上保留 `PARAGRAPH-RECORD-CACHE`（key→record，上限 1024）。
+每次重录后把本页段落并进缓存；翻页重建时先并旧页，再从缓存按 key 复用（复用前
+从旧 wrapper 摘掉 parent）。实测翻到远处再翻回：page2 recorded=26/reused=0，
+back recorded=0/reused=26。
 
 ### CG5.3 真实窗口验收（待做）
 
@@ -60,15 +63,16 @@ presentation 仍是 history 直接孩子；平移 wrapper 时逐个平移这些�
 
 跑了：
 
-- `check-record-incremental`：7/0，首帧 recorded=26/reused=0；50 字后
+- `check-record-incremental`：8/0；首帧建立 26 段；翻到远处 page2
+  recorded=26/reused=0，翻回 recorded=0/reused=26；连打 50 字后
   recorded=1/reused=25；
 - `check-repaint-idempotence`：6/0（记录数 1230 不变、两次 replay 像素一致）；
 - `check-surface-accept`：10/0（文本 presentation 在段落记录外，点击仍命中）；
 - `check-cg3-record-only`（MND）：7/0，records `(3997 . 1446)`；滚动 p95
-  **27ms**（wrap 前 73ms，CG4.1 基线 42ms），refresh p95 28ms；顶部截图与
+  **27–29ms**（wrap 前 73ms，CG4.1 基线 42ms），refresh p95 28ms；顶部截图与
   CG5 之前逐像素一致（仅状态栏 1px 行差 72 像素）；
-- `check-large-doc-record`（735KB）：scroll p50/p95 **18/28ms**（wrap 前 19/61ms），
-  warm refresh p95 6ms；首轮 refresh p95 89ms（wrap 的一次性搬移成本）；
+- `check-large-doc-record`（735KB）：scroll p50/p95 **17/27ms**（wrap 前 19/61ms），
+  warm refresh p95 5ms；首轮 refresh p95 50ms（wrapper 搬移成本）；
 - `make smoke` 22/0、`make test` 383/0。
 
 实现细节（CG5.1 修正）：

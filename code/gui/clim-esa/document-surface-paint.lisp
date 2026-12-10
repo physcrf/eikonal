@@ -573,13 +573,15 @@ position.  Presentations are recorded separately at absolute coordinates.
          (record-y (+ draw-y base-y)))
     (cond
       (reused
-       (remhash key *document-surface-reused-paragraphs*)
+       ;; 缓存要跨页留住记录，不能 REMHASH；若同页重复 key，第一次已经挂进新
+       ;; history，第二次 parent 非空就跳过。
        (let ((parent (eikonal.clim:output-record-parent reused)))
          (when parent (eikonal.clim:delete-output-record reused parent)))
-       (setf (eikonal.clim:output-record-position reused) (values x record-y))
-       (incf *document-surface-reused-paragraph-count*)
-       (eikonal.clim:add-output-record
-        reused (eikonal.clim:stream-output-history pane)))
+       (unless (eikonal.clim:output-record-parent reused)
+         (setf (eikonal.clim:output-record-position reused) (values x record-y))
+         (incf *document-surface-reused-paragraph-count*)
+         (eikonal.clim:add-output-record
+          reused (eikonal.clim:stream-output-history pane))))
       (t
        (let ((record nil)
              (*presentation-document* nil)
@@ -921,6 +923,7 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
           ;; 时会 replay 上一个文档的历史。
           (document-surface-content-record-p pane) nil
           (document-surface-content-record-key pane) :none)
+    (clrhash (eikonal.editor.surface::document-surface-paragraph-record-cache pane))
     (eikonal.editor.surface:document-surface-invalidate-layout pane)
     (when state
       (when caret
@@ -1085,8 +1088,9 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                    ;; CG5.1：WINDOW-CLEAR 之前把旧段落记录收起来；键没变的段落
                    ;; 在新一页里直接复用，不重录。
                    (*document-surface-reused-paragraphs*
-                     (document-surface-collect-paragraph-records
-                      (with-noted-errors () (eikonal.clim:stream-output-history pane))))
+                     (document-surface-merge-paragraph-cache
+                      pane (with-noted-errors ()
+                             (eikonal.clim:stream-output-history pane))))
                    (*document-surface-recorded-paragraph-count* 0)
                    (*document-surface-reused-paragraph-count* 0))
               ;; 清的时候挂上“正在重画”的守卫，避免 WINDOW-CLEAR 触发的
@@ -1117,6 +1121,8 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                   (setf *document-surface-last-record-ms*
                         (%document-surface-milliseconds-since record-start))))
               (document-surface-wrap-content pane)
+              (document-surface-merge-paragraph-cache
+               pane (with-noted-errors () (eikonal.clim:stream-output-history pane)))
               (setf (document-surface-content-window-start pane) window-start
                     (document-surface-content-window-height pane) window-height
                     (document-surface-content-record-key pane) key

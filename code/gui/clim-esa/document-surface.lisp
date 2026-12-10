@@ -262,6 +262,9 @@ column, instead of leaving a stale goal behind for the next up/down.
                                 :accessor eikonal.editor.surface::document-surface-last-reused-paragraph-count)
    (content-wrapper :initform nil
                     :accessor eikonal.editor.surface::document-surface-content-wrapper)
+   ;; CG5.2b：跨页段落缓存；wrap 后的段落记录离开当前页后仍可复用。
+   (paragraph-record-cache :initform (make-hash-table :test #'equal)
+                           :accessor eikonal.editor.surface::document-surface-paragraph-record-cache)
    )
   (:default-initargs
    :display-time t
