@@ -146,6 +146,11 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 `check-repaint-idempotence` 5/0（5 次滚动记录数 1204 不变、两次 replay 像素一致）。
 **偏差**：一页窗口不是全文档，跨页仍重录；独立光标/选区记录未做（CG4.2）。
 
+2026-12-10（CG4.2，部分）：光标/选区从正文 cache key 拆出，只重录自己的高亮记录。
+`check-repaint-idempotence` 6/0：滚动与光标移动后记录数都保持 1204，两次 replay
+像素一致。**未做**：普通段落没有块记录，revision 变化仍整页重录，连打 50 字 ≤2 块
+未达成；光标没有 blink 定时器。
+
 更早的逐日验证记录（2026-11-30～2026-12-08：LD1、image 自证/事务/会话、
 U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
 [history/2026-12-status-verification-log.tar.gz](history/2026-12-status-verification-log.tar.gz)。

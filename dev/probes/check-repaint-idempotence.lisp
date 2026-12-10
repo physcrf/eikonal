@@ -99,11 +99,18 @@
                 (setf same nil))
               (when (> (cl-user::record-count pane) count0)
                 (setf grew t)))
-            (setf cl-user::*out*
-                  (list :count0 count0
-                        :count1 (cl-user::record-count pane)
-                        :same-history same
-                        :grew grew)))
+            ;; CG4.2：只移动光标应只重录光标/选区记录，正文记录数不变。
+            (let ((before (cl-user::record-count pane)))
+              (eikonal.editor.surface:document-surface-goto-position
+               pane (eikonal.document:make-document-position 0 0))
+              (document-surface-refresh pane)
+              (setf cl-user::*out*
+                    (list :count0 count0
+                          :count1 (cl-user::record-count pane)
+                          :caret-before before
+                          :caret-after (cl-user::record-count pane)
+                          :same-history same
+                          :grew grew))))
           ;; 两次同位置刷新 → 像素一致（截图在主线程拍，见下面的命令序列）。
           (eikonal.editor.surface:document-surface-scroll-to pane 0)
           (document-surface-refresh pane)))
@@ -144,6 +151,10 @@
          (check "滚动不换 history" (getf *out* :same-history))
          (check "滚动不增加记录数" (not (getf *out* :grew))
                 (format nil "~d -> ~d" (getf *out* :count0) (getf *out* :count1)))
+         (check "只移动光标不重录正文"
+                (= (getf *out* :caret-before) (getf *out* :caret-after))
+                (format nil "~d -> ~d" (getf *out* :caret-before)
+                        (getf *out* :caret-after)))
          (let ((a "/home/crf/.quicklisp/local-projects/.scratch/cg41-idem-a.ppm")
                (b "/home/crf/.quicklisp/local-projects/.scratch/cg41-idem-b.ppm"))
            (eikonal.editor.platform::frame-screenshot

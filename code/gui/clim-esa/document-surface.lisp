@@ -251,6 +251,10 @@ column, instead of leaving a stale goal behind for the next up/down.
    ;; 本页记录时的滚动量；replay 前把 history 平移「当前 scroll - 这个值」。
    (content-record-scroll :initform 0
                           :accessor eikonal.editor.surface::document-surface-content-record-scroll)
+   ;; CG4.2：光标/选区自成一档；键只变这一档时删掉旧高亮记录、只重录它们，
+   ;; 不 WINDOW-CLEAR 正文。
+   (content-chrome-key :initform :none
+                       :accessor eikonal.editor.surface::document-surface-content-chrome-key)
    )
   (:default-initargs
    :display-time t

@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CG4.2（部分）：光标/选区记录与正文分离**：正文 cache key 不再含光标/
+  选区/焦点，新增 `CONTENT-CHROME-KEY` 与 `DOCUMENT-SURFACE-REFRESH-CHROME`。正文没变、
+  只有光标/选区变时，只删旧高亮记录并重录它们，不再重录当前页；滚动与光标移动都保持
+  `check-repaint-idempotence` 的 1204 条记录不变（6/0，含两次 replay 像素一致）。
+  `make test` 383/0、`make smoke` 22/0。**未做**：普通段落没有块记录，revision 一变
+  仍整页重录，所以「连打 50 字 ≤2 块」未达成；光标没有 blink 定时器。
+
 - **2026-12-10 CG4.1：document surface 的内容跨帧留存（页窗口）**：`DOCUMENT-SURFACE-REDRAW`
   不再每次 `WINDOW-CLEAR` + 整帧重录。新增 `code/gui/clim-esa/document-record.lisp` 与
   `CONTENT-RECORD-*` 槽：以「视口 + 上下 256px、至少 900px」为一页录制，页内滚动只把

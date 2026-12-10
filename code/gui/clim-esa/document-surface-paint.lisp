@@ -776,19 +776,26 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
     (values (* height (floor scroll height)) height)))
 
 (defun document-surface-content-cache-key (pane window-start)
-  "Retained content 的刷新键：内容、布局、折叠、光标、选区、焦点。
+  "Retained content 的刷新键：只含正文/布局/折叠/窗口。
 
-键没变就只 replay；键变了才 `WINDOW-CLEAR` + 重录当前页。光标与选区都在键里，
-所以 CG4.1 的每帧重录范围仍是「当前页」，CG4.2 再把它们拆成独立记录。
+光标、选区、焦点在 `DOCUMENT-SURFACE-CHROME-CACHE-KEY` 里；它们变化只重录自己的
+高亮记录，不再拖正文一起重录（CG4.2）。
 "
   (let* ((session (document-surface-session pane))
-         (document (and session (base:session-document session)))
+         (document (and session (base:session-document session))))
+    (list (document-surface-block-cache-key pane)
+          window-start
+          (and (typep document 'base:buffer)
+               (base:buffer-read-only-p document))
+          (document-surface-whole-lines-p pane))))
+
+(defun document-surface-chrome-cache-key (pane)
+  "光标/选区/焦点这一档的刷新键。"
+  (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (caret (document-surface-caret pane))
          (range (and state (base:view-state-selection state))))
-    (list (document-surface-block-cache-key pane)
-          window-start
-          (and caret (list (doc:document-position-index caret)
+    (list (and caret (list (doc:document-position-index caret)
                            (doc:document-position-offset caret)))
           (document-surface-caret-affinity pane)
           (document-surface-caret-prefix pane)
@@ -797,10 +804,7 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
                (list (doc:document-position-index (doc:document-range-start range))
                      (doc:document-position-offset (doc:document-range-start range))
                      (doc:document-position-index (doc:document-range-end range))
-                     (doc:document-position-offset (doc:document-range-end range))))
-          (and (typep document 'base:buffer)
-               (base:buffer-read-only-p document))
-          (document-surface-whole-lines-p pane))))
+                     (doc:document-position-offset (doc:document-range-end range)))))))
 
 (defun document-surface-paint-overlay-live (pane)
   "Replay 之后画视口浮层（不进入 retained content）。"
@@ -814,6 +818,48 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
        pane layout (eikonal.editor.surface:document-surface-content-origin-y scroll)
        scroll pane-height))))
 
+(defun document-surface-remove-chrome-records (pane)
+  "从 PANE 的 history 里删掉光标/选区高亮记录（CG4.2）。
+
+只删 history 的直接子记录；正文、块记录、presentation 都不动。
+"
+  (let ((history (with-noted-errors () (eikonal.clim:stream-output-history pane))))
+    (when history
+      (dolist (child (copy-list (eikonal.clim:output-record-children history)))
+        (when (and (typep child 'eikonal.typesetting.clim:typeset-highlight-record)
+                   (member (eikonal.typesetting.clim:typeset-highlight-record-role child)
+                           '(:caret :selection)))
+          (eikonal.clim:delete-output-record child history))))))
+
+(defun document-surface-record-chrome (pane)
+  "只把光标/选区录进 PANE 的 history（正文不重录）。"
+  (let* ((layout (document-surface-layout pane))
+         (scroll (document-surface-scroll-value pane))
+         (pane-height (or (with-noted-errors ()
+                            (round (eikonal.clim:bounding-rectangle-height pane)))
+                          0)))
+    (when layout
+      (let ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll)))
+        (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
+          (document-surface-draw-selection
+           pane layout draw-y :y-min scroll :y-max (+ scroll pane-height))
+          (when (document-surface-caret-shown-p pane)
+            (document-surface-draw-caret pane layout draw-y)))))))
+
+(defun document-surface-refresh-chrome (pane)
+  "CG4.2：只重录光标/选区，不重建正文。
+
+先把 history 平移到当前滚动量（否则新记录和旧正文差一个滚动），再擦介质、删旧
+高亮记录、录新高亮、replay 整棵 history（replay 便宜，记录才贵）。
+"
+  (document-surface-translate-content pane (document-surface-scroll-value pane))
+  (document-surface-erase-region pane)
+  (document-surface-remove-chrome-records pane)
+  (document-surface-record-chrome pane)
+  (document-surface-replay-content pane)
+  (document-surface-paint-overlay-live pane)
+  (schedule-inline-animation-tick pane))
+
 (defun document-surface-redraw (frame pane)
   "重画 PANE：retained content 命中时只擦介质 + 按滚动偏移 replay；否则重录当前页。
 
@@ -824,14 +870,18 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
   (multiple-value-bind (window-start window-height)
       (document-surface-content-window pane)
     (let* ((key (document-surface-content-cache-key pane window-start))
+           (chrome-key (document-surface-chrome-cache-key pane))
            (retained (and (document-surface-content-record-p pane)
                           (equal key (document-surface-content-record-key pane))
                           (eql window-start
                                (document-surface-content-window-start pane))
                           (eql window-height
-                               (document-surface-content-window-height pane)))))
+                               (document-surface-content-window-height pane))))
+           (chrome-changed (not (equal chrome-key
+                                       (document-surface-content-chrome-key pane)))))
       (eikonal.clim:with-output-buffered (pane)
-        (if retained
+        (cond
+          ((and retained (not chrome-changed))
             (let ((start (and *document-surface-refresh-instrumentation*
                               (get-internal-real-time))))
               (document-surface-erase-region pane)
@@ -846,7 +896,16 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                   (setf *document-surface-last-replay-ms*
                         (%document-surface-milliseconds-since replay-start))))
               (document-surface-paint-overlay-live pane)
-              (schedule-inline-animation-tick pane))
+              (schedule-inline-animation-tick pane)))
+          ((and retained chrome-changed)
+            (let ((start (and *document-surface-refresh-instrumentation*
+                              (get-internal-real-time))))
+              (document-surface-refresh-chrome pane)
+              (setf (document-surface-content-chrome-key pane) chrome-key)
+              (when start
+                (setf *document-surface-last-refresh-ms*
+                      (%document-surface-milliseconds-since start)))))
+          (t
             (let ((clear-start (and *document-surface-refresh-instrumentation*
                                     (get-internal-real-time))))
               ;; 清的时候挂上“正在重画”的守卫，避免 WINDOW-CLEAR 触发的
@@ -878,6 +937,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
               (setf (document-surface-content-window-start pane) window-start
                     (document-surface-content-window-height pane) window-height
                     (document-surface-content-record-key pane) key
+                    (document-surface-content-chrome-key pane) chrome-key
                     (document-surface-content-record-scroll pane)
                     (document-surface-scroll-value pane)
                     (document-surface-content-record-p pane) t)
@@ -888,7 +948,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                   (setf *document-surface-last-replay-ms*
                         (%document-surface-milliseconds-since replay-start))))
               (document-surface-paint-overlay-live pane)
-              (schedule-inline-animation-tick pane)))))))
+              (schedule-inline-animation-tick pane))))))))
 
 (defun document-surface-refresh (target)
   "重画 TARGET：一块 surface 就画它自己，一个 frame 就画那个 frame 的主 surface。

@@ -1,8 +1,8 @@
 # CG4 CLIM 根基夯实：retained record、布局协议与验收收口
 
-> 状态：**in-progress（2026-12-10，CG4.0/CG4.1 完成）**。CG4.0 已收口：caret WIP
-> 落盘、三套 CLIM 测试重跑、README/HEAD/pin 对齐。CG4.1 以「页窗口」形态落地
-> retained content；CG4.2–CG4.6 未开工。
+> 状态：**in-progress（2026-12-10，CG4.0/CG4.1/CG4.2 部分完成）**。CG4.0 已收口；
+> CG4.1 以「页窗口」形态落地 retained content；CG4.2 已把光标/选区记录拆出正文
+> （连打 50 字 ≤2 块未达成）；CG4.3–CG4.6 未开工。
 >
 > 目标：把 CG1–CG3 已经建立的「每个关注点一个可写真相」从**每帧重建**推进到
 > **跨帧留存**，并把布局、浮层、设备/字体与验收口径的欠账一次收口。
@@ -342,6 +342,33 @@ CG4.6（全部完成后）
 
 - CG4.1–CG4.6 全部未开工；
 - 没开真实窗口逐场景验收（本片只做测试/探针与文档收口）。
+
+### CG4.2 分离光标/选区记录（2026-12-10，部分完成）
+
+改了：
+
+- `document-surface.lisp`：`CONTENT-CHROME-KEY` 槽；
+- `document-surface-paint.lisp`：`DOCUMENT-SURFACE-CONTENT-CACHE-KEY` 只留正文/布局/
+  折叠/窗口；新增 `DOCUMENT-SURFACE-CHROME-CACHE-KEY`、
+  `DOCUMENT-SURFACE-REMOVE-CHROME-RECORDS`、`DOCUMENT-SURFACE-RECORD-CHROME`、
+  `DOCUMENT-SURFACE-REFRESH-CHROME`；`DOCUMENT-SURFACE-REDRAW` 分三路：正文与光标
+  都没变 → 平移 replay；只有光标/选区变 → 删旧高亮记录、只录新高亮；正文变 → 重录
+  当前页；
+- `check-repaint-idempotence.lisp`：加「只移动光标不重录正文」（记录数不变）。
+
+跑过：
+
+- `check-repaint-idempotence` 6/0：5 次滚动与一次光标移动后记录数都保持 1204，
+  两次 replay 像素一致；
+- `make smoke` 22/0、`make test` 383/0。
+
+未做（CG4.2 目标未全部达到）：
+
+- **连打 50 字 ≤2 块未实现**：普通段落没有块记录，正文以逐行 text/graphics record
+  进 history；revision 一变仍整页重录。要达成需给段落/行建记录并用节点身份做块级
+  cache key；
+- 光标闪烁：当前没有 blink 定时器（光标常亮），所以「闪烁不重放正文」没有可测对象；
+- presentation handle 的 path+revision 缓存未单独改（仍走 CLIM presentation record）。
 
 ### CG4.1 retained content（2026-12-10，偏差：页窗口）
 
