@@ -47,8 +47,9 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-10 更新）：SK1（sketch 演示动画对象）与 CM3（光标缝隙模型：
-位置/几何/移动/编辑一次归一）已出设计、未开工。** PF1.7（`.eikon` pagedata 的 zlib 压缩）于
+**当前队列（2026-12-10 更新）：SK1（sketch 演示动画对象）当日完成（SK1.1–1.5，
+SK1.6 可选未做），任务文件暂留本目录待下次 batch 归档；CM3（光标缝隙模型：
+位置/几何/移动/编辑一次归一）仍是设计、未开工。** PF1.7（`.eikon` pagedata 的 zlib 压缩）于
 2026-12-10 完成，任务文件暂留本目录、待下次 batch 归档。CG2 已于 2026-12-09 结项并随
 [batch6](../archive/2026-12-archive-batch6.tar.gz) 归档（包内
 `2026-12-CG2-clim-completion.md`）。CG1 与 EX5 同日随
@@ -61,7 +62,7 @@ TR1/TX1/V，包内文件名加 `2026-12-` 前缀）。
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
-| SK1 Sketch 演示动画对象：把 sketch 的 API 移植成 CLIM 绘制，文档里放行内对象 | [2026-12-SK1-sketch-animation.md](2026-12-SK1-sketch-animation.md) | 设计（2026-12-10，方向已确认） | 无 SDL2/GL、无外挂进程；按 surface 动画时钟逐帧重画，导出走现有行内对象→SVG；鼠标在 v1；键盘进入块后由临时命令表覆盖快捷键，只留 `C-x`/`M-x`（`C-c`/`C-g` 归 sketch）、Esc 退出；焦点只看光标是否仍在对象上（同公式编辑器机制） |
+| SK1 Sketch 演示动画对象：把 sketch 的 API 移植成 CLIM 绘制，文档里放行内对象 | [2026-12-SK1-sketch-animation.md](2026-12-SK1-sketch-animation.md) | 完成（2026-12-10，SK1.1–1.5；待归档） | 新系统 `eikonal.sketch`（只依赖 CLIM）+ `.eikon` 的 `sketch-object`：惰性、显式 run、逐帧只重画对象矩形；鼠标走新的行内对象协议 + 指针捕获，键盘走 view-state 焦点 + 会话命令表 provider（`C-x`/`M-x` 归编辑器、`C-c`/`C-g` 归 sketch、Esc 退出）。实测核心 `make test` 383/0，sketch 套件 48/0；eikon `check-sketch` 30/0。详见文末「结果」 |
 | CM3 光标缝隙模型：位置/几何/移动/编辑一次归一，删对象侧别与扁平/路径两套几何 | [2026-12-CM3-caret-gap-model.md](2026-12-CM3-caret-gap-model.md) | 设计（2026-12-10） | T1 位置代数 → T2 行携带位置/几何/命中 → T3 caret-stop/移动 → T4 嵌套 replace → T5 投影；一步到位，不留两套并存的中间态 |
 | PF1.7 `.eikon` pagedata 的 zlib 压缩（PF1.2 尾部二进制段） | [2026-12-PF1.7-pagedata-zlib.md](2026-12-PF1.7-pagedata-zlib.md) | 完成（2026-12-10） | 条目可带 `:compression :zlib`；写端 `:auto`（≥1 KiB 且省 ≥2%）；`check-page-pagedata` 26/0、`check-eikon-format` 42/0、`make test` 383/0 |
 | CG2 CG1 补完：surface accept/焦点、聊天消息 cache、大文档 record、布局收尾 | [2026-12-CG2-clim-completion.md](../archive/2026-12-archive-batch6.tar.gz) | 完成（带偏差，2026-12-09） | CG2.1 完成；CG2.2/2.3 以实测带偏差；CG2.4 权限 presentation 完成、`%place-windows` 保留 |

@@ -1,6 +1,6 @@
 # SK1 · Sketch 演示动画对象：移植到 eikonal，用 CLIM 画（design）
 
-> 状态：**design（2026-12-10）**，未开工。方向已确认：鼠标/键盘都在 v1；键盘进入
+> 状态：**完成（2026-12-10，SK1.1–SK1.5；SK1.6 未做）**。方向已确认：鼠标/键盘都在 v1；键盘进入
 > image 块后覆盖快捷键，只保留 `C-x`/`M-x` 给编辑器（`C-c`/`C-g` 归 sketch），
 > Esc 退出；焦点只看光标是否还在对象上（作者 2026-12-10）。
 > 细节与切片见 §6/§7/§9，未决口径见 §11。
@@ -329,3 +329,70 @@ motion 在 capture 时调 move；release 调 up 后清 capture。capture 期间�
 
 键盘口径已定，不再列为开放问题：进入 sketch 后只保留 `C-x`/`M-x`，`C-c`/`C-g`
 也归 sketch；Esc 退出；焦点只看光标是否还在对象上（见 §7）。
+
+## 12. 结果（2026-12-10）
+
+状态：**完成（SK1.1–SK1.5）**；SK1.6（`M-x sketch-play-at-point` 完整捕获、
+真实 key-up、channels/累积画布、path/bezier 等更多 API）按原计划留作可选，未做。
+
+### 改了什么
+
+核心仓（提交 `feat(sketch): add eikonal.sketch and inline mouse/keyboard protocols`）：
+
+- 新系统 `eikonal.sketch`（`code/sketch/`，只依赖 `eikonal.clim`）：
+  - `packages.lisp`、`conditions.lisp`、`color.lisp`、`pen.lisp`、`matrix.lisp`、
+    `shapes.lisp`、`sketch.lisp`、`input.lisp`、`render.lisp`；
+  - `eikonal.sketch/user` 便利包（形状/颜色/`*time*` 不限定）；
+  - `eikonal.sketch/tests`（raster device 离屏，48 项）与
+    `dev/probes/check-sketch.lisp`；
+  - `defsketch` 生成类 + `draw`，`setup`/`update` 可选；pen/颜色/形状/变换/
+    字体/文本；帧预算（形状 2000 / 单帧 0.25s）与失败原因；
+  - 输入协议：`on-click`/`on-mouse-*`/`on-hover`/`on-enter`/`on-leave`/
+    `on-key`/`on-text`，`mouse-x`/`mouse-down-p`/`pmouse-*`/`key-down-p`。
+- 编辑器协议/管线：
+  - `animated-inline-object-tick`（绘制前推进；token 只读）；
+  - `inline-object-mouse-p/-down/-move/-up`、`inline-object-hover-p/-hover/
+    -pointer-leave`；
+  - pane 指针捕获槽 + `document-surface-inline-mouse.lisp`（一次按下只发一个
+    down、拖动不拉选区、拖出对象盒继续送、hover 50fps 节流）；
+  - `session-plugin-command-table` 注册表（不覆盖 math 的 `session-command-
+    table-override` 方法）；`focus-target` 在模式表之前问它；
+  - `documentation/eikon-mode.md` §13、`documentation/systems.md`、
+    `documentation/project-index.sexp`、`CHANGELOG.md`。
+
+eikonal.eikon 仓（提交 `feat(sketch): .eikon sketch-object with lazy run,
+mouse and keyboard focus`）：
+
+- `sketch.lisp`：`sketch-object`（来源/类名/盒/fps/params/alt/snapshot-frame；
+  运行状态只在 view）、页面操作符 `sketch`、`make-load-form`、惰性占位、
+  `sketch-object-run/pause/resume/reset/stop`、鼠标方法、焦点状态/命令表/
+  provider、Esc 退出、焦点框、`inline-object-caret-p`；
+- 命令：`sketch-insert`、`sketch-run/pause/resume/reset/stop-at-point`、
+  `sketch-focus-at-point`、`sketch-blur`（进 `:commands` 与
+  `eikonal-package.sexp`）；kind `:sketch` 与 provider 随 eikon 卸载；
+- `demos/wave.lisp` + `demos/wave.eikon`；README 更新；
+- `tests/check-sketch.lisp`（30 项）、`tests/sketch-wave-demo.lisp`、
+  `tests/sketch-input-demo.lisp`。
+
+### 跑过的命令与数字
+
+- `make test-fast` → 231/0，TEST-FAST-OK（1974 ms）。
+- `make test` → 383/0，TEST-OK（5988 ms）。
+- `dev/probes/check-sketch.lisp` → 48/0。
+- `eikonal.eikon`：`tests/check-sketch.lisp` → 30/0（页面往返/惰性/运行/tick/
+  离屏像素/一次 down/键盘投递/焦点 provider/绑定表）；`check-eikon-format`
+  → 42/0；`check-eikon-package` → 11/0。
+
+### 与设计的偏差 / 遗留
+
+- **导出取当前帧**：没运行的对象导出占位，导出器不会替你 `load`（保留「打开文档
+  不执行代码」）。`:snapshot-frame N` 已实现为「运行后从第 0 帧推进到 N 帧」。
+- **mode line 的 `SKETCH KEYS` 没做**：状态栏标签是 buffer mode 名，没有按焦点
+  覆盖的钩子；视觉提示目前是对象上的 2px 焦点框 + 隐藏方块光标。要加需在
+  gui.lisp 的 info 行引入一个 provider（未做，避免为 SK1 动状态栏）。
+- **hover/键盘没有真窗口回归**：`check-sketch` 用对象协议与 gesture 查询验证；
+  真窗口的拖动/按键链路按设计仍需人工试用（本环境没有可用窗口）。
+- `rgba` 的 alpha 在当前 raster 后端按实色画（CLIM uniform compositum 已生成，
+  后端忽略 alpha）；SK1.5 只保证 API 与不透明路径。
+- 滚动中拖动依赖捕获时记的版面原点；版面在拖动中重排（窗口改变宽度）时局部
+  坐标会以旧原点为准，松开后恢复。v1 未做重排追踪。
