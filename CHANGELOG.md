@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 `lisp-build` 也免逐次审批，并加了审批面整表审计**：
+  `+NO-APPROVAL-AGENT-TOOLS+` 扩到 `("run-test" "run-audit" "lisp-build")`
+  （`code/chat/harness/harness-platform-query.lisp`）。`lisp-build` 在一次性 SBCL 里
+  `asdf:compile-system`（只接 eikonal* 系统），只写 `_eikonal-fasl`，从不装进 live
+  image；它和 run-test/run-audit 同类，不再是「写编译产物所以逐次问」的例外。
+  新增 `dev/probes/check-approval-surface.lisp`：runtime-dev 的 21 个工具逐个走
+  gate + answerer，断言没有任何工具把审批送到界面（此前最后一个就是 `lisp-build`）。
+  `check-verification-approval` 补 lisp-build 三向（11/0）；surface 23/0。
+
 - **2026-12-10 `run-audit` 也免逐次审批**：`+NO-APPROVAL-AGENT-TOOLS+` 扩到
   `("run-test" "run-audit")`（`code/chat/harness/harness-platform-query.lisp`）。
   `run-audit` 在 child SBCL 里跑 `dev/checks/check-<name>.lisp`，不碰 live image；

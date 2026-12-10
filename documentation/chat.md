@@ -552,10 +552,10 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `editor-act {op:"call-command"}`（按命令元数据放行：`:agent-callable` / `:approval`，
     未声明即拒绝）；`lisp-eval` / `lisp-load`（含 compile-file、compile-load）免审批，
     `lisp-compile` 默认逐次审批、可授予会话级 grant；`revert-buffer` 始终逐次。
-    `run-test` / `run-audit` 也免逐次审批（2026-12-10；trusted 部署，run-test 的
-    child/image 两种 mode）；它们不是只读工具，run-test 的 image 模式仍受运行时写闸
-    `EIKONAL_AGENT_RUNTIME_WRITE` 约束，run-audit 只在 child 里跑检查脚本；
-    guarded 部署仍逐次问，`lisp-build` 不变。
+    `run-test` / `run-audit` / `lisp-build` 也免逐次审批（2026-12-10；trusted 部署，
+    run-test 的 child/image 两种 mode）；它们不是只读工具，run-test 的 image 模式仍受
+    运行时写闸 `EIKONAL_AGENT_RUNTIME_WRITE` 约束，run-audit 和 lisp-build 只在 child
+    里跑；guarded 部署仍逐次问。
 - 会话按 harness session id 续聊；空闲树可回收；关会话时拆 agent；回合在后台线程跑，
   0.3 秒轮询落盘行；看门狗检测停滞。
 

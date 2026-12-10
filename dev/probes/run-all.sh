@@ -17,6 +17,7 @@ probes=(
   check-av-keys
   check-read-only-approval
   check-verification-approval
+  check-approval-surface
   check-notify
   check-ask
   check-ask-async

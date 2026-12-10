@@ -94,7 +94,8 @@ live probe after editing a file; restart clears the table."
           "lisp-build"
           (format nil "Compile an eikonal system in a one-shot SBCL subprocess (cold ~
 build); never compiles in this image. Load it afterwards with lisp-load {op:\"load-system\"} ~
-if the build succeeded. Only eikonal* systems are allowed.")
+if the build succeeded. Only eikonal* systems are allowed. No per-call ~
+approval in trusted deployments (guarded still asks).")
           (list "system"
                 (list "type" "string"
                       "description" "ASDF system name (default eikonal.editor).")
