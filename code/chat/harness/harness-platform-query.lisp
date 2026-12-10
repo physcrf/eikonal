@@ -148,23 +148,24 @@ loads in a bare harness image that has no editor at all (and no platform)."
 
 它们和编辑器工具族同一个口径：边界是「只读」，不是沙箱。`lisp-inspect` 的
 describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lisp-system` /
-`lisp-stale` 也只是查询。`lisp-build`、`run-audit` 不在其中：它们写编译产物/跑审计。
-`run-test` 也不在这里（它不是只读），但它另有免审批口径，见
-+NO-APPROVAL-AGENT-TOOLS+。")
+`lisp-stale` 也只是查询。`lisp-build` 不在其中：它写编译产物。`run-test` / `run-audit`
+也不在这里（它们不是只读），另有免审批口径，见 +NO-APPROVAL-AGENT-TOOLS+。")
 
 (defparameter +no-approval-agent-tools+
-  '("run-test")
+  '("run-test" "run-audit")
   "正常部署里不需要逐次审批的 agent 工具。
 
-`run-test` 是例行验证步骤（AGENTS.md：`run-test {mode:\"image\"}` 跑纯层套件）。
-它**不是只读工具**：child 模式会起一个新鲜 SBCL（在 harness 沙箱之外），image 模式
-把 `eikonal.test` 装进 live image。所以这是按用户要求（2026-12-10「run-test 需要
-审批，改一下」）给的显式例外，不是把它归到只读类里。
+`run-test` 和 `run-audit` 是例行验证步骤：前者跑测试套件，后者在 child SBCL 里跑
+`dev/checks/check-<name>.lisp`（或 `dev/probes/check-<name>.lisp`）。它们**不是只读
+工具**：两种都起子进程（在 harness 沙箱之外），`run-test` 的 image 模式还会把
+`eikonal.test` 装进 live image。所以这是按用户要求给的显式例外，不是把它们归到只读
+类里（2026-12-10「run-test 需要审批」；同日后续「run-audit 为什么也需要审批」）。
 
-免掉的只是「逐次问」：image 模式自己的运行时写闸仍然生效
+免掉的只是「逐次问」：`run-test` image 模式自己的运行时写闸仍然生效
 （`PLATFORM-RUN-TEST-IMAGE` → `PLATFORM-LISP-WRITE-ENABLED-P`，闸关着时直接拒绝），
-审批免不免都不改变那道闸。`lisp-build` / `run-audit` 不在这里：它们写编译产物/跑审计，
-仍然逐次问。guarded 部署仍然问（见 %EDITOR-COMMAND-GATE）。")
+审批免不免都不改变那道闸。`run-audit` 只在 child 里跑检查脚本，不碰 live image。
+`lisp-build` 不在这里：它写编译产物，仍然逐次问。guarded 部署仍然问
+（见 %EDITOR-COMMAND-GATE）。")
 
 (defun %read-only-live-tool-p (tool)
   "TOOL 是只读 live-image 工具吗（不需要逐次审批）。"
@@ -179,9 +180,9 @@ describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lis
 只有 **metadata 标了 :ask 的命令**（revert-buffer 这种会丢未保存改动的）才问；
 读不到命令元数据也问，不放行。只读镜像工具（`lisp-inspect'、`lisp-project'、
 `lisp-system'、`lisp-stale' 等，见 +READ-ONLY-LIVE-TOOLS+）也放行 —— 它们只读
-定义/状态/历史，不跑代码、不改 image。例行测试工具（`run-test'，见
-+NO-APPROVAL-AGENT-TOOLS+）也放行：它不是只读，但它是固定验证步骤，逐次问只是噪音；
-它的部署闸在工具内部，不靠审批。editor-call-command 按命令元数据决定。
+定义/状态/历史，不跑代码、不改 image。例行测试/审计工具（`run-test' / `run-audit'，
+见 +NO-APPROVAL-AGENT-TOOLS+）也放行：它们不是只读，但都是固定验证步骤，逐次问只是
+噪音；部署闸在工具内部，不靠审批。editor-call-command 按命令元数据决定。
 live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
 部署闸没开 → 直接拒绝（不弹无用的审批）；本会话已有 grant → 放行；否则问一次。
 其余交给下一个 listener。

@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 `run-audit` 也免逐次审批**：`+NO-APPROVAL-AGENT-TOOLS+` 扩到
+  `("run-test" "run-audit")`（`code/chat/harness/harness-platform-query.lisp`）。
+  `run-audit` 在 child SBCL 里跑 `dev/checks/check-<name>.lisp`，不碰 live image；
+  上一条只放了 `run-test`，这里补齐。guarded 部署仍逐次问，`lisp-build` 仍问；
+  探针改名为 `dev/probes/check-verification-approval.lisp`（9/0：run-test 三种调用 +
+  run-audit + lisp-build 反向 + guarded 两条 + 动作空间两条）。
+
 - **2026-12-10 `run-test` 免逐次审批**：`+NO-APPROVAL-AGENT-TOOLS+`
   （`code/chat/harness/harness-platform-query.lisp`）收 `run-test`；trusted 部署里
   child/image 两种 mode 都 `:allow`（source `:routine`）。它不是只读工具（child 起

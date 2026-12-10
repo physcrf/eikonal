@@ -23,7 +23,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-smex-provider.lisp` | 真实 M-x 的 provider 接管/摘除、核心回落与两 frame 独立（SM1） |
 | `check-agent-session.lisp` | AS1：eval session 的 package 跨调用保留、跨对话隔离、batch 内 `in-package`、reset 标记、transcript 与 eval-log 对账、bridge 下 `lisp-state`（16 项） |
 | `check-merged-approval.lisp` | 合并工具（`lisp-load` / `lisp-source`）的审批按原工具名走：load-file 免审不弹面板、compile/replace-form 带 grant、面板显示 op（13 项） |
-| `check-run-test-approval.lisp` | `run-test` 免逐次审批：trusted 的 child/image 都 `:allow`（source `:routine`），guarded 仍问，`lisp-build`/`run-audit` 仍问，动作空间外仍 deny（7 项） |
+| `check-verification-approval.lisp` | `run-test` / `run-audit` 免逐次审批：trusted 的 child/image 都 `:allow`（source `:routine`），guarded 仍问，`lisp-build` 仍问，动作空间外仍 deny（9 项） |
 | `check-eval-session-key.lisp` | 窗口里 lisp-eval / eval 的 `:session-id` 透传：backend 记 agent → chat session，键是 `chat:<chat-id>`；含 lisp-eval 与 eval 的真实 execute、lisp-eval 省略 op 时的默认（10 项） |
 | `check-action-space-lists.lisp` | 五档 allow-list 计数 2/3/13/21/7、`editor-present` 在所有档位可见、lite ⊂ runtime-dev（11 项）；钉住 2026-12-05 的 `editor-present` 死工具回归 |
 | `check-source-forms.lisp` | SF1：注释/字符串/`#| |#`/`#;`/`#+` 的 source index、整块替换、dry-run、revision CAS、undo、未打开文件、未读完 form（25 项） |
@@ -36,6 +36,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-cursor-motion.lisp` | 光标移动一致性：块内 C-a/C-e/C-k/复制、方向键/词、dired `:entry`、chats `:heading`（21 项；离屏 frame） |
 | `check-cursor-writes.py` | 静态扫描：导航文件不得直接写 `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET` |
 | `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 surface 直写 11→0，严格模式通过） |
+| `check-caret-trailing-space.lisp` | 行尾空白的停靠几何：真实 surface 上连打空格，光标每格右移（行尾空白自成一段 / 整行只有空白两种行形态；4 项） |
 | `check-minibuffer-accept.lisp` | CG1.0：`accept 'integer` 在扩展输入流上可用、迷你缓冲本地 `handle-empty-input` 宏可展开/不再引用 `CLIMI::`、CLIM 公共封装 external（16 项） |
 | `check-clim-internals.lisp` | CG1：应用源码（`code/`、`esclados/`）不再出现 `EIKONAL.CLIM.INTERNALS::` 或 `climi::`（1 项；源码扫描） |
 | `check-rack-enabled.lisp` | CG1.6：hrack 的 disabled child 不占空间（100→50→100），enabled 变化使父级缓存失效（4 项；离屏 frame） |

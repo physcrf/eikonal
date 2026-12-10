@@ -116,7 +116,8 @@ if the build succeeded. Only eikonal* systems are allowed.")
 (%editor-tool
           "run-audit"
           "Run one dev/checks/check-<name>.lisp or dev/probes/check-<name>.lisp in a child SBCL and return ~
-structured checks, failures, failed names, duration and log path."
+structured checks, failures, failed names, duration and log path. No per-call ~
+approval in trusted deployments (guarded still asks)."
           (list "name"
                 (list "type" "string" "required" t
                       "description" "Audit name, e.g. word-motion.")
