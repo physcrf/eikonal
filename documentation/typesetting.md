@@ -94,35 +94,43 @@ GUI 的 `clim-metrics` 按 `(text-style, char)` 缓存字符宽，按 stream 复
 
 ## 4. 查询
 
+CM3（2026-12-10）之后，光标、命中、滚动和选区共用**内容行索引**与 stop 几何；
+旧 `layout-caret` / `layout-path-caret` / `layout-position-at` / `layout-path-at`
+已删除。
+
 ```lisp
-layout-line-at-y       ; 行索引定位（行距算下一行）
-layout-boxes-in        ; 行索引范围，只取视口
-layout-caret           ; (values x y ascent descent boundary-p)
-                       ; &key prefer-next-line：软换行边界改画下一行行首
-layout-position-at     ; (values node-index offset)；扁平/旧调用点
-layout-line-edge-at    ; (values node-index offset)；扁平/旧调用点
-layout-path-at         ; 像素 → 路径
-layout-path-caret      ; 路径 + 偏移 → 光标
+layout-content-lines   ; 所有带位置的行（含块/表格/嵌套），按文档顺序、绝对 x/y
+layout-line-index      ; 缝隙（+ affinity）→ 内容行
+layout-stop-geometry   ; 停靠点 → (values x y ascent descent boundary-p)
+                       ; 停靠点 = DOCUMENT-POSITION 或 (:prefix POSITION K)
+layout-gap-at-pixel    ; 像素 → 缝隙或 (:prefix POSITION K)
+layout-line-prefix-stops ; 行首生成前缀（节号/圆点）的字符停靠位
+layout-line-at-y       ; 页级行索引定位（滚动用）
+layout-boxes-in        ; 页级行索引范围，只取视口
 layout-line-edge-path-at        ; 视觉行首/尾 → (values path offset)；块内也按这一折
 layout-line-next-row-start-path ; 下一折行首 → (values path offset)；块内不跨块
 layout-path-text-box-at ; 路径 + 偏移 → 文本盒/行（CR1.3）
 layout-innermost-block-at-path ; 路径 → 最内层块盒（CR1.3）
 layout-selection-rects ; 选区矩形（支持 :y-min/:y-max，CR1.4）
-layout-line-range-for-node ; 节点占的行区间
+layout-line-range-for-node ; 节点占的页级行区间（测试/诊断）
 ```
 
+`layout-line-edge-at` / `layout-line-next-row-start` 是同一语义的根级便捷入口。
 查询不得调用度量接口；`paint-box` 也不得度量，只使用盒上已有几何。
 
 ## 5. 增量
 
 - 段落缓存键：`(宽度, style-context, 节点列表)`；
 - 未改段落复用盒对象；
-- 行索引（EL1 P1）：`layout-line-index` 在第一次查询时从 `layout-lines` 建
-  ys/heights 向量并缓存在 layout 上；`layout-line-at-y` / `layout-boxes-in` 已走它。
+- 内容行索引（CM3 T2）：`layout-content-lines` 从文档顺序收集带位置的行，按
+  `layout + %LAZY-TICK` 缓存；`layout-line-index` 在它上面二分。包装行（只有块盒、
+  没有位置）不进索引。
+- 页级行索引（EL1 P1）：`layout-page-line-index` 在第一次查询时从 `layout-lines`
+  建 ys/heights 向量并缓存在 layout 上；`layout-line-at-y` / `layout-boxes-in` 已走它。
   仍是整份 layout 的索引（O(行数)），不是 Fenwick。
 - 路径索引（CR1.3）：`layout-path-box-index` / `layout-block-box-index` 按 layout
-  缓存失效；`layout-path-caret` / `layout-path-text-box-at` /
-  `layout-innermost-block-at-path` 先查索引，查不到再退回全树扫描。
+  缓存失效；`layout-path-text-box-at` / `layout-innermost-block-at-path` 先查索引，
+  查不到再退回全树扫描。光标几何不再查它（走内容行索引）。
 - 选区剪枝（CR1.4）：`layout-selection-rects` 的 `:y-min/:y-max` 走
   `map-box-tree-in-y`，按「块顶 + 行内 y」跳过不相交的块/行。
 - 惰性盒（EL1 P1）：文本超过 `*LAZY-BOXES-THRESHOLD*`（1.5Mi 字符）时，段落先排版、

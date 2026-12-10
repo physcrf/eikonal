@@ -203,6 +203,10 @@ U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
 
 ### 3.1 document / 编辑区
 
+- **CM3 光标缝隙模型已完成（2026-12-10，batch7）**：位置/几何/命中/移动/退格
+  统一到缝隙代数、内容行索引与停靠点几何；同容器嵌套 replace 与 plain/rendered
+  文本投影落地。旧 `layout-caret` 家族已删；模型见
+  [document-model.md](document-model.md) §2.4、[typesetting.md](typesetting.md) §4。
 - **DS1 / WB1 / UD1 已收口（2026-11-05～10）**：document 节点树是唯一存储；词边界
   `next-word-boundary` 统一 C-左/右、C-S-左/右、`M-@`、`M-d`/`M-BS`（中文按字、
   emoji 不拆簇）；`.md` / `.eikon` 同一套 document 模型；G6 起 `.md` 的字节保真由 source 模式承担，document 模式规范写回。收口记录见

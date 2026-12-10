@@ -22,6 +22,8 @@
 > 2 份已完成任务：CG1/EX5；`tasks/` 队列清空）与
 > [2026-12-archive-batch6.tar.gz](2026-12-archive-batch6.tar.gz)（2026-12-09 打包的
 > 1 份已完成任务：CG2）与
+> [2026-12-archive-batch7.tar.gz](2026-12-archive-batch7.tar.gz)（2026-12-10 打包的
+> 3 份已完成任务：SK1/CM3/PF1.7；`tasks/` 队列清空）与
 > [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)（2026-12-08 打包的
 > 2 份审查报告：2026-11-23 自开发评估、2026-12-04 大文档 + knowledge 链接审查）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
@@ -249,6 +251,19 @@ CG2 一份已完成任务文件打包在
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
 | [2026-12-CG2-clim-completion.md](2026-12-archive-batch6.tar.gz) | CG1 补完：CG1.5 surface accept/焦点、CG1.4 聊天刷新、CG1.3 大文档 record、CG1.6 布局收尾 | CG2 完成（2026-12-09，带偏差）：CG2.1 完成；CG2.2 消息级 cache 以实测判为无收益；CG2.3 保留 scene；CG2.4 `%place-windows` 保留 | [../clim-foundation.md](../clim-foundation.md)、[../../dev/probes/](../../dev/probes/)、[../tasks/README.md](../tasks/README.md) |
+
+## 2026-12-10 归档批次（batch7）
+
+SK1（sketch 演示动画）、CM3（光标缝隙模型）与 PF1.7（`.eikon` pagedata zlib）
+三份已完成任务文件打包在
+[2026-12-archive-batch7.tar.gz](2026-12-archive-batch7.tar.gz)；包内文件名保持
+`2026-12-` 前缀。`tasks/` 队列清空。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-SK1-sketch-animation.md](2026-12-archive-batch7.tar.gz) | sketch 演示动画对象：`eikonal.sketch`（只依赖 CLIM）+ `.eikon` 的 `sketch-object`，显式 run、惰性动画、行内对象鼠标协议/指针捕获、会话命令表键盘焦点 | 完成（2026-12-10，SK1.1–1.5；SK1.6 可选未做）。核心 `make test` 383/0，sketch 套件 48/0，eikon `check-sketch` 30/0 | [../eikon-mode.md](../eikon-mode.md) §13、[../systems.md](../systems.md)、[../package-index.md](../package-index.md) |
+| [2026-12-CM3-caret-gap-model.md](2026-12-archive-batch7.tar.gz) | 光标缝隙模型一次归一：缝隙代数、行携带位置/内容行索引、caret-stop 移动、同容器嵌套 `DOCUMENT-REPLACE`、plain/rendered 文本投影 | 完成（2026-12-10，T1–T5 + T2 尾巴）。旧 `LAYOUT-CARET` 家族已删；`make test` 383/0、`make smoke` 22/0，探针 10/0+8/0+7/0 | [../document-model.md](../document-model.md) §2.4、[../typesetting.md](../typesetting.md) §4–5、[../status.md](../status.md) §3.1 |
+| [2026-12-PF1.7-pagedata-zlib.md](2026-12-archive-batch7.tar.gz) | `.eikon` pagedata 的 zlib 压缩：条目可按 `:compression :zlib` 声明，写端 `:auto`（≥1 KiB 且省 ≥2%），读端只认声明、坏数据报 `page-data-corrupt` | 完成（2026-12-10）。`check-page-pagedata` 26/0、`check-eikon-format` 42/0、`make test` 383/0 | [../eikon-mode.md](../eikon-mode.md) §3、[../../CHANGELOG.md](../../CHANGELOG.md) |
 
 ## 已清空的路线图（2026-11-27）
 

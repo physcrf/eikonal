@@ -166,15 +166,18 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
 - 编辑后位置/区间的平移由 `map-position-after-insertion` 等函数处理。
 - **已实现（UD1 Stage 1）**：位置是**路径 + offset**，路径从根到容器逐层取 child
   index。扁平 `(index . offset)` 只作构造兼容；长度 1 的路径保持兼容。
-- **GUI 查询按路径**：`layout-path-at`、`layout-line-edge-path-at`、
-  `layout-line-next-row-start-path` 回答 path+offset；块内光标/选区/删除不再拿
-  `text-box-node-index` 拼顶层位置（`layout-line-edge-at` / `layout-position-at`
-  的 index 形式只留给扁平/旧调用点）。
+- **GUI 查询按路径**：`layout-line-edge-path-at`、
+  `layout-line-next-row-start-path` 回答 path+offset；光标/命中/移动走
+  `layout-content-lines` + `layout-stop-geometry` / `layout-gap-at-pixel`，
+  不再有扁平/路径两套 caret 几何（CM3，2026-12-10）。
 - **document 原语的边界（D3 + DP1.1，2026-12-08 复核）**：
-  - `DOCUMENT-INSERT` / `DOCUMENT-DELETE` / `DOCUMENT-REPLACE` 只接受**根级**
-    边界（路径长度 1）；块内编辑仍由**会话层**完成：读
-    `DOCUMENT-NODE-AT-PATH`、克隆祖先链，再用 `DOCUMENT-SWAP-NODE` 换掉顶层块
-    （见 `code/base/document-session-tree.lisp`）；版面用 box 自己的 `PATH`。
+  - `DOCUMENT-INSERT` / `DOCUMENT-DELETE` / `DOCUMENT-REPLACE` 接受**根级**边界，
+    或**同一容器内**的嵌套范围（CM3 T4）：端点可在 run 内（拆 prefix/suffix），
+    容器重建、祖先链克隆后用一次 `DOCUMENT-SWAP-NODE` 落盘，撤销仍是一条顶层
+    `:replace`。跨容器仍是结构命令，文本编辑原语报 `DOCUMENT-BOUNDARY-ERROR`；
+    `TEXT-BUFFER` / `TEXT-DOCUMENT` 的嵌套路径照旧拒绝。会话层对整节点同容器
+    区间直接交给 document，run 内部的 tree codec 仍保留
+    （`code/base/document-session-tree.lisp`）；版面用 box 自己的 `PATH`。
   - `DOCUMENT-FRAGMENT` 与 `DOCUMENT-ADD-ANNOTATION` **接受嵌套路径**：端点必须
     是文档里的 gap（`TEXT-RUN` 允许 `0 <= offset <= 长度`，其余节点 offset 0），
     越界仍是 `DOCUMENT-BOUNDARY-ERROR`。块内范围取 fragment 时，切的是**该块的
@@ -194,7 +197,7 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
 | `DOCUMENT-POSITION-FROM-PATH` | 构造后问同一个判定，非法报 `DOCUMENT-BOUNDARY-ERROR` |
 | `DOCUMENT-ADD-ANNOTATION` / `CHECK-ANNOTATION-SPAN` | 两个端点都问它 |
 | `FRAGMENT` 的 `CHECK-SLICE-POSITION` | 问 `DOCUMENT-POSITION-VALID-IN-NODES-P`（同一个判定，根级平铺版） |
-| 编辑原语 `%EDIT-POSITION` | 先问它，再额外要求根级路径（T4 之前编辑只 splice 根级向量） |
+| 编辑原语 `%EDIT-POSITION` | 先问它，再要求两个端点同容器（根级或同一父容器内的嵌套，CM3 T4） |
 
 唯一的**规范写法**是 `DOCUMENT-POSITION-CANONICAL`：把 run 末尾 `(path, len)` 折成
 `(path last+1, 0)`；幂等，非法输入显式报错。`DOCUMENT-POSITION-GAP-P` 是「合法且已
@@ -214,6 +217,37 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
 不变量（`code/document/test/gap.lisp` 对纯文本/对象/换行/嵌套块/空块/空文档枚举
 全部缝隙）：合法性与规范写法、`position<` 全序、相邻缝隙 prev/next 互逆、run 末尾
 两种写法邻居一致、左右原子与 prev/next 一致、容器 kind/槽位正确。
+
+#### 2.4.2 同容器嵌套编辑（CM3 T4，2026-12-10）
+
+`DOCUMENT-INSERT` / `-DELETE` / `-REPLACE` 的嵌套范围要求两个端点在同一容器
+（`DOCUMENT-POSITION-SAME-CONTAINER-P`）。实现分三步：
+
+1. 在容器内做「先删后插」：文字段拆成 prefix/suffix，跨 run 时把受影响的 run
+   拼成一个局部节点序列；
+2. 逐层克隆容器到顶层，保持属性与未受影响的兄弟节点身份；
+3. 用一次 `DOCUMENT-SWAP-NODE` 换掉顶层节点，所以 undo/redo 看到的是一个
+   `:replace`，不是「删一次 + 插一次」。
+
+注解按同一局部规则重映射：前缀/后缀平移，被删段折到插入点，容器外注解不动。
+跨容器（块首/块尾、两个块之间）不是文本编辑，显式报 `DOCUMENT-BOUNDARY-ERROR`；
+块合并留给结构命令。纯层测试见 `code/document/test/nested-edit.lisp`。
+
+#### 2.4.3 内容文本与渲染文本（CM3 T5，2026-12-10）
+
+两个投影不能混用：
+
+- **内容文本**（`DOCUMENT-PLAIN-TEXT` / `DOCUMENT-CHARACTER-COUNT` /
+  `NODE-PLAIN-TEXT`）：文档「是什么」。文字 + 换行，行内对象不占字符；公式和
+  图片的 `DOCUMENT-OBJECT-PLAIN-TEXT` 是空串。编辑命令、字符计数、位置换算用它。
+- **渲染文本**（`DOCUMENT-RENDERED-TEXT` / `NODE-RENDERED-TEXT`）：读者「看到
+  什么」。每个行内对象用 `DOCUMENT-OBJECT-DISPLAY-TEXT`（默认等于 plain；公式是
+  `$…$` / `\[…\]`，图片是 alt/文件名，链接是 label，占位是源码形式）。
+  TOC/锚点/导出标题和 Markdown 纯文本指纹用它。
+
+isearch 在较小的 tree document（≤256 KiB）上匹配渲染文本：每个渲染字符带一个
+起止文档位置，对象内部的字符映射到对象起点和对象之后的缝隙，所以命中公式/图片
+会选中整个对象；更大的文档仍走分块 plain 扫描。
 
 ### 2.5 Fragment
 
