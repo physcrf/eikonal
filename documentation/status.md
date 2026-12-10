@@ -137,7 +137,7 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 实测：`make test` 383/0、`make test-fast` 417/0、`make smoke` 22/0；三套 CLIM
 测试 `eikonal.clim/test` 2193/0、`eikonal.clim.raster-image/test` 81/0、
 `eikonal.clim.sdl2/test` 139/0（`eikonal.clim/README.md` 的 2101 已改 2193）。
-`clim-fork.md` 的 HEAD 与 `dev/deps.sexp` 的 clim pin 一起前进到 `ab01c6b`。
+`clim-fork.md` 的 HEAD 与 `dev/deps.sexp` 的 clim pin 一起前进到 `f6a578d`。
 
 2026-12-10（CG4.1）：**页内 retained content**。`DOCUMENT-SURFACE-REDRAW` 命中缓存键时
 不再 `WINDOW-CLEAR` + 重录：擦介质、把 output history 平移滚动差、按可见区 replay；
@@ -530,9 +530,9 @@ package api 14）。
 - **包 import 列表是手写的**：`surface-packages.lisp` 一个文件 31 个
   `:import-from`，`dev/tools/surface-import-audit.lisp` 仍是手动工具；移动文件后
   漏 import 只能靠加载失败发现。
-- **pin**：`dev/deps.sexp` 的 eikonal pin 仍是 `1a3a01bc`，clim pin 在 CG4.0
-  （2026-12-10）前进到 `ab01c6b`，harness pin 仍是 `bdf609a`；master 领先 pin 的
-  部分等下一次发布统一前进。
+- **pin**：`dev/deps.sexp` 在 CG4.6（2026-12-10）前进到收口组合：eikonal
+  `cbcd06cb`、clim `f6a578d`、harness `52a0fcc`；之后的文档提交会显示
+  `PIN-AHEAD`，下一版发布时再统一核对。
 
 ## 4. 下一步
 

@@ -20,19 +20,19 @@
 
 | 目录 | 系统前缀 | 角色 | 发布 pin（dev/deps.sexp） |
 | --- | --- | --- | --- |
-| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `1a3a01bc` |
-| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `ab01c6b` |
-| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `bdf609a` |
+| `eikonal/` | `eikonal.*` | 编辑器、包、文档 | `cbcd06cb` |
+| `eikonal.clim/` | `eikonal.clim*`、`eikonal.sdl2` | CLIM fork、SDL2 后端与绑定 | `f6a578d` |
+| `eikonal.harness/` | `eikonal.harness.*` | 模型 / 工具 / 回合运行时 | `52a0fcc` |
 
 工具链也记在同一份文件：SBCL `2.6.0.debian`、SDL2 `2.32.10`、quicklisp dist
 `2026-01-01`。换 checkout 后先跑
 `python3 dev/probes/check-compatibility.py`；它只报告，不判定。
 
 上表是**发布 pin**：`eikonal.clim` 1.0.0 的发布 pin 是 `3d078ee`，本表与 deps
-在 CG4.0（2026-12-10）前进到 `ab01c6b`（CG2.1 accept/focus 与 pointer 分派收尾，外加 README 计数）；
-开发树 HEAD 领先这些 pin 时（2026-12-10 核对）：eikonal `e25859e5`、
-eikonal.harness `52a0fcc`；
-`dev/fresh-checkout.sh` 按上表 pin clone，下一版发布时再统一前进。
+在 CG4.6（2026-12-10）随 CG4 收口一起前进：eikonal `cbcd06cb`、clim `f6a578d`、
+harness `52a0fcc`。eikonal 的 pin 指向 CG4 收尾提交，`check-compatibility.py`
+会把之后的一两个文档提交报成 `PIN-AHEAD`（只报告，不判定）；
+`dev/fresh-checkout.sh` 按上表 pin clone，下一版发布时再统一核对。
 发布记录见 [releases/1.0.0.md](documentation/releases/1.0.0.md)。
 
 `eikonal.clim` 是必需品；`eikonal.harness` 在默认 `EIKONAL_CHAT=1` 时是必需品，

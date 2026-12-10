@@ -1,6 +1,6 @@
 # eikonal.clim：CLIM fork 的锁点与本地改动（F5）
 
-> 状态：current；最后核对：2026-12-10（CG4.0 基线收口：HEAD 与 pin 前进到 `ab01c6b`）。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
+> 状态：current；最后核对：2026-12-10（CG4.0/CG4.6 收口：HEAD 与 pin 前进到 `f6a578d`）。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
 > **锁在哪个 commit、本地改了什么、最小冒烟怎么跑、跟不跟上游**。基线事实以
 > `COMPATIBILITY.md` 的「三份 checkout」表为准，本文不复制 commit 号以外的数字。
 
@@ -12,9 +12,10 @@
 ## 1. 锁点
 
 - 人工核对基线：`93766bc`（2026-12-03；`COMPATIBILITY.md` 同一行）。
-- 当前开发树 HEAD：`ab01c6b`（2026-12-10，CG2.1 accept/focus 与 pointer dispatch
-  修复；之下含 `cd05178`、CG1.6 manual rack、CG1.5 event queue/pointer context）。
-  `dev/deps.sexp` 的发布 pin 在 CG4.0 已从 `7ba3cac` 前进到 `ab01c6b`，两者一致。
+- 当前开发树 HEAD：`f6a578d`（2026-12-10，能力矩阵/测试计数文档；之下含
+  `ab01c6b` 的 CG2.1 accept/focus 与 pointer dispatch 修复、`cd05178`、CG1.6
+  manual rack、CG1.5 event queue/pointer context）。
+  `dev/deps.sexp` 的发布 pin 在 CG4.0/CG4.6 已从 `7ba3cac` 前进到 `f6a578d`，两者一致。
 - 核对方式（只报告，不判定）：
 
   ```sh
@@ -38,7 +39,7 @@
 | 字体 | `76124b2`、`d60261d`、`e2632fb`、`b1b99a1` | FreeType（CFF/OpenType CJK）与 zpb-ttf 兜底、`:bold-italic` 别名、位图通道归一化 |
 | 输入法 / 文档 | `72d4c0b`、`b4d41af`、`8da783a` 等 | 把 caret 位置交给输入法、应用自绘 composition；上游文档打包进 archive |
 | accept / 输入编辑 | 2026-12-08 CG1.0 | 迷你缓冲的自研副本曾调用已不存在的 `CLIMI::HANDLE-EMPTY-INPUT`（被误诊成“CLIM accept 不可用”）；改用同文件里的本地宏，并用 16 项探针验证 `accept 'integer` 在扩展输入流上可用、公共封装已导出。见 [clim-foundation.md](clim-foundation.md)。 |
-| accept / 焦点 / 布局 | `90f79b1`、`cd05178`、`44a064f`、`a576a20` | CG2.1：`stream-input-wait` 把 pointer press 先交给 input context、`stream-read-char` 不再丢 pointer handler；`with-input-focus` 在 input context 活动时锁键盘焦点。`44a064f` 收尾 accept/focus 与 pointer 分派；`ab01c6b` 只更新 README 测试计数。CG1.6：`manual-hrack/vrack-pane` 作为 split 的 placement adapter。 |
+| accept / 焦点 / 布局 | `90f79b1`、`cd05178`、`44a064f`、`a576a20` | CG2.1：`stream-input-wait` 把 pointer press 先交给 input context、`stream-read-char` 不再丢 pointer handler；`with-input-focus` 在 input context 活动时锁键盘焦点。`44a064f` 收尾 accept/focus 与 pointer 分派；`ab01c6b` 只更新 README 测试计数，`f6a578d` 更新能力矩阵与计数。CG1.6：`manual-hrack/vrack-pane` 作为 split 的 placement adapter。 |
 
 更细的逐条提交用 `git -C ../eikonal.clim log --oneline` 读，不在这里复制。
 
