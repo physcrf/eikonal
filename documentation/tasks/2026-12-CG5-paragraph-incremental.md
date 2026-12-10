@@ -71,6 +71,15 @@
 - `typeset-block-record` 的默认 `:ink` 从 NIL 改成 `+BLACK+`，否则平移块记录时
   CLIM 的 `gs-ink-mixin` 会拿 NIL region 调 `TRANSFORM-REGION`。
 
+尝试过但回退（2026-12-11）：
+
+- **整页 wrapper**：把一页所有记录包进一个 `DOCUMENT-CONTENT-RECORD`，滚动只移动它。
+  MND 滚动 p95 从 73ms 降到 32ms，但复用段落时旧 wrapper 还握着 parent，
+  `ADD-OUTPUT-RECORD` 报 “already has a parent”；块参数 accept 也回归。已回退。
+- **跨页段落缓存**：把旧页段落记录留在窗格 hash 里跨页复用。合并函数能填到 26 条，
+  但翻页后的 refresh 没有按预期重建/复用（计数显示 page2 后 cache 仍 0），
+  没有作为可用功能提交。已回退。
+
 已知问题/待办：
 
 - MND 滚动 p95 从 42ms 升到约 73–80ms（段落记录 + presentation 分开录 + 平移
