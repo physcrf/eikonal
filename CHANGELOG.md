@@ -13,6 +13,19 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CG3：document surface 只剩 output record 一条显示路径**：
+  删除 `BUILD-DOCUMENT-SURFACE-SCENE` / `PAINT-DOCUMENT-SURFACE-SCENE` /
+  scene cache / `*DOCUMENT-SURFACE-RECORD-PATH*` / `RECORD-PATH-P` 槽 /
+  6144 字 cutoff；`DOCUMENT-SURFACE-REDRAW` 只有“清 history → 记录 → replay”，
+  `HANDLE-REPAINT` 以 `:record nil` 直接画、不再往 history 叠记录。新增
+  `DECORATION-BOX`（节号/公式编号，构造器固定 `PATH #()`），几何入口改用
+  `BOX-DOCUMENT-P`，`TEXT-BOX-DOCUMENT-P` 排除装饰盒。`code/` 下 `rg scene` 为 0；
+  scene 专用探针删除或改成 record-only。实测 `make test` 383/0、`make smoke`
+  22/0、`check-surface-accept` 10/0、真实 SDL 点击 6/0、MND record-only 7/0
+  （refresh p95 46ms、滚动 70ms）、735KB record p95 26–100ms / 滚动 46–68ms。
+  **偏差**：retained content record 原型实测公式错位后回退，跨帧增量与独立
+  overlay pane 未做；详见 `documentation/tasks/2026-12-CG3-clim-single-truth.md` §9。
+
 - **2026-12-10 修复行尾空格不推光标（聊天输入框里按空格像没反应）**：成行时行尾空白盒
   被裁进 `LINE-BOX-TRAILING`（不占行宽、也不在 `CONTENT-LINE-BOXES` 里），而 CM3 T2 把
   光标几何搬进内容行时只认 `CONTENT-LINE-BOXES`，于是停在被裁掉的空白里的缝隙一律算成

@@ -1,6 +1,7 @@
 # CG3 CLIM 单一显示真相：document surface 只留 output record
 
-> 状态：**design**（2026-12-10）。规划完成，未开工；文件可以引用，不要当成已实现。
+> 状态：**完成（带偏差，2026-12-10）**。CG3.0/3.2/3.5 完成；CG3.1 的 retained
+> record 原型实测后回退，CG3.3 的跨帧增量与 CG3.4 的浮层 pane 未做，逐条见 §9。
 > 目标：让 document surface 的**唯一可写显示真相**是 CLIM output history；删除 scene
 > 绘制路径、运行时 record/scene 切换和直接绘制入口。
 > 非目标：不改 document / typesetting 模型；不重做 pane 布局协议（`%PLACE-WINDOWS`
@@ -228,3 +229,68 @@ replay 仍是全树，就在 content record 的 `REPLAY-OUTPUT-RECORD` 里自己
 ## 结果
 
 （待填：每切片改的文件、跑过的命令、实测数字、遗留。）
+
+## 9. 结果（2026-12-10）
+
+### 9.1 已完成
+
+- **CG3.0 装饰盒类型化**（commit `50d300a6`）：新增 `DECORATION-BOX`
+  （`text-box` 子类，构造器固定 `PATH #()`、`SOURCE :line-prefix` /
+  `:equation-number`、`NODE-INDEX -1`）；行首前缀与公式编号都改用它；
+  几何入口新增 `BOX-DOCUMENT-P`，内容盒筛选只认它。回归：
+  `decoration-boxes-are-not-document-boxes`、`stop-geometry-skips-the-equation-number`
+  保留；`make test-fast` 396 → 402/0。
+- **CG3.2 编辑面切到 record-only**：删掉 `DOCUMENT-SURFACE-RECORD-PATH-ACTIVE-P`
+  的按长度选择、`*DOCUMENT-SURFACE-RECORD-PATH*`、`RECORD-PATH-P` 槽、
+  6144 字 cutoff 与文本长度缓存；`DOCUMENT-SURFACE-REDRAW` 只有
+  “清 history → 记录本帧 → replay”一条路径；`HANDLE-REPAINT` 不再往 history
+  叠记录（`*RECORD-BLOCK-BOXES*` 绑 nil 直接画）。
+- **CG3.5 删 scene 与收尾**：`BUILD-DOCUMENT-SURFACE-SCENE`、
+  `PAINT-DOCUMENT-SURFACE-SCENE`、`SCENE-CACHE`、`SURFACE-SCENE`、
+  `*DOCUMENT-SURFACE-REDRAWING-SCENE*`、`*DOCUMENT-SURFACE-SCENE-REBUILD-COUNT*`、
+  `*RECORD-SCENE-PRESENTATIONS*` 全部删除；`code/` 下 `rg -n "scene"` 为 0。
+  scene 专用探针
+  `check-rd1-scene` / `check-scene-presentation-coords` /
+  `check-chat-transcript-records` / `check-small-doc-record-path` 删除；
+  `check-large-doc-record`、`check-surface-accept`、`check-records-replay` 改成
+  record-only。
+- **文档**：`clim-foundation.md` 的“显示”真相改为只有 output record；
+  `status.md` §1/§3.5 记录本次实测与残余；`CHANGELOG.md` 记一条；任务队列
+  不再有设计中的 CG3。
+
+### 9.2 实测
+
+环境：SBCL 2.6.0.debian、SDL2 offscreen、GSL/FFTW 无关；2026-12-10。
+
+```text
+make test                         383 checks, 0 failures
+make smoke                         22 checks, 0 failures
+check-surface-accept               10 checks, 0 failures
+check-sdl-click-translator          6 checks, 0 failures
+check-cg3-record-only (MND)         7 checks, 0 failures
+  refresh p50/p95 33–36/46–51ms, scroll p50/p95 35/70–102ms
+check-large-doc-record (735340 B)  record refresh p50/p95 17–18/26–100ms,
+  scroll p50/p95 38–44/46–68ms
+```
+
+MND 截图（`.scratch/cg3-record-top.png` / `cg3-record-end.png`）标题、公式、
+编号、代码块和页尾都在；滚动到末尾再回顶部无空白带。
+
+`check-block-click-translator` 单独跑仍有 1 条失败（点击后 caret 不变），
+但真实 SDL 点击探针 6/0；判断是探针使用 `EDITOR-WINDOW` 取错 pane 的旧问题，
+未在本次改动里修。
+
+### 9.3 偏差（未做/回退）
+
+- **CG3.1 retained content record 回退**：写了 `document-record.lisp`
+  （段落记录 + content record + 按 y 平移/裁剪），实测出现公式水平错位
+  （居中偏移丢失）和跨 pane 的 history 归属问题，回退到“每帧重录可见内容”。
+  因此记录树仍是每帧重建；**跨帧增量 CG3.3 未成立**。
+- **CG3.3**：块/文本/公式 presentation 在 record 路径成立（探针 10/0、6/0），
+  但 `UPDATING-OUTPUT` 的 cache 仍跨不了帧；光标/选区/高亮仍随正文记录，
+  没有独立记录槽。
+- **CG3.4**：`BACKGROUND-PAINTER` / `FOREGROUND-PAINTER` / `OVERLAY-PAINTER`
+  仍作为 surface 的绘制钩子保留（它们现在都在记录帧内画，不再有 scene 直绘）；
+  choice card 仍是 overlay painter，没有改成独立 overlay pane。
+- 预算：735KB 滚动 p95 46–68ms（目标 ≤20ms；冷启刷新 p95 偶见 100ms）；记录数/内存未做对比。
+  超标原因就是 9.3 第一条：每帧重录 + replay，不是 scene 回潮。

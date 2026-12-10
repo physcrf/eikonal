@@ -201,7 +201,7 @@ command outcome."
 
 The order is deliberate: drop recent evals, then input events, then halve the
 backtrace.  `:TRUNCATED` records which sections were cut so a reader knows the
-report is not the whole scene."
+report is not the whole frame."
   (let ((report report)
         (truncated '()))
     (labels ((cut (key)

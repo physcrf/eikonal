@@ -97,9 +97,9 @@
 
 ### 当前任务
 
-**当前有 1 个 design 任务：CG3**（2026-12-10）——CLIM 单一显示真相：
-[2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md)。
-规划完成、未开工；CG2 已随
+**当前设计任务为空。** CG3（CLIM 单一显示真相：
+[2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md)）已完成
+（带偏差，2026-12-10），见文件 §9；CG2 已随
 [batch6](archive/2026-12-archive-batch6.tar.gz) 归档，CG1/EX5 随
 [batch5](archive/2026-12-archive-batch5.tar.gz) 归档。任务状态、证据与归档入口只在
 [tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md) 维护；

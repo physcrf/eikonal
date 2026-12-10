@@ -16,7 +16,7 @@
    ;; 几像素 —— 看上去就是「末行下面一条很细的残线」（用户 2026-10-26 报过一次，
    ;; 2026-11-04 又见）。见 PAINT-TYPESET-LAYOUT 的 WHOLE-LINES。
    (whole-lines-p :initform t))
-  ;; CG3.2 起只有 record 一条路径（6144 截断与 scene 已删）；消息的 presentation
+  ;; CG3.2 起只有 record 一条路径（6144 截断与旧绘制路径已删）；消息的 presentation
   ;; 由 PRESENT-INLINE-OBJECT 记录。
   (:documentation
    "主聊天面板里显示只读聊天 document 的 surface 窗格。

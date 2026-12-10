@@ -1,8 +1,8 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-09（CG2 完成：surface CLIM accept/焦点、
-> 聊天刷新走记录重画、状态栏权限 presentation；`presentation-accept.lisp` 删除；
-> 大文档 record/scene 实测；文档索引/链接对齐）。
+> 状态：current；最后核对：2026-12-10（CG3 完成，带偏差：document surface 只剩
+> output record 一条显示路径，scene/cutoff/切换已删；装饰盒类型化；MND/735KB
+> 实测见 §1；跨帧增量与独立 overlay pane 未做）。
 > 2026-12-08（IS1.0–1.6 完成，真实窗口工具回合 43/0；NL1.0–1.7 完成；D 接受、
 > V 完成；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
@@ -119,6 +119,16 @@ scene 11/14ms，因此保留 scene 分支与 6144 字 cutoff。状态栏权限�
 `AI-STATUS-PERMISSION` presentation，点击说明档位。`%PLACE-WINDOWS` 保留为
 manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用空间分配）。
 归档：[batch6](archive/2026-12-archive-batch6.tar.gz)。
+
+2026-12-10（CG3）：**显示只剩一棵 output record 树**。删掉 scene 绘制路径、
+6144 字 cutoff、运行时 record/scene 切换、scene cache 与 scene presentation
+旁路；`HANDLE-REPAINT` 不再往 history 叠记录。装饰盒（节号/公式编号）改成
+`DECORATION-BOX` 类型，`PATH #()` 是构造器不变量。实测：`make test` 383/0、
+`make smoke` 22/0、MND record-only 探针 7/0（refresh p95 46–51ms、滚动 p95 70–102ms）、
+735KB record 刷新 p95 26–100ms / 滚动 46–68ms（warm 45ms）；`check-surface-accept`
+10/0、真实 SDL 点击 6/0。**偏差**：retained record 原型实测公式错位后回退，
+因此仍是每帧重录可见内容，跨帧增量和独立 overlay pane 未做；详见
+[tasks/2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md) §9。
 
 更早的逐日验证记录（2026-11-30～2026-12-08：LD1、image 自证/事务/会话、
 U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
@@ -468,17 +478,17 @@ U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
 已修（均有探针/检查，细节见 CHANGELOG 同日条目）：顶层断点的退格/Delete 不再拼
 跨容器 range（RF1.6）；跨 run 块与表格重建带注解映射（DP1.2）；DT1 的失败改成
 计数、独立探针非零退出、L5/L6/L7/L9/L12 真随机；`document-save` 自己建立
-`save-anyway`/`reload-from-disk` restart（ER2.2）；scene 全帧记 block 与 text presentation
-（坐标已对照 record），大文档的块 ACCEPT/describe 不再受 6144 截断影响
-（CG1.3/CG2）；删掉重复的
+`save-anyway`/`reload-from-disk` restart（ER2.2）；大文档的块 ACCEPT/describe
+不再受 6144 截断影响（CG1.3/CG2，CG3.2 起无截断）；删掉重复的
 `%run-merge-insert-endpoint`；`make manifest` 重新生成（files 439、ebib 2.0.0、
 package api 14）。
 
 残余（不改口径，只记账）：
 
-- **record 路径仍是整帧重录 + 重放**（CG2.2/CG2.3）：`updating-output` 的 cache
-  跨不了帧。聊天转录 2026-12-09 起跟随 6144 截断（小会话 record、长会话 scene；
-  `check-chat-transcript-records` 4/0），但长转录的滚动成本仍没有独立计时。
+- **record 路径仍是整帧重录 + 重放**（CG2.2/CG2.3，CG3.2 后是唯一路径）：
+  `updating-output` 的 cache 跨不了帧；scene/cutoff 已删，长转录滚动成本仍是
+  每帧重录（MND p95 70ms、735KB p95 68ms），跨帧增量与 retained content record
+  未落地（CG3 §9.3）。
 - **线程归属只在已有事务上下文内检查**：没有 context 的线程直接
   `document-insert` 会走 implicit transaction，不报 `thread-ownership-error`；
   这是 TX1.3 写明的边界，不是回归。
