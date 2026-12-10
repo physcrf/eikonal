@@ -78,6 +78,18 @@ raised \"document-position 的路径不能为空\").
      (eikonal.document:make-document-position-path
       (%path-after (%object-box-document-path box)) 0))))
 
+(defun text-box-covers-position-p (box position)
+  "POSITION（文档缝隙）落在文字盒 BOX 的左缘到右缘之间吗。
+
+比的是**文档位置**（路径 + 偏移），不是只比偏移。只比偏移的话，换行缝隙（路径已经换到
+下一个节点、偏移 0）会「命中」上一行的第一个字：光标一格都没动，字却是别人的。用户
+2026-12-10 报的「光标移动到行末按右，光标会再往右一个，然后反白显示行首的字符」就是
+这条 —— 几何按文档位置找不到盒（停在行尾），光标格却按偏移找到了本行第一个字，于是
+行尾的方块里画出了行首那个字。"
+  (and (text-box-document-p box)
+       (%gap<= (%box-start-position box) position)
+       (%gap<= position (%box-end-position box))))
+
 (defun %assign-line-positions (lines nodes base-path base-index)
   "Write START-POSITION / END-POSITION into each of LINES (CM3 T2).
 
@@ -199,6 +211,36 @@ skipped; nested block/table/cell lines are included with absolute Y."
   (and (%gap<= (line-box-start-position (content-line-line line)) position)
        (%gap<= position (line-box-end-position (content-line-line line)))))
 
+(defun %line-ends-at-gap-p (line position)
+  "LINE 自己的内容是否正好在 POSITION 收尾（同一路径）—— 即 POSITION 是这一行的行尾缝隙。
+
+`LAYOUT-LINE-INDEX` 在「上一行的 END == 这一行的 START」的缝隙上默认把光标留给上一行（软
+换行就是这样）。可是段落/块边界也满足同一个条件：上一行是公式/图片行时，它的 END 就是下
+一段的第一个节点，盒子里却没有字能落在那里。用户 2026-12-10 报「`In absorption` 行首宽度
+不匹配、位置有偏差、没有反白直接盖住」就是这么来的 —— 上一行是公式行，光标按「上一行行
+尾」算进公式里（x=743，在公式那一行），格子里又没有字。
+
+看上一行最后一个内容盒（文字或对象）和行尾空白盒的右缘：都不在 POSITION，就说明这一行只
+是「在 POSITION 之前结束」，POSITION 属于下一行的行首。"
+  (let* ((line-box (content-line-line line))
+         (content (car (last (%content-boxes line-box))))
+         (trailing (line-box-trailing line-box)))
+    (flet ((ends-here-p (box)
+             (cond ((text-box-document-p box)
+                    (eikonal.document:position=
+                     position
+                     (eikonal.document:make-document-position-path
+                      (text-box-path box) (text-box-end box))))
+                   ((box-p box)
+                    (let ((path (%object-box-document-path box)))
+                      (and path
+                           (eikonal.document:position=
+                            position
+                            (eikonal.document:make-document-position-path path 0)))))
+                   (t nil))))
+      (or (and content (ends-here-p content))
+          (and trailing (ends-here-p (car (last trailing))))))))
+
 (defun layout-line-index (layout position &optional affinity)
   "The content line POSITION belongs to; AFFINITY picks at soft-wrap boundaries.
 
@@ -232,7 +274,10 @@ anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
                           (eikonal.document:position=
                            (line-box-end-position
                             (content-line-line (aref lines (1- previous))))
-                           position))
+                           position)
+                          ;; 上一行真的在 POSITION 收尾才算软换行；段落/块边界（上一行
+                          ;; 是公式/图片行）上 POSITION 是这一行的行首。
+                          (%line-ends-at-gap-p (aref lines (1- previous)) position))
                      (aref lines (1- previous))
                      position-line)))
               ;; 行尾且下一行从这里开始：AFFINITY :NEXT 取下一行。
@@ -274,9 +319,7 @@ X 从行尾（`BOX-WIDTH`，即裁掉空白后的行宽）起逐盒往右加：�
          (offset (eikonal.document:document-position-offset position))
          (cursor-x (box-width line-box)))
     (dolist (box (line-box-trailing line-box))
-      (when (and (text-box-document-p box)
-                 (%gap<= (%box-start-position box) position)
-                 (%gap<= position (%box-end-position box)))
+      (when (text-box-covers-position-p box position)
         (let* ((offsets (text-box-offsets box))
                (relative (max 0 (min (- offset (text-box-start box))
                                      (1- (length offsets))))))
@@ -317,19 +360,26 @@ boundary (two lines share it; AFFINITY picked one).
              (lines (layout-content-lines layout))
              (start (line-box-start-position (content-line-line line)))
              (end (line-box-end-position (content-line-line line)))
+             ;; 只有**软换行**边界才算 BOUNDARY-P：两行共享缝隙还不够，上一行必须真的在
+             ;; 这里收尾（`%LINE-ENDS-AT-GAP-P`）。段落/块边界（上一行是公式/图片行）
+             ;; 也共享同一个缝隙，但那是下一段的行首 —— 当成软换行会让右键在行首空转一次
+             ;; （`%DOCUMENT-SURFACE-CHARACTER-TARGET` 先翻侧再走），并把亲和度留在
+             ;; `:next` 上。
              (boundary-p
                (or (and index (plusp index)
                         (eikonal.document:position= position start)
                         (eikonal.document:position=
                          (line-box-end-position
                           (content-line-line (aref lines (1- index))))
-                         start))
+                         start)
+                        (%line-ends-at-gap-p (aref lines (1- index)) start))
                    (and index (< (1+ index) (length lines))
                         (eikonal.document:position= position end)
                         (eikonal.document:position=
                          (line-box-start-position
                           (content-line-line (aref lines (1+ index))))
-                         end)))))
+                         end)
+                        (%line-ends-at-gap-p line end)))))
         (cond
           (prefix-index
            (let ((prefix (content-line-prefix line)))
@@ -346,23 +396,14 @@ boundary (two lines share it; AFFINITY picked one).
                   ;; 行尾敲出来的空格会把光标按在行尾不动（见 %LINE-TRAILING-STOP-X）。
                   (trailing-x (%line-trailing-stop-x line position))
                   (x (or (loop for box in boxes
-                               when (and (text-box-document-p box)
-                                         (%gap<= (eikonal.document:make-document-position-path
-                                                  (text-box-path box)
-                                                  (text-box-start box))
-                                                 position)
-                                         (%gap<= position
-                                                 (eikonal.document:make-document-position-path
-                                                  (text-box-path box)
-                                                  (text-box-end box))))
+                               when (text-box-covers-position-p box position)
                                  return (+ line-x (box-x box)
                                            (aref (text-box-offsets box)
                                                  (max 0 (min (- (eikonal.document:document-position-offset
                                                                  position)
                                                                 (text-box-start box))
-                                                             (1- (length
-                                                                  (text-box-offsets
-                                                                   box)))))))
+                                                             (1- (length (text-box-offsets
+                                                                          box)))))))
                                when (and (%object-box-document-path box)
                                          (eikonal.document:position=
                                           position

@@ -145,6 +145,82 @@ object, nested list) and a trailing paragraph."
                                               (content-line-line line))))))
               (layout-line-index layout boundary :next))))))
 
+(test line-index-keeps-paragraph-boundaries-on-the-next-line
+  "A gap that is both a line end and the next line's start belongs to the next line when the
+upper line does not end its content there (a display-formula line ends at the next
+paragraph's first node, so borrowing its geometric end drew the caret inside the formula)."
+  (let* ((layout (typeset-document (content-lines-equation-document)
+                                   (make-fixed-metrics)
+                                   :width 120 :equation-numbers t))
+         (lines (layout-content-lines layout))
+         (checked 0))
+    (loop for index below (1- (length lines))
+          for line = (aref lines index)
+          for next = (aref lines (1+ index))
+          for end = (line-box-end-position (content-line-line line))
+          for start = (line-box-start-position (content-line-line next))
+          do (when (eikonal.document:position= end start)
+               (unless (eikonal.typesetting::%line-ends-at-gap-p line start)
+                 (incf checked)
+                 (is (eq next (layout-line-index layout start)))
+                 (is (eq next (layout-line-index layout start :next))))))
+    (is (plusp checked)
+        "test setup needs a line end that is also the next line's start")))
+
+(test boundary-flag-only-at-soft-wraps
+  "BOUNDARY-P (5th value of LAYOUT-STOP-GEOMETRY) is for soft wraps only.
+
+Two lines sharing a gap is not enough: the upper line must really end its content there.
+At a paragraph boundary (a display-formula line ends where the next paragraph starts) the
+flag used to be true, so the first Right at that line head only flipped the affinity and the
+cursor did not move (the same \"press twice\" family the user reported)."
+  ;; 软换行：共享缝隙 + 上一行真的在那里收尾 → BOUNDARY-P 仍是 T。
+  ;; 空格处的折行不共享缝隙（断行吃掉那个空格：上一行 END 是 5、下一行 START 是 6），
+  ;; 真正的共享缝隙来自**词内断行**（长词按字符断开：上一行 END 就是下一行 START）。
+  (let* ((layout (typeset-document
+                  (eikonal.document:make-simple-document
+                   :nodes (list (eikonal.document:make-text-run
+                                 "supercalifragilisticexpialidocious")))
+                  (make-fixed-metrics) :width 60))
+         (lines (layout-content-lines layout))
+         (soft 0))
+    (loop for index below (1- (length lines))
+          for line = (aref lines index)
+          for gap = (line-box-end-position (content-line-line line))
+          do (when (and (eikonal.document:position=
+                         gap
+                         (line-box-start-position
+                          (content-line-line (aref lines (1+ index)))))
+                        (eikonal.typesetting::%line-ends-at-gap-p line gap))
+               (incf soft)
+               (let ((boundary-p (nth-value 4 (layout-stop-geometry layout gap))))
+                 ;; FIVEAM 的 IS 是 DWIM：测试必须是列表，(IS 变量) 会报
+                 ;; 「Argument to IS must be a list」；(NTH-VALUE 4 X) 又会当成三段的
+                 ;; 谓词比较。这里用两段的 NOT 形式。
+                 (is (not (null boundary-p)) "a soft-wrap gap keeps BOUNDARY-P"))))
+    (is (plusp soft) "test setup needs a soft wrap"))
+  ;; 段落边界：上一行（公式行）没有盒落在缝隙上 → 不是软换行，不给 BOUNDARY-P。
+  (let* ((layout (typeset-document (content-lines-equation-document)
+                                   (make-fixed-metrics)
+                                   :width 120 :equation-numbers t))
+         (lines (layout-content-lines layout))
+         (checked 0))
+    (loop for index below (1- (length lines))
+          for line = (aref lines index)
+          for gap = (line-box-end-position (content-line-line line))
+          do (when (and (eikonal.document:position=
+                         gap
+                         (line-box-start-position
+                          (content-line-line (aref lines (1+ index)))))
+                        (not (eikonal.typesetting::%line-ends-at-gap-p line gap)))
+               (incf checked)
+               ;; 两段形式：`(NOT (NTH-VALUE 4 X))` 会被 FIVEAM 当成
+               ;; 「(NTH-VALUE 期望 实际)」的三段比较，恒真（这里要断言的是 NIL）。
+               (is (null (nth-value 4 (layout-stop-geometry layout gap)))
+                   "a paragraph boundary is not a soft-wrap boundary")))
+    (is (plusp checked)
+        "test setup needs a paragraph boundary that shares a gap")))
+
 (test prefix-stops-exist-when-numbered
   "A numbered heading line has prefix stops inside its prefix box."
   (let* ((layout (content-lines-layout))
@@ -282,3 +358,31 @@ object, nested list) and a trailing paragraph."
       (is (= -1 (text-box-node-index box)))
       (is (not (text-box-document-p box)))
       (is (not (box-document-p box))))))
+
+;;; 2026-12-10：盒的「覆盖」按文档位置比，不是只比偏移。只比偏移时，行尾之后那一格
+;;; （路径已经换到下一个节点、偏移还是 0）会命中本行第一个字 —— 几何按位置停在行尾、
+;;; 光标格却按偏移找到行首的字，于是行尾的方块里画出了行首那个字（用户报「光标移动到
+;;; 行末按右，光标会再往右一个，然后反白显示行首的字符」）。
+(test box-coverage-compares-document-positions
+  "A gap that opens another node is not covered by this line's first box."
+  (let* ((layout (content-lines-layout))
+         (box (loop for line across (layout-content-lines layout)
+                    for candidate = (find-if #'text-box-document-p
+                                             (content-line-boxes line))
+                    when (and candidate
+                              (string= "Head" (text-box-string candidate)))
+                      return candidate)))
+    (is (not (null box)) "test setup needs the \"Head\" box")
+    (when box
+      (let ((path (text-box-path box)))
+        ;; 盒自己的缝隙：覆盖。
+        (is (text-box-covers-position-p
+             box (eikonal.document:make-document-position-path path 0)))
+        (is (text-box-covers-position-p
+             box (eikonal.document:make-document-position-path path 4)))
+        ;; 换行之后那一行，偏移同样是 0 —— 只比偏移会命中，比位置不会。
+        (is (not (text-box-covers-position-p
+                  box (eikonal.document:make-document-position-path #(1 2) 0))))
+        ;; 文档末尾那个缝隙偏 0 也一样。
+        (is (not (text-box-covers-position-p
+                  box (eikonal.document:make-document-position-path #(2) 0))))))))

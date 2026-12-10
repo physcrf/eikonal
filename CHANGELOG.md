@@ -13,6 +13,40 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 段落边界上的光标不再算成「上一行行尾」**：`LAYOUT-LINE-INDEX` 在「上一行的
+  END == 这一行的 START」的缝隙上把光标留给上一行（软换行就是这样），可**段落/块边界**也满足
+  同一个条件：上一行是公式/图片行时，它的 END 就是下一段的第一个节点，上一行却没有任何盒
+  落在那儿。用户报「`In absorption` 行首宽度不匹配、位置有偏差，没有反白直接盖住」正是这条
+  —— 光标被算进上一行的公式里（活镜像实测 `x=743.0 y=57.1`、光标格 NIL；改后 `x=0.0
+  y=124.9`、格 `"I"` 5px）。新增 `%LINE-ENDS-AT-GAP-P`（上一行最后一个内容盒 / 行尾空白盒
+  是否真的以这个缝隙收尾，同一路径）当软换行判据；`LAYOUT-STOP-GEOMETRY` 的第 5 个返回值
+  BOUNDARY-P（文档里写的就是「软换行边界」）同样按它收紧 —— 否则在行首按一次右键只会翻
+  亲和度、光标不动（`%DOCUMENT-SURFACE-CHARACTER-TARGET` 先翻侧再走，用户看到的又是一次
+  「按了没反应」）。活镜像实测：行首按右 `(2,0)` → `(2,1)`，`boundary=NIL`、`affinity=NIL`。
+  纯层回归 `line-index-keeps-paragraph-boundaries-on-the-next-line`、
+  `boundary-flag-only-at-soft-wraps`（去掉判据各红 1 条）；`make test` 383/0、
+  `make test-fast` 417/0、探针 `dev/probes/check-caret-line-start.lisp` 13/0。
+
+- **2026-12-10 行首反白第一个字，行尾/空行给方块**：行尾、空行没有字可踩，给的是半角方块
+  （`DOCUMENT-SURFACE-BLANK-CARET-WIDTH`）；行中间踩住光标右边那个字。行首一度也改成画方块，
+  用户回「`In absorption` 行首宽度不匹配、位置有偏差，没有反白直接盖住」，于是定回**行首
+  踩住第一个字**（和行中间一样反白），方块只留在行尾 / 空行 / 行内对象位置上。成行把一段
+  切成「词 + 空格」多个盒，相邻盒共享边界；`DOCUMENT-SURFACE-CARET-CELL` 现在优先取「从这一
+  格开始」的盒，把边界还给右边那个字 —— 不然空格那一格会撑成方块盖住下一个字（用户报
+  「空格要按两次才到 a，a 也没有反白」）。探针 `dev/probes/check-caret-line-start.lisp`
+  13/0（去掉边界偏好则边界那几格掉回方块）；`make test` 全绿。
+
+- **2026-12-10 修复行末按右键把行首的字反白画出来**：光标格的候选盒以前只比**偏移**
+  （`text-box-start` ≤ offset ≤ `text-box-end`），行尾之后那一格的路径已经换到下一个节点
+  （换行节点）上、偏移却还是 0，于是「命中」本行第一个字：几何按文档位置找不到盒（停在
+  行尾），光标格却拿到行首的字，方块变宽一格并把那个字反白画在行尾（用户报「光标移动到
+  行末按右，光标会再往右一个，然后反白显示行首的字符」）。新增
+  `TEXT-BOX-COVERS-POSITION-P`（按**文档位置**——路径 + 偏移——判覆盖，与
+  `LAYOUT-STOP-GEOMETRY` 同一套），`DOCUMENT-SURFACE-CARET-CELL` 与行尾空白几何
+  （`%LINE-TRAILING-STOP-X`）都改用它，几何里那段内联的位置比较随之删除。纯层回归
+  `typesetting/test/content-lines.lisp` 的 `box-coverage-compares-document-positions`
+  （只比偏移时 5 条断言全红）；`make test-fast` 407/0。
+
 - **2026-12-10 CG3：document surface 只剩 output record 一条显示路径**：
   删除 `BUILD-DOCUMENT-SURFACE-SCENE` / `PAINT-DOCUMENT-SURFACE-SCENE` /
   scene cache / `*DOCUMENT-SURFACE-RECORD-PATH*` / `RECORD-PATH-P` 槽 /

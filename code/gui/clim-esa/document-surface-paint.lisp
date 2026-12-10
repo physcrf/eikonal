@@ -121,13 +121,38 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                  (eikonal.clim:stream-character-width pane #\0))))
     (max 2 (or (and half (plusp half) (min half cap)) cap))))
 
+(defun %document-surface-caret-cell-box (boxes position offset)
+  "光标格的候选盒：覆盖 POSITION 的盒里，优先**正好从这一格开始**的那个。
+
+成行会把一段文字切成「词 + 空格」多个盒（见 `.lines6` 那类行：`In` / ` ` /
+`absorption,`），相邻盒共享边界偏移。覆盖判定两端都算（几何层也这么判，边界上给的是
+前一个盒的右缘），于是边界上先找到的是**前一个盒**，而它的 `END` 后面已经没有字 ——
+返回 NIL，光标就变成一块没有反白、宽度还按 `BLANK-CARET-WIDTH` 撑开的方块，正好盖住
+后面那一格的字。用户 2026-12-10 报「`In absorption` 里的空格要按两次才到 a，并且 a
+也没有反白」就是这条：空格那一格的方块宽 10px 伸到 a 上，再按一次又只盖住不反白。
+优先取「从这一格开始」的盒，边界上就还给右边那个字。"
+  (or (find-if (lambda (box)
+                 (and (eikonal.typesetting:text-box-covers-position-p box position)
+                      (= (eikonal.typesetting:text-box-start box) offset)))
+               boxes)
+      (find-if (lambda (box)
+                 (eikonal.typesetting:text-box-covers-position-p box position))
+               boxes)))
+
 (defun document-surface-caret-cell (layout node-index offset
                                     &optional prefer-next-line position prefix)
   "光标所在格的 (values WIDTH CHARACTER STYLE)；行尾/对象上没有字符时给 NIL。
 
 CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再有「块内路径」和
 `LAYOUT-CARET` 两套选行。PREFIX 非 NIL 时取行首生成前缀的第 PREFIX 个字符。
-"
+
+行首踩住第一个字、行尾给方块（那里没有字可踩）、盒边界上还给右边那个字：见
+`%DOCUMENT-SURFACE-CARET-CELL-BOX`。
+
+候选盒按**文档位置**挑（`TEXT-BOX-COVERS-POSITION-P`），不是只比偏移：行尾之后那一格
+的路径已经换到下一个节点（换行节点）上，只比偏移会命中本行第一个字，把行首的字反白画
+到行尾方块里（用户 2026-12-10 报「光标移动到行末按右，光标会再往右一个，然后反白显示
+行首的字符」）。"
   (declare (ignore node-index))
   (let* ((position (or position (doc:make-document-position 0 offset)))
          (line (eikonal.typesetting:layout-line-index
@@ -146,22 +171,17 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
                              (aref offsets relative))
                           (char string relative)
                           (eikonal.typesetting:text-box-style box))))))
-          (let ((box
-                  (find-if (lambda (box)
-                             (and (eikonal.typesetting:text-box-document-p box)
-                                  (<= (eikonal.typesetting:text-box-start box) offset)
-                                  (<= offset (eikonal.typesetting:text-box-end box))))
-                           boxes)))
-            (when box
-              (let* ((start (eikonal.typesetting:text-box-start box))
-                     (string (eikonal.typesetting:text-box-string box))
-                     (relative (- offset start))
-                     (offsets (eikonal.typesetting:text-box-offsets box)))
-                (when (and (not (minusp relative)) (< relative (length string)))
-                  (values (- (aref offsets (1+ relative))
-                             (aref offsets relative))
-                          (char string relative)
-                          (eikonal.typesetting:text-box-style box))))))))))
+           (let ((box (%document-surface-caret-cell-box boxes position offset)))
+             (when box
+               (let* ((start (eikonal.typesetting:text-box-start box))
+                      (string (eikonal.typesetting:text-box-string box))
+                      (relative (- offset start))
+                      (offsets (eikonal.typesetting:text-box-offsets box)))
+                 (when (and (not (minusp relative)) (< relative (length string)))
+                   (values (- (aref offsets (1+ relative))
+                              (aref offsets relative))
+                           (char string relative)
+                           (eikonal.typesetting:text-box-style box))))))))))
 
 (defun %document-surface-draw-composition
     (pane x baseline ascent descent text caret)
