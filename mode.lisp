@@ -4,6 +4,13 @@
 (eikonal.clim:define-command-table markdown-table
   :inherit-from (fundamental-table))
 
+;;; Document 模式要有文本插入键：MARKDOWN-TABLE 继承的是 fundamental-table
+;;; （ASCII 键进 COM-INSERT-ITEM，改缓冲区），而 tree document 没有 buffer。
+;;; 这里显式继承 text-editing-table，把可打印字符接到
+;;; COM-DOCUMENT-EDITOR-INSERT；source 模式仍用 global-table。
+(eikonal.clim:define-command-table markdown-document-table
+  :inherit-from (text-editing-table markdown-table))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 一份派生缓存（IN1.2）
 ;;; ---------------------------------------------------------------------------
@@ -77,7 +84,7 @@ UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠
     (:description "Markdown (document)"
      :lighter "MD·结构"
      :parent markdown-mode
-     :command-table 'markdown-table
+     :command-table 'markdown-document-table
      ;; GM1.1：结构视图是阅读面，默认比例字体；source 模式仍是等宽。
      :variables ((:font-profile :prose))
      :hook markdown-mode-hook

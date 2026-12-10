@@ -59,7 +59,19 @@
            (eikonal.markdown:markdown-enhance-document canon-doc)
            (string= (with-output-to-string (out)
                       (eikonal.markdown::markdown-tree-write canon-doc out))
-                    (format nil "- a~%")))))
+                    (format nil "- a~%"))))
+  (let ((inherits (eikonal.clim:command-table-inherit-from
+                   (eikonal.clim:find-command-table
+                    'eikonal.markdown::markdown-document-table))))
+    (check "document 模式表继承文本插入"
+           (find 'eikonal.editor.base:text-editing-table inherits
+                 :key #'eikonal.clim:command-table-name)
+           (format nil "inherit=~s"
+                   (mapcar #'eikonal.clim:command-table-name inherits))))
+  (check "document 模式选 document 表"
+         (eq (eikonal.base:mode-command-table
+              (eikonal.base:find-mode 'eikonal.markdown::markdown-document-mode))
+             'eikonal.markdown::markdown-document-table)))
 
 (let* ((dir (merge-pathnames ".test-tmp/" *repo-directory*))
        (plain (merge-pathnames "noncanonical.md" dir))

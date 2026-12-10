@@ -30,7 +30,8 @@
                 #:node-attributes #:node-block-kind #:node-children
                 #:node-kind #:node-object #:node-plain-text #:node-text
                 #:node-with-attributes #:open-document-window #:point #:rule
-                #:session-edit #:simple-document #:theme-face-text-style
+                #:session-edit #:simple-document #:text-editing-table
+                #:theme-face-text-style
                 #:tree-document #:with-document-transaction)
   (:local-nicknames
    (#:clim #:eikonal.clim))
