@@ -1,0 +1,168 @@
+;;; CM3 T2：行携带位置、内容行索引与缝隙几何/命中的纯层测试。
+;;;
+;;; 用固定度量排一棵含软换行/块/嵌套块/对象/行首节号的最小文档，然后：
+;;;   1. 每个内容行的 start/end 都写了、按文档顺序、相邻行 end <= start；
+;;;   2. 对文档的每个 caret 缝隙，新 LAYOUT-STOP-GEOMETRY 与旧 LAYOUT-PATH-CARET
+;;;      给出同一 (x y ascent descent)（旧几何答不出的缝隙只要求新几何答得出）；
+;;;   3. 几何 → 命中往返回到同一个缝隙（软换行边界允许同一缝隙的两行）；
+;;;   4. 软换行边界上 AFFINITY 选另一行；
+;;;   5. 行首生成前缀的字符位停靠点只在有前缀时出现，且落在前缀盒里。
+(in-package #:eikonal.typesetting.tests)
+
+(in-suite :typesetting)
+
+(defun content-lines-document ()
+  "A document with a top-level run, a numbered heading block (soft wrap,
+object, nested list) and a trailing paragraph."
+  (eikonal.document:make-simple-document
+   :nodes (list (eikonal.document:make-text-run "title")
+                (eikonal.document:make-block
+                 :heading
+                 (list (eikonal.document:make-text-run "Head")
+                       (eikonal.document:make-line-break)
+                       (eikonal.document:make-text-run
+                        "some long body text here")
+                       (eikonal.document:make-line-break)
+                       (eikonal.document:make-inline-object 42)
+                       (eikonal.document:make-text-run "tail")
+                       (eikonal.document:make-line-break)
+                       (eikonal.document:make-block
+                        :list-item
+                        (list (eikonal.document:make-text-run "item"))))
+                 :attributes (list :level 1))
+                (eikonal.document:make-text-run "after"))))
+
+(defun content-lines-layout ()
+  (let ((*typeset-section-numbers-p* t)
+        (*preserve-blank-lines* t))
+    (typeset-document (content-lines-document)
+                      (make-fixed-metrics) :width 80)))
+
+(defun content-lines-document-gaps (document)
+  "All caret gaps in document order (document-gap-next traversal)."
+  (let ((gaps '())
+        (gap (eikonal.document:make-document-position 0 0)))
+    (loop while gap
+          do (push gap gaps)
+             (setf gap (eikonal.document:document-gap-next document gap)))
+    (nreverse gaps)))
+
+(defun close-enough-p (left right)
+  (and (numberp left) (numberp right)
+       (< (abs (- left right)) 0.01)))
+
+(test content-line-positions-are-written
+  "Every content line carries start/end; order is monotonic; wraps share a gap."
+  (let* ((document (content-lines-document))
+         (layout (content-lines-layout))
+         (lines (layout-content-lines layout)))
+    (is (plusp (length lines)))
+    (loop for line across lines
+          for start = (line-box-start-position (content-line-line line))
+          for end = (line-box-end-position (content-line-line line))
+          do (is (not (null start)))
+             (is (not (null end)))
+             (is (or (eikonal.document:position= start end)
+                     (eikonal.document:position< start end))))
+    (loop for index below (1- (length lines))
+          for line = (aref lines index)
+          for next = (aref lines (1+ index))
+          for end = (line-box-end-position (content-line-line line))
+          for next-start = (line-box-start-position (content-line-line next))
+          do (is (or (eikonal.document:position= end next-start)
+                     (eikonal.document:position< end next-start))))))
+
+(test stop-geometry-matches-the-old-paths
+  "For every gap the old path geometry answers, the new stop geometry agrees."
+  (let* ((document (content-lines-document))
+         (layout (content-lines-layout))
+         (compared 0))
+    (dolist (gap (content-lines-document-gaps document))
+      (multiple-value-bind (old-x old-y old-ascent old-descent)
+          (layout-path-caret layout
+                             (eikonal.document:document-position-path gap)
+                             (eikonal.document:document-position-offset gap))
+        (when (and (numberp old-x) (numberp old-y))
+          (incf compared)
+          (multiple-value-bind (x y ascent descent)
+              (layout-stop-geometry layout gap)
+            (is (and (close-enough-p old-x x)
+                     (close-enough-p old-y y)
+                     (close-enough-p old-ascent ascent)
+                     (close-enough-p old-descent descent)))))))
+    (is (> compared 20))))
+
+(test stop-geometry-covers-gaps-the-old-one-could-not
+  "Line-break/object/tail gaps still get finite geometry."
+  (let* ((document (content-lines-document))
+         (layout (content-lines-layout)))
+    (dolist (gap (content-lines-document-gaps document))
+      (multiple-value-bind (x y ascent descent)
+          (layout-stop-geometry layout gap)
+        (is (and (numberp x) (numberp y)
+                 (not (minusp ascent)) (not (minusp descent))))))))
+
+(test gap-at-pixel-roundtrip
+  "Geometry(gap) hit-tests back to the same gap (soft-wrap twins allowed)."
+  (let* ((document (content-lines-document))
+         (layout (content-lines-layout))
+         (misses 0))
+    (dolist (gap (content-lines-document-gaps document))
+      (multiple-value-bind (x y)
+          (layout-stop-geometry layout gap)
+        (let ((hit (layout-gap-at-pixel layout x (+ y 1.0))))
+          (unless (and hit
+                       (not (and (consp hit) (eq (first hit) :prefix)))
+                       (or (eikonal.document:position= gap hit)
+                           ;; 块尾隙与父层「块之后」在像素上是同一点（没有可区分的
+                           ;; 位置）；往返只需要回到同一个**视觉**停靠点。
+                           (multiple-value-bind (hit-x hit-y)
+                               (layout-stop-geometry layout hit)
+                             (and (close-enough-p x hit-x)
+                                  (close-enough-p y hit-y)))))
+            (incf misses)))))
+    (is (zerop misses))))
+
+(test line-index-affinity-at-soft-wrap
+  "At a shared soft-wrap gap, AFFINITY picks the requested line."
+  (let* ((layout (content-lines-layout))
+         (lines (layout-content-lines layout))
+         (boundary nil))
+    (loop for index below (1- (length lines))
+          for line = (aref lines index)
+          for next = (aref lines (1+ index))
+          for end = (line-box-end-position (content-line-line line))
+          do (when (eikonal.document:position=
+                    end (line-box-start-position (content-line-line next)))
+               (setf boundary end)
+               (return)))
+    (when boundary
+      (is (eq (aref lines (position boundary lines
+                                    :test (lambda (gap line)
+                                            (eikonal.document:position=
+                                             gap
+                                             (line-box-start-position
+                                              (content-line-line line))))))
+              (layout-line-index layout boundary :next))))))
+
+(test prefix-stops-exist-when-numbered
+  "A numbered heading line has prefix stops inside its prefix box."
+  (let* ((layout (content-lines-layout))
+         (lines (layout-content-lines layout))
+         (with-prefix (find-if #'content-line-prefix lines)))
+    (is (not (null with-prefix)))
+    (when with-prefix
+      (let* ((position (line-box-start-position
+                        (content-line-line with-prefix)))
+             (stops (layout-line-prefix-stops layout position)))
+        (is (plusp (length stops)))
+        (dolist (stop stops)
+          (multiple-value-bind (x y)
+              (layout-stop-geometry layout stop)
+            (is (numberp x))
+            (is (numberp y))))
+        ;; 点在前缀第一个字符格里回到前缀停靠位。
+        (multiple-value-bind (x y)
+            (layout-stop-geometry layout (first stops))
+          (let ((hit (layout-gap-at-pixel layout x (+ y 1.0))))
+            (is (and (consp hit) (eq (first hit) :prefix)))))))))

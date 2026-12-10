@@ -22,9 +22,11 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                                         :numbering numbering))
 (boxes (%boxes-for-nodes nodes context :base-index base-index
                                          :base-path base-path)))
-    (if (eq line-break :optimal)
-        (%optimal-break-lines boxes width metrics)
-        (%wrap-boxes boxes width metrics))))
+    (let ((lines (if (eq line-break :optimal)
+                     (%optimal-break-lines boxes width metrics)
+                     (%wrap-boxes boxes width metrics))))
+      ;; CM3 T2：成行时写入行的第一个/最后一个文档缝隙（包装行保持 NIL）。
+      (%assign-line-positions lines nodes base-path base-index))))
 
 (defparameter *preserve-blank-lines* t
   "Whether blank source lines occupy a visual line.
@@ -231,6 +233,9 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
    :descent (line-box-descent line)
    :node-first (line-box-node-first line)
    :node-last (line-box-node-last line)
+   ;; CM3 T2：克隆行必须带上文档缝隙，否则折行/组合之后几何层看不到位置。
+   :start-position (line-box-start-position line)
+   :end-position (line-box-end-position line)
    :paragraph-key paragraph-key
    :y y)))
 
@@ -458,7 +463,8 @@ typeset paragraphs -> assemble layout."
                            cached
                            (if empty
                                (list (make-empty-line-box
-                                      metrics (empty-paragraph-index paragraph)))
+                                      metrics (empty-paragraph-index paragraph)
+                                      (vector (empty-paragraph-index paragraph))))
                                (if (and (= (length paragraph) 1)
                                         (eq (doc:node-kind (first paragraph)) :block))
                                    (let* ((context (make-typeset-context

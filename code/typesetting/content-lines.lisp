@@ -1,0 +1,437 @@
+;;;; CM3 T2：内容行索引与「缝隙 ↔ 像素」的唯一几何入口。
+;;;;
+;;;; 行盒在成行时携带两个文档缝隙（START-POSITION / END-POSITION，见 box.lisp）；
+;;;; 本文件按文档顺序把**所有**带位置的行（顶层、块内、表格/引用/嵌套列表里）收集
+;;;; 成一个按缝隙排序的索引，然后只在这一个索引上回答：
+;;;;
+;;;;   * LAYOUT-LINE-INDEX     缝隙 + affinity → 行
+;;;;   * LAYOUT-STOP-GEOMETRY  停靠点 → (x y ascent descent boundary-p)
+;;;;   * LAYOUT-GAP-AT-PIXEL   像素 → 缝隙（命中）
+;;;;   * LAYOUT-LINE-PREFIX-STOPS 行首生成前缀的字符位停靠点
+;;;;
+;;;; 包装行（行里只有一个 block-box）没有位置，不进索引：块路径在几何层没有落点。
+;;;;
+;;;; 绝对坐标的规则与 PAINT-TYPESET-LAYOUT 一致：行盒加自己的 LINE-BOX-Y，块/其它
+;;;; 结构盒按 BOX-X / BLOCK-BOX-Y 叠放。现有 MAP-BOX-TREE 对嵌套行不累加行自己的 Y，
+;;;; 所以这里用单独的走盒器（不能直接复用）。
+(cl:in-package #:eikonal.typesetting)
+
+;;; ---------------------------------------------------------------------------
+;;; 行 → 位置（排版时写进 line-box）
+;;; ---------------------------------------------------------------------------
+
+(defun %content-boxes (line)
+  "LINE 里参与文档位置的盒：文字盒（跳过行首生成前缀）和行内对象盒。"
+  (remove-if (lambda (box)
+               (or (text-box-line-prefix-p box)
+                   (not (or (typep box 'text-box)
+                            (and (box-source box)
+                                 (not (typep box 'block-box)))))))
+             (line-box-boxes line)))
+
+(defun %object-box-document-path (box)
+  "对象盒对应的文档路径；不是对象盒/没有路径给 NIL。"
+  (let ((source (ignore-errors (box-source box))))
+    (and source
+         (vectorp source)
+         (plusp (length source))
+         source)))
+
+(defun %path-after (path)
+  "PATH 之后那个缝隙的路径：末段加一（对象是原子，占一个槽位）。"
+  (let ((copy (copy-seq (coerce path 'simple-vector))))
+    (incf (aref copy (1- (length copy))))
+    copy))
+
+(defun %box-start-position (box)
+  "BOX 左缘对应的文档缝隙，或 NIL。"
+  (cond
+    ((text-box-p box)
+     (eikonal.document:make-document-position-path
+      (text-box-path box) (text-box-start box)))
+    ((%object-box-document-path box)
+     (eikonal.document:make-document-position-path
+      (%object-box-document-path box) 0))))
+
+(defun %box-end-position (box)
+  "BOX 右缘对应的文档缝隙，或 NIL。"
+  (cond
+    ((text-box-p box)
+     (eikonal.document:make-document-position-path
+      (text-box-path box) (text-box-end box)))
+    ((%object-box-document-path box)
+     (eikonal.document:make-document-position-path
+      (%path-after (%object-box-document-path box)) 0))))
+
+(defun %assign-line-positions (lines nodes base-path base-index)
+  "Write START-POSITION / END-POSITION into each of LINES (CM3 T2).
+
+NODES is the paragraph's node list (NIL for an empty paragraph); BASE-PATH is the
+container path and BASE-INDEX the paragraph's first local index.  A wrapper line
+(only block boxes) keeps NIL positions: the block's inside has its own lines."
+  (declare (ignore nodes))
+  (dolist (line lines)
+    (when (some (lambda (box) (typep box 'block-box)) (line-box-boxes line))
+      ;; 包装行：块的内容在它自己的行里，这一行不写位置（几何层没有块路径光标）。
+      (return-from %assign-line-positions lines))
+    (let* ((boxes (%content-boxes line))
+           (start (and boxes (%box-start-position (first boxes))))
+           (end (and boxes (%box-end-position (car (last boxes))))))
+      (unless start
+        ;; 空行：后一个 break 的路径、偏移 0；文档/块末尾用尾隙。
+        (let ((path (concatenate 'simple-vector base-path
+                                 (vector (line-box-node-first line)))))
+          (setf start (eikonal.document:make-document-position-path path 0)
+                end start)))
+      (setf (line-box-start-position line) start
+            (line-box-end-position line) end)))
+  lines)
+
+;;; ---------------------------------------------------------------------------
+;;; 内容行索引
+;;; ---------------------------------------------------------------------------
+
+(defstruct (content-line (:constructor %make-content-line
+                                      (line y x ascent descent boxes prefix)))
+  "一行可命中的内容：绝对 Y、行左缘绝对 X、行度量与盒（含行首前缀盒）。"
+  (line nil)
+  (y 0.0)
+  (x 0.0)
+  (ascent 0.0)
+  (descent 0.0)
+  (boxes '())
+  (prefix nil))
+
+(defvar *layout-content-line-cache* (make-hash-table :test #'eq :weakness :key)
+  "LAYOUT -> (VECTOR . LAZY-TICK)。按惰性 tick 失效；版面对象换掉就自然淘汰。")
+
+(defun %walk-line-boxes (box x y function)
+  "按绘制规则遍历 BOX：对每个 line-box 调 (FUNCTION LINE ABS-X ABS-Y)。
+
+绝对 Y 与 PAINT-TYPESET-LAYOUT 一致：行加 LINE-BOX-Y；块/其它结构盒按 BOX-X /
+BLOCK-BOX-Y 叠放。
+"
+  (typecase box
+    (line-box
+     (let ((top (+ y (line-box-y box))))
+       (funcall function box x top)
+       (dolist (child (line-box-boxes box))
+         (%walk-line-boxes child x top function))))
+    (block-box
+     (dolist (child (vbox-children box))
+       (%walk-line-boxes child
+                         (+ x (box-x child))
+                         (+ y (if (typep child 'line-box)
+                                  0.0
+                                  (block-box-y child)))
+                         function)))
+    (vbox
+     (dolist (child (vbox-children box))
+       (%walk-line-boxes child
+                         (+ x (box-x child))
+                         (+ y (if (typep child 'line-box)
+                                  0.0
+                                  (box-y child)))
+                         function)))
+    (hbox
+     (dolist (child (hbox-children box))
+       (%walk-line-boxes child (+ x (box-x child)) y function)))
+    (t nil)))
+
+(defun layout-content-lines (layout)
+  "All positioned content lines of LAYOUT, in document order (a vector).
+
+Cached on the layout's lazy tick.  Wrapper lines (no START-POSITION) are
+skipped; nested block/table/cell lines are included with absolute Y."
+  (let* ((tick (layout-%lazy-tick layout))
+         (cached (gethash layout *layout-content-line-cache*)))
+    (if (and cached (= (cdr cached) tick))
+        (car cached)
+        (let ((lines '()))
+          (dolist (top (coerce (layout-lines layout) 'list))
+            (%walk-line-boxes
+             top 0.0 0.0
+             (lambda (line x y)
+               (when (line-box-start-position line)
+                 (let ((boxes (line-box-boxes line)))
+                   (push (%make-content-line
+                          line y x
+                          (line-box-ascent line)
+                          (line-box-descent line)
+                          boxes
+                          (find-if #'text-box-line-prefix-p boxes))
+                         lines))))))
+          (let ((vector (coerce (nreverse lines) 'vector)))
+            (setf (gethash layout *layout-content-line-cache*)
+                  (cons vector tick))
+            vector)))))
+
+(defun %content-lines-invalidate (layout)
+  "Drop LAYOUT's cached content-line index (tests/结构改动用；tick 也会失效它)。"
+  (remhash layout *layout-content-line-cache*)
+  layout)
+
+;;; ---------------------------------------------------------------------------
+;;; 缝隙比较与行查找
+;;; ---------------------------------------------------------------------------
+
+(defun %gap<= (left right)
+  (or (eikonal.document:position= left right)
+      (eikonal.document:position< left right)))
+
+(defun %content-line-fits-p (line position)
+  "POSITION 是否落在 LINE 的 [start, end] 上（软换行边界两行都算）。"
+  (and (%gap<= (line-box-start-position (content-line-line line)) position)
+       (%gap<= position (line-box-end-position (content-line-line line)))))
+
+(defun layout-line-index (layout position &optional affinity)
+  "The content line POSITION belongs to; AFFINITY picks at soft-wrap boundaries.
+
+AFFINITY `:next' chooses the following line when two lines share the gap,
+anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
+"
+  (let ((lines (layout-content-lines layout)))
+    (when (plusp (length lines))
+      (let* ((low 0)
+             (high (1- (length lines)))
+             (found nil))
+        ;; 最后一个 start <= position 的行。
+        (loop while (<= low high)
+              do (let* ((mid (floor (+ low high) 2))
+                        (line (aref lines mid))
+                        (start (line-box-start-position (content-line-line line))))
+                   (if (%gap<= start position)
+                       (progn (setf found line
+                                    low (1+ mid)))
+                       (setf high (1- mid)))))
+        (when found
+          (let* ((position-line found)
+                 (start (line-box-start-position (content-line-line position-line)))
+                 (end (line-box-end-position (content-line-line position-line))))
+            (cond
+              ;; 缝隙正好是这行的行首、上一行也在这里结束：AFFINITY 决定。
+              ((and (eikonal.document:position= position start)
+                    (not (eq affinity :next)))
+               (let ((previous (cl:position position-line lines :test #'eq)))
+                 (if (and previous (plusp previous)
+                          (eikonal.document:position=
+                           (line-box-end-position
+                            (content-line-line (aref lines (1- previous))))
+                           position))
+                     (aref lines (1- previous))
+                     position-line)))
+              ;; 行尾且下一行从这里开始：AFFINITY :NEXT 取下一行。
+              ((and (eikonal.document:position= position end)
+                    (eq affinity :next))
+               (let ((index (cl:position position-line lines :test #'eq)))
+                 (if (and index (< (1+ index) (length lines))
+                          (eikonal.document:position=
+                           (line-box-start-position
+                            (content-line-line (aref lines (1+ index))))
+                           position))
+                     (aref lines (1+ index))
+                     position-line)))
+              (t position-line))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 停靠点 → 像素
+;;; ---------------------------------------------------------------------------
+
+(defun %line-first-content-box (line)
+  (find-if (lambda (box)
+             (and (not (text-box-line-prefix-p box))
+                  (or (typep box 'text-box)
+                      (%object-box-document-path box))))
+           (content-line-boxes line)))
+
+(defun %line-last-content-box (line)
+  (car (last (%content-boxes (content-line-line line)))))
+
+(defun %stop-prefix-p (stop)
+  (and (consp stop) (eq (first stop) :prefix)))
+
+(defun %stop-position (stop)
+  (if (%stop-prefix-p stop) (second stop) stop))
+
+(defun %stop-prefix-index (stop)
+  (and (%stop-prefix-p stop) (third stop)))
+
+(defun layout-stop-geometry (layout stop)
+  "STOP 的像素几何：(values X Y ASCENT DESCENT BOUNDARY-P).
+
+STOP is a document position (a gap) or `(:prefix POSITION K)` for the K-th
+character cell of the generated line prefix.  Y is the line's top; ASCENT and
+DESCENT are the line's metrics.  BOUNDARY-P is true when the gap is a soft-wrap
+boundary (two lines share it; AFFINITY picked one).
+"
+  (let* ((position (%stop-position stop))
+         (prefix-index (%stop-prefix-index stop))
+         (affinity (and (consp stop) (>= (length stop) 4)
+                        (getf (cddr stop) :affinity)))
+         (line (layout-line-index layout position affinity)))
+    (when line
+      (let* ((line-x (content-line-x line))
+             (line-y (content-line-y line))
+             (ascent (content-line-ascent line))
+             (descent (content-line-descent line))
+             (index (cl:position line (layout-content-lines layout) :test #'eq))
+             (lines (layout-content-lines layout))
+             (start (line-box-start-position (content-line-line line)))
+             (end (line-box-end-position (content-line-line line)))
+             (boundary-p
+               (or (and index (plusp index)
+                        (eikonal.document:position= position start)
+                        (eikonal.document:position=
+                         (line-box-end-position
+                          (content-line-line (aref lines (1- index))))
+                         start))
+                   (and index (< (1+ index) (length lines))
+                        (eikonal.document:position= position end)
+                        (eikonal.document:position=
+                         (line-box-start-position
+                          (content-line-line (aref lines (1+ index))))
+                         end)))))
+        (cond
+          (prefix-index
+           (let ((prefix (content-line-prefix line)))
+             (if prefix
+                 (values (+ line-x (box-x prefix)
+                            (aref (text-box-offsets prefix)
+                                  (min prefix-index
+                                       (1- (length (text-box-offsets prefix))))))
+                         line-y ascent descent boundary-p)
+                 (values line-x line-y ascent descent boundary-p))))
+          (t
+           (let* ((boxes (content-line-boxes line))
+                  (x (or (loop for box in boxes
+                               when (and (text-box-p box)
+                                         (not (text-box-line-prefix-p box))
+                                         (%gap<= (eikonal.document:make-document-position-path
+                                                  (text-box-path box)
+                                                  (text-box-start box))
+                                                 position)
+                                         (%gap<= position
+                                                 (eikonal.document:make-document-position-path
+                                                  (text-box-path box)
+                                                  (text-box-end box))))
+                                 return (+ line-x (box-x box)
+                                           (aref (text-box-offsets box)
+                                                 (max 0 (min (- (eikonal.document:document-position-offset
+                                                                 position)
+                                                                (text-box-start box))
+                                                             (1- (length
+                                                                  (text-box-offsets
+                                                                   box)))))))
+                               when (and (%object-box-document-path box)
+                                         (eikonal.document:position=
+                                          position
+                                          (eikonal.document:make-document-position-path
+                                           (%object-box-document-path box) 0)))
+                                 return (+ line-x (box-x box)))
+                         (let ((first-box (%line-first-content-box line))
+                               (last-box (%line-last-content-box line)))
+                           (cond
+                             ((null first-box) line-x)
+                             ((%gap<= position start)
+                              (+ line-x (box-x first-box)))
+                             (t
+                              (+ line-x (box-x last-box)
+                                 (box-width last-box)))))))
+                  (object-box
+                    (find-if (lambda (box)
+                               (and (%object-box-document-path box)
+                                    (eikonal.document:position=
+                                     position
+                                     (eikonal.document:make-document-position-path
+                                      (%object-box-document-path box) 0))))
+                             boxes)))
+             ;; 对象位置用对象自己的盒高/深（旧 LAYOUT-PATH-CARET 的行为：光标块
+             ;; 与对象同高）；文字/行尾用行度量。
+             (if object-box
+                 (values x line-y (box-height object-box)
+                         (box-depth object-box) boundary-p)
+                 (values x line-y ascent descent boundary-p)))))))))
+
+(defun layout-line-prefix-stops (layout position &optional affinity)
+  "The prefix character stops of POSITION's line: a list of `(:prefix POSITION K)'.
+
+K runs over the prefix box's character cells (0 … len-1).  NIL when the line has
+no generated prefix.
+"
+  (let* ((line (layout-line-index layout position affinity))
+         (prefix (and line (content-line-prefix line))))
+    (when prefix
+      (let ((count (1- (length (text-box-offsets prefix)))))
+        (loop for index below count
+              collect (list :prefix position index))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 像素 → 缝隙（命中）
+;;; ---------------------------------------------------------------------------
+
+(defun %line-at-y (lines y)
+  "The content line whose vertical band contains Y; clamps to the nearest line."
+  (let ((found nil))
+    (loop for line across lines
+          for top = (content-line-y line)
+          for bottom = (+ top (content-line-ascent line)
+                          (content-line-descent line))
+          do (cond ((<= top y bottom) (return line))
+                   ((< top y) (setf found line))
+                   (t (return (or found line))))
+          finally (return (or found (and (plusp (length lines))
+                                         (aref lines (1- (length lines)))))))))
+
+(defun %text-box-column (box x line-x)
+  "TEXT-BOX 内 X 落在第几个字符位（0 起；超过盒尾给字符数）。"
+  (let* ((left (+ line-x (box-x box)))
+         (offsets (text-box-offsets box))
+         (count (1- (length offsets))))
+    (loop for index below count
+          when (< x (+ left (aref offsets (1+ index))))
+            return index
+          finally (return count))))
+
+(defun layout-gap-at-pixel (layout x y)
+  "像素 (X, Y) → 最近的缝隙（文档位置或 `(:prefix POSITION K)`）；空版面给 NIL.
+
+Y is clamped to the first/last line; X inside a text box interpolates to a
+column, inside an object box gives the object's position, on a generated prefix
+gives a prefix stop; whitespace inside the line goes to the gap after the last
+content box (the line end).
+"
+  (let* ((lines (layout-content-lines layout))
+         (line (and (plusp (length lines)) (%line-at-y lines y))))
+    (when line
+      (let* ((line-x (content-line-x line))
+             (position (line-box-start-position (content-line-line line)))
+             (prefix (content-line-prefix line)))
+        (cond
+          ;; 行首生成前缀：点进去就是前缀停靠位。
+          ((and prefix
+                (<= (+ line-x (box-x prefix)) x)
+                (< x (+ line-x (box-x prefix) (box-width prefix))))
+           (list :prefix position
+                 (%text-box-column prefix x line-x)))
+          (t
+           (let ((boxes (content-line-boxes line)))
+             (dolist (box boxes)
+               (let ((left (+ line-x (box-x box)))
+                     (right (+ line-x (box-x box) (box-width box))))
+                 (when (and (text-box-p box)
+                            (not (text-box-line-prefix-p box))
+                            (<= left x)
+                            (< x right))
+                   (return-from layout-gap-at-pixel
+                     (eikonal.document:make-document-position-path
+                      (text-box-path box)
+                      (+ (text-box-start box)
+                         (%text-box-column box x line-x)))))
+                 (when (and (%object-box-document-path box)
+                            (<= left x)
+                            (< x right))
+                   (return-from layout-gap-at-pixel
+                     (eikonal.document:make-document-position-path
+                      (%object-box-document-path box) 0)))))
+             ;; 行内空白/行尾：这一行最后一个内容盒之后的缝隙。
+             (line-box-end-position (content-line-line line)))))))))

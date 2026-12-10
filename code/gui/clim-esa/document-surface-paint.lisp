@@ -438,7 +438,7 @@ PREFIX 非 NIL 时光标停在**生成的行首前缀**（节号、圆点）里�
   (when (plusp (document-surface-gutter-width pane))
     (let* ((numbers (document-surface-line-number-map pane layout))
            (lines (eikonal.typesetting:layout-lines layout))
-           (index (eikonal.typesetting:layout-line-index layout))
+           (index (eikonal.typesetting:layout-page-line-index layout))
            (right (- (eikonal.editor.surface:document-surface-content-origin-x pane)
                      (round (* 6 *ui-scale*))))
            (ink (or (with-noted-errors ()
@@ -504,7 +504,7 @@ PREFIX 非 NIL 时光标停在**生成的行首前缀**（节号、圆点）里�
 (defun build-document-surface-scene (pane layout &key (x 0) (draw-y 0)
                                                  clip-y0 clip-y1 whole-lines)
   "把 LAYOUT 可见行里的盒按绘制顺序收成 scene；只遍历，不画、不记 presentation。"
-  (let ((line-index (eikonal.typesetting:layout-line-index layout))
+  (let ((line-index (eikonal.typesetting:layout-page-line-index layout))
         (items '()))
     (multiple-value-bind (start end)
         (if (and clip-y0 clip-y1 (< clip-y0 clip-y1))

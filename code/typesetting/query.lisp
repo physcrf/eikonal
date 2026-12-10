@@ -24,7 +24,7 @@
 那一行：它视觉上是下一行的上边距，点在那里就落到下一行。2026-11-26 加行距之后，
 14px 的行高 + 3px 行距让 15px 落在两行之间，以前那里谁都不算，光标会停住不动。
 最后一行下方的空白仍然返回 NIL —— 那里不是文字，交给调用方按文末处理。"
-  (let* ((line-index (layout-line-index layout))
+  (let* ((line-index (layout-page-line-index layout))
          (index (line-index-line-number-at-y line-index y)))
     (when index
       (let ((line (line-index-line line-index index)))
@@ -37,7 +37,7 @@
 (defun layout-boxes-in (layout y0 y1)
   "与 [Y0,Y1) 相交的盒，按行序返回。二分到第一行，再取连续区间。"
   (let ((result '())
-        (index (layout-line-index layout)))
+        (index (layout-page-line-index layout)))
     (multiple-value-bind (start end) (line-index-range-in-y index y0 y1)
       (loop for i from start below end
             for line = (line-index-line index i)

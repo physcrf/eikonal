@@ -13,14 +13,14 @@
                                  (eikonal.document:make-line-break)
                                  (eikonal.document:make-text-run "three"))))
          (layout (typeset-document document (make-fixed-metrics) :width 200))
-         (index (layout-line-index layout)))
+         (index (layout-page-line-index layout)))
     (is (= 3 (line-index-count index)))
     (loop for line across (layout-lines layout)
           for i from 0
           do (is (= (line-box-y line) (line-index-y-at index i)))
              (is (eq line (line-index-line index i)))
              (is (eq line (line-index-line-at-y index (line-box-y line)))))
-    (is (eq index (layout-line-index layout)))))
+    (is (eq index (layout-page-line-index layout)))))
 
 (test line-index-range-covers-intersecting-lines
   (let* ((index (make-line-index

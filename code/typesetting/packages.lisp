@@ -22,6 +22,22 @@
    #:kern #:kern-p #:make-kern #:kern-width
    #:rule #:rule-p #:make-rule #:rule-width #:rule-height #:rule-depth
    #:line-box #:line-box-p #:make-line-box #:line-box-boxes #:line-box-ascent
+   #:line-box-start-position #:line-box-end-position
+   ;; CM3 T2：内容行索引与缝隙几何/命中。
+   #:layout-content-lines
+   #:content-line
+   #:content-line-line
+   #:content-line-y
+   #:content-line-x
+   #:content-line-ascent
+   #:content-line-descent
+   #:content-line-boxes
+   #:content-line-prefix
+   #:layout-line-index
+   #:layout-page-line-index
+   #:layout-stop-geometry
+   #:layout-gap-at-pixel
+   #:layout-line-prefix-stops
    #:line-box-descent #:line-box-y #:line-box-node-first #:line-box-node-last #:line-box-path
    #:line-box-trailing #:line-box-paragraph-key
    #:layout #:layout-p #:make-layout #:layout-lines
@@ -59,7 +75,7 @@
    #:line-index #:make-line-index #:line-index-count #:line-index-line
    #:line-index-y-at #:line-index-height #:line-index-line-number-at-y
    #:line-index-line-at-y
-   #:line-index-range-in-y #:layout-line-index
+   #:line-index-range-in-y #:layout-page-line-index
    #:ensure-line-boxes
    #:*lazy-boxes-threshold* #:*lazy-boxes-cache-capacity*
    #:layout-line-range-for-node #:layout-boxes-in #:layout-caret

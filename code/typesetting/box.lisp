@@ -117,6 +117,10 @@ ROW-GEOMETRY 是 `(Y . HEIGHT)` 的向量，按块内行顺序排；绘制/命�
   (y 0 :type real)
   (node-first 0 :type integer)
   (node-last 0 :type integer)
+  ;; CM3 T2：这一行的第一个/最后一个**文档缝隙**（位置是 path + offset）。
+  ;; 包装行（行里只有 block-box）不写（NIL），内容行都写；软换行两侧共享同一个缝隙。
+  (start-position nil)
+  (end-position nil)
   ;; EL1 P1：惰性盒恢复用；这一行属于哪个段落缓存键（非惰性时为 NIL）。
   (paragraph-key nil)
   ;; **被裁掉的行尾空白**（%TRIM-TRAILING-WHITESPACE 丢掉的那些盒）：行宽不算它们，

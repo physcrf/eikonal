@@ -57,14 +57,19 @@ ADVANCES 可为 NIL（后端不提供逐 item 步进），调用方退化为逐�
   "A zero-box line with the font's line height; used for blank source lines."
   (multiple-value-bind (width ascent descent)
       (measure-run metrics '() "")
-    (make-line-box :boxes '()
-                   :path path
-                   :width width
-                   :height (+ ascent descent)
-                   :ascent ascent
-                   :descent descent
-                   :node-first index
-                   :node-last index)))
+    (let ((position (and (plusp (length path))
+                         (eikonal.document:make-document-position-path path 0))))
+      (make-line-box :boxes '()
+                     :path path
+                     :width width
+                     :height (+ ascent descent)
+                     :ascent ascent
+                     :descent descent
+                     :node-first index
+                     :node-last index
+                     ;; CM3 T2：空行是「后一个 break 的路径、偏移 0」。
+                     :start-position position
+                     :end-position position))))
 
 (defmethod style-ascent ((metrics fixed-metrics) style)
   (declare (ignore style))

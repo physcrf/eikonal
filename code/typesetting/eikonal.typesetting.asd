@@ -7,6 +7,8 @@
   :in-order-to ((test-op (test-op "eikonal.typesetting/tests")))
   :components ((:file "packages")
                (:file "box")
+               ;; CM3 T2：行携带位置 + 内容行索引 + 缝隙几何/命中（只依赖盒）。
+               (:file "content-lines")
                (:file "metrics")
                (:file "engine-types")
                (:file "engine")
@@ -36,7 +38,10 @@
                              (:file "query")
                              (:file "line-index")
                              (:file "lazy")
-                             (:file "pages"))))
+                             (:file "pages")
+                             ;; CM3 T2: line positions, content-line index,
+                             ;; stop geometry and pixel hit tests.
+                             (:file "content-lines"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (unless (uiop:symbol-call :eikonal.typesetting.tests

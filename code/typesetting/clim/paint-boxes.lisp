@@ -296,7 +296,7 @@ WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底�
         (root (or painter (make-typeset-painter :stream stream))))
     (call-with-typeset-presentation-scope
      (lambda ()
-    (let* ((line-index (eikonal.typesetting:layout-line-index layout))
+    (let* ((line-index (eikonal.typesetting:layout-page-line-index layout))
            (line-count (eikonal.typesetting:line-index-count line-index)))
       (multiple-value-bind (start end)
           (if (and clip-y0 clip-y1 (< clip-y0 clip-y1))

@@ -120,7 +120,7 @@
                 (remhash oldest-key cache))))))))
   line)
 
-(defun layout-line-index (layout)
+(defun layout-page-line-index (layout)
   "LAYOUT 的行索引；第一次调用时建好并缓存在 layout 上。"
   (or (layout-%line-index layout)
       (setf (layout-%line-index layout)
