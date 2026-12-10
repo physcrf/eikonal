@@ -48,9 +48,10 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-10 更新）：空。** SK1（sketch 演示动画对象，SK1.1–1.5；
-SK1.6 可选未做）、CM3（光标缝隙模型 T1–T5，含 T2 尾巴）与 PF1.7（`.eikon`
-pagedata 的 zlib 压缩）均已完成，随
+**当前队列（2026-12-10 更新）：CG3（design，未开工）**——让 document surface 的
+唯一显示真相是 CLIM output record，删掉 scene 路径与按文档长度切换。SK1（sketch
+演示动画对象，SK1.1–1.5；SK1.6 可选未做）、CM3（光标缝隙模型 T1–T5，含 T2 尾巴）
+与 PF1.7（`.eikon` pagedata 的 zlib 压缩）均已完成，随
 [batch7](../archive/2026-12-archive-batch7.tar.gz) 归档；本目录不再保留这三份任务
 文件。CG2 已于 2026-12-09 结项并随
 [batch6](../archive/2026-12-archive-batch6.tar.gz) 归档（包内
@@ -64,6 +65,7 @@ TR1/TX1/V，包内文件名加 `2026-12-` 前缀）。
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
+| CG3 CLIM 单一显示真相：document surface 全量走 output record，删 scene 与运行时切换 | [2026-12-CG3-clim-single-truth.md](2026-12-CG3-clim-single-truth.md) | design（2026-12-10） | 规划完成，未开工；CG3.0–3.5 切片、预算与验收场景见文件 |
 | SK1 Sketch 演示动画对象：把 sketch 的 API 移植成 CLIM 绘制，文档里放行内对象 | [2026-12-SK1-sketch-animation.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | 新系统 `eikonal.sketch`（只依赖 CLIM）+ `.eikon` 的 `sketch-object`：惰性、显式 run、逐帧只重画对象矩形；鼠标走新的行内对象协议 + 指针捕获，键盘走 view-state 焦点 + 会话命令表 provider（`C-x`/`M-x` 归编辑器、`C-c`/`C-g` 归 sketch、Esc 退出）。实测核心 `make test` 383/0，sketch 套件 48/0；eikon `check-sketch` 30/0。详见文末「结果」 |
 | CM3 光标缝隙模型：位置/几何/移动/编辑一次归一，删对象侧别与扁平/路径两套几何 | [2026-12-CM3-caret-gap-model.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | T1 位置代数、T2 内容行/停靠几何（旧几何已删）、T3 gap 移动/退格、T4 同容器嵌套 replace、T5 plain/rendered 投影；`make test` 383/0、`make smoke` 22/0，探针 10/0+8/0+7/0 |
 | PF1.7 `.eikon` pagedata 的 zlib 压缩（PF1.2 尾部二进制段） | [2026-12-PF1.7-pagedata-zlib.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | 条目可带 `:compression :zlib`；写端 `:auto`（≥1 KiB 且省 ≥2%）；`check-page-pagedata` 26/0、`check-eikon-format` 42/0、`make test` 383/0 |
