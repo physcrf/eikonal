@@ -159,6 +159,10 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 Noto Sans Symbols2 → Symbola；CJK → Symbols2 → Symbola → emoji），emoji 只追加。
 `check-font-fallback` 9/0；图片仿射、device recording、拖拽 translator 仍是缺口。
 
+2026-12-11（CG5.3 部分）：真实 SDL 窗口（DISPLAY=:0，状态目录指到工作区）打开
+MND 并滚动 600px，顶部/滚动截图都正确（公式居中、编号、无空白带）；窗口正常退出。
+真实键盘连打与鼠标点击验收仍未做。
+
 2026-12-11（CG5.2b）：跨页段落缓存落地。翻到远处 recorded=26/reused=0，翻回
 recorded=0/reused=26；连打 50 字仍 1/25。MND 滚动 p95 27–29ms、735KB scroll p95
 27ms；accept 10/0、idempotence 6/0。只剩真实窗口验收。

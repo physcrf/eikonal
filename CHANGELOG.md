@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 CG5.3（部分）：真实窗口滚动验收**：在 `DISPLAY=:0` 起真实 SDL 窗口
+  （`EIKONAL_STATE_DIR` 指到工作区，避开只读状态目录的 socket bind 失败），
+  `dev/repl.sh` 打开 MND、滚动 600px 并截图：顶部与滚动后都正确（公式居中/编号、
+  无空白带/残影），窗口正常退出。真实键盘连打与鼠标点击仍未做。
+
 - **2026-12-11 CG5.2b：跨页段落缓存**：窗格上保留段落记录 cache（上限 1024），
   每次重录后并入本页段落；翻页重建时按 key 复用旧页记录（复用前从旧 wrapper 摘
   parent）。实测 `check-record-incremental` 8/0：page2 recorded=26/reused=0，
