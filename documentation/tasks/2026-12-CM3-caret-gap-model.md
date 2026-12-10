@@ -304,7 +304,8 @@ T4 依赖 T1–T3；T5 最后。
 ## 9. 进展（2026-12-10，未完成）
 
 状态：**进行中**。T1 完成；T2 完成第一半（行携带位置 + 内容行索引 + 缝隙几何/
-命中，纯层测试通过），GUI 尚未切换、旧几何未删；T3/T4/T5 未开工。
+命中，纯层测试通过），GUI 尚未切换、旧几何未删；T4 完成（嵌套 replace/insert/
+delete + tree backend 整节点快路）；T3/T5 未开工。
 
 - **T1（完成，提交 `feat(document): one gap algebra for positions`）**：
   `DOCUMENT-POSITION-VALID-P` 成为唯一判定，`FROM-PATH`/注解/片段/编辑原语都
@@ -322,6 +323,12 @@ T4 依赖 T1–T3；T5 最后。
   对每个缝隙与旧 `LAYOUT-PATH-CARET` 等价（旧答不出的缝隙也要求有限几何）、
   像素往返、软换行 affinity、前缀停靠位；`make test-fast` 排版套件 372 项、
   `make test` 383/0。
+- **T4（完成，提交 `feat(document): nested replace/edit inside one container`）**：
+  `document-replace/insert/delete` 接受同容器任意深度；重建容器 + 祖先链 +
+  `document-swap-node`（一条顶层 `:replace` 撤销）；注解按同容器先删后插映射；
+  跨容器 boundary error；`text-document` 嵌套报错。tree backend 的整节点同容器
+  区间直接走新实现 → 块内行内对象可删。测试 `document/test/nested-edit.lisp` 与
+  `dev/probes/check-nested-edit.lisp`；`make test` 383/0。
 - **下一步**：T2 第二半（`DOCUMENT-SURFACE-*` 切到 stop 几何/命中，删
   `LAYOUT-CARET`/`LAYOUT-PATH-CARET`/`LAYOUT-POSITION-AT`/`LAYOUT-PATH-AT` 与
   对象矩形补丁）、T3（caret-stop 类型、`GAP-PREV/NEXT` 移动、前缀停靠位、删

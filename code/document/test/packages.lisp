@@ -42,6 +42,7 @@
                 #:document-gap-container
                 #:document-node-at
                 #:document-node-at-path
+                #:document-shape
                 #:document-nodes
                 #:node-kind
                 #:node-text

@@ -412,6 +412,11 @@ either end stays outside.
 The edit is one transaction (one revision, one listener call, one undo step)
 even when the caller did not open one.  Inserting no nodes is a no-op: it opens
 no transaction, so it neither pollutes undo nor clears redo."
+  (when (> (length (document-position-path position)) 1)
+    (return-from document-insert
+      (%nested-replace document
+                       (make-document-range position position)
+                       nodes)))
   (multiple-value-bind (index offset) (%edit-position document position)
     (let ((new (coerce (normalize-document-nodes nodes) 'vector)))
       (cond
@@ -427,6 +432,8 @@ The endpoints may point inside text runs.  A whole-node range keeps the plain
 node delete; a range that touches a run's interior replaces the affected nodes
 with the surviving prefix/suffix and remaps annotations with the run-aware rule.
 An empty range is a no-op: no transaction, no revision, no undo step."
+  (when (%nested-range-p range)
+    (return-from document-delete (%nested-replace document range '())))
   (multiple-value-bind (start-index start-offset)
       (%edit-position document (document-range-start range))
     (multiple-value-bind (end-index end-offset)
@@ -465,6 +472,8 @@ one step.
 
 Replacing an empty range with no nodes is a no-op, with no transaction and no
 history."
+  (when (%nested-range-p range)
+    (return-from document-replace (%nested-replace document range nodes)))
   (multiple-value-bind (start-index start-offset)
       (%edit-position document (document-range-start range))
     (multiple-value-bind (end-index end-offset)
@@ -503,3 +512,215 @@ history."
                    (multiple-value-bind (index offset)
                        (%edit-position document position)
                      (%simple-insert-resolved document index offset new)))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; CM3 T4: nested replace (any depth, same container)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 根级 replace 只 splice 顶层向量；块内的范围（`#(块 … 孩子)`）以前要由会话层
+;;; 自己克隆祖先链、再 DOCUMENT-SWAP-NODE。这里把同一件事收进 document 层：
+;;;
+;;;   * 两端必须同容器（父路径完全相同）；跨容器是结构命令（合并块），不猜；
+;;;   * 端点可以落在容器孩子的 run 内，端点处拆 prefix/suffix；
+;;;   * 重建容器 → 沿祖先链重建到顶层 → 一次 DOCUMENT-SWAP-NODE（撤销仍是一条
+;;;     顶层 :replace，复用事务/撤销）；
+;;;   * 注解按「同一容器内先删后插」映射：前缀/后面的偏移平移，被删段里的端点
+;;;     折到插入点；块内其它层的注解原样保留。
+;;;
+;;; text-buffer / text-document 没有块，嵌套路径在这里显式报 boundary error。
+
+(defun %position-parent-path (position)
+  (let ((path (eikonal.document:document-position-path position)))
+    (and (> (length path) 1)
+         (subseq path 0 (1- (length path))))))
+
+(defun %nested-range-p (range)
+  (or (> (length (document-position-path (document-range-start range))) 1)
+      (> (length (document-position-path (document-range-end range))) 1)))
+
+(defun %splice-child-list (children start end replacement)
+  "CHILDREN 的 START..END 换成 REPLACEMENT（列表）。"
+  (append (subseq children 0 start)
+          replacement
+          (subseq children end)))
+
+(defun %rebuild-ancestor (document parent-path new-container)
+  "Wrap NEW-CONTAINER back up to the root; answer (values TOP-INDEX TOP-NODE)."
+  (let ((node new-container)
+        (path parent-path))
+    (loop while (> (length path) 1)
+          do (let* ((parent-path (subseq path 0 (1- (length path))))
+                    (parent (eikonal.document:document-node-at-path
+                             document parent-path))
+                    (slot (aref path (1- (length path))))
+                    (children (eikonal.document:node-children parent)))
+               (setf node (eikonal.document:make-block
+                           (eikonal.document:node-block-kind parent)
+                           (%splice-child-list children slot (1+ slot)
+                                               (list node))
+                           :attributes (eikonal.document:node-attributes parent))
+                     path parent-path)))
+    (values (aref path 0) node)))
+
+(defun %map-nested-direct-child (position parent-path parent-length from to
+                                 start-offset end-offset insert-slot delta
+                                 prefix-p suffix-p replacement-count)
+  "Map a position that names a child of the edited container (path P ++ [slot])."
+  (let ((path (document-position-path position))
+        (slot (aref (document-position-path position) parent-length))
+        (offset (document-position-offset position)))
+    (cond
+      ((< slot from) position)
+      ((and prefix-p (= slot from) (< offset start-offset)) position)
+      ((and suffix-p (= slot to) (>= offset end-offset))
+       (let ((new-path (copy-seq path)))
+         (setf (aref new-path (1- (length new-path)))
+               (+ insert-slot replacement-count))
+         (eikonal.document:make-document-position-path
+          new-path (max 0 (- offset end-offset))
+          (document-position-internal position))))
+      ((> slot to)
+       (let ((new-path (copy-seq path)))
+         (incf (aref new-path (1- (length new-path))) delta)
+         (eikonal.document:make-document-position-path
+          new-path offset (document-position-internal position))))
+      (t
+       (eikonal.document:make-document-position-path
+        (concatenate 'simple-vector parent-path (vector insert-slot)) 0)))))
+
+(defun %map-nested-descendant (position parent-path parent-length from to
+                               insert-slot delta)
+  "Map a position deeper than a direct child of the edited container."
+  (let* ((path (document-position-path position))
+         (slot (aref path parent-length)))
+    (cond
+      ((< slot from) position)
+      ((< slot to)
+       (eikonal.document:make-document-position-path
+        (concatenate 'simple-vector parent-path (vector insert-slot)) 0))
+      ((> slot to)
+       (let ((new-path (copy-seq path)))
+         (incf (aref new-path parent-length) delta)
+         (eikonal.document:make-document-position-path
+          new-path (document-position-offset position)
+          (document-position-internal position))))
+      (t position))))
+
+(defun %nested-replace-mapper (parent-path from to start-offset end-offset
+                               insert-slot removed-count replacement-count
+                               prefix-p suffix-p)
+  "Annotation mapper for one nested replace (same container).
+
+Coordinates: a position in the container's children has path P ++ [slot]; a run
+interior adds an offset.  Local delete-then-insert rules:
+  * before FROM, or inside the surviving prefix: unchanged;
+  * inside the removed children/text: the insertion gap;
+  * the surviving suffix keeps its slot, offset shifted by END-OFFSET;
+  * children after the removed range shift by (replacement - removed)."
+  (let ((parent-length (length parent-path))
+        (delta (+ replacement-count
+                  (if prefix-p 1 0)
+                  (if suffix-p 1 0)
+                  (- removed-count))))
+    (lambda (position)
+      (let* ((path (document-position-path position))
+             (depth (length path)))
+        (cond
+          ((or (< depth (1+ parent-length))
+               (not (equalp (subseq path 0 parent-length) parent-path)))
+           position)
+          ((= depth (1+ parent-length))
+           (%map-nested-direct-child position parent-path parent-length from to
+                                     start-offset end-offset insert-slot delta
+                                     prefix-p suffix-p replacement-count))
+          (t
+           (%map-nested-descendant position parent-path parent-length from to
+                                   insert-slot delta)))))))
+
+(defun %nested-replace (document range nodes)
+  "Replace a same-container nested RANGE with NODES; answer the gap after NODES.
+
+The container is rebuilt from its children; the ancestors are cloned so only one
+top-level node is swapped (one undo step).  Signals DOCUMENT-BOUNDARY-ERROR for
+cross-container or invalid ranges."
+  (let* ((raw-start (document-range-start range))
+         (raw-end (document-range-end range)))
+    (unless (and (eikonal.document:document-position-valid-p document raw-start)
+                 (eikonal.document:document-position-valid-p document raw-end))
+      (error 'document-boundary-error :document document :position raw-start))
+    (let* ((start (eikonal.document:document-position-canonical document raw-start))
+           (end (eikonal.document:document-position-canonical document raw-end))
+           (start-path (document-position-path start))
+           (end-path (document-position-path end))
+           (parent-path (%position-parent-path start)))
+      (unless (and parent-path
+                   (= (length start-path) (length end-path))
+                   (equalp parent-path (%position-parent-path end)))
+        (error 'document-boundary-error :document document :position raw-start))
+      (unless (eikonal.document:position<= start end)
+        (error 'document-boundary-error :document document :position raw-start))
+      (let* ((container (eikonal.document:document-node-at-path document parent-path))
+             (children (and container (eikonal.document:node-children container)))
+             (from (aref start-path (1- (length start-path))))
+             (to (aref end-path (1- (length end-path))))
+             (start-offset (document-position-offset start))
+             (end-offset (document-position-offset end))
+             (prefix-p (plusp start-offset))
+             (suffix-p (plusp end-offset))
+             (prefix-node (and prefix-p (nth from children)))
+             (suffix-node (and suffix-p (nth to children))))
+        (unless (and container
+                     (typep container 'eikonal.document:block))
+          (error 'document-boundary-error :document document :position raw-start))
+        (unless (and (or (not prefix-p)
+                         (and prefix-node
+                              (eq (eikonal.document:node-kind prefix-node) :text)))
+                     (or (not suffix-p)
+                         (and suffix-node
+                              (eq (eikonal.document:node-kind suffix-node) :text))))
+          (error 'document-boundary-error :document document :position raw-start))
+        (let* ((end-exclusive (if suffix-p (1+ to) to))
+               (removed-count (- end-exclusive from))
+               (insert-slot (if prefix-p (1+ from) from))
+               (replacement (coerce (normalize-document-nodes nodes) 'vector))
+               (replacement-count (length replacement))
+               (prefix-text (and prefix-p
+                                 (subseq (eikonal.document:node-text prefix-node)
+                                         0 (min start-offset
+                                                (length (eikonal.document:node-text
+                                                         prefix-node))))))
+               (suffix-text (and suffix-p
+                                 (subseq (eikonal.document:node-text suffix-node)
+                                         (min end-offset
+                                              (length (eikonal.document:node-text
+                                                       suffix-node))))))
+               (pieces (append
+                        (when prefix-p
+                          (list (eikonal.document:make-text-run
+                                 prefix-text
+                                 :attributes (eikonal.document:node-attributes
+                                              prefix-node))))
+                        (coerce replacement 'list)
+                        (when suffix-p
+                          (list (eikonal.document:make-text-run
+                                 suffix-text
+                                 :attributes (eikonal.document:node-attributes
+                                              suffix-node))))))
+               (new-children (%splice-child-list children from end-exclusive pieces))
+               (new-container (eikonal.document:make-block
+                               (eikonal.document:node-block-kind container)
+                               new-children
+                               :attributes (eikonal.document:node-attributes
+                                            container))))
+          (multiple-value-bind (top-index top-node)
+              (%rebuild-ancestor document parent-path new-container)
+            (eikonal.document:document-swap-node
+             document top-index top-node
+             :remap-annotations
+             (%nested-replace-mapper parent-path from to start-offset end-offset
+                                     insert-slot removed-count replacement-count
+                                     prefix-p suffix-p))
+            (eikonal.document:make-document-position-path
+             (concatenate 'simple-vector parent-path
+                          (vector (+ insert-slot replacement-count)))
+             0)))))))

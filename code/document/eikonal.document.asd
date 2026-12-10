@@ -61,7 +61,9 @@
                              (:file "properties")
                              ;; CM3 T1: the gap algebra (valid/canonical/prev/
                              ;; next/atoms) checked over every shape.
-                             (:file "gap"))))
+                             (:file "gap")
+                             ;; CM3 T4: nested same-container replace/insert/delete.
+                             (:file "nested-edit"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (unless (uiop:symbol-call :eikonal.document.tests :run-document-tests)

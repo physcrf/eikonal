@@ -27,6 +27,21 @@
 (defun %nested-position-p (position)
   (> (length (doc:document-position-path position)) 1))
 
+(defun %same-container-node-range-p (start end)
+  "RANGE 是不是同一个容器里的整节点区间（两端 offset 都为 0）。
+
+CM3 T4 起这类区间直接交给 DOCUMENT 的嵌套 REPLACE；带偏移的（run 内部）仍走
+%TREE-BLOCK-EDIT，因为 tree 的块 codec/表格格另有规则。
+"
+  (let ((start-path (doc:document-position-path start))
+        (end-path (doc:document-position-path end)))
+    (and (> (length start-path) 1)
+         (= (length start-path) (length end-path))
+         (equalp (subseq start-path 0 (1- (length start-path)))
+                 (subseq end-path 0 (1- (length end-path))))
+         (zerop (doc:document-position-offset start))
+         (zerop (doc:document-position-offset end)))))
+
 (defun %without-plist-key (plist key)
   "去掉 PLIST 里的 KEY 和它的值（`remove` 只删键会留下值，拼出畸形 plist）。"
   (loop for (name value) on plist by #'cddr
@@ -475,6 +490,11 @@ NODES 只接文字，接在起点格后面。
           (when new (return-from %tree-document-insert new))))))
   (when (%nested-position-p position)
     (let ((position (%canonical-document-position document position)))
+      ;; 同容器的整节点位置（对象/换行/块之间、块首块尾）直接由 document 的
+      ;; 嵌套 REPLACE 处理（CM3 T4），run 内部的文字插入仍走 tree 的块编辑。
+      (when (zerop (doc:document-position-offset position))
+        (return-from %tree-document-insert
+          (doc:document-insert document position nodes)))
       (return-from %tree-document-insert
         (%tree-block-edit document position position nodes))))
   ;; 顶层（含 run 内部）的切分与注解重映射在 document 层做（SIMPLE-DOCUMENT），
@@ -487,6 +507,9 @@ NODES 只接文字，接在起点格后面。
   (when (or (%nested-position-p (doc:document-range-start range))
             (%nested-position-p (doc:document-range-end range)))
     (let* ((range (%canonical-document-range document range)))
+      (when (%same-container-node-range-p (doc:document-range-start range)
+                                          (doc:document-range-end range))
+        (return-from %tree-document-delete (doc:document-delete document range)))
       (return-from %tree-document-delete
         (%tree-block-edit document
                           (doc:document-range-start range)
@@ -501,6 +524,10 @@ NODES 只接文字，接在起点格后面。
   (when (or (%nested-position-p (doc:document-range-start range))
             (%nested-position-p (doc:document-range-end range)))
     (let* ((range (%canonical-document-range document range)))
+      (when (%same-container-node-range-p (doc:document-range-start range)
+                                          (doc:document-range-end range))
+        (return-from %tree-document-replace
+          (doc:document-replace document range nodes)))
       (return-from %tree-document-replace
         (%tree-block-edit document
                           (doc:document-range-start range)

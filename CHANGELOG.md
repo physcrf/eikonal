@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CM3 T4：嵌套 `DOCUMENT-REPLACE`（同容器、任意深度）**：
+  `DOCUMENT-REPLACE` / `-INSERT` / `-DELETE` 现在接受块内同一容器的范围：端点可以
+  落在 run 内（拆 prefix/suffix），重建容器后沿祖先链克隆到顶层，用一次
+  `DOCUMENT-SWAP-NODE` 落盘（撤销仍是一条顶层 `:replace`）；注解按「同容器先删
+  后插」映射（前缀/后缀平移，被删段折到插入点，块外注解不动）。跨容器仍是
+  `DOCUMENT-BOUNDARY-ERROR`（结构命令不猜）；text-buffer/text-document 的嵌套
+  路径照旧报错。tree backend 的整节点同容器区间直接走新实现，块内行内对象因此
+  可以被退格/Delete 删除。纯层测试 `document/test/nested-edit.lisp`（文字段、
+  对象、跨 run、块尾插入、注解、撤销、跨容器/反向区间、text-document）；
+  `dev/probes/check-nested-edit.lisp` 验证 tree backend 删对象/undo。`make test`
+  383/0；`make test-fast` 文档+排版套件全绿。
+
 - **2026-12-10 CM3 T1：缝隙代数（位置合法/规范/prev/next/原子一次归一）**：
   `DOCUMENT-POSITION-VALID-P` 成为唯一的位置判定（任意深度）；`FROM-PATH`、注解
   校验、fragment 的切片校验与编辑原语都委托它（fragment 走同一个判定的根级平铺版

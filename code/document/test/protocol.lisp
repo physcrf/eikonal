@@ -104,15 +104,22 @@
       (is (equalp #(0) (document-position-path
                         (annotation-start
                          (first (document-fragment-annotations fragment)))))))
-    ;; insert/delete 仍只做根级（D3 不变）。
+    ;; CM3 T4：insert/delete 现在接受**同一容器**的嵌套范围（跨容器仍是边界错误）。
+    (let ((after (document-insert document start (list (make-text-run "x")))))
+      (is (equalp #(0 1) (document-position-path after)))
+      (is (= 0 (document-position-offset after))))
+    (is (equal "xabc" (document-fragment-plain-text
+                       (document-fragment
+                        document
+                        (make-document-range (make-document-position 0 0)
+                                             (make-document-position 1 0))))))
+    ;; 跨容器仍是边界错误：起点在块内、终点在根级。
     (signals document-boundary-error
-      (document-insert document start (list (make-text-run "x"))))
-    ;; 根级边界仍然可用。
-    (is (equal "abc" (document-fragment-plain-text
-                      (document-fragment
-                       document
-                       (make-document-range (make-document-position 0 0)
-                                            (make-document-position 1 0))))))))
+      (document-replace document
+                        (make-document-range
+                         (make-document-position-path #(0 0) 0)
+                         (make-document-position 1 0))
+                        (list (make-text-run "y"))))))
 
 (test nested-cross-run-annotation-and-fragment
   ;; 一个块里两个相邻 run：注解跨两个 run；fragment 取中间一段时注解被裁剪并
