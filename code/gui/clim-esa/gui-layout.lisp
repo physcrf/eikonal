@@ -780,7 +780,10 @@ returned with TIMED-OUT true.
 
 (defstruct (ask-pane-state (:constructor %make-ask-pane-state))
   frame pane fields done result cancelled invalid callback enforce-validation
-  previous-focus style)
+  previous-focus style
+  ;; 自定义显示函数 (STREAM STATE)；非空时整张表单由它画（提问的选择框走这条），
+  ;; 不再画字段与 OK/Cancel —— 选项自己就是可点的 presentation。
+  displayer)
 
 (defun ask-pane-result (state)
   "Submitted alist, or NIL before the form is done."
@@ -845,22 +848,25 @@ returned with TIMED-OUT true.
      :displayer
      (lambda (f s)
        (declare (ignore f))
-       (dolist (field (ask-pane-state-fields state))
-         (%accept-field s
-                        (getf field :type 'string)
-                        (ask-field-prompt field (ask-pane-state-style state))
-                        (getf field :default)
-                        (getf field :view)))
-       (eikonal.clim:accept-values-command-button
-           (s :query-identifier 'ask-pane-ok)
-         "OK"
-         (ask-pane-finish state))
-       (eikonal.clim:accept-values-command-button
-           (s :query-identifier 'ask-pane-cancel)
-         "Cancel"
-         (ask-pane-finish state :cancel t))))))
+       (if (ask-pane-state-displayer state)
+           (funcall (ask-pane-state-displayer state) s state)
+           (progn
+             (dolist (field (ask-pane-state-fields state))
+               (%accept-field s
+                              (getf field :type 'string)
+                              (ask-field-prompt field (ask-pane-state-style state))
+                              (getf field :default)
+                              (getf field :view)))
+             (eikonal.clim:accept-values-command-button
+                 (s :query-identifier 'ask-pane-ok)
+               "OK"
+               (ask-pane-finish state))
+             (eikonal.clim:accept-values-command-button
+                 (s :query-identifier 'ask-pane-cancel)
+               "Cancel"
+               (ask-pane-finish state :cancel t))))))))
 
-(defun ask-pane (fields &key callback timeout enforce-validation style)
+(defun ask-pane (fields &key callback timeout enforce-validation style displayer rows)
   "Open FIELDS in a non-blocking accept-values-pane; return its state.
 
 The pane is adopted into the rack above the minibuffer (same host as the M-x
@@ -877,7 +883,8 @@ to drive it programmatically.
                                         :fields fields
                                         :callback callback
                                         :enforce-validation enforce-validation
-                                        :style style))
+                                        :style style
+                                        :displayer displayer))
            (pane (eikonal.clim:make-pane 'ask-pane
                                          :state state
                                          :display-function 'ask-pane-display
@@ -894,7 +901,7 @@ to drive it programmatically.
              ;; 以前固定 140，内容只有两行，多出来的空高把底边推进聊天输入卡片里
              ;; （2026-12-10 截图：OK/Cancel 压在「Enter 发送」那行上）。
              (height (min (- window-height 80)
-                          (+ 56 (* 34 (max 1 (length fields))))))
+                          (+ 56 (* 34 (max 1 (or rows (length fields)))))))
              ;; 底边让开底栏 + 聊天状态行 + 输入卡片（那两块属于聊天列，不是 frame
              ;; 的底栏，光让 info 行 + 迷你缓冲不够）。
              (gap (+ (* 2 (ui-bottom-bar-height))
@@ -924,3 +931,25 @@ to drive it programmatically.
    (eikonal.clim:frame-top-level-sheet (ask-pane-state-frame state))
    (lambda () (ask-pane-finish state :cancel cancel)))
   state)
+
+(defun ask-pane-close (state)
+  "Close STATE's pane **without** running its callback.
+
+Used when the answer comes from the pane's own displayer (clickable options)
+rather than the OK/Cancel path: the caller has already recorded the answer, so
+this only disowns the pane, closes the overlay and restores keyboard focus.
+"
+  (when (and state (not (ask-pane-state-done state)))
+    (setf (ask-pane-state-done state) t)
+    (with-noted-errors () (close-overlay (ask-pane-state-frame state) :ask-pane))
+    (with-noted-errors ()
+      (let ((port (eikonal.clim:port (ask-pane-state-frame state))))
+        (when (and port (ask-pane-state-previous-focus state))
+          (setf (eikonal.clim:port-keyboard-input-focus port)
+                (ask-pane-state-previous-focus state)))))
+    (with-noted-errors ()
+      (let* ((pane (ask-pane-state-pane state))
+             (parent (and pane (eikonal.clim:sheet-parent pane))))
+        (when parent
+          (eikonal.clim:sheet-disown-child parent pane))))
+    state))

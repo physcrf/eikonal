@@ -191,16 +191,78 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                              (1+ (pending-question-index pending))
                              (%question-count pending)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 选择框：选项是**一行一个、可点**的 presentation（不是下拉/输入框）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-12-10 用户口径：提问要像 dsh web 那种「选择框」。ASK-PANE 自带的字段表单
+;;; 只有一个下拉/输入框（`(member ...)` 的默认 view），不是选择框；这里给 ASK-PANE
+;;; 一个自定义 displayer：问题一行，选项一行一个，整行就是 presentation，点哪行答
+;;; 哪个。取消单独一行。多选仍然走字段表单（每个选项一个布尔），自由文本走输入框。
+
+(defstruct (question-option (:constructor %make-question-option (label thunk)))
+  (label "" :read-only t)
+  (thunk nil :read-only t))
+
+(eikonal.clim:define-presentation-type question-option ())
+
+(eikonal.clim:define-presentation-action answer-question-option
+    (question-option nil eikonal.clim.internals::accept-values-pane :gesture :select)
+    (object)
+  (funcall (question-option-thunk object)))
+
+(defun %open-choice-pane (frame pending question index count labels)
+  "单选的选项框：点一行就是答那一行。"
+  (let* ((pane-state nil)
+         (choose (lambda (label)
+                   (eikonal.editor.base:ask-pane-close pane-state)
+                   (%record-question-answer frame pending question (list label) nil)))
+         (cancel (lambda ()
+                   (eikonal.editor.base:ask-pane-close pane-state)
+                   (%finish-question-request frame pending :cancelled t)))
+         (options (append
+                   (loop for label in labels
+                         collect (%make-question-option
+                                  label
+                                  (let ((chosen label))
+                                    (lambda () (funcall choose chosen)))))
+                   (list (%make-question-option
+                          +question-custom-label+
+                          (lambda ()
+                            (eikonal.editor.base:ask-pane-close pane-state)
+                            (%open-custom-question-pane frame pending question)))
+                         (%make-question-option "取消" cancel))))
+         (displayer
+           (lambda (stream state)
+             (declare (ignore state))
+             (format stream "~@[【~a】~]~a~%"
+                     (getf question :header)
+                     (getf question :question))
+             (dolist (option options)
+               (eikonal.clim:with-output-as-presentation
+                   (stream option 'question-option :single-box t)
+                 (format stream "   • ~a~%" (question-option-label option)))))))
+    (setf pane-state
+          (eikonal.editor.base:ask-pane nil
+                                        :displayer displayer
+                                        :rows (+ 2 (length options))))
+    (setf (pending-question-pane-state pending) pane-state)
+    (%watch-question-abort frame pending pane-state)
+    pane-state))
+
 (defun %open-question-pane (frame pending question index count)
-  (let ((state (eikonal.editor.base:ask-pane
-                (%question-fields question index count)
-                :callback
-                (lambda (result cancelled invalid)
-                  (declare (ignore invalid))
-                  (%question-pane-answered frame pending question result cancelled)))))
-    (setf (pending-question-pane-state pending) state)
-    (%watch-question-abort frame pending state)
-    state))
+  (let ((labels (eikonal.editor.chat:option-labels question)))
+    (if (and labels (not (getf question :multi-select)))
+        (%open-choice-pane frame pending question index count labels)
+        (let ((state (eikonal.editor.base:ask-pane
+                      (%question-fields question index count)
+                      :callback
+                      (lambda (result cancelled invalid)
+                        (declare (ignore invalid))
+                        (%question-pane-answered frame pending question result cancelled)))))
+          (setf (pending-question-pane-state pending) state)
+          (%watch-question-abort frame pending state)
+          state))))
 
 (defun %question-pane-answered (frame pending question result cancelled)
   (cond

@@ -664,6 +664,7 @@
    #:ask-async
    #:ask-pane
    #:ask-pane-submit
+   #:ask-pane-close
    #:ask-pane-result
    #:ask-pane-cancelled
    #:ask-pane-done-p
