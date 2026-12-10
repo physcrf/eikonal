@@ -209,15 +209,32 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                                  eikonal.clim:application-pane)
   ((state :initarg :state :reader question-overlay-state))
   (:default-initargs
-   ;; 不透明底色 + 每次重画都整块重放：背景是 NIL 时，鼠标掠过触发的局部重画会把
-   ;; 卡片没盖到的像素留成上一帧（用户看到的「残影 / 下面内容透出来」）。
-   ;; SMEX 浮层就是这套 (WHITE + DISPLAY-TIME + 关增量) 才不花屏。
+   ;; 不透明底色 + 每次重画都整块重放（背景是 NIL 时会留下上一帧的像素）。
+   ;; **不要 DISPLAY-TIME T**：那等于「每一轮事件都重画这个 pane」——鼠标在卡片上
+   ;; 每动一下，frame 的 redisplay 周期就把它清掉重画一次，看起来就是一串闪烁
+   ;; （2026-12-10 实测；SMEX 浮层能那么设，是因为 M-x 期间命令循环堵在 READ-GESTURE，
+   ;; 根本没有 redisplay 周期在跑）。卡片只在打开、↑/↓、父窗格重画时重画。
    :background eikonal.clim:+white+
-   :display-time t
+   :display-time nil
    :incremental-redisplay nil))
 
 (defstruct (question-overlay-state (:constructor %make-question-overlay-state))
   frame pending question rows (index 0) pane previous-focus)
+
+(defmethod eikonal.clim:handle-event ((pane question-overlay-pane)
+                                      (event eikonal.clim:pointer-motion-event))
+  "鼠标掠过卡片时什么都不做。
+
+默认的 stream-pane 处理器会把 motion 变成输入手势、叫醒命令循环，进而触发一轮
+redisplay —— 卡片因此被清掉重画（闪）。这里吞掉，卡片只认键盘。"
+  (declare (ignore pane event))
+  nil)
+
+(defmethod eikonal.clim:handle-event ((pane question-overlay-pane)
+                                      (event eikonal.clim:pointer-button-press-event))
+  "卡片不做鼠标选择（↑/↓ + Enter 才选），按下也吞掉，免得唤醒命令循环重画。"
+  (declare (ignore pane event))
+  nil)
 
 (defun question-overlay-title (state)
   (let ((question (question-overlay-state-question state)))
@@ -228,6 +245,9 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 
 (defun %question-overlay-display (frame pane)
   (declare (ignore frame))
+  ;; 先清（屏幕 + 输出记录）：这个 pane 关着增量重画，INVOKE-DISPLAY-FUNCTION 不会
+  ;; 替我们清，重复 redisplay 会一层层叠加旧记录。
+  (eikonal.clim:window-clear pane)
   (let* ((state (question-overlay-state pane))
          (width (round (eikonal.clim:bounding-rectangle-width pane)))
          (height (round (eikonal.clim:bounding-rectangle-height pane)))
@@ -255,6 +275,15 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                (incf y +question-overlay-row-height+)))
     (eikonal.clim:draw-text* pane "↑/↓ 选择 · Enter 确认 · Esc 取消"
                              20 (- height 10))))
+
+(defmethod eikonal.clim:handle-repaint ((pane question-overlay-pane) region)
+  "面板被要求重画（父窗格重画带过来的）时自己再画一遍。
+
+CLIM 里流式 pane 没有默认的「重放输出记录」重画方法；DISPLAY-TIME 关掉之后没人会
+替我们调用 display function，于是聊天区一重画，卡片就空着 —— 所以这里显式重画。
+REGION 由 HANDLE-REPAINT 的 :AROUND 方法设成 medium 的裁剪区，只补受损的那块。"
+  (declare (ignore region))
+  (%question-overlay-display nil pane))
 
 (defun %question-overlay-restore-focus (state)
   (let ((port (eikonal.clim:port (question-overlay-state-frame state))))

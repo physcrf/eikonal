@@ -163,43 +163,46 @@
 (defvar *document-click-translator-count* 0
   "Test instrumentation: number of translator-driven document clicks.")
 
-(defun %document-click-from-presentation ()
-  "Reuse the original pointer coordinates of the presentation click."
+(defun %document-click-from-presentation (event)
+  "Run the document click for the original presentation pointer EVENT.
+
+EVENT is captured in the translator body: by the time the command runs the
+dynamic *PRESENTATION-CLICK-EVENT* binding is gone, so it must travel as a
+command argument."
   (incf *document-click-translator-count*)
-  (let ((event (eikonal.clim:current-presentation-click-event)))
-    (when event
-      (let ((pane (eikonal.clim:event-sheet event)))
-        (when (typep pane 'document-surface-pane)
-          (document-surface-note-press pane event))))))
+  (when event
+    (let ((pane (eikonal.clim:event-sheet event)))
+      (when (typep pane 'document-surface-pane)
+        (document-surface-note-press pane event)))))
 
 (define-internal-command (com-document-block-click
                           :name "Click block"
                           :command-table global-table)
-    ((object t))
-  "把块 presentation 的左键点击交给 DOCUMENT-SURFACE-CLICK。"
+    ((object t) (event t))
+  "把块 presentation 的左键点击交给 DOCUMENT-SURFACE-NOTE-PRESS。"
   (declare (ignore object))
-  (%document-click-from-presentation))
+  (%document-click-from-presentation event))
 
 (define-internal-command (com-document-node-click
                           :name "Click document node"
                           :command-table global-table)
-    ((object t))
-  "把任意节点 presentation 的左键点击交给 DOCUMENT-SURFACE-CLICK。"
+    ((object t) (event t))
+  "把任意节点 presentation 的左键点击交给 DOCUMENT-SURFACE-NOTE-PRESS。"
   (declare (ignore object))
-  (%document-click-from-presentation))
+  (%document-click-from-presentation event))
 
 (eikonal.clim:define-presentation-to-command-translator
     document-node->click
     (eikonal.presentation.types:block com-document-block-click global-table
      :gesture :select :priority 200)
     (handle)
-  "左键一个块：用同一次点击的坐标走文档点击逻辑。"
-  (list handle))
+  "左键一个块：把这次点击事件传给命令（动态变量到命令执行时已经出界）。"
+  (list handle (eikonal.clim:current-presentation-click-event)))
 
 (eikonal.clim:define-presentation-to-command-translator
     document-node->click-base
     (eikonal.presentation.types:document-node com-document-node-click global-table
      :gesture :select :priority 200)
     (handle)
-  "左键文本/链接等节点：同样走文档点击逻辑。"
-  (list handle))
+  "左键文本/链接等节点：同样把点击事件传给命令。"
+  (list handle (eikonal.clim:current-presentation-click-event)))
