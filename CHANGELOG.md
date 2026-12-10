@@ -21,6 +21,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   `danger-full-access`、网络/未知工具（web/MCP 走编辑器进程，不在沙箱里）、guarded
   模式、破坏性编辑器命令照旧问；live 写（lisp-*）仍由 LIVE-GRANT/写闸那条路管。
   `*CAPABILITY-APPROVAL-P*` 置 NIL 退回逐次问。
+- **2026-12-10 编辑器工具族免审批**（用户口径「editor 也免审批」）：
+  `%EDITOR-COMMAND-GATE` 对 `editor` / `editor-act` / `editor-present` / `editor-*`
+  直接回 `(:kind :allow :source :editor)`；仍然问的只有：命令元数据标了 `:ask` 的
+  （`revert-buffer` 这类会丢未保存改动的）、读不到命令元数据的、guarded 模式下的
+  live 写、以及动作空间不允许的。编辑器工具的边界是编辑器自己的文档面
+  （revision / READ-ONLY / 路径策略），不是沙箱。
 - **2026-12-10 审批/提问界面与 frame eval 超时**：
   - 提问不再用同步 ACCEPTING-VALUES：表单画在 `(EDITOR-WINDOW FRAME)`
     （`DOCUMENT-SURFACE-PANE`）上，实测该 pane 在 `editor-visible=NIL` 时是 0×0，

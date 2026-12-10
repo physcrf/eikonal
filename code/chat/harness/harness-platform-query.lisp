@@ -125,10 +125,23 @@ loads in a bare harness image that has no editor at all (and no platform)."
                     (getf node :index) (getf node :kind) (getf node :type)
                     (getf node :text)))))))
 
+(defun %editor-tool-name-p (tool)
+  "TOOL 是编辑器工具族的名字吗（`editor' / `editor-act' / `editor-present' / `editor-*'）。
+
+编辑器工具跑在编辑器自己的命令面上：改 buffer 有 revision / READ-ONLY 挡着，跑命令
+按命令元数据判（见 %EDITOR-COMMAND-GATE）。它们不碰沙箱，也不该逐次问 —— 用户
+2026-12-10：「editor 也免审批」。"
+  (and (stringp tool)
+       (or (member tool '("editor" "editor-act" "editor-present") :test #'string=)
+           (and (> (length tool) 7)
+                (string= tool "editor-" :end2 7)))))
+
 (defun %editor-command-gate (exec next)
   "tools/pre-execute listener: ask before destructive editor/runtime actions.
 
-editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
+编辑器工具族（`editor' / `editor-act' / `editor-present' / `editor-*'）默认放行，
+只有 **metadata 标了 :ask 的命令**（revert-buffer 这种会丢未保存改动的）才问；
+读不到命令元数据也问，不放行。editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
 部署闸没开 → 直接拒绝（不弹无用的审批）；本会话已有 grant → 放行；否则问一次。
 其余交给下一个 listener。
 
@@ -184,7 +197,9 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
              ((and row (eq (getf row :approval) :ask))
               (list :kind :ask
                     :reason (format nil "命令 ~a 会丢弃未保存改动，执行吗？" name)))
-             (row (funcall next))
+             ;; 明确不是 :ask 的命令：编辑器自己的命令面就是边界，直接放行
+             ;; （2026-12-10 用户：editor 免审批）。
+             (row (list :kind :allow :source :editor))
              (t
               (list :kind :ask
                     :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
@@ -201,6 +216,10 @@ editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH�
                tool effective op)
               (list :kind :ask
                     :reason (format nil "~a 会在宿主 image 里执行代码，继续吗？" effective))))))
+        ;; 其余编辑器工具（读缓冲、编辑、present……）免审批：它们的边界是编辑器自己的
+        ;; 文档面（revision / read-only / 路径策略），不是沙箱。
+        ((%editor-tool-name-p tool)
+         (list :kind :allow :source :editor))
         (t (funcall next))))))
 
 (defun %runtime-describe-text (row)
