@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CG4.4（文档决定）：manual rack 写成正式例外**：CLIM 自己的 `hrack-pane`
+  在 editor frame 里仍只把两个 child 放在 (100,0)/(0,0)、region 100×100；不修它，
+  把 `manual-hrack-pane`/`manual-vrack-pane` + `%PLACE-WINDOWS` 写成唯一 placement
+  adapter。`clim-foundation.md` 的「窗格几何」真相表与说明同步；现有 CG1.6 探针
+  继续作为行为证据，没有新增 `check-hrack-space`（离屏首帧前 pane region 为 0×0）。
+
 - **2026-12-10 CG4.5（字体链部分）：多级字体回退**：`cjk-font.lisp` 从单值改为列表：
   zpb-ttf 主字体回退 DejaVu → Noto Sans Symbols2 → Symbola；FreeType 链 Noto CJK SC →
   Symbols2 → Symbola，emoji 安装只追加不覆盖；旧单值为链首别名。新增

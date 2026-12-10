@@ -2,8 +2,8 @@
 
 > 状态：**in-progress（2026-12-10，CG4.0/CG4.1 完成，CG4.2/CG4.5 部分完成）**。
 > CG4.0 已收口；CG4.1 以「页窗口」形态落地 retained content；CG4.2 已把光标/选区
-> 记录拆出正文（连打 50 字 ≤2 块未达成）；CG4.5 已完成字体多级链，图片仿射/
-> device recording/拖拽未做；CG4.3/CG4.4/CG4.6 未开工。
+> 记录拆出正文（连打 50 字 ≤2 块未达成）；CG4.4 记为「manual rack 正式例外」；
+> CG4.5 已完成字体多级链，图片仿射/device recording/拖拽未做；CG4.3/CG4.6 未开工。
 >
 > 目标：把 CG1–CG3 已经建立的「每个关注点一个可写真相」从**每帧重建**推进到
 > **跨帧留存**，并把布局、浮层、设备/字体与验收口径的欠账一次收口。
@@ -343,6 +343,19 @@ CG4.6（全部完成后）
 
 - CG4.1–CG4.6 全部未开工；
 - 没开真实窗口逐场景验收（本片只做测试/探针与文档收口）。
+
+### CG4.4 布局协议收口（2026-12-10，正式例外）
+
+决定：**不修 CLIM 的 hrack**。2026-12-09 复测仍只把两个 child 放在 (100,0)/(0,0)，
+region 100×100；修它要重做 split pane 的 space requirement 与顺序，成本高于收益。
+因此把 `manual-hrack-pane`/`manual-vrack-pane` + `%PLACE-WINDOWS` 写成**正式例外**：
+
+- 「窗格几何」真相表改为「pane tree + space requirement，唯一例外是
+  `%PLACE-WINDOWS` + manual rack」；
+- 只有 `%PLACE-WINDOWS` 写 `sheet-region`/`sheet-transformation`，其它代码不得再手摆；
+- 现有 CG1.6 的 split/close/rotate/分隔条/滚动条/任务按钮探针继续作为行为证据；
+- 没有新增 `check-hrack-space`：离屏 frame 首帧前 pane region 是 0×0，直接量不到
+  真实分配；写了一个探针后弃用，不把红探针留在树里。
 
 ### CG4.5 设备/字体/交互边界（2026-12-10，字体链完成）
 

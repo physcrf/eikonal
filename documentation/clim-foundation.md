@@ -30,7 +30,7 @@
 | 显示 | CLIM output record tree | 屏幕像素、line index / box | 第二棵记录树 / 段矩形表；旧 scene 路径已于 CG3.2 删除 |
 | 交互 | presentation record | 候选高亮 | 自研段命中 / pending kind（块点击的 caret 仍按事件坐标定位，见 CG1.5） |
 | 焦点 | input context + focused sheet | 命令表选择 | 全局 focus 标志 / 按帧切表 |
-| 窗格几何 | pane tree + space requirement | frame layout | 手动 `sheet-region` |
+| 窗格几何 | pane tree + space requirement | frame layout | 手动 `sheet-region`（CG4.4 正式例外：`%PLACE-WINDOWS` + manual rack） |
 | 光标 | `view-state-caret` | buffer point / caret rect | GUI 直写 point |
 
 缓存只能由 owner 的变更事件失效；不导出 writer；跨层不反向写。
@@ -48,6 +48,13 @@
 | CG1.6 | 布局 / pane / gadget | 完成（带偏差）：split/close/rotate/分隔条/滚动条/任务按钮探针通过；`%place-windows` 保留为 manual rack 的 placement adapter |
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 完成（单系统 + `/tests`、包名统一；清理项归其他切片） |
 | CG3.0–3.5 | 单一显示真相：document surface 只留 output record | 完成（带偏差，2026-12-10）：装饰盒类型化、record-only、scene/cutoff/变量删除；retained record 原型回退，跨帧增量与独立 overlay pane 未做。见 [tasks/2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md) §9 |
+
+CG4.4（2026-12-10）决定：**不修 CLIM hrack，把 manual rack 写成正式例外**。
+`manual-hrack-pane`/`manual-vrack-pane` + `%PLACE-WINDOWS` 是 editor split 的唯一
+placement adapter；只有这一处写 `sheet-region`，其它代码不得再手摆窗格。现有
+split/close/rotate/分隔条探针（CG1.6）继续覆盖行为；CG4.4 没有新增专门的
+`check-hrack-space` 探针（离屏 frame 里 pane 的 region 在首帧前是 0×0，直接量
+不可靠），改用「文档声明 + 代码唯一入口」约束。
 
 CG1.6 的 `%PLACE-WINDOWS` 2026-12-09 复测：CLIM 自己的 `hrack-pane` 在 editor
 frame 里只把两个 child 放到 (100,0)/(0,0)，region 仍是 100×100，不按可用宽/高分配；
