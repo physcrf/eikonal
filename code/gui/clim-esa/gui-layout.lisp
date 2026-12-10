@@ -890,8 +890,17 @@ to drive it programmatically.
       (let* ((window-width (round (eikonal.clim:bounding-rectangle-width parent)))
              (window-height (round (eikonal.clim:bounding-rectangle-height parent)))
              (width (min 560 window-width))
-             (height 140)
-             (gap (+ (* 2 (ui-bottom-bar-height)) (design-px base:+space-2+)))
+             ;; 高度按字段数估：一行提示 + 每个字段一行 + 一行 OK/Cancel。
+             ;; 以前固定 140，内容只有两行，多出来的空高把底边推进聊天输入卡片里
+             ;; （2026-12-10 截图：OK/Cancel 压在「Enter 发送」那行上）。
+             (height (min (- window-height 80)
+                          (+ 56 (* 34 (max 1 (length fields))))))
+             ;; 底边让开底栏 + 聊天状态行 + 输入卡片（那两块属于聊天列，不是 frame
+             ;; 的底栏，光让 info 行 + 迷你缓冲不够）。
+             (gap (+ (* 2 (ui-bottom-bar-height))
+                     *chat-status-height*
+                     *chat-input-height*
+                     (design-px base:+space-2+)))
              (x (max 0 (round (- window-width width) 2)))
              (y (max 0 (- window-height height gap))))
         (eikonal.clim:resize-sheet pane width height)
