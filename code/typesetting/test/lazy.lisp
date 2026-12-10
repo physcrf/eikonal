@@ -32,7 +32,7 @@
   (let* ((*lazy-boxes-threshold* 0)
          (layout (typeset-document (lazy-document) (make-fixed-metrics) :width 200))
          (caret (multiple-value-list
-                 (layout-caret layout
+                 (test-caret layout
                                (eikonal.document:make-document-position 2 0)))))
     (is (not (null (first caret))))
     (is (= 2 (line-box-node-first

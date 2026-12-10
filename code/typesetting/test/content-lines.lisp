@@ -79,7 +79,7 @@ object, nested list) and a trailing paragraph."
          (compared 0))
     (dolist (gap (content-lines-document-gaps document))
       (multiple-value-bind (old-x old-y old-ascent old-descent)
-          (layout-path-caret layout
+          (test-path-caret layout
                              (eikonal.document:document-position-path gap)
                              (eikonal.document:document-position-offset gap))
         (when (and (numberp old-x) (numberp old-y))

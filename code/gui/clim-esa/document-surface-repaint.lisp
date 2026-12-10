@@ -521,38 +521,30 @@ inline objects, line breaks and container tails.
 (defun document-surface-prefix-target (pane direction)
   "光标在行首**生成前缀**（节号、列表圆点）里的左右移动目标。
 
-Returns (values MODE STOP)：
-
-- MODE `:STOP`：只改前缀里的停止位（文档位置不动），STOP 是新的停止位（NIL = 回到文字
-  开头那一侧，光标仍然在同一个文档位置）；
-- MODE `:ENTER`：从文字开头往左走进前缀，STOP 是最后一个字符位；
-- MODE NIL：与前缀无关，走普通字符移动。
-
-前缀不是文档文字（`TEXT-BOX-LINE-PREFIX-P`），所以它的每个字符位只能是窗格上的
-呈现状态（`DOCUMENT-SURFACE-CARET-PREFIX`）：看起来和普通只读文字一样能走进去，
-但改写会被编辑命令挡掉（见 `DOCUMENT-SURFACE-EDITABLE-AT-CARET-P`）。"
+Returns (values MODE STOP): :STOP changes only the prefix cell, :ENTER walks left
+from the first text cell into the last prefix cell, NIL means ordinary character
+movement.  CM3 T2/T3: the prefix box comes from the content-line index.
+"
   (let ((stop (eikonal.editor.surface:document-surface-caret-prefix pane))
         (layout (document-surface-layout pane))
         (caret (eikonal.editor.surface:document-surface-caret pane)))
     (when (and layout caret (member direction '(:left :right)))
-      (let ((path (doc:document-position-path caret))
-            (offset (doc:document-position-offset caret)))
-        (multiple-value-bind (box line x y ascent descent first-text)
-            (eikonal.typesetting:layout-path-line-prefix layout path offset)
-          (declare (ignore line x y ascent descent))
-          (when box
-            (let ((count (length (eikonal.typesetting:text-box-string box))))
-              (cond
-                ;; 已经在里面：一格一格走，走到头就出去。
-                (stop
-                 (ecase direction
-                   (:left (if (plusp stop) (values :stop (1- stop)) nil))
-                   (:right (values :stop (and (< (1+ stop) count) (1+ stop))))))
-                ;; 从文字开头往左：进前缀的最后一个字符位。
-                ((and (eq direction :left)
-                      first-text
-                      (= offset (eikonal.typesetting:text-box-start first-text)))
-                 (values :enter (max 0 (1- count))))))))))))
+      (let* ((line (eikonal.typesetting:layout-line-index layout caret))
+             (prefix (and line
+                          (eikonal.typesetting:content-line-prefix line))))
+        (when prefix
+          (let ((count (length (eikonal.typesetting:text-box-string prefix))))
+            (cond
+              (stop
+               (ecase direction
+                 (:left (if (plusp stop) (values :stop (1- stop)) nil))
+                 (:right (values :stop (and (< (1+ stop) count) (1+ stop))))))
+              ((and (eq direction :left)
+                    (eikonal.document:position=
+                     caret
+                     (eikonal.typesetting:line-box-start-position
+                      (eikonal.typesetting:content-line-line line))))
+               (values :enter (max 0 (1- count)))))))))))
 
 (defun document-surface-move-caret (pane direction)
   "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标。

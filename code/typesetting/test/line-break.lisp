@@ -171,11 +171,11 @@
                boxes))
     ;; 路径对了，块文档的 caret 才能按路径落进这段文字。
     (multiple-value-bind (x0 y0)
-        (eikonal.typesetting:layout-caret
+        (test-caret
          layout
          (eikonal.document:make-document-position-path #(0 0) 0))
       (multiple-value-bind (x2 y2)
-          (eikonal.typesetting:layout-caret
+          (test-caret
            layout
            (eikonal.document:make-document-position-path #(0 0) 2))
         (is (realp x0))
