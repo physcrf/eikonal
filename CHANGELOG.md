@@ -18,6 +18,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   （或 `read-only`）时，**确实跑在 bwrap 沙箱里**的 execute 工具（`bash`，一次性与常驻
   同名）直接放行，不再逐次弹审批；依据是沙箱本身：宿主只读、只有工作区 + 一次性 /tmp
   可写、`--unshare-net`，且 bwrap 不可用时 harness 失败即拒绝、绝不会无沙箱执行。
+  fs 沙箱罩住的写工具（`write` / `edit`：工作区外的写由 fs 沙箱拒绝，越界要走
+  `sandbox_permissions` 那条单独的升级审批）同样直接放行 —— 用户口径「write 也是，
+  超出边界才审批」。
   `danger-full-access`、网络/未知工具（web/MCP 走编辑器进程，不在沙箱里）、guarded
   模式、破坏性编辑器命令照旧问；live 写（lisp-*）仍由 LIVE-GRANT/写闸那条路管。
   `*CAPABILITY-APPROVAL-P*` 置 NIL 退回逐次问。
