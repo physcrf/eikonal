@@ -27,7 +27,7 @@
   (multiple-value-bind (frame pane session)
       (eikonal.editor.surface:%document-editor-session-and-pane)
     (declare (ignore frame))
-    (when (and pane session (eikonal.editor.surface:document-surface-editable-p pane))
+    (when (and pane session (eikonal.editor.surface:document-surface-edit-at-caret-p pane))
       (let ((range (%document-editor-word-range pane session :forward)))
         (when range (%document-editor-kill-range pane session range))))))
 
@@ -39,7 +39,7 @@
   (multiple-value-bind (frame pane session)
       (eikonal.editor.surface:%document-editor-session-and-pane)
     (declare (ignore frame))
-    (when (and pane session (eikonal.editor.surface:document-surface-editable-p pane))
+    (when (and pane session (eikonal.editor.surface:document-surface-edit-at-caret-p pane))
       (let ((range (%document-editor-word-range pane session :backward)))
         (when range (%document-editor-kill-range pane session range))))))
 

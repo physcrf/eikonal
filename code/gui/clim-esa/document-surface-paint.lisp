@@ -142,14 +142,31 @@ Emacs 的方块光标盖住**一个字符格**：字体的字符格宽本来就�
                   (eikonal.typesetting:text-box-style box)))))))
 
 (defun document-surface-caret-cell (layout node-index offset
-                                    &optional prefer-next-line position)
+                                    &optional prefer-next-line position prefix)
   "光标所在格的 (values WIDTH CHARACTER STYLE)；行尾/对象上没有字符时给 NIL。
 
 块内位置（路径多于一层）走 `%CARET-CELL-BY-PATH`；扁平位置按 `LAYOUT-CARET`
 选行、只收同一显示行里的文字盒（软换行边界取上一行行尾，跨行的盒不取）。
+
+PREFIX 非 NIL 时光标停在**生成的行首前缀**（节号、圆点）里：格宽与反白字都取那个
+前缀盒的第 PREFIX 个字符，所以方块里显示的是节号本身（看起来就是一段普通只读文字）。
 "
   (let ((path (and position
                    (doc:document-position-path position))))
+    (when prefix
+      (multiple-value-bind (box line x y ascent descent first-text)
+          (eikonal.typesetting:layout-path-line-prefix layout path offset)
+        (declare (ignore line x y ascent descent first-text))
+        (when box
+          (let* ((string (eikonal.typesetting:text-box-string box))
+                 (offsets (eikonal.typesetting:text-box-offsets box))
+                 (relative (min (max prefix 0) (max 0 (1- (length offsets))))))
+            (return-from document-surface-caret-cell
+              (when (< relative (length string))
+                (values (- (aref offsets (1+ relative))
+                           (aref offsets relative))
+                        (char string relative)
+                        (eikonal.typesetting:text-box-style box))))))))
     (when (and path (> (length path) 1))
       (return-from document-surface-caret-cell
         (%caret-cell-by-path layout path offset))))
@@ -292,7 +309,9 @@ Emacs 的方块光标盖住**一个字符格**：字体的字符格宽本来就�
                     (multiple-value-bind (cell-width character style)
                         (document-surface-caret-cell layout index offset
                                                      (eq affinity :next)
-                                                     caret)
+                                                     caret
+                                                     (eikonal.editor.surface:document-surface-caret-prefix
+                                                      pane))
                       (let ((width (if (eikonal.editor.surface:document-surface-inline-object-adjacent-p
                                         pane)
                                        ;; 光标在行内对象前/后（或紧挨着前一个文本节点

@@ -157,10 +157,12 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
       (when (and document position
                  (block-fold-unfold-position session position))
         (eikonal.editor.surface:document-surface-invalidate-layout pane))
-      ;; 光标由任何路径挪动：旧的软换行侧与旧 goal column 都作废。放在这里，
+      ;; 光标由任何路径挪动：旧的软换行侧与旧 goal column 都作废，行首前缀里的
+      ;; 停止位也一样（前缀不是文档位置，移动位置就等于离开前缀）。放在这里，
       ;; 点击/搜索/撤销/翻页不需要各自记着清。
       (setf (eikonal.editor.surface:document-surface-caret-affinity pane) nil
             (eikonal.editor.surface:document-surface-caret-goal pane) nil
+            (eikonal.editor.surface:document-surface-caret-prefix pane) nil
             (base:view-state-caret state) position)
       (%document-surface-sync-buffer-point session position)
       (let ((mark (eikonal.editor.surface:document-surface-mark pane)))

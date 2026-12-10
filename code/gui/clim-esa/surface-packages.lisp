@@ -59,6 +59,7 @@
                 #:current-document-session
                 #:document-surface-caret-affinity
                 #:document-surface-caret-goal
+                #:document-surface-caret-prefix
                 #:document-surface-caret-repaint-deferred-p
                 #:document-surface-display
                 #:document-surface-drag-anchor
@@ -578,6 +579,10 @@
    #:surface-location-to-layout
    #:surface-location-to-pane
    #:document-surface-caret-pixels
+   ;; 另一个会话的 caret-prefix 改动把槽加进了 DOCUMENT-SURFACE，但导出只加到了
+   ;; BASE 的列表里；这里补一条让 EIKONAL.EDITOR.SURFACE:DOCUMENT-SURFACE-CARET-PREFIX
+   ;; 能读出来（2026-12-10，构建被它挡住时补的）。
+   #:document-surface-caret-prefix
    #:document-surface-selection-ink
    #:document-selection-text-range
    #:document-surface-draw-selection
@@ -638,6 +643,7 @@
    #:document-surface-buffer-document-p
    #:document-surface-caret-affinity
    #:document-surface-caret-goal
+   #:document-surface-caret-prefix
    #:document-surface-caret-repaint-deferred-p
    #:document-surface-content-height
    #:document-surface-current-pane
@@ -645,6 +651,7 @@
    #:document-surface-drag-anchor
    #:document-surface-drag-origin-x
    #:document-surface-drag-origin-y
+   #:document-surface-edit-at-caret-p
    #:document-surface-editable-p
    #:document-surface-focus-pane
    #:document-surface-foreground-painter

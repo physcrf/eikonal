@@ -15,6 +15,7 @@ probes=(
   check-dired-paths
   check-clim-internals
   check-av-keys
+  check-read-only-approval
   check-notify
   check-ask
   check-ask-async

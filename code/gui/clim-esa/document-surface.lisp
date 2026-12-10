@@ -181,6 +181,11 @@ column, instead of leaving a stale goal behind for the next up/down.
    ;; session 的 view state 里；两者放在一个结构里，SET-CARET 一处清掉旧侧与旧列。
    (caret-presentation :initform (make-caret-presentation)
                        :reader eikonal.editor.surface::document-surface-caret-presentation)
+   ;; 光标停在**生成的行首前缀**（节号、列表圆点）里的第几个字符位；NIL = 停在文字上。
+   ;; 文档位置不动（前缀不是文档文字，见 EIKONAL.TYPESETTING:TEXT-BOX-LINE-PREFIX-P），
+   ;; 所以它只能挂在窗格上；SET-CARET 一处清掉（任何按位置移动光标的路都会经过那里）。
+   (caret-prefix :initform nil
+                 :accessor eikonal.editor.surface:document-surface-caret-prefix)
    ;; 浮层滚动条：悬停在 :thumb / :track 上，或正在拖动（值是按下时指针在 thumb 里的
    ;; 偏移像素）。只在内容比视口高时出现，见 DOCUMENT-SURFACE-SCROLL 的滚动条一节。
    ;; 鼠标是否停在窗格里：浮层滚动条只在鼠标进来时出现（见 DOCUMENT-SURFACE-SCROLL）。
@@ -351,6 +356,20 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
 
 只读会话即使能力表里还留着 `:TEXT.EDIT` 也返回 NIL；命令表据此选择只读表。"
   (eikonal.editor.surface:%document-surface-session-editable-p (eikonal.editor.surface:document-surface-session pane)))
+
+(defun eikonal.editor.surface:document-surface-edit-at-caret-p (pane)
+  "这条编辑命令现在能不能写：能写回 T。
+
+除了会话可写，还要求光标不在行首**生成前缀**（节号、列表圆点）里。前缀不是文档
+文字（`EIKONAL.TYPESETTING:TEXT-BOX-LINE-PREFIX-P`），在它上面打字/删除改的是它后面
+的正文 —— 用户看不见改的是哪，所以一律挡掉：把光标退回文字开头，提示一句，返回 NIL。"
+  (cond
+    ((not (eikonal.editor.surface:document-surface-editable-p pane)) nil)
+    ((eikonal.editor.surface:document-surface-caret-prefix pane)
+     (document-surface-caret-leave-prefix pane)
+     (display-message "节号由排版生成，不能改写")
+     nil)
+    (t t)))
 
 (defun eikonal.editor.surface:document-surface-buffer-document-p (pane)
   "PANE 现在显示的是不是可编辑缓冲区（树文档/聊天投影不是）。"

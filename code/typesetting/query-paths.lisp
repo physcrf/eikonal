@@ -62,7 +62,10 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
   "像素 (X, Y) → (values PATH OFFSET)；没命中给 NIL。
 
 优先回答**最深**的文字盒（块里的字符）；只落在块/单元格的内边距上时回答块路径、
-偏移 0。"
+偏移 0。
+
+生成的行首前缀（节号、圆点）不是文档位置，跳过它：点在节号上回答块路径、偏移 0，
+光标落在标题第一个文字前面（见 `TEXT-BOX-LINE-PREFIX-P`）。"
   (let ((best nil)
         (best-depth -1)
         (block nil)
@@ -74,6 +77,7 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
        (multiple-value-bind (left top right bottom) (%box-absolute-rect box bx by)
          (cond
            ((and (text-box-p box)
+                 (not (text-box-line-prefix-p box))
                  (<= left x right)
                  (<= top y bottom)
                  (> (length (text-box-path box)) best-depth))
@@ -215,6 +219,46 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
           when entry
             return (values (first entry) (second entry) (third entry)))))
 
+(defun layout-path-line-prefix (layout path offset)
+  "PATH + OFFSET 所在视觉行上**生成**的行首前缀（节号、列表圆点）。
+
+Returns (values PREFIX-BOX LINE X Y ASCENT DESCENT FIRST-TEXT-BOX)；行上没有前缀给
+NIL。X/Y 与 `LAYOUT-PATH-CARET` 用同一个原点（只差那个盒的 `BOX-X`），所以前缀里的
+光标位和文字上的光标位不会互相错一格。FIRST-TEXT-BOX 是这一行第一个真文字盒：调用方
+用它判断「光标正停在文字开头」，从而允许往左走进前缀。
+"
+  (let* ((path (or path #()))
+         (entry (and (plusp (length path))
+                     (%layout-path-entry-at layout path offset)))
+         (line (second entry))
+         (bx (or (third entry) 0.0))
+         (by (or (fourth entry) 0.0)))
+    (unless line
+      ;; 位置不在文字盒里（块路径、软换行边界的行尾侧）：退回块的第一折行。
+      (let ((block-entry (and (plusp (length path))
+                              (gethash (coerce path 'simple-vector)
+                                       (layout-block-box-index layout)))))
+        (when block-entry
+          (let ((first-line (find-if #'line-box-p (vbox-children (first block-entry)))))
+            (when first-line
+              (setf line first-line
+                    bx (+ (second block-entry) (box-x first-line))
+                    by (+ (third block-entry)
+                          (line-box-y first-line))))))))
+    (when line
+      (ensure-line-boxes layout line)
+      (let ((prefix (find-if #'text-box-line-prefix-p (line-box-boxes line)))
+            (first-text (find-if (lambda (box)
+                                   (and (text-box-p box)
+                                        (not (text-box-line-prefix-p box))))
+                                 (line-box-boxes line))))
+        (when prefix
+          (values prefix line
+                  (+ bx (box-x prefix)) by
+                  (line-box-ascent line) (line-box-descent line)
+                  first-text))))))
+
+
 (defun layout-path-caret (layout path offset &key prefer-next-line)
   "路径位置 → (values x y ascent descent boundary-p)；找不到给 NIL。
 
@@ -253,7 +297,9 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
         ;; 不是文字位置：块/行起点（offset 0 的块路径）。
         (let ((line (%path-first-line layout path)))
           (when line
-            (let ((first-box (find-if (lambda (box) (typep box 'text-box))
+            (let ((first-box (find-if (lambda (box)
+                                        (and (typep box 'text-box)
+                                             (not (text-box-line-prefix-p box))))
                                       (line-box-boxes line))))
               (values (if first-box
                           (box-x first-box)

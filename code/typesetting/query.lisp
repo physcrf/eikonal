@@ -122,11 +122,15 @@ X 从行尾算起，逐盒往右加；落在某个空白盒里就按它的 offse
   **光标停在块节点本身时不要用外层行的度量**：目录/代码卡在版面里占一整行，
   外层行盒的 ascent 就是整块的高度，画出来是一根几乎和整块一样高的光标
   （用户 2026-12-02 报「光标在目录顶端时变得很长」）。往下走到块里第一个行盒，
-  取那一行的行度量；DX 指到该行第一个文字盒的左缘。"
+  取那一行的行度量；DX 指到该行第一个**真文字**盒的左缘（生成的行首前缀不算，
+  见 `TEXT-BOX-LINE-PREFIX-P`）。"
   (labels ((walk (box dx dy)
              (typecase box
                (line-box
-                (let ((text (find-if #'text-box-p (line-box-boxes box))))
+                (let ((text (find-if (lambda (child)
+                                       (and (text-box-p child)
+                                            (not (text-box-line-prefix-p child))))
+                                     (line-box-boxes box))))
                   (values (+ dx (if text (box-x text) 0.0))
                           dy
                           (line-box-ascent box)
@@ -323,23 +327,42 @@ LINE-BREAK 节点上的位置由 LAYOUT-CARET 折到前一行行尾（见它的�
 
 X 与盒的 `BOX-X` 比，不按盒宽从 0 累加：右对齐的行（聊天用户气泡）盒被整体挪到右边，
 累加出来的命中区留在行首 —— 点在气泡上没反应，点左边空白反而落进正文（同一个
-2026-11-03 的 bug，光标和鼠标一起错）。"
+2026-11-03 的 bug，光标和鼠标一起错）。
+
+生成的行首前缀（节号、圆点）不是文档位置：跳过它；X 落在前缀里时回答这一行第一个
+真文字的起点（「点在节号上 = 光标停在标题开头」），而不是 NIL。"
   (let ((line (layout-line-at-y layout y)))
     (when line
       (ensure-line-boxes layout line)
-      (dolist (box (line-box-boxes line))
-        (when (<= (box-x box) x (+ (box-x box) (box-width box)))
-          (return
-            (if (text-box-p box)
-                (let* ((offsets (text-box-offsets box))
-                       (relative (- x (box-x box)))
-                       (offset 0))
-                  (loop for i below (1- (length offsets))
-                        while (<= (aref offsets (1+ i)) relative)
-                        do (setf offset (1+ i)))
-                  (values (text-box-node-index box)
-                          (+ (text-box-start box) offset)))
-                (values (%box-node-index box) 0))))))))
+      (let ((first-text (find-if (lambda (box)
+                                   (and (text-box-p box)
+                                        (not (text-box-line-prefix-p box))))
+                                 (line-box-boxes line)))
+            (prefix (find-if #'text-box-line-prefix-p (line-box-boxes line))))
+        (multiple-value-bind (index offset)
+            (dolist (box (line-box-boxes line))
+              (unless (text-box-line-prefix-p box)
+                (when (<= (box-x box) x (+ (box-x box) (box-width box)))
+                  (return
+                    (if (text-box-p box)
+                        (let* ((offsets (text-box-offsets box))
+                               (relative (- x (box-x box)))
+                               (position 0))
+                          (loop for i below (1- (length offsets))
+                                while (<= (aref offsets (1+ i)) relative)
+                                do (setf position (1+ i)))
+                          (values (text-box-node-index box)
+                                  (+ (text-box-start box) position)))
+                        (values (%box-node-index box) 0))))))
+          (if index
+              (values index offset)
+              ;; 点在前缀上：落到这一行第一个真文字的起点。只对真有前缀的行这样做 ——
+              ;; 右对齐/缩进行左边那片空白不在任何盒里，回答 NIL（由 near 版本夹）。
+              (when (and prefix first-text
+                         (<= (box-x prefix) x)
+                         (< x (box-x first-text)))
+                (values (text-box-node-index first-text)
+                        (text-box-start first-text)))))))))
 
 (defun %selection-x-range (box start-index start-offset end-index end-offset)
   "BOX 与选区重叠时返回 (values x0 x1)，否则 NIL。

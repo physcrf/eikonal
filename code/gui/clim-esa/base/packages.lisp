@@ -196,6 +196,7 @@
    #:document-surface-pointer-inside-p
    #:document-surface-caret-affinity
    #:document-surface-caret-goal
+   #:document-surface-caret-prefix
    #:document-surface-caret-repaint-deferred-p
    #:document-surface-drag-anchor
    #:document-surface-drag-origin-x
@@ -226,6 +227,7 @@
    #:document-surface-current-pane
    #:document-surface-focus-pane
    #:document-surface-foreground-painter
+   #:document-surface-overlay-painter
    #:document-surface-frame-session
    #:document-surface-gutter-width
    #:document-surface-hover-action

@@ -428,13 +428,21 @@ automatically.")
 
 (defun %prefix-block-line (line marker metrics node-index path
                                       &key style context)
-  "Prepend MARKER to LINE; shift the existing boxes right by the marker width."
+  "Prepend MARKER to LINE; shift the existing boxes right by the marker width.
+
+MARKER 是**生成**的行首前缀（节号、列表圆点）：它留在行里参与绘制、占宽，但不是
+文档文字。盒子上打 `SOURCE :LINE-PREFIX`，`PATH` 给 `#()`、`NODE-INDEX` 给 -1，
+于是任何文档位置都解析不到它（见 `TEXT-BOX-LINE-PREFIX-P`）；前缀自己的光标位在
+surface 的 `DOCUMENT-SURFACE-CARET-PREFIX` 里，用 `LAYOUT-PATH-LINE-PREFIX` 查。
+"
   (let* ((box (%make-text-box metrics style 0 (length marker) marker node-index
                               context))
          (width (box-width box)))
     (dolist (existing (line-box-boxes line))
       (incf (box-x existing) width))
-    (setf (text-box-path box) path
+    (setf (box-source box) :line-prefix
+          (text-box-path box) #()
+          (text-box-node-index box) -1
           (box-x box) 0.0
           (line-box-boxes line) (cons box (line-box-boxes line))
           (line-box-width line) (+ (line-box-width line) width))

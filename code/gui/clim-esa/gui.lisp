@@ -409,7 +409,7 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
            nil caret)
         (declare (ignore x))
         (let* ((index (eikonal.typesetting:layout-line-index layout))
-               (line (eikonal.typesetting:line-index-line-number-at-y index y)))
+               (line (and y (eikonal.typesetting:line-index-line-number-at-y index y))))
           (and line (1+ line)))))))
 
 (defun editor-buffer-cursor-label (buffer)

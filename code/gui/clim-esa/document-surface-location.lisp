@@ -162,6 +162,18 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                                      (doc:document-position-offset caret))
                                   caret))))
              (path (and position (doc:document-position-path position)))
+             ;; 光标停在行首生成前缀（节号、圆点）里：x 由前缀盒的字符偏移给，
+             ;; 文档位置不动（见 `DOCUMENT-SURFACE-CARET-PREFIX`）。只在算的正是
+             ;; 当前光标位置时生效，别的调用方（IME、状态行）不受影响。
+             (prefix (and pane position
+                          (eikonal.editor.surface:document-surface-caret-prefix pane)
+                          (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
+                            (and caret
+                                 (= node-index (doc:document-position-index caret))
+                                 (= offset (doc:document-position-offset caret))))
+                          (multiple-value-list
+                           (eikonal.typesetting:layout-path-line-prefix
+                            layout path offset))))
              (nested (and path (> (length path) 1) path))
              (object-gap
                (if (and (not nested) (zerop offset) (plusp node-index))
@@ -179,16 +191,29 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                          eikonal.editor.surface:+inline-object-caret-gap+
                          0))
                    0)))
-        (if nested
-            (multiple-value-bind (x y ascent descent)
-                (eikonal.typesetting:layout-path-caret
-                 layout nested offset :prefer-next-line prefer-next-line)
-              (values (and x (document-surface-layout-x->pane-x x pane))
-                      y ascent descent))
-            (multiple-value-bind (x y ascent descent)
-                (eikonal.typesetting:layout-caret
-                 layout (doc:make-document-position node-index offset)
-                 :prefer-next-line prefer-next-line)
-              (values (and x (document-surface-layout-x->pane-x
-                                  (+ x object-gap) pane))
-                      y ascent descent))))))
+        (cond
+          ;; 前缀里的停止位：x = 前缀盒左缘 + 第 K 个字符的偏移。
+          ((and prefix (first prefix) (second prefix))
+           (destructuring-bind (box line x y ascent descent first-text)
+               prefix
+             (declare (ignore line first-text))
+             (let* ((offsets (eikonal.typesetting:text-box-offsets box))
+                    (k (min (max (eikonal.editor.surface:document-surface-caret-prefix pane) 0)
+                            (max 0 (1- (length offsets))))))
+               (values (document-surface-layout-x->pane-x
+                        (+ x (aref offsets k)) pane)
+                       y ascent descent))))
+          (nested
+           (multiple-value-bind (x y ascent descent)
+               (eikonal.typesetting:layout-path-caret
+                layout nested offset :prefer-next-line prefer-next-line)
+             (values (and x (document-surface-layout-x->pane-x x pane))
+                     y ascent descent)))
+          (t
+           (multiple-value-bind (x y ascent descent)
+               (eikonal.typesetting:layout-caret
+                layout (doc:make-document-position node-index offset)
+                :prefer-next-line prefer-next-line)
+             (values (and x (document-surface-layout-x->pane-x
+                             (+ x object-gap) pane))
+                     y ascent descent)))))))

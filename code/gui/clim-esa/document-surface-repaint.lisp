@@ -31,7 +31,9 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                    ;; 半块旧光标。
                    (width (or (multiple-value-bind (cell-width character style)
                                   (document-surface-caret-cell
-                                   layout index offset (eq affinity :next) caret)
+                                   layout index offset (eq affinity :next) caret
+                                   (eikonal.editor.surface:document-surface-caret-prefix
+                                    pane))
                                 (declare (ignore character style))
                                 (and cell-width (plusp cell-width) cell-width))
                               (document-surface-blank-caret-width
@@ -345,10 +347,21 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
   (or (gethash unit *document-surface-motion-units*)
       (error "没有注册的 document surface 移动单位：~s" unit)))
 
+(defun document-surface-caret-leave-prefix (pane)
+  "把光标从行首生成前缀（节号、圆点）里的停止位退回到文字开头那一侧。
+
+文档位置本来就没变（前缀不是文档位置），所以只是清掉
+`DOCUMENT-SURFACE-CARET-PREFIX` 并重画一格；编辑命令被挡掉时用它让步。"
+  (when (eikonal.editor.surface:document-surface-caret-prefix pane)
+    (eikonal.editor.surface:document-surface-apply-caret
+     pane (eikonal.editor.surface:document-surface-caret pane)
+     :prefix nil)))
+
 (defun document-surface-apply-caret (pane position
                                     &key direction side
                                          goal-x (goal-p nil goal-supplied-p)
                                          extend
+                                         (prefix nil prefix-supplied-p)
                                          (refresh :incremental)
                                          (ensure t)
                                          scrolled)
@@ -357,6 +370,8 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
 - POSITION 是 path+offset 位置；`DOCUMENT-SURFACE-SET-CARET` 负责规范化、
   展开折叠、选区与 buffer point。
 - SIDE 是软换行边界那一侧（:next / NIL）；SET-CARET 会先清成 NIL，这里再写。
+- PREFIX 是停在行首生成前缀（节号、圆点）里的字符位；SET-CARET 清掉后这里再写，
+  不传就是「不在前缀里」。
 - GOAL-X / GOAL-P：上下移动的目标列；没给就清掉旧目标。
 - EXTEND：没有 mark 时先把锚点放在旧光标再移动。
 - REFRESH：`:INCREMENTAL`（方向键，只重画旧/新光标与选区）、`:FULL`（翻页/跳转/
@@ -376,6 +391,8 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
     (when (and extend (not (document-surface-mark pane)))
       (eikonal.editor.surface:document-surface-set-mark pane))
     (eikonal.editor.surface:document-surface-set-caret pane position)
+    (when prefix-supplied-p
+      (setf (eikonal.editor.surface:document-surface-caret-prefix pane) prefix))
     (setf (document-surface-caret-affinity pane) side
           (document-surface-caret-goal pane)
           (and goal-supplied-p goal-x
@@ -518,15 +535,63 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
 (register-document-surface-motion-unit
  :display-line #'%document-surface-display-line-target)
 
+(defun document-surface-prefix-target (pane direction)
+  "光标在行首**生成前缀**（节号、列表圆点）里的左右移动目标。
+
+Returns (values MODE STOP)：
+
+- MODE `:STOP`：只改前缀里的停止位（文档位置不动），STOP 是新的停止位（NIL = 回到文字
+  开头那一侧，光标仍然在同一个文档位置）；
+- MODE `:ENTER`：从文字开头往左走进前缀，STOP 是最后一个字符位；
+- MODE NIL：与前缀无关，走普通字符移动。
+
+前缀不是文档文字（`TEXT-BOX-LINE-PREFIX-P`），所以它的每个字符位只能是窗格上的
+呈现状态（`DOCUMENT-SURFACE-CARET-PREFIX`）：看起来和普通只读文字一样能走进去，
+但改写会被编辑命令挡掉（见 `DOCUMENT-SURFACE-EDITABLE-AT-CARET-P`）。"
+  (let ((stop (eikonal.editor.surface:document-surface-caret-prefix pane))
+        (layout (document-surface-layout pane))
+        (caret (eikonal.editor.surface:document-surface-caret pane)))
+    (when (and layout caret (member direction '(:left :right)))
+      (let ((path (doc:document-position-path caret))
+            (offset (doc:document-position-offset caret)))
+        (multiple-value-bind (box line x y ascent descent first-text)
+            (eikonal.typesetting:layout-path-line-prefix layout path offset)
+          (declare (ignore line x y ascent descent))
+          (when box
+            (let ((count (length (eikonal.typesetting:text-box-string box))))
+              (cond
+                ;; 已经在里面：一格一格走，走到头就出去。
+                (stop
+                 (ecase direction
+                   (:left (if (plusp stop) (values :stop (1- stop)) nil))
+                   (:right (values :stop (and (< (1+ stop) count) (1+ stop))))))
+                ;; 从文字开头往左：进前缀的最后一个字符位。
+                ((and (eq direction :left)
+                      first-text
+                      (= offset (eikonal.typesetting:text-box-start first-text)))
+                 (values :enter (max 0 (1- count))))))))))))
+
 (defun document-surface-move-caret (pane direction)
   "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标。
 
 上下走**显示行**（`:DISPLAY-LINE` 单位），左右走字符（`:CHARACTER`）；
 软换行边界上的两侧切换仍由 character 单位处理。真正的写入在
 `DOCUMENT-SURFACE-APPLY-CARET`。
+
+行首生成前缀（节号、圆点）里的字符位没有对应的文档位置，左右在那里只挪
+`DOCUMENT-SURFACE-CARET-PREFIX`；离开前缀才回到普通字符移动。
 "
-  (document-surface-move pane
-                         (if (member direction '(:up :down))
-                             :display-line
-                             :character)
-                         direction))
+  (multiple-value-bind (mode stop)
+      (document-surface-prefix-target pane direction)
+    (cond
+      (mode
+       (eikonal.editor.surface:document-surface-apply-caret
+        pane (eikonal.editor.surface:document-surface-caret pane)
+        :direction direction
+        :prefix stop))
+      (t
+       (document-surface-move pane
+                              (if (member direction '(:up :down))
+                                  :display-line
+                                  :character)
+                              direction)))))

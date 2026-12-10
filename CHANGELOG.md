@@ -13,6 +13,28 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-09 行首生成前缀（节号/列表圆点）的光标位**（用户口径：编号是排版生成的，
+  「改成光标按左也能移动过去，看起来和普通字符串一样，只是无法改写」）：
+  `%PREFIX-BLOCK-LINE` 造的前缀盒以前借用后面那段文字的 `PATH`/`NODE-INDEX`，于是标题
+  第一个字的偏移会命中前缀 —— 光标画在节号上、方块里是标题首字（「把编号 1 完全遮住」，
+  按左还走不进去）。现在前缀盒标 `SOURCE :LINE-PREFIX`、`PATH #()`、`NODE-INDEX -1`，
+  文档位置查询（`LAYOUT-CARET` / `LAYOUT-POSITION-AT` / `LAYOUT-PATH-AT` /
+  `%BLOCK-FIRST-LINE-GEOMETRY` / `LAYOUT-PATH-CARET` 的块起点分支）一律跳过它；
+  新查询 `LAYOUT-PATH-LINE-PREFIX` 按位置找回前缀（盒、行、绝对坐标、第一个真文字盒），
+  新增窗格状态 `DOCUMENT-SURFACE-CARET-PREFIX` 记「停在前缀第几个字符位」。
+  左右箭头逐字走进/走出前缀（文档位置不动），光标方块反白显示节号本身；`PREFIX` 上的
+  编辑（插入/换行/退格/Delete/C-k/C-y 等）一律挡掉并提示「节号由排版生成，不能改写」。
+  附带修掉 info 条在「算不出视觉行」（光标停在行内对象/换行节点上，
+  `DOCUMENT-SURFACE-CARET-PIXELS` 给 NIL 的 Y）时反复报
+  `重画窗格 INFO-PANE: The value NIL is not of type REAL`。
+- **2026-12-10 只读 live-image 工具免审批**（用户口径「lisp-inspect 仍然要审批」）：
+  `%EDITOR-COMMAND-GATE` 对 `+READ-ONLY-LIVE-TOOLS+`（`lisp-inspect`，以及
+  `lisp-project` / `lisp-system` / `lisp-stale` / `lisp-arglist` 等窄工具）直接回
+  `(:kind :allow :source :read-only)`。`lisp-inspect` 的 describe/apropos/
+  find-definition/state/tool-surface/system/image-status/inspect/debug-report/
+  session/transcript/checkpoint/stale/source-* 全部只读，不跑代码、不改 image。
+  `lisp-eval`、`lisp-source` 的写 op、`lisp-build` / `run-audit` / `run-test`
+  仍然问；`CHECK-READ-ONLY-APPROVAL` 探针 10/0。
 - **2026-12-10 审批按能力而不是按工具类别**：新增 `CHAT/HARNESS/HARNESS-CAPABILITY.LISP`
   与 `tools/pre-execute` listener `%CAPABILITY-GATE`。会话权限模式是 `workspace-write`
   （或 `read-only`）时，**确实跑在 bwrap 沙箱里**的 execute 工具（`bash`，一次性与常驻

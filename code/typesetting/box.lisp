@@ -38,6 +38,18 @@ CONTEXT 是样式 plist（:text-style/:ink/:background-ink/:strikethrough/:prese
   (start 0 :type integer)
   (end 0 :type integer))
 
+(defun text-box-line-prefix-p (box)
+  "BOX 是不是行首那个**生成**的前缀（节号、列表圆点）。
+
+前缀盒留在行里参与绘制与占宽，但它不是文档文字：`SOURCE` 是 `:LINE-PREFIX`、
+`PATH` 是 `#()`、`NODE-INDEX` 是 -1，文档位置查询（`LAYOUT-CARET` /
+`LAYOUT-POSITION-AT` / `LAYOUT-PATH-AT` / 光标格）一律跳过它 —— 否则标题第一个
+文字的偏移会命中前缀，光标画在节号上、方块里是标题首字（2026-12-09 用户报
+「光标把编号 1 完全遮住」）。前缀自己的光标停在
+`DOCUMENT-SURFACE-CARET-PREFIX` 里记（见 `LAYOUT-PATH-LINE-PREFIX`）。"
+  (and (text-box-p box)
+       (eq (box-source box) :line-prefix)))
+
 (defstruct (hbox (:include box))
   (children '() :type list))
 

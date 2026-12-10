@@ -136,12 +136,36 @@ loads in a bare harness image that has no editor at all (and no platform)."
            (and (> (length tool) 7)
                 (string= tool "editor-" :end2 7)))))
 
+(defparameter +read-only-live-tools+
+  '("lisp-inspect"
+    ;; lisp-inspect 的 op 覆盖的旧窄工具（多数已合并，保留兼容名）。
+    "lisp-arglist" "lisp-callers" "lisp-macroexpand" "lisp-class"
+    "lisp-who-binds" "lisp-who-sets" "lisp-generation" "eval-log"
+    "lisp-disassemble"
+    ;; 独立注册的只读镜像工具。
+    "lisp-project" "lisp-system" "lisp-stale")
+  "只读的 live-image 工具：读定义/状态/历史，不跑代码、不改 image。
+
+它们和编辑器工具族同一个口径：边界是「只读」，不是沙箱。`lisp-inspect` 的
+describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lisp-system` /
+`lisp-stale` 也只是查询。`lisp-build`、`run-audit`、`run-test` 不在其中：它们跑子进程
+或写编译产物。")
+
+(defun %read-only-live-tool-p (tool)
+  "TOOL 是只读 live-image 工具吗（不需要逐次审批）。"
+  (and (stringp tool)
+       (member tool +read-only-live-tools+ :test #'string=)
+       t))
+
 (defun %editor-command-gate (exec next)
   "tools/pre-execute listener: ask before destructive editor/runtime actions.
 
 编辑器工具族（`editor' / `editor-act' / `editor-present' / `editor-*'）默认放行，
 只有 **metadata 标了 :ask 的命令**（revert-buffer 这种会丢未保存改动的）才问；
-读不到命令元数据也问，不放行。editor-call-command 按命令元数据决定。live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
+读不到命令元数据也问，不放行。只读镜像工具（`lisp-inspect'、`lisp-project'、
+`lisp-system'、`lisp-stale' 等，见 +READ-ONLY-LIVE-TOOLS+）也放行 —— 它们只读
+定义/状态/历史，不跑代码、不改 image。editor-call-command 按命令元数据决定。
+live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
 部署闸没开 → 直接拒绝（不弹无用的审批）；本会话已有 grant → 放行；否则问一次。
 其余交给下一个 listener。
 
@@ -203,6 +227,11 @@ loads in a bare harness image that has no editor at all (and no platform)."
              (t
               (list :kind :ask
                     :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
+        ;; 只读镜像工具：读定义/状态/历史不越出任何边界。用户 2026-12-10：
+        ;; lisp-inspect 是只读的，不该逐次弹审批。
+        ((and (%read-only-live-tool-p tool)
+              (not (live-write-tool-p effective)))
+         (list :kind :allow :source :read-only))
         ((live-write-tool-p effective)
          (let ((agent (eikonal.harness.api.values:execution-agent exec)))
            (cond

@@ -10,7 +10,7 @@
    #:box-node-index
    #:text-box #:text-box-p #:make-text-box #:text-box-string #:text-box-style
    #:text-box-ink #:text-box-context #:text-box-offsets #:text-box-node-index #:text-box-path
-   #:text-box-start #:text-box-end
+   #:text-box-start #:text-box-end #:text-box-line-prefix-p
    #:hbox #:hbox-p #:make-hbox #:hbox-children
    #:hbox-from-boxes
    #:vbox #:vbox-p #:make-vbox #:vbox-children
@@ -66,6 +66,7 @@
    #:layout-position-at #:layout-selection-rects
    ;; UD1 1.5：按路径查询版面（块/单元格里的像素 ↔ 路径位置）。
    #:layout-path-at #:layout-path-caret #:map-box-tree
+   #:layout-path-line-prefix
    #:layout-path-text-box-at #:layout-innermost-block-at-path
    ;; 路径版视觉行首/行尾（块内 C-a/C-e/C-k）。
    #:layout-line-edge-path-at #:layout-line-next-row-start-path
