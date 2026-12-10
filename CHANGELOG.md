@@ -13,6 +13,21 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CM3 T5：正文文本与渲染文本分开（搜索/标签看渲染，内容定律只看正文）**：
+  新 `DOCUMENT-OBJECT-DISPLAY-TEXT`（默认 = plain）、`NODE-RENDERED-TEXT`、
+  `DOCUMENT-RENDERED-TEXT`。公式的 content 投影变成空串（`$…$`/`\[…\]` 是
+  display 投影，`eikonal.math` 已改），图片的 content 也为空、display 是 alt/文件名
+  （`eikonal.image`、`eikonal.pdf` 已改）；链接/富文本/占位仍以内容为显示文本。
+  `DOCUMENT-PLAIN-TEXT` / `DOCUMENT-CHARACTER-COUNT` 只数正文（纯公式文档长度 0），
+  TOC/锚点/导出标题与 Markdown 的纯文本指纹改用 rendered。
+  isearch 在 tree document 上搜索 **rendered** 文本（≤256 KiB；更大文档仍走分块
+  plain 扫描）：每个字符带起止文档位置，公式/图片里的每个字符映射到对象起点/对象
+  之后的缝隙，所以命中会选中整个对象。纯层测试 `document/test/text-projection.lisp`；
+  探针 `dev/probes/check-rendered-search.lisp`（渲染串、命中映射到对象、反向、位置
+  反查 7 项）；`make test` 383/0、`make smoke` 22/0；eikonal/markdown/pdf 均能加载，
+  `check-sketch` 30/0、`check-eikon-format` 42/0，数学包的 LaTeX/resolver 检查
+  94/0 与 14/0。
+
 - **2026-12-10 CM3 T2/T3：光标只由「停靠点 + 内容行」决定（GUI 已切换）**：
   文档 surface 的绘制、命中、拖动、退格/Delete 全部走 T2 的
   `LAYOUT-STOP-GEOMETRY` / `LAYOUT-GAP-AT-PIXEL` / `LAYOUT-CONTENT-LINES`：

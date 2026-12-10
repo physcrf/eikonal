@@ -306,7 +306,8 @@ T4 依赖 T1–T3；T5 最后。
 状态：**进行中**。T1 完成；T2 完成第一半（行携带位置 + 内容行索引 + 缝隙几何/
 命中，纯层测试通过），GUI 尚未切换、旧几何未删；T4 完成（嵌套 replace/insert/
 delete + tree backend 整节点快路）；T2 第二半 + T3 生产路径完成（GUI 绘制/命中/
-移动/退格已切到 stop 几何，对象侧别删除；旧几何只剩测试引用待删）；T5 未开工。
+移动/退格已切到 stop 几何，对象侧别删除；旧几何只剩测试引用待删）；T5 完成
+（plain/rendered 分开、搜索按渲染文本并映射回对象）。
 
 - **T1（完成，提交 `feat(document): one gap algebra for positions`）**：
   `DOCUMENT-POSITION-VALID-P` 成为唯一判定，`FROM-PATH`/注解/片段/编辑原语都
@@ -338,7 +339,13 @@ delete + tree backend 整节点快路）；T2 第二半 + T3 生产路径完成�
   `dev/probes/check-caret-gaps.lisp` 10/0；`make test` 383/0、`make smoke` 22/0。
   遗留：`LAYOUT-CARET`/`LAYOUT-PATH-CARET`/`LAYOUT-POSITION-AT`/`LAYOUT-PATH-AT`
   已无生产调用方，纯层测试还引用，待迁移后删除。
-- **下一步**：迁移旧几何测试并删除旧函数、T5（`DOCUMENT-SURFACE-*` 切到 stop 几何/命中，删
+- **T5（完成，提交 `feat(document): split content and rendered text`）**：
+  `DOCUMENT-OBJECT-DISPLAY-TEXT` / `NODE-RENDERED-TEXT` / `DOCUMENT-RENDERED-TEXT`；
+  公式与图片的 content 为空、display 为 `$…$`/alt；TOC/锚点/导出标题、Markdown 指纹
+  改用 rendered；isearch 在 ≤256 KiB 的 tree document 上搜渲染串并映射回对象范围。
+  测试 `document/test/text-projection.lisp`、探针 `check-rendered-search.lisp`；
+  `make test` 383/0、`make smoke` 22/0；math 94/0 + 14/0；eikon 30/0 + 42/0。
+- **下一步**：迁移旧几何测试并删除 `LAYOUT-CARET` 家族（T2 尾巴）（`DOCUMENT-SURFACE-*` 切到 stop 几何/命中，删
   `LAYOUT-CARET`/`LAYOUT-PATH-CARET`/`LAYOUT-POSITION-AT`/`LAYOUT-PATH-AT` 与
   对象矩形补丁）、T3（caret-stop 类型、`GAP-PREV/NEXT` 移动、前缀停靠位、删
   侧别/前缀槽）、T4（嵌套 `DOCUMENT-REPLACE`）、T5（plain/rendered 投影）。

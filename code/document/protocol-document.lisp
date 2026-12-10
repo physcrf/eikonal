@@ -81,6 +81,15 @@ accepts offset 0.  The rule is the single gap validator, so this constructor and
       (error 'document-boundary-error :document document :position position))
     position))
 
+(defun document-rendered-text (document)
+  "The whole document as a reader sees it (CM3 T5).
+
+Same walk as `DOCUMENT-PLAIN-TEXT' but inline objects contribute their display
+text; use it for search/labels, not for content laws or character counts."
+  (with-output-to-string (out)
+    (dotimes (index (document-node-count document))
+      (write-string (node-rendered-text (document-node-at document index)) out))))
+
 (defgeneric document-character-count (document)
   (:documentation
    "How many characters DOCUMENT's plain-text projection has.  Inline objects

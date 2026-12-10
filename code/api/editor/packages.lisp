@@ -121,6 +121,12 @@
                 #:placeholder-provider
                 #:document-object-kind
                 #:document-object-plain-text
+   #:document-object-display-text
+   #:node-rendered-text
+   #:document-rendered-text
+                #:document-object-display-text
+                #:node-rendered-text
+                #:document-rendered-text
                 #:document-object-details
                 #:document-object-link-target
                 #:make-inline-resolver-context
@@ -655,6 +661,9 @@
    #:make-inline-object
    #:document-object-kind
    #:document-object-plain-text
+   #:document-object-display-text
+   #:node-rendered-text
+   #:document-rendered-text
    #:document-object-details
    #:document-object-link-target
    #:make-inline-resolver-context

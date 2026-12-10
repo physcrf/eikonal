@@ -79,6 +79,19 @@ placeholder label.  NODE-PLAIN-TEXT uses it for inline-object nodes.")
     (declare (ignore object))
     ""))
 
+(defgeneric document-object-display-text (object)
+  (:documentation
+   "How OBJECT is shown to a reader: the display projection.
+
+`DOCUMENT-OBJECT-PLAIN-TEXT' is content text (what the document *is*); a formula
+contributes no characters, while its display text is `$…$`/`\\[…\\]` (or the
+placeholder label).  Search highlights whole objects; export/TOC headings use
+this instead of the content projection.  Default: same as plain text (links,
+rich text and placeholders show their content).
+")
+  (:method ((object t))
+    (document-object-plain-text object)))
+
 (defmethod document-object-plain-text ((object placeholder-object))
   "The plain-text projection of a placeholder is the source form (EF1 §3.4)."
   (or (placeholder-object-source object)
@@ -96,5 +109,9 @@ placeholder label.  NODE-PLAIN-TEXT uses it for inline-object nodes.")
         :placeholder-form (placeholder-object-form object)))
 
 (defmethod node-plain-text ((node inline-object))
-  "An inline object's own textual projection; empty unless it has one."
+  "An inline object's content text (CM3 T5): usually empty.
+
+A formula/image contributes no characters to the document's content text; its
+readable `$…$`/alt projection lives in `DOCUMENT-OBJECT-DISPLAY-TEXT`.
+"
   (document-object-plain-text (node-object node)))

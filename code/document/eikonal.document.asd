@@ -63,7 +63,9 @@
                              ;; next/atoms) checked over every shape.
                              (:file "gap")
                              ;; CM3 T4: nested same-container replace/insert/delete.
-                             (:file "nested-edit"))))
+                             (:file "nested-edit")
+                             ;; CM3 T5: content text vs rendered text.
+                             (:file "text-projection"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (unless (uiop:symbol-call :eikonal.document.tests :run-document-tests)

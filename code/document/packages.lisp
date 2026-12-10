@@ -56,6 +56,9 @@
    #:document-object-path-by-identity
    #:next-document-object-identity
    #:document-object-plain-text
+   #:document-object-display-text
+   #:node-rendered-text
+   #:document-rendered-text
    #:document-object-details
    #:document-object-link-target
    #:inline-resolver-context

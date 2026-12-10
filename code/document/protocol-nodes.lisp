@@ -128,6 +128,23 @@ bridge between the page format (EIKONAL.BASE:document) and the node sequence."
 ;;; 形状（UD2）：存储无关的规范投影
 ;;; ---------------------------------------------------------------------------
 
+(defun node-rendered-text (node)
+  "The text a reader sees for NODE: text content plus object display projections.
+
+TEXT-RUN → its string; LINE-BREAK → newline; INLINE-OBJECT →
+`DOCUMENT-OBJECT-DISPLAY-TEXT'; BLOCK → its children recursively.  Unlike
+`NODE-PLAIN-TEXT' this is **not** the content model (a formula adds characters
+here); it is for search, TOC/anchor labels and export fallbacks (CM3 T5).
+"
+  (case (node-kind node)
+    (:text (node-text node))
+    (:line-break (string #\Newline))
+    (:inline-object (document-object-display-text (node-object node)))
+    (:block (with-output-to-string (out)
+              (dolist (child (node-children node))
+                (write-string (node-rendered-text child) out))))
+    (t (node-plain-text node))))
+
 (defun document-shape (document)
   "A storage-independent canonical shape for DOCUMENT.
 

@@ -53,6 +53,117 @@
         ;; 回绕与旧实现一致：在整个文档里找最后一个，而不是只看 START 之后。
         (%isearch-tree-find-in-range document query 0 total test t))))
 
+;;; ---------------------------------------------------------------------------
+;;; CM3 T5: rendered-text search
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Plain text skips formulas/images (content model); the reader sees `$…$` and
+;;; alt text.  Search matches the **rendered** text on tree documents small
+;;; enough to map cheaply, and a match inside an object becomes a whole-object
+;;; selection (every character of an object maps to its start/after gaps).
+;;; Larger documents keep the chunked plain-text scan (EL1 P3) until an
+;;; incremental rendered index exists.
+
+(defparameter +isearch-rendered-max-chars+ (* 256 1024)
+  "Above this rendered length isearch stays on the chunked plain-text scan.")
+
+(defvar *isearch-rendered-cache* (make-hash-table :test #'eq :weakness :key)
+  "DOCUMENT -> (REVISION STRING STARTS ENDS).")
+
+(defun %isearch-rendered-data (document)
+  "Rendered string plus per-character start/end positions, or NIL if too big."
+  (when (typep document 'base:tree-document)
+    (let* ((revision (doc:document-revision document))
+           (cached (gethash document *isearch-rendered-cache*)))
+      (if (and cached (= revision (first cached)))
+          (when (<= (length (second cached)) +isearch-rendered-max-chars+)
+            cached)
+          (let ((out (make-string-output-stream))
+                (starts '())
+                (ends '()))
+            (labels ((walk (nodes path)
+                       (loop for index below (length nodes)
+                             for node = (nth index nodes)
+                             for node-path = (concatenate 'vector path (vector index))
+                             do (case (doc:node-kind node)
+                                  (:text
+                                   (let ((text (doc:node-text node)))
+                                     (loop for offset below (length text)
+                                           do (write-char (char text offset) out)
+                                              (push (doc:make-document-position-path
+                                                     node-path offset)
+                                                    starts)
+                                              (push (doc:make-document-position-path
+                                                     node-path (1+ offset))
+                                                    ends))))
+                                  (:line-break
+                                   (let ((position (doc:make-document-position-path
+                                                    node-path 0)))
+                                     (write-char #\Newline out)
+                                     (push position starts)
+                                     (push (or (doc:document-gap-next document position)
+                                               position)
+                                           ends)))
+                                  (:inline-object
+                                   (let* ((before (doc:make-document-position-path
+                                                   node-path 0))
+                                          (after (or (doc:document-gap-next
+                                                      document before)
+                                                     before))
+                                          (text (eikonal.document:node-rendered-text node)))
+                                     (loop for character across text
+                                           do (write-char character out)
+                                              (push before starts)
+                                              (push after ends))))
+                                  (:block
+                                   (walk (doc:node-children node) node-path))))))
+              (walk (loop for index below (doc:document-node-count document)
+                          collect (doc:document-node-at document index))
+                    #())
+              (let ((string (get-output-stream-string out)))
+                (if (> (length string) +isearch-rendered-max-chars+)
+                    (progn (remhash document *isearch-rendered-cache*) nil)
+                    (let ((data (list revision string
+                                      (coerce (nreverse starts) 'vector)
+                                      (coerce (nreverse ends) 'vector))))
+                      (setf (gethash document *isearch-rendered-cache*) data)
+                      data)))))))))
+
+(defun %isearch-rendered-offset-for-position (data position)
+  "Boundary offset in rendered DATA for document POSITION (or NIL)."
+  (let ((starts (third data))
+        (ends (fourth data)))
+    (or (position position starts :test #'eikonal.document:position=)
+        (let ((index (position position ends :test #'eikonal.document:position=)))
+          (and index (1+ index))))))
+
+(defun isearch-rendered-search-forward (data query start)
+  "First rendered offset >= START whose match is at or after START, wrapping."
+  (let* ((text (second data))
+         (test (search-test-for query))
+         (length (length query)))
+    (or (search query text :start2 (min start (length text)) :test test)
+        (and (plusp start)
+             (search query text :end2 (min start (length text)) :test test)))))
+
+(defun isearch-rendered-search-backward (data query start)
+  "Last rendered offset before START, wrapping."
+  (let* ((text (second data))
+         (test (search-test-for query))
+         (length (length query))
+         (end (min (length text) start))
+         (found nil))
+    (loop for position = (search query text :end2 end :test test)
+            then (search query text :start2 (1+ position) :end2 end :test test)
+          while position
+          do (setf found position))
+    (or found
+        (loop for position = (search query text :test test)
+                then (search query text :start2 (1+ position) :test test)
+              while position
+              do (setf found position))
+        found)))
+
 (defun isearch-document-surface (frame direction)
   "在 FRAME 当前 document surface 里做增量搜索；命中用选区显示。"
   (let* ((pane (isearch-pane frame))
@@ -62,13 +173,21 @@
       (eikonal.clim:beep)
       (return-from isearch-document-surface nil))
     (let* (;; tree document 走分块搜索，不在这里拼整篇串（EL1 P3）。
+           (rendered (if (typep document 'base:tree-document)
+                         (%isearch-rendered-data document)
+                         nil))
            (text (unless (typep document 'base:tree-document)
                    (doc:document-plain-text document)))
            (original-caret (base:view-state-caret
                             (base:session-view-state session)))
            (original-selection (base:view-state-selection
                                 (base:session-view-state session)))
-           (origin (eikonal.editor.surface:document-surface-flat-position document original-caret))
+           (origin (if rendered
+                       (or (%isearch-rendered-offset-for-position
+                            rendered original-caret)
+                           0)
+                       (eikonal.editor.surface:document-surface-flat-position
+                        document original-caret)))
            (query "")
            (last-match nil))
       (labels ((show (offset)
@@ -92,15 +211,23 @@
                   (eq direction :backward) query done
                   (and (plusp (length query)) (null last-match))))
                (search-now (start)
-                 (let ((offset (if (typep document 'base:tree-document)
+                 (let ((offset (cond
+                                 (rendered
+                                  (if (eq direction :backward)
+                                      (isearch-rendered-search-backward
+                                       rendered query start)
+                                      (isearch-rendered-search-forward
+                                       rendered query start)))
+                                 ((typep document 'base:tree-document)
                                    (if (eq direction :backward)
                                        (isearch-tree-search-backward
                                         document query start)
                                        (isearch-tree-search-forward
-                                        document query start))
-                                   (if (eq direction :backward)
-                                       (isearch-search-backward text query start)
-                                       (isearch-search-forward text query start)))))
+                                        document query start)))
+                                 (t
+                                  (if (eq direction :backward)
+                                      (isearch-search-backward text query start)
+                                      (isearch-search-forward text query start))))))
                    (if offset (show offset) (clear))))
                (isearch-abort ()
                  (eikonal.editor.surface:document-surface-set-caret pane original-caret)
