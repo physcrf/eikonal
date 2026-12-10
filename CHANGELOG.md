@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 CG5.2：滚动 wrapper 把 p95 收回来**：整页的段落/块/高亮记录包进一个
+  `DOCUMENT-CONTENT-RECORD`，滚动只平移这个 compound；presentation **不进** wrapper，
+  仍是 history 直接孩子（进去后 CLIM 的块/文本 presentation 命中会失效）。MND 滚动
+  p95 73ms→**27ms**（CG4.1 基线 42ms），735KB scroll p50/p95 19/61ms→**18/28ms**，
+  warm refresh p95 6ms；`check-record-incremental` 7/0（1 段新录/25 段复用）、
+  `check-surface-accept` 10/0、`check-repaint-idempotence` 6/0；MND 截图与改前一致。
+  `make test` 383/0、`make smoke` 22/0。**代价**：735KB 首轮 refresh p95 89ms
+  （wrapper 一次性搬移），跨页段落缓存与真实窗口验收仍未做。
+
 - **2026-12-11 CG5.0/CG5.1：段落级跨帧增量记录**：普通段落现在各有一条
   `DOCUMENT-PARAGRAPH-RECORD`，键是排版层 `LINE-BOX-PARAGRAPH-KEY`；重排后键没变
   的段落直接复用旧记录并平移位置，只重录受影响段落。带行内对象的段落仍逐行直录
@@ -20,7 +29,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   新增 `check-record-incremental` 7/0：首帧 26 段，首段连打 50 字后
   **recorded=1 / reused=25**；`check-surface-accept` 10/0；`check-repaint-idempotence`
   6/0；MND 截图与改前逐像素一致。`make test` 383/0、`make smoke` 22/0。
-  **代价**：MND 滚动 p95 约 73–80ms（CG4.1 为 42ms），CG5.2 处理跨页/平移成本。
+  **当时代价**：MND 滚动 p95 约 73–80ms；CG5.2 已用 wrapper 收回（见下一条）。
 
 - **2026-12-10 CG4.6：CG4 收口（带偏差）**：CG4 任务文件与 PA1 一起归档
   `documentation/archive/2026-12-archive-batch8.tar.gz`，`tasks/` 队列清空。

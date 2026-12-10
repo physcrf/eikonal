@@ -260,6 +260,8 @@ column, instead of leaving a stale goal behind for the next up/down.
                                   :accessor eikonal.editor.surface::document-surface-last-recorded-paragraph-count)
    (last-reused-paragraph-count :initform 0
                                 :accessor eikonal.editor.surface::document-surface-last-reused-paragraph-count)
+   (content-wrapper :initform nil
+                    :accessor eikonal.editor.surface::document-surface-content-wrapper)
    )
   (:default-initargs
    :display-time t

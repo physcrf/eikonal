@@ -159,10 +159,17 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 Noto Sans Symbols2 → Symbola；CJK → Symbols2 → Symbola → emoji），emoji 只追加。
 `check-font-fallback` 9/0；图片仿射、device recording、拖拽 translator 仍是缺口。
 
+2026-12-11（CG5.2）：整页内容收进 `DOCUMENT-CONTENT-RECORD` wrapper，滚动只平移
+它；presentation 留在 history 直接孩子（进 wrapper 会让块/文本 presentation 命中
+失效）。MND 滚动 p95 73→27ms、735KB scroll p95 61→28ms，warm refresh 6ms；
+`check-record-incremental` 7/0、`check-surface-accept` 10/0、
+`check-repaint-idempotence` 6/0，MND 截图不变。首轮 refresh p95 89ms 是 wrapper
+搬移成本；跨页缓存/真实窗口仍待做。
+
 2026-12-11（CG5.0/CG5.1）：普通段落各一条 output record，key 不变的段落复用，
 连打 50 字只重录 1 段、复用 25 段（`check-record-incremental` 7/0）。带行内对象的
 段落仍逐行直录，presentation 单独录；MND 截图与改前一致，`check-surface-accept`
-10/0。**代价**：MND 滚动 p95 约 73–80ms（CG4.1 42ms），待 CG5.2 收回。
+10/0。**当时代价**：MND 滚动 p95 约 73–80ms；CG5.2 已收回。
 
 2026-12-10（CG4.6 收口）：`make test` 383/0、`make test-fast` 417/0、`make smoke`
 22/0；CLIM core 2193/0、raster 81/0、sdl2 139/0；探针 `check-repaint-idempotence`

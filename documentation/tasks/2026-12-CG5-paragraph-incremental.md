@@ -1,7 +1,7 @@
 # CG5 段落级跨帧增量记录：编辑只重录受影响段落
 
-> 状态：**in-progress（2026-12-11）**。CG5.0/CG5.1 已落地；CG5.2 的跨页
-> retained 与真实窗口验收待做。
+> 状态：**in-progress（2026-12-11）**。CG5.0/CG5.1 已落地；CG5.2 的滚动
+> wrapper 已落地；跨页段落缓存与真实窗口验收待做。
 >
 > 目标：普通段落也进入 CLIM output record 树；revision 变化时，只要段落的排版
 > key 没变就复用旧记录，只重录受影响段落。这样 CG4.2 未达成的「连打 50 字
@@ -36,11 +36,18 @@
 - presentation 单独录：`%DOCUMENT-SURFACE-RECORD-PARAGRAPH-PRESENTATIONS`；
 - `document-surface.lisp`：最近一次新录/复用段数槽（探针读）。
 
-### CG5.2 跨页 retained（待做）
+### CG5.2 滚动 wrapper（完成）+ 跨页 retained（待做）
 
-当前仍是一页窗口；跨页 `WINDOW-CLEAR` 后只复用**同一页里 key 相同的段落**。
-下一步让跨页重录也先收集旧段落记录，按 key 复用（位置可平移），把跨页的
-重录量从整页降到新页里真正变化的段落。
+整页的段落/块/高亮记录包进一个 `DOCUMENT-CONTENT-RECORD`（sequence compound），
+滚动只移动它；history 根只剩 wrapper + presentation 两类孩子，tree band 重索引
+从 O(记录数) 降到 O(1)。
+
+**presentation 不能进 wrapper**：把 `STANDARD-PRESENTATION` 也搬进 wrapper 后，
+CLIM 的 `map-over-output-records-containing-position` 找不到块/文本 presentation，
+块点击和 M-x 块参数全部回归（10/3）。现在 wrapper 只收非 presentation 记录，
+presentation 仍是 history 直接孩子；平移 wrapper 时逐个平移这些直接孩子。
+
+跨页仍是一页窗口；下一刀是让旧页段落记录跨页缓存复用。
 
 ### CG5.3 真实窗口验收（待做）
 
@@ -57,8 +64,11 @@
   recorded=1/reused=25；
 - `check-repaint-idempotence`：6/0（记录数 1230 不变、两次 replay 像素一致）；
 - `check-surface-accept`：10/0（文本 presentation 在段落记录外，点击仍命中）；
-- `check-cg3-record-only`（MND）：7/0，records `(3996 . 1446)`；
-  MND 顶部截图与 CG5 之前逐像素一致（仅状态栏 1px 行差 72 像素）；
+- `check-cg3-record-only`（MND）：7/0，records `(3997 . 1446)`；滚动 p95
+  **27ms**（wrap 前 73ms，CG4.1 基线 42ms），refresh p95 28ms；顶部截图与
+  CG5 之前逐像素一致（仅状态栏 1px 行差 72 像素）；
+- `check-large-doc-record`（735KB）：scroll p50/p95 **18/28ms**（wrap 前 19/61ms），
+  warm refresh p95 6ms；首轮 refresh p95 89ms（wrap 的一次性搬移成本）；
 - `make smoke` 22/0、`make test` 383/0。
 
 实现细节（CG5.1 修正）：
@@ -73,9 +83,9 @@
 
 尝试过但回退（2026-12-11）：
 
-- **整页 wrapper**：把一页所有记录包进一个 `DOCUMENT-CONTENT-RECORD`，滚动只移动它。
-  MND 滚动 p95 从 73ms 降到 32ms，但复用段落时旧 wrapper 还握着 parent，
-  `ADD-OUTPUT-RECORD` 报 “already has a parent”；块参数 accept 也回归。已回退。
+- **整页 wrapper（第一版）**：把 presentation 也包进去；MND 滚动 27ms，但
+  presentation 命中不到（块点击/块参数回归）。已改成「只包非 presentation 记录」，
+  即现在提交的版本。
 - **跨页段落缓存**：把旧页段落记录留在窗格 hash 里跨页复用。合并函数能填到 26 条，
   但翻页后的 refresh 没有按预期重建/复用（计数显示 page2 后 cache 仍 0），
   没有作为可用功能提交。已回退。

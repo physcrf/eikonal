@@ -64,10 +64,18 @@ history 根记录会递归移动子记录并刷新各自的 band 索引，所以
           ;; 平移 history 根一次：复合记录的 position setter 递归移动子记录并刷新
           ;; band 索引。块记录必须有真 ink（见 typeset-block-record 的 default
           ;; initargs），否则 gs-ink-mixin 会拿 NIL region 调 TRANSFORM-REGION。
-          (multiple-value-bind (x y)
-              (eikonal.clim:output-record-position history)
-            (setf (eikonal.clim:output-record-position history)
-                  (values x (+ y delta))))
+          (let ((moved (or (document-surface-content-wrapper pane) history)))
+            (multiple-value-bind (x y)
+                (eikonal.clim:output-record-position moved)
+              (setf (eikonal.clim:output-record-position moved)
+                    (values x (+ y delta))))
+            (unless (eq moved history)
+              (dolist (child (coerce (eikonal.clim:output-record-children history) 'list))
+                (unless (eq child moved)
+                  (multiple-value-bind (cx cy)
+                      (eikonal.clim:output-record-position child)
+                    (setf (eikonal.clim:output-record-position child)
+                          (values cx (+ cy delta))))))))
           (setf (document-surface-content-record-scroll pane) scroll))))
     history))
 
@@ -133,7 +141,42 @@ recorded; the display loop re-adds the ones whose key still matches.
 "
   (let ((table (make-hash-table :test #'equal)))
     (when history
-      (dolist (child (eikonal.clim:output-record-children history))
-        (when (typep child 'document-paragraph-record)
-          (setf (gethash (document-paragraph-record-key child) table) child))))
+      (flet ((collect (record)
+               (when (typep record 'document-paragraph-record)
+                 (setf (gethash (document-paragraph-record-key record) table) record))))
+        (dolist (child (coerce (eikonal.clim:output-record-children history) 'list))
+          (if (typep child 'document-content-record)
+              (dolist (inner (coerce (eikonal.clim:output-record-children child) 'list))
+                (collect inner))
+              (collect child)))))
     table))
+
+(defclass document-content-record (eikonal.clim:standard-sequence-output-record)
+  ()
+  (:documentation "Paragraph/block records of one page, without presentations.
+
+Presentations stay direct children of the history: mapping them through this
+wrapper made them unreachable to CLIM's presentation hit-testing."))
+
+(defun document-surface-wrap-content (pane)
+  "Move non-presentation history children under one DOCUMENT-CONTENT-RECORD."
+  (let* ((history (with-noted-errors () (eikonal.clim:stream-output-history pane)))
+         (children (and history
+                        (coerce (eikonal.clim:output-record-children history) 'list)))
+         (existing (and children
+                        (find-if (lambda (child)
+                                   (typep child 'document-content-record))
+                                 children))))
+    (if existing
+        (setf (document-surface-content-wrapper pane) existing)
+        (when history
+          (let ((wrapper (make-instance 'document-content-record)))
+            (dolist (child children)
+              (unless (typep child 'eikonal.clim:presentation)
+                (eikonal.clim:delete-output-record child history)
+                (eikonal.clim:add-output-record child wrapper)))
+            (eikonal.clim:add-output-record wrapper history)
+            (setf (document-surface-content-wrapper pane) wrapper
+                  (document-surface-content-record-scroll pane)
+                  (document-surface-scroll-value pane))
+            wrapper)))))

@@ -574,6 +574,8 @@ position.  Presentations are recorded separately at absolute coordinates.
     (cond
       (reused
        (remhash key *document-surface-reused-paragraphs*)
+       (let ((parent (eikonal.clim:output-record-parent reused)))
+         (when parent (eikonal.clim:delete-output-record reused parent)))
        (setf (eikonal.clim:output-record-position reused) (values x record-y))
        (incf *document-surface-reused-paragraph-count*)
        (eikonal.clim:add-output-record
@@ -1089,6 +1091,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                    (*document-surface-reused-paragraph-count* 0))
               ;; 清的时候挂上“正在重画”的守卫，避免 WINDOW-CLEAR 触发的
               ;; HANDLE-REPAINT 在清完前又画一遍。
+              (setf (eikonal.editor.surface::document-surface-content-wrapper pane) nil)
               (let ((*document-surface-redrawing-p* t))
                 (eikonal.clim:window-clear pane))
               ;; 上一次滚动可能把 history 根平移过；重录前回到 (0,0)，否则新记录
@@ -1113,6 +1116,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                 (when record-start
                   (setf *document-surface-last-record-ms*
                         (%document-surface-milliseconds-since record-start))))
+              (document-surface-wrap-content pane)
               (setf (document-surface-content-window-start pane) window-start
                     (document-surface-content-window-height pane) window-height
                     (document-surface-content-record-key pane) key
