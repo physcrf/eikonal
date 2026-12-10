@@ -13,8 +13,10 @@
 (defparameter +live-write-tools+
   '("lisp-eval" "eval-batch" "lisp-compile" "lisp-load-system" "lisp-load-file"
     "lisp-compile-load"
-    ;; SF1: a whole-form replacement is a runtime write.  It asks per call (it is
-    ;; not in AUTO-ALLOWED-LIVE-EVAL-TOOL-P): editing source should stay explicit.
+    ;; SF1: a whole-form replacement is a runtime write.  2026-12-10 用户选择把
+    ;; 整个 lisp-source 族加进 AUTO-ALLOWED-LIVE-EVAL-TOOL-P（源码写在 workspace
+    ;; 边界内，和 write/edit 同一道边界）；这里留着是因为它仍然算 live 写
+    ;; （部署闸关着时要直接拒绝，不走审批）。
     "lisp-source-replace-form"
     "lisp-source-write-file"
     ;; SP1: replay executes transcript forms; it is an action, not a preview.
@@ -30,16 +32,17 @@ EIKONAL_AGENT_RUNTIME_WRITE 约束，工具自己会拒绝。")
   "审批面板的第三个选项；只有 live 写工具的请求才出现。")
 
 (defparameter *auto-allow-live-eval-p* t
-  "When true, LISP-EVAL / EVAL-BATCH and the whole LISP-LOAD family need no
-approval prompt.
+  "When true, LISP-EVAL / EVAL-BATCH, the whole LISP-LOAD family, the child
+image EVAL and the whole LISP-SOURCE family need no approval prompt.
 
-The user asked for eval to run without repeated prompts (2026-11-24), for
-`lisp-load-system` / `lisp-load-file` in every workspace (2026-11-26), and on
-2026-12-10 for `lisp-load` as a whole: `lisp-eval` is the strongest of them and
-already runs silently, so keeping `compile` behind a prompt was inconsistent.
-`lisp-source` write ops (`replace-form` / `write-file` / `session-replay`) are
-NOT in this list: editing source still asks.  Bind this to NIL to restore the
-old per-session approval panel for all of them.")
+History: eval without repeated prompts (2026-11-24); `lisp-load-system` /
+`lisp-load-file` in every workspace (2026-11-26); `lisp-load` as a whole
+(2026-12-10); then `eval` + `lisp-source` (2026-12-10, user's choice): the child
+image has no host side effects, and source writes sit on the same boundary as
+`write` / `edit` (the workspace), while replay is the same class as `lisp-load`.
+`lisp-build` / `run-test` / `run-audit` are NOT here: they spawn processes
+outside the sandbox.  Bind this to NIL to restore the old per-session approval
+panel for all of them.")
 
 (defun guarded-agent-trust-p ()
   "True when the deployment runs EIKONAL_AGENT_TRUST=guarded.
@@ -66,7 +69,14 @@ this check)."
                       ;; lisp-eval 本来就是这个名单里最强的那个，compile 留在提示
                       ;; 后面只是自相矛盾。lisp-source 的写 op 仍不在此列。
                       "lisp-load" "lisp-load-system" "lisp-load-file"
-                      "lisp-compile" "lisp-compile-file" "lisp-compile-load")
+                      "lisp-compile" "lisp-compile-file" "lisp-compile-load"
+                      ;; 2026-12-10 用户选「免 eval + 整个 lisp-source 族」：
+                      ;; child 镜像是零宿主副作用；源码写和 write/edit 是同
+                      ;; 一道边界（工作区），replay 和 lisp-load 同级。
+                      ;; lisp-build / run-test / run-audit 不在其中。
+                      "eval"
+                      "lisp-source" "lisp-source-replace-form" "lisp-source-write-file"
+                      "lisp-session-reset" "lisp-session-replay")
                :test #'string=)
        t))
 

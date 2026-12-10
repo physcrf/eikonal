@@ -100,25 +100,26 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
             (round (* height 0.05)))))
 
 (defparameter *document-surface-blank-caret-width-ratio* 0.5
-  "光标落点没有字符时，光标块宽度占行高（ascent+descent）的比例。
+  "光标落点没有字符时，光标块宽度的**封顶**（占行高 ascent+descent 的比例）。
 
-Emacs 的方块光标盖住**一个字符格**：字体的字符格宽本来就是行高的一半上下（终端里
-0.5 是常数）。这里按同一个比例给宽度，字号 / UI 缩放 / 主题字体一变也不用改常数。")
+字符格宽本身量一个半角英文字母（见 `DOCUMENT-SURFACE-BLANK-CARET-WIDTH`）；这个比例只
+用来封顶，免得某个字体把参考字报成整行宽。")
 
 (defun document-surface-blank-caret-width (pane ascent descent)
-  "光标落点**没有字符**可踩（行尾、空行、块边界）时的光标块宽度。
+  "光标落点**没有字符**可踩（行尾、空行、块边界）时的光标块宽度：**英文半角字符宽**。
 
-以前这里退回 `STREAM-CHARACTER-WIDTH #\\Space`，等比正文字体里空格只有 4px，而正文
-一个字母 10px、一个汉字 20px —— 空处光标就细成一根 4×39 的竖条，和 Emacs 那个方块
-光标完全不像（用户 2026-12-09 报「在空白处，光标应该是宽光标，和 emacs 一样」）。
+两次修的是同一处，方向相反：起先是 `STREAM-CHARACTER-WIDTH #\\Space`，等比正文字体里
+空格只有 4px，光标细成一根竖条（用户 2026-12-09「在空白处，光标应该是宽光标」）；后来
+改成「行高的一半」，可大字号行（标题行高 50）那就有 25px —— 正好是一个汉字宽，光标突然
+变成全角方块（用户 2026-12-09「默认光标宽度过宽，是全角字符宽度，改成英文半角字符宽度」）。
 
-取「行高的一半」和「一个空格宽」里较宽的那一个：空格宽是字符格的下限（等宽字体里它
-就等于字符格），行高比例负责等比字体。2px 是最后的兜底，绝不再给出细条。"
+现在量的是半角英文参考字（`#\\0`，任何字体里都是半角）的宽度，行高比例只当封顶，
+2px 兜底。"
   (let* ((height (+ (or ascent 0) (or descent 0)))
-         (space (with-noted-errors ()
-                  (eikonal.clim:stream-character-width pane #\Space)))
-         (cell (round (* height *document-surface-blank-caret-width-ratio*))))
-    (max 2 (or space 0) cell)))
+         (cap (round (* height *document-surface-blank-caret-width-ratio*)))
+         (half (with-noted-errors ()
+                 (eikonal.clim:stream-character-width pane #\0))))
+    (max 2 (or (and half (plusp half) (min half cap)) cap))))
 
 (defun %caret-cell-by-path (layout path offset)
   "块内位置：按路径找文字盒，回答 (values WIDTH CHARACTER STYLE)；没有给 NIL。

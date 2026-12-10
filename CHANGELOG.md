@@ -13,12 +13,24 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 `eval` 与 `lisp-source` 整族免审批**（用户选第 2 档）：
+  `*AUTO-ALLOW-LIVE-EVAL-P*` 再加 `eval`（child 镜像求值，零宿主副作用）和
+  `lisp-source` 族（replace-form / write-file / session-reset / session-replay）：
+  源码写与 `write`/`edit` 同在工作区边界内，replay 与已免的 `lisp-load` 同级。
+  `lisp-build` / `run-test` / `run-audit` 仍然问：它们起子进程、不在沙箱里。
 - **2026-12-10 lisp-load 整族免审批**（用户「lisp-load 仍然在审批」）：
   `*AUTO-ALLOW-LIVE-EVAL-P*` 的白名单扩到合并名 `lisp-load` 加它映射的五个原名
   （compile / compile-file / compile-load / load-file / load-system）。理由和
   bash/editor 那几条同源：`lisp-eval` 是最强的那个、本来就静默放行，把 compile 留在
   提示后面自相矛盾。`lisp-source` 的写 op（replace-form / write-file /
   session-replay）仍然逐次问。
+- **2026-12-09 空白处的光标块改成英文半角字符宽**（用户口径：「默认光标宽度过宽，是全角
+  字符宽度，改成英文半角字符宽度」）：`DOCUMENT-SURFACE-BLANK-CARET-WIDTH`（行尾、空行、
+  块边界上没有字符格可踩时的宽度）不再按「行高的一半」算 —— 标题行行高 50 时它是 25px，
+  正好一个汉字宽。现在量一个半角英文参考字（`#\\0`）的宽度，行高比例
+  （`*DOCUMENT-SURFACE-BLANK-CARET-WIDTH-RATIO*`）只当封顶，2px 兜底。
+  mnd.eikon 上实测：标题行 25 → 10，正文行 13 → 10，与正文真实字符格（`T` = 11）对齐。
+  这抵消了当天早些时候那条的过头（把 4px 的空格宽换成半行高）。
 - **2026-12-09 段首那个字的光标不再偏 3px**（用户口径：「段首的 T，光标落上去的时候有偏差」）：
   `+INLINE-OBJECT-CARET-GAP+`（3px）和新行内对象的细竖条光标，以前只看**节点序列**
   ——前一个节点是行内对象就让位。可 display 公式/图片是独占一行的，光标落在下一行行首时
