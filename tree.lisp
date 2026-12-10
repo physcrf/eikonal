@@ -46,7 +46,7 @@ G6d 之后没有 REWRITES/INSERTIONS：序列化走 canonical writer，无法从
       (case (eikonal.document:node-kind node)
         (:text (write-string (eikonal.document:node-text node) out))
         (:line-break (write-char #\Newline out))
-        (t (let ((plain (ignore-errors (eikonal.document:node-plain-text node))))
+        (t (let ((plain (ignore-errors (eikonal.document:node-rendered-text node))))
              (when plain (write-string plain out))))))))
 
 (defun make-tree-block (kind children attributes)
@@ -427,7 +427,7 @@ nodes, so no source-offset bookkeeping is needed."
   (let* ((children (eikonal.document:node-children cell))
          (inline (and children (tree-inline-markdown children :canonical canonical)))
          (text (or inline
-                   (eikonal.document:node-plain-text cell))))
+                   (eikonal.document:node-rendered-text cell))))
     ;; 单元格里不能有换行：换行会结束这一行、把后半个单元格拆成新行。压成空格。
     (markdown-md-escape-table-cell
      (with-output-to-string (out)
