@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 `run-test` 免逐次审批**：`+NO-APPROVAL-AGENT-TOOLS+`
+  （`code/chat/harness/harness-platform-query.lisp`）收 `run-test`；trusted 部署里
+  child/image 两种 mode 都 `:allow`（source `:routine`）。它不是只读工具（child 起
+  子进程、image 把 `eikonal.test` 装进 live image），所以单独一组，不混进只读名单；
+  guarded 部署仍然逐次问，`lisp-build` / `run-audit` 不变，动作空间 allow-set 仍然
+  先判。image 模式自己的运行时写闸（`PLATFORM-LISP-WRITE-ENABLED-P`）不受影响。
+  探针 `dev/probes/check-run-test-approval.lisp` 7/0。
+
 - **2026-12-10 修复 mnd.eikon 章节名不可见与 Esc 重画出错**：
   1) 记录路径的阈值 `DOCUMENT-SURFACE-TEXT-LENGTH` 改数 **rendered** 文本（CM3 T5
   之后公式/图片的 content 是空的，一份 50 KiB 的数学页只报 1.2 k 字符，被误判成

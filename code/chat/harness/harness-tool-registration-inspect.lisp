@@ -239,7 +239,8 @@ EIKONAL.TEST through the recorded image-load path and runs EIKONAL.TEST:RUN-ALL 
 in this image (the pure-layer make-test equivalent, no cold process); it ~
 returns counts, failed names and a bounded output, never the 382 passing ~
 lines. Use image for fast iteration; use child for UI/offscreen isolation or ~
-when the image is suspect."
+when the image is suspect. No per-call approval in trusted deployments ~
+(guarded still asks); image mode still needs EIKONAL_AGENT_RUNTIME_WRITE."
           (list "mode"
                 (list "type" "string"
                       "description" "child (default) or image."

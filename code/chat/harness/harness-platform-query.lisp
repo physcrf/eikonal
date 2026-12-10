@@ -148,8 +148,23 @@ loads in a bare harness image that has no editor at all (and no platform)."
 
 它们和编辑器工具族同一个口径：边界是「只读」，不是沙箱。`lisp-inspect` 的
 describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lisp-system` /
-`lisp-stale` 也只是查询。`lisp-build`、`run-audit`、`run-test` 不在其中：它们跑子进程
-或写编译产物。")
+`lisp-stale` 也只是查询。`lisp-build`、`run-audit` 不在其中：它们写编译产物/跑审计。
+`run-test` 也不在这里（它不是只读），但它另有免审批口径，见
++NO-APPROVAL-AGENT-TOOLS+。")
+
+(defparameter +no-approval-agent-tools+
+  '("run-test")
+  "正常部署里不需要逐次审批的 agent 工具。
+
+`run-test` 是例行验证步骤（AGENTS.md：`run-test {mode:\"image\"}` 跑纯层套件）。
+它**不是只读工具**：child 模式会起一个新鲜 SBCL（在 harness 沙箱之外），image 模式
+把 `eikonal.test` 装进 live image。所以这是按用户要求（2026-12-10「run-test 需要
+审批，改一下」）给的显式例外，不是把它归到只读类里。
+
+免掉的只是「逐次问」：image 模式自己的运行时写闸仍然生效
+（`PLATFORM-RUN-TEST-IMAGE` → `PLATFORM-LISP-WRITE-ENABLED-P`，闸关着时直接拒绝），
+审批免不免都不改变那道闸。`lisp-build` / `run-audit` 不在这里：它们写编译产物/跑审计，
+仍然逐次问。guarded 部署仍然问（见 %EDITOR-COMMAND-GATE）。")
 
 (defun %read-only-live-tool-p (tool)
   "TOOL 是只读 live-image 工具吗（不需要逐次审批）。"
@@ -164,7 +179,9 @@ describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lis
 只有 **metadata 标了 :ask 的命令**（revert-buffer 这种会丢未保存改动的）才问；
 读不到命令元数据也问，不放行。只读镜像工具（`lisp-inspect'、`lisp-project'、
 `lisp-system'、`lisp-stale' 等，见 +READ-ONLY-LIVE-TOOLS+）也放行 —— 它们只读
-定义/状态/历史，不跑代码、不改 image。editor-call-command 按命令元数据决定。
+定义/状态/历史，不跑代码、不改 image。例行测试工具（`run-test'，见
++NO-APPROVAL-AGENT-TOOLS+）也放行：它不是只读，但它是固定验证步骤，逐次问只是噪音；
+它的部署闸在工具内部，不靠审批。editor-call-command 按命令元数据决定。
 live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
 部署闸没开 → 直接拒绝（不弹无用的审批）；本会话已有 grant → 放行；否则问一次。
 其余交给下一个 listener。
@@ -202,6 +219,13 @@ live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
           tool effective op)
          (list :kind :ask
                :reason (format nil "guarded 模式：~a 会改 live image，逐次确认" effective)))
+        ;; 例行测试工具在 guarded 部署里仍然问：child 会起子进程，image 会把
+        ;; eikonal.test 装进 live image。
+        ((and (guarded-agent-trust-p)
+              (member tool +no-approval-agent-tools+ :test #'string=))
+         (list :kind :ask
+               :reason (format nil "guarded 模式：~a 会起子进程或装载测试系统，逐次确认"
+                               tool)))
         ((and (live-write-tool-p effective)
               (not (live-write-gate-open-p)))
          (list :kind :deny
@@ -227,6 +251,11 @@ live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
              (t
               (list :kind :ask
                     :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
+        ;; 例行测试工具（run-test）：固定验证步骤，不逐次问（用户 2026-12-10
+        ;; 「run-test 需要审批，改一下」）。它不是只读：child 起子进程、image 装
+        ;; 测试系统；免的是审批，image 模式的运行时写闸（工具内部）照样生效。
+        ((member tool +no-approval-agent-tools+ :test #'string=)
+         (list :kind :allow :source :routine))
         ;; 只读镜像工具：读定义/状态/历史不越出任何边界。用户 2026-12-10：
         ;; lisp-inspect 是只读的，不该逐次弹审批。
         ((and (%read-only-live-tool-p tool)

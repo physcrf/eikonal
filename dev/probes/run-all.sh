@@ -16,6 +16,7 @@ probes=(
   check-clim-internals
   check-av-keys
   check-read-only-approval
+  check-run-test-approval
   check-notify
   check-ask
   check-ask-async
