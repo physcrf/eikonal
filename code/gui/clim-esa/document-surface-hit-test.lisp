@@ -79,55 +79,31 @@
                         (typep box 'eikonal.typesetting:block-box))
                       (eikonal.typesetting:line-box-boxes line))))
 
+(defun document-surface-gap-at-pane-pixel (pane layout x y)
+  "窗格像素 (X, Y) → (values POSITION PREFIX-INDEX)；没有版面给 NIL。
+
+CM3 T2/T3：唯一命中入口是 `LAYOUT-GAP-AT-PIXEL`；前缀命中的第二个值是字符位。
+"
+  (let ((hit (eikonal.typesetting:layout-gap-at-pixel
+              layout
+              (document-surface-pane-x->layout-x x pane)
+              y)))
+    (cond
+      ((null hit) nil)
+      ((consp hit) (values (second hit) (third hit)))
+      (t (values hit nil)))))
+
 (defun document-surface-position-at-pixel-position (document layout x y &optional pane)
-  "像素 → document 位置；块文档走路径，扁平文档走扁平下标。没有命中给 NIL。"
-  (let ((x (document-surface-pane-x->layout-x x pane)))
-    (if (document-layout-has-blocks-p layout)
-        (multiple-value-bind (path offset)
-            (eikonal.typesetting:layout-path-at layout x y)
-          (when path
-            (doc:document-position-from-path document path offset)))
-        (multiple-value-bind (index offset)
-            (eikonal.typesetting:layout-position-at layout x y)
-          (when index
-            (doc:make-document-position index offset))))))
+  "窗格像素 → document 位置；CM3 T2/T3 只走 LAYOUT-GAP-AT-PIXEL。"
+  (declare (ignore document))
+  (multiple-value-bind (position prefix)
+      (document-surface-gap-at-pane-pixel pane layout x y)
+    (declare (ignore prefix))
+    position))
 
 (defun document-surface-position-at-pixel (pane layout x y)
-  (eikonal.typesetting:layout-position-at
-   layout (document-surface-pane-x->layout-x x pane) y))
-
-(defun document-surface-position-at-pixel-near (pane layout x y)
-  "像素 → 位置；点在行尾右边 / 最后一行下面时落到最近那一行的行尾。
-
-`LAYOUT-POSITION-AT` 只在点**落在某个盒子里**时回答位置，于是窗口底下一大片空白等于点
-不动 —— 对话区很高、内容很短时，点空白处什么也不会发生（用户 2026-11-02 报「鼠标点击不能
-把光标移动到对话框」）。Emacs 的规矩是：行尾右边落在行尾，最后一行下面落在正文末尾。"
-  (multiple-value-bind (index offset)
-      (document-surface-position-at-pixel pane layout x y)
-    (if index
-        (values index offset)
-        (let* ((lines (eikonal.typesetting:layout-lines layout))
-               (count (length lines)))
-          (when (plusp count)
-            (let* ((first (aref lines 0))
-                   (last (aref lines (1- count)))
-                   (top (eikonal.typesetting:line-box-y first))
-                   (bottom (+ (eikonal.typesetting:line-box-y last)
-                              (eikonal.typesetting:line-box-ascent last)
-                              (eikonal.typesetting:line-box-descent last)))
-                   (y (min (max y top) (max top (1- bottom))))
-                   (line (eikonal.typesetting:layout-line-at-y layout y)))
-              (when line
-                (document-surface-position-at-pixel
-                 pane layout
-                 ;; 夹到**这一行盒的实际左右沿**（`BOX-X` 起算），不是 0..行宽：右对齐的
-                 ;; 用户气泡整行在右边，按 0..行宽夹会把点在气泡左边的点击算进正文，
-                 ;; 点在气泡上反倒落空（用户 2026-11-03 报）。
-                 (let ((left (document-surface-layout-x->pane-x
-                              (eikonal.typesetting:box-x line) pane)))
-                   (max left
-                        (min x (+ left (eikonal.typesetting:box-width line)))))
-                 y))))))))
+  "扁平兼容入口：只回答位置（前缀停靠点取文档位置那一半）。"
+  (document-surface-position-at-pixel-position nil layout x y pane))
 
 (defun document-surface-object-box-at-pixel (layout x y &optional document)
   "LAYOUT 坐标 (X, Y) 下的对象框；返回 (values box object node-index path)。
@@ -263,28 +239,26 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
 (defun %document-surface-soft-wrap-side-at-y (pane layout position y)
   "点击/拖到版面 Y 时软换行边界该用哪一侧：目标行不是默认侧 → :NEXT。
 
-点击、拖选、方向键现在共用同一个边界/侧概念（`DOCUMENT-SURFACE-CARET-BOUNDARY-P`
-对块内路径也回答真）；以前块内分支直接把侧清成 NIL，点在块里折行的下一行行首时
-光标又跳回上一行行尾。
-"
-  (and position
-       (let* ((path (doc:document-position-path position))
-              (offset (doc:document-position-offset position))
-              (deep (> (length path) 1))
-              (caret-y (if deep
-                           (nth-value 1 (eikonal.typesetting:layout-path-caret
-                                         layout path offset))
-                           (nth-value 1 (eikonal.typesetting:layout-caret
-                                         layout position))))
-              (boundary-p (if deep
-                              (nth-value 4 (eikonal.typesetting:layout-path-caret
-                                            layout path offset))
-                              (nth-value 4 (eikonal.typesetting:layout-caret
-                                            layout position))))
-              (target (eikonal.typesetting:layout-line-at-y layout y)))
-         (and boundary-p caret-y target
-              (/= (eikonal.typesetting:line-box-y target) caret-y)
-              :next))))
+CM3 T2/T3：默认侧由 `LAYOUT-LINE-INDEX` 给（边界取上一行）；点击落在下一行的
+纵向带里就换成 :NEXT。"
+  (declare (ignore pane))
+  (when position
+    (let ((line (eikonal.typesetting:layout-line-index layout position))
+          (clicked nil)
+          (lines (eikonal.typesetting:layout-content-lines layout)))
+      (when line
+        (loop for candidate across lines
+              for top = (eikonal.typesetting:content-line-y candidate)
+              for bottom = (+ top
+                              (eikonal.typesetting:content-line-ascent candidate)
+                              (eikonal.typesetting:content-line-descent candidate))
+              when (<= top y bottom)
+                do (setf clicked candidate)
+                   (return))
+        (and clicked
+             (not (eq clicked line))
+             (nth-value 4 (eikonal.typesetting:layout-stop-geometry layout position))
+             :next)))))
 
 (defun document-surface-click (pane x y &key shift)
   "处理 PANE 上 (X, Y) 的左键点击，返回是否消费。
@@ -389,45 +363,34 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
                        layout layout-x content-y)
                   (focus-choice-input pane)
                   (return-from document-surface-click t))
-                (let ((position (document-surface-position-at-pixel-position
-                                 document layout x content-y pane)))
-                  (when position
-                    (when (and (not shift)
-                               (let* ((path (doc:document-position-path position))
-                                      (node (doc:document-node-at-path document path)))
-                                 (and node
-                                      (eq (doc:node-kind node) :text)
-                                      (integerp (getf (doc:node-attributes node)
-                                                      :choice-index)))))
-                      (focus-choice-input pane)
-                      (return-from document-surface-click t))
-                    (unless shift
-                      (setf (document-surface-mark pane) nil))
-                    ;; 点击也是导航：位置/侧/选区/滚动/整块刷新走同一个
-                    ;; `DOCUMENT-SURFACE-APPLY-CARET`，不再自己拼 SET-CARET + REFRESH。
-                    (document-surface-apply-caret
-                     pane position
-                     :side (%document-surface-soft-wrap-side-at-y
-                            pane layout position content-y)
-                     :refresh :full)
-                    (return-from document-surface-click t))))
-              (multiple-value-bind (index offset)
-                  (document-surface-position-at-pixel-near pane layout x content-y)
-                (when index
-                  (when (and shift (not (document-surface-mark pane)))
-                    (setf (document-surface-mark pane)
-                          (base:view-state-caret state)))
-                  (unless shift
-                    (setf (document-surface-mark pane) nil))
-                  (let ((position (doc:make-document-position index offset)))
-                    ;; 点在软换行边界上时按**点在哪一行**定侧：点下一行行首就画在
-                    ;; 下一行，别又跳回上一行行尾。
-                    (document-surface-apply-caret
-                     pane position
-                     :side (%document-surface-soft-wrap-side-at-y
-                            pane layout position content-y)
-                     :refresh :full))
-                  t)))))))))
+                (let ((hit (eikonal.typesetting:layout-gap-at-pixel
+                            layout
+                            (document-surface-pane-x->layout-x x pane)
+                            content-y)))
+                  (when hit
+                    (let ((position (if (consp hit) (second hit) hit))
+                          (prefix (and (consp hit) (third hit))))
+                      (when (and (not shift)
+                                 (let* ((path (doc:document-position-path position))
+                                        (node (doc:document-node-at-path document path)))
+                                   (and node
+                                        (eq (doc:node-kind node) :text)
+                                        (integerp (getf (doc:node-attributes node)
+                                                        :choice-index)))))
+                        (focus-choice-input pane)
+                        (return-from document-surface-click t))
+                      (unless shift
+                        (setf (document-surface-mark pane) nil))
+                      ;; 点击也是导航：位置/侧/选区/滚动/整块刷新走同一个
+                      ;; `DOCUMENT-SURFACE-APPLY-CARET`。
+                      (document-surface-apply-caret
+                       pane position
+                       :prefix prefix
+                       :side (and (not prefix)
+                                  (%document-surface-soft-wrap-side-at-y
+                                   pane layout position content-y))
+                       :refresh :full)
+                      (return-from document-surface-click t))))))))))))
 
 (defun document-surface-drag-to (pane x y)
   "鼠标拖动到 (X, Y)：保持按下时的 mark，把光标移过去扩选。
@@ -491,8 +454,8 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
                     (document-surface-repaint-drag-move
                      pane old-position old-rect scroll old-mark old-selection)
                     (return-from document-surface-drag-to t))))
-              (let ((position (document-surface-position-at-pixel-position
-                               document layout x content-y pane)))
+              (multiple-value-bind (position prefix)
+                  (document-surface-gap-at-pane-pixel pane layout x content-y)
                 (when position
                   ;; A drag that started inside a block object and left it
                   ;; must not keep a nested path as its start: the fragment
@@ -515,23 +478,26 @@ PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲
                     (setf (document-surface-mark pane) anchor)
                     (document-surface-apply-caret
                      pane position
-                     :side (%document-surface-soft-wrap-side-at-y
-                            pane layout position content-y)
+                     :prefix prefix
+                     :side (and (not prefix)
+                                (%document-surface-soft-wrap-side-at-y
+                                 pane layout position content-y))
                      :refresh :none :ensure nil))
                   (document-surface-repaint-drag-move
                    pane old-position old-rect scroll old-mark old-selection)
                   t)))
-            (multiple-value-bind (index offset)
-                (document-surface-position-at-pixel-near pane layout x content-y)
-              (when index
+            (multiple-value-bind (position prefix)
+                (document-surface-gap-at-pane-pixel pane layout x content-y)
+              (when position
                 (setf (document-surface-mark pane)
                       (document-surface-drag-anchor pane))
-                (let ((position (doc:make-document-position index offset)))
-                  (document-surface-apply-caret
-                   pane position
-                   :side (%document-surface-soft-wrap-side-at-y
-                          pane layout position content-y)
-                   :refresh :none :ensure nil))
+                (document-surface-apply-caret
+                 pane position
+                 :prefix prefix
+                 :side (and (not prefix)
+                            (%document-surface-soft-wrap-side-at-y
+                             pane layout position content-y))
+                 :refresh :none :ensure nil)
                 (document-surface-repaint-drag-move
                  pane old-position old-rect scroll old-mark old-selection)
                 t)))))))

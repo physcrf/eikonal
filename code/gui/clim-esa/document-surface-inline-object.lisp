@@ -71,19 +71,16 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
                                     :inline-object))
                        (1+ index))))))
         (when wanted
-          (let* ((path (doc:document-position-path caret))
-                 (y (nth-value 1 (if (> (length path) 1)
-                                     (eikonal.typesetting:layout-path-caret
-                                      layout path offset)
-                                     (eikonal.typesetting:layout-caret layout caret))))
-                 (line (and y (eikonal.typesetting:layout-line-at-y layout y))))
+          (let ((line (eikonal.typesetting:layout-line-index layout caret)))
             (when line
-              (eikonal.typesetting:ensure-line-boxes layout line)
-              (and (find wanted (eikonal.typesetting:line-box-boxes line)
-                         :key (lambda (box)
-                                (eikonal.typesetting:box-node-index box))
-                         :test #'eql)
-                   t))))))))
+              (let ((line-box
+                      (eikonal.typesetting:content-line-line line)))
+                (eikonal.typesetting:ensure-line-boxes layout line-box)
+                (and (find wanted (eikonal.typesetting:line-box-boxes line-box)
+                           :key (lambda (box)
+                                  (eikonal.typesetting:box-node-index box))
+                           :test #'eql)
+                     t)))))))))
 
 (defun document-surface-inline-object-adjacent-p (pane)
   "光标压在行内对象上，或紧挨在它前面时返回真。
@@ -114,57 +111,34 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
                       (length (doc:node-text current)))
                    (eq (doc:node-kind next) :inline-object))))))))
 
-(defun document-surface-block-content-object-rect (layout node-index)
-  "块 NODE-INDEX 里第一行第一个真内容盒是**行内对象**时，返回 (values X WIDTH)（LAYOUT 坐标）。
+(defun document-surface-inline-object-adjacent-p (pane)
+  "光标压在行内对象上，或紧挨在它前面时返回真。
 
-给「块位置的光标站到对象右边」用（用户 2026-12-10：「只能在 G 的左边」）：对象不占字符，
-块里没有「对象之后」的文档位置，只能靠窗格的 `DOCUMENT-SURFACE-CARET-OBJECT-SIDE` 挪 X。"
-  (let* ((line (find-if (lambda (candidate)
-                          (= (eikonal.typesetting:line-box-node-first candidate)
-                             node-index))
-                        (eikonal.typesetting:layout-lines layout)))
-         (host (and line
-                    (find-if (lambda (box)
-                               (typep box 'eikonal.typesetting:block-box))
-                             (eikonal.typesetting:line-box-boxes line))))
-         (inner (and host
-                     (find-if (lambda (child)
-                                (typep child 'eikonal.typesetting:line-box))
-                              (eikonal.typesetting:vbox-children host))))
-         (content (and inner
-                       (find-if (lambda (child)
-                                  (not (and (eikonal.typesetting:text-box-p child)
-                                            (eikonal.typesetting:text-box-line-prefix-p
-                                             child))))
-                                (eikonal.typesetting:line-box-boxes inner)))))
-    (when (typep content 'eikonal.typesetting.clim:typeset-object-box)
-      (values (+ (eikonal.typesetting:box-x host)
-                 (eikonal.typesetting:box-x content))
-              (eikonal.typesetting:box-width content)))))
-
-(defun document-surface-object-side-target (pane direction)
-  "光标停在「块里只有一个行内对象」的位置上时，按左右在对象两侧切换；吃掉键返回 T。
-
-位置只有一个（偏移 0，对象不占字符），所以「对象右边」只能记在窗格上（见
-`DOCUMENT-SURFACE-CARET-OBJECT-SIDE`）。:RIGHT 从左边过去、:LEFT 从右边回来。"
-  (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
-         (index (and caret (doc:document-position-index caret)))
-         (offset (and caret (doc:document-position-offset caret)))
-         (layout (and index (eikonal.editor.surface:document-surface-layout pane)))
-         (rect (and layout
-                    (zerop (or offset 1))
-                    (multiple-value-list
-                     (document-surface-block-content-object-rect layout index))))
-         (side (eikonal.editor.surface:document-surface-caret-object-side pane)))
-    (when (and rect (first rect))
-      (cond
-        ((and (eq direction :right) (null side))
-         (setf (eikonal.editor.surface:document-surface-caret-object-side pane) :after)
-         t)
-        ((and (eq direction :left) (eq side :after))
-         (setf (eikonal.editor.surface:document-surface-caret-object-side pane) nil)
-         t)
-        (t nil)))))
+公式退出到前面时，文档光标常落在前一个文本节点末尾（例如 `\"   \"` 后面），
+对象不在光标索引上而在**下一个**节点。只看 INLINE-OBJECT-AT-CARET 会漏掉它，
+光标又变回宽方块盖住公式第一个字（用户 2026-11-24：从 f(x) 前面出来遮住 f）。"
+  (multiple-value-bind (object node)
+      (document-surface-inline-object-at-caret pane)
+    (declare (ignore node))
+    (or object
+        (let* ((session (and pane (document-surface-session pane)))
+               (document (and session (base:session-document session)))
+               (caret (and session
+                           (base:view-state-caret
+                            (base:session-view-state session))))
+               (index (and caret (doc:document-position-index caret)))
+               (offset (and caret
+                            (doc:document-position-offset caret)))
+               (count (and document
+                           (doc:document-node-count document))))
+          (when (and document caret index offset count
+                     (< (1+ index) count))
+            (let ((current (doc:document-node-at document index))
+                  (next (doc:document-node-at document (1+ index))))
+              (and (eq (doc:node-kind current) :text)
+                   (= offset
+                      (length (doc:node-text current)))
+                   (eq (doc:node-kind next) :inline-object))))))))
 
 (defun document-surface-move-caret-with-object (pane direction)
   "让行内对象先吃方向键；没吃才移动文本光标，落到对象上时让它接管。"

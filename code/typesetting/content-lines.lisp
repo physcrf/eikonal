@@ -256,7 +256,7 @@ anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
 (defun %stop-prefix-index (stop)
   (and (%stop-prefix-p stop) (third stop)))
 
-(defun layout-stop-geometry (layout stop)
+(defun layout-stop-geometry (layout stop &optional affinity)
   "STOP 的像素几何：(values X Y ASCENT DESCENT BOUNDARY-P).
 
 STOP is a document position (a gap) or `(:prefix POSITION K)` for the K-th
@@ -266,8 +266,9 @@ boundary (two lines share it; AFFINITY picked one).
 "
   (let* ((position (%stop-position stop))
          (prefix-index (%stop-prefix-index stop))
-         (affinity (and (consp stop) (>= (length stop) 4)
-                        (getf (cddr stop) :affinity)))
+         (affinity (or affinity
+                       (and (consp stop) (>= (length stop) 4)
+                            (getf (cddr stop) :affinity))))
          (line (layout-line-index layout position affinity)))
     (when line
       (let* ((line-x (content-line-x line))

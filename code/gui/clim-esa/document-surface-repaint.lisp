@@ -443,7 +443,15 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
        :extend (and extend (zerop index))))))
 
 (defun %document-surface-character-target (pane direction &key goal-x)
-  "字符级左/右；块内路径走 `%DOCUMENT-SURFACE-MOVE-PATH-POSITION`。"
+  "Character-level left/right over the gap algebra (CM3 T3).
+
+Soft-wrap boundaries still need a side flip before the character moves: the
+same gap is drawn at the previous line's end and the next line's start, so
+right at the boundary first switches to `:next`, and left from `:next` comes
+back before moving.  Inside one container the move is exactly
+`DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`, which already covers blocks,
+inline objects, line breaks and container tails.
+"
   (declare (ignore goal-x))
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
@@ -451,51 +459,24 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
          (layout (document-surface-layout pane))
          (affinity (document-surface-caret-affinity pane)))
     (when (and document caret)
-      (let* ((path (doc:document-position-path caret))
-             (index (doc:document-position-index caret))
-             (offset (doc:document-position-offset caret))
-             (node (doc:document-node-at-path document path)))
+      (let ((boundary (document-surface-caret-boundary-p pane)))
         (cond
-          ;; 顶层块起点：左右不是「整块跳过」，而是进块第一折 / 前一个块最后一折。
-          ;; 上/下早就会进块；左右以前把块当原子，方向键语义在这里分叉。
-          ((and node (eq (doc:node-kind node) :block)
-                (eq direction :right))
-           (values (or (%document-first-leaf-position document path)
-                       caret)
-                   nil nil))
-          ((and node (eq (doc:node-kind node) :block)
-                (eq direction :left))
-           (values (%document-position-before-top
-                    document (aref path 0))
-                   nil nil))
-          ((and (> (length path) 1)
-                (member direction '(:left :right)))
-           (values (%document-surface-move-path-position
-                    document caret direction)
-                   nil nil))
+          ((and boundary (eq direction :right) (null affinity))
+           (values caret :next nil))
+          ((and boundary (eq direction :left) (eq affinity :next))
+           (values caret nil nil))
           (t
-           (cond
-              ;; 边界上：右移先换到下一行行首，左移先换回上一行行尾。
-              ((and (eikonal.editor.surface:document-surface-caret-boundary-p pane)
-                    (eq direction :right)
-                    (null affinity))
-               (values caret :next nil))
-              ((and (eikonal.editor.surface:document-surface-caret-boundary-p pane)
-                    (eq direction :left)
-                    (eq affinity :next))
-               (values caret nil nil))
-              ((eq direction :left)
-               (let ((new (eikonal.editor.surface:%document-surface-move-left document caret)))
-                 (values new
-                         (and layout
-                              (nth-value 4
-                                         (eikonal.typesetting:layout-caret
-                                          layout new))
-                              :next)
-                         nil)))
-              (t
-               (values (eikonal.editor.surface:%document-surface-move-right document caret)
-                       nil nil)))))))))
+           (let ((target (if (eq direction :left)
+                             (eikonal.document:document-gap-prev document caret)
+                             (eikonal.document:document-gap-next document caret))))
+             (when target
+               (values target
+                       (and layout
+                            (eq direction :left)
+                            (nth-value 4 (eikonal.typesetting:layout-stop-geometry
+                                          layout target))
+                            :next)
+                       nil)))))))))
 
 (defun %document-surface-display-line-target (pane direction &key goal-x)
   "上下走显示行；没有版面时退回按节点走。"
@@ -515,20 +496,22 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
               (let ((position (or row-position
                                   (doc:make-document-position row-index row-offset))))
                 ;; 「这一按到底有没有往下走」由 `%DOCUMENT-SURFACE-MOVE-DISPLAY-ROW`
-                ;; 自己判（用带软换行侧的 y）；这里不再补第二次 —— 两处各前进一个字，
-                ;; 边界那一按就会跳过下一行的第一个字（2026-12-08）。
+                ;; 自己判；这里不再补第二次。
                 (values position row-affinity (or stored row-x)))
-              (ecase direction
-                (:up
-                 (multiple-value-bind (new-index new-offset)
-                     (eikonal.editor.surface:%document-surface-move-up document index offset)
-                   (values (doc:make-document-position new-index new-offset)
-                           nil nil)))
-                (:down
-                 (multiple-value-bind (new-index new-offset)
-                     (eikonal.editor.surface:%document-surface-move-down document index offset)
-                   (values (doc:make-document-position new-index new-offset)
-                           nil nil))))))))))
+              ;; CM3 T3：有版面就只按内容行走；没有相邻行就是走不动，
+              ;; 不再退回「按节点」把光标挪到别的参数行上。
+              (when (null (document-surface-layout pane))
+                (ecase direction
+                  (:up
+                   (multiple-value-bind (new-index new-offset)
+                       (eikonal.editor.surface:%document-surface-move-up document index offset)
+                     (values (doc:make-document-position new-index new-offset)
+                             nil nil)))
+                  (:down
+                   (multiple-value-bind (new-index new-offset)
+                       (eikonal.editor.surface:%document-surface-move-down document index offset)
+                     (values (doc:make-document-position new-index new-offset)
+                             nil nil)))))))))))
 
 (register-document-surface-motion-unit
  :character #'%document-surface-character-target)
@@ -589,10 +572,6 @@ Returns (values MODE STOP)：
         pane (eikonal.editor.surface:document-surface-caret pane)
         :direction direction
         :prefix stop))
-      ;; 块里只有一个行内对象（「$G$」这种标题）：对象左边就是偏移 0 的唯一位置，
-      ;; 对象右边没有文档位置。左右在两侧之间切换，X 由窗格的
-      ;; DOCUMENT-SURFACE-CARET-OBJECT-SIDE 决定（见 DOCUMENT-SURFACE-CARET-PIXELS）。
-      ((document-surface-object-side-target pane direction))
       (t
        (document-surface-move pane
                               (if (member direction '(:up :down))

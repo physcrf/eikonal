@@ -361,6 +361,19 @@ Idempotent; the answer is itself a legal gap when the input is."
                                  (document-position-internal position))
         position)))
 
+(defun document-position-same-container-p (first second)
+  "True when FIRST and SECOND are gaps of the same container (same parent path).
+
+Root-level gaps (path length 1) share the document as their container.  The
+edit primitives use this to decide that a range is a text edit rather than a
+structural command (CM3 T4).
+"
+  (let ((first-path (document-position-path first))
+        (second-path (document-position-path second)))
+    (and (= (length first-path) (length second-path))
+         (equalp (subseq first-path 0 (1- (length first-path)))
+                 (subseq second-path 0 (1- (length second-path)))))))
+
 (defun document-position-gap-p (document position)
   "True when POSITION is a legal, canonical gap of DOCUMENT.
 

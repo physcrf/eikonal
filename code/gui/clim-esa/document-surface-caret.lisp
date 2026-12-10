@@ -103,11 +103,7 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便�
   (let* ((layout (eikonal.editor.surface:document-surface-layout pane))
          (caret (document-surface-caret pane)))
     (when (and layout caret)
-      (let ((path (doc:document-position-path caret)))
-        (if (> (length path) 1)
-            (nth-value 4 (eikonal.typesetting:layout-path-caret
-                          layout path (doc:document-position-offset caret)))
-            (nth-value 4 (eikonal.typesetting:layout-caret layout caret)))))))
+      (nth-value 4 (eikonal.typesetting:layout-stop-geometry layout caret)))))
 
 (defparameter +inline-object-caret-gap+ 3.0
   "文档光标紧跟在一个行内对象后面时，向右让出的像素。
@@ -160,10 +156,17 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
       ;; 光标由任何路径挪动：旧的软换行侧与旧 goal column 都作废，行首前缀里的
       ;; 停止位也一样（前缀不是文档位置，移动位置就等于离开前缀）。放在这里，
       ;; 点击/搜索/撤销/翻页不需要各自记着清。
+      ;; CM3 §1.1：光标永远不落在块路径上；块路径折到第一个叶子缝隙。
+      (when (and document position)
+        (let* ((path (doc:document-position-path position))
+               (node (doc:document-node-at-path document path)))
+          (when (and node (eq (doc:node-kind node) :block)
+                     (zerop (doc:document-position-offset position)))
+            (setf position (or (doc:document-gap-next document position)
+                               position)))))
       (setf (eikonal.editor.surface:document-surface-caret-affinity pane) nil
             (eikonal.editor.surface:document-surface-caret-goal pane) nil
             (eikonal.editor.surface:document-surface-caret-prefix pane) nil
-            (eikonal.editor.surface:document-surface-caret-object-side pane) nil
             (base:view-state-caret state) position)
       (%document-surface-sync-buffer-point session position)
       (let ((mark (eikonal.editor.surface:document-surface-mark pane)))

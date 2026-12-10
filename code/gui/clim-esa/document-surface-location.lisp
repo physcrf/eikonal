@@ -134,12 +134,11 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
 ;;; index/offset 或 path/offset → pane 坐标；绘制与命中共用。
 (defun document-surface-caret-pixels (pane layout node-index offset
                                       &optional prefer-next-line position)
-  "光标像素位置（typeset layout）。
+  "光标像素位置（CM3 T2/T3：唯一的 LAYOUT-STOP-GEOMETRY 入口）。
 
-PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行行首。
-
-空文档没有行，LAYOUT-CARET 给 NIL；这里按窗格字体的 ascent/descent 造一个行高，
-否则空缓冲区里根本看不见光标（连点进去都不知道该往哪打字）。"
+PREFER-NEXT-LINE 是软换行边界上的 affinity（:next 取下一行行首）。前缀停靠位由
+`DOCUMENT-SURFACE-CARET-PREFIX` 变成 `(:prefix POSITION K)` 停靠点。空文档没有行，
+这里按窗格字体的 ascent/descent 造一个行高，否则空缓冲区里根本看不见光标。"
   (if (or (null layout)
           (zerop (length (eikonal.typesetting:layout-lines layout))))
       (let ((style (with-noted-errors () (eikonal.clim:medium-text-style pane))))
@@ -153,88 +152,26 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
                          (with-noted-errors ()
                            (eikonal.clim:text-style-descent style pane)))
                     0)))
-      (let* ((position (or position
-                           (let ((caret (and pane (eikonal.editor.surface:document-surface-caret pane))))
-                             (and caret
-                                  (= node-index
-                                     (doc:document-position-index caret))
-                                  (= offset
-                                     (doc:document-position-offset caret))
-                                  caret))))
-             (path (and position (doc:document-position-path position)))
-             ;; 光标停在行首生成前缀（节号、圆点）里：x 由前缀盒的字符偏移给，
-             ;; 文档位置不动（见 `DOCUMENT-SURFACE-CARET-PREFIX`）。只在算的正是
-             ;; 当前光标位置时生效，别的调用方（IME、状态行）不受影响。
-             (prefix (and pane position
-                          (eikonal.editor.surface:document-surface-caret-prefix pane)
-                          (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
-                            (and caret
-                                 (= node-index (doc:document-position-index caret))
-                                 (= offset (doc:document-position-offset caret))))
-                          (multiple-value-list
-                           (eikonal.typesetting:layout-path-line-prefix
-                            layout path offset))))
-             (nested (and path (> (length path) 1) path))
+      (let* ((caret (and pane (eikonal.editor.surface:document-surface-caret pane)))
+             (position (or position caret))
+             (current-p (and caret position
+                             (= node-index (doc:document-position-index caret))
+                             (= offset (doc:document-position-offset caret))))
+             (prefix-index (and current-p
+                                (eikonal.editor.surface:document-surface-caret-prefix pane)))
+             (stop (if prefix-index
+                       (list :prefix position prefix-index)
+                       position))
              (object-gap
-               ;; 行内对象**就在这一行、紧挨在光标左边**时让 3px；对象独占一行
-               ;; （display 公式）时不让 —— 否则段首那个字的光标会偏离左缘
-               ;; （用户 2026-12-09 报「段首的 T，光标落上去的时候有偏差」）。
-               (if (and (not nested) (zerop offset) (plusp node-index)
-                        (document-surface-object-on-caret-line-p
-                         pane))
+               (if (and (not prefix-index)
+                        (zerop offset)
+                        (plusp node-index)
+                        (document-surface-object-on-caret-line-p pane))
                    eikonal.editor.surface:+inline-object-caret-gap+
                    0)))
-        (cond
-          ;; 前缀里的停止位：x = 前缀盒左缘 + 第 K 个字符的偏移。
-          ((and prefix (first prefix) (second prefix))
-           (destructuring-bind (box line x y ascent descent first-text)
-               prefix
-             (declare (ignore line first-text))
-             (let* ((offsets (eikonal.typesetting:text-box-offsets box))
-                    (k (min (max (eikonal.editor.surface:document-surface-caret-prefix pane) 0)
-                            (max 0 (1- (length offsets))))))
-               (values (document-surface-layout-x->pane-x
-                        (+ x (aref offsets k)) pane)
-                       y ascent descent))))
-          (nested
-           (multiple-value-bind (x y ascent descent)
-               (eikonal.typesetting:layout-path-caret
-                layout nested offset :prefer-next-line prefer-next-line)
-             ;; 光标停在**行内对象自己的位置**（`#(17 0)`）上时，左右两侧共用这个位置，
-             ;; 只能靠 CARET-OBJECT-SIDE 换 X（用户 2026-12-10：「光标还是只能在 G 的
-             ;; 左边」，因为这一支以前完全不看那个标志）。
-             (let ((object-rect
-                     (and (eq (eikonal.editor.surface:document-surface-caret-object-side pane)
-                              :after)
-                          (zerop offset)
-                          (multiple-value-list
-                           (eikonal.typesetting:layout-path-object-rect
-                            layout nested)))))
-               (if (and object-rect (first object-rect) (second object-rect))
-                   (values (document-surface-layout-x->pane-x
-                            (+ (first object-rect) (second object-rect)) pane)
-                           y ascent descent)
-                   (values (and x (document-surface-layout-x->pane-x x pane))
-                           y ascent descent)))))
-          (t
-           (multiple-value-bind (x y ascent descent)
-               (eikonal.typesetting:layout-caret
-                layout (doc:make-document-position node-index offset)
-                :prefer-next-line prefer-next-line)
-             ;; 块里行内对象的**另一侧**：文档位置还是偏移 0（对象不占字符），只是把
-             ;; 光标画到对象右缘（用户 2026-12-10：「只能在 G 的左边」；按 → 应该能站到
-             ;; 右边，退格才删得掉那个对象）。
-             (let ((object-right
-                     (and x
-                          (eq (eikonal.editor.surface:document-surface-caret-object-side pane)
-                              :after)
-                          (multiple-value-list
-                           (document-surface-block-content-object-rect
-                            layout node-index)))))
-               (if (and object-right (first object-right) (second object-right))
-                   (values (document-surface-layout-x->pane-x
-                            (+ (first object-right) (second object-right)) pane)
-                           y ascent descent)
-                   (values (and x (document-surface-layout-x->pane-x
-                                   (+ x object-gap) pane))
-                           y ascent descent)))))))))
+        (multiple-value-bind (x y ascent descent)
+            (eikonal.typesetting:layout-stop-geometry
+             layout stop (and prefer-next-line :next))
+          (when (and x y)
+            (values (and x (document-surface-layout-x->pane-x (+ x object-gap) pane))
+                    y ascent descent))))))

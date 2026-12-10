@@ -219,20 +219,7 @@
                 #:note-pane-presentation-segments
                 #:paint-block-fold-indicators)
   (:import-from #:eikonal.editor.base
-                #:%document-child-count-at
-                #:%document-first-leaf-position
-                #:%document-last-leaf-position
-                #:%document-next-sibling-position
-                #:%document-position-after-path
-                #:%document-position-before-top
-                #:%document-previous-sibling-position
-                #:%document-range-editable-p
-                #:%document-same-top-p
-                #:%document-surface-move-path-position
-                #:%document-text-end-before-break
-                #:%document-text-position-p
-                #:%document-text-start-after-break
-                #:document-caret-description)
+                                                                                                                                                                                         #:document-caret-description)
   (:import-from #:eikonal.editor.base
                 #:text-editing-table)
   (:import-from #:eikonal.editor.base
@@ -392,19 +379,10 @@
    #:com-document-surface-line-end
    #:com-document-surface-forward-paragraph
    #:com-document-surface-backward-paragraph
-   #:%document-surface-move-left-flat
    #:%document-surface-move-up
    #:%document-surface-move-down
-   #:%document-surface-move-right-flat
    #:%document-surface-move-left
    #:%document-surface-move-right
-   #:%document-surface-display-row-target-p
-   #:%document-surface-line-continuation-p
-   #:%document-surface-innermost-block
-   #:%document-surface-row-position
-   #:%document-surface-move-block-row
-   #:%display-row-clamped-x
-   #:%display-row-path-position
    #:%document-surface-move-display-row
    #:%document-surface-page-clamp
    #:document-surface-goto-position
@@ -419,7 +397,6 @@
    #:document-layout-has-blocks-p
    #:document-surface-position-at-pixel-position
    #:document-surface-position-at-pixel
-   #:document-surface-position-at-pixel-near
    #:document-surface-object-box-at-pixel
    #:document-surface-link-at
    #:document-surface-object-editable-p
@@ -591,7 +568,6 @@
    ;; BASE 的列表里；这里补一条让 EIKONAL.EDITOR.SURFACE:DOCUMENT-SURFACE-CARET-PREFIX
    ;; 能读出来（2026-12-10，构建被它挡住时补的）。
    #:document-surface-caret-prefix
-   #:document-surface-caret-object-side
    #:document-surface-selection-ink
    #:document-selection-text-range
    #:document-surface-draw-selection
@@ -601,7 +577,6 @@
    #:document-surface-caret-block-insets
    #:*document-surface-blank-caret-width-ratio*
    #:document-surface-blank-caret-width
-   #:%caret-cell-by-path
    #:document-surface-caret-cell
    #:%document-surface-draw-composition
    #:%document-surface-note-caret-position
@@ -697,19 +672,6 @@
    #:layout-typeset-p
    #:layout-width
    #:typeset-metrics
-   #:%document-first-leaf-position
-   #:%document-last-leaf-position
-   #:%document-position-before-top
-   #:%document-child-count-at
-   #:%document-previous-sibling-position
-   #:%document-next-sibling-position
-   #:%document-same-top-p
-   #:%document-range-editable-p
-   #:%document-surface-move-path-position
-   #:%document-position-after-path
-   #:%document-text-position-p
-   #:%document-text-end-before-break
-   #:%document-text-start-after-break
    #:document-surface-backspace-range
    #:document-caret-description
    #:document-surface-delete-range-after

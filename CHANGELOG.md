@@ -13,6 +13,23 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CM3 T2/T3：光标只由「停靠点 + 内容行」决定（GUI 已切换）**：
+  文档 surface 的绘制、命中、拖动、退格/Delete 全部走 T2 的
+  `LAYOUT-STOP-GEOMETRY` / `LAYOUT-GAP-AT-PIXEL` / `LAYOUT-CONTENT-LINES`：
+  光标格由内容行的盒给出（不再有 `%CARET-CELL-BY-PATH` 与块路径兜底），点击/
+  拖动直接得到缝隙或行首前缀停靠位，左右移动就是 `DOCUMENT-GAP-PREV/NEXT`
+  （块、对象、换行、容器尾隙同一套），上下移动在内容行索引上走一行并用目标列
+  重新命中（不再有 `%DOCUMENT-SURFACE-MOVE-BLOCK-ROW` / 表格行/显示行路径），
+  退格/Delete 是 `[前一个缝隙, 光标)` / `[光标, 下一个缝隙)`（跨容器给 NIL）。
+  删掉对象侧别 `CARET-OBJECT-SIDE`：对象右侧现在就是一个真实的文档缝隙
+  （`#(…, 对象+1)`），退格删对象、Delete 删下一个原子都由 T4 的嵌套编辑完成。
+  光标写入点 `SET-CARET` 把块路径折成第一个叶子缝隙（CM3 §1.1）。
+  新探针 `dev/probes/check-caret-gaps.lisp`（文字/行尾/换行/对象左右/块首尾 10 项）；
+  `make test` 383/0、`make smoke` 22/0（真实离屏窗口起来并跑完编辑场景）。
+  遗留：旧 `LAYOUT-CARET` / `LAYOUT-PATH-CARET` / `LAYOUT-POSITION-AT` /
+  `LAYOUT-PATH-AT` 已无生产调用方，只剩纯层测试在用，下一步按 T2 尾巴删除并把
+  测试迁到 stop 几何。
+
 - **2026-12-10 CM3 T4：嵌套 `DOCUMENT-REPLACE`（同容器、任意深度）**：
   `DOCUMENT-REPLACE` / `-INSERT` / `-DELETE` 现在接受块内同一容器的范围：端点可以
   落在 run 内（拆 prefix/suffix），重建容器后沿祖先链克隆到顶层，用一次

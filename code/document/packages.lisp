@@ -129,6 +129,7 @@
    #:document-position-valid-p
    #:document-position-valid-in-nodes-p
    #:document-position-canonical
+   #:document-position-same-container-p
    #:document-position-gap-p
    #:document-gap-prev
    #:document-gap-next

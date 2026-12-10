@@ -305,7 +305,8 @@ T4 依赖 T1–T3；T5 最后。
 
 状态：**进行中**。T1 完成；T2 完成第一半（行携带位置 + 内容行索引 + 缝隙几何/
 命中，纯层测试通过），GUI 尚未切换、旧几何未删；T4 完成（嵌套 replace/insert/
-delete + tree backend 整节点快路）；T3/T5 未开工。
+delete + tree backend 整节点快路）；T2 第二半 + T3 生产路径完成（GUI 绘制/命中/
+移动/退格已切到 stop 几何，对象侧别删除；旧几何只剩测试引用待删）；T5 未开工。
 
 - **T1（完成，提交 `feat(document): one gap algebra for positions`）**：
   `DOCUMENT-POSITION-VALID-P` 成为唯一判定，`FROM-PATH`/注解/片段/编辑原语都
@@ -329,7 +330,15 @@ delete + tree backend 整节点快路）；T3/T5 未开工。
   跨容器 boundary error；`text-document` 嵌套报错。tree backend 的整节点同容器
   区间直接走新实现 → 块内行内对象可删。测试 `document/test/nested-edit.lisp` 与
   `dev/probes/check-nested-edit.lisp`；`make test` 383/0。
-- **下一步**：T2 第二半（`DOCUMENT-SURFACE-*` 切到 stop 几何/命中，删
+- **T2 第二半 + T3（生产路径完成，提交 `refactor(caret): drive the surface from gap stops`）**：
+  绘制/命中/拖动/左右/上下/退格/Delete 全部走 `LAYOUT-STOP-GEOMETRY` /
+  `LAYOUT-GAP-AT-PIXEL` / `LAYOUT-CONTENT-LINES`；`CARET-OBJECT-SIDE`、
+  `%DOCUMENT-SURFACE-MOVE-BLOCK-ROW`、显示行路径、扁平移动、`%CARET-CELL-BY-PATH`
+  与 path-motion 的祖先链辅助都删除（约 −1480 行）。对象右侧成为真实缝隙。
+  `dev/probes/check-caret-gaps.lisp` 10/0；`make test` 383/0、`make smoke` 22/0。
+  遗留：`LAYOUT-CARET`/`LAYOUT-PATH-CARET`/`LAYOUT-POSITION-AT`/`LAYOUT-PATH-AT`
+  已无生产调用方，纯层测试还引用，待迁移后删除。
+- **下一步**：迁移旧几何测试并删除旧函数、T5（`DOCUMENT-SURFACE-*` 切到 stop 几何/命中，删
   `LAYOUT-CARET`/`LAYOUT-PATH-CARET`/`LAYOUT-POSITION-AT`/`LAYOUT-PATH-AT` 与
   对象矩形补丁）、T3（caret-stop 类型、`GAP-PREV/NEXT` 移动、前缀停靠位、删
   侧别/前缀槽）、T4（嵌套 `DOCUMENT-REPLACE`）、T5（plain/rendered 投影）。
