@@ -65,6 +65,12 @@
    ;; PF1.2: pagedata payloads and (data-ref NAME)
    #:page-data-missing
    #:page-data-missing-name
+   ;; PF1.7: optional zlib compression of a payload
+   #:page-data-corrupt
+   #:page-data-corrupt-name
+   #:page-payload-compress
+   #:page-payload-decompress
+   #:*page-payload-compression*
    #:base64-decode
    #:base64-encode
    #:eval-page-pagedata

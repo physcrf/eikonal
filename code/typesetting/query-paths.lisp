@@ -65,36 +65,83 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
 偏移 0。
 
 生成的行首前缀（节号、圆点）不是文档位置，跳过它：点在节号上回答块路径、偏移 0，
-光标落在标题第一个文字前面（见 `TEXT-BOX-LINE-PREFIX-P`）。"
+光标落在标题第一个文字前面（见 `TEXT-BOX-LINE-PREFIX-P`）。
+
+点在**同一行文字右边**的空白（标题只有一个字、整行大半是空白时最常见）时按「最近的
+那个字」回答：那里没有盒，但视觉上属于这一行。以前这种情况给 NIL，于是点标题右侧的
+空白毫无反应、上下移动的目标列越过短线也走不进来（用户 2026-12-10 报「有个
+1.1.1.1.1 G，光标无法进去」，点、方向键都不行）。整行一个文字盒都没有（内容全是
+行内对象）时退回最近的块盒。"
   (let ((best nil)
         (best-depth -1)
         (block nil)
-        (block-depth -1))
+        (block-depth -1)
+        (next-box nil)                  ; 在点的右边、最近的那个文字盒
+        (prev-box nil)                  ; 在点的左边、最近的那个文字盒
+        (near-block nil)                ; 同一行里离点最近的块盒（不要求点在盒里）
+        (near-dist most-positive-double-float))
     (map-box-tree
      layout
      (lambda (box bx by line)
        (declare (ignore line))
        (multiple-value-bind (left top right bottom) (%box-absolute-rect box bx by)
-         (cond
-           ((and (text-box-p box)
-                 (not (text-box-line-prefix-p box))
+         (cond ((and (text-box-p box)
+                     (not (text-box-line-prefix-p box))
+                     (<= left x right)
+                     (<= top y bottom)
+                     (> (length (text-box-path box)) best-depth))
+                (let* ((path (text-box-path box))
+                       (column (%text-box-hit-column box x left)))
+                  (setf best (list path (+ (text-box-start box) column))
+                        best-depth (length path))))
+               ((and (block-box-p box)
+                     (<= left x right)
+                     (<= top y bottom)
+                     (> (length (block-box-path box)) block-depth))
+                (setf block (list (block-box-path box) 0)
+                      block-depth (length (block-box-path box))))
+           ;; 行内对象：点落在对象盒里就是**对象自己的路径**（`#(17 0)`），不是块路径
+           ;; —— B 方案：位置可以指向节点本身，删除/选中才有对象可谈。
+           ((and (not (typep box 'text-box))
+                 (not (typep box 'block-box))
+                 (let ((source (ignore-errors (box-source box))))
+                   (and source (> (length source) 1)))
                  (<= left x right)
                  (<= top y bottom)
-                 (> (length (text-box-path box)) best-depth))
-            (let* ((path (text-box-path box))
-                   (column (%text-box-hit-column box x left)))
-              (setf best (list path (+ (text-box-start box) column))
-                    best-depth (length path))))
-           ((and (block-box-p box)
-                 (<= left x right)
-                 (<= top y bottom)
-                 (> (length (block-box-path box)) block-depth))
-            (setf block (list (block-box-path box) 0)
-                  block-depth (length (block-box-path box))))))))
+                 (> (length (box-source box)) best-depth))
+            (setf best (list (coerce (box-source box) 'simple-vector) 0)
+                  best-depth (length (box-source box))))
+               ((and (text-box-p box)
+                     (not (text-box-line-prefix-p box))
+                     (<= top y bottom))
+                (if (> left x)
+                    (when (or (null next-box)
+                              (< left (box-x next-box)))
+                      (setf next-box box))
+                    (when (or (null prev-box)
+                              (> right (+ (box-x prev-box) (box-width prev-box))))
+                      (setf prev-box box))))
+               ((and (block-box-p box)
+                     (<= top y bottom))
+                (let ((dist (cond ((< x left) (- left x))
+                                  ((> x right) (- x right))
+                                  (t 0.0))))
+                  (when (or (< dist near-dist)
+                            (and (= dist near-dist)
+                                 (or (null near-block)
+                                     (> (length (block-box-path box))
+                                        (length (block-box-path near-block))))))
+                    (setf near-block box
+                          near-dist dist))))))))
     (cond (best (values (first best) (second best)))
           (block (values (first block) (second block)))
+          (next-box (values (text-box-path next-box)
+                            (text-box-start next-box)))
+          (prev-box (values (text-box-path prev-box)
+                            (+ (text-box-start prev-box)
+                               (length (text-box-string prev-box)))))
+          (near-block (values (block-box-path near-block) 0))
           (t nil))))
-
 (defun %path-first-line (layout path)
   "PATH 所指块的第一行（块里没有行时退回 NIL）。"
   (let ((found nil))
@@ -259,6 +306,40 @@ NIL。X/Y 与 `LAYOUT-PATH-CARET` 用同一个原点（只差那个盒的 `BOX-X
                   first-text))))))
 
 
+(defun %object-box-at-path (layout path)
+  "PATH 指向**行内对象**时返回 (values BOX BX BY)。
+
+对象盒的 `BOX-SOURCE` 就是文档路径（`#(17 0)`）；TEXT-BOX / BLOCK-BOX 另有一套
+偏移语义，这里只认「有源路径、既不是文字也不是块」的盒。"
+  (when (and path (> (length path) 1))
+    (let ((wanted (coerce path 'simple-vector))
+          (found nil))
+      (map-box-tree
+       layout
+       (lambda (box bx by line)
+         (declare (ignore line))
+         (unless found
+           (let ((source (ignore-errors (box-source box))))
+             (when (and source
+                        (not (typep box 'text-box))
+                        (not (typep box 'block-box))
+                        (equalp (coerce source 'simple-vector) wanted))
+               (setf found (list box bx by)))))))
+      (values-list found))))
+
+(defun layout-path-object-rect (layout path)
+  "PATH 指向行内对象时返回 (values X WIDTH Y ASCENT DESCENT)，否则 NIL。
+
+给光标的「对象右侧」用：对象是原子节点，左右两侧共用同一个位置，只能靠 X 区分。
+"
+  (multiple-value-bind (box bx by) (%object-box-at-path layout path)
+    (when box
+      (values (+ bx (box-x box))
+              (box-width box)
+              by
+              (box-height box)
+              (box-depth box)))))
+
 (defun layout-path-caret (layout path offset &key prefer-next-line)
   "路径位置 → (values x y ascent descent boundary-p)；找不到给 NIL。
 
@@ -294,9 +375,18 @@ NIL。X/Y 与 `LAYOUT-PATH-CARET` 用同一个原点（只差那个盒的 `BOX-X
                     (if line (line-box-ascent line) (box-height box))
                     (if line (line-box-descent line) (box-depth box))
                     boundary-p)))
-        ;; 不是文字位置：块/行起点（offset 0 的块路径）。
-        (let ((line (%path-first-line layout path)))
-          (when line
+        ;; 行内对象的位置（`#(17 0)`）：对象的盒就是它的几何，没有字符偏移。
+        (multiple-value-bind (object-box obx oby)
+            (%object-box-at-path layout path)
+          (if object-box
+              (values (+ obx (box-x object-box))
+                      oby
+                      (box-height object-box)
+                      (box-depth object-box)
+                      nil)
+              ;; 不是文字位置：块/行起点（offset 0 的块路径）。
+              (let ((line (%path-first-line layout path)))
+                (when line
             (let ((first-box (find-if (lambda (box)
                                         (and (typep box 'text-box)
                                              (not (text-box-line-prefix-p box))))
@@ -307,7 +397,7 @@ NIL。X/Y 与 `LAYOUT-PATH-CARET` 用同一个原点（只差那个盒的 `BOX-X
                       (line-box-y line)
                       (line-box-ascent line)
                       (line-box-descent line)
-                      nil)))))))
+                      nil)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 路径版视觉行首/行尾与下一折（块内 C-a / C-e / C-k）

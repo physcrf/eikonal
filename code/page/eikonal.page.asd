@@ -2,7 +2,10 @@
   :version "1.0.0"
   :license "BSD"
   :description "Page objects, header, whitelist and placeholders (PB1 phase C)"
-  :depends-on ("eikonal.conditions" "eikonal.document")
+  :depends-on ("eikonal.conditions" "eikonal.document"
+               ;; PF1.7: pagedata payload compression (zlib).  Both are pure
+               ;; Lisp; SALZA2 compresses, CHIPZ decompresses.
+               "salza2" "chipz")
   :serial t
   :components ((:file "packages")
                (:file "page-whitelist")

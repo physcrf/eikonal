@@ -186,11 +186,22 @@ MODE 必须是 document-editable（txt/md 等）；返回 frame。已经开着�
 (bind-key 'main-document-surface-table '((#\c :control) (#\o :control))
           'eikonal.editor.surface:com-document-surface-open-link)
 
-;;; 编辑区的 M-left 要回聊天面板。DOCUMENT-EDITOR 继承链里的 M-left 是一个前缀项，
-;;; 只等下一键、永远不执行焦点命令；必须绑在**当前帧实际使用的子表**上才盖得住
-;;; （用户 2026-11-24）。M-right / 上下仍保留块结构命令。
+;;; **四个 M-方向键在编辑区都归窗口焦点导航**（用户 2026-12-10 定）。DOCUMENT-EDITOR
+;;; 继承链里的 M-left 是一个前缀项，只等下一键、永远不执行焦点命令；必须绑在
+;;; **当前帧实际使用的子表**上才盖得住（用户 2026-11-24）。M-right 以前继承的是文档
+;;; 结构表的「降级/缩进」，M-up / M-down 以前是块上移/下移 —— 同一批键两套意思，于是
+;;; 按左换窗口、按右降标题。块结构命令现在只用 M-{ / M-} 与 C-M-上下。
 (bind-key 'main-document-surface-table '(:left :meta)
           'eikonal.editor.chat:com-window-focus-left)
+
+(bind-key 'main-document-surface-table '(:right :meta)
+          'eikonal.editor.chat:com-window-focus-right)
+
+(bind-key 'main-document-surface-table '(:up :meta)
+          'eikonal.editor.chat:com-window-focus-up)
+
+(bind-key 'main-document-surface-table '(:down :meta)
+          'eikonal.editor.chat:com-window-focus-down)
 
 (defmethod eikonal.editor.surface:document-surface-pane-of-frame ((frame eikonal))
   (frame-main-surface-pane frame))

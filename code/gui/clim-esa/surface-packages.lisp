@@ -583,6 +583,7 @@
    ;; BASE 的列表里；这里补一条让 EIKONAL.EDITOR.SURFACE:DOCUMENT-SURFACE-CARET-PREFIX
    ;; 能读出来（2026-12-10，构建被它挡住时补的）。
    #:document-surface-caret-prefix
+   #:document-surface-caret-object-side
    #:document-surface-selection-ink
    #:document-selection-text-range
    #:document-surface-draw-selection

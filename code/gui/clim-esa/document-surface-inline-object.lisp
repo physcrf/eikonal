@@ -114,6 +114,58 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
                       (length (doc:node-text current)))
                    (eq (doc:node-kind next) :inline-object))))))))
 
+(defun document-surface-block-content-object-rect (layout node-index)
+  "块 NODE-INDEX 里第一行第一个真内容盒是**行内对象**时，返回 (values X WIDTH)（LAYOUT 坐标）。
+
+给「块位置的光标站到对象右边」用（用户 2026-12-10：「只能在 G 的左边」）：对象不占字符，
+块里没有「对象之后」的文档位置，只能靠窗格的 `DOCUMENT-SURFACE-CARET-OBJECT-SIDE` 挪 X。"
+  (let* ((line (find-if (lambda (candidate)
+                          (= (eikonal.typesetting:line-box-node-first candidate)
+                             node-index))
+                        (eikonal.typesetting:layout-lines layout)))
+         (host (and line
+                    (find-if (lambda (box)
+                               (typep box 'eikonal.typesetting:block-box))
+                             (eikonal.typesetting:line-box-boxes line))))
+         (inner (and host
+                     (find-if (lambda (child)
+                                (typep child 'eikonal.typesetting:line-box))
+                              (eikonal.typesetting:vbox-children host))))
+         (content (and inner
+                       (find-if (lambda (child)
+                                  (not (and (eikonal.typesetting:text-box-p child)
+                                            (eikonal.typesetting:text-box-line-prefix-p
+                                             child))))
+                                (eikonal.typesetting:line-box-boxes inner)))))
+    (when (typep content 'eikonal.typesetting.clim:typeset-object-box)
+      (values (+ (eikonal.typesetting:box-x host)
+                 (eikonal.typesetting:box-x content))
+              (eikonal.typesetting:box-width content)))))
+
+(defun document-surface-object-side-target (pane direction)
+  "光标停在「块里只有一个行内对象」的位置上时，按左右在对象两侧切换；吃掉键返回 T。
+
+位置只有一个（偏移 0，对象不占字符），所以「对象右边」只能记在窗格上（见
+`DOCUMENT-SURFACE-CARET-OBJECT-SIDE`）。:RIGHT 从左边过去、:LEFT 从右边回来。"
+  (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
+         (index (and caret (doc:document-position-index caret)))
+         (offset (and caret (doc:document-position-offset caret)))
+         (layout (and index (eikonal.editor.surface:document-surface-layout pane)))
+         (rect (and layout
+                    (zerop (or offset 1))
+                    (multiple-value-list
+                     (document-surface-block-content-object-rect layout index))))
+         (side (eikonal.editor.surface:document-surface-caret-object-side pane)))
+    (when (and rect (first rect))
+      (cond
+        ((and (eq direction :right) (null side))
+         (setf (eikonal.editor.surface:document-surface-caret-object-side pane) :after)
+         t)
+        ((and (eq direction :left) (eq side :after))
+         (setf (eikonal.editor.surface:document-surface-caret-object-side pane) nil)
+         t)
+        (t nil)))))
+
 (defun document-surface-move-caret-with-object (pane direction)
   "让行内对象先吃方向键；没吃才移动文本光标，落到对象上时让它接管。"
   ;; OWNED 必须**在移动之前**取：`try-inline-object-move` 在对象末尾没吃键时会

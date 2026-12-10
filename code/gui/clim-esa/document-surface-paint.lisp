@@ -142,12 +142,39 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                   (char string relative)
                   (eikonal.typesetting:text-box-style box)))))))
 
+(defun %line-first-text-boxes (line)
+  "LINE 里（必要时下钻进「装块」的行盒）最靠前的**文字盒**列表。
+
+块文档的顶层行盒里只有一个 BLOCK-BOX（标题、目录、代码卡都这样），文字在它自己的
+行盒里：方块要反白那个字，就得下钻一层拿到真正带字符的盒。"
+  (labels ((descend (line)
+             (let ((boxes (eikonal.typesetting:line-box-boxes line)))
+               (or (let ((texts (remove-if #'eikonal.typesetting:text-box-line-prefix-p
+                                           (remove-if-not #'eikonal.typesetting:text-box-p
+                                                          boxes))))
+                     (and texts texts))
+                   (let ((block (find-if (lambda (box)
+                                           (typep box 'eikonal.typesetting:block-box))
+                                         boxes)))
+                     (when block
+                       (let ((child (find-if (lambda (child)
+                                               (typep child 'eikonal.typesetting:line-box))
+                                             (eikonal.typesetting:vbox-children block))))
+                         (and child (descend child)))))))))
+    (descend line)))
+
 (defun document-surface-caret-cell (layout node-index offset
                                     &optional prefer-next-line position prefix)
   "光标所在格的 (values WIDTH CHARACTER STYLE)；行尾/对象上没有字符时给 NIL。
 
-块内位置（路径多于一层）走 `%CARET-CELL-BY-PATH`；扁平位置按 `LAYOUT-CARET`
-选行、只收同一显示行里的文字盒（软换行边界取上一行行尾，跨行的盒不取）。
+块内位置（路径多于一层）走 `%CARET-CELL-BY-PATH`。其余位置先按 `LAYOUT-CARET` 选行，
+候选盒由 `%LINE-FIRST-TEXT-BOXES` 给（它会下钻进「装块」的行盒，块文档的顶层行盒里
+只有块盒）；先取 `TEXT-BOX-NODE-INDEX` 对得上的盒，没有就取第一个覆盖 OFFSET 的盒。
+
+第二条兜底是**块节点上的位置**（路径长 1、顶层就是整块）：块里文字盒的
+`TEXT-BOX-NODE-INDEX` 是块内局部下标，和块下标只是碰巧相等，所以不能只按它挑。少了
+这条，方块只有底色，把那个字整个盖住而不反白（用户 2026-12-10 报「从聊天区切到编辑区，
+光标在第一个 T 上，位置有偏差，而且盖住了 T，没有反色显示」）。
 
 PREFIX 非 NIL 时光标停在**生成的行首前缀**（节号、圆点）里：格宽与反白字都取那个
 前缀盒的第 PREFIX 个字符，所以方块里显示的是节号本身（看起来就是一段普通只读文字）。
@@ -174,40 +201,39 @@ PREFIX 非 NIL 时光标停在**生成的行首前缀**（节号、圆点）里�
   (let ((range (with-noted-errors ()
                  (eikonal.typesetting:layout-line-range-for-node
                   layout node-index))))
-    (unless range
-      (return-from document-surface-caret-cell nil))
-    (let ((caret-y (nth-value
-                    1 (eikonal.typesetting:layout-caret
-                       layout (doc:make-document-position
-                               node-index offset)
-                       :prefer-next-line prefer-next-line))))
-      (loop for line-index from (car range) below (cdr range)
-            for line = (progn
-                         (eikonal.typesetting:ensure-line-boxes layout
-                                                                (aref (eikonal.typesetting:layout-lines layout)
-                                                                      line-index))
-                         (aref (eikonal.typesetting:layout-lines layout)
-                               line-index))
-            when (or (null caret-y)
-                     (= (eikonal.typesetting:line-box-y line) caret-y))
-              do (dolist (box (eikonal.typesetting:line-box-boxes line))
-                   (when (and (eikonal.typesetting:text-box-p box)
-                              (= (eikonal.typesetting:text-box-node-index box)
-                                 node-index)
-                              (<= (eikonal.typesetting:text-box-start box) offset)
-                              (< offset (eikonal.typesetting:text-box-end box)))
-                     (let* ((start (eikonal.typesetting:text-box-start box))
-                            (string (eikonal.typesetting:text-box-string box))
-                            (relative (- offset start))
-                            (offsets (eikonal.typesetting:text-box-offsets box))
-                            (length (length string)))
-                       (when (< relative length)
-                         (return-from document-surface-caret-cell
-                           (values (- (aref offsets (1+ relative))
-                                      (aref offsets relative))
-                                   (char string relative)
-                                   (eikonal.typesetting:text-box-style
-                                    box)))))))))))
+    (when range
+      (let* ((lines (eikonal.typesetting:layout-lines layout))
+             (caret-y (nth-value
+                       1 (eikonal.typesetting:layout-caret
+                          layout (doc:make-document-position node-index offset)
+                          :prefer-next-line prefer-next-line)))
+             (candidates
+               (loop for line-index from (car range) below (cdr range)
+                     for line = (progn
+                                  (eikonal.typesetting:ensure-line-boxes
+                                   layout (aref lines line-index))
+                                  (aref lines line-index))
+                     when (or (null caret-y)
+                              (= (eikonal.typesetting:line-box-y line) caret-y))
+                       append (%line-first-text-boxes line))))
+        (flet ((take-from (boxes)
+                 (dolist (box boxes)
+                   (let* ((start (eikonal.typesetting:text-box-start box))
+                          (string (eikonal.typesetting:text-box-string box))
+                          (relative (- offset start))
+                          (offsets (eikonal.typesetting:text-box-offsets box)))
+                     (when (and (not (minusp relative)) (< relative (length string)))
+                       (return-from document-surface-caret-cell
+                         (values (- (aref offsets (1+ relative))
+                                    (aref offsets relative))
+                                 (char string relative)
+                                 (eikonal.typesetting:text-box-style box))))))))
+          (or (take-from (remove-if-not
+                          (lambda (box)
+                            (= (eikonal.typesetting:text-box-node-index box)
+                               node-index))
+                          candidates))
+              (take-from candidates)))))))
 
 (defun %document-surface-draw-composition
     (pane x baseline ascent descent text caret)

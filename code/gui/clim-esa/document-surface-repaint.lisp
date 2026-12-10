@@ -589,6 +589,10 @@ Returns (values MODE STOP)：
         pane (eikonal.editor.surface:document-surface-caret pane)
         :direction direction
         :prefix stop))
+      ;; 块里只有一个行内对象（「$G$」这种标题）：对象左边就是偏移 0 的唯一位置，
+      ;; 对象右边没有文档位置。左右在两侧之间切换，X 由窗格的
+      ;; DOCUMENT-SURFACE-CARET-OBJECT-SIDE 决定（见 DOCUMENT-SURFACE-CARET-PIXELS）。
+      ((document-surface-object-side-target pane direction))
       (t
        (document-surface-move pane
                               (if (member direction '(:up :down))

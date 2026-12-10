@@ -186,6 +186,11 @@ column, instead of leaving a stale goal behind for the next up/down.
    ;; 所以它只能挂在窗格上；SET-CARET 一处清掉（任何按位置移动光标的路都会经过那里）。
    (caret-prefix :initform nil
                  :accessor eikonal.editor.surface:document-surface-caret-prefix)
+   ;; 光标停在**块里行内对象的另一侧**：`:AFTER` = 画在对象右缘（块位置的正文偏移
+   ;; 还是 0 —— 对象不占字符，块里没有「对象之后」的位置，见 DOCUMENT-POSITION-FROM-PATH）。
+   ;; 与 CARET-PREFIX 一样挂在窗格上，SET-CARET 一处清掉。
+   (caret-object-side :initform nil
+                      :accessor eikonal.editor.surface:document-surface-caret-object-side)
    ;; 浮层滚动条：悬停在 :thumb / :track 上，或正在拖动（值是按下时指针在 thumb 里的
    ;; 偏移像素）。只在内容比视口高时出现，见 DOCUMENT-SURFACE-SCROLL 的滚动条一节。
    ;; 鼠标是否停在窗格里：浮层滚动条只在鼠标进来时出现（见 DOCUMENT-SURFACE-SCROLL）。

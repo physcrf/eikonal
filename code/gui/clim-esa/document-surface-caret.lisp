@@ -163,6 +163,7 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
       (setf (eikonal.editor.surface:document-surface-caret-affinity pane) nil
             (eikonal.editor.surface:document-surface-caret-goal pane) nil
             (eikonal.editor.surface:document-surface-caret-prefix pane) nil
+            (eikonal.editor.surface:document-surface-caret-object-side pane) nil
             (base:view-state-caret state) position)
       (%document-surface-sync-buffer-point session position)
       (let ((mark (eikonal.editor.surface:document-surface-mark pane)))

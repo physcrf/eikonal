@@ -70,6 +70,7 @@
    #:layout-path-text-box-at #:layout-innermost-block-at-path
    ;; 路径版视觉行首/行尾（块内 C-a/C-e/C-k）。
    #:layout-line-edge-path-at #:layout-line-next-row-start-path
+   #:layout-path-object-rect
    ;; 绘制
    #:paint-box #:paint-block-frame #:*paint-block-frames*
    #:block-frame-paint-enabled-p))

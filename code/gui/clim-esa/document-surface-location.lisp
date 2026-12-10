@@ -200,13 +200,41 @@ PREFER-NEXT-LINE 见 `LAYOUT-CARET`：软换行边界上把光标画到下一行
            (multiple-value-bind (x y ascent descent)
                (eikonal.typesetting:layout-path-caret
                 layout nested offset :prefer-next-line prefer-next-line)
-             (values (and x (document-surface-layout-x->pane-x x pane))
-                     y ascent descent)))
+             ;; 光标停在**行内对象自己的位置**（`#(17 0)`）上时，左右两侧共用这个位置，
+             ;; 只能靠 CARET-OBJECT-SIDE 换 X（用户 2026-12-10：「光标还是只能在 G 的
+             ;; 左边」，因为这一支以前完全不看那个标志）。
+             (let ((object-rect
+                     (and (eq (eikonal.editor.surface:document-surface-caret-object-side pane)
+                              :after)
+                          (zerop offset)
+                          (multiple-value-list
+                           (eikonal.typesetting:layout-path-object-rect
+                            layout nested)))))
+               (if (and object-rect (first object-rect) (second object-rect))
+                   (values (document-surface-layout-x->pane-x
+                            (+ (first object-rect) (second object-rect)) pane)
+                           y ascent descent)
+                   (values (and x (document-surface-layout-x->pane-x x pane))
+                           y ascent descent)))))
           (t
            (multiple-value-bind (x y ascent descent)
                (eikonal.typesetting:layout-caret
                 layout (doc:make-document-position node-index offset)
                 :prefer-next-line prefer-next-line)
-             (values (and x (document-surface-layout-x->pane-x
-                             (+ x object-gap) pane))
-                     y ascent descent)))))))
+             ;; 块里行内对象的**另一侧**：文档位置还是偏移 0（对象不占字符），只是把
+             ;; 光标画到对象右缘（用户 2026-12-10：「只能在 G 的左边」；按 → 应该能站到
+             ;; 右边，退格才删得掉那个对象）。
+             (let ((object-right
+                     (and x
+                          (eq (eikonal.editor.surface:document-surface-caret-object-side pane)
+                              :after)
+                          (multiple-value-list
+                           (document-surface-block-content-object-rect
+                            layout node-index)))))
+               (if (and object-right (first object-right) (second object-right))
+                   (values (document-surface-layout-x->pane-x
+                            (+ (first object-right) (second object-right)) pane)
+                           y ascent descent)
+                   (values (and x (document-surface-layout-x->pane-x
+                                   (+ x object-gap) pane))
+                           y ascent descent)))))))))

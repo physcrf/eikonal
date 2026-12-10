@@ -158,6 +158,97 @@
     (check "读→写两次字节相同"
            (string= (read-file-text path) (read-file-text path2)))))
 
+;;; ---------------------------------------------------------------------------
+;;; 5. 压缩 payload（PF1.7）
+;;; ---------------------------------------------------------------------------
+
+(let* ((hello (map '(vector (unsigned-byte 8)) #'char-code "hello"))
+       (zlib (eikonal.page:page-payload-compress hello)))
+  (check "zlib 压缩/解压往返"
+         (equalp hello (eikonal.page:page-payload-decompress zlib)))
+  (let ((page (load-page-text
+               (text "(preamble :version 1 :requires ())"
+                     (format nil "(pagedata (z :png ~s :compression :zlib))"
+                             (eikonal.page:base64-encode zlib))
+                     "(document (data-ref z))"))))
+    (check "读端解 :compression :zlib"
+           (equalp hello (first (eikonal.page:document-elements page)))))
+  (let ((page (load-page-text
+               (format nil "~a~%~a~%~a~%"
+                       "(preamble :version 1 :requires ())"
+                       (format nil "(pagedata (v :png #(~{~d~^ ~}) :compression :zlib))"
+                               (coerce zlib 'list))
+                       "(document (data-ref v))"))))
+    (check "读端也认 '(:compression :zlib)' + 十进制字节向量"
+           (equalp hello (first (eikonal.page:document-elements page)))))
+  (check "坏 zlib -> page-data-corrupt"
+         (handler-case
+             (progn
+               (load-page-text
+                (text "(preamble :version 1 :requires ())"
+                      "(pagedata (bad :png \"aGVsbG8=\" :compression :zlib))"
+                      "(document \"body\")"))
+               nil)
+           (eikonal.page:page-data-corrupt () t)
+           (error () nil)))
+  (check "未知的 payload 选项键 -> page-form-error"
+         (handler-case
+             (progn
+               (load-page-text
+                (text "(preamble :version 1 :requires ())"
+                      "(pagedata (x :png \"aGVsbG8=\" :bogus t))"
+                      "(document \"body\")"))
+               nil)
+           (eikonal.page:page-form-error () t)
+           (error () nil))))
+
+(let* ((dir (merge-pathnames "eikonal-pagedata-compression-check/"
+                             (uiop:temporary-directory)))
+       (_ (ensure-directories-exist (merge-pathnames "x" dir)))
+       (large (make-array 4096 :element-type '(unsigned-byte 8)
+                               :initial-element (char-code #\A)))
+       (small (map '(vector (unsigned-byte 8)) #'char-code "hello"))
+       (make-doc (lambda (bytes)
+                   (eikonal.eikon:make-eikon-document
+                    :nodes (list (eikonal.document:make-inline-object
+                                  (eikonal.image:make-image-from-bytes
+                                   bytes :format :png))))))
+       (big-document (funcall make-doc large))
+       (small-document (funcall make-doc small))
+       (big (merge-pathnames "big.eikon" dir))
+       (big-again (merge-pathnames "big-again.eikon" dir))
+       (small-path (merge-pathnames "small.eikon" dir)))
+  (let ((eikonal.page:*page-payload-compression* :auto))
+    (eikonal.eikon:eikon-document-save big-document big)
+    (eikonal.eikon:eikon-document-save small-document small-path))
+  (let ((written (read-file-text big))
+        (small-written (read-file-text small-path)))
+    (check "写端 :auto 压大 payload 并声明 :compression :zlib"
+           (search ":compression :zlib" written)
+           (subseq written 0 (min 400 (length written))))
+    (check "写端 :auto 不压 5 字节 payload（旧格式不变）"
+           (and (search "\"aGVsbG8=\"" small-written)
+                (not (search ":compression" small-written)))
+           small-written))
+  (let* ((reloaded (eikonal.eikon:eikon-document-load big))
+         (object (eikonal.document:node-object
+                  (first (eikonal.document:document-nodes reloaded)))))
+    (check "压过的 payload 读回原字节"
+           (equalp large (eikonal.image:image-object-source object)))
+    (let ((eikonal.page:*page-payload-compression* :auto))
+      (eikonal.eikon:eikon-document-save reloaded big-again))
+    (check "压过读→写两次字节相同"
+           (string= (read-file-text big) (read-file-text big-again))))
+  (let ((eikonal.page:*page-payload-compression* nil))
+    (eikonal.eikon:eikon-document-save big-document big-again))
+  (check "策略 NIL 时不写 :compression"
+         (not (search ":compression" (read-file-text big-again))))
+  (let ((eikonal.page:*page-payload-compression* :zlib)
+        (path (merge-pathnames "forced.eikon" dir)))
+    (eikonal.eikon:eikon-document-save small-document path)
+    (check "策略 :zlib 连小 payload 也压"
+           (search ":compression :zlib" (read-file-text path)))))
+
 (report-audit :label "页面 pagedata")
 (unless *check-runner-active*
   (uiop:quit (if (zerop *failures*) 0 1)))

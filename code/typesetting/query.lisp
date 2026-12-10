@@ -116,29 +116,44 @@ X 从行尾算起，逐盒往右加；落在某个空白盒里就按它的 offse
       (incf cursor-x (box-width box)))
     (values nil nil)))
 
-(defun %block-first-line-geometry (box)
-  "块盒 BOX 第一行的 (values DX DY ASCENT DESCENT)，相对 BOX 左上角。
+(defun %block-line-geometry (box &optional (edge :first))
+  "块盒 BOX 第一行（EDGE `:LAST` 时最后一行）的 (values DX DY ASCENT DESCENT RIGHT)，
+相对 BOX 左上角。
 
   **光标停在块节点本身时不要用外层行的度量**：目录/代码卡在版面里占一整行，
   外层行盒的 ascent 就是整块的高度，画出来是一根几乎和整块一样高的光标
   （用户 2026-12-02 报「光标在目录顶端时变得很长」）。往下走到块里第一个行盒，
   取那一行的行度量；DX 指到该行第一个**真文字**盒的左缘（生成的行首前缀不算，
-  见 `TEXT-BOX-LINE-PREFIX-P`）。"
-  (labels ((walk (box dx dy)
+  见 `TEXT-BOX-LINE-PREFIX-P`）。
+
+  块**末尾**的位置（列表项文字末尾按右键走到的那个位置）要用最后一行：外层行盒同样
+  是整块高，而光标的 Y 也该落在最后一行上，不能顶到整条列表项的最上面（用户
+  2026-12-09 报「对话框里那三点，光标到最右边会变得很高，把每行当作整体」）。
+
+  RIGHT 是那一行**自己**的右缘（相对 BOX 左上角）。别拿外层行盒的 `BOX-X + BOX-WIDTH`
+  代替：外层行盒整块宽（列表项/代码卡铺满版面），光标和「上下移动记住的列」都会被甩到
+  版面右边缘（用户 2026-12-09：「从下方按上会跳到右边缘」）。"
+  (labels ((pick (children)
+             (if (eq edge :last) (car (last children)) (first children)))
+           (walk (box dx dy)
              (typecase box
                (line-box
-                (let ((text (find-if (lambda (child)
-                                       (and (text-box-p child)
-                                            (not (text-box-line-prefix-p child))))
-                                     (line-box-boxes box))))
-                  (values (+ dx (if text (box-x text) 0.0))
+                ;; 行里第一个**真内容**盒：文字盒或行内对象盒都算。只有一条公式的
+                ;; 标题没有文字盒，只认文字盒的话 DX 会退回 0，光标就被画到节号
+                ;; **左边**（用户 2026-12-10 报「现在又只能到最左边了，2.1 左边」）。
+                (let ((content (find-if (lambda (child)
+                                          (not (and (text-box-p child)
+                                                    (text-box-line-prefix-p child))))
+                                        (line-box-boxes box))))
+                  (values (+ dx (if content (box-x content) 0.0))
                           dy
                           (line-box-ascent box)
-                          (line-box-descent box))))
+                          (line-box-descent box)
+                          (+ dx (box-x box) (box-width box)))))
                (block-box
-                (let ((child (first (vbox-children box))))
+                (let ((child (pick (vbox-children box))))
                   (cond ((null child)
-                         (values dx dy (box-height box) (box-depth box)))
+                         (values dx dy (box-height box) (box-depth box) nil))
                         ((typep child 'line-box)
                          (walk child
                                (+ dx (box-x child))
@@ -147,8 +162,12 @@ X 从行尾算起，逐盒往右加；落在某个空白盒里就按它的 offse
                          (walk child
                                (+ dx (box-x child))
                                (+ dy (block-box-y child)))))))
-               (t (values dx dy (box-height box) (box-depth box))))))
+               (t (values dx dy (box-height box) (box-depth box) nil)))))
     (walk box 0.0 0.0)))
+
+(defun %block-first-line-geometry (box)
+  "见 `%BLOCK-LINE-GEOMETRY`。"
+  (%block-line-geometry box :first))
 
 (defun layout-caret (layout position &key prefer-next-line)
   "节点位置 -> (values x y ascent descent boundary-p)；找不到返回 NIL。
@@ -228,7 +247,32 @@ x 也决定上下移动时的目标列，错位会连带把光标带到别的行
             (setf found-line line
                   found-x (if trailing-p
                               x
-                              (+ (box-x line) (box-width line))))))))
+                              (+ (box-x line) (box-width line))))
+            (let ((host (find-if (lambda (box) (typep box 'block-box))
+                                 (line-box-boxes line))))
+              ;; 这一行是**装整块**的外层行盒（列表项 / 代码卡占一整行）：它的
+              ;; ascent 就是整块高，直接用会画出一根和整条列表项一样高的光标
+              ;; （用户 2026-12-09 报「对话框里那三点，光标到最右边会变得很高」）；
+              ;; 它的 BOX-X + BOX-WIDTH 又是整块宽，会让光标和上下移动记住的列一起
+              ;; 贴到版面右边缘（同一天：「从下方按上会跳到右边缘」）。
+              ;;
+              ;; 块里的**哪一行**取决于偏移：偏移 0 是块的开头，取第一行、X 取那一行
+              ;; 第一个真文字的左缘；块末尾（偏移大于 0）取最后一行、X 取那一行的右缘。
+              ;; 以前一律按块末尾算，于是标题里只有一条公式时偏移 0 也被画到公式
+              ;; **右边**，光标进不去公式左边（用户 2026-12-10 报「只能在 G 的右边」）。
+              (let ((at-start (and host (zerop offset) (not trailing-p))))
+                (multiple-value-bind (dx dy ascent descent right)
+                    (if host
+                        (%block-line-geometry host (if at-start :first :last))
+                        (values 0.0 0.0 (line-box-ascent line)
+                                (line-box-descent line) nil))
+                  (setf found-y (+ (line-box-y line) dy)
+                        found-ascent ascent
+                        found-descent descent)
+                  (cond (at-start
+                         (setf found-x (+ (box-x host) dx)))
+                        ((and host right (not trailing-p))
+                         (setf found-x (+ (box-x host) right)))))))))))
     ;; 边界：同一节点下一行的第一个盒正好从 OFFSET 开始。只查紧邻的下一行 —— 一个
     ;; 位置最多同时属于两行，多查没有意义。
     (when (and found-in-box-p found-line-index)
@@ -353,16 +397,37 @@ X 与盒的 `BOX-X` 比，不按盒宽从 0 累加：右对齐的行（聊天用
                                 do (setf position (1+ i)))
                           (values (text-box-node-index box)
                                   (+ (text-box-start box) position)))
-                        (values (%box-node-index box) 0))))))
+                        ;; 块盒的 NODE-INDEX 是 -1（块用自己的路径），扁平命中要用
+                        ;; 路径头那一位 —— 否则整行是一个块时（列表项/代码卡/只有一条
+                        ;; 公式的标题）点上去回答节点 0（用户 2026-12-10 报「$G$ 那个
+                        ;; 标题光标进不去」）。
+                        (let ((path (and (block-box-p box)
+                                         (block-box-path box))))
+                          (values (if (and path (= (length path) 1))
+                                      (aref path 0)
+                                      (%box-node-index box))
+                                  0)))))))
           (if index
               (values index offset)
-              ;; 点在前缀上：落到这一行第一个真文字的起点。只对真有前缀的行这样做 ——
-              ;; 右对齐/缩进行左边那片空白不在任何盒里，回答 NIL（由 near 版本夹）。
-              (when (and prefix first-text
-                         (<= (box-x prefix) x)
-                         (< x (box-x first-text)))
-                (values (text-box-node-index first-text)
-                        (text-box-start first-text)))))))))
+              (multiple-value-bind (path path-offset)
+                  (layout-path-at layout x y)
+                (cond
+                  ;; 这一行整行就是一个块（标题/列表项/代码卡占一整行，行里只有一个块盒）：
+                  ;; 扁平命中扫不到盒里的文字，于是回答 NIL，上下移动会**跳过**这一行
+                  ;; （用户 2026-12-10 报「$G$ 那个标题光标进不去」，从下一行按 ↑ 直接
+                  ;; 落到上一个标题里）。块路径只有一层时它就是扁平下标，照抄即可。
+                  ((and path (= (length path) 1)
+                        ;; 点在行内容**左边**的空白里（右对齐的气泡、缩进行）仍然回答
+                        ;; NIL：那是「不在这一行」，由 NEAR 版本自己夹（用户 2026-11-03）。
+                        (>= x (reduce #'min (line-box-boxes line) :key #'box-x)))
+                   (values (aref path 0) path-offset))
+                  ;; 点在前缀上：落到这一行第一个真文字的起点。只对真有前缀的行这样做 ——
+                  ;; 右对齐/缩进行左边那片空白不在任何盒里，回答 NIL（由 near 版本夹）。
+                  ((and prefix first-text
+                        (<= (box-x prefix) x)
+                        (< x (box-x first-text)))
+                   (values (text-box-node-index first-text)
+                           (text-box-start first-text)))))))))))
 
 (defun %selection-x-range (box start-index start-offset end-index end-offset)
   "BOX 与选区重叠时返回 (values x0 x1)，否则 NIL。

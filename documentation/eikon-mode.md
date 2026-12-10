@@ -37,7 +37,9 @@ mode / capabilities / view。
   (block-page :heading (list "Title") :attributes (:level 1)))
 
 (pagedata
-  (spectrum-png :png "iVBOR…"))
+  (spectrum-png :png "iVBOR…")
+  ;; PF1.7：可选的 zlib 压缩；PAYLOAD 是 zlib 字节的 base64。
+  (payload-2 :png "eJz…" :compression :zlib))
 ```
 
 - `preamble` 必须第一个；`definitions` / `document` / `pagedata` 各**至多一次**，
@@ -56,6 +58,11 @@ mode / capabilities / view。
 - `pagedata` 已落地（PF1.2）：base64 与 `#(...)` 两种编码都读成字节，
   `(data-ref NAME)` 取 payload 拷贝；写端把嵌入图片的字节按内容去重写进
   `(pagedata …)`（base64），正文写 `(image (data-ref NAME) …)`。
+  **PF1.7**：条目可带 `:compression :zlib`（zlib/RFC 1950，和 PDF 的
+  `/FlateDecode` 同一个信封），此时 PAYLOAD 是 zlib 字节的 base64/字节向量。
+  写端默认 `eikonal.page:*page-payload-compression*` = `:auto`（payload ≥1 KiB
+  且至少省 2% 才压，旧格式条目字节不变）；`nil`/`:none` 关，`:zlib` 强制。
+  读端只看条目里的声明，不看这个变量；坏 zlib 报 `page-data-corrupt`。
 - **数据表自求值**（PF1.0）：CAR 不是「非关键字符号」的表按数据解释，
   `(:level 1)`、`("eikonal.image")` 不再是函数调用；`:attributes (:level 1)` 因此
   能载入。未知**符号**开头的表仍按未登记操作符落占位，不会静默变数据。

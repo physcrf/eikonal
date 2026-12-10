@@ -90,7 +90,7 @@
                           :name "Structure left (promote/outdent)"
                           :command-table document-surface-table)
     ()
-  "M-<left>：标题升一级；列表项缩出一级；其他块报消息。"
+  "M-{：标题升一级；列表项缩出一级；其他块报消息。"
   (let ((block (eikonal.editor.surface:block-at-caret)))
     (cond ((null block) (display-message "光标不在结构块里。"))
           ((eq (doc:node-block-kind block) :heading)
@@ -103,7 +103,7 @@
                           :name "Structure right (demote/indent)"
                           :command-table document-surface-table)
     ()
-  "M-<right>：标题降一级；列表项缩进一级；其他块报消息。"
+  "M-}：标题降一级；列表项缩进一级；其他块报消息。"
   (let ((block (eikonal.editor.surface:block-at-caret)))
     (cond ((null block) (display-message "光标不在结构块里。"))
           ((eq (doc:node-block-kind block) :heading)
@@ -126,7 +126,13 @@
   (let ((block (eikonal.editor.surface:block-at-caret)))
     (if block (block-move-down block) (display-message "光标不在块里。"))))
 
-(bind-key 'document-surface-table '((:left :meta)) 'com-structure-left)
-(bind-key 'document-surface-table '((:right :meta)) 'com-structure-right)
-(bind-key 'document-surface-table '((:up :meta)) 'com-structure-move-up)
-(bind-key 'document-surface-table '((:down :meta)) 'com-structure-move-down)
+;;; 键位（2026-12-10 定）：**四个 M-方向键全部归窗口焦点导航**（见
+;;; CHAT-COMMANDS-FOCUS.LISP；用户 2026-12-10：「M-方向键都绑定成窗口之间移动，
+;;; 升级降级用 M-{ }」）。结构命令以前占着 M-<left>/M-<right>/M-<up>/M-<down>，和
+;;; 焦点导航同一个键两套意思，于是按左换窗口、按右降标题。
+;;; 层级/缩进只用 M-{ / M-}（括号本身就表示嵌套深浅）；块上移/下移退到 C-M-上下
+;;; （纯 M-上下 已经归焦点导航，功能不能丢，也不能再抢回来）。
+(bind-key 'document-surface-table '((#\{ :meta)) 'com-structure-left)
+(bind-key 'document-surface-table '((#\} :meta)) 'com-structure-right)
+(bind-key 'document-surface-table '((:up :control :meta)) 'com-structure-move-up)
+(bind-key 'document-surface-table '((:down :control :meta)) 'com-structure-move-down)
