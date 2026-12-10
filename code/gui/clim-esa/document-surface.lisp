@@ -161,6 +161,10 @@ column, instead of leaving a stale goal behind for the next up/down.
    ;; 前景（右侧时间/图标）。默认 NIL = 不画，surface 仍是通用文档窗格。
    (background-painter :initform nil :accessor eikonal.editor.surface:document-surface-background-painter)
    (foreground-painter :initform nil :accessor eikonal.editor.surface:document-surface-foreground-painter)
+   ;; 视口级浮层（提问选择框这类，压在正文/光标/前景之上）：坐标按窗格视口算，
+   ;; 不参与排版，也不随滚动走。浮层是 surface 自己画的一部分，所以和重画同拍，
+   ;; 不会有「另一个 sheet 被盖掉又补回来」的闪烁。
+   (overlay-painter :initform nil :accessor eikonal.editor.surface:document-surface-overlay-painter)
    ;; 有背景绘制器时，通用块框默认关（窗格自己画卡片/表格框）；这里可以只放行
    ;; 某些 kind，聊天用它把表格框交给通用绘制器（表格是块节点了）。
    (block-frame-kinds :initform nil :accessor eikonal.editor.surface:document-surface-block-frame-kinds)

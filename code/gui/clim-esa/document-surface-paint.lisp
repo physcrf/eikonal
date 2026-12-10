@@ -717,6 +717,11 @@ existing painter.  The default nil keeps the old direct painting.
                (funcall painter pane layout draw-y scroll pane-height))))
           (when (document-surface-caret-shown-p pane)
             (document-surface-draw-caret pane layout draw-y))
+          ;; 视口级浮层画在最后（光标之上）：提问的选择框走这条，和整页同一次绘制。
+          (let ((overlay (document-surface-overlay-painter pane)))
+            (when overlay
+              (with-noted-errors ()
+                (funcall overlay pane layout draw-y scroll pane-height))))
           ;; 浮层滚动条画在最上面：它贴着窗格右沿，不该被正文或光标盖住。
           (schedule-inline-animation-tick pane))))))
 

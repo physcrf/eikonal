@@ -120,6 +120,7 @@
                 #:document-surface-editable-p
                 #:document-surface-focus-pane
                 #:document-surface-foreground-painter
+                #:document-surface-overlay-painter
                 #:document-surface-frame-session
                 #:document-surface-gutter-width
                 #:document-surface-hover-action
@@ -647,6 +648,7 @@
    #:document-surface-editable-p
    #:document-surface-focus-pane
    #:document-surface-foreground-painter
+   #:document-surface-overlay-painter
    #:document-surface-frame-session
    #:document-surface-gutter-width
    #:document-surface-hover-action
