@@ -814,9 +814,12 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
                             (round (eikonal.clim:bounding-rectangle-height pane)))
                           0)))
     (when layout
-      (document-surface-paint-overlay
-       pane layout (eikonal.editor.surface:document-surface-content-origin-y scroll)
-       scroll pane-height))))
+      ;; **浮层不记录**：adapter 在 replay 之后直接画；不关 record 的话
+      ;; DRAW-RECTANGLE* 会被记进 history，每次刷新多一条（CG4.3 探针抓到过）。
+      (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+        (document-surface-paint-overlay
+         pane layout (eikonal.editor.surface:document-surface-content-origin-y scroll)
+         scroll pane-height)))))
 
 (defun document-surface-remove-chrome-records (pane)
   "从 PANE 的 history 里删掉光标/选区高亮记录（CG4.2）。

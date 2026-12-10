@@ -1,9 +1,10 @@
 # CG4 CLIM 根基夯实：retained record、布局协议与验收收口
 
-> 状态：**in-progress（2026-12-10，CG4.0/CG4.1 完成，CG4.2/CG4.5 部分完成）**。
+> 状态：**in-progress（2026-12-10，CG4.0/CG4.1 完成，CG4.2/CG4.3/CG4.4/CG4.5 部分完成）**。
 > CG4.0 已收口；CG4.1 以「页窗口」形态落地 retained content；CG4.2 已把光标/选区
 > 记录拆出正文（连打 50 字 ≤2 块未达成）；CG4.4 记为「manual rack 正式例外」；
-> CG4.5 已完成字体多级链，图片仿射/device recording/拖拽未做；CG4.3/CG4.6 未开工。
+> CG4.3 保留 overlay adapter 并修掉浮层记录泄漏；CG4.4 记为 manual rack 正式例外；
+> CG4.5 已完成字体多级链，图片仿射/device recording/拖拽未做；CG4.6 收口未开工。
 >
 > 目标：把 CG1–CG3 已经建立的「每个关注点一个可写真相」从**每帧重建**推进到
 > **跨帧留存**，并把布局、浮层、设备/字体与验收口径的欠账一次收口。
@@ -343,6 +344,33 @@ CG4.6（全部完成后）
 
 - CG4.1–CG4.6 全部未开工；
 - 没开真实窗口逐场景验收（本片只做测试/探针与文档收口）。
+
+### CG4.3 浮层归记录（2026-12-10，adapter 决定 + 记录泄漏修复）
+
+决定：choice card 继续用 `OVERLAY-PAINTER` adapter，不拆独立 overlay pane。理由在
+`questions-ask.lisp` 里：转录 surface 是 `:DISPLAY-TIME T`，每个事件都会重画；独立
+pane 被盖掉后要等下一次 damage 才补，用户看到闪。adapter 和正文/光标同一次绘制，
+盖不掉、也不用补。
+
+改了：
+
+- `document-surface-paint.lisp` 的 `DOCUMENT-SURFACE-PAINT-OVERLAY-LIVE`：浮层在
+  replay 之后画，但之前没有关 `:record`，每次刷新都会把浮层的 `DRAW-RECTANGLE*`
+  记进 history（探针实测记录数 1→3）。现在用
+  `WITH-OUTPUT-RECORDING-OPTIONS (:record nil :draw t)` 包住，浮层真正不落记录。
+- 新增 `dev/probes/check-overlay-adapter.lisp` 3/0：浮层每次刷新都画、history
+  记录数不变。
+
+跑过：
+
+- `check-overlay-adapter` 3/0；`make smoke` 22/0；`make test` 383/0。
+
+未做：
+
+- 没有把 choice card 变成独立 overlay pane（按上面的闪烁理由保留 adapter）；
+- 背景/前景 painter 仍在 content record 里（正文重录时一起重录），没有拆成背景
+  记录层；
+- 没有单独的聊天焦点/浮层键盘探针；键盘/鼠标/Esc 的现有问题探针不在本片。
 
 ### CG4.4 布局协议收口（2026-12-10，正式例外）
 

@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CG4.3（adapter 决定）：浮层不落记录**：choice card 继续走
+  `OVERLAY-PAINTER` adapter（独立 pane 在 `:DISPLAY-TIME T` 的转录区会闪）。修复
+  `DOCUMENT-SURFACE-PAINT-OVERLAY-LIVE` 没有关 `:record` 的泄漏：之前每次刷新都会把
+  浮层的矩形记进 history（探针 1→3 条）。新增 `check-overlay-adapter` 3/0（每次刷新
+  都画、记录数 1→1）。`make test` 383/0、`make smoke` 22/0。背景/前景仍在 content
+  record 里，独立 overlay pane 未做。
+
 - **2026-12-10 CG4.4（文档决定）：manual rack 写成正式例外**：CLIM 自己的 `hrack-pane`
   在 editor frame 里仍只把两个 child 放在 (100,0)/(0,0)、region 100×100；不修它，
   把 `manual-hrack-pane`/`manual-vrack-pane` + `%PLACE-WINDOWS` 写成唯一 placement

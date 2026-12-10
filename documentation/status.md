@@ -146,6 +146,10 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 `check-repaint-idempotence` 5/0（5 次滚动记录数 1204 不变、两次 replay 像素一致）。
 **偏差**：一页窗口不是全文档，跨页仍重录；独立光标/选区记录未做（CG4.2）。
 
+2026-12-10（CG4.3，adapter）：choice card 继续用 `OVERLAY-PAINTER`（独立 pane 会闪）；
+修复浮层绘制没有关 `:record` 导致每次刷新多一条 history 记录的泄漏，新增
+`check-overlay-adapter` 3/0。背景/前景记录层与独立 overlay pane 未做。
+
 2026-12-10（CG4.5，字体链部分）：正文/FreeType 回退都改成多级列表（DejaVu →
 Noto Sans Symbols2 → Symbola；CJK → Symbols2 → Symbola → emoji），emoji 只追加。
 `check-font-fallback` 9/0；图片仿射、device recording、拖拽 translator 仍是缺口。
