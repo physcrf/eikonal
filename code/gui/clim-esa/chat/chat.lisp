@@ -164,7 +164,7 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
          (text (and document (doc:document-plain-text document)))
          (placeholder (chat-input-placeholder frame)))
     (when (and text (zerop (length text)))
-      (multiple-value-bind (caret-x caret-y ascent)
+      (multiple-value-bind (caret-x caret-y ascent descent)
           (eikonal.editor.surface:document-surface-caret-pixels pane
                                          (eikonal.editor.surface:document-surface-layout pane)
                                          0 0)
@@ -173,14 +173,13 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
             (pane :ink (or (with-noted-errors () (eikonal.theme:face-ink :shadow :foreground nil))
                            eikonal.clim:+gray+))
           ;; 空文档时光标是**方块**、就停在文档开头那一格；占位从这一格右边起画，
-          ;; 否则方块会把「发」字压掉一半（2026-11-01 实测）。偏移一个空格的宽度，
-          ;; 正好是空文档光标块的宽度（见 DOCUMENT-SURFACE-DRAW-CARET 的 fallback）。
+          ;; 否则方块会把「发」字压掉一半（2026-11-01 实测）。偏移量必须**问光标块
+          ;; 自己的宽度**（DOCUMENT-SURFACE-BLANK-CARET-WIDTH），不能再写死一个空格宽：
+          ;; 空处的光标块现在是一个字符格宽（约行高一半），写死空格会压在占位上。
           (eikonal.clim:draw-text* pane placeholder
                                    (+ (eikonal.editor.surface:document-surface-content-origin-x)
-                                      (or (with-noted-errors ()
-                                            (eikonal.clim:stream-character-width
-                                             pane #\Space))
-                                          0))
+                                      (eikonal.editor.surface:document-surface-blank-caret-width
+                                       pane ascent descent))
                                    (+ (eikonal.editor.surface:document-surface-content-origin-x)
                                       (or caret-y 0)
                                       ascent)))))))

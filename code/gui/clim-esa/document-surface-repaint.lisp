@@ -26,16 +26,16 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
             (let* ((scroll (base:view-state-scroll state))
                    (draw-y (document-surface-content-origin-y scroll))
                    (top (+ y draw-y))
-                   ;; 宽度和 DRAW-CARET 用同一份：字符格宽优先（汉字两格），取不到才退回
-                   ;; 一个空格宽；算小了会留下半块旧光标。
+                   ;; 宽度和 DRAW-CARET 用同一份：字符格宽优先（汉字两格），空处用
+                   ;; DOCUMENT-SURFACE-BLANK-CARET-WIDTH 给的字符格方块；算小了会留下
+                   ;; 半块旧光标。
                    (width (or (multiple-value-bind (cell-width character style)
                                   (document-surface-caret-cell
                                    layout index offset (eq affinity :next) caret)
                                 (declare (ignore character style))
                                 (and cell-width (plusp cell-width) cell-width))
-                              (with-noted-errors ()
-                                (eikonal.clim:stream-character-width pane #\Space))
-                              8))
+                              (document-surface-blank-caret-width
+                               pane ascent descent)))
                    (height (+ ascent descent)))
               (eikonal.clim:make-bounding-rectangle (- x 2) (- top 2)
                                                    (+ x width 2) (+ top height 2)))))))))

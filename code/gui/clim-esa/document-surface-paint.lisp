@@ -99,6 +99,27 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
     (values (round (* height 0.10))
             (round (* height 0.05)))))
 
+(defparameter *document-surface-blank-caret-width-ratio* 0.5
+  "光标落点没有字符时，光标块宽度占行高（ascent+descent）的比例。
+
+Emacs 的方块光标盖住**一个字符格**：字体的字符格宽本来就是行高的一半上下（终端里
+0.5 是常数）。这里按同一个比例给宽度，字号 / UI 缩放 / 主题字体一变也不用改常数。")
+
+(defun document-surface-blank-caret-width (pane ascent descent)
+  "光标落点**没有字符**可踩（行尾、空行、块边界）时的光标块宽度。
+
+以前这里退回 `STREAM-CHARACTER-WIDTH #\\Space`，等比正文字体里空格只有 4px，而正文
+一个字母 10px、一个汉字 20px —— 空处光标就细成一根 4×39 的竖条，和 Emacs 那个方块
+光标完全不像（用户 2026-12-09 报「在空白处，光标应该是宽光标，和 emacs 一样」）。
+
+取「行高的一半」和「一个空格宽」里较宽的那一个：空格宽是字符格的下限（等宽字体里它
+就等于字符格），行高比例负责等比字体。2px 是最后的兜底，绝不再给出细条。"
+  (let* ((height (+ (or ascent 0) (or descent 0)))
+         (space (with-noted-errors ()
+                  (eikonal.clim:stream-character-width pane #\Space)))
+         (cell (round (* height *document-surface-blank-caret-width-ratio*))))
+    (max 2 (or space 0) cell)))
+
 (defun %caret-cell-by-path (layout path offset)
   "块内位置：按路径找文字盒，回答 (values WIDTH CHARACTER STYLE)；没有给 NIL。
 
@@ -282,10 +303,13 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
                                        (or (and cell-width
                                                 (plusp cell-width)
                                                 cell-width)
-                                           (and space-width
-                                                (plusp space-width)
-                                                space-width)
-                                           2))))
+                                           ;; 行尾/空行/块边界上没有字符格可踩：给一个
+                                           ;; 字符格宽的方块（见
+                                           ;; DOCUMENT-SURFACE-BLANK-CARET-WIDTH），不能
+                                           ;; 退回一个空格宽 —— 等比字体里空格只有 4px，
+                                           ;; 光标看上去就是一根竖条（用户 2026-12-09）。
+                                           (document-surface-blank-caret-width
+                                            pane ascent descent)))))
                         (multiple-value-bind (top-inset bottom-inset)
                             (document-surface-caret-block-insets
                              ascent descent)

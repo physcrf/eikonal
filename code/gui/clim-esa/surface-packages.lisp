@@ -584,6 +584,8 @@
    #:document-surface-caret-ink
    #:document-surface-caret-text-ink
    #:document-surface-caret-block-insets
+   #:*document-surface-blank-caret-width-ratio*
+   #:document-surface-blank-caret-width
    #:%caret-cell-by-path
    #:document-surface-caret-cell
    #:%document-surface-draw-composition

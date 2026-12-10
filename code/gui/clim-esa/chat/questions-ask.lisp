@@ -207,7 +207,14 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 
 (defclass question-overlay-pane (eikonal.clim:sheet-overlay-mixin
                                  eikonal.clim:application-pane)
-  ((state :initarg :state :reader question-overlay-state)))
+  ((state :initarg :state :reader question-overlay-state))
+  (:default-initargs
+   ;; 不透明底色 + 每次重画都整块重放：背景是 NIL 时，鼠标掠过触发的局部重画会把
+   ;; 卡片没盖到的像素留成上一帧（用户看到的「残影 / 下面内容透出来」）。
+   ;; SMEX 浮层就是这套 (WHITE + DISPLAY-TIME + 关增量) 才不花屏。
+   :background eikonal.clim:+white+
+   :display-time t
+   :incremental-redisplay nil))
 
 (defstruct (question-overlay-state (:constructor %make-question-overlay-state))
   frame pending question rows (index 0) pane previous-focus)
@@ -335,12 +342,17 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
     (eikonal.clim:sheet-adopt-child parent pane)
     (let* ((window-width (round (eikonal.clim:bounding-rectangle-width parent)))
            (window-height (round (eikonal.clim:bounding-rectangle-height parent)))
-           (width (max 320 (- window-width +question-overlay-width-margin+)))
+           ;; 卡片只占**聊天列**，不横跨整个窗口（2026-12-10 用户口径）。列的宽取
+           ;; frame 自己的当前值（用户可能拖过），列在窗口最左边，左右各留一点边距。
+           (chat-width (or (ignore-errors
+                             (eikonal.editor.base::frame-chat-column-width* frame))
+                           window-width))
+           (width (max 240 (min (- chat-width 24) (- window-width 24))))
            (height (+ (* 2 +question-overlay-padding+)
                       50
                       (* +question-overlay-row-height+ (length rows))))
            (gap (eikonal.editor.base:overlay-bottom-gap))
-           (x (max 0 (round (- window-width width) 2)))
+           (x (max 8 (round (- chat-width width) 2)))
            (y (max 0 (- window-height height gap))))
       (eikonal.clim:resize-sheet pane width height)
       (eikonal.clim:move-sheet pane x y))
