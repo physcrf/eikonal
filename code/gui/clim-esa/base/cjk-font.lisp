@@ -51,11 +51,16 @@ Bold 是 /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc 里的脸 7。")
   (cons #p"/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" 2)
   "比例正文的粗体：同一份 .ttc 里的 SC 比例脸。")
 
+(defparameter *body-fallback-font-pathnames*
+  (list #p"/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
+        #p"/usr/share/fonts/truetype/noto/NotoSansSymbols2-Regular.ttf"
+        #p"/usr/share/fonts/truetype/ancient-scripts/Symbola_hint.ttf")
+  "正文里主字体没有的字按顺序试这些 zpb-ttf 字体：DejaVu 先补面板图标/emoji，
+Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多级链）。")
+
 (defparameter *body-fallback-font-pathname*
-  #p"/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
-  "正文里主字体没有的字由谁画：zpb-ttf 的 DejaVu Sans Mono。面板那几个单字符
-图标（⚛ ⌕ ❯ ✎ ✦）与 emoji 都不在 Noto Sans CJK 里，换字体前它们在 DejaVu 里；
-这条退回让它们照旧画得出来（见 clim 的 freetype-font.lisp）。")
+  (first *body-fallback-font-pathnames*)
+  "旧单值别名（已退役为 *BODY-FALLBACK-FONT-PATHNAMES* 的第一项）；只为旧读者保留。")
 
 ; 正文族名改读 (UI-BODY-FONT-FAMILY)，见 APPEARANCE-UI.LISP。
 
@@ -308,9 +313,11 @@ MANUAL（缺省 T）表示这是用户显式定义：APPLY-APPEARANCE 不会把�
           (when bold-source
             (%register-body-face '(:fix :bold) (car bold-source) (cdr bold-source))))
         (setf family-count (if regular 2 0))))
-    (setf eikonal.clim.truetype:*truetype-fallback-font-pathname*
-          (and (probe-file *body-fallback-font-pathname*)
-               *body-fallback-font-pathname*))
+    (let ((fallbacks (remove-if-not #'probe-file *body-fallback-font-pathnames*)))
+      (setf eikonal.clim.truetype:*truetype-fallback-font-pathname*
+            (first fallbacks)
+            eikonal.clim.truetype:*truetype-fallback-font-pathnames*
+            (rest fallbacks)))
     family-count))
 
 (defun set-body-font-family (family &key (metrics :monospace))
@@ -363,19 +370,28 @@ face 数；FAMILY 为 NIL 时回到默认的 Noto/DejaVu 规则。"
 ;;; 其余 zpb-ttf 主字体（斜体、:SERIF / :SANS-SERIF）的汉字退回
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *cjk-fallback-font-source*
-  (cons #p"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc" 2)
-  "缺字时用哪份字体补：(路径 . 集合内的脸序号)。Noto Sans CJK SC 的 Regular 是
-/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc 里的脸 2（JP 0 / KR 1 /
-SC 2 / TC 3 / HK 4）。")
+(defparameter *cjk-fallback-font-sources*
+  (list (cons #p"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc" 2)
+        (cons #p"/usr/share/fonts/truetype/noto/NotoSansSymbols2-Regular.ttf" 0)
+        (cons #p"/usr/share/fonts/truetype/ancient-scripts/Symbola_hint.ttf" 0))
+  "缺字时按顺序用这些 FreeType 字体补：(路径 . 集合内的脸序号)。
+Noto Sans CJK SC 的 Regular 是 .ttc 里的脸 2（JP 0 / KR 1 / SC 2 / TC 3 / HK 4）；
+后面两级补 CJK 也没有的符号/emoji。文件不在就跳过（CG4.5 多级链）。")
 
 (defun install-cjk-fallback-font ()
-  "把 *CJK-FALLBACK-FONT-SOURCE* 装进字体层的 FreeType 逐字退回，返回装上了没有。
-文件不在就什么都不装（正文退回 zpb-ttf 那份宋体）。"
-  (setf eikonal.clim.truetype:*freetype-fallback-font-source*
-        (and (probe-file (car *cjk-fallback-font-source*))
-             *cjk-fallback-font-source*))
-  (not (null eikonal.clim.truetype:*freetype-fallback-font-source*)))
+  "把 *CJK-FALLBACK-FONT-SOURCES* 装进字体层的 FreeType 逐字退回。
+
+第一项进单值槽（CLIM 的旧接口），其余进 `*FREETYPE-FALLBACK-FONT-SOURCES*`；
+emoji 安装随后追加，保持「CJK → 符号 → emoji」的顺序。文件不在就跳过；返回装了
+几级。"
+  (let ((sources (remove-if-not (lambda (source)
+                                  (probe-file (if (consp source)
+                                                  (car source)
+                                                  source)))
+                                *cjk-fallback-font-sources*)))
+    (setf eikonal.clim.truetype:*freetype-fallback-font-source* (first sources)
+          eikonal.clim.truetype:*freetype-fallback-font-sources* (rest sources))
+    (length sources)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Emoji / 符号的 FreeType 退回
@@ -428,24 +444,34 @@ NOTO COLOR EMOJI 是 CBDT 位图字体，FreeType 这条按任意像素大小取
    :test #'equal))
 
 (defun install-emoji-fallback-fonts ()
-  "把单色 emoji/符号字体装进 FreeType 的逐字退回；返回装上了几张。"
+  "把单色 emoji/符号字体追加到 FreeType 逐字退回链的尾部；返回整条链的长度。
+
+CG4.5：CJK 那几级已经在 `*FREETYPE-FALLBACK-FONT-SOURCES*` 里，这里只能追加，
+不能覆盖；去重后 emoji 永远排在 CJK/符号之后。"
   (let ((paths (emoji-fallback-font-pathnames)))
     (setf eikonal.clim.truetype:*freetype-fallback-font-sources*
-          (mapcar (lambda (path) (cons path 0)) paths))
-    (length paths)))
+          (remove-duplicates
+           (append (copy-list eikonal.clim.truetype:*freetype-fallback-font-sources*)
+                   (mapcar (lambda (path) (cons path 0)) paths))
+           :test #'equal))
+    (+ (length paths)
+       (if eikonal.clim.truetype:*freetype-fallback-font-source* 1 0))))
 
 (defun font-fallback-sources ()
-  "当前全局回退链的有序列表：正文 zpb 回退、CJK、emoji/符号。
+  "当前全局回退链的有序列表：zpb-ttf 多级 → FreeType CJK/符号 → emoji。
 
-P0 只是把它记进 profile；P4 才让回退链按 profile 查。"
-  (remove nil
-          (append
-           (list (and (probe-file *body-fallback-font-pathname*)
-                      (cons *body-fallback-font-pathname* 0)))
-           (list (and (probe-file (car *cjk-fallback-font-source*))
-                      *cjk-fallback-font-source*))
-           (mapcar (lambda (path) (cons path 0))
-                   (emoji-fallback-font-pathnames)))))
+CG4.5 起三层都来自列表；旧单值变量只是第一项的别名。"
+  (remove-duplicates
+   (remove nil
+           (append
+            (loop for path in *body-fallback-font-pathnames*
+                  when (probe-file path) collect (cons path 0))
+            (loop for source in *cjk-fallback-font-sources*
+                  when (probe-file (if (consp source) (car source) source))
+                    collect source)
+            (mapcar (lambda (path) (cons path 0))
+                    (emoji-fallback-font-pathnames))))
+   :test #'equal))
 
 (defun install-font-profiles ()
   "把当前装好的 face 记成 :FIX / :CHAT 的 profile（:UI 由 UI-FONT.LISP 注册）。

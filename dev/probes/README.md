@@ -13,6 +13,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-status-permission.lisp` | CG2.4：状态栏权限盾牌记成 `AI-STATUS-PERMISSION` presentation（类型/包围盒/点击命令；5 项） |
 | `check-chat-append-cost.lisp` | CG2.2 基线：50/200 条消息时追加一条的 total/layout/clear/record/replay 与 history 记录数 |
 | `check-large-doc-record.lisp` | CG2.3：735KB 文档 record vs scene 的整块刷新/滚动 p50/p95 |
+| `check-font-fallback.lisp` | CG4.5：多级字体回退链（zpb 多文件、FreeType CJK/符号/emoji 顺序、emoji 只追加、profile 记录） |
 | `check-repaint-idempotence.lisp` | CG4.1：页内滚动不换 history、记录数不增长、连续两次 replay 像素一致（PPM 正文比对） |
 | `check-status-line.lisp` | 底部状态栏：光标下移后 info 窗格确实重画成 `L2`（上下命令抑制整帧重画，见 `COMMAND-INHIBITS-FRAME-REDISPLAY-P`）、`CHATS-BUFFER-P` 对 NIL 不记错误、状态栏单次重画 p95 |
 | `check-clim-capabilities.lisp` | 离屏 raster 设备的尺寸/scale/裁剪/文字旋转等能力 |

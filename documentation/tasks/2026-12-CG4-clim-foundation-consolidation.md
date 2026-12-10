@@ -1,8 +1,9 @@
 # CG4 CLIM 根基夯实：retained record、布局协议与验收收口
 
-> 状态：**in-progress（2026-12-10，CG4.0/CG4.1/CG4.2 部分完成）**。CG4.0 已收口；
-> CG4.1 以「页窗口」形态落地 retained content；CG4.2 已把光标/选区记录拆出正文
-> （连打 50 字 ≤2 块未达成）；CG4.3–CG4.6 未开工。
+> 状态：**in-progress（2026-12-10，CG4.0/CG4.1 完成，CG4.2/CG4.5 部分完成）**。
+> CG4.0 已收口；CG4.1 以「页窗口」形态落地 retained content；CG4.2 已把光标/选区
+> 记录拆出正文（连打 50 字 ≤2 块未达成）；CG4.5 已完成字体多级链，图片仿射/
+> device recording/拖拽未做；CG4.3/CG4.4/CG4.6 未开工。
 >
 > 目标：把 CG1–CG3 已经建立的「每个关注点一个可写真相」从**每帧重建**推进到
 > **跨帧留存**，并把布局、浮层、设备/字体与验收口径的欠账一次收口。
@@ -342,6 +343,32 @@ CG4.6（全部完成后）
 
 - CG4.1–CG4.6 全部未开工；
 - 没开真实窗口逐场景验收（本片只做测试/探针与文档收口）。
+
+### CG4.5 设备/字体/交互边界（2026-12-10，字体链完成）
+
+改了：
+
+- `code/gui/clim-esa/base/cjk-font.lisp`：zpb-ttf 主字体的回退从单文件改成
+  `*BODY-FALLBACK-FONT-PATHNAMES*`（DejaVu → Noto Sans Symbols2 → Symbola）；
+  zpb 主字体的 FreeType 链改成 `*CJK-FALLBACK-FONT-SOURCES*`（Noto CJK SC →
+  Symbols2 → Symbola），`install-cjk-fallback-font` 装链首 + 其余进
+  `*FREETYPE-FALLBACK-FONT-SOURCES*`，`install-emoji-fallback-fonts` 只追加不覆盖；
+  `font-fallback-sources` 返回去重后的完整链。旧单值变量保留为链首别名。
+- 新增 `dev/probes/check-font-fallback.lisp` 9/0；`eikonal.clim` 的
+  `documentation/clim-capabilities.md` §2.4 与测试计数（2101→2193）同步。
+
+跑过：
+
+- `check-font-fallback` 9/0（列表长度/文件存在/顺序/emoji 只追加/profile 记录）；
+- `make smoke` 22/0、`make test` 383/0。
+
+未做：
+
+- 图片 pattern 的旋转/剪切仍不支持：矩阵里保持 ❌，导出层按「只支持轴对齐」处理，
+  需要任意变换时另做仿射采样；
+- device recording 仍是「有协议、未实现时显式报 `device-recording-unsupported`」；
+- 真实 SDL 拖拽 translator 探针未补，仍是已知缺口；
+- 字体三级链只做了配置层验证，没有在真实窗口里逐字形截图验证。
 
 ### CG4.2 分离光标/选区记录（2026-12-10，部分完成）
 

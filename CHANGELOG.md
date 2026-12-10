@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-10 CG4.5（字体链部分）：多级字体回退**：`cjk-font.lisp` 从单值改为列表：
+  zpb-ttf 主字体回退 DejaVu → Noto Sans Symbols2 → Symbola；FreeType 链 Noto CJK SC →
+  Symbols2 → Symbola，emoji 安装只追加不覆盖；旧单值为链首别名。新增
+  `check-font-fallback` 9/0；`clim-capabilities.md` 的应用配置一节与测试计数同步。
+  图片仿射、device recording、拖拽 translator 未做（矩阵/任务文件记为缺口）。
+
 - **2026-12-10 CG4.2（部分）：光标/选区记录与正文分离**：正文 cache key 不再含光标/
   选区/焦点，新增 `CONTENT-CHROME-KEY` 与 `DOCUMENT-SURFACE-REFRESH-CHROME`。正文没变、
   只有光标/选区变时，只删旧高亮记录并重录它们，不再重录当前页；滚动与光标移动都保持
