@@ -224,6 +224,7 @@
                 #:platform-lisp-class
                 #:platform-lisp-system)
   (:import-from #:eikonal.editor.base
+                #:text-editing-table
                 #:define-command
                 #:define-user-command
                 #:define-internal-command
@@ -555,6 +556,7 @@
    #:register-link-scheme
    #:unregister-link-scheme
    #:fundamental-table
+   #:text-editing-table
    #:buffer
    #:editor-window
    #:show-buffer
