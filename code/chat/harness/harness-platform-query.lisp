@@ -83,13 +83,18 @@ loads in a bare harness image that has no editor at all (and no platform)."
 (defun %platform-buffer-text (row)
   (if (null row)
       "没有当前缓冲区。"
-      (format nil "~a~@[  (~a)~]~:[~;  [未保存]~]~%  模式：~a~@[ + ~{~a~^, ~}~]~@[~%  格式：~a~]"
+      (format nil "~a~@[  (~a)~]~:[~;  [未保存]~]~%  模式：~a~@[ + ~{~a~^, ~}~]~@[~%  格式：~a~]~@[~%  paredit：~a~]"
               (or (getf row :name) "?")
               (getf row :path)
               (getf row :modified)
               (or (getf row :major-mode) "（无）")
               (getf row :minor-modes)
-              (getf row :format))))
+              (getf row :format)
+              (let ((paredit (getf row :paredit)))
+                (when paredit
+                  (format nil "~:[未启用~;启用~]~@[；上次报告：~a~]"
+                          (getf paredit :active)
+                          (getf (getf paredit :last-report) :message)))))))
 
 (defun %platform-selection-text (row)
   (if (null row)

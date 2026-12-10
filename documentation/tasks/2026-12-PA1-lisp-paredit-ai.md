@@ -1,8 +1,7 @@
 # PA1 Lisp AI 写入的 paredit 平衡闸门
 
-> 状态：**in-progress（2026-12-10）**。PA1.0 已完成并提交（`e0fd5089`）；
-> PA1.1–PA1.6 未开工。PA1.0 只约束 `editor-apply-edit` 这一条 AI 写入路径，
-> `call-command`、`fs`/`bash` 和人类编辑仍是已知边界。
+> 状态：**completed（2026-12-10）**。PA1.0–PA1.5 已完成；PA1.6 记录为边界决定
+> （不扩展到 harness `fs`/`bash`），PA1.7（模式行/交互 paredit）按用户要求暂缓。
 >
 > 目标：AI 通过 eikonal 写 Lisp 时，**一次批量编辑事务结束后括号必须平衡**；
 > `paredit-mode` 是这个策略的载体，不平衡就整批回滚。
@@ -216,12 +215,12 @@ PA1.0 的验证是手工 scratch 脚本，已删除。需要留下可重复入�
 | 切片 | 状态 | 备注 |
 | :--- | :--- | :--- |
 | PA1.0 扫描器 + paredit-mode + AI 闸门 | 完成（2026-12-10，`e0fd5089`） | 覆盖 `edit` / `replace-form` / `write-file` |
-| PA1.1 封 `call-command` 旁路 | 未开工 | 先做方案 A 白名单 |
-| PA1.2 扫描器补竖线/反斜杠转义 | 未开工 | 先写用例再改 |
-| PA1.3 可重复 check/probe | 未开工 | 默认 probe，不进 `make test` |
-| PA1.4 错误契约/诊断 | 未开工 | 稳定 code、`editor-mode` 输出 |
-| PA1.5 文档/CHANGELOG/归档 | 未开工 | 注意并发窗口 |
-| PA1.6 `fs`/`bash` 边界 | 待决定 | 可能另开任务 |
+| PA1.1 封 `call-command` 旁路 | 完成（2026-12-10） | 白名单 save/write/undo/redo；其余报 `PAREDIT_COMMAND_BLOCKED` |
+| PA1.2 扫描器补竖线/反斜杠转义 | 完成（2026-12-10） | `|...|` + `\`；未闭合竖线符号单列条件 |
+| PA1.3 可重复 check/probe | 完成（2026-12-10） | `dev/probes/check-paredit-ai.lisp` 38/0 |
+| PA1.4 错误契约/诊断 | 完成（2026-12-10） | 稳定 `code`、编辑前报告、`:paredit` 状态 |
+| PA1.5 文档/CHANGELOG/归档 | 完成（2026-12-10） | CHANGELOG / status / 任务文件 |
+| PA1.6 `fs`/`bash` 边界 | 边界决定（2026-12-10） | 不扩展到 harness 文件写入；需要时另开任务 |
 | PA1.7 模式行/交互 paredit | 暂缓 | 用户明确先只做 AI 写入 |
 
 ## 8. 结果
@@ -258,3 +257,36 @@ PA1.0 的验证是手工 scratch 脚本，已删除。需要留下可重复入�
 
 提交：`e0fd5089`（只含 PA1.0 的 6 个文件；工作树里其他窗口的
 `CHANGELOG.md` / `typesetting` 改动未带入）。
+
+### PA1.1–PA1.5（2026-12-10）
+
+改了：
+
+- `code/lisp-mode/structure.lisp`：`%paredit-skip-escaped-symbol`；字符串外的 `\` 跳过
+  下一个字符；新增 `:unterminated-escaped-symbol`；扫描器用例覆盖 `|(|`、`|)|`、
+  `|a;b|`、`|a"b|`、`|a\|b|`、`\(`、`\)`。
+- `code/lisp-mode/paredit.lisp`：条件加稳定 `code` 与 `before-report`；校验器接受
+  `:before-text`；新增 `paredit-status`（active + last-report 摘要）。
+- `code/gui/clim-esa/editor-edit-apply.lisp`：编辑前抓 Lisp 缓冲区文本，传给校验器。
+- `code/gui/clim-esa/platform-command.lisp`：Lisp 缓冲区上 `call-command` 白名单
+  `save-buffer` / `write-file` / `undo` / `redo`，其余执行前报
+  `PAREDIT_COMMAND_BLOCKED`。
+- `code/gui/clim-esa/platform.lisp`、`platform-runtime.lisp`、
+  `code/chat/harness/harness-platform-query.lisp`：`editor-mode` / `lisp-state` 的
+  `:buffer` 带 `:paredit`，文本输出多一行。
+- `code/chat/harness/harness-devtools.lisp`：`lisp-source` 描述写明平衡闸门。
+- `dev/probes/check-paredit-ai.lisp`（新）：38 项。
+
+跑过：
+
+- `dev/probes/check-paredit-ai.lisp`：38 检查，0 失败；
+  - 不平衡插入被拒，正文、revision、撤销深度都不变；
+  - 平衡批量与「多 op 中途不平衡、最终平衡」通过；
+  - 白名单放行 save/write/undo/redo，拒绝 com-delete / com-kill-line / com-delete-word。
+- `make test`：383/0；`make test-fast`：417/0。
+- 扫描器已用本仓 `lisp-delimiter-scan` 扫过本轮改动的全部 `.lisp` 文件（0 未闭合）。
+
+未做：
+
+- 没开真实窗口验收（PA1.4 的 `editor-mode` 文本输出只在纯层探针外验证到 plist）；
+- PA1.6 不扩展 harness `fs`/`bash`；PA1.7 交互 paredit 仍暂缓。

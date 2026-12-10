@@ -242,7 +242,12 @@ codes when refused.  An error inside the transaction rolls the whole batch back
 (:COMMIT-ON-ERROR NIL); the document is untouched and no undo entry is pushed.
 "
   (let* ((name (%editor-document-name document))
-         (before (doc:document-revision document)))
+         (before (doc:document-revision document))
+         ;; PA1.4：先留一份编辑前文本，供校验器区分「原本就不平衡」和「这次改坏」。
+         ;; 只对 Lisp 缓冲区扫描；非 Lisp 目标不付这份成本。
+         (before-text (and (typep document 'base:buffer)
+                           (eq (base:buffer-mode document) eikonal.lisp-mode:lisp-mode)
+                           (doc:document-plain-text document))))
     (unless (and (integerp expect-revision) (= expect-revision before))
       (editor-edit-fail "DOCUMENT_CHANGED"
                         "~a 的 revision 是 ~a，期望 ~a；没有修改任何字符。"
@@ -307,7 +312,8 @@ codes when refused.  An error inside the transaction rolls the whole batch back
          ;; legal multi-op edit may have been transiently unbalanced.  Scan the
          ;; final text once, inside the same transaction; a structural error
          ;; rolls the batch back and leaves no undo entry.
-         (eikonal.lisp-mode:validate-lisp-edit-for-tool document)
+         (eikonal.lisp-mode:validate-lisp-edit-for-tool document
+                                                        :before-text before-text)
          (let ((transaction (doc:current-document-transaction document)))
            (when (and transaction state caret)
              ;; CARET 是已经映射过的编辑后位置。view state 要等事务结束才写回，

@@ -398,7 +398,12 @@ no-frame fallback keeps the old dynamic-variable path for a human command.
                                  (and mode (string-downcase
                                             (base:mode-name mode)))))
                        :read-only (with-noted-errors ()
-                                    (base:buffer-read-only-p buffer))))
+                                    (base:buffer-read-only-p buffer))
+                       ;; PA1.4：与 :buffer 查询同一份 paredit 状态。
+                       :paredit (when (eq (with-noted-errors () (base:buffer-mode buffer))
+                                          eikonal.lisp-mode:lisp-mode)
+                                  (with-noted-errors ()
+                                    (eikonal.lisp-mode:paredit-status buffer)))))
        :transaction (list :depth (with-noted-errors ()
                                    (doc:document-transaction-depth))
                           :open (and (with-noted-errors ()

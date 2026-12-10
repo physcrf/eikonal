@@ -47,6 +47,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   `typesetting/test/content-lines.lisp` 的 `box-coverage-compares-document-positions`
   （只比偏移时 5 条断言全红）；`make test-fast` 407/0。
 
+- **2026-12-10 PA1：AI 写 Lisp 的括号闸门补完**（PA1.1–PA1.4）：`lisp-delimiter-scan`
+  补 `|...|` 转义符号与字符串外的 `\` 单字符转义（`|(|`、`\(`、`|a\|b|` 不再计数；
+  未闭合竖线符号报 `:unterminated-escaped-symbol`）；`PAREDIT_UNBALANCED` 带稳定
+  `code`，编辑前文本已经不平衡时消息会区分「原本就不平衡」；`editor-mode` /
+  `lisp-state` 的缓冲区信息带 `:paredit`（active + last-report）。Lisp 缓冲区上
+  `call-command` 只放行 `save-buffer` / `write-file` / `undo` / `redo`，其余写命令在
+  执行前报 `PAREDIT_COMMAND_BLOCKED`，AI 必须走 `editor-act edit` / `lisp-source`。
+  新增 `dev/probes/check-paredit-ai.lisp` 38/0（扫描器转义、apply-edit 回滚后 revision
+  与撤销深度不变、多 op 中途不平衡最终平衡、白名单）。`make test` 383/0、
+  `make test-fast` 417/0；未开真实窗口验收。
+
 - **2026-12-10 CG3：document surface 只剩 output record 一条显示路径**：
   删除 `BUILD-DOCUMENT-SURFACE-SCENE` / `PAINT-DOCUMENT-SURFACE-SCENE` /
   scene cache / `*DOCUMENT-SURFACE-RECORD-PATH*` / `RECORD-PATH-P` 槽 /

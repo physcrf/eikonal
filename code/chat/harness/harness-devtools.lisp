@@ -397,7 +397,10 @@ load-system(system) load definitions only. Structural changes still need a resta
    "Edit or replay source in this conversation. op: replace-form(path,new-text,index|name,
 revision,dry-run,save,load) replaces one top-level form; write-file(path,text,revision,
 dry-run,save,load) replaces the whole buffer/file; both go through the editor's
-transaction and can save+load into the image. session-reset() clears package/history;
+transaction and can save+load into the image. On a Lisp buffer the final text must be
+delimiter-balanced (strings/comments/|symbols|/character literals excluded); otherwise
+PAREDIT_UNBALANCED rolls the whole batch back and leaves the revision unchanged.
+session-reset() clears package/history;
 session-replay(limit,since,dry-run,continue-on-error) re-runs successful transcript entries."
    +lisp-source-parameter-spec+ +lisp-source-ops+ definitions))
 

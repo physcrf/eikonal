@@ -7,9 +7,11 @@
 ;;; it for incomplete text too.
 ;;;
 ;;; Only `(` and `)` are structural.  A `)` inside a string, a `;` comment, a
-;;; nested `#| ... |#` block comment or a character literal such as `#\)` must
-;;; not close a form.  Unterminated strings and block comments are reported as
-;;; errors: treating the rest of the buffer as a string would hide a real
+;;; nested `#| ... |#` block comment, a `|...|` escaped symbol or a character
+;;; literal such as `#\)` must not close a form.  A backslash outside a string
+;;; escapes the next character (`\(` is a symbol character, not structure).
+;;; Unterminated strings, block comments and escaped symbols are reported as
+;;; errors: treating the rest of the buffer as that construct would hide a real
 ;;; imbalance instead of fixing it.
 (cl:in-package #:eikonal.lisp-mode)
 
@@ -18,8 +20,8 @@
                  (kind offset line column &optional (count 1))))
   "One structural problem found by LISP-DELIMITER-SCAN.
 
-KIND is :UNEXPECTED-CLOSE, :UNCLOSED-OPEN, :UNTERMINATED-STRING or
-:UNTERMINATED-BLOCK-COMMENT.  OFFSET is a 0-based character offset into the
+KIND is :UNEXPECTED-CLOSE, :UNCLOSED-OPEN, :UNTERMINATED-STRING,
+:UNTERMINATED-BLOCK-COMMENT or :UNTERMINATED-ESCAPED-SYMBOL.  OFFSET is a 0-based character offset into the
 scanned text; LINE and COLUMN are 1-based for the reader.  COUNT is how many
 open parentheses were still on the stack (:UNCLOSED-OPEN only)."
   (kind nil :read-only t)
@@ -88,6 +90,27 @@ the end of TEXT when the comment is unterminated."
                   (incf index))))
       (values length nil))))
 
+(defun %paredit-skip-escaped-symbol (text start)
+  "Skip a `|...|` symbol body starting after its opening bar.
+
+Answers (VALUES POSITION CLOSED-P).  A backslash inside the symbol escapes the
+next character, including a bar (`|a\\|b|` is one symbol), so `|(|` and `|)|`
+are symbol characters rather than structure.  POSITION is after the closing
+bar, or the end of TEXT when the symbol is unterminated."
+  (let ((length (length text))
+        (index start))
+    (block skip
+      (loop while (< index length)
+            do (let ((character (char text index)))
+                 (cond
+                   ((char= character #\\)
+                    (incf index 2))
+                   ((char= character #\|)
+                    (return-from skip (values (1+ index) t)))
+                   (t
+                    (incf index)))))
+      (values length nil))))
+
 (defun lisp-delimiter-scan (text)
   "Return NIL when TEXT's parentheses balance, else a DELIMITER-REPORT.
 
@@ -129,6 +152,20 @@ stack must end empty."
                       ;; character is enough; the rest of a named character
                       ;; (#\Newline) contains no parentheses.
                       (setf index (min length (+ index 3))))
+                     ((char= character #\|)
+                      ;; |...| is an escaped symbol: its parentheses are
+                      ;; symbol characters.  A backslash escapes the next
+                      ;; character, including the closing bar.
+                      (multiple-value-bind (next closed-p)
+                          (%paredit-skip-escaped-symbol text (1+ index))
+                        (if closed-p
+                            (setf index next)
+                            (report :unterminated-escaped-symbol index))))
+                     ((char= character #\\)
+                      ;; Outside strings and character literals a backslash is
+                      ;; the single-character escape: \( and \) are symbol
+                      ;; characters, not delimiters.
+                      (setf index (min length (+ index 2))))
                      ((char= character #\")
                       (multiple-value-bind (next closed-p)
                           (%paredit-skip-string text (1+ index))
@@ -161,4 +198,6 @@ stack must end empty."
       (:unterminated-string
        (format nil "第 ~d 行第 ~d 列开始的字符串没有结束" line column))
       (:unterminated-block-comment
-       (format nil "第 ~d 行第 ~d 列开始的 #| 块注释没有结束" line column)))))
+       (format nil "第 ~d 行第 ~d 列开始的 #| 块注释没有结束" line column))
+      (:unterminated-escaped-symbol
+       (format nil "第 ~d 行第 ~d 列开始的 |...| 转义符号没有结束" line column)))))

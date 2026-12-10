@@ -6,6 +6,25 @@
 ;;; 命令调用（E2）
 ;;; ---------------------------------------------------------------------------
 
+(defparameter +paredit-ai-command-allowlist+
+  '("save-buffer" "write-file" "undo" "redo")
+  "AI 对 Lisp 缓冲区还能用 call-command 调的命令（PA1.1）。
+
+只收**不改缓冲区正文**的命令：保存、另存、撤销、重做。其余写命令在
+`PLATFORM-CALL-COMMAND` 里执行前拒绝，AI 必须改用 `editor-act edit` 或
+`lisp-source replace-form` / `write-file`，那条路才过 PAREDIT-MODE 的平衡闸门。
+按符号名比较，避免把 `eikonal.editor.base` 的内部命令符号导进本包。")
+
+(defun platform-lisp-buffer-p (document)
+  "DOCUMENT 是不是 Lisp 主模式的缓冲区。"
+  (and (typep document 'base:buffer)
+       (eq (base:buffer-mode document) eikonal.lisp-mode:lisp-mode)))
+
+(defun platform-paredit-command-allowed-p (command)
+  "AI 能否在 Lisp 缓冲区上用 call-command 调 COMMAND。"
+  (member (string-downcase (symbol-name command))
+          +paredit-ai-command-allowlist+ :test #'string=))
+
 (defun platform-buffer-has-file-p (frame)
   "默认前置条件：当前页面已经关联文件（缓冲区或 `.md` / `.eikon` 树文档）。"
   (let ((document (and frame (with-noted-errors () (platform-current-document frame)))))
@@ -56,37 +75,43 @@
       (error "COMMAND_NOT_FOUND: 没有命令 ~s" name))
     (unless (with-noted-errors () (user-command-p symbol))
       (error "COMMAND_NOT_AGENT_CALLABLE: ~s 不是用户命令" name))
-    (let ((policy (platform-command-policy symbol)))
-      (unless (member (getf policy :callable) '(:yes :conditional))
-        (error "COMMAND_NOT_AGENT_CALLABLE: ~a ~a"
-               (string-downcase (symbol-name symbol))
-               (if (getf policy :declared)
-                   "声明为不可由 agent 调用（:agent-callable :no）"
-                   "没有声明 :agent-callable（缺省 fail-closed）")))
-      (when (and (eq (getf policy :callable) :conditional)
-                 (not (platform-command-condition-satisfied-p policy frame)))
-        (error "COMMAND_ARGS_UNSUPPORTED: ~a 不满足前置条件：~a"
-               (string-downcase (symbol-name symbol))
-               (or (getf policy :condition) "命令作者没有写明条件")))
-      (let* ((values (platform-convert-command-args
-                      symbol args
-                      :frame frame
-                      :document (let ((pane (and (typep frame 'eikonal)
-                                                 (frame-main-surface-pane frame))))
-                                  (when (typep pane 'document-surface-pane)
-                                    (base:session-document
-                                     (document-surface-session pane))))))
-             (outcome (editor-call-command-in-frame frame symbol values
-                                                   :recovery recovery)))
-        ;; 成功的调用继续给原来的 plist（多了 :status/:value，旧读者不受影响）；
-        ;; 命令体失败给 COMMAND-FAILED，条件带着完整 outcome（:code/:recoveries）。
-        (if (command-outcome-ok-p outcome)
-            (list :status :ok
-                  :command (string-downcase (symbol-name symbol))
-                  :args values
-                  :undo-group (getf policy :undo-group)
-                  :value (command-outcome-value outcome))
-            (error 'command-failed :outcome outcome))))))
+    (let* ((document (platform-current-document frame))
+           (lisp-buffer-p (platform-lisp-buffer-p document)))
+      ;; PA1.1：Lisp 缓冲区只放行不改正文的命令。命令一执行再校验就晚了——
+      ;; COM-DELETE 一类直接删 document 节点，未必留下能回滚的撤销条目。
+      (when (and lisp-buffer-p
+                 (not (platform-paredit-command-allowed-p symbol)))
+        (editor-edit-fail
+         "PAREDIT_COMMAND_BLOCKED"
+         "~a 会改动 Lisp 缓冲区，call-command 被拒；请改用 editor-act edit / lisp-source replace-form / write-file（PAREDIT_UNBALANCED 会整批回滚）。"
+         (string-downcase (symbol-name symbol))))
+      (let ((policy (platform-command-policy symbol)))
+        (unless (member (getf policy :callable) '(:yes :conditional))
+          (error "COMMAND_NOT_AGENT_CALLABLE: ~a ~a"
+                 (string-downcase (symbol-name symbol))
+                 (if (getf policy :declared)
+                     "声明为不可由 agent 调用（:agent-callable :no）"
+                     "没有声明 :agent-callable（缺省 fail-closed）")))
+        (when (and (eq (getf policy :callable) :conditional)
+                   (not (platform-command-condition-satisfied-p policy frame)))
+          (error "COMMAND_ARGS_UNSUPPORTED: ~a 不满足前置条件：~a"
+                 (string-downcase (symbol-name symbol))
+                 (or (getf policy :condition) "命令作者没有写明条件")))
+        (let* ((values (platform-convert-command-args
+                        symbol args
+                        :frame frame
+                        :document document))
+               (outcome (editor-call-command-in-frame frame symbol values
+                                                     :recovery recovery)))
+          ;; 成功的调用继续给原来的 plist（多了 :status/:value，旧读者不受影响）；
+          ;; 命令体失败给 COMMAND-FAILED，条件带着完整 outcome（:code/:recoveries）。
+          (if (command-outcome-ok-p outcome)
+              (list :status :ok
+                    :command (string-downcase (symbol-name symbol))
+                    :args values
+                    :undo-group (getf policy :undo-group)
+                    :value (command-outcome-value outcome))
+              (error 'command-failed :outcome outcome)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 产物：插件提供的平台工具

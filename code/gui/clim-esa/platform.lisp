@@ -77,7 +77,13 @@
                           (and mode (with-noted-errors () (base:mode-name mode))))
             :minor-modes (mapcar (lambda (mode)
                                    (or (with-noted-errors () (base:mode-name mode)) mode))
-                                 (with-noted-errors () (base:active-minor-modes buffer)))))))
+                                 (with-noted-errors () (base:active-minor-modes buffer)))
+            ;; PA1.4：Lisp 缓冲区把 paredit-mode 的 AI 平衡约束也报出来，模型不用
+            ;; 只从 PAREDIT_UNBALANCED 的报错里猜状态。
+            :paredit (when (eq (with-noted-errors () (base:buffer-mode buffer))
+                               eikonal.lisp-mode:lisp-mode)
+                       (with-noted-errors ()
+                         (eikonal.lisp-mode:paredit-status buffer)))))))
 
 (defun platform-modes ()
   "所有已注册的模式：名字、类、文档、命令表。"
