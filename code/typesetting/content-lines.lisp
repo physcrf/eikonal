@@ -90,12 +90,17 @@ raised \"document-position 的路径不能为空\").
        (%gap<= (%box-start-position box) position)
        (%gap<= position (%box-end-position box))))
 
-(defun %assign-line-positions (lines nodes base-path base-index)
+(defun %assign-line-positions (lines nodes base-path base-index document)
   "Write START-POSITION / END-POSITION into each of LINES (CM3 T2).
 
 NODES is the paragraph's node list (NIL for an empty paragraph); BASE-PATH is the
 container path and BASE-INDEX the paragraph's first local index.  A wrapper line
-(only block boxes) keeps NIL positions: the block's inside has its own lines."
+(only block boxes) keeps NIL positions: the block's inside has its own lines.
+
+2026-12-11: positions are stored **canonical** (`(run, len)` folds to the next
+gap).  The old raw spelling made one gap two different positions — line end and
+next line start — and `POSITION=` (spelling equality) then treated them as
+different places, which is what made arrow keys asymmetrical at line ends."
   (declare (ignore nodes))
   (dolist (line lines)
     (when (some (lambda (box) (typep box 'block-box)) (line-box-boxes line))
@@ -110,8 +115,14 @@ container path and BASE-INDEX the paragraph's first local index.  A wrapper line
                                  (vector (line-box-node-first line)))))
           (setf start (eikonal.document:make-document-position-path path 0)
                 end start)))
-      (setf (line-box-start-position line) start
-            (line-box-end-position line) end)))
+      (flet ((canonical (position)
+               (and position
+                    (or (ignore-errors
+                          (eikonal.document:document-position-canonical
+                           document position))
+                        position))))
+        (setf (line-box-start-position line) (canonical start)
+              (line-box-end-position line) (canonical end)))))
   lines)
 
 ;;; ---------------------------------------------------------------------------
@@ -241,13 +252,26 @@ skipped; nested block/table/cell lines are included with absolute Y."
       (or (and content (ends-here-p content))
           (and trailing (ends-here-p (car (last trailing))))))))
 
+(defun layout-canonical-position (layout position)
+  "POSITION 的规范缝隙：`(run, len)` 折成下一个缝隙（2026-12-11）。
+
+布局造出来时带着 document，所以行尾的原始拼法 `(0,N)` 与「下一个缝隙」
+`(i+1,0)` 在这里是同一件事。没有 document 的旧版面/手工布局原样返回。"
+  (let ((document (layout-document layout)))
+    (if (and document position (not (consp position)))
+        (or (ignore-errors (eikonal.document:document-position-canonical
+                            document position))
+            position)
+        position)))
+
 (defun layout-line-index (layout position &optional affinity)
   "The content line POSITION belongs to; AFFINITY picks at soft-wrap boundaries.
 
 AFFINITY `:next' chooses the following line when two lines share the gap,
 anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
 "
-  (let ((lines (layout-content-lines layout)))
+  (let ((lines (layout-content-lines layout))
+        (position (layout-canonical-position layout position)))
     (when (plusp (length lines))
       (let* ((low 0)
              (high (1- (length lines)))

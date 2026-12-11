@@ -71,9 +71,11 @@ position x); NIL when there is no line in that direction.
       (let* ((line (eikonal.typesetting:layout-line-index layout caret affinity))
              (here (and line (cl:position line lines :test #'eq)))
              (step (if (eq direction :up) -1 1))
+             ;; X 必须和当前**细胞**同一侧：软换行行首的 :next 与行尾的 nil 在
+             ;; 同一个缝隙上 X 差一整行（2026-12-11：上下移动从行首算成上一行行尾）。
              (x (or goal-x
                     (nth-value 0 (eikonal.typesetting:layout-stop-geometry
-                                  layout caret)))))
+                                  layout caret affinity)))))
         (when here
           (multiple-value-bind (from-x from-y)
               (eikonal.typesetting:layout-stop-geometry layout caret affinity)
@@ -86,7 +88,14 @@ position x); NIL when there is no line in that direction.
                                  (> target-y from-y))
                          (let* ((hit (eikonal.typesetting:layout-gap-at-pixel
                                       layout x (+ target-y 1.0)))
-                                (hit-position (if (consp hit) (second hit) hit)))
+                                (hit-position
+                                  (if (consp hit)
+                                      (second hit)
+                                      ;; 命中给的是盒的原始拼法；落进 view state 之前
+                                      ;; 折成规范缝隙，否则 up 再 down 会停在同一个
+                                      ;; 屏幕格、却是另一个 state（2026-12-11 红例）。
+                                      (eikonal.typesetting:layout-canonical-position
+                                       layout hit))))
                            (when hit-position
                              (let ((side (and (eikonal.document:position=
                                                hit-position

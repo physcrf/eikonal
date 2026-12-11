@@ -15,32 +15,40 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun canonical-document-position (document position)
-  "POSITION 在 DOCUMENT 里的规范拼法：下标 0..节点数，文本偏移不超长度，
-非文本节点的偏移一律 0；块内路径（深度 > 1）原样保留，偏移交给路径/版面解释。
+  "POSITION 在 DOCUMENT 里的**唯一**拼法：直接走协议的规范缝隙。
 
-文档末尾保留协议的 `(count, 0)`；`DOCUMENT-SURFACE-CARET` 在读的时候才把它折成
-「最后一个文字节点的末尾」供绘制/插入。写入时就规范，非法位置（例如落在一个
-LINE-BREAK 内部的 `(1,1)`）不会躺进 view state 等读侧去猜。"
-  (let ((count (doc:document-node-count document))
-        (path (doc:document-position-path position))
-        (index (doc:document-position-index position))
-        (offset (doc:document-position-offset position))
-        (internal (doc:document-position-internal position)))
-    (cond
-      ((> (length path) 1)
-       (doc:make-document-position-path path (max 0 offset) internal))
-      ((zerop count)
-       (doc:make-document-position 0 0))
-      ((>= index count)
-       (doc:make-document-position count 0))
-      (t
-       (let ((node (doc:document-node-at document index)))
-         (if (eq (doc:node-kind node) :text)
-             (doc:make-document-position
-              index (min (max 0 offset)
-                         (length (doc:node-text node)))
-              internal)
-             (doc:make-document-position index 0 internal)))))))
+2026-12-11：这里以前自己夹取、并且**保留** `(run, len)`，声称「读的时候才折」。
+于是同一个缝隙在 view state 里可以有两种拼法：`(0,3)` 和 `(1,0)`；`POSITION=` 只比
+拼法，布局和绘制也各按一种解释 —— 同一个位置画在两个屏幕格，后续按键的行为就取决于
+你从哪边到达。现在写入就折成协议拼法（`(run, len)` → 下一个缝隙），drawing/moving
+只看到一种位置。
+
+不合法的位置（例如 `LINE-BREAK` 内部的 `(1,1)`）才回落到旧的夹取规则：脚本/点击
+偶尔会给出这类值，宁可夹到最近的合法缝隙，也不要让非法位置躺进 view state。"
+  (let ((canonical (ignore-errors
+                     (doc:document-position-canonical document position))))
+    (if canonical
+        canonical
+        (let ((count (doc:document-node-count document))
+              (path (doc:document-position-path position))
+              (index (doc:document-position-index position))
+              (offset (doc:document-position-offset position))
+              (internal (doc:document-position-internal position)))
+          (cond
+            ((> (length path) 1)
+             (doc:make-document-position-path path (max 0 offset) internal))
+            ((zerop count)
+             (doc:make-document-position 0 0))
+            ((>= index count)
+             (doc:make-document-position count 0))
+            (t
+             (let ((node (doc:document-node-at document index)))
+               (if (eq (doc:node-kind node) :text)
+                   (doc:make-document-position
+                    index (min (max 0 offset)
+                               (length (doc:node-text node)))
+                    internal)
+                   (doc:make-document-position index 0 internal)))))))))
 
 (defun document-surface-caret (pane)
   "PANE 的光标，折成规范位置；空文档给 (0,0)。

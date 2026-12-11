@@ -26,7 +26,7 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
                      (%optimal-break-lines boxes width metrics)
                      (%wrap-boxes boxes width metrics))))
       ;; CM3 T2：成行时写入行的第一个/最后一个文档缝隙（包装行保持 NIL）。
-      (%assign-line-positions lines nodes base-path base-index))))
+      (%assign-line-positions lines nodes base-path base-index document))))
 
 (defparameter *preserve-blank-lines* t
   "Whether blank source lines occupy a visual line.
@@ -621,7 +621,8 @@ typeset paragraphs -> assemble layout."
       (loop for line across line-vector
             for i from 0
             do (setf (aref index i) (line-box-y line)))
-      (let ((layout (make-layout :lines line-vector
+      (let ((layout (make-layout :document document
+                                 :lines line-vector
                                  :flows (vector line-vector)
                                  :index index
                                  :width max-width

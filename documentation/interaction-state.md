@@ -38,7 +38,13 @@
   选区/恢复/编辑/行移动，以及焦点切回编辑区时对齐当前 surface caret 都走它；GUI 的
   `%DOCUMENT-SURFACE-SYNC-BUFFER-POINT` 只转发到 base 的同一实现。pane 侧的
   「软换行侧 + goal column」已合成一个 `CARET-PRESENTATION` 结构：位置仍是 session
-  真相，呈现状态是 pane 真相，`SET-CARET` 一处清两者。GUI 的**移动命令**
+  真相，呈现状态是 pane 真相，`SET-CARET` 一处清两者。
+  **2026-12-11 起位置只有一个拼法**：`CANONICAL-DOCUMENT-POSITION` 委托
+  `DOCUMENT-POSITION-CANONICAL`（`(run, len)` 折成下一个缝隙），layout 的
+  行首/行尾也存规范缝隙；以前同一个缝隙可以存成 `(0,3)` / `(1,0)` 两种，画在
+  两个屏幕格，方向键到同一格后的行为取决于到达路径（用户报的「同一位置表现不
+  一样」）。side 仍负责软换行/行边界的细胞选择。见
+  `documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md`。GUI 的**移动命令**
   已再收一层到 `DOCUMENT-SURFACE-APPLY-CARET`（位置/侧/goal/选区/滚动/局部重画），
   方向键、C-a/C-e、词/段、表格、dired/chats 都只提供 unit handler。仍直接写
   view-state 的只剩分窗 clone、只读 tree session、点击/翻页/跳转和聊天转录区这些

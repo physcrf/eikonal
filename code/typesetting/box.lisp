@@ -170,6 +170,10 @@ are copied, not referenced, so a later layout may mutate the boxes safely."
 
 (defstruct (layout (:conc-name layout-))
   (cache-key nil)
+  ;; 这份版面属于哪个 document（2026-12-11）：光标/行边界的规范缝隙要靠它折叠
+  ;; `(run, len)` → 下一个缝隙；没有它，布局只能按拼法比较，同一个缝隙会被当成
+  ;; 行尾和下一行行首两个东西。
+  (document nil)
   (lines #() :type vector)
   (flows #() :type vector)
   (index #() :type vector)

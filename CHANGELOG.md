@@ -13,6 +13,21 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 光标格：同一个缝隙只留一种拼法**：用户从最开始就报「按左往左、按右
+  往右，到同一个位置时行为可能不一致；上下键也一样」。根因不是方向键处理，而是
+  光标身份：同一个文档缝隙可以存成 `(run, len)` 与「下一个缝隙」两种拼法，`POSITION=`
+  只比拼法，GUI 的 `CANONICAL-DOCUMENT-POSITION` 又保留前者，于是同一个位置在
+  view state 里有两个 state、画在两个屏幕格，后续按键取决于从哪边到达。
+  修法：`CANONICAL-DOCUMENT-POSITION` 委托协议规范缝隙；layout 带 `DOCUMENT` 槽，
+  行首/行尾在 `%ASSIGN-LINE-POSITIONS` 折成规范缝隙；`LAYOUT-LINE-INDEX` /
+  上下移动命中先折叠再落进 caret，上下移动的 X 用当前细胞（带 side）。
+  `POSITION=` 语义没动（文档内部热路径），GUI 写入 + 布局边界已经只看到一种位置。
+  探针：[check-caret-spelling.lisp](dev/probes/check-caret-spelling.lisp) 5/0、
+  [check-caret-cell-involution.lisp](dev/probes/check-caret-cell-involution.lisp) 4/0
+  （修前 2 红 / 1 红，左右互逆在纯文本 fixture 上本来就是绿的）；
+  `make test` 383/0、`make test-fast` OK、`make smoke` 22/0。
+  台账：[caret-cell-asymmetry](documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)。
+  S3（光标格对象化）/S4（单一绘制入口）留给后续；活窗口目视仍待确认。
 - **2026-12-11 GUI 帧几何 / 重绘所有权收口**：圆角断、卡片被顶出窗口、状态行被挤、
   空白/残影这几类症状，根因分成三层，不再当一个画法 bug 猜：
   1. `eikonal.clim` 的 `LAYOUT-FRAME` 不给尺寸时会把顶层 sheet resize 成

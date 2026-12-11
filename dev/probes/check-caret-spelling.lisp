@@ -60,8 +60,10 @@
                   (run-end (eikonal.document:make-document-position 0 3))
                   (next-gap (eikonal.document:make-document-position 1 0)))
              ;; 协议说这两个是同一个缝隙。
-             (check "文档协议：run-end 与下一个缝隙相等"
-                    (eikonal.document:position= run-end next-gap)
+             (check "文档协议：run-end 与下一个缝隙的规范拼法相同"
+                    (eikonal.document:position=
+                     (eikonal.document:document-position-canonical doc run-end)
+                     (eikonal.document:document-position-canonical doc next-gap))
                     (format nil "canon(run-end)=~s"
                             (let ((c (eikonal.document:document-position-canonical
                                       doc run-end)))

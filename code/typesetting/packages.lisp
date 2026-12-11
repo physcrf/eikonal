@@ -38,6 +38,7 @@
    #:layout-line-index
    #:layout-page-line-index
    #:layout-stop-geometry
+   #:layout-canonical-position
    #:layout-gap-at-pixel
    #:layout-line-prefix-stops
    #:line-box-descent #:line-box-y #:line-box-node-first #:line-box-node-last #:line-box-path

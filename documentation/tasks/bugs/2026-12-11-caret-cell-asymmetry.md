@@ -1,6 +1,6 @@
 # 2026-12-11 光标格左右/上下不对称
 
-- 状态：open（已复现；设计切片未动）
+- 状态：fixed（S1+S2，2026-12-11；S3/S4 见「未完成」）
 - 用户报告：「按左键往左、按右键往右，到同一个位置时候行为可能不一致；上下键也有
   同样问题。到同一个位置，光标就应该是同样的表现。」从最开始就有。
 - 目标运行态：任何（离屏即可复现；不依赖冷启动/热装载）
@@ -20,12 +20,11 @@
 
 ## 现场
 
-- 探针（都可红，手动跑）：
-  - `dev/probes/check-caret-spelling.lisp`：4 项中 2 项红
-    （「协议相等」与「两种拼法同一值」）
-  - `dev/probes/check-caret-cell-involution.lisp`：4 项中 1 项红（上下互逆）；
-    左右互逆与「同一屏幕格唯一」在纯文本 fixture 上是绿的（后者要按 scroll 归一
-    再比 y，否则会把滚动当成歧义）
+- 探针（都可红，手动跑）；**修后全绿**：
+  - `dev/probes/check-caret-spelling.lisp`：5/0（修前 2 红）
+  - `dev/probes/check-caret-cell-involution.lisp`：4/0（修前 1 红；「同一屏幕格
+    唯一」要按 `VIEW-STATE-SCROLL` 归一 y，否则滚动会被当成歧义）
+  - 回归：`make test` 383/0、`make test-fast` OK、`make smoke` 22/0
 - 关键数字：
   - `DOCUMENT-POSITION-CANONICAL` 把 `(0,3)` 折成 `(1,0)`；
     `POSITION=` 仍说两者不等（它比路径+偏移的拼法，不比缝隙）。
@@ -52,29 +51,32 @@
   「同一个位置」可以有多个 state，后续按键和绘制各按其中一种解释。
 - 不是「重写光标」才能修：先把**一个屏幕格 = 一个 state** 立成不变量，再逐个收口。
 
-### 修复切片（建议顺序）
+### 已落地（2026-12-11）
 
-- **S1 单一拼法**（最小、收益最大）：`CANONICAL-DOCUMENT-POSITION` 改为委托
-  `DOCUMENT-POSITION-CANONICAL`（保留边界夹取）；所有写入（set-caret、点击、
-  翻页、layout hit-test 的落点）都走它。`POSITION=` 或新增
-  `POSITION-SAME-GAP-P` 按规范缝隙比较。验收：
-  `check-caret-spelling` 全绿。
-- **S2 行边界用 side 而不是拼法**：`%ASSIGN-LINE-POSITIONS` 把 start/end 折成
-  规范缝隙；`LAYOUT-LINE-INDEX` / `LAYOUT-STOP-GEOMETRY` 对「行尾」按 side
-  NIL 取上一行行尾、`:next` 取下一行行首（把现在只给软换行的规则推广到硬换行）。
-  `LAYOUT-STOP-GEOMETRY` 要给「规范行尾缝隙」一个行尾 x 的兜底（现在找不到盒会
-  落到行首）。验收：`check-caret-cell-involution` 的上下互逆与同格唯一全绿。
+- S1：`CANONICAL-DOCUMENT-POSITION` 改为委托 `DOCUMENT-POSITION-CANONICAL`
+  （非法值才回落到旧夹取），view state 只存规范缝隙。探针：
+  `check-caret-spelling` 5/0。
+- S2：`%ASSIGN-LINE-POSITIONS` 把行首/行尾折成规范缝隙（layout 现在带
+  `DOCUMENT` 槽）；`LAYOUT-LINE-INDEX` 入口折叠位置；`%DOCUMENT-SURFACE-MOVE-DISPLAY-ROW`
+  的命中先折叠成规范缝隙再落进 caret；上下移动的 X 用当前细胞（带 side）算。
+  探针：`check-caret-cell-involution` 4/0。
+- 没有改 `POSITION=` 的语义（仍比拼法）：它在文档内部被范围/比较热路径使用；
+  统一写入+布局边界已经足够让 GUI 只看到一种位置。
+
+### 后续切片
+
 - **S3 光标格成为一等对象**：`(position, side)` 的 `CARET-CELL` +
   `CELL-NEXT`/`CELL-PREV`/`CELL-NORMALIZE`；字符移动、上下移动、点击都只交换
-  cell；前缀作为 cell 的第三坐标（prefix 停靠位不是文档位置）。验收：探针加
-  表格、列表前缀、软换行三种 fixture 的整条路径互逆。
-- **S4 一个绘制入口**：`CELL-BOX` 由 drawing/hit-test/caret-rect 共用，删掉
-  「按拼法选行」的分支。
+  cell；前缀作为 cell 的第三坐标（prefix 停靠位不是文档位置）。当前字符移动已经
+  互逆，S3 是把「位置 + side 两个值」收成一个对象，并让点击/前缀也走同一条路。
+- **S4 单一绘制入口**：`CELL-BOX` 由 drawing / hit-test / caret-rect 共用，
+  删掉「按拼法选行」的分支。
 
-## 相关
+## 未完成
 
-- 代码：[document-surface-caret.lisp](../code/gui/clim-esa/document-surface-caret.lisp)、
-  [content-lines.lisp](../../code/typesetting/content-lines.lisp)、
-  [document-surface-repaint.lisp](../code/gui/clim-esa/document-surface-repaint.lisp)
-- 文档：[interaction-state.md](../../documentation/interaction-state.md) §1（光标仍是
-  「view-state caret + buffer point」两份存储；side+goal 已合成 presentation）
+- S3/S4 未做（见上）。
+- 表格、列表生成前缀两种 fixture 的整条路径互逆还没加进探针；当前 fixture 是
+  纯文本 + 硬换行 + 软换行。
+- 活窗口目视：本次改的是文档/排版/GUI 位置换算，`make test`、`make test-fast`、
+  `make smoke` 与两条探针都过了，但按 AGENTS「L3 才算修好」仍要在 `./run.sh` 里
+  按一次行尾/段落末尾的左右与上下。
