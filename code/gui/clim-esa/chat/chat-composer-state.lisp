@@ -54,7 +54,17 @@
              (eikonal.clim:sheet-region rack))
           (when (and (plusp width) (plusp height))
             (with-noted-errors ()
-              (eikonal.clim:allocate-space rack width height)))))
+              (eikonal.clim:allocate-space rack width height)
+              ;; 卡片自己的矩形得自己给：`ALLOCATE-SPACE` 打到 rack 上时用的是 rack
+              ;; **缓存的**子窗格要求，「收起 0 行 → 展开 3 行」这一拍不生效 —— 卡片一直
+              ;; 停在 0 高（2026-12-11 实测：COMPOSE-SPACE 报 94，卡片区域 (1120 0)，
+              ;; 输入窗格 0×0）。一块 0×0 的窗格收不到键盘事件，用户看到的就是「每次
+              ;; 任务做完输入框不能输入」。必须在 rack 排完之后给，否则又被它盖回 0。
+              (let ((card-height (eikonal.clim:space-requirement-height
+                                  (eikonal.clim:compose-space composer))))
+                (when (plusp card-height)
+                  (eikonal.clim:resize-sheet composer width card-height)
+                  (eikonal.clim:allocate-space composer width card-height)))))))
       (chat-composer-repaint frame))))
 
 (defun chat-composer-set-expanded (frame expanded)
