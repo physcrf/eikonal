@@ -43,6 +43,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 surface 直写 11→0，严格模式通过） |
 | `check-caret-trailing-space.lisp` | 行尾空白的停靠几何：真实 surface 上连打空格，光标每格右移（行尾空白自成一段 / 整行只有空白两种行形态；4 项） |
 | `check-caret-line-start.lisp` | 光标格的位置规则：行首踩住第一个字、行中间踩住右边的字、行尾给方块，且「词盒/空格盒」共享的边界上要踩住右边那个字（3 行 × 4 条 = 13 项） |
+| `check-chat-caret-repaint.lisp` | 对话区光标：右移再左移往返像素一样（无残影）、换焦点后窗格无旧光标、从对话区唤起编辑面板焦点仍在对话区且上键能移动、从输入框唤起仍把字交回编辑区（8 条 / 14 项；离屏 frame + mirror 像素） |
 | `check-minibuffer-accept.lisp` | CG1.0：`accept 'integer` 在扩展输入流上可用、迷你缓冲本地 `handle-empty-input` 宏可展开/不再引用 `CLIMI::`、CLIM 公共封装 external（16 项） |
 | `check-clim-internals.lisp` | CG1：应用源码（`code/`、`esclados/`）不再出现 `EIKONAL.CLIM.INTERNALS::` 或 `climi::`（1 项；源码扫描） |
 | `check-rack-enabled.lisp` | CG1.6：hrack 的 disabled child 不占空间（100→50→100），enabled 变化使父级缓存失效（4 项；离屏 frame） |

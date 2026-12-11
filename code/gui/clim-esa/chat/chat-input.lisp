@@ -64,17 +64,34 @@
       (eikonal.editor.surface:refresh-focus-panes frame old (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))))
 
 (defun chat-input-toggle-editor (frame)
-  "ESC 在输入框里的落点：编辑区收着就打开并交回字；已经展开就收起它。
+  "ESC 的落点：编辑区收着就打开，已经展开就收起它。
 
-收起时字仍留在输入框（不把焦点推走），聊天面板恢复整幅；展开时走
-CHAT-INPUT-LEAVE 把字交回编辑器。**只在这里替 ESC 开/收编辑区**：点编辑区、
-M-方向键那些路仍按原来的「收着就提示 C-x e」处理，免得一个点击顺手改了布局。"
+收起时字仍留在原处（不把焦点推走），聊天面板恢复整幅；展开时**只在焦点本来在
+输入框里**才走 CHAT-INPUT-LEAVE 把字交回编辑器 —— 那是「我要去编辑区打字」。
+
+**从对话区唤起编辑面板时焦点留在对话区**（用户 2026-12-10：「在编辑面板唤起的时候
+出现按上键无法移动的情况」）：对话区的 Esc 只是改布局，人还在读对话；把焦点交给
+编辑区以后，上/下键跑去挪编辑区那根光标（还在文档开头时一点不动），看起来就是
+「按上键没反应」。编辑区那根光标本来也不该由一次布局变化抢走。
+
+**只在这里替 ESC 开/收编辑区**：点编辑区、M-方向键那些路仍按原来的「收着就提示
+C-x e」处理，免得一个点击顺手改了布局。"
   (when (typep frame 'eikonal)
     (if (frame-editor-visible-p frame)
         (set-editor-visible frame nil)
-        (progn
+        (let ((was-input
+                (eq (eikonal.editor.surface:focus-target-kind
+                     (eikonal.editor.surface:focus-target frame))
+                    :input)))
+          ;; SET-EDITOR-VISIBLE 显回来时会顺手把焦点交给编辑区；从对话区进来的这一路
+          ;; 要把它收回去，所以下面按 WAS-INPUT 决定焦点回哪。
           (set-editor-visible frame t)
-          (chat-input-leave frame)))))
+          (if was-input
+              (chat-input-leave frame)
+              (when (eq (eikonal.editor.surface:focus-target-kind
+                         (eikonal.editor.surface:focus-target frame))
+                        :editor)
+                (eikonal.editor.chat:chat-transcript-buffer-focus frame)))))))
 
 (defun chat-input-sync-session-caret (buffer end-p &optional frame)
   "输入框缓冲区被整段换过之后，把 surface 的光标摆到开头/末尾。
