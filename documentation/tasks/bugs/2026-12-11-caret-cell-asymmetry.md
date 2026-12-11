@@ -65,10 +65,9 @@
 
 ### 后续切片
 
-- **S3 光标格成为一等对象**：`(position, side)` 的 `CARET-CELL` +
-  `CELL-NEXT`/`CELL-PREV`/`CELL-NORMALIZE`；字符移动、上下移动、点击都只交换
-  cell；前缀作为 cell 的第三坐标（prefix 停靠位不是文档位置）。当前字符移动已经
-  互逆，S3 是把「位置 + side 两个值」收成一个对象，并让点击/前缀也走同一条路。
+- **S3 已落地（2026-12-11）**：`EIKONAL.TYPESETTING:CARET-CELL` +
+  `CARET-CELL-NEXT/PREV/VERTICAL`；字符/上下移动只交换细胞，块折叠在判断几何之前。
+  见 [caret-trap-in-blocks](2026-12-11-caret-trap-in-blocks.md)。
 - **S4 单一绘制入口**：`CELL-BOX` 由 drawing / hit-test / caret-rect 共用，
   删掉「按拼法选行」的分支。
 

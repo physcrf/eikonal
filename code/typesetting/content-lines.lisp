@@ -546,3 +546,167 @@ content box (the line end).
                         (< x (+ line-x (box-x (first content)))))
                    position
                    (line-box-end-position (content-line-line line)))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 光标细胞（caret cell）：位置 + 软换行侧
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-12-11 S3：光标在用户眼里是「屏幕上的一个格」，在文档里是「一个缝隙」。两者
+;;; 差一个 `SIDE`（软换行边界两侧）：同一个缝隙既是上一行行尾、又是下一行行首。
+;;; 把 `(position . side)` 收成一个对象之后：
+;;;
+;;;   - `CARET-CELL-NEXT` / `CARET-CELL-PREV` 是**总函数**（走不动给 NIL），左右移动
+;;;     不再在 GUI 里手写「先翻侧再走」的分支；
+;;;   - `CARET-CELL-VERTICAL` 是纵向邻居总函数：候选行必须真的在方向上、落点细胞
+;;;     必须真的换 y，取代「搜索 + 一堆跳过规则」；
+;;;   - `CHECK-CARET-ESCAPE` 的单调性就是这两个函数的契约。
+;;;
+;;; 块路径上的缝隙一律先折成块内第一叶（光标不能落在块路径上），这样「判断的位置」
+;;; 和 `SET-CARET` 最终写入的位置是同一个。
+
+(defparameter +caret-cell-y-tolerance+ 0.5
+  "纵向邻居「真的换了一行」的像素容差。")
+
+(defstruct (caret-cell (:constructor %make-caret-cell (position side))
+                        (:conc-name caret-cell-))
+  "一个光标格：文档缝隙 + 软换行侧（NIL / :NEXT）。"
+  (position nil)
+  (side nil))
+
+(defun fold-block-gap (document position)
+  "把块路径上的缝隙折成块内第一个叶子缝隙；其它位置原样返回。
+
+光标永远不落在块路径上（CM3 §1.1）。这个折叠必须发生在**判断几何之前**，否则
+上下移动会按块起点算几何、写入时又被折回块内第一行（2026-12-11 嵌套块循环）。"
+  (if (and document position)
+      (let* ((path (eikonal.document:document-position-path position))
+             (node (eikonal.document:document-node-at-path document path)))
+        (if (and node (eq (eikonal.document:node-kind node) :block)
+                 (zerop (eikonal.document:document-position-offset position)))
+            (or (eikonal.document:document-gap-next document position) position)
+            position))
+      position))
+
+(defun %layout-fold-block-gap (layout position)
+  (fold-block-gap (layout-document layout) position))
+
+(defun caret-cell (layout position &optional side)
+  "规范化的光标格：折叠块路径、折成规范缝隙，SIDE 只在共享行边界上保留 :NEXT。
+
+布局没有 document 时（手工版面）只做位置搬运，不做语义折叠。"
+  (let* ((position (if layout
+                       (%layout-fold-block-gap
+                        layout (layout-canonical-position layout position))
+                       position))
+         (boundary (and layout position
+                        (nth-value 4 (layout-stop-geometry layout position)))))
+    (%make-caret-cell position (and boundary (eq side :next) :next))))
+
+(defun caret-cell= (first second)
+  "两个细胞是同一个（位置相同、侧相同）。"
+  (and (caret-cell-p first) (caret-cell-p second)
+       (eikonal.document:position= (caret-cell-position first)
+                                   (caret-cell-position second))
+       (eql (caret-cell-side first) (caret-cell-side second))))
+
+(defun caret-cell-line (layout cell)
+  "细胞所在的 CONTENT-LINE（SIDE 决定共享边界落在哪一行）。"
+  (and cell
+       (layout-line-index layout (caret-cell-position cell) (caret-cell-side cell))))
+
+(defun caret-cell-geometry (layout cell)
+  "细胞的 (values X Y ASCENT DESCENT BOUNDARY-P)。"
+  (and cell
+       (layout-stop-geometry layout (caret-cell-position cell) (caret-cell-side cell))))
+
+(defun caret-cell-next (layout cell)
+  "屏幕顺序的下一个细胞；文档尾给 NIL。
+
+右下：共享边界上先翻到下一行行首（同一个缝隙、side :NEXT），再走下一个缝隙；
+普通缝隙直接走 `DOCUMENT-GAP-NEXT`。"
+  (when cell
+    (let* ((position (caret-cell-position cell))
+           (side (caret-cell-side cell))
+           (document (layout-document layout))
+           (boundary (nth-value 4 (layout-stop-geometry layout position))))
+      (cond
+        ((and boundary (null side))
+         (caret-cell layout position :next))
+        (t
+         (let ((next (and document
+                          (eikonal.document:document-gap-next document position))))
+           (and next (caret-cell layout next nil))))))))
+
+(defun caret-cell-prev (layout cell)
+  "屏幕顺序的上一个细胞；文档头给 NIL。
+
+向左落在共享边界上时，落到下一行的行首（side :NEXT），不是上一行行尾。"
+  (when cell
+    (let* ((position (caret-cell-position cell))
+           (side (caret-cell-side cell))
+           (document (layout-document layout))
+           (boundary (nth-value 4 (layout-stop-geometry layout position))))
+      (cond
+        ((and boundary (eq side :next))
+         (caret-cell layout position nil))
+        (t
+         (let ((previous (and document
+                              (eikonal.document:document-gap-prev document position))))
+           (when previous
+             (caret-cell layout previous
+                         (and (nth-value 4 (layout-stop-geometry layout previous))
+                              :next)))))))))
+
+(defun caret-cell-vertical (layout cell direction &key goal-x)
+  "纵向上/下的邻居细胞（总函数）；到头给 NIL。
+
+候选行必须与当前细胞**不同 y** 且方向一致；落点细胞的 y 也必须真的在方向上
+（0.5 容差）——同一 y 的落点（块行共用块起点、表格同一行的另一格）跳过，继续找
+更远的候选行。找不到就不动，不再返回一个「位置变了、屏幕没动」的细胞。"
+  (when (and cell (member direction '(:up :down)))
+    (let* ((lines (layout-content-lines layout))
+           (line (caret-cell-line layout cell))
+           (document (layout-document layout)))
+      (when (and line (plusp (length lines)))
+        (let* ((here (cl:position line lines :test #'eq))
+               (step (if (eq direction :up) -1 1)))
+          (when here
+            (multiple-value-bind (from-x from-y)
+                (caret-cell-geometry layout cell)
+              (when (numberp from-y)
+                (let ((x (or goal-x from-x)))
+                  (loop for next = (+ here step) then (+ next step)
+                        while (and (<= 0 next) (< next (length lines)))
+                        do (let* ((target (aref lines next))
+                                  (target-y (content-line-y target)))
+                             (when (if (eq direction :up)
+                                       (< target-y from-y)
+                                       (> target-y from-y))
+                               (let* ((hit (layout-gap-at-pixel
+                                            layout x (+ target-y 1.0)))
+                                      (hit-position
+                                        (and hit (if (consp hit) (second hit) hit))))
+                                 (when hit-position
+                                   (let* ((hit-position
+                                            (%layout-fold-block-gap layout hit-position))
+                                          (side
+                                            (and (eikonal.document:position=
+                                                  hit-position
+                                                  (line-box-start-position
+                                                   (content-line-line target)))
+                                                 (nth-value 4
+                                                            (layout-stop-geometry
+                                                             layout hit-position))
+                                                 :next))
+                                          (candidate (caret-cell layout hit-position side))
+                                          (to-y (nth-value 1
+                                                           (caret-cell-geometry
+                                                            layout candidate))))
+                                     (when (and (numberp to-y)
+                                                (if (eq direction :up)
+                                                    (< to-y (- from-y
+                                                               +caret-cell-y-tolerance+))
+                                                    (> to-y (+ from-y
+                                                               +caret-cell-y-tolerance+))))
+                                       (return candidate)))))))
+                        finally (return nil)))))))))))

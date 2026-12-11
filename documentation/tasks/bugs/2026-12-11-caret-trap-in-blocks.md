@@ -1,6 +1,6 @@
 # 2026-12-11 光标困在块里循环
 
-- 状态：fixed（2026-12-11；纵向/横向单调探针 3/0）
+- 状态：fixed（2026-12-11；S3 细胞邻居落地；纵向/横向单调探针 3/0）
 - 用户报告：「经常性的光标被困在一段内容里面循环」，从最开始就有；怀疑结构设计。
 - 目标运行态：任何（离屏可复现，不需要冷启动）
 - 目标身份：`editor {op:"state"}` 的 caret 屏幕坐标 + 连续按键轨迹
@@ -50,8 +50,26 @@
   下一步（S3）可以把它换成显式的细胞邻居：`cell-above/cell-below` 是总函数，
   `check-caret-escape` 的单调性就是它的契约。
 
+## S3：细胞邻居（2026-12-11 同天落地）
+
+「落点判定/写入不一致」修完后，纵向移动仍是「搜索 + 跳过规则」。S3 把它换成排版层
+的总函数：
+
+- `CARET-CELL`（position + side，块路径折叠、side 只在共享行边界保留 :NEXT）；
+- `CARET-CELL-NEXT` / `CARET-CELL-PREV`（左右的总函数，边界翻侧收进来）；
+- `CARET-CELL-VERTICAL`（纵向邻居：候选行必须在方向上、落点细胞 y 必须真的变；
+  同一 y 跳过、到头 NIL）；
+- GUI 的 `%DOCUMENT-SURFACE-CHARACTER-TARGET` / `%DOCUMENT-SURFACE-MOVE-DISPLAY-ROW`
+  现在只交换细胞，不再各自搜索/判断 boundary。
+
+验收：`check-caret-escape` 3/0（189 停点）、`check-table-cell-up-down` 14/0、
+`check-caret-spelling` 5/0、`check-caret-cell-involution` 4/0、
+`check-caret-line-start` 13/0、`check-caret-point` 16/0、
+`check-chat-caret-repaint` 14/0、`check-repaint-idempotence` 6/0、
+`check-chat-transcript-up-motion` 5/0、`make smoke` 22/0。
+
 ## 未完成
 
-- S3/S4（见 [caret-cell-asymmetry](2026-12-11-caret-cell-asymmetry.md)）仍未做；
-  本次只修了「落点判定/写入不一致」。
+- S4（单一 cell→box 绘制入口）仍未做；当前绘制/光标矩形共用 position+side，但盒选择
+  仍是独立函数。
 - 活窗口目视：离屏 fixture 全绿，仍要在 `./run.sh` 里在聊天/代码卡片/表格上各按一次。

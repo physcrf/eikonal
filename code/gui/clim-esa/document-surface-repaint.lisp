@@ -475,14 +475,10 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
        :extend (and extend (zerop index))))))
 
 (defun %document-surface-character-target (pane direction &key goal-x)
-  "Character-level left/right over the gap algebra (CM3 T3).
+  "左右走一个**光标细胞**（`CARET-CELL-PREV` / `CARET-CELL-NEXT`）。
 
-Soft-wrap boundaries still need a side flip before the character moves: the
-same gap is drawn at the previous line's end and the next line's start, so
-right at the boundary first switches to `:next`, and left from `:next` comes
-back before moving.  Inside one container the move is exactly
-`DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`, which already covers blocks,
-inline objects, line breaks and container tails.
+2026-12-11 S3：软换行边界的「先翻侧再走」收进细胞函数；这里只交换细胞，不再自己
+判断 boundary/affinity。没有版面时退回纯缝隙代数（side 恒 NIL）。
 "
   (declare (ignore goal-x))
   (let* ((session (document-surface-session pane))
@@ -491,24 +487,20 @@ inline objects, line breaks and container tails.
          (layout (document-surface-layout pane))
          (affinity (document-surface-caret-affinity pane)))
     (when (and document caret)
-      (let ((boundary (document-surface-caret-boundary-p pane)))
-        (cond
-          ((and boundary (eq direction :right) (null affinity))
-           (values caret :next nil))
-          ((and boundary (eq direction :left) (eq affinity :next))
-           (values caret nil nil))
-          (t
-           (let ((target (if (eq direction :left)
-                             (eikonal.document:document-gap-prev document caret)
-                             (eikonal.document:document-gap-next document caret))))
-             (when target
-               (values target
-                       (and layout
-                            (eq direction :left)
-                            (nth-value 4 (eikonal.typesetting:layout-stop-geometry
-                                          layout target))
-                            :next)
-                       nil)))))))))
+      (if layout
+          (let* ((cell (eikonal.typesetting:caret-cell layout caret affinity))
+                 (target (ecase direction
+                           (:left (eikonal.typesetting:caret-cell-prev layout cell))
+                           (:right (eikonal.typesetting:caret-cell-next layout cell)))))
+            (when target
+              (values (eikonal.typesetting:caret-cell-position target)
+                      (eikonal.typesetting:caret-cell-side target)
+                      nil)))
+          (let ((target (if (eq direction :left)
+                            (eikonal.document:document-gap-prev document caret)
+                            (eikonal.document:document-gap-next document caret))))
+            (when target
+              (values target nil nil)))))))
 
 (defun %document-surface-display-line-target (pane direction &key goal-x)
   "上下走显示行；没有版面时退回按节点走。"

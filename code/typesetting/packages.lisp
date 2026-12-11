@@ -40,6 +40,18 @@
    #:layout-stop-geometry
    #:layout-canonical-position
    #:layout-gap-at-pixel
+   #:fold-block-gap
+   #:+caret-cell-y-tolerance+
+   #:caret-cell
+   #:caret-cell-p
+   #:caret-cell-position
+   #:caret-cell-side
+   #:caret-cell=
+   #:caret-cell-line
+   #:caret-cell-geometry
+   #:caret-cell-next
+   #:caret-cell-prev
+   #:caret-cell-vertical
    #:layout-line-prefix-stops
    #:line-box-descent #:line-box-y #:line-box-node-first #:line-box-node-last #:line-box-path
    #:line-box-trailing #:line-box-paragraph-key
