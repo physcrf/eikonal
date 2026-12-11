@@ -44,6 +44,8 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-caret-trailing-space.lisp` | 行尾空白的停靠几何：真实 surface 上连打空格，光标每格右移（行尾空白自成一段 / 整行只有空白两种行形态；4 项） |
 | `check-caret-line-start.lisp` | 光标格的位置规则：行首踩住第一个字、行中间踩住右边的字、行尾给方块，且「词盒/空格盒」共享的边界上要踩住右边那个字（3 行 × 4 条 = 13 项） |
 | `check-chat-caret-repaint.lisp` | 对话区光标：右移再左移往返像素一样（无残影）、换焦点后窗格无旧光标、从对话区唤起编辑面板焦点仍在对话区且上键能移动、从输入框唤起仍把字交回编辑区（8 条 / 14 项；离屏 frame + mirror 像素） |
+| `check-chat-transcript-up-motion.lisp` | 对话记录上键：合成的记录（行内代码 + 围栏代码块）里对每一行两侧按上键都必须离开本行、从末尾连按上键每一步都动、一路走到第一行（3 条；离屏 frame） |
+| `check-chat-transcript-real-up.lisp` | 同一检查跑**用户真实会话**：`SESSION=~/.eikonal.d/chats/...sexp`（默认取最新），675 行逐行扫 + 连按 400 次上键（2 条；修前 202 处死点、修后 0 处，见 CHANGELOG 2026-12-11） |
 | `check-ui-state.lisp` | `editor {op:"state"}` 与 `editor-act {op:"input"}`：离屏 frame 上快照报焦点/对话区 caret+屏幕坐标/窗口/聊天状态；真实 SDL `:TEXTINPUT` 让输入框收到 "hello"；真实 SDL `left` 让输入框光标从 0 移到 4（8 项） |
 | `check-minibuffer-accept.lisp` | CG1.0：`accept 'integer` 在扩展输入流上可用、迷你缓冲本地 `handle-empty-input` 宏可展开/不再引用 `CLIMI::`、CLIM 公共封装 external（16 项） |
 | `check-clim-internals.lisp` | CG1：应用源码（`code/`、`esclados/`）不再出现 `EIKONAL.CLIM.INTERNALS::` 或 `climi::`（1 项；源码扫描） |

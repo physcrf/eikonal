@@ -37,33 +37,47 @@ CM3 T3: the content-line index is the only vertical geometry.  Mixed text/blocks
 tables/code cards are all lines in document order, so there is no separate
 block-row or table-row walk any more.  Returns (values index offset side
 position x); NIL when there is no line in that direction.
+
+**落点必须真的换一个位置**（用户 2026-12-11：「按上先到 EDITOR，然后到 EIKONAL 的 I 或
+者 E，就卡住了」）：块的每一行都从**同一个缝隙**起算（代码卡片、多行块的行首
+`LINE-BOX-START-POSITION` 都是块的起点），在那种行上按列找落点会一直算回**当前这个缝隙**
+—— 位置不变、亲和也不变，屏幕上那根光标一动不动，再按也一样。这里遇到「位置和亲和都没
+变」就继续往同方向走一行，直到真的动了或不走了（文档头/尾给 NIL）。位置相同但亲和变了
+不算卡住：那是软换行边界两侧的可见切换（光标从下一行行首跳到上一行行尾）。
 "
   (let* ((layout (document-surface-layout pane))
          (caret (eikonal.editor.surface:document-surface-caret pane))
          (lines (and layout (eikonal.typesetting:layout-content-lines layout))))
     (when (and layout caret lines (plusp (length lines)))
       (let* ((line (eikonal.typesetting:layout-line-index layout caret affinity))
-             (here (and line (cl:position line lines :test #'eq))))
+             (here (and line (cl:position line lines :test #'eq)))
+             (step (if (eq direction :up) -1 1))
+             (x (or goal-x
+                    (nth-value 0 (eikonal.typesetting:layout-stop-geometry
+                                  layout caret)))))
         (when here
-          (let ((next (+ here (if (eq direction :up) -1 1))))
-            (when (and (<= 0 next) (< next (length lines)))
-              (let* ((target (aref lines next))
-                     (x (or goal-x
-                            (nth-value 0 (eikonal.typesetting:layout-stop-geometry
-                                          layout caret))))
-                     (hit (eikonal.typesetting:layout-gap-at-pixel
-                           layout x (+ (eikonal.typesetting:content-line-y target) 1.0)))
-                     (hit-position (if (consp hit) (second hit) hit)))
-                (when hit-position
-                  (let ((side (and (eikonal.document:position=
-                                    hit-position
-                                    (eikonal.typesetting:line-box-start-position
-                                     (eikonal.typesetting:content-line-line target)))
-                                   (nth-value 4
-                                              (eikonal.typesetting:layout-stop-geometry
-                                               layout hit-position))
-                                   :next)))
-                    (values (eikonal.document:document-position-index hit-position)
-                            (eikonal.document:document-position-offset hit-position)
-                            side hit-position x)))))))))))
+          (loop for next = (+ here step) then (+ next step)
+                while (and (<= 0 next) (< next (length lines)))
+                do (let* ((target (aref lines next))
+                          (hit (eikonal.typesetting:layout-gap-at-pixel
+                                layout x
+                                (+ (eikonal.typesetting:content-line-y target) 1.0)))
+                          (hit-position (if (consp hit) (second hit) hit)))
+                     (when hit-position
+                       (let ((side (and (eikonal.document:position=
+                                         hit-position
+                                         (eikonal.typesetting:line-box-start-position
+                                          (eikonal.typesetting:content-line-line target)))
+                                        (nth-value 4
+                                                   (eikonal.typesetting:layout-stop-geometry
+                                                    layout hit-position))
+                                        :next)))
+                         (unless (and (eikonal.document:position= hit-position caret)
+                                      (eql side (and (eq affinity :next) :next)))
+                           (return (values
+                                    (eikonal.document:document-position-index hit-position)
+                                    (eikonal.document:document-position-offset hit-position)
+                                    side hit-position x))))))
+                finally (return nil)))))))
+
 
