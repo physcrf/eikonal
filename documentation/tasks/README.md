@@ -49,13 +49,12 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-11 复盘后登记）：EA1 / EV1 / VR1 / MM1 / DR1，
-全部 design、未开工；SD1、RK1 已完成（2026-12-11）。** 来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
+**当前队列（2026-12-11 复盘后登记）：EV1 / VR1 / MM1 / DR1，
+全部 design、未开工；SD1、RK1、EA1 已完成（2026-12-11）。** 来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
 场记见 [postmortem 0001](../postmortem/0001-composer-corners.md) 与各任务页 §0）。
 建议顺序：
 
-1. **EA1**（副作用可逆；SD1 的运行组合与 RK1 的记录放置已落地）；
-2. **EV1 → VR1**（证据落盘，再让 verifier 自己造「父提交红」）；
+1. **EV1 → VR1**（证据落盘，再让 verifier 自己造「父提交红」）；
 3. **MM1** 在 `../eikonal.harness` 独立开窗（多模态准入 + A/B 可信度）；
 4. **DR1** 只对账，不要和上面任何一条混提交。
 
@@ -72,7 +71,7 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 | :--- | :--- | :--- | :--- |
 | SD1 自开发回合安全：turn prompt 不执行工作树脚本、pin 可见 | [2026-12-11-SD1-self-dev-turn-safety.md](2026-12-11-SD1-self-dev-turn-safety.md) | 完成（2026-12-11） | prompt 直接读租约/pins，不再执行工作树脚本；改脚本后 `script changed (not run)`、`HACKED` 0 次；探针 10/0；`make pin` 写 eikonal `36b3a56d` / clim `23ad686` / harness `ca3d10c`，见文件 §5 |
 | RK1 段落复用键补 placement 维度，复用/重录像素等价 | [2026-12-11-RK1-record-reuse-placement-key.md](2026-12-11-RK1-record-reuse-placement-key.md) | 完成（2026-12-11） | 记录键改成 `(内容键 放置键)`，放置键是每行 box-x 快照；组宽 600→580 后 `recorded=38 reused=0`，全量重录 491 条记录逐项一致；增量 50 字仍 `recorded=1 reused=40`；探针 9/0，见文件 §5 |
-| EA1 editor-act 的副作用：破坏性命令 checkpoint、settle、restore | [2026-12-11-EA1-editor-act-reversibility.md](2026-12-11-EA1-editor-act-reversibility.md) | design（2026-12-11） | 未开工；先复现「revert 丢改动」与「settle 早退」 |
+| EA1 editor-act 的副作用：破坏性命令 checkpoint、settle、restore | [2026-12-11-EA1-editor-act-reversibility.md](2026-12-11-EA1-editor-act-reversibility.md) | 完成（2026-12-11） | `revert-buffer` 前写 `<state>/buffer-checkpoints` 0600 checkpoint（写失败拒绝命令）；settle 连 2 次签名相同才返回并报 `:settled/:polls/:settled-ms`；restore 把 typed 正文换回 before 或报 `:left-text`；探针 11/0，见文件 §5 |
 | EV1 finish 证据落盘：截图新鲜度、scene 身份、commit trailer | [2026-12-11-EV1-finish-evidence-artifact.md](2026-12-11-EV1-finish-evidence-artifact.md) | design（2026-12-11） | 未开工；旧图补 claim 必须 `NOT ACCEPTED` |
 | VR1 verifier 只读 git + 在父提交跑探针 | [2026-12-11-VR1-verifier-independent-recheck.md](2026-12-11-VR1-verifier-independent-recheck.md) | design（2026-12-11） | 未开工；判据是一次真实 `verify-run` 拿到 parent-red 而非 `CANNOT_CHECK` |
 | MM1 多模态准入与 A/B 可信度（`../eikonal.harness`） | [2026-12-11-MM1-multimodal-admission-and-ab.md](2026-12-11-MM1-multimodal-admission-and-ab.md) | design（2026-12-11） | 未开工；16-bit PNG 被拒、`command` 检查能失败、版本进报告 |
@@ -170,8 +169,8 @@ E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive �
 TF1/SM2 追加，[../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)）；
 2026-12-09 的 batch5 收 CG1/EX5 两份（[../archive/2026-12-archive-batch5.tar.gz](../archive/2026-12-archive-batch5.tar.gz)）；
 batch6 收 CG2 一份（[../archive/2026-12-archive-batch6.tar.gz](../archive/2026-12-archive-batch6.tar.gz)）。
-本目录现在有 CG3/CG5 历史文件、UP1 完成文件，2026-12-11 的 SD1、RK1（完成）
-与 EA1/EV1/VR1/MM1/DR1（design）任务文件，以及这份 README。
+本目录现在有 CG3/CG5 历史文件、UP1 完成文件，2026-12-11 的 SD1、RK1、EA1（完成）
+与 EV1/VR1/MM1/DR1（design）任务文件，以及这份 README。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。

@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 EA1 editor-act 可逆性**：命令元数据新增 `:discards-unsaved`，
+  `revert-buffer` 标上；执行前把缓冲区 text/revision/caret 写到
+  `<state>/buffer-checkpoints/<id>.sexp`（0600，原子写），写失败抛
+  `CHECKPOINT_FAILED` 且不执行，结果带 `:checkpoint`/`:checkpoint-path`。
+  `revert-buffer` 也放进 Lisp 缓冲区的 PAREDIT 放行名单（整份重读不会留半截括号）。
+  `platform-input` 的 settle 改成连续 2 次 UI 签名相同才返回，返回
+  `:settled`/`:polls`/`:settled-ms`；60ms 延迟改状态 case 等到 `polls=4
+  elapsed=241ms`。`restore:true` 现在把 `:input`/`:editor` 的 buffer 正文换回
+  before-text，换不回去报 `:left-text`。探针
+  `dev/probes/check-editor-act-effects.lisp` 11/0。树文档 checkpoint 与真实窗口
+  仍未做。
+
 - **2026-12-11 RK1 段落记录复用键补 placement 维度**：`document-paragraph-record`
   的复用键从只看内容改成 `(内容键 放置键)`。放置键是排版层的
   `line-box-paragraph-placement-key`：行自身 x + 每个 box 的 x 快照，组对齐（右/居中）、

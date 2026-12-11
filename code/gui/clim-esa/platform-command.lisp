@@ -7,10 +7,11 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +paredit-ai-command-allowlist+
-  '("save-buffer" "write-file" "undo" "redo")
+  '("save-buffer" "write-file" "undo" "redo" "revert-buffer")
   "AI 对 Lisp 缓冲区还能用 call-command 调的命令（PA1.1）。
 
-只收**不改缓冲区正文**的命令：保存、另存、撤销、重做。其余写命令在
+只收**不把正文改成不平衡形式**的命令：保存、另存、撤销、重做，以及从盘上整份
+重读的 revert-buffer（盘上那份是完整的，重读不会留下半截括号）。其余写命令在
 `PLATFORM-CALL-COMMAND` 里执行前拒绝，AI 必须改用 `editor-act edit` 或
 `lisp-source replace-form` / `write-file`，那条路才过 PAREDIT-MODE 的平衡闸门。
 按符号名比较，避免把 `eikonal.editor.base` 的内部命令符号导进本包。")
@@ -63,6 +64,65 @@
                         (error "COMMAND_ARGS_UNSUPPORTED: ~a: ~a"
                                (string-downcase (symbol-name name)) condition)))))))
 
+(defparameter *buffer-checkpoint-directory-name* "buffer-checkpoints/"
+  "Where destructive editor commands put the pre-image of unsaved buffers (EA1).
+Same state directory as the source checkpoints, but a separate namespace: a
+buffer checkpoint is one sexp, not a turn generation.")
+
+(defun %buffer-checkpoint-root ()
+  (merge-pathnames *buffer-checkpoint-directory-name*
+                   (eikonal.editor.base:editor-state-directory)))
+
+(defun %document-checkpoint-data (document session command)
+  (let* ((state (and session (base:session-view-state session)))
+         (caret (and state (base:view-state-caret state))))
+    (list :format 1
+          :created (get-universal-time)
+          :command (string-downcase (symbol-name command))
+          :buffer (and (typep document 'base:buffer)
+                       (with-noted-errors () (base:buffer-name document)))
+          :path (and (typep document 'base:buffer)
+                     (with-noted-errors () (buffer-file document)))
+          :revision (with-noted-errors () (doc:document-revision document))
+          :caret (and caret
+                      (list (doc:document-position-index caret)
+                            (doc:document-position-offset caret)))
+          ;; The full text is the pre-image; it is never printed to the model,
+          ;; only written 0600 under the state directory.
+          :text (with-noted-errors () (doc:document-plain-text document)))))
+
+(defun %checkpoint-unsaved-document (frame symbol)
+  "Write the current buffer's pre-image before a destructive command (EA1).
+
+Returns (VALUES ID PATH), or NIL when the buffer has nothing unsaved.  A failed
+write signals CHECKPOINT_FAILED so the command is refused instead of running
+with no way back.  Only buffers are checkpointed; tree documents are a later
+slice (their text is not a single buffer string)."
+  (let* ((session (platform-current-session frame))
+         (document (and session (base:session-document session)))
+         (unsaved-p (and (typep document 'base:buffer)
+                         (with-noted-errors () (base:buffer-modified-p document)))))
+    (when unsaved-p
+      (let* ((root (%buffer-checkpoint-root))
+             (id (format nil "~d-~d" (get-universal-time) (random 1000000)))
+             (path (merge-pathnames (format nil "~a.sexp" id) root))
+             (data (%document-checkpoint-data document session symbol)))
+        (handler-case
+            (progn
+              (ensure-directories-exist path)
+              (eikonal.file-io:call-with-atomic-output-file
+               path
+               (lambda (out)
+                 (let ((*print-readably* t)
+                       (*print-pretty* t))
+                   (write data :stream out)
+                   (terpri out)))
+               :mode #o600))
+          (error (condition)
+            (error "CHECKPOINT_FAILED: 无法为 ~a 写缓冲区 checkpoint（~a）；命令没有执行。"
+                   (string-downcase (symbol-name symbol)) condition)))
+        (values id (namestring path))))))
+
 (defun platform-call-command (name args &key frame recovery)
   "由 agent 调用一条命令；能否调用只看命令元数据（fail-closed）。
 
@@ -97,7 +157,11 @@
           (error "COMMAND_ARGS_UNSUPPORTED: ~a 不满足前置条件：~a"
                  (string-downcase (symbol-name symbol))
                  (or (getf policy :condition) "命令作者没有写明条件")))
-        (let* ((values (platform-convert-command-args
+        (let* ((checkpoint (and (getf policy :discards-unsaved)
+                                (multiple-value-bind (id path)
+                                    (%checkpoint-unsaved-document frame symbol)
+                                  (and id (list :id id :path path)))))
+               (values (platform-convert-command-args
                         symbol args
                         :frame frame
                         :document document))
@@ -110,6 +174,8 @@
                     :command (string-downcase (symbol-name symbol))
                     :args values
                     :undo-group (getf policy :undo-group)
+                    :checkpoint (getf checkpoint :id)
+                    :checkpoint-path (getf checkpoint :path)
                     :value (command-outcome-value outcome))
               (error 'command-failed :outcome outcome)))))))
 

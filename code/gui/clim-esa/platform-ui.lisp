@@ -473,21 +473,119 @@ geometry so the model does not silently validate the wrong one."
                             (getf pane :scroll)
                             (getf pane :revision)))))
 
+(defun %clip-for-report (text limit)
+  (and text (subseq text 0 (min (length text) limit))))
+
+(defun %restore-input-state-in-frame (frame role old-focus before before-text)
+  "The frame-thread half of %RESTORE-INPUT-STATE; see that function."
+  (let* ((role (or role old-focus :transcript))
+         (target (platform-pane-for-name frame role))
+         (old (find role (getf before :panes)
+                    :key (lambda (item) (getf item :pane))))
+         (session (and target
+                       (eikonal.editor.surface:document-surface-session target)))
+         (document (and session (base:session-document session)))
+         (state (and session (base:session-view-state session)))
+         (current-text (and document
+                            (with-noted-errors ()
+                              (doc:document-plain-text document))))
+         (restored nil))
+    (when (and old session state (getf old :caret))
+      (base:session-set-caret
+       session
+       (doc:make-document-position
+        (getf (getf old :caret) :index)
+        (getf (getf old :caret) :offset))))
+    (when (and old state (getf old :scroll))
+      (setf (base:view-state-scroll state) (getf old :scroll)))
+    (when (and before-text current-text
+               (member role '(:input :editor) :test #'eq)
+               (typep document 'base:buffer)
+               (string/= before-text current-text))
+      (handler-case
+          (progn
+            (doc:document-replace
+             document
+             (doc:make-document-range
+              (doc:make-document-position 0 0)
+              (doc:document-end-position document))
+             (list (doc:make-text-run before-text)))
+            (setf restored t))
+        (error () nil)))
+    (when target
+      (eikonal.editor.surface:document-surface-refresh target))
+    (eikonal.editor.surface:focus-frame-on frame (or old-focus :editor))
+    (let ((after-text (and document
+                           (with-noted-errors ()
+                             (doc:document-plain-text document)))))
+      (list :text-restored (and restored t)
+            :text-before (%clip-for-report before-text 200)
+            :text-after (%clip-for-report after-text 200)
+            :left-text
+            (and before-text after-text
+                 (string/= before-text after-text)
+                 (not restored)
+                 (list :pane role
+                       :before (%clip-for-report before-text 200)
+                       :after (%clip-for-report after-text 200)))))))
+
+(defun %restore-input-state (frame role old-focus before before-text)
+  "Restore the caret/scroll/focus a probe disturbed, and its typed text (EA1 S3).
+
+Text restore is deliberately narrow: a BUFFER in the :INPUT or :EDITOR role is
+replaced with BEFORE-TEXT, because those are the panes a probe types into.  A
+tree document (or a read-only transcript) is not rewritten; the result reports
+:LEFT-TEXT instead of pretending nothing leaked.  Never signals."
+  (handler-case
+      (editor-call-on-frame
+       frame
+       (lambda () (%restore-input-state-in-frame frame role old-focus before before-text))
+       :seconds 10)
+    (error (condition)
+      (list :restore-failed (princ-to-string condition)))))
+
+(defparameter +ui-settle-stable-polls+ 2
+  "How many consecutive equal snapshots count as settled (EA1).
+
+One equal pair is not enough: right after the events are pushed the first sample
+can still equal BEFORE because the redraw timer has not fired yet.  Requiring a
+second equal sample means a delayed redraw (the 60 ms timer case) resets the
+streak and is actually seen."
+)
+
 (defun %wait-ui-quiet (frame before &key (timeout-ms 2000) (settle-ms 40))
-  "Poll the frame until two consecutive snapshots agree, or TIMEOUT-MS."
-  (let ((deadline (+ (get-internal-real-time)
-                     (* (/ timeout-ms 1000) internal-time-units-per-second))))
-    (loop for previous = before then current
-          for current = (editor-call-on-frame
-                         frame
-                         (lambda () (platform-ui-state frame :records nil :trace 0))
-                         :seconds 10)
-          do (sleep (/ settle-ms 1000.0))
-          when (equal (format nil "~s" (%ui-signature previous))
-                      (format nil "~s" (%ui-signature current)))
-            return current
-          when (> (get-internal-real-time) deadline)
-            return current)))
+  "Poll FRAME until +UI-SETTLE-STABLE-POLLS+ snapshots agree, or TIMEOUT-MS.
+
+SETTLE-MS is the minimum gap between samples, not a licence to stop after two.
+Returns a plist (:STATE :SETTLED :POLLS :ELAPSED-MS); :SETTLED is NIL when the
+timeout won, so callers can say the state never settled instead of pretending."
+  (let* ((start (get-internal-real-time))
+         (deadline (+ start (* (/ timeout-ms 1000)
+                               internal-time-units-per-second)))
+         (previous before)
+         (current before)
+         (polls 0)
+         (stable 0))
+    (loop
+      (incf polls)
+      (sleep (/ settle-ms 1000.0))
+      (setf current (editor-call-on-frame
+                     frame
+                     (lambda () (platform-ui-state frame :records nil :trace 0))
+                     :seconds 10))
+      (if (equal (format nil "~s" (%ui-signature previous))
+                 (format nil "~s" (%ui-signature current)))
+          (incf stable)
+          (setf stable 0))
+      (setf previous current)
+      (let ((elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
+                               internal-time-units-per-second)))
+        (when (>= stable +ui-settle-stable-polls+)
+          (return (list :state current :settled t :polls polls
+                        :elapsed-ms elapsed-ms)))
+        (when (> (get-internal-real-time) deadline)
+          (return (list :state current :settled nil :polls polls
+                        :elapsed-ms elapsed-ms)))))))
 
 (defun platform-input (frame &key keys text click wheel pane steps
                                  (settle-ms 40) (timeout-ms 2000)
@@ -515,7 +613,19 @@ from here.  DRY-RUN parses and reports without touching the window."
                   frame
                   (lambda () (platform-ui-state frame :records t :trace 20))
                   :seconds 10))
-         (old-focus (getf (getf before :focus) :kind)))
+         (old-focus (getf (getf before :focus) :kind))
+         (before-text
+           (editor-call-on-frame
+            frame
+            (lambda ()
+              (let* ((role (or pane old-focus))
+                     (target (and role (platform-pane-for-name frame role)))
+                     (session (and target
+                                   (eikonal.editor.surface:document-surface-session
+                                    target))))
+                (and session
+                     (doc:document-plain-text (base:session-document session)))))
+            :seconds 10)))
     (when (and (null events) (null text) (null click) (null wheel))
       (error "Nothing to send: give keys, text, click or wheel."))
     (when (and events (> (length events) 200))
@@ -597,47 +707,30 @@ from here.  DRY-RUN parses and reports without touching the window."
               (unless push-wheel (error "This image has no SDL2 wheel backend."))
               (funcall push-wheel mirror 0 0
                        :delta-x (getf wheel :dx) :delta-y (getf wheel :dy)))
-            (let ((after (progn
-                           (%wait-ui-quiet frame before :timeout-ms timeout-ms
-                                           :settle-ms settle-ms)
-                           (editor-call-on-frame
-                            frame
-                            (lambda () (platform-ui-state frame :records t :trace 20))
-                            :seconds 10))))
-              (when restore
-                (editor-call-on-frame
-                 frame
-                 (lambda ()
-                   (let* ((role (or pane :transcript))
-                          (target (platform-pane-for-name frame role))
-                          (old (find role (getf before :panes)
-                                     :key (lambda (item) (getf item :pane))))
-                          (session (and target
-                                        (eikonal.editor.surface:document-surface-session
-                                         target)))
-                          (state (and session (base:session-view-state session))))
-                     (when (and old session state (getf old :caret))
-                       (base:session-set-caret
-                        session
-                        (doc:make-document-position
-                         (getf (getf old :caret) :index)
-                         (getf (getf old :caret) :offset))))
-                     (when (and old state (getf old :scroll))
-                       (setf (base:view-state-scroll state) (getf old :scroll)))
-                     (when target
-                       (eikonal.editor.surface:document-surface-refresh target)))
-                   (eikonal.editor.surface:focus-frame-on frame (or old-focus :editor)))
-                 :seconds 10))
-              (list :pane pane
+            (let* ((settle (%wait-ui-quiet frame before :timeout-ms timeout-ms
+                                           :settle-ms settle-ms))
+                   (after (editor-call-on-frame
+                           frame
+                           (lambda () (platform-ui-state frame :records t :trace 20))
+                           :seconds 10)))
+              (let ((restore-outcome
+                      (when restore
+                        (%restore-input-state frame pane old-focus before
+                                              before-text))))
+                (list :pane pane
                     :sent (list :keys (length events) :text (and text (length text))
                                 :click (and click t) :wheel (and wheel t))
                     :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
                                        internal-time-units-per-second)
+                    :settled (getf settle :settled)
+                    :polls (getf settle :polls)
+                    :settled-ms (getf settle :elapsed-ms)
                     :before before
                     :after after
+                    :restore restore-outcome
                     :steps step-log
                     :moved (not (equal (format nil "~s" (%ui-signature before))
-                                       (format nil "~s" (%ui-signature after)))))))))))
+                                       (format nil "~s" (%ui-signature after))))))))))))
 
 (defun platform-input-text (result)
   "Render PLATFORM-INPUT's result for the agent."

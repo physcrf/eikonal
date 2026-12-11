@@ -317,6 +317,7 @@ AI 工具或别的编辑器改了盘上的文件时，这里为真；保存前�
                                                  :command-table global-table
                                                  :safety :destructive :approval :ask
                                                  :undo-group t :agent-callable :conditional
+                                                 :discards-unsaved t
                                                  :condition "缓冲区必须已有文件") ()
   "用户入口：按盘上那份重读当前缓冲区。")
 

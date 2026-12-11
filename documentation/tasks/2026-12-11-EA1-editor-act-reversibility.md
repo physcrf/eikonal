@@ -1,6 +1,6 @@
 # EA1 editor-act 的副作用：破坏性命令先 checkpoint，input 的 settle 与 restore 要可解释
 
-状态：**design**（2026-12-11，未开工）；拥有文件：`code/chat/harness/harness-platform-query.lisp`（`%EDITOR-COMMAND-GATE`）、
+状态：**完成**（2026-12-11）；拥有文件：`code/chat/harness/harness-platform-query.lisp`（`%EDITOR-COMMAND-GATE`）、
 `code/chat/harness/harness-devtools.lisp`（注册/接线）、`code/gui/clim-esa/platform-command.lisp`、
 `code/gui/clim-esa/platform-ui.lisp`、`code/chat/harness/harness-tool-registration-platform.lisp`、
 `dev/probes/check-editor-act-effects.lisp`（新建）。**不恢复逐次审批；把「可逆」做成机制。**
@@ -70,7 +70,43 @@
 （`platform-ui.lisp:476` 起）、现有 checkpoint 目录（`eval-agent.lisp:559` 起）。
 先写探针复现「revert 丢改动」和「settle 早退」，再改。开工前 acquire 锁。
 
-## 5. 结果（未开工）
+## 5. 结果（2026-12-11，完成）
 
-（完成后写：标了哪些命令、checkpoint 形状、settle 的轮次、restore 的剩余物、
-探针红/绿输出。）
+改了：
+
+- `code/gui/clim-esa/base/command-source.lisp`：命令元数据新增 `:discards-unsaved`；
+  `register-command-metadata` 收下并校验，`define-user-command` 的声明自动带过来。
+- `code/gui/clim-esa/files.lisp`：`revert-buffer` 标 `:discards-unsaved t`；
+  `+PAREDIT-AI-COMMAND-ALLOWLIST+` 放行 `revert-buffer`（它从盘上整份重读，不会留下
+  半截括号；以前在 Lisp 缓冲区被 PAREDIT_COMMAND_BLOCKED 误伤）。
+- `code/gui/clim-esa/platform.lisp`：`platform-command-policy` / `platform-command-plist`
+  透出 `:discards-unsaved`。
+- `code/gui/clim-esa/platform-command.lisp`：`%checkpoint-unsaved-document` 在
+  破坏性命令执行前把缓冲区 **text + revision + caret + buffer/path/command** 写到
+  `<state>/buffer-checkpoints/<id>.sexp`（0600，走
+  `eikonal.file-io:call-with-atomic-output-file`）；写失败抛
+  `CHECKPOINT_FAILED`，命令不执行；成功结果带 `:checkpoint` / `:checkpoint-path`。
+- `code/gui/clim-esa/platform-ui.lisp`：`%wait-ui-quiet` 改成「连续
+  `+ui-settle-stable-polls+`=2 次签名相同」才返回，并返回
+  `(:state :settled :polls :elapsed-ms)`；`platform-input` 的结果带
+  `:settled` / `:polls` / `:settled-ms`。restore 新增
+  `%restore-input-state`：把 `:input` / `:editor` 的 buffer 正文换回 before-text；
+  换不回去就在 `:left-text` 里给出 before/after，不静默。
+- `dev/probes/check-editor-act-effects.lisp`（新建，手动探针）。
+
+绿后数字（`@@@ EDITOR-ACT-EFFECTS-OK`，11 项 0 失败）：
+
+- `revert-buffer` 结果 `:checkpoint "4005969381-560177"`，文件 0600，数据含
+  `:revision 2 :caret (2 0)` 与 `EDITED` 前像；重读后正文回到盘上内容。
+- 把 `buffer-checkpoints/` 设成 0500：命令被 `CHECKPOINT_FAILED` 拒绝，
+  缓冲区仍是 `... AGAIN`（没被清掉）。
+- 60ms 后才改状态的 case：`settled=T polls=4 elapsed=241ms`（旧实现第一拍就返回）。
+- composer 打 `abc` 再 `restore:true`：`:text-restored T`，after 为空。
+
+偏差/未做：
+
+- checkpoint 只覆盖 `base:buffer`；`.md`/`.eikon` tree document 的未保存正文还没
+  前像（树文档不是一条 buffer 字符串），在文件里明说。
+- restore 只在 buffer 上替换正文；tree document / 只读 transcript 走
+  `:left-text` 报告。
+- 未开真实用户窗口；探针用离屏 frame + 真实 SDL 事件（L1）。

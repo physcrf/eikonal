@@ -118,7 +118,8 @@
     (cond
       ((null metadata)
        (list :callable :no :safety :write :approval :ask :undo-group nil
-             :condition nil :condition-predicate nil :declared nil))
+             :condition nil :condition-predicate nil :discards-unsaved nil
+             :declared nil))
       (t
        (list :callable (if (user-command-p symbol)
                            (getf metadata :agent-callable)
@@ -128,6 +129,7 @@
              :undo-group (getf metadata :undo-group)
              :condition (getf metadata :condition)
              :condition-predicate (getf metadata :condition-predicate)
+             :discards-unsaved (getf metadata :discards-unsaved)
              :declared t)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -460,6 +462,7 @@ FULL 为真时附 :nodes（最多 LIMIT 个，每个只有 index/kind/type/text 
             :undo-group (getf policy :undo-group)
             :agent-callable (getf policy :callable)
             :condition (getf policy :condition)
+            :discards-unsaved (getf policy :discards-unsaved)
             :declared (getf policy :declared)))))
 
 (defun platform-commands (&key filter)

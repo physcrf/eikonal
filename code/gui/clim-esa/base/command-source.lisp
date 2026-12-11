@@ -123,7 +123,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +command-metadata-keys+
-  '(:safety :approval :undo-group :agent-callable :condition :condition-predicate)
+  '(:safety :approval :undo-group :agent-callable :condition :condition-predicate
+  :discards-unsaved)
   "命令元数据的键；`DEFINE-USER-COMMAND` 从 name-and-options 里摘掉这些再交给 CLIM。")
 
 (defparameter +command-safety-values+ '(:read :write :destructive))
@@ -141,7 +142,7 @@
   "命令 NAME 的元数据 plist；没声明给 NIL。
 
   返回的 plist 含 `:safety` `:approval` `:undo-group` `:agent-callable`
-  `:condition` `:condition-predicate`，值已校验。"
+  `:condition` `:condition-predicate` `:discards-unsaved`，值已校验。"
   (and (symbolp name) (gethash name *command-metadata*)))
 
 (defun command-declared-p (name)
@@ -150,7 +151,7 @@
 
 (defun register-command-metadata (name &key (safety :write) (approval :ask) undo-group
                                          (agent-callable :no) condition
-                                         condition-predicate)
+                                         condition-predicate discards-unsaved)
   "登记命令 NAME 的安全级/审批/撤销组/agent 可调用性，返回 NAME。
 
   这是平台策略的**唯一来源**：`PLATFORM-COMMAND-POLICY` 只读这里。缺省值就是
@@ -181,7 +182,8 @@
               :undo-group (and undo-group t)
               :agent-callable agent-callable
               :condition condition
-              :condition-predicate condition-predicate))
+              :condition-predicate condition-predicate
+              :discards-unsaved (and discards-unsaved t)))
   name)
 
 (defun unregister-command-metadata (name)
