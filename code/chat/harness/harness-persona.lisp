@@ -48,14 +48,22 @@
                             eikonal.harness.api.values:+system-prompt-service-name+
                             :strict nil))))
         (when prompts
-          (setf (gethash agent *agent-persona-sections*)
-                (eikonal.harness.api.values:system-prompt-section
-                 prompts ctx
-                 (list :name eikonal.harness.api.values:+persona-prefix-section+
-                       :order (eikonal.harness.api.values:system-prompt-get-section-order
-                               prompts :deployment-persona-prefix)
-                       :text (lambda (assembly)
-                               (agent-persona-prefix (getf assembly :agent) fallback))))))
+          ;; A subagent child arrives with its own persona section already
+          ;; registered in its scope; the session-persona shadow must not fight
+          ;; it with a duplicate deployment:persona-prefix.  Keep the child's
+          ;; verifier persona and leave its disposer unset.
+          (handler-case
+              (setf (gethash agent *agent-persona-sections*)
+                    (eikonal.harness.api.values:system-prompt-section
+                     prompts ctx
+                     (list :name eikonal.harness.api.values:+persona-prefix-section+
+                           :order (eikonal.harness.api.values:system-prompt-get-section-order
+                                   prompts :deployment-persona-prefix)
+                           :text (lambda (assembly)
+                                   (agent-persona-prefix (getf assembly :agent) fallback)))))
+            (error (condition)
+              (unless (search "already registered" (princ-to-string condition))
+                (error condition)))))
         (gethash agent *agent-persona-sections*))))
 
 (defun effective-persona-key (session)

@@ -50,7 +50,7 @@
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
 **当前队列：空。** SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；
-MM1 的 2 条图像 A/B 已用本机 key 实跑（2/2 两边）；只剩 VR1 的真实 verify-run 需要模型凭据（各任务页 §5 已写明）。来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
+MM1 的 2 条图像 A/B、VR1 的真实 `verify-run` 都已用本机 key 实跑（VR1 `VERDICT: PASS`）；所有外部证据项均已落盘（各任务页 §5）。来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
 场记见 [postmortem 0001](../postmortem/0001-composer-corners.md) 与各任务页 §0）。
 UP1（表格单元格上下循环）已完成（文件 §6）；CG5（段落级跨帧增量记录）完成（带偏差）：
 普通段落一条记录，key 不变则复用，连打 50 字只重录 1 段；整页 wrapper 把滚动
@@ -67,7 +67,7 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 | RK1 段落复用键补 placement 维度，复用/重录像素等价 | [2026-12-11-RK1-record-reuse-placement-key.md](2026-12-11-RK1-record-reuse-placement-key.md) | 完成（2026-12-11） | 记录键改成 `(内容键 放置键)`，放置键是每行 box-x 快照；组宽 600→580 后 `recorded=38 reused=0`，全量重录 491 条记录逐项一致；增量 50 字仍 `recorded=1 reused=40`；探针 9/0，见文件 §5 |
 | EA1 editor-act 的副作用：破坏性命令 checkpoint、settle、restore | [2026-12-11-EA1-editor-act-reversibility.md](2026-12-11-EA1-editor-act-reversibility.md) | 完成（2026-12-11） | `revert-buffer` 前写 `<state>/buffer-checkpoints` 0600 checkpoint（写失败拒绝命令）；settle 连 2 次签名相同才返回并报 `:settled/:polls/:settled-ms`；restore 把 typed 正文换回 before 或报 `:left-text`；探针 11/0，见文件 §5 |
 | EV1 finish 证据落盘：截图新鲜度、scene 身份、commit trailer | [2026-12-11-EV1-finish-evidence-artifact.md](2026-12-11-EV1-finish-evidence-artifact.md) | 完成（2026-12-11） | finish 通过写 `.git/eikonal-evidence/<turn>.json`（0600）；截图要本回合内、sha256 与 sidecar 一致、scene image id 一致；旧图/改图/别的窗口都 `NOT ACCEPTED`；`finish-check --evidence/--audit` 生成/核对 trailer；探针 9/0，见文件 §5 |
-| VR1 verifier 只读 git + 在父提交跑探针 | [2026-12-11-VR1-verifier-independent-recheck.md](2026-12-11-VR1-verifier-independent-recheck.md) | 完成（S1/S2；S3 未跑真实模型） | `lisp-inspect {op:"git",query:...}` 只读白名单；`run-probe {rev:...}` 在状态目录建 worktree，父提交 4ee721c3 exit 1（41s 冷构建）、HEAD exit 0（44s）；探针 9/0；真实 verify-run 未跑，见文件 §5 |
+| VR1 verifier 只读 git + 在父提交跑探针 | [2026-12-11-VR1-verifier-independent-recheck.md](2026-12-11-VR1-verifier-independent-recheck.md) | 完成（S1/S2/S3） | `lisp-inspect {op:"git",query:...}` 只读白名单；`run-probe {rev:...}` 在状态目录建 worktree，父提交 4ee721c3 exit 1（40.9s 冷构建）、HEAD exit 0；探针 9/0；真实 verify-run `a75590b6...` 得 **`VERDICT: PASS`**（父红/HEAD 绿），见文件 §5 |
 | MM1 多模态准入与 A/B 可信度（`../eikonal.harness`） | [2026-12-11-MM1-multimodal-admission-and-ab.md](2026-12-11-MM1-multimodal-admission-and-ab.md) | 完成（S1/S2/S3；2 条图像 A/B 实跑） | IHDR bit depth 真读，16-bit/GIF/metadata 统一 `attachment-write-failed` + 模型可读原因；真实 PNG → Messages tool_result wire fixture；A/B `command` 真实 exit、`tool_used`、`files_base64`、`AB-META`、2 条图像任务；实跑 2/2 两边（报告/原始结果已入库），并修了 `DSH_HOME` 导致 read_image chmod EROFS 的环境问题；harness 21 个测试 system 全绿，见文件 §5 |
 | DR1 文档与跨仓对账 | [2026-12-11-DR1-docs-and-cross-repo-reconcile.md](2026-12-11-DR1-docs-and-cross-repo-reconcile.md) | 完成（2026-12-11） | 工具数统一 22，`check-action-space-lists` 改成组合断言并转绿；CG5 §3/status/package-index/clim-fork/eval README 对账；公式消息用 `DOCUMENT-RENDERED-TEXT`（探针 4/0）；新增 `dev/move-system.sh` 并演练，见文件 §5 |
 | UP1 表格单元格里的上/下循环：候选行按屏幕几何与方向判重 | [2026-12-11-UP1-table-cell-up-down.md](2026-12-11-UP1-table-cell-up-down.md) | 完成（2026-12-11） | 探针 14 项 0 失败（红前 2 失败）；合成表格没造出「同一屏幕格」，活窗口 `steps:true` 未跑，见文件 §6 遗留 |

@@ -1,6 +1,6 @@
 # VR1 verifier 能独立造「父提交红」
 
-状态：**完成（S1/S2；S3 未跑真实模型）**（2026-12-11）；拥有文件：`code/chat/harness/harness-tool-registration-platform.lisp`
+状态：**完成（S1/S2/S3）**（2026-12-11；S3 的 runtime service 补丁是运行期 workaround，scope 修法见 §5）；拥有文件：`code/chat/harness/harness-tool-registration-platform.lisp`、`code/chat/harness/harness-persona.lisp`
 （verifier allow list / run-probe 定义）、`code/gui/clim-esa/platform-ui.lisp`（只读查询面，如需）、
 `dev/probes/check-verifier-run.lisp`（新建）、`documentation/debugging.md` §4.2（新增一节）。
 **只加只读能力；不把 verifier 变成执行者。**
@@ -104,32 +104,45 @@ rev:"<parent>"}` 得到 exit 1，对 HEAD 得到 exit 0；结果里有两个 exi
     `@@@ EXIT:0`；两次后 `git worktree list` 只剩主树，`verify-worktrees/` 为空。
 - `dev/probes/check-verifier-run.lisp` 9/0（S1+S2）。
 
-偏差/未做：
+S3（真实模型，2026-12-11 完成）：
 
-- **S3 做了真实尝试，但没有 VERDICT**：2026-12-11 用本机 config 的 key 起离屏
-  eikonal（`EIKONAL_STATE_DIR`/`DSH_HOME` 都在 workspace 内），发 `editor-act
-  {op:"verify-run"}` 的 RK1 claim。真实 spawn 暴露出三个**与 verifier 逻辑无关**
-  的集成 bug：
+- 用本机 config 的 key 起离屏 eikonal（`EIKONAL_STATE_DIR`、`DSH_HOME` 都在
+  workspace 内），发 `editor-act {op:"verify-run"}` 的 RK1 claim。真实 verifier
+  子代理跑起来了，run id `a75590b6-7ed0-4628-8169-9f41063b7f7e`：
+  - **`VERDICT: PASS`**。
+  - 父提交 `4ee721c3`：冷 worktree `built-p T`，**40978ms**，探针
+    `@@@ 失败 RK1 placement 键未实现`、`检查数 = 1，失败数 = 1`、`EXIT:1`。
+  - 当前 HEAD `1d70e459` 与 claim 的 after 版本 `b198434e`：同一探针 9/0、
+    `RECORD-REUSE-EQUIVALENCE-OK`、`EXIT:0`。
+  - 证据里另有 scene（SOURCE、1120x910、focus INPUT、composer ring），verifier
+    明确这是 pure/L1 claim，不要求 L3 冷启动。
+- 真实 spawn 先后暴露并修掉的问题（都在 verifier 逻辑之外）：
   1. subagent provider 的 `:capabilities` 是裸关键字列表
      `(:agent-options :output-schema :depth-limit :tool-filter :persona)`，而
      `subagent-capabilities-*-p` 用 `getf` 读它；5 个元素的奇数 plist 直接
-     `malformed property list`。已修：两个 provider 改
-     `make-subagent-capabilities`，测试改读 flag；harness `subagent` 3 个 system
-     全绿（252 checks）。
-  2. eikonal 的 delegation 行挂在**树根**，而 agent/prompt/tool-runtime 服务在
-     `preset-standard` 子 scope；`host-subagent-services` 在根查找得到
-     `:agents NIL`，spawn 时报 `%FACTORY (NIL)`。运行期临时用父 agent 的 ctx
-     补了 runtime services，spawn 才继续。
-  3. 继续后子代理 prompt 注册撞车：`prompt section "deployment:persona-prefix"
-     is already registered in this scope`。根因还是第 2 条：delegation 行应挂进
-     `preset-standard` 的 `:plugins` 向量（与 agent 行同 scope），而不是树根。
-  结果：两次真实 `verify-run` 都在 child 构造前失败，没有 `--- verifier output ---`
-  和 `VERDICT:` 行。
-- 现场还修了 `%dev-probes-directory`：live app 的 cwd 是工作区根，原实现只从 cwd
-  找 `dev/probes`；现在优先 `platform-eikonal-root`，`run-probe` 才在真实会话里可用。
-- 要完成 S3，下一步是把 eikonal 的 `+delegation-rows+` 从 `:extra-rows` 改成
-  `preset-standard` 的 `:plugins` 追加（或给 `subagent-runtime` 显式传 preset
-  scope 的 services），再重跑同一 claim。**不是 verifier 的 probe/git 逻辑问题。**
+     `malformed property list`。harness 两个 provider 改
+     `make-subagent-capabilities`，测试改读 flag；`run-tests.sh subagent`
+     3 个 system / 252 checks 全绿（harness `59a30a1`）。
+  2. `%dev-probes-directory` 只从 cwd 找 `dev/probes`；live app 的 cwd 是工作区根。
+     改成优先 `platform-eikonal-root`（eikonal `1d70e459`），`run-probe` 才在真实
+     会话里可用。
+  3. 子代理自己的 persona section 与 eikonal 的 session-persona shadow 同名撞车
+     （`prompt section "deployment:persona-prefix" is already registered`）。
+     `ensure-agent-persona-section` 现在遇到已注册就保留子代理自己的 section，
+     不再重复注册。
+- 仍有一个**运行期 workaround**：eikonal 的 delegation 行挂在树根，而 agent /
+  tool-runtime 在 `preset-standard` 子 scope；`host-subagent-services` 在根只看到
+  `:agents NIL`。这次用 `eval-live` 从 preset ctx 取 agents/tool-runtime 等，
+  重建 `SUBAGENT-SERVICES` 并写回根 runtime 的 `services` 槽，VERDICT 才跑出来。
+  - 试过把 delegation 行挂进 `preset-standard` 的 `:plugins`：runtime 从父 agent
+    的 ctx 消失（`editor-verify-run needs the subagent runtime service`），已回退。
+  - 代码级修法应是构造根 runtime 时显式传 preset ctx/services，或让父 agent 的
+    ctx 就是 preset scope；留给后续窗口，不阻塞本次 VERDICT 证据。
+- `git` 是 `lisp-inspect` 的 op，父代理也能只读调用；没有给父代理任何写能力。
+  要严格「只有 verifier」需要单独的 action-space 档，本切片没做（verifier 仍是
+  同一模型的 fresh context，不是独立第三方）。
+- worktree 冷构建各约 41–44s；工具描述/结果已写 `built-p`/`elapsed-ms`，但默认
+  超时仍是 10 分钟，不能让「等 8 分钟」成为默认。
 - `git` 是 `lisp-inspect` 的 op，父代理也能只读调用；没有给父代理任何写能力。
   要严格「只有 verifier」需要单独的 action-space 档，本切片没做（verifier 仍是
   同一模型的 fresh context，不是独立第三方）。
