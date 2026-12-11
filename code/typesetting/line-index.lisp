@@ -94,10 +94,21 @@
                          (getf source :metrics)
                        (lambda () (funcall (getf source :build)))))
               (targets (getf source :targets)))
+          ;; **恢复出来的盒要补上组对齐的位移**。`:BUILD`（`%PARAGRAPH-LINE-CLONES`）
+          ;; 只加缩进；右对齐/居中那份 DX 是 FLUSH 里叠到盒上的（`%SHIFT-LINE-X`），
+          ;; 不在恢复源里。不补回来，恢复出来的盒就从 x=0 起 —— 正文按 x=0 画、气泡
+          ;; 矩形却来自按行几何缓存的旧值，屏幕上就是「用户的话跑到最左边、气泡还在
+          ;; 右边」（用户 2026-12-11 报）。`%CLONE-LINE` 现在拷贝盒对象，所以这里移位
+          ;; 只动这一份私有副本，不会污染段落缓存。
           (loop for target in targets
                 for new-line in fresh
-                do (setf (line-box-boxes target) (line-box-boxes new-line)
-                         (line-box-trailing target) (line-box-trailing new-line))))
+                do (let ((dx (- (box-x target) (box-x new-line))))
+                     (unless (zerop dx)
+                       (dolist (box (line-box-boxes new-line))
+                         (unless (eq (box-source box) :equation-number)
+                           (incf (box-x box) dx))))
+                     (setf (line-box-boxes target) (line-box-boxes new-line)
+                           (line-box-trailing target) (line-box-trailing new-line)))))
         ;; 最久未用的段落丢盒，留行几何/恢复源。
         (let ((cache (layout-%lazy-cache layout))
               (tick (incf (layout-%lazy-tick layout))))

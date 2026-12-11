@@ -204,40 +204,60 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
         (%paragraph-object-key document nodes)))
 
 (defun %clone-line (line y &optional justify-width paragraph-key)
-  "复制一份按 Y 定位的行；JUSTIFY-WIDTH 给了就把空白拉开到该宽度（段末行别传）。"
-  (let* ((boxes (line-box-boxes line))
-         (natural (line-box-width line))
-         (gaps (count-if #'%whitespace-box-p boxes)))
-    (let ((x 0.0))
-      (dolist (box boxes)
-        (setf (box-x box) x)
-        (incf x (box-width box))))
-    ;; gaps 是**数**：0 在 CL 里是真值，光 `gaps` 挡不住除零（没有空白的行会
-    ;; 崩在 (/ SLACK 0)）。
-    (when (and justify-width (plusp gaps) (> justify-width natural))
-      (let ((per (/ (- justify-width natural) gaps)))
-        (loop with gap = 0
-              for box in boxes
-              do (when (plusp gap)
-                   (incf (box-x box) (* per gap)))
-                 (when (%whitespace-box-p box)
-                   (incf gap)))))
-    (make-line-box
-   :boxes (line-box-boxes line)
-   :path (line-box-path line)
-   ;; 行尾那串被裁掉的空白也要带过来：光标落在里面时要靠它算 x（见 LAYOUT-CARET）。
-   :trailing (line-box-trailing line)
-   :width (line-box-width line)
-   :height (line-box-height line)
-   :ascent (line-box-ascent line)
-   :descent (line-box-descent line)
-   :node-first (line-box-node-first line)
-   :node-last (line-box-node-last line)
-   ;; CM3 T2：克隆行必须带上文档缝隙，否则折行/组合之后几何层看不到位置。
-   :start-position (line-box-start-position line)
-   :end-position (line-box-end-position line)
-   :paragraph-key paragraph-key
-   :y y)))
+  "复制一份按 Y 定位的行；JUSTIFY-WIDTH 给了就把空白拉开到该宽度（段末行别传）。
+
+**盒是拷贝出来的，不是共享的** —— 这是 2026-12-11 用户气泡「文字跑到最左」的根因。
+这里会把每个盒的 X 重排成从 0 起的累计宽，`%SHIFT-LINE-X` 之后再叠组对齐位移；如果盒
+对象是共享的（段落缓存里的行，以及用同一段落缓存排出来的**已经发布出去的版面**），
+这两步就把别人手上的几何改写了。帧线程画到一半的那一帧于是气泡按新坐标、正文按旧坐标：
+气泡在右边、字在最左边。实测（2026-12-11，活窗，未修前）：
+
+    :LINE-X 114.0  :FIRST-BOX-X 114.0
+    :AFTER-CLONE 0.0        ← 「克隆」把活版面的首盒 X 从 114 改成 0
+    :RESTORED 114.0
+
+拷贝之后每个版面拥有自己的盒，排版再也不能改写别人的几何。"
+  (flet ((copy-box (box)
+           (let* ((type (type-of box))
+                  (copier (find-symbol (concatenate 'string "COPY-" (symbol-name type))
+                                       (symbol-package type))))
+             (if (and copier (fboundp copier))
+                 (funcall copier box)
+                 (error "盒类型 ~s 没有 copier；%CLONE-LINE 不能共享盒对象（见函数说明）。"
+                        type)))))
+    (let* ((boxes (mapcar #'copy-box (line-box-boxes line)))
+           (natural (line-box-width line))
+           (gaps (count-if #'%whitespace-box-p boxes)))
+      (let ((x 0.0))
+        (dolist (box boxes)
+          (setf (box-x box) x)
+          (incf x (box-width box))))
+      ;; gaps 是**数**：0 在 CL 里是真值，光 `gaps` 挡不住除零（没有空白的行会
+      ;; 崩在 (/ SLACK 0)）。
+      (when (and justify-width (plusp gaps) (> justify-width natural))
+        (let ((per (/ (- justify-width natural) gaps)))
+          (loop with gap = 0
+                for box in boxes
+                do (when (plusp gap)
+                     (incf (box-x box) (* per gap)))
+                   (when (%whitespace-box-p box)
+                     (incf gap)))))
+      (make-line-box
+       :boxes boxes
+       :path (line-box-path line)
+       ;; 行尾那串被裁掉的空白也要带过来：光标落在里面时要靠它算 x（见 LAYOUT-CARET）。
+       :trailing (mapcar #'copy-box (line-box-trailing line))
+       :width (line-box-width line)
+       :height (line-box-height line)
+       :ascent (line-box-ascent line)
+       :descent (line-box-descent line)
+       :node-first (line-box-node-first line)
+       :node-last (line-box-node-last line)
+       ;; CM3 T2：克隆行必须带上文档缝隙，否则折行/组合之后几何层看不到位置。
+       :start-position (line-box-start-position line)
+       :end-position (line-box-end-position line)
+       :paragraph-key paragraph-key
+       :y y))))
 
 (defun %paragraph-line-clones (paragraph-lines metrics style width indent
                                justify number paragraph-key)
