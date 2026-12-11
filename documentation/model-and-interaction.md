@@ -52,7 +52,7 @@
 | # | 不变量 | 拥有者 / 验收 |
 | - | --- | --- |
 | I1 | 内容只有一棵 document 树；buffer 文本、投影、页面 codec 都不是第二份内容 | document-model；`make test` |
-| I2 | 位置是缝隙；`(run, len)` 与「下一个缝隙」是同一个缝隙，GUI 只存 canonical | document-model；`check-caret-spelling` |
+| I2 | 位置是缝隙；`(run, len)` 与「下一个缝隙」是同一个缝隙，GUI 只存 canonical；`POSITION=` 是拼法比较，语义比较用 `POSITION-SAME-GAP-P` | document-model；`check-caret-spelling`、`position-same-gap-p-folds-spelling` |
 | I3 | block 节点不是 caret 停点；块路径在判断几何**之前**折到块内第一叶 | caret；`check-caret-escape` |
 | I4 | 表格是 block 结构（table/row/cell）；单元格是**一个段落**（文字 + 行内对象，不含换行/块），多行只来自软换行 | tables；`check-table-cell-up-down`、`check-caret-escape` |
 | I5 | 公式是一个 `inline-object`；document 光标只停在公式左右；公式内部结构光标是 math 的 edit-state，不是 document 位置 | math-mode；formula/object-edit 探针 |
@@ -77,8 +77,10 @@
   跨行未实现；列间零宽边界上命中归前一格。见 [tables](tables.md) §6。
 - **数学**：子式参与断行已实现但默认关闭；公式内部 undo 走 document object-edit。
   见 [math-mode](math-mode.md) §6。
-- **位置**：`POSITION=` 仍是拼法比较（文档内部热路径）；GUI 靠「只存规范拼法 +
-  行边界规范」避免歧义。见 [caret](caret.md) §7。
+- **位置**：`POSITION=` 是拼法比较（文档内部热路径）；语义比较用
+  `POSITION-SAME-GAP-P`。写入入口（`GOTO-POSITION`/`SET-CARET`/`SESSION-SET-CARET`）
+  折规范拼法；直接 `(setf view-state-caret)` 仍是裸写，不经过这道门。
+  见 [caret](caret.md) §7。
 - **显示**：帧几何/重画的单一 owner 与 `paint-trace` 见
   [clim-foundation](clim-foundation.md) 与 2026-12-11 的
   [frame-geometry ledger](tasks/bugs/2026-12-11-gui-frame-geometry.md)。

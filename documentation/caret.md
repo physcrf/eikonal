@@ -76,7 +76,7 @@
 | I6 | 行首生成前缀是**呈现停靠位**，不是文档位置；进入/离开不改变位置 | `check-line-prefix`、`caret-line-start` |
 | I7 | 同一缝隙的两种拼法存进 view state 后是同一个值、同一个屏幕格 | `check-caret-spelling` |
 | I8 | 文档尾/空文档也有几何（按字体 ascent/descent 造行高） | `caret-point` 等 |
-| I9 | `POSITION-SAME-GAP-P` 对两种拼法为真；`POSITION=` 只对同一拼法为真 | `position-same-gap-p-folds-spelling`（document 套件） |
+| I2b | `POSITION-SAME-GAP-P` 对两种拼法为真；`POSITION=` 只对同一拼法为真 | `position-same-gap-p-folds-spelling`（document 套件） |
 
 探针是**契约**，不是门禁：红是信息。改动光标时先跑这组。
 
