@@ -491,7 +491,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `run-probe` + `repair-verify`。修一个已报告 bug 的窄面，不挂 `lisp-build` /
     `run-audit` / `eval`；
     设 `EIKONAL_CHAT_MODE=repair`（配 `./run.sh --dev` 或直接跑后端）。
-    `repair` 另有两道硬预算：`EIKONAL_REPAIR_MAX_STEPS`（默认 100）与
+    `repair` 另有两道硬预算：`EIKONAL_REPAIR_MAX_STEPS`（默认 150；100 会在 probe 已绿、未提交时截断，见 EM3 §5）与
     `EIKONAL_REPAIR_MAX_TOKENS`（默认 0 = 关闭）；到顶时 harness 以 `:budget`
     收尾，不再开下一步。token cap 记的是**累计 prompt+completion（含 cache read）**，
     不是 driver 汇总的 input+output：200k 的 cap 在 9 步就会触发（used 215,312），

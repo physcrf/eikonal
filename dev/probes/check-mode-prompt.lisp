@@ -121,8 +121,8 @@
              (check "禁止临时诊断脚本（含 /tmp）"
                     (and (search "Never create or edit a scratch file" prompt) t)
                     (and (search "including under /tmp" prompt) t))
-             (check "有 40 次调用预算"
-                    (and (search "still red after 40 tool calls" prompt) t))
+             (check "40 次调用是「不能复现」的预算，不是「修不好」"
+                    (and (search "cannot be reproduced after 40 tool calls" prompt) t))
              (let ((identity (search "You are Eikonal's agent" prompt))
                    (routing (search "Route by question type" prompt))
                    (evidence (search "Before you say a bug is fixed" prompt))
@@ -160,6 +160,8 @@
                     (and (search "Repair mode: fix one reported bug" prompt) t))
              (check "repair prompt 仍有 evidence 段"
                     (and (search "Before you say a bug is fixed" prompt) t))
+             (check "repair 的「失败一次」不是「不能复现」"
+                    (and (search "A failed fix is not a failure to reproduce" prompt) t))
              (check "repair 允许 run-test"
                     (and agent
                          (eikonal.chat.harness::action-space-tool-allowed-p
@@ -189,9 +191,9 @@
                     (and (search "Runtime snapshot:" prompt) t))
              (check "snapshot 列出 repair 的允许集"
                     (and (search "tools repair:" prompt) t))
-             (check "repair 默认预算 100 steps / token cap off"
+             (check "repair 默认预算 150 steps / token cap off"
                     (equal (eikonal.chat.harness::repair-turn-budgets :repair)
-                           '(:max-steps 100 :max-tokens nil)))
+                           '(:max-steps 150 :max-tokens nil)))
              (check "runtime-dev 不设预算"
                     (null (eikonal.chat.harness::repair-turn-budgets :runtime-dev))))))
     (ignore-errors (eikonal.chat:chat-backend-shutdown backend))

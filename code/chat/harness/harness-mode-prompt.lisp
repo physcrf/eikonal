@@ -66,8 +66,10 @@ Instrumentation is not a second project:
   run scratch diagnostics through it.
 - After an edit, run the acceptance probe once. Do not re-run cold builds you have
   already run in this turn.
-- If the acceptance probe is still red after 40 tool calls, stop and report what
-  you know; do not keep instrumenting."
+- If the report cannot be reproduced after 40 tool calls, stop and report what
+  you know. A red acceptance probe that still reproduces the report is NOT
+  a failure to reproduce: a failed fix is one excluded cause, so test the next
+  one until the step budget or the probe goes green."
   "工具路由：每类问题一个 owner；诊断脚本最多试一次，失败就换活 image。")
 
 (defparameter +mode-evidence-text+
@@ -106,9 +108,10 @@ sbcl probes/builds and process control, not cat/sed/grep/ls."
   "REPAIR 模式加在 routing 前的限制。")
 
 (defparameter +mode-repair-evidence-preamble+
-  "Repair mode: reproduce, patch one cause, and stop. If two hypotheses cannot
-reproduce the report, stop patching and instrument the last writer instead of
-trying a third guess."
+  "Repair mode: reproduce, patch one cause, and stop. If two attempts cannot
+reproduce the report, stop patching and instrument the last writer instead of a
+third guess. A failed fix is not a failure to reproduce: while the probe still
+fails exactly as reported, exclude that cause and test the next one."
   "REPAIR 模式加在 evidence 前的停手规则。")
 
 (defvar *agent-mode-sections* (make-hash-table :test #'eq)

@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 EM3 S6（repair 停手措辞与预算）**：routing 的 40-call 停手规则从
+  「probe 还红就停」改为「**报告不能复现**才停；一次失败只排除一个原因」，repair
+  evidence preamble 明说「a failed fix is not a failure to reproduce」。同一隔离
+  clone：旧措辞 100 步 FAIL（103 calls/131,240）；新措辞 100 步 probe 已绿但预算在
+  提交前截断（102/124,298）；新措辞 150 步完成并提交（127 calls / 122 steps /
+  206,282），DSH 仍是 77 / 62 / 106,246。默认 `EIKONAL_REPAIR_MAX_STEPS` 100→150
+  （上限不是目标）。下一步缩 fix 后的全套验证，不再加 prompt/门。探针
+  `check-mode-prompt` 32/0。
 - **2026-12-11 EM3 S3（bash 巡检门，opt-in）**：`:repair` 下新增
   `%repair-bash-gate`（`EIKONAL_REPAIR_BASH_GATE=1`，默认关）：拒绝第一段是
   `cat/ls/sed/head/tail/grep/find/wc/awk/...` 的 bash，提示换 read/grep/editor；

@@ -36,7 +36,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-verification-approval.lisp` | `run-test` / `run-audit` / `lisp-build` 免逐次审批：trusted 的 child/image 都 `:allow`（source `:routine`），guarded 仍问，动作空间外仍 deny（11 项） |
 | `check-approval-surface.lisp` | runtime-dev 全部 21 个工具逐个走 gate + answerer：没有任何工具把审批送到界面（lisp-build 曾是最后一个）；同时和 `+ACTION-SPACE-*` 对账覆盖/隐藏名单（23 项） |
 | `check-eval-session-key.lisp` | 窗口里 lisp-eval / eval 的 `:session-id` 透传：backend 记 agent → chat session，键是 `chat:<chat-id>`；含 lisp-eval 与 eval 的真实 execute、lisp-eval 省略 op 时的默认（10 项） |
-| `check-mode-prompt.lisp` | EM1 S1/S2 + EM3 S1：模式 prompt 四段（身份/路由/验收/自托管）在 agent 作用域遮蔽全局 `DeepSeek Harness` 身份、各段只出现一次且顺序正确；`:repair` 加停手规则、裁掉 `lisp-build` / `eval`、允许 `repair-verify`；`eikonal:runtime-snapshot` 段有 last probe/长度上限；instrumentation guardrails 与硬预算（31 项） |
+| `check-mode-prompt.lisp` | EM1 S1/S2 + EM3 S1：模式 prompt 四段（身份/路由/验收/自托管）在 agent 作用域遮蔽全局 `DeepSeek Harness` 身份、各段只出现一次且顺序正确；`:repair` 加停手规则、裁掉 `lisp-build` / `eval`、允许 `repair-verify`；`eikonal:runtime-snapshot` 段有 last probe/长度上限；instrumentation guardrails、stop-rule 措辞与硬预算（32 项） |
 | `check-probe-cache.lisp` | EM3 S4：`run-probe {rev}` 的父提交 worktree 按 SHA 复用——第一次 `reused NIL`（冷建），第二次 `reused T` 且更快（实测 40,985ms → 5,709ms）；`prune:true` 清掉缓存后目录与 `git worktree list` 都不再出现（9 项） |
 | `check-repair-bash-gate.lisp` | EM3 S3：`:repair` 的 bash 巡检门分类器——git/make/sbcl 探针/`cd` 前缀/管道过滤放行，cat/ls/sed/head/tail/grep/find/wc/awk 及 `cd … && cat …`、`;` 串联拒绝（29 项）。门默认关，`EIKONAL_REPAIR_BASH_GATE=1` 打开；实测开门 60 calls 但 314k tokens、未修好 |
 | `check-repair-verify.lisp` | EM3 S2：`repair-verify` 真跑快探针（HEAD/父提交/回归的编排）、探针判定与失败行有界；`%git-common-directory` 在主 checkout 与链接工作树都指向同一个 `.git`，finish 证据目录不再假设 `.git` 是目录（17 项） |

@@ -372,13 +372,16 @@ minimal 档没有持久化，事件只留在内存会话里，不影响本进程
 ;;; 调用。软预算不够，`:repair` 走 `run-turn` 的 `:max-steps` / `:max-tokens`：
 ;;; 到顶时 harness 以 `:budget` 收尾，不再开下一步。0 是「不设上限」。
 ;;;
-;;; 默认 100 steps、token cap 关闭（0）。200k token 的实测会在第 9 步就触发：
+;;; 默认 150 steps、token cap 关闭（0）。2026-12-11 的 S5/S6 隔离 clone 对照里，
+;;; 100 steps 的 cap 在「probe 已绿、还没提交」时把回合截断；放宽到 150 后同一个
+;;; 任务在 122 steps 完成并提交（127 calls / 206k）。150 是上限不是目标，简单 bug
+;;; 仍只跑 10–20 步。200k token 的实测会在第 9 步就触发：
 ;;; harness 的 :max-tokens 记的是**累计 prompt+completion（含 cache read）**，一次
 ;;; 9 步运行 used 215,312，而 driver 汇总的 input+output 只有 26,896。两者不是同一
 ;;; 口径；默认 token cap 因此关掉，step cap 才是可比较的预算。要硬压 token 就显式
 ;;; 设 EIKONAL_REPAIR_MAX_TOKENS，并接受可能没修完就收尾。
 
-(defparameter +repair-max-steps-default+ 100)
+(defparameter +repair-max-steps-default+ 150)
 (defparameter +repair-max-tokens-default+ 0)
 
 (defun %repair-budget-value (name default)

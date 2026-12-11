@@ -280,11 +280,39 @@ tag、`reflog expire`、`gc --prune=now`，确认 `git log --all` 里没有未�
   下一步不该再加固化门，而该检查 repair prompt 的停手规则与预算：DSH 在同一 clone
   上 62 步修好，eikonal 的两次失败分别是「100 步预算用完」和「两次假设后主动停手」。
 
+### S6 停手规则与预算（2026-12-11，同一隔离 clone，单次）
+
+S3 的失败被归因于「两次假设后停手」：模型先把 H1（painter x）改了一次，probe 数字
+不动，就按 repair prompt 停手——而正确答案 H2（`output-record-position` 取
+`x + box-x`）就在下一步。S3 台账还写了「同函数平移不可能让 60 变 >150」，实际是
+漏了「设置记录 position 会移动子记录」。
+
+改法（只改 prompt 措辞，不加工具）：
+- routing 的 40-call 规则从「probe 还红就停」改成「**报告不能复现**才停；probe 还
+  按报告失败不算不能复现，一次失败只排除一个原因，继续测到绿色或步数上限」。
+- repair evidence preamble 明说「A failed fix is not a failure to reproduce」。
+
+同一 clone、同一 prompt 的三次结果：
+
+| 配置 | 结果 | calls | steps | tokens | wall | errors |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| 旧措辞，cap 100（S5） | FAIL | 103 | 100 | 131,240 | 434.8s | 2 |
+| 新措辞，cap 100 | probe 绿但预算在提交前截断 | 102 | 100 | 124,298 | 382.7s | 0 |
+| 新措辞，cap 150 | **PASS + 提交** | 127 | 122 | 206,282 | 672.7s | 1 |
+| DSH headless | PASS 7/0 | 77 | 62 | 106,246 | 未记 | 0 |
+
+- 新措辞把「100 步内失败」变成「100 步内 probe 已绿」；100 的 cap 只是在提交前
+  截断。放宽到 150 后同一任务 122 步完成并提交（`d03b2899` 风格：anchor-x）。
+  所以 `+REPAIR-MAX-STEPS-DEFAULT+` 从 100 改为 **150**（上限，不是目标）。
+- 但 eikonal 仍然 127 calls / 206k，比 DSH 77 / 106k 贵约 2×；差额主要在
+  `repair-verify`/`run-test` 这套全套协议。下一刀：把 fix 后的验证从「全套测试 +
+  证据 + 提交」缩成一次（或让 repair-verify 只跑相关回归），不要再加 prompt/门。
+
 ### 未做 / 判据（下次会话从这里开始）
 
-- **S5/S3 已给出判据（单次）**：S1/S2 门关时 100 步预算内未修好；S3 门开时 60 步
-  主动停手、tokens 反而 314k。下一步优先查 **repair prompt 的「两次不中停手」与
-  40-call/100-step 预算**，而不是继续加工具门；DSH 在同一 clone 上 62 步修好。
+- **S6 结论**：停手措辞是真实失败原因；改成「不能复现才停」后 probe 在 100 步内
+  变绿，预算 100 在提交前截断（现默认 150）。下一步缩 **fix 后的全套验证**（127
+  calls / 206k vs DSH 77 / 106k），不要继续加 prompt 或工具门。
 - caret 那条源码级 fixture 的 DSH 对照仍未跑；但它的结论不会再改变 S5 的方向。
 - DSH 对照要另起干净 workspace，并接受 96.7k/41 是 EM1 当时的数据，不是本轮复测。
 - S3 live-first 门、S4 探针缓存、S5 live-state fixture 未开工；按原计划等 S1/S2
