@@ -1,7 +1,7 @@
 # 聊天
 
-> 状态：current；最后核对：2026-12-08（会话文件后缀改 `.sexp`，旧 `.lisp` 不再读；旧版 `chats.lisp` 与扁平布局的读取路径已删，只认工作区分层布局；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；七个身份带分条行为约定与
-> 输出形状；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
+> 状态：current；最后核对：2026-12-08（会话文件后缀改 `.sexp`，旧 `.lisp` 不再读；旧版 `chats.lisp` 与扁平布局的读取路径已删，只认工作区分层布局；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；六个写作/研究身份带分条行为约定与
+> 输出形状（lisp-master 走模式 prompt）；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
 > `runtime-dev`（2026-12-05 起默认；`--lite` 回 `runtime-dev-lite`）的动作空间口径；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
 
@@ -450,8 +450,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   身份是**闭集**，只换 `deployment:persona-prefix` 一段的文本（agent 作用域遮蔽，
   不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。`.eikon` 的
   auto 仍映射到 `writing`；要改当前 `.eikon` 里的数学/物理，手动选 `mathematician` /
-  `theoretical-physicist`。数学/物理身份不是一句标签：七个身份都是「第一行身份 +
-  空行 + 3~4 条动词开头的短规则 + 一行 `Output shape:` + 统一尾句」。规则做成可核对
+  `theoretical-physicist`。数学/物理身份不是一句标签：六个写作/研究身份仍是「第一行
+  身份 + 空行 + 3~4 条动词开头的短规则 + 一行 `Output shape:` + 统一尾句」；
+  lisp-master 只留身份 + 输出形状，工具路由/验收在模式 prompt 里。规则做成可核对
   的动作，而不是形容词堆叠——lisp-master 明确是 **Eikonal 开发**（先读 AGENTS /
   architecture / STYLE，守 document 事务与包边界），先给改法再给 2–3 条取舍、指出会坏
   的用例并点名 `make test` / `make smoke`；writing 只改被要求的部分、保留作者术语与
@@ -469,7 +470,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   直接选取（与 `M-x chat-persona` 同一条落盘/生效路径，2026-11-27）。
 - 凭据：进程环境 \> `~/.dsh/.credentials.json` \> `<cwd>/.env` \> `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
-- `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev|runtime-dev-lite`：
+- `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev|runtime-dev-lite|repair`：
   动作空间档，装树时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认
   `editor-act`；空/未设也是它；非法值报错。`run.sh` 自 2026-11-21 起默认开自开发回路，
   2026-12-05 起默认传 `runtime-dev`（22 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
@@ -484,7 +485,18 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     的 eval 与 load-*（含 `compile-file`）op 免审批，`lisp-load {op:"compile"}` 默认
     逐次审批，选中「本会话内允许」后本会话不再问；`lisp-load {op:"compile-file"}`
     不弹审批（2026-12-05 用户决定；部署闸仍要求 EIKONAL_AGENT_RUNTIME_WRITE）；
-    `run-audit` 在 child 里跑审计）。
+    `run-audit` 在 child 里跑审计）；
+    `repair` 9 个（EM1 S2）：`editor` + `editor-present` + `editor-act` +
+    `lisp-inspect` + `lisp-eval` + `lisp-load` + `lisp-source` + `run-test` +
+    `run-probe`。修一个已报告 bug 的窄面，不挂 `lisp-build` / `run-audit` / `eval`；
+    设 `EIKONAL_CHAT_MODE=repair`（配 `./run.sh --dev` 或直接跑后端）。
+  - **模式 prompt（EM1，2026-12-11）**：身份/路由/验收/自托管不再只靠 persona 叠加。
+    `code/chat/harness/harness-mode-prompt.lisp` 在每个 agent 的作用域注册四段：
+    `harness:identity`（遮蔽 native system-prompt 的全局 `DeepSeek Harness` 身份）、
+    `eikonal:routing`、`eikonal:evidence`、`eikonal:self-hosting`。`:repair` 另加
+    「只修一个已报告 bug、两次不中停手」的前置句。装配后的 system prompt 不再出现
+    `You are an AI agent powered by DeepSeek Harness`；persona 只留身份与输出形状，
+    细节仍由 `AGENTS.md` 提供。探针：`dev/probes/check-mode-prompt.lisp`。
   - **场景与证据（2026-12-11）**：`editor {op:"scene"}` 给 image mode/id/hot/drift/
     loads、window/focus/pane rects、composer ring/region；`editor {op:"finish"}`
     过证据字段（L1/L2/L3；ui/startup/repaint 要 L3 + restart + 截图）。通过后写

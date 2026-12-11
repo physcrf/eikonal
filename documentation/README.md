@@ -99,9 +99,12 @@
 
 ### 当前任务
 
-**当前设计任务：EM1（Eikonal 自己的标准模式）。** 规划见
+**当前设计/在研任务：EM1（Eikonal 自己的标准模式）与 EM2（产品标准模式占位）。**
+EM1 进行中（S1 模式 prompt、S2 `:repair` 完成；S0.3 真 bug 基线待跑），见
 [2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md)；
-先做 model-level bug-fix eval，再决定是否收回身份/路由/验收/自托管。CG3（CLIM 单一显示真相：
+EM2 占位见
+[2026-12-11-EM2-product-standard-mode.md](tasks/2026-12-11-EM2-product-standard-mode.md)，
+不先于 EM1 开工。CG3（CLIM 单一显示真相：
 [2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md)）已完成
 （带偏差，2026-12-10），见文件 §9；CG2 已随
 [batch6](archive/2026-12-archive-batch6.tar.gz) 归档，CG1/EX5 随

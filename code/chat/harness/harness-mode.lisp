@@ -1,4 +1,4 @@
-;;; 动作空间模式（AM1）：EIKONAL_CHAT_MODE 的解析、四档允许集、deny 计算，
+;;; 动作空间模式（AM1）：EIKONAL_CHAT_MODE 的解析、六档允许集、deny 计算，
 ;;; 以及装树时挂在树根 `agent/created` 上、逐个 agent 生效的限制。
 ;;;
 ;;; 口径（platform-contract.md §2，2026-11-02 已实现）：
@@ -17,6 +17,9 @@
 ;;;                  （`--lite` 回这一档）。实测 257 步自开发会话里 598 次工具调用只有
 ;;;                  约 12 次落在平台工具上，schema 却每请求都发；2026-12-05 再把
 ;;;                  18 个只读镜像工具并成 lisp-inspect。
+;;;   :repair        9 = 修一个已报告 bug 的窄面：editor + editor-present +
+;;;                  editor-act + lisp-inspect + lisp-eval + lisp-load + lisp-source +
+;;;                  run-test + run-probe。EM1 S2；不挂 lisp-build/run-audit/eval。
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
 ;;; 会把 harness 自带的 bash / read / write / web_fetch 一并藏掉。deny 的基数是
@@ -39,12 +42,12 @@
 (cl:in-package #:eikonal.chat.harness)
 
 ;;; ---------------------------------------------------------------------------
-;;; 四档
+;;; 六档
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +action-spaces+ '(:editor-read :editor-act :runtime-read :runtime-dev
-                                :runtime-dev-lite)
-  "五档模式；顺序只用于报错时列出来。")
+                                :runtime-dev-lite :repair)
+  "六档模式；顺序只用于报错时列出来。")
 
 (defparameter +action-space-default+ :editor-act
   "默认档：EIKONAL_CHAT_MODE 没设或为空时用它。
@@ -114,12 +117,23 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
 2026-12-05 用户决定 compile-file 不弹审批，部署闸仍要求 EIKONAL_AGENT_RUNTIME_WRITE），
 见 %EDITOR-COMMAND-GATE 的 %EFFECTIVE-LIVE-TOOL。")
 
+(defparameter +action-space-repair-tools+
+  '("editor" "editor-present" "editor-act"
+    "lisp-inspect" "lisp-eval" "lisp-load" "lisp-source"
+    "run-test" "run-probe")
+  "`:repair` 的工具面：修一个已报告的 bug 所需的读取、编辑、验证。
+
+不挂 `lisp-build` / `run-audit` / `eval`：冷构建走 bash 的 make，隔离实验走
+`lisp-eval`；repair 模式要的是窄面，不是第二个 runtime-dev。web/goal/todo/子代理
+仍由 harness 树提供，不在这个平台工具集里。")
+
 (defparameter +action-space-labels+
   '((:editor-read . "read")
     (:editor-act . "act")
     (:runtime-read . "rread")
     (:runtime-dev . "rdev")
-    (:runtime-dev-lite . "rdev-l"))
+    (:runtime-dev-lite . "rdev-l")
+    (:repair . "repair"))
   "状态栏短标签（§3.7）；从 deployment 读，不读会话事件。")
 
 (defun action-space-from-environment ()
@@ -137,6 +151,7 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
           ((string-equal value "runtime-read") :runtime-read)
           ((string-equal value "runtime-dev") :runtime-dev)
           ((string-equal value "runtime-dev-lite") :runtime-dev-lite)
+          ((string-equal value "repair") :repair)
           (t (error "EIKONAL_CHAT_MODE=~s 不是 ~s 里的一档。"
                     value +action-spaces+)))))
 
@@ -166,6 +181,8 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
              +action-space-editor-act-extra-tools+
              +action-space-runtime-read-extra-tools+
              +action-space-runtime-dev-extra-tools+))
+    (:repair
+     (copy-list +action-space-repair-tools+))
     (:runtime-dev-lite
      (append +action-space-lite-editor-tools+
              +action-space-lite-runtime-read-tools+

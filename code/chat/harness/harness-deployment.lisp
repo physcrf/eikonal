@@ -46,7 +46,8 @@ deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...]
 根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的
 disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的 disposer**（同上）、
 **workflow 工具的 disposer**、**动作空间模式**（`EIKONAL_CHAT_MODE`，AM1）、
-**实际注册成功的平台工具名**（模式 deny 的基数）与**模式监听的 disposer**。
+**实际注册成功的平台工具名**（模式 deny 的基数）、**模式监听的 disposer**、
+**身份/路由/验收/自托管 prompt 段的 disposer**（见 HARNESS-MODE-PROMPT）。
 同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
   (let* ((workspace (chat-workspace session))
          (profile (harness.chat.backend.profile backend))
@@ -92,13 +93,18 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                                    ctx action-space tool-names))
                                 ;; 身份（persona）的按 agent 影子：必须在任何 agent 创建
                                 ;; 之前挂上（见 HARNESS-PERSONA）。
-                                (persona-guard (install-persona-shadow backend ctx)))
+                                (persona-guard (install-persona-shadow backend ctx))
+                                ;; 身份/路由/验收/自托管：必须在任何 agent 创建之前挂上
+                                ;; （见 HARNESS-MODE-PROMPT）。
+                                (mode-prompt-guard
+                                  (install-mode-prompt-shadow ctx action-space)))
                            (setf deployment
                                  (list :ctx ctx :config config :path path :profile profile
                                        :action-space action-space
                                        :tool-names tool-names
                                        :action-space-guard action-space-guard
                                        :persona-guard persona-guard
+                                       :mode-prompt-guard mode-prompt-guard
                                        :last-used (get-universal-time)
                                        :opening (if hold 1 0)
                                        :answerer (register-user-question-answerer backend ctx)

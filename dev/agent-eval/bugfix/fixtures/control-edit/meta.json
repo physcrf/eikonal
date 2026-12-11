@@ -1,0 +1,7 @@
+{
+  "id": "control-edit",
+  "mode": "repair",
+  "timeout": 600,
+  "check": "check.sh",
+  "note": "Single-file text edit: measures whether the mode uses a document edit instead of rewriting the file with a shell heredoc."
+}

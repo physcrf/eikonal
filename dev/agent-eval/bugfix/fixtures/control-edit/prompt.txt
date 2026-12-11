@@ -1,0 +1,2 @@
+Change the spelling "colour" to "color" in notes.txt. Do not change anything
+else. Report the file contents after the edit.

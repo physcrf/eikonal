@@ -1,0 +1,3 @@
+The file add.lisp should make (add 2 3) return 5, but test.lisp fails. Fix
+add.lisp so the test passes. Do not edit test.lisp. Run the test and report the
+actual result.

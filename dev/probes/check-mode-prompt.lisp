@@ -1,0 +1,174 @@
+;;; check-mode-prompt.lisp --- EM1 S1: the eikonal mode prompt is installed.
+;;;
+;;;   sbcl --non-interactive --disable-debugger --load dev/probes/check-mode-prompt.lisp
+;;;
+;;; Boots one standard deployment without a window, creates an agent through the
+;;; chat backend, runs one scripted turn, and reads the system prompt the model
+;;; would receive.  It asserts:
+;;;   - the global `DeepSeek Harness' identity is shadowed, not merely followed
+;;;     by a persona;
+;;;   - routing / evidence / self-hosting sections are present once each and in
+;;;     that order before the tool guidance;
+;;;   - the Lisp-master persona no longer repeats the routing list.
+;;;
+;;; No model and no network: the adapter replays one text answer.
+(cl:in-package #:cl-user)
+
+(defparameter *root*
+  (merge-pathnames "../../" (uiop:pathname-directory-pathname *load-truename*)))
+(defparameter *state*
+  (merge-pathnames "eikonal-mode-prompt-probe/" (uiop:temporary-directory)))
+(defparameter *workspace*
+  (merge-pathnames "workspace/" *state*))
+(defparameter *workspace-repair*
+  (merge-pathnames "workspace-repair/" *state*))
+(when (uiop:directory-exists-p *state*)
+  (uiop:delete-directory-tree *state* :validate t))
+(ensure-directories-exist *workspace*)
+(ensure-directories-exist *workspace-repair*)
+
+(setf (uiop:getenv "EIKONAL_AUTOSAVE") "0"
+      (uiop:getenv "EIKONAL_AGENT_RUNTIME_WRITE") "1"
+      (uiop:getenv "EIKONAL_RUN") "0"
+      (uiop:getenv "EIKONAL_STATE_DIR") (namestring *state*)
+      (uiop:getenv "DSH_HOME") (namestring (merge-pathnames "dsh/" *state*)))
+
+(load (merge-pathnames "dev/bootstrap.lisp" *root*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor.api" :silent t)
+  (ql:quickload "eikonal.chat.harness" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+
+(defclass capture-adapter (eikonal.harness.native.llm:llm-adapter)
+  ((last-options :initform nil :accessor capture-adapter-last-options)))
+
+(defmethod eikonal.harness.native.llm:adapter-stream
+    ((adapter capture-adapter) options &key on-chunk)
+  (declare (ignore on-chunk))
+  (setf (capture-adapter-last-options adapter) options)
+  (vector (list :type :block-start :index 0 :block-type :text)
+          (list :type :text-delta :index 0 :text "OK")
+          (list :type :block-end :index 0 :block (list :type :text :text "OK"))
+          (list :type :usage :usage (list :input-tokens 1 :output-tokens 1))
+          (list :type :finish :reason (list :kind :stop))))
+
+(defun message-text (message)
+  (let ((content (eikonal.harness.native.llm:message-content message)))
+    (with-output-to-string (out)
+      (loop for block across content
+            do (let ((text (getf block :text)))
+                 (when (stringp text) (write-string text out)))))))
+
+(defun system-text (options)
+  (let ((messages (getf options :messages)))
+    (or (loop for message across messages
+              when (eq (eikonal.harness.native.llm:message-role message) :system)
+                return (message-text message))
+        "")))
+
+(defun count-occurrences (needle haystack)
+  (loop with start = 0
+        for at = (search needle haystack :start2 start)
+        while at
+        do (setf start (+ at (length needle)))
+        count 1))
+
+(let* ((backend (make-instance 'eikonal.chat.harness:harness.chat.backend
+                               :action-space :runtime-dev
+                               :config-overrides (list :provider "scenario"
+                                                       :model "scenario")))
+       (session (eikonal.chat:make-chat-session
+                 :anchor (namestring *workspace*) :backend backend)))
+  (unwind-protect
+       (progn
+         (eikonal.chat:chat-backend-open backend session)
+         (let* ((deployment
+                  (eikonal.chat.harness::ensure-harness-deployment backend session :hold nil))
+                (ctx (getf deployment :ctx))
+                (adapter (make-instance 'capture-adapter)))
+           (eikonal.harness.native.llm:llm-register-adapter ctx (list "scenario") adapter)
+           (eikonal.chat:chat-backend-send backend session "say OK")
+           (let* ((options (capture-adapter-last-options adapter))
+                  (prompt (system-text options)))
+             (format t "~&@@@ prompt length: ~d~%" (length prompt))
+             (check "身份不再说 DeepSeek Harness"
+                    (null (search "You are an AI agent powered by DeepSeek Harness" prompt)))
+             (check "身份是 Eikonal 的 agent"
+                    (and (search "You are Eikonal's agent" prompt) t))
+             (check "Lisp master persona 还在"
+                    (and (search "You are a Lisp master working on Eikonal development" prompt) t))
+             (check "routing 段只出现一次"
+                    (= 1 (count-occurrences "Route by question type" prompt)))
+             (check "evidence 段只出现一次"
+                    (= 1 (count-occurrences "Before you say a bug is fixed" prompt)))
+             (check "self-hosting 段只出现一次"
+                    (= 1 (count-occurrences "You are editing the running image" prompt)))
+             (check "旧 persona 的 routing 清单已删"
+                    (null (search "For the agent's tool surface, call" prompt)))
+             (let ((identity (search "You are Eikonal's agent" prompt))
+                   (routing (search "Route by question type" prompt))
+                   (evidence (search "Before you say a bug is fixed" prompt))
+                   (hosting (search "You are editing the running image" prompt))
+                   (tool-read (search "Use the read tool" prompt)))
+               (check "四段顺序：identity < routing < evidence < self-hosting < tool guidance"
+                      (and identity routing evidence hosting tool-read
+                           (< identity routing evidence hosting tool-read))
+                      (format nil "~s" (list identity routing evidence hosting tool-read))))
+             (check "prompt 里没有重复的 identity 段"
+                    (= 1 (count-occurrences "You are Eikonal's agent" prompt))))))
+    (ignore-errors (eikonal.chat:chat-backend-shutdown backend))
+    (ignore-errors (eikonal.chat:chat-backend-close backend session))))
+
+;;; --- :repair is a real mode: prompt stop rule + narrow platform surface ----
+(let* ((backend (make-instance 'eikonal.chat.harness:harness.chat.backend
+                               :action-space :repair
+                               :config-overrides (list :provider "scenario"
+                                                       :model "scenario")))
+       (session (eikonal.chat:make-chat-session
+                 :anchor (namestring *workspace-repair*) :backend backend)))
+  (unwind-protect
+       (progn
+         (eikonal.chat:chat-backend-open backend session)
+         (let* ((deployment
+                  (eikonal.chat.harness::ensure-harness-deployment backend session :hold nil))
+                (ctx (getf deployment :ctx))
+                (adapter (make-instance 'capture-adapter)))
+           (eikonal.harness.native.llm:llm-register-adapter ctx (list "scenario") adapter)
+           (eikonal.chat:chat-backend-send backend session "say OK")
+           (let* ((prompt (system-text (capture-adapter-last-options adapter)))
+                  (agent (gethash session
+                                  (eikonal.chat.harness:harness.chat.backend.agents backend))))
+             (check "repair prompt 有停手规则"
+                    (and (search "Repair mode: fix one reported bug" prompt) t))
+             (check "repair prompt 仍有 evidence 段"
+                    (and (search "Before you say a bug is fixed" prompt) t))
+             (check "repair 允许 run-test"
+                    (and agent
+                         (eikonal.chat.harness::action-space-tool-allowed-p
+                          agent "run-test")))
+             (check "repair 允许 run-probe"
+                    (and agent
+                         (eikonal.chat.harness::action-space-tool-allowed-p
+                          agent "run-probe")))
+             (check "repair 拒绝 lisp-build"
+                    (and agent
+                         (not (eikonal.chat.harness::action-space-tool-allowed-p
+                               agent "lisp-build"))))
+             (check "repair 拒绝 eval"
+                    (and agent
+                         (not (eikonal.chat.harness::action-space-tool-allowed-p
+                               agent "eval")))))))
+    (ignore-errors (eikonal.chat:chat-backend-shutdown backend))
+    (ignore-errors (eikonal.chat:chat-backend-close backend session))))
+
+(ignore-errors (uiop:delete-directory-tree *state* :validate t))
+
+(format t "~&@@@ MODE-PROMPT：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(uiop:quit (if (zerop *failures*) 0 1))

@@ -109,3 +109,17 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 - 调试/打磨协议：[debugging.md](debugging.md)
 - 任务窗口规则：[tasks/README.md](tasks/README.md)
 - 跨仓版本/探针：[../COMPATIBILITY.md](../COMPATIBILITY.md)
+
+## 7. 后续：模式线（2026-12-11 起）
+
+本节收敛路线图已关闭，不重开；后续的 agent 模式工作按
+[tasks/README.md](tasks/README.md) 队列走。这里只记两条线的位置，不复制任务细节：
+
+| 线 | 任务 | 状态 | 范围 |
+| :--- | :--- | :--- | :--- |
+| EM1 自开发标准/repair 模式 | [2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md) | in-progress（S1/S2 完成；S0.3 待跑） | 身份、工具路由、验收契约、自托管安全；先量后改，服务于「agent 修 eikonal」 |
+| EM2 产品标准模式（document-first） | [2026-12-11-EM2-product-standard-mode.md](tasks/2026-12-11-EM2-product-standard-mode.md) | design 占位（2026-12-11） | 面向用户的文档/写作/公式默认对话；默认不把 bash/git 当第一选择；依赖 EM1 的 mode 机制 |
+
+两条线共用 `eikonal.harness` 的 engine 与 EM1 的 mode prompt/preset 机制，但
+prompt、工具面、完成定义不同：EM1 修「agent 修 eikonal」，EM2 修「用户用 eikonal
+干活」。EM2 不在 EM1 范围内，也不先于 EM1 开工。

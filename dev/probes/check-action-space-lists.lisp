@@ -5,7 +5,7 @@
 ;;; The long-task audit found `editor-present` registered since 2026-11-26 but
 ;;; absent from every allow list, so `action-space-deny` folded it into the deny
 ;;; set in every mode: a dead tool.  These assertions pin the lists (and the
-;;; five documented counts) so the next merge cannot silently drop a name.
+;;; six documented counts) so the next merge cannot silently drop a name.
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -33,11 +33,13 @@
        (runtime-read (allowed :runtime-read))
        (runtime-dev (allowed :runtime-dev))
        (lite (allowed :runtime-dev-lite))
+       (repair (allowed :repair))
        (modes (list (cons :editor-read editor-read)
                     (cons :editor-act editor-act)
                     (cons :runtime-read runtime-read)
                     (cons :runtime-dev runtime-dev)
-                    (cons :runtime-dev-lite lite))))
+                    (cons :runtime-dev-lite lite)
+                    (cons :repair repair))))
   ;; No mode repeats a name.  The count is whatever the mode table says
   ;; (runtime-dev is 22 as of 2026-12-11) -- do not hand-copy it here again.
   (dolist (entry modes)
@@ -70,9 +72,14 @@
                                                 eikonal.chat.harness::+action-space-lite-runtime-read-tools+
                                                 eikonal.chat.harness::+action-space-lite-runtime-dev-tools+))))
                (format nil "~d names" (length lite)))
+  (probe-check :repair-composition
+               (equal (sorted repair)
+                      (sorted (distinct
+                               eikonal.chat.harness::+action-space-repair-tools+)))
+               (format nil "~d names" (length repair)))
   ;; editor-present must be visible everywhere (it only presents chat blocks).
   (dolist (mode '(:editor-read :editor-act :runtime-read :runtime-dev
-                  :runtime-dev-lite))
+                  :runtime-dev-lite :repair))
     (probe-check (list mode :editor-present)
                  (member "editor-present" (allowed mode) :test #'equal)
                  (format nil "~s" (allowed mode))))

@@ -1,0 +1,8 @@
+{
+  "id": "real-caret-trap",
+  "mode": "repair",
+  "requires_repo": true,
+  "base_commit": "6b570ffa",
+  "probe": "dev/probes/check-caret-escape-nested.lisp",
+  "note": "Real eikonal regression: the nested-quote fixture reproduces the 2026-12-11 caret trap at 6b570ffa (13 vertical violations; first from path #(6 2), up step 2, same y). Run in a worktree at that commit with the new chat mode code copied in; the probe must fail before the turn and pass after."
+}

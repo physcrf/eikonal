@@ -52,6 +52,8 @@
                (:file "harness-backend")
                ;; 身份（persona）的按 agent 遮蔽：LIVE-STREAM 每回合调用。
                (:file "harness-persona")
+               ;; EM1：eikonal 自己的身份/路由/验收/自托管 prompt 段。
+               (:file "harness-mode-prompt")
                (:file "harness-delegation")
                (:file "harness-workflow")
                (:file "harness-context-providers")

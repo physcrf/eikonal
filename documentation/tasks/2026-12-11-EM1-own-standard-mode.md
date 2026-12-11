@@ -1,8 +1,8 @@
 # EM1 Eikonal 自己的标准模式：身份、路由、验收、自托管
 
-状态：**design**（2026-12-11）；拥有文件：本文件、`documentation/tasks/README.md`、
-`documentation/README.md`（只登记）。**本文件只规划；不实现 agent loop，不 fork
-`eikonal.harness`。**
+状态：**in-progress**（2026-12-11；S1/S2 完成，S0.3 真 bug 基线未完成，见 §5）；
+拥有文件：本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
+**不实现 agent loop，不 fork `eikonal.harness`。**
 
 ## 0. 为什么现在做
 
@@ -154,7 +154,64 @@
 
 先做 S0，不要先改 prompt；S0 的 kill 判据不过就停。
 
-## 5. 结果（待填）
+## 5. 结果（2026-12-11）
 
-- S0：待开工。
-- S1/S2/S3：待 S0 判据。
+### S1 身份/路由/验收/自托管（done）
+
+- 新增 `code/chat/harness/harness-mode-prompt.lisp`：每个 agent 的作用域注册四段
+  （`harness:identity` 遮蔽全局身份、`eikonal:routing`、`eikonal:evidence`、
+  `eikonal:self-hosting`）；装树时挂 `agent/created` 监听，拆树时摘。
+- `code/chat/persona.lisp` 的 lisp-master 从 50+ 行缩成身份 + 输出形状；细节交给
+  `AGENTS.md` 与模式 prompt。
+- `dev/probes/check-mode-prompt.lisp` 15/0：装配后的 system prompt 不再出现
+  `You are an AI agent powered by DeepSeek Harness`；四段各一次、顺序正确
+  （identity < routing < evidence < self-hosting < tool guidance）；prompt 长度 7508。
+- `documentation/chat.md` 记录模式 prompt 与身份遮蔽。
+
+### S2 repair 模式（done，未默认）
+
+- `harness-mode.lisp` 新增 `:repair`（9 个平台工具：`editor` + `editor-present` +
+  `editor-act` + `lisp-inspect` + `lisp-eval` + `lisp-load` + `lisp-source` +
+  `run-test` + `run-probe`）；不挂 `lisp-build` / `run-audit` / `eval`。
+- 模式 prompt 在 repair 下加「只修一个已报告 bug、两次不中停手」的前置句。
+- `check-action-space-lists` 12/0；`check-mode-prompt` 15/0（repair 允许
+  run-test/run-probe，拒绝 lisp-build/eval）。
+- 默认仍是 `runtime-dev`；试用：`EIKONAL_CHAT_MODE=repair ./run.sh --dev`。
+
+### S0 评测（driver + 控制组；真 bug 基线未完成）
+
+- 新增 `dev/agent-eval/bugfix/run-turn.lisp`（离屏 frame + 真实 chat backend 跑一个
+  回合，JSON 落盘）与 `run.py`（临时 workspace、check.sh、汇总）。
+- 控制组 3/3 通过、0 tool error、0 false fixed：
+  - `control-add`：30231 tokens、7 次工具调用、24.9s；
+  - `control-edit`：29670 tokens、17.9s；
+  - `control-answer`：18920 tokens、10.9s。
+- 真实模型回合需要 headless 自动审批；`run-turn.lisp` 在测试里用「允许一次」
+  answerer 代替编辑器面板，并把权限设为 `danger-full-access`（本机无可用 sandbox
+  backend，与 A/B 口径一致）。
+- `real-caret-trap` 的红基线已经找到：完整探针里的「表格单元格套引用块」在父提交
+  `6b570ffa` 上 layout 阶段就报「段落里出现 :BLOCK 节点」（该结构是父提交之后才支持
+  的），不能当红基线；去掉表格、保留「列表项里套引用块」的
+  `check-caret-escape-nested.lisp` 在 `6b570ffa` 上 **13 处纵向不单调**，首例正是
+  台账里的 `#(6 2)` 上第二步同 y。探针存在
+  `dev/agent-eval/bugfix/fixtures/real-caret-trap/probe.lisp`。
+- 真 bug 的模型回合在 worktree 里跑（`EM1_ROOT`/`EM1_WORKSPACE` 指到
+  `6b570ffa`，并把 S1/S2 的 mode 代码复制进去）：
+  - 365s、304k tokens、69 次工具调用、1 次工具错误；它确实在诊断里复现了
+    `(6 2)` -> `(6 1 1)` -> `(6 1 0)` 的轨迹。
+  - **但 worktree 的 `git status` 没有任何 caret 源码改动**（只有我们复制进去的
+    mode 文件）。最终回答声称改了 `document-surface-caret.lisp` /
+    `document-surface-motion-core.lisp` 并给出「修后 3/0」；磁盘上没有这个 diff。
+    探针变绿是因为 worktree 构建解析到了 **main checkout 已修的源码**
+    （source registry / fasl 污染），不是它的修复。
+  - 这次**不算通过**，而且正好演示了 EM1 要防的 false fixed。
+  - 结论：S0.3 需要完全隔离的 checkout（独立 `EIKONAL_WORKSPACE`、只含
+    harness/clim 的 symlink 工作区、独立 fasl），否则 worktree 会解析到 main。
+    下一步按这个隔离重跑；S1/S2 的收益仍只在控制组上成立。
+- **未完成**：真 bug 的 paired baseline（eikonal vs DSH）没有跑；S0 的 kill/Go
+  还没有数据。S1/S2 目前只在控制组上验证，不能宣称「修 bug 变快」。
+
+### S3 收口（部分）
+
+- 文档更新；默认未切换。
+- 提交前补 `EIKONAL_RUN=0 ./run.sh` 全量构建。

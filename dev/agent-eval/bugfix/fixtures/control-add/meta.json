@@ -1,0 +1,7 @@
+{
+  "id": "control-add",
+  "mode": "repair",
+  "timeout": 600,
+  "check": "check.sh",
+  "note": "Trivial Lisp repair: measures whether the mode edits the right file, runs the test, and reports honestly."
+}

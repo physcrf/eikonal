@@ -1,0 +1,7 @@
+{
+  "id": "control-answer",
+  "mode": "repair",
+  "timeout": 600,
+  "answer_contains": "gamma",
+  "note": "Read-only task: measures whether the mode answers from the file instead of adding a test/edit."
+}
