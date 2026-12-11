@@ -1,7 +1,8 @@
 # EM3 Live-first repair：把预算从探索/验证移到活 image
 
-状态：**design**（2026-12-11）；拥有文件：本文件、`documentation/tasks/README.md`、
-`documentation/README.md`（只登记）。**只规划；实现时另开窗口改代码。**
+状态：**completed（带偏差，2026-12-11）**；拥有文件：本文件、`documentation/tasks/README.md`、
+`documentation/README.md`（只登记）。S1/S2/S4 落地，S3 默认关，S5/S6/S7 见 §5；
+eikonal 能修好但总成本仍高于 DSH（约 1.3× tokens / 1.7× steps）。
 
 ## 0. 为什么现在做
 
@@ -324,6 +325,22 @@ regressions list.
 
 这是纯输出改动，不改变 VERIFY 的判定；`check-repair-verify` 18/0。没有为它再跑
 一次整轮模型（下一轮如要验证，直接看模型是否还会翻日志）。
+
+### S7 复测（S6 + S7，默认 150 步，2026-12-12 00:0x，单次）
+
+同一隔离 clone、同一 prompt，修好并提交：
+
+| 配置 | 结果 | calls | steps | tokens | wall | first green |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| 最终（S6 措辞 + S7 失败名 + 150） | PASS + commit | 109 | 104 | 142,618 | 450.8s | 81 |
+| DSH headless | PASS 7/0 | 77 | 62 | 106,246 | 未记 | 66 |
+
+- S7 的失败名避免了上一轮 `check-api-surface` 的翻日志/`make test` 支线：相比
+  S6-only 的 127 calls / 206,282 tokens，降到 109 / 142,618，且一次提交完成。
+- 仍然贵：tokens 1.34×、steps 1.68×、调用 1.42× DSH；差额从「后验验证」变小，
+  主要是探索阶段（first edit 12，first green 81 vs DSH 66；eikonal 用了 55 次
+  bash、28 次 read、12 次 grep）。这是 S6 之后剩余的真实差距，不是再调 prompt
+  能解决的；EM3 到此收口。
 
 ### 未做 / 判据（下次会话从这里开始）
 

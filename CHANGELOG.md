@@ -25,7 +25,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   提交前截断（102/124,298）；新措辞 150 步完成并提交（127 calls / 122 steps /
   206,282），DSH 仍是 77 / 62 / 106,246。默认 `EIKONAL_REPAIR_MAX_STEPS` 100→150
   （上限不是目标）。下一步缩 fix 后的全套验证，不再加 prompt/门。探针
-  `check-mode-prompt` 32/0。
+  `check-mode-prompt` 32/0。最终 S6+S7 复测（默认 150 步）：109 calls / 104 steps /
+  142,618 tokens / PASS+commit，DSH 同 fixture 77 / 62 / 106,246；eikonal 能修好但
+  仍约 1.3× tokens / 1.7× steps，EM3 以负结果收口。
 - **2026-12-11 EM3 S3（bash 巡检门，opt-in）**：`:repair` 下新增
   `%repair-bash-gate`（`EIKONAL_REPAIR_BASH_GATE=1`，默认关）：拒绝第一段是
   `cat/ls/sed/head/tail/grep/find/wc/awk/...` 的 bash，提示换 read/grep/editor；
