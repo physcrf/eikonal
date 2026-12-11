@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 实现/文档一致性（盒克隆）**：typesetting.md 里「未改段落复用盒对象」
+  已与 `%CLONE-LINE` 的克隆契约对齐——未改段落复用行/段，但盒对象复制，旧版面不再
+  被重排改写；`INCREMENTAL` 的三个测试不再断言盒 `EQ`，改断言缓存键命中 + 旧盒几何
+  不变（`make test-fast` 438/0，`make test` 383 核心检查 0 失败）。
 - **2026-12-11 EM1 自有标准模式（S1/S2 + 双臂评测）**：标准档不再只靠 persona
   往 DSH prompt 上叠。新增 `code/chat/harness/harness-mode-prompt.lisp`，在每个
   agent 作用域注册四段 `harness:identity`（遮蔽全局 `DeepSeek Harness` 身份）、

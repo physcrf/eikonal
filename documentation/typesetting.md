@@ -125,7 +125,9 @@ layout-line-range-for-node ; 节点占的页级行区间（测试/诊断）
   box 的 x」快照；GUI 的记录复用键是 `(内容键 放置键)`。组对齐（右/居中）、缩进、
   悬挂缩进、公式编号都会改 box-x 而不改节点列表，所以内容键不变、放置键变时必须
   重录。不要用「第一个盒子的 x」当代理，也不要再让缓存只看内容键。
-- 未改段落复用盒对象；
+- 未改段落复用**行/段**；但盒对象在克隆行时复制（`%CLONE-LINE` 用 `COPY-BOX`，不再把
+  同一批盒挂到新行），所以旧版面不会被重排改写——这也是 `INLINE-OBJECT-EDIT-
+  INVALIDATES-ONLY-ITS-PARAGRAPH` 里旧的 `EQ` 断言不再成立的原因（见 §5 缓存键）；
 - 内容行索引（CM3 T2）：`layout-content-lines` 从文档顺序收集带位置的行，按
   `layout + %LAZY-TICK` 缓存；`layout-line-index` 在它上面二分。包装行（只有块盒、
   没有位置）不进索引。
