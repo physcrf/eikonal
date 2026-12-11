@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 EV1 finish 证据落盘**：`editor-act {op:"snapshot"}` 现在在 PNG 旁写
+  `<png>.scene.sexp`（scene image id/boot-mode/hot/drift、window/focus、pane rects、
+  composer ring + mtime + sha256，0600）。`editor {op:"finish"}` 要求截图
+  mtime ≥ 回合开始、sha256 与 sidecar 一致、sidecar 的 image id 与当前 scene 一致；
+  旧的/改过的/别的窗口的截图一律 `NOT ACCEPTED`。通过后写
+  `.git/eikonal-evidence/<turn-id>.json`（0600，claim + scene + screenshot +
+  probe + parent/head），写失败也退回 `NOT ACCEPTED`。`dev/finish-check.sh`
+  新增 `--evidence`（生成 commit trailer）与 `--audit`（按 finish 前缀找证据，
+  找不到报红）。探针 `dev/probes/check-finish-evidence.lisp` 9/0。真实 L3 截图
+  未拍；pure claim 的 trailer scene/finish 是 `?`。
+
 - **2026-12-11 DR1 文档对账 + 公式消息修复**：`runtime-dev` 工具数统一为 22；
   `check-action-space-lists` 改成断言各档允许集 = 声明分量的并集（不再手写
   21/22），转绿。CG5 §3、status、package-index（ebib 2.0.0/API 14）、clim-fork

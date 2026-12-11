@@ -487,10 +487,15 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `run-audit` 在 child 里跑审计）。
   - **场景与证据（2026-12-11）**：`editor {op:"scene"}` 给 image mode/id/hot/drift/
     loads、window/focus/pane rects、composer ring/region；`editor {op:"finish"}`
-    过证据字段（L1/L2/L3；ui/startup/repaint 要 L3 + restart + 截图）；`editor
-    {op:"verify"}` 生成 fresh-context verifier prompt，`editor-act {op:"verify-run"}`
-    直接 spawn verifier 子代理（verifier persona + tool-filter）并返回 VERDICT。前三者
-    是 `editor` 的 op、最后一个是 `editor-act` 的 op，都不增加动作空间的工具计数。
+    过证据字段（L1/L2/L3；ui/startup/repaint 要 L3 + restart + 截图）。通过后写
+    `.git/eikonal-evidence/<turn-id>.json`（0600）：claim + scene 摘要 + 截图
+    path/sha256/mtime；截图必须在本回合内、sidecar 的 sha256 与文件一致、scene 的
+    image id 与当前场景一致（`editor-act {op:"snapshot"}` 落同名 `.scene.sexp`）。
+    `dev/finish-check.sh --evidence` 从证据生成 commit trailer，`--audit <rev>` 核对
+    trailer 能否指回文件（报告，不阻断提交）。`editor {op:"verify"}` 生成
+    fresh-context verifier prompt，`editor-act {op:"verify-run"}` 直接 spawn verifier
+    子代理（verifier persona + tool-filter）并返回 VERDICT。前三者是 `editor` 的 op、
+    最后一个是 `editor-act` 的 op，都不增加动作空间的工具计数。
   - **source index（SF1）**：`lisp-inspect {op:"source-outline"}` 按 path/缓冲区列顶层
     form 的 name/kind/package/行号/字符区间；`{op:"source-form"}` 取一块原文；两者只读。
     `lisp-source {op:"replace-form"}` 按 name/index 整块替换，必须带 outline 给的 revision

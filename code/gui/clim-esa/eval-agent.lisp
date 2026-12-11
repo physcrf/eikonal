@@ -1371,8 +1371,16 @@ on the frame thread."
          (error "RUNTIME_COMPILE_REFUSED: 截图只允许写 state 目录或会话工作区，~a 不在允许的根里（state=~a workspace=~a）"
                 path state-dir (getf args :workspace)))
        (ensure-directories-exist path)
-       (funcall 'eikonal.editor.platform:frame-screenshot frame :path path
-                :format (or (getf args :format) :png))))
+       (let ((row (funcall 'eikonal.editor.platform:frame-screenshot frame :path path
+                           :format (or (getf args :format) :png))))
+         ;; EV1: a screenshot without the scene it came from is not evidence.
+         ;; Record image id/window/focus/panes/composer + mtime + sha256 in a
+         ;; sidecar; finish compares this with the turn and current scene.
+         (append row
+                 (list :scene-evidence
+                       (eikonal.editor.platform::platform-write-screenshot-scene
+                        path
+                        (eikonal.editor.platform:platform-scene frame)))))))
     (:read-file
      (let* ((path (getf args :path))
             (workspace (getf args :workspace))

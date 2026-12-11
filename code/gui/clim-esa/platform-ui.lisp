@@ -373,6 +373,81 @@ geometry so the model does not silently validate the wrong one."
           :overlays (getf ui :overlays)
           :composer (platform-ui-composer-state frame))))
 
+(defun %json-list-vector (value)
+  "A list as a JSON array, or VALUE unchanged."
+  (if (listp value) (coerce value 'vector) value))
+
+(defun platform-scene-summary (scene)
+  "A JSON-safe summary of SCENE for a screenshot sidecar / evidence file.
+
+Only the identity fields the claim must name are kept; the full pane state is
+already huge and would make a 20 KB evidence file out of a 1120x910 window."
+  (let ((image (getf scene :image))
+        (window (getf scene :window))
+        (focus (getf scene :focus))
+        (composer (getf scene :composer)))
+    (list :image (list :id (getf image :image-id)
+                       :boot-mode (getf image :boot-mode)
+                       :hot (and (getf image :unverified-p) t)
+                       :drift (getf image :drift))
+          :window (list :width (getf window :width)
+                        :height (getf window :height))
+          :focus (list :kind (getf focus :kind)
+                       :pane (getf focus :pane))
+          :panes (coerce
+                  (loop for pane in (getf scene :panes)
+                        collect (list :pane (getf pane :pane)
+                                      :region (%json-list-vector (getf pane :region))
+                                      :visible (and (getf pane :visible) t)))
+                  'vector)
+          :composer (list :ring (%json-list-vector (getf composer :ring))
+                          :region (%json-list-vector (getf composer :region))
+                          :expanded (and (getf composer :expanded) t)))))
+
+(defun platform-file-sha256 (path)
+  "SHA-256 of PATH, via sha256sum; NIL when the file cannot be hashed."
+  (let ((line (ignore-errors
+                (uiop:run-program (list "sha256sum" (namestring path))
+                                  :output '(:string :stripped t)
+                                  :ignore-error-status t))))
+    (and line (plusp (length line))
+         (first (uiop:split-string line :separator '(#\Space #\Tab))))))
+
+(defun platform-write-screenshot-scene (path scene)
+  "Write <PNG>.scene.sexp next to a screenshot and return its facts.
+
+Capturing the scene at snapshot time is the only way a later finish call can
+tell whether the PNG shows the window the claim is about.  The sidecar is 0600:
+it carries the window/page identity but not the user's text."
+  (let* ((path (uiop:ensure-pathname path))
+         (sidecar (concatenate 'string (namestring path) ".scene.sexp"))
+         (sha (platform-file-sha256 path))
+         (mtime (ignore-errors (file-write-date path)))
+         (summary (platform-scene-summary scene))
+         (data (list :schema 1
+                     :screenshot (namestring path)
+                     :mtime mtime
+                     :sha256 sha
+                     :scene summary)))
+    (ensure-directories-exist sidecar)
+    (with-open-file (out sidecar :direction :output :if-exists :supersede
+                              :external-format :utf-8)
+      (let ((*print-readably* t))
+        (write data :stream out)
+        (terpri out)))
+    (ignore-errors (sb-posix:chmod (namestring sidecar) #o600))
+    (list :sidecar (namestring sidecar) :sha256 sha :mtime mtime :scene summary)))
+
+(defun platform-read-screenshot-scene (path)
+  "The sidecar written by PLATFORM-WRITE-SCREENSHOT-SCENE, or NIL."
+  (let ((sidecar (concatenate 'string (namestring (uiop:ensure-pathname path))
+                              ".scene.sexp")))
+    (when (probe-file sidecar)
+      (handler-case
+          (with-open-file (in sidecar :external-format :utf-8)
+            (read in))
+        (error () nil)))))
+
 (defun platform-scene-text (scene)
   "Render PLATFORM-SCENE for the agent: identity + geometry, one compact block."
   (with-output-to-string (out)

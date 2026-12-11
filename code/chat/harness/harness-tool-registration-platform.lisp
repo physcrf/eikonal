@@ -921,8 +921,139 @@ whole backend."
                       :test #'equal)
               t))))
 
-(defun %editor-finish-verdict (args)
-  "Validate a fix claim.  Returns (VALUES ACCEPTED-P MISSING REASONS TEXT)."
+(defun %finish-turn-context (exec)
+  "Return (VALUES TURN-ID TURN-START-UNIVERSAL SESSION) for EXEC's chat turn.
+
+The turn start is the wall clock at CHAT-BEGIN-TURN, reconstructed from the
+session's monotonic start (the session stores GET-INTERNAL-REAL-TIME).  A direct
+caller with no chat turn gets a manual id and a 15-minute freshness window."
+  (let* ((session (%editor-session exec))
+         (now (get-universal-time))
+         (serial (and session
+                      (ignore-errors
+                        (eikonal.chat::chat-session-turn-serial session))))
+         (started (and session
+                       (ignore-errors
+                         (eikonal.chat::chat-session-turn-started-at session))))
+         (start (and started
+                     (- now (round (/ (- (get-internal-real-time) started)
+                                      internal-time-units-per-second))))))
+    (values (if serial
+                (format nil "turn-~d-~d" serial now)
+                (format nil "manual-~d" now))
+            (if session (or start now) (- now 900))
+            session)))
+
+(defun %platform-function (name)
+  "Symbol-function for NAME in EIKONAL.EDITOR.PLATFORM, or NIL.
+
+The harness system does not depend on the platform package (only eikonal.editor
+loads it), so the evidence code reaches it by name at runtime instead of making
+the package part of the read-time image."
+  (let* ((package (find-package "EIKONAL.EDITOR.PLATFORM"))
+         (symbol (and package (find-symbol name package))))
+    (and symbol (fboundp symbol) (symbol-function symbol))))
+
+(defun %platform-call (name &rest args)
+  (let ((function (%platform-function name)))
+    (and function (apply function args))))
+
+(defun %finish-screenshot-evidence (path turn-start current-scene)
+  "Validate PATH: fresh for TURN-START, hashed, and from CURRENT-SCENE.
+
+Returns (VALUES INFO REASONS).  INFO is NIL when any check fails; REASONS is the
+list of human-readable refusals.  The three checks are all required: an old
+screenshot, a mutated screenshot and a screenshot of another window are each
+enough to make the claim unverifiable."
+  (let ((reasons '()))
+    (if (not (%finish-screenshot-p path))
+        (values nil
+                (list (format nil "screenshot does not name an existing png/ppm/jpg: ~s"
+                              path)))
+        (let* ((parsed (uiop:parse-native-namestring path))
+               (full (uiop:merge-pathnames* parsed (uiop:getcwd)))
+               (mtime (ignore-errors (file-write-date full)))
+               (sha (%platform-call "PLATFORM-FILE-SHA256" full))
+               (side (%platform-call "PLATFORM-READ-SCREENSHOT-SCENE" full))
+               (side-scene (getf side :scene))
+               (side-image (getf side-scene :image))
+               (current-image (getf current-scene :image)))
+          (unless mtime
+            (push (format nil "cannot read the screenshot mtime: ~s" full) reasons))
+          (when (and mtime turn-start (< mtime turn-start))
+            (push (format nil "screenshot older than turn (mtime ~d < turn start ~d)"
+                          mtime turn-start)
+                  reasons))
+          (cond
+            ((null side)
+             (push "screenshot has no .scene.sexp sidecar (capture it with editor-snapshot)"
+                   reasons))
+            (t
+             (unless (equal sha (getf side :sha256))
+               (push "screenshot sha256 does not match its sidecar" reasons))
+             (unless (eql mtime (getf side :mtime))
+               (push "screenshot mtime changed after capture (sidecar mtime mismatch)"
+                     reasons))
+             (unless (and current-image side-image
+                          (equal (getf current-image :image-id)
+                                 (getf side-image :id)))
+               (push (format nil "screenshot scene image id ~s does not match current scene ~s"
+                             (getf side-image :id)
+                             (getf current-image :image-id))
+                     reasons))))
+          (values (and (null reasons)
+                       (list :path (namestring full)
+                             :mtime mtime
+                             :sha256 sha
+                             :scene side-scene
+                             :sidecar (getf side :sidecar)))
+                  (nreverse reasons))))))
+
+(defun %finish-evidence-directory ()
+  (let ((root (ignore-errors (%platform-call "PLATFORM-EIKONAL-ROOT"))))
+    (and root (merge-pathnames ".git/eikonal-evidence/" root))))
+
+(defun %finish-write-evidence (turn-id claim scene screenshot)
+  "Write .git/eikonal-evidence/<TURN-ID>.json (0600).
+
+Returns (VALUES PATH REASONS).  Evidence may not live only in the tool result:
+if the file cannot be written the caller must turn an otherwise accepted claim
+into NOT ACCEPTED."
+  (let ((dir (%finish-evidence-directory)))
+    (if (null dir)
+        (values nil (list "cannot locate the eikonal checkout for .git/eikonal-evidence"))
+        (let ((file (merge-pathnames (format nil "~a.json" turn-id) dir)))
+          (handler-case
+              (progn
+                (ensure-directories-exist file)
+                (with-open-file (out file :direction :output :if-exists :supersede
+                                          :external-format :utf-8)
+                  (write-string
+                   (eikonal.harness.util.json:json-stringify
+                    (list :schema 1
+                          :turn turn-id
+                          :created (get-universal-time)
+                          :claim claim
+                          :scene scene
+                          :screenshot (and screenshot
+                                            (list :path (getf screenshot :path)
+                                                  :mtime (getf screenshot :mtime)
+                                                  :sha256 (getf screenshot :sha256)))
+                          :probe (getf claim :probe)))
+                   out)
+                  (terpri out))
+                (ignore-errors (sb-posix:chmod (namestring file) #o600))
+                (values (namestring file) nil))
+            (error (condition)
+              (values nil
+                      (list (format nil "could not write the evidence file: ~a"
+                                    condition)))))))))
+
+(defun %editor-finish-verdict (args &key exec)
+  "Validate a fix claim.  Returns (VALUES ACCEPTED-P MISSING REASONS TEXT).
+
+On acceptance, writes .git/eikonal-evidence/<turn-id>.json and includes its path
+in the verdict; a write failure turns the verdict into NOT ACCEPTED."
   (let* ((bug (%finish-string args "bug"))
          (kind (string-downcase (or (%finish-string args "kind") "")))
          (level (string-upcase (or (%finish-string args "level") "")))
@@ -938,49 +1069,77 @@ whole backend."
                         (%platform-arg-value args "restarted")
                       (and present (not (null value)) t)))
          (missing '())
-         (reasons '()))
-    (dolist (pair (list (cons bug "bug")
-                        (cons kind "kind")
-                        (cons level "level")
-                        (cons reproduced "reproduced")
-                        (cons before "before")
-                        (cons after "after")
-                        (cons probe-name "probe_name")
-                        (cons probe-parent "probe_parent")
-                        (cons probe-head "probe_head")))
-      (unless (car pair) (push (cdr pair) missing)))
-    (unless (member kind '("ui" "startup" "repaint" "pure") :test #'string=)
-      (push (format nil "kind must be ui|startup|repaint|pure, got ~s" kind) reasons))
-    (unless (member level '("L1" "L2" "L3") :test #'string=)
-      (push (format nil "level must be L1|L2|L3, got ~s" level) reasons))
-    (when (and (member kind '("ui" "startup" "repaint") :test #'string=)
-               (not (string= level "L3")))
-      (push "ui/startup/repaint claims require L3 (cold-start live window + real keys + screenshot)"
-            reasons))
-    (when (and (string= level "L3") (not restarted))
-      (push "L3 means a cold start: restarted must be true" reasons))
-    (when (and (member kind '("ui" "startup" "repaint") :test #'string=)
-               (null screenshot))
-      (push "ui/startup/repaint claims require a real-window screenshot path" reasons))
-    (when (and screenshot (not (%finish-screenshot-p screenshot)))
-      (push (format nil "screenshot does not name an existing png/ppm/jpg: ~s" screenshot)
-            reasons))
-    (let ((accepted (and (null missing) (null reasons))))
-      (values accepted
-              (nreverse missing)
-              (nreverse reasons)
-              (with-output-to-string (out)
-                (if accepted
-                    (format out "FINISH: ACCEPTED (~a ~a)~%bug: ~a~@[ commit ~a~]~%reproduced: ~a~%probe: ~a (parent: ~a; HEAD: ~a)~%~@[screenshot: ~a~%~]"
-                            level kind bug commit reproduced probe-name
-                            probe-parent probe-head screenshot)
-                    (progn
-                      (format out "FINISH: NOT ACCEPTED~%")
-                      (when missing
-                        (format out "missing: ~{~a~^, ~}~%" missing))
-                      (when reasons
-                        (format out "reasons:~%~{  - ~a~%~}" reasons))))
-                (format out "Note: this checks the shape of the evidence, not its truth; a verifier must re-run the probe and inspect the screenshot.~%"))))))
+         (reasons '())
+         (screenshot-info nil)
+         (screenshot-reasons '())
+         (evidence-path nil))
+    (multiple-value-bind (turn-id turn-start session)
+        (%finish-turn-context exec)
+      (declare (ignore session))
+      (when screenshot
+        (let ((current-scene (and exec
+                                  (ignore-errors
+                                    (%platform-query :scene '() exec)))))
+          (multiple-value-setq (screenshot-info screenshot-reasons)
+            (%finish-screenshot-evidence screenshot turn-start current-scene))))
+      (dolist (pair (list (cons bug "bug")
+                          (cons kind "kind")
+                          (cons level "level")
+                          (cons reproduced "reproduced")
+                          (cons before "before")
+                          (cons after "after")
+                          (cons probe-name "probe_name")
+                          (cons probe-parent "probe_parent")
+                          (cons probe-head "probe_head")))
+        (unless (car pair) (push (cdr pair) missing)))
+      (unless (member kind '("ui" "startup" "repaint" "pure") :test #'string=)
+        (push (format nil "kind must be ui|startup|repaint|pure, got ~s" kind) reasons))
+      (unless (member level '("L1" "L2" "L3") :test #'string=)
+        (push (format nil "level must be L1|L2|L3, got ~s" level) reasons))
+      (when (and (member kind '("ui" "startup" "repaint") :test #'string=)
+                 (not (string= level "L3")))
+        (push "ui/startup/repaint claims require L3 (cold-start live window + real keys + screenshot)"
+              reasons))
+      (when (and (string= level "L3") (not restarted))
+        (push "L3 means a cold start: restarted must be true" reasons))
+      (when (and (member kind '("ui" "startup" "repaint") :test #'string=)
+                 (null screenshot))
+        (push "ui/startup/repaint claims require a real-window screenshot path" reasons))
+      (when (and screenshot (null screenshot-info))
+        (push "screenshot facts could not be validated" reasons))
+      (when screenshot-reasons
+        (setf reasons (append reasons screenshot-reasons)))
+      (let ((accepted (and (null missing) (null reasons))))
+        (when accepted
+          (multiple-value-bind (file write-reasons)
+              (%finish-write-evidence
+               turn-id
+               (list :bug bug :kind kind :level level :reproduced reproduced
+                     :before before :after after :commit commit
+                     :probe (list :name probe-name
+                                  :parent probe-parent
+                                  :head probe-head))
+               (and screenshot-info (getf screenshot-info :scene))
+               screenshot-info)
+            (if file
+                (setf evidence-path file)
+                (setf reasons (append reasons write-reasons)
+                      accepted nil))))
+        (values accepted
+                (nreverse missing)
+                (nreverse reasons)
+                (with-output-to-string (out)
+                  (if accepted
+                      (format out "FINISH: ACCEPTED (~a ~a)~%bug: ~a~@[ commit ~a~]~%reproduced: ~a~%probe: ~a (parent: ~a; HEAD: ~a)~%~@[screenshot: ~a~%~]~@[evidence: ~a~%~]"
+                              level kind bug commit reproduced probe-name
+                              probe-parent probe-head screenshot evidence-path)
+                      (progn
+                        (format out "FINISH: NOT ACCEPTED~%")
+                        (when missing
+                          (format out "missing: ~{~a~^, ~}~%" missing))
+                        (when reasons
+                          (format out "reasons:~%~{  - ~a~%~}" reasons))))
+                  (format out "Note: this checks the shape of the evidence, not its truth; a verifier must re-run the probe and inspect the screenshot.~%")))))))
 
 (defun %editor-tool-finish-definition ()
   "The `editor-finish' evidence gate: refuse an unstructured \"fixed\"."
@@ -990,7 +1149,7 @@ whole backend."
    +editor-finish-parameters+
    (lambda (args exec)
      (declare (ignore exec))
-     (list "text" (nth-value 3 (%editor-finish-verdict args))))))
+     (list "text" (nth-value 3 (%editor-finish-verdict args :exec exec))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; editor-verify: build the independent verifier prompt
@@ -1001,10 +1160,10 @@ whole backend."
 ;;; 角色写死成一段可复制的 prompt：lead 用 subagent 把它发出去，子代理在 fresh
 ;;; context 里只看用户报告与证据，不看补丁理由。
 
-(defun %editor-verify-text (args)
+(defun %editor-verify-text (args &key exec)
   "Turn a complete finish claim into a verifier subagent prompt."
   (multiple-value-bind (accepted missing reasons finish-text)
-      (%editor-finish-verdict args)
+      (%editor-finish-verdict args :exec exec)
     (declare (ignore missing reasons))
     (if (not accepted)
         (concatenate 'string
@@ -1043,8 +1202,7 @@ If the claim is L3, the target must be a cold start; if hot=yes or the image id 
    "Build a verifier prompt from a complete fix claim. It first runs the same evidence gate as editor-finish, then returns a prompt to pass to subagent: the verifier must reproduce the reported state, run the probe, inspect the screenshot, and answer VERDICT: PASS|FAIL. The verifier is instructed to be read-only and not to trust the fix."
    +editor-finish-parameters+
    (lambda (args exec)
-     (declare (ignore exec))
-     (list "text" (%editor-verify-text args)))))
+     (list "text" (%editor-verify-text args :exec exec)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; editor-verify-run: actually run the verifier child
@@ -1105,7 +1263,7 @@ child strictly read-only instead of relying on the persona alone."
 
 (defun %editor-verify-run-text (args exec)
   "Build the verifier prompt, spawn a fresh read-only child, and return its output."
-  (let ((prompt (%editor-verify-text args)))
+  (let ((prompt (%editor-verify-text args :exec exec)))
     (if (search "cannot build a verifier prompt" prompt)
         prompt
         (let* ((agent (eikonal.harness.api.values:execution-agent exec))

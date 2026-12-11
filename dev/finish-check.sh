@@ -1,11 +1,84 @@
 #!/bin/sh
-# 收口检查：HEAD / 工作树 / 锁 / 探针数 / test-fast。
-# 不是门禁；只是把「提交或回退、锁、探针、测试」一次打印出来。
+# 收口检查：HEAD / 工作树 / 锁 / 探针数 / test-fast；EV1 证据 trailer。
+# 不是门禁；只是把「提交或回退、锁、探针、测试、证据」一次打印出来。
+#
+#   dev/finish-check.sh                 # 摘要 + 最近一条证据的 trailer
+#   dev/finish-check.sh --evidence P    # 只打印 P 的 commit trailer
+#   dev/finish-check.sh --audit REV     # 检查 REV 的 Evidence trailer 能否指回文件
 set -u
 root=$(git rev-parse --show-toplevel 2>/dev/null) || {
   echo "not a git checkout"; exit 1
 }
 cd "$root" || exit 1
+
+evidence_trailer() {
+    python3 - "$1" <<'PY'
+import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        data = json.load(handle)
+except (OSError, ValueError) as error:
+    print(f"EVIDENCE-UNREADABLE: {error}", file=sys.stderr)
+    sys.exit(1)
+scene = ((data.get("scene") or {}).get("image") or {}).get("id") or "?"
+sha = ((data.get("screenshot") or {}).get("sha256")) or "?"
+probe = data.get("probe") or {}
+name = probe.get("name") or "?"
+parent = probe.get("parent") or "?"
+head = probe.get("head") or "?"
+print(f"Evidence: scene={scene} finish={sha[:12]} probe={name} parent={parent} head={head}")
+PY
+}
+
+latest_evidence() {
+    ls -t .git/eikonal-evidence/*.json 2>/dev/null | head -n 1
+}
+
+case "${1:-}" in
+    --evidence)
+        [ $# -ge 2 ] || { echo "usage: $0 --evidence PATH" >&2; exit 2; }
+        evidence_trailer "$2" || exit 1
+        exit 0
+        ;;
+    --audit)
+        [ $# -ge 2 ] || { echo "usage: $0 --audit REV" >&2; exit 2; }
+        rev=$2
+        body=$(git log -1 --format=%B "$rev" 2>/dev/null) || {
+            echo "EVIDENCE-RED: no such commit $rev" >&2; exit 1
+        }
+        trailer=$(printf '%s\n' "$body" | sed -n 's/^Evidence: //p' | tail -n 1)
+        if [ -z "$trailer" ]; then
+            echo "EVIDENCE-RED: $rev has no Evidence: trailer" >&2
+            exit 1
+        fi
+        finish=$(printf '%s\n' "$trailer" | sed -n 's/.*finish=\([0-9a-f]*\).*/\1/p')
+        found=""
+        for evidence in .git/eikonal-evidence/*.json; do
+            [ -e "$evidence" ] || continue
+            sha=$(python3 - "$evidence" <<'PY'
+import json, sys
+try:
+    data = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, ValueError):
+    print("")
+else:
+    print(((data.get("screenshot") or {}).get("sha256") or ""))
+PY
+)
+            case "$sha" in
+                "$finish"*) found=$evidence ;;
+            esac
+        done
+        if [ -n "$found" ]; then
+            echo "EVIDENCE-OK: $rev -> $found"
+            echo "$trailer"
+            exit 0
+        fi
+        echo "EVIDENCE-RED: $rev trailer points at finish=$finish but no evidence file matches" >&2
+        exit 1
+        ;;
+esac
+
 echo "== HEAD"; git log -1 --oneline
 echo "== worktree"
 if [ -n "$(git status --porcelain)" ]; then
@@ -29,6 +102,13 @@ case "$subject" in
     esac
     ;;
 esac
+echo "== evidence"
+recent=$(latest_evidence)
+if [ -n "$recent" ]; then
+    evidence_trailer "$recent" || true
+else
+    echo "no .git/eikonal-evidence/*.json yet"
+fi
 echo "== probes"
 ls dev/probes/*.lisp 2>/dev/null | wc -l
 echo "== test-fast"

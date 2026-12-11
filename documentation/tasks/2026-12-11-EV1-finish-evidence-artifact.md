@@ -1,6 +1,6 @@
 # EV1 finish 证据落盘：截图新鲜度、scene 身份与 commit trailer
 
-状态：**design**（2026-12-11，未开工）；拥有文件：`code/chat/harness/harness-tool-registration-platform.lisp`、
+状态：**完成**（2026-12-11）；拥有文件：`code/chat/harness/harness-tool-registration-platform.lisp`、
 `code/gui/clim-esa/platform-ui.lisp`（只加 scene 摘要字段）、`dev/finish-check.sh`、
 `documentation/tasks/bugs/README.md`（引用格式）、`documentation/chat.md`（一段）。
 **不做 CI 门禁；证据文件只写 `.git/` 下，不进版本库。**
@@ -72,7 +72,48 @@
 证据文件放 `.git` 还是 `~/.eikonal.d`（看 `git clean` 的实际行为）。先做 S2 的拒绝
 路径（用旧图），再做 S1/S3。开工前 acquire 锁。
 
-## 5. 结果（未开工）
+## 5. 结果（2026-12-11，完成）
 
-（完成后写：证据文件位置与字段、旧图拒绝的输出、真实一次 commit 的 trailer、
-未做的项。）
+改了：
+
+- `code/gui/clim-esa/platform-ui.lisp`：`platform-scene-summary`（image id /
+  boot-mode / hot / drift、window/focus、pane rects、composer ring，全部 JSON 安全）、
+  `platform-file-sha256`（sha256sum）、`platform-write-screenshot-scene`（在 PNG
+  旁写 `<png>.scene.sexp`：scene + mtime + sha256，0600）、
+  `platform-read-screenshot-scene`。
+- `code/gui/clim-esa/eval-agent.lisp`：`:screenshot` 截完图写 sidecar，结果带
+  `:scene-evidence`。
+- `code/chat/harness/harness-tool-registration-platform.lisp`：`%finish-turn-context`
+  （从 chat session 的 turn serial + 单调起点还原 turn id / 回合开始墙钟）、
+  `%finish-screenshot-evidence`（mtime ≥ 回合开始、sha256 与 sidecar 一致、sidecar
+  的 image id 与当前 `scene` 一致；缺一不可）、`%finish-write-evidence`（写
+  `.git/eikonal-evidence/<turn-id>.json`，0600；写失败把 ACCEPTED 改回 NOT
+  ACCEPTED）。`%editor-finish-verdict` 收 `:exec`，`finish`/`verify` 都传进来。
+- `dev/finish-check.sh`：`--evidence PATH` 生成 commit trailer
+  `Evidence: scene=… finish=<sha 前 12> probe=… parent=… head=…`；
+  `--audit REV` 按 trailer 的 finish 前缀找证据文件，找不到报 `EVIDENCE-RED`
+  （退出 1，只是工具，不是钩子/CI）；默认摘要多打印最近一条证据的 trailer。
+- `documentation/tasks/bugs/README.md`：模板加「证据：.git/eikonal-evidence/<id>.json」；
+  `documentation/chat.md` 的场景/证据段补 sidecar、freshness、scene 身份和
+  `finish-check.sh --evidence/--audit`。
+- `dev/probes/check-finish-evidence.lisp`（新建，手动探针）。
+
+绿后数字（`@@@ FINISH-EVIDENCE-OK`，9 项 0 失败）：
+
+- 截图 sidecar 有 scene/sha/mtime；本回合截图通过；未来回合起点（mtime < start）
+  被拒：`screenshot older than turn (mtime … < turn start …)`；另一窗口 scene
+  （image id 不同）被拒；文件被追加一字节后 `sha256 does not match its sidecar`。
+- 一次 pure claim 的 `editor-finish` 返回 `FINISH: ACCEPTED (L1 pure)` 并落
+  `manual-<ts>.json`（0600，claim + probe；pure 没有截图，所以 scene/screenshot
+  是 JSON false）；`finish-check.sh --evidence` 打出 `Evidence: scene=? finish=?
+  probe=check-finish-evidence.lisp parent=red head=green`。
+- `--audit` 在临时 git 仓里：证据文件在时 `EVIDENCE-OK`，删掉后 `EVIDENCE-RED`
+  （退出 1）。旧截图、空白图、别的窗口截图不再只靠「文件存在」过关。
+
+偏差/未做：
+
+- 真实用户窗口的 L3 截图没有拍（离屏 frame 的截图只证明文件/身份链路；L3 仍要人
+  在冷启动窗口里做）。
+- pure claim 没有 screenshot，trailer 的 `scene/finish` 是 `?`；`--audit` 对
+  pure 的 finish 前缀为空时不会报错（它只校验「有证据文件」）。
+- 证据文件在 `.git/` 下，`git clean -xfd` 不会删；没有另放 `~/.eikonal.d`。

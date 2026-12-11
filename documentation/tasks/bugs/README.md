@@ -39,6 +39,7 @@
 - 根因：
 - 改法：
 - `editor {op:"finish"}` 返回：
+- 证据：`.git/eikonal-evidence/<id>.json`
 - `editor {op:"verify"}` 的 verifier 结果：
 ```
 
