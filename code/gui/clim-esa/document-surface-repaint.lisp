@@ -247,6 +247,12 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
             ;; 编辑欠下的整块帧还没落：只画光标会让新字不上屏（RD1.0）。
             (document-surface-refresh-pending-p pane)
             (document-surface-caret-repaint-deferred-p pane)
+            ;; 屏上那一帧是用 `CONTENT-RECORD-SCROLL' 画的。视图从那以后被跟底/流式
+            ;; 刷新挪过（用户 2026-12-11 实测光标屏幕 y 一路掉到 -1300），`OLD-RECT'
+            ;; 就是另一套坐标 —— 擦掉的是别处，真正的旧方块留在屏上，一按一块（截图量化：
+            ;; 10 块光标停在同一列 x≈292、y 各不相同，16 秒后整块重画才清掉）。坐标对不上
+            ;; 时退回整块重画，宁可慢一帧。
+            (not (eql old-scroll (document-surface-content-record-scroll pane)))
             (not (eql old-scroll new-scroll)))
         (document-surface-refresh pane)
         (handler-case

@@ -1101,6 +1101,16 @@ surface 的重画是「擦介质 → 清/重录输出历史 → replay → 画�
              ,@body)
            (progn ,@body)))))
 
+(defvar *document-surface-reuse-recorded-page* nil
+  "整块重画时能不能复用上一帧录好的那一页（缓存命中就不重录，滚动时省 CPU）。
+
+**2026-12-11 临时置 NIL，当诊断开关用**：用户连报残影/重叠/空白，活窗口里量到光标在屏幕
+上的 y 一路掉到 −1500（早就不在窗格里），可屏上仍停着 14 个光标大小的蓝块，还有上下错位
+重复的文字 —— 「复用的那一页」和「浮层光标」用的偏移与当前滚动量对不上：页按旧的
+`RECORD-WINDOW-START` 复用，光标块却按当前滚动量画在别处，一次移动留一块，只有整块重画
+才清掉。置 NIL 后每帧都重录（方向键 ~9–13 ms），先看残影是否消失，定位到偏移那一处再把
+复用打开。")
+
 (defun document-surface-redraw (frame pane)
   "重画 PANE：retained content 命中时只擦介质 + 按滚动偏移 replay；否则重录当前页。
 
@@ -1111,13 +1121,20 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
 **整段跑在窗格重画锁里**（`DOCUMENT-SURFACE-WITH-PAINT-LOCK`）：这里中间有一段
 `WINDOW-CLEAR' 之后、重新录之前的窗口，输出历史是空的；流式刷新（聊天线程）和方向键
 重画（frame 线程）撞进这个窗口，就会留下「整片空白 + 一行一块的残影」（用户 2026-12-11）。
-"
+
+**整块重画必须画满它擦掉的那块，所以这里把 `*DOCUMENT-SURFACE-CLIP-BAND*' 绑成 NIL**：
+那个变量只该给 `REPAINT-PANE-RECTS' 的局域重画用（只画坏掉的那几行）。一旦整块重画是在
+它还有绑定的时候跑起来（局域重画里再触发一次刷新、或别的窗格的刷新插进来），结果就是
+「擦掉整块、只画回那一条带」—— 屏上剩下的就是一片空白（用户 2026-12-11 的截图：
+`y=141..731`、`y=449..731` 整片空）。"
   (document-surface-with-paint-lock (pane)
-   (multiple-value-bind (window-start window-height)
+   (let ((*document-surface-clip-band* nil))
+    (multiple-value-bind (window-start window-height)
       (document-surface-content-window pane)
     (let* ((key (document-surface-content-cache-key pane window-start))
            (chrome-key (document-surface-chrome-cache-key pane))
-           (retained (and (document-surface-content-record-p pane)
+           (retained (and *document-surface-reuse-recorded-page*
+                          (document-surface-content-record-p pane)
                           (equal key (document-surface-content-record-key pane))
                           (eql window-start
                                (document-surface-content-window-start pane))
@@ -1216,7 +1233,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                   (setf *document-surface-last-replay-ms*
                         (%document-surface-milliseconds-since replay-start))))
               (document-surface-paint-overlay-live pane)
-              (schedule-inline-animation-tick pane)))))))))
+              (schedule-inline-animation-tick pane))))))))))
 
 (defun document-surface-refresh (target)
   "重画 TARGET：一块 surface 就画它自己，一个 frame 就画那个 frame 的主 surface。
