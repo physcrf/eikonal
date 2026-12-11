@@ -501,19 +501,37 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
   "整棵子树画完之后补装饰（CH1-C 的 decoration pass）。
 
 `:after` 是**子树之后**：默认 REPAINT-SHEET 会先画自己、再递归画孩子，输入框的行级
-清除与文字都已经落盘，这里画的环不会再被盖掉。裁剪到这次重绘区域，滚动/局部重绘
-只补那一小段。"
+清除与文字都已经落盘，这里画的环不会再被盖掉。
+
+裁剪区是「这次重绘区域 ∩ 窗格」**并上整条边框环自身**。只按重绘区域裁会吃掉弧：环是
+几十个 1×1 设备像素矩形，落在裁剪区边上时走的是逐像素回退路径，45° 附近整段画不上去
+（用户 2026-11-19 报「输入框的四个圆角断了」：实测四角各缺 4 像素、四条直边一个不缺，
+同一段代码在 repaint 之外画就完整）。环只有几十个像素，每次整条重画最省事。"
   (when (and (eikonal.clim:sheet-grafted-p pane)
              (eikonal.clim:sheet-medium pane))
-    (let ((clip (eikonal.clim:region-intersection
-                 (eikonal.clim:sheet-region pane) region)))
-      (unless (eikonal.clim:region-equal clip eikonal.clim:+nowhere+)
-        (eikonal.clim:with-sheet-medium
-            (medium pane)
-          (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
-            (unwind-protect
-                 (progn
-                   (setf (eikonal.clim:medium-clipping-region medium) clip)
-                   (chat-draw-composer-decoration pane))
-              (setf (eikonal.clim:medium-clipping-region medium)
-                    old-clip))))))))
+    (multiple-value-bind (outer-l outer-t outer-r outer-b)
+        (chat-composer-ring-device-rect pane)
+      (let ((clip (eikonal.clim:region-intersection
+                   (eikonal.clim:sheet-region pane) region)))
+        (when (and outer-l
+                   (>= (- outer-r outer-l) 2)
+                   (>= (- outer-b outer-t) 2))
+          (let* ((left (chat-sheet-x-at-device-x pane (1- outer-l)))
+                 (right (chat-sheet-x-at-device-x pane (1+ outer-r)))
+                 (top (chat-sheet-y-at-device-y pane (1- outer-t)))
+                 ;; 阴影在下沿之外（OUTER-B + 0..2 共三行），一起圈进来。
+                 (bottom (chat-sheet-y-at-device-y pane (+ outer-b 4))))
+            (setf clip (eikonal.clim:region-union
+                        clip
+                        (eikonal.clim:make-rectangle* (min left right) (min top bottom)
+                                                      (max left right) (max top bottom))))))
+        (unless (eikonal.clim:region-equal clip eikonal.clim:+nowhere+)
+          (eikonal.clim:with-sheet-medium
+              (medium pane)
+            (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
+              (unwind-protect
+                   (progn
+                     (setf (eikonal.clim:medium-clipping-region medium) clip)
+                     (chat-draw-composer-decoration pane))
+                (setf (eikonal.clim:medium-clipping-region medium)
+                      old-clip)))))))))
