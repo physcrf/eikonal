@@ -238,7 +238,8 @@ or variable."
     ;; A PNG on disk is a write; it does not belong in :editor-read.  The path
     ;; is still bounded to the state dir or the conversation workspace.
     ("snapshot" . "editor-snapshot")
-    ("input" . "editor-input"))
+    ("input" . "editor-input")
+    ("verify-run" . "editor-verify-run"))
   "editor-act 的 op → 原工具名。写工具单独一个入口；编辑器族免逐次审批（2026-12-11）。")
 
 (defparameter +editor-read-parameter-spec+
@@ -473,7 +474,8 @@ the checkout or the conversation workspace)."
    "editor-act" "Edit the current page/buffer, run an agent-callable command, or
 capture the window. op: edit(buffer,expect_revision,ops), call-command(name,argument,
 recovery), undo(), redo(), snapshot(path), input(keys,text,click,wheel,pane,
-settle_ms,timeout_ms,dry_run,restore). input pushes real SDL events and returns the before/after UI state; steps:true gives the per-key caret screen trajectory. Each edit call is one document
+settle_ms,timeout_ms,dry_run,restore), verify-run(same fields as editor-finish).
+input pushes real SDL events and returns the before/after UI state; steps:true gives the per-key caret screen trajectory. verify-run spawns a fresh verifier child with a read-only-ish tool filter and returns its VERDICT. Each edit call is one document
 transaction/undo group; the editor tool family (including call-command) runs
 without per-call approval. snapshot writes a PNG under the state dir or the conversation
 workspace."

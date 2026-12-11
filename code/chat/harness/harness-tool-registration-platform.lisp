@@ -1045,3 +1045,100 @@ If the claim is L3, the target must be a cold start; if hot=yes or the image id 
    (lambda (args exec)
      (declare (ignore exec))
      (list "text" (%editor-verify-text args)))))
+
+;;; ---------------------------------------------------------------------------
+;;; editor-verify-run: actually run the verifier child
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `editor {op:"verify"}' 只造 prompt；这一段把它真的交给 subagent。子代理是独立
+;;; 上下文（fresh spawn），用 verifier persona，并用 tool-filter 收掉写工具。唯一
+;;; 收不掉的写入口是 `editor-act`（verifier 需要它的 input/snapshot 复现），所以
+;;; prompt 里明确禁止 edit/undo/redo，父代理仍要读它的 VERDICT，不能盲信。
+
+(defparameter +verifier-persona+
+  (concatenate
+   'string
+   "You are a verifier for an eikonal fix. You did NOT write this fix; you do not "
+   "trust its commit message. You are read-only: never edit source and never call "
+   "editor-act edit/undo/redo, lisp-source, lisp-load, lisp-eval, write, edit, "
+   "apply_patch or bash. Reproduce the reported state, run the probe, inspect the "
+   "screenshot, and answer VERDICT: PASS|FAIL with evidence. If you cannot check a "
+   "step, say CANNOT_CHECK; do not guess.")
+  "The child persona for editor-verify-run. The prompt repeats the prohibition; the
+persona is what the child sees even if it never reads the prompt twice.")
+
+(defun %verifier-tool-filter ()
+  "Allow only the read path plus the editor/input/probe tools the verifier needs.
+
+`editor-act' stays because its input/snapshot ops are how the verifier reproduces
+the real window; the persona forbids its write ops. This is a filter, not a second
+action space."
+  (list :allow (vector "read" "grep" "glob" "read_image"
+                       "editor" "editor-act" "run-probe" "lisp-inspect")))
+
+(defun %subagent-block-text (block)
+  (when block
+    (or (nth-value 0 (eikonal.harness.util.json:json-object-field block "text"))
+        (nth-value 0 (eikonal.harness.util.json:json-object-field block :text))
+        (and (stringp block) block))))
+
+(defun %subagent-output-text (value)
+  "Render a child run's output content blocks as text."
+  (let ((output (or (nth-value 0 (eikonal.harness.util.json:json-object-field value "output"))
+                    (nth-value 0 (eikonal.harness.util.json:json-object-field value :output)))))
+    (cond
+      ((stringp output) output)
+      ((vectorp output)
+       (with-output-to-string (out)
+         (loop for block across output
+               for text = (%subagent-block-text block)
+               when text do (write-string text out))))
+      ((listp output)
+       (with-output-to-string (out)
+         (dolist (block output)
+           (let ((text (%subagent-block-text block)))
+             (when text (write-string text out))))))
+      (output (format nil "~s" output))
+      (t ""))))
+
+(defun %editor-verify-run-text (args exec)
+  "Build the verifier prompt, spawn a fresh read-only child, and return its output."
+  (let ((prompt (%editor-verify-text args)))
+    (if (search "cannot build a verifier prompt" prompt)
+        prompt
+        (let* ((agent (eikonal.harness.api.values:execution-agent exec))
+               (ctx (and agent (eikonal.harness.api.values:agent-ctx agent)))
+               (runtime (and ctx
+                             (eikonal.harness.api.values:context-get
+                              ctx
+                              eikonal.harness.api.values:+subagents-service-name+
+                              :strict nil))))
+          (unless agent
+            (error "editor-verify-run needs a calling agent"))
+          (unless runtime
+            (error "editor-verify-run needs the subagent runtime service"))
+          (let* ((signal (eikonal.harness.api.values:execution-signal exec))
+                 (run (eikonal.harness.native.subagent:subagent-runtime-start
+                       runtime "spawn"
+                       (list :label (format nil "verify ~a"
+                                            (or (%finish-string args "bug") "fix"))
+                             :prompt (vector (list :type :text :text prompt))
+                             :parent agent
+                             :persona +verifier-persona+
+                             :tool-filter (%verifier-tool-filter)
+                             :signal signal)))
+                 (result (eikonal.harness.native.tool-subagent:settle-foreground-run run)))
+            (format nil "VERIFIER RUN: ~a~%--- verifier output ---~%~a~%--- end ---~%The verifier is a separate child agent; its verdict is evidence, not a substitute for the final claim.~%"
+                    (or (nth-value 0 (eikonal.harness.util.json:json-object-field
+                                      result "runId"))
+                        "?")
+                    (%subagent-output-text result)))))))
+
+(defun %editor-tool-verify-run-definition ()
+  "The `editor-verify-run' child verifier: spawn, wait, return the verdict."
+  (%editor-tool
+   "editor-verify-run"
+   "Build the verifier prompt from a complete claim and run it in a fresh child agent. The child uses a verifier persona and a tool filter that removes file/source writes; it must reproduce the state, run the probe, inspect the screenshot, and answer VERDICT: PASS|FAIL. This blocks until the child finishes; the result is evidence, not a substitute for the final claim."
+   +editor-finish-parameters+
+   (lambda (args exec)
+     (list "text" (%editor-verify-run-text args exec)))))

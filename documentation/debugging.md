@@ -141,8 +141,10 @@ agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认
 - **先钉场景，再过证据门。** `editor {op:"scene"}` 一次给出 image mode/hot、window、
   focus、pane rects、composer ring/region；`editor {op:"finish"}` 要求 level / 复现 /
   修前 / 修后 / 父提交红 / HEAD 绿 / 截图，缺项直接 `NOT ACCEPTED`；`editor
-  {op:"verify"}` 把这些字段变成一段 fresh-context verifier prompt，交给 `subagent`，
-  verifier 只读、不信任补丁、必须给 `VERDICT: PASS|FAIL`。
+  {op:"verify"}` 把这些字段变成一段 fresh-context verifier prompt，
+  `editor-act {op:"verify-run"}` 直接 spawn 一个带 verifier persona + tool-filter 的
+  子代理并等它给 `VERDICT: PASS|FAIL`（`editor-act` 的写 op 靠 persona/prompt 禁止，
+  父代理仍要读 VERDICT）。
 
 ## 5. 场景 DSL
 

@@ -75,8 +75,10 @@
 ## 未完成
 
 - `c7f33df1` 的冷启动真窗目视仍待确认（该文件含 `DEFCLASS`，热装载被拒，需重启）。
-- verifier 目前是 prompt 构造器，不是自动 spawn；eikonal 的 subagent 只接受 preset，
-  工具内再调工具不安全。下一步可做 verifier preset（需要组合根 preset 行）。
+- verifier 现在有 `editor {op:"verify"}`（prompt）与 `editor-act {op:"verify-run"}`（spawn
+  子代理）；子代理的 tool-filter 去掉了 file/source writes，但 `editor-act` 的
+  edit/undo/redo 仍在，靠 verifier persona/prompt 禁止。更硬的 per-op 限制需要拆
+  `editor-act` 或做 verifier preset（需要组合根 preset 行）。
 - `editor {op:"paint-trace"}`（最后落笔者）还没做；这次靠人读代码定位，应该做成工具。
 - `check-action-space-lists` 仍是红的（runtime-dev 22 vs 期望 21，`a284ffb4` 加
   `eval` 后未更新），与本次无关，需单独记账。

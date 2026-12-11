@@ -225,8 +225,9 @@
   加 `:after` 钩子的补丁要在提交信息里证明为什么不能收所有权。
 - **场景先钉住，再用证据门。** UI / 重绘类先 `editor {op:"scene"}` 记下 image
   mode/hot、window、focus、composer ring/region；修完用 `editor {op:"finish"}` 过
-  证据字段，再用 `editor {op:"verify"}` 生成 verifier prompt，交给 `subagent` 在
-  fresh context 里复验。
+  证据字段，再用 `editor {op:"verify"}` 生成 verifier prompt，或
+  `editor-act {op:"verify-run"}` 直接跑一个 fresh-context 子代理（verifier persona +
+  tool-filter）复验；父代理仍要读它的 `VERDICT`，不能盲信。
 - 详见 [`documentation/debugging.md`](documentation/debugging.md) §4.1。
 
 ### 长任务的正确姿势

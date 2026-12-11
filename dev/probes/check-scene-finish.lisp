@@ -91,7 +91,27 @@
               (every #'fboundp
                      '(eikonal.chat.harness::%editor-tool-scene-definition
                        eikonal.chat.harness::%editor-tool-finish-definition
-                       eikonal.chat.harness::%editor-tool-verify-definition)))
+                       eikonal.chat.harness::%editor-tool-verify-definition
+                       eikonal.chat.harness::%editor-tool-verify-run-definition)))
+       (check "editor-act 的 op 表含 verify-run"
+              (assoc "verify-run"
+                     eikonal.chat.harness::+editor-act-ops+
+                     :test #'string=))
+       (let ((allow (getf (eikonal.chat.harness::%verifier-tool-filter) :allow)))
+         (check "verifier 的 tool-filter 去掉写工具"
+                (and (find "editor" allow :test #'string=)
+                     (find "run-probe" allow :test #'string=)
+                     (not (find "write" allow :test #'string=))
+                     (not (find "edit" allow :test #'string=))
+                     (not (find "bash" allow :test #'string=)))
+                (format nil "~s" allow)))
+       (check "verify-run 对不完整 claim 不 spawn"
+              (search "cannot build a verifier prompt"
+                      (eikonal.chat.harness::%editor-verify-run-text
+                       (finish-args :bug nil) nil)))
+       (check "verify-run 依赖的 subagent API 在"
+              (and (fboundp 'eikonal.harness.native.subagent:subagent-runtime-start)
+                   (fboundp 'eikonal.harness.native.tool-subagent:settle-foreground-run)))
        (setf *process*
              (eikonal.clim.sys:make-process
               (lambda ()
