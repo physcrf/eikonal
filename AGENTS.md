@@ -67,7 +67,7 @@
 **改完先在 image 里生效，不重启。** 只有结构改动才值得重启。
 
 ```sh
-./run.sh                           # 默认：自开发回路 = --dev + runtime-dev（21 个平台工具）
+./run.sh                           # 默认：自开发回路 = --dev + runtime-dev（22 个平台工具）
 ./run.sh --lite                    # 自开发回路 + runtime-dev-lite（7 个常用工具）
 ./run.sh --dev                     # 显式要求（默认已开，幂等）
 ./run.sh --no-dev                  # 关掉：socket / live 提升 / 运行时写；档回 editor-act
@@ -143,7 +143,7 @@
 - image 被改坏/类重定义：**重启**（`./run.sh` 或 `--core`），再用 `lisp-checkpoint`
   的配方逐条 `lisp-load {op:"load-system" / "load-file"}`；不要在坏 image 里继续，也没有
   in-image 回滚。配方只恢复加载顺序，不恢复全局变量/缓冲区。
-- 2026-11-21 起 `run.sh` **默认开自开发回路**（2026-12-05 起默认 `runtime-dev`（合并后 21 个平台工具），
+- 2026-11-21 起 `run.sh` **默认开自开发回路**（2026-12-05 起默认 `runtime-dev`（合并后 22 个平台工具），
   `--lite` 切回 `runtime-dev-lite` 7 个）。关掉用 `--no-dev` /
   `EIKONAL_DEV=0`。**代码里的** `eval-socket-enabled-p` 与运行时写闸
   仍然默认关：开关只属于 `run.sh`，别把默认值改到代码里。

@@ -1,6 +1,6 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-10（CG4 收口，带偏差：页窗口 retained content、
+> 状态：current；最后核对：2026-12-11（SD1/RK1/EA1 完成；CG4 收口，带偏差：页窗口 retained content、
 > 光标/选区记录独立、overlay adapter、manual rack 例外、字体多级链；50 字 ≤2 块、
 > 独立 overlay pane、图片仿射/device recording/拖拽仍是缺口，见 §3/§4）。
 > 2026-12-08（IS1.0–1.6 完成，真实窗口工具回合 43/0；NL1.0–1.7 完成；D 接受、
@@ -90,7 +90,7 @@ KN1 手势描述器、CM1 光标移动单位、V0/V1 视觉证据、V2a/V2c 错�
 | 层 | 已有 | 缺口（个人工作流；[2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz) 已降级为排序参考） |
 | :--- | :--- | :--- |
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
-| 自省 | `C-h` 全套 + `help-data`；agent 侧平台工具与 help 同源（五档 2/3/13/21/7：新增 `runtime-dev-lite`；后端默认 `editor-act`，`run.sh` 2026-11-21 起开自开发回路，2026-12-05 起默认 `runtime-dev` 21 个、`--lite` 回 7 个）；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`（eval/batch）自 2026-11-24、`lisp-load`（load-* 与 compile-file）自 2026-11-26 起免审批，`lisp-compile` 仍需审批（`lisp-source-replace-form` 等 session key 见下）；AS1 起 `lisp-eval` 按对话隔离 eval session（`lisp-inspect {op:"session"/"transcript"}` 只读、`lisp-source {op:"session-reset"}` 清 package/history）；SF1 起 `lisp-inspect {op:"source-outline"/"source-form"}` 只读、`lisp-source {op:"replace-form"}` 按 revision 整块替换（dry-run、一个事务一个 undo 组）；SP1 起 package/transcript 按会话落盘（0600），重启懒读回，`lisp-source {op:"session-replay"}` 显式重放成功条目（默认最近 20，dry-run 可选，过写闸，不自动重放定义）；IM2 起 `lisp-inspect {op:"checkpoint"}` 给当前代数、最近 64 次装载与冷启动重建配方（`:truncated` 标记），`eval` 的 `:replay-session` 在 workspace child 里先重放对话成功条目；默认 `editor-act` 的 `editor-act {op:"edit"}` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（41 个用户命令声明 `:agent-callable`：39 个 `:yes` + 2 个 `:conditional`，2026-12-04 扫描；旧 14 条契约断言已退役），无核心白名单 |
+| 自省 | `C-h` 全套 + `help-data`；agent 侧平台工具与 help 同源（五档 2/3/13/22/7：新增 `runtime-dev-lite`；后端默认 `editor-act`，`run.sh` 2026-11-21 起开自开发回路，2026-12-05 起默认 `runtime-dev` 22 个、`--lite` 回 7 个（工具数以 `lisp-inspect {op:"tool-surface"}` 为准））；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`（eval/batch）自 2026-11-24、`lisp-load`（load-* 与 compile-file）自 2026-11-26 起免审批，`lisp-compile` 仍需审批（`lisp-source-replace-form` 等 session key 见下）；AS1 起 `lisp-eval` 按对话隔离 eval session（`lisp-inspect {op:"session"/"transcript"}` 只读、`lisp-source {op:"session-reset"}` 清 package/history）；SF1 起 `lisp-inspect {op:"source-outline"/"source-form"}` 只读、`lisp-source {op:"replace-form"}` 按 revision 整块替换（dry-run、一个事务一个 undo 组）；SP1 起 package/transcript 按会话落盘（0600），重启懒读回，`lisp-source {op:"session-replay"}` 显式重放成功条目（默认最近 20，dry-run 可选，过写闸，不自动重放定义）；IM2 起 `lisp-inspect {op:"checkpoint"}` 给当前代数、最近 64 次装载与冷启动重建配方（`:truncated` 标记），`eval` 的 `:replay-session` 在 workspace child 里先重放对话成功条目；默认 `editor-act` 的 `editor-act {op:"edit"}` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（41 个用户命令声明 `:agent-callable`：39 个 `:yes` + 2 个 `:conditional`，2026-12-04 扫描；旧 14 条契约断言已退役），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；eval session 的 package/transcript 跨进程快照（SP1）；child 可重放会话（IM2）；harness 为可选同进程后端 | 权限与审批收口；评测：tool-level suite 21 项（AE1，`make agent-eval`，不进 `make test`），model-level 未做（无凭据/预算） |
 | 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、六个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon（含 image 图片/sketch 子系统）、hyperlink（link 已入 core） | 0.2.0 已收口；后续按 §3 缺口 |
@@ -209,7 +209,8 @@ U0–U6、S0–S5、IS1.0–1.6 等）已从本页拆出，压缩在
 | 能力 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | 核心编辑 / 光标 / 布局 | ✅ | 按行实测、软换行、局部重绘 |
-| 光标移动一致性 | ✅ | 块内 C-a/C-e/C-k/复制按 path 位置；`DOCUMENT-SURFACE-MOVE`（`:character` / `:display-line` / `:line-edge` / `:word` / `:paragraph` / `:table-cell`）与唯一写入口 `DOCUMENT-SURFACE-APPLY-CARET`；dired `:entry`、chats `:heading`；`dev/probes/check-cursor-motion.lisp` 23 项、`check-cursor-writes.py` 导航直写 0。窗口按键验收仍归人工 |
+| 光标移动一致性 | ✅ | 块内 C-a/C-e/C-k/复制按 path 位置；`DOCUMENT-SURFACE-MOVE`（`:character` / `:display-line` / `:line-edge` / `:word` / `:paragraph` / `:table-cell`）与唯一写入口 `DOCUMENT-SURFACE-APPLY-CARET`；dired `:entry`、chats `:heading`；`check-cursor-writes.py` 导航直写 0；旧 `check-cursor-motion.lisp` 读已删的
+`layout-path-caret`，2026-12-11 起不再作为证据。窗口按键验收仍归人工 |
 | 源码文档空行 | ✅ | 空行占一行、光标可落在空行；聊天摊平投影仍按消息间距（节点带 `:MESSAGE`），不因排版改动多出空行；空行/行首尾由 `eikonal.typesetting/tests` 与 `check-cursor-motion` 覆盖（旧 `check-typeset-surface` 已退役） |
 | GUI 显示几何 | ✅ | chat 转录 surface 跟随 chat 列宽/窗口缩放；编辑区开合与 `C-x C-f` 不再把内容装进看不见的窗格；tree 文档 info 条显示路径/模式；宽表按可用宽压缩折行，表头有底色/粗体；`check-chat-surface` 149 项 |
 | 字号 | ✅ | `C-+` / `C--` / `C-0` 作用于当前窗口并同步新 surface；初始值可用 `EIKONAL_FONT_SIZE=8..200` 或 config 的 `set-initial-font-size`；`M-x save-font-size` 原子写回 config（保留权限）；`check-font-size` 9 项 |

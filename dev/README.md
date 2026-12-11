@@ -369,6 +369,20 @@ clim/harness 应显示 `PIN-OK`。
   要跑长式子就写成文件再 `(load ...)`。
 - 掉进 `ldb>` 时输入会被当成 LDB 命令；先 `quit` 回 REPL，别把探针喂进去。
 
+### 7.6 跨仓搬系统：先在新仓提交，再在旧仓删除
+
+搬文件不要藏在别的标题（例如「聊天 rack」）下面。**固定的提交顺序**是：
+
+1. 目标仓 `git add` + commit（新依赖先存在）；
+2. 源仓删除 + commit（旧依赖后消失）；
+3. `make pin` 把两仓 HEAD 记进 `dev/deps.sexp`，一次收口。
+
+2026-12-11 的 `80093352` 先删了 13 个 `code/sketch/` 文件，59 秒后 `827b425`
+才在 `eikonal.eikon` 补上；中间依赖是断的。`dev/move-system.sh --plan` 会列出两仓的
+add/delete 与 pin 动作，`--apply` 按上面的顺序做（要求两仓都干净）。提交信息模板是目标仓
+`move: <system> → <repo> (adds N, deletes 0)`、源仓
+`move: <system> → <repo> (adds 0, deletes N)`。
+
 ### 8. 检查约定（GT1，2026-11-30 起）
 
 - 自动检查只剩 4 条，全在 `dev/checks/`：`make test` 一个进程跑完（无锁、无

@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 DR1 文档对账 + 公式消息修复**：`runtime-dev` 工具数统一为 22；
+  `check-action-space-lists` 改成断言各档允许集 = 声明分量的并集（不再手写
+  21/22），转绿。CG5 §3、status、package-index（ebib 2.0.0/API 14）、clim-fork
+  （HEAD/提交数改为 git 查询）、harness `eval/README.md` 的日期一并收口。
+  **真 bug**：聊天输入发送/占位用 `DOCUMENT-PLAIN-TEXT`，而 CM3 T5 后公式的
+  content 投影是空串，只有公式的消息会被当成空输入；新增 `CHAT-INPUT-TEXT` =
+  `DOCUMENT-RENDERED-TEXT`（LaTeX 在 display 投影），探针
+  `dev/probes/check-chat-formula-input.lisp` 4/0。新增 `dev/move-system.sh`
+  （先目标仓提交、再源仓删除、再 `make pin`）和 `dev/README.md` §7.6。
+
 - **2026-12-11 EA1 editor-act 可逆性**：命令元数据新增 `:discards-unsaved`，
   `revert-buffer` 标上；执行前把缓冲区 text/revision/caret 写到
   `<state>/buffer-checkpoints/<id>.sexp`（0600，原子写），写失败抛

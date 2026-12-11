@@ -127,19 +127,18 @@ choice card/presentation 的活窗口验收仍未做，只有 `check-surface-acc
   但翻页后的 refresh 没有按预期重建/复用（计数显示 page2 后 cache 仍 0），
   没有作为可用功能提交。已回退。
 
-2026-12-11 第二轮尝试（仍未采用）：
+2026-12-11 第二轮（最终采用）：
 
-- 重新做整页 wrapper（并用「复用前先从旧 wrapper 摘掉」修掉 already-has-a-parent）：
-  MND 滚动 p95 从 73ms 降到 **27ms**，增量探针仍 7/0；但
-  `check-surface-accept` 退化为 10/3：record 路径找不到任何 block/text presentation
-  （block=NIL、text=NIL），块点击与 M-x 块参数都失败。presentation 记录被移进
-  wrapper 后，CLIM 的 `map-over-output-records-containing-position` 路径没有像
-  预期那样穿过 wrapper；没有继续深挖，回退。
-- 跨页段落缓存：尝试在重录后把本页段落塞进窗格 hash，再翻页复用；调试点显示
-  page2 的 refresh 是否重建/命中不稳定，未拿到「翻回上一页 reuse > 0」的证据，
-  不作为可用功能提交。
-- 结论：滚动成本与跨页 retained 仍留给 CG5.2；当前已提交的 CG5.1 是
-  「段落增量成立、presentation/点击正确、滚动 73ms」的已知良好点。
+- 整页 wrapper 改成**只包非 presentation 记录**（presentation 仍直接挂 history），
+  MND 滚动 p95 从 73ms 收到 **27–29ms**；增量探针 **8/0**；
+  `check-surface-accept` 10/0（block/text presentation 都能从 history 命中）。
+- 跨页段落缓存按 `document-surface-merge-paragraph-cache` 落进窗格 hash：原语料
+  翻到 page2 再翻回 recorded=0/reused=26；`check-record-incremental` 8/0。
+- 曾试过把 presentation 也包进 wrapper：`check-surface-accept` 退化为 10/3
+  （block=NIL、text=NIL，CLIM 的命中遍历没有穿过 wrapper），已回退；最终 wrapper
+  只收非 presentation 记录。
+- 早期跨页缓存的调试计数不稳定（page2 cache 仍 0）由 CG5.2b 的合并函数修掉；
+  上面的 8/0 与 26/26 是当前提交的探针数字，不再是「仍未采用」。
 
 已知问题/待办：
 

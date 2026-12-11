@@ -148,6 +148,15 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
       "输入目标，回车确认，Esc 取消"
       "发消息…"))
 
+(defun chat-input-text (buffer)
+  "The text a chat send uses: the *rendered* projection, not content text.
+
+CM3 T5 made a formula's content projection empty; its LaTeX lives in
+`DOCUMENT-OBJECT-DISPLAY-TEXT' ($...$ inline, \\[...\\] display).  Sending from
+`DOCUMENT-PLAIN-TEXT' would drop a formula-only message, and the empty-input
+placeholder would still be drawn over the formula."
+  (and buffer (doc:document-rendered-text buffer)))
+
 (defun chat-input-display (frame pane)
   "聊天输入框的显示函数：document surface 的绘制 + 空缓冲区时的占位。
 
@@ -161,7 +170,7 @@ document 与旧的分页视图共用这一个常量；定义放在 CHAT.LISP，�
   (eikonal.editor.surface:document-surface-display frame pane)
   (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session)))
-         (text (and document (doc:document-plain-text document)))
+         (text (chat-input-text document))
          (placeholder (chat-input-placeholder frame)))
     (when (and text (zerop (length text)))
       (multiple-value-bind (caret-x caret-y ascent descent)

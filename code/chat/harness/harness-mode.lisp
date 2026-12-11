@@ -10,7 +10,7 @@
 ;;;                  lisp/image 工具；另留 arglist/callers/macroexpand/class/
 ;;;                  who-binds/who-sets/generation/eval-log/disassemble/project；
 ;;;                  **不含** editor-act 与 lisp-load）
-;;;   :runtime-dev   21 = editor-act ∪ runtime-read ∪ 7 个写/审计工具（含 eval-batch
+;;;   :runtime-dev   22 = editor-act ∪ runtime-read ∪ 8 个写/审计工具（含 eval-batch
 ;;;                  与执行编译期 eval-when 的 lisp-load {op:"compile-file"}）
 ;;;   :runtime-dev-lite 7 = 自开发常用集：editor + editor-present + editor-act +
 ;;;                  lisp-inspect + 3 个写工具。run.sh 2026-12-05 起默认 runtime-dev

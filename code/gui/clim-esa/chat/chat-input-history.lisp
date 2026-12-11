@@ -78,7 +78,7 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
   (if (eikonal.editor.chat:chat-goal-input-mode-p frame)
       (eikonal.editor.chat:chat-goal-input-send frame)
       (let* ((buffer (frame-chat-input-buffer frame))
-             (text (and buffer (base:buffer-text buffer)))
+             (text (chat-input-text buffer))
              (trimmed (and text
                            (string-trim '(#\Space #\Tab #\Newline #\Return) text))))
         (let ((sent (when (and trimmed (plusp (length trimmed)))

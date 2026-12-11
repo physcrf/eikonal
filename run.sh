@@ -2,7 +2,7 @@
 # Build eikonal against the local CLIM checkout.
 #
 #   ./run.sh                          # 默认：开窗 + harness 标准档 + 自开发回路
-#                                     #   动作空间 runtime-dev（合并后 21 个平台工具）
+#                                     #   动作空间 runtime-dev（合并后 22 个平台工具）
 #   ./run.sh --lite                   # 自开发回路 + runtime-dev-lite（7 个常用工具）
 #   ./run.sh --full                   # 显式要求完整 runtime-dev（默认已开，幂等）
 #   ./run.sh --no-dev                 # 关自开发回路（socket / live 提升 / 运行时写；
@@ -133,7 +133,7 @@ case "${EIKONAL_DEV:-1}" in
   0|no|off|false) dev_mode=0 ;;
   *) dev_mode=1 ;;
 esac
-# 默认走完整 runtime-dev（2026-12-05 用户要求；合并后 21 个平台工具），并把委派
+# 默认走完整 runtime-dev（2026-12-05 用户要求；合并后 22 个平台工具），并把委派
 # 管理工具与 workflow-plan 挂上；--lite 切回 7 个常用工具的 lite 档。
 full_mode=1
 open_file=

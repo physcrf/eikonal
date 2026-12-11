@@ -306,10 +306,12 @@
   上下文后 `Tab`/`Shift-Tab` 跳空槽、`M-f` 分数、`C-c C-/` 也是分数、`C-c C-]` 退出，
   与编辑区同一套公式键 —— 焦点在公式里时按键查的是 `SESSION-COMMAND-TABLE-OVERRIDE`
   给的 `FORMULA-EDITOR-TABLE`，编辑区和输入框走同一条判定；再按一次 `C-m` 退出公式
-  （和 TeXmacs 里再按 `$` 收尾一样）。消息仍是纯文本：公式在正文里按 LaTeX 投影
-  （display 是 `\[...\]`、行内是 `$...$`，见 `eikonal.math` 对
-  `DOCUMENT-OBJECT-PLAIN-TEXT` 的实现），所以发送、复制成文本、输入历史读到的都是这段
-  TeX。输入框只开放 `:inline.object` 这一档能力（不是页面：没有 markdown/块结构）。
+  （和 TeXmacs 里再按 `$` 收尾一样）。消息仍是纯文本，但公式的 **content** 投影
+  自 CM3 T5 起是空串；LaTeX 在 **display** 投影里（display 是 `\[...\]`、行内是
+  `$...$`，见 `eikonal.math` 的 `DOCUMENT-OBJECT-DISPLAY-TEXT`）。发送与占位判断走
+  `DOCUMENT-RENDERED-TEXT`（`CHAT-INPUT-TEXT`），所以只有公式的消息不会被当成空输入，
+  复制成文本/输入历史读到的都是这段 TeX。输入框只开放 `:inline.object` 这一档能力
+  （不是页面：没有 markdown/块结构）。
 - 退格：`Backspace` 删前一个字符，`C-Backspace` / `M-Backspace` 删前一个词，
   `Shift-C-Backspace` / `Shift-M-Backspace` 删光标所在的整条源码行（含行尾换行，
   进 kill ring）。这套键在输入框与编辑区共用。
@@ -431,7 +433,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - **迁移（AM1，2026-11-02）**：以前任何会话都看得见全部平台工具；现在默认
   `editor-act` 下所有 `lisp-*` / `eval` / 审计工具**不可见**（按名字调用得
   `UNKNOWN_TOOL`）。2026-11-21 起 `run.sh` 默认开自开发回路，2026-12-05 起默认按
-  `runtime-dev`（21 个平台工具）建树，`--lite` 切回 `runtime-dev-lite`（7 个）；
+  `runtime-dev`（22 个平台工具）建树，`--lite` 切回 `runtime-dev-lite`（7 个）；
   `--no-dev` 回 `editor-act`；直接跑后端、不设 `EIKONAL_CHAT_MODE` 时仍是
   `editor-act`。要在聊天里用 `lisp-inspect {op:"describe"}` / `lisp-arglist` 等诊断，设
   `EIKONAL_CHAT_MODE=runtime-read`（只读档，不能改缓冲区）；要执行
@@ -470,12 +472,12 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev|runtime-dev-lite`：
   动作空间档，装树时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认
   `editor-act`；空/未设也是它；非法值报错。`run.sh` 自 2026-11-21 起默认开自开发回路，
-  2026-12-05 起默认传 `runtime-dev`（21 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
+  2026-12-05 起默认传 `runtime-dev`（22 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
   - `editor-read` 2 个（`editor` 的 op 面 + `editor-present`；前者合并自 11 个只读工具）；
     `editor-act` 3 个（上面 2 个 + `editor-act`，合并自 edit/call-command/undo/redo）；
     `runtime-read` 13 个（2 + 11 个只读工具：`lisp-inspect` 一个 op 工具覆盖 18 个镜像查询，
     另留 10 个窄工具；**没有** `editor-act` 与 `lisp-load`）；
-    `runtime-dev` 21 个（2026-12-05 起 `run.sh` 默认；含 lisp-inspect 的完整 op 面、
+    `runtime-dev` 22 个（2026-12-05 起 `run.sh` 默认；含 lisp-inspect 的完整 op 面、
     委派管理与 workflow-plan）；
     `runtime-dev-lite` 7 个（`--lite`：`editor` + `editor-present` + `editor-act` +
     `lisp-inspect` + `lisp-eval` / `lisp-load` / `lisp-source`；`lisp-eval` / `lisp-load`

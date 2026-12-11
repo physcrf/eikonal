@@ -1,6 +1,6 @@
 # eikonal.clim：CLIM fork 的锁点与本地改动（F5）
 
-> 状态：current；最后核对：2026-12-10（CG4.0/CG4.6 收口：HEAD 与 pin 前进到 `f6a578d`）。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
+> 状态：current；最后核对：2026-12-11（CG4.0/CG4.6 收口）。`eikonal.clim` 是编辑器依赖的 CLIM fork；本文记录
 > **锁在哪个 commit、本地改了什么、最小冒烟怎么跑、跟不跟上游**。基线事实以
 > `COMPATIBILITY.md` 的「三份 checkout」表为准，本文不复制 commit 号以外的数字。
 
@@ -12,10 +12,12 @@
 ## 1. 锁点
 
 - 人工核对基线：`93766bc`（2026-12-03；`COMPATIBILITY.md` 同一行）。
-- 当前开发树 HEAD：`f6a578d`（2026-12-10，能力矩阵/测试计数文档；之下含
+- 当前开发树 HEAD 以 `git -C ../eikonal.clim rev-parse --short HEAD` 为准（2026-12-11 时
+  `23ad686`；2026-12-10 的能力矩阵/测试计数提交 `f6a578d` 之下含
   `ab01c6b` 的 CG2.1 accept/focus 与 pointer dispatch 修复、`cd05178`、CG1.6
   manual rack、CG1.5 event queue/pointer context）。
-  `dev/deps.sexp` 的发布 pin 在 CG4.0/CG4.6 已从 `7ba3cac` 前进到 `f6a578d`，两者一致。
+  `dev/deps.sexp` 的 pin 在 CG4.0/CG4.6 已从 `7ba3cac` 前进到 `f6a578d`，2026-12-11
+  又随 `make pin` 前进；HEAD 与 pin 是否相等读 `check-compatibility.py`，本文不再抄。
 - 核对方式（只报告，不判定）：
 
   ```sh
@@ -29,7 +31,9 @@
 
 ## 2. 本地改了什么（按类分组）
 
-从 fork 快照（`7ee8af1 Standalone McCLIM fork`）以来的 59 个提交，主要五类：
+从 fork 快照（`7ee8af1 Standalone McCLIM fork`）以来的提交数与内容用
+`git -C ../eikonal.clim rev-list --count 7ee8af1..HEAD` / `git log` 读（2026-12-11
+时为 121 个），主要五类：
 
 | 类别 | 代表提交 | 内容 |
 | --- | --- | --- |

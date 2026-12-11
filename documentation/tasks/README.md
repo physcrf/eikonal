@@ -49,14 +49,13 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-11 复盘后登记）：EV1 / VR1 / MM1 / DR1，
-全部 design、未开工；SD1、RK1、EA1 已完成（2026-12-11）。** 来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
+**当前队列（2026-12-11 复盘后登记）：EV1 / VR1 / MM1，
+全部 design、未开工；SD1、RK1、EA1、DR1 已完成（2026-12-11）。** 来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
 场记见 [postmortem 0001](../postmortem/0001-composer-corners.md) 与各任务页 §0）。
 建议顺序：
 
 1. **EV1 → VR1**（证据落盘，再让 verifier 自己造「父提交红」）；
-3. **MM1** 在 `../eikonal.harness` 独立开窗（多模态准入 + A/B 可信度）；
-4. **DR1** 只对账，不要和上面任何一条混提交。
+3. **MM1** 在 `../eikonal.harness` 独立开窗（多模态准入 + A/B 可信度）。
 
 UP1（表格单元格上下循环）已完成（文件 §6）；CG5（段落级跨帧增量记录）完成（带偏差）：
 普通段落一条记录，key 不变则复用，连打 50 字只重录 1 段；整页 wrapper 把滚动
@@ -75,7 +74,7 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 | EV1 finish 证据落盘：截图新鲜度、scene 身份、commit trailer | [2026-12-11-EV1-finish-evidence-artifact.md](2026-12-11-EV1-finish-evidence-artifact.md) | design（2026-12-11） | 未开工；旧图补 claim 必须 `NOT ACCEPTED` |
 | VR1 verifier 只读 git + 在父提交跑探针 | [2026-12-11-VR1-verifier-independent-recheck.md](2026-12-11-VR1-verifier-independent-recheck.md) | design（2026-12-11） | 未开工；判据是一次真实 `verify-run` 拿到 parent-red 而非 `CANNOT_CHECK` |
 | MM1 多模态准入与 A/B 可信度（`../eikonal.harness`） | [2026-12-11-MM1-multimodal-admission-and-ab.md](2026-12-11-MM1-multimodal-admission-and-ab.md) | design（2026-12-11） | 未开工；16-bit PNG 被拒、`command` 检查能失败、版本进报告 |
-| DR1 文档与跨仓对账 | [2026-12-11-DR1-docs-and-cross-repo-reconcile.md](2026-12-11-DR1-docs-and-cross-repo-reconcile.md) | design（2026-12-11） | 未开工；先收工具数 21/22、UP1/CG5 状态与 pin 文档 |
+| DR1 文档与跨仓对账 | [2026-12-11-DR1-docs-and-cross-repo-reconcile.md](2026-12-11-DR1-docs-and-cross-repo-reconcile.md) | 完成（2026-12-11） | 工具数统一 22，`check-action-space-lists` 改成组合断言并转绿；CG5 §3/status/package-index/clim-fork/eval README 对账；公式消息用 `DOCUMENT-RENDERED-TEXT`（探针 4/0）；新增 `dev/move-system.sh` 并演练，见文件 §5 |
 | UP1 表格单元格里的上/下循环：候选行按屏幕几何与方向判重 | [2026-12-11-UP1-table-cell-up-down.md](2026-12-11-UP1-table-cell-up-down.md) | 完成（2026-12-11） | 探针 14 项 0 失败（红前 2 失败）；合成表格没造出「同一屏幕格」，活窗口 `steps:true` 未跑，见文件 §6 遗留 |
 | CG5 段落级跨帧增量记录：普通段落一条 output record，key 不变则复用，编辑只重录受影响段落 | [2026-12-CG5-paragraph-incremental.md](2026-12-CG5-paragraph-incremental.md) | 完成（带偏差，2026-12-11） | `check-record-incremental` 8/0：首帧 26 段，连打 50 字后 recorded=1/reused=25；`check-surface-accept` 10/0；MND scroll p95 27ms、735KB scroll p95 28ms；跨页 recorded 0/reused 26；真实 SDL 窗口滚动通过，tree document 注入 50 个 `:TEXTINPUT` 得到 revision 49；presentation 活窗口点击未做 |
 | CG3 CLIM 单一显示真相：document surface 全量走 output record，删 scene 与运行时切换 | [2026-12-CG3-clim-single-truth.md](2026-12-CG3-clim-single-truth.md) | 完成（带偏差，2026-12-10） | CG3.0/3.2/3.5 完成：装饰盒类型化、record-only、scene/cutoff/变量删除；retained record 原型回退，跨帧增量与独立 overlay pane 未做；实测见文件 §9 |
@@ -169,8 +168,8 @@ E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive �
 TF1/SM2 追加，[../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)）；
 2026-12-09 的 batch5 收 CG1/EX5 两份（[../archive/2026-12-archive-batch5.tar.gz](../archive/2026-12-archive-batch5.tar.gz)）；
 batch6 收 CG2 一份（[../archive/2026-12-archive-batch6.tar.gz](../archive/2026-12-archive-batch6.tar.gz)）。
-本目录现在有 CG3/CG5 历史文件、UP1 完成文件，2026-12-11 的 SD1、RK1、EA1（完成）
-与 EV1/VR1/MM1/DR1（design）任务文件，以及这份 README。
+本目录现在有 CG3/CG5 历史文件、UP1 完成文件，2026-12-11 的 SD1、RK1、EA1、DR1
+（完成）与 EV1/VR1/MM1（design）任务文件，以及这份 README。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。

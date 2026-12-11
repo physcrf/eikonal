@@ -25,21 +25,51 @@
 (defun distinct (names)
   (remove-duplicates names :test #'equal))
 
-(let ((counts '((:editor-read . 2)
-                (:editor-act . 3)
-                (:runtime-read . 13)
-                (:runtime-dev . 21)
-                (:runtime-dev-lite . 7))))
-  (dolist (entry counts)
-    (let* ((mode (car entry))
-           (expected (cdr entry))
-           (names (allowed mode)))
-      (probe-check mode
-                   (and (= (length names) expected)
-                        (= (length (distinct names)) expected))
-                   (format nil "expected ~d, got ~d (~d distinct): ~s"
-                           expected (length names) (length (distinct names))
-                           names))))
+(defun sorted (names)
+  (sort (copy-list names) #'string<))
+
+(let* ((editor-read (allowed :editor-read))
+       (editor-act (allowed :editor-act))
+       (runtime-read (allowed :runtime-read))
+       (runtime-dev (allowed :runtime-dev))
+       (lite (allowed :runtime-dev-lite))
+       (modes (list (cons :editor-read editor-read)
+                    (cons :editor-act editor-act)
+                    (cons :runtime-read runtime-read)
+                    (cons :runtime-dev runtime-dev)
+                    (cons :runtime-dev-lite lite))))
+  ;; No mode repeats a name.  The count is whatever the mode table says
+  ;; (runtime-dev is 22 as of 2026-12-11) -- do not hand-copy it here again.
+  (dolist (entry modes)
+    (probe-check (list (car entry) :distinct)
+                 (= (length (cdr entry)) (length (distinct (cdr entry))))
+                 (format nil "~d names (~d distinct)"
+                         (length (cdr entry)) (length (distinct (cdr entry))))))
+  ;; The allowed set must equal its declared composition, so a stale
+  ;; hand-written "21" cannot drift from harness-mode.lisp again.
+  (probe-check :editor-act-composition
+               (equal (sorted editor-act)
+                      (sorted (distinct (append editor-read
+                                                eikonal.chat.harness::+action-space-editor-act-extra-tools+))))
+               (format nil "~d names" (length editor-act)))
+  (probe-check :runtime-read-composition
+               (equal (sorted runtime-read)
+                      (sorted (distinct (append editor-read
+                                                eikonal.chat.harness::+action-space-runtime-read-extra-tools+))))
+               (format nil "~d names" (length runtime-read)))
+  (probe-check :runtime-dev-composition
+               (equal (sorted runtime-dev)
+                      (sorted (distinct (append
+                                                editor-act runtime-read
+                                                eikonal.chat.harness::+action-space-runtime-dev-extra-tools+))))
+               (format nil "~d names" (length runtime-dev)))
+  (probe-check :runtime-dev-lite-composition
+               (equal (sorted lite)
+                      (sorted (distinct (append
+                                                eikonal.chat.harness::+action-space-lite-editor-tools+
+                                                eikonal.chat.harness::+action-space-lite-runtime-read-tools+
+                                                eikonal.chat.harness::+action-space-lite-runtime-dev-tools+))))
+               (format nil "~d names" (length lite)))
   ;; editor-present must be visible everywhere (it only presents chat blocks).
   (dolist (mode '(:editor-read :editor-act :runtime-read :runtime-dev
                   :runtime-dev-lite))
@@ -47,11 +77,9 @@
                  (member "editor-present" (allowed mode) :test #'equal)
                  (format nil "~s" (allowed mode))))
   ;; lite stays a subset of the full dev surface.
-  (let ((lite (allowed :runtime-dev-lite))
-        (full (allowed :runtime-dev)))
-    (probe-check :lite-subset-of-runtime-dev
-                 (every (lambda (name) (member name full :test #'equal)) lite)
-                 (format nil "lite=~s" lite))))
+  (probe-check :lite-subset-of-runtime-dev
+               (every (lambda (name) (member name runtime-dev :test #'equal)) lite)
+               (format nil "lite=~s" lite)))
 
 (format t "~&@@@ ACTION-SPACE-LISTS ~:[FAILED (~d)~;OK~]~%"
         (zerop *probe-failures*) *probe-failures*)
