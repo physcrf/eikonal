@@ -222,6 +222,7 @@ or variable."
     ("selection" . "editor-selection")
     ("node-at-point" . "editor-node-at-point")
     ("document" . "editor-document")
+    ("records" . "editor-records")
     ("page" . "editor-page"))
   "editor（只读）的 op → 原工具名。SNAPSHOT 写文件，归 editor-act。")
 
@@ -250,7 +251,9 @@ or variable."
         "page" (list "type" "integer" "description" "PDF page number, 1-based (page).")
         "dpi" (list "type" "integer" "description" "Render DPI (page).")
         "path" (list "type" "string" "description" "File/buffer path (read-file).")
-        "offset" (list "type" "integer" "description" "1-based first line (read-file)."))
+        "offset" (list "type" "integer" "description" "1-based first line (read-file).")
+        "pane" (list "type" "string"
+                     "description" "Pane to inspect (records): current, transcript, input, editor, all."))
   "editor 的联合参数；只要求 op。")
 
 (defparameter +editor-act-parameter-spec+
@@ -409,7 +412,9 @@ session-replay(limit,since,dry-run,continue-on-error) re-runs successful transcr
    "editor" "Read-only editor state in one call. op selects the query: buffers(filter),
 read(buffer), read-file(path,offset,limit), commands(filter), command(name),
 where-is(sequence), modes(), mode(), selection(), node-at-point(),
-document(full,limit), page(pdf,page,dpi). read-file reads the open buffer
+document(full,limit), records(pane), page(pdf,page,dpi). records lists a pane's
+retained output records — use it for duplicate-caret/ghosting questions instead of
+pixel diffs. read-file reads the open buffer
 (including unsaved edits) when possible, otherwise the disk file (only inside
 the checkout or the conversation workspace)."
    +editor-read-parameter-spec+ +editor-read-ops+ definitions))

@@ -185,6 +185,7 @@ not a package."
 
 (defparameter +platform-frame-local-ops+
   '(:commands :command :where-is :modes :buffer :selection :node-at-point :document
+    :output-records
     :inspect :debug-report :lisp-state
     ;; SF1：outline 读 buffer 文本、REPLACE-FORM 改它（必要时先打开文件），都要在
     ;; buffer 所在线程跑。READ-FILE 先查已打开 buffer，也放这里。
@@ -224,6 +225,9 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
                  (platform-document-summary document
                                             :full (getf args :full)
                                             :limit (or (getf args :limit) 200))))
+    ;; 2026-12-11：history 里的高亮记录（光标重影 = 两条 :CARET）。像素只能看到
+    ;; 结果，这里给记录层的事实；PANE 省略时取当前焦点窗格，:all 给全部 surface。
+    (:output-records (platform-output-records frame (getf args :pane)))
     (:eval-log (list :path (namestring (eval-log-path))
                      :entries (eval-log-entries
                                :limit (or (getf args :limit) 20))))

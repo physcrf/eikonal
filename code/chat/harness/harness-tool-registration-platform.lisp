@@ -155,6 +155,38 @@ live mutation ~a 次（不在配方里）~%"
     (format out "重启：~a~%（配方只恢复加载顺序，不恢复全局变量/缓冲区/结果）~%"
             (or (getf row :restart) "EIKONAL_RUN=0 ./run.sh"))))
 
+(defun %output-records-text (row)
+  "Render PLATFORM-OUTPUT-RECORDS as one readable report.
+
+The duplicate-highlight line is the one that names the 2026-12-11 ghost: two
+`:CARET` records replay as two blocks."
+  (with-output-to-string (out)
+    (dolist (pane (getf row :panes))
+      (format out "~a  ~ax~a  scroll ~a~%"
+              (string-upcase (string (or (getf pane :pane) :other)))
+              (or (first (getf pane :region)) "?")
+              (or (second (getf pane :region)) "?")
+              (or (getf pane :scroll) "?"))
+      (format out "  caret ~s  caret-rect ~s~%"
+              (getf pane :caret) (getf pane :caret-rect))
+      (format out "  records ~d  max-depth ~d  content-wrapper ~:[no~;yes~]~%"
+              (getf pane :records) (getf pane :max-depth)
+              (getf pane :content-wrapper-p))
+      (dolist (kind (sort (copy-list (getf pane :kinds))
+                          (lambda (left right) (> (cdr left) (cdr right)))))
+        (format out "    ~a ~d~%" (car kind) (cdr kind)))
+      (format out "  highlights ~d~%" (length (getf pane :highlights)))
+      (dolist (highlight (getf pane :highlights))
+        (format out "    ~a (~d,~d) ~dx~d  depth ~d  parent ~a~%"
+                (getf highlight :role)
+                (getf highlight :x) (getf highlight :y)
+                (getf highlight :width) (getf highlight :height)
+                (getf highlight :depth)
+                (or (getf highlight :parent) "history")))
+      (when (getf pane :duplicate-highlight-roles)
+        (format out "!! duplicate highlights: ~{~a~^, ~} — replay draws every one (ghost)~%"
+                (getf pane :duplicate-highlight-roles))))))
+
 (defun %editor-tool-group-4 ()
   "Editor tool definitions, group 4."
   (list
@@ -587,4 +619,24 @@ dirty state. FULL also lists nodes (up to LIMIT)."
                        (%platform-query :document
                                         (list :full (and present (not (null full)))
                                               :limit limit)
-                                        exec)))))))))
+                                        exec)))))))
+(%editor-tool
+          "editor-records"
+          "Inspect a pane's retained output-record tree: record count, maximum depth,
+record-kind counts, and every caret/selection highlight record with its position,
+depth, and parent. Duplicate highlight roles are the direct evidence of a caret
+ghost; use this instead of comparing screenshots pixel by pixel. PANE: current
+(default, the focused caret pane), transcript, input, editor, or all."
+          (list "pane"
+                (list "type" "string"
+                      "description" "Pane to inspect (default current)."
+                      "enum" (vector "current" "transcript" "input" "editor" "all")))
+          (lambda (args exec)
+            (let* ((raw (%editor-arg args "pane"))
+                   (pane (if (plusp (length raw))
+                             (intern (string-upcase raw) :keyword)
+                             :current)))
+              (list "text"
+                    (%output-records-text
+                     (%platform-query :output-records (list :pane pane) exec))))))
+))

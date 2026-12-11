@@ -13,6 +13,23 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 自修复回路补三样：read_image 解码、记录层自省、工作树弱锁**：上一次修
+  对话区双光标，eikonal 侧跑了十几分钟还在问「重影长什么样」；根因不是模型，是工具面
+  缺了三样东西。
+  - `eikonal.harness` 的 attachment-local 图像半边改成**表头准入**：PNG/JPEG/WebP/GIF
+    按签名读几何/动画/metadata 与部署像素上限，干净的源按字节原样入库；`read_image`
+    因此可用（此前任何图片都在 decode 处拒绝，agent 看不了自己的截图）。归一化的
+    重编码仍拒绝；头合法但像素流损坏的文件由模型侧解码器报错。attachment-local
+    测试 228/228；真实 1446x896 PNG 跑通 prepare → commit → read 回读，字节一致。
+  - `editor {op:"records", pane:"transcript"|"input"|"editor"|"all"}`：列出窗格
+    output history 的记录数、最大深度、类型计数，以及每条光标/选区高亮记录的坐标/
+    深度/父级；同一 ROLE 出现两次直接报 `duplicate highlights`。活镜像实测：
+    transcript 312 → 466 条记录、1 条 `:CARET`（depth 2，父级
+    `DOCUMENT-CONTENT-RECORD`）—— 正是双光标那类问题的记录层证据。
+  - `dev/agent-lock.sh`：`.git` 里的 30 分钟租约，`acquire` / `status` /
+    `release [--force]`；AGENTS.md 与 dev/README 写明「多文件改动先拿锁、光标/重影
+    先看 records、别对正在流式输出自己的窗格做像素对比」。
+
 - **2026-12-11 从对话区唤起编辑面板不再抢走焦点（上键又不动了）**：用户报「在编辑面板
   唤起的时候出现按上键无法移动的情况」。活镜像复现：编辑面板收着、焦点在对话区时上键
   正常（`(539 0)` → `(536 0)`）；`SET-EDITOR-VISIBLE` 把面板显回来以后焦点变成

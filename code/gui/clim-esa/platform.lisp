@@ -166,6 +166,145 @@
           :selection (platform-range-pairs selection)
           :mark (platform-position-pair mark))))
 
+;;; ---------------------------------------------------------------------------
+;;; Output-record tree
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-12-11：对话区「光标重影」的根因是 history 里同时活着两条 `:CARET` 记录
+;;; （一条被 CG5.2 的内容 wrapper 包住、一条在根上）。这是**记录层**的事实，看像素
+;;; 只能看到结果。`platform-output-records` 把一棵 history 的类型计数、深度和高亮
+;;; 记录的位置/父级一次列清楚，`editor {op:"records"}` 直接读它。
+
+(defun platform-pane-for-name (frame name)
+  "名字 → 窗格。:CURRENT 取当前焦点光标所在窗格，认不出来时回当前主 surface。"
+  (case (or name :current)
+    (:current
+     (or (and frame
+              (with-noted-errors ()
+                (eikonal.editor.base:focus-target-caret-pane
+                 (eikonal.editor.surface:focus-target frame))))
+         (platform-current-pane frame)))
+    (:transcript (and frame (with-noted-errors ()
+                              (eikonal.editor.chat:chat-surface-pane frame))))
+    (:input (and frame (with-noted-errors ()
+                         (eikonal.editor.chat::frame-chat-input frame))))
+    (:editor (and frame (with-noted-errors ()
+                          (eikonal.editor.base:editor-window frame))))
+    (otherwise nil)))
+
+(defun platform-pane-name (frame pane)
+  "PANE 在 frame 里的角色名（诊断文本用）。"
+  (cond
+    ((eq pane (with-noted-errors () (eikonal.editor.chat:chat-surface-pane frame)))
+     :transcript)
+    ((eq pane (with-noted-errors () (eikonal.editor.chat::frame-chat-input frame)))
+     :input)
+    ((eq pane (with-noted-errors () (eikonal.editor.base:editor-window frame)))
+     :editor)
+    (t :other)))
+
+(defun platform-record-kind-name (record)
+  "RECORD 的类名（字符串），报告里按它计数。"
+  (let ((name (with-noted-errors () (class-name (class-of record)))))
+    (if name (string name) "?")))
+
+(defun platform-record-highlight-p (record)
+  "RECORD 是不是光标/选区/候选高亮记录。"
+  (typep record 'eikonal.typesetting.clim:typeset-highlight-record))
+
+(defun platform-output-record-report (frame pane)
+  "PANE 的 output history 概览：条数、深度、类型计数、高亮记录。
+
+高亮记录带 `:depth` 与 `:parent`：`DOCUMENT-CONTENT-RECORD` 里的那条就是 CG5.2 的
+内容 wrapper 吃进去的旧光标；同一个 ROLE 出现两次就是重影的直接证据。
+"
+  (when pane
+    (let* ((history (with-noted-errors ()
+                      (eikonal.clim:stream-output-history pane)))
+           (counts (make-hash-table :test #'equal))
+           (total 0)
+           (max-depth 0)
+           (highlights '()))
+      (labels ((walk (record depth parent)
+                 (incf total)
+                 (setf max-depth (max max-depth depth))
+                 (incf (gethash (platform-record-kind-name record) counts 0))
+                 (when (platform-record-highlight-p record)
+                   (push (list :role (with-noted-errors ()
+                                       (eikonal.typesetting.clim:typeset-highlight-record-role
+                                        record))
+                               :x (with-noted-errors ()
+                                    (round (eikonal.typesetting.clim:typeset-highlight-record-x record)))
+                               :y (with-noted-errors ()
+                                    (round (eikonal.typesetting.clim:typeset-highlight-record-y record)))
+                               :width (with-noted-errors ()
+                                        (round (eikonal.typesetting.clim:typeset-highlight-record-width record)))
+                               :height (with-noted-errors ()
+                                         (round (eikonal.typesetting.clim:typeset-highlight-record-height record)))
+                               :depth depth
+                               :parent (and parent (platform-record-kind-name parent)))
+                         highlights))
+                 (when record
+                   (dolist (child (with-noted-errors ()
+                                    (coerce (eikonal.clim:output-record-children record)
+                                            'list)))
+                     (walk child (1+ depth) record)))))
+        (when history
+          (walk history 0 nil)))
+      (let* ((caret (with-noted-errors ()
+                      (eikonal.editor.surface:document-surface-caret pane)))
+             (caret-rect (with-noted-errors ()
+                           (eikonal.editor.surface:document-surface-caret-rect pane)))
+             (region (with-noted-errors ()
+                       (multiple-value-list (eikonal.clim:bounding-rectangle* pane))))
+             (roles (mapcar (lambda (highlight) (getf highlight :role)) highlights))
+             (duplicates
+               (loop for role in (remove-duplicates roles)
+                     when (> (count role roles) 1)
+                       collect role)))
+        (list :schema-version +platform-schema-version+
+              :pane (platform-pane-name frame pane)
+              :region (and region
+                           (list (round (- (third region) (first region)))
+                                 (round (- (fourth region) (second region)))))
+              :scroll (with-noted-errors ()
+                        (eikonal.editor.surface::document-surface-scroll-value pane))
+              :caret (and caret
+                          (list (doc:document-position-index caret)
+                                (doc:document-position-offset caret)))
+              :caret-rect (and caret-rect
+                               (mapcar #'round
+                                       (multiple-value-list
+                                        (eikonal.clim:bounding-rectangle* caret-rect))))
+              :content-wrapper-p (and (with-noted-errors ()
+                                        (eikonal.editor.surface::document-surface-content-wrapper
+                                         pane))
+                                      t)
+              :records total
+              :max-depth max-depth
+              :kinds (loop for kind being the hash-keys of counts using (hash-value count)
+                           collect (cons kind count))
+              :highlights (nreverse highlights)
+              :duplicate-highlight-roles duplicates)))))
+
+(defun platform-output-records (&optional frame pane)
+  "PANE（默认当前焦点窗格）的 output-record 报告；:ALL 给所有挂着的 surface。"
+  (let* ((name (or pane :current))
+         (panes
+           (if (eq name :all)
+               (remove-duplicates
+                (remove nil
+                        (list (platform-pane-for-name frame :transcript)
+                              (platform-pane-for-name frame :input)
+                              (platform-pane-for-name frame :editor)
+                              (platform-pane-for-name frame :current)))
+                :test #'eq)
+               (list (platform-pane-for-name frame name)))))
+    (list :schema-version +platform-schema-version+
+          :panes (loop for candidate in panes
+                       for report = (platform-output-record-report frame candidate)
+                       when report collect report))))
+
 (defun platform-node-details (node object offset)
   "NODE/OBJECT 的内省字段：先问节点，再问节点里的对象。
 

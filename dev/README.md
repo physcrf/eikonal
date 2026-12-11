@@ -297,6 +297,32 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 `forget-painted-state`，否则重放会以为「屏幕上已经画过了」而一个像素都不画）定下来的。
 详见 [history/2026-11-history-logs.tar.gz](../documentation/history/2026-11-history-logs.tar.gz) §8 2026-09-25。
 
+### 7.1 光标/重影：先看 output history，再看像素（2026-12-11）
+
+对话区光标「重影」那次，两个会话都先对截图做像素差；其实 history 里同时躺着两条
+`:CARET` 记录（一条被 CG5.2 的内容 wrapper 包住、一条在根上）。记录层的查询是
+`editor {op:"records", pane:"transcript"}`（agent）或
+
+```sh
+./dev/repl.sh '(eikonal.editor.platform::platform-output-records
+                 eikonal.clim:*application-frame* :transcript)'
+```
+
+（外部 shell）。它列出记录数、最大深度、类型计数，以及每条高亮记录的
+位置/深度/父级；同一个 ROLE 出现两次就是重影的直接证据。像素只在记录数干净、
+屏上仍有差异时才需要。
+
+**别对正在流式输出自己的那个窗格做像素对比**：回复一长，相邻两张截图就差几万像素
+（2026-12-11 实测 90k），基线会在脚下变。要像素就开离屏 frame，或只比窗格外一块
+固定区域。
+
+### 7.2 两个会话改同一棵树：先拿弱锁
+
+`./dev/agent-lock.sh acquire "改光标记录"` / `status` / `release`。锁是
+`.git/agent-worktree.lock` 里的租约（30 分钟自动过期），只对愿意遵守的会话有效；
+它不阻止写盘，只是让两个会话在动手前能看见对方。2026-12-11 的双光标就是
+「一个会话把另一个会话的复现修绿了」——两边都没先看一眼。
+
 ### 7.4 测真实输入时，屏幕上只留**一个**窗口
 
 两个实例同时开着（脚手架一个、官方启动一个 ✗）时，**只有官方启动的那个能收到真实键鼠**

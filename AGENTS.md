@@ -91,6 +91,9 @@
   `lisp-eval {op:"batch"}`。源码搜索仍用 `grep` / `glob`。
 - 看窗口：`editor-act {op:"snapshot"}` 拿 PNG（只能写 state 目录或会话工作区），再
   `read_image`；不要为截图去 shell `repl.sh`。
+- 看**显示结构**：`editor {op:"records", pane:"transcript"|"input"|"editor"|"all"}`
+  列出窗格 output history 的记录数、深度、类型计数，以及每条光标/选区高亮记录的
+  位置、深度、父级。重影/光标不动先看它，再决定要不要像素。
 - 读文件：`editor {op:"read-file"}` 打开中的 buffer 优先（带 modified/revision/disk-stale），
   未打开的磁盘文件只允许 eikonal 仓库或会话工作区，单次上限 8 MiB。
 - 跑纯层套件：`run-test {mode:"image"}`（`eikonal.test` 走记录过的 load-system，
@@ -171,6 +174,12 @@
 - 活镜像改完必须同步回源码；`--history` 是复核证据，不允许“只在 image 里”的定义。
 - 打磨要有 before/after 数字（`make metrics` / `profile` / `cover` / `snap-diff`），
   至少一项改善且无 >10% 回归；详见 `documentation/debugging.md`。
+- **查光标/重影先查记录层，不要先对像素**：`editor {op:"records"}` 能直接说清
+  「history 里有几条 `:CARET`、哪条在内容 wrapper 里」；像素差只会看到结果。
+  两个会话同时改仓时，更要先看记录数（对方的改动会让你的像素基线在你脚下变绿）。
+- **别对正在流式输出自己的窗格做像素对比**：你每说一句，那个窗格的截图就差几万
+  像素（2026-12-11 实测 90k）。要像素就开离屏/停流的 frame，或者只比窗格外的一
+  小块；能看记录数就不要看像素。
 
 ### 长任务的正确姿势
 
@@ -184,3 +193,9 @@
   批量重编译/构建时，另一个只做不碰 `_eikonal-fasl` 的事。
 - 长任务（构建、批量重编译、批量抓图）一律后台跑 + 落日志文件，不要用管道喂
   `tail`，也不要用长 `job_output` 阻塞等待。
+- **改多文件前先拿弱锁**：`./dev/agent-lock.sh acquire "一句话说明"`，提交/放弃后
+  `./dev/agent-lock.sh release`。锁是 `.git/agent-worktree.lock` 里的租约（30 分钟
+  过期），只对愿意遵守的会话有效；`status` 看谁拿着。至少做到：动手前看一眼，
+  别把别人正在复现的工作树改绿。
+- 两个会话同时给同一个症状写修复时，先在对侧会话问一句/看 `git status`，不要各自
+  闷头改同一个函数；2026-12-11 的双光标就是「一个会话把另一个会话的复现修绿了」。
