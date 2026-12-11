@@ -125,8 +125,7 @@
                      (lambda ()
                        (%measure
                         (lambda ()
-                          (eikonal.editor.base::
-                           document-surface-try-inline-object-insert
+                          (eikonal.editor.surface:document-surface-try-inline-object-insert
                            (pane) #\x)))))))
              (push (first result) layout-ms)
              (push (second result) refresh-ms)))
@@ -143,8 +142,7 @@
                      (lambda ()
                        (%measure
                         (lambda ()
-                          (eikonal.editor.base::
-                           document-surface-try-inline-object-delete
+                          (eikonal.editor.surface:document-surface-try-inline-object-delete
                            (pane) :backward)))))))
              (push (first result) layout-ms)
              (push (second result) refresh-ms)))

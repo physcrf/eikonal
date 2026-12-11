@@ -13,7 +13,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-placement-writers.lisp` | CG4.4 静态事实：`setf sheet-transformation` 只允许出现在 windows-layout.lisp（其余是手摆窗格扩散） |
 | `check-rd1-refresh.lisp` | RD1.0 刷新合并：10 连击 = 2 次整块刷新、欠帧标志清掉 |
 | `check-rd1-scene.lisp` | RD1.1 retained scene：曝光/滚动/命中/刷新（10 项；依赖 `eikonal.editor.platform::%copy-frame-mirror`） |
-| `check-rd1-formula.lisp` | RD1.3 公式连打/连删：layout/refresh p50/p95（判据 refresh p95 ≤30ms） |
+| `check-rd1-formula.lisp` | RD1.3 公式连打/连删：layout/refresh p50/p95（判据 refresh p95 ≤30ms；当前红是因为整页复用开关临时 NIL，见 ledger） |
 | `check-surface-accept.lisp` | CG2.1：真实 SDL 点击块 presentation 满足 CLIM `accept`、text 不满足、C-g 取消、焦点留在接受流、M-x 节点参数返回块节点（10 项） |
 | `check-status-permission.lisp` | CG2.4：状态栏权限盾牌记成 `AI-STATUS-PERMISSION` presentation（类型/包围盒/点击命令；5 项） |
 | `check-chat-append-cost.lisp` | CG2.2 基线：50/200 条消息时追加一条的 total/layout/clear/record/replay 与 history 记录数 |
@@ -44,7 +44,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-image-self-dev.lisp` | IS1.6 headless 自开发闭环：load → checkpoint → load replaced form → run-test → revert-last-turn（43 项；真实窗口半场未跑，见任务文件） |
 | `check-headless-image-tools.lisp` | IMG-05：无编辑器桥时 image 工具（lisp-eval/state/stale/generation/read-file/run-test）真的能调用，以及 read-file/snapshot 的路径边界（36 项；`make headless-image-tools`） |
 | `runtime-recovery-poison.lisp` / `runtime-recovery-check.lisp` | 一次性进程把 image 弄坏，再验证新进程能恢复 |
-| `check-cursor-motion.lisp` | 光标移动一致性：块内 C-a/C-e/C-k/复制、方向键/词、dired `:entry`、chats `:heading`（21 项；离屏 frame） |
+| `check-cursor-motion.lisp` | 光标移动一致性：块内 C-a/C-e/C-k/复制、方向键/词、dired `:entry`、chats `:heading`、表格行列（39 项；离屏 frame；2026-12-11 修好旧 API，39/0） |
 | `check-cursor-writes.py` | 静态扫描：导航文件不得直接写 `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET` |
 | `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 surface 直写 11→0，严格模式通过） |
 | `check-caret-trailing-space.lisp` | 行尾空白的停靠几何：真实 surface 上连打空格，光标每格右移（行尾空白自成一段 / 整行只有空白两种行形态；4 项） |

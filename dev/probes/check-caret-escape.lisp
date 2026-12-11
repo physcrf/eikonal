@@ -14,7 +14,8 @@
 ;;;      一次）；连按 ← 严格后退。
 ;;;
 ;;; 起点覆盖右键走一遍能到达的全部停点（文字 + 引用块三行 + 代码卡片三行 +
-;;; 列表项里嵌套引用块 + 两行两列表格），所以表格/块/嵌套边界都在里面。
+;;; 列表项里嵌套引用块 + 三行三列表格，两个单元格是软换行长文本），所以表格/块/
+;;; 单元格折行的边界都在里面。
 ;;;
 ;;; 手动探针，不进 make test。
 
@@ -45,7 +46,7 @@
    :table-row (mapcar #'make-cell texts)))
 
 (defun escape-document ()
-  "文字 + 引用块 + 代码卡片 + 嵌套列表/引用 + 表格：块的每一行都从同一个缝隙起算。"
+  "文字 + 引用块 + 代码卡片 + 嵌套列表/引用 + 三行三列表格（含折行单元格）：块的每一行都从同一个缝隙起算。"
   (eikonal.document:make-simple-document
    :nodes (list
            (eikonal.document:make-text-run "before")
@@ -77,10 +78,16 @@
                          (eikonal.document:make-line-break)
                          (eikonal.document:make-text-run "nested quote two")))))
            (eikonal.document:make-line-break)
+           ;; 三行三列：多几个同 y 的单元格；末行第一格是嵌套引用块（表格里的块）。
            (eikonal.document:make-block
             :table
-            (list (make-row "name" "截图")
-                  (make-row "a" "much longer cell text that has to wrap")))
+            (list (make-row "name" "截图" "third")
+                  (make-row "a" "much longer cell text that has to wrap" "c")
+                  ;; 单元格里放块/换行会被排版拒绝（「段落里出现 :BLOCK / :LINE-BREAK
+                  ;; 节点」）；单元格的多行只能来自长文字的软换行，所以这里用超长文本。
+                  (make-row "nested"
+                            "another long cell text that wraps inside the cell"
+                            "z")))
            (eikonal.document:make-line-break)
            (eikonal.document:make-text-run "after"))))
 

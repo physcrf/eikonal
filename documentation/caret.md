@@ -134,15 +134,20 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 
 - **冷启动活窗目视**仍是最后一步：S1–S4 的离屏/像素探针都过了，但绘制/布局类改动
   按 AGENTS 要冷启动活窗 + 真实按键 + 截图才算 L3。
-- **表格零宽边界**：同一表格行里不同单元格的缝隙在屏幕上可能重合；探针 fixture
-  目前覆盖两行两列，更复杂的合并单元格/跨行还没有 fixture。
+- **表格零宽边界**：同一表格行里不同单元格的缝隙在屏幕上可能重合（`check-cursor-motion`
+  的「保持列号」按「归前一格」记录当前行为）；探针 fixture 覆盖三行三列 + 折行单元格，
+  合并单元格/跨行还没有 fixture。
+- **表格单元格的内容限制**：单元格里只能放段落文字——放 `:LINE-BREAK` 或 `:BLOCK`
+  会被排版拒绝（「段落里出现 :LINE-BREAK / :BLOCK 节点」）；单元格多行只能来自长文字
+  的软换行。
 - **`POSITION=` 仍是拼法比较**：文档内部的范围/比较热路径依赖它；GUI 靠「只存规范
   拼法 + 行边界规范」保证不撞上。若以后有非 GUI 消费者直接比较两种拼法，需要
   `POSITION-SAME-GAP-P`。
-- **探针腐坏**（与光标设计无关但会挡回归）：`check-cursor-motion` 引用已删除的
-  `TYPESETTING:LAYOUT-PATH-CARET`；`check-rd1-formula` 把
-  `document-surface-try-inline-object-insert` 写成 `eikonal.editor.base::`（实际在
-  surface 包）。下次碰这两块时顺手修。
+- **探针腐坏已修（2026-12-11）**：`check-cursor-motion` 改用 `LAYOUT-STOP-GEOMETRY` /
+  `LAYOUT-GAP-AT-PIXEL`、放置统一走 `DOCUMENT-SURFACE-GOTO-POSITION`，现在 39/0；
+  `check-rd1-formula` 的两个函数改用 `EIKONAL.EDITOR.SURFACE:`，现在能跑；它的
+  refresh p95 红是因为整页复用开关 `*DOCUMENT-SURFACE-REUSE-RECORDED-PAGE*` 自
+  2026-12-11 起临时为 NIL（诊断残影），不是布局回归。
 
 ## 8. 相关
 

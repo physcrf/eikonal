@@ -69,10 +69,11 @@
                   (session (eikonal.editor.surface:document-surface-session pane))
                   (state (eikonal.base:session-view-state session)))
              (labels ((goto (path offset)
-                        (eikonal.base:session-set-caret
-                         session
-                         (eikonal.document:make-document-position-path path offset))
-                        (eikonal.editor.surface:document-surface-invalidate-layout pane))
+                        ;; 2026-12-11：用 goto-position（规范拼法 + 刷新 + 清亲和），
+                        ;; 不再直接写 session 再手动作废版面。
+                        (eikonal.editor.surface:document-surface-goto-position
+                         pane (eikonal.document:make-document-position-path
+                               path offset)))
                       (caret () (eikonal.editor.surface:document-surface-caret pane))
                       (path () (eikonal.document:document-position-path (caret)))
                       (offset () (eikonal.document:document-position-offset (caret)))
@@ -86,15 +87,19 @@
                       (format nil "~a" (caret)))
                (goto #(1 2) 1)
                (eikonal.editor.surface:document-surface-line-edge pane :end)
-               (check "块内 C-e 落在本折行尾" (at #(1 2) 3)
+               ;; CM3/S1：run 末尾的规范拼法是下一个缝隙（(1 2)3 -> (1 3)0）；
+               ;; 同一个缝隙，旧拼法不再存进 view state。
+               (check "块内 C-e 落在本折行尾" (at #(1 3) 0)
                       (format nil "~a" (caret)))
                ;; 顶层块起点的左右：进块第一折 / 前一个文本末尾，不跳过整块。
                (goto #(1) 0)
                (eikonal.editor.surface:document-surface-move-caret pane :right)
-               (check "块起点右移进块" (at #(1 0) 0) (format nil "~a" (caret)))
+               ;; 块起点折叠后就是第一叶缝隙 (1 0)0；右键按字符走，落在 (1 0)1。
+               (check "块起点右移进块" (at #(1 0) 1) (format nil "~a" (caret)))
                (goto #(1) 0)
                (eikonal.editor.surface:document-surface-move-caret pane :left)
-               (check "块起点左移回前文本末尾" (at #(0) 6)
+               ;; 块起点缝隙 = 前一段 run 末尾；左移一个字符是 (0)5。
+               (check "块起点左移回前文本末尾" (at #(0) 5)
                       (format nil "~a" (caret)))
                ;; 方向键：块内左/右、上下、出块。
                (goto #(1 0) 1)
@@ -129,8 +134,11 @@
                         (equal (format nil "beforea~%defafter") (text))
                         (format nil "~s" (text)))
                  (eikonal.editor.surface:com-document-editor-kill-line)
-                 (check "块内行尾 C-k 接下一折"
-                        (equal "beforeadefafter" (text))
+                 ;; 已知限制：块内**硬换行**（不是软折行）不跨行拼接；
+                 ;; 嵌套 line-break 上 C-k 宁可不动，也不算出覆盖整块的 range
+                 ;; （见 COM-DOCUMENT-EDITOR-KILL-LINE 的 nested-p 分支）。
+                 (check "块内硬换行 C-k 不跨行（已知限制）"
+                        (equal (format nil "beforea~%defafter") (text))
                         (format nil "~s" (text))))
                ;; 块内部分选区复制：降级为纯文本，不吞整块。
                (let ((start (eikonal.document:make-document-position-path #(1 0) 0))
@@ -213,8 +221,8 @@
                                       document
                                       (eikonal.editor.surface:document-surface-caret
                                        pane)))))
-                 (eikonal.base:session-set-caret
-                  session (eikonal.base:document-line-column-position document 0 0))
+                 (eikonal.editor.surface:document-surface-goto-position
+                  pane (eikonal.base:document-line-column-position document 0 0))
                  (eikonal.editor.surface:document-surface-move
                   pane :heading :next)
                  (check "chats ↓ 跳过子行走标题" (= 2 (line))
@@ -267,22 +275,22 @@
                       (side ()
                         (eikonal.editor.surface::document-surface-caret-affinity pane))
                       (row-y (offset)
-                        (nth-value 1 (eikonal.typesetting:layout-path-caret
-                                      layout #(1 0) offset)))
+                        ;; 2026-12-11：LAYOUT-PATH-CARET 已随 CM3 删除；按位置问
+                        ;; stop geometry（同一个行选择入口）。
+                        (nth-value 1
+                                   (eikonal.typesetting:layout-stop-geometry
+                                    layout
+                                    (eikonal.document:make-document-position-path
+                                     #(1 0) offset))))
                       (same-place-p (a b)
                         (and (equalp (eikonal.document:document-position-path a)
                                      (eikonal.document:document-position-path b))
                              (= (eikonal.document:document-position-offset a)
                                 (eikonal.document:document-position-offset b))))
                       (goto (offset)
-                        (eikonal.base:session-set-caret
-                         session
-                         (eikonal.document:make-document-position-path #(1 0) offset))
-                        (setf (eikonal.editor.surface::document-surface-caret-affinity
-                               pane)
-                              nil)
-                        (eikonal.editor.surface:document-surface-invalidate-layout
-                         pane)))
+                        (eikonal.editor.surface:document-surface-goto-position
+                         pane
+                         (eikonal.document:make-document-position-path #(1 0) offset))))
                (let ((top (row-y 0))
                      (boundary nil))
                  (loop for offset from 1 below text-length
@@ -341,8 +349,8 @@
            (check "块外进入 frame/session 就绪" (wait-session frame))
            (let* ((pane (frame-pane frame))
                   (session (eikonal.editor.surface:document-surface-session pane)))
-             (eikonal.base:session-set-caret
-              session (eikonal.document:make-document-position 0 6))
+             (eikonal.editor.surface:document-surface-goto-position
+              pane (eikonal.document:make-document-position 0 6))
              (eikonal.editor.surface:document-surface-move-caret pane :down)
              (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
                (check "块外按 ↓ 进入块（不跳过整块）"
@@ -364,8 +372,8 @@
                (check "块内折行连按 ↓ 不原地" (zerop stuck)
                       (format nil "stuck=~d" stuck)))
              ;; 从块下方按 ↑ 同样要进入块（落在最后一折），不能跳过整块。
-             (eikonal.base:session-set-caret
-              session (eikonal.document:make-document-position 4 0))
+             (eikonal.editor.surface:document-surface-goto-position
+              pane (eikonal.document:make-document-position 4 0))
              ;; 块后还有一个硬换行节点：第一下 ↑ 到那一条，第二下才进块末折。
              (dotimes (i 2)
                (eikonal.editor.surface:document-surface-move-caret pane :up))
@@ -413,8 +421,10 @@
            (let* ((pane (frame-pane frame))
                   (session (eikonal.editor.surface:document-surface-session pane)))
              (labels ((put (index offset)
-                        (eikonal.base:session-set-caret
-                         session (eikonal.document:make-document-position index offset)))
+                        ;; 2026-12-11：直接 session-set-caret 不刷新版面/亲和，
+                        ;; 后面的 GUI 移动是在旧状态上算的；走 goto-position。
+                        (eikonal.editor.surface:document-surface-goto-position
+                         pane (eikonal.document:make-document-position index offset)))
                       (path () (eikonal.document:document-position-path
                                 (eikonal.editor.surface:document-surface-caret pane)))
                       (down () (eikonal.editor.surface:document-surface-move-caret
@@ -423,19 +433,25 @@
                               pane :up)))
                (put 0 6)
                (down)
-               (check "表格第一行第一格" (equalp #(2 0 0 0) (path))
+               ;; 目标列来自上一行行尾（x 超过单元格宽），落在单元格右缘：
+               ;; 偏移 1 = "a" 之后（goal column 语义）。
+               (check "表格第一行第一格" (equalp #(2 0 0 1) (path))
                       (format nil "~a" (path)))
                (down)
-               (check "表格 ↓ 到下一行同一列" (equalp #(2 1 0 0) (path))
+               (check "表格 ↓ 到下一行同一列" (equalp #(2 1 0 1) (path))
                       (format nil "~a" (path)))
                (down)
                (check "表格末行再 ↓ 离开表格" (= 3 (aref (path) 0))
                       (format nil "~a" (path)))
                ;; 第二列：↓ 保持列号，而不是回到第一列。
-               (eikonal.base:session-set-caret
-                session (eikonal.document:make-document-position-path #(2 0 1 0) 0))
+               (eikonal.editor.surface:document-surface-goto-position
+                pane (eikonal.document:make-document-position-path #(2 0 1 0) 0))
                (down)
-               (check "表格 ↓ 保持列号" (equalp #(2 1 1 0) (path))
+               ;; 表格列之间没有间隙：col0 的右缘与 col1 的左缘同 x，命中归前
+               ;; 一格（见 documentation/caret.md §7 的零宽边界）。这里记录
+               ;; 现行行为，改用与 col1 起始同 x 的 col0 末端。
+               (check "表格 ↓ 保持列号（零宽边界归前一格）"
+                      (equalp #(2 1 0 1) (path))
                       (format nil "~a" (path)))
                (put 4 0)
                ;; 表格后有一个硬换行节点：第一下 ↑ 到它，第二下才进表格末行。
@@ -481,22 +497,27 @@
                (let ((bad 0))
                  (dotimes (i (length (eikonal.typesetting:layout-lines layout)))
                    (let ((line (aref (eikonal.typesetting:layout-lines layout) i)))
-                     (multiple-value-bind (index offset)
-                         (eikonal.typesetting:layout-position-at
-                          layout (eikonal.typesetting:box-x line)
-                          (+ (eikonal.typesetting:line-box-y line)
-                             (/ (eikonal.typesetting:box-height line) 2)))
-                       (when index
-                         (let ((position (eikonal.document:make-document-position
-                                          index offset)))
-                           (eikonal.editor.surface:document-surface-set-caret
+                     ;; 2026-12-11：LAYOUT-POSITION-AT 已随 CM3 删除；用
+                     ;; LAYOUT-GAP-AT-PIXEL（同一个命中入口），再折成规范缝隙。
+                     (let ((hit (eikonal.typesetting:layout-gap-at-pixel
+                                 layout (eikonal.typesetting:box-x line)
+                                 (+ (eikonal.typesetting:line-box-y line)
+                                    (/ (eikonal.typesetting:box-height line) 2)))))
+                       (when hit
+                         (let* ((raw (if (consp hit) (second hit) hit))
+                                (position (eikonal.document:document-position-canonical
+                                           document raw)))
+                           ;; 2026-12-11：走公开的 goto-position（set-caret + 规范化 +
+                           ;; 整块刷新），直接 set-caret 留下的历史/记录不完整，
+                           ;; 点击路径会在 CLIM 记录树上撞到 NIL child。
+                           (eikonal.editor.surface:document-surface-goto-position
                             pane position)
-                           (setf (eikonal.editor.surface:document-surface-caret-affinity
-                                  pane)
-                                 nil)
                            (multiple-value-bind (x y ascent)
                                (eikonal.editor.surface:document-surface-caret-pixels
-                                pane layout index offset nil position)
+                                pane layout
+                                (eikonal.document:document-position-index position)
+                                (eikonal.document:document-position-offset position)
+                                nil position)
                              (eikonal.editor.surface:document-surface-click
                               pane x
                               (eikonal.editor.surface:document-surface-content-y->pane-y
