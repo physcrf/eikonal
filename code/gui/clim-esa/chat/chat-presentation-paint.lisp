@@ -105,6 +105,20 @@
                     ;; 在忙的时候还要去按 M-x。
                     (when (> (- y2 y1) 320)
                       (chat-presentation-auto-dump pane))
+                    ;; 「用户气泡跑到最左」：气泡矩形和它的文字取的是版面里同一组盒，
+                    ;; 正常不可能分家。左沿落在内容原点、气泡又没占满版面，就是版面自己
+                    ;; 把整组留在了 X=0 —— 组对齐的 DX 只会为正时移动
+                    ;;（`%SHIFT-LINE-X`），DX ≤ 0 的组（最宽的一行比可用宽还宽：长
+                    ;; token / URL / 行内代码）就这样紧贴左边。自动倒一份带 x 的 dump，
+                    ;; 下一次报告直接量，不用再换猜想。
+                    (let ((wrap (eikonal.editor.surface:document-surface-wrap-width pane))
+                          (origin (eikonal.editor.surface:document-surface-content-origin-x pane)))
+                      (when (and (numberp wrap)
+                                 (plusp wrap)
+                                 origin
+                                 (<= x1 (+ origin 1.0))
+                                 (< (- x2 x1) (* 0.6 wrap)))
+                        (chat-presentation-auto-dump pane)))
                     (eikonal.editor.chat:chat-presentation-draw-rounded
                      pane x1 y1 x2 y2 radius ink)))))))))))
 

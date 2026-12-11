@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 用户气泡「文字跑到最左」：改成量，不再换猜想**：真窗里查清两件事 ——
+  (1) `editor {op:"records", pane:"transcript"}` 761 条记录里**没有一条**
+  `DOCUMENT-PARAGRAPH-RECORD`，聊天区是逐行直录，RK1 的段落记录复用键碰不到它；
+  (2) 活窗里 `:ROLE :USER` 行 `x=114 / w=234`，盒 114…330，右沿 348 = 362−14，
+  右对齐是对的；气泡矩形与文字取同一组盒，同一次绘制里分不了家。于是把两处量具补齐：
+  `chat-write-layout-dump` 每行加 `x=`/`w=`；用户气泡左沿落在内容原点且宽度 < 60%
+  版心时自动倒 `chat-layout-dump-auto.txt`（5 秒限流）。剩下的两个候选写在
+  [bug ledger](documentation/tasks/bugs/2026-12-11-user-bubble-far-left.md)：组对齐
+  DX ≤ 0（长 token 顶穿可用宽）或屏上是旧版面。dump 里那条 user 行的 x 就能分开它们。
+  `run-test {mode:"image"}` 383/0。**未修好，未在真实窗口验证修复。**
+
 - **2026-12-11 VR1 verifier 能读 git、能在父提交跑探针**：`lisp-inspect` 新增
   `git` op（`query` = show/log/diff/rev-parse/status/ls-tree；rev/file/path/limit；
   64 KiB / 1000 行封顶；checkout/commit/reset/clean/stash/worktree/config/push 一律

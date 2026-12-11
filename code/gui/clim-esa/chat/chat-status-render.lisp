@@ -485,10 +485,16 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
   (merge-pathnames "chat-layout-dump.txt" (eikonal.chat:chat-state-directory)))
 
 (defun chat-write-layout-dump (frame)
-  "把对话区版面的每一行（y / 消息 / 种类 / :CODE-BLOCK / 文本）倒进一个文件。
+  "把对话区版面的每一行（y / x / 宽 / 消息 / 种类 / :CODE-BLOCK / 文本）倒进一个文件。
 
 排查「代码卡把整条消息都框住了」这类问题用：绘制层是拿「一行第一个盒的节点属性」认
-代码卡的，光看代码猜不出来，得看那一行到底是什么属性（用户 2026-11-03 要的）。"
+代码卡的，光看代码猜不出来，得看那一行到底是什么属性（用户 2026-11-03 要的）。
+
+**X 与行宽也一起倒**（2026-12-11）：用户气泡的矩形和它的文字取的是版面里同一组盒，
+正常情况下不可能分家；真分家只有两种可能 —— 版面自己把整组落在内容原点（组对齐的
+DX ≤ 0，`%SHIFT-LINE-X` 只在 DX 为正时移动），或者屏幕上那份是旧版面。没有行 x 就
+只能在两种猜想之间来回换（「用户气泡文字跑到最左」已经换过一轮），所以写进 dump，
+让下一次报告能直接量。"
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame)))
          (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session)))
@@ -514,9 +520,12 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
             for attributes = (eikonal.editor.chat:chat-presentation-line-attributes document line)
             for node = (eikonal.editor.chat:chat-presentation-line-node document line)
             for text = (and node (doc:node-plain-text node))
-            do (format out "y=~8,2f h=~6,2f msg=~a kind=~a code=~a first=~a |~a|~%"
+            do (format out
+                       "y=~8,2f h=~6,2f x=~8,2f w=~7,2f msg=~a kind=~a code=~a first=~a |~a|~%"
                        (eikonal.typesetting:line-box-y line)
                        (eikonal.typesetting:box-height line)
+                       (eikonal.typesetting:box-x line)
+                       (eikonal.typesetting:box-width line)
                        (getf attributes :message)
                        (getf attributes :kind)
                        (getf attributes :code-block)
