@@ -6,6 +6,8 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | 工具 | 用途 |
 | --- | --- |
 | `run-all.sh` | 批量跑稳定的离屏探针（默认 56 个，可传名字过滤）；不是门禁 |
+| `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（4 项；当前 2 项红，见 [ledger](../documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)） |
+| `check-caret-cell-involution.lisp` | 光标格互逆：右键走一遍再左键走回逐状态相同、上下一步再下一步回到原状态、同一屏幕格只有一个 state（按 scroll 归一 y） |
 | `check-frame-geometry.lisp` | GUI 帧几何/重绘所有权（2026-12-11）：裸 `layout-frame` 不再把顶层 sheet 撑到首选尺寸、scene 有 `:frame` 几何、paint-trace 记下最后落笔者、worker 线程的 refresh 被排到 frame 线程（11 项；父提交上第 1/3 类红） |
 | `check-placement-writers.lisp` | CG4.4 静态事实：`setf sheet-transformation` 只允许出现在 windows-layout.lisp（其余是手摆窗格扩散） |
 | `check-rd1-refresh.lisp` | RD1.0 刷新合并：10 连击 = 2 次整块刷新、欠帧标志清掉 |
