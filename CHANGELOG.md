@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 表格形状边界 + 光标记录不变量（P1）**：`:table-cell` 的子节点现在在
+  `MAKE-BLOCK`、`NORMALIZE-DOCUMENT-NODES`（所有构造/插入/替换都过）和嵌套 replace
+  处校验，只允许文字/行内对象——非法单元格在 document 写入时就报错，不再等排版报
+  “段落里出现 :LINE-BREAK / :BLOCK 节点”。新增 `check-caret-records`（10/0）：history
+  里恰好一条 `:caret` 记录、没有 NIL 子记录、父级是 content wrapper，移动/滚动后仍
+  成立。`make test` 383 核心检查 0 失败、`make test-fast` 438/0、build OK。
 - **2026-12-11 光标写入/解析收口（P0）**：新增 `POSITION-SAME-GAP-P`（语义缝隙比较，
   `POSITION=` 明确为拼法比较）；BASE 的 `SESSION-SET-CARET` 也折规范拼法并对非法
   位置报 boundary error；新增 `DOCUMENT-SURFACE-RESOLVE-CARET` 作为光标状态的唯一

@@ -669,6 +669,9 @@ cross-container or invalid ranges."
              (suffix-p (plusp end-offset))
              (prefix-node (and prefix-p (nth from children)))
              (suffix-node (and suffix-p (nth to children))))
+        (when (and container
+                   (eq (eikonal.document:node-block-kind container) :table-cell))
+          (eikonal.document::%validate-table-cell-children nodes))
         (unless (and container
                      (typep container 'eikonal.document:block))
           (error 'document-boundary-error :document document :position raw-start))

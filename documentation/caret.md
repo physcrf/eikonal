@@ -77,6 +77,7 @@
 | I7 | 同一缝隙的两种拼法存进 view state 后是同一个值、同一个屏幕格 | `check-caret-spelling` |
 | I8 | 文档尾/空文档也有几何（按字体 ascent/descent 造行高） | `caret-point` 等 |
 | I2b | `POSITION-SAME-GAP-P` 对两种拼法为真；`POSITION=` 只对同一拼法为真 | `position-same-gap-p-folds-spelling`（document 套件） |
+| I10 | 历史上恰好一条 `:caret` 记录、没有 NIL 子记录、父级是 content wrapper | `check-caret-records` |
 
 探针是**契约**，不是门禁：红是信息。改动光标时先跑这组。
 
@@ -117,6 +118,8 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
   由 replay 画出，和 retained content 同一套记录世界。
 - `DOCUMENT-SURFACE-CARET-RECT`：**局域重画的矩形**，= metrics 的方块 + 2px 余量；
   旧/新光标各用各自状态的 metrics，所以不会「擦的是另一个矩形」。
+- **记录结构**：光标块是 history 里**恰好一条** `:caret` 记录（`check-caret-records`），
+  没有 NIL 子记录，父级是 `DOCUMENT-CONTENT-RECORD`；移动/滚动/重画后仍成立。
 - **IME 位置每次画都上报**：`NOTE-TEXT-INPUT-POSITION` 先认领 sheet，
   `:TEXTEDITING` 事件到达时才有归属（候选窗跟随光标）。
 - 局域重画后 chrome 记录要同步（`DOCUMENT-SURFACE-SYNC-CHROME-RECORDS`），
@@ -137,6 +140,7 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 | `check-chat-caret-repaint` | I5（对话区像素往返） | 14/0 |
 | `check-repaint-idempotence` | I5（滚动/重放像素） | 6/0 |
 | `check-table-cell-up-down` | 表格 ↑/↓ 不原地转圈 | 14/0 |
+| `check-caret-records` | 恰好一条 caret 记录 / 无 NIL 子记录 / 父级 wrapper | 10/0 |
 | `make smoke` | 窗口栈冒烟 | 22/0 |
 
 ## 7. 未完成与已知边界

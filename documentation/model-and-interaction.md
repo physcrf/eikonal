@@ -54,7 +54,7 @@
 | I1 | 内容只有一棵 document 树；buffer 文本、投影、页面 codec 都不是第二份内容 | document-model；`make test` |
 | I2 | 位置是缝隙；`(run, len)` 与「下一个缝隙」是同一个缝隙，GUI 只存 canonical；`POSITION=` 是拼法比较，语义比较用 `POSITION-SAME-GAP-P` | document-model；`check-caret-spelling`、`position-same-gap-p-folds-spelling` |
 | I3 | block 节点不是 caret 停点；块路径在判断几何**之前**折到块内第一叶 | caret；`check-caret-escape` |
-| I4 | 表格是 block 结构（table/row/cell）；单元格是**一个段落**（文字 + 行内对象，不含换行/块），多行只来自软换行 | tables；`check-table-cell-up-down`、`check-caret-escape` |
+| I4 | 表格是 block 结构（table/row/cell）；单元格是**一个段落**（文字 + 行内对象，不含换行/块；document 写入时校验），多行只来自软换行 | tables；`check-table-cell-up-down`、`check-caret-escape` |
 | I5 | 公式是一个 `inline-object`；document 光标只停在公式左右；公式内部结构光标是 math 的 edit-state，不是 document 位置 | math-mode；formula/object-edit 探针 |
 | I6 | 断行只在排版层；document 只有源码行（`line-break` 节点），软换行不写回文档 | soft-wrap、typesetting |
 | I7 | 光标移动只交换 caret cell；左右/上下是总函数（到头 NIL），纵向落点必须真的换 y | caret；`check-caret-cell-involution`、`check-caret-escape` |

@@ -110,8 +110,36 @@ view."))
 (defmethod node-with-attributes ((node block) attributes)
   (make-block (node-block-kind node) (node-children node) :attributes attributes))
 
+(defun %validate-table-cell-children (children)
+  "Signal unless every CHILD is legal table-cell content.
+
+A table cell is one paragraph: text runs and inline objects.  Line breaks and
+blocks are not representable there because the typesetter treats the cell as a
+paragraph (and used to fail much later with "段落里出现 :LINE-BREAK 节点").
+"
+  (dolist (child children)
+    (unless (member (node-kind child) '(:text :inline-object))
+      (error "表格单元格只能包含文字或行内对象，收到 ~a 节点。" (node-kind child)))))
+
+(defun validate-node-shapes (node)
+  "Recursively check shape rules that are not expressible as slot types."
+  (when (typep node 'block)
+    (when (eq (node-block-kind node) :table-cell)
+      (%validate-table-cell-children (node-children node)))
+    (dolist (child (node-children node))
+      (validate-node-shapes child)))
+  node)
+
+(defun validate-document-shapes (nodes)
+  "Check the shape rules over NODES; answer NODES."
+  (dolist (node nodes)
+    (validate-node-shapes node))
+  nodes)
+
 (defun make-block (block-kind children &key attributes)
-  "A BLOCK of BLOCK-KIND holding CHILDREN."
+  "A BLOCK of BLOCK-KIND holding CHILDREN; table cells are paragraph-only."
+  (when (eq block-kind :table-cell)
+    (%validate-table-cell-children children))
   (make-instance 'block :block-kind block-kind :children children
                         :attributes attributes))
 

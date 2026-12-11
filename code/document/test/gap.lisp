@@ -130,6 +130,29 @@ tail.  Run-end spellings are kept separately for the canonical checks."
     (is (not (document-position-valid-p
               document (make-document-position-path #(1) 2)))))) ; line-break 只收 0
 
+(test table-cell-rejects-non-paragraph-content
+  "A table cell is one paragraph: text + inline objects, no line break/block."
+  (signals error
+    (make-block :table-cell (list (make-line-break))))
+  (signals error
+    (make-block :table-cell
+                (list (make-block :quote (list (make-text-run "q"))))))
+  (let* ((cell (make-block :table-cell (list (make-text-run "x"))))
+         (table (make-block :table
+                            (list (make-block :table-row (list cell)))))
+         (document (make-simple-document :nodes (list table))))
+    ;; Text insertion is legal and lands in the cell.
+    (document-insert document
+                     (make-document-position-path #(0 0 0 0) 0)
+                     (list (make-text-run "a")))
+    (is (search "ax" (document-plain-text document)))
+    ;; A line break inside the cell is rejected at the document boundary,
+    ;; not later by the typesetter.
+    (signals error
+      (document-insert document
+                       (make-document-position-path #(0 0 0 0) 1)
+                       (list (make-line-break))))))
+
 (test position-same-gap-p-folds-spelling
   "POSITION= is spelling equality; POSITION-SAME-GAP-P is gap equality."
   (let* ((document (make-text-document "ab"))

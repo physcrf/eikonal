@@ -35,11 +35,17 @@ change listeners."))
 (defun normalize-document-nodes (nodes)
   "Drop empty text runs from NODES; every remaining node is a real element of
 the sequence, so a position with offset 0 always has an interior to point into.
-NODES may be any sequence; the answer is a list."
-  (remove-if (lambda (node)
-               (and (typep node 'text-run)
-                    (zerop (length (node-text node)))))
-             (coerce nodes 'list)))
+NODES may be any sequence; the answer is a list.
+
+Shape rules are checked here because every constructor and every insert/replace
+goes through this normalizer: a table cell with a line break or block is
+rejected at the document boundary, not by the typesetter later."
+  (let ((nodes (remove-if (lambda (node)
+                            (and (typep node 'text-run)
+                                 (zerop (length (node-text node)))))
+                          (coerce nodes 'list))))
+    (validate-document-shapes nodes)
+    nodes))
 
 (defmethod initialize-instance :after ((document simple-document) &key &allow-other-keys)
   "Enforce the node invariant for every constructed document, including
