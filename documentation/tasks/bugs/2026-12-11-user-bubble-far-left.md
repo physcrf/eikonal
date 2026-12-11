@@ -98,6 +98,49 @@
 `clone-line-does-not-rewrite-the-source-line`、
 `lazy-restore-keeps-group-align-shift`。
 
+## 第三层根因：旧版面的段落记录被复用（2026-12-11 夜，用户线索钉住的）
+
+用户线索：**光标掠过那一行时内容回到气泡里，光标回输入框（整屏重画）又跳回最左边。**
+即「重录一次就对、复用旧记录就错」。现场实测（真窗，滚到气泡那一屏）：
+
+```
+版面 :LINE-Y 26839  :LINE-X 312
+记录 :REC-POS (15.0 …)  :STORED-PLACEMENT (312 312 330)   ← 键和当前版面一模一样
+子记录 :CHILDREN ((15.0 …) (33.0 …))                      ← 像素还是 0/18
+同一行实时重录 → (:CHILD-X (312 330))                      ← 录制路径本身是对的
+```
+
+`%document-surface-record-paragraph` 的复用分支（`document-surface-paint.lisp`）只
+`setf output-record-position` 再挂回 history，**从不校验记录里的子记录还对不对得上这行
+现在的盒**。而 `paragraph-placement-key` 是从「行」取的，不是从子记录的实际坐标取的，
+所以一条在「行 x 已是 312、盒还是 0/18」那一瞬录下的记录，键会一直匹配、像素一直是旧
+的 —— 不会自愈。
+
+守卫（复用前先验像素）：
+
+```lisp
+(candidate (and *document-surface-reused-paragraphs*
+                (gethash key *document-surface-reused-paragraphs*)))
+(reused (when (or (null candidate)
+                  (let ((boxes (eikonal.typesetting:line-box-boxes first))
+                        (child (first (coerce (eikonal.clim:output-record-children
+                                               candidate) 'list))))
+                    (or (null boxes) (null child)
+                        (let ((local (- (eikonal.clim:output-record-position child)
+                                        (eikonal.clim:output-record-position candidate))))
+                          (some (lambda (box)
+                                  (< (abs (- local (eikonal.typesetting:box-x box))) 0.5))
+                                boxes)))))
+          candidate))
+```
+
+子记录坐标是相对段落记录的（painter x=0），所以要先减掉记录自身的 x 再比。拿这张跨页
+缓存实测判据：**69 条里 68 条可查，只有 3 条被判为旧**，而且正是右对齐那几条
+（`boxes (312 330)` 而 `local 0`）—— 误报不会把整屏都变成重录。
+
+这个文件顶层有 `DEFCLASS`，`lisp-load` 拒绝热加载（结构性改动），**要重启才生效**；
+`lisp-build eikonal.editor` 冷编译 exit 0。
+
 ### 还差什么
 
 上面证明的是「盒几何可以被别人改写」这条路径已经堵死，**还没有在冷启动的真窗里抓到
