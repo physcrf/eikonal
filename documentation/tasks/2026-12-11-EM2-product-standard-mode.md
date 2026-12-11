@@ -81,6 +81,18 @@ worktree/仓库状态还没条件移除。
 
 ## 5. 结果
 
+### P3 写作任务（2026-12-12）
+
+fixture `dev/agent-eval/document/write-rewrite/`：段落
+“We utilize a variety of methods in order to analyze the data.”，任务是改成
+“use … to …”、其余不动并保存；check 要求盘上含 direct 句子、不含 `utilize` /
+`in order to`。
+
+实跑（`:document`，deepseek-flash）：completed，**18 calls / 19 steps / 34,198
+tokens / 28.9s**；工具只有 read/grep/editor/editor-act（无 shell/lisp），
+revision 0→1，保存成功，check 通过。document 档的 writing persona 生效，回答只
+改了要求的两个词、明确说「nothing else touched」。
+
 ### P4 档位对比与默认决定（2026-12-12，单次）
 
 同一条 `paragraph-edit` 任务、同一页面、deepseek-flash，只换动作空间：

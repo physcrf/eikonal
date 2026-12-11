@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM2 写作任务**：fixture `dev/agent-eval/document/write-rewrite/`
+  （utilize/in order to → use/to，其余不动并保存）。`:document` 实跑 18 calls /
+  19 steps / 34,198 tokens / 28.9s，只有 read/grep/editor/editor-act，revision
+  0→1、保存、check 通过；document persona 生效。
 - **2026-12-12 EM2 P4 档位对比**：`paragraph-edit` 同一任务下 `:document`
   17 calls / 16 steps / 30,471 tokens / 40.3s，`:editor-act` 34 / 33 / 53,934 /
   70.2s（且用了 15 次 bash）；两档都通过。决定：全局默认仍是 `:editor-act`（开发

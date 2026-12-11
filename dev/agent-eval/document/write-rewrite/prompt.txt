@@ -1,0 +1,1 @@
+Rewrite the paragraph in the current page to say the same thing more directly: replace "utilize" with "use" and "in order to" with "to". Keep the rest of the sentence unchanged. Save the page and report the revision.

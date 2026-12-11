@@ -1,0 +1,2 @@
+(preamble :version 1 :requires () :title "Writing task")
+(document "We utilize a variety of methods in order to analyze the data.")

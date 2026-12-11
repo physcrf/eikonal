@@ -36,6 +36,15 @@ sbcl --non-interactive --disable-debugger --load dev/agent-eval/bugfix/run-turn.
 sh dev/agent-eval/document/paragraph-edit/check.sh "$tmp/page.eikon"
 ```
 
+## write-rewrite
+
+The page says "We utilize a variety of methods in order to analyze the data.";
+the task is to use `use` and `to`, leave the rest untouched and save.  `check.sh`
+requires the direct sentence and rejects `utilize` / `in order to`.
+
+First run (2026-12-12): 18 calls / 19 steps / 34,198 tokens / 28.9s; only
+read/grep/editor/editor-act, revision 0→1, saved, check passed.
+
 ## formula-append
 
 The page says `Energy: ` and declares `:requires ("eikonal.math")`; the task is
