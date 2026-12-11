@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 默认身份统一为 Lisp master**：`chat-persona-for-path` 不再按页面推
+  writing/math，所有页面不选身份时都用 `:LISP-MASTER`；`M-x chat-persona` 仍可显式
+  切到其它身份。lisp-master 的工具段同步到当前流程：先 `editor {op:"state"/"records"}`
+  再像素、按键用 `editor-act input steps:true`、修前/修后跑 `run-probe`、流式绘制持
+  pane 的 paint lock——旧文本里的「snapshot + read_image / lisp-eval frame」不再默认
+  引导。
+
 - **2026-12-11 表格单元格里按 ↑/↓ 不再原地转圈（UP1）**：
   `%DOCUMENT-SURFACE-MOVE-DISPLAY-ROW` 原来按**文档顺序**找「下一行」，表格一行的多个
   单元格 y 相同、单元格折行时同一行的后几行还排在上一行之后 —— 按 ↓ 的落点因此回到同一

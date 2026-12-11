@@ -1,8 +1,8 @@
 ;;; 对话身份（persona）：一个闭集 + 按当前页面推默认。
 ;;;
-;;; 给 AI 的 system prompt 里，persona 前缀决定它「把自己当谁」。eikonal 开发期默认是
-;;; 「You are a Lisp master.」（见 EIKONAL.CHAT.HARNESS 的 +EIKONAL-PERSONA-PREFIX+），
-;;; 但用户会在别的页面里问写作/数学/研究的事，不该永远自称 Lisp master。
+;;; 给 AI 的 system prompt 里，persona 前缀决定它「把自己当谁」。2026-12-11 起
+;;; eikonal 的自动默认统一为 Lisp master（见 EIKONAL.CHAT.HARNESS 的
+;;; +EIKONAL-PERSONA-PREFIX+）；写作/数学/研究身份仍可由 M-x chat-persona 显式选择。
 ;;;
 ;;; 这一层只负责**数据**：有哪些身份、名字/前缀/短标签、按路径推哪一个。
 ;;; 目前是七档：lisp-master / writing / math / mathematician /
@@ -66,11 +66,20 @@
                             "Use `editor-act {op:\"edit\"}` for multi-op buffer edits; use "
                             "the `edit` tool only for files you do not want opened in the "
                             "editor. Never rewrite files with python/sed heredocs.~%"
-                            "- UI probes: use `lisp-eval {thread:\"frame\"}` for buffer/CLIM "
-                            "state (capped at 10s and interrupted), and "
-                            "`editor-act {op:\"snapshot\"}` then `read_image` to see the window "
-                            "(the PNG goes to the state dir or the conversation workspace); "
-                            "do not shell out to repl.sh for a screenshot.~%"
+                            "- UI/interaction questions: call `editor {op:\"state\"}` and "
+                            "`{op:\"records\"}` first; reproduce keys with "
+                            "`editor-act {op:\"input\", steps:true}` and read the per-key "
+                            "screen trajectory (SAME-SCREEN marks a fake move). Use "
+                            "`editor-act {op:\"snapshot\"}` then `read_image` only to "
+                            "confirm the screen; use `lisp-eval {thread:\"frame\"}` only "
+                            "for other buffer/CLIM state.~%"
+                            "- Before claiming a fix: run the probe on the old code (it must "
+                            "be red) and after it (green) with `run-probe`; then `make test` / "
+                            "`make test-fast`, and commit or revert the WIP. A one-off "
+                            "lisp-eval is not regression evidence.~%"
+                            "- Document surfaces may be painted from the streaming thread only "
+                            "while holding that pane's paint lock; do not draw off the frame "
+                            "thread otherwise.~%"
                             "- Live GUI state: the CLIM port is `eikonal.clim` (there is no "
                             "`clim` package and no McCLIM `clim:*all-frames*`); inspect with "
                             "lisp-eval / lisp-inspect (`eikonal.clim:*application-frame*`) "
@@ -285,41 +294,10 @@
              :unknown)))))
 
 (defun chat-persona-for-path (path &key format)
-  "按当前页面的路径/格式推一个默认身份；推不出给 NIL（交给部署默认）。
+  "The automatic default persona for PATH: always :LISP-MASTER.
 
-只做**确定性**映射，不看用户说了什么。扩展名优先：
-  .lisp/.lsp/.asd/.cl        → :lisp-master
-  .md/.markdown/.eikon/.org  → :writing
-  .tex/.bib/.pdf/.sty/.cls   → :math
-再看目录：eikonal.latex / eikonal.pdf / eikonal.math → :math；
-eikonal.markdown / eikonal.eikon / documentation → :writing。
-没有扩展名时，文档格式名（MARKDOWN / EIKON）也能兜底。
-"
-  (when (and path (plusp (length (string path))))
-    (let* ((text (string-downcase (string path)))
-           (type (or (handler-case (pathname-type (pathname text))
-                       (error () nil))
-                     ""))
-           (type (string-downcase (string type)))
-           (format-name
-             (and format
-                  (string-downcase
-                   (string (if (symbolp format) (symbol-name format) format))))))
-      (cond
-        ((member type '("lisp" "lsp" "asd" "cl") :test #'string=) :lisp-master)
-        ((member type '("md" "markdown" "eikon" "org" "txt" "rst") :test #'string=)
-         :writing)
-        ((member type '("tex" "latex" "bib" "pdf" "sty" "cls") :test #'string=)
-         :math)
-        ((and format-name
-              (member format-name '("markdown" "eikon") :test #'string=))
-         :writing)
-        ((or (search "/eikonal.latex/" text)
-             (search "/eikonal.pdf/" text)
-             (search "/eikonal.math/" text))
-         :math)
-        ((or (search "/eikonal.markdown/" text)
-             (search "/eikonal.eikon/" text)
-             (search "/documentation/" text))
-         :writing)
-        (t nil)))))
+2026-12-11 用户要求：所有页面的默认身份统一为 Lisp master（eikonal 开发）。显式
+`M-x chat-persona` 仍可切到 writing/math/…；这里只决定不选时用什么。PATH/FORMAT
+保留在签名里，调用方（CHAT-PAGE 的 CURRENT-PAGE-PERSONA）不用改。"
+  (declare (ignore path format))
+  :lisp-master)

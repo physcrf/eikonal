@@ -115,11 +115,11 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
                           (base:document-modified-p document)))))))
 
 (defun current-page-persona (frame)
-  "按当前编辑页推一个默认身份（见 EIKONAL.CHAT 的 CHAT-PERSONA-FOR-PATH）。
+  "The automatic persona: always Lisp master (2026-12-11 user request).
 
-只看页面路径/格式，不看用户输入：`*.lisp` → Lisp master，`*.md` / `.eikon` → 写作，
-`*.tex` / `*.pdf` → 数学排版；没有页面或推不出给 NIL（交给部署默认，当前是 Lisp master）。
-"
+The per-page writing/math inference is gone from the default; `M-x chat-persona` still
+selects any persona explicitly.  CHAT-PERSONA-FOR-PATH now answers :LISP-MASTER for
+every page, so this stays a thin wrapper around the current page description."
   (let ((description (editor-page-description frame)))
     (eikonal.chat:chat-persona-for-path (getf description :path)
                                         :format (getf description :format))))
