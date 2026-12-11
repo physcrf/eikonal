@@ -490,6 +490,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `lisp-inspect` + `lisp-eval` + `lisp-load` + `lisp-source` + `run-test` +
     `run-probe`。修一个已报告 bug 的窄面，不挂 `lisp-build` / `run-audit` / `eval`；
     设 `EIKONAL_CHAT_MODE=repair`（配 `./run.sh --dev` 或直接跑后端）。
+    `repair` 另有两道硬预算：`EIKONAL_REPAIR_MAX_STEPS`（默认 100）与
+    `EIKONAL_REPAIR_MAX_TOKENS`（默认 200000）；到顶时 harness 以 `:budget` 收尾，
+    不再开下一步。0 表示该维度不设上限；写坏报错。
   - **模式 prompt（EM1，2026-12-11）**：身份/路由/验收/自托管不再只靠 persona 叠加。
     `code/chat/harness/harness-mode-prompt.lisp` 在每个 agent 的作用域注册四段：
     `harness:identity`（遮蔽 native system-prompt 的全局 `DeepSeek Harness` 身份）、

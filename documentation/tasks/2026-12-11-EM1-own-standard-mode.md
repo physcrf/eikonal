@@ -237,9 +237,23 @@ eikonal 首跑失败、加 instrumentation guardrails 后第二跑通过；DSH �
   - 对照第二版 eikonal：DSH 仍是 96.7k tokens / 41 steps，eikonal 160k / 97 calls；
     DSH 更省，但 eikonal 已经能修好。N=2 次 eikonal（一次 fail、一次 pass）、N=1
     DSH，不能推广到所有任务。
-- **决定**：`:repair` 保持 opt-in，默认仍是 `runtime-dev`；已有一次真 bug 的
-  pass 证据，但效率仍明显落后 DSH。下一步是工具/运行时（probe/build 延迟、调用数）
-  或更多 fixture，不是继续加 prompt。
+- **成本复跑（2026-12-11 21:1x–21:4x，同一 fixture）**：
+  - v3（更强 no-scratch 规则）：178,800 tokens、98 calls、644s，pass（`9fc26d1c`）；
+  - v4（禁止 `/tmp` scratch + 40-call 预算）：358,276 tokens、137 calls、784s，
+    pass（`95536c38`）；
+  - prompt 规则把最坏 406k 拉到过 160k，但**降不下调用数**，模型方差把 v4 推到
+    137 calls；软预算被忽略。
+  - 因此 `:repair` 加硬预算：`EIKONAL_REPAIR_MAX_STEPS`（默认 100）与
+    `EIKONAL_REPAIR_MAX_TOKENS`（默认 200000），走 `run-turn` 的
+    `:max-steps` / `:max-tokens`，到顶以 `:budget` 收尾；0 关闭该维度。
+    默认取在 v2/v3（≈100 steps/180k）之上、v4（137 steps/358k）之下，用来兜最坏。
+  - 低 cap 验证（2026-12-11 21:45）：`EIKONAL_REPAIR_MAX_STEPS=2`、
+    `EIKONAL_REPAIR_MAX_TOKENS=5000` 跑一个「ls 后回 OK」的小任务，harness 在
+    1 step / used 18,135 时以 `(:kind :budget :budget :max-tokens :limit 5000)`
+    收尾；driver 记下 `:steps` 与 `:turn-end`，证明 cap 真的接线。
+- **决定**：`:repair` 保持 opt-in，默认仍是 `runtime-dev`；已有真 bug 的 pass
+  证据，效率仍落后 DSH，且成本方差大。下一步是工具/运行时（调用数、冷构建、
+  probe/build 延迟）或更多 fixture，不是继续加 prompt。
 - **未完成**：真 bug 的 paired baseline（eikonal vs DSH）没有跑；S0 的 kill/Go
   还没有数据。S1/S2 目前只在控制组上验证，不能宣称「修 bug 变快」。
 

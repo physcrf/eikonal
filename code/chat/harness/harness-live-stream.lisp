@@ -33,17 +33,23 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
            (since mark)
            ;; 耗时那一支仍按派生消息下标走；它自己的对齐失败会整批当「不知道」。
            (since-index
-             (length (eikonal.harness.api.values:session-derive-messages before))))
+             (length (eikonal.harness.api.values:session-derive-messages before)))
+           (budgets (repair-turn-budgets
+                     (harness.chat.backend.action-space backend))))
       (multiple-value-bind (after streamed streamed-messages)
           (handler-case
               (if on-message
                   (call-with-approval-retry
                    (lambda ()
-                     (run-turn-streaming agent session prompt since on-message)))
+                     (run-turn-streaming agent session prompt since on-message
+                                         :max-steps (getf budgets :max-steps)
+                                         :max-tokens (getf budgets :max-tokens))))
                   (call-with-approval-retry
                    (lambda ()
                      (values (eikonal.harness.api:run-turn
                        agent prompt
+                       :max-steps (getf budgets :max-steps)
+                       :max-tokens (getf budgets :max-tokens)
                        :recovery-policy
                        (eikonal.harness.boot.standard-driver:default-recovery-policy))
                              nil nil))))
@@ -208,7 +214,8 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
          (when (eq subject target)
            (funcall flush)))))))
 
-(defun run-turn-streaming (agent session prompt since on-message)
+(defun run-turn-streaming (agent session prompt since on-message
+                            &key max-steps max-tokens)
   "跑回合，同时把新行实时交给 ON-MESSAGE；返回（会话，交出去的行数，那些消息）三个值。
 
 **主路是 `session/event` 订阅**（见 WATCH-TURN-EVENTS）：harness 每追加一条已提交事件就
@@ -300,6 +307,8 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
            (unwind-protect
                 (setf result (eikonal.harness.api:run-turn
                        agent prompt
+                       :max-steps max-steps
+                       :max-tokens max-tokens
                        :recovery-policy
                        (eikonal.harness.boot.standard-driver:default-recovery-policy)))
              (when watch (ignore-errors (funcall watch)))

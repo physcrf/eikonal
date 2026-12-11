@@ -360,3 +360,41 @@ minimal 档没有持久化，事件只留在内存会话里，不影响本进程
    (eikonal.harness.api.values:agent-session agent)
    :action-space/selected
    (list :action-space (action-space-name mode) :source source)))
+
+;;; ---------------------------------------------------------------------------
+;;; REPAIR 的硬预算
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-12-11 的四次真 bug 运行：没有 guardrails 406k tokens，之后 160k / 178k /
+;;; 358k——prompt 规则能降 token，但降不下调用数，模型方差还把最坏一次推到 137 次
+;;; 调用。软预算不够，`:repair` 走 `run-turn` 的 `:max-steps` / `:max-tokens`：
+;;; 到顶时 harness 以 `:budget` 收尾，不再开下一步。0 是「不设上限」。
+;;;
+;;; 默认 100 steps / 200k tokens：v2/v3 在 100 steps 内，v4 的 137 steps / 358k
+;;; 会被截住；想更省可以降到 60 / 120k，代价是可能没修完就收尾。
+
+(defparameter +repair-max-steps-default+ 100)
+(defparameter +repair-max-tokens-default+ 200000)
+
+(defun %repair-budget-value (name default)
+  "读 NAME 的正整数；没设/空用 DEFAULT，0 表示不设上限（NIL），写坏报错。"
+  (let ((text (uiop:getenv name)))
+    (cond
+      ((or (null text) (zerop (length text))) default)
+      (t
+       (multiple-value-bind (value end)
+           (parse-integer text :junk-allowed t)
+         (unless (and value (= end (length text)) (>= value 0))
+           (error "~a=~s 不是非负整数。" name text))
+         (if (zerop value) nil value))))))
+
+(defun repair-turn-budgets (mode)
+  "MODE 为 :REPAIR 时返回 (:max-steps N :max-tokens M)，其它模式 NIL。
+
+N 或 M 可以为 NIL（该维度不设上限）。每次发回合时读环境变量，改值不用重建树。
+"
+  (when (eq mode :repair)
+    (list :max-steps (%repair-budget-value
+                      "EIKONAL_REPAIR_MAX_STEPS" +repair-max-steps-default+)
+          :max-tokens (%repair-budget-value
+                       "EIKONAL_REPAIR_MAX_TOKENS" +repair-max-tokens-default+))))

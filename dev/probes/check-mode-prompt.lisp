@@ -38,6 +38,9 @@
   (ql:quickload "eikonal.editor.api" :silent t)
   (ql:quickload "eikonal.chat.harness" :silent t))
 
+(sb-posix:unsetenv "EIKONAL_REPAIR_MAX_STEPS")
+(sb-posix:unsetenv "EIKONAL_REPAIR_MAX_TOKENS")
+
 (defvar *checks* 0)
 (defvar *failures* 0)
 (defun check (name ok &optional detail)
@@ -115,6 +118,11 @@
              (check "instrumentation 段只出现一次"
                     (= 1 (count-occurrences "Instrumentation is not a second project"
                                             prompt)))
+             (check "禁止临时诊断脚本（含 /tmp）"
+                    (and (search "Never create or edit a scratch file" prompt) t)
+                    (and (search "including under /tmp" prompt) t))
+             (check "有 40 次调用预算"
+                    (and (search "still red after 40 tool calls" prompt) t))
              (let ((identity (search "You are Eikonal's agent" prompt))
                    (routing (search "Route by question type" prompt))
                    (evidence (search "Before you say a bug is fixed" prompt))
@@ -167,7 +175,12 @@
              (check "repair 拒绝 eval"
                     (and agent
                          (not (eikonal.chat.harness::action-space-tool-allowed-p
-                               agent "eval")))))))
+                               agent "eval"))))
+             (check "repair 默认预算 100 steps / 200k tokens"
+                    (equal (eikonal.chat.harness::repair-turn-budgets :repair)
+                           '(:max-steps 100 :max-tokens 200000)))
+             (check "runtime-dev 不设预算"
+                    (null (eikonal.chat.harness::repair-turn-budgets :runtime-dev))))))
     (ignore-errors (eikonal.chat:chat-backend-shutdown backend))
     (ignore-errors (eikonal.chat:chat-backend-close backend session))))
 

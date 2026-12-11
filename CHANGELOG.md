@@ -55,7 +55,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   96 次调用、`:error` 收尾），加 instrumentation guardrails（工作区即被测 checkout、
   诊断最多一次、每次编辑只跑一次探针）后第二跑**通过**（160k tokens、97 次调用，
   提交 `0109a3e7`，独立探针 3/0）；DSH headless 仍是 96.7k tokens / 41 steps。
-  `:repair` 保持 opt-in，默认仍是 `runtime-dev`。探针 `check-mode-prompt` 16/0、
+  `:repair` 保持 opt-in，默认仍是 `runtime-dev`。随后两跑 178k/98（pass）与
+  358k/137（pass）说明 prompt 规则压不住调用数；`:repair` 增加硬预算
+  `EIKONAL_REPAIR_MAX_STEPS`（默认 100）/ `EIKONAL_REPAIR_MAX_TOKENS`（默认
+  200000），到顶以 `:budget` 收尾，0 表示不设上限；低 cap 实测
+  （2 steps/5000 tokens）在 1 step、used 18,135 时以 `:max-tokens` 收尾。
+  探针 `check-mode-prompt` 20/0、
   `check-action-space-lists` 12/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
   未做：活窗口里的 repair 试用、更多真 bug fixture；单条 fixture 不推广。
 

@@ -58,11 +58,16 @@ Instrumentation is not a second project:
   run-test and bash are already pointed at it. Do not inspect `_eikonal-fasl`,
   the source registry, or bootstrap internals; if a path outside the workspace
   appears, report it and continue.
-- Run a diagnostic at most once. If it fails to load, simplify it or use
-  lisp-eval in the live image; do not spend calls on paren balancing, python/sed
-  rewrites, or debugging the diagnostic itself.
-- After an edit, run the failing probe once. Do not re-run cold builds you have
-  already run in this turn."
+- Never create or edit a scratch file, including under /tmp, and never use bash
+  to run an ad-hoc Lisp file. Do not use python/sed heredocs to rewrite Lisp. Use
+  lisp-eval for runtime state, run-test for pure layers, or read the exact source;
+  a one-off is one lisp-eval form, not a file.
+- run-probe is only for the acceptance probe and the parent/cold check. Do not
+  run scratch diagnostics through it.
+- After an edit, run the acceptance probe once. Do not re-run cold builds you have
+  already run in this turn.
+- If the acceptance probe is still red after 40 tool calls, stop and report what
+  you know; do not keep instrumenting."
   "工具路由：每类问题一个 owner；诊断脚本最多试一次，失败就换活 image。")
 
 (defparameter +mode-evidence-text+

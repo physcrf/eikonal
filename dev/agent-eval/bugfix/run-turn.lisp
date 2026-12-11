@@ -113,14 +113,20 @@
 ;; Headless eval: the editor's approval panel has no human.  Stand in for
 ;; "allow once" so a turn that asks does not wait forever; the eval is about the
 ;; agent's choices, not the approval UI.
-(setf eikonal.chat:*user-question-answerer*
-      (lambda (&rest arguments)
-        (declare (ignore arguments))
-        (list :answers (vector (list :selected (vector "允许一次"))))))
+(defun auto-approve-answer (&rest arguments)
+  "Headless stand-in for the editor's allow-once panel."
+  (declare (ignore arguments))
+  (list :answers (vector (list :selected (vector "允许一次")))))
+
+(setf eikonal.chat:*user-question-answerer* #'auto-approve-answer)
 
 (defun event-plist (event)
   (list :type (string-downcase (symbol-name (eikonal.harness.native.session:event-type event)))
         :data (eikonal.harness.native.session:event-data event)))
+
+(defun turn-steps (events)
+  (loop for event across events
+        count (eq (eikonal.harness.native.session:event-type event) :step/start)))
 
 (defun usage-tokens (events)
   (loop for event across events
@@ -158,6 +164,7 @@
           :error error-text
           :elapsed-ms (now-ms)
           :tokens (if events (usage-tokens events) 0)
+          :steps (if events (turn-steps events) 0)
           :tool-count (length tools)
           :tools (coerce (nreverse tools) 'vector)
           :tool-errors tool-errors
@@ -194,6 +201,8 @@
   (unwind-protect
        (progn
          (eikonal.chat:chat-backend-open backend session)
+         ;; Opening the session must not leave the frame's UI answerer in place.
+         (setf eikonal.chat:*user-question-answerer* #'auto-approve-answer)
          (when *script*
            (let* ((deployment
                     (eikonal.chat.harness::ensure-harness-deployment
