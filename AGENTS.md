@@ -222,6 +222,10 @@
   猜测；先找最后落笔者（哪层窗格、什么裁剪区、哪个矩形、哪次重绘）。
 - **重绘问题优先减路径。** 一个区域一个所有者（子窗格裁到内轮廓 / 固定顺序的合成层）；
   加 `:after` 钩子的补丁要在提交信息里证明为什么不能收所有权。
+- **场景先钉住，再用证据门。** UI / 重绘类先 `editor {op:"scene"}` 记下 image
+  mode/hot、window、focus、composer ring/region；修完用 `editor {op:"finish"}` 过
+  证据字段，再用 `editor {op:"verify"}` 生成 verifier prompt，交给 `subagent` 在
+  fresh context 里复验。
 - 详见 [`documentation/debugging.md`](documentation/debugging.md) §4.1。
 
 ### 长任务的正确姿势

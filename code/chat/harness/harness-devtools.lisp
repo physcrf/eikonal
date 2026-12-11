@@ -224,6 +224,9 @@ or variable."
     ("document" . "editor-document")
     ("records" . "editor-records")
     ("state" . "editor-state")
+    ("scene" . "editor-scene")
+    ("finish" . "editor-finish")
+    ("verify" . "editor-verify")
     ("page" . "editor-page"))
   "editor（只读）的 op → 原工具名。SNAPSHOT 写文件，归 editor-act。")
 
@@ -257,7 +260,27 @@ or variable."
         "pane" (list "type" "string"
                      "description" "Pane to inspect (records/state): current, transcript, input, editor, all.")
         "trace" (list "type" "integer"
-                      "description" "Input-trace entries (state; default 20)."))
+                      "description" "Input-trace entries (state; default 20).")
+        ;; editor {op:"finish"} 的证据字段。只有 op=finish 时才有意义；联合 schema
+        ;; 不能按 op 分支，所以它们和查询字段放在一起。
+        "bug" (list "type" "string" "description" "Bug/symptom name (finish).")
+        "kind" (list "type" "string"
+                     "description" "ui, startup, repaint or pure (finish)."
+                     "enum" (vector "ui" "startup" "repaint" "pure"))
+        "level" (list "type" "string"
+                      "description" "L1 offscreen, L2 hot-loaded, L3 cold-start live (finish)."
+                      "enum" (vector "L1" "L2" "L3"))
+        "reproduced" (list "type" "string"
+                          "description" "Exact reported state you reproduced (finish).")
+        "restarted" (list "type" "boolean"
+                          "description" "Restarted after the change? Required for L3 (finish).")
+        "before" (list "type" "string" "description" "What failed before (finish).")
+        "after" (list "type" "string" "description" "What passed after (finish).")
+        "probe_name" (list "type" "string" "description" "Committed probe file (finish).")
+        "probe_parent" (list "type" "string" "description" "Probe result on the parent commit (finish; failure).")
+        "probe_head" (list "type" "string" "description" "Probe result on HEAD (finish; pass).")
+        "screenshot" (list "type" "string" "description" "Real-window screenshot path (finish; required for ui/startup/repaint).")
+        "commit" (list "type" "string" "description" "Optional commit/HEAD id (finish)."))
   "editor 的联合参数；只要求 op。")
 
 (defparameter +editor-act-parameter-spec+
@@ -430,10 +453,17 @@ session-replay(limit,since,dry-run,continue-on-error) re-runs successful transcr
    "editor" "Read-only editor state in one call. op selects the query: buffers(filter),
 read(buffer), read-file(path,offset,limit), commands(filter), command(name),
 where-is(sequence), modes(), mode(), selection(), node-at-point(),
-document(full,limit), records(pane), state(pane,trace), page(pdf,page,dpi).
+document(full,limit), records(pane), state(pane,trace), scene(), page(pdf,page,dpi),
+finish(bug,kind,level,reproduced,restarted,before,after,probe_name,probe_parent,
+probe_head,screenshot,commit), verify(same fields).
 records lists a pane's retained output records (count/depth/highlights). state is
 the live UI snapshot (focus, per-pane caret/scroll, composer, overlays, input
-trace). read-file reads the open buffer
+trace). scene is the target identity: image boot mode/drift/unverified, window,
+layout, focus, pane rects, composer card/input geometry and task-bar state; call
+it first on any UI/repaint claim. finish validates the evidence gate before you
+say fixed; it refuses an incomplete or wrong-level claim. verify returns a
+fresh-context verifier prompt (read-only, reproduce + probe + screenshot) to pass
+to subagent. read-file reads the open buffer
 (including unsaved edits) when possible, otherwise the disk file (only inside
 the checkout or the conversation workspace)."
    +editor-read-parameter-spec+ +editor-read-ops+ definitions))

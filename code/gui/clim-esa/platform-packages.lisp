@@ -134,6 +134,10 @@
    #:platform-ui-state
    #:platform-ui-state-text
    #:platform-ui-summary-text
+   #:platform-ui-composer-state
+   #:platform-scene
+   #:platform-scene-text
+   #:platform-image-line
    #:platform-input
    #:platform-input-text
    ;; platform-self.lisp (generated from its top-level definitions)

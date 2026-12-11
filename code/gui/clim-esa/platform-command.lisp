@@ -185,7 +185,7 @@ not a package."
 
 (defparameter +platform-frame-local-ops+
   '(:commands :command :where-is :modes :buffer :selection :node-at-point :document
-    :output-records :ui-state
+    :output-records :ui-state :scene
     :inspect :debug-report :lisp-state
     ;; SF1：outline 读 buffer 文本、REPLACE-FORM 改它（必要时先打开文件），都要在
     ;; buffer 所在线程跑。READ-FILE 先查已打开 buffer，也放这里。
@@ -233,6 +233,9 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
                                   :pane (getf args :pane)
                                   :records (if (getf args :records) t nil)
                                   :trace (or (getf args :trace) 20)))
+    ;; 2026-12-11：把「验的是哪个 image、哪个窗口、哪个 composer」合成一次查询。
+    ;; 冷启动和热装载会给出不同的 :image / :composer，先看这个再判断 UI。
+    (:scene (platform-scene frame))
     ;; 输入仿真**不是** frame-local：它要推送 SDL 事件、等队列，再经
     ;; EDITOR-CALL-ON-FRAME 读状态；在本线程编排，绝不在这里绘制。
     (:input-simulate (platform-input frame

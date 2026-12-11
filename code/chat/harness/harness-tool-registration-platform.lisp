@@ -704,6 +704,18 @@ whole backend."
                                    :trace (%editor-input-number-arg args "trace" 20))
                              exec))))))
 
+(defun %editor-tool-scene-definition ()
+  "The read-only `editor-scene' tool: image + UI target in one call."
+  (%editor-tool
+   "editor-scene"
+   "Identify the live target in one call: image boot mode/id/drift/unverified, window/layout/focus, page, per-pane caret/scroll, composer card/input geometry and the task bar. Use this before judging a UI or repaint claim; a hot-loaded image and a cold start are different targets."
+   eikonal.harness.util.json:+empty-object+
+   (lambda (args exec)
+     (declare (ignore args))
+     (list "text"
+           (%platform-ui-call "PLATFORM-SCENE-TEXT"
+                              (%platform-query :scene '() exec))))))
+
 (defun %editor-tool-input-definition ()
   "The write-class `editor-input' tool: real SDL keys/text/click/wheel."
   (%editor-tool
@@ -838,3 +850,198 @@ whole backend."
            (%run-dev-probe (%editor-arg args "name")
                            (%editor-arg args "env")
                            (%editor-input-number-arg args "timeout_ms" 300000))))))
+
+;;; ---------------------------------------------------------------------------
+;;; editor-finish: the evidence gate before "fixed"
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 2026-12-11 的输入框圆角连修 8 轮，探针 5 次全绿而用户看到的弧仍然断；根因之一是
+;;; "修好了"只是一句自然语言。这个工具把完成声明变成必填字段：级别、复现状态、修前/
+;;; 修后、父提交红/当前绿、真窗截图。它不证明证据为真（verifier 仍要重跑），但缺项
+;;; 或级别不匹配就不能返回 ACCEPTED，模型没法只靠措辞过关。
+
+(defparameter +editor-finish-parameters+
+  (list "bug"
+        (list "type" "string" "required" t
+              "description" "Short bug or symptom name.")
+        "kind"
+        (list "type" "string" "required" t
+              "description" "ui, startup, repaint or pure."
+              "enum" (vector "ui" "startup" "repaint" "pure"))
+        "level"
+        (list "type" "string" "required" t
+              "description" "Evidence level: L1 offscreen probe, L2 hot-loaded live window, L3 cold-start live window + real keys + screenshot."
+              "enum" (vector "L1" "L2" "L3"))
+        "reproduced"
+        (list "type" "string" "required" t
+              "description" "The exact reported state reproduced: focus, keystrokes, cold start, task bar, scroll.")
+        "restarted"
+        (list "type" "boolean"
+              "description" "Did you restart after the change? Required for L3 and for startup/repaint.")
+        "before"
+        (list "type" "string" "required" t
+              "description" "What failed before the change: probe output, missing pixels, screenshot observation.")
+        "after"
+        (list "type" "string" "required" t
+              "description" "What passed after the change, with the same observation.")
+        "probe_name"
+        (list "type" "string" "required" t
+              "description" "Committed probe file, e.g. check-composer-corners.lisp.")
+        "probe_parent"
+        (list "type" "string" "required" t
+              "description" "Result on the parent commit (must be a failure).")
+        "probe_head"
+        (list "type" "string" "required" t
+              "description" "Result on HEAD (must be a pass).")
+        "screenshot"
+        (list "type" "string"
+              "description" "Real-window screenshot path (required for ui/startup/repaint).")
+        "commit"
+        (list "type" "string"
+              "description" "Optional commit/HEAD id this claim is about."))
+  "editor-finish 的联合参数：只要求证据字段，不写文件。")
+
+(defun %finish-string (args key)
+  "KEY as a trimmed non-empty string, or NIL."
+  (let* ((value (%editor-arg args key))
+         (trimmed (and (stringp value)
+                       (string-trim '(#\Space #\Tab #\Newline #\Return) value))))
+    (and trimmed (plusp (length trimmed)) trimmed)))
+
+(defun %finish-screenshot-p (path)
+  "True when PATH names an existing image file."
+  (and (stringp path)
+       (plusp (length path))
+       (let* ((parsed (ignore-errors (uiop:parse-native-namestring path)))
+              (full (and parsed (uiop:merge-pathnames* parsed (uiop:getcwd))))
+              (type (and full (pathname-type full))))
+         (and full
+              (probe-file full)
+              (member (string-downcase (or type "")) '("png" "ppm" "jpg" "jpeg")
+                      :test #'equal)
+              t))))
+
+(defun %editor-finish-verdict (args)
+  "Validate a fix claim.  Returns (VALUES ACCEPTED-P MISSING REASONS TEXT)."
+  (let* ((bug (%finish-string args "bug"))
+         (kind (string-downcase (or (%finish-string args "kind") "")))
+         (level (string-upcase (or (%finish-string args "level") "")))
+         (reproduced (%finish-string args "reproduced"))
+         (before (%finish-string args "before"))
+         (after (%finish-string args "after"))
+         (probe-name (%finish-string args "probe_name"))
+         (probe-parent (%finish-string args "probe_parent"))
+         (probe-head (%finish-string args "probe_head"))
+         (screenshot (%finish-string args "screenshot"))
+         (commit (%finish-string args "commit"))
+         (restarted (multiple-value-bind (value present)
+                        (%platform-arg-value args "restarted")
+                      (and present (not (null value)) t)))
+         (missing '())
+         (reasons '()))
+    (dolist (pair (list (cons bug "bug")
+                        (cons kind "kind")
+                        (cons level "level")
+                        (cons reproduced "reproduced")
+                        (cons before "before")
+                        (cons after "after")
+                        (cons probe-name "probe_name")
+                        (cons probe-parent "probe_parent")
+                        (cons probe-head "probe_head")))
+      (unless (car pair) (push (cdr pair) missing)))
+    (unless (member kind '("ui" "startup" "repaint" "pure") :test #'string=)
+      (push (format nil "kind must be ui|startup|repaint|pure, got ~s" kind) reasons))
+    (unless (member level '("L1" "L2" "L3") :test #'string=)
+      (push (format nil "level must be L1|L2|L3, got ~s" level) reasons))
+    (when (and (member kind '("ui" "startup" "repaint") :test #'string=)
+               (not (string= level "L3")))
+      (push "ui/startup/repaint claims require L3 (cold-start live window + real keys + screenshot)"
+            reasons))
+    (when (and (string= level "L3") (not restarted))
+      (push "L3 means a cold start: restarted must be true" reasons))
+    (when (and (member kind '("ui" "startup" "repaint") :test #'string=)
+               (null screenshot))
+      (push "ui/startup/repaint claims require a real-window screenshot path" reasons))
+    (when (and screenshot (not (%finish-screenshot-p screenshot)))
+      (push (format nil "screenshot does not name an existing png/ppm/jpg: ~s" screenshot)
+            reasons))
+    (let ((accepted (and (null missing) (null reasons))))
+      (values accepted
+              (nreverse missing)
+              (nreverse reasons)
+              (with-output-to-string (out)
+                (if accepted
+                    (format out "FINISH: ACCEPTED (~a ~a)~%bug: ~a~@[ commit ~a~]~%reproduced: ~a~%probe: ~a (parent: ~a; HEAD: ~a)~%~@[screenshot: ~a~%~]"
+                            level kind bug commit reproduced probe-name
+                            probe-parent probe-head screenshot)
+                    (progn
+                      (format out "FINISH: NOT ACCEPTED~%")
+                      (when missing
+                        (format out "missing: ~{~a~^, ~}~%" missing))
+                      (when reasons
+                        (format out "reasons:~%~{  - ~a~%~}" reasons))))
+                (format out "Note: this checks the shape of the evidence, not its truth; a verifier must re-run the probe and inspect the screenshot.~%"))))))
+
+(defun %editor-tool-finish-definition ()
+  "The `editor-finish' evidence gate: refuse an unstructured \"fixed\"."
+  (%editor-tool
+   "editor-finish"
+   "Validate a fix claim before you say fixed. Requires bug, kind (ui/startup/repaint/pure), level (L1 offscreen/L2 hot-loaded/L3 cold-start live), reproduced, before, after, probe_name, probe_parent, probe_head. ui/startup/repaint need L3 + restarted + a real-window screenshot path. Returns ACCEPTED only when every field is present, the level matches the kind, and the screenshot exists. It does not prove the evidence is true."
+   +editor-finish-parameters+
+   (lambda (args exec)
+     (declare (ignore exec))
+     (list "text" (nth-value 3 (%editor-finish-verdict args))))))
+
+;;; ---------------------------------------------------------------------------
+;;; editor-verify: build the independent verifier prompt
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 同一进程里的 builder 不能既写又判。这里不自动 spawn（eikonal.harness 的
+;;; subagent 工具只接受 preset，不能从工具里安全地再调一个工具），而是把验收
+;;; 角色写死成一段可复制的 prompt：lead 用 subagent 把它发出去，子代理在 fresh
+;;; context 里只看用户报告与证据，不看补丁理由。
+
+(defun %editor-verify-text (args)
+  "Turn a complete finish claim into a verifier subagent prompt."
+  (multiple-value-bind (accepted missing reasons finish-text)
+      (%editor-finish-verdict args)
+    (declare (ignore missing reasons))
+    (if (not accepted)
+        (concatenate 'string
+                     finish-text
+                     (format nil "~%VERIFY: cannot build a verifier prompt until the claim is complete; fix the fields/reasons above.~%"))
+        (let ((bug (%finish-string args "bug"))
+              (kind (%finish-string args "kind"))
+              (level (%finish-string args "level"))
+              (reproduced (%finish-string args "reproduced"))
+              (before (%finish-string args "before"))
+              (after (%finish-string args "after"))
+              (probe (%finish-string args "probe_name"))
+              (parent (%finish-string args "probe_parent"))
+              (head (%finish-string args "probe_head"))
+              (screenshot (%finish-string args "screenshot")))
+          (with-output-to-string (out)
+            (format out "You are a verifier for an eikonal fix. You did NOT write this fix; do not trust its commit message. ~
+You must not edit source or call editor-act {op:\"edit\"}, lisp-source, lisp-load, or any other write tool. ~
+Use only read/editor/editor-act input/snapshot/run-probe.~%~%")
+            (format out "Claim:~%  bug: ~a~%  kind/level: ~a / ~a~%  reproduced: ~a~%  before: ~a~%  after: ~a~%  probe: ~a (parent: ~a; HEAD: ~a)~@[~%  screenshot: ~a~]~%~%"
+                    bug kind level reproduced before after probe parent head screenshot)
+            (format out "Verify, in this order:~%~
+1. Call editor {op:\"scene\"} and record image mode/hot, window, focus, composer ring/region. ~
+If the claim is L3, the target must be a cold start; if hot=yes or the image id differs, say so and FAIL.~%~
+2. Reproduce the reported state exactly (cold start if restarted; use editor-act {op:\"input\"} for real keys/text).~%~
+3. Run the probe on HEAD with run-probe; it must pass. If you can reach the parent commit (git worktree), it must fail there; if you cannot, put it under CANNOT_CHECK.~%~
+4. Inspect the screenshot; confirm it is the same target and the reported defect is gone. A synthetic ideal ring is not evidence.~%~
+5. Try one adjacent path for the same defect: focus/blur, typing, task bar, scroll, or a second restart.~%~%")
+            (format out "Return exactly:~%VERDICT: PASS|FAIL~%REPRODUCED: ...~%EVIDENCE: ...~%CANNOT_CHECK: ...~%")
+            (format out "If any step fails or cannot be checked, answer FAIL; do not write source.~%"))))))
+
+(defun %editor-tool-verify-definition ()
+  "The `editor-verify' prompt builder: a fresh-context, read-only verifier."
+  (%editor-tool
+   "editor-verify"
+   "Build a verifier prompt from a complete fix claim. It first runs the same evidence gate as editor-finish, then returns a prompt to pass to subagent: the verifier must reproduce the reported state, run the probe, inspect the screenshot, and answer VERDICT: PASS|FAIL. The verifier is instructed to be read-only and not to trust the fix."
+   +editor-finish-parameters+
+   (lambda (args exec)
+     (declare (ignore exec))
+     (list "text" (%editor-verify-text args)))))

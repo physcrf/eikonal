@@ -31,7 +31,7 @@ finished product's contract."
 
 (defparameter +finishing-checklist+
   '("Finishing: commit or revert the WIP; run make test/test-fast; restart to load source."
-    "Before you say fixed: reproduce the reported state (cold start if the user restarted), make the probe fail on the parent commit, and keep a live-window screenshot path. An offscreen probe alone is unverified - say so."
+    "Before you say fixed: reproduce the reported state (cold start if the user restarted), make the probe fail on the parent commit, and keep a live-window screenshot path. Call editor-finish with those fields; an offscreen probe alone is unverified - say so."
     "After two hypotheses that cannot reproduce the reported state, stop patching and instrument the last writer.")
   "Per-turn closing checklist (2026-12-11).
 

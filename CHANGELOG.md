@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 AI 流程工具：scene / finish / verify**：把「修好了」从一句话变成可检查的
+  现场。`editor {op:"scene"}` 一次给 image mode/id/hot/drift/loads、window/layout/focus、
+  pane rects、composer ring/inner/region/expanded/task-bar；轮首 UI 块也加了 `Image:` 行
+  （冷启动 `hot=no`，热装载 `hot=yes` 且带 unverified / restart 提示）。
+  `editor {op:"finish"}` 要求 bug/kind/level/reproduced/before/after/probe_name/
+  probe_parent/probe_head；ui/startup/repaint 还要 L3 + restarted + 真窗截图，缺项或
+  级别不符直接 `NOT ACCEPTED`。`editor {op:"verify"}` 在证据完整后生成一段 fresh-context
+  只读 verifier prompt（复现、跑探针、看截图、给 `VERDICT: PASS|FAIL`），交给 `subagent`。
+  探针 `dev/probes/check-scene-finish.lisp` 17/0；`EIKONAL_RUN=0 ./run.sh` 构建通过；
+  `make test-fast` 通过；未开真实用户窗口（探针用离屏 frame + 真帧截图）。
+
 - **2026-12-11 修复环路：先按报告的状态复现，再宣称「修好了」**：输入框圆角连修 8 轮、
   用户多次回报，离屏探针却多次全绿。问题不在画法，在环路：探针不能代表冷启动、
   3×3 宽容窗让缺像素也绿、每轮换一个假设并加一个重绘钩子。现在把规则落到会读到的地方：

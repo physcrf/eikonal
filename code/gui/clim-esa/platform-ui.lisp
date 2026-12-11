@@ -239,14 +239,47 @@ TRACE bounds the input-trace entries (NIL/0 omits them)."
                   (or (getf entry :type) "?")
                   (getf entry :detail)))))))
 
+(defun platform-image-text (image)
+  "The identity half of the turn prompt: mode, id, hot changes, drift, loads.
+
+HOT is DERIVED from drift/load-generation, not from UNVERIFIED-P: a clean cold
+boot also answers unverified (nothing has been run-test'd yet), but it is not the
+state the composer bug needed to distinguish.  A hot-loaded image gets the extra
+unverified/restart hint."
+  (when image
+    (let* ((raw-drift (getf image :drift))
+           (drift (if (integerp raw-drift) raw-drift 0))
+           (raw-loads (getf image :load-generation))
+           (loads (if (integerp raw-loads) raw-loads 0))
+           (hot (or (plusp drift) (plusp loads))))
+      (format nil "Image: mode=~a id=~a hot=~:[no~;yes~] drift=~a loads=~a~:[~; unverified~]~:[~; (restart to load source)~]"
+              (or (getf image :boot-mode) "?")
+              (or (getf image :image-id) "?")
+              hot drift loads
+              (and hot (getf image :unverified-p))
+              hot))))
+
+(defun platform-image-line ()
+  "One line naming the live image and whether it still matches its source.
+
+Cheap fields only: IMAGE-IDENTITY never computes the whole-tree hash.  The turn
+prompt puts this next to the worktree line so a hot-loaded image and a cold start
+are visibly different targets; the last minute of the composer bug was spent
+discovering exactly that difference."
+  (let ((image (ignore-errors (image-identity))))
+    (when image
+      (format nil "~a~%" (platform-image-text image)))))
+
 (defun platform-ui-summary-text (state)
-  "The compact turn-start UI block: focus, panes, record layer, last input.
+  "The compact turn-start UI block: image, focus, panes, record layer, last input.
 
 The record counts (and duplicate caret roles) are here on purpose: a ghost or a
 blank pane is a record/refresh question first, a pixel question last.  The last
 input events let the model see the user's real key path instead of asking for a
 screenshot."
   (with-output-to-string (out)
+    (let ((image-line (platform-image-line)))
+      (when image-line (write-string image-line out)))
     (let ((focus (getf state :focus))
           (page (getf state :page))
           (chat (getf state :chat))
@@ -291,6 +324,76 @@ screenshot."
                                             (let ((*print-length* 6)
                                                   (*print-level* 3))
                                               (prin1-to-string detail))))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Scene: image identity + the UI target in one call
+;;; ---------------------------------------------------------------------------
+
+(defun platform-ui-composer-state (frame)
+  "The composer card/input geometry, or NIL when FRAME has no composer.
+
+RING is the device-pixel outer/inner rectangle, REGION the sheet region.  On a
+cold start the region can be 0 while the card is still drawn; that mismatch is
+exactly what a repaint fix must see before it chooses a layer."
+  (let ((composer (with-noted-errors ()
+                    (eikonal.editor.chat::frame-chat-composer frame))))
+    (when composer
+      (let ((region (with-noted-errors ()
+                      (eikonal.clim:sheet-region composer))))
+        (multiple-value-bind (outer-l outer-t outer-r outer-b
+                              inner-l inner-t inner-r inner-b)
+            (with-noted-errors ()
+              (eikonal.editor.chat:chat-composer-ring-device-rect composer))
+          (list :ring (and outer-l (list outer-l outer-t outer-r outer-b))
+                :inner (and inner-l (list inner-l inner-t inner-r inner-b))
+                :region (and region
+                             (list (round (eikonal.clim:bounding-rectangle-width region))
+                                   (round (eikonal.clim:bounding-rectangle-height region))))
+                :expanded (and (ignore-errors
+                                 (eikonal.editor.chat:chat-composer-expanded-p composer))
+                               t)
+                :task-bar (and (ignore-errors
+                                 (eikonal.editor.chat:chat-task-bar-visible-p frame :peek t))
+                               t)))))))
+
+(defun platform-scene (frame)
+  "One call that identifies the live target: image, window, layout, focus, panes, composer.
+
+A UI claim must name this target.  A hot-loaded image and a cold start answer the
+same tool but are different states; SCENE keeps the identity next to the
+geometry so the model does not silently validate the wrong one."
+  (let ((ui (platform-ui-state frame :records nil :trace 0)))
+    (list :image (ignore-errors (image-identity))
+          :window (getf ui :window)
+          :layout (getf ui :layout)
+          :focus (getf ui :focus)
+          :page (getf ui :page)
+          :chat (getf ui :chat)
+          :panes (getf ui :panes)
+          :overlays (getf ui :overlays)
+          :composer (platform-ui-composer-state frame))))
+
+(defun platform-scene-text (scene)
+  "Render PLATFORM-SCENE for the agent: identity + geometry, one compact block."
+  (with-output-to-string (out)
+    (let ((image (getf scene :image))
+          (window (getf scene :window))
+          (layout (getf scene :layout))
+          (focus (getf scene :focus))
+          (composer (getf scene :composer)))
+      (when image
+        (format out "~a~%" (platform-image-text image)))
+      (format out "Window: ~ax~a  chat ~:[off~;on~]  editor ~:[off~;on~]  focus ~a~%"
+              (or (getf window :width) "?") (or (getf window :height) "?")
+              (getf layout :chat-visible)
+              (getf layout :editor-visible)
+              (or (getf focus :kind) "?"))
+      (when composer
+        (format out "Composer: ring=~s inner=~s region=~s expanded=~:[no~;yes~] task-bar=~:[no~;yes~]~%"
+                (getf composer :ring) (getf composer :inner) (getf composer :region)
+                (getf composer :expanded) (getf composer :task-bar)))
+      (dolist (pane (getf scene :panes))
+        (princ (platform-ui-pane-state-text pane) out)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Synthetic input (real SDL events, no drawing off the frame thread)

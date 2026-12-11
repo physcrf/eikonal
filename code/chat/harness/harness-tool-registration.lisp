@@ -161,7 +161,10 @@ editor installs it before any chat turn starts in practice.
          (append (%editor-tool-group-1)
                  (%editor-tool-group-2)
                  (list (%editor-tool-state-definition)
-                       (%editor-tool-input-definition))))
+                       (%editor-tool-scene-definition)
+                       (%editor-tool-input-definition)
+                       (%editor-tool-finish-definition)
+                       (%editor-tool-verify-definition))))
        ;; Groups 3/4 are image/runtime tools.  They work without a window too:
        ;; lisp-eval/load/inspect and the session tools only need the image.
        (%editor-tool-group-3)

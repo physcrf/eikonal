@@ -123,7 +123,7 @@ agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认
 ### 4.1 UI / 启动 / 重绘类：按报告的状态留红
 
 上面的 1–6 是纯层 bug 的循环；重绘类 bug 的「红」常常只在真实窗口的某个状态里出现
-（冷启动、焦点、任务条、滚动位置）。这类 bug 额外守四条：
+（冷启动、焦点、任务条、滚动位置）。这类 bug 额外守五条：
 
 - **按用户说的状态复现。** 用户说「重启之后」就在冷启动的窗口里复现；说「打字时」
   就先 `editor {op:"state"}`，再用 `editor-act {op:"input"}` 推真实按键。热装载的
@@ -138,6 +138,11 @@ agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认
 - **重绘问题优先收所有权。** 加一个 `:after` / 重绘入口就是把正确性押在落笔顺序上。
   目标是一个区域只有一个所有者（子窗格裁到内轮廓，或固定顺序的合成层）；补钩子的
   改动要在提交信息里写清为什么不能收所有权。
+- **先钉场景，再过证据门。** `editor {op:"scene"}` 一次给出 image mode/hot、window、
+  focus、pane rects、composer ring/region；`editor {op:"finish"}` 要求 level / 复现 /
+  修前 / 修后 / 父提交红 / HEAD 绿 / 截图，缺项直接 `NOT ACCEPTED`；`editor
+  {op:"verify"}` 把这些字段变成一段 fresh-context verifier prompt，交给 `subagent`，
+  verifier 只读、不信任补丁、必须给 `VERDICT: PASS|FAIL`。
 
 ## 5. 场景 DSL
 
