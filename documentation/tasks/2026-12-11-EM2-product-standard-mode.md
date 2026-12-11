@@ -81,6 +81,24 @@ worktree/仓库状态还没条件移除。
 
 ## 5. 结果
 
+### P4 档位对比与默认决定（2026-12-12，单次）
+
+同一条 `paragraph-edit` 任务、同一页面、deepseek-flash，只换动作空间：
+
+| 档 | 结果 | calls | steps | tokens | wall | errors | 工具 |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `:document` | PASS | 17 | 16 | 30,471 | 40.3s | 4 | editor/editor-act/read/grep |
+| `:editor-act` | PASS | 34 | 33 | 53,934 | 70.2s | 3 | editor/editor-act/read/grep/**bash×15**/read_image |
+
+- 两档都改对并保存；`:document` 的 calls/tokens 约为一半，且没有 bash/图片工具，
+  也没有跑偏到仓库巡检。`:editor-act` 虽然回答里说「no shell」，实际用了 15 次
+  bash（探索/查找保存命令），这是产品模式下不想要的。
+- **决定**：不改全局默认——这个 checkout 的默认仍是 `:editor-act`（当前用户是开发者，
+  自开发回路要 bash/lisp）；产品文档工作用 `EIKONAL_CHAT_MODE=document`。按页面自动
+  切档（打开 `.md`/`.eikon` 就进 document）需要按回合换动作空间，v1 不做。
+- P4 余项：任务集还只有 edit/formula；reorder list、cross-block replace、read image
+  未做；默认切换已按上面的决定记录，不再等更多数据。
+
 ### 文档档 persona（2026-12-12）
 
 - 原先部署默认 persona 是 Lisp master（2026-12-11 用户要求，所有页面统一），但

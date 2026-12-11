@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM2 P4 档位对比**：`paragraph-edit` 同一任务下 `:document`
+  17 calls / 16 steps / 30,471 tokens / 40.3s，`:editor-act` 34 / 33 / 53,934 /
+  70.2s（且用了 15 次 bash）；两档都通过。决定：全局默认仍是 `:editor-act`（开发
+  checkout），产品文档工作用 `EIKONAL_CHAT_MODE=document`；按页面自动切档 v1 不做。
 - **2026-12-12 文档档 persona**：`:document` 档在用户没显式选 persona 时改用
   `+document-persona-prefix+`（careful writing and document assistant），不再叠部署的
   Lisp master；开发档与显式 persona 不变。`check-document-mode` 9/0（新增「prompt
