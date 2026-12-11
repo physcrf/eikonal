@@ -26,6 +26,7 @@
 (defparameter *em1-workspace* (env "EM1_WORKSPACE"))
 (defparameter *out* (env "EM1_OUT"))
 (defparameter *mode-name* (env "EM1_MODE" "repair"))
+(defparameter *page* (env "EM1_PAGE"))
 (defparameter *timeout* (or (ignore-errors (parse-integer (env "EM1_TIMEOUT" "600")))
                             600))
 (defparameter *task* (env "EM1_TASK" "unknown"))
@@ -107,6 +108,29 @@
 (unless (wait-until (lambda () (and *frame* (eikonal.editor.api:editor-window *frame*))))
   (error "the offscreen frame did not start"))
 (sleep 0.3)
+;; Optional document task: open PAGE before the chat bridge/turn, so the
+;; :document mode and its document-context section see a real page.
+(cl:in-package #:eikonal.editor.base)
+(define-internal-command (com-eval-open :command-table global-table)
+    ((path 'string))
+  (open-path path))
+(cl:in-package #:cl-user)
+
+(when *page*
+  (eikonal.clim:execute-frame-command
+   *frame* (list 'eikonal.editor.base::com-eval-open (namestring *page*)))
+  (unless (wait-until
+           (lambda ()
+             (let ((description
+                     (ignore-errors
+                       (eikonal.editor.chat:editor-page-description *frame*))))
+               (and description
+                    (let ((path (getf description :path)))
+                      (and path (string= (namestring path) (namestring *page*)))))))
+           :seconds 20)
+    (error "the page ~a did not open" *page*))
+  (sleep 0.3))
+
 (setf eikonal.chat:*editor-bridge*
       (eikonal.editor.base::editor-bridge-for-frame *frame*))
 

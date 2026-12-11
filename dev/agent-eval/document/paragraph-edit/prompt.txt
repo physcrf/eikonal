@@ -1,0 +1,1 @@
+In the current page, replace the word "lazy" with "sleepy" and save the page. Report the revision before and after, and confirm the page text changed. Do not touch the file with shell commands; use the editor tools.

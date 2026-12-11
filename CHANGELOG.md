@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM2 首个端到端文档任务**：fixture
+  `dev/agent-eval/document/paragraph-edit/`（把页面里的 `lazy` 改成 `sleepy` 并
+  保存），`run-turn.lisp` 加 `EM1_PAGE` 在回合前真打开页面。deepseek-flash 第一次
+  跑：completed，17 calls / 16 steps / 30,471 tokens / 40.3s；工具只有
+  editor/editor-act/read/grep（无 bash/lisp），`editor-act {op:"edit"}` 改正文、
+  `save-buffer` 落盘，check 通过。4 个 tool error 是 editor 查询超时，模型绕过后
+  完成。
 - **2026-12-12 EM2 P0/P1 live 验证**：离屏 frame 打开 `.eikon`，真 bridge 下
   `editor-current-page`/`:selection`/`:node-at-point` 都返回页面、revision、选区
   （真实 SDL `C-space right right`）和光标块；`:document` 实际注册

@@ -81,6 +81,21 @@ worktree/仓库状态还没条件移除。
 
 ## 5. 结果
 
+### P2/P4 首个端到端文档任务（2026-12-12）
+
+- 新 fixture `dev/agent-eval/document/paragraph-edit/`：页面正文
+  “The quick brown fox jumps over the lazy dog.”，任务是把 `lazy` 改成 `sleepy`
+  并保存；`check.sh` 要求盘上页面含 `sleepy` 且不含 `lazy`。
+- `run-turn.lisp` 加可选 `EM1_PAGE`：在 bridge/回合之前真打开页面，`:document`
+  档和 `eikonal:document-context` 因此看到真实文档页。
+- 第一次真模型跑（deepseek-flash）：completed，17 calls / 16 steps / 30,471 tokens /
+  40.3s；工具只有 `editor` / `editor-act` / `read` / `grep`（无 bash、无 lisp），
+  `editor-act {op:"edit"}` 用 `expect_revision: 0` 替换 `lazy→sleepy`，
+  `save-buffer` 写回，`check.sh` 通过。4 个 tool error 是 editor 查询 5s 超时，
+  模型改用 `where-is C-x C-s` 绕过，不影响结果。
+- 这是 P2 完成定义（页面真的变了、保存了）与 P4 任务集的第一个用例；P2 的 undo
+  验证、P3 公式、P4 的对比/默认切换仍未做。
+
 ### P1 文档工具路由（2026-12-12，第一片）
 
 - 新动作空间 `:document`（`EIKONAL_CHAT_MODE=document`）：平台工具只给

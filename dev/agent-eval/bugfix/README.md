@@ -3,6 +3,10 @@
 Model-level bug-fix fixtures for the EM1 mode.  This is a manual probe, not a
 gate; it calls the real model and costs tokens.
 
+`EM1_PAGE=/path/page.eikon` opens a document page before the chat bridge/turn;
+used by the EM2 document tasks in `../document/`.  `EM1_MODE=document` selects the
+product action space.
+
 ## Control fixtures
 
 `run.py` copies `fixtures/<id>/workspace/` to a temp workspace, asks the chat
