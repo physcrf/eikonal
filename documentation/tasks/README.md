@@ -49,7 +49,7 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列：EM2（design 占位）；EM1 已完成（带偏差，2026-12-11）。** SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；
+**当前队列：EM3（design，live-first repair）+ EM2（design 占位）；EM1 已完成（带偏差，2026-12-11）。** SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；
 MM1 的 2 条图像 A/B、VR1 的真实 `verify-run` 都已用本机 key 实跑（VR1 `VERDICT: PASS`）；所有外部证据项均已落盘（各任务页 §5）。来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
 场记见 [postmortem 0001](../postmortem/0001-composer-corners.md) 与各任务页 §0）。
 UP1（表格单元格上下循环）已完成（文件 §6）；CG5（段落级跨帧增量记录）完成（带偏差）：
@@ -65,6 +65,7 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 | :--- | :--- | :--- | :--- |
 | EM1 Eikonal 自己的标准模式：身份/路由/验收/自托管 | [2026-12-11-EM1-own-standard-mode.md](2026-12-11-EM1-own-standard-mode.md) | 完成（带偏差，2026-12-11） | 模式 prompt 四段/guardrails、`:repair` 9 工具、control 3/3；真 bug：eikonal 首跑失败（406k/96）、第二跑通过（160k/97，修好 `0109a3e7`）；DSH 96.7k/41 更省，见文件 §5 |
 | EM2 产品标准模式（document-first） | [2026-12-11-EM2-product-standard-mode.md](2026-12-11-EM2-product-standard-mode.md) | design 占位（2026-12-11） | 占位见文件；不先于 EM1 开工 |
+| EM3 Live-first repair：把预算从探索/验证移到活 image | [2026-12-11-EM3-live-first-repair.md](2026-12-11-EM3-live-first-repair.md) | design（2026-12-11） | 规划见文件；先 S1 回合快照 + S2 一键验证，再谈 gate/fixture |
 | SD1 自开发回合安全：turn prompt 不执行工作树脚本、pin 可见 | [2026-12-11-SD1-self-dev-turn-safety.md](2026-12-11-SD1-self-dev-turn-safety.md) | 完成（2026-12-11） | prompt 直接读租约/pins，不再执行工作树脚本；改脚本后 `script changed (not run)`、`HACKED` 0 次；探针 10/0；`make pin` 写 eikonal `36b3a56d` / clim `23ad686` / harness `ca3d10c`，见文件 §5 |
 | RK1 段落复用键补 placement 维度，复用/重录像素等价 | [2026-12-11-RK1-record-reuse-placement-key.md](2026-12-11-RK1-record-reuse-placement-key.md) | 完成（2026-12-11） | 记录键改成 `(内容键 放置键)`，放置键是每行 box-x 快照；组宽 600→580 后 `recorded=38 reused=0`，全量重录 491 条记录逐项一致；增量 50 字仍 `recorded=1 reused=40`；探针 9/0，见文件 §5 |
 | EA1 editor-act 的副作用：破坏性命令 checkpoint、settle、restore | [2026-12-11-EA1-editor-act-reversibility.md](2026-12-11-EA1-editor-act-reversibility.md) | 完成（2026-12-11） | `revert-buffer` 前写 `<state>/buffer-checkpoints` 0600 checkpoint（写失败拒绝命令）；settle 连 2 次签名相同才返回并报 `:settled/:polls/:settled-ms`；restore 把 typed 正文换回 before 或报 `:left-text`；探针 11/0，见文件 §5 |

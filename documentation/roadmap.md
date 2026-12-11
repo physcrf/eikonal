@@ -119,6 +119,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 | :--- | :--- | :--- | :--- |
 | EM1 自开发标准/repair 模式 | [2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md) | 完成（带偏差；一次真 bug pass，repair 未默认） | 身份、工具路由、验收契约、自托管安全；先量后改，服务于「agent 修 eikonal」 |
 | EM2 产品标准模式（document-first） | [2026-12-11-EM2-product-standard-mode.md](tasks/2026-12-11-EM2-product-standard-mode.md) | design 占位（2026-12-11） | 面向用户的文档/写作/公式默认对话；默认不把 bash/git 当第一选择；依赖 EM1 的 mode 机制 |
+| EM3 live-first repair | [2026-12-11-EM3-live-first-repair.md](tasks/2026-12-11-EM3-live-first-repair.md) | design（2026-12-11） | 回合快照、一键验证、live-first 门、探针缓存、live-state fixture；把预算从探索/验证移到活 image |
 
 两条线共用 `eikonal.harness` 的 engine 与 EM1 的 mode prompt/preset 机制，但
 prompt、工具面、完成定义不同：EM1 修「agent 修 eikonal」，EM2 修「用户用 eikonal

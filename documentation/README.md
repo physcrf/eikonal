@@ -103,10 +103,11 @@
 
 ### 当前任务
 
-**当前任务：EM2（产品标准模式占位）。** EM1（Eikonal 自己的标准模式）已完成
-（带偏差，2026-12-11）：模式 prompt 四段/guardrails 与 `:repair` 落地，control
-eval 3/3；真 bug 首跑失败、加 guardrails 后第二跑通过（DSH 仍更省），`:repair`
-保持 opt-in，见
+**当前任务：EM3（live-first repair）与 EM2（产品标准模式占位）。** EM1 已完成
+（带偏差）：`:repair` 最新 127k tokens / 88 calls / 81 steps 通过，但仍比 DSH
+（96.7k / 41 steps）贵；EM3 规划把运行时事实和验证从模型步数移到 harness，见
+[2026-12-11-EM3-live-first-repair.md](tasks/2026-12-11-EM3-live-first-repair.md)。
+EM1 的模式 prompt/预算见
 [2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md)；
 EM2 占位见
 [2026-12-11-EM2-product-standard-mode.md](tasks/2026-12-11-EM2-product-standard-mode.md)，
