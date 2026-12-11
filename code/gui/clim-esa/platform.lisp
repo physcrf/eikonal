@@ -213,10 +213,14 @@
   (typep record 'eikonal.typesetting.clim:typeset-highlight-record))
 
 (defun platform-output-record-report (frame pane)
-  "PANE 的 output history 概览：条数、深度、类型计数、高亮记录。
+  "PANE 的 output history 概览：条数、深度、类型计数、高亮记录、段落复用键。
 
 高亮记录带 `:depth` 与 `:parent`：`DOCUMENT-CONTENT-RECORD` 里的那条就是 CG5.2 的
 内容 wrapper 吃进去的旧光标；同一个 ROLE 出现两次就是重影的直接证据。
+
+段落记录（RK1）把内容键与放置键分开报：`:content-base` 是段首下标，
+`:placement-first-x` 是第一行第一个盒的 x。同一内容键、不同 placement 的 two 条
+记录如果同时留在 history 里，就是复用错位的直接线索。
 "
   (when pane
     (let* ((history (with-noted-errors ()
@@ -224,11 +228,25 @@
            (counts (make-hash-table :test #'equal))
            (total 0)
            (max-depth 0)
-           (highlights '()))
+           (highlights '())
+           (paragraphs '()))
       (labels ((walk (record depth parent)
                  (incf total)
                  (setf max-depth (max max-depth depth))
                  (incf (gethash (platform-record-kind-name record) counts 0))
+                 (when (typep record 'eikonal.editor.surface::document-paragraph-record)
+                   (let ((content (with-noted-errors ()
+                                    (eikonal.editor.surface::document-paragraph-record-content-key
+                                     record)))
+                         (placement (with-noted-errors ()
+                                      (eikonal.editor.surface::document-paragraph-record-placement-key
+                                       record))))
+                     (push (list :content-base (and content (fourth content))
+                                 :content-width (and content (first content))
+                                 :placement-lines (and placement (length placement))
+                                 :placement-first-x
+                                 (and placement (car (first placement))))
+                           paragraphs)))
                  (when (platform-record-highlight-p record)
                    (push (list :role (with-noted-errors ()
                                        (eikonal.typesetting.clim:typeset-highlight-record-role
@@ -285,6 +303,7 @@
               :kinds (loop for kind being the hash-keys of counts using (hash-value count)
                            collect (cons kind count))
               :highlights (nreverse highlights)
+              :paragraphs (nreverse paragraphs)
               :duplicate-highlight-roles duplicates)))))
 
 (defun platform-output-records (&optional frame pane)

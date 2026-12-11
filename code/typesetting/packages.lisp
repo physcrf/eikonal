@@ -42,6 +42,7 @@
    #:layout-line-prefix-stops
    #:line-box-descent #:line-box-y #:line-box-node-first #:line-box-node-last #:line-box-path
    #:line-box-trailing #:line-box-paragraph-key
+   #:line-box-paragraph-placement-key
    #:layout #:layout-p #:make-layout #:layout-lines
    #:paginate #:page #:page-p #:page-index #:page-start-line #:page-end-line
    #:page-y0 #:page-y1 #:layout-page-at-line #:layout-page-at-y #:layout-flows #:layout-index

@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 RK1 段落记录复用键补 placement 维度**：`document-paragraph-record`
+  的复用键从只看内容改成 `(内容键 放置键)`。放置键是排版层的
+  `line-box-paragraph-placement-key`：行自身 x + 每个 box 的 x 快照，组对齐（右/居中）、
+  缩进、悬挂缩进、公式编号变化都会让它 miss，不再复用旧位置的记录（用户气泡文字
+  跑到最左）。`document-paragraph-record` 分开存 `paragraph-content-key` /
+  `paragraph-placement-key`，`editor {op:"records"}` 的 `:paragraphs` 分别报告；
+  `theme-refresh-view` 顺手清 pane 的段落记录缓存。探针
+  `dev/probes/check-record-reuse-equivalence.lisp` 9/0：组宽 600→580 后
+  `recorded=38 reused=0`，与全量重录的 491 条文本记录逐项一致；同一放置再刷新
+  `recorded=0 reused=38`。`check-record-incremental` 仍 8/0（50 字 `recorded=1
+  reused=40`），`make test` 383/0。真实气泡窗口未开（L1）。
+
 - **2026-12-11 SD1 自开发回合安全：turn prompt 不再执行工作树脚本**：轮首的
   `Agent lock:` 改为直接读 `.git/agent-worktree.lock/owner`（session/pid/epoch/note +
   剩余分钟），不再 `bash dev/agent-lock.sh`；脚本内容只比 `git hash-object`

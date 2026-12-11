@@ -108,21 +108,37 @@ replayed.  Answers the history record, or NIL when the pane has no history yet.
 ;;;
 ;;; 普通段落以前没有记录：display 把每一行、每个盒直接画进 history。于是 revision
 ;;; 一变，整页的 text/graphics record 都要重录。这里给**每个段落**一条 compound
-;;; record，键是排版层的 `LINE-BOX-PARAGRAPH-KEY`（内容 + 段首下标 + 宽度/样式）；
-;;; 下一次重排时键没变的段落直接复用旧记录，只平移位置，不再重录。
+;;; record，键是 `(内容键 放置键)`：内容键是排版层的 `LINE-BOX-PARAGRAPH-KEY`（内容 +
+;;; 段首下标 + 宽度/样式），放置键是每行 box 的 x 快照（RK1，组对齐/缩进/编号都会
+;;; 改它）。下一次重排时两部分都没变的段落直接复用旧记录，只平移位置，不再重录。
 ;;;
 ;;; 段落记录里保存 presentation segment（相对记录原点的 y），复用时按新位置平移，
 ;;; 这样 `PANE-PRESENTATION-SEGMENTS` 的缓存不会因为复用而丢。
 
 (defclass document-paragraph-record (eikonal.clim:standard-sequence-output-record)
-  ((paragraph-key :initarg :paragraph-key :reader document-paragraph-record-key)
+  ((paragraph-content-key
+    :initarg :paragraph-content-key
+    :reader document-paragraph-record-content-key
+    :documentation "排版层的 LINE-BOX-PARAGRAPH-KEY：内容 + 段首下标 + 宽度/样式。")
+   (paragraph-placement-key
+    :initarg :paragraph-placement-key
+    :reader document-paragraph-record-placement-key
+    :documentation "每行 box 的 x 快照；组对齐/缩进/编号变化时内容键不变，靠它失效。")
    (segments :initarg :segments :initform nil
              :accessor document-paragraph-record-segments))
   (:documentation "One typeset paragraph as a CLIM compound output record.
 
-Children are the paragraph's text/graphics/presentation records, recorded at page
-coordinates.  Reusing the record across a relayout moves the whole compound; the
-paragraph key is what decides reuse."))
+The two halves of the cache key are stored separately so `editor {op:\"records\"}'
+can report content identity and placement identity without guessing which half
+changed.  Content alone was the CG5.1 key; placement is RK1."))
+
+(defun document-paragraph-record-key (record)
+  "The reuse key: (CONTENT-KEY PLACEMENT-KEY).
+
+The record cache is an EQUAL hash table, and PLACEMENT-KEY is a list of copied
+x numbers, so the same layout produces the same key and a moved group misses."
+  (list (document-paragraph-record-content-key record)
+        (document-paragraph-record-placement-key record)))
 
 (defvar *document-surface-reused-paragraphs* nil
   "Hash KEY -> old DOCUMENT-PARAGRAPH-RECORD, bound while a retained page rebuilds.")

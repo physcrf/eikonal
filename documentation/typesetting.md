@@ -121,6 +121,10 @@ layout-line-range-for-node ; 节点占的页级行区间（测试/诊断）
 ## 5. 增量
 
 - 段落缓存键：`(宽度, style-context, 节点列表)`；
+- 段落**记录**放置键（RK1）：`line-box-paragraph-placement-key` 给「行自身 x + 每个
+  box 的 x」快照；GUI 的记录复用键是 `(内容键 放置键)`。组对齐（右/居中）、缩进、
+  悬挂缩进、公式编号都会改 box-x 而不改节点列表，所以内容键不变、放置键变时必须
+  重录。不要用「第一个盒子的 x」当代理，也不要再让缓存只看内容键。
 - 未改段落复用盒对象；
 - 内容行索引（CM3 T2）：`layout-content-lines` 从文档顺序收集带位置的行，按
   `layout + %LAZY-TICK` 缓存；`layout-line-index` 在它上面二分。包装行（只有块盒、

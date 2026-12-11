@@ -558,16 +558,33 @@ hit-testing still sees the screen position.
                    (+ box-x (eikonal.typesetting:box-width box))
                    (+ baseline (eikonal.typesetting:box-depth box)))))))))
 
+(defun %document-surface-paragraph-placement-key (line-index start end)
+  "Snapshot the x of every box in the paragraph's lines START..END.
+
+This is the placement half of the record cache key (RK1): it is taken from the
+typeset layout itself, so group alignment, indent and equation-number boxes are
+all represented without a proxy."
+  (loop for number from start below end
+        collect (eikonal.typesetting:line-box-paragraph-placement-key
+                 (eikonal.typesetting:line-index-line line-index number))))
+
 (defun %document-surface-record-paragraph (pane line-index start end x draw-y)
   "Record (or reuse) the paragraph covering LINE-INDEX lines START..END.
 
 The visual record is built at paragraph-relative coordinates, then positioned
 at (X, DRAW-Y + first line Y), so a reused record is moved by setting its
 position.  Presentations are recorded separately at absolute coordinates.
-"
+
+The cache key is (CONTENT-KEY PLACEMENT-KEY): content is the typesetting
+paragraph key, placement is the per-line box-x snapshot.  A right-aligned group
+whose width changed keeps its content key while every box tilts, so using
+content alone would reuse stale pixels."
   (let* ((first (eikonal.typesetting:line-index-line line-index start))
          (base-y (eikonal.typesetting:line-box-y first))
-         (key (eikonal.typesetting:line-box-paragraph-key first))
+         (content-key (eikonal.typesetting:line-box-paragraph-key first))
+         (placement-key (%document-surface-paragraph-placement-key
+                         line-index start end))
+         (key (list content-key placement-key))
          (reused (and *document-surface-reused-paragraphs*
                       (gethash key *document-surface-reused-paragraphs*)))
          (record-y (+ draw-y base-y)))
@@ -588,7 +605,9 @@ position.  Presentations are recorded separately at absolute coordinates.
              (*presentation-segments* nil))
          (setf record
                (eikonal.clim:with-output-to-output-record
-                   (pane 'document-paragraph-record record :paragraph-key key)
+                   (pane 'document-paragraph-record record
+                         :paragraph-content-key content-key
+                         :paragraph-placement-key placement-key)
                  (loop for number from start below end
                        for line = (eikonal.typesetting:line-index-line line-index number)
                        for y = (- (eikonal.typesetting:line-box-y line) base-y)

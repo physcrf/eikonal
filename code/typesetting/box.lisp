@@ -151,6 +151,23 @@ ROW-GEOMETRY 是 `(Y . HEIGHT)` 的向量，按块内行顺序排；绘制/命�
   ;; （用户 2026-11-02 报「输入空格光标不动」）。只给 LAYOUT-CARET 用。
   (trailing '() :type list))
 
+(defun line-box-paragraph-placement-key (line)
+  "The placement half of a paragraph record key, as a snapshot of LINE's x.
+
+The content key (`LINE-BOX-PARAGRAPH-KEY') says *what* the paragraph is; this
+says *where its boxes sit*.  Group alignment (right/centre), indent, hanging
+offsets and equation-number boxes all move `BOX-X` without changing the node
+list, so a record cache keyed only by content reuses last frame's boxes at the
+wrong x (the 2026-12-11 user bubble drifting to the left).
+
+Taking the line's own x plus every box's x is deliberately literal: it is the
+exact state the recorder paints.  Do not replace it with a proxy such as the
+first box's x -- a later per-line offset would slip through again.  The values
+are copied, not referenced, so a later layout may mutate the boxes safely."
+  (cons (box-x line)
+        (loop for box in (line-box-boxes line)
+              collect (box-x box))))
+
 (defstruct (layout (:conc-name layout-))
   (cache-key nil)
   (lines #() :type vector)

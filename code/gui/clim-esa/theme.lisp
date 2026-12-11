@@ -20,6 +20,11 @@ DOCUMENT-SURFACE-PANE 的版面按 document revision / 宽度缓存；face 变�
 这里显式丢掉它的布局缓存（行高/字宽/字体都跟 face 走）。"
   (when (typep pane 'eikonal.editor.surface:document-surface-pane)
     (bump-style-epoch)
+    ;; RK1 S3: the paragraph record cache lives on the pane, not in the layout, so
+    ;; invalidating the layout alone leaves records measured under the old face
+    ;; available for the next relayout.  The style epoch is in the content key, but
+    ;; clearing here makes the invalidation explicit instead of key-dependent.
+    (clrhash (eikonal.editor.surface::document-surface-paragraph-record-cache pane))
     (with-noted-errors () (eikonal.editor.surface:document-surface-invalidate-layout pane)))
   ;; T8d-2 之后没有 fundamental view / eikonal.clim.view 这一层，窗格只剩 document surface。
   nil)

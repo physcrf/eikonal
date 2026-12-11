@@ -1,6 +1,6 @@
 # RK1 段落记录复用键：placement 维度 + 「复用 vs 重录」像素等价
 
-状态：**design**（2026-12-11，未开工）；拥有文件：`code/gui/clim-esa/document-surface-paint.lisp`、
+状态：**完成**（2026-12-11）；拥有文件：`code/gui/clim-esa/document-surface-paint.lisp`、
 `code/gui/clim-esa/document-record.lisp`、`documentation/typesetting.md`（placement-key 一行）、
 `dev/probes/check-record-reuse-equivalence.lisp`（新建）。**只动 key 与探针，不重写 paint 路径。**
 
@@ -80,6 +80,41 @@ CG5.1 的复用键是 `LINE-BOX-PARAGRAPH-KEY`（内容 + 段首下标 + 宽度/
 `%document-surface-record-paragraph` 与 typesetting 的 key 函数；不要顺手动 paint。
 开工前 `./dev/agent-lock.sh acquire "RK1"`。
 
-## 5. 结果（未开工）
+## 5. 结果（2026-12-11，完成）
 
-（完成后写：key 的最终形状、红/绿探针输出、50 字与滚动数字、主题/resize 的结论。）
+改了：
+
+- `code/typesetting/box.lisp` + `packages.lisp`：新增并导出
+  `line-box-paragraph-placement-key`——「行自身 box-x + 每行所有 box 的 x」快照，
+  明确不用「第一个盒子的 x」当代理。
+- `code/gui/clim-esa/document-record.lisp`：`document-paragraph-record` 拆成
+  `paragraph-content-key` / `paragraph-placement-key` 两个 slot；复用键
+  `document-paragraph-record-key` 返回 `(内容键 放置键)`。
+- `code/gui/clim-esa/document-surface-paint.lisp`：`%document-surface-record-paragraph`
+  的缓存键改为 `(内容键 放置键)`，placement 由
+  `%document-surface-paragraph-placement-key` 从当前 line-index 直接快照；录制不变。
+- `code/gui/clim-esa/platform.lisp`：`editor {op:"records"}` 的 `:paragraphs` 分别报
+  `:content-base` / `:content-width` 与 `:placement-lines` / `:placement-first-x`。
+- `code/gui/clim-esa/theme.lisp`：`theme-refresh-view` 清段落记录缓存（S3）。
+- `documentation/typesetting.md` §5 一行；`dev/probes/check-record-reuse-equivalence.lisp`
+  （新建，手动探针）。
+
+红前绿后：
+
+- 父提交（stash 掉本条改动）跑探针：`placement 键未实现`，1 项 1 失败。
+- 改后：9 项 0 失败（`@@@ RECORD-REUSE-EQUIVALENCE-OK`）。关键数字：
+  - 组宽 600 → 580，内容/文字不动：内容键 `equal`，放置键不同，组合键不同；
+  - 改宽刷新 `recorded=38 reused=0`（旧键会 38/0 反过来，全部复用旧位置）；
+  - 改宽后的记录与「清 history + 清 pane 缓存后全量重录」逐项一致
+    （491 条文本记录，absolute x/y + 文本全等）；
+  - 同一放置再刷新 `recorded=0 reused=38`，增量收益没退化；
+  - `editor {op:"records"}` 报出
+    `:content-base 0 :content-width 692 :placement-lines 1 :placement-first-x 278.0`。
+- `dev/probes/check-record-incremental.lisp` 仍 8/0：连打 50 字 `recorded=1 reused=40`。
+- `make test` 383/0。
+
+偏差/未做：
+
+- 探针用「同一段内容、组宽 600→580」制造 placement 变化，而不是真的去改同组另一个
+  段落的宽度；两者对缓存键等价（内容键不变、box-x 变）。真实气泡窗口未开，属 L1。
+- 未测主题切换后的墨色像素；只确认主题入口会清 pane 缓存并丢版面。
