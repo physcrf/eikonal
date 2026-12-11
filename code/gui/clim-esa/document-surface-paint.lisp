@@ -661,7 +661,7 @@ content alone would reuse stale pixels."
        (let ((parent (eikonal.clim:output-record-parent reused)))
          (when parent (eikonal.clim:delete-output-record reused parent)))
        (unless (eikonal.clim:output-record-parent reused)
-         (setf (eikonal.clim:output-record-position reused) (values x record-y))
+         (setf (eikonal.clim:output-record-position reused) (values (+ x (eikonal.typesetting:box-x first)) record-y))
           (incf *document-surface-reused-paragraph-count*)
           (%document-surface-trace-paragraph reused :reuse first placement-key)
          (eikonal.clim:add-output-record
@@ -684,7 +684,7 @@ content alone would reuse stale pixels."
                        do (dolist (box (eikonal.typesetting:line-box-boxes line))
                             (paint-document-item pane painter box)))))
          (when record
-           (setf (eikonal.clim:output-record-position record) (values x record-y))
+           (setf (eikonal.clim:output-record-position record) (values (+ x (eikonal.typesetting:box-x first)) record-y))
            (incf *document-surface-recorded-paragraph-count*)
           (%document-surface-trace-paragraph record :new first placement-key)
            (eikonal.clim:add-output-record
