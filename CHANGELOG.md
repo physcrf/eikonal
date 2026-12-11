@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 文档档 persona**：`:document` 档在用户没显式选 persona 时改用
+  `+document-persona-prefix+`（careful writing and document assistant），不再叠部署的
+  Lisp master；开发档与显式 persona 不变。`check-document-mode` 9/0（新增「prompt
+  不含 Lisp master」断言）。
 - **2026-12-12 P3 公式任务 + `command-failed` 修复**：
   `dev/agent-eval/document/formula-append/` 在 `.eikon` 页里用
   `page-set-node` 插入 `E = mc^2` 并保存。三次跑暴露并修了两层：①

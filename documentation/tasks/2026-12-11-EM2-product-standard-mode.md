@@ -81,6 +81,16 @@ worktree/仓库状态还没条件移除。
 
 ## 5. 结果
 
+### 文档档 persona（2026-12-12）
+
+- 原先部署默认 persona 是 Lisp master（2026-12-11 用户要求，所有页面统一），但
+  `:document` 档的 mode prompt 已经是 document assistant；两者叠在一起会自相矛盾。
+- 现在 `agent-persona-prefix` 在 agent 的 action-space 是 `:document`、且用户没有
+  显式选 persona 时，用 `+document-persona-prefix+`（careful writing and document
+  assistant）；开发档仍用部署的 Lisp master，显式 persona 仍优先。
+- `check-document-mode` 9/0：prompt 含 document 身份/路由/完成定义、**不含 Lisp
+  master**、allow 集 3 个、bash/write/edit/apply_patch 不可见、read/grep/glob 仍留。
+
 ### P3 公式任务（2026-12-12）
 
 fixture `dev/agent-eval/document/formula-append/`：页面 `Energy: `，任务是在段落下方

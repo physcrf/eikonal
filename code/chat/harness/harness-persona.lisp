@@ -23,17 +23,27 @@
 (defvar *agent-persona-sections* (make-hash-table :test #'eq)
   "agent → 它作用域里那段 persona section 的 disposer（防重注册）。")
 
+(defparameter +document-persona-prefix+
+  "You are a careful writing and document assistant. Keep the author's terminology and
+only change what the request asks for; the document is the source of truth."
+  "EM2 文档档的默认 persona；部署的 Lisp-master 前缀只属于开发档。")
+
 (defun deployment-persona-prefix (backend)
   "这棵树的部署默认 persona 前缀：调用方显式给过就用它，否则 eikonal 的缺省。"
   (or (getf (harness.chat.backend.config-overrides backend) :persona-prefix)
       +eikonal-persona-prefix+))
 
 (defun agent-persona-prefix (agent fallback)
-  "AGENT 当前身份的前缀；没选过就用 FALLBACK（部署默认）。"
+  "AGENT 当前身份的前缀；没选过就用 FALLBACK（部署默认）。
+
+`:document` 档的部署默认是文档 persona，不是 Lisp master：身份是 mode 管的，persona
+只提供语气；显式选过 persona 时仍以用户选择为准。"
   (bt:with-lock-held (*agent-persona-lock*)
     (let ((key (gethash agent *agent-personas*)))
       (or (and key (eikonal.chat:chat-persona-prefix key))
-          fallback))))
+          (if (eq (agent-action-space-mode agent) :document)
+              +document-persona-prefix+
+              fallback)))))
 
 (defun ensure-agent-persona-section (agent fallback)
   "给 AGENT 的作用域挂上动态 persona section；返回 disposer（挂不上给 NIL）。

@@ -87,6 +87,11 @@
              (format t "~&@@@ prompt length: ~d~%" (length prompt))
              (check "document 身份在 prompt 里"
                     (and (search "You are Eikonal's document assistant" prompt) t))
+             (check "document 档的 persona 不是 Lisp master"
+                    (and (search "careful writing and document assistant" prompt)
+                         (null (search "Lisp master working on Eikonal development"
+                                       prompt))
+                         t))
              (check "document 路由在 prompt 里"
                     (and (search "Work on the user's current page" prompt) t))
              (check "不再有自开发的 Route by question type"

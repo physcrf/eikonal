@@ -290,6 +290,13 @@ registration, not a second source of truth.  Non-platform harness tools
                   (eikonal.harness.api.values:tool-set-definitions
                    set)))))))
 
+(defun agent-action-space-mode (agent)
+  "AGENT 的动作空间档，没记录时 NIL。"
+  (let ((record (and agent
+                     (bt:with-lock-held (*agent-action-spaces-lock*)
+                       (gethash agent *agent-action-spaces*)))))
+    (getf record :mode)))
+
 (defun action-space-tool-allowed-p (agent name)
   "Is platform tool NAME in AGENT's allow set?
 
