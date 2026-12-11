@@ -175,10 +175,26 @@ live 占比、修完后调用数、总 steps/tokens”。S1/S2 没有改善再�
   BUILD-OK（8 条 own compile warning 均为既有：platform 2、live-stream 1、goal 2、
   status 3；新文件 0 warning）。
 
+### 单跑记录（2026-12-11 22:19，N=1，非判据）
+
+控制 fixture 用真实模型跑过一轮（`dev/agent-eval/bugfix/run.py --fixtures
+control-add control-edit control-answer`，`:repair`，deepseek-flash）：
+
+| fixture | pass | calls | tokens | tool-errors |
+| :--- | :--- | ---: | ---: | ---: |
+| control-add | 3/3 | 6 | 18,623 | 0 |
+| control-edit | 3/3 | 6 | 18,495 | 0 |
+| control-answer | 3/3 | 2 | 17,057 | 0 |
+
+EM1 当时（2026-12-11 20:28）的 control-edit 是 29,670 tokens / 5 次工具调用、
+control-answer 18,920 / 1 次；这次更低，但 N=1、控制 fixture 也不含运行时状态，
+**不能当成 S1 的收益**。结果文件 `.scratch/em1/results-20261211-221944.json`。
+
 ### 未做 / 判据（下次会话从这里开始）
 
 - **EM3 判据本身还没量**：同一条 caret fixture 的 eikonal vs DSH 对照（前 10 次调用
-  的 live 占比、修完调用数、总 steps/tokens）尚未跑。S1/S2 只是把默认可达路径缩短，
+  的 live 占比、修完调用数、总 steps/tokens）尚未跑；`real-caret-trap` 需要
+  `6b570ffa` 的 worktree + 新 mode 代码，本轮没搭。S1/S2 只是把默认可达路径缩短，
   没有数据前不能声称调用数下降。
 - S3 live-first 门、S4 探针缓存、S5 live-state fixture 未开工；按原计划等 S1/S2
   的对照数据再决定。
