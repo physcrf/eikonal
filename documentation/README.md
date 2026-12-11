@@ -103,7 +103,7 @@
 
 ### 当前任务
 
-**当前任务：EM2（产品标准模式，P0/P1 + 首个端到端 `paragraph-edit` 任务已落地；undo/公式/默认切换未做）。** EM1 与
+**当前任务：EM2（产品标准模式，P0/P1 + `paragraph-edit` 端到端任务 + P2 undo 验证已落地；公式/默认切换未做）。** EM1 与
 EM3 均已完成（带偏差）。EM3 最终在隔离 clone 上用 S6+S7 修好并提交（109 calls / 104 steps /
 142.6k tokens），但仍比 DSH 同 fixture 贵（77 / 62 / 106.2k），负结果见
 [2026-12-11-EM3-live-first-repair.md](tasks/2026-12-11-EM3-live-first-repair.md) §5。

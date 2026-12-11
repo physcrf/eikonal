@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM2 P2 undo 验证**：`check-document-undo-live` 在离屏 frame 的
+  `.eikon` 页面上走 `editor-edit-in-frame` 做 `lazy→sleepy`（revision 0→1），再用
+  用户命令 `undo` 一次回到 `lazy`（revision 2），`redo` 回到 `sleepy`（revision 3）；
+  证明一个编辑是一个 undo 步、旧文本可恢复。7/0。
 - **2026-12-12 EM2 首个端到端文档任务**：fixture
   `dev/agent-eval/document/paragraph-edit/`（把页面里的 `lazy` 改成 `sleepy` 并
   保存），`run-turn.lisp` 加 `EM1_PAGE` 在回合前真打开页面。deepseek-flash 第一次

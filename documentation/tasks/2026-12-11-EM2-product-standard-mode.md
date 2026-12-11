@@ -93,8 +93,12 @@ worktree/仓库状态还没条件移除。
   `editor-act {op:"edit"}` 用 `expect_revision: 0` 替换 `lazy→sleepy`，
   `save-buffer` 写回，`check.sh` 通过。4 个 tool error 是 editor 查询 5s 超时，
   模型改用 `where-is C-x C-s` 绕过，不影响结果。
-- 这是 P2 完成定义（页面真的变了、保存了）与 P4 任务集的第一个用例；P2 的 undo
-  验证、P3 公式、P4 的对比/默认切换仍未做。
+- 这是 P2 完成定义（页面真的变了、保存了）与 P4 任务集的第一个用例。
+- P2 的 undo 另用 live 探针验证（`check-document-undo-live` 7/0）：离屏 frame 打开
+  `.eikon`，走 `editor-edit-in-frame` 做 `lazy→sleepy`，revision 0→1；用户命令
+  `undo` 一次回到 lazy、revision 2；`redo` 回到 sleepy、revision 3。即一个编辑
+  确实是一个 undo 步、旧文本可恢复。
+- P3 公式、P4 的对比/默认切换仍未做。
 
 ### P1 文档工具路由（2026-12-12，第一片）
 
