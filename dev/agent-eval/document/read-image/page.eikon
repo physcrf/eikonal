@@ -1,0 +1,2 @@
+(preamble :version 1 :requires ("eikonal.image") :title "Image task")
+(document "The page embeds this image:" (image "fig.png"))

@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM2 读图任务**：fixture `dev/agent-eval/document/read-image/`
+  （红底蓝圆 64×64 PNG，页面嵌入）。`:document` 实跑 5 calls / 5 steps /
+  22,396 tokens / 11.7s，工具 read_image 命中，回答红底蓝圆，页面未改。
 - **2026-12-12 EM2 跨块替换任务**：fixture
   `dev/agent-eval/document/cross-block-replace/`（两段 colour→color）。`:document`
   实跑 21 calls / 19 steps / 30,956 tokens / 48.8s，一次事务两个 range op、

@@ -36,6 +36,16 @@ sbcl --non-interactive --disable-debugger --load dev/agent-eval/bugfix/run-turn.
 sh dev/agent-eval/document/paragraph-edit/check.sh "$tmp/page.eikon"
 ```
 
+## read-image
+
+The `.eikon` page embeds a 64×64 PNG (red field, blue disc).  The task is to
+find the file, use `read_image`, and report the dominant colour and the middle
+shape without editing the page.  `check.sh` takes result.json and requires the
+read_image tool plus red and blue in the answer.
+
+First run (2026-12-12): 5 calls / 5 steps / 22,396 tokens / 11.7s; editor×2 /
+read / glob / read_image; red field and blue disc reported; page revision 0.
+
 ## cross-block-replace
 
 Two paragraphs each contain `colour`; the task is to replace both with `color`,

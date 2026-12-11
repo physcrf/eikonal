@@ -1,0 +1,1 @@
+There is an image embedded in the current page. Find its file, look at it with read_image, and report its dominant background colour and the shape in the middle. Do not modify the page.

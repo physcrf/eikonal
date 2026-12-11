@@ -93,6 +93,17 @@ tokens / 28.9s**；工具只有 read/grep/editor/editor-act（无 shell/lisp）�
 revision 0→1，保存成功，check 通过。document 档的 writing persona 生效，回答只
 改了要求的两个词、明确说「nothing else touched」。
 
+### P4 读图任务（2026-12-12）
+
+fixture `dev/agent-eval/document/read-image/`：`.eikon` 页里嵌一张 64×64 PNG
+（红底、蓝圆），任务是不改页面、找到图片文件并用 `read_image` 描述主色与中间形状；
+check 要求工具用了 `read_image` 且回答同时出现 red/blue。
+
+实跑（`:document`，deepseek-flash）：completed，**5 calls / 5 steps / 22,396
+tokens / 11.7s**，工具 editor×2 / read / glob / **read_image**；回答正确给出红底
+蓝圆，页面 revision 仍 0。这补上了 P4 任务集的读图形状，也证明 `:document` 没有把
+`read_image` 裁掉。
+
 ### P4 跨块替换任务（2026-12-12）
 
 fixture `dev/agent-eval/document/cross-block-replace/`：两段各有一个 `colour`，
