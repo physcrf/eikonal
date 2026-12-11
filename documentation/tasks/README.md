@@ -49,13 +49,9 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-11 复盘后登记）：MM1，
-其余 SD1、RK1、EA1、DR1、EV1、VR1 已完成（2026-12-11）。** 来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
+**当前队列：空。** SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；
+MM1 的 2 条图像 A/B 已用本机 key 实跑（2/2 两边）；只剩 VR1 的真实 verify-run 需要模型凭据（各任务页 §5 已写明）。来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
 场记见 [postmortem 0001](../postmortem/0001-composer-corners.md) 与各任务页 §0）。
-建议顺序：
-
-1. **MM1** 在 `../eikonal.harness` 独立开窗（多模态准入 + A/B 可信度）。
-
 UP1（表格单元格上下循环）已完成（文件 §6）；CG5（段落级跨帧增量记录）完成（带偏差）：
 普通段落一条记录，key 不变则复用，连打 50 字只重录 1 段；整页 wrapper 把滚动
 p95 收回 27ms，跨页段落缓存 recorded 0/reused 26；真实窗口已验滚动与 50 字
@@ -72,7 +68,7 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 | EA1 editor-act 的副作用：破坏性命令 checkpoint、settle、restore | [2026-12-11-EA1-editor-act-reversibility.md](2026-12-11-EA1-editor-act-reversibility.md) | 完成（2026-12-11） | `revert-buffer` 前写 `<state>/buffer-checkpoints` 0600 checkpoint（写失败拒绝命令）；settle 连 2 次签名相同才返回并报 `:settled/:polls/:settled-ms`；restore 把 typed 正文换回 before 或报 `:left-text`；探针 11/0，见文件 §5 |
 | EV1 finish 证据落盘：截图新鲜度、scene 身份、commit trailer | [2026-12-11-EV1-finish-evidence-artifact.md](2026-12-11-EV1-finish-evidence-artifact.md) | 完成（2026-12-11） | finish 通过写 `.git/eikonal-evidence/<turn>.json`（0600）；截图要本回合内、sha256 与 sidecar 一致、scene image id 一致；旧图/改图/别的窗口都 `NOT ACCEPTED`；`finish-check --evidence/--audit` 生成/核对 trailer；探针 9/0，见文件 §5 |
 | VR1 verifier 只读 git + 在父提交跑探针 | [2026-12-11-VR1-verifier-independent-recheck.md](2026-12-11-VR1-verifier-independent-recheck.md) | 完成（S1/S2；S3 未跑真实模型） | `lisp-inspect {op:"git",query:...}` 只读白名单；`run-probe {rev:...}` 在状态目录建 worktree，父提交 4ee721c3 exit 1（41s 冷构建）、HEAD exit 0（44s）；探针 9/0；真实 verify-run 未跑，见文件 §5 |
-| MM1 多模态准入与 A/B 可信度（`../eikonal.harness`） | [2026-12-11-MM1-multimodal-admission-and-ab.md](2026-12-11-MM1-multimodal-admission-and-ab.md) | design（2026-12-11） | 未开工；16-bit PNG 被拒、`command` 检查能失败、版本进报告 |
+| MM1 多模态准入与 A/B 可信度（`../eikonal.harness`） | [2026-12-11-MM1-multimodal-admission-and-ab.md](2026-12-11-MM1-multimodal-admission-and-ab.md) | 完成（S1/S2/S3；2 条图像 A/B 实跑） | IHDR bit depth 真读，16-bit/GIF/metadata 统一 `attachment-write-failed` + 模型可读原因；真实 PNG → Messages tool_result wire fixture；A/B `command` 真实 exit、`tool_used`、`files_base64`、`AB-META`、2 条图像任务；实跑 2/2 两边（报告/原始结果已入库），并修了 `DSH_HOME` 导致 read_image chmod EROFS 的环境问题；harness 21 个测试 system 全绿，见文件 §5 |
 | DR1 文档与跨仓对账 | [2026-12-11-DR1-docs-and-cross-repo-reconcile.md](2026-12-11-DR1-docs-and-cross-repo-reconcile.md) | 完成（2026-12-11） | 工具数统一 22，`check-action-space-lists` 改成组合断言并转绿；CG5 §3/status/package-index/clim-fork/eval README 对账；公式消息用 `DOCUMENT-RENDERED-TEXT`（探针 4/0）；新增 `dev/move-system.sh` 并演练，见文件 §5 |
 | UP1 表格单元格里的上/下循环：候选行按屏幕几何与方向判重 | [2026-12-11-UP1-table-cell-up-down.md](2026-12-11-UP1-table-cell-up-down.md) | 完成（2026-12-11） | 探针 14 项 0 失败（红前 2 失败）；合成表格没造出「同一屏幕格」，活窗口 `steps:true` 未跑，见文件 §6 遗留 |
 | CG5 段落级跨帧增量记录：普通段落一条 output record，key 不变则复用，编辑只重录受影响段落 | [2026-12-CG5-paragraph-incremental.md](2026-12-CG5-paragraph-incremental.md) | 完成（带偏差，2026-12-11） | `check-record-incremental` 8/0：首帧 26 段，连打 50 字后 recorded=1/reused=25；`check-surface-accept` 10/0；MND scroll p95 27ms、735KB scroll p95 28ms；跨页 recorded 0/reused 26；真实 SDL 窗口滚动通过，tree document 注入 50 个 `:TEXTINPUT` 得到 revision 49；presentation 活窗口点击未做 |
@@ -167,8 +163,8 @@ E4 系统合并审计与 H2–H4 决策记录作为决定记录留在 archive �
 TF1/SM2 追加，[../archive/2026-12-archive-batch4.tar.gz](../archive/2026-12-archive-batch4.tar.gz)）；
 2026-12-09 的 batch5 收 CG1/EX5 两份（[../archive/2026-12-archive-batch5.tar.gz](../archive/2026-12-archive-batch5.tar.gz)）；
 batch6 收 CG2 一份（[../archive/2026-12-archive-batch6.tar.gz](../archive/2026-12-archive-batch6.tar.gz)）。
-本目录现在有 CG3/CG5 历史文件、UP1 完成文件，2026-12-11 的 SD1、RK1、EA1、DR1、EV1、VR1
-（完成）与 MM1（design）任务文件，以及这份 README。
+本目录现在有 CG3/CG5 历史文件、UP1 完成文件，2026-12-11 的 SD1、RK1、EA1、DR1、EV1、VR1、MM1
+（完成，外部运行项见各页 §5）任务文件，以及这份 README。
 
 归档文档只读：引用结论时以原文的「结果」一节为准，当前事实以
 [../status.md](../status.md) 为准。
