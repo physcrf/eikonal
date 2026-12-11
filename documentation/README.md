@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 状态：current；最后核对：2026-12-11。**先看定位，再看状态，最后按角色选文档。**
+> 状态：current；最后核对：2026-12-12。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
@@ -103,7 +103,11 @@
 
 ### 当前任务
 
-**当前任务：空。** EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成；新工作先按
+**当前任务：FM1 焦点模型（design，未开工）。** 规划把焦点重述为“可导航序列上的指针”，
+GUI 只是投影；先写 `focus-model.md`，再按切片收问题框、分窗、M-x/isearch，最后才动
+文本文档 caret。见
+[2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md)。
+EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成；新工作先按
 [tasks/README.md](tasks/README.md) §0 建任务文件。 EM1 与
 EM3 均已完成（带偏差）。EM3 最终在隔离 clone 上用 S6+S7 修好并提交（109 calls / 104 steps /
 142.6k tokens），但仍比 DSH 同 fixture 贵（77 / 62 / 106.2k），负结果见
