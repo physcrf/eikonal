@@ -105,8 +105,8 @@ source-outline/source-form —— 自开发常用的镜像查询一个不少，s
 
 (defparameter +action-space-runtime-dev-extra-tools+
   '("lisp-eval" "lisp-load" "lisp-source"
-    "lisp-build" "run-audit" "run-test" "eval")
-  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 7 个写/审计工具。
+    "lisp-build" "run-audit" "run-test" "run-probe" "eval")
+  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 8 个写/审计工具。
 
 `lisp-eval` 合并 eval/eval-batch；`lisp-load` 合并 compile/compile-file/load-file/
 load-system；`lisp-source` 合并 source-replace-form/session-reset/session-replay。

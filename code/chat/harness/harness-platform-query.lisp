@@ -157,13 +157,14 @@ describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lis
 也不在这里（它们不是只读），另有免审批口径，见 +NO-APPROVAL-AGENT-TOOLS+。")
 
 (defparameter +no-approval-agent-tools+
-  '("run-test" "run-audit" "lisp-build")
+  '("run-test" "run-audit" "lisp-build" "run-probe")
   "正常部署里不需要逐次审批的 agent 工具。
 
-三者都是例行验证/构建步骤，都**不是只读工具**：
+四者都是例行验证/构建步骤，都**不是只读工具**：
   * `run-test` 跑测试套件；child 起子进程，image 模式还会把 `eikonal.test` 装进
     live image；
   * `run-audit` 在 child SBCL 里跑 `dev/checks/check-<name>.lisp`；
+  * `run-probe` 在 child SBCL 里跑 `dev/probes/<name>.lisp`（离屏，用于红前/绿后证据）；
   * `lisp-build` 在一次性 SBCL 里 `asdf:compile-system`（只接 eikonal* 系统），
     只写 `_eikonal-fasl`，从不装进 live image。
 

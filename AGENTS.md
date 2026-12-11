@@ -111,6 +111,9 @@
   `make test` / `make smoke` / `lisp-build`。
 - 多定义文件：`lisp-load {op:"load-file"}`；先编译看 warning 用
   `lisp-load {op:"compile-file"}`，编译+装载一步用 `lisp-load {op:"compile-load"}`。
+- 跑探针：`run-probe {name:"check-xxx.lisp", env:"OLD_MOTION=1"}`（离屏、带超时，
+  只回 `@@@` 行 + exit）优先于手写 sbcl；收口时 `./dev/finish-check.sh` 一次打印
+  HEAD/工作树/锁/探针数/test-fast。
 - `dev/repl.sh` 只在外部 shell、镜像半坏、需要 `--trace`/`--ping` 时用；
   它不是主环路。
 

@@ -165,4 +165,6 @@ editor installs it before any chat turn starts in practice.
        ;; Groups 3/4 are image/runtime tools.  They work without a window too:
        ;; lisp-eval/load/inspect and the session tools only need the image.
        (%editor-tool-group-3)
-       (%editor-tool-group-4)))))
+       (%editor-tool-group-4)
+       ;; Dev probe runner: offscreen, no bridge needed.
+       (list (%editor-tool-probe-definition))))))

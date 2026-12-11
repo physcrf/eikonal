@@ -755,3 +755,86 @@ whole backend."
                                    :restore (%editor-input-boolean-arg args "restore")
                                    :steps (%editor-input-boolean-arg args "steps"))
                              exec))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Dev probe runner (process tool, 2026-12-11)
+;;; ---------------------------------------------------------------------------
+
+(defun %dev-probes-directory ()
+  (let* ((root (ignore-errors (uiop:getcwd)))
+         (dir (and root (merge-pathnames "dev/probes/" root))))
+    (when (and dir (probe-file dir)) dir)))
+
+(defun %safe-probe-name-p (name)
+  (and (stringp name)
+       (plusp (length name))
+       (every (lambda (char)
+                (or (alphanumericp char)
+                    (find char "-_.")))
+              name)
+       (let ((suffix ".lisp"))
+         (and (> (length name) (length suffix))
+              (string= suffix name :start2 (- (length name) (length suffix)))))))
+
+(defun %safe-probe-env-p (env)
+  (every (lambda (token)
+           (and (plusp (length token))
+                (find #\= token)
+                (every (lambda (char)
+                         (or (alphanumericp char)
+                             (find char "=_./-:,")))
+                       token)))
+         (uiop:split-string env)))
+
+(defun %run-dev-probe (name env timeout-ms)
+  "Run dev/probes/NAME.lisp offscreen with ENV and a wall timeout; return @@@ lines."
+  (let* ((dir (%dev-probes-directory))
+         (name (string-trim " " (or name "")))
+         (env (and env (string-trim " " env))))
+    (unless dir
+      (error "No dev/probes directory under ~a." (uiop:getcwd)))
+    (unless (%safe-probe-name-p name)
+      (error "Probe name must be a plain *.lisp file name: ~s" name))
+    (when (and env (plusp (length env)) (not (%safe-probe-env-p env)))
+      (error "Probe env must be space-separated KEY=VALUE tokens: ~s" env))
+    (let* ((path (merge-pathnames name dir))
+           (seconds (max 1 (round (or timeout-ms 300000) 1000)))
+           (command (format nil
+                            "cd ~s && env SDL_VIDEODRIVER=offscreen ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '\\n@@@ EXIT:%d\\n' $?"
+                            (namestring (uiop:getcwd))
+                            (and env (plusp (length env)) env)
+                            seconds
+                            (namestring path))))
+      (let* ((output (uiop:run-program (list "bash" "-lc" command)
+                                       :output '(:string :stripped t)
+                                       :ignore-error-status t))
+             (lines (uiop:split-string output :separator '(#\Newline)))
+             (checks (remove-if-not (lambda (line) (search "@@@" line)) lines)))
+        (with-output-to-string (out)
+          (format out "probe ~a (timeout ~ds)~%" name seconds)
+          (if checks
+              (dolist (line checks)
+                (format out "  ~a~%" (string-trim " " line)))
+              (dolist (line (last lines (min 12 (length lines))))
+                (format out "  ~a~%" (string-trim " " line)))))))))
+
+(defun %editor-tool-probe-definition ()
+  "The `run-probe' process tool: run a dev probe and return its @@@ evidence."
+  (%editor-tool
+   "run-probe"
+   "Run dev/probes/NAME.lisp offscreen with an optional env (e.g. OLD_MOTION=1) and a wall timeout; return the @@@ lines plus the exit code. Use it to produce red-before/green-after probe evidence instead of a one-off lisp-eval; a probe that cannot run is an error, not a result."
+   (list "name"
+         (list "type" "string"
+               "description" "Probe file name under dev/probes, e.g. check-chat-transcript-up-motion.lisp.")
+         "env"
+         (list "type" "string"
+               "description" "Optional space-separated KEY=VALUE tokens, e.g. OLD_MOTION=1.")
+         "timeout_ms"
+         (list "type" "integer"
+               "description" "Wall timeout in ms (default 300000)."))
+   (lambda (args exec)
+     (declare (ignore exec))
+     (list "text"
+           (%run-dev-probe (%editor-arg args "name")
+                           (%editor-arg args "env")
+                           (%editor-input-number-arg args "timeout_ms" 300000))))))

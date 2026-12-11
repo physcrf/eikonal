@@ -363,6 +363,9 @@ before/after；`dry_run` 只解析，`restore` 把目标 caret/滚动/焦点放�
   `检查数 = N，失败数 = M`；失败时退出码非 0；
 - 手动探针放 `dev/probes/`，复现场景放 `dev/repro/`（`scenario.lisp` DSL +
   `run.lisp`，`make repro-all`）；它们不是回归测试，不进 `make test`；
+- 探针可用 agent 的 `run-probe {name:"check-xxx.lisp", env:"OLD_MOTION=1"}` 跑
+  （离屏、带超时、只回 `@@@` 行 + exit）；收口时 `./dev/finish-check.sh` 一次打印
+  HEAD/工作树/锁/探针数/test-fast；
 - 断言要能**真的失败**：加断言时先确认在旧行为下它会红（这一路上有三条断言因为
   「怎么写都过」被重写过）。修 bug 先写 `dev/repro/<日期>-<短名>.lisp`（用
 `scenario.lisp` 的 DSL，见 `dev/repro/README.md`）。

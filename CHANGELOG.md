@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 agent 流程工具：`run-probe` 与 `dev/finish-check.sh`**：`run-probe`
+  （`dev/probes/<name>.lisp`，可带 `env:"OLD_MOTION=1"`、`timeout_ms`，离屏跑，只回
+  `@@@` 行和 exit）让「红前/绿后」的探针成为最省事的路，不再退回一次性 `lisp-eval`；
+  `dev/finish-check.sh` 一次打印 HEAD/工作树/锁/探针数/test-fast。另有 UP1 任务 brief
+  （表格单元格上下循环）在 `documentation/tasks/2026-12-11-UP1-table-cell-up-down.md`。
+
 - **2026-12-11 `editor-act {op:"input"}` 增加逐步屏幕轨迹**：`steps:true` 时每按一个
   键、等队列排空后记录 caret 的屏幕矩形/scroll，并在结果文本里用 `SAME-SCREEN` 标出
   「模型位置动了但屏幕没动」。表格单元格 `1217:0 → 1217:1` 这类「索引不变、只挪
