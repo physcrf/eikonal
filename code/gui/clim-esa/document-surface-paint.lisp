@@ -591,6 +591,49 @@ all represented without a proxy."
         collect (eikonal.typesetting:line-box-paragraph-placement-key
                  (eikonal.typesetting:line-index-line line-index number))))
 
+(defvar *document-surface-record-trace-count* 0
+  "本次运行已经写了多少行段落记录诊断（上限 4000，防日志把磁盘写满）。")
+
+(defun %document-surface-trace-paragraph (record branch first placement-key)
+  "记录「这条段落记录的子记录坐标还对不对得上当前版面」。
+
+用户 2026-12-11 报「用户气泡里的字跑到最左边」：版面 x、气泡矩形都对，只有录制/重放的
+像素在左边。事后 dump 只能看到结果，看不出是**复用旧记录**还是**新建就画错**；这条把
+同一帧里的 记录 x / 子记录 x / 行 x / 首盒 x 落盘到
+`~/.eikonal.d/paragraph-record-trace.log`，只在**对不上**时写一行。
+
+子记录坐标是相对段落记录的（painter x=0），所以用 `(- child-x record-x)` 跟盒的 x 比。"
+  (when (and record (< *document-surface-record-trace-count* 4000))
+    (let* ((boxes (eikonal.typesetting:line-box-boxes first))
+           (box (first boxes))
+           (child (first (coerce (eikonal.clim:output-record-children record) 'list)))
+           (record-x (and (eikonal.clim:output-record-position record)))
+           (child-x (and child (eikonal.clim:output-record-position child)))
+           (box-x (and box (eikonal.typesetting:box-x box))))
+      (when (and (numberp child-x) (numberp box-x) (numberp record-x)
+                 (not (some (lambda (b)
+                              (< (abs (- (- child-x record-x)
+                                         (eikonal.typesetting:box-x b)))
+                                 0.5))
+                            boxes)))
+        (incf *document-surface-record-trace-count*)
+        (with-noted-errors ()
+          (with-open-file (out (merge-pathnames "paragraph-record-trace.log"
+                                                (eikonal.chat:chat-state-directory))
+                               :direction :output
+                               :if-exists :append
+                               :if-does-not-exist :create
+                               :external-format :utf-8)
+            (format out "~a line-x=~a box0=~a record-x=~a child0=~a boxes=~a key=~a node=~a~%"
+                    branch
+                    (round (eikonal.typesetting:box-x first))
+                    (round box-x)
+                    (round record-x)
+                    (round child-x)
+                    (length boxes)
+                    (if (consp placement-key) (first placement-key) placement-key)
+                    (eikonal.typesetting:line-box-node-first first))))))))
+
 (defun %document-surface-record-paragraph (pane line-index start end x draw-y)
   "Record (or reuse) the paragraph covering LINE-INDEX lines START..END.
 
@@ -619,7 +662,8 @@ content alone would reuse stale pixels."
          (when parent (eikonal.clim:delete-output-record reused parent)))
        (unless (eikonal.clim:output-record-parent reused)
          (setf (eikonal.clim:output-record-position reused) (values x record-y))
-         (incf *document-surface-reused-paragraph-count*)
+          (incf *document-surface-reused-paragraph-count*)
+          (%document-surface-trace-paragraph reused :reuse first placement-key)
          (eikonal.clim:add-output-record
           reused (eikonal.clim:stream-output-history pane))))
       (t
@@ -642,6 +686,7 @@ content alone would reuse stale pixels."
          (when record
            (setf (eikonal.clim:output-record-position record) (values x record-y))
            (incf *document-surface-recorded-paragraph-count*)
+          (%document-surface-trace-paragraph record :new first placement-key)
            (eikonal.clim:add-output-record
             record (eikonal.clim:stream-output-history pane))))))
     (%document-surface-record-paragraph-presentations
