@@ -3,9 +3,11 @@
 > 状态：design（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`，owner 栈仍待迁移；
 > 光标移动已收口到 `DOCUMENT-SURFACE-APPLY-CARET` / `SESSION-SET-CARET`）；
 > 最后核对：2026-12-06（移动内核 + 面板单位；LR10 caret setter、CR1 局部重画后的现状）。
-> 相关：[caret.md](caret.md)（光标的模型/不变量/验收）、[architecture.md](architecture.md) §2、
-> [mode-system.md](mode-system.md)、[chat.md](chat.md) §3、
-> [document-contract.md](document-contract.md) §6。
+> 相关：[caret.md](caret.md)（光标的模型/不变量/验收）、
+> [model-and-interaction.md](model-and-interaction.md)（统一词汇/不变量）、
+> [tables.md](tables.md)、[math-mode.md](math-mode.md)、
+> [architecture.md](architecture.md) §2、[mode-system.md](mode-system.md)、
+> [chat.md](chat.md) §3、[document-contract.md](document-contract.md) §6。
 
 ## 0. 一句话
 
@@ -44,11 +46,11 @@
   `DOCUMENT-POSITION-CANONICAL`（`(run, len)` 折成下一个缝隙），layout 的
   行首/行尾也存规范缝隙；以前同一个缝隙可以存成 `(0,3)` / `(1,0)` 两种，画在
   两个屏幕格，方向键到同一格后的行为取决于到达路径（用户报的「同一位置表现不
-  一样」）。side 仍负责软换行/行边界的细胞选择。见
+  一样」）。side 仍负责软换行/行边界的光标格选择。见
   `documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md`。
-  **2026-12-11 起移动走「细胞」**：`EIKONAL.TYPESETTING:CARET-CELL`（position + side）
+  **2026-12-11 起移动走「光标格」**：`EIKONAL.TYPESETTING:CARET-CELL`（position + side）
   是左右/上下唯一交换的对象，`CARET-CELL-NEXT/PREV/VERTICAL` 是总函数；GUI 的移动
-  单位只交换细胞，不再自己搜索候选行/判断 boundary。见
+  单位只交换光标格，不再自己搜索候选行/判断 boundary。见
   `documentation/tasks/bugs/2026-12-11-caret-trap-in-blocks.md`。
   **光标的完整设计（cell、移动总函数、绘制度量、不变量清单）见 [caret.md](caret.md)**；
   本文只保留焦点/owner/Esc 与移动命令的接线。GUI 的**移动命令**

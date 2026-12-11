@@ -10,7 +10,7 @@
 >
 > 2026-12-11 的四次收口（[S1/S2](tasks/bugs/2026-12-11-caret-cell-asymmetry.md)、
 > [S3/S4](tasks/bugs/2026-12-11-caret-trap-in-blocks.md)）把光标从一个「位置 +
-> 一串标志」收成一个**细胞**；本文把它们写成一条可验收的线。
+> 一串标志」收成一个**光标格**；本文把它们写成一条可验收的线。
 
 ## 0. 一句话
 
@@ -28,7 +28,7 @@
 - 左侧/右侧是 `DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`；块路径折到块内第一叶
   （`FOLD-BLOCK-GAP`，在判断几何之前调用）。
 
-### 1.2 细胞（typesetting 层）
+### 1.2 光标格（typesetting 层）
 
 ```lisp
 (caret-cell position side)   ; side ∈ {NIL, :NEXT}
@@ -40,9 +40,9 @@
 - 三个总函数（到头给 NIL，不抛错）：
   - `CARET-CELL-NEXT` / `CARET-CELL-PREV`：屏幕顺序的左右邻居；共享边界上的
     「翻侧」在函数内部完成。
-  - `CARET-CELL-VERTICAL`：纵向上/下邻居。落点细胞必须**真的在方向上**（y 严格
+  - `CARET-CELL-VERTICAL`：纵向上/下邻居。落点光标格必须**真的在方向上**（y 严格
     变小/变大，0.5 容差）；同一 y 的落点跳过；到头 NIL。
-- 由 `TYPESET-DOCUMENT` 造的版面带 `DOCUMENT`，细胞函数能自己折叠块路径/规范拼法——
+- 由 `TYPESET-DOCUMENT` 造的版面带 `DOCUMENT`，光标格函数能自己折叠块路径/规范拼法——
   调用方不再需要「先折一次再判断」；没有 document 的手工版面只做位置搬运。
 
 ### 1.3 度量（surface 层）
@@ -63,9 +63,9 @@
 
 | # | 不变量 | 探针 |
 | - | --- | --- |
-| I1 | 同一个屏幕格只有一个 state（位置 + side + 前缀） | `check-caret-cell-involution` 的歧义检查（y 按 scroll 归一） |
+| I1 | 同一屏幕格只有一个 state（位置 + side + 前缀）；表格列间零宽边界是已知例外（[tables.md](tables.md) §6） | `check-caret-cell-involution` 的歧义检查（y 按 scroll 归一） |
 | I2 | 左右互逆：右键 N 步再左键 N 步逐状态相同 | `check-caret-cell-involution` |
-| I3 | 纵向单调：连按 ↑ y 严格变小、↓ 严格变大；到头不动；不循环 | `check-caret-escape`（引用/卡片/嵌套/表格，189 停点） |
+| I3 | 纵向单调：连按 ↑ y 严格变小、↓ 严格变大；到头不动；不循环 | `check-caret-escape`（引用/卡片/嵌套/表格，261 停点） |
 | I4 | 判断的位置 = `SET-CARET` 写入的位置（块折叠、规范拼法） | `check-caret-escape`；`check-caret-spelling` |
 | I5 | 画的和擦的是同一个矩形（同一 metrics、加固定余量） | `caret-point` / `chat-caret-repaint` / `repaint-idempotence`（像素回归） |
 | I6 | 行首生成前缀是**呈现停靠位**，不是文档位置；进入/离开不改变位置 | `check-line-prefix`、`caret-line-start` |
@@ -115,12 +115,15 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
   `:TEXTEDITING` 事件到达时才有归属（候选窗跟随光标）。
 - 局域重画后 chrome 记录要同步（`DOCUMENT-SURFACE-SYNC-CHROME-RECORDS`），
   否则下一次 replay 会按旧记录把光标画回旧位置。
+- **对象边界**：公式/图片是 `inline-object`；document 光标只停在对象的左右缝隙，
+  不进入对象内部。公式内部的结构光标归 math（见 [math-mode.md](math-mode.md)），
+  document surface 不画方块光标去盖它。
 
 ## 6. 验收（2026-12-11 实测）
 
 | 探针 | 契约 | 结果 |
 | --- | --- | --- |
-| `check-caret-escape` | I3 + I4（189 停点） | 3/0 |
+| `check-caret-escape` | I3 + I4（261 停点；3x3 表格） | 3/0 |
 | `check-caret-cell-involution` | I1 + I2 | 4/0 |
 | `check-caret-spelling` | I7 | 5/0 |
 | `check-caret-line-start` | 行首/行中/行尾的字符格 | 13/0 |
@@ -134,12 +137,8 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 
 - **冷启动活窗目视**仍是最后一步：S1–S4 的离屏/像素探针都过了，但绘制/布局类改动
   按 AGENTS 要冷启动活窗 + 真实按键 + 截图才算 L3。
-- **表格零宽边界**：同一表格行里不同单元格的缝隙在屏幕上可能重合（`check-cursor-motion`
-  的「保持列号」按「归前一格」记录当前行为）；探针 fixture 覆盖三行三列 + 折行单元格，
-  合并单元格/跨行还没有 fixture。
-- **表格单元格的内容限制**：单元格里只能放段落文字——放 `:LINE-BREAK` 或 `:BLOCK`
-  会被排版拒绝（「段落里出现 :LINE-BREAK / :BLOCK 节点」）；单元格多行只能来自长文字
-  的软换行。
+- **表格的边界**（零宽列边界、单元格只能放段落文字、合并单元格未实现）统一记在
+  [tables.md](tables.md) §6；光标移动本身仍按本文的 I3/I7 走。
 - **`POSITION=` 仍是拼法比较**：文档内部的范围/比较热路径依赖它；GUI 靠「只存规范
   拼法 + 行边界规范」保证不撞上。若以后有非 GUI 消费者直接比较两种拼法，需要
   `POSITION-SAME-GAP-P`。
@@ -151,7 +150,10 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 
 ## 8. 相关
 
+- 统一词汇/不变量：[model-and-interaction.md](model-and-interaction.md)
 - 位置/缝隙规范：[document-model.md](document-model.md)、`code/document/protocol-position.lisp`
+- 表格：[tables.md](tables.md)
+- 公式/数学模式：[math-mode.md](math-mode.md)、[formula-nodes.md](formula-nodes.md)
 - 行边界：[soft-wrap.md](soft-wrap.md)、`code/typesetting/content-lines.lisp`
 - 焦点/Esc/owner：[interaction-state.md](interaction-state.md)
 - 显示/记录/重画所有权：[clim-foundation.md](clim-foundation.md)

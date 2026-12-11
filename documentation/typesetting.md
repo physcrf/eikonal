@@ -204,6 +204,7 @@ block-box   ; include vbox
 ```
 
 quote/code/list 已有默认缩进/间距；code 用 `background :code` 标记，实际绘制由调用方决定。
+表格的节点模型/单元格规则/光标导航见 [tables.md](tables.md)；这里只写排版。
 table 的 `columns` 由 `%table-column-widths` 按每列最宽内容填（`engine.lisp`）；
 超宽时 `%typeset-table-block` 按可用宽压缩列盒，单元格在窄列里折行（块宽不超过
 可用宽）。表头单元格的 `:TABLE-HEADER` 只在显示层映射成粗体，不写进节点属性。

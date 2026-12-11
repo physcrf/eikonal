@@ -175,7 +175,7 @@ mode / capabilities / view。
 | `C-c C-i` | 插入图片 / 编辑 alt（image） |
 | `C-c C-d` | 插入嵌入文档 |
 | `C-c C-o` | 打开光标处的链接/对象/嵌入文档 |
-| `C-c C-t` | 表格：插入/切换单元格 |
+| `C-c C-t` | 表格：插入/切换单元格（模型/导航见 [tables.md](tables.md)） |
 | `C-c C-h/j/q/k` | 章节标题（自动编号，级别 1）/列表/引用/代码 |
 | `M-1` / `M-2` / `M-3` | 插入 section / subsection / subsubsection（自动编号） |
 | `C-x C-s` | 保存 `.eikon` |
@@ -185,6 +185,9 @@ mode / capabilities / view。
 提示标题文字。eikon-mode 下标题按层级自动编号
 （`1`、`1.1`、`2`…，编号不写进文档）；`M-x heading-promote` / `heading-demote` /
 `heading-set-level` 改级别后重新编号，`C-c TAB` 折叠/展开该章节。
+
+数学模式的进入/退出、结构光标与 document 光标的边界统一记在
+[math-mode.md](math-mode.md)；这里只列 eikon 的键位。
 
 `C-m` / `C-M` 是同一个插入路径（`EIKONAL.MATH:INSERT-FORMULA-AT-CARET`）的两个
 数学样式：`C-m` 走 `:style :inline`（TeX 文本样式：小一号、上下标贴边），`C-M`

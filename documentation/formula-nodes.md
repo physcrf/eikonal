@@ -3,7 +3,8 @@
 > 2026-11-24：当前 `check-formula-nodes` 46 项、`check-formula-input` 349 项。
 > 下面各阶段记的 18/24/39 是写作当时的数字，保留为历史。
 
-> 状态：design；最后核对：2026-12-04（审计状态复核；§1「现在」按 MI1/object-edit 现状核对；MC1 关联见下；vbox 已删除）；
+> 状态：design（详细设计）；**数学模式的统一入口/所有权见
+> [math-mode.md](math-mode.md)**，本文只写公式节点/公式树的落地。最后核对：2026-12-04（审计状态复核；§1「现在」按 MI1/object-edit 现状核对；MC1 关联见下；vbox 已删除）；
 > UD1 路径位置已落地；§2.3、§3.5 与测试条数按代码核对）。
 > 相关：[status.md](status.md) §3.1「直接编辑的下一层」、
 > [迁移期规划（归档）](archive/2026-10-document-migration.md) 的 K1/L5、
@@ -16,8 +17,9 @@
 > 见 [archive/2026-11-MC1-math-constructors.md](archive/2026-11-archive-batch5.tar.gz)。
 
 > 2026-11-05（2026-11-06 对齐）：UD1 已把「路径位置」落成 document 的位置语义；K1 的
-> 子式位置与 UD1 共用 `path + offset`，公式是块内位置的最小用例。K1 的
-> `formula-edit-state-path` 接同一套路径；见 [UD1](archive/2026-11-UD1-unified-document.md)。
+> 子式位置用同一套 `path + offset` 形状，但它是 **math 的 edit-state**，不是
+> document 位置（document 只指到整个公式）；见 [math-mode.md](math-mode.md) 与
+> [UD1](archive/2026-11-UD1-unified-document.md)。
 
 ## 0. 一句话
 

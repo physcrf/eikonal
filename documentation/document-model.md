@@ -2,6 +2,9 @@
 
 > **规范出处**：位置/路径/节点语义的可执行定义在
 > `code/document/protocol*.lisp`（本文件 §1 是叙述性规范）；
+> 跨主题的统一词汇/所有权/不变量见 [model-and-interaction.md](model-and-interaction.md)，
+> 表格/公式/光标的主题文档见 [tables.md](tables.md)、[math-mode.md](math-mode.md)、
+> [caret.md](caret.md)——本文只写 document 节点与位置语义，不复制它们；
 > [document-contract.md](document-contract.md) 与
 > [architecture.md](architecture.md) 解释分层并链接这里，不另立一份定义。
 > 状态：current；最后核对：2026-12-06（GUI 移动/行首尾改按 path 查询；LR10 caret setter、LR11 注解投影、LR12 行索引 freshness、BF1 空块/swap-node 后复核；
@@ -432,6 +435,10 @@ code/rich-text/                                     富文本核心
 
 ## 8. 相关文档
 
+- [model-and-interaction.md](model-and-interaction.md)：统一词汇/所有权/跨主题不变量
+- [tables.md](tables.md)：表格节点、单元格规则与导航
+- [math-mode.md](math-mode.md)：公式对象/公式树/结构光标
+- [caret.md](caret.md)：光标格与移动
 - [architecture.md](architecture.md)：分层与关键决策
 - [caret.md](caret.md)：光标的 cell/移动/绘制设计（位置的语义以本文为准，不复制）
 - [status.md](status.md)：当前能力与缺口
