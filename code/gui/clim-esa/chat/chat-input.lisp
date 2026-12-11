@@ -150,3 +150,23 @@ document 嵌套」。外层事务不属于 BUFFER 时先挂起，FUNCTION 里的
          (doc:document-end-position buffer))))
      (edit:move-cursor-to-line (edit:point buffer) 0 0)
      (chat-input-sync-session-caret buffer nil))))
+
+(defmethod eikonal.clim:repaint-sheet :after ((pane chat-input-pane) region)
+  "输入框自己那一遍重绘会擦掉卡片**上两个圆角**的弧，这里把装饰补回来。
+
+输入窗格只画自己的矩形（从 `(1+ INSET, 1+ INSET-Y)` 起，宽高各减两倍留白）。卡片外圈
+的**弧**正好拐进那块矩形：上左角弧占 x ∈ [OUTER-L, OUTER-L+RADIUS]、y ∈ [OUTER-T,
+OUTER-T+RADIUS]，和输入窗格的左上角那一小块重叠。**直边**不重叠 —— 左直边只占
+x = OUTER-L 那一列、上直边只占 y = OUTER-T 那一行，都在输入窗格之外；下面两个弧也在
+输入窗格下边之下。所以丢掉的正好是「上面两个圆角、每条弧靠内的那一半」。
+
+用户 2026-12-11 的截图逐像素就是这样：上沿、左沿都在，左上角只剩 2 个像素，接着 4 行
+空白，再往下才是左沿。光标不在输入框时没有这一遍重绘，灰框四个角完好；光标一回来
+（闪烁 + 每按一个字都重绘输入窗格）蓝框上面两个角就断。composer 的装饰 pass 只在
+composer 自己重绘时跑，孩子重绘不会触发它，弧因此回不来。
+
+装饰画在 composer 的 medium 上，不会再触发本窗格的重绘，不会递归。"
+  (declare (ignore region))
+  (let ((composer (chat-composer-ancestor pane)))
+    (when composer
+      (chat-restroke-composer-decoration composer :task-bar nil))))

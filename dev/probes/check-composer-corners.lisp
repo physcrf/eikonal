@@ -149,6 +149,22 @@
                 (setf cl-user::*strip* (get-output-stream-string body))))))
         (setf cl-user::*refreshed* t))
     (error (condition) (setf cl-user::*error* condition))))
+;;; 用户 2026-12-11 的截图逐像素：上沿、左沿都在，左上角只剩 2 个像素，接着 4 行空白，
+;;; 再往下才是左沿。那是**输入窗格自己那一遍重绘**把落在它矩形里的那半段弧擦成了白
+;;; （光标闪烁、每按一个字都会跑一遍），而 composer 的装饰 pass 不会被孩子触发。
+;;; 这里先整条画一遍，再只重绘输入窗格，然后严格按像素查环。
+(define-internal-command (com-probe-composer-input-repaint :command-table global-table) ()
+  (setf cl-user::*error* nil cl-user::*refreshed* nil)
+  (handler-case
+      (let* ((frame eikonal.clim:*application-frame*)
+             (input (eikonal.editor.chat::frame-chat-input frame)))
+        (eikonal.clim:redisplay-frame-panes frame :force-p t)
+        (when input
+          (eikonal.clim:repaint-sheet input (eikonal.clim:sheet-region input)))
+        (setf cl-user::*refreshed* t))
+    (error (condition) (setf cl-user::*error* condition))))
+
+
 (cl:in-package #:cl-user)
 
 ;;; ---------------------------------------------------------------------------
@@ -289,8 +305,23 @@
           (cons :bl (frobenius-arc-pixels edge-left (- ob 1 radius) -1 1 radius))
           (cons :br (frobenius-arc-pixels (- orr 1 radius) (- ob 1 radius) 1 1 radius)))))
 
-(defun check-framebuffer (path ring radius &key (prefix "") (arcs-only nil))
-  "真实截屏上，理想外沿那一圈的每个像素附近（3×3）都要有深色像素。"
+(defun pixel-darkened-p (lum width height strict x y)
+  "理想外沿这一点「画上了」没有。
+
+STRICT 时只看这一点自己；否则看 3×3 邻域。输入窗格那一遍重绘只会擦掉上两个圆角**靠内
+的一半**（那些像素在输入窗格矩形里），旁边就是上沿/左沿的像素 —— 3×3 宽容窗会被它们
+顶上，回回全绿（这就是用户 2026-12-11 连报五次而探针一直说没事的原因）。"
+  (if strict
+      (and (<= 0 x (1- width)) (<= 0 y (1- height))
+           (not (bright-p (funcall lum x y))))
+      (loop for dx from -1 to 1
+            thereis (loop for dy from -1 to 1
+                          thereis (and (<= 0 (+ x dx) (1- width))
+                                       (<= 0 (+ y dy) (1- height))
+                                       (not (bright-p (funcall lum (+ x dx) (+ y dy)))))))))
+
+(defun check-framebuffer (path ring radius &key (prefix "") (arcs-only nil) (strict nil))
+  "真实截屏上，理想外沿那一圈的每个像素附近（3×3）都要有深色像素；STRICT 时看像素自己。"
   (multiple-value-bind (width height lum) (ppm-read path)
     (destructuring-bind (ol ot orr ob) (subseq ring 0 4)
       (format t "~&@@@ 帧缓冲 ~dx~d，环矩形 ~s 半径 ~s~%" width height (list ol ot orr ob) radius)
@@ -303,12 +334,7 @@
       (let ((missing '()))
         (dolist (seg (ideal-ring ol ot orr ob radius))
           (let ((holes (loop for (x . y) in (cdr seg)
-                             unless (loop for dx from -1 to 1
-                                          thereis (loop for dy from -1 to 1
-                                                        thereis (and (<= 0 (+ x dx) (1- width))
-                                                                     (<= 0 (+ y dy) (1- height))
-                                                                     (not (bright-p
-                                                                           (funcall lum (+ x dx) (+ y dy)))))))
+                             unless (pixel-darkened-p lum width height strict x y)
                                collect (cons x y))))
             (push (cons (car seg) holes) missing)
             (when holes
@@ -435,6 +461,19 @@
                 (when (null *error*)
                   (check-framebuffer ppm2 (getf result :ring) (getf result :radius)
                                      :prefix "局部重绘后 " :arcs-only t))
+                ;; 第三幕：只重绘**输入窗格**（光标闪烁 / 每按一个字就是这一遍）。
+                (setf *refreshed* nil *error* nil)
+                (let ((ppm3 (merge-pathnames "_composer-input-repaint.ppm" (uiop:getcwd))))
+                  (eikonal.clim:execute-frame-command
+                   *frame* '(eikonal.editor.base::com-probe-composer-input-repaint))
+                  (wait-until (lambda () (or *refreshed* *error*)) :seconds 10)
+                  (sleep 0.3)
+                  (eikonal.editor.platform::frame-screenshot *frame* :path ppm3 :format :ppm)
+                  (check "只重绘输入框场景无错误" (null *error*) (format nil "~a" *error*))
+                  (when (null *error*)
+                    (check-framebuffer ppm3 (getf result :ring) (getf result :radius)
+                                       :prefix "只重绘输入框后 " :strict t))
+                  (ignore-errors (delete-file ppm3)))
                 (ignore-errors (delete-file ppm2)))))
           (ignore-errors (delete-file ppm))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))

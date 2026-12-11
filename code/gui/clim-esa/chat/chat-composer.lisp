@@ -425,7 +425,7 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
             (floor (- outer-r outer-l) 2)
             (floor (- outer-b outer-t) 2))))
 
-(defun chat-draw-composer-decoration (pane)
+(defun chat-draw-composer-decoration (pane &key (task-bar t))
   "把 composer 的边框与阴影画在**子树之后**（装饰层）。
 
 CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画直边与填充圆角，
@@ -446,7 +446,7 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
       ;; 重新填一遍（反白底）。以前它是最后画的，于是每次重画都把**上沿和上面两个圆角**
       ;; 又盖掉一次 —— 下面两个圆角旁边没有东西再画，所以只剩上面断（用户 2026-12-11 连报
       ;; 「输入框上面两个圆角还是断的」）。装饰层（边框 + 圆弧）永远最后落笔。
-      (chat-draw-composer-task-bar pane)
+      (when task-bar (chat-draw-composer-task-bar pane))
       (let* ((radius (chat-composer-corner-radius
                       outer-l outer-t outer-r outer-b))
              ;; 直边只画两个切点之间。画满整条会把圆角那一段也填成直角，外圈于是
@@ -590,6 +590,22 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
 
 REGION 因此不再使用。"
   (declare (ignore region))
+  (chat-restroke-composer-decoration pane))
+
+(defun chat-composer-ancestor (sheet)
+  "往上层找 CHAT-COMPOSER-PANE；找不到就 NIL。"
+  (loop for parent = (eikonal.clim:sheet-parent sheet)
+          then (eikonal.clim:sheet-parent parent)
+        while parent
+        when (typep parent 'chat-composer-pane)
+          return parent))
+
+(defun chat-restroke-composer-decoration (pane &key (task-bar t))
+  "把卡片装饰层（任务条 + 四条直边 + 四个圆角弧 + 下沿阴影）整条重画一遍。
+
+PANE 是 `CHAT-COMPOSER-PANE`。裁剪区为什么不要，见下面 `REPAINT-SHEET :AFTER` 的说明。
+composer 自己的重绘和**输入窗格**的重绘都要叫它 —— 输入窗格那一遍会把上两个圆角的弧
+擦成白（见 `CHAT-INPUT-PANE` 的同名方法）。"
   (when (and (eikonal.clim:sheet-grafted-p pane)
              (eikonal.clim:sheet-medium pane))
     (multiple-value-bind (outer-l outer-t outer-r outer-b)
@@ -604,6 +620,6 @@ REGION 因此不再使用。"
                  (progn
                    (setf (eikonal.clim:medium-clipping-region medium)
                          eikonal.clim:+everywhere+)
-                   (chat-draw-composer-decoration pane))
+                   (chat-draw-composer-decoration pane :task-bar task-bar))
               (setf (eikonal.clim:medium-clipping-region medium)
                     old-clip))))))))
