@@ -294,6 +294,12 @@
   (multiple-value-bind (width height lum) (ppm-read path)
     (destructuring-bind (ol ot orr ob) (subseq ring 0 4)
       (format t "~&@@@ 帧缓冲 ~dx~d，环矩形 ~s 半径 ~s~%" width height (list ol ot orr ob) radius)
+      ;; 卡片必须在窗口**下半部**：聊天列从上到下是 对话区 → 实时回答 → 状态行 → 输入卡片，
+      ;; 而窗格坐标 Y 向上 —— 按「Y 向下」排会整条列上下颠倒，卡片跑到最上面
+      ;; （2026-12-11 CHAT-RACK-PANE 初版就是这样被用户看到的：「输入框怎么到最上面了」）。
+      (check (concatenate 'string prefix "卡片在窗口下半部（输入框在底）")
+             (>= ot (floor height 2))
+             (format nil "环上沿 y=~d，窗高 ~d" ot height))
       (let ((missing '()))
         (dolist (seg (ideal-ring ol ot orr ob radius))
           (let ((holes (loop for (x . y) in (cdr seg)

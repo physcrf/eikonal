@@ -61,8 +61,11 @@ COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同�
                (decf excess give)))
     (let ((cells (cons (max 0 (- budget (reduce #'+ granted :initial-value 0))) granted))
           (y 0))
-      (loop for child in children
-            for cell-height in cells
+      ;; **窗格坐标 Y 向上**：第一个孩子（对话区）在最上面，所以它拿最大的 Y；最后一个
+      ;; 孩子（输入卡片）拿 Y=0（最下）。按「Y 向下」排会把整条列上下颠倒 —— 输入框跑到
+      ;; 窗口最上面（用户 2026-12-11 报「输入框怎么到最上面了」）。
+      (loop for child in (reverse children)
+            for cell-height in (reverse cells)
             do (when (and child (eikonal.clim:sheet-enabled-p child))
                  (eikonal.clim:resize-sheet child width cell-height)
                  (eikonal.clim:move-sheet child 0 y))
