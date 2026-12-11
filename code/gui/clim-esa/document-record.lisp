@@ -188,9 +188,10 @@ wrapper made them unreachable to CLIM's presentation hit-testing."))
         (when history
           (let ((wrapper (make-instance 'document-content-record)))
             (dolist (child children)
-              (unless (typep child 'eikonal.clim:presentation)
-                (eikonal.clim:delete-output-record child history)
-                (eikonal.clim:add-output-record child wrapper)))
+              (when child
+                (unless (typep child 'eikonal.clim:presentation)
+                  (eikonal.clim:delete-output-record child history)
+                  (eikonal.clim:add-output-record child wrapper))))
             (eikonal.clim:add-output-record wrapper history)
             (setf (document-surface-content-wrapper pane) wrapper
                   (document-surface-content-record-scroll pane)

@@ -625,10 +625,11 @@ content alone would reuse stale pixels."
                                       :stream pane :x 0 :y y :baseline baseline)
                        do (dolist (box (eikonal.typesetting:line-box-boxes line))
                             (paint-document-item pane painter box)))))
-         (setf (eikonal.clim:output-record-position record) (values x record-y))
-         (incf *document-surface-recorded-paragraph-count*)
-         (eikonal.clim:add-output-record
-          record (eikonal.clim:stream-output-history pane)))))
+         (when record
+           (setf (eikonal.clim:output-record-position record) (values x record-y))
+           (incf *document-surface-recorded-paragraph-count*)
+           (eikonal.clim:add-output-record
+            record (eikonal.clim:stream-output-history pane))))))
     (%document-surface-record-paragraph-presentations
      pane line-index start end x draw-y)))
 
