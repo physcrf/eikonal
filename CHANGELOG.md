@@ -13,6 +13,22 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 修复环路：先按报告的状态复现，再宣称「修好了」**：输入框圆角连修 8 轮、
+  用户多次回报，离屏探针却多次全绿。问题不在画法，在环路：探针不能代表冷启动、
+  3×3 宽容窗让缺像素也绿、每轮换一个假设并加一个重绘钩子。现在把规则落到会读到的地方：
+  - 证据分 L1 离屏 / L2 热装载活窗 / L3 冷启动活窗 + 真实按键 + 截图；启动、布局、
+    重绘类只认 L3，只有 L1 时写「未在真实窗口验证」，不写「修好了」。
+  - 探针必须在父提交（或 `OLD_*` 旧路径）上失败；两边都绿只是不变量。报告的状态
+    复现不到就不提交「修复」。
+  - 同一症状两次假设不中，停手找最后落笔者，不再提第三个猜测；重绘问题优先收所有权，
+    加 `:after` 钩子的补丁要在提交信息里说明为什么不能收。
+  - 落点：`AGENTS.md`「修复环路」、`documentation/debugging.md` §4.1、轮首 eikonal
+    surface 的 UI 行与 Finishing 清单、`run-probe` 工具描述、`dev/finish-check.sh`
+    的 claim 行、`dev/README.md`。
+  验证：`EIKONAL_RUN=0 ./run.sh` 构建/装载 `eikonal.chat.harness`；调用
+  `%eikonal-worktree-status-text` 确认输出新 3 行；`make test-fast` 通过；本次只改
+  流程文本/工具描述，未开窗。
+
 - **2026-12-11 SK2：sketch 收进 eikonal.image 子系统**：`eikonal.sketch` 的源码
   从核心 `code/sketch/` 移到 `eikonal.eikon/image/sketch/`，系统定义
   `eikonal.sketch.asd` 放在 eikonal.eikon 包根；`eikonal.image` 依赖它，加载

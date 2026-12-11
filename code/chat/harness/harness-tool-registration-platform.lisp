@@ -822,7 +822,7 @@ whole backend."
   "The `run-probe' process tool: run a dev probe and return its @@@ evidence."
   (%editor-tool
    "run-probe"
-   "Run dev/probes/NAME.lisp offscreen with an optional env (e.g. OLD_MOTION=1) and a wall timeout; return the @@@ lines plus the exit code."
+   "Run dev/probes/NAME.lisp offscreen with an optional env (e.g. OLD_MOTION=1) and a wall timeout; return the @@@ lines plus the exit code. Offscreen only: it cannot reproduce cold-start, layout or repaint states seen in the real window; reproduce those with editor-act {op:\"input\"} on a restarted window."
    (list "name"
          (list "type" "string"
                "description" "Probe file name under dev/probes, e.g. check-chat-transcript-up-motion.lisp.")

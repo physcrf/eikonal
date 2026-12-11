@@ -29,8 +29,19 @@ finished product's contract."
 第二段写「开发阶段」：这段文本**每一回合都随 system prompt 装配**（不是只挂在某个
 模式上），所以模型每次都看得到，不会把开发中的毛边当成成品的行为约定。")
 
+(defparameter +finishing-checklist+
+  '("Finishing: commit or revert the WIP; run make test/test-fast; restart to load source."
+    "Before you say fixed: reproduce the reported state (cold start if the user restarted), make the probe fail on the parent commit, and keep a live-window screenshot path. An offscreen probe alone is unverified - say so."
+    "After two hypotheses that cannot reproduce the reported state, stop patching and instrument the last writer.")
+  "Per-turn closing checklist (2026-12-11).
+
+The input-box corner bug took eight commits because each round was green in an offscreen
+state the user never saw. These three lines are the turn-level reminder; the full protocol
+is in AGENTS.md (修复环路) and documentation/debugging.md §4.1. Keep them short: the model
+reads this every turn, so no paragraphs and no restating the whole loop.")
+
 (defun %eikonal-worktree-status-text ()
-  "One or two lines for the turn prompt: uncommitted files, HEAD, advisory lock.
+  "The worktree, HEAD, lock and finishing-checklist lines for the turn prompt.
 
 The agent's finishing step is where this session kept slipping: edits stayed
 uncommitted while the window ran a hot-loaded image.  Put the dirty state and
@@ -62,7 +73,8 @@ the lock holder in front of the model every turn."
           (when (and lock (plusp (length lock)))
             (format out "Agent lock: ~a~%"
                     (first (uiop:split-string lock :separator '(#\Newline)))))
-          (format out "Finishing: commit or revert the WIP; a red-before/green-after probe must be committed with the fix; run make test/test-fast; restart to load source.~%")))
+          (dolist (line +finishing-checklist+)
+            (format out "~a~%" line))))
     (error () nil)))
 
 (defun eikonal-surface-text (context)
@@ -143,7 +155,9 @@ unsaved edit is visible; only the filesystem tools are available.~%")))))
                  out)))
           (error () nil))
         (format out "To judge a UI/interaction problem, call editor {op:\"state\"} and {op:\"records\"} first; ~
-reproduce input with editor-act {op:\"input\"} (real SDL keys) and quote its before/after.~%")
+reproduce input with editor-act {op:\"input\"} (real SDL keys) and quote its before/after. ~
+A report that only appears after restart must be reproduced after a restart; a hot-loaded ~
+image is not that state.~%")
         (let ((worktree (handler-case (%eikonal-worktree-status-text)
                           (error () nil))))
           (when worktree (write-string worktree out)))))))

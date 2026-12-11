@@ -16,6 +16,19 @@ else
 fi
 echo "== lock"
 ./dev/agent-lock.sh status 2>&1 || true
+echo "== claim"
+echo "L1 offscreen probe / L2 hot-loaded live / L3 cold-start live (startup/layout/repaint needs L3)."
+subject=$(git log -1 --format=%s 2>/dev/null || true)
+last=$(git log -1 --format=%B 2>/dev/null || true)
+case "$subject" in
+  fix*)
+    case "$last" in
+      *"未在真实窗口"*|*"未在真窗"*|*"留待真窗"*|*"unverified"*)
+        echo "last commit is a fix and says it was not verified in the real window: do not call it fixed."
+        ;;
+    esac
+    ;;
+esac
 echo "== probes"
 ls dev/probes/*.lisp 2>/dev/null | wc -l
 echo "== test-fast"

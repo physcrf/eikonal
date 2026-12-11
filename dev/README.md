@@ -109,6 +109,10 @@ EIKONAL_REPRO_DUMP=1 ./dev/repro-shot fence   # 附带每行的 y/高度/首节�
 
 `--workspace` 加载整个 `eikonal.harness`，不属于编辑器的依赖闭包；它失败先看 harness。
 
+重绘 / 启动类还要按 [AGENTS.md](../AGENTS.md)「修复环路」和
+[documentation/debugging.md](../documentation/debugging.md) §4.1 走：热装载 ≠ 冷启动，
+L1 离屏探针不等于验收；探针要能在父提交上失败。
+
 ---
 
 ## 一、约定与坑
