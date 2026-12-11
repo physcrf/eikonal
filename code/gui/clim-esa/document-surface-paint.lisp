@@ -251,24 +251,26 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
 
 (declaim (ftype (function (t) t) eikonal.editor.surface:document-surface-inline-object-at-caret))
 
-(defun document-surface-caret-metrics (pane &key layout)
-  "光标这一格的统一度量：`(values X Y ASCENT DESCENT WIDTH CHARACTER STYLE)`。
+(defun document-surface-resolve-caret (pane &key layout)
+  "光标当前状态的唯一解析入口。
 
-2026-12-11 S4：`DOCUMENT-SURFACE-DRAW-CARET` 与 `DOCUMENT-SURFACE-CARET-RECT` 以前
-各算一遍宽度：绘制路径会按「行内对象相邻」把方块改成 2px 竖线、空处用 blank width，
-而重画矩形只认字符格/blank width。普通文字上两者恰好一样；行内对象、空白格、生成前缀
-上就可能「画的是 2px、擦的是整格」，留下残影/擦不干净。这里把「这一格画多宽」收成
-一个函数，画和擦都用它。
+返回 `(values POSITION SIDE X Y ASCENT DESCENT WIDTH CHARACTER STYLE PREFIX)`：
+位置/侧来自 view state + pane 的 CARET-PRESENTATION，几何来自
+`DOCUMENT-SURFACE-CARET-PIXELS`（唯一的 stop geometry 入口），字符格来自
+`DOCUMENT-SURFACE-CARET-CELL`，宽度规则（行内对象旁 2px / 字符格 / 空处 blank）
+也只在这里决定。
 
-X/Y 来自 `DOCUMENT-SURFACE-CARET-PIXELS`（唯一的 stop geometry 入口），字符格来自
-`DOCUMENT-SURFACE-CARET-CELL`；两者用同一个 side/prefix，不会再各选一次行。"
+绘制、重画矩形、IME 位置、滚动/翻页/行号都从这里取；不要再自己组合
+CARET-PIXELS + CARET-CELL（2026-12-11 的 S4 已把画/擦收成一份，这次把
+「光标状态」也收成一份）。
+
+X 或 Y 算不出来时返回 NIL（空版面、没有 caret）。"
   (let* ((layout (or layout (document-surface-layout pane)))
          (caret (and layout (eikonal.editor.surface:document-surface-caret pane))))
     (when caret
       (let* ((index (doc:document-position-index caret))
              (offset (doc:document-position-offset caret))
-             (affinity (document-surface-caret-affinity pane))
-             (side (eq affinity :next))
+             (side (eq (document-surface-caret-affinity pane) :next))
              (prefix (eikonal.editor.surface:document-surface-caret-prefix pane)))
         (multiple-value-bind (x y ascent descent)
             (eikonal.editor.surface:document-surface-caret-pixels
@@ -285,7 +287,19 @@ X/Y 来自 `DOCUMENT-SURFACE-CARET-PIXELS`（唯一的 stop geometry 入口）�
                         ((and cell-width (plusp cell-width)) cell-width)
                         (t (document-surface-blank-caret-width
                             pane ascent descent)))))
-                (values x y ascent descent width character style)))))))))
+                (values caret (and side :next) x y ascent descent width
+                        character style prefix)))))))))
+
+(defun document-surface-caret-metrics (pane &key layout)
+  "光标这一格的统一度量：`(values X Y ASCENT DESCENT WIDTH CHARACTER STYLE)`。
+
+S4 起绘制与 CARET-RECT 共用它；2026-12-11 再收一层：
+`DOCUMENT-SURFACE-RESOLVE-CARET` 是唯一的光标状态解析入口，这里只做投影。"
+  (multiple-value-bind (position side x y ascent descent width character style prefix)
+      (document-surface-resolve-caret pane :layout layout)
+    (declare (ignore position side prefix))
+    (when (and x y)
+      (values x y ascent descent width character style))))
 
 (defun document-surface-draw-caret (pane layout draw-y)
   "画光标；输入法正在输入时画 preedit，并告诉 port 候选框该贴在哪。

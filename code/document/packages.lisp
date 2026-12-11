@@ -139,6 +139,7 @@
    #:document-gap-atoms
    #:document-gap-container
    #:position=
+   #:position-same-gap-p
    #:position<
    #:position<=
    #:document-range

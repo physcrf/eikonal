@@ -30,20 +30,18 @@ Home / End 用它：**视图和光标一起走**。只滚视图（旧行为）�
   "翻页后光标该落的文档位置：保持它在**屏幕**上的那一行，夹回视口，再换算成位置。
 
 返回 NIL 表示算不出来（没有版面、块文档里 x/y 落不到任何盒），调用方就只滚视图。"
-  (let ((index (doc:document-position-index caret))
-        (offset (doc:document-position-offset caret)))
-    (multiple-value-bind (x y)
-        (document-surface-caret-pixels
-         pane layout index offset
-         (eq (document-surface-caret-affinity pane) :next))
-      (when (and x y)
+  (declare (ignore caret))
+  (multiple-value-bind (position side x y ascent descent)
+      (document-surface-resolve-caret pane :layout layout)
+    (declare (ignore position side ascent descent))
+    (when (and x y)
         (let* ((screen-y (%document-surface-page-clamp
                           (- y scroll)
                           0
                           (max 0 (1- height))))
                (target-y (max 0 (+ screen-y new-scroll))))
           (document-surface-position-at-pixel-position
-           document layout x target-y pane))))))
+           document layout x target-y pane)))))
 
 (defun document-surface-page (pane direction)
   "PageUp / PageDown：视图**和光标**一起翻一页；返回新的滚动量。

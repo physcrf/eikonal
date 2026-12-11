@@ -401,13 +401,9 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
   (let ((layout (eikonal.editor.surface:document-surface-layout pane))
         (caret (eikonal.editor.surface:document-surface-caret pane)))
     (when (and layout caret)
-      (multiple-value-bind (x y)
-          (eikonal.editor.surface:document-surface-caret-pixels
-           pane layout
-           (doc:document-position-index caret)
-           (doc:document-position-offset caret)
-           nil caret)
-        (declare (ignore x))
+      (multiple-value-bind (position side x y ascent descent)
+          (document-surface-resolve-caret pane :layout layout)
+        (declare (ignore position side x ascent descent))
         (let* ((index (eikonal.typesetting:layout-page-line-index layout))
                (line (and y (eikonal.typesetting:line-index-line-number-at-y index y))))
           (and line (1+ line)))))))

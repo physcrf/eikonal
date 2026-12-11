@@ -69,6 +69,14 @@
                                       doc run-end)))
                               (list (eikonal.document:document-position-index c)
                                     (eikonal.document:document-position-offset c)))))
+             ;; 2026-12-11：BASE 的公开入口也必须折成规范拼法，不能只有 GUI 的
+             ;; GOTO-POSITION 在折。
+             (eikonal.base:session-set-caret
+              (eikonal.editor.surface:document-surface-session pane) run-end)
+             (check "session-set-caret 直接入口也折成规范拼法"
+                    (eikonal.document:position=
+                     (eikonal.editor.surface:document-surface-caret pane)
+                     (eikonal.document:document-position-canonical doc run-end)))
              (flet ((place (position)
                       (eikonal.editor.surface:document-surface-goto-position
                        pane position)))

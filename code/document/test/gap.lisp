@@ -130,6 +130,16 @@ tail.  Run-end spellings are kept separately for the canonical checks."
     (is (not (document-position-valid-p
               document (make-document-position-path #(1) 2)))))) ; line-break 只收 0
 
+(test position-same-gap-p-folds-spelling
+  "POSITION= is spelling equality; POSITION-SAME-GAP-P is gap equality."
+  (let* ((document (make-text-document "ab"))
+         (spelling (make-document-position 0 2))
+         (canonical (document-position-canonical document spelling)))
+    (is (not (position= spelling canonical)))
+    (is (position-same-gap-p document spelling canonical))
+    (is (position-same-gap-p document canonical spelling))
+    (is (position-same-gap-p document canonical canonical))))
+
 (test gap.canonical-folds-run-end
   "Run end and the next gap are one spelling; canonical is idempotent."
   (multiple-value-bind (document gaps spellings)

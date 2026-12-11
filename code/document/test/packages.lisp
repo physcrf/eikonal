@@ -17,6 +17,7 @@
                 #:make-annotation
                 #:annotation-attributes-at
                 #:document-add-annotation
+                #:position-same-gap-p
                 #:position<
                 #:position=
                 #:range-empty-p

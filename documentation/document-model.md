@@ -208,6 +208,9 @@ Markdown 等语法包也不直接依赖对象插件：它把 `$...$` / 图片 / 
 
 移动与内容查询各只有一个入口：
 
+- `POSITION=` 比较**拼法**（热路径，不折）；判断两个拼法是否是同一个缝隙用
+  `POSITION-SAME-GAP-P`（两边都过 `DOCUMENT-POSITION-CANONICAL`）。写入入口只存
+  规范拼法。
 - `DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`：按文档顺序在**caret 缝隙**之间走。
   caret 缝隙 = 文字 run 的每个字符位、对象/换行节点、**容器尾隙**、根尾隙；
   块节点自己的位置是合法的选区/命令端点，但**不是** caret 缝隙（光标规范写法会把它

@@ -24,7 +24,9 @@
   容器尾隙、根尾隙。块节点自己的位置是合法选区端点，但**不是** caret 停点。
 - 规范拼法：`(run, len)` 折成「下一个缝隙」；GUI 写入前必须折
   （`CANONICAL-DOCUMENT-POSITION` → `DOCUMENT-POSITION-CANONICAL`）。
-  `POSITION=` 仍按拼法比较（文档内部热路径），所以 GUI 只存规范拼法。
+  `POSITION=` 仍按拼法比较（文档内部热路径），语义比较用
+  `POSITION-SAME-GAP-P`；所有写入路径（GUI 的 `GOTO-POSITION`/`SET-CARET`、BASE 的
+  `SESSION-SET-CARET`）都折成规范拼法。
 - 左侧/右侧是 `DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`；块路径折到块内第一叶
   （`FOLD-BLOCK-GAP`，在判断几何之前调用）。
 
@@ -52,6 +54,9 @@
   (values X Y ASCENT DESCENT WIDTH CHARACTER STYLE)
 ```
 
+- **状态解析入口**：`DOCUMENT-SURFACE-RESOLVE-CARET` → `(values POSITION SIDE X Y
+  ASCENT DESCENT WIDTH CHARACTER STYLE PREFIX)`；绘制、`CARET-RECT`、滚动/翻页/
+  行号都从它取，不再各自组合 `CARET-PIXELS` + `CARET-CELL`。
 - X/Y 来自 `DOCUMENT-SURFACE-CARET-PIXELS`（唯一的 stop geometry 入口，同一 side /
   prefix）；字符格来自 `DOCUMENT-SURFACE-CARET-CELL`。
 - **WIDTH 的规则只在这里**：行内对象旁 2px / 字符格宽 / 空处 `BLANK-CARET-WIDTH`。
@@ -71,6 +76,7 @@
 | I6 | 行首生成前缀是**呈现停靠位**，不是文档位置；进入/离开不改变位置 | `check-line-prefix`、`caret-line-start` |
 | I7 | 同一缝隙的两种拼法存进 view state 后是同一个值、同一个屏幕格 | `check-caret-spelling` |
 | I8 | 文档尾/空文档也有几何（按字体 ascent/descent 造行高） | `caret-point` 等 |
+| I9 | `POSITION-SAME-GAP-P` 对两种拼法为真；`POSITION=` 只对同一拼法为真 | `position-same-gap-p-folds-spelling`（document 套件） |
 
 探针是**契约**，不是门禁：红是信息。改动光标时先跑这组。
 
@@ -139,9 +145,9 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
   按 AGENTS 要冷启动活窗 + 真实按键 + 截图才算 L3。
 - **表格的边界**（零宽列边界、单元格只能放段落文字、合并单元格未实现）统一记在
   [tables.md](tables.md) §6；光标移动本身仍按本文的 I3/I7 走。
-- **`POSITION=` 仍是拼法比较**：文档内部的范围/比较热路径依赖它；GUI 靠「只存规范
-  拼法 + 行边界规范」保证不撞上。若以后有非 GUI 消费者直接比较两种拼法，需要
-  `POSITION-SAME-GAP-P`。
+- **`POSITION=` 仍是拼法比较**：文档内部的范围/比较热路径依赖它；语义比较用
+  `POSITION-SAME-GAP-P`。GUI/BASE 的写入入口已统一折规范拼法（`SESSION-SET-CARET`
+  2026-12-11 起也会折），但直接 `(setf view-state-caret)` 仍是裸写——新代码不要走它。
 - **探针腐坏已修（2026-12-11）**：`check-cursor-motion` 改用 `LAYOUT-STOP-GEOMETRY` /
   `LAYOUT-GAP-AT-PIXEL`、放置统一走 `DOCUMENT-SURFACE-GOTO-POSITION`，现在 39/0；
   `check-rd1-formula` 的两个函数改用 `EIKONAL.EDITOR.SURFACE:`，现在能跑；它的

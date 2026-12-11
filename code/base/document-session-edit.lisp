@@ -95,8 +95,18 @@
 
 Public entry point for GUI/packages: SETF VIEW-STATE-CARET directly skips the
 point projection, so line numbers and search read a stale point (2026-11-30
-LR10).  Tree/builder sessions have no point to sync; the caret still moves."
-  (%session-note-caret session position))
+LR10).  Tree/builder sessions have no point to sync; the caret still moves.
+
+2026-12-11: the position is folded to the protocol's canonical spelling before
+it enters view state.  Direct callers used to be able to store `(run, len)`
+while the GUI stored the next gap; the same gap then had two states and keyboard
+behaviour depended on the arrival path (S1).  Invalid positions signal
+DOCUMENT-BOUNDARY-ERROR here instead of being stored."
+  (let* ((document (session-document session))
+         (position (if document
+                       (doc:document-position-canonical document position)
+                       position)))
+    (%session-note-caret session position)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Session 的编辑入口

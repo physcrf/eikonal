@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 光标写入/解析收口（P0）**：新增 `POSITION-SAME-GAP-P`（语义缝隙比较，
+  `POSITION=` 明确为拼法比较）；BASE 的 `SESSION-SET-CARET` 也折规范拼法并对非法
+  位置报 boundary error；新增 `DOCUMENT-SURFACE-RESOLVE-CARET` 作为光标状态的唯一
+  解析入口（绘制/矩形/滚动/翻页/行号都从它取，不再各自组合 pixels+cell）。探针：
+  `check-caret-spelling` 6/0（新增 BASE 入口检查）、cursor-motion 39/0、escape
+  261 停点 3/0、smoke 22/0；`make test` 383 核心检查 0 失败，`make test-fast` 绿。
 - **2026-12-11 实现/文档一致性（盒克隆）**：typesetting.md 里「未改段落复用盒对象」
   已与 `%CLONE-LINE` 的克隆契约对齐——未改段落复用行/段，但盒对象复制，旧版面不再
   被重排改写；`INCREMENTAL` 的三个测试不再断言盒 `EQ`，改断言缓存键命中 + 旧盒几何

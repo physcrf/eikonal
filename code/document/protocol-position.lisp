@@ -105,11 +105,25 @@ OFFSET 必须是 0（由调用方 / `DOCUMENT-POSITION-FROM-PATH` 保证）。"
 ;;; --- 比较 -------------------------------------------------------------------
 
 (defun position= (first second)
-  "True when FIRST and SECOND name the same gap."
+  "True when FIRST and SECOND have the same **spelling** (path/offset/internal).
+
+This is the hot comparison: it does not canonicalize.  The run-end spelling and
+the next gap are the same gap but not `POSITION=`; callers that mean the gap
+must use `POSITION-SAME-GAP-P`.  GUI state stores canonical spellings, so
+spelling equality is enough there."
   (and (equalp (document-position-path first) (document-position-path second))
        (= (document-position-offset first) (document-position-offset second))
        (equalp (document-position-internal first)
                (document-position-internal second))))
+
+(defun position-same-gap-p (document first second)
+  "True when FIRST and SECOND name the same gap in DOCUMENT, ignoring spelling.
+
+Folds both through `DOCUMENT-POSITION-CANONICAL`, so `(run, len)` and the next
+gap compare equal.  Use this at API boundaries where two spellings can meet;
+keep `POSITION=` for the hot path over already-canonical state."
+  (position= (document-position-canonical document first)
+             (document-position-canonical document second)))
 
 (defun %path< (first second)
   "路径字典序；一个是另一个的前缀时，短的在前（祖先在子孙之前）。"
