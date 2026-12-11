@@ -1071,13 +1071,22 @@ history 里同时有一条 wrapper 内的旧 CARET 和一条根上的新 CARET�
 
 (defvar *document-surface-paint-locks*
   (make-hash-table :test #'eq :weakness :key)
-  "每块 surface 一把重画锁（弱键：窗格没了锁跟着走）。")
+  "每块 surface 一把重画锁（弱键：窗格没了锁跟着走）。
+
+访问这张表本身也要锁：`DOCUMENT-SURFACE-PAINT-LOCK` 可能从 frame 线程和聊天线程
+同时进来，普通 hash table 的并发读写是 2026-12-11 `LINE-METRICS` 崩溃的同一类问题。")
+
+(defvar *document-surface-paint-locks-lock*
+  (eikonal.clim.sys:make-lock "eikonal document surface paint locks")
+  "保护 `*DOCUMENT-SURFACE-PAINT-LOCKS*` 的建表/查找。")
 
 (defun document-surface-paint-lock (pane)
   "PANE 的重画锁；没有就造一把。"
-  (or (gethash pane *document-surface-paint-locks*)
-      (setf (gethash pane *document-surface-paint-locks*)
-            (eikonal.clim.sys:make-recursive-lock "eikonal document surface paint"))))
+  (eikonal.clim.sys:with-lock-held (*document-surface-paint-locks-lock*)
+    (or (gethash pane *document-surface-paint-locks*)
+        (setf (gethash pane *document-surface-paint-locks*)
+              (eikonal.clim.sys:make-recursive-lock
+               "eikonal document surface paint")))))
 
 (defmacro document-surface-with-paint-lock ((pane) &body body)
   "在 PANE 的重画锁里跑 BODY（递归锁：同一线程嵌套调用安全，不同线程互斥）。

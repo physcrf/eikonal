@@ -13,6 +13,34 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 显示层单所有者：CLIM 的强制重画不再绕过 retained content**：这是今天
+  空白/残影反复出现的结构原因。`document-surface-pane` 同时是 CLIM 的普通 display pane
+  （`display-function` + `:display-time t`）和 eikonal 自己的 retained-content pane；
+  `REDISPLAY-FRAME-PANE` / `REDISPLAY-FRAME-PANES :force-p t` 会清掉 output history 后
+  直接调 `DOCUMENT-SURFACE-DISPLAY`，不更新 `CONTENT-RECORD-P` / `CONTENT-RECORD-KEY` /
+  `CONTENT-WRAPPER`。活镜像（修复前）实测：TRANSCRIPT 的 `content-wrapper` 槽是 T 但
+  wrapper 的 parent 为 NIL、不在 history 里，history 是 505 条扁平记录（max-depth 1）、
+  光标高亮直接挂在根上；同一帧的 EDITOR 仍是 depth 3、wrapper 内包含段落记录。下一次
+  retained replay / 局部重画用的就是一套对不上的坐标。
+  - 修法：给 `document-surface-pane` 加 `REDISPLAY-FRAME-PANE :around`，把 CLIM 的
+    force/自动重画全部转到 `DOCUMENT-SURFACE-REFRESH`（即 `DOCUMENT-SURFACE-REDRAW`），
+    保留 `NOTE-ERROR-ONCE` 错误边界和浮层重画；`FORCE-P` 时同时失效 content key，避免
+    重新打开页缓存后 replay 旧度量/旧配色的页。
+  - `AI-STATUS-PANE` 的 `(ZEROP (OUTPUT-RECORD-COUNT RECORD)) = 1` 断言：CLIM 的
+    updating output record 在 display body **结束后**才加 child；display 期间再次
+    redisplay 同一 pane 会让内层先加一个、外层再加就撞断言。给 `ai-status-pane` 加
+    `REDISPLAYING-P` 守卫，嵌套 redisplay 直接跳过（外层会画当前状态）；同时把
+    `AI-STATUS-DATA` 改成 `CHAT-BACKEND-STATUS-CACHED :PEEK T`，后端查询移到
+    `REFRESH-AI-STATUS-BAR` 里、绘制函数只读缓存（该函数文档本来就要求绘制路径用 peek）。
+  - `*DOCUMENT-SURFACE-PAINT-LOCKS*` 的查找/建表加锁：普通 weak hash table 的并发读写
+    和 2026-12-11 的 `LINE-METRICS` 崩溃是同一类问题。
+  - 探针：`dev/probes/check-ui-state.lisp` 在 `REDISPLAY-FRAME-PANES :force-p t` 之后
+    断言 content wrapper 仍挂在 history 上、且与 `CONTENT-RECORD-P` 一致；离屏运行
+    11 检查 0 失败（修前活镜像的 detached wrapper 就是红基线）。
+  - 验证：`EIKONAL_RUN=0 ./run.sh` → `BUILD-OK`；`make test-fast` OK；`make test`
+    383 检查 0 失败；`check-ui-state` 10/0。**未在真实窗口复测**：这次没有拉起窗口，
+    需要用户 `./run.sh` 后按上键/切主题/滚到底各试一次。
+
 - **2026-12-11 光标块残影：坐标对不上就整块重画**：`DOCUMENT-SURFACE-REPAINT-CARET-MOVE`
   原来只在「这次 ensure 前后滚动量变了」时退回整块重画。但屏上那一帧是用**上次录制时的**
   滚动量画的；视图后来被跟底/流式刷新挪走（用户实测光标屏幕 y 一路掉到 −1496），

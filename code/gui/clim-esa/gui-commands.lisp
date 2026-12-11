@@ -129,6 +129,46 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
              (error condition))
            nil)))))
 
+;;; Document surfaces own their output history: DOCUMENT-SURFACE-REDRAW tears it
+;;; down, records one page, wraps it and replays it.  Letting CLIM's
+;;; REDISPLAY-FRAME-PANE call DOCUMENT-SURFACE-DISPLAY directly clears the
+;;; history behind that protocol's back: the wrapper slot keeps pointing at a
+;;; detached record, CONTENT-RECORD-KEY still matches, and the next local
+;;; repaint / retained replay erases or scrolls the wrong coordinates (the
+;;; 2026-12-11 blank and ghost reports).  Route every CLIM redisplay of a
+;;; document surface through the app-owned redraw instead.
+(defmethod eikonal.clim:redisplay-frame-pane :around
+    ((frame eikonal) (pane eikonal.editor.surface:document-surface-pane)
+     &key force-p)
+  (cond
+    ((not (eikonal.clim:sheet-grafted-p pane)) nil)
+    (t
+     (let ((needed (eikonal.clim::pane-needs-redisplay pane)))
+       (when (or force-p needed)
+         ;; FORCE-P means "the frame changed underneath the cached page" (theme,
+         ;; relayout, rotate).  Invalidate the content key so a re-enabled page
+         ;; cache cannot replay a page recorded with the old metrics/colors.
+         (when force-p
+           (setf (eikonal.editor.surface::document-surface-content-record-p pane) nil
+                 (eikonal.editor.surface::document-surface-content-record-key pane) :none))
+         (handler-case
+             (progn
+               (eikonal.editor.surface:document-surface-refresh pane)
+               ;; The generic :after method paints the logical overlay stack.
+               ;; We bypass it by not calling CALL-NEXT-METHOD, so do that here.
+               (unless (or *redisplaying-overlays* (overlay-pane-p frame pane))
+                 (redisplay-frame-overlays frame))
+               ;; Only clear the flag after a complete pass; a failed redraw must
+               ;; stay pending so the next redisplay retries it.
+               (setf (eikonal.clim::pane-needs-redisplay pane) nil))
+           (error (condition)
+             (eikonal.conditions:note-error-once
+              (format nil "重画窗格 ~a" (type-of pane))
+              condition)
+             (when (eikonal.conditions:strict-mode-p)
+               (error condition))
+             nil)))))))
+
 (defmethod eikonal.clim:redisplay-frame-pane :after ((frame eikonal) pane
                                                       &key force-p)
   (declare (ignore force-p))

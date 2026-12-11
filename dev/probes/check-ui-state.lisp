@@ -46,7 +46,33 @@
        (format nil "probe message ~d: short body for the UI-state probe" i)))
     (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
-    (sleep 0.2)))
+    (sleep 0.2)
+    ;; Regression for the 2026-12-11 dual-owner bug: CLIM's force redisplay used
+    ;; to call DOCUMENT-SURFACE-DISPLAY directly, leaving CONTENT-WRAPPER detached
+    ;; from the history while CONTENT-RECORD-P still said T.  Every document
+    ;; surface must keep one wrapper attached after a force-p pass.
+    (let* ((pane (eikonal.editor.chat::frame-chat-transcript-surface-pane frame))
+           (wrapper (and pane
+                         (eikonal.editor.surface::document-surface-content-wrapper pane)))
+           (history (and pane (eikonal.clim:stream-output-history pane))))
+      (cl-user::check "force redisplay 后 content wrapper 仍挂在 history 上"
+                      (and wrapper history
+                           (eq (eikonal.clim:output-record-parent wrapper) history))
+                      (list :wrapper (and wrapper t)
+                            :parent (and wrapper
+                                         (eikonal.clim:output-record-parent wrapper))))
+      (cl-user::check "content-record-p 与 attached wrapper 一致"
+                      (and pane wrapper
+                           (eikonal.editor.surface::document-surface-content-record-p pane)))
+      ;; The status bar is an incremental updating-output pane.  Its record must
+      ;; stay single-child; the re-entrancy guard keeps it that way.
+      (let* ((bar (eikonal.editor.base::frame-ai-status-bar frame))
+             (record (and bar (eikonal.clim.internals::updating-record bar))))
+        (cl-user::check "状态栏 updating record 仍是单 child"
+                        (and bar record
+                             (= 1 (eikonal.clim:output-record-count record)))
+                        (and record
+                             (eikonal.clim:output-record-count record)))))))
 
 (define-internal-command (com-probe-ui-setup :command-table global-table) ()
   (setf cl-user::*state* nil cl-user::*error* nil)

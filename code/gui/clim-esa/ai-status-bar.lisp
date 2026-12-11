@@ -79,7 +79,18 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
   "状态栏字体：界面文字那档比例无衬线（与底栏同一档，见 UI-SCALE.LISP）。")
 
 (defclass ai-status-pane (eikonal.clim.esa.info-pane:info-pane)
-  ()
+  ((redisplaying-p :initform nil
+                   :accessor ai-status-pane-redisplaying-p
+                   :documentation "True while this pane is inside REDISPLAY-FRAME-PANE.
+
+CLIM's incremental redisplay expects an updating output record to have at most
+one child.  It adds that child *after* the displayer returns, so a nested
+redisplay of the same pane during the displayer adds an inner child first and
+the outer add then trips `(assert (zerop (output-record-count record)))` with
+count = 1 (the 2026-12-11 AI-STATUS-PANE diagnostic).  Skipping the nested
+redisplay is the only safe place to break the recursion: skipping the drawing
+inside the displayer is too late, the inner updating-output record is already
+being built."))
   (:default-initargs
    :height +ai-status-bar-height+
    :max-height +ai-status-bar-height+
@@ -90,6 +101,24 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
    ;; 和聊天面板底下那行 token 统计一样：不要灰底、不要边框，就是白底上的一行字
    ;; （用户 2026-10-22）。
    :background eikonal.clim:+white+))
+
+(defmethod eikonal.clim:redisplay-frame-pane :around
+    ((frame eikonal) (pane ai-status-pane) &key force-p)
+  "Skip a re-entrant redisplay of the status bar (see REDISPLAYING-P).
+
+The status bar is refreshed imperatively by the 1 s tick, by
+REFRESH-CHAT-TRANSCRIPT and by persona changes.  If one of those lands while the
+pane is already inside REDISPLAY-FRAME-PANE, CLIM's updating-output bookkeeping
+breaks (`(ZEROP (OUTPUT-RECORD-COUNT RECORD))` = 1).  The outer pass will paint
+the current state anyway, so dropping the nested pass loses nothing."
+  (declare (ignore force-p))
+  (if (ai-status-pane-redisplaying-p pane)
+      nil
+      (unwind-protect
+           (progn
+             (setf (ai-status-pane-redisplaying-p pane) t)
+             (call-next-method))
+        (setf (ai-status-pane-redisplaying-p pane) nil))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 数据
@@ -151,7 +180,11 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 归窗口底下那条 info 行。"
   (let ((session (frame-chat-session frame)))
     (if session
-        (let ((status (%chat-call "CHAT-BACKEND-STATUS-CACHED" frame)))
+        ;; PEEK: this runs inside the pane's display function, so it must not
+        ;; query the backend (tens of ms, and a re-entrant callback can land in
+        ;; CLIM's updating-output bookkeeping).  REFRESH-AI-STATUS-BAR fills the
+        ;; cache before redisplay; a missing cache just paints the default.
+        (let ((status (%chat-call "CHAT-BACKEND-STATUS-CACHED" frame :peek t)))
           (list :identity (or (getf status :identity) "助手")
                 :mode (getf status :mode)
                 :action-space (getf status :action-space)
@@ -454,6 +487,9 @@ ICON 给 `:READ-ONLY' / `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS' 时画 dsh we
 
 顶栏那一遍已经把后端状态读进缓存（AI-STATUS-DATA → CHAT-BACKEND-STATUS-CACHED），
 所以任务条这一遍只用缓存：内容变了才重画卡片（见 REFRESH-CHAT-TASK-BAR）。"
+  ;; Fill the status cache *outside* the display function; AI-STATUS-DATA peeks
+  ;; only.  No FORCE: the cache TTL keeps the 1 s tick from hammering the backend.
+  (with-noted-errors () (%chat-call "CHAT-BACKEND-STATUS-CACHED" frame))
   (let ((bar (and (typep frame 'eikonal) (frame-ai-status-bar frame))))
     (when (and bar (eikonal.clim:sheet-grafted-p bar))
       (eikonal.clim:redisplay-frame-pane frame bar)))
