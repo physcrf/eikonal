@@ -119,6 +119,8 @@
 
 其余边界：
 
+- 改了 `../eikonal.harness` / `../eikonal.clim` 就 `make pin` 同步
+  `dev/deps.sexp` 并重启：pin 是运行组合的唯一记录，fresh-checkout 按它复现。
 - 改宏、包、`eikonal.editor.asd`、类/槽/加载顺序：重启（活镜像里旧定义不会自动换）；
 - `:eval-frame` 跑在 frame 线程，只做**秒级**探针，硬上限 10 秒；超过 1 秒的活走
   `lisp-eval {op:"eval", thread:"worker"}` 的长任务或 `dev/repl.sh --child`；

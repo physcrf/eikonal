@@ -40,41 +40,196 @@ state the user never saw. These three lines are the turn-level reminder; the ful
 is in AGENTS.md (修复环路) and documentation/debugging.md §4.1. Keep them short: the model
 reads this every turn, so no paragraphs and no restating the whole loop.")
 
+;;; --- turn-prompt facts: no worktree script is ever executed ---------------
+;;;
+;;; 2026-12-11 (SD1): the prompt used to get the lock by running
+;;; `bash dev/agent-lock.sh status' in the agent's worktree.  An agent with
+;;; `lisp-eval' could rewrite that script and have it run at the *start* of the
+;;; next turn, before any approval, with the output hidden from the model.
+;;; The lock is a tiny lease file, so read it directly; the script's blob hash is
+;;; pinned below only so a change shows up as a fact (`script changed (not run)').
+
+(defparameter +agent-lock-script-blob+
+  "ac1f431f852fb1c6541e795b93084c01429c9b73"
+  "Git blob hash of `dev/agent-lock.sh' when this file was last reviewed.
+
+The turn prompt never executes the script.  It compares this hash only to make a
+worktree edit visible; a mismatch prints `Agent lock: script changed (not run)'.
+Recompute with `git hash-object dev/agent-lock.sh' after a deliberate edit.")
+
+(defparameter +agent-lock-default-ttl+ 1800
+  "Default lease length in seconds; `AGENT_LOCK_TTL' overrides it like the script did.")
+
+(defparameter +unix-to-universal-time-offset+ 2208988800
+  "Seconds between the Unix epoch (what the lease writes) and 1900-01-01.
+
+The lease stores `date +%s' so the arithmetic has to move it to the epoch
+`get-universal-time' counts from; mixing the two once reported a lease as
+2.2 billion seconds old.")
+
+(defvar *last-turn-head* nil
+  "Short HEAD seen when the previous turn prompt was assembled.
+
+Comparing it with the current HEAD makes `another session moved the branch'
+visible instead of reporting a suspiciously clean worktree.  It is prompt state,
+not a source of truth: a cold start simply has no previous value.")
+
+(defun %agent-lock-status (dir)
+  "Read `.git/agent-worktree.lock/owner' under DIR.
+
+Returns (VALUES TEXT STATE), STATE being :FREE, :HELD, :STALE or :UNREADABLE.
+The lease is four lines -- session, pid, epoch, note -- written by the script,
+but reading it does not run anything from the worktree."
+  (let* ((lock-dir (merge-pathnames ".git/agent-worktree.lock/" dir))
+         (owner (merge-pathnames "owner" lock-dir)))
+    (cond
+      ((not (probe-file lock-dir))
+       (values "Agent lock: free." :free))
+      ((not (probe-file owner))
+       (values "Agent lock: unreadable (owner file missing)." :unreadable))
+      (t
+       (let ((lines (handler-case (uiop:read-file-lines owner)
+                      (error () nil))))
+         (if (null lines)
+             (values "Agent lock: unreadable (owner file unreadable)." :unreadable)
+             (let* ((session (or (first lines) "unknown"))
+                    (pid (or (second lines) "?"))
+                    (epoch (parse-integer (or (third lines) "") :junk-allowed t))
+                    (note (or (fourth lines) ""))
+                    (now (get-universal-time))
+                    (age (and epoch (- now (+ epoch +unix-to-universal-time-offset+))))
+                    (ttl (or (parse-integer (or (uiop:getenv "AGENT_LOCK_TTL") "")
+                                            :junk-allowed t)
+                             +agent-lock-default-ttl+))
+                    (stale (and age (>= age ttl))))
+               (if stale
+                   (values (format nil "Agent lock: stale session=~a pid=~a age=~ds note=~a (past the ~ds lease)"
+                                   session pid age note ttl)
+                           :stale)
+                   (values (format nil "Agent lock: held by ~a (pid ~a, ~ds old, ~d min left)~@[ note: ~a~]"
+                                   session pid age
+                                   (max 0 (ceiling (- ttl age) 60))
+                                   (and (plusp (length note)) note))
+                           :held)))))))))
+
+(defun %agent-lock-script-status (root)
+  "A one-line warning if `dev/agent-lock.sh' differs from the pinned blob, else NIL.
+
+`git hash-object' is a single read-only git command; it never evaluates the
+file.  A missing script or a non-repository cwd is not an error worth a line."
+  (let ((hash (handler-case
+                  (or (uiop:run-program
+                       (list "git" "-C" (namestring root)
+                             "hash-object" "dev/agent-lock.sh")
+                       :output '(:string :stripped t) :ignore-error-status t)
+                      "")
+                (error () ""))))
+    (cond ((zerop (length hash)) nil)
+          ((string= hash +agent-lock-script-blob+) nil)
+          (t "Agent lock: script changed (not run)"))))
+
+(defun %pin-repo (root name)
+  "The checkout (pathname) for pin NAME; siblings live next to ROOT."
+  (if (string= name "eikonal")
+      root
+      (merge-pathnames (format nil "../~a/" name) root)))
+
+(defun %pin-ahead (root name pin)
+  "Commits between PIN and the checkout's HEAD, or NIL if it cannot be resolved."
+  (when (and pin (plusp (length pin)))
+    (handler-case
+        (let ((out (uiop:run-program
+                    (list "git" "-C" (namestring (%pin-repo root name))
+                          "rev-list" "--count" (format nil "~a..HEAD" pin))
+                    :output '(:string :stripped t) :ignore-error-status t)))
+          (and out (plusp (length out)) (every #'digit-char-p out)
+               (parse-integer out)))
+      (error () nil))))
+
+(defun %pins-status (root)
+  "`Pins: eikonal +N, clim +N, harness +N' read from dev/deps.sexp, or NIL.
+
+The file is a plain sexp, so it is read with the Lisp reader rather than parsed
+by hand; each delta is one read-only `git rev-list --count' per checkout."
+  (handler-case
+      (let* ((sexp (uiop:read-file-form (merge-pathnames "dev/deps.sexp" root)))
+             (checkouts (getf sexp :checkouts)))
+        (when checkouts
+          (format nil "Pins: ~{~a~^, ~}."
+                  (loop for entry in checkouts
+                        for name = (getf entry :name)
+                        for pin = (getf entry :commit)
+                        for ahead = (%pin-ahead root name pin)
+                        collect (format nil "~a ~a"
+                                        (if (string= name "eikonal")
+                                            name
+                                            (subseq name (min (length name) 8)))
+                                        (if ahead (format nil "+~d" ahead) "unknown"))))))
+    (error () nil)))
+
+(defun %worktree-root (dir)
+  "The git worktree to report on, given the process cwd DIR.
+
+The editor normally starts in the workspace root (the parent of this checkout),
+which is not itself a repository.  Prefer the enclosing worktree; when there is
+none, fall back to a sibling `eikonal/' that carries dev/deps.sexp."
+  (or (handler-case
+          (let ((out (uiop:run-program
+                      (list "git" "-C" (namestring dir) "rev-parse" "--show-toplevel")
+                      :output '(:string :stripped t) :ignore-error-status t)))
+            (and out (plusp (length out))
+                 (pathname (concatenate 'string out "/"))))
+        (error () nil))
+      (let ((candidate (merge-pathnames "eikonal/" dir)))
+        (and (probe-file (merge-pathnames "dev/deps.sexp" candidate)) candidate))
+      dir))
+
 (defun %eikonal-worktree-status-text ()
-  "The worktree, HEAD, lock and finishing-checklist lines for the turn prompt.
+  "The worktree, HEAD, lock, pins and finishing-checklist lines for the turn prompt.
 
 The agent's finishing step is where this session kept slipping: edits stayed
 uncommitted while the window ran a hot-loaded image.  Put the dirty state and
-the lock holder in front of the model every turn."
+the lock holder in front of the model every turn.
+
+Nothing here runs a file from the worktree.  The lock is read, HEAD/pins come
+from single `git' commands, and the checklist is static text; that is the SD1
+boundary.  The prompt is assembled once per turn, so the full `git status' is
+also paid once."
   (handler-case
-      (let* ((dir (uiop:getcwd))
+      (let* ((dir (%worktree-root (uiop:getcwd)))
              (status (uiop:run-program
-                      (list "git" "-C" (namestring dir) "status" "--porcelain")
+                      (list "git" "-C" (namestring dir) "status" "--porcelain" "-uno")
                       :output :lines :ignore-error-status t))
-             (head (uiop:run-program
-                    (list "git" "-C" (namestring dir) "log" "-1" "--format=%h %s")
-                    :output '(:string :stripped t) :ignore-error-status t))
-             (lock (uiop:run-program
-                    (list "bash"
-                          (namestring (merge-pathnames "dev/agent-lock.sh" dir))
-                          "status")
-                    :directory dir
-                    :output '(:string :stripped t) :ignore-error-status t)))
-        (with-output-to-string (out)
-          (if status
-              (format out "Worktree: ~d uncommitted (~{~a~^, ~}) at ~a. Not done until committed or reverted.~%"
-                      (length status)
-                      (loop for line in status
-                            for i from 0
-                            while (< i 6)
-                            collect (string-trim " " (subseq line 2)))
-                      head)
-              (format out "Worktree: clean at ~a.~%" head))
-          (when (and lock (plusp (length lock)))
-            (format out "Agent lock: ~a~%"
-                    (first (uiop:split-string lock :separator '(#\Newline)))))
-          (dolist (line +finishing-checklist+)
-            (format out "~a~%" line))))
+             (head-line (uiop:run-program
+                         (list "git" "-C" (namestring dir) "log" "-1" "--format=%h %s")
+                         :output '(:string :stripped t) :ignore-error-status t))
+             (head (and head-line (plusp (length head-line))
+                        (subseq head-line 0 (or (position #\Space head-line)
+                                                (length head-line)))))
+             (previous *last-turn-head*)
+             (moved (and previous head (not (string= previous head)))))
+        (setf *last-turn-head* head)
+        (multiple-value-bind (lock-text lock-state) (%agent-lock-status dir)
+          (with-output-to-string (out)
+            (if status
+                (format out "Worktree: ~d uncommitted (~{~a~^, ~}) at ~a.~@[ [dirty + lock free]~] Not done until committed or reverted.~%"
+                        (length status)
+                        (loop for line in status
+                              for i from 0
+                              while (< i 6)
+                              collect (string-trim " " (subseq line (min 2 (length line)))))
+                        (or head-line "unknown")
+                        (and (plusp (length status)) (eq lock-state :free)))
+                (format out "Worktree: clean at ~a.~%" (or head-line "unknown")))
+            (when moved
+              (format out "HEAD moved: ~a -> ~a (another session?)~%" previous head))
+            (format out "~a~%" lock-text)
+            (let ((script (%agent-lock-script-status dir))
+                  (pins (%pins-status dir)))
+              (when script (format out "~a~%" script))
+              (when pins (format out "~a~%" pins)))
+            (dolist (line +finishing-checklist+)
+              (format out "~a~%" line)))))
     (error () nil)))
 
 (defun eikonal-surface-text (context)

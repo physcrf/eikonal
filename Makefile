@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-esa test-fast smoke import-audit startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
+.PHONY: chrome-icons test test-esa test-fast smoke import-audit startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -21,6 +21,11 @@ test:
 # 改了代码后 core 会过期，run.sh 自动回退源码；需要快的时候再 make core。
 core:
 	sbcl --non-interactive --disable-debugger --load dev/make-core.lisp
+
+# SD1：把三仓的当前 HEAD 写回 dev/deps.sexp（人工 review 后提交）。
+# pin 是运行组合的唯一记录，不是装饰；不要用它当门禁。
+pin:
+	python3 dev/tools/write-pins.py
 
 # CG1.7：ESA 单系统的独立加载/包存在测试（12 个包）。
 test-esa:

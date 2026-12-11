@@ -1,7 +1,8 @@
 # SD1 自开发回合安全：turn prompt 不再执行工作树脚本，pin 可见
 
-状态：**design**（2026-12-11，未开工）；拥有文件：`code/chat/harness/harness-surface.lisp`、
-`dev/deps.sexp`、`Makefile`、`dev/README.md`、`AGENTS.md`（只加收口清单一行）。
+状态：**完成**（2026-12-11）；拥有文件：`code/chat/harness/harness-surface.lisp`、
+`dev/deps.sexp`、`Makefile`、`dev/README.md`、`AGENTS.md`（只加收口清单一行）、
+`dev/tools/write-pins.py`、`dev/probes/check-turn-prompt-safety.lisp`。
 **只动 turn prompt 与 pin；不碰审批面，不新增门禁。**
 
 ## 0. 为什么现在做
@@ -72,7 +73,39 @@
 [dev/deps.sexp](../../dev/deps.sexp)，跑一次对话看当前三行输出；然后按 S1→S2→S3 做，
 每片一个 commit。S1 的验收必须在**改过脚本的树上**做一次，证明它不被执行。
 
-## 5. 结果（未开工）
+## 5. 结果（2026-12-11，完成）
 
-（完成后写：改了哪些文件、`make pin` 前后数字、fresh-checkout 的 `read_image` 证据、
-没做的项。）
+改了：
+
+- `code/chat/harness/harness-surface.lisp`：`%eikonal-worktree-status-text` 不再调用
+  `bash dev/agent-lock.sh`；新增 `%agent-lock-status`（直接读
+  `.git/agent-worktree.lock/owner` 的四行租约）、`%agent-lock-script-status`
+  （`git hash-object` 比 `ac1f431f`，只报 `script changed (not run)`）、
+  `%pins-status`（用 Lisp reader 读 `dev/deps.sexp`，每个 checkout 一次
+  `git rev-list --count`）、`%worktree-root`（cwd 是工作区根时回退到 `eikonal/`）。
+  `git status` 改成 `--porcelain -uno`；`*last-turn-head*` 让下一回合显示
+  `HEAD moved: <old> -> <new> (another session?)`；脏 + 无锁显示
+  `[dirty + lock free]`。修了租约 epoch 的换算（Unix 秒 → universal time，
+  否则老把锁报成 22 亿秒）。
+- `dev/probes/check-turn-prompt-safety.lisp`（新建，手动探针）：锁的四态
+  free/held/stale/unreadable、脚本改了不执行、HEAD moved、dirty+free、pins 行。
+- `dev/tools/write-pins.py`（新建）+ `Makefile` 的 `make pin`。
+- `dev/README.md` §7.3、`AGENTS.md` 其余边界各一行：pin 是运行组合的唯一记录。
+- `dev/deps.sexp`：由 `make pin` 写成 eikonal `125fcb6d`、clim `23ad686`、
+  harness `ca3d10c`（2026-12-11）。
+
+红前绿后：
+
+- 旧实现（`git show HEAD:...harness-surface.lisp` 载入同一 image）在脚本首行加
+  `echo HACKED` 后输出 `Agent lock: HACKED`——证明脚本在回合开始时被执行。
+- 新实现同一棵树输出 `Agent lock: script changed (not run)`，`HACKED` 出现 0 次；
+  `dev/probes/check-turn-prompt-safety.lisp` 10 项 0 失败（`@@@ TURN-PROMPT-SAFETY OK`）。
+- 锁被 `acquire` 后提示行：`Agent lock: held by session-... (pid 3, 124s old, 28 min left) note: SD1 self-dev turn safety`。
+- `Pins: eikonal +56, clim +3, harness +4`（改 pin 前）。
+
+未做/已知：
+
+- eikonal 自己的 pin 不能指向「包含这次 pin 更新的提交」（自指），所以提交后
+  `check-compatibility.py` 对它通常显示 `PIN-AHEAD +1`；clim/harness 是 `PIN-OK`。
+- `fresh-checkout.sh` 的 `read_image` 真 PNG 判据要等 pin 提交后在干净 clone 里跑；
+  本轮先把 pin 写对，干净树验证见后续记录。

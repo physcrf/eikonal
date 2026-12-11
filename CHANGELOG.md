@@ -13,6 +13,20 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 SD1 自开发回合安全：turn prompt 不再执行工作树脚本**：轮首的
+  `Agent lock:` 改为直接读 `.git/agent-worktree.lock/owner`（session/pid/epoch/note +
+  剩余分钟），不再 `bash dev/agent-lock.sh`；脚本内容只比 `git hash-object`
+  （pin `ac1f431f`），变了显示 `script changed (not run)`。轮首另加
+  `Pins: eikonal +N, clim +N, harness +N`（读 `dev/deps.sexp` + 每个 checkout 一次
+  `git rev-list --count`）、`HEAD moved: <old> -> <new>`（与上一回合比较）与
+  `[dirty + lock free]`。`make pin`（`dev/tools/write-pins.py`）把三仓 HEAD 写回
+  `dev/deps.sexp`：eikonal `125fcb6d`、clim `23ad686`、harness `ca3d10c`。
+  旧实现在脚本首行加 `echo HACKED` 后输出 `Agent lock: HACKED`；新实现输出
+  `script changed (not run)`、`HACKED` 0 次。探针
+  `dev/probes/check-turn-prompt-safety.lisp` 10/0；`make test` 383/0。
+  eikonal 的自指 pin 提交后仍会显示 `PIN-AHEAD +1`；fresh-checkout 的
+  `read_image` 干净树验证待补。
+
 - **2026-12-11 AI 流程工具：scene / finish / verify**：把「修好了」从一句话变成可检查的
   现场。`editor {op:"scene"}` 一次给 image mode/id/hot/drift/loads、window/layout/focus、
   pane rects、composer ring/inner/region/expanded/task-bar；轮首 UI 块也加了 `Image:` 行

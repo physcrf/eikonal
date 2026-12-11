@@ -341,6 +341,16 @@ before/after；`dry_run` 只解析，`restore` 把目标 caret/滚动/焦点放�
 它不阻止写盘，只是让两个会话在动手前能看见对方。2026-12-11 的双光标就是
 「一个会话把另一个会话的复现修绿了」——两边都没先看一眼。
 
+### 7.3 运行组合：`dev/deps.sexp` 的 pin 是唯一记录
+
+pin 不是装饰：`dev/fresh-checkout.sh` 按它 clone 三个仓，冷构建出来的镜像应该和作者
+看到的是同一套代码（2026-12-11：harness 的三笔图像修复就在旧 pin 之后，按旧 pin 复现
+时 `read_image` 读不到自己的截图）。改了 `../eikonal.harness` 或 `../eikonal.clim`，
+先 `make pin` 把三仓 HEAD 写回 `dev/deps.sexp`，人工看一遍 diff 再提交，然后重启。
+`python3 dev/probes/check-compatibility.py` 只报告 `PIN-*`，不是门禁；eikonal 自己的
+pin 无法指向「包含这次 pin 更新的提交」（自指），所以提交后它通常显示 `PIN-AHEAD +1`，
+clim/harness 应显示 `PIN-OK`。
+
 ### 7.4 测真实输入时，屏幕上只留**一个**窗口
 
 两个实例同时开着（脚手架一个、官方启动一个 ✗）时，**只有官方启动的那个能收到真实键鼠**
