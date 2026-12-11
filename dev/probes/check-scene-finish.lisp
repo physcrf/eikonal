@@ -98,9 +98,10 @@
                      eikonal.chat.harness::+editor-act-ops+
                      :test #'string=))
        (let ((allow (getf (eikonal.chat.harness::%verifier-tool-filter) :allow)))
-         (check "verifier 的 tool-filter 去掉写工具"
+         (check "verifier 的 tool-filter 是严格只读"
                 (and (find "editor" allow :test #'string=)
                      (find "run-probe" allow :test #'string=)
+                     (not (find "editor-act" allow :test #'string=))
                      (not (find "write" allow :test #'string=))
                      (not (find "edit" allow :test #'string=))
                      (not (find "bash" allow :test #'string=)))

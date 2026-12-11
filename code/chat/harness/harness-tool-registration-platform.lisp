@@ -1022,17 +1022,17 @@ whole backend."
               (screenshot (%finish-string args "screenshot")))
           (with-output-to-string (out)
             (format out "You are a verifier for an eikonal fix. You did NOT write this fix; do not trust its commit message. ~
-You must not edit source or call editor-act {op:\"edit\"}, lisp-source, lisp-load, or any other write tool. ~
-Use only read/editor/editor-act input/snapshot/run-probe.~%~%")
+You must not edit source or call lisp-source, lisp-load, lisp-eval, write, edit, apply_patch or bash. ~
+Use only read/grep/glob/read_image/editor/run-probe/lisp-inspect. editor-act is NOT in your tool surface.~%~%")
             (format out "Claim:~%  bug: ~a~%  kind/level: ~a / ~a~%  reproduced: ~a~%  before: ~a~%  after: ~a~%  probe: ~a (parent: ~a; HEAD: ~a)~@[~%  screenshot: ~a~]~%~%"
                     bug kind level reproduced before after probe parent head screenshot)
             (format out "Verify, in this order:~%~
 1. Call editor {op:\"scene\"} and record image mode/hot, window, focus, composer ring/region. ~
 If the claim is L3, the target must be a cold start; if hot=yes or the image id differs, say so and FAIL.~%~
-2. Reproduce the reported state exactly (cold start if restarted; use editor-act {op:\"input\"} for real keys/text).~%~
+2. Reproduce from the committed probe and screenshot. You have no editor-act in this child: live key input is the parent's L3 evidence; if you cannot push it, put the live reproduction under CANNOT_CHECK.~%~
 3. Run the probe on HEAD with run-probe; it must pass. If you can reach the parent commit (git worktree), it must fail there; if you cannot, put it under CANNOT_CHECK.~%~
 4. Inspect the screenshot; confirm it is the same target and the reported defect is gone. A synthetic ideal ring is not evidence.~%~
-5. Try one adjacent path for the same defect: focus/blur, typing, task bar, scroll, or a second restart.~%~%")
+5. Try one adjacent path only if your read-only surface can express it (probe env, screenshot region, records); otherwise put the missing path under CANNOT_CHECK.~%~%")
             (format out "Return exactly:~%VERDICT: PASS|FAIL~%REPRODUCED: ...~%EVIDENCE: ...~%CANNOT_CHECK: ...~%")
             (format out "If any step fails or cannot be checked, answer FAIL; do not write source.~%"))))))
 
@@ -1051,30 +1051,32 @@ If the claim is L3, the target must be a cold start; if hot=yes or the image id 
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; `editor {op:"verify"}' 只造 prompt；这一段把它真的交给 subagent。子代理是独立
-;;; 上下文（fresh spawn），用 verifier persona，并用 tool-filter 收掉写工具。唯一
-;;; 收不掉的写入口是 `editor-act`（verifier 需要它的 input/snapshot 复现），所以
-;;; prompt 里明确禁止 edit/undo/redo，父代理仍要读它的 VERDICT，不能盲信。
+;;; 上下文（fresh spawn），用 verifier persona，tool-filter 是严格只读：`editor-act`
+;;; 整体不在 allow 里（它的 edit 与 input 无法按 op 分开），live key input 由父代理做，
+;;; verifier 只看 probe/截图并把无法复核的项写进 CANNOT_CHECK。
 
 (defparameter +verifier-persona+
   (concatenate
    'string
    "You are a verifier for an eikonal fix. You did NOT write this fix; you do not "
-   "trust its commit message. You are read-only: never edit source and never call "
-   "editor-act edit/undo/redo, lisp-source, lisp-load, lisp-eval, write, edit, "
-   "apply_patch or bash. Reproduce the reported state, run the probe, inspect the "
-   "screenshot, and answer VERDICT: PASS|FAIL with evidence. If you cannot check a "
-   "step, say CANNOT_CHECK; do not guess.")
+   "trust its commit message. You are strictly read-only: never edit source, never "
+   "call lisp-source, lisp-load, lisp-eval, write, edit, apply_patch or bash. "
+   "editor-act is not in your tool surface, so you cannot push live input; use the "
+   "committed probe and screenshot, and put live reproduction under CANNOT_CHECK. "
+   "Run the probe, inspect the screenshot, and answer VERDICT: PASS|FAIL with "
+   "evidence. If you cannot check a step, say CANNOT_CHECK; do not guess.")
   "The child persona for editor-verify-run. The prompt repeats the prohibition; the
 persona is what the child sees even if it never reads the prompt twice.")
 
 (defun %verifier-tool-filter ()
-  "Allow only the read path plus the editor/input/probe tools the verifier needs.
+  "A hard read-only allow list: read path + editor query + probe/image tools.
 
-`editor-act' stays because its input/snapshot ops are how the verifier reproduces
-the real window; the persona forbids its write ops. This is a filter, not a second
-action space."
+`editor-act' is deliberately absent.  It carries edit/undo/redo and its input op
+cannot be separated by this filter; live key input stays the parent's L3 evidence,
+while the verifier inspects the committed probe and screenshot.  That makes the
+child strictly read-only instead of relying on the persona alone."
   (list :allow (vector "read" "grep" "glob" "read_image"
-                       "editor" "editor-act" "run-probe" "lisp-inspect")))
+                       "editor" "run-probe" "lisp-inspect")))
 
 (defun %subagent-block-text (block)
   (when block
@@ -1138,7 +1140,7 @@ action space."
   "The `editor-verify-run' child verifier: spawn, wait, return the verdict."
   (%editor-tool
    "editor-verify-run"
-   "Build the verifier prompt from a complete claim and run it in a fresh child agent. The child uses a verifier persona and a tool filter that removes file/source writes; it must reproduce the state, run the probe, inspect the screenshot, and answer VERDICT: PASS|FAIL. This blocks until the child finishes; the result is evidence, not a substitute for the final claim."
+   "Build the verifier prompt from a complete claim and run it in a fresh child agent. The child is strictly read-only (no editor-act, no file/source writes): it runs the probe and inspects the screenshot; live key input is the parent's L3 evidence and goes under CANNOT_CHECK. It must answer VERDICT: PASS|FAIL. This blocks until the child finishes; the result is evidence, not a substitute for the final claim."
    +editor-finish-parameters+
    (lambda (args exec)
      (list "text" (%editor-verify-run-text args exec)))))

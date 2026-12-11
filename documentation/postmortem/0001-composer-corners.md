@@ -76,9 +76,9 @@
 
 - `c7f33df1` 的冷启动真窗目视仍待确认（该文件含 `DEFCLASS`，热装载被拒，需重启）。
 - verifier 现在有 `editor {op:"verify"}`（prompt）与 `editor-act {op:"verify-run"}`（spawn
-  子代理）；子代理的 tool-filter 去掉了 file/source writes，但 `editor-act` 的
-  edit/undo/redo 仍在，靠 verifier persona/prompt 禁止。更硬的 per-op 限制需要拆
-  `editor-act` 或做 verifier preset（需要组合根 preset 行）。
+  子代理）；子代理的 tool-filter 是严格只读（read/grep/glob/read_image/editor/run-probe/
+  lisp-inspect，不含 `editor-act`），live key input 由父代理做，verifier 把无法复核的
+  项写进 `CANNOT_CHECK`。更细的 per-op verifier surface 仍可以以后再做。
 - `editor {op:"paint-trace"}`（最后落笔者）还没做；这次靠人读代码定位，应该做成工具。
 - `check-action-space-lists` 仍是红的（runtime-dev 22 vs 期望 21，`a284ffb4` 加
   `eval` 后未更新），与本次无关，需单独记账。

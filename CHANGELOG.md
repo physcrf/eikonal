@@ -22,9 +22,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   级别不符直接 `NOT ACCEPTED`。`editor {op:"verify"}` 在证据完整后生成一段 fresh-context
   verifier prompt（复现、跑探针、看截图、给 `VERDICT: PASS|FAIL`）；
   `editor-act {op:"verify-run"}` 直接把它交给 `subagent` 的 spawn provider，子代理用
-  verifier persona + tool-filter（read/grep/glob/read_image/editor/editor-act/run-probe/
-  lisp-inspect），并返回 `VERIFIER RUN` 输出。`editor-act` 的写 op 收不进 filter，靠
-  persona/prompt 明令禁止；父代理仍要读 VERDICT，不能盲信。
+  verifier persona + **严格只读** tool-filter（read/grep/glob/read_image/editor/
+  run-probe/lisp-inspect；**不含 editor-act**），并返回 `VERIFIER RUN` 输出。live key
+  input 是父代理的 L3 证据，verifier 不能推；它把无法复核的 live 复现写进
+  `CANNOT_CHECK`。父代理仍要读 VERDICT，不能盲信。
   探针 `dev/probes/check-scene-finish.lisp` 21/0；`EIKONAL_RUN=0 ./run.sh` 构建通过；
   `make test-fast` 通过；未开真实用户窗口（探针用离屏 frame + 真帧截图）。
   `verify-run` 的真实 spawn 未在探针里跑（需要真实模型/后端），只覆盖了不完整 claim

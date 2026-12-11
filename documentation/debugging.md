@@ -142,9 +142,9 @@ agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认
   focus、pane rects、composer ring/region；`editor {op:"finish"}` 要求 level / 复现 /
   修前 / 修后 / 父提交红 / HEAD 绿 / 截图，缺项直接 `NOT ACCEPTED`；`editor
   {op:"verify"}` 把这些字段变成一段 fresh-context verifier prompt，
-  `editor-act {op:"verify-run"}` 直接 spawn 一个带 verifier persona + tool-filter 的
-  子代理并等它给 `VERDICT: PASS|FAIL`（`editor-act` 的写 op 靠 persona/prompt 禁止，
-  父代理仍要读 VERDICT）。
+  `editor-act {op:"verify-run"}` 直接 spawn 一个带 verifier persona + 严格只读
+  tool-filter（不含 `editor-act`）的子代理并等它给 `VERDICT: PASS|FAIL`；live key
+  input 是父代理的 L3 证据，verifier 只能把无法复核的项写进 `CANNOT_CHECK`。
 
 ## 5. 场景 DSL
 
