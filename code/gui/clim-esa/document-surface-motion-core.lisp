@@ -30,6 +30,20 @@
   "右移一个缝隙（CM3 T3：DOCUMENT-GAP-NEXT）。"
   (doc:document-gap-next document position))
 
+(defparameter +display-row-cell-tolerance+ 0.5
+  "上/下移动判「还在同一屏幕格」的像素容差。")
+
+(defun %document-surface-same-display-cell-p (x1 y1 x2 y2)
+  "两个版面几何点（列 X、行 Y）是否同一屏幕格。
+
+判据是**屏幕几何**，不是文档位置/索引/亲和：表格单元格里同一索引可以有多个 offset 落
+点（`1217:0` 与 `1217:1` 文档位置不同、屏幕上是同一格），按位置判重会放过这种「原地转
+圈」。
+"
+  (and (numberp x1) (numberp y1) (numberp x2) (numberp y2)
+       (<= (abs (- x1 x2)) +display-row-cell-tolerance+)
+       (<= (abs (- y1 y2)) +display-row-cell-tolerance+)))
+
 (defun %document-surface-move-display-row (pane direction affinity &key goal-x)
   "Move to the previous/next **content line**, preserving the goal column.
 
@@ -38,12 +52,17 @@ tables/code cards are all lines in document order, so there is no separate
 block-row or table-row walk any more.  Returns (values index offset side
 position x); NIL when there is no line in that direction.
 
-**落点必须真的换一个位置**（用户 2026-12-11：「按上先到 EDITOR，然后到 EIKONAL 的 I 或
+**纵向移动只走「严格更靠上/更靠下」的行**（用户 2026-12-11：表格里「截图」两个字处按上/
+下进出循环 A→B→A，光标块来回跳）。表格一行的多个单元格 y 相同，单元格折行时同一行的后
+面几行在文档顺序里还会排在**上一行**之后：「文档顺序的下一行」因此可能是同一行的另一格
+甚至上面一行，落点回到同一个屏幕格。所以候选行必须与当前行 y 不同、且方向一致。
+
+**落点必须真的换一格**（用户 2026-12-11：「按上先到 EDITOR，然后到 EIKONAL 的 I 或
 者 E，就卡住了」）：块的每一行都从**同一个缝隙**起算（代码卡片、多行块的行首
 `LINE-BOX-START-POSITION` 都是块的起点），在那种行上按列找落点会一直算回**当前这个缝隙**
-—— 位置不变、亲和也不变，屏幕上那根光标一动不动，再按也一样。这里遇到「位置和亲和都没
-变」就继续往同方向走一行，直到真的动了或不走了（文档头/尾给 NIL）。位置相同但亲和变了
-不算卡住：那是软换行边界两侧的可见切换（光标从下一行行首跳到上一行行尾）。
+—— 位置不变、亲和也不变，屏幕上那根光标一动不动，再按也一样。这里遇到「落点和起点是同
+一屏幕格」就继续往同方向走一行，直到真的动了或不走了（文档头/尾给 NIL）。位置相同但亲
+和变了不算卡住：那是软换行边界两侧的可见切换（光标从下一行行首跳到上一行行尾）。
 "
   (let* ((layout (document-surface-layout pane))
          (caret (eikonal.editor.surface:document-surface-caret pane))
@@ -56,28 +75,44 @@ position x); NIL when there is no line in that direction.
                     (nth-value 0 (eikonal.typesetting:layout-stop-geometry
                                   layout caret)))))
         (when here
-          (loop for next = (+ here step) then (+ next step)
-                while (and (<= 0 next) (< next (length lines)))
-                do (let* ((target (aref lines next))
-                          (hit (eikonal.typesetting:layout-gap-at-pixel
-                                layout x
-                                (+ (eikonal.typesetting:content-line-y target) 1.0)))
-                          (hit-position (if (consp hit) (second hit) hit)))
-                     (when hit-position
-                       (let ((side (and (eikonal.document:position=
-                                         hit-position
-                                         (eikonal.typesetting:line-box-start-position
-                                          (eikonal.typesetting:content-line-line target)))
-                                        (nth-value 4
-                                                   (eikonal.typesetting:layout-stop-geometry
-                                                    layout hit-position))
-                                        :next)))
-                         (unless (and (eikonal.document:position= hit-position caret)
-                                      (eql side (and (eq affinity :next) :next)))
-                           (return (values
-                                    (eikonal.document:document-position-index hit-position)
-                                    (eikonal.document:document-position-offset hit-position)
-                                    side hit-position x))))))
-                finally (return nil)))))))
+          (multiple-value-bind (from-x from-y)
+              (eikonal.typesetting:layout-stop-geometry layout caret affinity)
+            (loop for next = (+ here step) then (+ next step)
+                  while (and (<= 0 next) (< next (length lines)))
+                  do (let* ((target (aref lines next))
+                            (target-y (eikonal.typesetting:content-line-y target)))
+                       (when (if (eq direction :up)
+                                 (< target-y from-y)
+                                 (> target-y from-y))
+                         (let* ((hit (eikonal.typesetting:layout-gap-at-pixel
+                                      layout x (+ target-y 1.0)))
+                                (hit-position (if (consp hit) (second hit) hit)))
+                           (when hit-position
+                             (let ((side (and (eikonal.document:position=
+                                               hit-position
+                                               (eikonal.typesetting:line-box-start-position
+                                                (eikonal.typesetting:content-line-line
+                                                 target)))
+                                              (nth-value 4
+                                                         (eikonal.typesetting:layout-stop-geometry
+                                                          layout hit-position))
+                                              :next)))
+                               (multiple-value-bind (to-x to-y)
+                                   (eikonal.typesetting:layout-stop-geometry
+                                    layout hit-position side)
+                                 (unless (or (and
+                                              (eikonal.document:position=
+                                               hit-position caret)
+                                              (eql side
+                                                   (and (eq affinity :next) :next)))
+                                             (%document-surface-same-display-cell-p
+                                              from-x from-y to-x to-y))
+                                   (return (values
+                                            (eikonal.document:document-position-index
+                                             hit-position)
+                                            (eikonal.document:document-position-offset
+                                             hit-position)
+                                            side hit-position x)))))))))
+                  finally (return nil))))))))
 
 

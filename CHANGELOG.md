@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 表格单元格里按 ↑/↓ 不再原地转圈（UP1）**：
+  `%DOCUMENT-SURFACE-MOVE-DISPLAY-ROW` 原来按**文档顺序**找「下一行」，表格一行的多个
+  单元格 y 相同、单元格折行时同一行的后几行还排在上一行之后 —— 按 ↓ 的落点因此回到同一
+  屏幕格或往上（用户 2026-12-11：「截图」两个字处按 ↑/↓ 进出循环 A→B→A，光标块来回跳）。
+  现在候选行必须与当前行 y 不同且方向一致，判重也从「位置+亲和没变」换成**屏幕几何**
+  （行 y + 列 x，容差 0.5px）。离屏探针 `check-table-cell-up-down.lisp` 14/0（红前 2 项
+  失败：扫描 `wrong-way-down=3`、连按 ↓ `wrong-way-down=2`）；`make test` 383/0。
+
 - **2026-12-11 agent 流程工具：`run-probe` 与 `dev/finish-check.sh`**：`run-probe`
   （`dev/probes/<name>.lisp`，可带 `env:"OLD_MOTION=1"`、`timeout_ms`，离屏跑，只回
   `@@@` 行和 exit）让「红前/绿后」的探针成为最省事的路，不再退回一次性 `lisp-eval`；
