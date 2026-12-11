@@ -95,6 +95,7 @@
 | 移动目标 | `CARET-CELL-NEXT/PREV/VERTICAL` | 每个命令自己搜索候选行 |
 | 光标宽度 | `CARET-METRICS` | 绘制/矩形各写一套宽度 |
 | 写入 | `DOCUMENT-SURFACE-APPLY-CARET` → `SET-CARET` | 导航代码直接写 view-state |
+| 绘制线程 | frame 线程画；worker 只排队 `SURFACE-REFRESH-EVENT` | worker 在锁外直接画 |
 
 `SET-CARET` 一处清 side / goal / prefix（任何按位置移动都经过它），命令再把新的
 side/prefix 写回——这是「移动后旧状态不残留」的保证。
@@ -146,6 +147,7 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 | `check-table-cell-up-down` | 表格 ↑/↓ 不原地转圈 | 14/0 |
 | `check-caret-records` | 恰好一条 caret 记录 / 无 NIL 子记录 / 父级 wrapper | 10/0 |
 | `caret-cell-properties-on-random-documents` | 随机文档：左右互逆、纵向严格换 y、几何可算 | 6069/0（typesetting 套件） |
+| `check-paint-concurrency` | 4 worker 并发刷新 + 主线程移动：无异常、队列清空、记录仍一条 | 6/0 |
 | `make smoke` | 窗口栈冒烟 | 22/0 |
 
 ## 7. 未完成与已知边界
