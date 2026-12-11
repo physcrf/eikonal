@@ -17,6 +17,9 @@
 ;;;                  （`--lite` 回这一档）。实测 257 步自开发会话里 598 次工具调用只有
 ;;;                  约 12 次落在平台工具上，schema 却每请求都发；2026-12-05 再把
 ;;;                  18 个只读镜像工具并成 lisp-inspect。
+;;;   :document      3 = EM2 的产品文档档：editor + editor-present + editor-act；
+;;;                  同时藏掉 bash/write/edit/apply_patch/pty（harness 面），
+;;;                  模式 prompt 换成文档事务/revision/undo/save。
 ;;;   :repair        10 = 修一个已报告 bug 的窄面：editor + editor-present +
 ;;;                  editor-act + lisp-inspect + lisp-eval + lisp-load + lisp-source +
 ;;;                  run-test + run-probe + repair-verify。EM1 S2；不挂
@@ -48,8 +51,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +action-spaces+ '(:editor-read :editor-act :runtime-read :runtime-dev
-                                :runtime-dev-lite :repair)
-  "六档模式；顺序只用于报错时列出来。")
+                                :runtime-dev-lite :repair :document)
+  "七档模式；顺序只用于报错时列出来。:document 是 EM2 的产品文档档。")
 
 (defparameter +action-space-default+ :editor-act
   "默认档：EIKONAL_CHAT_MODE 没设或为空时用它。
@@ -129,8 +132,13 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
 `lisp-eval`；repair 模式要的是窄面，不是第二个 runtime-dev。web/goal/todo/子代理
 仍由 harness 树提供，不在这个平台工具集里。")
 
+(defparameter +action-space-document-tools+
+  '("editor" "editor-present" "editor-act")
+  "`:document` 的平台工具面：只给文档编辑，不给 lisp-*/run-*。")
+
 (defparameter +action-space-labels+
-  '((:editor-read . "read")
+  '((:document . "doc")
+    (:editor-read . "read")
     (:editor-act . "act")
     (:runtime-read . "rread")
     (:runtime-dev . "rdev")
@@ -154,6 +162,7 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
           ((string-equal value "runtime-dev") :runtime-dev)
           ((string-equal value "runtime-dev-lite") :runtime-dev-lite)
           ((string-equal value "repair") :repair)
+          ((string-equal value "document") :document)
           (t (error "EIKONAL_CHAT_MODE=~s 不是 ~s 里的一档。"
                     value +action-spaces+)))))
 
@@ -185,10 +194,28 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
              +action-space-runtime-dev-extra-tools+))
     (:repair
      (copy-list +action-space-repair-tools+))
+    (:document
+     (copy-list +action-space-document-tools+))
     (:runtime-dev-lite
      (append +action-space-lite-editor-tools+
              +action-space-lite-runtime-read-tools+
              +action-space-lite-runtime-dev-tools+))))
+
+(defparameter +document-denied-harness-tools+
+  '("bash" "write" "edit" "apply_patch" "pty")
+  "`:document` 下连同 harness 工具一起藏掉的写/执行面。
+
+产品用户改文档走 editor-act 的 document transaction，不走 shell/文件写；read/grep/glob
+仍留着（读文件、搜文本无害）。名字取实际可见集与这张表的交集，避免对未注册的工具
+调用 restrict 报 unknown。")
+
+(defun %document-harness-deny (agent)
+  (when agent
+    (let ((visible (agent-visible-tool-names agent)))
+      (when visible
+        (remove-if-not (lambda (name)
+                         (member name +document-denied-harness-tools+ :test #'string=))
+                       visible)))))
 
 (defun action-space-deny (mode registered)
   "本档要 deny 的名字 = 实际注册成功的平台工具名 − MODE 允许集。
@@ -308,7 +335,9 @@ platform tool outside the mode's allow set, the agent must not be created.  NIL
 DENY 为空（`:runtime-dev`）时不动注册表，但仍记录允许集并做子集断言；
 返回 DENY（可能为 NIL）。"
   (let* ((allowed (action-space-allowed-tools mode))
-         (deny (action-space-deny mode registered)))
+         (deny (append (action-space-deny mode registered)
+                       (when (eq mode :document)
+                         (%document-harness-deny agent)))))
     (setf *action-space-global*
           (list :mode mode
                 :allowed (copy-list allowed)

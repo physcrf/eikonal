@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM2 P1（document 动作空间第一片）**：新增 `:document` 档
+  （`EIKONAL_CHAT_MODE=document`）：平台工具只给 `editor`/`editor-present`/
+  `editor-act`，`lisp-*`/`run-*` 全 deny；harness 面把 `bash`/`write`/`edit`/
+  `apply_patch`/`pty` 藏掉（`read`/`grep`/`glob` 保留），实现按实际可见名与
+  restrict 的 deny 合并。模式 prompt 整组换成文档事务/revision/undo/save。
+  探针 `check-document-mode` 8/0；`check-action-space-lists` 加 document 组合后
+  全过；真窗下的 editor 工具注册与产品默认切换尚未验证。
 - **2026-12-12 EM2 P0（文档上下文段）**：新增动态 prompt 段
   `eikonal:document-context`（`code/chat/harness/harness-document-context.lisp`），
   只在当前页/缓冲区是 `.md`/`.markdown`/`.eikon` 或 tree document 时装配：

@@ -98,6 +98,40 @@ Instrumentation is not a second project:
 - Checkpoint before a risky load; after a restart, replay only what the recipe says."
   "自托管：热载/重启边界。")
 
+(defparameter +mode-document-identity-text+
+  "You are Eikonal's document assistant, working inside the user's current page.
+The document is the source of truth and the GUI is its projection; edit the page,
+not a shell copy of it."
+  "EM2 产品文档档的第一人称身份。")
+
+(defparameter +mode-document-routing-text+
+  "Work on the user's current page.
+- Read the page/selection: editor {op:\"state\"} / {op:\"read-file\"}; read_image for
+  an image the user points at.
+- Edit the page through editor-act {op:\"edit\"}: one transaction per change, pass the
+  revision the page reports, and keep the old text so the edit is undoable.
+- Save with editor-act {op:\"call-command\"} (save) and undo with editor-act {op:\"undo\"}.
+- Formulas use $...$ / $$...$$ and must render in the document.
+- Do not use shell commands, git, filesystem writes, or the live Lisp image for a
+  document edit; if a request truly needs one, say so and ask."
+  "文档档路由：编辑只能走 document transaction。")
+
+(defparameter +mode-document-evidence-text+
+  "Before you say the document change is done:
+- The page/buffer text really changed and reports a new revision.
+- The change is one undo step and the previous text is recoverable.
+- Save it if the user asked to save; report an unsaved page as unsaved.
+- A formula/object must render, not just parse.
+- Do not claim a parent-red/HEAD-green probe for a prose edit; that protocol belongs
+  to the self-development mode."
+  "文档档完成定义。")
+
+(defparameter +mode-document-self-hosting-text+
+  "You are editing a document, not the editor's source. Do not load Lisp, restart the
+image, or touch the checkout; if the user asks for editor development, tell them to
+switch to the development mode."
+  "文档档不碰自托管。")
+
 (defparameter +mode-repair-routing-preamble+
   "Repair mode: fix one reported bug. Do not refactor unrelated code or add a new
 abstraction unless the last writer requires it; keep the hypothesis table in
@@ -123,20 +157,27 @@ fails exactly as reported, exclude that cause and test the next one."
   "护 *AGENT-MODE-SECTIONS*：agent 创建（回合线程）与状态栏装配都可能读。")
 
 (defun mode-prompt-texts (action-space)
-  "本模式的四段文本；:REPAIR 在 routing/evidence 前各加一句限制。"
-  (let ((repair (eq action-space :repair)))
-    (list +mode-identity-text+
-          (if repair
-              (concatenate 'string +mode-repair-routing-preamble+
-                           (string #\Newline) (string #\Newline)
-                           +mode-routing-text+)
-              +mode-routing-text+)
-          (if repair
-              (concatenate 'string +mode-repair-evidence-preamble+
-                           (string #\Newline) (string #\Newline)
-                           +mode-evidence-text+)
-              +mode-evidence-text+)
-          +mode-self-hosting-text+)))
+  "本模式的四段文本；:REPAIR 在 routing/evidence 前各加一句限制，:DOCUMENT 整组换掉。"
+  (cond
+    ((eq action-space :document)
+     (list +mode-document-identity-text+
+           +mode-document-routing-text+
+           +mode-document-evidence-text+
+           +mode-document-self-hosting-text+))
+    (t
+     (let ((repair (eq action-space :repair)))
+       (list +mode-identity-text+
+             (if repair
+                 (concatenate 'string +mode-repair-routing-preamble+
+                              (string #\Newline) (string #\Newline)
+                              +mode-routing-text+)
+                 +mode-routing-text+)
+             (if repair
+                 (concatenate 'string +mode-repair-evidence-preamble+
+                              (string #\Newline) (string #\Newline)
+                              +mode-evidence-text+)
+                 +mode-evidence-text+)
+             +mode-self-hosting-text+)))))
 
 (defun ensure-agent-mode-sections (agent action-space)
   "给 AGENT 的作用域挂上四段 mode prompt；返回已挂上的 disposer 列表。

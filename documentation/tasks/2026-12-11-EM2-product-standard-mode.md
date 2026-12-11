@@ -81,6 +81,23 @@ worktree/仓库状态还没条件移除。
 
 ## 5. 结果
 
+### P1 文档工具路由（2026-12-12，第一片）
+
+- 新动作空间 `:document`（`EIKONAL_CHAT_MODE=document`）：平台工具只给
+  `editor` + `editor-present` + `editor-act`（3 个）；`lisp-*` / `run-*` 全部 deny。
+- harness 写/执行面：`bash`/`write`/`edit`/`apply_patch`/`pty` 从可见工具面藏掉；
+  `read`/`grep`/`glob` 保留（读文件、搜文本无害）。实现是
+  `+document-denied-harness-tools+` + `%document-harness-deny`，在 agent 创建后按
+  **实际可见名**与 restrict 的 deny 合并，避免 unknown-tool 报错。
+- 模式 prompt 整组换掉：身份是「document assistant」，路由是 `editor` 读 +
+  `editor-act` 事务编辑/保存/撤销，完成定义是 revision 变化 + 一次 undo + 保存 +
+  公式渲染；不再出现 `Route by question type` / 父红头绿。
+- 探针 `check-document-mode` 8/0（headless：prompt、allow 集、bash/write/edit/
+  apply_patch 不可见、read/grep/glob 仍可见）；`check-action-space-lists` 加
+  document 组合断言后仍全过。
+- 未做 / 未验：真窗里 `editor`/`editor-act` 是否都注册（headless 没 bridge，探针
+  只能测 allow 集）；没有把产品默认切到 `:document`；web/jobs/subagent 等还没裁。
+
 ### P0 文档上下文（2026-12-12，已落地）
 
 - 新文件 `code/chat/harness/harness-document-context.lisp`，在树根注册动态段

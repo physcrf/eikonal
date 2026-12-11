@@ -470,7 +470,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   直接选取（与 `M-x chat-persona` 同一条落盘/生效路径，2026-11-27）。
 - 凭据：进程环境 \> `~/.dsh/.credentials.json` \> `<cwd>/.env` \> `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
-- `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev|runtime-dev-lite|repair`：
+- `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev|runtime-dev-lite|repair|document`：
   动作空间档，装树时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认
   `editor-act`；空/未设也是它；非法值报错。`run.sh` 自 2026-11-21 起默认开自开发回路，
   2026-12-05 起默认传 `runtime-dev`（22 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
@@ -490,6 +490,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `lisp-inspect` + `lisp-eval` + `lisp-load` + `lisp-source` + `run-test` +
     `run-probe` + `repair-verify`。修一个已报告 bug 的窄面，不挂 `lisp-build` /
     `run-audit` / `eval`；
+    `document` 3 个（EM2 P1）：`editor` + `editor-present` + `editor-act`；同时把
+    `bash`/`write`/`edit`/`apply_patch`/`pty` 从 harness 工具面藏掉（`read`/`grep`/
+    `glob` 仍留），模式 prompt 换成文档事务、revision、undo、save 的完成定义。
     设 `EIKONAL_CHAT_MODE=repair`（配 `./run.sh --dev` 或直接跑后端）。
     `repair` 另有两道硬预算：`EIKONAL_REPAIR_MAX_STEPS`（默认 150；100 会在 probe 已绿、未提交时截断，见 EM3 §5）与
     `EIKONAL_REPAIR_MAX_TOKENS`（默认 0 = 关闭）；到顶时 harness 以 `:budget`
