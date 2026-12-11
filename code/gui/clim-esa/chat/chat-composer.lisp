@@ -442,6 +442,11 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
     (when (and outer-l
                (>= (- outer-r outer-l) 2)
                (>= (- outer-b outer-t) 2))
+      ;; **任务条先画**：输入的卡片收起时它占住卡片里那一行，而它自己会把卡片上沿那几行
+      ;; 重新填一遍（反白底）。以前它是最后画的，于是每次重画都把**上沿和上面两个圆角**
+      ;; 又盖掉一次 —— 下面两个圆角旁边没有东西再画，所以只剩上面断（用户 2026-12-11 连报
+      ;; 「输入框上面两个圆角还是断的」）。装饰层（边框 + 圆弧）永远最后落笔。
+      (chat-draw-composer-task-bar pane)
       (let* ((radius (chat-composer-corner-radius
                       outer-l outer-t outer-r outer-b))
              ;; 直边只画两个切点之间。画满整条会把圆角那一段也填成直角，外圈于是
@@ -491,9 +496,7 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
         (chat-draw-composer-corner-ring
          pane cx-left cy-bottom -1 1 radius)
         (chat-draw-composer-corner-ring
-         pane cx-right cy-bottom 1 1 radius))
-      ;; 任务条：输入框收起、而且有目标/待办/计划时，占住卡片里那一行。
-      (chat-draw-composer-task-bar pane))))
+         pane cx-right cy-bottom 1 1 radius)))))
 
 (defun chat-composer-do-task-action (pane action)
   (let ((frame (eikonal.clim:pane-frame pane)))
