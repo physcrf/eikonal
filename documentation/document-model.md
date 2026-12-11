@@ -433,6 +433,7 @@ code/rich-text/                                     富文本核心
 ## 8. 相关文档
 
 - [architecture.md](architecture.md)：分层与关键决策
+- [caret.md](caret.md)：光标的 cell/移动/绘制设计（位置的语义以本文为准，不复制）
 - [status.md](status.md)：当前能力与缺口
 - [rich-text.md](rich-text.md)：decorations / segment / 行内对象
 - [../dev/checks/README.md](../dev/checks/README.md)：document 相关检查

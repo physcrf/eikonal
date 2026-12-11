@@ -1,0 +1,155 @@
+# 光标设计（Carets）
+
+> 状态：current；最后核对：2026-12-11（S1–S4 之后）。
+>
+> 本文是**光标的入口页**：只写「光标是什么、不变量、所有权、验收」，不复制
+> 位置/路径的规范定义。位置的规范出处是 `code/document/protocol*.lisp`，
+> 叙述版在 [document-model.md](document-model.md)；行边界在
+> [soft-wrap.md](soft-wrap.md) 与排版层；焦点与 Esc 在
+> [interaction-state.md](interaction-state.md)。
+>
+> 2026-12-11 的四次收口（[S1/S2](tasks/bugs/2026-12-11-caret-cell-asymmetry.md)、
+> [S3/S4](tasks/bugs/2026-12-11-caret-trap-in-blocks.md)）把光标从一个「位置 +
+> 一串标志」收成一个**细胞**；本文把它们写成一条可验收的线。
+
+## 0. 一句话
+
+**光标 = 文档缝隙 + 呈现侧（cell）；移动只交换 cell，一个屏幕格只对应一个 cell。**
+
+## 1. 三层定义
+
+### 1.1 位置（document 层，规范在 protocol）
+
+- 光标位置是 `(path . offset)` 的**缝隙**：文字 run 的每个字符位、对象/换行节点、
+  容器尾隙、根尾隙。块节点自己的位置是合法选区端点，但**不是** caret 停点。
+- 规范拼法：`(run, len)` 折成「下一个缝隙」；GUI 写入前必须折
+  （`CANONICAL-DOCUMENT-POSITION` → `DOCUMENT-POSITION-CANONICAL`）。
+  `POSITION=` 仍按拼法比较（文档内部热路径），所以 GUI 只存规范拼法。
+- 左侧/右侧是 `DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`；块路径折到块内第一叶
+  （`FOLD-BLOCK-GAP`，在判断几何之前调用）。
+
+### 1.2 细胞（typesetting 层）
+
+```lisp
+(caret-cell position side)   ; side ∈ {NIL, :NEXT}
+```
+
+- `SIDE :NEXT` 只在**共享行边界**（同一缝隙既是上一行行尾、又是下一行行首）保留；
+  普通缝隙 side 恒 NIL。硬换行两侧在规范拼法下是**不同缝隙**（行尾 / 下一行行首），
+  不靠 side 区分。
+- 三个总函数（到头给 NIL，不抛错）：
+  - `CARET-CELL-NEXT` / `CARET-CELL-PREV`：屏幕顺序的左右邻居；共享边界上的
+    「翻侧」在函数内部完成。
+  - `CARET-CELL-VERTICAL`：纵向上/下邻居。落点细胞必须**真的在方向上**（y 严格
+    变小/变大，0.5 容差）；同一 y 的落点跳过；到头 NIL。
+- 由 `TYPESET-DOCUMENT` 造的版面带 `DOCUMENT`，细胞函数能自己折叠块路径/规范拼法——
+  调用方不再需要「先折一次再判断」；没有 document 的手工版面只做位置搬运。
+
+### 1.3 度量（surface 层）
+
+```lisp
+(document-surface-caret-metrics pane) →
+  (values X Y ASCENT DESCENT WIDTH CHARACTER STYLE)
+```
+
+- X/Y 来自 `DOCUMENT-SURFACE-CARET-PIXELS`（唯一的 stop geometry 入口，同一 side /
+  prefix）；字符格来自 `DOCUMENT-SURFACE-CARET-CELL`。
+- **WIDTH 的规则只在这里**：行内对象旁 2px / 字符格宽 / 空处 `BLANK-CARET-WIDTH`。
+- `DRAW-CARET` 与 `CARET-RECT` 都从它取，所以两者用的是同一个 X 和宽度，
+  「画出来的方块」与「要擦的矩形」不会再各写一套宽度规则；`CARET-RECT` 按整块行高
+  加 2px 余量（绘制块还会按 block insets 内缩），矩形是绘制块的超集。
+
+## 2. 不变量（每条都有探针）
+
+| # | 不变量 | 探针 |
+| - | --- | --- |
+| I1 | 同一个屏幕格只有一个 state（位置 + side + 前缀） | `check-caret-cell-involution` 的歧义检查（y 按 scroll 归一） |
+| I2 | 左右互逆：右键 N 步再左键 N 步逐状态相同 | `check-caret-cell-involution` |
+| I3 | 纵向单调：连按 ↑ y 严格变小、↓ 严格变大；到头不动；不循环 | `check-caret-escape`（引用/卡片/嵌套/表格，189 停点） |
+| I4 | 判断的位置 = `SET-CARET` 写入的位置（块折叠、规范拼法） | `check-caret-escape`；`check-caret-spelling` |
+| I5 | 画的和擦的是同一个矩形（同一 metrics、加固定余量） | `caret-point` / `chat-caret-repaint` / `repaint-idempotence`（像素回归） |
+| I6 | 行首生成前缀是**呈现停靠位**，不是文档位置；进入/离开不改变位置 | `check-line-prefix`、`caret-line-start` |
+| I7 | 同一缝隙的两种拼法存进 view state 后是同一个值、同一个屏幕格 | `check-caret-spelling` |
+| I8 | 文档尾/空文档也有几何（按字体 ascent/descent 造行高） | `caret-point` 等 |
+
+探针是**契约**，不是门禁：红是信息。改动光标时先跑这组。
+
+## 3. 所有权（一个关注点一个可写真相）
+
+| 关注点 | 可写真相 | 不允许 |
+| --- | --- | --- |
+| 光标位置 | session view-state 的 caret（规范拼法） | pane 自己存位置；第二份 point |
+| 软换行侧 / goal / 前缀 | pane 的 `CARET-PRESENTATION`（side、goal）与 `DOCUMENT-SURFACE-CARET-PREFIX` | document 存 side/前缀；全局标志 |
+| 行边界 | 排版层的 line-box start/end（规范缝隙） | GUI 自己按拼法选行 |
+| 移动目标 | `CARET-CELL-NEXT/PREV/VERTICAL` | 每个命令自己搜索候选行 |
+| 光标宽度 | `CARET-METRICS` | 绘制/矩形各写一套宽度 |
+| 写入 | `DOCUMENT-SURFACE-APPLY-CARET` → `SET-CARET` | 导航代码直接写 view-state |
+
+`SET-CARET` 一处清 side / goal / prefix（任何按位置移动都经过它），命令再把新的
+side/prefix 写回——这是「移动后旧状态不残留」的保证。
+
+## 4. 移动语义
+
+- **左右**：`CARET-CELL-PREV/NEXT`。共享边界上先翻侧（同一个缝隙、屏幕换行），
+  再走缝隙；文档头/尾 NIL。
+- **上下**：`CARET-CELL-VERTICAL` + goal column。goal 以 `(位置 . x)` 存在 pane 上，
+  只在光标仍停在该位置时有效；左/右/打字/点击自然使其失效。
+- **行首前缀**：`document-surface-prefix-target` 只在左右键时接管——前缀里的停靠位
+  是 `(:prefix POSITION K)`，不产生文档位置；编辑命令在前缀上直接让步
+  （`DOCUMENT-SURFACE-EDIT-AT-CARET-P`）。
+- **点击/拖动**：`LAYOUT-GAP-AT-PIXEL` → 规范拼法 → 块折叠 → `SET-CARET`；
+  side 由点击落在共享边界的哪一侧决定（`CARET-CELL` 归一）。
+- **命令入口**：方向键/行首行尾/词/段/表格等导航都调
+  `DOCUMENT-SURFACE-APPLY-CARET`（位置/侧/goal/选区/滚动/重画），不再各写一套
+  「读 caret + 算目标 + 写回」。分窗 clone、只读树、点击/翻页/跳转和聊天转录有
+  各自的整块刷新语义（列表见 [interaction-state.md](interaction-state.md) §1）。
+
+## 5. 绘制与重画
+
+- `DOCUMENT-SURFACE-DRAW-CARET`：可用状态画实心方块 + 反白字；行内对象自己画
+  光标时让步；输入法组合中画 preedit。光标块进入 output record（`role :caret`），
+  由 replay 画出，和 retained content 同一套记录世界。
+- `DOCUMENT-SURFACE-CARET-RECT`：**局域重画的矩形**，= metrics 的方块 + 2px 余量；
+  旧/新光标各用各自状态的 metrics，所以不会「擦的是另一个矩形」。
+- **IME 位置每次画都上报**：`NOTE-TEXT-INPUT-POSITION` 先认领 sheet，
+  `:TEXTEDITING` 事件到达时才有归属（候选窗跟随光标）。
+- 局域重画后 chrome 记录要同步（`DOCUMENT-SURFACE-SYNC-CHROME-RECORDS`），
+  否则下一次 replay 会按旧记录把光标画回旧位置。
+
+## 6. 验收（2026-12-11 实测）
+
+| 探针 | 契约 | 结果 |
+| --- | --- | --- |
+| `check-caret-escape` | I3 + I4（189 停点） | 3/0 |
+| `check-caret-cell-involution` | I1 + I2 | 4/0 |
+| `check-caret-spelling` | I7 | 5/0 |
+| `check-caret-line-start` | 行首/行中/行尾的字符格 | 13/0 |
+| `check-caret-point` | 点击/直写的 point 行一致 | 16/0 |
+| `check-chat-caret-repaint` | I5（对话区像素往返） | 14/0 |
+| `check-repaint-idempotence` | I5（滚动/重放像素） | 6/0 |
+| `check-table-cell-up-down` | 表格 ↑/↓ 不原地转圈 | 14/0 |
+| `make smoke` | 窗口栈冒烟 | 22/0 |
+
+## 7. 未完成与已知边界
+
+- **冷启动活窗目视**仍是最后一步：S1–S4 的离屏/像素探针都过了，但绘制/布局类改动
+  按 AGENTS 要冷启动活窗 + 真实按键 + 截图才算 L3。
+- **表格零宽边界**：同一表格行里不同单元格的缝隙在屏幕上可能重合；探针 fixture
+  目前覆盖两行两列，更复杂的合并单元格/跨行还没有 fixture。
+- **`POSITION=` 仍是拼法比较**：文档内部的范围/比较热路径依赖它；GUI 靠「只存规范
+  拼法 + 行边界规范」保证不撞上。若以后有非 GUI 消费者直接比较两种拼法，需要
+  `POSITION-SAME-GAP-P`。
+- **探针腐坏**（与光标设计无关但会挡回归）：`check-cursor-motion` 引用已删除的
+  `TYPESETTING:LAYOUT-PATH-CARET`；`check-rd1-formula` 把
+  `document-surface-try-inline-object-insert` 写成 `eikonal.editor.base::`（实际在
+  surface 包）。下次碰这两块时顺手修。
+
+## 8. 相关
+
+- 位置/缝隙规范：[document-model.md](document-model.md)、`code/document/protocol-position.lisp`
+- 行边界：[soft-wrap.md](soft-wrap.md)、`code/typesetting/content-lines.lisp`
+- 焦点/Esc/owner：[interaction-state.md](interaction-state.md)
+- 显示/记录/重画所有权：[clim-foundation.md](clim-foundation.md)
+- 决策与证据：[2026-12-11-caret-cell-asymmetry](tasks/bugs/2026-12-11-caret-cell-asymmetry.md)、
+  [2026-12-11-caret-trap-in-blocks](tasks/bugs/2026-12-11-caret-trap-in-blocks.md)
+- 探针入口：[../dev/probes/README.md](../dev/probes/README.md)

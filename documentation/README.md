@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 状态：current；最后核对：2026-12-09。**先看定位，再看状态，最后按角色选文档。**
+> 状态：current；最后核对：2026-12-11。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
@@ -36,6 +36,7 @@
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
 | 想接任务 / 开窗口干活 | [roadmap.md](roadmap.md)、[tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz) |
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
+| 想改光标 / 输入交互 | [caret.md](caret.md) | [interaction-state.md](interaction-state.md)、[soft-wrap.md](soft-wrap.md)、[typesetting.md](typesetting.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md)、[no-gates.md](no-gates.md) | [../dev/README.md](../dev/README.md)、[../dev/checks/README.md](../dev/checks/README.md) |
 
@@ -66,7 +67,8 @@
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
 | [document-contract.md](document-contract.md) | 目标 A → D（DS1 G0）：document 是唯一编辑契约，存储也换成节点；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
-| [interaction-state.md](interaction-state.md) | 焦点/光标/临时窗口的单一真相与 Esc 分派；owner 栈迁移契约 | design |
+| [caret.md](caret.md) | 光标设计入口：cell（位置 + side）、移动总函数、不变量与验收；位置的规范定义仍指回 document-model | current |
+| [interaction-state.md](interaction-state.md) | 焦点/临时窗口与 Esc 分派的单一真相；owner 栈迁移契约（光标模型见 caret.md） | design |
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
 | [hidpi.md](hidpi.md) | HiDPI 审计与方案：drawable/window ratio、`EIKONAL_HIDPI` opt-in、原生 2x 未完成 | current（T3b 第一切片） |
