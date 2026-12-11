@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM3 fix-only 对照**：同一隔离 clone、prompt 要求 probe 一绿就停、
+  不写台账/不 commit/不跑全套测试：eikonal `:repair` **89 calls / 87 steps /
+  126,444 tokens**，DSH **77 / 62 / 106,246**；差距缩到 1.19× tokens / 1.40×
+  steps，之前的 1.34×/1.68× 主要来自绿后的回归+台账+commit。剩余 ~20k 在探索
+  （eikonal read 结果更长），下一步量每步 system prompt + 工具 schema 体积。
 - **2026-12-12 EM3 S8（源码读取窗口门，opt-in，负结果）**：`:repair` 下
   `.lisp/.asd/.lsp` 的 `read` 必须 `offset`+`limit` 且 `limit <= 200`，否则拒绝并
   提示 source-outline；`EIKONAL_REPAIR_READ_GATE=1` 打开，默认关。分类器

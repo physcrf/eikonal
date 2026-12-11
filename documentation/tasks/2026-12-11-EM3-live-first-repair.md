@@ -363,6 +363,24 @@ regressions list.
   （S7 已把翻日志去掉）。如果要严格比 fix-only，应另设一个「probe 绿即停」的
   fixture 对照组，而不是改产品默认。
 
+### fix-only 对照（2026-12-12，单次）
+
+上面的 109 / 142.6k 是 **full protocol**（probe + 回归 + 台账 + commit）。为了和
+DSH 的 fix-only 对齐，又跑了一次同一隔离 clone，prompt 明确「probe 一绿就停，不写
+台账/CHANGELOG、不 commit、不跑全套测试」：
+
+| 侧 | 结果 | calls | steps | tokens | wall | errors |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| eikonal `:repair` fix-only | PASS 7/0 | 89 | 87 | 126,444 | 359.9s | 0 |
+| DSH headless | PASS 7/0 | 77 | 62 | 106,246 | 未记 | 0 |
+
+- fix-only 下差距缩到 **1.19× tokens / 1.40× steps**；之前的 1.34×/1.68× 主要来自
+  「绿后的回归 + 台账 + commit」这 ~20 次调用（约 16k tokens）。
+- 还差的 ~20k tokens 在探索：eikonal 29 次 read / 41 bash vs DSH 12 read / 59 bash；
+  eikonal 的 read 结果更长（整文件/大窗口）。S8 试图限制它，反而把单次跑推到 394k，
+  所以没有可用的门；下一步要量的是**每步的 system prompt + 工具 schema 体积**
+  （eikonal 的 editor/lisp-inspect 合并工具 schema 很胖，可能是 per-step 成本）。
+
 ### 未做 / 判据（下次会话从这里开始）
 
 - **S6 结论**：停手措辞是真实失败原因；改成「不能复现才停」后 probe 在 100 步内
