@@ -29,6 +29,42 @@ finished product's contract."
 第二段写「开发阶段」：这段文本**每一回合都随 system prompt 装配**（不是只挂在某个
 模式上），所以模型每次都看得到，不会把开发中的毛边当成成品的行为约定。")
 
+(defun %eikonal-worktree-status-text ()
+  "One or two lines for the turn prompt: uncommitted files, HEAD, advisory lock.
+
+The agent's finishing step is where this session kept slipping: edits stayed
+uncommitted while the window ran a hot-loaded image.  Put the dirty state and
+the lock holder in front of the model every turn."
+  (handler-case
+      (let* ((dir (uiop:getcwd))
+             (status (uiop:run-program
+                      (list "git" "-C" (namestring dir) "status" "--porcelain")
+                      :output :lines :ignore-error-status t))
+             (head (uiop:run-program
+                    (list "git" "-C" (namestring dir) "log" "-1" "--format=%h %s")
+                    :output '(:string :stripped t) :ignore-error-status t))
+             (lock (uiop:run-program
+                    (list "bash"
+                          (namestring (merge-pathnames "dev/agent-lock.sh" dir))
+                          "status")
+                    :directory dir
+                    :output '(:string :stripped t) :ignore-error-status t)))
+        (with-output-to-string (out)
+          (if status
+              (format out "Worktree: ~d uncommitted (~{~a~^, ~}) at ~a. Not done until committed or reverted.~%"
+                      (length status)
+                      (loop for line in status
+                            for i from 0
+                            while (< i 6)
+                            collect (string-trim " " (subseq line 2)))
+                      head)
+              (format out "Worktree: clean at ~a.~%" head))
+          (when (and lock (plusp (length lock)))
+            (format out "Agent lock: ~a~%"
+                    (first (uiop:split-string lock :separator '(#\Newline)))))
+          (format out "Finishing: commit or revert the WIP; a red-before/green-after probe must be committed with the fix; run make test/test-fast; restart to load source.~%")))
+    (error () nil)))
+
 (defun eikonal-surface-text (context)
   "拼出这一回合的 eikonal 界面上下文。
 
@@ -107,7 +143,10 @@ unsaved edit is visible; only the filesystem tools are available.~%")))))
                  out)))
           (error () nil))
         (format out "To judge a UI/interaction problem, call editor {op:\"state\"} and {op:\"records\"} first; ~
-reproduce input with editor-act {op:\"input\"} (real SDL keys) and quote its before/after.~%")))))
+reproduce input with editor-act {op:\"input\"} (real SDL keys) and quote its before/after.~%")
+        (let ((worktree (handler-case (%eikonal-worktree-status-text)
+                          (error () nil))))
+          (when worktree (write-string worktree out)))))))
 
 (defun register-eikonal-surface (ctx)
   "在树 CTX 上挂 `app:eikonal-surface'，返回它的 disposer；没有 system-prompt 服务就给 NIL。
