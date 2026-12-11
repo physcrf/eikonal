@@ -20,6 +20,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-large-doc-record.lisp` | CG2.3：735KB 文档 record vs scene 的整块刷新/滚动 p50/p95 |
 | `check-overlay-adapter.lisp` | CG4.3：浮层 adapter 每次刷新都画、不往 history 加记录（记录数不变） |
 | `check-font-fallback.lisp` | CG4.5：多级字体回退链（zpb 多文件、FreeType CJK/符号/emoji 顺序、emoji 只追加、profile 记录） |
+| `check-paragraph-record-origin.lisp` | 气泡文字贴左的回归（2026-12-11）：给普通文档一个右对齐段落样式，断言右对齐文字不在内容原点、段落记录原点在行首、复用路径同样；左对齐对照仍在原点。父 `a32e77b0` 7 项 4 红（min-x=60、record-x=15），HEAD 7/0（min-x=291、record-x=97） |
 | `check-record-incremental.lisp` | CG5：段落级增量记录——首帧录多段，连打 50 字后只重录 ≤2 段、其余复用 |
 | `check-repaint-idempotence.lisp` | CG4.1：页内滚动不换 history、记录数不增长、连续两次 replay 像素一致（PPM 正文比对） |
 | `check-status-line.lisp` | 底部状态栏：光标下移后 info 窗格确实重画成 `L2`（上下命令抑制整帧重画，见 `COMMAND-INHIBITS-FRAME-REDISPLAY-P`）、`CHATS-BUFFER-P` 对 NIL 不记错误、状态栏单次重画 p95 |

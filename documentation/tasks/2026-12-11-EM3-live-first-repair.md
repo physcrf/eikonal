@@ -232,6 +232,9 @@ control-answer 18,920 / 1 次；这次更低，但 N=1、控制 fixture 也不�
 
 - **EM3 判据本身还没量**：同一条 caret fixture 的 eikonal vs DSH 对照尚未跑；本轮只有
   eikonal 单边、且该 fixture 是源码级。S5 live-state fixture 才是 S1/S2 的判据。
+- **S5 候选已有一条**：`dev/probes/check-paragraph-record-origin.lisp`（气泡文字贴左，
+  document surface 记录层；父 `a32e77b0` 4 红 / HEAD 7/0）。它不靠源码断言，适合做
+  eikonal（`editor state/records`/`lisp-eval`）vs DSH（shell 读源码）的 fix-only 对照。
 - DSH 对照要另起干净 workspace，并接受 96.7k/41 是 EM1 当时的数据，不是本轮复测。
 - S3 live-first 门、S4 探针缓存、S5 live-state fixture 未开工；按原计划等 S1/S2
   的对照数据再决定。
