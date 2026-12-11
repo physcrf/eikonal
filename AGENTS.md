@@ -202,6 +202,9 @@
   像素（2026-12-11 实测 90k）。要像素就开离屏/停流的 frame，或者只比窗格外的一
   小块；能看记录数就不要看像素。
 - **CLIM 绘制默认只在 frame 线程；流式刷新是例外，但必须持 pane 的 paint lock**：
+  2026-12-11 起 worker 的 `document-surface-refresh` / `repaint-rect` 改成**不直接画**：
+  只置 pending 并排 `SURFACE-REFRESH-EVENT`，由 frame 线程重画；直接重画仍要锁。
+  查「谁擦了这块」用 `editor {op:"paint-trace"}`（线程/入口/脏区），不要先读代码猜。
   `document-surface-move-caret` / `refresh` / 任何会走到 `MEDIUM-DRAW-TEXT*` 的调用
   默认在 frame 线程（`lisp-eval thread:"frame"`）。聊天流式刷新在聊天线程画同一块
   surface 时，整段必须持 `DOCUMENT-SURFACE-WITH-PAINT-LOCK`（`document-surface-redraw`

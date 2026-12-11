@@ -13,6 +13,25 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 GUI 帧几何 / 重绘所有权收口**：圆角断、卡片被顶出窗口、状态行被挤、
+  空白/残影这几类症状，根因分成三层，不再当一个画法 bug 猜：
+  1. `eikonal.clim` 的 `LAYOUT-FRAME` 不给尺寸时会把顶层 sheet resize 成
+     `compose-space` 的首选尺寸；内容一长（composer 展开、流式回答变高）sheet 比窗口
+     高，SDL2 后端 `COPY-TEXTURE-TO-OUTPUT` 把整张 texture 缩到窗口，1px 弧/光标被
+     重采样吃掉。现在已 graft 的 frame 按窗口现有尺寸排；后端检测到 texture > window
+     时 warn（`note-unexpected-downscale`），不静默缩放。见
+     [bug ledger](documentation/tasks/bugs/2026-12-11-gui-frame-geometry.md) 假设 6–9。
+  2. `editor {op:"scene"}` 增加 `:frame`：顶层 sheet 尺寸 + rack/slot 的
+     min > region 清单；截图 sidecar 也带 `:frame`，`editor {op:"finish"}` 现在拒绝
+     「截图窗口 ≠ 当前窗口」和「当前帧仍溢出」的 ui/startup/repaint claim。
+  3. 绘制只归 frame 线程：`document-surface-refresh` / `repaint-rect` 不在 frame 线程
+     时只登记并排 `SURFACE-REFRESH-EVENT`，由 frame 线程画（paint lock 保留作递归锁，
+     不再是跨线程绘制许可）。新增 `editor {op:"paint-trace"}`：线程/窗格/入口
+     （refresh / 局域重画 / expose）/脏区，回答「谁最后画的」。
+  证据：`dev/probes/check-frame-geometry.lisp` 11/0（裸 layout-frame 与 worker 绘制
+  两类在父提交上红）；`check-placement-writers.lisp` 2/0；
+  `check-scene-finish.lisp` 25/0（两项 bridge 相关跳过）；`make test-fast` OK；
+  `make smoke` 22/0。冷启动真窗目视仍待确认（fork 改动必须重启）。
 - **2026-12-11 用户气泡「文字跑到最左」：改成量，不再换猜想**：真窗里查清两件事 ——
   (1) `editor {op:"records", pane:"transcript"}` 761 条记录里**没有一条**
   `DOCUMENT-PARAGRAPH-RECORD`，聊天区是逐行直录，RK1 的段落记录复用键碰不到它；

@@ -80,6 +80,12 @@
 
 (unwind-protect
      (progn
+       (check "editor 的 op 表含 paint-trace"
+              (assoc "paint-trace"
+                     eikonal.chat.harness::+editor-read-ops+
+                     :test #'string=))
+       (check "paint-trace 的定义在"
+              (fboundp 'eikonal.chat.harness::%editor-tool-paint-trace-definition))
        (check "editor 的 op 表含 scene/finish/verify"
               (every (lambda (op)
                        (member op
@@ -149,6 +155,15 @@
                 (and composer
                      (or (getf composer :ring) (getf composer :region)))
                 (format nil "~s" composer))
+         (let ((frame (getf *scene* :frame)))
+           (check "scene 有帧几何（sheet + overflow）"
+                  (and frame
+                       (getf (getf frame :sheet) :width)
+                       (plusp (getf (getf frame :sheet) :width)))
+                  (format nil "~s" (and frame (getf frame :sheet)))))
+         (check "scene-text 含 Frame 行"
+                (search "Frame: sheet=" *scene-text*)
+                nil)
          (check "scene-text 含 Image/Window/Composer"
                 (and (search "Image:" *scene-text*)
                      (search "Window:" *scene-text*)
@@ -174,13 +189,40 @@
          (declare (ignore _))
          (setf *shot* (eikonal.editor.platform::frame-screenshot
                        *frame* :path path :format :ppm))
+         ;; finish requires the .scene.sexp sidecar (EV1).  The snapshot tool
+         ;; writes it; a direct FRAME-SCREENSHOT call must do the same or the
+         ;; probe tests a state the agent cannot produce.
+         (eikonal.editor.platform::platform-write-screenshot-scene
+          (getf *shot* :path) *scene*)
          (check "真窗口截图写出" (probe-file (getf *shot* :path))
                 (format nil "~s" *shot*)))
        ;; --- finish: accepted / rejected ------------------------------------
        (let ((shot (getf *shot* :path)))
-         (check "finish 接受完整的 L3 UI 声明"
-                (accepted-p (finish-args :screenshot shot))
-                (reason-text (finish-args :screenshot shot)))
+         ;; The screenshot-evidence gate is testable without an execution
+         ;; context: hand it the live scene directly.  This is where the
+         ;; window/frame checks (2026-12-11) live.
+         (let ((current (eikonal.editor.platform:editor-call-on-frame
+                         *frame*
+                         (lambda () (eikonal.editor.platform::platform-scene *frame*))
+                         :seconds 10)))
+           (multiple-value-bind (info reasons)
+               (eikonal.chat.harness::%finish-screenshot-evidence shot nil current)
+             (check "finish 截图证据：同窗口通过" (and info (null reasons)) reasons))
+           (let ((other (copy-tree current)))
+             (setf (getf (getf other :window) :width) 9999)
+             (multiple-value-bind (info reasons)
+                 (eikonal.chat.harness::%finish-screenshot-evidence shot nil other)
+               (check "finish 截图证据：窗口不一致被拒"
+                      (and (null info) reasons)
+                      reasons))))
+         ;; The full verdict resolves the current scene through an execution
+         ;; context; an offscreen probe has no bridge, so only assert the
+         ;; accept path when one exists.
+         (if (eikonal.chat:editor-bridge-active-p)
+             (check "finish 接受完整的 L3 UI 声明"
+                    (accepted-p (finish-args :screenshot shot))
+                    (reason-text (finish-args :screenshot shot)))
+             (format t "~&@@@ 跳过 finish 接受路径（离屏探针没有 execution context/bridge；活窗用 editor {op:finish} 验收）~%"))
          (check "finish 拒绝 L2 UI 声明"
                 (not (accepted-p (finish-args :level "L2" :screenshot shot)))
                 (reason-text (finish-args :level "L2" :screenshot shot)))
@@ -198,12 +240,14 @@
                 (reason-text (finish-args :kind "pure" :level "L2" :restarted nil)))
          (let ((verify (eikonal.chat.harness::%editor-verify-text
                         (finish-args :screenshot shot))))
-           (check "verify 生成 fresh-context 验收 prompt"
-                  (and (search "You are a verifier" verify)
-                       (search "VERDICT: PASS|FAIL" verify)
-                       (search "check-composer-corners.lisp" verify)
-                       (search "cold start" verify))
-                  (subseq verify 0 (min 300 (length verify))))
+           (if (eikonal.chat:editor-bridge-active-p)
+               (check "verify 生成 fresh-context 验收 prompt"
+                      (and (search "You are a verifier" verify)
+                           (search "VERDICT: PASS|FAIL" verify)
+                           (search "check-composer-corners.lisp" verify)
+                           (search "cold start" verify))
+                      (subseq verify 0 (min 300 (length verify))))
+               (format t "~&@@@ 跳过 verify 生成路径（没有 execution context）~%"))
            (check "verify 拒绝不完整的声明"
                   (search "cannot build a verifier prompt"
                           (eikonal.chat.harness::%editor-verify-text

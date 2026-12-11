@@ -1420,7 +1420,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                  (eikonal.clim:sheet-grafted-p pane))
         (when (%defer-surface-refresh frame pane :refresh)
           (return-from document-surface-refresh :deferred)))
-      (record-paint-event frame pane :refresh :inline nil)
+      (record-paint-event frame pane :refresh :inline eikonal.clim:+everywhere+)
       (when *document-surface-refresh-instrumentation*
         (incf *document-surface-refresh-count*))
       ;; 整块重画落过帧，跳帧欠下的残影/编辑一起清掉（见

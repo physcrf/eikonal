@@ -165,7 +165,7 @@
                                              entries)))
              (check "deferred 在 inline 之前（先请求、后绘制）"
                     (and inline-pos deferred-pos (< inline-pos deferred-pos))
-                    (list :inline inline-pos :deferred deferred-pos)))))
+                    (list :inline inline-pos :deferred deferred-pos))))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (when *process* (ignore-errors (eikonal.clim.sys:destroy-process *process*))))
 

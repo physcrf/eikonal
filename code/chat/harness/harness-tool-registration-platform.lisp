@@ -1314,7 +1314,7 @@ enough to make the claim unverifiable."
                                (length (getf frame :panes))
                                (mapcar (lambda (pane) (getf pane :pane))
                                        (getf frame :panes)))
-                       reasons))))
+                       reasons)))))
           (values (and (null reasons)
                        (list :path (namestring full)
                              :mtime mtime
