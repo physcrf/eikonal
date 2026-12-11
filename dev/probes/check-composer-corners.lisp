@@ -387,6 +387,26 @@
                                  (and *frame*
                                       (eikonal.editor.api:editor-window *frame*))))
                    (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
+       ;; 用户 2026-12-11：「光标不在输入框的时候，灰色输入框是完好的；光标回来之后，蓝色
+       ;; 框上面两个圆角才是断的。」差别只在**墨**：灰是 COLOR —— 端口 FILL-IMAGE 对常量墨
+       ;; 走整行填充**并返回画到的区域**，拿到区域才把镜像标脏、才会上屏；主题色是
+       ;; NAMED-COLOR，不在常量墨之列，走逐像素兜底、返回 NIL —— 像素写进了镜像（离屏探针
+       ;; 和 FRAME-SCREENSHOT 都看得见）却永远上不了屏。所以装饰层的墨必须是常量墨。
+       (when *frame*
+         (let* ((composer (eikonal.editor.chat::frame-chat-composer *frame*))
+                (old (eikonal.editor.chat::frame-chat-focus *frame*)))
+           (unwind-protect
+                (progn
+                  (setf (eikonal.editor.chat::frame-chat-focus *frame*) :input)
+                  (let ((ink (and composer
+                                  (eikonal.editor.chat::chat-composer-border-ink composer))))
+                    (check "焦点边框墨是常量墨（否则端口不标脏、像素上不了屏）"
+                           (and ink
+                                (ignore-errors
+                                  (eikonal.clim.render::%constant-image-value ink :opaque t))
+                                t)
+                           (format nil "~a" (type-of ink)))))
+             (setf (eikonal.editor.chat::frame-chat-focus *frame*) old))))
        (eikonal.clim:execute-frame-command *frame*
                                           '(eikonal.editor.base::com-probe-composer-corners))
        (wait-until (lambda () (or *result* *error*)) :seconds 10)
