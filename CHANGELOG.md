@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM2 P0/P1 live 验证**：离屏 frame 打开 `.eikon`，真 bridge 下
+  `editor-current-page`/`:selection`/`:node-at-point` 都返回页面、revision、选区
+  （真实 SDL `C-space right right`）和光标块；`:document` 实际注册
+  `editor`/`editor-act`/`editor-present`，bash/write/edit/lisp-eval 仍不可见。
+  `editor-page-description` 补了 `:revision`（tree 页原先没有）。新探针
+  `check-document-context-live` 9/0；纯格式化 `check-document-context` 10/0。
 - **2026-12-12 EM2 P1（document 动作空间第一片）**：新增 `:document` 档
   （`EIKONAL_CHAT_MODE=document`）：平台工具只给 `editor`/`editor-present`/
   `editor-act`，`lisp-*`/`run-*` 全 deny；harness 面把 `bash`/`write`/`edit`/

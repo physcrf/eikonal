@@ -26,14 +26,14 @@
   (eikonal.chat.harness::%document-context-format doc selection node))
 
 (let* ((page (list :name "notes.md" :path "/tmp/notes.md" :kind :document
-                   :format "markdown" :modified t))
+                   :format "markdown" :modified t :revision 12))
        (selection (list :selection '((3 4) (5 2))))
        (node (list :kind :paragraph :text "Hello
 world"))
        (text (format-row page selection node)))
   (format t "~&tree page: ~s~%" text)
-  (check "tree document 标 [document]"
-         (search "Document: notes.md [document]" text))
+  (check "tree document 标 [document] 并带 revision"
+         (search "Document: notes.md [document] rev 12" text))
   (check "未保存标记"
          (search "(unsaved)" text))
   (check "选区两端"

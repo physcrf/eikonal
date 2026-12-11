@@ -96,7 +96,7 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
       (t nil))))
 
 (defun editor-page-description (frame)
-  "当前编辑页的描述：`(:NAME :PATH :KIND :FORMAT :MODIFIED)`。
+  "当前编辑页的描述：`(:NAME :PATH :KIND :FORMAT :MODIFIED :REVISION)`。
 
 给聊天 surface 用：`EDITOR-BUFFERS` 只列缓冲区，tree 页面不在里面；模型仍然需要知道
 「现在编辑的是哪个页面」。NAME 取路径的文件名，PATH 是完整路径，KIND 是 `:BUFFER` /
@@ -112,7 +112,9 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
               :format (with-noted-errors ()
                         (base:document-format-label document))
               :modified (with-noted-errors ()
-                          (base:document-modified-p document)))))))
+                          (base:document-modified-p document))
+              :revision (with-noted-errors ()
+                          (doc:document-revision document)))))))
 
 (defun current-page-persona (frame)
   "The automatic persona: always Lisp master (2026-12-11 user request).

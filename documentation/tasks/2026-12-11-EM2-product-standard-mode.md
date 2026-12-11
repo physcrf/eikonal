@@ -95,8 +95,11 @@ worktree/仓库状态还没条件移除。
 - 探针 `check-document-mode` 8/0（headless：prompt、allow 集、bash/write/edit/
   apply_patch 不可见、read/grep/glob 仍可见）；`check-action-space-lists` 加
   document 组合断言后仍全过。
-- 未做 / 未验：真窗里 `editor`/`editor-act` 是否都注册（headless 没 bridge，探针
-  只能测 allow 集）；没有把产品默认切到 `:document`；web/jobs/subagent 等还没裁。
+- live 验证（`check-document-context-live` 9/0）：bridge 挂上后 `:document` 实际
+  注册了 `editor`/`editor-act`/`editor-present`，`bash`/`write`/`edit`/`lisp-eval`
+  仍不可见。
+- 未做 / 未验：没有把产品默认切到 `:document`；web/jobs/subagent 仍可见；没有在
+  真窗里让模型实际改一段做端到端验收。
 
 ### P0 文档上下文（2026-12-12，已落地）
 
@@ -108,8 +111,10 @@ worktree/仓库状态还没条件移除。
   - `Caret block: <kind> — "<text>"`（正文压成一行、80 字符截断）
 - 其它 buffer（`.lisp` 等）返回空串，不增加 token；总长 600 字符；按 (agent, turn)
   缓存；`:selection` / `:node-at-point` 各 1s 超时。
-- 探针 `dev/probes/check-document-context.lisp` 10/0（纯格式化，不建窗口）。**未在
-  真实窗口验证**：live bridge 下的 `chat:editor-current-page` / `:selection` /
-  `:node-at-point` 组合还没跑；这正是下一步「改当前段」活窗任务的入口。
+- 探针 `dev/probes/check-document-context.lisp` 10/0（纯格式化）。live 验证补在
+  `check-document-context-live.lisp`（9/0）：离屏 frame 打开 `.eikon`，真 bridge 下
+  `editor-current-page` / `:selection` / `:node-at-point` 返回 page/revision/选区/
+  光标块；`:selection` 用真实 SDL `C-space right right` 设出来。tree 页原先没有
+  revision，已给 `editor-page-description` 补 `:revision`。
 - 还没做的 P0 部分：`editor {op:"read-file"}` 优先、产品模式 turn prompt 去掉
   `pwd`/git status/pins（后者需要先有独立的 product mode，见 P1）。
