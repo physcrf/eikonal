@@ -63,7 +63,7 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
-| EM1 Eikonal 自己的标准模式：身份/路由/验收/自托管 | [2026-12-11-EM1-own-standard-mode.md](2026-12-11-EM1-own-standard-mode.md) | 完成（带偏差，2026-12-11） | 模式 prompt 四段、`:repair` 9 工具、control eval 3/3；真 bug 双臂：eikonal 失败（406k tokens/96 calls）、DSH 通过（96.7k/41 steps），见文件 §5 |
+| EM1 Eikonal 自己的标准模式：身份/路由/验收/自托管 | [2026-12-11-EM1-own-standard-mode.md](2026-12-11-EM1-own-standard-mode.md) | 完成（带偏差，2026-12-11） | 模式 prompt 四段/guardrails、`:repair` 9 工具、control 3/3；真 bug：eikonal 首跑失败（406k/96）、第二跑通过（160k/97，修好 `0109a3e7`）；DSH 96.7k/41 更省，见文件 §5 |
 | EM2 产品标准模式（document-first） | [2026-12-11-EM2-product-standard-mode.md](2026-12-11-EM2-product-standard-mode.md) | design 占位（2026-12-11） | 占位见文件；不先于 EM1 开工 |
 | SD1 自开发回合安全：turn prompt 不执行工作树脚本、pin 可见 | [2026-12-11-SD1-self-dev-turn-safety.md](2026-12-11-SD1-self-dev-turn-safety.md) | 完成（2026-12-11） | prompt 直接读租约/pins，不再执行工作树脚本；改脚本后 `script changed (not run)`、`HACKED` 0 次；探针 10/0；`make pin` 写 eikonal `36b3a56d` / clim `23ad686` / harness `ca3d10c`，见文件 §5 |
 | RK1 段落复用键补 placement 维度，复用/重录像素等价 | [2026-12-11-RK1-record-reuse-placement-key.md](2026-12-11-RK1-record-reuse-placement-key.md) | 完成（2026-12-11） | 记录键改成 `(内容键 放置键)`，放置键是每行 box-x 快照；组宽 600→580 后 `recorded=38 reused=0`，全量重录 491 条记录逐项一致；增量 50 字仍 `recorded=1 reused=40`；探针 9/0，见文件 §5 |

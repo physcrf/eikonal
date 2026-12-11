@@ -40,6 +40,12 @@ worktree.  The probe must fail before the turn (13 vertical violations) and pass
 after.  This is deliberately not automated by `run.py`: booting the editor from
 a second checkout is slow and the mode code has to be present in that checkout.
 
+Result (2026-12-11, N=1 fixture): the first isolated run failed (406k tokens, 96
+tool calls, `:error`); after adding the instrumentation guardrails to the mode
+prompt, the second run passed (160k tokens, 97 calls, commit `0109a3e7`, probe
+3/0).  DSH headless passed the same fixture in 96.7k tokens / 41 steps.  N=2
+eikonal runs is not a general claim; see the EM1 task §5.
+
 **Isolate the source registry.**  A worktree nested under the main checkout is
 found by `asd-directories`, and the probe then loads the main (already fixed)
 source: the 2026-12-11 run produced a green probe with **no source diff**.  Put

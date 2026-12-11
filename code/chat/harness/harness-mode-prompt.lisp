@@ -52,8 +52,18 @@ repository process."
 - bash is for git, process control, and cold/structural builds. Do not start a
   fresh SBCL to probe a definition that is already loaded.
 One operation, one owner: do not re-read a range you already read, and do not use
-lisp-eval to find a symbol that grep can answer."
-  "工具路由：每类问题一个 owner。")
+lisp-eval to find a symbol that grep can answer.
+Instrumentation is not a second project:
+- The session workspace is the checkout under test. The live image, run-probe,
+  run-test and bash are already pointed at it. Do not inspect `_eikonal-fasl`,
+  the source registry, or bootstrap internals; if a path outside the workspace
+  appears, report it and continue.
+- Run a diagnostic at most once. If it fails to load, simplify it or use
+  lisp-eval in the live image; do not spend calls on paren balancing, python/sed
+  rewrites, or debugging the diagnostic itself.
+- After an edit, run the failing probe once. Do not re-run cold builds you have
+  already run in this turn."
+  "工具路由：每类问题一个 owner；诊断脚本最多试一次，失败就换活 image。")
 
 (defparameter +mode-evidence-text+
   "Before you say a bug is fixed:

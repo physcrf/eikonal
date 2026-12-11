@@ -1,7 +1,8 @@
 # EM1 Eikonal 自己的标准模式：身份、路由、验收、自托管
 
 状态：**completed（带偏差）**（2026-12-11）；S1/S2 完成，S0.3 双臂跑完：
-eikonal 侧失败、DSH 侧通过，`:repair` 保持 opt-in。拥有文件：本文件、
+eikonal 首跑失败、加 instrumentation guardrails 后第二跑通过；DSH 仍更省，
+`:repair` 保持 opt-in。拥有文件：本文件、
 `documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 **不实现 agent loop，不 fork `eikonal.harness`。**
 
@@ -215,16 +216,30 @@ eikonal 侧失败、DSH 侧通过，`:repair` 保持 opt-in。拥有文件：本
   （`NIL is not of type NUMBER`）收尾。它**真的改了源码**
   （`code/typesetting/content-lines.lisp` 的 canonical-gap 比较 + 测试），不是
   上一次的 false fix；但独立探针仍然 13 处失败，修复无效。
-  - 这是目前最可信的 eikonal 侧基线：**没修好**，代价 406k tokens / 96 次调用。
+  - 这是**第一版** eikonal 侧基线：没修好，代价 406k tokens / 96 次调用。
+- **S1 追加：instrumentation guardrails（2026-12-11 21:0x）**。第一版失败的直接原因
+  不是模型不会修，而是前 ~10 次调用在考古 source-registry/`_eikonal-fasl`，随后又
+  花大量调用调试自己的临时诊断脚本（括号、错误符号、python/sed 改写）。在
+  `eikonal:routing` 里加三条：会话工作区就是被测 checkout，不要查 fasl/source
+  registry/bootstrap；诊断脚本最多跑一次，失败就简化或改用活 image，不要调试诊断
+  脚本本身；每次编辑后只跑一次探针，不重复冷构建。
+- **隔离后第二跑（2026-12-11 21:0x，同一 checkout/prompt/模型）**：
+  - 160,423 tokens、97 次工具调用、518s、4 次工具错误，`completed`；
+  - 真的提交了修复 `0109a3e7`（`document-surface-caret.lisp` +
+    `document-surface-motion-core.lisp`，并提交探针与 bug ledger）；独立探针
+    **3/0**；父提交 `6b570ffa` 仍是 13 处红。
+  - 同一条 fixture：guardrails 把 tokens 从 406k 降到 160k（≈2.5×），并把
+    fail 变成 pass；调用数几乎没降（96→97），仍远高于 DSH（41 steps）。
 - **DSH 对照臂（2026-12-11 20:51–20:57，同一隔离 checkout、同一 prompt、同模型）**：
   - 41 steps、96,705 total tokens（cache read 94,464），`completed`；改的是
     `code/gui/clim-esa/document-surface-motion-core.lisp`（折叠块首缝隙 + 落点
     y 必须真的在方向上）；独立探针 **3/0**。
-  - 同一 fixture：DSH 用约 1/4 tokens、不到一半工具调用，**修好了**；eikonal
-    的 repair 模式没修好，还以 `:error` 收尾。N=1，不能推广到所有任务，但它
-    支持「eikonal 目前不如 DSH」的观察，并说明差距不是继续加 prompt 能补的。
-- **决定**：`:repair` 保持 opt-in，默认仍是 `runtime-dev`；下一步是工具/运行时
-  （probe/build 延迟、上下文与工具循环）或更多 fixture，不是继续加 prompt。
+  - 对照第二版 eikonal：DSH 仍是 96.7k tokens / 41 steps，eikonal 160k / 97 calls；
+    DSH 更省，但 eikonal 已经能修好。N=2 次 eikonal（一次 fail、一次 pass）、N=1
+    DSH，不能推广到所有任务。
+- **决定**：`:repair` 保持 opt-in，默认仍是 `runtime-dev`；已有一次真 bug 的
+  pass 证据，但效率仍明显落后 DSH。下一步是工具/运行时（probe/build 延迟、调用数）
+  或更多 fixture，不是继续加 prompt。
 - **未完成**：真 bug 的 paired baseline（eikonal vs DSH）没有跑；S0 的 kill/Go
   还没有数据。S1/S2 目前只在控制组上验证，不能宣称「修 bug 变快」。
 

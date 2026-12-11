@@ -25,9 +25,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   editor/editor-present/editor-act/lisp-inspect/lisp-eval/lisp-load/lisp-source/
   run-test/run-probe），并在 prompt 里加「只修一个已报告 bug、两次不中停手」。
   评测：`dev/agent-eval/bugfix/` 的 3 条 control 3/3 通过、0 tool error、0 false
-  fixed；真 caret 陷阱在隔离 checkout 上 eikonal repair **失败**（406k tokens、
-  96 次工具调用、`:error` 收尾），DSH headless **通过**（96.7k tokens、41 steps）。
-  `:repair` 保持 opt-in，默认仍是 `runtime-dev`。探针 `check-mode-prompt` 15/0、
+  fixed；真 caret 陷阱在隔离 checkout 上 eikonal repair 首跑**失败**（406k tokens、
+  96 次调用、`:error` 收尾），加 instrumentation guardrails（工作区即被测 checkout、
+  诊断最多一次、每次编辑只跑一次探针）后第二跑**通过**（160k tokens、97 次调用，
+  提交 `0109a3e7`，独立探针 3/0）；DSH headless 仍是 96.7k tokens / 41 steps。
+  `:repair` 保持 opt-in，默认仍是 `runtime-dev`。探针 `check-mode-prompt` 16/0、
   `check-action-space-lists` 12/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
   未做：活窗口里的 repair 试用、更多真 bug fixture；单条 fixture 不推广。
 

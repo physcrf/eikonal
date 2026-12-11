@@ -35,7 +35,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-verification-approval.lisp` | `run-test` / `run-audit` / `lisp-build` 免逐次审批：trusted 的 child/image 都 `:allow`（source `:routine`），guarded 仍问，动作空间外仍 deny（11 项） |
 | `check-approval-surface.lisp` | runtime-dev 全部 21 个工具逐个走 gate + answerer：没有任何工具把审批送到界面（lisp-build 曾是最后一个）；同时和 `+ACTION-SPACE-*` 对账覆盖/隐藏名单（23 项） |
 | `check-eval-session-key.lisp` | 窗口里 lisp-eval / eval 的 `:session-id` 透传：backend 记 agent → chat session，键是 `chat:<chat-id>`；含 lisp-eval 与 eval 的真实 execute、lisp-eval 省略 op 时的默认（10 项） |
-| `check-mode-prompt.lisp` | EM1 S1/S2：模式 prompt 四段（身份/路由/验收/自托管）在 agent 作用域遮蔽全局 `DeepSeek Harness` 身份、各段只出现一次且顺序正确；`:repair` 加停手规则并裁掉 `lisp-build` / `eval`（15 项） |
+| `check-mode-prompt.lisp` | EM1 S1/S2：模式 prompt 四段（身份/路由/验收/自托管）在 agent 作用域遮蔽全局 `DeepSeek Harness` 身份、各段只出现一次且顺序正确；`:repair` 加停手规则并裁掉 `lisp-build` / `eval`；instrumentation guardrails（16 项） |
 | `check-action-space-lists.lisp` | 六档 allow-list 计数 2/3/13/22/7/9、`editor-present` 在所有档位可见、lite ⊂ runtime-dev、repair 组合（12 项）；钉住 2026-12-05 的 `editor-present` 死工具回归 |
 | `check-source-forms.lisp` | SF1：注释/字符串/`#| |#`/`#;`/`#+` 的 source index、整块替换、dry-run、revision CAS、undo、未打开文件、未读完 form（25 项） |
 | `check-session-persist.lisp` | SP1：两个 SBCL 进程的 session 快照/读回、dry-run 与 `:replay-of`、坏文件 `.corrupt`、0600、socket eval-log `:session`（3+14 项） |

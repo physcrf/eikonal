@@ -104,8 +104,9 @@
 ### 当前任务
 
 **当前任务：EM2（产品标准模式占位）。** EM1（Eikonal 自己的标准模式）已完成
-（带偏差，2026-12-11）：模式 prompt 四段与 `:repair` 落地，control eval 3/3；真
-bug 双臂 eikonal 失败、DSH 通过，`:repair` 保持 opt-in，见
+（带偏差，2026-12-11）：模式 prompt 四段/guardrails 与 `:repair` 落地，control
+eval 3/3；真 bug 首跑失败、加 guardrails 后第二跑通过（DSH 仍更省），`:repair`
+保持 opt-in，见
 [2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md)；
 EM2 占位见
 [2026-12-11-EM2-product-standard-mode.md](tasks/2026-12-11-EM2-product-standard-mode.md)，

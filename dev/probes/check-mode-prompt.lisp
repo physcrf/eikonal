@@ -112,6 +112,9 @@
                     (= 1 (count-occurrences "You are editing the running image" prompt)))
              (check "旧 persona 的 routing 清单已删"
                     (null (search "For the agent's tool surface, call" prompt)))
+             (check "instrumentation 段只出现一次"
+                    (= 1 (count-occurrences "Instrumentation is not a second project"
+                                            prompt)))
              (let ((identity (search "You are Eikonal's agent" prompt))
                    (routing (search "Route by question type" prompt))
                    (evidence (search "Before you say a bug is fixed" prompt))
