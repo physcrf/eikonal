@@ -93,6 +93,16 @@ tokens / 28.9s**；工具只有 read/grep/editor/editor-act（无 shell/lisp）�
 revision 0→1，保存成功，check 通过。document 档的 writing persona 生效，回答只
 改了要求的两个词、明确说「nothing else touched」。
 
+### P4 跨块替换任务（2026-12-12）
+
+fixture `dev/agent-eval/document/cross-block-replace/`：两段各有一个 `colour`，
+任务是把两处都改成 `color`、其余不动、保存；check 要求两处 `color`、无 `colour`。
+
+实跑（`:document`，deepseek-flash）：completed，**21 calls / 19 steps / 30,956
+tokens / 48.8s**；工具只有 grep/editor/read/editor-act。模型在一次事务里用两个
+range op（block #0 与 #1）完成，revision 0→1、一个 undo 条目、保存，check 通过。
+这补上了任务集里的「跨块替换」形状。
+
 ### P4 档位对比与默认决定（2026-12-12，单次）
 
 同一条 `paragraph-edit` 任务、同一页面、deepseek-flash，只换动作空间：

@@ -1,0 +1,1 @@
+Replace every occurrence of "colour" with "color" across both paragraphs, keep everything else unchanged, and save the page. Report the revision.

@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM2 跨块替换任务**：fixture
+  `dev/agent-eval/document/cross-block-replace/`（两段 colour→color）。`:document`
+  实跑 21 calls / 19 steps / 30,956 tokens / 48.8s，一次事务两个 range op、
+  revision 0→1、一个 undo 条目、保存，check 通过。
 - **2026-12-12 EM2 写作任务**：fixture `dev/agent-eval/document/write-rewrite/`
   （utilize/in order to → use/to，其余不动并保存）。`:document` 实跑 18 calls /
   19 steps / 34,198 tokens / 28.9s，只有 read/grep/editor/editor-act，revision

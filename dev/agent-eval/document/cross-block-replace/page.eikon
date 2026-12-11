@@ -1,0 +1,2 @@
+(preamble :version 1 :requires () :title "Cross-block task")
+(document "The colour blue is calm." "A warm colour feels bright.")

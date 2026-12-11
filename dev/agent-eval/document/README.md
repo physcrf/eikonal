@@ -36,6 +36,16 @@ sbcl --non-interactive --disable-debugger --load dev/agent-eval/bugfix/run-turn.
 sh dev/agent-eval/document/paragraph-edit/check.sh "$tmp/page.eikon"
 ```
 
+## cross-block-replace
+
+Two paragraphs each contain `colour`; the task is to replace both with `color`,
+leave everything else unchanged and save.  `check.sh` requires two `color` and
+no `colour`.
+
+First run (2026-12-12): 21 calls / 19 steps / 30,956 tokens / 48.8s; tools were
+grep/editor/read/editor-act; one transaction with two range ops, revision
+0→1, one undo entry, saved, check passed.
+
 ## write-rewrite
 
 The page says "We utilize a variety of methods in order to analyze the data.";
