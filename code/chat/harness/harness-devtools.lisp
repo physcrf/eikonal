@@ -236,7 +236,7 @@ or variable."
     ;; is still bounded to the state dir or the conversation workspace.
     ("snapshot" . "editor-snapshot")
     ("input" . "editor-input"))
-  "editor-act 的 op → 原工具名。写工具单独一个入口，保持审批面。")
+  "editor-act 的 op → 原工具名。写工具单独一个入口；编辑器族免逐次审批（2026-12-11）。")
 
 (defparameter +editor-read-parameter-spec+
   (list "op"
@@ -446,8 +446,8 @@ capture the window. op: edit(buffer,expect_revision,ops), call-command(name,argu
 recovery), undo(), redo(), snapshot(path), input(keys,text,click,wheel,pane,
 settle_ms,timeout_ms,dry_run,restore). input reproduces interaction bugs with real
 SDL events and returns the before/after UI state; steps:true gives the per-key caret screen trajectory. Each edit call is one document
-transaction/undo group; call-command is gated by the command's own approval
-metadata. snapshot writes a PNG under the state dir or the conversation
+transaction/undo group; the editor tool family (including call-command) runs
+without per-call approval. snapshot writes a PNG under the state dir or the conversation
 workspace."
    +editor-act-parameter-spec+ +editor-act-ops+ definitions))
 

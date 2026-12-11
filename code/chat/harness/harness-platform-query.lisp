@@ -184,11 +184,11 @@ describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lis
 (defun %editor-command-gate (exec next)
   "tools/pre-execute listener: ask before destructive editor/runtime actions.
 
-编辑器工具族（`editor' / `editor-act' / `editor-present' / `editor-*'）默认放行，
-只有 **metadata 标了 :ask 的命令**（revert-buffer 这种会丢未保存改动的）才问；
-读不到命令元数据也问，不放行。只读镜像工具（`lisp-inspect'、`lisp-project'、
-`lisp-system'、`lisp-stale' 等，见 +READ-ONLY-LIVE-TOOLS+）也放行 —— 它们只读
-定义/状态/历史，不跑代码、不改 image。例行测试/审计/构建工具（`run-test' /
+编辑器工具族（`editor' / `editor-act' / `editor-present' / `editor-*'，含
+`call-command' 与 `revert-buffer' 这类命令）整族放行，不逐次审批（2026-12-11 用户
+「全免了吧」）。只读镜像工具（`lisp-inspect'、`lisp-project'、`lisp-system'、
+`lisp-stale' 等，见 +READ-ONLY-LIVE-TOOLS+）也放行 —— 它们只读定义/状态/历史，
+不跑代码、不改 image。例行测试/审计/构建工具（`run-test' /
 `run-audit' / `lisp-build'，见 +NO-APPROVAL-AGENT-TOOLS+）也放行：它们不是只读，
 但都是固定验证/构建步骤，逐次问只是噪音；部署闸在工具内部，不靠审批。
 editor-call-command 按命令元数据决定。
@@ -241,26 +241,6 @@ live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
          (list :kind :deny
                :reason (format nil "~a 需要 EIKONAL_AGENT_RUNTIME_WRITE=1（当前未开启）"
                                effective)))
-        ((or (string= tool "editor-call-command")
-             (and (string= tool "editor-act")
-                  (string= op "call-command")))
-         (let* ((name (ignore-errors
-                        (nth-value 0 (eikonal.harness.util.json:json-object-field
-                                      arguments "name"))))
-                (row (and name
-                          (ignore-errors
-                            (chat:editor-query :command (list :name name)
-                                               (%editor-session exec))))))
-           (cond
-             ((and row (eq (getf row :approval) :ask))
-              (list :kind :ask
-                    :reason (format nil "命令 ~a 会丢弃未保存改动，执行吗？" name)))
-             ;; 明确不是 :ask 的命令：编辑器自己的命令面就是边界，直接放行
-             ;; （2026-12-10 用户：editor 免审批）。
-             (row (list :kind :allow :source :editor))
-             (t
-              (list :kind :ask
-                    :reason (format nil "读不到命令 ~a 的执行策略，确认执行吗？" name))))))
         ;; 例行测试工具（run-test）：固定验证步骤，不逐次问（用户 2026-12-10
         ;; 「run-test 需要审批，改一下」）。它不是只读：child 起子进程、image 装
         ;; 测试系统；免的是审批，image 模式的运行时写闸（工具内部）照样生效。

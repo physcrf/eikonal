@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 编辑器工具族全免审批**：`%EDITOR-COMMAND-GATE` 不再对
+  `editor-act {op:"call-command"}` / `editor-call-command` 查命令元数据；`edit` /
+  `undo` / `redo` / `snapshot` / `input` 本来就走编辑器族放行。`revert-buffer` 这类
+  会丢未保存改动的命令也不再逐次问（用户「全免了吧」）。guarded 部署与 live-image
+  写工具（lisp-*）的审批/部署闸不变。
+
 - **2026-12-11 默认身份统一为 Lisp master**：`chat-persona-for-path` 不再按页面推
   writing/math，所有页面不选身份时都用 `:LISP-MASTER`；`M-x chat-persona` 仍可显式
   切到其它身份。lisp-master 的工具段同步到当前流程：先 `editor {op:"state"/"records"}`
