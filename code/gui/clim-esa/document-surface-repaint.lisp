@@ -247,6 +247,13 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
             ;; 编辑欠下的整块帧还没落：只画光标会让新字不上屏（RD1.0）。
             (document-surface-refresh-pending-p pane)
             (document-surface-caret-repaint-deferred-p pane)
+            ;; **整行窗格（对话转录/输入框）先退回整块重画**。局域重画只擦
+            ;; OLD-RECT/NEW-RECT 和光标带；聊天转录的跟底、流式刷新、长会话滚动
+            ;; 会在两次按键之间挪动视口，带外的旧文字/旧像素不会被擦掉，屏上就是
+            ;; 「上面几行 + 下面碎片」的重叠（用户 2026-12-11 截图）。整块重画会先
+            ;; 擦满整块再记录，宁可慢一帧。编辑区（whole-lines NIL）仍走局域重画。
+            ;; 这是等显式 viewport/generation 模型落地前的安全网，不是根因修复。
+            (document-surface-whole-lines-p pane)
             ;; 屏上那一帧是用 `CONTENT-RECORD-SCROLL' 画的。视图从那以后被跟底/流式
             ;; 刷新挪过（用户 2026-12-11 实测光标屏幕 y 一路掉到 -1300），`OLD-RECT'
             ;; 就是另一套坐标 —— 擦掉的是别处，真正的旧方块留在屏上，一按一块（截图量化：

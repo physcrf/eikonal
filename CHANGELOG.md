@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 对话区/输入框的光标移动先整块重画（安全网）**：整行窗格（whole-lines，
+  对话转录/输入框）走局域重画时，只擦 `OLD-RECT`/`NEW-RECT` 与光标带；跟底、流式刷新和
+  长会话滚动会在两次按键之间挪动视口，带外的旧文字/旧像素不会被擦掉 —— 用户 2026-12-11
+  截图里的「上面几行 + 下面碎片重叠」就是这种残留。现在 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE`
+  对 whole-lines 窗格直接退回 `DOCUMENT-SURFACE-REFRESH`：先擦满整块再落帧，宁可慢一帧
+  （实测约 9–13ms/键）。编辑区（whole-lines NIL）仍保留局域重画。
+  - 这是等显式 viewport/generation 模型落地前的安全网，不是坐标模型的替代；根因仍是
+    记录坐标/滚动量分散在多处。
+
 - **2026-12-11 retained page 必须覆盖整个视口：对话区底部的空白**：
   `DOCUMENT-SURFACE-CONTENT-WINDOW` 的页起点按页高对齐，但页高只有「视口 + 512」；
   视口跨过页尾时，`scroll + pane-height` 会超出 `start + height`，超出部分根本没有
