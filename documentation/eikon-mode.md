@@ -410,7 +410,8 @@ numeric/author-year 显示 provider；文献条目身份是 `(book database, key
         :params (:amplitude 80) :alt "wave demo")
 ```
 
-- 编程模型在核心新系统 `eikonal.sketch`（`code/sketch/`）：只依赖 `eikonal.clim`，
+- 编程模型在 `eikonal.image` 的子系统 `eikonal.sketch`（`eikonal.eikon/image/sketch/`，
+  系统定义 `eikonal.eikon/eikonal.sketch.asd`）：只依赖 `eikonal.clim`，
   没有 SDL2/OpenGL、没有第二个事件循环、没有外挂进程。`defsketch` 生成类，body 是
   每帧的 `draw`；`setup`/`update` 可选。笔/颜色/形状/变换映射到 CLIM 图元：
   `make-pen`、`with-pen`/`with-fill`/`with-stroke`/`no-fill`/`no-stroke`、

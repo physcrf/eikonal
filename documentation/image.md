@@ -13,6 +13,10 @@
 > **MG1（2026-12-03）**：`eikonal.image` 不再是同级可安装包，源码并入
 > `eikonal.eikon`（系统名与 Lisp 包名保留）；安装/加载按 `eikon` 包，图片命令与
 > teardown 也归 `eikon` 运行时包。
+>
+> **SK2（2026-12-11）**：`eikonal.sketch` 也收进 `eikonal.image` 子系统：源码在
+> `eikonal.eikon/image/sketch/`，系统定义 `eikonal.eikon/eikonal.sketch.asd`，
+> `eikonal.image` 依赖它；sketch 仍只依赖 CLIM，不认识 document/editor。
 
 ## 0. 一句话
 

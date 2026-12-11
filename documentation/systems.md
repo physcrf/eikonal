@@ -43,7 +43,6 @@
 | 其他 | `eikonal.appearance` | `code/appearance/` | `eikonal.conditions` |
 | 其他 | `eikonal.export` | `code/export/` | `eikonal.base`, `eikonal.document`, `eikonal.theme`, `eikonal.typesetting`, `eikonal.typesetting.clim` |
 | 其他 | `eikonal.export/latex` | `code/export/` | `eikonal.document`, `eikonal.export` |
-| 其他 | `eikonal.sketch` | `code/sketch/` | — |
 
 ## 不在这张表里的
 

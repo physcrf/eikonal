@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 SK2：sketch 收进 eikonal.image 子系统**：`eikonal.sketch` 的源码
+  从核心 `code/sketch/` 移到 `eikonal.eikon/image/sketch/`，系统定义
+  `eikonal.sketch.asd` 放在 eikonal.eikon 包根；`eikonal.image` 依赖它，加载
+  image 即带 sketch。系统名与 Lisp 包名都保留，sketch 仍只依赖 `eikonal.clim`，
+  不认识 document/editor。eikon 清单的 `:systems` 加 `eikonal.sketch`；核心的
+  `documentation/systems.md`、`project-index.sexp` 去掉 `code/sketch/` 条目。
+  验证：`tests/check-sketch.lisp` 30/0、`tests/check-image.lisp` 46/0、
+  `eikonal.sketch/tests` 48/0；核心 `make test` 383/0；未开窗。
+
 - **2026-12-11 身份卡片在首回合前就显示 Lisp master**：`STATUS-IDENTITY` 在没有
   agent 时不再回退「助手」，改为会话显式身份 > 默认 Lisp master；首条消息后仍由
   实际 persona 文本生效。此前打开 eikonal 后卡片是「助手」，发送第一条消息才跳成
