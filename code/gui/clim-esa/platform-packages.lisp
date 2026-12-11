@@ -130,6 +130,12 @@
    #:platform-frame-local-op-p
    #:platform-agent-query
    #:platform-query
+   ;; platform-ui.lisp: live UI snapshot and synthetic input for the agent.
+   #:platform-ui-state
+   #:platform-ui-state-text
+   #:platform-ui-summary-text
+   #:platform-input
+   #:platform-input-text
    ;; platform-self.lisp (generated from its top-level definitions)
    #:*platform-image-generation*
    #:image-busy

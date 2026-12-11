@@ -312,6 +312,18 @@ PPM 是中间产物（一张 6MB），不入库；`snapshots/` 只留**文档真
 位置/深度/父级；同一个 ROLE 出现两次就是重影的直接证据。像素只在记录数干净、
 屏上仍有差异时才需要。
 
+**先看界面快照**：`editor {op:"state"}`（外部 shell 用
+`(eikonal.editor.platform:platform-ui-state frame)`）一次给焦点、每个窗格的
+caret（文档位置 + 屏幕坐标）/选区/滚动/输入框/浮层和 input trace。它和
+`editor-selection` 的区别：`selection` 只读编辑区，state 读**焦点窗格**。
+
+**自己按键复现**：`editor-act {op:"input", keys:"down down", pane:"transcript"}`
+或
+`(eikonal.editor.platform:platform-input frame :keys "down down" :pane :transcript)`。
+它推真实 SDL 事件（keydown/keyup、:TEXTINPUT、鼠标/滚轮），等队列排空，返回
+before/after；`dry_run` 只解析，`restore` 把目标 caret/滚动/焦点放回。事件在调用
+线程推、状态经 `editor-call-on-frame` 读，**不在 worker 上绘制**。
+
 **别对正在流式输出自己的那个窗格做像素对比**：回复一长，相邻两张截图就差几万像素
 （2026-12-11 实测 90k），基线会在脚下变。要像素就开离屏 frame，或只比窗格外一块
 固定区域。

@@ -185,7 +185,7 @@ not a package."
 
 (defparameter +platform-frame-local-ops+
   '(:commands :command :where-is :modes :buffer :selection :node-at-point :document
-    :output-records
+    :output-records :ui-state
     :inspect :debug-report :lisp-state
     ;; SF1：outline 读 buffer 文本、REPLACE-FORM 改它（必要时先打开文件），都要在
     ;; buffer 所在线程跑。READ-FILE 先查已打开 buffer，也放这里。
@@ -228,6 +228,23 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
     ;; 2026-12-11：history 里的高亮记录（光标重影 = 两条 :CARET）。像素只能看到
     ;; 结果，这里给记录层的事实；PANE 省略时取当前焦点窗格，:all 给全部 surface。
     (:output-records (platform-output-records frame (getf args :pane)))
+    ;; 2026-12-11：agent 的界面快照（焦点/各窗格 caret/滚动/输入框/浮层）。
+    (:ui-state (platform-ui-state frame
+                                  :pane (getf args :pane)
+                                  :records (if (getf args :records) t nil)
+                                  :trace (or (getf args :trace) 20)))
+    ;; 输入仿真**不是** frame-local：它要推送 SDL 事件、等队列，再经
+    ;; EDITOR-CALL-ON-FRAME 读状态；在本线程编排，绝不在这里绘制。
+    (:input-simulate (platform-input frame
+                                     :keys (getf args :keys)
+                                     :text (getf args :text)
+                                     :click (getf args :click)
+                                     :wheel (getf args :wheel)
+                                     :pane (getf args :pane)
+                                     :settle-ms (or (getf args :settle-ms) 40)
+                                     :timeout-ms (or (getf args :timeout-ms) 2000)
+                                     :dry-run (getf args :dry-run)
+                                     :restore (getf args :restore)))
     (:eval-log (list :path (namestring (eval-log-path))
                      :entries (eval-log-entries
                                :limit (or (getf args :limit) 20))))

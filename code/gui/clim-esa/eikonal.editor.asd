@@ -429,6 +429,7 @@
                (:file "image")
                (:file "platform-write")
                (:file "platform")
+               (:file "platform-ui")
                (:file "platform-command")
                ;; PJ1：M-x project-describe-file 的一行人类入口。
                (:file "project-command")

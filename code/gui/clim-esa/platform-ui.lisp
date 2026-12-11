@@ -1,0 +1,507 @@
+;;;; platform-ui.lisp --- the live UI snapshot and synthetic input.
+;;;;
+;;;; Two things the agent could not do before 2026-12-11: see what the window
+;;;; currently shows (focus, per-pane caret/scroll, composer, overlays), and
+;;;; press keys / type / click through the same SDL path a user does and observe
+;;;; the result.  Both live here so the tool layer, the turn-start prompt, and
+;;;; the self tests read one shape.
+;;;;
+;;;; The snapshot walks the frame on its own thread.  Synthetic input pushes
+;;;; SDL events (SDL_PushEvent is thread-safe) and reads state through
+;;;; EDITOR-CALL-ON-FRAME; it never draws and never calls a document-surface
+;;;; function from its caller's thread (that was the 2026-12-11 crash).
+
+(in-package #:eikonal.editor.platform)
+
+;;; ---------------------------------------------------------------------------
+;;; Pane inspection
+;;; ---------------------------------------------------------------------------
+
+(defun platform-ui-position-pair (position)
+  (when position
+    (list (doc:document-position-index position)
+          (doc:document-position-offset position))))
+
+(defun platform-ui-pane-window-rect (pane rect)
+  "RECT (pane coordinates) as window pixels on PANE, or NIL."
+  (when rect
+    (with-noted-errors ()
+      (let ((transformation (eikonal.clim:sheet-native-transformation pane)))
+        (multiple-value-bind (x1 y1 x2 y2)
+            (eikonal.clim:bounding-rectangle* rect)
+          (multiple-value-bind (wx1 wy1)
+              (eikonal.clim:transform-position transformation x1 y1)
+            (multiple-value-bind (wx2 wy2)
+                (eikonal.clim:transform-position transformation x2 y2)
+              (list (round wx1) (round wy1) (round wx2) (round wy2)))))))))
+
+(defun platform-ui-records-summary (frame pane)
+  "A compact record summary for PANE (see EDITOR {op:\"records\"} for the detail)."
+  (let ((report (with-noted-errors () (platform-output-record-report frame pane))))
+    (when report
+      (let* ((highlights (getf report :highlights))
+             (roles (make-hash-table :test #'eq)))
+        (dolist (highlight highlights)
+          (incf (gethash (getf highlight :role) roles 0)))
+        (list :count (getf report :records)
+              :max-depth (getf report :max-depth)
+              :highlights (length highlights)
+              :roles (loop for role being the hash-keys of roles using (hash-value count)
+                           collect (cons role count))
+              :duplicates (getf report :duplicate-highlight-roles))))))
+
+(defun platform-ui-pane-state (frame pane role &key records)
+  "The live state of one PANE; ROLE is :TRANSCRIPT, :INPUT or :EDITOR."
+  (let* ((region (with-noted-errors ()
+                   (multiple-value-list (eikonal.clim:bounding-rectangle* pane))))
+         (session (with-noted-errors ()
+                    (eikonal.editor.surface:document-surface-session pane)))
+         (document (and session (with-noted-errors ()
+                                  (base:session-document session))))
+         (state (and session (with-noted-errors ()
+                               (base:session-view-state session))))
+         (caret (and state (with-noted-errors () (base:view-state-caret state))))
+         (selection (and state (with-noted-errors ()
+                                 (base:view-state-selection state))))
+         (mark (and state (with-noted-errors () (base:view-state-mark state))))
+         (caret-rect (with-noted-errors ()
+                       (eikonal.editor.surface:document-surface-caret-rect pane)))
+         (width (and region (- (third region) (first region))))
+         (height (and region (- (fourth region) (second region)))))
+    (list :pane role
+          :region (and region (mapcar #'round region))
+          :grafted (and (with-noted-errors () (eikonal.clim:sheet-grafted-p pane)) t)
+          :visible (and width height (plusp width) (plusp height) t)
+          :revision (and document (with-noted-errors ()
+                                    (doc:document-revision document)))
+          :caret (and caret
+                      (list :index (doc:document-position-index caret)
+                            :offset (doc:document-position-offset caret)
+                            :screen (platform-ui-pane-window-rect pane caret-rect)
+                            :rect (and caret-rect
+                                       (mapcar #'round
+                                               (multiple-value-list
+                                                (eikonal.clim:bounding-rectangle*
+                                                 caret-rect))))))
+          :selection (and selection
+                          (list (platform-ui-position-pair
+                                 (doc:document-range-start selection))
+                                (platform-ui-position-pair
+                                 (doc:document-range-end selection))))
+          :mark (platform-ui-position-pair mark)
+          :scroll (and state (with-noted-errors ()
+                               (base:view-state-scroll state)))
+          :follow (and (eq role :transcript)
+                       (with-noted-errors ()
+                         (eikonal.editor.chat::chat-transcript-surface-follow-p pane)))
+          :text (and (eq role :input) document
+                     (with-noted-errors ()
+                       (let ((text (doc:document-plain-text document)))
+                         (and text
+                              (subseq text 0 (min (length text) 200))))))
+          :records (and records (platform-ui-records-summary frame pane)))))
+
+(defun platform-ui-candidate-panes (frame)
+  "Role/pane pairs for every surface the UI snapshot covers."
+  (let ((pairs (list (cons :transcript (platform-pane-for-name frame :transcript))
+                     (cons :input (platform-pane-for-name frame :input))
+                     (cons :editor (platform-pane-for-name frame :editor)))))
+    (remove-duplicates (remove nil pairs :key #'cdr) :key #'cdr :test #'eq)))
+
+(defun platform-ui-window-size (frame)
+  (let ((top (with-noted-errors () (eikonal.clim:frame-top-level-sheet frame))))
+    (when top
+      (with-noted-errors ()
+        (multiple-value-bind (x1 y1 x2 y2)
+            (eikonal.clim:bounding-rectangle* top)
+          (declare (ignore x1 y1))
+          (list (round x2) (round y2)))))))
+
+(defun platform-ui-focus-state (frame)
+  (let* ((focus (with-noted-errors () (eikonal.editor.surface:focus-target frame)))
+         (kind (and focus (with-noted-errors ()
+                            (eikonal.editor.surface:focus-target-kind focus))))
+         (pane (and focus (with-noted-errors ()
+                            (eikonal.editor.base:focus-target-pane focus))))
+         (caret-pane (and focus (with-noted-errors ()
+                                  (eikonal.editor.base:focus-target-caret-pane focus))))
+         (owner (and focus (with-noted-errors ()
+                             (eikonal.editor.base:focus-target-owner focus)))))
+    (list :kind kind
+          :pane (and pane (platform-pane-name frame pane))
+          :caret-pane (and caret-pane (platform-pane-name frame caret-pane))
+          :owner owner)))
+
+(defun platform-ui-chat-state (frame)
+  (let* ((session (with-noted-errors ()
+                    (eikonal.editor.chat::frame-chat-session frame)))
+         (transcript (platform-pane-for-name frame :transcript)))
+    (list :state (and session (with-noted-errors ()
+                                (eikonal.chat:chat-session-state session)))
+          :follow (and transcript (with-noted-errors ()
+                                    (eikonal.editor.chat::chat-transcript-surface-follow-p
+                                     transcript))))))
+
+(defun platform-ui-overlay-state (frame)
+  (list :help-full (and (with-noted-errors ()
+                          (eikonal.editor.base:frame-help-full-window-p frame))
+                        t)
+        :pending-question (and (with-noted-errors ()
+                                 (eikonal.editor.base:frame-user-question frame))
+                               t)))
+
+;;; ---------------------------------------------------------------------------
+;;; The snapshot
+;;; ---------------------------------------------------------------------------
+
+(defun platform-ui-state (frame &key pane (records t) (trace 20))
+  "The live UI state of FRAME, as one plist (schema 3).
+
+PANE narrows the snapshot to :TRANSCRIPT, :INPUT or :EDITOR; RECORDS adds the
+per-pane record summary (the tool wants it, the turn-start prompt does not);
+TRACE bounds the input-trace entries (NIL/0 omits them)."
+  (let* ((panes (if pane
+                    (let ((target (platform-pane-for-name frame pane)))
+                      (and target (list (cons pane target))))
+                    (platform-ui-candidate-panes frame)))
+         (window (platform-ui-window-size frame))
+         (pane-states (loop for (role . candidate) in panes
+                            when candidate
+                              collect (platform-ui-pane-state
+                                       frame candidate role :records records))))
+    (list :schema-version +platform-schema-version+
+          :window (and window (list :width (first window) :height (second window)))
+          :layout (list :chat-visible (and (with-noted-errors ()
+                                             (eikonal.editor.base:frame-chat-visible-p frame))
+                                           t)
+                        :editor-visible (and (with-noted-errors ()
+                                               (eikonal.editor.base:frame-editor-visible-p frame))
+                                             t)
+                        :help-full (and (with-noted-errors ()
+                                          (eikonal.editor.base:frame-help-full-window-p frame))
+                                        t))
+          :focus (platform-ui-focus-state frame)
+          :page (with-noted-errors ()
+                  (eikonal.editor.chat:editor-page-description frame))
+          :chat (platform-ui-chat-state frame)
+          :panes pane-states
+          :overlays (platform-ui-overlay-state frame)
+          :input-trace (and trace (plusp trace)
+                            (with-noted-errors ()
+                              (eikonal.editor.surface:input-trace-entries-plist
+                               frame :limit trace))))))
+
+(defun platform-ui-pane-state-text (pane)
+  (let ((caret (getf pane :caret)))
+    (format nil "  ~a ~:[(not visible)~;~ax~a~]  caret ~a~@[ screen ~a~]  scroll ~a~@[  follow ~a~]~@[  text ~s~]~@[  records ~a~]~%"
+            (string-upcase (string (getf pane :pane)))
+            (getf pane :visible)
+            (or (third (getf pane :region)) 0)
+            (or (fourth (getf pane :region)) 0)
+            (if caret
+                (format nil "(~a,~a)" (getf caret :index) (getf caret :offset))
+                "none")
+            (getf caret :screen)
+            (getf pane :scroll)
+            (getf pane :follow)
+            (and (getf pane :text)
+                 (subseq (getf pane :text) 0 (min (length (getf pane :text)) 60)))
+            (getf (getf pane :records) :count))))
+
+(defun platform-ui-state-text (state)
+  "Render PLATFORM-UI-STATE as a compact report for the agent."
+  (with-output-to-string (out)
+    (let ((window (getf state :window))
+          (focus (getf state :focus))
+          (page (getf state :page))
+          (chat (getf state :chat)))
+      (format out "window ~ax~a  chat ~:[off~;on~]  editor ~:[off~;on~]  focus ~a~@[  caret-pane ~a~]~%"
+              (or (getf window :width) "?") (or (getf window :height) "?")
+              (getf (getf state :layout) :chat-visible)
+              (getf (getf state :layout) :editor-visible)
+              (or (getf focus :kind) "?")
+              (getf focus :caret-pane))
+      (when page
+        (format out "page ~a~@[ (~a)~]  rev ~a~@[  [unsaved]~]~%"
+                (or (getf page :name) "?") (getf page :path)
+                (getf page :revision) (getf page :modified)))
+      (format out "chat ~a~@[  follow-bottom~]~@[  pending question~]~%"
+              (or (getf chat :state) "?")
+              (getf chat :follow)
+              (getf (getf state :overlays) :pending-question))
+      (dolist (pane (getf state :panes))
+        (princ (platform-ui-pane-state-text pane) out))
+      (when (getf state :input-trace)
+        (format out "input trace (newest first)~%")
+        (dolist (entry (getf state :input-trace))
+          (format out "  ~a ~a~@[ ~a~]~%"
+                  (or (getf entry :time) "?")
+                  (or (getf entry :type) "?")
+                  (getf entry :detail)))))))
+
+(defun platform-ui-summary-text (state)
+  "The 4-6 lines the turn-start system prompt can afford."
+  (with-output-to-string (out)
+    (let ((focus (getf state :focus))
+          (page (getf state :page))
+          (chat (getf state :chat))
+          (panes (getf state :panes)))
+      (format out "UI: chat ~:[off~;on~], editor ~:[off~;on~], focus ~a"
+              (getf (getf state :layout) :chat-visible)
+              (getf (getf state :layout) :editor-visible)
+              (or (getf focus :kind) "?"))
+      (when page
+        (format out ", page ~a rev ~a~:[~; [unsaved]~]"
+                (or (getf page :name) "?")
+                (getf page :revision)
+                (getf page :modified)))
+      (format out ", chat ~a~@[ (follows bottom)~].~%"
+              (or (getf chat :state) "?")
+              (getf chat :follow))
+      (dolist (pane panes)
+        (let ((caret (getf pane :caret)))
+          (when (and (getf pane :visible) caret)
+            (format out "  ~a caret (~a,~a) screen ~a scroll ~a~@[ follow ~a~]~%"
+                    (getf pane :pane)
+                    (getf caret :index) (getf caret :offset)
+                    (getf caret :screen)
+                    (getf pane :scroll)
+                    (getf pane :follow))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Synthetic input (real SDL events, no drawing off the frame thread)
+;;; ---------------------------------------------------------------------------
+
+(defparameter +input-modifier-masks+
+  '(("C" . #x40) ("M" . #x100) ("S" . #x01) ("s" . #x400))
+  "Token prefix -> SDL_Keymod mask (left control, alt, shift, super).")
+
+(defparameter +input-key-scancodes+
+  '(("up" . :scancode-up) ("down" . :scancode-down)
+    ("left" . :scancode-left) ("right" . :scancode-right)
+    ("home" . :scancode-home) ("end" . :scancode-end)
+    ("pageup" . :scancode-pageup) ("pagedown" . :scancode-pagedown)
+    ("insert" . :scancode-insert) ("delete" . :scancode-delete)
+    ("del" . :scancode-delete) ("backspace" . :scancode-backspace)
+    ("return" . :scancode-return) ("enter" . :scancode-return)
+    ("escape" . :scancode-escape) ("esc" . :scancode-escape)
+    ("tab" . :scancode-tab) ("space" . :scancode-space)
+    ("minus" . :scancode-minus) ("equals" . :scancode-equals)
+    ("leftbracket" . :scancode-leftbracket)
+    ("rightbracket" . :scancode-rightbracket)
+    ("backslash" . :scancode-backslash)
+    ("semicolon" . :scancode-semicolon)
+    ("apostrophe" . :scancode-apostrophe)
+    ("grave" . :scancode-grave) ("comma" . :scancode-comma)
+    ("period" . :scancode-period) ("slash" . :scancode-slash))
+  "Named keys; letters, digits and F1-F12 are derived from their names.")
+
+(defun platform-input-scancode-for-name (name)
+  (or (cdr (assoc name +input-key-scancodes+ :test #'string=))
+      (when (and (= 1 (length name))
+                 (or (alpha-char-p (char name 0))
+                     (digit-char-p (char name 0))))
+        (intern (format nil "SCANCODE-~a" (string-upcase name)) :keyword))
+      (when (and (> (length name) 1)
+                 (char= (char name 0) #\f)
+                 (every #'digit-char-p (subseq name 1))
+                 (<= 1 (parse-integer (subseq name 1)) 24))
+        (intern (format nil "SCANCODE-~a" (string-upcase name)) :keyword))))
+
+(defun platform-parse-key-token (token)
+  "TOKEN -> (values SCANCODE-KEY MODIFIER-MASK); signals on an unknown key."
+  (let* ((parts (uiop:split-string token :separator "-"))
+         (name (string-downcase (car (last parts))))
+         (prefixes (butlast parts))
+         (mask 0)
+         (scancode (platform-input-scancode-for-name name)))
+    (dolist (prefix prefixes)
+      (let ((entry (assoc prefix +input-modifier-masks+ :test #'string=)))
+        (unless entry
+          (error "Unknown key modifier ~s in ~s." prefix token))
+        (setf mask (logior mask (cdr entry)))))
+    (unless scancode
+      (error "Unknown key ~s in ~s." name token))
+    (values scancode mask)))
+
+(defun %sdl2-input-function (name)
+  (let* ((package (find-package "EIKONAL.CLIM.SDL2"))
+         (symbol (and package (find-symbol name package))))
+    (and symbol (fboundp symbol) (symbol-function symbol))))
+
+(defun %frame-mirror (frame)
+  (let* ((top (eikonal.clim:frame-top-level-sheet frame))
+         (mirror (or (eikonal.clim:sheet-direct-mirror top)
+                     (eikonal.clim:sheet-mirrored-ancestor top))))
+    (or mirror
+        (error "The frame has no SDL mirror yet."))))
+
+(defun %ui-signature (state)
+  "A cheap equality key for settling: focus + each pane's caret/scroll/revision."
+  (list (getf (getf state :focus) :kind)
+        (loop for pane in (getf state :panes)
+              collect (list (getf pane :pane)
+                            (getf (getf pane :caret) :index)
+                            (getf (getf pane :caret) :offset)
+                            (getf pane :scroll)
+                            (getf pane :revision)))))
+
+(defun %wait-ui-quiet (frame before &key (timeout-ms 2000) (settle-ms 40))
+  "Poll the frame until two consecutive snapshots agree, or TIMEOUT-MS."
+  (let ((deadline (+ (get-internal-real-time)
+                     (* (/ timeout-ms 1000) internal-time-units-per-second))))
+    (loop for previous = before then current
+          for current = (editor-call-on-frame
+                         frame
+                         (lambda () (platform-ui-state frame :records nil :trace 0))
+                         :seconds 10)
+          do (sleep (/ settle-ms 1000.0))
+          when (equal (format nil "~s" (%ui-signature previous))
+                      (format nil "~s" (%ui-signature current)))
+            return current
+          when (> (get-internal-real-time) deadline)
+            return current)))
+
+(defun platform-input (frame &key keys text click wheel pane
+                                 (settle-ms 40) (timeout-ms 2000)
+                                 dry-run restore)
+  "Push real SDL input at FRAME and answer the before/after UI state.
+
+KEYS is a space-separated token string (\"up up C-a\", \"S-Tab\"); TEXT is typed
+as committed text-input events; CLICK is a plist (:x :y :button); WHEEL is
+(:dx :dy).  PANE (:transcript/:input/:editor) is focused first.
+
+The event push and the settle wait run on the caller's thread; every state read
+goes through EDITOR-CALL-ON-FRAME, and no document-surface function is called
+from here.  DRY-RUN parses and reports without touching the window."
+  (let* ((events (when (and keys (plusp (length keys)))
+                   (loop for token in (uiop:split-string keys)
+                         collect (multiple-value-bind (scancode mask)
+                                     (platform-parse-key-token token)
+                                   (list :key scancode mask token)))))
+         (text (and text (plusp (length text)) text))
+         (click (and click (list :x (getf click :x) :y (getf click :y)
+                                 :button (or (getf click :button) 1))))
+         (wheel (and wheel (list :dx (or (getf wheel :dx) 0)
+                                 :dy (or (getf wheel :dy) 0))))
+         (before (editor-call-on-frame
+                  frame
+                  (lambda () (platform-ui-state frame :records t :trace 20))
+                  :seconds 10))
+         (old-focus (getf (getf before :focus) :kind)))
+    (when (and (null events) (null text) (null click) (null wheel))
+      (error "Nothing to send: give keys, text, click or wheel."))
+    (when (and events (> (length events) 200))
+      (error "Too many key events (~d); the limit is 200." (length events)))
+    (when (and text (> (length text) 2000))
+      (error "Text is too long (~d chars); the limit is 2000." (length text)))
+    (if dry-run
+        (list :pane pane
+              :dry-run t
+              :sent (list :keys (length events) :text (and text (length text))
+                          :click (and click t) :wheel (and wheel t))
+              :before before
+              :plan (loop for event in events
+                          collect (list :key (fourth event) :modifier (third event))))
+        (progn
+          (when pane
+            (editor-call-on-frame
+             frame
+             (lambda ()
+               (unless (platform-pane-for-name frame pane)
+                 (error "No ~a pane." pane))
+               (eikonal.editor.surface:focus-frame-on frame pane))
+             :seconds 10))
+          (let* ((mirror (editor-call-on-frame frame (lambda () (%frame-mirror frame))
+                                               :seconds 10))
+                 (push-key (or (%sdl2-input-function "PUSH-KEY-EVENT")
+                               (error "This image has no SDL2 input backend.")))
+                 (push-text (%sdl2-input-function "PUSH-TEXT-EVENT"))
+                 (push-motion (%sdl2-input-function "PUSH-MOUSE-MOTION-EVENT"))
+                 (push-button (%sdl2-input-function "PUSH-MOUSE-BUTTON-EVENT"))
+                 (push-wheel (%sdl2-input-function "PUSH-MOUSE-WHEEL-EVENT"))
+                 (start (get-internal-real-time)))
+            (dolist (event events)
+              (funcall push-key mirror (second event) :modifier (third event)))
+            (when text
+              (unless push-text (error "This image has no SDL2 text-input backend."))
+              (funcall push-text mirror text))
+            (when click
+              (unless (and push-motion push-button)
+                (error "This image has no SDL2 pointer backend."))
+              (funcall push-motion mirror (getf click :x) (getf click :y))
+              (funcall push-button mirror :mousebuttondown
+                       (getf click :x) (getf click :y) :button (getf click :button))
+              (funcall push-button mirror :mousebuttonup
+                       (getf click :x) (getf click :y) :button (getf click :button)))
+            (when wheel
+              (unless push-wheel (error "This image has no SDL2 wheel backend."))
+              (funcall push-wheel mirror 0 0
+                       :delta-x (getf wheel :dx) :delta-y (getf wheel :dy)))
+            (let ((after (progn
+                           (%wait-ui-quiet frame before :timeout-ms timeout-ms
+                                           :settle-ms settle-ms)
+                           (editor-call-on-frame
+                            frame
+                            (lambda () (platform-ui-state frame :records t :trace 20))
+                            :seconds 10))))
+              (when restore
+                (editor-call-on-frame
+                 frame
+                 (lambda ()
+                   (let* ((role (or pane :transcript))
+                          (target (platform-pane-for-name frame role))
+                          (old (find role (getf before :panes)
+                                     :key (lambda (item) (getf item :pane))))
+                          (session (and target
+                                        (eikonal.editor.surface:document-surface-session
+                                         target)))
+                          (state (and session (base:session-view-state session))))
+                     (when (and old session state (getf old :caret))
+                       (base:session-set-caret
+                        session
+                        (doc:make-document-position
+                         (getf (getf old :caret) :index)
+                         (getf (getf old :caret) :offset))))
+                     (when (and old state (getf old :scroll))
+                       (setf (base:view-state-scroll state) (getf old :scroll)))
+                     (when target
+                       (eikonal.editor.surface:document-surface-refresh target)))
+                   (eikonal.editor.surface:focus-frame-on frame (or old-focus :editor)))
+                 :seconds 10))
+              (list :pane pane
+                    :sent (list :keys (length events) :text (and text (length text))
+                                :click (and click t) :wheel (and wheel t))
+                    :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
+                                       internal-time-units-per-second)
+                    :before before
+                    :after after
+                    :moved (not (equal (format nil "~s" (%ui-signature before))
+                                       (format nil "~s" (%ui-signature after)))))))))))
+
+(defun platform-input-text (result)
+  "Render PLATFORM-INPUT's result for the agent."
+  (with-output-to-string (out)
+    (let* ((before (getf result :before))
+           (after (getf result :after))
+           (focus (getf (getf after :focus) :kind)))
+      (format out "target pane ~a  sent ~a key(s)~@[ + ~a char(s)~]~@[, click~]~@[, wheel~]  elapsed ~ams~%"
+              (or (getf result :pane) "current")
+              (getf (getf result :sent) :keys)
+              (getf (getf result :sent) :text)
+              (getf (getf result :sent) :click)
+              (getf (getf result :sent) :wheel)
+              (getf result :elapsed-ms))
+      (format out "focus ~a -> ~a~%"
+              (getf (getf before :focus) :kind) focus)
+      (dolist (pane (getf after :panes))
+        (let* ((role (getf pane :pane))
+               (old (find role (getf before :panes) :key (lambda (item) (getf item :pane))))
+               (new-caret (getf (getf pane :caret) :index))
+               (old-caret (getf (getf old :caret) :index)))
+          (format out "~a caret ~a -> ~a  scroll ~a -> ~a  rev ~a -> ~a~@[ follow ~a~]~%"
+                  role old-caret new-caret
+                  (getf old :scroll) (getf pane :scroll)
+                  (getf old :revision) (getf pane :revision)
+                  (getf pane :follow))))
+      (format out "moved: ~:[no~;yes~]~%" (getf result :moved)))))

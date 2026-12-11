@@ -13,6 +13,29 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 界面自省与输入自测：agent 能看到当前 UI，也能自己按键复现**：用户问
+  「为什么 eikonal 的 agent 拿不到当前界面/光标」。修前它只有轮首的页名/缓冲区，和
+  `editor-selection`（只读**编辑区**，不是焦点窗格）；看窗口要 `snapshot` + `read_image`，
+  而 `read_image` 在此之前整个被拒。它只能猜、问用户，或者像「dead spot scan」那样在
+  worker 上重画把进程弄崩。
+  - `editor {op:"state", pane:"transcript"|"input"|"editor", trace:N}`：窗口/分栏、
+    焦点、当前页、每个窗格的 caret（文档位置 + **屏幕坐标**）/选区/滚动/跟底、输入框
+    文本、浮层、聊天状态、最近 input trace。数据来自同一份 `platform-ui-state`，轮首
+    提示词只取摘要，工具取全量。
+  - `editor-act {op:"input", keys:"down down", text:"hello", click:{x,y,button},
+    wheel:{dx,dy}, pane:..., settle_ms, timeout_ms, dry_run, restore}`：推**真实
+    SDL 事件**（keydown/keyup、`:TEXTINPUT`、鼠标/滚轮），等队列排空后返回 before/
+    after（caret/滚动/记录数/revision）。事件在调用线程推、状态经
+    `editor-call-on-frame` 读；**不在 worker 上绘制**（2026-12-11 崩溃的根因）。
+  - eikonal.clim 新增 `push-key-event` / `push-text-event` / `push-mouse-*-event`
+    （`backends/sdl2/input-events.lisp`）；文本按 31 字节 UTF-8 边界分片，CJK 不截断。
+  - 轮首 system prompt 增加 4–6 行 UI 快照（焦点/分栏/页/caret/chat），并写明
+    「判断界面前先 state，复现输入用 input」。
+  - `dev/probes/check-ui-state.lisp`：离屏 8/0 —— 快照字段、SDL `:TEXTINPUT` 让
+    输入框收到 "hello"、SDL `left` 让输入框光标 0→4。`EIKONAL_RUN=0 ./run.sh`
+    BUILD-OK；`eikonal.chat.harness` 单独加载仍可用（平台符号运行时查找，headless
+    不破）。
+
 - **2026-12-11 自修复回路补三样：read_image 解码、记录层自省、工作树弱锁**：上一次修
   对话区双光标，eikonal 侧跑了十几分钟还在问「重影长什么样」；根因不是模型，是工具面
   缺了三样东西。

@@ -91,9 +91,17 @@
   `lisp-eval {op:"batch"}`。源码搜索仍用 `grep` / `glob`。
 - 看窗口：`editor-act {op:"snapshot"}` 拿 PNG（只能写 state 目录或会话工作区），再
   `read_image`；不要为截图去 shell `repl.sh`。
+- 看**当前界面**：`editor {op:"state"}` 一次给窗口/分栏、焦点、当前页、每个窗格的
+  caret（文档位置 + 屏幕坐标）/选区/滚动/跟底、输入框内容、浮层、聊天状态和最近
+  input trace。判断任何 UI/交互问题之前先调它；`editor-selection` 只读编辑区，别拿
+  它当「焦点窗格的光标」。
 - 看**显示结构**：`editor {op:"records", pane:"transcript"|"input"|"editor"|"all"}`
   列出窗格 output history 的记录数、深度、类型计数，以及每条光标/选区高亮记录的
-  位置、深度、父级。重影/光标不动先看它，再决定要不要像素。
+  位置、深度、父级。重影先看它，再决定要不要像素。
+- 复现输入：`editor-act {op:"input", keys:"up up C-a", text:"…", click:{x,y,button},
+  pane:"transcript", dry_run:true|false, restore:true|false}` 推真实 SDL 事件、等
+  队列排空，返回 before/after（caret/滚动/记录数/revision）。pane 会先切焦点；
+  dry_run 只解析。它不绘制、不碰 document-surface，长扫描仍然走离屏 frame。
 - 读文件：`editor {op:"read-file"}` 打开中的 buffer 优先（带 modified/revision/disk-stale），
   未打开的磁盘文件只允许 eikonal 仓库或会话工作区，单次上限 8 MiB。
 - 跑纯层套件：`run-test {mode:"image"}`（`eikonal.test` 走记录过的 load-system，

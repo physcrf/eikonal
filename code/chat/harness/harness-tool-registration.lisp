@@ -155,8 +155,13 @@ editor installs it before any chat turn starts in practice.
     (when registry
       (append
        ;; Groups 1/2 read or edit buffers: they need the editor bridge.
-       (when bridge (%editor-tool-group-1))
-       (when bridge (%editor-tool-group-2))
+       ;; The UI-state and synthetic-input tools need a window too, so they are
+       ;; added here rather than in a group list.
+       (when bridge
+         (append (%editor-tool-group-1)
+                 (%editor-tool-group-2)
+                 (list (%editor-tool-state-definition)
+                       (%editor-tool-input-definition))))
        ;; Groups 3/4 are image/runtime tools.  They work without a window too:
        ;; lisp-eval/load/inspect and the session tools only need the image.
        (%editor-tool-group-3)

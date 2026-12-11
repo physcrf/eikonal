@@ -640,3 +640,114 @@ ghost; use this instead of comparing screenshots pixel by pixel. PANE: current
                     (%output-records-text
                      (%platform-query :output-records (list :pane pane) exec))))))
 ))
+
+;;; ---------------------------------------------------------------------------
+;;; Live UI state and synthetic input (2026-12-11)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; Named builders added by REGISTER-EDITOR-TOOLS when a bridge is active, not
+;;; members of a group list: both need a window, and a headless deployment must
+;;; not see a tool that cannot work.
+
+(defun %platform-ui-call (name &rest args)
+  "Call an EIKONAL.EDITOR.PLATFORM function through the symbol, not a package
+reference: this system also loads in a bare harness image with no editor, where
+the platform package does not exist and a compile-time reference would break the
+whole backend."
+  (let* ((package (find-package "EIKONAL.EDITOR.PLATFORM"))
+         (symbol (and package (find-symbol name package))))
+    (unless (and symbol (fboundp symbol))
+      (error "This image has no editor platform (~a)." name))
+    (apply (symbol-function symbol) args)))
+
+(defun %editor-input-pane-arg (args)
+  (let ((raw (%editor-arg args "pane")))
+    (if (plusp (length raw))
+        (intern (string-upcase raw) :keyword)
+        nil)))
+
+(defun %editor-input-object-arg (args key fields)
+  (multiple-value-bind (raw present) (%platform-arg-value args key)
+    (when present
+      (loop for field in fields
+            append (list (intern (string-upcase field) :keyword)
+                         (nth-value 0 (eikonal.harness.util.json:json-object-field
+                                       raw field)))))))
+
+(defun %editor-input-number-arg (args key default)
+  (multiple-value-bind (value present) (%platform-arg-value args key)
+    (if present value default)))
+
+(defun %editor-input-boolean-arg (args key)
+  (multiple-value-bind (value present) (%platform-arg-value args key)
+    (and present (not (null value)))))
+
+(defun %editor-tool-state-definition ()
+  "The read-only `editor-state' tool: focus, panes, caret/scroll, overlays."
+  (%editor-tool
+   "editor-state"
+   "Show the live UI state: window/layout, focus, page, per-pane caret/scroll/selection, chat state, overlays and the input trace. Call this before judging UI behavior — unlike editor-selection (editor pane only), the caret it reports belongs to the focused pane."
+   (list "pane"
+         (list "type" "string"
+               "description" "transcript, input or editor (default all panes)."
+               "enum" (vector "transcript" "input" "editor"))
+         "trace"
+         (list "type" "integer"
+               "description" "Input-trace entries to include (default 20)."))
+   (lambda (args exec)
+     (list "text"
+           (%platform-ui-call
+            "PLATFORM-UI-STATE-TEXT"
+            (%platform-query :ui-state
+                             (list :pane (%editor-input-pane-arg args)
+                                   :records t
+                                   :trace (%editor-input-number-arg args "trace" 20))
+                             exec))))))
+
+(defun %editor-tool-input-definition ()
+  "The write-class `editor-input' tool: real SDL keys/text/click/wheel."
+  (%editor-tool
+   "editor-input"
+   "Press real SDL keys, type text, click or wheel on the live window and answer the before/after UI state. KEYS is space-separated (up, down, C-a, S-Tab, M-x); TEXT is committed text-input; PANE focuses a pane first. DRY_RUN only parses; RESTORE puts the target caret/scroll/focus back. Use this to reproduce interaction bugs; it never draws from a worker thread."
+   (list "keys"
+         (list "type" "string"
+               "description" "Space-separated key tokens, e.g. \"up up C-a\".")
+         "text"
+         (list "type" "string"
+               "description" "Text to commit (SDL text-input, CJK included).")
+         "click"
+         (list "type" "object" "additionalProperties" t
+               "description" "Pointer click {x,y,button}.")
+         "wheel"
+         (list "type" "object" "additionalProperties" t
+               "description" "Wheel deltas {dx,dy}.")
+         "pane"
+         (list "type" "string"
+               "description" "Focus this pane before sending."
+               "enum" (vector "transcript" "input" "editor"))
+         "settle_ms"
+         (list "type" "integer"
+               "description" "Quiet window between state polls (default 40).")
+         "timeout_ms"
+         (list "type" "integer"
+               "description" "Settle timeout (default 2000).")
+         "dry_run"
+         (list "type" "boolean"
+               "description" "Parse and report without touching the window.")
+         "restore"
+         (list "type" "boolean"
+               "description" "Restore the target caret/scroll/focus afterwards."))
+   (lambda (args exec)
+     (list "text"
+           (%platform-ui-call "PLATFORM-INPUT-TEXT"
+            (%platform-query :input-simulate
+                             (list :keys (%editor-arg args "keys")
+                                   :text (%editor-arg args "text")
+                                   :click (%editor-input-object-arg args "click" '("x" "y" "button"))
+                                   :wheel (%editor-input-object-arg args "wheel" '("dx" "dy"))
+                                   :pane (%editor-input-pane-arg args)
+                                   :settle-ms (%editor-input-number-arg args "settle_ms" 40)
+                                   :timeout-ms (%editor-input-number-arg args "timeout_ms" 2000)
+                                   :dry-run (%editor-input-boolean-arg args "dry_run")
+                                   :restore (%editor-input-boolean-arg args "restore"))
+                             exec))))))

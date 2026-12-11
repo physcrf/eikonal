@@ -223,6 +223,7 @@ or variable."
     ("node-at-point" . "editor-node-at-point")
     ("document" . "editor-document")
     ("records" . "editor-records")
+    ("state" . "editor-state")
     ("page" . "editor-page"))
   "editor（只读）的 op → 原工具名。SNAPSHOT 写文件，归 editor-act。")
 
@@ -233,7 +234,8 @@ or variable."
     ("redo" . "editor-redo")
     ;; A PNG on disk is a write; it does not belong in :editor-read.  The path
     ;; is still bounded to the state dir or the conversation workspace.
-    ("snapshot" . "editor-snapshot"))
+    ("snapshot" . "editor-snapshot")
+    ("input" . "editor-input"))
   "editor-act 的 op → 原工具名。写工具单独一个入口，保持审批面。")
 
 (defparameter +editor-read-parameter-spec+
@@ -253,7 +255,9 @@ or variable."
         "path" (list "type" "string" "description" "File/buffer path (read-file).")
         "offset" (list "type" "integer" "description" "1-based first line (read-file).")
         "pane" (list "type" "string"
-                     "description" "Pane to inspect (records): current, transcript, input, editor, all."))
+                     "description" "Pane to inspect (records/state): current, transcript, input, editor, all.")
+        "trace" (list "type" "integer"
+                      "description" "Input-trace entries (state; default 20)."))
   "editor 的联合参数；只要求 op。")
 
 (defparameter +editor-act-parameter-spec+
@@ -270,7 +274,20 @@ or variable."
         "argument" (list "type" "string" "description" "Optional single argument (call-command).")
         "recovery" (list "type" "string" "description" "Restart name (call-command).")
         "path" (list "type" "string"
-                     "description" "PNG output path (snapshot); state dir or workspace."))
+                     "description" "PNG output path (snapshot); state dir or workspace.")
+        "keys" (list "type" "string"
+                     "description" "Space-separated key tokens (input), e.g. \"up up C-a\".")
+        "text" (list "type" "string" "description" "Text to type (input).")
+        "click" (list "type" "object" "additionalProperties" t
+                      "description" "Pointer click {x,y,button} (input).")
+        "wheel" (list "type" "object" "additionalProperties" t
+                      "description" "Wheel deltas {dx,dy} (input).")
+        "pane" (list "type" "string"
+                     "description" "Pane to focus first (input): transcript, input, editor.")
+        "settle_ms" (list "type" "integer" "description" "Settle window in ms (input; default 40).")
+        "timeout_ms" (list "type" "integer" "description" "Settle timeout in ms (input; default 2000).")
+        "dry_run" (list "type" "boolean" "description" "Parse only, do not touch the window (input).")
+        "restore" (list "type" "boolean" "description" "Restore the target caret/scroll/focus (input)."))
   "editor-act 的联合参数；只要求 op。")
 
 (defun %merged-tool-definition (name description parameters ops definitions
@@ -412,9 +429,11 @@ session-replay(limit,since,dry-run,continue-on-error) re-runs successful transcr
    "editor" "Read-only editor state in one call. op selects the query: buffers(filter),
 read(buffer), read-file(path,offset,limit), commands(filter), command(name),
 where-is(sequence), modes(), mode(), selection(), node-at-point(),
-document(full,limit), records(pane), page(pdf,page,dpi). records lists a pane's
-retained output records — use it for duplicate-caret/ghosting questions instead of
-pixel diffs. read-file reads the open buffer
+document(full,limit), records(pane), state(pane,trace), page(pdf,page,dpi).
+records lists a pane's retained output records — use it for duplicate-caret
+questions instead of pixel diffs. state is the live UI snapshot (focus, per-pane
+caret/scroll, composer, overlays, input trace) — call it before judging UI
+behavior. read-file reads the open buffer
 (including unsaved edits) when possible, otherwise the disk file (only inside
 the checkout or the conversation workspace)."
    +editor-read-parameter-spec+ +editor-read-ops+ definitions))
@@ -423,7 +442,9 @@ the checkout or the conversation workspace)."
   (%merged-tool-definition
    "editor-act" "Edit the current page/buffer, run an agent-callable command, or
 capture the window. op: edit(buffer,expect_revision,ops), call-command(name,argument,
-recovery), undo(), redo(), snapshot(path). Each edit call is one document
+recovery), undo(), redo(), snapshot(path), input(keys,text,click,wheel,pane,
+settle_ms,timeout_ms,dry_run,restore). input reproduces interaction bugs with real
+SDL events and returns the before/after UI state. Each edit call is one document
 transaction/undo group; call-command is gated by the command's own approval
 metadata. snapshot writes a PNG under the state dir or the conversation
 workspace."
