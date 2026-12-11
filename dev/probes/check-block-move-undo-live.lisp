@@ -19,6 +19,7 @@
                           :external-format :utf-8)
   (format out "(preamble :version 1 :requires () :title \"Move undo\")~%")
   (format out "(document~%")
+  (format out "  (block-page :heading (list \"Title\") :attributes (:level 1))~%")
   (format out "  (block-page :list-item (list \"First item\") :attributes (:indent 0))~%")
   (format out "  (block-page :list-item (list \"Second item\") :attributes (:indent 0)))~%"))
 
@@ -71,11 +72,35 @@
            (eikonal.editor.surface::structure-edit-target)
          (declare (ignore frame pane))
          (let* ((document (eikonal.editor.base::session-document session))
-                (block (eikonal.document:document-node-at document 0)))
+                (block (eikonal.document:document-node-at document 1)))
            (eikonal.editor.surface::move-top-level-block block :down)))))))
 
 (defun call-command (name)
   (eikonal.editor.platform:platform-call-command name '() :frame *frame*))
+
+(defun heading-level-now ()
+  (eikonal.editor.platform::editor-call-on-frame
+   *frame*
+   (lambda ()
+     (let* ((pane (eikonal.editor.base:frame-main-surface-pane *frame*))
+            (session (and pane
+                          (eikonal.editor.surface:document-surface-session pane)))
+            (document (and session (eikonal.editor.base::session-document session)))
+            (block (and document (eikonal.document:document-node-at document 0))))
+       (and block (eikonal.editor.surface:heading-level block))))))
+
+(defun demote-heading-and-level ()
+  (eikonal.editor.platform::editor-call-on-frame
+   *frame*
+   (lambda ()
+     (let ((eikonal.clim:*application-frame* *frame*))
+       (multiple-value-bind (frame pane session)
+           (eikonal.editor.surface::structure-edit-target)
+         (declare (ignore frame pane))
+         (let* ((document (eikonal.editor.base::session-document session))
+                (block (eikonal.document:document-node-at document 0)))
+           (eikonal.editor.surface:heading-level
+            (eikonal.editor.surface:change-heading-level block 1))))))))
 
 (unwind-protect
      (progn
@@ -105,13 +130,13 @@
        (let* ((before (page-text))
               (revision (getf before :revision)))
          (check "原顺序 First/Second"
-                (and (search "First itemSecond item" (getf before :text)) t)
+                (and (search "TitleFirst itemSecond item" (getf before :text)) t)
                 (getf before :text))
          (move-first-down)
          (let ((after-move (page-text)))
            (format t "~&@@@ move: ~s~%" (getf after-move :revision))
            (check "移动后 Second/First"
-                  (and (search "Second itemFirst item" (getf after-move :text)) t)
+                  (and (search "TitleSecond itemFirst item" (getf after-move :text)) t)
                   (getf after-move :text))
            (check "移动 bump revision"
                   (> (or (getf after-move :revision) 0) (or revision 0)))
@@ -119,13 +144,21 @@
            (let ((after-undo (page-text)))
              (format t "~&@@@ undo: ~s~%" (getf after-undo :revision))
              (check "一次 undo 回到 First/Second"
-                    (and (search "First itemSecond item" (getf after-undo :text)) t)
+                    (and (search "TitleFirst itemSecond item" (getf after-undo :text)) t)
                     (getf after-undo :text)))
            (call-command "redo")
            (let ((after-redo (page-text)))
              (check "redo 回到 Second/First"
-                    (and (search "Second itemFirst item" (getf after-redo :text)) t)
-                    (getf after-redo :text))))))
+                    (and (search "TitleSecond itemFirst item" (getf after-redo :text)) t)
+                    (getf after-redo :text)))
+           ;; The same replace-top-level-block path backs heading level and list
+           ;; indent; demote the heading and undo it.
+           (let ((level (demote-heading-and-level)))
+             (check "标题降级后 level 2" (= level 2) (format nil "level=~a" level))
+             (call-command "undo")
+             (let ((restored (heading-level-now)))
+               (check "一次 undo 恢复标题 level 1" (= restored 1)
+                      (format nil "level=~a" restored)))))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

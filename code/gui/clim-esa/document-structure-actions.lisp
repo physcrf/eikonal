@@ -26,13 +26,23 @@
         when (eq node (doc:document-node-at document index))
           return index))
 
-(defun replace-top-level-block (document index new-block)
+(defun replace-top-level-block (document index new-block &optional session)
   "把 DOCUMENT 顶层第 INDEX 个节点换成 NEW-BLOCK，返回 NEW-BLOCK。
 
 走 `DOCUMENT-SWAP-NODE`：块路径不变，块里的注解（`.eikon` 富文本
 `:PRESENTATION`）不会被删除范围连带丢掉。
+
+给了 SESSION 就按结构命令的统一写法开 session 事务、盖 session 章并记撤销位置；
+否则只做 document 层交换（纯工具/测试用）。2026-12-12 的列表重排任务发现
+`block-move-down` 没盖 session 章导致 undo 无效；同一写法的标题/列表缩进/代码语言
+也走这里，一并修。
 "
-  (doc:document-swap-node document index new-block)
+  (if session
+      (doc:with-document-transaction (document)
+        (base::%stamp-session-transaction session document)
+        (doc:document-swap-node document index new-block)
+        (base::%session-note-edit session (doc:make-document-position index 0)))
+      (doc:document-swap-node document index new-block))
   new-block)
 
 (defun mark-block-attributes-edited (attributes)

@@ -108,9 +108,12 @@ tokens / 153.2s**；模型用 `block-move-down` + `save-buffer`，盘上顺序�
 - 根因：`move-block-in-document` 直接 `doc:document-replace`，`move-top-level-block`
   没有开 session 事务/盖 session 章；`:undo-group t` 只是命令元数据。
 - 修法：`move-top-level-block` 用 `doc:with-document-transaction` +
-  `%stamp-session-transaction` + `%session-note-edit` 包住移动。
-- 新探针 `check-block-move-undo-live` 6/0：移动（rev 1）→ 一次 undo 回到原顺序
-  （rev 2）→ redo 再换回（rev 3）。`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+  `%stamp-session-transaction` + `%session-note-edit` 包住移动。同一个
+  `replace-top-level-block` 路径上的标题升降、列表缩进、代码语言也一并修（它现在
+  收可选 SESSION，开事务/盖章/记撤销位置）。
+- 新探针 `check-block-move-undo-live` 8/0：移动（rev 1）→ 一次 undo 回到原顺序
+  （rev 2）→ redo 再换回（rev 3）；再降一级标题（level 2）→ undo 回到 level 1。
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK。
 
 ### P4 读图任务（2026-12-12）
 

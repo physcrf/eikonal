@@ -15,7 +15,7 @@
           (display-message "标题已经是 ~d 级。" old-level)
           (return-from change-heading-level block))
         (let ((new-block (eikonal.editor.surface:heading-with-level block new-level)))
-          (eikonal.editor.surface:replace-top-level-block document index new-block)
+          (eikonal.editor.surface:replace-top-level-block document index new-block session)
           (eikonal.editor.surface:refresh-after-structure-edit pane)
           (display-message "标题级别 ~d → ~d。"
                                 old-level (eikonal.editor.surface:heading-level new-block))
@@ -75,7 +75,7 @@
       (let* ((old (list-item-indent-value item))
              (new (max 0 (+ old delta)))
              (new-block (list-item-with-indent item new)))
-        (eikonal.editor.surface:replace-top-level-block document index new-block)
+        (eikonal.editor.surface:replace-top-level-block document index new-block session)
         (eikonal.editor.surface:refresh-after-structure-edit pane)
         (display-message "列表缩进 ~d → ~d。" old new)
         new-block))))

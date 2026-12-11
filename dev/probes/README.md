@@ -36,7 +36,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-verification-approval.lisp` | `run-test` / `run-audit` / `lisp-build` 免逐次审批：trusted 的 child/image 都 `:allow`（source `:routine`），guarded 仍问，动作空间外仍 deny（11 项） |
 | `check-approval-surface.lisp` | runtime-dev 全部 21 个工具逐个走 gate + answerer：没有任何工具把审批送到界面（lisp-build 曾是最后一个）；同时和 `+ACTION-SPACE-*` 对账覆盖/隐藏名单（23 项） |
 | `check-eval-session-key.lisp` | 窗口里 lisp-eval / eval 的 `:session-id` 透传：backend 记 agent → chat session，键是 `chat:<chat-id>`；含 lisp-eval 与 eval 的真实 execute、lisp-eval 省略 op 时的默认（10 项） |
-| `check-block-move-undo-live.lisp` | block-move-down 必须进 session 撤销栈：离屏 frame 打开两行列表，移动后 rev 1、一次 undo 回到原顺序（rev 2）、redo 再换回（rev 3）；父行为 undo 无效（6 项） |
+| `check-block-move-undo-live.lisp` | block-move-down 必须进 session 撤销栈：离屏 frame 打开两行列表，移动后 rev 1、一次 undo 回到原顺序（rev 2）、redo 再换回（rev 3）；再降一级标题并 undo 回 level 1；父行为 undo 无效（8 项） |
 | `check-document-undo-live.lisp` | EM2 P2：离屏 frame 打开 `.eikon`，`editor-edit-in-frame` 做 `lazy→sleepy`（revision 0→1），用户命令 `undo` 一次回到 lazy（rev 2），`redo` 回到 sleepy（rev 3）——一个编辑一个 undo 步、旧文本可恢复（7 项） |
 | `check-document-context-live.lisp` | EM2 P0/P1 live：离屏 frame 打开 `.eikon`，真 bridge 下 `editor-current-page`/`:selection`/`:node-at-point` 返回 page+revision+选区+光标块（SDL `C-space right right` 设选区）；`:document` 实际注册 editor/editor-act/editor-present，bash/write/edit/lisp-eval 不可见（9 项） |
 | `check-document-mode.lisp` | EM2 P1：`:document` 动作空间——平台 allow 集只有 editor/editor-present/editor-act，bash/write/edit/apply_patch 从可见面藏掉，read/grep/glob 仍留；模式 prompt 是文档事务/revision/undo/save，不再有 Route by question type，persona 不是 Lisp master（9 项） |

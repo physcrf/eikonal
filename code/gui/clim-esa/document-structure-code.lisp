@@ -24,7 +24,7 @@
       (let* ((old (getf (doc:node-attributes block) :language))
              (new-block (code-block-with-language block language))
              (new (getf (doc:node-attributes new-block) :language)))
-        (eikonal.editor.surface:replace-top-level-block document index new-block)
+        (eikonal.editor.surface:replace-top-level-block document index new-block session)
         (eikonal.editor.surface:refresh-after-structure-edit pane)
         (display-message "代码语言 ~a → ~a。"
                               (or old "（无）") (or new "（无）"))
