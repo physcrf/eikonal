@@ -485,16 +485,19 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
   (merge-pathnames "chat-layout-dump.txt" (eikonal.chat:chat-state-directory)))
 
 (defun chat-write-layout-dump (frame)
-  "把对话区版面的每一行（y / x / 宽 / 消息 / 种类 / :CODE-BLOCK / 文本）倒进一个文件。
+  "把对话区版面每一行（y / x / 宽 / 消息 / 种类 / 文本）和**屏幕那一侧**倒进一个文件。
 
 排查「代码卡把整条消息都框住了」这类问题用：绘制层是拿「一行第一个盒的节点属性」认
 代码卡的，光看代码猜不出来，得看那一行到底是什么属性（用户 2026-11-03 要的）。
 
-**X 与行宽也一起倒**（2026-12-11）：用户气泡的矩形和它的文字取的是版面里同一组盒，
-正常情况下不可能分家；真分家只有两种可能 —— 版面自己把整组落在内容原点（组对齐的
-DX ≤ 0，`%SHIFT-LINE-X` 只在 DX 为正时移动），或者屏幕上那份是旧版面。没有行 x 就
-只能在两种猜想之间来回换（「用户气泡文字跑到最左」已经换过一轮），所以写进 dump，
-让下一次报告能直接量。"
+X 与行宽一起倒（2026-12-11）：用户气泡的矩形和它的文字取的是版面里同一组盒。**但版面
+的 x 和屏幕的 x 是两件事** —— 「用户气泡文字跑到最左」查到最后，版面里三条 user 消息
+分别是 x=643/932/972、右沿都是 1076，气泡矩形也从同一组盒算，可用户看屏幕就是文字在
+左边。只照版面的 dump 永远看不见这件事，所以末尾再倒一节**已经录下来的** `DRAW-TEXT`
+记录（x / y / 前 20 字符）：屏幕上那份在哪个 x，和版面一比就知道错位发生在哪一层。
+
+`DRAW-TEXT-OUTPUT-RECORD` 是 `eikonal.clim.internals` 的东西，没有外套 API；诊断沿用
+platform.lisp 的先例按类名字符串认，摘文字用 SLOT-VALUE（没有访问器）。"
   (let* ((pane (and (typep frame 'eikonal) (frame-chat-transcript-surface-pane frame)))
          (session (and pane (eikonal.editor.surface:document-surface-session pane)))
          (document (and session (base:session-document session)))
@@ -502,48 +505,76 @@ DX ≤ 0，`%SHIFT-LINE-X` 只在 DX 为正时移动），或者屏幕上那份�
          (path (chat-dump-layout-file)))
     (unless (and pane document layout)
       (return-from chat-write-layout-dump nil))
-    (with-open-file (out path :direction :output :if-exists :supersede
-                              :if-does-not-exist :create
-                              :external-format :utf-8)
-      (let ((state (base:session-view-state session)))
-        (format out "光标 ~a  mark ~a  选区 ~a~%"
-                (base:view-state-caret state)
-                (eikonal.editor.surface:document-surface-mark pane)
-                (base:view-state-selection state)))
-      (format out "窗格宽 ~a，滚动 ~a，行数 ~a~%"
-              (eikonal.editor.surface:document-surface-wrap-width pane)
-              (with-noted-errors ()
-                (base:view-state-scroll
-                 (base:session-view-state session)))
-              (length (eikonal.typesetting:layout-lines layout)))
-      (loop for line across (eikonal.typesetting:layout-lines layout)
-            for attributes = (eikonal.editor.chat:chat-presentation-line-attributes document line)
-            for node = (eikonal.editor.chat:chat-presentation-line-node document line)
-            for text = (and node (doc:node-plain-text node))
-            do (format out
-                       "y=~8,2f h=~6,2f x=~8,2f w=~7,2f msg=~a kind=~a code=~a first=~a |~a|~%"
-                       (eikonal.typesetting:line-box-y line)
-                       (eikonal.typesetting:box-height line)
-                       (eikonal.typesetting:box-x line)
-                       (eikonal.typesetting:box-width line)
-                       (getf attributes :message)
-                       (getf attributes :kind)
-                       (getf attributes :code-block)
-                       (getf attributes :block-first)
-                       ;; 文本里的换行要**转义**：节点的 :TEXT 可能是多行（整段消息），
-                       ;; 直接写会把一行 dump 拆成好几行，读的人（和我）会把后面那些
-                       ;; 行当成独立的版面行 —— 之前就因此追了一个并不存在的
-                       ;; 「h=651 怪行」（用户 2026-11-03）。
-                       (if text
-                           (substitute #\Space #\Newline
-                                       (subseq text 0 (min 60 (length text))))
-                           "")))
-      (format out "~%代码卡分组 ~s~%"
-              (mapcar (lambda (group)
-                        (let ((lines (cdr group)))
-                          (list (eikonal.typesetting:line-box-y (first lines))
-                                (eikonal.typesetting:line-box-y (car (last lines))))))
-                      (eikonal.editor.chat:chat-presentation-code-groups document layout))))
+    (flet ((write-painted-text (out)
+             (let ((rows '()))
+               (labels ((walk (record)
+                          (when (string= "DRAW-TEXT-OUTPUT-RECORD"
+                                         (with-noted-errors ()
+                                           (string (class-name (class-of record)))))
+                            (multiple-value-bind (x y)
+                                (with-noted-errors ()
+                                  (eikonal.clim:output-record-position record))
+                              (let ((text (with-noted-errors ()
+                                            (slot-value record
+                                                        'eikonal.clim.internals::string))))
+                                (when (and x y (stringp text))
+                                  (push (list (round x) (round y)
+                                              (substitute #\Space #\Newline
+                                                          (subseq text 0 (min 20 (length text)))))
+                                        rows)))))
+                          (dolist (child
+                                   (with-noted-errors ()
+                                     (coerce (eikonal.clim:output-record-children record)
+                                             'list)))
+                            (walk child))))
+                 (walk (with-noted-errors () (eikonal.clim:stream-output-history pane))))
+               (format out "~%屏幕上录下的文字 (x y |前 20 字符|) ~a 条~%" (length rows))
+               (dolist (row (sort rows #'< :key #'second))
+                 (format out "x=~8,2f y=~8,2f |~a|~%"
+                         (first row) (second row) (third row))))))
+      (with-open-file (out path :direction :output :if-exists :supersede
+                                :if-does-not-exist :create
+                                :external-format :utf-8)
+        (let ((state (base:session-view-state session)))
+          (format out "光标 ~a  mark ~a  选区 ~a~%"
+                  (base:view-state-caret state)
+                  (eikonal.editor.surface:document-surface-mark pane)
+                  (base:view-state-selection state)))
+        (format out "窗格宽 ~a，滚动 ~a，行数 ~a~%"
+                (eikonal.editor.surface:document-surface-wrap-width pane)
+                (with-noted-errors ()
+                  (base:view-state-scroll
+                   (base:session-view-state session)))
+                (length (eikonal.typesetting:layout-lines layout)))
+        (loop for line across (eikonal.typesetting:layout-lines layout)
+              for attributes = (eikonal.editor.chat:chat-presentation-line-attributes document line)
+              for node = (eikonal.editor.chat:chat-presentation-line-node document line)
+              for text = (and node (doc:node-plain-text node))
+              do (format out
+                         "y=~8,2f h=~6,2f x=~8,2f w=~7,2f msg=~a kind=~a code=~a first=~a |~a|~%"
+                         (eikonal.typesetting:line-box-y line)
+                         (eikonal.typesetting:box-height line)
+                         (eikonal.typesetting:box-x line)
+                         (eikonal.typesetting:box-width line)
+                         (getf attributes :message)
+                         (getf attributes :kind)
+                         (getf attributes :code-block)
+                         (getf attributes :block-first)
+                         ;; 文本里的换行要**转义**：节点的 :TEXT 可能是多行（整段消息），
+                         ;; 直接写会把一行 dump 拆成好几行，读的人（和我）会把后面那些
+                         ;; 行当成独立的版面行 —— 之前就因此追了一个并不存在的
+                         ;; 「h=651 怪行」（用户 2026-11-03）。
+                         (if text
+                             (substitute #\Space #\Newline
+                                         (subseq text 0 (min 60 (length text))))
+                             "")))
+        (format out "~%代码卡分组 ~s~%"
+                (mapcar (lambda (group)
+                          (let ((lines (cdr group)))
+                            (list (eikonal.typesetting:line-box-y (first lines))
+                                  (eikonal.typesetting:line-box-y (car (last lines))))))
+                        (eikonal.editor.chat:chat-presentation-code-groups document layout)))
+        (write-painted-text out)))
     path))
 
 (eikonal.editor.base:define-user-command (chat-dump-layout
