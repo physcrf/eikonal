@@ -106,10 +106,30 @@ rev:"<parent>"}` 得到 exit 1，对 HEAD 得到 exit 0；结果里有两个 exi
 
 偏差/未做：
 
-- **S3 没跑真实模型**：本会话没有可用的真实聊天回合/深度求索凭据，未做一次真实
-  `editor-act {op:"verify-run"}`；因此没有 `VERDICT: PASS` 行。`verify-run` 的
-  不完整 claim 不 spawn 仍由 `check-scene-finish` 覆盖；真实 spawn 的 VERDICT 留给
-  有模型凭据的会话。
+- **S3 做了真实尝试，但没有 VERDICT**：2026-12-11 用本机 config 的 key 起离屏
+  eikonal（`EIKONAL_STATE_DIR`/`DSH_HOME` 都在 workspace 内），发 `editor-act
+  {op:"verify-run"}` 的 RK1 claim。真实 spawn 暴露出三个**与 verifier 逻辑无关**
+  的集成 bug：
+  1. subagent provider 的 `:capabilities` 是裸关键字列表
+     `(:agent-options :output-schema :depth-limit :tool-filter :persona)`，而
+     `subagent-capabilities-*-p` 用 `getf` 读它；5 个元素的奇数 plist 直接
+     `malformed property list`。已修：两个 provider 改
+     `make-subagent-capabilities`，测试改读 flag；harness `subagent` 3 个 system
+     全绿（252 checks）。
+  2. eikonal 的 delegation 行挂在**树根**，而 agent/prompt/tool-runtime 服务在
+     `preset-standard` 子 scope；`host-subagent-services` 在根查找得到
+     `:agents NIL`，spawn 时报 `%FACTORY (NIL)`。运行期临时用父 agent 的 ctx
+     补了 runtime services，spawn 才继续。
+  3. 继续后子代理 prompt 注册撞车：`prompt section "deployment:persona-prefix"
+     is already registered in this scope`。根因还是第 2 条：delegation 行应挂进
+     `preset-standard` 的 `:plugins` 向量（与 agent 行同 scope），而不是树根。
+  结果：两次真实 `verify-run` 都在 child 构造前失败，没有 `--- verifier output ---`
+  和 `VERDICT:` 行。
+- 现场还修了 `%dev-probes-directory`：live app 的 cwd 是工作区根，原实现只从 cwd
+  找 `dev/probes`；现在优先 `platform-eikonal-root`，`run-probe` 才在真实会话里可用。
+- 要完成 S3，下一步是把 eikonal 的 `+delegation-rows+` 从 `:extra-rows` 改成
+  `preset-standard` 的 `:plugins` 追加（或给 `subagent-runtime` 显式传 preset
+  scope 的 services），再重跑同一 claim。**不是 verifier 的 probe/git 逻辑问题。**
 - `git` 是 `lisp-inspect` 的 op，父代理也能只读调用；没有给父代理任何写能力。
   要严格「只有 verifier」需要单独的 action-space 档，本切片没做（verifier 仍是
   同一模型的 fresh context，不是独立第三方）。

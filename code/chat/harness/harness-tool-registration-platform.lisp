@@ -773,7 +773,17 @@ whole backend."
 ;;; ---------------------------------------------------------------------------
 
 (defun %dev-probes-directory ()
-  (let* ((root (ignore-errors (uiop:getcwd)))
+  "The eikonal checkout's dev/probes, even when the agent cwd is the workspace.
+
+In the self-dev editor the process cwd is the workspace root (the parent of the
+checkout), so resolving dev/probes from cwd alone made run-probe work only from
+a shell inside eikonal.  Prefer the platform's checkout root; fall back to cwd
+for a harness-only caller."
+  (let* ((package (find-package "EIKONAL.EDITOR.PLATFORM"))
+         (symbol (and package (find-symbol "PLATFORM-EIKONAL-ROOT" package)))
+         (root (or (and symbol (fboundp symbol)
+                        (ignore-errors (funcall symbol)))
+                   (ignore-errors (uiop:getcwd))))
          (dir (and root (merge-pathnames "dev/probes/" root))))
     (when (and dir (probe-file dir)) dir)))
 
