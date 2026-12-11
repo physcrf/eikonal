@@ -1280,17 +1280,29 @@ default timeout is 10 minutes for REV (cold build) and 5 minutes otherwise."
         (error "Regression probe must be a plain *.lisp file name: ~s" name)))
     names))
 
+(defun %verify-failed-names (row)
+  "ROW 的失败名，最多 6 个，压成一行。"
+  (let ((names (getf row :failed-names)))
+    (when (and names (plusp (length names)))
+      (format nil " [~{~a~^, ~}~a]"
+              (coerce (subseq names 0 (min 6 (length names))) 'list)
+              (if (> (length names) 6) ", ..." "")))))
+
 (defun %verify-test-line (row reason)
-  "run-test 结果的一行；没有 row 时给 reason。"
+  "run-test 结果的一行；没有 row 时给 reason。失败名要让模型一眼看出是不是
+无关的既有失败，而不是再去翻整份日志。"
   (cond
-    (row (format nil "TESTS: ~a ~a ~d tests / ~d failures~a"
+    (row (format nil "TESTS: ~a ~a ~d tests / ~d failures~a~a"
                  (if (eq (getf row :status) :ok) "PASS" "FAIL")
                  (string-downcase (string (or (getf row :mode) "?")))
                  (or (getf row :tests) 0)
                  (or (getf row :failures) 0)
                  (if (getf row :duration-ms)
                      (format nil " (~dms)" (getf row :duration-ms))
-                     "")))
+                     "")
+                 (if (eq (getf row :status) :ok)
+                     ""
+                     (or (%verify-failed-names row) ""))))
     (reason (format nil "TESTS: CANNOT_CHECK  ~a" reason))
     (t "TESTS: SKIPPED")))
 
@@ -1383,7 +1395,8 @@ default timeout is 10 minutes for REV (cold build) and 5 minutes otherwise."
                   ((and (not skip-tests) (null test-row))
                    (format out "reason: the image regression could not run (see TESTS). Fix or rerun with skip_tests=true.~%"))
                   ((and test-row (not (eq (getf test-row :status) :ok)))
-                   (format out "reason: the image regression is red.~%"))
+                   (format out "reason: the image regression is red~@[ (~{~a~^, ~})~]; if those are pre-existing failures unrelated to this probe, rerun with skip_tests=true or a narrower regressions list.~%"
+                           (getf test-row :failed-names)))
                   ((not regressions-ok)
                    (format out "reason: a regression probe is red.~%")))
                 (if ok

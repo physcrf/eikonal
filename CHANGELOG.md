@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 S7 `repair-verify` 报失败测试名**：TESTS 行从只给计数改为
+  `TESTS: FAIL image 384 tests / 1 failures (1657ms) [check-api-surface]`，reason
+  提示这些若是既有失败可 `skip_tests=true` 或换更窄的 `regressions`。S6 的 150 步
+  运行在 probe 绿后花了 ~20 次调用翻日志才发现 `check-api-surface` 是隔离 checkout
+  的既有失败；这是纯输出改动，判定不变。`check-repair-verify` 18/0。
 - **2026-12-11 EM3 S6（repair 停手措辞与预算）**：routing 的 40-call 停手规则从
   「probe 还红就停」改为「**报告不能复现**才停；一次失败只排除一个原因」，repair
   evidence preamble 明说「a failed fix is not a failure to reproduce」。同一隔离

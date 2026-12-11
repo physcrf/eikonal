@@ -161,6 +161,12 @@
        (search "CANNOT_CHECK  runtime gate off"
                (eikonal.chat.harness::%verify-test-line
                 nil "runtime gate off")))
+(check "TESTS 失败时带失败名（先看是不是无关既有失败）"
+       (string= "TESTS: FAIL image 383 tests / 2 failures (10ms) [check-api-surface, check-x]"
+                (eikonal.chat.harness::%verify-test-line
+                 '(:status :failed :mode :image :tests 383 :failures 2
+                   :failed-names ("check-api-surface" "check-x") :duration-ms 10)
+                 nil)))
 
 (ignore-errors (uiop:delete-directory-tree *state* :validate t))
 

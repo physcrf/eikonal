@@ -308,6 +308,23 @@ S3 的失败被归因于「两次假设后停手」：模型先把 H1（painter 
   `repair-verify`/`run-test` 这套全套协议。下一刀：把 fix 后的验证从「全套测试 +
   证据 + 提交」缩成一次（或让 repair-verify 只跑相关回归），不要再加 prompt/门。
 
+### S7 repair-verify 直接给失败测试名（2026-12-11）
+
+S6 的 150 步运行在 probe 绿之后又多花 ~20 次调用：`repair-verify` 只回
+`TESTS: FAIL image 384 tests / 1 failures`，模型不知道是哪一个，去 `run-test`、
+翻 spill 日志、读 `check-api-surface.lisp`，最后发现是隔离 checkout 的既有失败。
+`repair-verify` 现在在 TESTS 行带失败名（最多 6 个），reason 里也提示：
+
+```
+TESTS: FAIL image 384 tests / 1 failures (1657ms) [check-api-surface]
+reason: the image regression is red (check-api-surface); if those are pre-existing
+failures unrelated to this probe, rerun with skip_tests=true or a narrower
+regressions list.
+```
+
+这是纯输出改动，不改变 VERIFY 的判定；`check-repair-verify` 18/0。没有为它再跑
+一次整轮模型（下一轮如要验证，直接看模型是否还会翻日志）。
+
 ### 未做 / 判据（下次会话从这里开始）
 
 - **S6 结论**：停手措辞是真实失败原因；改成「不能复现才停」后 probe 在 100 步内

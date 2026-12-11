@@ -514,7 +514,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     探针（detached worktree，冷建上限 10 分钟）、`eikonal.test` image 回归与可选
     `regressions` 探针，只回 `VERIFY: PASS|FAIL` + 每项的 `@@@` 行。父提交必须红、
     HEAD 必须绿；`parent_rev=none` 跳过父检查（新功能/不变量探针），`skip_tests=true`
-    跳过回归。它不写 ledger、不 commit、不写 finish 证据——`NEXT` 行只说剩下什么。
+    跳过回归。TESTS 失败时回失败名（最多 6 个），并提示先用 `skip_tests` 或更窄的
+    `regressions` 排除既有失败，省得模型再翻日志。它不写 ledger、不 commit、不写
+    finish 证据——`NEXT` 行只说剩下什么。
     父提交 worktree 按 commit 缓存（S4）：同 SHA 第二次不再冷建（实测 40.9s → 5.7s），
     `run-probe {prune:true}` 清理缓存；TTL/容量用
     `EIKONAL_PROBE_WORKTREE_TTL_SECONDS` / `EIKONAL_PROBE_WORKTREE_MAX`。
