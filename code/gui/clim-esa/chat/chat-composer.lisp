@@ -176,6 +176,26 @@ COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同�
 dsh web composer 用 `--dsw-radius-lg: 16px`；这里取 12 —— 用户 2026-11-16 觉得四个角
 太圆了，要「稍微收一点」。只有一个常数，再收/再放都改这里。")
 
+(defparameter +chat-composer-corner-pad+
+    (+ 1 (ceiling (* +chat-composer-radius+ (- 1 (/ (sqrt 2) 2)))))
+  "卡片边框与输入区之间**额外**的留白（像素）：让四段圆角弧整块落在输入区之外。
+
+为什么非要有它：卡片边框是一圈 1 像素环，而圆角弧在几何上**落在输入窗格的矩形里** ——
+输入区从卡片内沿（外沿 + 1）起，弧比内沿还往里拐 `半径 × (1 - 1/√2)` 像素（半径 12 时
+约 3.5 像素）。输入窗格每打一个字、每次光标闪动都会重画自己那一条矩形，落在里面的那半
+段弧就被擦成白：用户 2026-10-19 起反复报的「上面两个圆角断了」正是上面这两段（下面两个
+弧不在任何一行文字的行带里，所以看着是好的）。
+
+以前的办法是**追着擦**：composer 的 `REPAINT-SHEET :AFTER` 加上输入窗格 / 视图口 /
+滚条三处的 `HANDLE-REPAINT` 补画（见 CHAT-INPUT），可是重画路径是开放集合（document
+surface 从流式线程直接画、光标闪烁、滚条合成…），补不完 —— 连修 8 轮之后真窗里照旧断。
+
+这里改成**不让它们重叠**：输入区整体往里缩 PAD（外沿 + 1 + 内边距 + PAD），弧的最内点
+按构造离外沿 `PAD - 1` 像素，永远够不着输入区。跟画法无关，也就跟重画顺序无关。
+
+PAD 跟着半径走（半径放大时自动跟着变）；`CHAT-COMPOSER-CARD-HEIGHT` 同步加 2×PAD，
+输入区因此一行不少、也不会被挤扁。")
+
 
 ;;; 卡片高度三档：展开（三行输入，`*CHAT-INPUT-HEIGHT*`）、收起占一行（任务条或没发
 ;;; 出去的草稿）、收起 0 行（整块消失，见 CHAT-COMPOSER-COLLAPSED-ROWS）。一行时
@@ -228,10 +248,14 @@ ALLOCATE-SPACE 里，不能去问后端。"
     (t 0)))
 
 (defun chat-composer-card-height (pane)
-  "卡片高度：展开三行；收起时有东西要显示就一行，否则 0（整块消失）。"
+  "卡片高度：展开三行；收起时有东西要显示就一行，否则 0（整块消失）。
+
+有内容时再各加两倍的 `+CHAT-COMPOSER-CORNER-PAD+`：输入区往里缩了那么多（见那个常数），
+卡片必须同步长高，输入的行数才一行不少。0 行就是 0，不加 —— 整块要消失。"
   (if (chat-composer-expanded-p pane)
-      *chat-input-height*
-      (* (chat-composer-collapsed-rows pane) +chat-composer-collapsed-height+)))
+      (+ *chat-input-height* (* 2 +chat-composer-corner-pad+))
+      (* (chat-composer-collapsed-rows pane)
+         (+ +chat-composer-collapsed-height+ (* 2 +chat-composer-corner-pad+)))))
 
 (defclass chat-composer-pane (eikonal.clim:overlay-pane)
   ((task-regions :accessor chat-composer-task-regions :initform nil
@@ -299,8 +323,11 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
 
 (defmethod eikonal.clim:allocate-space ((pane chat-composer-pane) width height)
   (let* ((child (first (eikonal.clim:sheet-children pane)))
-         (left (1+ +chat-composer-inset+))
-         (right (1+ +chat-composer-right-inset+))
+         ;; 输入区整体往里缩 `+CHAT-COMPOSER-CORNER-PAD+`：卡片边框的四个圆角弧因此整段
+         ;; 落在输入区**之外**，输入窗格怎么重画都擦不到它（见那个常数的说明）。
+         (pad +chat-composer-corner-pad+)
+         (left (+ 1 +chat-composer-inset+ pad))
+         (right (+ 1 +chat-composer-right-inset+ pad))
          ;; 收起时输入区可能是**零行**：任务条占住了那一行，输入框整个藏起来。
          ;; 只按「卡片高 - 18」算的话，任务条那一行会被一块隐形输入框盖住（命中被
          ;; 输入窗格抢走，动作按钮点不到）。
@@ -309,10 +336,10 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
       (eikonal.clim:resize-sheet child
                                  (- width left right)
                                  (max 0 (min input-height
-                                             (- height (* 2 (1+ +chat-composer-inset-y+))))))
+                                             (- height (* 2 (+ 1 +chat-composer-inset-y+ pad))))))
       (eikonal.clim:move-sheet child
                                left
-                               (1+ +chat-composer-inset-y+))))
+                               (+ 1 +chat-composer-inset-y+ pad))))
   ;; 布局落定后**再排一次重绘**：发完一轮时状态行 / 输入框的行高会变一点点，composer
   ;; 在布局**中途**按当时的矩形画一次边框，随后输入窗格又把自己的第一行清掉，边框（尤其
   ;; 是上沿与上圆角）就停在了中间位置。这里不比较新旧尺寸 —— composer 也可能只是被**挪**
