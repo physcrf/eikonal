@@ -17,8 +17,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   用普通文档的右对齐段落样式直接读 document surface 记录：右对齐文字必须在右对齐位置、
   段落记录原点必须是这一行的 `x + box-x`、复用与新建两条路都成立，左对齐对照仍在内容
   原点。父提交 `a32e77b0` 7 项 4 红（min-x=60、record-x=15），HEAD 7/0（min-x=291、
-  record-x=97）；账本状态按用户确认 + 这条 L1 回归改为 fixed（`editor finish`/`verify`
-  仍未跑）。这也是 EM3 S5 live-state fixture 的候选。
+  record-x=97）；账本仍留在 instrumenting（`editor finish`/`verify` 证据门未跑），只补了
+  回归探针与父红/头绿证据。这也是 EM3 S5 live-state fixture 的候选。
 - **2026-12-11 EM3 S4（父提交 worktree 缓存）**：`run-probe {rev}` 不再每次重建
   detached worktree；按 SHA 缓存在 `<state>/verify-worktrees/<sha>/`，探针文件每次
   覆盖、fasl 留用，输出加 `reused NIL/T`。TTL 默认 7 天、容量默认 8 个
