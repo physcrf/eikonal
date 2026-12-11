@@ -18,11 +18,18 @@
 ;;;           矩形在裁剪区边上走了逐像素回退路径，45° 那段整段画不上去。
 ;;;   修复后（`REPAINT-SHEET :AFTER` 的裁剪区并上整条环）：0 缺。
 ;;;
-;;; 查七项：
+;;; 查九项：
 ;;;   1. 环是一个八连通分量（弧和直边在接缝处共像素）；
 ;;;   2. 环的最上/最下/最左/最右各有一条完整的直线段（四角都在）；
 ;;;   3. 四个角各自有 ≥ 半径 个像素（不是退化成方角）；
 ;;;   4. 真帧缓冲上四条直边连续；5. 真帧缓冲上四个圆角弧连续（接缝不断）。
+;;;
+;;; 6–7 是「局部重绘后自愈」这一幕：先按设备坐标把四个角的环像素涂白（模拟「上一次
+;;; 重绘只画了中间那一条」的历史像素），再只 `REPAINT-SHEET` 卡片中间一条，然后查
+;;; 四个角的弧是否整段回来。装饰 pass 只要还按脏区裁剪，角上的弧就补不回来。
+;;; 注意：这一场在 40a18a70（裁剪区并上整个环矩形）下**也是绿的** —— 离屏几何里
+;;; 「并上环矩形」已经够用，所以它守的是不变量，不是真窗里那条断角的复现（真窗里
+;;; 的弧整段没有，原因尚未定位；`REPAINT-SHEET :AFTER` 现在干脆不裁）。
 ;;;
 ;;; 手动探针，不进 make test。
 
@@ -44,6 +51,7 @@
 (defvar *result* nil)
 (defvar *error* nil)
 (defvar *refreshed* nil)
+(defvar *strip* nil)
 
 (defun wait-until (predicate &key (seconds 20))
   (loop repeat (round (* seconds 100)) until (funcall predicate) do (sleep 0.01))
@@ -97,6 +105,50 @@
   (let ((frame eikonal.clim:*application-frame*))
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
     (setf cl-user::*refreshed* t)))
+
+;;; 真窗里用户看到的那一幕：**打一个字只脏输入框中间一条**，四个角不在脏区里。
+;;; 装饰 pass 若按脏区裁剪，角上的弧就永远补不回来（用户 2026-12-11 的截图正是
+;;; 「直边在、四角各缺一整段弧」）。这里把四个角的环像素先涂白，再只重绘中间一条，
+;;; 看环会不会自愈。
+(define-internal-command (com-probe-composer-strip :command-table global-table) ()
+  (setf cl-user::*error* nil cl-user::*refreshed* nil)
+  (handler-case
+      (let ((frame eikonal.clim:*application-frame*)
+            (body (make-string-output-stream)))
+        (let ((composer (eikonal.editor.chat::frame-chat-composer frame)))
+          (when composer
+            (multiple-value-bind (outer-l outer-t outer-r outer-b)
+                (eikonal.editor.chat::chat-composer-ring-device-rect composer)
+              (let* ((radius (eikonal.editor.chat::chat-composer-corner-radius
+                              outer-l outer-t outer-r outer-b))
+                     (ink (eikonal.clim:make-rgb-color 1.0 1.0 1.0)))
+                (flet ((sheet-x (x)
+                         (eikonal.editor.chat::chat-sheet-x-at-device-x composer x))
+                       (sheet-y (y)
+                         (eikonal.editor.chat::chat-sheet-y-at-device-y composer y)))
+                  (eikonal.clim:with-sheet-medium (medium composer)
+                    (dolist (corner (list (cons outer-l outer-t)
+                                          (cons (- outer-r radius 1) outer-t)
+                                          (cons outer-l (- outer-b radius 1))
+                                          (cons (- outer-r radius 1) (- outer-b radius 1))))
+                      (eikonal.clim:draw-rectangle*
+                       medium
+                       (sheet-x (car corner)) (sheet-y (cdr corner))
+                       (sheet-x (+ (car corner) radius 1))
+                       (sheet-y (+ (cdr corner) radius 1))
+                       :filled t :ink ink)))
+                  (format body "~&@@@ 涂白四个角 ~s（半径 ~s）~%"
+                          (list outer-l outer-t outer-r outer-b) radius)
+                  ;; 只重绘输入框中间那一条：四个角完全不在脏区里。
+                  (eikonal.clim:repaint-sheet
+                   composer
+                   (eikonal.clim:make-rectangle* (sheet-x (+ outer-l 40))
+                                                 (sheet-y (+ outer-t radius 2))
+                                                 (sheet-x (- outer-r 40))
+                                                 (sheet-y (- outer-b radius 2)))))
+                (setf cl-user::*strip* (get-output-stream-string body))))))
+        (setf cl-user::*refreshed* t))
+    (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
 
 ;;; ---------------------------------------------------------------------------
@@ -237,7 +289,7 @@
           (cons :bl (frobenius-arc-pixels edge-left (- ob 1 radius) -1 1 radius))
           (cons :br (frobenius-arc-pixels (- orr 1 radius) (- ob 1 radius) 1 1 radius)))))
 
-(defun check-framebuffer (path ring radius)
+(defun check-framebuffer (path ring radius &key (prefix "") (arcs-only nil))
   "真实截屏上，理想外沿那一圈的每个像素附近（3×3）都要有深色像素。"
   (multiple-value-bind (width height lum) (ppm-read path)
     (destructuring-bind (ol ot orr ob) (subseq ring 0 4)
@@ -268,9 +320,10 @@
                               when (member name '(:top :bottom :left :right)) append holes))
               (arcs (loop for (name . holes) in missing
                           when (member name '(:tl :tr :bl :br)) append holes)))
-          (check "截屏上四条直边连续" (null straight)
-                 (format nil "缺 ~d 像素 ~s" (length straight) (subseq straight 0 (min 6 (length straight)))))
-          (check "截屏上四个圆角弧连续（接缝不断）" (null arcs)
+          (unless arcs-only
+            (check (concatenate 'string prefix "截屏上四条直边连续") (null straight)
+                   (format nil "缺 ~d 像素 ~s" (length straight) (subseq straight 0 (min 6 (length straight))))))
+          (check (concatenate 'string prefix "截屏上四个圆角弧连续（接缝不断）") (null arcs)
                  (format nil "缺 ~d 像素 ~s" (length arcs) (subseq arcs 0 (min 8 (length arcs))))))))))
 
 ;;; ---------------------------------------------------------------------------
@@ -339,7 +392,24 @@
           (wait-until (lambda () *refreshed*) :seconds 10)
           (sleep 0.3)
           (eikonal.editor.platform::frame-screenshot *frame* :path ppm :format :ppm)
-          (analyse-result (unless *error* *result*) :framebuffer ppm)
+          (let ((result (unless *error* *result*)))
+            (analyse-result result :framebuffer ppm)
+            ;; 第二幕（真窗场景）：四个角被涂白之后只重绘中间一条，环必须整条回来。
+            ;; 按脏区裁剪的实现在这里会红：角上的弧不在脏区里，永远补不回来。
+            (when (and result (getf result :ring) (getf result :radius))
+              (let ((ppm2 (merge-pathnames "_composer-corners-strip.ppm" (uiop:getcwd))))
+                (setf *refreshed* nil *strip* nil *error* nil)
+                (eikonal.clim:execute-frame-command
+                 *frame* '(eikonal.editor.base::com-probe-composer-strip))
+                (wait-until (lambda () (or *refreshed* *error*)) :seconds 10)
+                (sleep 0.3)
+                (eikonal.editor.platform::frame-screenshot *frame* :path ppm2 :format :ppm)
+                (check "局部重绘场景无错误" (null *error*) (format nil "~a" *error*))
+                (when *strip* (format t "~a" *strip*))
+                (when (null *error*)
+                  (check-framebuffer ppm2 (getf result :ring) (getf result :radius)
+                                     :prefix "局部重绘后 " :arcs-only t))
+                (ignore-errors (delete-file ppm2)))))
           (ignore-errors (delete-file ppm))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)

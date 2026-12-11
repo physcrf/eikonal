@@ -503,35 +503,33 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
 `:after` 是**子树之后**：默认 REPAINT-SHEET 会先画自己、再递归画孩子，输入框的行级
 清除与文字都已经落盘，这里画的环不会再被盖掉。
 
-裁剪区是「这次重绘区域 ∩ 窗格」**并上整条边框环自身**。只按重绘区域裁会吃掉弧：环是
-几十个 1×1 设备像素矩形，落在裁剪区边上时走的是逐像素回退路径，45° 附近整段画不上去
-（用户 2026-11-19 报「输入框的四个圆角断了」：实测四角各缺 4 像素、四条直边一个不缺，
-同一段代码在 repaint 之外画就完整）。环只有几十个像素，每次整条重画最省事。"
+**装饰 pass 不带裁剪区（`+EVERYWHERE+`）**。环是几十个 1×1 设备像素矩形，而端口的
+`FILL-IMAGE` 对非常量墨色（`MAKE-GRAY-COLOR` 与主题 `NAMED-COLOR` 都是）会走逐像素
+`DO-REGIONS*`；那条路径先把矩形和 `MEDIUM-CLIPPING-REGION` 求交，裁剪区只要不是
+「整条环都在里面」，45° 附近那一段 1×1 像素就整段不落盘 —— 四条直边一个不缺、四个
+圆角各缺一整段弧，正是用户 2026-12-11 截图里的样子。
+
+以前试过「把环自己的矩形并进裁剪区」，在离屏探针里成立，真窗里仍然断：真窗的
+`REGION` 来自帧缓冲重绘区域，和 `SHEET-REGION` 未必同源，并出来的矩形未必落在屏幕上
+那条环上。环只有几十个像素，每次整条重画最省事，所以干脆不裁 —— 这个 pass 画的只有
+卡片自己的边框、圆角和下沿阴影，本来就该在那儿。
+
+REGION 因此不再使用。"
+  (declare (ignore region))
   (when (and (eikonal.clim:sheet-grafted-p pane)
              (eikonal.clim:sheet-medium pane))
     (multiple-value-bind (outer-l outer-t outer-r outer-b)
         (chat-composer-ring-device-rect pane)
-      (let ((clip (eikonal.clim:region-intersection
-                   (eikonal.clim:sheet-region pane) region)))
-        (when (and outer-l
-                   (>= (- outer-r outer-l) 2)
-                   (>= (- outer-b outer-t) 2))
-          (let* ((left (chat-sheet-x-at-device-x pane (1- outer-l)))
-                 (right (chat-sheet-x-at-device-x pane (1+ outer-r)))
-                 (top (chat-sheet-y-at-device-y pane (1- outer-t)))
-                 ;; 阴影在下沿之外（OUTER-B + 0..2 共三行），一起圈进来。
-                 (bottom (chat-sheet-y-at-device-y pane (+ outer-b 4))))
-            (setf clip (eikonal.clim:region-union
-                        clip
-                        (eikonal.clim:make-rectangle* (min left right) (min top bottom)
-                                                      (max left right) (max top bottom))))))
-        (unless (eikonal.clim:region-equal clip eikonal.clim:+nowhere+)
-          (eikonal.clim:with-sheet-medium
-              (medium pane)
-            (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
-              (unwind-protect
-                   (progn
-                     (setf (eikonal.clim:medium-clipping-region medium) clip)
-                     (chat-draw-composer-decoration pane))
-                (setf (eikonal.clim:medium-clipping-region medium)
-                      old-clip)))))))))
+      (when (and outer-l
+                 (>= (- outer-r outer-l) 2)
+                 (>= (- outer-b outer-t) 2))
+        (eikonal.clim:with-sheet-medium
+            (medium pane)
+          (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
+            (unwind-protect
+                 (progn
+                   (setf (eikonal.clim:medium-clipping-region medium)
+                         eikonal.clim:+everywhere+)
+                   (chat-draw-composer-decoration pane))
+              (setf (eikonal.clim:medium-clipping-region medium)
+                    old-clip))))))))
