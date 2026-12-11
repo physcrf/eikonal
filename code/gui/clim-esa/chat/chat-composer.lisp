@@ -2,6 +2,73 @@
 ;;; 对话 surface 见 CHAT-TRANSCRIPT-FOLLOW.LISP。
 (cl:in-package #:eikonal.editor.chat)
 
+(defclass chat-rack-pane (eikonal.clim:vrack-pane)
+  ((height-ceiling :accessor chat-rack-height-ceiling :initform nil
+                   :documentation "上一帧真正分到的高度；COMPOSE-SPACE 把它当上限。"))
+  (:documentation "聊天列那根竖 rack：高度**跟着分到的那一格**，多出来的由对话区让。
+
+标准 VRACK-PANE 把孩子的高度要求加起来当自己的要求。这里四个孩子有两个会长：输入卡片
+展开多要 *CHAT-INPUT-HEIGHT*，实时回答窗格在流式期间按内容长高。加起来超过这一格时没有
+谁让 —— 上级（CLIPPING-SLOT-PANE → 顶层 VRACK）不裁，整列就长高，超出的那一截被槽剪掉，
+输入卡片整块消失（用户 2026-12-11：「看不见卡片，只剩底部一条任务条」）。同一时刻 frame
+sheet 比窗口高，SDL 后端把整张 texture **缩放**拷到 output（见 EIKONAL.CLIM 的
+COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同色的直边还在 —— 用户说的
+「四个圆角断了，缝在接合处」。
+
+所以这里只改分配，不改画法（圆弧仍是一像素）：COMPOSE-SPACE 的高度上限钉在上一帧分到
+的那一格、最低要求 0；ALLOCATE-SPACE 从下往上分，对话区拿剩下的。四个孩子的总高因此
+恒等于 HEIGHT，rack 不可能再把整列顶出去。窗口真的变高时，下一轮布局会把上限抬上去
+（多一轮，用户看不出来）。"))
+
+(defmethod eikonal.clim:compose-space ((pane chat-rack-pane) &key width height)
+  "孩子之和当「想要的高度」，但不超过上一帧分到的那一格；最低要求 0。
+
+最低要求归 0 是有意的：窗口矮下来时先压聊天列，而不是让整列顶出裁剪槽。"
+  (declare (ignore width height))
+  (let* ((req (call-next-method))
+         (want (eikonal.clim:space-requirement-height req))
+         (ceiling (chat-rack-height-ceiling pane)))
+    (eikonal.clim:make-space-requirement
+     :width (eikonal.clim:space-requirement-width req)
+     :min-width (eikonal.clim:space-requirement-min-width req)
+     :max-width (eikonal.clim:space-requirement-max-width req)
+     :height (if ceiling (min want ceiling) want)
+     :min-height 0
+     :max-height eikonal.clim:+fill+)))
+
+(defun chat-rack-want-height (child)
+  "CHILD 自己想要多高：停用的、摘下来的都按 0 算。"
+  (if (and child (eikonal.clim:sheet-enabled-p child))
+      (max 0 (round (eikonal.clim:space-requirement-height
+                     (eikonal.clim:compose-space child))))
+      0))
+
+(defmethod eikonal.clim:allocate-space ((pane chat-rack-pane) width height)
+  "从下往上分：输入卡片、状态行、实时回答各按自己想要的高度，对话区拿剩下的。
+
+四个孩子的总高**恒等于** HEIGHT —— 这是「输入卡片不会跑到窗口外面」的全部保证。装不下
+时从上面往下砍（先砍实时回答，输入卡片最后被压）：对话区可以只剩一行，输入框要一直在。"
+  (let* ((children (eikonal.clim:sheet-children pane))
+         (tail (rest children))
+         (budget (max 0 (round height)))
+         (granted (mapcar #'chat-rack-want-height tail)))
+    (setf (chat-rack-height-ceiling pane) budget)
+    (loop with excess = (max 0 (- (reduce #'+ granted :initial-value 0) budget))
+          for cell on granted
+          while (plusp excess)
+          do (let ((give (min excess (first cell))))
+               (decf (first cell) give)
+               (decf excess give)))
+    (let ((cells (cons (max 0 (- budget (reduce #'+ granted :initial-value 0))) granted))
+          (y 0))
+      (loop for child in children
+            for cell-height in cells
+            do (when (and child (eikonal.clim:sheet-enabled-p child))
+                 (eikonal.clim:resize-sheet child width cell-height)
+                 (eikonal.clim:move-sheet child 0 y))
+               (incf y cell-height)))
+    nil))
+
 (defun make-chat-rack (frame)
   "把聊天面板搭出来：缓冲区窗格在上、状态行与输入框在下，竖着摞在一个 rack 里。
 
@@ -21,7 +88,8 @@
          (width (cond ((not (frame-chat-visible-p frame)) 0)
                       ((frame-editor-visible-p frame) *chat-panel-width*)
                       (t *window-width*)))
-         (rack (eikonal.clim:make-pane 'vrack-pane
+         ;; CHAT-RACK-PANE（不是裸 VRACK-PANE）：高度由分到的那一格决定，见那个类的说明。
+         (rack (eikonal.clim:make-pane 'chat-rack-pane
                                        :width width
                                        :max-width width
                                        :min-width width)))
