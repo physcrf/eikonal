@@ -939,15 +939,27 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
 (defun document-surface-content-window (pane)
   "Retained content 覆盖的 (VALUES START HEIGHT)（版面 y，px）。
 
-一页 = 视口高 + 上下各 256px 余量（至少 900px）。滚动还在这一页里时只 replay 平移；
-跨页才重建。这样 735KB 文档不会为滚动一次重录整篇，也不会把整篇都留在内存里。
+一页 = 视口高 + 上下各 256px 余量（至少 900px），**再向页尾多录一个视口高**。
+最后这一截不是余量，是覆盖保证：页起点按页高对齐，视口却可以跨过页尾。只录一页高
+时，`scroll` 落在页尾附近就会有 `scroll + pane-height > start + height`，视口下半截
+根本没有记录 —— replay 出来就是空白。
+
+活窗口实测（2026-12-11，对话区）：`content-height 45384.79`、`scroll 44683.258`、
+`pane-height 700`，旧的窗口是 `[43632, 44844]`，而视口到 `45383.26`：底部 539px
+永远画不出来。现在窗口是 `[43632, 45544]`，把整段视口包住。
+
+起点仍按页高对齐，所以滚动在页内时只 replay；跨页才重建。735KB 文档也不会为滚动
+一次重录整篇（只多录一个视口高）。
 "
   (let* ((pane-height (or (with-noted-errors ()
                             (round (eikonal.clim:bounding-rectangle-height pane)))
                           0))
-         (height (max 900 (+ pane-height 512)))
+         (page-height (max 900 (+ pane-height 512)))
          (scroll (document-surface-scroll-value pane)))
-    (values (* height (floor scroll height)) height)))
+    ;; START is page-aligned; HEIGHT adds one viewport past the page end so the
+    ;; viewport is covered even when SCROLL sits near the page boundary.
+    (values (* page-height (floor scroll page-height))
+            (+ page-height pane-height))))
 
 (defun document-surface-content-cache-key (pane window-start)
   "Retained content 的刷新键：只含正文/布局/折叠/窗口。

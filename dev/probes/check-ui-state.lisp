@@ -47,6 +47,13 @@
     (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
     (sleep 0.2)
+    ;; Scroll to the bottom, then check the retained page actually covers the
+    ;; viewport.  The old window started on a page-height grid but was only one
+    ;; page tall; at the bottom the viewport extended past the page end and the
+    ;; lower part stayed blank (2026-12-11: [43632,44844] vs viewport ending at
+    ;; 45383).
+    (eikonal.editor.chat:chat-scroll-transcript-to-bottom frame)
+    (sleep 0.2)
     ;; Regression for the 2026-12-11 dual-owner bug: CLIM's force redisplay used
     ;; to call DOCUMENT-SURFACE-DISPLAY directly, leaving CONTENT-WRAPPER detached
     ;; from the history while CONTENT-RECORD-P still said T.  Every document
@@ -64,6 +71,18 @@
       (cl-user::check "content-record-p 与 attached wrapper 一致"
                       (and pane wrapper
                            (eikonal.editor.surface::document-surface-content-record-p pane)))
+      ;; The retained page must cover scroll..scroll+pane-height.  A page that
+      ;; stops at the grid boundary leaves the bottom of the viewport blank.
+      (when pane
+        (multiple-value-bind (start height)
+            (eikonal.editor.surface::document-surface-content-window pane)
+          (let ((scroll (eikonal.editor.surface::document-surface-scroll-value pane))
+                (pane-height (eikonal.clim:bounding-rectangle-height pane)))
+            (cl-user::check "retained page 覆盖整个视口"
+                            (and (<= start scroll)
+                                 (>= (+ start height) (+ scroll pane-height)))
+                            (list :start start :height height
+                                  :scroll scroll :pane-height pane-height)))))
       ;; The status bar is an incremental updating-output pane.  Its record must
       ;; stay single-child; the re-entrancy guard keeps it that way.
       (let* ((bar (eikonal.editor.base::frame-ai-status-bar frame))
@@ -78,7 +97,7 @@
   (setf cl-user::*state* nil cl-user::*error* nil)
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*))
-        (probe-fill-transcript frame 8)
+        (probe-fill-transcript frame 24)
         (eikonal.editor.surface:focus-frame-on frame :transcript)
         (sleep 0.2)
         (setf cl-user::*state*

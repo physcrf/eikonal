@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 retained page 必须覆盖整个视口：对话区底部的空白**：
+  `DOCUMENT-SURFACE-CONTENT-WINDOW` 的页起点按页高对齐，但页高只有「视口 + 512」；
+  视口跨过页尾时，`scroll + pane-height` 会超出 `start + height`，超出部分根本没有
+  记录。活窗口实测（对话区，滚到底）：`content-height 45384.79`、`scroll 44683.258`、
+  `pane-height 700`，页窗口是 `[43632, 44844]`，视口却到 `45383.26` —— 底部
+  539px 永远是空白。截图里「上面几行、下面整片空 + 一块光标」就是它。
+  - 修法：页高改为 `page-height + pane-height`，起点仍按 `page-height` 对齐。页内
+    滚动仍只 replay，跨页才重建；代价是每页多录一个视口高。
+  - 探针：`check-ui-state` 在滚到底后断言 `start <= scroll` 且
+    `start + height >= scroll + pane-height`；离屏运行 12 检查 0 失败。
+
 - **2026-12-11 显示层单所有者：CLIM 的强制重画不再绕过 retained content**：这是今天
   空白/残影反复出现的结构原因。`document-surface-pane` 同时是 CLIM 的普通 display pane
   （`display-function` + `:display-time t`）和 eikonal 自己的 retained-content pane；
