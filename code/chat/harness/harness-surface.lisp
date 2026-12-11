@@ -102,11 +102,11 @@ unsaved edit is visible; only the filesystem tools are available.~%")))))
                 (write-string
                  (funcall symbol
                           (chat:editor-query :ui-state
-                                             (list :records nil :trace 0)
+                                             (list :records t :trace 3)
                                              session))
                  out)))
           (error () nil))
-        (format out "To judge a UI/interaction problem, call editor {op:\"state\"} first; ~
+        (format out "To judge a UI/interaction problem, call editor {op:\"state\"} and {op:\"records\"} first; ~
 reproduce input with editor-act {op:\"input\"} (real SDL keys) and quote its before/after.~%")))))
 
 (defun register-eikonal-surface (ctx)

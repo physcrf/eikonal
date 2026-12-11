@@ -240,7 +240,12 @@ TRACE bounds the input-trace entries (NIL/0 omits them)."
                   (getf entry :detail)))))))
 
 (defun platform-ui-summary-text (state)
-  "The 4-6 lines the turn-start system prompt can afford."
+  "The compact turn-start UI block: focus, panes, record layer, last input.
+
+The record counts (and duplicate caret roles) are here on purpose: a ghost or a
+blank pane is a record/refresh question first, a pixel question last.  The last
+input events let the model see the user's real key path instead of asking for a
+screenshot."
   (with-output-to-string (out)
     (let ((focus (getf state :focus))
           (page (getf state :page))
@@ -259,14 +264,33 @@ TRACE bounds the input-trace entries (NIL/0 omits them)."
               (or (getf chat :state) "?")
               (getf chat :follow))
       (dolist (pane panes)
-        (let ((caret (getf pane :caret)))
+        (let ((caret (getf pane :caret))
+              (records (getf pane :records)))
           (when (and (getf pane :visible) caret)
-            (format out "  ~a caret (~a,~a) screen ~a scroll ~a~@[ follow ~a~]~%"
+            (format out "  ~a caret (~a,~a) screen ~a scroll ~a~@[ follow ~a~]"
                     (getf pane :pane)
                     (getf caret :index) (getf caret :offset)
                     (getf caret :screen)
                     (getf pane :scroll)
-                    (getf pane :follow))))))))
+                    (getf pane :follow))
+            (when records
+              (let ((roles (getf records :roles)))
+                (format out " records ~d~@[ caret ~d~]~@[ dupes ~s~]"
+                        (getf records :count)
+                        (cdr (assoc :caret roles))
+                        (getf records :duplicates))))
+            (terpri out))))
+      (let ((trace (getf state :input-trace)))
+        (when trace
+          (format out "  last input: ~{~a~^ ; ~}~%"
+                  (loop for entry in (subseq trace 0 (min 3 (length trace)))
+                        collect (format nil "~a~@[ ~a~]"
+                                        (getf entry :type)
+                                        (let ((detail (getf entry :detail)))
+                                          (when detail
+                                            (let ((*print-length* 6)
+                                                  (*print-level* 3))
+                                              (prin1-to-string detail))))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Synthetic input (real SDL events, no drawing off the frame thread)
