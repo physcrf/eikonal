@@ -183,6 +183,91 @@ describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lis
        (member tool +read-only-live-tools+ :test #'string=)
        t))
 
+;;; ---------------------------------------------------------------------------
+;;; S3: REPAIR 的 bash 巡检门（2026-12-11）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; S5 对照里 eikonal 103 次调用/100 步仍没修好，DSH 77 次/62 步修好；前 60 次调用
+;;; 大量是 bash 的 `cat`/`sed`/`grep`/`ls` 巡检，而 eikonal 明明有 read/grep/editor。
+;;; 这不是「拒绝 bash」：git、make、sbcl 探针/构建、进程控制仍要放行。只把**第一段
+;;; 就是只读巡检命令**的命令拒掉，并告诉模型换 owner。
+;;;
+;;; 有意不做严：`bash -lc "cat …"` 这种包一层仍可绕过；这是路由提醒，不是沙箱。
+;;; 多命令按 `;`/`&&`/`||`/换行切开逐段看；管道不切（`sbcl … | grep @@@` 的生产者
+;;; 是 sbcl，是合法的）。
+
+(defparameter +repair-bash-inspection-commands+
+  '("cat" "ls" "sed" "head" "tail" "grep" "egrep" "fgrep" "rg" "ag"
+    "find" "awk" "cut" "sort" "uniq" "wc" "file" "stat" "tree"
+    "less" "more" "most" "nl" "od" "xxd" "strings" "diff" "cmp"
+    "du" "df" "pwd" "which" "whereis" "readlink" "realpath" "basename" "dirname")
+  "REPAIR 模式下，bash 第一段是这些只读巡检命令时拒绝，提示用 read/grep/editor。")
+
+(defun %repair-command-first-word (segment)
+  "一个 shell 段的实际命令词（跳过 VAR=…、env/timeout/nice/nohup 及其参数）。"
+  (let ((tokens (remove "" (uiop:split-string segment
+                                              :separator '(#\Space #\Tab #\Newline))
+                        :test #'string=)))
+    (loop while (and tokens
+                     (or (find #\= (first tokens))
+                         (member (string-downcase (first tokens))
+                                 '("env" "timeout" "nice" "nohup") :test #'string=)))
+          do (pop tokens)
+             (when (and tokens (every #'digit-char-p (first tokens)))
+               (pop tokens)))
+    (values (and tokens (string-downcase (first tokens))) tokens)))
+
+(defun %repair-bash-command-allowed-p (command)
+  "COMMAND 在 REPAIR 模式下允许吗？返回 (VALUES ALLOWED REASON)。"
+  (cond
+    ((or (null command) (zerop (length command)))
+     (values t nil))
+    (t
+     (let ((segments (uiop:split-string command :separator '(#\; #\Newline))))
+       (setf segments
+             (loop for segment in segments
+                   append (uiop:split-string segment :separator '(#\&))))
+       (dolist (segment segments)
+         (let ((word (%repair-command-first-word segment)))
+           (when (and word (member word +repair-bash-inspection-commands+
+                                   :test #'string=))
+             (return-from %repair-bash-command-allowed-p
+               (values nil
+                       (format nil "REPAIR_BASH_INSPECTION: `~a' is a read-only inspection command; use read/grep/editor (or lisp-inspect) instead. bash is for git, make, sbcl probes/builds and process control." word))))))
+       (values t nil)))))
+
+(defun repair-bash-gate-enabled-p ()
+  "S3 的 bash 巡检门是否启用（默认关）。
+
+S5/S3 对照实测：开门后 eikonal 从 103 calls/131k 变成 60 calls/314k，仍未修好——
+read 全文比 bash 截断更贵。默认关，保留 opt-in 让后续实验能复现，不作为产品默认。"
+  (let ((value (uiop:getenv "EIKONAL_REPAIR_BASH_GATE")))
+    (and value
+         (plusp (length value))
+         (not (member (string-downcase value) '("0" "no" "false" "off") :test #'string=)))))
+
+(defun %repair-bash-gate (exec next)
+  "tools/pre-execute listener: 在 :repair 下拦掉只读巡检类的 bash。
+
+其它模式、其它工具、非 bash 一律交给 NEXT。命令读不到时也放行：门是路由提醒，
+不该因为参数形状变化把正常调用卡死。"
+  (let* ((tool (or (eikonal.harness.api.values:execution-name exec) ""))
+         (agent (eikonal.harness.api.values:execution-agent exec))
+         (record (and agent
+                      (bt:with-lock-held (*agent-action-spaces-lock*)
+                        (gethash agent *agent-action-spaces*)))))
+    (if (and (eq (getf record :mode) :repair) (string= tool "bash"))
+        (let* ((arguments (eikonal.harness.api.values:execution-arguments exec))
+               (command (nth-value 0
+                                   (eikonal.harness.util.json:json-object-field
+                                    arguments "command"))))
+          (multiple-value-bind (allowed reason)
+              (%repair-bash-command-allowed-p command)
+            (if allowed
+                (funcall next)
+                (list :kind :deny :reason reason))))
+        (funcall next))))
+
 (defun %editor-command-gate (exec next)
   "tools/pre-execute listener: ask before destructive editor/runtime actions.
 

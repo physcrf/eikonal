@@ -258,11 +258,33 @@ tag、`reflog expire`、`gc --prune=now`，确认 `git log --all` 里没有未�
 - 复现材料：`.scratch/em5/prompt.txt`、`iso-eik/run/result.json`、`iso-dsh-run/events.jsonl`、
   两侧 `code/gui` diff（`iso-eik-gui.diff` / `iso-dsh-gui.diff`）。
 
+### S3 bash 巡检门（2026-12-11，opt-in，默认关）
+
+- 门本身：`%repair-bash-gate` 在 `:repair` 的 `tools/pre-execute` 上拒绝第一段是
+  `cat/ls/sed/head/tail/grep/find/wc/awk/...` 的 bash，提示换 read/grep/editor；
+  git/make/sbcl 探针/进程控制/`cd` 前缀/管道过滤仍放行。`EIKONAL_REPAIR_BASH_GATE=1`
+  打开，默认关。
+- 分类器探针 `check-repair-bash-gate` 29/0（放行/拒绝两组）。
+- **同一隔离 clone 上开门实测（N=1）**：
+
+| 配置 | 结果 | calls | steps | tokens | wall | errors |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| S1/S2（S5，门关） | FAIL（100 步预算） | 103 | 100 | 131,240 | 434.8s | 2 |
+| S1/S2 + S3 门 | FAIL（模型自己停手） | 60 | 51 | 314,308 | 350.3s | 4 |
+
+- 门把 calls 从 103 降到 60，但 tokens 从 131k 升到 **314k**：被赶去 `read` 全文
+  （18 次）与 `grep`（16 次），上下文远大于 bash 的截断输出。模型试了一处
+  `make-typeset-painter :x` 的改法，probe 仍 4 红，按 repair prompt 的「两次不中
+  停手」规则还原改动、写了台账，没有修好。
+- 结论：S3 的实现本身按设计工作（分类器/门都对），但**没有改善成本或结果**；默认关。
+  下一步不该再加固化门，而该检查 repair prompt 的停手规则与预算：DSH 在同一 clone
+  上 62 步修好，eikonal 的两次失败分别是「100 步预算用完」和「两次假设后主动停手」。
+
 ### 未做 / 判据（下次会话从这里开始）
 
-- **S5 已给出判据（单次）**：见上表——隔离 clone 上 eikonal `:repair` 100 步预算内
-  未修好，DSH 62 步修好。下一步优先做 S3（bash 巡检门 + live 优先）或先调 `:repair`
-  的步数/路由；继续加 prompt 不在选项里。
+- **S5/S3 已给出判据（单次）**：S1/S2 门关时 100 步预算内未修好；S3 门开时 60 步
+  主动停手、tokens 反而 314k。下一步优先查 **repair prompt 的「两次不中停手」与
+  40-call/100-step 预算**，而不是继续加工具门；DSH 在同一 clone 上 62 步修好。
 - caret 那条源码级 fixture 的 DSH 对照仍未跑；但它的结论不会再改变 S5 的方向。
 - DSH 对照要另起干净 workspace，并接受 96.7k/41 是 EM1 当时的数据，不是本轮复测。
 - S3 live-first 门、S4 探针缓存、S5 live-state fixture 未开工；按原计划等 S1/S2

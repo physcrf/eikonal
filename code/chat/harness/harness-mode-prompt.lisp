@@ -99,7 +99,10 @@ Instrumentation is not a second project:
 (defparameter +mode-repair-routing-preamble+
   "Repair mode: fix one reported bug. Do not refactor unrelated code or add a new
 abstraction unless the last writer requires it; keep the hypothesis table in
-documentation/tasks/bugs/<date>-<slug>.md current."
+documentation/tasks/bugs/<date>-<slug>.md current. Before the first source edit,
+take one live reading (lisp-inspect source-outline/state or editor state/records)
+so the edit is aimed at what this image actually loaded; bash is for git, make,
+sbcl probes/builds and process control, not cat/sed/grep/ls."
   "REPAIR 模式加在 routing 前的限制。")
 
 (defparameter +mode-repair-evidence-preamble+

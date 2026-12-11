@@ -518,6 +518,12 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     父提交 worktree 按 commit 缓存（S4）：同 SHA 第二次不再冷建（实测 40.9s → 5.7s），
     `run-probe {prune:true}` 清理缓存；TTL/容量用
     `EIKONAL_PROBE_WORKTREE_TTL_SECONDS` / `EIKONAL_PROBE_WORKTREE_MAX`。
+  - **S3 bash 巡检门（2026-12-11，默认关）**：`:repair` 下可用
+    `EIKONAL_REPAIR_BASH_GATE=1` 打开 `%repair-bash-gate`：拒绝第一段是
+    `cat/ls/sed/head/tail/grep/find/wc/awk/...` 的 bash，提示改用 read/grep/editor；
+    git/make/sbcl 探针/构建/进程控制仍放行。实测开门把 calls 从 103 降到 60、tokens
+    从 131k 升到 314k 且仍未修好（read 全文比 bash 截断更贵），所以默认关，保留为
+    实验开关；分类器探针 `dev/probes/check-repair-bash-gate.lisp` 29/0。
   - **场景与证据（2026-12-11）**：`editor {op:"scene"}` 给 image mode/id/hot/drift/
     loads、window/focus/pane rects、composer ring/region；`editor {op:"finish"}`
     过证据字段（L1/L2/L3；ui/startup/repaint 要 L3 + restart + 截图）。通过后写

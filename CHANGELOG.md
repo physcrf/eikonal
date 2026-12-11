@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 EM3 S3（bash 巡检门，opt-in）**：`:repair` 下新增
+  `%repair-bash-gate`（`EIKONAL_REPAIR_BASH_GATE=1`，默认关）：拒绝第一段是
+  `cat/ls/sed/head/tail/grep/find/wc/awk/...` 的 bash，提示换 read/grep/editor；
+  git/make/sbcl 探针/构建/进程控制、`cd` 前缀和管道过滤仍放行。分类器
+  `check-repair-bash-gate` 29/0。同一隔离 clone 上开门实测：**calls 103→60，
+  tokens 131k→314k，仍 FAIL**（被赶去 read 全文/grep，模型两次假设后按 repair
+  prompt 停手）。门默认关，作为后续实验开关；下一步应查 repair 的停手规则/预算，
+  而不是继续加工具门。
 - **2026-12-11 EM3 S5 对照（单次，隔离 clone）**：用
   `check-paragraph-record-origin` 做 fix-only 对照。第一次用共享 object database 的
   worktree，eikonal 从 `git log --all` 找到未来修复、DSH 又读了 eikonal 的提交，数据

@@ -627,7 +627,12 @@ pinned by `check-action-space`."
           (eikonal.harness.api:on-event ctx 'tools/pre-execute '%editor-command-gate :prepend t)
           ;; 能力闸排在后面（默认追加）：上面那些显式拒绝/提问先说话，到这里还没被
           ;; 拦下的沙箱内调用直接放行（见 HARNESS-CAPABILITY.LISP）。
-          (eikonal.harness.api:on-event ctx 'tools/pre-execute '%capability-gate))
+          (eikonal.harness.api:on-event ctx 'tools/pre-execute '%capability-gate)
+          ;; EM3 S3: :repair 的 bash 巡检门。默认关（实测它把 calls 从 103 降到 60，
+          ;; 但 tokens 从 131k 升到 314k，仍未修好）；EIKONAL_REPAIR_BASH_GATE=1 打开。
+          (when (repair-bash-gate-enabled-p)
+            (eikonal.harness.api:on-event ctx 'tools/pre-execute '%repair-bash-gate
+                                          :prepend t)))
       (error (condition)
         (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
     (nreverse registered)))
