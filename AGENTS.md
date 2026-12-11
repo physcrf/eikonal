@@ -99,9 +99,11 @@
   列出窗格 output history 的记录数、深度、类型计数，以及每条光标/选区高亮记录的
   位置、深度、父级。重影先看它，再决定要不要像素。
 - 复现输入：`editor-act {op:"input", keys:"up up C-a", text:"…", click:{x,y,button},
-  pane:"transcript", dry_run:true|false, restore:true|false}` 推真实 SDL 事件、等
-  队列排空，返回 before/after（caret/滚动/记录数/revision）。pane 会先切焦点；
-  dry_run 只解析。它不绘制、不碰 document-surface，长扫描仍然走离屏 frame。
+  pane:"transcript", steps:true|false, dry_run:true|false, restore:true|false}` 推真实
+  SDL 事件、等队列排空，返回 before/after（caret/滚动/记录数/revision）。pane 会先切焦点；
+  `steps:true` 每按一个键 settle 后记录 caret 的**屏幕矩形/scroll**，文本里用
+  `SAME-SCREEN` 标出「模型位置动了但屏幕没动」——判表格/块内上下循环必须用它，不要用
+  文档位置或亲和。dry_run 只解析。它不绘制、不碰 document-surface，长扫描仍然走离屏 frame。
 - 读文件：`editor {op:"read-file"}` 打开中的 buffer 优先（带 modified/revision/disk-stale），
   未打开的磁盘文件只允许 eikonal 仓库或会话工作区，单次上限 8 MiB。
 - 跑纯层套件：`run-test {mode:"image"}`（`eikonal.test` 走记录过的 load-system，

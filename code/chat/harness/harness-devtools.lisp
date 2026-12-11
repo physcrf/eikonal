@@ -287,7 +287,8 @@ or variable."
         "settle_ms" (list "type" "integer" "description" "Settle window in ms (input; default 40).")
         "timeout_ms" (list "type" "integer" "description" "Settle timeout in ms (input; default 2000).")
         "dry_run" (list "type" "boolean" "description" "Parse only, do not touch the window (input).")
-        "restore" (list "type" "boolean" "description" "Restore the target caret/scroll/focus (input)."))
+        "restore" (list "type" "boolean" "description" "Restore the target caret/scroll/focus (input).")
+        "steps" (list "type" "boolean" "description" "Per-key screen trajectory (input): push one key, settle, record caret screen/scroll; use it to prove the screen moves."))
   "editor-act 的联合参数；只要求 op。")
 
 (defun %merged-tool-definition (name description parameters ops definitions
@@ -444,7 +445,7 @@ the checkout or the conversation workspace)."
 capture the window. op: edit(buffer,expect_revision,ops), call-command(name,argument,
 recovery), undo(), redo(), snapshot(path), input(keys,text,click,wheel,pane,
 settle_ms,timeout_ms,dry_run,restore). input reproduces interaction bugs with real
-SDL events and returns the before/after UI state. Each edit call is one document
+SDL events and returns the before/after UI state; steps:true gives the per-key caret screen trajectory. Each edit call is one document
 transaction/undo group; call-command is gated by the command's own approval
 metadata. snapshot writes a PNG under the state dir or the conversation
 workspace."

@@ -736,7 +736,10 @@ whole backend."
                "description" "Parse and report without touching the window.")
          "restore"
          (list "type" "boolean"
-               "description" "Restore the target caret/scroll/focus afterwards."))
+               "description" "Restore the target caret/scroll/focus afterwards.")
+         "steps"
+         (list "type" "boolean"
+               "description" "Per-key screen trajectory: push one key, settle, record the caret screen rect/scroll so \"position moved but screen did not\" is visible."))
    (lambda (args exec)
      (list "text"
            (%platform-ui-call "PLATFORM-INPUT-TEXT"
@@ -749,5 +752,6 @@ whole backend."
                                    :settle-ms (%editor-input-number-arg args "settle_ms" 40)
                                    :timeout-ms (%editor-input-number-arg args "timeout_ms" 2000)
                                    :dry-run (%editor-input-boolean-arg args "dry_run")
-                                   :restore (%editor-input-boolean-arg args "restore"))
+                                   :restore (%editor-input-boolean-arg args "restore")
+                                   :steps (%editor-input-boolean-arg args "steps"))
                              exec))))))

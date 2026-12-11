@@ -173,6 +173,23 @@
                 (format nil "~a -> ~a"
                         (getf (getf input-before :caret) :offset)
                         (getf (getf input-after :caret) :offset))))
+       ;; 4) STEPS records the caret screen after each key, so "model moved,
+       ;; screen did not" is visible (the table-cell 1217:0->1217:1 trap).
+       (let* ((result (eikonal.editor.platform:platform-input
+                       *frame* :keys "left left" :pane :input :steps t
+                       :settle-ms 80 :timeout-ms 3000))
+              (steps (getf result :steps)))
+         (check "STEPS 给出逐步屏幕轨迹"
+                (and (= 2 (length steps))
+                     (every (lambda (step)
+                              (getf (getf step :caret) :screen))
+                            steps))
+                (format nil "~s"
+                        (mapcar (lambda (step)
+                                  (list (getf step :key)
+                                        (getf (getf step :caret) :offset)
+                                        (getf (getf step :caret) :screen)))
+                                steps))))
      )
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)

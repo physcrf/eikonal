@@ -241,6 +241,7 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
                                      :click (getf args :click)
                                      :wheel (getf args :wheel)
                                      :pane (getf args :pane)
+                                     :steps (getf args :steps)
                                      :settle-ms (or (getf args :settle-ms) 40)
                                      :timeout-ms (or (getf args :timeout-ms) 2000)
                                      :dry-run (getf args :dry-run)

@@ -321,8 +321,10 @@ caret（文档位置 + 屏幕坐标）/选区/滚动/输入框/浮层和 input t
 或
 `(eikonal.editor.platform:platform-input frame :keys "down down" :pane :transcript)`。
 它推真实 SDL 事件（keydown/keyup、:TEXTINPUT、鼠标/滚轮），等队列排空，返回
-before/after；`dry_run` 只解析，`restore` 把目标 caret/滚动/焦点放回。事件在调用
-线程推、状态经 `editor-call-on-frame` 读，**不在 worker 上绘制**。
+before/after；`dry_run` 只解析，`restore` 把目标 caret/滚动/焦点放回。加
+`steps:true` 时每按一个键 settle 后还记录 caret 的屏幕矩形/scroll，`SAME-SCREEN`
+标出「模型位置动了但屏幕没动」——查表格/块内上下循环看这个，不看文档位置。事件在
+调用线程推、状态经 `editor-call-on-frame` 读，**不在 worker 上绘制**。
 
 **别对正在流式输出自己的那个窗格做像素对比**：回复一长，相邻两张截图就差几万像素
 （2026-12-11 实测 90k），基线会在脚下变。要像素就开离屏 frame，或只比窗格外一块

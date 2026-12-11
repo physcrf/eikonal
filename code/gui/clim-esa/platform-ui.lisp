@@ -386,7 +386,7 @@ screenshot."
           when (> (get-internal-real-time) deadline)
             return current)))
 
-(defun platform-input (frame &key keys text click wheel pane
+(defun platform-input (frame &key keys text click wheel pane steps
                                  (settle-ms 40) (timeout-ms 2000)
                                  dry-run restore)
   "Push real SDL input at FRAME and answer the before/after UI state.
@@ -419,6 +419,10 @@ from here.  DRY-RUN parses and reports without touching the window."
       (error "Too many key events (~d); the limit is 200." (length events)))
     (when (and text (> (length text) 2000))
       (error "Text is too long (~d chars); the limit is 2000." (length text)))
+    (when (and steps (null events))
+      (error "STEPS needs KEYS."))
+    (when (and steps (or text click wheel))
+      (error "STEPS only applies to KEYS."))
     (if dry-run
         (list :pane pane
               :dry-run t
@@ -444,9 +448,37 @@ from here.  DRY-RUN parses and reports without touching the window."
                  (push-motion (%sdl2-input-function "PUSH-MOUSE-MOTION-EVENT"))
                  (push-button (%sdl2-input-function "PUSH-MOUSE-BUTTON-EVENT"))
                  (push-wheel (%sdl2-input-function "PUSH-MOUSE-WHEEL-EVENT"))
-                 (start (get-internal-real-time)))
-            (dolist (event events)
-              (funcall push-key mirror (second event) :modifier (third event)))
+                 (start (get-internal-real-time))
+                 ;; STEPS: push one key, settle, record the **screen** caret.
+                 ;; Model position/affinity can change while the caret stays in
+                 ;; the same screen cell (table-cell offsets); only the screen
+                 ;; trajectory proves the user saw movement.
+                 (step-log
+                   (when steps
+                     (loop for event in events
+                           collect (progn
+                                     (funcall push-key mirror (second event)
+                                              :modifier (third event))
+                                     (sleep (/ settle-ms 1000.0))
+                                     (editor-call-on-frame
+                                      frame
+                                      (lambda ()
+                                        (let* ((state (platform-ui-state
+                                                       frame :records nil :trace 0))
+                                               (role (or pane
+                                                         (getf (getf before :focus) :kind)))
+                                               (target (find role (getf state :panes)
+                                                             :key (lambda (item)
+                                                                    (getf item :pane)))))
+                                          (list :key (fourth event)
+                                                :caret (getf target :caret)
+                                                :scroll (getf target :scroll)
+                                                :follow (getf target :follow)
+                                                :revision (getf target :revision))))
+                                      :seconds 10))))))
+            (unless steps
+              (dolist (event events)
+                (funcall push-key mirror (second event) :modifier (third event))))
             (when text
               (unless push-text (error "This image has no SDL2 text-input backend."))
               (funcall push-text mirror text))
@@ -500,6 +532,7 @@ from here.  DRY-RUN parses and reports without touching the window."
                                        internal-time-units-per-second)
                     :before before
                     :after after
+                    :steps step-log
                     :moved (not (equal (format nil "~s" (%ui-signature before))
                                        (format nil "~s" (%ui-signature after)))))))))))
 
@@ -509,6 +542,21 @@ from here.  DRY-RUN parses and reports without touching the window."
     (let* ((before (getf result :before))
            (after (getf result :after))
            (focus (getf (getf after :focus) :kind)))
+      (when (getf result :steps)
+        (format out "per-key screen trajectory:~%")
+        (let ((previous nil))
+          (loop for step in (getf result :steps)
+                for i from 1
+                do (let* ((caret (getf step :caret))
+                          (screen (getf caret :screen))
+                          (same (and previous (equal previous screen))))
+                     (format out "  ~2d ~a caret (~a,~a) screen ~a scroll ~a~@[ follow ~a~]~a~%"
+                             i (getf step :key)
+                             (getf caret :index) (getf caret :offset)
+                             screen (getf step :scroll)
+                             (getf step :follow)
+                             (if same "  SAME-SCREEN" ""))
+                     (setf previous screen)))))
       (format out "target pane ~a  sent ~a key(s)~@[ + ~a char(s)~]~@[, click~]~@[, wheel~]  elapsed ~ams~%"
               (or (getf result :pane) "current")
               (getf (getf result :sent) :keys)
