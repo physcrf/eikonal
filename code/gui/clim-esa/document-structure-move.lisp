@@ -62,11 +62,21 @@
         other))))
 
 (defun move-top-level-block (block direction)
-  "把顶层 BLOCK 与 DIRECTION 方向相邻的块交换；返回新位置下标。"
+  "把顶层 BLOCK 与 DIRECTION 方向相邻的块交换；返回新位置下标。
+
+走 session 事务并盖 session 章：`MOVE-BLOCK-IN-DOCUMENT` 的 `DOCUMENT-REPLACE`
+本身会建文档事务，但不带 session 的撤销记录时 `undo` 看不到它（2026-12-12 的
+reorder 任务实测：命令返回 OK，undo 两次顺序不变）。这里与其它结构命令的统一
+写法对齐：一个事务、一个 session 撤销条目。
+"
   (multiple-value-bind (frame pane session) (eikonal.editor.surface:structure-edit-target)
     (declare (ignore frame))
     (let* ((document (base:session-document session))
-           (new-index (move-block-in-document document block direction)))
+           (new-index nil))
+      (doc:with-document-transaction (document)
+        (base::%stamp-session-transaction session document)
+        (setf new-index (move-block-in-document document block direction))
+        (base::%session-note-edit session (doc:make-document-position new-index 0)))
       (eikonal.editor.surface:refresh-after-structure-edit pane)
       (display-message "块已~a移。" (if (eq direction :up) "上" "下"))
       new-index)))

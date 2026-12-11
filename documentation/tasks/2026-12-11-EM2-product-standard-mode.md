@@ -93,6 +93,25 @@ tokens / 28.9s**；工具只有 read/grep/editor/editor-act（无 shell/lisp）�
 revision 0→1，保存成功，check 通过。document 档的 writing persona 生效，回答只
 改了要求的两个词、明确说「nothing else touched」。
 
+### P4 列表重排任务 + block-move undo 修复（2026-12-12）
+
+fixture `dev/agent-eval/document/reorder-list/`：两个 `block-page :list-item`，
+任务是把 Second item 移到 First item 前面、文本不变、一个事务、保存；check 比较
+两行的先后。
+
+实跑（`:document`，deepseek-flash）：completed，**59 calls / 57 steps / 88,086
+tokens / 153.2s**；模型用 `block-move-down` + `save-buffer`，盘上顺序正确，check
+通过。但它顺手探到并报告了一个真问题：
+
+- `block-move-down` 后 `undo` 两次顺序不变（revision 也不变），同一页里打的字却
+  能正常 undo；也就是结构命令没有落进 session 的撤销栈。
+- 根因：`move-block-in-document` 直接 `doc:document-replace`，`move-top-level-block`
+  没有开 session 事务/盖 session 章；`:undo-group t` 只是命令元数据。
+- 修法：`move-top-level-block` 用 `doc:with-document-transaction` +
+  `%stamp-session-transaction` + `%session-note-edit` 包住移动。
+- 新探针 `check-block-move-undo-live` 6/0：移动（rev 1）→ 一次 undo 回到原顺序
+  （rev 2）→ redo 再换回（rev 3）。`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
+
 ### P4 读图任务（2026-12-12）
 
 fixture `dev/agent-eval/document/read-image/`：`.eikon` 页里嵌一张 64×64 PNG

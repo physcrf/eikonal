@@ -36,6 +36,16 @@ sbcl --non-interactive --disable-debugger --load dev/agent-eval/bugfix/run-turn.
 sh dev/agent-eval/document/paragraph-edit/check.sh "$tmp/page.eikon"
 ```
 
+## reorder-list
+
+Two `block-page :list-item` blocks; swap them with `block-move-down`, keep both
+texts, save.  `check.sh` requires Second item before First item.
+
+First run (2026-12-12): 59 calls / 57 steps / 88,086 tokens / 153.2s; the move
+and save worked, but the run found that `block-move-down` was not on the undo
+stack.  That is fixed (`move-top-level-block` now opens a session transaction
+and stamps it); `check-block-move-undo-live` 6/0 covers move → undo → redo.
+
 ## read-image
 
 The `.eikon` page embeds a 64×64 PNG (red field, blue disc).  The task is to

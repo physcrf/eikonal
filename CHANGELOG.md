@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 列表重排任务 + block-move 撤销修复**：fixture
+  `dev/agent-eval/document/reorder-list/` 实跑 59 calls / 57 steps / 88,086
+  tokens / 153.2s，`block-move-down` + `save-buffer` 顺序正确、check 通过。任务
+  暴露 `block-move-down` 的 undo 是 no-op（结构命令只做了 document-replace，没盖
+  session 章）；`move-top-level-block` 现在开 session 事务并 `%stamp-session-transaction`
+  + `%session-note-edit`。新探针 `check-block-move-undo-live` 6/0（move→undo→redo）。
 - **2026-12-12 EM2 读图任务**：fixture `dev/agent-eval/document/read-image/`
   （红底蓝圆 64×64 PNG，页面嵌入）。`:document` 实跑 5 calls / 5 steps /
   22,396 tokens / 11.7s，工具 read_image 命中，回答红底蓝圆，页面未改。

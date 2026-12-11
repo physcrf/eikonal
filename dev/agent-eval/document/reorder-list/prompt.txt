@@ -1,0 +1,1 @@
+Swap the two list items in the current page so "Second item" comes before "First item". Keep both texts exactly as they are, make it one transaction, and save the page.
