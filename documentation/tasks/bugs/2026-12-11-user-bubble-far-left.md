@@ -179,3 +179,24 @@
      去查 `REPAINT-PANE-RECTS` / 脏矩形。
 2. 证据门：`editor {op:"finish"}` ACCEPTED + `editor {op:"verify"}` VERDICT PASS 才能把
    状态改成 fixed。
+
+## 修复结果（2026-12-11 深夜，用户确认「这次好像对了」）
+
+探针第一批日志把「复用旧记录」这个方向推翻了 —— **新建的记录也是错的**：
+
+```
+NEW   line-x=652 box0=652 record-x=15 child0=15
+REUSE line-x=652 box0=652 record-x=15 child0=15
+```
+
+根因在 `%DOCUMENT-SURFACE-RECORD-PARAGRAPH`：子记录是 painter x=0 按盒的 x 录的，
+但紧接着 `(setf (output-record-position record) (values x record-y))` 会把子记录
+**一起重定位到记录自己的 x**，于是段落永远从内容原点 15 开始画 —— 左对齐（box-x=0）
+碰巧对，右对齐/居中/带缩进的行全部落到左边距。改成
+`(values (+ x (box-x first)) record-y)`，复用和新建两处都改（commit 0dd19a98）。
+
+复盘教训（三层都写在这里，按发现顺序）：
+1. 盒对象共享（%CLONE-LINE）—— 真 bug，但不是这个症状的唯一原因；
+2. 惰性恢复丢组对齐位移 —— 确定版本，同样只在惰性版面里；
+3. 段落记录定位漏了行自己的 x —— **这一层才是屏幕上看到的那一个**。
+第 1、2 层是「量到的异常」，第 3 层是「看到的症状」；前面几轮把前者当成后者，绕了远路。
