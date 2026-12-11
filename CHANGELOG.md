@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 VR1 verifier 能读 git、能在父提交跑探针**：`lisp-inspect` 新增
+  `git` op（`query` = show/log/diff/rev-parse/status/ls-tree；rev/file/path/limit；
+  64 KiB / 1000 行封顶；checkout/commit/reset/clean/stash/worktree/config/push 一律
+  `GIT_OP_REFUSED`，不走 shell）。`run-probe` 新增 `rev`/`cwd`：`rev` 在
+  `<state>/verify-worktrees/<sha>/` 建 detached worktree，把当前 HEAD 的探针拷进去，
+  离屏 `EIKONAL_RUN=0` 冷构建，默认 10 分钟，结果带 `built-p`/`elapsed-ms`，结束/
+  失败/超时都 `worktree remove --force` + `prune`。verifier prompt/persona 明确给出
+  这两条路。实测父提交 `4ee721c3` 上 RK1 探针 exit 1（冷构建 41s）、HEAD `76c9feb2`
+  exit 0（44s），worktree 全部清理；`dev/probes/check-verifier-run.lisp` 9/0。
+  真实 `editor-act verify-run` 未跑（本会话没有真实模型凭据），S3 留待有凭据会话。
+
 - **2026-12-11 EV1 finish 证据落盘**：`editor-act {op:"snapshot"}` 现在在 PNG 旁写
   `<png>.scene.sexp`（scene image id/boot-mode/hot/drift、window/focus、pane rects、
   composer ring + mtime + sha256，0600）。`editor {op:"finish"}` 要求截图

@@ -1,6 +1,6 @@
 # VR1 verifier 能独立造「父提交红」
 
-状态：**design**（2026-12-11，未开工）；拥有文件：`code/chat/harness/harness-tool-registration-platform.lisp`
+状态：**完成（S1/S2；S3 未跑真实模型）**（2026-12-11）；拥有文件：`code/chat/harness/harness-tool-registration-platform.lisp`
 （verifier allow list / run-probe 定义）、`code/gui/clim-esa/platform-ui.lisp`（只读查询面，如需）、
 `dev/probes/check-verifier-run.lisp`（新建）、`documentation/debugging.md` §4.2（新增一节）。
 **只加只读能力；不把 verifier 变成执行者。**
@@ -68,7 +68,50 @@ rev:"<parent>"}` 得到 exit 1，对 HEAD 得到 exit 0；结果里有两个 exi
 先做 S1（低成本、立刻能验 diff），S2 用一条**纯数据探针**（不需要开窗）跑通 worktree，
 最后才做 S3 的真实模型回合。开工前 acquire 锁。
 
-## 5. 结果（未开工）
+## 5. 结果（2026-12-11）
 
-（完成后写：git 白名单、worktree 探针的耗时、一次真实 verify-run 的 VERDICT、
-哪些项仍是 CANNOT_CHECK 以及原因。）
+改了：
+
+- `code/chat/harness/harness-tool-registration-platform.lisp`：
+  - 新增 `%run-git-query` / `%lisp-git-definition`：只读 git 的
+    `show/log/diff/rev-parse/status/ls-tree`，接受 `rev`/`file`/`path`/`limit`，
+    输出 64 KiB / 1000 行封顶；`checkout`、`commit`、`reset`、`clean`、`stash`、
+    `worktree`、`config`、`push` 一律 `GIT_OP_REFUSED`，revision 不能以 `-` 开头，
+    不经过 shell；`:path` 必须在工作区/仓库内。
+  - 作为 `lisp-inspect` 的 `git` op 接入（`op:"git", query:"diff"`），
+    `lisp-inspect` 的 verifier tool-filter 本来就允许，所以没有新增工具名/动作空间计数。
+  - `%run-dev-probe` 加 `:rev` / `:cwd`：`:rev` 解析成 commit，在
+    `<state>/verify-worktrees/<sha>/` 建 detached worktree，把**当前** HEAD 的
+    `dev/probes/<name>.lisp` 拷进去，用 `EIKONAL_WORKSPACE` 指回真实工作区、
+    `EIKONAL_FASL_DIR` 指到 worktree、`EIKONAL_RUN=0` 离屏跑；默认超时 10 分钟，
+    结果带 `built-p` / `elapsed-ms`，结束/失败/超时都 `worktree remove --force` +
+    `prune`；`:cwd` 限制在工作区/仓库内。
+  - `run-probe` 工具 schema 加 `rev`/`cwd`；verifier prompt/persona 明确告诉它
+    可以用 `lisp-inspect {op:"git"}` 与 `run-probe {rev:...}`。
+- `documentation/debugging.md` 新增 §4.2。
+- `dev/probes/check-verifier-run.lisp`（新建，手动探针；S2 冷构建，可
+  `VERIFIER_RUN_SKIP_WORKTREES=1` 只跑 S1）。
+
+证据：
+
+- S1：直接跑 `git diff c7f33df1^ -- code/gui/clim-esa/document-surface-paint.lisp`
+  拿到 `diff --git ...`；`checkout` 得到 `GIT_OP_REFUSED`；`rev-parse` 只回短哈希；
+  `status` 不含未跟踪的 `??`。
+- S2（`VERIFIER_RUN=0` 离屏 worktree）：
+  - 父提交 `4ee721c3`：冷构建 **41146ms**，`built-p T`，同一 RK1 探针
+    `@@@ EXIT:1`（`RK1 placement 键未实现`）。
+  - HEAD `76c9feb2`：冷构建 **43930ms**，`built-p T`，同一探针 9/0、
+    `@@@ EXIT:0`；两次后 `git worktree list` 只剩主树，`verify-worktrees/` 为空。
+- `dev/probes/check-verifier-run.lisp` 9/0（S1+S2）。
+
+偏差/未做：
+
+- **S3 没跑真实模型**：本会话没有可用的真实聊天回合/深度求索凭据，未做一次真实
+  `editor-act {op:"verify-run"}`；因此没有 `VERDICT: PASS` 行。`verify-run` 的
+  不完整 claim 不 spawn 仍由 `check-scene-finish` 覆盖；真实 spawn 的 VERDICT 留给
+  有模型凭据的会话。
+- `git` 是 `lisp-inspect` 的 op，父代理也能只读调用；没有给父代理任何写能力。
+  要严格「只有 verifier」需要单独的 action-space 档，本切片没做（verifier 仍是
+  同一模型的 fresh context，不是独立第三方）。
+- worktree 冷构建各约 41–44s；工具描述/结果已写 `built-p`/`elapsed-ms`，但默认
+  超时仍是 10 分钟，不能让「等 8 分钟」成为默认。

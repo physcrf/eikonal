@@ -798,58 +798,323 @@ whole backend."
                        token)))
          (uiop:split-string env)))
 
-(defun %run-dev-probe (name env timeout-ms)
-  "Run dev/probes/NAME.lisp offscreen with ENV and a wall timeout; return @@@ lines."
-  (let* ((dir (%dev-probes-directory))
-         (name (string-trim " " (or name "")))
-         (env (and env (string-trim " " env))))
-    (unless dir
-      (error "No dev/probes directory under ~a." (uiop:getcwd)))
+;;; ---------------------------------------------------------------------------
+;;; read-only git for the verifier (VR1 S1)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; The verifier could not read history or diff, so it had to take the parent
+;;; agent's word for "the probe is red on the parent".  This is a bounded,
+;;; whitelisted query surface; it cannot checkout/commit/reset/clean/stash/
+;;; worktree/config/push, and it never goes through a shell.
+
+(defparameter +git-query-ops+
+  '("show" "log" "diff" "rev-parse" "status" "ls-tree")
+  "The only git subcommands the read-only query surface accepts.")
+
+(defun %path-prefix-p (prefix path)
+  "True when PATH's namestring starts with PREFIX (both directory pathnames)."
+  (let ((prefix (string-downcase (namestring (uiop:ensure-directory-pathname prefix))))
+        (path (string-downcase (namestring path))))
+    (and (>= (length path) (length prefix))
+         (string= prefix path :end2 (length prefix)))))
+
+(defun %git-query-root ()
+  "The eikonal checkout, or the process cwd when the platform is absent."
+  (or (%platform-call "PLATFORM-EIKONAL-ROOT") (uiop:getcwd)))
+
+(defun %git-query-path (path)
+  "PATH as a directory inside the workspace/repo; signals outside it."
+  (let* ((root (%git-query-root))
+         (workspace (or (%platform-call "PLATFORM-WORKSPACE-ROOT") root))
+         (directory (uiop:ensure-directory-pathname
+                     (if (and path (plusp (length path))) path root))))
+    (unless (%path-prefix-p workspace directory)
+      (error "GIT_PATH_OUTSIDE_WORKSPACE: ~a is outside ~a" directory workspace))
+    directory))
+
+(defun %git-bounded-text (text limit)
+  "Bound TEXT to LIMIT lines and ~64 KiB before it reaches the model."
+  (let* ((text (if (> (length text) 65536)
+                   (concatenate 'string (subseq text 0 65536)
+                                (format nil "~%... [truncated at 64 KiB]~%"))
+                   text))
+         (lines (uiop:split-string text :separator '(#\Newline)))
+         (kept (if (> (length lines) limit) (subseq lines 0 limit) lines)))
+    (with-output-to-string (out)
+      (dolist (line kept)
+        (write-string line out)
+        (terpri out))
+      (when (> (length lines) limit)
+        (format out "... [truncated ~d lines]~%" (- (length lines) limit))))))
+
+(defun %run-git-query (op rev file path limit)
+  "Run one read-only git query and return bounded text."
+  (let* ((op (string-downcase (or op "")))
+         (rev (and rev (plusp (length rev)) rev))
+         (file (and file (plusp (length file)) file))
+         (limit (max 1 (min 1000 (or limit 400))))
+         (directory (%git-query-path path)))
+    (unless (member op +git-query-ops+ :test #'string=)
+      (error "GIT_OP_REFUSED: ~s is not one of ~{~a~^, ~}"
+             op +git-query-ops+))
+    (when (and rev (char= (char rev 0) #\-))
+      (error "GIT_REV_REFUSED: a revision may not start with '-' (~s)" rev))
+    (let ((args (cond
+                  ((string= op "show")
+                   (append (list "show" (or rev "HEAD"))
+                           (when file (list "--" file))))
+                  ((string= op "log")
+                   (append (list "log" "--oneline"
+                                 (format nil "-n~d" limit)
+                                 (or rev "HEAD"))
+                           (when file (list "--" file))))
+                  ((string= op "diff")
+                   (if rev
+                       (append (list "diff" rev)
+                               (when file (list "--" file)))
+                       (append (list "diff" "HEAD^" "HEAD")
+                               (when file (list "--" file)))))
+                  ((string= op "rev-parse")
+                   (list "rev-parse" "--short" (or rev "HEAD")))
+                  ((string= op "status")
+                   (list "status" "--porcelain" "-uno"))
+                  ((string= op "ls-tree")
+                   (append (list "ls-tree" "-r" "--name-only" (or rev "HEAD"))
+                           (when file (list "--" file))))
+                  (t (error "GIT_OP_REFUSED: ~s" op)))))
+      (let ((output (uiop:run-program
+                     (append (list "git" "-C" (namestring directory)) args)
+                     :output '(:string :stripped t)
+                     :error-output :output
+                     :ignore-error-status t)))
+        (%git-bounded-text (or output "") limit)))))
+
+(defun %lisp-git-definition ()
+  "The `git' op behind lisp-inspect (VR1 S1); read-only and bounded."
+  (%editor-tool
+   "lisp-git"
+   "Read-only git history/diff inside the workspace. query: show/log/diff/rev-parse/status/ls-tree. No checkout, commit, reset, clean, stash, worktree, config or push; output is bounded."
+   (list "query"
+         (list "type" "string" "required" t
+               "description" "Read-only git subcommand."
+               "enum" (coerce +git-query-ops+ 'vector))
+         "rev"
+         (list "type" "string"
+               "description" "Revision for show/log/diff/rev-parse/ls-tree (default HEAD; diff defaults to HEAD^ HEAD).")
+         "file"
+         (list "type" "string"
+               "description" "Optional path relative to the repository, after a literal --.")
+         "path"
+         (list "type" "string"
+               "description" "Repository directory to query (default eikonal checkout).")
+         "limit"
+         (list "type" "integer"
+               "description" "Maximum output lines (default 400, max 1000)."))
+   (lambda (args exec)
+     (declare (ignore exec))
+     (multiple-value-bind (limit present)
+         (%platform-arg-value args "limit")
+       (list "text"
+             (%run-git-query (%editor-arg args "query")
+                             (%editor-arg args "rev")
+                             (%editor-arg args "file")
+                             (%editor-arg args "path")
+                             (and present limit)))))))
+
+(defun %probe-checkout-root ()
+  (or (%platform-call "PLATFORM-EIKONAL-ROOT") (uiop:getcwd)))
+
+(defun %probe-workspace-root ()
+  (or (%platform-call "PLATFORM-WORKSPACE-ROOT")
+      (uiop:pathname-parent-directory-pathname (%probe-checkout-root))))
+
+(defun %probe-state-root ()
+  (or (ignore-errors (eikonal.chat:chat-state-directory))
+      (merge-pathnames ".git/eikonal-verify/" (%probe-checkout-root))))
+
+(defun %probe-worktree (rev)
+  "Create a detached worktree of REV under the state dir; return (VALUES SHA DIR)."
+  (let* ((root (%probe-checkout-root))
+         (rev (string-trim " " rev))
+         (spec (format nil "~a^{commit}" rev))
+         (sha (string-trim
+               '(#\Space #\Tab #\Newline #\Return)
+               (or (uiop:run-program
+                    (list "git" "-C" (namestring root) "rev-parse" "--verify" spec)
+                    :output '(:string :stripped t) :ignore-error-status t)
+                   ""))))
+    (when (zerop (length sha))
+      (error "PROBE_REV_UNRESOLVED: git cannot resolve ~s" rev))
+    (let* ((dir (merge-pathnames (format nil "~a/" sha)
+                                 (merge-pathnames "verify-worktrees/" (%probe-state-root))))
+           (cleanup (ignore-errors
+                      (uiop:run-program
+                       (list "git" "-C" (namestring root)
+                             "worktree" "remove" "--force" (namestring dir))
+                       :output '(:string :stripped t)
+                       :error-output :output
+                       :ignore-error-status t))))
+      (declare (ignore cleanup))
+      (ensure-directories-exist (merge-pathnames "verify-worktrees/"
+                                                 (%probe-state-root)))
+      (let ((output (uiop:run-program
+                     (list "git" "-C" (namestring root)
+                           "worktree" "add" "--detach" (namestring dir) sha)
+                     :output '(:string :stripped t)
+                     :error-output :output
+                     :ignore-error-status t)))
+        (unless (probe-file (merge-pathnames "dev/probes/" dir))
+          (error "PROBE_WORKTREE_FAILED: ~a" output)))
+      (values sha dir))))
+
+(defun %probe-copy-current (name worktree)
+  "Copy the HEAD probe into WORKTREE so the same probe runs on parent code."
+  (let* ((src (merge-pathnames (format nil "dev/probes/~a" name)
+                               (%probe-checkout-root)))
+         (dst (merge-pathnames (format nil "dev/probes/~a" name) worktree)))
+    (when (probe-file src)
+      (ensure-directories-exist dst)
+      (uiop:copy-file src dst)
+      dst)))
+
+(defun %probe-shell (workdir probe env seconds &key rev)
+  (let ((command (format nil
+                         "cd ~s && env SDL_VIDEODRIVER=offscreen ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '\n@@@ EXIT:%d\n' $?"
+                         (namestring workdir)
+                         (and env (plusp (length env)) env)
+                         seconds
+                         (namestring probe))))
+    (when rev
+      ;; The worktree has no fasls and no sibling checkouts; point its bootstrap
+      ;; at the real workspace, a build cache inside the worktree, and a state
+      ;; dir under verify-worktrees so the probe cannot touch the live state.
+      (let* ((root (%probe-checkout-root))
+             (workspace (%probe-workspace-root))
+             (state (merge-pathnames "verify-state/" (%probe-state-root)))
+             (fasl (merge-pathnames "_eikonal-fasl/" workdir)))
+        (setf command
+              (format nil
+                      "cd ~s && env SDL_VIDEODRIVER=offscreen EIKONAL_RUN=0 EIKONAL_WORKSPACE=~s EIKONAL_FASL_DIR=~s EIKONAL_STATE_DIR=~s ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '\n@@@ EXIT:%d\n' $?"
+                      (namestring workdir)
+                      (namestring workspace)
+                      (namestring fasl)
+                      (namestring state)
+                      (and env (plusp (length env)) env)
+                      seconds
+                      (namestring probe)))))
+    (uiop:run-program (list "bash" "-lc" command)
+                      :output '(:string :stripped t)
+                      :ignore-error-status t)))
+
+(defun %probe-output-text (name seconds output)
+  (let* ((lines (uiop:split-string output :separator '(#\Newline)))
+         (checks (remove-if-not (lambda (line) (search "@@@" line)) lines)))
+    (with-output-to-string (out)
+      (format out "probe ~a (timeout ~ds)~%" name seconds)
+      (if checks
+          (dolist (line checks)
+            (format out "  ~a~%" (string-trim " " line)))
+          (dolist (line (last lines (min 12 (length lines))))
+            (format out "  ~a~%" (string-trim " " line)))))))
+
+(defun %run-dev-probe (name env timeout-ms &key rev cwd)
+  "Run dev/probes/NAME.lisp offscreen; with REV, inside a detached worktree.
+
+REV makes the probe run against another commit's source: the current probe file
+is copied into the worktree, the bootstrap gets the real workspace and a local
+build cache, and the worktree/state are removed afterwards.  The default timeout
+is 10 minutes for REV (cold build) and 5 minutes otherwise."
+  (let* ((name (string-trim " " (or name "")))
+         (env (and env (string-trim " " env)))
+         (root (%probe-checkout-root))
+         (cwd (and cwd (plusp (length cwd))
+                   (uiop:ensure-directory-pathname cwd))))
     (unless (%safe-probe-name-p name)
       (error "Probe name must be a plain *.lisp file name: ~s" name))
     (when (and env (plusp (length env)) (not (%safe-probe-env-p env)))
       (error "Probe env must be space-separated KEY=VALUE tokens: ~s" env))
-    (let* ((path (merge-pathnames name dir))
-           (seconds (max 1 (round (or timeout-ms 300000) 1000)))
-           (command (format nil
-                            "cd ~s && env SDL_VIDEODRIVER=offscreen ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '\\n@@@ EXIT:%d\\n' $?"
-                            (namestring (uiop:getcwd))
-                            (and env (plusp (length env)) env)
-                            seconds
-                            (namestring path))))
-      (let* ((output (uiop:run-program (list "bash" "-lc" command)
-                                       :output '(:string :stripped t)
-                                       :ignore-error-status t))
-             (lines (uiop:split-string output :separator '(#\Newline)))
-             (checks (remove-if-not (lambda (line) (search "@@@" line)) lines)))
-        (with-output-to-string (out)
-          (format out "probe ~a (timeout ~ds)~%" name seconds)
-          (if checks
-              (dolist (line checks)
-                (format out "  ~a~%" (string-trim " " line)))
-              (dolist (line (last lines (min 12 (length lines))))
-                (format out "  ~a~%" (string-trim " " line)))))))))
+    (when (and cwd (not (%path-prefix-p (%probe-workspace-root) cwd)))
+      (error "PROBE_CWD_REFUSED: ~a is outside ~a" cwd (%probe-workspace-root)))
+    (let ((seconds (max 1 (round (or timeout-ms (if rev 600000 300000)) 1000))))
+      (if (and rev (plusp (length rev)))
+          (let ((sha nil) (worktree nil))
+            (unwind-protect
+                 (progn
+                   (multiple-value-setq (sha worktree) (%probe-worktree rev))
+                   (let ((probe (or (%probe-copy-current name worktree)
+                                    (probe-file (merge-pathnames
+                                                 (format nil "dev/probes/~a" name)
+                                                 worktree)))))
+                     (unless probe
+                       (error "PROBE_NOT_FOUND: ~a in ~a" name worktree))
+                     (let* ((start (get-internal-real-time))
+                            (output (%probe-shell worktree probe env seconds :rev t))
+                            (elapsed (round (* 1000 (- (get-internal-real-time) start))
+                                            internal-time-units-per-second))
+                            (built (and (probe-file (merge-pathnames
+                                                     "_eikonal-fasl/" worktree))
+                                        t)))
+                       (format nil "rev ~a (~a) worktree ~a; ~dms; built-p ~a~%~a"
+                               sha rev (namestring worktree) elapsed built
+                               (%probe-output-text name seconds output)))))
+              (when worktree
+                (ignore-errors
+                  (uiop:run-program
+                   (list "git" "-C" (namestring root)
+                         "worktree" "remove" "--force" (namestring worktree))
+                   :output '(:string :stripped t)
+                   :error-output :output
+                   :ignore-error-status t)))
+              (ignore-errors
+                (uiop:run-program (list "git" "-C" (namestring root)
+                                        "worktree" "prune")
+                                  :output '(:string :stripped t)
+                                  :ignore-error-status t))))
+          (let* ((workdir (or cwd root))
+                 (probe (or (probe-file (merge-pathnames
+                                         (format nil "dev/probes/~a" name) workdir))
+                            (probe-file (merge-pathnames
+                                         (format nil "dev/probes/~a" name) root)))))
+            (unless probe
+              (error "PROBE_NOT_FOUND: ~a under ~a" name workdir))
+            (let* ((start (get-internal-real-time))
+                   (output (%probe-shell workdir probe env seconds))
+                   (elapsed (round (* 1000 (- (get-internal-real-time) start))
+                                   internal-time-units-per-second)))
+              (format nil "~dms~%~a"
+                      elapsed
+                      (%probe-output-text name seconds output))))))))
 
 (defun %editor-tool-probe-definition ()
   "The `run-probe' process tool: run a dev probe and return its @@@ evidence."
   (%editor-tool
    "run-probe"
-   "Run dev/probes/NAME.lisp offscreen with an optional env (e.g. OLD_MOTION=1) and a wall timeout; return the @@@ lines plus the exit code. Offscreen only: it cannot reproduce cold-start, layout or repaint states seen in the real window; reproduce those with editor-act {op:\"input\"} on a restarted window."
+   "Run dev/probes/NAME.lisp offscreen with an optional env (e.g. OLD_MOTION=1) and a wall timeout; return the @@@ lines plus the exit code. With rev, run the current probe file inside a detached worktree of that revision (cold build, default timeout 10 minutes) and remove it afterwards; with cwd, run inside a workspace directory. Offscreen only: it cannot reproduce cold-start, layout or repaint states seen in the real window; reproduce those with editor-act {op:\"input\"} on a restarted window."
    (list "name"
          (list "type" "string"
                "description" "Probe file name under dev/probes, e.g. check-chat-transcript-up-motion.lisp.")
          "env"
          (list "type" "string"
                "description" "Optional space-separated KEY=VALUE tokens, e.g. OLD_MOTION=1.")
+         "rev"
+         (list "type" "string"
+               "description" "Optional revision (HEAD, hash, tag, HEAD^): run in a detached worktree of that code. The current probe file is copied in.")
+         "cwd"
+         (list "type" "string"
+               "description" "Optional working directory inside the workspace/checkout.")
          "timeout_ms"
          (list "type" "integer"
-               "description" "Wall timeout in ms (default 300000)."))
+               "description" "Wall timeout in ms (default 300000; 600000 with rev)."))
    (lambda (args exec)
      (declare (ignore exec))
-     (list "text"
-           (%run-dev-probe (%editor-arg args "name")
-                           (%editor-arg args "env")
-                           (%editor-input-number-arg args "timeout_ms" 300000))))))
+     (multiple-value-bind (timeout present)
+         (%platform-arg-value args "timeout_ms")
+       (list "text"
+             (%run-dev-probe (%editor-arg args "name")
+                             (%editor-arg args "env")
+                             (and present timeout)
+                             :rev (%editor-arg args "rev")
+                             :cwd (%editor-arg args "cwd")))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; editor-finish: the evidence gate before "fixed"
@@ -1189,7 +1454,7 @@ Use only read/grep/glob/read_image/editor/run-probe/lisp-inspect. editor-act is 
 1. Call editor {op:\"scene\"} and record image mode/hot, window, focus, composer ring/region. ~
 If the claim is L3, the target must be a cold start; if hot=yes or the image id differs, say so and FAIL.~%~
 2. Reproduce from the committed probe and screenshot. You have no editor-act in this child: live key input is the parent's L3 evidence; if you cannot push it, put the live reproduction under CANNOT_CHECK.~%~
-3. Run the probe on HEAD with run-probe; it must pass. If you can reach the parent commit (git worktree), it must fail there; if you cannot, put it under CANNOT_CHECK.~%~
+3. Run the probe on HEAD with run-probe; it must pass. You can read history/diff with lisp-inspect {op:\"git\", query:\"diff\", rev, file} and run the same probe on the parent with run-probe {rev:\"<parent>\"} (detached worktree, cold build up to 10 minutes; the result prints built-p and elapsed). If the worktree cannot build, put parent-red under CANNOT_CHECK with the error.~%~
 4. Inspect the screenshot; confirm it is the same target and the reported defect is gone. A synthetic ideal ring is not evidence.~%~
 5. Try one adjacent path only if your read-only surface can express it (probe env, screenshot region, records); otherwise put the missing path under CANNOT_CHECK.~%~%")
             (format out "Return exactly:~%VERDICT: PASS|FAIL~%REPRODUCED: ...~%EVIDENCE: ...~%CANNOT_CHECK: ...~%")
@@ -1221,6 +1486,8 @@ If the claim is L3, the target must be a cold start; if hot=yes or the image id 
    "call lisp-source, lisp-load, lisp-eval, write, edit, apply_patch or bash. "
    "editor-act is not in your tool surface, so you cannot push live input; use the "
    "committed probe and screenshot, and put live reproduction under CANNOT_CHECK. "
+   "You may read git history/diff with lisp-inspect {op:\"git\"} and run a probe "
+   "against a revision with run-probe {rev:\"...\"}. "
    "Run the probe, inspect the screenshot, and answer VERDICT: PASS|FAIL with "
    "evidence. If you cannot check a step, say CANNOT_CHECK; do not guess.")
   "The child persona for editor-verify-run. The prompt repeats the prohibition; the

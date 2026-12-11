@@ -174,7 +174,8 @@ or variable."
     ("checkpoint" . "lisp-checkpoint")
     ("stale" . "lisp-stale")
     ("source-outline" . "lisp-source-outline")
-    ("source-form" . "lisp-source-form"))
+    ("source-form" . "lisp-source-form")
+    ("git" . "lisp-git"))
   "lisp-inspect 的 op → 被合并工具名。顺序即 schema 里的 enum 顺序。")
 
 (defparameter +lisp-inspect-merged-tools+
@@ -207,7 +208,13 @@ or variable."
         "kind" (list "type" "string"
                      "description" "Object kind for inspect.")
         "session" (list "type" "string"
-                        "description" "Eval session key (session, transcript)."))
+                        "description" "Eval session key (session, transcript).")
+        "query" (list "type" "string"
+                      "description" "Git subcommand for op git (show/log/diff/rev-parse/status/ls-tree).")
+        "rev" (list "type" "string"
+                    "description" "Revision for git (show/log/diff/rev-parse/ls-tree).")
+        "file" (list "type" "string"
+                     "description" "Path for git (after a literal --)."))
   "lisp-inspect 的联合参数：只要求 op，其余由被合并工具自己校验。")
 
 (defparameter +editor-read-ops+
@@ -490,7 +497,7 @@ describe(name,package), apropos(pattern,package,limit), find-definition(name,pac
 methods(name,package), slots(name,package), who-references(name,package), state(filter),
 system(system), tool-surface(), image-status(), inspect(target,kind),
 debug-report(), session(session), transcript(session), checkpoint(), stale(),
-source-outline(path), source-form(path,index|name).
+source-outline(path), source-form(path,index|name), git(query,rev,file,path,limit).
 Use this instead of reading source when the answer is live image state; it is
 read-only and needs no approval."
    +lisp-inspect-parameter-spec+ +lisp-inspect-ops+ definitions))
@@ -583,7 +590,8 @@ pinned by `check-action-space`."
                       (list (%editor-read-definition definitions)
                             (%editor-act-definition definitions)))
                     (list (%lisp-inspect-definition
-                            (cons (%tool-surface-definition) definitions))
+                            (cons (%tool-surface-definition)
+                                  (cons (%lisp-git-definition) definitions)))
                           (%lisp-eval-definition definitions)
                           (%lisp-load-definition definitions)
                           (%lisp-source-definition definitions))

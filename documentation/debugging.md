@@ -146,6 +146,22 @@ agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认
   tool-filter（不含 `editor-act`）的子代理并等它给 `VERDICT: PASS|FAIL`；live key
   input 是父代理的 L3 证据，verifier 只能把无法复核的项写进 `CANNOT_CHECK`。
 
+### 4.2 verifier 能自己造「父提交红」（VR1）
+
+- `lisp-inspect {op:"git", query:"diff"}` 是只读 git 查询：`show` / `log` / `diff` / `rev-parse` /
+  `status` / `ls-tree`，接受 `rev`、`file`、`path`、`limit`；输出有界（默认 400 行、
+  上限 1000 行 / 64 KiB）。`checkout`、`commit`、`reset`、`clean`、`stash`、`worktree`、
+  `config`、`push` 直接 `GIT_OP_REFUSED`；revision 不能以 `-` 开头，不经过 shell。
+  它是 `lisp-inspect` 的 op，所以父代理也能只读调用（没有新增写能力）。
+- `run-probe {rev:"<parent>"}`（默认 HEAD）在 `<state>/verify-worktrees/<sha>/` 建
+  detached worktree，把**当前** `dev/probes/<name>.lisp` 拷进去，用
+  `EIKONAL_WORKSPACE` 指回真实工作区、`EIKONAL_FASL_DIR` 指到 worktree、离屏
+  `EIKONAL_RUN=0` 跑；默认超时 10 分钟，结果带 `built-p` / `elapsed-ms`，结束/失败/
+  超时都 `git worktree remove --force` + `prune`。`:cwd` 限制在会话工作区/仓库内。
+- verifier 的 prompt/persona 现在明确告诉它这两条路；「父提交红」不再是只能写
+  `CANNOT_CHECK` 的项。它仍是同一模型的 fresh context，不是独立第三方；真实按键
+  仍是父代理的 L3 证据。
+
 ## 5. 场景 DSL
 
 `dev/repro/scenario.lisp`（`eikonal.repro` 包）：
