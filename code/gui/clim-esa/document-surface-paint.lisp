@@ -608,31 +608,8 @@ content alone would reuse stale pixels."
          (placement-key (%document-surface-paragraph-placement-key
                          line-index start end))
          (key (list content-key placement-key))
-         (candidate (and *document-surface-reused-paragraphs*
-                         (gethash key *document-surface-reused-paragraphs*)))
-         ;; 复用的记录必须是**当前这个版面**录下的。记录里的子记录坐标就是屏幕上的
-         ;; 绝对 x（`PAINT-BOX` 在 painter x=0 上按盒的 x 画），所以第一个子记录的 x
-         ;; 必须还是这行现在某个盒的 x；对不上就是旧版面的像素 —— 气泡按当前盒画在
-         ;; 右边、正文按旧记录画在最左边（用户 2026-12-11 报；光标掠过那一行时重录
-         ;; 一次就回到气泡里，光标回输入框、整屏重画又复用旧记录）。
-         (reused (when (or (null candidate)
-                           (let ((boxes (eikonal.typesetting:line-box-boxes first))
-                                 (child (first (coerce (eikonal.clim:output-record-children
-                                                        candidate)
-                                                       'list))))
-                             (or (null boxes)
-                                 (null child)
-                                 ;; 子记录的坐标是**相对段落记录**的（painter x=0），
-                                 ;; 所以先减去记录自己的 x，再和盒的 x 比。
-                                 (let ((local (- (eikonal.clim:output-record-position child)
-                                                 (eikonal.clim:output-record-position
-                                                  candidate))))
-                                   (some (lambda (box)
-                                           (< (abs (- local
-                                                      (eikonal.typesetting:box-x box)))
-                                              0.5))
-                                         boxes)))))
-                   candidate))
+         (reused (and *document-surface-reused-paragraphs*
+                      (gethash key *document-surface-reused-paragraphs*)))
          (record-y (+ draw-y base-y)))
     (cond
       (reused
