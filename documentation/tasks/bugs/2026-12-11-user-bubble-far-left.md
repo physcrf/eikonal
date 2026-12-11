@@ -68,6 +68,43 @@
 的是同一条记录），于是旧的左对齐像素被一直重放。要证这一步，只需要在**坏状态还留在屏幕上**
 时立刻跑同一段比对（11 条记录 vs 版面），届时会直接指认是哪条记录、placement 是多少。
 
+## 根因（2026-12-11 夜，已修，commit fd7b5e93）
+
+**排版在改写「别人手上的盒几何」。** 两处，同一个家族：
+
+1. `%CLONE-LINE`（`code/typesetting/engine-document.lisp`）名字叫克隆，实际
+   `(setf (box-x box) x)` 把盒的 X **原地**重排成从 0 起的累计宽，然后把**同一批盒
+   对象**挂到新行上（`:boxes (line-box-boxes line)`）。段落缓存里的行、以及用同一段落
+   缓存排出来的、已经交给窗格的版面，指向的正是这批对象。于是任何一次重排都会把活版面
+   的盒从对齐位置改回 0，直到 FLUSH 再把 DX 叠上去；帧线程在这中间读到哪一版就是哪
+   一版：气泡按旧坐标、正文按新坐标 —— 同一帧里气泡在右边、字在最左边。
+
+   实测（未修，活窗，19:0x）：
+   ```
+   :LINE-X 114.0  :FIRST-BOX-X 114.0
+   :AFTER-CLONE 0.0      ← 「克隆」一行，活版面首盒 114 → 0
+   :RESTORED 114.0
+   ```
+
+2. 惰性盒的恢复源（`:BUILD` → `%PARAGRAPH-LINE-CLONES`）只有缩进，没有 FLUSH 叠上去
+   的组对齐 DX。右对齐/居中的行被 LRU 逐出再恢复就落在 x=0 —— 同一类症状的确定版本
+   （`ensure-line-boxes`）。
+
+修法：`%CLONE-LINE` 为每个盒取一份副本（defstruct 的 copier；缺 copier 直接报错，
+不再静默共享）；`ENSURE-LINE-BOXES` 按 `(- (box-x target) (box-x new-line))` 补回组
+对齐位移（跳过公式编号盒）。盒成了私有副本，两处移位都不会再污染别人的几何。
+
+回归测试（`:typesetting/lazy`，20 checks）：
+`clone-line-does-not-rewrite-the-source-line`、
+`lazy-restore-keeps-group-align-shift`。
+
+### 还差什么
+
+上面证明的是「盒几何可以被别人改写」这条路径已经堵死，**还没有在冷启动的真窗里抓到
+一次「用户气泡 → 文字在左」的复现**。要收尾：窗口里再发一条消息、观察气泡里的字是否
+始终在气泡内；若仍出现，说明还有第三个写盒的地方，用 `M-x chat-dump-layout`
+（版面节 + 绘制节）对照，看是版面 x=0 还是绘制 x=0。
+
 ## 剩下的两个候选（都还没复现到）
 
 - **A. 组对齐 DX ≤ 0。** 组里最宽的一行比可用宽还宽（长 token / URL / 行内代码段）时，
