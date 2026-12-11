@@ -257,7 +257,10 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
                       (append rects
                               (%document-surface-selection-change-rects
                                pane old-position new-position))))
-              (apply #'document-surface-repaint-rect pane rects))
+              (apply #'document-surface-repaint-rect pane rects)
+              ;; 屏上是新光标了，history 里还是旧记录；下一次 replay 会把旧光标
+              ;; 画回来（expose / 开合编辑面板）。局域重画之后把 chrome 记录对齐。
+              (document-surface-sync-chrome-records pane))
           (error ()
             ;; 选区矩形算不出来就退回整块重画；不能只画两个光标块，否则旧选区
             ;; 会留在屏幕上。
@@ -312,7 +315,10 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
                                         new-selection old-selection)))
                   (setf rects (append rects (%document-surface-range-rects
                                              pane range))))
-                (apply #'document-surface-repaint-rect pane rects))
+                (apply #'document-surface-repaint-rect pane rects)
+                ;; 屏上是新光标了，history 里还是旧记录；下一次 replay 会把旧光标
+                ;; 画回来（expose / 开合编辑面板）。局域重画之后把 chrome 记录对齐。
+                (document-surface-sync-chrome-records pane))
             (error ()
               (document-surface-refresh pane))))))
 

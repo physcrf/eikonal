@@ -46,9 +46,16 @@ INK.  ROLE identifies the kind for future updating-output ids.")
                  :x x :y y :width width :height height :ink ink :role role))
 
 (defun add-typeset-highlight-record (stream x y width height &key ink (role :caret))
-  "Create a highlight record and add it to STREAM's output history."
+  "Create a highlight record and add it to STREAM's output history.
+
+**只在真的在录制时加记录**：`OUTPUT-RECORDING-STREAM-P` 是**类**判定，光标移动的
+局域重画在 `:RECORD NIL` 下跑，它照样是 T；以前每按一次方向键都往 history 里塞一条
+高亮记录（重画只是画，不是重新记录输出历史 —— 见 `REPAINT-PANE-RECTS`）。这些多余
+记录会被下一次 replay 原样画出来，叠成重影。
+"
   (let ((record (make-typeset-highlight-record x y width height :ink ink :role role)))
-    (when (eikonal.clim:output-recording-stream-p stream)
+    (when (and (eikonal.clim:output-recording-stream-p stream)
+               (eikonal.clim:stream-recording-p stream))
       (eikonal.clim:add-output-record record
                                       (eikonal.clim:stream-output-history stream)))
     record))

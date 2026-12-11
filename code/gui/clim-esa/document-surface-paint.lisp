@@ -995,18 +995,36 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
          pane layout (eikonal.editor.surface:document-surface-content-origin-y scroll)
          scroll pane-height)))))
 
+(defun document-surface-chrome-record-p (record)
+  "RECORD 是不是光标/选区高亮记录（`DOCUMENT-SURFACE-REMOVE-CHROME-RECORDS` 用）。"
+  (and (typep record 'eikonal.typesetting.clim:typeset-highlight-record)
+       (member (eikonal.typesetting.clim:typeset-highlight-record-role record)
+               '(:caret :selection))
+       t))
+
 (defun document-surface-remove-chrome-records (pane)
   "从 PANE 的 history 里删掉光标/选区高亮记录（CG4.2）。
 
-只删 history 的直接子记录；正文、块记录、presentation 都不动。
+正文、块记录、presentation 都不动。
+
+**CG5.2 起要往内容 wrapper 里找**：一页正文录进 `DOCUMENT-CONTENT-RECORD` 时，
+`DOCUMENT-SURFACE-DISPLAY` 顺手录下的光标/选区也一起被包了进去；只删 history 的
+直接子记录会漏掉它。下一次 chrome 重录再录一条新的，replay 时两块都画出来 ——
+用户 2026-12-11 报的「聊天对话节目光标移动有重影」就是这条（活镜像里实测
+history 里同时有一条 wrapper 内的旧 CARET 和一条根上的新 CARET）。
 "
   (let ((history (with-noted-errors () (eikonal.clim:stream-output-history pane))))
     (when history
-      (dolist (child (copy-list (eikonal.clim:output-record-children history)))
-        (when (and (typep child 'eikonal.typesetting.clim:typeset-highlight-record)
-                   (member (eikonal.typesetting.clim:typeset-highlight-record-role child)
-                           '(:caret :selection)))
-          (eikonal.clim:delete-output-record child history))))))
+      (labels ((scrub (parent)
+                 (dolist (child (copy-list
+                                 (coerce (eikonal.clim:output-record-children parent)
+                                         'list)))
+                   (cond
+                     ((document-surface-chrome-record-p child)
+                      (eikonal.clim:delete-output-record child parent))
+                     ((typep child 'document-content-record)
+                      (scrub child))))))
+        (scrub history)))))
 
 (defun document-surface-record-chrome (pane)
   "只把光标/选区录进 PANE 的 history（正文不重录）。"
@@ -1022,6 +1040,20 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
            pane layout draw-y :y-min scroll :y-max (+ scroll pane-height))
           (when (document-surface-caret-shown-p pane)
             (document-surface-draw-caret pane layout draw-y)))))))
+
+(defun document-surface-sync-chrome-records (pane)
+  "把 history 里的光标/选区记录对齐到当前模型；不 replay。
+
+方向键的局域重画（`REPAINT-PANE-RECTS`，`:RECORD NIL`）只把新光标画上屏，history
+里仍然是旧光标。之后只要来一次 replay（expose、开合编辑面板触发的 relayout），
+旧光标就会**画回旧位置** —— 用户看到的是「按上键不动」（屏幕上的光标被旧记录顶住）
+或「重影」（旧方块留在原地）。这里只删/重录那几条高亮记录，正文一条不动。
+"
+  (when (document-surface-layout pane)
+    (document-surface-remove-chrome-records pane)
+    (document-surface-record-chrome pane)
+    (setf (document-surface-content-chrome-key pane)
+          (document-surface-chrome-cache-key pane))))
 
 (defun document-surface-refresh-chrome (pane)
   "CG4.2：只重录光标/选区，不重建正文。

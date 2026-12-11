@@ -13,6 +13,24 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 聊天对话区光标不再「重影」/移动后不跳回旧位置**：用户报「在聊天对话
+  节目光标移动有重影」。活镜像复现：一次 `document-surface-move-caret` 之后，
+  transcript 的 history 里同时有一条**内容 wrapper 内**的旧 `:CARET` 记录和一条
+  history 根上的新 `:CARET` 记录 —— chrome 重录只删 history 的直接子记录，
+  wrapper 里的那条永远删不掉，replay 时两块都画出来。
+  - `DOCUMENT-SURFACE-REMOVE-CHROME-RECORDS` 现在会进 `DOCUMENT-CONTENT-RECORD`
+    里找光标/选区记录（CG5.2 把整页包进 wrapper 时把它们一起包了进去）。
+  - `ADD-TYPESET-HIGHLIGHT-RECORD` 只在 `STREAM-RECORDING-P` 为真时入 history；
+    `OUTPUT-RECORDING-STREAM-P` 是类判定，局域重画（`:RECORD NIL`）以前每按一次
+    方向键都多塞一条高亮记录，replay 时叠成重影。
+  - 新增 `DOCUMENT-SURFACE-SYNC-CHROME-RECORDS`：局域重画只把新光标画上屏，
+    history 里的 chrome 还是旧的；现在重画后顺手删/重录那几条高亮记录。否则
+    下一次 replay（expose、开合编辑面板的 relayout）会把光标画回旧位置 ——
+    看起来就是「按上键不动」。
+  实测（活窗口）：修前一次移动后 history 里 2 条 `:CARET`（wrapper 内 y=-5525 +
+  根上 y=423），修后 1 条且坐标与新光标矩形一致；移动后再 erase+replay，记录仍在
+  新位置。外部截图（`import`）里移动前后光标块位置一致，无残留。
+
 - **2026-12-11 修复 Markdown document 模式打字**：`markdown-document-mode` 改用新的
   `MARKDOWN-DOCUMENT-TABLE`，**先**继承 `text-editing-table` 再继承 `markdown-table`；
   以前只继承 `fundamental-table`，可打印字符落到 buffer 的 `COM-INSERT-ITEM`，
