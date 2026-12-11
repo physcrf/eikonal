@@ -958,8 +958,104 @@ for a harness-only caller."
   (or (ignore-errors (eikonal.chat:chat-state-directory))
       (merge-pathnames ".git/eikonal-verify/" (%probe-checkout-root))))
 
+;;; --- S4: cache parent worktrees by commit (2026-12-11) ------------------
+;;;
+;;; 每次 run-probe {rev} 都重建 worktree + 冷编译（实测 46s），而 revision 是不可变
+;;; 的：同一 SHA 的第二次验收没有理由再建一遍。worktree 留在状态目录里，按 SHA
+;;; 命名；探针文件每次从当前 checkout 覆盖（所以探针改动仍然生效），fasl 留着。
+;;; 上限与 TTL 防泄漏，`run-probe {prune:true}` 是显式清理入口。
+
+(defparameter +probe-worktree-ttl-default+ (* 7 24 60 60)
+  "缓存的父提交 worktree 多久没用就删（秒）；EIKONAL_PROBE_WORKTREE_TTL_SECONDS 覆盖。")
+
+(defparameter +probe-worktree-max-default+ 8
+  "最多保留几个缓存 worktree；EIKONAL_PROBE_WORKTREE_MAX 覆盖。")
+
+(defun %probe-worktree-setting (name default minimum)
+  "读 NAME 环境变量的非负整数，坏值/空值回 DEFAULT。"
+  (let ((value (uiop:getenv name)))
+    (if (or (null value) (zerop (length value)))
+        default
+        (multiple-value-bind (parsed end)
+            (parse-integer value :junk-allowed t)
+          (if (and parsed (= end (length value)) (>= parsed minimum))
+              parsed
+              default)))))
+
+(defun %probe-worktree-root ()
+  (merge-pathnames "verify-worktrees/" (%probe-state-root)))
+
+(defun %probe-worktree-stamp (dir)
+  (merge-pathnames ".eikonal-probe-used" dir))
+
+(defun %probe-worktree-age (dir)
+  "DIR 的最近使用时间（universal time），没有 stamp 就退回目录 mtime。"
+  (or (ignore-errors (file-write-date (%probe-worktree-stamp dir)))
+      (ignore-errors (file-write-date dir))
+      0))
+
+(defun %probe-touch-worktree (dir)
+  "记下 DIR 刚被用过，供 TTL/容量回收。"
+  (ignore-errors
+    (with-open-file (out (%probe-worktree-stamp dir)
+                         :direction :output :if-exists :supersede
+                         :if-does-not-exist :create :external-format :utf-8)
+      (format out "~d~%" (get-universal-time))))
+  dir)
+
+(defun %probe-remove-worktree (dir)
+  "删掉 DIR 的 worktree 注册与目录；只接受 verify-worktrees 下的路径。"
+  (let ((root (%probe-worktree-root)))
+    (when (%path-prefix-p root dir)
+      (ignore-errors
+        (uiop:run-program
+         (list "git" "-C" (namestring (%probe-checkout-root))
+               "worktree" "remove" "--force" (namestring dir))
+         :output '(:string :stripped t) :error-output :output
+         :ignore-error-status t))
+      (when (uiop:directory-exists-p dir)
+        (ignore-errors (uiop:delete-directory-tree dir :validate t)))
+      t)))
+
+(defun %probe-worktree-fresh-p (dir sha)
+  "DIR 已经是 SHA 的 detached worktree 且仍然可读吗？"
+  (and (uiop:directory-exists-p dir)
+       (probe-file (merge-pathnames "dev/probes/" dir))
+       (let ((head (string-trim
+                    '(#\Space #\Tab #\Newline #\Return)
+                    (or (uiop:run-program
+                         (list "git" "-C" (namestring dir) "rev-parse" "HEAD")
+                         :output '(:string :stripped t) :ignore-error-status t)
+                        ""))))
+         (and (plusp (length head)) (string= head sha)))))
+
+(defun %probe-prune-worktrees (&key force)
+  "按 TTL 与容量上限清理缓存 worktree；FORCE 时全删。返回可读摘要。"
+  (let* ((root (%probe-worktree-root))
+         (dirs (and (uiop:directory-exists-p root) (uiop:subdirectories root)))
+         (ttl (%probe-worktree-setting "EIKONAL_PROBE_WORKTREE_TTL_SECONDS"
+                                       +probe-worktree-ttl-default+ 0))
+         (max (%probe-worktree-setting "EIKONAL_PROBE_WORKTREE_MAX"
+                                       +probe-worktree-max-default+ 1))
+         (now (get-universal-time))
+         (entries (mapcar (lambda (dir) (cons (%probe-worktree-age dir) dir)) dirs))
+         (sorted (sort entries #'> :key #'car))
+         (removed 0))
+    (loop for (age . dir) in sorted
+          for index from 0
+          when (or force
+                   (> (- now age) ttl)
+                   (>= index max))
+            do (when (%probe-remove-worktree dir) (incf removed)))
+    (ignore-errors
+      (uiop:run-program (list "git" "-C" (namestring (%probe-checkout-root))
+                              "worktree" "prune")
+                        :output '(:string :stripped t) :ignore-error-status t))
+    (format nil "probe-worktrees: removed ~d, kept ~d (root ~a; ttl ~ds, max ~d)~%"
+            removed (- (length dirs) removed) (namestring root) ttl max)))
+
 (defun %probe-worktree (rev)
-  "Create a detached worktree of REV under the state dir; return (VALUES SHA DIR)."
+  "REV 的 detached worktree，复用同一 SHA 的缓存；返回 (VALUES SHA DIR REUSED-P)。"
   (let* ((root (%probe-checkout-root))
          (rev (string-trim " " rev))
          (spec (format nil "~a^{commit}" rev))
@@ -971,27 +1067,24 @@ for a harness-only caller."
                    ""))))
     (when (zerop (length sha))
       (error "PROBE_REV_UNRESOLVED: git cannot resolve ~s" rev))
-    (let* ((dir (merge-pathnames (format nil "~a/" sha)
-                                 (merge-pathnames "verify-worktrees/" (%probe-state-root))))
-           (cleanup (ignore-errors
-                      (uiop:run-program
-                       (list "git" "-C" (namestring root)
-                             "worktree" "remove" "--force" (namestring dir))
-                       :output '(:string :stripped t)
-                       :error-output :output
-                       :ignore-error-status t))))
-      (declare (ignore cleanup))
+    (let ((dir (merge-pathnames (format nil "~a/" sha) (%probe-worktree-root))))
+      (%probe-prune-worktrees)
       (ensure-directories-exist (merge-pathnames "verify-worktrees/"
                                                  (%probe-state-root)))
-      (let ((output (uiop:run-program
-                     (list "git" "-C" (namestring root)
-                           "worktree" "add" "--detach" (namestring dir) sha)
-                     :output '(:string :stripped t)
-                     :error-output :output
-                     :ignore-error-status t)))
-        (unless (probe-file (merge-pathnames "dev/probes/" dir))
-          (error "PROBE_WORKTREE_FAILED: ~a" output)))
-      (values sha dir))))
+      (if (%probe-worktree-fresh-p dir sha)
+          (values sha (%probe-touch-worktree dir) t)
+          (progn
+            (when (uiop:directory-exists-p dir)
+              (%probe-remove-worktree dir))
+            (let ((output (uiop:run-program
+                           (list "git" "-C" (namestring root)
+                                 "worktree" "add" "--detach" (namestring dir) sha)
+                           :output '(:string :stripped t)
+                           :error-output :output
+                           :ignore-error-status t)))
+              (unless (probe-file (merge-pathnames "dev/probes/" dir))
+                (error "PROBE_WORKTREE_FAILED: ~a" output)))
+            (values sha (%probe-touch-worktree dir) nil))))))
 
 (defun %probe-copy-current (name worktree)
   "Copy the HEAD probe into WORKTREE so the same probe runs on parent code."
@@ -1048,8 +1141,8 @@ for a harness-only caller."
 
 REV makes the probe run against another commit's source: the current probe file
 is copied into the worktree, the bootstrap gets the real workspace and a local
-build cache, and the worktree/state are removed afterwards.  The default timeout
-is 10 minutes for REV (cold build) and 5 minutes otherwise."
+build cache, and the worktree is KEPT and reused for the same commit (S4).  The
+default timeout is 10 minutes for REV (cold build) and 5 minutes otherwise."
   (let* ((name (string-trim " " (or name "")))
          (env (and env (string-trim " " env)))
          (root (%probe-checkout-root))
@@ -1063,41 +1156,26 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
       (error "PROBE_CWD_REFUSED: ~a is outside ~a" cwd (%probe-workspace-root)))
     (let ((seconds (max 1 (round (or timeout-ms (if rev 600000 300000)) 1000))))
       (if (and rev (plusp (length rev)))
-          (let ((sha nil) (worktree nil))
-            (unwind-protect
-                 (progn
-                   (multiple-value-setq (sha worktree) (%probe-worktree rev))
-                   (let ((probe (or (%probe-copy-current name worktree)
-                                    (probe-file (merge-pathnames
-                                                 (format nil "dev/probes/~a" name)
-                                                 worktree)))))
-                     (unless probe
-                       (error "PROBE_NOT_FOUND: ~a in ~a" name worktree))
-                     (let* ((start (get-internal-real-time))
-                            (output (%probe-shell worktree probe env seconds :rev t))
-                            (elapsed (round (* 1000 (- (get-internal-real-time) start))
-                                            internal-time-units-per-second))
-                            (built (and (probe-file (merge-pathnames
-                                                    "_eikonal-fasl/" worktree))
-                                        t))
-                            (text (format nil "rev ~a (~a) worktree ~a; ~dms; built-p ~a~%~a"
-                                           sha rev (namestring worktree) elapsed built
-                                           (%probe-output-text name seconds output))))
-                       (record-runtime-snapshot-probe name text elapsed :rev rev)
-                       text)))
-              (when worktree
-                (ignore-errors
-                  (uiop:run-program
-                   (list "git" "-C" (namestring root)
-                         "worktree" "remove" "--force" (namestring worktree))
-                   :output '(:string :stripped t)
-                   :error-output :output
-                   :ignore-error-status t)))
-              (ignore-errors
-                (uiop:run-program (list "git" "-C" (namestring root)
-                                        "worktree" "prune")
-                                  :output '(:string :stripped t)
-                                  :ignore-error-status t))))
+          (multiple-value-bind (sha worktree reused)
+              (%probe-worktree rev)
+            (let ((probe (or (%probe-copy-current name worktree)
+                             (probe-file (merge-pathnames
+                                          (format nil "dev/probes/~a" name)
+                                          worktree)))))
+              (unless probe
+                (error "PROBE_NOT_FOUND: ~a in ~a" name worktree))
+              (let* ((start (get-internal-real-time))
+                     (output (%probe-shell worktree probe env seconds :rev t))
+                     (elapsed (round (* 1000 (- (get-internal-real-time) start))
+                                     internal-time-units-per-second))
+                     (built (and (probe-file (merge-pathnames
+                                              "_eikonal-fasl/" worktree))
+                                 t))
+                     (text (format nil "rev ~a (~a) worktree ~a; ~dms; built-p ~a; reused ~a~%~a"
+                                   sha rev (namestring worktree) elapsed built reused
+                                   (%probe-output-text name seconds output))))
+                (record-runtime-snapshot-probe name text elapsed :rev rev)
+                text)))
           (let* ((workdir (or cwd root))
                  (probe (or (probe-file (merge-pathnames
                                          (format nil "dev/probes/~a" name) workdir))
@@ -1119,7 +1197,7 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
   "The `run-probe' process tool: run a dev probe and return its @@@ evidence."
   (%editor-tool
    "run-probe"
-   "Run dev/probes/NAME.lisp offscreen with an optional env (e.g. OLD_MOTION=1) and a wall timeout; return the @@@ lines plus the exit code. With rev, run the current probe file inside a detached worktree of that revision (cold build, default timeout 10 minutes) and remove it afterwards; with cwd, run inside a workspace directory. Offscreen only: it cannot reproduce cold-start, layout or repaint states seen in the real window; reproduce those with editor-act {op:\"input\"} on a restarted window."
+   "Run dev/probes/NAME.lisp offscreen with an optional env (e.g. OLD_MOTION=1) and a wall timeout; return the @@@ lines plus the exit code. With rev, run the current probe file inside a detached worktree of that revision (cold build, default timeout 10 minutes); the worktree is cached per commit and reused on the next run (S4), so repeated HEAD/parent checks only pay the cold build once. With cwd, run inside a workspace directory. prune=true removes cached worktrees instead of running a probe. Offscreen only: it cannot reproduce cold-start, layout or repaint states seen in the real window; reproduce those with editor-act {op:\"input\"} on a restarted window."
    (list "name"
          (list "type" "string"
                "description" "Probe file name under dev/probes, e.g. check-chat-transcript-up-motion.lisp.")
@@ -1134,17 +1212,24 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
                "description" "Optional working directory inside the workspace/checkout.")
          "timeout_ms"
          (list "type" "integer"
-               "description" "Wall timeout in ms (default 300000; 600000 with rev)."))
+               "description" "Wall timeout in ms (default 300000; 600000 with rev).")
+         "prune"
+         (list "type" "boolean"
+               "description" "Remove cached parent worktrees (TTL/capacity) instead of running a probe."))
    (lambda (args exec)
      (declare (ignore exec))
-     (multiple-value-bind (timeout present)
-         (%platform-arg-value args "timeout_ms")
-       (list "text"
-             (%run-dev-probe (%editor-arg args "name")
-                             (%editor-arg args "env")
-                             (and present timeout)
-                             :rev (%editor-arg args "rev")
-                             :cwd (%editor-arg args "cwd")))))))
+     (multiple-value-bind (prune prune-p)
+         (%platform-arg-value args "prune")
+       (if (and prune-p (not (null prune)))
+           (list "text" (%probe-prune-worktrees :force t))
+           (multiple-value-bind (timeout present)
+               (%platform-arg-value args "timeout_ms")
+             (list "text"
+                   (%run-dev-probe (%editor-arg args "name")
+                                   (%editor-arg args "env")
+                                   (and present timeout)
+                                   :rev (%editor-arg args "rev")
+                                   :cwd (%editor-arg args "cwd")))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; repair-verify: one call for the whole acceptance loop (EM3 S2)
@@ -1177,10 +1262,10 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
   (let ((lines (uiop:split-string (or text "") :separator '(#\Newline))))
     (or (first lines) "")))
 
-(defun %verify-render-probe (label pass text)
-  "一项探针的 PASS/FAIL 行加上有界的 `@@@' 证据。"
+(defun %verify-render-probe (label status text)
+  "一项探针的 STATUS 行（PASS/FAIL/RED/GREEN）加上有界的 `@@@' 证据。"
   (with-output-to-string (out)
-    (format out "~a: ~a  ~a~%" label (if pass "PASS" "FAIL")
+    (format out "~a: ~a  ~a~%" label status
             (%verify-probe-first-line text))
     (dolist (line (%verify-probe-failure-lines text))
       (format out "  ~a~%" (string-trim " " line)))))
@@ -1237,7 +1322,7 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
       (if (not head-pass)
           (with-output-to-string (out)
             (format out "VERIFY: FAIL~%~a"
-                    (%verify-render-probe "HEAD" nil head-text))
+                    (%verify-render-probe "HEAD" "FAIL" head-text))
             (format out "reason: the acceptance probe is red on HEAD.~%")
             (format out "NEXT: fix the failing line above; do not run the cold parent build, write the ledger or claim fixed.~%"))
           (let* ((parent-error nil)
@@ -1268,7 +1353,7 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
                    (ok (and parent-ok regressions-ok tests-ok)))
               (with-output-to-string (out)
                 (format out "VERIFY: ~a~%" (if ok "PASS" "FAIL"))
-                (format out "~a" (%verify-render-probe "HEAD" t head-text))
+                (format out "~a" (%verify-render-probe "HEAD" "PASS" head-text))
                 (cond
                   (skip-parent
                    (format out "PARENT: SKIPPED  (parent_rev=none; this is not a fix-vs-parent claim)~%"))
@@ -1276,7 +1361,11 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
                    (format out "PARENT: CANNOT_CHECK  ~a~%" parent-error))
                   (t
                    (format out "~a" (%verify-render-probe
-                                     "PARENT" (not parent-pass) parent-text))))
+                                     "PARENT"
+                                     (if parent-pass
+                                         "GREEN (unexpected: not a fix-vs-parent claim)"
+                                         "RED (expected)")
+                                     parent-text))))
                 (format out "~a~%" (%verify-test-line test-row test-error))
                 (when regression-results
                   (format out "REGRESSIONS: ~a  ~{~a~^, ~}~%"

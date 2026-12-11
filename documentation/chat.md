@@ -515,6 +515,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `regressions` 探针，只回 `VERIFY: PASS|FAIL` + 每项的 `@@@` 行。父提交必须红、
     HEAD 必须绿；`parent_rev=none` 跳过父检查（新功能/不变量探针），`skip_tests=true`
     跳过回归。它不写 ledger、不 commit、不写 finish 证据——`NEXT` 行只说剩下什么。
+    父提交 worktree 按 commit 缓存（S4）：同 SHA 第二次不再冷建（实测 40.9s → 5.7s），
+    `run-probe {prune:true}` 清理缓存；TTL/容量用
+    `EIKONAL_PROBE_WORKTREE_TTL_SECONDS` / `EIKONAL_PROBE_WORKTREE_MAX`。
   - **场景与证据（2026-12-11）**：`editor {op:"scene"}` 给 image mode/id/hot/drift/
     loads、window/focus/pane rects、composer ring/region；`editor {op:"finish"}`
     过证据字段（L1/L2/L3；ui/startup/repaint 要 L3 + restart + 截图）。通过后写

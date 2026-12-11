@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 EM3 S4（父提交 worktree 缓存）**：`run-probe {rev}` 不再每次重建
+  detached worktree；按 SHA 缓存在 `<state>/verify-worktrees/<sha>/`，探针文件每次
+  覆盖、fasl 留用，输出加 `reused NIL/T`。TTL 默认 7 天、容量默认 8 个
+  （`EIKONAL_PROBE_WORKTREE_TTL_SECONDS` / `EIKONAL_PROBE_WORKTREE_MAX`），
+  `run-probe {prune:true}` 显式清空并 `git worktree prune`；删除前用路径前缀守卫。
+  `repair-verify` 的父提交检查自动受益。`check-probe-cache` 9/0：同一 HEAD^ 探针
+  第一次 40,985ms、第二次 5,709ms。另把 `repair-verify` 的父提交状态从容易误读的
+  `PARENT: PASS` 改成 `PARENT: RED (expected)` / `GREEN (unexpected...)`。
+  单跑 `real-caret-trap`（N=1）为 101 calls / 183,789 tokens / 97 steps（v5 88 / 127k /
+  81），且该 fixture 是源码级、前 10 次调用 0 live；**不据此声称 S1/S2 有收益**，
+  判据仍待 S5 live-state fixture。
 - **2026-12-11 EM3 S1/S2（运行时快照 + 一键验收）**：新增动态 prompt 段
   `eikonal:runtime-snapshot`（image / 当前动作空间与工具名 / 最近一次 run-probe 的
   `@@@` 行 / 最近一次 run-test 计数 / frame focus+overflow；1200 字符上限，按

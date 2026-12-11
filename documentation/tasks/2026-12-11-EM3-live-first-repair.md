@@ -175,6 +175,21 @@ live 占比、修完后调用数、总 steps/tokens”。S1/S2 没有改善再�
   BUILD-OK（8 条 own compile warning 均为既有：platform 2、live-stream 1、goal 2、
   status 3；新文件 0 warning）。
 
+### S4 探针缓存（2026-12-11，已落地）
+
+- `%probe-worktree` 现在按 SHA 把 detached worktree 留在状态目录
+  `verify-worktrees/<sha>/`，同一 revision 第二次直接复用（探针文件每次从当前
+  checkout 覆盖，fasl 留用）；输出加 `reused NIL/T`。
+- 上限：TTL 默认 7 天（`EIKONAL_PROBE_WORKTREE_TTL_SECONDS`）、容量默认 8 个
+  （`EIKONAL_PROBE_WORKTREE_MAX`）；每次 rev 前按 TTL/容量回收，`run-probe
+  {prune:true}` 是显式全清入口，随后 `git worktree prune`。
+- 只接受 `verify-worktrees/` 下的路径做删除（`%path-prefix-p` 守卫）。
+- 实测（`check-probe-cache.lisp`，9/0）：父提交探针第一次 40,985ms（建+冷编译），
+  第二次 5,709ms（复用），同一 SHA、`built-p T`；prune 后目录和 `git worktree
+  list` 都不再出现。`repair-verify` 的父提交检查因此第二次起不再付冷建。
+- 未做：worktree 的 `_eikonal-fasl` 与 probe 的 `EIKONAL_STATE_DIR` 仍共用；并发
+  两个父提交检查没有额外隔离（S4 只缓存，不做并发调度）。
+
 ### 单跑记录（2026-12-11 22:19，N=1，非判据）
 
 控制 fixture 用真实模型跑过一轮（`dev/agent-eval/bugfix/run.py --fixtures
@@ -190,12 +205,34 @@ EM1 当时（2026-12-11 20:28）的 control-edit 是 29,670 tokens / 5 次工具
 control-answer 18,920 / 1 次；这次更低，但 N=1、控制 fixture 也不含运行时状态，
 **不能当成 S1 的收益**。结果文件 `.scratch/em1/results-20261211-221944.json`。
 
+### caret fixture 单跑（2026-12-11 22:25，N=1；不是 DSH 对照）
+
+用 `6b570ffa` 的隔离 worktree（复制当前 `code/chat/harness` + persona）跑
+`real-caret-prompt.txt`，`:repair`，deepseek-flash：
+
+| 版本 | 通过 | calls | tokens | steps | tool-errors |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| EM1 v5（仅 5 个 mode 文件，无快照） | 是 | 88 | 127,058 | 81 | 0 |
+| EM3 S1/S2（本轮） | 是 | 101 | 183,789 | 97 | 5 |
+
+- 前 10 次调用仍全是 `read`/`bash`/`run-probe`，**live 工具 0 次**；第一次源码编辑在
+  第 58 次（v5 是第 33 次）；`repair-verify` 在第 85 次用了 1 次，`run-test` 2 次，
+  `editor` 1 次。5 个 tool-error 含 `ask_user_question` 与两次 `run-test` 失败。
+- `repair-verify` 本次输出 `VERIFY: FAIL` 是正确的：HEAD 绿、父提交红，但两边 checkout
+  的 image 套件是 384/2（`check-api-surface` 等旧 checkout 与复制代码的差异）、模型又
+  选了在该 checkout 上红的 `check-line-prefix.lisp` 回归。工具没有掩盖红。
+- 这次运行**没有显示 S1/S2 降低调用数**（数值反而更高），但：(1) N=1，v5 自身的四次
+  运行就在 127k–358k/88–137 之间摆；(2) 该 fixture 是源码级 bug，前 10 次调用确实
+  不该有 live 需求，符合「不硬逼 live」的不变量。因此不能据此判定 S1/S2 有效或无效；
+  要判它，需要 S5 的 live-state fixture。
+- 新发现的输出可读性问题已修：`PARENT: PASS` 在「父提交红」时也会出现，现改为
+  `PARENT: RED (expected)` / `GREEN (unexpected: not a fix-vs-parent claim)`。
+
 ### 未做 / 判据（下次会话从这里开始）
 
-- **EM3 判据本身还没量**：同一条 caret fixture 的 eikonal vs DSH 对照（前 10 次调用
-  的 live 占比、修完调用数、总 steps/tokens）尚未跑；`real-caret-trap` 需要
-  `6b570ffa` 的 worktree + 新 mode 代码，本轮没搭。S1/S2 只是把默认可达路径缩短，
-  没有数据前不能声称调用数下降。
+- **EM3 判据本身还没量**：同一条 caret fixture 的 eikonal vs DSH 对照尚未跑；本轮只有
+  eikonal 单边、且该 fixture 是源码级。S5 live-state fixture 才是 S1/S2 的判据。
+- DSH 对照要另起干净 workspace，并接受 96.7k/41 是 EM1 当时的数据，不是本轮复测。
 - S3 live-first 门、S4 探针缓存、S5 live-state fixture 未开工；按原计划等 S1/S2
   的对照数据再决定。
 - 没有自动 ledger/commit；`repair-verify` 只给 NEXT。真实模型是否会照 NEXT 做，
