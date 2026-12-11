@@ -144,6 +144,23 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
 现在唯一实现是 EIKONAL.BASE::%SESSION-SYNC-BUFFER-POINT，GUI 只做转发。"
   (base::%session-sync-buffer-point session position))
 
+(defun document-surface-fold-block-gap (document position)
+  "把「块路径上的缝隙」折成块内第一个叶子缝隙；其它位置原样返回。
+
+CM3 §1.1：光标永远不落在块路径上。这个折叠以前只在 `DOCUMENT-SURFACE-SET-CARET`
+里做，移动函数在**落点入 state 之前**用原始位置算几何、判断方向，于是上下移动可能
+先选中一个块起点（几何在上方），写入时被折回块内第一行（几何又回到同一 y）——
+用户看到的就是「按上不动、在块里循环」（2026-12-11 嵌套引用块复现）。现在这个折叠
+是一个公开函数，移动路径在判断方向之前也用它。"
+  (if (and document position)
+      (let* ((path (doc:document-position-path position))
+             (node (doc:document-node-at-path document path)))
+        (if (and node (eq (doc:node-kind node) :block)
+                 (zerop (doc:document-position-offset position)))
+            (or (doc:document-gap-next document position) position)
+            position))
+      position))
+
 (defun document-surface-set-caret (pane position)
   "移动光标；有 mark 时把选区更新为 mark..POSITION，否则清掉选区。
 
@@ -165,13 +182,7 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
       ;; 停止位也一样（前缀不是文档位置，移动位置就等于离开前缀）。放在这里，
       ;; 点击/搜索/撤销/翻页不需要各自记着清。
       ;; CM3 §1.1：光标永远不落在块路径上；块路径折到第一个叶子缝隙。
-      (when (and document position)
-        (let* ((path (doc:document-position-path position))
-               (node (doc:document-node-at-path document path)))
-          (when (and node (eq (doc:node-kind node) :block)
-                     (zerop (doc:document-position-offset position)))
-            (setf position (or (doc:document-gap-next document position)
-                               position)))))
+      (setf position (document-surface-fold-block-gap document position))
       (setf (eikonal.editor.surface:document-surface-caret-affinity pane) nil
             (eikonal.editor.surface:document-surface-caret-goal pane) nil
             (eikonal.editor.surface:document-surface-caret-prefix pane) nil

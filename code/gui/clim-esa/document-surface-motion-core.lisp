@@ -64,7 +64,9 @@ position x); NIL when there is no line in that direction.
 一屏幕格」就继续往同方向走一行，直到真的动了或不走了（文档头/尾给 NIL）。位置相同但亲
 和变了不算卡住：那是软换行边界两侧的可见切换（光标从下一行行首跳到上一行行尾）。
 "
-  (let* ((layout (document-surface-layout pane))
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (layout (document-surface-layout pane))
          (caret (eikonal.editor.surface:document-surface-caret pane))
          (lines (and layout (eikonal.typesetting:layout-content-lines layout))))
     (when (and layout caret lines (plusp (length lines)))
@@ -94,8 +96,10 @@ position x); NIL when there is no line in that direction.
                                       ;; 命中给的是盒的原始拼法；落进 view state 之前
                                       ;; 折成规范缝隙，否则 up 再 down 会停在同一个
                                       ;; 屏幕格、却是另一个 state（2026-12-11 红例）。
-                                      (eikonal.typesetting:layout-canonical-position
-                                       layout hit))))
+                                      (document-surface-fold-block-gap
+                                       document
+                                       (eikonal.typesetting:layout-canonical-position
+                                        layout hit)))))
                            (when hit-position
                              (let ((side (and (eikonal.document:position=
                                                hit-position
@@ -115,7 +119,20 @@ position x); NIL when there is no line in that direction.
                                               (eql side
                                                    (and (eq affinity :next) :next)))
                                              (%document-surface-same-display-cell-p
-                                              from-x from-y to-x to-y))
+                                              from-x from-y to-x to-y)
+                                             ;; 落点必须真的在方向上：候选行在上面，
+                                             ;; 命中的缝隙却可能属于同一 y 的另一个块
+                                             ;; 行（嵌套块的行首共用块起点）。只看
+                                             ;; 「同一屏幕格」挡不住 x 变了、y 没变
+                                             ;; 的落点——用户看到的是「按上不动/在块里
+                                             ;; 来回」（2026-12-11 嵌套引用块复现）。
+                                             (not (and (numberp from-y)
+                                                       (numberp to-y)
+                                                       (if (eq direction :up)
+                                                           (< to-y (- from-y
+                                                                      +display-row-cell-tolerance+))
+                                                           (> to-y (+ from-y
+                                                                      +display-row-cell-tolerance+))))))
                                    (return (values
                                             (eikonal.document:document-position-index
                                              hit-position)
