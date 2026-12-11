@@ -68,8 +68,9 @@
 - **S3 已落地（2026-12-11）**：`EIKONAL.TYPESETTING:CARET-CELL` +
   `CARET-CELL-NEXT/PREV/VERTICAL`；字符/上下移动只交换细胞，块折叠在判断几何之前。
   见 [caret-trap-in-blocks](2026-12-11-caret-trap-in-blocks.md)。
-- **S4 单一绘制入口**：`CELL-BOX` 由 drawing / hit-test / caret-rect 共用，
-  删掉「按拼法选行」的分支。
+- **S4 已落地（2026-12-11）**：`DOCUMENT-SURFACE-CARET-METRICS` 是绘制、光标矩形
+  和 IME 位置的唯一度量来源（X/Y/ASCENT/DESCENT/WIDTH/CHARACTER/STYLE）；
+  `DRAW-CARET` 与 `CARET-RECT` 不再各自决定宽度。
 
 ## 未完成
 

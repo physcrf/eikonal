@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 光标绘制（S4）：画的和擦的同一个矩形**：`DRAW-CARET` 与
+  `CARET-RECT` 以前各算一遍宽度——绘制会按「行内对象旁 2px / 空处 blank width」
+  改方块宽度，重画矩形只认字符格/blank，行内对象、空白格、生成前缀上可能留下残影
+  或擦掉不该擦的像素。新增 `DOCUMENT-SURFACE-CARET-METRICS` 作为唯一度量
+  （X/Y/ASCENT/DESCENT/WIDTH/CHARACTER/STYLE），画、擦、IME 位置都从它取。
+  回归：caret-line-start 13/0、caret-point 16/0、chat-caret-repaint 14/0、
+  repaint-idempotence 6/0、escape 3/0、表格 14/0、`make smoke` 22/0。
 - **2026-12-11 用户气泡里的字跑到最左边（根因已修）**：排版的「克隆行」不是克隆 ——
   `%CLONE-LINE` 把盒的 X 原地重排成从 0 起的累计宽，再把**同一批盒对象**挂到新行上；
   段落缓存里的行、以及用同一段落缓存排出来的、已经交给窗格的版面，指向的正是这批对象。

@@ -68,8 +68,16 @@
 `check-chat-caret-repaint` 14/0、`check-repaint-idempotence` 6/0、
 `check-chat-transcript-up-motion` 5/0、`make smoke` 22/0。
 
+## S4：单一 cell→box 度量（2026-12-11 同天落地）
+
+`document-surface-caret-metrics` 收掉「这一格画多宽」：字符格 / 行内对象旁 2px /
+空处 blank width 只在这里决定；`document-surface-draw-caret` 和
+`document-surface-caret-rect` 都从它取 X/Y/ASCENT/DESCENT/WIDTH/CHARACTER/STYLE。
+以前绘制路径会改宽度、重画矩形不知道，对象/空白格/前缀附近可能「画的和擦的不是
+同一个矩形」。回归：caret-line-start 13/0、caret-point 16/0、chat-caret-repaint 14/0、
+repaint-idempotence 6/0、escape 3/0、表格 14/0。
+
 ## 未完成
 
-- S4（单一 cell→box 绘制入口）仍未做；当前绘制/光标矩形共用 position+side，但盒选择
-  仍是独立函数。
+- 活窗口目视仍是最后一步（离屏全绿）。
 - 活窗口目视：离屏 fixture 全绿，仍要在 `./run.sh` 里在聊天/代码卡片/表格上各按一次。

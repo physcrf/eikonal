@@ -4,43 +4,25 @@
 (defun document-surface-caret-rect (pane)
   "光标块在窗格坐标里的矩形（四周留 2 像素余量）；算不出来给 NIL。
 
-**坐标必须和 DOCUMENT-SURFACE-DRAW-CARET 同源**，所以这里走
-DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者是版面坐标，少加了
-左边那 `+DOCUMENT-SURFACE-INSET+` 像素的留白。差了这 12 像素，矩形就比真正画出来的方块
-左移一格：重画时**新**方块被裁掉右边一截（裁剪区只到新矩形右缘），**旧**方块右边留下一条
-10 像素的残影。往右移时下一个矩形恰好盖住那条残影，往左移时它留在屏幕上 —— 用户
-2026-11-02 报的「从左往右没有残影，从右往左有」就是它（在此之前，不擦底让整块都留着，
-方向看不出来）。"
+**坐标/宽度必须和 DOCUMENT-SURFACE-DRAW-CARET 同源**，所以两边都走
+`DOCUMENT-SURFACE-CARET-METRICS`：坐标是 LAYOUT-STOP-GEOMETRY 的窗格换算，宽度是
+「这一格到底画多宽」（字符格 / 行内对象旁 2px / 空处 blank width）。2026-12-11 S4
+之前这里自己按字符格/blank 宽度算，绘制路径还会把对象旁的方块改成 2px，于是
+「画的和擦的不是同一个矩形」，对象/空白格附近可能留残影或擦掉不该擦的像素。"
   (let* ((layout (document-surface-layout pane))
          (caret (and layout (eikonal.editor.surface:document-surface-caret pane)))
          (session (and caret (document-surface-session pane)))
          (state (and session (base:session-view-state session))))
     (when (and layout caret state)
-      (let ((index (doc:document-position-index caret))
-            (offset (doc:document-position-offset caret))
-            (affinity (document-surface-caret-affinity pane)))
-        (multiple-value-bind (x y ascent descent)
-            (document-surface-caret-pixels pane layout index offset
-                                          (eq affinity :next))
-          (when (and x y)
-            (let* ((scroll (base:view-state-scroll state))
-                   (draw-y (document-surface-content-origin-y scroll))
-                   (top (+ y draw-y))
-                   ;; 宽度和 DRAW-CARET 用同一份：字符格宽优先（汉字两格），空处用
-                   ;; DOCUMENT-SURFACE-BLANK-CARET-WIDTH 给的字符格方块；算小了会留下
-                   ;; 半块旧光标。
-                   (width (or (multiple-value-bind (cell-width character style)
-                                  (document-surface-caret-cell
-                                   layout index offset (eq affinity :next) caret
-                                   (eikonal.editor.surface:document-surface-caret-prefix
-                                    pane))
-                                (declare (ignore character style))
-                                (and cell-width (plusp cell-width) cell-width))
-                              (document-surface-blank-caret-width
-                               pane ascent descent)))
-                   (height (+ ascent descent)))
-              (eikonal.clim:make-bounding-rectangle (- x 2) (- top 2)
-                                                   (+ x width 2) (+ top height 2)))))))))
+      (multiple-value-bind (x y ascent descent width)
+          (document-surface-caret-metrics pane :layout layout)
+        (when (and x y)
+          (let* ((scroll (base:view-state-scroll state))
+                 (draw-y (document-surface-content-origin-y scroll))
+                 (top (+ y draw-y))
+                 (height (+ ascent descent)))
+            (eikonal.clim:make-bounding-rectangle (- x 2) (- top 2)
+                                                 (+ x width 2) (+ top height 2))))))))
 
 (defun %repaint-erase-region (pane medium region)
   "把 REGION 的包围矩形先填成窗格底色，再让调用方在上面重画。

@@ -251,12 +251,52 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
 
 (declaim (ftype (function (t) t) eikonal.editor.surface:document-surface-inline-object-at-caret))
 
+(defun document-surface-caret-metrics (pane &key layout)
+  "光标这一格的统一度量：`(values X Y ASCENT DESCENT WIDTH CHARACTER STYLE)`。
+
+2026-12-11 S4：`DOCUMENT-SURFACE-DRAW-CARET` 与 `DOCUMENT-SURFACE-CARET-RECT` 以前
+各算一遍宽度：绘制路径会按「行内对象相邻」把方块改成 2px 竖线、空处用 blank width，
+而重画矩形只认字符格/blank width。普通文字上两者恰好一样；行内对象、空白格、生成前缀
+上就可能「画的是 2px、擦的是整格」，留下残影/擦不干净。这里把「这一格画多宽」收成
+一个函数，画和擦都用它。
+
+X/Y 来自 `DOCUMENT-SURFACE-CARET-PIXELS`（唯一的 stop geometry 入口），字符格来自
+`DOCUMENT-SURFACE-CARET-CELL`；两者用同一个 side/prefix，不会再各选一次行。"
+  (let* ((layout (or layout (document-surface-layout pane)))
+         (caret (and layout (eikonal.editor.surface:document-surface-caret pane))))
+    (when caret
+      (let* ((index (doc:document-position-index caret))
+             (offset (doc:document-position-offset caret))
+             (affinity (document-surface-caret-affinity pane))
+             (side (eq affinity :next))
+             (prefix (eikonal.editor.surface:document-surface-caret-prefix pane)))
+        (multiple-value-bind (x y ascent descent)
+            (eikonal.editor.surface:document-surface-caret-pixels
+             pane layout index offset side)
+          (when (and x y)
+            (multiple-value-bind (cell-width character style)
+                (document-surface-caret-cell layout index offset side caret prefix)
+              (let ((width
+                      (cond
+                        ((and (eikonal.editor.surface:document-surface-inline-object-adjacent-p
+                               pane)
+                              (document-surface-object-on-caret-line-p pane))
+                         2)
+                        ((and cell-width (plusp cell-width)) cell-width)
+                        (t (document-surface-blank-caret-width
+                            pane ascent descent)))))
+                (values x y ascent descent width character style)))))))))
+
 (defun document-surface-draw-caret (pane layout draw-y)
   "画光标；输入法正在输入时画 preedit，并告诉 port 候选框该贴在哪。
 
 可用状态下的光标是**实心方块 + 反白字**（主题 `cursor' face 的背景/前景），不是
 2px 竖条：这块 surface 现在同时是主编区、聊天输入框和对话区，用户一直用的是方块
-光标；主题 face 也是按「背景=光标块」定义的。"
+光标；主题 face 也是按「背景=光标块」定义的。
+
+2026-12-11 S4：几何/宽度/字符格全部来自 `DOCUMENT-SURFACE-CARET-METRICS`，和
+`DOCUMENT-SURFACE-CARET-RECT` 同一个来源；以前这里单独决定「对象旁边 2px / 空处
+blank width」，重画矩形不知道，可能画出界或擦不干净。"
   ;; 行内对象自己在画光标时（聚焦的公式画一条窄的结构光标），surface 这块实心方块会
   ;; 正好压在它和对象第一个字上 —— 用户看到的是「光标不跟着移动、盖住下面的字符」
   ;; （2026-11-22）。对象没有自己的光标（图片/链接/没在编辑的公式）时照旧画方块。
@@ -267,85 +307,51 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
       (return-from document-surface-draw-caret nil)))
   (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
     (when caret
-      (let ((index (doc:document-position-index caret))
-            (offset (doc:document-position-offset caret))
-            (affinity (document-surface-caret-affinity pane)))
-        (multiple-value-bind (x y ascent descent)
-            (eikonal.editor.surface:document-surface-caret-pixels pane layout index offset
-                                          (eq affinity :next))
-          (when (and x y)
-            (let* ((top (+ y draw-y))
-                   (height (+ ascent descent))
-                   (space-width (with-noted-errors ()
-                                  (eikonal.clim:stream-character-width pane #\Space))))
-              (multiple-value-bind (composition composition-caret)
-                  (%document-surface-text-editing pane)
-                (if (and composition (plusp (length composition)))
-                    (%document-surface-draw-composition
-                     pane x (+ top ascent) ascent descent
-                     composition composition-caret)
-                    (multiple-value-bind (cell-width character style)
-                        (document-surface-caret-cell layout index offset
-                                                     (eq affinity :next)
-                                                     caret
-                                                     (eikonal.editor.surface:document-surface-caret-prefix
-                                                      pane))
-                      (let ((width (if (and (eikonal.editor.surface:document-surface-inline-object-adjacent-p
-                                            pane)
-                                           ;; 对象必须在**同一视觉行**上：独占一行的
-                                           ;; display 公式后面那个字，光标仍是宽方块
-                                           ;; （用户 2026-12-09 报「段首的 T，光标落
-                                           ;; 上去的时候有偏差」）。
-                                           (document-surface-object-on-caret-line-p
-                                            pane))
-                                       ;; 光标在行内对象前/后（或紧挨着前一个文本节点
-                                       ;; 末尾）时，宽方块会盖住对象的第一个字形
-                                       ;; （用户 2026-11-24：f 被光标遮住）。
-                                       ;; 对象自己不画 caret 时用一条细竖线。
-                                       2
-                                       (or (and cell-width
-                                                (plusp cell-width)
-                                                cell-width)
-                                           ;; 行尾/空行/块边界上没有字符格可踩：给一个
-                                           ;; 字符格宽的方块（见
-                                           ;; DOCUMENT-SURFACE-BLANK-CARET-WIDTH），不能
-                                           ;; 退回一个空格宽 —— 等比字体里空格只有 4px，
-                                           ;; 光标看上去就是一根竖条（用户 2026-12-09）。
-                                           (document-surface-blank-caret-width
-                                            pane ascent descent)))))
-                        (multiple-value-bind (top-inset bottom-inset)
-                            (document-surface-caret-block-insets
-                             ascent descent)
-                          ;; CG1.3：光标矩形由高亮记录 replay，不再直接
-                          ;; draw-rectangle*；记录让光标进入 output record 世界。
-                          (let ((record
-                                  (eikonal.typesetting.clim:add-typeset-highlight-record
-                                   pane
-                                   x (+ top top-inset)
-                                   width
-                                   (- height bottom-inset top-inset)
-                                   :ink (document-surface-caret-ink)
-                                   :role :caret)))
-                            (eikonal.clim:replay-output-record record pane))
-                          (when character
-                            (eikonal.clim:with-drawing-options
-                                (pane :ink (document-surface-caret-text-ink)
-                                      :text-style (or style
-                                                      (with-noted-errors ()
-                                                        (eikonal.clim:medium-text-style
-                                                         pane))))
-                              (eikonal.clim:draw-text*
-                               pane (string character)
-                               x (+ top ascent))))))))
-                ;; **每次画光标都上报 IME 位置，不能只在组合中上报**：SDL2 的
-                ;; :TEXTEDITING 事件只带文本、不带 sheet，NOTE-TEXT-EDITING 要靠
-                ;; NOTE-TEXT-INPUT-POSITION 事先记下的 text-input-sheet 认领这块
-                ;; 窗格。只在组合中上报是鸡生蛋：第一次组合时 sheet 还是 NIL，
-                ;; 事件没有归属，preedit 不画、候选窗也没位置，只能落在窗口左上角
-                ;; （用户 2026-11-01 报的）。光标一画就把位置交给 port，组合事件
-                ;; 到达时 sheet 已经认好，候选窗也跟着光标走。
-                (%document-surface-note-caret-position
-                 pane x top (or space-width 2) height)))))))))
+      (multiple-value-bind (x y ascent descent width character style)
+          (document-surface-caret-metrics pane :layout layout)
+        (when (and x y)
+          (let* ((top (+ y draw-y))
+                 (height (+ ascent descent))
+                 (space-width (with-noted-errors ()
+                                (eikonal.clim:stream-character-width pane #\Space))))
+            (multiple-value-bind (composition composition-caret)
+                (%document-surface-text-editing pane)
+              (if (and composition (plusp (length composition)))
+                  (%document-surface-draw-composition
+                   pane x (+ top ascent) ascent descent
+                   composition composition-caret)
+                  (multiple-value-bind (top-inset bottom-inset)
+                      (document-surface-caret-block-insets ascent descent)
+                    ;; CG1.3：光标矩形由高亮记录 replay，不再直接
+                    ;; draw-rectangle*；记录让光标进入 output record 世界。
+                    (let ((record
+                            (eikonal.typesetting.clim:add-typeset-highlight-record
+                             pane
+                             x (+ top top-inset)
+                             width
+                             (- height bottom-inset top-inset)
+                             :ink (document-surface-caret-ink)
+                             :role :caret)))
+                      (eikonal.clim:replay-output-record record pane))
+                    (when character
+                      (eikonal.clim:with-drawing-options
+                          (pane :ink (document-surface-caret-text-ink)
+                                :text-style (or style
+                                                (with-noted-errors ()
+                                                  (eikonal.clim:medium-text-style
+                                                   pane))))
+                        (eikonal.clim:draw-text*
+                         pane (string character)
+                         x (+ top ascent)))))))
+            ;; **每次画光标都上报 IME 位置，不能只在组合中上报**：SDL2 的
+            ;; :TEXTEDITING 事件只带文本、不带 sheet，NOTE-TEXT-EDITING 要靠
+            ;; NOTE-TEXT-INPUT-POSITION 事先记下的 text-input-sheet 认领这块
+            ;; 窗格。只在组合中上报是鸡生蛋：第一次组合时 sheet 还是 NIL，
+            ;; 事件没有归属，preedit 不画、候选窗也没位置，只能落在窗口左上角
+            ;; （用户 2026-11-01 报的）。光标一画就把位置交给 port，组合事件
+            ;; 到达时 sheet 已经认好，候选窗也跟着光标走。
+            (%document-surface-note-caret-position
+             pane x top (or space-width 2) height)))))))
 
 (defun document-surface-line-number-map (pane layout)
   "LAYOUT 每一行（下标）对应文档里的逻辑行号；按 layout 缓存。
