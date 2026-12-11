@@ -632,6 +632,10 @@ pinned by `check-action-space`."
           ;; 但 tokens 从 131k 升到 314k，仍未修好）；EIKONAL_REPAIR_BASH_GATE=1 打开。
           (when (repair-bash-gate-enabled-p)
             (eikonal.harness.api:on-event ctx 'tools/pre-execute '%repair-bash-gate
+                                          :prepend t))
+          ;; EM3 S8: :repair 的源码读取窗口门。默认关，先做实验。
+          (when (repair-read-gate-enabled-p)
+            (eikonal.harness.api:on-event ctx 'tools/pre-execute '%repair-read-gate
                                           :prepend t)))
       (error (condition)
         (warn "编辑器工具没注册上（聊天照常）：~a" condition)))

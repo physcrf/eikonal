@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM3 S8（源码读取窗口门，opt-in，负结果）**：`:repair` 下
+  `.lisp/.asd/.lsp` 的 `read` 必须 `offset`+`limit` 且 `limit <= 200`，否则拒绝并
+  提示 source-outline；`EIKONAL_REPAIR_READ_GATE=1` 打开，默认关。分类器
+  `check-repair-read-gate` 11/0。同一隔离 clone 实测开门 **156 calls / 147 steps /
+  394,060 tokens**（probe 绿但回合以内部错误收尾），比关门的 109 / 104 / 142,618
+  更差；`:runtime-dev` 对照 160 / 158 / 392,250 也更差。结论：不再加门/减 prompt，
+  当前 repair 配置已是最佳。
 - **2026-12-12 用户气泡账本收口**：`editor-finish`（L1/pure）返回 ACCEPTED，证据
   `.git/eikonal-evidence/manual-4005995712.json`；父 `a32e77b0` 探针 4 红、HEAD 7/0，
   用户此前已 L3 人工确认。`editor-verify-run` 独立子代理未跑，账本状态改 fixed 并

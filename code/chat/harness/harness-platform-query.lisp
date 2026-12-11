@@ -268,6 +268,66 @@ read 全文比 bash 截断更贵。默认关，保留 opt-in 让后续实验能�
                 (list :kind :deny :reason reason))))
         (funcall next))))
 
+;;; ---------------------------------------------------------------------------
+;;; S8: REPAIR 的源码读取窗口门（2026-12-12）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 最终 EM3 对照里 eikonal 28 次 read 共 ~143k 字符，其中一次 400 行（26k 字符）、
+;;; 一次整文件（16k）；DSH 只有 12 次 read，多数用截断的 bash 切片。token 差主要
+;;; 来自整文件读。S8 只限制 :repair 下的 **源码文件（.lisp/.asd）**：必须给
+;;; offset+limit 且 limit ≤ 200；没有窗口就拒绝并提示先 source-outline。非源码文件
+;;; （日志/页面/图片）不受影响。
+
+(defparameter +repair-read-window-limit+ 200
+  "REPAIR 下读源码允许的最大行窗口。")
+
+(defun repair-read-gate-enabled-p ()
+  (let ((value (uiop:getenv "EIKONAL_REPAIR_READ_GATE")))
+    (and value
+         (plusp (length value))
+         (not (member (string-downcase value) '("0" "no" "false" "off") :test #'string=)))))
+
+(defun %repair-source-file-p (path)
+  (and path
+       (member (string-downcase (or (pathname-type (pathname path)) ""))
+               '("lisp" "asd" "lsp") :test #'string=)))
+
+(defun %repair-read-request-allowed-p (path offset-p offset limit-p limit)
+  "源码文件必须带 offset+limit 且 limit ≤ +REPAIR-READ-WINDOW-LIMIT+。"
+  (declare (ignore offset))
+  (if (not (%repair-source-file-p path))
+      (values t nil)
+      (cond
+        ((not (and offset-p limit-p))
+         (values nil
+                 (format nil "REPAIR_READ_WINDOW: read ~a in a bounded window: pass offset and limit (limit <= ~d), or use lisp-inspect {op:\"source-outline\"} first. A whole source file is too expensive here."
+                         path +repair-read-window-limit+)))
+        ((or (not (integerp limit)) (> limit +repair-read-window-limit+))
+         (values nil
+                 (format nil "REPAIR_READ_WINDOW: limit ~s is too large for ~a; use limit <= ~d (and offset), or source-outline."
+                         limit path +repair-read-window-limit+)))
+        (t (values t nil)))))
+
+(defun %repair-read-gate (exec next)
+  "tools/pre-execute listener: 在 :repair 下限制源码整文件读取。"
+  (let* ((tool (or (eikonal.harness.api.values:execution-name exec) ""))
+         (agent (eikonal.harness.api.values:execution-agent exec))
+         (mode (agent-action-space-mode agent)))
+    (if (and (eq mode :repair) (string= tool "read"))
+        (let* ((arguments (eikonal.harness.api.values:execution-arguments exec))
+               (path (nth-value 0 (eikonal.harness.util.json:json-object-field
+                                   arguments "file_path"))))
+          (multiple-value-bind (offset offset-p)
+              (eikonal.harness.util.json:json-object-field arguments "offset")
+            (multiple-value-bind (limit limit-p)
+                (eikonal.harness.util.json:json-object-field arguments "limit")
+              (multiple-value-bind (allowed reason)
+                  (%repair-read-request-allowed-p path offset-p offset limit-p limit)
+                (if allowed
+                    (funcall next)
+                    (list :kind :deny :reason reason))))))
+        (funcall next))))
+
 (defun %editor-command-gate (exec next)
   "tools/pre-execute listener: ask before destructive editor/runtime actions.
 

@@ -342,6 +342,27 @@ regressions list.
   bash、28 次 read、12 次 grep）。这是 S6 之后剩余的真实差距，不是再调 prompt
   能解决的；EM3 到此收口。
 
+### S8 源码读取窗口门 + runtime-dev 对照（2026-12-12，单次，负结果）
+
+在读 gate 之前先定位 token 差：最终 repair 跑里 28 次 `read` 共 ~143k 字符，其中
+一次 400 行（26k）、一次整文件（16k）；DSH 只有 12 次 read，多数用截断的 bash
+切片。假设：限制源码整文件读能省 token。
+
+- S8 gate（`EIKONAL_REPAIR_READ_GATE=1`，默认关）：`:repair` 下 `.lisp/.asd/.lsp`
+  的 `read` 必须 `offset`+`limit` 且 `limit <= 200`，否则拒绝并提示
+  `lisp-inspect source-outline`。
+- 同一隔离 clone 实测：**156 calls / 147 steps / 394,060 tokens / 750.9s / 5 errors**；
+  probe 最终绿了，但回合以内部错误收尾，且 read 反而涨到 48 次（被切成很多窗口）。
+  门的判定/提示本身工作（`check-repair-read-gate` 11/0），但成本更差。
+- 另一个对照：同一 fixture 用 `:runtime-dev`（没有 repair 停手/证据 preamble、无
+  100 步预算）：**160 calls / 158 steps / 392,250 tokens**，最终修好并提交，但比
+  `:repair` 的 109 / 104 / 142,618 更贵。说明 repair 的 guardrails 不是成本来源，
+  去掉反而更散。
+- 结论：read 窗口门默认关；当前最佳仍是 `:repair` + S6 措辞 + S7 失败名 + 150 步。
+  继续压成本不应再加门/减 prompt；剩下的是「先绿后全套验证/台账/提交」这段协议本身
+  （S7 已把翻日志去掉）。如果要严格比 fix-only，应另设一个「probe 绿即停」的
+  fixture 对照组，而不是改产品默认。
+
 ### 未做 / 判据（下次会话从这里开始）
 
 - **S6 结论**：停手措辞是真实失败原因；改成「不能复现才停」后 probe 在 100 步内
