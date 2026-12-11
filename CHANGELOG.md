@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 P3 公式任务 + `command-failed` 修复**：
+  `dev/agent-eval/document/formula-append/` 在 `.eikon` 页里用
+  `page-set-node` 插入 `E = mc^2` 并保存。三次跑暴露并修了两层：①
+  `platform-call-command` 用 platform 包里的 `command-failed` 符号，但条件类在
+  `eikonal.editor.base`，模型只看到“does not designate a condition class”；改为
+  `eikonal.editor.base:command-failed`。② fixture 的 preamble 没声明
+  `:requires ("eikonal.math")`，操作符被正确拒绝。最终一次 64 calls / 48 steps /
+  70,605 tokens / 109.8s，TEXT+FORMULA、revision 0→1、保存，check 通过。
 - **2026-12-12 EM2 P2 undo 验证**：`check-document-undo-live` 在离屏 frame 的
   `.eikon` 页面上走 `editor-edit-in-frame` 做 `lazy→sleepy`（revision 0→1），再用
   用户命令 `undo` 一次回到 `lazy`（revision 2），`redo` 回到 `sleepy`（revision 3）；

@@ -36,6 +36,20 @@ sbcl --non-interactive --disable-debugger --load dev/agent-eval/bugfix/run-turn.
 sh dev/agent-eval/document/paragraph-edit/check.sh "$tmp/page.eikon"
 ```
 
+## formula-append
+
+The page says `Energy: ` and declares `:requires ("eikonal.math")`; the task is
+to add a display formula `E = mc^2` below the paragraph with
+`editor-act {op:"call-command", name:"page-set-node", argument:"+1 (math-formula
+(seq #\\E #\\= #\\m (sup #\\c 2)) :style :display :version 1)"}` and save.
+`check.sh` requires a real `(math-formula …)` node with `sup`, not a literal
+`$...$` text run.
+
+First successful run (2026-12-12): 64 calls / 48 steps / 70,605 tokens / 109.8s;
+one TEXT node plus one FORMULA node, revision 0→1, saved.  The run also exposed
+`platform-call-command` signalling a `command-failed` symbol without a class in
+the platform package; that is fixed (see the EM2 task §5).
+
 `EM1_PAGE` is optional support in `run-turn.lisp` (2026-12-12): it opens the page
 before the bridge/turn so the `:document` action space and its
 `eikonal:document-context` section see a real document page.

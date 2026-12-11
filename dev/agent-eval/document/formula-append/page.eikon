@@ -1,0 +1,2 @@
+(preamble :version 1 :requires ("eikonal.math") :title "Formula task")
+(document "Energy: ")

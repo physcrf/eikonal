@@ -177,7 +177,7 @@ slice (their text is not a single buffer string)."
                     :checkpoint (getf checkpoint :id)
                     :checkpoint-path (getf checkpoint :path)
                     :value (command-outcome-value outcome))
-              (error 'command-failed :outcome outcome)))))))
+              (error 'eikonal.editor.base:command-failed :outcome outcome)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 产物：插件提供的平台工具

@@ -81,6 +81,30 @@ worktree/仓库状态还没条件移除。
 
 ## 5. 结果
 
+### P3 公式任务（2026-12-12）
+
+fixture `dev/agent-eval/document/formula-append/`：页面 `Energy: `，任务是在段落下方
+插入一个 display 公式 `E = mc^2` 并保存；check 要求盘上出现 `(math-formula …)` 与
+`sup` 节点，而不是字面 `$...$` 文本。
+
+三次跑出来的是一条真实的错误链，每一层都修了：
+
+1. **命令失败信息不可读**：`platform-call-command` 用
+   `(error 'command-failed …)`，但该条件类在 `eikonal.editor.base`，platform 包里的
+   同名符号没有类 → 模型只看到 `COMMAND-FAILED does not designate a condition class`。
+   改成 `eikonal.editor.base:command-failed`。这是 `editor-act call-command` 的通用
+   缺陷，不只是公式。
+2. **页面没声明 provider**：fixture 的 preamble 只有 `:requires ()`，`math-formula`
+   操作符被正确拒绝（“provider eikonal.math”）。给 fixture 加
+   `:requires ("eikonal.math")`；模型这次看到了真实原因。
+3. **page-set-node 语法**：模型先用 `(seq (var "E") …)`，后来改用页面写回的短形式
+   `(math-formula (seq #\E #\= #\m (sup #\c 2)) :style :display :version 1)`。
+   document 模式的路由里给了这个形式与 `+N` 插入槽。
+
+最终一次：**completed，64 calls / 48 steps / 70,605 tokens / 109.8s**；工具仍是
+editor/editor-act/read/grep/read_image（无 shell/lisp）。页面从 1 个 TEXT 节点变成
+TEXT + INLINE-OBJECT(FORMULA)，revision 0→1，`save-buffer` 落盘，check 通过。
+
 ### P2/P4 首个端到端文档任务（2026-12-12）
 
 - 新 fixture `dev/agent-eval/document/paragraph-edit/`：页面正文
@@ -98,7 +122,7 @@ worktree/仓库状态还没条件移除。
   `.eikon`，走 `editor-edit-in-frame` 做 `lazy→sleepy`，revision 0→1；用户命令
   `undo` 一次回到 lazy、revision 2；`redo` 回到 sleepy、revision 3。即一个编辑
   确实是一个 undo 步、旧文本可恢复。
-- P3 公式、P4 的对比/默认切换仍未做。
+- P4 的对比/默认切换仍未做（P3 已有一个公式任务，但写作/数学 persona 的其它形状未覆盖）。
 
 ### P1 文档工具路由（2026-12-12，第一片）
 

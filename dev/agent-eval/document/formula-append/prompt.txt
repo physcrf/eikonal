@@ -1,0 +1,1 @@
+Add a display formula E = mc^2 below the paragraph in the current page, then save the page. Use editor-act call-command page-set-node with a page form; report the node index and the revision. Do not use shell commands.

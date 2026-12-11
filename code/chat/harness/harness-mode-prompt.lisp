@@ -111,7 +111,10 @@ not a shell copy of it."
 - Edit the page through editor-act {op:\"edit\"}: one transaction per change, pass the
   revision the page reports, and keep the old text so the edit is undoable.
 - Save with editor-act {op:\"call-command\"} (save) and undo with editor-act {op:\"undo\"}.
-- Formulas use $...$ / $$...$$ and must render in the document.
+- Formulas use $...$ / $$...$$ and must render in the document. To insert a real
+  formula/object node, use editor-act {op:\'call-command\', name:\'page-set-node\',
+  argument:\'+N (math-formula (seq #\\E #\\= #\\m (sup #\\c 2)) :style :display :version 1)\'};
+  editor {op:\'document\'} lists the node indices and N is the insert-before slot.
 - Do not use shell commands, git, filesystem writes, or the live Lisp image for a
   document edit; if a request truly needs one, say so and ask."
   "文档档路由：编辑只能走 document transaction。")
