@@ -36,6 +36,7 @@
 | 想改聊天 | [chat.md](chat.md) | [architecture.md](architecture.md) |
 | 想接任务 / 开窗口干活 | [roadmap.md](roadmap.md)、[tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz) |
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
+| 想改 document / 表格 / 公式 / 光标 | [model-and-interaction.md](model-and-interaction.md) | [tables.md](tables.md)、[math-mode.md](math-mode.md)、[caret.md](caret.md) |
 | 想改光标 / 输入交互 | [caret.md](caret.md) | [interaction-state.md](interaction-state.md)、[soft-wrap.md](soft-wrap.md)、[typesetting.md](typesetting.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md)、[no-gates.md](no-gates.md) | [../dev/README.md](../dev/README.md)、[../dev/checks/README.md](../dev/checks/README.md) |
@@ -66,8 +67,11 @@
 | [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面；agent 的 platform 查询与它同源（LM1） | current |
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
 | [document-contract.md](document-contract.md) | 目标 A → D（DS1 G0）：document 是唯一编辑契约，存储也换成节点；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
+| [model-and-interaction.md](model-and-interaction.md) | 模型与交互的统一口径：共享词汇、所有权、跨主题不变量；不是合并文档 | current |
+| [tables.md](tables.md) | 表格：table/row/cell 模型、单元格段落规则、列宽/折行、路径位置与上下导航 | current |
+| [math-mode.md](math-mode.md) | 数学模式：公式对象/公式树/结构光标的所有权与进入退出；节点细节指 formula-nodes | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
-| [caret.md](caret.md) | 光标设计入口：cell（位置 + side）、移动总函数、不变量与验收；位置的规范定义仍指回 document-model | current |
+| [caret.md](caret.md) | 光标设计入口：caret cell（缝隙 + side）、移动总函数、不变量与验收；位置的规范定义仍指回 document-model | current |
 | [interaction-state.md](interaction-state.md) | 焦点/临时窗口与 Esc 分派的单一真相；owner 栈迁移契约（光标模型见 caret.md） | design |
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
@@ -99,8 +103,9 @@
 
 ### 当前任务
 
-**当前设计/在研任务：EM1（Eikonal 自己的标准模式）与 EM2（产品标准模式占位）。**
-EM1 进行中（S1 模式 prompt、S2 `:repair` 完成；S0.3 真 bug 基线待跑），见
+**当前任务：EM2（产品标准模式占位）。** EM1（Eikonal 自己的标准模式）已完成
+（带偏差，2026-12-11）：模式 prompt 四段与 `:repair` 落地，control eval 3/3；真
+bug 双臂 eikonal 失败、DSH 通过，`:repair` 保持 opt-in，见
 [2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md)；
 EM2 占位见
 [2026-12-11-EM2-product-standard-mode.md](tasks/2026-12-11-EM2-product-standard-mode.md)，

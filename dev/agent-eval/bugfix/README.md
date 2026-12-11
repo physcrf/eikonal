@@ -39,3 +39,13 @@ Then run `run-turn.lisp` with `EM1_ROOT` and `EM1_WORKSPACE` pointing at the
 worktree.  The probe must fail before the turn (13 vertical violations) and pass
 after.  This is deliberately not automated by `run.py`: booting the editor from
 a second checkout is slow and the mode code has to be present in that checkout.
+
+**Isolate the source registry.**  A worktree nested under the main checkout is
+found by `asd-directories`, and the probe then loads the main (already fixed)
+source: the 2026-12-11 run produced a green probe with **no source diff**.  Put
+the worktree under `.scratch` (the main bootstrap skips that name) and point
+`EM1_EVAL_WORKSPACE` at a directory containing symlinks to the sibling checkouts
+(`eikonal.harness`, `eikonal.clim`, ...) but **not** the main `eikonal`.  The
+driver sets `EIKONAL_WORKSPACE` to that directory before loading the checkout's
+bootstrap, so the checkout under test is the only `eikonal` source the registry
+can see.

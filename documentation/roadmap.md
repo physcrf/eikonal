@@ -117,7 +117,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 
 | 线 | 任务 | 状态 | 范围 |
 | :--- | :--- | :--- | :--- |
-| EM1 自开发标准/repair 模式 | [2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md) | in-progress（S1/S2 完成；S0.3 待跑） | 身份、工具路由、验收契约、自托管安全；先量后改，服务于「agent 修 eikonal」 |
+| EM1 自开发标准/repair 模式 | [2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md) | 完成（带偏差，2026-12-11；repair 未默认） | 身份、工具路由、验收契约、自托管安全；先量后改，服务于「agent 修 eikonal」 |
 | EM2 产品标准模式（document-first） | [2026-12-11-EM2-product-standard-mode.md](tasks/2026-12-11-EM2-product-standard-mode.md) | design 占位（2026-12-11） | 面向用户的文档/写作/公式默认对话；默认不把 bash/git 当第一选择；依赖 EM1 的 mode 机制 |
 
 两条线共用 `eikonal.harness` 的 engine 与 EM1 的 mode prompt/preset 机制，但

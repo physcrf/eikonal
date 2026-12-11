@@ -1,7 +1,8 @@
 # EM1 Eikonal 自己的标准模式：身份、路由、验收、自托管
 
-状态：**in-progress**（2026-12-11；S1/S2 完成，S0.3 真 bug 基线未完成，见 §5）；
-拥有文件：本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
+状态：**completed（带偏差）**（2026-12-11）；S1/S2 完成，S0.3 双臂跑完：
+eikonal 侧失败、DSH 侧通过，`:repair` 保持 opt-in。拥有文件：本文件、
+`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 **不实现 agent loop，不 fork `eikonal.harness`。**
 
 ## 0. 为什么现在做
@@ -208,6 +209,22 @@
   - 结论：S0.3 需要完全隔离的 checkout（独立 `EIKONAL_WORKSPACE`、只含
     harness/clim 的 symlink 工作区、独立 fasl），否则 worktree 会解析到 main。
     下一步按这个隔离重跑；S1/S2 的收益仍只在控制组上成立。
+- **隔离后重跑（2026-12-11 20:44–20:50）**：checkout `6b570ffa` + 独立
+  `EIKONAL_WORKSPACE`/fasl，先确认探针在 checkout 上红 13 处；模型回合 365s、
+  406k tokens、96 次工具调用、1 次工具错误，最后以 `:error`
+  （`NIL is not of type NUMBER`）收尾。它**真的改了源码**
+  （`code/typesetting/content-lines.lisp` 的 canonical-gap 比较 + 测试），不是
+  上一次的 false fix；但独立探针仍然 13 处失败，修复无效。
+  - 这是目前最可信的 eikonal 侧基线：**没修好**，代价 406k tokens / 96 次调用。
+- **DSH 对照臂（2026-12-11 20:51–20:57，同一隔离 checkout、同一 prompt、同模型）**：
+  - 41 steps、96,705 total tokens（cache read 94,464），`completed`；改的是
+    `code/gui/clim-esa/document-surface-motion-core.lisp`（折叠块首缝隙 + 落点
+    y 必须真的在方向上）；独立探针 **3/0**。
+  - 同一 fixture：DSH 用约 1/4 tokens、不到一半工具调用，**修好了**；eikonal
+    的 repair 模式没修好，还以 `:error` 收尾。N=1，不能推广到所有任务，但它
+    支持「eikonal 目前不如 DSH」的观察，并说明差距不是继续加 prompt 能补的。
+- **决定**：`:repair` 保持 opt-in，默认仍是 `runtime-dev`；下一步是工具/运行时
+  （probe/build 延迟、上下文与工具循环）或更多 fixture，不是继续加 prompt。
 - **未完成**：真 bug 的 paired baseline（eikonal vs DSH）没有跑；S0 的 kill/Go
   还没有数据。S1/S2 目前只在控制组上验证，不能宣称「修 bug 变快」。
 

@@ -50,6 +50,13 @@
       (uiop:getenv "DSH_HOME") (or (env "EM1_DSH_HOME")
                                    (namestring (merge-pathnames "dsh/" *state*))))
 
+;; A real-regression fixture needs an isolated source workspace: the checkout
+;; under test is EM1_ROOT, while the sibling checkouts (harness/clim) live in a
+;; separate directory that does not contain the main eikonal checkout.
+(let ((eval-workspace (env "EM1_EVAL_WORKSPACE")))
+  (when eval-workspace
+    (setf (uiop:getenv "EIKONAL_WORKSPACE") eval-workspace)))
+
 (load (merge-pathnames "dev/bootstrap.lisp" *root*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor.api" :silent t)
