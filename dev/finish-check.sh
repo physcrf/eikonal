@@ -11,6 +11,14 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || {
 }
 cd "$root" || exit 1
 
+# 链接工作树里 .git 是文件；证据属于整个仓库，所以问 git 要 common dir。
+git_dir=$(git rev-parse --git-common-dir 2>/dev/null) || git_dir=.git
+case "$git_dir" in
+    /*) ;;
+    *) git_dir="$root/$git_dir" ;;
+esac
+evidence_dir="$git_dir/eikonal-evidence"
+
 evidence_trailer() {
     python3 - "$1" <<'PY'
 import json, sys
@@ -31,7 +39,7 @@ PY
 }
 
 latest_evidence() {
-    ls -t .git/eikonal-evidence/*.json 2>/dev/null | head -n 1
+    ls -t "$evidence_dir"/*.json 2>/dev/null | head -n 1
 }
 
 case "${1:-}" in
@@ -53,7 +61,7 @@ case "${1:-}" in
         fi
         finish=$(printf '%s\n' "$trailer" | sed -n 's/.*finish=\([0-9a-f]*\).*/\1/p')
         found=""
-        for evidence in .git/eikonal-evidence/*.json; do
+        for evidence in "$evidence_dir"/*.json; do
             [ -e "$evidence" ] || continue
             sha=$(python3 - "$evidence" <<'PY'
 import json, sys
@@ -115,7 +123,7 @@ recent=$(latest_evidence)
 if [ -n "$recent" ]; then
     evidence_trailer "$recent" || true
 else
-    echo "no .git/eikonal-evidence/*.json yet"
+    echo "no $evidence_dir/*.json yet"
 fi
 echo "== probes"
 ls dev/probes/*.lisp 2>/dev/null | wc -l

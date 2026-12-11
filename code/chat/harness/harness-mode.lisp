@@ -17,9 +17,11 @@
 ;;;                  （`--lite` 回这一档）。实测 257 步自开发会话里 598 次工具调用只有
 ;;;                  约 12 次落在平台工具上，schema 却每请求都发；2026-12-05 再把
 ;;;                  18 个只读镜像工具并成 lisp-inspect。
-;;;   :repair        9 = 修一个已报告 bug 的窄面：editor + editor-present +
+;;;   :repair        10 = 修一个已报告 bug 的窄面：editor + editor-present +
 ;;;                  editor-act + lisp-inspect + lisp-eval + lisp-load + lisp-source +
-;;;                  run-test + run-probe。EM1 S2；不挂 lisp-build/run-audit/eval。
+;;;                  run-test + run-probe + repair-verify。EM1 S2；不挂
+;;;                  lisp-build/run-audit/eval。repair-verify 是 EM3 S2 的一键验收
+;;;                  （HEAD/父提交/回归），不是第二个 run-probe。
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
 ;;; 会把 harness 自带的 bash / read / write / web_fetch 一并藏掉。deny 的基数是
@@ -120,7 +122,7 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
 (defparameter +action-space-repair-tools+
   '("editor" "editor-present" "editor-act"
     "lisp-inspect" "lisp-eval" "lisp-load" "lisp-source"
-    "run-test" "run-probe")
+    "run-test" "run-probe" "repair-verify")
   "`:repair` 的工具面：修一个已报告的 bug 所需的读取、编辑、验证。
 
 不挂 `lisp-build` / `run-audit` / `eval`：冷构建走 bash 的 make，隔离实验走

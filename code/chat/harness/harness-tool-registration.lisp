@@ -171,5 +171,7 @@ editor installs it before any chat turn starts in practice.
        ;; lisp-eval/load/inspect and the session tools only need the image.
        (%editor-tool-group-3)
        (%editor-tool-group-4)
-       ;; Dev probe runner: offscreen, no bridge needed.
-       (list (%editor-tool-probe-definition))))))
+       ;; Dev probe runner: offscreen, no bridge needed.  REPAIR-VERIFY (EM3 S2)
+       ;; wraps it for the HEAD/parent/test acceptance loop in one call.
+       (list (%editor-tool-probe-definition)
+             (%editor-tool-repair-verify-definition))))))

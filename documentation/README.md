@@ -103,10 +103,12 @@
 
 ### 当前任务
 
-**当前任务：EM3（live-first repair）与 EM2（产品标准模式占位）。** EM1 已完成
-（带偏差）：`:repair` 最新 127k tokens / 88 calls / 81 steps 通过，但仍比 DSH
-（96.7k / 41 steps）贵；EM3 规划把运行时事实和验证从模型步数移到 harness，见
-[2026-12-11-EM3-live-first-repair.md](tasks/2026-12-11-EM3-live-first-repair.md)。
+**当前任务：EM3（live-first repair，S1/S2 已落地）与 EM2（产品标准模式占位）。**
+EM1 已完成（带偏差）：`:repair` 最新 127k tokens / 88 calls / 81 steps 通过，但仍比
+DSH（96.7k / 41 steps）贵。EM3 S1 已在每回合注入 `eikonal:runtime-snapshot`（image /
+tools / last probe / last test / frame），S2 加了 `repair-verify`（HEAD / 父提交 /
+回归一次 PASS/FAIL）；S3–S5 与模型对照待判据，见
+[2026-12-11-EM3-live-first-repair.md](tasks/2026-12-11-EM3-live-first-repair.md) §5。
 EM1 的模式 prompt/预算见
 [2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md)；
 EM2 占位见

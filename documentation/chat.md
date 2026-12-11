@@ -486,9 +486,10 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     逐次审批，选中「本会话内允许」后本会话不再问；`lisp-load {op:"compile-file"}`
     不弹审批（2026-12-05 用户决定；部署闸仍要求 EIKONAL_AGENT_RUNTIME_WRITE）；
     `run-audit` 在 child 里跑审计）；
-    `repair` 9 个（EM1 S2）：`editor` + `editor-present` + `editor-act` +
+    `repair` 10 个（EM1 S2 + EM3 S2）：`editor` + `editor-present` + `editor-act` +
     `lisp-inspect` + `lisp-eval` + `lisp-load` + `lisp-source` + `run-test` +
-    `run-probe`。修一个已报告 bug 的窄面，不挂 `lisp-build` / `run-audit` / `eval`；
+    `run-probe` + `repair-verify`。修一个已报告 bug 的窄面，不挂 `lisp-build` /
+    `run-audit` / `eval`；
     设 `EIKONAL_CHAT_MODE=repair`（配 `./run.sh --dev` 或直接跑后端）。
     `repair` 另有两道硬预算：`EIKONAL_REPAIR_MAX_STEPS`（默认 100）与
     `EIKONAL_REPAIR_MAX_TOKENS`（默认 0 = 关闭）；到顶时 harness 以 `:budget`
@@ -502,10 +503,22 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     「只修一个已报告 bug、两次不中停手」的前置句。装配后的 system prompt 不再出现
     `You are an AI agent powered by DeepSeek Harness`；persona 只留身份与输出形状，
     细节仍由 `AGENTS.md` 提供。探针：`dev/probes/check-mode-prompt.lisp`。
+  - **每回合运行时快照（EM3 S1，2026-12-11）**：树根再挂一段动态
+    `eikonal:runtime-snapshot`（紧跟 `app:eikonal-surface`）：image mode/hot/drift/
+    loads、当前动作空间与允许的工具名、最近一次 `run-probe` 的 PASS/FAIL 与 `@@@`
+    行、最近一次 `run-test` 的计数、frame/window/focus/overflow。它按
+    (agent, turn) 缓存，同回合后续步骤复用；取不到就省略，总长上限 1200 字符。
+    目的不是把 prompt 加长，而是让模型不必每回合用 bash/read 重新发现这些事实。
+    探针：`dev/probes/check-mode-prompt.lisp` 的 snapshot 断言。
+  - **一键验收（EM3 S2，2026-12-11）**：`repair-verify` 一次跑 HEAD 探针、父提交
+    探针（detached worktree，冷建上限 10 分钟）、`eikonal.test` image 回归与可选
+    `regressions` 探针，只回 `VERIFY: PASS|FAIL` + 每项的 `@@@` 行。父提交必须红、
+    HEAD 必须绿；`parent_rev=none` 跳过父检查（新功能/不变量探针），`skip_tests=true`
+    跳过回归。它不写 ledger、不 commit、不写 finish 证据——`NEXT` 行只说剩下什么。
   - **场景与证据（2026-12-11）**：`editor {op:"scene"}` 给 image mode/id/hot/drift/
     loads、window/focus/pane rects、composer ring/region；`editor {op:"finish"}`
     过证据字段（L1/L2/L3；ui/startup/repaint 要 L3 + restart + 截图）。通过后写
-    `.git/eikonal-evidence/<turn-id>.json`（0600）：claim + scene 摘要 + 截图
+    `<git-common-dir>/eikonal-evidence/<turn-id>.json`（0600）：claim + scene 摘要 + 截图
     path/sha256/mtime；截图必须在本回合内、sidecar 的 sha256 与文件一致、scene 的
     image id 与当前场景一致（`editor-act {op:"snapshot"}` 落同名 `.scene.sexp`）。
     `dev/finish-check.sh --evidence` 从证据生成 commit trailer，`--audit <rev>` 核对

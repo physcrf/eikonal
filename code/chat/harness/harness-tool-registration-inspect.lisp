@@ -281,6 +281,8 @@ when the image is suspect. No per-call approval in trusted deployments ~
                                        :package (%editor-arg args "package")
                                        :timeout (and present timeout))
                                  exec)))))
+                ;; EM3 S1: the next turn's runtime snapshot says what last ran.
+                (record-runtime-snapshot-test row)
                 (list "text"
                       (with-output-to-string (out)
                         (let ((*print-circle* t)

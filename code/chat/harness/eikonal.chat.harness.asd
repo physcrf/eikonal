@@ -50,6 +50,9 @@
                ;; gate 都引用它，所以排在它们之前。
                (:file "harness-live-grant")
                (:file "harness-backend")
+               ;; EM3 S1：每回合的运行时快照（image/tools/last probe/last test/frame）。
+               ;; BACKEND 之后（用 CHAT-SESSION-OF-AGENT），MODE 之后（读 action-space 记录）。
+               (:file "harness-runtime-snapshot")
                ;; 身份（persona）的按 agent 遮蔽：LIVE-STREAM 每回合调用。
                (:file "harness-persona")
                ;; EM1：eikonal 自己的身份/路由/验收/自托管 prompt 段。

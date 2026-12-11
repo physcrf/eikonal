@@ -176,6 +176,19 @@
                     (and agent
                          (not (eikonal.chat.harness::action-space-tool-allowed-p
                                agent "eval"))))
+             (check "repair 允许 repair-verify（EM3 S2）"
+                    (and agent
+                         (eikonal.chat.harness::action-space-tool-allowed-p
+                          agent "repair-verify")))
+             (check "repair-verify 已注册到可见工具面"
+                    (and agent
+                         (member "repair-verify"
+                                 (eikonal.chat.harness::agent-visible-tool-names agent)
+                                 :test #'equal)))
+             (check "runtime-snapshot 段在 prompt 里（EM3 S1）"
+                    (and (search "Runtime snapshot:" prompt) t))
+             (check "snapshot 列出 repair 的允许集"
+                    (and (search "tools repair:" prompt) t))
              (check "repair 默认预算 100 steps / token cap off"
                     (equal (eikonal.chat.harness::repair-turn-budgets :repair)
                            '(:max-steps 100 :max-tokens nil)))
@@ -183,6 +196,36 @@
                     (null (eikonal.chat.harness::repair-turn-budgets :runtime-dev))))))
     (ignore-errors (eikonal.chat:chat-backend-shutdown backend))
     (ignore-errors (eikonal.chat:chat-backend-close backend session))))
+
+;;; --- EM3 S1: the snapshot records the last probe/test and stays bounded ----
+(let ((pass-output (format nil "probe x.lisp (timeout 300s)~%  @@@ 通过 a~%  @@@ EXIT:0~%"))
+      (fail-output (format nil "probe x.lisp (timeout 300s)~%  @@@ 失败 b  detail~%  @@@ EXIT:1~%"))
+      (no-exit (format nil "probe x.lisp~%  @@@ 通过 a~%")))
+  (check "探针判定：EXIT:0 且无失败行 = 通过"
+         (eikonal.chat.harness::%probe-pass-p pass-output))
+  (check "探针判定：失败行 = 失败"
+         (not (eikonal.chat.harness::%probe-pass-p fail-output)))
+  (check "探针判定：没有 EXIT 行不算通过"
+         (not (eikonal.chat.harness::%probe-pass-p no-exit)))
+  (eikonal.chat.harness::record-runtime-snapshot-probe
+   "check-em3-fixture.lisp" pass-output 1234 :rev "HEAD")
+  (let ((text (eikonal.chat.harness::runtime-snapshot-text (list :turn 1234567))))
+    (check "snapshot 记下 last probe 的名字/结论/耗时"
+           (and (search "last probe check-em3-fixture.lisp PASS" text)
+                (search "1234ms" text)
+                (search "@@@ EXIT:0" text) t)
+           (format nil "~s" text))
+    (check "snapshot 以 Runtime snapshot 开头"
+           (and (search "Runtime snapshot:" text) t))
+    (check "snapshot 有长度上限"
+           (<= (length text) 1300) (format nil "length=~d" (length text))))
+  (check "snapshot 截断保住整行并标 truncated"
+         (let ((bounded (eikonal.chat.harness::%snapshot-bounded
+                         (with-output-to-string (out)
+                           (dotimes (i 200) (format out "- line ~d ~a~%" i (make-string 20 :initial-element #\x)))))))
+           (and (<= (length bounded) 1300)
+                (search "[truncated]" bounded)
+                t))))
 
 (ignore-errors (uiop:delete-directory-tree *state* :validate t))
 

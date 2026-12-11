@@ -318,21 +318,33 @@ image is not that state.~%")
           (when worktree (write-string worktree out)))))))
 
 (defun register-eikonal-surface (ctx)
-  "在树 CTX 上挂 `app:eikonal-surface'，返回它的 disposer；没有 system-prompt 服务就给 NIL。
+  "在树 CTX 上挂 `app:eikonal-surface' 与 `eikonal:runtime-snapshot'，返回合起来的 disposer。
 
 位置用 harness 给 surface 留的那一格（`:WEB-SURFACE'，10000 之后、persona suffix 之前），
-名字仍是 eikonal 自己的。"
+名字仍是 eikonal 自己的。EM3 S1 的运行时快照紧跟在界面段后面：两段都是每回合的运行时
+事实，但界面段每步都装配，快照按 (agent, turn) 只取一次（见 HARNESS-RUNTIME-SNAPSHOT）。"
   (let ((prompts (eikonal.harness.api.values:context-get
                   ctx eikonal.harness.api.values:+system-prompt-service-name+)))
     (unless prompts
       (return-from register-eikonal-surface nil))
-    (eikonal.harness.api.values:system-prompt-section
-     prompts ctx
-     (list :name "app:eikonal-surface"
-           :order (or (eikonal.harness.api.values:system-prompt-get-section-order
-                       prompts :web-surface)
-                      10100)
-           :text #'eikonal-surface-text))))
+    (let ((surface
+            (eikonal.harness.api.values:system-prompt-section
+             prompts ctx
+             (list :name "app:eikonal-surface"
+                   :order (or (eikonal.harness.api.values:system-prompt-get-section-order
+                               prompts :web-surface)
+                              10100)
+                   :text #'eikonal-surface-text)))
+          (snapshot
+            (eikonal.harness.api.values:system-prompt-section
+             prompts ctx
+             (list :name +runtime-snapshot-section+
+                   :order 10150
+                   :text #'runtime-snapshot-text
+                   :interpolate nil))))
+      (lambda ()
+        (ignore-errors (funcall snapshot))
+        (ignore-errors (funcall surface))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 模型的可读名字（界面画在对话面板顶上）

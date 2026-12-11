@@ -117,7 +117,70 @@
 先做 S1 + S2，不要先改 prompt 或加 gate；用同一条 caret fixture 量“前 10 次调用的
 live 占比、修完后调用数、总 steps/tokens”。S1/S2 没有改善再做 S3/S4；S5 另开。
 
-## 5. 结果（待填）
+## 5. 结果
 
-- S1/S2：待开工。
-- S3/S4/S5：待 S1/S2 判据。
+### S1 运行时快照（2026-12-11，已落地）
+
+- 新文件 `code/chat/harness/harness-runtime-snapshot.lisp`，在 `harness-backend`
+  之后、`harness-surface` 之前加载；`register-eikonal-surface` 在树根同时注册
+  `app:eikonal-surface`（10100）与 `eikonal:runtime-snapshot`（10150），返回两者
+  合起来的 disposer。
+- 每回合第一次装配时取一次（按 `(agent, turn)` 缓存，weak key；同回合后续步骤
+  复用，不重复查 frame）。内容：
+  - image：boot mode / hot / drift / loads / unverified（`IMAGE-IDENTITY`，找不到
+    平台就省略；和 `app:eikonal-surface` 已有的 image/页面/窗格段不重复）；
+  - tools：当前动作空间与允许的平台工具名；
+  - last probe：最近一次 `run-probe` 的名字、PASS/FAIL、耗时、revision、最多 3 条
+    `@@@` 行；
+  - last test：最近一次 `run-test` 的 mode/status/tests/failures/耗时；
+  - frame：window/sheet/focus/overflow（`:scene`，1.5s 超时；无 bridge/超时省略）。
+- 边界：总长 1200 字符（超长按整行截断并标 `[truncated]`）；所有取数
+  `handler-case` 包住，取不到就省略；prompt 仍以事实为主，不加规则。
+- 记账点：`%run-dev-probe`（HEAD 与 rev 两支）、`run-test` 工具、`repair-verify`
+  （复用前两者）。这样模型下一步看到的 `last probe` 是刚发生的，而不是要自己再读
+  日志。
+
+### S2 一键验收（2026-12-11，已落地）
+
+- 新工具 `repair-verify`（`code/chat/harness/harness-tool-registration-platform.lisp`），
+  `:repair` 允许集从 9 增到 10；加入 `+NO-APPROVAL-AGENT-TOOLS+`（例行验证，
+  run-test image 自己的写闸不变）。参数：
+  `probe` / `env` / `parent_rev`（默认 `HEAD^`，`none` 跳过）/ `regressions`
+  （逗号或空白分隔的额外探针）/ `timeout_ms` / `test_timeout_sec` / `skip_tests`。
+- 顺序：HEAD 探针 → （HEAD 红就停，不冷建父提交）→ 父提交探针（detached worktree，
+  冷建上限 600s）→ `eikonal.test` image 回归 → 额外 regression 探针。父提交必须红、
+  HEAD 必须绿；父探针跑不起来时回 `PARENT: CANNOT_CHECK` 并让 VERIFY FAIL（不能把
+  “没跑”当绿）。失败只回 `@@@` 行（最多 20 行失败行），不回整份日志。
+- PASS 的 `NEXT` 行给出剩余的 ledger / commit / `editor-finish` 字段；本切片**不**
+  自动写 ledger、不自动 commit、不伪造 finish 证据。父提交 worktree 仍然每次冷建，
+  S4 的缓存/`prune` 未做。
+- finish 证据目录：`%finish-evidence-directory` 改用
+  `git rev-parse --git-common-dir`（新 `%git-common-directory`），`dev/finish-check.sh`
+  同步；链接工作树里 `.git` 是文件，不再假设它是目录。
+- 顺手修了 `%probe-shell` 的命令字符串：`printf '\n@@@ EXIT:%d\n'` 在 Lisp 字符串里
+  被读成字面 `n@@@ EXIT:0n`，现在用 `~%`，`run-probe`/`repair-verify` 的 `@@@` 行
+  干净了（判定逻辑不变）。
+
+### 探针与构建
+
+- `dev/probes/check-mode-prompt.lisp`：31/0（新增 snapshot 段、last probe、长度上限、
+  repair-verify 允许/可见共 8 项）。
+- `dev/probes/check-repair-verify.lisp`（新）：17/0。真跑 `repair-verify` 对
+  `check-util.lisp`（`parent_rev=none`、`skip_tests=true`）得到 `VERIFY: PASS`；
+  非法探针名在起进程前被拒；`%git-common-directory` 在主 checkout 与临时链接工作树
+  都指回主 `.git`；finish 证据目录跟 common dir。
+- `dev/probes/check-finish-evidence.lisp`：9/0（worktree 改造后证据仍能生成/核对）。
+- `dev/probes/check-action-space-lists.lisp`：18 项全过（repair 10 个）。
+- `make test-fast`：6069/0（2321ms）；`make test`：383/0（6012ms）；`EIKONAL_RUN=0 ./run.sh`
+  BUILD-OK（8 条 own compile warning 均为既有：platform 2、live-stream 1、goal 2、
+  status 3；新文件 0 warning）。
+
+### 未做 / 判据（下次会话从这里开始）
+
+- **EM3 判据本身还没量**：同一条 caret fixture 的 eikonal vs DSH 对照（前 10 次调用
+  的 live 占比、修完调用数、总 steps/tokens）尚未跑。S1/S2 只是把默认可达路径缩短，
+  没有数据前不能声称调用数下降。
+- S3 live-first 门、S4 探针缓存、S5 live-state fixture 未开工；按原计划等 S1/S2
+  的对照数据再决定。
+- 没有自动 ledger/commit；`repair-verify` 只给 NEXT。真实模型是否会照 NEXT 做，
+  要在 fixture 里看。

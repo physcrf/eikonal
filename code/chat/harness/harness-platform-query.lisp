@@ -157,16 +157,18 @@ describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lis
 也不在这里（它们不是只读），另有免审批口径，见 +NO-APPROVAL-AGENT-TOOLS+。")
 
 (defparameter +no-approval-agent-tools+
-  '("run-test" "run-audit" "lisp-build" "run-probe")
+  '("run-test" "run-audit" "lisp-build" "run-probe" "repair-verify")
   "正常部署里不需要逐次审批的 agent 工具。
 
-四者都是例行验证/构建步骤，都**不是只读工具**：
+五者都是例行验证/构建步骤，都**不是只读工具**：
   * `run-test` 跑测试套件；child 起子进程，image 模式还会把 `eikonal.test` 装进
     live image；
   * `run-audit` 在 child SBCL 里跑 `dev/checks/check-<name>.lisp`；
   * `run-probe` 在 child SBCL 里跑 `dev/probes/<name>.lisp`（离屏，用于红前/绿后证据）；
   * `lisp-build` 在一次性 SBCL 里 `asdf:compile-system`（只接 eikonal* 系统），
-    只写 `_eikonal-fasl`，从不装进 live image。
+    只写 `_eikonal-fasl`，从不装进 live image；
+  * `repair-verify` 把上面几项串成一次验收（HEAD 探针 + 父提交探针 + image 回归），
+    自己不写源码/证据。
 
 这是按用户要求给的显式例外，不是把它们归到只读类里（2026-12-10 依次：
 「run-test 需要审批」「run-audit 为什么也需要审批」「lisp-build 也需要审批了」）。

@@ -10,7 +10,7 @@
 ;;;     pane rects, composer ring, mtime, sha256);
 ;;;   * finish requires the PNG to be newer than the turn start, its sha256 to
 ;;;     match the sidecar, and the sidecar's image id to match the current scene;
-;;;   * an accepted claim writes .git/eikonal-evidence/<turn-id>.json (0600);
+;;;   * an accepted claim writes <git-common-dir>/eikonal-evidence/<turn-id>.json;
 ;;;   * dev/finish-check.sh --evidence prints the commit trailer, --audit checks
 ;;;     the trailer can still find its evidence.
 ;;;

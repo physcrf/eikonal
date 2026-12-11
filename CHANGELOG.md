@@ -13,6 +13,19 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 EM3 S1/S2（运行时快照 + 一键验收）**：新增动态 prompt 段
+  `eikonal:runtime-snapshot`（image / 当前动作空间与工具名 / 最近一次 run-probe 的
+  `@@@` 行 / 最近一次 run-test 计数 / frame focus+overflow；1200 字符上限，按
+  `(agent, turn)` 缓存，scene 查询 1.5s 超时）。新增 `repair-verify` 工具（`:repair`
+  第 10 个工具）：HEAD 探针 → 父提交探针（detached worktree 冷建）→ `eikonal.test`
+  image 回归 → 可选 regressions，失败只回 `@@@` 行，PASS 时给 ledger/commit/
+  `editor-finish` 的 NEXT。`editor finish` 的证据目录改用
+  `git rev-parse --git-common-dir`（链接工作树不再把 `.git` 当目录），
+  `dev/finish-check.sh` 同步；顺手修掉 `%probe-shell` 的 `printf '\n@@@ EXIT:%d\n'`
+  被 Lisp 读成字面 `n` 的问题。探针：`check-mode-prompt` 31/0、
+  `check-repair-verify` 17/0、`check-finish-evidence` 9/0、`check-action-space-lists`
+  18 项全过；`make test-fast` 6069/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。真实模型
+  对照（live 占比、调用数、tokens/steps）未跑，见 EM3 任务文件 §5。
 - **2026-12-11 并发刷新探针（P2 收尾）**：4 个 worker 同时请求重画 + 主线程移动光标，
   断言没有线程错误、`SURFACE-REFRESH-EVENT` 队列最终清空、history 仍恰好一条 caret
   记录且没有 NIL 子记录、surface 仍可查询。6/0；绘制线程所有权见 caret.md §3。

@@ -1005,7 +1005,7 @@ for a harness-only caller."
 
 (defun %probe-shell (workdir probe env seconds &key rev)
   (let ((command (format nil
-                         "cd ~s && env SDL_VIDEODRIVER=offscreen ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '\n@@@ EXIT:%d\n' $?"
+                         "cd ~s && env SDL_VIDEODRIVER=offscreen ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '~%@@@ EXIT:%d~%' $?"
                          (namestring workdir)
                          (and env (plusp (length env)) env)
                          seconds
@@ -1020,7 +1020,7 @@ for a harness-only caller."
              (fasl (merge-pathnames "_eikonal-fasl/" workdir)))
         (setf command
               (format nil
-                      "cd ~s && env SDL_VIDEODRIVER=offscreen EIKONAL_RUN=0 EIKONAL_WORKSPACE=~s EIKONAL_FASL_DIR=~s EIKONAL_STATE_DIR=~s ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '\n@@@ EXIT:%d\n' $?"
+                      "cd ~s && env SDL_VIDEODRIVER=offscreen EIKONAL_RUN=0 EIKONAL_WORKSPACE=~s EIKONAL_FASL_DIR=~s EIKONAL_STATE_DIR=~s ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '~%@@@ EXIT:%d~%' $?"
                       (namestring workdir)
                       (namestring workspace)
                       (namestring fasl)
@@ -1078,11 +1078,13 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
                             (elapsed (round (* 1000 (- (get-internal-real-time) start))
                                             internal-time-units-per-second))
                             (built (and (probe-file (merge-pathnames
-                                                     "_eikonal-fasl/" worktree))
-                                        t)))
-                       (format nil "rev ~a (~a) worktree ~a; ~dms; built-p ~a~%~a"
-                               sha rev (namestring worktree) elapsed built
-                               (%probe-output-text name seconds output)))))
+                                                    "_eikonal-fasl/" worktree))
+                                        t))
+                            (text (format nil "rev ~a (~a) worktree ~a; ~dms; built-p ~a~%~a"
+                                           sha rev (namestring worktree) elapsed built
+                                           (%probe-output-text name seconds output))))
+                       (record-runtime-snapshot-probe name text elapsed :rev rev)
+                       text)))
               (when worktree
                 (ignore-errors
                   (uiop:run-program
@@ -1106,10 +1108,12 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
             (let* ((start (get-internal-real-time))
                    (output (%probe-shell workdir probe env seconds))
                    (elapsed (round (* 1000 (- (get-internal-real-time) start))
-                                   internal-time-units-per-second)))
-              (format nil "~dms~%~a"
-                      elapsed
-                      (%probe-output-text name seconds output))))))))
+                                   internal-time-units-per-second))
+                   (text (format nil "~dms~%~a"
+                                 elapsed
+                                 (%probe-output-text name seconds output))))
+              (record-runtime-snapshot-probe name text elapsed)
+              text))))))
 
 (defun %editor-tool-probe-definition ()
   "The `run-probe' process tool: run a dev probe and return its @@@ evidence."
@@ -1141,6 +1145,194 @@ is 10 minutes for REV (cold build) and 5 minutes otherwise."
                              (and present timeout)
                              :rev (%editor-arg args "rev")
                              :cwd (%editor-arg args "cwd")))))))
+
+;;; ---------------------------------------------------------------------------
+;;; repair-verify: one call for the whole acceptance loop (EM3 S2)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; EM1 的 v5 在第一次源码编辑之后还有 ~37 次调用：run-probe、bash 读日志、run-test、
+;;; 再 run-probe 父提交。每一步都要模型自己串，且父提交那次冷建最容易半途而废。
+;;; 这里把「HEAD 绿、父提交红、回归绿」合成一次调用：失败只回 `@@@' 行，成功只回
+;;; 每项的 PASS/FAIL 与计数。它仍然只是工具，不是门禁：写 ledger/commit 与
+;;; editor-finish 的证据声明仍由模型按 next step 做。
+
+(defun %verify-probe-failure-lines (text &key (limit 20))
+  "TEXT 里失败的 `@@@' 行，最多 LIMIT 行。"
+  (let* ((lines (remove-if-not (lambda (line) (search "@@@" line))
+                               (uiop:split-string (or text "")
+                                                  :separator '(#\Newline))))
+         (failed (remove-if-not
+                  (lambda (line)
+                    (or (search "@@@ 失败" line)
+                        (and (search "@@@ EXIT:" line)
+                             (not (search "@@@ EXIT:0" line)))
+                        (and (search "@@@" line) (search "FAILED" line))))
+                  lines)))
+    (if failed
+        (last failed (min limit (length failed)))
+        (last lines (min 3 (length lines))))))
+
+(defun %verify-probe-first-line (text)
+  "TEXT 的第一行（run-probe 的耗时/rev 摘要）。"
+  (let ((lines (uiop:split-string (or text "") :separator '(#\Newline))))
+    (or (first lines) "")))
+
+(defun %verify-render-probe (label pass text)
+  "一项探针的 PASS/FAIL 行加上有界的 `@@@' 证据。"
+  (with-output-to-string (out)
+    (format out "~a: ~a  ~a~%" label (if pass "PASS" "FAIL")
+            (%verify-probe-first-line text))
+    (dolist (line (%verify-probe-failure-lines text))
+      (format out "  ~a~%" (string-trim " " line)))))
+
+(defun %verify-regression-names (raw)
+  "RAW 里逗号/空白分隔的探针名；每个都要过 %SAFE-PROBE-NAME-P。"
+  (let ((names (when (and raw (plusp (length raw)))
+                 (remove "" (uiop:split-string raw :separator '(#\, #\Space #\Tab #\Newline))
+                         :test #'string=))))
+    (dolist (name names)
+      (unless (%safe-probe-name-p name)
+        (error "Regression probe must be a plain *.lisp file name: ~s" name)))
+    names))
+
+(defun %verify-test-line (row reason)
+  "run-test 结果的一行；没有 row 时给 reason。"
+  (cond
+    (row (format nil "TESTS: ~a ~a ~d tests / ~d failures~a"
+                 (if (eq (getf row :status) :ok) "PASS" "FAIL")
+                 (string-downcase (string (or (getf row :mode) "?")))
+                 (or (getf row :tests) 0)
+                 (or (getf row :failures) 0)
+                 (if (getf row :duration-ms)
+                     (format nil " (~dms)" (getf row :duration-ms))
+                     "")))
+    (reason (format nil "TESTS: CANNOT_CHECK  ~a" reason))
+    (t "TESTS: SKIPPED")))
+
+(defun %repair-verify-text (args exec)
+  "Run the acceptance loop once and answer a compact PASS/FAIL report."
+  (let* ((probe (string-trim " " (or (%editor-arg args "probe") "")))
+         (env (let ((value (%editor-arg args "env")))
+                (and (plusp (length value)) (string-trim " " value))))
+         (raw-parent (%editor-arg args "parent_rev"))
+         (parent-rev (if (plusp (length raw-parent)) raw-parent "HEAD^"))
+         (skip-parent (member (string-downcase parent-rev) '("none" "-" "skip")
+                              :test #'string=))
+         (regressions (%verify-regression-names (%editor-arg args "regressions")))
+         (test-timeout (multiple-value-bind (value present)
+                           (%platform-arg-value args "test_timeout_sec")
+                         (if present value 120)))
+         (skip-tests (multiple-value-bind (value present)
+                         (%platform-arg-value args "skip_tests")
+                       (and present (not (null value)))))
+         (timeout-ms (multiple-value-bind (value present)
+                         (%platform-arg-value args "timeout_ms")
+                       (if present value 300000))))
+    (unless (%safe-probe-name-p probe)
+      (error "probe must be a plain *.lisp file name under dev/probes: ~s" probe))
+    (when (and env (not (%safe-probe-env-p env)))
+      (error "env must be space-separated KEY=VALUE tokens: ~s" env))
+    (let* ((head-text (%run-dev-probe probe env timeout-ms))
+           (head-pass (%probe-pass-p head-text)))
+      (if (not head-pass)
+          (with-output-to-string (out)
+            (format out "VERIFY: FAIL~%~a"
+                    (%verify-render-probe "HEAD" nil head-text))
+            (format out "reason: the acceptance probe is red on HEAD.~%")
+            (format out "NEXT: fix the failing line above; do not run the cold parent build, write the ledger or claim fixed.~%"))
+          (let* ((parent-error nil)
+                 (parent-text (unless skip-parent
+                                (handler-case
+                                    (%run-dev-probe probe env 600000 :rev parent-rev)
+                                  (error (condition)
+                                    (setf parent-error (princ-to-string condition))
+                                    nil))))
+                 (parent-pass (and parent-text (%probe-pass-p parent-text)))
+                 (parent-ok (or skip-parent (and parent-text (not parent-pass))))
+                 (test-row nil)
+                 (test-error nil))
+            (unless skip-tests
+              (handler-case
+                  (setf test-row
+                        (%platform-query :run-test-image
+                                         (list :timeout (or test-timeout 120)) exec))
+                (error (condition)
+                  (setf test-error (princ-to-string condition)))))
+            (when test-row (record-runtime-snapshot-test test-row))
+            (let* ((regression-results
+                     (loop for name in regressions
+                           collect (cons name (%probe-pass-p
+                                               (%run-dev-probe name nil timeout-ms)))))
+                   (regressions-ok (every #'cdr regression-results))
+                   (tests-ok (or skip-tests (and test-row (eq (getf test-row :status) :ok))))
+                   (ok (and parent-ok regressions-ok tests-ok)))
+              (with-output-to-string (out)
+                (format out "VERIFY: ~a~%" (if ok "PASS" "FAIL"))
+                (format out "~a" (%verify-render-probe "HEAD" t head-text))
+                (cond
+                  (skip-parent
+                   (format out "PARENT: SKIPPED  (parent_rev=none; this is not a fix-vs-parent claim)~%"))
+                  (parent-error
+                   (format out "PARENT: CANNOT_CHECK  ~a~%" parent-error))
+                  (t
+                   (format out "~a" (%verify-render-probe
+                                     "PARENT" (not parent-pass) parent-text))))
+                (format out "~a~%" (%verify-test-line test-row test-error))
+                (when regression-results
+                  (format out "REGRESSIONS: ~a  ~{~a~^, ~}~%"
+                          (if regressions-ok "PASS" "FAIL")
+                          (mapcar (lambda (pair)
+                                    (format nil "~a ~a" (car pair)
+                                            (if (cdr pair) "PASS" "FAIL")))
+                                  regression-results)))
+                (cond
+                  (parent-error
+                   (format out "reason: the parent probe could not run (see PARENT).~%"))
+                  ((not parent-ok)
+                   (format out "reason: the probe also passes on ~a; a green probe on both sides is an invariant, not a fix. If this is not a fix-vs-parent claim, pass parent_rev=none.~%"
+                           parent-rev))
+                  ((and (not skip-tests) (null test-row))
+                   (format out "reason: the image regression could not run (see TESTS). Fix or rerun with skip_tests=true.~%"))
+                  ((and test-row (not (eq (getf test-row :status) :ok)))
+                   (format out "reason: the image regression is red.~%"))
+                  ((not regressions-ok)
+                   (format out "reason: a regression probe is red.~%")))
+                (if ok
+                    (format out "NEXT: update documentation/tasks/bugs/<date>-<slug>.md and commit; then call editor-finish with probe_name=\"~a\" probe_parent=\"~a\" probe_head=\"pass\" (and a fresh screenshot for ui/startup/repaint).~%"
+                            probe
+                            (if skip-parent
+                                "skipped (parent_rev=none)"
+                                (format nil "fail on ~a" parent-rev)))
+                    (format out "NEXT: fix the failure above; do not write the ledger or claim fixed.~%")))))))))
+
+(defun %editor-tool-repair-verify-definition ()
+  "The `repair-verify' process tool: HEAD/parent probe + image regression in one call."
+  (%editor-tool
+   "repair-verify"
+   "Run the whole acceptance loop for a dev probe in one call: the probe on HEAD, the same probe on the parent revision (detached worktree, cold build up to 10 minutes), and the eikonal.test image regression; optional extra regression probes. Returns a compact VERIFY: PASS|FAIL with the @@@ evidence lines only, not full logs. The parent must be red and HEAD green for a fix-vs-parent claim; pass parent_rev=none to skip that check (new/invariant probes), or skip_tests=true. This does not write the ledger, commit, or finish evidence; the NEXT line says what remains."
+   (list "probe"
+         (list "type" "string" "required" t
+               "description" "Probe file name under dev/probes, e.g. check-caret-escape.lisp.")
+         "env"
+         (list "type" "string"
+               "description" "Optional space-separated KEY=VALUE tokens, e.g. OLD_MOTION=1.")
+         "parent_rev"
+         (list "type" "string"
+               "description" "Parent revision for the red check (default HEAD^; none skips it).")
+         "regressions"
+         (list "type" "string"
+               "description" "Optional comma/space-separated extra probe names that must stay green.")
+         "timeout_ms"
+         (list "type" "integer"
+               "description" "Wall timeout per probe run in ms (default 300000; parent always 600000).")
+         "test_timeout_sec"
+         (list "type" "integer"
+               "description" "Timeout for the image regression in seconds (default 120).")
+         "skip_tests"
+         (list "type" "boolean"
+               "description" "Skip the image regression (for probes that cannot load eikonal.test)."))
+   (lambda (args exec)
+     (list "text" (%repair-verify-text args exec)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; editor-finish: the evidence gate before "fixed"
@@ -1323,19 +1515,46 @@ enough to make the claim unverifiable."
                              :sidecar (getf side :sidecar)))
                   (nreverse reasons))))))
 
+(defun %git-common-directory (root)
+  "ROOT's git common directory (the one that holds eikonal-evidence), or NIL.
+
+A linked worktree has `.git' as a FILE pointing at <main>/.git/worktrees/<name>;
+evidence belongs to the repository, so ask git instead of assuming ROOT/.git is a
+directory.  `git rev-parse --git-common-dir' answers `.git' for the main checkout
+(relative to ROOT) and an absolute path for a linked worktree."
+  (when root
+    (handler-case
+        (let* ((output (uiop:run-program
+                        (list "git" "-C" (namestring root)
+                              "rev-parse" "--git-common-dir")
+                        :output '(:string :stripped t)
+                        :error-output :output
+                        :ignore-error-status t))
+               (trimmed (string-trim '(#\Space #\Tab #\Newline #\Return)
+                                     (or output ""))))
+          (when (plusp (length trimmed))
+            (let ((dir (uiop:ensure-directory-pathname
+                        (uiop:parse-native-namestring trimmed))))
+              (if (uiop:absolute-pathname-p dir)
+                  dir
+                  (merge-pathnames dir (uiop:ensure-directory-pathname root))))))
+      (error () nil))))
+
 (defun %finish-evidence-directory ()
-  (let ((root (ignore-errors (%platform-call "PLATFORM-EIKONAL-ROOT"))))
-    (and root (merge-pathnames ".git/eikonal-evidence/" root))))
+  "The repository's <git-common-dir>/eikonal-evidence/ (worktree-safe), or NIL."
+  (let* ((root (ignore-errors (%platform-call "PLATFORM-EIKONAL-ROOT")))
+         (git-dir (and root (%git-common-directory root))))
+    (and git-dir (merge-pathnames "eikonal-evidence/" git-dir))))
 
 (defun %finish-write-evidence (turn-id claim scene screenshot)
-  "Write .git/eikonal-evidence/<TURN-ID>.json (0600).
+  "Write <git-common-dir>/eikonal-evidence/<TURN-ID>.json (0600).
 
 Returns (VALUES PATH REASONS).  Evidence may not live only in the tool result:
 if the file cannot be written the caller must turn an otherwise accepted claim
 into NOT ACCEPTED."
   (let ((dir (%finish-evidence-directory)))
     (if (null dir)
-        (values nil (list "cannot locate the eikonal checkout for .git/eikonal-evidence"))
+        (values nil (list "cannot locate the git common directory for eikonal-evidence"))
         (let ((file (merge-pathnames (format nil "~a.json" turn-id) dir)))
           (handler-case
               (progn
@@ -1366,7 +1585,7 @@ into NOT ACCEPTED."
 (defun %editor-finish-verdict (args &key exec)
   "Validate a fix claim.  Returns (VALUES ACCEPTED-P MISSING REASONS TEXT).
 
-On acceptance, writes .git/eikonal-evidence/<turn-id>.json and includes its path
+On acceptance, writes <git-common-dir>/eikonal-evidence/<turn-id>.json and includes its path
 in the verdict; a write failure turns the verdict into NOT ACCEPTED."
   (let* ((bug (%finish-string args "bug"))
          (kind (string-downcase (or (%finish-string args "kind") "")))
