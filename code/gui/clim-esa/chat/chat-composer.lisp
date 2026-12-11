@@ -354,8 +354,15 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
 "
   (let* ((width (eikonal.clim:bounding-rectangle-width
                  (eikonal.clim:sheet-region pane)))
-         (height (eikonal.clim:bounding-rectangle-height
-                  (eikonal.clim:sheet-region pane))))
+         ;; 卡片高度**不能**只看 SHEET-REGION：rack 分给 composer 的高度经常是 0
+         ;; （余量给了别的孩子），卡片照样按 `CHAT-COMPOSER-CARD-HEIGHT` 画出来。
+         ;; 只看 region 的后果：这段返回 NIL → 整个装饰 pass 直接不画 → 屏幕上只剩基卡
+         ;; 那条抗锯齿边框：直边在、四个圆角（尤其上面两个）看着就是断的。这正是用户
+         ;; 2026-12-11「前两轮热装载时是好的、重启之后又断了」—— 热装载那次 composer
+         ;; 的 region 早被别的布局过程改成非零了。
+         (height (max (eikonal.clim:bounding-rectangle-height
+                       (eikonal.clim:sheet-region pane))
+                      (chat-composer-card-height pane))))
     (when (and (plusp width) (plusp height))
       (multiple-value-bind (px py)
           (eikonal.clim:transform-position
