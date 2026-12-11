@@ -92,7 +92,7 @@ Use editor-buffers after opening one; the fs tools only see disk.~%")
                      (concatenate
                       'string
                       "No editor bridge is attached in this session, so no live buffer or ~
-unsaved edit is visible; only the filesystem tools are available.~%"))))))
+unsaved edit is visible; only the filesystem tools are available.~%")))))
       ;; 2026-12-11: the live UI facts the model needs before judging behavior.
       (when (chat:editor-bridge-active-p)
         (handler-case
@@ -107,7 +107,7 @@ unsaved edit is visible; only the filesystem tools are available.~%"))))))
                  out)))
           (error () nil))
         (format out "To judge a UI/interaction problem, call editor {op:\"state\"} first; ~
-reproduce input with editor-act {op:\"input\"} (real SDL keys) and quote its before/after.~%"))))
+reproduce input with editor-act {op:\"input\"} (real SDL keys) and quote its before/after.~%")))))
 
 (defun register-eikonal-surface (ctx)
   "在树 CTX 上挂 `app:eikonal-surface'，返回它的 disposer；没有 system-prompt 服务就给 NIL。
