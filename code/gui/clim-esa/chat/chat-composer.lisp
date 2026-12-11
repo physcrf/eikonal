@@ -43,22 +43,44 @@ COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同�
                      (eikonal.clim:compose-space child))))
       0))
 
+(defun chat-rack-fixed-row-p (child)
+  "CHILD 是不是**固定高度的行**（状态行）：一行字，压一压就读不出来，最后才让步。
+
+它的高度是「一行字」这个事实给的，不是从余量里分出来的。对话区在它上面、实时回答在它
+下面，都有地方可让。"
+  (and child (typep child 'eikonal.editor.chat:chat-status-pane)))
+
+(defun chat-rack-trim-order (tail)
+  "装不下时的让步顺序（TAIL 里那些孩子的下标）：实时回答 → 输入卡片 → 固定行。
+
+固定行排最后**不是**细节：状态行只有一行二十几像素，被挤到 9 像素就只剩半截字，看着
+就是「那一行掉到 info 栏后面去了」（用户 2026-12-11 报的原话）。真正会无限长大的是实时
+回答那一块（流式思考一行一行往上堆），该让的是它。"
+  (let ((elastic '()) (fixed '()))
+    (loop for child in tail
+          for index from 0
+          do (if (chat-rack-fixed-row-p child)
+                 (push index fixed)
+                 (push index elastic)))
+    (nconc (nreverse elastic) (nreverse fixed))))
+
 (defmethod eikonal.clim:allocate-space ((pane chat-rack-pane) width height)
   "从下往上分：输入卡片、状态行、实时回答各按自己想要的高度，对话区拿剩下的。
 
 四个孩子的总高**恒等于** HEIGHT —— 这是「输入卡片不会跑到窗口外面」的全部保证。装不下
-时从上面往下砍（先砍实时回答，输入卡片最后被压）：对话区可以只剩一行，输入框要一直在。"
+时按 CHAT-RACK-TRIM-ORDER 让步（实时回答先让，固定行最后）：对话区可以只剩一行，输入框
+和状态行要一直在。"
   (let* ((children (eikonal.clim:sheet-children pane))
          (tail (rest children))
          (budget (max 0 (round height)))
          (granted (mapcar #'chat-rack-want-height tail)))
     (setf (chat-rack-height-ceiling pane) budget)
-    (loop with excess = (max 0 (- (reduce #'+ granted :initial-value 0) budget))
-          for cell on granted
-          while (plusp excess)
-          do (let ((give (min excess (first cell))))
-               (decf (first cell) give)
-               (decf excess give)))
+    (let ((excess (max 0 (- (reduce #'+ granted :initial-value 0) budget))))
+      (dolist (index (chat-rack-trim-order tail))
+        (when (plusp excess)
+          (let ((give (min excess (nth index granted))))
+            (decf (nth index granted) give)
+            (decf excess give)))))
     (let ((cells (cons (max 0 (- budget (reduce #'+ granted :initial-value 0))) granted))
           (y 0))
       ;; **窗格坐标 Y 向上**：第一个孩子（对话区）在最上面，所以它拿最大的 Y；最后一个
