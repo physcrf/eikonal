@@ -54,5 +54,8 @@
 ## 未完成
 
 - 冷启动真窗目视（`c7f33df1` 含 DEFCLASS，热装载被拒；fork 改动必须重启）。
+- `CHAT-RACK-PANE` 的 `height-ceiling`（把 compose-space 钉在上一帧分到的那一格）
+  还在：`layout-frame` 修好后它不再是必需的，但拆它要重新量 rack 的分配，留到
+  冷启动确认之后单独做（拆掉后首帧/窗口缩放不再滞后一帧）。
 - `%place-windows` 的手摆 sheet-region 仍是 CG4.4 的正式例外；本次没有拆它，
   只加了 `dev/probes/check-placement-writers.py` 静态审计，防止再长出新的手摆点。
