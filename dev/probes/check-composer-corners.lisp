@@ -157,10 +157,16 @@
   (setf cl-user::*error* nil cl-user::*refreshed* nil)
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (input (eikonal.editor.chat::frame-chat-input frame)))
+             (input (eikonal.editor.chat::frame-chat-input frame))
+             ;; 真窗里动手的是输入列的**滚条**（滚条 → 视图口 → 输入窗格）：滚条把自己连同
+             ;; 子窗格画好的内容合成到卡片上，那一遍在输入窗格之后，把落在输入窗格矩形里
+             ;; 的那半段弧又盖成白。
+             (scroller (and input (eikonal.clim:sheet-parent
+                                   (eikonal.clim:sheet-parent input)))))
         (eikonal.clim:redisplay-frame-panes frame :force-p t)
         (when input
-          (eikonal.clim:repaint-sheet input (eikonal.clim:sheet-region input)))
+          (eikonal.clim:repaint-sheet (or scroller input)
+                                      (eikonal.clim:sheet-region input)))
         (setf cl-user::*refreshed* t))
     (error (condition) (setf cl-user::*error* condition))))
 
