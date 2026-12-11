@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 身份/提示词去重**：lisp-master persona 删掉「UI 排查顺序」和
+  「收口/探针」两段——这两条现在只在轮首 eikonal surface 里出现（UI 提示 + worktree/
+  lock/Finishing）；工具描述只留调用方式和返回形状，不再复述「先 state/records」、
+  「snapshot 只做症状确认」、「red-before/green-after」这些策略。persona 保留身份、
+  按题型路由、源码走 lisp-source、工具用法、paint lock 和输出形状。
+
 - **2026-12-11 编辑器工具族全免审批**：`%EDITOR-COMMAND-GATE` 不再对
   `editor-act {op:"call-command"}` / `editor-call-command` 查命令元数据；`edit` /
   `undo` / `redo` / `snapshot` / `input` 本来就走编辑器族放行。`revert-buffer` 这类

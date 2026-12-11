@@ -431,10 +431,9 @@ session-replay(limit,since,dry-run,continue-on-error) re-runs successful transcr
 read(buffer), read-file(path,offset,limit), commands(filter), command(name),
 where-is(sequence), modes(), mode(), selection(), node-at-point(),
 document(full,limit), records(pane), state(pane,trace), page(pdf,page,dpi).
-records lists a pane's retained output records — use it for duplicate-caret
-questions instead of pixel diffs. state is the live UI snapshot (focus, per-pane
-caret/scroll, composer, overlays, input trace) — call it before judging UI
-behavior. read-file reads the open buffer
+records lists a pane's retained output records (count/depth/highlights). state is
+the live UI snapshot (focus, per-pane caret/scroll, composer, overlays, input
+trace). read-file reads the open buffer
 (including unsaved edits) when possible, otherwise the disk file (only inside
 the checkout or the conversation workspace)."
    +editor-read-parameter-spec+ +editor-read-ops+ definitions))
@@ -444,8 +443,7 @@ the checkout or the conversation workspace)."
    "editor-act" "Edit the current page/buffer, run an agent-callable command, or
 capture the window. op: edit(buffer,expect_revision,ops), call-command(name,argument,
 recovery), undo(), redo(), snapshot(path), input(keys,text,click,wheel,pane,
-settle_ms,timeout_ms,dry_run,restore). input reproduces interaction bugs with real
-SDL events and returns the before/after UI state; steps:true gives the per-key caret screen trajectory. Each edit call is one document
+settle_ms,timeout_ms,dry_run,restore). input pushes real SDL events and returns the before/after UI state; steps:true gives the per-key caret screen trajectory. Each edit call is one document
 transaction/undo group; the editor tool family (including call-command) runs
 without per-call approval. snapshot writes a PNG under the state dir or the conversation
 workspace."

@@ -686,7 +686,7 @@ whole backend."
   "The read-only `editor-state' tool: focus, panes, caret/scroll, overlays."
   (%editor-tool
    "editor-state"
-   "Show the live UI state: window/layout, focus, page, per-pane caret/scroll/selection, chat state, overlays and the input trace. Call this before judging UI behavior — unlike editor-selection (editor pane only), the caret it reports belongs to the focused pane."
+   "Show the live UI state: window/layout, focus, page, per-pane caret/scroll/selection, chat state, overlays and the input trace. The caret is the focused pane's; editor-selection reads the editor pane only."
    (list "pane"
          (list "type" "string"
                "description" "transcript, input or editor (default all panes)."
@@ -708,7 +708,7 @@ whole backend."
   "The write-class `editor-input' tool: real SDL keys/text/click/wheel."
   (%editor-tool
    "editor-input"
-   "Press real SDL keys, type text, click or wheel on the live window and answer the before/after UI state. KEYS is space-separated (up, down, C-a, S-Tab, M-x); TEXT is committed text-input; PANE focuses a pane first. DRY_RUN only parses; RESTORE puts the target caret/scroll/focus back. Use this to reproduce interaction bugs; it never draws from a worker thread."
+   "Press real SDL keys, type text, click or wheel on the live window and answer the before/after UI state. KEYS is space-separated (up, down, C-a, S-Tab, M-x); TEXT is committed text-input; PANE focuses a pane first; DRY_RUN only parses; RESTORE puts the target caret/scroll/focus back."
    (list "keys"
          (list "type" "string"
                "description" "Space-separated key tokens, e.g. \"up up C-a\".")
@@ -739,7 +739,7 @@ whole backend."
                "description" "Restore the target caret/scroll/focus afterwards.")
          "steps"
          (list "type" "boolean"
-               "description" "Per-key screen trajectory: push one key, settle, record the caret screen rect/scroll so \"position moved but screen did not\" is visible."))
+               "description" "Per-key screen trajectory: push one key, settle, record the caret screen rect/scroll."))
    (lambda (args exec)
      (list "text"
            (%platform-ui-call "PLATFORM-INPUT-TEXT"
@@ -822,7 +822,7 @@ whole backend."
   "The `run-probe' process tool: run a dev probe and return its @@@ evidence."
   (%editor-tool
    "run-probe"
-   "Run dev/probes/NAME.lisp offscreen with an optional env (e.g. OLD_MOTION=1) and a wall timeout; return the @@@ lines plus the exit code. Use it to produce red-before/green-after probe evidence instead of a one-off lisp-eval; a probe that cannot run is an error, not a result."
+   "Run dev/probes/NAME.lisp offscreen with an optional env (e.g. OLD_MOTION=1) and a wall timeout; return the @@@ lines plus the exit code."
    (list "name"
          (list "type" "string"
                "description" "Probe file name under dev/probes, e.g. check-chat-transcript-up-motion.lisp.")

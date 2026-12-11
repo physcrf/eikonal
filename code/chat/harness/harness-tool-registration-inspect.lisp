@@ -160,11 +160,8 @@ git head, source hash, stale flag and live image generation."
           "Capture the live Eikonal frame to a PNG and return its path and ~
 dimensions.  This reads the last painted CLIM mirror in this image (no OS ~
 screenshot, no socket); call read_image on the path to see it.  Use it after ~
-UI edits, or when the answer depends on what the window actually shows.  For ~
-ghosting/blanking/duplicate-caret questions query editor {op:\"state\"} and ~
-{op:\"records\"} first: the record layer is evidence, a PNG is only symptom ~
-confirmation.  The output path must be inside the chat state dir or the ~
-conversation workspace."
+UI edits, or when the answer depends on what the window actually shows.  The ~
+output path must be inside the chat state dir or the conversation workspace."
           (list "path"
                 (list "type" "string"
                       "description" "PNG output path (default: state dir)."))
