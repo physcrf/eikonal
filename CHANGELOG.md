@@ -20,7 +20,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   `Pins: eikonal +N, clim +N, harness +N`（读 `dev/deps.sexp` + 每个 checkout 一次
   `git rev-list --count`）、`HEAD moved: <old> -> <new>`（与上一回合比较）与
   `[dirty + lock free]`。`make pin`（`dev/tools/write-pins.py`）把三仓 HEAD 写回
-  `dev/deps.sexp`：eikonal `125fcb6d`、clim `23ad686`、harness `ca3d10c`。
+  `dev/deps.sexp`：eikonal `36b3a56d`、clim `23ad686`、harness `ca3d10c`。
   旧实现在脚本首行加 `echo HACKED` 后输出 `Agent lock: HACKED`；新实现输出
   `script changed (not run)`、`HACKED` 0 次。探针
   `dev/probes/check-turn-prompt-safety.lisp` 10/0；`make test` 383/0。

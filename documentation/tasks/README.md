@@ -70,7 +70,7 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
-| SD1 自开发回合安全：turn prompt 不执行工作树脚本、pin 可见 | [2026-12-11-SD1-self-dev-turn-safety.md](2026-12-11-SD1-self-dev-turn-safety.md) | 完成（2026-12-11） | prompt 直接读租约/pins，不再执行工作树脚本；改脚本后 `script changed (not run)`、`HACKED` 0 次；探针 10/0；`make pin` 写 eikonal `125fcb6d` / clim `23ad686` / harness `ca3d10c`，见文件 §5 |
+| SD1 自开发回合安全：turn prompt 不执行工作树脚本、pin 可见 | [2026-12-11-SD1-self-dev-turn-safety.md](2026-12-11-SD1-self-dev-turn-safety.md) | 完成（2026-12-11） | prompt 直接读租约/pins，不再执行工作树脚本；改脚本后 `script changed (not run)`、`HACKED` 0 次；探针 10/0；`make pin` 写 eikonal `36b3a56d` / clim `23ad686` / harness `ca3d10c`，见文件 §5 |
 | RK1 段落复用键补 placement 维度，复用/重录像素等价 | [2026-12-11-RK1-record-reuse-placement-key.md](2026-12-11-RK1-record-reuse-placement-key.md) | design（2026-12-11） | 未开工；先写 `check-record-reuse-equivalence`，在 HEAD 上红（气泡文字错位） |
 | EA1 editor-act 的副作用：破坏性命令 checkpoint、settle、restore | [2026-12-11-EA1-editor-act-reversibility.md](2026-12-11-EA1-editor-act-reversibility.md) | design（2026-12-11） | 未开工；先复现「revert 丢改动」与「settle 早退」 |
 | EV1 finish 证据落盘：截图新鲜度、scene 身份、commit trailer | [2026-12-11-EV1-finish-evidence-artifact.md](2026-12-11-EV1-finish-evidence-artifact.md) | design（2026-12-11） | 未开工；旧图补 claim 必须 `NOT ACCEPTED` |

@@ -91,7 +91,7 @@
   free/held/stale/unreadable、脚本改了不执行、HEAD moved、dirty+free、pins 行。
 - `dev/tools/write-pins.py`（新建）+ `Makefile` 的 `make pin`。
 - `dev/README.md` §7.3、`AGENTS.md` 其余边界各一行：pin 是运行组合的唯一记录。
-- `dev/deps.sexp`：由 `make pin` 写成 eikonal `125fcb6d`、clim `23ad686`、
+- `dev/deps.sexp`：由 `make pin` 写成 eikonal `36b3a56d`、clim `23ad686`、
   harness `ca3d10c`（2026-12-11）。
 
 红前绿后：
