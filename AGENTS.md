@@ -185,15 +185,26 @@
 - **查光标/重影先查记录层，不要先对像素**：`editor {op:"records"}` 能直接说清
   「history 里有几条 `:CARET`、哪条在内容 wrapper 里」；像素差只会看到结果。
   两个会话同时改仓时，更要先看记录数（对方的改动会让你的像素基线在你脚下变绿）。
+- **先用现成的界面工具**：结构/状态用 `editor {op:"records"/"state"}`，按键用
+  `editor-act {op:"input"}`（真实 SDL，调用线程推、frame 线程读）；截图/墨量/PIL
+  只用来量化「屏上到底有没有」，不要一上来就手写 SDL push 或对像素。
+- **探针必须能红**：修光标/重绘的探针要在旧实现（或旧源码）上先跑出失败，再修到绿；
+  提交信息/CHANGELOG 引用的数字必须能由**提交的探针**复现。一次性的 `lisp-eval`
+  只能当线索，不能当回归证据。
 - **别对正在流式输出自己的窗格做像素对比**：你每说一句，那个窗格的截图就差几万
   像素（2026-12-11 实测 90k）。要像素就开离屏/停流的 frame，或者只比窗格外的一
   小块；能看记录数就不要看像素。
-- **CLIM 只有 frame 线程能画**：`document-surface-move-caret` / `refresh` / 任何
-  会走到 `MEDIUM-DRAW-TEXT*` 的调用都必须在 frame 线程（`lisp-eval thread:"frame"`）；
-  worker 线程只许读几何/记录，不许绘制。2026-12-11 的「dead spot scan」在 worker
-  上移动光标重画，和 frame 线程同时写 TrueType 的 `LINE-METRICS` 缓存，SBCL 直接
-  `Unsafe concurrent operations` 把进程崩了。frame 的 10 秒上限不是改用 worker 的
-  理由：长扫描走离屏 frame，或者只调只读的 layout/记录查询。
+- **CLIM 绘制默认只在 frame 线程；流式刷新是例外，但必须持 pane 的 paint lock**：
+  `document-surface-move-caret` / `refresh` / 任何会走到 `MEDIUM-DRAW-TEXT*` 的调用
+  默认在 frame 线程（`lisp-eval thread:"frame"`）。聊天流式刷新在聊天线程画同一块
+  surface 时，整段必须持 `DOCUMENT-SURFACE-WITH-PAINT-LOCK`（`document-surface-redraw`
+  和 `document-surface-repaint-rect` 已经包好）；**不在锁里的 worker 绘制仍然禁止**。
+  锁是每块 surface 一把递归锁，**不要跨 pane 嵌套**（两把 pane 锁会互相等死）。
+  2026-12-11 的「dead spot scan」在 worker 上移动光标重画，和 frame 线程同时写
+  TrueType 的 `LINE-METRICS` 缓存，SBCL 直接 `Unsafe concurrent operations` 把进程
+  崩了；同一天的空白/残影是流式刷新和 frame 重画撞进 `WINDOW-CLEAR` 后的空 history
+  窗口，用同一把锁串行化才修好。frame 的 10 秒上限不是改用 worker 的理由：长扫描走
+  离屏 frame，或者只调只读的 layout/记录查询。
 
 ### 长任务的正确姿势
 
@@ -213,3 +224,8 @@
   别把别人正在复现的工作树改绿。
 - 两个会话同时给同一个症状写修复时，先在对侧会话问一句/看 `git status`，不要各自
   闷头改同一个函数；2026-12-11 的双光标就是「一个会话把另一个会话的复现修绿了」。
+- **跑完 = 提交或回退 + 报告验证**：不要把多个未提交文件留在工作树里说「跑完了」。
+  实验性打点/临时宏要么落成探针，要么撤掉；从工作树里消失之前不要说「源码没改」。
+- **改共享开关/谓词先做消费者扫描**：`grep` 所有调用方，确认 `:follow t` 这类改动
+  不会把「显式回到最新」和「流式跟底」混成一个语义；2026-12-11 的 `:force-follow`
+  就是补这个洞。

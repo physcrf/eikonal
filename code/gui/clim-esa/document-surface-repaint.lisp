@@ -137,7 +137,8 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
 
 (defun document-surface-repaint-rect (pane &rest rects)
   "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。见 REPAINT-PANE-RECTS。"
-  (apply #'repaint-pane-rects pane #'document-surface-display rects))
+  (document-surface-with-paint-lock (pane)
+    (apply #'repaint-pane-rects pane #'document-surface-display rects)))
 
 (defun document-surface-inline-object-rect (pane object)
   "OBJECT 在 PANE 里的矩形（窗格坐标）；版面里没有它/完全在视口外给 NIL。

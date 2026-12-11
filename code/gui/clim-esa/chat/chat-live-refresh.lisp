@@ -174,7 +174,7 @@ COM-CHAT-REFRESH-LIVE」。不清的话，一次「还不到点」的限流会�
         (note-chat-live-refresh-duration frame start)))))
 
 (defun append-chat-transcript-message (frame message)
-  "刚追加了一条消息：刷新并回到最新一条。"
+  "刚追加了一条消息：刷新；读者还在末尾时跟底，读历史时别把视图拽走。"
   (declare (ignore message))
   (eikonal.editor.chat:refresh-chat-transcript frame :follow t))
 

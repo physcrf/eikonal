@@ -50,7 +50,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 "
   (declare (ignore pane))
   (when before-read (funcall before-read))
-  (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
+  (eikonal.editor.chat:refresh-chat-transcript frame :force-follow t)
   (open-overlay frame :question :modal t)
   (unwind-protect
        (let* ((labels (eikonal.editor.chat:option-labels question))
@@ -121,7 +121,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
          (eikonal.editor.chat:question-card-text (pending-question-request pending))
          :kind :question)
         (when (eq session (frame-chat-session frame))
-          (eikonal.editor.chat:refresh-chat-transcript frame :follow t))))))
+          (eikonal.editor.chat:refresh-chat-transcript frame :force-follow t))))))
 
 (defun %finish-question-request (frame pending &key cancelled)
   "这一份请求问完（或取消）了：定状态、叫醒回合线程、收掉浮层。
@@ -148,7 +148,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
            (pending-question-request pending) answers))))))
   (with-noted-errors () (%advance-question-queue frame pending))
   (when (eq (pending-question-session pending) (frame-chat-session frame))
-    (with-noted-errors () (eikonal.editor.chat:refresh-chat-transcript frame :follow t))))
+    (with-noted-errors () (eikonal.editor.chat:refresh-chat-transcript frame :force-follow t))))
 
 (defun %record-question-answer (frame pending question selected custom)
   (push (list* :id (getf question :id)

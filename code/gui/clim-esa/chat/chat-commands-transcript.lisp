@@ -57,7 +57,7 @@
     ;; SHOW-BUFFER 切到 `*chat-transcript*` 之类不该把整段几千条消息重放一遍
     ;; （实测 4000 条要 5.5 秒，C-c C-t 的时间大半花在这里）。
     (when changed
-      (eikonal.editor.chat:refresh-chat-transcript frame :follow t)))
+      (eikonal.editor.chat:refresh-chat-transcript frame :force-follow t)))
   ;; 底下那行状态也跟着换（每会话各记各的回合计时与用量）。
   (eikonal.editor.chat:refresh-chat-status frame)
   ;; 输入行同样只在挂载之后才重画：ENABLE-FRAME 那一次它可能还没挂上（同

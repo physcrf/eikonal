@@ -1069,14 +1069,51 @@ history 里同时有一条 wrapper 内的旧 CARET 和一条根上的新 CARET�
   (document-surface-paint-overlay-live pane)
   (schedule-inline-animation-tick pane))
 
+(defvar *document-surface-paint-locks*
+  (make-hash-table :test #'eq :weakness :key)
+  "每块 surface 一把重画锁（弱键：窗格没了锁跟着走）。")
+
+(defun document-surface-paint-lock (pane)
+  "PANE 的重画锁；没有就造一把。"
+  (or (gethash pane *document-surface-paint-locks*)
+      (setf (gethash pane *document-surface-paint-locks*)
+            (eikonal.clim.sys:make-recursive-lock "eikonal document surface paint"))))
+
+(defmacro document-surface-with-paint-lock ((pane) &body body)
+  "在 PANE 的重画锁里跑 BODY（递归锁：同一线程嵌套调用安全，不同线程互斥）。
+
+**必须串行化**（用户 2026-12-11 报「连续按上依然残影，中间还有内容不显示」）。一块
+surface 的重画是「擦介质 → 清/重录输出历史 → replay → 画浮层光标」几步，不是原子的，
+而 `DOCUMENT-SURFACE-REDRAW' 中间有一小段窗口是 `WINDOW-CLEAR' 之后、重新录之前 ——
+那段时间 `STREAM-OUTPUT-HISTORY' 里什么都没有（实测报
+`NOTE-OUTPUT-RECORD-LOST-SHEET (NIL <transcript-pane>)' 与 `OUTPUT-RECORD-POSITION (NIL)'）。
+流式刷新（聊天线程）和方向键重画（frame 线程）撞进这个窗口时，一边擦完还没画、另一边
+把它那一帧的旧内容/光标补上去，屏幕上就是「整片空白 + 一行一块的残影」。
+
+确定性复现（活窗口）：后台线程连调 400 次 `REFRESH-CHAT-TRANSCRIPT'（3 ms 一次），
+同时注入 40 次上键 —— 对话区墨量掉到 0.0~0.4%（整片空白）；加锁后同一实验墨量
+15%~25%、屏上只有 1 块光标。"
+  (let ((pane-var (gensym "PANE")))
+    `(let ((,pane-var ,pane))
+       (if (typep ,pane-var 'document-surface-pane)
+           (eikonal.clim.sys:with-recursive-lock-held
+               ((document-surface-paint-lock ,pane-var))
+             ,@body)
+           (progn ,@body)))))
+
 (defun document-surface-redraw (frame pane)
   "重画 PANE：retained content 命中时只擦介质 + 按滚动偏移 replay；否则重录当前页。
 
 CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原点是本页起点
 （`*DOCUMENT-SURFACE-RECORD-AT-CONTENT-ORIGIN*`），replay 时偏移 `页起点 - 滚动`，
 所以一页内容可以跨多次滚动复用。浮层不录，replay 后单独画。
+
+**整段跑在窗格重画锁里**（`DOCUMENT-SURFACE-WITH-PAINT-LOCK`）：这里中间有一段
+`WINDOW-CLEAR' 之后、重新录之前的窗口，输出历史是空的；流式刷新（聊天线程）和方向键
+重画（frame 线程）撞进这个窗口，就会留下「整片空白 + 一行一块的残影」（用户 2026-12-11）。
 "
-  (multiple-value-bind (window-start window-height)
+  (document-surface-with-paint-lock (pane)
+   (multiple-value-bind (window-start window-height)
       (document-surface-content-window pane)
     (let* ((key (document-surface-content-cache-key pane window-start))
            (chrome-key (document-surface-chrome-cache-key pane))
@@ -1127,7 +1164,13 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                    (*document-surface-reused-paragraph-count* 0))
               ;; 清的时候挂上“正在重画”的守卫，避免 WINDOW-CLEAR 触发的
               ;; HANDLE-REPAINT 在清完前又画一遍。
-              (setf (eikonal.editor.surface::document-surface-content-wrapper pane) nil)
+              ;; `CONTENT-RECORD-P' 也要一起清：这条路径中间有一小段历史是空的，
+              ;; 万一被别处的重画撞进来打断了（见 `DOCUMENT-SURFACE-WITH-PAINT-LOCK'
+              ;; 的说明），下一次重画必须走「重录」而不是「replay 一个空记录」，
+              ;; 否则窗格会永久停在空白上（实测报 `NOTE-OUTPUT-RECORD-LOST-SHEET
+              ;; (NIL <pane>)' 之后再也画不出东西）。
+              (setf (eikonal.editor.surface::document-surface-content-wrapper pane) nil
+                    (document-surface-content-record-p pane) nil)
               (let ((*document-surface-redrawing-p* t))
                 (eikonal.clim:window-clear pane))
               ;; 上一次滚动可能把 history 根平移过；重录前回到 (0,0)，否则新记录
@@ -1173,7 +1216,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                   (setf *document-surface-last-replay-ms*
                         (%document-surface-milliseconds-since replay-start))))
               (document-surface-paint-overlay-live pane)
-              (schedule-inline-animation-tick pane))))))))
+              (schedule-inline-animation-tick pane)))))))))
 
 (defun document-surface-refresh (target)
   "重画 TARGET：一块 surface 就画它自己，一个 frame 就画那个 frame 的主 surface。

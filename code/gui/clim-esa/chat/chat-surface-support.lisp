@@ -102,6 +102,21 @@
   (let ((pane (chat-surface-pane frame)))
     (and pane (not (chat-transcript-surface-follow-p pane)))))
 
+(defun chat-transcript-caret-at-end-p (pane)
+  "PANE 的光标是不是还贴着文档末尾 —— 只有这时才该跟底。
+
+用户 2026-12-11 报「连续按上依然残影，中间还有内容不显示」。实测（活窗口，光标停在
+文档 index 934）：每次聊天区刷新滚动量都往前推，`VIEW-STATE-SCROLL' 从 26738 涨到
+28297，而光标在屏幕上的 y 从 +737 掉到 -800 —— 视图一直被拽到底部，光标早就不在窗格
+里了。于是按上键只是在一块看不见的区域里挪光标、擦不到任何东西（屏上残留方块），
+视图又在追底部（中间整片没重绘）。跟底的前提是「读者还在末尾」。"
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (caret (and session (base:view-state-caret
+                              (base:session-view-state session)))))
+    (and document caret
+         (doc:position<= (doc:document-end-position document) caret))))
+
 (defmethod eikonal.editor.surface:document-surface-caret-moved
     ((pane eikonal.editor.chat:chat-transcript-surface-pane) direction)
   "光标离开文档末尾就停跟底；「人在动」的时刻由默认方法记（`DOCUMENT-SURFACE-PANE`）。
@@ -111,14 +126,8 @@
 只要它不在文档末尾，下一片流式刷新就不该把视图抢回底部，否则光标会随着刷新消失
 （用户 2026-11-24）。往下走不自动恢复跟底 —— 要跟底按 C-c C-f 或滚到底。"
   (declare (ignore direction))
-  (let* ((session (eikonal.editor.surface:document-surface-session pane))
-         (document (and session (base:session-document session)))
-         (caret (and session (base:view-state-caret
-                              (base:session-view-state session)))))
-    (unless (and document caret
-                 (doc:position<=
-                  (doc:document-end-position document) caret))
-      (setf (chat-transcript-surface-follow-p pane) nil)))
+  (unless (chat-transcript-caret-at-end-p pane)
+    (setf (chat-transcript-surface-follow-p pane) nil))
   (call-next-method))
 
 ;;; ---------------------------------------------------------------------------
@@ -129,10 +138,12 @@
   "minibuffer 那头是不是正在读输入（M-x 读命令名等）。"
   (and (boundp '*reading-extended-command*) *reading-extended-command*))
 
-(defun refresh-chat-transcript (frame &key follow full)
+(defun refresh-chat-transcript (frame &key follow force-follow full)
   "重画聊天 surface（并更新 `C-c C-t` 的纯文本镜像）。
 
-FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先丢掉转录 document
+FOLLOW 是流式刷新的跟底请求：只有光标还在文档末尾时才重新打开跟底（读历史时
+别把视图拽走）。FORCE-FOLLOW 是显式「回到最新」（切换会话、助手提问、命令）：先把
+光标移到文档末尾再跟底，避免视图贴底而光标留在原处。FULL 为真时先丢掉转录 document
 缓存，从会话消息重新建整棵树 —— 流式期间拆开的代码围栏已经写进缓存文档，只重画
 不会重新分块。"
   ;; 先清「已排队」标记，再决定画不画：读命令名期间跳过重画时也得把标记放下，
@@ -154,7 +165,22 @@ FOLLOW 为真时回到最新一条，并重新打开跟底。FULL 为真时先�
   (with-noted-errors () (eikonal.editor.chat:update-chat-transcript-buffer frame))
   (let ((pane (chat-surface-pane frame)))
     (when pane
-      (when follow
+      ;; 显式「回到最新」（切会话/助手提问/命令）：先把光标移到末尾再跟底，否则
+      ;; 视图贴底而光标留在原处，又会变成 2026-12-11 那次「光标 y=-800、中间空白」。
+      (when force-follow
+        (let* ((session (eikonal.editor.surface:document-surface-session pane))
+               (document (and session (base:session-document session)))
+               (end (and document (doc:document-end-position document))))
+          (when end
+            (eikonal.editor.surface:document-surface-apply-caret
+             pane end :side nil :refresh :none :ensure nil))
+          (setf (chat-transcript-surface-follow-p pane) t)))
+      ;; 流式 FOLLOW 只有读者还在文档末尾时才重新打开跟底。以前 FOLLOW 一来就设 T，把
+      ;; `DOCUMENT-SURFACE-CARET-MOVED' 里「离开末尾就停跟底」当场推翻：视图被拽回
+      ;; 底部、光标留在原处（用户 2026-12-11 实测光标屏幕 y 掉到 -800），屏上留下
+      ;; 残影、中间整片内容不重绘。光标在末尾时行为和以前完全一样。
+      (when (and follow (not force-follow)
+                 (chat-transcript-caret-at-end-p pane))
         (setf (chat-transcript-surface-follow-p pane) t))
       (eikonal.editor.chat:chat-transcript-surface-refresh frame)
       ;; 整段重放再直画一遍：输出记录的裁剪区可能还停在上一帧的几行上，

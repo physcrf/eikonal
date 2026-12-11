@@ -53,6 +53,50 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
     `release [--force]`；AGENTS.md 与 dev/README 写明「多文件改动先拿锁、光标/重影
     先看 records、别对正在流式输出自己的窗格做像素对比」。
 
+- **2026-12-11 对话区不再「整片空白 + 一行一块残影」：同一块 surface 的重画串行化**：
+  用户第三次报「会出现空白无法显示以及残影」。这次拿到了**确定性复现**：后台线程连调
+  400 次 `REFRESH-CHAT-TRANSCRIPT`（3 ms 一次），同时往对话区注入 40 次上键 —— 镜像
+  截图里对话列墨量掉到 **0.0~0.4%**（整片空白）、屏上 0 块光标；不做这个并发实验时同样
+  40 次上键只留 **1** 块光标、墨量 10~25%。诊断同时给出内伤位置：
+  `NOTE-OUTPUT-RECORD-LOST-SHEET (NIL <chat-transcript-surface-pane>)` 与
+  `OUTPUT-RECORD-POSITION (NIL)`。
+  - 根因：`DOCUMENT-SURFACE-REDRAW` 是「擦介质 → `WINDOW-CLEAR` → 重录 → replay → 画
+    浮层」五步，中间有一段输出历史是空的窗口；流式刷新（聊天线程）和方向键重画（frame
+    线程）撞进这个窗口，一方擦完没画、另一方把它那一帧的旧内容/光标补上去。而且被打断
+    后窗格会**永久**停在空白上（再也 replay 不出东西）。
+  - 修法：`DOCUMENT-SURFACE-WITH-PAINT-LOCK` + 每块 surface 一把**递归**锁
+    （`EIKONAL.CLIM.SYS:MAKE-RECURSIVE-LOCK`，弱键表按窗格存）；`DOCUMENT-SURFACE-
+    REDRAW` 与 `DOCUMENT-SURFACE-REPAINT-RECT` 都整段跑在锁里，同一线程嵌套安全。
+    另外清历史时连 `CONTENT-RECORD-P` 一起清，保证被撞断之后下一帧走「重录」而不是
+    「replay 空记录」。
+  - 另修一个启动崩溃：paint-lock 的宏原本定义在 `DOCUMENT-SURFACE-REPAINT`（后加载），
+    而 `DOCUMENT-SURFACE-PAINT` 先编译，`(DOCUMENT-SURFACE-WITH-PAINT-LOCK (PANE) ...)`
+    被当成普通函数调用，`(PANE)` 先求值 → `UNDEFINED-FUNCTION
+    EIKONAL.EDITOR.SURFACE::PANE`（2026-12-11 启动失败）。宏和锁函数已移到
+    `DOCUMENT-SURFACE-PAINT` 的 `DOCUMENT-SURFACE-REDRAW` 之前。
+  - 验证：`make test-fast` 417 检查 0 失败、`make test` 383 检查 0 失败；
+    `test-fast` 加载+套件 2247 ms（预算 5000 ms），加锁没有明显开销。
+
+- **2026-12-11 读历史时不再被流式刷新拽回底部（对话区残影 / 中间留白）**：用户报
+  「连续按上依然残影，中间还有内容不显示」。两张截图量化：10-26-40 一帧里光标大小的
+  蓝块 2 个、文字列 `y=141..731` 整片空白；10-26-56 蓝块 12 个、空白带
+  `253..303 / 485..507 / 613..731`（同一批 `(71,119,255)` 的方块，一个行高一块）。
+  活窗口同时实测到根因：光标停在文档 index 934 不动，而每次聊天区刷新都把滚动量往前
+  推 —— `VIEW-STATE-SCROLL` 从 26738 涨到 28297，光标屏幕 y 从 `+737` 掉到 `-800`
+  （两次间隔 3 秒、期间没有新内容时滚动量稳定 `27772 → 27772`，所以不是无脑自增）。
+  视图一直贴在底部，光标早就不在窗格里：按上键只是在一块看不见的区域挪光标、擦不到东
+  西（残影），视图又在追底部（中间整片不重绘）。
+  - `CHAT-SURFACE-SUPPORT.LISP` 里本来有「光标离开文档末尾就停跟底」
+    （`DOCUMENT-SURFACE-CARET-MOVED` 的聊天方法），但 `REFRESH-CHAT-TRANSCRIPT` 收到
+    `:FOLLOW` 就把 `FOLLOW-P` 直接设 T，把那条规则当场推翻。现在重新打开跟底要**同时**
+    满足「光标还在文档末尾」（新谓词 `CHAT-TRANSCRIPT-CARET-AT-END-P`）；光标在末尾时
+    行为与以前完全一样。
+  - 显式「回到最新」另走新参数 `:FORCE-FOLLOW`：先把光标移到文档末尾再跟底，避免
+    视图贴底而光标留在原处。切会话、助手提问、goal 命令已从 `:FOLLOW` 改用
+    `:FORCE-FOLLOW`；流式 `APPEND-CHAT-TRANSCRIPT-MESSAGE` 保持 `:FOLLOW`（只在
+    读者还在末尾时跟底）。
+  - 验证：`make test-fast` 417 检查 0 失败、`make test` 383 检查 0 失败。
+
 - **2026-12-11 按上键在代码块/行内代码里不再「卡住」**：用户报「在 EIKONAL.EDITOR 这里
   按上无法移动，从 unbound 后面按上会先到 EDITOR，然后到 EIKONAL 的 I 或者 E，就卡住
   了」。上一次修的是焦点被编辑面板抢走（那条记在下面），焦点修好后仍有**纯移动**的死点。
