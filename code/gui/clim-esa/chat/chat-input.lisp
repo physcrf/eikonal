@@ -185,6 +185,12 @@ y = OUTER-T 那一行，都在输入窗格之外；下面两个弧也在输入�
   (declare (ignore region))
   (chat-restroke-composer-decoration-of pane))
 
+;;; 视图口自己也会 `HANDLE-REPAINT`（把子窗格/自己的内容合到卡片上），这条路同样会把
+;;; 落在输入矩形里的那半段弧盖掉，所以 `HANDLE-REPAINT` 也要挂。
+(defmethod eikonal.clim:handle-repaint :after ((pane eikonal.clim.extensions:viewport-pane) region)
+  (declare (ignore region))
+  (chat-restroke-composer-decoration-of pane))
+
 (defmethod eikonal.clim:repaint-sheet :after ((pane eikonal.clim.extensions:viewport-pane) region)
   (declare (ignore region))
   (chat-restroke-composer-decoration-of pane))
