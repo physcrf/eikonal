@@ -448,25 +448,32 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                    while (and (eq token (frame-chat-clock-token frame))
                               (eq (eikonal.chat:chat-session-state session) :running))
                    do (sleep +chat-whale-clock-interval+)
-                      ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
-                      (eikonal.clim:execute-frame-command
-                        frame '(com-chat-animate-whale))
-                      ;; 实时正文**每一拍都看**：流式分片只追加，长度变了就是有新字。
-                      ;; 重画本身由 REFRESH-LIVE-REASONING 按 +CHAT-LIVE-REFRESH-INTERVAL+
-                      ;; 限流，所以这里排得勤只会让字更连贯，不会把 frame 线程压满。
-                      (let ((live (list (length (eikonal.chat:chat-session-live-reasoning session))
-                                        (length (eikonal.chat:chat-session-live-answer session)))))
-                        (unless (equal live (frame-chat-live-reasoning-seen frame))
-                          (setf (frame-chat-live-reasoning-seen frame) live)
-                          (queue-chat-live-refresh frame)))
-                      (when (zerop (mod tick status-every))
+                      ;; 这一拍里每件事都可能碰到正在关 / 正被替换的 frame：任何一处抛出去，
+                      ;; RUN.LISP 的 debugger hook 都会 `uiop:quit` —— 整个编辑器跟着消失
+                      ;; （2026-12-11 两次「回合进行中退出」就是这种形态：窗口在模型思考时
+                      ;; 没了，事后只剩聊天里一条「上一次回合被打断」）。这口钟是装饰性的，
+                      ;; 坏了顶多状态行不跳：同一处只记一次，然后接着跑。
+                      (with-noted-errors ()
+                        ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
                         (eikonal.clim:execute-frame-command
-                          frame '(com-chat-refresh-status))))
+                          frame '(com-chat-animate-whale))
+                        ;; 实时正文**每一拍都看**：流式分片只追加，长度变了就是有新字。
+                        ;; 重画本身由 REFRESH-LIVE-REASONING 按 +CHAT-LIVE-REFRESH-INTERVAL+
+                        ;; 限流，所以这里排得勤只会让字更连贯，不会把 frame 线程压满。
+                        (let ((live (list (length (eikonal.chat:chat-session-live-reasoning session))
+                                          (length (eikonal.chat:chat-session-live-answer session)))))
+                          (unless (equal live (frame-chat-live-reasoning-seen frame))
+                            (setf (frame-chat-live-reasoning-seen frame) live)
+                            (queue-chat-live-refresh frame)))
+                        (when (zerop (mod tick status-every))
+                          (eikonal.clim:execute-frame-command
+                            frame '(com-chat-refresh-status)))))
              ;; 只让当前代次补最后一拍，避免旧线程覆盖新回合的状态。
              (when (eq token (frame-chat-clock-token frame))
-               (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status))
-               (setf (frame-chat-live-reasoning-seen frame) nil
-                     (frame-chat-clock-thread frame) nil)))
+               (with-noted-errors ()
+                 (eikonal.clim:execute-frame-command frame '(com-chat-refresh-status))
+                 (setf (frame-chat-live-reasoning-seen frame) nil
+                       (frame-chat-clock-thread frame) nil))))
            :name "eikonal chat clock"))))
 
 (defun stop-chat-clock (frame)

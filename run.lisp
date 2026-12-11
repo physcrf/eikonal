@@ -15,6 +15,9 @@
 ;;; checked it with IMAGE-STATUS; the full bootstrap scan is skipped.  The old
 ;;; EIKONAL_CORE check stays for `sbcl --core ... --load run.lisp` probes.
 (cl:in-package #:cl-user)
+;; 崩溃记录：debugger hook 的落盘实现单独一个文件，bootstrap 之前就能加载（只依赖
+;; CL + SB-DEBUG）。终端会滚、会话一关就没了，见 dev/crash-log.lisp 的头注释。
+(load (merge-pathnames "dev/crash-log.lisp" *load-truename*))
 ;; This script is meant to run in CL-USER: the package-local nicknames the
 ;; editor's own code uses do not exist here, so symbols are written in full.
 
@@ -224,6 +227,12 @@
 ;;; debugging impossible.  Log every unhandled condition with a backtrace and
 ;;; flush before giving up.  The debugger hook itself is SBCL-specific; the
 ;;; thread name and backtrace now go through bordeaux-threads / trivial-backtrace.
+;;;
+;;; 2026-12-11: printing was not enough.  Two "editor exited while a turn was
+;;; running" reports had no cause left anywhere — the terminal had scrolled and
+;;; the chat store only kept "上一次回合在编辑器退出时被打断".  The same report
+;;; now also lands in the state directory (dev/crash-log.lisp, one file per
+;;; crash), so the next exit names its thread, condition and backtrace.
 #+sbcl
 (setf sb-ext:*invoke-debugger-hook*
       (lambda (condition hook)
@@ -236,6 +245,11 @@
                  condition)
          (trivial-backtrace:print-backtrace-to-stream *error-output*)
          (finish-output *error-output*))
+        (ignore-errors
+          (eikonal.crash-log:write-crash-log
+           condition
+           :thread (ignore-errors (bt:thread-name (bt:current-thread)))
+           :how "invoke-debugger-hook"))
         (uiop:quit 3)))
 
 ;; Cut 2：真实窗口里失败点上的 restart 由迷你缓冲问一句（审计默认 NIL，不弹）。
@@ -247,4 +261,9 @@
      (format *error-output* "~&!!! UNHANDLED (outer) ~a~%   ~a~%" (type-of c) c)
      (trivial-backtrace:print-backtrace-to-stream *error-output*)
      (finish-output *error-output*))
+    (ignore-errors
+      (eikonal.crash-log:write-crash-log
+       c
+       :thread (ignore-errors (bt:thread-name (bt:current-thread)))
+       :how "outer handler"))
     (uiop:quit 4)))

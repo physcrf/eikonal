@@ -332,6 +332,35 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
   (setf *last-chat-frame* frame)
   frame)
 
+(defun %note-turn-thread-error (condition)
+  "把回合线程里漏出来的条件写进崩溃日志（与 RUN.LISP 的 debugger hook 同一个落盘入口）。
+
+回合线程的 *ERROR-OUTPUT* 是广播流（见 SEND-CHAT-MESSAGE 里那个绑定：ASDF 的编译输出
+不能画进聊天面板），所以不能靠 PRINT 留证据；EIKONAL.CRASH-LOG 由 RUN.LISP 启动时加载，
+找不到它（比如只加载了 chat 系统的测试）就安静跳过。"
+  (let* ((package (find-package "EIKONAL.CRASH-LOG"))
+         (fn (and package (find-symbol "WRITE-CRASH-LOG" package))))
+    (when (and fn (fboundp fn))
+      (ignore-errors
+        (funcall fn condition
+                 :thread (ignore-errors
+                           (bordeaux-threads:thread-name
+                            (bordeaux-threads:current-thread)))
+                 :how "chat turn thread")))))
+
+(defmacro with-turn-thread-error-boundary ((session) &body body)
+  "回合线程的最后一道错误边界：BODY 漏出来的错误不带走整个编辑器。
+
+RUN.LISP 的 debugger hook 对任何线程的未处理条件都会 `uiop:quit`；回合线程里除了
+CHAT-FINISH-TURN（它自己会把后端错误落成一条 :error）还有存盘、记账和排队重画，那些一
+出错窗口就消失（2026-12-11 两次「回合进行中退出」）。这里写一份崩溃日志，再把会话从
+:RUNNING 复位（CHAT-ABORT-TURN 在状态已回 :IDLE 时什么都不做），然后让线程结束。"
+  `(handler-case (progn ,@body)
+     (error (condition)
+       (%note-turn-thread-error condition)
+       (ignore-errors (eikonal.chat:chat-abort-turn ,session condition))
+       nil)))
+
 (defun send-chat-message (frame text)
   "把 TEXT 送进当前会话：立刻记下用户那条并重画，回合本身交给另一个线程。
 
@@ -381,48 +410,53 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
                      (setf (eikonal.chat:chat-session-turn-thread session)
                            (eikonal.clim.sys:make-process
                             (lambda ()
-                              ;; 回合线程不能继承父线程的窗口 stream：第一次开树时
-                              ;; ASDF 的编译输出会被写进聊天面板（用户看到的
-                              ;; “fasl 编译信息把界面冲掉”）。输出归终端。
-                              ;; 别让 ASDF 编译输出画进 pane。
-                              (let ((*standard-output* (make-broadcast-stream))
-                                    (*error-output* (make-broadcast-stream)))
-                              ;; 先拿登记锁再写：父线程在创建线程时也持这把锁并先写好
-                              ;; TURN-THREAD，子线程会在这里等一拍，不会抢在登记之前开跑。
-                              (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
-                                (setf (eikonal.chat:chat-session-turn-thread session)
-                                      (bordeaux-threads:current-thread)))
-                              (unwind-protect
-                                   ;; ON-MESSAGE = 边跑边画：后端每交出一条就请 frame 重画一次。
-                                   ;; 消息本身由 CHAT-FINISH-TURN 先记进会话（见那边 ON-MESSAGE
-                                   ;; 那段），这里只管「让面板立刻看见」；模型在想什么、调了什么
-                                   ;; 工具因此实时可见，而不是等整个回合跑完才一起蹦出来。
-                                   (eikonal.chat:chat-finish-turn session prompt
-                                                          :context context :label label
-                                                          :on-message
-                                                          (lambda (message)
-                                                            (note-chat-message-live
-                                                             frame message)))
+                              ;; 回合线程的最后一道错误边界：RUN.LISP 的 debugger hook 对任何线程的未处理
+                              ;; 条件都 `uiop:quit`，所以「后端调用之后」的收尾（存盘、记账、排队重画）
+                              ;; 漏出来的错误也会带走整个编辑器（2026-12-11 两次「回合进行中退出」）。
+                              ;; 后端调用本身的错误 CHAT-FINISH-TURN 已经会落成一条 :error，这里只兜底。
+                              (with-turn-thread-error-boundary (session)
+                                ;; 回合线程不能继承父线程的窗口 stream：第一次开树时
+                                ;; ASDF 的编译输出会被写进聊天面板（用户看到的
+                                ;; “fasl 编译信息把界面冲掉”）。输出归终端。
+                                ;; 别让 ASDF 编译输出画进 pane。
+                                (let ((*standard-output* (make-broadcast-stream))
+                                      (*error-output* (make-broadcast-stream)))
+                                ;; 先拿登记锁再写：父线程在创建线程时也持这把锁并先写好
+                                ;; TURN-THREAD，子线程会在这里等一拍，不会抢在登记之前开跑。
                                 (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
-                                  (remhash session *chat-session-frames*)
-                                  ;; 只清自己：上一回合的收尾不能把下一回合的线程清成 NIL。
-                                  (when (eq (eikonal.chat:chat-session-turn-thread session)
-                                            (bordeaux-threads:current-thread))
-                                    (setf (eikonal.chat:chat-session-turn-thread session)
-                                          nil)))
-                                (eikonal.editor.platform:end-source-checkpoint-turn)
-                                ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
-                                ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
-                                ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
-                                ;;
-                                ;; **整段重放**：流式期间面板画的是逐块长出来的 live 文档，
-                                ;; 代码围栏可能被拆成多块（行距看着多出一截）；正式消息已经
-                                ;; 在会话里，重放一次才会按最终 Markdown 重新分块。
-                                (eikonal.editor.chat:queue-chat-refresh frame :full t)
-                                ;; 回合结束：把收起的输入卡片放回来（用户 2026-11-15 要
-                                ;; 「结束之后恢复完全」）。同样交给 frame 线程执行。
-                                (eikonal.clim:execute-frame-command
-                                 frame '(com-chat-composer-restore)))))
+                                  (setf (eikonal.chat:chat-session-turn-thread session)
+                                        (bordeaux-threads:current-thread)))
+                                (unwind-protect
+                                     ;; ON-MESSAGE = 边跑边画：后端每交出一条就请 frame 重画一次。
+                                     ;; 消息本身由 CHAT-FINISH-TURN 先记进会话（见那边 ON-MESSAGE
+                                     ;; 那段），这里只管「让面板立刻看见」；模型在想什么、调了什么
+                                     ;; 工具因此实时可见，而不是等整个回合跑完才一起蹦出来。
+                                     (eikonal.chat:chat-finish-turn session prompt
+                                                            :context context :label label
+                                                            :on-message
+                                                            (lambda (message)
+                                                              (note-chat-message-live
+                                                               frame message)))
+                                  (eikonal.clim.sys:with-lock-held (*chat-registry-lock*)
+                                    (remhash session *chat-session-frames*)
+                                    ;; 只清自己：上一回合的收尾不能把下一回合的线程清成 NIL。
+                                    (when (eq (eikonal.chat:chat-session-turn-thread session)
+                                              (bordeaux-threads:current-thread))
+                                      (setf (eikonal.chat:chat-session-turn-thread session)
+                                            nil)))
+                                  (eikonal.editor.platform:end-source-checkpoint-turn)
+                                  ;; 收尾：状态那行这时候才拿得到用量与总时间。**排队请 frame 线程
+                                  ;; 画**，不在这儿直接 redisplay（回合线程直接画会和命令循环那次
+                                  ;; 撞上，面板内容成倍，见 QUEUE-CHAT-REFRESH）。
+                                  ;;
+                                  ;; **整段重放**：流式期间面板画的是逐块长出来的 live 文档，
+                                  ;; 代码围栏可能被拆成多块（行距看着多出一截）；正式消息已经
+                                  ;; 在会话里，重放一次才会按最终 Markdown 重新分块。
+                                  (eikonal.editor.chat:queue-chat-refresh frame :full t)
+                                  ;; 回合结束：把收起的输入卡片放回来（用户 2026-11-15 要
+                                  ;; 「结束之后恢复完全」）。同样交给 frame 线程执行。
+                                  (eikonal.clim:execute-frame-command
+                                   frame '(com-chat-composer-restore))))))
                             :name "eikonal chat turn")))
                    t)
                (error (condition)
