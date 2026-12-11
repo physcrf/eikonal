@@ -251,6 +251,19 @@ eikonal 首跑失败、加 instrumentation guardrails 后第二跑通过；DSH �
     `EIKONAL_REPAIR_MAX_TOKENS=5000` 跑一个「ls 后回 OK」的小任务，harness 在
     1 step / used 18,135 时以 `(:kind :budget :budget :max-tokens :limit 5000)`
     收尾；driver 记下 `:steps` 与 `:turn-end`，证明 cap 真的接线。
+  - 200k token cap 实测（2026-12-11 21:49）：同一条 fixture 在第 **9 步 / 11 次
+    调用 / used 215,312** 就以 `:max-tokens` 收尾，源码未改、探针仍红。原因是
+    harness 的 `:max-tokens` 记**累计 prompt+completion（含 cache read）**，而
+    driver 汇总的 input+output 只有 26,896；200k 在这个口径下只够 9 步。
+    **默认 token cap 因此改为 0（关闭）**，`EIKONAL_REPAIR_MAX_STEPS=100` 保留为
+    可比较的 step 预算；要硬压 token 需显式设值并接受提前收尾。
+  - **step cap 实测（2026-12-11 21:52–21:59）**：`EIKONAL_REPAIR_MAX_STEPS=100`、
+    token cap 关闭、严格 no-scratch，同一条 fixture：**127,058 tokens、88 次调用、
+    81 steps、404s、4 次工具错误，pass**，提交 `b78bee50`，独立探针 3/0；100 步
+    cap 没触发（81 < 100）。这是目前最便宜的一次 eikonal pass（v2 160k/97、
+    v3 178k/98、v4 358k/137）；仍然比 DSH 的 96.7k/41 steps 贵，但差距从
+    4× tokens / 2.4× calls 收到约 1.3× / 2.1×。N=5 次 eikonal、1 条 fixture，
+    不能把 127k 当成保证值。
 - **决定**：`:repair` 保持 opt-in，默认仍是 `runtime-dev`；已有真 bug 的 pass
   证据，效率仍落后 DSH，且成本方差大。下一步是工具/运行时（调用数、冷构建、
   probe/build 延迟）或更多 fixture，不是继续加 prompt。

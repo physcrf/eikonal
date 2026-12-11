@@ -57,9 +57,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   提交 `0109a3e7`，独立探针 3/0）；DSH headless 仍是 96.7k tokens / 41 steps。
   `:repair` 保持 opt-in，默认仍是 `runtime-dev`。随后两跑 178k/98（pass）与
   358k/137（pass）说明 prompt 规则压不住调用数；`:repair` 增加硬预算
-  `EIKONAL_REPAIR_MAX_STEPS`（默认 100）/ `EIKONAL_REPAIR_MAX_TOKENS`（默认
-  200000），到顶以 `:budget` 收尾，0 表示不设上限；低 cap 实测
-  （2 steps/5000 tokens）在 1 step、used 18,135 时以 `:max-tokens` 收尾。
+  `EIKONAL_REPAIR_MAX_STEPS`（默认 100）/ `EIKONAL_REPAIR_MAX_TOKENS`（默认 0 =
+  关闭），到顶以 `:budget` 收尾。低 cap 实测（2 steps/5000 tokens）在 1 step、
+  used 18,135 时以 `:max-tokens` 收尾。200k token cap 在完整 fixture 上第 9 步
+  就触发（used 215,312，源码未改），因为 harness 记的是含 cache read 的累计
+  prompt+completion；默认 token cap 因此关闭，只留 step cap。
+  step cap 100 / token cap off 的复跑：127,058 tokens、88 次调用、81 steps、
+  404s，pass（提交 `b78bee50`，独立探针 3/0）；cap 未触发，是目前最便宜的
+  eikonal pass，但仍比 DSH 的 96.7k/41 steps 贵。
   探针 `check-mode-prompt` 20/0、
   `check-action-space-lists` 12/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK。
   未做：活窗口里的 repair 试用、更多真 bug fixture；单条 fixture 不推广。

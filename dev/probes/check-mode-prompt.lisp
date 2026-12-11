@@ -176,9 +176,9 @@
                     (and agent
                          (not (eikonal.chat.harness::action-space-tool-allowed-p
                                agent "eval"))))
-             (check "repair 默认预算 100 steps / 200k tokens"
+             (check "repair 默认预算 100 steps / token cap off"
                     (equal (eikonal.chat.harness::repair-turn-budgets :repair)
-                           '(:max-steps 100 :max-tokens 200000)))
+                           '(:max-steps 100 :max-tokens nil)))
              (check "runtime-dev 不设预算"
                     (null (eikonal.chat.harness::repair-turn-budgets :runtime-dev))))))
     (ignore-errors (eikonal.chat:chat-backend-shutdown backend))

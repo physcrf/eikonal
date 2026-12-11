@@ -370,23 +370,28 @@ minimal 档没有持久化，事件只留在内存会话里，不影响本进程
 ;;; 调用。软预算不够，`:repair` 走 `run-turn` 的 `:max-steps` / `:max-tokens`：
 ;;; 到顶时 harness 以 `:budget` 收尾，不再开下一步。0 是「不设上限」。
 ;;;
-;;; 默认 100 steps / 200k tokens：v2/v3 在 100 steps 内，v4 的 137 steps / 358k
-;;; 会被截住；想更省可以降到 60 / 120k，代价是可能没修完就收尾。
+;;; 默认 100 steps、token cap 关闭（0）。200k token 的实测会在第 9 步就触发：
+;;; harness 的 :max-tokens 记的是**累计 prompt+completion（含 cache read）**，一次
+;;; 9 步运行 used 215,312，而 driver 汇总的 input+output 只有 26,896。两者不是同一
+;;; 口径；默认 token cap 因此关掉，step cap 才是可比较的预算。要硬压 token 就显式
+;;; 设 EIKONAL_REPAIR_MAX_TOKENS，并接受可能没修完就收尾。
 
 (defparameter +repair-max-steps-default+ 100)
-(defparameter +repair-max-tokens-default+ 200000)
+(defparameter +repair-max-tokens-default+ 0)
 
 (defun %repair-budget-value (name default)
   "读 NAME 的正整数；没设/空用 DEFAULT，0 表示不设上限（NIL），写坏报错。"
-  (let ((text (uiop:getenv name)))
-    (cond
-      ((or (null text) (zerop (length text))) default)
-      (t
-       (multiple-value-bind (value end)
-           (parse-integer text :junk-allowed t)
-         (unless (and value (= end (length text)) (>= value 0))
-           (error "~a=~s 不是非负整数。" name text))
-         (if (zerop value) nil value))))))
+  (let* ((text (uiop:getenv name))
+         (value
+           (cond
+             ((or (null text) (zerop (length text))) default)
+             (t
+              (multiple-value-bind (parsed end)
+                  (parse-integer text :junk-allowed t)
+                (unless (and parsed (= end (length text)) (>= parsed 0))
+                  (error "~a=~s 不是非负整数。" name text))
+                parsed)))))
+    (if (zerop value) nil value)))
 
 (defun repair-turn-budgets (mode)
   "MODE 为 :REPAIR 时返回 (:max-steps N :max-tokens M)，其它模式 NIL。
