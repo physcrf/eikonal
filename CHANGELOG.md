@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 用户气泡账本收口**：`editor-finish`（L1/pure）返回 ACCEPTED，证据
+  `.git/eikonal-evidence/manual-4005995712.json`；父 `a32e77b0` 探针 4 红、HEAD 7/0，
+  用户此前已 L3 人工确认。`editor-verify-run` 独立子代理未跑，账本状态改 fixed 并
+  写明这一点。
+- **2026-12-12 EM2 收口（带偏差）**：P0 文档上下文、P1 `:document` 工具路由/persona、
+  P2 编辑+undo、P3 公式+写作、P4 跨块/读图/重排任务与 `:document` vs `:editor-act`
+  对比均完成；任务集覆盖段落编辑、公式、写作、跨块、读图、列表重排。偏差：产品默认
+  仍是 `:editor-act`（开发 checkout），按页面自动切档 v1 不做，worktree/仓库状态仍
+  在 dev 的 turn prompt 里。队列清空。
 - **2026-12-12 列表重排任务 + block-move 撤销修复**：fixture
   `dev/agent-eval/document/reorder-list/` 实跑 59 calls / 57 steps / 88,086
   tokens / 153.2s，`block-move-down` + `save-buffer` 顺序正确、check 通过。任务

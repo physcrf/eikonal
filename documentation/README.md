@@ -103,7 +103,8 @@
 
 ### 当前任务
 
-**当前任务：EM2（产品标准模式，P0/P1（含文档 persona）+ `paragraph-edit`/`formula-append`/`write-rewrite`/`cross-block-replace`/`read-image`/`reorder-list` 任务 + P2 undo + P4 对比已落地；默认保留 dev、产品走 `document`）。** EM1 与
+**当前任务：空。** EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成；新工作先按
+[tasks/README.md](tasks/README.md) §0 建任务文件。 EM1 与
 EM3 均已完成（带偏差）。EM3 最终在隔离 clone 上用 S6+S7 修好并提交（109 calls / 104 steps /
 142.6k tokens），但仍比 DSH 同 fixture 贵（77 / 62 / 106.2k），负结果见
 [2026-12-11-EM3-live-first-repair.md](tasks/2026-12-11-EM3-live-first-repair.md) §5。

@@ -1,8 +1,9 @@
 # EM2 产品标准模式：面向文档的 eikonal 默认对话
 
-状态：**in-progress（P0 已落地，2026-12-12）**；拥有文件：本文件、`documentation/tasks/README.md`、
-`documentation/README.md`（只登记）。P1–P4 未开工；P0 只在真文档页装配，dev 模式的
-worktree/仓库状态还没条件移除。
+状态：**completed（带偏差，2026-12-12）**；拥有文件：本文件、`documentation/tasks/README.md`、
+`documentation/README.md`（只登记）。P0/P1/P2/P3/P4 都有实现与证据；偏差是产品默认
+没有切到 `:document`、按页面自动切档 v1 不做、worktree/仓库状态仍留在 dev 的 turn
+prompt 里。
 
 ## 0. 为什么另立
 
@@ -80,6 +81,21 @@ worktree/仓库状态还没条件移除。
 用一条「改当前段」的活窗任务验证，不要先改默认。
 
 ## 5. 结果
+
+### 总览（2026-12-12）
+
+| 切片 | 结果 | 证据 |
+| :--- | :--- | :--- |
+| P0 文档上下文 | `eikonal:document-context` 只在 `.md`/`.eikon`/tree 页装配（mode/rev/选区/块，600 字符，按回合缓存） | `check-document-context` 10/0；`check-document-context-live` 9/0（真 bridge + 真 SDL 选区） |
+| P1 工具路由 | `:document` 档 3 个 editor 工具；bash/write/edit/apply_patch/pty 藏掉；文档 prompt + 文档 persona | `check-document-mode` 9/0；`check-action-space-lists` 全过 |
+| P2 编辑/撤销 | `paragraph-edit` 真模型通过；一次编辑一个 undo 步、旧文本可恢复 | `paragraph-edit` 17 calls / 30.5k；`check-document-undo-live` 7/0 |
+| P3 公式/写作 | 公式节点插入 + 写作改写都通过；修复 command-failed 条件类 | `formula-append` 64 calls / 70.6k；`write-rewrite` 18 calls / 34.2k |
+| P4 任务集/对比 | 跨块替换、读图、列表重排都通过；文档档约为 editor-act 一半成本；结构命令 undo 修复 | `cross-block-replace` 21 / 31.0k；`read-image` 5 / 22.4k；`reorder-list` 59 / 88.1k；对比表见下 |
+
+决定：全局默认仍是 `:editor-act`（开发 checkout），产品文档工作用
+`EIKONAL_CHAT_MODE=document`；按页面自动切档需要按回合换动作空间，v1 不做。
+
+
 
 ### P3 写作任务（2026-12-12）
 

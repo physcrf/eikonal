@@ -1,6 +1,6 @@
 # 2026-12-11 用户气泡文字跑到最左
 
-- 状态：instrumenting（用户确认 L3；L1 回归探针父红/头绿 7/0；`editor finish`/`verify` 证据门未跑，暂不改 fixed）
+- 状态：fixed（用户确认 L3；L1 回归探针父红/头绿 7/0；`editor finish` ACCEPTED，evidence `manual-4005995712.json`；`editor verify` 独立子代理未跑，用户已人工确认）
 - 用户口径：右侧用户消息气泡的文字跑到最左边（2026-12-11 确认「仍在真窗复现」）
 - 相关提交：RK1 记录复用键（`b198434e`）声称修的就是这个症状，但只到 L1。
 
@@ -200,6 +200,19 @@ REUSE line-x=652 box0=652 record-x=15 child0=15
 2. 惰性恢复丢组对齐位移 —— 确定版本，同样只在惰性版面里；
 3. 段落记录定位漏了行自己的 x —— **这一层才是屏幕上看到的那一个**。
 第 1、2 层是「量到的异常」，第 3 层是「看到的症状」；前面几轮把前者当成后者，绕了远路。
+
+### 证据门（2026-12-12）
+
+- `editor-finish`（L1/pure）返回 **ACCEPTED**，证据
+  `<git-common-dir>/eikonal-evidence/manual-4005995712.json`（claim + probe 的
+  parent/head 结果；pure L1 无截图）。
+- 测试：
+  - 父 `a32e77b0`：`check-paragraph-record-origin` 7 项 4 失败（`min-x=60`、
+    `record-x=15`，复用路径相同）；
+  - HEAD：7/0（`min-x=291`、`record-x=97`；左对齐对照 45/15）。
+- `editor-verify-run` 的独立子代理没有跑；用户 2026-12-11 深夜已人工确认「这次好像
+  对了」，这里以用户 L3 + 父红/头绿探针 + finish ACCEPTED 收口。若以后要补独立
+  verifier，用同一条探针在 HEAD/父提交上重跑即可。
 
 ### 回归探针（2026-12-11，L1，父红/头绿）
 

@@ -49,7 +49,7 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列：EM2（in-progress，P0 已落地）；EM3 已完成（带偏差/负结果，2026-12-11）+ EM1 已完成（带偏差，2026-12-11）。** SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；
+**当前队列：空。EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成（2026-12-11～12）；新工作先在 §0 建任务文件、登记队列。** SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；
 MM1 的 2 条图像 A/B、VR1 的真实 `verify-run` 都已用本机 key 实跑（VR1 `VERDICT: PASS`）；所有外部证据项均已落盘（各任务页 §5）。来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
 场记见 [postmortem 0001](../postmortem/0001-composer-corners.md) 与各任务页 §0）。
 UP1（表格单元格上下循环）已完成（文件 §6）；CG5（段落级跨帧增量记录）完成（带偏差）：
@@ -64,7 +64,7 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
 | EM1 Eikonal 自己的标准模式：身份/路由/验收/自托管 | [2026-12-11-EM1-own-standard-mode.md](2026-12-11-EM1-own-standard-mode.md) | 完成（带偏差，2026-12-11） | 模式 prompt 四段/guardrails、`:repair` 9 工具（EM3 S2 起 10）、control 3/3；真 bug：eikonal 首跑失败（406k/96）、第二跑通过（160k/97，修好 `0109a3e7`）；DSH 96.7k/41 更省，见文件 §5 |
-| EM2 产品标准模式（document-first） | [2026-12-11-EM2-product-standard-mode.md](2026-12-11-EM2-product-standard-mode.md) | in-progress（P0/P1 + 首个端到端任务已落地，2026-12-12） | P0 `eikonal:document-context`（page/mode/revision/选区/块；真 bridge 9/0）；P1 `:document` 动作空间（3 个 editor 工具 + 藏 bash/write/edit/apply_patch/pty + 文档 prompt，8/0）；P2/P4 首个任务 `paragraph-edit`：真模型 17 calls / 30.5k / 40s，`editor-act edit` + `save-buffer`，check 通过，无 bash/lisp；`check-document-undo-live` 7/0（一次 undo 回到旧文本、redo 再改回、revision 0→1→2→3）。探针 10/0、9/0、9/0、7/0、action-space-lists 全过；P3 公式任务完成（64 calls / 70.6k，修了 command-failed 条件类缺陷）+ 写作任务完成（18 calls / 34.2k）；P4 对比：`paragraph-edit` 在 `:document` 17/30.5k vs `:editor-act` 34/53.9k（bash×15），决定保留 dev 默认、产品用 `document`；跨块替换任务 21 calls / 31.0k；读图任务 5 calls / 22.4k（read_image 命中红底蓝圆）；列表重排 59 calls / 88.1k，并修了 block-move/标题/缩进的撤销缺失（探针 8/0），见 §5 |
+| EM2 产品标准模式（document-first） | [2026-12-11-EM2-product-standard-mode.md](2026-12-11-EM2-product-standard-mode.md) | 完成（带偏差，2026-12-12） | P0 `eikonal:document-context`（mode/rev/选区/块；真 bridge 9/0）；P1 `:document`（3 editor 工具 + 藏 bash/write/edit + 文档 prompt/persona，9/0）；P2 `paragraph-edit` 17/30.5k + undo 7/0；P3 `formula-append` 64/70.6k（修 command-failed）、`write-rewrite` 18/34.2k；P4 `cross-block-replace` 21/31.0k、`read-image` 5/22.4k、`reorder-list` 59/88.1k（修结构命令 undo 8/0）；对比 `:document` vs `:editor-act` 17/30.5k vs 34/53.9k。偏差：默认仍 is dev，自动切档 v1 不做，见 §5 |
 | EM3 Live-first repair：把预算从探索/验证移到活 image | [2026-12-11-EM3-live-first-repair.md](2026-12-11-EM3-live-first-repair.md) | 完成（带偏差/负结果，2026-12-11） | S1 快照 + `repair-verify` + S4 worktree 缓存（40.9s→5.7s）；S3 bash 门默认关（开门 60 calls/314k/FAIL）；S5 隔离 clone 对照；S6 停手措辞改为「不能复现才停」+ max-steps 100→150；**最终 S6+S7：109 calls / 104 steps / 142.6k tokens / PASS+commit，DSH 77 / 62 / 106.2k**——能修好但仍约 1.3× tokens/1.7× steps，负结果收口。探针 32/0、18/0、9/0、9/0、29/0、18 项，见 §5 |
 | SD1 自开发回合安全：turn prompt 不执行工作树脚本、pin 可见 | [2026-12-11-SD1-self-dev-turn-safety.md](2026-12-11-SD1-self-dev-turn-safety.md) | 完成（2026-12-11） | prompt 直接读租约/pins，不再执行工作树脚本；改脚本后 `script changed (not run)`、`HACKED` 0 次；探针 10/0；`make pin` 写 eikonal `36b3a56d` / clim `23ad686` / harness `ca3d10c`，见文件 §5 |
 | RK1 段落复用键补 placement 维度，复用/重录像素等价 | [2026-12-11-RK1-record-reuse-placement-key.md](2026-12-11-RK1-record-reuse-placement-key.md) | 完成（2026-12-11） | 记录键改成 `(内容键 放置键)`，放置键是每行 box-x 快照；组宽 600→580 后 `recorded=38 reused=0`，全量重录 491 条记录逐项一致；增量 50 字仍 `recorded=1 reused=40`；探针 9/0，见文件 §5 |
