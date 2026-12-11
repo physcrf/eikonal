@@ -2,6 +2,9 @@
 ;;; 布局/光标/滚动见 DOCUMENT-SURFACE-{LAYOUT,CARET,SCROLL}.LISP。
 (cl:in-package #:eikonal.editor.surface)
 
+;; Defined below with the paint trace; HANDLE-REPAINT (earlier in this file) records too.
+(declaim (ftype (function (t t t t &optional t) t) record-paint-event))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 绘制
 ;;; ---------------------------------------------------------------------------
@@ -837,6 +840,7 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
 "
   (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
     (when (and frame (eikonal.clim:sheet-grafted-p pane))
+      (record-paint-event frame pane :expose :handle-repaint region)
       (eikonal.clim:with-output-buffered (pane)
         (if (document-surface-content-record-p pane)
             (progn
@@ -1141,6 +1145,126 @@ surface 的重画是「擦介质 → 清/重录输出历史 → replay → 画�
              ,@body)
            (progn ,@body)))))
 
+;;; ---------------------------------------------------------------------------
+;;; Paint trace and frame-thread ownership（2026-12-11）
+;;;
+;;; 2026-12-11 的 GUI bug 需要两样当时没有的事实：
+;;;
+;;;   1. **谁最后画了这块矩形**。圆角被擦时，屏幕只留下结果；探针读的是实现自己的
+;;;      几何。PAINT-TRACE 把每次「整块刷新 / 局域重画 / expose」连同线程、窗格、
+;;;      脏区记下来，`editor {op:"paint-trace"}` 直接回答最后落笔者。
+;;;   2. **重画归 frame 线程**。此前流式刷新在聊天线程里直接画，只靠
+;;;      DOCUMENT-SURFACE-WITH-PAINT-LOCK 互斥：锁把绘制变原子，没把所有权变正确
+;;;      （见 72e0fc97）。这里改成：不在 frame 线程的重画只登记 + 排一个事件，
+;;;      由 frame 线程的 `SURFACE-REFRESH-EVENT` 处理器真正重画。
+;;; ---------------------------------------------------------------------------
+
+(defparameter +paint-trace-limit+ 256)
+
+(defvar *paint-trace* nil
+  "Newest-first paint events. See RECORD-PAINT-EVENT. Bounded by +PAINT-TRACE-LIMIT+.")
+
+(defvar *paint-trace-enabled-p* t
+  "Recording is a push into a 256-entry list; leave it on in the live window.")
+
+(defvar *paint-trace-lock* (eikonal.clim.sys:make-lock "eikonal surface paint trace"))
+
+(defun %paint-region (region)
+  (cond ((null region) nil)
+        ((eql region eikonal.clim:+everywhere+) :everywhere)
+        (t (multiple-value-bind (x1 y1 x2 y2)
+               (eikonal.clim:bounding-rectangle* region)
+             (list (round x1) (round y1) (round x2) (round y2))))))
+
+(defun %paint-thread-name ()
+  (or (ignore-errors (sb-thread:thread-name sb-thread:*current-thread*))
+      "?"))
+
+(defun record-paint-event (frame pane kind source &optional region deferred-p)
+  "Record one paint decision for the live target.
+
+KIND is :refresh / :partial / :expose; SOURCE names the entry point, so the
+trace answers \"which path painted last\" rather than \"some code drew\"."
+  (when *paint-trace-enabled-p*
+    (let ((entry (list :time (get-internal-real-time)
+                       :thread (%paint-thread-name)
+                       :frame frame
+                       :pane (and pane (type-of pane))
+                       :kind kind
+                       :source source
+                       :region (%paint-region region)
+                       :deferred (and deferred-p t))))
+      (eikonal.clim.sys:with-lock-held (*paint-trace-lock*)
+        (push entry *paint-trace*)
+        (when (> (length *paint-trace*) +paint-trace-limit+)
+          (setf *paint-trace*
+                (nbutlast *paint-trace*
+                          (- (length *paint-trace*) +paint-trace-limit+))))))))
+
+(defun paint-trace-entries (frame &key (limit 50))
+  "Newest-first entries for FRAME (NIL: every frame), at most LIMIT."
+  (eikonal.clim.sys:with-lock-held (*paint-trace-lock*)
+    (let ((out '()))
+      (dolist (entry *paint-trace* (nreverse out))
+        (when (and (or (null frame) (eq (getf entry :frame) frame))
+                   (< (length out) limit))
+          (push entry out))))))
+
+(defun paint-trace-clear ()
+  "Drop recorded paint events (probes use it to isolate one scenario)."
+  (eikonal.clim.sys:with-lock-held (*paint-trace-lock*)
+    (setf *paint-trace* nil))
+  nil)
+
+(defun paint-trace-last-writers (frame &key (limit 50))
+  "The newest entry per (pane region source): the last writer of each rect."
+  (let ((seen (make-hash-table :test #'equal))
+        (out '()))
+    (dolist (entry (paint-trace-entries frame :limit limit) (nreverse out))
+      (let ((key (list (getf entry :pane) (getf entry :region) (getf entry :source))))
+        (unless (gethash key seen)
+          (setf (gethash key seen) t)
+          (push entry out))))))
+
+;;; Deferred refresh: requested off the frame thread, drawn on the frame thread.
+
+(defclass surface-refresh-event (eikonal.clim:window-event)
+  ()
+  (:documentation "Queued by a worker thread; the frame thread does the redraw."))
+
+(defvar *pending-surface-refreshes* (make-hash-table :test #'eq)
+  "Pane -> T while one SURFACE-REFRESH-EVENT for it is still queued.")
+
+(defvar *pending-surface-refreshes-lock*
+  (eikonal.clim.sys:make-lock "eikonal pending surface refreshes"))
+
+(defun surface-refresh-on-frame-thread-p ()
+  "True when the caller may draw. NIL only when another thread owns the frame.
+
+`EIKONAL.BASE:*EDITOR-THREAD*` is recorded when the frame is created; probes and
+headless tests that never create a frame leave it NIL and keep drawing inline."
+  (let ((owner eikonal.base:*editor-thread*))
+    (or (null owner)
+        (eq owner sb-thread:*current-thread*))))
+
+(defun %defer-surface-refresh (frame pane source)
+  "Queue PANE's refresh for the frame thread; answer :DEFERRED when queued."
+  (record-paint-event frame pane :refresh source nil t)
+  (eikonal.clim.sys:with-lock-held (*pending-surface-refreshes-lock*)
+    (unless (gethash pane *pending-surface-refreshes*)
+      (setf (gethash pane *pending-surface-refreshes*) t)
+      (handler-case
+          (eikonal.clim.extensions:schedule-event
+           pane (make-instance 'surface-refresh-event :sheet pane) 0)
+        (error ()
+          (remhash pane *pending-surface-refreshes*)
+          (return-from %defer-surface-refresh nil)))))
+  :deferred)
+
+;;; ---------------------------------------------------------------------------
+;;; 绘制
+;;; ---------------------------------------------------------------------------
+
 (defvar *document-surface-reuse-recorded-page* nil
   "整块重画时能不能复用上一帧录好的那一页（缓存命中就不重录，滚动时省 CPU）。
 
@@ -1288,6 +1412,15 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                     (with-noted-errors () (eikonal.clim:pane-frame target))
                     target)))
     (when (and pane frame)
+      ;; 绘制只归 frame 线程（AGENTS.md「CLIM 绘制默认只在 frame 线程」）。流式刷新
+      ;; 以前在聊天线程里画，靠 paint lock 串行化；锁没让所有权正确，只让交错变慢。
+      ;; 这里把「不在 frame 线程」的重画排成事件，由 frame 线程的
+      ;; SURFACE-REFRESH-EVENT 处理器执行（见文件上方 PAINT TRACE 一节）。
+      (when (and (not (surface-refresh-on-frame-thread-p))
+                 (eikonal.clim:sheet-grafted-p pane))
+        (when (%defer-surface-refresh frame pane :refresh)
+          (return-from document-surface-refresh :deferred)))
+      (record-paint-event frame pane :refresh :inline nil)
       (when *document-surface-refresh-instrumentation*
         (incf *document-surface-refresh-count*))
       ;; 整块重画落过帧，跳帧欠下的残影/编辑一起清掉（见
@@ -1301,4 +1434,18 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
           (when start
             (setf *document-surface-last-refresh-ms*
                   (%document-surface-milliseconds-since start))))))))
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event surface-refresh-event))
+  "A worker thread asked for a refresh; the frame thread is doing it here.
+
+Runs on the frame thread by construction (the event queue is the frame's), so
+DOCUMENT-SURFACE-REFRESH draws inline from this point on."
+  (let ((pane (eikonal.clim:event-sheet event)))
+    (eikonal.clim.sys:with-lock-held (*pending-surface-refreshes-lock*)
+      (remhash pane *pending-surface-refreshes*))
+    (when (and (typep pane 'document-surface-pane)
+               (eikonal.clim:sheet-grafted-p pane)
+               (eikonal.clim:pane-frame pane))
+      (document-surface-refresh pane))))
 

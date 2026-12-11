@@ -100,6 +100,14 @@ case "$subject" in
         echo "last commit is a fix and says it was not verified in the real window: do not call it fixed."
         ;;
     esac
+    # 2026-12-11：UI/重绘的 fix 要有台账（documentation/tasks/bugs/README.md）。
+    # 一个症状修第二次时，假设表比提交信息更值钱；只提示，不阻断。
+    if git show --stat --format= HEAD 2>/dev/null | grep -q 'code/gui/'; then
+      case "$last" in
+        *"Ledger:"*) : ;;
+        *) echo "UI fix without a 'Ledger: documentation/tasks/bugs/<date>-<slug>.md' line: add one if this is the second attempt at the same symptom." ;;
+      esac
+    fi
     ;;
 esac
 echo "== evidence"

@@ -137,6 +137,8 @@
    #:platform-ui-composer-state
    #:platform-scene
    #:platform-scene-text
+   #:platform-paint-trace
+   #:platform-paint-trace-text
    #:platform-image-line
    #:platform-input
    #:platform-input-text

@@ -162,6 +162,7 @@ editor installs it before any chat turn starts in practice.
                  (%editor-tool-group-2)
                  (list (%editor-tool-state-definition)
                        (%editor-tool-scene-definition)
+                       (%editor-tool-paint-trace-definition)
                        (%editor-tool-input-definition)
                        (%editor-tool-finish-definition)
                        (%editor-tool-verify-definition)

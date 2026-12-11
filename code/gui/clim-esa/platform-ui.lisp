@@ -117,6 +117,93 @@
           (declare (ignore x1 y1))
           (list (round x2) (round y2)))))))
 
+(defun platform-ui-overflow-panes (top)
+  "Panes whose minimum requirement is larger than the region they were given.
+
+A pane that overflows is where a hand-written size or a missed clipping slot
+shows up; the SDL2 backend then scales the whole frame down to the window and
+1px lines disappear (see the 2026-12-11 rounded-corner report)."
+  (let ((out '()))
+    (eikonal.clim:map-over-sheets
+     (lambda (pane)
+       (when (and (eikonal.clim:sheet-grafted-p pane)
+                  ;; Only the structural containers: a document surface whose
+                  ;; current wrap is wider than its region is normal (the pane
+                  ;; clips it), a rack/slot that cannot fit its children is not.
+                  (let ((name (string (type-of pane))))
+                    (or (search "RACK" name) (search "SLOT" name))))
+         (handler-case
+             (multiple-value-bind (width height)
+                 (eikonal.clim:bounding-rectangle-size pane)
+               (let ((req (eikonal.clim:compose-space pane)))
+                 (when (or (> (eikonal.clim:space-requirement-min-width req)
+                              (round width))
+                           (> (eikonal.clim:space-requirement-min-height req)
+                              (round height)))
+                   (push (list :pane (type-of pane)
+                               :min-width (eikonal.clim:space-requirement-min-width req)
+                               :min-height (eikonal.clim:space-requirement-min-height req)
+                               :width (round width)
+                               :height (round height))
+                         out))))
+           (error () nil))))
+     top)
+    (nreverse out)))
+
+(defun platform-ui-frame-geometry (frame)
+  "Frame geometry as the scene must record it (2026-12-11 blur postmortem).
+
+:SHEET is the top-level sheet size the layout runs at.  The port keeps the
+sheet equal to the window interior (the SDL2 backend rewrites it on every
+configuration event); a sheet larger than the window is what makes the backend
+scale the whole frame texture down and erase 1px hairlines (see
+NOTE-UNEXPECTED-DOWNSCALE in medium-hw.lisp, which is the authority on that
+mismatch).  :PANES lists the panes whose minimum requirement is larger than the
+region they were given - the hand-written-size seams this scene is used to
+find."
+  (let ((top (with-noted-errors () (eikonal.clim:frame-top-level-sheet frame))))
+    (when top
+      (multiple-value-bind (width height)
+          (eikonal.clim:bounding-rectangle-size top)
+        (let ((panes (platform-ui-overflow-panes top)))
+          (list :sheet (list :width (round width) :height (round height))
+                :overflow (and panes t)
+                :panes panes))))))
+
+(defun platform-paint-trace (frame &key (limit 50))
+  "The last paint decisions on FRAME: who painted which rectangle, on which
+thread, through which entry point.  Answers \"who erased it\" without reading
+code; a deferred entry means a worker asked and the frame thread drew."
+  (list :entries (eikonal.editor.surface:paint-trace-entries frame :limit limit)
+        :last-writers (eikonal.editor.surface:paint-trace-last-writers
+                       frame :limit limit)))
+
+(defun platform-paint-trace-text (trace)
+  "Render PLATFORM-PAINT-TRACE for the agent: newest first, one line per decision."
+  (with-output-to-string (out)
+    (let ((entries (getf trace :entries)))
+      (if (null entries)
+          (format out "paint-trace: no recorded paint events (recording is on; the frame may not have painted yet)~%")
+          (progn
+            (format out "paint-trace: ~d newest-first entr~:p (thread pane kind source region)~%"
+                    (length entries))
+            (dolist (entry entries)
+              (format out "  ~a  ~a  ~a  ~a  ~s~@[  deferred~]~%"
+                      (getf entry :thread)
+                      (or (getf entry :pane) "?")
+                      (or (getf entry :kind) "?")
+                      (or (getf entry :source) "?")
+                      (getf entry :region)
+                      (getf entry :deferred))))))
+    (let ((last (getf trace :last-writers)))
+      (when last
+        (format out "last writer per pane/region/source:~%")
+        (dolist (entry last)
+          (format out "  ~a  ~a  ~s~%"
+                  (or (getf entry :pane) "?")
+                  (or (getf entry :source) "?")
+                  (getf entry :region)))))))
+
 (defun platform-ui-focus-state (frame)
   (let* ((focus (with-noted-errors () (eikonal.editor.surface:focus-target frame)))
          (kind (and focus (with-noted-errors ()
@@ -365,6 +452,7 @@ geometry so the model does not silently validate the wrong one."
   (let ((ui (platform-ui-state frame :records nil :trace 0)))
     (list :image (ignore-errors (image-identity))
           :window (getf ui :window)
+          :frame (platform-ui-frame-geometry frame)
           :layout (getf ui :layout)
           :focus (getf ui :focus)
           :page (getf ui :page)
@@ -384,6 +472,7 @@ Only the identity fields the claim must name are kept; the full pane state is
 already huge and would make a 20 KB evidence file out of a 1120x910 window."
   (let ((image (getf scene :image))
         (window (getf scene :window))
+        (frame (getf scene :frame))
         (focus (getf scene :focus))
         (composer (getf scene :composer)))
     (list :image (list :id (getf image :image-id)
@@ -392,6 +481,10 @@ already huge and would make a 20 KB evidence file out of a 1120x910 window."
                        :drift (getf image :drift))
           :window (list :width (getf window :width)
                         :height (getf window :height))
+          :frame (list :sheet (let ((sheet (getf frame :sheet)))
+                                (list :width (getf sheet :width)
+                                      :height (getf sheet :height)))
+                       :overflow (and (getf frame :overflow) t))
           :focus (list :kind (getf focus :kind)
                        :pane (getf focus :pane))
           :panes (coerce
@@ -463,6 +556,13 @@ it carries the window/page identity but not the user's text."
               (getf layout :chat-visible)
               (getf layout :editor-visible)
               (or (getf focus :kind) "?"))
+      (let ((frame (getf scene :frame)))
+        (when frame
+          (format out "Frame: sheet=~ax~a overflow=~:[no~;YES~]~@[ (~d pane(s))~]~%"
+                  (getf (getf frame :sheet) :width)
+                  (getf (getf frame :sheet) :height)
+                  (getf frame :overflow)
+                  (and (getf frame :panes) (length (getf frame :panes))))))
       (when composer
         (format out "Composer: ring=~s inner=~s region=~s expanded=~:[no~;yes~] task-bar=~:[no~;yes~]~%"
                 (getf composer :ring) (getf composer :inner) (getf composer :region)

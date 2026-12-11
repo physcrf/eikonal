@@ -302,6 +302,10 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
     ;; 2026-12-11：把「验的是哪个 image、哪个窗口、哪个 composer」合成一次查询。
     ;; 冷启动和热装载会给出不同的 :image / :composer，先看这个再判断 UI。
     (:scene (platform-scene frame))
+    ;; 2026-12-11：最后落笔者。哪个线程、哪个入口（refresh/局域重画/expose）
+    ;; 画了哪块矩形；配合 :scene 的 :frame 几何判断「谁擦掉了圆角」。
+    (:paint-trace (platform-paint-trace frame
+                                        :limit (or (getf args :limit) 50)))
     ;; 输入仿真**不是** frame-local：它要推送 SDL 事件、等队列，再经
     ;; EDITOR-CALL-ON-FRAME 读状态；在本线程编排，绝不在这里绘制。
     (:input-simulate (platform-input frame

@@ -136,8 +136,20 @@ DOCUMENT-SURFACE-CARET-PIXELS，而不是直接拿 LAYOUT-CARET 的 X：后者�
             (%call-with-pane-clip pane region #'draw))))))
 
 (defun document-surface-repaint-rect (pane &rest rects)
-  "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。见 REPAINT-PANE-RECTS。"
+  "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。见 REPAINT-PANE-RECTS。
+
+不在 frame 线程的调用不画：排一个 SURFACE-REFRESH-EVENT 交给 frame 线程（绘制只归
+frame 线程；paint lock 只保证不交错，不改变所有权）。"
+  (let ((frame (and pane (with-noted-errors () (eikonal.clim:pane-frame pane)))))
+    (when (and frame (eikonal.clim:sheet-grafted-p pane)
+               (not (surface-refresh-on-frame-thread-p)))
+      (when (%defer-surface-refresh frame pane :repaint-rect)
+        (return-from document-surface-repaint-rect :deferred))))
   (document-surface-with-paint-lock (pane)
+    (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+      (when frame
+        (record-paint-event frame pane :partial :repaint-rect
+                            (and rects (reduce #'eikonal.clim:region-union rects)))))
     (apply #'repaint-pane-rects pane #'document-surface-display rects)))
 
 (defun document-surface-inline-object-rect (pane object)

@@ -589,6 +589,10 @@
    #:schedule-inline-animation-tick
    #:document-surface-set-session
    #:document-surface-refresh
+   #:paint-trace-entries
+   #:paint-trace-last-writers
+   #:paint-trace-clear
+   #:surface-refresh-on-frame-thread-p
    #:%document-surface-milliseconds-since
    #:%document-surface-session-editable-p
    #:*document-surface-cjk-spacing-p*

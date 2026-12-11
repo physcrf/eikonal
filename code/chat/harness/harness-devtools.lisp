@@ -232,6 +232,7 @@ or variable."
     ("records" . "editor-records")
     ("state" . "editor-state")
     ("scene" . "editor-scene")
+    ("paint-trace" . "editor-paint-trace")
     ("finish" . "editor-finish")
     ("verify" . "editor-verify")
     ("page" . "editor-page"))
@@ -259,7 +260,7 @@ or variable."
         "name" (list "type" "string" "description" "Command name (command).")
         "sequence" (list "type" "string" "description" "Key sequence, space separated (where-is).")
         "full" (list "type" "boolean" "description" "List nodes too (document).")
-        "limit" (list "type" "integer" "description" "Max nodes when full (document).")
+        "limit" (list "type" "integer" "description" "Max nodes when full (document); max paint events (paint-trace).")
         "pdf" (list "type" "string" "description" "PDF path (page).")
         "page" (list "type" "integer" "description" "PDF page number, 1-based (page).")
         "dpi" (list "type" "integer" "description" "Render DPI (page).")
@@ -461,14 +462,17 @@ session-replay(limit,since,dry-run,continue-on-error) re-runs successful transcr
    "editor" "Read-only editor state in one call. op selects the query: buffers(filter),
 read(buffer), read-file(path,offset,limit), commands(filter), command(name),
 where-is(sequence), modes(), mode(), selection(), node-at-point(),
-document(full,limit), records(pane), state(pane,trace), scene(), page(pdf,page,dpi),
+document(full,limit), records(pane), state(pane,trace), scene(), paint-trace(limit),
+page(pdf,page,dpi),
 finish(bug,kind,level,reproduced,restarted,before,after,probe_name,probe_parent,
 probe_head,screenshot,commit), verify(same fields).
 records lists a pane's retained output records (count/depth/highlights). state is
 the live UI snapshot (focus, per-pane caret/scroll, composer, overlays, input
 trace). scene is the target identity: image boot mode/drift/unverified, window,
-layout, focus, pane rects, composer card/input geometry and task-bar state; call
-it first on any UI/repaint claim. finish validates the evidence gate before you
+frame sheet/overflow, layout, focus, pane rects, composer card/input geometry
+and task-bar state; call it first on any UI/repaint claim. paint-trace answers
+who painted which rectangle last, on which thread and through which entry point
+(refresh/partial repaint/expose), so an erased corner is a fact, not a guess. finish validates the evidence gate before you
 say fixed; it refuses an incomplete or wrong-level claim. verify returns a
 fresh-context verifier prompt (read-only, reproduce + probe + screenshot) to pass
 to subagent. read-file reads the open buffer

@@ -716,6 +716,22 @@ whole backend."
            (%platform-ui-call "PLATFORM-SCENE-TEXT"
                               (%platform-query :scene '() exec))))))
 
+(defun %editor-tool-paint-trace-definition ()
+  "The read-only `editor-paint-trace' tool: who painted which rect last."
+  (%editor-tool
+   "editor-paint-trace"
+   "Show the last paint decisions on the live frame: thread, pane, kind (refresh/partial/expose), entry point and dirty region, plus the newest entry per pane/region (the last writer). Deferred entries mean a worker thread asked and the frame thread drew. Use it with editor-scene's frame geometry when a rectangle looks erased - it answers who erased it instead of guessing."
+   (list "limit"
+         (list "type" "integer"
+               "description" "Max entries (default 50)."))
+   (lambda (args exec)
+     (list "text"
+           (%platform-ui-call
+            "PLATFORM-PAINT-TRACE-TEXT"
+            (%platform-query :paint-trace
+                             (list :limit (%editor-input-number-arg args "limit" 50))
+                             exec))))))
+
 (defun %editor-tool-input-definition ()
   "The write-class `editor-input' tool: real SDL keys/text/click/wheel."
   (%editor-tool
@@ -1275,7 +1291,30 @@ enough to make the claim unverifiable."
                (push (format nil "screenshot scene image id ~s does not match current scene ~s"
                              (getf side-image :id)
                              (getf current-image :image-id))
-                     reasons))))
+                     reasons))
+             ;; A screenshot of a window of another size is another target:
+             ;; the 2026-12-11 blur only exists while the sheet is bigger than
+             ;; the window, so the pair must match.
+             (let ((side-window (getf side-scene :window))
+                   (current-window (getf current-scene :window)))
+               (unless (and side-window current-window
+                            (= (or (getf side-window :width) -1)
+                               (or (getf current-window :width) -2))
+                            (= (or (getf side-window :height) -1)
+                               (or (getf current-window :height) -2)))
+                 (push (format nil "screenshot window ~s does not match current window ~s"
+                               side-window current-window)
+                       reasons)))
+             ;; A frame whose sheet overflows (or a pane whose minimum exceeds
+             ;; its region) is still the bug: a UI claim on that state is not a
+             ;; fix, however good the screenshot looks.
+             (let ((frame (getf current-scene :frame)))
+               (when (getf frame :overflow)
+                 (push (format nil "current frame overflows (~d pane(s): ~s); fix the layout before claiming"
+                               (length (getf frame :panes))
+                               (mapcar (lambda (pane) (getf pane :pane))
+                                       (getf frame :panes)))
+                       reasons))))
           (values (and (null reasons)
                        (list :path (namestring full)
                              :mtime mtime
