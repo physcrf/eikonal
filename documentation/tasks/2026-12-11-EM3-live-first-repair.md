@@ -228,13 +228,42 @@ control-answer 18,920 / 1 次；这次更低，但 N=1、控制 fixture 也不�
 - 新发现的输出可读性问题已修：`PARENT: PASS` 在「父提交红」时也会出现，现改为
   `PARENT: RED (expected)` / `GREEN (unexpected: not a fix-vs-parent claim)`。
 
+### S5 对照：paragraph-record-origin（2026-12-11 23:00，隔离 clone，单次）
+
+**方法论教训（作废的第一次）**：一开始用主仓的 `git worktree` 做两个 fixture。两种树共享
+同一个 object database，eikonal 从 `git log --all` 找到了未来的修复提交 `0dd19a98`，
+DSH 又直接 `git show` 了 eikonal 刚提交的 `6bbc8715` —— 两边都在抄答案，数据作废。
+S5 的 fixture 必须是**独立 clone**：clone 到 `.scratch` 下，`remote remove`、删分支/
+tag、`reflog expire`、`gc --prune=now`，确认 `git log --all` 里没有未来修复。
+
+隔离后同一 prompt（只有 probe 命令和症状，不给根因）：
+
+| 侧 | 结果 | calls | steps | tokens (input+output) | wall | tool-errors |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| eikonal `:repair` | **FAIL**（`turn-end :budget max-steps 100`） | 103 | 100 | 131,240 | 434.8s | 2 |
+| DSH headless | **PASS 7/0** | 77 | 62 | 106,246 | 未记 | 0 |
+
+- eikonal 在第 25–28 次调用用了 `lisp-inspect` + `lisp-eval`，之后仍是大量 bash/read；
+  到 100 步预算用完时还在加临时 trace，probe 仍 4 红。
+- DSH 只用 bash/read/edit/grep 就定位到 `%document-surface-record-paragraph` 的
+  `output-record-position`，第 62 步完成并让 probe 7/0。
+- 不对称要说清：DSH 没有 100 步上限，eikonal `:repair` 有（EM1 的协议决定）。但比较
+  的是**各自默认协议下完成同一任务**：DSH 62 步完成，eikonal 到 100 步仍在加临时
+  trace，probe 仍红。即使把 eikonal 预算放宽，已经花掉的 103 calls / 131k 也高于 DSH
+  的 77 / 106k；没有证据说 S1/S2 把成本降下来了。
+- 结论：在这条 runtime-record fixture 上，S1 快照 + S2 一键验收**没有带来优势**；
+  eikonal 的探索/协议成本高于 DSH。按 §1 的判据，接下来要么做 S3（限制 bash 巡检、
+  强制 live 优先），要么承认 `:repair` 的 100 步预算/路由不是这两片能救的，先改预算
+  与路由再谈 prompt。不能把这次失败归因于「fixture 太难」——DSH 在同一 clone 上过了。
+- 复现材料：`.scratch/em5/prompt.txt`、`iso-eik/run/result.json`、`iso-dsh-run/events.jsonl`、
+  两侧 `code/gui` diff（`iso-eik-gui.diff` / `iso-dsh-gui.diff`）。
+
 ### 未做 / 判据（下次会话从这里开始）
 
-- **EM3 判据本身还没量**：同一条 caret fixture 的 eikonal vs DSH 对照尚未跑；本轮只有
-  eikonal 单边、且该 fixture 是源码级。S5 live-state fixture 才是 S1/S2 的判据。
-- **S5 候选已有一条**：`dev/probes/check-paragraph-record-origin.lisp`（气泡文字贴左，
-  document surface 记录层；父 `a32e77b0` 4 红 / HEAD 7/0）。它不靠源码断言，适合做
-  eikonal（`editor state/records`/`lisp-eval`）vs DSH（shell 读源码）的 fix-only 对照。
+- **S5 已给出判据（单次）**：见上表——隔离 clone 上 eikonal `:repair` 100 步预算内
+  未修好，DSH 62 步修好。下一步优先做 S3（bash 巡检门 + live 优先）或先调 `:repair`
+  的步数/路由；继续加 prompt 不在选项里。
+- caret 那条源码级 fixture 的 DSH 对照仍未跑；但它的结论不会再改变 S5 的方向。
 - DSH 对照要另起干净 workspace，并接受 96.7k/41 是 EM1 当时的数据，不是本轮复测。
 - S3 live-first 门、S4 探针缓存、S5 live-state fixture 未开工；按原计划等 S1/S2
   的对照数据再决定。

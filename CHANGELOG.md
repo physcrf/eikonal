@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 EM3 S5 对照（单次，隔离 clone）**：用
+  `check-paragraph-record-origin` 做 fix-only 对照。第一次用共享 object database 的
+  worktree，eikonal 从 `git log --all` 找到未来修复、DSH 又读了 eikonal 的提交，数据
+  作废；改成独立 clone（删 refs/reflog/gc）后：eikonal `:repair` 在 100 步预算内未修好
+  （103 calls / 131,240 tokens / 434.8s），DSH headless 62 步修好（77 calls / 106,246
+  input+output，probe 7/0）。**S1 快照 + S2 一键验收在这条 runtime-record fixture 上
+  没有带来优势**；下一步按计划做 S3（bash 巡检门 + live 优先）或先调 `:repair` 的预算/
+  路由，而不是继续加 prompt。详见 EM3 任务文件 §5。
 - **2026-12-11 气泡文字贴左的回归探针**：`dev/probes/check-paragraph-record-origin.lisp`
   用普通文档的右对齐段落样式直接读 document surface 记录：右对齐文字必须在右对齐位置、
   段落记录原点必须是这一行的 `x + box-x`、复用与新建两条路都成立，左对齐对照仍在内容
