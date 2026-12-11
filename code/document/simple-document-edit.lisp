@@ -416,7 +416,7 @@ no transaction, so it neither pollutes undo nor clears redo."
     (return-from document-insert
       (%nested-replace document
                        (make-document-range position position)
-                       nodes)))
+                       (normalize-document-nodes nodes))))
   (multiple-value-bind (index offset) (%edit-position document position)
     (let ((new (coerce (normalize-document-nodes nodes) 'vector)))
       (cond
@@ -473,7 +473,8 @@ one step.
 Replacing an empty range with no nodes is a no-op, with no transaction and no
 history."
   (when (%nested-range-p range)
-    (return-from document-replace (%nested-replace document range nodes)))
+    (return-from document-replace
+      (%nested-replace document range (normalize-document-nodes nodes))))
   (multiple-value-bind (start-index start-offset)
       (%edit-position document (document-range-start range))
     (multiple-value-bind (end-index end-offset)

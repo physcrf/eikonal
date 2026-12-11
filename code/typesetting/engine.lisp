@@ -202,16 +202,25 @@ automatically.")
                     table-align
                     :left))
          (inner (max 1.0 (- width (* 2 +table-cell-padding+))))
-         (lines (typeset-paragraph
-                 (doc:node-children cell)
-                 (typeset-context-metrics context)
-                 inner
-                 :base-path (child-path (child-path *typeset-path*
-                                                    *table-row-index*)
-                                        *table-column-index*)
-                 :style-context (typeset-context-style-context context)
-                 :boundaries (typeset-context-boundaries context)
-                 :line-break (typeset-context-line-break context)))
+         (base-path (child-path (child-path *typeset-path*
+                                            *table-row-index*)
+                                *table-column-index*))
+         (lines (or (typeset-paragraph
+                     (doc:node-children cell)
+                     (typeset-context-metrics context)
+                     inner
+                     :base-path base-path
+                     :style-context (typeset-context-style-context context)
+                     :boundaries (typeset-context-boundaries context)
+                     :line-break (typeset-context-line-break context))
+                    ;; 空单元格也必须有一行：否则它唯一的缝隙（容器尾隙）没有
+                    ;; content-line，LAYOUT-STOP-GEOMETRY 返回 NIL —— 光标进空表格
+                    ;; 单元格时没有几何。尾隙的路径是 cell path + [0]，和
+                    ;; DOCUMENT-GAP-NEXT 对空块的回答一致。
+                    (list (make-empty-line-box
+                           (typeset-context-metrics context)
+                           (aref base-path 0)
+                           (child-path base-path 0)))))
          (y +table-cell-padding+))
     (dolist (line lines)
       (let* ((natural (line-box-width line))

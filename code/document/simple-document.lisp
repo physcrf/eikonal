@@ -32,18 +32,40 @@ change listeners."))
             (length (%simple-nodes document))
             (length (document-annotations document)))))
 
+(defun %empty-text-node-p (node)
+  (and (typep node 'text-run) (zerop (length (node-text node)))))
+
+(defun normalize-document-node (node)
+  "Drop empty text runs inside a block tree; return NODE when nothing changed.
+
+The top-level normalizer used to drop only root-level empty runs, so a block
+(and therefore a table cell) could still hold a zero-length run.  Such a run has
+no gap inside it and makes the gap before its next sibling canonicalize to the
+sibling itself - `DOCUMENT-GAP-PREV` then cannot return a distinct gap and the
+caret cannot move left (found by the random-document property test,
+2026-12-11).  Rebuild only the blocks whose children actually changed, so
+identity is preserved for unchanged nodes."
+  (if (not (typep node 'block))
+      node
+      (let* ((old-children (node-children node))
+             (new-children (mapcar #'normalize-document-node old-children))
+             (filtered (remove-if #'%empty-text-node-p new-children)))
+        (if (and (= (length filtered) (length old-children))
+                 (every #'eq filtered old-children))
+            node
+            (make-block (node-block-kind node) filtered
+                        :attributes (node-attributes node))))))
+
 (defun normalize-document-nodes (nodes)
-  "Drop empty text runs from NODES; every remaining node is a real element of
-the sequence, so a position with offset 0 always has an interior to point into.
-NODES may be any sequence; the answer is a list.
+  "Drop empty text runs (recursively) from NODES; every remaining node is a real
+element of the sequence, so a position with offset 0 always has an interior to
+point into.  NODES may be any sequence; the answer is a list.
 
 Shape rules are checked here because every constructor and every insert/replace
 goes through this normalizer: a table cell with a line break or block is
 rejected at the document boundary, not by the typesetter later."
-  (let ((nodes (remove-if (lambda (node)
-                            (and (typep node 'text-run)
-                                 (zerop (length (node-text node)))))
-                          (coerce nodes 'list))))
+  (let ((nodes (mapcar #'normalize-document-node (coerce nodes 'list))))
+    (setf nodes (remove-if #'%empty-text-node-p nodes))
     (validate-document-shapes nodes)
     nodes))
 

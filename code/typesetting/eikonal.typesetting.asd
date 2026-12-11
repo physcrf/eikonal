@@ -41,7 +41,8 @@
                              (:file "pages")
                              ;; CM3 T2: line positions, content-line index,
                              ;; stop geometry and pixel hit tests.
-                             (:file "content-lines"))))
+                             (:file "content-lines")
+                             (:file "caret"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (unless (uiop:symbol-call :eikonal.typesetting.tests

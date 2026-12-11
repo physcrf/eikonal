@@ -530,26 +530,49 @@ parent, so this stops at the container tail instead of walking out."
   "The gap immediately before POSITION in document order, or NIL at the start.
 
 Accepts every legal gap; the run-end spelling is canonicalized first, so
-`(run, len)` and the next gap answer the same."
+`(run, len)` and the next gap answer the same.
+
+The answer is always a **distinct** gap: if the raw predecessor is a text-run
+end whose canonical spelling is POSITION itself (the gap before a child after a
+text run), step inside that run so left movement actually moves.  Without this,
+`CARET-CELL-PREV` returned the same cell at every run/child boundary and the
+caret could not move left (found by the random-document property test,
+2026-12-11)."
   (unless (document-position-valid-p document position)
     (error 'document-boundary-error :document document :position position))
   (let* ((canonical (document-position-canonical document position))
          (path (document-position-path canonical))
          (offset (document-position-offset canonical))
          (depth (length path)))
-    (if (plusp offset)
-        (%make-document-position path (1- offset))
-        ;; offset 0：缝隙在这个节点/容器之前。
-        (let* ((parent (subseq path 0 (1- depth)))
-               (slot (aref path (1- depth)))
-               (count (%children-count document parent)))
-          (cond
-            ;; 空容器的尾隙：它没有内容，前一个 caret 缝隙在容器之前。
-            ((and (= slot count) (zerop count))
-             (if (zerop (length parent))
-                 nil
-                 (%gap-before-node document parent)))
-            (t (%gap-before-node document path)))))))
+    (let ((previous
+            (if (plusp offset)
+                (%make-document-position path (1- offset))
+                ;; offset 0：缝隙在这个节点/容器之前。
+                (let* ((parent (subseq path 0 (1- depth)))
+                       (slot (aref path (1- depth)))
+                       (count (%children-count document parent)))
+                  (cond
+                    ;; 空容器的尾隙：它没有内容，前一个 caret 缝隙在容器之前。
+                    ((and (= slot count) (zerop count))
+                     (if (zerop (length parent))
+                         nil
+                         (%gap-before-node document parent)))
+                    (t (%gap-before-node document path)))))))
+      (when previous
+        (let ((canonical-previous
+                (document-position-canonical document previous)))
+          (if (position= canonical-previous canonical)
+              ;; PREVIOUS is the run-end spelling of the same gap: return the
+              ;; character before it instead.
+              (let ((previous-path (document-position-path previous))
+                    (previous-offset
+                      (document-position-offset previous)))
+                (if (plusp previous-offset)
+                    (%make-document-position
+                     previous-path (1- previous-offset)
+                     (document-position-internal previous))
+                    previous))
+              previous))))))
 
 (defun document-gap-next (document position)
   "The gap immediately after POSITION in document order, or NIL at the end.

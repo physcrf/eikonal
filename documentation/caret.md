@@ -28,7 +28,10 @@
   `POSITION-SAME-GAP-P`；所有写入路径（GUI 的 `GOTO-POSITION`/`SET-CARET`、BASE 的
   `SESSION-SET-CARET`）都折成规范拼法。
 - 左侧/右侧是 `DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`；块路径折到块内第一叶
-  （`FOLD-BLOCK-GAP`，在判断几何之前调用）。
+  （`FOLD-BLOCK-GAP`，在判断几何之前调用）。`DOCUMENT-GAP-PREV` 返回**严格不同**的
+  前一个缝隙：run-end 若折成当前缝隙，会再退一格（否则左键在 run/子节点边界原地不动）。
+- 空文本 run 在 document 构造/插入时**递归**删除（不只顶层）；空表格单元格会得到一条
+  空内容行，所以单元格尾隙有几何、光标能进空单元格。
 
 ### 1.2 光标格（typesetting 层）
 
@@ -78,6 +81,7 @@
 | I8 | 文档尾/空文档也有几何（按字体 ascent/descent 造行高） | `caret-point` 等 |
 | I2b | `POSITION-SAME-GAP-P` 对两种拼法为真；`POSITION=` 只对同一拼法为真 | `position-same-gap-p-folds-spelling`（document 套件） |
 | I10 | 历史上恰好一条 `:caret` 记录、没有 NIL 子记录、父级是 content wrapper | `check-caret-records` |
+| I11 | 空文本 run 递归删除；空单元格/空块有内容行与几何（caret 可进） | `caret-cell-properties-on-random-documents`、`table-cell-up-down` |
 
 探针是**契约**，不是门禁：红是信息。改动光标时先跑这组。
 
@@ -141,6 +145,7 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 | `check-repaint-idempotence` | I5（滚动/重放像素） | 6/0 |
 | `check-table-cell-up-down` | 表格 ↑/↓ 不原地转圈 | 14/0 |
 | `check-caret-records` | 恰好一条 caret 记录 / 无 NIL 子记录 / 父级 wrapper | 10/0 |
+| `caret-cell-properties-on-random-documents` | 随机文档：左右互逆、纵向严格换 y、几何可算 | 6069/0（typesetting 套件） |
 | `make smoke` | 窗口栈冒烟 | 22/0 |
 
 ## 7. 未完成与已知边界

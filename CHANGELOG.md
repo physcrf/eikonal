@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 随机文档属性测试挖出的三处实现问题（P2）**：
+  1. `DOCUMENT-GAP-PREV` 在 run-end/子节点边界返回的拼法折成当前缝隙，左键原地不动；
+     现在返回严格不同的前一个缝隙。
+  2. 空文本 run 只在顶层被删除，块/单元格里仍可存在；`NORMALIZE-DOCUMENT-NODES`
+     现在递归删除（未改动的块保持 EQ）。
+  3. 空表格单元格没有内容行 → 单元格尾隙没有几何、光标进空单元格不可见；现在空
+     单元格得到一条空内容行。
+  新增 `caret-cell-properties-on-random-documents`（随机形状的左右互逆/纵向严格换
+  y/几何可算；typesetting 套件 6069/0）。`make test` 383 核心检查 0 失败、`make
+  test-fast` 6069/0、build OK；escape 3/0、table 14/0、cursor-motion 39/0、
+  caret-records 10/0。
 - **2026-12-11 表格形状边界 + 光标记录不变量（P1）**：`:table-cell` 的子节点现在在
   `MAKE-BLOCK`、`NORMALIZE-DOCUMENT-NODES`（所有构造/插入/替换都过）和嵌套 replace
   处校验，只允许文字/行内对象——非法单元格在 document 写入时就报错，不再等排版报
