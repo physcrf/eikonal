@@ -341,8 +341,16 @@ image is not that state.~%")
              (list :name +runtime-snapshot-section+
                    :order 10150
                    :text #'runtime-snapshot-text
+                   :interpolate nil)))
+          (document
+            (eikonal.harness.api.values:system-prompt-section
+             prompts ctx
+             (list :name +document-context-section+
+                   :order 10160
+                   :text #'document-context-text
                    :interpolate nil))))
       (lambda ()
+        (ignore-errors (funcall document))
         (ignore-errors (funcall snapshot))
         (ignore-errors (funcall surface))))))
 

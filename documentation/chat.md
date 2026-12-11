@@ -520,6 +520,11 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     父提交 worktree 按 commit 缓存（S4）：同 SHA 第二次不再冷建（实测 40.9s → 5.7s），
     `run-probe {prune:true}` 清理缓存；TTL/容量用
     `EIKONAL_PROBE_WORKTREE_TTL_SECONDS` / `EIKONAL_PROBE_WORKTREE_MAX`。
+  - **文档上下文（EM2 P0，2026-12-12）**：树根再挂一段动态
+    `eikonal:document-context`，只在当前页是 `.md`/`.eikon`/tree document 时给
+    `[source|document]`、revision、未保存、选区、光标所在块；其它 buffer 返回空串，
+    总长 600 字符，按 (agent, turn) 缓存。探针 `check-document-context` 10/0；
+    真窗下的 selection/node 查询尚未验证。
   - **S3 bash 巡检门（2026-12-11，默认关）**：`:repair` 下可用
     `EIKONAL_REPAIR_BASH_GATE=1` 打开 `%repair-bash-gate`：拒绝第一段是
     `cat/ls/sed/head/tail/grep/find/wc/awk/...` 的 bash，提示改用 read/grep/editor；

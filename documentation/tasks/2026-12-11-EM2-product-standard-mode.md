@@ -1,7 +1,8 @@
 # EM2 产品标准模式：面向文档的 eikonal 默认对话
 
-状态：**design（占位，未开工）**（2026-12-11）；拥有文件：本文件（规划期）。
-**本文件只占位；不实现，不先于 EM1 开工。**
+状态：**in-progress（P0 已落地，2026-12-12）**；拥有文件：本文件、`documentation/tasks/README.md`、
+`documentation/README.md`（只登记）。P1–P4 未开工；P0 只在真文档页装配，dev 模式的
+worktree/仓库状态还没条件移除。
 
 ## 0. 为什么另立
 
@@ -78,6 +79,20 @@
 再读 `documentation/chat.md` 的 persona 与 action-space 两节。先做 P0 的上下文段，
 用一条「改当前段」的活窗任务验证，不要先改默认。
 
-## 5. 结果（待填）
+## 5. 结果
 
-- 未开工。
+### P0 文档上下文（2026-12-12，已落地）
+
+- 新文件 `code/chat/harness/harness-document-context.lisp`，在树根注册动态段
+  `eikonal:document-context`（order 10160，紧跟 `eikonal:runtime-snapshot`）。
+- 只在当前页/缓冲区是 `.md` / `.markdown` / `.eikon` 或 tree document 时装配：
+  - `Document: <name> [source|document] rev <n> [unsaved]`
+  - `Selection: (index:offset)-(index:offset)`
+  - `Caret block: <kind> — "<text>"`（正文压成一行、80 字符截断）
+- 其它 buffer（`.lisp` 等）返回空串，不增加 token；总长 600 字符；按 (agent, turn)
+  缓存；`:selection` / `:node-at-point` 各 1s 超时。
+- 探针 `dev/probes/check-document-context.lisp` 10/0（纯格式化，不建窗口）。**未在
+  真实窗口验证**：live bridge 下的 `chat:editor-current-page` / `:selection` /
+  `:node-at-point` 组合还没跑；这正是下一步「改当前段」活窗任务的入口。
+- 还没做的 P0 部分：`editor {op:"read-file"}` 优先、产品模式 turn prompt 去掉
+  `pwd`/git status/pins（后者需要先有独立的 product mode，见 P1）。

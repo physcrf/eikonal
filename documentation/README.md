@@ -103,8 +103,8 @@
 
 ### 当前任务
 
-**当前任务：EM2（产品标准模式，design 占位，可开工）。** EM1 与 EM3 均已完成
-（带偏差）。EM3 最终在隔离 clone 上用 S6+S7 修好并提交（109 calls / 104 steps /
+**当前任务：EM2（产品标准模式，P0 文档上下文已落地；P1–P4 未开工）。** EM1 与
+EM3 均已完成（带偏差）。EM3 最终在隔离 clone 上用 S6+S7 修好并提交（109 calls / 104 steps /
 142.6k tokens），但仍比 DSH 同 fixture 贵（77 / 62 / 106.2k），负结果见
 [2026-12-11-EM3-live-first-repair.md](tasks/2026-12-11-EM3-live-first-repair.md) §5。
 EM2 占位见

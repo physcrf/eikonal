@@ -53,6 +53,9 @@
                ;; EM3 S1：每回合的运行时快照（image/tools/last probe/last test/frame）。
                ;; BACKEND 之后（用 CHAT-SESSION-OF-AGENT），MODE 之后（读 action-space 记录）。
                (:file "harness-runtime-snapshot")
+               ;; EM2 P0：当前文档页的模式/revision/选区/光标块。只在 .md/.eikon
+               ;; 页面出现；SURFACE 在树根注册它。
+               (:file "harness-document-context")
                ;; 身份（persona）的按 agent 遮蔽：LIVE-STREAM 每回合调用。
                (:file "harness-persona")
                ;; EM1：eikonal 自己的身份/路由/验收/自托管 prompt 段。

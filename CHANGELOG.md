@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM2 P0（文档上下文段）**：新增动态 prompt 段
+  `eikonal:document-context`（`code/chat/harness/harness-document-context.lisp`），
+  只在当前页/缓冲区是 `.md`/`.markdown`/`.eikon` 或 tree document 时装配：
+  `Document: <name> [source|document] rev <n> [unsaved]`、选区两端、光标块正文
+  （压平、80 字符截断）；其它 buffer 返回空串，总长 600 字符，按 (agent, turn)
+  缓存，`:selection`/`:node-at-point` 1s 超时。探针 `check-document-context` 10/0；
+  纯格式化验证，live bridge 下的页面/选区/块查询尚未在真窗验证。
 - **2026-12-11 S7 `repair-verify` 报失败测试名**：TESTS 行从只给计数改为
   `TESTS: FAIL image 384 tests / 1 failures (1657ms) [check-api-surface]`，reason
   提示这些若是既有失败可 `skip_tests=true` 或换更窄的 `regressions`。S6 的 150 步
