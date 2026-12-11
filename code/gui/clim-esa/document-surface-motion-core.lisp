@@ -44,6 +44,12 @@ position x); NIL when there is no line in that direction.
 —— 位置不变、亲和也不变，屏幕上那根光标一动不动，再按也一样。这里遇到「位置和亲和都没
 变」就继续往同方向走一行，直到真的动了或不走了（文档头/尾给 NIL）。位置相同但亲和变了
 不算卡住：那是软换行边界两侧的可见切换（光标从下一行行首跳到上一行行尾）。
+
+**同一次走查里回到已经到过的落点也算卡住**（用户 2026-12-11：「光标到了截图表格『截图』
+两个字那里，按上下键进入了循环」）。表格单元格里相邻的内容行常常共享同一组落点，于是
+A→B→A 来回跳：位置一直在变，屏幕上却不动。活窗口实测（对话区，光标 1206:0）：
+DOWN 1210→1214→1217→1217→1217→1217→1217→1217、UP 1202→1202→1201→1201→1198→1198→1198。
+按「本次已到过的 (位置 . 亲和)」判重后继续朝同方向走，走不到就返回 NIL。
 "
   (let* ((layout (document-surface-layout pane))
          (caret (eikonal.editor.surface:document-surface-caret pane))
@@ -54,7 +60,8 @@ position x); NIL when there is no line in that direction.
              (step (if (eq direction :up) -1 1))
              (x (or goal-x
                     (nth-value 0 (eikonal.typesetting:layout-stop-geometry
-                                  layout caret)))))
+                                  layout caret))))
+             (seen '()))
         (when here
           (loop for next = (+ here step) then (+ next step)
                 while (and (<= 0 next) (< next (length lines)))
@@ -72,12 +79,16 @@ position x); NIL when there is no line in that direction.
                                                    (eikonal.typesetting:layout-stop-geometry
                                                     layout hit-position))
                                         :next)))
-                         (unless (and (eikonal.document:position= hit-position caret)
+                         (if (or (and (eikonal.document:position= hit-position caret)
                                       (eql side (and (eq affinity :next) :next)))
-                           (return (values
-                                    (eikonal.document:document-position-index hit-position)
-                                    (eikonal.document:document-position-offset hit-position)
-                                    side hit-position x))))))
-                finally (return nil)))))))
-
-
+                                 (some (lambda (pair)
+                                         (and (eikonal.document:position= (car pair)
+                                                                          hit-position)
+                                              (eql (cdr pair) side)))
+                                       seen))
+                             (push (cons hit-position side) seen)
+                             (return (values
+                                      (eikonal.document:document-position-index hit-position)
+                                      (eikonal.document:document-position-offset hit-position)
+                                      side hit-position x)))))))
+                finally (return nil))))))
