@@ -180,6 +180,12 @@
 - **别对正在流式输出自己的窗格做像素对比**：你每说一句，那个窗格的截图就差几万
   像素（2026-12-11 实测 90k）。要像素就开离屏/停流的 frame，或者只比窗格外的一
   小块；能看记录数就不要看像素。
+- **CLIM 只有 frame 线程能画**：`document-surface-move-caret` / `refresh` / 任何
+  会走到 `MEDIUM-DRAW-TEXT*` 的调用都必须在 frame 线程（`lisp-eval thread:"frame"`）；
+  worker 线程只许读几何/记录，不许绘制。2026-12-11 的「dead spot scan」在 worker
+  上移动光标重画，和 frame 线程同时写 TrueType 的 `LINE-METRICS` 缓存，SBCL 直接
+  `Unsafe concurrent operations` 把进程崩了。frame 的 10 秒上限不是改用 worker 的
+  理由：长扫描走离屏 frame，或者只调只读的 layout/记录查询。
 
 ### 长任务的正确姿势
 
