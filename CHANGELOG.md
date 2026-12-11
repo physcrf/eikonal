@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-11 身份卡片在首回合前就显示 Lisp master**：`STATUS-IDENTITY` 在没有
+  agent 时不再回退「助手」，改为会话显式身份 > 默认 Lisp master；首条消息后仍由
+  实际 persona 文本生效。此前打开 eikonal 后卡片是「助手」，发送第一条消息才跳成
+  Lisp master。
+
 - **2026-12-11 身份/提示词去重**：lisp-master persona 删掉「UI 排查顺序」和
   「收口/探针」两段——这两条现在只在轮首 eikonal surface 里出现（UI 提示 + worktree/
   lock/Finishing）；工具描述只留调用方式和返回形状，不再复述「先 state/records」、

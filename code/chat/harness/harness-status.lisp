@@ -218,8 +218,19 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
         (when (and text (plusp (length text)))
           (status-identity-label text))))))
 
+(defun status-default-identity (session)
+  "The identity to show before the first turn creates an agent.
+
+An explicit session persona wins; otherwise the automatic default is Lisp
+master.  Without this the identity card said 助手 until the first message built
+the agent and the persona section could be assembled (2026-12-11)."
+  (let ((persona (and session (ignore-errors (eikonal.chat:chat-session-persona session)))))
+    (or (and persona (ignore-errors (eikonal.chat:chat-persona-label persona)))
+        (ignore-errors (eikonal.chat:chat-persona-label :lisp-master))
+        "Lisp master")))
+
 (defun status-identity (backend session)
-  "这一条会话的身份：persona 第一行 > 会话头里的 agent preset > 助手。"
+  "这一条会话的身份：persona 第一行 > 会话显式身份 > 默认 Lisp master > preset > 助手。"
   (bt:with-lock-held (*status-identity-lock*)
   (or (gethash session *status-identity-cache*)
       (let* ((agent (backend-agent backend session))
@@ -230,7 +241,10 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
              (preset (and harness-session
                           (eikonal.harness.api.values:session-header-agent-preset
                            (eikonal.harness.api.values:session-header harness-session))))
-             (identity (or persona preset "助手")))
+             (identity (or persona
+                           (status-default-identity session)
+                           preset
+                           "助手")))
         (when (and agent harness-session)
           (setf (gethash session *status-identity-cache*) identity))
         identity))))
