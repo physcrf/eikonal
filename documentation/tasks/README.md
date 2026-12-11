@@ -49,11 +49,17 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列（2026-12-11 更新）：UP1（表格单元格上下循环）design。**
-UP1 现场/验收/冻结文件见
-[2026-12-11-UP1-table-cell-up-down.md](2026-12-11-UP1-table-cell-up-down.md)；
-先拿旧代码的红表（80 个位置、几何判重），再改 `document-surface-motion-core.lisp`。
-CG5（段落级跨帧增量记录）完成（带偏差）：
+**当前队列（2026-12-11 复盘后登记）：SD1 / RK1 / EA1 / EV1 / VR1 / MM1 / DR1，
+全部 design、未开工。** 来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
+场记见 [postmortem 0001](../postmortem/0001-composer-corners.md) 与各任务页 §0）。
+建议顺序：
+
+1. **SD1 → RK1 → EA1**（先让运行组合可复现、记录层不错位、副作用可逆）；
+2. **EV1 → VR1**（证据落盘，再让 verifier 自己造「父提交红」）；
+3. **MM1** 在 `../eikonal.harness` 独立开窗（多模态准入 + A/B 可信度）；
+4. **DR1** 只对账，不要和上面任何一条混提交。
+
+UP1（表格单元格上下循环）已完成（文件 §6）；CG5（段落级跨帧增量记录）完成（带偏差）：
 普通段落一条记录，key 不变则复用，连打 50 字只重录 1 段；整页 wrapper 把滚动
 p95 收回 27ms，跨页段落缓存 recorded 0/reused 26；真实窗口已验滚动与 50 字
 连打，presentation 点击仍只有离屏证据。文件见
@@ -64,6 +70,14 @@ PA1 与 CG4 已随 [batch8](../archive/2026-12-archive-batch8.tar.gz) 归档；C
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
+| SD1 自开发回合安全：turn prompt 不执行工作树脚本、pin 可见 | [2026-12-11-SD1-self-dev-turn-safety.md](2026-12-11-SD1-self-dev-turn-safety.md) | design（2026-12-11） | 未开工；判据：改 `dev/agent-lock.sh` 后它不被执行，fresh-checkout 的 `read_image` 能读真 PNG |
+| RK1 段落复用键补 placement 维度，复用/重录像素等价 | [2026-12-11-RK1-record-reuse-placement-key.md](2026-12-11-RK1-record-reuse-placement-key.md) | design（2026-12-11） | 未开工；先写 `check-record-reuse-equivalence`，在 HEAD 上红（气泡文字错位） |
+| EA1 editor-act 的副作用：破坏性命令 checkpoint、settle、restore | [2026-12-11-EA1-editor-act-reversibility.md](2026-12-11-EA1-editor-act-reversibility.md) | design（2026-12-11） | 未开工；先复现「revert 丢改动」与「settle 早退」 |
+| EV1 finish 证据落盘：截图新鲜度、scene 身份、commit trailer | [2026-12-11-EV1-finish-evidence-artifact.md](2026-12-11-EV1-finish-evidence-artifact.md) | design（2026-12-11） | 未开工；旧图补 claim 必须 `NOT ACCEPTED` |
+| VR1 verifier 只读 git + 在父提交跑探针 | [2026-12-11-VR1-verifier-independent-recheck.md](2026-12-11-VR1-verifier-independent-recheck.md) | design（2026-12-11） | 未开工；判据是一次真实 `verify-run` 拿到 parent-red 而非 `CANNOT_CHECK` |
+| MM1 多模态准入与 A/B 可信度（`../eikonal.harness`） | [2026-12-11-MM1-multimodal-admission-and-ab.md](2026-12-11-MM1-multimodal-admission-and-ab.md) | design（2026-12-11） | 未开工；16-bit PNG 被拒、`command` 检查能失败、版本进报告 |
+| DR1 文档与跨仓对账 | [2026-12-11-DR1-docs-and-cross-repo-reconcile.md](2026-12-11-DR1-docs-and-cross-repo-reconcile.md) | design（2026-12-11） | 未开工；先收工具数 21/22、UP1/CG5 状态与 pin 文档 |
+| UP1 表格单元格里的上/下循环：候选行按屏幕几何与方向判重 | [2026-12-11-UP1-table-cell-up-down.md](2026-12-11-UP1-table-cell-up-down.md) | 完成（2026-12-11） | 探针 14 项 0 失败（红前 2 失败）；合成表格没造出「同一屏幕格」，活窗口 `steps:true` 未跑，见文件 §6 遗留 |
 | CG5 段落级跨帧增量记录：普通段落一条 output record，key 不变则复用，编辑只重录受影响段落 | [2026-12-CG5-paragraph-incremental.md](2026-12-CG5-paragraph-incremental.md) | 完成（带偏差，2026-12-11） | `check-record-incremental` 8/0：首帧 26 段，连打 50 字后 recorded=1/reused=25；`check-surface-accept` 10/0；MND scroll p95 27ms、735KB scroll p95 28ms；跨页 recorded 0/reused 26；真实 SDL 窗口滚动通过，tree document 注入 50 个 `:TEXTINPUT` 得到 revision 49；presentation 活窗口点击未做 |
 | CG3 CLIM 单一显示真相：document surface 全量走 output record，删 scene 与运行时切换 | [2026-12-CG3-clim-single-truth.md](2026-12-CG3-clim-single-truth.md) | 完成（带偏差，2026-12-10） | CG3.0/3.2/3.5 完成：装饰盒类型化、record-only、scene/cutoff/变量删除；retained record 原型回退，跨帧增量与独立 overlay pane 未做；实测见文件 §9 |
 | SK1 Sketch 演示动画对象：把 sketch 的 API 移植成 CLIM 绘制，文档里放行内对象 | [2026-12-SK1-sketch-animation.md](../archive/2026-12-archive-batch7.tar.gz) | 已归档（batch7，2026-12-10） | 新系统 `eikonal.sketch`（只依赖 CLIM）+ `.eikon` 的 `sketch-object`：惰性、显式 run、逐帧只重画对象矩形；鼠标走新的行内对象协议 + 指针捕获，键盘走 view-state 焦点 + 会话命令表 provider（`C-x`/`M-x` 归编辑器、`C-c`/`C-g` 归 sketch、Esc 退出）。实测核心 `make test` 383/0，sketch 套件 48/0；eikon `check-sketch` 30/0。详见文末「结果」 |
