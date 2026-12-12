@@ -1,7 +1,13 @@
 # DC1 document cursor 纯层运动基底（不涉及 GUI）
 
-> 状态：**design（2026-12-12）**。只写规划，未开工；文件里的 API/数字是设计意图，
-> 不是已实现事实。
+> 状态：**design（2026-12-12，口径已确认）**。只写规划，未开工；文件里的 API/
+> 数字是设计意图，不是已实现事实。
+>
+> 已确认口径（2026-12-12）：
+> ① **paragraph 按 A** —— text-document 按空行分段、结构文档按根层 block 分段，
+> 由 `document-paragraph-mode` 区分；
+> ② **范围只保证 text-document** 的 `edit:line`/`move-cursor-to-line`，
+> tree/结构文档的 line 语义另开窗口；word/paragraph 先用 gap 引擎。
 >
 > 目标：**不加载 GUI**（`eikonal.editor`）时，`eikonal.buffer:document-cursor`
 > 在 `eikonal.text.editing` 协议下是一个完整、可预测、可测试的纯层光标：
@@ -159,7 +165,7 @@ GUI                    只保留命令/模式分词覆盖；删除自己的 docu
 | `paragraph` | 下一段首 | 本段/上一段首 | 文档首/尾 |
 | `page` | 本任务不实现：显式 `document-cursor-unsupported-unit` | 同左 | — |
 
-**paragraph 的唯一定义（待确认，默认取 A）**：
+**paragraph 的唯一定义（2026-12-12 确认：A）**：
 
 - A. text-document：空行分段（与 GUI `document-unit-motion` 一致）；
   tree/结构文档：根层 block 分段（与 FM2 focus 一致）。
@@ -347,12 +353,11 @@ FM2 的 manager/pane 探针不回归。
 
 ## 5. 风险与待决
 
-1. **line/column 双模型**：text-document 的 line 索引把根层 block 当 0 列，
-   tree document 不能直接用 `document-cursor`。默认本任务只保证 text-document；
-   tree/结构文档的 paragraph/word 用 `document-motion` 的 gap 实现，但
-   `edit:line`/`move-cursor-to-line` 的语义要另开窗口。
-2. **paragraph 语义**：A（空行 + block）还是 B（只用 block）需产品确认；
-   本文件默认 A，并在 D3 首个提交里写死。
+1. **line/column 双模型**（已定）：本任务只保证 text-document 的
+   `edit:line`/`move-cursor-to-line`；tree/结构文档的 paragraph/word 用
+   `document-motion` 的 gap 实现，结构文档的 line 语义另开窗口。
+2. **paragraph 语义**（已定 A）：text-document 空行分段、结构文档根层 block
+   分段，由 `document-paragraph-mode` 区分；D3 首个提交写死。
 3. **word 分词**：纯层默认分类与 WB1 模式分词不同。保留 hook；GUI 后续
    通过 hook 接入，避免两个实现分叉。
 4. **mark/selection 真相**：site 的 mark 与 focus cursor 的 anchor/marks
@@ -383,5 +388,6 @@ FM2 的 manager/pane 探针不回归。
 
 ## 7. 结果（待填）
 
-未开工。开工后记录：每个切片的提交、跑过的命令、矩阵/fuzz/性能数字、与 GUI
-对照的差异、偏差与阻塞。
+规划已确认（2026-12-12：paragraph A + text-document 范围），未开工。开工后
+记录：每个切片的提交、跑过的命令、矩阵/fuzz/性能数字、与 GUI 对照的差异、
+偏差与阻塞。
