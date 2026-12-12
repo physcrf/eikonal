@@ -24,6 +24,14 @@ PATTERNS = [
     ("move-cursor-to-line", re.compile(r"\bedit:move-cursor-to-line\b")),
 ]
 
+ALLOWED = {
+    # 唯一合法的写入口：session 的 setter 与 surface 的 set-caret 包装。
+    "code/base/document-session-edit.lisp",
+    "code/base/document-session.lisp",
+    "code/gui/clim-esa/document-surface-caret.lisp",
+    "code/gui/clim-esa/document-surface-paint.lisp",
+}
+
 CATEGORIES = {
     "code/gui/clim-esa/document-surface-caret.lisp": "surface-wrapper",
     "code/gui/clim-esa/document-surface-paint.lisp": "surface-paint",
@@ -48,6 +56,8 @@ def scan():
     details: list[str] = []
     for relative in lisp_files():
         if relative.startswith("dev/probes/") or relative.startswith("dev/checks/"):
+            continue
+        if relative in ALLOWED:
             continue
         text = (ROOT / relative).read_text(encoding="utf-8", errors="replace")
         for name, pattern in PATTERNS:

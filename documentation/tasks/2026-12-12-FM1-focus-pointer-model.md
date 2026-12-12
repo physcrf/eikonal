@@ -1426,7 +1426,8 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 - 新增 `dev/probes/check-cursor-writes.py` + `dev/cursor-writes.json`：
   扫 `(setf view-state-caret)`、`(setf edit:point)`、`edit:move-cursor-to-line`，
-  当前 **53** 处（surface wrapper/paint、isearch legacy、word-motion/indent 等）。
+  当前 **49** 处 legacy 直写（已排除 session setter / surface set-caret 包装这些
+  唯一合法写入口；其余含 isearch legacy、word-motion/indent、help/kill-ring 等）。
 - `make cursor-writes` 列清单，`make cursor-writes-check` 只降不升。
 - 仍未做：还没把这些写点迁到 `session-set-caret`/cursor；清单只是棘轮。
 

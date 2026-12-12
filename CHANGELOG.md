@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5：caret/point 棘轮排除合法写入口**：`check-cursor-writes.py`
+  不再把 session setter/surface set-caret 包装算进 legacy；基线 53 → **49**，
+  剩余是 isearch legacy、word-motion/indent、help/kill-ring 等。
+
 - **2026-12-12 FM1.5：caret/point 直写棘轮**：新增
   `dev/probes/check-cursor-writes.py` 与基线 `dev/cursor-writes.json`（total 53，
   含 view-state-caret/edit:point/move-cursor-to-line）；`make cursor-writes` 列清单，

@@ -1,13 +1,6 @@
 {
-  "total": 53,
+  "total": 49,
   "by_file": {
-    "code/base/document-session-edit.lisp": {
-      "move-cursor-to-line": 1,
-      "view-state-caret": 2
-    },
-    "code/base/document-session.lisp": {
-      "view-state-caret": 1
-    },
     "code/buffer/storage/document-cursor-move.lisp": {
       "move-cursor-to-line": 7
     },
