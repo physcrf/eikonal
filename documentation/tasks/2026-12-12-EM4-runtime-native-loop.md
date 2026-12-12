@@ -123,8 +123,19 @@ UI 仍要看真窗；先把“验证 + 证据”合成一次调用，提交仍�
 - **未验**：真窗人手按键的 L3（本次是 socket 驱动，不是用户点键）；自然 bug
   fixture 的 calls/tokens/wall 对照；finish:true 的 **ACCEPTED** 路径；自动
   ledger/commit、父提交预热。
-- **下一步**：修 S2 的 revision 来源（buffer 优先），再用同一真窗复跑一次，确认
-  第一次调用就 PASS；然后跑不带精确参数的自然 bug。
+- **S2.1–S2.3 修复**：`case-brief-text` 收 session，经 `chat:editor-query
+  :lisp-source-outline` 查打开 buffer（bridge 忙时回退 `:read-file`，再回退磁盘
+  并标明）；`repair-attempt` 在文件已打开时用 `:read-file` 把磁盘 stamp 解析成
+  buffer revision，结果报 `REVISION: used ... instead of ...`；成功 bridge outline
+  标成 `buffer outline`。提交 `46f8291e` / `b7579f80` / `2bac3d6f`。
+- **真窗复测（09:15，S2.1–S2.3 后）**：同一真窗/socket，`sample4.lisp` 从 1 改 2。
+  实际 prompt 里 brief 是 `buffer outline, revision 1`；模型 **1 次**
+  `repair-attempt`、**2 steps**、input 22,266 / output 912 / cache-read 23,936、
+  `PROBE: PASS (live)`，盘上为 2；截图 `.scratch/em4/live/window3.png`。此前
+  09:13 那次用磁盘 stamp 1814134817 失败，是因为 bridge 在 turn start 忙、
+  brief 回退磁盘；现在 brief 带 buffer revision，一次过。
+- **下一步**：跑不带精确参数的自然 bug（caret/paragraph-origin），量
+  calls/tokens/wall；再补 finish:true 的 ACCEPTED 路径与父提交预热。
 - **评测交互**：带 `check-*.lisp` 的 repair prompt 现在会多一段 brief；回放
   EM1/EM3 的 calls/tokens 对照时设 `EIKONAL_CASE_BRIEF=0`。
 

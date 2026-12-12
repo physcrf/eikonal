@@ -70,6 +70,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   （新增 claim 字段与缺字段 NOT ACCEPTED）。未做：自动 ledger/commit、父提交
   预热、真窗端到端与 calls/tokens/wall 对照。
 
+- **2026-12-12 EM4 S2.1–S2.3：case brief 的 revision 来自打开 buffer**：真窗实测发现
+  brief 给的是磁盘 stamp（2528009893）而 `repair-attempt` 要 buffer revision（1），
+  第一次调用 `DOCUMENT_CHANGED`。现在 case brief 经 session/bridge 查
+  `:lisp-source-outline`（bridge 忙时回退 `:read-file`，再回退磁盘并标明）；
+  `repair-attempt` 在文件已打开时用 `:read-file` 把磁盘 stamp 解析成 buffer
+  revision，并在结果里报 `REVISION`；成功的 bridge outline 标成 `buffer outline`。
+  真窗复测：`sample4.lisp` 1→2，**1 次** `repair-attempt`、2 steps、input 22,266 /
+  output 912 / cache-read 23,936、`PROBE: PASS (live)`。`check-case-brief` 11/0、
+  `check-repair-attempt` 16/0；BUILD-OK。
+
 - **2026-12-12 FM1.4 第一片：M-x 选中项走 list cursor**：`smex-session` 去掉裸
   `selected`，改用 `eikonal.focus:list-cursor` + 派生 `list-navigable`；
   `smex-session-selected` 变成派生访问器，候选重建按名字保选中，直接写候选也会
