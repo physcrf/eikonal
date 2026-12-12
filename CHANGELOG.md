@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第十一片：M-x 从 binding event-target 读键**：GUI 在
+  frame adopt 时向 smex 注入 `read-focus-gesture`/`unread-focus-gesture`，smex
+  循环改用它们；`check-mx-focus` 11/0 增钩子断言。对话历史 isearch 仍直接读键。
+
 - **2026-12-12 M-x 探针竞态修复**：`check-mx-focus` 之前在主线程只看
   `*result*` 非空，可能读到写了一半的 plist（`selected-before` NIL）；现在命令
   末尾置 `:done t`，主线程等 done。10/0 连跑稳定。

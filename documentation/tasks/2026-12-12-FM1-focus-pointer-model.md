@@ -1181,7 +1181,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 **验证**：
 
-- 新探针 `dev/probes/check-mx-focus.lisp` **10/0**：binding kind `:mx`、cursor 身份、
+- 新探针 `dev/probes/check-mx-focus.lisp` **11/0**：binding kind `:mx`、cursor 身份、
   port focus == 迷你缓冲、单层、cursor 移动改 smex 选中、重复点不 push、关闭恢复。
 - 既有 M-x：`check-smex-core` 33/0、`check-smex-provider` 26/0、`check-smex-focus`
   11/0、`check-smex-latency` 12/0；`make test` 全绿、`make smoke` 22/0。
@@ -1491,6 +1491,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   读 gesture，不再由 isearch 自己问 `isearch-pane`。
 - document/buffer 两条 isearch 主循环改用它；对话历史 isearch 仍是直接读键。
 - `check-isearch-focus` 15/0 仍通过；`make test`/`make smoke` 全绿。
+
+### FM1.4 第十一片：M-x 也从 binding event-target 读键（2026-12-12）
+
+- `gui-events.lisp` 新增 `unread-focus-gesture` 与 `install-smex-gesture-hooks`；
+  frame adopt 时把 `read-focus-gesture`/`unread-focus-gesture` 注入 smex 的
+  `*smex-focus-gesture-reader*` / `*...-unreader*`（避免 smex 反向依赖 GUI）。
+- smex 读键循环改用注入函数；连接 `read-gesture`/`unread-gesture` 仍作为兜底。
+- `check-mx-focus` 11/0 增“钩子已注入”断言；`check-smex-latency` 12/0、
+  core/focus 全绿；`make test`/`make smoke` 全绿。
+- 仍未做：对话历史 isearch 仍直接读键。
 
 **未做（FM1.2 仍开着）**：
 

@@ -61,7 +61,9 @@
                         :cursor-same (and binding
                                           (eq cursor (eikonal.focus:binding-cursor binding)))
                         :depth (and focus (length (eikonal.focus:frame-binding-stack focus)))
-                        :selected-before (eikonal.smex:smex-session-selected session)))
+                        :selected-before (eikonal.smex:smex-session-selected session)
+                        :gesture-reader
+                        (not (null eikonal.smex::*smex-focus-gesture-reader*))))
             ;; 选中项跟着 binding 的 cursor 走。
             (eikonal.focus:cursor-move
              cursor
@@ -105,6 +107,8 @@
        (if *error*
            (check "M-x binding 探针没报错" nil (princ-to-string *error*))
            (let ((result *result*))
+             (check "smex 已注入 binding 读键钩子"
+                    (getf result :gesture-reader))
              (check "打开后 binding 是 :mx"
                     (eq :mx (getf result :binding-kind)))
              (check "binding 的 cursor 是 session 的 list cursor"

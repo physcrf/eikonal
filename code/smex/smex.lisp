@@ -433,6 +433,12 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
 (defvar *smex-focus-frames* (make-hash-table :test #'eq)
   "frame -> M-x modal binding 宿主。每 frame 同时只有一次 M-x。")
 
+(defvar *smex-focus-gesture-reader* nil
+  "GUI 注入的 binding 读键函数 (FOCUS &key TIMEOUT)。")
+
+(defvar *smex-focus-gesture-unreader* nil
+  "GUI 注入的 binding 放回键函数 (FOCUS GESTURE)。")
+
 (defun smex-focus-open (frame pane cursor)
   (let ((focus (or (gethash frame *smex-focus-frames*)
                    (setf (gethash frame *smex-focus-frames*)
@@ -1335,10 +1341,13 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                        (values (smex-candidate-command candidate) name))))))
         (refresh)
         (redraw)
-        (smex-focus-open frame pane (smex-session-cursor session))
+        (let ((focus (smex-focus-open frame pane (smex-session-cursor session))))
         (unwind-protect
              (loop
-               (let* ((raw (clim:read-gesture :stream pane :timeout 0.05))
+               (let* ((raw (if *smex-focus-gesture-reader*
+                               (funcall *smex-focus-gesture-reader*
+                                        focus :timeout 0.05)
+                               (clim:read-gesture :stream pane :timeout 0.05)))
                       (gesture (smex-gesture-char-or-key-name raw)))
                  (if (null raw)
                      ;; 键盘 50ms 没动静：什么都不做（M-x 不再响应鼠标 hover）。
@@ -1431,7 +1440,10 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                     ;; 非打印键（Backspace/TAB/RET/Esc/C-n…）不并进来：
                     ;; UNREAD-GESTURE 放回，下一轮按原语义处理。
                     (loop
-                      (let ((next (clim:read-gesture :stream pane :timeout 0)))
+                      (let ((next (if *smex-focus-gesture-reader*
+                                      (funcall *smex-focus-gesture-reader*
+                                               focus :timeout 0)
+                                      (clim:read-gesture :stream pane :timeout 0))))
                         (cond
                           ((null next) (return))
                           ((smex-printable-gesture-p
@@ -1440,7 +1452,9 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                             (smex-gesture-char-or-key-name next)
                             chars))
                           (t
-                           (clim:unread-gesture next :stream pane)
+                           (if *smex-focus-gesture-unreader*
+                               (funcall *smex-focus-gesture-unreader* focus next)
+                               (clim:unread-gesture next :stream pane))
                            (return)))))
                     (refresh)
                     (redraw))
@@ -1448,7 +1462,7 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                     (clim:beep))))))
           (smex-overlay-hide frame)
           (setf (smex-session-query session) (text))
-          (smex-focus-close frame))))))
+          (smex-focus-close frame)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; provider 的安装 / 摘除

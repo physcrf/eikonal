@@ -28,6 +28,7 @@ EVAL-LOG。"
 (defmethod eikonal.clim:adopt-frame :after (frame-manager (frame eikonal))
   (declare (ignore frame-manager))
   (note-eikonal-frame frame)
+  (install-smex-gesture-hooks)
   ;; 记成「最近接管的窗口」：模型向人提问时（见 QUESTIONS.LISP）按会话找不到窗口就回落
   ;; 到它。
   (%chat-call "NOTE-CHAT-FRAME" frame)
@@ -150,6 +151,26 @@ isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-targe
     (if timeout
         (eikonal.clim:read-gesture :stream target :timeout timeout)
         (eikonal.clim:read-gesture :stream target))))
+
+(defun unread-focus-gesture (focus gesture)
+  "把 GESTURE 放回 FOCUS 的 binding event-target。"
+  (let ((target (and focus
+                     (eikonal.focus:current-binding focus)
+                     (eikonal.focus:binding-event-target
+                      (eikonal.focus:current-binding focus)))))
+    (when target
+      (eikonal.clim:unread-gesture gesture :stream target))))
+
+(defun install-smex-gesture-hooks ()
+  "smex 可能比 gui-events 晚加载；运行时再装 binding 读键钩子。"
+  (let ((package (find-package "EIKONAL.SMEX")))
+    (when package
+      (let ((reader (find-symbol "*SMEX-FOCUS-GESTURE-READER*" package))
+            (unreader (find-symbol "*SMEX-FOCUS-GESTURE-UNREADER*" package)))
+        (when (and reader (boundp reader))
+          (set reader #'read-focus-gesture))
+        (when (and unreader (boundp unreader))
+          (set unreader #'unread-focus-gesture))))))
 
 (defun frame-ime-anchor (frame)
   (gethash frame *frame-ime-anchors*))
