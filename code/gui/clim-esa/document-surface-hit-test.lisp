@@ -115,13 +115,16 @@ CM3 T2/T3：唯一命中入口是 `LAYOUT-GAP-AT-PIXEL`；前缀命中的第二�
          (document (and session (base:session-document session)))
          (layout (and session (document-surface-layout pane))))
     (when (and document layout)
-      (let ((position (document-surface-position-at-pixel pane layout x y)))
+      (multiple-value-bind (position prefix)
+          (document-surface-gap-at-pane-pixel pane layout x y)
         (when position
-          (make-instance 'eikonal.focus:text-cursor
-                         :location (eikonal.focus:make-location
-                                    :navigable document
-                                    :position position
-                                    :revision (doc:document-revision document))))))))
+          (values
+           (make-instance 'eikonal.focus:text-cursor
+                          :location (eikonal.focus:make-location
+                                     :navigable document
+                                     :position position
+                                     :revision (doc:document-revision document)))
+           prefix))))))
 
 (defun document-surface-object-box-at-pixel (layout x y &optional document)
   "LAYOUT 坐标 (X, Y) 下的对象框；返回 (values box object node-index path)。
@@ -426,13 +429,11 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
                        layout layout-x content-y)
                   (focus-choice-input pane)
                   (return-from document-surface-click t))
-                (let ((hit (eikonal.typesetting:layout-gap-at-pixel
-                            layout
-                            (document-surface-pane-x->layout-x x pane)
-                            content-y)))
-                  (when hit
-                    (let ((position (if (consp hit) (second hit) hit))
-                          (prefix (and (consp hit) (third hit))))
+                (multiple-value-bind (cursor prefix)
+                    (document-surface-cursor-at-pixel pane x content-y)
+                  (when cursor
+                    (let ((position (eikonal.focus:location-position
+                                     (eikonal.focus:cursor-location cursor))))
                       (when (and (not shift)
                                  (let* ((path (doc:document-position-path position))
                                         (node (doc:document-node-at-path document path)))

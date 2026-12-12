@@ -1320,6 +1320,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 仍未做：`document-surface-click`/拖选还没改用这个入口；命令层仍各自
   `document-surface-set-caret`。
 
+### FM1.5 第八片：点击路径走 hit-test cursor（2026-12-12）
+
+- `document-surface-click` 的文本分支不再直接 `layout-gap-at-pixel`，改用
+  `document-surface-cursor-at-pixel` 返回的 cursor/prefix，再把 cursor 的
+  location.position 交给 `document-surface-apply-caret`。
+- `document-surface-cursor-at-pixel` 同时返回 prefix（软换行停靠点那半）。
+- `check-split-pane-focus`、`check-caret-point` 18/0、question/completion/
+  transition/text 探针、`make test`/`make smoke` 全绿。
+- 仍未做：拖选路径仍直接拿 gap；对象命中仍走 box 路径。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第八片：点击走 hit-test cursor**：`document-surface-click`
+  的文本分支改用 `document-surface-cursor-at-pixel`，cursor 的 location.position
+  交给 `document-surface-apply-caret`；该函数同时返回 prefix。split/caret/
+  question/completion/transition/text 探针与 `make test`/`make smoke` 全绿。
+
 - **2026-12-12 FM1.5 第七片：hit-test cursor 入口**：新增
   `document-surface-cursor-at-pixel`，像素命中直接返回 text-cursor（navigable =
   session document）。`check-caret-point` 18/0 增 2 条。click/拖选尚未改用该入口。
