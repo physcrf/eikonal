@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第七片：document isearch query 存进 binding**：document
+  路径用 `symbol-macrolet` 把局部 `query` 绑到 `isearch-focus-query`，labels
+  (show/refresh/search-now) 全部读写 binding 槽；check-isearch-focus 14/0 仍通过。
+  buffer 路径与 last-match 仍是局部。
+
 - **2026-12-12 FM1.5 第九片：拖选走 hit-test cursor**：新增
   `document-surface-position-and-prefix-at-pixel`（内部经 cursor 取
   location/prefix），`document-surface-drag-to` 两处 gap 命中改用它；

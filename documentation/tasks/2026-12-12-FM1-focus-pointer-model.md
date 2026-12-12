@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全/isearch cursor + 补全 async-session + isearch query slot 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全/isearch cursor + 补全 async-session + isearch query 归 binding 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -1345,6 +1345,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `check-text-pane-focus` 18/0 增两条：拖选后 caret 与 cursor location 一致、
   mark 存在。
 - 仍未做：对象命中仍走 box 路径；问题框等临时交互还没改用 preview API。
+
+### FM1.4 第七片：document isearch 的 query 存进 binding（2026-12-12）
+
+- document 路径去掉局部 `query` 变量，用一个 `symbol-macrolet` 把 `query` 绑到
+  `isearch-focus-query`；labels 定义（show/refresh/search-now）也在 binding 槽的
+  作用域里，所有读写直接落到 binding。
+- `check-isearch-focus` 14/0 仍通过（输入 "bet" 后 binding query == "bet"，
+  接受/取消路径不变）。
+- 仍未做：buffer 路径仍是局部 query；`last-match` 仍是局部；read-gesture 循环
+  仍是私有的。
 
 **未做（FM1.2 仍开着）**：
 

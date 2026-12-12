@@ -198,9 +198,10 @@
                            0)
                        (eikonal.editor.surface:document-surface-flat-position
                         document original-caret)))
-           (query "")
            (last-match nil))
       (when cursor (eikonal.focus:cursor-begin-transaction cursor))
+      (let ((focus (isearch-focus-open frame pane cursor)))
+        (symbol-macrolet ((query (isearch-focus-query focus)))
       (labels ((show (offset)
                  (setf last-match offset)
                  (let* ((start (eikonal.editor.surface:document-surface-position-from-flat document offset))
@@ -248,8 +249,7 @@
                  (eikonal.editor.surface:document-surface-set-selection pane original-selection)
                  (eikonal.editor.surface:document-surface-refresh pane)
                  (display-message "Quit")))
-        (let ((focus (isearch-focus-open frame pane cursor)))
-          (refresh)
+        (refresh)
         (let ((finished nil))
           (unwind-protect
                (handler-case
@@ -291,7 +291,6 @@
                       ((isearch-printable-p raw)
                        (setf query (concatenate 'string query
                                                 (string (gesture-character raw))))
-                       (setf (isearch-focus-query focus) query)
                        (search-now origin)
                        (refresh))
                       (t
@@ -306,7 +305,7 @@
               (eikonal.editor.surface:document-surface-set-caret pane original-caret)
               (eikonal.editor.surface:document-surface-set-selection pane original-selection)
               (eikonal.editor.surface:document-surface-refresh pane))
-            (isearch-focus-close frame))))))))
+            (isearch-focus-close frame)))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 对话历史
@@ -386,8 +385,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                            (declare (ignore role))
                            message)
                          (if (eq direction :backward) (1- count) 0)))
-             (query "")
-             (current-index nil))
+               (current-index nil))
         (flet ((isearch-abort ()
                  (eikonal.editor.surface:document-surface-set-caret pane original-caret)
                  (eikonal.editor.surface:document-surface-set-selection pane original-selection)
