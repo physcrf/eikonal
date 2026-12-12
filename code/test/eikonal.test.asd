@@ -15,7 +15,9 @@
   :description "Run the eikonal pure-layer suites and core checks (in-process)"
   :depends-on ("eikonal.document/tests"
                "eikonal.typesetting/tests"
-               "eikonal.chat/tests")
+               "eikonal.chat/tests"
+               ;; FM1.1：焦点模型纯层（不加载 CLIM）；先于 editor 检查跑。
+               "eikonal.focus/tests")
   :components ((:file "all"))
   :perform (test-op (operation component)
              (declare (ignore operation component))

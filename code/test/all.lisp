@@ -24,9 +24,14 @@
           (handler-case (eikonal.chat.tests:run-chat-store-tests)
             (error (condition)
               (format t "~&@@@ 失败 [eikonal.chat/tests] ~a~%" condition)
+              nil)))
+        (focus-ok
+          (handler-case (eikonal.focus.tests:run-focus-tests)
+            (error (condition)
+              (format t "~&@@@ 失败 [eikonal.focus/tests] ~a~%" condition)
               nil))))
     ;; 纯层跑完之后再加载 editor：typesetting 的 inline-object stub 不能被
     ;; CLIM 的同名方法覆盖。
     (asdf:load-system "eikonal.checks")
     (let ((checks-ok (uiop:symbol-call :eikonal.checks :run-dev-checks)))
-      (and document-ok typesetting-ok chat-store-ok checks-ok))))
+      (and document-ok typesetting-ok chat-store-ok focus-ok checks-ok))))

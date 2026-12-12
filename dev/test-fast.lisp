@@ -22,10 +22,12 @@
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.document/tests" :silent t)
-  (ql:quickload "eikonal.typesetting/tests" :silent t))
+  (ql:quickload "eikonal.typesetting/tests" :silent t)
+  (ql:quickload "eikonal.focus/tests" :silent t))
 
 (let* ((document-ok (eikonal.document.tests:run-document-tests))
        (typesetting-ok (eikonal.typesetting.tests:run-typesetting-tests))
+       (focus-ok (eikonal.focus.tests:run-focus-tests))
        (elapsed-ms (round (* 1000.0 (/ (- (get-internal-real-time) *started*)
                                        internal-time-units-per-second)))))
   (format t "~&@@@ test-fast：加载 + 套件 ~d ms（预算 ~d ms）~%" elapsed-ms *budget-ms*)
@@ -34,6 +36,6 @@
     (when (uiop:getenv "TEST_FAST_STRICT")
       (format t "~&@@@ TEST-FAST-OVER-BUDGET~%")
       (uiop:quit 1)))
-  (if (and document-ok typesetting-ok)
+  (if (and document-ok typesetting-ok focus-ok)
       (progn (format t "~&@@@ TEST-FAST-OK~%") (uiop:quit 0))
       (progn (format t "~&@@@ TEST-FAST-FAILED~%") (uiop:quit 1))))
