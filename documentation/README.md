@@ -69,7 +69,7 @@
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
 | [document-contract.md](document-contract.md) | 目标 A → D（DS1 G0）：document 是唯一编辑契约，存储也换成节点；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
 | [model-and-interaction.md](model-and-interaction.md) | 模型与交互的统一口径：共享词汇、所有权、跨主题不变量；不是合并文档 | current |
-| [focus-model.md](focus-model.md) | 焦点模型：L0–L3（navigable/cursor/binding/projection）+ L4 记录；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-plan、conditions/restarts、with-focus-transition）；C1–C31；GUI 运行时合同（OS/frame 焦点、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | design（FM1.0 产出；FM1.1+ 实现） |
+| [focus-model.md](focus-model.md) | 焦点模型：L0–L3（navigable/cursor/binding/projection）+ L4 记录；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-plan、conditions/restarts、with-focus-transition）；C1–C31；GUI 运行时合同（OS/frame 焦点、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | design 文档；FM1/FM2 实现已收口（带偏差，2026-12-12），FM3 自绘表单完成 |
 | [tables.md](tables.md) | 表格：table/row/cell 模型、单元格段落规则、列宽/折行、路径位置与上下导航 | current |
 | [math-mode.md](math-mode.md) | 数学模式：公式对象/公式树/结构光标的所有权与进入退出；节点细节指 formula-nodes | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
@@ -121,9 +121,11 @@ FM1.7.7（ASK-PANE 自绘表单）拆为
 FM2 全局焦点管理器已完成（带偏差，2026-12-12）：`code/focus/manager.lisp`
 落 context registry + modal LIFO + 有界 history，GUI 接 pane 切换与
 question/I-search/M-x/ASK-PANE 的 enter/leave，document 实现
-character/word/line/paragraph navigable；套件 414/0，7 个新探针全绿。偏差
-（manager 仍 per-frame、restore-target 保留、真实表格/数学适配器与 S5 清理
-未做、活窗 L3 未跑）见
+character/word/line/paragraph navigable；套件 414/0，7 个新探针全绿。S4b/S4c
+子环境焦点已由 [子任务](tasks/2026-12-12-FM2-S4bc-child-environment-focus.md)
+CE0–CE6 完成（位置派生 scope、表格/公式 navigable、`editor state :scope`）。
+偏差（manager 仍 per-frame、restore-target 保留、跨 frame history、活窗 L3 未跑）
+见 [FM2 任务页](tasks/2026-12-12-FM2-global-focus-manager.md) §9.3。
 DC1 document cursor 纯层运动基底已完成（2026-12-12）：`document-motion.lisp` 把
 position/单位/边界收成一个引擎，`edit:move`、`apply-from-cursor`、`map-items`、
 `items`、`region`、`delete`、`mark-object` 与 `eikonal.focus` 的 document navigable

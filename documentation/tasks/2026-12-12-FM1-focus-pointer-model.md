@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**completed（带偏差，2026-12-12；DC1 后重新规划，见 §9/§8.7）**。FM1.0–FM1.6 主体完成
+状态：**completed（带偏差，2026-12-12；DC1 后重新规划，见 §9 与 §8 的 FM1.7.8）**。FM1.0–FM1.6 主体完成
 （问题框单/多选/自由文本 binding、分窗/OS focus/多 frame、M-x/补全/isearch 走
 cursor、session caret 十七片、统一性/transition/延迟/fuzz 探针）；**剩余工作不再按
 原编号续做，统一收进 §9 的 FM1.7.0–FM1.7.8（7.7 已移出 FM3）**：GUI 运动去重（DC1 后续）、caret 直写

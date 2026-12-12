@@ -17,8 +17,9 @@
   table/math 在用；`code/` 里没有 manager 或 GUI 调用。2026-12-12 实测
   `grep -rn "navigable-focus-move\|navigable-hit-test\|navigable-exit" code/`
   只命中 `code/focus/` 的 generic 定义/导出，没有调用点。
-- FM2 §9.3 也写明了：S4b/S4c 只做了契约，真实表格/数学/代码块/工具输出的
-  navigable 适配器由各自包后续实现。本任务就是补 S4b/S4c 的真实适配器。
+- FM2 §9.3 当时写明：S4b/S4c 只做了契约，真实表格/数学/代码块/工具输出的
+  navigable 适配器由各自包后续实现。本任务补上了**表格与公式**的真实适配器
+  （CE0–CE6）；代码块/工具输出未做，见 §9 偏差。
 - DC1 之后，位置/区间/单位已经在纯层完整，`document-cursor` 与 focus 侧共用
   同一个运动引擎。子环境现在可以只做**作用域视图**，不必再写第二套运动。
 - 现状缺口（2026-12-12 核对）：
@@ -536,6 +537,16 @@ view 几何，不进 focus-move。
 - 若实现中发现 D1 不成立（例如 history 跨 session 恢复不了），回到本文改决定，
   不静默加第二条 scope 路径。
 
+## 8. 相关
+
+- [FM2 全局焦点管理器](2026-12-12-FM2-global-focus-manager.md) §3.5/§5 S4b/S4c/§9.3
+- [DC1 document cursor 纯层运动基底](2026-12-12-DC1-document-cursor-pure-motion.md)
+- [focus-model.md](../focus-model.md) §1.3b/§6/§7 C4/C14
+- [tables.md](../tables.md)、[model-and-interaction.md](../model-and-interaction.md) I4
+- [UP1 表格单元格上下循环](2026-12-11-UP1-table-cell-up-down.md)
+- `dev/probes/check-focus-environment.lisp`（fake 契约）
+- `documentation/tasks/README.md` 队列
+
 ## 9. 结果（2026-12-12，完成带偏差）
 
 **CE0–CE6 全部落地**（提交：eikonal `8a458cf4`/`24fd9557`/`822b62f9`/
@@ -585,14 +596,4 @@ view 几何，不进 focus-move。
 8. 聊天/工具输出的只读 scope 按 §7 决定留给 FM2.3。
 
 **后续窗口**：FM2.3（只读输出 scope）、FM1.7.6 的表格/数学活窗矩阵（现在
-scope 已就绪）、FM3（ASK-PANE 表单）互不阻塞。
-
-## 8. 相关
-
-- [FM2 全局焦点管理器](2026-12-12-FM2-global-focus-manager.md) §3.5/§5 S4b/S4c/§9.3
-- [DC1 document cursor 纯层运动基底](2026-12-12-DC1-document-cursor-pure-motion.md)
-- [focus-model.md](../focus-model.md) §1.3b/§6/§7 C4/C14
-- [tables.md](../tables.md)、[model-and-interaction.md](../model-and-interaction.md) I4
-- [UP1 表格单元格上下循环](2026-12-11-UP1-table-cell-up-down.md)
-- `dev/probes/check-focus-environment.lisp`（fake 契约）
-- `documentation/tasks/README.md` 队列
+scope 已就绪）互不阻塞；FM3（ASK-PANE 表单）已完成（带偏差）。

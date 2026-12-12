@@ -29,17 +29,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   成立或有明确偏差；全量 `test` 383/0、`test-fast` OK、`smoke` 22/0、
   `focus-acceptance` 全绿。偏差：caret 直写阶段值 28（目标 ≤10）、活窗 L3 矩阵与
   真实缩放变化未跑、`:mark`/问题框 IME/1000+ 候选真实 overlay 未做、smex 读循环
-  未统一、1 个 port focus 回退写点。FM1 标 completed（任务页 §8.7），7.7 由 FM3
+  未统一、1 个 port focus 回退写点。FM1 标 completed（任务页 FM1.7.8 节），7.7 由 FM3
   维护。
-
-- **2026-12-12 FM3 ASK-PANE 自绘表单（F3.0–F3.5，进行中）**：新增纯层
-  `ask-form.lisp`（字段/编辑/校验/收集/`:field` navigable/form-cursor）；
-  `ask-pane` 改为 `sheet-overlay application-pane` 自绘垂直表单（焦点环/caret/
-  IME 锚点/错误行/OK-Cancel、CJK 像素截断）；键/指针在 port 线程排队、frame
-  线程编辑；提交/强制校验/取消/超时走 `ask-form-submit`。探针
-  `check-ask-form` 29/0、`check-ask-form-pane` 18/0（离屏真 frame）；所有
-  `ask-pane` 调用方已走新默认，`ask-fields`/`ask` 保留 accept-values 兼容。
-  偏差：F3.6 活窗 L3 + 截图为待做。
 
 - **2026-12-12 FM2 S4b/S4c 子环境焦点（完成带偏差）**：位置派生 scope
   （`eikonal.focus:navigable-at` + 优先级 provider、`navigable-document`、
