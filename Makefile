@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-esa test-fast smoke import-audit startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
+.PHONY: chrome-icons test test-esa test-fast smoke import-audit startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -224,6 +224,13 @@ focus-writes:
 # D5 P4：焦点写点棘轮（只降不升）；改少了用 --update 重写基线。
 focus-writes-check:
 	python3 dev/probes/check-focus-writes.py --strict
+
+# FM1.6 前置：PORT-KEYBOARD-INPUT-FOCUS 直接写点清单/棘轮（只降不升）。
+focus-port-writes:
+	python3 dev/probes/check-focus-port-writes.py --list
+
+focus-port-writes-check:
+	python3 dev/probes/check-focus-port-writes.py --strict
 
 # D8/D9：5MB 文本打开路径基准（headless；断言每一步 <2s）。
 open-latency:

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.6 前置：port-focus 写点棘轮**：新增
+  `dev/probes/check-focus-port-writes.py` 与基线 `dev/focus-port-writes.json`
+  （total 10：binding 3、legacy ask-pane 3、legacy M-x 2、transitional 2）；
+  `make focus-port-writes` / `make focus-port-writes-check`（只降不升）。
+
 - **2026-12-12 FM1.3 第一片：分窗点击换焦点 + C-x o**：`document-surface-hit-test`
   新增 `focus-editor-pane`，点击额外分窗时提升 `frame-main-surface-pane`/session，
   旧主窗格退回 extra；`editor-window`/`main-surface-current-pane`/

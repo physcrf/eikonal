@@ -1047,6 +1047,20 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 分窗切换的局部 damage 预算（当前只 redisplay 旧/新两 pane，整 pane 重画）与
   `check-focus-transition` 分窗组。
 
+### FM1.6 前置：port-focus 写点清单/棘轮（2026-12-12）
+
+- 新探针 `dev/probes/check-focus-port-writes.py`：扫全仓
+  `(setf (port-keyboard-input-focus ...))`，按 file/category 归类；基线
+  `dev/focus-port-writes.json`（total **10**）：
+  - binding 3（`question-focus.lisp`，FM1 合法实现）；
+  - legacy-ask-pane 3（`gui-layout.lisp` 的 ASK-PANE）；
+  - legacy-mx 2（`smex.lisp`）；
+  - legacy-or-transitional 2（`document-surface-hit-test.lisp`：一个迷你缓冲旧路径，
+    一个编辑区换 pane 的过渡写点）。
+- `make focus-port-writes` 列清单，`make focus-port-writes-check` 只降不升。
+- 这不是 FM1.6 的全部（还没有 `check-focus-unification` / 真实 GUI 矩阵），但
+  先把“port focus 只能由 binding 写”的静态事实钉住，后续切片只允许减少。
+
 **未做（FM1.2 仍开着）**：
 
 - 自由文本仍走 `ask-pane`（字符串字段），没有收进同一个 `:question` binding；
