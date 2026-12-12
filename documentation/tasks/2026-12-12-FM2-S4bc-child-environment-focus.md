@@ -263,6 +263,53 @@ view 几何，不进 focus-move。
   还没有 GUI 命令用这两个组合，等 CE5 单入口清理时再定。
 
 
+### CE3 结果（2026-12-12，公式 scope 与单位移动完成；GUI 路由留 CE5）
+
+**跨仓改动**（`../eikonal.math`）
+
+- `eikonal.math.asd` 增加 `eikonal.focus` 依赖，加载新 `focus-navigable.lisp`
+  （在 editor-table 之后）。
+- `formula-navigable`：state/formula/node-path/document；`navigable-document`
+  返回根 document，capabilities `(:token :subexpression)`，revision 取 document
+  revision，focus-mode 读 `DOCUMENT-READ-ONLY-P`（只读页复制整条仍可移动/选择）。
+- provider priority **30**（高于表格 20）：只有 `FORMULA-EDITOR-ACTIVE-P` 且
+  position 的节点路径就是公式节点时才认领 —— 光标只是落在公式上、没进结构编辑
+  时仍由 document/表格认领，普通点击/移动不受影响。
+- 移动是**可逆包装**：快照 `path/offset/anchor` → 调
+  `FORMULA-EDITOR-FOCUS-NEXT/PREVIOUS`（:token）或
+  `FOCUS-CHILD/FOCUS-PARENT`（:subexpression）→ 读回；失败恢复快照并返回 NIL。
+  首格 backward / 根上 up、token 越界 → `:exit`；没有重写输入引擎。
+- `navigable-exit`：父 document + 公式节点之后的第一个 gap；不调用会改文档的
+  `FORMULA-EDITOR-EXIT`（GUI 应用 caret 后 active-p 自然消失）。
+- `navigable-focus-state` 快照 `(identity node-path path offset anchor caret
+  revision)`；restore 校验 identity/node-path/path 后重新 focus。
+- 新 math 测试 `tests/check-formula-navigable.lisp`（**12/0**）：headless
+  document + view-state + `*FORMULA-EDIT-DOCUMENT*`。
+
+**eikonal 侧**
+
+- 新探针 `dev/probes/check-focus-formula.lisp`（**15/0**；真 frame/session）：
+  激活后 `SESSION-FOCUS-CURSOR` 派生 formula scope；能力/默认落点/state 往返；
+  :token 前后与首格 :exit；:subexpression 根上 up=:exit、down 进子式；exit 落
+  公式后；退出结构编辑后 scope 消失。
+- 位置算术仍走 `navigable-document`，`(setf view-state-caret)` 的 canonical 不受
+  formula scope 影响（CE1 已接线）。
+
+**偏差**
+
+- **GUI 箭头仍走 math 的 `INLINE-OBJECT-MOVE`**，没有改叫
+  `DOCUMENT-SURFACE-FOCUS-MOVE`：两者最终都驱动同一个公式输入引擎；把箭头改走
+  focus-move 会动方向键/空间移动的既有语义，按 D6 留到 CE5 单入口清理时再切，
+  并以 `check-caret-escape`/公式点击探针为 parity。
+- **`:script` 未声明**（按 §7 决定放 CE3 后段，本片收口时没有余量）。
+- **只读判定用 document 标志**：view-state 拿不到 session，read-only session 建在
+  可写 document 上时 `focus-mode` 仍是 `:caret`；CE0 基线里那条只读检查仍红，
+  已在偏差里写明。
+- **`navigable-hit-test` 未实现**（与表格同）：GUI 仍用 layout 命中 + 位置派生。
+- 公式移动的 **typed run/flush 副作用**没有额外快照（`flush-typing` 可能提交一段
+  键入）；现有输入引擎的语义保留，探针不覆盖“移动中途 flush 失败”。
+
+
 ## 3. 切片
 
 ### CE0 基线与决定（小）

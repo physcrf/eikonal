@@ -58,6 +58,7 @@ probes=(
   check-document-navigable
   check-focus-scope
   check-focus-table
+  check-focus-formula
   check-table-cell-tab
   check-document-cursor-units
   check-document-cursor-parity

@@ -72,7 +72,9 @@
     ("packages-menu.lisp"
      . "包菜单是列表 pane")
     ("word-motion.lisp"
-     . "纯文本 buffer 的 C-左/右 回退；有 surface 时走 DOCUMENT-SURFACE-MOVE-BY-WORD")))
+     . "纯文本 buffer 的 C-左/右 回退；有 surface 时走 DOCUMENT-SURFACE-MOVE-BY-WORD")
+    ("base/with-current-cursor.lisp"
+     . "FM1.7.2 的 base 级 caret 入口：只有没有显示中的 session 时才写 point 回退")))
 
 (defparameter *point-write-patterns*
   (list (cons "edit:move-cursor-to-line" "move-cursor-to-line")

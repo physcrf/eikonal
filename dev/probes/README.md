@@ -142,6 +142,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-document-navigable.lisp` | FM2 S4a：document 实现 character/word/line/paragraph navigable——text-cursor 的 cursor-move 真移动、词尾/词首/行首/段首、越界夹取、空文档、焦点边界（26 项；纯层） |
 | `check-focus-scope.lisp` | FM2 CE1：位置派生 scope——普通位置 document、:table 下 table-navigable（能力/默认落点/revision/describe/clamp/state）、document-enter、表格内公式的当前归属（16 项；纯层） |
 | `check-focus-table.lisp` | FM2 CE2：表格 scope 的单位移动/边界——:cell 行主序、:row/:column/:table、focus-move 的 :exit/:end、navigable-exit 表前/表后位置（22 项；纯层） |
+| `check-focus-formula.lisp` | FM2 CE3：公式 scope——激活后 location navigable 是 formula-navigable、能力/默认落点/state 往返、:token 与 :subexpression 移动/边界、exit 到公式后、退出后 scope 消失（15 项；离屏 frame + 真公式） |
 | `check-table-cell-tab.lisp` | FM2 CE2：Tab/Shift-Tab 走 `DOCUMENT-SURFACE-FOCUS-MOVE`（行主序、最后一格退出到表后、第一格退出到表前、命令层同结果、非表格 no-op）（9 项；离屏 frame） |
 | `check-document-cursor-units.lisp` | DC1：纯层 document cursor 单位矩阵——11 个单位 × 2 方向 × 8 个 fixture，边界/单调/line 列保留/item 互逆、词句段目标公式、apply/map-items/items/delete/region/mark/case/comment 冒烟、纯层静态检查（546 项；红前 201 失败） |
 | `check-document-cursor-parity.lisp` | DC1 D5：同一 fixture 每个 caret 缝隙上 edit:move 与 eikonal.focus navigable 逐步比较；line 的「edit 保留列 / focus 到行首」差异显式钉住（313 项） |
