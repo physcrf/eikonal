@@ -108,15 +108,31 @@ caller omits the section."
     (and symbol (fboundp symbol)
          (funcall symbol op args nil))))
 
-(defun %case-brief-outline-line (path)
+(defun %case-brief-outline-row (path session)
+  "The source outline for PATH: the open buffer when SESSION has a bridge.
+
+An open buffer's revision is a buffer revision; the disk reader answers a file
+stamp instead.  repair-attempt needs whichever revision lisp-source-outline
+answers for the same file, so ask the same way the tool will."
+  (if (and session (chat:editor-bridge-active-p))
+      (let ((row (chat:editor-query :lisp-source-outline
+                                    (list :path (namestring path)) session)))
+        ;; A file that is not open can still answer through the bridge; if the
+        ;; frame refuses, fall back to the disk reader rather than lose the section.
+        (if (getf row :forms)
+            row
+            (%case-brief-platform-query :lisp-source-outline
+                                        (list :path (namestring path)))))
+      (%case-brief-platform-query :lisp-source-outline
+                                  (list :path (namestring path)))))
+
+(defun %case-brief-outline-line (path session)
   (handler-case
-      (let* ((row (%case-brief-platform-query
-                   :lisp-source-outline
-                   (list :path (namestring path))))
+      (let* ((row (%case-brief-outline-row path session))
              (forms (getf row :forms)))
         (when forms
           (with-output-to-string (out)
-            (format out "file ~a (disk outline, revision ~a):~%"
+            (format out "file ~a (outline, revision ~a; use this revision):~%"
                     (namestring path) (getf row :revision))
             (loop for form in (subseq forms 0 (min +case-brief-max-forms+ (length forms)))
                   do (format out "  [~a] ~a~@[ ~a~] L~a-~a~%"
@@ -176,11 +192,12 @@ caller omits the section."
                      (if newline (subseq cut 0 newline) cut)
                      (string #\Newline) "[truncated]"))))
 
-(defun case-brief-text (prompt &key action-space)
+(defun case-brief-text (prompt &key action-space session)
   "A bounded factual brief for PROMPT, or \"\" when the prompt names nothing.
 
-Reads the last probe result, a disk outline and the last commit for at most
-+CASE-BRIEF-MAX-FILES+ files.  Never runs the probe and never writes."
+Reads the last probe result, the source outline (open buffer first) and the last
+commit for at most +CASE-BRIEF-MAX-FILES+ files.  Never runs the probe and never
+writes."
   (unless (case-brief-enabled-p)
     (return-from case-brief-text ""))
   (multiple-value-bind (probes files) (%case-brief-paths prompt)
@@ -197,7 +214,7 @@ Reads the last probe result, a disk outline and the last commit for at most
          (let ((probe-line (%case-brief-probe-line probes)))
            (when probe-line (write-string probe-line out)))
          (dolist (path resolved)
-           (let ((outline (%case-brief-outline-line path))
+           (let ((outline (%case-brief-outline-line path session))
                  (git (%case-brief-git-line root path)))
              (when outline (write-string outline out))
              (when git (write-string git out))))
@@ -206,13 +223,16 @@ Reads the last probe result, a disk outline and the last commit for at most
          (let ((image (%case-brief-image-line action-space)))
            (when image (write-string image out))))))))
 
-(defun maybe-prepend-case-brief (prompt backend)
-  "Prepend the brief to PROMPT for :repair/:runtime-dev; otherwise return PROMPT."
+(defun maybe-prepend-case-brief (prompt backend session)
+  "Prepend the brief to PROMPT for :repair/:runtime-dev; otherwise return PROMPT.
+
+SESSION lets the brief read the open buffer's revision instead of the disk stamp."
   (let ((action-space (harness.chat.backend.action-space backend)))
     (if (and (member action-space '(:repair :runtime-dev) :test #'eq)
              (case-brief-enabled-p))
         (let ((brief (handler-case
-                         (case-brief-text prompt :action-space action-space)
+                         (case-brief-text prompt :action-space action-space
+                                                 :session session)
                        (error () ""))))
           (if (plusp (length brief))
               (concatenate 'string brief

@@ -29,7 +29,7 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
     ;; gets a bounded, factual case brief (last probe run, file outline, last
     ;; commit) prepended to the user turn.  It is not a system-prompt section:
     ;; the model sees it before its first tool call.
-    (setf prompt (maybe-prepend-case-brief prompt backend))
+    (setf prompt (maybe-prepend-case-brief prompt backend session))
     (let* ((before (eikonal.harness.api.values:agent-session agent))
            ;; 稳定游标：事件条数（同时用作 turn-transcript 的 :SINCE-SEQ 与用量折算的
            ;; MARK）。以前这里用派生消息条数，compaction 在回合中途替换 surface 后下标

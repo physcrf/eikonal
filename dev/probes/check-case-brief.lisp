@@ -68,13 +68,13 @@
                                                 :model "scenario"))))
   (check "repair 前缀 case brief"
          (search "Case brief"
-                 (eikonal.chat.harness::maybe-prepend-case-brief *prompt* (backend :repair))))
+                 (eikonal.chat.harness::maybe-prepend-case-brief *prompt* (backend :repair) nil)))
   (check "runtime-dev 前缀 case brief"
          (search "Case brief"
-                 (eikonal.chat.harness::maybe-prepend-case-brief *prompt* (backend :runtime-dev))))
+                 (eikonal.chat.harness::maybe-prepend-case-brief *prompt* (backend :runtime-dev) nil)))
   (check "document 不加 case brief"
          (string= *prompt*
-                  (eikonal.chat.harness::maybe-prepend-case-brief *prompt* (backend :document)))))
+                  (eikonal.chat.harness::maybe-prepend-case-brief *prompt* (backend :document) nil))))
 
 (format t "~&@@@ 检查：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (finish-output)
