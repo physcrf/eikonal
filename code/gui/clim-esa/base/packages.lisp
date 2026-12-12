@@ -679,7 +679,7 @@
    #:notify
    ;; CG1.2: inline accepting-values forms (one field / several fields).
    #:ask
-   #:ask-field-prompt
+   #:ask-field-prompt-text
    #:ask-fields
    #:choose-one
    #:choose-many
@@ -718,9 +718,9 @@
    #:ask-form-navigable
    #:ask-form-cursor
    #:ask-field-name
-   #:ask-field-prompt
+   #:ask-field-prompt-text
    #:ask-field-type
-   #:ask-field-value
+   #:ask-field-current-value
    #:ask-field-caret
    #:ask-field-error
    #:ask-field-required

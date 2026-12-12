@@ -90,6 +90,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-av-pane.lisp` | CG1.2：嵌入式 `accept-values-pane` 非阻塞（display 返回、查询存在、frame 命令循环仍跑；5 项） |
 | `check-ask-pane.lisp` | CG1.2：编辑器内的非阻塞 `ASK-PANE`（立即返回、命令循环、焦点切换/回退、OK 取值/回调、取消、超时、校验保持打开；11 项） |
 | `check-ask-form.lisp` | FM3 F3.1：自绘表单字段模型——构造/文本编辑/布尔/字段切换（:field navigable+form-cursor）/校验/收集/取消（29 项；纯层） |
+| `check-ask-form-pane.lisp` | FM3 F3.2–F3.4：自绘 ASK-PANE——三字段垂直布局/按钮几何、SDL Tab 与 TEXTINPUT 进字段、点击字段/OK、Enter 提交、Esc 取消、校验失败留在表单并聚焦错误字段、回调结果（18 项；离屏真 frame） |
 | `check-chat-live.lisp` | CG1.4：实时窗格 `updating-output`（同内容重画 AE=0、内容变化重画 AE>0；5 项） |
 | `check-chat-transcript-records.lisp` | CG1.4：聊天转录 pane 默认 record path（history 非空、与 scene 截图 AE=0；4 项） |
 | `check-event-queue.lisp` | CG1.5：frame 层次共享 top-level event queue（top/editor/minibuffer 同一 queue；3 项） |

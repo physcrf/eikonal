@@ -1,7 +1,8 @@
 # FM3 ASK-PANE 自绘垂直表单（字段 cursor + 焦点 / 输入 / 校验）
 
-> 状态：**in-progress（F3.0/F3.1 完成，2026-12-12）**。字段模型与 FORM-CURSOR
-> 已落地；渲染/输入/提交/活窗在 F3.2–F3.6。本文件是 FM1.7.7 的替代入口。
+> 状态：**in-progress（F3.0–F3.4 完成，2026-12-12）**。字段模型、自绘 pane、
+> 键盘/点击、提交/校验/取消/超时已落地；F3.5 调用方迁移、F3.6 活窗在后续。本文件
+> 是 FM1.7.7 的替代入口。
 >
 > 来源：FM1 §9.6 决策 A —— ASK-PANE 的 CLIM `accept-values` 表单在活窗不可用，
 > 从 FM1 收口中移出，单独做一条线；FM1 收口不再把表单可用性当门槛
@@ -133,6 +134,52 @@ ASK-PANE 打开后
 - 注册 `run-all.sh` 与 README。
 - 未做（F3.2 起）：自绘 pane/垂直布局、真实键盘/点击/IME 接线、提交/取消/
   超时接到 `ask-pane-finish`、调用方迁移、活窗 L3。
+
+
+### F3.2 结果（2026-12-12，自绘 pane 与垂直布局）
+
+- `ask-pane` 的父类从 `accept-values-pane` 改为
+  `(sheet-overlay-mixin application-pane)`；`display-function` 是
+  `ask-pane-display`（自定义 `:displayer` 仍可整张接管，兼容路径保留）。
+- `ask-pane-draw`：背景、每个字段一行（提示 + 值、焦点环、文本 caret 线）、
+  CJK 按像素宽度截断（`ask-pane-fit-text`，末尾 …）、第一条错误行、OK/Cancel
+  两个按钮；`ask-pane-field-rows` / `ask-pane-button-rects` 同时供绘制与命中共用。
+  `note-frame-ime-anchor` + `note-text-input-position` 跟随当前字段的 caret。
+- 高度仍按字段数估算（每行 30px，与 `+ask-pane-row-height+` 一致）。
+
+### F3.3 结果（2026-12-12，键盘/点击/IME 接线）
+
+- **线程边界**：SDL 把键/指针事件分发到 port focus（ask-pane）的 **port 线程**；
+  `dispatch-event` 的 ask-pane 方法只把事件包成 frame 的 function event
+  （`QUEUE-FUNCTION-EVENT`），真正的编辑/重画在 frame 线程做。
+- 键：可打印字符插入当前字段；Tab 下一个（SDL 合成的 Tab 带 SHIFT 位，按
+  key-name 处理）；`ISO_Left_Tab`/`Backtab` 上一个；M-n/M-p；Backspace/Delete；
+  Left/Right；Enter 提交；Esc 取消。SDL 的已提交文本在进入分发前已被翻译成
+  带 `key-character` 的 key-press（本 fork 没有独立的 text-input 事件类），
+  所以 `:TEXTINPUT` 走同一条 key-press 路径。
+- 点击：字段行 → 字段焦点；OK/Cancel 命中矩形 → 提交/取消（坐标用
+  `pointer-event-x/y`，合成事件时注意 native/sheet 变换）。
+
+### F3.4 结果（2026-12-12，提交/校验/取消/超时）
+
+- `ask-pane-finish` 改走 `ask-form-submit`：成功 → 结果 alist、关闭浮层、恢复
+  输入焦点、回调、最后置 `done`；`enforce-validation` 为真且非法 → 留在表单，
+  `display-message` 报错、焦点到第一个错误字段；不强制时按原始/解析值收集。
+- 取消/超时仍走同一个 finish（`ask-pane-submit :cancel t`），回调语义与旧
+  `accept-values` 路径一致；`ask-pane-close`（自定义 displayer 路径）不变。
+- 新探针 `dev/probes/check-ask-form-pane.lisp`（**18/0**，离屏真 frame）：
+  三字段垂直布局/按钮几何；SDL `Tab` + `:TEXTINPUT` 进字段；点击字段/OK；
+  Enter 提交结果 name/count/note；Esc 取消；整数校验失败留在表单且焦点到错误
+  字段；回调收到同一结果。注册 `run-all.sh`/README。
+
+**偏差**
+
+- **没有真实窗口 L3**（F3.6）：探针是离屏 frame；没有截图/像素断言，也没有
+  WM 缩放、真实 IME composition、点击浮层外区域的验证。
+- `ask-fields`（eikon 页面 inline 表单，`%ask-fields-once`）仍走
+  `accept-values`/`stream-accept`；F3.5 只迁移了默认 `ask-pane` 字段表单。
+- 自定义 `:displayer` 路径仍保留但没有生产调用方，未做像素验证。
+- 没有 hover/焦点环动画；错误行只显示第一条错误。
 
 
 ## 3. 切片（每个切片一个提交，先红后绿）

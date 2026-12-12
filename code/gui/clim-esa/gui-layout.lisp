@@ -778,25 +778,31 @@ returned with TIMED-OUT true.
 ;;; CG1.2：非阻塞 ask-pane（AV pane 挂在迷你缓冲上方的 rack）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; `ASK-PANE` 立即返回一个状态对象；表单是 frame 里的普通 accept-values-pane，
-;;; 不进入模态 accepting-values 循环，frame 命令循环继续跑。OK/Cancel 按钮在
-;;; frame 线程收值、摘掉 pane、关浮层，再调回调。
+;;; `ASK-PANE` 立即返回一个状态对象；表单是 frame 上的**自绘** pane（FM3 F3.2），
+;;; 不进入 accept-values 输入循环。字段模型在 ASK-FORM.LISP：
+;;;   * 画：提示 + 值、当前字段焦点环、错误行、OK/Cancel；
+;;;   * 键/点击：由 pane 的队列 + frame 线程上的 tick 事件驱动（F3.3）；
+;;;   * 提交/取消/超时：`ASK-PANE-FINISH`（F3.4）。
+;;;
+;;; 为什么自绘：CLIM `accept-values-pane` 在非阻塞浮层 + 自管 port focus 下会只注册
+;;; 一个 query、Tab 不切字段、取消在 `stream-accept` 崩溃（FM1 §8 活窗证据）。
 
 (defclass ask-pane (eikonal.clim:sheet-overlay-mixin
-                   eikonal.clim.extensions:accept-values-pane)
+                   eikonal.clim:application-pane)
   ((state :initarg :state :reader ask-pane-state))
-  (:documentation "迷你缓冲上方那张非阻塞表单。
+  (:documentation "迷你缓冲上方那张非阻塞表单（自绘）。
 
 必须带 SHEET-OVERLAY-MIXIN：父 rack 已经排满（聊天列 + 信息行 + 迷你缓冲），
 不带这个标记类的孩子会被当成布局客户，挤到 min-height（常常 1px），
 于是「表单开了、键盘焦点也在，屏幕上却什么都没有」（2026-12-10 实测）。"))
 
 (defstruct (ask-pane-state (:constructor %make-ask-pane-state))
-  frame pane fields done result cancelled invalid callback enforce-validation
+  frame pane fields form done result cancelled invalid callback enforce-validation
   focus style
-  ;; 自定义显示函数 (STREAM STATE)；非空时整张表单由它画（提问的选择框走这条），
+  ;; 自定义显示函数 (STREAM STATE)；非空时整张表单由它画（兼容路径），
   ;; 不再画字段与 OK/Cancel —— 选项自己就是可点的 presentation。
-  displayer)
+  displayer
+  )
 
 ;;; ---------------------------------------------------------------------------
 ;;; FM1.2：ASK-PANE 的 modal binding
@@ -882,31 +888,44 @@ returned with TIMED-OUT true.
 (defun ask-pane-done-p (state)
   (ask-pane-state-done state))
 
+(defun ask-pane-refresh (state)
+  "重画自绘表单（pane 的 display-function）。"
+  (let ((frame (ask-pane-state-frame state))
+        (pane (ask-pane-state-pane state)))
+    (when (and frame pane)
+      (with-noted-errors ()
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
+
+(defun ask-pane-raw-result (form)
+  "不强制校验时的收集：解析成功用解析值，失败保留编辑字符串。"
+  (loop for field across (ask-form-field-vector form)
+        collect (multiple-value-bind (value valid)
+                    (ask-field-parsed-value field)
+                  (cons (ask-field-name field)
+                        (if valid value (ask-field-current-value field))))))
+
 (defun ask-pane-finish (state &key cancel)
+  "提交/取消 ASK-PANE：校验、收集、关浮层、恢复焦点、回调（F3.4）。"
   (unless (ask-pane-state-done state)
     (let* ((pane (ask-pane-state-pane state))
            (frame (ask-pane-state-frame state))
-           (pairs (unless cancel
-                    (eikonal.clim.extensions:accept-values-pane-values pane)))
-
-           (result
-             (unless cancel
-               (loop for field in (ask-pane-state-fields state)
-                     for pair in pairs
-                     collect (cons (getf field :name) (cdr pair)))))
-           (invalid
-             (unless cancel
-               (loop for field in (ask-pane-state-fields state)
-                     for pair in pairs
-                     for value = (cdr pair)
-                     for validate = (getf field :validate)
-                     when (and validate (not (funcall validate value)))
-                       collect (getf field :name)))))
-      (when (and (ask-pane-state-enforce-validation state)
-                 invalid
-                 (not cancel))
-        (display-message "校验失败：~{~a~^, ~}；请修正。" invalid)
-        (return-from ask-pane-finish nil))
+           (form (ask-pane-state-form state))
+           (result nil)
+           (invalid nil))
+      (unless cancel
+        (multiple-value-bind (ok collected bad) (ask-form-submit form)
+          (declare (ignore collected))
+          (setf invalid bad)
+          (cond
+            ;; 强制校验：留在表单，显示错误并把焦点放到第一个错误字段。
+            ((and (not ok) (ask-pane-state-enforce-validation state))
+             (display-message "校验失败：~{~a~^, ~}；请修正。" invalid)
+             (ask-pane-refresh state)
+             (return-from ask-pane-finish nil))
+            (ok
+             (setf result (ask-form-result form)))
+            (t
+             (setf result (ask-pane-raw-result form))))))
       (setf (ask-pane-state-result state) result
             (ask-pane-state-cancelled state) (not (null cancel))
             (ask-pane-state-invalid state) invalid)
@@ -916,38 +935,260 @@ returned with TIMED-OUT true.
         (let ((parent (eikonal.clim:sheet-parent pane)))
           (when parent
             (eikonal.clim:sheet-disown-child parent pane))))
-      ;; DONE is set only after the callback returns, so pollers that see DONE
-      ;; also see the callback's effects.
+      ;; DONE 在回调返回后才置真：轮询到 DONE 的调用方也看得到回调副作用。
       (unwind-protect
            (when (ask-pane-state-callback state)
              (funcall (ask-pane-state-callback state)
                       result (not (null cancel)) invalid))
         (setf (ask-pane-state-done state) t)))))
 
+;;; ---------------------------------------------------------------------------
+;;; FM3 F3.2/F3.3：自绘表单的几何、绘制与输入
+;;; ---------------------------------------------------------------------------
+
+(defparameter +ask-pane-pad+ 10)
+(defparameter +ask-pane-row-height+ 30)
+(defparameter +ask-pane-value-x+ 130)
+(defparameter +ask-pane-button-height+ 26)
+(defun ask-pane-ink (name attribute fallback)
+  (or (with-noted-errors () (eikonal.theme:face-ink name attribute nil))
+      fallback))
+
+(defun ask-pane-field-rows (pane)
+  "字段行几何：list of (INDEX X Y WIDTH HEIGHT)，与绘制/点击共用。"
+  (let* ((state (ask-pane-state pane))
+         (form (ask-pane-state-form state))
+         (width (round (eikonal.clim:bounding-rectangle-width pane))))
+    (loop for index below (ask-form-field-count form)
+          collect (list index
+                        +ask-pane-pad+
+                        (+ +ask-pane-pad+ (* index +ask-pane-row-height+))
+                        (- width +ask-pane-value-x+ +ask-pane-pad+)
+                        (- +ask-pane-row-height+ 8)))))
+
+(defun ask-pane-button-rects (pane)
+  "(:ok x1 y1 x2 y2) / (:cancel ...)；右对齐、底部一行。"
+  (let* ((width (round (eikonal.clim:bounding-rectangle-width pane)))
+         (height (round (eikonal.clim:bounding-rectangle-height pane)))
+         (y1 (- height +ask-pane-pad+ +ask-pane-button-height+))
+         (cancel-width 74)
+         (ok-width 56)
+         (gap 8)
+         (cancel-x (- width +ask-pane-pad+ cancel-width))
+         (ok-x (- cancel-x gap ok-width)))
+    (list (list :ok ok-x y1 (+ ok-x ok-width) (+ y1 +ask-pane-button-height+))
+          (list :cancel cancel-x y1 (+ cancel-x cancel-width)
+                (+ y1 +ask-pane-button-height+)))))
+
+(defun ask-pane-fit-text (pane text max-width)
+  "按像素宽度截断 TEXT（CJK 也按真实宽度），放不下时末尾加 …。"
+  (let* ((text (or text ""))
+         (width (round max-width)))
+    (if (or (zerop (length text))
+            (<= (or (ignore-errors (eikonal.clim:stream-string-width pane text)) 0)
+                width))
+        text
+        (loop with end = 0
+              while (< end (length text))
+              for candidate = (subseq text 0 (1+ end))
+              for candidate-width = (or (ignore-errors
+                                          (eikonal.clim:stream-string-width
+                                           pane candidate))
+                                        0)
+              while (< candidate-width (- width 14))
+              do (incf end)
+              finally (return (concatenate 'string
+                                           (subseq text 0 end)
+                                           "…"))))))
+
+(defun ask-pane-field-caret-x (pane row)
+  "当前字段 caret 的 pane x；ROW 是 (INDEX X Y WIDTH HEIGHT)。"
+  (let* ((state (ask-pane-state pane))
+         (form (ask-pane-state-form state))
+         (field (ask-form-current-field form))
+         (text (or (ask-field-current-value field) ""))
+         (caret (min (ask-field-caret field) (length text)))
+         (prefix (subseq text 0 caret)))
+    (+ (second row) 4
+       (or (ignore-errors (eikonal.clim:stream-string-width pane prefix)) 0))))
+
+(defun ask-pane-draw (pane state)
+  "把 ASK-FORM 画成垂直表单：提示/值、焦点环、错误行、OK/Cancel、IME 锚点。"
+  (let* ((form (ask-pane-state-form state))
+         (width (round (eikonal.clim:bounding-rectangle-width pane)))
+         (height (round (eikonal.clim:bounding-rectangle-height pane)))
+         (background (ask-pane-ink :default :background
+                                   (eikonal.clim:make-rgb-color 1 1 1)))
+         (foreground (ask-pane-ink :default :foreground
+                                   (eikonal.clim:make-rgb-color 0.12 0.14 0.16)))
+         (focus-ink (ask-pane-ink :cursor :background
+                                  (eikonal.clim:make-rgb-color 0.28 0.47 1)))
+         (error-ink (ask-pane-ink :error :foreground
+                                  (eikonal.clim:make-rgb-color 0.75 0.15 0.15))))
+    (eikonal.clim:draw-rectangle* pane 0 0 width height
+                                  :filled t :ink background)
+    (dolist (row (ask-pane-field-rows pane))
+      (destructuring-bind (index x y value-width value-height) row
+        (let* ((field (ask-form-field form index))
+               (focused (= index (ask-form-index form)))
+               (baseline (+ y 18))
+               (text (ask-pane-fit-text pane (or (ask-field-prompt-text field) "")
+                                        (- +ask-pane-value-x+ (1+ x) 8)))
+               (value (ask-pane-fit-text
+                       pane (cond
+                              ((eq (ask-type-kind (ask-field-type field)) :boolean)
+                               (if (ask-field-current-value field) "[x]" "[ ]"))
+                              (t (or (ask-field-current-value field) "")))
+                       (- value-width 8))))
+          (eikonal.clim:draw-text* pane text x baseline :ink foreground)
+          (when focused
+            (eikonal.clim:draw-rectangle*
+             pane (- x +ask-pane-value-x+ 4) (- y 3)
+             (+ x +ask-pane-value-x+ value-width 6) (+ y value-height 4)
+             :filled nil :ink focus-ink))
+          (eikonal.clim:draw-text* pane value (+ x +ask-pane-value-x+) baseline
+                                   :ink foreground)
+          (when (and focused (ask-field-text-p field))
+            ;; 只对文本字段画插入点；IME 锚点也只跟随当前字段。
+            (let ((caret-x (ask-pane-field-caret-x pane row)))
+              (eikonal.clim:draw-line* pane caret-x (+ y 3) caret-x (+ y 19)
+                                       :ink focus-ink)
+              (ignore-errors
+                (note-frame-ime-anchor pane caret-x (+ y 3) 2 18))
+              (ignore-errors
+                (let ((port (eikonal.clim:port pane)))
+                  (when port
+                    (eikonal.clim:note-text-input-position
+                     port pane caret-x (+ y 3) 2 18)))))))))
+    ;; 错误行：第一个错误字段的 message。
+    (let ((invalid (ask-form-invalid form)))
+      (when invalid
+        (let* ((field (loop for f across (ask-form-field-vector form)
+                            when (ask-field-error f) return f))
+               (message (and field (format nil "~a: ~a"
+                                           (ask-field-name field)
+                                           (ask-field-error field)))))
+          (when message
+            (eikonal.clim:draw-text*
+             pane (ask-pane-fit-text pane message (- width (* 2 +ask-pane-pad+)))
+             +ask-pane-pad+
+             (- height +ask-pane-button-height+ (* 2 +ask-pane-pad+))
+             :ink error-ink)))))
+    ;; OK / Cancel
+    (dolist (rect (ask-pane-button-rects pane))
+      (destructuring-bind (kind x1 y1 x2 y2) rect
+        (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
+                                      :filled t
+                                      :ink (ask-pane-ink :mode-line :background
+                                                         (eikonal.clim:make-rgb-color 0.92 0.93 0.95)))
+        (let* ((label (if (eq kind :ok) "OK" "Cancel"))
+               (label-width (or (ignore-errors
+                                  (eikonal.clim:stream-string-width pane label))
+                                0)))
+          (eikonal.clim:draw-text* pane label
+                                   (+ x1 (max 4 (round (- (- x2 x1) label-width) 2)))
+                                   (- y2 7)
+                                   :ink foreground))))))
+
 (defun ask-pane-display (frame pane)
+  "ASK-PANE 的 display-function。自定义 displayer 仍可整张接管（兼容路径）。"
+  (declare (ignore frame))
   (let ((state (ask-pane-state pane)))
-    (eikonal.clim.extensions:accept-values-pane-displayer
-     frame pane
-     :displayer
-     (lambda (f s)
-       (declare (ignore f))
-       (if (ask-pane-state-displayer state)
-           (funcall (ask-pane-state-displayer state) s state)
-           (progn
-             (dolist (field (ask-pane-state-fields state))
-               (%accept-field s
-                              (getf field :type 'string)
-                              (ask-field-prompt field (ask-pane-state-style state))
-                              (getf field :default)
-                              (getf field :view)))
-             (eikonal.clim:accept-values-command-button
-                 (s :query-identifier 'ask-pane-ok)
-               "OK"
-               (ask-pane-finish state))
-             (eikonal.clim:accept-values-command-button
-                 (s :query-identifier 'ask-pane-cancel)
-               "Cancel"
-               (ask-pane-finish state :cancel t))))))))
+    (if (ask-pane-state-displayer state)
+        (funcall (ask-pane-state-displayer state) pane state)
+        (ask-pane-draw pane state))))
+
+;;; ---------------------------------------------------------------------------
+;;; F3.3：输入（port 线程只排队，frame 线程改表单）
+;;; ---------------------------------------------------------------------------
+
+(defun ask-pane-key-press (state event)
+  "把一次 key-press 翻译成 ASK-FORM 编辑动作。"
+  (let* ((form (ask-pane-state-form state))
+         (name (ignore-errors (eikonal.clim:keyboard-event-key-name event)))
+         (character (ignore-errors (eikonal.clim:keyboard-event-character event)))
+         (modifiers (ignore-errors (eikonal.clim:event-modifier-state event)))
+         (shift (and modifiers (logtest modifiers eikonal.clim:+shift-key+)))
+         (meta (and modifiers (logtest modifiers eikonal.clim:+meta-key+)))
+         (named (and name (string-upcase (symbol-name name)))))
+    (cond
+      ((member named '("RETURN" "ENTER" "KP-ENTER" "LINEFEED") :test #'string=)
+       (ask-pane-finish state))
+      ((member named '("ESCAPE" "ABORT") :test #'string=)
+       (ask-pane-finish state :cancel t))
+      ((member named '("ISO-LEFT-TAB" "BACKTAB") :test #'string=)
+       (ask-form-previous-field form))
+      ((string= named "TAB")
+       ;; SDL 的 Tab 在合成事件里带 SHIFT 位（X11 的真 Shift-Tab 走
+       ;; ISO_Left_Tab），这里以 key-name 为准：TAB 一律下一个。
+       (ask-form-next-field form))
+      ((and meta (string= named "N"))
+       (ask-form-next-field form))
+      ((and meta (string= named "P"))
+       (ask-form-previous-field form))
+      ((string= named "BACKSPACE")
+       (ask-form-backspace form))
+      ((string= named "DELETE")
+       (ask-form-delete form))
+      ((string= named "LEFT")
+       (ask-form-move-caret form :left))
+      ((string= named "RIGHT")
+       (ask-form-move-caret form :right))
+      ((and character
+            (not (member character '(#\Tab #\Return #\Newline #\Backspace #\Rubout))))
+       (ask-form-insert-character form character))
+      (t nil))
+    (unless (ask-pane-state-done state)
+      (ask-pane-refresh state))))
+
+(defun ask-pane-pointer-press (state event)
+  "点击：字段行 → 字段焦点；OK/Cancel → 提交/取消。"
+  (let* ((pane (ask-pane-state-pane state))
+         (x (ignore-errors (eikonal.clim:pointer-event-x event)))
+         (y (ignore-errors (eikonal.clim:pointer-event-y event))))
+    (when (and x y)
+      (let ((button (loop for rect in (ask-pane-button-rects pane)
+                          when (destructuring-bind (kind x1 y1 x2 y2) rect
+                                 (declare (ignore kind))
+                                 (and (<= x1 x) (< x x2) (<= y1 y) (< y y2)))
+                            return (first rect))))
+        (cond
+          ((eq button :ok) (ask-pane-finish state))
+          ((eq button :cancel) (ask-pane-finish state :cancel t))
+          (t
+           (let ((row (loop for row in (ask-pane-field-rows pane)
+                            when (destructuring-bind (index x1 y1 x2 y2) row
+                                   (declare (ignore index))
+                                   (and (<= x1 x) (< x x2) (<= y1 y) (< y y2)))
+                              return row)))
+             (when row
+               (ask-form-goto-field (ask-pane-state-form state) (first row))
+               (ask-pane-refresh state)))))))))
+
+(defmethod eikonal.clim:dispatch-event ((pane ask-pane) event)
+  "键事件在 port 线程到达；转成 frame 线程的 function event 再改表单。
+
+ASK-PANE 的 port focus 是它自己，SDL 键盘事件会走到这里。直接在 port 线程改
+GUI/表单会和重画竞态，所以只排队；`QUEUE-FUNCTION-EVENT` 由 frame 命令循环执行。
+"
+  (if (typep event '(or eikonal.clim:key-press-event
+                       eikonal.clim:pointer-button-press-event))
+      (let* ((state (ask-pane-state pane))
+             (frame (ask-pane-state-frame state))
+             (sheet (eikonal.clim:frame-top-level-sheet frame)))
+        (eikonal.clim:queue-function-event
+         sheet
+         (lambda () (ask-pane-handle-event state event)))
+        nil)
+      (call-next-method)))
+
+(defun ask-pane-handle-event (state event)
+  (cond
+    ((typep event 'eikonal.clim:key-press-event)
+     (ask-pane-key-press state event))
+    ((typep event 'eikonal.clim:pointer-button-press-event)
+     (ask-pane-pointer-press state event))
+    (t nil)))
 
 (defun ask-pane (fields &key callback timeout enforce-validation style displayer rows
                        (focus-kind :ask-pane))
@@ -968,6 +1209,7 @@ to drive it programmatically.
       (error "ASK-PANE: no rack above the minibuffer"))
     (let* ((state (%make-ask-pane-state :frame frame
                                         :fields fields
+                                        :form (make-ask-form fields)
                                         :callback callback
                                         :enforce-validation enforce-validation
                                         :style style
@@ -1002,6 +1244,7 @@ to drive it programmatically.
       (open-overlay frame :ask-pane :pane pane :modal t)
       (ask-pane-focus-open state fields pane :kind focus-kind
                            :restore-target previous-focus)
+      (ask-pane-refresh state)
       (when timeout
         (eikonal.clim:schedule-function-event
          (eikonal.clim:frame-top-level-sheet frame)

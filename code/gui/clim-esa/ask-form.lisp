@@ -16,11 +16,11 @@
 
 (defstruct (ask-field (:constructor %make-ask-field))
   (name nil :read-only t)
-  (prompt "" :read-only t)
+  (prompt-text "" :read-only t)
   (type 'string)
   (default nil :read-only t)
   ;; 编辑中的值：文本类字段是字符串；boolean 是 T/NIL。
-  (value nil)
+  (current-value nil)
   ;; 文本字段里的插入点（0..length）；按字符编辑。
   (caret 0)
   (error nil)
@@ -49,10 +49,10 @@
                        (t (princ-to-string default)))))
       (%make-ask-field
        :name (getf plist :name)
-       :prompt (or (getf plist :prompt) "")
+       :prompt-text (or (getf plist :prompt) "")
        :type type
        :default default
-       :value value
+       :current-value value
        ;; 默认值之后按 End/继续输入都从末尾开始，与用户看到的预填一致。
        :caret (if (eq kind :boolean) 0 (length value))
        :required (getf plist :required)
@@ -60,7 +60,7 @@
 
 (defun ask-field-parsed-value (field)
   "FIELD 的当前值按类型解析；非法给 (values NIL NIL)。"
-  (let ((value (ask-field-value field)))
+  (let ((value (ask-field-current-value field)))
     (ecase (ask-type-kind (ask-field-type field))
       (:boolean (values (and value t) t))
       (:integer
@@ -83,7 +83,7 @@
 (defun ask-field-error (field)
   "FIELD 的校验错误（字符串）或 NIL。"
   (let* ((kind (ask-type-kind (ask-field-type field)))
-         (text (and (ask-field-text-p field) (or (ask-field-value field) ""))))
+         (text (and (ask-field-text-p field) (or (ask-field-current-value field) ""))))
     (cond
       ((and (ask-field-required field)
             (if (eq kind :boolean)
@@ -238,8 +238,8 @@
   (let ((field (ask-form-current-field form)))
     (when field
       (if (eq (ask-type-kind (ask-field-type field)) :boolean)
-          (if (ask-field-value field) "true" "false")
-          (or (ask-field-value field) "")))))
+          (if (ask-field-current-value field) "true" "false")
+          (or (ask-field-current-value field) "")))))
 
 (defun %ask-form-bump (form)
   (incf (form-navigable-revision (ask-form-navigable form))))
@@ -248,13 +248,13 @@
   "在当前字段的 caret 处插入字符；boolean/只读字段返回 NIL。"
   (let ((field (ask-form-current-field form)))
     (when (and field (ask-field-text-p field))
-      (let* ((value (or (ask-field-value field) ""))
+      (let* ((value (or (ask-field-current-value field) ""))
              (caret (max 0 (min (ask-field-caret field) (length value))))
              (new (concatenate 'string
                                (subseq value 0 caret)
                                (string character)
                                (subseq value caret))))
-        (setf (ask-field-value field) new
+        (setf (ask-field-current-value field) new
               (ask-field-caret field) (1+ caret)
               (ask-field-error field) nil)
         (%ask-form-bump form)
@@ -264,12 +264,12 @@
   "删除当前字段 caret 前一个字符；caret 在 0 时返回 NIL。"
   (let ((field (ask-form-current-field form)))
     (when (and field (ask-field-text-p field) (plusp (ask-field-caret field)))
-      (let* ((value (or (ask-field-value field) ""))
+      (let* ((value (or (ask-field-current-value field) ""))
              (caret (min (ask-field-caret field) (length value)))
              (new (concatenate 'string
                                (subseq value 0 (1- caret))
                                (subseq value caret))))
-        (setf (ask-field-value field) new
+        (setf (ask-field-current-value field) new
               (ask-field-caret field) (1- caret)
               (ask-field-error field) nil)
         (%ask-form-bump form)
@@ -279,13 +279,13 @@
   "删除当前字段 caret 处字符（Delete）。"
   (let ((field (ask-form-current-field form)))
     (when (and field (ask-field-text-p field)
-               (< (ask-field-caret field) (length (or (ask-field-value field) ""))))
-      (let* ((value (or (ask-field-value field) ""))
+               (< (ask-field-caret field) (length (or (ask-field-current-value field) ""))))
+      (let* ((value (or (ask-field-current-value field) ""))
              (caret (ask-field-caret field))
              (new (concatenate 'string
                                (subseq value 0 caret)
                                (subseq value (1+ caret)))))
-        (setf (ask-field-value field) new
+        (setf (ask-field-current-value field) new
               (ask-field-error field) nil)
         (%ask-form-bump form)
         t))))
@@ -294,7 +294,7 @@
   "字段内 caret 左/右移动；到头返回 NIL。"
   (let* ((field (ask-form-current-field form))
          (length (if (and field (ask-field-text-p field))
-                     (length (or (ask-field-value field) ""))
+                     (length (or (ask-field-current-value field) ""))
                      0)))
     (when field
       (let ((target (+ (ask-field-caret field)
@@ -306,7 +306,7 @@
 (defun ask-form-toggle-boolean (form)
   (let ((field (ask-form-current-field form)))
     (when (and field (eq (ask-type-kind (ask-field-type field)) :boolean))
-      (setf (ask-field-value field) (not (ask-field-value field))
+      (setf (ask-field-current-value field) (not (ask-field-current-value field))
             (ask-field-error field) nil)
       (%ask-form-bump form)
       t)))
