@@ -74,6 +74,7 @@ probes=(
   check-smex-core
   check-smex-focus
   check-completion-focus
+  check-completion-pane-focus
   check-isearch-focus
   check-mx-focus
   check-smex-provider

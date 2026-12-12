@@ -110,6 +110,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-question-choice.lisp` | CG1.2：选择题改用 `choose-one`/`choose-many`（单选默认、多选推荐预选；3 项） |
 | `check-question-focus.lisp` | FM1.2：问题框是 `:question` modal binding——单选/多选/自由文本、port focus、单层 binding、点行选择、局部重画、关闭恢复（42 项；离屏 frame） |
 | `check-isearch-focus.lisp` | FM1.4：I-search 的 `:isearch` binding + preview cursor——合成 C-s "bet" RET 后 caret 到 beta、C-s "zzz" ESC 回 origin，binding/port focus 开关（12 项；离屏 frame） |
+| `check-completion-pane-focus.lisp` | FM1.6：真实补全浮层（picker）走 list cursor——输入 "al" 开同步 list provider，index/cursor/overlay、非模态 port focus、C-n/C-p wrap、关闭（10 项；离屏 frame） |
 | `check-completion-focus.lisp` | FM1.4：补全会话的 `items/index` 收进 `list-cursor`——构造/setf/空表 -1/重建/上下 wrap（11 项） |
 | `check-smex-focus.lisp` | FM1.4：M-x 选中项是 list cursor（派生访问器）、候选重建按名字保选中、上下 wrap（11 项） |
 | `check-mx-focus.lisp` | FM1.4：M-x 的 `:mx` modal binding——cursor 身份、port focus、单层、关闭恢复（10 项；离屏 frame） |

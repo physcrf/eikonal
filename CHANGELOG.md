@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.6：补全浮层（picker）容器矩阵**：新增
+  `check-completion-pane-focus` 10/0——真实离屏 frame 输入 "al"、同步 list
+  provider 开补全；会话 `list-cursor` 驱动 index/navigable、overlay 栈
+  `:completion`、非模态（port focus 不抢）、C-n/C-p wrap、关闭后 overlay 消失。
+
 - **2026-12-12 FM1.6：问题框像素幂等 golden**：新增 `check-focus-golden` 5/0：
   同一问题框两次打开正文/浮层区 diff 0，取消后回到打开前 diff 0，移动选中行
   diff 19473，打开相对基线 diff 15511；比较排除底部 16px 状态条。不是跨机器
