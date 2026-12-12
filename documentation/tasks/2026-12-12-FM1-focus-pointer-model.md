@@ -1326,7 +1326,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   `document-surface-cursor-at-pixel` 返回的 cursor/prefix，再把 cursor 的
   location.position 交给 `document-surface-apply-caret`。
 - `document-surface-cursor-at-pixel` 同时返回 prefix（软换行停靠点那半）。
-- `check-split-pane-focus`、`check-caret-point` 18/0、question/completion/
+- `check-split-pane-focus` 24/0、`check-caret-point` 18/0、question/completion/
   transition/text 探针、`make test`/`make smoke` 全绿。
 - 仍未做：拖选路径仍直接拿 gap；对象命中仍走 box 路径。
 

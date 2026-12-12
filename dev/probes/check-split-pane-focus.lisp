@@ -56,6 +56,15 @@
                 (eq main (eikonal.editor.base::editor-window frame)))
           ;; 点额外窗格：应换焦点，并且只点亮这一块。
           (eikonal.editor.surface::document-surface-click extra 20 20)
+          (let* ((cursor (eikonal.editor.surface::document-surface-cursor-at-pixel
+                          extra 20 20))
+                 (caret (eikonal.editor.surface:document-surface-caret extra)))
+            (setf (getf cl-user::*result* :click-cursor-matches-caret)
+                  (and cursor
+                       (eikonal.document:position=
+                        caret
+                        (eikonal.focus:location-position
+                         (eikonal.focus:cursor-location cursor))))))
           (setf (getf cl-user::*result* :editor-after-extra)
                 (eq extra (eikonal.editor.base::editor-window frame)))
           (setf (getf cl-user::*result* :main-current-after-extra)
@@ -145,6 +154,8 @@
                     (getf result :focus-pane-after-extra))
              (check "额外窗格画活动光标"
                     (getf result :caret-extra))
+             (check "点击后的 caret 与 hit-test cursor 一致"
+                    (getf result :click-cursor-matches-caret))
              (check "旧主窗格不再画活动光标"
                     (not (getf result :caret-old-main)))
              (check "点额外窗格后 port focus 跟着走"
