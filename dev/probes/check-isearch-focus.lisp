@@ -187,7 +187,36 @@
                                     (getf *setup* :pane)))
                             (expected (eikonal.buffer:document-line-column-position
                                        (getf *setup* :buffer) 0 0)))
-                        (eikonal.document:position= caret expected))))))
+                        (eikonal.document:position= caret expected)))
+               ;; FM1.7.5：确定性键序列 fuzz —— 读循环不该丢键/卡死/漏恢复焦点。
+               (eikonal.base:session-set-caret
+                (getf *setup* :session)
+                (eikonal.buffer:document-line-column-position (getf *setup* :buffer) 0 0))
+               (eikonal.clim:execute-frame-command
+                *frame* '(eikonal.editor.base::com-isearch-forward))
+               (check "fuzz：isearch 重新打开"
+                      (wait-until
+                       (lambda ()
+                         (gethash *frame* eikonal.editor.base::*isearch-focuses*))))
+               (dolist (key (list (list :a #\a) (list :b #\b) (list :backspace nil)
+                                  (list :space #\Space) (list :a #\a)
+                                  (list :backspace nil) (list :t #\t)
+                                  (list :a #\a) (list :backspace nil)
+                                  (list :e #\e) (list :t #\t) (list :a #\a)))
+                 (destructuring-bind (key-name character) key
+                   (if character
+                       (push-key key-name :character character)
+                       (push-key key-name))
+                   (sleep 0.02)))
+               (push-key :escape)
+               (check "fuzz 后 isearch binding 关闭"
+                      (wait-until
+                       (lambda ()
+                         (null (gethash *frame* eikonal.editor.base::*isearch-focuses*)))))
+               (check "fuzz 后 port focus 恢复"
+                      (eq before (eikonal.clim:port-keyboard-input-focus port)))
+               (check "fuzz 后探针没有 *error*" (null *error*)
+                      (and *error* (princ-to-string *error*))))))
        (check "isearch 探针没有 *error*" (null *error*)
               (and *error* (princ-to-string *error*))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))

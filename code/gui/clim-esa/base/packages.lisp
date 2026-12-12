@@ -304,6 +304,9 @@
    #:focus-target
    #:focus-target-caret-pane
    #:note-frame-ime-anchor
+   #:apply-focus-target-port-focus
+   #:maybe-refresh-ui-scale
+   #:scale-poll-schedule
    #:frame-ime-anchor
    #:inline-animation-tick-generation
    #:inline-animation-tick-pane

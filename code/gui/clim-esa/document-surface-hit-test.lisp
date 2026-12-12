@@ -404,9 +404,8 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
         ;; buffer point 从活动窗格的 cursor 派生；不重新对齐的话模式行/搜索还读旧位置。
         (with-noted-errors ()
           (eikonal.editor.surface::%focus-target-sync-editor-point frame))
-        (let ((port (eikonal.clim:port frame)))
-          (when port
-            (setf (eikonal.clim:port-keyboard-input-focus port) pane)))
+        ;; FM1.7.5：点击换分窗不再自己写 port focus；走 focus-target 的唯一包装。
+        (eikonal.editor.base:apply-focus-target-port-focus frame)
         ;; FM2 S2：manager 记 pane 切换/history；恢复 pane 上次的 caret。
         (with-noted-errors () (frame-focus-activate-pane frame pane))
         t))))

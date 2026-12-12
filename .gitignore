@@ -77,3 +77,4 @@ code/export/examples/output/
 
 # Session scratch (logs/prototypes); never part of the checkout
 /.scratch/
+.mutter-keys

@@ -132,15 +132,28 @@ top-level sheet 记着的 focused-sheet，所以不能靠 current == sheet 判�
                      (eq (ignore-errors (eikonal.clim:frame-state other)) :enabled))
             (eikonal.focus:handle-frame-focus other :inactive)))
         (unless was-active
-          (let* ((port (ignore-errors (eikonal.clim:port sheet)))
-                 (target (or (ignore-errors
-                               (focus-target-caret-pane
-                                (eikonal.editor.surface:focus-target frame)))
-                             (ignore-errors
-                               (focus-target-present-pane
-                                (eikonal.editor.surface:focus-target frame))))))
-            (when (and port target)
-              (setf (eikonal.clim:port-keyboard-input-focus port) target))))))))
+          (apply-focus-target-port-focus frame))))))
+
+(defun apply-focus-target-port-focus (frame)
+  "把 port 键盘焦点交给 FRAME 当前 FOCUS-TARGET 的 pane（FM1.7.5 唯一包装）。
+
+OS focus-gained、点击换分窗都走这里；模态浮层打开时不抢焦点（浮层的 binding
+自己拥有 port focus）。这里仍是 `PORT-KEYBOARD-INPUT-FOCUS` 的写点，但调用方
+不再各自拼 caret-pane/`present-pane` 的 `or`。
+"
+  (when (typep frame 'eikonal)
+    (let* ((port (ignore-errors (eikonal.clim:port frame)))
+           (target (and port (ignore-errors
+                               (eikonal.editor.surface:focus-target frame))))
+           (pane (and target
+                      (or (ignore-errors (focus-target-caret-pane target))
+                          (ignore-errors (focus-target-present-pane target)))))
+           (modal (ignore-errors
+                    (find-if (lambda (entry) (getf entry :modal))
+                             (frame-chat-overlays frame)))))
+      (when (and port pane (null modal))
+        (setf (eikonal.clim:port-keyboard-input-focus port) pane)
+        pane))))
 
 (defvar *frame-ime-anchors* (make-hash-table :test #'eq)
   "frame -> 最近一次 IME 锚点 plist（:pane :rect）。")
@@ -210,6 +223,65 @@ isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-targe
             (eikonal.clim:redisplay-frame-panes frame :force-p t))))))
   scale)
 
+;;; ---------------------------------------------------------------------------
+;;; FM1.7.6：桌面缩放轮询 + 防抖 refresh-ui-scale
+;;; ---------------------------------------------------------------------------
+;;;
+;;; SDL2/CLIM fork 没有 display-scale 事件，只能问桌面配置。`desktop-scale-factor`
+;;; 已带 2s 缓存；这里每 5s 轮询一次，**连续两次**读到同一个新值才应用，
+;;; 避免 xrdb/gsettings 抖动或缩放动画中途改字号。
+
+(defclass scale-poll-event (eikonal.clim:timer-event) ())
+
+(defparameter +scale-poll-seconds+ 5)
+(defparameter +scale-poll-stable-count+ 2)
+
+(defvar *scale-poll-pending* nil
+  "轮询中的候选缩放 (scale . count)；连续 COUNT 次相同才应用。")
+
+(defun scale-poll-schedule (frame)
+  "给 FRAME 排下一次缩放宽高轮询；重复排由调用方保证幂等（每 tick 只排一颗）。"
+  (when (typep frame 'eikonal)
+    (ignore-errors
+      (eikonal.clim.extensions:schedule-event
+       (eikonal.clim:frame-top-level-sheet frame)
+       (make-instance 'scale-poll-event
+                      :sheet (eikonal.clim:frame-top-level-sheet frame))
+       +scale-poll-seconds+))))
+
+(defun maybe-refresh-ui-scale ()
+  "读一次桌面缩放；连续两次读到同值且不同于当前 `*UI-SCALE*` 才应用。
+
+返回应用的 scale，没动作给 NIL。故意不直接比较 `desktop-scale-factor` 的缓存，
+缓存只负责少起子进程，防抖状态在这里。"
+  (let ((scale (ignore-errors (desktop-scale-factor))))
+    (when (and (realp scale) (plusp scale)
+               (not (and (numberp *ui-scale*) (= scale *ui-scale*))))
+      (cond
+        ((and *scale-poll-pending*
+              (ignore-errors (= scale (car *scale-poll-pending*))))
+         (let ((count (1+ (cdr *scale-poll-pending*))))
+           (if (>= count +scale-poll-stable-count+)
+               (progn
+                 (setf *scale-poll-pending* nil)
+                 (refresh-ui-scale scale))
+               (progn
+                 (setf *scale-poll-pending* (cons scale count))
+                 nil))))
+        (t
+         (setf *scale-poll-pending* (cons scale 1))
+         nil)))))
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event scale-poll-event))
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (and (typep frame 'eikonal)
+               (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+      (maybe-refresh-ui-scale)))
+  ;; 总是排下一颗：frame 暂时 :inactive 也要继续看（恢复时才有正确字号）。
+  (scale-poll-schedule (ignore-errors (eikonal.clim:pane-frame sheet))))
+
 (defun frame-ime-anchor (frame)
   (gethash frame *frame-ime-anchors*))
 
@@ -218,7 +290,8 @@ isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-targe
 
 (defun note-eikonal-frame (frame)
   (when (typep frame 'eikonal)
-    (pushnew frame *eikonal-frames* :test #'eq))
+    (pushnew frame *eikonal-frames* :test #'eq)
+    (scale-poll-schedule frame))
   frame)
 
 (defmethod eikonal.clim:disable-frame :after ((frame eikonal))

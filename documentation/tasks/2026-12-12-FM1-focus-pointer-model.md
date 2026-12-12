@@ -1864,6 +1864,78 @@ output-history 的 `Unsafe concurrent operations`（哈希表扩容），单独�
 都绿；与 AGENTS.md 记录的 frame/worker 并发 flake 同类，未归因到本片。
 
 
+### FM1.7.5 读循环统一（2026-12-12，部分完成 + 偏差）
+
+**现状核对**：`isearch.lisp`、`isearch-document.lisp`（2 个循环）都已经走
+`READ-FOCUS-GESTURE`（binding 的 event-target），M-x 循环虽然写在 `smex.lisp`，
+但 GUI 通过 `*SMEX-FOCUS-GESTURE-READER*` 注入了同一个 reader（`smex.lisp` 只在
+注入缺失时才回退 `clim:read-gesture`）。所以“读键入口”已经是一条路由，剩下的是
+**port focus 写点**和证据。
+
+**改动**
+
+- `gui-events.lisp` 新增 `APPLY-FOCUS-TARGET-PORT-FOCUS`：OS focus-gained 与
+  点击换分窗共用的唯一包装（取 focus-target 的 caret/present pane；模态浮层打开
+  时不抢焦点）。OS focus-gained 的内联版本改为调用它。
+- `document-surface-hit-test.lisp` 的 `focus-editor-pane` 不再自己
+  `setf port-keyboard-input-focus`，改走同一个包装。
+- `check-isearch-focus.lisp` 增加确定性键序列 fuzz：C-s 打开 → 12 个字符/
+  Backspace/空格混合 → Esc；断言 binding 关闭、port focus 恢复、无错误。
+  探针 15 → **19 项 0 失败**。
+- `dev/focus-port-writes.json` 基线 14 → **13**（少一个
+  `legacy-or-transitional`；`check-focus-port-writes --strict` 通过）。
+
+**偏差/遗留**
+
+- **`focus-choice-input` 的迷你缓冲回退仍是直接写点**：点击选择卡片时若没有
+  问题框 binding，只能把 port focus 交给 frame-standard-input；这条留作 1 个
+  `legacy-or-transitional`（基线已从 2 降到 1）。
+- **smex 循环仍是 smex 自己的 loop**：它已用注入的 binding reader，但没有把
+  “drain/cancel/恢复”收进一个通用函数；`*SMEX-FOCUS-GESTURE-READER*` 未注入时
+  仍回退 `clim:read-gesture`。没有把 smex 改成依赖 eikonal.editor 伞系统的
+  reader 安装点（会扩大依赖面）。
+- 三个 binding 的 `%frame-port-focus-apply`（isearch/question/ask-pane/smex）
+  仍是各自实现；本轮只统一了“点击/OS 焦点”的应用入口，binding 内部的三份
+  save/restore 逻辑没有合并（它们各自要恢复不同的 target）。
+- 随机 fuzz 目前是**确定性键序列**，不是伪随机 1000 步；async 结果的 generation
+  丢弃仍沿用 FM1.4 的实现，没有新增断言。
+
+**跑过的命令与数字**：见下（`check-isearch-focus` 19/0、`check-port-writes` 13、
+`make focus-acceptance`/`smoke` 数字在回归记录）。
+
+
+### FM1.7.6 OS DPI/WM + L3 证据（2026-12-12，DPI 与 helper 完成，活窗矩阵未跑）
+
+**DPI 自动重排**
+
+- `base/ui-scale.lisp`：`desktop-scale-factor` 拆成显式环境变量（每次读）+
+  带 **2s 缓存**的探测（`xrdb`/`gsettings`/`monitors.xml`），给定时轮询降噪。
+- `gui-events.lisp`：新增 `SCALE-POLL-EVENT`（5s）与
+  `MAYBE-REFRESH-UI-SCALE`：连续 **2 次**读到同一个、且不同于当前 `*UI-SCALE*`
+  的值才调 `REFRESH-UI-SCALE`（防抖）；frame adopt 时（`NOTE-EIKONAL-FRAME`）
+  排第一颗，事件处理器每 tick 继续排。
+- 新探针 `dev/probes/check-ui-scale-poll.lisp`（9 项）：显式环境变量即时读、
+  第一次不动、第二次应用、稳定不再动作、换值重新走一轮、清理恢复。
+
+**L3 键注入 helper 入库**
+
+- `dev/tools/mutter-keys.c` + `dev/tools/mutter-keys`（按需编译到同目录
+  `.mutter-keys`，gitignore）：通过 `org.gnome.Mutter.RemoteDesktop` 建 session
+  （`CreateSession` → `Start`），按键发 `NotifyKeyboardKeysym(u keysym, b state)`。
+  支持 `ctrl+s` / `h e l l o Return` / `Escape`，`--delay`、`--verbose`。
+- `dev/tools/README.md` 写用法、为什么不用 xdotool（XWayland 下 XTEST 不到）、
+  以及本机 L3 最小配方（`SDL_VIDEODRIVER=x11` + 隔离 `EIKONAL_STATE_DIR`）。
+- 实测：helper 能建 session 并向合成器注入 `Return`（EXIT 0，无 D-Bus 错误）。
+
+**偏差**
+
+- **活窗矩阵（minimize/restore/alt-tab、多 frame、关 active pane）本次未跑**：
+  需要冷启动真实窗口并逐项截图；本轮只验证了注入工具本身和 DPI 轮询探针。
+  任务页要求的截图/矩阵留给下一次 L3 窗口，不写“已验证”。
+- **真实 `desktop-scale-factor` 变化未在活窗观察**：只用 `EIKONAL_DESKTOP_SCALE`
+  模拟走完防抖/应用路径；xrdb/gsettings 的真实变化未在桌面改缩放实测。
+
+
 ## 9. 重新规划（2026-12-12，DC1 后）
 
 > 本节取代 §4 里 FM1.2–FM1.6 的「剩余项」口径；§4 保留原始切片定义。剩余工作统一

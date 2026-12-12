@@ -104,10 +104,33 @@
                        (error () nil)))))
         (and (realp value) (plusp value) (coerce value 'single-float))))))
 
+(defvar *desktop-scale-cache* nil
+  "最近一次探测到的 (scale . internal-time)；FM1.7.6 的定时轮询靠它降噪。")
+
+(defparameter +desktop-scale-cache-ms+ 2000
+  "缓存窗口：定时轮询每 5s 一次，这里 2s 内不重复起 xrdb/gsettings 子进程。")
+
 (defun desktop-scale-factor ()
   "桌面当前的缩放因子（1.0 是 100%）；探测不到给 1.0。
 
-只看显式设置与桌面自己的配置，不去问窗口系统 —— 这个函数在系统加载时就要给出值。"
+只看显式设置与桌面自己的配置，不去问窗口系统 —— 这个函数在系统加载时就要给出值。
+FM1.7.6：显式环境变量每次都读（便宜）；xrdb/gsettings 的结果缓存 2s，
+给定时轮询用，避免每轮都起子进程。"
+  (or (%environment-real "EIKONAL_DESKTOP_SCALE")
+      (%environment-real "GDK_SCALE")
+      (let* ((now (get-internal-real-time))
+             (cached (and *desktop-scale-cache*
+                          (<= (- now (cdr *desktop-scale-cache*))
+                              (round (* +desktop-scale-cache-ms+
+                                        (/ internal-time-units-per-second 1000)))))))
+        (if cached
+            (car *desktop-scale-cache*)
+            (let ((scale (%desktop-scale-factor-uncached)))
+              (setf *desktop-scale-cache* (cons scale now))
+              scale)))))
+
+(defun %desktop-scale-factor-uncached ()
+  "真正去问桌面配置的版本（xrdb / gsettings / monitors.xml）。"
   (or (%environment-real "EIKONAL_DESKTOP_SCALE")
       (%environment-real "GDK_SCALE")
       (let ((text (%run-capture "xrdb" "-query")))

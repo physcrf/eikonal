@@ -1,0 +1,15 @@
+#!/bin/sh
+# mutter-keys --- 编译（按需）并运行 Mutter RemoteDesktop 键盘注入工具。
+#
+#   dev/tools/mutter-keys --delay 40 ctrl+s
+#   dev/tools/mutter-keys h e l l o Return
+#
+# 依赖 gio-2.0（pkg-config）。二进制落在同目录 .mutter-keys（已 gitignore）。
+set -eu
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+bin="$dir/.mutter-keys"
+src="$dir/mutter-keys.c"
+if [ ! -x "$bin" ] || [ "$src" -nt "$bin" ]; then
+  ${CC:-cc} -O2 -Wall -Wextra -o "$bin" "$src" $(pkg-config --cflags --libs gio-2.0)
+fi
+exec "$bin" "$@"

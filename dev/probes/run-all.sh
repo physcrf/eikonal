@@ -40,6 +40,7 @@ probes=(
   check-split-pane-focus
   check-dormant-caret
   check-resize-caret
+  check-ui-scale-poll
   check-external-document-map
   check-os-focus
   check-multi-frame-focus

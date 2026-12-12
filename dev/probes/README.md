@@ -104,6 +104,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-os-focus.lisp` | FM1.3：`frame-focus-state` 可读可写；focus-gained/lost、minimize 状态与 port focus 恢复；`frame-accepts-key-p` 跟着状态走（16 项；离屏 frame；含 minimize/restore） |
 | `check-external-document-map.lisp` | FM1.5：绕过 session 直接清空 document 后，提交钩子把休眠 session 的越界 caret 主动 clamp 到 0:0（2 项） |
 | `check-resize-caret.lisp` | FM1.5：长行在 1120×910 缩到 640×480 后重排，caret rect / IME 锚点按新布局重算；换字体、主题字号后再算（11 项；离屏 frame） |
+| `check-ui-scale-poll.lisp` | FM1.7.6：desktop-scale-factor 的 2s 缓存 + 5s 轮询 + 连续 2 次相同的防抖；`refresh-ui-scale` 只在稳定后应用（9 项；不依赖窗口） |
 | `check-dormant-caret.lisp` | FM1.5：两个分窗共享 document；让休眠窗 caret 停在旧末尾，活动窗删字后读休眠 cursor，clamp 到新文档末尾（11 项；离屏 frame） |
 | `check-split-pane-focus.lisp` | FM1.3 第一片：点额外分窗后 `editor-window`/`main-surface-current-pane`/`document-surface-focus-pane` 都换过去、只有它画活动光标、port focus 跟着走；再点旧窗格与 `C-x o` 都能翻回；关闭 active pane 后剩下的窗格接管焦点/port/光标（24 项；离屏 frame） |
 | `check-rotate-window.lisp` | CG1.6：分窗方向 horizontal↔vertical 旋转，窗格 bbox 跟着改（6 项） |
