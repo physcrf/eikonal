@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第十七片：运行时 UI scale/DPI 重排**：新增
+  `refresh-ui-scale`（缩放 +base-font-size+、重装字体、失效 surface 布局）；
+  `check-resize-caret` 11/0 增 DPI 1.5 步骤（先清 :prose profile），caret/IME
+  坐标重算，连跑稳定。真实 OS DPI 事件自动接线仍未做。
+
 - **2026-12-12 验收复跑**：`make focus-acceptance`、`make test`、`make smoke`
   全绿；复跑记录写进任务页。仍不等同活窗 L3/IME 验收。
 

@@ -174,6 +174,32 @@ isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-targe
         (when (and unreader (boundp unreader))
           (set unreader #'unread-focus-gesture))))))
 
+(defun refresh-ui-scale (scale)
+  "运行中改 UI scale：同步缩放基础字号，重算外观并让 surface 重新排版。"
+  (let* ((old *ui-scale*)
+         (ratio (if (and (numberp old) (plusp old)) (/ scale old) 1.0)))
+    (setf *ui-scale* scale
+          +base-font-size+ (max 8 (round (* +base-font-size+ ratio))))
+    (eikonal.appearance:apply-appearance)
+    (when (fboundp 'apply-font-state)
+      (apply-font-state))
+    (dolist (frame *eikonal-frames*)
+      (when (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
+        (let ((panes (remove-duplicates
+                      (append (ignore-errors
+                                (list (eikonal.editor.base:frame-main-surface-pane frame)))
+                              (ignore-errors
+                                (eikonal.editor.base:frame-main-surface-extra-panes frame)))
+                      :test #'eq)))
+          (dolist (pane panes)
+            (when pane
+              (ignore-errors
+                (eikonal.editor.surface:document-surface-invalidate-layout pane))))
+          (ignore-errors (eikonal.editor.base:relayout-frame frame))
+          (ignore-errors
+            (eikonal.clim:redisplay-frame-panes frame :force-p t))))))
+  scale)
+
 (defun frame-ime-anchor (frame)
   (gethash frame *frame-ime-anchors*))
 

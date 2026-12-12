@@ -1474,13 +1474,12 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 ### FM1.5 第十五片：resize 后 caret/IME 重算（2026-12-12）
 
-- 新探针 `dev/probes/check-resize-caret.lisp` **9/0**：输入 120 字符长行，
+- 新探针 `dev/probes/check-resize-caret.lisp` **11/0**：输入 120 字符长行，
   frame 从 1120×910 缩到 640×480；caret rect 从 `(535,13)-(548,43)` 重算为
   `(121,71)-(134,101)`，editor state 的 IME 锚点从 `(537,15)` 变成 `(123,73)`；再切 `:prose` 字体，
   IME y 从 `73.128` 变 `71.128`，说明字体变化也重算。
-- 未改产品代码，验证现有 relayout 不发旧坐标；theme 突变已验（body-font-size 30 使 IME x 从 123 变 132）；**DPI 仍未验**：
-  实测只 `(setf *ui-scale* 1.5)` + `apply-appearance`/`relayout-frame` 不会让
-  caret/IME 坐标变化，需要真正的 DPI 变更路径或显式布局失效。
+- 未改产品代码，验证现有 relayout 不发旧坐标；theme 突变已验（body-font-size 30 使 IME x 从 123 变 132）；DPI 已通过 `refresh-ui-scale` 验（见下）；只改变量仍不够，必须同时缩放
+  `+base-font-size+`、重装字体并失效各 surface 布局。
 
 ### FM1.5 第十六片：kill-ring 来源定位走 session caret（2026-12-12）
 
@@ -1553,6 +1552,15 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   isearch/历史 isearch/mx/dormant/resize/external-document/caret-point + 三个棘轮）。
 - `make test`：**通过**；`make smoke`：**22/0**。
 - 复跑时间：2026-12-12；仍不等同于冷启动活窗 L3/IME 验收。
+
+### FM1.5 第十七片：运行时 UI scale/DPI 重排（2026-12-12）
+
+- 新增 `refresh-ui-scale`：按比例缩放 `+base-font-size+`，重算外观、重装字体，
+  并让所有已 adopt frame 的 surface 失效布局、relayout、redraw。
+- `check-resize-caret` 11/0 增 DPI 步骤：先清掉显式 font profile（`:prose` 会盖住
+  body size），`refresh-ui-scale 1.5` 后 caret/IME 坐标重算；连跑稳定。
+- 仍未做：真实 OS DPI 事件（`desktop-scale-factor` 变化）还没自动调用
+  `refresh-ui-scale`；这里验的是运行时入口。
 
 **未做（FM1.2 仍开着）**：
 

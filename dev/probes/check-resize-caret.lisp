@@ -26,6 +26,7 @@
 (defvar *after* nil)
 (defvar *font* nil)
 (defvar *theme* nil)
+(defvar *dpi* nil)
 (defvar *error* nil)
 
 (defun wait-until (predicate &key (seconds 10))
@@ -107,6 +108,16 @@
         (eikonal.clim:redisplay-frame-panes frame :force-p t)
         (setf cl-user::*theme* (probe-snapshot frame)))
     (error (condition) (setf cl-user::*error* condition))))
+(define-internal-command (com-probe-dpi-change :command-table global-table) ()
+  (setf cl-user::*error* nil)
+  (handler-case
+      (let ((frame eikonal.clim:*application-frame*))
+        (eikonal.editor.base::set-window-font-profile
+         nil (eikonal.editor.base:frame-main-surface-pane frame))
+        (eikonal.editor.base::refresh-ui-scale 1.5)
+        (eikonal.clim:redisplay-frame-panes frame :force-p t)
+        (setf cl-user::*dpi* (probe-snapshot frame)))
+    (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
 
 (unwind-protect
@@ -143,6 +154,10 @@
        (eikonal.clim:execute-frame-command
         *frame* '(eikonal.editor.base::com-probe-theme-change))
        (wait-until (lambda () (or *theme* *error*)))
+       (setf *dpi* nil)
+       (eikonal.clim:execute-frame-command
+        *frame* '(eikonal.editor.base::com-probe-dpi-change))
+       (wait-until (lambda () (or *dpi* *error*)))
        (if *error*
            (check "resize 探针没报错" nil (princ-to-string *error*))
            (progn
@@ -152,6 +167,13 @@
                     (format nil "~s" *after*))
              (check "换字体后 caret rect 有效" (getf *font* :caret))
              (check "主题 body-font-size 后 caret rect 有效" (getf *theme* :caret))
+             (check "DPI 1.5 后 caret rect 有效" (getf *dpi* :caret))
+             (check "DPI 1.5 后 IME 锚点重算"
+                    (and (getf *dpi* :ime)
+                         (not (equal (getf *theme* :ime)
+                                     (getf *dpi* :ime))))
+                    (format nil "theme=~s dpi=~s"
+                            (getf *theme* :ime) (getf *dpi* :ime)))
              (check "主题 body-font-size 后 IME 锚点重算"
                     (and (getf *theme* :ime)
                          (not (equal (getf *font* :ime)
