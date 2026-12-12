@@ -387,9 +387,18 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                            message)
                          (if (eq direction :backward) (1- count) 0)))
                (current-index nil)
-               (session (eikonal.editor.surface:document-surface-session pane))
-               (cursor (and session (base:session-focus-cursor session)))
-               (focus (and cursor (isearch-focus-open frame pane cursor))))
+               (rows (coerce (loop for index below count
+                                   collect (eikonal.focus:make-list-row
+                                            :label (format nil "message ~d" index)
+                                            :id index :source-index index))
+                             'vector))
+               (navigable (eikonal.focus:make-list-navigable
+                           :rows rows :wrap-p t))
+               (cursor (make-instance 'eikonal.focus:list-cursor
+                                      :location (eikonal.focus:make-location
+                                                 :navigable navigable
+                                                 :position origin :revision 0)))
+               (focus (isearch-focus-open frame pane cursor)))
         (flet ((isearch-abort ()
                  (eikonal.editor.surface:document-surface-set-caret pane original-caret)
                  (eikonal.editor.surface:document-surface-set-selection pane original-selection)

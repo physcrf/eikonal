@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第十三片：历史搜索 binding cursor 是消息 list-cursor**：
+  history isearch 的 binding cursor 从 session text-cursor 换成每条消息一行的
+  list-cursor；`check-isearch-history-focus` 8/0。命中索引同步仍未做。
+
 - **2026-12-12 焦点验收组扩展 + theme 探针去脆**：`make focus-acceptance` 增加
   历史 isearch、dormant caret、resize、external-document 四组；resize 探针的
   theme 变化改为按当前 body-font-size/body-padding 取反值，不再依赖固定 30，

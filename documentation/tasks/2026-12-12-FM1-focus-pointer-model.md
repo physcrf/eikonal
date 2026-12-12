@@ -1506,10 +1506,18 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 - `isearch-history-document` 用 transcript session 的 text-cursor 打开
   `:isearch` binding；读键改走 `read-focus-gesture`，Esc/正常退出关闭 binding。
-- 新探针 `dev/probes/check-isearch-history-focus.lisp` **7/0**：先 append 一条
+- 新探针 `dev/probes/check-isearch-history-focus.lisp` **8/0**：先 append 一条
   对话消息，C-s 打开历史搜索；binding kind `:isearch`、port focus 在转录像格、
   Esc 后关闭。
 - 仍未做：历史搜索的“当前消息”仍是局部 `current-index`，没有做成 list cursor。
+
+### FM1.4 第十三片：历史搜索的 binding cursor 是消息 list-cursor（2026-12-12）
+
+- `isearch-history-document` 的 binding cursor 从 session text-cursor 换成
+  “每条消息一行”的 list-cursor（`message N`，wrap t），初始位置 origin。
+- `check-isearch-history-focus` 8/0 增“binding cursor 是 list-cursor”断言。
+- 仍未做：命中时 `current-index` 还没有同步到 cursor position（只换了 cursor
+  身份）；下一步再把 current-index 收成派生值。
 
 **未做（FM1.2 仍开着）**：
 

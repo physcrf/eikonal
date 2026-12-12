@@ -45,8 +45,8 @@
              (messages (and session (eikonal.chat:chat-session-messages session)))
              (pane (frame-chat-transcript-surface-pane frame)))
         (when session
-          (eikonal.chat:chat-append-message session :assistant
-                                            "hello search target"))
+          (eikonal.chat:chat-append-message session :assistant "intro text")
+          (eikonal.chat:chat-append-message session :assistant "search target"))
         (setf messages (and session (eikonal.chat:chat-session-messages session)))
         (eikonal.editor.surface:focus-frame-on frame :transcript)
         (setf cl-user::*setup* (list :count (length messages) :pane pane))
@@ -92,6 +92,16 @@
                                               (eikonal.focus:current-binding focus))))
                            (eq :isearch (and binding
                                              (eikonal.focus:binding-kind binding)))))))
+               (check "历史搜索 binding cursor 是消息 list-cursor"
+                      (wait-until
+                       (lambda ()
+                         (let* ((focus (gethash *frame*
+                                                eikonal.editor.base::*isearch-focuses*))
+                                (binding (and focus
+                                              (eikonal.focus:current-binding focus))))
+                           (and binding
+                                (typep (eikonal.focus:binding-cursor binding)
+                                       'eikonal.focus:list-cursor))))))
                (check "历史搜索 port focus 在转录像格"
                       (wait-until
                        (lambda ()
