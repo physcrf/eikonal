@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一片（M-x 选中项 cursor）+ 第二片（:mx binding）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全 cursor 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -657,7 +657,7 @@ last-transition: {from, to, cause, generation, damage}
 - 验收：分窗点击后键/画/行号同源；失焦/恢复、关闭 active pane、resize 中切换；
   `check-focus-singularity` 分窗组 + `check-focus-transition`；分窗切换不整帧重放。
 
-### FM1.4 派生 cursor：M-x / 补全 / isearch（第一、二片完成，2026-12-12）
+### FM1.4 派生 cursor：M-x / 补全 / isearch（第一、二片 + 补全完成，2026-12-12）
 
 - 派生 navigable：source、query、映射回源位置、失效规则。
 - M-x：候选序列 + 查询 + activate=执行；底层 binding 不变，modal 退出恢复。
@@ -1183,6 +1183,21 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - deiconify 已接：top-level sheet 收到 `window-manager-deiconify-event` 时若状态是
   `:hidden` 则回 `:inactive`（`enable-frame :after` 同语义）；真实 WM 多窗口验收
   仍未做。
+
+### FM1.4 第三片：补全会话选中项走 list cursor（2026-12-12）
+
+- `eikonal.base` 依赖 `eikonal.focus`；`completion-session` 去掉裸 `index`，改用
+  `cursor`（`list-cursor`）+ 派生 `list-navigable`（行 label = item），
+  `completion-session-index` / `(setf ...)` 是派生访问器，11 个调用点语义不变。
+- `completion-session-rebuild` 在 items 变化时重建 navigable/cursor（空表 -1），
+  `:wrap-p t` 与补全的 C-n/C-p 环绕一致；`make-completion-session` 保留
+  `:items/:index` 旧 initargs。
+- 新探针 `dev/probes/check-completion-focus.lisp` **11/0**：构造/setf/空表 -1/
+  重建/上下 wrap。
+- 既有补全相关探针无回归：`check-minibuffer-pane-accept`、`check-command-accept`、
+  `check-dired-paths`、`check-dired-confirm`；`make test`/`make smoke` 全绿。
+- 未做：isearch 仍私有匹配状态/循环；补全的 async token 仍是自己的字段，没有
+  收进 binding 的 async session。
 
 **未做（FM1.2 仍开着）**：
 

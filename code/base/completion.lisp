@@ -81,22 +81,85 @@
 ;;; 的指针，`COMPLETION-SESSION-FOR-PANE` 的默认方法返回 NIL。
 
 (defstruct (completion-session
-            (:constructor make-completion-session
-                (&key buffer pane line start-column spec prefix items
-                      (index 0) (scroll 0) (pending nil) token)))
+            (:constructor %make-completion-session
+                (&key buffer pane line start-column spec prefix item-list
+                      (scroll 0) (pending nil) token)))
   buffer
   pane
   (line 0)
   (start-column 0)
   spec
   (prefix "")
-  (items '())
-  (index 0)
+  (item-list '())
+  ;; FM1.4：选中项是 EIKONAL.FOCUS 的 list cursor（派生 navigable），不再另存裸
+  ;; index；`completion-session-index` 是派生访问器。
+  (cursor nil)
+  (navigable nil)
   (scroll 0)
   ;; 异步源还没交结果：候选表是空的，呈现层画一个「正在查找」的占位。
   (pending nil)
   ;; 这一轮请求的令牌。异步结果回来时对不上就丢掉（用户又打了字、换了缓冲区、取消了）。
   token)
+
+(defun completion-session-items (session)
+  (completion-session-item-list session))
+
+(defun (setf completion-session-items) (value session)
+  (setf (completion-session-item-list session) value)
+  (when (fboundp 'completion-session-rebuild)
+    (completion-session-rebuild session))
+  value)
+
+(defun completion-session-index (session)
+  "选中项序号；没有选中（pending/空表）给 -1（派生自 cursor）。"
+  (let* ((cursor (completion-session-cursor session))
+         (location (and cursor (eikonal.focus:cursor-location cursor))))
+    (if location (eikonal.focus:location-position location) -1)))
+
+(defun (setf completion-session-index) (value session)
+  (let* ((cursor (completion-session-cursor session))
+         (location (and cursor (eikonal.focus:cursor-location cursor))))
+    (when location
+      (setf (eikonal.focus:cursor-location cursor)
+            (eikonal.focus:make-location
+             :navigable (eikonal.focus:location-navigable location)
+             :position value
+             :revision 0))))
+  value)
+
+(defun completion-session-rebuild (session &key (index 0))
+  "按 ITEMS 重建派生 navigable/cursor；默认选中 0（调用方随后可 setf -1）。"
+  (let* ((items (completion-session-item-list session))
+         (rows (coerce (loop for item in items
+                             for position from 0
+                             collect (eikonal.focus:make-list-row
+                                      :label (princ-to-string item)
+                                      :id position
+                                      :source-index position))
+                       'vector))
+         (navigable (eikonal.focus:make-list-navigable :rows rows :wrap-p t))
+         (cursor (or (completion-session-cursor session)
+                     (make-instance 'eikonal.focus:list-cursor :location nil))))
+    (setf (completion-session-navigable session) navigable)
+    (setf (eikonal.focus:cursor-location cursor)
+          (eikonal.focus:make-location
+           :navigable navigable
+           :position (if (zerop (length rows)) -1
+                         (min (max index 0) (1- (length rows))))
+           :revision 0))
+    (setf (completion-session-cursor session) cursor)
+    session))
+
+(defun make-completion-session (&key buffer pane line start-column spec prefix
+                                     (items '()) (index 0) (scroll 0)
+                                     (pending nil) token)
+  (let ((session (%make-completion-session
+                  :buffer buffer :pane pane :line line
+                  :start-column start-column :spec spec :prefix prefix
+                  :item-list items :scroll scroll :pending pending
+                  :token token)))
+    (completion-session-rebuild session :index index)
+    session))
 
 (defgeneric completion-session-for-pane (pane)
   (:documentation

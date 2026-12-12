@@ -13,7 +13,7 @@
 | 存储与编辑协议 | `eikonal.file-io` | `code/file-io/` | `eikonal.buffer`, `eikonal.conditions`, `eikonal.document`, `eikonal.mode`, `eikonal.page` |
 | 存储与编辑协议 | `eikonal.mode` | `code/mode/` | `eikonal.buffer`, `eikonal.document` |
 | 存储与编辑协议 | `eikonal.page` | `code/page/` | `eikonal.conditions`, `eikonal.document` |
-| 编辑内核 | `eikonal.base` | `code/base/` | `eikonal.buffer`, `eikonal.buffer-storage`, `eikonal.conditions`, `eikonal.document`, `eikonal.file-io`, `eikonal.mode`, `eikonal.page` |
+| 编辑内核 | `eikonal.base` | `code/base/` | `eikonal.buffer`, `eikonal.buffer-storage`, `eikonal.conditions`, `eikonal.document`, `eikonal.file-io`, `eikonal.focus`, `eikonal.mode`, `eikonal.page` |
 | GUI 工具箱 | `eikonal.editor.base` | `code/gui/clim-esa/base/` | `eikonal.appearance`, `eikonal.base`, `eikonal.conditions`, `eikonal.document`, `eikonal.fold`, `eikonal.mode`, `eikonal.presentation`, `eikonal.theme`, `eikonal.typesetting`, `eikonal.typesetting.clim` |
 | 应用 | `eikonal.editor` | `code/gui/clim-esa/` | `eikonal.editor/chat`, `eikonal.editor/commands`, `eikonal.editor/editing`, `eikonal.editor/files`, `eikonal.editor/finish`, `eikonal.editor/help`, `eikonal.editor/packages`, `eikonal.editor/runtime`, `eikonal.editor/surface`, `eikonal.editor/windows`, `eikonal.smex` |
 | 应用 | `eikonal.editor/chat` | `code/gui/clim-esa/` | `eikonal.base`, `eikonal.editor.base`, `eikonal.editor/surface`, `eikonal.editor/windows` |

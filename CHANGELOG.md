@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第三片：补全会话选中项走 list cursor**：`completion-session`
+  去掉裸 `index`，改用 `eikonal.focus:list-cursor` + 派生 navigable；
+  `completion-session-index` 变成派生访问器，items 变化重建（空表 -1），
+  `:items/:index` 旧构造参数保留。`eikonal.base` 依赖 `eikonal.focus`。
+  `check-completion-focus` 11/0；minibuffer/command/dired 相关探针无回归；
+  `make test`/`make smoke` 全绿。偏差：isearch 未动，补全 async token 仍是私有字段。
+
 - **2026-12-12 editor state：覆盖层栈（C17）**：`platform-ui-overlay-state` 增加
   `:stack`（kind/pane/modal），问题框打开时能看到 `:question :modal t`，关闭后消失。
   `check-question-focus` 40/0；`check-ui-state` 13/0，`make test`/`make smoke` 全绿。

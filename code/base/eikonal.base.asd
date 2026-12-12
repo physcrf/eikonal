@@ -9,7 +9,9 @@
                "eikonal.page"
                "eikonal.buffer-storage"
                ;; The node/position/annotation/fragment protocol.
-               "eikonal.document")
+               "eikonal.document"
+               ;; FM1.4：补全/候选的选中项是 eikonal.focus 的 list cursor。
+               "eikonal.focus")
   :serial t
   :components ((:file "packages")
                ;; T1: spacing/type/radius design tokens (unitless).
