@@ -5,7 +5,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 
 | 工具 | 用途 |
 | --- | --- |
-| `run-all.sh` | 批量跑稳定的离屏探针（默认 64 个，可传名字过滤）；不是门禁 |
+| `run-all.sh` | 批量跑稳定的离屏探针（名单以 run-all.sh 为准，可传名字过滤）；不是门禁 |
 | `check-caret-escape.lisp` | 光标脱困：连按 ↑ 每一步 y 严格变小、↓ 严格变大，连按 →/← 位置单调；fixture 含引用块、代码卡片、嵌套列表/引用、表格（189 个停点；修后 3/0） |
 | `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（5 项；2026-12-11 修后全绿，见 [ledger](../documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)） |
 | `check-caret-cell-involution.lisp` | 光标格互逆：右键走一遍再左键走回逐状态相同、上下一步再下一步回到原状态、同一屏幕格只有一个 state（按 scroll 归一 y；修后 4/0） |
@@ -99,15 +99,18 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-record-draws.lisp` | CG1.3：record 路径重新打开后画面与首次一致（AE=0）且非空白（3 项） |
 | `check-document-scrollbar-gadget.lisp` | CG1.6：document surface 的滚动条是 6px thin gadget（启用/宽度/max/value 跟随滚动；5 项） |
 | `check-split-layout.lisp` | CG1.6：manual-hrack 分窗，group 变换 0/361、surface 左右分开（4 项） |
-| `check-os-focus.lisp` | FM1.3：`frame-focus-state` 可读可写；OS focus-gained 后 port focus 从 top-level sheet 还给 activity pane，`frame-accepts-key-p` 跟着状态走（9 项；离屏 frame；focus-lost/多 frame 未接） |
-| `check-split-pane-focus.lisp` | FM1.3 第一片：点额外分窗后 `editor-window`/`main-surface-current-pane`/`document-surface-focus-pane` 都换过去、只有它画活动光标、port focus 跟着走；再点旧窗格与 `C-x o` 都能翻回；关闭 active pane 后剩下的窗格接管焦点/port/光标（22 项；离屏 frame） |
+| `check-os-focus.lisp` | FM1.3：`frame-focus-state` 可读可写；focus-gained/lost、minimize 状态与 port focus 恢复；`frame-accepts-key-p` 跟着状态走（15 项；离屏 frame；restore 依赖下一次 focus-gained、多 frame 未接） |
+| `check-split-pane-focus.lisp` | FM1.3 第一片：点额外分窗后 `editor-window`/`main-surface-current-pane`/`document-surface-focus-pane` 都换过去、只有它画活动光标、port focus 跟着走；再点旧窗格与 `C-x o` 都能翻回；关闭 active pane 后剩下的窗格接管焦点/port/光标（23 项；离屏 frame） |
 | `check-rotate-window.lisp` | CG1.6：分窗方向 horizontal↔vertical 旋转，窗格 bbox 跟着改（6 项） |
 | `check-window-close.lisp` | CG1.6：delete-window 删主窗格时提升 extra、delete-other 归 1（4 项） |
 | `check-separator-drag.lisp` | CG1.6：分隔条 press/motion/release 直接驱动，聊天列 392→422（3 项） |
 | `check-debugger-choice.lisp` | CG1.2：debugger restart 选择改 `choose-one`（标签/映射、默认索引 0；4 项） |
 | `check-question-ask.lisp` | CG1.2：自由文本提问改 CLIM `ASK`（空答案返回 NIL NIL NIL；2 项） |
 | `check-question-choice.lisp` | CG1.2：选择题改用 `choose-one`/`choose-many`（单选默认、多选推荐预选；3 项） |
-| `check-question-focus.lisp` | FM1.2：问题框是 `:question` modal binding——打开后 port focus == 转录像格、重复激活不 push 第二层、关闭走 (to nil) 恢复打开前焦点、overlay 移动/取消走 cursor（18 项；离屏 frame） |
+| `check-question-focus.lisp` | FM1.2：问题框是 `:question` modal binding——单选/多选/自由文本、port focus、单层 binding、点行选择、局部重画、关闭恢复（36 项；离屏 frame） |
+| `check-smex-focus.lisp` | FM1.4：M-x 选中项是 list cursor（派生访问器）、候选重建按名字保选中、上下 wrap（11 项） |
+| `check-mx-focus.lisp` | FM1.4：M-x 的 `:mx` modal binding——cursor 身份、port focus、单层、关闭恢复（10 项；离屏 frame） |
+| `check-focus-port-writes.py` | FM1.6 前置：`port-keyboard-input-focus` 直接写点清单与棘轮（binding 8 / os 2 / transitional 2，`dev/focus-port-writes.json`，只降不升；`make focus-port-writes[-check]`） |
 | `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 292/0、1000 次每键移动不构造 transition/plan（23 项） |
 | `check-focus-unification.lisp` | FM1.6 第一片：纯层统一性矩阵（C1–C31 抽样 33 项）——新增一个假 picker 只声明 list-row/list-navigable/picker-model，全部走 eikonal.focus 通用 API；含 modal push/pop、嵌套排队、错误回滚、damage 幂等、async、条件/restart |
 | `check-focus-bench.lisp` | FM1.1/FM1.2 微基准：10MB+4 分窗每键 key→caret+delta、1000 行 picker 打开/过滤/滚动、每键不构造 transition/plan（记录，不是门禁） |

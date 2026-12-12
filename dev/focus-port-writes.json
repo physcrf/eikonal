@@ -5,10 +5,10 @@
       "legacy-or-transitional": 2
     },
     "code/gui/clim-esa/gui-events.lisp": {
-      "os-focus-restore": 1
+      "os-focus-restore": 2
     },
     "code/gui/clim-esa/gui-layout.lisp": {
-      "legacy-ask-pane": 3
+      "binding": 2
     },
     "code/gui/clim-esa/question-focus.lisp": {
       "binding": 3
@@ -18,9 +18,8 @@
     }
   },
   "categories": {
-    "binding": 6,
-    "legacy-ask-pane": 3,
+    "binding": 8,
     "legacy-or-transitional": 2,
-    "os-focus-restore": 1
+    "os-focus-restore": 2
   }
 }

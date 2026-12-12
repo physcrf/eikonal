@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:57:11"
- :commit "3e8ba958"
+ :generated "2026-12-12T09:05:51"
+ :commit "a5dada20"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -264,7 +264,7 @@
 (:PATH "code/gui/clim-esa/chat/chat-whale-apng.lisp" :SYSTEM "eikonal.editor/chat" :LINES 123 :PURPOSE "运行状态那只鲸鱼直接用 EIKONAL.IMAGE 的 APNG 播放。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-whale-frames.lisp" :SYSTEM "eikonal.editor/chat" :LINES 313 :PURPOSE "运行状态那只鲸鱼的逐帧折线（fallback 数据，不是代码）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat.lisp" :SYSTEM "eikonal.editor/chat" :LINES 209 :PURPOSE "2026-11-02 LF1：本文件保留聊天状态/输入/对话 surface 的窗格类；" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/chat/questions-ask.lisp" :SYSTEM "eikonal.editor/files" :LINES 790 :PURPOSE "提问的界面：非阻塞 ASK-PANE、队列推进、超时与 ANSWER-USER-QUESTIONS。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/chat/questions-ask.lisp" :SYSTEM "eikonal.editor/files" :LINES 792 :PURPOSE "提问的界面：非阻塞 ASK-PANE、队列推进、超时与 ANSWER-USER-QUESTIONS。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/questions.lisp" :SYSTEM "eikonal.editor/files" :LINES 221 :PURPOSE "2026-11-02 LF1：本文件保留问题卡片/选择框的渲染；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/command-outcome.lisp" :SYSTEM "eikonal.editor/surface" :LINES 289 :PURPOSE "命令结果协议（Cut 2）：一条执行路径 + 结构化结果。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/comment-commands.lisp" :SYSTEM "eikonal.editor/windows" :LINES 38 :PURPOSE "注释命令：行注释前缀由模式声明（见 BASE:MODE-COMMENT-SYNTAX）。" :PACKAGES NIL :IMPORTS NIL)
@@ -338,9 +338,9 @@
 (:PATH "code/gui/clim-esa/frame-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 46 :PURPOSE "FRAME-LAYOUT --- one model for the frame's horizontal geometry." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gesture-read.lisp" :SYSTEM "eikonal.editor/chat" :LINES 80 :PURPOSE "共享的裸手势读取/规整：迷你缓冲、M-x 参数读取、提问面板共用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 333 :PURPOSE "启动、命令执行、重画与命令表/高亮。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 181 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 186 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 159 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 971 :PURPOSE "主窗格几何与启动 session。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 1029 :PURPOSE "主窗格几何与启动 session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 271 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 690 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands-log.lisp" :SYSTEM "eikonal.editor/help" :LINES 224 :PURPOSE "帮助日志/手势/document 窗口选择（GB1：从 HELP-BUFFER-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)

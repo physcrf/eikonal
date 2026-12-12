@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2 自由文本：ASK-PANE 也走 :question binding**：`ask-pane`
+  新增 `focus-kind`，打开时记录打开前 port focus，并用 `ask-pane-focus-frame` 的
+  modal binding 接管键盘焦点（关闭 `(to nil)` 恢复）；问题路径传
+  `:focus-kind :question`，所以自由文本与单选/多选同一类 binding。ASK-PANE 的
+  port 写点从 legacy 变成 binding（棘轮 total 12：binding 8、os 2、transitional 2）。
+  `check-question-focus` 36/0（含自由文本）、`check-ask-pane` 11/0（修正启动 focus
+  稳定后再记 previous）、`check-ask`/`check-ask-async`/`check-ui-state` 全绿，
+  `make test`/`make smoke` 全绿。偏差：字段编辑仍由 CLIM accept-values 负责，
+  form-cursor 没有驱动 Tab；golden/IME/record role 未做。
+
 - **2026-12-12 FM1.4 第二片：M-x 的 :mx modal binding**：`smex.lisp` 新增
   `smex-focus-frame` 与 open/close/activate；M-x 读键期间 port focus 由
   `:mx` binding 写，关闭走 `(to nil)` 恢复打开前焦点；重建候选复用同一 cursor

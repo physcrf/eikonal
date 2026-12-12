@@ -582,6 +582,7 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
         (%open-question-overlay frame pending question labels)
         (let ((state (eikonal.editor.base:ask-pane
                       (%question-fields question index count)
+                      :focus-kind :question
                       :callback
                       (lambda (result cancelled invalid)
                         (declare (ignore invalid))
@@ -623,6 +624,7 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
                 (list (list :name :value
                             :prompt (format nil "~a " (getf question :question))
                             :type 'string :default ""))
+                :focus-kind :question
                 :callback
                 (lambda (result cancelled invalid)
                   (declare (ignore invalid))

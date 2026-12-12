@@ -190,6 +190,27 @@
                        (getf (aref answers 0) :selected))))
           (setf (getf cl-user::*result* :click-closed)
                 (null (eikonal.editor.base::frame-question-focus frame))))
+        ;; 自由文本：没有选项时走 ASK-PANE，但仍是 :question binding。
+        (let* ((request '(:questions #((:question "Free?"))))
+               (pending (eikonal.editor.chat::%make-pending-question request nil))
+               (question (aref (getf request :questions) 0))
+               (state (eikonal.editor.chat::%open-question-pane
+                       frame pending question 1 1))
+               (focus (eikonal.editor.base::ask-pane-state-focus state))
+               (binding (and focus (eikonal.focus:current-binding focus))))
+          (setf (getf cl-user::*result* :free-ask-pane-p)
+                (typep state 'eikonal.editor.base::ask-pane-state))
+          (setf (getf cl-user::*result* :free-binding-kind)
+                (and binding (eikonal.focus:binding-kind binding)))
+          (setf (getf cl-user::*result* :free-port)
+                (eikonal.clim:port-keyboard-input-focus port))
+          (setf (getf cl-user::*result* :free-pane)
+                (eikonal.editor.base::ask-pane-state-pane state))
+          (eikonal.editor.base::ask-pane-finish state :cancel t)
+          (setf (getf cl-user::*result* :free-closed)
+                (null (eikonal.editor.base::ask-pane-state-focus state)))
+          (setf (getf cl-user::*result* :free-cancelled)
+                (eikonal.editor.chat::pending-question-cancelled-p pending)))
         (setf (getf cl-user::*result* :done) t))
     (error (condition)
       (setf cl-user::*error* condition))))
@@ -282,7 +303,18 @@
                             (getf result :click-answer))
                     (format nil "answer=~s" (getf result :click-answer)))
              (check "点行选择后 binding 关闭"
-                    (getf result :click-closed)))))
+                    (getf result :click-closed))
+             (check "自由文本走 ASK-PANE"
+                    (getf result :free-ask-pane-p))
+             (check "自由文本 ASK-PANE 的 binding 是 :question"
+                    (eq :question (getf result :free-binding-kind))
+                    (format nil "kind=~s" (getf result :free-binding-kind)))
+             (check "自由文本打开时 port focus 在 ASK-PANE"
+                    (eq (getf result :free-pane) (getf result :free-port)))
+             (check "自由文本取消后 binding 关闭"
+                    (getf result :free-closed))
+             (check "自由文本取消后 pending 标记 cancelled"
+                    (getf result :free-cancelled)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

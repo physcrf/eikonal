@@ -98,8 +98,12 @@
        (check "离屏 editor frame 起来"
               (and (wait-until (lambda () (and *frame* (eikonal.editor.api:editor-window *frame*))))
                    (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
+       ;; 启动时的 focus-gained 可能晚一拍才把 port focus 放到 activity pane；
+       ;; 等它稳定再记“打开前焦点”。
+       (sleep 0.2)
        (setf *previous-focus*
              (eikonal.clim:port-keyboard-input-focus (eikonal.clim:port *frame*)))
+
        ;; Open the form; it should return immediately.
        (eikonal.clim:execute-frame-command *frame*
                                           '(eikonal.editor.base::com-probe-ask-pane))

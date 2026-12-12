@@ -90,21 +90,26 @@ CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），�
 (defmethod eikonal.clim:handle-event :after
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
      (event eikonal.clim.extensions:window-manager-focus-event))
-  "OS 焦点回来时：标 :active，并把键盘焦点还给 FOCUS-TARGET 的 caret pane。
-CLIM 默认会把 port focus 设成 top-level sheet；那之后按键没有活动窗格接。"
+  "OS 焦点回来时：标 :active；真正从失焦恢复时把键盘焦点还给 activity pane。
+
+只在“之前不是 active”的恢复上接管；启动/重复 focus-gained 不抢用户焦点。
+`(setf (port-keyboard-input-focus port) top-level-sheet)` 在 CLIM 里会解析成
+top-level sheet 记着的 focused-sheet，所以不能靠 current == sheet 判断。"
   (declare (ignore event))
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
-      (eikonal.focus:handle-frame-focus frame :active)
-      (let* ((port (ignore-errors (eikonal.clim:port sheet)))
-             (target (or (ignore-errors
-                           (focus-target-caret-pane
-                            (eikonal.editor.surface:focus-target frame)))
-                         (ignore-errors
-                           (focus-target-present-pane
-                            (eikonal.editor.surface:focus-target frame))))))
-        (when (and port target)
-          (setf (eikonal.clim:port-keyboard-input-focus port) target))))))
+      (let ((was-active (eq (eikonal.focus:frame-focus-state frame) :active)))
+        (eikonal.focus:handle-frame-focus frame :active)
+        (unless was-active
+          (let* ((port (ignore-errors (eikonal.clim:port sheet)))
+                 (target (or (ignore-errors
+                               (focus-target-caret-pane
+                                (eikonal.editor.surface:focus-target frame)))
+                             (ignore-errors
+                               (focus-target-present-pane
+                                (eikonal.editor.surface:focus-target frame))))))
+            (when (and port target)
+              (setf (eikonal.clim:port-keyboard-input-focus port) target))))))))
 
 (defun caret-shown-p (pane)
   "PANE 上该不该画光标：只有 FOCUS-TARGET 的 CARET-PANE 画一根。

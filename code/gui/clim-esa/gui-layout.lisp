@@ -789,10 +789,72 @@ returned with TIMED-OUT true.
 
 (defstruct (ask-pane-state (:constructor %make-ask-pane-state))
   frame pane fields done result cancelled invalid callback enforce-validation
-  previous-focus style
+  focus style
   ;; 自定义显示函数 (STREAM STATE)；非空时整张表单由它画（提问的选择框走这条），
   ;; 不再画字段与 OK/Cancel —— 选项自己就是可点的 presentation。
   displayer)
+
+;;; ---------------------------------------------------------------------------
+;;; FM1.2：ASK-PANE 的 modal binding
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 表单内容仍由 CLIM accept-values-pane 编辑（字段/IME 不重写）；binding 只拥有
+;;; port focus：打开是 modal push，关闭是 (to nil)，恢复打开前窗格。字段序列是
+;;; LIST-NAVIGABLE，cursor 是 FORM-CURSOR，留给后续把 Tab/字段焦点接进来。
+
+(defclass ask-pane-focus-frame (eikonal.focus:focus-frame)
+  ((port :initarg :port :reader ask-pane-focus-frame-port)
+   (restore-target :initarg :restore-target :initform nil
+                   :accessor ask-pane-focus-frame-restore-target)))
+
+(defmethod eikonal.focus::%frame-port-focus-apply ((frame ask-pane-focus-frame) target)
+  (let* ((port (ask-pane-focus-frame-port frame))
+         (before (and port (ignore-errors
+                             (eikonal.clim:port-keyboard-input-focus port))))
+         (target (or target (ask-pane-focus-frame-restore-target frame))))
+    (when (and port target)
+      (setf (eikonal.clim:port-keyboard-input-focus port) target))
+    (lambda ()
+      (when (and port before)
+        (ignore-errors
+          (setf (eikonal.clim:port-keyboard-input-focus port) before))))))
+
+(defun ask-pane-focus-open (state fields pane &key (kind :ask-pane) restore-target)
+  (let* ((rows (coerce (loop for field in fields
+                             for index from 0
+                             collect (eikonal.focus:make-list-row
+                                      :label (or (getf field :name) "")
+                                      :id (getf field :name)
+                                      :source-index index))
+                       'vector))
+         (navigable (eikonal.focus:make-list-navigable :rows rows))
+         (cursor (make-instance 'eikonal.focus:form-cursor
+                                :location (eikonal.focus:make-location
+                                           :navigable navigable
+                                           :position 0 :revision 0)))
+         (frame (ask-pane-state-frame state))
+         (focus (make-instance 'ask-pane-focus-frame
+                               :port (eikonal.clim:port frame)
+                               :restore-target
+                               (or restore-target
+                                   (ignore-errors
+                                     (eikonal.clim:port-keyboard-input-focus
+                                      (eikonal.clim:port frame)))))))
+    (eikonal.focus:register-cursor focus cursor)
+    (eikonal.focus:activate-binding focus cursor
+                                    :kind kind
+                                    :pane pane
+                                    :event-target pane
+                                    :reason :modal-push)
+    (setf (ask-pane-state-focus state) focus)
+    focus))
+
+(defun ask-pane-focus-close (state)
+  (let ((focus (ask-pane-state-focus state)))
+    (when focus
+      (eikonal.focus::deactivate-binding focus :reason :modal-pop)
+      (setf (ask-pane-state-focus state) nil))
+    focus))
 
 (defun ask-pane-result (state)
   "Submitted alist, or NIL before the form is done."
@@ -833,11 +895,7 @@ returned with TIMED-OUT true.
             (ask-pane-state-cancelled state) (not (null cancel))
             (ask-pane-state-invalid state) invalid)
       (with-noted-errors () (close-overlay frame :ask-pane))
-      (with-noted-errors ()
-        (let ((port (eikonal.clim:port frame)))
-          (when (and port (ask-pane-state-previous-focus state))
-            (setf (eikonal.clim:port-keyboard-input-focus port)
-                  (ask-pane-state-previous-focus state)))))
+      (with-noted-errors () (ask-pane-focus-close state))
       (with-noted-errors ()
         (let ((parent (eikonal.clim:sheet-parent pane)))
           (when parent
@@ -875,7 +933,8 @@ returned with TIMED-OUT true.
                "Cancel"
                (ask-pane-finish state :cancel t))))))))
 
-(defun ask-pane (fields &key callback timeout enforce-validation style displayer rows)
+(defun ask-pane (fields &key callback timeout enforce-validation style displayer rows
+                       (focus-kind :ask-pane))
   "Open FIELDS in a non-blocking accept-values-pane; return its state.
 
 The pane is adopted into the rack above the minibuffer (same host as the M-x
@@ -885,6 +944,9 @@ pressed.  Use ASK-PANE-RESULT / ASK-PANE-CANCELLED to poll, or ASK-PANE-SUBMIT
 to drive it programmatically.
 "
   (let* ((frame eikonal.clim:*application-frame*)
+         (port (eikonal.clim:port frame))
+         (previous-focus (and port (ignore-errors
+                                     (eikonal.clim:port-keyboard-input-focus port))))
          (parent (extended-command-overlay-parent frame)))
     (unless parent
       (error "ASK-PANE: no rack above the minibuffer"))
@@ -919,10 +981,10 @@ to drive it programmatically.
         (eikonal.clim:resize-sheet pane width height)
         (eikonal.clim:move-sheet pane x y))
       (eikonal.clim:raise-sheet pane)
-      (let ((port (eikonal.clim:port frame)))
-        (setf (ask-pane-state-previous-focus state)
-              (eikonal.clim:port-keyboard-input-focus port))
-        (setf (eikonal.clim:port-keyboard-input-focus port) pane))
+      ;; 先装 binding（记录打开前 port focus），再登记浮层；open-overlay 会
+      ;; raise/redisplay，晚一步捕获会把聊天输入框当成“打开前焦点”。
+      (ask-pane-focus-open state fields pane :kind focus-kind
+                           :restore-target previous-focus)
       (open-overlay frame :ask-pane :pane pane :modal t)
       (when timeout
         (eikonal.clim:schedule-function-event
@@ -958,11 +1020,7 @@ this only disowns the pane, closes the overlay and restores keyboard focus.
   (when (and state (not (ask-pane-state-done state)))
     (setf (ask-pane-state-done state) t)
     (with-noted-errors () (close-overlay (ask-pane-state-frame state) :ask-pane))
-    (with-noted-errors ()
-      (let ((port (eikonal.clim:port (ask-pane-state-frame state))))
-        (when (and port (ask-pane-state-previous-focus state))
-          (setf (eikonal.clim:port-keyboard-input-focus port)
-                (ask-pane-state-previous-focus state)))))
+    (with-noted-errors () (ask-pane-focus-close state))
     (with-noted-errors ()
       (let* ((pane (ask-pane-state-pane state))
              (parent (and pane (eikonal.clim:sheet-parent pane))))
