@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1 焦点模型 FM1.0–FM1.1**：新增
+  [documentation/focus-model.md](documentation/focus-model.md)（L0–L3
+  navigable/cursor/binding/projection + L4、C1–C31、CL 协议形态、GUI 运行时合同），
+  并把 caret/interaction-state/focus-state-machine/model-and-interaction 的职责边界
+  改成链接。新纯层系统 `eikonal.focus`（`code/focus/`，不依赖 CLIM/base）落地
+  deftype/条件/值类型、cursor 默认方法、`focus-plan`+journal+
+  `with-focus-transition`（error/throw/return-from 回滚、commit/abort 非法状态）、
+  `damage-between`/`cursor-delta`、离屏 `focus-frame`（binding 栈、modal
+  push/pop、generation、队列、OS 焦点状态）；套件 199/0，`check-focus-protocol`
+  23/0，`check-focus-bench` 每键 p95 0.93µs（10MB+4 分窗，假 view）。未接真 GUI，
+  FM1.2 起收问题框。
+
 - **2026-12-12 EM3 fix-only 第 2 次 + prompt/schema 预算**：同配置第二次 fix-only 是
   131 calls / 128 steps / 208,936 tokens（第一次 89 / 87 / 126,444；DSH 77 / 62 /
   106,246），方差很大，不能把 1.19× 当已达成。新探针 `check-prompt-budget` 测得

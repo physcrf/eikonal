@@ -1,0 +1,234 @@
+;;; protocol.lisp --- FM1.1 协议先于实现：deftype、条件、generic、ftype。
+;;;
+;;; 本文件只允许出现类型/条件/generic 声明；struct/class 定义在 types.lisp，
+;;; 事务在 transaction.lisp，damage 默认方法在 projection.lisp。顺序由 ASD 写死。
+
+(cl:in-package #:eikonal.focus)
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 类型词汇
+;;; ---------------------------------------------------------------------------
+
+(deftype revision () '(integer 0 *))
+(deftype generation () '(integer 0 *))
+(deftype space () '(member :device :pane :content :layout))
+(deftype role () '(member :caret :caret-inactive :selection :mark :hover
+                          :preview-caret :preedit))
+(deftype unit () '(member :character :word :sentence :paragraph :line
+                          :item :cell :field :match))
+(deftype reason () '(member :mouse :command :modal-push :modal-pop
+                            :layout-fallback :window-switch :focus-loss))
+
+(declaim (ftype (function (t &optional t) t) check-revision check-generation
+                              check-space check-role check-unit check-reason))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 条件层级
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 所有焦点失败都从 FOCUS-ERROR 派生；调用方可以用 handler-case 抓大类，
+;;; 也可以按子类给 restart。条件本身不做事，restart 在信号点用 RESTART-CASE 装。
+
+(define-condition focus-error (error)
+  ((message :initarg :message :initform nil :reader focus-error-message))
+  (:report (lambda (condition stream)
+             (format stream "焦点错误：~a"
+                     (or (focus-error-message condition)
+                         (type-of condition))))))
+
+(define-condition stale-generation (focus-error)
+  ((expected :initarg :expected :initform nil :reader stale-generation-expected)
+   (actual   :initarg :actual   :initform nil :reader stale-generation-actual))
+  (:default-initargs :message "异步回调的 generation 已过期")
+  (:report (lambda (condition stream)
+             (format stream "焦点错误：stale generation（期望 ~s，收到 ~s）"
+                     (stale-generation-expected condition)
+                     (stale-generation-actual condition)))))
+
+(define-condition cursor-detached (focus-error)
+  ((cursor :initarg :cursor :initform nil :reader cursor-detached-cursor))
+  (:default-initargs :message "cursor 已脱离 navigable 或未注册")
+  (:report (lambda (condition stream)
+             (format stream "焦点错误：cursor ~s 已 detached"
+                     (cursor-detached-cursor condition)))))
+
+(define-condition navigable-boundary (focus-error)
+  ((navigable :initarg :navigable :initform nil :reader navigable-boundary-navigable)
+   (position  :initarg :position  :initform nil :reader navigable-boundary-position)
+   (unit      :initarg :unit      :initform nil :reader navigable-boundary-unit)
+   (direction :initarg :direction :initform nil :reader navigable-boundary-direction))
+  (:default-initargs :message "已到 navigable 边界")
+  (:report (lambda (condition stream)
+             (format stream "焦点错误：~a 在 ~s 的 ~s 边界"
+                     (navigable-boundary-direction condition)
+                     (navigable-boundary-position condition)
+                     (navigable-boundary-unit condition)))))
+
+(define-condition projection-error (focus-error)
+  ((view   :initarg :view   :initform nil :reader projection-error-view)
+   (cursor :initarg :cursor :initform nil :reader projection-error-cursor))
+  (:default-initargs :message "投影失败")
+  (:report (lambda (condition stream)
+             (format stream "焦点错误：view ~s 投影 cursor ~s 失败"
+                     (projection-error-view condition)
+                     (projection-error-cursor condition)))))
+
+(define-condition invalid-focus-state (focus-error)
+  ((operation  :initarg :operation  :initform nil :reader invalid-focus-state-operation)
+   (transition :initarg :transition :initform nil :reader invalid-focus-state-transition))
+  (:default-initargs :message "非法的焦点状态转换")
+  (:report (lambda (condition stream)
+             (format stream "焦点错误：~a 不适用于状态 ~s"
+                     (invalid-focus-state-operation condition)
+                     (and (invalid-focus-state-transition condition)
+                          (transition-status (invalid-focus-state-transition condition)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. L0：navigable
+;;; ---------------------------------------------------------------------------
+;;;
+;;; NEXT/PREV 到头返回 NIL（总函数），不抛导航错误；需要错误语义的调用方
+;;; 自己按 NIL 发 NAVIGABLE-BOUNDARY。ITEM-AT 对非法位置给 NIL。
+;;; ENTER 返回 (values child-navigable child-position)，不可进入给 NIL。
+
+(defgeneric navigable-next (navigable position unit)
+  (:documentation "POSITION 在 UNIT 上的下一个位置；到头 NIL。"))
+
+(defgeneric navigable-prev (navigable position unit)
+  (:documentation "POSITION 在 UNIT 上的前一个位置；到头 NIL。"))
+
+(defgeneric navigable-item-at (navigable position)
+  (:documentation "POSITION 对应的条目/内容；非法位置 NIL。"))
+
+(defgeneric navigable-enter (navigable position)
+  (:documentation "进入 POSITION（嵌套容器）：返回 child-navigable + child-position。"))
+
+(defgeneric navigable-capabilities (navigable)
+  (:documentation "这个 navigable 支持的 unit 列表，例如 (:character :word)。"))
+
+(defgeneric navigable-revision (navigable)
+  (:documentation "navigable 的内容 revision；编辑成功一次 +1。"))
+
+(defgeneric position= (navigable first second)
+  (:documentation "同一 navigable 内两个位置是否相同（不是拼法比较）。"))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. L1：cursor
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 破坏性操作（CURSOR-MOVE/SELECT）返回 cursor 本身；需要值的调用方用
+;;; CURSOR-MOVED/SELECTED。CURSOR-MOVE 的默认方法按 MOVABLE-NEXT/PREV 实现，
+;;; 适配器只需实现 navigable 的三个方法。CURSOR-ACTIVATE 返回 action/thunk，
+;;; 由外层 transition 提交后执行，禁止在 cursor 操作栈上重入 transition。
+
+(defgeneric cursor-move (cursor operation)
+  (:documentation "按 OPERATION 移动 CURSOR（破坏性）；返回 cursor。"))
+
+(defgeneric cursor-moved (cursor operation)
+  (:documentation "按 OPERATION 计算新 location（纯）；不修改 CURSOR。"))
+
+(defgeneric cursor-select (cursor operation)
+  (:documentation "设置 anchor/marks（破坏性）；返回 cursor。"))
+
+(defgeneric cursor-selected (cursor operation)
+  (:documentation "纯查询 anchor/marks：返回 (values anchor marks)。"))
+
+(defgeneric cursor-activate (cursor)
+  (:documentation "返回 action/thunk；由 transition 提交后执行。"))
+
+(defgeneric cursor-cancel (cursor)
+  (:documentation "取消 cursor 的临时状态；返回 cursor。"))
+
+(defgeneric cursor-jump (cursor location)
+  (:documentation "跳到 LOCATION；返回 cursor。"))
+
+(defgeneric cursor-begin-transaction (cursor)
+  (:documentation "开始 preview 事务（记录 origin）。"))
+
+(defgeneric cursor-preview (cursor location)
+  (:documentation "preview 到 LOCATION，不提交。"))
+
+(defgeneric cursor-commit (cursor)
+  (:documentation "提交 preview：丢弃 origin。"))
+
+(defgeneric cursor-rollback (cursor)
+  (:documentation "回滚 preview：恢复 origin。"))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. L3：view-services
+;;; ---------------------------------------------------------------------------
+;;;
+;;; VIEW-LOCATION-GEOMETRY 是“只按 location 算几何”的热路径入口（每键 cursor-delta
+;;; 用它，不构造临时 cursor）；VIEW-CURSOR-GEOMETRY 允许 view 读取 cursor 上的
+;;; projection 提示（side/goal/prefix）。两者都返回 geometry-rect 列表或 NIL。
+
+(defgeneric view-location-geometry (view location)
+  (:documentation "LOCATION 在 VIEW 中的几何（geometry-rect 列表）。"))
+
+(defgeneric view-cursor-geometry (view cursor)
+  (:documentation "CURSOR 在 VIEW 中的当前几何（含 projection 提示）。"))
+
+(defgeneric view-cursor-at-point (view x y space)
+  (:documentation "SPACE 坐标 (X, Y) 命中的 cursor/location；未命中 NIL。"))
+
+(defgeneric view-rect->cursor (view geometry-rect)
+  (:documentation "GEOMETRY-RECT 对应的 cursor/location；必须与 geometry 互逆。"))
+
+(defgeneric view-ensure-visible (view cursor)
+  (:documentation "返回滚动量 + 锚点，不直接改滚动状态。"))
+
+(defgeneric view-scroll (view cursor delta space)
+  (:documentation "按 DELTA 滚动 SPACE；返回滚动量，不直接写 view 状态。"))
+
+(defgeneric view-preferred-cell (view cursor hint)
+  (:documentation "软换行 side / goal column 的受限提示；存在 projection state。"))
+
+(defgeneric damage-between (view old-geometry new-geometry &key revision extra)
+  (:documentation "旧/新几何的 damage 集合；geometry 不是 damage。"))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. L2：frame / binding / transition
+;;; ---------------------------------------------------------------------------
+;;;
+;;; CURRENT-BINDING 每帧恰好一个；FOCUS-FRAME 是 FM1.1 的离屏宿主，真 GUI frame
+;;; 在 FM1.3 继承它或转发同样的方法。WITH-FOCUS-TRANSITION 是唯一事务入口。
+
+(defgeneric current-binding (frame)
+  (:documentation "FRAME 当前的 live binding；栈空 NIL。"))
+
+(defgeneric frame-focus-state (frame)
+  (:documentation "FRAME 的 OS 焦点：:active / :inactive / :hidden。"))
+
+(defgeneric handle-frame-focus (frame state)
+  (:documentation "OS/WM 焦点事件唯一入口；只改状态，不搬 binding。"))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 类型检查小工具
+;;; ---------------------------------------------------------------------------
+;;;
+;;; CHECK-TYPE 展开成 TYPEP；这些包装只是把 deftype 名字和参数名固定下来，
+;;; 让适配器/探针的失败信息一致。
+
+(defun check-revision (value &optional (name 'revision))
+  (check-type value revision name)
+  value)
+
+(defun check-generation (value &optional (name 'generation))
+  (check-type value generation name)
+  value)
+
+(defun check-space (value &optional (name 'space))
+  (check-type value space name)
+  value)
+
+(defun check-role (value &optional (name 'role))
+  (check-type value role name)
+  value)
+
+(defun check-unit (value &optional (name 'unit))
+  (check-type value unit name)
+  value)
+
+(defun check-reason (value &optional (name 'reason))
+  (check-type value reason name)
+  value)

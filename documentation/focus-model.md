@@ -154,8 +154,8 @@ form 用字段矩形，window 用 pane 矩形。不要造一个通用布局引�
 (defstruct (location (:copier nil)) navigable position revision)
 (defstruct (geometry-rect (:copier nil)) rect space clip role)
 (defstruct (damage-rect (:copier nil)) geometry revision)
-(defstruct (focus-plan (:copier nil)) from to cursor-change damage effects scroll
-  ime overlays)
+(defstruct (focus-plan (:copier nil)) from to reason generation stack-operation
+  cursor-change damage effects scroll ime overlays)
 (defstruct (marker (:copier nil)) location)
 
 (defclass cursor ()
@@ -207,13 +207,14 @@ form 用字段矩形，window 用 pane 矩形。不要造一个通用布局引�
 (defgeneric cursor-rollback (cursor))
 
 ;; L3
-(defgeneric view-cursor-geometry (view cursor)) ; -> geometry-rect list
+(defgeneric view-location-geometry (view location)) ; -> geometry-rect list（热路径）
+(defgeneric view-cursor-geometry (view cursor)) ; -> geometry-rect list（含投影提示）
 (defgeneric view-cursor-at-point (view x y space))
 (defgeneric view-rect->cursor (view geometry-rect))
 (defgeneric view-ensure-visible (view cursor))
 (defgeneric view-scroll (view cursor delta space))
 (defgeneric view-preferred-cell (view cursor hint))
-(defgeneric damage-between (view old-geometry new-geometry &key extra))
+(defgeneric damage-between (view old-geometry new-geometry &key revision extra))
 ```
 
 `cursor-move` 的破坏性语义必须写死；需要值的地方用 `cursor-moved`。
@@ -234,6 +235,9 @@ form 用字段矩形，window 用 pane 矩形。不要造一个通用布局引�
   操作以外的语义；picker 的 `:item`、表格的 `:cell`、表单的 `:field`、搜索的
   `:match` 都是 unit。
 - `reason`：转移原因，进 trace；`with-focus-transition` 要求显式给。
+- 标准 operation 值：`move-operation`（unit/direction/count）与
+  `select-operation`（:anchor/:mark/:clear + position/marks）。适配器可以定义
+  自己的 operation 类型，但默认 cursor 方法只认这两个。
 - 相等：`location=` 比较 `(navigable eq, position, revision)`；`damage=` 比较
   geometry（含 space/clip/role）+ revision；`cursor=` 比较身份（`eq`）而不是
   location。
@@ -319,8 +323,11 @@ form 用字段矩形，window 用 pane 矩形。不要造一个通用布局引�
 `view-ensure-visible`、`view-scroll`、`view-preferred-cell`、`damage-between`。
 要求：
 
+- `location → geometry`：`view-location-geometry` 是热路径入口（每键 cursor-delta
+  用它，不构造临时 cursor）；
 - `cursor → geometry`：返回 `geometry-rect` 列表（rect/space/clip/role），供画/
-  命中/局部重画；
+  命中/局部重画；`view-cursor-geometry` 默认退到 location 版本，子类再加 side/
+  goal 提示；
 - `point → cursor`：点击/拖选/hit-test；
 - `rect → cursor`：必须与 geometry 互逆（同一像素点同一 cursor/location）；
 - `ensure-visible` / `scroll`：返回滚动量 + 锚点，不直接改滚动状态；
@@ -348,8 +355,10 @@ view-hints（`caret-presentation` 的 side/goal、前缀停靠位）按 `(view, 
 
 ### 4.4 geometry 与 damage 分开
 
-- `view-cursor-geometry` 返回**当前**几何；`damage-between` 用旧/新几何 + 显式
-  invalidate 算 damage；不要拿 geometry 当 damage，也不要把 damage 当投影结果。
+- `view-cursor-geometry` / `view-location-geometry` 返回**当前**几何；
+  `damage-between (view old new &key revision extra)` 用旧/新几何 + 显式
+  invalidate 算 damage（revision 由调用方给）；不要拿 geometry 当 damage，也不要
+  把 damage 当投影结果。
 - 每键只产生 `cursor-delta`（old/new location + damage）；只有 binding 变化进
   `with-focus-transition`（C29）。
 - damage 是 `(geometry-rect, revision)` 的集合；`geometry-rect` 内含
@@ -681,10 +690,15 @@ last-transition: {from, to, cause, generation, damage}
   view-scroll view-preferred-cell`、`current-binding frame-focus-state`、
   `with-focus-transition activate-binding`、`focus-error stale-generation
   cursor-detached navigable-boundary projection-error invalid-focus-state`。
+- **实际导出面以 `dev/focus-exports.txt` 为基线**（`check-focus-protocol` 只降不升；
+  新增/删除导出要显式更新基线并说明理由）。FM1.1 落地 192 个导出，绝大多数是
+  struct/class 的构造器与访问器；内部实现符号（`%frame-*`、`%cursor-*`）不导出。
 - `eikonal.api` 只 re-export 稳定符号；**不要**继续往 `eikonal.base` 加协议。
 - 所有协议对象/值有 `print-object`、文档字符串；值类型 `:copier nil`。
 - **验收**：`check-focus-protocol` 断言包存在、导出面与基线一致、protocol 先于
-  implementation 加载、无 `eikonal.base` 新导出。
+  implementation 加载、无 `eikonal.base` 新导出。FM1.1 已落地：
+  `eikonal.focus` 系统 + `eikonal.focus/tests` 199/0，`check-focus-protocol`
+  23 项 0 失败，`check-focus-bench` 记录每键 p95 < 1µs（10MB + 4 分窗，假 view）。
 
 ## 9. 切片与硬规则
 

@@ -1,0 +1,254 @@
+;;; EIKONAL.FOCUS --- FM1 焦点模型协议包（FM1.1）。
+;;;
+;;; 这是协议的**唯一出口**：类型、条件、generic、事务入口与可观测访问器都在这里。
+;;; 具体 navigable/cursor/view 适配（文本文档、picker、窗口表）在后续切片里分别
+;;; 实现，不往这里堆。eikonal.base 不再新增焦点协议。
+;;;
+;;; 加载顺序（ASD 写死）：packages -> protocol -> types -> transaction -> projection。
+(cl:defpackage #:eikonal.focus
+  (:use #:common-lisp)
+  ;; CL 有同名的 SPACE 类型；焦点模型的 :device/:pane/:content/:layout 是
+  ;; 另一个概念，必须 shadow 成自己的符号，不能往 COMMON-LISP 上挂 deftype。
+  (:shadow #:space)
+  (:export
+   ;; ------------------------------------------------------------------
+   ;; 类型词汇（deftype）
+   ;; ------------------------------------------------------------------
+   #:revision
+   #:generation
+   #:space
+   #:role
+   #:unit
+   #:reason
+
+   ;; ------------------------------------------------------------------
+   ;; 值类型（immutable struct）
+   ;; ------------------------------------------------------------------
+   #:location
+   #:make-location
+   #:location-p
+   #:location-navigable
+   #:location-position
+   #:location-revision
+   #:location=
+
+   #:rect
+   #:make-rect
+   #:rect-p
+   #:rect-x
+   #:rect-y
+   #:rect-width
+   #:rect-height
+   #:rect=
+   #:rect-contains-p
+
+   #:geometry-rect
+   #:make-geometry-rect
+   #:geometry-rect-p
+   #:geometry-rect-rect
+   #:geometry-rect-space
+   #:geometry-rect-clip
+   #:geometry-rect-role
+   #:geometry=
+
+   #:damage-rect
+   #:make-damage-rect
+   #:damage-rect-p
+   #:damage-rect-geometry
+   #:damage-rect-revision
+   #:damage=
+
+   #:focus-plan
+   #:make-focus-plan
+   #:focus-plan-p
+   #:focus-plan-from
+   #:focus-plan-to
+   #:focus-plan-reason
+   #:focus-plan-generation
+   #:focus-plan-stack-operation
+   #:focus-plan-cursor-change
+   #:focus-plan-damage
+   #:focus-plan-effects
+   #:focus-plan-scroll
+   #:focus-plan-ime
+   #:focus-plan-overlays
+
+   #:marker
+   #:make-marker
+   #:marker-p
+   #:marker-location
+
+   #:cursor-delta
+   #:make-cursor-delta
+   #:cursor-delta-p
+   #:cursor-delta-old
+   #:cursor-delta-new
+   #:cursor-delta-damage
+   #:make-cursor-delta-between
+
+   #:binding-snapshot
+   #:make-binding-snapshot
+   #:binding-snapshot-p
+   #:binding-snapshot-kind
+   #:binding-snapshot-cursor-id
+   #:binding-snapshot-location
+   #:binding-snapshot-pane
+   #:binding-snapshot-event-target
+   #:binding-snapshot-command-table
+   #:binding-snapshot-generation
+
+   ;; ------------------------------------------------------------------
+   ;; 有身份的类
+   ;; ------------------------------------------------------------------
+   #:cursor
+   #:cursor-p
+   #:cursor-id
+   #:cursor-location
+   #:cursor-anchor
+   #:cursor-marks
+   #:copy-cursor
+   #:cursor-active-p
+
+   #:text-cursor
+   #:list-cursor
+   #:form-cursor
+
+   #:binding
+   #:binding-p
+   #:binding-kind
+   #:binding-cursor
+   #:binding-pane
+   #:binding-event-target
+   #:binding-command-table
+   #:binding-generation
+
+   #:view
+   #:view-p
+
+   #:focus-transition
+   #:focus-transition-p
+   #:transition-status
+   #:transition-plan
+   #:transition-journal
+   #:transition-generation
+
+   ;; 标准 operation 值（值语义；FM1.1 的默认 cursor 方法用它）
+   #:move-operation
+   #:make-move-operation
+   #:move-operation-p
+   #:move-operation-unit
+   #:move-operation-direction
+   #:move-operation-count
+
+   #:select-operation
+   #:make-select-operation
+   #:select-operation-p
+   #:select-operation-kind
+   #:select-operation-position
+   #:select-operation-marks
+
+   ;; ------------------------------------------------------------------
+   ;; L0 / L1 / L3 协议
+   ;; ------------------------------------------------------------------
+   #:navigable-next
+   #:navigable-prev
+   #:navigable-item-at
+   #:navigable-enter
+   #:navigable-capabilities
+   #:navigable-revision
+   #:position=
+
+   #:cursor-move
+   #:cursor-moved
+   #:cursor-select
+   #:cursor-selected
+   #:cursor-activate
+   #:cursor-cancel
+   #:cursor-jump
+   #:cursor-begin-transaction
+   #:cursor-preview
+   #:cursor-commit
+   #:cursor-rollback
+
+   #:view-location-geometry
+   #:view-cursor-geometry
+   #:view-cursor-at-point
+   #:view-rect->cursor
+   #:view-ensure-visible
+   #:view-scroll
+   #:view-preferred-cell
+   #:damage-between
+
+   ;; damage 代数
+   #:damage-union
+   #:damage-empty-p
+   #:damage-contains-p
+   #:damage-cover
+
+   ;; ------------------------------------------------------------------
+   ;; frame / binding 状态与事务入口
+   ;; ------------------------------------------------------------------
+   #:focus-frame
+   #:focus-frame-p
+   #:make-focus-frame
+   #:current-binding
+   #:frame-binding-stack
+   #:frame-focus-state
+   #:frame-focus-generation
+   #:frame-last-transition
+   #:frame-transition-in-flight
+   #:frame-transition-queue
+   #:frame-accepts-key-p
+   #:handle-frame-focus
+   #:register-cursor
+   #:find-cursor
+   #:unregister-cursor
+
+   #:with-focus-transition
+   #:activate-binding
+   #:apply-focus-plan
+   #:commit-focus-transition
+   #:abort-focus-transition
+
+   #:generation-current-p
+   #:ensure-current-generation
+
+   ;; ------------------------------------------------------------------
+   ;; 条件（focus-error 层级）
+   ;; ------------------------------------------------------------------
+   #:focus-error
+   #:focus-error-message
+   #:stale-generation
+   #:stale-generation-expected
+   #:stale-generation-actual
+   #:cursor-detached
+   #:cursor-detached-cursor
+   #:navigable-boundary
+   #:navigable-boundary-navigable
+   #:navigable-boundary-position
+   #:navigable-boundary-unit
+   #:navigable-boundary-direction
+   #:projection-error
+   #:projection-error-view
+   #:projection-error-cursor
+   #:invalid-focus-state
+   #:invalid-focus-state-operation
+   #:invalid-focus-state-transition
+
+   ;; ------------------------------------------------------------------
+   ;; 类型检查小工具（deftype + check-type；探针/适配器用）
+   ;; ------------------------------------------------------------------
+   #:check-revision
+   #:check-generation
+   #:check-space
+   #:check-role
+   #:check-unit
+   #:check-reason
+
+   ;; restart 名（普通符号；调用方 handler-bind 里 invoke-restart 要用同一个符号）
+   #:abort-transition
+   #:retry-projection
+   #:use-empty-damage
+   #:cancel-async-session
+   #:continue-with-old-binding
+   #:queue-transition))

@@ -1,8 +1,13 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0 完成，FM1.1 未开工；2026-12-12）**；拥有文件：本文件、
-`documentation/tasks/README.md`、`documentation/README.md`（只登记）。FM1.0 另拥有
-`documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；FM1.1 起的代码
+状态：**in-progress（FM1.0–FM1.1 完成，FM1.2 未开工；2026-12-12）**；拥有文件：
+本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
+FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
+FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
+tests + ASD）、`dev/probes/check-focus-{protocol,bench}.lisp`、
+`dev/focus-exports.txt`，以及测试接线 `code/test/all.lisp`、
+`code/test/eikonal.test.asd`、`dev/test-fast.lisp`；另重生成
+`documentation/systems.md` / `documentation/project-index.sexp`。FM1.2 起的代码
 文件在开窗时于本文件补「拥有文件」，不预先占用。
 
 ## 0. 为什么另立
@@ -580,7 +585,7 @@ last-transition: {from, to, cause, generation, damage}
 - 验收：文档存在、交叉链接通、覆盖矩阵无遗漏、§2.5/§3 每条都有接口/验收、C1–C31
   都有归属；不写代码，不动实现。
 
-### FM1.1 模型原语 + 事务形态 + damage 代数
+### FM1.1 模型原语 + 事务形态 + damage 代数（已完成，2026-12-12）
 
 - 类型落地：`deftype revision/generation/space/role/unit/reason`；
   `location/geometry-rect/damage-rect/focus-plan/marker` 是不可变 struct；
@@ -875,9 +880,64 @@ last-transition: {from, to, cause, generation, damage}
   与 `tasks/README.md` 均有入口。
 - 未跑 `make smoke`：FM1.0 不改 UI/代码，没有窗口可见变化。
 
-**遗留**：FM1.1 起（类型/事务/假 view/微基准）未开工；`eikonal.focus` 系统尚未
-创建；`check-focus-*` 探针尚未编写。§11 的待定项已在 §11.1 收口，若 FM1.1 实测
-推翻（例如 side 语义），回写本文并说明理由。
+**遗留**：FM1.1 已完成；FM1.2 起（列表 cursor + 问题框 + picker）未开工。§11 的
+待定项已在 §11.1 收口；FM1.1 实测没有推翻 location 值语义、side 归 view、
+blink 不启用这几条。
+
+### FM1.1（2026-12-12，完成）
+
+**产出**：新系统 `eikonal.focus`（`code/focus/eikonal.focus.asd`，纯 CL，不依赖
+CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> projection`。
+
+- `protocol.lisp`：`deftype revision/generation/space/role/unit/reason`、
+  `focus-error` 层级（stale-generation / cursor-detached / navigable-boundary /
+  projection-error / invalid-focus-state）、L0/L1/L3/L2 generic、`check-*` 包装。
+- `types.lisp`：值类型 `location`/`rect`/`geometry-rect`/`damage-rect`/
+  `focus-plan`/`marker`/`cursor-delta`/`binding-snapshot`（全部 `:copier nil`）、
+  有身份的 `cursor`/`text-cursor`/`list-cursor`/`form-cursor`/`binding`/`view`/
+  `focus-transition`；`print-object`、`location=`/`geometry=`/`damage=`；
+  `move-operation`/`select-operation`；cursor 默认方法（破坏性 `cursor-move` 与
+  纯 `cursor-moved` 分开，边界 NIL，preview 事务）。
+- `transaction.lisp`：离屏 `focus-frame`（binding 栈、generation、队列、
+  port/damage/IME/overlay/scroll 日志、cursor registry）；`focus-plan` + journal；
+  `apply-focus-plan` 固定 7 步顺序；`commit`/`abort` 幂等（第二次报
+  `invalid-focus-state`）；`with-focus-transition` 用 `unwind-protect` 对
+  error/throw/return-from 全部 abort/undo；`activate-binding` 存快照不存 live
+  alias；modal `:push`/`:pop`/`:replace`/`:clear`；转移中再次请求默认排队；
+  `generation-current-p`/`ensure-current-generation` + stale restarts；
+  `handle-frame-focus`（active/inactive/hidden）只改状态不搬 binding。
+- `projection.lisp`：`damage-between`（旧/新几何对称差 + extra，geometry 不变
+  不重复产生）、`damage-union`/`damage-contains-p`/`damage-cover`、
+  `make-cursor-delta-between`（每键 old/new location + damage，不构造
+  transition/plan）、view 协议默认（未实现就报 `projection-error` + restart）。
+- `tests.lisp`：假 list/tree navigable + 假 list/tree view + 会失败的 frame；
+  19 个 test 覆盖类型、值语义/打印、破坏/纯移动、几何↔命中↔矩形互逆、
+  damage/并集/包围盒、cursor-delta 热路径、transition apply/commit、
+  非局部退出回滚、apply 中途出错返滚、commit/abort 非法状态、modal 栈、
+  frame 焦点/stale generation、条件/restart、队列、身份/打印。
+
+**集成/探针**：
+
+- `eikonal.focus/tests` 加进 `eikonal.test`（`make test`）与 `dev/test-fast.lisp`；
+  `make test` 输出 `Running test suite FOCUS`，`make test-fast` 2222 ms。
+- `dev/probes/check-focus-protocol.lisp`：23 项 0 失败；含组件顺序、导出面
+  基线（`dev/focus-exports.txt`，192 个，只降不升）、1000 次每键移动不构造
+  transition/plan。
+- `dev/probes/check-focus-bench.lisp`（本机实测，记录不是门禁）：
+  - 10MB 文档 + 4 分窗，每键 key→caret+delta：p50 **0.86µs**、p95 **0.93µs**；
+  - 编辑映射 4 个 cursor + 投影 4 个 view：p50 **0.47µs**、p95 **0.53µs**；
+  - 1000 行 picker 打开/关闭：p50 **1.56µs**、p95 **4.31µs**；
+    过滤：p50 **160.65µs**、p95 **169.68µs**；内滚动一步：p50 **0.78µs**、
+    p95 **3.05µs**；
+  - 每键不构造 `focus-transition`/`focus-plan`：通过（计数不变）；
+  - 单次 max 4201µs 的一次性离群是 GC/首次分配，不是每键路径。
+- `make test`：`核心检查合计 = 383，失败 = 0` / `TEST-OK`（focus 套件
+  199/0 另行打印）；`make test-fast`：`TEST-FAST-OK`；
+  `make systems` / `make index` 重生成（`systems.md` 新增 `eikonal.focus` 行）。
+
+**未做**：真 GUI frame 继承 `focus-frame`（FM1.3）；问题框/picker 适配
+（FM1.2）；真 IME/sheet 的不可回滚副作用（FM1.2 起）；`eikonal.focus.implementation`
+包（FM1.2 需要具体适配器时再建，FM1.1 的全部实现都在协议包内，导出面由基线看住）。
 
 ## 9. 新会话 brief
 

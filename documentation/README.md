@@ -105,14 +105,17 @@
 
 ### 当前任务
 
-**当前任务：FM1 焦点模型（FM1.0 已完成，FM1.1 未开工）。** FM1.0 产出
+**当前任务：FM1 焦点模型（FM1.0–FM1.1 已完成，FM1.2 未开工）。** FM1.0 产出
 [focus-model.md](focus-model.md)：L0–L3 模型（navigable/cursor/binding/projection）、
 CL 协议形态（deftype/值 vs 身份/conditions/with-focus-transition）、C1–C31、以及
 OS/frame 焦点、单事件路由与原子转移、damage 代数/坐标空间、IME、异步/布局、
 picker widget、视觉 QA 等 GUI 运行时合同；`caret.md`/`interaction-state.md`/
-`focus-state-machine.md`/`model-and-interaction.md` 已按职责边界加链接。FM1.1 起
-按切片落地：先类型/条件/事务/假 view 与微基准，再收问题框（FM1.2）、分窗/OS 焦点
-（FM1.3）、M-x/isearch（FM1.4），最后才动文本文档 caret（FM1.5）。见
+`focus-state-machine.md`/`model-and-interaction.md` 已按职责边界加链接。FM1.1
+已落地 `code/focus/` 的 `eikonal.focus` 纯层系统（类型/条件/cursor 默认方法、
+`focus-plan`+journal+`with-focus-transition`、`damage-between`/`cursor-delta`、
+离屏 `focus-frame`），套件 199/0，探针 23/0，微基准每键 p95 0.93µs（10MB+4 分窗）。
+后续按切片：问题框（FM1.2）、分窗/OS 焦点（FM1.3）、M-x/isearch（FM1.4），最后
+才动文本文档 caret（FM1.5）。见
 [2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md)。
 EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成；新工作先按
 [tasks/README.md](tasks/README.md) §0 建任务文件。 EM1 与
