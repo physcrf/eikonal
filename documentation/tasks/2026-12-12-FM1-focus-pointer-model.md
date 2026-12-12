@@ -6,7 +6,10 @@ cursor、session caret 十七片、统一性/transition/延迟/fuzz 探针）；
 原编号续做，统一收进 §9 的 FM1.7.0–FM1.7.8（7.7 已移出 FM3）**：GUI 运动去重（DC1 后续）、caret 直写
 迁移、对象命中/preview、问题/picker 的 record role+IME、读循环统一、OS DPI/WM 与
 入库的 L3 harness（ASK-PANE 自绘表单已拆为 [FM3](2026-12-12-FM3-ask-pane-form.md)）。DC1（纯层运动引擎）与 FM2
-（manager/pane/modal）均已完成，是本轮的前提，不再是 design。拥有文件：
+（manager/pane/modal）均已完成，是本轮的前提，不再是 design。**后续的嵌套焦点收敛
+（context 树 + active path + modal layer）另立 [FM4](2026-12-12-FM4-focus-context-graph.md)；
+FM4 拥有 `documentation/focus-model.md` 的上下文图与 C 状态收敛，FM1 保留
+FM1.0–FM1.7 的切片与遗留。** 拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/

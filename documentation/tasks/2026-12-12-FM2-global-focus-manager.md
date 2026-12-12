@@ -11,6 +11,11 @@
 > 非目标：本任务不重做 pane 布局/渲染；不改变 document 编辑语义；不把 CLIM
 > output record 换成别的投影；不要求一次改完所有 legacy 直写。
 >
+> **后续**：[FM4](2026-12-12-FM4-focus-context-graph.md) 把 FM2 的 context
+> registry/modal stack/history 收敛为 `focus-context` 树 + 每 frame 的 active-path +
+> modal layer；FM2 的 per-frame、restore-target、pane snapshot 偏差由 FM4 重写，
+> 本文的“单一栈不够”结论保留。
+>
 > 关系：FM1 已完成 C1–C31、`eikonal.focus`、binding/transaction、session caret、
 > 问题框/分窗/OS focus、M-x/isearch cursor。本任务接替 FM1.5 里“唯一指针/全局
 > 栈”的部分，并把“窗口历史”和“模态层级”拆开；FM1 的探针与棘轮继续作为回归。

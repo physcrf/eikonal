@@ -1,0 +1,293 @@
+# FM4 焦点上下文图：scope 树 + modal layer + 文档收敛（设计）
+
+> 状态：**design（2026-12-12；F4.0 文档收敛已完成，F4.1–F4.7 未开工）**。拥有文件：本文件、
+> [focus-model.md](../focus-model.md)（上下文图与 C 状态的收敛）、
+> [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
+> 实现文件在开窗时按切片补进 §7。
+>
+> **决策（用户 2026-12-12）**：焦点嵌套**不能只靠栈**。栈只能表示一条 LIFO 路径；
+> 分窗、modal-from-picker、挂起/恢复、每 context 的 selection/goal、编辑后同时映射
+> 所有挂起 context，都需要 **context 树 + active path + modal layer**。本任务把
+> [focus-model.md](../focus-model.md) 的 L2 从“两层栈”改成上下文图，并清掉
+> FM2/FM3 之后留下的文档漂移。
+
+## 0. 结论先行
+
+- **L2 的载体**：`focus-context` 树（frame/pane/scope/modal）+ 每 frame 一条
+  `active-path`；`binding` 只是叶子投影。
+- **scope 不是 push/pop**：`enter-scope` / `exit-scope` / `suspend-scope` /
+  `resume-scope` / `reconcile` / `reanchor` 是显式代数；scope context 可以挂起、
+  复用、剪枝。
+- **modal 是 layer**：`push-modal` 快照 base-path + anchor；`pop-modal` 恢复
+  base-path；modal 与 scope 正交。
+- **state 是每 context 的快照**：`focus-state`（location/selection/goal/capability/
+  command-table/ime-policy/revision）；一个 view 一份 live cursor，挂起 context 只存
+  快照。
+- **binding 是叶子**：owner/command-table/capability/IME/pointer 由 active path
+  合成；不再有独立 owner 栈/第二个 binding 栈。
+- **事务按 path**：`focus-plan` 的 from/to 是 `focus-path` + context state 快照；
+  队列存请求并 revalidate；投影允许一次 `:deferred`，但 damage 完整、repair 幂等。
+- **文档收敛**：`focus-model.md` 的 C3/C4/C7/C11/C19/C30、owner、goal、unit、导出数、
+  ASD、port 写点、表格/数学适配器状态、交叉引用都在 F4.0 一次改完；不把旧说法
+  留到实现后。
+
+## 1. 现状与问题
+
+FM1/FM2/FM3 已把 navigable/cursor/binding/projection 的纯层、manager、列表/
+问题/M-x/isearch/ASK-PANE 做出来（带偏差），但 L2 仍是两套局部实现：
+
+- `focus-frame` 有 binding-stack/transition queue；`focus-manager` 有 context
+  registry/modal-stack/history；两者各自保存“当前位置”，没有统一的 context 树。
+- nested（表格/公式）靠位置派生 scope + `navigable-focus-state/restore`，没有
+  context 节点，也没有“挂起/恢复”语义；分窗 A→B→A 只能靠 pane manager 的
+  snapshot 拼。
+- `binding` 是 live 上下文，但 owner 在 prose 里有、类型里没有；`focus-target`
+  仍可能从 binding/owner 栈派生。
+- 事务的 from/to 是 binding 快照；C4 又写成“恢复 binding，不是快照”，两处矛盾。
+- `goal` 在 focus-model 里是 projection state，UC1 又把它放进 `text-cursor`；
+  两篇文档各写一套。
+- 文档还有 FM2 之后的漂移：`eikonal.focus.implementation` 不存在、192→341 导出、
+  6→13 port 写点、表格/数学适配器状态、`deactivate-binding` 是否存在。
+
+这些不是“实现没写完”那么简单：**栈模型本身表达不了非 LIFO 的焦点图**。FM4 先改
+模型，再改代码。
+
+## 2. 目标与非目标
+
+### 目标（硬）
+
+1. **context 树**：frame/pane/scope/modal 四类 context；每 frame 一条 active-path；
+   `binding` 是叶子投影。
+2. **scope 代数**：enter/exit/suspend/resume/reconcile/reanchor；scope-key 用稳定
+   `navigable-key`，不是对象引用；编辑后所有挂起 context 都映射。
+3. **modal layer**：push/pop 以 base-path 为恢复点；anchor 独立于 parent；modal 与
+   scope 正交；modal-from-picker 能回到 picker。
+4. **每 context 状态**：`focus-state` 快照（location/selection/goal/capability/
+   command-table/ime-policy/revision）；live cursor 只有一份，挂起只存快照。
+5. **binding 叶子化**：owner/command-table/capability/IME/pointer 沿 active path
+   合成；`focus-target` 是 path 的只读投影。
+6. **事务按 path**：from/to 是 path + state 快照；queue 存请求；abort 恢复
+   from-path；`:deferred` 投影有明确 repair。
+7. **文档收敛**：focus-model 的 L2/C 表/数字/链接与实现一致；C1–C31 有状态快照。
+8. **兼容**：FM1/FM2/FM3 的 probes 不回归；旧 API 至少保留一个发布周期；不新增门禁。
+
+### 非目标
+
+- 不重写 `document-motion`/caret cell/排版/CLIM output record；FM4 只改焦点状态载体。
+- 不重做 picker 虚拟化/问题框 UI；只把它们接到 modal context。
+- 不做跨 frame 单例 manager（当前 per-frame；是否需要另开任务）。
+- 不改用户可见行为，除非切片明确在修 bug。
+- 不在本任务里做完整可访问性/屏幕阅读器集成。
+
+## 3. 模型摘要
+
+完整模型见 [focus-model.md §1.3](../focus-model.md)；这里只记实现要点：
+
+```text
+frame
+  └─ pane（view 根，一份 live cursor）
+       ├─ scope(document)
+       │    └─ scope(table) → scope(cell)
+       │         └─ scope(formula) → scope(token)
+       └─ modal(question/M-x/isearch/help/ask)
+            └─ scope(field/list)
+```
+
+- **active-path**：每 frame 一条 root→leaf 链；`active-id` 决定叶子；`binding` 由
+  叶子 + 沿路径解算的 event-target/command-table 组成。
+- **scope context**：`key = (pane-id, navigable-key, path, kind)`；`lifetime =
+  :ephemeral` 的 scope 可在 reconcile 时剪枝；`persistent` 的 pane/modal 保留到关闭。
+- **modal context**：`parent` = push 时的叶子（pop 回原处），`base-path` = push 时的
+  active-path 快照，`anchor` = 几何锚点（可指向另一个 context/位置）。
+- **focus-state**：不可变快照；活跃叶子与 live cursor 同步；挂起 context 只存快照。
+- **owner**：不是 binding 槽；取 active path 上最近的 pane/modal context。
+- **goal**：`text-cursor` 槽，随 cursor 恢复；`side`/`prefix` 才是 projection state。
+
+## 4. 切片（每片一个窗口/提交，先红后绿）
+
+### F4.0 文档收敛与红基线（1–2 天；文档部分已完成）
+
+> 2026-12-12：focus-model 第三版、C1–C31 状态表、§14 漂移表、FM4 任务页与
+> README 登记已完成；红基线探针骨架未做，代码未动。
+
+**做**：
+
+- 更新 [focus-model.md](../focus-model.md)：L2 上下文图、C3/C4/C7/C11/C19/C30、owner、
+  goal、unit、ASD/导出、port 写点、表格/数学状态、交叉引用、§14 漂移表。
+- 新增 `check-focus-context` 的红基线骨架：path/context/state 类型、active-path、
+  scope-key、modal base-path；先只断言“现在没有统一 context 树”。
+- 静态清单：现有 binding-stack、manager modal-stack、pane snapshot、
+  `focus-target`/owner、`focus-plan` from/to、`goal` 写点的实际位置。
+- 不修改产品代码。
+
+**退出**：focus-model 与代码事实一致；C1–C31 有状态表；红基线稳定。
+
+### F4.1 context 类型 / registry / active path（2–3 天）
+
+**做**：
+
+- `focus-context`（id/kind/parent/state/key/modal-anchor/base-path/generation/
+  lifetime）、`focus-state`、`focus-path`、`binding` 叶子化（context-id；无 owner）。
+- `focus-registry`：id/key 索引；`active-id`；`active-path` 由 parent 派生；
+  `path=`/`context=`/`state=` 相等；generation。
+- 纯层测试：建树、切 active、path 快照/恢复、重复 id/key、悬空 parent、剪枝。
+
+**退出**：不接 GUI，纯层 `check-focus-context` 绿；每键移动不构造 path/transition。
+
+### F4.2 scope 代数（3–4 天）
+
+**做**：
+
+- `enter-scope`/`exit-scope`/`suspend-scope`/`resume-scope`/`reconcile`/`reanchor`；
+  scope-key 用 `navigable-key`；复用挂起 child。
+- 表格/公式：从 `document-navigable-at` 派生 scope-key；进入时快照父 context、
+  同一个 live cursor 移到 child 默认位置；退出恢复父 state。
+- 编辑/undo：reconcile 所有挂起 scope 的 location/selection；失效剪枝/fallback。
+- 测试：A→formula→B→table→A 恢复；同一 cell 两次 enter 不新建；编辑后 stale；
+  只读 scope 可移动/选择、不可编辑。
+
+**退出**：scope 不再用 push/pop 栈；table/formula probes 不回归；`check-focus-scope`
+/`check-focus-environment` 全绿。
+
+### F4.3 modal layer（2–3 天）
+
+**做**：
+
+- `push-modal(base-path, anchor)` / `pop-modal` / `reanchor`；modal context 的
+  parent = push 时叶子，base-path 快照；anchor 独立。
+- question/M-x/isearch/help/ASK-PANE 接 modal context；modal 里可 enter scope
+  （字段/列表），scope 里可 push modal（公式里开 M-x）。
+- overlay/sheet 生命周期与 modal context 对齐；anchor 消失时 close/reanchor 规则。
+- 测试：modal-from-picker 回 picker；modal 里 resize/theme/font/DPI；Esc 只 pop
+  modal，exit-scope 只退 scope；异步回调 generation。
+
+**退出**：`check-focus-modal-manager`/`check-focus-pane-manager`/`check-ask-form`
+不回归；新增 `check-focus-modal-layer` 绿。
+
+### F4.4 pane / frame / history（2–3 天）
+
+**做**：
+
+- 每个 pane 一条 context 根 + 一份 live cursor；pane activate 切 active-id；
+  分窗/关窗 suspend/abort；history 记 context-id，back/forward 激活整个 path。
+- `frame-focus-state`（`:active/:inactive`）与 `frame-visibility`
+  （`:visible/:obscured/:minimized/:hidden`）拆开；只有 focus-active+visible 收键。
+- 多 frame：各 frame 一条 active-path；OS focus 不跨 frame 共享 live 状态。
+- 测试：A→B→A、split/unsplit/close、minimize/restore、遮挡、失焦/恢复、
+  多 frame 键闸。
+
+**退出**：`check-focus-pane-manager`/`check-multi-frame-focus`/`check-frame-focus`
+全绿；A→B→A 恢复 cursor/selection/goal。
+
+### F4.5 binding 叶子 / 策略合成（2 天）
+
+**做**：
+
+- `binding` 只持 context-id/cursor/event-target/command-table/generation；owner 由
+  path 派生；`focus-target` 改为 path 投影。
+- command-table 取最近覆盖；capabilities 取交集（只读/选择/编辑按最严格）；
+  IME/pointer 策略取最近声明；`focus-target` 不再有独立 owner 栈。
+- 测试：modal > scope > pane > frame 的覆盖；只读交；问号/help/picker 的 owner；
+  `editor state` 能答“为什么是这个焦点”。
+
+**退出**：`check-focus-protocol`/`check-focus-unification` 绿；owner 不再有第二写点。
+
+### F4.6 事务 / queue / deferred（2–3 天）
+
+**做**：
+
+- `focus-plan` from/to 改为 `focus-path` + context state 快照；`apply` 顺序含
+  context 激活/挂起、port focus、damage、scroll、IME、overlay；journal 逆序 undo。
+- queue 存请求（context-id/scope-key/cursor/reason/generation）；出队 revalidate/
+  合并/丢弃过期；禁止把旧 `to-path` 再 apply。
+- `projection-status :deferred`：path/state 原子提交，投影/chrome 下一帧 repair；
+  damage 完整、repair 幂等；下一次 transition 前完成 repair。
+- `commit`/`abort` 只接受 `:pending`；重复报 `invalid-focus-state`。
+- 测试：中途 error/throw/return-from 回滚 from-path；queue 并发/过期；degraded
+  repair；每键不构造 transition/plan。
+
+**退出**：`check-focus-transition`/`check-focus-protocol` 绿；新增
+`check-focus-queue`/`check-focus-degraded` 绿。
+
+### F4.7 迁移 / 清理 / 文档（2–3 天）
+
+**做**：
+
+- 删除/降级两套局部栈：`focus-frame` binding-stack、`focus-manager` modal-stack、
+  pane snapshot 中重复的 active 状态；旧 API 保留兼容包装。
+- 静态审计：context 写点、active-id 写点、owner 派生点、`goal` 写点、
+  `view-state-caret`/`edit:point` 读点；只降不升。
+- 更新 focus-model/UC1/interaction-state/CHANGELOG；C1–C31 状态表；§14 漂移表。
+- 活窗 L3：分窗 A→B→A、公式/表格 enter/exit、modal-from-picker、失焦/恢复、
+  多 frame、IME。
+
+**退出**：`make test`/`test-fast`/`focus-acceptance`/`smoke` 按需跑过、红项记账；
+活窗 L3 矩阵完成；没有“两套 active 状态”。
+
+## 5. 验收判据（硬）
+
+1. **context 树**：frame/pane/scope/modal 四类节点；每 frame 一条 active-path；
+   `binding` 是叶子投影；无第二套 binding-stack/modal-stack。
+2. **scope 代数**：enter/exit/suspend/resume/reconcile/reanchor 全部有测试；
+   scope-key 稳定；编辑后挂起 context 全部映射；失效剪枝/fallback。
+3. **modal layer**：modal-from-picker 回 picker；anchor 消失 close/reanchor；
+   modal 里 enter scope、scope 里 push modal；Esc/exit 语义分离。
+4. **每 context 状态**：location/selection/goal/capability/command-table/ime-policy
+   快照；一个 view 一份 live cursor；A→B→A 恢复。
+5. **binding/owner**：owner 由 path 派生；command-table/capability/IME 沿路径合成；
+   `focus-target` 只读。
+6. **事务**：from/to path + state；queue 请求 revalidate；abort 恢复 from-path；
+   `:deferred` damage 完整/repair 幂等；commit/abort 重复报错。
+7. **文档**：focus-model 与代码一致；C1–C31 状态表；§14 漂移表；无旧数字。
+8. **回归/活窗**：test/test-fast/focus-acceptance/smoke 按需跑；活窗 L3 完成；
+   **没有 golden/活窗证据不算 GUI 完成**。
+
+## 6. 风险
+
+1. **重构面大**：context 树替换 binding-stack/modal-stack，GUI 管理器、pane、
+   question/M-x/isearch/help/ASK-PANE 都要接线；用 F4.0 红基线和兼容包装控制。
+2. **行为回归**：A→B→A、modal-from-picker、scope resume、selection/goal 恢复
+   容易错；每片必须有逐项对照和活窗。
+3. **scope 身份**：table/formula wrapper 每次新建；必须用 `navigable-key` +
+   `navigable=`，否则 context 复用/location= 会误判。
+4. **性能**：reconcile 所有挂起 context、path 快照、repair 可能增加分配；
+   F4.2/F4.6 记录 p50/p95，必要时惰性映射。
+5. **跨仓**：`eikonal.math` formula navigable 需要 pin + probe；不要只改 eikonal。
+6. **文档再次漂移**：每片结果写回 focus-model §14 和任务页 §8；数字以输出为准。
+
+## 7. 拥有文件
+
+> 开片时按需补；不一次全改。
+
+- 文档：[focus-model.md](../focus-model.md)、本文件、[tasks/README.md](README.md)、
+  [../README.md](../README.md)、[../model-and-interaction.md](../model-and-interaction.md)、
+  [../interaction-state.md](../interaction-state.md)、[../caret.md](../caret.md)、
+  [../../CHANGELOG.md](../../CHANGELOG.md)
+- 纯层：`code/focus/types.lisp`、`protocol.lisp`、`transaction.lisp`、`manager.lisp`、
+  `projection.lisp`、`picker.lisp`、`packages.lisp`、`eikonal.focus.asd`、`tests.lisp`
+- GUI/base：`code/gui/clim-esa/focus-pane-manager.lisp`、
+  `focus-modal-manager.lisp`、`focus-target.lisp`、`gui-events.lisp`、
+  `document-surface*.lisp`、`question-focus.lisp`、`isearch*.lisp`、`smex.lisp`、
+  `ask-form.lisp`；`code/base/document-focus-*.lisp`、`document-session*.lisp`
+- 跨仓：`eikonal.math/focus-navigable.lisp`（按 pin 协调，改完 `make pin`）
+- 探针：`dev/probes/check-focus-context.lisp`、`check-focus-scope.lisp`、
+  `check-focus-modal-layer.lisp`、`check-focus-queue.lisp`、
+  `check-focus-degraded.lisp`；扩展 `check-focus-*`/`check-caret-*`
+
+## 8. 结果（F4.0 文档部分）
+
+> 2026-12-12：focus-model 改为第三版（context 图/scope 代数/modal layer/active
+> path；C3/C4/C7/C11/C19/C30、owner、goal、unit、ASD、341 导出、13 port 写点、表格/
+> 公式状态、交叉引用、§14 漂移表）；新建本任务页并登记 tasks/README 与
+> documentation/README。未改产品代码；F4.1–F4.7 待开工。
+
+## 9. 相关
+
+- 焦点模型（本文档的上位合同）：[focus-model.md](../focus-model.md)
+- FM1：[2026-12-12-FM1-focus-pointer-model.md](2026-12-12-FM1-focus-pointer-model.md)
+- FM2：[2026-12-12-FM2-global-focus-manager.md](2026-12-12-FM2-global-focus-manager.md)
+- FM2 S4bc：[2026-12-12-FM2-S4bc-child-environment-focus.md](2026-12-12-FM2-S4bc-child-environment-focus.md)
+- FM3：[2026-12-12-FM3-ask-pane-form.md](2026-12-12-FM3-ask-pane-form.md)
+- UC1：[2026-12-12-UC1-document-cursor-projection.md](2026-12-12-UC1-document-cursor-projection.md)
+- 任务规则：[tasks/README.md](README.md)
+- 不设门禁：[no-gates.md](../no-gates.md)

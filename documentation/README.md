@@ -69,7 +69,7 @@
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
 | [document-contract.md](document-contract.md) | 目标 A → D（DS1 G0）：document 是唯一编辑契约，存储也换成节点；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
 | [model-and-interaction.md](model-and-interaction.md) | 模型与交互的统一口径：共享词汇、所有权、跨主题不变量；不是合并文档 | current |
-| [focus-model.md](focus-model.md) | 焦点模型：L0–L3（navigable/cursor/binding/projection）+ L4 记录；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-plan、conditions/restarts、with-focus-transition）；C1–C31；GUI 运行时合同（OS/frame 焦点、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | design 文档；FM1/FM2 实现已收口（带偏差，2026-12-12），FM3 自绘表单完成 |
+| [focus-model.md](focus-model.md) | 焦点模型：L0–L4（navigable/cursor/context 图 + binding 叶子/projection/records）；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-state/focus-path/focus-plan、conditions/restarts、with-focus-transition）；C1–C31 + 状态表；GUI 运行时合同（OS/frame 焦点与 visibility、active path、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | design 文档；FM1/FM2/FM3 已收口（带偏差，2026-12-12）；FM4 上下文图 design（F4.0 文档收敛已完成，代码未开工）；§14 记录本轮漂移修正 |
 | [tables.md](tables.md) | 表格：table/row/cell 模型、单元格段落规则、列宽/折行、路径位置与上下导航 | current |
 | [math-mode.md](math-mode.md) | 数学模式：公式对象/公式树/结构光标的所有权与进入退出；节点细节指 formula-nodes | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
@@ -105,7 +105,7 @@
 
 ### 当前任务
 
-**当前任务：FM1、FM2、FM3 均已完成（带偏差）；UC1 规划已立（design 第三版，未开工）。**
+**当前任务：FM1、FM2、FM3 均已完成（带偏差）；UC1 规划已立（design 第三版，未开工）；FM4 焦点上下文图已立（design，F4.0 文档收敛已完成，代码未开工）。**
 UC1（[任务页](tasks/2026-12-12-UC1-document-cursor-projection.md)）是 DC1 之后的
 根基统一规划：document 是 Lisp 对象序列/内容真相，cursor 是指向对象的指针
 （location+position+revision，加选区/goal），GUI 是两者的投影。统一口径是
@@ -116,8 +116,16 @@ document 是投影）、pointer 唯一、projection 完整：`document-cursor` �
 的 `EQ`；geometry/hit-test/IME/damage 走 focus 协议；全单位 parity；子环境单入口；
 L2 binding。切片 UC0–UC9；先做 UC0 审计/红基线（含读路径探针与 site/cursor/scope
 三个决定）。未开工，状态以任务页 §8 为准。
+FM4（[任务页](tasks/2026-12-12-FM4-focus-context-graph.md)）是焦点模型的收敛规划：
+**嵌套不能只靠栈**，改成 `focus-context` 树 + 每 frame 一条 active-path + modal
+layer + scope 代数（enter/exit/suspend/resume/reconcile/reanchor）；`binding` 只是
+叶子投影，owner/command-table/capability/IME 沿路径合成；一个 view 一份 live
+cursor，挂起 context 存 `focus-state` 快照；goal 归 `text-cursor`。同时清掉
+[focus-model.md](focus-model.md) 在 FM2/FM3 之后的漂移（C3/C4/C7/C11/C19/C30、owner、
+unit、341 导出、13 port 写点、表格/公式适配器状态、交叉引用）。切片 F4.0–F4.7；
+F4.0 文档部分已完成，F4.1–F4.7 未开工，状态以任务页 §8 为准。
 FM1（[任务页](tasks/2026-12-12-FM1-focus-pointer-model.md)）产出
-[focus-model.md](focus-model.md)（L0–L3、CL 协议、GUI 运行时合同）与
+[focus-model.md](focus-model.md)（L0–L4、context 图、CL 协议、GUI 运行时合同）与
 `code/focus/` 纯层；FM1.7.0–7.6 完成 GUI 运动去重（删 6 个 document-cursor
 单位方法、WB1 provider）、caret 直写 49→28（阶段值，未到 ≤10）、对象命中走
 cursor/gap、`:caret`/`:caret-inactive`/`:preview-caret` record role、port 写点
