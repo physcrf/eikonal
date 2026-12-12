@@ -13,15 +13,21 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
-- **2026-12-12 FM1.2 单选问题框走 :question modal binding**：新增
+- **2026-12-12 EM3 per-step usage**：`run-turn.lisp` 导出逐 assistant message 的
+  input/output/cache-read/cache-write，并支持 `EM1_REASONING_EFFORT`。默认 fix-only
+  第 3 次 88 calls / 74 steps / 131,687 tokens（input 76,704 / output 54,983 /
+  cache-read 4.97M）；`low` 反而 129 / 128 / 379,579（input 279,826 / output
+  99,753 / cache 13.6M），更差。tokens 只算 input+output，prompt/schema 走缓存，
+  所以裁 schema 不改这个口径；下一步测 tool-result pruner。
+- **2026-12-12 FM1.2 单选 + 多选问题框走 :question modal binding**：新增
   `code/gui/clim-esa/question-focus.lisp`（`question-focus-frame` 子类）；
   `question-overlay-state` 去掉 `index/previous-focus`，改用 list cursor +
   picker（↑/↓ `cursor-move`、数字 `cursor-activate-at`、行几何/截断来自 picker）；
   port focus 只由 binding 的 hook 写，关闭走 `(to nil)` transition 并恢复打开前
   焦点。`focus-choice-input` 优先确认 binding，不再默认抢迷你缓冲。
-  `check-question-focus` 18/0；既有 question/ask 探针与 `make smoke` 22/0 无回归。
-  偏差：多选/自由文本仍走 ask-pane/ask，overlay 局部 damage/golden/IME/点行选择
-  未做。
+  多选也用同一 overlay：推荐项预勾、Space/数字切勾选、Enter 按行序确认。
+  `check-question-focus` 25/0；既有 question/ask 探针与 `make smoke` 22/0 无回归。
+  偏差：自由文本仍走 ask-pane，overlay 局部 damage/golden/IME/点行选择未做。
 
 - **2026-12-12 FM1.2 纯层：list navigable / picker / async session**：新增
   `code/focus/picker.lisp`（仍是纯 CL）：`list-row`/`list-navigable`（wrap、revision、

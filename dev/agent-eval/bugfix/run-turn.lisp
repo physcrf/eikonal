@@ -30,6 +30,7 @@
 (defparameter *timeout* (or (ignore-errors (parse-integer (env "EM1_TIMEOUT" "600")))
                             600))
 (defparameter *task* (env "EM1_TASK" "unknown"))
+(defparameter *reasoning-effort* (env "EM1_REASONING_EFFORT"))
 (defparameter *script* (env "EM1_SCRIPT"))
 (defparameter *state* (or (env "EM1_STATE")
                           (namestring (merge-pathnames "em1-turn-state/"
@@ -161,6 +162,30 @@
           sum (+ (or (getf (getf data :usage) :input-tokens) 0)
                  (or (getf (getf data :usage) :output-tokens) 0))))
 
+(defun usage-rows (events)
+  "One row per assistant message: the token usage the provider reported.
+
+DeepSeek reports prompt cache hits separately.  USAGE-TOKENS only adds input +
+output, so these rows show whether the per-step prompt/schema constants are being
+billed or served from cache.
+"
+  (loop for event across events
+        for data = (eikonal.harness.native.session:event-data event)
+        when (and (eq (eikonal.harness.native.session:event-type event)
+                      :assistant/message)
+                  (getf data :usage))
+          collect (let ((usage (getf data :usage)))
+                    (list :input (or (getf usage :input-tokens) 0)
+                          :output (or (getf usage :output-tokens) 0)
+                          :cache-read (or (getf usage :cache-read-tokens) 0)
+                          :cache-write (or (getf usage :cache-write-tokens) 0)))))
+
+(defun usage-totals (rows)
+  (list :input (reduce #'+ rows :key (lambda (row) (getf row :input)) :initial-value 0)
+        :output (reduce #'+ rows :key (lambda (row) (getf row :output)) :initial-value 0)
+        :cache-read (reduce #'+ rows :key (lambda (row) (getf row :cache-read)) :initial-value 0)
+        :cache-write (reduce #'+ rows :key (lambda (row) (getf row :cache-write)) :initial-value 0)))
+
 (defun collect (agent session status turn-messages &optional error-text)
   (let* ((events (and agent
                       (eikonal.harness.native.session:session-events
@@ -188,6 +213,8 @@
           :error error-text
           :elapsed-ms (now-ms)
           :tokens (if events (usage-tokens events) 0)
+          :usage-rows (if events (coerce (usage-rows events) 'vector) #())
+          :usage-totals (if events (usage-totals (usage-rows events)) '())
           :steps (if events (turn-steps events) 0)
           :tool-count (length tools)
           :tools (coerce (nreverse tools) 'vector)
@@ -235,6 +262,14 @@
              (eikonal.harness.native.llm:llm-register-adapter
               ctx (list "scenario") (make-instance 'scripted-adapter))))
          (setf agent (gethash session (eikonal.chat.harness:harness.chat.backend.agents backend)))
+         ;; EM3 experiment: the backend opens agents without an explicit reasoning
+         ;; effort, so the provider default (declared "high" in the catalog) is
+         ;; used.  Set it on the agent's option plist before the first turn; the
+         ;; slot is reader-only, hence SLOT-VALUE.
+         (when (and agent *reasoning-effort*)
+           (setf (slot-value agent 'eikonal.harness.native.agent::options)
+                 (list* :reasoning-effort *reasoning-effort*
+                        (eikonal.harness.native.agent:agent-options agent))))
          (handler-case
              (sb-ext:with-timeout *timeout*
                (setf turn-messages

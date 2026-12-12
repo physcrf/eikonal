@@ -385,6 +385,26 @@ DSH 的 fix-only 对齐，又跑了一次同一隔离 clone，prompt 明确「pr
   所以没有可用的门；下一步要量的是**每步的 system prompt + 工具 schema 体积**
   （eikonal 的 editor/lisp-inspect 合并工具 schema 很胖，可能是 per-step 成本）。
 
+### per-step usage 与 low reasoning 对照（2026-12-12）
+
+`run-turn` 现在导出 `:usage-rows` / `:usage-totals`（input/output/cache-read/cache-write
+逐条 assistant message）。三个 fix-only 点：
+
+| 运行 | calls | steps | tokens | input | output | cache-read |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 默认（第 3 次） | 88 | 74 | 131,687 | 76,704 | 54,983 | 4,972,800 |
+| 默认（第 1 次） | 89 | 87 | 126,444 | 未导出 | 未导出 | 未导出 |
+| 默认（第 2 次） | 131 | 128 | 208,936 | 未导出 | 未导出 | 未导出 |
+| `:reasoning-effort "low"` | 129 | 128 | 379,579 | 279,826 | 99,753 | 13,579,264 |
+
+- `tokens` 只算 input+output；cache-read 是 5M～13.6M，**不计入**。每步 prompt+31 个
+  工具 schema 主要走缓存，所以「裁 schema/prompt」不会直接改 `tokens` 这个口径。
+- `low` 的 output 反而从 55k 升到 99.8k、input 从 77k 升到 280k，整跑 380k，是更差的
+  样本（可能 low 不被 provider 支持，也可能只是第二个高方差样本）。不再用 low。
+- 现在成本口径里最大的是 **input（工具结果历史）+ output（reasoning/文本）**；下一
+  个可测杠杆是把 repair 的 tool-result pruner 收紧（例如 2048/1024/256），看 input
+  是否下降而 probe 仍绿。
+
 ### 每步 prompt + tool schema 预算（2026-12-12）
 
 新测量探针 `check-prompt-budget`（无模型、无窗口）：
