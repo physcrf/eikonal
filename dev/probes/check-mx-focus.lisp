@@ -68,6 +68,9 @@
              (eikonal.focus:make-move-operation :unit :item :direction :next))
             (setf (getf cl-user::*result* :selected-after)
                   (eikonal.smex:smex-session-selected session))
+            (setf (getf cl-user::*result* :cursor-pos-after)
+                  (eikonal.focus:location-position
+                   (eikonal.focus:cursor-location cursor)))
             ;; 点浮层：确认 binding，不 push 第二层。
             (eikonal.smex::smex-focus-activate frame)
             (setf (getf cl-user::*result* :depth-after-activate)
@@ -78,7 +81,8 @@
             (setf (getf cl-user::*result* :focus-after-close)
                   (gethash frame eikonal.smex::*smex-focus-frames*))
             (setf (getf cl-user::*result* :port-after-close)
-                  (eikonal.clim:port-keyboard-input-focus port)))))
+                  (eikonal.clim:port-keyboard-input-focus port))
+            (setf (getf cl-user::*result* :done) t))))
     (error (condition)
       (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
@@ -97,7 +101,7 @@
                    (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
        (eikonal.clim:execute-frame-command
         *frame* '(eikonal.editor.base::com-probe-mx-focus))
-       (wait-until (lambda () (or *error* *result*)))
+       (wait-until (lambda () (or *error* (and *result* (getf *result* :done)))))
        (if *error*
            (check "M-x binding 探针没报错" nil (princ-to-string *error*))
            (let ((result *result*))
@@ -111,7 +115,11 @@
                     (= 1 (getf result :depth)))
              (check "cursor 移动改的就是 smex 选中项"
                     (and (= 0 (getf result :selected-before))
-                         (= 1 (getf result :selected-after))))
+                         (= 1 (getf result :selected-after)))
+                    (format nil "before=~s after=~s pos=~s"
+                            (getf result :selected-before)
+                            (getf result :selected-after)
+                            (getf result :cursor-pos-after)))
              (check "重复点浮层不 push 第二层"
                     (= 1 (getf result :depth-after-activate)))
              (check "重复点浮层后 port focus 仍是迷你缓冲"
