@@ -162,6 +162,7 @@
    #:mode-word-boundary-provider
    #:mode-word-boundary-subword-p
    #:document-word-boundary-kind
+   #:document-word-boundary-kind-at
    ;; Which view a buffer should use: ask its mode (see MODE.LISP).
    #:install-mode-key-bindings
    ;; The buffer's effective command table: minor + major + global minor
@@ -657,6 +658,7 @@
    #:current-column
    #:cursor-line-number
    #:cursor-column
+   #:set-buffer-caret-line-column
    #:buffer-line-string
    #:buffer-file
    #:*open-link-function*

@@ -1684,6 +1684,61 @@ golden/record role 未接。下一步先做单选 overlay + `check-question-focu
 
 结论：基线全绿，剩余项都可执行；本片不改产品代码。
 
+### FM1.7.1 GUI 运动去重（2026-12-12）
+
+**改动**
+
+- 删除 6 个 GUI `edit:move` 方法：`word-motion.lisp` 的 word 前/后两个、
+  `document-unit-motion.lisp` 的 sentence/paragraph/buffer/semi-buffer 四个。
+  `document-unit-motion.lisp` 现在只剩 `goto-buffer-line-column`（point 投影写入口）；
+  该文件的句/段扫描（`%sentence-*` / `%paragraph-*` / `%document-unit-move`）一并删除。
+- 词边界仍只有 WB1 一套，但改成通过 `EIKONAL.BUFFER:DOCUMENT-WORD-BOUNDARY-PROVIDER`
+  注入：`word-motion.lisp` 在 `DOC:SIMPLE-DOCUMENT` 上注册 provider
+  （位置 ↔ 扁平偏移仍走 tree document 的局部窗口），新增
+  `document-word-boundary-kind-at`（`base/word-boundary.lisp`）给 provider 取节点类型
+  kind。现有 mode 都没有实现 `MODE-WORD-BOUNDARY-KIND`，所以行为与旧的
+  “node type 兜底”一致；mode 意见接口保留。
+- `document-surface-motion.lisp` 的 `:word` / `:paragraph` 单位改问
+  `EIKONAL.BUFFER:DOCUMENT-POSITION-MOVE`；`document-surface-paragraph-offset`
+  （第二套 `\n\n` 扫描）删除。
+- 删词/删段与移动共用同一个引擎：新增 `DOCUMENT-POSITION-RANGE`
+  （`document-motion.lisp`，导出），`%document-editor-word-range` 用它；
+  `delete-table` 的 `deletion-endpoints` 本来就走 `edit:move`，删除 GUI 单位方法后
+  自然落到 document-motion。
+- 顺带修两个被这条路径暴露的旧 bug：
+  - `session-focus-cursor` / `%session-safe-caret-position` 的 overflow 检查只看
+    **根**节点，块内路径 `#(1 2) 1` 被误判越界、读一次就折到文档末尾；现在按路径
+    取落脚节点，并允许容器末尾缝隙（`#(1 3) 0`）。`check-cursor-motion` 的块内
+    C-e/块末右移/表格矩阵因此在 HEAD 上先红、修后绿（本片是它的第一个回归证据）。
+  - `edit:cursor-same-p` 对 document-cursor 把 canonical 化后的**位置**又传给
+    `DOCUMENT-CURSOR-DOCUMENT`；删段第一次走到这里就 `no-applicable-method`。
+    改成先取 document。
+
+**探针**：`dev/probes/check-cursor-motion.lisp` 从 39 项扩到 **53** 项 0 失败：
+
+- 静态：word/sentence/paragraph/buffer/semi-buffer 的 document-cursor 方法各只有
+  1 个，unit specializer 是 `T`（即 document-motion 适配器）；
+- M-f / M-b 与 `document-position-move :word` 同目标；
+- M-e / M-a 与 `:sentence` 同目标（buffer-backed session，`com-move` 是 M-e/M-a 底命令）；
+- C-down / C-up（surface 段落命令）与 `:paragraph` 同目标；
+- M-d 删掉的正文 == `document-position-range :word`；删段 == `:paragraph`
+  （范围在删除前换成扁平偏移，避免用已失效的位置）。
+
+跑法：`SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger
+--load dev/probes/check-cursor-motion.lisp`。连续两次 `53/0`、`CURSOR-MOTION-OK`。
+
+**偏差/遗留**
+
+- **C-n / C-p 未加**：document-surface-table 没绑 C-n/C-p（C-n 在补全表里是
+  `completion-next`）；编辑区上下行是方向键 `:display-line`，已有探针覆盖。
+  不为了凑清单新增绑定。
+- **M-e / M-a 在文档 surface 上本来就没绑**（只在 motion-table，纯缓冲区面板用）；
+  探针用 buffer-backed session 验的是同一条底命令。
+- 一次全量探针在表格段撞到 CLIM output-record 的哈希表
+  `%COUNT = -1`（`clear-output-record` 里），是已知的 frame/worker 并发 flake
+  （AGENTS.md 2026-12-11 记录过同类崩溃）；随后两次运行都 `53/0`，未能复现，
+  不归因到本片改动。
+
 ## 9. 重新规划（2026-12-12，DC1 后）
 
 > 本节取代 §4 里 FM1.2–FM1.6 的「剩余项」口径；§4 保留原始切片定义。剩余工作统一

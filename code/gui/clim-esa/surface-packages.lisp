@@ -72,6 +72,7 @@
                 #:document-surface-content-height
                 #:*ui-scale*
                 #:document-word-boundary-kind
+                #:document-word-boundary-kind-at
                 #:mode-word-boundary-subword-p
                 #:document-surface-refresh-pending-p
                 #:document-surface-set-mark
@@ -435,7 +436,6 @@
    #:document-surface-line-start-offset
    #:document-surface-line-end-offset
    #:document-surface-word-offset
-   #:document-surface-paragraph-offset
    #:document-surface-input-pending-p
    #:document-surface-request-refresh
    #:document-surface-range-plain-text

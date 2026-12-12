@@ -709,6 +709,20 @@ PAGE 显式 signal `document-cursor-unsupported-unit'；非法位置 signal
         (t
          (error 'document-cursor-unsupported-unit :unit unit))))))
 
+(defun document-position-range (document position unit direction)
+  "UNIT/DIRECTION 覆盖的 document 区间（已按文档顺序）；没有位移给 NIL。
+
+移动与删词共用 `DOCUMENT-POSITION-MOVE`：M-d/M-BS 的范围和 C-左/C-右 的目标
+由同一个引擎回答，不再各算一套扫描。"
+  (let* ((start (document-position-gap document position))
+         (target (and start
+                      (document-position-move document start unit direction))))
+    (when (and start target
+               (not (doc:position-same-gap-p document start target)))
+      (if (eq direction :forward)
+          (doc:make-document-range start target)
+          (doc:make-document-range target start)))))
+
 (defun document-motion-item-distance (document from to)
   "FROM 到 TO 之间的 item 步数（FROM 必须在 TO 之前或同一 gap）。"
   (let ((start (document-position-gap document from))

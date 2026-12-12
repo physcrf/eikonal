@@ -62,6 +62,21 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
             (doc:make-document-range caret other)
             (doc:make-document-range other caret))))))
 
+(defmethod eikonal.buffer:document-word-boundary-provider ((document doc:simple-document))
+  "把 WB1 词边界注册成 `document-motion` 的 provider（FM1.7.1）。
+
+document-motion 只认识 document 位置；这里把位置换成扁平偏移，用节点类型选 kind
+（mode 还没有自己的 kind 意见），跑同一套 `NEXT-WORD-BOUNDARY`，再换回位置。
+tree document 仍走 `%TREE-DOCUMENT-WORD-RANGE` 的局部窗口（EL1 P3），不整篇拼串。
+"
+  (lambda (document position direction)
+    (let* ((kind (document-word-boundary-kind-at document position))
+           (range (document-word-range document position direction :kind kind)))
+      (when range
+        (if (eq direction :forward)
+            (doc:document-range-end range)
+            (doc:document-range-start range))))))
+
 (defun %buffer-point-offset (buffer)
   "BUFFER 的 point 在整篇纯文本里的字符偏移（与 `BUFFER-TEXT` 的换行口径一致）。"
   (let ((point (edit:point buffer)))
@@ -132,29 +147,9 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
         (eikonal.editor.surface:document-surface-move-by-word pane direction)
         (%buffer-move-by-word direction))))
 
-;;; 删词（M-d / M-BS）要的是「按词移动」的区间端点。text.editing 的 WORD 单位
-;;; 原先只对 Cluffer cursor 有方法（后端已删）；这里用同一套 WB1 边界给 document cursor 补上，
-;;; 与 C-左/右 不可能各算一套。
-(defmethod edit:move ((cursor base::document-cursor)
-                     (unit edit:word)
-                     (direction (eql :forward)))
-  (let* ((buffer (edit:cursor-buffer cursor))
-         (target (word-boundary-offset (base:buffer-text buffer)
-                                       (%buffer-point-offset buffer)
-                                       :forward)))
-    (multiple-value-bind (line column) (%buffer-offset-position buffer target)
-      (edit:move-cursor-to-line cursor line column))))
-
-(defmethod edit:move ((cursor base::document-cursor)
-                     (unit edit:word)
-                     (direction (eql :backward)))
-  (let* ((buffer (edit:cursor-buffer cursor))
-         (target (word-boundary-offset (base:buffer-text buffer)
-                                       (%buffer-point-offset buffer)
-                                       :backward)))
-    (multiple-value-bind (line column) (%buffer-offset-position buffer target)
-      (edit:move-cursor-to-line cursor line column))))
-
+;;; 删词（M-d / M-BS）要的是「按词移动」的区间端点。document cursor 的 WORD 单位
+;;; 由 DC1 的 `DOCUMENT-MOTION`（经 provider 用 WB1 边界）回答，FM1.7.1 删掉了这里
+;;; 原来的两个 `EDIT:MOVE` 方法：移动与删词共用同一套边界，不再各算一套。
 (define-command-specializations (document-surface-table com-motion-word)
   (com-motion-word-forward (:direction :forward))
   (com-motion-word-backward (:direction :backward)))

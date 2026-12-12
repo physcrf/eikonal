@@ -325,3 +325,11 @@ Markdown 模式用它把围栏内的位置判成 :CODE（WB1 §3.6）。")
   (or (and mode (mode-word-boundary-kind mode document text offset))
       (and document caret (%node-word-boundary-kind document caret))
       :prose))
+
+(defun document-word-boundary-kind-at (document position)
+  "POSITION 处的词边界 kind（FM1.7.1：document-motion 的 provider 用）。
+
+mode 还没有实现 `MODE-WORD-BOUNDARY-KIND`，所以这里只有节点类型这一层；
+有 mode 意见时由命令层另算。
+"
+  (%node-word-boundary-kind document position))

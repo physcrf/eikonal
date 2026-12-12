@@ -270,26 +270,53 @@ builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERRO
              (doc:make-document-position last (length (doc:node-text node))))
             (t (doc:make-document-position count 0)))))))
 
+(defun %document-position-overflow-p (document position)
+  "POSITION 的节点/偏移是否已被外部编辑删掉（越界）？合法位置给 NIL。
+
+2026-12-12（FM1.7.1）：旧检查只看**根**节点：块内路径 `#(1 2) 1` 的根节点是块，
+offset 1 于是被当成越界，所有块内 caret 读一次就被折到文档末尾。现在按路径取
+真正落脚的节点再判；根下标 == 节点数仍然只有 `(count, 0)` 一个合法拼法。
+"
+  (let* ((path (ignore-errors (doc:document-position-path position)))
+         (count (ignore-errors (doc:document-node-count document)))
+         (offset (ignore-errors (doc:document-position-offset position)))
+         (index (and path (ignore-errors (aref path 0)))))
+    (cond
+      ((or (null path) (null count) (null offset) (null index)) t)
+      ((>= index count)
+       (not (and (= (length path) 1) (= index count) (zerop offset))))
+      (t
+       (let ((node (ignore-errors (doc:document-node-at-path document path))))
+         (if node
+             (case (doc:node-kind node)
+               (:text (> offset (length (doc:node-text node))))
+               (:line-break (plusp offset))
+               (t (plusp offset)))
+             ;; 路径落在容器的末尾缝隙（最后一个下标 == 子节点数）是合法的，
+             ;; 例如块内最后一行行尾 `#(1 3) 0`；其它 NIL 才是失效路径。
+             (let* ((parent (subseq path 0 (1- (length path))))
+                    (container (if (zerop (length parent))
+                                   nil
+                                   (ignore-errors
+                                     (doc:document-node-at-path document parent))))
+                    (container-count (if (zerop (length parent))
+                                         count
+                                         (and container
+                                              (length (doc:node-children container)))))
+                    (last-index (aref path (1- (length path)))))
+               (or (null container-count)
+                   (/= last-index container-count)
+                   (plusp offset)))))))))
+
 (defun %session-safe-caret-position (session)
   (let* ((document (session-document session))
          (raw (view-state-caret (session-view-state session))))
     (when document
-      (let ((count (ignore-errors (doc:document-node-count document)))
-            (index (ignore-errors (doc:document-position-index raw))))
-        (let* ((node (and count index (< index count)
-                          (ignore-errors (doc:document-node-at document index))))
-               (offset (ignore-errors (doc:document-position-offset raw)))
-               (overflow-p
-                 (or (and count index (>= index count))
-                     (and node offset
-                          (if (eq (doc:node-kind node) :text)
-                              (> offset (length (doc:node-text node)))
-                              (plusp offset))))))
-          (if overflow-p
-              (%safe-document-end-position document)
-              (or (ignore-errors
-                    (%canonical-document-position document raw))
-                  (%safe-document-end-position document))))))))
+      (if (%document-position-overflow-p document raw)
+          (%safe-document-end-position document)
+          (or (ignore-errors
+                (%canonical-document-position document raw))
+              (%safe-document-end-position document))))))
 
 (defun map-document-sessions (document &optional owner)
   "把 DOCUMENT 上其它 session 的坏 caret 主动 clamp 到合法末尾。
@@ -327,27 +354,12 @@ caret 写入同步。"
          (document (session-document session))
          (raw (view-state-caret state))
          (position (if document
-                       (let ((count (ignore-errors
-                                      (doc:document-node-count document)))
-                             (index (ignore-errors
-                                      (doc:document-position-index raw))))
-                         (let* ((node (and count index (< index count)
-                                           (ignore-errors
-                                             (doc:document-node-at document index))))
-                                (offset (ignore-errors
-                                          (doc:document-position-offset raw)))
-                                (overflow-p
-                                  (or (and count index (>= index count))
-                                      (and node offset
-                                           (if (eq (doc:node-kind node) :text)
-                                               (> offset (length (doc:node-text node)))
-                                               (plusp offset))))))
-                           (if overflow-p
-                               ;; 外部编辑把旧 caret 的节点/偏移删掉了：退到末尾。
-                               (%safe-document-end-position document)
-                               (or (ignore-errors
-                                     (%canonical-document-position document raw))
-                                   (%safe-document-end-position document)))))
+                       (if (%document-position-overflow-p document raw)
+                           ;; 外部编辑把旧 caret 的节点/偏移删掉了：退到末尾。
+                           (%safe-document-end-position document)
+                           (or (ignore-errors
+                                 (%canonical-document-position document raw))
+                               (%safe-document-end-position document)))
                        raw))
          (location (eikonal.focus:make-location
                     :navigable document

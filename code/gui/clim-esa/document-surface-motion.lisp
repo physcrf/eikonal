@@ -111,27 +111,6 @@ KIND 选 :PROSE / :CODE / :PATH / :CELL（WB1 Stage 3）。
 "
   (word-boundary-offset text offset direction :kind kind :subword subword))
 
-(defun document-surface-paragraph-offset (text offset direction)
-  "按段移动的字符偏移：段 = 空行隔开；DIRECTION 是 :FORWARD / :BACKWARD。"
-  (ecase direction
-    (:forward
-     (let ((blank (search (format nil "~%~%") text :start2 (min offset (length text)))))
-       (if blank (+ blank 2) (length text))))
-    (:backward
-     ;; 段首 = 0 与每个空行之后。取严格在当前偏移之前的那一个 —— 站在段首再按 C-上
-     ;; 要回到**上一段**的段首，而不是原地不动。
-     (let ((starts (list 0))
-           (cursor 0)
-           (separator (format nil "~%~%")))
-       (loop for position = (search separator text :start2 cursor)
-             while position
-             do (push (+ position 2) starts)
-                (setf cursor (+ position 2)))
-       (or (loop for start in starts
-                 when (< start (min offset (length text)))
-                   maximize start)
-           0)))))
-
 (defun document-surface-input-pending-p (pane)
   "PANE 所在 frame 的队列里是否还有**不止当前这一个**键盘事件。
 
@@ -258,25 +237,23 @@ boundary error，也不会把整块当成一个范围。
   (unless (document-surface-try-inline-object-line-edge pane edge)
     (eikonal.editor.surface:document-surface-move pane :line-edge edge)))
 
-(defun document-surface-word-target (pane direction)
-  "C-左 / C-右 的目标位置。
+(defun %document-surface-unit-target (pane unit direction)
+  "UNIT/DIRECTION 的目标位置：走 DC1 的 `DOCUMENT-MOTION`（FM1.7.1）。
 
-KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类型决定，
-见 `DOCUMENT-WORD-BOUNDARY-KIND`。
+WORD 的边界通过文档的 `DOCUMENT-WORD-BOUNDARY-PROVIDER` 注入（WB1，见
+WORD-MOTION.LISP）；GUI 不再为 word/paragraph 各写一套扁平文本扫描。
 "
   (multiple-value-bind (document text offset)
       (document-surface-motion-context pane)
+    (declare (ignore text offset))
     (when document
-      (let* ((session (document-surface-session pane))
-             (mode (and session (base:session-mode session)))
-             (kind (document-word-boundary-kind
-                    mode document (eikonal.editor.surface:document-surface-caret pane) text offset))
-             ;; WB1 可选 :subword：只对 :CODE 标识符生效，mode 说要才开。
-             (subword (and (eq kind :code)
-                           (mode-word-boundary-subword-p mode))))
-        (document-surface-position-from-flat
-         document (document-surface-word-offset
-                   text offset direction :kind kind :subword subword))))))
+      (eikonal.buffer:document-position-move
+       document (eikonal.editor.surface:document-surface-caret pane)
+       unit direction))))
+
+(defun document-surface-word-target (pane direction)
+  "C-左 / C-右 的目标位置（document-motion 的 :word 单位）。"
+  (%document-surface-unit-target pane edit:word direction))
 
 (eikonal.editor.surface:register-document-surface-motion-unit
  :word
@@ -289,13 +266,8 @@ KIND 由 mode 的意见（Markdown 围栏内是 :CODE）和光标所在节点类
   (eikonal.editor.surface:document-surface-move pane :word direction))
 
 (defun document-surface-paragraph-target (pane direction)
-  "C-上 / C-下 的目标位置。"
-  (multiple-value-bind (document text offset)
-      (document-surface-motion-context pane)
-    (when document
-      (document-surface-position-from-flat
-       document
-       (document-surface-paragraph-offset text offset direction)))))
+  "C-上 / C-下 的目标位置（document-motion 的 :paragraph 单位）。"
+  (%document-surface-unit-target pane edit:paragraph direction))
 
 (eikonal.editor.surface:register-document-surface-motion-unit
  :paragraph

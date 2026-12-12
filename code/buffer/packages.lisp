@@ -107,6 +107,7 @@
    #:document-position-move
    #:document-position-paragraph-next
    #:document-position-paragraph-prev
+   #:document-position-range
    #:document-position-sentence-next
    #:document-position-sentence-prev
    #:document-position-start

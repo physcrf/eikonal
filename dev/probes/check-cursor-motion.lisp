@@ -2,13 +2,15 @@
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-cursor-motion.lisp
 ;;;
-;;; 覆盖这次收口的四类行为：
+;;; 覆盖的行为：
 ;;;   1. 块内 C-a/C-e/C-k/复制（path 位置，不再折成块首/整块）；
 ;;;   2. 方向键/词移动走统一 kernel（character / display-line / word）；
 ;;;   3. dired 的 ↑/↓ = :entry（一次一条，行移动按 columns）；
-;;;   4. chats 的 ↑/↓ = :heading（按 document 行，不把源行号当显示行）。
+;;;   4. chats 的 ↑/↓ = :heading（按 document 行，不把源行号当显示行）；
+;;;   5. FM1.7.1：M-f/M-b/M-e/M-a/C-down/C-up 与 M-d/M-x 删词删段都落到
+;;;      `EIKONAL.BUFFER:DOCUMENT-MOTION`（document-cursor 不再有 GUI 单位方法）。
 ;;;
-;;; 这是手动探针，不是门禁；失败只说明这四条已知行为回归。
+;;; 这是手动探针，不是门禁；失败只说明这些已知行为回归。
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
@@ -529,6 +531,188 @@
                         (format nil "bad=~d" bad))))))
       (close-frame frame))))
 
+;;; ---------------------------------------------------------------------------
+;;; 8. FM1.7.1：单位命令与删词/删段都走 document-motion
+;;; ---------------------------------------------------------------------------
+
+(defun unit-motion-document ()
+  (eikonal.document:make-simple-document
+   :nodes (list (eikonal.document:make-text-run "alpha beta. gamma delta")
+                (eikonal.document:make-line-break)
+                (eikonal.document:make-line-break)
+                (eikonal.document:make-text-run "second para! end"))))
+
+(defun unit-motion-position (index offset)
+  (eikonal.document:make-document-position index offset))
+
+(defun probe-unit-commands ()
+  (labels ((open-unit-frame (title &key (kind :tree))
+             (let* ((session
+                      (ecase kind
+                        (:tree
+                         (eikonal.base:make-document-session
+                          (unit-motion-document) :backend :tree))
+                        (:buffer
+                         (eikonal.base:make-buffer-document-session
+                          (eikonal.buffer:make-text-buffer-from-string
+                           "alpha beta. gamma delta
+
+second para! end")))))
+                    (frame (eikonal.editor.surface:open-document-session
+                            session :title title)))
+               (wait-session frame)
+               (ignore-errors (eikonal.editor.surface:focus-frame-on frame :editor))
+               (values frame (frame-pane frame))))
+           (caret (pane) (eikonal.editor.surface:document-surface-caret pane))
+           (goto (pane position)
+             (eikonal.editor.surface:document-surface-goto-position pane position))
+           (same (document a b)
+             (and a b (not (null (eikonal.document:position= a b)))))
+           (expected (document start unit direction)
+             (eikonal.buffer:document-position-move document start unit direction))
+           (flat-range (document range)
+             (values (eikonal.editor.surface:document-surface-flat-position
+                      document (eikonal.document:document-range-start range))
+                     (eikonal.editor.surface:document-surface-flat-position
+                      document (eikonal.document:document-range-end range))))
+           (expected-text (text start end)
+             (let ((start (max 0 (min start (length text))))
+                   (end (max 0 (min end (length text)))))
+               (concatenate 'string (subseq text 0 start) (subseq text end)))))
+    ;; 8.1 静态：document-cursor 的单位方法只剩 document-motion 的 (unit t)。
+    (let* ((document (unit-motion-document))
+           (cursor (eikonal.buffer:make-document-cursor
+                    document (unit-motion-position 0 0))))
+      (dolist (unit (list eikonal.text.editing:word eikonal.text.editing:sentence
+                          eikonal.text.editing:paragraph eikonal.text.editing:buffer
+                          eikonal.text.editing:semi-buffer))
+        (let* ((methods (compute-applicable-methods
+                         #'eikonal.text.editing:move (list cursor unit :forward)))
+               (unit-classes (mapcar (lambda (method)
+                                       (second (sb-mop:method-specializers method)))
+                                     methods)))
+          (check (format nil "~a 单位的 document-cursor 方法只有 document-motion"
+                         unit)
+                 (and (= 1 (length methods)) (eq (find-class t) (first unit-classes)))
+                 (format nil "methods=~d specializers=~s"
+                         (length methods) unit-classes)))))
+    ;; 8.2 M-f / M-b 与 document-motion 的 :word 同目标。
+    (multiple-value-bind (frame pane) (open-unit-frame "unit word")
+      (unwind-protect
+           (let* ((session (eikonal.editor.surface:document-surface-session pane))
+                  (document (eikonal.base:session-document session))
+                  (start (unit-motion-position 0 0)))
+             (goto pane start)
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.surface::com-motion-word-forward))
+             (check "M-f 与 document-motion :word 同目标"
+                    (same document (caret pane) (expected document start eikonal.text.editing:word :forward))
+                    (format nil "caret=~a" (caret pane)))
+             (let ((from (unit-motion-position 0 23)))
+               (goto pane from)
+               (let ((eikonal.clim:*application-frame* frame))
+                 (eikonal.editor.surface::com-motion-word-backward))
+               (check "M-b 与 document-motion :word 同目标"
+                      (same document (caret pane) (expected document from eikonal.text.editing:word :backward))
+                      (format nil "caret=~a" (caret pane)))))
+        (close-frame frame)))
+    ;; 8.3 M-e / M-a 与 :sentence 同目标。
+    ;; 句命令挂在 motion-table（help/completion 等纯缓冲区面板），所以用
+    ;; buffer-backed session：com-move 是 M-e/M-a 的底命令。
+    (multiple-value-bind (frame pane) (open-unit-frame "unit sentence" :kind :buffer)
+      (unwind-protect
+           (let* ((session (eikonal.editor.surface:document-surface-session pane))
+                  (document (eikonal.base:session-document session))
+                  (buffer (eikonal.editor.base:buffer-of-pane pane))
+                  (start (unit-motion-position 0 0)))
+             (goto pane start)
+             (eikonal.editor.base::com-move
+              :buffer buffer :unit eikonal.text.editing:sentence :direction :forward)
+             (check "M-e 与 document-motion :sentence 同目标"
+                    (same document
+                          (eikonal.buffer:document-cursor-position
+                           (eikonal.text.editing:point buffer))
+                          (expected document start eikonal.text.editing:sentence :forward))
+                    (format nil "point=~a" (eikonal.text.editing:point buffer)))
+             (let ((from (unit-motion-position 0 23)))
+               (goto pane from)
+               (eikonal.editor.base::com-move
+                :buffer buffer :unit eikonal.text.editing:sentence :direction :backward)
+               (check "M-a 与 document-motion :sentence 同目标"
+                      (same document
+                            (eikonal.buffer:document-cursor-position
+                             (eikonal.text.editing:point buffer))
+                            (expected document from eikonal.text.editing:sentence :backward))
+                      (format nil "point=~a" (eikonal.text.editing:point buffer)))))
+        (close-frame frame)))
+    ;; 8.4 C-down / C-up（surface 的段落命令）与 :paragraph 同目标。
+    (multiple-value-bind (frame pane) (open-unit-frame "unit paragraph")
+      (unwind-protect
+           (let* ((session (eikonal.editor.surface:document-surface-session pane))
+                  (document (eikonal.base:session-document session))
+                  (start (unit-motion-position 0 5)))
+             (goto pane start)
+             (eikonal.editor.surface:document-surface-move-by-paragraph pane :forward)
+             (check "C-down 与 document-motion :paragraph 同目标"
+                    (same document (caret pane) (expected document start eikonal.text.editing:paragraph :forward))
+                    (format nil "caret=~a" (caret pane)))
+             (let ((from (caret pane)))
+               (eikonal.editor.surface:document-surface-move-by-paragraph pane :backward)
+               (check "C-up 与 document-motion :paragraph 同目标"
+                      (same document (caret pane) (expected document from eikonal.text.editing:paragraph :backward))
+                      (format nil "caret=~a" (caret pane)))))
+        (close-frame frame)))
+    ;; 8.5 M-d：删掉的区间就是 document-position-range :word。
+    (multiple-value-bind (frame pane) (open-unit-frame "unit kill word" :kind :buffer)
+      (unwind-protect
+           (let* ((session (eikonal.editor.surface:document-surface-session pane))
+                  (document (eikonal.base:session-document session))
+                  (text (eikonal.document:document-plain-text document))
+                  (start (unit-motion-position 0 0))
+                  (range (eikonal.buffer:document-position-range
+                          document start eikonal.text.editing:word :forward))
+                  (expected nil))
+             (multiple-value-bind (from to) (flat-range document range)
+               (setf expected (expected-text text from to)))
+             (goto pane start)
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.surface:com-document-editor-kill-word))
+             (check "M-d 删词区间 = document-position-range :word"
+                    (equal expected
+                           (eikonal.document:document-plain-text
+                            (eikonal.base:session-document session)))
+                    (format nil "~s" (eikonal.document:document-plain-text
+                                      (eikonal.base:session-document session))))
+             (check "M-d 后 caret 仍在词首"
+                    (same document (caret pane) start)
+                    (format nil "caret=~a" (caret pane))))
+        (close-frame frame)))
+    ;; 8.6 M-x 删段：删掉的区间就是 document-position-range :paragraph。
+    (multiple-value-bind (frame pane) (open-unit-frame "unit kill paragraph" :kind :buffer)
+      (unwind-protect
+           (let* ((session (eikonal.editor.surface:document-surface-session pane))
+                  (document (eikonal.base:session-document session))
+                  (text (eikonal.document:document-plain-text document))
+                  (start (unit-motion-position 0 0))
+                  (range (eikonal.buffer:document-position-range
+                          document start eikonal.text.editing:paragraph :forward))
+                  (buffer (eikonal.editor.base:buffer-of-pane pane))
+                  (expected nil))
+             (multiple-value-bind (from to) (flat-range document range)
+               (setf expected (expected-text text from to)))
+             (goto pane start)
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::com-delete
+                :buffer buffer :unit eikonal.text.editing:paragraph
+                :direction :forward :kill t))
+             (check "删段区间 = document-position-range :paragraph"
+                    (equal expected
+                           (eikonal.document:document-plain-text
+                            (eikonal.base:session-document session)))
+                    (format nil "~s" (eikonal.document:document-plain-text
+                                      (eikonal.base:session-document session)))))
+        (close-frame frame)))))
+
 (probe-block-caret)
 (probe-dired)
 (probe-chats)
@@ -536,6 +720,7 @@
 (probe-block-entry)
 (probe-table-rows)
 (probe-click-roundtrip)
+(probe-unit-commands)
 
 (format t "~&@@@ 光标移动探针：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (finish-output)

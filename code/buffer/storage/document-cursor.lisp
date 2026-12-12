@@ -109,11 +109,13 @@ canonical 化很重要：move 循环把 run 末尾 (i, len) 和下一个 (i+1, 0
 
 (defmethod edit:cursor-same-p ((first document-cursor) (second document-cursor))
   "canonical gap 相等（不是拼法相等）。"
-  (let ((first (%document-cursor-canonical first))
+  ;; DOCUMENT 要从 cursor 取：canonical 化之后 FIRST/SECOND 是位置，没有
+  ;; DOCUMENT-CURSOR-DOCUMENT 方法（FM1.7.1 删词路径第一次走到这里时暴露）。
+  (let ((document (document-cursor-document first))
+        (first (%document-cursor-canonical first))
         (second (%document-cursor-canonical second)))
     (and first second
-         (doc:position-same-gap-p (document-cursor-document first)
-                                  first second))))
+         (doc:position-same-gap-p document first second))))
 
 ;;; text-document 也实现 buffer 访问器，这样应用层/审计对两个后端一视同仁。
 
