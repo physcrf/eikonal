@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 活窗 L3：modal 焦点修复 + ask-pane 表单阻塞**：OS focus-gained
+  恢复目标先看 modal overlay pane，修掉 ASK-PANE/问题框焦点被抢；`check-ask-pane`
+  12/0。活窗实测 ask-pane 的 accept-values 表单仍重画报错、字段挤行、M-n/点击
+  不聚焦、取消崩溃，FM1.2 表单字段焦点仍是阻塞项。
+
 - **2026-12-12 验收组补齐 caret/多 frame**：`make focus-acceptance` 增加
   caret-records/escape/spelling/cell-involution 与 multi-frame-focus；验收组全绿。
 
@@ -367,6 +372,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   old/new/revision）：13 steps / 16 calls / 42,116 tokens / 40.3s，模型用磁盘
   stamp 1097746452 调 `repair-attempt`，工具解析成 buffer revision 1 后 live PASS。
   `check-case-brief` 11/0、`check-repair-attempt` 16/0；BUILD-OK。
+
+- **2026-12-12 EM4 真 bug 对照（paragraph-origin）**：两个 fresh clone 在
+  `a32e77b0`，同一 prompt，deepseek-flash。eikonal `:repair` + EM4：PASS 7/0，
+  51 steps / 58 calls / 89,938 tokens（65,870+24,068）/ 153.2s；DSH headless：
+  41 / 51 / 86,294（62,356+23,938）/ ~160.6s。墙钟 0.95×（略快），但 tokens
+  1.04×、steps 1.24×、calls 1.14×——**没有做到更省**。eikonal 用了 `patch-form`
+  但没用 live 路径（GUI 探针）；`editor finish` 证据门与 lisp-inspect 是额外
+  steps。两边都修到 `x + box-x` 并提交（`b51fdd2e` / `d383fb1c`）。
 
 - **2026-12-12 FM1.4 第一片：M-x 选中项走 list cursor**：`smex-session` 去掉裸
   `selected`，改用 `eikonal.focus:list-cursor` + 派生 `list-navigable`；

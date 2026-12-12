@@ -147,8 +147,27 @@ UI 仍要看真窗；先把“验证 + 证据”合成一次调用，提交仍�
     说明 S2.2 在自然输入下也生效。
   - 这是合成的小任务，不是仓库真 bug，也没有 DSH 对照；42k/13 steps 不能直接
     当“比 DSH 快”的证据。
-- **下一步**：跑仓库真 bug（caret/paragraph-origin）并配 DSH 同任务对照；补
-  finish:true 的 ACCEPTED 路径与父提交预热。
+- **真 bug 对照（paragraph-origin，2026-12-12 14:29–14:32）**：两个 fresh clone
+  都在 `a32e77b0`（future fix 已 scrub），同一份 prompt（只改路径），deepseek-flash。
+  | 臂 | 结果 | steps | calls | tokens (in+out) | cache-read | wall |
+  | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+  | eikonal `:repair` + EM4 | PASS 7/0 | 51 | 58 | 89,938 (65,870+24,068) | 2.85M | 153.2s |
+  | DSH headless | PASS | 41 | 51 | 86,294 (62,356+23,938) | 2.11M | ~160.6s |
+  - 比值：tokens **1.04×**、steps **1.24×**、calls **1.14×**、wall **0.95×**。
+    **没有做到“更省”**：墙钟略快，token/steps/calls 都更高；这不是“更快更省”，
+    是“墙钟略快、成本略高”。
+  - eikonal 用了新的 `patch-form`（3 次），但没用 `repair-attempt`/`repair-verify`
+    （探针是 GUI/offscreen，不能 live）；探针仍走 bash，34 次 bash + 14 次 read
+    与 DSH 相同。eikonal 的 `editor finish`/证据门与两次 lisp-inspect 是它多出的
+    steps；DSH 没有 finish 门（协议不对称）。
+  - 两边都提交：eikonal `b51fdd2e`、DSH `d383fb1c`；改的都是
+    `%document-surface-record-paragraph` 的 `x → x + box-x`。
+  - EM3 的 DSH 旧记录是 77/62/106.2k，这次 fresh run 是 51/41/86.3k；方差很大，
+    以同一天的 fresh 对照为准。
+- **下一步**：把 `repair-verify {finish:true}` 变成默认收口（省掉手动 finish 的
+  几个 step）；让 case brief 从探针/ledger 推断源文件（这次 prompt 没点源文件，
+  brief 只有 probe，模型仍 bash 探索）；然后重跑同一对照，目标 tokens/steps
+  都 ≤ DSH。
 - **评测交互**：带 `check-*.lisp` 的 repair prompt 现在会多一段 brief；回放
   EM1/EM3 的 calls/tokens 对照时设 `EIKONAL_CASE_BRIEF=0`。
 
