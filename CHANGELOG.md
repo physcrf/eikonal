@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM3 usage 对齐 DSH**：DSH fix-only 62 steps 的 uncached input
+  69,997 / output 36,249 / cache 4.17M；eikonal 最佳 74 steps 是 76,704 / 54,983 /
+  4.97M。差距 ~25k，其中 output 多 18.7k（~75%），不是工具 schema。低 effort 更差
+  （379,579），medium 被 provider 拒绝；pruner 2048/1024/256 也无效（171,123）。
+  下一个试验是去掉 repair prompt 的 evidence/self-hosting 两段。
 - **2026-12-12 FM1.6 前置：port-focus 写点棘轮**：新增
   `dev/probes/check-focus-port-writes.py` 与基线 `dev/focus-port-writes.json`
   （total 10：binding 3、legacy ask-pane 3、legacy M-x 2、transitional 2）；

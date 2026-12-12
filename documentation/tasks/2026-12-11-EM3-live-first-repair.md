@@ -405,6 +405,29 @@ DSH 的 fix-only 对齐，又跑了一次同一隔离 clone，prompt 明确「pr
   个可测杠杆是把 repair 的 tool-result pruner 收紧（例如 2048/1024/256），看 input
   是否下降而 probe 仍绿。
 
+### 与 DSH 的 usage 对齐（2026-12-12）
+
+DSH 的会话日志里有 `tokenUsage` 总量；同一次 fix-only（62 steps）是：
+
+| 侧 | steps | uncached input | output | cache-read | counted total |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| eikonal 最佳默认 | 74 | 76,704 | 54,983 | 4,972,800 | 131,687 |
+| DSH | 62 | 69,997 | 36,249 | 4,167,680 | 106,246 |
+
+- 差距不是工具 schema/prompt 常量（两者 cache-read 同量级），而是 **output +18.7k**
+  和 **uncached input +6.7k**；output 占差距的 ~75%。
+- 后续三个试验都没有赢：
+  - `:reasoning-effort "low"`：129 / 128 / 379,579（input 279,826 / output
+    99,753 / cache 13.6M），更差；
+  - `:reasoning-effort "medium"`：provider 直接拒绝
+    `UNSUPPORTED_REASONING_EFFORT`（deepseek-flash 只支持 low/high）；
+  - 收紧 tool-result pruner 到 2048/1024/256：101 calls / 93 steps / 171,123
+    （input 105,650 / output 65,473 / cache 7.63M），probe 绿，但没有下降。
+- 结论：不能靠 reasoning effort 或 pruner 压；下一个可测的是 **lean repair prompt**
+  （去掉 evidence/self-hosting 两段，只留 identity+routing+停手规则），看 output 是否
+  接近 DSH 的 36k。若仍不行，EM3 应承认「同模型同 provider 下 DSH 的 agent 循环更省」
+  并停止改 eikonal。
+
 ### 每步 prompt + tool schema 预算（2026-12-12）
 
 新测量探针 `check-prompt-budget`（无模型、无窗口）：

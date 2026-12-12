@@ -31,6 +31,12 @@
                             600))
 (defparameter *task* (env "EM1_TASK" "unknown"))
 (defparameter *reasoning-effort* (env "EM1_REASONING_EFFORT"))
+(defparameter *pruner-policy*
+  (let ((text (env "EM1_PRUNER")))
+    (when (and text (plusp (length text)))
+      (destructuring-bind (threshold head tail)
+          (mapcar #'parse-integer (uiop:split-string text :separator ","))
+        (list :threshold-chars threshold :head-chars head :tail-chars tail)))))
 (defparameter *script* (env "EM1_SCRIPT"))
 (defparameter *state* (or (env "EM1_STATE")
                           (namestring (merge-pathnames "em1-turn-state/"
@@ -241,7 +247,10 @@ billed or served from cache.
                                    (let ((provider (env "EM1_PROVIDER"))
                                          (model (env "EM1_MODEL")))
                                      (append (when provider (list :provider provider))
-                                             (when model (list :model model)))))))
+                                             (when model (list :model model))
+                                             (when *pruner-policy*
+                                               (list :tool-result-pruner-policy
+                                                     *pruner-policy*)))))))
        (session (eikonal.chat:make-chat-session
                  :anchor (namestring (uiop:ensure-directory-pathname *em1-workspace*))
                  :backend backend))
