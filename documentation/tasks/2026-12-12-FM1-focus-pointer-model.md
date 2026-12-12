@@ -1508,7 +1508,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 - `isearch-history-document` 用 transcript session 的 text-cursor 打开
   `:isearch` binding；读键改走 `read-focus-gesture`，Esc/正常退出关闭 binding。
-- 新探针 `dev/probes/check-isearch-history-focus.lisp` **8/0**：先 append 一条
+- 新探针 `dev/probes/check-isearch-history-focus.lisp` **10/0**：先 append 一条
   对话消息，C-s 打开历史搜索；binding kind `:isearch`、port focus 在转录像格、
   Esc 后关闭。
 - 仍未做：历史搜索的“当前消息”仍是局部 `current-index`，没有做成 list cursor。
@@ -1526,6 +1526,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - OS focus-lost 处理器除了标 `:inactive`，还 `remhash` 该 frame 的 IME 锚点；
   CLIM/SDL2 已丢掉 composition，旧锚点不应继续被读。
 - `check-os-focus` 17/0 增“focus-lost 后 editor state :ime 为 NIL”。
+
+### FM1.4 第十四片：历史搜索 query 修复 + 命中同步到 cursor（2026-12-12）
+
+- 真实 bug：`isearch-history-document` 从未绑定 `query`；第一次按可打印键就读到
+  未绑定变量，命令退出。补 `(query "")` 后输入才真正工作。
+- 命中/无匹配时把 `current-index` 同步到 binding 的 list-cursor position
+  （无匹配 -1）；`check-isearch-history-focus` 10/0：两条消息、查询 "target"
+  命中消息 1，cursor position == 1，Esc 关闭。
+- 仍未做：`current-index` 仍是局部变量，cursor 只是同步投影；下一步可把
+  current-index 改成 cursor 派生。
 
 **未做（FM1.2 仍开着）**：
 

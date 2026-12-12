@@ -386,6 +386,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                            (declare (ignore role))
                            message)
                          (if (eq direction :backward) (1- count) 0)))
+               (query "")
                (current-index nil)
                (rows (coerce (loop for index below count
                                    collect (eikonal.focus:make-list-row
@@ -436,6 +437,10 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                        (setf current-index
                              (isearch-history-document-find messages query start
                                                             direction))
+                       (setf (eikonal.focus:cursor-location cursor)
+                             (eikonal.focus:make-location
+                              :navigable navigable
+                              :position (or current-index -1) :revision 0))
                        (when current-index
                          (isearch-history-document-show frame pane current-index query))))
                    (display-message "I-search~:[ forward~; backward~]: ~a"
@@ -449,6 +454,10 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                          (let ((index (isearch-history-document-find
                                        messages query origin direction)))
                            (setf current-index index)
+                           (setf (eikonal.focus:cursor-location cursor)
+                                 (eikonal.focus:make-location
+                                  :navigable navigable
+                                  :position (or index -1) :revision 0))
                            (when index
                              (isearch-history-document-show frame pane index query)))
                          (progn
@@ -462,6 +471,10 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                    (setf current-index
                          (isearch-history-document-find messages query origin
                                                        direction))
+                   (setf (eikonal.focus:cursor-location cursor)
+                         (eikonal.focus:make-location
+                          :navigable navigable
+                          :position (or current-index -1) :revision 0))
                    (when current-index
                      (isearch-history-document-show frame pane current-index query))
                    (display-message

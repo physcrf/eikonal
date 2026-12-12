@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第十四片：历史搜索 query 未绑定修复 + 命中同步 cursor**：
+  `isearch-history-document` 从没绑定 `query`，第一次按键就退出；补上后，
+  current-index 同步到消息 list-cursor（无匹配 -1）。`check-isearch-history-focus`
+  10/0：两条消息、查询 "target" 命中消息 1，cursor == 1。
+
 - **2026-12-12 DPI 动态变更仍不可用**：实测 `(setf *ui-scale* 1.5)` +
   `apply-appearance` + relayout 后 caret/IME 坐标不变；DPI 不是只改变量就能生效，
   需要显式布局/字体失效路径。任务页已记录，未改产品代码。

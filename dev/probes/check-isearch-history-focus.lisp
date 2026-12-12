@@ -108,6 +108,25 @@
                          (eq (getf *setup* :pane)
                              (eikonal.clim:port-keyboard-input-focus
                               (eikonal.clim:port *frame*)))))))
+             (dolist (char (coerce "target" 'list))
+               (push-key (intern (string-upcase (string char)) :keyword)
+                         :character char)
+               (sleep 0.03))
+             (sleep 0.2)
+             (check "历史搜索无匹配后 binding 仍在"
+                    (not (null (gethash *frame*
+                                        eikonal.editor.base::*isearch-focuses*))))
+             (check "历史搜索 cursor 指向命中消息 1"
+                    (wait-until
+                     (lambda ()
+                       (let* ((focus (gethash *frame*
+                                              eikonal.editor.base::*isearch-focuses*))
+                              (binding (and focus
+                                            (eikonal.focus:current-binding focus))))
+                         (and binding
+                              (eql 1 (eikonal.focus:location-position
+                                       (eikonal.focus:cursor-location
+                                        (eikonal.focus:binding-cursor binding)))))))))
              (push-key :escape)
              (check "历史搜索 Esc 后 binding 关闭"
                     (wait-until
