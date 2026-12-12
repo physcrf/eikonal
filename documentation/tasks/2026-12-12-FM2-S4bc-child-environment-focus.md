@@ -310,6 +310,41 @@ view 几何，不进 focus-move。
   键入）；现有输入引擎的语义保留，探针不覆盖“移动中途 flush 失败”。
 
 
+### CE4 结果（2026-12-12，历史/恢复/可观测完成）
+
+**可观测**
+
+- `eikonal.focus` 新增 `NAVIGABLE-FOCUS-SUMMARY (navigable position)`：纯值
+  plist；默认 `(:kind :document)`，表格给 `(:kind :table :row :column :path)`，
+  公式给 `(:kind :formula :path :formula-path :read-only)`。GUI 不需要 typecase
+  内容类型。
+- `editor {op:"state"}` 的每个 pane 加 `:scope`（`platform-ui-scope-summary`：
+  路径向量 → list、字符串截 80 字符）。`+platform-schema-version+` 3 → **4**
+  （字段新增）。`editor {op:"records"}` 不变。
+
+**恢复/失效**
+
+- `%focus-restore-location`（manager）：子环境快照恢复失败时，先把位置夹回
+  `navigable-clamp-position`，再从 `navigable-document` 用 `navigable-at`
+  **重新派生** scope（D7）。公式的 view-state 不在 manager 手里，派生不到
+  formula 时自然退回 document/table，不把 stale formula scope 留在 location。
+- `formula-navigable` 的 restore 增加 `FORMULA-EDITOR-ACTIVE-P` 校验：结构编辑器
+  已退出时失效快照返回 NIL，不会把编辑器“复活”。
+- 新探针 `dev/probes/check-focus-child-restore.lisp`（**12/0**，纯层）：
+  表格 cell 的 A→B→A、back/forward 只改 context、表格 focus-state 往返、公式
+  path/offset 快照恢复、公式退出后 restore NIL、manager 回退到 document scope
+  且位置合法。
+
+**偏差**
+
+- **GUI 分窗 A→B→A 没有新的活/离屏探针**：本片用 focus manager 的纯层路径 +
+  `check-focus-pane-manager`（15/0）覆盖；真实分窗的恢复由
+  `frame-focus-activate-pane` 写回 position、scope 从位置现算，逻辑上同一路径，
+  但没有另开 split 窗口探针。
+- `:scope` 里的 formula `:formula-path` 是内部 path（list），只做展示/诊断，
+  不承诺跨版本稳定。
+
+
 ## 3. 切片
 
 ### CE0 基线与决定（小）

@@ -145,7 +145,23 @@
                                      (plusp (getf (getf *state* :window) :width))))
            (check "聊天状态可见" (member (getf (getf *state* :chat) :state)
                                          '(:idle :running))
-                  (getf (getf *state* :chat) :state))))
+                  (getf (getf *state* :chat) :state))
+           ;; FM2 CE4：每个 pane 的 position 带子环境 scope 摘要。
+           (check "schema-version 是 4"
+                  (= 4 (getf *state* :schema-version))
+                  (format nil "~s" (getf *state* :schema-version)))
+           (check "每个 pane 的 :scope 是 document/table/formula"
+                  (let ((panes (getf *state* :panes)))
+                    (and panes
+                         (every (lambda (pane)
+                                  (let ((scope (getf pane :scope)))
+                                    (and scope
+                                         (member (getf scope :kind)
+                                                 '(:document :table :formula)))))
+                                panes)))
+                  (format nil "~s"
+                          (mapcar (lambda (pane) (getf pane :scope))
+                                  (getf *state* :panes))))))
        ;; 2) committed text reaches the composer through SDL :TEXTINPUT.
        (let* ((result (eikonal.editor.platform:platform-input
                        *frame* :text "hello" :pane :input

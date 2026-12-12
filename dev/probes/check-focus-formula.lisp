@@ -93,6 +93,15 @@
                            (equalp (vector 1)
                                    (eikonal.document:document-position-path
                                     (eikonal.focus:navigable-default-position navigable)))))
+               (check "formula 的 focus summary 带节点路径与只读标志"
+                      (let ((summary (eikonal.focus:navigable-focus-summary
+                                      navigable (caret-position session))))
+                        (and (eq :formula (getf summary :kind))
+                             (equalp (vector 1) (getf summary :path))
+                             (null (getf summary :read-only))))
+                      (format nil "~s"
+                              (eikonal.focus:navigable-focus-summary
+                               navigable (caret-position session))))
                (let ((snapshot (eikonal.focus:navigable-focus-state
                                 navigable (caret-position session))))
                  (check "focus-state 带身份/节点路径/内部 path"

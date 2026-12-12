@@ -204,6 +204,16 @@
          #'> :key #'car))
   provider)
 
+(defgeneric navigable-focus-summary (navigable position)
+  (:documentation
+   "状态栏/可观测用的有界 scope 摘要（纯值 plist）。
+
+   document 给 `(:kind :document)`；分层 scope 给 kind + 自己的坐标（表格 row/cell、
+   公式 path/read-only）。调用方不需要 typecase 内容类型（CE4）。")
+  (:method ((navigable t) position)
+    (declare (ignore navigable position))
+    (list :kind :document)))
+
 (defun navigable-at (navigable position &key view-state)
   "POSITION 所在的最内层 navigable（位置派生 scope，FM2 D1）。
 

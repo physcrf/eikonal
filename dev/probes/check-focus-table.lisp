@@ -53,6 +53,16 @@
   (check "表格 scope 就绪"
          (typep scope 'eikonal.base::table-navigable))
 
+  (check "table 的 focus summary 带 row/column/path"
+         (let ((summary (eikonal.focus:navigable-focus-summary
+                         scope (cell-position 1 0))))
+           (and (eq :table (getf summary :kind))
+                (= 1 (getf summary :row))
+                (= 0 (getf summary :column))
+                (equalp (vector 2) (getf summary :path))))
+         (format nil "~s"
+                 (eikonal.focus:navigable-focus-summary scope (cell-position 1 0))))
+
   ;; 坐标
   (let ((coordinates
           (multiple-value-list

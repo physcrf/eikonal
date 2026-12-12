@@ -59,6 +59,7 @@ probes=(
   check-focus-scope
   check-focus-table
   check-focus-formula
+  check-focus-child-restore
   check-table-cell-tab
   check-document-cursor-units
   check-document-cursor-parity

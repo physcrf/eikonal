@@ -102,6 +102,11 @@
                         cell-position)
          (format nil "default=~a"
                  (eikonal.focus:navigable-default-position navigable)))
+  (let ((summary (eikonal.focus:navigable-focus-summary navigable cell-position)))
+    (declare (ignore summary))
+    (check "document 的 focus summary 是 (:kind :document)"
+           (equal '(:kind :document)
+                  (eikonal.focus:navigable-focus-summary document cell-position))))
   (multiple-value-bind (role description)
       (eikonal.focus:navigable-describe-focus navigable)
     (check "describe 是 table 角色 + table 描述"

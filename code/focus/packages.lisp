@@ -170,6 +170,7 @@
    #:navigable-capabilities
    #:navigable-at
    #:navigable-document
+   #:navigable-focus-summary
    #:register-navigable-scope-provider
    #:navigable-revision
    #:position=

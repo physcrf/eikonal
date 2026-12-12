@@ -54,7 +54,7 @@
 ;;; 每个平台查询结果都带 `:schema-version`：字段增删时升这个整数，消费方（agent 工具、
 ;;; 审计）据此判断自己认不认识这份 plist，而不是靠「字段恰好都在」猜。
 
-(defparameter +platform-schema-version+ 3
+(defparameter +platform-schema-version+ 4
   "平台查询 plist 的字段版本；增删字段时 +1。")
 
 ;;; ---------------------------------------------------------------------------

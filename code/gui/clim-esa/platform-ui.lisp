@@ -50,6 +50,32 @@
                            collect (cons role count))
               :duplicates (getf report :duplicate-highlight-roles))))))
 
+(defun platform-ui-scope-summary (session caret)
+  "caret 所在子环境的有界摘要（CE4）：document / table r,c / formula path。
+
+只把 `NAVIGABLE-FOCUS-SUMMARY` 的纯值转成 JSON 友好的形状（路径向量 → list，
+字符串截 80 字符）；GUI 不认识内容类型。
+"
+  (when (and session caret)
+    (let* ((document (with-noted-errors () (base:session-document session)))
+           (state (with-noted-errors () (base:session-view-state session)))
+           (navigable (and document
+                           (with-noted-errors ()
+                             (eikonal.base:document-navigable-at
+                              document caret :view-state state))))
+           (summary (and navigable
+                         (with-noted-errors ()
+                           (eikonal.focus:navigable-focus-summary
+                            navigable caret)))))
+      (when summary
+        (loop for (key value) on summary by #'cddr
+              collect key
+              collect (cond
+                        ((vectorp value) (coerce value 'list))
+                        ((stringp value)
+                         (subseq value 0 (min 80 (length value))))
+                        (t value)))))))
+
 (defun platform-ui-pane-state (frame pane role &key records)
   "The live state of one PANE; ROLE is :TRANSCRIPT, :INPUT or :EDITOR."
   (let* ((region (with-noted-errors ()
@@ -89,6 +115,7 @@
                                 (platform-ui-position-pair
                                  (doc:document-range-end selection))))
           :mark (platform-ui-position-pair mark)
+          :scope (platform-ui-scope-summary session caret)
           :scroll (and state (with-noted-errors ()
                                (base:view-state-scroll state)))
           :follow (and (eq role :transcript)

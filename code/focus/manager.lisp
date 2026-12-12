@@ -257,11 +257,20 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
                             :position restored-position
                             :revision (or revision 0))))
           (t
-           (return-from %focus-restore-location
-             (make-location :navigable navigable
-                            :position (navigable-clamp-position navigable
-                                                                position)
-                            :revision (or revision 0)))))))
+           ;; 子环境快照失效（公式被删/重排、表格没了）：把位置夹回合法范围，
+           ;; 再从根 navigable 重新派生 scope（FM2 D7）。公式的 view-state 不在
+           ;; manager 手里，派生不到 formula 时自然退回 document/table。
+           (let* ((root (navigable-document navigable))
+                  (clamped (navigable-clamp-position navigable position))
+                  (derived (if (and root (not (eq root navigable)))
+                               (navigable-at root clamped)
+                               navigable)))
+             (return-from %focus-restore-location
+               (make-location :navigable derived
+                              :position clamped
+                              :revision (or (ignore-errors
+                                              (navigable-revision derived))
+                                            revision 0))))))))
     (make-location :navigable nil :position position
                    :revision (location-revision location))))
 

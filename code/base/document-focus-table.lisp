@@ -145,6 +145,16 @@
                (equalp table-path (subseq path 0 depth)))
       (values (aref path depth) (aref path (1+ depth))))))
 
+(defmethod eikonal.focus:navigable-focus-summary ((navigable table-navigable)
+                                                   position)
+  "状态栏摘要：table + row/column（0 起）+ table 路径。"
+  (multiple-value-bind (table-path row cell)
+      (eikonal.buffer:document-table-coordinates
+       (table-navigable-document navigable) position)
+    (if table-path
+        (list :kind :table :row row :column cell :path table-path)
+        (list :kind :table :path (table-navigable-path navigable)))))
+
 (defmethod eikonal.focus:navigable-describe-focus ((navigable table-navigable))
   (values :table
           (format nil "table ~a" (table-navigable-path navigable))))
