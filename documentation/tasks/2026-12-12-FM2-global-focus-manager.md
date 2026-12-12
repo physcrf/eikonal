@@ -97,6 +97,78 @@
 - `enter` 时若同 kind 同 owner 已存在且未结束，复用而不是重复压栈。
 - `sync-tree` 后如果 active 被销毁：依次尝试 parent → 最近 sibling → root。
 
+## 3.5 子环境声明焦点协议（表格 / 数学 / 代码块 / 只读输出）
+
+**原则：焦点管理器不认识表格、数学环境或任何具体内容类型；子环境自己声明
+“内部如何移动”，管理器只负责激活、压栈/出栈和事务。** 这样新增一种子结果
+（表格、公式、代码块、图片、工具输出）时不用改 `focus-manager`。
+
+### 协议位置
+
+在现有 `navigable` 协议上增加**可选**方法，子环境实现；未实现的方法走安全默认：
+
+| 方法 | 子环境声明 |
+|---|---|
+| `navigable-focus-mode` | `:caret` / `:selection` / `:read-only` / `:none`；只读输出仍可键盘移动/选择/复制 |
+| `navigable-default-position` | 进入该环境时默认落点（第一个单元格、公式首 token、第一个链接） |
+| `navigable-next / navigable-prev` | 按 `unit` 的移动；unit 集合由子环境声明（`:cell`/`:row`/`:column`/`:token`/`:script`/`:item`） |
+| `navigable-hit-test` | 屏幕点/文档点 → 内部 location + child navigable；点击表格落具体单元格，不落整块 box |
+| `navigable-enter` | 进入嵌套子环境：返回 `(values child-navigable child-position)` |
+| `navigable-exit` / 边界返回值 | 到达边界时返回 `:exit` + direction，由管理器找父级/相邻焦点项，不硬编码“跳到下一段” |
+| `navigable-focus-state` | 子环境自己的不透明快照（如当前 cell + 内部 offset），必须是纯值 |
+| `navigable-restore-focus-state` | 按 revision 校验/夹取后恢复；非法/过期返回 NIL 让管理器回退 |
+| `navigable-describe-focus` | 可选：给状态栏/可访问性用的角色和描述 |
+
+### 返回值形状
+
+移动/命中返回**不可变计划**，不直接改全局焦点：
+
+```lisp
+(defstruct focus-move
+  location        ; 新 location（可含子环境 child navigable）
+  boundary        ; NIL / :beginning / :end / :exit
+  direction       ; :forward / :backward / :up / :down
+  child           ; 可选：进入的子 navigable
+  child-position)
+```
+
+子环境不得调用 `focus-activate`/`setf port-keyboard-input-focus`；它只返回计划，
+由 `focus-manager` 在 `with-focus-transition` 里提交。这样仍保持单写者、generation
+和可回滚。
+
+### 表格
+
+- `table-navigable` 声明 `:cell`/`:row`/`:column`/`:table` 单位和默认落点；
+- 点击由 `navigable-hit-test` 命中 cell，cell 文本/嵌套内容实现自己的 navigable；
+- 边界 `:exit` 交给 document/parent：最后一行 Tab 去下一个焦点项，不写死；
+- cell 内可再嵌 math/code，`navigable-enter` 递归。
+
+### 数学环境
+
+- `math-navigable` 声明 `:token`/`:subexpression`/`:script` 单位和默认落点；
+- 上下标/括号/分式是子 navigable，进入/退出由数学代码声明；
+- 只读公式用 `:read-only`：仍可左右移动/选择/复制，但不进入编辑事务；
+- 点击 token 用 hit-test 的盒子，不走整块 presentation。
+
+### 只读子结果（聊天/工具输出）
+
+- 表格、公式、代码块可以是只读但可聚焦；`navigable-focus-mode :read-only`
+  允许移动、选择、复制、链接激活，不允许写；
+- “不可聚焦”的输出返回 `:none`，管理器跳过；不靠内容类型判断。
+
+### 测试契约
+
+新增 `check-focus-environment` 通用契约测试，任何子环境适配器都要跑：
+
+- capabilities/默认落点/单位移动/边界 exit；
+- hit-test 命中 cell/token，不命中整块；
+- enter/exit 嵌套恢复；
+- snapshot/restore + revision 变化/文档变短；
+- `:read-only` 不产生编辑；
+- 未实现的可选方法返回安全默认，不崩。
+
+表格和数学各自加 conformance 探针；FM2 核心只跑契约，不写 `typecase`。
+
 ## 4. 与现有实现的映射
 
 | 现有 | 目标 |
@@ -119,8 +191,13 @@
 
 - 新建 `code/focus/manager.lisp`：`focus-manager`、`focus-context`、
   history/modal-stack、`activate/enter/leave/back/forward/sync-tree`。
-- 新建 `dev/probes/check-focus-manager.lisp`：单 active、快照恢复、revision
-  夹取、重复 activate 去重、history 有界、enter/leave 幂等、随机 fuzz。
+- 在 `protocol.lisp`/`types.lisp` 补**可选**的 `navigable-focus-mode`、
+  `default-position`、`hit-test`、`focus-state/restore`、边界 `:exit` 默认方法；
+  子环境适配器只实现自己支持的单位。
+- 新建 `dev/probes/check-focus-manager.lisp` 与
+  `check-focus-environment.lisp`：单 active、快照恢复、revision 夹取、重复
+  activate 去重、history 有界、enter/leave 幂等、随机 fuzz；子环境契约
+  （移动/边界/hit-test/嵌套/只读）先用手写 fake table/math 跑。
 - 不接 GUI；现有 focus 行为不变。
 
 ### S1 影子接入
@@ -145,14 +222,32 @@
 - 探针：question 44+、mx、isearch、历史 isearch、ask-pane 12+；关闭后 caret
   精确恢复，depth 回原值。
 
-### S4 文档指针统一
+### S4 文档指针与子环境
 
-- 给 document 实现 `navigable-next/prev/item-at/capabilities/revision`：
+**S4a 文本 document**
+
+- 给 document 实现 `navigable-next/prev/item-at/capabilities/revision` 及
+  `default-position`/`hit-test`/`focus-state`：
   `:character`/`:word`/`:line`/`:paragraph`。
 - `text-cursor` 的 `cursor-move` 在 document 上真移动；GUI 移动命令改走
   `cursor-move`，再写 session caret。
 - 探针：纯层 character/word/line 前后/边界/revision；当前“caps=NIL、move 不动”
   必须变红。
+
+**S4b 表格**
+
+- 表格代码实现 `table-navigable`：`:cell`/`:row`/`:column` 单位、默认落点、
+  cell hit-test、cell 嵌套 enter、边界 `:exit`。
+- cell 内文本/数学复用各自 navigable；manager 不写表格特例。
+- 探针：点击命中具体 cell、Tab/方向按声明移动、最后 cell 的 exit 去下一个
+  焦点项、跨 cell 选择/复制、嵌套 math 进入/退出。
+
+**S4c 数学与只读子结果**
+
+- 数学代码实现 `math-navigable`：`:token`/`:subexpression`/`:script`、默认落点、
+  hit-test、嵌套 enter/exit；只读公式 `:read-only` 仍可移动/选择/复制。
+- 聊天/工具输出的表格/公式/代码块用同一协议；`:none` 输出跳过。
+- 探针：token 点击/移动、上下标进入退出、只读不产生编辑、嵌套表格/数学组合。
 
 ### S5 清理与验收
 
@@ -174,6 +269,9 @@
   active 落到合法位置。
 - revision 变化/文档变短：恢复夹取到合法位置，不回到不存在的位置。
 - 纯模型 `cursor-move` 在 document 上 character/word/line 正确移动。
+- 子环境：点击表格命中具体 cell、数学命中 token；内部单位移动/边界 exit 由
+  子环境声明；嵌套 enter/exit 恢复；只读子结果可移动/选择/复制但不编辑；
+  manager 无 `typecase`/无内容类型特例。
 - 随机 activate/enter/leave/close/back/forward：无 in-flight、generation 单调、
   history 不超界、重复操作幂等。
 - 静态棘轮：`cursor-writes` 49 不升；`focus-port-writes` 14 不升；
@@ -195,12 +293,14 @@
 ## 8. 拥有文件（预计）
 
 - 新增：`code/focus/manager.lisp`、`dev/probes/check-focus-manager.lisp`、
-  `dev/probes/check-focus-history.lisp`。
+  `dev/probes/check-focus-history.lisp`、`dev/probes/check-focus-environment.lisp`。
 - 修改：`code/focus/packages.lisp`、`protocol.lisp`、`types.lisp`、
   `transaction.lisp`、`eikonal.focus.asd`。
 - GUI：`focus-target`/`gui-events`/分窗关闭命令/`question-focus`/
   `questions-ask`/`isearch*.lisp`/`smex` hooks/`document-surface-caret`/
   `platform-ui`。
+- 子环境适配器由各自包拥有：表格/数学/代码块/工具输出所在包的 navigable
+  方法；FM2 只定义契约和通用 conformance 探针。
 - 文档/探针：本文件、`focus-model.md`、`documentation/tasks/README.md`、
   `documentation/README.md`、`CHANGELOG.md`、相关 probe。
 - 规则：只 `git add` 自己改的文件；不 `git add -A`；不动其它窗口的
