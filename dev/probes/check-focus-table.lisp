@@ -74,6 +74,23 @@
                 (= 1 (third coordinates)))
            (format nil "~s" coordinates)))
 
+  (check "可写表格的 focus-mode 是 :caret"
+         (eq :caret (eikonal.focus:navigable-focus-mode scope))
+         (format nil "~s" (eikonal.focus:navigable-focus-mode scope)))
+  (let ((read-only-document
+          (eikonal.base:make-tree-document
+           :read-only t
+           :nodes (list (eikonal.document:make-text-run "before")
+                        (eikonal.document:make-line-break)
+                        (eikonal.document:make-block
+                         :table (list (make-row "name" "value")
+                                      (make-row "alpha" "beta")))))))
+    (let ((read-only-scope
+            (eikonal.base:document-navigable-at read-only-document (cell-position 0 0))))
+      (check "只读表格的 focus-mode 是 :read-only"
+             (eq :read-only (eikonal.focus:navigable-focus-mode read-only-scope))
+             (format nil "~s" (eikonal.focus:navigable-focus-mode read-only-scope)))))
+
   ;; :cell 行主序
   (check ":cell forward (0,0) -> (0,1)"
          (same-position document

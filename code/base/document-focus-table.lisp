@@ -7,6 +7,16 @@
 ;;; CE2 才接真正的单位移动与 GUI 单入口；CE1 先把 scope 身份/能力/落点钉住。
 (cl:in-package #:eikonal.base)
 
+(defun document-focus-read-only-p (document)
+  "DOCUMENT 的只读标志（文档协议/树文档/缓冲区各有一套访问器）。
+
+焦点 scope 的 focus-mode 用它；调用方不需要知道内容后端。
+"
+  (or (ignore-errors (document-read-only-p document))
+      (ignore-errors (tree-document-read-only-p document))
+      (ignore-errors (buffer-read-only-p document))
+      nil))
+
 (defclass table-navigable ()
   ((document :initarg :document :reader table-navigable-document)
    (path :initarg :path :reader table-navigable-path)
@@ -29,8 +39,10 @@
   (eikonal.document:document-revision (table-navigable-document navigable)))
 
 (defmethod eikonal.focus:navigable-focus-mode ((navigable table-navigable))
-  (declare (ignore navigable))
-  :caret)
+  "只读页仍是 :read-only（可移动/选择/复制，编辑闸在命令层）。"
+  (if (document-focus-read-only-p (table-navigable-document navigable))
+      :read-only
+      :caret))
 
 (defun %table-node (navigable)
   (ignore-errors

@@ -363,7 +363,6 @@
    ;; document-surface-pointer.lisp
    #:+document-surface-drag-threshold+
    ;; document-surface-table-navigation.lisp
-   #:%document-surface-table-cell-target
    #:com-document-editor-next-table-cell
    #:com-document-editor-previous-table-cell
    #:document-surface-copy-selection-or-node

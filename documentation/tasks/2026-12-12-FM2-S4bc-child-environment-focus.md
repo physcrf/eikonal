@@ -345,6 +345,43 @@ view 几何，不进 focus-move。
   不承诺跨版本稳定。
 
 
+### CE5 结果（2026-12-12，单入口审计与只读完成；L3 未跑）
+
+**只读**
+
+- 新 `DOCUMENT-FOCUS-READ-ONLY-P`（eikonal.base，导出）：依次问
+  page 文档标志、`TREE-DOCUMENT-READ-ONLY-P`、`BUFFER-READ-ONLY-P`；
+  表格/公式的 `navigable-focus-mode` 都改用它 —— 只读页仍是 `:read-only`
+  （可移动/选择/复制），编辑闸仍只在命令层。
+- 探针：`check-focus-table` 增只读 tree document → `:read-only`（25/0）；
+  `check-focus-formula` 增只读 tree document 里的公式 → `:read-only`（17/0）。
+- `:none` 的跳过仍由 `FOCUS-FOCUSABLE-P` 负责（focus 套件已有 fake
+  unfocusable 断言），CE5 没有另写第二套。
+
+**单入口审计**（2026-12-12 实测）
+
+- 表格单元格目标只剩纯层一份：`grep -rn
+  'table-cell-target|%document-surface-move-table-cell|%table-cell-targets'
+  code/` → 0 处实现；删掉 `surface-packages.lisp` 里三个已不存在函数的
+  **过期导出**（`%document-surface-table-cell-target` / `%table-cell-position`
+  / `%table-cell-child-count`）。
+- Tab/Shift-Tab 只经 `DOCUMENT-SURFACE-FOCUS-MOVE`
+  （document-surface-table-navigation.lisp 两个命令）。
+- 三条静态棘轮不变：cursor-writes 28、focus-port-writes 13、rederive 16。
+
+**偏差**
+
+- **方向键仍走 math 的 `INLINE-OBJECT-MOVE`**（`document-surface-try-inline-object-move`）：
+  这是公式输入引擎的**空间移动**契约（按版面盒换项/上下标），与 focus 的
+  `:token` 线性兄弟单位不是同一语义；把它改叫 `DOCUMENT-SURFACE-FOCUS-MOVE`
+  会改变方向键手感。CE5 的结论是：对象协议本身是唯一实现，不存在第二份表格/
+  对象目标计算；不做语义替换。
+- **活窗 L3 矩阵未跑**（真键/点击/切 pane/undo）：需要冷启动真实窗口并用
+  `dev/tools/mutter-keys` 逐项驱动 + 截图；本片只有离屏探针与静态审计，
+  不写“已在真实窗口验证”。
+- **聊天/工具输出的只读 scope 没有实现**（按 §7 决定另开 FM2.3）。
+
+
 ## 3. 切片
 
 ### CE0 基线与决定（小）

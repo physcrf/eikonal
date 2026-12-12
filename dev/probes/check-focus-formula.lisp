@@ -184,6 +184,32 @@
       (ignore-errors (eikonal.clim:frame-exit frame))
       (sleep 0.2))))
 
+;;; ---------------------------------------------------------------------------
+;;; 只读文档：同一个公式 scope 的 focus-mode 是 :read-only
+;;; ---------------------------------------------------------------------------
+
+(multiple-value-bind (document formula) (formula-document)
+  (declare (ignore document))
+  (let* ((read-only-document
+           (eikonal.base:make-tree-document
+            :read-only t
+            :nodes (list (eikonal.document:make-text-run "x")
+                         (eikonal.document:make-inline-object formula)
+                         (eikonal.document:make-text-run "y"))))
+         (view-state (eikonal.editor.api:make-view-state))
+         (state (eikonal.math:ensure-formula-edit-state view-state)))
+    (let ((eikonal.math::*formula-edit-document* read-only-document))
+      (eikonal.math:formula-editor-focus state formula nil)
+      (eikonal.math:formula-editor-focus-child state 0))
+    (let* ((position (eikonal.editor.api:view-state-caret view-state))
+           (scope (eikonal.base:document-navigable-at
+                   read-only-document position :view-state view-state)))
+      (check "只读文档里的公式 scope focus-mode 是 :read-only"
+             (and (typep scope 'eikonal.math::formula-navigable)
+                  (eq :read-only (eikonal.focus:navigable-focus-mode scope)))
+             (format nil "scope=~s mode=~s" (type-of scope)
+                     (ignore-errors (eikonal.focus:navigable-focus-mode scope)))))))
+
 (format t "~&@@@ FOCUS-FORMULA：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (finish-output)
 (if (zerop *failures*)
