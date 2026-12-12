@@ -83,6 +83,9 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                         (read-free-text-question index count question
                                                  :auto-submit auto-submit))
                        (t (values (list choice) nil nil)))))))
+    (when (and cursor
+               (eikonal.focus:cursor-transaction-active-p cursor))
+      (with-noted-errors () (eikonal.focus:cursor-commit cursor)))
     (with-noted-errors () (close-overlay frame :question))))
 
 ;;; ---------------------------------------------------------------------------
@@ -307,7 +310,8 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 
 (defun %question-overlay-close (state)
   (let ((pane (question-overlay-state-pane state))
-        (frame (question-overlay-state-frame state)))
+        (frame (question-overlay-state-frame state))
+        (cursor (question-overlay-state-cursor state)))
     (when pane
       (with-noted-errors ()
         (setf (eikonal.editor.surface:document-surface-overlay-painter pane) nil)))
@@ -315,6 +319,9 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
     ;; 不再用 state 里的 previous-focus 快照。
     ;; 先摘 overlay 再关 binding：question-focus-close 会重画底层 caret 窗格，
     ;; 那时 caret-shown-p 必须已经看不到 modal。
+    (when (and cursor
+               (eikonal.focus:cursor-transaction-active-p cursor))
+      (with-noted-errors () (eikonal.focus:cursor-commit cursor)))
     (with-noted-errors () (close-overlay frame :question))
     (with-noted-errors () (question-focus-close frame))
     (setf (question-overlay-state-pane state) nil)
@@ -322,7 +329,11 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 
 (defun %question-overlay-cancel (state)
   (let ((frame (question-overlay-state-frame state))
-        (pending (question-overlay-state-pending state)))
+        (pending (question-overlay-state-pending state))
+        (cursor (question-overlay-state-cursor state)))
+    (when (and cursor
+               (eikonal.focus:cursor-transaction-active-p cursor))
+      (eikonal.focus:cursor-rollback cursor))
     (%question-overlay-close state)
     (setf (pending-question-pane-state pending) nil)
     (%finish-question-request frame pending :cancelled t)))

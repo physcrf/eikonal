@@ -997,7 +997,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 **验证**：
 
-- `dev/probes/check-question-focus.lisp` **42/0**：打开后 binding 是 `:question`、
+- `dev/probes/check-question-focus.lisp` **44/0**：打开后 binding 是 `:question`、
   cursor 身份、port focus == 转录像格、只一层 binding、picker 3 行、cursor 移动、
   重复激活不 push、关闭后 body 槽 NIL、port focus 恢复；整条单选 overlay 路径
   （open → move → cancel）；多选（5 行 = 3 选项+确认+取消、推荐项预勾、勾选 A、
@@ -1403,6 +1403,14 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
    `session-preview-caret`。
 5. **IME**：`note-text-input-position` 的锚点由后端保存；离屏探针无法验真实
    composition，需要在活窗里验 IME 候选窗跟随 caret。
+
+### FM1.5 第十片：问题框 cursor 预览事务（2026-12-12）
+
+- 问题框打开时在它的 list cursor 上 `cursor-begin-transaction`；取消路径先
+  rollback，正常 close（确认/选行/自定义）commit。
+- `check-question-focus` 44/0 增两条：打开时事务 active、取消后事务关闭。
+- 仍未做：问题框的 preview 只是行 cursor，不是 document caret；对象命中/IME 仍
+  未完成。
 
 **未做（FM1.2 仍开着）**：
 

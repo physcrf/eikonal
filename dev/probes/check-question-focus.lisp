@@ -135,7 +135,13 @@
                 (eikonal.focus:location-position
                  (eikonal.focus:cursor-location
                   (eikonal.editor.chat::question-overlay-state-cursor state))))
+          (setf (getf cl-user::*result* :question-txn-during)
+                (eikonal.focus:cursor-transaction-active-p
+                 (eikonal.editor.chat::question-overlay-state-cursor state)))
           (eikonal.editor.chat::%question-overlay-cancel state)
+          (setf (getf cl-user::*result* :question-txn-after)
+                (eikonal.focus:cursor-transaction-active-p
+                 (eikonal.editor.chat::question-overlay-state-cursor state)))
           (setf (getf cl-user::*result* :overlay-closed)
                 (null (eikonal.editor.base::frame-question-focus frame)))
           (setf (getf cl-user::*result* :overlay-cancelled)
@@ -301,6 +307,10 @@
                     (format nil "binding=~s" (getf result :state-binding)))
              (check "overlay 打开后 port focus == 转录像格"
                     (eq (getf result :pane) (getf result :overlay-port)))
+             (check "问题框打开时 cursor 事务 active"
+                    (getf result :question-txn-during))
+             (check "问题框取消后 cursor 事务关闭"
+                    (not (getf result :question-txn-after)))
              (check "问题框打开时隐藏底层 caret"
                     (null (getf result :caret-during-question)))
              (check "问题框打开后底层窗格没有 :caret 记录"

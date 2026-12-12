@@ -67,6 +67,7 @@
                                            (eikonal.clim:port frame))))))))
     (setf (question-focus-frame-cursor focus) cursor
           (question-focus-frame-event-target focus) pane)
+    (eikonal.focus:cursor-begin-transaction cursor)
     (eikonal.focus:activate-binding focus cursor
                                     :kind :question
                                     :pane pane
