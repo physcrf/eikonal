@@ -162,6 +162,28 @@
                        (getf (aref answers 0) :selected))))
           (setf (getf cl-user::*result* :multi-closed)
                 (null (eikonal.editor.base::frame-question-focus frame))))
+        ;; 点行选择：点第二行（B）应当直接选中并关闭 binding。
+        (let* ((request '(:questions #((:question "Click?"
+                                        :options #((:label "A") (:label "B"))))))
+               (pending (eikonal.editor.chat::%make-pending-question request nil))
+               (question (aref (getf request :questions) 0))
+               (state (eikonal.editor.chat::%open-question-overlay
+                       frame pending question '("A" "B")))
+               (rect (eikonal.editor.chat::%question-overlay-row-rect
+                      (eikonal.editor.chat::question-overlay-state-pane state)
+                      state 1)))
+          (multiple-value-bind (x1 y1 x2 y2)
+              (eikonal.clim:bounding-rectangle* rect)
+            (declare (ignore x2 y2))
+            (setf (getf cl-user::*result* :click-consumed)
+                  (eikonal.editor.chat::%question-overlay-click state (+ x1 20) (+ y1 5))))
+          (let ((answers (getf (eikonal.editor.chat::pending-question-answer pending)
+                               :answers)))
+            (setf (getf cl-user::*result* :click-answer)
+                  (and answers (plusp (length answers))
+                       (getf (aref answers 0) :selected))))
+          (setf (getf cl-user::*result* :click-closed)
+                (null (eikonal.editor.base::frame-question-focus frame))))
         (setf (getf cl-user::*result* :done) t))
     (error (condition)
       (setf cl-user::*error* condition))))
@@ -240,7 +262,15 @@
                             (getf result :multi-answer))
                     (format nil "answer=~s" (getf result :multi-answer)))
              (check "多选确认后 binding 关闭"
-                    (getf result :multi-closed)))))
+                    (getf result :multi-closed))
+             (check "点卡片行被消费"
+                    (getf result :click-consumed))
+             (check "点第二行选中 B"
+                    (equalp (coerce '("B") 'vector)
+                            (getf result :click-answer))
+                    (format nil "answer=~s" (getf result :click-answer)))
+             (check "点行选择后 binding 关闭"
+                    (getf result :click-closed)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

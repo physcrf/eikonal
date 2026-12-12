@@ -453,6 +453,56 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                  t)))))
       (t nil))))
 
+(defun %question-overlay-click (state x y)
+  "点卡片：命中行就选/勾，点卡片外吞掉（模态不把点击漏给正文）。
+
+返回 T 表示消费；卡片几何与 %QUESTION-OVERLAY-DRAW-CARD 同一份。
+"
+  (let* ((pane (question-overlay-state-pane state))
+         (width (%question-overlay-card-width pane))
+         (card-x +question-overlay-margin+)
+         (card-y (%question-overlay-card-y
+                  state (eikonal.clim:bounding-rectangle-height pane)))
+         (height (%question-overlay-height state)))
+    (if (not (and (<= card-x x (+ card-x width))
+                  (<= card-y y (+ card-y height))))
+        t
+        (let* ((picker (question-overlay-state-picker state))
+               (local-y (- y card-y +question-overlay-padding+ 30))
+               (index (and (>= local-y 0)
+                           (eikonal.focus:picker-row-at-y picker local-y)))
+               (cursor (question-overlay-state-cursor state))
+               (old (%question-overlay-current-index state)))
+          (when index
+            (eikonal.focus:cursor-jump
+             cursor
+             (eikonal.focus:make-location
+              :navigable (eikonal.focus:picker-model-navigable picker)
+              :position index
+              :revision 0))
+            (%question-overlay-repaint-row state old)
+            (if (question-overlay-state-multi-select-p state)
+                (let ((row (nth index (question-overlay-state-rows state))))
+                  (if (eq :option (getf row :kind))
+                      (%question-overlay-toggle-mark state)
+                      (%question-overlay-choose state)))
+                (%question-overlay-choose state)))
+          t))))
+
+(defmethod eikonal.clim:handle-event ((pane chat-transcript-surface-pane)
+                                      (event eikonal.clim:pointer-button-press-event))
+  "问答开着时，点卡片选行；点卡片外也不让点击漏到正文（模态 :ignore）。"
+  (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+         (pending (and (typep frame 'eikonal) (frame-user-question frame)))
+         (state (and pending (pending-question-pane-state pending))))
+    (if (and state (typep state 'question-overlay-state))
+        (progn
+          (%question-overlay-click state
+                                   (eikonal.clim:pointer-event-x event)
+                                   (eikonal.clim:pointer-event-y event))
+          t)
+        (if (next-method-p) (call-next-method) nil))))
+
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-surface-pane)
                                       (event eikonal.clim:key-press-event))
   "问答开着时，转录区的键先交给选择框（焦点被它拿着）。"
