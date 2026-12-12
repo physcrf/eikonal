@@ -113,6 +113,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-smex-focus.lisp` | FM1.4：M-x 选中项是 list cursor（派生访问器）、候选重建按名字保选中、上下 wrap（11 项） |
 | `check-mx-focus.lisp` | FM1.4：M-x 的 `:mx` modal binding——cursor 身份、port focus、单层、关闭恢复（10 项；离屏 frame） |
 | `check-focus-port-writes.py` | FM1.6 前置：`port-keyboard-input-focus` 直接写点清单与棘轮（binding 8 / os 2 / transitional 2，`dev/focus-port-writes.json`，只降不升；`make focus-port-writes[-check]`） |
+| `check-focus-rederive.py` | FM1.6 前置：`current-window`/`present-window` 二次推导清单与棘轮（total 17，`dev/focus-rederive.json`，只降不升；`make focus-rederive[-check]`） |
 | `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 292/0、1000 次每键移动不构造 transition/plan（23 项） |
 | `check-focus-unification.lisp` | FM1.6 第一片：纯层统一性矩阵（C1–C31 抽样 33 项）——新增一个假 picker 只声明 list-row/list-navigable/picker-model，全部走 eikonal.focus 通用 API；含 modal push/pop、嵌套排队、错误回滚、damage 幂等、async、条件/restart |
 | `check-focus-bench.lisp` | FM1.1/FM1.2 微基准：10MB+4 分窗每键 key→caret+delta、1000 行 picker 打开/过滤/滚动、每键不构造 transition/plan（记录，不是门禁） |

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.6 前置：current-window/present-window 棘轮**：新增
+  `dev/probes/check-focus-rederive.py` 与基线 `dev/focus-rederive.json`（total 17：
+  esa-command 8、fallback 2、completion 4、framework 1、isearch 1、legacy 1）；
+  `make focus-rederive` / `make focus-rederive-check`（只降不升）。
+
 - **2026-12-12 FM1.4 第三片：补全会话选中项走 list cursor**：`completion-session`
   去掉裸 `index`，改用 `eikonal.focus:list-cursor` + 派生 navigable；
   `completion-session-index` 变成派生访问器，items 变化重建（空表 -1），

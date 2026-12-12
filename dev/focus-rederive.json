@@ -1,0 +1,43 @@
+{
+  "total": 17,
+  "by_file": {
+    "code/gui/clim-esa/base/global-command-table.lisp": {
+      "esa-command": 4
+    },
+    "code/gui/clim-esa/base/motion-table.lisp": {
+      "esa-command": 3
+    },
+    "code/gui/clim-esa/base/with-current-cursor.lisp": {
+      "esa-command": 1
+    },
+    "code/gui/clim-esa/buffer-switch.lisp": {
+      "fallback": 1
+    },
+    "code/gui/clim-esa/completion-hooks.lisp": {
+      "completion": 2
+    },
+    "code/gui/clim-esa/completion.lisp": {
+      "completion": 2
+    },
+    "code/gui/clim-esa/document-surface.lisp": {
+      "fallback": 1
+    },
+    "code/gui/clim-esa/gui-frame.lisp": {
+      "framework-definition": 1
+    },
+    "code/gui/clim-esa/help-commands.lisp": {
+      "legacy-command": 1
+    },
+    "code/gui/clim-esa/isearch.lisp": {
+      "isearch": 1
+    }
+  },
+  "categories": {
+    "completion": 4,
+    "esa-command": 8,
+    "fallback": 2,
+    "framework-definition": 1,
+    "isearch": 1,
+    "legacy-command": 1
+  }
+}
