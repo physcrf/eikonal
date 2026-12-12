@@ -1,0 +1,698 @@
+# UC1 根基统一：document 对象序列 + cursor 指针 + GUI 投影（设计）
+
+> 状态：**design（2026-12-12，第二版）**，未开工。拥有文件：本文件、
+> [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
+> 实现文件在开窗时按切片补进 §7。
+>
+> **模型口径（用户 2026-12-12 确认）**：
+> document 是 Lisp 对象序列/树，存内容与显示内容的真相；cursor（焦点/光标）是
+> 指向这些对象的指针，带选区等必要信息，可以在对象间任意跳转；GUI 是两者的投影。
+> 这是 eikonal 的根基，必须统一。
+>
+> **“统一”的含义**：不是把 document、cursor、projection 合成一个对象，而是把
+> 三层的边界钉死，并让它们之间只有**一套位置代数、一个 cursor 身份、一个投影
+> 协议**。document 不存指针，cursor 不存第二份内容，projection 不写指针。
+>
+> 本文拥有 UC1 的目标、模型口径、切片、验收与拥有文件。**不拥有**：
+> [document-model.md](../document-model.md) 拥有节点/位置规范；
+> [focus-model.md](../focus-model.md) 拥有 L0–L3 合同；
+> [caret.md](../caret.md) 拥有 caret cell 与移动总函数；
+> [model-and-interaction.md](../model-and-interaction.md) 拥有跨主题词汇与所有权；
+> [clim-foundation.md](../clim-foundation.md) 拥有 output record/绘制所有权。
+> 本文只引用；UC1 的落地合同写进 `model-and-interaction.md`，不另立第二份。
+
+## 0. 模型口径
+
+### 0.1 三层与唯一真相
+
+| 层 | 唯一真相 | 拥有者 | 不是什么 |
+| --- | --- | --- | --- |
+| document | 有序节点树（`text-run` / `line-break` / `inline-object` / `block` / 表格/公式对象）+ annotations + revision | `eikonal.document` | 不存光标、选区、滚动、焦点、布局、record |
+| cursor | `location = (navigable, position, revision)` + `anchor`/`active`/`marks` + `goal` | `eikonal.focus` + document/table/formula 适配器 | 不是裸 Lisp 对象引用；不是 view；不是第二份 document |
+| projection | document/cursor → geometry/damage/record/IME/scroll | 每个 view（`document-focus-view`、picker、ask 等） | 不存内容/指针真相；不是第二套排版 |
+
+**document 对 cursor 首先是一个有序对象序列**：`next/prev` 按文档顺序走，块只是
+带 children 的对象（所以物理上是树，导航上是序列）。树是结构，序列是 cursor 看到
+的视图；两者是同一棵 document，不是两套模型。
+
+**document 是“显示内容的真相”**：它决定有哪些对象、什么属性、什么顺序；它不决定
+像素位置。像素位置、行盒、光标矩形、选区矩形、record 都是 projection 的产物。
+
+### 0.2 “指针”的准确含义
+
+cursor 不是 `(aref nodes i)` 这种裸对象引用。节点会被 split/merge/replace，裸引用
+会悬空；指针是**稳定地址**：
+
+```text
+pointer = location(
+  navigable  ; document / table / formula / picker / ask / pane
+  position   ; path + offset 的 gap（字符间、对象两侧、容器尾、根尾）
+  revision)  ; 位置生成时的 document/view 版本
+```
+
+- `position` 指向对象序列里的一个**缝隙**；`navigable-item-at` 把它解析成对象，
+  `document-gap-atoms` 给出左右邻居。位置是值，不是活迭代器。
+- **可以跳到任何合法位置**：任意对象左/右、任意字符间、块内、表格 cell、公式
+  token；`navigable-next/prev`、`navigable-enter`、`navigable-hit-test`、
+  `focus-jump` 都是入口；嵌套 scope 由 `navigable-at` 从位置派生。
+- **编辑后由 document 映射**：插入/删除改变路径，document 负责把旧位置映射到
+  新位置；revision 检测 stale；非法位置 clamp/restore。
+- **额外必要信息**：选区 `anchor`/`active`/`marks`、纵向移动的 `goal` 属于
+  cursor；软换行边界的 `side`/`affinity` 依赖 layout，属于 projection。
+- **对象指针 vs caret 停点**：指针可以命名 block/table/formula 等对象；
+  caret 投影按 document 不变量把块路径折到第一个叶子（[caret.md](../caret.md)
+  I3），所以“能指向”不等于“能停”。块级焦点/选择由 projection role 表达，
+  不新增第二个 caret 位置。
+
+### 0.3 状态所有权表（统一的核心）
+
+| 状态 | 唯一归属 | 说明 |
+| --- | --- | --- |
+| 节点/children/顺序、属性、annotations、revision | document | 内容真相；编辑事务与撤销也在这层 |
+| cursor `id` | cursor | 身份；编辑映射/trace 引用 |
+| cursor `location` | cursor | 指针；position 是值 |
+| cursor `anchor` / `selection-active-p` | cursor | 选区；mark 是只读视图 |
+| cursor `marks` | cursor | 多选/问题框；不代替 document 选区 |
+| text cursor `goal` | cursor | 纵向移动偏好；按 view 实例，不跨 view |
+| binding（kind/cursor/pane/event-target/command-table/generation） | binding | 谁收输入；每帧恰好一个活动 binding |
+| insertion stack / operation history | edit context（`site`） | 编辑上下文；不是 cursor/selection 真相 |
+| `side` / `affinity` | projection | 软换行边界的显示侧；依赖 layout |
+| `scroll` / `visible-range` / `preferred-cell` | projection | 每 view 自己存 |
+| IME preedit / candidate anchor | projection/input | 依赖投影位置 |
+| drag anchor / hover | transient interaction | 手势状态；拖选结束写 cursor，不成为选区真相 |
+| geometry / damage | projection | 派生；不存内容/指针 |
+| output record / history | display | 派生；record 是重放真相，不是内容真相 |
+| OS/port focus | platform | 输入路由；不是 cursor |
+
+这张表是“一个状态只有一个写者”的合同。UC1 的每个切片都在收紧其中一行或几行。
+
+### 0.4 五条总不变量
+
+1. **I1 内容唯一**：document 节点树是唯一内容真相；buffer 文本、markdown blocks、
+   chat 摊平属性、layout cache、record 都不是第二份内容。
+2. **I2 指针唯一**：cursor 的 `location` 是唯一指针状态；不存在第二套 point /
+   caret / selection 独立写点；位置表示只有一种（path+offset gap），其它坐标
+   （line/column、flat offset、像素）都是投影。
+3. **I3 投影完整**：每个可定位的 cursor location 在需要时都有 geometry（必要时
+   先布局/ensure-visible）；每个命中像素都能回到 cursor location；每次移动产生
+   覆盖旧/新几何的 damage；没有命令自己算光标矩形。
+4. **I4 跨层禁写**：document 不存 cursor；cursor 不存内容副本；projection 不写
+   cursor/location；binding 不写 document。
+5. **I5 不新增第二写点**：UC1 完成前，新功能只能扩展现有 cursor/projection
+   入口；静态审计卡住第二 cursor/selection/geometry 写点。发现新写点先记账，
+   不把它藏进“临时”路径。
+
+## 1. 现状：三层各自的分叉
+
+### 1.1 document 层
+
+现状**大体成立**：`simple-document` 持节点向量，`text-document`/`tree-document`
+是其子类；text-buffer 的正文就是 text-document；chat/table/formula 是节点或
+inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型。
+
+但还没有一条“内容唯一”的硬探针把以下事情钉住：
+
+- `buffer-text`、`document-plain-text`、`tree-document-text-index` 都是投影，
+  不能被当成第二份存储；
+- layout cache / record history 必须随 document revision 失效；
+- annotations/decorations 必须随编辑平移，不能被当成第二份内容；
+- 表格 cell、公式对象、聊天 block 的节点身份/顺序必须能从 document 解析；
+- 对象 identity（公式/图片/链接）必须只有一个来源。
+
+所以 UC1 的第一片不是“改 document 树”，而是**审计并落合同/探针**：确认没有第二
+真相，把“内容唯一”变成可复现断言，而不是口头约定。
+
+### 1.2 cursor 层
+
+这是当前最大的分叉。2026-12-12 的代码事实：
+
+| 状态/入口 | 位置 | 现状 | 分叉点 |
+| --- | --- | --- | --- |
+| `edit:document-cursor` | [document-cursor.lisp:42](../../code/buffer/storage/document-cursor.lisp#L42) | 只有 `document` + `position`；不是 `focus:cursor` | 与 view cursor 两个类，靠 line/column 同步 |
+| `focus:text-cursor` | [types.lisp:119](../../code/focus/types.lisp#L119) | `location` + `anchor` + `marks`；session 的 view cursor | 文档选区不用它的 anchor/marks |
+| `view-state` caret cache | [document-session.lisp:76](../../code/base/document-session.lisp#L76) | `%caret-cache`；cursor 创建前回落 | 与 cursor 两处 store |
+| session selection | [document-session.lisp:80](../../code/base/document-session.lisp#L80) | `%selection`（document range） | 与 cursor anchor 两份选区 |
+| session mark | [document-session.lisp:87](../../code/base/document-session.lisp#L87) | `%mark`（锚点） | 第三个选区写点 |
+| pane mark | [document-surface.lisp:202](../../code/gui/clim-esa/document-surface.lisp#L202) | surface 自己的 mark | 与 session/site 不共享 |
+| site mark / active / stack | [site.lisp:70](../../text-editing/code/site.lisp#L70) | buffer/line view 的 mark | 第四个选区写点 |
+| goal column | `preferred-column-tracking-mixin`（site） | 纵向移动偏好 | 与 cursor 分离，跨 view 语义不清 |
+| 子环境 | table/formula navigable | 已有 scope，但输入路由不统一 | 表格 Tab 走 focus，数学方向键走 `inline-object-move` |
+| 单位集 | edit 10 个可用单位 vs focus 4 个 | `:line` 语义不同 | 同一 cursor 模型两套能力 |
+
+直接后果：
+
+- 同一个文本 buffer 在 GUI 里同时有 `edit:point`（buffer cursor）与
+  `session-focus-cursor`（view cursor）；`%session-sync-buffer-point` 用
+  line/column 把 session 位置投影到 point。两个窗格各有一份 session cursor，
+  但 buffer point 只有一份，谁是真光标取决于调用点。
+- 选区至少有五个写点：site mark、pane mark、`view-state-mark`、
+  `view-state-selection`、cursor anchor/marks。文档选区走 pane mark +
+  `view-state-selection`；focus 的 anchor/marks 只在 question/picker 用。
+- `:line` 在 edit 保留列、在 focus 到行首；parity 只覆盖 4 个单位且跑在纯层
+  （GUI 的 WB1 provider 不在内）。
+- goal/side 的归属没有写死：goal 在 site，side 在 view state；两边都影响移动，
+  但都不是 cursor 的正式状态。
+
+### 1.3 projection 层
+
+| 入口 | 位置 | 现状 | 分叉点 |
+| --- | --- | --- | --- |
+| focus projection | [projection.lisp](../../code/focus/projection.lisp) | `view-location-geometry`/`damage-between` 只在 tests/probes | GUI 仍用 typesetting 几何 + CLIM record |
+| focus hit-test | [types.lisp:341](../../code/focus/types.lisp#L341) | 默认 NIL；GUI 另有 `document-surface-cursor-at-pixel` | 两种命中入口 |
+| caret geometry | `document-surface-caret-rect` | GUI 直接算 | 没有走 focus 协议 |
+| damage | CLIM record dirty 区 | GUI 直接算 | 没有走 `damage-between` |
+| IME | `NOTE-TEXT-INPUT-POSITION` | 读 caret 矩形 | 没有统一的 cursor 投影入口 |
+| child hit-test | 表格/公式 | 各自判断 | 不是 `navigable-hit-test` |
+
+投影层的问题不是“没有投影”，而是**投影有两套写法**：一套是 focus 协议的纯层
+合同（只在探针里跑），一套是 GUI 的 typesetting/CLIM 实现（生产路径）。这两套
+必须合成一条：协议是入口，typesetting/CLIM 是实现。
+
+### 1.4 数字（当前基线，以探针输出为准）
+
+- `check-cursor-writes.py`：28 个 `move-cursor-to-line` 调用点（基线 28；
+  GUI 目标 0 直接调用（仅 1 个 goto-line 适配器），总 ≤5）。
+- `check-focus-port-writes.py`：13（binding 10 / legacy 1 / OS restore 2）。
+- `check-focus-rederive.py`：16（esa-command 8 / completion 4 / fallback 2 /
+  framework 1 / legacy 1）。
+- `check-document-cursor-parity`：313/0，只覆盖 character/word/line/paragraph。
+- `check-document-navigable`：26/0。
+- `make test` 383/0、`test-fast` 414/0、`focus-acceptance` 23 probes、
+  `smoke` 22/0（跑前重跑，以输出为准）。
+
+## 2. 目标与非目标
+
+### 目标（硬）
+
+1. **内容唯一**：document 节点树是唯一内容真相；buffer/markdown/chat/table/
+   formula 都是它的后端/节点/子结构；layout cache、record、投影文本不是第二份
+   内容。用 `check-document-content-truth` 钉住。
+2. **指针唯一**：文档 cursor 是 `eikonal.focus:text-cursor`；`edit:document-cursor`
+   只做兼容子类，不再是独立状态。GUI 同一 session 上 `current-cursor` 与
+   `session-focus-cursor` 是同一个对象；`edit:point` 只做 headless/后台 fallback。
+3. **指针可跳转**：任意节点/缝隙/子环境（表格 cell、公式 token、只读输出）都能
+   由 cursor 定位、进入、退出、恢复；位置只有 `(navigable, position, revision)`
+   一套；line/column、flat offset、像素都是投影。
+4. **选区唯一**：cursor 的 `anchor` + `selection-active-p` + `marks` 是唯一选区
+   状态；site/pane/view-state 的 mark/selection 全部是投影；goal 归 cursor。
+5. **投影完整**：每个 view 实现 `view-location-geometry` / `view-cursor-geometry` /
+   `view-cursor-at-point` / `view-ensure-visible` / `view-scroll` /
+   `view-preferred-cell` / `damage-between`；GUI 的光标几何、点击命中、IME 锚点、
+   caret/selection damage 都走这条入口；覆盖全部 cursor 位置，命中可逆。
+6. **子环境单入口**：表格/公式/只读输出的移动、Tab、点击都走
+   `navigable-focus-move` / `navigable-hit-test`；`inline-object-move` 只作为
+   公式内部实现。
+7. **一个焦点绑定**：主编辑焦点是 `eikonal.focus:binding`；`focus-target` 变成
+   它的只读投影；port focus 写点收敛到 `activate-binding` + OS restore。
+8. **静态棘轮只降不升**：`check-cursor-writes` GUI 0 直接调用（仅 1 个
+   goto-line 适配器；总 ≤5）、`check-focus-port-writes` ≤3、
+   `check-focus-rederive` ≤5（framework 1 + fallback 2 + 2 显式入口）。
+
+### 非目标
+
+- 不重写 `document-motion` 的单位语义（DC1 已定；只改适配器和 `:line` 的
+  适配器语义）。
+- 不改 document 节点树/位置代数（`path+offset` 缝隙、canonical）；内容唯一
+  审计若发现重复真相，先开单独窗口。
+- 不改表格单元格/公式内部编辑引擎（单元格仍是一个段落；公式内部仍归
+  math edit-state）；只统一外层 navigable/focus 路由。
+- 不把 CLIM output record 换成自绘；record 仍是显示真相，UC1 只统一 damage
+  的**输入**。
+- 不做远程/MCP、完整 REPL、in-image 回滚、多用户/协作。
+- 不在本任务里做聊天/工具输出的全部只读 focus（只留接口，单独开窗口）。
+- 不新增门禁；验收仍按需探针 + 活窗 L3。
+
+### 不变量
+
+- 一个 view/session 恰好一个 live cursor；多窗格各自一个，不共享。
+- 光标/选区/滚动/焦点不进 document。
+- 位置是值；cursor 有身份；location 是快照；编辑后经 document 映射生成新位置。
+- 子环境不写 port focus；只返回 `focus-move`/`focus-state`。
+- 旧 API 至少保留一个发布周期；兼容层只能变薄，不能新增第二写点。
+
+## 3. 设计决定
+
+> 下面是规划决定（2026-12-12）。开窗前如无异议按此执行；§6 列了仍可改的
+> 命名/顺序，不改方向。
+
+### D1 document 内容唯一
+
+- document 只存节点树、属性/annotations、revision；不存 cursor/selection/
+  scroll/focus/layout。
+- `buffer` 是 document 的后端（text-buffer 的正文就是 text-document），
+  `.md` source/document 是 mode/codec；chat/table/formula 是节点/子结构；都不
+  是第二套内容。
+- layout cache、record history、`document-plain-text`/`tree-document-text-index`
+  是投影/派生；必须随 revision 失效，不能写回。
+- 把三层口径/状态所有权表写进 [model-and-interaction.md](../model-and-interaction.md)，
+  本文只做规划；`document-model.md`/`focus-model.md` 引用它，不复制。
+- 验收：`check-document-content-truth` 覆盖编辑后投影跟随、layout cache 失效、
+  annotation 平移、对象 identity、无第二 content store。
+
+### D2 指针 = location + position + revision；`document-cursor` 兼容子类
+
+- `eikonal.buffer:document-cursor` 改为 `eikonal.focus:text-cursor` 的子类；
+  删掉 `%position`/`document` 槽，`document-cursor-document` 从
+  `(location-navigable (cursor-location cursor))` 派生，
+  `document-cursor-position` 读写 `cursor-location`（detached = location nil）。
+- `eikonal.buffer-storage` 的 ASD 增加 `eikonal.focus` 依赖。方向是
+  buffer-storage → focus，focus 仍纯层无依赖，不形成环。
+- `edit:` 方法继续 specialize 在 `document-cursor` 上（兼容）；`focus:` 方法
+  天然可用；新代码用 `focus:text-cursor`。
+- `make-document-cursor` 保留；`session-focus-cursor` 改为造
+  `document-cursor`（或 `text-cursor` + document navigable），不再造裸
+  `text-cursor`。
+- 位置只有一种：`(navigable, position, revision)`；line/column、flat offset、
+  像素都是投影，不能成为第二 pointer truth。
+- 理由：不必改 vendored 的 text-editing 协议，也不必让 focus 依赖 document；
+  一个类族、两套方法名，迁移期最短。
+
+### D3 一个 view 一个 live pointer；buffer point 是 headless fallback
+
+- 每个 session 一个 live cursor（`view-state-focus-cursor`）；cursor 在 session
+  绑定 document 时创建（或首次访问时创建并立即存入），不再保留 pre-cursor
+  cache；GUI 的 `current-cursor` 对 surface 文档返回 session cursor，不再返回
+  `edit:point`。
+- `text-buffer` 的 `edit:point` 保留为 buffer 的默认 cursor（headless/后台用），
+  **不再由 session caret 同步**；删除 `%session-sync-buffer-point` 与
+  `%caret-cache`。所有 view（surface/line view）的命令用 session cursor；只有
+  没有 session 的 headless/buffer 操作才用 buffer point。
+- 同一 buffer 的两个窗格各有一个 cursor；A→B→A 恢复 cursor 身份和位置，不共享。
+- 需要 `edit:point` 的旧代码（completion/indent/fragment-buffer）在 GUI 命令里
+  改用 `current-cursor`；非 GUI 继续用 buffer point。静态审计防止新代码把
+  `edit:point` 当 GUI caret。
+- 明确：这不是“进程级单例光标”；多实例合法，**一个类 + 一个 view 一个实例**
+  才是目标。
+
+### D4 cursor 状态：selection + goal；side 归 projection
+
+- `eikonal.focus:cursor` 增加 `selection-active-p`（或 `anchor-active-p`）；
+  `eikonal.focus:text-cursor` 增加 `goal` 槽；`anchor` 是位置值，`marks` 保留
+  给多选/问题框。
+- `edit:site` 的 `mark`/`mark-active-p`/`preferred-column`：新增
+  `eikonal.buffer:document-site`（`edit:site` 子类），`text-buffer-site` 造它；
+  `edit:mark` 返回只读 mark cursor 视图（location = anchor），
+  `(setf edit:mark)` 写 anchor；`mark-active-p` 读写 cursor 的 active 标志；
+  `mark-stack` 留在 site（Emacs mark ring，不是选区真相）；`preferred-column`
+  读写 cursor goal。
+- `view-state-selection` 改成函数：由 cursor anchor+point 派生有序 range；
+  `(setf view-state-selection)` 作为兼容 setter，写 anchor/point/active；
+  删 `%selection` 槽。
+- `view-state-mark` 改为 `cursor-anchor` 的兼容访问器；删 `%mark` 槽。
+- pane `document-surface-mark` 改为 session cursor anchor 的兼容访问器；删 pane
+  槽。`drag-anchor` 只作为鼠标手势起点，不成为选区真相；拖选结束写 cursor。
+- `side`/`affinity` 留在 projection（view state），因为只在软换行边界有意义；
+  `goal` 进 cursor，因为它是模型级纵向移动偏好。
+- `editor-edit-apply` 的 undo 快照改存 `(anchor active goal)`，恢复时写 cursor；
+  不再存 range。
+- 理由：选区/goal 是 cursor 的状态（Emacs mark + point + goal），不是 view 的
+  独立 range；range 是投影。
+
+### D5 navigable/子环境：位置派生 scope，指针可跳转
+
+- `eikonal.focus:navigable-*` 是唯一容器协议：document、table、formula、picker、
+  question、ask form、pane 都是 navigable；cursor 的 `location.navigable` 可以是
+  任意 scope。
+- `navigable-at` 从位置派生最内层 scope；`navigable-enter/exit` 成对；
+  `navigable-document` 回到根 document；`navigable-focus-state/restore` 保存
+  子环境状态；`navigable-clamp-position` 处理文档变短。
+- **指针可跳转**：任意对象左/右、字符间、块内、表格 cell、公式 token、只读输出；
+  `navigable-item-at`/`next/prev`/`enter`/`hit-test`/`focus-jump` 都可达；
+  没有“某类对象不能放 cursor”的例外（只读只能拒绝编辑，不拒绝定位）。折叠/隐藏
+  位置跳转时按 projection 规则展开或落到可见侧，不因为折叠让位置不可达。
+- **语义跳转先解析成 position**：按对象 identity（标题/链接/公式/引用）跳转时，
+  先经 document 的 identity→position 解析，再写 cursor；cursor 不存对象引用，
+  对象被删除时 clamp/restore。
+- 子环境输入单入口：`document-surface-focus-move` 接管 math/table/read-only；
+  `inline-object-move` 降为公式 navigable 的内部实现；点击走
+  `navigable-hit-test`。
+- 只读 session 在 `navigable-focus-mode`/`capabilities` 里显式反映
+  `:read-only`，移动/选择可用、编辑拒绝。
+- 理由：DC1/FM2 已证明子环境可以只做 scope 视图；剩下的是入口不唯一。
+
+### D6 projection：协议是入口，typesetting/CLIM 是实现
+
+- 新增 `eikonal.editor.surface:document-focus-view`（GUI 层，每个 pane/session
+  一个，缓存；**不放 base**，base 不依赖 typesetting/布局）实现：
+  - `view-location-geometry`：位置 → `geometry-rect`（复用
+    `document-surface-caret-rect` / typesetting metrics）；
+  - `view-cursor-geometry`：cursor → 几何（含 selection rects）；
+  - `view-cursor-at-point`：像素 → `text-cursor`（复用
+    `document-surface-cursor-at-pixel` / `layout-gap-at-pixel`）；
+  - `view-ensure-visible` / `view-scroll` / `view-preferred-cell`：薄适配现有
+    滚动/目标列；
+  - `navigable-hit-test`：document/table/formula 的像素命中 → `focus-move`；
+    这些方法由 GUI 在 `eikonal.editor.surface` 里加到对应 navigable 类上，
+    base/纯层只保留无布局的默认 NIL。
+- GUI 的 `document-surface-caret-rect` / `document-surface-cursor-at-pixel` /
+  click 路径改为调用 `document-focus-view` 的协议方法；旧函数保留为内部实现
+  或删除，不能成为第二入口。
+- `damage-between` 产出 `(geometry-rect, revision)`；repaint 层把它映射成 CLIM
+  region/record 的 dirty 区，record replay 不变。先做等价探针，再切 repaint。
+- **投影完整**：每个可定位的 cursor location 在需要时能取得 geometry（必要时先
+  布局/ensure-visible）；每个命中像素都能回到 cursor location；selection 有矩形；
+  IME 锚点复用 cursor geometry；ensure-visible/scroll 有实现。没有“这个位置没有
+  投影”的例外。
+- 理由：L3 不能只是 tests 里的合同；要么接进运行路径，要么删掉。UC1 选择接进去。
+
+### D7 单位 parity：一个引擎，一套单位语义
+
+- `:line` 在 focus 和 edit 都表示“下一行同列（列夹到行宽）”，与
+  `edit:line`/Emacs C-n 一致；focus 旧的“到行首”改成 `:line-start` 单位。
+- `document` 的 `navigable-next/prev` 改成默认方法：把 keyword 映射到 edit
+  单位，调 `document-position-move`；删除逐单位手写方法。
+- `navigable-capabilities` 返回引擎支持的全部单位：
+  `:character :word :line :line-start :semi-line :sentence :paragraph
+  :buffer :semi-buffer :line-boundary :buffer-boundary`（page 不支持）。
+- parity 探针覆盖全部可用单位 × 方向 × fixture；GUI 上下文额外跑 WB1
+  provider 的词边界。
+- 理由：同一个 `:line` 两个语义是当前 parity 探针里唯一显式钉住的差异；
+  既然要真统一，就把它消掉。
+
+### D8 L2：主编辑焦点进 binding（最后一片，可拆 UC2）
+
+- `focus-target` 改为 `eikonal.focus:binding` 的只读投影：pane/owner/
+  command-table 从 active binding 派生；主编辑区的 pane 激活/切换创建/切换
+  binding，而不是每次 `focus-target` 重算一套。
+- `port-keyboard-input-focus` 写点收敛：`activate-binding`/`deactivate-binding`
+  是唯一常规入口；OS focus restore 保留 2 个显式写点并标注。
+- modal（isearch/question/smex/help）继续用同一个 binding 栈；`focus-target`
+  不再有自己的 owner 栈。
+- 理由：L2 是“焦点模型”的最后一块；不并进来，UC1 只能叫“cursor/selection
+  统一”，不能叫“焦点模型统一”。如果进度紧张，这一片可拆成 UC2，但最终
+  结论必须注明“L2 未统一”。
+
+### D9 迁移与棘轮
+
+- 旧 API 保留一个发布周期；兼容层只读或转发，不新增写点。
+- 静态审计只降不升：cursor writes 28 → GUI 0 直接调用（仅 1 个 goto-line
+  适配器）/ 总 ≤5；port focus 13 → ≤3；rederive 16 → ≤5。
+- 每片先红后绿；新探针进 `dev/probes/`，按依赖进 `make test` 或
+  `make focus-acceptance`；不新增门禁。
+- 消费者扫描：`grep -rn 'document-cursor\|edit:point\|view-state-selection'
+  ../eikonal.*` 与 `grep -rn 'view-state-mark\|document-surface-mark'
+  ../eikonal.*`，命中分「语料 / 生成器 / 测试 / 文档」处理；语料迁移按
+  AGENTS.md §0.2。
+
+## 4. 切片（每片一个窗口/提交，先红后绿）
+
+**里程碑**（每片仍独立可回滚）：
+
+- **M1（UC0–UC1.4）**：内容唯一 + 指针唯一 + 选区唯一；到此可以诚实地说
+  “document/cursor 模型是单一真相”。
+- **M2（UC1.5–UC1.7）**：指针可跳转 + 投影完整；到此可以诚实地说
+  “GUI 是 document/cursor 的投影”。
+- **M3（UC1.8–UC1.9）**：L2 binding + 清理；到此才能说“焦点模型统一”。
+  M3 可拆 UC2，但最终结论必须注明 L2 是否统一。
+
+### UC0 根基审计与红基线（1 天）
+
+**做**：
+
+- 写三层口径/状态所有权表（本页 §0.1–§0.4）；开窗前确认。
+- 新建 `dev/probes/check-document-content-truth.lisp`（红/绿基线）：
+  节点树唯一、buffer/markdown/chat 无第二 content、layout cache 随 revision
+  失效、annotation 平移、对象 identity。
+- 新建 `dev/probes/check-cursor-single-truth.lisp`（红）：`document-cursor` 是
+  `focus:text-cursor`、GUI `current-cursor` 与 `session-focus-cursor` 同一对象、
+  `edit:point` 与 session cursor 同类、选区只有一个 anchor、投影/命中走协议。
+- 新建 `dev/probes/check-pointer-coverage.lisp`、
+  `dev/probes/check-projection-total.lisp` 的骨架（固定 fixture：空/单 run/
+  换行/inline object/block/table cell/formula/read-only）。
+- 静态清单：所有 cursor/selection/projection 写点、所有
+  `move-cursor-to-line`/`setf view-state-caret`/`setf edit:point`/`setf mark`
+  点；把结果写进本页 §1。
+- 消费者扫描：按 §D9 的两条 grep；确认依赖方向
+  `eikonal.buffer-storage` → `eikonal.focus` 无环；text-editing 不改。
+- 退出：红基线稳定；不修改产品代码。
+
+### UC1.1 内容唯一收口（1–2 天）
+
+**做**：
+
+- 审计 document 节点树/后端/投影：text-buffer、tree-document、chat、table、
+  formula、annotations/decorations、text index、layout cache、record。
+- 把 `check-document-content-truth` 的断言补全：
+  - 编辑后 `buffer-text`/`document-plain-text` 跟随节点，不是反向写；
+  - layout cache 在 revision 变化后失效，不返回旧盒；
+  - annotation/decorations 随编辑平移，不丢/不复制；
+  - 公式/图片/链接 identity 只有一个来源；
+  - 没有第二 content store（`markdown` blocks/chat 摊平属性等）。
+- 若审计发现重复真相：只记录并开单独窗口，不在 UC1 里改 document 代数。
+- 把三层口径/状态所有权表写进 `model-and-interaction.md`；`document-model.md`/
+  `focus-model.md` 加引用。
+- 退出：content truth 探针绿；合同落盘；无第二内容真相。
+
+### UC1.2 指针代数 + 单位 parity（2–3 天）
+
+**做**：
+
+- `document-cursor` 继承 `focus:text-cursor`；位置/文档访问器派生；
+  `eikonal.buffer-storage` ASD 加 focus；`session-focus-cursor` 造
+  `document-cursor`；`edit:make-buffer-point` 兼容。
+- 处理 detached/clone/print/`cursor-buffer`/`cursor-line-number` 等方法在新
+  类上的语义；`document-cursor-position` 的 setter 折 canonical。
+- 通用 document navigable：全单位 capabilities、`:line` 列保留、`:line-start`
+  另立、`:page` unsupported；parity 跑纯层/GUI provider。
+- 改 ASD 后跑 `make systems` 重生成 [systems.md](../systems.md)（必要时
+  `make index` 重生成 [project-index.sexp](../project-index.sexp)）。
+- 探针：类身份、`edit:` 单位/编辑方法在新类上仍绿、`focus:navigable-*` 方法
+  可用、`check-document-cursor-units`/parity/navigable 全绿。
+- 退出：`(typep (edit:point buffer) 'eikonal.focus:text-cursor)`；
+  `session-focus-cursor` 与 `edit:point` 同类；无 `NO-APPLICABLE-METHOD`；
+  10 个单位 parity 全绿。
+
+### UC1.3 一个 view 一个 live pointer（2 天）
+
+**做**：
+
+- GUI `current-cursor` 返回 session cursor；删除
+  `%session-sync-buffer-point` 与 `%caret-cache`；把 GUI 命令里读
+  `edit:point` 的地方迁到 `current-cursor`；buffer point 只留 headless/后台。
+- 处理 completion/indent/fragment-buffer/模式行：显式取 session cursor 或
+  buffer fallback；不允许隐式混用。
+- 探针：同 session 上 `current-cursor`/`session-focus-cursor` 同一对象；
+  两个窗格同一 buffer 各自独立；A→B→A 恢复；后台 buffer 仍可编辑。
+- 退出：GUI 0 个 `edit:point` caret 读点（静态审计）；pane/multi-frame
+  探针绿。
+
+### UC1.4 选区 + goal 唯一（3–4 天）
+
+**做**：
+
+- cursor 加 `selection-active-p`、`text-cursor` 加 `goal`；`document-site` 投影
+  mark/active/preferred-column；`view-state-selection`/`view-state-mark`/pane mark 改成
+  派生访问器；undo 快照改 anchor/active/goal；`editor-edit-apply`/`copying`/
+  `marking` 接线。
+- 处理 `mark-stack`（保留为 site 的 ring）、`mark-active-p`（映射 active）、
+  shift-click、region delete、kill/yank、isearch preview/commit、拖选 drag-anchor。
+- 探针：`check-selection-single-truth`（set-mark、region、shift-click、
+  mark ring、delete region、kill/yank、undo/redo restore、isearch
+  preview/commit、goal 纵向移动）；`check-caret-point`/`check-caret-records`
+  不回归。
+- 退出：所有 mark/selection/goal 写点只剩 cursor 一处；行为与旧版逐项一致。
+
+### UC1.5 指针可跳转 + 子环境单入口（2–3 天）
+
+**做**：
+
+- `check-pointer-coverage` 扩成全 fixture × 全 node type/gap：
+  - 文字 run 每个字符间、line-break 两侧、inline object 两侧、block 路径
+    （对象可寻址；caret 折叶）、table cell、formula token、根尾；
+  - `navigable-item-at` 解析、`navigable-at` scope、`navigable-enter/exit`
+    往返、`navigable-document` 回根、`clamp/restore`；
+  - 任意位置 `focus-jump`/`session-set-caret` 可达；非法位置 clamp。
+- `document-surface-focus-move` 接管 math/table/read-only；
+  `inline-object-move` 降为内部；点击走 `navigable-hit-test`；只读状态反映。
+- 处理 Tab/Shift-Tab、公式方向键、表格最后一格退出、只读选择、点击落
+  cell/token。
+- 探针：`check-pointer-coverage`、`check-focus-environment`/
+  `check-table-cell-up-down`/`check-formula-navigable`/`check-caret-escape`/
+  `check-ask-form` 全绿；新 `check-child-focus-routing`。
+- 退出：任意对象位置可放 cursor；一个入口；数学方向键/表格 Tab/点击逐项
+  一致；只读 session 可移动/选择不可编辑。
+
+### UC1.6 投影几何 + 命中（2–3 天）
+
+**做**：
+
+- `eikonal.editor.surface:document-focus-view` +
+  `view-location-geometry`/`view-cursor-geometry`/`view-cursor-at-point`；
+  document/table/formula 的 `navigable-hit-test`（GUI 方法）；
+  GUI caret rect/IME/click 改走协议；旧入口降为内部或删除。
+- 处理多 pane/只读/折叠/软换行/表格 cell/公式 token 的几何；缓存随 layout
+  revision 失效。
+- 探针：`check-projection-total`（每个 cursor location 有 geometry；
+  geometry→point→cursor 命中可逆；selection rects；IME 锚点；ensure-visible）。
+- 退出：GUI 0 个第二几何/命中入口；投影完整探针绿。
+
+### UC1.7 投影 damage（2 天）
+
+**做**：
+
+- caret/selection repaint 用 `cursor-delta`/`damage-between` 产 dirty；
+  CLIM region 映射；保留 record replay。
+- 处理旧/新 metrics、selection 多矩形、滚动/clip、IME preedit、覆盖层。
+- 探针：`check-cursor-damage`（old/new rect 覆盖、selection 矩形、滚动/IME
+  不残留）；`check-repaint-idempotence` 6/0、`check-caret-records` 10/0、
+  `check-chat-caret-repaint` 14/0、`check-paint-concurrency` 6/0。
+- 退出：无残影/闪烁；damage 面积不升；p95 不劣于当前 2×。
+
+### UC1.8 L2 binding（3–4 天）
+
+**做**：
+
+- 主编辑 pane 激活创建/切换 binding；`focus-target` 变派生；port focus
+  收敛；modal 栈复用。
+- 处理 OS focus/minimize/restore、多 frame、分窗、临时窗口、help/overlay。
+- 探针：`check-focus-pane`/`check-focus-modal`/`check-multi-frame-focus`/
+  `check-focus-protocol`；新 `check-focus-binding`；OS focus restore。
+- 退出：主编辑焦点是 binding；port writes ≤3；A→B→A、失焦/恢复、多 frame
+  全绿。
+
+### UC1.9 清理/文档/棘轮（1 天）
+
+**做**：
+
+- 删兼容壳/旧入口；更新 `focus-model.md`/`caret.md`/
+  `interaction-state.md`/`model-and-interaction.md`/`document-model.md`；
+  更新 queue/README/`CHANGELOG.md`；静态棘轮落新基线；本页 §8 写结果。
+- 退出：`make test`/`test-fast`/`focus-acceptance`/`smoke` 全绿；活窗 L3
+  矩阵跑完；无新增 style warning。
+
+## 5. 验收判据（硬）
+
+1. **内容唯一**：`check-document-content-truth` 全绿；编辑后投影跟随、layout
+   cache 失效、annotation 平移、对象 identity、无第二 content store；document
+   revision 是唯一失效代数。
+2. **指针唯一**：`(typep (edit:point buffer) 'eikonal.focus:text-cursor)`；
+   GUI 同 session 的 `current-cursor` 与 `session-focus-cursor` 是同一对象；
+   两窗格同一 buffer 的 cursor 不是同一对象；无第二个**独立**文档 cursor 类
+   （`document-cursor` 只是兼容子类，不新增状态/语义）；无第二套 point/caret
+   写点。
+3. **指针可跳转**：`check-pointer-coverage` 覆盖全部 node type/gap × 方向 ×
+   单位；任意位置可定位、进入/退出子环境、jump/restore；非法位置 clamp；
+   `navigable-item-at` 能解析到对象；没有“不可放 cursor”的合法位置。
+4. **选区唯一**：所有 mark/selection/goal 写点只剩 cursor 的 anchor/active/
+   goal；site、pane、view-state 的访问器都是投影；set-mark、shift-click、
+   region delete、kill/yank、undo/redo restore、isearch preview/commit、
+   纵向 goal 逐项一致。
+5. **投影完整**：每个可定位的 cursor location 在需要时能取得 geometry（必要时
+   先布局/ensure-visible）；geometry→point→cursor 命中可逆；selection 有矩形；
+   IME 锚点复用 cursor geometry；ensure-visible/scroll 有实现；GUI 0 个第二
+   几何/命中入口；caret/IME/click/damage 走协议。
+6. **单位**：edit 的 10 个可用单位在 focus 全部可用（page 显式 unsupported）；
+   `:line` 只有列保留语义，`:line-start` 是 focus 的派生单位、不计入 edit
+   parity；parity 覆盖 10 个 edit 单位，纯层 + GUI provider 都绿。
+7. **子环境**：表格/公式/只读输出的移动、Tab、点击走同一入口；数学方向键
+   不再走 `inline-object-move` 的并行路由；只读 session 可移动/选择、拒绝编辑。
+8. **L2**：主编辑焦点是 `binding`；`focus-target` 是只读投影；port focus
+   写点 ≤3（1 常规 + 2 OS restore）。
+9. **静态**：`check-cursor-writes` GUI 0 直接调用（仅 1 个 goto-line 适配器）/
+   总 ≤5；`check-focus-port-writes` ≤3；`check-focus-rederive` ≤5；直接
+   `setf view-state-caret` 只剩 session setter；GUI 不再读 `edit:point`
+   当 caret。
+10. **回归/活窗/性能**：`make test` 383/0、`make test-fast` 414/0、
+    `make focus-acceptance` 23 probes、`make smoke` 22/0；
+    `check-caret-point` 18/0、`check-caret-records` 10/0、
+    `check-caret-cell-involution` 4/0、`check-document-navigable` 26/0、
+    `check-document-cursor-parity` 全绿；XWayland + Mutter 活窗 L3 跑
+    左/右/上/下/词/段/Tab/公式/表格/点击/选区/IME/失焦恢复；1MB 文档 10k
+    次移动 p95 不劣于 DC1 基线 2×，repaint p95 不升。
+
+## 6. 风险与待决
+
+1. **裸对象指针的诱惑**：不要把 cursor 存成 `(aref nodes i)` 或 node 引用；
+   节点会被替换/合并。坚持 `(navigable, position, revision)` + 映射。
+2. **位置编辑映射**：把 mark 搬到 cursor 后，undo/redo 的选区恢复、mark ring、
+   shift-click、goal 容易回归；UC1.4 必须有逐项对照。
+3. **子环境/公式内部**：formula 内部仍是 math edit-state；adapter 只包
+   navigable，不把公式树变成 document 树。跨仓 `eikonal.math` 需要 pin 与
+   探针。
+4. **投影完整/CLIM damage**：把 `damage-between` 接进 repaint 是最大风险；
+   可能残影/闪烁/IME 错位。缓解：UC1.6 先做几何等价，UC1.7 再切 damage；
+   保留旧路径开关到活窗 L3 通过。
+5. **多视图 cursor**：一个类多实例，容易把 buffer point 当 session cursor；
+   用两窗格同 buffer 探针与静态审计卡住。
+6. **text-editing 兼容**：不改 vendored `site` 核心，用 `document-site` 子类
+   投影 mark/goal；若必须改 text-editing，单独开窗口并跑其全部测试。
+7. **性能**：`session-focus-cursor` 每次读都造 location；统一后调用更多，
+   可能增加分配。UC1.2/1.3 记录 p50/p95，必要时缓存 location 值。
+8. **L2 binding**：OS focus/minimize/restore、多 frame、临时窗口回归风险高；
+   可拆 UC2，但最终结论要注明 L2 是否统一。
+9. **待决命名/顺序**：
+   - `selection-active-p` vs `anchor-active-p`；
+   - `:line-start` vs `:line-beginning`（`line-boundary` 已用于行首/尾）；
+   - `goal` 进 cursor 若成本过高，是否临时留在 view state（必须标注为投影，
+     不能让 edit/focus 各存一份）；
+   - UC1.8 是否拆 UC2（建议：先做 UC0–UC1.7，再决定）。
+
+## 7. 拥有文件
+
+> 开窗时按切片只改需要的文件；下面是预计范围，不是一次全改。
+
+**document/内容审计**
+
+- `code/document/protocol*.lisp`、`simple-document.lisp`、`annotation.lisp`、
+  `notify.lisp`（只在审计发现重复真相时改；不改变换位置代数）
+- `code/buffer/storage/text-document*.lisp`、`text-buffer*.lisp`（审计/投影，
+  不改存储）；`code/file-io/tree-document.lisp`
+
+**纯层/协议**
+
+- `code/focus/types.lisp`、`protocol.lisp`、`transaction.lisp`、
+  `projection.lisp`、`manager.lisp`、`picker.lisp`、`packages.lisp`、
+  `eikonal.focus.asd`、`tests.lisp`
+- `code/buffer/storage/document-cursor.lisp`、`document-cursor-move.lisp`、
+  `document-cursor-edit.lisp`、`document-motion.lisp`、`text-buffer.lisp`、
+  `eikonal.buffer-storage.asd`、`code/buffer/packages.lisp`
+
+**base/session**
+
+- `code/base/document-session.lisp`、`document-session-edit.lisp`、
+  `document-session-undo.lisp`、`document-focus-navigable.lisp`、
+  `document-focus-scope.lisp`、`document-focus-table.lisp`、`packages.lisp`、
+  `eikonal.base.asd`
+
+**GUI**
+
+- `code/gui/clim-esa/document-surface*.lisp`（caret/caret-paint/hit-test/
+  repaint/selection/motion/command-table/table-navigation/inline-object）、
+  `document-focus-view.lisp`（新）、`focus-target.lisp`、`gui-layout.lisp`、
+  `gui-events.lisp`、`focus-pane-manager.lisp`、`focus-modal-manager.lisp`、
+  `surface-packages.lisp`、`ask-form.lisp`、`isearch*.lisp`、
+  `question-focus.lisp`
+- `code/smex/smex.lisp`（port focus 收敛）
+- 跨仓：`eikonal.math` 的 formula navigable（按 pin 协调）
+
+**探针/文档**
+
+- `dev/probes/check-document-content-truth.lisp`、
+  `check-cursor-single-truth.lisp`、`check-pointer-coverage.lisp`、
+  `check-projection-total.lisp`、`check-cursor-damage.lisp`、
+  `check-child-focus-routing.lisp`、`check-focus-binding.lisp`；
+  扩展 `check-document-cursor-parity`/`check-document-navigable`/
+  `check-caret-*`/`check-focus-*`
+- 本文件、[tasks/README.md](README.md)、[../README.md](../README.md)、
+  [../model-and-interaction.md](../model-and-interaction.md)、
+  [../document-model.md](../document-model.md)、
+  [../focus-model.md](../focus-model.md)、[../caret.md](../caret.md)、
+  [../interaction-state.md](../interaction-state.md)、
+  [../../CHANGELOG.md](../../CHANGELOG.md)
+
+## 8. 结果（待填）
+
+> 每片完成后填：改了哪些文件、跑过哪些命令、数字、偏差、遗留。
+> 未开工前保持空。
+
+## 9. 相关
+
+- 前序：[DC1 document cursor 纯层运动](2026-12-12-DC1-document-cursor-pure-motion.md)
+- 模型词汇/所有权：[model-and-interaction.md](../model-and-interaction.md)
+- document 节点/位置：[document-model.md](../document-model.md)
+- 焦点合同：[focus-model.md](../focus-model.md)
+- 光标/caret：[caret.md](../caret.md)
+- 焦点/Esc/owner：[interaction-state.md](../interaction-state.md)
+- 显示/记录：[clim-foundation.md](../clim-foundation.md)
+- 任务规则：[tasks/README.md](README.md)
+- 不设门禁：[no-gates.md](../no-gates.md)
