@@ -245,9 +245,9 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
 **surface 必须自己问**：显示函数以前无条件画光标，于是聊天对话区/输入框/编辑区会同时
 亮好几根（实测聊天面板左上角有一块孤零零的蓝方块）。聊天对话区激活时，光标属于
 **对话区那块 surface**；焦点在输入框/编辑区时，CARET-PANE 自然换成它们。"
-  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
-    (or (not (typep frame 'eikonal))
-        (eq pane (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))))
+  ;; FM1.2：base 的 CARET-SHOWN-P 已经覆盖“焦点窗格 + 模态隐藏底层 caret”，
+  ;; surface 不再自己复制一遍焦点判断。
+  (eikonal.editor.base:caret-shown-p pane))
 
 (declaim (ftype (function (t) t) eikonal.editor.surface:document-surface-inline-object-at-caret))
 

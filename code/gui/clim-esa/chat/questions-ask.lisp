@@ -313,8 +313,10 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
         (setf (eikonal.editor.surface:document-surface-overlay-painter pane) nil)))
     ;; FM1.2：关闭走 binding 的 (to nil) transition；port focus 由事务恢复，
     ;; 不再用 state 里的 previous-focus 快照。
-    (with-noted-errors () (question-focus-close frame))
+    ;; 先摘 overlay 再关 binding：question-focus-close 会重画底层 caret 窗格，
+    ;; 那时 caret-shown-p 必须已经看不到 modal。
     (with-noted-errors () (close-overlay frame :question))
+    (with-noted-errors () (question-focus-close frame))
     (setf (question-overlay-state-pane state) nil)
     state))
 

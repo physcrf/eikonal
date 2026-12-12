@@ -37,6 +37,14 @@
         (ignore-errors
           (setf (eikonal.clim:port-keyboard-input-focus port) before))))))
 
+(defun %question-refresh-caret-pane (frame)
+  "模态开关后重画底层 caret 所在窗格：隐藏/恢复不只影响下一次绘制。"
+  (let ((pane (ignore-errors
+                (eikonal.editor.base:focus-target-caret-pane
+                 (eikonal.editor.surface:focus-target frame)))))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+
 (defun question-focus-current-cursor (frame)
   (let ((focus (eikonal.editor.base::frame-question-focus frame)))
     (and focus (question-focus-frame-cursor focus))))
@@ -64,6 +72,7 @@
                                     :pane pane
                                     :event-target pane
                                     :reason :modal-push)
+    (%question-refresh-caret-pane frame)
     focus))
 
 (defun question-focus-activate (frame)
@@ -94,5 +103,6 @@
   (let ((focus (eikonal.editor.base::frame-question-focus frame)))
     (when focus
       (eikonal.focus::deactivate-binding focus :reason :modal-pop)
-      (setf (eikonal.editor.base::frame-question-focus frame) nil))
+      (setf (eikonal.editor.base::frame-question-focus frame) nil)
+      (%question-refresh-caret-pane frame))
     focus))

@@ -819,6 +819,13 @@ returned with TIMED-OUT true.
         (ignore-errors
           (setf (eikonal.clim:port-keyboard-input-focus port) before))))))
 
+(defun %ask-pane-refresh-caret-pane (frame)
+  (let ((pane (ignore-errors
+                (focus-target-caret-pane
+                 (eikonal.editor.surface:focus-target frame)))))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+
 (defun ask-pane-focus-open (state fields pane &key (kind :ask-pane) restore-target)
   (let* ((rows (coerce (loop for field in fields
                              for index from 0
@@ -847,13 +854,15 @@ returned with TIMED-OUT true.
                                     :event-target pane
                                     :reason :modal-push)
     (setf (ask-pane-state-focus state) focus)
+    (%ask-pane-refresh-caret-pane frame)
     focus))
 
 (defun ask-pane-focus-close (state)
   (let ((focus (ask-pane-state-focus state)))
     (when focus
       (eikonal.focus::deactivate-binding focus :reason :modal-pop)
-      (setf (ask-pane-state-focus state) nil))
+      (setf (ask-pane-state-focus state) nil)
+      (%ask-pane-refresh-caret-pane (ask-pane-state-frame state)))
     focus))
 
 (defun ask-pane-result (state)
@@ -981,11 +990,11 @@ to drive it programmatically.
         (eikonal.clim:resize-sheet pane width height)
         (eikonal.clim:move-sheet pane x y))
       (eikonal.clim:raise-sheet pane)
-      ;; 先装 binding（记录打开前 port focus），再登记浮层；open-overlay 会
-      ;; raise/redisplay，晚一步捕获会把聊天输入框当成“打开前焦点”。
+      ;; 先登记浮层（caret-shown-p 立即看到 modal），再装 binding；打开前 port
+      ;; focus 在函数入口就捕获了，不会被 raise/redisplay 影响。
+      (open-overlay frame :ask-pane :pane pane :modal t)
       (ask-pane-focus-open state fields pane :kind focus-kind
                            :restore-target previous-focus)
-      (open-overlay frame :ask-pane :pane pane :modal t)
       (when timeout
         (eikonal.clim:schedule-function-event
          (eikonal.clim:frame-top-level-sheet frame)

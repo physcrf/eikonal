@@ -29,6 +29,10 @@
 (defvar *result* nil)
 (defvar *error* nil)
 
+(defun caret-role-count (frame pane)
+  (let ((summary (eikonal.editor.platform::platform-ui-records-summary frame pane)))
+    (or (cdr (assoc :caret (getf summary :roles))) 0)))
+
 (defun wait-until (predicate &key (seconds 10))
   (loop repeat (round (* seconds 100))
         until (funcall predicate)
@@ -104,10 +108,12 @@
                 (eq :question
                     (eikonal.focus:binding-kind
                      (eikonal.focus:current-binding focus))))
-          (setf (getf cl-user::*result* :caret-during-question)
-                (let ((caret-pane (focus-target-caret-pane
-                                   (eikonal.editor.surface:focus-target frame))))
-                  (and caret-pane (caret-shown-p caret-pane))))
+          (let ((caret-pane (focus-target-caret-pane
+                             (eikonal.editor.surface:focus-target frame))))
+            (setf (getf cl-user::*result* :caret-during-question)
+                  (and caret-pane (caret-shown-p caret-pane)))
+            (setf (getf cl-user::*result* :caret-records-during)
+                  (and caret-pane (cl-user::caret-role-count frame caret-pane))))
           (let ((ui (eikonal.editor.platform:platform-ui-state
                      frame :records nil :trace 0)))
             (setf (getf cl-user::*result* :state-binding)
@@ -139,10 +145,12 @@
                              frame :records nil :trace 0)
                             :overlays)
                       :stack))
-          (setf (getf cl-user::*result* :caret-after-question)
-                (let ((caret-pane (focus-target-caret-pane
-                                   (eikonal.editor.surface:focus-target frame))))
-                  (and caret-pane (caret-shown-p caret-pane))))
+          (let ((caret-pane (focus-target-caret-pane
+                             (eikonal.editor.surface:focus-target frame))))
+            (setf (getf cl-user::*result* :caret-after-question)
+                  (and caret-pane (caret-shown-p caret-pane)))
+            (setf (getf cl-user::*result* :caret-records-after)
+                  (and caret-pane (cl-user::caret-role-count frame caret-pane))))
           (setf (getf cl-user::*result* :overlay-port-after)
                 (eikonal.clim:port-keyboard-input-focus port)))
         ;; 多选 overlay：推荐项预勾、空格/数字勾选、确认后答案按行序。
@@ -295,8 +303,14 @@
                     (eq (getf result :pane) (getf result :overlay-port)))
              (check "问题框打开时隐藏底层 caret"
                     (null (getf result :caret-during-question)))
+             (check "问题框打开后底层窗格没有 :caret 记录"
+                    (= 0 (or (getf result :caret-records-during) 0))
+                    (format nil "~s" (getf result :caret-records-during)))
              (check "问题框关闭后底层 caret 恢复"
                     (getf result :caret-after-question))
+             (check "问题框关闭后底层窗格重新有 :caret 记录"
+                    (plusp (or (getf result :caret-records-after) 0))
+                    (format nil "~s" (getf result :caret-records-after)))
              (check "overlay ↑/↓ 走 cursor：移到第 1 行"
                     (= 1 (getf result :overlay-index)))
              (check "overlay 移动只重画行（paint-trace :repaint-rect/:partial）"

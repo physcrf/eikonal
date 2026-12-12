@@ -997,7 +997,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 **验证**：
 
-- `dev/probes/check-question-focus.lisp` **40/0**：打开后 binding 是 `:question`、
+- `dev/probes/check-question-focus.lisp` **42/0**：打开后 binding 是 `:question`、
   cursor 身份、port focus == 转录像格、只一层 binding、picker 3 行、cursor 移动、
   重复激活不 push、关闭后 body 槽 NIL、port focus 恢复；整条单选 overlay 路径
   （open → move → cancel）；多选（5 行 = 3 选项+确认+取消、推荐项预勾、勾选 A、
@@ -1216,8 +1216,9 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   还没驱动 Tab/字段切换。
 - overlay 移动/勾选已只重画旧/新行；打开/关闭仍是整块 redisplay，卡片边框/
   chrome 的独立 damage 没做。没有 golden screenshot/record。
-- 问题浮层现在进 `open-overlay :question :modal`，模态期间 `caret-shown-p` 隐藏底层
-  active caret（`check-question-focus` 38/0 断言打开时无底层 caret、关闭恢复）。
+- 问题浮层现在进 `open-overlay :question :modal`，`document-surface-caret-shown-p`
+  委托 base 的 `caret-shown-p`；模态期间底层 active caret 真正从 history 里消失
+  （`check-question-focus` 42/0 断言打开时 `:caret` 记录 0、关闭恢复 1）。
 - record role（`:caret-inactive`/`:preview-caret`/`:mark`）与 IME 锚点未接。
 - 1000+ 候选在真实 overlay 里的滚动/过滤延迟未测（纯层 picker 有基线）。
 

@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2：模态 caret 从 history 真正移除/恢复**：
+  `document-surface-caret-shown-p` 不再复制焦点判断，委托 base 的 `caret-shown-p`
+  （含模态隐藏）；问题框打开/关闭分别重画底层 caret 窗格，`:caret` 记录从 1→0→1。
+  `check-question-focus` 42/0；caret-records/caret-point/ask/os/split/transition/ui
+  探针与 `make test`/`make smoke` 全绿。
+
 - **2026-12-12 FM1.6：焦点状态机 fuzz**：新增 `check-focus-fuzz` 6/0（seed
   20261212）：200 步随机 modal push/pop/replace/排队/abort/cursor move，每步断言
   binding 栈只含注册 cursor、无 in-flight、generation 单调、last transition 终态、
