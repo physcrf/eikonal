@@ -25,6 +25,7 @@
 (defvar *before* nil)
 (defvar *after* nil)
 (defvar *font* nil)
+(defvar *theme* nil)
 (defvar *error* nil)
 
 (defun wait-until (predicate &key (seconds 10))
@@ -91,6 +92,14 @@
         (eikonal.clim:redisplay-frame-panes frame :force-p t)
         (setf cl-user::*font* (probe-snapshot frame)))
     (error (condition) (setf cl-user::*error* condition))))
+(define-internal-command (com-probe-theme-change :command-table global-table) ()
+  (setf cl-user::*error* nil)
+  (handler-case
+      (let ((frame eikonal.clim:*application-frame*))
+        (eikonal.appearance:set-theme-appearance '(:body-font-size 30))
+        (eikonal.clim:redisplay-frame-panes frame :force-p t)
+        (setf cl-user::*theme* (probe-snapshot frame)))
+    (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
 
 (unwind-protect
@@ -123,6 +132,10 @@
        (eikonal.clim:execute-frame-command
         *frame* '(eikonal.editor.base::com-probe-font-change))
        (wait-until (lambda () (or *font* *error*)))
+       (setf *theme* nil)
+       (eikonal.clim:execute-frame-command
+        *frame* '(eikonal.editor.base::com-probe-theme-change))
+       (wait-until (lambda () (or *theme* *error*)))
        (if *error*
            (check "resize 探针没报错" nil (princ-to-string *error*))
            (progn
@@ -131,6 +144,13 @@
              (check "缩小后 caret rect 有效" (getf *after* :caret)
                     (format nil "~s" *after*))
              (check "换字体后 caret rect 有效" (getf *font* :caret))
+             (check "主题 body-font-size 后 caret rect 有效" (getf *theme* :caret))
+             (check "主题 body-font-size 后 IME 锚点重算"
+                    (and (getf *theme* :ime)
+                         (not (equal (getf *font* :ime)
+                                     (getf *theme* :ime))))
+                    (format nil "font=~s theme=~s"
+                            (getf *font* :ime) (getf *theme* :ime)))
              (check "换字体后 IME 锚点重算"
                     (and (getf *font* :ime)
                          (not (equal (getf *after* :ime)

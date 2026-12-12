@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5：主题字号突变也重算 caret/IME**：`check-resize-caret`
+  9/0 增 `:body-font-size 30` 主题切换，IME x 从 123 变 132；resize/font/theme
+  三类布局突变都有证据，DPI 仍未验。
+
 - **2026-12-12 FM1.5 第十六片：kill-ring 来源定位走 session caret**：
   `open-kill-ring-origin` 在来源缓冲区已显示时用 `session-set-caret`，纯 buffer
   才退回 point；直写棘轮仍 49（fallback 保留）。

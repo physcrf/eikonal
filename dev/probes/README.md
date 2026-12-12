@@ -102,8 +102,8 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-multi-frame-focus.lisp` | FM1.3：两个离屏 editor frame，分别 focus-gained；只有 active frame 是 `:active`，另一个被标 `:inactive`；frame-exit 会从 registry 摘掉（8 项；不验真实 WM） |
 | `check-os-focus.lisp` | FM1.3：`frame-focus-state` 可读可写；focus-gained/lost、minimize 状态与 port focus 恢复；`frame-accepts-key-p` 跟着状态走（16 项；离屏 frame；含 minimize/restore） |
 | `check-external-document-map.lisp` | FM1.5：绕过 session 直接清空 document 后，提交钩子把休眠 session 的越界 caret 主动 clamp 到 0:0（2 项） |
-| `check-resize-caret.lisp` | FM1.5：长行在 1120×910 缩到 640×480 后重排，caret rect / IME 锚点按新布局重算；换字体后再算（7 项；离屏 frame） |
-| `check-dormant-caret.lisp` | FM1.5：两个分窗共享 document；让休眠窗 caret 停在旧末尾，活动窗删字后读休眠 cursor，clamp 到新文档末尾（7 项；离屏 frame） |
+| `check-resize-caret.lisp` | FM1.5：长行在 1120×910 缩到 640×480 后重排，caret rect / IME 锚点按新布局重算；换字体、主题字号后再算（9 项；离屏 frame） |
+| `check-dormant-caret.lisp` | FM1.5：两个分窗共享 document；让休眠窗 caret 停在旧末尾，活动窗删字后读休眠 cursor，clamp 到新文档末尾（9 项；离屏 frame） |
 | `check-split-pane-focus.lisp` | FM1.3 第一片：点额外分窗后 `editor-window`/`main-surface-current-pane`/`document-surface-focus-pane` 都换过去、只有它画活动光标、port focus 跟着走；再点旧窗格与 `C-x o` 都能翻回；关闭 active pane 后剩下的窗格接管焦点/port/光标（24 项；离屏 frame） |
 | `check-rotate-window.lisp` | CG1.6：分窗方向 horizontal↔vertical 旋转，窗格 bbox 跟着改（6 项） |
 | `check-window-close.lisp` | CG1.6：delete-window 删主窗格时提升 extra、delete-other 归 1（4 项） |
