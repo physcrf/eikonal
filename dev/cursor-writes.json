@@ -1,15 +1,6 @@
 {
-  "total": 49,
+  "total": 28,
   "by_file": {
-    "code/buffer/storage/document-cursor-move.lisp": {
-      "move-cursor-to-line": 7
-    },
-    "code/buffer/storage/document-cursor.lisp": {
-      "move-cursor-to-line": 5
-    },
-    "code/gui/clim-esa/base/delete-table.lisp": {
-      "move-cursor-to-line": 5
-    },
     "code/gui/clim-esa/base/document.lisp": {
       "move-cursor-to-line": 2
     },
@@ -32,7 +23,7 @@
       "move-cursor-to-line": 1
     },
     "code/gui/clim-esa/document-unit-motion.lisp": {
-      "move-cursor-to-line": 2
+      "move-cursor-to-line": 1
     },
     "code/gui/clim-esa/eval-repl.lisp": {
       "move-cursor-to-line": 2
@@ -59,7 +50,7 @@
       "move-cursor-to-line": 1
     },
     "code/gui/clim-esa/word-motion.lisp": {
-      "move-cursor-to-line": 4
+      "move-cursor-to-line": 1
     },
     "code/lisp-mode/indent.lisp": {
       "move-cursor-to-line": 2

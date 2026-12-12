@@ -36,6 +36,24 @@ eikonal 视图（surface 的 default-view 是 textual-view，会报 no applicabl
   "Cursor's 0-based column in BUFFER."
   (and buffer (edit:cursor-column (edit:point buffer))))
 
+(defun set-buffer-caret-line-column (buffer line column)
+  "Put BUFFER's caret at LINE/COLUMN through the one caret entry point.
+
+当前焦点窗格正显示 BUFFER 时走 session setter（caret 是真相，point 由它同步）；
+后台 buffer / line view 没有显示中的 session，才退到 point 投影。返回
+\(values line column)。
+
+FM1.7.2：原来的 GUI 命令各自 `(EDIT:MOVE-CURSOR-TO-LINE (EDIT:POINT BUFFER) ...)`，
+session caret 因此不跟；删除/合并行这类同时改 document 的命令尤其明显。"
+  (let* ((window (current-surface-window))
+         (session (and window (document-surface-session window))))
+    (if (and session (eq (base:session-document session) buffer))
+        (base:session-set-caret
+         session (base:document-line-column-position buffer line column))
+        ;; FM1-LEGACY: 没有显示中的 session（后台 buffer / line view），只有 point 投影。
+        (edit:move-cursor-to-line (edit:point buffer) line column)))
+  (values line column))
+
 (defun cursor-line-number (cursor)
   "CURSOR 的 0 起行号；mark 也可以用。"
   (and cursor (edit:cursor-line-number cursor)))

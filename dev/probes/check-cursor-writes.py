@@ -25,14 +25,22 @@ PATTERNS = [
 ]
 
 ALLOWED = {
-    # 唯一合法的写入口：session 的 setter 与 surface 的 set-caret 包装。
+    # 唯一合法的写入口：session 的 setter、surface 的 set-caret 包装，以及
+    # FM1.7.2 的 base 级入口 SET-BUFFER-CARET-LINE-COLUMN（后台 buffer 的
+    # point 回退只在这一处）。
     "code/base/document-session-edit.lisp",
     "code/base/document-session.lisp",
     "code/gui/clim-esa/document-surface-caret.lisp",
     "code/gui/clim-esa/document-surface-paint.lisp",
+    "code/gui/clim-esa/base/with-current-cursor.lisp",
+    # DOCUMENT-CURSOR 的 `EDIT:MOVE-CURSOR-TO-LINE` 方法定义：它就是适配器本身
+    # （游标位置的原子写），不是 GUI 的直写调用点。
+    "code/buffer/storage/document-cursor.lisp",
 }
 
 CATEGORIES = {
+    "code/gui/clim-esa/base/with-current-cursor.lisp": "caret-entry",
+    "code/buffer/storage/document-cursor.lisp": "cursor-adapter",
     "code/gui/clim-esa/document-surface-caret.lisp": "surface-wrapper",
     "code/gui/clim-esa/document-surface-paint.lisp": "surface-paint",
     "code/gui/clim-esa/isearch-document.lisp": "isearch-legacy",

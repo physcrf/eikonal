@@ -107,8 +107,7 @@ tree document 仍走 `%TREE-DOCUMENT-WORD-RANGE` 的局部窗口（EL1 P3），�
     (when buffer
       (multiple-value-bind (line column)
           (%buffer-offset-position buffer (%buffer-word-target buffer direction))
-        (edit:move-cursor-to-line (edit:point buffer) line column)
-        (values line column)))))
+        (eikonal.editor.base:set-buffer-caret-line-column buffer line column)))))
 
 (defun %buffer-mark-word ()
   "纯文本缓冲区里的 M-@：锚点放到当前点，点再走到词边（与 C-右 同一边界）。"
@@ -118,6 +117,7 @@ tree document 仍走 `%TREE-DOCUMENT-WORD-RANGE` 的局部窗口（EL1 P3），�
     (when (and site point)
       (let ((mark (or (edit:mark site)
                       (setf (edit:mark site) (edit:clone-cursor point)))))
+        ;; mark 是独立游标，不是 session caret；这里只同步锚点位置。
         (edit:move-cursor-to-line mark
                                   (edit:cursor-line-number point)
                                   (edit:cursor-column point))

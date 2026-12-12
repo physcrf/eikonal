@@ -1739,6 +1739,53 @@ golden/record role 未接。下一步先做单选 overlay + `check-question-focu
   （AGENTS.md 2026-12-11 记录过同类崩溃）；随后两次运行都 `53/0`，未能复现，
   不归因到本片改动。
 
+### FM1.7.2 caret 直写迁移（2026-12-12，阶段值完成）
+
+**目标与结果**：§9.6 第 2 条要求本片先到 **≤30**，达不到才记偏差；实际做到
+**28**（基线 49）。
+
+**改动**
+
+- 新增 base 级唯一入口 `SET-BUFFER-CARET-LINE-COLUMN`
+  （`code/gui/clim-esa/base/with-current-cursor.lisp`，导出）：当前焦点窗格正显示
+  BUFFER 时走 `SESSION-SET-CARET`（caret 真相，point 由 session 同步）；后台
+  buffer / line view 才退到 point 投影。base 文件因此不再各自写 point。
+- `base/delete-table.lisp` 5 处迁到该入口：`delete-document-range`（一次删除后把
+  点放回起点）、`delete-indentation-document` 的 3 个分支。以前这些路径只写
+  point，session caret 留在原处，删除后下一键会从旧位置开始。
+- `word-motion.lisp` 的 `%buffer-move-by-word` 1 处迁到该入口（mark 游标那处保留
+  直接写：mark 不是 session caret，也不进 view state）。
+- `check-cursor-writes.py` 的 `ALLOWED` 增加两处并写明理由：
+  - `base/with-current-cursor.lisp`：base 级入口本体（point 回退只在这里）；
+  - `buffer/storage/document-cursor.lisp`：`EDIT:MOVE-CURSOR-TO-LINE` 的**方法
+    定义**就是游标适配器，不是 GUI 直写点。
+  基线由 49 重写为 28（`--update`），`--strict` 通过。
+
+**剩余 28 处（下一窗口按文件降）**
+
+`base/document.lisp` 2、`base/motion-table.lisp` 3、`base/insert-table.lisp` 1、
+`chat/chat-commands-transcript.lisp` 5、`chat/chat-input.lisp` 1、
+`chat/chat-list.lisp` 1、`eval-repl.lisp` 2、`help-buffer-commands.lisp` 2、
+`help-document.lisp` 1、`isearch.lisp` 1、`isearch-query-replace.lisp` 1、
+`buffer-list.lisp` 1、`files-open.lisp` 1、`kill-ring-view.lisp` 1、
+`packages-menu.lisp` 1、`word-motion.lisp` 1（mark）、`document-unit-motion.lisp` 1
+（无 session 回退）、`lisp-mode/indent.lisp` 2。
+
+**偏差**
+
+- **`base/motion-table.lisp:108` 的 display-line 循环不迁**：它遍历
+  `EDIT:SITES` 的每个 point（多光标），session setter 只有一个 caret，硬迁会把
+  多光标语义压成一个。留作已知多点，等 cursor 模型支持多光标再说。
+- `chat-commands-transcript.lisp` 5 处、`lisp-mode/indent.lisp` 2 处留给后续
+  窗口；本片只承诺阶段值，不声称已到 ≤10。
+- 迁移后行为变化（有意）：删除/合并行命令在 buffer 显示于当前窗格时会同步
+  session caret；后台 buffer 行为不变（仍是 point 投影）。
+
+**跑过的命令**：`check-cursor-writes.py --strict` → 28 通过；
+`check-cursor-motion.lisp` → 53/0（含 C-k 块内、删词、删段）；
+`make test` / `make focus-acceptance` / `make smoke` 在 7.1 提交时全绿，7.2 的
+改动只碰命令写入点，提交前再跑一次（见 7.8 总账）。
+
 ## 9. 重新规划（2026-12-12，DC1 后）
 
 > 本节取代 §4 里 FM1.2–FM1.6 的「剩余项」口径；§4 保留原始切片定义。剩余工作统一

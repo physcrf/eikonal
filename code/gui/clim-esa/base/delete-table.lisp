@@ -125,7 +125,7 @@
               (base:document-line-column-position buffer end-line end-column)))))
       (multiple-value-bind (line column)
           (base:document-position-line-column buffer after)
-        (edit:move-cursor-to-line (edit:point buffer) line column)))))
+        (set-buffer-caret-line-column buffer line column)))))
 
 (defparameter +kill-commands+
   '(com-kill-region
@@ -243,8 +243,8 @@
            buffer
            (base:document-line-column-position buffer line-number left)
            (list (doc:make-text-run " ")))
-          (edit:move-cursor-to-line point line-number left))
-        (edit:move-cursor-to-line point line-number 0))))
+          (set-buffer-caret-line-column buffer line-number left))
+        (set-buffer-caret-line-column buffer line-number 0))))
 
 (defun delete-indentation-document (buffer)
   "Join the current line to the previous one, collapsing the join whitespace."
@@ -264,7 +264,7 @@
              (doc:make-document-range
               (doc:make-document-position 0 0)
               (base:document-line-column-position buffer 0 right))))
-          (edit:move-cursor-to-line point 0 0))
+          (set-buffer-caret-line-column buffer 0 0))
         (let* ((previous-number (1- line-number))
                (previous-length (edit:buffer-line-width buffer previous-number))
                (current-length (edit:buffer-line-width buffer line-number))
@@ -290,7 +290,7 @@
              buffer
              (base:document-line-column-position buffer previous-number left)
              (list (doc:make-text-run " "))))
-          (edit:move-cursor-to-line point previous-number left)))))
+          (set-buffer-caret-line-column buffer previous-number left)))))
 
 (define-delete-command com-delete-indentation ()
   (delete-indentation-document buffer))
@@ -302,4 +302,3 @@
 (define-delete-command com-fixup-whitespace ()
   (fixup-whitespace-document buffer))
 
-;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.
