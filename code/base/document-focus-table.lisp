@@ -1,0 +1,182 @@
+;;; document-focus-table.lisp --- FM2 S4b：表格的位置派生 scope。
+;;;
+;;; 表格不新开 manager 栈（FM2 D1）：caret 落在 :table 的单元格路径下时，
+;;; `NAVIGABLE-AT` 返回这个 scope。位置仍是 document position（D2）；这里只声明
+;;; 单位（:cell/:row/:column/:table）、默认落点、快照/恢复与描述。
+;;;
+;;; CE2 才接真正的单位移动与 GUI 单入口；CE1 先把 scope 身份/能力/落点钉住。
+(cl:in-package #:eikonal.base)
+
+(defclass table-navigable ()
+  ((document :initarg :document :reader table-navigable-document)
+   (path :initarg :path :reader table-navigable-path)
+   (view-state :initarg :view-state :initform nil :reader table-navigable-view-state))
+  (:documentation
+   "一个 :table block 的焦点 scope；位置仍是 document position（路径以 TABLE-PATH 开头）。"))
+
+(defmethod print-object ((navigable table-navigable) stream)
+  (print-unreadable-object (navigable stream :type t)
+    (format stream "path=~a" (table-navigable-path navigable))))
+
+(defmethod eikonal.focus:navigable-document ((navigable table-navigable))
+  (table-navigable-document navigable))
+
+(defmethod eikonal.focus:navigable-capabilities ((navigable table-navigable))
+  (declare (ignore navigable))
+  '(:cell :row :column :table))
+
+(defmethod eikonal.focus:navigable-revision ((navigable table-navigable))
+  (eikonal.document:document-revision (table-navigable-document navigable)))
+
+(defmethod eikonal.focus:navigable-focus-mode ((navigable table-navigable))
+  (declare (ignore navigable))
+  :caret)
+
+(defun %table-node (navigable)
+  (ignore-errors
+    (eikonal.document:document-node-at-path
+     (table-navigable-document navigable) (table-navigable-path navigable))))
+
+(defun %table-cell-paths (navigable)
+  "所有 (ROW CELL) 的路径（行主序），元素是完整 document 路径。"
+  (let* ((document (table-navigable-document navigable))
+         (base (table-navigable-path navigable))
+         (result '()))
+    (when (and (typep (%table-node navigable) 'eikonal.document:block)
+               (eq (eikonal.document:node-block-kind (%table-node navigable))
+                   :table))
+      (loop for row below (length (eikonal.document:node-children
+                                   (%table-node navigable)))
+            for row-path = (concatenate 'vector base (vector row))
+            for row-node = (ignore-errors
+                             (eikonal.document:document-node-at-path
+                              document row-path))
+            when (typep row-node 'eikonal.document:block)
+              do (loop for cell below (length (eikonal.document:node-children
+                                               row-node))
+                       for cell-path = (concatenate 'vector row-path (vector cell))
+                       for cell-node = (ignore-errors
+                                         (eikonal.document:document-node-at-path
+                                          document cell-path))
+                       when (typep cell-node 'eikonal.document:block)
+                         do (push (cons row-path cell-path) result))))
+    (nreverse result)))
+
+(defun %cell-first-position (document cell-path)
+  "单元格里第一个可停位置：第一个叶子（文字/换行/对象）的起点；空单元格给单元块缝隙。"
+  (labels ((descend (path)
+             (let ((node (ignore-errors
+                           (eikonal.document:document-node-at-path document path))))
+               (cond
+                 ((null node) nil)
+                 ((member (eikonal.document:node-kind node)
+                          '(:text :line-break :inline-object))
+                  (eikonal.document:make-document-position-path path 0))
+                 (t
+                  (loop for index below (length (eikonal.document:node-children node))
+                        for child-path = (concatenate 'vector path (vector index))
+                        for position = (descend child-path)
+                        when position return position))))))
+    (or (descend cell-path)
+        (eikonal.document:make-document-position-path cell-path 0))))
+
+(defmethod eikonal.focus:navigable-default-position ((navigable table-navigable))
+  "表格的第一个可停位置：第一行第一格里的第一个叶子。"
+  (let* ((document (table-navigable-document navigable))
+         (cells (%table-cell-paths navigable))
+         (first-cell (and cells (cdr (first cells)))))
+    (or (and first-cell (%cell-first-position document first-cell))
+        (eikonal.document:make-document-position-path
+         (table-navigable-path navigable) 0))))
+
+(defmethod eikonal.focus:navigable-item-at ((navigable table-navigable) position)
+  "表格 scope 只接受 TABLE-PATH 下的位置；外面/非法位置给 NIL。"
+  (let ((document (table-navigable-document navigable))
+        (path (and position
+                   (ignore-errors
+                     (eikonal.document:document-position-path position)))))
+    (when (and path
+               (<= (length (table-navigable-path navigable)) (length path))
+               (equalp (table-navigable-path navigable)
+                       (subseq path 0 (length (table-navigable-path navigable))))
+               (ignore-errors
+                 (eikonal.document:document-position-valid-p document position)))
+      position)))
+
+(defmethod eikonal.focus:position= ((navigable table-navigable) first second)
+  (declare (ignore navigable))
+  (and first second (eikonal.document:position= first second)))
+
+(defmethod eikonal.focus:navigable-clamp-position ((navigable table-navigable)
+                                                   position)
+  (let* ((document (table-navigable-document navigable))
+         (canonical (and (eikonal.focus:navigable-item-at navigable position)
+                         (ignore-errors
+                           (eikonal.document:document-position-canonical
+                            document position)))))
+    (or canonical
+        (eikonal.focus:navigable-default-position navigable))))
+
+(defmethod eikonal.focus:navigable-focus-state ((navigable table-navigable)
+                                                position)
+  (let ((canonical (eikonal.focus:navigable-clamp-position navigable position)))
+    (and canonical
+         (list :table (table-navigable-path navigable)
+               :position canonical
+               :revision (eikonal.focus:navigable-revision navigable)))))
+
+(defmethod eikonal.focus:navigable-restore-focus-state
+    ((navigable table-navigable) state)
+  (let* ((document (table-navigable-document navigable))
+         (position (getf state :position))
+         (path (getf state :table)))
+    (when (and (equalp path (table-navigable-path navigable))
+               (eikonal.focus:navigable-item-at navigable position))
+      (let ((canonical (ignore-errors
+                         (eikonal.document:document-position-canonical
+                          document position))))
+        (when canonical
+          (values canonical state))))))
+
+(defun %table-row-column (navigable position)
+  "位置在表格里的 (values ROW CELL)（0 起）；不在表格给 NIL。"
+  (let* ((table-path (table-navigable-path navigable))
+         (path (and position
+                    (ignore-errors
+                      (eikonal.document:document-position-path position))))
+         (depth (length table-path)))
+    (when (and path
+               (<= depth (length path))
+               (equalp table-path (subseq path 0 depth)))
+      (values (aref path depth) (aref path (1+ depth))))))
+
+(defmethod eikonal.focus:navigable-describe-focus ((navigable table-navigable))
+  (values :table
+          (format nil "table ~a" (table-navigable-path navigable))))
+
+(defun %table-scope-provider (navigable position view-state)
+  "位置派生的表格 scope：POSITION 的路径穿过 :table block 时返回 table-navigable。"
+  (when (typep navigable 'eikonal.document:document)
+    (let* ((document navigable)
+           (path (and position
+                      (ignore-errors
+                        (eikonal.document:document-position-path position))))
+           (table-path
+             (loop for length from 1 to (and path (length path))
+                   for prefix = (and path (subseq path 0 length))
+                   for node = (and prefix
+                                   (ignore-errors
+                                     (eikonal.document:document-node-at-path
+                                      document prefix)))
+                   when (and node
+                             (typep node 'eikonal.document:block)
+                             (eq (eikonal.document:node-block-kind node) :table))
+                     return prefix)))
+      (when table-path
+        (make-instance 'table-navigable
+                       :document document
+                       :path table-path
+                       :view-state view-state)))))
+
+(eikonal.focus:register-navigable-scope-provider #'%table-scope-provider
+                                                :priority 20)

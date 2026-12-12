@@ -1,6 +1,6 @@
 # FM2 S4b/S4c 子环境焦点：表格单元格与数学公式（规划）
 
-状态：**design（决定已定，未开工，2026-12-12）**；拥有文件：本文件、
+状态：**in-progress（CE0/CE1 完成，2026-12-12）**；拥有文件：本文件、
 `documentation/tasks/README.md`（只登记）。实现文件在开窗时补进 §4。
 
 > 这是 FM2 遗留的 S4b（表格）/ S4c（数学）的真实适配器规划，不是新的任务线。
@@ -169,6 +169,52 @@ anchor 作为 `navigable-focus-state` 的纯值快照；`restore` 校验后写�
 - 按已定决定推进：D1 位置派生、数学 adapter 在 `eikonal.math`、`:script` 后段、
   只读公式复制整条、最后一格 Tab 退出到表后首个可停位置。
 - 探针暂不进 `run-all`（红基线）；CE1–CE3 转绿后再登记。
+
+
+### CE1 结果（2026-12-12，表格 scope 绿；公式待 CE3）
+
+**改动**
+
+- `eikonal.focus`（`protocol.lisp` + 导出）新增位置派生 scope 协议：
+  - `NAVIGABLE-AT (navigable position &key view-state)`：按优先级问
+    `*NAVIGABLE-SCOPE-PROVIDERS*`，第一个非 NIL 即最内层 scope；没人认领时返回
+    navigable 本身（普通文本永远是 document）。
+  - `REGISTER-NAVIGABLE-SCOPE-PROVIDER`（priority 大的先问）。
+  - `NAVIGABLE-DOCUMENT` 泛型：分层 scope 返回根 document；GUI 的位置算术用它，
+    不再假设 `location-navigable` 一定是 document。
+- 新 `code/base/document-focus-table.lisp`：`table-navigable`（document + table
+  path + view-state），实现 capabilities `(:cell :row :column :table)`、
+  revision、focus-mode、默认落点（首格首叶）、item-at、position=、clamp、
+  focus-state/restore、describe；provider 注册 priority 20。
+- 新 `code/base/document-focus-scope.lisp`：`DOCUMENT-NAVIGABLE-AT` 唯一入口。
+- `document-focus-navigable.lisp`：document 的 `NAVIGABLE-ENTER` 用 scope 返回
+  child + 默认落点；普通位置仍 NIL。
+- 位置派生接到 GUI/会话：
+  - `session-focus-cursor`、`%session-sync-focus-cursor`、`(setf
+    view-state-caret)` 的 location navigable；
+  - `%frame-focus-pane-location`（pane manager 保存的位置）也走派生 scope；
+  - `view-state-caret` setter 用 `NAVIGABLE-DOCUMENT` 取根 document 做 canonical。
+- 新探针 `dev/probes/check-focus-scope.lisp`（16 项 0 失败）：普通位置/document
+  enter、表格 scope 的身份/能力/revision/describe/默认落点/item-at/clamp/
+  state 往返/position=、document→table enter、表格内公式的当前归属。
+  已登记 `dev/probes/run-all.sh` 与 README。
+
+**实测发现**
+
+- `equal` 对数组是 `eq`，路径向量比较必须用 `equalp`；table item-at/restore
+  一开始就是因为这个返回 NIL。已改。
+- CE0 基线现在 6 项里表格的 3 项已转绿，公式 3 项仍红（CE3 的范围）。
+
+**偏差**
+
+- **公式 scope 未落地（CE3）**：`navigable-at` 的 formula provider 由 eikonal.math
+  实现；当前公式位置仍由 document（或它所在的 table）认领。CE1 探针把这一点
+  显式钉成一条“CE3 前”的检查。
+- **表格单位移动/hit-test/exit 仍是默认实现（CE2）**：本片只保证 scope 身份、
+  能力声明、默认落点与快照；`navigable-focus-move` 的 :cell/:row/:column/:table
+  与最后一格退出到 CE2。
+- **性能未测**：provider 每次读 caret 走 O(path 深度) 的前缀查找，没有遍历整表；
+  按 revision+path 的缓存留给 CE2/CE4，若读取成为热点再补。
 
 
 ## 3. 切片

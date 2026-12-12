@@ -32,13 +32,18 @@
                      (eikonal.base:view-state-caret
                       (eikonal.base:session-view-state session)))))
     (when (and document caret)
-      (eikonal.focus:make-location
-       :navigable document
-       :position (or (ignore-errors
-                       (eikonal.document:document-position-canonical
-                        document caret))
-                     caret)
-       :revision (eikonal.document:document-revision document)))))
+      ;; FM2 CE1：pane 保存的位置也走位置派生 scope（表格/公式），不写死 document。
+      (let* ((state (eikonal.base:session-view-state session))
+             (position (or (ignore-errors
+                             (eikonal.document:document-position-canonical
+                              document caret))
+                           caret))
+             (navigable (eikonal.base:document-navigable-at
+                         document position :view-state state)))
+        (eikonal.focus:make-location
+         :navigable navigable
+         :position position
+         :revision (eikonal.focus:navigable-revision navigable))))))
 
 (defun %frame-focus-cursor-resolver (frame)
   (lambda (cursor-id)

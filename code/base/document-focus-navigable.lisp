@@ -107,3 +107,13 @@
 (defmethod eikonal.focus:navigable-describe-focus ((document doc:document))
   (declare (ignore document))
   (values :document "document"))
+
+(defmethod eikonal.focus:navigable-enter ((document doc:document) position)
+  "进入 POSITION 所在的子环境；普通位置返回 NIL（没有 child）。
+
+子环境是位置派生的（document-focus-scope）：表格/公式 provider 认领时返回
+child navigable 和它的默认落点。"
+  (let ((child (document-navigable-at document position
+                                      :view-state nil)))
+    (unless (eq child document)
+      (values child (eikonal.focus:navigable-default-position child)))))

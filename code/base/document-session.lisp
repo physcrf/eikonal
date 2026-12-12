@@ -116,7 +116,11 @@ FM1.5：显示、hit-test、命令层都读这个访问器，于是 caret 不再
   "写 caret：同时更新 cache 与（已存在的）cursor location；cursor 是真相。"
   (let* ((cursor (view-state-focus-cursor state))
          (location (and cursor (eikonal.focus:cursor-location cursor)))
-         (document (and location (eikonal.focus:location-navigable location)))
+         ;; FM2 D1：location 的 navigable 可能是表格/公式 scope；位置算术仍用
+         ;; 根 document。
+         (navigable (and location (eikonal.focus:location-navigable location)))
+         (document (and navigable
+                        (eikonal.focus:navigable-document navigable)))
          (position (if document
                        (or (ignore-errors
                              (doc:document-position-canonical document value))
@@ -126,7 +130,7 @@ FM1.5：显示、hit-test、命令层都读这个访问器，于是 caret 不再
     (when (and cursor location)
       (setf (eikonal.focus:cursor-location cursor)
             (eikonal.focus:make-location
-             :navigable document :position position
+             :navigable navigable :position position
              :revision (and document (doc:document-revision document)))))
     position))
 
@@ -361,10 +365,14 @@ caret 写入同步。"
                                  (%canonical-document-position document raw))
                                (%safe-document-end-position document)))
                        raw))
+         (navigable (and document
+                         (document-navigable-at document position
+                                                :view-state state)))
          (location (eikonal.focus:make-location
-                    :navigable document
+                    :navigable navigable
                     :position position
-                    :revision (and document (doc:document-revision document)))))
+                    :revision (and navigable
+                                    (eikonal.focus:navigable-revision navigable)))))
     (if cursor
         ;; 读时同步：GUI 仍有一些 `(setf (base:view-state-caret ...))` 直写路径。
         (setf (eikonal.focus:cursor-location cursor) location)
@@ -376,13 +384,17 @@ caret 写入同步。"
   "caret 已变时同步懒建的 cursor；没被问过就不凭空创建。"
   (let* ((state (session-view-state session))
          (cursor (view-state-focus-cursor state))
-         (document (session-document session)))
+         (document (session-document session))
+         (navigable (and document
+                         (document-navigable-at document position
+                                                :view-state state))))
     (when cursor
       (setf (eikonal.focus:cursor-location cursor)
             (eikonal.focus:make-location
-             :navigable document
+             :navigable navigable
              :position position
-             :revision (and document (doc:document-revision document)))))
+             :revision (and navigable
+                             (eikonal.focus:navigable-revision navigable)))))
     cursor))
 
 (defgeneric session-command-table-override (session)

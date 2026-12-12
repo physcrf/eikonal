@@ -415,6 +415,8 @@
    ;; symbols from here.
    (#:doc         #:eikonal.document))
   (:export
+   ;; FM2 CE1：位置派生 scope 的唯一入口（document / table / formula）。
+   #:document-navigable-at
    ;; T1 design tokens (unitless; GUI multiplies with *UI-SCALE*).
    #:+space-unit+ #:+space-1+ #:+space-2+ #:+space-3+ #:+space-4+
    #:+space-6+ #:+space-8+

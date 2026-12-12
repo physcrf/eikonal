@@ -175,6 +175,49 @@
   (:documentation "状态栏/可访问性用的 (values role description)；可选。"))
 
 ;;; ---------------------------------------------------------------------------
+;;; 3.5 位置派生 scope（FM2 D1）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 子环境（表格单元格/公式）不新开 manager 栈：位置落在哪个 scope 里，就用哪个
+;;; navigable。PROVIDER 由拥有该内容类型的包注册（表格在 eikonal.base，公式在
+;;; eikonal.math），协议包本身不认识内容。
+
+(defgeneric navigable-document (navigable)
+  (:documentation
+   "NAVIGABLE 所属的 document；分层 scope（表格/公式）返回根 document。
+   GUI 把它当位置算术的 document 用（canonical/clamp/revision），不假设
+   location 的 navigable 一定是 document 本身。")
+  (:method ((navigable t))
+    navigable))
+
+(defvar *navigable-scope-providers* '()
+  "((PRIORITY . PROVIDER) ...)，PROVIDER: (navigable position view-state) → child/nil。")
+
+(defun register-navigable-scope-provider (provider &key (priority 0))
+  "注册一个位置派生 scope；PRIORITY 大的先问（公式 > 表格 > document）。"
+  (check-type priority real)
+  (setf *navigable-scope-providers*
+        (stable-sort
+         (cons (cons priority provider)
+               (remove provider *navigable-scope-providers*
+                       :key #'cdr :test #'eq))
+         #'> :key #'car))
+  provider)
+
+(defun navigable-at (navigable position &key view-state)
+  "POSITION 所在的最内层 navigable（位置派生 scope，FM2 D1）。
+
+先问注册的 provider；没有 provider 认领时返回 NAVIGABLE 本身。位置不合法时
+各个 provider 自己回答 NIL。
+"
+  (or (loop for (priority . provider) in *navigable-scope-providers*
+            for child = (ignore-errors
+                          (funcall provider navigable position view-state))
+            when child
+              return child)
+      navigable))
+
+;;; ---------------------------------------------------------------------------
 ;;; 4. L1：cursor
 ;;; ---------------------------------------------------------------------------
 ;;;

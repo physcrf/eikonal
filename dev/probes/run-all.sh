@@ -56,6 +56,7 @@ probes=(
   check-focus-pane-manager
   check-focus-modal-manager
   check-document-navigable
+  check-focus-scope
   check-document-cursor-units
   check-document-cursor-parity
   check-document-motion-fuzz

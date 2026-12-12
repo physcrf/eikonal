@@ -168,6 +168,9 @@
    #:navigable-item-at
    #:navigable-enter
    #:navigable-capabilities
+   #:navigable-at
+   #:navigable-document
+   #:register-navigable-scope-provider
    #:navigable-revision
    #:position=
    #:navigable-focus-mode

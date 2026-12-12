@@ -52,6 +52,11 @@
                (:file "document-session-tree")
                (:file "document-session-edit")
                (:file "document-session-undo")
+               ;; FM2 S4b/S4c CE1：位置派生 scope（表格在 base 注册；公式在
+               ;; eikonal.math 注册）。顺序：表格类 → scope 入口 → document 适配器
+               ;; （enter 用 scope）。
+               (:file "document-focus-table")
+               (:file "document-focus-scope")
                ;; FM2 S4a：document 实现 eikonal.focus 的 navigable 协议
                ;; （character/word/line/paragraph）。
                (:file "document-focus-navigable")
