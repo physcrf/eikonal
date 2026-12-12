@@ -97,7 +97,9 @@ CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），�
   (declare (ignore event))
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
-      (eikonal.focus:handle-frame-focus frame :inactive))))
+      (eikonal.focus:handle-frame-focus frame :inactive)
+      ;; 失焦时 IME composition 被 CLIM/SDL2 丢掉，锚点也清掉，避免报旧坐标。
+      (remhash frame *frame-ime-anchors*))))
 
 (defmethod eikonal.clim:handle-event :after
     ((sheet eikonal.clim.internals::top-level-sheet-pane)

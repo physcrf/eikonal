@@ -78,6 +78,10 @@
                           :sheet sheet))
           (setf (getf cl-user::*result* :state-lost)
                 (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :ime-after-lost)
+                (getf (eikonal.editor.platform:platform-ui-state
+                       frame :records nil :trace 0)
+                      :ime))
           (setf (getf cl-user::*result* :accepts-lost)
                 (eikonal.focus:frame-accepts-key-p frame))
           ;; 再获得焦点：回到 :active + activity pane。
@@ -150,6 +154,8 @@
                     (getf result :accepts-after))
              (check "OS focus-lost 后 frame-focus-state 是 :inactive"
                     (eq :inactive (getf result :state-lost)))
+             (check "OS focus-lost 后 IME 锚点被清掉"
+                    (null (getf result :ime-after-lost)))
              (check "OS focus-lost 后不收键"
                     (not (getf result :accepts-lost)))
              (check "OS focus 再获得后回到 :active"

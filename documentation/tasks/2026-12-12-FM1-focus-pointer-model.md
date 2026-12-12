@@ -1519,6 +1519,12 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 仍未做：命中时 `current-index` 还没有同步到 cursor position（只换了 cursor
   身份）；下一步再把 current-index 收成派生值。
 
+### FM1.2 IME 锚点随失焦清理（2026-12-12）
+
+- OS focus-lost 处理器除了标 `:inactive`，还 `remhash` 该 frame 的 IME 锚点；
+  CLIM/SDL2 已丢掉 composition，旧锚点不应继续被读。
+- `check-os-focus` 17/0 增“focus-lost 后 editor state :ime 为 NIL”。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

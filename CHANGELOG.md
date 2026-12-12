@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2：失焦清理 IME 锚点**：OS focus-lost 时 remhash frame 的
+  IME 锚点，避免 composition 取消后还报旧坐标；`check-os-focus` 17/0 增断言。
+
 - **2026-12-12 FM1.4 第十三片：历史搜索 binding cursor 是消息 list-cursor**：
   history isearch 的 binding cursor 从 session text-cursor 换成每条消息一行的
   list-cursor；`check-isearch-history-focus` 8/0。命中索引同步仍未做。
