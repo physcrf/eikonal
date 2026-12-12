@@ -78,7 +78,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   焦点。`focus-choice-input` 优先确认 binding，不再默认抢迷你缓冲。
   多选也用同一 overlay：推荐项预勾、Space/数字切勾选、Enter 按行序确认。
   `check-question-focus` 31/0；既有 question/ask 探针与 `make smoke` 22/0 无回归。
-  overlay 移动/勾选只重画旧/新行（paint-trace `:partial/:repaint-rect`），点卡片行直接选中、点外面吞掉；偏差：自由文本仍走 ask-pane，打开/关闭整块重画、golden/IME/record role 未做。`editor {op:"state"}` 的 `:focus` 增加 `:frame-focus`、`:binding`、`:binding-stack` 与 `:last-transition`。
+  overlay 移动/勾选只重画旧/新行（paint-trace `:partial/:repaint-rect`），点卡片行直接选中、点外面吞掉；偏差：自由文本仍走 ask-pane，打开/关闭整块重画、golden/IME/record role 未做。`editor {op:"state"}` 的 `:focus` 增加 `:frame-focus`、`:binding`、`:binding-stack` 与 `:last-transition`，顶层增加 `:cursors`（每个窗格 position/revision/active-p/rect/space）。
 
 - **2026-12-12 FM1.2 纯层：list navigable / picker / async session**：新增
   `code/focus/picker.lisp`（仍是纯 CL）：`list-row`/`list-navigable`（wrap、revision、

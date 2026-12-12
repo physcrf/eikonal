@@ -299,7 +299,11 @@ TRACE bounds the input-trace entries (NIL/0 omits them)."
          (pane-states (loop for (role . candidate) in panes
                             when candidate
                               collect (platform-ui-pane-state
-                                       frame candidate role :records records))))
+                                       frame candidate role :records records)))
+         (active-caret-pane
+           (with-noted-errors ()
+             (eikonal.editor.base:focus-target-caret-pane
+              (eikonal.editor.surface:focus-target frame)))))
     (list :schema-version +platform-schema-version+
           :window (and window (list :width (first window) :height (second window)))
           :layout (list :chat-visible (and (with-noted-errors ()
@@ -316,6 +320,17 @@ TRACE bounds the input-trace entries (NIL/0 omits them)."
                   (eikonal.editor.chat:editor-page-description frame))
           :chat (platform-ui-chat-state frame)
           :panes pane-states
+          :cursors (loop for (role . candidate) in panes
+                         for pane-state in pane-states
+                         for caret = (getf pane-state :caret)
+                         when caret
+                           collect (list :pane role
+                                         :position (getf caret :index)
+                                         :offset (getf caret :offset)
+                                         :revision (getf pane-state :revision)
+                                         :active-p (eq candidate active-caret-pane)
+                                         :rect (getf caret :rect)
+                                         :space :pane))
           :overlays (platform-ui-overlay-state frame)
           :input-trace (and trace (plusp trace)
                             (with-noted-errors ()

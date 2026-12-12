@@ -68,6 +68,16 @@
                 (eikonal.editor.base::caret-shown-p main))
           (setf (getf cl-user::*result* :port-after-extra)
                 (eikonal.clim:port-keyboard-input-focus port))
+          (let* ((ui (eikonal.editor.platform:platform-ui-state
+                      frame :records nil :trace 0))
+                 (cursors (getf ui :cursors))
+                 (active (find-if (lambda (cursor)
+                                    (getf cursor :active-p))
+                                  cursors)))
+            (setf (getf cl-user::*result* :active-cursor-pane)
+                  (and active (getf active :pane)))
+            (setf (getf cl-user::*result* :cursor-count)
+                  (length cursors)))
           ;; 再点回旧窗格（现在它是 extra）：焦点要翻回去。
           (eikonal.editor.surface::document-surface-click main 20 20)
           (setf (getf cl-user::*result* :editor-after-main)
@@ -139,6 +149,11 @@
                     (not (getf result :caret-old-main)))
              (check "点额外窗格后 port focus 跟着走"
                     (eq (getf result :extra) (getf result :port-after-extra)))
+             (check "editor state :cursors 只有 editor 是 active"
+                    (eq :editor (getf result :active-cursor-pane))
+                    (format nil "active=~s count=~s"
+                            (getf result :active-cursor-pane)
+                            (getf result :cursor-count)))
              (check "再点旧窗格后 editor-window 翻回去"
                     (getf result :editor-after-main))
              (check "旧窗格重新画活动光标"

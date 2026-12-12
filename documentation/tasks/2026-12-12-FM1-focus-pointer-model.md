@@ -1029,7 +1029,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 **验证**：
 
-- 新探针 `dev/probes/check-split-pane-focus.lisp` **22/0**（离屏 frame）：
+- 新探针 `dev/probes/check-split-pane-focus.lisp` **23/0**（离屏 frame）：
   分窗 → 点额外窗格 → `editor-window`/`main-surface-current-pane`/
   `document-surface-focus-pane` 都换过去、只有它 `caret-shown-p`、旧主窗格不画、
   port focus 跟着走；再点旧窗格全翻回；`C-x o` 在两块间来回切；关闭 active
@@ -1060,7 +1060,8 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
     一个编辑区换 pane 的过渡写点）。
 - `make focus-port-writes` 列清单，`make focus-port-writes-check` 只降不升。
 - `editor {op:"state"}` 的 `:focus` 已多报 `:frame-focus`、`:binding`、`:binding-stack`
-  与 `:last-transition`（status/generation/reason），C17 的可观测 schema 有了第一块；
+  与 `:last-transition`（status/generation/reason），顶层 `:cursors` 报每个窗格
+  的 position/revision/active-p/rect/space，C17 的可观测 schema 有了第一块；
   `check-question-focus` 验问题框打开时 stack 恰好一层，`check-os-focus` 验
   `:frame-focus :active`。
 - 这不是 FM1.6 的全部（还没有 `check-focus-unification` / 真实 GUI 矩阵），但
