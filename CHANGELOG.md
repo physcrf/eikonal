@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM4 runtime-native loop（slice 1）**：`lisp-source` 新增
+  `patch-form`（在一个顶层 form 里做唯一的 OLD→NEW，只写 delta，不再整段重写）
+  与 `repair-attempt`（patch + save/load + 一次探针 + 红时恢复旧 form，一次调用
+  完成一轮）；`live:true` 在活 image 里加载带 `LIVE-PROBE` 标记的 GUI-free 探针
+  （默认仍是冷子进程；live PASS 明确只是 candidate，收口仍要冷 `repair-verify`）。
+  探针 `check-repair-attempt` 16/0（含 fake platform 的 PASS/回滚/不回滚三条
+  编排）、`check-mode-prompt` 32/0、`check-action-space-lists` 全过；
+  `EIKONAL_RUN=0 ./run.sh` BUILD-OK、0 own compile warning；`make test` 383/0、
+  `make test-fast` 292/0。未做：case brief / repair-finish / 父提交预热 / 真窗
+  端到端与 calls/tokens/wall 对照。
+
 - **2026-12-12 FM1.4 第一片：M-x 选中项走 list cursor**：`smex-session` 去掉裸
   `selected`，改用 `eikonal.focus:list-cursor` + 派生 `list-navigable`；
   `smex-session-selected` 变成派生访问器，候选重建按名字保选中，直接写候选也会

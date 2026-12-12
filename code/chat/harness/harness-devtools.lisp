@@ -369,6 +369,8 @@ the merged tool."
 
 (defparameter +lisp-source-ops+
   '(("replace-form" . "lisp-source-replace-form")
+    ("patch-form" . "lisp-source-patch-form")
+    ("repair-attempt" . "lisp-source-repair-attempt")
     ("write-file" . "lisp-source-write-file")
     ("session-reset" . "lisp-session-reset")
     ("session-replay" . "lisp-session-replay"))
@@ -408,21 +410,35 @@ the merged tool."
 (defparameter +lisp-source-parameter-spec+
   (list "op"
         (list "type" "string" "required" t
-              "description" "replace-form (one form), write-file (whole file), session-reset, or session-replay."
+              "description" "replace-form (one form), patch-form (delta in one form), repair-attempt (patch + probe + rollback), write-file (whole file), session-reset, or session-replay."
               "enum" (coerce (mapcar #'car +lisp-source-ops+) 'vector))
-        "path" (list "type" "string" "description" "Source file or buffer (replace-form).")
+        "path" (list "type" "string" "description" "Source file or buffer (replace-form, patch-form, repair-attempt).")
         "new-text" (list "type" "string" "description" "Replacement form text (replace-form).")
-        "index" (list "type" "integer" "description" "0-based top-level form index (replace-form).")
-        "name" (list "type" "string" "description" "Top-level form name (replace-form).")
-        "revision" (list "type" "integer" "description" "Outline revision (replace-form).")
-        "dry-run" (list "type" "boolean" "description" "Preview only (replace-form, session-replay).")
+        "old" (list "type" "string"
+                    "description" "Text inside the form to replace (patch-form, repair-attempt; must be unique).")
+        "new" (list "type" "string"
+                    "description" "Replacement for old; empty deletes it (patch-form, repair-attempt).")
+        "probe" (list "type" "string"
+                      "description" "Probe file under dev/probes to run after the edit (repair-attempt).")
+        "env" (list "type" "string"
+                    "description" "Space-separated KEY=VALUE for the probe (repair-attempt).")
+        "live" (list "type" "boolean"
+                     "description" "Run the probe in this image (GUI-free probes with a LIVE-PROBE marker only); default false = cold child.")
+        "rollback" (list "type" "boolean"
+                         "description" "Restore the old form when the probe fails (repair-attempt; default true).")
+        "timeout_ms" (list "type" "integer"
+                           "description" "Probe wall timeout in ms (repair-attempt; live default 5000, cold default 300000).")
+        "index" (list "type" "integer" "description" "0-based top-level form index (replace-form, patch-form, repair-attempt).")
+        "name" (list "type" "string" "description" "Top-level form name (replace-form, patch-form, repair-attempt).")
+        "revision" (list "type" "integer" "description" "Outline revision (replace-form, patch-form, repair-attempt).")
+        "dry-run" (list "type" "boolean" "description" "Preview only (replace-form, patch-form, session-replay).")
         "limit" (list "type" "integer" "description" "Entries to replay, max 20 (session-replay).")
         "since" (list "type" "integer" "description" "Only entries at/after this universal time (session-replay).")
         "continue-on-error" (list "type" "boolean" "description" "Keep going after a failure (session-replay).")
         "save" (list "type" "boolean"
-                     "description" "Save the edited buffer to disk (replace-form).")
+                     "description" "Save the edited buffer to disk (replace-form, patch-form).")
         "load" (list "type" "boolean"
-                     "description" "Load the saved file into this image; implies save (replace-form)."))
+                     "description" "Load the saved file into this image; implies save (replace-form, patch-form)."))
   "lisp-source 的联合参数；只要求 op。")
 
 (defun %lisp-eval-definition (definitions)
@@ -448,8 +464,13 @@ load-system(system) load definitions only. Structural changes still need a resta
   (%merged-tool-definition
    "lisp-source"
    "Edit or replay source in this conversation. op: replace-form(path,new-text,index|name,
-revision,dry-run,save,load) replaces one top-level form; write-file(path,text,revision,
-dry-run,save,load) replaces the whole buffer/file; both go through the editor's
+revision,dry-run,save,load) replaces one top-level form; patch-form(path,old,new,index|name,
+revision,dry-run,save,load) replaces just OLD→NEW inside the form (OLD must be unique),
+which is the cheap edit path; repair-attempt(path,old,new,index|name,revision,probe,
+env,live,rollback,timeout_ms) patches, loads, runs the acceptance probe once, and restores
+the old form when the probe is still red (live:true runs a GUI-free LIVE-PROBE-marked
+probe in this image and is a candidate, not cold evidence); write-file(path,text,revision,
+dry-run,save,load) replaces the whole buffer/file. All source ops go through the editor's
 transaction and can save+load into the image. On a Lisp buffer the final text must be
 delimiter-balanced (strings/comments/|symbols|/character literals excluded); otherwise
 PAREDIT_UNBALANCED rolls the whole batch back and leaves the revision unchanged.

@@ -174,4 +174,8 @@ editor installs it before any chat turn starts in practice.
        ;; Dev probe runner: offscreen, no bridge needed.  REPAIR-VERIFY (EM3 S2)
        ;; wraps it for the HEAD/parent/test acceptance loop in one call.
        (list (%editor-tool-probe-definition)
-             (%editor-tool-repair-verify-definition))))))
+             (%editor-tool-repair-verify-definition)
+             ;; EM4: delta edit + live probe + rollback.  Both are underlying
+             ;; LISP-SOURCE definitions, hidden behind the merged LISP-SOURCE tool.
+             (%editor-tool-patch-form-definition)
+             (%editor-tool-repair-attempt-definition))))))

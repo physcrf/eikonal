@@ -1193,6 +1193,187 @@ default timeout is 10 minutes for REV (cold build) and 5 minutes otherwise."
               (record-runtime-snapshot-probe name text elapsed)
               text))))))
 
+;;; ---------------------------------------------------------------------------
+;;; EM4: delta edit + live probe + rollback (repair-attempt)
+;;; ---------------------------------------------------------------------------
+;;;
+;;; The self-development loop's biggest costs are not the model's reasoning but
+;;; the shape of each iteration: a whole-form rewrite, a cold child SBCL (~40s),
+;;; a log read, and a manual rollback.  These helpers make one call do all four:
+;;;
+;;;   patch-form       replace OLD→NEW inside one form (the model writes a delta,
+;;;                    not a 150-line form), save+load; returns the diff.
+;;;   repair-attempt   patch-form + one probe; on red, restore the old form.
+;;;   live:true        run a GUI-free probe in *this* image (1-3s) instead of a
+;;;                    cold child; the probe must carry a LIVE-PROBE marker.
+;;;
+;;; A live green is a candidate, not evidence: cold repair-verify / editor-finish
+;;; is still the final gate (hot-load ≠ cold start).
+
+(defun %patch-form-text (form-text old new)
+  "Replace the single occurrence of OLD in FORM-TEXT with NEW.
+
+Signals when OLD is empty, absent, or occurs more than once.  The caller is a
+tool, so the condition text is the model's error message; keep it actionable."
+  (unless (and (stringp old) (plusp (length old)))
+    (error "PATCH_OLD_REQUIRED: old must be a non-empty string."))
+  (unless (stringp new)
+    (error "PATCH_NEW_INVALID: new must be a string (empty deletes old)."))
+  (let ((first (search old form-text)))
+    (unless first
+      (error "PATCH_OLD_NOT_FOUND: ~s is not inside this form." old))
+    (when (search old form-text :start2 (1+ first))
+      (error "PATCH_OLD_NOT_UNIQUE: ~s appears more than once in this form; include more context." old))
+    (concatenate 'string
+                 (subseq form-text 0 first)
+                 new
+                 (subseq form-text (+ first (length old))))))
+
+(defun %patch-form-source (args exec &key save load (dry-run :auto))
+  "Read one form, apply an OLD→NEW patch, and replace it.
+
+DRY-RUN is :AUTO (read the tool argument) or a boolean.  Returns the platform
+row plus :PATCH-OLD / :PATCH-NEW / :FORM-NAME / :FORM-INDEX so the caller can
+report the delta and roll it back."
+  (let* ((path (%source-path-argument args))
+         (old (%editor-arg args "old"))
+         (new (%editor-arg args "new"))
+         (name (let ((name (%editor-arg args "name")))
+                 (and (plusp (length name)) name)))
+         (form-row (multiple-value-bind (index index-p)
+                       (%platform-arg-value args "index")
+                     (%platform-query
+                      :lisp-source-form
+                      (list :path path
+                            :name name
+                            :index (and index-p index))
+                      exec)))
+         (form-text (getf form-row :text)))
+    (unless (and (stringp form-text) (plusp (length form-text)))
+      (error "PATCH_FORM_NOT_FOUND: no source form at ~s." (or name path "the current page")))
+    (let* ((new-form-text (%patch-form-text form-text old new))
+           (dry (if (eq dry-run :auto)
+                    (multiple-value-bind (value present)
+                        (%platform-arg-value args "dry-run")
+                      (and present (not (null value))))
+                    dry-run))
+           (row (%platform-query
+                 :lisp-source-replace-form
+                 (list :path path
+                       :new-text new-form-text
+                       :name (or name (getf form-row :name))
+                       :index (getf form-row :index)
+                       :revision (nth-value 0 (%platform-arg-value args "revision"))
+                       :dry-run dry
+                       :save (and save t)
+                       :load (and load t))
+                 exec)))
+      (append row
+              (list :patch-old old
+                    :patch-new new
+                    :form-name (getf form-row :name)
+                    :form-index (getf form-row :index))))))
+
+(defun %lisp-source-patch-text (row)
+  "Render a PATCH-FORM result: the delta, then the normal replace rendering."
+  (with-output-to-string (out)
+    (format out "patch ~s → ~s~%"
+            (getf row :patch-old) (getf row :patch-new))
+    (write-string (%lisp-source-replace-text row) out)))
+
+(defparameter +live-probe-timeout-ms-default+ 5000
+  "Default wall timeout for a live probe.  The probe shares the agent's image;
+keep it short so a stuck check cannot wedge the turn.")
+
+(defun %live-probe-marked-p (path)
+  "Does PATH carry a `LIVE-PROBE' marker in its first 80 lines?
+
+The marker is an explicit promise that the probe is GUI-free and safe to load
+into the editor's image (no frame/repaint/cold-start assumptions)."
+  (with-open-file (in path :external-format :utf-8)
+    (loop repeat 80
+          for line = (read-line in nil nil)
+          while line
+          thereis (search "LIVE-PROBE" line))))
+
+(defun %live-probe-text (name timeout-ms)
+  "Load dev/probes/NAME.lisp in this image and answer its @@@ lines.
+
+Only marked, GUI-free probes are allowed: loading a frame/repaint probe into the
+live editor would fight the user's window.  The output gets a synthetic
+`@@@ EXIT:0|1' so %PROBE-PASS-P can judge it exactly like a cold probe."
+  (let* ((name (string-trim " " (or name "")))
+         (path (and (%safe-probe-name-p name)
+                    (probe-file (merge-pathnames
+                                 (format nil "dev/probes/~a" name)
+                                 (%probe-checkout-root))))))
+    (unless path
+      (error "PROBE_NOT_FOUND: ~a" name))
+    (unless (%live-probe-marked-p path)
+      (error "LIVE_PROBE_NOT_MARKED: ~a has no LIVE-PROBE marker; run it cold (live:false) or add the marker only after proving it is GUI-free." name))
+    (let* ((seconds (max 1 (round (or timeout-ms +live-probe-timeout-ms-default+) 1000)))
+           (start (get-internal-real-time))
+           (output
+             (with-output-to-string (out)
+               (let ((*standard-output* out)
+                     (*trace-output* out)
+                     (*error-output* out)
+                     (*package* (find-package :cl-user)))
+                 (handler-case
+                     (sb-ext:with-timeout seconds
+                       (load path))
+                   (sb-ext:timeout ()
+                     (format out "~&@@@ LIVE-PROBE TIMEOUT after ~ds~%" seconds))
+                   (error (condition)
+                     (format out "~&@@@ LIVE-PROBE ERROR: ~a~%"
+                             (princ-to-string condition)))))))
+           (elapsed (round (* 1000 (- (get-internal-real-time) start))
+                           internal-time-units-per-second))
+           (failed (or (search "@@@ 失败" output)
+                       (search "LIVE-PROBE ERROR" output)
+                       (search "LIVE-PROBE TIMEOUT" output)))
+           (text (concatenate 'string
+                              (format nil "live probe ~a (~dms, timeout ~ds)~%"
+                                      name elapsed seconds)
+                              output
+                              (format nil "@@@ EXIT:~d~%" (if failed 1 0)))))
+      (record-runtime-snapshot-probe name text elapsed)
+      text)))
+
+(defun %editor-tool-patch-form-definition ()
+  "The `lisp-source {op:\"patch-form\"}' delta edit."
+  (%editor-tool
+   "lisp-source-patch-form"
+   "Patch one top-level form in place: replace OLD with NEW inside the form text ~
+(OLD must occur exactly once), validate that the result still reads as exactly one ~
+form, then replace/save/load through the editor transaction. REVISION is mandatory. ~
+This is the cheap edit path for a small change: the model writes only the delta, not ~
+the whole form. DRY-RUN previews the diff; SAVE/LOAD default false."
+   (list "path"
+         (list "type" "string"
+               "description" "File path or buffer name (default: current page).")
+         "old" (list "type" "string" "required" t
+                     "description" "Text inside the form to replace (must be unique).")
+         "new" (list "type" "string"
+                     "description" "Replacement text; empty deletes OLD.")
+         "name" (list "type" "string" "description" "Form name (unique).")
+         "index" (list "type" "integer" "description" "0-based form index.")
+         "revision" (list "type" "integer" "required" t
+                          "description" "Revision from lisp-source-outline.")
+         "dry-run" (list "type" "boolean"
+                         "description" "Preview only (default false).")
+         "save" (list "type" "boolean"
+                      "description" "Save the edited buffer to disk.")
+         "load" (list "type" "boolean"
+                      "description" "Load the saved file into this image (implies save)."))
+   (lambda (args exec)
+     (multiple-value-bind (save save-p) (%platform-arg-value args "save")
+       (multiple-value-bind (load load-p) (%platform-arg-value args "load")
+         (let ((row (%patch-form-source args exec
+                                        :save (and save-p (not (null save)))
+                                        :load (and load-p (not (null load))))))
+           (list "text" (%lisp-source-patch-text row))))))))
+
 (defun %editor-tool-probe-definition ()
   "The `run-probe' process tool: run a dev probe and return its @@@ evidence."
   (%editor-tool
@@ -1435,6 +1616,140 @@ default timeout is 10 minutes for REV (cold build) and 5 minutes otherwise."
                "description" "Skip the image regression (for probes that cannot load eikonal.test)."))
    (lambda (args exec)
      (list "text" (%repair-verify-text args exec)))))
+
+;;; ---------------------------------------------------------------------------
+;;; repair-attempt: patch + one probe + rollback in one call
+;;; ---------------------------------------------------------------------------
+
+(defun %repair-attempt-text (args exec)
+  "Patch one form, load it, run one probe, and restore the form if still red.
+
+The point is the loop shape: the model asks once and gets the delta, the probe
+verdict and the rollback result.  A live pass is explicitly a candidate, not
+cold evidence."
+  (let* ((probe (string-trim " " (or (%editor-arg args "probe") "")))
+         (env (let ((value (%editor-arg args "env")))
+                (and (plusp (length value)) (string-trim " " value))))
+         (live (multiple-value-bind (value present)
+                   (%platform-arg-value args "live")
+                 (and present (not (null value)))))
+         (rollback (multiple-value-bind (value present)
+                       (%platform-arg-value args "rollback")
+                     (if present (not (null value)) t)))
+         (timeout (multiple-value-bind (value present)
+                      (%platform-arg-value args "timeout_ms")
+                    (and present value))))
+    (unless (%safe-probe-name-p probe)
+      (error "probe must be a plain *.lisp file name under dev/probes: ~s" probe))
+    (when (and env (not (%safe-probe-env-p env)))
+      (error "env must be space-separated KEY=VALUE tokens: ~s" env))
+    (let ((patch (handler-case
+                     (%patch-form-source args exec :save t :load t :dry-run nil)
+                   (error (condition)
+                     (return-from %repair-attempt-text
+                       (format nil "REPAIR-ATTEMPT: PATCH FAILED~%~a"
+                               (princ-to-string condition)))))))
+      (let ((load-status (getf patch :load-status)))
+        (when (member load-status '(:failed :restart-required))
+          (return-from %repair-attempt-text
+            (with-output-to-string (out)
+              (format out "REPAIR-ATTEMPT: PATCH SAVED BUT NOT LOADED (~a)~%"
+                      load-status)
+              (format out "~a" (%lisp-source-patch-text patch))
+              (format out "NEXT: ~a~%"
+                      (if (eq load-status :restart-required)
+                          "structural change: restart the image; this cannot hot-load."
+                          "the load failed; fix the form before probing."))))))
+      (let* ((probe-text
+               (handler-case
+                   (if live
+                       (%live-probe-text probe timeout)
+                       (%run-dev-probe probe env timeout))
+                 (error (condition)
+                   (format nil "@@@ PROBE ERROR: ~a~%"
+                           (princ-to-string condition)))))
+             (probe-pass (%probe-pass-p probe-text))
+             (rolled-back nil)
+             (rollback-error nil))
+        (when (and (not probe-pass) rollback)
+          (handler-case
+              (let ((row (%platform-query
+                          :lisp-source-replace-form
+                          (list :path (%source-path-argument args)
+                                :new-text (getf patch :old-text)
+                                :name (getf patch :form-name)
+                                :index (getf patch :form-index)
+                                :revision (getf patch :revision-after)
+                                :save t
+                                :load t)
+                          exec)))
+                (setf rolled-back (eq (getf row :status) :ok)))
+            (error (condition)
+              (setf rollback-error (princ-to-string condition)))))
+        (with-output-to-string (out)
+          (format out "REPAIR-ATTEMPT: patched [~a] ~a  revision ~a → ~a~%"
+                  (getf patch :form-index) (getf patch :form-name)
+                  (getf patch :revision-before) (getf patch :revision-after))
+          (format out "DELTA: ~s → ~s~%"
+                  (getf patch :patch-old) (getf patch :patch-new))
+          (format out "PROBE: ~a (~a)~%" (if probe-pass "PASS" "FAIL")
+                  (if live "live" "cold"))
+          (dolist (line (%verify-probe-failure-lines probe-text :limit 12))
+            (format out "  ~a~%" (string-trim " " line)))
+          (cond
+            (probe-pass
+             (format out "ROLLBACK: not needed~%"))
+            (rolled-back
+             (format out "ROLLBACK: restored the old form (revision ~a)~%"
+                     (getf patch :revision-after)))
+            (rollback-error
+             (format out "ROLLBACK: FAILED: ~a~%" rollback-error))
+            (t
+             (format out "ROLLBACK: skipped; the failing patch is still loaded.~%")))
+          (format out "NEXT: ~a~%"
+                  (cond
+                    ((and probe-pass live)
+                     "a live PASS is a candidate, not cold evidence: run repair-verify (cold HEAD + parent) before editor-finish.")
+                    (probe-pass
+                     "run repair-verify for the parent-red check, then the ledger/commit/editor-finish.")
+                    (rolled-back
+                     "the form is back to the old text; revise the patch and retry.")
+                    (t
+                     "the failing patch is still loaded; patch again, or restore it with lisp-source replace-form."))))))))
+
+(defun %editor-tool-repair-attempt-definition ()
+  "The `lisp-source {op:\"repair-attempt\"}' patch+probe+rollback tool."
+  (%editor-tool
+   "lisp-source-repair-attempt"
+   "One repair iteration: patch one form (OLD→NEW, OLD unique), save+load it, run ~
+one probe, and restore the old form when the probe is still red. Use this instead ~
+of edit + run-probe + read-log + manual revert. REVISION is mandatory. LIVE:true ~
+runs a GUI-free dev probe carrying a LIVE-PROBE marker in this image (1-3s, candidate ~
+evidence); the default is a cold child. ROLLBACK defaults to true. A live PASS still ~
+needs one cold repair-verify before editor-finish."
+   (list "path"
+         (list "type" "string"
+               "description" "File path or buffer name (default: current page).")
+         "old" (list "type" "string" "required" t
+                     "description" "Text inside the form to replace (must be unique).")
+         "new" (list "type" "string"
+                     "description" "Replacement text; empty deletes OLD.")
+         "probe" (list "type" "string" "required" t
+                       "description" "Probe file name under dev/probes.")
+         "name" (list "type" "string" "description" "Form name (unique).")
+         "index" (list "type" "integer" "description" "0-based form index.")
+         "revision" (list "type" "integer" "required" t
+                          "description" "Revision from lisp-source-outline.")
+         "env" (list "type" "string"
+                     "description" "Space-separated KEY=VALUE tokens for the probe.")
+         "live" (list "type" "boolean"
+                      "description" "Run a marked GUI-free probe in this image (candidate evidence); default false = cold.")
+         "rollback" (list "type" "boolean"
+                          "description" "Restore the old form on a red probe (default true).")
+         "timeout_ms" (list "type" "integer"
+                            "description" "Probe wall timeout in ms (live default 5000, cold default 300000)."))
+   (lambda (args exec)
+     (list "text" (%repair-attempt-text args exec)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; editor-finish: the evidence gate before "fixed"
