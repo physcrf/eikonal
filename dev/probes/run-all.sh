@@ -47,6 +47,7 @@ probes=(
   check-focus-protocol
   check-focus-unification
   check-focus-transition
+  check-focus-fuzz
   check-focus-bench
   check-question-ask
   check-question-choice

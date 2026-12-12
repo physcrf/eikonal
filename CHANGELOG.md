@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.6：焦点状态机 fuzz**：新增 `check-focus-fuzz` 6/0（seed
+  20261212）：200 步随机 modal push/pop/replace/排队/abort/cursor move，每步断言
+  binding 栈只含注册 cursor、无 in-flight、generation 单调、last transition 终态、
+  damage 合法；收尾 binding 栈清空。
+
 - **2026-12-12 FM1.6：真实 transition 探针**：新增
   `check-focus-transition` 16/0——离屏 frame 上依次验分窗点击（editor-window/caret/
   port focus 同源）、关闭 active pane 回退、问题框（binding/overlay/隐藏底层 caret/

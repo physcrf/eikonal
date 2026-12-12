@@ -1136,6 +1136,10 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 ### FM1.6 第一片：纯层统一性矩阵（2026-12-12）
 
+- 新探针 `dev/probes/check-focus-fuzz.lisp` **6/0**：固定 seed 20261212，200 步随机
+  modal push/pop/replace/排队/abort/cursor move；每步断言 C3/C4/C19/C20/C26/C27
+  的基本不变量（栈只含注册 cursor、in-flight 清空、generation 单调、transition
+  终态、damage 合法），收尾栈空。
 - 新探针 `dev/probes/check-focus-transition.lisp` **16/0**：真实离屏 frame 上串起
   分窗点击/关闭 active pane/问题框/M-x，断言 binding、overlay 栈、唯一 active caret、
   port focus 与关闭恢复。
