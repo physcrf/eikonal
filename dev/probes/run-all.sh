@@ -23,6 +23,7 @@ probes=(
   check-ask-async
   check-av-pane
   check-ask-pane
+  check-ask-form
   check-chat-live
   check-chat-transcript-records
   check-event-queue

@@ -1,6 +1,7 @@
 # FM3 ASK-PANE 自绘垂直表单（字段 cursor + 焦点 / 输入 / 校验）
 
-> 状态：**design（2026-12-12）**。只写规划，未开工；本文件是 FM1.7.7 的替代入口。
+> 状态：**in-progress（F3.0/F3.1 完成，2026-12-12）**。字段模型与 FORM-CURSOR
+> 已落地；渲染/输入/提交/活窗在 F3.2–F3.6。本文件是 FM1.7.7 的替代入口。
 >
 > 来源：FM1 §9.6 决策 A —— ASK-PANE 的 CLIM `accept-values` 表单在活窗不可用，
 > 从 FM1 收口中移出，单独做一条线；FM1 收口不再把表单可用性当门槛
@@ -90,6 +91,49 @@ ASK-PANE 打开后
 - 不再 `(defclass ask-pane ... accept-values-pane)`；改为普通 pane +
   `sheet-overlay-mixin`（或保留类名、换父类），由 `handle-repaint`/显示函数
   自绘。
+
+### F3.0 结果（2026-12-12，决定输入路径）
+
+现状复核（沿用 FM1 §8 的活窗证据 + 本轮代码核对）：`ask-pane` 仍是
+`accept-values-pane`，表单内容走 `accept-values-pane-displayer`；字段
+提示/值由 `%accept-field`（`stream-accept`）绘制，字段序列已建
+`list-navigable` + `form-cursor` 但没有 Tab/字段切换。活窗失败点：只注册
+1 个 query、字段挤行、TAB 未绑定、M-n 被 help-link 吃掉、取消在
+`stream-accept` 崩溃。
+
+**决定**（F3.1 起按此实现）：
+
+1. **不用 CLIM `input-editing-stream`，也不修 `stream-accept`**：字段输入走
+   `ask-form` 自己的字符串编辑（F3.1 已提供 insert/backspace/delete/caret），
+   渲染 pane 只读模型值。这样不会再触发 `stream-accept` 崩溃，也不与
+   port focus 的单一写者冲突。
+2. 表单状态仍是 `ask-pane` 的状态机（非阻塞、callback、timeout）；`ask-pane`
+   对外 API 不变。
+3. 键盘：Tab/Shift-Tab/M-n/M-p/点击 → `ask-form` 字段焦点；Enter 提交、
+   Esc/C-g 取消；IME 锚点只对当前字段的输入行上报。
+4. 旧 `accept-values` 字段路径保留给非默认 displayer/兼容路径，默认字段表单
+   在 F3.5 迁移后不再走它。
+
+### F3.1 结果（2026-12-12，字段模型 + FORM-CURSOR）
+
+- 新 `code/gui/clim-esa/ask-form.lisp`（eikonal.editor.base，纯层无 CLIM）：
+  - `ask-field`：name/prompt/type/default/value/caret/error/required/validate；
+    构造时 caret 在默认值末尾。
+  - 类型：`:string` / `:integer` / `:boolean` / `:pathname`（其它回落字符串）；
+    解析、必填、整数合法性、`validate` 回调。
+  - 编辑：`ask-form-insert-character` / `-backspace` / `-delete` /
+    `-move-caret` / `-toggle-boolean`。
+  - 焦点：`form-navigable`（capabilities :field、首/末边界 `:exit`）、
+    `ask-form-goto-field/next/previous`、`ask-form-cursor`（form-cursor 的
+    position = 字段下标）。
+  - 校验/收集：`ask-form-validate`、`ask-form-result`、`ask-form-submit`
+    （失败时焦点到第一个错误字段）、`ask-form-cancel`。
+- 新探针 `dev/probes/check-ask-form.lisp`（**29/0**，纯层）：构造/编辑/
+  布尔/字段切换/边界/cursor/校验/收集/取消。
+- 注册 `run-all.sh` 与 README。
+- 未做（F3.2 起）：自绘 pane/垂直布局、真实键盘/点击/IME 接线、提交/取消/
+  超时接到 `ask-pane-finish`、调用方迁移、活窗 L3。
+
 
 ## 3. 切片（每个切片一个提交，先红后绿）
 

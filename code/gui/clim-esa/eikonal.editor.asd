@@ -86,6 +86,8 @@
                ;; 要早于 GUI.LISP：状态栏的首图标走 DRAW-UI-ICON。
                (:file "ui-icons")
                (:file "gui")
+               ;; FM3 F3.1：ASK-PANE 自绘表单的字段模型 + FORM-CURSOR（纯层）。
+               (:file "ask-form")
                (:file "gui-layout")
                ;; FM2 S3：modal 宿主 enter/leave 记进 frame 的焦点管理器。
                (:file "focus-modal-manager")

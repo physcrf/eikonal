@@ -691,6 +691,41 @@
    #:ask-pane-result
    #:ask-pane-cancelled
    #:ask-pane-done-p
+   ;; FM3 F3.1：自绘表单的字段模型 + FORM-CURSOR。
+   #:make-ask-form
+   #:ask-form-fields
+   #:ask-form-field-count
+   #:ask-form-field
+   #:ask-form-current-field
+   #:ask-form-index
+   #:ask-form-current-text
+   #:ask-form-insert-character
+   #:ask-form-backspace
+   #:ask-form-delete
+   #:ask-form-move-caret
+   #:ask-form-toggle-boolean
+   #:ask-form-goto-field
+   #:ask-form-next-field
+   #:ask-form-previous-field
+   #:ask-form-validate
+   #:ask-form-result
+   #:ask-form-submit
+   #:ask-form-cancel
+   #:ask-form-done-p
+   #:ask-form-submitted-p
+   #:ask-form-cancelled-p
+   #:ask-form-invalid
+   #:ask-form-navigable
+   #:ask-form-cursor
+   #:ask-field-name
+   #:ask-field-prompt
+   #:ask-field-type
+   #:ask-field-value
+   #:ask-field-caret
+   #:ask-field-error
+   #:ask-field-required
+   #:ask-field-validate
+   #:ask-field-text-p
    ;; M-x: command metadata, the selector provider registry, the overlay host
    ;; and the state directory (API v5 exports this narrow face).
    #:command-line-entries-of-table
