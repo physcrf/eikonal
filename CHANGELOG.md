@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 DPI 动态变更仍不可用**：实测 `(setf *ui-scale* 1.5)` +
+  `apply-appearance` + relayout 后 caret/IME 坐标不变；DPI 不是只改变量就能生效，
+  需要显式布局/字体失效路径。任务页已记录，未改产品代码。
+
 - **2026-12-12 FM1.2：失焦清理 IME 锚点**：OS focus-lost 时 remhash frame 的
   IME 锚点，避免 composition 取消后还报旧坐标；`check-os-focus` 17/0 增断言。
 

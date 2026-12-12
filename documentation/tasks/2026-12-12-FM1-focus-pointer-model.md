@@ -1476,7 +1476,9 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   frame 从 1120×910 缩到 640×480；caret rect 从 `(535,13)-(548,43)` 重算为
   `(121,71)-(134,101)`，editor state 的 IME 锚点从 `(537,15)` 变成 `(123,73)`；再切 `:prose` 字体，
   IME y 从 `73.128` 变 `71.128`，说明字体变化也重算。
-- 未改产品代码，验证现有 relayout 不发旧坐标；theme 突变已验（body-font-size 30 使 IME x 从 123 变 132）；DPI 仍未验。
+- 未改产品代码，验证现有 relayout 不发旧坐标；theme 突变已验（body-font-size 30 使 IME x 从 123 变 132）；**DPI 仍未验**：
+  实测只 `(setf *ui-scale* 1.5)` + `apply-appearance`/`relayout-frame` 不会让
+  caret/IME 坐标变化，需要真正的 DPI 变更路径或显式布局失效。
 
 ### FM1.5 第十六片：kill-ring 来源定位走 session caret（2026-12-12）
 
