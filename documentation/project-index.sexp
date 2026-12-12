@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T09:08:40"
- :commit "43cc2a87"
+ :generated "2026-12-12T09:12:31"
+ :commit "46f8291e"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -41,7 +41,7 @@
 (:NAME "eikonal.typesetting" :LAYER "排版" :DIRECTORY "code/typesetting/" :SOURCE-FILE "code/typesetting/eikonal.typesetting.asd" :DESCRIPTION "文本排版内核：盒模型、度量、断行、布局与查询" :DEPS ("eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.typesetting.clim" :LAYER "排版绘制" :DIRECTORY "code/typesetting/clim/" :SOURCE-FILE "code/typesetting/clim/eikonal.typesetting.clim.asd" :DESCRIPTION "排版盒的 CLIM 绘制后端：度量、样式、绘制遍历、行内对象" :DEPS ("eikonal.clim" "eikonal.typesetting" "eikonal.document" "eikonal.theme" "eikonal.base" "eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.utilities.print-items" :LAYER :EXTERNAL :DIRECTORY "utilities/print-items/" :SOURCE-FILE "utilities/print-items/eikonal.utilities.print-items.asd" :DESCRIPTION "A protocol for flexible and composable printing." :DEPS ("alexandria") :EXTERNAL-P T))
- :files ((:PATH "code/api/editor/frame.lisp" :SYSTEM "eikonal.editor.api" :LINES 19 :PURPOSE "v12：包的 frame 入口。" :PACKAGES NIL :IMPORTS NIL)
+ :files ((:PATH "code/api/editor/frame.lisp" :SYSTEM "eikonal.editor.api" :LINES 22 :PURPOSE "v12：包的 frame 入口。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/api/editor/packages.lisp" :SYSTEM "eikonal.editor.api" :LINES 808 :PURPOSE "EIKONAL.EDITOR.API：PB1 过渡期的 editor/chat API 包。" :PACKAGES ("EIKONAL.EDITOR.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.EDITOR.PLATFORM" "EIKONAL.EDITOR.SURFACE" "EIKONAL.PACKAGE" "EIKONAL.PAGE" "EIKONAL.TEXT.EDITING" "EIKONAL.THEME" "EIKONAL.TYPESETTING"))
 (:PATH "code/api/packages.lisp" :SYSTEM "eikonal.api" :LINES 184 :PURPOSE "EIKONAL.API：PB1 收窄后的协议 + 入口（80 个导出）。" :PACKAGES ("EIKONAL.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.PACKAGE" "EIKONAL.THEME"))
 (:PATH "code/api/surface.lisp" :SYSTEM "eikonal.api" :LINES 74 :PURPOSE "eikonal.api 的 PB1 分层：协议 + 入口（80 个导出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -87,7 +87,7 @@
 (:PATH "code/chat/fold.lisp" :SYSTEM "eikonal.chat" :LINES 461 :PURPOSE "消息的略缩：**语言中立**地判断「这条消息该不该默认折成一行」、那一行写什么，以及" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-backend.lisp" :SYSTEM "eikonal.chat.harness" :LINES 485 :PURPOSE "2026-11-02 LF1：本文件是拆分后的入口；其余 section 见同目录 HARNESS-*.LISP，" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-capability.lisp" :SYSTEM "eikonal.chat.harness" :LINES 74 :PURPOSE "按「越不越界」决定要不要问，而不是按工具类别。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-case-brief.lisp" :SYSTEM "eikonal.chat.harness" :LINES 222 :PURPOSE "HARNESS-CASE-BRIEF --- turn-start facts for a repair prompt (EM4 S2)." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-case-brief.lisp" :SYSTEM "eikonal.chat.harness" :LINES 242 :PURPOSE "HARNESS-CASE-BRIEF --- turn-start facts for a repair prompt (EM4 S2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-context-providers.lisp" :SYSTEM "eikonal.chat.harness" :LINES 109 :PURPOSE "editor context for prompt sections (RH1.3)" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-delegation.lisp" :SYSTEM "eikonal.chat.harness" :LINES 165 :PURPOSE "自 HARNESS.LISP 拆出：委派行：subagent 一族与 workflow-plan。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-deployment.lisp" :SYSTEM "eikonal.chat.harness" :LINES 270 :PURPOSE "自 HARNESS.LISP 拆出：deployment 持有/释放与会话 open/close/interrupt。" :PACKAGES NIL :IMPORTS NIL)
@@ -338,7 +338,7 @@
 (:PATH "code/gui/clim-esa/frame-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 46 :PURPOSE "FRAME-LAYOUT --- one model for the frame's horizontal geometry." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gesture-read.lisp" :SYSTEM "eikonal.editor/chat" :LINES 80 :PURPOSE "共享的裸手势读取/规整：迷你缓冲、M-x 参数读取、提问面板共用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 333 :PURPOSE "启动、命令执行、重画与命令表/高亮。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 202 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 215 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 159 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 1029 :PURPOSE "主窗格几何与启动 session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 271 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)

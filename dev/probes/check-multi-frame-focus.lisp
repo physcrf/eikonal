@@ -66,7 +66,12 @@
                    (wait-until (lambda () (and *frame-b*
                                                (eikonal.editor.api:editor-window *frame-b*))))
                    (wait-until (lambda () (eikonal.clim:frame-process *frame-a*)))
-                   (wait-until (lambda () (eikonal.clim:frame-process *frame-b*)))))
+                   (wait-until (lambda () (eikonal.clim:frame-process *frame-b*)))
+                   ;; adopt-frame 可能晚于 editor-window；等 enabled。
+                   (wait-until (lambda () (eq (ignore-errors (eikonal.clim:frame-state *frame-a*))
+                                              :enabled)))
+                   (wait-until (lambda () (eq (ignore-errors (eikonal.clim:frame-state *frame-b*))
+                                              :enabled)))))
        (check "两个 frame 都进了 eikonal frame registry"
               (wait-until
                (lambda ()
@@ -90,7 +95,12 @@
               (eq :active (gethash *frame-b* *states*)))
        (check "B 获得焦点后 A 被标 :inactive"
               (eq :inactive (eikonal.focus:frame-focus-state *frame-a*)))
-       (check "没有探针错误" (null *error*) (and *error* (princ-to-string *error*))))
+       (check "没有探针错误" (null *error*) (and *error* (princ-to-string *error*)))
+       ;; frame-exit 后从 registry 摘掉。
+       (eikonal.clim:frame-exit *frame-b*)
+       (sleep 0.2)
+       (check "frame-exit 后从 registry 摘掉"
+              (not (member *frame-b* eikonal.editor.base::*eikonal-frames*))))
   (ignore-errors (eikonal.clim:frame-exit *frame-a*))
   (ignore-errors (eikonal.clim:frame-exit *frame-b*))
   (sleep 0.3)

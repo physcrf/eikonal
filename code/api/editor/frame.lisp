@@ -16,4 +16,7 @@ them; the caller decides, this function does not pick a size."
   (let ((frame (apply #'eikonal.clim:make-application-frame 'eikonal initargs)))
     ;; TX1.3：frame 的编辑入口绑定到创建它的线程。
     (eikonal.base:note-editor-thread)
+    ;; FM1.3：多 frame 焦点路由的 registry；adopt-frame 在不同后端上不一定每次
+    ;; 都会为第二个 frame 触发，所以在创建点也登记一次。
+    (ignore-errors (eikonal.editor.base::note-eikonal-frame frame))
     frame))

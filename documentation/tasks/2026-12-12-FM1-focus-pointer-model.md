@@ -1174,11 +1174,12 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 - `gui-events.lisp` 维护 `*eikonal-frames*`（adopt-frame 时登记）；top-level sheet
   收到 focus-gained 时，把 registry 里其它仍 enabled 的 eikonal frame 标 `:inactive`。
-- 新探针 `dev/probes/check-multi-frame-focus.lisp` **7/0**：两个离屏 editor frame
+- 新探针 `dev/probes/check-multi-frame-focus.lisp` **8/0**：两个离屏 editor frame
   都进 registry；A 获得焦点 → A `:active`、B `:inactive`；B 获得焦点 → 反过来。
   frame manager 不一定共享，所以用 registry 而不是 `frame-manager-frames`。
-- 仍未做：deiconify/restore 的稳定接线、registry 的 frame 退出清理（靠
-  `frame-state :enabled` 过滤）、真实 WM 多窗口验收。
+- registry 在 `make-editor-frame` 创建点也登记（实测第二个 frame 不保证触发
+  adopt-frame），`frame-exit :after` 摘除；探针加了 frame-exit 清理断言。
+- 仍未做：deiconify/restore 的稳定接线、真实 WM 多窗口验收。
 
 **未做（FM1.2 仍开着）**：
 

@@ -127,6 +127,19 @@ top-level sheet 记着的 focused-sheet，所以不能靠 current == sheet 判�
     (pushnew frame *eikonal-frames* :test #'eq))
   frame)
 
+(defmethod eikonal.clim:disable-frame :after ((frame eikonal))
+  "最小化/禁用：:hidden（binding 保留，输入暂停）。"
+  (eikonal.focus:handle-frame-focus frame :hidden))
+
+(defmethod eikonal.clim:enable-frame :after ((frame eikonal))
+  "从最小化恢复：先 :inactive；真正的 :active 等 WM focus-gained。"
+  (when (eq (eikonal.focus:frame-focus-state frame) :hidden)
+    (eikonal.focus:handle-frame-focus frame :inactive)))
+
+(defmethod eikonal.clim:frame-exit :after ((frame eikonal))
+  "frame 退出后从多 frame 焦点 registry 摘掉。"
+  (setf *eikonal-frames* (remove frame *eikonal-frames* :test #'eq)))
+
 (defun caret-shown-p (pane)
   "PANE 上该不该画光标：只有 FOCUS-TARGET 的 CARET-PANE 画一根。
 
