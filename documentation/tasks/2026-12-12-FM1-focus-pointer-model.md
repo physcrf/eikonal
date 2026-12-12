@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全/isearch cursor + 补全 async-session + isearch query 归 binding 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.4 选中项/查询/异步请求均归 binding；FM1.5 完成 9 片（caret 规范化、cursor 真相、preview API、hit-test/click/drag）；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全/isearch cursor + 补全 async-session + isearch query 归 binding 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -1371,6 +1371,36 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - document 路径探针 `check-isearch-focus` 15/0 仍绿；buffer 路径没有独立探针
   （只编译 + 全量 test/smoke 覆盖）。
 - 仍未做：`read-gesture` 循环仍是私有的；buffer 路径缺专门探针。
+
+### 剩余工作与阻塞（2026-12-12 汇总）
+
+已完成并验证的主干：
+
+- FM1.0–FM1.1：focus 协议、C1–C31、transaction/damage、292 个纯层单测。
+- FM1.2：问题框单选/多选/自由文本 binding、overlay 栈、模态隐藏底层 caret
+  （`:caret` 记录 1→0→1）、ASK-PANE binding。
+- FM1.3：分窗点击/C-x o/关闭回退、OS focus-gained/lost/minimize/restore、
+  多 frame registry 路由（`check-multi-frame-focus` 8/0）。
+- FM1.4：M-x/补全/isearch 选中项走 cursor；补全异步请求收进 `async-session`；
+  isearch document/buffer 两路的 query/last-match 都存 binding。
+- FM1.5（9 片）：caret 规范化、session text-cursor 真相、display/click/drag 经
+  cursor、`session-preview-caret/commit/rollback`、hit-test cursor。
+- FM1.6：纯层矩阵、真实 transition、延迟预算、像素幂等、fuzz。
+
+仍未完成/阻塞：
+
+1. **FM1.2 表单字段焦点**：CLIM `accept-values` 的 `selected-query` 只暴露 1 个
+   query，ask-pane 下实测 32 个 `text-field-pane` 后代；没有稳定的“当前字段”
+   API。尝试过的 `form-cursor` 投影未通过，已回退。Tab 仍由 CLIM 内部处理，
+   `form-cursor` 不驱动它。需要 CLIM 侧暴露字段焦点，或接受“表单仍归 CLIM”。
+2. **FM1.3 真实 WM / L3**：离屏 SDL 没有窗口管理器；多窗口最小化/恢复/alt-tab
+   只能在冷启动活窗 + 真实按键 + 截图下验收，当前环境做不到。
+3. **FM1.4 read-gesture 循环**：isearch/M-x 的读键循环仍是各自的私有循环；
+   binding 已拥有 query/last-match/port focus，但循环本身没有统一命令泵。
+4. **FM1.5 对象命中**：对象点击仍走 box 路径；问题框等临时交互还没有改用
+   `session-preview-caret`。
+5. **IME**：`note-text-input-position` 的锚点由后端保存；离屏探针无法验真实
+   composition，需要在活窗里验 IME 候选窗跟随 caret。
 
 **未做（FM1.2 仍开着）**：
 

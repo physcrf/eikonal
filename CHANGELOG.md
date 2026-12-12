@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1 状态汇总**：任务页新增“剩余工作与阻塞”，明确 FM1.2 表单字段
+  焦点（CLIM accept-values 无稳定当前字段 API）、FM1.3 真实 WM/L3、FM1.4 私有
+  read-gesture 循环、FM1.5 对象命中、IME 活窗验收仍未完成；已完成项与探针数字
+  一并列出。
+
 - **2026-12-12 FM1.4 第九片：buffer 路径 query/last-match 归 binding**：
   `isearch-buffer` 去掉局部变量，symbol-macrolet 绑定到 binding 槽；document
   探针 15/0、make test/smoke 全绿。buffer 路径暂无独立探针。
