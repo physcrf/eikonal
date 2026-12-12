@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost + minimize 完成，restore/多 frame 未稳定；FM1.4 第一片（M-x 选中项 cursor）+ 第二片（:mx binding）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost + minimize + 多 frame 路由完成，restore 未稳定；FM1.4 第一片（M-x 选中项 cursor）+ 第二片（:mx binding）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -1169,6 +1169,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 查询字符串/候选仍是 smex 自己的数组与重建，没有收进 binding 的 async session；
   `read-gesture` 循环仍是私有的（虽然现在 port focus 由 binding 管）。
 - 补全、isearch 仍是各自状态/循环。
+
+### FM1.3 第三片：多 frame 焦点路由（2026-12-12）
+
+- `gui-events.lisp` 维护 `*eikonal-frames*`（adopt-frame 时登记）；top-level sheet
+  收到 focus-gained 时，把 registry 里其它仍 enabled 的 eikonal frame 标 `:inactive`。
+- 新探针 `dev/probes/check-multi-frame-focus.lisp` **7/0**：两个离屏 editor frame
+  都进 registry；A 获得焦点 → A `:active`、B `:inactive`；B 获得焦点 → 反过来。
+  frame manager 不一定共享，所以用 registry 而不是 `frame-manager-frames`。
+- 仍未做：deiconify/restore 的稳定接线、registry 的 frame 退出清理（靠
+  `frame-state :enabled` 过滤）、真实 WM 多窗口验收。
 
 **未做（FM1.2 仍开着）**：
 

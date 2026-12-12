@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.3 多 frame 焦点路由**：`gui-events.lisp` 维护已 adopt 的
+  eikonal frame registry；focus-gained 时把其它 enabled frame 标 `:inactive`。
+  新探针 `check-multi-frame-focus` 7/0（两个离屏 frame 轮流获得焦点，只有 active
+  的那个是 :active）。仍偏差：deiconify/restore 未稳定、registry 靠 frame-state
+  过滤、没有真实 WM 多窗口验收。
+
 - **2026-12-12 FM1.2 自由文本：ASK-PANE 也走 :question binding**：`ask-pane`
   新增 `focus-kind`，打开时记录打开前 port focus，并用 `ask-pane-focus-frame` 的
   modal binding 接管键盘焦点（关闭 `(to nil)` 恢复）；问题路径传

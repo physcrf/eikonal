@@ -27,6 +27,7 @@ EVAL-LOG。"
 
 (defmethod eikonal.clim:adopt-frame :after (frame-manager (frame eikonal))
   (declare (ignore frame-manager))
+  (note-eikonal-frame frame)
   ;; 记成「最近接管的窗口」：模型向人提问时（见 QUESTIONS.LISP）按会话找不到窗口就回落
   ;; 到它。
   (%chat-call "NOTE-CHAT-FRAME" frame)
@@ -100,6 +101,13 @@ top-level sheet 记着的 focused-sheet，所以不能靠 current == sheet 判�
     (when (typep frame 'eikonal)
       (let ((was-active (eq (eikonal.focus:frame-focus-state frame) :active)))
         (eikonal.focus:handle-frame-focus frame :active)
+        ;; FM1.3：只有 OS-active frame 收键；其它已 adopt 的 eikonal frame 标
+        ;; :inactive。frame-manager 不一定共享，所以用自己的 registry。
+        (dolist (other *eikonal-frames*)
+          (when (and (not (eq other frame))
+                     (typep other 'eikonal)
+                     (eq (ignore-errors (eikonal.clim:frame-state other)) :enabled))
+            (eikonal.focus:handle-frame-focus other :inactive)))
         (unless was-active
           (let* ((port (ignore-errors (eikonal.clim:port sheet)))
                  (target (or (ignore-errors
@@ -110,6 +118,14 @@ top-level sheet 记着的 focused-sheet，所以不能靠 current == sheet 判�
                                 (eikonal.editor.surface:focus-target frame))))))
             (when (and port target)
               (setf (eikonal.clim:port-keyboard-input-focus port) target))))))))
+
+(defvar *eikonal-frames* '()
+  "已 adopt 的 eikonal frame；多 frame 焦点路由用（frame manager 不一定共享）。")
+
+(defun note-eikonal-frame (frame)
+  (when (typep frame 'eikonal)
+    (pushnew frame *eikonal-frames* :test #'eq))
+  frame)
 
 (defun caret-shown-p (pane)
   "PANE 上该不该画光标：只有 FOCUS-TARGET 的 CARET-PANE 画一根。

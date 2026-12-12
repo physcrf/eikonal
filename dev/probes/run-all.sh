@@ -39,6 +39,7 @@ probes=(
   check-split-layout
   check-split-pane-focus
   check-os-focus
+  check-multi-frame-focus
   check-rotate-window
   check-window-close
   check-separator-drag
