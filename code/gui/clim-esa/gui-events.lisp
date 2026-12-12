@@ -69,6 +69,15 @@ EVAL-LOG。"
 
 (defmethod eikonal.clim:handle-event :after
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
+     (event eikonal.clim.backend:window-manager-iconify-event))
+  "最小化：标 :hidden（保留 binding，但不收键/不更新 IME）。"
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (typep frame 'eikonal)
+      (eikonal.focus:handle-frame-focus frame :hidden))))
+
+(defmethod eikonal.clim:handle-event :after
+    ((sheet eikonal.clim.internals::top-level-sheet-pane)
      (event eikonal.clim.extensions:window-manager-focus-lost-event))
   "OS 失焦：标 :inactive；不搬 binding、不重放整帧。
 CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），这里补状态。

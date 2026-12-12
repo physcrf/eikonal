@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:54:35"
- :commit "4902abea"
+ :generated "2026-12-12T08:57:11"
+ :commit "3e8ba958"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -110,7 +110,7 @@
 (:PATH "code/chat/harness/harness-tool-registration-buffers.lisp" :SYSTEM "eikonal.chat.harness" :LINES 196 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-tool-registration-edit.lisp" :SYSTEM "eikonal.chat.harness" :LINES 229 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-tool-registration-inspect.lisp" :SYSTEM "eikonal.chat.harness" :LINES 370 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-tool-registration-platform.lisp" :SYSTEM "eikonal.chat.harness" :LINES 2256 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-tool-registration-platform.lisp" :SYSTEM "eikonal.chat.harness" :LINES 2328 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-tool-registration.lisp" :SYSTEM "eikonal.chat.harness" :LINES 181 :PURPOSE "自 HARNESS.LISP 拆出：编辑器工具注册。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-workflow.lisp" :SYSTEM "eikonal.chat.harness" :LINES 168 :PURPOSE "自 HARNESS.LISP 拆出：原生顺序 workflow 工具。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/packages.lisp" :SYSTEM "eikonal.chat.harness" :LINES 24 :PURPOSE "定义 eikonal.chat.harness 包：把 harness 接成聊天后端所要导出的符号（后端类本身、它选哪一" :PACKAGES ("EIKONAL.CHAT.HARNESS") :IMPORTS NIL)
@@ -338,7 +338,7 @@
 (:PATH "code/gui/clim-esa/frame-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 46 :PURPOSE "FRAME-LAYOUT --- one model for the frame's horizontal geometry." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gesture-read.lisp" :SYSTEM "eikonal.editor/chat" :LINES 80 :PURPOSE "共享的裸手势读取/规整：迷你缓冲、M-x 参数读取、提问面板共用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 333 :PURPOSE "启动、命令执行、重画与命令表/高亮。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 172 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 181 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 159 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 971 :PURPOSE "主窗格几何与启动 session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 271 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)

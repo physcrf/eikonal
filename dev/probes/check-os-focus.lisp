@@ -99,6 +99,13 @@
                 (eikonal.focus:frame-focus-state frame))
           (setf (getf cl-user::*result* :accepts-hidden)
                 (eikonal.focus:frame-accepts-key-p frame))
+          ;; minimize / restore 事件走 frame-focus-state。
+          (eikonal.clim:handle-event
+           sheet
+           (make-instance
+            'eikonal.clim.backend:window-manager-iconify-event :sheet sheet))
+          (setf (getf cl-user::*result* :state-iconified)
+                (eikonal.focus:frame-focus-state frame))
           (eikonal.focus:handle-frame-focus frame :active)))
     (error (condition)
       (setf cl-user::*error* condition))))
@@ -152,7 +159,10 @@
              (check ":hidden 状态可读"
                     (eq :hidden (getf result :state-hidden)))
              (check ":hidden 时不收键"
-                    (not (getf result :accepts-hidden))))))
+                    (not (getf result :accepts-hidden)))
+             (check "最小化事件标 :hidden"
+                    (eq :hidden (getf result :state-iconified)))
+             )))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

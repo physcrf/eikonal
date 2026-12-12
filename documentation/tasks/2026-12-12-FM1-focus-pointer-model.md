@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/focus-lost 完成，minimize/多 frame 未接；FM1.4 第一片（M-x 选中项 cursor）+ 第二片（:mx binding）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost + minimize 完成，restore/多 frame 未稳定；FM1.4 第一片（M-x 选中项 cursor）+ 第二片（:mx binding）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -1085,16 +1085,17 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 **验证**：
 
-- 新探针 `dev/probes/check-os-focus.lisp` **14/0**（离屏 frame）：top-level sheet
+- 新探针 `dev/probes/check-os-focus.lisp` **15/0**（离屏 frame）：top-level sheet
   类型、inactive 时 `frame-focus-state`/`frame-accepts-key-p`、focus-gained 后
   `:active` 且 port focus == activity pane、focus-lost 后 `:inactive` 且不收键、
-  再获得后恢复、`:hidden` 状态可读且不收键。
+  再获得后恢复、`:hidden` 状态可读且不收键；最小化事件标 `:hidden`。
 - `make test` 全绿，`make smoke` 22/0。
 
 **未做**：
 
-- `:hidden` 目前只由 API 设置，没有接 minimize/restore（`window-manager-iconify/deiconify`
-  事件已有，未接到 `frame-focus-state`）；blink 当前不启用，失焦暂停只是状态。
+- minimize 已接：`window-manager-iconify-event` 标 `:hidden`；**restore 未稳定接**
+  （deiconify 事件的 `:after` 实测没有把状态写成 :inactive，暂依赖 WM 的
+  focus-gained 恢复），blink 当前不启用，失焦暂停只是状态。
 - 多 frame 键盘路由仍按 `*application-frame*`；真正的“只有 OS-active frame 收键”
   还需要按 port/frame 映射。
 - CLIM 侧 focus-lost 只做了 SDL2 后端；别的后端/headless 没有。
