@@ -105,7 +105,7 @@
 
 ### 当前任务
 
-**当前任务：UC1 已开工（UC0–UC1.2 完成，2026-12-12；UC1.3 起未开工）；FM4 焦点上下文图已立（design，F4.0 文档收敛已完成，代码未开工）。**
+**当前任务：UC1 已开工（UC0–UC1.2 完成，2026-12-12；UC1.3 起未开工）；FM4 焦点上下文图已立（design，F4.0 文档收敛已完成，代码未开工）；CG6 CLIM 投影运行时已规划（design，2026-12-12，未开工）。**
 UC1（[任务页](tasks/2026-12-12-UC1-document-cursor-projection.md)）是 DC1 之后的
 根基统一规划：document 是 Lisp 对象序列/内容真相，cursor 是指向对象的指针
 （location+position+revision，加选区/goal），GUI 是两者的投影。统一口径是
@@ -128,6 +128,13 @@ cursor，挂起 context 存 `focus-state` 快照；goal 归 `text-cursor`。同�
 [focus-model.md](focus-model.md) 在 FM2/FM3 之后的漂移（C3/C4/C7/C11/C19/C30、owner、
 unit、341 导出、13 port 写点、表格/公式适配器状态、交叉引用）。切片 F4.0–F4.7；
 F4.0 文档部分已完成，F4.1–F4.7 未开工，状态以任务页 §8 为准。
+CG6（[任务页](tasks/2026-12-12-CG6-clim-projection-runtime.md)）是 CLIM 侧的投影
+运行时规划：`eikonal.clim` 是自己的 GUI 库、不跟上游，因此把 pane 级 damage/repaint、
+projection-pane 生命周期、caret/selection overlay、interaction target、focus routing
+收进 CLIM；document/cursor/typesetting 仍留在 eikonal，`eikonal.focus` 保持纯层。
+presentation 继续服务对象级交互，不泛化到 gap 级 caret；caret/selection 走 transient
+target。切片 CG6.0–CG6.6；CG6.1–6.3 是 UC1.6/1.7 的前置，CG6.4/6.5 分别等 UC1.5 与
+FM4 binding。未开工，状态以任务页 §10 为准。
 FM1/FM2 全局/FM2 S4bc/FM3/DC1 与 SD1/RK1/EA1/EV1/VR1/MM1/DR1/UP1/CG5/CG3
 均已完成，随 [batch10](archive/2026-12-archive-batch10.tar.gz) 归档（2026-12-12，
 含 5 张 live 截图）；当时的切片、证据、偏差与现行替代以包内文件为准。EM1/EM2/EM3
