@@ -182,6 +182,23 @@ ASK-PANE 打开后
 - 没有 hover/焦点环动画；错误行只显示第一条错误。
 
 
+### F3.5 结果（2026-12-12，调用方审计完成；accept-values 兼容路径保留）
+
+- **所有 `ask-pane` 调用方都走默认字段表单**：`questions-ask.lisp` 的自由文本
+  （`%open-question-pane` 无选项分支）与「自己写…」（`%open-custom-question-pane`）
+  都只传 `:fields`，displayer 为 NIL → 新自绘路径；没有生产调用方用
+  `:displayer`（兼容参数保留）。
+- **ask-pane 内没有第二套字段绘制**：`%accept-field` / `ask-field-value` 只剩
+  `%ask-fields-once`（eikon 页面 inline 表单）与 `ask`（单字符串）在用，它们不是
+  ask-pane；`ask-pane-display` 只分派到 displayer 或 `ask-pane-draw`。
+- `check-ask-pane` 12/0（提交/取消/超时/校验失败全过）；`check-ask-form-pane`
+  18/0（自绘字段/键/点击/提交）。
+- 偏差：`ask-fields` / `choose-one` / `choose-many` / `ask` **仍是同步
+  accept-values/`stream-accept` 路径**（eikon 页面表单需要阻塞返回值）；没有
+  迁移成 ask-pane 的异步回调形态。`:displayer` 兼容路径无生产调用方、未做
+  像素验证。
+
+
 ## 3. 切片（每个切片一个提交，先红后绿）
 
 ### F3.0 可行性与现状探针（1 天）

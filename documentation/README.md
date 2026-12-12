@@ -105,23 +105,19 @@
 
 ### 当前任务
 
-**当前任务：FM1 焦点模型（收口；2026-12-12 DC1 后重新规划为 FM1.7.0–FM1.7.8，见任务页 §9）。** FM1.0 产出
-[focus-model.md](focus-model.md)：L0–L3 模型（navigable/cursor/binding/projection）、
-CL 协议形态（deftype/值 vs 身份/conditions/with-focus-transition）、C1–C31、以及
-OS/frame 焦点、单事件路由与原子转移、damage 代数/坐标空间、IME、异步/布局、
-picker widget、视觉 QA 等 GUI 运行时合同；`caret.md`/`interaction-state.md`/
-`focus-state-machine.md`/`model-and-interaction.md` 已按职责边界加链接。FM1.1
-已落地 `code/focus/` 的 `eikonal.focus` 纯层系统（类型/条件/cursor 默认方法、
-`focus-plan`+journal+`with-focus-transition`、`damage-between`/`cursor-delta`、
-离屏 `focus-frame`），套件 199/0，探针 23/0，微基准每键 p95 0.93µs（10MB+4 分窗）。
-FM1.2 纯层已落 `picker.lisp`，单选/多选问题框已改成 `:question` modal binding（`question-focus.lisp`，离屏探针 42/0）；自由文本、局部 damage、golden/IME 仍未收；FM1.3 已落分窗点击换焦点、`C-x o`、关闭 active pane 回退与 OS focus-gained/lost 状态与 port focus 还原（离屏探针 23/0、15/0、8/0 多 frame）；FM1.4 把 M-x/补全/isearch 选中项收成 cursor、补全 async 请求收进 async-session 并给 M-x/isearch 加 modal binding（探针 11/0、10/0、11/0、12/0）；FM1.6 纯层统一性矩阵 33/0（含 modal pop 修），OS/frame 焦点与失焦行为未做。
-2026-12-12 DC1 落地后 FM1 重新规划：原 FM1.2–FM1.6 不再按编号续做，剩余收进
-FM1.7.0–FM1.7.8（GUI 运动去重、caret 直写迁移、对象命中/preview、record role/
-IME/局部 damage、读循环统一、OS DPI/WM + 入库的 L3 harness、ASK-PANE 自绘表单），
-完成判据与顺序见
-[2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md) §9。
-ASK-PANE 的自绘表单已从 FM1.7.7 拆出为
-[FM3](tasks/2026-12-12-FM3-ask-pane-form.md)（design，未开工）；FM1 收口不依赖它。
+**当前任务：FM1、FM2 已完成（带偏差），FM3 收口（F3.6 活窗 L3 待做）。**
+FM1（[任务页](tasks/2026-12-12-FM1-focus-pointer-model.md)）产出
+[focus-model.md](focus-model.md)（L0–L3、CL 协议、GUI 运行时合同）与
+`code/focus/` 纯层；FM1.7.0–7.6 完成 GUI 运动去重（删 6 个 document-cursor
+单位方法、WB1 provider）、caret 直写 49→28（阶段值，未到 ≤10）、对象命中走
+cursor/gap、`:caret`/`:caret-inactive`/`:preview-caret` record role、port 写点
+14→13 + isearch 确定性 fuzz、DPI 5s 轮询 + 2 次防抖、`mutter-keys` 注入 helper
+入库。FM1.7.8 已收口，偏差：caret 阶段值 28、活窗 L3 矩阵与真实缩放变化未跑、
+`:mark`/问题框 IME/1000+ 候选真实 overlay 未做、smex 读循环未统一。
+FM1.7.7（ASK-PANE 自绘表单）拆为
+[FM3](tasks/2026-12-12-FM3-ask-pane-form.md)：F3.0 定输入路径；F3.1 字段模型
+（`ask-form`，29/0）；F3.2–F3.4 自绘垂直表单/键盘/点击/提交/校验（`check-ask-form-pane`
+18/0）；F3.5 调用方审计；F3.6 活窗 L3 待做。FM1 收口不依赖 FM3 的活窗可用性。
 FM2 全局焦点管理器已完成（带偏差，2026-12-12）：`code/focus/manager.lisp`
 落 context registry + modal LIFO + 有界 history，GUI 接 pane 切换与
 question/I-search/M-x/ASK-PANE 的 enter/leave，document 实现

@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（2026-12-12，DC1 后重新规划，见 §9）**。FM1.0–FM1.6 主体完成
+状态：**completed（带偏差，2026-12-12；DC1 后重新规划，见 §9/§8.7）**。FM1.0–FM1.6 主体完成
 （问题框单/多选/自由文本 binding、分窗/OS focus/多 frame、M-x/补全/isearch 走
 cursor、session caret 十七片、统一性/transition/延迟/fuzz 探针）；**剩余工作不再按
 原编号续做，统一收进 §9 的 FM1.7.0–FM1.7.8（7.7 已移出 FM3）**：GUI 运动去重（DC1 后续）、caret 直写
@@ -1935,6 +1935,43 @@ output-history 的 `Unsafe concurrent operations`（哈希表扩容），单独�
 - **真实 `desktop-scale-factor` 变化未在活窗观察**：只用 `EIKONAL_DESKTOP_SCALE`
   模拟走完防抖/应用路径；xrdb/gsettings 的真实变化未在桌面改缩放实测。
 
+
+### FM1.7.8 收口与结论（2026-12-12，completed 带偏差）
+
+**§9.2 六条逐项**
+
+| # | 判据 | 结果 |
+| --- | --- | --- |
+| 1 | 运动一个实现 | **成立**：GUI 已无 document-cursor 的 word/sentence/paragraph/buffer/semi-buffer `edit:move` 方法（7.1 删 6 个）；M-f/M-b/M-e/M-a/C-n/C-p 走 `document-motion` 或 `DOCUMENT-SURFACE-MOVE-BY-WORD`；mode-aware 分词只经 `document-word-boundary-provider` 注入。`check-cursor-motion` 39→53/0。 |
+| 2 | caret 一个写入点 | **部分成立（偏差）**：49→**28**（阶段值），未到 ≤10 目标；`check-cursor-writes --strict` 通过（只降）。剩余 28 处集中在 delete/insert/motion 表、chat transcript、help/files 初始点、document/word 回退；逐文件迁移未做完，见 §FM1.7.2。 |
+| 3 | 问题/候选视觉合同 | **部分成立（偏差）**：`:caret`/`:caret-inactive`/`:preview-caret` 有 record role 且 `check-caret-roles` 13/0；`:mark` 无独立记录、问题/picker IME 锚点不另造、1000+ 候选真实 overlay 延迟未测、打开/关闭仍整块 redisplay（§FM1.7.4 偏差）。 |
+| 4 | 读循环一个路由 | **部分成立（偏差）**：isearch（2 个循环）与 M-x 已走 `READ-FOCUS-GESTURE`；`APPLY-FOCUS-TARGET-PORT-FOCUS` 成为点击/OS 焦点唯一包装；port 写点 14→**13**（剩 1 个 `focus-choice-input` 迷你缓冲回退）；smex 仍是自己的 loop，三个 binding 的 save/restore 未合并；`check-isearch-focus` 19/0（含确定性 fuzz）。 |
+| 5 | 操作系统层不再神秘 | **部分成立（偏差）**：DPI 5s 轮询 + 2 次防抖落地（`check-ui-scale-poll` 9/0），`mutter-keys` 注入 helper 入库并实测能建 session/注入 `Return`；**活窗矩阵（minimize/restore/alt-tab、多 frame、关 active pane）与真实缩放变化未跑**，只有离屏证据。 |
+| 6 | 表单有明确归属 | **成立**：FM3 任务文件/入口存在；`check-ask-pane` 12/0 不回退。FM3 F3.0–F3.4 已推进到自绘表单（`check-ask-form-pane` 18/0），但 FM1 不把它的活窗可用性当门槛。 |
+
+**全量回归（2026-12-12 实跑）**
+
+- `make test` **383/0**；`make test-fast`（见本轮日志）；`make smoke` **22/0**；
+  `make focus-acceptance` 全绿（question 44/0、ask-pane 12/0、isearch 15/0、
+  dormant 7/0、units 546/0、parity 313/0、multi-frame 等）。
+- 静态棘轮：cursor-writes **28**（基线 49，阶段目标 ≤10 未达）、focus-port-writes
+  **13**（基线 14）、focus-rederive **16**；三条都只降。
+- 新增探针均在 run-all：`check-caret-roles` 13/0、`check-object-hit-test` 11/0、
+  `check-ui-scale-poll` 9/0、`check-focus-scope/table/formula/child-restore`、
+  `check-ask-form` 29/0、`check-ask-form-pane` 18/0。
+
+**偏差合订（接受为 FM1 completed 的条件）**
+
+1. caret 直写阶段值 28，未到 ≤10；剩余站点清单在 `dev/cursor-writes.json`。
+2. 活窗 L3 矩阵与真实 DPI 变化未跑；`mutter-keys` helper 只验证了 session/注入。
+3. `:mark` role、问题/picker IME 锚点、1000+ 候选真实 overlay 延迟、打开/关闭
+   局部 damage 未做。
+4. smex 读循环/三个 binding 的 save-restore 未统一；1 个 port focus 回退写点保留。
+5. 未做 `test-fast` 之外的性能回退对比；FM1.1 基线沿用。
+
+**归档判断**：FM1 任务文件留在 `documentation/tasks/`（与已完成的 SD1/RK1 等
+同级，不额外打包）；FM1.7.7 已在 FM3 维护，FM1 不再续切片。后续窗口按 §9.5
+处理表格/数学活窗矩阵（依赖 FM2 S4b/S4c，已完成）与 FM2.3 只读输出。
 
 ## 9. 重新规划（2026-12-12，DC1 后）
 
