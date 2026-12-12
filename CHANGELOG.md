@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 验收复跑**：`make focus-acceptance`、`make test`、`make smoke`
+  全绿；复跑记录写进任务页。仍不等同活窗 L3/IME 验收。
+
 - **2026-12-12 FM1.5：legacy 直写文件标注**：21 个仍有 caret/point 直写的文件
   末尾加 `FM1-LEGACY` 标记；`check-cursor-writes.py --strict` 除了棘轮还检查
   legacy 文件必须带标记。基线仍 49。

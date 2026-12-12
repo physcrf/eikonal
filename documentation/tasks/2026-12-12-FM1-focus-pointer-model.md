@@ -1547,6 +1547,13 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `check-isearch-history-focus` 10/0 仍通过（两条消息、查询 "target" 命中消息 1）。
 - 历史 isearch 的“当前消息”现在只有 cursor 一个真相。
 
+### 2026-12-12 验收复跑
+
+- `make focus-acceptance`：**通过**（protocol/unification/transition/question/
+  isearch/历史 isearch/mx/dormant/resize/external-document/caret-point + 三个棘轮）。
+- `make test`：**通过**；`make smoke`：**22/0**。
+- 复跑时间：2026-12-12；仍不等同于冷启动活窗 L3/IME 验收。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，
