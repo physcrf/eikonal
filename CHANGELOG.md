@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 验收探针接线**：`dev/probes/run-all.sh` 补上
+  `check-caret-point/-records/-escape/-spelling/-cell-involution`，FM1.5 验收清单
+  里的 caret 探针不再只在单跑时可见。
+
 - **2026-12-12 FM1.4 第十一片：M-x 从 binding event-target 读键**：GUI 在
   frame adopt 时向 smex 注入 `read-focus-gesture`/`unread-focus-gesture`，smex
   循环改用它们；`check-mx-focus` 11/0 增钩子断言。对话历史 isearch 仍直接读键。
