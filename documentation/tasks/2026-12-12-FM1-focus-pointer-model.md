@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成，FM1.2 进行中：纯层 picker 完成，GUI 问题框未接；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成，FM1.2 进行中：纯层 picker + 单选 overlay 完成，多选/自由文本/partial damage 未做；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -9,7 +9,11 @@ tests + ASD）、`dev/probes/check-focus-{protocol,bench}.lisp`、
 `code/test/eikonal.test.asd`、`dev/test-fast.lisp`；另重生成
 `documentation/systems.md` / `documentation/project-index.sexp`；FM1.2 纯层
 另拥有 `code/focus/picker.lisp` 与 `dev/probes/check-focus-bench.lisp` 的 picker
-组。FM1.2 GUI 片与 FM1.3 起的代码文件在开窗时于本文件补「拥有文件」，不预先占用。
+组；FM1.2 GUI 片另拥有 `code/gui/clim-esa/question-focus.lisp`、
+`dev/probes/check-question-focus.lisp`，以及 `questions-ask.lisp` /
+`document-surface-hit-test.lisp` / `gui-layout.lisp` / `eikonal.editor.asd` /
+`dev/probes/{run-all.sh,README.md}` 的接线。FM1.3 起的代码文件在开窗时于本文件补
+「拥有文件」，不预先占用。
 
 ## 0. 为什么另立
 
@@ -966,6 +970,47 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   **252.27µs**；过滤 p50 **174.76µs**、p95 **180.83µs**；内滚动一步 p50
   **1.19µs**、p95 **3.15µs**；10MB+4 分窗每键 p95 **0.98µs**。
 - `make test` / `make test-fast` 全绿（focus 套件 292/0）。
+
+### FM1.2 GUI：单选问题框（2026-12-12，完成；整片未完成）
+
+**改动**：
+
+- 新增 `code/gui/clim-esa/question-focus.lisp`：`question-focus-frame`
+  （`eikonal.focus:focus-frame` 子类，持 port/cursor/event-target/restore-target）；
+  唯一 port-focus 写点是 `%frame-port-focus-apply` 的 override；打开用
+  `activate-binding :reason :modal-push`，关闭用 `(to nil)` 的 `deactivate-binding`，
+  `question-focus-activate` 重复确认不 push 第二层。
+- `eikonal` frame 加 `question-focus` 槽；`eikonal.editor.asd` 依赖
+  `eikonal.focus` 并在 `questions-ask` 前加载 `question-focus`。
+- `questions-ask.lisp` 的 `question-overlay-state` 去掉 `index`/`previous-focus`，
+  改成 `cursor` + `picker`：行来自 `list-row`/`list-navigable`（wrap），
+  ↑/↓ 走 `cursor-move`、数字走 `list-cursor-activate-at`、Enter/Esc 仍按 cursor
+  当前行分派；绘制用 `picker-row-offset`（行高统一）+ `truncate-row-label`；
+  关闭走 binding 事务，port focus 由事务恢复。
+- `document-surface-hit-test.lisp` 的 `focus-choice-input`：有打开的提问时先
+  `question-focus-activate`（确认 binding），没有才回退迷你缓冲；不再默认抢
+  minibuffer。
+
+**验证**：
+
+- `dev/probes/check-question-focus.lisp` **18/0**：打开后 binding 是 `:question`、
+  cursor 身份、port focus == 转录像格、只一层 binding、picker 3 行、cursor 移动、
+  重复激活不 push、关闭后 body 槽 NIL、port focus 恢复；整条 overlay 路径
+  （open → move → cancel）也验了 pending 取消与 port 恢复。
+- 既有探针无回归：`check-question-choice` 3/0、`check-question-ask` 2/0、
+  `check-ask-pane` 11/0；`make smoke` 22/0；`make test` 全绿（focus 292/0）。
+- 冷启动活窗/真实按键/截图**未做**（离屏 frame + 直接调用）；按 AGENTS，这不等于
+  L3 GUI 验收。
+
+**未做（FM1.2 仍开着）**：
+
+- 多选与自由文本仍走 `ask-pane`/`ask`，没有收进同一个 `:question` binding；三条
+  路径的焦点一致性还没验。
+- overlay 的局部 damage（旧/新行 + 卡片 + chrome）没做：`%question-overlay-repaint`
+  仍是整块 `redisplay-frame-pane :force-p t`；没有 golden screenshot/record。
+- 点卡片只确认 binding，没有“点哪行选哪行”的 hit-test；record role
+  （`:caret-inactive`/`:preview-caret`/`:mark`）与 IME 锚点未接。
+- 1000+ 候选在真实 overlay 里的滚动/过滤延迟未测（纯层 picker 有基线）。
 
 **遗留（GUI 片）**：`%open-question-overlay` 还没改成 `:question` modal binding；
 `question-overlay-state` 的 `index/previous-focus` 还在；Esc/Enter/数字仍走

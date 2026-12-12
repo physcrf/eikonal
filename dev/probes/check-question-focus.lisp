@@ -1,0 +1,189 @@
+;;; check-question-focus.lisp --- FM1.2：问题框的 :question modal binding。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-question-focus.lisp
+;;;
+;;; 不驱动完整卡片（离屏按键事件另测），只验 binding 合同：
+;;;   * 打开后 current-binding 是 :question，port focus == event-target；
+;;;   * 重复点击/确认不会 push 第二层；
+;;;   * 关闭走 (to nil)，port focus 恢复到打开前；
+;;;   * list cursor 在 picker 上的移动/可见性。
+;;; 这是探针，不是门禁。
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.editor.api" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+
+(defvar *frame* nil)
+(defvar *process* nil)
+(defvar *result* nil)
+(defvar *error* nil)
+
+(defun wait-until (predicate &key (seconds 10))
+  (loop repeat (round (* seconds 100))
+        until (funcall predicate)
+        do (sleep 0.01))
+  (funcall predicate))
+
+(cl:in-package #:eikonal.editor.base)
+(define-internal-command (com-probe-question-focus :command-table global-table) ()
+  (setf cl-user::*result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (let* ((frame eikonal.clim:*application-frame*)
+             (pane (eikonal.editor.chat:chat-surface-pane frame))
+             (port (eikonal.clim:port frame))
+             (before (eikonal.clim:port-keyboard-input-focus port))
+             (rows (coerce (loop for label in '("A" "B" "C")
+                                 for index from 0
+                                 collect (eikonal.focus:make-list-row
+                                          :label label :kind :option
+                                          :source-index index))
+                           'vector))
+             (navigable (eikonal.focus:make-list-navigable :rows rows :wrap-p t))
+             (cursor (make-instance 'eikonal.focus:list-cursor
+                                    :location (eikonal.focus:make-location
+                                               :navigable navigable
+                                               :position 0 :revision 0)))
+             (picker (eikonal.focus:make-picker-model
+                      :source navigable :cursor cursor
+                      :row-height 34 :viewport-height 102 :width 400)))
+        (eikonal.editor.chat::question-focus-open frame cursor :pane pane)
+        (let* ((focus (eikonal.editor.base::frame-question-focus frame))
+               (binding (and focus (eikonal.focus:current-binding focus))))
+          (setf cl-user::*result*
+                (list :pane pane
+                      :port-focus (eikonal.clim:port-keyboard-input-focus port)
+                      :before before
+                      :binding-kind (and binding (eikonal.focus:binding-kind binding))
+                      :binding-cursor-ok (and binding
+                                              (eq cursor (eikonal.focus:binding-cursor binding)))
+                      :depth (and focus (length (eikonal.focus:frame-binding-stack focus)))
+                      :picker-rows (eikonal.focus:picker-row-count picker)
+                      :cursor-before (eikonal.focus:location-position
+                                      (eikonal.focus:cursor-location cursor)))))
+        ;; 移动两次再回到最前（wrap）；picker 仍跟得住。
+        (eikonal.focus:cursor-move cursor
+                                   (eikonal.focus:make-move-operation
+                                    :unit :item :direction :next :count 2))
+        (eikonal.focus:picker-ensure-cursor-visible picker)
+        (setf (getf cl-user::*result* :cursor-after-move)
+              (eikonal.focus:location-position (eikonal.focus:cursor-location cursor)))
+        ;; 重复「点卡片」：只确认 binding，不 push 第二层。
+        (eikonal.editor.chat::question-focus-activate frame)
+        (let ((focus (eikonal.editor.base::frame-question-focus frame)))
+          (setf (getf cl-user::*result* :depth-after-activate)
+                (length (eikonal.focus:frame-binding-stack focus)))
+          (setf (getf cl-user::*result* :port-after-activate)
+                (eikonal.clim:port-keyboard-input-focus port)))
+        (eikonal.editor.chat::question-focus-close frame)
+        (setf (getf cl-user::*result* :focus-after-close)
+              (eikonal.editor.base::frame-question-focus frame))
+        (setf (getf cl-user::*result* :port-after-close)
+              (eikonal.clim:port-keyboard-input-focus port))
+        ;; 整条 overlay 路径：打开 → 移动 → 取消。
+        (let* ((request '(:questions #((:question "Pick?"
+                                        :options #((:label "A") (:label "B"))))))
+               (pending (eikonal.editor.chat::%make-pending-question request nil))
+               (question (aref (getf request :questions) 0))
+               (state (eikonal.editor.chat::%open-question-overlay
+                       frame pending question '("A" "B")))
+               (focus (eikonal.editor.base::frame-question-focus frame)))
+          (setf (getf cl-user::*result* :overlay-open) (and state t))
+          (setf (getf cl-user::*result* :overlay-binding)
+                (eq :question
+                    (eikonal.focus:binding-kind
+                     (eikonal.focus:current-binding focus))))
+          (setf (getf cl-user::*result* :overlay-port)
+                (eikonal.clim:port-keyboard-input-focus port))
+          (eikonal.editor.chat::%question-overlay-move state 1)
+          (setf (getf cl-user::*result* :overlay-index)
+                (eikonal.focus:location-position
+                 (eikonal.focus:cursor-location
+                  (eikonal.editor.chat::question-overlay-state-cursor state))))
+          (eikonal.editor.chat::%question-overlay-cancel state)
+          (setf (getf cl-user::*result* :overlay-closed)
+                (null (eikonal.editor.base::frame-question-focus frame)))
+          (setf (getf cl-user::*result* :overlay-cancelled)
+                (eikonal.editor.chat::pending-question-cancelled-p pending))
+          (setf (getf cl-user::*result* :overlay-port-after)
+                (eikonal.clim:port-keyboard-input-focus port)))
+        (setf (getf cl-user::*result* :done) t))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+(cl:in-package #:cl-user)
+
+(unwind-protect
+     (progn
+       (setf *process*
+             (eikonal.clim.sys:make-process
+              (lambda ()
+                (setf *frame* (eikonal.editor.api:make-editor-frame))
+                (eikonal.clim:run-frame-top-level *frame*))
+              :name "question-focus probe"))
+       (check "离屏 editor frame 起来"
+              (and (wait-until (lambda () (and *frame*
+                                               (eikonal.editor.api:editor-window *frame*))))
+                   (wait-until (lambda () (eikonal.clim:frame-process *frame*)))
+                   (wait-until (lambda () (eikonal.editor.chat:chat-surface-pane *frame*)))))
+       (eikonal.clim:execute-frame-command
+        *frame* '(eikonal.editor.base::com-probe-question-focus))
+       (wait-until (lambda () (or *error* (and *result* (getf *result* :done)))))
+       (if *error*
+           (check "问题 binding 没报错" nil (princ-to-string *error*))
+           (let ((result *result*))
+             (check "打开后 current-binding 是 :question"
+                    (eq :question (getf result :binding-kind)))
+             (check "binding 的 cursor 是传入的 list cursor"
+                    (getf result :binding-cursor-ok))
+             (check "port focus == 转录像格"
+                    (eq (getf result :pane) (getf result :port-focus)))
+             (check "只有一层 binding"
+                    (= 1 (getf result :depth)))
+             (check "picker 有 3 行"
+                    (= 3 (getf result :picker-rows)))
+             (check "cursor 初始在第 0 行"
+                    (= 0 (getf result :cursor-before)))
+             (check "cursor-move 后到第 2 行（wrap 走 3 行）"
+                    (= 2 (getf result :cursor-after-move)))
+             (check "重复激活不 push 第二层"
+                    (= 1 (getf result :depth-after-activate)))
+             (check "重复激活后 port focus 仍是转录像格"
+                    (eq (getf result :pane) (getf result :port-after-activate)))
+             (check "关闭后 frame-question-focus 为 NIL"
+                    (null (getf result :focus-after-close)))
+             (check "关闭后 port focus 恢复到打开前"
+                    (eq (getf result :before) (getf result :port-after-close))
+                    (format nil "before=~s after=~s"
+                            (getf result :before)
+                            (getf result :port-after-close)))
+             (check "overlay 打开后 binding 是 :question"
+                    (getf result :overlay-binding))
+             (check "overlay 打开后 port focus == 转录像格"
+                    (eq (getf result :pane) (getf result :overlay-port)))
+             (check "overlay ↑/↓ 走 cursor：移到第 1 行"
+                    (= 1 (getf result :overlay-index)))
+             (check "overlay 取消后 binding 关闭"
+                    (getf result :overlay-closed))
+             (check "overlay 取消后 pending 标记 cancelled"
+                    (getf result :overlay-cancelled))
+             (check "overlay 取消后 port focus 恢复"
+                    (eq (getf result :before) (getf result :overlay-port-after))))))
+  (ignore-errors (eikonal.clim:frame-exit *frame*))
+  (sleep 0.2)
+  (ignore-errors (eikonal.clim.sys:destroy-process *process*)))
+
+(format t "~&@@@ QUESTION-FOCUS：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ QUESTION-FOCUS-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ QUESTION-FOCUS-FAILED~%") (uiop:quit 1)))

@@ -24,7 +24,7 @@
 | 应用 | `eikonal.editor/help` | `code/gui/clim-esa/` | `eikonal.editor/commands` |
 | 应用 | `eikonal.editor/packages` | `code/gui/clim-esa/` | `eikonal.editor/runtime` |
 | 应用 | `eikonal.editor/runtime` | `code/gui/clim-esa/` | `eikonal.editor/help` |
-| 应用 | `eikonal.editor/surface` | `code/gui/clim-esa/` | `eikonal.buffer`, `eikonal.chat`, `eikonal.conditions`, `eikonal.document`, `eikonal.editor.base`, `eikonal.fold`, `eikonal.lisp-mode`, `eikonal.rich-text`, `eikonal.typesetting.clim` |
+| 应用 | `eikonal.editor/surface` | `code/gui/clim-esa/` | `eikonal.buffer`, `eikonal.chat`, `eikonal.conditions`, `eikonal.document`, `eikonal.editor.base`, `eikonal.focus`, `eikonal.fold`, `eikonal.lisp-mode`, `eikonal.rich-text`, `eikonal.typesetting.clim` |
 | 应用 | `eikonal.editor/windows` | `code/gui/clim-esa/` | `eikonal.editor/editing` |
 | 应用 | `eikonal.smex` | `code/smex/` | `eikonal.document`, `eikonal.editor.base`, `eikonal.editor/commands`, `eikonal.rich-text`, `eikonal.theme`, `eikonal.typesetting.clim` |
 | 排版绘制 | `eikonal.typesetting.clim` | `code/typesetting/clim/` | `eikonal.base`, `eikonal.conditions`, `eikonal.document`, `eikonal.theme`, `eikonal.typesetting` |

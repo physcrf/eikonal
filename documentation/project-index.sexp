@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:21:52"
- :commit "c12bff20"
+ :generated "2026-12-12T08:25:50"
+ :commit "f65daf0f"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -21,7 +21,7 @@
 (:NAME "eikonal.editor/help" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor/commands") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor/packages" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor/runtime") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor/runtime" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor/help" "zpng") :EXTERNAL-P NIL)
-(:NAME "eikonal.editor/surface" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor.base" "eikonal.lisp-mode" "eikonal.rich-text" "eikonal.clim" "eikonal.document" "eikonal.conditions" "eikonal.buffer" "eikonal.typesetting.clim" "eikonal.fold" "eikonal.chat" "eikonal.text.editing" "eikonal.clim.esa" "cl-ppcre") :EXTERNAL-P NIL)
+(:NAME "eikonal.editor/surface" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor.base" "eikonal.lisp-mode" "eikonal.rich-text" "eikonal.clim" "eikonal.document" "eikonal.conditions" "eikonal.buffer" "eikonal.typesetting.clim" "eikonal.fold" "eikonal.chat" "eikonal.focus" "eikonal.text.editing" "eikonal.clim.esa" "cl-ppcre") :EXTERNAL-P NIL)
 (:NAME "eikonal.editor/windows" :LAYER "应用" :DIRECTORY "code/gui/clim-esa/" :SOURCE-FILE "code/gui/clim-esa/eikonal.editor.asd" :DESCRIPTION NIL :DEPS ("eikonal.editor/editing") :EXTERNAL-P NIL)
 (:NAME "eikonal.export" :LAYER "其他" :DIRECTORY "code/export/" :SOURCE-FILE "code/export/eikonal.export.asd" :DESCRIPTION "eikonal 输出层：PNG / SVG / LaTeX" :DEPS ("eikonal.clim" "eikonal.clim.raster-image" "eikonal.typesetting" "eikonal.typesetting.clim" "eikonal.document" "eikonal.theme" "eikonal.base" "cffi") :EXTERNAL-P NIL)
 (:NAME "eikonal.export/latex" :LAYER "其他" :DIRECTORY "code/export/" :SOURCE-FILE "code/export/eikonal.export.asd" :DESCRIPTION "eikonal.export 的 LaTeX 后端（语义投影，不编译）" :DEPS ("eikonal.export" "eikonal.document" "eikonal.math" "eikonal.image" "eikonal.eikon") :EXTERNAL-P NIL)
@@ -263,7 +263,7 @@
 (:PATH "code/gui/clim-esa/chat/chat-whale-apng.lisp" :SYSTEM "eikonal.editor/chat" :LINES 123 :PURPOSE "运行状态那只鲸鱼直接用 EIKONAL.IMAGE 的 APNG 播放。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-whale-frames.lisp" :SYSTEM "eikonal.editor/chat" :LINES 313 :PURPOSE "运行状态那只鲸鱼的逐帧折线（fallback 数据，不是代码）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat.lisp" :SYSTEM "eikonal.editor/chat" :LINES 209 :PURPOSE "2026-11-02 LF1：本文件保留聊天状态/输入/对话 surface 的窗格类；" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/chat/questions-ask.lisp" :SYSTEM "eikonal.editor/files" :LINES 580 :PURPOSE "提问的界面：非阻塞 ASK-PANE、队列推进、超时与 ANSWER-USER-QUESTIONS。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/chat/questions-ask.lisp" :SYSTEM "eikonal.editor/files" :LINES 625 :PURPOSE "提问的界面：非阻塞 ASK-PANE、队列推进、超时与 ANSWER-USER-QUESTIONS。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/questions.lisp" :SYSTEM "eikonal.editor/files" :LINES 221 :PURPOSE "2026-11-02 LF1：本文件保留问题卡片/选择框的渲染；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/command-outcome.lisp" :SYSTEM "eikonal.editor/surface" :LINES 289 :PURPOSE "命令结果协议（Cut 2）：一条执行路径 + 结构化结果。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/comment-commands.lisp" :SYSTEM "eikonal.editor/windows" :LINES 38 :PURPOSE "注释命令：行注释前缀由模式声明（见 BASE:MODE-COMMENT-SYNTAX）。" :PACKAGES NIL :IMPORTS NIL)
@@ -293,7 +293,7 @@
 (:PATH "code/gui/clim-esa/document-surface-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 49 :PURPOSE "链接命令、命令表同步与只读导航/滚动命令。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-copy.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-goto.lisp" :SYSTEM "eikonal.editor/surface" :LINES 84 :PURPOSE "document surface 的跳行/跳百分比（EL1 P3）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-hit-test.lisp" :SYSTEM "eikonal.editor/surface" :LINES 503 :PURPOSE "像素 → box/position、链接/对象命中、点击与光标移动。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-hit-test.lisp" :SYSTEM "eikonal.editor/surface" :LINES 510 :PURPOSE "像素 → box/position、链接/对象命中、点击与光标移动。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-inline-mouse.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "行内对象的鼠标：按下/移动/松开/hover 到对象自己。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-inline-object.lisp" :SYSTEM "eikonal.editor/surface" :LINES 225 :PURPOSE "行内对象命令（从 DOCUMENT-SURFACE-COMMANDS 拆出）：光标处的对象解析与按键接管。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 467 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
@@ -339,7 +339,7 @@
 (:PATH "code/gui/clim-esa/gui-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 333 :PURPOSE "启动、命令执行、重画与命令表/高亮。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 125 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 159 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 962 :PURPOSE "主窗格几何与启动 session。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 967 :PURPOSE "主窗格几何与启动 session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 271 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui.lisp" :SYSTEM "eikonal.editor/surface" :LINES 690 :PURPOSE "2026-11-02 LF1：本文件保留常量、info/minibuffer、pane 类、frame 定义与槽构造；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/help-buffer-commands-log.lisp" :SYSTEM "eikonal.editor/help" :LINES 224 :PURPOSE "帮助日志/手势/document 窗口选择（GB1：从 HELP-BUFFER-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -385,6 +385,7 @@
 (:PATH "code/gui/clim-esa/platform-write.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 706 :PURPOSE "宿主运行时的受限写（E4a）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 526 :PURPOSE "2026-11-02 LF1：本文件保留平台的只读查询面与命令元数据；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/project-command.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 30 :PURPOSE "PROJECT-COMMAND --- M-x project-describe-file." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/question-focus.lisp" :SYSTEM "eikonal.editor/files" :LINES 98 :PURPOSE "FM1.2：问题框的 :question modal binding。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/read-only-command.lisp" :SYSTEM "eikonal.editor/files" :LINES 74 :PURPOSE "交互式开关只读。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/source-pager.lisp" :SYSTEM "eikonal.editor/files" :LINES 139 :PURPOSE "大文件只读分页（EL1 P4）：不建 document、不排版整份，只换只读缓冲区的页。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/surface-packages.lisp" :SYSTEM "eikonal.editor/surface" :LINES 951 :PURPOSE "GP1.1: eikonal.editor.surface." :PACKAGES ("EIKONAL.EDITOR.SURFACE") :IMPORTS ("EIKONAL.CLIM" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.EDITOR.BASE" "EIKONAL.TYPESETTING.CLIM"))

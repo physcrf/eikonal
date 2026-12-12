@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2 单选问题框走 :question modal binding**：新增
+  `code/gui/clim-esa/question-focus.lisp`（`question-focus-frame` 子类）；
+  `question-overlay-state` 去掉 `index/previous-focus`，改用 list cursor +
+  picker（↑/↓ `cursor-move`、数字 `cursor-activate-at`、行几何/截断来自 picker）；
+  port focus 只由 binding 的 hook 写，关闭走 `(to nil)` transition 并恢复打开前
+  焦点。`focus-choice-input` 优先确认 binding，不再默认抢迷你缓冲。
+  `check-question-focus` 18/0；既有 question/ask 探针与 `make smoke` 22/0 无回归。
+  偏差：多选/自由文本仍走 ask-pane/ask，overlay 局部 damage/golden/IME/点行选择
+  未做。
+
 - **2026-12-12 FM1.2 纯层：list navigable / picker / async session**：新增
   `code/focus/picker.lisp`（仍是纯 CL）：`list-row`/`list-navigable`（wrap、revision、
   disabled）、`list-cursor` 激活/数字直选、`picker-model`（query 过滤成派生

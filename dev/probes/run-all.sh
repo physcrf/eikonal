@@ -41,8 +41,11 @@ probes=(
   check-window-close
   check-separator-drag
   check-debugger-choice
+  check-focus-protocol
+  check-focus-bench
   check-question-ask
   check-question-choice
+  check-question-focus
   check-menu-filter
   check-rack-enabled
   check-clipping-slot

@@ -209,7 +209,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 (defconstant +question-overlay-margin+ 16)
 
 (defstruct (question-overlay-state (:constructor %make-question-overlay-state))
-  frame pending question rows (index 0) pane previous-focus)
+  frame pending question rows cursor picker pane)
 
 (defun question-overlay-title (state)
   (let ((question (question-overlay-state-question state)))
@@ -218,20 +218,24 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 (defun question-overlay-row-label (row)
   (getf row :label))
 
-(defun %question-overlay-height (rows)
+(defun %question-overlay-height (state)
   (+ (* 2 +question-overlay-padding+)
      50
-     (* +question-overlay-row-height+ (length rows))))
+     (eikonal.focus:picker-total-height (question-overlay-state-picker state))))
 
 (defun %question-overlay-draw-card (pane state pane-height)
   "把卡片画在 PANE 视口底部（坐标是窗格坐标，不随滚动）。"
   (let* ((width (- (round (eikonal.clim:bounding-rectangle-width pane))
                    (* 2 +question-overlay-margin+)))
          (rows (question-overlay-state-rows state))
-         (height (%question-overlay-height rows))
+         (picker (question-overlay-state-picker state))
+         (cursor (question-overlay-state-cursor state))
+         (height (%question-overlay-height state))
          (x +question-overlay-margin+)
          (y (max 0 (- (round pane-height) height 8)))
-         (selected (question-overlay-state-index state)))
+         (selected (and cursor
+                        (eikonal.focus:location-position (eikonal.focus:cursor-location cursor))))
+         (label-columns (max 8 (floor (- width 48) 8))))
     (eikonal.clim:draw-rectangle* pane x y (+ x width) (+ y height)
                                   :filled t :ink eikonal.clim:+white+)
     (eikonal.clim:draw-rectangle* pane x y (+ x width) (+ y height)
@@ -241,18 +245,20 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
     (let ((row-y (+ y +question-overlay-padding+ 30)))
       (loop for row in rows
             for index from 0
+            for row-top = (+ row-y (eikonal.focus:picker-row-offset picker index))
             do (when (= index selected)
-                 (eikonal.clim:draw-rectangle* pane (+ x 6) row-y
-                                               (- (+ x width) 6) (+ row-y 28)
+                 (eikonal.clim:draw-rectangle* pane (+ x 6) row-top
+                                               (- (+ x width) 6) (+ row-top 28)
                                                :filled t
                                                :ink eikonal.clim:+light-steel-blue+))
                (eikonal.clim:draw-text* pane
                                         (format nil "~:[  ~;▸ ~]~d. ~a"
                                                 (= index selected)
                                                 (1+ index)
-                                                (question-overlay-row-label row))
-                                        (+ x 18) (+ row-y 20))
-               (incf row-y +question-overlay-row-height+)))
+                                                (eikonal.focus:truncate-row-label
+                                                 (question-overlay-row-label row)
+                                                 label-columns))
+                                        (+ x 18) (+ row-top 20))))
     (eikonal.clim:draw-text* pane "↑/↓ 选择 · Enter 确认 · Esc 取消"
                              (+ x 16) (- (+ y height) 10))))
 
@@ -262,18 +268,15 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
     (when (and pane frame (eikonal.clim:sheet-grafted-p pane))
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
 
-(defun %question-overlay-restore-focus (state)
-  (let ((port (eikonal.clim:port (question-overlay-state-frame state))))
-    (when (and port (question-overlay-state-previous-focus state))
-      (setf (eikonal.clim:port-keyboard-input-focus port)
-            (question-overlay-state-previous-focus state)))))
-
 (defun %question-overlay-close (state)
-  (let ((pane (question-overlay-state-pane state)))
+  (let ((pane (question-overlay-state-pane state))
+        (frame (question-overlay-state-frame state)))
     (when pane
       (with-noted-errors ()
         (setf (eikonal.editor.surface:document-surface-overlay-painter pane) nil)))
-    (with-noted-errors () (%question-overlay-restore-focus state))
+    ;; FM1.2：关闭走 binding 的 (to nil) transition；port focus 由事务恢复，
+    ;; 不再用 state 里的 previous-focus 快照。
+    (with-noted-errors () (question-focus-close frame))
     (setf (question-overlay-state-pane state) nil)
     state))
 
@@ -284,10 +287,16 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
     (setf (pending-question-pane-state pending) nil)
     (%finish-question-request frame pending :cancelled t)))
 
+(defun question-overlay-current-row (state)
+  "cursor 当前行的 plist；空列表给 NIL。"
+  (let* ((cursor (question-overlay-state-cursor state))
+         (location (and cursor (eikonal.focus:cursor-location cursor)))
+         (index (and location (eikonal.focus:location-position location))))
+    (and index (nth index (question-overlay-state-rows state)))))
+
 (defun %question-overlay-choose (state)
-  (let* ((row (nth (question-overlay-state-index state)
-                   (question-overlay-state-rows state)))
-         (kind (getf row :kind))
+  (let* ((row (question-overlay-current-row state))
+         (kind (and row (getf row :kind)))
          (frame (question-overlay-state-frame state))
          (pending (question-overlay-state-pending state))
          (question (question-overlay-state-question state)))
@@ -304,11 +313,22 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                                 (list (question-overlay-row-label row)) nil)))))
 
 (defun %question-overlay-move (state delta)
-  (let* ((rows (question-overlay-state-rows state))
-         (count (length rows))
-         (index (mod (+ (question-overlay-state-index state) delta) count)))
-    (setf (question-overlay-state-index state) index)
-    (%question-overlay-repaint state)))
+  "↑/↓ 是 cursor 操作；wrap 由 LIST-NAVIGABLE 的 WRAP-P 负责。"
+  (let* ((cursor (question-overlay-state-cursor state))
+         (location (and cursor (eikonal.focus:cursor-location cursor)))
+         (navigable (and location (eikonal.focus:location-navigable location)))
+         (count (and navigable
+                     (length (eikonal.focus:list-navigable-rows navigable)))))
+    (when (and cursor navigable (plusp (or count 0)))
+      (eikonal.focus:cursor-move
+       cursor
+       (eikonal.focus:make-move-operation
+        :unit :item
+        :direction (if (minusp delta) :prev :next)
+        :count (abs delta)))
+      (eikonal.focus:picker-ensure-cursor-visible
+       (question-overlay-state-picker state))
+      (%question-overlay-repaint state))))
 
 (defun %question-overlay-key (state event)
   "吃一个按键；不是选择键就什么都不做（返回 NIL）。"
@@ -321,9 +341,10 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
       ((member name '(:escape :abort :cancel) :test #'equal)
        (%question-overlay-cancel state) t)
       ((and (characterp name) (digit-char-p name))
-       (let ((n (digit-char-p name)))
-         (when (<= 1 n (length (question-overlay-state-rows state)))
-           (setf (question-overlay-state-index state) (1- n))
+       (let* ((n (digit-char-p name))
+              (action (eikonal.focus:list-cursor-activate-at
+                       (question-overlay-state-cursor state) (1- n))))
+         (when action
            (%question-overlay-choose state)
            t)))
       (t nil))))
@@ -340,26 +361,50 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
         (if (next-method-p) (call-next-method) nil))))
 
 (defun %open-question-overlay (frame pending question labels)
-  "单选的提问：一块 SMEX 那样的大选择框（非阻塞，键由转录区转发）。"
+  "单选的提问：一块 SMEX 那样的大选择框（非阻塞，键由转录区转发）。
+
+FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归属是
+:question modal binding（event-target = 转录像格），不再直接 setf port focus。"
   (let* ((pane (eikonal.editor.chat:chat-surface-pane frame))
          (rows (append (loop for label in labels
                              collect (list :label label :kind :option))
                        (list (list :label +question-custom-label+ :kind :custom)
                              (list :label "取消" :kind :cancel))))
+         (list-rows (coerce (loop for row in rows
+                                  for index from 0
+                                  collect (eikonal.focus:make-list-row
+                                           :label (getf row :label)
+                                           :kind (getf row :kind)
+                                           :source-index index))
+                            'vector))
+         (navigable (eikonal.focus:make-list-navigable :rows list-rows
+                                                       :wrap-p t))
+         (cursor (make-instance 'eikonal.focus:list-cursor
+                                :location (eikonal.focus:make-location
+                                           :navigable navigable
+                                           :position 0
+                                           :revision 0)))
+         (picker (eikonal.focus:make-picker-model
+                  :source navigable
+                  :cursor cursor
+                  :row-height +question-overlay-row-height+
+                  :viewport-height (* +question-overlay-row-height+ (length rows))
+                  :width 400))
          (state (%make-question-overlay-state :frame frame
                                               :pending pending
                                               :question question
                                               :rows rows
+                                              :cursor cursor
+                                              :picker picker
                                               :pane pane)))
     (unless pane
       (return-from %open-question-overlay nil))
-    (setf (question-overlay-state-previous-focus state)
-          (eikonal.clim:port-keyboard-input-focus (eikonal.clim:port frame)))
     (setf (eikonal.editor.surface:document-surface-overlay-painter pane)
           (lambda (surface layout draw-y scroll pane-height)
             (declare (ignore layout draw-y scroll))
             (%question-overlay-draw-card surface state pane-height)))
-    (setf (eikonal.clim:port-keyboard-input-focus (eikonal.clim:port frame)) pane)
+    ;; 唯一写点：binding 的 event-target；打开是 modal push，关闭是 (to nil)。
+    (question-focus-open frame cursor :pane pane)
     (setf (pending-question-pane-state pending) state)
     (%watch-question-abort frame pending state
                            (lambda () (%question-overlay-cancel state)))

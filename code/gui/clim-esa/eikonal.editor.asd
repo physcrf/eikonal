@@ -25,6 +25,8 @@
                ;; GUI files use EIKONAL.CHAT's session/message API; the base
                ;; system no longer depends on the chat model.
                "eikonal.chat"
+               ;; FM1.2：问题框的 modal binding 用焦点模型的 list cursor/事务。
+               "eikonal.focus"
                "eikonal.text.editing"
                ;; ESA 收编（CG1.7）：frame/utilities 等由伞系统装齐。
                "eikonal.clim.esa"
@@ -311,6 +313,8 @@
                ;; 模型向人提问（面板上问、迷你缓冲读答案）：接着 chat.lisp，它要用那里的
                ;; 会话→窗口表与 READ-MINIBUFFER-LINE，见 questions.lisp。
                (:file "chat/questions")
+               ;; FM1.2：问题框的 modal binding（list cursor + port focus 唯一写点）。
+               (:file "question-focus")
                (:file "chat/questions-ask")
                ;; 按名字切缓冲区（C-x b）：读名字用的是 chat.lisp 的 READ-MINIBUFFER-LINE，
                ;; 所以必须排在它后面，见 buffers.lisp。

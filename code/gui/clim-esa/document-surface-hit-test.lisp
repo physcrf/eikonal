@@ -224,17 +224,24 @@ walks block and line boxes alike."
                    (when choice (return-from document-surface-card-choice-at-pixel choice))))))))
 
 (defun focus-choice-input (pane)
-  "点选择框只把键盘焦点交回迷你缓冲（提问循环正在读它），不选行。
+  "点选择框：FM1.2 起优先确认 :question modal binding，不抢迷你缓冲。
 
-PANE 是聊天记录 surface；读键的是 frame 的标准输入（迷你缓冲）。不抢回来，点一下
-选择框焦点就落到 surface 上，后面的 ↑/↓/空格没人读。
+QUESTION-FOCUS-* 在 EIKONAL.EDITOR.CHAT 里，比本文件晚加载；这里运行时找符号，
+避免 surface 编译期依赖 chat 包。没有打开的提问时保留旧回退（迷你缓冲）。
 "
   (ignore-errors
     (let* ((frame (eikonal.clim:pane-frame pane))
-           (minibuffer (and frame (eikonal.clim:frame-standard-input frame)))
-           (port (and frame (eikonal.clim:port frame))))
-      (when (and port minibuffer)
-        (setf (eikonal.clim:port-keyboard-input-focus port) minibuffer)))))
+           (package (find-package "EIKONAL.EDITOR.CHAT"))
+           (active (and package (find-symbol "QUESTION-FOCUS-ACTIVE-P" package)))
+           (activate (and package (find-symbol "QUESTION-FOCUS-ACTIVATE" package))))
+      (if (and frame active activate
+               (fboundp active) (fboundp activate)
+               (funcall active frame))
+          (funcall activate frame)
+          (let ((minibuffer (and frame (eikonal.clim:frame-standard-input frame)))
+                (port (and frame (eikonal.clim:port frame))))
+            (when (and port minibuffer)
+              (setf (eikonal.clim:port-keyboard-input-focus port) minibuffer)))))))
 
 (defun %document-surface-soft-wrap-side-at-y (pane layout position y)
   "点击/拖到版面 Y 时软换行边界该用哪一侧：目标行不是默认侧 → :NEXT。

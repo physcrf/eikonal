@@ -201,6 +201,11 @@
    ;; push，关闭 pop；FOCUS-TARGET 的 OWNER 先看栈顶，再看聊天/编辑焦点。
    (focus-owners :accessor frame-focus-owners :initform '()
                  :documentation "模态 owner 栈；见 FOCUS-TARGET.LISP。")
+   ;; FM1.2：问题框的 modal binding 宿主（EIKONAL.FOCUS:FOCUS-FRAME）。NIL 表示
+   ;; 当前没有提问浮动层；打开/关闭走 QUESTION-FOCUS.LISP 的事务，不在各处直接写
+   ;; PORT-KEYBOARD-INPUT-FOCUS。
+   (question-focus :accessor frame-question-focus :initform nil
+                   :documentation "问题框的 modal binding 宿主；见 QUESTION-FOCUS.LISP。")
    ;; 当前这一轮补全（见 COMPLETION.LISP）。会话活着时按键查 completion-table，
    ;; 候选框由 VIEW 画在光标下面；NIL 表示没有会话。
    (completion-session :accessor frame-completion-session :initform nil
