@@ -110,10 +110,15 @@ session 创建时 cursor 已经建好；独立 make-view-state 没有 cursor 时
           (eikonal.focus:cursor-location cursor)))))
 
 (defun (setf view-state-caret) (value state)
-  "写 caret：只写 cursor 的 location（UC1.3，没有第二份 cache）。"
-  (let ((cursor (view-state-focus-cursor state)))
-    (unless cursor
-      (error "view state 没有 cursor；session 必须由 MAKE-DOCUMENT-SESSION 创建。"))
+  "写 caret：只写 cursor 的 location（UC1.3，没有第二份 cache）。
+
+UC1.5：独立的 view state（没有 session/document，公式结构编辑的 headless 测试
+就是这样用）第一次写 caret 时懒建一个 detached cursor。位置仍是值，只是暂时没有
+navigable；真正的 session cursor 由 MAKE-DOCUMENT-SESSION 建，永远带 document。
+"
+  (let ((cursor (or (view-state-focus-cursor state)
+                    (setf (view-state-focus-cursor state)
+                          (make-document-cursor nil nil)))))
     (if (null value)
         (progn (setf (eikonal.focus:cursor-location cursor) nil) nil)
         (let* ((location (eikonal.focus:cursor-location cursor))
@@ -123,16 +128,22 @@ session 创建时 cursor 已经建好；独立 make-view-state 没有 cursor 时
                                (eikonal.focus:location-navigable location)))
                (document (and navigable
                               (eikonal.focus:navigable-document navigable))))
-          (unless document
-            (error "view state 的 cursor 没有 document，不能写 caret：~s" value))
-          (let ((position (or (ignore-errors
-                                (doc:document-position-canonical document value))
-                              value)))
-            (setf (eikonal.focus:cursor-location cursor)
-                  (eikonal.focus:make-location
-                   :navigable navigable :position position
-                   :revision (eikonal.focus:navigable-revision navigable)))
-            position)))))
+          (if (null document)
+              ;; 没有 document：保留位置值（headless 公式状态只读它），不做
+              ;; canonical——没有 document 就没有协议可折。
+              (progn
+                (setf (eikonal.focus:cursor-location cursor)
+                      (eikonal.focus:make-location
+                       :navigable navigable :position value :revision 0))
+                value)
+              (let ((position (or (ignore-errors
+                                    (doc:document-position-canonical document value))
+                                  value)))
+                (setf (eikonal.focus:cursor-location cursor)
+                      (eikonal.focus:make-location
+                       :navigable navigable :position position
+                       :revision (eikonal.focus:navigable-revision navigable)))
+                value))))))
 
 (defun view-state-selection (state)
   "STATE 的选区：由 cursor 的 ANCHOR 与 location 派生（UC1.4），只读投影。

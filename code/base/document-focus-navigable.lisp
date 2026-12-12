@@ -33,7 +33,9 @@ PAGE 显式不支持（document-position-move 会报 unsupported）。"
   (doc:document-revision document))
 
 (defmethod eikonal.focus:navigable-focus-mode ((document doc:document))
-  :caret)
+  "只读是能力，不是位置限制（D-READONLY）：只读页报 :read-only，移动/选择仍可用，
+编辑拒绝留在命令/session 层。"
+  (if (document-focus-read-only-p document) :read-only :caret))
 
 (defmethod eikonal.focus:navigable-default-position ((document doc:document))
   "第一个可停的 caret 缝隙；空文档是尾隙。"

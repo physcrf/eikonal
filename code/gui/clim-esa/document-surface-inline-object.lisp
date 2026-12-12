@@ -3,6 +3,11 @@
 
 (cl:in-package #:eikonal.editor.surface)
 
+;; 定义在 DOCUMENT-SURFACE-TABLE-NAVIGATION.LISP（本文件之后加载）：公式方向键
+;; 先走同一个焦点移动入口，`INLINE-OBJECT-MOVE` 只留作内部实现（UC1.5）。
+(declaim (ftype (function (t t t &key (:count t)) t)
+                document-surface-focus-move))
+
 (defun document-surface-inline-object-at-caret (pane)
   "PANE 光标处的行内对象及其节点；不是行内对象就给 NIL。
 
@@ -194,16 +199,32 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
       (document-surface-repaint-inline-object pane object)
       t)))
 
+(defun %document-surface-focus-direction (direction)
+  "命令方向 → focus 方向：左/右是 :backward/:forward，上下原样。"
+  (case direction
+    (:left :backward)
+    (:right :forward)
+    (t direction)))
+
 (defun document-surface-try-inline-object-move (pane direction)
   "让 PANE 光标处的行内对象吃掉方向键；吃掉时返回 T。
 
-对象自己移动焦点（公式在子式之间走）时，文档光标必须留在对象上；否则返回 NIL，
-调用方继续执行普通的文本光标移动。"
+UC1.5：公式结构编辑器活跃时，方向键先走 `DOCUMENT-SURFACE-FOCUS-MOVE` +
+`navigable-focus-move`（:token），`INLINE-OBJECT-MOVE` 退到内部实现；没有
+formula scope（普通对象/未激活）时才用它做进入/退出边界。"
   (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
     (when (and object node
                (eikonal.editor.surface:document-surface-object-editable-p pane node))
       (let ((owned (inline-object-caret-p object pane))
-            (moved (inline-object-move object direction)))
+            (moved nil))
+        ;; 单一子环境入口：位置派生的 formula scope 声明 :token 时由它管。
+        (when (and owned
+                   (member direction '(:left :right :up :down) :test #'eq))
+          (setf moved
+                (document-surface-focus-move
+                 pane :token (%document-surface-focus-direction direction))))
+        (unless moved
+          (setf moved (inline-object-move object direction)))
         ;; 在对象边界上按方向键时对象会先 deactivate 再返回 NIL：内部结构光标那几笔
         ;; 也得擦掉，否则它留在屏幕上，看起来像「光标没动」。所以 OWNED 为真时即使
         ;; 没吃键也要重画对象那一块；调用方随后会画普通文档光标。
