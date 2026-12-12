@@ -74,9 +74,8 @@ today.  It is an extension point: packages may ask whether they are inside a
 command transaction without depending on the command loop.")
 
 (defclass document-view-state ()
-  ((%caret-cache :initarg :caret
-                 :initform (doc:make-document-position 0 0)
-                 :accessor %view-state-caret-cache)
+  (;; UC1.3：caret 的唯一真相是 %focus-cursor 的 location；不再有 pre-cursor
+   ;; 缓存。session 创建时就把 cursor 建好（MAKE-DOCUMENT-SESSION）。
    (%selection :initarg :selection :initform nil :accessor view-state-selection)
    ;; FM1.5：session caret 的 cursor 镜像。display 仍读 %CARET；这个 cursor 先在
    ;; 值层与 caret 同步，下一步再把 display/hit-test 切过来。
@@ -103,36 +102,40 @@ position，选区是 document range（没有选区时是 NIL），mark 是选区
 自己的数值。"))
 
 (defun view-state-caret (state)
-  "VIEW-STATE 的 caret：cursor 存在后 cursor 是真相，cache 只是 cursor 创建前的值。
+  "VIEW-STATE 的 caret：唯一真相是 cursor 的 location（UC1.3，没有 cache）。
 
-FM1.5：显示、hit-test、命令层都读这个访问器，于是 caret 不再有两套拼法。
+session 创建时 cursor 已经建好；独立 make-view-state 没有 cursor 时返回 NIL。
 "
   (let ((cursor (view-state-focus-cursor state)))
-    (if cursor
-        (eikonal.focus:location-position (eikonal.focus:cursor-location cursor))
-        (%view-state-caret-cache state))))
+    (and cursor
+         (eikonal.focus:cursor-location cursor)
+         (eikonal.focus:location-position
+          (eikonal.focus:cursor-location cursor)))))
 
 (defun (setf view-state-caret) (value state)
-  "写 caret：同时更新 cache 与（已存在的）cursor location；cursor 是真相。"
-  (let* ((cursor (view-state-focus-cursor state))
-         (location (and cursor (eikonal.focus:cursor-location cursor)))
-         ;; FM2 D1：location 的 navigable 可能是表格/公式 scope；位置算术仍用
-         ;; 根 document。
-         (navigable (and location (eikonal.focus:location-navigable location)))
-         (document (and navigable
-                        (eikonal.focus:navigable-document navigable)))
-         (position (if document
-                       (or (ignore-errors
-                             (doc:document-position-canonical document value))
-                           value)
-                       value)))
-    (setf (%view-state-caret-cache state) position)
-    (when (and cursor location)
-      (setf (eikonal.focus:cursor-location cursor)
-            (eikonal.focus:make-location
-             :navigable navigable :position position
-             :revision (and document (doc:document-revision document)))))
-    position))
+  "写 caret：只写 cursor 的 location（UC1.3，没有第二份 cache）。"
+  (let ((cursor (view-state-focus-cursor state)))
+    (unless cursor
+      (error "view state 没有 cursor；session 必须由 MAKE-DOCUMENT-SESSION 创建。"))
+    (if (null value)
+        (progn (setf (eikonal.focus:cursor-location cursor) nil) nil)
+        (let* ((location (eikonal.focus:cursor-location cursor))
+               ;; FM2 D1：location 的 navigable 可能是表格/公式 scope；位置算术
+               ;; 仍用根 document。
+               (navigable (and location
+                               (eikonal.focus:location-navigable location)))
+               (document (and navigable
+                              (eikonal.focus:navigable-document navigable))))
+          (unless document
+            (error "view state 的 cursor 没有 document，不能写 caret：~s" value))
+          (let ((position (or (ignore-errors
+                                (doc:document-position-canonical document value))
+                              value)))
+            (setf (eikonal.focus:cursor-location cursor)
+                  (eikonal.focus:make-location
+                   :navigable navigable :position position
+                   :revision (eikonal.focus:navigable-revision navigable)))
+            position)))))
 
 (defun view-state-package-state (state key &optional default)
   "STATE 里 KEY 这个包私有状态；没有时 DEFAULT。"
@@ -142,10 +145,9 @@ FM1.5：显示、hit-test、命令层都读这个访问器，于是 caret 不再
   "把 STATE 里 KEY 的包私有状态设成 VALUE。"
   (setf (getf (%view-state-package-state state) key) value))
 
-(defun make-view-state (&key caret selection (scroll 0) mark)
-  "造一个 view state；CARET 缺省是文档开头。"
+(defun make-view-state (&key selection (scroll 0) mark)
+  "造一个 view state；caret 不再预存（UC1.3）：session 创建时由 cursor 承载。"
   (make-instance 'document-view-state
-                 :caret (or caret (doc:make-document-position 0 0))
                  :selection selection
                  :scroll scroll
                  :mark mark))
@@ -247,19 +249,25 @@ the keyword answer that the GUI and sibling packages compare against."
       (pushnew session (gethash document *document-sessions*) :test #'eq)))
   session)
 
+(declaim (ftype (function (document-session) t) session-focus-cursor))
+
 (defun make-document-session (document &key mode (backend :tree) view-state read-only)
   "为 DOCUMENT 造一个 session；BACKEND 缺省 `:TREE`。
 
 MODE 为 NIL 表示 fundamental 行为（纯文本能力）。READ-ONLY 为真时 SESSION-EDIT 拒绝
 所有编辑操作（`:SELECT` / `:COPY` 仍允许）；`.eikon` 的只读 header 走这一条。只读的
-builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERROR`。"
-  (register-document-session
-   (make-instance 'document-session
-                  :document document
-                  :mode mode
-                  :backend (make-session-backend backend)
-                  :view-state (or view-state (make-view-state))
-                  :read-only read-only)))
+builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERROR`。
+
+UC1.3：session 创建时就把 live cursor 建好（caret 的唯一真相在 cursor 的
+location）；view state 不再有 pre-cursor cache。"
+  (let ((session (make-instance 'document-session
+                                :document document
+                                :mode mode
+                                :backend (make-session-backend backend)
+                                :view-state (or view-state (make-view-state))
+                                :read-only read-only)))
+    (session-focus-cursor session)
+    (register-document-session session)))
 
 (defun %safe-document-end-position (document)
   "DOCUMENT 的合法末尾位置；节点数/末节点异常时退到 0:0。"
@@ -348,15 +356,22 @@ offset 1 于是被当成越界，所有块内 caret 读一次就被折到文档�
                              (eikonal.document:document-transaction-owner transaction)))))
 
 (defun session-focus-cursor (session)
-  "SESSION 的 text-cursor 镜像（懒建）；location 总是当前规范化 caret。
+  "SESSION 的 live cursor（MAKE-DOCUMENT-SESSION 已建好）；location 总是当前
+规范化 caret。
 
-FM1.5 的过渡：caret 仍是 view-state 的 document position，display 还没改成
-光标派生；但 cursor 身份从第一次问开始稳定，位置随 `SESSION-SET-CARET`/内部
-caret 写入同步。"
+UC1.3：cursor 是 caret 的唯一真相；这里只把外部编辑造成的位置越界 clamp 回
+合法位置，并重建 location 的 navigable/revision。"
   (let* ((state (session-view-state session))
          (cursor (view-state-focus-cursor state))
          (document (session-document session))
-         (raw (view-state-caret state))
+         (raw (or (and cursor
+                       (eikonal.focus:cursor-location cursor)
+                       (eikonal.focus:location-position
+                        (eikonal.focus:cursor-location cursor)))
+                  (and document
+                       (or (ignore-errors (document-position-caret-start document))
+                           (ignore-errors (document-position-end document))))
+                  (doc:make-document-position 0 0)))
          (position (if document
                        (if (%document-position-overflow-p document raw)
                            ;; 外部编辑把旧 caret 的节点/偏移删掉了：退到末尾。
@@ -380,23 +395,6 @@ caret 写入同步。"
         ;; edit:point 与 focus:text-cursor 从此同类。
         (setf cursor (make-instance 'document-cursor :location location)
               (view-state-focus-cursor state) cursor))
-    cursor))
-
-(defun %session-sync-focus-cursor (session position)
-  "caret 已变时同步懒建的 cursor；没被问过就不凭空创建。"
-  (let* ((state (session-view-state session))
-         (cursor (view-state-focus-cursor state))
-         (document (session-document session))
-         (navigable (and document
-                         (document-navigable-at document position
-                                                :view-state state))))
-    (when cursor
-      (setf (eikonal.focus:cursor-location cursor)
-            (eikonal.focus:make-location
-             :navigable navigable
-             :position position
-             :revision (and navigable
-                             (eikonal.focus:navigable-revision navigable)))))
     cursor))
 
 (defgeneric session-command-table-override (session)

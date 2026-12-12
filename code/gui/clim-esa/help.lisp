@@ -174,18 +174,19 @@ TARGET 是一个「主题」plist，例如 `(:function com-find-file)`、`(:mode
 (defun help-symbol-at-point ()
   "当前光标所在的符号名（用于 C-h f/v 的默认值）；没有就给 NIL。"
   (let* ((buffer (current-buffer))
-         (point (and buffer (base:with-optional-value (edit:point buffer)))))
-    (when (and buffer point)
+         (cursor (and buffer (current-buffer-cursor buffer))))
+    (when (and buffer cursor)
       (let ((mode (base:with-optional-value (base:buffer-mode buffer))))
         (let ((symbol (base:with-optional-value
                         (base:mode-symbol-at-point
-                         mode buffer (base:buffer-character-offset buffer)))))
+                         mode buffer
+                         (base:buffer-character-offset buffer cursor)))))
           (when symbol
             (return-from help-symbol-at-point symbol)))))
-    (when point
-      (let* ((items (edit:buffer-line-items (edit:cursor-buffer point)
-                                            (edit:cursor-line-number point)))
-             (column (edit:cursor-column point))
+    (when cursor
+      (let* ((items (edit:buffer-line-items (edit:cursor-buffer cursor)
+                                            (edit:cursor-line-number cursor)))
+             (column (edit:cursor-column cursor))
              (symbol-char-p
                (lambda (char)
                  (and (characterp char)

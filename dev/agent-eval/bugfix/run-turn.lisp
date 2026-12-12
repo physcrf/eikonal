@@ -31,6 +31,9 @@
                             600))
 (defparameter *task* (env "EM1_TASK" "unknown"))
 (defparameter *reasoning-effort* (env "EM1_REASONING_EFFORT"))
+(defparameter *read-max-bytes*
+  (let ((text (env "EM1_READ_MAX_BYTES")))
+    (and text (plusp (length text)) (parse-integer text))))
 (defparameter *pruner-policy*
   (let ((text (env "EM1_PRUNER")))
     (when (and text (plusp (length text)))
@@ -248,6 +251,8 @@ billed or served from cache.
                                          (model (env "EM1_MODEL")))
                                      (append (when provider (list :provider provider))
                                              (when model (list :model model))
+                                             (when *read-max-bytes*
+                                               (list :read-max-bytes *read-max-bytes*))
                                              (when *pruner-policy*
                                                (list :tool-result-pruner-policy
                                                      *pruner-policy*)))))))

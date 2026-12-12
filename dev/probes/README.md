@@ -61,12 +61,13 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-paint-concurrency.lisp` | 4 个 worker 并发刷新 + 主线程移动光标：无异常、刷新队列清空、caret 记录仍一条（6 项） |
 | `check-caret-records.lisp` | 光标记录结构：恰好一条 `:caret`、无 NIL 子记录、父级 content wrapper（10 项） |
 | `check-caret-roles.lisp` | FM1.7.4：caret record role——活动分窗 `:caret` 一条、休眠分窗 `:caret-inactive` 一条、预览事务 `:preview-caret`（回滚恢复）、IME 锚点只在活动窗格（13 项；分窗 editor frame） |
-| `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 surface 直写 11→0，严格模式通过） |
+| `check-caret-point.lisp` | UC1.3 契约：扫 GUI 直接写 point 的站点（surface 直写必须 0）+ 真实 buffer surface 上 caret == session cursor；负控制：直接挪 buffer point 不影响 GUI caret（17 项，2026-12-12 全绿） |
 | `check-document-content-truth.lisp` | UC1.0 内容权威源按 backend：`:BUFFER` 节点树/投影跟随、`:TREE` 节点与 text index、`:BUILDER` 拒绝写、layout cache 自己的键、annotation 平移、object identity（31 项；UC1.1 后 31/0 绿：命令事务内 text index 按 revision+edit-epoch、buffer 的 decorations 是唯一 annotation 存储、chat 投影带 :builder provenance） |
-| `check-cursor-single-truth.lisp` | UC1.0 指针/选区唯一性红基线：`document-cursor`/`text-cursor` 类身份、GUI `current-cursor` == session cursor、view-state 的 `%selection`/`%mark`/`%caret-cache`、cursor 的 selection/goal、`document-focus-view`、`navigable-hit-test`（20 项；UC1.2 后 20/9 红：类身份 6 项转绿、tree cursor 可打印/取行号，余下是 UC1.3/1.4/1.6） |
+| `check-cursor-single-truth.lisp` | UC1.0 指针/选区唯一性红基线：`document-cursor`/`text-cursor` 类身份、GUI `current-cursor` == session cursor、view-state 的 `%selection`/`%mark`/`%caret-cache`、cursor 的 selection/goal、`document-focus-view`、`navigable-hit-test`（20 项；UC1.3 后 20/7 红：类身份、GUI `current-cursor` 同一性、tree cursor 都绿，余下是 UC1.4 的选区/goal/site 与 UC1.6 的投影） |
 | `check-pointer-coverage.lisp` | UC1.0 指针可达性骨架：空/单 run/换行/inline object/block/table/只读树的 gap 解析、前后走、clamp、对象 identity、table cell scope、同一 cell 两次 `location=`（44 项；UC1.2 后 44/1 红：table `location=` 转绿，只剩只读 mode） |
 | `check-projection-total.lisp` | UC1.0 投影完整性骨架：`document-focus-view` 存在性 + 建类后自动跑每个 gap 的几何/命中可逆/selection 矩形/ensure-visible（4 项；基线 4/3 红） |
-| `check-cursor-reads.py` | UC1.0 读点棘轮：`edit:point`/`edit:site`/`preferred-column` 的 caret 读点，按 `gui-caret`（UC1.3 清零）/`gui-fallback`/`headless` 分类；基线在 `dev/cursor-reads.json`，`--target gui-caret` 是 UC1.3 判据 |
+| `check-view-pointer.lisp` | UC1.3：同一 buffer 两个窗格各一个 live cursor、A→B→A 位置/身份恢复、后台 buffer 无 surface 仍可编辑（8 项，2026-12-12 全绿） |
+| `check-cursor-reads.py` | UC1.0 读点棘轮：`edit:point`/`edit:site`/`preferred-column` 的 caret 读点，按 `gui-caret`（UC1.3 清零）/`gui-fallback`/`headless` 分类；UC1.3 后基线 55（gui 49、`gui-caret` 0），`--strict`/`--target gui-caret` 都通过 |
 | `check-caret-trailing-space.lisp` | 行尾空白的停靠几何：真实 surface 上连打空格，光标每格右移（行尾空白自成一段 / 整行只有空白两种行形态；4 项） |
 | `check-caret-line-start.lisp` | 光标格的位置规则：行首踩住第一个字、行中间踩住右边的字、行尾给方块，且「词盒/空格盒」共享的边界上要踩住右边那个字（3 行 × 4 条 = 13 项） |
 | `check-chat-caret-repaint.lisp` | 对话区光标：右移再左移往返像素一样（无残影）、换焦点后窗格无旧光标、从对话区唤起编辑面板焦点仍在对话区且上键能移动、从输入框唤起仍把字交回编辑区（8 条 / 14 项；离屏 frame + mirror 像素） |

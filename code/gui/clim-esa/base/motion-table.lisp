@@ -45,7 +45,26 @@
 ;;; Basic movement
 
 (define-motion-command com-move (&key (unit 'unit) (direction 'direction))
-  (edit:perform buffer 'edit:move unit direction))
+  ;; UC1.3：document surface 上移动的是 session cursor（唯一 caret），
+  ;; 不是 buffer 的 headless point。line view/后台没有 surface 时才走 point。
+  ;; SURFACE 包在 EDITOR.BASE 之后加载，这里只能按符号名调用（%SURFACE-CALL）。
+  ;; 命令线程里 CURRENT-PANE 来自 current-window；离屏探针/直接调用用 frame 的
+  ;; 主编辑窗格兜底。
+  (let ((pane (or (%surface-call "DOCUMENT-SURFACE-CURRENT-PANE")
+                  (let ((frame eikonal.clim:*application-frame*))
+                    (and frame
+                         (%surface-call "DOCUMENT-SURFACE-PANE-OF-FRAME"
+                                        frame))))))
+    (if (and pane
+             (eq (%surface-call "DOCUMENT-SURFACE-DOCUMENT" pane) buffer))
+        (let* ((session (%surface-call "DOCUMENT-SURFACE-SESSION" pane))
+               (cursor (base:session-focus-cursor session)))
+          (eikonal.text.editing:move cursor unit direction)
+          (%surface-call "DOCUMENT-SURFACE-APPLY-CARET"
+                         pane
+                         (eikonal.focus:location-position
+                          (eikonal.focus:cursor-location cursor))))
+        (edit:perform buffer 'edit:move unit direction))))
 
 (define-command-specializations (motion-table com-move)
   ;; Buffer structure units

@@ -189,35 +189,40 @@
     (unless buffer
       (eikonal.clim:beep)
       (return-from isearch-buffer nil))
-    (let* ((point (edit:point buffer))
-           (text (base:buffer-text buffer))
-           (original-line (edit:cursor-line-number point))
-           (original-column (edit:cursor-column point))
-           (origin (isearch-text-offset text original-line original-column))
-           (session (eikonal.editor.surface:document-surface-session pane))
+    (let* ((session (eikonal.editor.surface:document-surface-session pane))
            (document (and session (base:session-document session)))
-           (origin-position (eikonal.buffer:document-line-column-position buffer original-line original-column))
-           ;; FM1.5：用 session 的 cursor，不再另造一个。
+           ;; UC1.3：isearch 的起点就是 session 的 live cursor；没有 cursor 就没有
+           ;; GUI caret，不再退到 buffer point。
            (cursor (and session (base:session-focus-cursor session))))
+      (unless cursor
+        (eikonal.clim:beep)
+        (return-from isearch-buffer nil))
+      (let* ((text (base:buffer-text buffer))
+             (location (eikonal.focus:cursor-location cursor))
+             (position (eikonal.focus:location-position location))
+             (original-line (nth-value 0
+                             (eikonal.base:document-position-line-column
+                              document position)))
+             (original-column (nth-value 1
+                               (eikonal.base:document-position-line-column
+                                document position)))
+             (origin (isearch-text-offset text original-line original-column))
+             (origin-position (eikonal.buffer:document-line-column-position
+                               buffer original-line original-column)))
       (when cursor (eikonal.focus:cursor-begin-transaction cursor))
       (let ((focus (isearch-focus-open frame pane cursor)))
         (symbol-macrolet ((query (isearch-focus-query focus))
                           (last-match (isearch-focus-last-match focus)))
       (unwind-protect
            (labels ((goto-match (line column)
-               ;; 位置真相是 session 的 caret；buffer 的 point 只是投影。直接挪
-               ;; point 会让 C-s 之后光标/行号分叉（CM2.1）。
+               ;; UC1.3：位置真相是 session cursor；isearch 打开时已保证 cursor 存在。
                (let ((position (eikonal.buffer:document-line-column-position buffer line column)))
-                 (when cursor
-                   (eikonal.focus:cursor-preview
-                    cursor
-                    (eikonal.focus:make-location
-                     :navigable document :position position
-                     :revision (doc:document-revision document))))
-                 (if session
-                     (eikonal.base:session-set-caret session position)
-                     ;; CM2-ALLOW: 没有 surface session（纯 buffer 回退），不是投影分叉。
-                     (edit:move-cursor-to-line (edit:point buffer) line column))))
+                 (eikonal.focus:cursor-preview
+                  cursor
+                  (eikonal.focus:make-location
+                   :navigable document :position position
+                   :revision (doc:document-revision document)))
+                 (eikonal.base:session-set-caret session position)))
              (refresh (&optional (done nil))
                (display-message
                 "I-search~:[ forward~; backward~]: ~a~:[~; (done)~]~@[ [no match]~]"
@@ -295,7 +300,7 @@
           (eikonal.clim:abort-gesture ()
             (isearch-abort)
             nil)))
-        (isearch-focus-close frame)))))))
+        (isearch-focus-close frame))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

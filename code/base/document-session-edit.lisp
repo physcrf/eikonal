@@ -61,27 +61,12 @@
                    (session-document session) range nodes))
 
 ;;; ---------------------------------------------------------------------------
-;;; 光标 = view-state caret；buffer 的 document point 是它的投影
+;;; 光标 = live cursor 的 location（UC1.3）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 以前只有 GUI 的 DOCUMENT-SURFACE-SET-CARET 会同步 point；undo/redo、编辑后的
-;;; 光标夹取、session 切换直接写 view-state caret，point 就停在原处。模式行行号、
-;;; C-g、isearch 审计读的是 point，于是出现「光标在 A、行号/搜索说 B」。
-;;; 这里在 session 层做唯一一次同步：只要 caret 变了，buffer backend 的 point 跟着走。
-
-(defun %session-sync-buffer-point (session position)
-  "SESSION 的 document 是 buffer 时，把 point 挪到 POSITION 对应的行/列。
-
-用 BASE 的 DOCUMENT-POSITION-LINE-COLUMN（text-document 的实现直接查行表），
-不要临时拼整篇纯文本；10MB 文档上 undo 一次拼一遍会很贵。"
-  (let ((document (and session (session-document session))))
-    (when (typep document 'buffer)
-      (let ((position (%canonical-document-position document position)))
-        (multiple-value-bind (line column)
-            (document-position-line-column document position)
-          (handler-case
-              (edit:move-cursor-to-line (edit:point document) line column)
-            (error () nil)))))))
+;;; session 创建时 cursor 已经建好；所有 caret 写点只写 cursor location，不再同步
+;;; buffer 的 document point。GUI 命令读当前光标一律走 CURRENT-CURSOR；buffer
+;;; point 只在没有 session 的 headless/后台路径使用。
 
 (defun %session-note-caret (session position)
   "写 caret 并同步 buffer point；返回规范化的 POSITION。
@@ -95,8 +80,6 @@ DOCUMENT-POSITION-LINE-COLUMN 会报 “not a node boundary”。"
                        (%canonical-document-position document position)
                        position)))
     (setf (view-state-caret state) position)
-    (%session-sync-buffer-point session position)
-    (%session-sync-focus-cursor session position)
     position))
 
 (defun session-set-caret (session position)

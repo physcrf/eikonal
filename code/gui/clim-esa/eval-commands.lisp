@@ -309,7 +309,7 @@
          (mode (and buffer (base:buffer-mode buffer)))
          (name (and buffer
                     (base:mode-symbol-at-point
-                     mode buffer (base:buffer-character-offset buffer)))))
+                     mode buffer (base:buffer-character-offset buffer (eikonal.editor.base:current-cursor))))))
     (if (null name)
         (progn
           (eikonal.clim:beep)

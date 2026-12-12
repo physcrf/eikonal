@@ -16,11 +16,9 @@ query-replace 可能从 line view/纯 buffer 调用，所以保留 point 回退�
                    (eikonal.editor.surface:document-surface-current-pane)))
            (session (and pane
                          (eikonal.editor.surface:document-surface-session pane))))
-      (if (and session (eq (buffer-of-pane pane) buffer))
-          (eikonal.base:session-set-caret
-           session (eikonal.buffer:document-line-column-position buffer line column))
-          ;; CM2-ALLOW: 没有 surface session（纯 buffer 回退），不是投影分叉。
-          (edit:move-cursor-to-line (edit:point buffer) line column)))))
+      (when (and session (eq (buffer-of-pane pane) buffer))
+        (eikonal.base:session-set-caret
+         session (eikonal.buffer:document-line-column-position buffer line column))))))
 
 
 (defun isearch-start (frame direction)
@@ -72,10 +70,12 @@ query-replace 可能从 line view/纯 buffer 调用，所以保留 point 回退�
 ;;; document 事务，所以一次 M-r 是一次可撤销的编辑。测试用
 ;;; QUERY-REPLACE-BUFFER 直接给答案函数，不经过迷你缓冲。
 
-(defun buffer-text-offset (buffer)
-  "BUFFER 光标处的绝对字符偏移。"
-  (let ((line-number (edit:cursor-line-number (edit:point buffer)))
-        (column (edit:cursor-column (edit:point buffer))))
+(defun buffer-text-offset (buffer &optional (cursor (current-buffer-cursor buffer)))
+  "BUFFER 当前 cursor 处的绝对字符偏移；没有 cursor（headless）返回 0。"
+  (let ((line-number (and cursor (edit:cursor-line-number cursor)))
+        (column (and cursor (edit:cursor-column cursor))))
+    (unless cursor
+      (return-from buffer-text-offset 0))
     (loop for number below line-number
           sum (1+ (length (or (base:completion-line-string buffer number) "")))
           into offset

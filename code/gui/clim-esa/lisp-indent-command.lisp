@@ -15,11 +15,14 @@
 Only lisp-mode implements it today; other modes answer a message instead of
 guessing.  The session's document transaction is opened by the cursor edit."
   (let* ((buffer (current-buffer))
+         (cursor (and buffer (current-buffer-cursor buffer)))
          (mode (and buffer (buffer-mode buffer))))
     (cond ((null buffer)
            (display-message "没有当前缓冲区"))
+          ((null cursor)
+           (display-message "当前没有可用的 session 光标"))
           ((typep mode 'eikonal.lisp-mode:lisp-mode)
-           (base:mode-indent-line mode buffer (edit:point buffer)))
+           (base:mode-indent-line mode buffer cursor))
           (t
            (display-message "当前模式 ~a 没有缩进实现"
                             (if mode (mode-name mode) "fundamental"))))))

@@ -86,14 +86,14 @@
   "把会话的选中项换成 INDEX，并把那段文本换成它。"
   (declare (ignore frame))
   (let* ((buffer (base:completion-session-buffer session))
-         (point (and (eq buffer (eikonal.clim.esa.frame:current-buffer)) (edit:point buffer)))
+         (point (current-buffer-cursor buffer))
          (items (base:completion-session-items session))
          (count (length items)))
     (when (and point (plusp count))
       (let* ((index (mod index count))
              (item (nth index items))
              (spec (completion-session-spec session point)))
-        (base:replace-completion-region buffer spec item)
+        (base:replace-completion-region buffer spec item point)
         (setf (base:completion-session-index session) index
               (base:completion-session-prefix session) item)
         (completion-session-scroll session)
@@ -147,8 +147,7 @@
   "把异步源交回来的 CANDIDATES 投给这一轮会话；令牌/会话对不上就丢掉。"
   (let* ((session (and frame (frame-completion-session frame)))
          (buffer (and session (base:completion-session-buffer session)))
-         (point (and buffer (eq buffer (eikonal.clim.esa.frame:current-buffer))
-                     (edit:point buffer))))
+         (point (current-buffer-cursor buffer)))
     (when (and session
                (eql token (base:completion-session-token session))
                (base:completion-session-pending session))
@@ -228,7 +227,7 @@
        nil)
       ((null (cdr candidates))
        (let ((candidate (first candidates)))
-         (base:replace-completion-region buffer spec candidate)
+         (base:replace-completion-region buffer spec candidate point)
          (completion-run-exit spec candidate)
          (completion-message "补全：~a" candidate)
          nil))
@@ -239,7 +238,7 @@
               ;; 「再按一次」有事可做。
               (text (if (> (length common) (length prefix)) common first))
               (index (if (string= text first) 0 -1)))
-         (base:replace-completion-region buffer spec text)
+         (base:replace-completion-region buffer spec text point)
          (let ((session (base:make-completion-session
                          :buffer buffer
                          :pane (eikonal.clim.esa.frame:present-window frame)
@@ -261,7 +260,7 @@
 (defun completion-session-refresh (frame session)
   "用户又打了字/删了字：重新问 provider，把候选表收窄。没得补就收掉会话。"
   (let* ((buffer (base:completion-session-buffer session))
-         (point (and (eq buffer (eikonal.clim.esa.frame:current-buffer)) (edit:point buffer)))
+         (point (current-buffer-cursor buffer))
          (line (base:completion-session-line session))
          (start (base:completion-session-start-column session)))
     (when (and point

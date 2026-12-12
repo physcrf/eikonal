@@ -105,8 +105,7 @@
                         com-completion-deliver)
                       :test #'eq)
         (let* ((buffer (base:completion-session-buffer session))
-               (point (and (eq buffer (eikonal.clim.esa.frame:current-buffer))
-                           (edit:point buffer)))
+               (point (current-buffer-cursor buffer))
                (line (base:completion-session-line session))
                (start (base:completion-session-start-column session)))
           (cond
@@ -130,7 +129,8 @@
       (when (eq command 'com-insert-item)
         (let ((buffer (eikonal.clim.esa.frame:current-buffer)))
           (when buffer
-            (completion-auto-start frame buffer (edit:point buffer))))))))
+            (completion-auto-start frame buffer
+                                   (current-buffer-cursor buffer))))))))
 
 (defun completion-flush-repaint (frame)
   "命令末尾把这一轮会话变化攒下的那次重画做掉。"

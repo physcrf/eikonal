@@ -25,14 +25,10 @@
                       (eikonal.editor.surface:document-editor-pane frame))
                      (t nil)))
          (session (and pane (document-surface-session pane))))
-    (when (and pane session)
-      (eikonal.editor.surface:document-surface-sync-buffer-point pane))
     (values frame pane session)))
 
 (defun %document-editor-after-edit (pane)
-  ;; CH1-D：编辑之后 buffer point 跟着 view-state caret 走。以前只在编辑**前**同步，
-  ;; 撤销/重做这类不经过这里；现在每次编辑收尾都把两份表示对齐，审计逐操作比较。
-  (eikonal.editor.surface:document-surface-sync-buffer-point pane)
+  ;; UC1.3：光标只有一个真相（session cursor），不再同步 buffer point。
   ;; 普通字符插入也要记「人在动」：以前只记方向键/聊天输入，编辑区连续打字时
   ;; 流式思考仍在 60ms 一次整段重排（长会话 300ms/次），字符输入排在重排后面
   ;; （用户 2026-11-24：思考时普通输入卡顿）。
@@ -132,7 +128,6 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (base:session-undo session))
-      (eikonal.editor.surface:document-surface-sync-buffer-point pane)
       (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
       (eikonal.editor.surface:document-surface-request-refresh pane))))
 
@@ -144,7 +139,6 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (base:session-redo session))
-      (eikonal.editor.surface:document-surface-sync-buffer-point pane)
       (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
       (eikonal.editor.surface:document-surface-request-refresh pane))))
 

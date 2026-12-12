@@ -1,18 +1,19 @@
-;;; check-caret-point.lisp --- CM2.0: audit the caret -> buffer point projection.
+;;; check-caret-point.lisp --- UC1.3: caret 的唯一真相是 session cursor。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-caret-point.lisp
-;;;   CHECK_CARET_POINT_STRICT=1 sbcl ...   ; fail on surface direct writes / drift
+;;;   CHECK_CARET_POINT_STRICT=1 sbcl ...   ; fail on surface direct writes
 ;;;
-;;; 位置真相是 session 的 `VIEW-STATE-CARET`；buffer backend 的 `EDIT:POINT` 只是
-;;; 它在活跃 buffer 上的投影。投影由 BASE 的 `%SESSION-SYNC-BUFFER-POINT` 维护，
-;;; 导航必须走 `DOCUMENT-SURFACE-APPLY-CARET` -> `SESSION-SET-CARET`，不能有 GUI
-;;; 命令直接 `EDIT:MOVE-CURSOR-TO-LINE` 挪 point 而不同步 caret。
+;;; UC1.3 起，GUI 的 caret 是 session cursor 的 location；buffer 的 `EDIT:POINT`
+;;; 只在 headless/后台路径使用，**不再由 GUI 同步**。导航必须走
+;;; `DOCUMENT-SURFACE-APPLY-CARET` -> `SESSION-SET-CARET`，不能有 GUI 命令直接
+;;; `EDIT:MOVE-CURSOR-TO-LINE` 挪 point。
 ;;;
 ;;; 这个手动探针做两件事：
 ;;;   1. 静态扫描 GUI 树里所有直接写 point 的站点；不受 allowlist 覆盖的
 ;;;      “surface 上下文”站点计数（strict 模式下非零即失败）。
 ;;;   2. 在真实 buffer surface 上跑一组导航（方向键/行首尾/词/段/跳转），每步断言
-;;;      caret 行 == point 行；另做一个负控制：直接挪 point 必须被探针抓到。
+;;;      caret == session cursor 的位置；负控制：直接挪 point 不得影响 GUI caret
+;;;      （点与 caret 是两份独立状态，只有 headless 读 point）。
 ;;;
 ;;; 不是门禁，不进 `make test`。
 
@@ -131,23 +132,26 @@
   (ignore-errors (eikonal.clim:frame-exit frame))
   (sleep 0.2))
 
-(defun caret-point-lines (pane)
-  "Return (values caret-line point-line caret-column point-column)."
+(defun caret-cursor-point (pane)
+  "Return (values caret cursor-position point)."
   (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (eikonal.base:session-document session)))
          (caret (and document (eikonal.editor.surface:document-surface-caret pane)))
-         (point (and (typep document 'eikonal.buffer:buffer) (eikonal.text.editing:point document))))
-    (when (and document caret point)
-      (multiple-value-bind (caret-line caret-column)
-          (eikonal.base:document-position-line-column document caret)
-        (values caret-line caret-column
-                (eikonal.text.editing:cursor-line-number point)
-                (eikonal.text.editing:cursor-column point))))))
+         (cursor (and session (eikonal.base:session-focus-cursor session)))
+         (cursor-position
+           (and cursor
+                (eikonal.focus:cursor-location cursor)
+                (eikonal.focus:location-position
+                 (eikonal.focus:cursor-location cursor))))
+         (point (and (typep document 'eikonal.buffer:buffer)
+                     (eikonal.text.editing:point document))))
+    (values caret cursor-position point)))
 
 (defun probe-buffer-projection ()
   (let* ((buffer (eikonal.base:make-text-buffer-from-string
                   (format nil "alpha beta gamma~%delta epsilon~%zeta eta theta~%iota~%")))
          (session (eikonal.base:make-buffer-document-session buffer))
+         (document (eikonal.base:session-document session))
          (frame (eikonal.editor.surface:open-document-session
                  session :title "caret point")))
     (unwind-protect
@@ -159,55 +163,53 @@
                                       (eikonal.editor.base::document-editor-editor-pane frame))))))
            (let ((pane (eikonal.editor.base::document-editor-editor-pane frame)))
              (labels ((sync (label)
-                        (multiple-value-bind (caret-line caret-column point-line point-column)
-                            (caret-point-lines pane)
+                        (multiple-value-bind (caret cursor-point position)
+                            (caret-cursor-point pane)
+                          (declare (ignore position))
                           (check label
-                                 (and caret-line point-line
-                                      (= caret-line point-line)
-                                      (= caret-column point-column))
-                                 (format nil "caret=~a:~a point=~a:~a"
-                                         caret-line caret-column point-line point-column))))
+                                 (and caret cursor-point
+                                      (eikonal.document:position-same-gap-p
+                                       document caret cursor-point))
+                                 (format nil "caret=~s cursor=~s"
+                                         caret cursor-point))))
                       (goto (line column)
                         (eikonal.base:session-set-caret
                          session
-                         (eikonal.base:document-line-column-position
-                          (eikonal.base:session-document session) line column))
-                        (eikonal.editor.surface:document-surface-invalidate-layout pane))
-                      (caret-line ()
-                        (nth-value 0 (caret-point-lines pane))))
+                         (eikonal.base:document-line-column-position document line column))
+                        (eikonal.editor.surface:document-surface-invalidate-layout pane)))
                ;; 起点
                (goto 1 2)
-               (sync "初始 caret 投影到 point")
+               (sync "初始 caret == session cursor")
                ;; 方向键
                (eikonal.editor.surface:document-surface-move-caret pane :right)
-               (sync "→ 后 caret 行 == point 行")
+               (sync "→ 后 caret == session cursor")
                (eikonal.editor.surface:document-surface-move-caret pane :left)
-               (sync "← 后 caret 行 == point 行")
+               (sync "← 后 caret == session cursor")
                (eikonal.editor.surface:document-surface-move-caret pane :down)
-               (sync "↓ 后 caret 行 == point 行")
+               (sync "↓ 后 caret == session cursor")
                (eikonal.editor.surface:document-surface-move-caret pane :up)
-               (sync "↑ 后 caret 行 == point 行")
+               (sync "↑ 后 caret == session cursor")
                ;; C-a / C-e
                (eikonal.editor.surface:document-surface-line-edge pane :start)
-               (sync "C-a 后 caret 行 == point 行")
+               (sync "C-a 后 caret == session cursor")
                (eikonal.editor.surface:document-surface-line-edge pane :end)
-               (sync "C-e 后 caret 行 == point 行")
+               (sync "C-e 后 caret == session cursor")
                ;; 词 / 段
                (eikonal.editor.surface:document-surface-move-by-word pane :forward)
-               (sync "M-f 后 caret 行 == point 行")
+               (sync "M-f 后 caret == session cursor")
                (eikonal.editor.surface:document-surface-move-by-word pane :backward)
-               (sync "M-b 后 caret 行 == point 行")
+               (sync "M-b 后 caret == session cursor")
                (eikonal.editor.surface:document-surface-move-by-paragraph pane :forward)
-               (sync "C-↓（段）后 caret 行 == point 行")
+               (sync "C-↓（段）后 caret == session cursor")
                (eikonal.editor.surface:document-surface-move-by-paragraph pane :backward)
-               (sync "C-↑（段）后 caret 行 == point 行")
+               (sync "C-↑（段）后 caret == session cursor")
                ;; 跳转（:FULL 落帧路径）
                (eikonal.editor.surface:document-surface-goto-position
-                pane (eikonal.document:document-end-position (eikonal.base:session-document session)))
-               (sync "跳转到文末后 caret 行 == point 行")
+                pane (eikonal.document:document-end-position document))
+               (sync "跳转到文末后 caret == session cursor")
                (goto 0 0)
-               (sync "跳回文首后 caret 行 == point 行")
-               ;; FM1.5：hit-test 的 cursor 入口。
+               (sync "跳回文首后 caret == session cursor")
+               ;; hit-test 的 cursor 入口。
                (let* ((rect (eikonal.editor.surface::document-surface-caret-rect pane))
                       (cursor (and rect
                                    (multiple-value-bind (x1 y1 x2 y2)
@@ -218,27 +220,26 @@
                                       (round (/ (+ y1 y2) 2)))))))
                  (check "hit-test 返回 text-cursor"
                         (typep cursor 'eikonal.focus:text-cursor))
-                 (check "hit-test cursor 的 navigable 是 session document"
+                 (check "hit-test cursor 的 document 是 session document"
                         (and cursor
-                             (eq (eikonal.base:session-document session)
-                                 (eikonal.focus:location-navigable
-                                  (eikonal.focus:cursor-location cursor))))))
-               ;; 负控制：直接挪 point（模拟 isearch 现在的路径）必须被探针抓到，
-               ;; 再 SESSION-SET-CARET 回去必须恢复一致。
-               (let* ((document (eikonal.base:session-document session))
-                      (point (eikonal.text.editing:point document))
-                      (before (caret-line)))
+                             (eq document
+                                 (eikonal.focus:navigable-document
+                                  (eikonal.focus:location-navigable
+                                   (eikonal.focus:cursor-location cursor)))))))
+               ;; 负控制：point 是 headless 状态，直接挪不得改变 GUI caret。
+               (let ((before (eikonal.editor.surface:document-surface-caret pane))
+                     (point (eikonal.text.editing:point document)))
                  (eikonal.text.editing:move-cursor-to-line point 2 0)
-                 (multiple-value-bind (caret-line caret-column point-line point-column)
-                     (caret-point-lines pane)
-                   (check "负控制：直接挪 point 会被投影探针抓到"
-                          (and caret-line point-line
-                               (or (/= caret-line point-line)
-                                   (/= caret-column point-column)))
-                          (format nil "caret=~a:~a point=~a:~a before=~a"
-                                  caret-line caret-column point-line point-column before)))
-                 (eikonal.base:session-set-caret session (eikonal.editor.surface:document-surface-caret pane))
-                 (sync "按 caret 重新同步 point 后恢复一致")))))
+                 (let ((after (eikonal.editor.surface:document-surface-caret pane)))
+                   (check "负控制：直接挪 buffer point 不影响 GUI caret"
+                          (and before after
+                               (eikonal.document:position-same-gap-p
+                                document before after))
+                          (format nil "before=~s after=~s point-line=~a"
+                                  before after
+                                  (eikonal.text.editing:cursor-line-number point))))
+                 ;; point 回到 headless 默认位置，别把探针现场留脏。
+                 (eikonal.text.editing:move-cursor-to-line point 0 0)))))
       (close-frame frame))))
 
 ;;; ---------------------------------------------------------------------------

@@ -14,6 +14,8 @@
   (:import-from #:eikonal.clim.esa.minibuffer
                 #:display-message)
   (:import-from #:eikonal.editor.base
+                #:current-cursor
+                #:current-buffer-cursor
                 #:word-boundary-offset
                 #:block-fold-unfold-position
                 #:isearch-document-surface
@@ -500,7 +502,6 @@
    #:com-document-surface-extend-selection
    #:com-document-surface-set-mark
    #:com-document-surface-clear-mark
-   #:document-surface-sync-buffer-point
    #:com-document-editor-quit
    #:%document-editor-session-and-pane
    #:%document-editor-after-edit
@@ -795,7 +796,6 @@
    #:%document-surface-normalize-position
    #:%document-surface-normalize-range
    #:%document-surface-ordered-range
-   #:%document-surface-sync-buffer-point
    #:+inline-object-caret-gap+
    #:canonical-document-position
    #:document-copy-fragment-for-range

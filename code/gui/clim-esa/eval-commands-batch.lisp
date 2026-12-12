@@ -94,7 +94,7 @@
     (if (null buffer)
         (display-message "没有当前缓冲区。")
         (handler-case
-            (let* ((offset (base:buffer-character-offset buffer))
+            (let* ((offset (base:buffer-character-offset buffer (eikonal.editor.base:current-cursor)))
                    (mode (base:buffer-mode buffer))
                    (text (doc:document-plain-text buffer))
                    (start (%eval-now-ms)))
@@ -124,7 +124,7 @@
                   (multiple-value-bind (begin end)
                       (base:mode-defun-bounds
                        (base:buffer-mode buffer) buffer
-                       (base:buffer-character-offset buffer))
+                       (base:buffer-character-offset buffer (eikonal.editor.base:current-cursor)))
                     (setf *last-eval-buffer* buffer
                           *last-eval-form-positions* (list (cons begin end)))
                     (%decorate-eval-form buffer begin end))))
@@ -144,7 +144,7 @@
     (if (null buffer)
         (display-message "没有当前缓冲区。")
         (handler-case
-            (let* ((offset (base:buffer-character-offset buffer))
+            (let* ((offset (base:buffer-character-offset buffer (eikonal.editor.base:current-cursor)))
                    (mode (base:buffer-mode buffer))
                    (text (doc:document-plain-text buffer)))
               (multiple-value-bind (start end)
@@ -174,7 +174,7 @@
     (if (null buffer)
         (display-message "没有当前缓冲区。")
         (handler-case
-            (let* ((offset (base:buffer-character-offset buffer))
+            (let* ((offset (base:buffer-character-offset buffer (eikonal.editor.base:current-cursor)))
                    (mode (base:buffer-mode buffer))
                    (text (doc:document-plain-text buffer)))
               (multiple-value-bind (start end)

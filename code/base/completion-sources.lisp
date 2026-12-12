@@ -6,7 +6,10 @@
 ;;; 把候选写回缓冲区
 ;;; ---------------------------------------------------------------------------
 
-(defun replace-completion-region (buffer spec new-text)
+(defun replace-completion-region (buffer spec new-text &optional (point (edit:point buffer)))
+  "把 BUFFER 的补全区间换成 NEW-TEXT，并把 POINT 挪到新文本末尾。
+
+POINT 缺省是 buffer 的 headless point；GUI 调用方必须传 session cursor（UC1.3）。"
   "把 SPEC 的区间换成 NEW-TEXT，返回替换后光标所在的列。
 
 替换走 `DOCUMENT-REPLACE`：节点 -> item、装饰平移、只读检查都在 document 层，
@@ -32,10 +35,9 @@
       (document-line-column-position buffer line-number end-column))
      (list (eikonal.document:make-text-run new-text)))
     ;; 光标在区间里（调用者保证 point 在 start..end 之间）；替换后落在新文本末尾。
-    (let ((point (edit:point buffer)))
-      (when (= (edit:cursor-line-number point) line-number)
-        (setf (edit:cursor-column point)
-              (+ start-column (length new-text)))))
+    (when (= (edit:cursor-line-number point) line-number)
+      (setf (edit:cursor-column point)
+            (+ start-column (length new-text))))
     (+ start-column (length new-text))))
 
 ;;; ---------------------------------------------------------------------------

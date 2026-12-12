@@ -9,13 +9,17 @@
 
 (define-buffer-command (com-comment-line global-table :name "Comment line") ()
   "用当前模式的 `:COMMENT-SYNTAX` 注释当前行。"
-  (edit:comment (edit:point buffer) edit:line :forward
-                :comment-syntax (base:buffer-comment-syntax buffer)))
+  (let ((cursor (current-cursor)))
+    (when cursor
+      (edit:comment cursor edit:line :forward
+                    :comment-syntax (base:buffer-comment-syntax buffer)))))
 
 (define-buffer-command (com-uncomment-line global-table :name "Uncomment line") ()
   "去掉当前行行首的 `:COMMENT-SYNTAX`。"
-  (edit:uncomment (edit:point buffer) edit:line :forward
-                  :comment-syntax (base:buffer-comment-syntax buffer)))
+  (let ((cursor (current-cursor)))
+    (when cursor
+      (edit:uncomment cursor edit:line :forward
+                      :comment-syntax (base:buffer-comment-syntax buffer)))))
 
 (register-internal-command 'com-comment-line)
 (register-internal-command 'com-uncomment-line)

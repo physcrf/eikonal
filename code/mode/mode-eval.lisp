@@ -19,10 +19,12 @@ mode may scan IN-PACKAGE and set it.")
   (:method (package (buffer buffer))
     (setf (buffer-package-slot buffer) (find-package package))))
 
-(defun buffer-character-offset (buffer)
-  "Point's 0-based character offset into BUFFER's plain text."
-  (let* ((point (edit:point buffer))
-         (line (edit:cursor-line-number point))
+(defun buffer-character-offset (buffer &optional (point (edit:point buffer)))
+  "POINT（缺省是 buffer 的 headless point）在 BUFFER 纯文本里的 0 起字符偏移。
+
+GUI 命令必须传 session cursor（UC1.3）；默认的 EDIT:POINT 只服务 headless/后台。
+"
+  (let* ((line (edit:cursor-line-number point))
          (column (edit:cursor-column point))
          (text (doc:document-plain-text buffer))
          (length (length text))

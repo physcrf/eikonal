@@ -142,13 +142,6 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便�
       (setf (base:view-state-selection (base:session-view-state session)) range)
       range)))
 
-(defun %document-surface-sync-buffer-point (session position)
-  "把 buffer 的 document point 挪到 POSITION；实现收在 BASE 的 SESSION 层。
-
-GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过它，point 就分叉。
-现在唯一实现是 EIKONAL.BASE::%SESSION-SYNC-BUFFER-POINT，GUI 只做转发。"
-  (base::%session-sync-buffer-point session position))
-
 (defun document-surface-fold-block-gap (document position)
   "把「块路径上的缝隙」折成块内第一个叶子缝隙；其它位置原样返回。
 
@@ -182,7 +175,6 @@ GUI 以前自己算扁平偏移/行列；undo/redo 等非 GUI 路径不会经过
             (eikonal.editor.surface:document-surface-caret-goal pane) nil
             (eikonal.editor.surface:document-surface-caret-prefix pane) nil
             (base:view-state-caret state) position)
-      (%document-surface-sync-buffer-point session position)
       (let ((mark (eikonal.editor.surface:document-surface-mark pane)))
         (setf (base:view-state-selection state)
               (and mark (%document-surface-ordered-range mark position)))))

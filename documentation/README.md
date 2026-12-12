@@ -105,7 +105,7 @@
 
 ### 当前任务
 
-**当前任务：UC1 已开工（UC0–UC1.2 完成，2026-12-12；UC1.3 起未开工）；FM4 焦点上下文图已立（design，F4.0 文档收敛已完成，代码未开工）；CG6 CLIM 投影运行时已规划（design，2026-12-12，未开工）。**
+**当前任务：UC1 已开工（UC0–UC1.3 完成，2026-12-12；UC1.4 起未开工）；FM4 焦点上下文图已立（design，F4.0 文档收敛已完成，代码未开工）；CG6 CLIM 投影运行时已规划（design，2026-12-12，未开工）。**
 UC1（[任务页](tasks/2026-12-12-UC1-document-cursor-projection.md)）是 DC1 之后的
 根基统一规划：document 是 Lisp 对象序列/内容真相，cursor 是指向对象的指针
 （location+position+revision，加选区/goal），GUI 是两者的投影。统一口径是
@@ -119,7 +119,9 @@ L2 binding。切片 UC0–UC9；UC0 已完成（红基线探针 4 个 + 读点�
 :builder、tree text index 加 edit-epoch、buffer 的 annotations 只剩 decorations
 一份；合同 §1.1 + I10–I14 落进 model-and-interaction）；UC1.2 也已完成
 （`document-cursor` 是 `focus:text-cursor` 子类、`navigable=` 结构身份、11 个单位
-含 `:line-start`，parity 1025/0）。UC1.3 起未开工，状态以任务页 §8 为准。
+含 `:line-start`，parity 1025/0）；UC1.3 完成（`current-cursor` 返回 session
+cursor、`%caret-cache`/point 同步删除、GUI `edit:point` 读点清零）。UC1.4 起
+未开工，状态以任务页 §8 为准。
 FM4（[任务页](tasks/2026-12-12-FM4-focus-context-graph.md)）是焦点模型的收敛规划：
 **嵌套不能只靠栈**，改成 `focus-context` 树 + 每 frame 一条 active-path + modal
 layer + scope 代数（enter/exit/suspend/resume/reconcile/reanchor）；`binding` 只是

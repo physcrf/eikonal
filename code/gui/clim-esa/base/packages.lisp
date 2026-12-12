@@ -198,6 +198,8 @@
    #:command-metadata-key-p
    ;; Switch mode: replace the view in every pane that shows the buffer (see MODE.LISP).
    #:set-buffer-mode
+   #:current-cursor
+   #:current-buffer-cursor
    #:with-current-cursor
    #:register-document-surface-motion-unit
    #:document-editor

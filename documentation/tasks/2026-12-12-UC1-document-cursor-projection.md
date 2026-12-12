@@ -1,6 +1,6 @@
 # UC1 根基统一：document 对象序列 + cursor 指针 + GUI 投影（设计）
 
-> 状态：**in-progress（2026-12-12：UC0–UC1.2 完成；UC1.3 起未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-12：UC0–UC1.3 完成；UC1.4 起未开工）**。拥有文件：本文件、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。第三版按 2026-12-12 评审修订：内容权威源按
 > backend 分权（§0.5）、site/cursor 基数（§0.6）、scope 身份（§0.7）、读路径探针
@@ -254,9 +254,9 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 
 | 状态/入口 | 位置 | 现状 | 分叉点 |
 | --- | --- | --- | --- |
-| `edit:document-cursor` | [document-cursor.lisp:42](../../code/buffer/storage/document-cursor.lisp#L42) | 只有 `document` + `position`；不是 `focus:cursor` | 与 view cursor 两个类，靠 line/column 同步 |
+| `edit:document-cursor` | [document-cursor.lisp:44](../../code/buffer/storage/document-cursor.lisp#L44) | **UC1.2 已收口**：`focus:text-cursor` 子类；document/position 从 location 派生 | 不再是第二个类 |
 | `focus:text-cursor` | [types.lisp:119](../../code/focus/types.lisp#L119) | `location` + `anchor` + `marks`；session 的 view cursor | 文档选区不用它的 anchor/marks |
-| `view-state` caret cache | [document-session.lisp:76](../../code/base/document-session.lisp#L76) | `%caret-cache`；cursor 创建前回落 | 与 cursor 两处 store |
+| `view-state` caret cache | `document-session.lisp` | **UC1.3 已删**：session 创建时即建 live cursor，caret 只读 location | 无第二 store |
 | session selection | [document-session.lisp:80](../../code/base/document-session.lisp#L80) | `%selection`（document range） | 与 cursor anchor 两份选区 |
 | session mark | [document-session.lisp:87](../../code/base/document-session.lisp#L87) | `%mark`（锚点） | 第三个选区写点 |
 | pane mark | [document-surface.lisp:202](../../code/gui/clim-esa/document-surface.lisp#L202) | surface 自己的 mark | 与 session/site 不共享 |
@@ -267,10 +267,9 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 
 直接后果：
 
-- 同一个文本 buffer 在 GUI 里同时有 `edit:point`（buffer cursor）与
-  `session-focus-cursor`（view cursor）；`%session-sync-buffer-point` 用
-  line/column 把 session 位置投影到 point。两个窗格各有一份 session cursor，
-  但 buffer point 只有一份，谁是真光标取决于调用点。
+- **UC1.3 已收口**：GUI 的 `current-cursor` 返回 session cursor；`edit:point` 只
+  服务 headless/后台，`%session-sync-buffer-point` 与 `%caret-cache` 已删，两个
+  窗格同 buffer 各有一份 cursor（`check-view-pointer` 8/0）。
 - 选区至少有五个写点：site mark、pane mark、`view-state-mark`、
   `view-state-selection`、cursor anchor/marks。文档选区走 pane mark +
   `view-state-selection`；focus 的 anchor/marks 只在 question/picker 用。
@@ -331,9 +330,14 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
   `session-focus-cursor` 同类（`make-document-cursor` 是唯一构造入口，setter 折
   canonical）；`clone`/detach/print/cursor-buffer/line/column 在新类上都有方法。
 - `(setf document-cursor-position)` 的写点仍在（cursor 原语/编辑映射），但现在只
-  改继承的 location；`%caret-cache` 仍 3 个访问（UC1.3 删槽）。
-- `session-focus-cursor` 每次读仍重建 location（`document-session.lisp:350-397`）；
-  UC1.3 再决定是否缓存。
+  改继承的 location。
+- **UC1.3 已收口**：`%caret-cache` 槽与 `%session-sync-buffer-point`/
+  `%session-sync-focus-cursor` 已删；`make-document-session` 创建时建 live cursor；
+  GUI 的 `current-cursor` 返回它，19 个 `gui-caret` 读点全部迁到
+  `current-buffer-cursor`；`com-move`（C-a/C-e/M-e/M-a 等）在 document surface
+  上移动 session cursor 并走 `document-surface-apply-caret`。
+- `session-focus-cursor` 每次读仍重建 location（clamp 越界位置），UC1.4 之后可再
+  决定缓存；现在没有第二份 caret。
 
 **写点（selection / mark / goal）**
 
@@ -349,17 +353,17 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 
 **读点（`check-cursor-reads.py`，UC0 新增）**
 
-- 基线：**72** 个读点，其中 GUI 69；按类别：
-  - `gui-caret` **19**：GUI document 命令把 `edit:point` 当当前光标，UC1.3 的
-    清零目标（completion/indent/comment/isearch/query-replace/document 默认 cursor）。
-  - `gui-fallback` 50：无 surface 的 fallback / 列表 / 初始化，允许保留但必须标
-    理由（`with-current-cursor` 的 `current-cursor` 仍返回 `edit:point`，本身要
-    在 UC1.3 改）。
-  - `base-headless` / `buffer-headless` / `cursor-adapter`：headless/后台路径。
-- 最危险的不是计数，是**读到的不是同一个真相**：两个窗格看同一 buffer 时
-  `edit:point` 只有一份（buffer 单 site），A 窗格移动会改 B 窗格命令读到的
-  point；`current-line-number`/`current-column` 继承这个分叉；6 个不同步 point
-  的 caret 写点会让读到旧位置；块内/嵌套位置经 line/column 投影后无法表示。
+UC1.3 后基线：**55** 个读点（GUI 49），按类别：
+  - `gui-caret` **0**：GUI document 命令已全部走 `current-cursor`/
+    `current-buffer-cursor`；`--target gui-caret` 通过。
+  - `gui-fallback` / `gui-entry` 49：无 surface 的 fallback、列表、行号/列号
+    入口与 `set-buffer-caret-line-column` 的后台分支；允许保留，但每条都必须是
+    “没有 session 才有意义”的回退（不是第二 caret）。
+  - `base-headless` / `buffer-headless` / `cursor-adapter`：通用入口的缺省
+    point、buffer 自身定义与 cursor 适配器。
+- 危险分叉已消除：两个窗格看同一 buffer 时 `edit:point` 只有一份，但 GUI 不再
+  读它；`current-cursor` 返回各自 session 的 live cursor。通用 base 入口
+  （completion/fragment/mode-eval）保留 point 缺省，GUI 调用方显式传 cursor。
 - `--target gui-caret` 是 UC1.3 的退出判据；`--strict` 只降不升。
 
 **内容（UC0 审计新增）**
@@ -512,7 +516,7 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 - 理由：不必改 vendored 的 text-editing 协议，也不必让 focus 依赖 document；
   一个类族、两套方法名，迁移期最短。
 
-### D3 一个 view 一个 live pointer；buffer point 是 headless fallback
+### D3 一个 view 一个 live pointer；buffer point 是 headless fallback（**UC1.3 已实现**）
 
 - 每个 session 一个 live cursor（`view-state-focus-cursor`）；cursor 在 session
   绑定 document 时创建（或首次访问时创建并立即存入），不再保留 pre-cursor
@@ -722,7 +726,7 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
   `session-focus-cursor` 与 `edit:point` 同类；无 `NO-APPLICABLE-METHOD`；
   10 个单位 parity 全绿。
 
-### UC1.3 一个 view 一个 live pointer（2 天）
+### UC1.3 一个 view 一个 live pointer（2 天；**完成 2026-12-12**，见 §8）
 
 **做**：
 
@@ -1150,6 +1154,64 @@ cursor anchor）；goal 在 site 与 pane 两处、cursor 没有；focus 投影�
 - `navigable-focus-mode` 只读仍报 `:caret`（UC1.5 的 D-READONLY）。
 - `session-focus-cursor` 每次读仍重建 location；UC1.3 处理一个 view 一个 live
   pointer 时再决定缓存。
+
+### UC1.3 一个 view 一个 live pointer（2026-12-12，完成）
+
+**改了哪些文件**：
+
+- `code/base/document-session.lisp`：删 `%caret-cache` 槽；`view-state-caret`
+  读/写只走 live cursor 的 location；`make-view-state` 不再收 `:caret`；
+  `make-document-session` 创建时调用 `session-focus-cursor` 建好 cursor；
+  `session-focus-cursor` 只 clamp 越界位置并重建 location。
+- `code/base/document-session-edit.lisp`：删 `%session-sync-buffer-point` 与
+  `%session-sync-focus-cursor` 的调用/定义；`%session-note-caret` 只写 cursor。
+- `code/gui/clim-esa/base/with-current-cursor.lisp`：`current-cursor` 返回 session
+  cursor（无 session 才回 point）；新增 `current-buffer-cursor`；
+  `current-line-number/column` 跟随 cursor。
+- `code/gui/clim-esa/base/motion-table.lisp`：`com-move` 在 document surface 上
+  移动 session cursor，再走 `document-surface-apply-caret`（C-a/C-e/M-e/M-a 等
+  不再读 buffer point；line view/后台仍走 point）。
+- `code/gui/clim-esa/{comment-commands,lisp-indent-command,completion-hooks,
+  completion-request,completion,isearch,isearch-query-replace,eval-commands,
+  eval-commands-batch,help}.lisp`：GUI 读写光标改用 `current-cursor`/
+  `current-buffer-cursor`。
+- `code/gui/clim-esa/{document-surface-caret,document-surface-command-table,
+  document-editor-commands,chat/chat-input-edit}.lisp`：删 buffer point 同步。
+- `code/base/{completion,completion-sources,fragment-buffer}.lisp`、
+  `code/mode/mode-eval.lisp`：通用入口加可选 cursor 参数；缺省 point 只服务
+  headless/后台，GUI 调用方显式传 session cursor。
+- `dev/probes/check-caret-point.lisp`：契约改为 caret == session cursor；负控制
+  改为“直接挪 point 不影响 GUI caret”。
+- `dev/probes/check-view-pointer.lisp`（新）：同 buffer 两窗格两个 cursor、
+  A→B→A、后台 buffer 编辑 8/0。
+- `dev/probes/check-cursor-reads.py`/`dev/cursor-reads.json`：分类更细
+  （`gui-caret`/`gui-fallback`/`headless`），基线 72→55，`gui-caret` 19→0。
+- `dev/probes/check-cursor-motion.lisp`：M-e/M-a 改按 caret 比较（不再读 point）。
+
+**命令 / 数字**：
+
+- `check-cursor-reads --target gui-caret` → **0**（`--strict` 也通过；基线
+  `total 55 / gui 49 / gui-caret 0`）。
+- `check-view-pointer` 8/0；`check-caret-point` 17/0（静态 surface 直写 0）；
+  `check-cursor-motion` 53/0；`check-caret-escape/spelling/involution` 全绿；
+  `check-dormant-caret` 7/0、`check-split-pane-focus` 24/0、
+  `check-multi-frame-focus` 10/0、`check-external-document-map` 2/0；
+  completion/command/isearch/table/smex 探针全绿；content-truth 31/0；
+  `check-cursor-single-truth` 20/7（GUI same-object 已绿；余 UC1.4/1.6）。
+- `make test` 383/0；`make test-fast` 全绿（2380 ms）；`EIKONAL_RUN=0 ./run.sh`
+  构建 EXIT=0（warning 仍只来自 harness 重复定义）。
+
+**偏差 / 遗留**：
+
+- 选区仍走 pane mark + `view-state-selection`（UC1.4）；`com-move` 移动后
+  `document-surface-apply-caret` 会按现有 mark 更新选区，和旧命令语义一致。
+- `com-move-display-line`（M-x 的 display-line 移动）仍用 site point：GUI 方向键
+  已绑 surface 命令，这条留到 UC1.4 的 site 收敛一起处理。
+- `buffer point` 仍是 headless 编辑入口（yank/表格/line view 的旧命令树）；
+  UC1.4 统一 mark/site 时再审计。
+- 未跑：`make smoke`、真实窗口 L3 按键矩阵（离屏 frame + 命令/焦点探针覆盖）。
+- `run-turn.lisp` 的未提交 EM1 eval 改动（`EM1_READ_MAX_BYTES`，08:44 遗留）按
+  用户要求随本次提交一起入库，不属于 UC1 逻辑。
 
 ## 9. 相关
 

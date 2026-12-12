@@ -13,7 +13,7 @@
 循环。候选来源是缓冲区的 `COMPLETION-FUNCTIONS`（默认是当前缓冲区里的词）。"
   (let* ((frame eikonal.clim:*application-frame*)
          (buffer (eikonal.clim.esa.frame:current-buffer))
-         (point (and buffer (edit:point buffer)))
+         (point (current-buffer-cursor buffer))
          (session (and frame (frame-completion-session frame))))
     (cond
       ((null buffer)
@@ -60,14 +60,14 @@
       (let* ((items (base:completion-session-items session))
              (common (base:completion-common-prefix items))
              (buffer (base:completion-session-buffer session))
-             (point (and (eq buffer (eikonal.clim.esa.frame:current-buffer)) (edit:point buffer))))
+             (point (current-buffer-cursor buffer)))
         (cond
           ((null point)
            (completion-end-session frame))
           ((> (length common)
               (length (base:completion-session-prefix session)))
            (let ((spec (completion-session-spec session point)))
-             (base:replace-completion-region buffer spec common)
+             (base:replace-completion-region buffer spec common point)
              (setf (base:completion-session-prefix session) common
                    (base:completion-session-index session) -1)
              (completion-session-scroll session)

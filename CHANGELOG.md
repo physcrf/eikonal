@@ -13,6 +13,26 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 UC1.3 一个 view 一个 live pointer（完成，带偏差）**：
+  `current-cursor` 现在返回 session 的 live cursor（无 session 才回 buffer
+  `edit:point`）；删除 `%caret-cache` 与 `%session-sync-buffer-point`/
+  `%session-sync-focus-cursor`，`make-document-session` 创建时就建好 cursor，
+  `view-state-caret` 只读写 cursor 的 location。GUI 的 19 个 `gui-caret`
+  `edit:point` 读点全部迁到 `current-cursor`/`current-buffer-cursor`（completion/
+  comment/indent/isearch/query-replace/eval/help），`com-move`（C-a/C-e/M-e/M-a
+  等）在 document surface 上移动 session cursor 并走
+  `document-surface-apply-caret`。`check-cursor-reads` 基线 72→55，
+  `gui-caret` 19→0，`--target gui-caret` 通过。新增 `check-view-pointer`（同
+  buffer 两窗格各自 cursor/A→B→A/后台编辑）8/0；`check-caret-point` 契约改为
+  caret == session cursor 并加“挪 point 不影响 GUI caret”负控制（17/0）；
+  `check-cursor-single-truth` 20/7（GUI same-object 已绿）。偏差：选区仍走
+  pane mark + view-state（UC1.4）；`com-move-display-line` 与旧 line-view/表格
+  point 命令留 UC1.4 的 site 收敛。验证：`make test` 383/0、`test-fast` 全绿、
+  `EIKONAL_RUN=0 ./run.sh` EXIT=0；未跑 smoke/活窗 L3。
+- **2026-12-12 EM1 eval 工作树改动入库**：`dev/agent-eval/bugfix/run-turn.lisp`
+  增加 `EM1_READ_MAX_BYTES` 并透传到 tool-result pruner policy（用户要求与
+  UC1.3 一起提交；不是 UC1 逻辑）。
+
 - **2026-12-12 UC1.2 指针代数 + 单位 parity（完成，带偏差）**：
   `eikonal.buffer:document-cursor` 改为 `eikonal.focus:text-cursor` 的兼容子类
   （删 document/%position 槽，document 从 `navigable-document` 派生，position

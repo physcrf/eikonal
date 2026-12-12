@@ -626,24 +626,26 @@ second para! end")))))
                   (buffer (eikonal.editor.base:buffer-of-pane pane))
                   (start (unit-motion-position 0 0)))
              (goto pane start)
-             (eikonal.editor.base::com-move
-              :buffer buffer :unit eikonal.text.editing:sentence :direction :forward)
+             (let ((eikonal.clim:*application-frame* frame))
+               (eikonal.editor.base::com-move
+                :buffer buffer :unit eikonal.text.editing:sentence
+                :direction :forward))
              (check "M-e 与 document-motion :sentence 同目标"
                     (same document
-                          (eikonal.buffer:document-cursor-position
-                           (eikonal.text.editing:point buffer))
+                          (caret pane)
                           (expected document start eikonal.text.editing:sentence :forward))
-                    (format nil "point=~a" (eikonal.text.editing:point buffer)))
+                    (format nil "caret=~a" (caret pane)))
              (let ((from (unit-motion-position 0 23)))
                (goto pane from)
-               (eikonal.editor.base::com-move
-                :buffer buffer :unit eikonal.text.editing:sentence :direction :backward)
+               (let ((eikonal.clim:*application-frame* frame))
+                 (eikonal.editor.base::com-move
+                  :buffer buffer :unit eikonal.text.editing:sentence
+                  :direction :backward))
                (check "M-a 与 document-motion :sentence 同目标"
                       (same document
-                            (eikonal.buffer:document-cursor-position
-                             (eikonal.text.editing:point buffer))
+                            (caret pane)
                             (expected document from eikonal.text.editing:sentence :backward))
-                      (format nil "point=~a" (eikonal.text.editing:point buffer)))))
+                      (format nil "caret=~a" (caret pane)))))
         (close-frame frame)))
     ;; 8.4 C-down / C-up（surface 的段落命令）与 :paragraph 同目标。
     (multiple-value-bind (frame pane) (open-unit-frame "unit paragraph")

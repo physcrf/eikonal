@@ -90,7 +90,10 @@ the paste is no worse than before."
             (setf (getf attributes :presentation) replacement)))))
     attributes))
 
-(defun insert-fragment (buffer fragment)
+(defun insert-fragment (buffer fragment &optional (point (edit:point buffer)))
+  "把 FRAGMENT 插到 BUFFER 的 POINT；POINT 缺省是 headless point。
+
+GUI 调用方应传 session cursor（UC1.3）；line view/后台没有 session 时用 point。"
   "Insert FRAGMENT at BUFFER's point and answer (values START END), where START
 and END are (LINE COLUMN) lists describing the inserted range.
 
@@ -99,8 +102,7 @@ decoration arithmetic as typing), so undo/listeners see one ordinary document
 edit; the fragment's annotations become decorations over the inserted range.
 Fragment annotations are newest first; they are added oldest first so the newest
 still wins in LINE-DECORATION-LIST."
-  (let* ((point (edit:point buffer))
-         (line (edit:cursor-line-number point))
+  (let* ((line (edit:cursor-line-number point))
          (column (edit:cursor-column point)))
     (insert-nodes-at-cursor buffer point
                             (doc:document-fragment-nodes fragment))

@@ -51,11 +51,14 @@ DEFINITION_PREFIX = re.compile(r"\(\s*def(?:method|generic|un|ine)\s+$")
 # 只应剩 headless fallback。
 CATEGORIES = {
     # GUI(document) 命令把 buffer point 当当前光标：UC1.3 要清零的“必须迁移”集合。
-    "code/base/completion.lisp": "gui-caret",
-    "code/base/completion-sources.lisp": "gui-caret",
-    "code/base/fragment-buffer.lisp": "gui-caret",
+    # 这些是 base 的通用入口：默认 point 只服务 headless/后台；GUI 调用方
+    # 必须显式传 session cursor（UC1.3 已逐个更新）。
+    "code/base/completion.lisp": "base-headless",
+    "code/base/completion-sources.lisp": "base-headless",
+    "code/base/fragment-buffer.lisp": "base-headless",
+    "code/mode/mode-eval.lisp": "base-headless",
+    # GUI document 命令仍把 buffer point 当当前光标。
     "code/base/document.lisp": "gui-caret",
-    "code/mode/mode-eval.lisp": "gui-caret",
     "code/gui/clim-esa/comment-commands.lisp": "gui-caret",
     "code/gui/clim-esa/lisp-indent-command.lisp": "gui-caret",
     "code/gui/clim-esa/completion-hooks.lisp": "gui-caret",
