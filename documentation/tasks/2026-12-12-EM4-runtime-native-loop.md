@@ -134,8 +134,21 @@ UI 仍要看真窗；先把“验证 + 证据”合成一次调用，提交仍�
   `PROBE: PASS (live)`，盘上为 2；截图 `.scratch/em4/live/window3.png`。此前
   09:13 那次用磁盘 stamp 1814134817 失败，是因为 bridge 在 turn start 忙、
   brief 回退磁盘；现在 brief 带 buffer revision，一次过。
-- **下一步**：跑不带精确参数的自然 bug（caret/paragraph-origin），量
-  calls/tokens/wall；再补 finish:true 的 ACCEPTED 路径与父提交预热。
+- **自然 mini-fixture（2026-12-12 09:19，离屏真模型）**：`sample5.lisp` 的
+  `ATTEMPT-SAMPLE` 返回 3，探针 `check-attempt-sample.lisp` 期望 2；prompt 只给
+  绝对路径、症状和“优先 repair-attempt”，**不给** old/new/revision。结果：
+  `completed`、**13 steps / 16 tool calls / 42,116 tokens**（input 34,811 /
+  output 7,305）、**40.3s**、2 次 tool-error；模型先用 lisp-inspect/bash/read/grep
+  探索，然后
+  `repair-attempt {name:ATTEMPT-SAMPLE, old:"3", new:"2", revision:1097746452,
+  probe:check-attempt-sample.lisp, live:true}` 一次 patch+live probe 通过，盘上为
+  2；绿后还 read 了一次确认。
+  - 传进去的 1097746452 是磁盘 stamp；工具解析成 buffer revision 1 后成功，
+    说明 S2.2 在自然输入下也生效。
+  - 这是合成的小任务，不是仓库真 bug，也没有 DSH 对照；42k/13 steps 不能直接
+    当“比 DSH 快”的证据。
+- **下一步**：跑仓库真 bug（caret/paragraph-origin）并配 DSH 同任务对照；补
+  finish:true 的 ACCEPTED 路径与父提交预热。
 - **评测交互**：带 `check-*.lisp` 的 repair prompt 现在会多一段 brief；回放
   EM1/EM3 的 calls/tokens 对照时设 `EIKONAL_CASE_BRIEF=0`。
 

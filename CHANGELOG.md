@@ -88,8 +88,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   `repair-attempt` 在文件已打开时用 `:read-file` 把磁盘 stamp 解析成 buffer
   revision，并在结果里报 `REVISION`；成功的 bridge outline 标成 `buffer outline`。
   真窗复测：`sample4.lisp` 1→2，**1 次** `repair-attempt`、2 steps、input 22,266 /
-  output 912 / cache-read 23,936、`PROBE: PASS (live)`。`check-case-brief` 11/0、
-  `check-repair-attempt` 16/0；BUILD-OK。
+  output 912 / cache-read 23,936、`PROBE: PASS (live)`。自然 mini-fixture（不给
+  old/new/revision）：13 steps / 16 calls / 42,116 tokens / 40.3s，模型用磁盘
+  stamp 1097746452 调 `repair-attempt`，工具解析成 buffer revision 1 后 live PASS。
+  `check-case-brief` 11/0、`check-repair-attempt` 16/0；BUILD-OK。
 
 - **2026-12-12 FM1.4 第一片：M-x 选中项走 list cursor**：`smex-session` 去掉裸
   `selected`，改用 `eikonal.focus:list-cursor` + 派生 `list-navigable`；
