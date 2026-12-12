@@ -100,7 +100,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-document-scrollbar-gadget.lisp` | CG1.6：document surface 的滚动条是 6px thin gadget（启用/宽度/max/value 跟随滚动；5 项） |
 | `check-split-layout.lisp` | CG1.6：manual-hrack 分窗，group 变换 0/361、surface 左右分开（4 项） |
 | `check-multi-frame-focus.lisp` | FM1.3：两个离屏 editor frame，分别 focus-gained；只有 active frame 是 `:active`，另一个被标 `:inactive`；frame-exit 会从 registry 摘掉（8 项；不验真实 WM） |
-| `check-os-focus.lisp` | FM1.3：`frame-focus-state` 可读可写；focus-gained/lost、minimize 状态与 port focus 恢复；`frame-accepts-key-p` 跟着状态走（15 项；离屏 frame；restore 依赖下一次 focus-gained、多 frame 未接） |
+| `check-os-focus.lisp` | FM1.3：`frame-focus-state` 可读可写；focus-gained/lost、minimize 状态与 port focus 恢复；`frame-accepts-key-p` 跟着状态走（16 项；离屏 frame；含 minimize/restore） |
 | `check-split-pane-focus.lisp` | FM1.3 第一片：点额外分窗后 `editor-window`/`main-surface-current-pane`/`document-surface-focus-pane` 都换过去、只有它画活动光标、port focus 跟着走；再点旧窗格与 `C-x o` 都能翻回；关闭 active pane 后剩下的窗格接管焦点/port/光标（23 项；离屏 frame） |
 | `check-rotate-window.lisp` | CG1.6：分窗方向 horizontal↔vertical 旋转，窗格 bbox 跟着改（6 项） |
 | `check-window-close.lisp` | CG1.6：delete-window 删主窗格时提升 extra、delete-other 归 1（4 项） |
@@ -108,7 +108,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-debugger-choice.lisp` | CG1.2：debugger restart 选择改 `choose-one`（标签/映射、默认索引 0；4 项） |
 | `check-question-ask.lisp` | CG1.2：自由文本提问改 CLIM `ASK`（空答案返回 NIL NIL NIL；2 项） |
 | `check-question-choice.lisp` | CG1.2：选择题改用 `choose-one`/`choose-many`（单选默认、多选推荐预选；3 项） |
-| `check-question-focus.lisp` | FM1.2：问题框是 `:question` modal binding——单选/多选/自由文本、port focus、单层 binding、点行选择、局部重画、关闭恢复（36 项；离屏 frame） |
+| `check-question-focus.lisp` | FM1.2：问题框是 `:question` modal binding——单选/多选/自由文本、port focus、单层 binding、点行选择、局部重画、关闭恢复（38 项；离屏 frame） |
 | `check-smex-focus.lisp` | FM1.4：M-x 选中项是 list cursor（派生访问器）、候选重建按名字保选中、上下 wrap（11 项） |
 | `check-mx-focus.lisp` | FM1.4：M-x 的 `:mx` modal binding——cursor 身份、port focus、单层、关闭恢复（10 项；离屏 frame） |
 | `check-focus-port-writes.py` | FM1.6 前置：`port-keyboard-input-focus` 直接写点清单与棘轮（binding 8 / os 2 / transitional 2，`dev/focus-port-writes.json`，只降不升；`make focus-port-writes[-check]`） |

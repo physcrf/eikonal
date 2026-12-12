@@ -70,6 +70,16 @@ EVAL-LOG。"
 
 (defmethod eikonal.clim:handle-event :after
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
+     (event eikonal.clim.backend:window-manager-deiconify-event))
+  "恢复窗口：从 :hidden 先回到 :inactive；真正的 :active 等 WM focus-gained。"
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (and (typep frame 'eikonal)
+               (eq (eikonal.focus:frame-focus-state frame) :hidden))
+      (eikonal.focus:handle-frame-focus frame :inactive))))
+
+(defmethod eikonal.clim:handle-event :after
+    ((sheet eikonal.clim.internals::top-level-sheet-pane)
      (event eikonal.clim.backend:window-manager-iconify-event))
   "最小化：标 :hidden（保留 binding，但不收键/不更新 IME）。"
   (declare (ignore event))
@@ -150,11 +160,18 @@ top-level sheet 记着的 focused-sheet，所以不能靠 current == sheet 判�
 
 **焦点在对话区时，输入框/编辑区一个光标也不画**：CARET-PANE 这时就是对话区那块
 surface；反过来，关掉对话区焦点，光标自然回到输入框/编辑区。"
-  (let ((frame (eikonal.clim:pane-frame pane)))
+  (let* ((frame (eikonal.clim:pane-frame pane))
+         (modal (and (typep frame 'eikonal)
+                     (find-if (lambda (entry) (getf entry :modal))
+                              (frame-chat-overlays frame)))))
     (or (not (typep frame 'eikonal))
-        ;; surface 自己画光标（DOCUMENT-SURFACE-DISPLAY）；这里只要回答「这块窗格现在
-        ;; 该不该有光标」，surface 与文本窗格同一套焦点规则。
-        (eq pane (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))))
+        ;; FM1.2：模态（问题框/M-x/ASK-PANE）隐藏底层 caret；选中行/高亮是唯一的
+        ;; 视觉光标。
+        (and (null modal)
+             ;; surface 自己画光标（DOCUMENT-SURFACE-DISPLAY）；这里只要回答「这块
+             ;; 窗格现在该不该有光标」，surface 与文本窗格同一套焦点规则。
+             (eq pane (focus-target-caret-pane
+                       (eikonal.editor.surface:focus-target frame)))))))
 
 (defun editor-window (frame)
   "编辑器那一块当前窗格。

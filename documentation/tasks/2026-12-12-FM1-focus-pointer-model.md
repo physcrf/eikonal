@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost + minimize + 多 frame 路由完成，restore 未稳定；FM1.4 第一片（M-x 选中项 cursor）+ 第二片（:mx binding）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一片（M-x 选中项 cursor）+ 第二片（:mx binding）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -997,7 +997,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 **验证**：
 
-- `dev/probes/check-question-focus.lisp` **36/0**：打开后 binding 是 `:question`、
+- `dev/probes/check-question-focus.lisp` **38/0**：打开后 binding 是 `:question`、
   cursor 身份、port focus == 转录像格、只一层 binding、picker 3 行、cursor 移动、
   重复激活不 push、关闭后 body 槽 NIL、port focus 恢复；整条单选 overlay 路径
   （open → move → cancel）；多选（5 行 = 3 选项+确认+取消、推荐项预勾、勾选 A、
@@ -1086,7 +1086,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 **验证**：
 
-- 新探针 `dev/probes/check-os-focus.lisp` **15/0**（离屏 frame）：top-level sheet
+- 新探针 `dev/probes/check-os-focus.lisp` **16/0**（离屏 frame）：top-level sheet
   类型、inactive 时 `frame-focus-state`/`frame-accepts-key-p`、focus-gained 后
   `:active` 且 port focus == activity pane、focus-lost 后 `:inactive` 且不收键、
   再获得后恢复、`:hidden` 状态可读且不收键；最小化事件标 `:hidden`。
@@ -1179,15 +1179,19 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   frame manager 不一定共享，所以用 registry 而不是 `frame-manager-frames`。
 - registry 在 `make-editor-frame` 创建点也登记（实测第二个 frame 不保证触发
   adopt-frame），`frame-exit :after` 摘除；探针加了 frame-exit 清理断言。
-- 仍未做：deiconify/restore 的稳定接线、真实 WM 多窗口验收。
+- deiconify 已接：top-level sheet 收到 `window-manager-deiconify-event` 时若状态是
+  `:hidden` 则回 `:inactive`（`enable-frame :after` 同语义）；真实 WM 多窗口验收
+  仍未做。
 
 **未做（FM1.2 仍开着）**：
 
-- 自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，
+- 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，
   `:focus-kind :question`）；字段编辑仍由 CLIM accept-values 负责，`form-cursor`
   还没驱动 Tab/字段切换。
 - overlay 移动/勾选已只重画旧/新行；打开/关闭仍是整块 redisplay，卡片边框/
   chrome 的独立 damage 没做。没有 golden screenshot/record。
+- 问题浮层现在进 `open-overlay :question :modal`，模态期间 `caret-shown-p` 隐藏底层
+  active caret（`check-question-focus` 38/0 断言打开时无底层 caret、关闭恢复）。
 - record role（`:caret-inactive`/`:preview-caret`/`:mark`）与 IME 锚点未接。
 - 1000+ 候选在真实 overlay 里的滚动/过滤延迟未测（纯层 picker 有基线）。
 

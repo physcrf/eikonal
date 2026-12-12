@@ -314,6 +314,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
     ;; FM1.2：关闭走 binding 的 (to nil) transition；port focus 由事务恢复，
     ;; 不再用 state 里的 previous-focus 快照。
     (with-noted-errors () (question-focus-close frame))
+    (with-noted-errors () (close-overlay frame :question))
     (setf (question-overlay-state-pane state) nil)
     state))
 
@@ -568,6 +569,8 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
           (lambda (surface layout draw-y scroll pane-height)
             (declare (ignore layout draw-y scroll))
             (%question-overlay-draw-card surface state pane-height)))
+    ;; 浮层栈与 binding 栈一起开：C17/覆盖层生命周期要能看到 :question。
+    (open-overlay frame :question :pane pane :modal t)
     ;; 唯一写点：binding 的 event-target；打开是 modal push，关闭是 (to nil)。
     (question-focus-open frame cursor :pane pane)
     (setf (pending-question-pane-state pending) state)

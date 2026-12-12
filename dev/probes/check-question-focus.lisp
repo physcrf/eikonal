@@ -104,6 +104,10 @@
                 (eq :question
                     (eikonal.focus:binding-kind
                      (eikonal.focus:current-binding focus))))
+          (setf (getf cl-user::*result* :caret-during-question)
+                (let ((caret-pane (focus-target-caret-pane
+                                   (eikonal.editor.surface:focus-target frame))))
+                  (and caret-pane (caret-shown-p caret-pane))))
           (let ((ui (eikonal.editor.platform:platform-ui-state
                      frame :records nil :trace 0)))
             (setf (getf cl-user::*result* :state-binding)
@@ -128,6 +132,10 @@
                 (null (eikonal.editor.base::frame-question-focus frame)))
           (setf (getf cl-user::*result* :overlay-cancelled)
                 (eikonal.editor.chat::pending-question-cancelled-p pending))
+          (setf (getf cl-user::*result* :caret-after-question)
+                (let ((caret-pane (focus-target-caret-pane
+                                   (eikonal.editor.surface:focus-target frame))))
+                  (and caret-pane (caret-shown-p caret-pane))))
           (setf (getf cl-user::*result* :overlay-port-after)
                 (eikonal.clim:port-keyboard-input-focus port)))
         ;; 多选 overlay：推荐项预勾、空格/数字勾选、确认后答案按行序。
@@ -270,6 +278,10 @@
                     (format nil "binding=~s" (getf result :state-binding)))
              (check "overlay 打开后 port focus == 转录像格"
                     (eq (getf result :pane) (getf result :overlay-port)))
+             (check "问题框打开时隐藏底层 caret"
+                    (null (getf result :caret-during-question)))
+             (check "问题框关闭后底层 caret 恢复"
+                    (getf result :caret-after-question))
              (check "overlay ↑/↓ 走 cursor：移到第 1 行"
                     (= 1 (getf result :overlay-index)))
              (check "overlay 移动只重画行（paint-trace :repaint-rect/:partial）"

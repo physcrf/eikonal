@@ -104,9 +104,17 @@
            sheet
            (make-instance
             'eikonal.clim.backend:window-manager-iconify-event :sheet sheet))
+          (sleep 0.05)
           (setf (getf cl-user::*result* :state-iconified)
                 (eikonal.focus:frame-focus-state frame))
-          (eikonal.focus:handle-frame-focus frame :active)))
+          (eikonal.clim:handle-event
+           sheet
+           (make-instance
+            'eikonal.clim.backend:window-manager-deiconify-event :sheet sheet))
+          (setf (getf cl-user::*result* :state-deiconified)
+                (eikonal.focus:frame-focus-state frame))
+          (eikonal.focus:handle-frame-focus frame :active)
+          (setf (getf cl-user::*result* :done) t)))
     (error (condition)
       (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
@@ -126,7 +134,7 @@
                    (wait-until (lambda () (eikonal.clim:frame-top-level-sheet *frame*)))))
        (eikonal.clim:execute-frame-command
         *frame* '(eikonal.editor.base::com-probe-os-focus))
-       (wait-until (lambda () (or *error* *result*)))
+       (wait-until (lambda () (or *error* (and *result* (getf *result* :done)))))
        (if *error*
            (check "OS 焦点探针没报错" nil (princ-to-string *error*))
            (let ((result *result*))
@@ -161,7 +169,11 @@
              (check ":hidden 时不收键"
                     (not (getf result :accepts-hidden)))
              (check "最小化事件标 :hidden"
-                    (eq :hidden (getf result :state-iconified)))
+                    (eq :hidden (getf result :state-iconified))
+                    (format nil "state=~s" (getf result :state-iconified)))
+             (check "恢复窗口后标 :inactive"
+                    (eq :inactive (getf result :state-deiconified))
+                    (format nil "state=~s" (getf result :state-deiconified)))
              )))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)

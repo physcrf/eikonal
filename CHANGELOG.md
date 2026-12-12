@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2/FM1.3：模态隐藏底层 caret + deiconify 恢复**：问题浮层现在
+  登记进 `open-overlay :question :modal`，`caret-shown-p` 在任意模态浮层存在时
+  隐藏底层 active caret（问题框打开时不再同时画后面对话/编辑光标；关闭恢复）。
+  新增 top-level sheet 的 `window-manager-deiconify-event` `:after`：`:hidden` ->
+  `:inactive`，`enable-frame :after` 同语义。`check-question-focus` 38/0、
+  `check-os-focus` 16/0；`make test`/`make smoke` 全绿。
+
 - **2026-12-12 FM1.3 多 frame 焦点路由**：`gui-events.lisp` 维护已 adopt 的
   eikonal frame registry；focus-gained 时把其它 enabled frame 标 `:inactive`。
   新探针 `check-multi-frame-focus` 8/0（两个离屏 frame 轮流获得焦点，只有 active
