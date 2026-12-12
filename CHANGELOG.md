@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2 IME 锚点跟踪断言**：`check-text-pane-focus` 21/0 增
+  “IME rect 随 caret 移动变化”（before 42.0 → after 33.0），确认 editor state
+  的上报不是静态值。
+
 - **2026-12-12 FM1.2：IME 锚点进 editor state**：caret 位置上报时记录
   pane/rect，`editor {op:state}` 新增 `:ime {pane, rect}`（schema 2→3）；
   `check-text-pane-focus` 20/0 断言锚点 rect/pane。真实 composition/候选窗仍需

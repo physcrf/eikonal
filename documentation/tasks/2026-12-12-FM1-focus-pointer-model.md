@@ -1239,7 +1239,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   末尾”直接写进去，下一次 `DOCUMENT-POSITION-LINE-COLUMN` 报 “not a node boundary”。
 - `document-position-line-column` 的 text-document 方法先
   `document-position-canonical` 再查行/列，显示层折过的末尾 caret 也能安全转换。
-- 新探针 `dev/probes/check-text-pane-focus.lisp` **20/0**：真实文本窗格输入
+- 新探针 `dev/probes/check-text-pane-focus.lisp` **21/0**：真实文本窗格输入
   `"abc"`（caret 第 3 列）、`←←`（第 1 列）、`→`（第 2 列）；唯一 active cursor、
   无 binding、frame `:active`。
 - 这不是 FM1.5 的完成：session 的 caret 仍然是 view-state 的 document position，

@@ -140,7 +140,11 @@
                (push-key (intern (string-upcase (string char)) :keyword)
                          :character char)
                (sleep 0.05))
-             (let ((after-typing (handler-case (caret-column (getf *pane* :pane))
+             (let ((ime-before (getf (getf (eikonal.editor.platform:platform-ui-state
+                                           *frame* :records nil :trace 0)
+                                          :ime)
+                                     :rect))
+                   (after-typing (handler-case (caret-column (getf *pane* :pane))
                                    (error (condition)
                                      (format t "~&@@@ caret err ~a~%" condition)
                                      -1))))
@@ -166,6 +170,14 @@
                (sleep 0.1)
                (check "→ 后 caret 在第 2 列" (= 2 (caret-column (getf *pane* :pane)))
                       (format nil "col=~s" (caret-column (getf *pane* :pane))))
+               (let ((ime-after (getf (getf (eikonal.editor.platform:platform-ui-state
+                                             *frame* :records nil :trace 0)
+                                            :ime)
+                                      :rect)))
+                 (check "IME 锚点跟随 caret 移动"
+                        (and ime-before ime-after
+                             (not (equal ime-before ime-after)))
+                        (format nil "before=~s after=~s" ime-before ime-after)))
                (eikonal.clim:execute-frame-command
                 *frame* '(eikonal.editor.base::com-probe-caret-preview))
                (wait-until (lambda () (or *error* *preview*)))
