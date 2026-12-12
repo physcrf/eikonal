@@ -1,5 +1,5 @@
 {
-  "total": 11,
+  "total": 12,
   "by_file": {
     "code/gui/clim-esa/document-surface-hit-test.lisp": {
       "legacy-or-transitional": 2
@@ -14,13 +14,12 @@
       "binding": 3
     },
     "code/smex/smex.lisp": {
-      "legacy-mx": 2
+      "binding": 3
     }
   },
   "categories": {
-    "binding": 3,
+    "binding": 6,
     "legacy-ask-pane": 3,
-    "legacy-mx": 2,
     "legacy-or-transitional": 2,
     "os-focus-restore": 1
   }

@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第二片：M-x 的 :mx modal binding**：`smex.lisp` 新增
+  `smex-focus-frame` 与 open/close/activate；M-x 读键期间 port focus 由
+  `:mx` binding 写，关闭走 `(to nil)` 恢复打开前焦点；重建候选复用同一 cursor
+  身份。点浮层改走 `smex-focus-activate`，smex 的 port 写点从 legacy 变成
+  binding（棘轮 total 12：binding 6、legacy 5、os 1）。`check-mx-focus` 10/0；
+  smex 其余探针全绿；`make test`/`make smoke` 全绿。偏差：查询/候选仍是 smex
+  私有数组与 read-gesture 循环，没有 async session；补全/isearch 未动。
+
 - **2026-12-12 FM1.6 纯层统一性矩阵**：新增
   `check-focus-unification` 33/0（C1–C31 抽样：新增假 picker 只声明
   list-row/list-navigable/cursor/picker，全部走通用 API；modal push/pop、嵌套

@@ -5,7 +5,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 
 | 工具 | 用途 |
 | --- | --- |
-| `run-all.sh` | 批量跑稳定的离屏探针（默认 63 个，可传名字过滤）；不是门禁 |
+| `run-all.sh` | 批量跑稳定的离屏探针（默认 64 个，可传名字过滤）；不是门禁 |
 | `check-caret-escape.lisp` | 光标脱困：连按 ↑ 每一步 y 严格变小、↓ 严格变大，连按 →/← 位置单调；fixture 含引用块、代码卡片、嵌套列表/引用、表格（189 个停点；修后 3/0） |
 | `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（5 项；2026-12-11 修后全绿，见 [ledger](../documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)） |
 | `check-caret-cell-involution.lisp` | 光标格互逆：右键走一遍再左键走回逐状态相同、上下一步再下一步回到原状态、同一屏幕格只有一个 state（按 scroll 归一 y；修后 4/0） |

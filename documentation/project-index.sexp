@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:49:49"
- :commit "ae0ad40b"
+ :generated "2026-12-12T08:52:28"
+ :commit "4e610a85"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -87,6 +87,7 @@
 (:PATH "code/chat/fold.lisp" :SYSTEM "eikonal.chat" :LINES 461 :PURPOSE "消息的略缩：**语言中立**地判断「这条消息该不该默认折成一行」、那一行写什么，以及" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-backend.lisp" :SYSTEM "eikonal.chat.harness" :LINES 485 :PURPOSE "2026-11-02 LF1：本文件是拆分后的入口；其余 section 见同目录 HARNESS-*.LISP，" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-capability.lisp" :SYSTEM "eikonal.chat.harness" :LINES 74 :PURPOSE "按「越不越界」决定要不要问，而不是按工具类别。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-case-brief.lisp" :SYSTEM "eikonal.chat.harness" :LINES 222 :PURPOSE "HARNESS-CASE-BRIEF --- turn-start facts for a repair prompt (EM4 S2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-context-providers.lisp" :SYSTEM "eikonal.chat.harness" :LINES 109 :PURPOSE "editor context for prompt sections (RH1.3)" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-delegation.lisp" :SYSTEM "eikonal.chat.harness" :LINES 165 :PURPOSE "自 HARNESS.LISP 拆出：委派行：subagent 一族与 workflow-plan。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-deployment.lisp" :SYSTEM "eikonal.chat.harness" :LINES 270 :PURPOSE "自 HARNESS.LISP 拆出：deployment 持有/释放与会话 open/close/interrupt。" :PACKAGES NIL :IMPORTS NIL)
@@ -98,7 +99,7 @@
 (:PATH "code/chat/harness/harness-interaction.lisp" :SYSTEM "eikonal.chat.harness" :LINES 232 :PURPOSE "自 HARNESS.LISP 拆出：回答问题 / 审批 answerer。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-live-grant.lisp" :SYSTEM "eikonal.chat.harness" :LINES 221 :PURPOSE "会话级 live 写授权（LV1 V0）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-live-poll.lisp" :SYSTEM "eikonal.chat.harness" :LINES 315 :PURPOSE "自 HARNESS.LISP 拆出：回合中轮询已落盘 transcript 并把行交给面板。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-live-stream.lisp" :SYSTEM "eikonal.chat.harness" :LINES 422 :PURPOSE "自 HARNESS.LISP 拆出：chat-backend-send 与流式 reasoning/text 实时槽。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-live-stream.lisp" :SYSTEM "eikonal.chat.harness" :LINES 427 :PURPOSE "自 HARNESS.LISP 拆出：chat-backend-send 与流式 reasoning/text 实时槽。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-mode-prompt.lisp" :SYSTEM "eikonal.chat.harness" :LINES 243 :PURPOSE "HARNESS-MODE-PROMPT --- eikonal 自己的标准模式 prompt 段。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-mode.lisp" :SYSTEM "eikonal.chat.harness" :LINES 446 :PURPOSE "动作空间模式（AM1）：EIKONAL_CHAT_MODE 的解析、六档允许集、deny 计算，" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-persona.lisp" :SYSTEM "eikonal.chat.harness" :LINES 115 :PURPOSE "HARNESS-PERSONA --- 把「这一条对话的身份」装进 agent 的 prompt。" :PACKAGES NIL :IMPORTS NIL)
@@ -464,7 +465,7 @@
 (:PATH "code/rich-text/packages.lisp" :SYSTEM "eikonal.rich-text" :LINES 102 :PURPOSE "包 EIKONAL.RICH-TEXT：一个字符串加属性组成的行内对象，以及内容样式的唯一入口。" :PACKAGES ("EIKONAL.RICH-TEXT" "EIKONAL.RICH-TEXT.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.TEXT.EDITING"))
 (:PATH "code/rich-text/rich-text.lisp" :SYSTEM "eikonal.rich-text" :LINES 346 :PURPOSE "rich-text.lisp — rich text is a Lisp object" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/smex/packages.lisp" :SYSTEM "eikonal.smex" :LINES 89 :PURPOSE "包 EIKONAL.SMEX：M-x 的增强选择器（core 组件）。" :PACKAGES ("EIKONAL.SMEX") :IMPORTS ("EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.THEME"))
-(:PATH "code/smex/smex.lisp" :SYSTEM "eikonal.smex" :LINES 1430 :PURPOSE "smex：参考 Emacs ido / smex 的 M-x 增强选择器。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/smex/smex.lisp" :SYSTEM "eikonal.smex" :LINES 1491 :PURPOSE "smex：参考 Emacs ido / smex 的 M-x 增强选择器。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces-builtin.lisp" :SYSTEM "eikonal.theme" :LINES 266 :PURPOSE "内置 face 的 defface 数据。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces-resolve.lisp" :SYSTEM "eikonal.theme" :LINES 213 :PURPOSE "face 的注册/查询、颜色与 text style 换算、用户覆盖。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces.lisp" :SYSTEM "eikonal.theme" :LINES 179 :PURPOSE "2026-11-02 LF1：本文件保留 FACE 结构、错误条件、规格规范化与显示条件；" :PACKAGES NIL :IMPORTS NIL)

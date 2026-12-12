@@ -290,7 +290,7 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   (command-table nil)
   (prompt "M-x ")
   (query "" :type string)
-  (candidates '())
+  (candidate-list '())
   ;; FM1.4：选中项是 EIKONAL.FOCUS 的 list cursor + 派生 list-navigable；
   ;; 不再另存一个裸 index。`smex-session-selected` 是派生访问器。
   (cursor nil)
@@ -305,10 +305,14 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
     (smex-session-rebuild session)
     session))
 
+(defun smex-session-candidates (session)
+  "候选列表（内部槽叫 CANDIDATE-LIST，避免 defstruct 访问器与同步 setter 冲突）。"
+  (smex-session-candidate-list session))
+
 (defun (setf smex-session-candidates) (value session)
   "写候选时同步派生 navigable/cursor；直接 setf 的调用方（探针/旧代码）不会留下
    长度不匹配的 cursor。"
-  (setf (slot-value session 'candidates) value)
+  (setf (smex-session-candidate-list session) value)
   (when (fboundp 'smex-session-rebuild)
     (smex-session-rebuild session))
   value)
@@ -356,12 +360,13 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
                                        :test #'string-equal))
                         0))))
     (setf (smex-session-navigable session) navigable)
-    (setf (smex-session-cursor session)
-          (make-instance 'eikonal.focus:list-cursor
-                         :location (eikonal.focus:make-location
-                                    :navigable navigable
-                                    :position index
-                                    :revision 0)))
+    ;; cursor 身份保持：modal binding 持有它，过滤/重建不能让 binding 指向旧对象。
+    (let ((cursor (or (smex-session-cursor session)
+                      (make-instance 'eikonal.focus:list-cursor))))
+      (setf (eikonal.focus:cursor-location cursor)
+            (eikonal.focus:make-location :navigable navigable
+                                         :position index :revision 0))
+      (setf (smex-session-cursor session) cursor))
     session))
 
 (defvar *smex-sessions* (make-hash-table :test #'eq)
@@ -400,6 +405,65 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
       (setf scroll (- selected (1- +smex-overlay-rows+))))
     (setf (smex-session-scroll session) (max 0 (min scroll limit)))
     session))
+
+;;; ---------------------------------------------------------------------------
+;;; FM1.4：M-x 的 modal binding（port focus 的唯一写点）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 读键仍是 smex 自己的 read-gesture 循环；binding 只负责“M-x 期间键盘归迷你缓冲”
+;;; 和关闭时恢复打开前的焦点。选中项就是 SESSION 的 list-cursor，与 binding 同身份。
+
+(defclass smex-focus-frame (eikonal.focus:focus-frame)
+  ((port :initarg :port :reader smex-focus-frame-port)
+   (restore-target :initarg :restore-target :initform nil
+                   :accessor smex-focus-frame-restore-target)))
+
+(defmethod eikonal.focus::%frame-port-focus-apply ((frame smex-focus-frame) target)
+  "M-x binding 的唯一 port-focus 写点；关闭（TARGET NIL）恢复打开前窗格。"
+  (let* ((port (smex-focus-frame-port frame))
+         (before (and port (ignore-errors (clim:port-keyboard-input-focus port))))
+         (target (or target (smex-focus-frame-restore-target frame))))
+    (when (and port target)
+      (setf (clim:port-keyboard-input-focus port) target))
+    (lambda ()
+      (when (and port before)
+        (ignore-errors
+          (setf (clim:port-keyboard-input-focus port) before))))))
+
+(defvar *smex-focus-frames* (make-hash-table :test #'eq)
+  "frame -> M-x modal binding 宿主。每 frame 同时只有一次 M-x。")
+
+(defun smex-focus-open (frame pane cursor)
+  (let ((focus (or (gethash frame *smex-focus-frames*)
+                   (setf (gethash frame *smex-focus-frames*)
+                         (make-instance 'smex-focus-frame
+                                        :port (clim:port frame)
+                                        :restore-target
+                                        (ignore-errors
+                                          (clim:port-keyboard-input-focus
+                                           (clim:port frame))))))))
+    (eikonal.focus:activate-binding focus cursor
+                                    :kind :mx
+                                    :pane pane
+                                    :event-target pane
+                                    :reason :modal-push)
+    focus))
+
+(defun smex-focus-close (frame)
+  (let ((focus (gethash frame *smex-focus-frames*)))
+    (when focus
+      (eikonal.focus::deactivate-binding focus :reason :modal-pop)
+      (remhash frame *smex-focus-frames*))
+    focus))
+
+(defun smex-focus-activate (frame)
+  "点浮层时确认 M-x binding：把 port focus 交回 event-target，不 push 第二层。"
+  (let* ((focus (gethash frame *smex-focus-frames*))
+         (binding (and focus (eikonal.focus:current-binding focus))))
+    (when (and focus binding)
+      (setf (clim:port-keyboard-input-focus (smex-focus-frame-port focus))
+            (eikonal.focus:binding-event-target binding))
+      t)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 浮层：按 frame 存
@@ -650,10 +714,7 @@ M-x 的读键循环读的是迷你缓冲输入流；不抢回来，点完浮层�
 "
   (declare (ignore event))
   (ignore-errors
-    (let* ((frame (smex-overlay-pane-frame pane))
-           (minibuffer (clim:frame-standard-input frame)))
-      (when minibuffer
-        (setf (clim:port-keyboard-input-focus (clim:port pane)) minibuffer)))))
+    (smex-focus-activate (smex-overlay-pane-frame pane))))
 
 (defun smex-overlay-parent (frame)
   "浮层的父：迷你缓冲所在的 VRACK；没有窗口时给 NIL。"
@@ -1274,6 +1335,7 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                        (values (smex-candidate-command candidate) name))))))
         (refresh)
         (redraw)
+        (smex-focus-open frame pane (smex-session-cursor session))
         (unwind-protect
              (loop
                (let* ((raw (clim:read-gesture :stream pane :timeout 0.05))
@@ -1291,9 +1353,7 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                    ;; 否则点一下浮层焦点落到浮层上，后面的键就没人读了。
                    ((typep raw 'clim:pointer-event)
                     (when (typep raw 'clim:pointer-button-press-event)
-                      (ignore-errors
-                        (setf (clim:port-keyboard-input-focus (clim:port pane))
-                              pane)))
+                      (ignore-errors (smex-focus-activate frame)))
                     nil)
                    ((or (and (characterp gesture) (char= gesture #\Escape))
                         (eq gesture :escape)
@@ -1387,7 +1447,8 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                    (t
                     (clim:beep))))))
           (smex-overlay-hide frame)
-          (setf (smex-session-query session) (text)))))))
+          (setf (smex-session-query session) (text))
+          (smex-focus-close frame))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; provider 的安装 / 摘除

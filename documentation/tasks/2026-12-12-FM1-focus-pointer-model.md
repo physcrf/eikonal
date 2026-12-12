@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained 完成，focus-lost/多 frame 未接；FM1.4 第一片（M-x 选中项 cursor）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained 完成，focus-lost/多 frame 未接；FM1.4 第一片（M-x 选中项 cursor）+ 第二片（:mx binding）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -657,7 +657,7 @@ last-transition: {from, to, cause, generation, damage}
 - 验收：分窗点击后键/画/行号同源；失焦/恢复、关闭 active pane、resize 中切换；
   `check-focus-singularity` 分窗组 + `check-focus-transition`；分窗切换不整帧重放。
 
-### FM1.4 派生 cursor：M-x / 补全 / isearch（第一片完成，2026-12-12）
+### FM1.4 派生 cursor：M-x / 补全 / isearch（第一、二片完成，2026-12-12）
 
 - 派生 navigable：source、query、映射回源位置、失效规则。
 - M-x：候选序列 + 查询 + activate=执行；底层 binding 不变，modal 退出恢复。
@@ -1051,11 +1051,11 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 - 新探针 `dev/probes/check-focus-port-writes.py`：扫全仓
   `(setf (port-keyboard-input-focus ...))`，按 file/category 归类；基线
-  `dev/focus-port-writes.json`（total **11**）：
-  - binding 3（`question-focus.lisp`，FM1 合法实现）；
+  `dev/focus-port-writes.json`（total **12**）：
+  - binding 6（`question-focus.lisp` 3 + `smex.lisp` 3）；
   - os-focus-restore 1（`gui-events.lisp`，focus-gained 还原 port focus）；
   - legacy-ask-pane 3（`gui-layout.lisp` 的 ASK-PANE）；
-  - legacy-mx 2（`smex.lisp`）；
+  - legacy-mx 0（原 smex 两处已并进 binding）；
   - legacy-or-transitional 2（`document-surface-hit-test.lisp`：一个迷你缓冲旧路径，
     一个编辑区换 pane 的过渡写点）。
 - `make focus-port-writes` 列清单，`make focus-port-writes-check` 只降不升。
@@ -1134,6 +1134,34 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   关问题框回到编辑器，不再回到无焦点。FM1.1 单测仍 292/0。
 - 还未做的：真实文本/picker/窗口容器矩阵、多 frame OS 路由、golden/fuzz；
   探针只覆盖纯层。
+
+### FM1.4 第二片：M-x 的 :mx modal binding（2026-12-12）
+
+**改动**：
+
+- `smex.lisp` 新增 `smex-focus-frame`（`eikonal.focus:focus-frame` 子类）与
+  `smex-focus-open/close/activate`：M-x 读键循环前 `activate-binding :kind :mx`
+  （cursor = session 的 list cursor，event-target = 迷你缓冲），循环退出时
+  `(to nil)` 关闭并恢复打开前 port focus。
+- `smex-session-rebuild` 复用同一个 cursor 身份（只更新 location），binding 不会
+  指向被过滤重建掉的旧 cursor。
+- 点浮层/循环内 pointer press 改走 `smex-focus-activate`，删掉两处手写
+  `port-keyboard-input-focus`（smex 的 port 写点从 legacy-mx 变成 binding）。
+- port-focus 棘轮：total 10 → **12**，分类 binding 3 → **6**（question 3 + smex 3）、
+  legacy-mx 2 → 0；`dev/probes` 的模拟 setf 不再计入产品写点。
+
+**验证**：
+
+- 新探针 `dev/probes/check-mx-focus.lisp` **10/0**：binding kind `:mx`、cursor 身份、
+  port focus == 迷你缓冲、单层、cursor 移动改 smex 选中、重复点不 push、关闭恢复。
+- 既有 M-x：`check-smex-core` 33/0、`check-smex-provider` 26/0、`check-smex-focus`
+  11/0、`check-smex-latency` 12/0；`make test` 全绿、`make smoke` 22/0。
+
+**未做**：
+
+- 查询字符串/候选仍是 smex 自己的数组与重建，没有收进 binding 的 async session；
+  `read-gesture` 循环仍是私有的（虽然现在 port focus 由 binding 管）。
+- 补全、isearch 仍是各自状态/循环。
 
 **未做（FM1.2 仍开着）**：
 

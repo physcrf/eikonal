@@ -35,7 +35,7 @@ CATEGORIES = {
     "code/gui/clim-esa/gui-layout.lisp": "legacy-ask-pane",
     "code/gui/clim-esa/gui-events.lisp": "os-focus-restore",
     "code/gui/clim-esa/document-surface-hit-test.lisp": "legacy-or-transitional",
-    "code/smex/smex.lisp": "legacy-mx",
+    "code/smex/smex.lisp": "binding",
 }
 
 
@@ -50,6 +50,9 @@ def scan() -> tuple[dict[str, dict[str, int]], list[str]]:
     by_file: dict[str, dict[str, int]] = {}
     details: list[str] = []
     for relative in lisp_files():
+        # 探针里的 setf 是模拟操作，不算产品写点。
+        if relative.startswith("dev/probes/") or relative.startswith("dev/checks/"):
+            continue
         path = ROOT / relative
         try:
             text = path.read_text(encoding="utf-8")
