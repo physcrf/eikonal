@@ -49,12 +49,9 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
       ;; CG6.6：worker 请求的是整块刷新（保留内容缓存/清页语义），不是一条带的
       ;; 局域重画；frame 线程 flush 时调回原来的全量路径。
       (document-surface-refresh pane)
-      (multiple-value-bind (x1 y1 x2 y2)
-          (eikonal.clim:bounding-rectangle* region)
-        (declare (ignore x1 x2))
-        (let ((*document-surface-clip-band* (cons y1 y2)))
-          (funcall (or *pane-repaint-function* #'document-surface-display)
-                   (eikonal.clim:pane-frame pane) pane)))))
+      ;; CG6.6：普通局域 damage 与 projection expose 共用唯一绘制实现
+      ;; PROJECTION-DRAW（它负责 clip band 和 display）。
+      (eikonal.clim:projection-draw pane region)))
 
 (defun repaint-pane-rects (pane display-function &rest rects)
   "兼容 wrapper：把 RECTS（PANE 坐标）交给 CLIM 的 damage 队列并立即消费。

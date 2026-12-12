@@ -760,8 +760,9 @@ domain 引用；eikonal GUI 零 medium/clip 内部调用；探针全绿或已记
   `current-input-focus`，port lock 内 read/modify/write，不改 `*input-context*`。
 - **CG6.6（部分）**：删除 eikonal 的 `SURFACE-REFRESH-EVENT`/pending 表，worker
   整块刷新改走 damage `:ROLE :REFRESH`；eikonal GUI 的 `medium-clipping-region`
-  与 `with-sheet-medium` 清零（改走 CLIM `with-drawing-clip`）；保留
-  `make pin` 记录新 CLIM HEAD。
+  与 `with-sheet-medium` 清零（改走 CLIM `with-drawing-clip`）；damage 与
+  projection expose 的普通绘制收拢到唯一实现 `projection-draw`；`make pin` 记录
+  新 CLIM HEAD。
 
 ### 10.2 改动文件
 
@@ -828,10 +829,7 @@ eikonal（本仓）：
 2. **L3 未做**：本会话只跑离屏探针；按 AGENTS「热装载 ≠ 冷启动」，不宣称活窗视觉
    验收。CG6.3 的像素等价目前由 `check-chat-caret-repaint`（14/0）与
    `check-repaint-idempotence`（6/0）覆盖，没有真实按键/截图。
-3. **绘制入口仍是两处**：damage 走 eikonal 的 `repaint-region`，expose 走
-   `projection-pane-mixin` 的 `handle-repaint`；两边最后都调
-   `document-surface-display`，行为一致，但还不是“一个生命周期一个入口”。
-4. **文档口径**：`AGENTS.md`、`caret.md`、`clim-foundation.md`、
+3. **文档口径**：`AGENTS.md`、`caret.md`、`clim-foundation.md`、
    `model-and-interaction.md`、`clim-capabilities.md`、`CHANGELOG.md` 已改成
    content history + decoration layer；`editor {op:"records"}` 的
    `platform-ui-records-summary` 同时列 history 与 decoration。
@@ -840,9 +838,8 @@ eikonal（本仓）：
 
 - **FM4 F4.4/F4.6**：把 port 直写改成 CG6.5 的三个 API，收口 ≤3。
 - **CG6.6 收尾**：presentation 有效性选一种；活窗 L3 五场景。
-- 可选：把 `projection-draw` 与 eikonal 的 `repaint-region` 再收成一条绘制入口；
-  当前 damage 走 eikonal `repaint-region`、expose 走 projection mixin，两边都调
-  `document-surface-display`，行为一致但仍是两处。
+- 可选：把 expose 的 retained replay 与 `projection-draw` 再合并成同一入口；
+  当前两者共享 `projection-draw` 的绘制实现，但 replay 优化仍是单独路径。
 
 ## 11. 相关
 

@@ -262,9 +262,21 @@ layout 命中先试；嵌套表格 cell 的 y 不可靠时回退到按几何扫�
   (document-surface-caret-rect pane))
 
 (defmethod eikonal.clim:projection-draw ((pane document-surface-pane) region)
-  "投影绘制复用原来的 display：record/replay/clip 仍由 eikonal 绘制层拥有。"
-  (declare (ignore region))
-  (document-surface-display (eikonal.clim:pane-frame pane) pane))
+  "The single content-drawing implementation for this pane.
+
+Damage calls it through REPAINT-REGION and the projection expose path calls it
+through the mixin's HANDLE-REPAINT; both get the same clip band and display.
+The retained-content replay path is still eikonal's expose optimization, but it
+does not duplicate the draw code."
+  (let ((region (unless (eql region eikonal.clim:+everywhere+) region)))
+    (multiple-value-bind (x1 y1 x2 y2)
+        (if region
+            (eikonal.clim:bounding-rectangle* region)
+            (values nil nil nil nil))
+      (declare (ignore x1 x2))
+      (let ((*document-surface-clip-band*
+              (and y1 y2 (cons y1 y2))))
+        (document-surface-display (eikonal.clim:pane-frame pane) pane)))))
 
 (defmethod eikonal.clim:projection-hit-test ((pane document-surface-pane) x y)
   "窗格坐标 → interaction-target（value 是 cursor）；与 view-location-geometry 互逆。
