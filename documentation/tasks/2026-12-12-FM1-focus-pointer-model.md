@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 问题框/ASK-PANE binding、overlay 栈、模态 caret 记录、IME 锚点（含失焦清理）完成，表单字段焦点仍归 CLIM；FM1.3 分窗/OS focus/minimize/restore/多 frame 路由完成；FM1.4 M-x/补全/isearch（含历史）读键走 binding，补全 async-session、isearch query/last-match 归 binding，循环仍私有；FM1.5 十六片：caret 规范化、cursor 真相、preview API、hit-test/click/drag、休眠分窗映射、resize/font/theme、DPI 未验；FM1.6 纯层/真实 transition/延迟/golden/fuzz 完成；2026-12-12）**；拥有文件：
+状态：**in-progress（2026-12-12）**；FM1.0–FM1.1 完成；FM1.2 问题框/ASK-PANE binding、overlay 栈、模态 caret 记录、IME 锚点（含失焦清理）完成，但活窗 ASK-PANE 的 accept-values 表单不可用、字段焦点未完成；FM1.3 分窗/OS focus/minimize/restore/多 frame 路由 + inactive 键闸完成；FM1.4 M-x/补全/isearch（含历史）读键走 binding，补全 async-session、isearch query/last-match 与历史 current-index 归 cursor，循环仍私有；FM1.5 十七片：caret 规范化、cursor 真相、preview API、hit-test/click/drag、休眠分窗映射、resize/font/theme、运行时 DPI 重排，OS DPI 事件未接、49 处 legacy 已标未迁移；FM1.6 纯层/真实 transition/延迟/golden/fuzz 完成；全局焦点重构规划见 FM2（design）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -1379,32 +1379,37 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 已完成并验证的主干：
 
 - FM1.0–FM1.1：focus 协议、C1–C31、transaction/damage、292 个纯层单测。
-- FM1.2：问题框单选/多选/自由文本 binding、overlay 栈、模态隐藏底层 caret
-  （`:caret` 记录 1→0→1）、ASK-PANE binding。
+- FM1.2：问题框单选/多选/自由文本 binding、overlay 栈、模态隐藏底层 caret、
+  ASK-PANE binding、IME 锚点；`check-question-focus` 44/0、`check-ask-pane` 12/0。
 - FM1.3：分窗点击/C-x o/关闭回退、OS focus-gained/lost/minimize/restore、
-  多 frame registry 路由（`check-multi-frame-focus` 8/0）。
+  多 frame registry 路由 + inactive frame 键闸（`check-multi-frame-focus` 10/0）。
 - FM1.4：M-x/补全/isearch 选中项走 cursor；补全异步请求收进 `async-session`；
-  isearch document/buffer 两路的 query/last-match 都存 binding。
-- FM1.5（9 片）：caret 规范化、session text-cursor 真相、display/click/drag 经
-  cursor、`session-preview-caret/commit/rollback`、hit-test cursor。
+  isearch document/buffer 两路 query/last-match 存 binding；历史搜索 current-index
+  派生自 list cursor。
+- FM1.5（十七片）：caret 规范化、session text-cursor 真相、display/click/drag 经
+  cursor、preview/commit/rollback、hit-test、休眠分窗映射、resize/font/theme、
+  运行时 `refresh-ui-scale`（`check-resize-caret` 11/0）。
 - FM1.6：纯层矩阵、真实 transition、延迟预算、像素幂等、fuzz。
+- 验收：`make focus-acceptance`、`make test`、`make smoke` 全绿；活窗 M-x/输入
+  用 Mutter RemoteDesktop 键盘注入验证并截图（[M-x](fm1-live-mx.png)、
+  [输入](fm1-live-chat-input.png)）。
 
 仍未完成/阻塞：
 
-1. **FM1.2 表单字段焦点**：CLIM `accept-values` 的 `selected-query` 只暴露 1 个
-   query，ask-pane 下实测 32 个 `text-field-pane` 后代；没有稳定的“当前字段”
-   API。CLIM 的换字段键其实是 **M-n**（`av-next-query`），不是 Tab；实测
-   ask-pane 打开后 port focus 是 ask-pane，但 M-n 没被它的 command table 接住，
-   `queries` 仍只 1 个。尝试过的 `form-cursor` 投影未通过，已回退。需要 CLIM 侧
-   暴露/转发表单焦点，或接受“表单仍归 CLIM”。
-2. **FM1.3 真实 WM / L3**：离屏 SDL 没有窗口管理器；多窗口最小化/恢复/alt-tab
-   只能在冷启动活窗 + 真实按键 + 截图下验收，当前环境做不到。
-3. **FM1.4 read-gesture 循环**：isearch/M-x 的读键循环仍是各自的私有循环；
-   binding 已拥有 query/last-match/port focus，但循环本身没有统一命令泵。
-4. **FM1.5 对象命中**：对象点击仍走 box 路径；问题框等临时交互还没有改用
-   `session-preview-caret`。
-5. **IME**：编辑器 state 现在报 `:ime`（pane/rect），`check-text-pane-focus`
-   20/0 断言锚点跟随文本窗格；**真实 composition/候选窗**仍只能在活窗里验。
+1. **FM1.2 表单字段焦点**：活窗 ASK-PANE 的 accept-values 只注册 1 个 query
+   （`Name: `），字段挤行；TAB 提示 “TAB is not bound”，M-n 被全局 help-link
+   绑定吃掉，取消时 `stream-accept` 崩溃（[截图](fm1-live-ask-pane.png)）。
+   没有稳定“当前字段” API；需要 CLIM 侧修，或换自绘表单。FM2 S3 计划后者。
+2. **真实 WM/L3 余项**：活窗已能启动、截图、注入真实键；最小化/恢复/alt-tab、
+   多窗口容器矩阵和真实 IME composition/候选窗仍未验。
+3. **FM1.4 read 循环**：isearch/M-x 读键已走 binding，但循环本身仍是私有。
+4. **FM1.5 对象命中**：对象点击仍走 box 路径；问题框 preview 仍是行 cursor。
+5. **FM1.5 OS DPI**：运行时入口已验证，真实 `desktop-scale-factor` 变化尚未自动
+   调用 `refresh-ui-scale`。
+6. **legacy 直写**：49 处、21 个文件已标 `FM1-LEGACY` 并做棘轮，尚未迁移。
+
+全局焦点重构（context registry + modal stack + history）见
+[FM2](2026-12-12-FM2-global-focus-manager.md)，目前 design、未开工。
 
 ### FM1.5 第十片：问题框 cursor 预览事务（2026-12-12）
 
