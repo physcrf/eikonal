@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第十片：isearch 从 binding event-target 读键**：新增
+  `read-focus-gesture`，document/buffer isearch 主循环不再自己问 isearch-pane；
+  对话历史 isearch 仍直接读键。`check-isearch-focus` 15/0、make test/smoke 全绿。
+
 - **2026-12-12 FM1.5：主题字号突变也重算 caret/IME**：`check-resize-caret`
   9/0 增 `:body-font-size 30` 主题切换，IME x 从 123 变 132；resize/font/theme
   三类布局突变都有证据，DPI 仍未验。

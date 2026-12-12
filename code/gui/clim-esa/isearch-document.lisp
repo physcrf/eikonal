@@ -256,7 +256,7 @@
                (handler-case
                    (prog1
                        (loop
-                  (let ((raw (eikonal.clim:read-gesture :stream pane)))
+                  (let ((raw (read-focus-gesture focus)))
                     (cond
                       ((or (isearch-gesture-char-p raw #\Return)
                            (isearch-gesture-char-p raw #\Newline)

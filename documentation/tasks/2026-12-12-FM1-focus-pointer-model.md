@@ -1485,6 +1485,13 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 直写棘轮仍是 49（fallback 那行仍算 legacy）；这是行为统一，不是计数下降。
 - 未改测试数字；`check-caret-point` 18/0、`make test`/`make smoke` 全绿。
 
+### FM1.4 第十片：isearch 从 binding event-target 读键（2026-12-12）
+
+- 新增 `read-focus-gesture (focus &key timeout)`：从 binding 的 event-target
+  读 gesture，不再由 isearch 自己问 `isearch-pane`。
+- document/buffer 两条 isearch 主循环改用它；对话历史 isearch 仍是直接读键。
+- `check-isearch-focus` 15/0 仍通过；`make test`/`make smoke` 全绿。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

@@ -244,7 +244,7 @@
         (refresh)
         (handler-case
             (loop
-              (let ((raw (eikonal.clim:read-gesture :stream (isearch-pane frame))))
+              (let ((raw (read-focus-gesture focus)))
                 (cond
                   ((or (isearch-gesture-char-p raw #\Return)
                        (isearch-gesture-char-p raw #\Newline)

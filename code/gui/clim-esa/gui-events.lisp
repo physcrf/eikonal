@@ -138,6 +138,19 @@ top-level sheet 记着的 focused-sheet，所以不能靠 current == sheet 判�
       (setf (gethash frame *frame-ime-anchors*)
             (list :pane pane :rect (list x y width height))))))
 
+(defun read-focus-gesture (focus &key timeout)
+  "从 FOCUS 的 binding event-target 读一个 gesture（FM1.4）。
+
+isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-target 是唯一答案。
+"
+  (let ((target (and focus
+                     (eikonal.focus:current-binding focus)
+                     (eikonal.focus:binding-event-target
+                      (eikonal.focus:current-binding focus)))))
+    (if timeout
+        (eikonal.clim:read-gesture :stream target :timeout timeout)
+        (eikonal.clim:read-gesture :stream target))))
+
 (defun frame-ime-anchor (frame)
   (gethash frame *frame-ime-anchors*))
 
