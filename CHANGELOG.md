@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2 纯层：list navigable / picker / async session**：新增
+  `code/focus/picker.lisp`（仍是纯 CL）：`list-row`/`list-navigable`（wrap、revision、
+  disabled）、`list-cursor` 激活/数字直选、`picker-model`（query 过滤成派生
+  navigable、按 `:ID` 保 cursor、空结果显式 detached、虚拟化只排可见行、可变行高
+  前缀缓存、placement/flip、滚动锚点）、CJK 宽度/截断、`async-session`
+  （generation/deadline/cancel/timeout）。套件 292/0；1000 行 picker 打开 p95
+  252µs、过滤 181µs、滚动 3.15µs。GUI 问题框尚未改走该模型（下一步）。
+
 - **2026-12-12 FM1 焦点模型 FM1.0–FM1.1**：新增
   [documentation/focus-model.md](documentation/focus-model.md)（L0–L3
   navigable/cursor/binding/projection + L4、C1–C31、CL 协议形态、GUI 运行时合同），

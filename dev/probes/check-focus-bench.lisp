@@ -179,69 +179,54 @@
 ;;; 4. 1000 行 picker：打开/过滤/滚动
 ;;; ---------------------------------------------------------------------------
 
-(defclass bench-picker ()
-  ((items :initarg :items :reader bench-picker-items)
-   (row-height :initform 22 :reader bench-picker-row-height)
-   (viewport :initform 550 :reader bench-picker-viewport)
-   (scroll :initform 0 :accessor bench-picker-scroll)))
+(defun make-bench-picker-source (&key (count 1000))
+  (eikonal.focus:make-list-navigable
+   :rows (coerce (loop for index below count
+                       collect (eikonal.focus:make-list-row
+                                :label (format nil "candidate-~4,'0d" index)
+                                :id index
+                                :source-index index))
+                 'vector)))
 
-(defun make-bench-picker (&key (count 1000))
-  (make-instance 'bench-picker
-                 :items (coerce (loop for index below count
-                                      collect (format nil "candidate-~4,'0d"
-                                                      index))
-                                'vector)))
+(defun make-bench-picker-model ()
+  (let* ((source (make-bench-picker-source :count 1000))
+         (cursor (make-instance 'eikonal.focus:list-cursor
+                                :location (eikonal.focus:make-location
+                                           :navigable source
+                                           :position 0
+                                           :revision 0))))
+    (eikonal.focus:make-picker-model :source source
+                                     :cursor cursor
+                                     :row-height 22
+                                     :viewport-height 550
+                                     :width 320)))
 
-(defmethod eikonal.focus:view-location-geometry ((view bench-picker) location)
-  (let* ((index (eikonal.focus:location-position location))
-         (height (bench-picker-row-height view)))
-    (list (eikonal.focus:make-geometry-rect
-           :rect (eikonal.focus:make-rect
-                  0 (- (* index height) (bench-picker-scroll view)) 320 height)
-           :space :content
-           :clip (eikonal.focus:make-rect 0 0 320 (bench-picker-viewport view))
-           :role :selection))))
-
-(defun picker-visible-geometry (picker)
-  "只排可见行（虚拟化）：从 scroll 算首/末行。"
-  (let* ((height (bench-picker-row-height picker))
-         (first (floor (bench-picker-scroll picker) height))
-         (last (min (1- (length (bench-picker-items picker)))
-                    (+ first (ceiling (bench-picker-viewport picker) height)))))
-    (loop for index from first to last
-          collect (eikonal.focus:make-geometry-rect
-                   :rect (eikonal.focus:make-rect
-                          0 (* index height) 320 height)
-                   :space :content
-                   :clip (eikonal.focus:make-rect
-                          0 0 320 (bench-picker-viewport picker))
-                   :role :selection))))
-
-(let* ((picker (make-bench-picker :count 1000))
+(let* ((picker (make-bench-picker-model))
        (open-times (make-array 100))
        (filter-times (make-array 20))
        (scroll-times (make-array 100)))
-  ;; 打开/关闭
+  ;; 打开/关闭：建模型 + 只排可见行几何。
   (dotimes (iteration 100)
     (let ((start (now-ns)))
-      (let ((view (make-instance 'bench-picker
-                                 :items (bench-picker-items picker))))
-        (picker-visible-geometry view)
-        (setf (bench-picker-scroll view) 0)
-        (picker-visible-geometry view))
+      (let ((model (make-bench-picker-model)))
+        (dolist (index (eikonal.focus:picker-visible-row-indices model))
+          (eikonal.focus:picker-row-rect model index))
+        (eikonal.focus:picker-type-ahead-reset model))
       (setf (aref open-times iteration) (- (now-ns) start))))
-  ;; 过滤
+  ;; 过滤：真实 picker-set-query（含前缀缓存重建）。
   (dotimes (iteration 20)
     (let ((start (now-ns)))
-      (let ((query (format nil "~4,'0d" (+ 100 iteration))))
-        (length (remove-if-not (lambda (item) (search query item))
-                               (bench-picker-items picker))))
+      (eikonal.focus:picker-set-query
+       picker (format nil "~4,'0d" (+ 100 iteration)))
+      (eikonal.focus:picker-row-count picker)
       (setf (aref filter-times iteration) (- (now-ns) start))))
-  ;; 滚动
+  (eikonal.focus:picker-type-ahead-reset picker)
+  ;; 滚动：scroll + 只排可见行。
   (dotimes (iteration 100)
     (let ((start (now-ns)))
-      (incf (bench-picker-scroll picker) 22)
-      (picker-visible-geometry picker)
+      (eikonal.focus:picker-scroll-by picker 22)
+      (dolist (index (eikonal.focus:picker-visible-row-indices picker))
+        (eikonal.focus:picker-row-rect picker index))
       (setf (aref scroll-times iteration) (- (now-ns) start))))
   (report-timing "1000 行 picker 打开/关闭（含可见行）" open-times)
   (report-timing "1000 行 picker 过滤" filter-times)

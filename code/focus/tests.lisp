@@ -744,3 +744,223 @@
     (is (eq cursor (find-cursor frame (cursor-id cursor))))
     (unregister-cursor frame cursor)
     (is (null (find-cursor frame (cursor-id cursor))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 16. FM1.2：list navigable / list cursor / picker 投影
+;;; ---------------------------------------------------------------------------
+
+(defun make-numbered-list (count &key wrap-p (disabled '()))
+  (let ((rows (coerce
+               (loop for index below count
+                     collect (make-list-row
+                              :label (format nil "item-~4,'0d" index)
+                              :id index
+                              :source-index index
+                              :disabled-p (member index disabled)))
+               'vector)))
+    (make-list-navigable :rows rows :wrap-p wrap-p)))
+
+(defun make-picker-cursor (navigable &optional (position 0))
+  (make-instance 'list-cursor
+                 :location (make-location :navigable navigable
+                                          :position position
+                                          :revision 0)))
+
+(test list-navigable-bounds-and-wrap
+  (let ((navigable (make-numbered-list 3)))
+    (is (null (navigable-next navigable 2 :item)))
+    (is (null (navigable-prev navigable 0 :item)))
+    (is (= 2 (navigable-next navigable 1 :item)))
+    (is (= 0 (navigable-prev navigable 1 :item)))
+    (is (equal "item-0001" (list-row-label (navigable-item-at navigable 1))))
+    (is (equal '(:item) (navigable-capabilities navigable)))
+    (is (= 0 (navigable-revision navigable))))
+  (let ((wrapped (make-numbered-list 3 :wrap-p t)))
+    (is (= 0 (navigable-next wrapped 2 :item)))
+    (is (= 2 (navigable-prev wrapped 0 :item)))))
+
+(test list-cursor-activate-and-digits
+  (let* ((navigable (make-numbered-list 5 :disabled '(2)))
+         (cursor (make-picker-cursor navigable 1))
+         (action (cursor-activate cursor)))
+    (is (functionp action))
+    (let ((result (funcall action)))
+      (is (eq :item (getf result :kind)))
+      (is (equal "item-0001" (getf result :label)))
+      (is (= 1 (getf result :source-index))))
+    (let ((action (list-cursor-activate-at cursor 3)))
+      (is (functionp action))
+      (is (= 3 (location-position (cursor-location cursor)))))
+    (let ((action (list-cursor-activate-at cursor 2)))
+      (is (null action) "disabled 行不激活"))
+    (is (null (list-cursor-activate-at cursor 99)))
+    (is (null (list-cursor-activate-at cursor -1)))))
+
+(test picker-filter-and-virtualization
+  (let* ((source (make-numbered-list 1000))
+         (cursor (make-picker-cursor source 500))
+         (picker (make-picker-model :source source :cursor cursor
+                                    :row-height 20 :viewport-height 100)))
+    (is (= 1000 (picker-row-count picker)))
+    (is (equal "item-0500" (list-row-label (picker-row-at-cursor picker))))
+    (picker-set-query picker "0999")
+    (is (= 1 (picker-row-count picker)))
+    (is (equal "item-0999" (list-row-label (picker-row-at-cursor picker))))
+    (picker-type-ahead-reset picker)
+    (is (= 1000 (picker-row-count picker)))
+    ;; 过滤保持 cursor 的行（按 :ID）：先把 cursor 放回 0500，再查唯一匹配。
+    (setf (cursor-location cursor)
+          (make-location :navigable (picker-model-navigable picker)
+                         :position 500 :revision 0))
+    (picker-set-query picker "0500")
+    (is (string= "item-0500" (list-row-label (picker-row-at-cursor picker))))
+    (picker-type-ahead-reset picker)
+    ;; 虚拟化：视口 100 / 行高 20 只排 5 行。
+    (is (equal '(0 1 2 3 4) (picker-visible-row-indices picker)))
+    (picker-scroll-by picker 200)
+    (is (equal '(10 11 12 13 14) (picker-visible-row-indices picker)))
+    ;; 空结果：cursor 显式 detached（position NIL），不是指向 0 的假行。
+    (picker-set-query picker "zzz-not-found")
+    (is (picker-empty-p picker))
+    (is (null (location-position (cursor-location cursor))))
+    (is (null (picker-row-at-cursor picker)))))
+
+(test picker-variable-row-height
+  (let* ((source (make-numbered-list 6))
+         (cursor (make-picker-cursor source 0))
+         (picker (make-picker-model :source source :cursor cursor
+                                    :row-height (lambda (row)
+                                                  (if (evenp (list-row-source-index row))
+                                                      10 20))
+                                    :viewport-height 100)))
+    (is (= 10 (picker-index-row-height picker 0)))
+    (is (= 20 (picker-index-row-height picker 1)))
+    (is (= 0 (picker-row-offset picker 0)))
+    (is (= 10 (picker-row-offset picker 1)))
+    (is (= 30 (picker-row-offset picker 2)))
+    (is (= 90 (picker-total-height picker)))
+    (is (= 0 (picker-row-at-y picker 0)))
+    (is (= 0 (picker-row-at-y picker 9)))
+    (is (= 1 (picker-row-at-y picker 10)))
+    (is (= 1 (picker-row-at-y picker 20)))
+    (is (= 2 (picker-row-at-y picker 31)))
+    ;; 几何 ↔ 命中互逆（可见行）。
+    (dolist (index '(0 1 2 3 4 5))
+      (let* ((geometry (first (view-location-geometry picker
+                                                      (make-location
+                                                       :navigable (picker-model-navigable picker)
+                                                       :position index))))
+             (hit (view-rect->cursor picker geometry)))
+        (is (= index (location-position hit)))))))
+
+(test picker-placement-and-flip
+  (let* ((source (make-numbered-list 100))
+         (cursor (make-picker-cursor source 0))
+         (picker (make-picker-model :source source :cursor cursor
+                                    :row-height 20 :viewport-height 200 :width 300)))
+    ;; 上方空间够：放下方。
+    (let ((placement (picker-placement picker 10 50 2 20 800 600)))
+      (is (eq :below (getf placement :side)))
+      (is (= 70 (getf placement :y)))
+      (is (= 10 (getf placement :x)))
+      (is (= 200 (getf placement :height))))
+    ;; 屏幕底部：翻到上方。
+    (let ((placement (picker-placement picker 10 520 2 20 800 600)))
+      (is (eq :above (getf placement :side)))
+      (is (<= (+ (getf placement :y) (getf placement :height)) 520)))
+    ;; x 夹在屏幕内。
+    (let ((placement (picker-placement picker 750 10 2 20 800 600)))
+      (is (= 500 (getf placement :x)) "800-300"))
+    ;; 下方 130px、上方 100px：留在下方并把高度缩到 130。
+    (let ((placement (picker-placement picker 10 100 2 20 800 250)))
+      (is (eq :below (getf placement :side)))
+      (is (= 130 (getf placement :height))))))
+
+(test picker-scroll-anchoring
+  (let* ((source (make-numbered-list 1000))
+         (cursor (make-picker-cursor source 0))
+         (picker (make-picker-model :source source :cursor cursor
+                                    :row-height 20 :viewport-height 100)))
+    (is (= 0 (picker-ensure-visible picker 0)))
+    (let ((delta (picker-ensure-visible picker 100)))
+      (is (plusp delta))
+      (let ((offset (- (picker-row-offset picker 100)
+                       (picker-model-scroll picker))))
+        (is (<= 0 offset))
+        (is (<= (+ offset 20) 100))))
+    (let ((delta (picker-ensure-visible picker 0)))
+      (is (minusp delta))
+      (is (= 0 (picker-model-scroll picker))))
+    ;; 滚动夹紧：0..total-viewport。
+    (picker-scroll-by picker -100)
+    (is (= 0 (picker-model-scroll picker)))
+    (picker-scroll-by picker 1000000)
+    (is (= (- (picker-total-height picker)
+              (picker-model-viewport-height picker))
+           (picker-model-scroll picker)))
+    ;; cursor 移动后 ensure-cursor-visible 跟到 cursor 行。
+    (picker-type-ahead-reset picker)
+    (setf (cursor-location cursor)
+          (make-location :navigable (picker-model-navigable picker)
+                         :position 900 :revision 0))
+    (picker-ensure-cursor-visible picker)
+    (is (<= 0 (- (picker-row-offset picker 900)
+                 (picker-model-scroll picker))))))
+
+(test picker-type-ahead
+  (let* ((source (make-numbered-list 100))
+         (cursor (make-picker-cursor source 0))
+         (picker (make-picker-model :source source :cursor cursor
+                                    :row-height 20 :viewport-height 100)))
+    (picker-type-ahead picker #\0)
+    (picker-type-ahead picker #\0)
+    (is (equal "00" (picker-model-query picker)))
+    (is (plusp (picker-row-count picker)))
+    (picker-type-ahead-backspace picker)
+    (is (equal "0" (picker-model-query picker)))
+    (picker-type-ahead-reset picker)
+    (is (equal "" (picker-model-query picker)))
+    (is (= 100 (picker-row-count picker)))))
+
+(test display-width-and-truncation
+  (is (= 3 (string-display-width "abc")))
+  (is (= 4 (string-display-width "中文")))
+  (is (= 0 (char-display-width (code-char #x0301))))
+  (is (= 2 (char-display-width #\中)))
+  (is (equal "abc" (truncate-row-label "abc" 3)))
+  (is (equal "abc…" (truncate-row-label "abcdef" 4)))
+  (is (equal "中文…" (truncate-row-label "中文中文" 5)))
+  (is (= 4 (string-display-width (truncate-row-label "abcdef" 4))))
+  (is (= 5 (string-display-width (truncate-row-label "中文中文" 5)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 17. async session：pending / timeout / cancel / generation
+;;; ---------------------------------------------------------------------------
+
+(test async-session-lifecycle
+  (let ((session (make-instance 'async-session)))
+    (is (eq :idle (async-session-state session)))
+    (let ((generation (async-session-begin session :timeout-seconds 10 :now 0)))
+      (is (= 1 generation))
+      (is (async-session-pending-p session))
+      (is (eq :stale (async-session-accept-result session 0 :late :now 1)))
+      (is (async-session-pending-p session))
+      (is (eq :accepted (async-session-accept-result session generation :ok :now 2)))
+      (is (eq :done (async-session-state session)))
+      (is (eq :ok (async-session-result session))))
+    ;; 取消后不再接受结果。
+    (let ((generation (async-session-begin session :timeout-seconds 10 :now 0)))
+      (is (eq :cancelled (async-session-cancel session)))
+      (is (eq :stale (async-session-accept-result session generation :late :now 1))))
+    ;; 超时：accept 前先判定 timed-out，不写结果。
+    (let ((generation (async-session-begin session :timeout-seconds 10 :now 0)))
+      (is (async-session-timeout-p session :now 11))
+      (is (eq :timed-out (async-session-accept-result session generation :late :now 11)))
+      (is (eq :timed-out (async-session-state session)))
+      (is (null (async-session-result session))))
+    ;; settle 后的再次 settle 不改结果。
+    (let ((generation (async-session-begin session :timeout-seconds 10 :now 0)))
+      (declare (ignore generation))
+      (async-session-settle session :first)
+      (async-session-settle session :second)
+      (is (eq :first (async-session-result session))))))

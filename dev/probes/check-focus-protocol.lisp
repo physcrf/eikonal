@@ -36,8 +36,9 @@
          (not (null (find-package "EIKONAL.FOCUS"))))
   (let* ((components (and system (asdf:component-children system)))
          (names (mapcar #'asdf:component-name components)))
-    (check "组件顺序 protocol -> types -> transaction -> projection"
-           (equal '("packages" "protocol" "types" "transaction" "projection")
+    (check "组件顺序 protocol -> types -> transaction -> projection -> picker"
+           (equal '("packages" "protocol" "types" "transaction" "projection"
+                    "picker")
                   names)
            (format nil "~s" names))))
 

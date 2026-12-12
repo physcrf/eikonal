@@ -245,6 +245,81 @@
    #:check-unit
    #:check-reason
 
+   ;; ------------------------------------------------------------------
+   ;; FM1.2：list navigable / list cursor / picker 投影 / async session
+   ;; ------------------------------------------------------------------
+   #:list-row
+   #:make-list-row
+   #:list-row-p
+   #:list-row-label
+   #:list-row-kind
+   #:list-row-id
+   #:list-row-source-index
+   #:list-row-disabled-p
+
+   #:list-navigable
+   #:list-navigable-p
+   #:make-list-navigable
+   #:list-navigable-rows
+   #:list-navigable-revision
+   #:list-navigable-wrap-p
+   #:list-row-at
+   #:list-cursor-activate-at
+
+   #:picker-model
+   #:picker-model-p
+   #:make-picker-model
+   #:picker-model-source
+   #:picker-model-navigable
+   #:picker-model-cursor
+   #:picker-model-query
+   #:picker-model-row-height
+   #:picker-model-viewport-height
+   #:picker-model-width
+   #:picker-model-scroll
+   #:picker-model-async
+   #:picker-model-provider-error
+   #:picker-refilter
+   #:picker-set-query
+   #:picker-type-ahead
+   #:picker-type-ahead-backspace
+   #:picker-type-ahead-reset
+   #:picker-rows
+   #:picker-row-count
+   #:picker-row-at
+   #:picker-row-at-cursor
+   #:picker-empty-p
+   #:picker-index-row-height
+   #:picker-prefix-heights
+   #:picker-row-offset
+   #:picker-total-height
+   #:picker-row-rect
+   #:picker-row-at-y
+   #:picker-visible-row-indices
+   #:picker-scroll-by
+   #:picker-ensure-visible
+   #:picker-ensure-cursor-visible
+   #:picker-placement
+
+   #:char-display-width
+   #:string-display-width
+   #:truncate-row-label
+
+   #:async-session
+   #:async-session-p
+   #:async-session-state
+   #:async-session-generation
+   #:async-session-deadline
+   #:async-session-result
+   #:async-session-error
+   #:async-session-begin
+   #:async-session-pending-p
+   #:async-session-timeout-p
+   #:async-session-cancel
+   #:async-session-timeout
+   #:async-session-settle
+   #:async-session-accept-result
+
    ;; restart 名（普通符号；调用方 handler-bind 里 invoke-restart 要用同一个符号）
    #:abort-transition
    #:retry-projection

@@ -17,7 +17,8 @@
                (:file "protocol")
                (:file "types")
                (:file "transaction")
-               (:file "projection")))
+               (:file "projection")
+               (:file "picker")))
 
 (defsystem "eikonal.focus/tests"
   :version "0.1.0"

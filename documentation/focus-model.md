@@ -673,8 +673,10 @@ last-transition: {from, to, cause, generation, damage}
   2. `types.lisp`：值类型/class 定义、`print-object`、相等；
   3. `transaction.lisp`：`focus-plan`、`apply-focus-plan`、journal、
      `with-focus-transition`、`activate-binding`；
-  4. `projection.lisp`：假 view 契约辅助与 damage 合并函数；
-  5. `implementation/*`（FM1.1 起按需）：具体 navigable/cursor/view 适配。
+  4. `projection.lisp`：view 协议默认与 damage 合并函数；
+  5. `picker.lisp`：list navigable / list cursor / picker 投影（虚拟化、可变行高、
+     placement/flip、滚动锚点、type-ahead、CJK 截断）与 async session；
+  6. `implementation/*`（FM1.2 起按需）：具体容器的 GUI 适配。
 - 导出面窄：协议/类型/条件/generic + 少量入口；内部函数用 `::`。计划导出（FM1.1
   落地时以 `check-focus-protocol` 的导出表为准）：
   `revision generation space role unit reason`、`location location-p

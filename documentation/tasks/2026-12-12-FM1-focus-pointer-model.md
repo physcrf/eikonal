@@ -1,14 +1,15 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成，FM1.2 未开工；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成，FM1.2 进行中：纯层 picker 完成，GUI 问题框未接；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
 tests + ASD）、`dev/probes/check-focus-{protocol,bench}.lisp`、
 `dev/focus-exports.txt`，以及测试接线 `code/test/all.lisp`、
 `code/test/eikonal.test.asd`、`dev/test-fast.lisp`；另重生成
-`documentation/systems.md` / `documentation/project-index.sexp`。FM1.2 起的代码
-文件在开窗时于本文件补「拥有文件」，不预先占用。
+`documentation/systems.md` / `documentation/project-index.sexp`；FM1.2 纯层
+另拥有 `code/focus/picker.lisp` 与 `dev/probes/check-focus-bench.lisp` 的 picker
+组。FM1.2 GUI 片与 FM1.3 起的代码文件在开窗时于本文件补「拥有文件」，不预先占用。
 
 ## 0. 为什么另立
 
@@ -613,7 +614,7 @@ last-transition: {from, to, cause, generation, damage}
   revision 惰性校验，协议不动。
 - 不接真 GUI；这一步决定“值语义 + 类型 + 事务 + damage”是否站得住。
 
-### FM1.2 列表 cursor + 问题选择框 + picker widget（第一个纵向切片）
+### FM1.2 列表 cursor + 问题选择框 + picker widget（第一个纵向切片；纯层完成，GUI 进行中）
 
 - 列表 navigable（行、label、activate 语义），cursor 提供 move/activate/cancel、
   循环/边界、digits 直选。
@@ -934,6 +935,42 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `make test`：`核心检查合计 = 383，失败 = 0` / `TEST-OK`（focus 套件
   199/0 另行打印）；`make test-fast`：`TEST-FAST-OK`；
   `make systems` / `make index` 重生成（`systems.md` 新增 `eikonal.focus` 行）。
+
+### FM1.2 纯层（2026-12-12，完成）
+
+**产出**：`code/focus/picker.lisp`（仍纯 CL，不依赖 CLIM）：
+
+- `list-row` / `list-navigable`：行（label/kind/id/source-index/disabled）、
+  revision、`wrap-p`；`navigable-next/prev` 到头 NIL 或环绕；`list-row-at`。
+- `list-cursor`：`cursor-activate` 返回 action（kind/label/id/source-index）；
+  `list-cursor-activate-at` 做数字直选，禁用/越界给 NIL。
+- `picker-model`（view 子类）：query 过滤成**派生** navigable、按 `:ID` 保住
+  cursor 行、空结果显式 detached（position NIL）；前缀高度缓存（行高常数或函数）、
+  二分找可见行、`picker-visible-row-indices` 只排视口行；`picker-row-rect` /
+  `picker-row-at-y` 互逆；`picker-ensure-visible` / `picker-scroll-by`（夹紧）/
+  `picker-ensure-cursor-visible`；`picker-placement` 下方/上方 flip + x 夹紧 +
+  空间不足缩高；`picker-type-ahead` / backspace / reset。
+- `char-display-width` / `string-display-width` / `truncate-row-label`：CJK/全角
+  算 2、组合字符/零宽算 0、超宽补省略号；bidi 留给绘制后端。
+- `async-session`：`:idle/:pending/:done/:cancelled/:timed-out` + generation +
+  deadline；`async-session-accept-result` 对过期 generation/超时/取消返回
+  `:stale` / `:timed-out`，不写结果；settle 后不再改写。
+
+**验证**：
+
+- `eikonal.focus/tests` 292/0（新增 9 个 test：list 边界/环绕/激活/数字、picker
+  过滤/虚拟化/空结果、可变行高、placement/flip、滚动锚点、type-ahead、
+  CJK 截断、async 生命周期）。
+- `check-focus-protocol` 23/0（导出面基线更新为 259 个）。
+- `check-focus-bench`：1000 行 picker 打开/关闭 p50 **245.68µs**、p95
+  **252.27µs**；过滤 p50 **174.76µs**、p95 **180.83µs**；内滚动一步 p50
+  **1.19µs**、p95 **3.15µs**；10MB+4 分窗每键 p95 **0.98µs**。
+- `make test` / `make test-fast` 全绿（focus 套件 292/0）。
+
+**遗留（GUI 片）**：`%open-question-overlay` 还没改成 `:question` modal binding；
+`question-overlay-state` 的 `index/previous-focus` 还在；Esc/Enter/数字仍走
+`%question-overlay-key` 的 ad-hoc 分支；点击卡片仍走 `focus-choice-input`；IME/
+golden/record role 未接。下一步先做单选 overlay + `check-question-focus`。
 
 **未做**：真 GUI frame 继承 `focus-frame`（FM1.3）；问题框/picker 适配
 （FM1.2）；真 IME/sheet 的不可回滚副作用（FM1.2 起）；`eikonal.focus.implementation`

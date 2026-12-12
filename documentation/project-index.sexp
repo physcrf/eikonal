@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:18:46"
- :commit "157bfdf9"
+ :generated "2026-12-12T08:21:52"
+ :commit "c12bff20"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -170,7 +170,8 @@
 (:PATH "code/file-io/tree-document-guard.lisp" :SYSTEM "eikonal.file-io" :LINES 249 :PURPOSE "tree document 的打开守卫：尺寸上限与两个 O(1) 的「改没改」标记。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document-text.lisp" :SYSTEM "eikonal.file-io" :LINES 208 :PURPOSE "tree document 的纯文本索引（EL1 P3 的前置片）：不拼整篇字符串地做" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document.lisp" :SYSTEM "eikonal.file-io" :LINES 393 :PURPOSE "tree document 与文件格式注册表：核心不硬编码 `.eikon` 等具体后缀。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/focus/packages.lisp" :SYSTEM "eikonal.focus" :LINES 254 :PURPOSE "EIKONAL.FOCUS --- FM1 焦点模型协议包（FM1.1）。" :PACKAGES ("EIKONAL.FOCUS") :IMPORTS NIL)
+(:PATH "code/focus/packages.lisp" :SYSTEM "eikonal.focus" :LINES 329 :PURPOSE "EIKONAL.FOCUS --- FM1 焦点模型协议包（FM1.1）。" :PACKAGES ("EIKONAL.FOCUS") :IMPORTS NIL)
+(:PATH "code/focus/picker.lisp" :SYSTEM "eikonal.focus" :LINES 533 :PURPOSE "FM1.2 列表 navigable / cursor / picker 投影 / async session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/focus/projection.lisp" :SYSTEM "eikonal.focus" :LINES 155 :PURPOSE "FM1.1 damage 代数与 cursor-delta。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/focus/protocol.lisp" :SYSTEM "eikonal.focus" :LINES 234 :PURPOSE "FM1.1 协议先于实现：deftype、条件、generic、ftype。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/focus/transaction.lisp" :SYSTEM "eikonal.focus" :LINES 417 :PURPOSE "FM1.1 事务形态：focus-plan / journal / with-focus-transition。" :PACKAGES NIL :IMPORTS NIL)
