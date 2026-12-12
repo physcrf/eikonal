@@ -188,4 +188,6 @@ E4/H2–H4 两份决定记录与其它 2026-12 任务分开，打进 archive/202
 打包在 `../archive/2026-12-archive-batch5.tar.gz`；同日 CG2 打包在
 `../archive/2026-12-archive-batch6.tar.gz`（包内文件名加 `2026-12-` 前缀）；
 2026-12-10 的 PA1/CG4 打包在
-`../archive/2026-12-archive-batch8.tar.gz`（包内文件名保持 `2026-12-` 前缀）。
+`../archive/2026-12-archive-batch8.tar.gz`（包内文件名保持 `2026-12-` 前缀）；
+2026-12-12 的 EM1/EM2/EM3 打包在
+`../archive/2026-12-archive-batch9.tar.gz`（包内文件名保持 `2026-12-` 前缀）。
