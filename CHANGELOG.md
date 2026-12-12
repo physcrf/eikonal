@@ -13,9 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
-- **2026-12-12 活窗输入注入限制**：桌面可截图、eval socket 可查状态，xdotool
-  的 XTEST 事件未送达 XWayland 客户端（xterm 对照也不收），沙箱无 /dev/uinput；
-  check-ask-pane 纳入 focus-acceptance。真实按键验收仍需输入通道。
+- **2026-12-12 活窗输入通道与 L3 证据**：xdotool XTEST 不送达 XWayland；改用
+  Mutter RemoteDesktop `NotifyKeyboardKeysym` 后可真实键入。活窗 M-x 候选/过滤/
+  Esc 与聊天输入键入通过并附截图；ASK-PANE 表单仍只注册 1 个 query、TAB/M-n
+  不可用、取消崩溃，附截图。
 
 - **2026-12-12 活窗 L3：modal 焦点修复 + ask-pane 表单阻塞**：OS focus-gained
   恢复目标先看 modal overlay pane，修掉 ASK-PANE/问题框焦点被抢；`check-ask-pane`

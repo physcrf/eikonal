@@ -1578,9 +1578,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   问题框的焦点；现在先看 `frame-chat-overlays` 里 `:modal` 的 pane。活窗实测
   ask-pane 打开后 port focus 保持 ASK-PANE（之前是 CHAT-INPUT-PANE）；
   `check-ask-pane` 12/0 增“focus-gained 后仍在表单”。
-- **输入注入限制**：活窗可截图、可用 eval socket 查状态，但 xdotool 的 XTEST
-  键盘/点击事件没有送达 XWayland 客户端（同机 xterm 测试也不收），且沙箱无
-  `/dev/uinput`；因此“真实按键”验收仍缺一个可用的输入注入通道。
+- **输入注入**：xdotool 的 XTEST 事件没有送达 XWayland 客户端（同机 xterm 对照
+  也不收）；改用 `org.gnome.Mutter.RemoteDesktop` 会话的
+  `NotifyKeyboardKeysym`（C/GIO 小客户端）后，真实按键可送达。
+- **活窗通过**：M-x（Alt+x）打开候选列表、输入 `split` 过滤、Esc 关闭
+  （[截图](fm1-live-mx.png)）；把焦点设到聊天输入框后，真实键入 `hello` 成功
+  （[截图](fm1-live-chat-input.png)）。
+- **活窗表单仍失败**：ASK-PANE 的 accept-values 表单只注册 1 个 query
+  （`Name: `），字段挤在一行；TAB 提示 “TAB is not bound”，M-n 被全局
+  help-link 绑定吃掉（提示“后面没有链接了”）；取消时 `stream-accept` 崩溃。
+  （[截图](fm1-live-ask-pane.png)）
 - **新阻塞（活窗实测）**：ASK-PANE 的 accept-values 表单在活窗里不可用：
   1. 重画时报 `output-record-count ... = 1` assertion；
   2. 字段提示/输入框横向挤在一行（`terpri` 和
