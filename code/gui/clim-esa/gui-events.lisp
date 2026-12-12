@@ -69,6 +69,17 @@ EVAL-LOG。"
 
 (defmethod eikonal.clim:handle-event :after
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
+     (event eikonal.clim.extensions:window-manager-focus-lost-event))
+  "OS 失焦：标 :inactive；不搬 binding、不重放整帧。
+CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），这里补状态。
+恢复由 focus-gained 把 port focus 还给 activity pane。"
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (typep frame 'eikonal)
+      (eikonal.focus:handle-frame-focus frame :inactive))))
+
+(defmethod eikonal.clim:handle-event :after
+    ((sheet eikonal.clim.internals::top-level-sheet-pane)
      (event eikonal.clim.extensions:window-manager-focus-event))
   "OS 焦点回来时：标 :active，并把键盘焦点还给 FOCUS-TARGET 的 caret pane。
 CLIM 默认会把 port focus 设成 top-level sheet；那之后按键没有活动窗格接。"

@@ -71,6 +71,24 @@
                 (eikonal.focus:frame-accepts-key-p frame))
           (setf (getf cl-user::*result* :port-after)
                 (eikonal.clim:port-keyboard-input-focus port))
+          ;; OS 失焦事件：标 :inactive，且不把 binding 搬走。
+          (eikonal.clim:handle-event
+           sheet
+           (make-instance 'eikonal.clim.extensions:window-manager-focus-lost-event
+                          :sheet sheet))
+          (setf (getf cl-user::*result* :state-lost)
+                (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :accepts-lost)
+                (eikonal.focus:frame-accepts-key-p frame))
+          ;; 再获得焦点：回到 :active + activity pane。
+          (eikonal.clim:handle-event
+           sheet
+           (make-instance 'eikonal.clim.extensions:window-manager-focus-event
+                          :sheet sheet))
+          (setf (getf cl-user::*result* :state-regained)
+                (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :port-regained)
+                (eikonal.clim:port-keyboard-input-focus port))
           (let ((ui (eikonal.editor.platform:platform-ui-state
                      frame :records nil :trace 0)))
             (setf (getf cl-user::*result* :ui-frame-focus)
@@ -115,6 +133,14 @@
                     (eq :active (getf result :state-after)))
              (check "OS focus-gained 后 frame-accepts-key-p 为 T"
                     (getf result :accepts-after))
+             (check "OS focus-lost 后 frame-focus-state 是 :inactive"
+                    (eq :inactive (getf result :state-lost)))
+             (check "OS focus-lost 后不收键"
+                    (not (getf result :accepts-lost)))
+             (check "OS focus 再获得后回到 :active"
+                    (eq :active (getf result :state-regained)))
+             (check "OS focus 再获得后 port focus 仍还给 activity pane"
+                    (eq (getf result :target) (getf result :port-regained)))
              (check "editor state :focus 报 frame-focus :active"
                     (eq :active (getf result :ui-frame-focus))
                     (format nil "~s" (getf result :ui-frame-focus)))
