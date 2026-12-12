@@ -10,6 +10,8 @@
                (:file "text-document-edit")
                ;; DC1：纯层位置运动引擎（不写 cursor、不认识 GUI）。
                (:file "document-motion")
+               ;; FM2 S4b CE2：表格单位的纯层移动（:cell/:row/:column/:table）。
+               (:file "document-table-motion")
                (:file "document-cursor")
                (:file "document-cursor-edit")
                (:file "document-cursor-move")

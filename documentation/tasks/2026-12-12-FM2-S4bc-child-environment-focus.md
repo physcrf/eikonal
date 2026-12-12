@@ -217,6 +217,52 @@ anchor 作为 `navigable-focus-state` 的纯值快照；`restore` 校验后写�
   按 revision+path 的缓存留给 CE2/CE4，若读取成为热点再补。
 
 
+### CE2 结果（2026-12-12，表格单位移动与 Tab 退出完成）
+
+**纯层**：新 `code/buffer/storage/document-table-motion.lisp`
+
+- `document-table-path-at` / `-coordinates` / `-cell-position(s)` /
+  `-cell-path` / `-last-cell-path`：从 document 位置回答表格坐标，不写 GUI。
+- `DOCUMENT-TABLE-TARGET (document position unit direction)`：
+  `:cell` 行主序、`:row` 上/下一行同列（目标行少了该列落到该行最后一格）、
+  `:column` 同行左/右、`:table` 整表首/尾；越界返回 NIL。
+- `DOCUMENT-TABLE-EXIT-POSITION`：末格 → 表后第一个可停缝隙（块末尾缝隙的
+  **下一个** gap，`#(3) 0` 而不是仍带 table 前缀的 `#(2 2) 0`）；首格 → 表前
+  缝隙；单格表按向后退出。
+
+**scope**：`table-navigable` 实现 `navigable-next/prev`（:cell/:row/:column/
+:table）、`navigable-focus-move`（:cell 到头返回 `:exit`；:row/:column/:table
+返回 `:beginning`/`:end`）、`navigable-exit`（返回 document + 表前/表后位置）。
+`navigable-item-at` 收紧为“必须在单元格坐标里”，块末尾缝隙不再算表格内。
+
+**GUI 单入口**（D6）：`DOCUMENT-SURFACE-FOCUS-MOVE (pane unit direction)`：
+派生 scope → `navigable-focus-move` → 目标写 caret、`:exit` 走
+`navigable-exit`；scope 不声明该单位时 no-op。Tab / Shift-Tab 命令改走它；
+删除 `%table-cell-targets`、`%document-surface-move-table-cell` 与
+`:table-cell` 运动单位注册（表格目标只剩纯层一份）。上下移动仍是 UP1 的
+view 几何，不进 focus-move。
+
+**探针**
+
+- `check-focus-table.lisp`（纯层 **22/0**）：坐标、:cell 行主序、:row/:column/
+  :table、focus-move 的 :exit/:end、exit 表前/表后位置、item-at 拒绝表外。
+- `check-table-cell-tab.lisp`（离屏 **9/0**）：Tab 走格、最后一格退出到
+  `#(3) 0`、第一格 Shift-Tab 退出到表前、命令层与直接入口同结果、非表格
+  Tab no-op。
+
+**偏差**
+
+- **`navigable-hit-test` 没有为表格实现**：GUI 点击仍先用 layout 命中得到
+  document position，再派生 scope（CE1 已接线）；scope 层的 hit-test 留给
+  需要屏幕坐标的调用方，不在这一片造第二套几何。
+- **只测了 2×2 矩形表**；非矩形行的 `:row` 落到目标行最后一格是显式选择，
+  探针没覆盖非矩形行。
+- **表格 up/down 没有进 focus-move**：`check-table-cell-up-down` 的屏幕几何
+  语义保持不变（D3/风险 §3）。
+- `navigable-focus-move` 的 `:down/:up` 对 `:cell` 与 `:row` 都映射到行方向；
+  还没有 GUI 命令用这两个组合，等 CE5 单入口清理时再定。
+
+
 ## 3. 切片
 
 ### CE0 基线与决定（小）

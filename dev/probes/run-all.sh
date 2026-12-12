@@ -57,6 +57,8 @@ probes=(
   check-focus-modal-manager
   check-document-navigable
   check-focus-scope
+  check-focus-table
+  check-table-cell-tab
   check-document-cursor-units
   check-document-cursor-parity
   check-document-motion-fuzz

@@ -90,15 +90,10 @@
          (table-navigable-path navigable) 0))))
 
 (defmethod eikonal.focus:navigable-item-at ((navigable table-navigable) position)
-  "表格 scope 只接受 TABLE-PATH 下的位置；外面/非法位置给 NIL。"
-  (let ((document (table-navigable-document navigable))
-        (path (and position
-                   (ignore-errors
-                     (eikonal.document:document-position-path position)))))
-    (when (and path
-               (<= (length (table-navigable-path navigable)) (length path))
-               (equalp (table-navigable-path navigable)
-                       (subseq path 0 (length (table-navigable-path navigable))))
+  "表格 scope 只接受单元格里的位置；表外/块末尾缝隙/非法位置给 NIL。"
+  (let ((document (table-navigable-document navigable)))
+    (when (and position
+               (eikonal.buffer:document-table-coordinates document position)
                (ignore-errors
                  (eikonal.document:document-position-valid-p document position)))
       position)))
@@ -157,26 +152,100 @@
 (defun %table-scope-provider (navigable position view-state)
   "位置派生的表格 scope：POSITION 的路径穿过 :table block 时返回 table-navigable。"
   (when (typep navigable 'eikonal.document:document)
-    (let* ((document navigable)
-           (path (and position
-                      (ignore-errors
-                        (eikonal.document:document-position-path position))))
-           (table-path
-             (loop for length from 1 to (and path (length path))
-                   for prefix = (and path (subseq path 0 length))
-                   for node = (and prefix
-                                   (ignore-errors
-                                     (eikonal.document:document-node-at-path
-                                      document prefix)))
-                   when (and node
-                             (typep node 'eikonal.document:block)
-                             (eq (eikonal.document:node-block-kind node) :table))
-                     return prefix)))
+    (let ((table-path (and position
+                           (document-table-path-at navigable position))))
       (when table-path
         (make-instance 'table-navigable
-                       :document document
+                       :document navigable
                        :path table-path
                        :view-state view-state)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 单位移动与退出（CE2）
+;;; ---------------------------------------------------------------------------
+
+(defmethod eikonal.focus:navigable-next ((navigable table-navigable) position
+                                         (unit (eql :cell)))
+  (document-table-target (table-navigable-document navigable) position
+                         :cell :forward))
+
+(defmethod eikonal.focus:navigable-prev ((navigable table-navigable) position
+                                         (unit (eql :cell)))
+  (document-table-target (table-navigable-document navigable) position
+                         :cell :backward))
+
+(defmethod eikonal.focus:navigable-next ((navigable table-navigable) position
+                                         (unit (eql :row)))
+  (document-table-target (table-navigable-document navigable) position
+                         :row :down))
+
+(defmethod eikonal.focus:navigable-prev ((navigable table-navigable) position
+                                         (unit (eql :row)))
+  (document-table-target (table-navigable-document navigable) position
+                         :row :up))
+
+(defmethod eikonal.focus:navigable-next ((navigable table-navigable) position
+                                         (unit (eql :column)))
+  (document-table-target (table-navigable-document navigable) position
+                         :column :forward))
+
+(defmethod eikonal.focus:navigable-prev ((navigable table-navigable) position
+                                         (unit (eql :column)))
+  (document-table-target (table-navigable-document navigable) position
+                         :column :backward))
+
+(defmethod eikonal.focus:navigable-next ((navigable table-navigable) position
+                                         (unit (eql :table)))
+  (document-table-target (table-navigable-document navigable) position
+                         :table :forward))
+
+(defmethod eikonal.focus:navigable-prev ((navigable table-navigable) position
+                                         (unit (eql :table)))
+  (document-table-target (table-navigable-document navigable) position
+                         :table :backward))
+
+(defmethod eikonal.focus:navigable-focus-move ((navigable table-navigable)
+                                               position direction unit
+                                               &key (count 1))
+  "表格单位：:cell 走到头返回 :exit（D4）；:row/:column/:table 返回 :beginning/:end。"
+  (if (member unit '(:cell :row :column :table) :test #'eq)
+      (let ((current position)
+            (boundary nil))
+        (loop repeat count
+              do (let ((next (ecase direction
+                               ((:forward) (eikonal.focus:navigable-next
+                                            navigable current unit))
+                               ((:down) (eikonal.focus:navigable-next
+                                         navigable current (if (eq unit :cell) :cell unit)))
+                               ((:backward) (eikonal.focus:navigable-prev
+                                             navigable current unit))
+                               ((:up) (eikonal.focus:navigable-prev
+                                       navigable current (if (eq unit :cell) :cell unit))))))
+                   (if next
+                       (setf current next)
+                       (progn
+                         (setf boundary
+                               (if (eq unit :cell)
+                                   :exit
+                                   (if (member direction '(:forward :down))
+                                       :end
+                                       :beginning)))
+                         (return)))))
+        (eikonal.focus:make-focus-move
+         :location (eikonal.focus:make-location
+                    :navigable navigable
+                    :position current
+                    :revision (eikonal.focus:navigable-revision navigable))
+         :boundary boundary
+         :direction direction))
+      (call-next-method)))
+
+(defmethod eikonal.focus:navigable-exit ((navigable table-navigable) position)
+  "退出表格：首格 → 表前第一个可停位置，最后一格（或单格）→ 表后第一个可停位置。"
+  (let* ((document (table-navigable-document navigable))
+         (exit-position (document-table-exit-position document position)))
+    (when exit-position
+      (values document exit-position))))
 
 (eikonal.focus:register-navigable-scope-provider #'%table-scope-provider
                                                 :priority 20)

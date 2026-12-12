@@ -8,107 +8,74 @@
 ;;; 表格单元格导航（Tab / Shift-Tab）
 ;;; ---------------------------------------------------------------------------
 
-(defun %table-cell-child-count (document path)
-  (let ((node (doc:document-node-at-path document path)))
-    (if node (length (doc:node-children node)) 0)))
+;;; FM2 CE2：GUI 的单一子环境移动入口。位置派生的 scope 决定单位所有权；
+;;; 表格 scope 由 eikonal.base 的 table-navigable 提供，GUI 不认识内容类型，
+;;; 只看 capabilities 是否声明了这个单位。
 
-(defun %table-cell-position (document cell-path)
-  "光标落在 CELL-PATH 的第一个文字子节点上；空单元格落到单元格起点。"
-  (if (plusp (%table-cell-child-count document cell-path))
-      (doc:make-document-position-path
-       (concatenate 'vector cell-path (vector 0)) 0)
-      (doc:make-document-position-path cell-path 0)))
+(defun document-surface-focus-move (pane unit direction &key (count 1))
+  "按 UNIT/DIRECTION 在当前 caret 的子环境里移动；返回是否消费。
 
-(defun %table-cell-targets (document caret direction)
-  "从 CARET 的单元格算 前/后 一个单元格的路径；不在表格里给 NIL。"
-  (let* ((path (doc:document-position-path caret))
-         (table-index (aref path 0)))
-    (when (>= (length path) 3)
-      (let* ((table (doc:document-node-at document table-index))
-             (row-index (aref path 1))
-             (column (aref path 2)))
-        (when (and table
-                   (eq (doc:node-kind table) :block)
-                   (eq (doc:node-block-kind table) :table))
-          (let* ((rows (remove-if-not
-                        (lambda (child)
-                          (and (eq (doc:node-kind child) :block)
-                               (eq (doc:node-block-kind child)
-                                   :table-row)))
-                        (doc:node-children table)))
-                 (cells (lambda (row)
-                          (remove-if-not
-                           (lambda (child)
-                             (and (eq (doc:node-kind child) :block)
-                                  (eq (doc:node-block-kind child)
-                                      :table-cell)))
-                           (doc:node-children row))))
-                 (row-count (length rows))
-                 (column-at (lambda (r) (length (funcall cells (nth r rows))))))
-            (flet ((cell-path (r c)
-                     (concatenate 'vector (vector table-index) (vector r) (vector c))))
-              (labels ((clamp (r c)
-                         (cond ((< r 0) (values 0 0))
-                               ((>= r row-count) (values (1- row-count)
-                                                         (1- (funcall column-at
-                                                                      (1- row-count)))))
-                               ((< c 0) (if (plusp r)
-                                            (values (1- r)
-                                                    (1- (funcall column-at (1- r))))
-                                            (values 0 0)))
-                               ((>= c (funcall column-at r))
-                                (if (< (1+ r) row-count)
-                                    (values (1+ r) 0)
-                                    (values r (1- (funcall column-at r)))))
-                               (t (values r c)))))
-                (multiple-value-bind (r c)
-                    (if (eq direction :forward)
-                        (clamp row-index (1+ column))
-                        (clamp row-index (1- column)))
-                  (%table-cell-position document (cell-path r c)))))))))))
+1. `DOCUMENT-NAVIGABLE-AT` 解析 caret 所在 scope；
+2. `NAVIGABLE-FOCUS-MOVE` 算目标/边界；
+3. 正常目标走 `DOCUMENT-SURFACE-APPLY-CARET`；
+4. `:exit` 走 `NAVIGABLE-EXIT`，落到父 scope 给的第一个可停位置（不写死“下一段”）。
 
-(defun %document-surface-table-cell-target (pane direction)
-  "Tab / Shift-Tab 的目标位置；不在表格里给 NIL。"
+scope 不声明 UNIT 时返回 NIL，命令层保持原来的 no-op（Tab 在非表格里不动）。
+"
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
-         (caret (and session
-                     (base:view-state-caret (base:session-view-state session)))))
-    (when (and document caret)
-      (%table-cell-targets document caret direction))))
-
-(register-document-surface-motion-unit
- :table-cell
- (lambda (pane direction &key goal-x)
-   (declare (ignore goal-x))
-   (let ((target (%document-surface-table-cell-target pane direction)))
-     (when target
-       (values target nil nil)))))
-
-(defun %document-surface-move-table-cell (pane direction)
-  (when (document-surface-move pane :table-cell direction)
-    t))
+         (state (and session (base:session-view-state session)))
+         (caret (eikonal.editor.surface:document-surface-caret pane)))
+    (when (and document caret state)
+      (let ((scope (eikonal.base:document-navigable-at
+                    document caret :view-state state)))
+        (when (member unit (eikonal.focus:navigable-capabilities scope) :test #'eq)
+          (let* ((move (eikonal.focus:navigable-focus-move
+                        scope caret direction unit :count count))
+                 (position (and (eikonal.focus:focus-move-location move)
+                                (eikonal.focus:location-position
+                                 (eikonal.focus:focus-move-location move)))))
+            (case (eikonal.focus:focus-move-boundary move)
+              (:exit
+               (multiple-value-bind (parent exit-position)
+                   (eikonal.focus:navigable-exit scope caret)
+                 (declare (ignore parent))
+                 (when exit-position
+                   (eikonal.editor.surface:document-surface-apply-caret
+                    pane exit-position
+                    :direction direction
+                    :refresh :full)
+                   t)))
+              (t
+               (when (and position
+                          (not (eikonal.document:position= position caret)))
+                 (eikonal.editor.surface:document-surface-apply-caret
+                  pane position
+                  :direction direction
+                  :refresh :full)
+                 t)))))))))
 
 (define-internal-command (com-document-editor-next-table-cell
                           :name "Next table cell"
                           :command-table document-editor)
     ()
-  "光标在表格单元格里时移到下一个单元格（行尾换到下一行行首）。"
+  "光标在表格单元格里时移到下一个单元格（行尾换到下一行行首；最后一格退出表格）。"
   (multiple-value-bind (frame pane session)
       (%document-editor-session-and-pane)
     (declare (ignore frame session))
     (when pane
-      (%document-surface-move-table-cell pane :forward))))
+      (document-surface-focus-move pane :cell :forward))))
 
 (define-internal-command (com-document-editor-previous-table-cell
                           :name "Previous table cell"
                           :command-table document-editor)
     ()
-  "光标在表格单元格里时移到上一个单元格。"
+  "光标在表格单元格里时移到上一个单元格（第一格退出到表前）。"
   (multiple-value-bind (frame pane session)
       (%document-editor-session-and-pane)
     (declare (ignore frame session))
     (when pane
-      (%document-surface-move-table-cell pane :backward))))
+      (document-surface-focus-move pane :cell :backward))))
 
 (set-key 'com-document-editor-next-table-cell 'document-editor
              (list #\Tab))

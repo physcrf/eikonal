@@ -108,6 +108,16 @@
    #:document-position-paragraph-next
    #:document-position-paragraph-prev
    #:document-position-range
+   #:document-table-path-at
+   #:document-table-row-nodes
+   #:document-table-cell-nodes
+   #:document-table-cell-path
+   #:document-table-coordinates
+   #:document-table-cell-position
+   #:document-table-cell-paths
+   #:document-table-last-cell-path
+   #:document-table-target
+   #:document-table-exit-position
    #:document-position-sentence-next
    #:document-position-sentence-prev
    #:document-position-start

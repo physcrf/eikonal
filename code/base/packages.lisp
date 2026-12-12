@@ -326,6 +326,14 @@
                 #:document-position-start
                 #:document-position-end
                 #:document-position-clamp
+                ;; FM2 S4b CE2：表格单位移动的纯层入口。
+                #:document-table-path-at
+                #:document-table-target
+                #:document-table-exit-position
+                #:document-table-cell-position
+                #:document-table-cell-paths
+                #:document-table-cell-path
+                #:document-table-coordinates
                 #:document-position-character-next
                 #:document-position-character-prev
                 #:document-position-word-next
