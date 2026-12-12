@@ -302,6 +302,8 @@
    #:document-selection-text-range
    #:focus-target
    #:focus-target-caret-pane
+   #:note-frame-ime-anchor
+   #:frame-ime-anchor
    #:inline-animation-tick-generation
    #:inline-animation-tick-pane
    #:note-pane-presentation-segments

@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2：IME 锚点进 editor state**：caret 位置上报时记录
+  pane/rect，`editor {op:state}` 新增 `:ime {pane, rect}`（schema 2→3）；
+  `check-text-pane-focus` 20/0 断言锚点 rect/pane。真实 composition/候选窗仍需
+  活窗验收。
+
 - **2026-12-12 FM1.5 第十片：问题框 cursor 事务**：问题框打开时对 list cursor
   begin-transaction，取消 rollback、确认/选行 commit；`check-question-focus`
   44/0 增“打开时 active、取消后关闭”。

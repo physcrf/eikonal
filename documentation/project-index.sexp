@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T10:12:56"
- :commit "b7fd2b41"
+ :generated "2026-12-12T10:15:27"
+ :commit "2ac2f397"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document" "eikonal.focus") :EXTERNAL-P NIL)
@@ -206,7 +206,7 @@
 (:PATH "code/gui/clim-esa/base/macros.lisp" :SYSTEM "eikonal.editor.base" :LINES 118 :PURPOSE "base 包共用的命令相关宏（define-buffer-command、define-command-specialization(s)、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/mode.lisp" :SYSTEM "eikonal.editor.base" :LINES 90 :PURPOSE "CLIM 侧的模式支持：显示一个缓冲区时该用哪个视图。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/motion-table.lisp" :SYSTEM "eikonal.editor.base" :LINES 272 :PURPOSE "The motion-table: scrolling, moving by item/word/sentence/expression, setting" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/base/packages.lisp" :SYSTEM "eikonal.editor.base" :LINES 878 :PURPOSE "The eikonal.editor.base package: the CLIM-side core exports (view and layout" :PACKAGES ("EIKONAL.EDITOR.BASE") :IMPORTS ("EIKONAL.BASE" "EIKONAL.CLIM.ESA.COMMAND-TABLE-MANIPULATION" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.CLIM.ESA.PANE" "EIKONAL.CLIM.ESA.TOP-LEVEL" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.MODE" "EIKONAL.TYPESETTING.CLIM"))
+(:PATH "code/gui/clim-esa/base/packages.lisp" :SYSTEM "eikonal.editor.base" :LINES 880 :PURPOSE "The eikonal.editor.base package: the CLIM-side core exports (view and layout" :PACKAGES ("EIKONAL.EDITOR.BASE") :IMPORTS ("EIKONAL.BASE" "EIKONAL.CLIM.ESA.COMMAND-TABLE-MANIPULATION" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.CLIM.ESA.PANE" "EIKONAL.CLIM.ESA.TOP-LEVEL" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.MODE" "EIKONAL.TYPESETTING.CLIM"))
 (:PATH "code/gui/clim-esa/base/presentation.lisp" :SYSTEM "eikonal.editor.base" :LINES 243 :PURPOSE "CLIM glue for the node -> presentation spine." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/renderer.lisp" :SYSTEM "eikonal.editor.base" :LINES 181 :PURPOSE "节点渲染注册表：一个 document 节点怎么变成像素。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/base/typeset-hooks.lisp" :SYSTEM "eikonal.editor.base" :LINES 133 :PURPOSE "GUI 侧的 typeset 绘制钩子。" :PACKAGES NIL :IMPORTS NIL)
@@ -303,7 +303,7 @@
 (:PATH "code/gui/clim-esa/document-surface-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 352 :PURPOSE "扁平位置、行/词/段移动与选区命令。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-object-input.lisp" :SYSTEM "eikonal.editor/surface" :LINES 97 :PURPOSE "行内对象的编辑键入口：插入字符、退格/删除、Enter。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-paging.lisp" :SYSTEM "eikonal.editor/surface" :LINES 98 :PURPOSE "翻页（PageUp/PageDown）与 Home/End：视图和光标一起走。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-paint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 1515 :PURPOSE "绘制：选区/光标/文本/对象，以及动画图片的局部重绘时钟。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-paint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 1516 :PURPOSE "绘制：选区/光标/文本/对象，以及动画图片的局部重绘时钟。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-path-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 44 :PURPOSE "树路径位置的光标移动（GB1）：块内左右邻居与块边界进出。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-pointer.lisp" :SYSTEM "eikonal.editor/surface" :LINES 120 :PURPOSE "鼠标/指针事件：按下、拖动、滚轮、右键。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-repaint.lisp" :SYSTEM "eikonal.editor/surface" :LINES 578 :PURPOSE "光标矩形与重画：pane 坐标、裁剪与增量重绘。" :PACKAGES NIL :IMPORTS NIL)
@@ -338,7 +338,7 @@
 (:PATH "code/gui/clim-esa/frame-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 46 :PURPOSE "FRAME-LAYOUT --- one model for the frame's horizontal geometry." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gesture-read.lisp" :SYSTEM "eikonal.editor/chat" :LINES 80 :PURPOSE "共享的裸手势读取/规整：迷你缓冲、M-x 参数读取、提问面板共用。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 333 :PURPOSE "启动、命令执行、重画与命令表/高亮。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 232 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/gui-events.lisp" :SYSTEM "eikonal.editor/surface" :LINES 244 :PURPOSE "滚动/框架事件、光标可见性、编辑区几何。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-frame.lisp" :SYSTEM "eikonal.editor/surface" :LINES 159 :PURPOSE "frame 协议：present-window、windows/buffers、编辑器桥。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 1038 :PURPOSE "主窗格几何与启动 session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/gui-resources.lisp" :SYSTEM "eikonal.editor/help" :LINES 271 :PURPOSE "按需仪表盘（B10）：输入延迟、重画时间、内存、fd、线程、错误数。" :PACKAGES NIL :IMPORTS NIL)
@@ -382,7 +382,7 @@
 (:PATH "code/gui/clim-esa/platform-packages.lisp" :SYSTEM "eikonal.editor/surface" :LINES 702 :PURPOSE "GP1.1 scaffolding: eikonal.editor.platform." :PACKAGES ("EIKONAL.EDITOR.PLATFORM") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE"))
 (:PATH "code/gui/clim-esa/platform-runtime.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 499 :PURPOSE "宿主运行时的只读查询（E3）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform-self.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 553 :PURPOSE "自举：在**一次性子进程**里构建，不在当前 image 里编译（E6）" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/platform-ui.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 1017 :PURPOSE "the live UI snapshot and synthetic input." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/platform-ui.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 1022 :PURPOSE "the live UI snapshot and synthetic input." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform-write.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 706 :PURPOSE "宿主运行时的受限写（E4a）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 526 :PURPOSE "2026-11-02 LF1：本文件保留平台的只读查询面与命令元数据；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/project-command.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 30 :PURPOSE "PROJECT-COMMAND --- M-x project-describe-file." :PACKAGES NIL :IMPORTS NIL)

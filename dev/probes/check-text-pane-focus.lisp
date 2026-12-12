@@ -210,6 +210,14 @@
                       (cursor-matches-caret-p (getf *pane* :pane)
                                               (getf *pane* :session)
                                               (getf *pane* :cursor-id)))
+               (let ((ime (getf (eikonal.editor.platform:platform-ui-state
+                                 *frame* :records nil :trace 0)
+                                :ime)))
+                 (check "IME anchor 有 rect"
+                        (and (getf ime :rect) (= 4 (length (getf ime :rect))))
+                        (format nil "ime=~s" ime))
+                 (check "IME anchor pane 是文本窗格"
+                        (member (getf ime :pane) '(:input :editor))))
                (check "只有文本窗格一个 active cursor"
                       (let ((roles (active-cursor-roles *frame*)))
                         (and (= 1 (count t roles :key #'second))

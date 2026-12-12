@@ -237,6 +237,7 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
   (with-noted-errors ()
     (let ((port (eikonal.clim:port pane)))
       (when port
+        (eikonal.editor.base::note-frame-ime-anchor pane x y width height)
         (eikonal.clim:note-text-input-position port pane x y width height)))))
 
 (defun document-surface-caret-shown-p (pane)

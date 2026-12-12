@@ -1239,7 +1239,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   末尾”直接写进去，下一次 `DOCUMENT-POSITION-LINE-COLUMN` 报 “not a node boundary”。
 - `document-position-line-column` 的 text-document 方法先
   `document-position-canonical` 再查行/列，显示层折过的末尾 caret 也能安全转换。
-- 新探针 `dev/probes/check-text-pane-focus.lisp` **18/0**：真实文本窗格输入
+- 新探针 `dev/probes/check-text-pane-focus.lisp` **20/0**：真实文本窗格输入
   `"abc"`（caret 第 3 列）、`←←`（第 1 列）、`→`（第 2 列）；唯一 active cursor、
   无 binding、frame `:active`。
 - 这不是 FM1.5 的完成：session 的 caret 仍然是 view-state 的 document position，
@@ -1401,8 +1401,8 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
    binding 已拥有 query/last-match/port focus，但循环本身没有统一命令泵。
 4. **FM1.5 对象命中**：对象点击仍走 box 路径；问题框等临时交互还没有改用
    `session-preview-caret`。
-5. **IME**：`note-text-input-position` 的锚点由后端保存；离屏探针无法验真实
-   composition，需要在活窗里验 IME 候选窗跟随 caret。
+5. **IME**：编辑器 state 现在报 `:ime`（pane/rect），`check-text-pane-focus`
+   20/0 断言锚点跟随文本窗格；**真实 composition/候选窗**仍只能在活窗里验。
 
 ### FM1.5 第十片：问题框 cursor 预览事务（2026-12-12）
 
@@ -1411,6 +1411,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `check-question-focus` 44/0 增两条：打开时事务 active、取消后事务关闭。
 - 仍未做：问题框的 preview 只是行 cursor，不是 document caret；对象命中/IME 仍
   未完成。
+
+### FM1.2 IME 锚点可观测（2026-12-12）
+
+- `%document-surface-note-caret-position` 在调
+  `note-text-input-position` 前把 `(pane x y width height)` 记进
+  `eikonal.editor.base::*frame-ime-anchors*`；`editor {op:state}` 新增
+  `:ime {pane, rect}`，schema 2 → **3**。
+- `check-text-pane-focus` 20/0 增两条：IME anchor rect 有 4 元、pane 是
+  `:input/:editor`。
+- 仍未做：离屏没有真实 IME composition；候选窗跟随只能在活窗验。
 
 **未做（FM1.2 仍开着）**：
 

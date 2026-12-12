@@ -314,6 +314,11 @@ TRACE bounds the input-trace entries (NIL/0 omits them)."
               (eikonal.editor.surface:focus-target frame)))))
     (list :schema-version +platform-schema-version+
           :window (and window (list :width (first window) :height (second window)))
+          :ime (let ((anchor (with-noted-errors ()
+                               (eikonal.editor.base:frame-ime-anchor frame))))
+                 (and anchor
+                      (list :pane (platform-pane-name frame (getf anchor :pane))
+                            :rect (getf anchor :rect))))
           :layout (list :chat-visible (and (with-noted-errors ()
                                              (eikonal.editor.base:frame-chat-visible-p frame))
                                            t)

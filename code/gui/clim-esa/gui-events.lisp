@@ -129,6 +129,18 @@ top-level sheet 记着的 focused-sheet，所以不能靠 current == sheet 判�
             (when (and port target)
               (setf (eikonal.clim:port-keyboard-input-focus port) target))))))))
 
+(defvar *frame-ime-anchors* (make-hash-table :test #'eq)
+  "frame -> 最近一次 IME 锚点 plist（:pane :rect）。")
+
+(defun note-frame-ime-anchor (pane x y width height)
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
+    (when (typep frame 'eikonal)
+      (setf (gethash frame *frame-ime-anchors*)
+            (list :pane pane :rect (list x y width height))))))
+
+(defun frame-ime-anchor (frame)
+  (gethash frame *frame-ime-anchors*))
+
 (defvar *eikonal-frames* '()
   "已 adopt 的 eikonal frame；多 frame 焦点路由用（frame manager 不一定共享）。")
 
