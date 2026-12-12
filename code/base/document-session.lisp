@@ -234,18 +234,28 @@ the keyword answer that the GUI and sibling packages compare against."
               (if mode (mode-name mode) "fundamental")
               (session-backend session)))))
 
+(defvar *document-sessions* (make-hash-table :test #'eq :weakness :key)
+  "document -> 正在显示它的 session（FM1.5 主动映射休眠分窗的 caret）。")
+
+(defun register-document-session (session)
+  (let ((document (session-document session)))
+    (when document
+      (pushnew session (gethash document *document-sessions*) :test #'eq)))
+  session)
+
 (defun make-document-session (document &key mode (backend :tree) view-state read-only)
   "为 DOCUMENT 造一个 session；BACKEND 缺省 `:TREE`。
 
 MODE 为 NIL 表示 fundamental 行为（纯文本能力）。READ-ONLY 为真时 SESSION-EDIT 拒绝
 所有编辑操作（`:SELECT` / `:COPY` 仍允许）；`.eikon` 的只读 header 走这一条。只读的
 builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERROR`。"
-  (make-instance 'document-session
-                 :document document
-                 :mode mode
-                 :backend (make-session-backend backend)
-                 :view-state (or view-state (make-view-state))
-                 :read-only read-only))
+  (register-document-session
+   (make-instance 'document-session
+                  :document document
+                  :mode mode
+                  :backend (make-session-backend backend)
+                  :view-state (or view-state (make-view-state))
+                  :read-only read-only)))
 
 (defun %safe-document-end-position (document)
   "DOCUMENT 的合法末尾位置；节点数/末节点异常时退到 0:0。"
@@ -259,6 +269,43 @@ builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERRO
             ((eq (doc:node-kind node) :text)
              (doc:make-document-position last (length (doc:node-text node))))
             (t (doc:make-document-position count 0)))))))
+
+(defun %session-safe-caret-position (session)
+  (let* ((document (session-document session))
+         (raw (view-state-caret (session-view-state session))))
+    (when document
+      (let ((count (ignore-errors (doc:document-node-count document)))
+            (index (ignore-errors (doc:document-position-index raw))))
+        (let* ((node (and count index (< index count)
+                          (ignore-errors (doc:document-node-at document index))))
+               (offset (ignore-errors (doc:document-position-offset raw)))
+               (overflow-p
+                 (or (and count index (>= index count))
+                     (and node offset
+                          (if (eq (doc:node-kind node) :text)
+                              (> offset (length (doc:node-text node)))
+                              (plusp offset))))))
+          (if overflow-p
+              (%safe-document-end-position document)
+              (or (ignore-errors
+                    (%canonical-document-position document raw))
+                  (%safe-document-end-position document))))))))
+
+(defun map-document-sessions (document &optional owner)
+  "把 DOCUMENT 上其它 session 的坏 caret 主动 clamp 到合法末尾。
+
+只修越界/失效的位置；正常 caret 不动。FM1.5：编辑/undo 后调用。
+"
+  (when document
+    (dolist (session (gethash document *document-sessions*))
+      (unless (eq session owner)
+        (let ((safe (%session-safe-caret-position session)))
+          (when (and safe
+                     (not (ignore-errors
+                            (doc:position= safe
+                                           (view-state-caret
+                                            (session-view-state session))))))
+            (setf (view-state-caret (session-view-state session)) safe)))))))
 
 (defun session-focus-cursor (session)
   "SESSION 的 text-cursor 镜像（懒建）；location 总是当前规范化 caret。

@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T10:25:02"
- :commit "1053abc6"
+ :generated "2026-12-12T10:27:30"
+ :commit "f145a9a7"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document" "eikonal.focus") :EXTERNAL-P NIL)
@@ -53,11 +53,11 @@
 (:PATH "code/base/directory-modes.lisp" :SYSTEM "eikonal.base" :LINES 118 :PURPOSE "目录级模式覆盖（DIRECTORY-MODES）：项目目录里的 `.eikonal-modes`。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-invariants.lisp" :SYSTEM "eikonal.base" :LINES 67 :PURPOSE "DI1：严格模式下的 document 检查入口（行索引部分）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-page-compat.lisp" :SYSTEM "eikonal.base" :LINES 20 :PURPOSE "页面 codec 的“这种存储装不下块”特化。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/base/document-session-edit.lisp" :SYSTEM "eikonal.base" :LINES 347 :PURPOSE "backend 分发、SESSION-EDIT 入口、codec 与撤销/重做。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/base/document-session-edit.lisp" :SYSTEM "eikonal.base" :LINES 349 :PURPOSE "backend 分发、SESSION-EDIT 入口、codec 与撤销/重做。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-session-positions.lisp" :SYSTEM "eikonal.base" :LINES 155 :PURPOSE "对象命中与位置/节点规范化。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-session-tree.lisp" :SYSTEM "eikonal.base" :LINES 540 :PURPOSE "tree backend 的写路径：换行拆分、块边界 codec、块内编辑。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/base/document-session-undo.lisp" :SYSTEM "eikonal.base" :LINES 73 :PURPOSE "document session 的 parse/serialize/undo/redo（GB1：从 SESSION-EDIT 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/base/document-session.lisp" :SYSTEM "eikonal.base" :LINES 543 :PURPOSE "2026-11-02 LF1：本文件保留文件头、条件、view state、session 类与能力检查；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/base/document-session-undo.lisp" :SYSTEM "eikonal.base" :LINES 77 :PURPOSE "document session 的 parse/serialize/undo/redo（GB1：从 SESSION-EDIT 拆出）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/base/document-session.lisp" :SYSTEM "eikonal.base" :LINES 590 :PURPOSE "2026-11-02 LF1：本文件保留文件头、条件、view state、session 类与能力检查；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/file-type.lisp" :SYSTEM "eikonal.base" :LINES 233 :PURPOSE "文件类型 → 模式（FILE-TYPE）：打开一个文件时该进哪个 major mode。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/fragment-buffer.lisp" :SYSTEM "eikonal.base" :LINES 120 :PURPOSE "Turning a document fragment back into buffer content (Phase 1 of" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/kill-ring.lisp" :SYSTEM "eikonal.base" :LINES 266 :PURPOSE "kill ring：Emacs 那种「剪切/复制都进同一个环，C-y 取最近一条，M-y 往回翻」的" :PACKAGES NIL :IMPORTS NIL)

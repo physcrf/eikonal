@@ -1446,9 +1446,19 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 两个分窗共享 document、各有 session。休眠窗 caret 停在旧文本末尾；活动窗删字后
   文档变短，读休眠窗的 `session-focus-cursor` 时，`raw` 的 index/offset 超过当前
   节点范围就退回合法末尾（不是 canonical 的静默夹到开头）。
-- 新探针 `dev/probes/check-dormant-caret.lisp` **6/0**：共享 document、删字后
+- 新探针 `dev/probes/check-dormant-caret.lisp` **7/0**：共享 document、删字后
   `"abc" → "bc"`、休眠 caret 从 `0:3` clamp 到 `0:2` 且行/列合法。
 - 仍未做：编辑/undo 时主动通知所有 session；这里是读时惰性校验。
+
+### FM1.5 第十三片：编辑/undo 主动映射休眠 session（2026-12-12）
+
+- `document-session` 注册表 `*document-sessions*`（document → sessions，弱键）；
+  `session-edit :after`、`session-undo`、`session-redo` 后调用
+  `map-document-sessions`：其它 session 的越界 caret 主动 clamp 到合法末尾。
+- `check-dormant-caret` 7/0：休眠 caret 停在旧末尾，活动窗把全文删空后，**读之前**
+  的 view-state caret 已经是 `0:0`；不再是“读时才发现”。
+- 仍未做：只在 edit/undo/redo 后映射；外部直接改 document（绕过 session）仍靠
+  读时兜底。
 
 **未做（FM1.2 仍开着）**：
 

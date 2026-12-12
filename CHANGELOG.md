@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第十三片：编辑/undo 主动映射休眠 session**：
+  document→sessions 弱键注册表；session-edit :after / undo / redo 后
+  `map-document-sessions` 把其它 session 的越界 caret 主动 clamp。
+  `check-dormant-caret` 7/0 断言读之前的 view-state 已经合法。
+
 - **2026-12-12 FM1.5 第十二片：休眠分窗 caret 越界 clamp**：`session-focus-cursor`
   检查 raw position 的 index/offset 是否超出当前节点；超出就退回合法末尾，不再让
   canonical 静默夹到开头。新探针 `check-dormant-caret` 6/0：共享 document、活动窗

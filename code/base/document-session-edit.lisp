@@ -340,7 +340,9 @@ CARET-AFTER 覆盖这次编辑最终的文档光标（包括事务里记录的 r
                                 &key range nodes attributes caret-after)
   (declare (ignore operation range nodes attributes caret-after))
   (when eikonal.document:*eikonal-strict*
-    (eikonal.base:check-document-invariants-strict (session-document session))))
+    (eikonal.base:check-document-invariants-strict (session-document session)))
+  (ignore-errors
+    (map-document-sessions (session-document session) session)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; codec 与撤销

@@ -62,7 +62,8 @@
                (extra (second windows))
                (dormant (eikonal.editor.surface:document-surface-session extra))
                (document (eikonal.base:session-document dormant)))
-          ;; 故意放在旧文本 "abc" 的末尾偏移 3；稍后活动窗删成 "bc" 后越界。
+          ;; 休眠 caret 放在文本末尾（"abc" 后，规范位置 1:0）；活动窗把全文删空后，
+          ;; 这个位置越界，map 应主动 clamp。
           (setf (eikonal.base:view-state-caret
                  (eikonal.base:session-view-state dormant))
                 (eikonal.document:make-document-position 0 3))
@@ -77,11 +78,14 @@
   (handler-case
       (let* ((dormant (getf cl-user::*dormant* :dormant))
              (document (getf cl-user::*dormant* :document))
+             (raw-before (eikonal.base:view-state-caret
+                          (eikonal.base:session-view-state dormant)))
              (cursor (eikonal.base:session-focus-cursor dormant))
              (position (eikonal.focus:location-position
                         (eikonal.focus:cursor-location cursor))))
         (setf cl-user::*setup*
-              (list :raw (eikonal.base:view-state-caret
+              (list :raw-before raw-before
+                    :raw (eikonal.base:view-state-caret
                           (eikonal.base:session-view-state dormant))
                     :count (eikonal.document:document-node-count document)
                     :text (eikonal.document:document-plain-text document)
@@ -123,8 +127,11 @@
                         (getf *dormant* :document)))
              (push-key :a :character #\a
                        :modifier-state (eikonal.clim:make-modifier-state :control))
-             (push-key :d :character #\d
-                       :modifier-state (eikonal.clim:make-modifier-state :control))
+             (dotimes (index 3)
+               (declare (ignore index))
+               (push-key :d :character #\d
+                         :modifier-state (eikonal.clim:make-modifier-state :control))
+               (sleep 0.05))
              (sleep 0.3)
              (setf *setup* nil)
              (eikonal.clim:execute-frame-command
@@ -133,13 +140,19 @@
              (if *error*
                  (check "休眠 caret 读取没报错" nil (princ-to-string *error*))
                  (let ((result *setup*))
-                   (check "活动窗删除后文档变短"
-                          (string= "bc" (getf result :text))
+                   (check "活动窗删除后文档变空"
+                          (string= "" (getf result :text))
                           (format nil "~s" (getf result :text)))
+                   (check "休眠 caret 被主动 clamp（读之前）"
+                          (and (zerop (eikonal.document:document-position-index
+                                       (getf result :raw-before)))
+                               (zerop (eikonal.document:document-position-offset
+                                       (getf result :raw-before))))
+                          (format nil "raw-before=~s" (getf result :raw-before)))
                    (check "休眠 caret 被 clamp 成合法位置"
                           (getf result :valid))
                    (check "休眠 caret 停在新的文档末尾"
-                          (eql 2 (getf result :offset))
+                          (zerop (getf result :offset))
                           (format nil "~s" result))))))
        (check "休眠 caret 探针没有 *error*" (null *error*)
               (and *error* (princ-to-string *error*))))

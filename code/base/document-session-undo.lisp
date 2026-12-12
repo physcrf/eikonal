@@ -53,6 +53,8 @@
                   (setf (view-state-selection state) nil)
                   (%session-note-caret session caret))
                 (%clamp-session-view-state session))))
+        (ignore-errors
+          (map-document-sessions document session))
         undone))))
 
 (defmethod session-redo ((session document-session))
@@ -70,4 +72,6 @@
                   (setf (view-state-selection state) nil)
                   (%session-note-caret session caret))
                 (%clamp-session-view-state session))))
+        (ignore-errors
+          (map-document-sessions document session))
         redone))))
