@@ -1257,13 +1257,30 @@ report the delta and roll it back."
                         (%platform-arg-value args "dry-run")
                       (and present (not (null value))))
                     dry-run))
+           ;; A disk stamp and an open buffer's revision are different numbers.
+           ;; If the file is open, the buffer is the document the edit lands in,
+           ;; so use its revision even when the caller passed the disk stamp;
+           ;; report the substitution instead of failing the whole attempt.
+           (read-row (and path
+                          (handler-case
+                              (%platform-query :read-file (list :path path) exec)
+                            (error () nil))))
+           (buffer-revision (and read-row
+                                 (eq (getf read-row :source) :buffer)
+                                 (getf read-row :revision)))
+           (passed-revision (nth-value 0 (%platform-arg-value args "revision")))
+           (revision (or buffer-revision passed-revision))
+           (override (and buffer-revision
+                          passed-revision
+                          (not (eql buffer-revision passed-revision))
+                          (list :from passed-revision :to buffer-revision)))
            (row (%platform-query
                  :lisp-source-replace-form
                  (list :path path
                        :new-text new-form-text
                        :name (or name (getf form-row :name))
                        :index (getf form-row :index)
-                       :revision (nth-value 0 (%platform-arg-value args "revision"))
+                       :revision revision
                        :dry-run dry
                        :save (and save t)
                        :load (and load t))
@@ -1272,7 +1289,8 @@ report the delta and roll it back."
               (list :patch-old old
                     :patch-new new
                     :form-name (getf form-row :name)
-                    :form-index (getf form-row :index))))))
+                    :form-index (getf form-row :index)
+                    :revision-override override)))))
 
 (defun %lisp-source-patch-text (row)
   "Render a PATCH-FORM result: the delta, then the normal replace rendering."
@@ -1762,6 +1780,10 @@ cold evidence."
           (format out "REPAIR-ATTEMPT: patched [~a] ~a  revision ~a → ~a~%"
                   (getf patch :form-index) (getf patch :form-name)
                   (getf patch :revision-before) (getf patch :revision-after))
+          (when (getf patch :revision-override)
+            (format out "REVISION: used the open buffer's ~a instead of the passed disk stamp ~a~%"
+                    (getf (getf patch :revision-override) :to)
+                    (getf (getf patch :revision-override) :from)))
           (format out "DELTA: ~s → ~s~%"
                   (getf patch :patch-old) (getf patch :patch-new))
           (format out "PROBE: ~a (~a)~%" (if probe-pass "PASS" "FAIL")

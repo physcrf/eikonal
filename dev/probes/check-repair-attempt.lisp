@@ -119,6 +119,8 @@
      (list :status :ok :index 0 :name "attempt-sample"
            :start 0 :end 28
            :text "(defun attempt-sample () 1)"))
+    (:read-file
+     (list :source :disk :path "fake-sample.lisp"))
     (:lisp-source-replace-form
      (incf *fake-replace-calls*)
      (list :status :ok :dry-run nil :index 0 :name "attempt-sample"
