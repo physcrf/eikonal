@@ -164,10 +164,20 @@ UI 仍要看真窗；先把“验证 + 证据”合成一次调用，提交仍�
     `%document-surface-record-paragraph` 的 `x → x + box-x`。
   - EM3 的 DSH 旧记录是 77/62/106.2k，这次 fresh run 是 51/41/86.3k；方差很大，
     以同一天的 fresh 对照为准。
-- **下一步**：把 `repair-verify {finish:true}` 变成默认收口（省掉手动 finish 的
-  几个 step）；让 case brief 从探针/ledger 推断源文件（这次 prompt 没点源文件，
-  brief 只有 probe，模型仍 bash 探索）；然后重跑同一对照，目标 tokens/steps
-  都 ≤ DSH。
+- **S2.4 trial（eik2，14:37–14:46）：负结果，已 revert。** 给 case brief 加了
+  “从 probe/ledger 推断源文件 + 一行 acceptance: repair-verify finish:true”，
+  fresh clone `a32e77b0` 同 prompt 重跑：**100 steps / 109 calls / 152,609 tokens
+  / 421.9s，`turn-end :budget max-steps 100`，没有提交**；模型自己加了
+  `%probe-be-diagnostic` 打点并把括号改坏，越修越远。比 eik1（51/58/89.9k/PASS）
+  和 DSH（41/51/86.3k/PASS）都差。
+  - 失败原因（可见部分）：brief 同时给了 `document-surface-paint`（probe）和
+    `engine-document`（ledger 旧根因）两个源文件；文件 outline 只列前 8 个
+    form，目标 `%document-surface-record-paragraph` 在 ~L660，没进 brief；
+    一行 finish 提示也没有阻止诊断环路。
+  - 处理：`8c4e53b7` 把 S2.4 revert 回 S2.3（已知最好）；保留 eik1 的对照结论。
+- **下一步**：若再做 brief，直接给**推断出的定义 form 文本**（函数名 + 行范围 +
+  函数体），而不是文件前 8 个 form；不要从 ledger 引入旧根因文件。或者接受
+  “eikonal 在 GUI 冷路径上不省”的结论，转向纯层 live 路径。
 - **评测交互**：带 `check-*.lisp` 的 repair prompt 现在会多一段 brief；回放
   EM1/EM3 的 calls/tokens 对照时设 `EIKONAL_CASE_BRIEF=0`。
 

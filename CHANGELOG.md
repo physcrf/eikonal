@@ -386,6 +386,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   但没用 live 路径（GUI 探针）；`editor finish` 证据门与 lisp-inspect 是额外
   steps。两边都修到 `x + box-x` 并提交（`b51fdd2e` / `d383fb1c`）。
 
+- **2026-12-12 EM4 S2.4 负结果（已 revert）**：给 case brief 加“从 probe/ledger
+  推断源文件 + acceptance: repair-verify finish:true”，fresh clone 重跑
+  paragraph-origin：100 steps / 109 calls / 152,609 tokens / 421.9s，`max-steps`
+  预算收尾，模型自己加诊断打点并把括号改坏，**没有提交**；比 eik1 的
+  51/58/89.9k/PASS 和 DSH 的 41/51/86.3k/PASS 都差。brief 同时给了
+  document-surface-paint 与 ledger 旧根因 engine-document，且文件 outline 前 8
+  个 form 没覆盖目标函数（~L660）。`8c4e53b7` revert 回 S2.3；已知最好仍是
+  eik1。
+
 - **2026-12-12 FM1.4 第一片：M-x 选中项走 list cursor**：`smex-session` 去掉裸
   `selected`，改用 `eikonal.focus:list-cursor` + 派生 `list-navigable`；
   `smex-session-selected` 变成派生访问器，候选重建按名字保选中，直接写候选也会
