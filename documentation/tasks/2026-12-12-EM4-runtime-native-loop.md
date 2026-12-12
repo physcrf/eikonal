@@ -96,10 +96,22 @@ UI 仍要看真窗；先把“验证 + 证据”合成一次调用，提交仍�
 - S3：`repair-verify` 新增 `finish:true` 与 claim 字段；`%repair-finish-args`
   把 probe 三字段填好，`%repair-finish-text` 追加 finish 判定。`check-repair-verify`
   23/0（新增 claim 字段检查 + finish:true 缺字段 NOT ACCEPTED、不写证据）。
-- **未验**：真窗 frame 下的端到端（platform `lisp-source-replace-form` 需要
-  frame；S1 的编排用 fake platform 验，live runner 在探针进程验）；真实 bug
-  fixture 的 calls/tokens/wall 对照；finish:true 的 **ACCEPTED** 路径（会写
-  证据，留给真窗/真 bug 跑）；自动 ledger/commit、父提交预热未做。
+- **真模型离屏冒烟（2026-12-12 09:02）**：临时 workspace 的
+  `.scratch/em4/live/sample.lisp`（`ATTEMPT-SAMPLE` 返回 1）+ 新探针
+  `dev/probes/check-attempt-sample.lisp`（`LIVE-PROBE`）；prompt 直接给出
+  `repair-attempt` 的精确参数，`EM1_MODE=repair` 跑 `run-turn.lisp`。
+  结果：`completed`，1 次 `lisp-source` 调用（转录里工具对出现两次，`tool-count`
+  1）、2 steps、**22,042 tokens**（input 21,158 / output 884 / cache-read
+  21,632）、**7.9s**、0 tool-error；`PROBE: PASS (live)`、`@@@ 通过
+  attempt-sample returns 2`、`ROLLBACK: not needed`；盘上 sample 为 2；没有
+  bash/write/edit。模型 reasoning 提到 case brief 的 “probe file hasn't been
+  run”，说明 S2 真的进了用户回合。
+  这不是 benchmark：prompt 把参数喂死了，22k/7.9s 是下限；自然 bug 还要不带精确
+  参数跑。
+- **未验**：真窗可视 frame 下的人手端到端（platform `lisp-source-replace-form`
+  需要 frame；S1 的编排用 fake platform 验，live runner 在离屏真模型回合验）；
+  真实 bug fixture 的 calls/tokens/wall 对照；finish:true 的 **ACCEPTED** 路径
+  （会写证据，留给真窗/真 bug 跑）；自动 ledger/commit、父提交预热未做。
 - **评测交互**：带 `check-*.lisp` 的 repair prompt 现在会多一段 brief；回放
   EM1/EM3 的 calls/tokens 对照时设 `EIKONAL_CASE_BRIEF=0`。
 
