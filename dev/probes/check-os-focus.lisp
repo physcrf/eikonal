@@ -71,6 +71,10 @@
                 (eikonal.focus:frame-accepts-key-p frame))
           (setf (getf cl-user::*result* :port-after)
                 (eikonal.clim:port-keyboard-input-focus port))
+          (let ((ui (eikonal.editor.platform:platform-ui-state
+                     frame :records nil :trace 0)))
+            (setf (getf cl-user::*result* :ui-frame-focus)
+                  (getf (getf ui :focus) :frame-focus)))
           ;; 状态 API：hidden / inactive 都能读回。
           (eikonal.focus:handle-frame-focus frame :hidden)
           (setf (getf cl-user::*result* :state-hidden)
@@ -111,6 +115,9 @@
                     (eq :active (getf result :state-after)))
              (check "OS focus-gained 后 frame-accepts-key-p 为 T"
                     (getf result :accepts-after))
+             (check "editor state :focus 报 frame-focus :active"
+                    (eq :active (getf result :ui-frame-focus))
+                    (format nil "~s" (getf result :ui-frame-focus)))
              (check "OS focus-gained 后 port focus 还给 activity pane"
                     (eq (getf result :target) (getf result :port-after))
                     (format nil "target=~s port=~s"

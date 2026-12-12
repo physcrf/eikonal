@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:47:21"
- :commit "53449f7e"
+ :generated "2026-12-12T08:48:39"
+ :commit "0e163efd"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -381,7 +381,7 @@
 (:PATH "code/gui/clim-esa/platform-packages.lisp" :SYSTEM "eikonal.editor/surface" :LINES 702 :PURPOSE "GP1.1 scaffolding: eikonal.editor.platform." :PACKAGES ("EIKONAL.EDITOR.PLATFORM") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE"))
 (:PATH "code/gui/clim-esa/platform-runtime.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 499 :PURPOSE "宿主运行时的只读查询（E3）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform-self.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 553 :PURPOSE "自举：在**一次性子进程**里构建，不在当前 image 里编译（E6）" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/platform-ui.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 976 :PURPOSE "the live UI snapshot and synthetic input." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/platform-ui.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 994 :PURPOSE "the live UI snapshot and synthetic input." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform-write.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 706 :PURPOSE "宿主运行时的受限写（E4a）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 526 :PURPOSE "2026-11-02 LF1：本文件保留平台的只读查询面与命令元数据；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/project-command.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 30 :PURPOSE "PROJECT-COMMAND --- M-x project-describe-file." :PACKAGES NIL :IMPORTS NIL)

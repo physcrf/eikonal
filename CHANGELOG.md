@@ -41,7 +41,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 - **2026-12-12 FM1.3 第二片：OS/frame 焦点（focus-gained）**：`eikonal` frame 加
   `os-focus-state`，实现 `frame-focus-state`/`handle-frame-focus`；top-level sheet
   收到 `window-manager-focus-event` 后标 `:active` 并把 port focus 从顶层面板还给
-  activity pane（alt-tab 回来不再丢键）。`check-os-focus` 9/0；port-focus 棘轮
+  activity pane（alt-tab 回来不再丢键）。`check-os-focus` 10/0；port-focus 棘轮
   baseline 10 → 11（新增 `os-focus-restore`）。偏差：CLIM/SDL2 只发 focus-gained，
   focus-lost/最小化/多 frame 路由未接。
 
@@ -77,8 +77,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   port focus 只由 binding 的 hook 写，关闭走 `(to nil)` transition 并恢复打开前
   焦点。`focus-choice-input` 优先确认 binding，不再默认抢迷你缓冲。
   多选也用同一 overlay：推荐项预勾、Space/数字切勾选、Enter 按行序确认。
-  `check-question-focus` 30/0；既有 question/ask 探针与 `make smoke` 22/0 无回归。
-  overlay 移动/勾选只重画旧/新行（paint-trace `:partial/:repaint-rect`），点卡片行直接选中、点外面吞掉；偏差：自由文本仍走 ask-pane，打开/关闭整块重画、golden/IME/record role 未做。`editor {op:"state"}` 的 `:focus` 增加 `:binding` 与 `:last-transition`。
+  `check-question-focus` 31/0；既有 question/ask 探针与 `make smoke` 22/0 无回归。
+  overlay 移动/勾选只重画旧/新行（paint-trace `:partial/:repaint-rect`），点卡片行直接选中、点外面吞掉；偏差：自由文本仍走 ask-pane，打开/关闭整块重画、golden/IME/record role 未做。`editor {op:"state"}` 的 `:focus` 增加 `:frame-focus`、`:binding`、`:binding-stack` 与 `:last-transition`。
 
 - **2026-12-12 FM1.2 纯层：list navigable / picker / async session**：新增
   `code/focus/picker.lisp`（仍是纯 CL）：`list-row`/`list-navigable`（wrap、revision、

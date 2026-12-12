@@ -223,11 +223,28 @@ code; a deferred entry means a worker asked and the frame thread drew."
                          (eikonal.focus:current-binding question-frame))))
          (transition (and question-frame
                           (with-noted-errors ()
-                            (eikonal.focus:frame-last-transition question-frame)))))
+                            (eikonal.focus:frame-last-transition question-frame))))
+         (frame-focus (with-noted-errors ()
+                        (eikonal.focus:frame-focus-state frame)))
+         (binding-stack
+           (and question-frame
+                (with-noted-errors ()
+                  (loop for entry in (eikonal.focus:frame-binding-stack question-frame)
+                        collect (list :kind (eikonal.focus:binding-kind entry)
+                                      :cursor-id (princ-to-string
+                                                  (eikonal.focus:cursor-id
+                                                   (eikonal.focus:binding-cursor entry)))
+                                      :pane (and (eikonal.focus:binding-pane entry)
+                                                 (platform-pane-name
+                                                  frame
+                                                  (eikonal.focus:binding-pane entry)))
+                                      :generation
+                                      (eikonal.focus:binding-generation entry)))))))
     (list :kind kind
           :pane (and pane (platform-pane-name frame pane))
           :caret-pane (and caret-pane (platform-pane-name frame caret-pane))
           :owner owner
+          :frame-focus frame-focus
           :binding (and binding
                         (list :kind (eikonal.focus:binding-kind binding)
                               :cursor-id (and (eikonal.focus:binding-cursor binding)
@@ -238,6 +255,7 @@ code; a deferred entry means a worker asked and the frame thread drew."
                                          (platform-pane-name
                                           frame (eikonal.focus:binding-pane binding)))
                               :generation (eikonal.focus:binding-generation binding)))
+          :binding-stack binding-stack
           :last-transition
           (and transition
                (list :status (eikonal.focus:transition-status transition)
