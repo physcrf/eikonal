@@ -105,14 +105,17 @@
 
 ### 当前任务
 
-**当前任务：FM1、FM2、FM3 均已完成（带偏差）；UC1 规划已立（design，未开工）。**
+**当前任务：FM1、FM2、FM3 均已完成（带偏差）；UC1 规划已立（design 第三版，未开工）。**
 UC1（[任务页](tasks/2026-12-12-UC1-document-cursor-projection.md)）是 DC1 之后的
 根基统一规划：document 是 Lisp 对象序列/内容真相，cursor 是指向对象的指针
 （location+position+revision，加选区/goal），GUI 是两者的投影。统一口径是
-content 唯一、pointer 唯一、projection 完整：`document-cursor` 做
-`focus:text-cursor` 兼容子类；site/pane/view-state 的 mark/selection 全部投影；
-geometry/hit-test/IME/damage 走 focus 协议；全单位 parity；子环境单入口；
-L2 binding。切片 UC0–UC9；先做 UC0 审计/红基线。未开工，状态以任务页 §8 为准。
+每个 backend 一个内容权威源（`:TREE`/`:BUFFER` 是节点树，`:BUILDER`/chat 的
+document 是投影）、pointer 唯一、projection 完整：`document-cursor` 做
+`focus:text-cursor` 兼容子类；site/pane/view-state 的 mark/selection 全部投影
+（mark 是可写代理或 per-view site）；子环境 scope 用 `navigable=` 而不是 wrapper
+的 `EQ`；geometry/hit-test/IME/damage 走 focus 协议；全单位 parity；子环境单入口；
+L2 binding。切片 UC0–UC9；先做 UC0 审计/红基线（含读路径探针与 site/cursor/scope
+三个决定）。未开工，状态以任务页 §8 为准。
 FM1（[任务页](tasks/2026-12-12-FM1-focus-pointer-model.md)）产出
 [focus-model.md](focus-model.md)（L0–L3、CL 协议、GUI 运行时合同）与
 `code/focus/` 纯层；FM1.7.0–7.6 完成 GUI 运动去重（删 6 个 document-cursor
