@@ -319,7 +319,24 @@
                 #:buffer-local-value
                 #:note-whole-buffer-change
                 #:*allow-read-only-edit*
-                #:check-buffer-writable                #:add-decoration
+                #:check-buffer-writable
+                ;; DC1：document 的纯层运动引擎（focus navigable 与 edit cursor 共用）。
+                #:document-position-caret-start
+                #:document-position-gap
+                #:document-position-start
+                #:document-position-end
+                #:document-position-clamp
+                #:document-position-character-next
+                #:document-position-character-prev
+                #:document-position-word-next
+                #:document-position-word-prev
+                #:document-position-line-start
+                #:document-position-line-start-p
+                #:document-position-line-next
+                #:document-position-line-prev
+                #:document-position-paragraph-next
+                #:document-position-paragraph-prev
+                #:add-decoration
                 #:adjust-decorations-for-deletion
                 #:adjust-decorations-for-insertion
                 #:adjust-decorations-for-line-join

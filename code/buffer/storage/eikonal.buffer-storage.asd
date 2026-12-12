@@ -8,6 +8,8 @@
                (:file "text-document-edit-mixed")
                (:file "text-document-decoration-hooks")
                (:file "text-document-edit")
+               ;; DC1：纯层位置运动引擎（不写 cursor、不认识 GUI）。
+               (:file "document-motion")
                (:file "document-cursor")
                (:file "document-cursor-edit")
                (:file "document-cursor-move")

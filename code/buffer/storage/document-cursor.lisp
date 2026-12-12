@@ -10,8 +10,8 @@
 ;;; 的位置），一次操作一个事务、一条撤销。
 ;;;
 ;;; 本文件只做**行内/行间**的原语：插入字符串、向前/向后删一个 item、移到行/列、
-;;; clone、mark 所需的 cursor。word/sentence/paragraph 单位仍由 text-editing 的
-;;; unit 协议在 item/line 原语之上跑（P2 之后逐个补 document 方法）。
+;;; clone、mark 所需的 cursor。所有单位运动在 DOCUMENT-MOTION.LISP；单位矩阵与
+;;; 区间/apply 方法在 DOCUMENT-CURSOR-MOVE.LISP（DC1：纯层基底，不依赖 GUI）。
 (cl:in-package #:eikonal.buffer)
 
 (define-condition document-cursor-boundary-error
@@ -93,13 +93,27 @@ EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，语义同旧 Cluffer 的 end/beginning-
                                   column))
     column))
 
+(defun %document-cursor-canonical (cursor)
+  "CURSOR 的 canonical gap；detach 的 cursor 返回 NIL（比较不报错）。
+
+canonical 化很重要：move 循环把 run 末尾 (i, len) 和下一个 (i+1, 0) 当成两个
+位置就会多走一步（DC1 §2.4）。"
+  (let ((position (document-cursor-position cursor)))
+    (and position
+         (document-position-gap (document-cursor-document cursor) position))))
+
 (defmethod edit:cursor-before-p ((first document-cursor) (second document-cursor))
-  (doc:position< (document-cursor-position first)
-                 (document-cursor-position second)))
+  (let ((first (%document-cursor-canonical first))
+        (second (%document-cursor-canonical second)))
+    (and first second (doc:position< first second))))
 
 (defmethod edit:cursor-same-p ((first document-cursor) (second document-cursor))
-  (doc:position= (document-cursor-position first)
-                 (document-cursor-position second)))
+  "canonical gap 相等（不是拼法相等）。"
+  (let ((first (%document-cursor-canonical first))
+        (second (%document-cursor-canonical second)))
+    (and first second
+         (doc:position-same-gap-p (document-cursor-document first)
+                                  first second))))
 
 ;;; text-document 也实现 buffer 访问器，这样应用层/审计对两个后端一视同仁。
 

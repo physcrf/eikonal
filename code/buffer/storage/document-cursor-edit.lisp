@@ -10,12 +10,12 @@
 ;;; ---------------------------------------------------------------------------
 
 (defmethod edit:cursor-at-end-of-buffer-p ((cursor document-cursor))
-  (let* ((document (document-cursor-document cursor))
-         (line (edit:cursor-line-number cursor))
-         (column (edit:cursor-column cursor))
-         (last-line (1- (text-document-line-count document))))
-    (and (= line last-line)
-         (= column (%line-item-count document last-line)))))
+  (let ((position (document-position-gap (document-cursor-document cursor)
+                                         (document-cursor-position cursor)))
+        (end (document-position-end (document-cursor-document cursor))))
+    (and position end
+         (doc:position-same-gap-p (document-cursor-document cursor)
+                                  position end))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 插入
@@ -133,38 +133,34 @@
                               (edit:cursor-line-number cursor))))
 
 (defmethod edit:cursor-beginning-of-buffer-p ((cursor document-cursor))
-  (and (zerop (edit:cursor-line-number cursor))
-       (zerop (edit:cursor-column cursor))))
+  (let ((position (document-position-gap (document-cursor-document cursor)
+                                         (document-cursor-position cursor)))
+        (start (document-position-start (document-cursor-document cursor))))
+    (and position start
+         (doc:position-same-gap-p (document-cursor-document cursor)
+                                  position start))))
 
 (defmethod edit:cursor-item-after ((cursor document-cursor))
-  (let* ((buffer (edit:cursor-buffer cursor))
-         (line (edit:cursor-line-number cursor))
-         (column (edit:cursor-column cursor))
-         (text (edit:buffer-line-string buffer line)))
-    (if (< column (length text)) (char text column) #\Newline)))
+  "GAP 右侧的 item（字符 / inline object / 行间换行）；纯层引擎统一口径。"
+  (document-motion-item-after (document-cursor-document cursor)
+                              (document-cursor-position cursor)))
 
 (defmethod edit:cursor-item-before ((cursor document-cursor))
-  (let* ((buffer (edit:cursor-buffer cursor))
-         (line (edit:cursor-line-number cursor))
-         (column (edit:cursor-column cursor))
-         (text (edit:buffer-line-string buffer line)))
-    (if (plusp column) (char text (1- column)) #\Newline)))
+  (document-motion-item-before (document-cursor-document cursor)
+                               (document-cursor-position cursor)))
 
 (defmethod edit:cursor-forward-item ((cursor document-cursor))
-  (let ((buffer (edit:cursor-buffer cursor)))
-    (setf (document-cursor-position cursor)
-          (text-document-position buffer
-                                  (edit:cursor-line-number cursor)
-                                  (1+ (edit:cursor-column cursor)))))
+  (let ((target (document-position-character-next
+                 (document-cursor-document cursor)
+                 (document-cursor-position cursor))))
+    (when target (setf (document-cursor-position cursor) target)))
   cursor)
 
 (defmethod edit:cursor-backward-item ((cursor document-cursor))
-  (let ((buffer (edit:cursor-buffer cursor)))
-    (when (plusp (edit:cursor-column cursor))
-      (setf (document-cursor-position cursor)
-            (text-document-position buffer
-                                    (edit:cursor-line-number cursor)
-                                    (1- (edit:cursor-column cursor))))))
+  (let ((target (document-position-character-prev
+                 (document-cursor-document cursor)
+                 (document-cursor-position cursor))))
+    (when target (setf (document-cursor-position cursor) target)))
   cursor)
 
 (defmethod edit:comment ((cursor document-cursor) (unit edit:line) (direction t)

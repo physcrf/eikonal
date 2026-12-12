@@ -137,6 +137,9 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-focus-pane-manager.lisp` | FM2 S2：离屏 editor frame 的 pane manager——分窗进 registry、点击/C-x o 切 pane、A→B→A 恢复 session caret、关闭 active pane 后无悬空、history 记 pane（15 项；离屏 frame） |
 | `check-focus-modal-manager.lisp` | FM2 S3：问题框/I-search/M-x/ASK-PANE 走 frame manager 的 enter/leave——嵌套两层、Esc 只弹一层、关闭回 pane、modal 不进 history（22 项；离屏 frame） |
 | `check-document-navigable.lisp` | FM2 S4a：document 实现 character/word/line/paragraph navigable——text-cursor 的 cursor-move 真移动、词尾/词首/行首/段首、越界夹取、空文档、焦点边界（26 项；纯层） |
+| `check-document-cursor-units.lisp` | DC1：纯层 document cursor 单位矩阵——11 个单位 × 2 方向 × 8 个 fixture，边界/单调/line 列保留/item 互逆、词句段目标公式、apply/map-items/items/delete/region/mark/case/comment 冒烟、纯层静态检查（546 项；红前 201 失败） |
+| `check-document-cursor-parity.lisp` | DC1 D5：同一 fixture 每个 caret 缝隙上 edit:move 与 eikonal.focus navigable 逐步比较；line 的「edit 保留列 / focus 到行首」差异显式钉住（313 项） |
+| `check-document-motion-fuzz.lisp` | DC1 D6：固定 seed 1000 步随机 move/delete（8 个 fixture × 11 个单位），断言合法/单调/边界/删除连续；再记录 1MB 文档 10k item 与 word/paragraph 的 p50/p95（4 项 + 性能行） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |
 | `check-dired-confirm.lisp` | CG1.2：dired 删除确认走 CLIM 补全（空 Return 默认 no、输入 yes、Escape 取消；4 项） |
 | `check-dired-paths.lisp` | CG1.2：dired 路径提示补全（文件/子目录/文件路径同目录/不存在目录 NIL；4 项） |

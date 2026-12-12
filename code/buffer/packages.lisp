@@ -75,6 +75,9 @@
    #:buffer-fragment
    #:capture-buffer-decorations
    #:clear-buffer-text
+   #:document-cursor-detached
+   #:document-cursor-detached-operation
+   #:document-cursor-unsupported-unit
    #:document-cursor
    #:document-cursor-boundary-error
    #:document-cursor-document
@@ -83,6 +86,34 @@
    #:document-cursor-error-line
    #:document-cursor-position
    #:document-cursor-range-error
+   #:document-motion-item-after
+   #:document-motion-item-before
+   #:document-motion-item-distance
+   #:document-paragraph-mode
+   #:document-position-boundary-p
+   #:document-position-caret-end
+   #:document-position-caret-start
+   #:document-position-character-next
+   #:document-position-character-prev
+   #:document-position-clamp
+   #:document-position-end
+   #:document-position-gap
+   #:document-position-line-end
+   #:document-position-line-end-p
+   #:document-position-line-next
+   #:document-position-line-prev
+   #:document-position-line-start
+   #:document-position-line-start-p
+   #:document-position-move
+   #:document-position-paragraph-next
+   #:document-position-paragraph-prev
+   #:document-position-sentence-next
+   #:document-position-sentence-prev
+   #:document-position-start
+   #:document-position-word-next
+   #:document-position-word-prev
+   #:document-word-boundary-provider
+   #:document-word-character-p
    #:document-line-column-position
    #:document-position-line-column
    #:fill-text-buffer-from-stream

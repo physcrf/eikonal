@@ -257,6 +257,10 @@ focus-acceptance:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-pane-manager.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-modal-manager.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-document-navigable.lisp
+	# DC1：document cursor 纯层单位矩阵 / focus parity / fuzz + 1MB 性能
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-document-cursor-units.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-document-cursor-parity.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-document-motion-fuzz.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-unification.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-transition.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-question-focus.lisp
