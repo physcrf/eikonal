@@ -1478,6 +1478,13 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   IME y 从 `73.128` 变 `71.128`，说明字体变化也重算。
 - 未改产品代码，验证现有 relayout 不发旧坐标；theme/DPI 突变仍未验（font 已验）。
 
+### FM1.5 第十六片：kill-ring 来源定位走 session caret（2026-12-12）
+
+- `open-kill-ring-origin` 在来源缓冲区已显示于当前 session 时用
+  `session-set-caret`（cursor 投影）；只有纯 buffer 才退回 `edit:point`。
+- 直写棘轮仍是 49（fallback 那行仍算 legacy）；这是行为统一，不是计数下降。
+- 未改测试数字；`check-caret-point` 18/0、`make test`/`make smoke` 全绿。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

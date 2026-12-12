@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T10:31:00"
- :commit "cc838456"
+ :generated "2026-12-12T10:32:20"
+ :commit "e82ffcb6"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document" "eikonal.focus") :EXTERNAL-P NIL)
@@ -367,7 +367,7 @@
 (:PATH "code/gui/clim-esa/isearch-session-replace.lisp" :SYSTEM "eikonal.editor/files" :LINES 31 :PURPOSE "ISEARCH-SESSION-REPLACE --- caret-relative start for query replace on a session." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/isearch.lisp" :SYSTEM "eikonal.editor/files" :LINES 296 :PURPOSE "字面量增量搜索（C-s / C-r），仿 Emacs。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/keyboard-macros.lisp" :SYSTEM "eikonal.editor/windows" :LINES 20 :PURPOSE "键盘宏：把 esclados 的 keyboard-macro-table 接到全局命令表。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/kill-ring-view.lisp" :SYSTEM "eikonal.editor/files" :LINES 194 :PURPOSE "Kill-ring 查看器：把环里的片段按 document 画出来，并给每条片段标出来源。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/kill-ring-view.lisp" :SYSTEM "eikonal.editor/files" :LINES 204 :PURPOSE "Kill-ring 查看器：把环里的片段按 document 画出来，并给每条片段标出来源。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/lisp-indent-command.lisp" :SYSTEM "eikonal.editor/surface" :LINES 25 :PURPOSE "LISP-INDENT-COMMAND --- M-x entry point for MODE-INDENT-LINE in lisp-mode." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/main-surface-commands.lisp" :SYSTEM "eikonal.editor/files" :LINES 100 :PURPOSE "主 surface 内的 yank / isearch 命令。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/main-surface.lisp" :SYSTEM "eikonal.editor/files" :LINES 514 :PURPOSE "2026-11-02 LF1：本文件保留 view state 桥与主 surface 的安装/打开/返回；" :PACKAGES NIL :IMPORTS NIL)

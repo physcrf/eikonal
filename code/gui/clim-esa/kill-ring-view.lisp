@@ -170,7 +170,17 @@ kill 当时的行/列并重画。"
              (column (base:kill-ring-origin-start-column origin)))
          (when line
            (with-noted-errors ()
-            (edit:move-cursor-to-line (edit:point buffer) line (or column 0)))))
+             ;; FM1.5：如果来源缓冲区已经显示在某个 session 里，走 caret/cursor；
+             ;; 纯 buffer（没有 surface）才退回 point。
+             (let* ((pane (eikonal.editor.surface:document-surface-current-pane))
+                    (session (and pane
+                                  (eikonal.editor.surface:document-surface-session pane))))
+               (if (and session (eq (eikonal.base:session-document session) buffer))
+                   (eikonal.base:session-set-caret
+                    session
+                    (eikonal.buffer:document-line-column-position
+                     buffer line (or column 0)))
+                   (edit:move-cursor-to-line (edit:point buffer) line (or column 0)))))))
        (refresh-current-pane frame)
        (display-message "来源：~a"
                              (base:kill-ring-origin-description origin))
