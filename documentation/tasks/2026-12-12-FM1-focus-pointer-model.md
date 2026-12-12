@@ -1502,6 +1502,15 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   core/focus 全绿；`make test`/`make smoke` 全绿。
 - 仍未做：对话历史 isearch 仍直接读键。
 
+### FM1.4 第十二片：对话历史 isearch 也走 binding（2026-12-12）
+
+- `isearch-history-document` 用 transcript session 的 text-cursor 打开
+  `:isearch` binding；读键改走 `read-focus-gesture`，Esc/正常退出关闭 binding。
+- 新探针 `dev/probes/check-isearch-history-focus.lisp` **7/0**：先 append 一条
+  对话消息，C-s 打开历史搜索；binding kind `:isearch`、port focus 在转录像格、
+  Esc 后关闭。
+- 仍未做：历史搜索的“当前消息”仍是局部 `current-index`，没有做成 list cursor。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

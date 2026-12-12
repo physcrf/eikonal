@@ -86,6 +86,7 @@ probes=(
   check-completion-focus
   check-completion-pane-focus
   check-isearch-focus
+  check-isearch-history-focus
   check-mx-focus
   check-smex-provider
   check-typing-latency

@@ -386,7 +386,10 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                            (declare (ignore role))
                            message)
                          (if (eq direction :backward) (1- count) 0)))
-               (current-index nil))
+               (current-index nil)
+               (session (eikonal.editor.surface:document-surface-session pane))
+               (cursor (and session (base:session-focus-cursor session)))
+               (focus (and cursor (isearch-focus-open frame pane cursor))))
         (flet ((isearch-abort ()
                  (eikonal.editor.surface:document-surface-set-caret pane original-caret)
                  (eikonal.editor.surface:document-surface-set-selection pane original-selection)
@@ -395,9 +398,10 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                  (display-message "Quit")))
         (display-message "I-search~:[ forward~; backward~]: "
                               (eq direction :backward))
+        (unwind-protect
         (handler-case
             (loop
-              (let ((raw (eikonal.clim:read-gesture :stream (isearch-pane frame))))
+              (let ((raw (read-focus-gesture focus)))
                 (cond
                   ((or (isearch-gesture-char-p raw #\Return)
                        (isearch-gesture-char-p raw #\Newline)
@@ -458,7 +462,8 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                    (eikonal.clim:beep)))))
           (eikonal.clim:abort-gesture ()
             (isearch-abort)
-            nil)))))))
+            nil))
+          (when focus (isearch-focus-close frame))))))))
 
 (defun isearch-history (frame direction)
   "在 FRAME 的对话历史里做一次增量搜索（document 视图）。"

@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第十二片：对话历史 isearch 走 binding**：
+  `isearch-history-document` 打开 `:isearch` binding、用 `read-focus-gesture` 读键，
+  Esc 关闭；新探针 `check-isearch-history-focus` 7/0。当前消息仍是局部 index。
+
 - **2026-12-12 验收探针接线**：`dev/probes/run-all.sh` 补上
   `check-caret-point/-records/-escape/-spelling/-cell-involution`，FM1.5 验收清单
   里的 caret 探针不再只在单跑时可见。
