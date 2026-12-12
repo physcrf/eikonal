@@ -1,6 +1,6 @@
 # 收敛路线图：一步到位（2026-12）
 
-> 状态：**completed**（A–I 全部收口；D 于 2026-12-08 由作者接受）。最后核对：2026-12-08。
+> 状态：**completed**（A–I 全部收口；D 于 2026-12-08 由作者接受）。最后核对：2026-12-12（§7 追加 PA1 旁路记录）。
 > 本文是当前唯一的收敛路线图；完成后移入 [archive/](archive/README.md)。
 > 定位：不是新功能计划，是把已有能力收成一个「每天敢用」的 release。
 > 验证口径见 [no-gates.md](no-gates.md)：**不设门禁；检查是探针，不是关卡。**
@@ -113,7 +113,7 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 ## 7. 后续：模式线（2026-12-11 起）
 
 本节收敛路线图已关闭，不重开；后续的 agent 模式工作按
-[tasks/README.md](tasks/README.md) 队列走。这里只记两条线的位置，不复制任务细节：
+[tasks/README.md](tasks/README.md) 队列走。这里只记这几条线的位置，不复制任务细节：
 
 | 线 | 任务 | 状态 | 范围 |
 | :--- | :--- | :--- | :--- |
@@ -124,3 +124,28 @@ Lisp 化、把 API/版本/系统说真话；最后用干净机器、真实语料
 两条线共用 `eikonal.harness` 的 engine 与 EM1 的 mode prompt/preset 机制，但
 prompt、工具面、完成定义不同：EM1 修「agent 修 eikonal」，EM2 修「用户用 eikonal
 干活」。EM2 不在 EM1 范围内，也不先于 EM1 开工。
+
+### 7.1 AI 写 Lisp 的括号闸门（2026-12-12 追加）
+
+PA1（2026-12-10，[batch8](archive/2026-12-archive-batch8.tar.gz)）已经把 paredit
+做成 **AI 写入时的事务闸门**，不是交互式 electric paredit：
+`editor-act edit` / `editor-edit` / `lisp-source` 的
+`replace-form|patch-form|write-file` 在提交前扫描最终文本，不平衡报
+`PAREDIT_UNBALANCED`，整批回滚、revision 不变；Lisp 缓冲区的 `call-command`
+只放行 save/write/undo/redo。`check-paredit-ai` 38/0。
+
+**它挡住的**：编辑器事务路径上不再留下半坏的 Lisp 文件——从「改坏后越修越远」
+变成「一次干净的拒绝 + 重试」。
+
+**它没挡住的**（2026-12-12 核对）：
+
+- harness 原生的 `edit` / `write` / `apply_patch` / `bash` 直接写盘，不经过
+  `editor-apply-edit`；`lisp-load` 只读盘。EM4 S2.4 的负结果里 8 次 `edit`、
+  0 次 `lisp-source`，括号就是从旁路坏掉的。
+- 闸门只拒绝、不修复：模型仍可能生成不平衡编辑并多花一次调用。
+- 平衡 ≠ 语义正确：参数顺序、作用域、重复定义的错误照样通过。
+
+**下一步（候选窗口，未开）**：把 `.lisp`/`.asd` 的原生 `edit` / `write` /
+`apply_patch` 路由到编辑器事务，或在 pre-execute 对最终文件做同样的
+delimiter 扫描；把 `patch-form` / `replace-form` 设为默认，prompt 明确禁止对
+Lisp 源码用原生文本编辑。不新增门禁，探针仍按需。
