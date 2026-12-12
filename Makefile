@@ -249,6 +249,14 @@ cursor-writes-check:
 # FM1.6 验收组：纯层 + 真实离屏 transition + caret/IME 探针。
 focus-acceptance:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-protocol.lisp
+	# FM2：manager / history / 子环境 / 影子 / pane / modal / document navigable
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-manager.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-history.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-environment.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-shadow.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-pane-manager.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-modal-manager.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-document-navigable.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-unification.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-transition.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-question-focus.lisp

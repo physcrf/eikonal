@@ -48,6 +48,13 @@ probes=(
   check-separator-drag
   check-debugger-choice
   check-focus-protocol
+  check-focus-manager
+  check-focus-history
+  check-focus-environment
+  check-focus-shadow
+  check-focus-pane-manager
+  check-focus-modal-manager
+  check-document-navigable
   check-focus-unification
   check-focus-transition
   check-caret-point

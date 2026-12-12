@@ -436,6 +436,11 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive   --load dev/probes/check-focus
 | `check-completion-pane-focus` | 10/0 |
 | `check-focus-golden` | 5/0 |
 
+- `make focus-acceptance`（已把 FM2 的 7 个探针加进目标）：整条串跑 **exit 0**；
+  protocol/manager/history/environment/shadow/pane-manager/modal-manager/
+  document-navigable 全 OK，FM1 的 unification/transition/question/ask-pane/
+  isearch/mx/dormant/resize/external-map/caret-point/records/escape/spelling/
+  cell-involution/multi-frame 全绿。
 - `make test`：核心检查 383/0，`TEST-OK`（6.4s）。
 - `make smoke`：22/0，`SMOKE-OK`。
 - 静态棘轮不变：`cursor-writes` 49、`focus-port-writes` 14、
