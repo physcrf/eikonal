@@ -371,15 +371,33 @@ DSH 的 fix-only 对齐，又跑了一次同一隔离 clone，prompt 明确「pr
 
 | 侧 | 结果 | calls | steps | tokens | wall | errors |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
-| eikonal `:repair` fix-only | PASS 7/0 | 89 | 87 | 126,444 | 359.9s | 0 |
-| DSH headless | PASS 7/0 | 77 | 62 | 106,246 | 未记 | 0 |
+| eikonal `:repair` fix-only（第 1 次） | PASS 7/0 | 89 | 87 | 126,444 | 359.9s | 0 |
+| eikonal `:repair` fix-only（第 2 次） | PASS 7/0 | 131 | 128 | 208,936 | 631.1s | 2 |
+| DSH headless（第 1 次） | PASS 7/0 | 77 | 62 | 106,246 | 未记 | 0 |
 
-- fix-only 下差距缩到 **1.19× tokens / 1.40× steps**；之前的 1.34×/1.68× 主要来自
-  「绿后的回归 + 台账 + commit」这 ~20 次调用（约 16k tokens）。
+- 单次看差距缩到 **1.19× tokens / 1.40× steps**；但**第二次同配置是 131 calls /
+  208,936 tokens**，方差很大。两次平均 ~167k，仍高于 DSH 的 106k。所以 1.19× 不能
+  当作已达成，必须 N≥3 再判；DSH 侧也只有 1 次，同样要重复。
+- 方差来源未定：第二次 11 次 edit、40 次 read、2 个 tool error；第一次 10/29/0。
+  可能是模型探索路径，不是 harness 配置。
 - 还差的 ~20k tokens 在探索：eikonal 29 次 read / 41 bash vs DSH 12 read / 59 bash；
   eikonal 的 read 结果更长（整文件/大窗口）。S8 试图限制它，反而把单次跑推到 394k，
   所以没有可用的门；下一步要量的是**每步的 system prompt + 工具 schema 体积**
   （eikonal 的 editor/lisp-inspect 合并工具 schema 很胖，可能是 per-step 成本）。
+
+### 每步 prompt + tool schema 预算（2026-12-12）
+
+新测量探针 `check-prompt-budget`（无模型、无窗口）：
+
+- `:repair` 的 system prompt **9,590 字符**；
+- **31 个工具**，schema 总 **32,692 字符**；最大的 bash 3,480、lisp-inspect 2,355、
+  lisp-source 2,028、repair-verify 1,537、ask_user_question 1,505、run-probe 1,504。
+- 31 个工具里包含 web/goal/todo/subagent/workflow/skill 等 harness 树工具，repair 的
+  平台面只有 10 个；这是现有设计（平台面收窄，树工具仍给）。
+- 这些是每步常量，但 `usage-tokens` 只加 input+output，不含 cache-read；没有逐 step
+  usage 就不能断定它们每次都进 token 账单。下一步要么给 run-turn 加 per-step usage
+  导出，要么直接做「repair 隐藏 web/subagent/workflow/skill」的 A/B，看 calls/tokens
+  是否真的动。
 
 ### 未做 / 判据（下次会话从这里开始）
 

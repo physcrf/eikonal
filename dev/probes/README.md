@@ -43,6 +43,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-document-context.lisp` | EM2 P0：当前文档页上下文——`.md`/`.eikon`/tree document 标 `[document]` 或 `[source]`、revision、未保存、选区两端、光标块（换行压平、80 字符截断）、600 字符上限；`.lisp` 不装配（10 项） |
 | `check-mode-prompt.lisp` | EM1 S1/S2 + EM3 S1：模式 prompt 四段（身份/路由/验收/自托管）在 agent 作用域遮蔽全局 `DeepSeek Harness` 身份、各段只出现一次且顺序正确；`:repair` 加停手规则、裁掉 `lisp-build` / `eval`、允许 `repair-verify`；`eikonal:runtime-snapshot` 段有 last probe/长度上限；instrumentation guardrails、stop-rule 措辞与硬预算（32 项） |
 | `check-probe-cache.lisp` | EM3 S4：`run-probe {rev}` 的父提交 worktree 按 SHA 复用——第一次 `reused NIL`（冷建），第二次 `reused T` 且更快（实测 40,985ms → 5,709ms）；`prune:true` 清掉缓存后目录与 `git worktree list` 都不再出现（9 项） |
+| `check-prompt-budget.lisp` | 打印 `:repair` 每步 system prompt 字符数、工具数、每个工具 schema 字符数（2026-12-12：prompt 9,590 / 31 tools / 32,692 schema chars） |
 | `check-repair-read-gate.lisp` | EM3 S8：`:repair` 下 `.lisp/.asd/.lsp` 的 `read` 必须有 offset+limit 且 limit≤200；日志/页面/图片不受限；门默认关（11 项）。实测开门把一个 109-call 跑成 156 calls/394k，默认关 |
 | `check-repair-bash-gate.lisp` | EM3 S3：`:repair` 的 bash 巡检门分类器——git/make/sbcl 探针/`cd` 前缀/管道过滤放行，cat/ls/sed/head/tail/grep/find/wc/awk 及 `cd … && cat …`、`;` 串联拒绝（29 项）。门默认关，`EIKONAL_REPAIR_BASH_GATE=1` 打开；实测开门 60 calls 但 314k tokens、未修好 |
 | `check-repair-verify.lisp` | EM3 S2：`repair-verify` 真跑快探针（HEAD/父提交/回归的编排）、探针判定与失败行有界；`%git-common-directory` 在主 checkout 与链接工作树都指向同一个 `.git`，finish 证据目录不再假设 `.git` 是目录；TESTS 失败时带失败名（18 项） |

@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 EM3 fix-only 第 2 次 + prompt/schema 预算**：同配置第二次 fix-only 是
+  131 calls / 128 steps / 208,936 tokens（第一次 89 / 87 / 126,444；DSH 77 / 62 /
+  106,246），方差很大，不能把 1.19× 当已达成。新探针 `check-prompt-budget` 测得
+  `:repair` 每步 9,590 字符 prompt + 31 个工具 / 32,692 字符 schema（bash 3,480、
+  lisp-inspect 2,355 最大）；下一步加 per-step usage 或做隐藏 web/subagent/workflow
+  的 A/B。
 - **2026-12-12 EM3 fix-only 对照**：同一隔离 clone、prompt 要求 probe 一绿就停、
   不写台账/不 commit/不跑全套测试：eikonal `:repair` **89 calls / 87 steps /
   126,444 tokens**，DSH **77 / 62 / 106,246**；差距缩到 1.19× tokens / 1.40×
