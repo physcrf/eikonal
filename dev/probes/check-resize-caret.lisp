@@ -24,6 +24,7 @@
 (defvar *process* nil)
 (defvar *before* nil)
 (defvar *after* nil)
+(defvar *font* nil)
 (defvar *error* nil)
 
 (defun wait-until (predicate &key (seconds 10))
@@ -81,6 +82,15 @@
         (setf cl-user::*after* (probe-snapshot frame)))
     (error (condition) (setf cl-user::*error* condition))))
 
+(define-internal-command (com-probe-font-change :command-table global-table) ()
+  (setf cl-user::*error* nil)
+  (handler-case
+      (let ((frame eikonal.clim:*application-frame*))
+        (eikonal.editor.base::set-window-font-profile
+         :prose (frame-main-surface-pane frame))
+        (eikonal.clim:redisplay-frame-panes frame :force-p t)
+        (setf cl-user::*font* (probe-snapshot frame)))
+    (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
 
 (unwind-protect
@@ -109,6 +119,10 @@
        (eikonal.clim:execute-frame-command
         *frame* '(eikonal.editor.base::com-probe-resize-capture-after))
        (wait-until (lambda () (or *after* *error*)))
+       (setf *font* nil)
+       (eikonal.clim:execute-frame-command
+        *frame* '(eikonal.editor.base::com-probe-font-change))
+       (wait-until (lambda () (or *font* *error*)))
        (if *error*
            (check "resize 探针没报错" nil (princ-to-string *error*))
            (progn
@@ -116,6 +130,13 @@
                     (format nil "~s" *before*))
              (check "缩小后 caret rect 有效" (getf *after* :caret)
                     (format nil "~s" *after*))
+             (check "换字体后 caret rect 有效" (getf *font* :caret))
+             (check "换字体后 IME 锚点重算"
+                    (and (getf *font* :ime)
+                         (not (equal (getf *after* :ime)
+                                     (getf *font* :ime))))
+                    (format nil "after=~s font=~s"
+                            (getf *after* :ime) (getf *font* :ime)))
              (check "缩小后 IME 锚点重算"
                     (and (getf *after* :ime)
                          (not (equal (getf *before* :ime)
