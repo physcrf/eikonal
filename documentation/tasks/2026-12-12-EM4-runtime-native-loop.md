@@ -1,6 +1,6 @@
 # EM4 Runtime-native loop：把自开发回合压成更少、更便宜的调用
 
-状态：**in-progress（S1 + S2 落地，2026-12-12）**；拥有文件：本文件、
+状态：**取消（dropped，2026-12-12；S1–S3 已交付并保留，S4 不再续）**；拥有文件：本文件、
 `documentation/tasks/README.md`（只登记）、`CHANGELOG.md`、
 `code/chat/harness/harness-devtools.lisp`、
 `code/chat/harness/harness-tool-registration.lisp`、
@@ -11,6 +11,11 @@
 `dev/probes/check-repair-attempt.lisp`、`dev/probes/check-case-brief.lisp`、
 `dev/probes/check-live-probe-smoke.lisp`、
 `dev/probes/check-live-probe-fail-smoke.lisp`。
+
+> 2026-12-12 决定：DC1 完成后**不重新规划 EM4**。S1–S3 的功能保留
+> （`patch-form` / `repair-attempt` / case brief / `repair-finish` 的
+> `finish:true`），S4（预热 / 工具面）取消。本文件留作历史证据，不再开窗口；
+> 后续自开发成本实验另开独立窗口，不挂在 FM2 S4b/S4c 下。
 
 ## 0. 为什么做
 
