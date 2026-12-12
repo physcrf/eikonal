@@ -101,6 +101,16 @@ CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），�
       ;; 失焦时 IME composition 被 CLIM/SDL2 丢掉，锚点也清掉，避免报旧坐标。
       (remhash frame *frame-ime-anchors*))))
 
+(defmethod eikonal.clim:handle-event :around
+    ((sheet eikonal.clim.internals::top-level-sheet-pane)
+     (event eikonal.clim:key-press-event))
+  "非 OS-active frame 不收键盘事件（FM1.3）。"
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (if (and (typep frame 'eikonal)
+             (not (eikonal.focus:frame-accepts-key-p frame)))
+        nil
+        (call-next-method))))
+
 (defmethod eikonal.clim:handle-event :after
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
      (event eikonal.clim.extensions:window-manager-focus-event))

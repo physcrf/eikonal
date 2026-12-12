@@ -99,7 +99,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-record-draws.lisp` | CG1.3：record 路径重新打开后画面与首次一致（AE=0）且非空白（3 项） |
 | `check-document-scrollbar-gadget.lisp` | CG1.6：document surface 的滚动条是 6px thin gadget（启用/宽度/max/value 跟随滚动；5 项） |
 | `check-split-layout.lisp` | CG1.6：manual-hrack 分窗，group 变换 0/361、surface 左右分开（4 项） |
-| `check-multi-frame-focus.lisp` | FM1.3：两个离屏 editor frame，分别 focus-gained；只有 active frame 是 `:active`，另一个被标 `:inactive`；frame-exit 会从 registry 摘掉（8 项；不验真实 WM） |
+| `check-multi-frame-focus.lisp` | FM1.3：两个离屏 editor frame，分别 focus-gained；只有 active frame 是 `:active`，另一个被标 `:inactive`；frame-exit 会从 registry 摘掉（10 项；不验真实 WM） |
 | `check-os-focus.lisp` | FM1.3：`frame-focus-state` 可读可写；focus-gained/lost、minimize 状态与 port focus 恢复；`frame-accepts-key-p` 跟着状态走（16 项；离屏 frame；含 minimize/restore） |
 | `check-external-document-map.lisp` | FM1.5：绕过 session 直接清空 document 后，提交钩子把休眠 session 的越界 caret 主动 clamp 到 0:0（2 项） |
 | `check-resize-caret.lisp` | FM1.5：长行在 1120×910 缩到 640×480 后重排，caret rect / IME 锚点按新布局重算；换字体、主题字号后再算（11 项；离屏 frame） |

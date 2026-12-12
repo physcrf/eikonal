@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.3 第四片：inactive frame 丢弃键盘事件**：top-level sheet 的
+  key-press `:around` 检查 `frame-accepts-key-p`，非 active frame 直接返回；
+  `check-multi-frame-focus` 10/0 直接投键验证 inactive 不计数、active 计数。
+
 - **2026-12-12 FM1.5 第十七片：运行时 UI scale/DPI 重排**：新增
   `refresh-ui-scale`（缩放 +base-font-size+、重装字体、失效 surface 布局）；
   `check-resize-caret` 11/0 增 DPI 1.5 步骤（先清 :prose profile），caret/IME

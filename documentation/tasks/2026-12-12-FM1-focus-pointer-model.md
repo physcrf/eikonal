@@ -1562,6 +1562,14 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 仍未做：真实 OS DPI 事件（`desktop-scale-factor` 变化）还没自动调用
   `refresh-ui-scale`；这里验的是运行时入口。
 
+### FM1.3 第四片：inactive frame 真正丢弃键盘事件（2026-12-12）
+
+- `handle-event :around` 在 top-level sheet 的 key-press 上检查
+  `frame-accepts-key-p`；非 `:active` frame 直接返回，不进入命令循环。
+- `check-multi-frame-focus` 10/0 增两条：A `:inactive` 时直接投键盘事件，
+  A 的 `:after` 计数器不动；B `:active` 时计数器 +1。
+- 仍未做：真实 WM 的键路由仍由 OS/CLIM 决定，这里是第二道保险。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

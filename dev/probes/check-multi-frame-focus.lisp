@@ -26,6 +26,15 @@
 (defvar *process-b* nil)
 (defvar *states* (make-hash-table :test #'eq))
 (defvar *error* nil)
+(defvar *key-counts* (make-hash-table :test #'eq))
+
+(defmethod eikonal.clim:handle-event :after
+    ((sheet eikonal.clim.internals::top-level-sheet-pane)
+     (event eikonal.clim:key-press-event))
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (typep frame 'eikonal.editor.base::eikonal)
+      (incf (gethash frame *key-counts* 0)))))
 
 (defun wait-until (predicate &key (seconds 10))
   (loop repeat (round (* seconds 100))
@@ -96,6 +105,24 @@
        (check "B 获得焦点后 A 被标 :inactive"
               (eq :inactive (eikonal.focus:frame-focus-state *frame-a*)))
        (check "没有探针错误" (null *error*) (and *error* (princ-to-string *error*)))
+       ;; A 现在 :inactive、B :active；直接投键盘事件给两个 top-level。
+       (let* ((sheet-a (eikonal.clim:frame-top-level-sheet *frame-a*))
+              (sheet-b (eikonal.clim:frame-top-level-sheet *frame-b*))
+              (event-a (make-instance 'eikonal.clim:key-press-event
+                                      :sheet sheet-a :x 0 :y 0 :modifier-state 0
+                                      :key-name :x :key-character #\x))
+              (event-b (make-instance 'eikonal.clim:key-press-event
+                                      :sheet sheet-b :x 0 :y 0 :modifier-state 0
+                                      :key-name :x :key-character #\x)))
+         (eikonal.clim:handle-event sheet-a event-a)
+         (eikonal.clim:handle-event sheet-b event-b)
+         (sleep 0.1)
+         (check "inactive frame 的键盘事件被丢弃"
+                (zerop (gethash *frame-a* *key-counts* 0))
+                (format nil "a=~d" (gethash *frame-a* *key-counts* 0)))
+         (check "active frame 仍收键盘事件"
+                (= 1 (gethash *frame-b* *key-counts* 0))
+                (format nil "b=~d" (gethash *frame-b* *key-counts* 0))))
        ;; frame-exit 后从 registry 摘掉。
        (eikonal.clim:frame-exit *frame-b*)
        (sleep 0.2)
