@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成，FM1.2 进行中：纯层 picker + 单选/多选 overlay 完成，自由文本/partial damage 未做；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/partial damage 未做；FM1.3 第一片（分窗点击/C-x o）完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -640,7 +640,7 @@ last-transition: {from, to, cause, generation, damage}
   × 超时/取消）＋ `check-focus-transition` 的 picker 组；1000+ 候选的滚动/过滤
   延迟与 golden screenshot/record；无 stale callback 写回。
 
-### FM1.3 分窗 cursor + frame/OS 焦点
+### FM1.3 分窗 cursor + frame/OS 焦点（第一片完成，2026-12-12）
 
 - 窗口叶子序列 navigable；binding 带 pane 身份。
 - 点击分窗、`C-x o`/切窗命令都走 `activate-binding`；只有活动 pane 画 active caret；
@@ -1006,6 +1006,40 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   `check-ask-pane` 11/0；`make smoke` 22/0；`make test` 全绿（focus 292/0）。
 - 冷启动活窗/真实按键/截图**未做**（离屏 frame + 直接调用）；按 AGENTS，这不等于
   L3 GUI 验收。
+
+### FM1.3 第一片：分窗点击换焦点（2026-12-12，完成）
+
+**改动**：
+
+- `document-surface-hit-test.lisp` 新增 `focus-editor-pane`：点击编辑器分窗时把该
+  pane 提升为 `frame-main-surface-pane`，同步 `frame-main-surface-session`，旧主
+  窗格退回 `frame-main-surface-extra-panes`；`editor-window` /
+  `main-surface-current-pane` / `document-surface-focus-pane` 因此同源。只重画旧/新
+  两块；`%focus-target-sync-editor-point` 让 buffer point 跟活动窗格 cursor。
+- `focus-editor-pane` 里写 `port-keyboard-input-focus` 是**过渡写点**：编辑区尚未成为
+  `eikonal.focus` 的 binding（FM1.3 后续），这里是“点哪块编辑器，键去哪块”的唯一入口。
+- `windows-ops.lisp` 新增 `other-window-in-frame`；`windows-commands.lisp` 新增
+  `com-other-window`/`other-window` 并绑定 `C-x o`。切窗与点击走同一个 helper。
+- `caret-shown-p` 因此只点亮活动窗格；非活动窗格暂时**不画**光标（不是空心）。
+
+**验证**：
+
+- 新探针 `dev/probes/check-split-pane-focus.lisp` **18/0**（离屏 frame）：
+  分窗 → 点额外窗格 → `editor-window`/`main-surface-current-pane`/
+  `document-surface-focus-pane` 都换过去、只有它 `caret-shown-p`、旧主窗格不画、
+  port focus 跟着走；再点旧窗格全翻回；`C-x o` 在两块间来回切。
+- `make test` 全绿（focus 292/0），`make smoke` 22/0。
+- 冷启动活窗 + 真实鼠标点击 + 截图**未做**；离屏直接调 `document-surface-click`
+  不等于 L3 验收。
+
+**未做**：
+
+- OS/frame 焦点（`window-manager-focus-event`/activate/deactivate、多 frame 只有
+  OS-active 收键）、失焦暂停 IME/blink。
+- 非活动窗格画 `:caret-inactive`（当前干脆不画）；关闭 active pane / resize /
+  theme/font/DPI 的焦点回退；休眠窗格 cursor 的编辑映射（revision 惰性校验）。
+- 分窗切换的局部 damage 预算（当前只 redisplay 旧/新两 pane，整 pane 重画）与
+  `check-focus-transition` 分窗组。
 
 **未做（FM1.2 仍开着）**：
 

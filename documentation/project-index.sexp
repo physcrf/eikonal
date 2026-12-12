@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:28:51"
- :commit "1d8eb50f"
+ :generated "2026-12-12T08:33:15"
+ :commit "04579345"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -293,7 +293,7 @@
 (:PATH "code/gui/clim-esa/document-surface-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 49 :PURPOSE "链接命令、命令表同步与只读导航/滚动命令。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-copy.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-goto.lisp" :SYSTEM "eikonal.editor/surface" :LINES 84 :PURPOSE "document surface 的跳行/跳百分比（EL1 P3）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-hit-test.lisp" :SYSTEM "eikonal.editor/surface" :LINES 510 :PURPOSE "像素 → box/position、链接/对象命中、点击与光标移动。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-hit-test.lisp" :SYSTEM "eikonal.editor/surface" :LINES 548 :PURPOSE "像素 → box/position、链接/对象命中、点击与光标移动。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-inline-mouse.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "行内对象的鼠标：按下/移动/松开/hover 到对象自己。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-inline-object.lisp" :SYSTEM "eikonal.editor/surface" :LINES 225 :PURPOSE "行内对象命令（从 DOCUMENT-SURFACE-COMMANDS 拆出）：光标处的对象解析与按键接管。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-layout.lisp" :SYSTEM "eikonal.editor/surface" :LINES 467 :PURPOSE "布局缓存：typeset metrics、annotation key、layout 与内容高度。" :PACKAGES NIL :IMPORTS NIL)
@@ -396,10 +396,10 @@
 (:PATH "code/gui/clim-esa/themes.lisp" :SYSTEM "eikonal.editor/packages" :LINES 126 :PURPOSE "主题界面：M-x list-themes / load-theme / disable-theme / describe-theme。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/ui-icons.lisp" :SYSTEM "eikonal.editor/surface" :LINES 100 :PURPOSE "界面里共用的一套 16×16 线稿图标" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/window-position.lisp" :SYSTEM "eikonal.editor/windows" :LINES 262 :PURPOSE "窗口在屏幕上的位置：记住上次的位置，下次启动把窗口开回原处。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/windows-commands.lisp" :SYSTEM "eikonal.editor/windows" :LINES 79 :PURPOSE "分/关窗与编辑区开合的命令、按键绑定。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/windows-commands.lisp" :SYSTEM "eikonal.editor/windows" :LINES 91 :PURPOSE "分/关窗与编辑区开合的命令、按键绑定。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows-events.lisp" :SYSTEM "eikonal.editor/windows" :LINES 101 :PURPOSE "窗口事件：缩放去抖与顶层配置事件。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows-layout.lisp" :SYSTEM "eikonal.editor/windows" :LINES 701 :PURPOSE "窗口布局：尺寸、宽度同步、分区 rack 的摆放。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/windows-ops.lisp" :SYSTEM "eikonal.editor/windows" :LINES 226 :PURPOSE "分窗/关窗：复制 session、替换孩子、只留一块。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/windows-ops.lisp" :SYSTEM "eikonal.editor/windows" :LINES 240 :PURPOSE "分窗/关窗：复制 session、替换孩子、只留一块。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows-tree.lisp" :SYSTEM "eikonal.editor/windows" :LINES 228 :PURPOSE "窗格树：聊天列的拆/接、显隐、布局后的重排与重画。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows.lisp" :SYSTEM "eikonal.editor/windows" :LINES 66 :PURPOSE "2026-11-02 LF1：本文件保留文件头、基础窗口谓词与 REPLACE-CHILD；布局、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/word-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 200 :PURPOSE "词位移的命令入口：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用一套边界（WB1）。" :PACKAGES NIL :IMPORTS NIL)

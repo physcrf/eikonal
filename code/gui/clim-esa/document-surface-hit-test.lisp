@@ -267,12 +267,50 @@ CM3 T2/T3：默认侧由 `LAYOUT-LINE-INDEX` 给（边界取上一行）；点�
              (nth-value 4 (eikonal.typesetting:layout-stop-geometry layout position))
              :next)))))
 
+(defun focus-editor-pane (frame pane)
+  "点击分窗时把 PANE 提升为当前编辑窗格（FM1.3 第一片）。
+
+把 PANE 换成 FRAME-MAIN-SURFACE-PANE 并更新 MAIN-SURFACE-SESSION；旧主窗格退到
+EXTRA-PANES。布局 sheet 不动（只换“当前”归属），所以不会重排/闪。EDITOR-WINDOW、
+FOCUS-TARGET 的 PANE 和 DOCUMENT-SURFACE-FOCUS-PANE 都从同一个槽派生，点完键/画/
+行号才同源。
+
+PORT-KEYBOARD-INPUT-FOCUS 这里是**过渡写点**：编辑区还没变成 EIKONAL.FOCUS 的
+binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去哪块”的唯一入口。"
+  (when (and (typep frame 'eikonal) pane)
+    (let ((windows (with-noted-errors () (eikonal.clim.esa.frame:windows frame))))
+      (when (member pane windows :test #'eq)
+        (unless (eq pane (frame-main-surface-pane frame))
+          (let ((old (frame-main-surface-pane frame)))
+            (setf (frame-main-surface-pane frame) pane
+                  (frame-main-surface-session frame)
+                  (eikonal.editor.surface:document-surface-session pane))
+            (setf (frame-main-surface-extra-panes frame)
+                  (cons old (remove pane (frame-main-surface-extra-panes frame)
+                                    :test #'eq)))
+            ;; 两块都要重画：旧的活动光标灭掉，新的一块亮起。
+            (with-noted-errors ()
+              (eikonal.clim:redisplay-frame-pane frame old :force-p t))
+            (with-noted-errors ()
+              (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+        (eikonal.editor.surface:focus-frame-on frame :editor)
+        ;; buffer point 从活动窗格的 cursor 派生；不重新对齐的话模式行/搜索还读旧位置。
+        (with-noted-errors ()
+          (eikonal.editor.surface::%focus-target-sync-editor-point frame))
+        (let ((port (eikonal.clim:port frame)))
+          (when port
+            (setf (eikonal.clim:port-keyboard-input-focus port) pane)))
+        t))))
+
 (defun document-surface-click (pane x y &key shift)
   "处理 PANE 上 (X, Y) 的左键点击，返回是否消费。
 
 对象在文本之前命中：先 SESSION-OBJECT-AT，再按 :OBJECT.EDIT 能力决定进对象编辑器
 （INLINE-OBJECT-CLICK）还是只选中；点文字仍是普通光标。SHIFT 时从 mark 拉选区。
 "
+  (let ((frame (eikonal.clim:pane-frame pane)))
+    (when frame
+      (with-noted-errors () (focus-editor-pane frame pane))))
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
          (layout (and session (document-surface-layout pane)))

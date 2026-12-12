@@ -16,6 +16,10 @@
   "把分窗方向从左右改成上下，或从上下改成左右。"
   (rotate-window-in-frame eikonal.clim:*application-frame*))
 
+(eikonal.editor.base:define-internal-command (com-other-window :name "Other window" :command-table eikonal) ()
+  "切到下一块编辑窗格（C-x o）。"
+  (other-window-in-frame eikonal.clim:*application-frame*))
+
 (eikonal.editor.base:define-internal-command (com-delete-window :name "Delete window" :command-table eikonal) ()
   "关掉当前窗格（只剩一块时不动）。"
   (delete-window-in-frame eikonal.clim:*application-frame*))
@@ -32,6 +36,13 @@
       :prompt "direction"))
   "用户入口：把当前窗格一分为二（C-M-3 并排 / C-M-2 上下）。"
   (com-split-window direction))
+
+(eikonal.editor.base:define-user-command (other-window :from com-other-window
+                                                      :name "Other window"
+                                                      :command-table eikonal
+                                                      :safety :write :approval :never
+                                                      :undo-group nil :agent-callable :yes) ()
+  "用户入口：切到下一块编辑窗格（C-x o）。")
 
 (eikonal.editor.base:define-user-command (delete-window :from com-delete-window
                                                           :name "Delete window"
@@ -77,3 +88,4 @@
   "用户入口：开/关右侧编辑区（C-x e）。")
 
 (set-key 'toggle-editor 'global-table '((#\x :control) (#\e)))
+(set-key 'other-window 'global-table '((#\x :control) (#\o)))

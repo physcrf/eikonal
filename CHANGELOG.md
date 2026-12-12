@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.3 第一片：分窗点击换焦点 + C-x o**：`document-surface-hit-test`
+  新增 `focus-editor-pane`，点击额外分窗时提升 `frame-main-surface-pane`/session，
+  旧主窗格退回 extra；`editor-window`/`main-surface-current-pane`/
+  `document-surface-focus-pane` 同源，只有活动窗格画光标，buffer point 跟活动
+  cursor；`windows-ops`/`windows-commands` 新增 `other-window` 并绑定 `C-x o`。
+  `check-split-pane-focus` 18/0；`make test`/`make smoke` 全绿。偏差：非活动窗格
+  暂不画光标（不是空心）、OS/frame 焦点与关闭 active pane/resize 回退未做。
+
 - **2026-12-12 EM3 per-step usage**：`run-turn.lisp` 导出逐 assistant message 的
   input/output/cache-read/cache-write，并支持 `EM1_REASONING_EFFORT`。默认 fix-only
   第 3 次 88 calls / 74 steps / 131,687 tokens（input 76,704 / output 54,983 /

@@ -112,6 +112,20 @@ each window's internal group keeps its orientation."
           (display-message "这块窗格不能分窗（只支持 document surface）")
           nil))))
 
+(defun other-window-in-frame (&optional (frame eikonal.clim:*application-frame*))
+  "切到下一块编辑窗格（C-x o）。返回新窗格；只有一块时不动给 NIL。
+
+焦点切换复用 FOCUS-EDITOR-PANE：它同时换 main-surface-pane/session、派生
+EDITOR-WINDOW 与 FOCUS-TARGET，并重画旧/新两块的活动光标。"
+  (let* ((windows (eikonal.clim.esa.frame:windows frame))
+         (current (editor-window frame)))
+    (when (> (length windows) 1)
+      (let* ((index (or (position current windows :test #'eq) 0))
+             (next (nth (mod (1+ index) (length windows)) windows)))
+        (eikonal.editor.surface::focus-editor-pane frame next)
+        (eikonal.clim:redisplay-frame-pane frame next :force-p t)
+        next))))
+
 (defun window-group-of (frame window)
   "WINDOW 所属的那个**分组**。
 
