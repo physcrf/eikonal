@@ -387,7 +387,6 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                            message)
                          (if (eq direction :backward) (1- count) 0)))
                (query "")
-               (current-index nil)
                (rows (coerce (loop for index below count
                                    collect (eikonal.focus:make-list-row
                                             :label (format nil "message ~d" index)
@@ -400,7 +399,17 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                                                  :navigable navigable
                                                  :position origin :revision 0)))
                (focus (isearch-focus-open frame pane cursor)))
-        (flet ((isearch-abort ()
+        (flet ((index ()
+                 (let ((position (eikonal.focus:location-position
+                                  (eikonal.focus:cursor-location cursor))))
+                   (and position (>= position 0) position)))
+               (set-index (value)
+                 (setf (eikonal.focus:cursor-location cursor)
+                       (eikonal.focus:make-location
+                        :navigable navigable
+                        :position (or value -1) :revision 0))
+                 value)
+               (isearch-abort ()
                  (eikonal.editor.surface:document-surface-set-caret pane original-caret)
                  (eikonal.editor.surface:document-surface-set-selection pane original-selection)
                  (when (eikonal.clim:sheet-grafted-p pane)
@@ -416,7 +425,7 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                   ((or (isearch-gesture-char-p raw #\Return)
                        (isearch-gesture-char-p raw #\Newline)
                        (eq (gesture-char-or-key-name raw) :return))
-                   (when current-index
+                   (when (index)
                      (eikonal.editor.chat:chat-transcript-buffer-focus frame))
                    (display-message "")
                    (return t))
@@ -429,20 +438,16 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                    (setf direction (if (isearch-control-key-p raw #\s)
                                        :forward :backward))
                    (when (plusp (length query))
-                     (let ((start (if current-index
-                                      (mod (+ current-index
+                     (let ((start (if (index)
+                                      (mod (+ (index)
                                               (if (eq direction :backward) -1 1))
                                            count)
                                       origin)))
-                       (setf current-index
+                       (set-index
                              (isearch-history-document-find messages query start
                                                             direction))
-                       (setf (eikonal.focus:cursor-location cursor)
-                             (eikonal.focus:make-location
-                              :navigable navigable
-                              :position (or current-index -1) :revision 0))
-                       (when current-index
-                         (isearch-history-document-show frame pane current-index query))))
+                       (when (index)
+                         (isearch-history-document-show frame pane (index) query))))
                    (display-message "I-search~:[ forward~; backward~]: ~a"
                                         (eq direction :backward) query))
                   ((or (isearch-gesture-char-p raw #\Backspace)
@@ -453,33 +458,25 @@ surface 上是字符级位置：消息起点由节点下标换算成整篇纯文
                      (if (plusp (length query))
                          (let ((index (isearch-history-document-find
                                        messages query origin direction)))
-                           (setf current-index index)
-                           (setf (eikonal.focus:cursor-location cursor)
-                                 (eikonal.focus:make-location
-                                  :navigable navigable
-                                  :position (or index -1) :revision 0))
+                           (set-index index)
                            (when index
                              (isearch-history-document-show frame pane index query)))
                          (progn
-                           (setf current-index nil)
+                           (set-index nil)
                            (display-message
                             "I-search~:[ forward~; backward~]: "
                             (eq direction :backward))))))
                   ((isearch-printable-p raw)
                    (setf query (concatenate 'string query
                                             (string (gesture-character raw))))
-                   (setf current-index
+                   (set-index
                          (isearch-history-document-find messages query origin
                                                        direction))
-                   (setf (eikonal.focus:cursor-location cursor)
-                         (eikonal.focus:make-location
-                          :navigable navigable
-                          :position (or current-index -1) :revision 0))
-                   (when current-index
-                     (isearch-history-document-show frame pane current-index query))
+                   (when (index)
+                     (isearch-history-document-show frame pane (index) query))
                    (display-message
                     "I-search~:[ forward~; backward~]: ~a~@[ [no match]~]"
-                    (eq direction :backward) query (null current-index)))
+                    (eq direction :backward) query (null (index))))
                   (t
                    (eikonal.clim:beep)))))
           (eikonal.clim:abort-gesture ()

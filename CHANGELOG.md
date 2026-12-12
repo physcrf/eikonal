@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第十五片：历史搜索 current-index 派生自 cursor**：
+  去掉局部 current-index，用局部 (index)/(set-index) 读写 binding list-cursor；
+  历史搜索的当前消息只有 cursor 一个真相。`check-isearch-history-focus` 10/0。
+
 - **2026-12-12 FM1.4 第十四片：历史搜索 query 未绑定修复 + 命中同步 cursor**：
   `isearch-history-document` 从没绑定 `query`，第一次按键就退出；补上后，
   current-index 同步到消息 list-cursor（无匹配 -1）。`check-isearch-history-focus`

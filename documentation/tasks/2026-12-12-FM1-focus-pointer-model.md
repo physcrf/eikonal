@@ -1537,6 +1537,14 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 仍未做：`current-index` 仍是局部变量，cursor 只是同步投影；下一步可把
   current-index 改成 cursor 派生。
 
+### FM1.4 第十五片：历史搜索 current-index 派生自 cursor（2026-12-12）
+
+- 去掉局部 `current-index`；新增局部 `(index)` / `(set-index v)`，直接读写
+  binding list-cursor 的 position（无匹配 -1）。命中/上一下/退格/打印都只改
+  cursor，显示消息用 `(index)`。
+- `check-isearch-history-focus` 10/0 仍通过（两条消息、查询 "target" 命中消息 1）。
+- 历史 isearch 的“当前消息”现在只有 cursor 一个真相。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，
