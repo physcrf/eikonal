@@ -1,7 +1,7 @@
 # DC1 document cursor 纯层运动基底（不涉及 GUI）
 
-> 状态：**design（2026-12-12，口径已确认）**。只写规划，未开工；文件里的 API/
-> 数字是设计意图，不是已实现事实。
+> 状态：**completed（2026-12-12）**。D0–D7 全部落地；下面的 API/数字以本页
+> §7 的实测为准，§2–§4 保留规划时的设计意图，供对照。
 >
 > 已确认口径（2026-12-12）：
 > ① **paragraph 按 A** —— text-document 按空行分段、结构文档按根层 block 分段，
@@ -386,8 +386,104 @@ FM2 的 manager/pane 探针不回归。
 
 ---
 
-## 7. 结果（待填）
+## 7. 结果（2026-12-12）
 
-规划已确认（2026-12-12：paragraph A + text-document 范围），未开工。开工后
-记录：每个切片的提交、跑过的命令、矩阵/fuzz/性能数字、与 GUI 对照的差异、
-偏差与阻塞。
+**结论**：纯层 `document-cursor` 现在是完整、可预测、可测试的运动/编辑基底：
+11 个单位在 8 个 fixture × 2 方向上都有方法（page 明确 unsupported），
+`apply-from-cursor` / `map-items` / `items` / `region` / `delete` / `mark-object` /
+`case` / `comment` 在纯层可用；focus `navigable-*` 与 edit cursor 共用
+`document-motion`，同一 fixture 上逐步一致（line 的列保留差异显式钉住）。
+
+### 7.1 切片与改动
+
+代码与探针的提交是 `9d72db41`（本页与其它文档的更新是紧随其后的 docs 提交）。
+
+- **D0 红基线**：新增
+  [dev/probes/check-document-cursor-units.lisp](../../dev/probes/check-document-cursor-units.lisp)：
+  在开工前（HEAD `a5e09ef4`）跑出 **538 检查 / 201 失败**，失败就是 §1 的
+  `NO-APPLICABLE-METHOD` 与分派错误；同时新增 fuzz 骨架的思路（D6 落地）。
+- **D1 引擎**：新增 `code/buffer/storage/document-motion.lisp`（`eikonal.buffer-storage`
+  组件，排在 `document-cursor` 前）：canonical gap、character/line/buffer 边界、
+  clamp、word/sentence/paragraph（空行/根层 block 两种 paragraph mode）、
+  `document-position-move` 单位分派、`document-cursor-detached` /
+  `document-cursor-unsupported-unit` 条件。**放置偏差**：规划写
+  `code/buffer/eikonal.buffer.asd`，实际放 `eikonal.buffer-storage`——line 单位要
+  用 `text-document` 的行索引（精确的 `edit:line` 语义），`eikonal.buffer` 里没有
+  这个类；依赖方向仍是纯层（不加载 GUI）。
+- **D2 结构单位**：`document-cursor-move.lisp` 全部重写为「先算目标 → 成功后才写」；
+  item/line/semi-line/line-boundary/buffer/semi-buffer/buffer-boundary 都走引擎；
+  `edit:cursor-same-p` / `cursor-before-p` 改成 **canonical gap** 比较。
+- **D3 散文单位**：word（prose 分类 + `document-word-boundary-provider` hook）、
+  sentence（`.!?。！？` + 收尾引号/空白）、paragraph（`document-paragraph-mode`：
+  text-document/扁平文档 `:blank-line`，结构文档 `:block`）。
+- **D4 区间/apply/删除**：新增 `apply-from-cursor`（按 **item 步数** 迭代，不用固定
+  端点，避免删除后节点下标失真）；修 `map-items`（`(unit t)` 与两个 cursor 的区间）、
+  重写 `items`（unit/direction；`(items cursor t t)` 保持整篇旧语义）、`(setf items)`、
+  `compute-region-arguments`；`delete` 在 document-cursor 上统一走 apply（覆盖
+  text.editing 的 prose 端点实现）；`mark-object` / `region` / `changing-case` /
+  `commenting` 冒烟在 units 探针里。
+- **D5 focus 统一**：`code/base/document-focus-navigable.lisp` 删掉自己的一套扫描，
+  character/word/line/paragraph 全部委托 `document-motion`；新增
+  [parity 探针](../../dev/probes/check-document-cursor-parity.lisp)。
+- **D6 fuzz/性能**：新增
+  [fuzz/性能探针](../../dev/probes/check-document-motion-fuzz.lisp)；固定 seed
+  1000 步随机 move/delete。清理：删除 line/column 往返（结构单位），纯层文件不出现
+  `buffer-text` / `%buffer-point-offset` / `eikonal.editor`（units 探针静态检查）。
+- **D7 文档**：本页、`documentation/tasks/README.md`、`documentation/README.md`、
+  `documentation/focus-model.md`、`CHANGELOG.md`、`dev/probes/README.md`；
+  `make focus-acceptance` 与 `dev/probes/run-all.sh` 收录三个新探针。
+
+### 7.2 跑过的命令与数字
+
+| 命令 | 结果 |
+| --- | --- |
+| `sbcl --load dev/probes/check-document-cursor-units.lisp`（开工前） | 538 检查 / **201 失败**（红基线） |
+| 同上（修后） | **546 / 0**，`DOCUMENT-CURSOR-UNITS-OK` |
+| `sbcl --load dev/probes/check-document-cursor-parity.lisp` | **313 / 0**，`DOCUMENT-CURSOR-PARITY-OK` |
+| `sbcl --load dev/probes/check-document-motion-fuzz.lisp` | **4 / 0**；fuzz 1000 步 0 失败（move=784 / delete=216 / boundary=241） |
+| 同上性能行（1MB = 1,002,398 字符 / 2,399 行） | item 10k：p50 0µs / p95 10µs / 总 19ms；word 2k：p50 20µs / p95 30µs / 总 38ms；paragraph 1k：p50 20µs / p95 30µs / 总 23ms |
+| `sbcl --load dev/probes/check-document-navigable.lisp` | **26 / 0**（FM2 行为不回归） |
+| `make test` | **383 / 0**（`TEST-OK`） |
+| `make test-fast` | **414 / 0**，2331–2346ms（预算 5000ms） |
+| `python3 dev/probes/check-cursor-writes.py --strict` | 通过（基线 49，未增长） |
+| `check-focus-port-writes.py --strict` / `check-focus-rederive.py --strict` | 通过（基线 14 / 16，未增长） |
+| `make focus-acceptance` | 退出 0；23 个探针 OK、`@@@ 失败` 0；含 document-navigable 26/0、multi-frame 10/0，cursor/port/rederive 三个静态写扫描通过 |
+
+性能口径：`get-internal-real-time` 单次分辨率不够逐次计时，探针按每 100 次一批
+取墙钟再除；1MB 文档有 2,399 行且每 5 行一个空行，paragraph 不需要每次扫到文档尾。
+
+### 7.3 偏差与未做
+
+1. **line 的两个适配器语义不同**：`edit:line` 是「下一行同列（列夹到行宽）」，
+   focus `:line` 是「下一行行首」。这是既有语义，DC1 不合并；parity 探针在行首
+   逐项比较、在列 >0 时显式断言「edit 保留列、focus 到行首」。
+2. **互操作不是盲目互逆**：word/sentence/paragraph 的 M-f/M-b 从单位中间出发本来就
+   不互逆（Emacs 语义）。units 探针断言「单位边界闭合」：`backward(forward(x))`
+   仍落在同一个 forward 目标的单位里；严格互逆只对 item 断言。
+3. **paragraph 与 GUI 的 forward 目标不同**：DC1 §2.3 已确认「下一段首」；GUI
+   `document-unit-motion` 的 forward 是「本段末（空行前）」。本任务不改 GUI；GUI
+   接线时按本页口径改。空行定义是「行内没有非空白字符、也没有 inline object」，
+   所以只含空白的行也算空行（GUI 的 `\n\n` 字面匹配不会）。
+4. **tree document 的 line 语义未做**（按 §2.3/§5 的范围）：line 只在
+   `text-document` 上承诺精确行号；结构文档的 word/paragraph 走 gap 引擎，line 走
+   line-break 行界（与 FM2 原行为一致），完整语义另开窗口。
+5. **word 分词**：纯层默认 prose 分类；CJK 标点（U+2000–206F、3000–303F、
+   FE30–FE4F、FF00–FF65）按非词字符，CJK 文字字符按词字符。GUI 的 WB1 仍走自己的
+   `word-boundary-offset`，以后通过 `document-word-boundary-provider` 注入，未接。
+6. **session caret 的 canonical 化**没有新增第二处：`session-*` 仍由 session 写，
+   DC1 只保证位置函数一致；D5 只验证了 parity，未改 session。
+7. **GUI 方法未删**：`word-motion.lisp` / `document-unit-motion.lisp` 的旧单位方法
+   保留（本任务只读不写），D5 parity 只保证语义一致；去重另开窗口。
+8. **性能**：item 移动 p95 10µs 满足「不劣于当前 item 移动 2 倍」的量级；word/
+   paragraph 在 1MB/2,399 行文档上 p95 30µs。长单行（无换行）的越行扫描仍是
+   O(行长)，未加行起点缓存；fuzz/性能只在本机 SBCL 2.6.0 上跑过。
+
+### 7.4 遗留（建议下一窗口）
+
+- GUI 去重：删除 `word-motion.lisp` / `document-unit-motion.lisp` 的 document-cursor
+  单位方法，改走 `document-motion`；把 WB1 分词接进
+  `document-word-boundary-provider`。
+- tree document 的 line/paragraph 细化（表格单元格、嵌套 block 的行语义）。
+- 词/句/段的 mode-aware 分词与 IME/软换行（view 层）仍不在纯层。
+- 活窗口 L3：本任务只做纯层探针；`run.sh` 里的 M-f/M-b/M-e/M-a/C-n/C-p 与
+  删词/删段尚未逐键人工验收。

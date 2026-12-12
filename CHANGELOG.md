@@ -13,6 +13,24 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 DC1 纯层 document cursor 运动基底**：新增
+  `code/buffer/storage/document-motion.lisp`（canonical gap、character/line/
+  buffer 边界、word/sentence/paragraph、`document-position-move` 单位分派、
+  detached/unsupported-unit 条件）；`document-cursor-move.lisp` 重写为
+  item/line/semi-line/line-boundary/buffer/semi-buffer/buffer-boundary 全走引擎，
+  `cursor-same-p`/`cursor-before-p` 改成 canonical gap；补
+  `apply-from-cursor`（按 item 步数，不做固定端点）、`map-items`、`items`、
+  `(setf items)`、`compute-region-arguments`、document-cursor 的 `delete`
+  （覆盖 text.editing 的 prose 端点实现）；`document-focus-navigable.lisp` 的
+  character/word/line/paragraph 改委托同一引擎。新探针
+  `check-document-cursor-units` 546/0（红前 201 失败）、
+  `check-document-cursor-parity` 313/0、`check-document-motion-fuzz` fuzz 1000
+  步 0 失败 + 1MB 文档 item 10k p95 10µs / word·paragraph p95 30µs；
+  `check-document-navigable` 26/0、`make test` 383/0、test-fast 414/0。
+  偏差：line 的列保留 vs focus 行首差异、paragraph forward 与 GUI「本段末」不同、
+  tree line 与 GUI 去重未做，见
+  `documentation/tasks/2026-12-12-DC1-document-cursor-pure-motion.md` §7.3。
+
 - **2026-12-12 FM2 全局焦点管理器**：`code/focus/manager.lisp` 新增
   context registry + modal LIFO + 有界 history + activate/enter/leave/
   back/forward/sync-tree/事务回滚，`eikonal.focus` 补子环境协议

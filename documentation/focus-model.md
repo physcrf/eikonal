@@ -117,6 +117,10 @@ activate/sync）；`focus-editor-pane`、分窗、关窗走 activate/sync-tree�
 question/I-search/M-x/ASK-PANE 打开/关闭走 `frame-focus-modal-enter/leave`。
 `document` 在 `code/base/document-focus-navigable.lisp` 实现
 `:character/:word/:line/:paragraph`，text-cursor 的 `cursor-move` 因此真的移动。
+DC1（2026-12-12）起这些方法**不再自己扫描**：character/word/line/paragraph 全部
+委托 `code/buffer/storage/document-motion.lisp` 的纯层位置引擎，edit
+`document-cursor` 的 `edit:move`/区间方法也走同一个引擎；同一 fixture 的逐步
+parity 由 `dev/probes/check-document-cursor-parity.lisp` 断言。
 
 偏差（2026-12-12）：manager 仍是 per-frame，不是跨 frame 单例；modal 宿主的
 `restore-target` 仍负责 port focus 恢复；真实表格/数学适配器与 S5 清理未做。

@@ -121,7 +121,12 @@ question/I-search/M-x/ASK-PANE 的 enter/leave，document 实现
 character/word/line/paragraph navigable；套件 414/0，7 个新探针全绿。偏差
 （manager 仍 per-frame、restore-target 保留、真实表格/数学适配器与 S5 清理
 未做、活窗 L3 未跑）见
-[2026-12-12-FM2-global-focus-manager.md](tasks/2026-12-12-FM2-global-focus-manager.md) §9。见
+DC1 document cursor 纯层运动基底已完成（2026-12-12）：`document-motion.lisp` 把
+position/单位/边界收成一个引擎，`edit:move`、`apply-from-cursor`、`map-items`、
+`items`、`region`、`delete`、`mark-object` 与 `eikonal.focus` 的 document navigable
+都只是适配器；units 546/0、parity 313/0、fuzz 1000 步 0 失败、`make test` 383/0。
+偏差（line 列保留 vs focus 行首、paragraph forward 口径、tree line 与 GUI 去重未做）
+见 [2026-12-12-DC1-document-cursor-pure-motion.md](tasks/2026-12-12-DC1-document-cursor-pure-motion.md) §7.3。见
 [2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md)。
 EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成；新工作先按
 [tasks/README.md](tasks/README.md) §0 建任务文件。 EM1 与
