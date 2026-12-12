@@ -1,8 +1,8 @@
 # CG6 CLIM 投影运行时：damage / decoration / interaction target（设计）
 
 > 状态：**完成（带偏差，2026-12-12）**：CLIM 侧 CG6.0–CG6.6 已落并验证；
-> eikonal 的 projection/decoration/interaction adapter 按 §0.1 ownership 等
-> UC1.6/UC1.5，port 调用点迁移归 FM4。拥有文件：本文件、
+> projection adapter 已由 UC1.6 接上；decoration/interaction 的 eikonal 切换
+> 留作后续窗口；port 调用点迁移归 FM4。拥有文件：本文件、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §9。
 >
@@ -743,6 +743,8 @@ domain 引用；eikonal GUI 零 medium/clip 内部调用；探针全绿或已记
   队列；旧的 `%call-with-pane-clip`/`%repaint-erase-region`/`%rect-with-margin` 删除。
 - **CG6.2**：`projection-pane-mixin` + 8 个 projection 泛型 + 生命周期（revision
   缓存、resize 失效、ensure-visible 返回滚动量）；fake list view 18/0。
+  eikonal adapter 已由 UC1.6 接上：`document-surface-pane` 继承 mixin，
+  `document-focus-view` 是唯一几何实现者，`check-projection-total` 7/0。
 - **CG6.3**：`decoration.lisp`：role 层序、旧/新 damage、content 先于 decoration、
   caret 自动 IME 锚点、`pane-decorations`/`note-decoration`/`clear-decoration`/
   `invalidate-decoration`；与 floating `overlay-pane` 不合并。
@@ -779,6 +781,9 @@ eikonal（本仓）：
   `check-clim-repaint-contract.lisp`、`check-clim-projection.lisp`、
   `check-clim-decoration.lisp`、`check-clim-interaction.lisp`、
   `check-clim-focus-api.lisp`；`dev/probes/README.md`、`run-all.sh`。
+- UC1.6/1.7（adapter，不在本窗口）：`code/gui/clim-esa/document-focus-view.lisp`、
+  `document-surface.lisp`（继承 projection mixin）、`eikonal.editor.asd`；
+  本任务只消费它们。
 - 文档：[../clim-foundation.md](../clim-foundation.md)、
   [../model-and-interaction.md](../model-and-interaction.md)、
   [../../AGENTS.md](../../AGENTS.md)（只加 CLIM decoration 与 eikonal 仍单 history
@@ -799,8 +804,8 @@ eikonal（本仓）：
   `check-view-pointer` 8/0、`check-caret-cell-involution` 4/0、
   `check-caret-escape` 3/0、`check-multi-frame-focus` 10/0、
   `check-pointer-coverage` 73/0；`check-focus-port-writes.py --strict` 13 不增长。
-- 基线/红项：`check-projection-total` 5/3 红，原因仍是 **UC1.6 的
-  `document-focus-view` 未建**（CG6 不实现 document 几何，符合 §0.1）；
+- UC1.6/1.7 adapter：`check-projection-total` **7/0**、`check-cursor-single-truth`
+  20/0、`check-selection-single-truth` 40/0、`check-cursor-damage` 11/0；
   `check-caret-records`/`check-caret-roles` 仍以内容 history 为真相（见 10.4）。
 - 边界计数：eikonal GUI `medium-clipping-region` **0**、`with-sheet-medium` **0**、
   `SURFACE-REFRESH-EVENT` **0**；port focus 直写 **10**（FM4 收口 ≤3）。
@@ -809,33 +814,29 @@ eikonal（本仓）：
 
 ### 10.4 偏差与遗留
 
-1. **CG6.2 eikonal adapter 未接**：`document-focus-view` 是 UC1.6 的产物，当前不存在；
-   `document-surface-pane` 没有继承 `projection-pane-mixin`，document 几何仍是
-   `document-surface-*`。CLIM 侧用 fake list view 证明了泛型/生命周期。
-2. **CG6.3 eikonal caret 未迁 decoration**：caret/selection 仍录在内容 history，
+1. **CG6.3 eikonal caret 未迁 decoration**：caret/selection 仍录在内容 history，
    `document-surface-caret-*` 仍是绘制者。因此 `check-caret-records`/`check-caret-roles`
    没有改写，**display truth 仍是单棵 history**；CLIM 的 decoration 层已可用，等
    UC1.6 的投影 adapter 落地后再切（同一时间只开一个窗口）。
-3. **CG6.4 eikonal 命中/分派未切**：`document-surface-hit-test` 仍自己走 layout gap；
+2. **CG6.4 eikonal 命中/分派未切**：`document-surface-hit-test` 仍自己走 layout gap；
    table/formula 还没返回 interaction target。CLIM 机制与 presentation 优先级测试已完成。
-4. **CG6.6 未清项**：presentation 有效性（§4.6）未做（默认“layout revision 变化时重录”
+3. **CG6.6 未清项**：presentation 有效性（§4.6）未做（默认“layout revision 变化时重录”
    仍成立，但未加 revision 槽）；port 直写 10 仍归 FM4；`document-surface-refresh`
    的 worker 全量刷新现在走 damage `:ROLE :REFRESH`，与局部 damage 共用队列，但
    `document-surface-refresh-pending-p`/RD1 合并逻辑保留。
-5. **L3 未做**：本会话只跑离屏探针；按 AGENTS「热装载 ≠ 冷启动」，不宣称活窗视觉
+4. **L3 未做**：本会话只跑离屏探针；按 AGENTS「热装载 ≠ 冷启动」，不宣称活窗视觉
    验收。CG6.3 的像素等价（旧/新 caret）要等 eikonal adapter 才能做。
-6. **文档口径**：`AGENTS.md` 调试段只加了“CLIM 有 decoration 层，eikonal 仍单 history”
-   的现状，不把未迁移的 eikonal 写成两层真相；等 10.4.2 完成后再改
+5. **文档口径**：`AGENTS.md` 调试段只加了“CLIM 有 decoration 层，eikonal 仍单 history”
+   的现状，不把未迁移的 eikonal 写成两层真相；等 10.4.1 完成后再改
    `caret.md`/`AGENTS.md` 的 display-truth 段。
 
 ### 10.5 给下一窗口
 
-- **UC1.6**：建 `document-focus-view` 并让 `document-surface-pane` 继承
-  `projection-pane-mixin`（mixin 放 superclass list 前面，方法体只转发）；
-  之后 CG6.3 再改 caret/selection → decoration，并改写
-  `check-caret-records`/`check-caret-roles`。
-- **UC1.5/UC1.6**：document/table/formula 的命中返回 `interaction-target`；
-  CG6.4 只切分派（presentation 优先规则已测）。
+- **CG6.3**：UC1.6 已完成，可以直接改 caret/selection → decoration，并改写
+  `check-caret-records`/`check-caret-roles`（content history 0 条 caret，
+  decoration 层恰好一条 role）；同一时间只开一个窗口。
+- **CG6.4**：UC1.6 的 `projection-hit-test` 已存在；把 document/table/formula 的
+  命中包成 `interaction-target`，再切分派（presentation 优先规则已测）。
 - **FM4 F4.4/F4.6**：把 port 直写改成 CG6.5 的三个 API，收口 ≤3。
 - **CG6.6 收尾**：presentation 有效性选一种；`make pin`；活窗 L3 五场景。
 

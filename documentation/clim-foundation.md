@@ -45,7 +45,7 @@ GUI 库。CLIM 只认 opaque position / region / revision / role；document/curs
 | 机制 | 唯一 owner | CLIM 入口 | eikonal adapter |
 | --- | --- | --- | --- |
 | damage 队列 / repaint / paint lock | **CG6** | `damage-sheet`、`queue-repaint`、`repaint-sheet-region`、`repaint-region`、`flush-damage`、`with-pane-paint-lock` | CG6.1：`document-surface-repaint.lisp` 只入队/消费 |
-| projection 生命周期 | **CG6** | `projection-pane-mixin` + `projection-*` 泛型 | 泛型 CG6.2；document 几何归 UC1.6 |
+| projection 生命周期 | **CG6** | `projection-pane-mixin` + `projection-*` 泛型 | 泛型 CG6.2；document 几何由 UC1.6 的 `document-focus-view` 接上 |
 | decoration 层（caret/selection/preedit） | **CG6** | `decoration-record`、`note-decoration`、`clear-decoration`、`invalidate-decoration`、`pane-decorations` | 机制 CG6.3；eikonal caret 迁移在 UC1.6 后 |
 | interaction target | **CG6** | `interaction-target`、`dispatch-target-gesture`、`dispatch-interaction-target` | 分派 CG6.4；命中几何归 UC1.5/UC1.6 |
 | sheet/input focus API | **CG6.5** | `activate-sheet-input-focus`、`deactivate-sheet-input-focus`、`current-input-focus` | 调用点迁移归 FM4 F4.4/F4.6 |
@@ -71,7 +71,7 @@ focus 只有三个公共 API。CLIM 不新增 document/focus 类型；`eikonal.f
 | CG1.7 | `esclados` 收编为 `eikonal.clim.esa` | 完成（单系统 + `/tests`、包名统一；清理项归其他切片） |
 | CG6.0 | 边界/基线/探针台账/fake list view | 完成（2026-12-12）：ownership 表、`check-clim-boundary.py`、fake list view（`check-clim-projection`） |
 | CG6.1 | 唯一 damage 队列 + paint lock | 完成（2026-12-12）：`queue-repaint` 实现、`damage-sheet`/`repaint-sheet-region`/`flush-damage`、eikonal 局域重画迁到 CLIM；`check-clim-damage` 12/0、`check-clim-repaint-contract` 11/0 |
-| CG6.2 | projection-pane 泛型/生命周期 | 完成（2026-12-12，CLIM 侧）：`check-clim-projection` 18/0；document 几何 adapter 待 UC1.6 |
+| CG6.2 | projection-pane 泛型/生命周期 | 完成（2026-12-12）：`check-clim-projection` 18/0；UC1.6 的 `document-focus-view` 已接上，`check-projection-total` 7/0 |
 | CG6.3 | decoration 层 | 完成（2026-12-12，CLIM 侧）：`check-clim-decoration` 10/0；eikonal caret 迁移待 UC1.6 |
 | CG6.4 | interaction target | 完成（2026-12-12，CLIM 侧）：`check-clim-interaction` 11/0；document 命中/分派待 UC1.5/UC1.6 |
 | CG6.5 | focus routing API | 完成（2026-12-12，CLIM API）：`check-clim-focus-api` 8/0；eikonal 调用点归 FM4 |
