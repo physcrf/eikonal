@@ -1,0 +1,222 @@
+;;; HARNESS-CASE-BRIEF --- turn-start facts for a repair prompt (EM4 S2).
+;;;
+;;; EM3 S1 put a small runtime snapshot in the system prompt.  The model still
+;;; spent its first ~10 calls asking the same questions again: which probe is
+;;; red, which file/form is involved, who last touched it.  This file prepends a
+;;; bounded, *factual* brief to the user turn when the prompt names a probe or a
+;;; Lisp source file.  It is part of the user message, not another system-prompt
+;;; section: the model reads it before its first tool call.
+;;;
+;;; What it does NOT do: run the probe (that would add 40s to every turn).  It
+;;; reports the last run's verdict and says so.  The acceptance probe is still
+;;; the model's first reproduction step.
+;;;
+;;; Boundary: <= +CASE-BRIEF-MAX-CHARS+, at most two source files, no writes, no
+;;; model calls.  A short follow-up ("continue") has no probe/path and gets no
+;;; brief.
+
+(cl:in-package #:eikonal.chat.harness)
+
+(defparameter +case-brief-max-chars+ 2400
+  "Hard character bound for the turn-start case brief.")
+
+(defparameter +case-brief-max-files+ 2
+  "How many source files named in the prompt get an outline + last-commit line.")
+
+(defparameter +case-brief-max-forms+ 8
+  "How many top-level forms per source file are listed.")
+
+(defun case-brief-enabled-p ()
+  "Default on; EIKONAL_CASE_BRIEF=0 turns it off (eval A/B)."
+  (let ((value (uiop:getenv "EIKONAL_CASE_BRIEF")))
+    (not (and value (plusp (length value))
+              (member (string-downcase value) '("0" "no" "false" "off")
+                      :test #'string=)))))
+
+(defun %case-brief-tokens (prompt)
+  (remove "" (uiop:split-string (or prompt "")
+                                :separator '(#\Space #\Tab #\Newline #\Return
+                                             #\, #\; #\: #\( #\) #\[ #\]
+                                             #\" #\' #\` #\< #\>))
+          :test #'string=))
+
+(defun %case-brief-lisp-token-p (token)
+  (and (stringp token)
+       (let* ((lower (string-downcase token))
+              (n (length lower)))
+         (and (> n 5)
+              (string= ".lisp" lower :start2 (- n 5))))))
+
+(defun %case-brief-probe-token-p (token)
+  (and (%case-brief-lisp-token-p token)
+       (let ((lower (string-downcase token)))
+         (or (search "dev/probes/" lower)
+             (let ((name (file-namestring lower)))
+               (and (>= (length name) 6)
+                    (string= "check-" name :end2 6)))))))
+
+(defun %case-brief-clean-token (token)
+  "Strip prose punctuation the prompt glued to a path."
+  (string-trim " \t\n\r。；，、：！？（）【】《》\"'`.,;:!?()[]{}<>" token))
+
+(defun %case-brief-paths (prompt)
+  "Return (VALUES PROBES FILES) named in PROMPT; probes are basenames."
+  (let ((probes '())
+        (files '()))
+    (dolist (raw (%case-brief-tokens prompt))
+      (let ((token (%case-brief-clean-token raw)))
+        (when (%case-brief-lisp-token-p token)
+          (cond
+            ((%case-brief-probe-token-p token)
+             (pushnew (file-namestring (string-downcase token)) probes
+                      :test #'string=))
+            ((not (search ".." token))
+             (pushnew token files :test #'string=))))))
+    (values (nreverse probes) (nreverse files))))
+
+(defun %case-brief-resolve (root token)
+  (let ((path (ignore-errors (uiop:ensure-pathname token))))
+    (when path
+      (let ((full (if (uiop:absolute-pathname-p path)
+                      path
+                      (merge-pathnames path root))))
+        (and (uiop:file-exists-p full) full)))))
+
+(defun %case-brief-probe-line (probes)
+  (bt:with-lock-held (*runtime-snapshot-lock*)
+    (let ((last *last-probe-result*))
+      (cond
+        (last
+         (format nil "probe ~a: last run ~a~@[ ~dms~]~@[ rev ~a~]~@[~%;  lines ~{~a~^; ~}~]~%"
+                 (or (getf last :name) "?")
+                 (if (getf last :pass) "PASS" "FAIL")
+                 (getf last :elapsed-ms)
+                 (getf last :rev)
+                 (getf last :lines)))
+        (probes
+         (format nil "probe ~a: no run in this image yet; run it first.~%"
+                 (first probes)))
+        (t nil)))))
+
+(defun %case-brief-platform-query (op args)
+  "PLATFORM-QUERY with a NIL frame, via the platform package (headless-safe).
+
+The harness loads without the editor; a missing platform answers NIL and the
+caller omits the section."
+  (let* ((package (find-package "EIKONAL.EDITOR.PLATFORM"))
+         (symbol (and package (find-symbol "PLATFORM-QUERY" package))))
+    (and symbol (fboundp symbol)
+         (funcall symbol op args nil))))
+
+(defun %case-brief-outline-line (path)
+  (handler-case
+      (let* ((row (%case-brief-platform-query
+                   :lisp-source-outline
+                   (list :path (namestring path))))
+             (forms (getf row :forms)))
+        (when forms
+          (with-output-to-string (out)
+            (format out "file ~a (disk outline, revision ~a):~%"
+                    (namestring path) (getf row :revision))
+            (loop for form in (subseq forms 0 (min +case-brief-max-forms+ (length forms)))
+                  do (format out "  [~a] ~a~@[ ~a~] L~a-~a~%"
+                             (getf form :index) (getf form :kind)
+                             (getf form :name)
+                             (getf form :start-line) (getf form :end-line))))))
+    (error () nil)))
+
+(defun %case-brief-git-line (root path)
+  (handler-case
+      (let ((output
+              (uiop:run-program
+               (list "git" "-C" (namestring root)
+                     "log" "-1" "--format=%h %s" "--" (namestring path))
+               :output '(:string :stripped t)
+               :error-output :output
+               :ignore-error-status t)))
+        (when (and output (plusp (length output)))
+          (format nil "  last commit: ~a~%"
+                  (subseq output 0 (min 200 (length output))))))
+    (error () nil)))
+
+(defun %case-brief-ledger-lines (root)
+  (handler-case
+      (let* ((dir (merge-pathnames "documentation/tasks/bugs/" root))
+             (files (and (uiop:directory-exists-p dir)
+                         (remove-if (lambda (file)
+                                      (string-equal (file-namestring file) "README.md"))
+                                    (directory (merge-pathnames "*.md" dir))))))
+        (when files
+          (with-output-to-string (out)
+            (format out "recent bug ledgers:~%")
+            (dolist (file (subseq (sort (copy-list files) #'>
+                                       :key (lambda (file)
+                                              (or (file-write-date file) 0)))
+                                  0 (min 2 (length files))))
+              (format out "  ~a~%" (file-namestring file))))))
+    (error () nil)))
+
+(defun %case-brief-image-line (action-space)
+  (let ((image (%snapshot-image-line)))
+    (when (or image action-space)
+      (with-output-to-string (out)
+        (when image (format out "~a~%" image))
+        (let ((budgets (and action-space (repair-turn-budgets action-space))))
+          (when budgets
+            (format out "budget: steps 0/~a, tokens ~a~%"
+                    (or (getf budgets :max-steps) "off")
+                    (or (getf budgets :max-tokens) "off"))))))))
+
+(defun %case-brief-bound (text)
+  (if (<= (length text) +case-brief-max-chars+)
+      text
+      (let* ((cut (subseq text 0 +case-brief-max-chars+))
+             (newline (position #\Newline cut :from-end t)))
+        (concatenate 'string
+                     (if newline (subseq cut 0 newline) cut)
+                     (string #\Newline) "[truncated]"))))
+
+(defun case-brief-text (prompt &key action-space)
+  "A bounded factual brief for PROMPT, or \"\" when the prompt names nothing.
+
+Reads the last probe result, a disk outline and the last commit for at most
++CASE-BRIEF-MAX-FILES+ files.  Never runs the probe and never writes."
+  (unless (case-brief-enabled-p)
+    (return-from case-brief-text ""))
+  (multiple-value-bind (probes files) (%case-brief-paths prompt)
+    (when (and (null probes) (null files))
+      (return-from case-brief-text ""))
+    (let* ((root (%probe-checkout-root))
+           (resolved (loop for file in files
+                           for full = (%case-brief-resolve root file)
+                           when full collect full
+                           repeat +case-brief-max-files+)))
+      (%case-brief-bound
+       (with-output-to-string (out)
+         (format out "Case brief (auto; last run, not a reproduction):~%")
+         (let ((probe-line (%case-brief-probe-line probes)))
+           (when probe-line (write-string probe-line out)))
+         (dolist (path resolved)
+           (let ((outline (%case-brief-outline-line path))
+                 (git (%case-brief-git-line root path)))
+             (when outline (write-string outline out))
+             (when git (write-string git out))))
+         (let ((ledgers (%case-brief-ledger-lines root)))
+           (when ledgers (write-string ledgers out)))
+         (let ((image (%case-brief-image-line action-space)))
+           (when image (write-string image out))))))))
+
+(defun maybe-prepend-case-brief (prompt backend)
+  "Prepend the brief to PROMPT for :repair/:runtime-dev; otherwise return PROMPT."
+  (let ((action-space (harness.chat.backend.action-space backend)))
+    (if (and (member action-space '(:repair :runtime-dev) :test #'eq)
+             (case-brief-enabled-p))
+        (let ((brief (handler-case
+                         (case-brief-text prompt :action-space action-space)
+                       (error () ""))))
+          (if (plusp (length brief))
+              (concatenate 'string brief
+                           "--- user report ---" (string #\Newline)
+                           prompt)
+              prompt))
+        prompt)))

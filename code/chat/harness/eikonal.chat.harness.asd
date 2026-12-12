@@ -79,6 +79,9 @@
                ;; disassemble 工具；接在 TOOL-REGISTRATION 之后，用 %EDITOR-TOOL
                ;; 与 %PLATFORM-QUERY。
                (:file "harness-devtools")
+               ;; EM4 S2：repair/runtime-dev 的用户回合前，把「上次探针 + 文件
+               ;; outline + 最后提交」这组事实拼进用户消息（不是 system prompt）。
+               (:file "harness-case-brief")
                (:file "harness-deployment")
                (:file "harness-live-poll")
                (:file "harness-live-stream")

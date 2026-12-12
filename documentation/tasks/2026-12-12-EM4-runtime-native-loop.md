@@ -1,11 +1,15 @@
 # EM4 Runtime-native loop：把自开发回合压成更少、更便宜的调用
 
-状态：**in-progress（slice 1 落地，2026-12-12）**；拥有文件：本文件、
+状态：**in-progress（S1 + S2 落地，2026-12-12）**；拥有文件：本文件、
 `documentation/tasks/README.md`（只登记）、`CHANGELOG.md`、
 `code/chat/harness/harness-devtools.lisp`、
 `code/chat/harness/harness-tool-registration.lisp`、
 `code/chat/harness/harness-tool-registration-platform.lisp`、
-`dev/probes/check-repair-attempt.lisp`、`dev/probes/check-live-probe-smoke.lisp`、
+`code/chat/harness/harness-case-brief.lisp`、
+`code/chat/harness/harness-live-stream.lisp`、
+`code/chat/harness/eikonal.chat.harness.asd`、
+`dev/probes/check-repair-attempt.lisp`、`dev/probes/check-case-brief.lisp`、
+`dev/probes/check-live-probe-smoke.lisp`、
 `dev/probes/check-live-probe-fail-smoke.lisp`。
 
 ## 0. 为什么做
@@ -34,11 +38,19 @@ edit → cold `run-probe`（约 40s）→ 读日志 → 再 edit。eikonal 的�
 - 为什么不是新工具名：`patch-form` / `repair-attempt` 是 `lisp-source` 的 op，
   动作空间仍是 10 个平台工具，不新增第 11 个，也不改 `:repair` 允许集。
 
-### S2 case brief（未做）
+### S2 case brief（done，2026-12-12）
 
-turn start 时由 harness 组装一段有界简报：失败探针 + `@@@` 行、对应 form 与
-`file:line:revision`、最近触碰它的 commit/diff、匹配的 bug ledger、image/budget。
-目标是省 10–15 次探索调用；作为第一条 tool result，而不是再加一段 system prompt。
+`:repair`/`:runtime-dev` 的回合在用户消息前拼一段 <=2400 字符的事实简报：
+
+- 最近一次探针的 PASS/FAIL、耗时、revision、`@@@` 行；
+- prompt 里点名的 Lisp 文件的磁盘 outline（前 8 个顶层 form，index/kind/name/L 范围）
+  与最后提交；
+- 最近两份 bug ledger、image/budget；
+- 短跟进（没有 probe/file 路径）不拼；`EIKONAL_CASE_BRIEF=0` 可关（A/B）。
+
+它不跑探针：不把 40s 冷建加到每回合；简报明说“last run, not a reproduction”。
+选择拼在用户消息里而不是 system prompt，是因为 EM3 S1 的 snapshot 证明模型会忽略
+system prompt 里的建议。
 
 ### S3 repair-finish（未做）
 
@@ -60,7 +72,7 @@ turn start 时由 harness 组装一段有界简报：失败探针 + `@@@` 行、
 - live PASS 不是证据；`editor-finish` 的父红/头绿/真窗/冷启动口径不变。
 - 不改默认档；不新增门禁；不把探针升级成 CI。
 
-## 3. 结果（slice 1，2026-12-12）
+## 3. 结果（S1 + S2，2026-12-12）
 
 - 新 op：`patch-form`、`repair-attempt`（`lisp-source` 合并工具内），
   `live:true` 跑标记探针；默认冷探针、默认回滚。
@@ -72,9 +84,16 @@ turn start 时由 harness 组装一段有界简报：失败探针 + `@@@` 行、
 - `check-mode-prompt` 32/0、`check-action-space-lists` 全过；
   `EIKONAL_RUN=0 ./run.sh` BUILD-OK、0 own compile warning；
   `make test` 383/0、`make test-fast` 292/0。
+- S2：`harness-case-brief.lisp`（新文件，接在 `harness-devtools` 之后、
+  `harness-live-stream` 之前）；`chat-backend-send` 在 `:repair`/`:runtime-dev`
+  下 `maybe-prepend-case-brief`。`check-case-brief` 11/0；`check-mode-prompt`
+  仍 32/0（"say OK" 不含路径，不拼）；`check-repair-attempt` 仍 16/0。
+  `make test-fast` 292/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK 0 own warning。
 - **未验**：真窗 frame 下的端到端（platform `lisp-source-replace-form` 需要
-  frame；本轮的编排用 fake platform 验，live runner 在探针进程验）；真实 bug
-  fixture 的 calls/tokens/wall 对照；case brief / repair-finish / 预热未做。
+  frame；S1 的编排用 fake platform 验，live runner 在探针进程验）；真实 bug
+  fixture 的 calls/tokens/wall 对照；repair-finish / 预热未做。
+- **评测交互**：带 `check-*.lisp` 的 repair prompt 现在会多一段 brief；回放
+  EM1/EM3 的 calls/tokens 对照时设 `EIKONAL_CASE_BRIEF=0`。
 
 ## 4. 下次会话从这里开始
 

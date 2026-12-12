@@ -35,8 +35,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   探针 `check-repair-attempt` 16/0（含 fake platform 的 PASS/回滚/不回滚三条
   编排）、`check-mode-prompt` 32/0、`check-action-space-lists` 全过；
   `EIKONAL_RUN=0 ./run.sh` BUILD-OK、0 own compile warning；`make test` 383/0、
-  `make test-fast` 292/0。未做：case brief / repair-finish / 父提交预热 / 真窗
-  端到端与 calls/tokens/wall 对照。
+  `make test-fast` 292/0。
+
+- **2026-12-12 EM4 S2 case brief**：`:repair`/`:runtime-dev` 的回合在用户消息
+  前拼一段 <=2400 字符的事实简报（不是 system prompt）：最近一次探针的 PASS/FAIL
+  与 `@@@` 行、prompt 里点名的 Lisp 文件的磁盘 outline（前 8 个顶层 form）与最后
+  提交、最近两份 bug ledger、image/budget。它不跑探针（不把 40s 冷建加到每回合），
+  短跟进（如「continue」）没有路径就不拼；`EIKONAL_CASE_BRIEF=0` 可关，供 A/B。
+  新探针 `check-case-brief` 11/0（probe/file/outline/last-commit/bound、模式
+  前缀、document 不拼）。注意：这改变了带 `check-*.lisp` 的 repair prompt 输入，
+  EM 的旧 calls/tokens 对照要关掉它再跑。未做：repair-finish / 父提交预热 /
+  真窗端到端与 calls/tokens/wall 对照。
 
 - **2026-12-12 FM1.4 第一片：M-x 选中项走 list cursor**：`smex-session` 去掉裸
   `selected`，改用 `eikonal.focus:list-cursor` + 派生 `list-navigable`；
