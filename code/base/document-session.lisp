@@ -78,6 +78,9 @@ command transaction without depending on the command loop.")
            :initform (doc:make-document-position 0 0)
            :accessor view-state-caret)
    (%selection :initarg :selection :initform nil :accessor view-state-selection)
+   ;; FM1.5：session caret 的 cursor 镜像。display 仍读 %CARET；这个 cursor 先在
+   ;; 值层与 caret 同步，下一步再把 display/hit-test 切过来。
+   (%focus-cursor :initform nil :accessor view-state-focus-cursor)
    (%scroll :initarg :scroll :initform 0 :accessor view-state-scroll)
    ;; 选区的锚点（Emacs 的 mark）。它只在 surface 上，不进 document；没有 mark 时
    ;; 光标移动不会改变选区。
@@ -215,6 +218,43 @@ builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERRO
                  :backend (make-session-backend backend)
                  :view-state (or view-state (make-view-state))
                  :read-only read-only))
+
+(defun session-focus-cursor (session)
+  "SESSION 的 text-cursor 镜像（懒建）；location 总是当前规范化 caret。
+
+FM1.5 的过渡：caret 仍是 view-state 的 document position，display 还没改成
+光标派生；但 cursor 身份从第一次问开始稳定，位置随 `SESSION-SET-CARET`/内部
+caret 写入同步。"
+  (let* ((state (session-view-state session))
+         (cursor (view-state-focus-cursor state))
+         (document (session-document session))
+         (position (if document
+                       (%canonical-document-position document
+                                                     (view-state-caret state))
+                       (view-state-caret state)))
+         (location (eikonal.focus:make-location
+                    :navigable document
+                    :position position
+                    :revision (and document (doc:document-revision document)))))
+    (if cursor
+        ;; 读时同步：GUI 仍有一些 `(setf (base:view-state-caret ...))` 直写路径。
+        (setf (eikonal.focus:cursor-location cursor) location)
+        (setf cursor (make-instance 'eikonal.focus:text-cursor :location location)
+              (view-state-focus-cursor state) cursor))
+    cursor))
+
+(defun %session-sync-focus-cursor (session position)
+  "caret 已变时同步懒建的 cursor；没被问过就不凭空创建。"
+  (let* ((state (session-view-state session))
+         (cursor (view-state-focus-cursor state))
+         (document (session-document session)))
+    (when cursor
+      (setf (eikonal.focus:cursor-location cursor)
+            (eikonal.focus:make-location
+             :navigable document
+             :position position
+             :revision (and document (doc:document-revision document)))))
+    cursor))
 
 (defgeneric session-command-table-override (session)
   (:documentation

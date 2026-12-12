@@ -96,6 +96,7 @@ DOCUMENT-POSITION-LINE-COLUMN 会报 “not a node boundary”。"
                        position)))
     (setf (view-state-caret state) position)
     (%session-sync-buffer-point session position)
+    (%session-sync-focus-cursor session position)
     position))
 
 (defun session-set-caret (session position)

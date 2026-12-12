@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第二片：session cursor 镜像**：`document-view-state` 增加
+  懒建 `text-cursor`，`session-focus-cursor` 读时同步到 view-state caret 的规范位置
+  （GUI 直写路径也不会让镜像过期），`%session-note-caret` 写时主动同步；cursor
+  身份稳定。`check-text-pane-focus` 10/0 增“输入后/方向键后 cursor 与 caret 同步”。
+  仍未做：display/hit-test 仍读 view-state caret，caret 仍是真相。
+
 - **2026-12-12 FM1.5 第一片：caret 规范化**：`%session-note-caret` 先折成
   document 协议规范位置再写 view-state（self-insert 的 `0:3` 不再落库）；
   text-document 的 `document-position-line-column` 先 canonicalize，显示层折过的

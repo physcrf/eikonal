@@ -1239,11 +1239,23 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   末尾”直接写进去，下一次 `DOCUMENT-POSITION-LINE-COLUMN` 报 “not a node boundary”。
 - `document-position-line-column` 的 text-document 方法先
   `document-position-canonical` 再查行/列，显示层折过的末尾 caret 也能安全转换。
-- 新探针 `dev/probes/check-text-pane-focus.lisp` **8/0**：真实文本窗格输入
+- 新探针 `dev/probes/check-text-pane-focus.lisp` **10/0**：真实文本窗格输入
   `"abc"`（caret 第 3 列）、`←←`（第 1 列）、`→`（第 2 列）；唯一 active cursor、
   无 binding、frame `:active`。
 - 这不是 FM1.5 的完成：session 的 caret 仍然是 view-state 的 document position，
   不是 `eikonal.focus:text-cursor`；display/hit-test 还没改成光标派生。
+
+### FM1.5 第二片：session 的 text-cursor 镜像（2026-12-12）
+
+- `document-view-state` 加 `%focus-cursor`；`session-focus-cursor` 懒建一个
+  `eikonal.focus:text-cursor`，location 的 navigable 是 session document。
+- 读时同步：每次 `session-focus-cursor` 都把 location 对到当前 view-state caret
+  的规范位置（GUI 仍有 `(setf (base:view-state-caret ...))` 直写路径）；
+  `%session-note-caret` 也在写 caret 时主动同步。cursor 身份第一次问开始稳定。
+- `check-text-pane-focus` 10/0 增两条：输入后/方向键后 cursor 位置与 caret 一致且
+  身份不变。
+- 仍未做：display/hit-test 仍读 view-state caret，不是 cursor 派生；cursor 还不
+  拥有 preview/commit 事务（caret 仍是真相）。
 
 **未做（FM1.2 仍开着）**：
 

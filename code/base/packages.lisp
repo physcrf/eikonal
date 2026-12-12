@@ -676,6 +676,7 @@
    #:session-backend
    #:session-set-caret
    #:session-view-state
+   #:session-focus-cursor
    #:session-read-only-p
    #:page-read-only-p
    #:page-read-only-reason

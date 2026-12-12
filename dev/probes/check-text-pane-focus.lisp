@@ -50,10 +50,15 @@
         (eikonal.editor.surface:focus-frame-on frame :input)
         (setf cl-user::*pane* (focus-target-caret-pane
                               (eikonal.editor.surface:focus-target frame)))
-        (setf cl-user::*pane* (list :pane cl-user::*pane*
-                                    :buffer (buffer-of-pane cl-user::*pane*)
-                                    :port (eikonal.clim:port-keyboard-input-focus
-                                           (eikonal.clim:port frame))))
+        (let* ((session (eikonal.editor.surface:document-surface-session
+                         cl-user::*pane*))
+               (cursor (eikonal.base:session-focus-cursor session)))
+          (setf cl-user::*pane* (list :pane cl-user::*pane*
+                                      :buffer (buffer-of-pane cl-user::*pane*)
+                                      :session session
+                                      :cursor-id (eikonal.focus:cursor-id cursor)
+                                      :port (eikonal.clim:port-keyboard-input-focus
+                                             (eikonal.clim:port frame)))))
         t)
     (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
@@ -62,6 +67,17 @@
   (let* ((document (eikonal.editor.surface:document-surface-document pane))
          (position (eikonal.editor.surface:document-surface-caret pane)))
     (nth-value 1 (eikonal.buffer:document-position-line-column document position))))
+
+(defun cursor-matches-caret-p (pane session cursor-id)
+  (let* ((document (eikonal.editor.surface:document-surface-document pane))
+         (caret (eikonal.document:document-position-canonical
+                 document
+                 (eikonal.editor.surface:document-surface-caret pane)))
+         (cursor (eikonal.base:session-focus-cursor session)))
+    (and (eq cursor-id (eikonal.focus:cursor-id cursor))
+         (eikonal.document:position=
+          caret (eikonal.focus:location-position
+                 (eikonal.focus:cursor-location cursor))))))
 
 (defun active-cursor-roles (frame)
   (let ((ui (eikonal.editor.platform:platform-ui-state frame :records nil :trace 0)))
@@ -99,12 +115,27 @@
                (push-key :left)
                (push-key :left)
                (sleep 0.1)
+               (check "输入后 session cursor 与 caret 同步"
+                      (cursor-matches-caret-p (getf *pane* :pane)
+                                              (getf *pane* :session)
+                                              (getf *pane* :cursor-id))
+                      (format nil "cursor=~s caret=~s"
+                              (eikonal.focus:location-position
+                               (eikonal.focus:cursor-location
+                                (eikonal.base:session-focus-cursor
+                                 (getf *pane* :session))))
+                              (eikonal.editor.surface:document-surface-caret
+                               (getf *pane* :pane))))
                (check "←← 后 caret 在第 1 列" (= 1 (caret-column (getf *pane* :pane)))
                       (format nil "col=~s" (caret-column (getf *pane* :pane))))
                (push-key :right)
                (sleep 0.1)
                (check "→ 后 caret 在第 2 列" (= 2 (caret-column (getf *pane* :pane)))
                       (format nil "col=~s" (caret-column (getf *pane* :pane))))
+               (check "移动后 session cursor 与 caret 仍同步"
+                      (cursor-matches-caret-p (getf *pane* :pane)
+                                              (getf *pane* :session)
+                                              (getf *pane* :cursor-id)))
                (check "只有文本窗格一个 active cursor"
                       (let ((roles (active-cursor-roles *frame*)))
                         (and (= 1 (count t roles :key #'second))
