@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第十二片：休眠分窗 caret 越界 clamp**：`session-focus-cursor`
+  检查 raw position 的 index/offset 是否超出当前节点；超出就退回合法末尾，不再让
+  canonical 静默夹到开头。新探针 `check-dormant-caret` 6/0：共享 document、活动窗
+  删字后休眠 `0:3` clamp 到 `0:2`。编辑/undo 的主动通知仍未做。
+
 - **2026-12-12 FM1.5：坏 caret clamp 到合法末尾**：`%safe-document-end-position`
   取末文字节点末尾/末尾缝隙，替代原来的 0:0 兜底；`check-text-pane-focus` 24/0
   断言 `99:0` 读成 `(0,3)`（文本末尾）而不是开头。

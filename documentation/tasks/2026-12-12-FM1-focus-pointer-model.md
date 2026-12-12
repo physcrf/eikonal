@@ -1441,6 +1441,15 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   且行/列转换合法；bad index 仍是 99（证明输入确实是坏的）。
 - 仍未做：编辑/undo 时主动映射所有注册 cursor；这次只是读时兜底。
 
+### FM1.5 第十二片：休眠分窗 caret 越界 clamp（2026-12-12）
+
+- 两个分窗共享 document、各有 session。休眠窗 caret 停在旧文本末尾；活动窗删字后
+  文档变短，读休眠窗的 `session-focus-cursor` 时，`raw` 的 index/offset 超过当前
+  节点范围就退回合法末尾（不是 canonical 的静默夹到开头）。
+- 新探针 `dev/probes/check-dormant-caret.lisp` **6/0**：共享 document、删字后
+  `"abc" → "bc"`、休眠 caret 从 `0:3` clamp 到 `0:2` 且行/列合法。
+- 仍未做：编辑/undo 时主动通知所有 session；这里是读时惰性校验。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

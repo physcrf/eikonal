@@ -38,6 +38,7 @@ probes=(
   check-document-scrollbar-gadget
   check-split-layout
   check-split-pane-focus
+  check-dormant-caret
   check-os-focus
   check-multi-frame-focus
   check-rotate-window

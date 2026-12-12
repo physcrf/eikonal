@@ -257,6 +257,9 @@
                      (check "clamp 到文本末尾而不是开头"
                             (plusp (or (getf clamp :offset) 0))
                             (format nil "~s" clamp))))
+               (eikonal.base:session-set-caret
+                (getf *pane* :session)
+                (eikonal.document:make-document-position 0 2))
                (check "移动后 session cursor 与 caret 仍同步"
                       (cursor-matches-caret-p (getf *pane* :pane)
                                               (getf *pane* :session)

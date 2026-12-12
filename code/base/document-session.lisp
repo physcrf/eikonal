@@ -269,14 +269,30 @@ caret 写入同步。"
   (let* ((state (session-view-state session))
          (cursor (view-state-focus-cursor state))
          (document (session-document session))
+         (raw (view-state-caret state))
          (position (if document
-                       (or (ignore-errors
-                             (%canonical-document-position
-                              document (view-state-caret state)))
-                           ;; 外部编辑可能把旧 caret 留在已经不存在的节点上：
-                           ;; 读 cursor 时退到合法末尾，不让坏位置/错误开头流出去。
-                           (%safe-document-end-position document))
-                       (view-state-caret state)))
+                       (let ((count (ignore-errors
+                                      (doc:document-node-count document)))
+                             (index (ignore-errors
+                                      (doc:document-position-index raw))))
+                         (let* ((node (and count index (< index count)
+                                           (ignore-errors
+                                             (doc:document-node-at document index))))
+                                (offset (ignore-errors
+                                          (doc:document-position-offset raw)))
+                                (overflow-p
+                                  (or (and count index (>= index count))
+                                      (and node offset
+                                           (if (eq (doc:node-kind node) :text)
+                                               (> offset (length (doc:node-text node)))
+                                               (plusp offset))))))
+                           (if overflow-p
+                               ;; 外部编辑把旧 caret 的节点/偏移删掉了：退到末尾。
+                               (%safe-document-end-position document)
+                               (or (ignore-errors
+                                     (%canonical-document-position document raw))
+                                   (%safe-document-end-position document)))))
+                       raw))
          (location (eikonal.focus:make-location
                     :navigable document
                     :position position
