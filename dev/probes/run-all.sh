@@ -62,6 +62,7 @@ probes=(
   check-focus-transition
   check-caret-point
   check-caret-records
+  check-caret-roles
   check-caret-escape
   check-caret-spelling
   check-caret-cell-involution

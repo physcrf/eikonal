@@ -128,6 +128,7 @@
    #:typeset-highlight-record-height
    #:typeset-highlight-record-ink
    #:typeset-highlight-record-role
+   #:typeset-highlight-record-filled
    #:typeset-block-record
    #:make-typeset-block-record
    #:add-typeset-block-record

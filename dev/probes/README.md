@@ -60,6 +60,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-cursor-writes.py` | 静态扫描：导航文件不得直接写 `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET` |
 | `check-paint-concurrency.lisp` | 4 个 worker 并发刷新 + 主线程移动光标：无异常、刷新队列清空、caret 记录仍一条（6 项） |
 | `check-caret-records.lisp` | 光标记录结构：恰好一条 `:caret`、无 NIL 子记录、父级 content wrapper（10 项） |
+| `check-caret-roles.lisp` | FM1.7.4：caret record role——活动分窗 `:caret` 一条、休眠分窗 `:caret-inactive` 一条、预览事务 `:preview-caret`（回滚恢复）、IME 锚点只在活动窗格（13 项；分窗 editor frame） |
 | `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 surface 直写 11→0，严格模式通过） |
 | `check-caret-trailing-space.lisp` | 行尾空白的停靠几何：真实 surface 上连打空格，光标每格右移（行尾空白自成一段 / 整行只有空白两种行形态；4 项） |
 | `check-caret-line-start.lisp` | 光标格的位置规则：行首踩住第一个字、行中间踩住右边的字、行尾给方块，且「词盒/空格盒」共享的边界上要踩住右边那个字（3 行 × 4 条 = 13 项） |

@@ -581,6 +581,8 @@
    #:%document-surface-draw-composition
    #:%document-surface-note-caret-position
    #:document-surface-caret-shown-p
+   #:document-surface-caret-role
+   #:document-surface-caret-inactive-p
    #:document-surface-draw-caret
    #:document-surface-line-number-map
    #:paint-document-surface-line-numbers

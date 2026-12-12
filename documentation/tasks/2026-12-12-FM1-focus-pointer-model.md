@@ -1821,6 +1821,49 @@ golden/record role 未接。下一步先做单选 overlay + `check-question-focu
 **跑过的命令与数字**（见下节回归记录）。
 
 
+### FM1.7.4 问题/picker 视觉合同（2026-12-12，record role 完成，其余记偏差）
+
+**改动**
+
+- `typesetting/clim/highlight-record.lisp`：高亮记录新增 `FILLED`（默认 T），
+  replay 不再一律填充；cache-value 带上它。导出 `typeset-highlight-record-filled`。
+- `theme/faces-builtin.lisp` 新增 `cursor-inactive` face（浅色/暗色各一套）。
+- `document-surface-paint.lisp` 新增 caret 角色判定
+  `DOCUMENT-SURFACE-CARET-ROLE`：
+  1. `:preview-caret` —— session text-cursor 上有 preview 事务（isearch/补全）；
+  2. `:caret` —— 原来的活动 caret（`DOCUMENT-SURFACE-CARET-SHOWN-P`）；
+  3. `:caret-inactive` —— 焦点在另一个**编辑分窗**、且没有模态浮层时，
+     给正在显示的休眠分窗画空心暗框；
+  4. 否则 NIL（聊天/帮助/模态底层不画第二根）。
+  `DOCUMENT-SURFACE-DRAW-CARET` 按角色选 ink/role/`filled`；反白字符、preedit、
+  IME 锚点上报都只给 active。chrome cache key 与 `DOCUMENT-SURFACE-CHROME-RECORD-P`
+  都覆盖 `:caret-inactive` / `:preview-caret`，避免重现/漏删。
+- 新探针 `dev/probes/check-caret-roles.lisp`（13 项；真分窗 editor frame）：
+  活动窗格 `:caret` 1 / 无 inactive；休眠窗格 `:caret-inactive` 1 / 无 active；
+  role 函数与记录一致；IME 锚点属于活动窗格；`SESSION-PREVIEW-CARET` 期间
+  `:preview-caret` 1 / 无 active，rollback 后恢复。已登记 run-all/README。
+
+**仍按 §9.3 记偏差**
+
+- **`:mark` role**：问题浮层的勾选/高亮仍是 `:selection` 与内容 paper，没有独立
+  `:mark` 记录；契约表里的 mark（多选勾选）在 v1 没有独立绘制者。
+- **问题框/picker 的 IME 锚点**：问题浮层本身没有文本输入（自由文本走 ASK-PANE
+  字段，字段的 IME 锚点由 FM1.2 的 `note-frame-ime-anchor` 管）；picker 的查询框
+  是迷你缓冲，锚点跟随迷你缓冲。没有给“选中行”造一个假 IME 锚点。
+- **1000+ 候选在真实 overlay 里的滚动/过滤 p95 未测**：纯层 picker 有基线，
+  真实 M-x overlay 的 1000 项测量留给后续窗口；本片不报假数字。
+- **打开/关闭仍是整块 redisplay**：移动/勾选只重画旧/新行是既有行为；打开/关闭
+  的局部 damage 没做。
+
+**跑过的命令与数字**（2026-12-12，离屏）：`make test` 383/0、
+`check-caret-roles` 13/0、`check-caret-records` 10/0、`check-cursor-motion`
+53/0、`check-object-hit-test` 11/0、`make focus-acceptance` 全绿（question 44/0、
+ask-pane 12/0、isearch 15/0、dormant 7/0、units 546/0、parity 313/0 等）、
+`make smoke` 22/0。一次“roles → cursor-motion”连续跑在表格段撞到 CLIM
+output-history 的 `Unsafe concurrent operations`（哈希表扩容），单独重跑两个探针
+都绿；与 AGENTS.md 记录的 frame/worker 并发 flake 同类，未归因到本片。
+
+
 ## 9. 重新规划（2026-12-12，DC1 后）
 
 > 本节取代 §4 里 FM1.2–FM1.6 的「剩余项」口径；§4 保留原始切片定义。剩余工作统一

@@ -12,6 +12,8 @@
    (width :initarg :width :reader typeset-highlight-record-width)
    (height :initarg :height :reader typeset-highlight-record-height)
    (ink :initarg :ink :initform nil :reader typeset-highlight-record-ink)
+   ;; FM1.7.4：非活动光标画空心框，replay 不再一律填充。
+   (filled :initarg :filled :initform t :reader typeset-highlight-record-filled)
    (role :initarg :role :initform :caret :reader typeset-highlight-record-role))
   (:documentation "A caret/selection/candidate highlight as a CLIM record.
 
@@ -33,19 +35,21 @@ INK.  ROLE identifies the kind for future updating-output ids.")
          (width (typeset-highlight-record-width record))
          (height (typeset-highlight-record-height record))
          (ink (typeset-highlight-record-ink record))
+         (filled (typeset-highlight-record-filled record))
          (dx (or x-offset 0))
          (dy (or y-offset 0)))
     (when (and stream ink (plusp width) (plusp height))
       (clim:draw-rectangle* stream (+ x dx) (+ y dy)
                             (+ x dx width) (+ y dy height)
-                            :filled t :ink ink))))
+                            :filled filled :ink ink))))
 
-(defun make-typeset-highlight-record (x y width height &key ink (role :caret))
+(defun make-typeset-highlight-record (x y width height &key ink (role :caret) (filled t))
   "Create a highlight record for the rectangle (X, Y, WIDTH, HEIGHT)."
   (make-instance 'typeset-highlight-record
-                 :x x :y y :width width :height height :ink ink :role role))
+                 :x x :y y :width width :height height :ink ink
+                 :role role :filled filled))
 
-(defun add-typeset-highlight-record (stream x y width height &key ink (role :caret))
+(defun add-typeset-highlight-record (stream x y width height &key ink (role :caret) (filled t))
   "Create a highlight record and add it to STREAM's output history.
 
 **只在真的在录制时加记录**：`OUTPUT-RECORDING-STREAM-P` 是**类**判定，光标移动的
@@ -53,7 +57,8 @@ INK.  ROLE identifies the kind for future updating-output ids.")
 高亮记录（重画只是画，不是重新记录输出历史 —— 见 `REPAINT-PANE-RECTS`）。这些多余
 记录会被下一次 replay 原样画出来，叠成重影。
 "
-  (let ((record (make-typeset-highlight-record x y width height :ink ink :role role)))
+  (let ((record (make-typeset-highlight-record x y width height
+                                               :ink ink :role role :filled filled)))
     (when (and (eikonal.clim:output-recording-stream-p stream)
                (eikonal.clim:stream-recording-p stream))
       (eikonal.clim:add-output-record record
@@ -70,5 +75,6 @@ INK.  ROLE identifies the kind for future updating-output ids.")
 (defmethod eikonal.clim:output-record-cache-value ((record typeset-highlight-record))
   (list (typeset-highlight-record-role record)
         (typeset-highlight-record-ink record)
+        (typeset-highlight-record-filled record)
         (typeset-highlight-record-width record)
         (typeset-highlight-record-height record)))

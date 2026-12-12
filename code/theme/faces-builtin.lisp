@@ -20,6 +20,12 @@
   '((t (:foreground nil :background "#cfe2ff")))
   "选区底色。")
 
+(defface cursor-inactive
+  '((((background light)) (:foreground "#8a94a6" :background "#c8d0dd"))
+    (((background dark))  (:foreground "#8a94a6" :background "#5a6270"))
+    (t (:foreground "#8a94a6" :background "#c8d0dd")))
+  "非活动分窗的光标（FM1.7.4）：空心/暗色框，与活动 `cursor' 块区分。")
+
 (defface shadow
   '((((background light)) (:foreground "#8a8a8a"))
     (((background dark))  (:foreground "#8a8a8a"))

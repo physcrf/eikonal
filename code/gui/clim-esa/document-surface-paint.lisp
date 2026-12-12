@@ -250,6 +250,66 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
   ;; surface 不再自己复制一遍焦点判断。
   (eikonal.editor.base:caret-shown-p pane))
 
+(defun document-surface-caret-preview-p (pane)
+  "PANE 的光标是不是预览（isearch/补全的 preview 事务还没 commit）。
+
+FM1.5 起 preview 就是 session text-cursor 上的事务；这里只读事务状态，不另存位置。
+"
+  (let* ((session (document-surface-session pane))
+         (cursor (and session (base:session-focus-cursor session))))
+    (and cursor
+         (eikonal.focus:cursor-transaction-active-p cursor)
+         t)))
+
+(defun document-surface-caret-inactive-p (pane)
+  "PANE 是**正在显示的非焦点编辑分窗**时给它画非活动光标（FM1.7.4）。
+
+只对编辑区分窗成立（主窗格/EXTRA-PANES）：聊天输入框/对话区/帮助页不画“另一根
+光标”。焦点不在编辑分窗上、或有模态浮层时也一律不画（contract §3.4）。
+"
+  (let* ((frame (eikonal.clim:pane-frame pane))
+         (focus (and (typep frame 'eikonal)
+                     (eikonal.editor.surface:document-surface-focus-pane frame))))
+    (and (typep frame 'eikonal)
+         (ignore-errors
+          (let ((modal (find-if (lambda (entry) (getf entry :modal))
+                                (eikonal.editor.base:frame-chat-overlays frame))))
+            (and (null modal)
+                 focus
+                 (not (eq pane focus))
+                 (or (eq focus (eikonal.editor.base:frame-main-surface-pane frame))
+                     (member focus
+                             (eikonal.editor.base:frame-main-surface-extra-panes frame)
+                             :test #'eq))
+                 (or (eq pane (eikonal.editor.base:frame-main-surface-pane frame))
+                     (member pane
+                             (eikonal.editor.base:frame-main-surface-extra-panes frame)
+                             :test #'eq))
+                 (document-surface-caret pane)
+                 t))))))
+
+(defun document-surface-caret-role (pane)
+  "PANE 现在该画哪种光标：:caret / :preview-caret / :caret-inactive / NIL。"
+  (cond
+    ;; 预览优先：isearch/补全在活动窗格里改的是同一个 session caret，但视觉上
+    ;; 它还不是提交后的 active caret（contract §3.4）。
+    ((document-surface-caret-preview-p pane) :preview-caret)
+    ((document-surface-caret-shown-p pane) :caret)
+    ((document-surface-caret-inactive-p pane) :caret-inactive)
+    (t nil)))
+
+(defun document-surface-caret-ink-for-role (role)
+  (case role
+    (:caret-inactive
+     (or (with-noted-errors ()
+           (eikonal.theme:face-ink :cursor-inactive :background nil))
+         (eikonal.clim:make-rgb-color 0.62 0.66 0.72)))
+    (:preview-caret
+     (or (with-noted-errors ()
+           (eikonal.theme:face-ink :isearch :background nil))
+         (document-surface-caret-ink)))
+    (t (document-surface-caret-ink))))
+
 (declaim (ftype (function (t) t) eikonal.editor.surface:document-surface-inline-object-at-caret))
 
 (defun document-surface-resolve-caret (pane &key layout)
@@ -320,53 +380,63 @@ blank width」，重画矩形不知道，可能画出界或擦不干净。"
     (declare (ignore node))
     (when (and object (inline-object-caret-p object pane))
       (return-from document-surface-draw-caret nil)))
-  (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
-    (when caret
-      (multiple-value-bind (x y ascent descent width character style)
-          (document-surface-caret-metrics pane :layout layout)
-        (when (and x y)
-          (let* ((top (+ y draw-y))
-                 (height (+ ascent descent))
-                 (space-width (with-noted-errors ()
-                                (eikonal.clim:stream-character-width pane #\Space))))
-            (multiple-value-bind (composition composition-caret)
-                (%document-surface-text-editing pane)
-              (if (and composition (plusp (length composition)))
-                  (%document-surface-draw-composition
-                   pane x (+ top ascent) ascent descent
-                   composition composition-caret)
-                  (multiple-value-bind (top-inset bottom-inset)
-                      (document-surface-caret-block-insets ascent descent)
-                    ;; CG1.3：光标矩形由高亮记录 replay，不再直接
-                    ;; draw-rectangle*；记录让光标进入 output record 世界。
-                    (let ((record
-                            (eikonal.typesetting.clim:add-typeset-highlight-record
-                             pane
-                             x (+ top top-inset)
-                             width
-                             (- height bottom-inset top-inset)
-                             :ink (document-surface-caret-ink)
-                             :role :caret)))
-                      (eikonal.clim:replay-output-record record pane))
-                    (when character
-                      (eikonal.clim:with-drawing-options
-                          (pane :ink (document-surface-caret-text-ink)
-                                :text-style (or style
-                                                (with-noted-errors ()
-                                                  (eikonal.clim:medium-text-style
-                                                   pane))))
-                        (eikonal.clim:draw-text*
-                         pane (string character)
-                         x (+ top ascent)))))))
-            ;; **每次画光标都上报 IME 位置，不能只在组合中上报**：SDL2 的
-            ;; :TEXTEDITING 事件只带文本、不带 sheet，NOTE-TEXT-EDITING 要靠
-            ;; NOTE-TEXT-INPUT-POSITION 事先记下的 text-input-sheet 认领这块
-            ;; 窗格。只在组合中上报是鸡生蛋：第一次组合时 sheet 还是 NIL，
-            ;; 事件没有归属，preedit 不画、候选窗也没位置，只能落在窗口左上角
-            ;; （用户 2026-11-01 报的）。光标一画就把位置交给 port，组合事件
-            ;; 到达时 sheet 已经认好，候选窗也跟着光标走。
-            (%document-surface-note-caret-position
-             pane x top (or space-width 2) height)))))))
+  (let ((caret (eikonal.editor.surface:document-surface-caret pane))
+        (role (document-surface-caret-role pane)))
+    (when (and caret role)
+      (let ((active (eq role :caret))
+            (inactive (eq role :caret-inactive)))
+        (multiple-value-bind (x y ascent descent width character style)
+            (document-surface-caret-metrics pane :layout layout)
+          (when (and x y)
+            (let* ((top (+ y draw-y))
+                   (height (+ ascent descent))
+                   (space-width (with-noted-errors ()
+                                  (eikonal.clim:stream-character-width pane #\Space))))
+              (multiple-value-bind (composition composition-caret)
+                  (if active
+                      (%document-surface-text-editing pane)
+                      (values nil nil))
+                (if (and composition (plusp (length composition)))
+                    (%document-surface-draw-composition
+                     pane x (+ top ascent) ascent descent
+                     composition composition-caret)
+                    (multiple-value-bind (top-inset bottom-inset)
+                        (document-surface-caret-block-insets ascent descent)
+                      ;; CG1.3：光标矩形由高亮记录 replay，不再直接
+                      ;; draw-rectangle*；记录让光标进入 output record 世界。
+                      ;; FM1.7.4：非活动分窗用 :caret-inactive 的空心暗框；
+                      ;; 预览（isearch/补全事务）用 :preview-caret。
+                      (let ((record
+                              (eikonal.typesetting.clim:add-typeset-highlight-record
+                               pane
+                               x (+ top top-inset)
+                               width
+                               (- height bottom-inset top-inset)
+                               :ink (document-surface-caret-ink-for-role role)
+                               :role role
+                               :filled (not inactive))))
+                        (eikonal.clim:replay-output-record record pane))
+                      (when (and active character)
+                        (eikonal.clim:with-drawing-options
+                            (pane :ink (document-surface-caret-text-ink)
+                                  :text-style (or style
+                                                  (with-noted-errors ()
+                                                    (eikonal.clim:medium-text-style
+                                                     pane))))
+                          (eikonal.clim:draw-text*
+                           pane (string character)
+                           x (+ top ascent)))))))
+              ;; **每次画光标都上报 IME 位置，不能只在组合中上报**：SDL2 的
+              ;; :TEXTEDITING 事件只带文本、不带 sheet，NOTE-TEXT-EDITING 要靠
+              ;; NOTE-TEXT-INPUT-POSITION 事先记下的 text-input-sheet 认领这块
+              ;; 窗格。只在组合中上报是鸡生蛋：第一次组合时 sheet 还是 NIL，
+              ;; 事件没有归属，preedit 不画、候选窗也没位置，只能落在窗口左上角
+              ;; （用户 2026-11-01 报的）。光标一画就把位置交给 port，组合事件
+              ;; 到达时 sheet 已经认好，候选窗也跟着光标走。
+              ;; 非活动分窗不上报（IME 属于活动光标）。
+              (when active
+                (%document-surface-note-caret-position
+                 pane x top (or space-width 2) height)))))))))
 
 (defun document-surface-line-number-map (pane layout)
   "LAYOUT 每一行（下标）对应文档里的逻辑行号；按 layout 缓存。
@@ -887,7 +957,7 @@ content alone would reuse stale pixels."
             (when painter
               (with-noted-errors ()
                (funcall painter pane layout draw-y scroll pane-height))))
-          (when (document-surface-caret-shown-p pane)
+          (when (document-surface-caret-role pane)
             (document-surface-draw-caret pane layout draw-y))
           ;; 视口级浮层画在最后（光标之上）：提问的选择框走这条，和整页同一次绘制。
           ;; CG4.1：retained content 里不录浮层 —— 它按视口坐标画、不随滚动走，而且
@@ -1073,7 +1143,7 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
                            (doc:document-position-offset caret)))
           (document-surface-caret-affinity pane)
           (document-surface-caret-prefix pane)
-          (document-surface-caret-shown-p pane)
+          (document-surface-caret-role pane)
           (and range
                (list (doc:document-position-index (doc:document-range-start range))
                      (doc:document-position-offset (doc:document-range-start range))
@@ -1099,7 +1169,7 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
   "RECORD 是不是光标/选区高亮记录（`DOCUMENT-SURFACE-REMOVE-CHROME-RECORDS` 用）。"
   (and (typep record 'eikonal.typesetting.clim:typeset-highlight-record)
        (member (eikonal.typesetting.clim:typeset-highlight-record-role record)
-               '(:caret :selection))
+               '(:caret :caret-inactive :preview-caret :selection))
        t))
 
 (defun document-surface-remove-chrome-records (pane)
@@ -1138,7 +1208,7 @@ history 里同时有一条 wrapper 内的旧 CARET 和一条根上的新 CARET�
         (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
           (document-surface-draw-selection
            pane layout draw-y :y-min scroll :y-max (+ scroll pane-height))
-          (when (document-surface-caret-shown-p pane)
+          (when (document-surface-caret-role pane)
             (document-surface-draw-caret pane layout draw-y)))))))
 
 (defun document-surface-sync-chrome-records (pane)
