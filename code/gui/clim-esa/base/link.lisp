@@ -182,8 +182,8 @@ handler; see `UNREGISTER-LINK-SCHEME`."
                 ;; UC1.4：先把 caret 放到选区端点，再写 selection（setter 以
                 ;; caret 为活动端，anchor 落在另一端）；反过来写会把 anchor
                 ;; 也放到 start，选区变成空的。
-                (setf (view-state-caret (session-view-state session)) start
-                      (view-state-selection (session-view-state session)) range)
+                (eikonal.base:session-set-caret session start)
+                (setf (view-state-selection (session-view-state session)) range)
                 (%surface-call "REFRESH-AFTER-STRUCTURE-EDIT" (frame-main-surface-pane frame))
                 t)
               (progn (display-message "打开了 ~a，但没有可选中的块。" path)

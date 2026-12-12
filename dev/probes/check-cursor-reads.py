@@ -93,6 +93,9 @@ CATEGORIES = {
     "code/buffer/storage/document-cursor.lisp": "cursor-adapter",
     "code/buffer/storage/document-cursor-edit.lisp": "cursor-adapter",
     "code/buffer/storage/document-cursor-move.lisp": "cursor-adapter",
+    # UC1.4：document-site 是 vendored site 在 live cursor 上的适配器；它读
+    # edit:point 就是适配器的 point，不是 GUI 的 caret fallback。
+    "code/buffer/storage/document-site.lisp": "cursor-adapter",
     # base 的 headless/后台路径（模式行、撤销、保存）。
     "code/base/document-session-edit.lisp": "base-headless",
     "code/base/document-session.lisp": "base-headless",

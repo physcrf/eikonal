@@ -1,5 +1,5 @@
 {
-  "total": 55,
+  "total": 65,
   "gui": 49,
   "gui_caret": 0,
   "by_file": {
@@ -14,6 +14,9 @@
     },
     "code/buffer/buffer.lisp": {
       "buffer-headless": 1
+    },
+    "code/buffer/storage/document-site.lisp": {
+      "cursor-adapter": 10
     },
     "code/buffer/storage/text-buffer.lisp": {
       "buffer-headless": 1

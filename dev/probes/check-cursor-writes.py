@@ -36,6 +36,9 @@ ALLOWED = {
     # DOCUMENT-CURSOR 的 `EDIT:MOVE-CURSOR-TO-LINE` 方法定义：它就是适配器本身
     # （游标位置的原子写），不是 GUI 的直写调用点。
     "code/buffer/storage/document-cursor.lisp",
+    # UC1.4：DOCUMENT-SITE 的 `(setf edit:point)` 是 vendored site 的换绑方法
+    # 定义（point = live cursor），不是 caret 的第二写点。
+    "code/buffer/storage/document-site.lisp",
 }
 
 CATEGORIES = {

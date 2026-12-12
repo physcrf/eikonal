@@ -58,15 +58,23 @@
           (let ((count 0)
                 (ids 0)
                 (cvs '()))
-            (eikonal.clim:map-over-output-records
-             (lambda (record)
-               (when (typep record 'eikonal.typesetting.clim:typeset-block-record)
-                 (incf count)
-                 (when (eikonal.typesetting.clim:typeset-block-record-unique-id record)
-                   (incf ids))
-                 (push (eikonal.typesetting.clim:typeset-block-record-cache-value record)
-                       cvs)))
-             (eikonal.clim:stream-output-history pane))
+            ;; CG4.1 retained content 把一帧包进 content record，块记录嵌在
+            ;; 它的子树里；只映射 history 的子节点看不到（探针 2026-12-12 红）。
+            (labels ((walk (record)
+                       (eikonal.clim:map-over-output-records
+                        (lambda (child)
+                          (when (typep child
+                                       'eikonal.typesetting.clim:typeset-block-record)
+                            (incf count)
+                            (when (eikonal.typesetting.clim:typeset-block-record-unique-id
+                                   child)
+                              (incf ids))
+                            (push (eikonal.typesetting.clim:typeset-block-record-cache-value
+                                   child)
+                                  cvs))
+                          (walk child))
+                        record)))
+              (walk (eikonal.clim:stream-output-history pane)))
             (setf cl-user::*ids* ids
                   cl-user::*cvs* (nreverse cvs))
             (eikonal.editor.platform::frame-screenshot
@@ -109,8 +117,10 @@
                     (format nil "ids=~s" *ids*))
              (check "块记录带 block-key cache-value"
                     (and *cvs*
+                         ;; CG4.1 之后 cache key 从 5 元组长了 font-key/
+                         ;; node-count 两项；前两项仍是 revision/epoch。
                          (every (lambda (cv)
-                                  (and (= 5 (length cv))
+                                  (and (>= (length cv) 5)
                                        (first cv) (second cv)))
                                 *cvs*)
                          (equal (first *cvs*) (second *cvs*)))
