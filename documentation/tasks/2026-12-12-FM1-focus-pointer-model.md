@@ -1637,6 +1637,53 @@ golden/record role 未接。下一步先做单选 overlay + `check-question-focu
 （FM1.2）；真 IME/sheet 的不可回滚副作用（FM1.2 起）；`eikonal.focus.implementation`
 包（FM1.2 需要具体适配器时再建，FM1.1 的全部实现都在协议包内，导出面由基线看住）。
 
+### FM1.7.0 重基线与剩余清单（2026-12-12）
+
+复跑（工作树 `960e0fdb` + 未提交的 `dev/agent-eval/bugfix/run-turn.lisp`，与本线无关）：
+
+| 命令 | 结果 |
+| --- | --- |
+| `make test` | 383 检查 / 0 失败，`@@@ TEST-OK`（加载+运行 6291 ms） |
+| `make test-fast` | `@@@ TEST-FAST-OK`（2333 ms，预算 5000 ms） |
+| `make focus-acceptance` | 全组通过：protocol 23、manager 33、history 20、environment 31、shadow 20、pane-manager 15、modal-manager、document-navigable、units **546**、parity **313**、fuzz 1000 步 0 失败、unification 33、transition 16、question 44、ask-pane 12、isearch 15、history-isearch 10、mx 11、dormant 7、resize 11、external 2、caret-point 18、records 10、escape 3、spelling 6、cell-involution 4、multi-frame 10；三条棘轮 `49/14/16` 全过 |
+| `make smoke` | 22 检查 / 0 失败，`@@@ SMOKE-OK` |
+
+**file:line 清单（§9.1 每项的 owner 切片）**
+
+1. **运动第二实现**（→ 7.1）：
+   `code/gui/clim-esa/word-motion.lisp:138`、`:148`（word 前/后）；
+   `code/gui/clim-esa/document-unit-motion.lisp:92`、`:96`、`:100`、`:104`
+   （sentence/paragraph/buffer/semi-buffer），共 6 个 `edit:move` 方法。
+   独立词目标：`word-motion.lisp:45` `document-word-range`、
+   `document-surface-motion.lisp:287` `document-surface-move-by-word`；
+   删词入口 `text-editing-commands.lisp:10` `%document-editor-word-range`。
+2. **caret 直写**（→ 7.2）：`dev/cursor-writes.json` total **49** / 21 文件；
+   热点：`document-cursor-move.lisp` 7、`document-cursor.lisp` 5、
+   `base/delete-table.lisp` 5、`chat/chat-commands-transcript.lisp` 5、
+   `word-motion.lisp` 4、`base/motion-table.lisp` 3、`document-unit-motion.lisp` 2、
+   `base/document.lisp` 2、`lisp-mode/indent.lisp` 2，其余 12 文件各 1。
+   21 个文件各有 `FM1-LEGACY` 标记。
+3. **问题/picker 视觉合同**（→ 7.4）：`question-focus.lisp` 全文无
+   `:caret-inactive`/`:preview-caret`/`:mark` role、无 IME 锚点（grep 0 命中）；
+   打开/关闭仍是整块 redisplay。
+4. **读循环**（→ 7.5）：`isearch.lisp:129-162` 私有 `read-gesture` + 4 处
+   `port-keyboard-input-focus` 直写（`:143`、`:146`、`:150`、`:162`）；
+   port 写点基线 **14**（`dev/focus-port-writes.json`），二次推导 **16**
+   （`dev/focus-rederive.json`）。
+5. **对象命中**（→ 7.3）：`document-surface-hit-test.lisp:9` `%typeset-box-at`
+   → box 路径；`:117` `document-surface-cursor-at-pixel` 已返回 cursor；
+   `:138` `document-surface-object-box-at-pixel` 仍按 box 命中；问题框 preview
+   仍是行 cursor（`:256` `focus-choice-input`）。
+6. **OS/DPI 与 L3**（→ 7.6）：L3 环境 = 本机 Wayland/Mutter，
+   `DISPLAY=:0`、`WAYLAND_DISPLAY=wayland-0`；`org.gnome.Mutter.RemoteDesktop`
+   在 session bus 上可 introspect（`gdbus` 通过）。截图
+   `documentation/tasks/fm1-live-{mx,chat-input,ask-pane}.png` 已在库；
+   **键注入 helper 仍未入库**（`grep -rli 'RemoteDesktop|NotifyKeyboardKeysym' dev/ tools/`
+   0 命中），7.6 补。`desktop-scale-factor` 自动触发 `refresh-ui-scale` 仍未接。
+7. **表单**：归 FM3；`check-ask-pane` 12/0 是本线的“不回归”值，不是可用性证据。
+
+结论：基线全绿，剩余项都可执行；本片不改产品代码。
+
 ## 9. 重新规划（2026-12-12，DC1 后）
 
 > 本节取代 §4 里 FM1.2–FM1.6 的「剩余项」口径；§4 保留原始切片定义。剩余工作统一
