@@ -60,10 +60,17 @@ STREAM-INPUT-WAIT 不再把同一次点击交给 HANDLE-EVENT，所以锚点必�
                          eikonal.clim:+shift-key+)))
     (when (or (null button)
               (= button eikonal.clim:+pointer-left-button+))
-      (document-surface-click pane
-                              (eikonal.clim:pointer-event-x event)
-                              (eikonal.clim:pointer-event-y event)
-                              :shift shift)
+      (let* ((x (eikonal.clim:pointer-event-x event))
+             (y (eikonal.clim:pointer-event-y event))
+             (target (eikonal.clim:interaction-target-at pane x y))
+             (result (and target
+                          (eikonal.clim:dispatch-interaction-target
+                           pane target
+                           (list :left-press :x x :y y :shift shift)))))
+        ;; CG6.4：文本/表格命中走 interaction-target；presentation 命中的
+        ;; :PRESENTATION（或没有 target）回落到原来的点击路径。
+        (unless (eq result :handled)
+          (document-surface-click pane x y :shift shift)))
       ;; 按下时记锚点；真正的 mark 等 motion 超过阈值才立，普通点击不留下选区。
       ;; 行内对象捕获了指针（sketch 演示）就不记锚点：拖动归对象，不拉选区。
       (unless (document-surface-object-capture-p pane)

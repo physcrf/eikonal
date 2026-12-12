@@ -30,8 +30,12 @@
 (defvar *error* nil)
 
 (defun caret-role-count (frame pane)
-  (let ((summary (eikonal.editor.platform::platform-ui-records-summary frame pane)))
-    (or (cdr (assoc :caret (getf summary :roles))) 0)))
+  "CG6.3: caret is a decoration now, not a content-history record."
+  (declare (ignore frame))
+  (if pane
+      (count :caret (eikonal.clim:pane-decorations pane)
+             :key #'eikonal.clim:decoration-role :test #'eq)
+      0))
 
 (defun wait-until (predicate &key (seconds 10))
   (loop repeat (round (* seconds 100))

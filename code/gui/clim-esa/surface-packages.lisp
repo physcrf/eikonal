@@ -409,6 +409,9 @@
    #:document-surface-try-inline-object-move
    #:document-surface-try-inline-object-extend-selection
    #:document-surface-caret-rect
+   #:document-surface-caret-decoration
+   #:document-surface-install-decorations
+   #:document-surface-selection-decorations
    #:repaint-pane-rects
    #:document-surface-repaint-rect
    #:document-surface-inline-object-rect
@@ -564,7 +567,6 @@
    #:document-surface-caret-prefix
    #:document-surface-selection-ink
    #:document-selection-text-range
-   #:document-surface-draw-selection
    #:%document-surface-text-editing
    #:document-surface-caret-ink
    #:document-surface-caret-text-ink
@@ -577,7 +579,6 @@
    #:document-surface-caret-shown-p
    #:document-surface-caret-role
    #:document-surface-caret-inactive-p
-   #:document-surface-draw-caret
    #:document-surface-line-number-map
    #:paint-document-surface-line-numbers
    #:document-surface-display

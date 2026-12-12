@@ -26,7 +26,7 @@
 | 投影 | document/cursor → geometry/damage/record/IME/scroll | 每个 view；[focus-model](focus-model.md) §1.4、[clim-foundation](clim-foundation.md) |
 | 版面 | 内容行、断行、行边界、列宽 | [typesetting](typesetting.md)、[soft-wrap](soft-wrap.md) |
 | 交互 | 光标格、焦点、选区、goal、前缀 | [caret](caret.md)、[interaction-state](interaction-state.md) |
-| 显示 | output record 树（history/replay） | [clim-foundation](clim-foundation.md) |
+| 显示 | output record 树（history/replay）+ CLIM decoration 层 | [clim-foundation](clim-foundation.md) |
 
 **view 不存内容**：光标、滚动、折叠、焦点、窗口位置都是「谁在看」，不进 document
 （[document-contract](document-contract.md) §2）。
@@ -48,7 +48,8 @@ UC1 的落地合同（任务页 §0.3/§0.4，2026-12-12）。实现迁移中时
 | IME preedit / candidate anchor | projection/input | 依赖投影位置 |
 | drag anchor / hover | transient interaction | 手势状态；拖选结束写 cursor，不成为选区真相 |
 | geometry / damage | projection | 派生；不存内容/指针 |
-| output record / history | display | 派生；record 是重放真相，不是内容真相 |
+| output record / history | display | 派生；content record 是重放真相，不是内容真相 |
+| decoration 层（caret/selection/preedit） | display（CLIM，CG6.3） | transient role 层；不进 content history；selection under、caret over |
 | damage 队列 / repaint / paint lock | `eikonal.clim`（CG6.1） | 唯一队列 `queue-repaint`；worker 只入队，frame 线程 `flush-damage` 画 |
 | decoration 层（caret/selection/preedit） | `eikonal.clim`（CG6.3） | transient 层；不进内容 history；层序/IME 锚点由 CLIM 管 |
 | interaction target | projection（CG6.4） | 位置/范围命中是瞬态 target；presentation 仍管对象级 |

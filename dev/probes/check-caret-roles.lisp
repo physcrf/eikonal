@@ -41,30 +41,16 @@
 
 (cl:in-package #:eikonal.editor.base)
 
-(defun %role-records (record role &optional acc)
-  (let ((acc (or acc '())))
-    (when (and (typep record 'eikonal.typesetting.clim:typeset-highlight-record)
-               (eq (eikonal.typesetting.clim:typeset-highlight-record-role record)
-                   role))
-      (push record acc))
-    (dolist (child (ignore-errors
-                     (coerce (eikonal.clim:output-record-children record) 'list)))
-      (when child
-        (setf acc (%role-records child role acc))))
-    acc))
-
-(defun %caret-record-rect (record)
-  (list (eikonal.typesetting.clim:typeset-highlight-record-x record)
-        (eikonal.typesetting.clim:typeset-highlight-record-y record)
-        (eikonal.typesetting.clim:typeset-highlight-record-width record)
-        (eikonal.typesetting.clim:typeset-highlight-record-height record)))
+(defun %role-decorations (pane role)
+  (remove-if-not (lambda (decoration)
+                   (eq (eikonal.clim:decoration-role decoration) role))
+                 (eikonal.clim:pane-decorations pane)))
 
 (defun %pane-roles (pane)
-  (let ((history (and pane (eikonal.clim:stream-output-history pane))))
-    (when history
-      (list :caret (%role-records history :caret)
-            :inactive (%role-records history :caret-inactive)
-            :preview (%role-records history :preview-caret)))))
+  (when pane
+    (list :caret (%role-decorations pane :caret)
+          :inactive (%role-decorations pane :caret-inactive)
+          :preview (%role-decorations pane :preview-caret))))
 
 (define-internal-command (com-probe-caret-roles-setup :command-table global-table) ()
   (setf cl-user::*error* nil cl-user::*setup* nil)

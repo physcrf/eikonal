@@ -243,10 +243,10 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
                       (append rects
                               (%document-surface-selection-change-rects
                                pane old-position new-position))))
-              (apply #'document-surface-repaint-rect pane rects)
-              ;; 屏上是新光标了，history 里还是旧记录；下一次 replay 会把旧光标
-              ;; 画回来（expose / 开合编辑面板）。局域重画之后把 chrome 记录对齐。
-              (document-surface-sync-chrome-records pane))
+              ;; CG6.3：先把 decoration 层对齐到新光标/新选区，再排局域重画。
+              ;; damage 的 under 层画新选区、content 重画、over 层画新光标。
+              (document-surface-sync-chrome-records pane)
+              (apply #'document-surface-repaint-rect pane rects))
           (error ()
             ;; 选区矩形算不出来就退回整块重画；不能只画两个光标块，否则旧选区
             ;; 会留在屏幕上。
@@ -301,10 +301,10 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
                                         new-selection old-selection)))
                   (setf rects (append rects (%document-surface-range-rects
                                              pane range))))
-                (apply #'document-surface-repaint-rect pane rects)
-                ;; 屏上是新光标了，history 里还是旧记录；下一次 replay 会把旧光标
-                ;; 画回来（expose / 开合编辑面板）。局域重画之后把 chrome 记录对齐。
-                (document-surface-sync-chrome-records pane))
+                ;; CG6.3：先对齐 decoration（新选区 under、新光标 over），
+                ;; 再排旧/新矩形；damage 负责 content → decoration 的合成顺序。
+                (document-surface-sync-chrome-records pane)
+                (apply #'document-surface-repaint-rect pane rects))
             (error ()
               (document-surface-refresh pane))))))
 

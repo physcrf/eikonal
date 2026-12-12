@@ -1,8 +1,9 @@
 # CG6 CLIM 投影运行时：damage / decoration / interaction target（设计）
 
 > 状态：**完成（带偏差，2026-12-12）**：CLIM 侧 CG6.0–CG6.6 已落并验证；
-> projection adapter 已由 UC1.6 接上；decoration/interaction 的 eikonal 切换
-> 留作后续窗口；port 调用点迁移归 FM4。拥有文件：本文件、
+> projection adapter 已由 UC1.6 接上；CG6.3/6.4 的 eikonal decoration/target
+> 切换也已完成。剩余偏差只有 presentation 有效性、port 调用点（FM4）和活窗 L3。
+> 拥有文件：本文件、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §9。
 >
@@ -747,9 +748,14 @@ domain 引用；eikonal GUI 零 medium/clip 内部调用；探针全绿或已记
   `document-focus-view` 是唯一几何实现者，`check-projection-total` 7/0。
 - **CG6.3**：`decoration.lisp`：role 层序、旧/新 damage、content 先于 decoration、
   caret 自动 IME 锚点、`pane-decorations`/`note-decoration`/`clear-decoration`/
-  `invalidate-decoration`；与 floating `overlay-pane` 不合并。
+  `invalidate-decoration`/`set-pane-decorations`；与 floating `overlay-pane` 不合并。
+  eikonal 已切换：caret/selection 进 decoration 层（selection under、caret over），
+  content history 0 条 caret/selection；`check-caret-records` 16/0、
+  `check-caret-roles` 13/0、`check-chat-caret-repaint` 14/0。
 - **CG6.4**：`interaction.lisp`：opaque target、presentation 优先、`:passthrough`
-  回落、pane 局部 region 的单坐标契约。
+  回落、pane 局部 region 的单坐标契约。eikonal 的 `projection-hit-test` 已返回
+  target（value 是 focus cursor），指针按下走 `dispatch-interaction-target`；
+  presentation 命中的 target 不会抢 translator。`check-interaction-target` 9/0。
 - **CG6.5**：`activate-sheet-input-focus`/`deactivate-sheet-input-focus`/
   `current-input-focus`，port lock 内 read/modify/write，不改 `*input-context*`。
 - **CG6.6（部分）**：删除 eikonal 的 `SURFACE-REFRESH-EVENT`/pending 表，worker
@@ -786,27 +792,28 @@ eikonal（本仓）：
   本任务只消费它们。
 - 文档：[../clim-foundation.md](../clim-foundation.md)、
   [../model-and-interaction.md](../model-and-interaction.md)、
-  [../../AGENTS.md](../../AGENTS.md)（只加 CLIM decoration 与 eikonal 仍单 history
-  的现状说明）、`documentation/README.md`、[README.md](README.md)、本文件。
+  [../../AGENTS.md](../../AGENTS.md)（显示真相改成 content history + decoration
+  layer）、`documentation/README.md`、[README.md](README.md)、本文件。
 - `dev/deps.sexp`：`make pin` 更新 `eikonal.clim` HEAD。
 
 ### 10.3 跑过的命令与数字
 
-- CLIM 自己的套件：`asdf:test-system "eikonal.clim/test"` → **2211/2211 通过**
-  （新增 CG6 四个 fiveam 用例 18 项）；`eikonal.silex`/`eikonal.clim` 冷编译通过。
+- CLIM 自己的套件：`asdf:test-system "eikonal.clim/test"` → **2216/2216 通过**
+  （新增 CG6 五个 fiveam 用例 23 项）；`eikonal.silex`/`eikonal.clim` 冷编译通过。
 - eikonal：`make test` → 核心 **383/0**；document/typesetting/CLIM 套件
   475/0、6069/0、34/0、414/0；`make smoke` → **22/0**。
 - 新探针：damage 12/0、repaint-contract 11/0、projection 18/0、decoration 10/0、
-  interaction 11/0、focus-api 8/0、boundary 9/0。
-- 回归探针：`check-caret-point` 17/0、`check-caret-records` 10/0、
+  interaction 11/0、focus-api 8/0、boundary 9/0、eikonal interaction-target 9/0。
+- 回归探针：`check-caret-point` 17/0、`check-caret-records` 16/0、
   `check-caret-roles` 13/0、`check-chat-caret-repaint` 14/0、
-  `check-paint-concurrency` 6/0、`check-repaint-idempotence` 6/0、
+  `check-paint-concurrency` 7/0、`check-repaint-idempotence` 6/0、
   `check-view-pointer` 8/0、`check-caret-cell-involution` 4/0、
   `check-caret-escape` 3/0、`check-multi-frame-focus` 10/0、
   `check-pointer-coverage` 73/0；`check-focus-port-writes.py --strict` 13 不增长。
 - UC1.6/1.7 adapter：`check-projection-total` **7/0**、`check-cursor-single-truth`
-  20/0、`check-selection-single-truth` 40/0、`check-cursor-damage` 11/0；
-  `check-caret-records`/`check-caret-roles` 仍以内容 history 为真相（见 10.4）。
+  20/0、`check-selection-single-truth` 40/0、`check-cursor-damage` 11/0。
+- 已知非 CG6 红（在 HEAD 基线也红，未算入本任务）：`check-block-click-translator`
+  4/1、`check-typeset-highlight-record` 6/1。
 - 边界计数：eikonal GUI `medium-clipping-region` **0**、`with-sheet-medium` **0**、
   `SURFACE-REFRESH-EVENT` **0**；port focus 直写 **10**（FM4 收口 ≤3）。
 - `EIKONAL_RUN=0 ./run.sh` 构建通过（见提交记录）。
@@ -814,31 +821,28 @@ eikonal（本仓）：
 
 ### 10.4 偏差与遗留
 
-1. **CG6.3 eikonal caret 未迁 decoration**：caret/selection 仍录在内容 history，
-   `document-surface-caret-*` 仍是绘制者。因此 `check-caret-records`/`check-caret-roles`
-   没有改写，**display truth 仍是单棵 history**；CLIM 的 decoration 层已可用，等
-   UC1.6 的投影 adapter 落地后再切（同一时间只开一个窗口）。
-2. **CG6.4 eikonal 命中/分派未切**：`document-surface-hit-test` 仍自己走 layout gap；
-   table/formula 还没返回 interaction target。CLIM 机制与 presentation 优先级测试已完成。
-3. **CG6.6 未清项**：presentation 有效性（§4.6）未做（默认“layout revision 变化时重录”
-   仍成立，但未加 revision 槽）；port 直写 10 仍归 FM4；`document-surface-refresh`
+1. **CG6.6 未清项**：presentation 有效性（§4.6）未做（默认“layout revision 变化时
+   重录”仍成立，但未加 revision 槽）；port 直写 10 仍归 FM4；`document-surface-refresh`
    的 worker 全量刷新现在走 damage `:ROLE :REFRESH`，与局部 damage 共用队列，但
    `document-surface-refresh-pending-p`/RD1 合并逻辑保留。
-4. **L3 未做**：本会话只跑离屏探针；按 AGENTS「热装载 ≠ 冷启动」，不宣称活窗视觉
-   验收。CG6.3 的像素等价（旧/新 caret）要等 eikonal adapter 才能做。
-5. **文档口径**：`AGENTS.md` 调试段只加了“CLIM 有 decoration 层，eikonal 仍单 history”
-   的现状，不把未迁移的 eikonal 写成两层真相；等 10.4.1 完成后再改
-   `caret.md`/`AGENTS.md` 的 display-truth 段。
+2. **L3 未做**：本会话只跑离屏探针；按 AGENTS「热装载 ≠ 冷启动」，不宣称活窗视觉
+   验收。CG6.3 的像素等价目前由 `check-chat-caret-repaint`（14/0）与
+   `check-repaint-idempotence`（6/0）覆盖，没有真实按键/截图。
+3. **绘制入口仍是两处**：damage 走 eikonal 的 `repaint-region`，expose 走
+   `projection-pane-mixin` 的 `handle-repaint`；两边最后都调
+   `document-surface-display`，行为一致，但还不是“一个生命周期一个入口”。
+4. **文档口径**：`AGENTS.md`、`caret.md`、`clim-foundation.md`、
+   `model-and-interaction.md`、`clim-capabilities.md`、`CHANGELOG.md` 已改成
+   content history + decoration layer；`editor {op:"records"}` 的
+   `platform-ui-records-summary` 同时列 history 与 decoration。
 
 ### 10.5 给下一窗口
 
-- **CG6.3**：UC1.6 已完成，可以直接改 caret/selection → decoration，并改写
-  `check-caret-records`/`check-caret-roles`（content history 0 条 caret，
-  decoration 层恰好一条 role）；同一时间只开一个窗口。
-- **CG6.4**：UC1.6 的 `projection-hit-test` 已存在；把 document/table/formula 的
-  命中包成 `interaction-target`，再切分派（presentation 优先规则已测）。
 - **FM4 F4.4/F4.6**：把 port 直写改成 CG6.5 的三个 API，收口 ≤3。
-- **CG6.6 收尾**：presentation 有效性选一种；`make pin`；活窗 L3 五场景。
+- **CG6.6 收尾**：presentation 有效性选一种；活窗 L3 五场景。
+- 可选：把 `projection-draw` 与 eikonal 的 `repaint-region` 再收成一条绘制入口；
+  当前 damage 走 eikonal `repaint-region`、expose 走 projection mixin，两边都调
+  `document-surface-display`，行为一致但仍是两处。
 
 ## 11. 相关
 

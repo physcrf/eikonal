@@ -271,6 +271,20 @@
                      (walk child (1+ depth) record)))))
         (when history
           (walk history 0 nil)))
+      ;; CG6.3：caret/selection 已搬到 CLIM decoration 层；records 报告要把
+      ;; 这一层也列出来，否则 `editor {op:"records"}` 会误报「没有光标记录」。
+      (dolist (decoration (eikonal.clim:pane-decorations pane))
+        (let ((region (eikonal.clim:decoration-region decoration)))
+          (multiple-value-bind (x1 y1 x2 y2)
+              (with-noted-errors ()
+                (eikonal.clim:bounding-rectangle* region))
+            (push (list :role (eikonal.clim:decoration-role decoration)
+                        :x (round x1) :y (round y1)
+                        :width (round (- x2 x1)) :height (round (- y2 y1))
+                        :depth 0
+                        :parent :decoration
+                        :layer :decoration)
+                  highlights))))
       (let* ((caret (with-noted-errors ()
                       (eikonal.editor.surface:document-surface-caret pane)))
              (caret-rect (with-noted-errors ()

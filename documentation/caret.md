@@ -86,16 +86,15 @@
 | I7 | 同一缝隙的两种拼法存进 view state 后是同一个值、同一个屏幕格 | `check-caret-spelling` |
 | I8 | 文档尾/空文档也有几何（按字体 ascent/descent 造行高） | `caret-point` 等 |
 | I2b | `POSITION-SAME-GAP-P` 对两种拼法为真；`POSITION=` 只对同一拼法为真 | `position-same-gap-p-folds-spelling`（document 套件） |
-| I10 | 历史上恰好一条 `:caret` 记录、没有 NIL 子记录、父级是 content wrapper；扩口径见下 | `check-caret-records` |
+| I10 | content history 里 0 条 caret/selection 记录；decoration 层每个活动 view 恰好一条 `:caret`；扩口径见下 | `check-caret-records`、`check-caret-roles` |
 | I11 | 空文本 run 递归删除；空单元格/空块有内容行与几何（caret 可进） | `caret-cell-properties-on-random-documents`、`table-cell-up-down` |
 
 **I10 的 FM1 扩口径**（[focus-model.md](focus-model.md) §5.4 定死，FM1.2 起生效）：
 
-- 每个**有活动 caret 的 view** 恰好一条 `:caret` 记录；整个 history 里仍只有
-  一条 active `:caret`（C3/C21）；
+- 每个**有活动 caret 的 view** 在 CLIM decoration 层恰好一条 `:caret`；content
+  history 里 0 条 caret/selection（CG6.3，2026-12-12）；
 - `:caret-inactive`（非活动分窗）与 `:preview-caret`（isearch/补全预览）按 view
-  计数，父级仍是 `DOCUMENT-CONTENT-RECORD`；它们**不**算 active caret，也不得
-  盖在 active 光标上；
+  计数，仍在 decoration 层；它们**不**算 active caret，也不得盖在 active 光标上；
 - 模态（问题框/M-x/帮助）隐藏底层 active caret；选中行高亮用 `:selection` /
   `:mark`，不是第二根 `:caret`；
 - `check-caret-records` 相应扩成「active `:caret` 恰好一条 + inactive/preview 按
@@ -114,7 +113,7 @@
 | 移动目标 | `CARET-CELL-NEXT/PREV/VERTICAL` | 每个命令自己搜索候选行 |
 | 光标宽度 | `CARET-METRICS` | 绘制/矩形各写一套宽度 |
 | 写入 | `DOCUMENT-SURFACE-APPLY-CARET` → `SET-CARET` | 导航代码直接写 view-state |
-| 绘制线程 | frame 线程画；worker 只排队 `SURFACE-REFRESH-EVENT` | worker 在锁外直接画 |
+| 绘制线程 | frame 线程画；worker 只排队 CLIM damage 队列（`damage-sheet`） | worker 在锁外直接画 |
 
 `SET-CARET` 一处清 side / goal / prefix（任何按位置移动都经过它），命令再把新的
 side/prefix 写回——这是「移动后旧状态不残留」的保证。
@@ -137,17 +136,18 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 
 ## 5. 绘制与重画
 
-- `DOCUMENT-SURFACE-DRAW-CARET`：可用状态画实心方块 + 反白字；行内对象自己画
-  光标时让步；输入法组合中画 preedit。光标块进入 output record（`role :caret`），
-  由 replay 画出，和 retained content 同一套记录世界。
+- `DOCUMENT-SURFACE-CARET-DECORATION`：可用状态画实心方块 + 反白字；行内对象
+  自己画光标时让步；输入法组合中画 preedit。decoration 不进 content history，
+  由 CLIM 的 `repaint-decoration-layer` 在正文之后（caret）/之前（selection）画。
 - `DOCUMENT-SURFACE-CARET-RECT`：**局域重画的矩形**，= metrics 的方块 + 2px 余量；
   旧/新光标各用各自状态的 metrics，所以不会「擦的是另一个矩形」。
-- **记录结构**：光标块是 history 里**恰好一条** `:caret` 记录（`check-caret-records`），
-  没有 NIL 子记录，父级是 `DOCUMENT-CONTENT-RECORD`；移动/滚动/重画后仍成立。
-- **IME 位置每次画都上报**：`NOTE-TEXT-INPUT-POSITION` 先认领 sheet，
+- **层结构**：光标块是 decoration 层**恰好一条** `:caret`（`check-caret-records`），
+  selection 是若干 `:selection`（under 层）；移动/滚动/重画后仍成立。
+- **IME 位置**：`DOCUMENT-SURFACE-INSTALL-DECORATIONS` / `SET-PANE-DECORATIONS`
+  每次安装 caret decoration 时调用 `NOTE-TEXT-INPUT-POSITION`；
   `:TEXTEDITING` 事件到达时才有归属（候选窗跟随光标）。
-- 局域重画后 chrome 记录要同步（`DOCUMENT-SURFACE-SYNC-CHROME-RECORDS`），
-  否则下一次 replay 会按旧记录把光标画回旧位置。
+- 局域重画后 decoration 要同步（`DOCUMENT-SURFACE-SYNC-CHROME-RECORDS`），
+  否则下一次 replay 会按旧 decoration 把光标画回旧位置。
 - **对象边界**：公式/图片是 `inline-object`；document 光标只停在对象的左右缝隙，
   不进入对象内部。公式内部的结构光标归 math（见 [math-mode.md](math-mode.md)），
   document surface 不画方块光标去盖它。

@@ -28,15 +28,19 @@
 
 (defvar *frame* nil)
 (defvar *process* nil)
+(defvar *record-events* nil
+  "Bind to T around a direct REPAINT-SHEET-REGION so the frame thread's
+own repaints do not pollute the event order under test.")
 
 (defclass decoration-probe-pane (eikonal.clim:application-pane)
   ((events :initform nil :accessor probe-events)
    (content-regions :initform nil :accessor probe-content-regions)))
 
 (defmethod eikonal.clim:repaint-region ((pane decoration-probe-pane) region)
-  (push (list :content (multiple-value-list
-                        (eikonal.clim:bounding-rectangle* region)))
-        (probe-events pane))
+  (when *record-events*
+    (push (list :content (multiple-value-list
+                          (eikonal.clim:bounding-rectangle* region)))
+          (probe-events pane)))
   (push (multiple-value-list (eikonal.clim:bounding-rectangle* region))
         (probe-content-regions pane))
   (eikonal.clim:draw-rectangle* pane 0 0 20 20 :filled t
@@ -65,10 +69,11 @@
                  :object object
                  :drawer (lambda (stream)
                            (declare (ignore stream))
-                           (push (list :decoration role
-                                       (multiple-value-list
-                                        (eikonal.clim:bounding-rectangle* region)))
-                                 (probe-events pane)))))
+                           (when *record-events*
+                             (push (list :decoration role
+                                         (multiple-value-list
+                                          (eikonal.clim:bounding-rectangle* region)))
+                                   (probe-events pane))))))
 
 (unwind-protect
      (progn
@@ -98,14 +103,20 @@
                         (eikonal.clim:stream-output-history pane))))
          ;; Content first, then decorations.
          (clear pane)
-         (eikonal.clim:damage-sheet pane (eikonal.clim:sheet-region pane))
-         (eikonal.clim:flush-damage *frame*)
-         (check "先重画内容、再画 decoration"
-                (let ((kinds (mapcar #'first (reverse (probe-events pane)))))
-                  (and (member :content kinds)
-                       (member :decoration kinds)
-                       (< (position :content kinds)
-                          (position :decoration kinds))))
+         (let ((*record-events* t))
+           (eikonal.clim:repaint-sheet-region
+            pane (eikonal.clim:sheet-region pane)))
+         (check "selection 在内容之前、caret 在内容之后"
+                (let* ((events (reverse (probe-events pane)))
+                       (content (position :content events :key #'first))
+                       (selection (position :selection events :key #'second))
+                       (caret (position :caret events
+                                       :test (lambda (role event)
+                                               (and (eq (first event) :decoration)
+                                                    (eq role (second event)))))))
+                  (and content selection caret
+                       (< selection content)
+                       (< content caret)))
                 (format nil "events=~s" (probe-events pane)))
          ;; One caret per role/object: note a moved caret replaces the old one.
          (let ((caret2 (my-decoration pane :caret (rect 120 40 122 58))))
@@ -123,16 +134,21 @@
            (clear pane)
            (eikonal.clim:invalidate-decoration
             pane caret2 :region (rect 140 40 142 58))
+           (check "caret 移动后待画区覆盖旧/新两个矩形"
+                  (multiple-value-bind (x1 y1 x2 y2)
+                      (eikonal.clim:bounding-rectangle*
+                       (eikonal.clim:sheet-damage-region pane))
+                    (and (<= x1 120) (<= y1 40)
+                         (>= x2 142) (>= y2 58)))
+                  (format nil "region=~s"
+                          (multiple-value-list
+                           (eikonal.clim:bounding-rectangle*
+                            (eikonal.clim:sheet-damage-region pane)))))
            (eikonal.clim:flush-damage *frame*)
-           (check "caret 移动后 damage 覆盖旧/新两个矩形"
-                  (let ((region (first (probe-content-regions pane))))
-                    (and region
-                         (<= (first region) 119) (<= (second region) 39)
-                         (>= (third region) 143) (>= (fourth region) 59))))
-           ;; A local damage only replays the intersecting decoration.
+           ;; A local repaint only replays the intersecting decoration.
            (clear pane)
-           (eikonal.clim:damage-sheet pane (rect 0 100 30 130))
-           (eikonal.clim:flush-damage *frame*)
+           (let ((*record-events* t))
+             (eikonal.clim:repaint-sheet-region pane (rect 0 100 30 130)))
            (check "局部 damage 不重放无关 decoration"
                   (null (remove-if-not
                          (lambda (event) (eq (first event) :decoration))

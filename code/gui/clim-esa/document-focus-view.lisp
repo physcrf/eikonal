@@ -267,9 +267,40 @@ layout 命中先试；嵌套表格 cell 的 y 不可靠时回退到按几何扫�
   (document-surface-display (eikonal.clim:pane-frame pane) pane))
 
 (defmethod eikonal.clim:projection-hit-test ((pane document-surface-pane) x y)
-  "窗格坐标 → cursor；与 view-location-geometry 互逆。"
-  (eikonal.focus:view-cursor-at-point
-   (document-surface-focus-view pane) x y :content))
+  "窗格坐标 → interaction-target（value 是 cursor）；与 view-location-geometry 互逆。
+
+CLIM 只认 target；父级 presentation/translator 仍优先于这个文本 target。
+"
+  (let* ((view (document-surface-focus-view pane))
+         (cursor (eikonal.focus:view-cursor-at-point view x y :content)))
+    (when cursor
+      (let* ((location (eikonal.focus:cursor-location cursor))
+             (geometry (and location
+                            (eikonal.focus:view-location-geometry view location)))
+             (region (%document-focus-view-rect->region
+                      (and geometry (eikonal.focus:geometry-rect-rect geometry))))
+             (document (eikonal.focus:navigable-document
+                        (eikonal.focus:location-navigable location))))
+        (eikonal.clim:make-interaction-target
+         :type :cursor
+         :value cursor
+         :region region
+         :capabilities '(:caret :text)
+         :revision (and document (doc:document-revision document)))))))
+
+(defmethod eikonal.clim:dispatch-target-gesture
+    ((pane document-surface-pane) target gesture)
+  "Text/cell target: the existing click handler is the gesture implementation.
+
+Presentation-carrying targets never reach this method (DISPATCH-INTERACTION-
+TARGET returns :PRESENTATION first), so links/blocks keep their translator."
+  (if (and (consp gesture) (eq (first gesture) :left-press))
+      (progn
+        (document-surface-click
+         pane (getf (rest gesture) :x) (getf (rest gesture) :y)
+         :shift (getf (rest gesture) :shift))
+        :handled)
+      :passthrough))
 
 (defmethod eikonal.clim:projection-position-region ((pane document-surface-pane)
                                                     position)

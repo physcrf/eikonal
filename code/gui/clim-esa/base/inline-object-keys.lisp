@@ -58,7 +58,7 @@ Links, images and embedded documents stay one item: the default does nothing.")
   (:documentation
    "Does OBJECT draw its own caret in PANE?
 
-Returning true makes DOCUMENT-SURFACE-DRAW-CARET skip the surface's solid block:
+Returning true makes DOCUMENT-SURFACE-CARET-DECORATION skip the surface's solid block:
 a focused formula draws its own narrow structural caret, so the block would sit
 on top of it (user 2026-11-22).  Images, links and non-editing formulas keep the
 default NIL and get the ordinary block.")

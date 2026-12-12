@@ -189,13 +189,15 @@
 - 活镜像改完必须同步回源码；`--history` 是复核证据，不允许“只在 image 里”的定义。
 - 打磨要有 before/after 数字（`make metrics` / `profile` / `cover` / `snap-diff`），
   至少一项改善且无 >10% 回归；详见 `documentation/debugging.md`。
-- **查光标/重影先查记录层，不要先对像素**：`editor {op:"records"}` 能直接说清
-  「history 里有几条 `:CARET`、哪条在内容 wrapper 里」；像素差只会看到结果。
-  两个会话同时改仓时，更要先看记录数（对方的改动会让你的像素基线在你脚下变绿）。
-- **CLIM 已有 transient decoration 层（CG6.3）**：`eikonal.clim:decoration-record` /
-  `note-decoration` / `pane-decorations` 是不进内容 history 的 role 层；2026-12-12
-  的 eikonal caret/selection **仍**录在内容 history（迁移等 UC1.6），所以查 eikonal
-  重影仍先看 `records`。新写的 CLIM 代码不要把 caret/selection/position 塞进 history。
+- **查光标/重影先看两层显示结构，不要先对像素**：`editor {op:"records"}` 现在
+  同时列出 content history 的 highlights（`:layer :history`）和 CLIM decoration
+  层的角色（`:layer :decoration`）；eikonal caret/selection 已在 decoration 层，
+  history 里应当是 0 条 caret/selection。像素差只会看到结果。两个会话同时改仓时，
+  更要先看记录/层数（对方的改动会让你的像素基线在你脚下变绿）。
+- **显示真相是 content history + decoration layer（CG6.3，2026-12-12）**：
+  `eikonal.clim:decoration-record` / `set-pane-decorations` / `pane-decorations`
+  是不进内容 history 的 role 层；selection 是 under 层（正文下），caret/preedit
+  是 over 层（正文上）。新写的 CLIM 代码不要把 caret/selection/position 塞进 history。
 - **先用现成的界面工具**：结构/状态用 `editor {op:"records"/"state"}`，按键用
   `editor-act {op:"input"}`（真实 SDL，调用线程推、frame 线程读）；截图/墨量/PIL
   只用来量化「屏上到底有没有」，不要一上来就手写 SDL push 或对像素。

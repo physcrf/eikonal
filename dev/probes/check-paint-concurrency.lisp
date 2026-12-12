@@ -15,14 +15,18 @@
   (ignore-errors
     (coerce (eikonal.clim:output-record-children record) 'list)))
 
-(defun caret-count (record)
+(defun decoration-caret-count (pane)
+  (count :caret (eikonal.clim:pane-decorations pane)
+         :key #'eikonal.clim:decoration-role :test #'eq))
+
+(defun content-caret-count (record)
   (let ((count (if (and (typep record 'eikonal.typesetting.clim:typeset-highlight-record)
                         (eq (eikonal.typesetting.clim:typeset-highlight-record-role record)
                             :caret))
                    1
                    0)))
     (dolist (child (record-children record))
-      (when child (incf count (caret-count child))))
+      (when child (incf count (content-caret-count child))))
     count))
 
 (defun nil-children (record)
@@ -33,11 +37,12 @@
           (incf count (nil-children child))))
     count))
 
-(defun pending-count ()
-  (let ((table (ignore-errors
-                 (symbol-value (find-symbol "*PENDING-SURFACE-REFRESHES*"
-                                            "EIKONAL.EDITOR.SURFACE")))))
-    (or (and table (hash-table-count table)) 0)))
+(defun pending-count (pane)
+  (if (eikonal.clim:region-equal
+       (eikonal.clim:sheet-damage-region pane)
+       eikonal.clim:+nowhere+)
+      0
+      1))
 
 (defun probe ()
   (let* ((buffer (eikonal.base:make-text-buffer-from-string
@@ -80,13 +85,18 @@
              (sleep 0.5)
              (check "worker 刷新无异常" (null errors)
                     (format nil "errors=~d first=~a" (length errors) (first errors)))
-             (check "刷新队列最终清空" (zerop (pending-count))
-                    (format nil "pending=~d" (pending-count)))
+             (check "damage 队列最终清空" (zerop (pending-count pane))
+                    (format nil "pending=~d" (pending-count pane)))
              (let* ((history (eikonal.clim:stream-output-history pane))
-                    (carets (caret-count history))
+                    (history-carets (content-caret-count history))
+                    (decorations (decoration-caret-count pane))
                     (nils (nil-children history)))
-               (check "后 history 仍恰好一条 caret 记录" (= 1 carets)
-                      (format nil "n=~d" carets))
+               (check "后 content history 里 0 条 caret 记录"
+                      (zerop history-carets)
+                      (format nil "n=~d" history-carets))
+               (check "后 decoration 层恰好一条 :caret"
+                      (= 1 decorations)
+                      (format nil "n=~d" decorations))
                (check "后 history 没有 NIL 子记录" (zerop nils)
                       (format nil "nil=~d" nils)))
              (check "surface 仍可查询 layout"

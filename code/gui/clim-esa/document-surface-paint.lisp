@@ -42,11 +42,13 @@ keeps the text before/after (and between) them."
                           (doc:document-position-offset text-end))))
           (doc:make-document-range text-start text-end))))))
 
-(defun document-surface-draw-selection (pane layout draw-y &key y-min y-max)
-  "在 (X, Y) 之前把选区的底色画在文字下面。
+(defun document-surface-selection-decorations
+    (pane layout draw-y &key y-min y-max)
+  "选区底色 → CLIM decoration 列表（role :selection，画在正文下面）。
 
 Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选区矩形。大选区每次重画
-都把几千个矩形重新构造一遍会拖慢按键（用户 2026-11-30 报选区操作尤其卡）。"
+都把几千个矩形重新构造一遍会拖慢按键（用户 2026-11-30 报选区操作尤其卡）。
+"
   (let* ((session (document-surface-session pane))
          (range (and session
                      (base:view-state-selection
@@ -58,22 +60,29 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
         ;; 对象内部端点由对象自己画；这里只铺普通文本那几段，避免整条公式
         ;; 被一层节点底色盖住。
         (when text-range
-          (let ((ink (document-surface-selection-ink)))
+          (let ((ink (document-surface-selection-ink))
+                (decorations '()))
             (dolist (rect (eikonal.typesetting:layout-selection-rects
                            layout text-range :y-min y-min :y-max y-max))
               (destructuring-bind (x y width height) rect
-                (let ((x1 (eikonal.editor.surface:document-surface-layout-x->pane-x
-                           x pane))
-                      (y1 (+ y draw-y))
-                      (x2 (eikonal.editor.surface:document-surface-layout-x->pane-x
-                           (+ x width) pane))
-                      (y2 (+ y draw-y height)))
-                  ;; CG1.3：选区底色也走高亮记录。
-                  (eikonal.clim:replay-output-record
-                   (eikonal.typesetting.clim:add-typeset-highlight-record
-                    pane x1 y1 (- x2 x1) (- y2 y1)
-                    :ink ink :role :selection)
-                   pane))))))))))
+                (let* ((x1 (eikonal.editor.surface:document-surface-layout-x->pane-x
+                            x pane))
+                       (y1 (+ y draw-y))
+                       (x2 (eikonal.editor.surface:document-surface-layout-x->pane-x
+                            (+ x width) pane))
+                       (y2 (+ y draw-y height))
+                       (region (eikonal.clim:make-bounding-rectangle
+                                x1 y1 x2 y2)))
+                  (push (make-instance 'eikonal.clim:decoration-record
+                         :role :selection
+                         :object (list :selection x1 y1 x2 y2)
+                         :region region
+                         :drawer (lambda (stream)
+                                   (eikonal.clim:draw-rectangle*
+                                    stream x1 y1 x2 y2
+                                    :filled t :ink ink)))
+                        decorations))))
+            (nreverse decorations)))))))
 
 (defun %document-surface-text-editing (pane)
   "输入法正在组合的 (values TEXT CARET)；没有就 NIL。"
@@ -221,12 +230,11 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
                                      pane (subseq text 0 caret)))
                                   0)
                               0))))
-        ;; CG1.3：IME 组合串里的 caret 也走高亮记录。
-        (eikonal.clim:replay-output-record
-         (eikonal.typesetting.clim:add-typeset-highlight-record
-          pane caret-x (- baseline ascent) 2 (+ ascent descent)
-          :ink (document-surface-caret-ink) :role :caret)
-         pane)))))
+        ;; CG6.3：组合串里的 caret 是 decoration 的一部分，直接画，不进 history。
+        (eikonal.clim:draw-rectangle*
+         pane caret-x (- baseline ascent)
+         (+ caret-x 2) (+ baseline descent)
+         :filled t :ink (document-surface-caret-ink))))))
 
 (defun %document-surface-note-caret-position (pane x y width height)
   "告诉 port 光标位置，给输入法放候选窗；失败不影响重画。"
@@ -358,81 +366,108 @@ S4 起绘制与 CARET-RECT 共用它；2026-12-11 再收一层：
     (when (and x y)
       (values x y ascent descent width character style))))
 
-(defun document-surface-draw-caret (pane layout draw-y)
-  "画光标；输入法正在输入时画 preedit，并告诉 port 候选框该贴在哪。
+(defun document-surface-paint-caret
+    (pane x top ascent descent width character style role
+     composition composition-caret)
+  "Draw the caret block/text or the IME preedit at (X, TOP).
 
-可用状态下的光标是**实心方块 + 反白字**（主题 `cursor' face 的背景/前景），不是
-2px 竖条：这块 surface 现在同时是主编区、聊天输入框和对话区，用户一直用的是方块
-光标；主题 face 也是按「背景=光标块」定义的。
+This is a decoration drawer: it draws only, never records output history and
+never reports the IME anchor (CLIM's decoration layer owns that)."
+  (if (and composition (plusp (length composition)))
+      (%document-surface-draw-composition
+       pane x (+ top ascent) ascent descent composition composition-caret)
+      (let* ((active (eq role :caret))
+             (inactive (eq role :caret-inactive))
+             (height (+ ascent descent)))
+        (multiple-value-bind (top-inset bottom-inset)
+            (document-surface-caret-block-insets ascent descent)
+          (eikonal.clim:draw-rectangle*
+           pane
+           x (+ top top-inset)
+           (+ x width) (+ top (- height bottom-inset))
+           :filled (not inactive)
+           :ink (document-surface-caret-ink-for-role role))
+          (when (and active character)
+            (eikonal.clim:with-drawing-options
+                (pane :ink (document-surface-caret-text-ink)
+                      :text-style (or style
+                                      (with-noted-errors ()
+                                        (eikonal.clim:medium-text-style pane))))
+              (eikonal.clim:draw-text* pane (string character) x (+ top ascent))))))))
 
-2026-12-11 S4：几何/宽度/字符格全部来自 `DOCUMENT-SURFACE-CARET-METRICS`，和
-`DOCUMENT-SURFACE-CARET-RECT` 同一个来源；以前这里单独决定「对象旁边 2px / 空处
-blank width」，重画矩形不知道，可能画出界或擦不干净。"
-  ;; 行内对象自己在画光标时（聚焦的公式画一条窄的结构光标），surface 这块实心方块会
-  ;; 正好压在它和对象第一个字上 —— 用户看到的是「光标不跟着移动、盖住下面的字符」
-  ;; （2026-11-22）。对象没有自己的光标（图片/链接/没在编辑的公式）时照旧画方块。
+(defun document-surface-caret-decoration (pane layout draw-y)
+  "The caret/preedit decoration for PANE, or NIL when it should not be drawn.
+
+Geometry comes from DOCUMENT-SURFACE-CARET-METRICS (the same source as
+DOCUMENT-SURFACE-CARET-RECT); the :selection decoration is the under layer,
+the caret is the over layer.  One :CARET object means the layer always keeps
+exactly one caret."
+  ;; 行内对象自己在画光标时（聚焦的公式画一条窄的结构光标），surface 这块实心方块
+  ;; 会正好压在它和对象第一个字上；对象没有自己的光标时照旧画方块。
   (multiple-value-bind (object node)
       (eikonal.editor.surface:document-surface-inline-object-at-caret pane)
     (declare (ignore node))
     (when (and object (inline-object-caret-p object pane))
-      (return-from document-surface-draw-caret nil)))
+      (return-from document-surface-caret-decoration nil)))
   (let ((caret (eikonal.editor.surface:document-surface-caret pane))
         (role (document-surface-caret-role pane)))
     (when (and caret role)
-      (let ((active (eq role :caret))
-            (inactive (eq role :caret-inactive)))
+      (let ((active (eq role :caret)))
         (multiple-value-bind (x y ascent descent width character style)
             (document-surface-caret-metrics pane :layout layout)
           (when (and x y)
-            (let* ((top (+ y draw-y))
-                   (height (+ ascent descent))
-                   (space-width (with-noted-errors ()
-                                  (eikonal.clim:stream-character-width pane #\Space))))
-              (multiple-value-bind (composition composition-caret)
-                  (if active
-                      (%document-surface-text-editing pane)
-                      (values nil nil))
-                (if (and composition (plusp (length composition)))
-                    (%document-surface-draw-composition
-                     pane x (+ top ascent) ascent descent
-                     composition composition-caret)
-                    (multiple-value-bind (top-inset bottom-inset)
-                        (document-surface-caret-block-insets ascent descent)
-                      ;; CG1.3：光标矩形由高亮记录 replay，不再直接
-                      ;; draw-rectangle*；记录让光标进入 output record 世界。
-                      ;; FM1.7.4：非活动分窗用 :caret-inactive 的空心暗框；
-                      ;; 预览（isearch/补全事务）用 :preview-caret。
-                      (let ((record
-                              (eikonal.typesetting.clim:add-typeset-highlight-record
-                               pane
-                               x (+ top top-inset)
-                               width
-                               (- height bottom-inset top-inset)
-                               :ink (document-surface-caret-ink-for-role role)
-                               :role role
-                               :filled (not inactive))))
-                        (eikonal.clim:replay-output-record record pane))
-                      (when (and active character)
-                        (eikonal.clim:with-drawing-options
-                            (pane :ink (document-surface-caret-text-ink)
-                                  :text-style (or style
-                                                  (with-noted-errors ()
-                                                    (eikonal.clim:medium-text-style
-                                                     pane))))
-                          (eikonal.clim:draw-text*
-                           pane (string character)
-                           x (+ top ascent)))))))
-              ;; **每次画光标都上报 IME 位置，不能只在组合中上报**：SDL2 的
-              ;; :TEXTEDITING 事件只带文本、不带 sheet，NOTE-TEXT-EDITING 要靠
-              ;; NOTE-TEXT-INPUT-POSITION 事先记下的 text-input-sheet 认领这块
-              ;; 窗格。只在组合中上报是鸡生蛋：第一次组合时 sheet 还是 NIL，
-              ;; 事件没有归属，preedit 不画、候选窗也没位置，只能落在窗口左上角
-              ;; （用户 2026-11-01 报的）。光标一画就把位置交给 port，组合事件
-              ;; 到达时 sheet 已经认好，候选窗也跟着光标走。
-              ;; 非活动分窗不上报（IME 属于活动光标）。
-              (when active
-                (%document-surface-note-caret-position
-                 pane x top (or space-width 2) height)))))))))
+            (multiple-value-bind (composition composition-caret)
+                (if active
+                    (%document-surface-text-editing pane)
+                    (values nil nil))
+              (let* ((top (+ y draw-y))
+                     (composition-width
+                       (and composition
+                            (with-noted-errors ()
+                              (eikonal.clim:stream-string-width pane composition))))
+                     (width (if (and composition-width
+                                     (> composition-width width))
+                                composition-width
+                                width))
+                     (height (+ ascent descent))
+                     (region (eikonal.clim:make-bounding-rectangle
+                              x top (+ x width) (+ top height))))
+                (make-instance 'eikonal.clim:decoration-record
+                 :role role
+                 :object (list :caret role)
+                 :region region
+                 :drawer (lambda (stream)
+                           (document-surface-paint-caret
+                            stream x top ascent descent width character style role
+                            composition composition-caret)))))))))))
+
+(defun document-surface-install-decorations
+    (pane &key layout draw-y y-min y-max (damage nil))
+  "Replace PANE's transient decoration layer from the current model.
+
+Selection is the under layer, the caret is the over layer; DAMAGE defaults to
+NIL because callers either are already inside a repaint or explicitly queue
+the old/new rectangles themselves."
+  (let* ((layout (or layout (document-surface-layout pane)))
+         (draw-y (or draw-y
+                     (document-surface-content-origin-y
+                      (document-surface-scroll-value pane)))))
+    (when layout
+      (let* ((caret (document-surface-caret-decoration pane layout draw-y))
+             (decorations
+               (append (document-surface-selection-decorations
+                        pane layout draw-y :y-min y-min :y-max y-max)
+                       (and caret (list caret)))))
+        (eikonal.clim:set-pane-decorations pane decorations :damage damage)
+        ;; eikonal 的 frame-ime-anchor 记录（CLIM 只负责 port 的 text-input
+        ;; position）；活动光标才上报，和旧 DOCUMENT-SURFACE-DRAW-CARET 一致。
+        (when (and caret (eq (eikonal.clim:decoration-role caret) :caret))
+          (multiple-value-bind (x1 y1 x2 y2)
+              (eikonal.clim:bounding-rectangle*
+               (eikonal.clim:decoration-region caret))
+            (%document-surface-note-caret-position
+             pane x1 y1 (- x2 x1) (- y2 y1))))
+        decorations))))
 
 (defun document-surface-line-number-map (pane layout)
   "LAYOUT 每一行（下标）对应文档里的逻辑行号；按 layout 缓存。
@@ -758,7 +793,7 @@ content alone would reuse stale pixels."
      pane line-index start end x draw-y)))
 
 (defun document-surface-display (frame pane)
-  "display function：量版面、画选区与内容、画光标。"
+  "display function：量版面、画内容、安装 caret/selection decoration。"
   (declare (ignore frame))
   ;; 窗格的 session 可能在 frame 已经 run 起来之后才由 frame 填进来（pane 在
   ;; make-application-frame 之后、adopt 之前还不存在）；这里兜一次底。
@@ -794,6 +829,12 @@ content alone would reuse stale pixels."
             (when painter
               (with-noted-errors ()
                (funcall painter pane layout draw-y scroll pane-height))))
+          ;; 直接 display（redisplay/局域重画）没有外层 replay/redraw 帮忙分层：
+          ;; 选区 under 必须在正文之前落笔。录制整页时跳过，由 REDRAW 在
+          ;; replay 之前调用 decoration 层。
+          (unless *document-surface-record-at-content-origin*
+            (document-surface-install-decorations pane :layout layout :draw-y draw-y)
+            (%document-surface-paint-decoration-layers pane :under t :over nil))
           (let ((animated '())
                 ;; **局域重绘只画坏掉的那几行**：REPAINT-PANE-RECTS 已经把介质裁到那几块，
                 ;; 但裁剪只丢像素、不省 CPU —— 不在这里再收一道，一次方向键就会把整个可见
@@ -817,9 +858,9 @@ content alone would reuse stale pixels."
                     clip-y1 (min clip-y1
                                  (eikonal.editor.surface:document-surface-pane-y->content-y
                                   (cdr band) scroll))))
-            ;; 选区画在正文下面；只取可见带里的矩形（见 DRAW-SELECTION）。
-            (document-surface-draw-selection
-             pane layout draw-y :y-min clip-y0 :y-max clip-y1)
+            ;; CG6.3：选区/光标不再是内容 history 的一部分。正文画完后把当前
+            ;; 模型的 decoration 层重装一次（选区 under、光标 over）；真正落笔由
+            ;; CLIM 的 repaint-decoration-layer 在正文之后/之前分层完成。
             ;; 有背景绘制器的 surface（聊天转录）自己画代码卡/表格框，
             ;; 通用块框要关掉，否则同一块被画两层。
             (let ((eikonal.typesetting:*paint-block-frames*
@@ -945,7 +986,15 @@ content alone would reuse stale pixels."
               (when (and (null band) document)
                 (note-pane-presentation-segments
                  pane (nreverse *presentation-segments*)))
-              (setf (document-surface-animation-objects pane) (nreverse animated)))
+              (setf (document-surface-animation-objects pane) (nreverse animated))
+              ;; CG6.3：选区/光标不再是内容 history 的一部分。正文画完后把当前
+              ;; 模型的 decoration 层重装一次（选区 under、光标 over）；真正落笔
+              ;; 由 CLIM 的 repaint-decoration-layer 分层完成。
+              (document-surface-install-decorations
+               pane :layout layout :draw-y draw-y
+                    :y-min clip-y0 :y-max clip-y1)
+              (unless *document-surface-record-at-content-origin*
+                (%document-surface-paint-decoration-layers pane :under nil :over t)))
             ;; 折叠提示 `…`：只读上一帧的段缓存，不重排、不记录。
             (paint-block-fold-indicators pane))
           ;; 前景层：右侧时间、过程行图标这类不参与排版的装饰。
@@ -953,14 +1002,8 @@ content alone would reuse stale pixels."
             (when painter
               (with-noted-errors ()
                (funcall painter pane layout draw-y scroll pane-height))))
-          (when (document-surface-caret-role pane)
-            (document-surface-draw-caret pane layout draw-y))
-          ;; 视口级浮层画在最后（光标之上）：提问的选择框走这条，和整页同一次绘制。
-          ;; CG4.1：retained content 里不录浮层 —— 它按视口坐标画、不随滚动走，而且
-          ;; 悬停状态每帧都可能变；每次 replay 之后单独画（见 DOCUMENT-SURFACE-REDRAW）。
-          (unless *document-surface-record-at-content-origin*
-            (document-surface-paint-overlay pane layout draw-y scroll pane-height))
-          ;; 浮层滚动条画在最上面：它贴着窗格右沿，不该被正文或光标盖住。
+          ;; 浮层（提问选择框/滚动条）不在这里画：它必须在 decoration 之上。
+          ;; 由 CLIM damage 的 REPAINT-OVERLAY-LAYER 或整块重画路径在最后画。
           (schedule-inline-animation-tick pane))))))
 
 (defmethod eikonal.clim:handle-repaint ((pane document-surface-pane) region)
@@ -973,18 +1016,23 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
     (when (and frame (eikonal.clim:sheet-grafted-p pane))
       (record-paint-event frame pane :expose :handle-repaint region)
       (eikonal.clim:with-output-buffered (pane)
-        (if (document-surface-content-record-p pane)
-            (progn
-              (document-surface-erase-region
-               pane (unless (eql region eikonal.clim:+everywhere+) region))
-              (document-surface-replay-content
-               pane (unless (eql region eikonal.clim:+everywhere+) region))
-              (document-surface-paint-overlay-live pane))
-            (progn
-              (document-surface-erase-region
-               pane (unless (eql region eikonal.clim:+everywhere+) region))
-              (let ((eikonal.typesetting.clim:*record-block-boxes* nil))
-                (document-surface-display frame pane))))))))
+        (let ((clip (unless (eql region eikonal.clim:+everywhere+) region)))
+          (document-surface-erase-region pane clip)
+          (if (document-surface-content-record-p pane)
+              (progn
+                (document-surface-install-decorations pane :damage nil)
+                (%document-surface-paint-decoration-layers pane :under t :over nil)
+                (document-surface-replay-content pane clip)
+                (%document-surface-paint-decoration-layers pane :under nil :over t)
+                (document-surface-paint-overlay-live pane))
+              (progn
+                ;; 还没录过整页：先按当前模型装 decoration，再直接画正文。
+                (document-surface-install-decorations pane :damage nil)
+                (%document-surface-paint-decoration-layers pane :under t :over nil)
+                (let ((eikonal.typesetting.clim:*record-block-boxes* nil))
+                  (document-surface-display frame pane))
+                (%document-surface-paint-decoration-layers pane :under nil :over t)
+                (document-surface-paint-overlay-live pane))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 动画时钟
@@ -1161,77 +1209,52 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
          pane layout (eikonal.editor.surface:document-surface-content-origin-y scroll)
          scroll pane-height)))))
 
-(defun document-surface-chrome-record-p (record)
-  "RECORD 是不是光标/选区高亮记录（`DOCUMENT-SURFACE-REMOVE-CHROME-RECORDS` 用）。"
-  (and (typep record 'eikonal.typesetting.clim:typeset-highlight-record)
-       (member (eikonal.typesetting.clim:typeset-highlight-record-role record)
-               '(:caret :caret-inactive :preview-caret :selection))
-       t))
+(defmethod eikonal.clim:repaint-overlay-layer ((pane document-surface-pane) region)
+  "Damage queue: overlay (question box/scrollbar) paints after decorations."
+  (declare (ignore region))
+  (document-surface-paint-overlay-live pane))
+
+;;; CG6.3：光标/选区从内容 history 搬到 CLIM decoration 层。
+;;; history 只留正文/块/presentation；chrome 只是 transient layer。
 
 (defun document-surface-remove-chrome-records (pane)
-  "从 PANE 的 history 里删掉光标/选区高亮记录（CG4.2）。
-
-正文、块记录、presentation 都不动。
-
-**CG5.2 起要往内容 wrapper 里找**：一页正文录进 `DOCUMENT-CONTENT-RECORD` 时，
-`DOCUMENT-SURFACE-DISPLAY` 顺手录下的光标/选区也一起被包了进去；只删 history 的
-直接子记录会漏掉它。下一次 chrome 重录再录一条新的，replay 时两块都画出来 ——
-用户 2026-12-11 报的「聊天对话节目光标移动有重影」就是这条（活镜像里实测
-history 里同时有一条 wrapper 内的旧 CARET 和一条根上的新 CARET）。
-"
-  (let ((history (with-noted-errors () (eikonal.clim:stream-output-history pane))))
-    (when history
-      (labels ((scrub (parent)
-                 (dolist (child (copy-list
-                                 (coerce (eikonal.clim:output-record-children parent)
-                                         'list)))
-                   (cond
-                     ((document-surface-chrome-record-p child)
-                      (eikonal.clim:delete-output-record child parent))
-                     ((typep child 'document-content-record)
-                      (scrub child))))))
-        (scrub history)))))
+  "Clear PANE's transient decoration layer (content history is untouched)."
+  (eikonal.clim:clear-pane-decorations pane :damage nil))
 
 (defun document-surface-record-chrome (pane)
-  "只把光标/选区录进 PANE 的 history（正文不重录）。"
-  (let* ((layout (document-surface-layout pane))
-         (scroll (document-surface-scroll-value pane))
-         (pane-height (or (with-noted-errors ()
-                            (round (eikonal.clim:bounding-rectangle-height pane)))
-                          0)))
-    (when layout
-      (let ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll)))
-        (eikonal.clim:with-output-recording-options (pane :record t :draw nil)
-          (document-surface-draw-selection
-           pane layout draw-y :y-min scroll :y-max (+ scroll pane-height))
-          (when (document-surface-caret-role pane)
-            (document-surface-draw-caret pane layout draw-y)))))))
+  "Reinstall PANE's decoration layer from the current model; no damage."
+  (document-surface-install-decorations pane :damage nil))
 
 (defun document-surface-sync-chrome-records (pane)
-  "把 history 里的光标/选区记录对齐到当前模型；不 replay。
+  "Align the decoration layer to the current caret/selection; do not replay.
 
-方向键的局域重画（`REPAINT-PANE-RECTS`，`:RECORD NIL`）只把新光标画上屏，history
-里仍然是旧光标。之后只要来一次 replay（expose、开合编辑面板触发的 relayout），
-旧光标就会**画回旧位置** —— 用户看到的是「按上键不动」（屏幕上的光标被旧记录顶住）
-或「重影」（旧方块留在原地）。这里只删/重录那几条高亮记录，正文一条不动。
+A partial repaint only puts the new pixels on the medium; the layer must also
+know the new geometry so a later expose/replay does not draw the old caret.
 "
   (when (document-surface-layout pane)
-    (document-surface-remove-chrome-records pane)
-    (document-surface-record-chrome pane)
+    (document-surface-install-decorations pane :damage nil)
     (setf (document-surface-content-chrome-key pane)
           (document-surface-chrome-cache-key pane))))
 
-(defun document-surface-refresh-chrome (pane)
-  "CG4.2：只重录光标/选区，不重建正文。
+(defun %document-surface-paint-decoration-layers (pane &key (under t) (over t))
+  (let ((region (eikonal.clim:sheet-region pane)))
+    (when under
+      (eikonal.clim:repaint-decoration-layer pane region :layer :under))
+    (when over
+      (eikonal.clim:repaint-decoration-layer pane region :layer :over))))
 
-先把 history 平移到当前滚动量（否则新记录和旧正文差一个滚动），再擦介质、删旧
-高亮记录、录新高亮、replay 整棵 history（replay 便宜，记录才贵）。
+(defun document-surface-refresh-chrome (pane)
+  "只重画光标/选区 decoration，不重建正文。
+
+history 只平移/重放正文；decoration 层按角色重画：selection 在正文下，
+caret 在正文上，视口浮层最后。
 "
   (document-surface-translate-content pane (document-surface-scroll-value pane))
   (document-surface-erase-region pane)
-  (document-surface-remove-chrome-records pane)
-  (document-surface-record-chrome pane)
+  (document-surface-install-decorations pane :damage nil)
+  (%document-surface-paint-decoration-layers pane :under t :over nil)
   (document-surface-replay-content pane)
+  (%document-surface-paint-decoration-layers pane :under nil :over t)
   (document-surface-paint-overlay-live pane)
   (schedule-inline-animation-tick pane))
 
@@ -1415,12 +1438,15 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                 (setf *document-surface-last-clear-ms*
                       (%document-surface-milliseconds-since start))
                     *document-surface-last-record-ms* 0)
+              (document-surface-install-decorations pane :damage nil)
+              (%document-surface-paint-decoration-layers pane :under t :over nil)
               (let ((replay-start (and *document-surface-refresh-instrumentation*
                                        (get-internal-real-time))))
                 (document-surface-replay-content pane)
                 (when replay-start
                   (setf *document-surface-last-replay-ms*
                         (%document-surface-milliseconds-since replay-start))))
+              (%document-surface-paint-decoration-layers pane :under nil :over t)
               (document-surface-paint-overlay-live pane)
               (schedule-inline-animation-tick pane)))
           ((and retained chrome-changed)
@@ -1489,12 +1515,15 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                     (document-surface-last-reused-paragraph-count pane)
                     *document-surface-reused-paragraph-count*
                     (document-surface-content-record-p pane) t)
+              (document-surface-install-decorations pane :damage nil)
+              (%document-surface-paint-decoration-layers pane :under t :over nil)
               (let ((replay-start (and *document-surface-refresh-instrumentation*
                                        (get-internal-real-time))))
                 (document-surface-replay-content pane)
                 (when replay-start
                   (setf *document-surface-last-replay-ms*
                         (%document-surface-milliseconds-since replay-start))))
+              (%document-surface-paint-decoration-layers pane :under nil :over t)
               (document-surface-paint-overlay-live pane)
               (schedule-inline-animation-tick pane))))))))))
 

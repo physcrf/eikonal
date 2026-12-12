@@ -151,8 +151,8 @@ target。切片 CG6.0–CG6.6；**CG6.0+6.1 先行**（UC1.7 即可接），**CG
 CG6.5 只交付 CLIM API，eikonal port 迁移归 FM4。**CLIM 侧已落（2026-12-12）：**
 damage/projection/decoration/interaction/focus API 与 eikonal 局域重画/删
 SURFACE-REFRESH-EVENT 完成；projection/damage adapter 已由 UC1.6/1.7 接上，
-decoration/interaction 的 eikonal 切换待后续窗口，port 调用点归 FM4。数字与偏差以
-任务页 §10 为准。
+CG6.3 decoration 与 CG6.4 interaction-target 也已切到 eikonal；剩余是 presentation
+有效性、port 调用点（FM4）与活窗 L3。数字与偏差以任务页 §10 为准。
 FM1/FM2 全局/FM2 S4bc/FM3/DC1 与 SD1/RK1/EA1/EV1/VR1/MM1/DR1/UP1/CG5/CG3
 均已完成，随 [batch10](archive/2026-12-archive-batch10.tar.gz) 归档（2026-12-12，
 含 5 张 live 截图）；当时的切片、证据、偏差与现行替代以包内文件为准。EM1/EM2/EM3

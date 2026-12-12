@@ -58,9 +58,9 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `runtime-recovery-poison.lisp` / `runtime-recovery-check.lisp` | 一次性进程把 image 弄坏，再验证新进程能恢复 |
 | `check-cursor-motion.lisp` | 光标移动一致性：块内 C-a/C-e/C-k/复制、方向键/词、dired `:entry`、chats `:heading`、表格行列（39 项；离屏 frame；2026-12-11 修好旧 API，39/0） |
 | `check-cursor-writes.py` | 静态扫描：导航文件不得直接写 `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET` |
-| `check-paint-concurrency.lisp` | 4 个 worker 并发刷新 + 主线程移动光标：无异常、刷新队列清空、caret 记录仍一条（6 项） |
-| `check-caret-records.lisp` | 光标记录结构：恰好一条 `:caret`、无 NIL 子记录、父级 content wrapper（10 项） |
-| `check-caret-roles.lisp` | FM1.7.4：caret record role——活动分窗 `:caret` 一条、休眠分窗 `:caret-inactive` 一条、预览事务 `:preview-caret`（回滚恢复）、IME 锚点只在活动窗格（13 项；分窗 editor frame） |
+| `check-paint-concurrency.lisp` | 4 个 worker 并发刷新 + 主线程移动光标：无异常、damage 队列清空、content history 0 条 caret、decoration 层一条（7 项） |
+| `check-caret-records.lisp` | 光标层结构（CG6.3）：content history 0 条 caret/selection、decoration 层恰好一条 `:caret`、无 NIL 子记录（16 项） |
+| `check-caret-roles.lisp` | FM1.7.4 + CG6.3：decoration role——活动分窗 `:caret` 一条、休眠分窗 `:caret-inactive` 一条、预览事务 `:preview-caret`（回滚恢复）、IME 锚点只在活动窗格（13 项；分窗 editor frame） |
 | `check-caret-point.lisp` | UC1.3 契约：扫 GUI 直接写 point 的站点（surface 直写必须 0）+ 真实 buffer surface 上 caret == session cursor；负控制：直接挪 buffer point 不影响 GUI caret（17 项，2026-12-12 全绿） |
 | `check-document-content-truth.lisp` | UC1.0 内容权威源按 backend：`:BUFFER` 节点树/投影跟随、`:TREE` 节点与 text index、`:BUILDER` 拒绝写、layout cache 自己的键、annotation 平移、object identity（31 项；UC1.1 后 31/0 绿：命令事务内 text index 按 revision+edit-epoch、buffer 的 decorations 是唯一 annotation 存储、chat 投影带 :builder provenance） |
 | `check-cursor-single-truth.lisp` | UC1.0 指针/选区唯一性红基线：`document-cursor`/`text-cursor` 类身份、GUI `current-cursor` == session cursor、view-state 的 `%selection`/`%mark`/`%caret-cache`、cursor 的 selection/goal、`document-focus-view`、`navigable-hit-test`（20 项；UC1.3 后 20/7 红：类身份、GUI `current-cursor` 同一性、tree cursor 都绿，余下是 UC1.4 的选区/goal/site 与 UC1.6 的投影） |
@@ -186,4 +186,5 @@ make smex-test      # core 32 项 + offscreen provider 21 项（SM1）
 | `check-clim-projection.lisp` | CG6.2 fake list view：revision/layout 缓存、可选行、content/caret region、hit-test、ensure-visible、resize 失效、局部 damage 裁剪（18 项） |
 | `check-clim-decoration.lisp` | CG6.3 decoration 层：按 role 排序、不进 history、content 先于 decoration、一条 `:CARET`、移动 damage 覆盖旧/新、局部 damage 只重放相交层（10 项） |
 | `check-clim-interaction.lisp` | CG6.4 interaction target：opaque target、默认 `:passthrough`、pane 分派、presentation 优先（文本里的链接不被文本 target 抢走）（11 项） |
+| `check-interaction-target.lisp` | CG6.4 eikonal adapter：`projection-hit-test` 返回 target（value 是 cursor）、指针分派 `:handled`、presentation target 返回 `:PRESENTATION` 且不移动 caret（9 项） |
 | `check-clim-focus-api.lisp` | CG6.5 focus routing：activate/deactivate/current、thread-safe、不抢别人的焦点、不改 `*input-context*`（8 项） |

@@ -116,6 +116,7 @@ probes=(
   check-clim-decoration
   check-clim-interaction
   check-clim-focus-api
+  check-interaction-target
 )
 if [ "$#" -gt 0 ]; then probes=("$@"); fi
 fail=0

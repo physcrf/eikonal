@@ -72,8 +72,8 @@ focus 只有三个公共 API。CLIM 不新增 document/focus 类型；`eikonal.f
 | CG6.0 | 边界/基线/探针台账/fake list view | 完成（2026-12-12）：ownership 表、`check-clim-boundary.py`、fake list view（`check-clim-projection`） |
 | CG6.1 | 唯一 damage 队列 + paint lock | 完成（2026-12-12）：`queue-repaint` 实现、`damage-sheet`/`repaint-sheet-region`/`flush-damage`、eikonal 局域重画迁到 CLIM；`check-clim-damage` 12/0、`check-clim-repaint-contract` 11/0 |
 | CG6.2 | projection-pane 泛型/生命周期 | 完成（2026-12-12）：`check-clim-projection` 18/0；UC1.6 的 `document-focus-view` 已接上，`check-projection-total` 7/0 |
-| CG6.3 | decoration 层 | 完成（2026-12-12，CLIM 侧）：`check-clim-decoration` 10/0；eikonal caret 迁移待 UC1.6 |
-| CG6.4 | interaction target | 完成（2026-12-12，CLIM 侧）：`check-clim-interaction` 11/0；document 命中/分派待 UC1.5/UC1.6 |
+| CG6.3 | decoration 层 | 完成（2026-12-12）：`check-clim-decoration` 10/0；eikonal caret/selection 已迁 decoration（content history 0 条），`check-caret-records` 16/0、`check-caret-roles` 13/0 |
+| CG6.4 | interaction target | 完成（2026-12-12）：`check-clim-interaction` 11/0；eikonal `projection-hit-test` 返回 target，指针分派走 `dispatch-interaction-target`，`check-interaction-target` 9/0 |
 | CG6.5 | focus routing API | 完成（2026-12-12，CLIM API）：`check-clim-focus-api` 8/0；eikonal 调用点归 FM4 |
 | CG4.0–4.6 | retained content / 增量 / 浮层 / 布局 / 设备字体收口 | **完成（带偏差，2026-12-10）**：页窗口 retained content（735KB scroll p95 61→11ms warm）、光标/选区记录独立、overlay adapter 记录泄漏修复、manual rack 正式例外、字体多级链；偏差：50 字 ≤2 块未达成、overlay 非独立 pane、图片仿射/device recording/拖拽未做。见 [batch8](archive/2026-12-archive-batch8.tar.gz) |
 | CG3.0–3.5 | 单一显示真相：document surface 只留 output record | 完成（带偏差，2026-12-10）：装饰盒类型化、record-only、scene/cutoff/变量删除；retained record 原型回退，跨帧增量与独立 overlay pane 未做。见 [2026-12-CG3-clim-single-truth.md](archive/2026-12-archive-batch10.tar.gz) §9 |

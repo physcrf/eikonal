@@ -18,9 +18,20 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   与 8 个 projection 泛型、decoration role 层、interaction target、focus routing
   API；eikonal 的局域重画改入 CLIM 队列，删 `SURFACE-REFRESH-EVENT` 与
   GUI 侧的 `medium-clipping-region`/`with-sheet-medium` 直写。UC1.6/1.7 在本条之后
-  接上 `document-focus-view` 与 caret damage adapter；caret/selection 迁 decoration
-  仍留给 CG6.3 后续。CLIM 套件 2211/2211，eikonal `make test` 383/0、
-  `make smoke` 22/0；未跑活窗 L3。
+  接上 `document-focus-view` 与 caret damage adapter；CG6.3/6.4 再把 caret/selection
+  迁到 decoration、`projection-hit-test` 返回 interaction target（见下一条）。
+  CLIM 套件 2216/2216，eikonal `make test` 383/0、`make smoke` 22/0；未跑活窗 L3。
+- **2026-12-12 CG6.3/6.4 decoration + interaction target 落地（完成）**：
+  eikonal 的 caret/selection 不再录进 content history，改走 CLIM decoration 层：
+  selection 是 under 层（正文下），caret/preedit 是 over 层（正文上）；
+  `set-pane-decorations` 一次替换整层，旧/新矩形一起 damage；IME 锚点由安装
+  caret decoration 时上报。`projection-hit-test` 返回 `interaction-target`
+  （value 是 focus cursor），指针按下走 `dispatch-interaction-target`；
+  presentation target 返回 `:PRESENTATION`，不抢 translator。`records` 报告同时
+  列出 history highlights 与 decoration 角色。探针：caret-records 16/0、
+  caret-roles 13/0、paint-concurrency 7/0、chat-caret-repaint 14/0、
+  interaction-target 9/0、CLIM decoration 10/0；`make test` 383/0、
+  `make smoke` 22/0。未跑活窗 L3。
 - **2026-12-12 UC1.4 选区 + goal 唯一（完成）**：
   `focus:cursor` 加 `selection-active-p`、`text-cursor` 加 `goal`；
   `document-view-state` 删 `%selection`/`%mark`，mark/selection 由 cursor anchor
