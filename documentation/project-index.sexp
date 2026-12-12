@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T14:42:14"
- :commit "4ee5aa75"
+ :generated "2026-12-12T15:01:30"
+ :commit "555eaf68"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document" "eikonal.focus") :EXTERNAL-P NIL)
@@ -87,7 +87,7 @@
 (:PATH "code/chat/fold.lisp" :SYSTEM "eikonal.chat" :LINES 461 :PURPOSE "消息的略缩：**语言中立**地判断「这条消息该不该默认折成一行」、那一行写什么，以及" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-backend.lisp" :SYSTEM "eikonal.chat.harness" :LINES 485 :PURPOSE "2026-11-02 LF1：本文件是拆分后的入口；其余 section 见同目录 HARNESS-*.LISP，" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-capability.lisp" :SYSTEM "eikonal.chat.harness" :LINES 74 :PURPOSE "按「越不越界」决定要不要问，而不是按工具类别。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-case-brief.lisp" :SYSTEM "eikonal.chat.harness" :LINES 355 :PURPOSE "HARNESS-CASE-BRIEF --- turn-start facts for a repair prompt (EM4 S2)." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-case-brief.lisp" :SYSTEM "eikonal.chat.harness" :LINES 263 :PURPOSE "HARNESS-CASE-BRIEF --- turn-start facts for a repair prompt (EM4 S2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-context-providers.lisp" :SYSTEM "eikonal.chat.harness" :LINES 109 :PURPOSE "editor context for prompt sections (RH1.3)" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-delegation.lisp" :SYSTEM "eikonal.chat.harness" :LINES 165 :PURPOSE "自 HARNESS.LISP 拆出：委派行：subagent 一族与 workflow-plan。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-deployment.lisp" :SYSTEM "eikonal.chat.harness" :LINES 270 :PURPOSE "自 HARNESS.LISP 拆出：deployment 持有/释放与会话 open/close/interrupt。" :PACKAGES NIL :IMPORTS NIL)
