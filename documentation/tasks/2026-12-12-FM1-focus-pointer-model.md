@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.4 选中项/查询/异步请求均归 binding；FM1.5 完成 9 片（caret 规范化、cursor 真相、preview API、hit-test/click/drag）；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全/isearch cursor + 补全 async-session + isearch query 归 binding 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 问题框/ASK-PANE binding、overlay 栈、模态 caret 记录、IME 锚点（含失焦清理）完成，表单字段焦点仍归 CLIM；FM1.3 分窗/OS focus/minimize/restore/多 frame 路由完成；FM1.4 M-x/补全/isearch（含历史）读键走 binding，补全 async-session、isearch query/last-match 归 binding，循环仍私有；FM1.5 十六片：caret 规范化、cursor 真相、preview API、hit-test/click/drag、休眠分窗映射、resize/font/theme、DPI 未验；FM1.6 纯层/真实 transition/延迟/golden/fuzz 完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
