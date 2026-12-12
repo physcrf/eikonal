@@ -209,7 +209,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 (defconstant +question-overlay-margin+ 16)
 
 (defstruct (question-overlay-state (:constructor %make-question-overlay-state))
-  frame pending question rows cursor picker pane)
+  frame pending question rows cursor picker pane multi-select-p)
 
 (defun question-overlay-title (state)
   (let ((question (question-overlay-state-question state)))
@@ -235,6 +235,8 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
          (y (max 0 (- (round pane-height) height 8)))
          (selected (and cursor
                         (eikonal.focus:location-position (eikonal.focus:cursor-location cursor))))
+         (marks (and cursor (eikonal.focus:cursor-marks cursor)))
+         (multi (question-overlay-state-multi-select-p state))
          (label-columns (max 8 (floor (- width 48) 8))))
     (eikonal.clim:draw-rectangle* pane x y (+ x width) (+ y height)
                                   :filled t :ink eikonal.clim:+white+)
@@ -252,8 +254,11 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                                                :filled t
                                                :ink eikonal.clim:+light-steel-blue+))
                (eikonal.clim:draw-text* pane
-                                        (format nil "~:[  ~;▸ ~]~d. ~a"
+                                        (format nil "~:[  ~;▸ ~]~@[~a ~]~d. ~a"
                                                 (= index selected)
+                                                (and multi
+                                                     (if (member index marks)
+                                                         "☑" "☐"))
                                                 (1+ index)
                                                 (eikonal.focus:truncate-row-label
                                                  (question-overlay-row-label row)
@@ -294,19 +299,53 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
          (index (and location (eikonal.focus:location-position location))))
     (and index (nth index (question-overlay-state-rows state)))))
 
+(defun %question-overlay-toggle-mark (state)
+  "多选：把 cursor 当前行的勾选状态翻一下（只有 :option 行可勾）。"
+  (let* ((cursor (question-overlay-state-cursor state))
+         (location (and cursor (eikonal.focus:cursor-location cursor)))
+         (index (and location (eikonal.focus:location-position location)))
+         (row (and index (nth index (question-overlay-state-rows state)))))
+    (when (and cursor index (eq :option (getf row :kind)))
+      (eikonal.focus:cursor-select
+       cursor
+       (eikonal.focus:make-select-operation :kind :mark :position index))
+      (%question-overlay-repaint state)
+      t)))
+
+(defun %question-overlay-confirm (state)
+  "多选确认：把勾选的行按顺序变成答案；没勾就是空答案（与 ask-pane 允许空一致）。"
+  (let* ((cursor (question-overlay-state-cursor state))
+         (marks (and cursor (eikonal.focus:cursor-marks cursor)))
+         (rows (question-overlay-state-rows state))
+         (selected (loop for row in rows
+                         for index from 0
+                         when (and (eq :option (getf row :kind))
+                                   (member index marks))
+                           collect (question-overlay-row-label row)))
+         (frame (question-overlay-state-frame state))
+         (pending (question-overlay-state-pending state))
+         (question (question-overlay-state-question state)))
+    (%question-overlay-close state)
+    (setf (pending-question-pane-state pending) nil)
+    (%record-question-answer frame pending question selected nil)))
+
 (defun %question-overlay-choose (state)
   (let* ((row (question-overlay-current-row state))
          (kind (and row (getf row :kind)))
          (frame (question-overlay-state-frame state))
          (pending (question-overlay-state-pending state))
-         (question (question-overlay-state-question state)))
-    (ecase kind
-      (:cancel (%question-overlay-cancel state))
-      (:custom
+         (question (question-overlay-state-question state))
+         (multi (question-overlay-state-multi-select-p state)))
+    (cond
+      ((null row) nil)
+      ((eq kind :cancel) (%question-overlay-cancel state))
+      ((and multi (eq kind :confirm)) (%question-overlay-confirm state))
+      ((and multi (eq kind :option)) (%question-overlay-toggle-mark state))
+      ((eq kind :custom)
        (%question-overlay-close state)
        (setf (pending-question-pane-state pending) nil)
        (%open-custom-question-pane frame pending question))
-      (:option
+      ((eq kind :option)
        (%question-overlay-close state)
        (setf (pending-question-pane-state pending) nil)
        (%record-question-answer frame pending question
@@ -337,16 +376,36 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
       ((member name '(:up :kp-up) :test #'equal) (%question-overlay-move state -1) t)
       ((member name '(:down :kp-down) :test #'equal) (%question-overlay-move state 1) t)
       ((member name '(:return :enter :newline :kp-enter) :test #'equal)
-       (%question-overlay-choose state) t)
+       (if (question-overlay-state-multi-select-p state)
+           (%question-overlay-confirm state)
+           (%question-overlay-choose state))
+       t)
       ((member name '(:escape :abort :cancel) :test #'equal)
        (%question-overlay-cancel state) t)
+      ((or (equal name :space)
+           (and (characterp name) (char= name #\Space)))
+       (when (question-overlay-state-multi-select-p state)
+         (%question-overlay-toggle-mark state))
+       t)
       ((and (characterp name) (digit-char-p name))
-       (let* ((n (digit-char-p name))
-              (action (eikonal.focus:list-cursor-activate-at
-                       (question-overlay-state-cursor state) (1- n))))
-         (when action
-           (%question-overlay-choose state)
-           t)))
+       (let ((n (digit-char-p name)))
+         (if (question-overlay-state-multi-select-p state)
+             (progn
+               (eikonal.focus:cursor-jump
+                (question-overlay-state-cursor state)
+                (eikonal.focus:make-location
+                 :navigable (eikonal.focus:location-navigable
+                             (eikonal.focus:cursor-location
+                              (question-overlay-state-cursor state)))
+                 :position (1- n)
+                 :revision 0))
+               (%question-overlay-toggle-mark state)
+               t)
+             (let ((action (eikonal.focus:list-cursor-activate-at
+                            (question-overlay-state-cursor state) (1- n))))
+               (when action
+                 (%question-overlay-choose state)
+                 t)))))
       (t nil))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-surface-pane)
@@ -366,10 +425,16 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归属是
 :question modal binding（event-target = 转录像格），不再直接 setf port focus。"
   (let* ((pane (eikonal.editor.chat:chat-surface-pane frame))
-         (rows (append (loop for label in labels
-                             collect (list :label label :kind :option))
-                       (list (list :label +question-custom-label+ :kind :custom)
-                             (list :label "取消" :kind :cancel))))
+         (multi (getf question :multi-select))
+         (rows (if multi
+                   (append (loop for label in labels
+                                 collect (list :label label :kind :option))
+                           (list (list :label "确认" :kind :confirm)
+                                 (list :label "取消" :kind :cancel)))
+                   (append (loop for label in labels
+                                 collect (list :label label :kind :option))
+                           (list (list :label +question-custom-label+ :kind :custom)
+                                 (list :label "取消" :kind :cancel)))))
          (list-rows (coerce (loop for row in rows
                                   for index from 0
                                   collect (eikonal.focus:make-list-row
@@ -396,7 +461,12 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
                                               :rows rows
                                               :cursor cursor
                                               :picker picker
-                                              :pane pane)))
+                                              :pane pane
+                                              :multi-select-p multi)))
+    ;; 多选预选推荐项（与 ask-pane 的 :default 一致）。
+    (when multi
+      (dolist (index (recommended-option-indices question))
+        (push index (eikonal.focus:cursor-marks cursor))))
     (unless pane
       (return-from %open-question-overlay nil))
     (setf (eikonal.editor.surface:document-surface-overlay-painter pane)
@@ -413,7 +483,7 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
 
 (defun %open-question-pane (frame pending question index count)
   (let ((labels (eikonal.editor.chat:option-labels question)))
-    (if (and labels (not (getf question :multi-select)))
+    (if labels
         (%open-question-overlay frame pending question labels)
         (let ((state (eikonal.editor.base:ask-pane
                       (%question-fields question index count)

@@ -118,6 +118,44 @@
                 (eikonal.editor.chat::pending-question-cancelled-p pending))
           (setf (getf cl-user::*result* :overlay-port-after)
                 (eikonal.clim:port-keyboard-input-focus port)))
+        ;; 多选 overlay：推荐项预勾、空格/数字勾选、确认后答案按行序。
+        (let* ((request '(:questions #((:question "Pick many?"
+                                        :multi-select t
+                                        :options #((:label "A")
+                                                   (:label "B (recommended)")
+                                                   (:label "C"))))))
+               (pending (eikonal.editor.chat::%make-pending-question request nil))
+               (question (aref (getf request :questions) 0))
+               (state (eikonal.editor.chat::%open-question-overlay
+                       frame pending question
+                       '("A" "B (recommended)" "C")))
+               (cursor (eikonal.editor.chat::question-overlay-state-cursor state)))
+          (setf (getf cl-user::*result* :multi-open) (and state t))
+          (setf (getf cl-user::*result* :multi-select-p)
+                (eikonal.editor.chat::question-overlay-state-multi-select-p state))
+          (setf (getf cl-user::*result* :multi-rows)
+                (length (eikonal.editor.chat::question-overlay-state-rows state)))
+          (setf (getf cl-user::*result* :multi-initial-marks)
+                (sort (copy-list (eikonal.focus:cursor-marks cursor)) #'<))
+          ;; 勾上第一项（推荐项 B 已经预勾）。
+          (eikonal.editor.chat::%question-overlay-toggle-mark state)
+          (setf (getf cl-user::*result* :multi-after-toggle)
+                (sort (copy-list (eikonal.focus:cursor-marks cursor)) #'<))
+          ;; 移到「确认」行（3）并确认。
+          (eikonal.focus:cursor-jump
+           cursor
+           (eikonal.focus:make-location
+            :navigable (eikonal.focus:location-navigable
+                        (eikonal.focus:cursor-location cursor))
+            :position 3 :revision 0))
+          (eikonal.editor.chat::%question-overlay-choose state)
+          (let ((answers (getf (eikonal.editor.chat::pending-question-answer pending)
+                               :answers)))
+            (setf (getf cl-user::*result* :multi-answer)
+                  (and answers (plusp (length answers))
+                       (getf (aref answers 0) :selected))))
+          (setf (getf cl-user::*result* :multi-closed)
+                (null (eikonal.editor.base::frame-question-focus frame))))
         (setf (getf cl-user::*result* :done) t))
     (error (condition)
       (setf cl-user::*error* condition))))
@@ -178,7 +216,23 @@
              (check "overlay 取消后 pending 标记 cancelled"
                     (getf result :overlay-cancelled))
              (check "overlay 取消后 port focus 恢复"
-                    (eq (getf result :before) (getf result :overlay-port-after))))))
+                    (eq (getf result :before) (getf result :overlay-port-after)))
+             (check "多选 overlay 打开"
+                    (getf result :multi-open))
+             (check "多选 overlay 标记 multi-select"
+                    (getf result :multi-select-p))
+             (check "多选行数 = 3 选项 + 确认 + 取消"
+                    (= 5 (getf result :multi-rows)))
+             (check "多选推荐项 B 预勾"
+                    (equal '(1) (getf result :multi-initial-marks)))
+             (check "多选勾上 A 后 marks = (0 1)"
+                    (equal '(0 1) (getf result :multi-after-toggle)))
+             (check "多选确认答案按行序 = A, B"
+                    (equalp (coerce '("A" "B (recommended)") 'vector)
+                            (getf result :multi-answer))
+                    (format nil "answer=~s" (getf result :multi-answer)))
+             (check "多选确认后 binding 关闭"
+                    (getf result :multi-closed)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

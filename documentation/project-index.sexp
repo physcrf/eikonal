@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:25:50"
- :commit "f65daf0f"
+ :generated "2026-12-12T08:28:51"
+ :commit "1d8eb50f"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -263,7 +263,7 @@
 (:PATH "code/gui/clim-esa/chat/chat-whale-apng.lisp" :SYSTEM "eikonal.editor/chat" :LINES 123 :PURPOSE "运行状态那只鲸鱼直接用 EIKONAL.IMAGE 的 APNG 播放。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat-whale-frames.lisp" :SYSTEM "eikonal.editor/chat" :LINES 313 :PURPOSE "运行状态那只鲸鱼的逐帧折线（fallback 数据，不是代码）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/chat.lisp" :SYSTEM "eikonal.editor/chat" :LINES 209 :PURPOSE "2026-11-02 LF1：本文件保留聊天状态/输入/对话 surface 的窗格类；" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/chat/questions-ask.lisp" :SYSTEM "eikonal.editor/files" :LINES 625 :PURPOSE "提问的界面：非阻塞 ASK-PANE、队列推进、超时与 ANSWER-USER-QUESTIONS。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/chat/questions-ask.lisp" :SYSTEM "eikonal.editor/files" :LINES 695 :PURPOSE "提问的界面：非阻塞 ASK-PANE、队列推进、超时与 ANSWER-USER-QUESTIONS。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/chat/questions.lisp" :SYSTEM "eikonal.editor/files" :LINES 221 :PURPOSE "2026-11-02 LF1：本文件保留问题卡片/选择框的渲染；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/command-outcome.lisp" :SYSTEM "eikonal.editor/surface" :LINES 289 :PURPOSE "命令结果协议（Cut 2）：一条执行路径 + 结构化结果。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/comment-commands.lisp" :SYSTEM "eikonal.editor/windows" :LINES 38 :PURPOSE "注释命令：行注释前缀由模式声明（见 BASE:MODE-COMMENT-SYNTAX）。" :PACKAGES NIL :IMPORTS NIL)
