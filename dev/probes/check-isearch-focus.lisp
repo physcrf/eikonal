@@ -147,6 +147,11 @@
                                 (equal "bet"
                                        (eikonal.editor.base::isearch-focus-query
                                         focus)))))))
+               (check "binding last-match 指向 beta 偏移 6"
+                      (let ((focus (gethash *frame*
+                                            eikonal.editor.base::*isearch-focuses*)))
+                        (eql 6 (eikonal.editor.base::isearch-focus-last-match
+                                focus))))
                (push-key :return :character #\Return)
                (check "接受后 isearch binding 关闭"
                       (wait-until

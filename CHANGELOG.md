@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第八片：last-match 归 binding**：`isearch-focus-frame` 增加
+  `last-match`，document 路径 symbol-macrolet 同时绑定 query/last-match；
+  `check-isearch-focus` 15/0 增 last-match == 6 断言。buffer 路径仍是局部。
+
 - **2026-12-12 FM1.4 第七片：document isearch query 存进 binding**：document
   路径用 `symbol-macrolet` 把局部 `query` 绑到 `isearch-focus-query`，labels
   (show/refresh/search-now) 全部读写 binding 槽；check-isearch-focus 14/0 仍通过。

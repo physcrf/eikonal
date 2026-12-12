@@ -1227,7 +1227,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 顺带修了真实 bug：`document-line-column-position` 在 base 包是未绑定的内部符号，
   isearch/query-replace 调用它会在运行时未定义；现在显式走
   `eikonal.buffer:document-line-column-position`。
-- 新探针 `dev/probes/check-isearch-focus.lisp` **14/0**：合成 C-s "bet" RET（caret
+- 新探针 `dev/probes/check-isearch-focus.lisp` **15/0**：合成 C-s "bet" RET（caret
   到 beta、binding 关闭、port 恢复）、C-s "zzz" ESC（caret 回 origin）。
 - 未做：查询串仍是 local 变量，没有收进 binding 的 async session；read-gesture
   循环仍是私有的。
@@ -1355,6 +1355,14 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   接受/取消路径不变）。
 - 仍未做：buffer 路径仍是局部 query；`last-match` 仍是局部；read-gesture 循环
   仍是私有的。
+
+### FM1.4 第八片：last-match 也归 binding（2026-12-12）
+
+- `isearch-focus-frame` 加 `last-match` 槽（打开时清空）；document 路径的
+  symbol-macrolet 同时把 `last-match` 绑到 binding，show/refresh/abort 的
+  命中偏移读写都落到 binding。
+- `check-isearch-focus` 15/0 增“last-match == 6”断言。
+- 仍未做：buffer 路径仍是局部 query/last-match；read-gesture 循环仍私有。
 
 **未做（FM1.2 仍开着）**：
 

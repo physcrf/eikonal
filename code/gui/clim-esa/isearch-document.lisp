@@ -198,10 +198,11 @@
                            0)
                        (eikonal.editor.surface:document-surface-flat-position
                         document original-caret)))
-           (last-match nil))
+           )
       (when cursor (eikonal.focus:cursor-begin-transaction cursor))
       (let ((focus (isearch-focus-open frame pane cursor)))
-        (symbol-macrolet ((query (isearch-focus-query focus)))
+        (symbol-macrolet ((query (isearch-focus-query focus))
+                              (last-match (isearch-focus-last-match focus)))
       (labels ((show (offset)
                  (setf last-match offset)
                  (let* ((start (eikonal.editor.surface:document-surface-position-from-flat document offset))
