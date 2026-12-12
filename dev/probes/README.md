@@ -101,7 +101,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-split-layout.lisp` | CG1.6：manual-hrack 分窗，group 变换 0/361、surface 左右分开（4 项） |
 | `check-multi-frame-focus.lisp` | FM1.3：两个离屏 editor frame，分别 focus-gained；只有 active frame 是 `:active`，另一个被标 `:inactive`；frame-exit 会从 registry 摘掉（8 项；不验真实 WM） |
 | `check-os-focus.lisp` | FM1.3：`frame-focus-state` 可读可写；focus-gained/lost、minimize 状态与 port focus 恢复；`frame-accepts-key-p` 跟着状态走（16 项；离屏 frame；含 minimize/restore） |
-| `check-split-pane-focus.lisp` | FM1.3 第一片：点额外分窗后 `editor-window`/`main-surface-current-pane`/`document-surface-focus-pane` 都换过去、只有它画活动光标、port focus 跟着走；再点旧窗格与 `C-x o` 都能翻回；关闭 active pane 后剩下的窗格接管焦点/port/光标（23 项；离屏 frame） |
+| `check-split-pane-focus.lisp` | FM1.3 第一片：点额外分窗后 `editor-window`/`main-surface-current-pane`/`document-surface-focus-pane` 都换过去、只有它画活动光标、port focus 跟着走；再点旧窗格与 `C-x o` 都能翻回；关闭 active pane 后剩下的窗格接管焦点/port/光标（24 项；离屏 frame） |
 | `check-rotate-window.lisp` | CG1.6：分窗方向 horizontal↔vertical 旋转，窗格 bbox 跟着改（6 项） |
 | `check-window-close.lisp` | CG1.6：delete-window 删主窗格时提升 extra、delete-other 归 1（4 项） |
 | `check-separator-drag.lisp` | CG1.6：分隔条 press/motion/release 直接驱动，聊天列 392→422（3 项） |
@@ -118,7 +118,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-cursor-writes.py` | FM1.5：`view-state-caret`/`edit:point`/`edit:move-cursor-to-line` 直写清单与棘轮（total 49（合法写入口已排除），`dev/cursor-writes.json`，只降不升；`make cursor-writes[-check]`） |
 | `check-focus-rederive.py` | FM1.6 前置：`current-window`/`present-window` 二次推导清单与棘轮（total 16，`dev/focus-rederive.json`，只降不升；`make focus-rederive[-check]`） |
 | `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 292/0、1000 次每键移动不构造 transition/plan（23 项） |
-| `check-text-pane-focus.lisp` | FM1.6/FM1.5：真实文本窗格输入 "abc"、←← →，caret 是 session 的规范 document position、唯一 active cursor、无 binding（23 项；离屏 frame） |
+| `check-text-pane-focus.lisp` | FM1.6/FM1.5：真实文本窗格输入 "abc"、←← →，caret 是 session 的规范 document position、唯一 active cursor、无 binding（24 项；离屏 frame） |
 | `check-focus-golden.lisp` | FM1.6：同一问题框两次打开的像素幂等（正文/浮层区，排除底部状态条）、取消后回到打开前、移行会变（5 项；离屏渲染，不是跨机 golden） |
 | `check-focus-latency.lisp` | FM1.6：真实离屏 frame 的焦点操作延迟——分窗点击、问题框打开/关闭、问题框移行（局部重画）、M-x binding 打开/关闭；打印 p50/p95/max，预算 200ms（8 项） |
 | `check-picker-i18n.lisp` | FM1.2/FM1.6：picker 纯层的 CJK/RTL 行标签保留、next/环绕后标签身份不变（4 项；不验字体/RTL 排版） |

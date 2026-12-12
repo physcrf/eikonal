@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5：坏 caret clamp 到合法末尾**：`%safe-document-end-position`
+  取末文字节点末尾/末尾缝隙，替代原来的 0:0 兜底；`check-text-pane-focus` 24/0
+  断言 `99:0` 读成 `(0,3)`（文本末尾）而不是开头。
+
 - **2026-12-12 FM1.2/FM1.6：picker CJK/RTL 标签纯层测试**：新增
   `check-picker-i18n` 4/0——中文/日文/希伯来/阿拉伯标签在 list-navigable/
   list-cursor 中保留，next/环绕后标签身份不变；不验字体/RTL 排版。

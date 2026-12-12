@@ -247,6 +247,19 @@ builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERRO
                  :view-state (or view-state (make-view-state))
                  :read-only read-only))
 
+(defun %safe-document-end-position (document)
+  "DOCUMENT 的合法末尾位置；节点数/末节点异常时退到 0:0。"
+  (let ((count (ignore-errors (doc:document-node-count document))))
+    (if (or (null count) (zerop count))
+        (doc:make-document-position 0 0)
+        (let* ((last (1- count))
+               (node (ignore-errors (doc:document-node-at document last))))
+          (cond
+            ((null node) (doc:make-document-position 0 0))
+            ((eq (doc:node-kind node) :text)
+             (doc:make-document-position last (length (doc:node-text node))))
+            (t (doc:make-document-position count 0)))))))
+
 (defun session-focus-cursor (session)
   "SESSION 的 text-cursor 镜像（懒建）；location 总是当前规范化 caret。
 
@@ -261,8 +274,8 @@ caret 写入同步。"
                              (%canonical-document-position
                               document (view-state-caret state)))
                            ;; 外部编辑可能把旧 caret 留在已经不存在的节点上：
-                           ;; 读 cursor 时退到 document 末尾，不让坏位置流出去。
-                           (doc:make-document-position 0 0))
+                           ;; 读 cursor 时退到合法末尾，不让坏位置/错误开头流出去。
+                           (%safe-document-end-position document))
                        (view-state-caret state)))
          (location (eikonal.focus:make-location
                     :navigable document

@@ -77,6 +77,7 @@
           (setf cl-user::*preview*
                 (list :bad-index 99
                       :index (eikonal.document:document-position-index position)
+                      :offset (eikonal.document:document-position-offset position)
                       :valid (not (null (ignore-errors
                                           (eikonal.buffer:document-position-line-column
                                            document position)))))))
@@ -252,7 +253,10 @@
                                  (/= 99 (getf clamp :index)))
                             (format nil "~s" clamp))
                      (check "bad index 不是 99"
-                            (= 99 (getf clamp :bad-index)))))
+                            (= 99 (getf clamp :bad-index)))
+                     (check "clamp 到文本末尾而不是开头"
+                            (plusp (or (getf clamp :offset) 0))
+                            (format nil "~s" clamp))))
                (check "移动后 session cursor 与 caret 仍同步"
                       (cursor-matches-caret-p (getf *pane* :pane)
                                               (getf *pane* :session)
