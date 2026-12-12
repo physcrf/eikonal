@@ -23,7 +23,9 @@
                "eikonal.clim.esa"
                "eikonal.clim"
                ;; CG1.3：候选行/光标用 TYPESET-HIGHLIGHT-RECORD。
-               "eikonal.typesetting.clim")
+               "eikonal.typesetting.clim"
+               ;; FM1.4：M-x 的选中项用 eikonal.focus 的 list cursor（唯一指针）。
+               "eikonal.focus")
   :serial t
   :components ((:file "packages")
                (:file "smex")))

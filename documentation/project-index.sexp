@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:41:22"
- :commit "f5e2ca4c"
+ :generated "2026-12-12T08:45:15"
+ :commit "cce5c5d3"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -35,7 +35,7 @@
 (:NAME "eikonal.presentation" :LAYER "presentation" :DIRECTORY "code/presentation/" :SOURCE-FILE "code/presentation/eikonal.presentation.asd" :DESCRIPTION "Node -> presentation projection: handles, kinds, and the CLIM-free type map." :DEPS ("eikonal.document") :EXTERNAL-P NIL)
 (:NAME "eikonal.project" :LAYER "工具" :DIRECTORY "code/project/" :SOURCE-FILE "code/project/eikonal.project.asd" :DESCRIPTION "ASDF 图与文件元数据的按需查询面（开发工具，不参与运行时分层）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.rich-text" :LAYER "内容样式" :DIRECTORY "code/rich-text/" :SOURCE-FILE "code/rich-text/eikonal.rich-text.asd" :DESCRIPTION "Rich text objects and the single content-style pipeline" :DEPS ("eikonal.editor.base" "eikonal.clim" "eikonal.base" "eikonal.document" "eikonal.text.editing") :EXTERNAL-P NIL)
-(:NAME "eikonal.smex" :LAYER "应用" :DIRECTORY "code/smex/" :SOURCE-FILE "code/smex/eikonal.smex.asd" :DESCRIPTION "M-x enhanced selector: fuzzy matching, usage ranking, overlay" :DEPS ("eikonal.editor/commands" "eikonal.editor.base" "eikonal.rich-text" "eikonal.document" "eikonal.theme" "eikonal.clim.esa" "eikonal.clim" "eikonal.typesetting.clim") :EXTERNAL-P NIL)
+(:NAME "eikonal.smex" :LAYER "应用" :DIRECTORY "code/smex/" :SOURCE-FILE "code/smex/eikonal.smex.asd" :DESCRIPTION "M-x enhanced selector: fuzzy matching, usage ranking, overlay" :DEPS ("eikonal.editor/commands" "eikonal.editor.base" "eikonal.rich-text" "eikonal.document" "eikonal.theme" "eikonal.clim.esa" "eikonal.clim" "eikonal.typesetting.clim" "eikonal.focus") :EXTERNAL-P NIL)
 (:NAME "eikonal.text.editing" :LAYER :EXTERNAL :DIRECTORY "text-editing/" :SOURCE-FILE "text-editing/eikonal.text.editing.asd" :DESCRIPTION "Protocols and implementations for text editing operations." :DEPS ("alexandria" "eikonal.utilities.print-items") :EXTERNAL-P T)
 (:NAME "eikonal.theme" :LAYER "主题" :DIRECTORY "code/theme/" :SOURCE-FILE "code/theme/eikonal.theme.asd" :DESCRIPTION "Faces and loadable custom themes for eikonal" :DEPS ("eikonal.clim" "asdf") :EXTERNAL-P NIL)
 (:NAME "eikonal.typesetting" :LAYER "排版" :DIRECTORY "code/typesetting/" :SOURCE-FILE "code/typesetting/eikonal.typesetting.asd" :DESCRIPTION "文本排版内核：盒模型、度量、断行、布局与查询" :DEPS ("eikonal.document") :EXTERNAL-P NIL)
@@ -90,7 +90,7 @@
 (:PATH "code/chat/harness/harness-context-providers.lisp" :SYSTEM "eikonal.chat.harness" :LINES 109 :PURPOSE "editor context for prompt sections (RH1.3)" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-delegation.lisp" :SYSTEM "eikonal.chat.harness" :LINES 165 :PURPOSE "自 HARNESS.LISP 拆出：委派行：subagent 一族与 workflow-plan。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-deployment.lisp" :SYSTEM "eikonal.chat.harness" :LINES 270 :PURPOSE "自 HARNESS.LISP 拆出：deployment 持有/释放与会话 open/close/interrupt。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-devtools.lisp" :SYSTEM "eikonal.chat.harness" :LINES 643 :PURPOSE "HARNESS-DEVTOOLS --- in-image compile/introspection tools for the agent." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-devtools.lisp" :SYSTEM "eikonal.chat.harness" :LINES 664 :PURPOSE "HARNESS-DEVTOOLS --- in-image compile/introspection tools for the agent." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-document-context.lisp" :SYSTEM "eikonal.chat.harness" :LINES 128 :PURPOSE "HARNESS-DOCUMENT-CONTEXT --- EM2 P0: 当前文档页的上下文段。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-editor-tools.lisp" :SYSTEM "eikonal.chat.harness" :LINES 89 :PURPOSE "自 HARNESS.LISP 拆出：编辑器桥的三个工具。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-eval-batch.lisp" :SYSTEM "eikonal.chat.harness" :LINES 58 :PURPOSE "the EVAL-BATCH tool (LV1 V1)" :PACKAGES NIL :IMPORTS NIL)
@@ -109,8 +109,8 @@
 (:PATH "code/chat/harness/harness-tool-registration-buffers.lisp" :SYSTEM "eikonal.chat.harness" :LINES 196 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-tool-registration-edit.lisp" :SYSTEM "eikonal.chat.harness" :LINES 229 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-tool-registration-inspect.lisp" :SYSTEM "eikonal.chat.harness" :LINES 370 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-tool-registration-platform.lisp" :SYSTEM "eikonal.chat.harness" :LINES 1941 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-tool-registration.lisp" :SYSTEM "eikonal.chat.harness" :LINES 177 :PURPOSE "自 HARNESS.LISP 拆出：编辑器工具注册。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-tool-registration-platform.lisp" :SYSTEM "eikonal.chat.harness" :LINES 2256 :PURPOSE "register-editor-tools 的工具定义（GB1：按族拆开，见 harness-tool-registration.lisp）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-tool-registration.lisp" :SYSTEM "eikonal.chat.harness" :LINES 181 :PURPOSE "自 HARNESS.LISP 拆出：编辑器工具注册。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-workflow.lisp" :SYSTEM "eikonal.chat.harness" :LINES 168 :PURPOSE "自 HARNESS.LISP 拆出：原生顺序 workflow 工具。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/packages.lisp" :SYSTEM "eikonal.chat.harness" :LINES 24 :PURPOSE "定义 eikonal.chat.harness 包：把 harness 接成聊天后端所要导出的符号（后端类本身、它选哪一" :PACKAGES ("EIKONAL.CHAT.HARNESS") :IMPORTS NIL)
 (:PATH "code/chat/history.lisp" :SYSTEM "eikonal.chat" :LINES 101 :PURPOSE "聊天输入框的历史：像 bash/readline 那样按上下键翻。" :PACKAGES NIL :IMPORTS NIL)
@@ -464,7 +464,7 @@
 (:PATH "code/rich-text/packages.lisp" :SYSTEM "eikonal.rich-text" :LINES 102 :PURPOSE "包 EIKONAL.RICH-TEXT：一个字符串加属性组成的行内对象，以及内容样式的唯一入口。" :PACKAGES ("EIKONAL.RICH-TEXT" "EIKONAL.RICH-TEXT.API") :IMPORTS ("EIKONAL.BASE" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.TEXT.EDITING"))
 (:PATH "code/rich-text/rich-text.lisp" :SYSTEM "eikonal.rich-text" :LINES 346 :PURPOSE "rich-text.lisp — rich text is a Lisp object" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/smex/packages.lisp" :SYSTEM "eikonal.smex" :LINES 89 :PURPOSE "包 EIKONAL.SMEX：M-x 的增强选择器（core 组件）。" :PACKAGES ("EIKONAL.SMEX") :IMPORTS ("EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE" "EIKONAL.THEME"))
-(:PATH "code/smex/smex.lisp" :SYSTEM "eikonal.smex" :LINES 1367 :PURPOSE "smex：参考 Emacs ido / smex 的 M-x 增强选择器。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/smex/smex.lisp" :SYSTEM "eikonal.smex" :LINES 1430 :PURPOSE "smex：参考 Emacs ido / smex 的 M-x 增强选择器。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces-builtin.lisp" :SYSTEM "eikonal.theme" :LINES 266 :PURPOSE "内置 face 的 defface 数据。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces-resolve.lisp" :SYSTEM "eikonal.theme" :LINES 213 :PURPOSE "face 的注册/查询、颜色与 text style 换算、用户覆盖。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/theme/faces.lisp" :SYSTEM "eikonal.theme" :LINES 179 :PURPOSE "2026-11-02 LF1：本文件保留 FACE 结构、错误条件、规格规范化与显示条件；" :PACKAGES NIL :IMPORTS NIL)

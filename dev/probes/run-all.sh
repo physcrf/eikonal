@@ -66,6 +66,7 @@ probes=(
   check-esa-umbrella
   check-esa-deps
   check-smex-core
+  check-smex-focus
   check-smex-provider
   check-typing-latency
 )

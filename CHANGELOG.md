@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第一片：M-x 选中项走 list cursor**：`smex-session` 去掉裸
+  `selected`，改用 `eikonal.focus:list-cursor` + 派生 `list-navigable`；
+  `smex-session-selected` 变成派生访问器，候选重建按名字保选中，直接写候选也会
+  同步 navigable/cursor。`eikonal.smex` 依赖 `eikonal.focus`。
+  `check-smex-focus` 11/0；既有 smex-core 33/0、provider 26/0、latency 12/0；
+  `make test`/`make smoke` 全绿。偏差：M-x 仍是私有 read-gesture + 迷你缓冲 port
+  focus，没有 `:mx` binding/async session；补全/isearch 未动。
+
 - **2026-12-12 FM1.3 第二片：OS/frame 焦点（focus-gained）**：`eikonal` frame 加
   `os-focus-state`，实现 `frame-focus-state`/`handle-frame-focus`；top-level sheet
   收到 `window-manager-focus-event` 后标 `:active` 并把 port focus 从顶层面板还给

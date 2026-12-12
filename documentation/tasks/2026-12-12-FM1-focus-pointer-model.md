@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained 完成，focus-lost/多 frame 未接；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained 完成，focus-lost/多 frame 未接；FM1.4 第一片（M-x 选中项 cursor）完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -657,7 +657,7 @@ last-transition: {from, to, cause, generation, damage}
 - 验收：分窗点击后键/画/行号同源；失焦/恢复、关闭 active pane、resize 中切换；
   `check-focus-singularity` 分窗组 + `check-focus-transition`；分窗切换不整帧重放。
 
-### FM1.4 派生 cursor：M-x / 补全 / isearch
+### FM1.4 派生 cursor：M-x / 补全 / isearch（第一片完成，2026-12-12）
 
 - 派生 navigable：source、query、映射回源位置、失效规则。
 - M-x：候选序列 + 查询 + activate=执行；底层 binding 不变，modal 退出恢复。
@@ -1090,6 +1090,35 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   多 frame 只有 OS-active 收键」需要 CLIM 侧新增事件/端口钩子（跨仓，另开切片）。
 - `:hidden` 目前只由 API 设置，没有接 minimize/restore；多 frame 路由仍按
   `*application-frame*`。
+
+### FM1.4 第一片：M-x 选中项走 list cursor（2026-12-12）
+
+**改动**：
+
+- `smex-session` 去掉裸 `selected` 槽，改成 `cursor`（`eikonal.focus:list-cursor`）
+  + `navigable`（派生 `list-navigable`，行 label = 候选名）；`smex-session-selected`
+  与 `(setf ...)` 变成派生访问器，14 个调用点语义不变。
+- `smex-session-rebuild` 在候选变化时重建 navigable/cursor，并按候选名保住旧选中项；
+  `(setf smex-session-candidates)` 也同步重建，探针/旧代码直接写候选不会留下长度
+  不匹配的 cursor。
+- `eikonal.smex` 依赖 `eikonal.focus`（纯层，无环）；`make systems`/`make index`
+  已重生成。
+
+**验证**：
+
+- 新探针 `dev/probes/check-smex-focus.lisp` **11/0**：reset 后 -1、写候选后默认 0、
+  cursor/navigable 同步、setf selected、`cursor-move` 上下 wrap、重建按名字保
+  beta/gamma、reset 回空。
+- 既有 M-x 探针无回归：`check-smex-core` 33/0、`check-smex-provider` 26/0、
+  `check-smex-latency` 12/0（16 字符仍只重画 1 次）。
+- `make test` 全绿，`make smoke` 22/0。
+
+**未做**：
+
+- M-x 仍是私有 `read-gesture` 循环 + 迷你缓冲 port focus（legacy-mx 2 处），没有
+  `:mx` modal binding、没有 drain/cancel 合同；查询字符串仍是独立 `chars` 数组，
+  不是 binding 的 async session。
+- 补全、isearch 仍是各自状态/循环。
 
 **未做（FM1.2 仍开着）**：
 

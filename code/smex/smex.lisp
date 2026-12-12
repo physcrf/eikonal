@@ -284,16 +284,85 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
 ;;; ---------------------------------------------------------------------------
 
 (defstruct (smex-session
-             (:constructor make-smex-session
+             (:constructor %make-smex-session
                  (frame &key command-table prompt)))
   frame
   (command-table nil)
   (prompt "M-x ")
   (query "" :type string)
   (candidates '())
-  (selected -1 :type integer)
+  ;; FM1.4：选中项是 EIKONAL.FOCUS 的 list cursor + 派生 list-navigable；
+  ;; 不再另存一个裸 index。`smex-session-selected` 是派生访问器。
+  (cursor nil)
+  (navigable nil)
   (scroll 0 :type integer)
   (overlay nil))
+
+(defun make-smex-session (frame &key command-table prompt)
+  (let ((session (%make-smex-session frame
+                                     :command-table command-table
+                                     :prompt (or prompt "M-x "))))
+    (smex-session-rebuild session)
+    session))
+
+(defun (setf smex-session-candidates) (value session)
+  "写候选时同步派生 navigable/cursor；直接 setf 的调用方（探针/旧代码）不会留下
+   长度不匹配的 cursor。"
+  (setf (slot-value session 'candidates) value)
+  (when (fboundp 'smex-session-rebuild)
+    (smex-session-rebuild session))
+  value)
+
+(defun smex-session-selected (session)
+  "选中项在候选列表里的序号；没有候选给 -1（派生自 cursor）。"
+  (let* ((cursor (smex-session-cursor session))
+         (location (and cursor (eikonal.focus:cursor-location cursor))))
+    (if location (eikonal.focus:location-position location) -1)))
+
+(defun (setf smex-session-selected) (value session)
+  (let* ((cursor (smex-session-cursor session))
+         (location (and cursor (eikonal.focus:cursor-location cursor))))
+    (when location
+      (setf (eikonal.focus:cursor-location cursor)
+            (eikonal.focus:make-location
+             :navigable (eikonal.focus:location-navigable location)
+             :position value
+             :revision 0))))
+  value)
+
+(defun smex-candidate-label (candidate)
+  "候选的显示名；探针里用过符号/字符串，这里保持宽容（真实候选是结构体）。"
+  (if (typep candidate 'smex-candidate)
+      (smex-candidate-name candidate)
+      (princ-to-string candidate)))
+
+(defun smex-session-rebuild (session &key preserve-name)
+  "按 CANDIDATES 重建派生 navigable 与 cursor；按名字尽量保住旧选中项。"
+  (let* ((candidates (smex-session-candidates session))
+         (rows (coerce (loop for candidate in candidates
+                             for index from 0
+                             collect (eikonal.focus:make-list-row
+                                      :label (smex-candidate-label candidate)
+                                      :id (and (typep candidate 'smex-candidate)
+                                               (smex-candidate-command candidate))
+                                      :source-index index))
+                       'vector))
+         (navigable (eikonal.focus:make-list-navigable :rows rows :wrap-p t))
+         (index (if (null candidates)
+                    -1
+                    (or (and preserve-name
+                             (position preserve-name candidates
+                                       :key #'smex-candidate-label
+                                       :test #'string-equal))
+                        0))))
+    (setf (smex-session-navigable session) navigable)
+    (setf (smex-session-cursor session)
+          (make-instance 'eikonal.focus:list-cursor
+                         :location (eikonal.focus:make-location
+                                    :navigable navigable
+                                    :position index
+                                    :revision 0)))
+    session))
 
 (defvar *smex-sessions* (make-hash-table :test #'eq)
   "frame -> SMEX-SESSION。选择状态按 frame 隔离；同 buffer 两窗互不影响。")
@@ -311,9 +380,9 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
         (smex-session-prompt session) (or prompt "M-x ")
         (smex-session-query session) ""
         (smex-session-candidates session) '()
-        (smex-session-selected session) -1
         (smex-session-scroll session) 0
         (smex-session-overlay session) nil)
+  (smex-session-rebuild session :preserve-name nil)
   session)
 
 (defun smex-session-follow-selection (session)
@@ -1144,14 +1213,8 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                                             (smex-candidate-name previous)))
                         (candidates (smex-candidates command-table (text))))
                    (setf (smex-session-query session) (text)
-                         (smex-session-candidates session) candidates
-                         (smex-session-selected session)
-                         (if (null candidates)
-                             -1
-                             (or (position previous-name candidates
-                                           :key #'smex-candidate-name
-                                           :test #'string-equal)
-                                 0)))))
+                         (smex-session-candidates session) candidates)
+                   (smex-session-rebuild session :preserve-name previous-name)))
                (show-heightened-minibuffer ()
                  ;; 浮层画不出来时退回单行显示；错误不能把 M-x 一起带走。
                  (setf overlay
