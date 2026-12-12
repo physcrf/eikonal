@@ -49,6 +49,7 @@ probes=(
   check-focus-transition
   check-focus-fuzz
   check-focus-latency
+  check-focus-golden
   check-focus-bench
   check-question-ask
   check-question-choice

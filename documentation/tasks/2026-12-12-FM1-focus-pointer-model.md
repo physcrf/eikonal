@@ -1136,6 +1136,9 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 ### FM1.6 第一片：纯层统一性矩阵（2026-12-12）
 
+- 新探针 `dev/probes/check-focus-golden.lisp` **5/0**：同一问题框打开两次，正文/
+  浮层区逐像素一致（diff 0）；取消后回到打开前（diff 0）；移动选中行 diff
+  19473；打开 diff 15511。比较排除底部 16px 状态条（时钟/位置）。
 - 新探针 `dev/probes/check-focus-latency.lisp` **8/0**：真实离屏 frame 上记录
   分窗点击 p95 **14.7ms**、问题框打开 **23.5ms**、关闭 **6.2ms**、移行（局部重画）
   **6.1ms**、M-x binding 打开 **1.8ms**、关闭 **0.006ms**（预算 200ms）。
