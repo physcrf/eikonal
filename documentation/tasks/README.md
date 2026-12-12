@@ -49,14 +49,16 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列：FM1、FM2、FM3 均已完成（带偏差，2026-12-12）。** FM1 = 模型/消费者
+**当前队列：FM1、FM2、FM3 均已完成（带偏差，2026-12-12）；UC1 已立规划（design，2026-12-12，未开工）。** FM1 = 模型/消费者
 （FM1.0–FM1.6 主体 + FM1.7.0–7.6；7.8 收口；7.7 移 FM3；偏差：caret 28 未到
 ≤10、活窗 L3 未跑）；FM2 = 全局 manager + S4b/S4c（CE0–CE6；偏差：per-frame、
 hit-test、GUI 方向键、live L3、FM2.3 只读输出）；FM3 = ASK-PANE 自绘表单
-（F3.0–F3.6；偏差：OS 级键注入受阻、活窗未逐项跑 Esc/校验/超时/点击）。** EM1/EM2/EM3 已随 [batch9](../archive/2026-12-archive-batch9.tar.gz) 归档（2026-12-12）；新工作先在 §0 建任务文件、登记队列。SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；
+（F3.0–F3.6；偏差：OS 级键注入受阻、活窗未逐项跑 Esc/校验/超时/点击）。** EM1/EM2/EM3 已随 [batch9](../archive/2026-12-archive-batch9.tar.gz) 归档（2026-12-12）；新工作先在 §0 建任务文件、登记队列。SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；UC1 是 DC1 之后的真统一任务，先做 UC0 审计/红基线，见
+[2026-12-12-UC1-cursor-selection-single-truth.md](2026-12-12-UC1-cursor-selection-single-truth.md)。
 
 | 线 | 任务文件 | 状态 | 结果 |
 | :--- | :--- | :--- | :--- |
+| UC1 光标/选区单一真相：统一 cursor、selection 与投影（真统一） | [2026-12-12-UC1-cursor-selection-single-truth.md](2026-12-12-UC1-cursor-selection-single-truth.md) | **design（2026-12-12）**，未开工 | UC0–UC9 规划：一个 cursor 类（`document-cursor` 做 `focus:text-cursor` 兼容子类）、一个 selection 真相（cursor anchor/active，site/pane/view-state 全部投影）、投影/命中/damage 走 focus 协议、全单位 parity、子环境单入口、L2 binding；目标棘轮 cursor writes 28→GUI 仅适配器/总 ≤5、port 13→≤3、rederive 16→≤5。先做 UC0 审计/红基线，见文件 §1/§4。 |
 | DC1 document cursor 纯层运动基底（不涉及 GUI） | [2026-12-12-DC1-document-cursor-pure-motion.md](2026-12-12-DC1-document-cursor-pure-motion.md) | 完成（2026-12-12） | D0 红基线（538 检查/201 失败）→ D1 `document-motion` 引擎 + D2 结构单位 + D3 word/sentence/paragraph + D4 apply/map-items/items/region/delete + D5 focus 改委托 + D6 fuzz/性能 + D7 文档。units 546/0、parity 313/0、fuzz 1000 步 0 失败（move=784/delete=216/boundary=241）、navigable 26/0、`make test` 383/0、test-fast 414/0；1MB 文档 item 10k p95 10µs、word/paragraph p95 30µs。偏差：line 保留列与 focus 行首的差异显式钉住、paragraph forward 与 GUI 的「本段末」不同（按已确认 A 口径）、tree line 与 GUI 去重未做，见文件 §7.3。 |
 | FM2 S4b/S4c 子环境焦点：表格单元格与数学公式的 navigable 适配 | [2026-12-12-FM2-S4bc-child-environment-focus.md](2026-12-12-FM2-S4bc-child-environment-focus.md) | 完成（带偏差，2026-12-12） | CE0 红基线 → CE1 位置派生 scope（`navigable-at`+provider、`table-navigable`、session/pane 接线）→ CE2 表格纯层单位 `document-table-motion` + Tab 退出 + GUI 单入口 → CE3 跨仓 `formula-navigable`（:token/:subexpression、可逆包装、priority 30）→ CE4 `navigable-focus-summary`、`editor state :scope`（schema 4）、失效快照回退 → CE5 只读统一 + 单入口审计；CE6 收口。数字：scope 17/0、table 25/0、tab 9/0、formula 17/0、child-restore 12/0、math navigable 12/0、ui-state 15/0；test 383/0、focus-acceptance 全绿、smoke 22/0。偏差：hit-test 未实现、GUI 方向键仍走 inline-object、:script 未接、只读 session 不反映、非矩形行、**活窗 L3 未跑**、只读输出留 FM2.3；详见文件 §9。 |
 | FM2 全局焦点管理器：context registry + modal stack + history | [2026-12-12-FM2-global-focus-manager.md](2026-12-12-FM2-global-focus-manager.md) | 完成（带偏差，2026-12-12） | S0 `eikonal.focus` manager（registry/modal LIFO/有界 history/事务回滚/子环境协议）、S1 影子审计、S2 GUI pane manager（A→B→A 恢复 caret、关闭无悬空）、S3 question/I-search/M-x/ASK-PANE 的 enter/leave、S4a document 的 character/word/line/paragraph；套件 414/0，7 个新探针 33/0、20/0、31/0、20/0、15/0、22/0、26/0。偏差：manager per-frame、restore-target 保留、跨 frame history、S5 清理部分完成（restore-target/活窗 L3 未做），见文件 §9.3；S4b/S4c 已由子任务 CE0–CE6 完成。 |

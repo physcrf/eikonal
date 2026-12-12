@@ -105,7 +105,12 @@
 
 ### 当前任务
 
-**当前任务：FM1、FM2、FM3 均已完成（带偏差）。**
+**当前任务：FM1、FM2、FM3 均已完成（带偏差）；UC1 规划已立（design，未开工）。**
+UC1（[任务页](tasks/2026-12-12-UC1-cursor-selection-single-truth.md)）是 DC1 之后的
+“真统一”规划：一个 cursor 类（`document-cursor` 做 `focus:text-cursor` 兼容子类）、
+一个 selection 真相（cursor anchor/active；site/pane/view-state 访问器全部投影）、
+投影/命中/damage 走 focus 协议、全单位 parity、子环境单入口、L2 binding。切片
+UC0–UC9；先做 UC0 审计/红基线。未开工，状态以任务页 §8 为准。
 FM1（[任务页](tasks/2026-12-12-FM1-focus-pointer-model.md)）产出
 [focus-model.md](focus-model.md)（L0–L3、CL 协议、GUI 运行时合同）与
 `code/focus/` 纯层；FM1.7.0–7.6 完成 GUI 运动去重（删 6 个 document-cursor
