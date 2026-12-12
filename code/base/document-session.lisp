@@ -74,9 +74,9 @@ today.  It is an extension point: packages may ask whether they are inside a
 command transaction without depending on the command loop.")
 
 (defclass document-view-state ()
-  ((%caret :initarg :caret
-           :initform (doc:make-document-position 0 0)
-           :accessor view-state-caret)
+  ((%caret-cache :initarg :caret
+                 :initform (doc:make-document-position 0 0)
+                 :accessor %view-state-caret-cache)
    (%selection :initarg :selection :initform nil :accessor view-state-selection)
    ;; FM1.5：session caret 的 cursor 镜像。display 仍读 %CARET；这个 cursor 先在
    ;; 值层与 caret 同步，下一步再把 display/hit-test 切过来。
@@ -101,6 +101,34 @@ command transaction without depending on the command loop.")
 它**不进 document**：同一份 document 可以在两个窗格里各有一个光标。光标是 document
 position，选区是 document range（没有选区时是 NIL），mark 是选区的锚点，滚动是界面
 自己的数值。"))
+
+(defun view-state-caret (state)
+  "VIEW-STATE 的 caret：cursor 存在后 cursor 是真相，cache 只是 cursor 创建前的值。
+
+FM1.5：显示、hit-test、命令层都读这个访问器，于是 caret 不再有两套拼法。
+"
+  (let ((cursor (view-state-focus-cursor state)))
+    (if cursor
+        (eikonal.focus:location-position (eikonal.focus:cursor-location cursor))
+        (%view-state-caret-cache state))))
+
+(defun (setf view-state-caret) (value state)
+  "写 caret：同时更新 cache 与（已存在的）cursor location；cursor 是真相。"
+  (let* ((cursor (view-state-focus-cursor state))
+         (location (and cursor (eikonal.focus:cursor-location cursor)))
+         (document (and location (eikonal.focus:location-navigable location)))
+         (position (if document
+                       (or (ignore-errors
+                             (doc:document-position-canonical document value))
+                           value)
+                       value)))
+    (setf (%view-state-caret-cache state) position)
+    (when (and cursor location)
+      (setf (eikonal.focus:cursor-location cursor)
+            (eikonal.focus:make-location
+             :navigable document :position position
+             :revision (and document (doc:document-revision document)))))
+    position))
 
 (defun view-state-package-state (state key &optional default)
   "STATE 里 KEY 这个包私有状态；没有时 DEFAULT。"

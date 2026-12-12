@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第四片：cursor 成为 caret 真相**：view-state 的 caret 槽
+  改为 cache + 派生访问器；cursor 存在时 `view-state-caret`/`(setf ...)` 都走
+  cursor location（规范位置），GUI 直写路径也不再绕过 cursor。显示仍读 cursor。
+  caret-point 16/0、text-pane 10/0、isearch/question/completion/split/os/
+  transition 探针与 `make test`/`make smoke` 全绿。cursor 仍无 preview/commit
+  事务，hit-test API 未收口。
+
 - **2026-12-12 FM1.5 第三片：display caret 读 cursor 镜像**：
   `document-surface-caret` 改为读 `session-focus-cursor` 的 location（读时对齐
   view-state），再折末尾/规范位置；显示路径统一经过 cursor。写入仍是 view-state
