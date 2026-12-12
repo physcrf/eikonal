@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 焦点验收组扩展 + theme 探针去脆**：`make focus-acceptance` 增加
+  历史 isearch、dormant caret、resize、external-document 四组；resize 探针的
+  theme 变化改为按当前 body-font-size/body-padding 取反值，不再依赖固定 30，
+  连跑稳定 9/0。验收组全绿。
+
 - **2026-12-12 焦点验收组 + port 写点基线修正**：Makefile 新增
   `make focus-acceptance`（protocol/unification/transition/question/isearch/mx/
   caret-point + 三个棘轮）；`check-focus-port-writes` 把 isearch 的 2 个 binding

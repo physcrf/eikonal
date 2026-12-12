@@ -96,7 +96,14 @@
   (setf cl-user::*error* nil)
   (handler-case
       (let ((frame eikonal.clim:*application-frame*))
-        (eikonal.appearance:set-theme-appearance '(:body-font-size 30))
+        (let* ((size (eikonal.appearance:app-value-resolved
+                      :body-font-size nil :phase :layout))
+               (new-size (if (= size 30) 18 30))
+               (padding (eikonal.appearance:app-value-resolved
+                         :body-padding nil :phase :layout))
+               (new-padding (if (= padding 48) 16 48)))
+          (eikonal.appearance:set-theme-appearance
+           (list :body-font-size new-size :body-padding new-padding)))
         (eikonal.clim:redisplay-frame-panes frame :force-p t)
         (setf cl-user::*theme* (probe-snapshot frame)))
     (error (condition) (setf cl-user::*error* condition))))
