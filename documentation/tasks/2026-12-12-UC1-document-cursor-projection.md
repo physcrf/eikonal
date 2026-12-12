@@ -1,6 +1,6 @@
 # UC1 根基统一：document 对象序列 + cursor 指针 + GUI 投影（设计）
 
-> 状态：**in-progress（2026-12-12：UC0 + UC1.1 完成；UC1.2 起未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-12：UC0–UC1.2 完成；UC1.3 起未开工）**。拥有文件：本文件、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。第三版按 2026-12-12 评审修订：内容权威源按
 > backend 分权（§0.5）、site/cursor 基数（§0.6）、scope 身份（§0.7）、读路径探针
@@ -182,12 +182,11 @@ pointer = location(
 
 **D-SCOPE（§0.7）：`navigable=` + location revision。**
 
-- 新增纯层 `eikonal.focus:navigable=`：`navigable-document` EQ +
-  `navigable-describe-focus` 的 kind + 结构路径。实现给 focus 增加
-  `navigable-identity` 泛型：document 默认 `(:document document)`；
-  `table-navigable` 给 `(:table document table-path)`；`formula-navigable` 给
-  `(:formula document node-path identity)`。`location=` 用它替代 `EQ`；
-  wrapper 不必强制缓存（UC1.2 仍测分配，必要时再加）。
+- **已实现（UC1.2）**：纯层 `eikonal.focus:navigable=` 用 `navigable-identity`
+  （默认取根 document + kind + summary 的 `:path`；`table-navigable` 显式给
+  `(:scope document :table table-path)`）；`location=` 改用 `navigable=` +
+  `position=`。wrapper 不缓存；同一 table cell 两次 `location=` 已绿。
+  formula 的 identity 由默认 summary `:path` 覆盖（UC1.5 接 math 后补 token 探针）。
 - `location.revision` = `navigable-revision`（document/table/formula 都返回
   `document-revision`）。`document-edit-epoch` 只服务 layout/record 的失效键，
   不进 location；layout 键仍含 revision + edit-epoch + width/metrics/
@@ -302,7 +301,8 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 - `check-focus-port-writes.py`：13（binding 10 / legacy 1 / OS restore 2）。
 - `check-focus-rederive.py`：16（esa-command 8 / completion 4 / fallback 2 /
   framework 1 / legacy 1）。
-- `check-document-cursor-parity`：313/0，只覆盖 character/word/line/paragraph。
+- `check-document-cursor-parity`：1025/0，覆盖 10 个 edit 单位（UC1.2 重写；
+  `:line` 已无差异，`:line-start` 单列）。
 - `check-document-navigable`：26/0。
 - `make test` 383/0、`test-fast` 414/0、`focus-acceptance` 当前 27 个 SBCL 探针
   + 3 个 python 脚本、`smoke` 22/0（跑前重跑，以输出为准；旧的 23 已过期）。
@@ -326,9 +326,14 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
   `map-document-sessions` 的 clamp、block link 选择、chat presented block、
   chat follow-bottom、chat old→new state transfer。它们是“读 `edit:point` 的人
   拿到旧位置”的根因（B 级，不是新功能）。
-- `(setf document-cursor-position)` 15 个生产写点（cursor 原语/编辑映射）。
-- `%caret-cache` 只剩 3 个真实访问（定义、读、写）；UC1.3 删槽时一并删。
-- `session-focus-cursor` 每次读都重建 location（`document-session.lisp:350-397`）。
+- **已收口（UC1.2）**：`document-cursor` 是 `focus:text-cursor` 的子类，
+  `document`/`position` 从 location 派生，没有自己的槽；`edit:point` 与
+  `session-focus-cursor` 同类（`make-document-cursor` 是唯一构造入口，setter 折
+  canonical）；`clone`/detach/print/cursor-buffer/line/column 在新类上都有方法。
+- `(setf document-cursor-position)` 的写点仍在（cursor 原语/编辑映射），但现在只
+  改继承的 location；`%caret-cache` 仍 3 个访问（UC1.3 删槽）。
+- `session-focus-cursor` 每次读仍重建 location（`document-session.lisp:350-397`）；
+  UC1.3 再决定是否缓存。
 
 **写点（selection / mark / goal）**
 
@@ -380,6 +385,16 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 - 潜在键缺口：pane layout key 只用 annotation 位置、typeset key 还含属性
   （`document-surface-layout.lisp:272-283` vs `engine-document.lisp:289-297`）；
   同位置改属性可能命中旧 pane 缓存。记在 UC1.6/1.7 的风险里，今天是潜在、未复现。
+
+**单位（UC1.2）**
+
+- `document` 的 `navigable-capabilities` 现在是 11 个单位：edit 的 10 个
+  （character/word/sentence/paragraph/line/semi-line/line-boundary/buffer/
+  semi-buffer/buffer-boundary）+ focus 派生的 `:line-start`；page 显式不支持。
+- `:line` 两边都是“下一行同列（列夹到行宽）”；`:line-start` 单独表示旧的行首
+  语义。parity 探针覆盖 10 单位 × 方向 × 4 fixture（1025 项，0 失败）。
+- 偏差：GUI 的 WB1 词边界 provider parity 还没在 GUI 上下文跑（纯层默认分类绿），
+  留 UC1.5；formula token 的 scope 身份探针同样留 UC1.5。
 
 **投影**
 
@@ -687,7 +702,7 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
   `focus-model.md` 加引用；U1–U5 并入该文 I10–I14（或替换现有条目）。
 - 退出：content truth 探针按 backend 绿；合同落盘；无未记账的第二内容真相。
 
-### UC1.2 指针代数 + 单位 parity（2–3 天）
+### UC1.2 指针代数 + 单位 parity（2–3 天；**完成 2026-12-12**，见 §8）
 
 **做**：
 
@@ -1081,6 +1096,60 @@ cursor anchor）；goal 在 site 与 pane 两处、cursor 没有；focus 投影�
 - pane layout key 缺 annotation 属性仍是潜在键缺口（未复现），留给 UC1.6/1.7。
 - `document-projection` 目前只有 chat 标 `:builder`；help/info 页面仍是 `:tree`
   源文档，不强行标投影。
+
+### UC1.2 指针代数 + 单位 parity（2026-12-12，完成）
+
+**改了哪些文件**：
+
+- `code/focus/protocol.lisp`：`unit` 增加 `:line-start`/`:semi-line`/
+  `:line-boundary`/`:buffer`/`:semi-buffer`/`:buffer-boundary`；新增
+  `navigable-identity` 泛型与 `navigable=`（结构比较，路径用 `equalp`）。
+- `code/focus/types.lisp`：`location=` 改用 `navigable=` + `position=`（位置是
+  分别构造的值，`EQUAL` 对 struct 是 EQ）。
+- `code/focus/packages.lisp`：导出 `navigable=`/`navigable-identity`；
+  `dev/focus-exports.txt` 基线 341→343（有意新增协议，不是泄漏）。
+- `code/base/document-focus-navigable.lisp`：document 的 navigable 移到单入口
+  `%document-focus-edit-unit` + `navigable-next/prev (unit t)`；capabilities 11
+  个单位；`:line` 列保留，`:line-start` 另立；page 不支持。
+- `code/base/document-focus-table.lisp`：table scope 的 `navigable-identity`
+  = 根 document + :table + table-path。
+- `code/base/document-session.lisp`：`session-focus-cursor` 造
+  `document-cursor`（不再是裸 `text-cursor`）。
+- `code/buffer/storage/document-cursor.lisp`：类改为
+  `eikonal.focus:text-cursor` 子类；删 document/%position 槽；
+  `document-cursor-document` 经 `navigable-document` 派生；position setter 折
+  canonical；detach/clone/print/cursor-buffer/line/column 适配新类。
+- `code/buffer/storage/eikonal.buffer-storage.asd`：加 `eikonal.focus` 依赖
+  （focus 仍是零依赖叶子，无环）；`make systems`/`make index` 重生成
+  `documentation/systems.md`、`project-index.sexp`。
+- `code/base/packages.lisp`：导入 `document-position-move`。
+- `dev/probes/check-document-cursor-parity.lisp`：重写为 10 个单位 × 方向 ×
+  4 fixture，`:line` 无差异，`:line-start` 单列派生检查。
+
+**命令 / 数字**：
+
+- `check-document-cursor-parity` → **1025/0**（旧版只覆盖 4 单位且允许 line 差异）。
+- `check-document-cursor-units` → 546/0；`check-document-navigable` → 26/0。
+- `check-cursor-single-truth` → 20/9 红（类身份 6 项转绿 + 新增 tree cursor
+  可打印/取行号；余下是 UC1.3/1.4/1.6）。
+- `check-pointer-coverage` → 44/1 红（table `location=` 转绿；只剩只读 mode）。
+- `check-cursor-motion` → 53/0（一次 `Unsafe concurrent operations` 瞬态，
+  重跑干净；同 AGENTS 记录的 TrueType metrics 并发 flake）；`check-caret-*`
+  全绿；`check-focus-protocol` 23/0、`check-focus-manager` 33/0、
+  `check-focus-unification` 33/0；content-truth 31/0。
+- `make test` 383/0；`make test-fast` 全绿（2377 ms）；`EIKONAL_RUN=0 ./run.sh`
+  构建 EXIT=0（warning 仍只来自 harness 重复定义）；`make systems`/`make index`
+  已重生成。
+
+**偏差 / 遗留**：
+
+- GUI WB1 词边界 provider 的 parity 还没在 GUI 上下文跑（纯层默认分类已绿），
+  UC1.5 补。
+- formula token 的 scope 身份靠默认 `navigable-identity` 的 summary 路径；
+  `eikonal.math` 的显式 method/探针留 UC1.5（跨仓 + pin 记账）。
+- `navigable-focus-mode` 只读仍报 `:caret`（UC1.5 的 D-READONLY）。
+- `session-focus-cursor` 每次读仍重建 location；UC1.3 处理一个 view 一个 live
+  pointer 时再决定缓存。
 
 ## 9. 相关
 

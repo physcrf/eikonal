@@ -24,7 +24,10 @@
 ;;; ---------------------------------------------------------------------------
 
 (defmethod eikonal.focus:navigable-capabilities ((document doc:document))
-  '(:character :word :line :paragraph))
+  "全部可用单位（D7）：edit 的 10 个 + focus 派生的 :line-start。
+PAGE 显式不支持（document-position-move 会报 unsupported）。"
+  '(:character :word :line :line-start :semi-line :line-boundary
+    :sentence :paragraph :buffer :semi-buffer :buffer-boundary))
 
 (defmethod eikonal.focus:navigable-revision ((document doc:document))
   (doc:document-revision document))
@@ -67,42 +70,45 @@
 ;;; 移动：全部委托 document-motion
 ;;; ---------------------------------------------------------------------------
 
-(defmethod eikonal.focus:navigable-next ((document doc:document) position
-                                         (unit (eql :character)))
-  (document-position-character-next document position))
+(defun %document-focus-edit-unit (unit)
+  "focus 的 unit 关键字 → text.editing 的单位对象；不认识给 NIL。
 
-(defmethod eikonal.focus:navigable-prev ((document doc:document) position
-                                         (unit (eql :character)))
-  (document-position-character-prev document position))
-
-(defmethod eikonal.focus:navigable-next ((document doc:document) position
-                                         (unit (eql :word)))
-  (document-position-word-next document position))
-
-(defmethod eikonal.focus:navigable-prev ((document doc:document) position
-                                         (unit (eql :word)))
-  (document-position-word-prev document position))
-
-(defmethod eikonal.focus:navigable-next ((document doc:document) position
-                                         (unit (eql :line)))
-  (document-position-line-next document position))
-
-(defmethod eikonal.focus:navigable-prev ((document doc:document) position
-                                         (unit (eql :line)))
-  "行中回本行行首；已在行首才退到上一行行首（与旧 FM2 行为一致）。"
-  (let ((gap (document-position-gap document position)))
-    (when gap
-      (if (document-position-line-start-p document gap)
-          (document-position-line-prev document gap)
-          (document-position-line-start document gap)))))
+:line 现在是**保留列**语义（与 edit:line 一致）；行首语义是派生的 :line-start。"
+  (case unit
+    (:character edit:item)
+    (:word edit:word)
+    (:sentence edit:sentence)
+    (:paragraph edit:paragraph)
+    (:line edit:line)
+    (:semi-line edit:semi-line)
+    (:line-boundary edit:line-boundary)
+    (:buffer edit:buffer)
+    (:semi-buffer edit:semi-buffer)
+    (:buffer-boundary edit:buffer-boundary)
+    (t nil)))
 
 (defmethod eikonal.focus:navigable-next ((document doc:document) position
-                                         (unit (eql :paragraph)))
-  (document-position-paragraph-next document position))
+                                         (unit t))
+  (let ((edit-unit (%document-focus-edit-unit unit)))
+    (cond
+      ((eq unit :line-start)
+       (document-position-line-next document position))
+      (edit-unit
+       (document-position-move document position edit-unit :forward))
+      (t nil))))
 
 (defmethod eikonal.focus:navigable-prev ((document doc:document) position
-                                         (unit (eql :paragraph)))
-  (document-position-paragraph-prev document position))
+                                         (unit t))
+  (let ((edit-unit (%document-focus-edit-unit unit)))
+    (cond
+      ((eq unit :line-start)
+       ;; 与旧 :line backward 一致：行中先回本行行首，已在行首才退一行。
+       (or (and (not (document-position-line-start-p document position))
+                (document-position-line-start document position))
+           (document-position-line-prev document position)))
+      (edit-unit
+       (document-position-move document position edit-unit :backward))
+      (t nil))))
 
 (defmethod eikonal.focus:navigable-describe-focus ((document doc:document))
   (declare (ignore document))

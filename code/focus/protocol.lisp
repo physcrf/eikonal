@@ -17,6 +17,8 @@
 ;;; FM2 §3.5：unit 集合由子环境声明；:row/:column/:token/:script/
 ;;; :subexpression 是表格/数学的声明单位，管理器只透传。
 (deftype unit () '(member :character :word :sentence :paragraph :line
+                          :line-start :semi-line :line-boundary
+                          :buffer :semi-buffer :buffer-boundary
                           :item :cell :field :match :row :column
                           :token :script :subexpression))
 (deftype reason () '(member :mouse :command :modal-push :modal-pop
@@ -226,6 +228,31 @@
             when child
               return child)
       navigable))
+
+(defgeneric navigable-identity (navigable)
+  (:documentation
+   "NAVIGABLE 的结构身份值：同一 scope 的两次读取必须 EQUALP。
+
+document 给 `(:navigable document)`；分层 scope（表格/公式）给
+`(:scope document kind path)`。它只用于比较（`NAVIGABLE=`、`LOCATION=`），
+不是内容的第二份存储。")
+  (:method ((navigable t))
+    (let ((summary (ignore-errors
+                     (navigable-focus-summary
+                      navigable (navigable-default-position navigable)))))
+      (if (and summary (getf summary :path))
+          (list :scope (navigable-document navigable)
+                (getf summary :kind) (getf summary :path))
+          (list :navigable (navigable-document navigable))))))
+
+(defun navigable= (first second)
+  "两个 NAVIGABLE 是否是同一个 scope（结构比较，不是 EQ）。
+
+table/formula 的 wrapper 每次 `navigable-at` 都新建，`EQ` 会把同一个 cell/token
+判成两个 scope；`LOCATION=` 和 damage/stale 都必须用这个。"
+  (or (eq first second)
+      ;; 身份里可能有路径向量：EQUAL 对 vector 是 EQ，必须用 EQUALP。
+      (equalp (navigable-identity first) (navigable-identity second))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. L1：cursor

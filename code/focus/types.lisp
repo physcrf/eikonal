@@ -159,11 +159,18 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun location= (first second)
-  "位置快照相等：同一个 navigable（EQ）、POSITION 相等、revision 相等。"
+  "位置快照相等：同一个 scope（NAVIGABLE=）、POSITION 相等、revision 相等。
+
+scope 用结构比较：table/formula wrapper 每次读取都新建，EQ 会把同一个 cell/token
+判成两个位置（UC1 §0.7）。"
   (and (location-p first)
        (location-p second)
-       (eq (location-navigable first) (location-navigable second))
-       (equal (location-position first) (location-position second))
+       (navigable= (location-navigable first) (location-navigable second))
+       ;; 位置比较交给 navigable 的 POSITION=：document/table/formula 各有一套；
+       ;; 不同 wrapper 的位置是分别构造的值，EQUAL 对 struct 是 EQ，不能用。
+       (position= (location-navigable first)
+                  (location-position first)
+                  (location-position second))
        (eql (location-revision first) (location-revision second))))
 
 (defun rect= (first second)

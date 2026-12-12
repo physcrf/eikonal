@@ -72,6 +72,7 @@ buffer 文本、markdown blocks、聊天摊平属性、text index、layout cache
 | caret cell | `(缝隙, side)`；光标移动/绘制/重画的单位 |
 | record | CLIM output record；屏幕的显示真相，history 由它组成 |
 | navigable | 可导航容器（文档/候选表/选项表/字段/匹配/窗口表）的适配器；只统一操作，不统一表示（[focus-model](focus-model.md) §1.1） |
+| navigable= | scope 的结构身份比较：`navigable-document` EQ + kind + 结构路径（`navigable-identity`）；table/formula wrapper 每次新建也相等，不能用 `EQ` |
 | cursor | 指针：`location`（navigable + position + revision）+ anchor + marks；有身份，可变（[focus-model](focus-model.md) §1.2） |
 | binding | 当前收键盘的绑定：cursor + pane + event-target + command-table + generation；每帧恰好一个（[focus-model](focus-model.md) §1.3） |
 | projection | L3 投影：cursor → geometry/damage；view 自己实现，不写 cursor（[focus-model](focus-model.md) §1.4） |

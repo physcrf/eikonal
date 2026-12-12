@@ -1,9 +1,11 @@
 ;;; DOCUMENT-CURSOR：text-editing 在 text-document 上的 cursor（DS1 P2 主体）。
 ;;;
-;;; 依赖方向：eikonal.base 依赖 eikonal.text.editing，反向不行；所以 cursor 类与
-;;; 它的方法住在 base，text-editing 只提供 generic（MAKE-BUFFER-POINT /
+;;; 依赖方向（UC1 D2）：eikonal.buffer-storage → eikonal.focus；focus 仍是零依赖
+;;; 叶子（buffer-storage 内部使用，不形成环）。document-cursor 是
+;;; `focus:text-cursor` 的兼容子类：位置/文档访问器从 location 派生，不另存
+;;; document/position 槽。text-editing 只提供 generic（MAKE-BUFFER-POINT /
 ;;; CURSOR-ATTACHED-P / DETACH-CURSOR / CURSOR-LINE-NUMBER / …）和 document 方法。
-;;; SITE 的初始化从这里拿 point，不再 MAKE-INSTANCE 具体 cursor 类。
+;;; SITE 的初始化从这里拿 point。
 ;;;
 ;;; 位置模型与 text-document 一致：一个 document position；行/列由 text-document 的
 ;;; 行索引派生。插入/删除直接走 document 协议（text-document 已支持 text-run 内部
@@ -39,11 +41,54 @@ EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，语义同旧 Cluffer 的 end/beginning-
    "MOVE-CURSOR-TO-LINE 给了不存在的行/列。语义同旧 Cluffer 的 end-of-line：
 调用方应当先 clamp；越界是程序错误。"))
 
-(defclass document-cursor ()
-  ((document :initarg :document :reader document-cursor-document)
-   (%position :initarg :position :accessor document-cursor-position))
+(defclass document-cursor (eikonal.focus:text-cursor)
+  ()
   (:documentation
-   "A cursor into a TEXT-DOCUMENT: one document position, no line objects."))
+   "A cursor into a TEXT-DOCUMENT: one document position, no line objects.
+
+`focus:text-cursor` 的兼容子类（UC1 D2）：唯一状态是继承的 location
+（navigable + position + revision）；document 从 navigable-document 派生。"))
+
+(defun document-cursor-document (cursor)
+  "CURSOR 所在根 document；detached / 没有 navigable 时 NIL。
+
+表格/公式的 location.navigable 是 wrapper，位置仍是根 document 的位置；
+必须经 `navigable-document` 回根，不能把 wrapper 当 document（UC1 §0.7）。"
+  (let ((location (eikonal.focus:cursor-location cursor)))
+    (and location
+         (eikonal.focus:navigable-document
+          (eikonal.focus:location-navigable location)))))
+
+(defun document-cursor-position (cursor)
+  "CURSOR 的 document position；detached 时 NIL。"
+  (let ((location (eikonal.focus:cursor-location cursor)))
+    (and location (eikonal.focus:location-position location))))
+
+(defun (setf document-cursor-position) (position cursor)
+  "写 CURSOR 的位置（折 canonical）。NIL 表示 detach（location 清空）。
+
+navigable/revision 从现有 location 保留：位置是值，cursor 不另存 document。
+detached cursor 没有 navigable，不能凭空写位置。"
+  (let ((location (eikonal.focus:cursor-location cursor)))
+    (if (null position)
+        (setf (eikonal.focus:cursor-location cursor) nil)
+        (let* ((navigable (and location
+                               (eikonal.focus:location-navigable location)))
+               (document (and navigable
+                              (eikonal.focus:navigable-document navigable))))
+          (when (null document)
+            (error 'document-cursor-detached
+                   :operation 'document-cursor-position))
+          (let ((canonical (or (ignore-errors
+                                (doc:document-position-canonical
+                                 document position))
+                               position)))
+            (setf (eikonal.focus:cursor-location cursor)
+                  (eikonal.focus:make-location
+                   :navigable navigable
+                   :position canonical
+                   :revision (eikonal.focus:navigable-revision navigable)))
+            canonical)))))
 
 (defmethod print-object ((cursor document-cursor) stream)
   (print-unreadable-object (cursor stream :type t)
@@ -54,7 +99,18 @@ EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，语义同旧 Cluffer 的 end/beginning-
         (format stream "detached"))))
 
 (defun make-document-cursor (document position)
-  (make-instance 'document-cursor :document document :position position))
+  "在 DOCUMENT 的 POSITION 上造一个 document cursor；NIL position = detached。"
+  (let ((canonical (and position
+                        (or (ignore-errors
+                              (doc:document-position-canonical document position))
+                            position))))
+    (make-instance
+     'document-cursor
+     :location (and canonical
+                    (eikonal.focus:make-location
+                     :navigable document
+                     :position canonical
+                     :revision (doc:document-revision document))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; text-editing 的 generic：造点 / 挂载 / 位置
@@ -78,12 +134,14 @@ EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，语义同旧 Cluffer 的 end/beginning-
   (document-cursor-document cursor))
 
 (defmethod edit:cursor-line-number ((cursor document-cursor))
-  (nth-value 0 (text-document-line-column (document-cursor-document cursor)
-                                          (document-cursor-position cursor))))
+  (nth-value 0 (document-position-line-column
+                (document-cursor-document cursor)
+                (document-cursor-position cursor))))
 
 (defmethod edit:cursor-column ((cursor document-cursor))
-  (nth-value 1 (text-document-line-column (document-cursor-document cursor)
-                                          (document-cursor-position cursor))))
+  (nth-value 1 (document-position-line-column
+                (document-cursor-document cursor)
+                (document-cursor-position cursor))))
 
 (defmethod (setf edit:cursor-column) (column (cursor document-cursor))
   (let ((document (document-cursor-document cursor)))
@@ -98,9 +156,10 @@ EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，语义同旧 Cluffer 的 end/beginning-
 
 canonical 化很重要：move 循环把 run 末尾 (i, len) 和下一个 (i+1, 0) 当成两个
 位置就会多走一步（DC1 §2.4）。"
-  (let ((position (document-cursor-position cursor)))
-    (and position
-         (document-position-gap (document-cursor-document cursor) position))))
+  (let ((position (document-cursor-position cursor))
+        (document (document-cursor-document cursor)))
+    (and position document
+         (document-position-gap document position))))
 
 (defmethod edit:cursor-before-p ((first document-cursor) (second document-cursor))
   (let ((first (%document-cursor-canonical first))
@@ -200,8 +259,10 @@ canonical 化很重要：move 循环把 run 末尾 (i, len) 和下一个 (i+1, 0
                               &rest initargs
                               &key (class (class-of cursor))
                               &allow-other-keys)
+  "复制位置（location 是值快照），不复制 anchor/marks；detached 也照样复制。"
   (declare (ignore initargs))
-  (make-instance class
-                 :document (document-cursor-document cursor)
-                 :position (document-cursor-position cursor)))
+  (let ((clone (make-instance class)))
+    (setf (eikonal.focus:cursor-location clone)
+          (eikonal.focus:cursor-location cursor))
+    clone))
 ;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

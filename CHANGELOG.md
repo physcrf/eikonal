@@ -13,6 +13,22 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 UC1.2 指针代数 + 单位 parity（完成，带偏差）**：
+  `eikonal.buffer:document-cursor` 改为 `eikonal.focus:text-cursor` 的兼容子类
+  （删 document/%position 槽，document 从 `navigable-document` 派生，position
+  setter 折 canonical）；`edit:point` 与 `session-focus-cursor` 现在同类，
+  `(typep (edit:point buffer) 'eikonal.focus:text-cursor)` 成立。
+  buffer-storage 增加 `eikonal.focus` 依赖（focus 仍是零依赖叶子，无环），
+  `make systems`/`make index` 已重生成。新增 `focus:navigable=`/
+  `navigable-identity`：table wrapper 按根 document + :table + path 比较，
+  同一 cell 两次 `location=` 稳定；`location=` 同时改用 `position=`。document 的
+  navigable 支持 11 个单位（edit 10 个 + `:line-start`），`:line` 两边都保留列、
+  `:line-start` 另立，page 显式不支持；parity 探针重写为 1025 项全绿。
+  偏差：GUI WB1 词边界 provider parity、formula token 的显式 scope identity
+  留 UC1.5；`navigable-focus-mode` 只读仍报 :caret；`session-focus-cursor` 仍
+  每次重建 location（UC1.3）。验证：`make test` 383/0、`test-fast` 全绿、
+  `EIKONAL_RUN=0 ./run.sh` EXIT=0；未跑 smoke/活窗 L3。
+
 - **2026-12-12 UC1.1 内容权威源收口（完成，带跨仓偏差）**：UC0 审计红基线
   （`check-document-content-truth` 27/3）收口到 31/0 绿。`tree-document-text-index`
   的失效键从 `document-revision` 改为 revision + `document-edit-epoch`（命令事务里

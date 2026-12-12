@@ -125,6 +125,16 @@
          (and state-slots
               (member 'eikonal.base::%focus-cursor state-slots))))
 
+(let* ((tree (eikonal.file-io:make-tree-document
+              :nodes (list (eikonal.document:make-text-run "tree"))))
+       (session (eikonal.base:make-document-session tree :backend :tree))
+       (cursor (eikonal.base:session-focus-cursor session)))
+  (check "tree session cursor 可打印且能取行/列（不因 text-document 专有方法报错）"
+         (and (stringp (princ-to-string cursor))
+              (integerp (eikonal.text.editing:cursor-line-number cursor))
+              (integerp (eikonal.text.editing:cursor-column cursor)))
+         (format nil "~a" cursor)))
+
 (check "cursor 有 selection-active-p"
        (fbound-symbol-p "SELECTION-ACTIVE-P" "EIKONAL.FOCUS"))
 (check "text cursor 有 goal"

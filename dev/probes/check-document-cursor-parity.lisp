@@ -7,12 +7,12 @@
 ;;;   edit:move document-cursor UNIT DIRECTION
 ;;;   eikonal.focus:navigable-next/prev document POSITION UNIT
 ;;;
-;;; 允许的唯一差异是 line 单位：edit:line 是「下一行同列」（列夹到行宽），focus
-;;; :line 是「下一行行首」。探针显式检查这个差异（列 0 时两者相同），不把它藏
-;;; 成比较失败。
-;;;
-;;; 红前基线：focus 与 edit 各自扫一遍（两份实现），paragraph 在扁平
-;;; text-document 上不动；修后两边都委托 document-motion。
+;;; UC1 D7 起**没有允许的差异**：focus 与 edit 都委托 document-motion，:line 在
+;;; 两边都是「下一行同列（列夹到行宽）」；行首语义是 focus 派生的 :line-start，
+;;; 不计入 edit parity。覆盖 edit 的 10 个可用单位：
+;;;   character( item ) word sentence paragraph line semi-line line-boundary
+;;;   buffer semi-buffer buffer-boundary
+;;; PAGE 显式不支持（navigable-capabilities 不含，document-position-move 报错）。
 
 (cl:in-package #:cl-user)
 
@@ -143,94 +143,75 @@ third paragraph"))
                        (focus-next :character) (focus-prev :character))
     (check-parity-unit fixture-name document edit:word "word"
                        (focus-next :word) (focus-prev :word))
+    (check-parity-unit fixture-name document edit:sentence "sentence"
+                       (focus-next :sentence) (focus-prev :sentence))
     (check-parity-unit fixture-name document edit:paragraph "paragraph"
-                       (focus-next :paragraph) (focus-prev :paragraph))))
+                       (focus-next :paragraph) (focus-prev :paragraph))
+    (check-parity-unit fixture-name document edit:line "line"
+                       (focus-next :line) (focus-prev :line))
+    (check-parity-unit fixture-name document edit:semi-line "semi-line"
+                       (focus-next :semi-line) (focus-prev :semi-line))
+    (check-parity-unit fixture-name document edit:line-boundary "line-boundary"
+                       (focus-next :line-boundary) (focus-prev :line-boundary))
+    (check-parity-unit fixture-name document edit:buffer "buffer"
+                       (focus-next :buffer) (focus-prev :buffer))
+    (check-parity-unit fixture-name document edit:semi-buffer "semi-buffer"
+                       (focus-next :semi-buffer) (focus-prev :semi-buffer))
+    (check-parity-unit fixture-name document edit:buffer-boundary
+                       "buffer-boundary"
+                       (focus-next :buffer-boundary)
+                       (focus-prev :buffer-boundary))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 2. line：列 0 时完全一致；列 >0 时 edit 保留列、focus 到行首
+;;; 2. 派生的 :line-start（不计入 edit parity）
 ;;; ---------------------------------------------------------------------------
 
-(defun check-line-start-parity (fixture-name document)
-  "行首缝隙上两个适配器完全一致（line 的唯一语义差是 edit 保留列）。"
-  (let ((failures '())
-        (line-starts 0))
-    (dolist (gap (caret-gaps document))
-      (when (buf:document-position-line-start-p document gap)
-        (incf line-starts)
-        (dolist (spec (list (cons :forward #'eikonal.focus:navigable-next)
-                            (cons :backward #'eikonal.focus:navigable-prev)))
-          (let* ((direction (car spec))
-                 (focus-target (funcall (cdr spec) document gap :line)))
-            (multiple-value-bind (kind edit-target)
-                (edit-move-target document gap edit:line direction)
-              (cond
-                ((and (null focus-target) (eq kind :boundary)) nil)
-                ((null focus-target)
-                 (push (list gap direction :focus-nil kind) failures))
-                ((not (eq kind :moved))
-                 (push (list gap direction focus-target kind) failures))
-                ((not (doc:position-same-gap-p document focus-target edit-target))
-                 (push (list gap direction focus-target edit-target) failures))))))))
-    (check (format nil "~a / line：行首上 focus 与 edit 一致（~d 个行首）"
-                   fixture-name line-starts)
-           (and (plusp line-starts) (null failures))
-           (format nil "~d 个反例：~s" (length failures)
-                   (subseq failures 0 (min 3 (length failures)))))))
+(let ((failures '())
+      (cases 0))
+  (dolist (fixture (fixtures))
+    (destructuring-bind (fixture-name . document) fixture
+      (declare (ignore fixture-name))
+      (dolist (gap (caret-gaps document))
+        (incf cases)
+        (let ((next (eikonal.focus:navigable-next document gap :line-start))
+              (prev (eikonal.focus:navigable-prev document gap :line-start)))
+          ;; forward 必须真的是下一行行首（或 nil）。
+          (when next
+            (unless (and (buf:document-position-line-start-p document next)
+                         (not (doc:position-same-gap-p document gap next)))
+              (push (list document gap :forward next) failures)))
+          ;; backward 回本行行首，已在行首才退上一行。
+          (unless (or (null prev)
+                      (buf:document-position-line-start-p document prev))
+            (push (list document gap :backward prev) failures))
+          ;; :line 与 :line-start 不再是同一个语义：列 >0 时 line 保留列。
+          (when (plusp (nth-value 1 (line-column document gap)))
+            (let ((line-next (eikonal.focus:navigable-next document gap :line)))
+              (when (and line-next
+                         (buf:document-position-line-start-p document line-next)
+                         (not (doc:position-same-gap-p document line-next next)))
+                (push (list document gap :line-line-start-collapsed line-next next)
+                      failures))))))))
+  (check (format nil "派生 :line-start 与 :line 分离（~d 个缝隙）" cases)
+         (null failures)
+         (format nil "~d 个反例：~s" (length failures)
+                 (subseq failures 0 (min 3 (length failures))))))
 
-(defun check-line-column-preservation (fixture-name document)
-  "列 >0 时 edit 保留列（夹到目标行宽），focus 到目标行行首；这是显式差异。"
-  (let ((failures '())
-        (cases 0))
-    (dolist (gap (caret-gaps document))
-      (multiple-value-bind (line column) (line-column document gap)
-        (when (plusp column)
-          (dolist (direction '(:forward :backward))
-            (multiple-value-bind (kind edit-target)
-                (edit-move-target document gap edit:line direction)
-              (let ((focus-target
-                      (ecase direction
-                        (:forward (eikonal.focus:navigable-next document gap :line))
-                        (:backward (eikonal.focus:navigable-prev document gap :line)))))
-                (cond
-                  ((eq kind :moved)
-                   (incf cases)
-                   (multiple-value-bind (target-line target-column)
-                       (line-column document edit-target)
-                     (let* ((expected-line (if (eq direction :forward)
-                                               (1+ line) (1- line)))
-                            (expected-column
-                              (min column
-                                   (edit:buffer-line-width document expected-line))))
-                       (unless (and (= target-line expected-line)
-                                    (= target-column expected-column)
-                                    focus-target
-                                    (buf:document-position-line-start-p
-                                     document focus-target))
-                         (push (list gap direction target-line target-column
-                                     expected-line expected-column focus-target)
-                               failures)))))
-                  ((eq kind :boundary)
-                   ;; backward 到第一行时 focus 仍回本行行首（不是边界）。
-                   (unless (eq direction :forward)
-                     (unless (and focus-target
-                                  (buf:document-position-line-start-p
-                                   document focus-target))
-                       (push (list gap direction :focus-not-line-start focus-target)
-                             failures))))
-                  (t
-                   (push (list gap direction kind) failures)))))))))
-    (check (format nil "~a / line：列 >0 时 edit 保留列、focus 到行首（~d 例）"
-                   fixture-name cases)
-           (null failures)
-           (format nil "~d 例，~d 个反例：~s" cases (length failures)
-                   (subseq failures 0 (min 3 (length failures)))))))
+;;; ---------------------------------------------------------------------------
+;;; 3. capabilities / unsupported page
+;;; ---------------------------------------------------------------------------
 
 (dolist (fixture (fixtures))
   (destructuring-bind (fixture-name . document) fixture
-    (check-line-start-parity fixture-name document)
-    ;; 列保留只在 text-document 上承诺（tree 的 line 语义另开窗口）。
-    (when (typep document 'buf:text-document)
-      (check-line-column-preservation fixture-name document))))
+    (let ((caps (eikonal.focus:navigable-capabilities document)))
+      (check (format nil "~a：capabilities 含 10 个 edit 单位 + :line-start"
+                     fixture-name)
+             (and (subsetp '(:character :word :sentence :paragraph :line
+                             :semi-line :line-boundary
+                             :buffer :semi-buffer :buffer-boundary
+                             :line-start)
+                           caps)
+                  (not (member :page caps)))))))
 
 ;;; ---------------------------------------------------------------------------
 

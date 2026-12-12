@@ -63,8 +63,8 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-caret-roles.lisp` | FM1.7.4：caret record role——活动分窗 `:caret` 一条、休眠分窗 `:caret-inactive` 一条、预览事务 `:preview-caret`（回滚恢复）、IME 锚点只在活动窗格（13 项；分窗 editor frame） |
 | `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 surface 直写 11→0，严格模式通过） |
 | `check-document-content-truth.lisp` | UC1.0 内容权威源按 backend：`:BUFFER` 节点树/投影跟随、`:TREE` 节点与 text index、`:BUILDER` 拒绝写、layout cache 自己的键、annotation 平移、object identity（31 项；UC1.1 后 31/0 绿：命令事务内 text index 按 revision+edit-epoch、buffer 的 decorations 是唯一 annotation 存储、chat 投影带 :builder provenance） |
-| `check-cursor-single-truth.lisp` | UC1.0 指针/选区唯一性红基线：`document-cursor`/`text-cursor` 类身份、GUI `current-cursor` == session cursor、view-state 的 `%selection`/`%mark`/`%caret-cache`、cursor 的 selection/goal、`document-focus-view`、`navigable-hit-test`（19 项；基线 19/13 红，修完 UC1.2/1.3/1.4/1.6 应变绿） |
-| `check-pointer-coverage.lisp` | UC1.0 指针可达性骨架：空/单 run/换行/inline object/block/table/只读树的 gap 解析、前后走、clamp、对象 identity、table cell scope、同一 cell 两次 `location=`（44 项；基线 44/2 红：§0.7 wrapper 身份、只读 mode） |
+| `check-cursor-single-truth.lisp` | UC1.0 指针/选区唯一性红基线：`document-cursor`/`text-cursor` 类身份、GUI `current-cursor` == session cursor、view-state 的 `%selection`/`%mark`/`%caret-cache`、cursor 的 selection/goal、`document-focus-view`、`navigable-hit-test`（20 项；UC1.2 后 20/9 红：类身份 6 项转绿、tree cursor 可打印/取行号，余下是 UC1.3/1.4/1.6） |
+| `check-pointer-coverage.lisp` | UC1.0 指针可达性骨架：空/单 run/换行/inline object/block/table/只读树的 gap 解析、前后走、clamp、对象 identity、table cell scope、同一 cell 两次 `location=`（44 项；UC1.2 后 44/1 红：table `location=` 转绿，只剩只读 mode） |
 | `check-projection-total.lisp` | UC1.0 投影完整性骨架：`document-focus-view` 存在性 + 建类后自动跑每个 gap 的几何/命中可逆/selection 矩形/ensure-visible（4 项；基线 4/3 红） |
 | `check-cursor-reads.py` | UC1.0 读点棘轮：`edit:point`/`edit:site`/`preferred-column` 的 caret 读点，按 `gui-caret`（UC1.3 清零）/`gui-fallback`/`headless` 分类；基线在 `dev/cursor-reads.json`，`--target gui-caret` 是 UC1.3 判据 |
 | `check-caret-trailing-space.lisp` | 行尾空白的停靠几何：真实 surface 上连打空格，光标每格右移（行尾空白自成一段 / 整行只有空白两种行形态；4 项） |
@@ -153,7 +153,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-focus-child-restore.lisp` | FM2 CE4：子环境 location 保存/恢复——表格 A→B→A 回到原 cell、back/forward 不改位置、公式 focus-state 往返、公式退出后 restore 返回 NIL 且 manager 回退到 document scope（12 项；纯层） |
 | `check-table-cell-tab.lisp` | FM2 CE2：Tab/Shift-Tab 走 `DOCUMENT-SURFACE-FOCUS-MOVE`（行主序、最后一格退出到表后、第一格退出到表前、命令层同结果、非表格 no-op）（9 项；离屏 frame） |
 | `check-document-cursor-units.lisp` | DC1：纯层 document cursor 单位矩阵——11 个单位 × 2 方向 × 8 个 fixture，边界/单调/line 列保留/item 互逆、词句段目标公式、apply/map-items/items/delete/region/mark/case/comment 冒烟、纯层静态检查（546 项；红前 201 失败） |
-| `check-document-cursor-parity.lisp` | DC1 D5：同一 fixture 每个 caret 缝隙上 edit:move 与 eikonal.focus navigable 逐步比较；line 的「edit 保留列 / focus 到行首」差异显式钉住（313 项） |
+| `check-document-cursor-parity.lisp` | UC1.2/D7：10 个 edit 单位 × 方向 × 4 fixture，edit:move 与 focus navigable 逐步一致（:line 两边都保留列，:line-start 单列派生检查；1025 项，2026-12-12 全绿） |
 | `check-document-motion-fuzz.lisp` | DC1 D6：固定 seed 1000 步随机 move/delete（8 个 fixture × 11 个单位），断言合法/单调/边界/删除连续；再记录 1MB 文档 10k item 与 word/paragraph 的 p50/p95（4 项 + 性能行） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |
 | `check-dired-confirm.lisp` | CG1.2：dired 删除确认走 CLIM 补全（空 Return 默认 no、输入 yes、Escape 取消；4 项） |

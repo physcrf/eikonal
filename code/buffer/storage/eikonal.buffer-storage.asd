@@ -2,7 +2,8 @@
   :version "1.0.0"
   :license "BSD"
   :description "Text buffer/document storage (PB1 phase C)"
-  :depends-on ("eikonal.buffer" "eikonal.mode" "eikonal.document" "eikonal.text.editing")
+  :depends-on ("eikonal.focus" "eikonal.buffer" "eikonal.mode" "eikonal.document"
+               "eikonal.text.editing")
   :serial t
   :components ((:file "text-document")
                (:file "text-document-edit-mixed")

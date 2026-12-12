@@ -334,6 +334,7 @@
                 #:document-table-cell-paths
                 #:document-table-cell-path
                 #:document-table-coordinates
+                #:document-position-move
                 #:document-position-character-next
                 #:document-position-character-prev
                 #:document-position-word-next

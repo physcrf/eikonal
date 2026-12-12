@@ -31,6 +31,11 @@
 (defmethod eikonal.focus:navigable-document ((navigable table-navigable))
   (table-navigable-document navigable))
 
+(defmethod eikonal.focus:navigable-identity ((navigable table-navigable))
+  "table scope 的身份 = 根 document + :TABLE + table 路径；wrapper 每次新建也相等。"
+  (list :scope (table-navigable-document navigable)
+        :table (table-navigable-path navigable)))
+
 (defmethod eikonal.focus:navigable-capabilities ((navigable table-navigable))
   (declare (ignore navigable))
   '(:cell :row :column :table))

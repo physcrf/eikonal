@@ -376,7 +376,9 @@ caret 写入同步。"
     (if cursor
         ;; 读时同步：GUI 仍有一些 `(setf (base:view-state-caret ...))` 直写路径。
         (setf (eikonal.focus:cursor-location cursor) location)
-        (setf cursor (make-instance 'eikonal.focus:text-cursor :location location)
+        ;; UC1 D2：session cursor 就是 document-cursor（兼容子类），
+        ;; edit:point 与 focus:text-cursor 从此同类。
+        (setf cursor (make-instance 'document-cursor :location location)
               (view-state-focus-cursor state) cursor))
     cursor))
 
