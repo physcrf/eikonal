@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.6：真实焦点操作延迟预算**：新增 `check-focus-latency` 8/0
+  （离屏 frame）：分窗点击 p95 14.7ms、问题框打开 23.5ms、关闭 6.2ms、移行
+  （局部重画）6.1ms、M-x binding 打开 1.8ms、关闭 0.006ms；预算 200ms。
+
 - **2026-12-12 FM1.4 第四片：I-search binding + preview cursor**：`isearch.lisp` /
   `isearch-document.lisp` 搜索期间用 `:isearch` modal binding 管 port focus；
   文档路径用 `text-cursor` 的 begin/preview/commit/rollback 表示预览命中/取消，

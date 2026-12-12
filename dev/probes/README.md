@@ -116,6 +116,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-focus-port-writes.py` | FM1.6 前置：`port-keyboard-input-focus` 直接写点清单与棘轮（binding 8 / os 2 / transitional 2，`dev/focus-port-writes.json`，只降不升；`make focus-port-writes[-check]`） |
 | `check-focus-rederive.py` | FM1.6 前置：`current-window`/`present-window` 二次推导清单与棘轮（total 17，`dev/focus-rederive.json`，只降不升；`make focus-rederive[-check]`） |
 | `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 292/0、1000 次每键移动不构造 transition/plan（23 项） |
+| `check-focus-latency.lisp` | FM1.6：真实离屏 frame 的焦点操作延迟——分窗点击、问题框打开/关闭、问题框移行（局部重画）、M-x binding 打开/关闭；打印 p50/p95/max，预算 200ms（8 项） |
 | `check-focus-fuzz.lisp` | FM1.6：固定 seed 的焦点状态机 fuzz（200 步 modal push/pop/replace/排队/abort/cursor move），每步断言 binding 栈/in-flight/generation/transition 终态/damage 合法（6 项） |
 | `check-focus-transition.lisp` | FM1.6：真实离屏 frame 上串起分窗点击、关闭 active pane、问题框、M-x 的焦点转移——binding/overlay/active caret/port focus 同源、关闭恢复（16 项） |
 | `check-focus-unification.lisp` | FM1.6 第一片：纯层统一性矩阵（C1–C31 抽样 33 项）——新增一个假 picker 只声明 list-row/list-navigable/picker-model，全部走 eikonal.focus 通用 API；含 modal push/pop、嵌套排队、错误回滚、damage 幂等、async、条件/restart |
