@@ -257,8 +257,12 @@ caret 写入同步。"
          (cursor (view-state-focus-cursor state))
          (document (session-document session))
          (position (if document
-                       (%canonical-document-position document
-                                                     (view-state-caret state))
+                       (or (ignore-errors
+                             (%canonical-document-position
+                              document (view-state-caret state)))
+                           ;; 外部编辑可能把旧 caret 留在已经不存在的节点上：
+                           ;; 读 cursor 时退到 document 末尾，不让坏位置流出去。
+                           (doc:make-document-position 0 0))
                        (view-state-caret state)))
          (location (eikonal.focus:make-location
                     :navigable document

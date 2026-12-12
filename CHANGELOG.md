@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第十一片：坏 caret 读取时 clamp**：`session-focus-cursor`
+  读时 canonicalize 失败退到文档开头；`check-text-pane-focus` 23/0 增“99:0
+  clamp 到 0:0 且行/列合法”。只做读时兜底，编辑/undo 的主动映射仍未做。
+
 - **2026-12-12 FM1.5：caret/point 棘轮排除合法写入口**：`check-cursor-writes.py`
   不再把 session setter/surface set-caret 包装算进 legacy；基线 53 → **49**，
   剩余是 isearch legacy、word-motion/indent、help/kill-ring 等。

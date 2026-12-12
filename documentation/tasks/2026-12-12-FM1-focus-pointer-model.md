@@ -1239,7 +1239,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   末尾”直接写进去，下一次 `DOCUMENT-POSITION-LINE-COLUMN` 报 “not a node boundary”。
 - `document-position-line-column` 的 text-document 方法先
   `document-position-canonical` 再查行/列，显示层折过的末尾 caret 也能安全转换。
-- 新探针 `dev/probes/check-text-pane-focus.lisp` **21/0**：真实文本窗格输入
+- 新探针 `dev/probes/check-text-pane-focus.lisp` **23/0**：真实文本窗格输入
   `"abc"`（caret 第 3 列）、`←←`（第 1 列）、`→`（第 2 列）；唯一 active cursor、
   无 binding、frame `:active`。
 - 这不是 FM1.5 的完成：session 的 caret 仍然是 view-state 的 document position，
@@ -1430,6 +1430,14 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   唯一合法写入口；其余含 isearch legacy、word-motion/indent、help/kill-ring 等）。
 - `make cursor-writes` 列清单，`make cursor-writes-check` 只降不升。
 - 仍未做：还没把这些写点迁到 `session-set-caret`/cursor；清单只是棘轮。
+
+### FM1.5 第十一片：坏 caret 读取时 clamp（2026-12-12）
+
+- `session-focus-cursor` 读时 canonicalize；失败（外部编辑把 caret 留在已不存在
+  的节点上）退到文档开头，不再把坏位置交给 projection。
+- `check-text-pane-focus` 23/0 增两条：人为写 `99:0` 后读 cursor，index 变成 0 且
+  行/列转换合法；bad index 仍是 99（证明输入确实是坏的）。
+- 仍未做：编辑/undo 时主动映射所有注册 cursor；这次只是读时兜底。
 
 **未做（FM1.2 仍开着）**：
 

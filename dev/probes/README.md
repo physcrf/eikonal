@@ -118,7 +118,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-cursor-writes.py` | FM1.5：`view-state-caret`/`edit:point`/`edit:move-cursor-to-line` 直写清单与棘轮（total 49（合法写入口已排除），`dev/cursor-writes.json`，只降不升；`make cursor-writes[-check]`） |
 | `check-focus-rederive.py` | FM1.6 前置：`current-window`/`present-window` 二次推导清单与棘轮（total 16，`dev/focus-rederive.json`，只降不升；`make focus-rederive[-check]`） |
 | `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 292/0、1000 次每键移动不构造 transition/plan（23 项） |
-| `check-text-pane-focus.lisp` | FM1.6/FM1.5：真实文本窗格输入 "abc"、←← →，caret 是 session 的规范 document position、唯一 active cursor、无 binding（21 项；离屏 frame） |
+| `check-text-pane-focus.lisp` | FM1.6/FM1.5：真实文本窗格输入 "abc"、←← →，caret 是 session 的规范 document position、唯一 active cursor、无 binding（23 项；离屏 frame） |
 | `check-focus-golden.lisp` | FM1.6：同一问题框两次打开的像素幂等（正文/浮层区，排除底部状态条）、取消后回到打开前、移行会变（5 项；离屏渲染，不是跨机 golden） |
 | `check-focus-latency.lisp` | FM1.6：真实离屏 frame 的焦点操作延迟——分窗点击、问题框打开/关闭、问题框移行（局部重画）、M-x binding 打开/关闭；打印 p50/p95/max，预算 200ms（8 项） |
 | `check-focus-fuzz.lisp` | FM1.6：固定 seed 的焦点状态机 fuzz（200 步 modal push/pop/replace/排队/abort/cursor move），每步断言 binding 栈/in-flight/generation/transition 终态/damage 合法（6 项） |

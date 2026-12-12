@@ -62,6 +62,27 @@
                                              (eikonal.clim:port frame)))))
         t)
     (error (condition) (setf cl-user::*error* condition))))
+(define-internal-command (com-probe-caret-clamp :command-table global-table) ()
+  (setf cl-user::*error* nil)
+  (handler-case
+      (let* ((pane (getf cl-user::*pane* :pane))
+             (session (getf cl-user::*pane* :session))
+             (document (eikonal.editor.surface:document-surface-document pane))
+             (state (eikonal.base:session-view-state session))
+             (bad (eikonal.document:make-document-position 99 0)))
+        (setf (eikonal.base:view-state-caret state) bad)
+        (let* ((cursor (eikonal.base:session-focus-cursor session))
+               (position (eikonal.focus:location-position
+                          (eikonal.focus:cursor-location cursor))))
+          (setf cl-user::*preview*
+                (list :bad-index 99
+                      :index (eikonal.document:document-position-index position)
+                      :valid (not (null (ignore-errors
+                                          (eikonal.buffer:document-position-line-column
+                                           document position)))))))
+        t)
+    (error (condition) (setf cl-user::*error* condition))))
+
 (define-internal-command (com-probe-caret-preview :command-table global-table) ()
   (setf cl-user::*error* nil)
   (handler-case
@@ -218,6 +239,20 @@
                        (check "拖选后 mark 存在"
                               (not (null (eikonal.editor.surface:document-surface-mark
                                           pane))))))))
+               (setf *preview* nil)
+               (eikonal.clim:execute-frame-command
+                *frame* '(eikonal.editor.base::com-probe-caret-clamp))
+               (wait-until (lambda () (or *error* *preview*)))
+               (if *error*
+                   (check "caret clamp 命令没报错" nil (princ-to-string *error*))
+                   (let ((clamp *preview*))
+                     (check "坏 caret 被 clamp 到合法位置"
+                            (and clamp
+                                 (getf clamp :valid)
+                                 (/= 99 (getf clamp :index)))
+                            (format nil "~s" clamp))
+                     (check "bad index 不是 99"
+                            (= 99 (getf clamp :bad-index)))))
                (check "移动后 session cursor 与 caret 仍同步"
                       (cursor-matches-caret-p (getf *pane* :pane)
                                               (getf *pane* :session)
