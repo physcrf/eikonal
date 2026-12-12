@@ -404,4 +404,7 @@ revision，整篇重排 60~80ms —— 这正是流式期间卡顿的根源。LI
                             live-nodes extra-nodes)))
          (if document
              (eikonal.document:sync-document-nodes document nodes)
-             (eikonal.document:make-simple-document :nodes nodes)))))))
+             ;; 投影来源标记：这份 document 的内容真相是 SESSION 的 message list；
+             ;; 只读窗口据此选 :BUILDER backend（见 DOCUMENT-PROJECTION）。
+             (eikonal.document:make-simple-document
+              :nodes nodes :projection :builder)))))))

@@ -108,6 +108,16 @@ project to nothing, so they add no characters.")
   "The gap after the last node of DOCUMENT."
   (make-document-position (document-node-count document) 0))
 
+(defgeneric document-projection (document)
+  (:documentation
+   "DOCUMENT's content provenance: NIL for a source document, :BUILDER when the
+document is a read-only projection of another store (a chat session's message
+list, a builder page).  This is a classification, not a second content store:
+the projection still derives every node from its source on demand.")
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
 (defgeneric document-revision (document)
   (:documentation
    "A counter that changes whenever DOCUMENT's content changes.  A cache that

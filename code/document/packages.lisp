@@ -93,6 +93,7 @@
    #:document-character-count
    #:document-plain-text
    #:document-end-position
+   #:document-projection
    #:document-revision
    #:document-edit-epoch
    #:document-object-edit-epoch

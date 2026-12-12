@@ -10,13 +10,16 @@
 ;;;   * flat → position 用叶子 end 偏移二分；
 ;;;   * `TREE-DOCUMENT-TEXT-RANGE` 只复制请求的那一段，供词边界/搜索用局部窗口。
 ;;;
-;;; 索引是派生数据，按 `DOCUMENT-REVISION` 失效；不是第二份内容真相。
+;;; 索引是派生数据，按 `DOCUMENT-REVISION` + `DOCUMENT-EDIT-EPOCH` 失效；不是第二份
+;;; 内容真相。两个计数都要看：命令事务里节点已经变了，revision 要到提交才动，只按
+;;; revision 失效会让同一命令内的后续读取拿到旧长度（UC1.1）。
 (cl:in-package #:eikonal.file-io)
 
 (defstruct (tree-text-index (:constructor %make-tree-text-index))
   "一个 revision 的纯文本索引。LEAVES 是 ((path length text) ...) 向量，
 ENDS 是对应 end 偏移（升序），STARTS 是 node -> 起始偏移。"
   (revision 0)
+  (epoch 0)
   (total 0)
   (leaves #())
   (ends #())
@@ -62,6 +65,7 @@ ENDS 是对应 end 偏移（升序），STARTS 是 node -> 起始偏移。"
             do (incf running (second leaf))
                (setf (aref ends index) running))
       (%make-tree-text-index :revision (doc:document-revision document)
+                             :epoch (doc:document-edit-epoch document)
                              :total offset :leaves leaves :ends ends
                              :starts starts))))
 
@@ -70,7 +74,9 @@ ENDS 是对应 end 偏移（升序），STARTS 是 node -> 起始偏移。"
   (let ((cache (%tree-document-text-index document)))
     (if (and cache
              (eql (tree-text-index-revision cache)
-                  (doc:document-revision document)))
+                  (doc:document-revision document))
+             (eql (tree-text-index-epoch cache)
+                  (doc:document-edit-epoch document)))
         cache
         (setf (%tree-document-text-index document)
               (%build-tree-text-index document)))))

@@ -76,6 +76,14 @@
 
 (check "GUI 投影宿主 document-focus-view 存在" (not (null (view-class))))
 
+;; 只读投影 session 的 backend 必须反映 provenance（§0.5/:BUILDER）。
+(let* ((chat (eikonal.chat:make-chat-session))
+       (document (eikonal.chat:chat-session-document chat))
+       (session (eikonal.editor.surface:make-read-only-session document)))
+  (check "只读 chat 投影 session 的 backend 是 :builder"
+         (eq :builder (eikonal.base:session-backend session))
+         (format nil "backend=~s" (eikonal.base:session-backend session))))
+
 (let* ((document (make-projection-document))
        (session (eikonal.base:make-document-session document :backend :tree))
        (frame (eikonal.editor.surface:open-document-session

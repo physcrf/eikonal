@@ -169,7 +169,13 @@
 
 MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 传 NIL；
 与装饰的规则相同：在 span 起点打字，新文字留在 span 外。
-空 span（两端重合）丢掉，和 buffer 删除装饰的规则一致。"
+空 span（两端重合）丢掉，和 buffer 删除装饰的规则一致。
+
+投影文档（TEXT-BUFFER：decorations 是存储、annotations 是读侧投影）不写
+%ANNOTATIONS 槽：`MAP-BUFFER-DECORATIONS` 已经在同一次编辑里平移了真正的存储；
+这里再写一次只会复活一份没人读的死副本（UC1.1）。"
+  (when (doc:document-annotations-projection-p document)
+    (return-from %map-annotations document))
   (let ((annotations '()))
     (dolist (location locations)
       (destructuring-bind (annotation start-line start-column

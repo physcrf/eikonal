@@ -267,25 +267,51 @@
   (check "投影仍然给出编辑后的 annotation（内容没丢）"
          (= 1 (length (eikonal.document:document-annotations buffer)))))
 
-;; 7c. §0.5 的 :BUILDER 行必须有生产者；今天只读/chat 页面都退成 :TREE。
+;; 7c. §0.5 的 :BUILDER 行必须有生产者：chat 投影 document 带 provenance，
+;; GUI 的只读 session 按 provenance 选 :builder。
+(let* ((chat (eikonal.chat:make-chat-session))
+       (document (eikonal.chat:chat-session-document chat)))
+  (check "chat 投影 document 的 provenance 是 :builder"
+         (eq :builder (eikonal.document:document-projection document))
+         (format nil "projection=~s"
+                 (eikonal.document:document-projection document)))
+  (check "源 document 的 provenance 是 NIL"
+         (null (eikonal.document:document-projection
+                (eikonal.document:make-simple-document
+                 :nodes (list (eikonal.document:make-text-run "x")))))))
 (let* ((file (merge-pathnames "../../code/gui/clim-esa/document-editor.lisp"
                               *load-truename*))
        (text (ignore-errors (uiop:read-file-string file))))
-  (check "只读/chat 投影 session 有 :builder 生产者（§0.5）"
+  (check "只读/chat session 按 provenance 选 :builder（§0.5）"
          (and text (search ":backend :builder" text))
-         "make-read-only-session 今天对非 buffer 一律 :tree；UC1.1 决定接线或删掉该行"))
+         "make-read-only-session 必须对 :builder 投影走 :builder backend"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 8. chat/builder 的投影接口：消息列表是源，节点是投影
 ;;; ---------------------------------------------------------------------------
 
-(check "chat 摊平投影函数存在（message list -> 顶层节点）"
-       (let ((package (or (find-package "EIKONAL.CHAT")
-                          (find-package "EIKONAL.EDITOR.CHAT"))))
-         (and package
-              (let ((symbol (find-symbol "CHAT-SESSION-FLAT-NODES" package)))
-                (and symbol (fboundp symbol)))))
-       "UC1.1 补 runtime 探针：构造两条消息，断言节点从 chat-message-text 派生")
+(let* ((chat (eikonal.chat:make-chat-session)))
+  (eikonal.chat:chat-append-message chat :user "hello")
+  (eikonal.chat:chat-append-message chat :assistant "world")
+  (let* ((document (eikonal.chat:chat-session-document chat :flat t))
+         (text (eikonal.document:document-plain-text document))
+         (messages (eikonal.chat:chat-session-messages chat)))
+    (check "chat 投影正文来自 message list"
+           (and (search "hello" text) (search "world" text))
+           (format nil "text=~s" text))
+    (check "chat 投影的节点数/消息数不互相冒充（2 条消息 -> 一个投影文档）"
+           (and (= 2 (length messages))
+                (= 2 (eikonal.chat:chat-session-message-count chat))))
+    ;; 投影是只读的：改 document 不能回写 message list，message list 也不因投影变化。
+    (eikonal.document:document-insert
+     document (eikonal.document:make-document-position 0 0)
+     (list (eikonal.document:make-text-run "X")))
+    (check "改投影 document 不回写 message list（源仍是 message list）"
+           (not (search "X" (eikonal.chat:chat-message-text
+                             (first (eikonal.chat:chat-session-messages chat)))))
+           (format nil "first=~s"
+                   (eikonal.chat:chat-message-text
+                    (first (eikonal.chat:chat-session-messages chat)))))))
 
 ;;; ---------------------------------------------------------------------------
 

@@ -22,12 +22,39 @@
 | 位置 | `(path . offset)` 的缝隙；规范拼法唯一 | [document-model](document-model.md) §位置、`DOCUMENT-POSITION-CANONICAL` |
 | 块结构 | `block` 节点 + kind（heading/list/quote/code/**table**/…） | [document-model](document-model.md)、[tables](tables.md) |
 | 行内对象 | `inline-object` 节点（公式/图片/链接…） | [rich-text](rich-text.md)、[math-mode](math-mode.md)、[formula-nodes](formula-nodes.md) |
+| 指针 | cursor 的 `location = (navigable, position, revision)` + `anchor`/`active`/`marks`/`goal` | [focus-model](focus-model.md) §1.2；document/table/formula 适配器；UC1 §0.3 |
+| 投影 | document/cursor → geometry/damage/record/IME/scroll | 每个 view；[focus-model](focus-model.md) §1.4、[clim-foundation](clim-foundation.md) |
 | 版面 | 内容行、断行、行边界、列宽 | [typesetting](typesetting.md)、[soft-wrap](soft-wrap.md) |
 | 交互 | 光标格、焦点、选区、goal、前缀 | [caret](caret.md)、[interaction-state](interaction-state.md) |
 | 显示 | output record 树（history/replay） | [clim-foundation](clim-foundation.md) |
 
 **view 不存内容**：光标、滚动、折叠、焦点、窗口位置都是「谁在看」，不进 document
 （[document-contract](document-contract.md) §2）。
+
+### 1.1 状态所有权（每个状态只有一个写者）
+
+UC1 的落地合同（任务页 §0.3/§0.4，2026-12-12）。实现迁移中时以任务页 §1.5 的
+状态表为准，但**方向**不变：每行只有一个写者，其余都是投影或只读派生。
+
+| 状态 | 唯一归属 | 说明 |
+| --- | --- | --- |
+| 节点/children/顺序、属性、annotations、revision | document | 内容真相；编辑事务与撤销也在这层 |
+| 内容来源（源 / `:BUILDER` 投影） | document（`DOCUMENT-PROJECTION`） | 投影文档的真相是 builder/message list；document 只是投影 |
+| cursor `id` / `location` / `anchor` / `selection-active-p` / `marks` / `goal` | cursor | 指针与选区；位置是值（navigable + position + revision） |
+| binding（kind/cursor/pane/event-target/command-table/generation） | binding | 谁收输入；每帧恰好一个活动 binding |
+| insertion stack / operation history | edit context（site） | 编辑上下文；不是 cursor/selection 真相 |
+| `side` / `affinity` | projection | 软换行边界的显示侧；依赖 layout |
+| `scroll` / `visible-range` / `preferred-cell` | projection | 每 view 自己存 |
+| IME preedit / candidate anchor | projection/input | 依赖投影位置 |
+| drag anchor / hover | transient interaction | 手势状态；拖选结束写 cursor，不成为选区真相 |
+| geometry / damage | projection | 派生；不存内容/指针 |
+| output record / history | display | 派生；record 是重放真相，不是内容真相 |
+| OS/port focus | platform | 输入路由；不是 cursor |
+
+**内容权威源按 backend 分权**（同一 backend 内不得有第二份）：`:BUFFER`/`:TREE`
+的源是节点树；`:BUILDER`/chat 的源是 builder/message list，document 是投影。
+buffer 文本、markdown blocks、聊天摊平属性、text index、layout cache、record 都是
+投影/派生，不能写回。`DOCUMENT-PROJECTION` 是分类标记，不是第二份存储。
 
 ## 2. 词汇（跨文档只用这一套）
 
@@ -69,6 +96,15 @@
 | I7 | 光标移动只交换 caret cell；左右/上下是总函数（到头 NIL），纵向落点必须真的换 y | caret；`check-caret-cell-involution`、`check-caret-escape` |
 | I8 | 画和擦用同一份 caret metrics；光标块进 output record | caret、clim-foundation；`caret-point`、`chat-caret-repaint` |
 | I9 | 光标/滚动/折叠/焦点/窗口位置不进 document | document-contract §2 |
+| I10 | 内容唯一（按 backend）：每个 backend 恰有一个权威源；`DOCUMENT-PROJECTION` 标出投影文档；投影/缓存按自己的键失效 | 本文 §1.1；`check-document-content-truth`、`make test` |
+| I11 | 指针唯一：cursor 的 `location` 是唯一指针状态；位置只有 `(navigable, position, revision)` 一种；`navigable=` 比较结构身份（document EQ + kind + path），`location.revision` 用 `navigable-revision` | focus-model §1.2/§2；UC1 `check-cursor-single-truth`、`check-pointer-coverage` |
+| I12 | 投影完整：每个可定位 location 有 geometry/命中/ensure-visible；每次移动产生覆盖旧/新几何的 damage；没有命令自己算光标矩形 | focus-model §1.4；UC1 `check-projection-total`、`check-cursor-damage` |
+| I13 | 跨层禁写：document 不存 cursor；cursor 不存内容副本；projection 不写 cursor/location；binding 不写 document | 本文 §1.1；UC1 静态审计 |
+| I14 | 不新增第二写点：新功能只扩展现有 cursor/projection 入口；静态审计只降不升（writes/reads/port/rederive） | UC1 §D9；`check-cursor-writes/reads`、`check-focus-port-writes/rederive` |
+
+> 编号说明：`caret.md` 的 I10/I11 是 **caret 本地编号**（caret 记录/空 run），
+> 与本文跨主题的 I10–I14 不在一层；跨文档引用时写全名（`caret.md I10` / `本文 I10`），
+> 不要只写“I10”。
 
 ## 4. 改哪块前读哪篇
 
@@ -94,6 +130,11 @@
 - **显示**：帧几何/重画的单一 owner 与 `paint-trace` 见
   [clim-foundation](clim-foundation.md) 与 2026-12-11 的
   [frame-geometry ledger](tasks/bugs/2026-12-11-gui-frame-geometry.md)。
+- **UC1 迁移中**（2026-12-12）：`document-cursor` 仍是独立的 buffer cursor 类、
+  goal 还在 site 与 pane 两处、mark/selection 至少四个写点、focus 投影协议零生产
+  调用。I10 的 `.md` 部分仍有跨仓第二份文本（`:raw`/`:plain`/整文件 `source`），
+  单独开 `eikonal.markdown` 窗口；M1 结论按“audited + 合同落盘”写。状态见
+  [UC1 任务页](tasks/2026-12-12-UC1-document-cursor-projection.md) §1.5/§8。
 
 ## 6. 相关
 

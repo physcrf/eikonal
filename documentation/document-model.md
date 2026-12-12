@@ -2,7 +2,8 @@
 
 > **规范出处**：位置/路径/节点语义的可执行定义在
 > `code/document/protocol*.lisp`（本文件 §1 是叙述性规范）；
-> 跨主题的统一词汇/所有权/不变量见 [model-and-interaction.md](model-and-interaction.md)，
+> 跨主题的统一词汇/所有权/不变量见 [model-and-interaction.md](model-and-interaction.md)
+> （状态所有权 §1.1；内容唯一/跨层禁写 I10–I14），
 > 表格/公式/光标的主题文档见 [tables.md](tables.md)、[math-mode.md](math-mode.md)、
 > [caret.md](caret.md)——本文只写 document 节点与位置语义，不复制它们；
 > [document-contract.md](document-contract.md) 与

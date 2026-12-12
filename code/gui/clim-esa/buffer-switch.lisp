@@ -350,7 +350,9 @@ UNIQUE-BUFFER-NAME）。"
   ;; `.md`/`.eikon` 是 tree document，不在 FRAME:BUFFERS 里：FRAME:CURRENT-BUFFER 会
   ;; 回落到别的缓冲区，C-M-W 于是关错对象。这里明确拒绝，让用户用 C-x b 切走。
   (let* ((session (handler-case (eikonal.editor.surface:current-document-session) (error () nil))))
-    (if (and session (eq (base:session-backend session) :tree))
+    ;; :BUILDER 是 chat/builder 投影页（UC1.1）；和 tree 一样不在 BUFFERS 里，
+    ;; 也不能按缓冲区关。
+    (if (and session (member (base:session-backend session) '(:tree :builder)))
         (display-message
          "这是 .md/.eikon 文档标签：用 C-x b 切到别的缓冲区，别按 C-M-W 关错缓冲区")
         (let ((buffer (eikonal.clim.esa.frame:current-buffer)))

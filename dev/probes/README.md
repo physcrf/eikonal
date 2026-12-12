@@ -62,7 +62,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-caret-records.lisp` | 光标记录结构：恰好一条 `:caret`、无 NIL 子记录、父级 content wrapper（10 项） |
 | `check-caret-roles.lisp` | FM1.7.4：caret record role——活动分窗 `:caret` 一条、休眠分窗 `:caret-inactive` 一条、预览事务 `:preview-caret`（回滚恢复）、IME 锚点只在活动窗格（13 项；分窗 editor frame） |
 | `check-caret-point.lisp` | CM2.0 投影审计：扫 GUI 直接写 point 的站点（allowlist 说明例外）+ 真实 buffer surface 上 caret 行 == point 行（16 项；静态 surface 直写 11→0，严格模式通过） |
-| `check-document-content-truth.lisp` | UC1.0 内容权威源按 backend：`:BUFFER` 节点树/投影跟随、`:TREE` 节点与 text index、`:BUILDER` 拒绝写、layout cache 自己的键、annotation 平移、object identity（27 项；UC0 基线 27/3 红：命令事务内 text index 旧长度、buffer `%annotations` 死槽、`:builder` 无生产者） |
+| `check-document-content-truth.lisp` | UC1.0 内容权威源按 backend：`:BUFFER` 节点树/投影跟随、`:TREE` 节点与 text index、`:BUILDER` 拒绝写、layout cache 自己的键、annotation 平移、object identity（31 项；UC1.1 后 31/0 绿：命令事务内 text index 按 revision+edit-epoch、buffer 的 decorations 是唯一 annotation 存储、chat 投影带 :builder provenance） |
 | `check-cursor-single-truth.lisp` | UC1.0 指针/选区唯一性红基线：`document-cursor`/`text-cursor` 类身份、GUI `current-cursor` == session cursor、view-state 的 `%selection`/`%mark`/`%caret-cache`、cursor 的 selection/goal、`document-focus-view`、`navigable-hit-test`（19 项；基线 19/13 红，修完 UC1.2/1.3/1.4/1.6 应变绿） |
 | `check-pointer-coverage.lisp` | UC1.0 指针可达性骨架：空/单 run/换行/inline object/block/table/只读树的 gap 解析、前后走、clamp、对象 identity、table cell scope、同一 cell 两次 `location=`（44 项；基线 44/2 红：§0.7 wrapper 身份、只读 mode） |
 | `check-projection-total.lisp` | UC1.0 投影完整性骨架：`document-focus-view` 存在性 + 建类后自动跑每个 gap 的几何/命中可逆/selection 矩形/ensure-visible（4 项；基线 4/3 红） |

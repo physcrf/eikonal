@@ -142,13 +142,21 @@ pane 在 frame adopt 之前可能还没生成，这时从 frame 的 session 读�
 绑在 help-mode 的 HELP-TABLE 上；一律用 READ-ONLY-DOCUMENT-MODE 的话，帮助页里 q 会被
 当成普通输入（T8d：主窗格不再挂视图之后暴露出来的问题）。缓冲区没有模式时才回落到
 只读模式。"
-  (if (typep document 'base:buffer)
-      (base:make-document-session
-       document :mode (or (base:buffer-mode document) read-only-document-mode)
-       :backend :buffer :read-only t)
-      (base:make-document-session
-       document :mode read-only-document-mode
-       :backend :tree :read-only t)))
+  (cond
+    ;; 投影文档（chat/builder）的 document 是 message list 的投影，不是内容真相；
+    ;; 用 :BUILDER backend 把这件事显式记在 session 上，写入方法会拒绝。
+    ((eq (doc:document-projection document) :builder)
+     (base:make-document-session
+      document :mode read-only-document-mode
+      :backend :builder :read-only t))
+    ((typep document 'base:buffer)
+     (base:make-document-session
+      document :mode (or (base:buffer-mode document) read-only-document-mode)
+      :backend :buffer :read-only t))
+    (t
+     (base:make-document-session
+      document :mode read-only-document-mode
+      :backend :tree :read-only t))))
 
 (defun refresh-read-only-document-session (frame document)
   "用 DOCUMENT 重建 FRAME 的只读 session，保留原光标/选区/滚动。"

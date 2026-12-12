@@ -18,6 +18,9 @@
   ((%nodes :initarg :nodes :initform #() :accessor %simple-nodes)
    (%annotations :initarg :annotations :initform '() :accessor document-annotations)
    (%revision :initform 0 :accessor document-revision)
+   ;; 内容来源：NIL = 源文档；:BUILDER = 由 builder/message list 投影出来的
+   ;; 只读文档（见 DOCUMENT-PROJECTION）。不是第二份内容。
+   (%projection :initarg :projection :initform nil :accessor %simple-document-projection)
    (%listeners :initform '() :accessor %listeners)
    ;; Committed transactions, newest first (see UNDO.LISP).
    (%undo-stack :initform '() :accessor %simple-undo-stack)
@@ -25,6 +28,9 @@
   (:documentation
    "A document held directly in memory: a vector of nodes plus annotations and
 change listeners."))
+
+(defmethod document-projection ((document simple-document))
+  (%simple-document-projection document))
 
 (defmethod print-object ((document simple-document) stream)
   (print-unreadable-object (document stream :type t)
@@ -77,12 +83,16 @@ would be a node with no gap inside it."
   (setf (%simple-nodes document)
         (coerce (normalize-document-nodes (%simple-nodes document)) 'vector)))
 
-(defun make-simple-document (&key nodes annotations)
+(defun make-simple-document (&key nodes annotations projection)
   "A SIMPLE-DOCUMENT over NODES, with ANNOTATIONS (newest first).  Empty text
-runs are dropped by the constructor invariant."
+runs are dropped by the constructor invariant.
+
+PROJECTION is NIL for a source document and :BUILDER for a read-only
+projection of another store (chat transcript); see DOCUMENT-PROJECTION."
   (make-instance 'simple-document
                  :nodes nodes
-                 :annotations (coerce annotations 'list)))
+                 :annotations (coerce annotations 'list)
+                 :projection projection))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Content snapshots (transaction rollback / failed undo)

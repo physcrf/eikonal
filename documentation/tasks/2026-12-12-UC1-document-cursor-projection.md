@@ -1,6 +1,6 @@
 # UC1 根基统一：document 对象序列 + cursor 指针 + GUI 投影（设计）
 
-> 状态：**in-progress（2026-12-12：UC0 审计/红基线完成；UC1.1 起未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-12：UC0 + UC1.1 完成；UC1.2 起未开工）**。拥有文件：本文件、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。第三版按 2026-12-12 评审修订：内容权威源按
 > backend 分权（§0.5）、site/cursor 基数（§0.6）、scope 身份（§0.7）、读路径探针
@@ -207,9 +207,9 @@ pointer = location(
 - 审计发现 `:BUILDER` 今天**没有生产者**：`make-read-only-session` 对非 buffer
   一律 `:tree`（`document-editor.lisp:138-151`），builder 的写入拒绝方法存在但
   走不到；于是“chat/help 的 document 是投影”在 session 层看不出来。
-- UC1.1 给投影 document 一个 provenance 标记（例如 `builder-document` mixin 或
-  `document-projection-p`；**不是**第二份内容），chat/help 只读 session 按标记选
-  `:builder`；探针按 provenance 分类，不只按 `session-backend`。
+- 已实现（UC1.1）：`eikonal.document:document-projection` 泛型（默认 NIL；
+  `simple-document` 的 `:projection` 槽）；chat 投影传 `:projection :builder`；
+  `make-read-only-session` 按 provenance 选 `:builder`。标记**不是**第二份内容。
 - `.md` 的 `:raw`/`:plain`/整文件 `source` 是同 backend 的第二份文本副本
   （`eikonal.markdown`），**不在 UC1 改**：按 §0.5 的规则只记录、单独开窗口；
   M1 的措辞因此保持“audited + 合同落盘”，不写“content unique 已完成”。
@@ -362,14 +362,13 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 - `:BUFFER` / `:TREE` 的正文只有一个写者（节点向量），`buffer-text` /
   `document-plain-text` 每次重算；layout/record 是派生。`make test` 之外没有
   “第二份正文”。
-- 但审计发现三处**第二副本 / 失效缺口**，已进 `check-document-content-truth`
-  的红基线：
-  1. `tree-document-text-index` 只按 `document-revision` 失效；命令事务里节点
-     已经变了、revision 要到提交才动，预热索引会返回旧长度（`tree-document-text.lisp:68-76`）。
-  2. `text-buffer` 的 annotations 是 decorations 的投影，但编辑路径
-     `%map-annotations` 仍然写 `%annotations` 槽（`text-document-edit.lisp:167-190`），
-     编辑一次就复活一份死存储。
-  3. `:BUILDER` 没有生产者（见 §0.8 D-BUILDER）。
+- UC1.1 已收口三处**第二副本 / 失效缺口**（原红基线，现绿）：
+  1. `tree-document-text-index` 的键加了 `document-edit-epoch`：命令事务里节点
+     已变、revision 未提交时也不再返回旧长度。
+  2. `%map-annotations` 对投影文档（text-buffer）直接返回：decorations 是唯一
+     存储，`%annotations` 死槽不再复活。
+  3. `:BUILDER` 有生产者：chat 投影 document 带 provenance，只读 session 选
+     `:builder`；`document-projection` 是分类标记，不是第二份内容。
 - 跨仓 `.md`：每个 block 的 `:raw` / `:plain` 与整文件 `source` 是第二份文本
   （`eikonal.markdown/tree.lisp`），`:raw` 在编辑后不更新、保存时可能写回旧文本。
   这是真实的内容保真 bug，但不在 UC1 的仓库/切片里，单独开窗口；M1 措辞降级。
@@ -668,7 +667,7 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
   `eikonal.buffer-storage` → `eikonal.focus` 无环；text-editing 不改。
 - 退出：红基线稳定；不修改产品代码。
 
-### UC1.1 内容权威源收口（1–2 天）
+### UC1.1 内容权威源收口（1–2 天；**完成 2026-12-12**，见 §8）
 
 **做**：
 
@@ -1037,6 +1036,51 @@ cursor anchor）；goal 在 site 与 pane 两处、cursor 没有；focus 投影�
   “audited + 合同落盘”，不写“content unique 已完成”，直到那个窗口收口。
 - pane layout key 缺 annotation 属性（潜在、未复现）留给 UC1.6/1.7；
   table 编辑按设计丢掉被改 cell 的 annotation（不是 bug）。
+
+### UC1.1 内容权威源收口（2026-12-12，完成）
+
+**改了哪些文件**：
+
+- `code/document/protocol-document.lisp`、`code/document/packages.lisp`、
+  `code/document/simple-document.lisp`：新增 `document-projection` 泛型（默认
+  NIL）与 `simple-document` 的 `:projection` 槽/构造参数；classification 不是
+  内容副本。
+- `code/chat/message-node-session.lisp`：chat 投影 document 传
+  `:projection :builder`（新建路径；原地同步保留已有 provenance）。
+- `code/gui/clim-esa/document-editor.lisp`：`make-read-only-session` 对
+  `:builder` 投影选 `:builder` backend，不再“非 buffer 一律 :tree”。
+- `code/gui/clim-esa/buffer-switch.lisp`：`:builder` 页面和 `:tree` 一样不能按
+  缓冲区关（保持旧行为）。
+- `code/file-io/tree-document-text.lisp`：text index 结构加 `epoch`，失效条件
+  改为 revision + edit-epoch。
+- `code/buffer/storage/text-document-edit.lisp`：`%map-annotations` 对
+  `document-annotations-projection-p` 的文档直接返回，不再写死槽。
+- `dev/probes/check-document-content-truth.lisp`：补 chat 运行时断言（投影正文
+  来自 message list、改投影不回写源）与 provenance 断言，31 项；
+  `dev/probes/check-projection-total.lisp` 补“只读 chat session 的 backend 是
+  :builder”。
+- `documentation/model-and-interaction.md`：新增 §1.1 状态所有权表、§1 指针/投影
+  两行、I10–I14（并注明 `caret.md` 的 I10/I11 是本地编号）；`document-model.md`/
+  `focus-model.md` 加引用。
+
+**命令 / 数字**：
+
+- `check-document-content-truth` → **31/0 绿**（UC0 是 27/3 红）。
+- `check-projection-total` → 5/3 红（另两条仍是 UC1.6 的既有红；builder 检查绿）。
+- `make test` → **383/0**；`make test-fast` 仍全绿。
+- 未跑：`make smoke`、活窗 L3（数据层 + 一个只读 session 选择；离屏投影探针覆盖
+  了 `:builder` backend）。
+
+**偏差 / 遗留**：
+
+- `.md` 的第二份文本（`:raw`/`:plain`/整文件 `source`）仍跨仓未修：M1 结论按
+  §0.5 写“audited + 合同落盘”，不写“content unique 已完成”。
+- formula/image/link identity 只做了静态审计（formula identity 单源、节点替换
+  复制；image/link 的 identity 在各自对象），runtime 探针等 UC1.5 接
+  `eikonal.math`/GUI 对象后补。
+- pane layout key 缺 annotation 属性仍是潜在键缺口（未复现），留给 UC1.6/1.7。
+- `document-projection` 目前只有 chat 标 `:builder`；help/info 页面仍是 `:tree`
+  源文档，不强行标投影。
 
 ## 9. 相关
 

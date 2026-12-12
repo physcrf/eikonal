@@ -936,7 +936,7 @@ FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的�
 | document caret cell / 移动总函数 / I10 | [caret.md](caret.md) | 引用；扩 I10 的 active/inactive/preview 口径在 §5.4 |
 | Esc / owner 栈 / 临时窗口 | [interaction-state.md](interaction-state.md) | 引用；modal context 取代 owner 栈，owner 由 active path 派生 |
 | 焦点/可见性写点审计 | [focus-state-machine.md](focus-state-machine.md) | 引用；新增 OS focus / visibility 输入 |
-| 统一词汇/不变量 | [model-and-interaction.md](model-and-interaction.md) | 增补 navigable/cursor/context/binding/projection/view-services/focus-transition/focus-plan/damage/generation |
+| 统一词汇/不变量 | [model-and-interaction.md](model-and-interaction.md) | 增补 navigable/cursor/context/binding/projection/view-services/focus-transition/focus-plan/damage/generation；指针/选区/投影的状态所有权与 I10–I14 也在那里 |
 | 位置/缝隙规范 | [document-model.md](document-model.md) | 引用 |
 | output record / 绘制所有权 | [clim-foundation.md](clim-foundation.md) | 引用；新增 record role 在 §5.4 |
 | 切片/证据/遗留 | [2026-12-12-FM1-focus-pointer-model.md](archive/2026-12-archive-batch10.tar.gz) | FM1.0–FM1.7 的切片与遗留 |

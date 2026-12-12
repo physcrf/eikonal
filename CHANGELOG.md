@@ -13,6 +13,21 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 UC1.1 内容权威源收口（完成，带跨仓偏差）**：UC0 审计红基线
+  （`check-document-content-truth` 27/3）收口到 31/0 绿。`tree-document-text-index`
+  的失效键从 `document-revision` 改为 revision + `document-edit-epoch`（命令事务里
+  节点已变、revision 未提交时不再返回旧长度）；`%map-annotations` 不再为投影文档
+  （text-buffer）写 `%annotations` 死槽，decorations 是唯一 annotation 存储；
+  新增 `document-projection` provenance（默认 NIL，chat 投影标 `:builder`），
+  `make-read-only-session` 对投影选 `:builder` backend（`:builder` 写入仍被
+  `DOCUMENT-IMMUTABLE-ERROR` 拒绝）。模型合同落进 `model-and-interaction.md`：
+  §1.1 状态所有权表 + I10–I14（`caret.md` 的 I10/I11 注明是本地编号）。
+  偏差：`.md` 的 `:raw`/`:plain`/整文件 `source` 是跨仓第二份文本，UC1 只记录、
+  单独开 `eikonal.markdown` 窗口；M1 结论因此是“audited + 合同落盘”，不是
+  “content unique 已完成”。formula/image/link identity 只做静态审计，runtime
+  探针留 UC1.5。验证：`make test` 383/0、`make test-fast` 全绿、
+  `check-document-content-truth` 31/0；未跑 smoke/活窗 L3。
+
 - **2026-12-12 FM3 ASK-PANE 自绘表单完成（带偏差，F3.0–F3.6）**：纯层
   `ask-form` 字段模型/`:field` navigable/form-cursor；`ask-pane` 改为
   `sheet-overlay application-pane` 自绘垂直表单（焦点环/caret/IME 锚点/错误行/
