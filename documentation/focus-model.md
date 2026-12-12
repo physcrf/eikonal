@@ -617,8 +617,8 @@ last-transition: {from, to, cause, generation, damage}
 | 交互面 | L0 容器 | L1 指针 | 备注 | 切片 |
 | --- | --- | --- | --- | --- |
 | 文本/块文档 | document 树 | gap + side；point+anchor | side 是视图消歧 | FM1.5 |
-| 公式 | formula 树（嵌套） | cell path | enter/exit，父指针保留 | FM1.5 |
-| 表格 | 单元格网格（嵌套） | cell + row/col | 同上 | FM1.5 |
+| 公式 | formula 树（嵌套） | cell path | enter/exit，父指针保留 | FM2 S4c |
+| 表格 | 单元格网格（嵌套） | cell + row/col | 同上 | FM2 S4b |
 | M-x | 命令序列（按 query 过滤的派生序列） | index + query | activate=执行 | FM1.4 |
 | 问题单选 | 选项序列 | index | activate=选中 | FM1.2 |
 | 问题多选 | 选项序列 | primary + mark set | activate=勾选/确认 | FM1.2 |
@@ -663,7 +663,7 @@ last-transition: {from, to, cause, generation, damage}
 | C1 | 每个 cursor 绑定唯一 navigable + revision；位置始终合法或显式 detached | `eikonal.focus` types + cursor | protocol（detached 条件） |
 | C2 | 编辑/undo 映射所有 cursor；没有裸 index，没有过期缓存 | 文档映射 + cursor registry | unification（编辑/undo 组） |
 | C3 | 每帧恰好一个活动 binding；活动 cursor 唯一；非活动 cursor 可画但不可输入 | binding | singularity |
-| C4 | modal push/pop 与 nested enter/exit 分开，各自成对；退出恢复 binding（含 pane），不是快照 | transition | transition（modal/nested） |
+| C4 | modal push/pop 与 nested enter/exit 分开，各自成对；退出恢复 binding（含 pane），不是快照。子环境（表格/公式）的 nested enter/exit 由**位置派生 scope** 表达（FM2 D1）：位置跨过 scope 边界即成对进出，不新增 manager 栈 | transition | transition（modal/nested） |
 | C5 | 模型操作只经 cursor API；没有直接 setf position/index | cursor | protocol（静态审计） |
 | C6 | view 不写 cursor；model 只通过显式 view-services 计算位置；side/goal 是受限提示 | projection | protocol |
 | C7 | event-target、命令表、可见光标由 binding 派生，单写点 | binding | singularity |

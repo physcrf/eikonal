@@ -152,6 +152,25 @@ position。scope 对象不跨 session 复用；恢复时用 position 重新派�
 anchor 作为 `navigable-focus-state` 的纯值快照；`restore` 校验后写回，失败
 返回 NIL 让 manager 回退。
 
+### CE0 结果（2026-12-12，红基线已落）
+
+- 新探针 `dev/probes/check-focus-child-baseline.lisp`：断言 CE1–CE3 的**目标**
+  行为，当前 HEAD 上 **6 项全红**（预期）：
+  - 表格 cell 位置派生的 navigable 仍是 `SIMPLE-DOCUMENT`；
+  - capabilities 只有 `(:character :word :line :paragraph)`，没有 `:cell`；
+  - `navigable-describe-focus` 只说 `:DOCUMENT`；
+  - 公式位置同样还是 document，没有 `:token`/`:subexpression`；
+  - 只读会话的 focus-mode 仍是 `:caret`，不是 `:read-only`。
+- 静态审计：`grep -rn 'navigable-focus-move|navigable-hit-test|navigable-exit'
+  code/ | grep -v code/focus/` **0 命中** —— 协议在生产路径上仍无消费者，和
+  §0 记录一致。
+- 文档：`focus-model.md` §6 的表格/公式切片改成 FM2 S4b/S4c；C4 补“位置派生
+  scope、不新增 manager 栈”的口径句。
+- 按已定决定推进：D1 位置派生、数学 adapter 在 `eikonal.math`、`:script` 后段、
+  只读公式复制整条、最后一格 Tab 退出到表后首个可停位置。
+- 探针暂不进 `run-all`（红基线）；CE1–CE3 转绿后再登记。
+
+
 ## 3. 切片
 
 ### CE0 基线与决定（小）
