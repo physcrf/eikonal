@@ -3,9 +3,9 @@
 状态：**in-progress（2026-12-12，DC1 后重新规划，见 §9）**。FM1.0–FM1.6 主体完成
 （问题框单/多选/自由文本 binding、分窗/OS focus/多 frame、M-x/补全/isearch 走
 cursor、session caret 十七片、统一性/transition/延迟/fuzz 探针）；**剩余工作不再按
-原编号续做，统一收进 §9 的 FM1.7.0–FM1.7.8**：GUI 运动去重（DC1 后续）、caret 直写
+原编号续做，统一收进 §9 的 FM1.7.0–FM1.7.8（7.7 已移出 FM3）**：GUI 运动去重（DC1 后续）、caret 直写
 迁移、对象命中/preview、问题/picker 的 record role+IME、读循环统一、OS DPI/WM 与
-入库的 L3 harness、ASK-PANE 自绘表单（可拆 FM3）。DC1（纯层运动引擎）与 FM2
+入库的 L3 harness（ASK-PANE 自绘表单已拆为 [FM3](2026-12-12-FM3-ask-pane-form.md)）。DC1（纯层运动引擎）与 FM2
 （manager/pane/modal）均已完成，是本轮的前提，不再是 design。拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
@@ -1690,8 +1690,9 @@ golden/record role 未接。下一步先做单选 overlay + `check-question-focu
 5. **操作系统层不再神秘**：`desktop-scale-factor` 变化自动触发 `refresh-ui-scale`
    （防抖）；minimize/restore/alt-tab、多 frame、分窗关闭有活窗证据；L3 注入
    helper 入库，证据可复跑。
-6. **表单不再是悬空阻塞**：ASK-PANE 换自绘垂直表单并通过活窗（Tab/M-n/点击/
-   Enter/Esc/校验错误/取消不崩），或明确移出 FM1 并写清后续任务入口（见 §9.5/§9.6）。
+6. **表单有明确归属**：ASK-PANE 的自绘垂直表单拆到 FM3（见 §9.7）；FM1 收口只
+   要求 FM3 任务文件/入口存在、现有 `check-ask-pane` 12/0 不回退，不把 CLIM 表单
+   的活窗可用性当 FM1 门槛。
 
 ### 9.3 新切片与顺序
 
@@ -1704,7 +1705,7 @@ golden/record role 未接。下一步先做单选 overlay + `check-question-focu
 | **FM1.7.4** 问题/picker 视觉合同（2 天） | `:caret-inactive`/`:preview-caret`/`:mark` record role；问题框/picker IME 锚点跟随选中行/查询框；打开/关闭/移动只重画旧/新行+卡片+chrome；真实 overlay 1000+ 候选滚动/过滤延迟；golden screenshot/record | `question-focus.lisp`、`code/focus/picker.lisp`（只读/按需）、`code/gui/clim-esa/base/document-surface*.lisp`、`dev/probes/{check-question-focus,check-caret-records}.lisp` | record role 断言、IME 位置、旧/新 damage、1000+ 候选 p95 数字；不整块 redisplay（或记偏差） | 7.3 后 |
 | **FM1.7.5** 读循环统一（2 天） | isearch/历史 isearch/M-x 的 `read-gesture` 循环：安装 binding → 同一事件路由 → 读 → drain/cancel → 恢复；去掉私有 `port-keyboard-input-focus` 写点；resize/close/timer 不吞；async 结果带 generation | `isearch.lisp`、`chat/` 历史搜索文件、`gui-layout.lisp`（M-x 循环）、`dev/probes/check-isearch-*-focus.lisp` | `focus-port-writes` 基线 14 只降；isearch/M-x/历史探针全绿；取消/超时/关闭后 port focus 恢复；随机 fuzz 不丢键 | 7.2 后（都碰 port/caret）；可与 7.4 并行 |
 | **FM1.7.6** OS DPI/WM + L3 证据（1–2 天） | `desktop-scale-factor` 变化 → 防抖 `refresh-ui-scale`；minimize/restore/alt-tab、多 frame、关闭 active pane 的活窗矩阵；Mutter RemoteDesktop 注入 helper 入库（脚本+用法） | `code/gui/clim-esa/gui-events.lisp`、`base/ui-scale.lisp`、`dev/probes/`（新 live helper）、本文件 | 活窗矩阵通过并附截图；helper 可复跑（不依赖会话临时文件）；`check-resize-caret`/`check-multi-frame-focus` 仍绿 | 7.2/7.5 后；不重做 FM2 manager |
-| **FM1.7.7** ASK-PANE 自绘表单（3–5 天，可拆 FM3） | 用自绘垂直表单替换 CLIM accept-values：字段序列 + `form-cursor`，Tab/M-n/点击切换、Enter 提交、Esc 取消、必填/类型错误、取消不触发 `stream-accept` 崩溃；字段 IME 锚点 | 新增 `code/gui/clim-esa/ask-form*.lisp`（或 FM3 文件）、`ask-pane` 接线、`dev/probes/check-ask-pane.lisp` | 活窗逐字段输入/切换/提交/取消通过并截图；离屏探针覆盖字段焦点/校验/取消；不再注册单个 `Name:` query | 可与 7.1–7.6 并行（新文件）；需先做 CLIM 侧可行性 spike |
+| **FM1.7.7（已移出，2026-12-12）** | ASK-PANE 自绘垂直表单拆为 [FM3](2026-12-12-FM3-ask-pane-form.md)；FM1 不再包含该切片，F3.0–F3.7 在 FM3 任务页维护 | — | FM1 收口只要求 FM3 入口存在、`check-ask-pane` 12/0 不回退 | 见 FM3；与 FM1.7.0–7.6 并行 |
 | **FM1.7.8** 收口（0.5 天） | 全量 `focus-acceptance`/`test`/`test-fast`/`smoke`；§9.2 六条逐项勾；更新 tasks/README、documentation/README、CHANGELOG；归档判断 | 本文件、任务索引、CHANGELOG | 六条成立或有明确偏差记录；活窗证据齐全；FM1 可标 completed | 最后 |
 
 **窗口/并发规则**：7.1 与 7.2 串行；7.2 与 7.5 不同时改 `port-keyboard-input-focus`
@@ -1734,24 +1735,58 @@ golden/record role 未接。下一步先做单选 overlay + `check-question-focu
   document/编辑器路径，表格/数学矩阵等 FM2 补齐后再补。
 - **manager 跨 frame 单例**：FM2 的 per-frame 偏差，不在 FM1.7 重做；多 frame
   只在 7.6 验证现有语义。
-- **CLIM accept-values 修复**：不修，替换（7.7）。
+- **CLIM accept-values 修复**：不修，替换（→ FM3，原 FM1.7.7）。
 - **完整 IME composition/候选窗/软换行**：FM1.7 只做问题框/picker 的锚点与失焦
   清理；完整输入法生命周期另开窗口。
 - **全屏 golden/像素门禁**：只做 caret/选区/问题框的局部 golden，不建全屏门禁。
 - **渲染/damage 代数重写**：文本 view 的完整 damage 模型不在本轮；只要求 caret/
   选区/问题框/分窗切换的旧/新矩形正确。
 
-### 9.6 待确认（开窗/排期前）
+### 9.6 已确认（2026-12-12，取代原「待确认」）
 
-1. **ASK-PANE 是否作为 FM1 收口门槛**：A. 拆出 FM3，FM1 先收口（建议）；B. 留在
-   FM1.7.7，FM1 等表单通过才算完成。选 A 时 9.2 第 6 条改为「有明确入口并写清」。
-2. **cursor-writes 收口目标**：≤10 是否可达？不可达就设阶段值（例如先 ≤30，再
-   逐个文件降），并把阶段值写进 7.2 的退出判据。
-3. **FM2 per-frame manager** 是否作为 FM1.7 基线；若是，多 frame 只验证现有行为，
-   不承诺跨 frame 单例。
-4. **L3 环境**：固定 XWayland + Mutter RemoteDesktop 注入是否合适；若换环境，
-   7.0 先记录可复现的最小配方。
+1. **ASK-PANE 归属：采用 A（拆 FM3，FM1 先收口）**。FM1 的自绘表单切片移出为
+   [FM3](2026-12-12-FM3-ask-pane-form.md)；FM1.7.8 只要求 FM3 入口存在。
+2. **cursor-writes 收口目标 ≤10 确认**，但分两阶段：FM1.7.2 先做到 **≤30** 并
+   把剩余文件列清；后续窗口逐文件降。7.2 结果若达不到 ≤10，记录偏差与剩余
+   file:line，不阻塞 FM1 收口（阶段值写进 7.2 的结果）。
+3. **FM2 per-frame manager 作为 FM1.7 基线确认**：多 frame 只验证现有语义，
+   不在 FM1.7 做跨 frame 单例；FM2 的 per-frame 偏差保留。
+4. **L3 环境固定 XWayland + Mutter RemoteDesktop**：FM1.7.0 记录最小配方，
+   FM1.7.6 把键注入 helper 入库；换环境时先改这一节。
 
+### 9.7 线间关系：FM1 / FM2 / FM3 不合并
+
+**结论：不合并成一条任务/一个窗口；只合并验收口径与依赖顺序。**
+
+理由：
+
+- **层次不同**：FM1 是「模型 + 消费者收口」（cursor/binding/projection）；
+  FM2 是「跨 pane 的焦点管理器」（registry/modal/history，已完成，S4b/S4c/S5 是它
+  自己的后续）；FM3 是「一个具体 widget」（ASK-PANE 自绘表单，CLIM 输入/布局）。
+- **风险与证据不同**：FM1 主要靠纯层 + caret 探针 + 活窗 caret；FM2 靠 manager
+  事务/fuzz；FM3 靠 CLIM 表单的活窗可用性（Tab/IME/取消）。混在一起会让
+  「哪个数字证明哪条线」变模糊。
+- **历史与归档**：FM2 已带偏差完成，有自己的结果/偏差页；合并会让它的证据和
+  偏差失去独立入口。FM1 的收口也不应被 FM3 的 CLIM 不确定性拖住。
+- **窗口规则**：一次一个窗口、只改自己拥有的文件；合并会扩大 owned files，违反
+  §0/§1.1 的并行约束。
+
+必须共用的三件事（这才是「合并」的部分）：
+
+1. **同一 L3 harness**：Mutter RemoteDesktop 键注入 + 冷启动 + 截图，FM1.7.6 入库，
+   FM3 直接复用；
+2. **同一回归**：`make focus-acceptance` / `make test` / `make test-fast` / `make smoke`；
+3. **同一静态棘轮**：cursor/port/rederive 三条基线（49/14/16）只降不升；
+   FM1.7.8 收口时把三条线状态一起勾。
+
+| 线 | 现状 | 后续 | 入口 |
+| --- | --- | --- | --- |
+| FM1 焦点模型 + 消费者收口 | in-progress | FM1.7.0–7.8（7.7 已移出） | 本文件 §9 |
+| FM2 全局焦点管理器 | completed（带偏差） | S4b 表格 / S4c 数学 / S5 清理另开 FM2.x 窗口 | [FM2](2026-12-12-FM2-global-focus-manager.md) |
+| FM3 ASK-PANE 自绘表单 | design | F3.0–F3.7 | [FM3](2026-12-12-FM3-ask-pane-form.md) |
+
+依赖：FM1.7.7 → FM3；FM1.7.6 的 L3 harness → FM3.6；FM2 S5 → FM1.7.2/7.5 的棘轮
+最终值；FM2 S4b/S4c → FM1.7.6 的表格/数学矩阵（本轮不做）。
 
 ## 10. 新会话 brief
 

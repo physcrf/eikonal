@@ -16,9 +16,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 - **2026-12-12 FM1 重新规划（DC1 后）**：FM1 原有 FM1.0–FM1.6 主体完成，剩余不再
   按原编号续做，统一收进 FM1.7.0–FM1.7.8：重基线、GUI 运动去重（DC1 后续）、
   caret 直写 49→≤10、对象命中/preview、问题/picker 的 record role+IME+局部 damage、
-  读循环统一、OS DPI/WM + 入库的 L3 harness、ASK-PANE 自绘表单（可拆 FM3）、收口。
-  完成判据、顺序、验收与四个待确认项见
-  `documentation/tasks/2026-12-12-FM1-focus-pointer-model.md` §9。
+  读循环统一、OS DPI/WM + 入库的 L3 harness、收口。已确认：ASK-PANE 自绘表单
+  拆为 FM3（FM1 不把它当门槛）、cursor-writes 分两阶段 ≤30→≤10、FM2 per-frame
+  作为基线、L3 固定 XWayland + Mutter。三条线（FM1 模型/消费者、FM2 manager、
+  FM3 表单）不合并任务文件，只共用 L3 harness/回归/棘轮。完成判据、顺序与线间
+  关系见 `documentation/tasks/2026-12-12-FM1-focus-pointer-model.md` §9；
+  FM3 规划见 `documentation/tasks/2026-12-12-FM3-ask-pane-form.md`。
 
 - **2026-12-12 DC1 纯层 document cursor 运动基底**：新增
   `code/buffer/storage/document-motion.lisp`（canonical gap、character/line/

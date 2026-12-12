@@ -119,7 +119,10 @@ FM1.2 纯层已落 `picker.lisp`，单选/多选问题框已改成 `:question` m
 FM1.7.0–FM1.7.8（GUI 运动去重、caret 直写迁移、对象命中/preview、record role/
 IME/局部 damage、读循环统一、OS DPI/WM + 入库的 L3 harness、ASK-PANE 自绘表单），
 完成判据与顺序见
-[2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md) §9。FM2 全局焦点管理器已完成（带偏差，2026-12-12）：`code/focus/manager.lisp`
+[2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md) §9。
+ASK-PANE 的自绘表单已从 FM1.7.7 拆出为
+[FM3](tasks/2026-12-12-FM3-ask-pane-form.md)（design，未开工）；FM1 收口不依赖它。
+FM2 全局焦点管理器已完成（带偏差，2026-12-12）：`code/focus/manager.lisp`
 落 context registry + modal LIFO + 有界 history，GUI 接 pane 切换与
 question/I-search/M-x/ASK-PANE 的 enter/leave，document 实现
 character/word/line/paragraph navigable；套件 414/0，7 个新探针全绿。偏差
