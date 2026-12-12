@@ -1,0 +1,317 @@
+# FM2 S4b/S4c 子环境焦点：表格单元格与数学公式（规划）
+
+状态：**design（决定已定，未开工，2026-12-12）**；拥有文件：本文件、
+`documentation/tasks/README.md`（只登记）。实现文件在开窗时补进 §4。
+
+> 这是 FM2 遗留的 S4b（表格）/ S4c（数学）的真实适配器规划，不是新的任务线。
+> 开窗时按窗口拆成 **FM2.1 表格** / **FM2.2 数学**（只读输出另开 FM2.3）；
+> 本文的 CE0–CE6 是规划切片名（child environment），不是窗口编号。
+> 设计决定已在 §2/§7 定稿（2026-12-12，用户确认"都按推荐来"）。
+
+## 0. 为什么现在做
+
+- FM2 §3.5 已经定义了子环境焦点协议（`navigable-focus-move` / `-hit-test` /
+  `-exit` / `-enter` / `-default-position` / `-focus-state`），但 2026-12-12 的
+  代码事实是：**这些方法在生产路径上 0 个消费者**。只有
+  `dev/probes/check-focus-environment.lisp` 与 `code/focus/tests.lisp` 的 fake
+  table/math 在用；`code/` 里没有 manager 或 GUI 调用。2026-12-12 实测
+  `grep -rn "navigable-focus-move\|navigable-hit-test\|navigable-exit" code/`
+  只命中 `code/focus/` 的 generic 定义/导出，没有调用点。
+- FM2 §9.3 也写明了：S4b/S4c 只做了契约，真实表格/数学/代码块/工具输出的
+  navigable 适配器由各自包后续实现。本任务就是补 S4b/S4c 的真实适配器。
+- DC1 之后，位置/区间/单位已经在纯层完整，`document-cursor` 与 focus 侧共用
+  同一个运动引擎。子环境现在可以只做**作用域视图**，不必再写第二套运动。
+- 现状缺口（2026-12-12 核对）：
+
+  | 面 | 现状 | 缺口 |
+  | --- | --- | --- |
+  | 表格 | `:table`/`:table-row`/`:table-cell` 是 block 结构；Tab/Shift-Tab 由 `document-surface-table-navigation.lisp` 自己算路径；最后一格 clamp 回最后一格 | focus 侧没有 `:cell/:row/:column`；最后一格不退出；点击只落 document position |
+  | 公式 | `formula-edit-state` 是 per-view 的内部编辑器（path/offset/anchor/undo/input）；内部坐标存在 document position 的 `internal` 向量里；进入/移动/退出走 `inline-object-enter/move` | focus manager 看到的始终是 document；没有 token/subexpression 单位；只读不区分 |
+  | manager | `focus-jump` 会调 `navigable-focus-state`/`clamp`，但 pane 保存 location 时 navigable 写死成 document | 位置在 cell/公式里时，焦点模型不知道 |
+
+- 直接后果：切 pane 再回来、back/forward、只读输出、状态栏，都只能看到
+  "document + 一个 position"，无法回答"焦点在哪个 cell / 哪个 token"。
+
+## 1. 目标与非目标
+
+**目标**
+
+1. 表格与公式成为一等 navigable：进入/点击落具体 cell/token；Tab、单位移动、
+   边界退出由子环境声明；切 pane/back 恢复仍在 cell/公式内部。
+2. 位置只有一套：document position（含 inline-object 的 `internal` 向量），
+   子环境不引入第二套坐标。
+3. 只读子结果可聚焦、可移动/选择/复制，但不产生编辑。
+4. GUI 只保留一个"按键 → 移动"入口；旧表格/公式按键判断在 parity 绿后删除或
+   降为 fallback。
+5. 不新增门禁；验收仍按需探针 + 活窗 L3。
+
+**非目标**
+
+- 不改数学内部输入引擎（`formula-editor-*` 仍是公式内编辑的 owner），只包
+  navigable。
+- 不改表格 block 模型和单元格语义（一个段落、无换行；见
+  [model-and-interaction.md](../model-and-interaction.md) I4）。
+- 不在本任务里完成 FM2 S4a 的"GUI 移动命令全部改走 cursor-move"。CE5 只做
+  子环境相关的按键入口；DC1 的 GUI 去重仍归 S4a 后续。
+- 不把 UP1 的屏幕几何上下循环搬进纯层；`up/down` 仍是 view 层几何。
+- 不做聊天/工具输出的真实只读 focus（CE5 只留接口；单独开窗口）。
+- 不重新定义选区语义：表格 v1 仍是 document anchor/focus 的字符区间（复制按
+  文本），cell 级矩形选区另开；公式的结构选区（anchor/extra-selections）仍归
+  数学引擎，adapter 只快照/恢复。
+
+**不变量**
+
+- 子环境不调用 `focus-activate`、不写 port focus；只返回 `focus-move`。
+- 位置/快照是值；scope navigable 不跨 session 复用。
+- 未实现的可选方法继续走安全默认，不为新内容类型在 manager 里写 typecase。
+- 现有行为不回归：`check-table-cell-up-down` 14/0、`check-caret-escape` 3/0、
+  公式点击/部分输入探针、`make focus-acceptance` 全绿。
+
+## 2. 设计决定
+
+### D1 位置派生 scope（已定，2026-12-12）
+
+`navigable-at (session, position)` 解析最内层作用域：
+
+- 位置在 formula inline object 上 → `formula-navigable`（携带 view-state、
+  formula identity、node path、revision）；
+- 位置在 `:table` 的 cell 路径下 → `table-navigable`（携带 document、table
+  path、revision）；
+- 否则 document。
+
+`session-focus-cursor` 与 `%frame-focus-pane-location` 都改用它。manager 不需要
+新的 "nested 栈"：进入/退出子环境就是位置跨过 scope 边界，过渡仍由
+`with-focus-transition` 记录；modal 栈完全不受影响。这满足 C4 的"modal 与
+nested 分开"，代价是把 C4 的 "nested 成对 push/pop" 解释为"位置进出 scope
+成对记录"，需要在 [focus-model.md](../focus-model.md) 里补一句（CE0 做）。
+
+备选（**不采用，2026-12-12**）：在 `focus-context` 上增加 navigable 栈。更贴近
+C4 字面，但会引入第二份焦点状态，历史/恢复要同时保存栈，且与 session caret
+容易分叉；v1 只保留位置派生一条路。
+
+### D2 位置唯一
+
+子环境位置就是 document position：表格是 cell 内的文档位置，公式带
+`document-position-internal` 向量。`position=`/`navigable-clamp-position`
+委托 document。禁止再引入 `(cell, offset)` 或 `(path, offset)` 的第二套表示。
+
+### D3 单位所有权
+
+- **表格**：
+  - `:cell` = 行主序相邻格（Tab/Shift-Tab）；
+  - `:row` = 上/下一行同列（纯层语义；屏幕几何仍由 UP1 的 view 层负责）；
+  - `:column` = 同行左/右；
+  - `:table` = 整表首/尾。
+  纯层 helper 从 GUI 的 `%table-cell-targets` 提取：先写纯层断言，再删 GUI 副本。
+- **文本单位**（character/word/line/paragraph）：在子环境里仍委托 DC1 的
+  `document-motion`。子环境只改"跨格/跨 token"的单位。
+- **数学**：
+  - `:token` = 当前 content cell 的下/上一个（复用
+    `formula-editor-focus-sibling` 的目标计算）；
+  - `:subexpression` = `formula-editor-focus-parent/child`；
+  - `:script` 先只声明单位，CE3 后段再接（现有 API 没有独立的 script 焦点函数）；
+  - 左右在 text leaf 内按字符走仍由数学输入引擎负责。
+
+### D4 进入/退出
+
+- **表格**：`navigable-focus-move` 在最后一格 forward 返回 `:exit`
+  （direction `:forward`），第一格 backward 返回 `:exit`；退出落点是"表后/
+  表前第一个可停位置"（由 parent 找，不写死"下一段"；已定 2026-12-12）。
+- **公式**：`inline-object-enter` 仍是"光标落到公式上时进入"的触发；adapter 只在
+  进入后接管单位移动。公式首/尾继续外移返回 `:exit`，交回 document。
+- **点击**：`navigable-hit-test` 先走现有 layout 命中（document position），再由
+  scope 判定 cell/token；不重写 hit-test 几何。
+
+### D5 只读
+
+`navigable-focus-mode` 从 buffer/document 的 read-only 传播：`:read-only` 时
+移动/选择/复制仍可用；编辑命令在现有 `document-surface-object-editable-p` /
+read-only 闸前就被拒，子环境不新增第二个编辑闸。
+
+只读公式的复制语义（已定 2026-12-12）：**整条公式**；token 级复制不在 v1。
+公式内部的结构选区仍由数学引擎表达，adapter 只快照/恢复 anchor，不重新定义
+选区。
+
+### D6 GUI 单入口与迁移
+
+新增一个 `document-surface-focus-move`（名字开窗时定）：
+
+1. 解析当前 caret 的 scope；
+2. 调 `navigable-focus-move`；
+3. 应用位置；`:exit` 时把位置移到父 scope 边界再走一步。
+
+Tab/Shift-Tab、公式方向键先走它；旧的 `%document-surface-table-cell-target` 与
+`inline-object-*` 判断在对应 parity 探针绿后删除或降为 fallback。迁移期可以用
+`EIKONAL_FOCUS_CHILD_ENV=1` 做新旧路径对照，但不作为默认门禁。
+
+### D7 历史/快照
+
+manager 的 context location 每次从 session 现算；history 只记 pane/context 与
+position。scope 对象不跨 session 复用；恢复时用 position 重新派生 scope
+（公式按 identity + revision 校验，失效回退 document）。公式的 path/offset/
+anchor 作为 `navigable-focus-state` 的纯值快照；`restore` 校验后写回，失败
+返回 NIL 让 manager 回退。
+
+## 3. 切片
+
+### CE0 基线与决定（小）
+
+- 写 `dev/probes/check-focus-child-baseline.lisp`（红）：
+  - 表格里 caret 的 `navigable-capabilities` 没有 `:cell`；最后一格 Tab 不退出；
+  - 公式里 caret 的 `location.navigable` 是 document；`navigable-focus-mode`
+    不区分只读；
+  - 切 pane 回来 location 的 navigable 仍是 document。
+- 静态审计：`navigable-focus-move` / `-hit-test` / `-exit` 在 `code/` 的消费者
+  为 0（记录 grep 命令与结果）。
+- 记录已定决定（§7）：D1 = 位置派生 scope；数学 adapter 在 `eikonal.math`，
+  加 `eikonal.focus` 依赖。本片不再做 A/B。
+- 改 [focus-model.md](../focus-model.md) §6 的切片列（FM1.5 → FM2 S4b/S4c），补 C4 的
+  口径句。
+- 验收：探针红；文档改动只涉及这两处。
+
+### CE1 位置派生 scope（中）
+
+- 新 `code/base/document-focus-scope.lisp`：
+  `document-navigable-at (document, position, &key view-state)`；document 的
+  `navigable-enter` 用它返回 child。
+- `session-focus-cursor` 与 `%frame-focus-pane-location` 改用派生 navigable。
+- 新 `dev/probes/check-focus-scope.lisp`：根/表格 cell/公式内部/表格内公式 →
+  正确 scope、revision、默认落点；当前实现下红。
+- 验收：`check-document-navigable` 全绿；新 probe 绿；`editor {op:"state"}`
+  能看出 scope 类型（状态栏留 CE4）。
+
+### CE2 表格（中）
+
+- 新纯层 `code/buffer/storage/document-table-motion.lisp`：从 GUI 提取
+  `%table-cell-targets` 的纯函数；新增 `:cell/:row/:column/:table` 移动与边界。
+- 新 `code/base/document-focus-table.lisp`：`table-navigable` 的
+  capabilities/default/focus-move/hit-test/focus-state/restore/exit/describe。
+- GUI：Tab/Shift-Tab 走 `document-surface-focus-move`；第一格 backward / 最后
+  一格 forward 真退出；up/down 保持 UP1 几何。
+- 选区：v1 跨 cell 选择仍是 document anchor/focus 的字符区间（复制按文本）；
+  cell 级矩形选区不在本任务。
+- 探针：`check-focus-table`（纯层矩阵 + 边界 exit + 嵌套公式）；
+  离屏 `check-table-cell-tab`（点击命中具体 cell、Tab 顺序、退出到表后）。
+- 验收：`check-table-cell-up-down` 14/0、`check-caret-escape` 3/0 不回归；
+  新探针红前/绿后。
+
+### CE3 数学（大，跨仓）
+
+- 归属已定（2026-12-12）：**adapter 放 `eikonal.math`**，给 `eikonal.math.asd`
+  加 `eikonal.focus` 依赖（后者零依赖纯 CL），不放 eikonal 的 GUI 层。
+- `../eikonal.math` 新 `focus-navigable.lisp`：`formula-navigable` 实现
+  `:token`/`:subexpression`（`:script` 后段）。
+- `formula-focus-move` 用可逆包装：快照 path/offset/anchor → 调现有
+  `formula-editor-focus-*` → 读回；失败或 abort 时恢复。不重写输入引擎。
+- `navigable-default-position` = 第一个 content cell；`hit-test` 用现有公式
+  click map；`focus-state` = `(identity path offset anchor)`；`restore` 校验
+  identity/revision/path。
+- 只读公式 `:read-only`；进出边界 `:exit`。
+- GUI：`document-surface-inline-object` 的 enter/move 改问 adapter；旧路径保留
+  作 fallback 到 parity。
+- 探针：math `tests/check-formula-navigable.lisp`（token/上下标/边界/只读/失效
+  恢复）；eikonal `check-focus-formula`（进/出/点击/切 pane）；现有
+  `check-formula-click`、`check-formula-partial-input` 全绿。
+- 验收：math 套件 + eikonal `focus-acceptance` 全绿；真窗 L3 后才写"修好"。
+
+### CE4 历史/恢复/可观测（中）
+
+- 切 pane A→B→A 恢复 cell/token 内部（公式含 path/offset）；back/forward 只改
+  position；文档变短/公式重排时 clamp 回 document。
+- `editor {op:"state"}` 加 scope 行（document / table r,c / formula path,
+  read-only），有界；`editor {op:"records"}` 不改。
+- 新 `check-focus-child-restore`；现有 `check-focus-pane-manager` 全绿。
+- 验收：离屏真 session 的 A→B→A；无悬空 scope。
+
+### CE5 GUI 单入口与清理（中）
+
+- 删除/降级 GUI 里重复的表格目标与 inline-object 移动判断；静态审计：cell
+  target 只有一处、caret 写点不增加。
+- 只读与 `:none`：不可聚焦的 scope 跳过；聊天/工具输出的只读 scope 只留接口
+  （是否本任务做见 §7）。
+- `make focus-acceptance`、`make test`、`make smoke` 全绿；活窗 L3（真键/
+  真点击/切 pane/undo）后写结果。
+- 验收：L3 证据 + 探针数字。
+
+### CE6 收口（小）
+
+- 结果一节：改了哪些文件、跑了哪些命令、数字、遗留；CHANGELOG；
+  focus-model.md 状态；任务归档另做。
+
+## 4. 拥有文件（预计）
+
+- 本文件、`documentation/tasks/README.md`（登记）、`documentation/focus-model.md`
+  （§3.5/§6/C4 口径）。
+- `code/focus/`：只有 `manager.lisp`/`tests.lisp` 可能需要小改（D1 下应尽量不改）。
+- `code/base/document-focus-navigable.lisp`、新增
+  `code/base/document-focus-scope.lisp`、`code/base/document-focus-table.lisp`、
+  `code/base/document-session.lisp`（`session-focus-cursor`）。
+- `code/buffer/storage/document-table-motion.lisp`（新）与
+  `eikonal.buffer-storage.asd`。
+- `code/gui/clim-esa/focus-pane-manager.lisp`、`document-surface-table-navigation.lisp`、
+  `document-surface-inline-object.lisp`、`document-surface-command-table.lisp`。
+- `dev/probes/check-focus-{child-baseline,scope,table,formula,child-restore}.lisp`、
+  `check-table-cell-tab.lisp`、`dev/probes/run-all.sh`。
+- `../eikonal.math/focus-navigable.lisp`（新）、`eikonal.math.asd`、`packages.lisp`、
+  `tests/check-formula-navigable.lisp`（新）。
+- `dev/deps.sexp`（改 math 后 `make pin`）。
+
+## 5. 风险
+
+1. **旧 inline-object 时序有多次 bug 史**（2026-11-24/26/30：进入/退出循环、
+   对象末尾吃键、C-a/C-e）。迁移必须 parity 探针绿后再删旧路径，不能一次替换。
+2. **公式状态是 per-view**：scope 带 view-state，跨 pane/历史恢复容易拿到旧对象。
+   D7 的"每次现算"必须落到代码；否则会回到"光标走了公式还挂着"的老 bug。
+3. **表格 up/down 是屏幕几何**，不能当纯 `:row` 移动；两套语义要在文档和探针里
+   写清，UP1 探针必须保持绿。
+4. **数学跨仓**：改 `eikonal.math` 后要 `make pin` + 重启；math 测试独立跑；
+   pin 提交顺序按 `dev/move-system.sh` 的约定。
+5. **session-focus-cursor 改动影响面大**：所有 pane/焦点探针都过它；先跑 FM2
+   的回归清单，再动 GUI 按键。
+6. **只读页/只读公式的编辑闸已有**，不要新增第二个闸；只读只影响 focus-mode。
+7. **性能**：每次 caret 同步解析 scope 是 O(path 深度)，不能遍历整表；按
+   document revision + path 缓存，只读。
+
+## 6. 验收判据
+
+- 纯层：`check-focus-scope`、`check-focus-table`、`check-focus-formula`、
+  `check-focus-child-restore` 全绿；对应基线段先红。
+- 旧行为：`check-table-cell-up-down` 14/0、`check-caret-escape` 3/0、
+  `check-document-navigable`、`check-focus-pane-manager`、`make focus-acceptance`
+  全绿。
+- GUI 离屏：点击表格落具体 cell；Tab 顺序与退出；公式进入/退出；A→B→A 恢复
+  cell/token。
+- 活窗 L3：真键/真点击/切 pane/undo；截图或 `editor state` 证据；未跑就写
+  "未在真实窗口验证"。
+- 代码审计：`navigable-focus-move` 有生产消费者；cell target 单点；
+  `code/` 里不再有第二套表格 cell 计算。
+- 不新增门禁；探针不升级成 CI。
+
+## 7. 已定决定（2026-12-12，用户确认"都按推荐来"）
+
+1. **D1 = 位置派生 scope**；不采用 manager navigable 栈。
+2. **数学 adapter 放 `eikonal.math`**，加 `eikonal.focus` 依赖；不放 GUI 层。
+3. **`:script` 放 CE3 后段**，v1 先 `:token`/`:subexpression`。
+4. **聊天/工具输出的只读 focus 不在本任务**；另开 FM2.3。
+5. **最后一格 Tab 退出到"表后第一个可停位置"**（第一格 backward 到表前）；
+   由 parent 找，不写死"下一段"。
+6. **只读公式复制按整条公式**；token 级复制不在 v1；结构选区仍归数学引擎。
+
+衍生约束：
+
+- CE0 不再做 A/B 决策，只把决定写进 [focus-model.md](../focus-model.md) 的 C4/§6
+  并留红基线。
+- 开窗顺序：**FM2.1 表格（CE0–CE2）→ FM2.2 数学（CE3）**；CE4/CE5 跟随各自
+  窗口，CE6 收口。
+- 若实现中发现 D1 不成立（例如 history 跨 session 恢复不了），回到本文改决定，
+  不静默加第二条 scope 路径。
+
+## 8. 相关
+
+- [FM2 全局焦点管理器](2026-12-12-FM2-global-focus-manager.md) §3.5/§5 S4b/S4c/§9.3
+- [DC1 document cursor 纯层运动基底](2026-12-12-DC1-document-cursor-pure-motion.md)
+- [focus-model.md](../focus-model.md) §1.3b/§6/§7 C4/C14
+- [tables.md](../tables.md)、[model-and-interaction.md](../model-and-interaction.md) I4
+- [UP1 表格单元格上下循环](2026-12-11-UP1-table-cell-up-down.md)
+- `dev/probes/check-focus-environment.lisp`（fake 契约）
+- `documentation/tasks/README.md` 队列
