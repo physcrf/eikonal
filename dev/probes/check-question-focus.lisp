@@ -104,6 +104,10 @@
                 (eq :question
                     (eikonal.focus:binding-kind
                      (eikonal.focus:current-binding focus))))
+          (let ((ui (eikonal.editor.platform:platform-ui-state
+                     frame :records nil :trace 0)))
+            (setf (getf cl-user::*result* :state-binding)
+                  (getf (getf ui :focus) :binding)))
           (setf (getf cl-user::*result* :overlay-port)
                 (eikonal.clim:port-keyboard-input-focus port))
           (eikonal.editor.chat::%question-overlay-move state 1)
@@ -235,6 +239,9 @@
                             (getf result :port-after-close)))
              (check "overlay 打开后 binding 是 :question"
                     (getf result :overlay-binding))
+             (check "editor state :focus :binding 报 :question"
+                    (eq :question (getf (getf result :state-binding) :kind))
+                    (format nil "binding=~s" (getf result :state-binding)))
              (check "overlay 打开后 port focus == 转录像格"
                     (eq (getf result :pane) (getf result :overlay-port)))
              (check "overlay ↑/↓ 走 cursor：移到第 1 行"

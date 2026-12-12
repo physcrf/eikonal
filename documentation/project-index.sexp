@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:36:28"
- :commit "679255d5"
+ :generated "2026-12-12T08:39:01"
+ :commit "3cd5b371"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -99,7 +99,7 @@
 (:PATH "code/chat/harness/harness-live-grant.lisp" :SYSTEM "eikonal.chat.harness" :LINES 221 :PURPOSE "会话级 live 写授权（LV1 V0）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-live-poll.lisp" :SYSTEM "eikonal.chat.harness" :LINES 315 :PURPOSE "自 HARNESS.LISP 拆出：回合中轮询已落盘 transcript 并把行交给面板。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-live-stream.lisp" :SYSTEM "eikonal.chat.harness" :LINES 422 :PURPOSE "自 HARNESS.LISP 拆出：chat-backend-send 与流式 reasoning/text 实时槽。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/chat/harness/harness-mode-prompt.lisp" :SYSTEM "eikonal.chat.harness" :LINES 233 :PURPOSE "HARNESS-MODE-PROMPT --- eikonal 自己的标准模式 prompt 段。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/chat/harness/harness-mode-prompt.lisp" :SYSTEM "eikonal.chat.harness" :LINES 243 :PURPOSE "HARNESS-MODE-PROMPT --- eikonal 自己的标准模式 prompt 段。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-mode.lisp" :SYSTEM "eikonal.chat.harness" :LINES 446 :PURPOSE "动作空间模式（AM1）：EIKONAL_CHAT_MODE 的解析、六档允许集、deny 计算，" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-persona.lisp" :SYSTEM "eikonal.chat.harness" :LINES 115 :PURPOSE "HARNESS-PERSONA --- 把「这一条对话的身份」装进 agent 的 prompt。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/chat/harness/harness-platform-query.lisp" :SYSTEM "eikonal.chat.harness" :LINES 463 :PURPOSE "自 HARNESS.LISP 拆出：平台查询的 op → 文本渲染。" :PACKAGES NIL :IMPORTS NIL)
@@ -381,7 +381,7 @@
 (:PATH "code/gui/clim-esa/platform-packages.lisp" :SYSTEM "eikonal.editor/surface" :LINES 702 :PURPOSE "GP1.1 scaffolding: eikonal.editor.platform." :PACKAGES ("EIKONAL.EDITOR.PLATFORM") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CLIM.ESA.MINIBUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.EDITOR.BASE"))
 (:PATH "code/gui/clim-esa/platform-runtime.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 499 :PURPOSE "宿主运行时的只读查询（E3）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform-self.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 553 :PURPOSE "自举：在**一次性子进程**里构建，不在当前 image 里编译（E6）" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/platform-ui.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 950 :PURPOSE "the live UI snapshot and synthetic input." :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/platform-ui.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 976 :PURPOSE "the live UI snapshot and synthetic input." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform-write.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 706 :PURPOSE "宿主运行时的受限写（E4a）" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/platform.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 526 :PURPOSE "2026-11-02 LF1：本文件保留平台的只读查询面与命令元数据；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/project-command.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 30 :PURPOSE "PROJECT-COMMAND --- M-x project-describe-file." :PACKAGES NIL :IMPORTS NIL)

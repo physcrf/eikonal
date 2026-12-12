@@ -997,7 +997,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 **验证**：
 
-- `dev/probes/check-question-focus.lisp` **29/0**：打开后 binding 是 `:question`、
+- `dev/probes/check-question-focus.lisp` **30/0**：打开后 binding 是 `:question`、
   cursor 身份、port focus == 转录像格、只一层 binding、picker 3 行、cursor 移动、
   重复激活不 push、关闭后 body 槽 NIL、port focus 恢复；整条单选 overlay 路径
   （open → move → cancel）；多选（5 行 = 3 选项+确认+取消、推荐项预勾、勾选 A、
@@ -1058,6 +1058,8 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   - legacy-or-transitional 2（`document-surface-hit-test.lisp`：一个迷你缓冲旧路径，
     一个编辑区换 pane 的过渡写点）。
 - `make focus-port-writes` 列清单，`make focus-port-writes-check` 只降不升。
+- `editor {op:"state"}` 的 `:focus` 已多报 `:binding`（问题框打开时是 `:question`）
+  与 `:last-transition`（status/generation/reason），C17 的可观测 schema 有了第一块。
 - 这不是 FM1.6 的全部（还没有 `check-focus-unification` / 真实 GUI 矩阵），但
   先把“port focus 只能由 binding 写”的静态事实钉住，后续切片只允许减少。
 

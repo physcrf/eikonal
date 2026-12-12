@@ -213,11 +213,37 @@ code; a deferred entry means a worker asked and the frame thread drew."
          (caret-pane (and focus (with-noted-errors ()
                                   (eikonal.editor.base:focus-target-caret-pane focus))))
          (owner (and focus (with-noted-errors ()
-                             (eikonal.editor.base:focus-target-owner focus)))))
+                             (eikonal.editor.base:focus-target-owner focus))))
+         ;; FM1.2/1.3：问题框的 modal binding 与最后一次 transition 也是焦点状态
+         ;; 的一部分（C17：回答“为什么是这个焦点”）。
+         (question-frame (with-noted-errors ()
+                           (eikonal.editor.base::frame-question-focus frame)))
+         (binding (and question-frame
+                       (with-noted-errors ()
+                         (eikonal.focus:current-binding question-frame))))
+         (transition (and question-frame
+                          (with-noted-errors ()
+                            (eikonal.focus:frame-last-transition question-frame)))))
     (list :kind kind
           :pane (and pane (platform-pane-name frame pane))
           :caret-pane (and caret-pane (platform-pane-name frame caret-pane))
-          :owner owner)))
+          :owner owner
+          :binding (and binding
+                        (list :kind (eikonal.focus:binding-kind binding)
+                              :cursor-id (and (eikonal.focus:binding-cursor binding)
+                                              (princ-to-string
+                                               (eikonal.focus:cursor-id
+                                                (eikonal.focus:binding-cursor binding))))
+                              :pane (and (eikonal.focus:binding-pane binding)
+                                         (platform-pane-name
+                                          frame (eikonal.focus:binding-pane binding)))
+                              :generation (eikonal.focus:binding-generation binding)))
+          :last-transition
+          (and transition
+               (list :status (eikonal.focus:transition-status transition)
+                     :generation (eikonal.focus:transition-generation transition)
+                     :reason (eikonal.focus:focus-plan-reason
+                              (eikonal.focus:transition-plan transition)))))))
 
 (defun platform-ui-chat-state (frame)
   (let* ((session (with-noted-errors ()
