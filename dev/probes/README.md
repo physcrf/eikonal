@@ -108,7 +108,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-debugger-choice.lisp` | CG1.2：debugger restart 选择改 `choose-one`（标签/映射、默认索引 0；4 项） |
 | `check-question-ask.lisp` | CG1.2：自由文本提问改 CLIM `ASK`（空答案返回 NIL NIL NIL；2 项） |
 | `check-question-choice.lisp` | CG1.2：选择题改用 `choose-one`/`choose-many`（单选默认、多选推荐预选；3 项） |
-| `check-question-focus.lisp` | FM1.2：问题框是 `:question` modal binding——单选/多选/自由文本、port focus、单层 binding、点行选择、局部重画、关闭恢复（38 项；离屏 frame） |
+| `check-question-focus.lisp` | FM1.2：问题框是 `:question` modal binding——单选/多选/自由文本、port focus、单层 binding、点行选择、局部重画、关闭恢复（40 项；离屏 frame） |
 | `check-smex-focus.lisp` | FM1.4：M-x 选中项是 list cursor（派生访问器）、候选重建按名字保选中、上下 wrap（11 项） |
 | `check-mx-focus.lisp` | FM1.4：M-x 的 `:mx` modal binding——cursor 身份、port focus、单层、关闭恢复（10 项；离屏 frame） |
 | `check-focus-port-writes.py` | FM1.6 前置：`port-keyboard-input-focus` 直接写点清单与棘轮（binding 8 / os 2 / transitional 2，`dev/focus-port-writes.json`，只降不升；`make focus-port-writes[-check]`） |

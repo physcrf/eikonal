@@ -113,7 +113,9 @@
             (setf (getf cl-user::*result* :state-binding)
                   (getf (getf ui :focus) :binding))
             (setf (getf cl-user::*result* :state-stack)
-                  (getf (getf ui :focus) :binding-stack)))
+                  (getf (getf ui :focus) :binding-stack))
+            (setf (getf cl-user::*result* :overlay-stack)
+                  (getf (getf ui :overlays) :stack)))
           (setf (getf cl-user::*result* :overlay-port)
                 (eikonal.clim:port-keyboard-input-focus port))
           (eikonal.editor.chat::%question-overlay-move state 1)
@@ -132,6 +134,11 @@
                 (null (eikonal.editor.base::frame-question-focus frame)))
           (setf (getf cl-user::*result* :overlay-cancelled)
                 (eikonal.editor.chat::pending-question-cancelled-p pending))
+          (setf (getf cl-user::*result* :overlay-stack-after)
+                (getf (getf (eikonal.editor.platform:platform-ui-state
+                             frame :records nil :trace 0)
+                            :overlays)
+                      :stack))
           (setf (getf cl-user::*result* :caret-after-question)
                 (let ((caret-pane (focus-target-caret-pane
                                    (eikonal.editor.surface:focus-target frame))))
@@ -270,6 +277,14 @@
                             (getf result :port-after-close)))
              (check "overlay 打开后 binding 是 :question"
                     (getf result :overlay-binding))
+             (check "editor state :overlays 里有 :question modal"
+                    (let ((entry (find :question (getf result :overlay-stack)
+                                      :key (lambda (item) (getf item :kind)))))
+                      (and entry (getf entry :modal)))
+                    (format nil "stack=~s" (getf result :overlay-stack)))
+             (check "问题框关闭后 overlay 栈里没有 :question"
+                    (null (find :question (getf result :overlay-stack-after)
+                                :key (lambda (item) (getf item :kind)))))
              (check "editor state :focus :binding-stack 只有一层"
                     (= 1 (length (getf result :state-stack)))
                     (format nil "stack=~s" (getf result :state-stack)))

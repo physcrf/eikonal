@@ -279,7 +279,15 @@ code; a deferred entry means a worker asked and the frame thread drew."
                         t)
         :pending-question (and (with-noted-errors ()
                                  (eikonal.editor.base:frame-user-question frame))
-                               t)))
+                               t)
+        ;; C17/FM1.2：覆盖层栈与 binding 栈要对得上。
+        :stack (loop for entry in (with-noted-errors ()
+                                    (eikonal.editor.base:frame-chat-overlays frame))
+                     collect (list :kind (getf entry :kind)
+                                   :pane (and (getf entry :pane)
+                                              (platform-pane-name
+                                               frame (getf entry :pane)))
+                                   :modal (and (getf entry :modal) t)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The snapshot

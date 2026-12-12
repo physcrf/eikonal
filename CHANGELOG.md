@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 editor state：覆盖层栈（C17）**：`platform-ui-overlay-state` 增加
+  `:stack`（kind/pane/modal），问题框打开时能看到 `:question :modal t`，关闭后消失。
+  `check-question-focus` 40/0；`check-ui-state` 13/0，`make test`/`make smoke` 全绿。
+
 - **2026-12-12 FM1.2/FM1.3：模态隐藏底层 caret + deiconify 恢复**：问题浮层现在
   登记进 `open-overlay :question :modal`，`caret-shown-p` 在任意模态浮层存在时
   隐藏底层 active caret（问题框打开时不再同时画后面对话/编辑光标；关闭恢复）。

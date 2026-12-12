@@ -997,7 +997,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 **验证**：
 
-- `dev/probes/check-question-focus.lisp` **38/0**：打开后 binding 是 `:question`、
+- `dev/probes/check-question-focus.lisp` **40/0**：打开后 binding 是 `:question`、
   cursor 身份、port focus == 转录像格、只一层 binding、picker 3 行、cursor 移动、
   重复激活不 push、关闭后 body 槽 NIL、port focus 恢复；整条单选 overlay 路径
   （open → move → cancel）；多选（5 行 = 3 选项+确认+取消、推荐项预勾、勾选 A、
@@ -1062,7 +1062,8 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `make focus-port-writes` 列清单，`make focus-port-writes-check` 只降不升。
 - `editor {op:"state"}` 的 `:focus` 已多报 `:frame-focus`、`:binding`、`:binding-stack`
   与 `:last-transition`（status/generation/reason），顶层 `:cursors` 报每个窗格
-  的 position/revision/active-p/rect/space，C17 的可观测 schema 有了第一块；
+  的 position/revision/active-p/rect/space，`:overlays :stack` 报覆盖层 kind/pane/modal，
+  C17 的可观测 schema 有了第一块；
   `check-question-focus` 验问题框打开时 stack 恰好一层，`check-os-focus` 验
   `:frame-focus :active`。
 - 这不是 FM1.6 的全部（还没有 `check-focus-unification` / 真实 GUI 矩阵），但
