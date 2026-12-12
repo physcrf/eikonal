@@ -1,4 +1,4 @@
-# FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同）
+# FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
 状态：**design（未开工，2026-12-12）**；拥有文件：本文件、
 `documentation/tasks/README.md`、`documentation/README.md`（只登记）。FM1.0 另拥有
@@ -57,8 +57,8 @@ SESSION / COMMAND-TABLE / CARET-PANE / BUFFER / OWNER 收成一次解析（见
    只有被 binding 选中的那个收输入、画活动光标。
 3. 把问题选择框、M-x、补全、isearch 收成同一套 cursor 操作（move/select/
    activate/cancel/jump），只在容器和激活语义上不同。
-4. 给 cursor 定值语义：位置是值 + 容器 revision + 编辑映射；编辑/undo 映射**所有**
-   注册的 cursor，不只活动那个。
+4. 位置用值语义：`location` 是值 + 容器 revision + 编辑映射；cursor 有身份；
+   编辑/undo 映射**所有**注册的 cursor，不只活动那个。
 5. 投影与视图服务：view **不写** cursor；model 通过显式 view-services 查询几何、
    命中、ensure-visible、滚动；side/goal 只作受限提示。
 6. 先修可复现的 bug（分窗焦点、问题框两套焦点），再谈统一；每一片都能独立回滚。
@@ -68,8 +68,10 @@ SESSION / COMMAND-TABLE / CARET-PANE / BUFFER / OWNER 收成一次解析（见
    代数与坐标空间、异步会话、布局突变、光标/视觉连续性、picker widget、视觉 QA。
 9. 性能与线程边界写进验收：binding 切换不整帧重放；按键路径不因映射所有 cursor
    明显变慢；worker 编辑不直接碰 frame 状态。
+10. CL 协议形态进 FM1.0：`deftype`、值 vs 身份、conditions/restarts、
+    `with-focus-transition`/journal、`eikonal.focus` 包布局；不把约定留给实现。
 
-**不变量（C1–C24，详见 FM1.0 产出文档）**
+**不变量（C1–C31，详见 FM1.0 产出文档）**
 
 | # | 不变量 |
 | - | --- |
@@ -97,65 +99,22 @@ SESSION / COMMAND-TABLE / CARET-PANE / BUFFER / OWNER 收成一次解析（见
 | C22 | 异步会话有 pending/timeout/cancel/generation；关闭/超时/Esc/点外面有确定赢家 |
 | C23 | 布局突变（resize/split/close/theme/font）有确定焦点回退/关闭规则；transition 可取消/重算 |
 | C24 | 视觉 QA 与预算：golden screenshot/record、随机事件 fuzz、压力测试、key→caret/transition 延迟预算、对比度/HiDPI/RTL |
+| C25 | 类型与身份：`deftype` 覆盖 revision/generation/space/role/unit/reason；location/geometry/damage/plan/marker 是不可变值；cursor/binding/view/transition 有明确身份；print/相等/copy 语义写死 |
+| C26 | 单一事务入口：`with-focus-transition`；`commit`/`abort` 幂等、状态显式；不存在并行的 begin/deactivate 两套入口 |
+| C27 | 两阶段副作用：`focus-plan` 只存值/effect 描述；apply 写 journal；abort 逆序 undo；commit 前不产生不可回滚副作用 |
+| C28 | 条件/restart：`focus-error` 层级覆盖 stale-generation/cursor-detached/invalid-focus-state/projection-error/boundary；每种失败有 restart |
+| C29 | geometry / damage / cursor-delta 分离：view 返回当前 geometry，damage 是旧/新差；每键只产生 cursor-delta，不构造 focus-transition |
+| C30 | binding 快照与激活：from/to 存快照不存 live 别名；`cursor-activate` 返回 action 或先提交再执行，禁止在 cursor 操作栈上重入 transition |
+| C31 | 协议布局：`eikonal.focus` 的 protocol/types/conditions 先于实现；导出面窄；`eikonal.api` 只 re-export 稳定符号 |
 
-## 2. 模型（一页，完整版在 FM1.0）
+## 2. 模型（概念，一页）
 
 ```text
 L0 Navigable   可导航序列/树：文档、候选表、选项表、表单字段、匹配表、窗口表
-L1 Cursor      指针：navigable + position + anchor + marks + revision + 视图提示
+L1 Cursor      指针：location + anchor + marks；view-hints 不在 cursor 里
 L2 Binding     焦点绑定：当前哪个 cursor 收输入；modal 栈；owner / 命令表 / event target
-L3 Projection  投影：layout → 光标格、选区矩形、行高亮、滚动、IME 位置
+L3 Projection  投影：geometry + damage；layout → 光标格、选区矩形、行高亮、滚动、IME
 L4 Records     屏幕真相：output record / history（CG3 已有）
-```
-
-最小协议（名字是草案，FM1.0 定稿）：
-
-```lisp
-;; L0
-(navigable-forward  navigable position &key unit)
-(navigable-backward navigable position &key unit)
-(navigable-item-at  navigable position)
-(navigable-enter    navigable position)
-(navigable-capabilities navigable)   ; :editable :selectable :activate :wrap
-(navigable-revision navigable)
-
-;; L1
-(defstruct cursor navigable position anchor marks revision view-hints)
-(cursor-move cursor operation)       ; :next :prev :up :down :enter :exit
-(cursor-select cursor operation)     ; 扩选/勾选
-(cursor-activate cursor)             ; Enter：容器定义
-(cursor-cancel cursor)               ; Esc：容器定义
-(cursor-jump cursor location)        ; 跨容器跳转，记 return marker
-(cursor-location cursor)
-;; 事务：isearch/补全预览/query-replace
-(cursor-begin-transaction cursor)
-(cursor-preview-transaction cursor position)
-(cursor-commit-transaction cursor)
-(cursor-rollback-transaction cursor)
-
-;; L2
-(activate-binding frame cursor &key owner command-table event-target)
-(deactivate-binding frame)
-(current-binding frame)
-(frame-focus-state frame)             ; :active / :inactive / :hidden
-(binding-generation binding)          ; 丢弃过期的异步回调
-;; 转移：串行、原子、不可重入；失败回滚
-(begin-focus-transition frame to &key reason)
-(commit-focus-transition transition)
-(abort-focus-transition transition)
-;; 转移增量：重画/IME/滚动/异步只消费它
-(defstruct focus-transition
-  from to reason generation damage ime scroll overlays)
-(defstruct damage
-  rect space clip revision role)       ; space: :device/:pane/:content/:layout
-
-;; L3 view-services（每个 view 实现；view 不写 cursor）
-(view-cursor-rect view cursor)        ; -> damage rects（带 space/clip/revision）
-(view-cursor-at-point view x y)       ; 点击/拖选命中
-(view-rect->cursor view rect)         ; 局部重画反查
-(view-ensure-visible view cursor)     ; -> 滚动量 + 锚点
-(view-scroll view cursor delta &key space)
-(view-preferred-cell view cursor hint) ; side/goal 定侧
 ```
 
 **两种栈要分开**：
@@ -163,9 +122,13 @@ L4 Records     屏幕真相：output record / history（CG3 已有）
 - nested：文档 → 公式 → 单元格；父 cursor 保留，子 cursor 活动，enter/exit 成对。
 - modal：M-x/问题/isearch；整个 binding 被替换，退出恢复原 binding（含 pane）。
 
-**位置是值，不是活迭代器**：文档会改、多个视图共享；cursor 用
-`(navigable, position, revision)`，编辑经文档映射函数生成新位置。真正的迭代器/裸
-index 会在编辑后失效，这是现在 point/caret 分叉的根因之一。
+**位置是值，不是活迭代器**：文档会改、多个视图共享；cursor 持有
+`location = (navigable, position, revision)`，编辑经文档映射函数生成新位置。真正的
+迭代器/裸 index 会在编辑后失效，这是现在 point/caret 分叉的根因之一。
+
+**视图提示不属于 cursor**：side/goal/preferred cell 是 projection state，按
+`(view, cursor-id)` 存；cursor 只存模型位置。否则“view 不写 cursor”在数据布局上
+就破了。
 
 **覆盖检查**（目标状态，不是现状）：
 
@@ -185,6 +148,178 @@ index 会在编辑后失效，这是现在 point/caret 分叉的根因之一。
 | 分窗 | 窗口树/叶子序列 | pane index | activate=换 binding |
 | 缓冲区/标签 | buffer 序列 | index | activate=切换 |
 | 跳转历史 | marker 栈 | 无独立 cursor | 挂在 cursor 上 |
+
+## 2.5 类型、条件与事务形态（CL 落地）
+
+这一节回答 Lisp 层面的“怎么表达”，不是再改模型。原则：**值用 struct、身份/可变
+状态用 class；协议先定义类型/条件/generic；副作用走两阶段事务；热路径不背状态机。**
+
+### 2.5.1 值 vs 身份
+
+| 类型 | 形态 | 理由 |
+| --- | --- | --- |
+| `location` | immutable struct，`:copier nil` | 位置快照；jump/marker/trace 都复用它 |
+| `geometry-rect` | immutable struct | 当前几何；不是 damage |
+| `damage-rect` | immutable struct | damage 条目；带 revision/role |
+| `focus-plan` | immutable struct | 纯值：cursor 变化 + damage + effect 描述 |
+| `marker` | immutable struct | location + 编辑映射 |
+| `cursor` | `defclass` + `text-cursor` / `list-cursor` / `form-cursor` | 有身份/可变状态，需要按类型分派 |
+| `binding` | `defclass`（live 上下文） | 持有 cursor 身份；栈里是 live 对象 |
+| `binding-snapshot` | immutable struct，`:copier nil` | transition/plan/trace 存快照，避免 alias |
+| `view` | `defclass` | 每个 view 自己的投影/滚动状态 |
+| `focus-transition` | `defclass` | 有 `:pending/:committed/:aborted` 状态与 journal |
+
+`deftype` 先落地：`revision`、`generation`、`space`、`role`、`unit`、`reason`。
+`location=` / `damage=` / `cursor=` 的相等语义写清楚；所有值类型有 `print-object`，
+调试时 `format` 一个 cursor/location/transition 能读懂。值类型的 slot 一律
+`:read-only` 或构造后不暴露 setf；`defstruct` 重定义/加槽要按重启处理。
+
+### 2.5.2 协议草案
+
+```lisp
+(deftype revision () '(integer 0 *))
+(deftype generation () '(integer 0 *))
+(deftype space () '(member :device :pane :content :layout))
+(deftype role () '(member :caret :caret-inactive :selection :mark :hover
+                         :preview-caret :preedit))
+(deftype unit () '(member :character :word :sentence :paragraph :line
+                         :item :cell :field :match))
+(deftype reason () '(member :mouse :command :modal-push :modal-pop
+                            :layout-fallback :window-switch :focus-loss))
+
+;; 值：位置/几何/damage/计划/marker
+(defstruct (location (:copier nil)) navigable position revision)
+(defstruct (geometry-rect (:copier nil)) rect space clip role)
+(defstruct (damage-rect (:copier nil)) geometry revision)
+(defstruct (focus-plan (:copier nil)) from to cursor-change damage effects scroll
+  ime overlays)
+(defstruct (marker (:copier nil)) location)
+
+;; 身份/可变状态
+(defclass cursor ()
+  ((id       :initarg :id       :reader cursor-id)
+   (location :initarg :location :accessor cursor-location)
+   (anchor   :initarg :anchor   :initform nil :accessor cursor-anchor)
+   (marks    :initarg :marks    :initform '() :accessor cursor-marks)))
+(defclass text-cursor (cursor) ())
+(defclass list-cursor (cursor) ())
+(defclass form-cursor (cursor) ())
+
+;; live binding（有身份）；栈里是它
+(defclass binding ()
+  ((kind :initarg :kind :reader binding-kind)
+   (cursor :initarg :cursor :reader binding-cursor)
+   (pane :initarg :pane :reader binding-pane)
+   (event-target :initarg :event-target :reader binding-event-target)
+   (command-table :initarg :command-table :reader binding-command-table)
+   (generation :initarg :generation :initform 0 :reader binding-generation)))
+
+;; 快照（值）：transition/plan/trace 用；不存 live cursor
+(defstruct (binding-snapshot (:copier nil))
+  (kind nil :read-only t)
+  (cursor-id nil :read-only t)
+  (location nil :read-only t)
+  (pane nil :read-only t)
+  (event-target nil :read-only t)
+  (command-table nil :read-only t)
+  (generation 0 :read-only t))
+
+;; L0：primitive 是位置移动；cursor-move 是组合
+(defgeneric navigable-next (navigable position unit))
+(defgeneric navigable-prev (navigable position unit))
+(defgeneric navigable-item-at (navigable position))
+(defgeneric navigable-enter (navigable position)) ; -> (values child-navigable child-position)
+(defgeneric navigable-capabilities (navigable))
+(defgeneric navigable-revision (navigable))
+(defgeneric position= (navigable first second))
+
+;; L1：破坏性/纯函数分开命名
+(defgeneric cursor-move (cursor operation))   ; destructive，返回 cursor
+(defgeneric cursor-moved (cursor operation))  ; pure，返回 location
+(defgeneric cursor-select (cursor operation)) ; destructive；marks/anchor
+(defgeneric cursor-selected (cursor operation)); pure，返回 (values anchor marks)
+(defgeneric cursor-activate (cursor))         ; 返回 action/thunk，由外层提交后执行
+(defgeneric cursor-cancel (cursor))
+(defgeneric cursor-jump (cursor location))
+(defgeneric cursor-begin-transaction (cursor))
+(defgeneric cursor-preview (cursor location))
+(defgeneric cursor-commit (cursor))
+(defgeneric cursor-rollback (cursor))
+
+;; L3：geometry 与 damage 分开
+(defgeneric view-cursor-geometry (view cursor)) ; -> geometry-rect list
+(defgeneric view-cursor-at-point (view x y space))
+(defgeneric view-rect->cursor (view geometry-rect))
+(defgeneric view-ensure-visible (view cursor))
+(defgeneric view-scroll (view cursor delta space))
+(defgeneric view-preferred-cell (view cursor hint))
+(defgeneric damage-between (view old-geometry new-geometry &key extra))
+```
+
+`cursor-move` 的破坏性语义必须写死；需要值的地方用 `cursor-moved`。`cursor-activate`
+不直接产生 focus 变化，而是返回 action，由 transition 提交后执行，避免在 cursor
+操作栈上重入 transition。
+
+### 2.5.3 事务、效果与条件
+
+```lisp
+;; L2：读/状态
+(defgeneric current-binding (frame))   ; -> live binding
+(defgeneric frame-focus-state (frame))
+
+(defclass focus-transition ()
+  ((status :initform :pending :accessor transition-status) ; :pending/:committed/:aborted
+   (plan :initarg :plan :reader transition-plan)
+   (journal :initform '() :accessor transition-journal)
+   (generation :initarg :generation :reader transition-generation)))
+
+(defmacro with-focus-transition ((frame to &key reason) &body body)
+  ;; TO 是 binding 快照；begin -> body -> apply plan -> commit；
+  ;; 任何非局部退出都 abort/undo
+  ...)
+
+;; activate-binding 是宏的 convenience wrapper；deactivate-binding 不再单独存在，
+;; 内部化为 (to nil)。禁止命令层直接 begin/commit/abort。
+(defun activate-binding (frame cursor &key owner command-table event-target reason)
+  (with-focus-transition (frame (make-binding-snapshot :cursor-id (cursor-id cursor)
+                                                       :location (cursor-location cursor)
+                                                       ...)
+                          :reason reason)
+    ...))
+```
+
+- `to` 是 **binding 快照**（kind/cursor-id/location/pane/event-target/table/
+  generation），不是 live binding；`from` 同理。
+- `focus-plan` 只存值/effect 描述，不存已执行副作用；`apply-focus-plan` 按固定顺序
+  执行并写 journal；`abort` 逆序 undo。
+- `commit` / `abort` 必须幂等；重复调用报 `invalid-focus-state`，不静默成功。
+- 热路径（每键）只产生 `cursor-delta` + `damage-between`，**不构造
+  `focus-transition`**；只有 binding 变化才进事务。
+
+条件层级与 restart：
+
+```lisp
+(define-condition focus-error (error) ...)
+(define-condition stale-generation (focus-error) ...)
+(define-condition cursor-detached (focus-error) ...)
+(define-condition navigable-boundary (focus-error) ...)
+(define-condition projection-error (focus-error) ...)
+(define-condition invalid-focus-state (focus-error) ...)
+;; restarts: abort-transition / retry-projection / use-empty-damage /
+;;           cancel-async-session / continue-with-old-binding
+```
+
+`with-focus-transition` 内部用 `unwind-protect` + `handler-bind`；投影抛错不能污染
+binding，异步回调按 generation 丢弃并记 trace。
+
+### 2.5.4 包与加载顺序
+
+- 新包 `eikonal.focus`（协议）与 `eikonal.focus.implementation`（实现）。
+- `protocol.lisp` 先加载：`deftype`、条件、generic、`declaim ftype`；
+  `types.lisp`、`transaction.lisp`、`projection.lisp` 在其后。
+- 导出面窄；`eikonal.api` 只 re-export 稳定入口；不要继续往 `eikonal.base` 加。
+- 所有协议对象/值有 `print-object`、文档字符串；值类型 `:copier nil`。
+- 加载顺序与包导出写进 FM1.0，避免现有 `declaim ftype` 散落问题扩大。
 
 ## 3. GUI 运行时合同（FM1.0 必须写清）
 
@@ -208,16 +343,19 @@ FM1.3 会在真实窗口里反复修残影、丢键和状态机半开。
 
 ### 3.1 转移：串行、原子、不可重入
 
-- `begin-focus-transition` → `commit` / `abort`；同一 frame 同时只有一条 transition
-  在飞。转移中再次请求焦点变化：**排队**（默认）或显式拒绝，不允许嵌套、不允许
-  “最后一个写入者赢”。
-- `focus-transition` 至少带：from/to（含 pane）、reason、generation、damage、ime、
-  scroll、overlays。`reason` 进 trace（`:mouse` / `:command` / `:modal-push` /
-  `:layout-fallback` / `:window-switch` / `:focus-loss`）。
+- 唯一入口是 `with-focus-transition`（见 §2.5.3）；`begin/commit/abort` 是宏内部
+  实现，不暴露给命令层。同一 frame 同时只有一条 transition 在飞；转移中再次请求
+  焦点变化：**排队**（默认）或显式拒绝，不允许嵌套、不允许“最后一个写入者赢”。
+- `focus-transition` 是 `:pending/:committed/:aborted` 状态机，持有 `focus-plan`
+  与 journal；`commit`/`abort` 幂等，重复/非法状态报 `invalid-focus-state`。
+- `focus-plan` 至少带：from/to **binding 快照**（含 pane）、reason、generation、
+  damage set、effect 描述（IME/overlay/scroll）。`reason` 进 trace
+  （`:mouse` / `:command` / `:modal-push` / `:layout-fallback` /
+  `:window-switch` / `:focus-loss`）。
 - 所有 binding/port-focus/焦点切换写入都经这一个入口；命令、鼠标、布局回退、
   窗口切换不得各自 setf。
-- 转移中途抛错：`abort` 回滚到 from，清掉半开的 modal/sheet，不留下“焦点在 A、
-  命令表在 B”的状态；投影抛错不能污染 binding。
+- 转移中途抛错：`abort` 逆序 undo journal，回到 from；清掉半开的 modal/sheet，
+  不留下“焦点在 A、命令表在 B”的状态；投影抛错不能污染 binding。
 - 异步回调（问题答案、补全结果、M-x provider、isearch 延迟）带 `generation`；
   转移/关闭后 generation 不匹配的回调直接丢弃，不修改 cursor/focus。
 - transition 有预算（§3.7）；超预算时允许“先切 binding/光标，投影与 chrome 下一帧
@@ -225,13 +363,20 @@ FM1.3 会在真实窗口里反复修残影、丢键和状态机半开。
 
 ### 3.2 damage 代数与坐标空间
 
-- damage 不是一组裸矩形，而是 `(rect, space, clip, revision, role)` 的集合。
+- **geometry 与 damage 分开**：`view-cursor-geometry` 返回当前几何
+  （`geometry-rect`：rect/space/clip/role）；`damage-between` 用旧/新几何 + 显式
+  invalidate 算 damage（`damage-rect`：geometry + revision）。不要拿 geometry 当
+  damage，也不要把 damage 当投影结果。
+- **热路径不构造 transition**：每键移动只产生 `cursor-delta`（old/new location +
+  damage）；只有 binding 变化才进 `with-focus-transition`。
+- damage 是 `(geometry-rect, revision)` 的集合；`geometry-rect` 内含
+  `rect/space/clip/role`。
   `space` 至少分 `:device` / `:pane` / `:content` / `:layout`；跨空间必须显式转换，
   禁止把 pane 坐标当 layout 坐标用（GB1 的 12px 偏移就是这一类）。
 - 遮挡与 z-order：覆盖层 raise/lower、模态卡片、聊天列收起都会让旧 damage 失效；
   damage 计算要保守（多算可以，少算就是残影），重画前按 clip 求交。
-- dirty 合并：transition 只产生 damage，不直接画；frame 线程按“内容 → 选区 →
-  active cursor → inactive/preview → overlay → chrome”的顺序合并重画。
+- dirty 合并：transition/cursor-delta 只产生 damage，不直接画；frame 线程按“内容 →
+  选区 → active cursor → inactive/preview → overlay → chrome”的顺序合并重画。
 - replay 幂等：同一状态重放两次，记录数与像素一致；blink/动画相位独立于 replay，
   不能被一次重画重置。
 - 坐标空间由 view-services 负责（§3.3），damage 只带 space 标签，不自己猜。
@@ -241,20 +386,22 @@ FM1.3 会在真实窗口里反复修残影、丢键和状态机半开。
 
 ### 3.3 双向投影与 view-services
 
-每个 view 实现 §2 的 `view-*` 协议，至少覆盖：
+每个 view 实现 §2.5.2 的 `view-*` 协议，至少覆盖：
 
-- `cursor → rect`：返回带 `space/clip/revision` 的 damage rects，供画/擦/局部重画；
-- `point → cursor`：点击、拖选、hit-test，返回 cursor/location + space；
-- `rect → cursor`：局部重画反查，必须和 `cursor → rect` 互为逆；
+- `cursor → geometry`：`view-cursor-geometry` 返回 `geometry-rect` 列表
+  （rect/space/clip/role），供画/命中/局部重画；
+- `point → cursor`：`view-cursor-at-point (view x y space)`，点击/拖选/hit-test；
+- `rect → cursor`：`(view-rect->cursor view geometry-rect)`，必须和 geometry 互逆；
 - `ensure-visible` / `scroll`：返回滚动量 + 锚点，不直接改滚动状态；
-- `preferred-cell`：软换行 side、goal column 的定侧。
+- `preferred-cell`：软换行 side、goal column 的定侧，存在 projection state
+  （按 `(view, cursor-id)`），**不写 cursor**。
 
 文本 view 用 `layout-stop-geometry` / `layout-gap-at-pixel` / `caret-cell`；
 picker view 用自己的 row 几何、命中、内部滚动；form view 用字段矩形；window view 用
 pane 矩形。**统一 cursor 语义，不统一投影实现**；不要造一个通用布局引擎。
 
 投影缓存以 layout revision / style epoch / font epoch 为 key；view 不写 cursor，
-也不直接写 scroll；缓存失效必须能从 transition 的 revision 推出来。
+也不直接写 scroll；缓存失效必须能从 transition/delta 的 revision 推出来。
 
 ### 3.4 可见焦点语法与 record role
 
@@ -401,7 +548,7 @@ last-transition: {from, to, cause, generation, damage}
 - golden screenshot / record snapshot：同一 focus transition 在亮/暗主题、不同 DPI、
   不同 pane 宽度下像素/记录一致；active/inactive/preview 可区分；
 - 随机事件序列 fuzz：open/close modal、split/unsplit、streaming、resize、click、
-  失焦/恢复混合，断言 C1–C24；
+  失焦/恢复混合，断言 C1–C31；
 - 压力：连续开关 M-x/问题框、isearch 中 resize、问题超时、1000+ 候选滚动；
 - 延迟预算按 §3.7 记录；
 - 可访问性：对比度、focus ring、HiDPI 下光标厚度/命中区域、RTL/CJK 行高；
@@ -412,34 +559,54 @@ last-transition: {from, to, cause, generation, damage}
 ### FM1.0 设计文档（先做）
 
 - 新建 `documentation/focus-model.md`：L0–L3 焦点模型 + L4 记录层（只标注沿用
-  CG3）、协议、两种栈、事务/映射、C1–C24、覆盖矩阵、“什么不是 cursor”，以及
+  CG3）、协议、两种栈、事务/映射、C1–C31、覆盖矩阵、“什么不是 cursor”，以及
+  §2.5 的类型/条件/事务形态（deftype、值 vs 身份、location/geometry/damage/
+  focus-plan、conditions/restarts、with-focus-transition、包与加载顺序）和
   §3.0–§3.11 的 GUI 运行时合同（OS/frame 焦点、转移串行/原子、damage 代数/坐标、
   可见性策略、事件路由、IME、线程/预算、异步/布局、覆盖层、picker widget、视觉 QA）。
+- 明确协议文件与加载顺序：`eikonal.focus/protocol.lisp`（deftype/条件/generic/
+  ftype）先于 `types.lisp`、`transaction.lisp`、`projection.lisp`；导出面写进文档。
 - 调整职责边界并加链接：
   - `caret.md` 继续拥有 document caret cell（缝隙 + side）与移动总函数；I10 扩
     active/inactive/preview record 口径；
   - `interaction-state.md` 继续拥有 Esc/owner/临时窗口，并补 frame focus/OS 失焦；
   - `focus-state-machine.md` 只保留输入/可见性状态机，新增 OS focus 输入；
   - `model-and-interaction.md` 词汇表补 `navigable / cursor / binding / projection /
-    view-services / focus-transition / damage / generation`；
+    view-services / focus-transition / focus-plan / damage / generation`；
   - `documentation/README.md` 增加入口（文档存在后）。
-- 明确待定决策：cursor 值语义、cursor 归属（session vs registry）、side 属于 view
-  cursor 还是 document position、blink 是否启用、frame 失焦时模态暂停/继续。
-- 验收：文档存在、交叉链接通、覆盖矩阵无遗漏、§3 每条都有接口/验收、C1–C24 都有
-  归属；不写代码，不动实现。
+- 明确待定决策：location/position 值语义、cursor 身份与归属（session vs registry）、side 属于 view
+  state 还是 document position、blink 是否启用、frame 失焦时模态暂停/继续、
+  `binding` 的 live/snapshot 边界。
+- 验收：文档存在、交叉链接通、覆盖矩阵无遗漏、§2.5/§3 每条都有接口/验收、C1–C31
+  都有归属；不写代码，不动实现。
 
-### FM1.1 模型原语 + 转移增量 + damage 代数
+### FM1.1 模型原语 + 事务形态 + damage 代数
 
-- `location`、`cursor` 结构、revision、编辑映射、事务；headless 测试。
-- `focus-transition` 的 `begin/commit/abort`、串行化、不可重入、generation、错误
-  回滚；damage 结构 `(rect, space, clip, revision, role)` 与 dirty 合并。
-- 假 view（列表 + 小树）＋离屏 layout snapshot 两个投影 fixture：验证
-  cursor→rect、point→cursor、rect→cursor 互逆，旧/新 damage 完整。
+- 类型落地：`deftype revision/generation/space/role/unit/reason`；
+  `location/geometry-rect/damage-rect/focus-plan/marker` 是不可变 struct；
+  `cursor`（含 `text-cursor`/`list-cursor`/`form-cursor`）、`view`、
+  `binding`/`focus-transition` 是 class；`binding-snapshot` 是不可变快照。补 `print-object`、
+  `location=`/`damage=`、`:copier nil`。
+- 协议：`navigable-next/prev/enter`、`position=`、`cursor-move`（破坏性）与
+  `cursor-moved`（纯）、operation 类型/`unit` 类型、`view-cursor-geometry`、
+  `view-cursor-at-point`、`view-rect->cursor`、`damage-between`。
+- 事务：`focus-plan`（纯值 + effect 描述）、`apply-focus-plan` + journal/undo、
+  `with-focus-transition` 宏、`commit`/`abort` 幂等、状态机非法转移条件；
+  非局部退出（error/throw/return-from）必须 abort/undo。
+- 条件/restart：`focus-error` 层级、`stale-generation`/`cursor-detached`/
+  `invalid-focus-state`/`projection-error`/`navigable-boundary`；restart 至少
+  `abort-transition`/`retry-projection`/`use-empty-damage`/`cancel-async-session`。
+- 几何/损伤：`view-cursor-geometry` 返回当前 geometry；`damage-between` 算旧/新差；
+  每键只产生 `cursor-delta`，不构造 `focus-transition`；damage 带
+  `(rect,space,clip,revision,role)` 与 dirty 合并。
+- 假 view（列表 + 小树）＋离屏 layout snapshot 两个投影 fixture：验证 geometry/
+  point/rect 互逆、旧/新 damage 完整、非局部退出回滚。
 - 假 frame focus 状态（active/inactive/hidden）：失焦/恢复时 binding 保留、输入
   暂停、IME 占位、stale callback 丢弃。
 - 微基准：10MB 文档 + 4 分窗、1000 行 picker 的“编辑映射所有 cursor / 切 pane /
-  开合 picker / key→caret”成本；必要时改成 revision 惰性校验，协议不动。
-- 不接真 GUI；这一步决定“值语义 + 映射 + damage + generation”是否站得住。
+  开合 picker / key→caret”成本；确认每键没有 transition/plan 分配；必要时改成
+  revision 惰性校验，协议不动。
+- 不接真 GUI；这一步决定“值语义 + 类型 + 事务 + damage”是否站得住。
 
 ### FM1.2 列表 cursor + 问题选择框 + picker widget（第一个纵向切片）
 
@@ -453,8 +620,9 @@ last-transition: {from, to, cause, generation, damage}
   操作；底层 caret 不画；点卡片 = 激活 binding，不再抢 minibuffer。
 - async session：pending/queue/timeout/cancel/generation；关闭/超时/Esc/点外面/
   frame 关闭的赢家写死；过期回调丢弃；transition 出错时一并收掉卡片/浮层。
-- 接入 §3.1/§3.2：打开/关闭/移动只重画旧/新行、卡片和底部 chrome；一次只有一个
-  active 行高亮；damage 带 space/clip；IME 锚点跟随选中行/查询框。
+- 接入 §3.1/§3.2：打开/关闭走 `with-focus-transition`，移动走 `cursor-delta`；
+  只重画旧/新行、卡片和底部 chrome；一次只有一个 active 行高亮；damage 带
+  space/clip；IME 锚点跟随选中行/查询框。
 - record role：选中行/勾选/焦点框与文档 caret 分开；扩展 `check-caret-records`。
 - 删除/改写 `focus-choice-input` 的临时补丁。
 - 验收：单选、多选、自由文本三条路径的焦点行为一致；`check-question-focus`
@@ -518,10 +686,13 @@ last-transition: {from, to, cause, generation, damage}
 ### FM1.6 统一性探针与棘轮
 
 - `check-focus-unification`：容器 × 投影 × modal/nested × 分窗 × OS focus 矩阵，
-  断言 C1–C24；“新增一个假 picker 不改焦点代码”作为验收用例。
+  断言 C1–C31；“新增一个假 picker 不改焦点代码”作为验收用例。
 - `check-focus-transition`：每次 binding 切换断言 damage 完整、一个 active 视觉
   光标、IME 位置更新、port focus == event target、旧/新矩形可重画、generation 丢弃
   过期回调。
+- `check-focus-protocol`：deftype/check-type、`with-focus-transition` 非局部退出
+  回滚、`commit`/`abort` 幂等、conditions/restarts、geometry/damage 分离、每键不
+  构造 transition/plan、`print-object`/相等语义、包导出面。
 - 视觉 QA：golden screenshot/record（亮/暗、DPI、宽度）、随机事件 fuzz、压力
   （连续开合、resize 中 isearch、问题超时、1000+ 候选）；延迟预算按 §3.7。
 - 可访问性/HiDPI/RTL：对比度、focus ring、光标厚度/命中区域、CJK 行高；至少
@@ -544,14 +715,24 @@ last-transition: {from, to, cause, generation, damage}
 - **不要**裸写 `port-keyboard-input-focus`，也不要第二套事件路由；模态循环必须
   走同一路由并 drain/cancel。
 - **不要**在 transition 里重入 transition，或让异步回调绕过 generation 写 cursor。
-- **不要**混用 device/pane/content/layout 坐标，或把裸矩形当 damage；damage 必须
-  带 space/clip/revision。
+- **不要**混用 device/pane/content/layout 坐标，或把裸矩形当 damage；damage 的
+  geometry 必须带 space/clip，damage 本身带 revision。
 - **不要**让 picker 只做“index 加减”就上线；虚拟化/placement/scroll anchoring/
   CJK/RTL/查询 IME 是 widget 合同的一部分。
 - **不要**只做状态探针就宣称 GUI 完成；至少要有 golden screenshot/record 或真实
   活窗证据。
 - **不要**造通用布局引擎；统一 cursor 语义和 projection 协议，不统一文本/picker
   的投影实现。
+- **不要**把 live binding/cursor 别名放进 `focus-transition` 的 from/to；存快照。
+- **不要**每键构造 `focus-transition`/`focus-plan`；热路径只产生 `cursor-delta`。
+- **不要**绕过 `with-focus-transition` 直接 `begin`/`commit`/`abort`；两个状态转换
+  必须幂等。
+- **不要**值/身份混用：location/geometry/damage/focus-plan/marker 是不可变值；
+  cursor/binding/view/transition 有身份；`print-object`/相等/`:copier nil` 写死。
+- **不要**把 geometry 当 damage，或把 damage 当投影结果；`view-cursor-geometry` 与
+  `damage-between` 分开。
+- **不要**静默丢弃 stale-generation 或把非法 transition 状态当成功；用条件/restart。
+- **不要**继续往 `eikonal.base` 加协议；新协议进 `eikonal.focus`，导出面窄。
 - 不改用户可见行为，除非该切片明确在修 bug（FM1.2/FM1.3）。
 - GUI 可见改动按 `AGENTS.md` 的「修复环路：先复现，再宣称」与「提交与验收」做
   冷启动活窗 + 真实按键 + 截图；离屏探针绿不等于用户可见完成。
@@ -590,6 +771,21 @@ last-transition: {from, to, cause, generation, damage}
   保留，但必须满足 §3.5 的路由/重入/drain 合同。
 - **双系统期**：FM1.2/FM1.3 上线后文本仍用旧 caret/point，必须用硬规则 + 静态
   审计限制新代码走旧路，否则“临时”会永久化。
+- **live alias**：`focus-transition` 的 from/to 若存 live binding/cursor，提交后
+  会被后续修改；必须快照。
+- **值/身份**：`defstruct` 与 `defclass` 混用、`defstruct` 热重定义/加槽、缺少
+  `print-object`/相等语义，会让调试和热加载都变脆；值类型要稳定，演化中的类型用
+  class。
+- **效果回滚**：IME/overlay 是副作用，apply 到一半失败若没有 journal/undo，会留下
+  半开状态；C27 必须先落。
+- **包/加载顺序**：新协议塞进 `eikonal.base` 或 protocol 晚于实现加载，会扩大现有
+  `declaim ftype` 散落问题；C31 必须先落。
+- **热路径分配**：每键构造 transition/plan（以及不必要的 damage 集合分配）会拖慢
+  key→caret；FM1.1 必须用计数/基准证明没有。
+- **条件误用**：把 stale-generation 当普通错误、或 commit/abort 重复调用静默成功，
+  会让状态机半开；条件/restart 要按 C28 验。
+- **宏的非局部退出**：`with-focus-transition` 内 `error`/`throw`/`return-from` 必须
+  abort/undo；没有 `unwind-protect` 就会漏。
 - **现有文档**：`focus-state-machine.md` 只覆盖输入/可见性，不要把它扩成光标模型；
   `caret.md` 仍是 document caret 的 owner。
 
@@ -612,6 +808,18 @@ last-transition: {from, to, cause, generation, damage}
   （连续开合、resize 中 isearch、问题超时、1000+ 候选）；延迟预算按 §3.7。
 - 性能：按键路径不明显回退；10MB + 4 分窗的映射/切换基线在 FM1.1 记录，后续片
   不得明显恶化；picker 打开/过滤/滚动有基线。
+- Lisp 判据：
+  - 协议类型/相等/print：`deftype` + `check-type` 覆盖 revision/generation/space/
+    role/unit；location/damage/plan 不可变；cursor/binding/view 身份明确。
+  - 事务：`with-focus-transition` 在 `error`/`throw`/`return-from` 下都 abort/undo；
+    `commit`/`abort` 幂等；非法状态报 `invalid-focus-state`。
+  - 条件/restart：stale-generation、cursor-detached、projection-error、boundary
+    都有条件和 restart；不静默吞。
+  - 热路径：每键不构造 transition/plan；用计数断言或微基准。
+  - 性质测试：随机 navigable/编辑序列，固定 seed，验证 forward/backward 互逆、
+    location 映射、damage 幂等、事务回滚。
+  - 包/API：`eikonal.focus` 导出面窄；protocol 先于实现加载；`eikonal.api` 只
+    re-export 稳定符号。
 - 回归：分窗点击、问题框三条路径、M-x、isearch、补全、公式进入/退出、撤销/重做
   后的光标位置。
 - 记录：每片在本文 §8 写改了哪些文件、跑过哪些命令、数字、遗留；不把探针数字
@@ -625,9 +833,11 @@ last-transition: {from, to, cause, generation, damage}
 
 只带这一页。先读 [../model-and-interaction.md](../model-and-interaction.md)、
 [../caret.md](../caret.md)、[../interaction-state.md](../interaction-state.md)、
-[../focus-state-machine.md](../focus-state-machine.md)。FM1.0 只写设计文档与 §3.0–§3.11
-的 GUI 运行时合同（含 C1–C24），不动代码；FM1.1 先做假 view/假 frame 的
-transition/damage/generation 与微基准；FM1.2 从问题单选 + picker widget 开始，不要
-先碰文本文档适配。FM1.2 开工前，FM1.0 的运行时合同和 FM1.1 的 transition/damage
-必须已经落地；不要用“先实现再补合同”的方式绕过。只改自己拥有的文件；只 `git add`
-自己改的文件，禁止 `git add -A`。
+[../focus-state-machine.md](../focus-state-machine.md)。FM1.0 只写设计文档、§2.5 的
+类型/条件/事务形态（deftype、值 vs 身份、location/geometry/damage/focus-plan、
+conditions/restarts、with-focus-transition、包布局）与 §3.0–§3.11 的 GUI 运行时合同
+（含 C1–C31），不动代码；FM1.1 先做类型/条件/事务、假 view/假 frame 的
+geometry/damage/generation 与微基准（每键不构造 transition/plan）；FM1.2 从问题单选 +
+picker widget 开始，不要先碰文本文档适配。FM1.2 开工前，FM1.0 的 §2.5/§3 合同和
+FM1.1 的事务/damage 必须已经落地；不要用“先实现再补合同”的方式绕过。只改自己拥有的
+文件；只 `git add` 自己改的文件，禁止 `git add -A`。
