@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1 重新规划（DC1 后）**：FM1 原有 FM1.0–FM1.6 主体完成，剩余不再
+  按原编号续做，统一收进 FM1.7.0–FM1.7.8：重基线、GUI 运动去重（DC1 后续）、
+  caret 直写 49→≤10、对象命中/preview、问题/picker 的 record role+IME+局部 damage、
+  读循环统一、OS DPI/WM + 入库的 L3 harness、ASK-PANE 自绘表单（可拆 FM3）、收口。
+  完成判据、顺序、验收与四个待确认项见
+  `documentation/tasks/2026-12-12-FM1-focus-pointer-model.md` §9。
+
 - **2026-12-12 DC1 纯层 document cursor 运动基底**：新增
   `code/buffer/storage/document-motion.lisp`（canonical gap、character/line/
   buffer 边界、word/sentence/paragraph、`document-position-move` 单位分派、

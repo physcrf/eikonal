@@ -105,7 +105,7 @@
 
 ### 当前任务
 
-**当前任务：FM1 焦点模型（FM1.2 单选/多选完成；FM1.3 分窗点击/C-x o 完成）。** FM1.0 产出
+**当前任务：FM1 焦点模型（收口；2026-12-12 DC1 后重新规划为 FM1.7.0–FM1.7.8，见任务页 §9）。** FM1.0 产出
 [focus-model.md](focus-model.md)：L0–L3 模型（navigable/cursor/binding/projection）、
 CL 协议形态（deftype/值 vs 身份/conditions/with-focus-transition）、C1–C31、以及
 OS/frame 焦点、单事件路由与原子转移、damage 代数/坐标空间、IME、异步/布局、
@@ -114,8 +114,12 @@ picker widget、视觉 QA 等 GUI 运行时合同；`caret.md`/`interaction-stat
 已落地 `code/focus/` 的 `eikonal.focus` 纯层系统（类型/条件/cursor 默认方法、
 `focus-plan`+journal+`with-focus-transition`、`damage-between`/`cursor-delta`、
 离屏 `focus-frame`），套件 199/0，探针 23/0，微基准每键 p95 0.93µs（10MB+4 分窗）。
-FM1.2 纯层已落 `picker.lisp`，单选/多选问题框已改成 `:question` modal binding（`question-focus.lisp`，离屏探针 42/0）；自由文本、局部 damage、golden/IME 仍未收；FM1.3 已落分窗点击换焦点、`C-x o`、关闭 active pane 回退与 OS focus-gained/lost 状态与 port focus 还原（离屏探针 23/0、15/0、8/0 多 frame）；FM1.4 把 M-x/补全/isearch 选中项收成 cursor、补全 async 请求收进 async-session 并给 M-x/isearch 加 modal binding（探针 11/0、10/0、11/0、12/0）；FM1.6 纯层统一性矩阵 33/0（含 modal pop 修），OS/frame 焦点与失焦行为未做。后续按切片：FM1.2 余项、FM1.3 余项、M-x/isearch（FM1.4），最后
-才动文本文档 caret（FM1.5）。FM2 全局焦点管理器已完成（带偏差，2026-12-12）：`code/focus/manager.lisp`
+FM1.2 纯层已落 `picker.lisp`，单选/多选问题框已改成 `:question` modal binding（`question-focus.lisp`，离屏探针 42/0）；自由文本、局部 damage、golden/IME 仍未收；FM1.3 已落分窗点击换焦点、`C-x o`、关闭 active pane 回退与 OS focus-gained/lost 状态与 port focus 还原（离屏探针 23/0、15/0、8/0 多 frame）；FM1.4 把 M-x/补全/isearch 选中项收成 cursor、补全 async 请求收进 async-session 并给 M-x/isearch 加 modal binding（探针 11/0、10/0、11/0、12/0）；FM1.6 纯层统一性矩阵 33/0（含 modal pop 修），OS/frame 焦点与失焦行为未做。
+2026-12-12 DC1 落地后 FM1 重新规划：原 FM1.2–FM1.6 不再按编号续做，剩余收进
+FM1.7.0–FM1.7.8（GUI 运动去重、caret 直写迁移、对象命中/preview、record role/
+IME/局部 damage、读循环统一、OS DPI/WM + 入库的 L3 harness、ASK-PANE 自绘表单），
+完成判据与顺序见
+[2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md) §9。FM2 全局焦点管理器已完成（带偏差，2026-12-12）：`code/focus/manager.lisp`
 落 context registry + modal LIFO + 有界 history，GUI 接 pane 切换与
 question/I-search/M-x/ASK-PANE 的 enter/leave，document 实现
 character/word/line/paragraph navigable；套件 414/0，7 个新探针全绿。偏差
