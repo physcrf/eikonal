@@ -18,8 +18,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   旧主窗格退回 extra；`editor-window`/`main-surface-current-pane`/
   `document-surface-focus-pane` 同源，只有活动窗格画光标，buffer point 跟活动
   cursor；`windows-ops`/`windows-commands` 新增 `other-window` 并绑定 `C-x o`。
-  `check-split-pane-focus` 18/0；`make test`/`make smoke` 全绿。偏差：非活动窗格
-  暂不画光标（不是空心）、OS/frame 焦点与关闭 active pane/resize 回退未做。
+  `check-split-pane-focus` 22/0（含关闭 active pane 的焦点/port focus 回退）；
+  `make test`/`make smoke` 全绿。偏差：非活动窗格暂不画光标（不是空心）、
+  OS/frame 焦点与 resize/theme/font/DPI 回退未做。
 
 - **2026-12-12 EM3 per-step usage**：`run-turn.lisp` 导出逐 assistant message 的
   input/output/cache-read/cache-write，并支持 `EM1_REASONING_EFFORT`。默认 fix-only

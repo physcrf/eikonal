@@ -87,6 +87,17 @@
                 (eq main (eikonal.editor.base::other-window-in-frame frame)))
           (setf (getf cl-user::*result* :editor-other-2)
                 (eq main (eikonal.editor.base::editor-window frame)))
+          ;; 关闭 active pane：提升剩下的那块，焦点/port focus/光标跟着它。
+          (eikonal.editor.surface::document-surface-click extra 20 20)
+          (eikonal.editor.base::delete-window-in-frame frame)
+          (setf (getf cl-user::*result* :window-count-after-close)
+                (length (eikonal.clim.esa.frame:windows frame)))
+          (setf (getf cl-user::*result* :editor-after-close)
+                (eq main (eikonal.editor.base::editor-window frame)))
+          (setf (getf cl-user::*result* :port-after-close)
+                (eikonal.clim:port-keyboard-input-focus port))
+          (setf (getf cl-user::*result* :caret-after-close)
+                (eikonal.editor.base::caret-shown-p main))
           (setf (getf cl-user::*result* :done) t)))
     (error (condition)
       (setf cl-user::*error* condition))))
@@ -143,7 +154,15 @@
              (check "再按 C-x o 切回主窗格"
                     (getf result :other-2))
              (check "再按 C-x o 后 editor-window 是主窗格"
-                    (getf result :editor-other-2)))))
+                    (getf result :editor-other-2))
+             (check "关闭 active pane 后只剩一块"
+                    (= 1 (getf result :window-count-after-close)))
+             (check "关闭 active pane 后 editor-window 是剩下的那块"
+                    (getf result :editor-after-close))
+             (check "关闭 active pane 后 port focus 跟着剩下的那块"
+                    (eq (getf result :main) (getf result :port-after-close)))
+             (check "关闭 active pane 后剩下的那块画活动光标"
+                    (getf result :caret-after-close)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

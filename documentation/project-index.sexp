@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:33:15"
- :commit "04579345"
+ :generated "2026-12-12T08:34:17"
+ :commit "fae2e3a7"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -399,7 +399,7 @@
 (:PATH "code/gui/clim-esa/windows-commands.lisp" :SYSTEM "eikonal.editor/windows" :LINES 91 :PURPOSE "分/关窗与编辑区开合的命令、按键绑定。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows-events.lisp" :SYSTEM "eikonal.editor/windows" :LINES 101 :PURPOSE "窗口事件：缩放去抖与顶层配置事件。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows-layout.lisp" :SYSTEM "eikonal.editor/windows" :LINES 701 :PURPOSE "窗口布局：尺寸、宽度同步、分区 rack 的摆放。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/windows-ops.lisp" :SYSTEM "eikonal.editor/windows" :LINES 240 :PURPOSE "分窗/关窗：复制 session、替换孩子、只留一块。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/windows-ops.lisp" :SYSTEM "eikonal.editor/windows" :LINES 245 :PURPOSE "分窗/关窗：复制 session、替换孩子、只留一块。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows-tree.lisp" :SYSTEM "eikonal.editor/windows" :LINES 228 :PURPOSE "窗格树：聊天列的拆/接、显隐、布局后的重排与重画。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/windows.lisp" :SYSTEM "eikonal.editor/windows" :LINES 66 :PURPOSE "2026-11-02 LF1：本文件保留文件头、基础窗口谓词与 REPLACE-CHILD；布局、" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/word-motion.lisp" :SYSTEM "eikonal.editor/surface" :LINES 200 :PURPOSE "词位移的命令入口：C-左/右、C-S-左/右、M-@ 与 M-d/M-BS 共用一套边界（WB1）。" :PACKAGES NIL :IMPORTS NIL)

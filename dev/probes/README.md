@@ -99,7 +99,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-record-draws.lisp` | CG1.3：record 路径重新打开后画面与首次一致（AE=0）且非空白（3 项） |
 | `check-document-scrollbar-gadget.lisp` | CG1.6：document surface 的滚动条是 6px thin gadget（启用/宽度/max/value 跟随滚动；5 项） |
 | `check-split-layout.lisp` | CG1.6：manual-hrack 分窗，group 变换 0/361、surface 左右分开（4 项） |
-| `check-split-pane-focus.lisp` | FM1.3 第一片：点额外分窗后 `editor-window`/`main-surface-current-pane`/`document-surface-focus-pane` 都换过去、只有它画活动光标、port focus 跟着走；再点旧窗格与 `C-x o` 都能翻回（18 项；离屏 frame） |
+| `check-split-pane-focus.lisp` | FM1.3 第一片：点额外分窗后 `editor-window`/`main-surface-current-pane`/`document-surface-focus-pane` 都换过去、只有它画活动光标、port focus 跟着走；再点旧窗格与 `C-x o` 都能翻回；关闭 active pane 后剩下的窗格接管焦点/port/光标（22 项；离屏 frame） |
 | `check-rotate-window.lisp` | CG1.6：分窗方向 horizontal↔vertical 旋转，窗格 bbox 跟着改（6 项） |
 | `check-window-close.lisp` | CG1.6：delete-window 删主窗格时提升 extra、delete-other 归 1（4 项） |
 | `check-separator-drag.lisp` | CG1.6：分隔条 press/motion/release 直接驱动，聊天列 392→422（3 项） |

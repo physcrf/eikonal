@@ -189,7 +189,10 @@ EDITOR-WINDOW 与 FOCUS-TARGET，并重画旧/新两块的活动光标。"
                          (remove window (eikonal.clim.esa.frame:windows frame)
                                  :test #'eq))
                    (relayout-frame frame)
-                   (eikonal.clim:redisplay-frame-panes frame :force-p t))))))
+                   (eikonal.clim:redisplay-frame-panes frame :force-p t)
+                   ;; 关掉的是活动窗格：焦点/port focus/point 跟着提升后的窗格。
+                   (eikonal.editor.surface::focus-editor-pane
+                    frame (frame-main-surface-pane frame)))))))
         (return-from delete-window-in-frame window))
       (let* ((group (window-group-of frame window))
              (parent (eikonal.clim:sheet-parent group)))
@@ -224,6 +227,8 @@ EDITOR-WINDOW 与 FOCUS-TARGET，并重画旧/新两块的活动光标。"
     (setf (frame-main-surface-extra-panes frame) nil)
     (relayout-frame frame)
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
+    ;; 只留的那块可能刚被提升为主窗格：焦点/port focus 跟着它，别留在关掉的窗格上。
+    (eikonal.editor.surface::focus-editor-pane frame window)
     window))
 
 (defun delete-other-windows-in-frame (&optional (frame eikonal.clim:*application-frame*)

@@ -1020,14 +1020,18 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   `eikonal.focus` 的 binding（FM1.3 后续），这里是“点哪块编辑器，键去哪块”的唯一入口。
 - `windows-ops.lisp` 新增 `other-window-in-frame`；`windows-commands.lisp` 新增
   `com-other-window`/`other-window` 并绑定 `C-x o`。切窗与点击走同一个 helper。
+- 关闭 active pane：`delete-window-in-frame` / `delete-other-surface-windows`
+  提升剩下的窗格后调用 `focus-editor-pane`，焦点/port focus/point 不留在关掉的
+  pane 上。
 - `caret-shown-p` 因此只点亮活动窗格；非活动窗格暂时**不画**光标（不是空心）。
 
 **验证**：
 
-- 新探针 `dev/probes/check-split-pane-focus.lisp` **18/0**（离屏 frame）：
+- 新探针 `dev/probes/check-split-pane-focus.lisp` **22/0**（离屏 frame）：
   分窗 → 点额外窗格 → `editor-window`/`main-surface-current-pane`/
   `document-surface-focus-pane` 都换过去、只有它 `caret-shown-p`、旧主窗格不画、
-  port focus 跟着走；再点旧窗格全翻回；`C-x o` 在两块间来回切。
+  port focus 跟着走；再点旧窗格全翻回；`C-x o` 在两块间来回切；关闭 active
+  pane 后剩下的那块被提升并接管焦点/port focus/活动光标。
 - `make test` 全绿（focus 292/0），`make smoke` 22/0。
 - 冷启动活窗 + 真实鼠标点击 + 截图**未做**；离屏直接调 `document-surface-click`
   不等于 L3 验收。
@@ -1036,8 +1040,8 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 - OS/frame 焦点（`window-manager-focus-event`/activate/deactivate、多 frame 只有
   OS-active 收键）、失焦暂停 IME/blink。
-- 非活动窗格画 `:caret-inactive`（当前干脆不画）；关闭 active pane / resize /
-  theme/font/DPI 的焦点回退；休眠窗格 cursor 的编辑映射（revision 惰性校验）。
+- 非活动窗格画 `:caret-inactive`（当前干脆不画，FM1.3 允许）；resize / theme /
+  font / DPI 的焦点回退；休眠窗格 cursor 的编辑映射（revision 惰性校验）。
 - 分窗切换的局部 damage 预算（当前只 redisplay 旧/新两 pane，整 pane 重画）与
   `check-focus-transition` 分窗组。
 
