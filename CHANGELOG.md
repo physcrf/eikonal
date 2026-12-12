@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM3 ASK-PANE 自绘表单完成（带偏差，F3.0–F3.6）**：纯层
+  `ask-form` 字段模型/`:field` navigable/form-cursor；`ask-pane` 改为
+  `sheet-overlay application-pane` 自绘垂直表单（焦点环/caret/IME 锚点/错误行/
+  OK-Cancel、CJK 像素截断）；键/指针在 port 线程排队、frame 线程编辑；提交/
+  强制校验/取消/超时走 `ask-form-submit`；所有 `ask-pane` 调用方审计为默认
+  路径，`ask-fields`/`ask` 留 accept-values 兼容。探针 `check-ask-form` 29/0、
+  `check-ask-form-pane` 18/0；入库 `dev/tools/live-ask.{sh,py}`，Wayland 活窗
+  冷启动开表单→键入 hello→Enter 提交→回调结果 + 两张截图。偏差：OS 级
+  Mutter 键注入遇 `Session creation inhibited`，活窗未逐项跑 Esc/校验/超时/
+  点击（离屏探针覆盖）；一次瞬态 font FD-stream 重画 flake（重跑干净）。
+
 - **2026-12-12 FM1 收口（完成带偏差）**：FM1.7.8 逐条核对 §9.2 六条——运动
   一个实现、问题/caret record role、读循环路由、DPI 防抖与 L3 helper、表单归属
   成立或有明确偏差；全量 `test` 383/0、`test-fast` OK、`smoke` 22/0、

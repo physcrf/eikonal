@@ -105,7 +105,7 @@
 
 ### 当前任务
 
-**当前任务：FM1、FM2 已完成（带偏差），FM3 收口（F3.6 活窗 L3 待做）。**
+**当前任务：FM1、FM2、FM3 均已完成（带偏差）。**
 FM1（[任务页](tasks/2026-12-12-FM1-focus-pointer-model.md)）产出
 [focus-model.md](focus-model.md)（L0–L3、CL 协议、GUI 运行时合同）与
 `code/focus/` 纯层；FM1.7.0–7.6 完成 GUI 运动去重（删 6 个 document-cursor
@@ -117,7 +117,7 @@ cursor/gap、`:caret`/`:caret-inactive`/`:preview-caret` record role、port 写�
 FM1.7.7（ASK-PANE 自绘表单）拆为
 [FM3](tasks/2026-12-12-FM3-ask-pane-form.md)：F3.0 定输入路径；F3.1 字段模型
 （`ask-form`，29/0）；F3.2–F3.4 自绘垂直表单/键盘/点击/提交/校验（`check-ask-form-pane`
-18/0）；F3.5 调用方审计；F3.6 活窗 L3 待做。FM1 收口不依赖 FM3 的活窗可用性。
+18/0）；F3.5 调用方审计；F3.6 Wayland 活窗 smoke（`dev/tools/live-ask.sh`：冷启动开表单、键入 hello、Enter 提交、回调 + 截图）。FM3 偏差：OS 级 mutter 键注入被 `Session creation inhibited` 挡住，活窗未逐项跑 Esc/校验/超时/点击（离屏探针覆盖），一次瞬态 font 重画 flake。
 FM2 全局焦点管理器已完成（带偏差，2026-12-12）：`code/focus/manager.lisp`
 落 context registry + modal LIFO + 有界 history，GUI 接 pane 切换与
 question/I-search/M-x/ASK-PANE 的 enter/leave，document 实现

@@ -1009,7 +1009,7 @@ returned with TIMED-OUT true.
          (text (or (ask-field-current-value field) ""))
          (caret (min (ask-field-caret field) (length text)))
          (prefix (subseq text 0 caret)))
-    (+ (second row) 4
+    (+ (second row) +ask-pane-value-x+
        (or (ignore-errors (eikonal.clim:stream-string-width pane prefix)) 0))))
 
 (defun ask-pane-draw (pane state)
@@ -1042,9 +1042,10 @@ returned with TIMED-OUT true.
                        (- value-width 8))))
           (eikonal.clim:draw-text* pane text x baseline :ink foreground)
           (when focused
+            ;; 焦点环圈住值框（x 是字段行起点，值框从 x+VALUE-X 开始）。
             (eikonal.clim:draw-rectangle*
-             pane (- x +ask-pane-value-x+ 4) (- y 3)
-             (+ x +ask-pane-value-x+ value-width 6) (+ y value-height 4)
+             pane (- (+ x +ask-pane-value-x+) 4) (- y 3)
+             (+ (+ x +ask-pane-value-x+) value-width 6) (+ y value-height 4)
              :filled nil :ink focus-ink))
           (eikonal.clim:draw-text* pane value (+ x +ask-pane-value-x+) baseline
                                    :ink foreground)

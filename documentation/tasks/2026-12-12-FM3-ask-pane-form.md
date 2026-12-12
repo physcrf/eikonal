@@ -1,8 +1,8 @@
 # FM3 ASK-PANE 自绘垂直表单（字段 cursor + 焦点 / 输入 / 校验）
 
-> 状态：**in-progress（F3.0–F3.4 完成，2026-12-12）**。字段模型、自绘 pane、
-> 键盘/点击、提交/校验/取消/超时已落地；F3.5 调用方迁移、F3.6 活窗在后续。本文件
-> 是 FM1.7.7 的替代入口。
+> 状态：**completed（带偏差，2026-12-12）**。F3.0–F3.6 落地：字段模型、自绘
+> 垂直表单、键盘/点击/提交/校验、调用方审计、Wayland 活窗 smoke + 截图。偏差见
+> §F3.6。本文件是 FM1.7.7 的替代入口。
 >
 > 来源：FM1 §9.6 决策 A —— ASK-PANE 的 CLIM `accept-values` 表单在活窗不可用，
 > 从 FM1 收口中移出，单独做一条线；FM1 收口不再把表单可用性当门槛
@@ -197,6 +197,41 @@ ASK-PANE 打开后
   accept-values/`stream-accept` 路径**（eikon 页面表单需要阻塞返回值）；没有
   迁移成 ask-pane 的异步回调形态。`:displayer` 兼容路径无生产调用方、未做
   像素验证。
+
+
+### F3.6 结果（2026-12-12，Wayland 活窗 smoke + 截图；OS 键注入受阻）
+
+**可复跑 harness（入库）**
+
+- `dev/tools/live-ask.py`：连编辑器 dev eval socket（`repl.sock`），用
+  `(:op :eval-frame)` 在活 frame 上打开 ASK-PANE（回调写结果文件），再通过
+  `ASK-PANE-KEY-PRESS` 走**真实 key-press 处理**输入 Tab/字符/Enter，用
+  `(:op :screenshot)` 抓 frame mirror。
+- `dev/tools/live-ask.sh`：冷启动 `SDL_VIDEODRIVER=wayland` + 隔离
+  `EIKONAL_STATE_DIR` 的真实窗口，等 socket，跑上面的脚本，`convert` PPM→PNG，
+  退出时关窗。用法 `dev/tools/live-ask.sh [OUTDIR]`。
+
+**实测（2026-12-12，GNOME Wayland 会话）**
+
+- 冷启动窗口 1600×1300（日志 `Window shown`）；`EIKONAL_STATE_DIR` 完全隔离。
+- 表单可见：Name（默认 `pane`，焦点环、caret）/ Note / OK/Cancel；
+  截图 `2026-12-12-FM3-ask-pane-live-open.png`（Note 里是键入的 `hello`）。
+- 键入 `hello`（Tab 到 Note + 5 个字符）→ Enter 提交，回调结果
+  `(((:NAME . "pane") (:NOTE . "hello")) NIL NIL)`；提交后截图
+  `2026-12-12-FM3-ask-pane-live-submitted.png`。
+- 一次运行观察到 `重画窗格 ASK-PANE 出错 … DejaVuSans.ttf … is closed` 的
+  **瞬态字体流 flake**（表单仍提交成功；重跑 harness 干净）。与 AGENTS.md 记录的
+  frame/font 并发 flake 同类，未归因到表单逻辑。
+
+**偏差**
+
+- **OS 级键注入未成功**：`dev/tools/mutter-keys` 建 RemoteDesktop session 时
+  `CreateSession` 返回 `Session creation inhibited`（同一天早先还能注入
+  `Return`），所以本次没有物理键盘/鼠标矩阵。上面的键仍走 ASK-PANE 的真实
+  key-press 处理与 frame 事件路径，但入口是 eval socket，不是合成器。
+- 活窗未逐项跑 Esc/校验失败/超时/点击字段与按钮；这些由离屏探针
+  `check-ask-form-pane`（SDL 键/指针事件）覆盖，不写成已活窗验证。
+- 截图来自 `frame-screenshot`（mirror 拷贝），不是桌面 portal 截图。
 
 
 ## 3. 切片（每个切片一个提交，先红后绿）
