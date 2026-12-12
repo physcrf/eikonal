@@ -72,6 +72,7 @@ probes=(
   check-smex-core
   check-smex-focus
   check-completion-focus
+  check-isearch-focus
   check-mx-focus
   check-smex-provider
   check-typing-latency

@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全 cursor 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全/isearch cursor 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -657,7 +657,7 @@ last-transition: {from, to, cause, generation, damage}
 - 验收：分窗点击后键/画/行号同源；失焦/恢复、关闭 active pane、resize 中切换；
   `check-focus-singularity` 分窗组 + `check-focus-transition`；分窗切换不整帧重放。
 
-### FM1.4 派生 cursor：M-x / 补全 / isearch（第一、二片 + 补全完成，2026-12-12）
+### FM1.4 派生 cursor：M-x / 补全 / isearch（第一、二片 + 补全 + isearch 完成，2026-12-12）
 
 - 派生 navigable：source、query、映射回源位置、失效规则。
 - M-x：候选序列 + 查询 + activate=执行；底层 binding 不变，modal 退出恢复。
@@ -1208,6 +1208,20 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   `check-dired-paths`、`check-dired-confirm`；`make test`/`make smoke` 全绿。
 - 未做：isearch 仍私有匹配状态/循环；补全的 async token 仍是自己的字段，没有
   收进 binding 的 async session。
+
+### FM1.4 第四片：I-search 走 :isearch binding + preview cursor（2026-12-12）
+
+- `isearch.lisp` / `isearch-document.lisp` 新增 `isearch-focus-frame` 与
+  `isearch-focus-open/close`；搜索期间 `:isearch` modal binding 拥有 port focus。
+- 文档 surface 路径用 `text-cursor` 的 `begin/preview/commit/rollback` 表示
+  “预览命中 → 接受/取消”；buffer 路径同样接入。RET commit，ESC rollback。
+- 顺带修了真实 bug：`document-line-column-position` 在 base 包是未绑定的内部符号，
+  isearch/query-replace 调用它会在运行时未定义；现在显式走
+  `eikonal.buffer:document-line-column-position`。
+- 新探针 `dev/probes/check-isearch-focus.lisp` **12/0**：合成 C-s "bet" RET（caret
+  到 beta、binding 关闭、port 恢复）、C-s "zzz" ESC（caret 回 origin）。
+- 未做：查询串仍是 local 变量，没有收进 binding 的 async session；read-gesture
+  循环仍是私有的。
 
 **未做（FM1.2 仍开着）**：
 

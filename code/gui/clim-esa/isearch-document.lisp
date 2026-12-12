@@ -182,6 +182,19 @@
                             (base:session-view-state session)))
            (original-selection (base:view-state-selection
                                 (base:session-view-state session)))
+           (cursor (and document
+                        (make-instance 'eikonal.focus:text-cursor
+                                       :location (eikonal.focus:make-location
+                                                  :navigable document
+                                                  :position original-caret
+                                                  :revision (doc:document-revision document)))))
+           (preview (lambda (position)
+                      (when cursor
+                        (eikonal.focus:cursor-preview
+                         cursor
+                         (eikonal.focus:make-location
+                          :navigable document :position position
+                          :revision (doc:document-revision document))))))
            (origin (if rendered
                        (or (%isearch-rendered-offset-for-position
                             rendered original-caret)
@@ -190,11 +203,13 @@
                         document original-caret)))
            (query "")
            (last-match nil))
+      (when cursor (eikonal.focus:cursor-begin-transaction cursor))
       (labels ((show (offset)
                  (setf last-match offset)
                  (let* ((start (eikonal.editor.surface:document-surface-position-from-flat document offset))
                         (end (eikonal.editor.surface:document-surface-position-from-flat
                               document (+ offset (length query)))))
+                   (funcall preview start)
                    (eikonal.editor.surface:document-surface-set-caret pane start)
                    (eikonal.editor.surface:document-surface-set-selection
                     pane (doc:make-document-range start end))
@@ -202,6 +217,7 @@
                    (eikonal.editor.surface:document-surface-refresh pane)))
                (clear ()
                  (setf last-match nil)
+                 (funcall preview original-caret)
                  (eikonal.editor.surface:document-surface-set-caret pane original-caret)
                  (eikonal.editor.surface:document-surface-set-selection pane original-selection)
                  (eikonal.editor.surface:document-surface-refresh pane))
@@ -230,10 +246,12 @@
                                       (isearch-search-forward text query start))))))
                    (if offset (show offset) (clear))))
                (isearch-abort ()
+                 (when cursor (eikonal.focus:cursor-rollback cursor))
                  (eikonal.editor.surface:document-surface-set-caret pane original-caret)
                  (eikonal.editor.surface:document-surface-set-selection pane original-selection)
                  (eikonal.editor.surface:document-surface-refresh pane)
                  (display-message "Quit")))
+        (isearch-focus-open frame pane cursor)
         (refresh)
         (let ((finished nil))
           (unwind-protect
@@ -245,6 +263,7 @@
                       ((or (isearch-gesture-char-p raw #\Return)
                            (isearch-gesture-char-p raw #\Newline)
                            (eq (gesture-char-or-key-name raw) :return))
+                       (when cursor (eikonal.focus:cursor-commit cursor))
                        (display-message "")
                        (return t))
                       ((or (isearch-gesture-char-p raw #\Escape)
@@ -285,9 +304,11 @@
                    nil))
             ;; 错误 / throw 也要把 caret、选区、画面恢复回搜索前；正常 RET 保留命中。
             (unless finished
+              (when cursor (eikonal.focus:cursor-rollback cursor))
               (eikonal.editor.surface:document-surface-set-caret pane original-caret)
               (eikonal.editor.surface:document-surface-set-selection pane original-selection)
-              (eikonal.editor.surface:document-surface-refresh pane))))))))
+              (eikonal.editor.surface:document-surface-refresh pane))
+            (isearch-focus-close frame)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 对话历史

@@ -18,7 +18,7 @@ query-replace 可能从 line view/纯 buffer 调用，所以保留 point 回退�
                          (eikonal.editor.surface:document-surface-session pane))))
       (if (and session (eq (buffer-of-pane pane) buffer))
           (eikonal.base:session-set-caret
-           session (document-line-column-position buffer line column))
+           session (eikonal.buffer:document-line-column-position buffer line column))
           ;; CM2-ALLOW: 没有 surface session（纯 buffer 回退），不是投影分叉。
           (edit:move-cursor-to-line (edit:point buffer) line column)))))
 
@@ -98,8 +98,8 @@ query-replace 可能从 line view/纯 buffer 调用，所以保留 point 回退�
       (doc:document-replace
        buffer
        (doc:make-document-range
-        (base:document-line-column-position buffer start-line start-column)
-        (base:document-line-column-position buffer end-line end-column))
+        (eikonal.buffer:document-line-column-position buffer start-line start-column)
+        (eikonal.buffer:document-line-column-position buffer end-line end-column))
        (doc:document-nodes
         (doc:make-text-document replacement))))))
 

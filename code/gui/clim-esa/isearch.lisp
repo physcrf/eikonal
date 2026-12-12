@@ -122,6 +122,56 @@
         (base:add-decoration buffer start-line start-column end-line end-column
                              (list :face :isearch :tag :isearch))))))
 
+;;; ---------------------------------------------------------------------------
+;;; FM1.4：I-search 的 modal binding + preview cursor
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 搜索仍用 read-gesture 循环；binding 负责 port focus，text-cursor 的
+;;; begin/preview/commit/rollback 表示“预览命中 -> 接受/取消”。
+
+(defclass isearch-focus-frame (eikonal.focus:focus-frame)
+  ((port :initarg :port :reader isearch-focus-frame-port)
+   (restore-target :initarg :restore-target :initform nil
+                   :accessor isearch-focus-frame-restore-target)))
+
+(defmethod eikonal.focus::%frame-port-focus-apply ((frame isearch-focus-frame) target)
+  (let* ((port (isearch-focus-frame-port frame))
+         (before (and port (ignore-errors
+                             (eikonal.clim:port-keyboard-input-focus port))))
+         (target (or target (isearch-focus-frame-restore-target frame))))
+    (when (and port target)
+      (setf (eikonal.clim:port-keyboard-input-focus port) target))
+    (lambda ()
+      (when (and port before)
+        (ignore-errors
+          (setf (eikonal.clim:port-keyboard-input-focus port) before))))))
+
+(defvar *isearch-focuses* (make-hash-table :test #'eq)
+  "frame -> I-search modal binding 宿主。")
+
+(defun isearch-focus-open (frame pane cursor)
+  (let ((focus (or (gethash frame *isearch-focuses*)
+                   (setf (gethash frame *isearch-focuses*)
+                         (make-instance 'isearch-focus-frame
+                                        :port (eikonal.clim:port frame)
+                                        :restore-target
+                                        (ignore-errors
+                                          (eikonal.clim:port-keyboard-input-focus
+                                           (eikonal.clim:port frame))))))))
+    (eikonal.focus:activate-binding focus cursor
+                                    :kind :isearch
+                                    :pane pane
+                                    :event-target pane
+                                    :reason :modal-push)
+    focus))
+
+(defun isearch-focus-close (frame)
+  (let ((focus (gethash frame *isearch-focuses*)))
+    (when focus
+      (eikonal.focus::deactivate-binding focus :reason :modal-pop)
+      (remhash frame *isearch-focuses*))
+    focus))
+
 (defun isearch-buffer (frame direction)
   "在 FRAME 当前文本窗格的缓冲区里做一次增量搜索。"
   (let* ((pane (isearch-pane frame))
@@ -136,14 +186,31 @@
            (original-column (edit:cursor-column point))
            (origin (isearch-text-offset text original-line original-column))
            (query "")
-           (last-match nil))
-      (flet ((goto-match (line column)
+           (last-match nil)
+           (session (eikonal.editor.surface:document-surface-session pane))
+           (document (and session (base:session-document session)))
+           (origin-position (eikonal.buffer:document-line-column-position buffer original-line original-column))
+           (cursor (and document
+                        (make-instance 'eikonal.focus:text-cursor
+                                       :location (eikonal.focus:make-location
+                                                  :navigable document
+                                                  :position origin-position
+                                                  :revision (doc:document-revision document))))))
+      (when cursor (eikonal.focus:cursor-begin-transaction cursor))
+      (isearch-focus-open frame pane cursor)
+      (unwind-protect
+           (labels ((goto-match (line column)
                ;; 位置真相是 session 的 caret；buffer 的 point 只是投影。直接挪
                ;; point 会让 C-s 之后光标/行号分叉（CM2.1）。
-               (let ((session (eikonal.editor.surface:document-surface-session pane)))
+               (let ((position (eikonal.buffer:document-line-column-position buffer line column)))
+                 (when cursor
+                   (eikonal.focus:cursor-preview
+                    cursor
+                    (eikonal.focus:make-location
+                     :navigable document :position position
+                     :revision (doc:document-revision document))))
                  (if session
-                     (eikonal.base:session-set-caret
-                      session (document-line-column-position buffer line column))
+                     (eikonal.base:session-set-caret session position)
                      ;; CM2-ALLOW: 没有 surface session（纯 buffer 回退），不是投影分叉。
                      (edit:move-cursor-to-line (edit:point buffer) line column))))
              (refresh (&optional (done nil))
@@ -168,6 +235,7 @@
                        (setf last-match nil)
                        (isearch-clear-highlight buffer)))))
              (isearch-abort ()
+               (when cursor (eikonal.focus:cursor-rollback cursor))
                (isearch-clear-highlight buffer)
                (goto-match original-line original-column)
                (eikonal.clim:redisplay-frame-panes frame :force-p t)
@@ -185,6 +253,7 @@
                          (isearch-offset-line-column text last-match)
                        (goto-match line column)))
                    (isearch-clear-highlight buffer)
+                   (when cursor (eikonal.focus:cursor-commit cursor))
                    (eikonal.clim:redisplay-frame-panes frame :force-p t)
                    (display-message "")
                    (return t))
@@ -220,6 +289,7 @@
                    (eikonal.clim:beep)))))
           (eikonal.clim:abort-gesture ()
             (isearch-abort)
-            nil))))))
+            nil)))
+        (isearch-focus-close frame)))))
 
 ;;; ---------------------------------------------------------------------------

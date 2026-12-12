@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第四片：I-search binding + preview cursor**：`isearch.lisp` /
+  `isearch-document.lisp` 搜索期间用 `:isearch` modal binding 管 port focus；
+  文档路径用 `text-cursor` 的 begin/preview/commit/rollback 表示预览命中/取消，
+  buffer 路径同样接入。顺带修 `document-line-column-position` 在 base 包未绑定的
+  运行时 bug（显式走 `eikonal.buffer:`）。`check-isearch-focus` 12/0（合成
+  C-s/字符/RET 与 ESC）；其余 focus 探针与 `make test`/`make smoke` 全绿。
+  偏差：查询串仍是 local 变量，没有 async session；read-gesture 循环仍是私有的。
+
 - **2026-12-12 FM1.2：模态 caret 从 history 真正移除/恢复**：
   `document-surface-caret-shown-p` 不再复制焦点判断，委托 base 的 `caret-shown-p`
   （含模态隐藏）；问题框打开/关闭分别重画底层 caret 窗格，`:caret` 记录从 1→0→1。
