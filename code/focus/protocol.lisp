@@ -142,6 +142,10 @@
 (defgeneric cursor-jump (cursor location)
   (:documentation "跳到 LOCATION；返回 cursor。"))
 
+(defgeneric cursor-transaction-active-p (cursor)
+  (:documentation
+   "CURSOR 上是否有未 commit/rollback 的预览事务。"))
+
 (defgeneric cursor-begin-transaction (cursor)
   (:documentation "开始 preview 事务（记录 origin）。"))
 

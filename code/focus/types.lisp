@@ -336,6 +336,9 @@
   (setf (cursor-location cursor) location)
   cursor)
 
+(defmethod cursor-transaction-active-p ((cursor cursor))
+  (not (null (%cursor-transaction-origin cursor))))
+
 (defmethod cursor-begin-transaction ((cursor cursor))
   (setf (%cursor-transaction-origin cursor) (cursor-location cursor))
   cursor)

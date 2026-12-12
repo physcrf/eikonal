@@ -677,6 +677,9 @@
    #:session-set-caret
    #:session-view-state
    #:session-focus-cursor
+   #:session-preview-caret
+   #:session-commit-caret
+   #:session-rollback-caret
    #:session-read-only-p
    #:page-read-only-p
    #:page-read-only-reason

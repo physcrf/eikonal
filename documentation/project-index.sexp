@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T09:47:06"
- :commit "f701a6d0"
+ :generated "2026-12-12T09:49:18"
+ :commit "14770249"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document" "eikonal.focus") :EXTERNAL-P NIL)
@@ -53,7 +53,7 @@
 (:PATH "code/base/directory-modes.lisp" :SYSTEM "eikonal.base" :LINES 118 :PURPOSE "目录级模式覆盖（DIRECTORY-MODES）：项目目录里的 `.eikonal-modes`。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-invariants.lisp" :SYSTEM "eikonal.base" :LINES 67 :PURPOSE "DI1：严格模式下的 document 检查入口（行索引部分）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-page-compat.lisp" :SYSTEM "eikonal.base" :LINES 20 :PURPOSE "页面 codec 的“这种存储装不下块”特化。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/base/document-session-edit.lisp" :SYSTEM "eikonal.base" :LINES 322 :PURPOSE "backend 分发、SESSION-EDIT 入口、codec 与撤销/重做。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/base/document-session-edit.lisp" :SYSTEM "eikonal.base" :LINES 347 :PURPOSE "backend 分发、SESSION-EDIT 入口、codec 与撤销/重做。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-session-positions.lisp" :SYSTEM "eikonal.base" :LINES 155 :PURPOSE "对象命中与位置/节点规范化。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-session-tree.lisp" :SYSTEM "eikonal.base" :LINES 540 :PURPOSE "tree backend 的写路径：换行拆分、块边界 codec、块内编辑。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-session-undo.lisp" :SYSTEM "eikonal.base" :LINES 73 :PURPOSE "document session 的 parse/serialize/undo/redo（GB1：从 SESSION-EDIT 拆出）。" :PACKAGES NIL :IMPORTS NIL)
@@ -62,7 +62,7 @@
 (:PATH "code/base/fragment-buffer.lisp" :SYSTEM "eikonal.base" :LINES 120 :PURPOSE "Turning a document fragment back into buffer content (Phase 1 of" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/kill-ring.lisp" :SYSTEM "eikonal.base" :LINES 266 :PURPOSE "kill ring：Emacs 那种「剪切/复制都进同一个环，C-y 取最近一条，M-y 往回翻」的" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/object.lisp" :SYSTEM "eikonal.base" :LINES 118 :PURPOSE "对象（OBJECT）：编辑器里的一个「东西」，一个目录或者一个文件。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/base/packages.lisp" :SYSTEM "eikonal.base" :LINES 939 :PURPOSE "Package EIKONAL.BASE: `(:use #:common-lisp)`, the local nicknames used by the" :PACKAGES ("EIKONAL.BASE") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.FILE-IO" "EIKONAL.MODE" "EIKONAL.PAGE"))
+(:PATH "code/base/packages.lisp" :SYSTEM "eikonal.base" :LINES 942 :PURPOSE "Package EIKONAL.BASE: `(:use #:common-lisp)`, the local nicknames used by the" :PACKAGES ("EIKONAL.BASE") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.FILE-IO" "EIKONAL.MODE" "EIKONAL.PAGE"))
 (:PATH "code/base/text-mode.lisp" :SYSTEM "eikonal.base" :LINES 82 :PURPOSE "text-mode：纯文本是核心能力，不是“默认视图碰巧只打字”。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/user-error.lisp" :SYSTEM "eikonal.base" :LINES 99 :PURPOSE "T4: the user-visible error contract." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/buffer/buffer.lisp" :SYSTEM "eikonal.buffer" :LINES 140 :PURPOSE "缓冲区（BUFFER）协议：持有要编辑/显示的内容与元数据（只读、改动标记、文件格式）。" :PACKAGES NIL :IMPORTS NIL)
@@ -171,12 +171,12 @@
 (:PATH "code/file-io/tree-document-guard.lisp" :SYSTEM "eikonal.file-io" :LINES 249 :PURPOSE "tree document 的打开守卫：尺寸上限与两个 O(1) 的「改没改」标记。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document-text.lisp" :SYSTEM "eikonal.file-io" :LINES 208 :PURPOSE "tree document 的纯文本索引（EL1 P3 的前置片）：不拼整篇字符串地做" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/file-io/tree-document.lisp" :SYSTEM "eikonal.file-io" :LINES 393 :PURPOSE "tree document 与文件格式注册表：核心不硬编码 `.eikon` 等具体后缀。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/focus/packages.lisp" :SYSTEM "eikonal.focus" :LINES 329 :PURPOSE "EIKONAL.FOCUS --- FM1 焦点模型协议包（FM1.1）。" :PACKAGES ("EIKONAL.FOCUS") :IMPORTS NIL)
+(:PATH "code/focus/packages.lisp" :SYSTEM "eikonal.focus" :LINES 330 :PURPOSE "EIKONAL.FOCUS --- FM1 焦点模型协议包（FM1.1）。" :PACKAGES ("EIKONAL.FOCUS") :IMPORTS NIL)
 (:PATH "code/focus/picker.lisp" :SYSTEM "eikonal.focus" :LINES 533 :PURPOSE "FM1.2 列表 navigable / cursor / picker 投影 / async session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/focus/projection.lisp" :SYSTEM "eikonal.focus" :LINES 155 :PURPOSE "FM1.1 damage 代数与 cursor-delta。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/focus/protocol.lisp" :SYSTEM "eikonal.focus" :LINES 234 :PURPOSE "FM1.1 协议先于实现：deftype、条件、generic、ftype。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/focus/protocol.lisp" :SYSTEM "eikonal.focus" :LINES 238 :PURPOSE "FM1.1 协议先于实现：deftype、条件、generic、ftype。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/focus/transaction.lisp" :SYSTEM "eikonal.focus" :LINES 423 :PURPOSE "FM1.1 事务形态：focus-plan / journal / with-focus-transition。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/focus/types.lisp" :SYSTEM "eikonal.focus" :LINES 366 :PURPOSE "FM1.1 值类型与有身份的类，以及最小默认方法。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/focus/types.lisp" :SYSTEM "eikonal.focus" :LINES 369 :PURPOSE "FM1.1 值类型与有身份的类，以及最小默认方法。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/fold/group.lisp" :SYSTEM "eikonal.fold" :LINES 35 :PURPOSE "把**相邻的**可折叠项并成一项。机制层只认谓词，不知道「为什么」可折：聊天层传" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/fold/packages.lisp" :SYSTEM "eikonal.fold" :LINES 18 :PURPOSE "eikonal.fold 的公共面：一个状态对象 + 相邻分组函数。两者都只依赖 CL。" :PACKAGES ("EIKONAL.FOLD") :IMPORTS NIL)
 (:PATH "code/fold/state.lisp" :SYSTEM "eikonal.fold" :LINES 83 :PURPOSE "折叠的**展开状态**：按稳定 key（消息对象、过程串的第一条消息、任何 EQ 可比的东西）" :PACKAGES NIL :IMPORTS NIL)

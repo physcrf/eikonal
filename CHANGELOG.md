@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第六片：通用 session caret preview API**：
+  `cursor-transaction-active-p` 公开（导出面 260）；base 新增
+  `session-preview-caret` / `session-commit-caret` / `session-rollback-caret`，
+  第一次 preview 在 session cursor 上开事务，rollback 回预览前。
+  `check-text-pane-focus` 16/0 增 preview/rollback/commit 六条断言。
+
 - **2026-12-12 FM1.5 第五片：isearch 预览事务共用 session cursor**：
   isearch（document/buffer 两路）不再另造 text-cursor，begin/preview/commit/
   rollback 都落在 `session-focus-cursor` 上；binding cursor 身份 == 编辑器

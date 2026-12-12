@@ -165,6 +165,7 @@
    #:cursor-activate
    #:cursor-cancel
    #:cursor-jump
+   #:cursor-transaction-active-p
    #:cursor-begin-transaction
    #:cursor-preview
    #:cursor-commit

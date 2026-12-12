@@ -117,6 +117,31 @@ DOCUMENT-BOUNDARY-ERROR here instead of being stored."
                        position)))
     (%session-note-caret session position)))
 
+(defun session-preview-caret (session position)
+  "把 SESSION 的 caret 预览到 POSITION（不改文档）；第一次预览开 cursor 事务。
+
+返回规范位置。提交用 SESSION-COMMIT-CARET，取消用 SESSION-ROLLBACK-CARET。
+"
+  (let ((cursor (session-focus-cursor session)))
+    (unless (eikonal.focus:cursor-transaction-active-p cursor)
+      (eikonal.focus:cursor-begin-transaction cursor))
+    (setf (view-state-caret (session-view-state session)) position)
+    (view-state-caret (session-view-state session))))
+
+(defun session-commit-caret (session)
+  "提交当前 caret 预览事务；没有事务时幂等。"
+  (let ((cursor (session-focus-cursor session)))
+    (when (eikonal.focus:cursor-transaction-active-p cursor)
+      (eikonal.focus:cursor-commit cursor)))
+  (view-state-caret (session-view-state session)))
+
+(defun session-rollback-caret (session)
+  "取消当前 caret 预览事务，caret 回到预览前；返回回滚后的 caret。"
+  (let ((cursor (session-focus-cursor session)))
+    (when (eikonal.focus:cursor-transaction-active-p cursor)
+      (eikonal.focus:cursor-rollback cursor)))
+  (view-state-caret (session-view-state session)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Session 的编辑入口
 ;;; ---------------------------------------------------------------------------

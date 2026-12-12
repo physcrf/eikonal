@@ -23,6 +23,7 @@
 (defvar *frame* nil)
 (defvar *process* nil)
 (defvar *pane* nil)
+(defvar *preview* nil)
 (defvar *error* nil)
 
 (defun wait-until (predicate &key (seconds 10))
@@ -59,6 +60,39 @@
                                       :cursor-id (eikonal.focus:cursor-id cursor)
                                       :port (eikonal.clim:port-keyboard-input-focus
                                              (eikonal.clim:port frame)))))
+        t)
+    (error (condition) (setf cl-user::*error* condition))))
+(define-internal-command (com-probe-caret-preview :command-table global-table) ()
+  (setf cl-user::*error* nil)
+  (handler-case
+      (let* ((pane (getf cl-user::*pane* :pane))
+             (session (eikonal.editor.surface:document-surface-session pane))
+             (buffer (getf cl-user::*pane* :buffer))
+             (column-of (lambda ()
+                          (nth-value 1
+                                     (eikonal.buffer:document-position-line-column
+                                      (eikonal.editor.surface:document-surface-document pane)
+                                      (eikonal.base:view-state-caret
+                                       (eikonal.base:session-view-state session))))))
+             (target (eikonal.buffer:document-line-column-position buffer 0 0))
+             (before (funcall column-of)))
+        (eikonal.base:session-preview-caret session target)
+        (let ((preview (funcall column-of))
+              (active (eikonal.focus:cursor-transaction-active-p
+                       (eikonal.base:session-focus-cursor session))))
+          (eikonal.base:session-rollback-caret session)
+          (let ((rolled (funcall column-of))
+                (inactive (not (eikonal.focus:cursor-transaction-active-p
+                                (eikonal.base:session-focus-cursor session)))))
+            (eikonal.base:session-preview-caret session target)
+            (eikonal.base:session-commit-caret session)
+            (setf cl-user::*preview*
+                  (list :before before :preview preview :active active
+                        :rolled rolled :inactive inactive
+                        :committed (funcall column-of)
+                        :committed-inactive
+                        (not (eikonal.focus:cursor-transaction-active-p
+                              (eikonal.base:session-focus-cursor session)))))))
         t)
     (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
@@ -132,6 +166,24 @@
                (sleep 0.1)
                (check "→ 后 caret 在第 2 列" (= 2 (caret-column (getf *pane* :pane)))
                       (format nil "col=~s" (caret-column (getf *pane* :pane))))
+               (eikonal.clim:execute-frame-command
+                *frame* '(eikonal.editor.base::com-probe-caret-preview))
+               (wait-until (lambda () (or *error* *preview*)))
+               (if *error*
+                   (check "caret preview 命令没报错" nil (princ-to-string *error*))
+                   (let ((preview *preview*))
+                     (check "preview 到 0:0（第 0 列）"
+                            (= 0 (getf preview :preview)))
+                     (check "preview 时 cursor 事务 active"
+                            (getf preview :active))
+                     (check "rollback 回到第 2 列"
+                            (= 2 (getf preview :rolled)))
+                     (check "rollback 后事务不 active"
+                            (getf preview :inactive))
+                     (check "commit 后 caret 留在第 0 列"
+                            (= 0 (getf preview :committed)))
+                     (check "commit 后事务不 active"
+                            (getf preview :committed-inactive))))
                (check "移动后 session cursor 与 caret 仍同步"
                       (cursor-matches-caret-p (getf *pane* :pane)
                                               (getf *pane* :session)

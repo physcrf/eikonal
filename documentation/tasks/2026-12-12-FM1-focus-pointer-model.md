@@ -1239,7 +1239,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   末尾”直接写进去，下一次 `DOCUMENT-POSITION-LINE-COLUMN` 报 “not a node boundary”。
 - `document-position-line-column` 的 text-document 方法先
   `document-position-canonical` 再查行/列，显示层折过的末尾 caret 也能安全转换。
-- 新探针 `dev/probes/check-text-pane-focus.lisp` **10/0**：真实文本窗格输入
+- 新探针 `dev/probes/check-text-pane-focus.lisp` **16/0**：真实文本窗格输入
   `"abc"`（caret 第 3 列）、`←←`（第 1 列）、`→`（第 2 列）；唯一 active cursor、
   无 binding、frame `:active`。
 - 这不是 FM1.5 的完成：session 的 caret 仍然是 view-state 的 document position，
@@ -1287,6 +1287,17 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   `check-isearch-focus` 13/0 增断言（CURSOR-id 相同），接受/取消路径仍通过。
 - 仍未做：cursor 的 preview/commit 事务还没有通用的 `session-preview-caret`
   入口；其它临时交互仍各自恢复。
+
+### FM1.5 第六片：通用的 session caret preview 入口（2026-12-12）
+
+- `eikonal.focus:cursor-transaction-active-p` 公开（导出面 259 → 260）。
+- base 新增 `session-preview-caret` / `session-commit-caret` /
+  `session-rollback-caret`：第一次 preview 在 session cursor 上开事务，后续
+  preview 只挪位置；commit/rollback 幂等，rollback 把 caret 带回预览前。
+- `check-text-pane-focus` 16/0 增 6 条：preview 到第 0 列、事务 active、
+  rollback 回第 2 列、事务不 active、commit 留在第 0 列、commit 后不 active。
+- 仍未做：其它临时交互（问题框、补全）还没有改用这个 API；hit-test 仍没有
+  统一 cursor 入口。
 
 **未做（FM1.2 仍开着）**：
 
