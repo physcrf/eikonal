@@ -104,9 +104,9 @@
 ### 当前任务
 
 **当前任务：FM1 焦点模型（design，未开工）。** 规划把焦点重述为“可导航序列上的指针”，
-GUI 是投影；先写 `focus-model.md`（含 transition/damage、双向投影、IME、线程与
-可观测 schema 等 GUI 合同），再按切片收问题框、分窗、M-x/isearch，最后才动文本文档
-caret。见
+GUI 是投影；先写 `focus-model.md`（含 OS/frame 焦点、单事件路由与原子转移、damage
+代数/坐标空间、IME、异步/布局、picker widget、视觉 QA 等 GUI 运行时合同），再按切片
+收问题框、分窗、M-x/isearch，最后才动文本文档 caret。见
 [2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md)。
 EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成；新工作先按
 [tasks/README.md](tasks/README.md) §0 建任务文件。 EM1 与

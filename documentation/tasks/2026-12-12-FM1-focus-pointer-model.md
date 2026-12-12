@@ -1,4 +1,4 @@
-# FM1 焦点模型：可导航指针 + 投影（含 GUI 合同）
+# FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同）
 
 状态：**design（未开工，2026-12-12）**；拥有文件：本文件、
 `documentation/tasks/README.md`、`documentation/README.md`（只登记）。FM1.0 另拥有
@@ -62,12 +62,14 @@ SESSION / COMMAND-TABLE / CARET-PANE / BUFFER / OWNER 收成一次解析（见
 5. 投影与视图服务：view **不写** cursor；model 通过显式 view-services 查询几何、
    命中、ensure-visible、滚动；side/goal 只作受限提示。
 6. 先修可复现的 bug（分窗焦点、问题框两套焦点），再谈统一；每一片都能独立回滚。
-7. **GUI 合同进 FM1.0**：转移/damage、双向投影、可见焦点语法、指针优先级、IME
-   生命周期、线程归属、覆盖层生命周期、可观测 schema，不能留到实现时各写一套。
-8. 性能与线程边界写进验收：binding 切换不整帧重放；按键路径不因映射所有 cursor
+7. **GUI 静态合同进 FM1.0**：转移/damage、双向投影、可见焦点语法、指针优先级、
+   IME 生命周期、线程归属、覆盖层生命周期、可观测 schema。
+8. **GUI 运行时合同也进 FM1.0**：OS/frame 焦点、事件路由与转移串行/原子、damage
+   代数与坐标空间、异步会话、布局突变、光标/视觉连续性、picker widget、视觉 QA。
+9. 性能与线程边界写进验收：binding 切换不整帧重放；按键路径不因映射所有 cursor
    明显变慢；worker 编辑不直接碰 frame 状态。
 
-**不变量（C1–C17，详见 FM1.0 产出文档）**
+**不变量（C1–C24，详见 FM1.0 产出文档）**
 
 | # | 不变量 |
 | - | --- |
@@ -88,6 +90,13 @@ SESSION / COMMAND-TABLE / CARET-PANE / BUFFER / OWNER 收成一次解析（见
 | C15 | binding 转移的 IME 生命周期固定：提交/取消 preedit、更新 text-input position、重置候选窗 |
 | C16 | 线程归属固定：cursor/binding/port-focus 只在 frame 线程写；worker 编辑经队列映射；投影在 paint lock 内 |
 | C17 | 可观测 schema 固定：binding 栈、active cursor、port focus、cursor 投影矩形、last transition；`editor state` 与 input trace 能回答“为什么是这个焦点” |
+| C18 | OS/frame 焦点：只有 OS-active frame 的 binding 收键盘；deactivate 关闭 IME/暂停 blink；activate 恢复原 binding，不跳焦点 |
+| C19 | transition 串行、原子、不可重入；错误回滚旧 binding；异步回调按 generation 丢弃过期结果 |
+| C20 | damage 是带 `space/clip/revision` 的集合；遮挡/裁剪/dirty 合并；replay 幂等；blink 相位独立于重画 |
+| C21 | 每种 binding 有明确的光标可见性策略；active 唯一且视觉主导；模态隐藏底层 caret |
+| C22 | 异步会话有 pending/timeout/cancel/generation；关闭/超时/Esc/点外面有确定赢家 |
+| C23 | 布局突变（resize/split/close/theme/font）有确定焦点回退/关闭规则；transition 可取消/重算 |
+| C24 | 视觉 QA 与预算：golden screenshot/record、随机事件 fuzz、压力测试、key→caret/transition 延迟预算、对比度/HiDPI/RTL |
 
 ## 2. 模型（一页，完整版在 FM1.0）
 
@@ -128,15 +137,24 @@ L4 Records     屏幕真相：output record / history（CG3 已有）
 (activate-binding frame cursor &key owner command-table event-target)
 (deactivate-binding frame)
 (current-binding frame)
-;; 转移增量：重画/IME/滚动只消费它
-(defstruct focus-transition old new damage ime scroll overlays)
+(frame-focus-state frame)             ; :active / :inactive / :hidden
+(binding-generation binding)          ; 丢弃过期的异步回调
+;; 转移：串行、原子、不可重入；失败回滚
+(begin-focus-transition frame to &key reason)
+(commit-focus-transition transition)
+(abort-focus-transition transition)
+;; 转移增量：重画/IME/滚动/异步只消费它
+(defstruct focus-transition
+  from to reason generation damage ime scroll overlays)
+(defstruct damage
+  rect space clip revision role)       ; space: :device/:pane/:content/:layout
 
 ;; L3 view-services（每个 view 实现；view 不写 cursor）
-(view-cursor-rect view cursor)        ; -> 矩形列表
+(view-cursor-rect view cursor)        ; -> damage rects（带 space/clip/revision）
 (view-cursor-at-point view x y)       ; 点击/拖选命中
 (view-rect->cursor view rect)         ; 局部重画反查
-(view-ensure-visible view cursor)     ; -> 滚动量
-(view-scroll view cursor delta)
+(view-ensure-visible view cursor)     ; -> 滚动量 + 锚点
+(view-scroll view cursor delta &key space)
 (view-preferred-cell view cursor hint) ; side/goal 定侧
 ```
 
@@ -168,50 +186,79 @@ index 会在编辑后失效，这是现在 point/caret 分叉的根因之一。
 | 缓冲区/标签 | buffer 序列 | index | activate=切换 |
 | 跳转历史 | marker 栈 | 无独立 cursor | 挂在 cursor 上 |
 
-## 3. GUI 合同（FM1.0 必须写清）
+## 3. GUI 运行时合同（FM1.0 必须写清）
 
-这一节是把“GUI 是投影”从口号变成可验收的接口。实现可以分片，但合同必须在 FM1.0
-定下来，否则 FM1.2/FM1.3 会各自补一套。
+上一版已经有静态合同：转移/damage、双向投影、可见焦点语法、指针优先级、IME、线程、
+覆盖层、可观测。还缺的是**时间维度**：OS 焦点、事件重入、异步回调、布局突变、重画
+时序、闪烁与视觉连续性。实现可以分片，但这些合同必须在 FM1.0 定下来，否则 FM1.2/
+FM1.3 会在真实窗口里反复修残影、丢键和状态机半开。
 
-### 3.1 转移与 damage
+### 3.0 OS 与 frame 焦点
 
-`activate-binding` / `deactivate-binding` 必须返回 `focus-transition`，至少包含：
+- `frame-focus-state`：`:active` / `:inactive` / `:hidden`。只有 OS-active frame 的
+  binding 收键盘；非 active frame 保留 binding，但不收键、不闪、不更新 IME。
+- 接入 CLIM 的 `window-manager-focus-event` / port 的 activate/deactivate；
+  minimize/restore、被其它窗口遮挡、应用切后台都要有确定状态。
+- 失焦时：关闭/提交 IME 按 §3.6；暂停光标闪烁（如果启用）；模态不自动关闭，
+  但输入暂停；超时/异步会话按 §3.8 继续或暂停，必须写死。
+- 重新获得焦点：恢复原 binding，不“跳”到别的窗格；IME 锚点重设；不重放整帧。
+- 多 frame（帮助窗口、独立文档窗口）：同一时刻只有一个 OS-active frame；
+  各 frame 的 binding 栈独立，键盘路由按 OS 焦点，不按 `*application-frame*` 猜。
+- 外部事件入口统一：`handle-frame-focus`，不允许各 pane 自己监听 WM 事件。
 
-- old/new binding（含 pane）；
-- 旧光标矩形、新光标矩形；
-- 旧/新选区、旧/新高亮行；
-- 模式行 / 状态行 / 滚动条；
-- IME 更新（提交/取消 preedit、text-input position、候选窗锚点）；
-- `ensure-visible` / 滚动量；
-- 覆盖层 raise/lower。
+### 3.1 转移：串行、原子、不可重入
 
-所有转移路径（鼠标点 pane、命令、modal push/pop、布局回退、窗口切换）都经同一个
-写入点并消费同一份 delta；**禁止各命令自己 `redisplay-frame-pane :force-p t`**。
-一次转移只允许一个 **active 视觉光标**；非活动光标/选区只作为上下文，必须用不同
-role/style。
+- `begin-focus-transition` → `commit` / `abort`；同一 frame 同时只有一条 transition
+  在飞。转移中再次请求焦点变化：**排队**（默认）或显式拒绝，不允许嵌套、不允许
+  “最后一个写入者赢”。
+- `focus-transition` 至少带：from/to（含 pane）、reason、generation、damage、ime、
+  scroll、overlays。`reason` 进 trace（`:mouse` / `:command` / `:modal-push` /
+  `:layout-fallback` / `:window-switch` / `:focus-loss`）。
+- 所有 binding/port-focus/焦点切换写入都经这一个入口；命令、鼠标、布局回退、
+  窗口切换不得各自 setf。
+- 转移中途抛错：`abort` 回滚到 from，清掉半开的 modal/sheet，不留下“焦点在 A、
+  命令表在 B”的状态；投影抛错不能污染 binding。
+- 异步回调（问题答案、补全结果、M-x provider、isearch 延迟）带 `generation`；
+  转移/关闭后 generation 不匹配的回调直接丢弃，不修改 cursor/focus。
+- transition 有预算（§3.7）；超预算时允许“先切 binding/光标，投影与 chrome 下一帧
+  补齐”，但 damage 必须完整记录，不能丢。
 
-目标：binding 切换只重画旧/新矩形 + chrome，不整帧重放；把现有
-`refresh-focus-panes` 的局部重画思路变成通用 delta，而不是每个路径各写一遍。
+### 3.2 damage 代数与坐标空间
 
-### 3.2 双向投影与 view-services
+- damage 不是一组裸矩形，而是 `(rect, space, clip, revision, role)` 的集合。
+  `space` 至少分 `:device` / `:pane` / `:content` / `:layout`；跨空间必须显式转换，
+  禁止把 pane 坐标当 layout 坐标用（GB1 的 12px 偏移就是这一类）。
+- 遮挡与 z-order：覆盖层 raise/lower、模态卡片、聊天列收起都会让旧 damage 失效；
+  damage 计算要保守（多算可以，少算就是残影），重画前按 clip 求交。
+- dirty 合并：transition 只产生 damage，不直接画；frame 线程按“内容 → 选区 →
+  active cursor → inactive/preview → overlay → chrome”的顺序合并重画。
+- replay 幂等：同一状态重放两次，记录数与像素一致；blink/动画相位独立于 replay，
+  不能被一次重画重置。
+- 坐标空间由 view-services 负责（§3.3），damage 只带 space 标签，不自己猜。
+- 光标闪烁/视觉连续性（如果启用）：active/inactive 的相位策略、失焦暂停、模态
+  打开时是否继续、transition 是否重置，全部写死；当前若是静态块，也要在合同里
+  留“无闪烁”的明确选择。
+
+### 3.3 双向投影与 view-services
 
 每个 view 实现 §2 的 `view-*` 协议，至少覆盖：
 
-- `cursor → rect`：画、擦、`caret-rect`；
-- `point → cursor`：点击、拖选、hit-test；
-- `rect → cursor`：局部重画反查；
-- `ensure-visible` / `scroll`：滚动、翻页、跳转；
+- `cursor → rect`：返回带 `space/clip/revision` 的 damage rects，供画/擦/局部重画；
+- `point → cursor`：点击、拖选、hit-test，返回 cursor/location + space；
+- `rect → cursor`：局部重画反查，必须和 `cursor → rect` 互为逆；
+- `ensure-visible` / `scroll`：返回滚动量 + 锚点，不直接改滚动状态；
 - `preferred-cell`：软换行 side、goal column 的定侧。
 
 文本 view 用 `layout-stop-geometry` / `layout-gap-at-pixel` / `caret-cell`；
 picker view 用自己的 row 几何、命中、内部滚动；form view 用字段矩形；window view 用
 pane 矩形。**统一 cursor 语义，不统一投影实现**；不要造一个通用布局引擎。
 
-投影缓存以 layout revision / style epoch 为 key；view 不写 cursor。
+投影缓存以 layout revision / style epoch / font epoch 为 key；view 不写 cursor，
+也不直接写 scroll；缓存失效必须能从 transition 的 revision 推出来。
 
-### 3.3 可见焦点语法与 record role
+### 3.4 可见焦点语法与 record role
 
-必须区分并画出：
+状态至少包括：
 
 | 状态 | 画法 | record role | 收键 |
 | --- | --- | --- | --- |
@@ -223,137 +270,214 @@ pane 矩形。**统一 cursor 语义，不统一投影实现**；不要造一个
 | preview（isearch/补全） | 预览光标/匹配色 | `:preview-caret` | 提交前否 |
 | IME preedit | 下划线/组合文本 | `:preedit` | — |
 
+每种 binding 的可见性策略必须写死：
+
+| binding | 底层 caret | 非活动 pane caret | 说明 |
+| --- | --- | --- | --- |
+| editor | active | 空心/暗色（可选） | 分窗默认空心 |
+| chat input | active | 编辑区不画 | 互斥 |
+| chat transcript | active | 输入框不画 | 互斥 |
+| question modal | **隐藏** | 不画 active | 选中行高亮是唯一光标 |
+| M-x modal | **隐藏/冻结** | 不画 | 候选行高亮 |
+| help/temporary | 底层隐藏 | 不画 | 链接焦点/标题高亮 |
+| isearch preview | 底层冻结 | 按 view | `:preview-caret` 不等于 active |
+
 `caret.md` 的 I10 要求 history 里恰好一条 `:caret` 记录；引入 inactive/preview 后
-必须扩 `check-caret-records`：active `:caret` 恰好一条，`:caret-inactive` /
+扩 `check-caret-records`：active `:caret` 恰好一条，`:caret-inactive` /
 `:preview-caret` 按 view 计数，父级仍是 content wrapper。主题要有对应样式，
-保证“哪根是活动焦点”在视觉上无歧义。
+保证“哪根是活动焦点”视觉上无歧义。
 
-### 3.4 指针路由与模态
+### 3.5 事件路由、指针优先级与模态
 
-固定优先级：
+一条事件路由，不允许第二套：
 
 ```text
-modal sheet > pointer grab/capture > hover > click-to-focus > pane default
+keyboard → active binding（含 command table / prefix / type-ahead）
+pointer  → modal sheet > grab/capture > hover > click-to-focus > pane default
+timer    → frame 队列（不直接改 binding）
+window   → frame-focus-state（§3.0）
 ```
 
-要写死：
+- 禁止裸写 `port-keyboard-input-focus`；它由 binding 的 event-target 派生。
+- 模态循环（`read-gesture`/`accept`）可以保留，但必须：安装 binding → 通过同一
+  路由读 → 关闭时 drain/cancel → 不把事件留给下一个 binding；resize/close/timer
+  事件不能被循环吞掉；循环内不得重入 transition。
+- 指针优先级：模态必须声明点外面行为（`:ignore` / `:dismiss` /
+  `:focus-outside`）；hover/滚轮不改 keyboard binding；点击可聚焦 pane 的顺序是
+  hit-test → activate binding（含 pane）→ 落 cursor → damage。
+- 拖拽锚点、inline object/sketch 的 pointer capture：binding 切换时保留还是取消
+  必须显式；不能留下“焦点走了、鼠标还抓着”的捕获。
+- type-ahead、C-x 前缀、M-x 参数读取都走 command table/prefix 状态；focus 只决定
+  用哪张表，不直接解释原始键。模态输入自己的查询状态（M-x query、isearch query）
+  属于 binding 的 async session（§3.8），不是 cursor。
 
-- modal 必须声明点外面的行为（`:ignore` / `:dismiss` / `:focus-outside`）；
-- hover、滚轮不改变 keyboard binding；
-- 点击可聚焦 pane：hit-test → 激活 binding（含 pane 身份）→ 落 cursor → damage，
-  顺序固定；
-- 拖拽锚点、inline object 的 pointer capture，在 binding 切换时保留还是取消，
-  必须显式；
-- 覆盖层的 pointer transparency 与 z-order 由 binding/overlay 生命周期管。
-
-问题框点卡片走 `focus-choice-input` 抢 port focus，是缺这张表的症状；FM1.2 删掉。
-
-### 3.5 IME 生命周期
+### 3.6 IME 生命周期
 
 - deactivate binding：按策略 commit 或 cancel preedit，清旧 preedit 记录；
 - activate binding：把 text-input position 设到新 cursor 的投影位置，重置候选窗锚点；
 - 同一 binding 内 cursor 移动：只更新 position；
-- IME 回调、port focus、投影都在 frame 线程；worker 不得更新 IME；
-- 验收：切分窗、开 M-x、进问题框、公式 enter/exit 后，候选窗不留在旧位置、
-  组合文字不进错 buffer。
+- frame deactivate / OS focus loss：关闭或挂起 IME，恢复时重设锚点；
+- IME 回调带 generation；binding 已关闭/已切换的 preedit/commit 结果直接丢弃，
+  不得写进新 binding 的 buffer；
+- 验收：切分窗、开 M-x、进问题框、公式 enter/exit、失焦/恢复后，候选窗不留在旧
+  位置、组合文字不进错 buffer。
 
-### 3.6 线程与锁
+### 3.7 线程、锁与性能预算
 
-- cursor、binding 栈、port focus 只在 frame 线程写；
+- cursor、binding 栈、port focus、transition 只在 frame 线程写；worker 不直接改。
 - worker/agent 的文档编辑：事务在 worker，cursor 映射请求排到 frame 线程；
-  活动 cursor 即时映射，非活动 cursor 按 revision 惰性校验；
-- 投影读取/缓存在 pane paint lock 内；不跨 pane 嵌套锁；
-- binding 切换不阻塞 worker；worker 不直接绘制；
-- 性能预算：按键路径 p95 不明显回退；binding 切换不全帧重放；FM1.1 用 10MB 文档 +
-  4 分窗微基准确认“映射所有 cursor”的成本。
+  活动 cursor 即时映射，非活动 cursor 按 revision 惰性校验。
+- 投影读取/缓存在 pane paint lock 内；不跨 pane 嵌套锁；binding 切换不阻塞 worker；
+  worker 不直接绘制。
+- 性能预算（记录，不新增门禁）：
+  - key→caret 的 p95 不明显高于现有基线；
+  - binding 切换不整帧重放，单次 transition 的 damage 面积有上限；
+  - 10MB 文档 + 4 分窗：编辑映射所有 cursor、切 pane、开/关 picker 的耗时基线；
+  - picker 打开/关闭、1000 行候选的滚动/过滤延迟；
+  - 每 cursor 的内存占用与 generation 泄漏检查。
+- 超预算时优先惰性映射/延迟投影，不退回“整帧重放”或“每次全量重排”。
 
-### 3.7 覆盖层 / sheet 生命周期
+### 3.8 异步会话与布局突变
+
+异步会话（问题框、M-x provider、补全、isearch、ask-pane）必须定义：
+
+- pending / queue / timeout / cancel 状态；关闭、超时、Esc、点外面、frame 关闭
+  五个来源同时发生时谁赢；
+- binding 关闭时：pending 请求是 cancel 还是 commit；回调带 generation，过期丢弃；
+- transition 中途出错/取消：async session 一并收掉，不留半开卡片/浮层；
+- 问题多问队列推进、M-x provider 异步返回、isearch 延迟匹配都按同一套生命周期。
+
+布局突变必须定义焦点回退：
+
+- resize / split / unsplit / close pane / 帮助整窗 / 聊天列收起 / theme / font /
+  DPI 变化时，active pane 或 modal 的 anchor 可能消失；
+- active pane 被关：按确定顺序回退（同 group 邻居 → 主编辑区 → 输入框/对话区），
+  并重算 damage/IME；
+- modal anchor 被关：关闭 modal 还是 reparent，按 kind 写死；不能留下“modal 还在、
+  anchor 没了”；
+- 转移中的 layout 变化：transition 可取消/重算，不能把旧坐标写进新布局；
+- 窗口关闭/frame 关闭：先 abort transition，再收 async session，最后摘 sheet。
+
+### 3.9 覆盖层 / sheet 生命周期
 
 - modal binding 拥有自己的 sheet：adopt/raise/lower/disown、resize、pointer
   transparency、关闭顺序；
 - 覆盖层栈与 binding 栈必须一致：binding 关了 sheet 没摘、或 sheet 关了 binding
   还在，都是 bug；
 - help / temporary / question / M-x / ask-pane 统一走这套生命周期；
-- z-order：modal > transient > base；视觉叠放与焦点归属一致。
+- z-order：modal > transient > base；视觉叠放与焦点归属一致；
+- resize/DPI 变化时覆盖层重新定位/翻转（上方放不下放下方），不能钉在旧坐标。
 
-### 3.8 可观测 schema
+### 3.10 picker 作为一等 widget
+
+M-x / 问题框 / 补全不是“带 index 的列表”：
+
+- 候选可能上万，需要虚拟化：只排可见行、稳定滚动锚点、增量过滤；
+- 行高可变、CJK/RTL、截断、推荐 chip、空结果/no-match、provider 错误；
+- 弹层按 caret 位置 placement + flip，避开屏幕边缘/输入框；
+- 内部滚动、键盘 repeat、type-ahead、查询框自己的 IME/composition；
+- 问题多选要勾选状态、全选/反选、确认语义；
+- M-x 和问题框共用 list cursor，但各自 projection/widget；不要逼它们共用布局。
+
+### 3.11 可观测与视觉 QA
 
 `editor {op:"state"}` 至少扩成：
 
 ```text
-binding-stack: [{kind, cursor, pane, event-target, reason}]
-active:        {...}
-port-focus:    ...
-cursors:       [{navigable, position, revision, active-p, rect}]
-overlays:      [{kind, sheet, modal, z}]
-last-transition: {from, to, cause, damage}
+frame-focus:  :active/:inactive/:hidden
+binding-stack:[{kind, cursor, pane, event-target, reason, generation}]
+active:       {...}
+port-focus:   ...
+cursors:      [{navigable, position, revision, active-p, rect, space}]
+overlays:     [{kind, sheet, modal, z}]
+last-transition: {from, to, cause, generation, damage}
 ```
 
-`input-trace` 的焦点转移要带 cause（`:mouse` / `:command` / `:modal-push` /
-`:layout-fallback` / `:window-switch`）和 old/new。新增
-`check-focus-transition`：每次转移断言完整 damage、恰好一个 active 视觉光标、
-IME 位置更新、port focus == event target。
+`input-trace` 的焦点转移带 cause、generation、old/new；`editor {op:"paint-trace"}`
+能对上一次 transition 的 damage 追到线程/入口/脏区。
+
+视觉 QA（至少抽样，不做全覆盖门禁）：
+
+- golden screenshot / record snapshot：同一 focus transition 在亮/暗主题、不同 DPI、
+  不同 pane 宽度下像素/记录一致；active/inactive/preview 可区分；
+- 随机事件序列 fuzz：open/close modal、split/unsplit、streaming、resize、click、
+  失焦/恢复混合，断言 C1–C24；
+- 压力：连续开关 M-x/问题框、isearch 中 resize、问题超时、1000+ 候选滚动；
+- 延迟预算按 §3.7 记录；
+- 可访问性：对比度、focus ring、HiDPI 下光标厚度/命中区域、RTL/CJK 行高；
+  屏幕阅读器/焦点播报至少留 hook（个人工作室可降级，但不能没有位置）。
 
 ## 4. 切片
 
 ### FM1.0 设计文档（先做）
 
 - 新建 `documentation/focus-model.md`：L0–L3 焦点模型 + L4 记录层（只标注沿用
-  CG3）、协议、两种栈、事务/映射、C1–C17、覆盖矩阵、“什么不是 cursor”，以及
-  §3 的 GUI 合同（含 record role、指针优先级、IME、线程、可观测 schema）。
+  CG3）、协议、两种栈、事务/映射、C1–C24、覆盖矩阵、“什么不是 cursor”，以及
+  §3.0–§3.11 的 GUI 运行时合同（OS/frame 焦点、转移串行/原子、damage 代数/坐标、
+  可见性策略、事件路由、IME、线程/预算、异步/布局、覆盖层、picker widget、视觉 QA）。
 - 调整职责边界并加链接：
   - `caret.md` 继续拥有 document caret cell（缝隙 + side）与移动总函数；I10 扩
     active/inactive/preview record 口径；
-  - `interaction-state.md` 继续拥有 Esc/owner/临时窗口；
-  - `focus-state-machine.md` 只保留输入/可见性状态机；
+  - `interaction-state.md` 继续拥有 Esc/owner/临时窗口，并补 frame focus/OS 失焦；
+  - `focus-state-machine.md` 只保留输入/可见性状态机，新增 OS focus 输入；
   - `model-and-interaction.md` 词汇表补 `navigable / cursor / binding / projection /
-    view-services / focus-transition`；
+    view-services / focus-transition / damage / generation`；
   - `documentation/README.md` 增加入口（文档存在后）。
-- 明确三个待定决策：cursor 值语义、cursor 归属（session vs registry）、
-  side 属于 view cursor 还是 document position。
-- 验收：文档存在、交叉链接通、覆盖矩阵无遗漏、GUI 合同每一条都有接口/验收；
-  不写代码，不动实现。
+- 明确待定决策：cursor 值语义、cursor 归属（session vs registry）、side 属于 view
+  cursor 还是 document position、blink 是否启用、frame 失焦时模态暂停/继续。
+- 验收：文档存在、交叉链接通、覆盖矩阵无遗漏、§3 每条都有接口/验收、C1–C24 都有
+  归属；不写代码，不动实现。
 
-### FM1.1 模型原语 + 转移增量
+### FM1.1 模型原语 + 转移增量 + damage 代数
 
 - `location`、`cursor` 结构、revision、编辑映射、事务；headless 测试。
-- `focus-transition` 类型与 damage 计算：先用假 view（列表 + 小树）验证
-  old/new rects、chrome、ensure-visible、IME 占位、overlay 层级。
-- 接入 `view-services` 协议；假 view 实现 cursor→rect、point→cursor、rect→cursor，
-  验证双向映射可逆。
-- 微基准：10MB 文档 + 4 分窗，测“编辑映射所有 cursor”“binding 切换”“按键移动”
-  的成本；必要时改成 revision 惰性校验，但协议不动。
-- 不接真 GUI；这一步决定“值语义 + 映射 + damage”是否站得住。
+- `focus-transition` 的 `begin/commit/abort`、串行化、不可重入、generation、错误
+  回滚；damage 结构 `(rect, space, clip, revision, role)` 与 dirty 合并。
+- 假 view（列表 + 小树）＋离屏 layout snapshot 两个投影 fixture：验证
+  cursor→rect、point→cursor、rect→cursor 互逆，旧/新 damage 完整。
+- 假 frame focus 状态（active/inactive/hidden）：失焦/恢复时 binding 保留、输入
+  暂停、IME 占位、stale callback 丢弃。
+- 微基准：10MB 文档 + 4 分窗、1000 行 picker 的“编辑映射所有 cursor / 切 pane /
+  开合 picker / key→caret”成本；必要时改成 revision 惰性校验，协议不动。
+- 不接真 GUI；这一步决定“值语义 + 映射 + damage + generation”是否站得住。
 
-### FM1.2 列表 cursor + 问题选择框（第一个纵向切片）
+### FM1.2 列表 cursor + 问题选择框 + picker widget（第一个纵向切片）
 
 - 列表 navigable（行、label、activate 语义），cursor 提供 move/activate/cancel、
   循环/边界、digits 直选。
-- picker projection：row 矩形、hit-test、内部滚动、z-order、CJK 截断、DPI 缩放；
-  问题框和 M-x 共用 cursor，但各自 projection。
-- 问题大选择框与 ask-pane 收成同一个 `:question` modal binding：
+- picker widget 合同：虚拟化（只排可见行）、可变行高、placement/flip、内部滚动、
+  scroll anchoring、CJK/RTL 截断、type-ahead、查询框 IME、空结果/provider 错误。
+  问题框和 M-x 共用 cursor，但各自 projection/widget。
+- 问题路径的大选择框与（提问用的）ask-pane 收成同一个 `:question` modal binding：
   `event-target` 由 binding 写 `port-keyboard-input-focus`；Esc/Enter/数字走 cursor
   操作；底层 caret 不画；点卡片 = 激活 binding，不再抢 minibuffer。
-- 接入 §3.1 的 transition/damage：打开/关闭/移动只重画旧/新行、卡片和底部 chrome；
-  一次只有一个 active 行高亮。
+- async session：pending/queue/timeout/cancel/generation；关闭/超时/Esc/点外面/
+  frame 关闭的赢家写死；过期回调丢弃；transition 出错时一并收掉卡片/浮层。
+- 接入 §3.1/§3.2：打开/关闭/移动只重画旧/新行、卡片和底部 chrome；一次只有一个
+  active 行高亮；damage 带 space/clip；IME 锚点跟随选中行/查询框。
 - record role：选中行/勾选/焦点框与文档 caret 分开；扩展 `check-caret-records`。
 - 删除/改写 `focus-choice-input` 的临时补丁。
-- 验收：单选、多选、自由文本三条路径的焦点行为一致；探针
-  `check-question-focus`（至少覆盖 输入框/对话区/编辑区 × 单选/多选/自由文本 ×
-  点击卡片 × 队列推进 × Esc/Enter）＋ `check-focus-transition` 的 picker 组。
+- 验收：单选、多选、自由文本三条路径的焦点行为一致；`check-question-focus`
+  （输入框/对话区/编辑区 × 单选/多选/自由文本 × 点击卡片 × 队列推进 × Esc/Enter
+  × 超时/取消）＋ `check-focus-transition` 的 picker 组；1000+ 候选的滚动/过滤
+  延迟与 golden screenshot/record；无 stale callback 写回。
 
-### FM1.3 分窗 cursor（修当前 bug）
+### FM1.3 分窗 cursor + frame/OS 焦点
 
 - 窗口叶子序列 navigable；binding 带 pane 身份。
 - 点击分窗、`C-x o`/切窗命令都走 `activate-binding`；只有活动 pane 画 active caret；
-  非活动 pane 画 `:caret-inactive`（可选，按主题）或干脆不画；buffer point 从活动
-  cursor 派生，不再由被点 pane 直接改。
-- transition/damage：切 pane 只重画旧/新 caret、选区、模式行，不整帧；IME 跟着新
-  pane 更新。
+  非活动 pane 画 `:caret-inactive`（按主题）或干脆不画；buffer point 从活动 cursor
+  派生，不再由被点 pane 直接改。
+- frame focus：接入 `window-manager-focus-event`/port activate/deactivate；失焦暂停
+  输入/闪烁/IME，恢复不跳焦点；多 frame 只有 OS-active 那个收键。
+- transition/damage：切 pane 只重画旧/新 caret、选区、模式行，不整帧；IME 跟新
+  pane 更新；旧/新 damage 过 paint trace。
+- 布局突变：关闭 active pane、split/unsplit、帮助整窗、聊天列收起、theme/font/DPI
+  变化时的焦点回退/关闭规则；transition 取消/重算，不留半开。
 - 休眠 pane 的 cursor 保留但不收输入；撤销/后台编辑映射所有 pane cursor，非活动
   按 revision 惰性校验。
-- 验收：分窗点击后键/画/行号同源；`check-focus-singularity` 分窗组 +
-  `check-focus-transition`；分窗切换不整帧重放。
+- 验收：分窗点击后键/画/行号同源；失焦/恢复、关闭 active pane、resize 中切换；
+  `check-focus-singularity` 分窗组 + `check-focus-transition`；分窗切换不整帧重放。
 
 ### FM1.4 派生 cursor：M-x / 补全 / isearch
 
@@ -362,10 +486,15 @@ IME 位置更新、port focus == event target。
 - 补全：候选 + insertion point，preview 事务。
 - isearch：匹配序列 + preview 事务；Esc 回滚、Enter 提交；不再手存
   `original-caret/original-selection`。
-- 私有 `read-gesture` 循环保留也可以，但必须“安装 binding → 读 → 恢复”，
-  不得直接写 port focus；指针优先级按 §3.4。
+- 私有 `read-gesture` 循环保留也可以，但必须“安装 binding → 走同一事件路由 → 读 →
+  drain/cancel → 恢复”，不得直接写 port focus；resize/close/timer 不被吞；
+  type-ahead/前缀参数走 command table。
+- 异步：M-x provider/补全/isearch 延迟结果带 generation；关闭后丢弃；查询框 IME
+  生命周期同 §3.6。
+- picker：placement/flip、虚拟化、滚动锚点、CJK/RTL；M-x 与问题框共享 cursor，
+  不共享 widget。
 - 验收：preview 光标用 `:preview-caret`；abort 后旧/新矩形都干净；M-x 关闭后
-  IME/port focus/cursor 回到打开前。
+  IME/port focus/cursor 回到打开前；随机 fuzz 中不丢键、不重入。
 
 ### FM1.5 文本文档适配（最高风险，最后做）
 
@@ -373,19 +502,30 @@ IME 位置更新、port focus == event target。
 - 编辑/undo 映射所有注册 cursor；休眠分窗的 caret 也映射或按 revision 惰性校验。
 - side/goal/prefix 归投影；`display-line`/页/像素这类依赖排版的移动明确走
   `view-services`，不假装是纯模型单位。
+- damage/坐标：文本 view 的 damage 带 space/clip；旧/新文字矩形、软换行边界、
+  块内路径都过 golden；replay 幂等。
+- 视觉连续性：blink（若启用）与 transition/replay 的相位关系；active/inactive/
+  preview 的可见性按 §3.4；失焦暂停。
+- 布局突变：resize/theme/font/DPI 时 caret/selection/IME 的 damage 重算；不能把
+  旧坐标写进新布局。
 - **硬规则**：FM1.3 之后，新代码不得再直接写 `view-state-caret` / `edit:point`；
   静态审计（类似 `check-cursor-writes`）只降不升，旧路径标 `FM1-LEGACY`。
 - 验收：现有 caret/移动/重画探针全绿；`check-caret-point`、
   `check-caret-cell-involution`、`check-caret-escape`、`check-caret-spelling`、
-  `check-cursor-writes`、`check-caret-records`；活窗检查按 AGENTS 的要求
-  （冷启动 + 真实按键 + 截图）。
+  `check-cursor-writes`、`check-caret-records`；golden screenshot/record；活窗检查
+  按 AGENTS 的要求（冷启动 + 真实按键 + 截图）。
 
 ### FM1.6 统一性探针与棘轮
 
-- `check-focus-unification`：容器 × 投影 × modal/nested × 分窗矩阵，断言 C1–C17；
-  其中“新增一个假 picker 不改焦点代码”作为验收用例。
+- `check-focus-unification`：容器 × 投影 × modal/nested × 分窗 × OS focus 矩阵，
+  断言 C1–C24；“新增一个假 picker 不改焦点代码”作为验收用例。
 - `check-focus-transition`：每次 binding 切换断言 damage 完整、一个 active 视觉
-  光标、IME 位置更新、port focus == event target、旧/新矩形可重画。
+  光标、IME 位置更新、port focus == event target、旧/新矩形可重画、generation 丢弃
+  过期回调。
+- 视觉 QA：golden screenshot/record（亮/暗、DPI、宽度）、随机事件 fuzz、压力
+  （连续开合、resize 中 isearch、问题超时、1000+ 候选）；延迟预算按 §3.7。
+- 可访问性/HiDPI/RTL：对比度、focus ring、光标厚度/命中区域、CJK 行高；至少
+  记录现状，不新增门禁。
 - 静态检查：`port-keyboard-input-focus` 的直接写点只允许在 binding 实现；
   命令路径不得用 `current-window`/`present-window` 二次推导；不得绕过
   `focus-transition` 直接 `redisplay-frame-pane :force-p t`。
@@ -401,6 +541,15 @@ IME 位置更新、port focus == event target。
 - **不要**把 hover/IME/鼠标/滚动并进 cursor；IME 属于 binding 生命周期，其余是
   投影/输入细节。
 - **不要**用“整帧重放”换 binding 切换；不要绕过 `focus-transition` 直接重画。
+- **不要**裸写 `port-keyboard-input-focus`，也不要第二套事件路由；模态循环必须
+  走同一路由并 drain/cancel。
+- **不要**在 transition 里重入 transition，或让异步回调绕过 generation 写 cursor。
+- **不要**混用 device/pane/content/layout 坐标，或把裸矩形当 damage；damage 必须
+  带 space/clip/revision。
+- **不要**让 picker 只做“index 加减”就上线；虚拟化/placement/scroll anchoring/
+  CJK/RTL/查询 IME 是 widget 合同的一部分。
+- **不要**只做状态探针就宣称 GUI 完成；至少要有 golden screenshot/record 或真实
+  活窗证据。
 - **不要**造通用布局引擎；统一 cursor 语义和 projection 协议，不统一文本/picker
   的投影实现。
 - 不改用户可见行为，除非该切片明确在修 bug（FM1.2/FM1.3）。
@@ -409,24 +558,38 @@ IME 位置更新、port focus == event target。
 
 ## 6. 风险与已知边界
 
-- **damage 算错**：残影、闪烁、擦不干净，是最容易出现的 GUI 回归；每片都要有
-  old/new 矩形与重画幂等探针。
+- **OS 焦点**：失焦/恢复、WM 切换、多 frame 是新的状态源；处理错会出现“窗口在
+  后台还在吃键”或“回来光标没了”。
+- **重入/嵌套循环**：`read-gesture`/`accept` 里再触发 focus change 最容易产生半开
+  状态；C19 的串行/原子必须先落。
+- **damage 算错**：残影、闪烁、擦不干净，是最容易出现的 GUI 回归；旧/新矩形、
+  遮挡、clip、dirty 合并都要有探针。
+- **坐标空间**：pane/layout/content/device 混用会重演 GB1 的 12px/inset 偏移；
+  damage 的 space 标签不是装饰。
+- **blink/视觉连续性**：如果启用闪烁，transition/replay/失焦都可能重置相位；
+  如果静态，也要在合同里写“无闪烁”。
 - **record role 冲突**：inactive/preview 光标会撞 `caret.md` 的 I10；FM1.0 必须先
   扩口径，否则 `check-caret-records` 会被绕过或误报。
 - **投影缓存**：layout revision / style epoch / font epoch 任一不一致都会画旧几何；
   缓存 key 必须写进合同。
+- **异步 generation**：问题答案、M-x provider、补全/isearch 结果在 binding 关闭后
+  才到；不带 generation 就会写进新 binding。
+- **布局突变**：resize/close/split/theme/font/DPI 时 active pane 或 modal anchor
+  消失；没有回退规则会留下“焦点在空窗格”或“modal 悬空”。
 - **IME 状态泄漏**：binding 切换不 flush preedit，会出现候选窗停在旧位置、组合
   文本进错 buffer；这条按 C15 单独验。
 - **线程映射**：worker 编辑映射所有 cursor 时若直接碰 frame 状态，会引入竞争；
   C16 的队列边界必须先落。
-- **picker 投影被低估**：圆角卡片、行高、CJK 截断、DPI、内部滚动、z-order 是实际
-  工作量；不要以为“列表 cursor”只是 index 加减。
+- **picker 投影被低估**：虚拟化、可变行高、placement/flip、CJK/RTL、内部滚动、
+  z-order 是实际工作量；不要以为“列表 cursor”只是 index 加减。
 - **性能**：每次编辑映射所有 cursor 可能变贵（10MB 文档、多分窗）；FM1.1 先测，
   必要时改成 revision 惰性校验 + 活动 cursor 即时映射。
 - **旧协议**：`edit:point`、`current-cursor`、`current-buffer` 有包/命令在用；
   FM1.5 用兼容投影过渡，不一次性删，但 FM1.3 后不得新增直写。
 - **CLIM 输入循环**：`accept`/`read-gesture` 的模态语义不能简单去掉；第一版允许
-  保留，但要求绑定成对。
+  保留，但必须满足 §3.5 的路由/重入/drain 合同。
+- **双系统期**：FM1.2/FM1.3 上线后文本仍用旧 caret/point，必须用硬规则 + 静态
+  审计限制新代码走旧路，否则“临时”会永久化。
 - **现有文档**：`focus-state-machine.md` 只覆盖输入/可见性，不要把它扩成光标模型；
   `caret.md` 仍是 document caret 的 owner。
 
@@ -435,10 +598,20 @@ IME 位置更新、port focus == event target。
 - 每片：`make test`（或 `make test-fast`）＋该片探针；GUI 改动加 `make smoke`。
 - 统一性判据：新增 picker 只加 navigable 适配 + projection，不改 focus/Esc/
   current-*，也不新写重画/IME 路径。
-- GUI 判据：binding 切换不整帧重放；一次只有一个 active 视觉光标；旧/新矩形都干净；
-  IME 不留在旧位置；分窗点击/key/行号同源。
+- 运行时判据：
+  - OS 焦点：失焦/恢复不丢 binding、不吃后台键、IME 不残留；多 frame 只有 active
+    收键。
+  - 转移：串行/原子/不可重入；中途出错回滚；过期异步回调不写 cursor。
+  - damage：旧/新矩形完整，遮挡/clip 正确，replay 幂等；一次只有一个 active 视觉
+    光标。
+  - 坐标：device/pane/content/layout 转换过 golden；命中与绘制互逆。
+  - 布局突变：close active pane、resize、split/unsplit、theme/font/DPI 下焦点有
+    确定回退；modal anchor 消失时按规则关闭/reparent。
+  - blink/视觉连续性：如果启用，相位不被 transition/replay 重置；失焦暂停。
+- 视觉 QA：golden screenshot/record（亮/暗、DPI、宽度）、随机事件 fuzz、压力
+  （连续开合、resize 中 isearch、问题超时、1000+ 候选）；延迟预算按 §3.7。
 - 性能：按键路径不明显回退；10MB + 4 分窗的映射/切换基线在 FM1.1 记录，后续片
-  不得明显恶化。
+  不得明显恶化；picker 打开/过滤/滚动有基线。
 - 回归：分窗点击、问题框三条路径、M-x、isearch、补全、公式进入/退出、撤销/重做
   后的光标位置。
 - 记录：每片在本文 §8 写改了哪些文件、跑过哪些命令、数字、遗留；不把探针数字
@@ -452,7 +625,9 @@ IME 位置更新、port focus == event target。
 
 只带这一页。先读 [../model-and-interaction.md](../model-and-interaction.md)、
 [../caret.md](../caret.md)、[../interaction-state.md](../interaction-state.md)、
-[../focus-state-machine.md](../focus-state-machine.md)。FM1.0 只写设计文档与 GUI
-合同，不动代码；FM1.1 先做假 view 的 transition/damage 与微基准；FM1.2 从问题单选
-开始，不要先碰文本文档适配。只改自己拥有的文件；只 `git add` 自己改的文件，禁止
-`git add -A`。
+[../focus-state-machine.md](../focus-state-machine.md)。FM1.0 只写设计文档与 §3.0–§3.11
+的 GUI 运行时合同（含 C1–C24），不动代码；FM1.1 先做假 view/假 frame 的
+transition/damage/generation 与微基准；FM1.2 从问题单选 + picker widget 开始，不要
+先碰文本文档适配。FM1.2 开工前，FM1.0 的运行时合同和 FM1.1 的 transition/damage
+必须已经落地；不要用“先实现再补合同”的方式绕过。只改自己拥有的文件；只 `git add`
+自己改的文件，禁止 `git add -A`。
