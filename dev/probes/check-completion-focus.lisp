@@ -65,6 +65,21 @@
     (check "从 2 往下一项 wrap 回 0"
            (= 0 (eikonal.base:completion-session-index session)))))
 
+(let ((session (eikonal.base:make-completion-session :pending t)))
+  (check "pending 会话有 async-session"
+         (typep (eikonal.base:completion-session-async session)
+                'eikonal.focus:async-session))
+  (check "pending 派生自 async-session"
+         (eikonal.base:completion-session-pending session))
+  (check "token 是 async generation"
+         (= 1 (eikonal.base:completion-session-token session)))
+  (let ((async (eikonal.base:completion-session-async session)))
+    (eikonal.focus:async-session-settle async '("x"))
+    (check "settle 后 pending 变 NIL"
+           (null (eikonal.base:completion-session-pending session)))
+    (check "settle 后 token/generation 不变"
+           (= 1 (eikonal.base:completion-session-token session)))))
+
 (format t "~&@@@ COMPLETION-FOCUS：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (if (zerop *failures*)
     (progn (format t "~&@@@ COMPLETION-FOCUS-OK~%") (uiop:quit 0))

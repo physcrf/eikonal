@@ -83,7 +83,7 @@
 (defstruct (completion-session
             (:constructor %make-completion-session
                 (&key buffer pane line start-column spec prefix item-list
-                      (scroll 0) (pending nil) token)))
+                      (scroll 0) (async nil))))
   buffer
   pane
   (line 0)
@@ -96,10 +96,9 @@
   (cursor nil)
   (navigable nil)
   (scroll 0)
-  ;; 异步源还没交结果：候选表是空的，呈现层画一个「正在查找」的占位。
-  (pending nil)
-  ;; 这一轮请求的令牌。异步结果回来时对不上就丢掉（用户又打了字、换了缓冲区、取消了）。
-  token)
+  ;; FM1.4：异步请求生命周期收进 eikonal.focus:async-session；pending/token 是
+  ;; 派生访问器。
+  (async nil))
 
 (defun completion-session-items (session)
   (completion-session-item-list session))
@@ -109,6 +108,30 @@
   (when (fboundp 'completion-session-rebuild)
     (completion-session-rebuild session))
   value)
+
+(defun completion-session-pending (session)
+  "异步源还没交结果（派生自 async-session）。"
+  (let ((async (completion-session-async session)))
+    (and async (eikonal.focus:async-session-pending-p async))))
+
+(defun (setf completion-session-pending) (value session)
+  (let ((async (completion-session-async session)))
+    (cond
+      (value
+       (unless async
+         (setf async (make-instance 'eikonal.focus:async-session)
+               (completion-session-async session) async))
+       (eikonal.focus:async-session-begin async)
+       t)
+      (async
+       (eikonal.focus:async-session-cancel async)
+       nil)
+      (t nil))))
+
+(defun completion-session-token (session)
+  "这一轮异步请求的 generation；没有 async 给 NIL。"
+  (let ((async (completion-session-async session)))
+    (and async (eikonal.focus:async-session-generation async))))
 
 (defun completion-session-index (session)
   "选中项序号；没有选中（pending/空表）给 -1（派生自 cursor）。"
@@ -153,11 +176,13 @@
 (defun make-completion-session (&key buffer pane line start-column spec prefix
                                      (items '()) (index 0) (scroll 0)
                                      (pending nil) token)
-  (let ((session (%make-completion-session
-                  :buffer buffer :pane pane :line line
-                  :start-column start-column :spec spec :prefix prefix
-                  :item-list items :scroll scroll :pending pending
-                  :token token)))
+  (let* ((async (and (or pending token)
+                     (make-instance 'eikonal.focus:async-session)))
+         (session (%make-completion-session
+                   :buffer buffer :pane pane :line line
+                   :start-column start-column :spec spec :prefix prefix
+                   :item-list items :scroll scroll :async async)))
+    (when async (eikonal.focus:async-session-begin async))
     (completion-session-rebuild session :index index)
     session))
 

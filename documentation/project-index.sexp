@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T09:50:19"
- :commit "3b2d7f70"
+ :generated "2026-12-12T09:52:52"
+ :commit "ad0eb190"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document" "eikonal.focus") :EXTERNAL-P NIL)
@@ -48,7 +48,7 @@
 (:PATH "code/appearance/appearance.lisp" :SYSTEM "eikonal.appearance" :LINES 261 :PURPOSE "TM1.2 地基：设置是协议（app-value 方法组合），不是哈希表。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/appearance/packages.lisp" :SYSTEM "eikonal.appearance" :LINES 34 :PURPOSE "appearance/packages.lisp — 命名 face 与外观协议的包定义。" :PACKAGES ("EIKONAL.APPEARANCE") :IMPORTS ("EIKONAL.CONDITIONS"))
 (:PATH "code/base/completion-sources.lisp" :SYSTEM "eikonal.base" :LINES 189 :PURPOSE "把候选写回缓冲区，以及两个不依赖语言模式的源（词/文件路径）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/base/completion.lisp" :SYSTEM "eikonal.base" :LINES 391 :PURPOSE "2026-11-02 LF1：本文件保留位置/spec、一轮会话、provider 与匹配；" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/base/completion.lisp" :SYSTEM "eikonal.base" :LINES 416 :PURPOSE "2026-11-02 LF1：本文件保留位置/spec、一轮会话、provider 与匹配；" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/design-tokens.lisp" :SYSTEM "eikonal.base" :LINES 59 :PURPOSE "T1: one place for spacing/type/measure/radius values." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/directory-modes.lisp" :SYSTEM "eikonal.base" :LINES 118 :PURPOSE "目录级模式覆盖（DIRECTORY-MODES）：项目目录里的 `.eikonal-modes`。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/document-invariants.lisp" :SYSTEM "eikonal.base" :LINES 67 :PURPOSE "DI1：严格模式下的 document 检查入口（行索引部分）。" :PACKAGES NIL :IMPORTS NIL)
@@ -62,7 +62,7 @@
 (:PATH "code/base/fragment-buffer.lisp" :SYSTEM "eikonal.base" :LINES 120 :PURPOSE "Turning a document fragment back into buffer content (Phase 1 of" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/kill-ring.lisp" :SYSTEM "eikonal.base" :LINES 266 :PURPOSE "kill ring：Emacs 那种「剪切/复制都进同一个环，C-y 取最近一条，M-y 往回翻」的" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/object.lisp" :SYSTEM "eikonal.base" :LINES 118 :PURPOSE "对象（OBJECT）：编辑器里的一个「东西」，一个目录或者一个文件。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/base/packages.lisp" :SYSTEM "eikonal.base" :LINES 942 :PURPOSE "Package EIKONAL.BASE: `(:use #:common-lisp)`, the local nicknames used by the" :PACKAGES ("EIKONAL.BASE") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.FILE-IO" "EIKONAL.MODE" "EIKONAL.PAGE"))
+(:PATH "code/base/packages.lisp" :SYSTEM "eikonal.base" :LINES 943 :PURPOSE "Package EIKONAL.BASE: `(:use #:common-lisp)`, the local nicknames used by the" :PACKAGES ("EIKONAL.BASE") :IMPORTS ("EIKONAL.BUFFER" "EIKONAL.CONDITIONS" "EIKONAL.DOCUMENT" "EIKONAL.FILE-IO" "EIKONAL.MODE" "EIKONAL.PAGE"))
 (:PATH "code/base/text-mode.lisp" :SYSTEM "eikonal.base" :LINES 82 :PURPOSE "text-mode：纯文本是核心能力，不是“默认视图碰巧只打字”。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/base/user-error.lisp" :SYSTEM "eikonal.base" :LINES 99 :PURPOSE "T4: the user-visible error contract." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/buffer/buffer.lisp" :SYSTEM "eikonal.buffer" :LINES 140 :PURPOSE "缓冲区（BUFFER）协议：持有要编辑/显示的内容与元数据（只读、改动标记、文件格式）。" :PACKAGES NIL :IMPORTS NIL)
@@ -270,7 +270,7 @@
 (:PATH "code/gui/clim-esa/comment-commands.lisp" :SYSTEM "eikonal.editor/windows" :LINES 38 :PURPOSE "注释命令：行注释前缀由模式声明（见 BASE:MODE-COMMENT-SYNTAX）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/completion-hooks.lisp" :SYSTEM "eikonal.editor/finish" :LINES 165 :PURPOSE "补全的自动启动/命令钩子（GB1：从 COMPLETION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/completion-request.lisp" :SYSTEM "eikonal.editor/finish" :LINES 121 :PURPOSE "补全的请求/起点识别（GB1：从 COMPLETION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/completion.lisp" :SYSTEM "eikonal.editor/finish" :LINES 301 :PURPOSE "缓冲区里的补全（M1 的补全逻辑 + M2 的会话与候选浮层）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/completion.lisp" :SYSTEM "eikonal.editor/finish" :LINES 307 :PURPOSE "缓冲区里的补全（M1 的补全逻辑 + M2 的会话与候选浮层）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/debug-report.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 300 :PURPOSE "DEBUG-REPORT --- one merged, bounded failure report (LD1.1)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/debugger.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 221 :PURPOSE "DEBUGGER --- *Debugger* buffer for the last failed eval (RP1 A4)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/dired-actions.lisp" :SYSTEM "eikonal.editor/editing" :LINES 310 :PURPOSE "标记、删除/复制/改名/建目录与 dired 用户入口。" :PACKAGES NIL :IMPORTS NIL)

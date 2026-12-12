@@ -115,6 +115,8 @@
   "把这一轮会话收掉，并让窗格重画（擦掉候选框）。"
   (let ((session (frame-completion-session frame)))
     (when session
+      (let ((async (base:completion-session-async session)))
+        (when async (eikonal.focus:async-session-cancel async)))
       (setf (frame-completion-session frame) nil)
       (let ((pane (completion-session-pane session)))
         (when (and pane (eikonal.clim:pane-frame pane))
@@ -158,7 +160,9 @@
                           candidates
                           (base:completion-session-prefix session)
                           :styles (base:completion-styles buffer))))
-           (setf (base:completion-session-pending session) nil)
+           (let ((async (base:completion-session-async session)))
+             (when async
+               (eikonal.focus:async-session-settle async filtered)))
            (if (null filtered)
                (completion-end-session frame)
                (progn
@@ -171,10 +175,11 @@
 
 (defun completion-request (frame session spec prefix)
   "向异步 SPEC 要候选；结果通过 `COM-COMPLETION-DELIVER` 回到 frame 线程。"
-  (let ((token (incf *completion-token-counter*)))
-    (setf (base:completion-session-token session) token
-          (base:completion-session-pending session) t
-          (base:completion-session-items session) '()
+  (let* ((async (or (base:completion-session-async session)
+                    (setf (base:completion-session-async session)
+                          (make-instance 'eikonal.focus:async-session))))
+         (token (eikonal.focus:async-session-begin async)))
+    (setf (base:completion-session-items session) '()
           (base:completion-session-index session) -1
           (base:completion-session-scroll session) 0)
     (completion-message "补全：正在查找…")
@@ -189,7 +194,8 @@
                 frame (list 'com-completion-deliver frame token candidates))
              (error () nil))))
       (error (condition)
-        (setf (base:completion-session-pending session) nil)
+        (let ((async (base:completion-session-async session)))
+          (when async (eikonal.focus:async-session-cancel async)))
         (completion-message "补全源出错：~a" condition)
         (completion-end-session frame)))
     session))

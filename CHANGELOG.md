@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第五片：补全 async-session**：`completion-session` 的
+  `pending`/`token` 裸槽改成 `eikonal.focus:async-session`，pending/token 变派生
+  访问器；request 用 `async-session-begin` 拿 generation，deliver 用
+  `async-session-settle` 落定，出错/收会话 cancel。`check-completion-focus` 16/0。
+
 - **2026-12-12 FM1.6：isearch 不再用 present-window 二次推导**：`isearch-pane`
   只从 `document-surface-focus-pane` 取窗格；没有焦点就不搜。二次推导棘轮
   total 17 → **16**（`make focus-rederive-check` 基线已更新）。

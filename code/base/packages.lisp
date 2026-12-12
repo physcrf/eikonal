@@ -927,6 +927,7 @@
    #:completion-session-items
    #:completion-session-index
    #:completion-session-scroll
+   #:completion-session-async
    #:completion-session-pending
    #:completion-session-token
    #:make-completion-session
