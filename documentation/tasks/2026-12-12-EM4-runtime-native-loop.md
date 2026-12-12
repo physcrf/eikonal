@@ -108,10 +108,23 @@ UI 仍要看真窗；先把“验证 + 证据”合成一次调用，提交仍�
   run”，说明 S2 真的进了用户回合。
   这不是 benchmark：prompt 把参数喂死了，22k/7.9s 是下限；自然 bug 还要不带精确
   参数跑。
-- **未验**：真窗可视 frame 下的人手端到端（platform `lisp-source-replace-form`
-  需要 frame；S1 的编排用 fake platform 验，live runner 在离屏真模型回合验）；
-  真实 bug fixture 的 calls/tokens/wall 对照；finish:true 的 **ACCEPTED** 路径
-  （会写证据，留给真窗/真 bug 跑）；自动 ledger/commit、父提交预热未做。
+- **真窗（socket 驱动）冒烟（2026-12-12 09:09）**：用 `EIKONAL_RUN=1
+  EIKONAL_CHAT_MODE=repair` 开真窗口，`EIKONAL_STATE_DIR`/`DSH_HOME` 指到可写
+  `.scratch`，启动后把会话权限切到 `danger-full-access`、`grant-live-write`，
+  通过 REPL socket 对活会话 `chat-send` 同一 prompt。结果：窗口可见、文件从 1
+  改成 2 并 `已保存`；模型 **2 次** `lisp-source` 调用、3 steps、input 25,154 /
+  output 1,932 / cache-read 48,384 tokens，第二次 `PROBE: PASS (live)`。
+  **发现**：文件已在编辑器打开时，case brief 给的是**磁盘 stamp**
+  （2528009893），而 `repair-attempt` 要的是 **buffer revision**（1）；第一次
+  调用因此 `DOCUMENT_CHANGED`，模型看到错误后用 revision 1 重试才过。这是 S2
+  的真实缺陷：brief 应经 session/bridge 查打开 buffer 的 revision，或同时给
+  “disk stamp / buffer revision” 并标明用哪个。截图 `.scratch/em4/live/window2.png`
+  （忽略目录）。
+- **未验**：真窗人手按键的 L3（本次是 socket 驱动，不是用户点键）；自然 bug
+  fixture 的 calls/tokens/wall 对照；finish:true 的 **ACCEPTED** 路径；自动
+  ledger/commit、父提交预热。
+- **下一步**：修 S2 的 revision 来源（buffer 优先），再用同一真窗复跑一次，确认
+  第一次调用就 PASS；然后跑不带精确参数的自然 bug。
 - **评测交互**：带 `check-*.lisp` 的 repair prompt 现在会多一段 brief；回放
   EM1/EM3 的 calls/tokens 对照时设 `EIKONAL_CASE_BRIEF=0`。
 
