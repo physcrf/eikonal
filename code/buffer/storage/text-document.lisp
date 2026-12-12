@@ -300,7 +300,10 @@ no write path has to remember to call an invalidator (IN1.0)."
     (values line (+ column offset))))
 
 (defmethod document-position-line-column ((document text-document) position)
-  (text-document-line-column document position))
+  ;; 显示层会把“整篇末尾”折成最后一个文字节点的末尾（(index, len)），这个位置
+  ;; 在节点边界检查里不是规范位置；先折成协议规范位置再查行/列。
+  (text-document-line-column
+   document (eikonal.document:document-position-canonical document position)))
 
 (defgeneric document-line-column-position (document line column)
   (:documentation

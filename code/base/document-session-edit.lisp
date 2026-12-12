@@ -84,8 +84,16 @@
             (error () nil)))))))
 
 (defun %session-note-caret (session position)
-  "写 caret 并同步 buffer point；返回 POSITION。"
-  (let ((state (session-view-state session)))
+  "写 caret 并同步 buffer point；返回规范化的 POSITION。
+
+FM1.5：内部调用点（self-insert/undo/surface）可能算出 `(line, column)` 的原始位置；
+view-state 只收 document 协议认可的规范位置，否则下一次
+DOCUMENT-POSITION-LINE-COLUMN 会报 “not a node boundary”。"
+  (let* ((state (session-view-state session))
+         (document (session-document session))
+         (position (if document
+                       (%canonical-document-position document position)
+                       position)))
     (setf (view-state-caret state) position)
     (%session-sync-buffer-point session position)
     position))

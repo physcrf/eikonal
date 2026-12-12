@@ -1,0 +1,129 @@
+;;; check-text-pane-focus.lisp --- FM1.6：文本容器（editor surface）的焦点/光标。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-text-pane-focus.lisp
+;;;
+;;; 真按键输入 "abc"，←← →：断言 caret 是 session 的 document position、
+;;; 只有 editor 一个 active cursor、没有 binding/overlay 抢焦点。
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.editor.api" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+
+(defvar *frame* nil)
+(defvar *process* nil)
+(defvar *pane* nil)
+(defvar *error* nil)
+
+(defun wait-until (predicate &key (seconds 10))
+  (loop repeat (round (* seconds 100))
+        until (funcall predicate)
+        do (sleep 0.01))
+  (funcall predicate))
+
+(defun push-key (key-name &key character (modifier-state 0))
+  (eikonal.clim:distribute-event
+   (eikonal.clim:find-port)
+   (make-instance 'eikonal.clim:key-press-event
+                  :sheet (eikonal.clim:frame-top-level-sheet *frame*)
+                  :x 0 :y 0 :modifier-state modifier-state
+                  :key-name key-name :key-character character)))
+
+(cl:in-package #:eikonal.editor.base)
+(define-internal-command (com-probe-text-focus-setup :command-table global-table) ()
+  (setf cl-user::*error* nil)
+  (handler-case
+      (let* ((frame eikonal.clim:*application-frame*))
+        (set-editor-visible frame t :refresh-panes nil)
+        (eikonal.clim:layout-frame frame 1120 910)
+        (relayout-frame frame)
+        (eikonal.editor.surface:focus-frame-on frame :input)
+        (setf cl-user::*pane* (focus-target-caret-pane
+                              (eikonal.editor.surface:focus-target frame)))
+        (setf cl-user::*pane* (list :pane cl-user::*pane*
+                                    :buffer (buffer-of-pane cl-user::*pane*)
+                                    :port (eikonal.clim:port-keyboard-input-focus
+                                           (eikonal.clim:port frame))))
+        t)
+    (error (condition) (setf cl-user::*error* condition))))
+(cl:in-package #:cl-user)
+
+(defun caret-column (pane)
+  (let* ((document (eikonal.editor.surface:document-surface-document pane))
+         (position (eikonal.editor.surface:document-surface-caret pane)))
+    (nth-value 1 (eikonal.buffer:document-position-line-column document position))))
+
+(defun active-cursor-roles (frame)
+  (let ((ui (eikonal.editor.platform:platform-ui-state frame :records nil :trace 0)))
+    (mapcar (lambda (cursor) (list (getf cursor :pane) (getf cursor :active-p)))
+            (getf ui :cursors))))
+
+(unwind-protect
+     (progn
+       (setf *process*
+             (eikonal.clim.sys:make-process
+              (lambda ()
+                (setf *frame* (eikonal.editor.api:make-editor-frame))
+                (eikonal.clim:run-frame-top-level *frame*))
+              :name "text-pane-focus probe"))
+       (check "离屏 editor frame 起来"
+              (and (wait-until (lambda () (and *frame*
+                                               (eikonal.editor.api:editor-window *frame*))))
+                   (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
+       (eikonal.clim:execute-frame-command
+        *frame* '(eikonal.editor.base::com-probe-text-focus-setup))
+       (wait-until (lambda () (or *pane* *error*)))
+       (if *error*
+           (check "文本焦点设置没报错" nil (princ-to-string *error*))
+           (progn
+             (dolist (char '(#\a #\b #\c))
+               (push-key (intern (string-upcase (string char)) :keyword)
+                         :character char)
+               (sleep 0.05))
+             (let ((after-typing (handler-case (caret-column (getf *pane* :pane))
+                                   (error (condition)
+                                     (format t "~&@@@ caret err ~a~%" condition)
+                                     -1))))
+               (check "输入 abc 后 caret 在第 3 列" (= 3 after-typing)
+                      (format nil "col=~s" after-typing))
+               (push-key :left)
+               (push-key :left)
+               (sleep 0.1)
+               (check "←← 后 caret 在第 1 列" (= 1 (caret-column (getf *pane* :pane)))
+                      (format nil "col=~s" (caret-column (getf *pane* :pane))))
+               (push-key :right)
+               (sleep 0.1)
+               (check "→ 后 caret 在第 2 列" (= 2 (caret-column (getf *pane* :pane)))
+                      (format nil "col=~s" (caret-column (getf *pane* :pane))))
+               (check "只有文本窗格一个 active cursor"
+                      (let ((roles (active-cursor-roles *frame*)))
+                        (and (= 1 (count t roles :key #'second))
+                             (member (first (find-if #'second roles))
+                                     '(:editor :input)))))
+               (check "没有 binding"
+                      (let ((focus (getf (eikonal.editor.platform:platform-ui-state
+                                          *frame* :records nil :trace 0)
+                                         :focus)))
+                        (null (getf focus :binding))))
+               (check "frame 仍是 :active"
+                      (eq :active (eikonal.focus:frame-focus-state *frame*))))))
+       (check "文本焦点探针没有 *error*" (null *error*)
+              (and *error* (princ-to-string *error*))))
+  (ignore-errors (eikonal.clim:frame-exit *frame*))
+  (sleep 0.2)
+  (ignore-errors (eikonal.clim.sys:destroy-process *process*)))
+
+(format t "~&@@@ TEXT-PANE-FOCUS：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ TEXT-PANE-FOCUS-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ TEXT-PANE-FOCUS-FAILED~%") (uiop:quit 1)))

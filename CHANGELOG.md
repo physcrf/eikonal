@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第一片：caret 规范化**：`%session-note-caret` 先折成
+  document 协议规范位置再写 view-state（self-insert 的 `0:3` 不再落库）；
+  text-document 的 `document-position-line-column` 先 canonicalize，显示层折过的
+  末尾 caret 也能安全转行/列。`check-text-pane-focus` 8/0（真实输入 "abc" 与
+  方向键、唯一 active cursor、无 binding）；caret/isearch/question/split/os 探针
+  与 `make test`/`make smoke` 全绿。偏差：session caret 仍不是
+  `eikonal.focus:text-cursor`，display/hit-test 还没改。
+
 - **2026-12-12 FM1.6：补全浮层（picker）容器矩阵**：新增
   `check-completion-pane-focus` 10/0——真实离屏 frame 输入 "al"、同步 list
   provider 开补全；会话 `list-cursor` 驱动 index/navigable、overlay 栈

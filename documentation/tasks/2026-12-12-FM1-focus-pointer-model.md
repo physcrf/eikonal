@@ -1232,6 +1232,19 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 未做：查询串仍是 local 变量，没有收进 binding 的 async session；read-gesture
   循环仍是私有的。
 
+### FM1.5 第一片 / FM1.6 文本容器：caret 规范化（2026-12-12）
+
+- `%session-note-caret` 现在先把内部调用点给的 `(line, column)` 折成 document 协议
+  的规范位置再写 view-state；self-insert/undo 之前会把 `0:3` 这种“最后一个文字节点
+  末尾”直接写进去，下一次 `DOCUMENT-POSITION-LINE-COLUMN` 报 “not a node boundary”。
+- `document-position-line-column` 的 text-document 方法先
+  `document-position-canonical` 再查行/列，显示层折过的末尾 caret 也能安全转换。
+- 新探针 `dev/probes/check-text-pane-focus.lisp` **8/0**：真实文本窗格输入
+  `"abc"`（caret 第 3 列）、`←←`（第 1 列）、`→`（第 2 列）；唯一 active cursor、
+  无 binding、frame `:active`。
+- 这不是 FM1.5 的完成：session 的 caret 仍然是 view-state 的 document position，
+  不是 `eikonal.focus:text-cursor`；display/hit-test 还没改成光标派生。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，
