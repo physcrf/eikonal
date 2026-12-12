@@ -13,6 +13,29 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM2 S4b/S4c 子环境焦点（完成带偏差）**：位置派生 scope
+  （`eikonal.focus:navigable-at` + 优先级 provider、`navigable-document`、
+  `navigable-focus-summary`）、`table-navigable`（:cell/:row/:column/:table、
+  首格首叶默认落点、state/restore、只读）、`formula-navigable`（跨仓
+  `eikonal.math`，:token/:subexpression、可逆移动包装、priority 30、失效快照
+  不复活编辑器）、GUI 唯一的 `document-surface-focus-move`（Tab/Shift-Tab，
+  最后一格退出到表后）、`editor {op:"state"}` 每 pane `:scope`（schema 3→4）、
+  只读统一查询。探针：scope 17/0、table 25/0、tab 9/0、formula 17/0、
+  child-restore 12/0、math navigable 12/0、ui-state 15/0；`make test` 383/0、
+  focus-acceptance 全绿、smoke 22/0。偏差：hit-test 未实现、GUI 方向键仍走
+  math 的空间 `inline-object-move`、`:script` 未接、只读 session 不反映、
+  非矩形行未覆盖、活窗 L3 未跑、只读输出留 FM2.3；见任务页 §9。
+
+- **2026-12-12 FM1.7.0–7.6 焦点收口**：重基线（test 383/0、focus-acceptance
+  全绿）；GUI 运动去重（删 6 个 document-cursor `edit:move` 方法，WB1 经
+  `document-word-boundary-provider` 注入，`check-cursor-motion` 39→53/0）；
+  caret 直写 49→28（阶段目标 ≤30）；对象命中走 cursor/gap
+  （`check-object-hit-test` 11/0）；caret record role（`:caret-inactive`/
+  `:preview-caret`，`check-caret-roles` 13/0）；port focus 单一入口 14→13 +
+  isearch 键序列 fuzz（19/0）；桌面缩放 5s 轮询 + 2 次防抖
+  （`check-ui-scale-poll` 9/0）与 `dev/tools/mutter-keys` 注键工具入库。
+  偏差：真实活窗 L3 矩阵未跑、smoke 之外的 WM/IME 未验；详见 FM1 任务页 §8/§9.
+
 - **2026-12-12 FM1 重新规划（DC1 后）**：FM1 原有 FM1.0–FM1.6 主体完成，剩余不再
   按原编号续做，统一收进 FM1.7.0–FM1.7.8：重基线、GUI 运动去重（DC1 后续）、
   caret 直写 49→≤10、对象命中/preview、问题/picker 的 record role+IME+局部 damage、

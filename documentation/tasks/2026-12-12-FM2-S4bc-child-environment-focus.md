@@ -1,6 +1,6 @@
 # FM2 S4b/S4c 子环境焦点：表格单元格与数学公式（规划）
 
-状态：**in-progress（CE0–CE4 完成，2026-12-12）**；拥有文件：本文件、
+状态：**completed（带偏差，2026-12-12）**；拥有文件：本文件、
 `documentation/tasks/README.md`（只登记）。实现文件在开窗时补进 §4。
 
 > 这是 FM2 遗留的 S4b（表格）/ S4c（数学）的真实适配器规划，不是新的任务线。
@@ -535,6 +535,57 @@ view 几何，不进 focus-move。
   窗口，CE6 收口。
 - 若实现中发现 D1 不成立（例如 history 跨 session 恢复不了），回到本文改决定，
   不静默加第二条 scope 路径。
+
+## 9. 结果（2026-12-12，完成带偏差）
+
+**CE0–CE6 全部落地**（提交：eikonal `8a458cf4`/`24fd9557`/`822b62f9`/
+`135da043`/`305f3801`/`c6549cc0`/`de41cb70`；eikonal.math `da6d5e5`/`0740b01`/
+`2e88ee4`）。
+
+**改动面**
+
+- `eikonal.focus`：位置派生 scope 协议（`navigable-at` + 优先级 provider、
+  `navigable-document`、`navigable-focus-summary`）；manager 子环境快照失效时
+  重新派生 scope。
+- `eikonal.base`：`document-navigable-at`、`table-navigable`（:cell/:row/
+  :column/:table、默认落点、state/restore、describe/summary）、document
+  `navigable-enter`、只读统一查询；session/pane manager 的 location 用派生 scope。
+- `eikonal.buffer`：纯层 `document-table-motion`（表格坐标/目标/退出位置）。
+- GUI：`document-surface-focus-move` 唯一子环境移动入口（Tab/Shift-Tab）、
+  `editor {op:"state"}` 每 pane `:scope`（schema 4）、过期导出清理。
+- `eikonal.math`：`formula-navigable`（:token/:subexpression、可逆移动包装、
+  exit、focus-state/restore、只读、provider priority 30）。
+
+**探针/回归（2026-12-12 实跑）**
+
+| 项 | 数字 |
+| --- | --- |
+| `check-focus-scope`（CE1） | 17/0 |
+| `check-focus-table`（CE2/E5） | 25/0 |
+| `check-table-cell-tab`（CE2） | 9/0 |
+| `check-focus-formula`（CE3/E5） | 17/0 |
+| `check-focus-child-restore`（CE4） | 12/0 |
+| math `check-formula-navigable` | 12/0 |
+| `check-ui-state`（CE4 schema/scope） | 15/0 |
+| `make test` / `make focus-acceptance` / `make smoke` | 383/0 / 全绿 / 22/0 |
+| 静态棘轮 | cursor 28、port 13、rederive 16（只降） |
+
+**偏差（合订）**
+
+1. 公式 scope 只在结构编辑器激活且 caret 在公式节点上时出现；普通“光标停在
+   公式上”仍由 document/table 认领。
+2. 表格/公式的 `navigable-hit-test` 未实现：GUI 点击仍走 layout 命中 + 位置派生。
+3. GUI 方向键仍走 math 的 `inline-object-move`（空间移动语义），不切到
+   focus-move 的 `:token`。
+4. `:script` 单位未声明（v1 只 :token/:subexpression）。
+5. 只读判定只看 document（page/tree/buffer）；read-only session 建在可写
+   document 上时仍报 `:caret`。
+6. 只测 2×2 矩形表；非矩形行的 `:row` 落到目标行最后一格未单独覆盖。
+7. 活窗 L3 矩阵（真键/点击/切 pane/undo）未跑；只有离屏探针与静态审计。
+8. 聊天/工具输出的只读 scope 按 §7 决定留给 FM2.3。
+
+**后续窗口**：FM2.3（只读输出 scope）、FM1.7.6 的表格/数学活窗矩阵（现在
+scope 已就绪）、FM3（ASK-PANE 表单）互不阻塞。
 
 ## 8. 相关
 

@@ -413,6 +413,12 @@ SDL_VIDEODRIVER=offscreen sbcl --non-interactive   --load dev/probes/check-focus
    （cursor-writes 49 / focus-port-writes 14 / focus-rederive 16）未变化。
 6. **真实窗口 L3 未跑**：S2/S3 的点击、`C-x o`、问题框/M-x/isearch 只在离屏
    frame 上验证；没有 XWayland + Mutter RemoteDesktop 键注入/截图证据。
+7. **2026-12-12 后续**：S4b/S4c 已由
+   [FM2 S4b/S4c 子环境焦点](2026-12-12-FM2-S4bc-child-environment-focus.md)
+   CE0–CE6 落地（位置派生 scope、`table-navigable`、`formula-navigable`、
+   `document-surface-focus-move` 单入口、只读统一、`editor state :scope`）；
+   S5 部分完成（点击换分窗的 port 写点收敛、三条棘轮变为 28/13/16 且只降）；
+   restore-target、跨 frame history、GUI 方向键改走 cursor-move、活窗 L3 仍未做。
 
 ### 9.4 回归记录（2026-12-12 实跑）
 
