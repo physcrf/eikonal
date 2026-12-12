@@ -246,6 +246,19 @@ cursor-writes:
 cursor-writes-check:
 	python3 dev/probes/check-cursor-writes.py --strict
 
+# FM1.6 验收组：纯层 + 真实离屏 transition + caret/IME 探针。
+focus-acceptance:
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-protocol.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-unification.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-transition.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-question-focus.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-isearch-focus.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-mx-focus.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-caret-point.lisp
+	python3 dev/probes/check-cursor-writes.py --strict
+	python3 dev/probes/check-focus-port-writes.py --strict
+	python3 dev/probes/check-focus-rederive.py --strict
+
 # D8/D9：5MB 文本打开路径基准（headless；断言每一步 <2s）。
 open-latency:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-open-latency.lisp

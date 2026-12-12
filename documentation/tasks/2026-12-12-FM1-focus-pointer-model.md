@@ -1051,7 +1051,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 - 新探针 `dev/probes/check-focus-port-writes.py`：扫全仓
   `(setf (port-keyboard-input-focus ...))`，按 file/category 归类；基线
-  `dev/focus-port-writes.json`（total **12**）：
+  `dev/focus-port-writes.json`（total **14**）：
   - binding 8（`question-focus.lisp` 3 + `smex.lisp` 3 + `gui-layout.lisp` 2，
     即 ASK-PANE binding）；
   - os-focus-restore 2（`gui-events.lisp`：focus-gained 还原 + lost 端点）；
@@ -1176,7 +1176,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   指向被过滤重建掉的旧 cursor。
 - 点浮层/循环内 pointer press 改走 `smex-focus-activate`，删掉两处手写
   `port-keyboard-input-focus`（smex 的 port 写点从 legacy-mx 变成 binding）。
-- port-focus 棘轮：total 10 → **12**，分类 binding 3 → **6**（question 3 + smex 3）、
+- port-focus 棘轮：total 10 → **12** → **14**（补上 isearch binding 2）、分类 binding 3 → **8**、
   legacy-mx 2 → 0；`dev/probes` 的模拟 setf 不再计入产品写点。
 
 **验证**：

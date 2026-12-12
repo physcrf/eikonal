@@ -32,6 +32,7 @@ PATTERN = re.compile(
 # 只允许减少。
 CATEGORIES = {
     "code/gui/clim-esa/question-focus.lisp": "binding",
+    "code/gui/clim-esa/isearch.lisp": "binding",
     "code/gui/clim-esa/gui-layout.lisp": "binding",
     "code/gui/clim-esa/gui-events.lisp": "os-focus-restore",
     "code/gui/clim-esa/document-surface-hit-test.lisp": "legacy-or-transitional",

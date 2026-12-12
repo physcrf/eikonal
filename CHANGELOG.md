@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 焦点验收组 + port 写点基线修正**：Makefile 新增
+  `make focus-acceptance`（protocol/unification/transition/question/isearch/mx/
+  caret-point + 三个棘轮）；`check-focus-port-writes` 把 isearch 的 2 个 binding
+  写点归类，基线 12 → **14**（不是增长，是补分类）。
+
 - **2026-12-12 FM1.4 第十二片：对话历史 isearch 走 binding**：
   `isearch-history-document` 打开 `:isearch` binding、用 `read-focus-gesture` 读键，
   Esc 关闭；新探针 `check-isearch-history-focus` 7/0。当前消息仍是局部 index。
