@@ -1,0 +1,75 @@
+{
+  "total": 53,
+  "by_file": {
+    "code/base/document-session-edit.lisp": {
+      "move-cursor-to-line": 1,
+      "view-state-caret": 2
+    },
+    "code/base/document-session.lisp": {
+      "view-state-caret": 1
+    },
+    "code/buffer/storage/document-cursor-move.lisp": {
+      "move-cursor-to-line": 7
+    },
+    "code/buffer/storage/document-cursor.lisp": {
+      "move-cursor-to-line": 5
+    },
+    "code/gui/clim-esa/base/delete-table.lisp": {
+      "move-cursor-to-line": 5
+    },
+    "code/gui/clim-esa/base/document.lisp": {
+      "move-cursor-to-line": 2
+    },
+    "code/gui/clim-esa/base/insert-table.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/base/motion-table.lisp": {
+      "move-cursor-to-line": 3
+    },
+    "code/gui/clim-esa/buffer-list.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/chat/chat-commands-transcript.lisp": {
+      "move-cursor-to-line": 5
+    },
+    "code/gui/clim-esa/chat/chat-input.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/chat/chat-list.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/document-unit-motion.lisp": {
+      "move-cursor-to-line": 2
+    },
+    "code/gui/clim-esa/eval-repl.lisp": {
+      "move-cursor-to-line": 2
+    },
+    "code/gui/clim-esa/files-open.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/help-buffer-commands.lisp": {
+      "move-cursor-to-line": 2
+    },
+    "code/gui/clim-esa/help-document.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/isearch-query-replace.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/isearch.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/kill-ring-view.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/packages-menu.lisp": {
+      "move-cursor-to-line": 1
+    },
+    "code/gui/clim-esa/word-motion.lisp": {
+      "move-cursor-to-line": 4
+    },
+    "code/lisp-mode/indent.lisp": {
+      "move-cursor-to-line": 2
+    }
+  }
+}

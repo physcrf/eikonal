@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5：caret/point 直写棘轮**：新增
+  `dev/probes/check-cursor-writes.py` 与基线 `dev/cursor-writes.json`（total 53，
+  含 view-state-caret/edit:point/move-cursor-to-line）；`make cursor-writes` 列清单，
+  `cursor-writes-check` 只降不升。
+
 - **2026-12-12 FM1.2 IME 锚点跟踪断言**：`check-text-pane-focus` 21/0 增
   “IME rect 随 caret 移动变化”（before 42.0 → after 33.0），确认 editor state
   的上报不是静态值。

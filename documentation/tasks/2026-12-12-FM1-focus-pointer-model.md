@@ -1422,6 +1422,14 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   `:input/:editor`。
 - 仍未做：离屏没有真实 IME composition；候选窗跟随只能在活窗验。
 
+### FM1.5 静态审计：caret/point 直写棘轮（2026-12-12）
+
+- 新增 `dev/probes/check-cursor-writes.py` + `dev/cursor-writes.json`：
+  扫 `(setf view-state-caret)`、`(setf edit:point)`、`edit:move-cursor-to-line`，
+  当前 **53** 处（surface wrapper/paint、isearch legacy、word-motion/indent 等）。
+- `make cursor-writes` 列清单，`make cursor-writes-check` 只降不升。
+- 仍未做：还没把这些写点迁到 `session-set-caret`/cursor；清单只是棘轮。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，
