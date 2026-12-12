@@ -123,10 +123,16 @@
                      :generation (binding-snapshot-generation snapshot)))))
 
 (defun %stack-operation-for (frame to reason)
-  "根据 from/to 与 reason 决定 modal 栈操作；nested enter/exit 不走这里。"
-  (declare (ignore frame))
+  "根据 from/to 与 reason 决定 modal 栈操作；nested enter/exit 不走这里。
+
+TO 为 NIL 的 :modal-pop 是「关掉最上层」：栈里还有下层时只 POP，不能把整个
+binding 栈清空（问题框叠在编辑器上时关问题框要回到编辑器，而不是回到无焦点）。"
   (cond
-    ((null to) :clear)
+    ((null to)
+     (if (and (eq reason :modal-pop)
+              (> (length (frame-binding-stack frame)) 1))
+         :pop
+         :clear))
     ((eq reason :modal-push) :push)
     ((eq reason :modal-pop) :pop)
     (t :replace)))

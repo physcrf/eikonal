@@ -5,7 +5,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 
 | 工具 | 用途 |
 | --- | --- |
-| `run-all.sh` | 批量跑稳定的离屏探针（默认 62 个，可传名字过滤）；不是门禁 |
+| `run-all.sh` | 批量跑稳定的离屏探针（默认 63 个，可传名字过滤）；不是门禁 |
 | `check-caret-escape.lisp` | 光标脱困：连按 ↑ 每一步 y 严格变小、↓ 严格变大，连按 →/← 位置单调；fixture 含引用块、代码卡片、嵌套列表/引用、表格（189 个停点；修后 3/0） |
 | `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（5 项；2026-12-11 修后全绿，见 [ledger](../documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)） |
 | `check-caret-cell-involution.lisp` | 光标格互逆：右键走一遍再左键走回逐状态相同、上下一步再下一步回到原状态、同一屏幕格只有一个 state（按 scroll 归一 y；修后 4/0） |
@@ -109,6 +109,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-question-choice.lisp` | CG1.2：选择题改用 `choose-one`/`choose-many`（单选默认、多选推荐预选；3 项） |
 | `check-question-focus.lisp` | FM1.2：问题框是 `:question` modal binding——打开后 port focus == 转录像格、重复激活不 push 第二层、关闭走 (to nil) 恢复打开前焦点、overlay 移动/取消走 cursor（18 项；离屏 frame） |
 | `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 292/0、1000 次每键移动不构造 transition/plan（23 项） |
+| `check-focus-unification.lisp` | FM1.6 第一片：纯层统一性矩阵（C1–C31 抽样 33 项）——新增一个假 picker 只声明 list-row/list-navigable/picker-model，全部走 eikonal.focus 通用 API；含 modal push/pop、嵌套排队、错误回滚、damage 幂等、async、条件/restart |
 | `check-focus-bench.lisp` | FM1.1/FM1.2 微基准：10MB+4 分窗每键 key→caret+delta、1000 行 picker 打开/过滤/滚动、每键不构造 transition/plan（记录，不是门禁） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |
 | `check-dired-confirm.lisp` | CG1.2：dired 删除确认走 CLIM 补全（空 Return 默认 no、输入 yes、Escape 取消；4 项） |

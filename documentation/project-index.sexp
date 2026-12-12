@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T08:45:15"
- :commit "cce5c5d3"
+ :generated "2026-12-12T08:47:21"
+ :commit "53449f7e"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document") :EXTERNAL-P NIL)
@@ -174,7 +174,7 @@
 (:PATH "code/focus/picker.lisp" :SYSTEM "eikonal.focus" :LINES 533 :PURPOSE "FM1.2 列表 navigable / cursor / picker 投影 / async session。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/focus/projection.lisp" :SYSTEM "eikonal.focus" :LINES 155 :PURPOSE "FM1.1 damage 代数与 cursor-delta。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/focus/protocol.lisp" :SYSTEM "eikonal.focus" :LINES 234 :PURPOSE "FM1.1 协议先于实现：deftype、条件、generic、ftype。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/focus/transaction.lisp" :SYSTEM "eikonal.focus" :LINES 417 :PURPOSE "FM1.1 事务形态：focus-plan / journal / with-focus-transition。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/focus/transaction.lisp" :SYSTEM "eikonal.focus" :LINES 423 :PURPOSE "FM1.1 事务形态：focus-plan / journal / with-focus-transition。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/focus/types.lisp" :SYSTEM "eikonal.focus" :LINES 366 :PURPOSE "FM1.1 值类型与有身份的类，以及最小默认方法。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/fold/group.lisp" :SYSTEM "eikonal.fold" :LINES 35 :PURPOSE "把**相邻的**可折叠项并成一项。机制层只认谓词，不知道「为什么」可折：聊天层传" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/fold/packages.lisp" :SYSTEM "eikonal.fold" :LINES 18 :PURPOSE "eikonal.fold 的公共面：一个状态对象 + 相邻分组函数。两者都只依赖 CL。" :PACKAGES ("EIKONAL.FOLD") :IMPORTS NIL)

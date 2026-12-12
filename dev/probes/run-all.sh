@@ -44,6 +44,7 @@ probes=(
   check-separator-drag
   check-debugger-choice
   check-focus-protocol
+  check-focus-unification
   check-focus-bench
   check-question-ask
   check-question-choice

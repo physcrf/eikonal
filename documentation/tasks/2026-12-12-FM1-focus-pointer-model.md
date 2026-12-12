@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained 完成，focus-lost/多 frame 未接；FM1.4 第一片（M-x 选中项 cursor）完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained 完成，focus-lost/多 frame 未接；FM1.4 第一片（M-x 选中项 cursor）完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -1119,6 +1119,18 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   `:mx` modal binding、没有 drain/cancel 合同；查询字符串仍是独立 `chars` 数组，
   不是 binding 的 async session。
 - 补全、isearch 仍是各自状态/循环。
+
+### FM1.6 第一片：纯层统一性矩阵（2026-12-12）
+
+- 新探针 `dev/probes/check-focus-unification.lisp` **33/0**：只声明
+  `list-row` → `list-navigable` → `list-cursor` → `picker-model`，全部走
+  `eikonal.focus` 通用 API；断言 C1/C2/C3/C4/C6/C7/C8/C11/C12/C13/C15/C18/
+  C19/C20/C21/C22/C26/C27/C28/C29/C30 的抽样。
+- 顺带修了一个真实语义 bug：`(to nil)` 的 `:modal-pop` 在栈深 >1 时原来是
+  `:clear`（把整个 binding 栈清空）；现在只 POP 一层。问题框叠在编辑器上时，
+  关问题框回到编辑器，不再回到无焦点。FM1.1 单测仍 292/0。
+- 还未做的：真实文本/picker/窗口容器矩阵、多 frame OS 路由、golden/fuzz；
+  探针只覆盖纯层。
 
 **未做（FM1.2 仍开着）**：
 

@@ -13,6 +13,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.6 纯层统一性矩阵**：新增
+  `check-focus-unification` 33/0（C1–C31 抽样：新增假 picker 只声明
+  list-row/list-navigable/cursor/picker，全部走通用 API；modal push/pop、嵌套
+  排队、错误回滚、damage 幂等、async、条件/restart）。顺带修 `(to nil)` 的
+  `:modal-pop` 在栈深 >1 时错误清空整个 binding 栈的问题：现在只 POP 一层。
+
 - **2026-12-12 EM4 runtime-native loop（slice 1）**：`lisp-source` 新增
   `patch-form`（在一个顶层 form 里做唯一的 OLD→NEW，只写 delta，不再整段重写）
   与 `repair-attempt`（patch + save/load + 一次探针 + 红时恢复旧 form，一次调用
