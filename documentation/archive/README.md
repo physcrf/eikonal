@@ -26,6 +26,8 @@
 > 3 份已完成任务：SK1/CM3/PF1.7；`tasks/` 队列清空）与
 > [2026-12-archive-batch8.tar.gz](2026-12-archive-batch8.tar.gz)（2026-12-10 打包的
 > 2 份已完成任务：PA1/CG4）与
+> [2026-12-archive-batch9.tar.gz](2026-12-archive-batch9.tar.gz)（2026-12-12 打包的
+> 3 份已完成任务：EM1/EM2/EM3）与
 > [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)（2026-12-08 打包的
 > 2 份审查报告：2026-11-23 自开发评估、2026-12-04 大文档 + knowledge 链接审查）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
@@ -277,6 +279,19 @@ PA1（Lisp AI 写入的 paredit 闸门）与 CG4（CLIM 根基夯实）两份已
 | :--- | :--- | :--- | :--- |
 | [2026-12-PA1-lisp-paredit-ai.md](2026-12-archive-batch8.tar.gz) | AI 写 Lisp 的括号平衡闸门：`paredit-mode`、`|...|`/`\` 扫描、`PAREDIT_UNBALANCED` 事务回滚、`call-command` 白名单、`:paredit` 状态 | 完成（2026-12-10，PA1.0–PA1.5；PA1.6 不扩展，PA1.7 暂缓）。`check-paredit-ai` 38/0；`make test` 383/0 | [../status.md](../status.md) §1、[../status.md](../status.md)、[../../dev/probes/](../../dev/probes/) |
 | [2026-12-CG4-clim-foundation-consolidation.md](2026-12-archive-batch8.tar.gz) | CLIM 根基夯实：retained content、跨帧增量、overlay、布局协议、设备/字体与收口 | 完成（2026-12-10，带偏差）：页窗口 retained content、光标/选区记录独立、overlay adapter、manual rack 例外、字体多级链；50 字 ≤2 块、独立 overlay pane、图片仿射/device recording/拖拽未做 | [../clim-foundation.md](../clim-foundation.md)、[../status.md](../status.md) §1/§3、[../../dev/probes/](../../dev/probes/) |
+
+## 2026-12-12 归档批次（batch9）
+
+EM1（自开发标准/repair 模式）、EM2（产品 document-first 模式）与 EM3（live-first
+repair，负结果）三份已完成任务文件打包在
+[2026-12-archive-batch9.tar.gz](2026-12-archive-batch9.tar.gz)；包内文件名保持
+`2026-12-` 前缀。这三份已从 `tasks/` 移出（EM4 标记取消，仍留在 `tasks/`）。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-11-EM1-own-standard-mode.md](2026-12-archive-batch9.tar.gz) | eikonal 自己的标准模式：身份/路由/证据/自托管四段 prompt、`:repair` 工具面与预算、真 bug 对照 | 完成（带偏差，2026-12-11）；真 bug 一次通过、一次失败；模式 prompt/预算已进 harness | [../roadmap.md](../roadmap.md) §7、[../../code/chat/harness/harness-mode-prompt.lisp](../../code/chat/harness/harness-mode-prompt.lisp)、[../status.md](../status.md) §1 |
+| [2026-12-11-EM2-product-standard-mode.md](2026-12-archive-batch9.tar.gz) | 产品 document-first 模式：P0 文档上下文、P1 三工具档、P2 编辑/撤销、P3 公式/写作、P4 任务集 | 完成（带偏差，2026-12-12）；默认仍 `:editor-act`，自动切档不做；`:document` 档与 context 已落地 | [../../code/chat/harness/harness-mode.lisp](../../code/chat/harness/harness-mode.lisp)、[../status.md](../status.md) §1 |
+| [2026-12-11-EM3-live-first-repair.md](2026-12-archive-batch9.tar.gz) | live-first repair：回合快照、`repair-verify`、bash 门、worktree 缓存、隔离 clone 对照 | 完成（负结果，2026-12-11）；能修好但仍约 1.3× tokens / 1.7× steps；S3 门默认关 | [../../code/chat/harness/harness-tool-registration-platform.lisp](../../code/chat/harness/harness-tool-registration-platform.lisp)、[../status.md](../status.md) §1 |
 
 ## 已清空的路线图（2026-11-27）
 

@@ -135,18 +135,14 @@ position/单位/边界收成一个引擎，`edit:move`、`apply-from-cursor`、`
 偏差（line 列保留 vs focus 行首、paragraph forward 口径、tree line 与 GUI 去重未做）
 见 [2026-12-12-DC1-document-cursor-pure-motion.md](tasks/2026-12-12-DC1-document-cursor-pure-motion.md) §7.3。见
 [2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md)。
-EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成；新工作先按
-[tasks/README.md](tasks/README.md) §0 建任务文件。 EM1 与
-EM3 均已完成（带偏差）。EM3 最终在隔离 clone 上用 S6+S7 修好并提交（109 calls / 104 steps /
-142.6k tokens），但仍比 DSH 同 fixture 贵（77 / 62 / 106.2k），负结果见
-[2026-12-11-EM3-live-first-repair.md](tasks/2026-12-11-EM3-live-first-repair.md) §5。
-EM2 占位见
-[2026-12-11-EM2-product-standard-mode.md](tasks/2026-12-11-EM2-product-standard-mode.md)。
-EM1 的模式 prompt/预算见
-[2026-12-11-EM1-own-standard-mode.md](tasks/2026-12-11-EM1-own-standard-mode.md)；
-EM2 占位见
-[2026-12-11-EM2-product-standard-mode.md](tasks/2026-12-11-EM2-product-standard-mode.md)，
-不先于 EM1 开工。CG3（CLIM 单一显示真相：
+EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成并随
+[batch9](archive/2026-12-archive-batch9.tar.gz) 归档（2026-12-12）；当时的证据与偏差
+以包内文件为准。现行实现入口：
+[harness-mode-prompt.lisp](../code/chat/harness/harness-mode-prompt.lisp)（EM1 的四段
+mode prompt）、[harness-mode.lisp](../code/chat/harness/harness-mode.lisp)（EM2 的
+`:document` 档与工具面）；EM3 的 `repair-verify` / case brief 见
+[harness-tool-registration-platform.lisp](../code/chat/harness/harness-tool-registration-platform.lisp)。
+新工作先按 [tasks/README.md](tasks/README.md) §0 建任务文件。CG3（CLIM 单一显示真相：
 [2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md)）已完成
 （带偏差，2026-12-10），见文件 §9；CG2 已随
 [batch6](archive/2026-12-archive-batch6.tar.gz) 归档，CG1/EX5 随
