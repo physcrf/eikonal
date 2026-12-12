@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T09:41:45"
- :commit "87a11457"
+ :generated "2026-12-12T09:43:35"
+ :commit "ca54a6c9"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document" "eikonal.focus") :EXTERNAL-P NIL)
@@ -289,7 +289,7 @@
 (:PATH "code/gui/clim-esa/document-structure-code.lisp" :SYSTEM "eikonal.editor/editing" :LINES 138 :PURPOSE "代码语言/link（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-structure-heading.lisp" :SYSTEM "eikonal.editor/editing" :LINES 101 :PURPOSE "标题/列表缩进（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-structure-move.lisp" :SYSTEM "eikonal.editor/editing" :LINES 102 :PURPOSE "块移动（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/document-surface-caret.lisp" :SYSTEM "eikonal.editor/surface" :LINES 417 :PURPOSE "光标与选区：pixel、normalize、set/copy。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/document-surface-caret.lisp" :SYSTEM "eikonal.editor/surface" :LINES 422 :PURPOSE "光标与选区：pixel、normalize、set/copy。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-command-table.lisp" :SYSTEM "eikonal.editor/surface" :LINES 184 :PURPOSE "surface 命令表选择（GB1：从 DOCUMENT-SURFACE-COMMANDS.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-commands.lisp" :SYSTEM "eikonal.editor/surface" :LINES 49 :PURPOSE "链接命令、命令表同步与只读导航/滚动命令。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/document-surface-copy.lisp" :SYSTEM "eikonal.editor/surface" :LINES 150 :PURPOSE "选区/节点复制（GB1：从 DOCUMENT-SURFACE-MOTION.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)

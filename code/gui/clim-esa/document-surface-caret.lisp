@@ -60,7 +60,12 @@
   (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (and session (base:session-document session)))
          (state (and session (base:session-view-state session)))
-         (raw (and state (base:view-state-caret state))))
+         ;; FM1.5：显示 caret 从 session 的 text-cursor 镜像读位置；view-state 仍是
+         ;; 写入的暂存，`SESSION-FOCUS-CURSOR` 读时会对齐。
+         (raw (and state
+                   (eikonal.focus:location-position
+                    (eikonal.focus:cursor-location
+                     (base:session-focus-cursor session))))))
     (when (and document state raw)
       (let* ((count (doc:document-node-count document))
              (caret (canonical-document-position document raw))

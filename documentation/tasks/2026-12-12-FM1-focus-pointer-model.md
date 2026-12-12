@@ -1257,6 +1257,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 仍未做：display/hit-test 仍读 view-state caret，不是 cursor 派生；cursor 还不
   拥有 preview/commit 事务（caret 仍是真相）。
 
+### FM1.5 第三片：display caret 从 cursor 镜像读（2026-12-12）
+
+- `document-surface-caret` 不再直接读 `view-state-caret`，而是读
+  `session-focus-cursor` 的 location（cursor 读时与 view-state 对齐），再折末尾/
+  规范位置。显示路径现在经过统一 cursor。
+- 验证：`check-caret-point` 16/0、`check-text-pane-focus` 10/0、isearch/
+  question/completion/split/os 探针、`make test`/`make smoke` 全绿。
+- 仍未做：写入仍是 view-state caret（cursor 是镜像），cursor 还没有 preview/
+  commit 事务；hit-test/命令层的 caret 写入还没全部改走 session cursor。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，
