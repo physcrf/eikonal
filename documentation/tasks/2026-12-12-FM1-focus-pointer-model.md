@@ -1061,8 +1061,8 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
     一个编辑区换 pane 的过渡写点）。
 - `make focus-port-writes` 列清单，`make focus-port-writes-check` 只降不升。
 - 另加 `check-focus-rederive.py`：扫 `current-window`/`present-window` 二次推导，
-  total **17**（esa-command 8、fallback 2、completion 4、framework 1、isearch 1、
-  legacy-command 1）；`make focus-rederive-check` 只降不升。
+  total **16**（esa-command 8、fallback 2、completion 4、framework 1、
+  legacy-command 1；isearch 已改为只从焦点派生）；`make focus-rederive-check` 只降不升。
 - `editor {op:"state"}` 的 `:focus` 已多报 `:frame-focus`、`:binding`、`:binding-stack`
   与 `:last-transition`（status/generation/reason），顶层 `:cursors` 报每个窗格
   的 position/revision/active-p/rect/space，`:overlays :stack` 报覆盖层 kind/pane/modal，

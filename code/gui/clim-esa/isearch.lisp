@@ -28,8 +28,8 @@
 
 焦点规则只有一份（见 DOCUMENT-SURFACE-FOCUS-PANE）：谁收字就是谁。
 "
-  (or (eikonal.editor.surface:document-surface-focus-pane frame)
-      (eikonal.clim.esa.frame:present-window frame)))
+  ;; FM1.6：只从焦点派生，不再用 PRESENT-WINDOW 二次推导；没有焦点就不搜。
+  (eikonal.editor.surface:document-surface-focus-pane frame))
 
 (defun isearch-control-key-p (raw char)
   "RAW 是不是带 Control 的 CHAR。

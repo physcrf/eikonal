@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.6：isearch 不再用 present-window 二次推导**：`isearch-pane`
+  只从 `document-surface-focus-pane` 取窗格；没有焦点就不搜。二次推导棘轮
+  total 17 → **16**（`make focus-rederive-check` 基线已更新）。
+
 - **2026-12-12 FM1.5 第六片：通用 session caret preview API**：
   `cursor-transaction-active-p` 公开（导出面 260）；base 新增
   `session-preview-caret` / `session-commit-caret` / `session-rollback-caret`，

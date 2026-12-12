@@ -1,5 +1,5 @@
 {
-  "total": 17,
+  "total": 16,
   "by_file": {
     "code/gui/clim-esa/base/global-command-table.lisp": {
       "esa-command": 4
@@ -27,9 +27,6 @@
     },
     "code/gui/clim-esa/help-commands.lisp": {
       "legacy-command": 1
-    },
-    "code/gui/clim-esa/isearch.lisp": {
-      "isearch": 1
     }
   },
   "categories": {
@@ -37,7 +34,6 @@
     "esa-command": 8,
     "fallback": 2,
     "framework-definition": 1,
-    "isearch": 1,
     "legacy-command": 1
   }
 }
