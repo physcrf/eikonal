@@ -176,7 +176,7 @@ revision it got."
                   (subseq output 0 (min 200 (length output))))))
     (error () nil)))
 
-(defun %case-brief-ledger-files (root)
+(defun %case-brief-ledger-lines (root)
   (handler-case
       (let* ((dir (merge-pathnames "documentation/tasks/bugs/" root))
              (files (and (uiop:directory-exists-p dir)
@@ -184,95 +184,13 @@ revision it got."
                                       (string-equal (file-namestring file) "README.md"))
                                     (directory (merge-pathnames "*.md" dir))))))
         (when files
-          (subseq (sort (copy-list files) #'>
-                        :key (lambda (file) (or (file-write-date file) 0)))
-                  0 (min 2 (length files)))))
-    (error () nil)))
-
-(defun %case-brief-ledger-lines (root)
-  (let ((files (%case-brief-ledger-files root)))
-    (when files
-      (with-output-to-string (out)
-        (format out "recent bug ledgers:~%")
-        (dolist (file files)
-          (format out "  ~a~%" (file-namestring file)))))))
-
-(defun %case-brief-resolve-source-token (token root)
-  "Resolve a .lisp token from a probe/ledger, trying the code dirs for a basename."
-  (or (%case-brief-resolve root token)
-      (loop for dir in '("code/gui/clim-esa/" "code/gui/" "code/typesetting/"
-                         "code/chat/harness/" "code/")
-            for path = (probe-file (merge-pathnames token (merge-pathnames dir root)))
-            when path return path)))
-
-(defun %case-brief-candidate-symbols (text)
-  "Function/class-looking tokens in TEXT, at most four, for FIND-DEFINITION."
-  (let ((out '()))
-    (dolist (raw (%case-brief-tokens text))
-      (let ((token (%case-brief-clean-token raw)))
-        (when (and (> (length token) 5)
-                   (not (%case-brief-lisp-token-p token))
-                   (or (char= (char token 0) #\%)
-                       (find #\- token))
-                   (every (lambda (c)
-                            (or (alpha-char-p c) (digit-char-p c)
-                                (member c '(#\- #\% #\_ #\:))))
-                          token))
-          (pushnew token out :test #'string-equal))))
-    (subseq out 0 (min 4 (length out)))))
-
-(defun %case-brief-relevant-ledger-files (probes root)
-  "Bug ledgers that mention one of PROBES; unrelated newest ledgers are not used."
-  (handler-case
-      (let ((dir (merge-pathnames "documentation/tasks/bugs/" root)))
-        (when (and probes (uiop:directory-exists-p dir))
-          (loop for file in (directory (merge-pathnames "*.md" dir))
-                for text = (ignore-errors (uiop:read-file-string file))
-                when (and text
-                          (some (lambda (probe) (search probe text)) probes))
-                  collect file)))
-    (error () nil)))
-
-(defun %case-brief-inferred-paths (prompt probes root)
-  "Source files inferred from the probe files and the two newest bug ledgers.
-
-PROMPT is only used for the explicit files; this step is what lets a prompt
-that names just a probe still get the suspect source outline."
-  (handler-case
-      (let* ((probe-files
-               (loop for name in probes
-                     for path = (probe-file
-                                 (merge-pathnames (format nil "dev/probes/~a" name) root))
-                     when path collect path))
-             (texts (append (loop for path in probe-files
-                                  for text = (ignore-errors (uiop:read-file-string path))
-                                  when text collect text)
-                            (loop for path in (%case-brief-relevant-ledger-files probes root)
-                                  for text = (ignore-errors (uiop:read-file-string path))
-                                  when text collect text)))
-             (paths '()))
-        (dolist (text texts)
-          (dolist (raw (%case-brief-tokens text))
-            (let ((token (%case-brief-clean-token raw)))
-              (when (and (%case-brief-lisp-token-p token)
-                         (not (%case-brief-probe-token-p token))
-                         (not (search ".." token)))
-                (let ((path (%case-brief-resolve-source-token token root)))
-                  (when path (pushnew path paths :test #'equal))))))
-          (dolist (symbol (%case-brief-candidate-symbols text))
-            ;; Drop a package prefix (`eikonal.chat.harness::foo'): FIND-DEFINITION
-            ;; takes a name, not a reader-qualified symbol.
-            (let* ((colon (position #\: symbol :from-end t))
-                   (name (if colon (subseq symbol (1+ colon)) symbol))
-                   (row (%case-brief-platform-query
-                         :lisp-find-definition (list :name name)))
-                   ;; FIND-DEFINITION answers :PATH flat; DESCRIBE nests it.
-                   (path (or (getf row :path)
-                             (getf (getf row :source) :path))))
-              (when path
-                (let ((full (%case-brief-resolve root path)))
-                  (when full (pushnew full paths :test #'equal)))))))
-        (nreverse paths))
+          (with-output-to-string (out)
+            (format out "recent bug ledgers:~%")
+            (dolist (file (subseq (sort (copy-list files) #'>
+                                       :key (lambda (file)
+                                              (or (file-write-date file) 0)))
+                                  0 (min 2 (length files))))
+              (format out "  ~a~%" (file-namestring file))))))
     (error () nil)))
 
 (defun %case-brief-image-line (action-space)
@@ -307,17 +225,10 @@ writes."
     (when (and (null probes) (null files))
       (return-from case-brief-text ""))
     (let* ((root (%probe-checkout-root))
-           (inferred (%case-brief-inferred-paths prompt probes root))
-           (candidates (append files (mapcar #'namestring inferred)))
-           (seen (make-hash-table :test #'equal))
-           (resolved '()))
-      (dolist (file candidates)
-        (let ((full (%case-brief-resolve root file)))
-          (when (and full (not (gethash (namestring full) seen)))
-            (setf (gethash (namestring full) seen) t)
-            (push full resolved))))
-      (setf resolved (subseq (nreverse resolved) 0
-                             (min +case-brief-max-files+ (length resolved))))
+           (resolved (loop for file in files
+                           for full = (%case-brief-resolve root file)
+                           when full collect full
+                           repeat +case-brief-max-files+)))
       (%case-brief-bound
        (with-output-to-string (out)
          (format out "Case brief (auto; last run, not a reproduction):~%")
@@ -331,10 +242,7 @@ writes."
          (let ((ledgers (%case-brief-ledger-lines root)))
            (when ledgers (write-string ledgers out)))
          (let ((image (%case-brief-image-line action-space)))
-           (when image (write-string image out)))
-         (when probes
-           (format out "acceptance: repair-verify {probe:\"~a\", parent_rev:\"none\" for a new probe or HEAD^, skip_tests:true if the suite is noisy, finish:true} runs the probe and the finish gate once.~%"
-                   (first probes))))))))
+           (when image (write-string image out))))))))
 
 (defun maybe-prepend-case-brief (prompt backend session)
   "Prepend the brief to PROMPT for :repair/:runtime-dev; otherwise return PROMPT.
