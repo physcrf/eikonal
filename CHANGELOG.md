@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第五片：isearch 预览事务共用 session cursor**：
+  isearch（document/buffer 两路）不再另造 text-cursor，begin/preview/commit/
+  rollback 都落在 `session-focus-cursor` 上；binding cursor 身份 == 编辑器
+  session cursor 身份。`check-isearch-focus` 13/0 增身份断言。
+
 - **2026-12-12 FM1.5 第四片：cursor 成为 caret 真相**：view-state 的 caret 槽
   改为 cache + 派生访问器；cursor 存在时 `view-state-caret`/`(setf ...)` 都走
   cursor location（规范位置），GUI 直写路径也不再绕过 cursor。显示仍读 cursor。

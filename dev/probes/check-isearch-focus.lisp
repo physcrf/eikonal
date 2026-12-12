@@ -126,7 +126,14 @@
                  (check "isearch binding 是 :isearch"
                         (eq :isearch (and binding (eikonal.focus:binding-kind binding))))
                  (check "isearch 打开时 port focus 在搜索窗格"
-                        (eq pane (eikonal.clim:port-keyboard-input-focus port))))
+                        (eq pane (eikonal.clim:port-keyboard-input-focus port)))
+                 (check "isearch binding 的 cursor 就是 session cursor"
+                        (eikonal.focus:cursor-id
+                         (eikonal.focus:binding-cursor binding))
+                        (eikonal.focus:cursor-id
+                         (eikonal.base:session-focus-cursor
+                          (eikonal.editor.surface:document-surface-session
+                           (getf *setup* :pane))))))
                (dolist (char (coerce query 'list))
                  (push-key (intern (string-upcase (string char)) :keyword)
                            :character char)

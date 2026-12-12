@@ -182,12 +182,9 @@
                             (base:session-view-state session)))
            (original-selection (base:view-state-selection
                                 (base:session-view-state session)))
-           (cursor (and document
-                        (make-instance 'eikonal.focus:text-cursor
-                                       :location (eikonal.focus:make-location
-                                                  :navigable document
-                                                  :position original-caret
-                                                  :revision (doc:document-revision document)))))
+           ;; FM1.5：不另造 cursor；预览事务落在 session 的同一个 text-cursor 上，
+           ;; binding 与编辑器 caret 是同一身份。
+           (cursor (and session (base:session-focus-cursor session)))
            (preview (lambda (position)
                       (when cursor
                         (eikonal.focus:cursor-preview

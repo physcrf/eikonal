@@ -190,12 +190,8 @@
            (session (eikonal.editor.surface:document-surface-session pane))
            (document (and session (base:session-document session)))
            (origin-position (eikonal.buffer:document-line-column-position buffer original-line original-column))
-           (cursor (and document
-                        (make-instance 'eikonal.focus:text-cursor
-                                       :location (eikonal.focus:make-location
-                                                  :navigable document
-                                                  :position origin-position
-                                                  :revision (doc:document-revision document))))))
+           ;; FM1.5：用 session 的 cursor，不再另造一个。
+           (cursor (and session (base:session-focus-cursor session))))
       (when cursor (eikonal.focus:cursor-begin-transaction cursor))
       (isearch-focus-open frame pane cursor)
       (unwind-protect

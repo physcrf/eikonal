@@ -1227,7 +1227,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 顺带修了真实 bug：`document-line-column-position` 在 base 包是未绑定的内部符号，
   isearch/query-replace 调用它会在运行时未定义；现在显式走
   `eikonal.buffer:document-line-column-position`。
-- 新探针 `dev/probes/check-isearch-focus.lisp` **12/0**：合成 C-s "bet" RET（caret
+- 新探针 `dev/probes/check-isearch-focus.lisp` **13/0**：合成 C-s "bet" RET（caret
   到 beta、binding 关闭、port 恢复）、C-s "zzz" ESC（caret 回 origin）。
 - 未做：查询串仍是 local 变量，没有收进 binding 的 async session；read-gesture
   循环仍是私有的。
@@ -1278,6 +1278,15 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   探针与 `make test`/`make smoke` 全绿。
 - 仍未做：cursor 还没有 preview/commit 事务（cancel/预览仍由调用方各自恢复），
   也还没有统一 cursor 的 hit-test API；FM1.5 的 display/hit-test 派生只完成前半。
+
+### FM1.5 第五片：isearch 的预览事务落在 session cursor 上（2026-12-12）
+
+- `isearch-document-surface` / `isearch-buffer` 不再另造 `text-cursor`，直接用
+  `base:session-focus-cursor`；begin/preview/commit/rollback 都作用在同一个 cursor 上。
+- 于是 isearch binding 的 cursor 身份 == 编辑器 session cursor 身份；
+  `check-isearch-focus` 13/0 增断言（CURSOR-id 相同），接受/取消路径仍通过。
+- 仍未做：cursor 的 preview/commit 事务还没有通用的 `session-preview-caret`
+  入口；其它临时交互仍各自恢复。
 
 **未做（FM1.2 仍开着）**：
 
