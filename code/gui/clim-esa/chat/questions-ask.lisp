@@ -223,6 +223,38 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
      50
      (eikonal.focus:picker-total-height (question-overlay-state-picker state))))
 
+(defun %question-overlay-card-y (state pane-height)
+  (max 0 (- (round pane-height) (%question-overlay-height state) 8)))
+
+(defun %question-overlay-card-width (pane)
+  (- (round (eikonal.clim:bounding-rectangle-width pane))
+     (* 2 +question-overlay-margin+)))
+
+(defun %question-overlay-row-rect (pane state index)
+  "一行在 PANE 坐标里的矩形（与 %QUESTION-OVERLAY-DRAW-CARD 同一份几何）。"
+  (let* ((picker (question-overlay-state-picker state))
+         (width (%question-overlay-card-width pane))
+         (x +question-overlay-margin+)
+         (y (%question-overlay-card-y
+             state (eikonal.clim:bounding-rectangle-height pane)))
+         (top (+ y +question-overlay-padding+ 30
+                 (eikonal.focus:picker-row-offset picker index))))
+    (eikonal.clim:make-bounding-rectangle x top (+ x width)
+                                          (+ top +question-overlay-row-height+))))
+
+(defun %question-overlay-repaint-row (state index)
+  "只重画一行（FM1.2：移动/勾选不整块重画转录区）。"
+  (let ((pane (question-overlay-state-pane state)))
+    (when (and pane index (eikonal.clim:sheet-grafted-p pane))
+      (eikonal.editor.surface:document-surface-repaint-rect
+       pane (%question-overlay-row-rect pane state index)))))
+
+(defun %question-overlay-current-index (state)
+  (let ((cursor (question-overlay-state-cursor state)))
+    (and cursor
+         (eikonal.focus:location-position
+          (eikonal.focus:cursor-location cursor)))))
+
 (defun %question-overlay-draw-card (pane state pane-height)
   "把卡片画在 PANE 视口底部（坐标是窗格坐标，不随滚动）。"
   (let* ((width (- (round (eikonal.clim:bounding-rectangle-width pane))
@@ -232,12 +264,12 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
          (cursor (question-overlay-state-cursor state))
          (height (%question-overlay-height state))
          (x +question-overlay-margin+)
-         (y (max 0 (- (round pane-height) height 8)))
          (selected (and cursor
                         (eikonal.focus:location-position (eikonal.focus:cursor-location cursor))))
          (marks (and cursor (eikonal.focus:cursor-marks cursor)))
          (multi (question-overlay-state-multi-select-p state))
-         (label-columns (max 8 (floor (- width 48) 8))))
+         (label-columns (max 8 (floor (- width 48) 8)))
+         (y (%question-overlay-card-y state pane-height)))
     (eikonal.clim:draw-rectangle* pane x y (+ x width) (+ y height)
                                   :filled t :ink eikonal.clim:+white+)
     (eikonal.clim:draw-rectangle* pane x y (+ x width) (+ y height)
@@ -309,7 +341,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
       (eikonal.focus:cursor-select
        cursor
        (eikonal.focus:make-select-operation :kind :mark :position index))
-      (%question-overlay-repaint state)
+      (%question-overlay-repaint-row state index)
       t)))
 
 (defun %question-overlay-confirm (state)
@@ -359,15 +391,26 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
          (count (and navigable
                      (length (eikonal.focus:list-navigable-rows navigable)))))
     (when (and cursor navigable (plusp (or count 0)))
-      (eikonal.focus:cursor-move
-       cursor
-       (eikonal.focus:make-move-operation
-        :unit :item
-        :direction (if (minusp delta) :prev :next)
-        :count (abs delta)))
-      (eikonal.focus:picker-ensure-cursor-visible
-       (question-overlay-state-picker state))
-      (%question-overlay-repaint state))))
+      (let ((old (%question-overlay-current-index state))
+            (picker (question-overlay-state-picker state))
+            (scroll-before (eikonal.focus:picker-model-scroll
+                            (question-overlay-state-picker state))))
+        (eikonal.focus:cursor-move
+         cursor
+         (eikonal.focus:make-move-operation
+          :unit :item
+          :direction (if (minusp delta) :prev :next)
+          :count (abs delta)))
+        (eikonal.focus:picker-ensure-cursor-visible picker)
+        (let ((new (%question-overlay-current-index state)))
+          (if (/= scroll-before
+                  (eikonal.focus:picker-model-scroll picker))
+              ;; 视口动了：整块（滚动后每行 y 都变）。
+              (%question-overlay-repaint state)
+              (progn
+                (unless (eql old new)
+                  (%question-overlay-repaint-row state old)
+                  (%question-overlay-repaint-row state new)))))))))
 
 (defun %question-overlay-key (state event)
   "吃一个按键；不是选择键就什么都不做（返回 NIL）。"
@@ -391,14 +434,16 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
        (let ((n (digit-char-p name)))
          (if (question-overlay-state-multi-select-p state)
              (progn
-               (eikonal.focus:cursor-jump
-                (question-overlay-state-cursor state)
-                (eikonal.focus:make-location
-                 :navigable (eikonal.focus:location-navigable
-                             (eikonal.focus:cursor-location
-                              (question-overlay-state-cursor state)))
-                 :position (1- n)
-                 :revision 0))
+               (let ((old (%question-overlay-current-index state)))
+                 (eikonal.focus:cursor-jump
+                  (question-overlay-state-cursor state)
+                  (eikonal.focus:make-location
+                   :navigable (eikonal.focus:location-navigable
+                               (eikonal.focus:cursor-location
+                                (question-overlay-state-cursor state)))
+                   :position (1- n)
+                   :revision 0))
+                 (%question-overlay-repaint-row state old))
                (%question-overlay-toggle-mark state)
                t)
              (let ((action (eikonal.focus:list-cursor-activate-at

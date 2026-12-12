@@ -107,6 +107,12 @@
           (setf (getf cl-user::*result* :overlay-port)
                 (eikonal.clim:port-keyboard-input-focus port))
           (eikonal.editor.chat::%question-overlay-move state 1)
+          (let ((trace (eikonal.editor.platform:platform-paint-trace frame :limit 20)))
+            (setf (getf cl-user::*result* :partial-paint)
+                  (some (lambda (entry)
+                          (and (eq :repaint-rect (getf entry :source))
+                               (eq :partial (getf entry :kind))))
+                        (getf trace :entries))))
           (setf (getf cl-user::*result* :overlay-index)
                 (eikonal.focus:location-position
                  (eikonal.focus:cursor-location
@@ -211,6 +217,8 @@
                     (eq (getf result :pane) (getf result :overlay-port)))
              (check "overlay ↑/↓ 走 cursor：移到第 1 行"
                     (= 1 (getf result :overlay-index)))
+             (check "overlay 移动只重画行（paint-trace :repaint-rect/:partial）"
+                    (getf result :partial-paint))
              (check "overlay 取消后 binding 关闭"
                     (getf result :overlay-closed))
              (check "overlay 取消后 pending 标记 cancelled"
