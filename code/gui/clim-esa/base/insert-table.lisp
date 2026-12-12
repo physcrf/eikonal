@@ -48,3 +48,4 @@
   (insert-node-at-point buffer (doc:make-line-break))
   (edit:perform buffer 'edit:move edit:item :backward))
 (bind-key 'ascii-insert-table '(#\o :control) 'com-open-line)
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

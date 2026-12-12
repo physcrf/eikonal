@@ -220,3 +220,4 @@
   (close-buffer buffer)
   (package-menu-message "包菜单已关闭"))
 
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

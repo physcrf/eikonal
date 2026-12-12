@@ -270,3 +270,4 @@ plus a decoration, so its own extension looks it up from the decoration instead.
       (when (typep buffer 'base:text-buffer)
         (edit:move-cursor-to-line (edit:point buffer) 0 0)))
     buffer))
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

@@ -198,3 +198,4 @@ tree document 走局部窗口（EL1 P3）；buffer 文档仍用整篇纯文本�
 (bind-key 'motion-table '(#\f :meta) 'com-motion-word-forward)
 (bind-key 'motion-table '(#\b :meta) 'com-motion-word-backward)
 (bind-key 'motion-table '(#\@ :meta) 'com-motion-mark-word)
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

@@ -294,3 +294,4 @@
         (isearch-focus-close frame)))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

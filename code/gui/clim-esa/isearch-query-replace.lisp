@@ -342,3 +342,4 @@ returns :YES, :NO, :ALL or :QUIT.  Returns the number of replacements."
     count))
 
 (set-key 'query-replace-regexp 'global-table '((#\q :meta)))
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

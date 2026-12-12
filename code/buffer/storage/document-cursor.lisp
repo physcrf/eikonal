@@ -188,3 +188,4 @@ EDIT:BUFFER-BOUNDARY-ERROR-P 判断它，语义同旧 Cluffer 的 end/beginning-
   (make-instance class
                  :document (document-cursor-document cursor)
                  :position (document-cursor-position cursor)))
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

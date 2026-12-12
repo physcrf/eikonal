@@ -290,3 +290,4 @@ CLUFFER 的 point（以前的写法）屏幕上的光标不会动。DOCUMENT-SUR
                   (schedule-help-layout-watch frame))
                 (help-close-buffer buffer frame)))
           (display-message "当前不是帮助缓冲区。")))))
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

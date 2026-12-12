@@ -508,3 +508,4 @@
             (lisp-repl-submit ((#\j :control)))
             (complete-at-point ((#\Tab)))))
   nil)
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

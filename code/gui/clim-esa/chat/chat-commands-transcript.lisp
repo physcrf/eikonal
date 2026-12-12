@@ -393,3 +393,4 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
      :priority 1)
     (object)
   (list object))
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

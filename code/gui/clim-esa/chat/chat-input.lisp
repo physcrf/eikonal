@@ -198,3 +198,4 @@ y = OUTER-T 那一行，都在输入窗格之外；下面两个弧也在输入�
 (defmethod eikonal.clim:repaint-sheet :after ((pane eikonal.clim:scroller-pane) region)
   (declare (ignore region))
   (chat-restroke-composer-decoration-of pane))
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

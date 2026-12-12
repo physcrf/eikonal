@@ -400,3 +400,4 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
           (error (condition)
             (display-message "启动时打开 ~a 失败：~a" file condition))))))
   frame)
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

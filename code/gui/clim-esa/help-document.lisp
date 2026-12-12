@@ -438,3 +438,4 @@ RECORD 为真时把上一个主题压进后退栈（并清空前进栈）；后�
        (display-message "~a：~a" ,label condition)
        nil)))
 
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

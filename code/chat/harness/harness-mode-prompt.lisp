@@ -199,13 +199,16 @@ fails exactly as reported, exclude that cause and test the next one."
                    (texts (mode-prompt-texts action-space))
                    (disposers '()))
               (when prompts
-                (let ((specs (list (list +mode-identity-section+
+                (let ((specs (append
+                              (list (list +mode-identity-section+
                                          (eikonal.harness.api.values:system-prompt-get-section-order
                                           prompts :harness-identity)
                                          (first texts))
-                                   (list +mode-routing-section+ 100 (second texts))
-                                   (list +mode-evidence-section+ 200 (third texts))
-                                   (list +mode-self-hosting-section+ 300 (fourth texts)))))
+                                   (list +mode-routing-section+ 100 (second texts)))
+                              (unless (and (eq action-space :repair)
+                                           (repair-lean-prompt-p))
+                                (list (list +mode-evidence-section+ 200 (third texts))
+                                      (list +mode-self-hosting-section+ 300 (fourth texts)))))))
                   (dolist (spec specs)
                     (destructuring-bind (name order text) spec
                     (handler-case
@@ -218,6 +221,13 @@ fails exactly as reported, exclude that cause and test the next one."
                             (error condition))))))
                   (setf (gethash agent *agent-mode-sections*) (nreverse disposers))))
               (gethash agent *agent-mode-sections*))))))
+
+(defun repair-lean-prompt-p ()
+  "EM3 experiment: :repair installs only identity+routing (no evidence/self-hosting)."
+  (let ((value (uiop:getenv "EIKONAL_REPAIR_LEAN_PROMPT")))
+    (and value
+         (plusp (length value))
+         (not (member (string-downcase value) '("0" "no" "false" "off") :test #'string=)))))
 
 (defun install-mode-prompt-shadow (ctx action-space)
   "在树根 CTX 上挂 `agent/created` 监听：每个 agent 建出来就装 mode prompt 段。

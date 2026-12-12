@@ -108,3 +108,4 @@ but useful and cheap."
       (edit:insert-items cursor (make-string indent :initial-element #\Space)))
     (edit:move-cursor-to-line cursor line indent)
     indent))
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

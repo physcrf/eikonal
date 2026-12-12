@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5：legacy 直写文件标注**：21 个仍有 caret/point 直写的文件
+  末尾加 `FM1-LEGACY` 标记；`check-cursor-writes.py --strict` 除了棘轮还检查
+  legacy 文件必须带标记。基线仍 49。
+
 - **2026-12-12 FM1.4 第十五片：历史搜索 current-index 派生自 cursor**：
   去掉局部 current-index，用局部 (index)/(set-index) 读写 binding list-cursor；
   历史搜索的当前消息只有 cursor 一个真相。`check-isearch-history-focus` 10/0。

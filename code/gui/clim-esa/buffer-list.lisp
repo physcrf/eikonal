@@ -153,3 +153,4 @@
 (bind-key 'buffer-list-table '(:return) 'com-buffer-list-open)
 (bind-key 'buffer-list-table '(#\g) 'com-buffer-list-refresh)
 (bind-key 'buffer-list-table '(#\q) 'com-buffer-list-quit)
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

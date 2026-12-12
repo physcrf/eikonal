@@ -136,3 +136,4 @@ Returns (values line column)."
         ;; CM2-ALLOW: BUFFER 没有显示中的 surface（后台/line view 回退），只有 point 投影。
         (edit:move-cursor-to-line (edit:point buffer) line column))
     (values line column)))
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

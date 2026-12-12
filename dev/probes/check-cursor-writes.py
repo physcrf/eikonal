@@ -94,6 +94,15 @@ def main() -> int:
         return 1
     baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
     failed = total > baseline["total"]
+    unannotated = []
+    for relative in by_file:
+        text = (ROOT / relative).read_text(encoding="utf-8", errors="replace")
+        if "FM1-LEGACY" not in text:
+            unannotated.append(relative)
+    if unannotated:
+        print("@@@ 失败 legacy 文件未标 FM1-LEGACY: " + ", ".join(unannotated),
+              file=sys.stderr)
+        failed = True
     if failed:
         print(f"@@@ 失败 caret/point 直写增长：{baseline['total']} -> {total}",
               file=sys.stderr)

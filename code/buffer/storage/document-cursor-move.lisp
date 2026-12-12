@@ -118,3 +118,4 @@
                      (direction (eql :backward)))
   (edit:move-cursor-to-line cursor (edit:cursor-line-number cursor) 0))
 
+;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.
