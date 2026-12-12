@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第十四片：外部 document 提交也映射 session**：
+  `document-transaction-commit :after` 调 `map-document-sessions`（用事务 owner
+  跳过发起者），绕过 session-edit 的直接编辑也能 clamp 休眠 caret。新探针
+  `check-external-document-map` 2/0。
+
 - **2026-12-12 FM1.5 第十三片：编辑/undo 主动映射休眠 session**：
   document→sessions 弱键注册表；session-edit :after / undo / redo 后
   `map-document-sessions` 把其它 session 的越界 caret 主动 clamp。

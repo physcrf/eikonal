@@ -39,6 +39,7 @@ probes=(
   check-split-layout
   check-split-pane-focus
   check-dormant-caret
+  check-external-document-map
   check-os-focus
   check-multi-frame-focus
   check-rotate-window

@@ -1460,6 +1460,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 仍未做：只在 edit/undo/redo 后映射；外部直接改 document（绕过 session）仍靠
   读时兜底。
 
+### FM1.5 第十四片：外部 document 提交也映射 session（2026-12-12）
+
+- `document-transaction-commit :after`（simple-document）调用
+  `map-document-sessions`，用事务 owner 跳过发起者；绕过 session-edit 的直接编辑
+  也会把其它 session 的越界 caret clamp。
+- 新探针 `dev/probes/check-external-document-map.lisp` **2/0**：两个 session 共享
+  text-document，直接 `document-replace` 清空文档后，休眠 session 的 view-state
+  caret 主动变成 `0:0`。
+- 仍未做：blink/失焦暂停、side/goal/prefix 的投影归位尚未系统验收。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

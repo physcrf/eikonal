@@ -307,6 +307,15 @@ builder document 用 `:BUILDER`，它的写入口会报 `DOCUMENT-IMMUTABLE-ERRO
                                             (session-view-state session))))))
             (setf (view-state-caret (session-view-state session)) safe)))))))
 
+(defmethod eikonal.document:document-transaction-commit :after
+    ((document eikonal.document:simple-document) transaction)
+  "任何 document 事务提交后都映射一次注册 session；外部的直接编辑也能兜住。"
+  (declare (ignore transaction))
+  (ignore-errors
+    (map-document-sessions document
+                           (ignore-errors
+                             (eikonal.document:document-transaction-owner transaction)))))
+
 (defun session-focus-cursor (session)
   "SESSION 的 text-cursor 镜像（懒建）；location 总是当前规范化 caret。
 
