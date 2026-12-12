@@ -206,6 +206,10 @@
    ;; PORT-KEYBOARD-INPUT-FOCUS。
    (question-focus :accessor frame-question-focus :initform nil
                    :documentation "问题框的 modal binding 宿主；见 QUESTION-FOCUS.LISP。")
+   ;; FM1.3：OS/frame 焦点。CLIM 目前只在 focus-gained 发事件，focus-lost 被忽略；
+   ;; 这里先存状态，失焦暂停 IME/blink 等 FM1.3 后续接。
+   (os-focus-state :accessor frame-os-focus-state :initform :active
+                   :documentation "OS 焦点：:active / :inactive / :hidden。")
    ;; 当前这一轮补全（见 COMPLETION.LISP）。会话活着时按键查 completion-table，
    ;; 候选框由 VIEW 画在光标下面；NIL 表示没有会话。
    (completion-session :accessor frame-completion-session :initform nil

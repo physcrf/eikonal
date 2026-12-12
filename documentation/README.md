@@ -114,7 +114,7 @@ picker widget、视觉 QA 等 GUI 运行时合同；`caret.md`/`interaction-stat
 已落地 `code/focus/` 的 `eikonal.focus` 纯层系统（类型/条件/cursor 默认方法、
 `focus-plan`+journal+`with-focus-transition`、`damage-between`/`cursor-delta`、
 离屏 `focus-frame`），套件 199/0，探针 23/0，微基准每键 p95 0.93µs（10MB+4 分窗）。
-FM1.2 纯层已落 `picker.lisp`，单选/多选问题框已改成 `:question` modal binding（`question-focus.lisp`，离屏探针 30/0）；自由文本、局部 damage、golden/IME 仍未收；FM1.3 第一片已落分窗点击换焦点、`C-x o` 与关闭 active pane 回退（离屏探针 22/0），OS/frame 焦点与失焦行为未做。后续按切片：FM1.2 余项、FM1.3 余项、M-x/isearch（FM1.4），最后
+FM1.2 纯层已落 `picker.lisp`，单选/多选问题框已改成 `:question` modal binding（`question-focus.lisp`，离屏探针 30/0）；自由文本、局部 damage、golden/IME 仍未收；FM1.3 已落分窗点击换焦点、`C-x o`、关闭 active pane 回退与 OS focus-gained 还原 port focus（离屏探针 22/0、9/0），OS/frame 焦点与失焦行为未做。后续按切片：FM1.2 余项、FM1.3 余项、M-x/isearch（FM1.4），最后
 才动文本文档 caret（FM1.5）。见
 [2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md)。
 EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成；新工作先按

@@ -33,6 +33,7 @@ PATTERN = re.compile(
 CATEGORIES = {
     "code/gui/clim-esa/question-focus.lisp": "binding",
     "code/gui/clim-esa/gui-layout.lisp": "legacy-ask-pane",
+    "code/gui/clim-esa/gui-events.lisp": "os-focus-restore",
     "code/gui/clim-esa/document-surface-hit-test.lisp": "legacy-or-transitional",
     "code/smex/smex.lisp": "legacy-mx",
 }

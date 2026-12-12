@@ -1,0 +1,130 @@
+;;; check-os-focus.lisp --- FM1.3：OS/frame 焦点状态与 focus-gained 恢复。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-os-focus.lisp
+;;;
+;;; CLIM 目前只在 focus-gained 发 window-manager-focus-event（focus-lost 在 SDL2 里
+;;; 被忽略），所以这里验：
+;;;   * frame-focus-state 可读可写（:active/:inactive/:hidden）；
+;;;   * 收到 OS focus 事件后，port focus 从 top-level sheet 还给 activity pane，
+;;;     不会 alt-tab 回来丢键。
+;;; 失焦暂停 IME/blink、多 frame 只有 OS-active 收键仍未接。
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.editor.api" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+
+(defvar *frame* nil)
+(defvar *process* nil)
+(defvar *result* nil)
+(defvar *error* nil)
+
+(defun wait-until (predicate &key (seconds 10))
+  (loop repeat (round (* seconds 100))
+        until (funcall predicate)
+        do (sleep 0.01))
+  (funcall predicate))
+
+(cl:in-package #:eikonal.editor.base)
+(define-internal-command (com-probe-os-focus :command-table global-table) ()
+  (setf cl-user::*result* nil
+        cl-user::*error* nil)
+  (handler-case
+      (let* ((frame eikonal.clim:*application-frame*)
+             (port (eikonal.clim:port frame)))
+        (set-editor-visible frame t :refresh-panes nil)
+        (eikonal.clim:layout-frame frame 1120 910)
+        (relayout-frame frame)
+        (eikonal.editor.surface:focus-frame-on frame :editor)
+        (let* ((sheet (eikonal.clim:frame-top-level-sheet frame))
+               (target (focus-target-caret-pane
+                        (eikonal.editor.surface:focus-target frame))))
+          (setf cl-user::*result*
+                (list :target target
+                      :frame-class (class-of frame)
+                      :sheet-is-top-level-pane
+                      (typep sheet 'eikonal.clim.internals::top-level-sheet-pane)))
+          ;; 模拟 CLIM 默认：焦点先落在 top-level sheet 上；frame 标成 inactive。
+          (eikonal.focus:handle-frame-focus frame :inactive)
+          (setf (eikonal.clim:port-keyboard-input-focus port) sheet)
+          (setf (getf cl-user::*result* :state-before)
+                (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :accepts-before)
+                (eikonal.focus:frame-accepts-key-p frame))
+          ;; OS 把焦点还回来。
+          (eikonal.clim:handle-event
+           sheet
+           (make-instance 'eikonal.clim.extensions:window-manager-focus-event :sheet sheet))
+          (setf (getf cl-user::*result* :state-after)
+                (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :accepts-after)
+                (eikonal.focus:frame-accepts-key-p frame))
+          (setf (getf cl-user::*result* :port-after)
+                (eikonal.clim:port-keyboard-input-focus port))
+          ;; 状态 API：hidden / inactive 都能读回。
+          (eikonal.focus:handle-frame-focus frame :hidden)
+          (setf (getf cl-user::*result* :state-hidden)
+                (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :accepts-hidden)
+                (eikonal.focus:frame-accepts-key-p frame))
+          (eikonal.focus:handle-frame-focus frame :active)))
+    (error (condition)
+      (setf cl-user::*error* condition))))
+(cl:in-package #:cl-user)
+
+(unwind-protect
+     (progn
+       (setf *process*
+             (eikonal.clim.sys:make-process
+              (lambda ()
+                (setf *frame* (eikonal.editor.api:make-editor-frame))
+                (eikonal.clim:run-frame-top-level *frame*))
+              :name "os-focus probe"))
+       (check "离屏 editor frame 起来"
+              (and (wait-until (lambda () (and *frame*
+                                               (eikonal.editor.api:editor-window *frame*))))
+                   (wait-until (lambda () (eikonal.clim:frame-process *frame*)))
+                   (wait-until (lambda () (eikonal.clim:frame-top-level-sheet *frame*)))))
+       (eikonal.clim:execute-frame-command
+        *frame* '(eikonal.editor.base::com-probe-os-focus))
+       (wait-until (lambda () (or *error* *result*)))
+       (if *error*
+           (check "OS 焦点探针没报错" nil (princ-to-string *error*))
+           (let ((result *result*))
+             (check "top-level sheet 是 top-level-sheet-pane"
+                    (getf result :sheet-is-top-level-pane))
+             (check "inactive 时 frame-focus-state 是 :inactive"
+                    (eq :inactive (getf result :state-before)))
+             (check "inactive 时 frame-accepts-key-p 为 NIL"
+                    (not (getf result :accepts-before)))
+             (check "OS focus-gained 后 frame-focus-state 是 :active"
+                    (eq :active (getf result :state-after)))
+             (check "OS focus-gained 后 frame-accepts-key-p 为 T"
+                    (getf result :accepts-after))
+             (check "OS focus-gained 后 port focus 还给 activity pane"
+                    (eq (getf result :target) (getf result :port-after))
+                    (format nil "target=~s port=~s"
+                            (getf result :target)
+                            (getf result :port-after)))
+             (check ":hidden 状态可读"
+                    (eq :hidden (getf result :state-hidden)))
+             (check ":hidden 时不收键"
+                    (not (getf result :accepts-hidden))))))
+  (ignore-errors (eikonal.clim:frame-exit *frame*))
+  (sleep 0.2)
+  (ignore-errors (eikonal.clim.sys:destroy-process *process*)))
+
+(format t "~&@@@ OS-FOCUS：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ OS-FOCUS-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ OS-FOCUS-FAILED~%") (uiop:quit 1)))

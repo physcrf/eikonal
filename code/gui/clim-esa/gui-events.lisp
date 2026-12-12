@@ -50,6 +50,42 @@ EVAL-LOG。"
   ;; T8d-3：语法视图层已删；窗格不再需要登记 view（标签表来自 FRAME-BUFFER-ORDER）。
   frame)
 
+;;; ---------------------------------------------------------------------------
+;;; FM1.3：OS/frame 焦点
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `frame-focus-state` 是 EIKONAL.FOCUS 的状态源；只有 :active frame 的 binding
+;;; 收键盘。CLIM 现在只在 focus-gained 发事件（focus-lost 在 SDL2 里被忽略），
+;;; 所以这里先做到「重新获得焦点时把 port focus 还给 activity pane」，不把它留在
+;;; top-level sheet 上（否则 alt-tab 回来键会丢）。
+
+(defmethod eikonal.focus:frame-focus-state ((frame eikonal))
+  (frame-os-focus-state frame))
+
+(defmethod eikonal.focus:handle-frame-focus ((frame eikonal) state)
+  (check-type state (member :active :inactive :hidden))
+  (setf (frame-os-focus-state frame) state)
+  state)
+
+(defmethod eikonal.clim:handle-event :after
+    ((sheet eikonal.clim.internals::top-level-sheet-pane)
+     (event eikonal.clim.extensions:window-manager-focus-event))
+  "OS 焦点回来时：标 :active，并把键盘焦点还给 FOCUS-TARGET 的 caret pane。
+CLIM 默认会把 port focus 设成 top-level sheet；那之后按键没有活动窗格接。"
+  (declare (ignore event))
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
+    (when (typep frame 'eikonal)
+      (eikonal.focus:handle-frame-focus frame :active)
+      (let* ((port (ignore-errors (eikonal.clim:port sheet)))
+             (target (or (ignore-errors
+                           (focus-target-caret-pane
+                            (eikonal.editor.surface:focus-target frame)))
+                         (ignore-errors
+                           (focus-target-present-pane
+                            (eikonal.editor.surface:focus-target frame))))))
+        (when (and port target)
+          (setf (eikonal.clim:port-keyboard-input-focus port) target))))))
+
 (defun caret-shown-p (pane)
   "PANE 上该不该画光标：只有 FOCUS-TARGET 的 CARET-PANE 画一根。
 

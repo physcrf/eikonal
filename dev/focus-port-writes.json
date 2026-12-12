@@ -1,8 +1,11 @@
 {
-  "total": 10,
+  "total": 11,
   "by_file": {
     "code/gui/clim-esa/document-surface-hit-test.lisp": {
       "legacy-or-transitional": 2
+    },
+    "code/gui/clim-esa/gui-events.lisp": {
+      "os-focus-restore": 1
     },
     "code/gui/clim-esa/gui-layout.lisp": {
       "legacy-ask-pane": 3
@@ -18,6 +21,7 @@
     "binding": 3,
     "legacy-ask-pane": 3,
     "legacy-mx": 2,
-    "legacy-or-transitional": 2
+    "legacy-or-transitional": 2,
+    "os-focus-restore": 1
   }
 }

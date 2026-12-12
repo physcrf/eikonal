@@ -38,6 +38,7 @@ probes=(
   check-document-scrollbar-gadget
   check-split-layout
   check-split-pane-focus
+  check-os-focus
   check-rotate-window
   check-window-close
   check-separator-drag

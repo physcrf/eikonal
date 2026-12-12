@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.3 第二片：OS/frame 焦点（focus-gained）**：`eikonal` frame 加
+  `os-focus-state`，实现 `frame-focus-state`/`handle-frame-focus`；top-level sheet
+  收到 `window-manager-focus-event` 后标 `:active` 并把 port focus 从顶层面板还给
+  activity pane（alt-tab 回来不再丢键）。`check-os-focus` 9/0；port-focus 棘轮
+  baseline 10 → 11（新增 `os-focus-restore`）。偏差：CLIM/SDL2 只发 focus-gained，
+  focus-lost/最小化/多 frame 路由未接。
+
 - **2026-12-12 EM3 usage 对齐 DSH**：DSH fix-only 62 steps 的 uncached input
   69,997 / output 36,249 / cache 4.17M；eikonal 最佳 74 steps 是 76,704 / 54,983 /
   4.97M。差距 ~25k，其中 output 多 18.7k（~75%），不是工具 schema。低 effort 更差

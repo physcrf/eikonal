@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/partial damage 未做；FM1.3 第一片（分窗点击/C-x o）完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay 完成、自由文本/golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained 完成，focus-lost/多 frame 未接；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -1051,8 +1051,9 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 - 新探针 `dev/probes/check-focus-port-writes.py`：扫全仓
   `(setf (port-keyboard-input-focus ...))`，按 file/category 归类；基线
-  `dev/focus-port-writes.json`（total **10**）：
+  `dev/focus-port-writes.json`（total **11**）：
   - binding 3（`question-focus.lisp`，FM1 合法实现）；
+  - os-focus-restore 1（`gui-events.lisp`，focus-gained 还原 port focus）；
   - legacy-ask-pane 3（`gui-layout.lisp` 的 ASK-PANE）；
   - legacy-mx 2（`smex.lisp`）；
   - legacy-or-transitional 2（`document-surface-hit-test.lisp`：一个迷你缓冲旧路径，
@@ -1062,6 +1063,33 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   与 `:last-transition`（status/generation/reason），C17 的可观测 schema 有了第一块。
 - 这不是 FM1.6 的全部（还没有 `check-focus-unification` / 真实 GUI 矩阵），但
   先把“port focus 只能由 binding 写”的静态事实钉住，后续切片只允许减少。
+
+### FM1.3 第二片：OS/frame 焦点（focus-gained，2026-12-12）
+
+**改动**：
+
+- `eikonal` frame 加 `os-focus-state` 槽（`:active/:inactive/:hidden`）；
+  `gui-events.lisp` 实现 `eikonal.focus:frame-focus-state` 与
+  `handle-frame-focus` 方法，`frame-accepts-key-p` 因此对真 frame 生效。
+- `top-level-sheet-pane` 的 `window-manager-focus-event` `:after` 方法：OS 焦点
+  回来时标 `:active`，把 port focus 从 top-level sheet 还给 `FOCUS-TARGET` 的
+  caret pane（否则 alt-tab 回来键没人接）。
+- port-focus 棘轮新增 `os-focus-restore` 类别（baseline 10 → **11**）。
+
+**验证**：
+
+- 新探针 `dev/probes/check-os-focus.lisp` **9/0**（离屏 frame）：top-level sheet
+  类型、inactive 时 `frame-focus-state`/`frame-accepts-key-p`、focus-gained 后
+  `:active` 且 port focus == activity pane、`:hidden` 状态可读且不收键。
+- `make test` 全绿，`make smoke` 22/0。
+
+**未做**：
+
+- 真正的 focus-lost：CLIM/SDL2 目前只发 focus-gained，`focus-lost` 在
+  `eikonal.clim/backends/sdl2/window.lisp` 里被忽略；要做「失焦暂停输入/IME/blink、
+  多 frame 只有 OS-active 收键」需要 CLIM 侧新增事件/端口钩子（跨仓，另开切片）。
+- `:hidden` 目前只由 API 设置，没有接 minimize/restore；多 frame 路由仍按
+  `*application-frame*`。
 
 **未做（FM1.2 仍开着）**：
 
