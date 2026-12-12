@@ -1,6 +1,6 @@
 # UC1 根基统一：document 对象序列 + cursor 指针 + GUI 投影（设计）
 
-> 状态：**design（2026-12-12，第三版·评审后修订）**，未开工。拥有文件：本文件、
+> 状态：**in-progress（2026-12-12：UC0 审计/红基线完成；UC1.1 起未开工）**。拥有文件：本文件、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。第三版按 2026-12-12 评审修订：内容权威源按
 > backend 分权（§0.5）、site/cursor 基数（§0.6）、scope 身份（§0.7）、读路径探针
@@ -158,6 +158,71 @@ pointer = location(
 - `location.revision` 用哪个计数（`document-revision` vs
   `document-edit-epoch`）要写死；layout/record 的失效键不归 location 管。
 
+### 0.8 UC0 决定（2026-12-12，开窗前钉死）
+
+> §0.5/§0.6/§0.7 是后续切片的输入；UC0 把它们从“选项”改成“决定”。
+> 实现细节仍可在对应切片调整，方向不再改。
+
+**D-SITE（§0.6 的二选一）：per-view `document-site` + 可写代理。**
+
+- GUI 每个 view（pane/session）在第一次需要 vendored `edit:` 协议时懒建一个
+  `eikonal.buffer:document-site`（`edit:site` 子类），绑定该 view 的 session
+  cursor；不同 view 不共享。`text-buffer` 的 `text-buffer-site` 只服务
+  headless/后台，GUI 不再经它读 caret/mark/goal。
+- site 的 `point` 就是这个 cursor（换绑，不复制位置）；`mark` 返回 **mark
+  proxy**：它的 `cursor-location` 读写目标 cursor 的 `anchor`，
+  `move-cursor-to-line`/`clone-cursor` 走同一位置代数；`mark-active-p` 读写
+  cursor 的 `selection-active-p`；`preferred-column` 读写 cursor 的 `goal`；
+  `mark-stack` 仍是 site 的 mark ring（存 clone 快照，不是选区真相）。
+- 于是 vendored `marking.lisp` 的 `rotatef (cursor-location point)
+  (cursor-location mark)`、`mark-object` 的 `move-cursor-to-line mark`、
+  `pop-mark` 都不用改；`document-site` 不是只读视图（只读视图会与 marking
+  冲突）。**不采用**“GUI 完全绕开 site”的第二条：vendored 协议仍按 site 对象
+  收参数，绕开会在命令层长出一层 site→cursor 的隐式映射，反而多一个写点。
+
+**D-SCOPE（§0.7）：`navigable=` + location revision。**
+
+- 新增纯层 `eikonal.focus:navigable=`：`navigable-document` EQ +
+  `navigable-describe-focus` 的 kind + 结构路径。实现给 focus 增加
+  `navigable-identity` 泛型：document 默认 `(:document document)`；
+  `table-navigable` 给 `(:table document table-path)`；`formula-navigable` 给
+  `(:formula document node-path identity)`。`location=` 用它替代 `EQ`；
+  wrapper 不必强制缓存（UC1.2 仍测分配，必要时再加）。
+- `location.revision` = `navigable-revision`（document/table/formula 都返回
+  `document-revision`）。`document-edit-epoch` 只服务 layout/record 的失效键，
+  不进 location；layout 键仍含 revision + edit-epoch + width/metrics/
+  annotation/fold/line-break，record 按内容/放置键增量复用。
+- 探针：`check-pointer-coverage` 的“同一 cell 读两次 `location=`”在 UC1.2
+  变绿；formula token 版本在 UC1.5 接 `eikonal.math` 后补。
+
+**D-READONLY：只读是能力，不是位置限制。**
+
+- `navigable-focus-mode` 对 document/buffer 也要读 `document-focus-read-only-p`，
+  返回 `:read-only`；`navigable-capabilities` 不变（移动/选择仍可用），编辑拒绝
+  留在命令/session 层（`ensure-document-editable`）。
+- 探针：`check-pointer-coverage` 的“只读树 mode = :read-only”在 UC1.5 变绿。
+
+**D-BUILDER（§0.5 的 `:BUILDER` 行）：接上生产者，不删行。**
+
+- 审计发现 `:BUILDER` 今天**没有生产者**：`make-read-only-session` 对非 buffer
+  一律 `:tree`（`document-editor.lisp:138-151`），builder 的写入拒绝方法存在但
+  走不到；于是“chat/help 的 document 是投影”在 session 层看不出来。
+- UC1.1 给投影 document 一个 provenance 标记（例如 `builder-document` mixin 或
+  `document-projection-p`；**不是**第二份内容），chat/help 只读 session 按标记选
+  `:builder`；探针按 provenance 分类，不只按 `session-backend`。
+- `.md` 的 `:raw`/`:plain`/整文件 `source` 是同 backend 的第二份文本副本
+  （`eikonal.markdown`），**不在 UC1 改**：按 §0.5 的规则只记录、单独开窗口；
+  M1 的措辞因此保持“audited + 合同落盘”，不写“content unique 已完成”。
+
+**D-PIN：跨仓。**
+
+- consumer 扫描确认唯一跨仓生产消费者是 `eikonal.math` 的 formula navigable
+  （实现并注册 focus 协议）；`eikonal.clim` 的 `note-text-input-position` 是它
+  自己的 CLIM 协议，不是消费者；harness/knowledge 无命中。
+- `make pin` 只记录 eikonal/clim/harness，**不记录 eikonal.math**；UC1.5 的
+  “math 改完 `make pin`”要改为在结果里记 math 的 HEAD 与 formula navigable
+  探针输出（或先扩 pin 脚本，单独开窗口）。
+
 ## 1. 现状：三层各自的分叉
 
 ### 1.1 document 层
@@ -241,6 +306,104 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 - `check-document-navigable`：26/0。
 - `make test` 383/0、`test-fast` 414/0、`focus-acceptance` 当前 27 个 SBCL 探针
   + 3 个 python 脚本、`smoke` 22/0（跑前重跑，以输出为准；旧的 23 已过期）。
+
+### 1.5 UC0 静态清单（2026-12-12，HEAD `edeaf116`）
+
+> 口径：只数产品代码（`code/`、`text-editing/`，不含 `dev/probes`、`dev/checks`、
+> `code/*/test*`）；`dev/cursor-writes.json`、`dev/cursor-reads.json` 是基线。
+> 这一节的数字**不是**“估计”，是脚本/扫描输出；UC1 每片收口时同步。
+
+**写点（caret）**
+
+- `check-cursor-writes.py` 基线 28（18 个文件）：`move-cursor-to-line` 的
+  `edit:` 限定调用，allowlist 之外。**它少算**：2 处完全限定
+  `eikonal.text.editing:move-cursor-to-line`（`document-surface-command-table.lisp`
+  176、`main-surface.lisp` 136）、5 处多值 `setf (view-state-caret ...)` 中的
+  caret place、以及不带包前缀的 `view-state-caret` 写。UC1.3 之前要把这三类补进
+  脚本（先红后绿），否则 §5 判据 9 的“GUI 0 直接调用”是假绿。
+- `(setf view-state-caret)` 8 个生产写点（5 个在 GUI）；其中 6 处不走
+  `%session-note-caret`、也就不同步 buffer point：`session-preview-caret`、
+  `map-document-sessions` 的 clamp、block link 选择、chat presented block、
+  chat follow-bottom、chat old→new state transfer。它们是“读 `edit:point` 的人
+  拿到旧位置”的根因（B 级，不是新功能）。
+- `(setf document-cursor-position)` 15 个生产写点（cursor 原语/编辑映射）。
+- `%caret-cache` 只剩 3 个真实访问（定义、读、写）；UC1.3 删槽时一并删。
+- `session-focus-cursor` 每次读都重建 location（`document-session.lisp:350-397`）。
+
+**写点（selection / mark / goal）**
+
+- `view-state-selection` 18 写 / ~19 读；`view-state-mark` 只有 1 个真实写点
+  （undo 快照恢复），基本是死状态；pane `document-surface-mark` 15 写 / 16 读；
+  vendored `site` 的 mark/active/mark-stack 另有一套（`marking.lisp` 直接
+  `rotatef`/`move-cursor-to-line`）。合计至少四个选区写点。
+- goal 今天在**两个地方**：vendored `site` 的 `preferred-column`
+  （`site.lisp:11-29` 自动写）和 pane 的 `document-surface-caret-goal`
+  （`document-surface-repaint.lisp:411-456`、`content-lines.lisp:660-677`）；
+  `focus:cursor`/`text-cursor` 没有 goal 槽。D4 的“goal 归 cursor”未开工。
+- `drag-anchor` 2 个写点（press/release），只当手势起点；不成为选区真相。
+
+**读点（`check-cursor-reads.py`，UC0 新增）**
+
+- 基线：**72** 个读点，其中 GUI 69；按类别：
+  - `gui-caret` **19**：GUI document 命令把 `edit:point` 当当前光标，UC1.3 的
+    清零目标（completion/indent/comment/isearch/query-replace/document 默认 cursor）。
+  - `gui-fallback` 50：无 surface 的 fallback / 列表 / 初始化，允许保留但必须标
+    理由（`with-current-cursor` 的 `current-cursor` 仍返回 `edit:point`，本身要
+    在 UC1.3 改）。
+  - `base-headless` / `buffer-headless` / `cursor-adapter`：headless/后台路径。
+- 最危险的不是计数，是**读到的不是同一个真相**：两个窗格看同一 buffer 时
+  `edit:point` 只有一份（buffer 单 site），A 窗格移动会改 B 窗格命令读到的
+  point；`current-line-number`/`current-column` 继承这个分叉；6 个不同步 point
+  的 caret 写点会让读到旧位置；块内/嵌套位置经 line/column 投影后无法表示。
+- `--target gui-caret` 是 UC1.3 的退出判据；`--strict` 只降不升。
+
+**内容（UC0 审计新增）**
+
+- `:BUFFER` / `:TREE` 的正文只有一个写者（节点向量），`buffer-text` /
+  `document-plain-text` 每次重算；layout/record 是派生。`make test` 之外没有
+  “第二份正文”。
+- 但审计发现三处**第二副本 / 失效缺口**，已进 `check-document-content-truth`
+  的红基线：
+  1. `tree-document-text-index` 只按 `document-revision` 失效；命令事务里节点
+     已经变了、revision 要到提交才动，预热索引会返回旧长度（`tree-document-text.lisp:68-76`）。
+  2. `text-buffer` 的 annotations 是 decorations 的投影，但编辑路径
+     `%map-annotations` 仍然写 `%annotations` 槽（`text-document-edit.lisp:167-190`），
+     编辑一次就复活一份死存储。
+  3. `:BUILDER` 没有生产者（见 §0.8 D-BUILDER）。
+- 跨仓 `.md`：每个 block 的 `:raw` / `:plain` 与整文件 `source` 是第二份文本
+  （`eikonal.markdown/tree.lisp`），`:raw` 在编辑后不更新、保存时可能写回旧文本。
+  这是真实的内容保真 bug，但不在 UC1 的仓库/切片里，单独开窗口；M1 措辞降级。
+- 低风险、按设计不算第二真相：chat 的 message list vs event log（log 从 message
+  重建）、transcript plain-text mirror（派生显示）、rich-text presentation 的
+  `%text`（显示缓存）、`%saved-document`（存盘快照）、formula `%box`
+  （显示真相，source+box 一起换）、object identity 只在 session 内
+  （不序列化，替换节点时复制）。
+- 潜在键缺口：pane layout key 只用 annotation 位置、typeset key 还含属性
+  （`document-surface-layout.lisp:272-283` vs `engine-document.lisp:289-297`）；
+  同位置改属性可能命中旧 pane 缓存。记在 UC1.6/1.7 的风险里，今天是潜在、未复现。
+
+**投影**
+
+- `view-location-geometry` / `view-cursor-at-point` 等 focus 协议**零生产调用**：
+  只在 `focus/tests`、`check-focus-protocol`、`check-focus-unification` 里跑；
+  GUI 仍用 `document-surface-caret-rect` / `document-surface-cursor-at-pixel` /
+  `document-surface-repaint-*`。IME 的 `note-text-input-position` 只有 2 个文档
+  光标调用点（`document-surface-paint.lisp:235-241`、`:438`）；`gui-layout.lisp`
+  的两个是 ask-form 字段光标，不是 document caret。
+- `navigable-hit-test` 没有 GUI 方法（默认 NIL）；命中仍走
+  `document-surface-cursor-at-pixel`。
+- `document-surface-refresh` 有 110 个生产调用点 / 40 个文件；damage 协议若接入，
+  先做等价探针再切，不要一次改 40 个文件。
+
+**依赖 / 消费者**
+
+- `eikonal.focus` 仍是零依赖叶子（`focus.asd:15`，代码里 0 个
+  `eikonal.{base,document,buffer,mode,clim,text.editing}:` 引用）；
+  `buffer-storage → focus` 无环（反向路径不存在；base 已经同时依赖两者）。
+- 跨仓唯一生产消费者是 `eikonal.math`（formula navigable 实现并注册 scope
+  provider）；`eikonal.clim` 的 `note-text-input-position` 是它自己的 CLIM 协议；
+  harness/knowledge 0 命中。`make pin` 只记 eikonal/clim/harness，**不记
+  eikonal.math**（见 §0.8 D-PIN）。
 
 ## 2. 目标与非目标
 
@@ -479,7 +642,7 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 - **M3（UC1.8–UC1.9）**：L2 binding + 清理；到此才能说“焦点模型统一”。
   M3 可拆 UC2，但最终结论必须注明 L2 是否统一。
 
-### UC0 根基审计与红基线（1–2 天）
+### UC0 根基审计与红基线（1–2 天；**完成 2026-12-12**，见 §8）
 
 **做**：
 
@@ -793,10 +956,87 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
   [../interaction-state.md](../interaction-state.md)、
   [../../CHANGELOG.md](../../CHANGELOG.md)
 
-## 8. 结果（待填）
+## 8. 结果
 
 > 每片完成后填：改了哪些文件、跑过哪些命令、数字、偏差、遗留。
-> 未开工前保持空。
+
+### UC0 根基审计与红基线（2026-12-12，完成）
+
+**HEAD**：`edeaf116`（工作树另有一处与本任务无关的
+`dev/agent-eval/bugfix/run-turn.lisp` 改动，未动）。
+
+**决定**（写进 §0.8，后续切片按此执行）：
+
+- D-SITE：per-view `document-site` + 可写 mark proxy（不选“GUI 完全绕开 site”）。
+- D-SCOPE：`navigable=` 用 `navigable-identity`（document EQ + kind + 结构路径）；
+  `location.revision` = `navigable-revision` = `document-revision`。
+- D-READONLY：只读由 `navigable-focus-mode` 报 `:read-only`，移动/选择仍可用。
+- D-PIN：跨仓只涉及 `eikonal.math`；`make pin` 不记录它，UC1.5 用 HEAD + 探针
+  输出记账（或另开窗口扩 pin 脚本）。
+
+**新增文件**（全是探针/基线，未改产品代码）：
+
+- `dev/probes/check-document-content-truth.lisp` — 27 项，**27/3 红**。
+  绿：`:BUFFER`（buffer 就是 document、buffer-text 同口径、无第二 content 槽、
+  annotations 是投影、编辑后正文跟随）、`:TREE`（节点拼正文、text index 按
+  revision 重建）、`:BUILDER`（写入被 `DOCUMENT-IMMUTABLE-ERROR` 拒绝、内容不变）、
+  layout cache（同键复用、宽度/edit-epoch/annotation 变化都失效、version 单调）、
+  annotation 平移、inline object identity、chat 投影函数存在、buffer 投影的
+  annotation 没丢。
+  红（UC1.1 收口）：命令事务内 `tree-document-text-index` 返回旧长度（只按
+  revision 失效）；buffer 编辑后 `%annotations` 死槽复活；`:builder` 没有生产者。
+- `dev/probes/check-cursor-single-truth.lisp` — 19 项，**19/13 红**（UC1 基线）。
+  绿：text-cursor 存在、session cursor 身份稳定、revision 口径、两 session 各有
+  cursor、view-state 有 `%focus-cursor`。红：`document-cursor` 不是 text-cursor
+  子类、自带 document 槽、`edit:point` 不是 text-cursor、GUI `current-cursor` 返回
+  buffer point、view state 仍有 `%selection`/`%mark`/`%caret-cache`、cursor 没有
+  `selection-active-p`/goal、没有 `document-site`、没有 `document-focus-view`、
+  `navigable-hit-test` 只有默认方法。
+- `dev/probes/check-pointer-coverage.lisp` — 44 项，**44/2 红**。
+  fixture：空/单 run/换行/inline object/block/table/只读树；每个 gap 可被
+  `navigable-item-at` 解析、前后走、clamp、对象 identity、block 内路径、
+  table cell scope 回到根。红：同一 table cell 两次 `location=` 不稳定（§0.7）、
+  只读树 `navigable-focus-mode` 仍是 `:caret`。formula fixture 留给 UC1.5。
+- `dev/probes/check-projection-total.lisp` — 4 项，**4/3 红**（骨架）。
+  `document-focus-view` 不存在；类建好后自动跑“每个 gap 有几何/命中可逆/
+  selection 矩形/ensure-visible”矩阵。
+- `dev/probes/check-cursor-reads.py` + `dev/cursor-reads.json` — 读点棘轮：
+  total 72（GUI 69、`gui-caret` 19）；`--target gui-caret` 现在是红（19），
+  `--strict` 基线只降不升。
+
+**静态清单**（写进 §1.5）：caret 写点 8 处（5 GUI，其中 6 处不同步 buffer
+point）；selection 至少四个写点（site mark / pane mark / view-state selection /
+cursor anchor）；goal 在 site 与 pane 两处、cursor 没有；focus 投影协议零生产
+调用；`check-cursor-writes.py` 少算 2 处完全限定调用 + 5 处多值 setf。
+依赖：focus 仍是零依赖叶子，`buffer-storage → focus` 无环。消费者：唯一跨仓
+生产消费者是 `eikonal.math`；clim 的 `note-text-input-position` 不是消费者。
+
+**跑过的命令 / 数字**：
+
+- `make test` → 383/0（含 API surface 80 项、document/typesetting/focus 套件）。
+- `make test-fast` → 全绿，加载+套件 2363 ms（预算 5000 ms）。
+- 上面的探针命令（`sbcl --non-interactive --load dev/probes/...`）。
+- `python3 dev/probes/check-cursor-reads.py --list/--strict/--target gui-caret`。
+- `python3 dev/probes/check-cursor-writes.py --list` → 28；
+  `check-focus-port-writes.py` → 13；`check-focus-rederive.py` → 16。
+- 未跑：`make smoke`、`make focus-acceptance`、活窗 L3（UC0 不碰产品代码，
+  留到切片收口）。
+
+**遗留 / 偏差**：
+
+- `check-cursor-writes.py` 的三类漏计要在 UC1.3 先补成红，再清零；否则
+  “GUI 0 直接调用”会假绿。
+- `check-document-content-truth` 的 chat 只做接口存在性检查；UC1.1 补“两条消息
+  → 节点从 `chat-message-text` 派生”的 runtime 断言（需要 message 构造/append）。
+- formula fixture（pointer coverage / projection total）等 UC1.5 接
+  `eikonal.math` 后补。
+- `check-cursor-reads.py` 的 `gui-fallback` 50 个读点仍要逐条在 UC1.3 标理由，
+  现在只按文件分类。
+- **跨仓 `.md` 第二份文本**（`:raw`/`:plain`/整文件 `source`，`:raw` 编辑后不更新）
+  要单独开 `eikonal.markdown` 窗口；UC1 只记录。M1 结论按 §0.5 写成
+  “audited + 合同落盘”，不写“content unique 已完成”，直到那个窗口收口。
+- pane layout key 缺 annotation 属性（潜在、未复现）留给 UC1.6/1.7；
+  table 编辑按设计丢掉被改 cell 的 annotation（不是 bug）。
 
 ## 9. 相关
 

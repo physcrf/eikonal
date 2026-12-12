@@ -1,0 +1,118 @@
+{
+  "total": 72,
+  "gui": 69,
+  "gui_caret": 19,
+  "by_file": {
+    "code/base/completion-sources.lisp": {
+      "gui-caret": 1
+    },
+    "code/base/completion.lisp": {
+      "gui-caret": 1
+    },
+    "code/base/document-session-edit.lisp": {
+      "base-headless": 1
+    },
+    "code/base/fragment-buffer.lisp": {
+      "gui-caret": 1
+    },
+    "code/buffer/buffer.lisp": {
+      "buffer-headless": 1
+    },
+    "code/buffer/storage/text-buffer.lisp": {
+      "buffer-headless": 1
+    },
+    "code/gui/clim-esa/base/delete-table-kill.lisp": {
+      "gui-command": 3
+    },
+    "code/gui/clim-esa/base/delete-table.lisp": {
+      "gui-command": 4
+    },
+    "code/gui/clim-esa/base/document.lisp": {
+      "gui-command": 2
+    },
+    "code/gui/clim-esa/base/insert-table.lisp": {
+      "gui-command": 1
+    },
+    "code/gui/clim-esa/base/motion-table.lisp": {
+      "gui-command": 5
+    },
+    "code/gui/clim-esa/base/with-current-cursor.lisp": {
+      "gui-entry": 3
+    },
+    "code/gui/clim-esa/buffer-list.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/chat/chat-commands-transcript.lisp": {
+      "gui-fallback": 6
+    },
+    "code/gui/clim-esa/chat/chat-input-history.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/chat/chat-input.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/chat/chat-list.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/comment-commands.lisp": {
+      "gui-caret": 2
+    },
+    "code/gui/clim-esa/completion-hooks.lisp": {
+      "gui-caret": 2
+    },
+    "code/gui/clim-esa/completion-request.lisp": {
+      "gui-caret": 2
+    },
+    "code/gui/clim-esa/completion.lisp": {
+      "gui-caret": 3
+    },
+    "code/gui/clim-esa/document-unit-motion.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/document-yank.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/eval-repl.lisp": {
+      "gui-fallback": 2
+    },
+    "code/gui/clim-esa/files-open.lisp": {
+      "gui-fallback": 3
+    },
+    "code/gui/clim-esa/files.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/gui.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/help-buffer-commands.lisp": {
+      "gui-fallback": 6
+    },
+    "code/gui/clim-esa/help-document.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/help.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/isearch-query-replace.lisp": {
+      "gui-caret": 3
+    },
+    "code/gui/clim-esa/isearch.lisp": {
+      "gui-caret": 2
+    },
+    "code/gui/clim-esa/kill-ring-view.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/lisp-indent-command.lisp": {
+      "gui-caret": 1
+    },
+    "code/gui/clim-esa/packages-menu.lisp": {
+      "gui-fallback": 1
+    },
+    "code/gui/clim-esa/word-motion.lisp": {
+      "gui-fallback": 3
+    },
+    "code/mode/mode-eval.lisp": {
+      "gui-caret": 1
+    }
+  }
+}
