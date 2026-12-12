@@ -192,6 +192,10 @@
 - **查光标/重影先查记录层，不要先对像素**：`editor {op:"records"}` 能直接说清
   「history 里有几条 `:CARET`、哪条在内容 wrapper 里」；像素差只会看到结果。
   两个会话同时改仓时，更要先看记录数（对方的改动会让你的像素基线在你脚下变绿）。
+- **CLIM 已有 transient decoration 层（CG6.3）**：`eikonal.clim:decoration-record` /
+  `note-decoration` / `pane-decorations` 是不进内容 history 的 role 层；2026-12-12
+  的 eikonal caret/selection **仍**录在内容 history（迁移等 UC1.6），所以查 eikonal
+  重影仍先看 `records`。新写的 CLIM 代码不要把 caret/selection/position 塞进 history。
 - **先用现成的界面工具**：结构/状态用 `editor {op:"records"/"state"}`，按键用
   `editor-act {op:"input"}`（真实 SDL，调用线程推、frame 线程读）；截图/墨量/PIL
   只用来量化「屏上到底有没有」，不要一上来就手写 SDL push 或对像素。
@@ -202,8 +206,10 @@
   像素（2026-12-11 实测 90k）。要像素就开离屏/停流的 frame，或者只比窗格外的一
   小块；能看记录数就不要看像素。
 - **CLIM 绘制默认只在 frame 线程；流式刷新是例外，但必须持 pane 的 paint lock**：
-  2026-12-11 起 worker 的 `document-surface-refresh` / `repaint-rect` 改成**不直接画**：
-  只置 pending 并排 `SURFACE-REFRESH-EVENT`，由 frame 线程重画；直接重画仍要锁。
+  2026-12-11 起 worker 的 `document-surface-refresh` / `repaint-rect` 改成**不直接画**；
+  2026-12-12 CG6.1/CG6.6 起它们只把 pane 局部 region 交给 CLIM 的唯一 damage 队列
+  （`queue-repaint`/`damage-sheet`），由 frame 线程 `flush-damage` 重画；旧的
+  `SURFACE-REFRESH-EVENT` 已删。直接重画仍要锁。
   查「谁擦了这块」用 `editor {op:"paint-trace"}`（线程/入口/脏区），不要先读代码猜。
   `document-surface-move-caret` / `refresh` / 任何会走到 `MEDIUM-DRAW-TEXT*` 的调用
   默认在 frame 线程（`lisp-eval thread:"frame"`）。聊天流式刷新在聊天线程画同一块

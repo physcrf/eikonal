@@ -10,6 +10,14 @@
 > 所有挂起 context，都需要 **context 树 + active path + modal layer**。本任务把
 > [focus-model.md](../focus-model.md) 的 L2 从“两层栈”改成上下文图，并清掉
 > FM2/FM3 之后留下的文档漂移。
+>
+> **第二版（2026-12-12 CG6/UC1 ownership 评审）**：本任务拥有 focus-context 树/
+> binding/active-path/事务；**CLIM focus 路由 API 归 CG6.5**，eikonal 的 port 写点
+> 迁移由 F4.4/F4.6 调 CG6.5 API 完成（`check-focus-port-writes ≤3` 是本任务的
+> 退出判据）；UC1.8 只把 cursor/selection/goal 接进 binding 叶子，不重建 binding。
+> F4.0 的“port 写点”仍只是**文档口径**，不是代码迁移；代码迁移在 F4.4/F4.6。
+> §7 把 `document-surface-*`/CLIM 文件标成 read-only 或 owned，避免和 CG6/UC1
+> 抢同一批文件。
 
 ## 0. 结论先行
 
@@ -29,7 +37,11 @@
   队列存请求并 revalidate；投影允许一次 `:deferred`，但 damage 完整、repair 幂等。
 - **文档收敛**：`focus-model.md` 的 C3/C4/C7/C11/C19/C30、owner、goal、unit、导出数、
   ASD、port 写点、表格/数学适配器状态、交叉引用都在 F4.0 一次改完；不把旧说法
-  留到实现后。
+  留到实现后。F4.0 只改**文档口径**；port 写点的代码迁移在 F4.4/F4.6，调用
+  CG6.5 的 `activate-sheet-input-focus`。
+- **focus API 边界**：CG6.5 只提供 CLIM 公共 focus 路由 API；本任务不新增第二套
+  port 写点，也不把 `*input-context*` 改造成 focus graph。UC1.8 只接
+  cursor/selection/goal，不重建 binding。
 
 ## 1. 现状与问题
 
@@ -47,7 +59,8 @@ FM1/FM2/FM3 已把 navigable/cursor/binding/projection 的纯层、manager、列
 - `goal` 在 focus-model 里是 projection state，UC1 又把它放进 `text-cursor`；
   两篇文档各写一套。
 - 文档还有 FM2 之后的漂移：`eikonal.focus.implementation` 不存在、192→341 导出、
-  6→13 port 写点、表格/数学适配器状态、`deactivate-binding` 是否存在。
+  6→13 port 写点（文档口径；代码迁移归 F4.4/F4.6）、表格/数学适配器状态、
+  `deactivate-binding` 是否存在。
 
 这些不是“实现没写完”那么简单：**栈模型本身表达不了非 LIFO 的焦点图**。FM4 先改
 模型，再改代码。
@@ -114,6 +127,8 @@ frame
 
 - 更新 [focus-model.md](../focus-model.md)：L2 上下文图、C3/C4/C7/C11/C19/C30、owner、
   goal、unit、ASD/导出、port 写点、表格/数学状态、交叉引用、§14 漂移表。
+  这里只改文档口径；port 写点的代码迁移在 F4.4/F4.6（调 CG6.5 API），
+  不在 F4.0 改产品代码。
 - 新增 `check-focus-context` 的红基线骨架：path/context/state 类型、active-path、
   scope-key、modal base-path；先只断言“现在没有统一 context 树”。
 - 静态清单：现有 binding-stack、manager modal-stack、pane snapshot、
@@ -170,14 +185,19 @@ frame
 
 - 每个 pane 一条 context 根 + 一份 live cursor；pane activate 切 active-id；
   分窗/关窗 suspend/abort；history 记 context-id，back/forward 激活整个 path。
+- **port focus 只经 CG6.5 API**：pane/frame activate 调
+  `activate-sheet-input-focus`/`deactivate-sheet-input-focus`；本片拥有调用点和
+  `check-focus-port-writes ≤3` 的收口，不新增直接 `setf port-keyboard-input-focus`。
+  CG6.5 API 未落时先留 wrapper，不自己写第二套 port 路由。
 - `frame-focus-state`（`:active/:inactive`）与 `frame-visibility`
   （`:visible/:obscured/:minimized/:hidden`）拆开；只有 focus-active+visible 收键。
 - 多 frame：各 frame 一条 active-path；OS focus 不跨 frame 共享 live 状态。
 - 测试：A→B→A、split/unsplit/close、minimize/restore、遮挡、失焦/恢复、
   多 frame 键闸。
 
-**退出**：`check-focus-pane-manager`/`check-multi-frame-focus`/`check-frame-focus`
-全绿；A→B→A 恢复 cursor/selection/goal。
+**退出**：`check-focus-pane-manager`/`check-multi-frame-focus`/`check-os-focus`
+全绿；A→B→A 恢复 cursor/selection/goal；`check-focus-port-writes ≤3`（OS restore
+的 2 个显式点保留）。
 
 ### F4.5 binding 叶子 / 策略合成（2 天）
 
@@ -197,7 +217,11 @@ frame
 **做**：
 
 - `focus-plan` from/to 改为 `focus-path` + context state 快照；`apply` 顺序含
-  context 激活/挂起、port focus、damage、scroll、IME、overlay；journal 逆序 undo。
+  context 激活/挂起、port focus、damage、scroll、IME、decoration；journal 逆序 undo。
+- **底层机制不在本任务重写**：port focus 调 CG6.5 的 API；damage 调 CG6.1 的
+  `damage-sheet`；decoration 调 CG6.3 的 `note-decoration`。FM4 只决定“何时调、
+  按什么顺序调”，不复制队列/层/port 表。若对应 CG6 切片未落，本片只留 wrapper/
+  旧路径，不自己补第二套机制。
 - queue 存请求（context-id/scope-key/cursor/reason/generation）；出队 revalidate/
   合并/丢弃过期；禁止把旧 `to-path` 再 apply。
 - `projection-status :deferred`：path/state 原子提交，投影/chrome 下一帧 repair；
@@ -207,7 +231,8 @@ frame
   repair；每键不构造 transition/plan。
 
 **退出**：`check-focus-transition`/`check-focus-protocol` 绿；新增
-`check-focus-queue`/`check-focus-degraded` 绿。
+`check-focus-queue`/`check-focus-degraded` 绿；`check-focus-port-writes ≤3`，
+且没有直接 `setf port-keyboard-input-focus`（只经 CG6.5 API）。
 
 ### F4.7 迁移 / 清理 / 文档（2–3 天）
 
@@ -237,10 +262,15 @@ frame
 5. **binding/owner**：owner 由 path 派生；command-table/capability/IME 沿路径合成；
    `focus-target` 只读。
 6. **事务**：from/to path + state；queue 请求 revalidate；abort 恢复 from-path；
-   `:deferred` damage 完整/repair 幂等；commit/abort 重复报错。
-7. **文档**：focus-model 与代码一致；C1–C31 状态表；§14 漂移表；无旧数字。
-8. **回归/活窗**：test/test-fast/focus-acceptance/smoke 按需跑；活窗 L3 完成；
+   `:deferred` damage 完整/repair 幂等；commit/abort 重复报错。apply 只调 CG6.1
+   damage/CG6.3 decoration/CG6.5 focus API，不复制底层队列/层。
+7. **port focus**：`check-focus-port-writes ≤3`；没有直接 `setf
+   port-keyboard-input-focus`；OS restore 的 2 个显式点经 CG6.5 API。
+8. **文档**：focus-model 与代码一致；C1–C31 状态表；§14 漂移表；无旧数字。
+9. **回归/活窗**：test/test-fast/focus-acceptance/smoke 按需跑；活窗 L3 完成；
    **没有 golden/活窗证据不算 GUI 完成**。
+10. **边界**：UC1.8 只接 cursor/selection/goal；CG6.5 只提供 CLIM API；本任务
+    不新增第二套 binding/port/decoration 机制。
 
 ## 6. 风险
 
@@ -254,6 +284,10 @@ frame
    F4.2/F4.6 记录 p50/p95，必要时惰性映射。
 5. **跨仓**：`eikonal.math` formula navigable 需要 pin + probe；不要只改 eikonal。
 6. **文档再次漂移**：每片结果写回 focus-model §14 和任务页 §8；数字以输出为准。
+7. **与 CG6.5 的接口**：API 未落时不要自己写 port 路由/表；先留 wrapper，等
+   CG6.5 落地再接。CG6.5 只提供 API，F4.4/F4.6 拥有调用点与 ≤3 的收口。
+8. **与 UC1.8 的边界**：binding 机制归本任务，UC1 只接 cursor/selection/goal；
+   不要让 UC1 在 binding 里长第二套 context/port 状态。
 
 ## 7. 拥有文件
 
@@ -265,21 +299,28 @@ frame
   [../../CHANGELOG.md](../../CHANGELOG.md)
 - 纯层：`code/focus/types.lisp`、`protocol.lisp`、`transaction.lisp`、`manager.lisp`、
   `projection.lisp`、`picker.lisp`、`packages.lisp`、`eikonal.focus.asd`、`tests.lisp`
-- GUI/base：`code/gui/clim-esa/focus-pane-manager.lisp`、
+- GUI/base（owned）：`code/gui/clim-esa/focus-pane-manager.lisp`、
   `focus-modal-manager.lisp`、`focus-target.lisp`、`gui-events.lisp`、
-  `document-surface*.lisp`、`question-focus.lisp`、`isearch*.lisp`、`smex.lisp`、
-  `ask-form.lisp`；`code/base/document-focus-*.lisp`、`document-session*.lisp`
+  `question-focus.lisp`、`isearch*.lisp`、`smex.lisp`、`ask-form.lisp`；
+  `code/base/document-focus-*.lisp`、`document-session*.lisp`（只改 focus-state
+  相关段）。
+- GUI（read-only）：`document-surface-{repaint,paint,hit-test,caret}.lisp` 归
+  CG6/UC1；本任务只通过它们的公开 hook 接 focus-state，不重写 geometry/damage。
+  `document-focus-view.lisp` 归 UC1.6，不改。
+- CLIM：read-only；focus API 由 CG6.5 交付，本任务只调用。
 - 跨仓：`eikonal.math/focus-navigable.lisp`（按 pin 协调，改完 `make pin`）
 - 探针：`dev/probes/check-focus-context.lisp`、`check-focus-scope.lisp`、
   `check-focus-modal-layer.lisp`、`check-focus-queue.lisp`、
-  `check-focus-degraded.lisp`；扩展 `check-focus-*`/`check-caret-*`
+  `check-focus-degraded.lisp`、`check-focus-port-writes`（existing，≤3）；扩展
+  `check-focus-*`；`check-caret-*` 由 CG6.3 改写，FM4 只复跑。
 
 ## 8. 结果（F4.0 文档部分）
 
 > 2026-12-12：focus-model 改为第三版（context 图/scope 代数/modal layer/active
-> path；C3/C4/C7/C11/C19/C30、owner、goal、unit、ASD、341 导出、13 port 写点、表格/
-> 公式状态、交叉引用、§14 漂移表）；新建本任务页并登记 tasks/README 与
-> documentation/README。未改产品代码；F4.1–F4.7 待开工。
+> path；C3/C4/C7/C11/C19/C30、owner、goal、unit、ASD、341 导出、13 port 写点
+> （文档口径；代码迁移在 F4.4/F4.6）、表格/公式状态、交叉引用、§14 漂移表）；
+> 新建本任务页并登记 tasks/README 与 documentation/README。未改产品代码；
+> F4.1–F4.7 待开工。
 
 ## 9. 相关
 
@@ -289,5 +330,7 @@ frame
 - FM2 S4bc：[2026-12-12-FM2-S4bc-child-environment-focus.md](../archive/2026-12-archive-batch10.tar.gz)
 - FM3：[2026-12-12-FM3-ask-pane-form.md](../archive/2026-12-archive-batch10.tar.gz)
 - UC1：[2026-12-12-UC1-document-cursor-projection.md](2026-12-12-UC1-document-cursor-projection.md)
+- CG6 投影运行时（CG6.5 focus API / decoration / damage 的 owner）：
+  [2026-12-12-CG6-clim-projection-runtime.md](2026-12-12-CG6-clim-projection-runtime.md)
 - 任务规则：[tasks/README.md](README.md)
 - 不设门禁：[no-gates.md](../no-gates.md)

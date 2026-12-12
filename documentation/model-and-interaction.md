@@ -49,7 +49,10 @@ UC1 的落地合同（任务页 §0.3/§0.4，2026-12-12）。实现迁移中时
 | drag anchor / hover | transient interaction | 手势状态；拖选结束写 cursor，不成为选区真相 |
 | geometry / damage | projection | 派生；不存内容/指针 |
 | output record / history | display | 派生；record 是重放真相，不是内容真相 |
-| OS/port focus | platform | 输入路由；不是 cursor |
+| damage 队列 / repaint / paint lock | `eikonal.clim`（CG6.1） | 唯一队列 `queue-repaint`；worker 只入队，frame 线程 `flush-damage` 画 |
+| decoration 层（caret/selection/preedit） | `eikonal.clim`（CG6.3） | transient 层；不进内容 history；层序/IME 锚点由 CLIM 管 |
+| interaction target | projection（CG6.4） | 位置/范围命中是瞬态 target；presentation 仍管对象级 |
+| OS/port focus | platform | 输入路由；不是 cursor；eikonal 调用点只经 CG6.5 API（迁移归 FM4） |
 
 **内容权威源按 backend 分权**（同一 backend 内不得有第二份）：`:BUFFER`/`:TREE`
 的源是节点树；`:BUILDER`/chat 的源是 builder/message list，document 是投影。
@@ -79,7 +82,9 @@ buffer 文本、markdown blocks、聊天摊平属性、text index、layout cache
 | view-services | 每个 view 必须实现的投影协议（geometry/命中/ensure-visible/scroll） |
 | focus-transition | 一次 binding 转移的事务对象：`:pending/:committed/:aborted` + journal（[focus-model](focus-model.md) §3） |
 | focus-plan | 转移计划：纯值 + damage/effect 描述；apply 才产生副作用 |
-| damage | 旧/新 geometry 的差：`(geometry-rect, revision)` 集合；不是 geometry（[focus-model](focus-model.md) §4.4） |
+| damage | 旧/新 geometry 的差：`(geometry-rect, revision)` 集合；不是 geometry（[focus-model](focus-model.md) §4.4）；CLIM 侧入队单位是 pane 局部 region |
+| decoration | pane 内按 role（`:selection`/`:caret`/`:preedit`/`:hover`）分层的瞬态绘制记录；不是 presentation，不进内容 history |
+| interaction-target | 瞬态位置命中：`type`/`value`/pane 局部 `region`/`capabilities`/`revision`/可选 `presentation`；presentation 优先 |
 | generation | binding 转移计数；异步回调按它丢弃过期结果 |
 
 ## 3. 跨主题不变量
@@ -131,10 +136,19 @@ buffer 文本、markdown blocks、聊天摊平属性、text index、layout cache
 - **显示**：帧几何/重画的单一 owner 与 `paint-trace` 见
   [clim-foundation](clim-foundation.md) 与 2026-12-11 的
   [frame-geometry ledger](tasks/bugs/2026-12-11-gui-frame-geometry.md)。
-- **UC1 迁移中**（2026-12-12）：`document-cursor` 仍是独立的 buffer cursor 类、
-  goal 还在 site 与 pane 两处、mark/selection 至少四个写点、focus 投影协议零生产
-  调用。I10 的 `.md` 部分仍有跨仓第二份文本（`:raw`/`:plain`/整文件 `source`），
-  单独开 `eikonal.markdown` 窗口；M1 结论按“audited + 合同落盘”写。状态见
+- **CG6 投影运行时已落 CLIM，eikonal geometry adapter 已接**（2026-12-12）：
+  damage/repaint（CG6.1）由 eikonal 使用；`document-focus-view`（UC1.6）是
+  document 几何/命中的唯一实现者，`document-surface-pane` 继承
+  `projection-pane-mixin` 并转发；caret 移动的 dirty 走
+  `cursor-delta`/`damage-between` + CG6 `damage-sheet`（UC1.7）。**caret/selection
+  仍记在内容 history**，迁 CLIM decoration 归 CG6.3 的后续窗口；display truth 的
+  「content history + decoration layer」改写不在 UC1 提前做。
+- **UC1 迁移完成（带偏差）**（2026-12-12）：`document-cursor` 是
+  `focus:text-cursor` 的兼容子类；选区/goal 只在 cursor（anchor/active/goal），
+  site/pane/view-state 都是投影；focus 投影协议已接进 GUI 几何/命中/damage。
+  I10 的 `.md` 部分仍有跨仓第二份文本（`:raw`/`:plain`/整文件 `source`），
+  单独开 `eikonal.markdown` 窗口；M1 结论按“audited + 合同落盘”写。L2 焦点绑定
+  拆成 UC2（FM4 未开工）。状态见
   [UC1 任务页](tasks/2026-12-12-UC1-document-cursor-projection.md) §1.5/§8。
 
 ## 6. 相关

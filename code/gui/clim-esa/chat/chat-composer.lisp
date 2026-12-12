@@ -669,13 +669,8 @@ composer 自己的重绘和**输入窗格**的重绘都要叫它 —— 输入�
       (when (and outer-l
                  (>= (- outer-r outer-l) 2)
                  (>= (- outer-b outer-t) 2))
-        (eikonal.clim:with-sheet-medium
-            (medium pane)
-          (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
-            (unwind-protect
-                 (progn
-                   (setf (eikonal.clim:medium-clipping-region medium)
-                         eikonal.clim:+everywhere+)
-                   (chat-draw-composer-decoration pane :task-bar task-bar))
-              (setf (eikonal.clim:medium-clipping-region medium)
-                    old-clip))))))))
+        ;; CG6.6：装饰层的临时裁剪走 CLIM 的 WITH-DRAWING-CLIP（不继承旧
+        ;; clip，和原来把 clip 设成 +EVERYWHERE+ 等价）。
+        (eikonal.clim:with-drawing-clip
+            (pane eikonal.clim:+everywhere+ :intersect nil)
+          (chat-draw-composer-decoration pane :task-bar task-bar))))))

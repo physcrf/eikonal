@@ -196,41 +196,37 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
                            (eikonal.theme:face-ink :default :background nil))
                          eikonal.clim:+white+)))
     ;; 组合串是临时层：不擦底就会和已排正文叠在一起（V5）。
-    (eikonal.clim:with-sheet-medium (medium pane)
-      (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
-        (unwind-protect
-             (progn
-               ;; 组合串是临时层：填背景 + 右缘裁剪，不越过自己的宽度压到后文。
-               (when text-width
-                 (setf (eikonal.clim:medium-clipping-region medium)
-                       (eikonal.clim:region-intersection
-                        old-clip
-                        (eikonal.clim:make-rectangle* x (- baseline ascent)
-                                                      (+ x text-width)
-                                                      (+ baseline descent))))
-                 (eikonal.clim:draw-rectangle* pane x (- baseline ascent)
-                                               (+ x text-width) (+ baseline descent)
-                                               :filled t :ink background))
-               (eikonal.clim:draw-text* pane text x baseline)
-               (when text-width
-                 (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
-                                          (+ x text-width) (- (+ baseline descent) 1)
-                                          :ink (or (with-noted-errors ()
-                                                     (eikonal.theme:face-ink :link :foreground nil))
-                                                   eikonal.clim:+blue+)))
-               (let ((caret-x (+ x (if (plusp caret)
-                                       (or (with-noted-errors ()
-                                             (eikonal.clim:stream-string-width
-                                              pane (subseq text 0 caret)))
-                                           0)
-                                       0))))
-                 ;; CG1.3：IME 组合串里的 caret 也走高亮记录。
-                 (eikonal.clim:replay-output-record
-                  (eikonal.typesetting.clim:add-typeset-highlight-record
-                   pane caret-x (- baseline ascent) 2 (+ ascent descent)
-                   :ink (document-surface-caret-ink) :role :caret)
-                  pane)))
-          (setf (eikonal.clim:medium-clipping-region medium) old-clip))))))
+    ;; CG6.6：临时裁剪走 CLIM 的 WITH-DRAWING-CLIP，不再自己碰 medium/clip。
+    (eikonal.clim:with-drawing-clip
+        (pane (if text-width
+                  (eikonal.clim:make-rectangle* x (- baseline ascent)
+                                                (+ x text-width)
+                                                (+ baseline descent))
+                  eikonal.clim:+everywhere+))
+      ;; 组合串是临时层：填背景 + 右缘裁剪，不越过自己的宽度压到后文。
+      (when text-width
+        (eikonal.clim:draw-rectangle* pane x (- baseline ascent)
+                                      (+ x text-width) (+ baseline descent)
+                                      :filled t :ink background))
+      (eikonal.clim:draw-text* pane text x baseline)
+      (when text-width
+        (eikonal.clim:draw-line* pane x (- (+ baseline descent) 1)
+                                 (+ x text-width) (- (+ baseline descent) 1)
+                                 :ink (or (with-noted-errors ()
+                                            (eikonal.theme:face-ink :link :foreground nil))
+                                          eikonal.clim:+blue+)))
+      (let ((caret-x (+ x (if (plusp caret)
+                              (or (with-noted-errors ()
+                                    (eikonal.clim:stream-string-width
+                                     pane (subseq text 0 caret)))
+                                  0)
+                              0))))
+        ;; CG1.3：IME 组合串里的 caret 也走高亮记录。
+        (eikonal.clim:replay-output-record
+         (eikonal.typesetting.clim:add-typeset-highlight-record
+          pane caret-x (- baseline ascent) 2 (+ ascent descent)
+          :ink (document-surface-caret-ink) :role :caret)
+         pane)))))
 
 (defun %document-surface-note-caret-position (pane x y width height)
   "告诉 port 光标位置，给输入法放候选窗；失败不影响重画。"
@@ -1239,24 +1235,12 @@ history 里同时有一条 wrapper 内的旧 CARET 和一条根上的新 CARET�
   (document-surface-paint-overlay-live pane)
   (schedule-inline-animation-tick pane))
 
-(defvar *document-surface-paint-locks*
-  (make-hash-table :test #'eq :weakness :key)
-  "每块 surface 一把重画锁（弱键：窗格没了锁跟着走）。
-
-访问这张表本身也要锁：`DOCUMENT-SURFACE-PAINT-LOCK` 可能从 frame 线程和聊天线程
-同时进来，普通 hash table 的并发读写是 2026-12-11 `LINE-METRICS` 崩溃的同一类问题。")
-
-(defvar *document-surface-paint-locks-lock*
-  (eikonal.clim.sys:make-lock "eikonal document surface paint locks")
-  "保护 `*DOCUMENT-SURFACE-PAINT-LOCKS*` 的建表/查找。")
-
+;;; CG6.1: 每块 surface 的重画锁改由 CLIM 的 damage 层提供（PANE-PAINT-LOCK），
+;;; 这样 FLUSH-DAMAGE 与聊天流式的直接绘制共享同一把递归锁。这里只保留名字与
+;;; 宏，旧调用点不用动。
 (defun document-surface-paint-lock (pane)
-  "PANE 的重画锁；没有就造一把。"
-  (eikonal.clim.sys:with-lock-held (*document-surface-paint-locks-lock*)
-    (or (gethash pane *document-surface-paint-locks*)
-        (setf (gethash pane *document-surface-paint-locks*)
-              (eikonal.clim.sys:make-recursive-lock
-               "eikonal document surface paint")))))
+  "PANE 的重画锁；由 CLIM 的 damage 层按 sheet 提供（同一块 surface 一把）。"
+  (eikonal.clim:pane-paint-lock pane))
 
 (defmacro document-surface-with-paint-lock ((pane) &body body)
   "在 PANE 的重画锁里跑 BODY（递归锁：同一线程嵌套调用安全，不同线程互斥）。
@@ -1291,7 +1275,7 @@ surface 的重画是「擦介质 → 清/重录输出历史 → replay → 画�
 ;;;   2. **重画归 frame 线程**。此前流式刷新在聊天线程里直接画，只靠
 ;;;      DOCUMENT-SURFACE-WITH-PAINT-LOCK 互斥：锁把绘制变原子，没把所有权变正确
 ;;;      （见 72e0fc97）。这里改成：不在 frame 线程的重画只登记 + 排一个事件，
-;;;      由 frame 线程的 `SURFACE-REFRESH-EVENT` 处理器真正重画。
+;;;      由 frame 线程消费 CLIM damage 队列（`:ROLE :REFRESH`）后真正重画。
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +paint-trace-limit+ 256)
@@ -1362,16 +1346,10 @@ trace answers \"which path painted last\" rather than \"some code drew\"."
           (push entry out))))))
 
 ;;; Deferred refresh: requested off the frame thread, drawn on the frame thread.
-
-(defclass surface-refresh-event (eikonal.clim:window-event)
-  ()
-  (:documentation "Queued by a worker thread; the frame thread does the redraw."))
-
-(defvar *pending-surface-refreshes* (make-hash-table :test #'eq)
-  "Pane -> T while one SURFACE-REFRESH-EVENT for it is still queued.")
-
-(defvar *pending-surface-refreshes-lock*
-  (eikonal.clim.sys:make-lock "eikonal pending surface refreshes"))
+;;;
+;;; CG6.6: the application-side SURFACE-REFRESH-EVENT / pending table is gone.
+;;; A worker calls DAMAGE-SHEET with :ROLE :REFRESH (CG6.1's one queue); the
+;;; frame thread flushes it and REPAINT-REGION dispatches to the full redraw.
 
 (defun surface-refresh-on-frame-thread-p ()
   "True when the caller may draw. NIL only when another thread owns the frame.
@@ -1381,20 +1359,6 @@ headless tests that never create a frame leave it NIL and keep drawing inline."
   (let ((owner eikonal.base:*editor-thread*))
     (or (null owner)
         (eq owner sb-thread:*current-thread*))))
-
-(defun %defer-surface-refresh (frame pane source)
-  "Queue PANE's refresh for the frame thread; answer :DEFERRED when queued."
-  (record-paint-event frame pane :refresh source nil t)
-  (eikonal.clim.sys:with-lock-held (*pending-surface-refreshes-lock*)
-    (unless (gethash pane *pending-surface-refreshes*)
-      (setf (gethash pane *pending-surface-refreshes*) t)
-      (handler-case
-          (eikonal.clim.extensions:schedule-event
-           pane (make-instance 'surface-refresh-event :sheet pane) 0)
-        (error ()
-          (remhash pane *pending-surface-refreshes*)
-          (return-from %defer-surface-refresh nil)))))
-  :deferred)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 绘制
@@ -1549,12 +1513,14 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
     (when (and pane frame)
       ;; 绘制只归 frame 线程（AGENTS.md「CLIM 绘制默认只在 frame 线程」）。流式刷新
       ;; 以前在聊天线程里画，靠 paint lock 串行化；锁没让所有权正确，只让交错变慢。
-      ;; 这里把「不在 frame 线程」的重画排成事件，由 frame 线程的
-      ;; SURFACE-REFRESH-EVENT 处理器执行（见文件上方 PAINT TRACE 一节）。
+      ;; CG6.6：worker 只把整块 region 交给 CG6.1 的唯一 damage 队列；frame 线程
+      ;; flush 时按 :ROLE :REFRESH 调回这里做整块重画。
       (when (and (not (surface-refresh-on-frame-thread-p))
                  (eikonal.clim:sheet-grafted-p pane))
-        (when (%defer-surface-refresh frame pane :refresh)
-          (return-from document-surface-refresh :deferred)))
+        (record-paint-event frame pane :refresh :damage-queue nil t)
+        (eikonal.clim:damage-sheet pane (eikonal.clim:sheet-region pane)
+                                   :role :refresh :source :refresh)
+        (return-from document-surface-refresh :deferred))
       (record-paint-event frame pane :refresh :inline eikonal.clim:+everywhere+)
       (when *document-surface-refresh-instrumentation*
         (incf *document-surface-refresh-count*))
@@ -1569,18 +1535,4 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
           (when start
             (setf *document-surface-last-refresh-ms*
                   (%document-surface-milliseconds-since start))))))))
-
-(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
-                                      (event surface-refresh-event))
-  "A worker thread asked for a refresh; the frame thread is doing it here.
-
-Runs on the frame thread by construction (the event queue is the frame's), so
-DOCUMENT-SURFACE-REFRESH draws inline from this point on."
-  (let ((pane (eikonal.clim:event-sheet event)))
-    (eikonal.clim.sys:with-lock-held (*pending-surface-refreshes-lock*)
-      (remhash pane *pending-surface-refreshes*))
-    (when (and (typep pane 'document-surface-pane)
-               (eikonal.clim:sheet-grafted-p pane)
-               (eikonal.clim:pane-frame pane))
-      (document-surface-refresh pane))))
 

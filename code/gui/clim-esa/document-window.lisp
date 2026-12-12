@@ -106,6 +106,14 @@
             (setf (document-window-pane-scroll pane) limit)))
         (schedule-document-window-animation-tick pane)))))
 
+;;; CG6.1: the damage queue paints a document window by running its display
+;;; function under a medium clip (REPAINT-PANE-RECTS passes the function
+;;; dynamically; new callers may just queue damage).
+(defmethod eikonal.clim:repaint-region ((pane document-window-pane) region)
+  (declare (ignore region))
+  (funcall (or *pane-repaint-function* #'document-window-display)
+           (eikonal.clim:pane-frame pane) pane))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Frame
 ;;; ---------------------------------------------------------------------------

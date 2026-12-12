@@ -105,7 +105,7 @@
 
 ### 当前任务
 
-**当前任务：UC1 已开工（UC0–UC1.3 完成，2026-12-12；UC1.4 起未开工）；FM4 焦点上下文图已立（design，F4.0 文档收敛已完成，代码未开工）；CG6 CLIM 投影运行时已规划（design，2026-12-12，未开工）。**
+**当前任务：UC1 完成（带偏差，2026-12-12：UC0–UC1.7 完成，UC1.8 拆 UC2，UC1.9 收口；L2 焦点绑定未统一）；FM4 焦点上下文图已立（design，F4.0 文档收敛已完成，代码未开工）；CG6 CLIM 投影运行时已完成（带偏差，2026-12-12：CLIM 侧 CG6.0–6.6 落，eikonal adapter 由 UC1.6/1.7 接上）。**
 UC1（[任务页](tasks/2026-12-12-UC1-document-cursor-projection.md)）是 DC1 之后的
 根基统一规划：document 是 Lisp 对象序列/内容真相，cursor 是指向对象的指针
 （location+position+revision，加选区/goal），GUI 是两者的投影。统一口径是
@@ -114,29 +114,44 @@ document 是投影）、pointer 唯一、projection 完整：`document-cursor` �
 `focus:text-cursor` 兼容子类；site/pane/view-state 的 mark/selection 全部投影
 （mark 是可写代理或 per-view site）；子环境 scope 用 `navigable=` 而不是 wrapper
 的 `EQ`；geometry/hit-test/IME/damage 走 focus 协议；全单位 parity；子环境单入口；
-L2 binding。切片 UC0–UC9；UC0 已完成（红基线探针 4 个 + 读点脚本，四个决定写进
+L2 接入（binding 机制归 FM4）。UC1.6/1.7 是 CG6 的 projection/damage adapter，
+UC1.8 是 FM4 binding 叶子的状态接入；port 写点迁移归 FM4。切片 UC0–UC9；UC0 已完成（红基线探针 4 个 + 读点脚本，四个决定写进
 任务页 §0.8，静态清单在 §1.5）；UC1.1 已完成（content-truth 31/0、chat 投影标
 :builder、tree text index 加 edit-epoch、buffer 的 annotations 只剩 decorations
 一份；合同 §1.1 + I10–I14 落进 model-and-interaction）；UC1.2 也已完成
 （`document-cursor` 是 `focus:text-cursor` 子类、`navigable=` 结构身份、11 个单位
 含 `:line-start`，parity 1025/0）；UC1.3 完成（`current-cursor` 返回 session
-cursor、`%caret-cache`/point 同步删除、GUI `edit:point` 读点清零）。UC1.4 起
-未开工，状态以任务页 §8 为准。
+cursor、`%caret-cache`/point 同步删除、GUI `edit:point` 读点清零）；UC1.4 完成
+（selection-active-p/goal 进 cursor，site/pane/view-state 的 mark/selection 全部
+投影；`check-selection-single-truth` 40/0）；UC1.5 完成（只读 focus-mode、公式
+方向键单入口、pointer-coverage 73/0、child-focus-routing 16/0、跨仓 formula
+navigable 12/0）；UC1.6 完成（`document-focus-view` 唯一几何/命中实现者，surface
+继承 `projection-pane-mixin`，projection-total 7/0、cursor-single-truth 20/0）；
+UC1.7 完成（caret dirty 走 cursor-delta/damage-between + CG6 damage-sheet，
+cursor-damage 11/0）。UC1.8 拆成 UC2（FM4 binding 未开工）；UC1.9 随本任务收口，
+状态以任务页 §8 为准。
 FM4（[任务页](tasks/2026-12-12-FM4-focus-context-graph.md)）是焦点模型的收敛规划：
 **嵌套不能只靠栈**，改成 `focus-context` 树 + 每 frame 一条 active-path + modal
 layer + scope 代数（enter/exit/suspend/resume/reconcile/reanchor）；`binding` 只是
 叶子投影，owner/command-table/capability/IME 沿路径合成；一个 view 一份 live
 cursor，挂起 context 存 `focus-state` 快照；goal 归 `text-cursor`。同时清掉
 [focus-model.md](focus-model.md) 在 FM2/FM3 之后的漂移（C3/C4/C7/C11/C19/C30、owner、
-unit、341 导出、13 port 写点、表格/公式适配器状态、交叉引用）。切片 F4.0–F4.7；
+unit、341 导出、13 port 写点的文档口径、表格/公式适配器状态、交叉引用）。
+13 port 写点的代码迁移在 F4.4/F4.6 调 CG6.5 API，≤3 由 FM4 收口；binding 归
+FM4，UC1.8 只接 cursor/selection/goal。切片 F4.0–F4.7；
 F4.0 文档部分已完成，F4.1–F4.7 未开工，状态以任务页 §8 为准。
 CG6（[任务页](tasks/2026-12-12-CG6-clim-projection-runtime.md)）是 CLIM 侧的投影
 运行时规划：`eikonal.clim` 是自己的 GUI 库、不跟上游，因此把 pane 级 damage/repaint、
-projection-pane 生命周期、caret/selection overlay、interaction target、focus routing
-收进 CLIM；document/cursor/typesetting 仍留在 eikonal，`eikonal.focus` 保持纯层。
+projection-pane 生命周期、caret/selection decoration、interaction target、focus
+路由 API 收进 CLIM；document/cursor/typesetting 仍留在 eikonal，`eikonal.focus`
+保持纯层。
 presentation 继续服务对象级交互，不泛化到 gap 级 caret；caret/selection 走 transient
-target。切片 CG6.0–CG6.6；CG6.1–6.3 是 UC1.6/1.7 的前置，CG6.4/6.5 分别等 UC1.5 与
-FM4 binding。未开工，状态以任务页 §10 为准。
+target。切片 CG6.0–CG6.6；**CG6.0+6.1 先行**（UC1.7 即可接），**CG6.2 泛型先落**
+（UC1.6 并行），CG6.3 在 UC1.6 后，CG6.4/6.5 分别等 UC1.5/1.6 与 FM4 binding；
+CG6.5 只交付 CLIM API，eikonal port 迁移归 FM4。**CLIM 侧已落（2026-12-12）：**
+damage/projection/decoration/interaction/focus API 与 eikonal 局域重画/删
+SURFACE-REFRESH-EVENT 完成；projection/decoration/interaction 的 eikonal adapter
+等 UC1.6/UC1.5，port 调用点归 FM4。数字与偏差以任务页 §10 为准。
 FM1/FM2 全局/FM2 S4bc/FM3/DC1 与 SD1/RK1/EA1/EV1/VR1/MM1/DR1/UP1/CG5/CG3
 均已完成，随 [batch10](archive/2026-12-archive-batch10.tar.gz) 归档（2026-12-12，
 含 5 张 live 截图）；当时的切片、证据、偏差与现行替代以包内文件为准。EM1/EM2/EM3

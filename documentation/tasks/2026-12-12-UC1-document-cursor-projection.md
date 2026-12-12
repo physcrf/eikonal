@@ -1,10 +1,16 @@
 # UC1 根基统一：document 对象序列 + cursor 指针 + GUI 投影（设计）
 
-> 状态：**in-progress（2026-12-12：UC0–UC1.3 完成；UC1.4 起未开工）**。拥有文件：本文件、
+> 状态：**完成（带偏差，2026-12-12：UC0–UC1.7 完成；UC1.8 拆成 UC2，等 FM4 binding；UC1.9 随本任务收口）**。拥有文件：本文件、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。第三版按 2026-12-12 评审修订：内容权威源按
 > backend 分权（§0.5）、site/cursor 基数（§0.6）、scope 身份（§0.7）、读路径探针
 > 与跨仓消费者扫描；方向与切片不变。
+>
+> **第四版（2026-12-12 CG6/FM4 ownership 评审）**：UC1.6/1.7 改为 CG6 投影运行时的
+> **adapter**（damage 队列/repaint/decoration 归 CG6，几何/damage 计算仍归 UC1）；
+> UC1.8 改为 FM4 binding 叶子的**状态接入**（binding/context/port 迁移归 FM4，
+> CLIM focus API 归 CG6.5）。§0.9 是三份任务页共用的 ownership 表；§7 把
+> `focus-*`/`document-surface-*` 分成“拥有”和“只读消费”，不再假装文件不重叠。
 >
 > **模型口径（用户 2026-12-12 确认）**：
 > document 是 Lisp 对象序列/树，存内容与显示内容的真相；cursor（焦点/光标）是
@@ -221,6 +227,34 @@ pointer = location(
 - `make pin` 只记录 eikonal/clim/harness，**不记录 eikonal.math**；UC1.5 的
   “math 改完 `make pin`”要改为在结果里记 math 的 HEAD 与 formula navigable
   探针输出（或先扩 pin 脚本，单独开窗口）。
+
+### 0.9 跨任务 ownership（2026-12-12 与 CG6/FM4 对齐）
+
+| 机制 | 唯一 owner | UC1 的角色 |
+| --- | --- | --- |
+| document 节点/内容、cursor/selection/goal | **UC1** | 本任务拥有 |
+| document 的 layout/geometry/hit-test **实现** | **UC1.6** | 实现 CG6.2 的 projection 方法 |
+| damage 队列/repaint、projection 生命周期、decoration 层、interaction target | **CG6** | 只产 region/target；不建队列/层 |
+| CLIM 公共 focus 路由 API | **CG6.5** | 只调用；不写 `port-keyboard-input-focus` |
+| focus-context 树、binding、active-path、事务 | **FM4** | 只把 cursor/selection/goal 接进叶子 |
+| eikonal 的 port 写点迁移 | **FM4**（F4.4/F4.6） | 不认领 `≤3` 数字 |
+| binding 里的 cursor/selection/goal 接入 | **UC1.8** | 只接状态，不重建 binding |
+
+**由此改写的切片**：
+
+- **UC1.6**（投影几何 + 命中）= CG6.2 的 adapter：`document-focus-view` 是唯一
+  几何实现者；`document-surface-pane` 只转发；不建 CLIM 队列/decoration。
+- **UC1.7**（投影 damage）= CG6.1 的 adapter：只产 `cursor-delta`/`damage-between`
+  region 并调用 CG6 的 `damage-sheet`；repaint/队列/`SURFACE-REFRESH-EVENT` 删除归
+  CG6.1，UC1 不删。
+- **UC1.8**（L2 接入）= FM4 binding 叶子的状态接入：binding 机制、context 树、
+  port 写点归 FM4；UC1 只保证 cursor/selection/goal 随 binding 恢复。`check-focus-binding`
+  由 UC1 新建；`check-focus-port-writes ≤3` 是 FM4 的退出判据，UC1 只读引用。
+
+**文件规则**：`document-focus-view.lisp`、`document-surface-{hit-test,caret}.lisp`
+是 UC1 拥有；`document-surface-{repaint,paint}.lisp` 的机制段归 CG6，UC1 只改
+adapter 调用点；`focus-pane-manager`/`focus-target`/`gui-events`/`question-focus`/
+`isearch`/`smex` 归 FM4，UC1 不改。共享文件同一时间只开一个窗口。
 
 ## 1. 现状：三层各自的分叉
 
@@ -740,7 +774,7 @@ UC1.3 后基线：**55** 个读点（GUI 49），按类别：
 - 退出：GUI 0 个 `edit:point` caret 读点（以 UC0 的 `check-cursor-reads.py`
   为准）；pane/multi-frame 探针绿。
 
-### UC1.4 选区 + goal 唯一（3–4 天）
+### UC1.4 选区 + goal 唯一（3–4 天；**完成 2026-12-12**，见 §8）
 
 **做**：
 
@@ -758,7 +792,7 @@ UC1.3 后基线：**55** 个读点（GUI 49），按类别：
   不回归。
 - 退出：所有 mark/selection/goal 写点只剩 cursor 一处；行为与旧版逐项一致。
 
-### UC1.5 指针可跳转 + 子环境单入口（2–3 天）
+### UC1.5 指针可跳转 + 子环境单入口（2–3 天；**完成 2026-12-12**，见 §8）
 
 **做**：
 
@@ -779,46 +813,68 @@ UC1.3 后基线：**55** 个读点（GUI 49），按类别：
 - 退出：任意对象位置可放 cursor；一个入口；数学方向键/表格 Tab/点击逐项
   一致；只读 session 可移动/选择不可编辑；pin 后跨仓探针全绿。
 
-### UC1.6 投影几何 + 命中（2–3 天）
+### UC1.6 投影几何 + 命中（2–3 天；CG6.2 adapter；**完成 2026-12-12**，见 §8）
+
+**依赖**：CG6.2 的 projection 泛型先落（约 1 天）；本片不建 CLIM 队列/生命周期。
 
 **做**：
 
 - `eikonal.editor.surface:document-focus-view` +
   `view-location-geometry`/`view-cursor-geometry`/`view-cursor-at-point`；
-  document/table/formula 的 `navigable-hit-test`（GUI 方法）；
-  GUI caret rect/IME/click 改走协议（IME 的 `note-text-input-position` 调用点在
-  `gui-layout.lisp` 与 `document-surface-paint.lisp`）；旧入口降为内部或删除。
+  实现这些 projection 方法背后的几何函数（revision/layout/content-region/
+  caret-region/hit-test/position-region/ensure-visible）；`document-surface-pane`
+  上的泛型方法只转发，不在 pane 里存第二套几何。
+- `document-focus-view` 是**唯一几何实现者**；`document-surface-pane` 只继承
+  `projection-pane-mixin` 并转发，不存第二套 geometry cache/hit-test。
+- document/table/formula 的 `navigable-hit-test`（GUI 方法）返回 CG6.4 需要的
+  target；本片只做几何/命中，不做 target 分派。
 - 处理多 pane/只读/折叠/软换行/表格 cell/公式 token 的几何；缓存随 layout
-  revision 失效。
+  revision 失效。IME 只提供 `projection-caret-region`；把
+  `note-text-input-position` 迁到 decoration 自动锚点归 CG6.3，本片不改。
 - 探针：`check-projection-total`（每个 cursor location 有 geometry；
-  geometry→point→cursor 命中可逆；selection rects；IME 锚点；ensure-visible）。
-- 退出：GUI 0 个第二几何/命中入口；投影完整探针绿。
+  geometry→point→cursor 命中可逆；selection rects；caret region；
+  ensure-visible）；`check-pointer-coverage`、`check-child-focus-routing`；
+  `check-formula-navigable` 由 UC1.5 建，不在本片认领。
+- 退出：`check-projection-total` 绿；GUI 0 个第二几何/命中入口；
+  `document-surface-pane` 无几何缓存；CLIM 侧零 document 类型。
 
-### UC1.7 投影 damage（2 天）
+### UC1.7 投影 damage（2 天；CG6.1 adapter；**完成 2026-12-12**，见 §8）
+
+**依赖**：CG6.1 的唯一 damage 队列（`queue-repaint`/`damage-sheet`）已落。
 
 **做**：
 
 - caret/selection repaint 用 `cursor-delta`/`damage-between` 产 dirty；
-  CLIM region 映射；保留 record replay。
-- 处理旧/新 metrics、selection 多矩形、滚动/clip、IME preedit、覆盖层。
-- 探针：`check-cursor-damage`（old/new rect 覆盖、selection 矩形、滚动/IME
-  不残留）；`check-repaint-idempotence` 6/0、`check-caret-records` 10/0、
-  `check-chat-caret-repaint` 14/0、`check-paint-concurrency` 6/0。
-- 退出：无残影/闪烁；damage 面积不升；p95 不劣于当前 2×。
+  按 CG6 的 API 调 `damage-sheet`（pane 局部 region）；**不自建队列、不改
+  `SURFACE-REFRESH-EVENT`、不删 pending**——那些归 CG6.1。
+- 处理旧/新 metrics、selection 多矩形、滚动/clip；decoration/IME preedit 的层序
+  归 CG6.3，本片不重写 caret 记录。
+- 探针：`check-cursor-damage`（本片新建：old/new rect 覆盖、selection 矩形、
+  滚动不残留）；`check-repaint-idempotence`、`check-chat-caret-repaint`、
+  `check-paint-concurrency` 不回归；`check-caret-records`/`check-caret-roles`
+  在本片仍是 existing 不变量（CG6.3 才改写）。
+- 退出：无残影/闪烁；damage 面积不升；p95 不劣于当前 + 噪声（不用 2× 兜底）；
+  GUI 只有一个 damage 调用入口；没有第二套 repaint 队列。
 
-### UC1.8 L2 binding（3–4 天）
+### UC1.8 L2 接入（3–4 天；FM4 binding 叶子；**拆成 UC2，2026-12-12**）
+
+**依赖**：FM4 F4.1/F4.5 的 context/binding 叶子 + CG6.5 的 focus API。
+**不拥有**：binding 机制、focus-context 树、port 写点迁移（均归 FM4）。
 
 **做**：
 
-- 主编辑 pane 激活创建/切换 binding；`focus-target` 变派生；port focus
-  收敛；modal 栈复用。
-- 处理 OS focus/minimize/restore、多 frame、分窗、临时窗口、help/overlay。
-- 探针：`check-focus-pane`/`check-focus-modal`/`check-multi-frame-focus`/
-  `check-focus-protocol`；新 `check-focus-binding`；OS focus restore。
-- 退出：主编辑焦点是 binding；port writes ≤3；A→B→A、失焦/恢复、多 frame
-  全绿。
+- 把 UC1 的 cursor/selection/goal 放进 binding 叶子的 `focus-state`，保证
+  `focus-plan` 的 from/to 快照能恢复；`focus-target` 的只读投影由 FM4 提供，
+  UC1 不改它的 owner 逻辑。
+- 处理 A→B→A、OS focus/minimize/restore、多 frame、分窗、临时窗口；只调用
+  FM4/CG6.5 的入口，不直接写 `port-keyboard-input-focus`。
+- 探针：`check-multi-frame-focus`、`check-focus-protocol`（existing）；
+  新 `check-focus-binding`（本片建）；`check-focus-port-writes ≤3` 是 FM4 的
+  退出判据，UC1 只读引用，不重复计数。
+- 退出：主编辑焦点是 FM4 的 binding 叶子；A→B→A 恢复 cursor/selection/goal；
+  没有第二套 binding/port 写点；`check-focus-binding` 绿。
 
-### UC1.9 清理/文档/棘轮（1 天）
+### UC1.9 清理/文档/棘轮（1 天；**完成 2026-12-12**，见 §8）
 
 **做**：
 
@@ -849,31 +905,36 @@ UC1.3 后基线：**55** 个读点（GUI 49），按类别：
    goal；site、pane、view-state 的访问器都是投影；set-mark、shift-click、
    region delete、kill/yank、undo/redo restore、isearch preview/commit、
    纵向 goal 逐项一致。
-5. **投影完整**：每个可定位的 cursor location 在需要时能取得 geometry（必要时
-   先布局/ensure-visible）；geometry→point→cursor 命中可逆；selection 有矩形；
-   IME 锚点复用 cursor geometry；ensure-visible/scroll 有实现；GUI 0 个第二
-   几何/命中入口；caret/IME/click/damage 走协议；IME 的
-   `note-text-input-position` 调用点全部经 cursor geometry。
+5. **投影完整（adapter）**：每个可定位的 cursor location 在需要时能取得
+   geometry（必要时先布局/ensure-visible）；geometry→point→cursor 命中可逆；
+   selection 有矩形；IME 锚点由 `projection-caret-region` 提供；
+   ensure-visible/scroll 有实现；GUI 0 个第二几何/命中入口；caret/IME/click/
+   damage 走 CG6 的 projection 协议。`note-text-input-position` 的最终调用点迁移
+   归 CG6.3，UC1.6 只提供几何，不在本任务里删/改那一处。
 6. **单位**：edit 的 10 个可用单位在 focus 全部可用（page 显式 unsupported）；
    `:line` 只有列保留语义，`:line-start` 是 focus 的派生单位、不计入 edit
    parity；parity 覆盖 10 个 edit 单位，纯层 + GUI provider 都绿。
 7. **子环境**：表格/公式/只读输出的移动、Tab、点击走同一入口；数学方向键
    不再走 `inline-object-move` 的并行路由；只读 session 可移动/选择、拒绝编辑；
    跨仓 `eikonal.math` 在 `make pin` 后复跑 formula navigable。
-8. **L2**：主编辑焦点是 `binding`；`focus-target` 是只读投影；port focus
-   写点 ≤3（1 常规 + 2 OS restore）。
+8. **L2（接入，不是重造）**：主编辑焦点是 FM4 的 binding 叶子；UC1 的
+   cursor/selection/goal 随 `focus-state` 恢复；`focus-target` 的只读投影归 FM4；
+   UC1 不引入新的 port 写点。`port focus 写点 ≤3` 是 **FM4 的退出判据**
+   （CG6.5 提供 API），UC1 只读引用，不重复认领。
 9. **静态**：`check-cursor-writes` GUI 0 直接调用（新建 1 个 goto-line 适配器；
    总 ≤5，allowlist 在 UC0 写死）；`check-cursor-reads` GUI 0 个 `edit:point`/
-   `edit:site` caret 读点；`check-focus-port-writes` ≤3；`check-focus-rederive`
-   ≤5；直接 `setf view-state-caret` 只剩 session setter。
+   `edit:site` caret 读点；`check-focus-rederive` ≤5；直接
+   `setf view-state-caret` 只剩 session setter。`check-focus-port-writes` 归
+   FM4，UC1 只保证“不新增写点”。
 10. **回归/活窗/性能**：`make test` 383/0、`make test-fast` 414/0、
     `make focus-acceptance` 27 个 SBCL 探针 + 3 个 python 脚本、`make smoke`
     22/0；
-    `check-caret-point` 18/0、`check-caret-records` 10/0、
-    `check-caret-cell-involution` 4/0、`check-document-navigable` 26/0、
-    `check-document-cursor-parity` 全绿；XWayland + Mutter 活窗 L3 跑
-    左/右/上/下/词/段/Tab/公式/表格/点击/选区/IME/失焦恢复；1MB 文档 10k
-    次移动 p95 不劣于 DC1 基线 2×，repaint p95 不升。
+    `check-caret-point` 18/0、`check-caret-cell-involution` 4/0、
+    `check-document-navigable` 26/0、`check-document-cursor-parity` 全绿；
+    `check-caret-records` 在 CG6.3 前按旧口径（10/0），CG6.3 后按“content history
+    0 条 caret + decoration 层一条”的新口径复跑（由 CG6 拥有，不在 UC1 重写）；
+    XWayland + Mutter 活窗 L3 跑左/右/上/下/词/段/Tab/公式/表格/点击/选区/IME/
+    失焦恢复；1MB 文档 10k 次移动 p95 不劣于 DC1 基线（噪声内），repaint p95 不升。
 
 ## 6. 风险与待决
 
@@ -884,9 +945,10 @@ UC1.3 后基线：**55** 个读点（GUI 49），按类别：
 3. **子环境/公式内部**：formula 内部仍是 math edit-state；adapter 只包
    navigable，不把公式树变成 document 树。跨仓 `eikonal.math` 需要 pin 与
    探针。
-4. **投影完整/CLIM damage**：把 `damage-between` 接进 repaint 是最大风险；
-   可能残影/闪烁/IME 错位。缓解：UC1.6 先做几何等价，UC1.7 再切 damage；
-   保留旧路径开关到活窗 L3 通过。
+4. **投影完整/CG6 damage**：把 `damage-between` 接进 CG6 的 repaint 是最大
+   风险；可能残影/闪烁/IME 错位。缓解：UC1.6 先做几何等价，UC1.7 只接
+   `damage-sheet`，队列/repaint/decoration 由 CG6 拥有；保留旧路径开关到活窗
+   L3 通过。不要把 CG6 的队列复制进 eikonal。
 5. **多视图 cursor**：一个类多实例，容易把 buffer point 当 session cursor；
    用两窗格同 buffer 探针与静态审计卡住。
 6. **text-editing 兼容**：不改 vendored `site` 核心，用 `document-site` 子类
@@ -896,8 +958,9 @@ UC1.3 后基线：**55** 个读点（GUI 49），按类别：
 7. **性能**：`session-focus-cursor` 每次读都造 location（table/formula 还会造
    wrapper）；统一后调用更多，可能增加分配。UC1.2/1.3 记录 p50/p95，必要时缓存
    location 值和 wrapper。
-8. **L2 binding**：OS focus/minimize/restore、多 frame、临时窗口回归风险高；
-   可拆 UC2，但最终结论要注明 L2 是否统一。
+8. **L2 接入**：OS focus/minimize/restore、多 frame、临时窗口回归风险高；
+   binding 机制归 FM4，UC1 只接 cursor/selection/goal。若 FM4 未就绪，UC1.8
+   可后置或拆 UC2，但不要让 UC1 自己长出一套 binding。
 9. **待决命名/顺序**：
    - `selection-active-p` vs `anchor-active-p`；
    - `:line-start` vs `:line-beginning`（`line-boundary` 已用于行首/尾）；
@@ -912,6 +975,9 @@ UC1.3 后基线：**55** 个读点（GUI 49），按类别：
     先定 `navigable=`/缓存，否则 damage/stale 不可信（§0.7）。
 13. **record 增量复用**：CG5 的 paragraph reuse 是性能成果；不要用“revision 全量
     失效”把它改回去。
+14. **ownership 漂移**：UC1.6/1.7 是 CG6 的 adapter，UC1.8 是 FM4 binding 的
+    状态接入；任何一方改边界，必须同步 CG6/FM4 任务页和 tasks/README。共享
+    `document-surface-*`/`focus-*` 文件的窗口按序开，不并行。
 
 ## 7. 拥有文件
 
@@ -940,14 +1006,16 @@ UC1.3 后基线：**55** 个读点（GUI 49），按类别：
   `document-focus-scope.lisp`、`document-focus-table.lisp`、`packages.lisp`、
   `eikonal.base.asd`
 
-**GUI**
+**GUI（UC1 拥有几何/光标 adapter）**
 
-- `code/gui/clim-esa/document-surface*.lisp`（caret/caret-paint/hit-test/
-  repaint/selection/motion/command-table/table-navigation/inline-object）、
-  `document-focus-view.lisp`（新）、`focus-target.lisp`、`gui-layout.lisp`、
-  `gui-events.lisp`、`focus-pane-manager.lisp`、`focus-modal-manager.lisp`、
-  `surface-packages.lisp`、`ask-form.lisp`、`isearch*.lisp`、
-  `question-focus.lisp`
+- `document-focus-view.lisp`（新，唯一几何/hit-test 实现者）、
+  `document-surface-{hit-test,caret,location,motion,paging,layout}.lisp`、
+  `document-surface-{command-table,table-navigation,inline-object}.lisp`、
+  `surface-packages.lisp`。`document-surface-caret.lisp`：UC1.6 只改几何段；
+  UC1.6 收口后绘制段交 CG6.3，交接写进结果，不并行改。
+- `document-surface-repaint.lisp`/`document-surface-paint.lisp`：**只改 UC1 的
+  adapter 调用点**（产 region、调 `damage-sheet`）；clip/erase/队列/decoration
+  机制归 CG6，不在本任务重写。
 - `dev/cursor-writes.json` 命中的其余 GUI 文件（当前 18 个文件、28 个点，清单
   以 JSON 为准）：`base/document.lisp`、`base/insert-table.lisp`、
   `base/motion-table.lisp`、`buffer-list.lisp`、`chat/*`、
@@ -955,8 +1023,15 @@ UC1.3 后基线：**55** 个读点（GUI 49），按类别：
   `isearch-query-replace.lisp`、`kill-ring-view.lisp`、`packages-menu.lisp`、
   `word-motion.lisp`、`code/lisp-mode/indent.lisp`；新增 goto-line 适配器放
   `base/with-current-cursor.lisp`。
-- `code/smex/smex.lisp`（port focus 收敛）
-- 跨仓：`eikonal.math` 的 formula navigable（按 pin 协调，改完 `make pin`）
+
+**GUI（read-only，FM4 拥有）**
+
+- `focus-target.lisp`、`gui-layout.lisp`、`gui-events.lisp`、
+  `focus-pane-manager.lisp`、`focus-modal-manager.lisp`、`ask-form.lisp`、
+  `isearch*.lisp`、`question-focus.lisp`、`code/smex/smex.lisp`。
+- UC1.8 只通过 FM4 的 binding/context API 和 CG6.5 的 focus API 接入；需要
+  hook 时由 FM4 窗口提供，不在本任务直接改这些文件。
+- 跨仓：`eikonal.math` 的 formula navigable（按 pin 协调，改完 `make pin`）。
 
 **探针/文档**
 
@@ -1213,6 +1288,162 @@ cursor anchor）；goal 在 site 与 pane 两处、cursor 没有；focus 投影�
 - `run-turn.lisp` 的未提交 EM1 eval 改动（`EM1_READ_MAX_BYTES`，08:44 遗留）按
   用户要求随本次提交一起入库，不属于 UC1 逻辑。
 
+### UC1.4 选区 + goal 唯一（2026-12-12，完成）
+
+**改了哪些文件**：
+
+- `code/focus/types.lisp`：`cursor` 加 `selection-active-p`（`cursor-selection-active-p`
+  + `selection-active-p` 别名）；`text-cursor` 加 `goal`（`cursor-goal`/
+  `text-cursor-goal`）；`cursor-select` 设锚点即活动选区；`copy-cursor` 带走
+  selection-active-p 与 goal。
+- `code/base/document-session.lisp`：`document-view-state` 删 `%selection`/`%mark`；
+  `view-state-selection`/`view-state-mark` 变成 cursor 的派生访问器；`view-state-caret`
+  setter 在独立 view state 上懒建 detached cursor（UC1.5 用它修公式 headless）。
+- `code/buffer/storage/document-site.lisp`（新）：`document-site` + 可写 mark 代理
+  `document-mark-cursor`；point 是 live cursor，mark 读写 anchor，`mark-active-p`
+  读写 selection-active-p，`preferred-column` 读写 goal，mark ring 存 clone 快照。
+- `code/buffer/storage/text-buffer.lisp`、`eikonal.buffer-storage.asd`：buffer 主 site
+  与 per-session site 都走 `document-site`。
+- `code/gui/clim-esa/document-surface{,-caret}.lisp`：删 pane mark 槽；mark/goal 都是
+  session cursor 的投影；set-caret 从 anchor 派生选区；块/链接/聊天选区 setter 先写
+  caret 再写 selection。
+- `code/gui/clim-esa/editor-edit-apply.lisp`：编辑后映射 anchor/active/goal，不再映射
+  range + mark 两份。
+- `dev/probes/check-selection-single-truth.lisp`（新）。
+
+**命令 / 数字**：
+
+- `check-selection-single-truth` → **40/0**；`check-caret-point` 17/0、
+  `check-caret-records` 10/0、`check-view-pointer` 8/0、`check-caret-cell-involution`
+  4/0、`check-caret-escape/spelling`、`check-dormant-caret` 7/0、
+  `check-split-pane-focus` 24/0、`check-document-undo-live` 7/0、
+  `check-chat-caret-repaint` 14/0 全绿；`make test` 383/0。
+
+**偏差 / 遗留**：
+
+- 选区 setter 以 caret 为活动端；多个结构缝隙可落到同一屏幕矩形，投影探针按几何比较。
+- `run-turn.lisp` 的旧 EM1 改动不属于本任务。
+
+### UC1.5 指针可跳转 + 子环境单入口（2026-12-12，完成）
+
+**改了哪些文件**：
+
+- `code/base/document-focus-navigable.lisp`：`navigable-focus-mode` 读
+  `document-focus-read-only-p`，只读页报 `:read-only`（移动/选择仍可用）。
+- `code/base/document-session.lisp`：独立 view state 第一次写 caret 时懒建 detached
+  cursor（位置仍是值），修好 UC1.3 之后失效的公式 headless 测试。
+- `code/gui/clim-esa/document-surface-inline-object.lisp`：公式方向键先走
+  `document-surface-focus-move` + `navigable-focus-move (:token)`；
+  `inline-object-move` 降为内部/进入退出实现。
+- `dev/probes/check-pointer-coverage.lisp`：从 44 项扩到 **73 项**（全 fixture 的
+  gap、session-set-caret、clamp、根尾、table enter/exit/身份、只读 table、formula
+  token 身份/退出）。
+- `dev/probes/check-child-focus-routing.lisp`（新）：表格 Tab/Shift-Tab、公式
+  `:token`、只读移动/选择/拒绝编辑。
+
+**命令 / 数字**：
+
+- `check-pointer-coverage` → **73/0**；`check-child-focus-routing` → **16/0**；
+  跨仓 `eikonal.math` 的 `check-formula-navigable` → **12/0**（UC1.3 之后曾因
+  view state 没有 cursor 直接报错）；`check-table-cell-up-down`/`check-ask-form`/
+  `check-caret-escape` 全绿；`make test` 383/0。
+
+**偏差 / 遗留**：
+
+- 点击仍走 `document-surface-cursor-at-pixel`；`navigable-hit-test` 的 GUI 方法在
+  UC1.6 接上（本片先完成键盘/scope 单入口）。
+- `eikonal.math` 的 HEAD 与 formula navigable 输出记在本节；`make pin` 仍不记录 math
+  （见 §0.8 D-PIN）。
+
+### UC1.6 投影几何 + 命中（2026-12-12，完成）
+
+**改了哪些文件**：
+
+- `code/gui/clim-esa/document-focus-view.lisp`（新）：`document-focus-view` 实现
+  focus 的 `view-location-geometry`/`view-cursor-geometry`/`view-cursor-at-point`/
+  `view-rect->cursor`/`view-ensure-visible`/`view-scroll`/`view-preferred-cell`；
+  位置→几何只走 `document-surface-caret-pixels` + `caret-cell`/blank width；
+  selection 矩形走 `%document-surface-selection-change-rects`。同时实现 CLIM
+  `projection-*` 转发（revision/layout/caret-region/draw/hit-test/position-region/
+  ensure-visible）与 document/table 的 `navigable-hit-test` GUI 方法。
+- `code/gui/clim-esa/document-surface.lisp`：`document-surface-pane` 继承
+  `eikonal.clim:projection-pane-mixin`，加 `focus-view` 缓存槽（缓存 view 对象，
+  不存几何）。
+- `code/gui/clim-esa/surface-packages.lisp`：导出 `document-focus-view`、
+  `document-surface-focus-view`、`document-surface-pane-focus-view`。
+- `code/gui/clim-esa/eikonal.editor.asd`：加载 `document-focus-view`。
+- `dev/probes/check-projection-total.lisp`：命中可逆改为比较几何（结构缝隙可落到
+  同一屏幕矩形）；`check-cursor-single-truth` 的投影两项转绿。
+
+**命令 / 数字**：
+
+- `check-projection-total` → **7/0**；`check-cursor-single-truth` → **20/0**；
+  `check-caret-point` 17/0、`check-caret-records` 10/0、
+  `check-caret-cell-involution` 4/0、`check-view-pointer` 8/0、
+  `check-clim-projection` 18/0、`check-repaint-idempotence` 6/0、
+  `check-paint-concurrency` 6/0、`check-chat-caret-repaint` 14/0；
+  `make test` 383/0、`make smoke` 22/0。
+
+**偏差 / 遗留**：
+
+- `view-cursor-at-point` 先走 layout hit；嵌套表格 cell 的 y 归属不可靠时回退到按
+  几何扫描（普通文本仍是 O(1)）。
+- formula scope 的 `navigable-hit-test` 方法未在 editor 包定义（math 跨仓、包加载
+  方向相反）；点击公式由根 document 的命中 + `navigable-at` 解析。
+- IME 的 `note-text-input-position` 迁 decoration 归 CG6.3，本片只提供
+  `projection-caret-region`。
+- 未做活窗 L3；只有离屏 frame + 探针。
+
+### UC1.7 投影 damage（2026-12-12，完成）
+
+**改了哪些文件**：
+
+- `code/gui/clim-esa/document-surface-repaint.lisp`：
+  - `document-surface-caret-rect` 改为 `VIEW-LOCATION-GEOMETRY` 的薄包装（几何只有一个
+    实现者）；
+  - caret 移动的 dirty 由 `make-cursor-delta-between` + `damage-between` 产，选区变化
+    仍按旧/新位置之间的 span 精确算；统一交给 CG6 的 `document-surface-repaint-rect`
+    → `damage-sheet`；
+  - 删除自建 erase/clip 的旧机制（CG6.6 已把擦底/裁剪收进 CLIM damage 队列）。
+- `code/gui/clim-esa/document-focus-view.lisp`：新增 damage geometry → pane region
+  的转换（caret 2px 余量，selection 0）。
+- `dev/probes/check-cursor-damage.lisp`（新）：old/new caret 覆盖、selection 角色、
+  滚动前后矩形覆盖、incremental caret 路径。
+
+**命令 / 数字**：
+
+- `check-cursor-damage` → **11/0**；`check-repaint-idempotence` 6/0、
+  `check-paint-concurrency` 6/0、`check-chat-caret-repaint` 14/0、
+  `check-caret-records` 10/0、`check-caret-point` 17/0；
+  `make test` 383/0、`make smoke` 22/0。
+
+**偏差 / 遗留**：
+
+- GUI 的 damage 入口仍是 `document-surface-repaint-rect`（统一调 CG6
+  `damage-sheet`），没有第二套队列；旧 `SURFACE-REFRESH-EVENT` 已在 CG6.6 删除。
+- 像素级残影/闪烁未在活窗 L3 验证，只有离屏几何/探针。
+- `check-caret-records`/`check-caret-roles` 仍是内容 history 口径；caret/selection
+  迁 CLIM decoration 归 CG6.3（UC1.6 之后），本任务不改写。
+
+### UC1.8 L2 接入：拆成 UC2（2026-12-12）
+
+FM4 仍是 design（F4.0 文档收敛完成，F4.1–F4.7 代码未开工），没有 binding 叶子可接。
+按 §4 的备选把 UC1.8 拆成 **UC2**：等 FM4 context/binding/CG6.5 focus API 落地后，
+只把 cursor/selection/goal 接进 `focus-state`，不重建 binding/port。
+本任务不新增 binding/port 写点；`check-focus-port-writes` 仍归 FM4。
+
+### UC1.9 清理/文档/棘轮（2026-12-12，完成）
+
+- 结果写进本页 §8、[tasks/README.md](README.md)、[../README.md](../README.md)、
+  [../../CHANGELOG.md](../../CHANGELOG.md)；`model-and-interaction.md` 的 I10–I14/§1.1
+  在 UC1.1 已落，本片只补 UC1.4–1.7 的投影/damage 口径引用。
+- 新探针：`check-selection-single-truth`（40）、`check-child-focus-routing`（16）、
+  `check-cursor-damage`（11）；扩 `check-pointer-coverage`（73）、
+  `check-projection-total`（7）。不新增门禁，`make focus-acceptance` 目标未扩。
+- 未做：caret/selection 迁 CLIM decoration（CG6.3）、formula `navigable-hit-test`
+  跨仓方法、UC2/L2、活窗 L3 矩阵。最终结论：document/cursor/selection/projection
+  在可编辑文本路径上统一；**L2 焦点绑定未统一**（UC2）。
+
 ## 9. 相关
 
 - 前序：[DC1 document cursor 纯层运动（batch10）](../archive/2026-12-archive-batch10.tar.gz)
@@ -1222,5 +1453,9 @@ cursor anchor）；goal 在 site 与 pane 两处、cursor 没有；focus 投影�
 - 光标/caret：[caret.md](../caret.md)
 - 焦点/Esc/owner：[interaction-state.md](../interaction-state.md)
 - 显示/记录：[clim-foundation.md](../clim-foundation.md)
+- CG6 投影运行时（UC1.6/1.7 的机制 owner）：
+  [2026-12-12-CG6-clim-projection-runtime.md](2026-12-12-CG6-clim-projection-runtime.md)
+- FM4 焦点上下文图（UC1.8 的 binding owner）：
+  [2026-12-12-FM4-focus-context-graph.md](2026-12-12-FM4-focus-context-graph.md)
 - 任务规则：[tasks/README.md](README.md)
 - 不设门禁：[no-gates.md](../no-gates.md)

@@ -110,6 +110,12 @@ probes=(
   check-mx-focus
   check-smex-provider
   check-typing-latency
+  check-clim-damage
+  check-clim-repaint-contract
+  check-clim-projection
+  check-clim-decoration
+  check-clim-interaction
+  check-clim-focus-api
 )
 if [ "$#" -gt 0 ]; then probes=("$@"); fi
 fail=0

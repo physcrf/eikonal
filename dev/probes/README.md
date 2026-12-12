@@ -175,3 +175,15 @@ make smex-test      # core 32 项 + offscreen provider 21 项（SM1）
 
 - `check-font-scopes.lisp`（R 线 P0–P4，归档在 batch3）：profile 注册、视图/buffer 解析、
   视图 span 样式钩子、同主字体不同回退链的 font 实例隔离；`make font-scopes`。
+
+## CG6 投影运行时（2026-12-12）
+
+| 探针 | 用途 |
+| --- | --- |
+| `check-clim-boundary.py` | CG6.0 跨仓边界：CLIM 零 eikonal domain 引用；damage/projection/decoration/interaction 文件与 CG6.5 API 存在；报告 eikonal 仍剩的 medium/clip、`SURFACE-REFRESH-EVENT` 与 port 直写（CG6.6/FM4 收口目标，`--strict` 才失败） |
+| `check-clim-damage.lisp` | CG6.1 damage 队列：`queue-repaint` 不再报错、与 `damage-sheet` 同一队列、合并成一次重画、只在 frame 线程画、clip 等于 damage 区、flush 清空（12 项） |
+| `check-clim-repaint-contract.lisp` | CG6.1 契约：唯一队列/唯一实现、写路径无 `medium-draw-*`、eikonal 局域重画只调 damage API、surface paint lock 是 CLIM per-sheet lock、CLIM 零 domain 引用（11 项） |
+| `check-clim-projection.lisp` | CG6.2 fake list view：revision/layout 缓存、可选行、content/caret region、hit-test、ensure-visible、resize 失效、局部 damage 裁剪（18 项） |
+| `check-clim-decoration.lisp` | CG6.3 decoration 层：按 role 排序、不进 history、content 先于 decoration、一条 `:CARET`、移动 damage 覆盖旧/新、局部 damage 只重放相交层（10 项） |
+| `check-clim-interaction.lisp` | CG6.4 interaction target：opaque target、默认 `:passthrough`、pane 分派、presentation 优先（文本里的链接不被文本 target 抢走）（11 项） |
+| `check-clim-focus-api.lisp` | CG6.5 focus routing：activate/deactivate/current、thread-safe、不抢别人的焦点、不改 `*input-context*`（8 项） |

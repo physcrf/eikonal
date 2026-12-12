@@ -13,6 +13,45 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 CG6 CLIM 投影运行时（完成，带偏差；eikonal 对接随 UC1.6/1.7）**：
+  CLIM 侧落 `queue-repaint`/`damage-sheet` 唯一 damage 队列、`projection-pane-mixin`
+  与 8 个 projection 泛型、decoration role 层、interaction target、focus routing
+  API；eikonal 的局域重画改入 CLIM 队列，删 `SURFACE-REFRESH-EVENT` 与
+  GUI 侧的 `medium-clipping-region`/`with-sheet-medium` 直写。UC1.6/1.7 在本条之后
+  接上 `document-focus-view` 与 caret damage adapter；caret/selection 迁 decoration
+  仍留给 CG6.3 后续。CLIM 套件 2211/2211，eikonal `make test` 383/0、
+  `make smoke` 22/0；未跑活窗 L3。
+- **2026-12-12 UC1.4 选区 + goal 唯一（完成）**：
+  `focus:cursor` 加 `selection-active-p`、`text-cursor` 加 `goal`；
+  `document-view-state` 删 `%selection`/`%mark`，mark/selection 由 cursor anchor
+  派生；`document-site` 用可写 mark 代理映射 anchor/active/goal，mark ring 存
+  clone 快照；surface/pane mark 与 goal 都是 session cursor 的投影；
+  `editor-edit-apply` 映射 anchor/active/goal。`check-selection-single-truth`
+  40/0；caret/view/undo/chat 探针全绿；`make test` 383/0。
+- **2026-12-12 UC1.5 指针可跳转 + 子环境单入口（完成）**：
+  document 的 `navigable-focus-mode` 报 `:read-only`；独立 view state 懒建
+  detached cursor（修公式 headless 测试）；公式方向键先走
+  `document-surface-focus-move`/`navigable-focus-move (:token)`，
+  `inline-object-move` 降为内部实现。`check-pointer-coverage` 73/0、
+  `check-child-focus-routing` 16/0、跨仓 formula navigable 12/0。
+- **2026-12-12 UC1.6 投影几何 + 命中（完成）**：
+  新增 `document-focus-view`（唯一几何/命中实现者），实现 focus 的 `view-*` 协议
+  与 CLIM `projection-*` 转发；`document-surface-pane` 继承
+  `projection-pane-mixin`；caret rect 改为 view geometry 的薄包装；document/table
+  的 `navigable-hit-test` 接上。`check-projection-total` 7/0、
+  `check-cursor-single-truth` 20/0。
+- **2026-12-12 UC1.7 投影 damage（完成）**：
+  caret 移动的 dirty 改由 `make-cursor-delta-between`/`damage-between` 产，选区
+  变化按旧/新位置 span 精确补；统一交 CG6 `damage-sheet`。新增
+  `check-cursor-damage` 11/0；repaint/caret/chat 回归全绿。
+- **2026-12-12 UC1.8 拆成 UC2**：FM4 binding 叶子未开工，本任务不新增
+  binding/port 写点；L2 焦点绑定未统一。
+- **2026-12-12 UC1.9 收口**：UC1 任务页 §8 记录 UC1.4–1.9 的文件/数字/偏差；
+  `tasks/README`、`documentation/README` 同步状态；新增/扩展探针见各切片。
+  最终结论：可编辑文本路径的 document/cursor/selection/projection 已统一，
+  L2 焦点绑定留给 UC2；未跑活窗 L3。
+## 未发布
+
 - **2026-12-12 UC1.3 一个 view 一个 live pointer（完成，带偏差）**：
   `current-cursor` 现在返回 session 的 live cursor（无 session 才回 buffer
   `edit:point`）；删除 `%caret-cache` 与 `%session-sync-buffer-point`/
