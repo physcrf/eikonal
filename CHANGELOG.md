@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.6：真实 transition 探针**：新增
+  `check-focus-transition` 16/0——离屏 frame 上依次验分窗点击（editor-window/caret/
+  port focus 同源）、关闭 active pane 回退、问题框（binding/overlay/隐藏底层 caret/
+  关闭恢复）、M-x `:mx` binding 的 port focus 与关闭恢复。不是像素 golden。
+
 - **2026-12-12 FM1.6 前置：current-window/present-window 棘轮**：新增
   `dev/probes/check-focus-rederive.py` 与基线 `dev/focus-rederive.json`（total 17：
   esa-command 8、fallback 2、completion 4、framework 1、isearch 1、legacy 1）；

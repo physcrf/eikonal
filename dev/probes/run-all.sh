@@ -46,6 +46,7 @@ probes=(
   check-debugger-choice
   check-focus-protocol
   check-focus-unification
+  check-focus-transition
   check-focus-bench
   check-question-ask
   check-question-choice

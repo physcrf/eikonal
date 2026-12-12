@@ -1136,6 +1136,9 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 ### FM1.6 第一片：纯层统一性矩阵（2026-12-12）
 
+- 新探针 `dev/probes/check-focus-transition.lisp` **16/0**：真实离屏 frame 上串起
+  分窗点击/关闭 active pane/问题框/M-x，断言 binding、overlay 栈、唯一 active caret、
+  port focus 与关闭恢复。
 - 新探针 `dev/probes/check-focus-unification.lisp` **33/0**：只声明
   `list-row` → `list-navigable` → `list-cursor` → `picker-model`，全部走
   `eikonal.focus` 通用 API；断言 C1/C2/C3/C4/C6/C7/C8/C11/C12/C13/C15/C18/
