@@ -1,9 +1,14 @@
 # 焦点与可见性状态机（D5 审计）
 
-> 状态：P2a/P2b/P3 已落地；最后核对：2026-12-04。焦点 target 只有 **一个** 写点
+> 状态：audit；最后核对：2026-12-12。焦点 target 只有 **一个** 写点
 > （`FOCUS-FRAME-ON`），聊天/编辑/帮助可见性也只有三个 flag setter（同在
 > `focus-target.lisp`）。数字用 `python3 dev/probes/check-focus-writes.py [--list]`
 > 复核；当前 **4 处**（原 28）。窗口逐条验收仍归人工。
+>
+> **本文只管输入/可见性状态机与写点审计**；通用指针/绑定/投影模型、C1–C31、
+> OS/frame 焦点合同归 [focus-model.md](focus-model.md)。FM1.0 只在这里加 OS 焦点
+> 输入项，不改现有写点；FM1.2/FM1.3 起 `FOCUS-FRAME-ON` 与三个 setter 逐步由
+> `activate-binding`/`with-focus-transition` 取代。
 
 ## 1. 现在的状态变量
 
@@ -15,6 +20,23 @@
 | `frame-chat-visible-p` | eikonal frame | 布尔 | 布局/命令表 |
 | `frame-editor-visible-p` | eikonal frame | 布尔 | 布局/命令表 |
 | `frame-help-full-window-p` | eikonal frame | 布尔 | 帮助整窗（槽压 0，不拆树） |
+| `frame-focus-state`（FM1.3） | frame / port | `:active` / `:inactive` / `:hidden` | 键盘路由、IME、blink、异步会话 |
+
+### 1.1 OS/frame 焦点输入（FM1.0 合同）
+
+`frame-focus-state` 是**新的状态源**，只经 `handle-frame-focus` 写（FM1.3 落地）：
+
+- 只有 OS-active frame 的 binding 收键盘；非 active frame 保留 binding，但不收键、
+  不闪、不更新 IME（[focus-model.md](focus-model.md) §5.0）。
+- 来源：CLIM 的 `window-manager-focus-event`、port activate/deactivate、
+  minimize/restore、被其它窗口遮挡、应用切后台。
+- 失焦/恢复是 `with-focus-transition` 之外的两条状态转换；它们**不**搬焦点，只改
+  `frame-focus-state` 与 IME/blink/输入开关；恢复时不重放整帧、不跳 pane。
+- 多 frame 时键盘路由按 OS 焦点，不按 `*application-frame*` 猜；每个 frame 的
+  binding 栈独立。
+
+FM1.0 不改现有 `FOCUS-FRAME-ON`/三个 setter 的写点；FM1.3 再把它们并进 binding
+转移，并把 `check-focus-writes.py` 的基线按实际收敛情况更新（只降不升）。
 
 ## 2. 唯一意图入口
 

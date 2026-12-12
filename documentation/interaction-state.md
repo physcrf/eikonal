@@ -2,12 +2,20 @@
 
 > 状态：design（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`，owner 栈仍待迁移；
 > 光标移动已收口到 `DOCUMENT-SURFACE-APPLY-CARET` / `SESSION-SET-CARET`）；
-> 最后核对：2026-12-06（移动内核 + 面板单位；LR10 caret setter、CR1 局部重画后的现状）。
+> 最后核对：2026-12-12（FM1.0 把通用焦点/指针/投影模型切到 focus-model.md；
+> 本文保留 Esc/owner/临时窗口与 frame 焦点入口）。
 > 相关：[caret.md](caret.md)（光标的模型/不变量/验收）、
+> [focus-model.md](focus-model.md)（L0–L3 焦点模型、binding、事务、GUI 运行时合同）、
 > [model-and-interaction.md](model-and-interaction.md)（统一词汇/不变量）、
 > [tables.md](tables.md)、[math-mode.md](math-mode.md)、
 > [architecture.md](architecture.md) §2、[mode-system.md](mode-system.md)、
 > [chat.md](chat.md) §3、[document-contract.md](document-contract.md) §6。
+>
+> **职责边界**：本文拥有 Esc 的优先级、owner 栈、临时窗口/帮助/覆盖层的开关与
+> 还原；`FOCUS-TARGET` 的语义焦点解析仍在这里描述。**通用指针模型**
+> （navigable/cursor/binding/projection、`eikonal.focus` 协议、C1–C31、OS/frame
+> 焦点、事件路由、IME、damage 代数）归 [focus-model.md](focus-model.md)。FM1.2
+> 起 owner 栈逐步由 modal binding 取代；FM1.3 起 frame/OS 焦点由 binding 派生。
 
 ## 0. 一句话
 
@@ -122,6 +130,26 @@ focus-owner
 `C-x e` 只改布局、不搬焦点，是有意的例外（开着编辑器继续在聊天里打字）；`Esc`（输入框）
 才是「开编辑区、字交过去」。临时页/帮助占满窗口时各自保存、还原这两个可见量，仍是它们的
 责任，不经过意图表。
+
+### 2.2 frame 焦点与 OS 失焦（FM1.0 定入口，FM1.3 落地）
+
+**现在**：焦点只有“聊天输入框/对话区/编辑区/覆盖层”这一层；frame 是否被 WM
+激活、窗口是否被最小化/遮挡没有进入状态。CLIM port 的
+`window-manager-focus-event` / activate/deactivate 没有统一入口。
+
+**目标**（合同在 [focus-model.md](focus-model.md) §5.0，入口在本文件）：
+
+- `frame-focus-state` = `:active` / `:inactive` / `:hidden`；只有 OS-active frame
+  的 binding 收键盘，非 active frame 保留 binding 但不收键、不闪、不更新 IME。
+- 外部事件统一走 `handle-frame-focus`；各 pane 不得自己监听 WM 事件。
+- 失焦：按 [focus-model.md](focus-model.md) §5.5 关闭/提交 IME，暂停闪烁；模态
+  不自动关闭，输入暂停；超时/异步会话按 §5.7 定赢家。
+- 恢复：恢复原 binding（含 pane），不“跳”到别的窗格；IME 锚点重设；不重放整帧。
+- 多 frame：同一时刻只有一个 OS-active frame；各 frame 的 binding 栈独立，键盘
+  路由按 OS 焦点，不按 `*application-frame*` 猜。
+
+**验收（FM1.3）**：失焦/恢复不丢 binding、不吃后台键、IME 不残留；多 frame 只有
+active 收键；`check-frame-focus`（离屏假 frame）+ 真实窗口失焦/恢复各一次。
 
 
 ## 3. 光标：一个 position

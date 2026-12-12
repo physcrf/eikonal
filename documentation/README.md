@@ -38,6 +38,7 @@
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
 | 想改 document / 表格 / 公式 / 光标 | [model-and-interaction.md](model-and-interaction.md) | [tables.md](tables.md)、[math-mode.md](math-mode.md)、[caret.md](caret.md) |
 | 想改光标 / 输入交互 | [caret.md](caret.md) | [interaction-state.md](interaction-state.md)、[soft-wrap.md](soft-wrap.md)、[typesetting.md](typesetting.md) |
+| 想改焦点模型 / 指针 / 投影 | [focus-model.md](focus-model.md) | [caret.md](caret.md)、[interaction-state.md](interaction-state.md)、[clim-foundation.md](clim-foundation.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md)、[no-gates.md](no-gates.md) | [../dev/README.md](../dev/README.md)、[../dev/checks/README.md](../dev/checks/README.md) |
 
@@ -68,6 +69,7 @@
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
 | [document-contract.md](document-contract.md) | 目标 A → D（DS1 G0）：document 是唯一编辑契约，存储也换成节点；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
 | [model-and-interaction.md](model-and-interaction.md) | 模型与交互的统一口径：共享词汇、所有权、跨主题不变量；不是合并文档 | current |
+| [focus-model.md](focus-model.md) | 焦点模型：L0–L3（navigable/cursor/binding/projection）+ L4 记录；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-plan、conditions/restarts、with-focus-transition）；C1–C31；GUI 运行时合同（OS/frame 焦点、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | design（FM1.0 产出；FM1.1+ 实现） |
 | [tables.md](tables.md) | 表格：table/row/cell 模型、单元格段落规则、列宽/折行、路径位置与上下导航 | current |
 | [math-mode.md](math-mode.md) | 数学模式：公式对象/公式树/结构光标的所有权与进入退出；节点细节指 formula-nodes | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
@@ -103,11 +105,14 @@
 
 ### 当前任务
 
-**当前任务：FM1 焦点模型（design，未开工）。** 规划把焦点重述为“可导航序列上的指针”，
-GUI 是投影；先写 `focus-model.md`（含 CL 协议形态：deftype/值 vs 身份/conditions/
-with-focus-transition，以及 OS/frame 焦点、单事件路由与原子转移、damage 代数/坐标空间、
-IME、异步/布局、picker widget、视觉 QA 等 GUI 运行时合同），再按切片收问题框、分窗、
-M-x/isearch，最后才动文本文档 caret。见
+**当前任务：FM1 焦点模型（FM1.0 已完成，FM1.1 未开工）。** FM1.0 产出
+[focus-model.md](focus-model.md)：L0–L3 模型（navigable/cursor/binding/projection）、
+CL 协议形态（deftype/值 vs 身份/conditions/with-focus-transition）、C1–C31、以及
+OS/frame 焦点、单事件路由与原子转移、damage 代数/坐标空间、IME、异步/布局、
+picker widget、视觉 QA 等 GUI 运行时合同；`caret.md`/`interaction-state.md`/
+`focus-state-machine.md`/`model-and-interaction.md` 已按职责边界加链接。FM1.1 起
+按切片落地：先类型/条件/事务/假 view 与微基准，再收问题框（FM1.2）、分窗/OS 焦点
+（FM1.3）、M-x/isearch（FM1.4），最后才动文本文档 caret（FM1.5）。见
 [2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md)。
 EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成；新工作先按
 [tasks/README.md](tasks/README.md) §0 建任务文件。 EM1 与

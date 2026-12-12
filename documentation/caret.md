@@ -1,12 +1,18 @@
 # 光标设计（Carets）
 
-> 状态：current；最后核对：2026-12-11（S1–S4 之后）。
+> 状态：current；最后核对：2026-12-12（FM1.0 职责划分之后）。
 >
 > 本文是**光标的入口页**：只写「光标是什么、不变量、所有权、验收」，不复制
 > 位置/路径的规范定义。位置的规范出处是 `code/document/protocol*.lisp`，
 > 叙述版在 [document-model.md](document-model.md)；行边界在
 > [soft-wrap.md](soft-wrap.md) 与排版层；焦点与 Esc 在
 > [interaction-state.md](interaction-state.md)。
+>
+> 2026-12-12 起职责再切一刀：**本文继续拥有 document caret cell（缝隙 + side）、
+> 移动总函数和 `check-caret-*` 口径；通用焦点/指针/投影/事务模型（L0–L3、
+> `eikonal.focus` 协议、C1–C31、GUI 运行时合同）归
+> [focus-model.md](focus-model.md)**。FM1.5 把文本 caret 适配成 `text-cursor`
+> 时，本文的 I1–I11 仍是验收基线。
 >
 > 2026-12-11 的四次收口（[S1/S2](tasks/bugs/2026-12-11-caret-cell-asymmetry.md)、
 > [S3/S4](tasks/bugs/2026-12-11-caret-trap-in-blocks.md)）把光标从一个「位置 +
@@ -80,8 +86,21 @@
 | I7 | 同一缝隙的两种拼法存进 view state 后是同一个值、同一个屏幕格 | `check-caret-spelling` |
 | I8 | 文档尾/空文档也有几何（按字体 ascent/descent 造行高） | `caret-point` 等 |
 | I2b | `POSITION-SAME-GAP-P` 对两种拼法为真；`POSITION=` 只对同一拼法为真 | `position-same-gap-p-folds-spelling`（document 套件） |
-| I10 | 历史上恰好一条 `:caret` 记录、没有 NIL 子记录、父级是 content wrapper | `check-caret-records` |
+| I10 | 历史上恰好一条 `:caret` 记录、没有 NIL 子记录、父级是 content wrapper；扩口径见下 | `check-caret-records` |
 | I11 | 空文本 run 递归删除；空单元格/空块有内容行与几何（caret 可进） | `caret-cell-properties-on-random-documents`、`table-cell-up-down` |
+
+**I10 的 FM1 扩口径**（[focus-model.md](focus-model.md) §5.4 定死，FM1.2 起生效）：
+
+- 每个**有活动 caret 的 view** 恰好一条 `:caret` 记录；整个 history 里仍只有
+  一条 active `:caret`（C3/C21）；
+- `:caret-inactive`（非活动分窗）与 `:preview-caret`（isearch/补全预览）按 view
+  计数，父级仍是 `DOCUMENT-CONTENT-RECORD`；它们**不**算 active caret，也不得
+  盖在 active 光标上；
+- 模态（问题框/M-x/帮助）隐藏底层 active caret；选中行高亮用 `:selection` /
+  `:mark`，不是第二根 `:caret`；
+- `check-caret-records` 相应扩成「active `:caret` 恰好一条 + inactive/preview 按
+  view 计数」，不是放宽成“随便几条”。主题必须有对应样式，保证活动焦点视觉上
+  无歧义。
 
 探针是**契约**，不是门禁：红是信息。改动光标时先跑这组。
 
@@ -168,6 +187,7 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 ## 8. 相关
 
 - 统一词汇/不变量：[model-and-interaction.md](model-and-interaction.md)
+- 通用焦点/指针/投影/事务：[focus-model.md](focus-model.md)
 - 位置/缝隙规范：[document-model.md](document-model.md)、`code/document/protocol-position.lisp`
 - 表格：[tables.md](tables.md)
 - 公式/数学模式：[math-mode.md](math-mode.md)、[formula-nodes.md](formula-nodes.md)

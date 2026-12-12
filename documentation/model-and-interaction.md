@@ -1,13 +1,13 @@
 # 模型与交互：统一口径
 
-> 状态：current；最后核对：2026-12-11。
+> 状态：current；最后核对：2026-12-12。
 >
 > 这不是把几篇文档合并：**每个主题仍只有一篇可写真相**，本文只定义它们共享的
 > 词汇、所有权和跨主题不变量。细节各自回主题文档：
 > [document-model](document-model.md)、[document-contract](document-contract.md)、
 > [tables](tables.md)、[math-mode](math-mode.md)、[caret](caret.md)、
-> [soft-wrap](soft-wrap.md)、[typesetting](typesetting.md)、
-> [clim-foundation](clim-foundation.md)。
+> [focus-model](focus-model.md)、[soft-wrap](soft-wrap.md)、
+> [typesetting](typesetting.md)、[clim-foundation](clim-foundation.md)。
 
 ## 0. 一句话
 
@@ -44,6 +44,15 @@
 | side | 行边界上的呈现侧：`NIL`（行尾）/ `:NEXT`（下一行行首）；非边界恒 `NIL` |
 | caret cell | `(缝隙, side)`；光标移动/绘制/重画的单位 |
 | record | CLIM output record；屏幕的显示真相，history 由它组成 |
+| navigable | 可导航容器（文档/候选表/选项表/字段/匹配/窗口表）的适配器；只统一操作，不统一表示（[focus-model](focus-model.md) §1.1） |
+| cursor | 指针：`location`（navigable + position + revision）+ anchor + marks；有身份，可变（[focus-model](focus-model.md) §1.2） |
+| binding | 当前收键盘的绑定：cursor + pane + event-target + command-table + generation；每帧恰好一个（[focus-model](focus-model.md) §1.3） |
+| projection | L3 投影：cursor → geometry/damage；view 自己实现，不写 cursor（[focus-model](focus-model.md) §1.4） |
+| view-services | 每个 view 必须实现的投影协议（geometry/命中/ensure-visible/scroll） |
+| focus-transition | 一次 binding 转移的事务对象：`:pending/:committed/:aborted` + journal（[focus-model](focus-model.md) §3） |
+| focus-plan | 转移计划：纯值 + damage/effect 描述；apply 才产生副作用 |
+| damage | 旧/新 geometry 的差：`(geometry-rect, revision)` 集合；不是 geometry（[focus-model](focus-model.md) §4.4） |
+| generation | binding 转移计数；异步回调按它丢弃过期结果 |
 
 ## 3. 跨主题不变量
 
@@ -70,6 +79,7 @@
 | 公式/数学模式 | [math-mode](math-mode.md) | [formula-nodes](formula-nodes.md)、[eikon-mode](eikon-mode.md) §4 | formula/object-edit 探针 |
 | 光标/移动/重画 | [caret](caret.md) | [soft-wrap](soft-wrap.md)、[clim-foundation](clim-foundation.md) | 探针表见 caret §6 |
 | 焦点/Esc | [interaction-state](interaction-state.md) | [caret](caret.md) | 对应探针 |
+| 焦点模型/指针/投影/事务 | [focus-model](focus-model.md) | [caret](caret.md)、[interaction-state](interaction-state.md) | FM1.1+ 的 `check-focus-*` |
 
 ## 5. 已知接缝
 

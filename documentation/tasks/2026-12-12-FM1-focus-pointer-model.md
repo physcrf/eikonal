@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**design（未开工，2026-12-12）**；拥有文件：本文件、
+状态：**in-progress（FM1.0 完成，FM1.1 未开工；2026-12-12）**；拥有文件：本文件、
 `documentation/tasks/README.md`、`documentation/README.md`（只登记）。FM1.0 另拥有
 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；FM1.1 起的代码
 文件在开窗时于本文件补「拥有文件」，不预先占用。
@@ -556,7 +556,7 @@ last-transition: {from, to, cause, generation, damage}
 
 ## 4. 切片
 
-### FM1.0 设计文档（先做）
+### FM1.0 设计文档（已完成，2026-12-12）
 
 - 新建 `documentation/focus-model.md`：L0–L3 焦点模型 + L4 记录层（只标注沿用
   CG3）、协议、两种栈、事务/映射、C1–C31、覆盖矩阵、“什么不是 cursor”，以及
@@ -827,7 +827,57 @@ last-transition: {from, to, cause, generation, damage}
 
 ## 8. 结果
 
-（未开工。FM1.0 完成后在这里补文档路径与核对结果；FM1.1+ 每片补一节。）
+### FM1.0（2026-12-12，完成）
+
+**产出**：新建 [../focus-model.md](../focus-model.md)（约 600 行），包含：
+
+- L0–L4 分层（navigable/cursor/binding/projection/records）、nested vs modal 两种
+  栈、值 vs 身份表、`eikonal.focus` 协议草案（`deftype`、`location`/`geometry-rect`/
+  `damage-rect`/`focus-plan`/`marker`/`binding-snapshot`、`cursor`/`binding`/`view`/
+  `focus-transition` class、L0/L1/L3 generic）；
+- `with-focus-transition` + `focus-plan`/journal/两阶段副作用、`commit`/`abort`
+  幂等、`focus-error` 层级与 restart、非局部退出回滚；
+- C1–C31 表（每条有落点切片 + 验收组）；
+- GUI 运行时合同 §5.0–§5.10：OS/frame 焦点、串行/原子/不可重入转移、damage 代数
+  与坐标空间、可见焦点语法/record role、事件路由与指针优先级、IME 生命周期、
+  线程/性能预算、异步会话与布局突变、覆盖层/sheet、picker widget、可观测 schema
+  与视觉 QA；
+- 覆盖矩阵（13 个交互面 × 容器/指针/切片）+ “什么不是 cursor” + 现状→目标对照；
+- 包与加载顺序（`eikonal.focus` protocol → types → transaction → projection）、
+  窄导出面草案；
+- 待定决策与 §11.1 已定结论（location 是值、cursor 归属、side 属 view、
+  blink 不启用、失焦暂停输入、binding 快照边界、FM1.2 先做问题框）；
+- FM1.0–FM1.6 切片表与 FM1-LEGACY 硬规则。
+
+**职责调整（链接，不复制内容）**：
+
+- `documentation/caret.md`：状态头改为 2026-12-12；说明本文仍拥有 document caret
+  cell/移动总函数，通用模型归 focus-model；I10 扩成“active `:caret` 恰好一条 +
+  `:caret-inactive`/`:preview-caret` 按 view 计数 + 模态隐藏底层 caret”；§8 加链接。
+- `documentation/interaction-state.md`：状态头改为 2026-12-12；明确本文拥有
+  Esc/owner/临时窗口，通用指针/事务/OS 焦点归 focus-model；新增 §2.2
+  「frame 焦点与 OS 失焦」入口（`frame-focus-state`、`handle-frame-focus`），
+  FM1.3 落地。
+- `documentation/focus-state-machine.md`：状态头改为 audit/2026-12-12；表里新增
+  `frame-focus-state` 状态源；新增 §1.1 OS/frame 焦点输入（只改状态源，不改现有
+  `FOCUS-FRAME-ON`/三个 setter 的写点）。
+- `documentation/model-and-interaction.md`：词汇表补 navigable / cursor / binding /
+  projection / view-services / focus-transition / focus-plan / damage / generation；
+  “要改”表加一行；文档头加 focus-model 链接。
+- `documentation/README.md`：工作台地基表加 focus-model 行；“我该读哪篇”加
+  “焦点模型/指针/投影”一行；当前任务段改成 FM1.0 完成、FM1.1 未开工。
+
+**验证**：
+
+- `make test`：`核心检查合计 = 383，失败 = 0` / `TEST-OK`（改动前基线，文档改动
+  不触及代码）。
+- 链接人工核对：新文档与四篇现有文档的相对路径互相可达，`documentation/README.md`
+  与 `tasks/README.md` 均有入口。
+- 未跑 `make smoke`：FM1.0 不改 UI/代码，没有窗口可见变化。
+
+**遗留**：FM1.1 起（类型/事务/假 view/微基准）未开工；`eikonal.focus` 系统尚未
+创建；`check-focus-*` 探针尚未编写。§11 的待定项已在 §11.1 收口，若 FM1.1 实测
+推翻（例如 side 语义），回写本文并说明理由。
 
 ## 9. 新会话 brief
 
