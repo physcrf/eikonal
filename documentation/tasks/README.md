@@ -49,7 +49,7 @@
 **2026-12-06 范围冻结解除**：新功能/新包可以开窗，不再要求先完成收敛 release；
 开窗前仍按 §0 建任务文件、登记队列、只改自己拥有的文件。
 
-**当前队列：FM1（in-progress；FM1.2 单选/多选完成、自由文本未收；FM1.3 分窗点击/C-x o + OS focus-gained/lost + 多 frame 路由完成；FM1.4 前五片 + isearch query 归 binding + 补全 async-session + FM1.6 纯层矩阵完成，2026-12-12）；EM4（in-progress；S1–S3 完成，2026-12-12）。** EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成（2026-12-11～12）；新工作先在 §0 建任务文件、登记队列。SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；
+**当前队列：FM1（in-progress；FM1.2 单选/多选完成、自由文本未收；FM1.3 分窗点击/C-x o + OS focus-gained/lost + 多 frame 路由完成；FM1.4 前六片 + isearch query/last-match 归 binding + 补全 async-session + FM1.6 纯层矩阵完成，2026-12-12）；EM4（in-progress；S1–S3 完成，2026-12-12）。** EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成（2026-12-11～12）；新工作先在 §0 建任务文件、登记队列。SD1、RK1、EA1、DR1、EV1、VR1、MM1 均已完成（2026-12-11）；
 MM1 的 2 条图像 A/B、VR1 的真实 `verify-run` 都已用本机 key 实跑（VR1 `VERDICT: PASS`）；所有外部证据项均已落盘（各任务页 §5）。来自 2026-12-09～11 的自开发复盘（窗口 315 个提交；
 场记见 [postmortem 0001](../postmortem/0001-composer-corners.md) 与各任务页 §0）。
 UP1（表格单元格上下循环）已完成（文件 §6）；CG5（段落级跨帧增量记录）完成（带偏差）：

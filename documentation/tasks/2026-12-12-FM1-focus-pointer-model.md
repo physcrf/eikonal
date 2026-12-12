@@ -1364,6 +1364,14 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `check-isearch-focus` 15/0 增“last-match == 6”断言。
 - 仍未做：buffer 路径仍是局部 query/last-match；read-gesture 循环仍私有。
 
+### FM1.4 第九片：buffer 路径的 query/last-match 归 binding（2026-12-12）
+
+- `isearch-buffer` 也把局部 `query`/`last-match` 去掉，用 symbol-macrolet 绑到
+  binding 槽；打开/关闭仍走 `isearch-focus-open/close`。
+- document 路径探针 `check-isearch-focus` 15/0 仍绿；buffer 路径没有独立探针
+  （只编译 + 全量 test/smoke 覆盖）。
+- 仍未做：`read-gesture` 循环仍是私有的；buffer 路径缺专门探针。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

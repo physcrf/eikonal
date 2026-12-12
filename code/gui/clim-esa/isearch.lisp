@@ -190,15 +190,15 @@
            (original-line (edit:cursor-line-number point))
            (original-column (edit:cursor-column point))
            (origin (isearch-text-offset text original-line original-column))
-           (query "")
-           (last-match nil)
            (session (eikonal.editor.surface:document-surface-session pane))
            (document (and session (base:session-document session)))
            (origin-position (eikonal.buffer:document-line-column-position buffer original-line original-column))
            ;; FM1.5：用 session 的 cursor，不再另造一个。
            (cursor (and session (base:session-focus-cursor session))))
       (when cursor (eikonal.focus:cursor-begin-transaction cursor))
-      (isearch-focus-open frame pane cursor)
+      (let ((focus (isearch-focus-open frame pane cursor)))
+        (symbol-macrolet ((query (isearch-focus-query focus))
+                          (last-match (isearch-focus-last-match focus)))
       (unwind-protect
            (labels ((goto-match (line column)
                ;; 位置真相是 session 的 caret；buffer 的 point 只是投影。直接挪
@@ -291,6 +291,6 @@
           (eikonal.clim:abort-gesture ()
             (isearch-abort)
             nil)))
-        (isearch-focus-close frame)))))
+        (isearch-focus-close frame)))))))
 
 ;;; ---------------------------------------------------------------------------
