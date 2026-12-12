@@ -1080,7 +1080,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 跨仓：`eikonal.clim` 新增 `window-manager-focus-lost-event`，SDL2 的
   `:focus-lost` 不再只是记日志，而是发出该事件（CLIM 提交 `6942deb`）；
   eikonal 的 `:after` 处理器标 `:inactive`。CLIM 侧仍负责在失焦时丢掉 IME
-  preedit。
+  preedit。pin 已更新（eikonal.clim `6942deb`，`dev/deps.sexp` 9fbb40e7）。
 - port-focus 棘轮新增 `os-focus-restore` 类别（baseline 10 → **11**）。
 
 **验证**：

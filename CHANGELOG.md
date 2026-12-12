@@ -60,7 +60,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   收到 `window-manager-focus-event` 后标 `:active` 并把 port focus 从顶层面板还给
   activity pane（alt-tab 回来不再丢键）。`check-os-focus` 14/0；port-focus 棘轮
   baseline 10 → 11（新增 `os-focus-restore`）。跨仓：`eikonal.clim` 新增 `window-manager-focus-lost-event`，SDL2 的 `:focus-lost`
-  会发事件（`6942deb`）；eikonal 失焦标 `:inactive`、再获得恢复 port focus。
+  会发事件（`6942deb`）；eikonal 失焦标 `:inactive`、再获得恢复 port focus；
+  pin 更新为 eikonal 59d6ffb4 / clim 6942deb / harness 59a30a1。
   偏差：minimize/restore 与多 frame 路由未接。
 
 - **2026-12-12 EM3 usage 对齐 DSH**：DSH fix-only 62 steps 的 uncached input
