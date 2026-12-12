@@ -98,6 +98,29 @@ command-table / owner / generation`。每帧恰好一个活动 binding；多 fra
 正确但“恢复”是按旧标志/旧对象猜，不是快照。nested 完全没有栈——公式靠
 `session-command-table-override` 临时声明，退出靠命令自己恢复。
 
+### 1.3b L2.5：全局焦点管理器（FM2）
+
+`focus-frame`/binding 管“这一帧当前归谁”；跨 pane 的保存位置、窗口 history 与
+modal 层级由 `eikonal.focus:focus-manager` 管（`code/focus/manager.lisp`）：
+
+| 机制 | 语义 |
+| --- | --- |
+| context registry | 每个 frame/pane/modal level 一条 `focus-context`，按 id 存；保存不可变 location/selection 快照 |
+| active | 任意时刻恰好一个 `active-id`；`active-path` 是 root→active 的 id 链 |
+| modal-stack | 当前路径上的 modal/command 层，LIFO；只给 `enter`/`leave` |
+| history | `activate` 过的 pane/frame 的有界环（默认 64）；只给 `back`/`forward`；modal 不进 |
+| 事务 | `with-focus-manager-transition`：generation 单调、失败回滚 manager 槽 + live cursor、队列重放、重复操作幂等 |
+| 子环境 | manager 只调 `navigable-focus-mode/-default-position/-focus-move/-hit-test/-exit/-focus-state/-restore/-clamp`；不 typecase 内容类型 |
+
+GUI 接入：`eikonal` frame 的 `focus-manager` 槽 + `focus-pane-manager.lisp`（pane
+activate/sync）；`focus-editor-pane`、分窗、关窗走 activate/sync-tree；
+question/I-search/M-x/ASK-PANE 打开/关闭走 `frame-focus-modal-enter/leave`。
+`document` 在 `code/base/document-focus-navigable.lisp` 实现
+`:character/:word/:line/:paragraph`，text-cursor 的 `cursor-move` 因此真的移动。
+
+偏差（2026-12-12）：manager 仍是 per-frame，不是跨 frame 单例；modal 宿主的
+`restore-target` 仍负责 port focus 恢复；真实表格/数学适配器与 S5 清理未做。
+
 ### 1.4 L3：投影
 
 每个 view 自己实现投影协议（§4）：`cursor → geometry`、`point → cursor`、

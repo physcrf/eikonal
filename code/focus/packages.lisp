@@ -20,6 +20,9 @@
    #:role
    #:unit
    #:reason
+   #:focus-mode
+   #:focus-boundary
+   #:focus-direction
 
    ;; ------------------------------------------------------------------
    ;; 值类型（immutable struct）
@@ -147,6 +150,16 @@
    #:select-operation-position
    #:select-operation-marks
 
+   ;; FM2 §3.5：子环境移动计划（不可变值）
+   #:focus-move
+   #:make-focus-move
+   #:focus-move-p
+   #:focus-move-location
+   #:focus-move-boundary
+   #:focus-move-direction
+   #:focus-move-child
+   #:focus-move-child-position
+
    ;; ------------------------------------------------------------------
    ;; L0 / L1 / L3 协议
    ;; ------------------------------------------------------------------
@@ -157,6 +170,15 @@
    #:navigable-capabilities
    #:navigable-revision
    #:position=
+   #:navigable-focus-mode
+   #:navigable-default-position
+   #:navigable-focus-move
+   #:navigable-hit-test
+   #:navigable-exit
+   #:navigable-focus-state
+   #:navigable-restore-focus-state
+   #:navigable-clamp-position
+   #:navigable-describe-focus
 
    #:cursor-move
    #:cursor-moved
@@ -235,6 +257,8 @@
    #:invalid-focus-state
    #:invalid-focus-state-operation
    #:invalid-focus-state-transition
+   #:unknown-focus-context
+   #:unknown-focus-context-id
 
    ;; ------------------------------------------------------------------
    ;; 类型检查小工具（deftype + check-type；探针/适配器用）
@@ -320,6 +344,67 @@
    #:async-session-timeout
    #:async-session-settle
    #:async-session-accept-result
+
+   ;; ------------------------------------------------------------------
+   ;; FM2：全局焦点管理器（context registry + modal stack + history）
+   ;; ------------------------------------------------------------------
+   #:focus-context
+   #:make-focus-context
+   #:focus-context-p
+   #:copy-focus-context
+   #:focus-context-id
+   #:focus-context-kind
+   #:focus-context-parent-id
+   #:focus-context-children
+   #:focus-context-cursor-id
+   #:focus-context-location
+   #:focus-context-selection
+   #:focus-context-focus-state
+   #:focus-context-event-target
+   #:focus-context-command-table
+   #:focus-context-binding-kind
+   #:focus-context-owner
+
+   #:focus-manager
+   #:focus-manager-p
+   #:make-focus-manager
+   #:focus-manager-active-id
+   #:focus-manager-active-path
+   #:focus-manager-modal-stack
+   #:focus-manager-root-ids
+   #:focus-manager-context
+   #:focus-manager-context-count
+   #:focus-manager-contexts
+   #:focus-manager-history
+   #:focus-manager-history-index
+   #:focus-manager-history-limit
+   #:focus-manager-generation
+   #:focus-manager-transition-in-flight
+   #:focus-manager-last-transition
+   #:focus-manager-cursor-resolver
+
+   #:focus-register-context
+   #:focus-unregister-context
+   #:focus-active-context
+   #:focus-context-path
+   #:focus-activate
+   #:focus-enter
+   #:focus-leave
+   #:focus-back
+   #:focus-forward
+   #:focus-switch-frame
+   #:focus-switch-pane
+   #:focus-jump
+   #:focus-sync-tree
+   #:focus-restore-context
+   #:focus-snapshot-active
+   #:focus-focusable-p
+   #:focus-manager-from-frame
+   #:focus-manager-audit-frame
+   #:call-with-focus-manager-transition
+   #:with-focus-manager-transition
+   #:focus-manager-generation-current-p
+   #:focus-manager-ensure-generation
 
    ;; restart 名（普通符号；调用方 handler-bind 里 invoke-restart 要用同一个符号）
    #:abort-transition

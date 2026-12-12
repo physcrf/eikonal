@@ -14,10 +14,19 @@
 (deftype space () '(member :device :pane :content :layout))
 (deftype role () '(member :caret :caret-inactive :selection :mark :hover
                           :preview-caret :preedit))
+;;; FM2 §3.5：unit 集合由子环境声明；:row/:column/:token/:script/
+;;; :subexpression 是表格/数学的声明单位，管理器只透传。
 (deftype unit () '(member :character :word :sentence :paragraph :line
-                          :item :cell :field :match))
+                          :item :cell :field :match :row :column
+                          :token :script :subexpression))
 (deftype reason () '(member :mouse :command :modal-push :modal-pop
                             :layout-fallback :window-switch :focus-loss))
+
+;;; FM2：子环境声明焦点协议（§3.5）。子环境只声明“内部怎么移动/命中/快照”，
+;;; 焦点管理器不 typecase 内容类型。
+(deftype focus-mode () '(member :caret :selection :read-only :none))
+(deftype focus-boundary () '(member :beginning :end :exit))
+(deftype focus-direction () '(member :forward :backward :up :down))
 
 (declaim (ftype (function (t &optional t) t) check-revision check-generation
                               check-space check-role check-unit check-reason))
@@ -83,6 +92,13 @@
                      (and (invalid-focus-state-transition condition)
                           (transition-status (invalid-focus-state-transition condition)))))))
 
+(define-condition unknown-focus-context (focus-error)
+  ((id :initarg :id :initform nil :reader unknown-focus-context-id))
+  (:default-initargs :message "焦点 context 不在 registry 里")
+  (:report (lambda (condition stream)
+             (format stream "焦点错误：context ~s 不在 registry 里"
+                     (unknown-focus-context-id condition)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 3. L0：navigable
 ;;; ---------------------------------------------------------------------------
@@ -111,6 +127,52 @@
 
 (defgeneric position= (navigable first second)
   (:documentation "同一 navigable 内两个位置是否相同（不是拼法比较）。"))
+
+;;; ---------------------------------------------------------------------------
+;;; 3b. FM2：子环境声明的可选焦点协议
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 全部有安全默认（types.lisp），未实现的子环境照常工作。移动/命中返回
+;;; FOCUS-MOVE（不可变计划），子环境不写全局焦点；提交仍由 focus-manager 在
+;;; 事务里做。这样新增表格/数学/代码块不用改 FOCUS-MANAGER。
+;;;
+;;; 边界语义：
+;;;   :beginning / :end  —— 普通 navigable 到头；
+;;;   :exit              —— 嵌套子环境到头，由管理器去找父级/相邻焦点项，不写死
+;;;                        “跳到下一段”。DIRECTION 同时给出去处。
+
+(defgeneric navigable-focus-mode (navigable)
+  (:documentation
+   ":caret / :selection / :read-only / :none。:none 表示不可聚焦，管理器跳过。"))
+
+(defgeneric navigable-default-position (navigable)
+  (:documentation "进入该环境时的默认落点（第一个单元格/公式首 token/第一个链接）。"))
+
+(defgeneric navigable-focus-move (navigable position direction unit &key count)
+  (:documentation
+   "按 UNIT 移动并返回不可变 FOCUS-MOVE；默认用 NAVIGABLE-NEXT/PREV 实现。"))
+
+(defgeneric navigable-hit-test (navigable x y space)
+  (:documentation
+   "屏幕点/文档点 → FOCUS-MOVE（可带 CHILD navigable + CHILD-POSITION）；未命中 NIL。"))
+
+(defgeneric navigable-exit (navigable position)
+  (:documentation
+   "从 POSITION 退出这个嵌套子环境：返回 (values parent-navigable parent-position)，没有 NIL。"))
+
+(defgeneric navigable-focus-state (navigable position)
+  (:documentation "子环境自己的不透明快照（纯值）；默认 NIL。"))
+
+(defgeneric navigable-restore-focus-state (navigable state)
+  (:documentation
+   "按快照恢复并返回 (values position new-state)；非法/过期返回 NIL 让管理器回退。"))
+
+(defgeneric navigable-clamp-position (navigable position)
+  (:documentation
+   "把 POSITION 夹到当前内容合法范围（文档变短/删除时用）；无法判断时原样返回。"))
+
+(defgeneric navigable-describe-focus (navigable)
+  (:documentation "状态栏/可访问性用的 (values role description)；可选。"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. L1：cursor

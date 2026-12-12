@@ -297,6 +297,9 @@ CM3 T2/T3：默认侧由 `LAYOUT-LINE-INDEX` 给（边界取上一行）；点�
              (nth-value 4 (eikonal.typesetting:layout-stop-geometry layout position))
              :next)))))
 
+(declaim (ftype (function (t t) t) frame-focus-activate-pane
+                              frame-focus-sync-panes))
+
 (defun focus-editor-pane (frame pane)
   "点击分窗时把 PANE 提升为当前编辑窗格（FM1.3 第一片）。
 
@@ -330,6 +333,8 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
         (let ((port (eikonal.clim:port frame)))
           (when port
             (setf (eikonal.clim:port-keyboard-input-focus port) pane)))
+        ;; FM2 S2：manager 记 pane 切换/history；恢复 pane 上次的 caret。
+        (with-noted-errors () (frame-focus-activate-pane frame pane))
         t))))
 
 (defun document-surface-click (pane x y &key shift)

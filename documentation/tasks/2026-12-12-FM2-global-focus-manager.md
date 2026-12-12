@@ -1,7 +1,8 @@
 # FM2 全局焦点管理器：context registry + modal stack + history
 
-> 状态：**design（2026-12-12）**。只写规划，未开工；文件中的 API/切片是设计意图，
-> 不是已实现事实。
+> 状态：**完成（带偏差，2026-12-12）**。S0/S1/S2/S3/S4a 已落地并有离屏探针；
+> S4b/S4c 按「拥有文件」只做通用契约与 fake 适配器 conformance；S5 清理与真实
+> 窗口 L3 未做。API 与数字以 §9「结果」为准。
 >
 > 目标：整个 eikonal 任意时刻只有 **一个 active focus/caret**；窗口、分窗、
 > 问题框、M-x、isearch、ASK-PANE 都只是切换 active context。每个 frame/pane/层级
@@ -306,6 +307,140 @@
 - 规则：只 `git add` 自己改的文件；不 `git add -A`；不动其它窗口的
   `code/chat/harness/*`、`dev/agent-eval/bugfix/run-turn.lisp`。
 
-## 9. 结果（待填）
+## 9. 结果（2026-12-12，完成带偏差）
 
-未开工。开工后在这里记录：改了哪些文件、跑了哪些命令、数字、偏差与阻塞。
+### 9.1 已落地
+
+**S0 纯层**
+- 新增 `code/focus/manager.lisp`：`focus-manager` / `focus-context`、context
+  registry、`activate` / `enter` / `leave` / `back` / `forward` / `jump` /
+  `sync-tree` / `restore-context` / `snapshot-active`、modal LIFO、有界 history、
+  `with-focus-manager-transition`（journal、generation、失败整状态 + live cursor
+  回滚、队列重放）、`unknown-focus-context`。
+- `protocol.lisp`/`types.lisp` 增加子环境协议：`focus-mode` / `boundary` /
+  `direction`、`focus-move`、`navigable-focus-mode` / `-default-position` /
+  `-focus-move` / `-hit-test` / `-exit` / `-focus-state` / `-restore-focus-state` /
+  `-clamp-position` / `-describe-focus`，未实现走安全默认；`unit` 扩到
+  `:row :column :token :script :subexpression`。
+- `packages.lisp` 导出 manager/context/环境协议；`eikonal.focus.asd` 0.2.0，
+  组件顺序 `packages → protocol → types → transaction → manager → projection →
+  picker`；`dev/focus-exports.txt` 260 → 337（FM2 有意的 API 扩张）。
+- 套件 `eikonal.focus/tests` **414/0**（原 292 + 122 条 manager/environment）。
+
+**S1 影子接入**
+- `focus-manager-from-frame` / `focus-manager-audit-frame`：从 `focus-frame` 的
+  binding 栈 + cursor registry 构造只读 manager，比较 active cursor、path 深度、
+  modal 层数、port focus。
+- 探针 `check-focus-shadow.lisp` **20/0**：空 frame、editor→question→M-x→Esc/
+  关闭、只读性（构造/审计不改 binding 栈/generation/cursor）、固定 seed 随机
+  push/pop 200 步。
+
+**S2 窗口/pane 切换**
+- GUI `eikonal` frame 增加 `focus-manager` 槽；新增
+  `code/gui/clim-esa/focus-pane-manager.lisp`：pane context 注册/刷新、
+  `frame-focus-activate-pane`（恢复 session caret）、`frame-focus-sync-panes`
+  （关闭后摘 context、`sync-tree`）。
+- `focus-editor-pane`（点击 / `C-x o` / 关闭提升）、`split-surface-window`、
+  `delete-window-in-frame`、`delete-other-surface-windows` 接线。
+- 探针 `check-focus-pane-manager.lisp` **15/0**：A→B→A 恢复 caret、关闭 active
+  pane 后 active 落到剩余 pane、registry 无悬空、history 记 pane。
+
+**S3 模态层级**
+- 新增 `focus-modal-manager.lisp`：`frame-focus-modal-enter` /
+  `frame-focus-modal-leave`；问题框、I-search、M-x、ASK-PANE 的打开/关闭都进
+  frame manager（modal 不进 history）。
+- 探针 `check-focus-modal-manager.lisp` **22/0**：problem→I-search 嵌套两层、
+  Esc 只弹一层、关闭后回原 pane、ASK-PANE 打开/取消、最终 registry 只剩
+  frame+pane。
+
+**S4a 文本 document**
+- 新增 `code/base/document-focus-navigable.lisp`：`document` 实现
+  `:character`（gap-next/prev）、`:word`（Emacs 风格词尾/词首）、`:line`
+  （line-break 行界）、`:paragraph`（根层 block），以及 clamp/state/restore/
+  describe；`navigable-default-position` 是第一个可停 caret 缝隙。
+- 探针 `check-document-navigable.lisp` **26/0**：修前 `capabilities=NIL`、
+  `cursor-move` 不动；现在 text-cursor 的 character/word/line/paragraph 实际移动、
+  越界夹取、空文档、焦点边界。
+
+**新增探针**
+- `dev/probes/check-focus-manager.lisp` **33/0**
+- `dev/probes/check-focus-history.lisp` **20/0**
+- `dev/probes/check-focus-environment.lisp` **31/0**（表格/数学 fake 的通用
+  contract、hit-test 命中 cell/token、enter/exit、read-only、`:none`、安全默认、
+  manager 源码无 typecase/内容类型特例）
+- `dev/probes/check-focus-shadow.lisp` **20/0**
+- `dev/probes/check-focus-pane-manager.lisp` **15/0**
+- `dev/probes/check-focus-modal-manager.lisp` **22/0**
+- `dev/probes/check-document-navigable.lisp` **26/0**
+
+### 9.2 跑过的命令
+
+```sh
+# 纯层套件
+sbcl --non-interactive --load dev/bootstrap.lisp   --eval '(ql:quickload "eikonal.focus/tests")'   --eval '(uiop:quit (if (eikonal.focus.tests:run-focus-tests) 0 1))'
+# 414 checks / 0 failure
+
+# 纯层探针
+sbcl --non-interactive --load dev/probes/check-focus-protocol.lisp    # 23/0
+sbcl --non-interactive --load dev/probes/check-focus-manager.lisp     # 33/0
+sbcl --non-interactive --load dev/probes/check-focus-history.lisp     # 20/0
+sbcl --non-interactive --load dev/probes/check-focus-environment.lisp # 31/0
+sbcl --non-interactive --load dev/probes/check-focus-shadow.lisp      # 20/0
+sbcl --non-interactive --load dev/probes/check-document-navigable.lisp # 26/0
+
+# 离屏 GUI
+SDL_VIDEODRIVER=offscreen sbcl --non-interactive   --load dev/probes/check-focus-pane-manager.lisp    # 15/0
+SDL_VIDEODRIVER=offscreen sbcl --non-interactive   --load dev/probes/check-focus-modal-manager.lisp   # 22/0
+```
+
+回归（FM1 探针）见 §9.4；`make test` / `make smoke` 见该节。
+
+### 9.3 偏差与遗留
+
+1. **manager 是 per-GUI-frame，不是跨 frame 单例**：多 frame 的「全局只有一个
+   active」仍由 FM1.3 的 OS focus 门与 `frame-accepts-key-p` 保证；跨 frame 的
+   back/forward history 没做（设计 §7.1 的默认跨全局未实现）。
+2. **S3 保留各 modal 宿主的 `restore-target`**：port focus 仍由
+   `%frame-port-focus-apply` 写；manager 只记 enter/leave 层级。删除手写
+   restore-target（S5 清理）未做。
+3. **S4b/S4c 按「拥有文件」只做契约**：真实表格/数学/代码块/工具输出的
+   navigable 适配器由各自包后续实现；FM2 提供通用契约与 fake table/math 的
+   conformance 探针，没有在 manager 里写内容类型特例。
+4. **GUI 移动命令未改走 cursor-move**：S4a 让纯层 text-cursor 在 document 上
+   真移动；GUI 的方向键/词移动仍走原有 buffer point / word-motion 路径。S4a
+   的「GUI 移动命令改走 cursor-move 再写 session caret」只完成了一半。
+5. **S5 清理未做**：旧 binding-stack/current-window 二次推导仍在；三条静态棘轮
+   （cursor-writes 49 / focus-port-writes 14 / focus-rederive 16）未变化。
+6. **真实窗口 L3 未跑**：S2/S3 的点击、`C-x o`、问题框/M-x/isearch 只在离屏
+   frame 上验证；没有 XWayland + Mutter RemoteDesktop 键注入/截图证据。
+
+### 9.4 回归记录（2026-12-12 实跑）
+
+现有 FM1 焦点探针全部保持绿（离屏 frame，逐条命令跑）：
+
+| 探针 | 结果 |
+| --- | --- |
+| `check-question-focus` | 44/0 |
+| `check-mx-focus` | 11/0 |
+| `check-isearch-focus` | 15/0 |
+| `check-isearch-history-focus` | 10/0 |
+| `check-ask-pane` | 12/0 |
+| `check-split-pane-focus` | 24/0 |
+| `check-text-pane-focus` | 24/0 |
+| `check-focus-transition` | 16/0 |
+| `check-focus-unification` | 33/0 |
+| `check-focus-latency` | 8/0 |
+| `check-multi-frame-focus` | 10/0 |
+| `check-os-focus` | 17/0 |
+| `check-dormant-caret` | 7/0 |
+| `check-completion-pane-focus` | 10/0 |
+| `check-focus-golden` | 5/0 |
+
+- `make test`：核心检查 383/0，`TEST-OK`（6.4s）。
+- `make smoke`：22/0，`SMOKE-OK`。
+- 静态棘轮不变：`cursor-writes` 49、`focus-port-writes` 14、
+  `focus-rederive` 16 都通过 `--strict`。
+- `eikonal.editor` + `eikonal.smex` 无 muffling 全量加载：0 个
+  warning/undefined（`BUILD-LOADED`）。
+- 已知噪音：离屏探针退出时偶发 `caught 1 fatal ERROR condition`（SDL/进程
+  清理线程），不影响 `@@@ ...-OK` 与退出码 0；不是本次改动引入。

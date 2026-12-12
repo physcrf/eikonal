@@ -1,0 +1,806 @@
+;;; manager.lisp --- FM2：全局焦点管理器（context registry + modal stack + history）。
+;;;
+;;; 问题：只保存“当前链”的单一栈不够——兄弟 pane 的保存位置会丢，窗口切换和
+;;; modal 进入混在一个栈里会让 back 和 Esc 互相污染，树变了以后旧栈项会指向
+;;; 已销毁的 pane。这里把三件事拆开：
+;;;
+;;;   * CONTEXT REGISTRY：每个 frame/pane/level 一条 FOCUS-CONTEXT，按 id 存；
+;;;     保存位置是该 context 的不可变 location/selection 快照。
+;;;   * MODAL STACK：当前 active path 上的 modal/command 层级，LIFO，只给 enter/leave。
+;;;   * HISTORY：activate 过的 context 的有界回退/前进环，只给 back/forward。
+;;;
+;;; 不变量（FM2 §1）：
+;;;   1. 任意时刻恰好一个 ACTIVE-ID；只有它能是 port focus 的 event-target。
+;;;   2. 栈/历史项只存快照（cursor-id + location + revision + selection），
+;;;      不存 live cursor 别名；恢复时按 revision 校验并夹取。
+;;;   3. 窗口/pane 切换是 ACTIVATE；进入下一级是 ENTER，退出是 LEAVE；
+;;;      BACK/FORWARD 只走 history，Esc 只弹 modal level。
+;;;   4. 关闭/销毁 context 必须 SYNC-TREE：清 registry、修 parent/children、
+;;;      active 落到最近合法祖先/兄弟，不留悬空 id。
+;;;   5. 所有切换走 CALL-WITH-FOCUS-MANAGER-TRANSITION：generation 单调、失败回滚
+;;;      journal（含 live cursor 状态）、重复 enter/leave 幂等。
+;;;
+;;; 纯层：不依赖 CLIM；cursor 通过 :cursor-resolver 解析（GUI 传 frame 的
+;;; find-cursor，测试传闭包）。真 GUI frame 的接入见 FOCUS-MANAGER-FROM-FRAME。
+
+(cl:in-package #:eikonal.focus)
+
+;;; ---------------------------------------------------------------------------
+;;; 1. 数据模型
+;;; ---------------------------------------------------------------------------
+;;;
+;;; CONTEXT 的身份是 ID（:read-only T），其余槽是该 context 的保存快照。槽只在
+;;; 事务里写：activate/leave 前后调 FOCUS-SNAPSHOT-ACTIVE / FOCUS-RESTORE-CONTEXT。
+
+(defstruct (focus-context
+            (:constructor make-focus-context
+                (&key id kind parent-id (children '()) cursor-id location
+                      selection focus-state event-target command-table
+                      binding-kind owner)))
+  "一个可聚焦身份（frame / pane / modal / command level）的保存位置。"
+  (id nil :read-only t)
+  (kind :pane :read-only t)
+  (parent-id nil)
+  (children '())
+  (cursor-id nil)
+  (location nil)
+  (selection nil)                ; (anchor . marks) 快照
+  (focus-state nil)              ; 子环境声明的不透明快照
+  (event-target nil)             ; 键盘事件目标 pane/stream（port focus 单写者读它）
+  (command-table nil)
+  (binding-kind nil)
+  (owner nil))
+
+(defclass focus-manager ()
+  ((contexts :initform (make-hash-table :test #'eq) :reader %focus-manager-contexts)
+   (root-ids :initform '() :accessor focus-manager-root-ids)
+   (active-id :initform nil :accessor focus-manager-active-id)
+   (active-path :initform '() :accessor focus-manager-active-path) ; root -> active
+   (modal-stack :initform '() :accessor focus-manager-modal-stack)  ; top -> bottom
+   (history :initform (make-array 0 :adjustable t :fill-pointer 0)
+            :reader %focus-manager-history)
+   (history-index :initform 0 :accessor focus-manager-history-index)
+   (history-limit :initarg :history-limit :initform 64
+                  :accessor focus-manager-history-limit)
+   (generation :initform 0 :accessor focus-manager-generation)
+   (transition-in-flight :initform nil :accessor focus-manager-transition-in-flight)
+   (queue :initform '() :accessor %focus-manager-queue)
+   (last-transition :initform nil :accessor focus-manager-last-transition)
+   (fallback-id :initform nil :accessor %focus-manager-fallback-id)
+   (cursor-resolver :initarg :cursor-resolver :initform nil
+                    :accessor focus-manager-cursor-resolver))
+  (:documentation
+   "全局焦点注册表：context 树 + modal LIFO + 有界 history；只有一个 active。"))
+
+(defun focus-manager-p (object)
+  (typep object 'focus-manager))
+
+(defun make-focus-manager (&key (history-limit 64) cursor-resolver)
+  (check-type history-limit (integer 1 *))
+  (make-instance 'focus-manager
+                 :history-limit history-limit
+                 :cursor-resolver cursor-resolver))
+
+(defun focus-manager-context (manager id)
+  (check-type manager focus-manager)
+  (gethash id (%focus-manager-contexts manager)))
+
+(defun focus-manager-context-count (manager)
+  (check-type manager focus-manager)
+  (hash-table-count (%focus-manager-contexts manager)))
+
+(defun focus-manager-contexts (manager)
+  "context 的只读视图：返回 (values id context) 的列表（按 id 排序不了，稳定顺序）。"
+  (check-type manager focus-manager)
+  (let (result)
+    (maphash (lambda (id context)
+               (push (cons id context) result))
+             (%focus-manager-contexts manager))
+    (nreverse result)))
+
+(defun focus-manager-history (manager)
+  "history 的不可变视图，最旧 -> 最新。"
+  (check-type manager focus-manager)
+  (coerce (%focus-manager-history manager) 'list))
+
+(defun focus-active-context (manager)
+  "当前 active context；空 manager NIL。"
+  (and (focus-manager-active-id manager)
+       (focus-manager-context manager (focus-manager-active-id manager))))
+
+;;; ---------------------------------------------------------------------------
+;;; 2. 注册/树/路径
+;;; ---------------------------------------------------------------------------
+
+(defun focus-register-context (manager context)
+  "把 CONTEXT 放进 registry，并按 PARENT-ID 接进树；同一 id 重复注册报错。"
+  (check-type manager focus-manager)
+  (check-type context focus-context)
+  (let ((id (focus-context-id context)))
+    (unless id
+      (error 'focus-error :message "focus-context 必须有 id"))
+    (when (focus-manager-context manager id)
+      (error 'focus-error
+             :message (format nil "focus-context ~s 已注册" id)))
+    (setf (gethash id (%focus-manager-contexts manager)) context)
+    (let ((parent-id (focus-context-parent-id context)))
+      (cond
+        ((null parent-id)
+         (pushnew id (focus-manager-root-ids manager) :test #'eq))
+        ((focus-manager-context manager parent-id)
+         (let ((parent (focus-manager-context manager parent-id)))
+           (pushnew id (focus-context-children parent) :test #'eq)))
+        (t
+         ;; 悬空 parent：先保留 parent-id，SYNC-TREE 会把它提升为 root。
+         nil)))
+    context))
+
+(defun %focus-unregister-one (manager id)
+  "只摘这一条（不递归、不改 active）；返回摘掉的 context。"
+  (let ((context (focus-manager-context manager id)))
+    (when context
+      (let ((parent-id (focus-context-parent-id context)))
+        (when parent-id
+          (let ((parent (focus-manager-context manager parent-id)))
+            (when parent
+              (setf (focus-context-children parent)
+                    (remove id (focus-context-children parent) :test #'eq))))))
+      (setf (focus-manager-root-ids manager)
+            (remove id (focus-manager-root-ids manager) :test #'eq))
+      (remhash id (%focus-manager-contexts manager)))
+    context))
+
+(defun focus-unregister-context (manager id &key (recursive t))
+  "从 registry 摘掉 ID（默认连同 children）。active 被摘时记 fallback，由
+FOCUS-SYNC-TREE 落地。返回 T/NIL。"
+  (check-type manager focus-manager)
+  (let ((context (focus-manager-context manager id)))
+    (when context
+      (when recursive
+        (dolist (child (copy-list (focus-context-children context)))
+          (focus-unregister-context manager child :recursive t)))
+      (when (eq (focus-manager-active-id manager) id)
+        (setf (%focus-manager-fallback-id manager)
+              (%focus-fallback-candidate manager context)))
+      (%focus-unregister-one manager id)
+      t)))
+
+(defun %focus-fallback-candidate (manager context)
+  "active 被销毁时的落点：parent -> 最近 sibling -> root。"
+  (let* ((id (focus-context-id context))
+         (parent-id (focus-context-parent-id context))
+         (parent (and parent-id (focus-manager-context manager parent-id))))
+    (or (and parent parent-id)
+        (and parent
+             (let ((sibling
+                     (find-if-not (lambda (child) (eq child id))
+                                  (focus-context-children parent))))
+               sibling))
+        (find-if-not (lambda (root) (eq root id))
+                     (focus-manager-root-ids manager)))))
+
+(defun focus-context-path (manager id)
+  "从 root 到 ID 的 id 列表；ID 不在 registry 报 UNKNOWN-FOCUS-CONTEXT。
+parent 链断裂时返回从断点祖先开始的路径（断点自身是 root 化后的祖先）。"
+  (let ((context (focus-manager-context manager id)))
+    (unless context
+      (error 'unknown-focus-context :id id))
+    (let ((path '())
+          (seen '()))
+      (loop while context
+            for current-id = (focus-context-id context)
+            do (when (member current-id seen :test #'eq)
+                 (error 'invalid-focus-state :operation :context-cycle))
+               (push current-id seen)
+               (push current-id path)
+               (setf context
+                     (let ((parent-id (focus-context-parent-id context)))
+                       (and parent-id
+                            (focus-manager-context manager parent-id)))))
+      ;; PUSH 出来已是 root -> id。
+      path)))
+
+(defun %focus-rebuild-modal-stack (manager)
+  "从 active-path 重算 modal/command 层级，top 在前。"
+  (setf (focus-manager-modal-stack manager)
+        (nreverse
+         (loop for id in (focus-manager-active-path manager)
+               for context = (focus-manager-context manager id)
+               when (and context
+                         (member (focus-context-kind context)
+                                 '(:modal :command)))
+                 collect id))))
+
+;;; ---------------------------------------------------------------------------
+;;; 3. 快照/恢复
+;;; ---------------------------------------------------------------------------
+
+(defun %focus-resolve-cursor (manager cursor-id)
+  (let ((resolver (focus-manager-cursor-resolver manager)))
+    (and resolver cursor-id (funcall resolver cursor-id))))
+
+(defun focus-snapshot-active (manager)
+  "把 active context 的 live cursor 位置/选区/子环境快照写回 context 槽。
+不改变 live cursor；没有 resolver 或 cursor 时保留旧快照。"
+  (check-type manager focus-manager)
+  (let ((context (focus-active-context manager)))
+    (when context
+      (let ((cursor (%focus-resolve-cursor manager
+                                           (focus-context-cursor-id context))))
+        (when cursor
+          (setf (focus-context-location context) (cursor-location cursor))
+          (setf (focus-context-selection context)
+                (cons (cursor-anchor cursor)
+                      (copy-list (cursor-marks cursor))))
+          (let ((location (cursor-location cursor)))
+            (when location
+              (setf (focus-context-focus-state context)
+                    (navigable-focus-state
+                     (location-navigable location)
+                     (location-position location))))))))
+    context))
+
+(defun %focus-restore-location (context location)
+  "按 revision/子环境快照恢复 LOCATION；非法/越界时夹取到合法位置。"
+  (let* ((navigable (location-navigable location))
+         (position (location-position location))
+         (revision (and navigable (navigable-revision navigable))))
+    (when navigable
+      (multiple-value-bind (restored-position new-state)
+          (navigable-restore-focus-state navigable
+                                         (focus-context-focus-state context))
+        (cond
+          (restored-position
+           (setf (focus-context-focus-state context) new-state)
+           (return-from %focus-restore-location
+             (make-location :navigable navigable
+                            :position restored-position
+                            :revision (or revision 0))))
+          (t
+           (return-from %focus-restore-location
+             (make-location :navigable navigable
+                            :position (navigable-clamp-position navigable
+                                                                position)
+                            :revision (or revision 0)))))))
+    (make-location :navigable nil :position position
+                   :revision (location-revision location))))
+
+(defun focus-restore-context (manager id &key cursor)
+  "把 ID 的保存快照恢复到 live cursor（CURSOR 或 resolver 解析）；返回 context。"
+  (check-type manager focus-manager)
+  (let ((context (focus-manager-context manager id)))
+    (unless context
+      (error 'unknown-focus-context :id id))
+    (let ((cursor (or cursor
+                      (%focus-resolve-cursor manager
+                                             (focus-context-cursor-id context)))))
+      (when cursor
+        (let ((location (focus-context-location context)))
+          (when location
+            (let ((restored (%focus-restore-location context location)))
+              (setf (focus-context-location context) restored)
+              (setf (cursor-location cursor) restored))))
+        (let ((selection (focus-context-selection context)))
+          (when (consp selection)
+            (setf (cursor-anchor cursor) (car selection))
+            (setf (cursor-marks cursor) (copy-list (cdr selection)))))))
+    context))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 事务壳：journal + generation + 队列
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 与 FOCUS-FRAME 的 WITH-FOCUS-TRANSITION 同形：入队重放；失败恢复 manager 槽
+;;; 和 live cursor 位置（restore 已经写过 cursor，所以必须先拍 cursor 快照）。
+
+(defstruct (%focus-manager-snapshot (:constructor %make-manager-snapshot))
+  contexts root-ids active-id active-path modal-stack history history-index
+  generation fallback-id last-transition cursor-states)
+
+(defun %focus-copy-contexts (manager)
+  (let ((copy (make-hash-table :test #'eq)))
+    (maphash (lambda (id context)
+               (setf (gethash id copy) (copy-focus-context context)))
+             (%focus-manager-contexts manager))
+    copy))
+
+(defun %focus-manager-cursors (manager)
+  "manager 里所有 context 引用到的 live cursor（去重）。"
+  (let (result)
+    (maphash (lambda (id context)
+               (declare (ignore id))
+               (let ((cursor (%focus-resolve-cursor
+                              manager (focus-context-cursor-id context))))
+                 (when cursor
+                   (pushnew cursor result :test #'eq))))
+             (%focus-manager-contexts manager))
+    result))
+
+(defun %focus-snapshot-manager (manager)
+  (%make-manager-snapshot
+   :contexts (%focus-copy-contexts manager)
+   :root-ids (copy-list (focus-manager-root-ids manager))
+   :active-id (focus-manager-active-id manager)
+   :active-path (copy-list (focus-manager-active-path manager))
+   :modal-stack (copy-list (focus-manager-modal-stack manager))
+   :history (focus-manager-history manager)
+   :history-index (focus-manager-history-index manager)
+   :generation (focus-manager-generation manager)
+   :fallback-id (%focus-manager-fallback-id manager)
+   :last-transition (focus-manager-last-transition manager)
+   :cursor-states
+   (mapcar (lambda (cursor)
+             (list cursor
+                   (cursor-location cursor)
+                   (cursor-anchor cursor)
+                   (copy-list (cursor-marks cursor))))
+           (%focus-manager-cursors manager))))
+
+(defun %focus-manager-apply-snapshot (manager snapshot)
+  (setf (slot-value manager 'contexts)
+        (let ((copy (make-hash-table :test #'eq)))
+          (maphash (lambda (id context)
+                     (setf (gethash id copy) (copy-focus-context context)))
+                   (%focus-manager-snapshot-contexts snapshot))
+          copy))
+  (setf (focus-manager-root-ids manager)
+        (copy-list (%focus-manager-snapshot-root-ids snapshot))
+        (focus-manager-active-id manager)
+        (%focus-manager-snapshot-active-id snapshot)
+        (focus-manager-active-path manager)
+        (copy-list (%focus-manager-snapshot-active-path snapshot))
+        (focus-manager-modal-stack manager)
+        (copy-list (%focus-manager-snapshot-modal-stack snapshot))
+        (focus-manager-history-index manager)
+        (%focus-manager-snapshot-history-index snapshot)
+        (focus-manager-generation manager)
+        (%focus-manager-snapshot-generation snapshot)
+        (%focus-manager-fallback-id manager)
+        (%focus-manager-snapshot-fallback-id snapshot)
+        (focus-manager-last-transition manager)
+        (%focus-manager-snapshot-last-transition snapshot))
+  (let ((vector (make-array 0 :adjustable t :fill-pointer 0)))
+    (dolist (id (%focus-manager-snapshot-history snapshot))
+      (vector-push-extend id vector))
+    (setf (slot-value manager 'history) vector))
+  (dolist (entry (%focus-manager-snapshot-cursor-states snapshot))
+    (destructuring-bind (cursor location anchor marks) entry
+      (setf (cursor-location cursor) location
+            (cursor-anchor cursor) anchor
+            (cursor-marks cursor) (copy-list marks))))
+  manager)
+
+(defun %focus-drain-queue (manager)
+  (let ((queue (%focus-manager-queue manager)))
+    (setf (%focus-manager-queue manager) '())
+    (dolist (thunk (nreverse queue))
+      (funcall thunk))))
+
+(defun call-with-focus-manager-transition (manager thunk &key (reason :command)
+                                                        (queue-p t))
+  "所有 manager 切换的唯一事务壳。生成新 generation 在成功后；失败整状态回滚。"
+  (check-type manager focus-manager)
+  (cond
+    ((focus-manager-transition-in-flight manager)
+     (cond
+       (queue-p
+        (push (lambda ()
+                (call-with-focus-manager-transition
+                 manager thunk :reason reason :queue-p nil))
+              (%focus-manager-queue manager))
+        nil)
+       (t
+        (restart-case (error 'invalid-focus-state :operation :nested-transition)
+          (queue-transition ()
+            (push (lambda ()
+                    (call-with-focus-manager-transition
+                     manager thunk :reason reason :queue-p nil))
+                  (%focus-manager-queue manager))
+            nil)
+          (continue-with-old-binding () nil)))))
+    (t
+     (let ((snapshot (%focus-snapshot-manager manager))
+           (committed nil))
+       (setf (focus-manager-transition-in-flight manager) t)
+       (unwind-protect
+            (prog1 (funcall thunk)
+              (setf committed t)
+              (setf (focus-manager-last-transition manager)
+                    (list :reason reason
+                          :generation (focus-manager-generation manager)
+                          :active-id (focus-manager-active-id manager)))
+              (incf (focus-manager-generation manager)))
+         (unless committed
+           (%focus-manager-apply-snapshot manager snapshot)
+           ;; 失败事务里排队的切换也不该重放：它们是这一笔的一部分。
+           (setf (%focus-manager-queue manager) '()))
+         (setf (focus-manager-transition-in-flight manager) nil)
+         (when committed
+           (%focus-drain-queue manager)))))))
+
+(defmacro with-focus-manager-transition ((manager &key reason (queue-p t)) &body body)
+  "FM2 事务入口：BODY 只做纯计划/状态写；失败回滚 manager 与 live cursor。"
+  `(call-with-focus-manager-transition
+    ,manager (lambda () ,@body) :reason ,reason :queue-p ,queue-p))
+
+(defun focus-manager-generation-current-p (manager generation)
+  (= (check-generation generation) (focus-manager-generation manager)))
+
+(defun focus-manager-ensure-generation (manager generation)
+  "异步回调入口：generation 过期报 STALE-GENERATION 并给 restart。"
+  (if (focus-manager-generation-current-p manager generation)
+      t
+      (restart-case
+          (error 'stale-generation
+                 :expected (focus-manager-generation manager)
+                 :actual generation)
+        (continue-with-old-binding () nil)
+        (cancel-async-session () :cancelled))))
+
+;;; ---------------------------------------------------------------------------
+;;; 5. history
+;;; ---------------------------------------------------------------------------
+
+(defun %focus-history-record (manager id)
+  "记一次 activate：截断 forward 项、按 limit 从最旧丢弃。
+连续同一 context 的重复 activate 已在 FOCUS-ACTIVATE 短路，这里不再需要。"
+  (let ((vector (%focus-manager-history manager))
+        (index (focus-manager-history-index manager)))
+    ;; 回到过去后再 activate 新 context：丢掉 forward 项，保留当前项。
+    (let ((keep (if (zerop (fill-pointer vector)) 0 (1+ index))))
+      (when (< keep (fill-pointer vector))
+        (setf (fill-pointer vector) keep)))
+    (unless (and (plusp (fill-pointer vector))
+                 (eq (aref vector (1- (fill-pointer vector))) id))
+      (vector-push-extend id vector))
+    (setf (focus-manager-history-index manager)
+          (max 0 (1- (fill-pointer vector))))
+    (let ((overflow (- (fill-pointer vector) (focus-manager-history-limit manager))))
+      (when (plusp overflow)
+        (let ((kept (loop for position from overflow below (fill-pointer vector)
+                          collect (aref vector position))))
+          (setf (fill-pointer vector) 0)
+          (dolist (entry kept)
+            (vector-push-extend entry vector))
+          (setf (focus-manager-history-index manager)
+                (max 0 (- (focus-manager-history-index manager) overflow))))))
+    id))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 操作语义（FM2 §3 表）
+;;; ---------------------------------------------------------------------------
+
+(defun %focus-prune-ended-levels (manager old-path new-path)
+  "activate 到旧路径之外的 context 时，旧路径上的 modal/command level 已经结束：
+从 registry 摘掉（递归 children），避免留下不在 active path 上的悬空层级。"
+  (dolist (id old-path)
+    (unless (member id new-path :test #'eq)
+      (let ((context (focus-manager-context manager id)))
+        (when (and context
+                   (member (focus-context-kind context) '(:modal :command)))
+          (focus-unregister-context manager id))))))
+
+(defun focus-activate (manager id &key (record-history t) (reason :window-switch))
+  "快照当前 context -> 设 active -> 恢复目标快照；默认写 history。
+连续 activate 同一 id 不新增 history，也不 bump generation。"
+  (check-type manager focus-manager)
+  (check-type reason reason)
+  (let ((target (focus-manager-context manager id)))
+    (unless target
+      (error 'unknown-focus-context :id id))
+    (cond
+      ((eq (focus-manager-active-id manager) id) target)
+      (t
+       (with-focus-manager-transition (manager :reason reason)
+         (focus-snapshot-active manager)
+         (let ((old-path (focus-manager-active-path manager))
+               (new-path (focus-context-path manager id)))
+           (setf (focus-manager-active-id manager) id)
+           (setf (focus-manager-active-path manager) new-path)
+           (%focus-prune-ended-levels manager old-path new-path)
+           (%focus-rebuild-modal-stack manager)
+           (focus-restore-context manager id)
+           (when record-history
+             (%focus-history-record manager id))
+           target))))))
+
+(defun focus-switch-frame (manager id &key (record-history t))
+  (focus-activate manager id :record-history record-history :reason :window-switch))
+
+(defun focus-switch-pane (manager id &key (record-history t))
+  (focus-activate manager id :record-history record-history :reason :window-switch))
+
+(defun %focus-find-active-level (manager context)
+  "同 kind 同 owner 且仍在 active path 上的层级：复用而不是重复压栈。"
+  (let ((kind (focus-context-kind context))
+        (owner (focus-context-owner context)))
+    (when owner
+      (loop for path-id in (focus-manager-active-path manager)
+            for candidate = (focus-manager-context manager path-id)
+            when (and candidate
+                      (eq (focus-context-kind candidate) kind)
+                      (equal (focus-context-owner candidate) owner))
+              return candidate))))
+
+(defun %focus-context-from-level (manager level)
+  (cond
+    ((focus-context-p level) level)
+    ((focus-manager-context manager level)
+     (focus-manager-context manager level))
+    (t (error 'unknown-focus-context :id level))))
+
+(defun focus-enter (manager level &key (reason :modal-push) (record-history nil))
+  "在当前 active context 下压入 LEVEL（context 或已注册 id），active 移到新 level。
+同 kind 同 owner 的未结束层级复用，重复 enter 幂等。"
+  (check-type manager focus-manager)
+  (check-type reason reason)
+  (let ((context (%focus-context-from-level manager level)))
+    (let ((id (focus-context-id context)))
+      (cond
+        ((eq (focus-manager-active-id manager) id) context)
+        (t
+         (with-focus-manager-transition (manager :reason reason)
+           (focus-snapshot-active manager)
+           (let ((existing (%focus-find-active-level manager context)))
+             (cond
+               (existing
+                (let* ((existing-id (focus-context-id existing))
+                       (old-path (focus-manager-active-path manager))
+                       (new-path (focus-context-path manager existing-id)))
+                  (setf (focus-manager-active-id manager) existing-id)
+                  (setf (focus-manager-active-path manager) new-path)
+                  (%focus-prune-ended-levels manager old-path new-path)
+                  (%focus-rebuild-modal-stack manager)
+                  existing))
+               (t
+                (when (null (focus-context-parent-id context))
+                  (let ((current (focus-active-context manager)))
+                    (setf (focus-context-parent-id context)
+                          (and current (focus-context-id current)))))
+                (unless (focus-manager-context manager id)
+                  (focus-register-context manager context))
+                (let ((old-path (focus-manager-active-path manager))
+                      (new-path (focus-context-path manager id)))
+                  (setf (focus-manager-active-id manager) id)
+                  (setf (focus-manager-active-path manager) new-path)
+                  (%focus-prune-ended-levels manager old-path new-path)
+                  (%focus-rebuild-modal-stack manager)
+                  (focus-restore-context manager id)
+                  (when record-history
+                    (%focus-history-record manager id))
+                  context))))))))))
+
+(defun focus-leave (manager &key (reason :modal-pop))
+  "弹当前 modal/command level；active 回到 parent 并恢复其保存快照。
+没有 modal level 时幂等返回 NIL。"
+  (check-type manager focus-manager)
+  (check-type reason reason)
+  (let ((top-id (first (focus-manager-modal-stack manager))))
+    (when top-id
+      (let ((top (focus-manager-context manager top-id)))
+        (when top
+          (with-focus-manager-transition (manager :reason reason)
+            (focus-snapshot-active manager)
+            (let ((parent-id (focus-context-parent-id top)))
+              (when (eq (focus-manager-active-id manager) top-id)
+                (setf (focus-manager-active-id manager) parent-id))
+              (focus-unregister-context manager top-id)
+              (let ((parent (and parent-id
+                                 (focus-manager-context manager parent-id))))
+                (cond
+                  (parent
+                   (setf (focus-manager-active-id manager) parent-id)
+                   (setf (focus-manager-active-path manager)
+                         (focus-context-path manager parent-id))
+                   (%focus-rebuild-modal-stack manager)
+                   (focus-restore-context manager parent-id)
+                   parent)
+                  (t
+                   (setf (focus-manager-active-id manager) nil)
+                   (setf (focus-manager-active-path manager) '())
+                   (setf (focus-manager-modal-stack manager) '())
+                   nil))))))))))
+
+(defun focus-back (manager)
+  "只移动 history 游标；不弹 modal。modal 打开时返回 NIL（Esc 才弹层）。"
+  (check-type manager focus-manager)
+  (if (focus-manager-modal-stack manager)
+      nil
+      (let ((vector (%focus-manager-history manager)))
+        (loop with index = (focus-manager-history-index manager)
+              while (> index 0)
+              do (decf index)
+                 (setf (focus-manager-history-index manager) index)
+                 (let ((id (aref vector index)))
+                   (unless (eq id (focus-manager-active-id manager))
+                     (return (focus-activate manager id
+                                             :record-history nil
+                                             :reason :window-switch))))
+              finally (return nil)))))
+
+(defun focus-forward (manager)
+  "只移动 history 游标；到头 NIL。modal 打开时返回 NIL（Esc 才弹层）。"
+  (check-type manager focus-manager)
+  (if (focus-manager-modal-stack manager)
+      nil
+      (let ((vector (%focus-manager-history manager)))
+        (loop with index = (focus-manager-history-index manager)
+              while (< (1+ index) (fill-pointer vector))
+              do (incf index)
+                 (setf (focus-manager-history-index manager) index)
+                 (let ((id (aref vector index)))
+                   (unless (eq id (focus-manager-active-id manager))
+                     (return (focus-activate manager id
+                                             :record-history nil
+                                             :reason :window-switch))))
+              finally (return nil)))))
+
+(defun focus-jump (manager location)
+  "在当前 navigable 内移动 active cursor；只更新栈顶 context 的 location，
+不改 history。返回夹取后的 location。"
+  (check-type manager focus-manager)
+  (check-type location location)
+  (let ((context (focus-active-context manager)))
+    (unless context
+      (error 'invalid-focus-state :operation :focus-jump))
+    (let* ((navigable (location-navigable location))
+           (position (and navigable
+                          (navigable-clamp-position
+                           navigable (location-position location))))
+           (snapshot (make-location :navigable navigable
+                                    :position position
+                                    :revision (or (and navigable
+                                                        (navigable-revision navigable))
+                                                  0))))
+      (setf (focus-context-location context) snapshot)
+      (when navigable
+        (setf (focus-context-focus-state context)
+              (navigable-focus-state navigable position)))
+      (let ((cursor (%focus-resolve-cursor manager
+                                           (focus-context-cursor-id context))))
+        (when cursor
+          (setf (cursor-location cursor) snapshot)))
+      snapshot)))
+
+(defun focus-focusable-p (manager id)
+  "该 context 的 navigable 是否可聚焦；:none / 不存在 NIL。"
+  (let* ((context (focus-manager-context manager id))
+         (location (and context (focus-context-location context)))
+         (navigable (and location (location-navigable location))))
+    (and context
+         (or (null navigable)
+             (not (eq (navigable-focus-mode navigable) :none))))))
+
+(defun focus-sync-tree (manager)
+  "split/close/resize 后对齐 parent/children/root-ids；清理悬空 parent；
+active 被销毁时按 parent -> sibling -> root 落到合法位置。"
+  (check-type manager focus-manager)
+  (with-focus-manager-transition (manager :reason :layout-fallback)
+    (let ((contexts (%focus-manager-contexts manager)))
+      (maphash (lambda (id context)
+                 (declare (ignore id))
+                 (setf (focus-context-children context) '()))
+               contexts)
+      (setf (focus-manager-root-ids manager) '())
+      (maphash
+       (lambda (id context)
+         (let ((parent-id (focus-context-parent-id context)))
+           (cond
+             ((null parent-id)
+              (pushnew id (focus-manager-root-ids manager) :test #'eq))
+             ((focus-manager-context manager parent-id)
+              (pushnew id (focus-context-children
+                           (focus-manager-context manager parent-id))
+                       :test #'eq))
+             (t
+              ;; 悬空 parent：提升为 root，不留悬空 id。
+              (setf (focus-context-parent-id context) nil)
+              (pushnew id (focus-manager-root-ids manager) :test #'eq)))))
+       contexts))
+    (let ((active-id (focus-manager-active-id manager)))
+      (cond
+        ((and active-id (focus-manager-context manager active-id))
+         (setf (focus-manager-active-path manager)
+               (focus-context-path manager active-id)))
+        (t
+         ;; 只有“active 被销毁”才回退；manager 从未 activate 过时保持 NIL，
+         ;; 不随便挑一个 root 当焦点。
+         (let ((fallback (%focus-manager-fallback-id manager)))
+           (setf (focus-manager-active-id manager) fallback)
+           (setf (focus-manager-active-path manager)
+                 (if fallback
+                     (focus-context-path manager fallback)
+                     '()))))))
+    (%focus-rebuild-modal-stack manager)
+    (setf (%focus-manager-fallback-id manager) nil)
+    manager))
+
+;;; ---------------------------------------------------------------------------
+;;; 7. 现有 focus-frame 的影子构造与审计（S1：只读接入）
+;;; ---------------------------------------------------------------------------
+
+(defun %focus-frame-modal-kind-p (kind)
+  (member kind '(:question :mx :isearch :ask-pane :completion :command :modal)))
+
+(defun focus-manager-from-frame (frame &key (manager nil))
+  "从 FOCUS-FRAME 的 binding 栈 + cursor registry 构造影子 manager（只读）。
+context 树：frame root -> 栈底 binding -> ... -> 栈顶 binding。"
+  (check-type frame focus-frame)
+  (let* ((manager (or manager (make-focus-manager)))
+         (root-id frame)
+         (root (make-focus-context :id root-id :kind :frame)))
+    (setf (focus-manager-cursor-resolver manager)
+          (lambda (cursor-id) (find-cursor frame cursor-id)))
+    (focus-register-context manager root)
+    (let ((parent-id root-id)
+          (last-id root-id)
+          (index 0))
+      (dolist (binding (reverse (frame-binding-stack frame)))
+        (let* ((cursor (binding-cursor binding))
+               (kind (binding-kind binding))
+               (context-kind (if (%focus-frame-modal-kind-p kind) :modal :pane))
+               ;; 同一 cursor 可以出现在两层 binding 里（例如复用 cursor 的
+               ;; 嵌套命令），context id 必须带栈位置。
+               (id (list :binding index
+                         (and cursor (cursor-id cursor)))))
+          (focus-register-context
+           manager
+           (make-focus-context
+            :id id
+            :kind context-kind
+            :parent-id parent-id
+            :cursor-id (and cursor (cursor-id cursor))
+            :location (and cursor (cursor-location cursor))
+            :selection (and cursor
+                            (cons (cursor-anchor cursor)
+                                  (copy-list (cursor-marks cursor))))
+            :event-target (binding-event-target binding)
+            :command-table (binding-command-table binding)
+            :binding-kind kind
+            :owner (binding-event-target binding)))
+          (setf parent-id id
+                last-id id)
+          (incf index)))
+      (setf (focus-manager-active-id manager) last-id)
+      (setf (focus-manager-active-path manager)
+            (focus-context-path manager last-id))
+      (%focus-rebuild-modal-stack manager))
+    (setf (focus-manager-generation manager) (frame-focus-generation frame))
+    manager))
+
+(defun focus-manager-audit-frame (frame manager &key port-focus)
+  "比较影子 manager 与 FRAME 现有状态，返回 plist（S1 只读断言用）。
+检查项：active id 对应 current-binding、每个 binding 都有 context、modal 层数
+与 binding 栈一致、可选 port focus 与 active event-target 一致。"
+  (check-type frame focus-frame)
+  (check-type manager focus-manager)
+  (let* ((binding (current-binding frame))
+         (stack (frame-binding-stack frame))
+         (active (focus-active-context manager))
+         (path (focus-manager-active-path manager))
+         (active-cursor-id (and active (focus-context-cursor-id active)))
+         (binding-cursor-id (and binding (binding-cursor binding)
+                                 (cursor-id (binding-cursor binding))))
+         (active-target (and active (focus-context-event-target active)))
+         (modal-count (count-if #'%focus-frame-modal-kind-p
+                                (mapcar #'binding-kind stack)))
+         (problems '()))
+    (unless (or (and (null binding) (null active))
+                (equal active-cursor-id binding-cursor-id))
+      (push :active-binding-mismatch problems))
+    (unless (= (1+ (length stack)) (length path))
+      (push :path-depth-mismatch problems))
+    (unless (= modal-count (length (focus-manager-modal-stack manager)))
+      (push :modal-count-mismatch problems))
+    (unless (or (null port-focus)
+                (eq port-focus active-target)
+                (and (null active-target) (null port-focus)))
+      (push :port-focus-mismatch problems))
+    (list :active-id (focus-manager-active-id manager)
+          :binding-cursor-id binding-cursor-id
+          :active-cursor-id active-cursor-id
+          :active-target active-target
+          :port-focus port-focus
+          :path path
+          :modal-count modal-count
+          :problems (nreverse problems))))

@@ -13,6 +13,19 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM2 全局焦点管理器**：`code/focus/manager.lisp` 新增
+  context registry + modal LIFO + 有界 history + activate/enter/leave/
+  back/forward/sync-tree/事务回滚，`eikonal.focus` 补子环境协议
+  （focus-move/hit-test/focus-state/clamp，unit 扩 row/column/token/script）；
+  GUI frame 接 pane manager（A→B→A 真恢复 session caret，关闭 pane 无悬空），
+  question/I-search/M-x/ASK-PANE 的 enter/leave 记进 modal 栈；`document`
+  实现 character/word/line/paragraph navigable，纯层 text-cursor 的
+  cursor-move 会动。`eikonal.focus/tests` 414/0；新探针 manager 33/0 /
+  history 20/0 / environment 31/0 / shadow 20/0 / pane 15/0 / modal 22/0 /
+  document-navigable 26/0。偏差：manager per-frame、restore-target 保留、
+  真实表格/数学适配器与 S5 清理未做、活窗 L3 未跑，见
+  `documentation/tasks/2026-12-12-FM2-global-focus-manager.md` §9。
+
 - **2026-12-12 活窗输入通道与 L3 证据**：xdotool XTEST 不送达 XWayland；改用
   Mutter RemoteDesktop `NotifyKeyboardKeysym` 后可真实键入。活窗 M-x 候选/过滤/
   Esc 与聊天输入键入通过并附截图；ASK-PANE 表单仍只注册 1 个 query、TAB/M-n

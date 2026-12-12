@@ -27,7 +27,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defclass fake-list ()
-  ((items :initarg :items :reader fake-list-items)
+  ((items :initarg :items :accessor fake-list-items)
    (revision :initform 0 :accessor fake-list-revision)))
 
 (defun make-fake-list (&key (count 10))
@@ -964,3 +964,516 @@
       (async-session-settle session :first)
       (async-session-settle session :second)
       (is (eq :first (async-session-result session))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 18. FM2：全局焦点管理器（context registry + modal stack + history）
+;;; ---------------------------------------------------------------------------
+
+(defmethod navigable-clamp-position ((navigable fake-list) position)
+  "FM2：列表变短/删除时把位置夹到合法范围（空表落 0）。"
+  (let ((length (length (fake-list-items navigable))))
+    (if (zerop length)
+        0
+        (max 0 (min position (1- length))))))
+
+(defun make-manager-fixture (&key (history-limit 64) (count-a 10) (count-b 10))
+  "两个 pane（:A / :B）挂在 :ROOT 下；返回 manager + 两个 cursor/navigable。"
+  (let* ((navigable-a (make-fake-list :count count-a))
+         (navigable-b (make-fake-list :count count-b))
+         (cursor-a (make-instance 'text-cursor
+                                  :location (make-location
+                                             :navigable navigable-a
+                                             :position 0
+                                             :revision 0)))
+         (cursor-b (make-instance 'text-cursor
+                                  :location (make-location
+                                             :navigable navigable-b
+                                             :position 0
+                                             :revision 0)))
+         (cursors (make-hash-table :test #'eq))
+         (manager (make-focus-manager
+                   :history-limit history-limit
+                   :cursor-resolver
+                   (lambda (id) (gethash id cursors)))))
+    (setf (gethash (cursor-id cursor-a) cursors) cursor-a
+          (gethash (cursor-id cursor-b) cursors) cursor-b)
+    (focus-register-context manager (make-focus-context :id :root :kind :frame))
+    (focus-register-context
+     manager
+     (make-focus-context :id :a :kind :pane :parent-id :root
+                         :cursor-id (cursor-id cursor-a)
+                         :location (cursor-location cursor-a)))
+    (focus-register-context
+     manager
+     (make-focus-context :id :b :kind :pane :parent-id :root
+                         :cursor-id (cursor-id cursor-b)
+                         :location (cursor-location cursor-b)))
+    (values manager cursor-a cursor-b navigable-a navigable-b)))
+
+(defun location-position* (cursor)
+  (location-position (cursor-location cursor)))
+
+(test focus-manager-single-active-and-restore
+  (multiple-value-bind (manager cursor-a cursor-b navigable-a)
+      (make-manager-fixture)
+    (declare (ignore navigable-a))
+    (focus-activate manager :a)
+    (is (eq :a (focus-manager-active-id manager)))
+    (is (equal '(:root :a) (focus-manager-active-path manager)))
+    (focus-jump manager (make-location :navigable
+                                       (location-navigable (cursor-location cursor-a))
+                                       :position 3 :revision 0))
+    (is (= 3 (location-position* cursor-a)))
+    (focus-activate manager :b)
+    (is (eq :b (focus-manager-active-id manager)))
+    (focus-jump manager (make-location :navigable
+                                       (location-navigable (cursor-location cursor-b))
+                                       :position 2 :revision 0))
+    ;; A -> B -> A：A 的旧位置恢复，B 仍保存自己的位置。
+    (focus-activate manager :a)
+    (is (eq :a (focus-manager-active-id manager)))
+    (is (= 3 (location-position* cursor-a)))
+    (is (= 2 (location-position* cursor-b)))))
+
+(test focus-manager-context-tree
+  (multiple-value-bind (manager cursor-a)
+      (make-manager-fixture)
+    (declare (ignore cursor-a))
+    (is (= 3 (focus-manager-context-count manager)))
+    (is (equal '(:root) (focus-manager-root-ids manager)))
+    (let ((root (focus-manager-context manager :root)))
+      (is (equal '(:a :b) (sort (copy-list (focus-context-children root))
+                                #'string< :key #'string)))
+      (is (eq :root (focus-context-parent-id
+                     (focus-manager-context manager :a)))))
+    (is (equal '(:root :a) (focus-context-path manager :a)))
+    (is (eq :pane (focus-context-kind (focus-manager-context manager :a))))))
+
+(test focus-manager-activate-dedupes-and-history
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let ((generation (focus-manager-generation manager)))
+      (focus-activate manager :a)
+      (is (= generation (focus-manager-generation manager))
+          "重复 activate 不动 generation")
+      (is (equal '(:a) (focus-manager-history manager))))
+    (focus-activate manager :b)
+    (focus-activate manager :a)
+    (is (equal '(:a :b :a) (focus-manager-history manager)))
+    (is (= 2 (focus-manager-history-index manager)))))
+
+(test focus-manager-revision-clamp
+  (multiple-value-bind (manager cursor-a cursor-b navigable-a)
+      (make-manager-fixture :count-a 10)
+    (declare (ignore cursor-b))
+    (focus-activate manager :a)
+    (focus-jump manager (make-location :navigable navigable-a
+                                       :position 9 :revision 0))
+    (is (= 9 (location-position* cursor-a)))
+    ;; 文档变短到 3 项并 bump revision；切走再切回必须夹到 2。
+    (setf (fake-list-items navigable-a) (vector "x" "y" "z"))
+    (incf (fake-list-revision navigable-a))
+    (focus-activate manager :b)
+    (focus-activate manager :a)
+    (is (= 2 (location-position* cursor-a)))
+    (is (= 1 (location-revision (cursor-location cursor-a))))
+    ;; 空文档夹到 0。
+    (setf (fake-list-items navigable-a) (vector))
+    (incf (fake-list-revision navigable-a))
+    (focus-activate manager :b)
+    (focus-activate manager :a)
+    (is (= 0 (location-position* cursor-a)))))
+
+(test focus-manager-modal-enter-leave
+  (multiple-value-bind (manager cursor-a)
+      (make-manager-fixture)
+    (declare (ignore cursor-a))
+    (focus-activate manager :a)
+    (let ((modal (make-focus-context
+                  :id :question :kind :modal :owner :question
+                  :cursor-id (focus-context-cursor-id
+                              (focus-manager-context manager :a))
+                  :location (focus-context-location
+                             (focus-manager-context manager :a)))))
+      (focus-enter manager modal)
+      (is (eq :question (focus-manager-active-id manager)))
+      (is (equal '(:question) (focus-manager-modal-stack manager)))
+      (is (equal '(:root :a :question) (focus-manager-active-path manager)))
+      ;; 同 kind 同 owner：复用，不重复压栈。
+      (let ((again (make-focus-context :id :question-2 :kind :modal :owner :question
+                                       :cursor-id (focus-context-cursor-id
+                                                   (focus-manager-context
+                                                    manager :a)))))
+        (focus-enter manager again)
+        (is (eq :question (focus-manager-active-id manager)))
+        (is (= 4 (focus-manager-context-count manager))))
+      ;; 不同 owner 嵌套：两层 modal。
+      (let ((confirm (make-focus-context :id :confirm :kind :modal :owner :confirm)))
+        (focus-enter manager confirm)
+        (is (equal '(:confirm :question) (focus-manager-modal-stack manager)))
+        (is (equal '(:root :a :question :confirm)
+                   (focus-manager-active-path manager)))
+        ;; Esc 只弹当前层，回到 question。
+        (focus-leave manager)
+        (is (eq :question (focus-manager-active-id manager))))
+      (focus-leave manager)
+      (is (eq :a (focus-manager-active-id manager)))
+      (is (null (focus-manager-modal-stack manager)))
+      ;; 没有 modal 时 leave 幂等。
+      (let ((generation (focus-manager-generation manager)))
+        (is (null (focus-leave manager)))
+        (is (= generation (focus-manager-generation manager))))
+      ;; 关闭的 level 从 registry 里移除，不留悬空 id。
+      (is (null (focus-manager-context manager :question)))
+      (is (null (focus-manager-context manager :question-2)))
+      (is (null (focus-manager-context manager :confirm))))))
+
+(test focus-manager-history-bound-and-forward
+  (multiple-value-bind (manager)
+      (make-manager-fixture :history-limit 3)
+    (dolist (id '(:a :b :a :b :a :b))
+      (focus-activate manager id))
+    (is (= 3 (length (focus-manager-history manager))))
+    (is (equal '(:b :a :b) (focus-manager-history manager)))
+    (is (= 2 (focus-manager-history-index manager)))
+    (focus-back manager)
+    (is (eq :a (focus-manager-active-id manager)))
+    (focus-back manager)
+    (is (eq :b (focus-manager-active-id manager)))
+    (is (null (focus-back manager)))
+    (focus-forward manager)
+    (is (eq :a (focus-manager-active-id manager)))
+    (focus-forward manager)
+    (is (eq :b (focus-manager-active-id manager)))
+    (is (null (focus-forward manager)))))
+
+(test focus-manager-history-truncates-forward
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (focus-activate manager :b)
+    (focus-activate manager :a)
+    (focus-back manager)                   ; -> :b
+    (is (eq :b (focus-manager-active-id manager)))
+    (focus-activate manager :a)            ; 新分支：丢掉 forward 项
+    (is (equal '(:a :b :a) (focus-manager-history manager)))
+    (is (null (focus-forward manager)))))
+
+(test focus-manager-jump-does-not-touch-history
+  (multiple-value-bind (manager cursor-a navigable-a)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let ((generation (focus-manager-generation manager))
+          (history (focus-manager-history manager))
+          (index (focus-manager-history-index manager)))
+      (focus-jump manager (make-location :navigable navigable-a
+                                         :position 6 :revision 0))
+      (is (= 6 (location-position* cursor-a)))
+      (is (equal history (focus-manager-history manager)))
+      (is (= index (focus-manager-history-index manager)))
+      (is (= generation (focus-manager-generation manager))))))
+
+(test focus-manager-sync-tree
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    ;; 悬空 parent：提升为 root，不留悬空 id。
+    (focus-register-context
+     manager (make-focus-context :id :orphan :kind :pane :parent-id :missing))
+    (focus-sync-tree manager)
+    (is (null (focus-context-parent-id (focus-manager-context manager :orphan))))
+    (is (member :orphan (focus-manager-root-ids manager)))
+    ;; 关闭 active pane：active 落回 parent（:root）。
+    (focus-activate manager :b)
+    (focus-unregister-context manager :b)
+    (focus-sync-tree manager)
+    (is (null (focus-manager-context manager :b)))
+    (is (eq :root (focus-manager-active-id manager)))
+    (is (equal '(:root) (focus-manager-active-path manager)))
+    ;; 关闭 root（连同 children）：无关的 :orphan 仍在，active 落到它。
+    (focus-unregister-context manager :root)
+    (focus-sync-tree manager)
+    (is (= 1 (focus-manager-context-count manager)))
+    (is (eq :orphan (focus-manager-active-id manager)))
+    (focus-unregister-context manager :orphan)
+    (focus-sync-tree manager)
+    (is (zerop (focus-manager-context-count manager)))
+    (is (null (focus-manager-active-id manager)))
+    (is (null (focus-manager-active-path manager)))))
+
+(test focus-manager-transaction-rollback
+  (multiple-value-bind (manager cursor-a navigable-a)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let ((generation (focus-manager-generation manager))
+          (history (focus-manager-history manager))
+          (position (location-position* cursor-a)))
+      (handler-case
+          (with-focus-manager-transition (manager :reason :command)
+            (focus-jump manager (make-location
+                                 :navigable navigable-a :position 5 :revision 0))
+            (focus-activate manager :b)
+            (error "boom"))
+        (error () nil))
+      ;; manager 槽和 live cursor 都回滚。
+      (is (eq :a (focus-manager-active-id manager)))
+      (is (= generation (focus-manager-generation manager)))
+      (is (equal history (focus-manager-history manager)))
+      (is (= position (location-position* cursor-a)))
+      (is (eq :a (focus-manager-active-id manager))))))
+
+(test focus-manager-transaction-queue
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (let ((order '()))
+      (with-focus-manager-transition (manager :reason :command)
+        (push :outer order)
+        ;; 事务内再进一个切换：入队，外层提交后重放。
+        (with-focus-manager-transition (manager :reason :command)
+          (push :inner order))
+        (is (equal '(:outer) order)))
+      (is (equal '(:inner :outer) order))
+      (is (= 2 (focus-manager-generation manager))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 19. FM2 §3.5：子环境声明焦点协议（表格 / 数学 / 只读默认）
+;;; ---------------------------------------------------------------------------
+
+(defclass fake-table ()
+  ((rows :initarg :rows :initform 2 :reader fake-table-rows)
+   (columns :initarg :columns :initform 2 :reader fake-table-columns)
+   (revision :initform 0 :accessor fake-table-revision)))
+
+(defun fake-table-total (table)
+  (* (fake-table-rows table) (fake-table-columns table)))
+
+(defun fake-table-position (table index)
+  (multiple-value-bind (row column) (floor index (fake-table-columns table))
+    (list row column)))
+
+(defun fake-table-index (table position)
+  (destructuring-bind (row column) position
+    (+ (* row (fake-table-columns table)) column)))
+
+(defmethod navigable-next ((table fake-table) position (unit (eql :cell)))
+  (let ((next (1+ (fake-table-index table position))))
+    (when (< next (fake-table-total table))
+      (fake-table-position table next))))
+
+(defmethod navigable-prev ((table fake-table) position (unit (eql :cell)))
+  (let ((previous (1- (fake-table-index table position))))
+    (when (>= previous 0)
+      (fake-table-position table previous))))
+
+(defmethod navigable-item-at ((table fake-table) position)
+  (and (consp position)
+       (destructuring-bind (row column) position
+         (and (<= 0 row) (< row (fake-table-rows table))
+              (<= 0 column) (< column (fake-table-columns table))))
+       position))
+
+(defmethod navigable-capabilities ((table fake-table))
+  '(:cell :row :column))
+
+(defmethod navigable-revision ((table fake-table))
+  (fake-table-revision table))
+
+(defmethod navigable-focus-mode ((table fake-table))
+  :caret)
+
+(defmethod navigable-default-position ((table fake-table))
+  (declare (ignore table))
+  (list 0 0))
+
+(defmethod navigable-clamp-position ((table fake-table) position)
+  (let ((index (if (navigable-item-at table position)
+                   (fake-table-index table position)
+                   0)))
+    (fake-table-position table (max 0 (min index (1- (fake-table-total table)))))))
+
+(defmethod navigable-hit-test ((table fake-table) x y space)
+  (declare (ignore space))
+  (let ((row (floor y 20))
+        (column (floor x 40)))
+    (when (and (<= 0 row) (< row (fake-table-rows table))
+               (<= 0 column) (< column (fake-table-columns table)))
+      (make-focus-move
+       :location (make-location :navigable table :position (list row column)
+                                :revision (navigable-revision table))
+       :direction :forward))))
+
+(defclass fake-cell ()
+  ((parent :initarg :parent :reader fake-cell-parent)
+   (position :initarg :position :initform '(0 0) :reader fake-cell-position)
+   (text :initarg :text :initform "cell" :reader fake-cell-text)
+   (revision :initform 0 :reader fake-cell-revision)))
+
+(defmethod navigable-capabilities ((cell fake-cell))
+  '(:character))
+
+(defmethod navigable-focus-mode ((cell fake-cell))
+  :caret)
+
+(defmethod navigable-default-position ((cell fake-cell))
+  (declare (ignore cell))
+  0)
+
+(defmethod navigable-next ((cell fake-cell) position (unit (eql :character)))
+  (when (< position (1- (length (fake-cell-text cell))))
+    (1+ position)))
+
+(defmethod navigable-prev ((cell fake-cell) position (unit (eql :character)))
+  (when (plusp position)
+    (1- position)))
+
+(defmethod navigable-revision ((cell fake-cell))
+  (fake-cell-revision cell))
+
+(defmethod navigable-exit ((cell fake-cell) position)
+  (declare (ignore position))
+  (values (fake-cell-parent cell) (fake-cell-position cell)))
+
+(defmethod navigable-enter ((table fake-table) position)
+  (when (navigable-item-at table position)
+    (values (make-instance 'fake-cell
+                           :parent table
+                           :position position
+                           :text "cell")
+            0)))
+
+(test focus-environment-table-contract
+  (let* ((table (make-instance 'fake-table :rows 2 :columns 2))
+         (start (navigable-default-position table)))
+    (is (equal '(:cell :row :column) (navigable-capabilities table)))
+    (is (eq :caret (navigable-focus-mode table)))
+    (is (equal '(0 0) start))
+    ;; 单位移动：cell 按行优先。
+    (let ((move (navigable-focus-move table start :forward :cell)))
+      (is (equal '(0 1) (location-position (focus-move-location move))))
+      (is (null (focus-move-boundary move))))
+    ;; 最后一个 cell 再 forward：:end，不越界。
+    (let ((move (navigable-focus-move table '(1 1) :forward :cell)))
+      (is (equal '(1 1) (location-position (focus-move-location move))))
+      (is (eq :end (focus-move-boundary move)))
+      (is (eq :forward (focus-move-direction move))))
+    ;; 开头 backward：:beginning。
+    (let ((move (navigable-focus-move table '(0 0) :backward :cell)))
+      (is (eq :beginning (focus-move-boundary move))))
+    ;; hit-test 命中具体 cell，不是整块。
+    (let ((hit (navigable-hit-test table 45 25 :device)))
+      (is (not (null hit)))
+      (is (equal '(1 1) (location-position (focus-move-location hit)))))
+    (is (null (navigable-hit-test table 500 500 :device)))
+    ;; 进入/退出嵌套 cell：cell 内部按字符移动，到头 :exit 交回管理器。
+    (multiple-value-bind (cell position) (navigable-enter table '(1 0))
+      (is (not (null cell)))
+      (is (= 0 position))
+      (is (null (navigable-next cell 3 :character)))
+      (multiple-value-bind (parent parent-position)
+          (navigable-exit cell 3)
+        (is (eq table parent))
+        (is (equal '(1 0) parent-position)))
+      (let ((move (navigable-focus-move cell 0 :forward :character)))
+        (is (= 1 (location-position (focus-move-location move))))
+        (is (null (focus-move-boundary move)))))))
+
+(defclass fake-readonly ()
+  ((text :initarg :text :initform "read only" :reader fake-readonly-text)
+   (revision :initform 0 :reader fake-readonly-revision)))
+
+(defmethod navigable-capabilities ((object fake-readonly)) '(:character))
+(defmethod navigable-focus-mode ((object fake-readonly)) :selection)
+(defmethod navigable-default-position ((object fake-readonly)) 0)
+(defmethod navigable-next ((object fake-readonly) position (unit (eql :character)))
+  (when (< position (1- (length (fake-readonly-text object))))
+    (1+ position)))
+(defmethod navigable-prev ((object fake-readonly) position (unit (eql :character)))
+  (when (plusp position) (1- position)))
+(defmethod navigable-revision ((object fake-readonly)) (fake-readonly-revision object))
+
+(defclass fake-unfocusable () ())
+
+(defmethod navigable-focus-mode ((object fake-unfocusable)) :none)
+
+(test focus-environment-readonly-and-none
+  (let* ((readonly (make-instance 'fake-readonly))
+         (cursor (make-instance 'list-cursor
+                                :location (make-location :navigable readonly
+                                                         :position 0 :revision 0))))
+    (is (eq :selection (navigable-focus-mode readonly)))
+    ;; 只读仍可移动/选择/复制：cursor-move 不产生编辑事务。
+    (cursor-move cursor (make-move-operation :unit :character :direction :next))
+    (is (= 1 (location-position (cursor-location cursor))))
+    (is (not (cursor-transaction-active-p cursor))))
+  ;; :none 的 context 管理器跳过。
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-register-context
+     manager
+     (make-focus-context
+      :id :output :kind :pane :parent-id :root
+      :location (make-location :navigable (make-instance 'fake-unfocusable)
+                               :position 0 :revision 0)))
+    (is (null (focus-focusable-p manager :output)))
+    (is (focus-focusable-p manager :a))))
+
+(test focus-environment-safe-defaults
+  ;; 没实现可选方法的 navigable 仍能走通用入口，不崩。
+  (let ((navigable (make-fake-list :count 4)))
+    (is (eq :caret (navigable-focus-mode navigable)))
+    (is (null (navigable-default-position navigable)))
+    (is (null (navigable-hit-test navigable 3 4 :device)))
+    (is (null (navigable-exit navigable 0)))
+    (is (null (navigable-focus-state navigable 0)))
+    (is (null (navigable-restore-focus-state navigable 'whatever)))
+    (is (= 2 (navigable-clamp-position navigable 2)))
+    (is (null (navigable-describe-focus navigable)))
+    (let ((move (navigable-focus-move navigable 1 :forward :item :count 5)))
+      (is (= 3 (location-position (focus-move-location move))))
+      (is (eq :end (focus-move-boundary move))))
+    (let ((move (navigable-focus-move navigable 1 :backward :item :count 5)))
+      (is (= 0 (location-position (focus-move-location move))))
+      (is (eq :beginning (focus-move-boundary move))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 20. FM2：focus-move 值语义/打印
+;;; ---------------------------------------------------------------------------
+
+(test focus-move-value
+  (let ((move (make-focus-move :boundary :end :direction :forward)))
+    (is (focus-move-p move))
+    (is (eq :end (focus-move-boundary move)))
+    (is (eq :forward (focus-move-direction move)))
+    (is (null (focus-move-location move)))
+    (is (search "FOCUS-MOVE" (princ-to-string move)))))
+
+(test focus-manager-back-never-pops-modal
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (focus-activate manager :b)
+    (focus-activate manager :a)
+    (let ((modal (make-focus-context :id :mx :kind :modal :owner :mx)))
+      (focus-enter manager modal)
+      (is (eq :mx (focus-manager-active-id manager)))
+      ;; back 只走 history；modal 打开时它不抢 Esc 的活，也不改 active。
+      (is (null (focus-back manager)))
+      (is (null (focus-forward manager)))
+      (is (eq :mx (focus-manager-active-id manager)))
+      (is (equal '(:mx) (focus-manager-modal-stack manager)))
+      (focus-leave manager)
+      (is (eq :a (focus-manager-active-id manager))))))
+
+(test focus-manager-activate-prunes-ended-modal
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let ((modal (make-focus-context :id :mx :kind :modal :owner :mx)))
+      (focus-enter manager modal)
+      (is (eq :mx (focus-manager-active-id manager)))
+      ;; 直接切到另一个 pane：旧的 modal level 结束，registry 不能留悬空。
+      (focus-activate manager :b)
+      (is (eq :b (focus-manager-active-id manager)))
+      (is (null (focus-manager-context manager :mx)))
+      (is (null (focus-manager-modal-stack manager)))
+      (is (equal '(:root :b) (focus-manager-active-path manager))))))

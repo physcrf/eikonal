@@ -918,6 +918,12 @@
    #:%focus-target-table
    #:editor-focus
    #:focus-frame-on
+   ;; FM2 S2：GUI frame 的 pane 级焦点管理器。
+   #:frame-focus-manager
+   #:frame-focus-register-pane
+   #:frame-focus-refresh-panes
+   #:frame-focus-activate-pane
+   #:frame-focus-sync-panes
    #:focus-target
    #:focus-target-command-table
    #:focus-target-default-owner

@@ -453,12 +453,17 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
                                     :pane pane
                                     :event-target pane
                                     :reason :modal-push)
+    ;; FM2 S3：M-x 也是 manager 里的一层 modal。
+    (eikonal.editor.base::frame-focus-modal-enter
+     frame focus :kind :modal :owner :mx
+     :cursor cursor :event-target pane)
     focus))
 
 (defun smex-focus-close (frame)
   (let ((focus (gethash frame *smex-focus-frames*)))
     (when focus
       (eikonal.focus::deactivate-binding focus :reason :modal-pop)
+      (eikonal.editor.base::frame-focus-modal-leave frame focus)
       (remhash frame *smex-focus-frames*))
     focus))
 

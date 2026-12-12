@@ -58,6 +58,9 @@ T8d-2：新块**直接**造 surface（不再先造 text-pane + fundamental 视�
             (eikonal.clim:reorder-sheets outer (list rack group))
             (setf (frame-split-rack frame) outer)))
       (push surface (frame-main-surface-extra-panes frame))
+      ;; FM2 S2：新 pane 进 manager；active 仍由点击/C-x o 决定。
+      (with-noted-errors ()
+        (eikonal.editor.surface:frame-focus-register-pane frame surface))
       (relayout-frame frame)
       (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
       surface)))
@@ -193,6 +196,9 @@ EDITOR-WINDOW 与 FOCUS-TARGET，并重画旧/新两块的活动光标。"
                    ;; 关掉的是活动窗格：焦点/port focus/point 跟着提升后的窗格。
                    (eikonal.editor.surface::focus-editor-pane
                     frame (frame-main-surface-pane frame)))))))
+        ;; FM2 S2：被关掉的 pane 从 manager 摘掉；active 落到合法 pane。
+        (with-noted-errors ()
+          (eikonal.editor.surface:frame-focus-sync-panes frame))
         (return-from delete-window-in-frame window))
       (let* ((group (window-group-of frame window))
              (parent (eikonal.clim:sheet-parent group)))
@@ -229,6 +235,8 @@ EDITOR-WINDOW 与 FOCUS-TARGET，并重画旧/新两块的活动光标。"
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
     ;; 只留的那块可能刚被提升为主窗格：焦点/port focus 跟着它，别留在关掉的窗格上。
     (eikonal.editor.surface::focus-editor-pane frame window)
+    (with-noted-errors ()
+      (eikonal.editor.surface:frame-focus-sync-panes frame))
     window))
 
 (defun delete-other-windows-in-frame (&optional (frame eikonal.clim:*application-frame*)

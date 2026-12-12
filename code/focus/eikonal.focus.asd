@@ -5,11 +5,12 @@
 ;;;; （文本文档 / picker / 窗口表）在 FM1.2–FM1.5 分片加，不往这里堆。
 ;;;;
 ;;;; 纯 CL：不依赖 CLIM / eikonal.base；宿主 frame 是离屏 FOCUS-FRAME，真 GUI
-;;;; frame 在 FM1.3 继承它。加载顺序：protocol -> types -> transaction -> projection。
+;;;; frame 在 FM1.3 继承它。加载顺序：protocol -> types -> transaction -> manager
+;;;; -> projection。
 (defsystem "eikonal.focus"
-  :version "0.1.0"
+  :version "0.2.0"
   :license "BSD"
-  :description "FM1 焦点模型协议：navigable/cursor/binding/projection + 事务（纯层）"
+  :description "FM1/FM2 焦点模型：navigable/cursor/binding/projection + 全局焦点管理器（纯层）"
   :serial t
   :depends-on ()
   :in-order-to ((test-op (test-op "eikonal.focus/tests")))
@@ -17,6 +18,7 @@
                (:file "protocol")
                (:file "types")
                (:file "transaction")
+               (:file "manager")
                (:file "projection")
                (:file "picker")))
 

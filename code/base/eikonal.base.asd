@@ -52,6 +52,9 @@
                (:file "document-session-tree")
                (:file "document-session-edit")
                (:file "document-session-undo")
+               ;; FM2 S4a：document 实现 eikonal.focus 的 navigable 协议
+               ;; （character/word/line/paragraph）。
+               (:file "document-focus-navigable")
                ;; 补全：光标处区间的候选与替换；模式只挂 provider，不认识 UI
                ;; （见 COMPLETION.LISP）。排在 STANDARD-BUFFER 之后：它要动缓冲区与装饰。
                (:file "completion")

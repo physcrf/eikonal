@@ -87,6 +87,11 @@
                (:file "ui-icons")
                (:file "gui")
                (:file "gui-layout")
+               ;; FM2 S3：modal 宿主 enter/leave 记进 frame 的焦点管理器。
+               (:file "focus-modal-manager")
+               ;; FM2 S2：GUI frame 的 pane 级焦点管理器（frame root + 每个
+               ;; surface pane 的保存位置/history）；要在 GUI 之后、窗口命令之前。
+               (:file "focus-pane-manager")
                ;; Cut 2：命令结果协议（一条命令路径 + outcome/restart 词汇）。
                (:file "command-outcome")
                ;; 焦点对象：PRESENT-WINDOW / 光标窗格 / 命令表都从它派生（见文件头）。

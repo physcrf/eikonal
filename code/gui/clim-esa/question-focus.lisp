@@ -73,6 +73,10 @@
                                     :pane pane
                                     :event-target pane
                                     :reason :modal-push)
+    ;; FM2 S3：modal 层级记进 GUI frame 的 manager（Esc/关闭只 leave）。
+    (eikonal.editor.base::frame-focus-modal-enter
+     frame focus :kind :modal :owner :question
+     :cursor cursor :event-target pane)
     (%question-refresh-caret-pane frame)
     focus))
 
@@ -104,6 +108,7 @@
   (let ((focus (eikonal.editor.base::frame-question-focus frame)))
     (when focus
       (eikonal.focus::deactivate-binding focus :reason :modal-pop)
+      (eikonal.editor.base::frame-focus-modal-leave frame focus)
       (setf (eikonal.editor.base::frame-question-focus frame) nil)
       (%question-refresh-caret-pane frame))
     focus))

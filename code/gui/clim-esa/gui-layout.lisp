@@ -72,7 +72,11 @@
 
 (eikonal.clim:define-application-frame eikonal (eikonal.clim.esa.frame:frame-mixin
                                         eikonal.clim:standard-application-frame)
-  ((split-rack :accessor frame-split-rack :initform nil
+  ((focus-manager :accessor frame-focus-manager :initform nil
+                  :documentation
+                  "FM2 全局焦点管理器：frame root + 每个 surface pane 的保存位置/
+history。懒建；active pane 是唯一 active context。")
+   (split-rack :accessor frame-split-rack :initform nil
                :documentation "装着文本窗格分组的 rack；窗口分区命令往里加分组。")
    (first-window-group :accessor frame-first-window-group :initform nil
                        :documentation "第一块窗格的分组，等 frame 建好再挂进 split-rack。")
@@ -853,6 +857,8 @@ returned with TIMED-OUT true.
                                     :pane pane
                                     :event-target pane
                                     :reason :modal-push)
+    (frame-focus-modal-enter frame focus :kind :modal :owner kind
+                             :cursor cursor :event-target pane)
     (setf (ask-pane-state-focus state) focus)
     (%ask-pane-refresh-caret-pane frame)
     focus))
@@ -861,6 +867,7 @@ returned with TIMED-OUT true.
   (let ((focus (ask-pane-state-focus state)))
     (when focus
       (eikonal.focus::deactivate-binding focus :reason :modal-pop)
+      (frame-focus-modal-leave (ask-pane-state-frame state) focus)
       (setf (ask-pane-state-focus state) nil)
       (%ask-pane-refresh-caret-pane (ask-pane-state-frame state)))
     focus))

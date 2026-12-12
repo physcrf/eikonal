@@ -166,6 +166,9 @@
                                     :pane pane
                                     :event-target pane
                                     :reason :modal-push)
+    (eikonal.editor.base::frame-focus-modal-enter
+     frame focus :kind :modal :owner :isearch
+     :cursor cursor :event-target pane)
     (setf (isearch-focus-query focus) ""
           (isearch-focus-last-match focus) nil)
     focus))
@@ -174,6 +177,7 @@
   (let ((focus (gethash frame *isearch-focuses*)))
     (when focus
       (eikonal.focus::deactivate-binding focus :reason :modal-pop)
+      (eikonal.editor.base::frame-focus-modal-leave frame focus)
       (remhash frame *isearch-focuses*))
     focus))
 

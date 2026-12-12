@@ -130,6 +130,13 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-focus-transition.lisp` | FM1.6：真实离屏 frame 上串起分窗点击、关闭 active pane、问题框、M-x 的焦点转移——binding/overlay/active caret/port focus 同源、关闭恢复（16 项） |
 | `check-focus-unification.lisp` | FM1.6 第一片：纯层统一性矩阵（C1–C31 抽样 33 项）——新增一个假 picker 只声明 list-row/list-navigable/picker-model，全部走 eikonal.focus 通用 API；含 modal push/pop、嵌套排队、错误回滚、damage 幂等、async、条件/restart |
 | `check-focus-bench.lisp` | FM1.1/FM1.2 微基准：10MB+4 分窗每键 key→caret+delta、1000 行 picker 打开/过滤/滚动、每键不构造 transition/plan（记录，不是门禁） |
+| `check-focus-manager.lisp` | FM2 S0：全局焦点管理器纯层——单 active/A→B→A 恢复、revision 夹取、重复 activate 去重、enter/leave 幂等与嵌套、history 有界/back/forward、sync-tree、事务回滚、固定 seed fuzz 300 步（33 项） |
+| `check-focus-history.lisp` | FM2 S0：窗口/pane history——back/forward 只走 history、回到过去后截断 forward、modal 不进 history、modal 打开时 back/forward 不抢 Esc（20 项） |
+| `check-focus-environment.lisp` | FM2 §3.5：子环境契约——fake table/math 的 units/默认落点/移动/边界 exit/hit-test/enter-exit/快照/revision、`:read-only` 与 `:none`、未实现方法安全默认、manager 无内容类型 typecase（31 项） |
+| `check-focus-shadow.lisp` | FM2 S1：从 `focus-frame` binding 栈构造只读影子 manager 并审计（active cursor/path/modal 层/port focus），固定 seed 随机 push/pop 200 步；构造/审计不改 frame（20 项） |
+| `check-focus-pane-manager.lisp` | FM2 S2：离屏 editor frame 的 pane manager——分窗进 registry、点击/C-x o 切 pane、A→B→A 恢复 session caret、关闭 active pane 后无悬空、history 记 pane（15 项；离屏 frame） |
+| `check-focus-modal-manager.lisp` | FM2 S3：问题框/I-search/M-x/ASK-PANE 走 frame manager 的 enter/leave——嵌套两层、Esc 只弹一层、关闭回 pane、modal 不进 history（22 项；离屏 frame） |
+| `check-document-navigable.lisp` | FM2 S4a：document 实现 character/word/line/paragraph navigable——text-cursor 的 cursor-move 真移动、词尾/词首/行首/段首、越界夹取、空文档、焦点边界（26 项；纯层） |
 | `check-notify.lisp` | CG1.2：编辑器 frame 的非阻塞 `notify`（返回 `:exit`、回调、5ms 内返回；5 项；离屏 frame） |
 | `check-dired-confirm.lisp` | CG1.2：dired 删除确认走 CLIM 补全（空 Return 默认 no、输入 yes、Escape 取消；4 项） |
 | `check-dired-paths.lisp` | CG1.2：dired 路径提示补全（文件/子目录/文件路径同目录/不存在目录 NIL；4 项） |

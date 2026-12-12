@@ -100,6 +100,18 @@
   (position nil)
   (marks nil))
 
+;;; FM2 §3.5：子环境返回的“移动计划”。不可变值；管理器提交它，子环境不写焦点。
+(defstruct (focus-move (:copier nil)
+                       (:constructor make-focus-move
+                           (&key location boundary direction child
+                                 child-position)))
+  "一次子环境移动/命中的纯值计划。"
+  (location nil)
+  (boundary nil)                 ; NIL / :beginning / :end / :exit
+  (direction nil)                ; :forward / :backward / :up / :down
+  (child nil)                    ; 进入的嵌套 navigable
+  (child-position nil))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 2. 有身份的类
 ;;; ---------------------------------------------------------------------------
@@ -211,6 +223,14 @@
             (damage-rect-revision object)
             (damage-rect-geometry object))))
 
+(defmethod print-object ((object focus-move) stream)
+  (print-unreadable-object (object stream :type t)
+    (format stream "~s~@[ ~s~]~@[ -> ~s~]"
+            (focus-move-direction object)
+            (focus-move-boundary object)
+            (and (focus-move-location object)
+                 (location-position (focus-move-location object))))))
+
 (defmethod print-object ((object focus-plan) stream)
   (print-unreadable-object (object stream :type t)
     (format stream "~s ~s -> ~s"
@@ -268,6 +288,79 @@
 (defmethod position= ((navigable t) first second)
   (declare (ignore navigable))
   (equal first second))
+
+;;; ---------------------------------------------------------------------------
+;;; 4b. FM2 子环境协议的安全默认
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 未实现可选方法的子环境照常工作：可聚焦、无默认落点、移动退化成
+;;; NAVIGABLE-NEXT/PREV、不能命中/嵌套/快照。管理器只调这些通用入口。
+
+(defmethod navigable-focus-mode ((navigable t))
+  (declare (ignore navigable))
+  :caret)
+
+(defmethod navigable-default-position ((navigable t))
+  (declare (ignore navigable))
+  nil)
+
+(defun %focus-move-step (navigable position direction unit)
+  "返回 (values next-position at-boundary-p)。"
+  (let ((next (ecase direction
+                ((:forward :down) (navigable-next navigable position unit))
+                ((:backward :up) (navigable-prev navigable position unit)))))
+    (values next (null next))))
+
+(defmethod navigable-focus-move ((navigable t) position direction unit
+                                 &key (count 1))
+  "默认按 NEXT/PREV 走 COUNT 步；到头返回 :beginning / :end 的 FOCUS-MOVE。
+
+COUNT 必须是非负整数；0 步只返回当前位置（无边界）。子环境可覆盖成
+:cell/:token 等单位，或返回 :exit 表示“该离开这个嵌套环境了”。"
+  (check-type direction focus-direction)
+  (check-type count (integer 0 *))
+  (check-type unit unit)
+  (let ((current position)
+        (boundary nil))
+    (loop repeat count
+          do (multiple-value-bind (next at-boundary-p)
+                 (%focus-move-step navigable current direction unit)
+               (cond (at-boundary-p
+                      (setf boundary (if (member direction '(:forward :down))
+                                         :end
+                                         :beginning))
+                      (return))
+                     (t (setf current next)))))
+    (make-focus-move
+     :location (make-location :navigable navigable
+                              :position current
+                              :revision (navigable-revision navigable))
+     :boundary boundary
+     :direction direction)))
+
+(defmethod navigable-hit-test ((navigable t) x y space)
+  (declare (ignore navigable x y space))
+  nil)
+
+(defmethod navigable-exit ((navigable t) position)
+  (declare (ignore navigable position))
+  nil)
+
+(defmethod navigable-focus-state ((navigable t) position)
+  (declare (ignore navigable position))
+  nil)
+
+(defmethod navigable-restore-focus-state ((navigable t) state)
+  (declare (ignore navigable state))
+  nil)
+
+(defmethod navigable-clamp-position ((navigable t) position)
+  (declare (ignore navigable))
+  position)
+
+(defmethod navigable-describe-focus ((navigable t))
+  (declare (ignore navigable))
+  nil)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 5. L1 默认方法
