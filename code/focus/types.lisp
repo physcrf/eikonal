@@ -120,15 +120,43 @@
   ((id       :initarg :id       :initform (gensym "CURSOR-") :reader cursor-id)
    (location :initarg :location :initform nil :accessor cursor-location)
    (anchor   :initarg :anchor   :initform nil :accessor cursor-anchor)
+   ;; UC1.4：选区是否活动。ANCHOR 是选区的另一端（位置值）；只有活动时
+   ;; ANCHOR..LOCATION 才构成选区。site/pane/view-state 的 mark 都是它的投影。
+   (selection-active-p :initarg :selection-active-p :initform nil
+                       :accessor cursor-selection-active-p)
    (marks    :initarg :marks    :initform '() :accessor cursor-marks)
    (transaction-origin :initform nil :accessor %cursor-transaction-origin))
   (:documentation
-   "指针：location + anchor + marks。有身份；位置是值。view-hints 不在 cursor 里。"))
+   "指针：location + anchor + selection-active-p + marks。有身份；位置是值。
+view-hints（软换行 side/prefix）不在 cursor 里；纵向 goal 是 TEXT-CURSOR 的状态。"))
 
 (defun cursor-p (object)
   (typep object 'cursor))
 
-(defclass text-cursor (cursor) () (:documentation "文本文档 cursor（FM1.5 落地）。"))
+(defun selection-active-p (cursor)
+  "CURSOR 是否有活动选区（ANCHOR 的有效性标志）。
+
+名字与 `focus-state` 的 `selection-active-p` 一致；`cursor-selection-active-p`
+是同一个 accessor。
+"
+  (cursor-selection-active-p cursor))
+
+(defun (setf selection-active-p) (value cursor)
+  (setf (cursor-selection-active-p cursor) value))
+
+(defclass text-cursor (cursor)
+  ((goal :initarg :goal :initform nil :accessor cursor-goal))
+  (:documentation
+   "文本文档 cursor（FM1.5 落地）。GOAL 是纵向移动偏好（模型级，随 cursor 恢复）；
+投影只读它，不再自己存一份。值的表示由使用它的移动单位决定（document surface
+存 `(位置 . 像素 x)`，vendored site 存列号），同一 cursor 只属于一个 view。"))
+
+(defun text-cursor-goal (cursor)
+  "CURSOR 的纵向 goal；FM4 `focus-state` 用这个名字读写快照。"
+  (cursor-goal cursor))
+
+(defun (setf text-cursor-goal) (value cursor)
+  (setf (cursor-goal cursor) value))
 (defclass list-cursor (cursor) () (:documentation "列表/候选/选项 cursor（FM1.2/FM1.4）。"))
 (defclass form-cursor (cursor) () (:documentation "表单字段 cursor（FM1.2）。"))
 
@@ -408,7 +436,10 @@ COUNT 必须是非负整数；0 步只返回当前位置（无边界）。子环
 (defmethod cursor-select ((cursor cursor) (operation select-operation))
   (ecase (select-operation-kind operation)
     (:anchor
-     (setf (cursor-anchor cursor) (select-operation-position operation)))
+     ;; UC1.4：选区只有一个写者。设锚点即活动选区；selection-active-p 是
+     ;; anchor 的有效性标志，site/pane 的 mark-active-p 都是它的投影。
+     (setf (cursor-anchor cursor) (select-operation-position operation)
+           (cursor-selection-active-p cursor) t))
     (:mark
      (let ((position (select-operation-position operation)))
        (if (member position (cursor-marks cursor) :test #'equal)
@@ -417,6 +448,7 @@ COUNT 必须是非负整数；0 步只返回当前位置（无边界）。子环
            (push position (cursor-marks cursor)))))
     (:clear
      (setf (cursor-anchor cursor) nil
+           (cursor-selection-active-p cursor) nil
            (cursor-marks cursor) nil)))
   cursor)
 
@@ -460,10 +492,18 @@ COUNT 必须是非负整数；0 步只返回当前位置（无边界）。子环
   cursor)
 
 (defun copy-cursor (cursor)
-  "浅拷贝 cursor（新身份、同一 location 值）；用于 CURSOR-MOVED 的纯语义。"
+  "浅拷贝 cursor（新身份、同一 location 值）；用于 CURSOR-MOVED 的纯语义。
+
+UC1.4：选区标志与 goal 也是 cursor 状态，拷贝时一起带走；site/pane 不再另存。
+"
   (check-type cursor cursor)
-  (make-instance (class-of cursor)
-                 :id (gensym "CURSOR-")
-                 :location (cursor-location cursor)
-                 :anchor (cursor-anchor cursor)
-                 :marks (copy-list (cursor-marks cursor))))
+  (let ((copy (make-instance (class-of cursor)
+                             :id (gensym "CURSOR-")
+                             :location (cursor-location cursor)
+                             :anchor (cursor-anchor cursor)
+                             :selection-active-p
+                             (cursor-selection-active-p cursor)
+                             :marks (copy-list (cursor-marks cursor)))))
+    (when (typep copy 'text-cursor)
+      (setf (cursor-goal copy) (cursor-goal cursor)))
+    copy))

@@ -33,10 +33,14 @@ DECORATED-BUFFER-MIXIN）；document 的 annotations 是它上面的协议投影
 TEXT-BUFFER-DECORATIONS.LISP。"))
 
 (defun text-buffer-site (buffer)
-  "BUFFER 的 SITE；第一次访问时建（此时 document 已初始化完）。"
+  "BUFFER 的 SITE；第一次访问时建（此时 document 已初始化完）。
+
+UC1.4：主 site 是 `document-site`，point 是 buffer 的 headless document cursor。
+GUI 的每个 view 另有自己的 document-site（绑定 session cursor），不经这里。
+"
   (or (%text-buffer-site buffer)
       (setf (%text-buffer-site buffer)
-            (make-instance 'edit:site :buffer buffer))))
+            (make-document-site (edit:make-buffer-point buffer)))))
 
 (defmethod edit:site ((buffer text-buffer))
   (text-buffer-site buffer))

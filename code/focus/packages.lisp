@@ -108,11 +108,15 @@
    #:cursor-id
    #:cursor-location
    #:cursor-anchor
+   #:cursor-selection-active-p
+   #:selection-active-p
    #:cursor-marks
    #:copy-cursor
    #:cursor-active-p
 
    #:text-cursor
+   #:cursor-goal
+   #:text-cursor-goal
    #:list-cursor
    #:form-cursor
 

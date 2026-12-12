@@ -393,6 +393,9 @@
                 #:document-cursor-error-line
                 #:document-cursor-position
                 #:document-cursor-range-error
+                #:document-site
+                #:document-site-cursor
+                #:make-document-site
                 #:document-line-column-position
                 #:document-position-line-column
                 #:fill-text-buffer-from-stream
@@ -707,6 +710,7 @@
    #:session-set-caret
    #:session-view-state
    #:session-focus-cursor
+   #:session-document-site
    #:session-preview-caret
    #:session-commit-caret
    #:session-rollback-caret

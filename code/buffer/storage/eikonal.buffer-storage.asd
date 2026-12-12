@@ -16,6 +16,8 @@
                (:file "document-cursor")
                (:file "document-cursor-edit")
                (:file "document-cursor-move")
+               ;; UC1.4：vendored site 在 live document cursor 上的可写投影。
+               (:file "document-site")
                (:file "text-buffer")
                (:file "text-buffer-decorations")
                (:file "buffer-document-neutral")

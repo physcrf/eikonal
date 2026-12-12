@@ -86,6 +86,10 @@
    #:document-cursor-error-line
    #:document-cursor-position
    #:document-cursor-range-error
+   #:document-site
+   #:document-site-cursor
+   #:document-mark-cursor
+   #:make-document-site
    #:document-motion-item-after
    #:document-motion-item-before
    #:document-motion-item-distance

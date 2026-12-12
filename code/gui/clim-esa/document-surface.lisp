@@ -102,14 +102,12 @@ text-run 内偏移；OBJECT 是行内对象；BLOCK 的 ASCENT 是整块高度�
 (defstruct (caret-presentation (:constructor make-caret-presentation))
   "Per-pane presentation state that is NOT the document caret position.
 
-The position lives in the session view state; SIDE and GOAL are properties of
-how this pane draws/moves that position (soft-wrap side, goal column).  Grouping
-them in one object gives `DOCUMENT-SURFACE-SET-CARET` a single reset point —
-moving the caret by any route drops both the old soft-wrap side and the old goal
-column, instead of leaving a stale goal behind for the next up/down.
+The position lives in the session view state; SIDE is a property of how this pane
+draws/moves that position (soft-wrap side).  GOAL is not here: UC1.4 moved it to
+`focus:text-cursor` (`cursor-goal`), because it is vertical-movement intent that
+must travel with the cursor (A→B→A); the pane accessors below are projections.
 "
-  (side nil)
-  (goal nil))
+  (side nil))
 
 (defun eikonal.editor.surface:document-surface-caret-affinity (pane)
   "软换行边界画在哪一侧（:NEXT / NIL）。"
@@ -122,14 +120,21 @@ column, instead of leaving a stale goal behind for the next up/down.
         value))
 
 (defun eikonal.editor.surface:document-surface-caret-goal (pane)
-  "上下移动的 goal column：(光标位置 . 像素 x) 或 NIL。"
-  (caret-presentation-goal
-   (eikonal.editor.surface::document-surface-caret-presentation pane)))
+  "上下移动的 goal：(光标位置 . 像素 x) 或 NIL。
+
+UC1.4：goal 是 session cursor 的状态（`focus:cursor-goal`），pane 只投影读写；
+两个窗格各自的 cursor 因此各有自己的 goal，不再各存一份。
+"
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (cursor (and session (base:session-focus-cursor session))))
+    (and cursor (eikonal.focus:cursor-goal cursor))))
 
 (defun (setf eikonal.editor.surface:document-surface-caret-goal) (value pane)
-  (setf (caret-presentation-goal
-         (eikonal.editor.surface::document-surface-caret-presentation pane))
-        value))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (cursor (and session (base:session-focus-cursor session))))
+    (when cursor
+      (setf (eikonal.focus:cursor-goal cursor) value))
+    value))
 
 (defclass eikonal.editor.surface:document-surface-pane (eikonal.clim:application-pane)
   ((session :initarg :session :initform nil :accessor eikonal.editor.surface:document-surface-session)
@@ -198,8 +203,8 @@ column, instead of leaving a stale goal behind for the next up/down.
    ;; 主题化外观的交互区（代码卡的“复制”按钮）与当前悬停项；默认 NIL。
    (action-regions :initform nil :accessor eikonal.editor.surface:document-surface-action-regions)
    (hover-action :initform nil :accessor eikonal.editor.surface:document-surface-hover-action)
-   ;; 选区的锚点（Emacs 的 mark）；NIL 表示没有活动选区。
-   (mark :initform nil :accessor eikonal.editor.surface:document-surface-mark)
+   ;; 选区的锚点（Emacs 的 mark）不再存在 pane 上（UC1.4）：唯一状态是 session
+   ;; cursor 的 anchor；`DOCUMENT-SURFACE-MARK` 是它的投影访问器。
    ;; 鼠标拖选：按下时的锚点与像素起点。motion 超过几个像素才真正拉 mark，
    ;; 否则普通点击（手抖 1px）会留下一个看不见的 mark，下一按方向键就意外扩选。
    (drag-anchor :initform nil :accessor eikonal.editor.surface:document-surface-drag-anchor)

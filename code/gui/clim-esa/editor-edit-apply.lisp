@@ -257,9 +257,14 @@ codes when refused.  An error inside the transaction rolls the whole batch back
            (state (and session
                        (eq (with-noted-errors () (base:session-document session)) document)
                        (base:session-view-state session)))
+           (cursor (and state (base:session-focus-cursor session)))
            (caret (and state (base:view-state-caret state)))
-           (selection (and state (base:view-state-selection state)))
-           (mark (and state (base:view-state-mark state))))
+           ;; UC1.4：选区是 cursor 的 anchor + selection-active-p，goal 是 cursor
+           ;; 状态；这里只映射这三个值，不再分别存 range 和 mark 两个写点。
+           (mark (and state (eikonal.focus:cursor-anchor cursor)))
+           (mark-active (and mark
+                             (eikonal.focus:cursor-selection-active-p cursor)))
+           (goal (and cursor (eikonal.focus:cursor-goal cursor))))
       (doc:call-with-document-command-transaction
        document
        (lambda ()
@@ -278,36 +283,26 @@ codes when refused.  An error inside the transaction rolls the whole batch back
                   (delta (- new-length (- end-flat start-flat)))
                   (caret-flat (and caret
                                    (%editor-document-flat-offset document caret)))
-                  (selection-start-flat
-                    (and selection
-                         (%editor-document-flat-offset
-                          document (doc:document-range-start selection))))
-                  (selection-end-flat
-                    (and selection
-                         (%editor-document-flat-offset
-                          document (doc:document-range-end selection))))
                   (mark-flat (and mark
-                                  (%editor-document-flat-offset document mark))))
+                                  (%editor-document-flat-offset document mark)))
+                  (goal-position (and (consp goal) (car goal)))
+                  (goal-flat (and goal-position
+                                  (%editor-document-flat-offset
+                                   document goal-position))))
              (%apply-editor-edit-op document op)
              (when state
                (setf caret (%editor-map-edit-position
                             document caret caret-flat start end delta))
-               (when selection
-                 (let ((mapped-start
-                         (%editor-map-edit-position
-                          document (doc:document-range-start selection)
-                          selection-start-flat start end delta))
-                       (mapped-end
-                         (%editor-map-edit-position
-                          document (doc:document-range-end selection)
-                          selection-end-flat start end delta)))
-                   (setf selection
-                         (if (doc:position= mapped-start mapped-end)
-                             nil
-                             (doc:make-document-range mapped-start mapped-end)))))
                (when mark
                  (setf mark (%editor-map-edit-position
-                             document mark mark-flat start end delta))))))
+                             document mark mark-flat start end delta)))
+               (when goal-position
+                 (let ((mapped (ignore-errors
+                                 (%editor-map-edit-position
+                                  document goal-position goal-flat
+                                  start end delta))))
+                   (when mapped
+                     (setf goal (cons mapped (cdr goal)))))))))
          ;; PAREDIT-MODE's enforcement point: the whole batch is applied, so a
          ;; legal multi-op edit may have been transiently unbalanced.  Scan the
          ;; final text once, inside the same transaction; a structural error
@@ -330,8 +325,10 @@ codes when refused.  An error inside the transaction rolls the whole batch back
       (when state
         (base::%session-note-caret
          session (eikonal.editor.surface:canonical-document-position document caret))
-        (setf (base:view-state-selection state) selection
-              (base:view-state-mark state) mark)
+        (setf (eikonal.focus:cursor-anchor cursor) mark
+              (eikonal.focus:cursor-selection-active-p cursor)
+              (and mark mark-active)
+              (eikonal.focus:cursor-goal cursor) goal)
         nil)
       (let ((after (doc:document-revision document)))
         (list :name name

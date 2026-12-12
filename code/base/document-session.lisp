@@ -76,14 +76,12 @@ command transaction without depending on the command loop.")
 (defclass document-view-state ()
   (;; UC1.3：caret 的唯一真相是 %focus-cursor 的 location；不再有 pre-cursor
    ;; 缓存。session 创建时就把 cursor 建好（MAKE-DOCUMENT-SESSION）。
-   (%selection :initarg :selection :initform nil :accessor view-state-selection)
+   ;; UC1.4：选区与 mark 也不是 view state 的状态 —— ANCHOR/
+   ;; SELECTION-ACTIVE-P/GOAL 都在 cursor 上，下面的访问器只是投影。
    ;; FM1.5：session caret 的 cursor 镜像。display 仍读 %CARET；这个 cursor 先在
    ;; 值层与 caret 同步，下一步再把 display/hit-test 切过来。
    (%focus-cursor :initform nil :accessor view-state-focus-cursor)
    (%scroll :initarg :scroll :initform 0 :accessor view-state-scroll)
-   ;; 选区的锚点（Emacs 的 mark）。它只在 surface 上，不进 document；没有 mark 时
-   ;; 光标移动不会改变选区。
-   (%mark :initarg :mark :initform nil :accessor view-state-mark)
    ;; 包自己的每窗状态（alist：key -> 任意对象）。link 的命中/选中/编辑草稿放在这里，
    ;; 于是同一份 document 的两个窗格各有一份，不再需要全局的「当前链接」。
    (%package-state :initform nil :accessor %view-state-package-state)
@@ -95,11 +93,10 @@ command transaction without depending on the command loop.")
    (%view-style-function :initform nil :accessor view-style-function)
    (%view-style-epoch :initform 0 :accessor view-style-epoch))
   (:documentation
-   "一个 surface 的临时状态：光标、选区、mark、滚动。
+   "一个 surface 的临时状态：滚动与包私有数据。
 
-它**不进 document**：同一份 document 可以在两个窗格里各有一个光标。光标是 document
-position，选区是 document range（没有选区时是 NIL），mark 是选区的锚点，滚动是界面
-自己的数值。"))
+光标、选区、mark、goal 都不在这里：它们是 cursor 的状态（UC1.3/UC1.4）。
+同一份 document 可以在两个窗格里各有一个 cursor，因此各有一个选区与 goal。"))
 
 (defun view-state-caret (state)
   "VIEW-STATE 的 caret：唯一真相是 cursor 的 location（UC1.3，没有 cache）。
@@ -137,6 +134,85 @@ session 创建时 cursor 已经建好；独立 make-view-state 没有 cursor 时
                    :revision (eikonal.focus:navigable-revision navigable)))
             position)))))
 
+(defun view-state-selection (state)
+  "STATE 的选区：由 cursor 的 ANCHOR 与 location 派生（UC1.4），只读投影。
+
+没有活动选区（ANCHOR 为 NIL、SELECTION-ACTIVE-P 为 NIL、或 anchor == point）
+时返回 NIL。site/pane 的 mark 都是 ANCHOR 的投影，view state 不再存 range。
+"
+  (let* ((cursor (view-state-focus-cursor state))
+         (anchor (and cursor (eikonal.focus:cursor-anchor cursor)))
+         (location (and cursor (eikonal.focus:cursor-location cursor)))
+         (point (and location (eikonal.focus:location-position location))))
+    (when (and anchor point
+               (eikonal.focus:cursor-selection-active-p cursor))
+      (if (ignore-errors (doc:position-same-gap-p
+                          (eikonal.focus:navigable-document
+                           (eikonal.focus:location-navigable location))
+                          anchor point))
+          nil
+          (if (doc:position<= anchor point)
+              (doc:make-document-range anchor point)
+              (doc:make-document-range point anchor))))))
+
+(defun (setf view-state-selection) (range state)
+  "兼容 setter：把 RANGE 折成 cursor 的 ANCHOR + 活动标志（UC1.4）。
+
+光标是选区的活动端：RANGE 的某个端点等于当前光标时保留光标不动，另一端写
+ANCHOR；否则光标落到 RANGE 末端、ANCHOR 落在起点（与旧 `view-state-selection`
+“选区是一个 range”的调用方语义一致）。NIL 清掉选区。
+"
+  (let ((cursor (view-state-focus-cursor state)))
+    (unless cursor
+      (error "view state 没有 cursor；session 必须由 MAKE-DOCUMENT-SESSION 创建。"))
+    (cond
+      ((null range)
+       (setf (eikonal.focus:cursor-anchor cursor) nil
+             (eikonal.focus:cursor-selection-active-p cursor) nil)
+       nil)
+      (t
+       (let* ((start (doc:document-range-start range))
+              (end (doc:document-range-end range))
+              (point (view-state-caret state))
+              (location (eikonal.focus:cursor-location cursor))
+              (document (and location
+                             (eikonal.focus:navigable-document
+                              (eikonal.focus:location-navigable location)))))
+         (cond
+           ((and document
+                 (ignore-errors
+                   (doc:position-same-gap-p document start end)))
+            (setf (eikonal.focus:cursor-anchor cursor) nil
+                  (eikonal.focus:cursor-selection-active-p cursor) nil)
+            nil)
+           ((and point (ignore-errors (doc:position= point start)))
+            (setf (eikonal.focus:cursor-anchor cursor) end
+                  (eikonal.focus:cursor-selection-active-p cursor) t)
+            range)
+           ((and point (ignore-errors (doc:position= point end)))
+            (setf (eikonal.focus:cursor-anchor cursor) start
+                  (eikonal.focus:cursor-selection-active-p cursor) t)
+            range)
+           (t
+            (setf (view-state-caret state) end
+                  (eikonal.focus:cursor-anchor cursor) start
+                  (eikonal.focus:cursor-selection-active-p cursor) t)
+            range)))))))
+
+(defun view-state-mark (state)
+  "STATE 的 mark：cursor ANCHOR 的兼容访问器（UC1.4；不再是第二个写点）。"
+  (let ((cursor (view-state-focus-cursor state)))
+    (and cursor (eikonal.focus:cursor-anchor cursor))))
+
+(defun (setf view-state-mark) (value state)
+  "写 mark = 写 cursor 的 ANCHOR；NIL 同时关掉选区。"
+  (let ((cursor (view-state-focus-cursor state)))
+    (unless cursor
+      (error "view state 没有 cursor；session 必须由 MAKE-DOCUMENT-SESSION 创建。"))
+    (setf (eikonal.focus:cursor-anchor cursor) value
+          (eikonal.focus:cursor-selection-active-p cursor) (and value t))
+    value))
+
 (defun view-state-package-state (state key &optional default)
   "STATE 里 KEY 这个包私有状态；没有时 DEFAULT。"
   (getf (%view-state-package-state state) key default))
@@ -146,11 +222,14 @@ session 创建时 cursor 已经建好；独立 make-view-state 没有 cursor 时
   (setf (getf (%view-state-package-state state) key) value))
 
 (defun make-view-state (&key selection (scroll 0) mark)
-  "造一个 view state；caret 不再预存（UC1.3）：session 创建时由 cursor 承载。"
-  (make-instance 'document-view-state
-                 :selection selection
-                 :scroll scroll
-                 :mark mark))
+  "造一个 view state；caret/selection/mark 不再预存（UC1.3/UC1.4）。
+
+SELECTION/MARK 只为旧调用方保留参数形状；它们的状态在 cursor 上，由
+MAKE-DOCUMENT-SESSION 建好 cursor 后经 setter 写入。独立 view state 没有 cursor
+时这两个参数没有可写的地方，忽略。
+"
+  (declare (ignore selection mark))
+  (make-instance 'document-view-state :scroll scroll))
 
 (defgeneric view-document-session (view)
   (:documentation
@@ -214,7 +293,10 @@ and one clause here, not editing every edit verb."
    (%view-state :initarg :view-state :initform (make-view-state)
                 :reader session-view-state)
    ;; 只读 header（.eikon）或文件权限给的只读；与 mode 能力是两道独立的门。
-   (%read-only-p :initarg :read-only :initform nil :accessor session-read-only-p))
+   (%read-only-p :initarg :read-only :initform nil :accessor session-read-only-p)
+   ;; UC1.4：per-view 的 vendored site（懒建，POINT = 本 session 的 live cursor）。
+   ;; 两个窗格看同一 buffer 时各有一个，mark/active/goal 都投影到各自的 cursor。
+   (%document-site :initform nil :accessor %session-document-site))
   (:documentation
    "surface 与 backend 之间唯一的一层：内容（document）、能力（mode）、来源
 （backend）与临时状态（view state）绑在一起。命令层只调 SESSION-EDIT。
@@ -396,6 +478,17 @@ UC1.3：cursor 是 caret 的唯一真相；这里只把外部编辑造成的位�
         (setf cursor (make-instance 'document-cursor :location location)
               (view-state-focus-cursor state) cursor))
     cursor))
+
+(defun session-document-site (session)
+  "SESSION 的 per-view `document-site`（UC1.4，懒建）。
+
+site 的 POINT 是本 session 的 live cursor；vendored `edit:` 协议（marking/
+copying/pop-mark）经由它读写 cursor 的 anchor/selection-active-p/goal。两个
+窗格看同一个 buffer 时各有自己的 site，不共享。
+"
+  (or (%session-document-site session)
+      (setf (%session-document-site session)
+            (make-document-site (session-focus-cursor session)))))
 
 (defgeneric session-command-table-override (session)
   (:documentation

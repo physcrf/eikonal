@@ -34,8 +34,8 @@
            (pane (frame-main-surface-pane frame))
            (id (register-presented-block
                 (lambda ()
-                  (setf (view-state-selection (session-view-state session)) range
-                        (view-state-caret (session-view-state session)) start)
+                  (setf (view-state-caret (session-view-state session)) start
+                        (view-state-selection (session-view-state session)) range)
                   (eikonal.editor.surface:refresh-after-structure-edit pane))))
            (chat (and (typep frame 'eikonal) (frame-chat-session frame)))
            (label (present-block-label block))

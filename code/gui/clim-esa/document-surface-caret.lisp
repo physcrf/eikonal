@@ -130,6 +130,21 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便�
       (doc:make-document-range first second)
       (doc:make-document-range second first)))
 
+(defun eikonal.editor.surface:document-surface-mark (pane)
+  "PANE 所在 session cursor 的 ANCHOR（UC1.4：pane 不再有自己的 mark 槽）。"
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (cursor (and session (base:session-focus-cursor session))))
+    (and cursor (eikonal.focus:cursor-anchor cursor))))
+
+(defun (setf eikonal.editor.surface:document-surface-mark) (value pane)
+  "兼容 setter：写 cursor 的 ANCHOR；非 NIL 即活动选区。"
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (cursor (and session (base:session-focus-cursor session))))
+    (when cursor
+      (setf (eikonal.focus:cursor-anchor cursor) value
+            (eikonal.focus:cursor-selection-active-p cursor) (and value t)))
+    value))
+
 (defun document-surface-selection (pane)
   (let ((session (eikonal.editor.surface:document-surface-session pane)))
     (and session (base:view-state-selection (base:session-view-state session)))))
@@ -175,26 +190,31 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便�
             (eikonal.editor.surface:document-surface-caret-goal pane) nil
             (eikonal.editor.surface:document-surface-caret-prefix pane) nil
             (base:view-state-caret state) position)
-      (let ((mark (eikonal.editor.surface:document-surface-mark pane)))
-        (setf (base:view-state-selection state)
-              (and mark (%document-surface-ordered-range mark position)))))
+      ;; UC1.4：选区由 cursor 的 ANCHOR..location 派生。mark 存在时移动 caret
+      ;; 就重新激活选区（旧 pane mark 的语义）；mark 为 NIL 时没有选区。
+      (let ((cursor (base:session-focus-cursor session)))
+        (when (eikonal.focus:cursor-anchor cursor)
+          (setf (eikonal.focus:cursor-selection-active-p cursor) t))))
     position))
 
 (defun document-surface-set-mark (pane)
   "把选区锚点放到当前光标；返回 mark。"
-  (let ((session (eikonal.editor.surface:document-surface-session pane)))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (cursor (and session (base:session-focus-cursor session))))
     (when session
       (base:ensure-document-operation session :select)
       (let ((mark (document-surface-caret pane)))
-        (setf (eikonal.editor.surface:document-surface-mark pane) mark
-              (base:view-state-selection (base:session-view-state session)) nil)
+        (setf (eikonal.focus:cursor-anchor cursor) mark
+              ;; 刚设锚点时还没有选区；下一次移动 caret 才把 active 打开。
+              (eikonal.focus:cursor-selection-active-p cursor) nil)
         mark))))
 
 (defun document-surface-clear-mark (pane)
-  (let ((session (eikonal.editor.surface:document-surface-session pane)))
-    (setf (eikonal.editor.surface:document-surface-mark pane) nil)
-    (when session
-      (setf (base:view-state-selection (base:session-view-state session)) nil))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (cursor (and session (base:session-focus-cursor session))))
+    (when cursor
+      (setf (eikonal.focus:cursor-anchor cursor) nil
+            (eikonal.focus:cursor-selection-active-p cursor) nil))
     pane))
 
 (defun document-surface-select-object (pane index)
@@ -220,11 +240,11 @@ so the old top-level INDEX could only select the whole block."
     (when state
       (base:ensure-document-operation session :select)
       ;; 走唯一的 caret 写入点：它会同步 buffer point、清旧侧/goal、展开折叠。
-      ;; 之后再把选区覆盖成整个对象（SET-CARET 在 mark 为 NIL 时会清选区）。
+      ;; 之后 selection setter 把 range 折成 cursor 的 anchor（caret 停在 start，
+      ;; anchor 落在 end），不再有 pane mark 的第二份写点。
       (document-surface-set-caret pane start)
       (setf (base:view-state-selection state)
-            (doc:make-document-range start end)
-            (eikonal.editor.surface:document-surface-mark pane) nil))
+            (doc:make-document-range start end)))
     start))
 
 (defun %document-surface-normalize-position (document position)
