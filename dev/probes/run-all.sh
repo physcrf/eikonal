@@ -48,6 +48,7 @@ probes=(
   check-focus-unification
   check-focus-transition
   check-focus-fuzz
+  check-picker-i18n
   check-focus-latency
   check-focus-golden
   check-text-pane-focus

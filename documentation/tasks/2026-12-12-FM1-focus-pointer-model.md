@@ -1145,6 +1145,8 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 新探针 `dev/probes/check-focus-latency.lisp` **8/0**：真实离屏 frame 上记录
   分窗点击 p95 **14.7ms**、问题框打开 **23.5ms**、关闭 **6.2ms**、移行（局部重画）
   **6.1ms**、M-x binding 打开 **1.8ms**、关闭 **0.006ms**（预算 200ms）。
+- 新探针 `dev/probes/check-picker-i18n.lisp` **4/0**：CJK/RTL 行标签在
+  list-navigable/list-cursor 里保留、移动/环绕后标签身份不变（不验字体/RTL 排版）。
 - 新探针 `dev/probes/check-focus-fuzz.lisp` **6/0**：固定 seed 20261212，200 步随机
   modal push/pop/replace/排队/abort/cursor move；每步断言 C3/C4/C19/C20/C26/C27
   的基本不变量（栈只含注册 cursor、in-flight 清空、generation 单调、transition

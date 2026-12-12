@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2/FM1.6：picker CJK/RTL 标签纯层测试**：新增
+  `check-picker-i18n` 4/0——中文/日文/希伯来/阿拉伯标签在 list-navigable/
+  list-cursor 中保留，next/环绕后标签身份不变；不验字体/RTL 排版。
+
 - **2026-12-12 FM1.5 第十一片：坏 caret 读取时 clamp**：`session-focus-cursor`
   读时 canonicalize 失败退到文档开头；`check-text-pane-focus` 23/0 增“99:0
   clamp 到 0:0 且行/列合法”。只做读时兜底，编辑/undo 的主动映射仍未做。
