@@ -1239,7 +1239,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   末尾”直接写进去，下一次 `DOCUMENT-POSITION-LINE-COLUMN` 报 “not a node boundary”。
 - `document-position-line-column` 的 text-document 方法先
   `document-position-canonical` 再查行/列，显示层折过的末尾 caret 也能安全转换。
-- 新探针 `dev/probes/check-text-pane-focus.lisp` **16/0**：真实文本窗格输入
+- 新探针 `dev/probes/check-text-pane-focus.lisp` **18/0**：真实文本窗格输入
   `"abc"`（caret 第 3 列）、`←←`（第 1 列）、`→`（第 2 列）；唯一 active cursor、
   无 binding、frame `:active`。
 - 这不是 FM1.5 的完成：session 的 caret 仍然是 view-state 的 document position，
@@ -1337,6 +1337,14 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `check-isearch-focus` 14/0 增“binding 里 query 是 "bet"”断言（输入后、RET 前）。
 - 仍未做：搜索循环仍用局部 `query`/`last-match` 变量；query 只是 binding 的投影，
   没有 async session，也没有把 read-gesture 循环搬进 binding。
+
+### FM1.5 第九片：拖选路径走 hit-test cursor（2026-12-12）
+
+- 新增 `document-surface-position-and-prefix-at-pixel`：内部先构 text-cursor，再取
+  location.position/prefix；`document-surface-drag-to` 的两处 gap 命中改用它。
+- `check-text-pane-focus` 18/0 增两条：拖选后 caret 与 cursor location 一致、
+  mark 存在。
+- 仍未做：对象命中仍走 box 路径；问题框等临时交互还没改用 preview API。
 
 **未做（FM1.2 仍开着）**：
 

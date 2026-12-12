@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第九片：拖选走 hit-test cursor**：新增
+  `document-surface-position-and-prefix-at-pixel`（内部经 cursor 取
+  location/prefix），`document-surface-drag-to` 两处 gap 命中改用它；
+  `check-text-pane-focus` 18/0 增拖选 caret/cursor 一致与 mark 断言。
+
 - **2026-12-12 FM1.5：点击 cursor 一致性断言**：`check-split-pane-focus` 24/0
   增“点击后的 caret 与 `document-surface-cursor-at-pixel` 的 location 一致”，
   覆盖上一片的 click→cursor 集成。

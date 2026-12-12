@@ -101,6 +101,15 @@ CM3 T2/T3：唯一命中入口是 `LAYOUT-GAP-AT-PIXEL`；前缀命中的第二�
     (declare (ignore prefix))
     position))
 
+(defun document-surface-position-and-prefix-at-pixel (pane x y)
+  "像素 → (values position prefix)，内部经过 text-cursor；拖选路径用。"
+  (multiple-value-bind (cursor prefix)
+      (document-surface-cursor-at-pixel pane x y)
+    (values (and cursor
+                 (eikonal.focus:location-position
+                  (eikonal.focus:cursor-location cursor)))
+            prefix)))
+
 (defun document-surface-position-at-pixel (pane layout x y)
   "扁平兼容入口：只回答位置（前缀停靠点取文档位置那一半）。"
   (document-surface-position-at-pixel-position nil layout x y pane))
@@ -519,7 +528,7 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
                      pane old-position old-rect scroll old-mark old-selection)
                     (return-from document-surface-drag-to t))))
               (multiple-value-bind (position prefix)
-                  (document-surface-gap-at-pane-pixel pane layout x content-y)
+                  (document-surface-position-and-prefix-at-pixel pane x content-y)
                 (when position
                   ;; A drag that started inside a block object and left it
                   ;; must not keep a nested path as its start: the fragment
@@ -551,7 +560,7 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
                    pane old-position old-rect scroll old-mark old-selection)
                   t)))
             (multiple-value-bind (position prefix)
-                (document-surface-gap-at-pane-pixel pane layout x content-y)
+                (document-surface-position-and-prefix-at-pixel pane x content-y)
               (when position
                 (setf (document-surface-mark pane)
                       (document-surface-drag-anchor pane))

@@ -184,6 +184,28 @@
                             (= 0 (getf preview :committed)))
                      (check "commit 后事务不 active"
                             (getf preview :committed-inactive))))
+               ;; FM1.5：拖选路径也经过 hit-test cursor。
+               (let* ((pane (getf *pane* :pane))
+                      (caret (eikonal.editor.surface:document-surface-caret pane))
+                      (rect (eikonal.editor.surface::document-surface-caret-rect pane)))
+                 (when rect
+                   (multiple-value-bind (x1 y1 x2 y2)
+                       (eikonal.clim:bounding-rectangle* rect)
+                     (let* ((x (round (/ (+ x1 x2) 2)))
+                            (y (round (/ (+ y1 y2) 2)))
+                            (cursor (eikonal.editor.surface::document-surface-cursor-at-pixel
+                                     pane x y)))
+                       (setf (eikonal.editor.surface::document-surface-drag-anchor pane) caret)
+                       (eikonal.editor.surface::document-surface-drag-to pane x y)
+                       (check "拖选后 caret 与 hit-test cursor 一致"
+                              (and cursor
+                                   (eikonal.document:position=
+                                    (eikonal.editor.surface:document-surface-caret pane)
+                                    (eikonal.focus:location-position
+                                     (eikonal.focus:cursor-location cursor)))))
+                       (check "拖选后 mark 存在"
+                              (not (null (eikonal.editor.surface:document-surface-mark
+                                          pane))))))))
                (check "移动后 session cursor 与 caret 仍同步"
                       (cursor-matches-caret-p (getf *pane* :pane)
                                               (getf *pane* :session)
