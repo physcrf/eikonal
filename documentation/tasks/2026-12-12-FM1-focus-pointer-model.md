@@ -1578,6 +1578,9 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   问题框的焦点；现在先看 `frame-chat-overlays` 里 `:modal` 的 pane。活窗实测
   ask-pane 打开后 port focus 保持 ASK-PANE（之前是 CHAT-INPUT-PANE）；
   `check-ask-pane` 12/0 增“focus-gained 后仍在表单”。
+- **输入注入限制**：活窗可截图、可用 eval socket 查状态，但 xdotool 的 XTEST
+  键盘/点击事件没有送达 XWayland 客户端（同机 xterm 测试也不收），且沙箱无
+  `/dev/uinput`；因此“真实按键”验收仍缺一个可用的输入注入通道。
 - **新阻塞（活窗实测）**：ASK-PANE 的 accept-values 表单在活窗里不可用：
   1. 重画时报 `output-record-count ... = 1` assertion；
   2. 字段提示/输入框横向挤在一行（`terpri` 和

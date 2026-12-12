@@ -252,6 +252,7 @@ focus-acceptance:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-unification.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-transition.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-question-focus.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-ask-pane.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-isearch-focus.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-isearch-history-focus.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-mx-focus.lisp
