@@ -113,18 +113,37 @@ caller omits the section."
 
 An open buffer's revision is a buffer revision; the disk reader answers a file
 stamp instead.  repair-attempt needs whichever revision lisp-source-outline
-answers for the same file, so ask the same way the tool will."
-  (if (and session (chat:editor-bridge-active-p))
-      (let ((row (chat:editor-query :lisp-source-outline
-                                    (list :path (namestring path)) session)))
-        ;; A file that is not open can still answer through the bridge; if the
-        ;; frame refuses, fall back to the disk reader rather than lose the section.
-        (if (getf row :forms)
-            row
-            (%case-brief-platform-query :lisp-source-outline
-                                        (list :path (namestring path)))))
-      (%case-brief-platform-query :lisp-source-outline
-                                  (list :path (namestring path)))))
+answers for the same file, so ask the same way the tool will.
+
+The bridge can be busy at turn start (the window is still laying the page out),
+so a failed outline must not remove the file section: fall back to READ-FILE for
+the buffer revision, then to the disk outline, and let the caller label which
+revision it got."
+  (flet ((disk ()
+           (%case-brief-platform-query :lisp-source-outline
+                                       (list :path (namestring path)))))
+    (if (and session (chat:editor-bridge-active-p))
+        (or (handler-case
+                (let ((row (chat:editor-query :lisp-source-outline
+                                              (list :path (namestring path))
+                                              session)))
+                  (when (getf row :forms)
+                    (setf (getf row :case-brief-buffer-revision) t)
+                    row))
+              (error () nil))
+            (let* ((read (handler-case
+                             (chat:editor-query :read-file
+                                                (list :path (namestring path))
+                                                session)
+                           (error () nil)))
+                   (row (disk)))
+              (when (and row
+                         (eq (getf read :source) :buffer)
+                         (getf read :revision))
+                (setf (getf row :revision) (getf read :revision))
+                (setf (getf row :case-brief-buffer-revision) t))
+              row))
+        (disk))))
 
 (defun %case-brief-outline-line (path session)
   (handler-case
@@ -132,8 +151,10 @@ answers for the same file, so ask the same way the tool will."
              (forms (getf row :forms)))
         (when forms
           (with-output-to-string (out)
-            (format out "file ~a (outline, revision ~a; use this revision):~%"
-                    (namestring path) (getf row :revision))
+            (format out "file ~a (~a outline, revision ~a; use this revision):~%"
+                    (namestring path)
+                    (if (getf row :case-brief-buffer-revision) "buffer" "disk")
+                    (getf row :revision))
             (loop for form in (subseq forms 0 (min +case-brief-max-forms+ (length forms)))
                   do (format out "  [~a] ~a~@[ ~a~] L~a-~a~%"
                              (getf form :index) (getf form :kind)
