@@ -132,7 +132,9 @@
 (defclass isearch-focus-frame (eikonal.focus:focus-frame)
   ((port :initarg :port :reader isearch-focus-frame-port)
    (restore-target :initarg :restore-target :initform nil
-                   :accessor isearch-focus-frame-restore-target)))
+                   :accessor isearch-focus-frame-restore-target)
+   ;; FM1.4：查询串归 binding 所有；搜索循环仍用它自己的局部变量。
+   (query :initform "" :accessor isearch-focus-query)))
 
 (defmethod eikonal.focus::%frame-port-focus-apply ((frame isearch-focus-frame) target)
   (let* ((port (isearch-focus-frame-port frame))
@@ -163,6 +165,7 @@
                                     :pane pane
                                     :event-target pane
                                     :reason :modal-push)
+    (setf (isearch-focus-query focus) "")
     focus))
 
 (defun isearch-focus-close (frame)

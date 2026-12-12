@@ -248,8 +248,8 @@
                  (eikonal.editor.surface:document-surface-set-selection pane original-selection)
                  (eikonal.editor.surface:document-surface-refresh pane)
                  (display-message "Quit")))
-        (isearch-focus-open frame pane cursor)
-        (refresh)
+        (let ((focus (isearch-focus-open frame pane cursor)))
+          (refresh)
         (let ((finished nil))
           (unwind-protect
                (handler-case
@@ -291,6 +291,7 @@
                       ((isearch-printable-p raw)
                        (setf query (concatenate 'string query
                                                 (string (gesture-character raw))))
+                       (setf (isearch-focus-query focus) query)
                        (search-now origin)
                        (refresh))
                       (t
@@ -305,7 +306,7 @@
               (eikonal.editor.surface:document-surface-set-caret pane original-caret)
               (eikonal.editor.surface:document-surface-set-selection pane original-selection)
               (eikonal.editor.surface:document-surface-refresh pane))
-            (isearch-focus-close frame)))))))
+            (isearch-focus-close frame))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 对话历史

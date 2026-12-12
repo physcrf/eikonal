@@ -1,6 +1,6 @@
 # FM1 焦点模型：可导航指针 + 投影（含 GUI 运行时合同与 CL 协议形态）
 
-状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全/isearch cursor + 补全 async-session 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
+状态：**in-progress（FM1.0–FM1.1 完成；FM1.2 纯层 + 单选/多选 overlay + 自由文本 ASK-PANE binding 完成，golden/IME 未做；FM1.3 分窗点击/C-x o/关闭回退 + OS focus-gained/lost/minimize/restore + 多 frame 路由完成；FM1.4 第一、二片 + 补全/isearch cursor + 补全 async-session + isearch query slot 完成；FM1.6 纯层统一性矩阵完成；2026-12-12）**；拥有文件：
 本文件、`documentation/tasks/README.md`、`documentation/README.md`（只登记）。
 FM1.0 另拥有 `documentation/focus-model.md`（新建）与四篇现有文档的链接/职责调整；
 FM1.1 拥有 `code/focus/`（新系统：packages/protocol/types/transaction/projection/
@@ -1227,7 +1227,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - 顺带修了真实 bug：`document-line-column-position` 在 base 包是未绑定的内部符号，
   isearch/query-replace 调用它会在运行时未定义；现在显式走
   `eikonal.buffer:document-line-column-position`。
-- 新探针 `dev/probes/check-isearch-focus.lisp` **13/0**：合成 C-s "bet" RET（caret
+- 新探针 `dev/probes/check-isearch-focus.lisp` **14/0**：合成 C-s "bet" RET（caret
   到 beta、binding 关闭、port 恢复）、C-s "zzz" ESC（caret 回 origin）。
 - 未做：查询串仍是 local 变量，没有收进 binding 的 async session；read-gesture
   循环仍是私有的。
@@ -1329,6 +1329,14 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `check-split-pane-focus`、`check-caret-point` 18/0、question/completion/
   transition/text 探针、`make test`/`make smoke` 全绿。
 - 仍未做：拖选路径仍直接拿 gap；对象命中仍走 box 路径。
+
+### FM1.4 第六片：isearch 查询串归 binding（2026-12-12）
+
+- `isearch-focus-frame` 加 `query` 槽（`isearch-focus-query`）；打开时清空，
+  document 路径每次字符/Backspace 更新都同步。
+- `check-isearch-focus` 14/0 增“binding 里 query 是 "bet"”断言（输入后、RET 前）。
+- 仍未做：搜索循环仍用局部 `query`/`last-match` 变量；query 只是 binding 的投影，
+  没有 async session，也没有把 read-gesture 循环搬进 binding。
 
 **未做（FM1.2 仍开着）**：
 

@@ -1,6 +1,6 @@
 (:format 1
- :generated "2026-12-12T09:58:04"
- :commit "1970efda"
+ :generated "2026-12-12T09:59:37"
+ :commit "ba58f3be"
  :systems ((:NAME "eikonal.api" :LAYER "公共 API" :DIRECTORY "code/api/" :SOURCE-FILE "code/api/eikonal.api.asd" :DESCRIPTION "Stable package API for eikonal (protocol + entry points, PB1)" :DEPS ("eikonal.base" "eikonal.document" "eikonal.theme" "eikonal.package") :EXTERNAL-P NIL)
 (:NAME "eikonal.appearance" :LAYER "其他" :DIRECTORY "code/appearance/" :SOURCE-FILE "code/appearance/eikonal.appearance.asd" :DESCRIPTION "外观设置协议：app-value 方法组合、解析、快照与来源描述（TM1.2 地基）" :DEPS ("eikonal.conditions") :EXTERNAL-P NIL)
 (:NAME "eikonal.base" :LAYER "编辑内核" :DIRECTORY "code/base/" :SOURCE-FILE "code/base/eikonal.base.asd" :DESCRIPTION NIL :DEPS ("eikonal.conditions" "eikonal.text.editing" "eikonal.buffer" "eikonal.mode" "eikonal.file-io" "eikonal.page" "eikonal.buffer-storage" "eikonal.document" "eikonal.focus") :EXTERNAL-P NIL)
@@ -361,11 +361,11 @@
 (:PATH "code/gui/clim-esa/input-trace.lisp" :SYSTEM "eikonal.editor/surface" :LINES 281 :PURPOSE "INPUT-TRACE --- recent input events and focus transitions (DL1 D2)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/inspector-ui.lisp" :SYSTEM "eikonal.editor/runtime" :LINES 174 :PURPOSE "INSPECTOR-UI --- the human *Inspector* pane (RP1 A4)." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/inspector.lisp" :SYSTEM "eikonal.editor/files" :LINES 193 :PURPOSE "INSPECTOR --- structured object inspection (RP1 A2)." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/isearch-document.lisp" :SYSTEM "eikonal.editor/files" :LINES 467 :PURPOSE "isearch 的 document/历史搜索（GB1：从 ISEARCH.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/isearch-document.lisp" :SYSTEM "eikonal.editor/files" :LINES 468 :PURPOSE "isearch 的 document/历史搜索（GB1：从 ISEARCH.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/isearch-query-replace.lisp" :SYSTEM "eikonal.editor/files" :LINES 344 :PURPOSE "isearch 的查询替换（GB1：从 ISEARCH.LISP 拆出）。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/isearch-regexp-session.lisp" :SYSTEM "eikonal.editor/files" :LINES 108 :PURPOSE "ISEARCH-REGEXP-SESSION --- regexp query replace on a document session." :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/isearch-session-replace.lisp" :SYSTEM "eikonal.editor/files" :LINES 31 :PURPOSE "ISEARCH-SESSION-REPLACE --- caret-relative start for query replace on a session." :PACKAGES NIL :IMPORTS NIL)
-(:PATH "code/gui/clim-esa/isearch.lisp" :SYSTEM "eikonal.editor/files" :LINES 291 :PURPOSE "字面量增量搜索（C-s / C-r），仿 Emacs。" :PACKAGES NIL :IMPORTS NIL)
+(:PATH "code/gui/clim-esa/isearch.lisp" :SYSTEM "eikonal.editor/files" :LINES 294 :PURPOSE "字面量增量搜索（C-s / C-r），仿 Emacs。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/keyboard-macros.lisp" :SYSTEM "eikonal.editor/windows" :LINES 20 :PURPOSE "键盘宏：把 esclados 的 keyboard-macro-table 接到全局命令表。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/kill-ring-view.lisp" :SYSTEM "eikonal.editor/files" :LINES 194 :PURPOSE "Kill-ring 查看器：把环里的片段按 document 画出来，并给每条片段标出来源。" :PACKAGES NIL :IMPORTS NIL)
 (:PATH "code/gui/clim-esa/lisp-indent-command.lisp" :SYSTEM "eikonal.editor/surface" :LINES 25 :PURPOSE "LISP-INDENT-COMMAND --- M-x entry point for MODE-INDENT-LINE in lisp-mode." :PACKAGES NIL :IMPORTS NIL)

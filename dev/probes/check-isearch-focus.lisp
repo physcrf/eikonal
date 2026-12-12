@@ -138,6 +138,15 @@
                  (push-key (intern (string-upcase (string char)) :keyword)
                            :character char)
                  (sleep 0.03))
+               (check "binding 里 query 是 \"bet\""
+                      (wait-until
+                       (lambda ()
+                         (let ((focus (gethash *frame*
+                                               eikonal.editor.base::*isearch-focuses*)))
+                           (and focus
+                                (equal "bet"
+                                       (eikonal.editor.base::isearch-focus-query
+                                        focus)))))))
                (push-key :return :character #\Return)
                (check "接受后 isearch binding 关闭"
                       (wait-until

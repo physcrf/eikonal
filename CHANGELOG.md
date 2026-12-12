@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.4 第六片：isearch query 归 binding**：`isearch-focus-frame`
+  增加 `query` 槽，打开时清空、字符/Backspace 更新同步；`check-isearch-focus`
+  14/0 增输入 "bet" 后 binding query 断言。搜索循环仍用局部变量。
+
 - **2026-12-12 FM1.5 第八片：点击走 hit-test cursor**：`document-surface-click`
   的文本分支改用 `document-surface-cursor-at-pixel`，cursor 的 location.position
   交给 `document-surface-apply-caret`；该函数同时返回 prefix。split/caret/
