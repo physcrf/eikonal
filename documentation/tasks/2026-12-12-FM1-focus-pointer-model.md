@@ -1391,8 +1391,10 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 
 1. **FM1.2 表单字段焦点**：CLIM `accept-values` 的 `selected-query` 只暴露 1 个
    query，ask-pane 下实测 32 个 `text-field-pane` 后代；没有稳定的“当前字段”
-   API。尝试过的 `form-cursor` 投影未通过，已回退。Tab 仍由 CLIM 内部处理，
-   `form-cursor` 不驱动它。需要 CLIM 侧暴露字段焦点，或接受“表单仍归 CLIM”。
+   API。CLIM 的换字段键其实是 **M-n**（`av-next-query`），不是 Tab；实测
+   ask-pane 打开后 port focus 是 ask-pane，但 M-n 没被它的 command table 接住，
+   `queries` 仍只 1 个。尝试过的 `form-cursor` 投影未通过，已回退。需要 CLIM 侧
+   暴露/转发表单焦点，或接受“表单仍归 CLIM”。
 2. **FM1.3 真实 WM / L3**：离屏 SDL 没有窗口管理器；多窗口最小化/恢复/alt-tab
    只能在冷启动活窗 + 真实按键 + 截图下验收，当前环境做不到。
 3. **FM1.4 read-gesture 循环**：isearch/M-x 的读键循环仍是各自的私有循环；

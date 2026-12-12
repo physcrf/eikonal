@@ -13,6 +13,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.2 表单阻塞点细化**：实测 CLIM accept-values 的换字段键是
+  M-n（av-next-query，不是 Tab）；ask-pane 打开后 port focus 是 ask-pane，但
+  M-n 没被 command table 接住，`queries` 仍只有 1 个、selected-query NIL。
+  任务页阻塞说明已更新；不改行为。
+
 - **2026-12-12 FM1 状态汇总**：任务页新增“剩余工作与阻塞”，明确 FM1.2 表单字段
   焦点（CLIM accept-values 无稳定当前字段 API）、FM1.3 真实 WM/L3、FM1.4 私有
   read-gesture 循环、FM1.5 对象命中、IME 活窗验收仍未完成；已完成项与探针数字
