@@ -105,6 +105,24 @@ CM3 T2/T3：唯一命中入口是 `LAYOUT-GAP-AT-PIXEL`；前缀命中的第二�
   "扁平兼容入口：只回答位置（前缀停靠点取文档位置那一半）。"
   (document-surface-position-at-pixel-position nil layout x y pane))
 
+(defun document-surface-cursor-at-pixel (pane x y)
+  "PANE 上像素 (X, Y) 的 hit-test 结果，作为 text-cursor 返回（FM1.5）。
+
+命中不到返回 NIL。cursor 的 navigable 是 session 的 document，revision 取当前值；
+调用方可以把 location 交给 session/命令层，不必再自己拼 document position。
+"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (layout (and session (document-surface-layout pane))))
+    (when (and document layout)
+      (let ((position (document-surface-position-at-pixel pane layout x y)))
+        (when position
+          (make-instance 'eikonal.focus:text-cursor
+                         :location (eikonal.focus:make-location
+                                    :navigable document
+                                    :position position
+                                    :revision (doc:document-revision document))))))))
+
 (defun document-surface-object-box-at-pixel (layout x y &optional document)
   "LAYOUT 坐标 (X, Y) 下的对象框；返回 (values box object node-index path)。
 

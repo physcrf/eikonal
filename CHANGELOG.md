@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第七片：hit-test cursor 入口**：新增
+  `document-surface-cursor-at-pixel`，像素命中直接返回 text-cursor（navigable =
+  session document）。`check-caret-point` 18/0 增 2 条。click/拖选尚未改用该入口。
+
 - **2026-12-12 FM1.4 第五片：补全 async-session**：`completion-session` 的
   `pending`/`token` 裸槽改成 `eikonal.focus:async-session`，pending/token 变派生
   访问器；request 用 `async-session-begin` 拿 generation，deliver 用

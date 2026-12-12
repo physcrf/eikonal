@@ -1262,7 +1262,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `document-surface-caret` 不再直接读 `view-state-caret`，而是读
   `session-focus-cursor` 的 location（cursor 读时与 view-state 对齐），再折末尾/
   规范位置。显示路径现在经过统一 cursor。
-- 验证：`check-caret-point` 16/0、`check-text-pane-focus` 10/0、isearch/
+- 验证：`check-caret-point` 18/0、`check-text-pane-focus` 10/0、isearch/
   question/completion/split/os 探针、`make test`/`make smoke` 全绿。
 - 仍未做：写入仍是 view-state caret（cursor 是镜像），cursor 还没有 preview/
   commit 事务；hit-test/命令层的 caret 写入还没全部改走 session cursor。
@@ -1273,7 +1273,7 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   函数：cursor 存在时返回 cursor location，只有 cursor 创建前才读 cache。
 - `(setf view-state-caret)` 同时更新 cache 与 cursor location（规范位置），
   于是 GUI 里所有 `(setf (base:view-state-caret ...))` 直写路径也不再绕过 cursor。
-- `document-surface-caret` 读 cursor；`check-caret-point` 16/0、
+- `document-surface-caret` 读 cursor；`check-caret-point` 18/0、
   `check-text-pane-focus` 10/0、isearch/question/completion/split/os/transition
   探针与 `make test`/`make smoke` 全绿。
 - 仍未做：cursor 还没有 preview/commit 事务（cancel/预览仍由调用方各自恢复），
@@ -1309,6 +1309,16 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 - `check-completion-focus` 16/0 增 5 条：pending 有 async、派生 pending、token ==
   generation、settle 后 pending NIL、generation 不变。
 - 仍未做：isearch 查询串仍是 local 变量。
+
+### FM1.5 第七片：hit-test 的 cursor 入口（2026-12-12）
+
+- `document-surface-cursor-at-pixel`：把像素 hit-test 的结果直接返回为
+  `text-cursor`（navigable = session document、revision 当前），调用方不必自己拼
+  document position。
+- `check-caret-point` 18/0 增 2 条：hit-test 返回 text-cursor、navigable 是
+  session document。
+- 仍未做：`document-surface-click`/拖选还没改用这个入口；命令层仍各自
+  `document-surface-set-caret`。
 
 **未做（FM1.2 仍开着）**：
 

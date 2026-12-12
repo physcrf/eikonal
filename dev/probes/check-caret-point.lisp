@@ -205,6 +205,22 @@
                (sync "跳转到文末后 caret 行 == point 行")
                (goto 0 0)
                (sync "跳回文首后 caret 行 == point 行")
+               ;; FM1.5：hit-test 的 cursor 入口。
+               (let* ((rect (eikonal.editor.surface::document-surface-caret-rect pane))
+                      (cursor (and rect
+                                   (multiple-value-bind (x1 y1 x2 y2)
+                                       (eikonal.clim:bounding-rectangle* rect)
+                                     (declare (ignore x2))
+                                     (eikonal.editor.surface::document-surface-cursor-at-pixel
+                                      pane (round x1)
+                                      (round (/ (+ y1 y2) 2)))))))
+                 (check "hit-test 返回 text-cursor"
+                        (typep cursor 'eikonal.focus:text-cursor))
+                 (check "hit-test cursor 的 navigable 是 session document"
+                        (and cursor
+                             (eq (eikonal.base:session-document session)
+                                 (eikonal.focus:location-navigable
+                                  (eikonal.focus:cursor-location cursor))))))
                ;; 负控制：直接挪 point（模拟 isearch 现在的路径）必须被探针抓到，
                ;; 再 SESSION-SET-CARET 回去必须恢复一致。
                (let* ((document (eikonal.base:session-document session))
