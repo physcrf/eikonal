@@ -128,7 +128,7 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 735KB record 刷新 p95 26–100ms / 滚动 46–68ms（warm 45ms）；`check-surface-accept`
 10/0、真实 SDL 点击 6/0。**偏差**：retained record 原型实测公式错位后回退，
 因此仍是每帧重录可见内容，跨帧增量和独立 overlay pane 未做；详见
-[tasks/2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md) §9。
+[2026-12-CG3-clim-single-truth.md](archive/2026-12-archive-batch10.tar.gz) §9。
 
 2026-12-10（CG4.0）：**基线收口**。上一会话留下的 content-lines caret 修复审阅后
 落盘：段落/块边界不再算成「上一行行尾」（`%LINE-ENDS-AT-GAP-P`）、盒覆盖按文档

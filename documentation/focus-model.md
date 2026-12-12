@@ -939,7 +939,7 @@ FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的�
 | 统一词汇/不变量 | [model-and-interaction.md](model-and-interaction.md) | 增补 navigable/cursor/context/binding/projection/view-services/focus-transition/focus-plan/damage/generation |
 | 位置/缝隙规范 | [document-model.md](document-model.md) | 引用 |
 | output record / 绘制所有权 | [clim-foundation.md](clim-foundation.md) | 引用；新增 record role 在 §5.4 |
-| 切片/证据/遗留 | [tasks/2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md) | FM1.0–FM1.7 的切片与遗留 |
+| 切片/证据/遗留 | [2026-12-12-FM1-focus-pointer-model.md](archive/2026-12-archive-batch10.tar.gz) | FM1.0–FM1.7 的切片与遗留 |
 | 上下文图收敛 | [tasks/2026-12-12-FM4-focus-context-graph.md](tasks/2026-12-12-FM4-focus-context-graph.md) | 本页 L2 上下文图/scope 代数/owner/path 快照的落地切片 |
 
 ## 11. 决策记录（2026-12-12）
@@ -1005,7 +1005,7 @@ FM1.1+/FM4 在每个切片的 `dev/probes/check-focus-*.lisp` 与任务文件 §
 
 ## 13. 相关
 
-- 任务与切片：[FM1](tasks/2026-12-12-FM1-focus-pointer-model.md)、
+- 任务与切片：[FM1（batch10）](archive/2026-12-archive-batch10.tar.gz)、
   [FM4 上下文图](tasks/2026-12-12-FM4-focus-context-graph.md)
 - 光标：[caret.md](caret.md)、[soft-wrap.md](soft-wrap.md)、[tables.md](tables.md)、
   [math-mode.md](math-mode.md)

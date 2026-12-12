@@ -800,7 +800,7 @@ inline object；`.md` 的 source/document 是 mode/codec，不是第二套模型
 
 ## 9. 相关
 
-- 前序：[DC1 document cursor 纯层运动](2026-12-12-DC1-document-cursor-pure-motion.md)
+- 前序：[DC1 document cursor 纯层运动（batch10）](../archive/2026-12-archive-batch10.tar.gz)
 - 模型词汇/所有权：[model-and-interaction.md](../model-and-interaction.md)
 - document 节点/位置：[document-model.md](../document-model.md)
 - 焦点合同：[focus-model.md](../focus-model.md)

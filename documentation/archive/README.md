@@ -28,6 +28,9 @@
 > 2 份已完成任务：PA1/CG4）与
 > [2026-12-archive-batch9.tar.gz](2026-12-archive-batch9.tar.gz)（2026-12-12 打包的
 > 3 份已完成任务：EM1/EM2/EM3）与
+> [2026-12-archive-batch10.tar.gz](2026-12-archive-batch10.tar.gz)（2026-12-12 打包的
+> 15 份已完成任务：FM1、FM2 全局、FM2 S4bc、FM3、DC1、SD1、RK1、EA1、EV1、VR1、
+> MM1、DR1、UP1、CG5、CG3，含 5 张 live 截图）与
 > [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)（2026-12-08 打包的
 > 2 份审查报告：2026-11-23 自开发评估、2026-12-04 大文档 + knowledge 链接审查）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
@@ -292,6 +295,34 @@ repair，负结果）三份已完成任务文件打包在
 | [2026-12-11-EM1-own-standard-mode.md](2026-12-archive-batch9.tar.gz) | eikonal 自己的标准模式：身份/路由/证据/自托管四段 prompt、`:repair` 工具面与预算、真 bug 对照 | 完成（带偏差，2026-12-11）；真 bug 一次通过、一次失败；模式 prompt/预算已进 harness | [../roadmap.md](../roadmap.md) §7、[../../code/chat/harness/harness-mode-prompt.lisp](../../code/chat/harness/harness-mode-prompt.lisp)、[../status.md](../status.md) §1 |
 | [2026-12-11-EM2-product-standard-mode.md](2026-12-archive-batch9.tar.gz) | 产品 document-first 模式：P0 文档上下文、P1 三工具档、P2 编辑/撤销、P3 公式/写作、P4 任务集 | 完成（带偏差，2026-12-12）；默认仍 `:editor-act`，自动切档不做；`:document` 档与 context 已落地 | [../../code/chat/harness/harness-mode.lisp](../../code/chat/harness/harness-mode.lisp)、[../status.md](../status.md) §1 |
 | [2026-12-11-EM3-live-first-repair.md](2026-12-archive-batch9.tar.gz) | live-first repair：回合快照、`repair-verify`、bash 门、worktree 缓存、隔离 clone 对照 | 完成（负结果，2026-12-11）；能修好但仍约 1.3× tokens / 1.7× steps；S3 门默认关 | [../../code/chat/harness/harness-tool-registration-platform.lisp](../../code/chat/harness/harness-tool-registration-platform.lisp)、[../status.md](../status.md) §1 |
+
+
+## 2026-12-12 归档批次（batch10）
+
+FM1、FM2 全局、FM2 S4bc、FM3、DC1、SD1、RK1、EA1、EV1、VR1、MM1、DR1、UP1、CG5、
+CG3 十五份已完成任务文件与 5 张 live 截图打包在
+[2026-12-archive-batch10.tar.gz](2026-12-archive-batch10.tar.gz)；包内文件名保持原名。
+`tasks/` 只留 FM4/UC1（design）与 EM4（取消留档）；`bugs/` 是独立 ledger，不随任务归档。
+包内截图：`fm1-live-{mx,chat-input,ask-pane}.png`、
+`2026-12-12-FM3-ask-pane-live-{open,submitted}.png`；原文中的相对链接解包后可用。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-12-FM1-focus-pointer-model.md](2026-12-archive-batch10.tar.gz) | 焦点模型：navigable/cursor/binding/projection、L0–L3 合同、C1–C31、GUI 运行时合同 | 完成（带偏差，2026-12-12）；caret 直写 28、活窗 L3 未跑 | [../focus-model.md](../focus-model.md)、[FM4](../tasks/2026-12-12-FM4-focus-context-graph.md) |
+| [2026-12-12-FM2-global-focus-manager.md](2026-12-archive-batch10.tar.gz) | 全局焦点管理器：context registry、modal LIFO、history、pane 切换 | 完成（带偏差，2026-12-12）；per-frame、restore-target、live L3 | [../focus-model.md](../focus-model.md)、[FM4](../tasks/2026-12-12-FM4-focus-context-graph.md) |
+| [2026-12-12-FM2-S4bc-child-environment-focus.md](2026-12-archive-batch10.tar.gz) | 表格单元格/公式的 navigable 适配：位置派生 scope、Tab 退出、跨仓 formula | 完成（带偏差，2026-12-12）；hit-test、`:script`、GUI 方向键、live L3 | [../tables.md](../tables.md)、[../math-mode.md](../math-mode.md)、[FM4](../tasks/2026-12-12-FM4-focus-context-graph.md) |
+| [2026-12-12-FM3-ask-pane-form.md](2026-12-archive-batch10.tar.gz) | ASK-PANE 自绘垂直表单：字段模型、焦点环、IME、提交/校验/超时 | 完成（带偏差，2026-12-12）；OS 键注入受阻，活窗未逐项跑 | [../../code/gui/clim-esa/ask-form.lisp](../../code/gui/clim-esa/ask-form.lisp)、[../focus-model.md](../focus-model.md) |
+| [2026-12-12-DC1-document-cursor-pure-motion.md](2026-12-archive-batch10.tar.gz) | document cursor 纯层运动引擎：位置/单位/边界、edit/focus 同一运动语义 | 完成（2026-12-12）；line 列保留 vs focus 行首、paragraph 口径、tree line 去重未做 | [../../code/buffer/storage/document-motion.lisp](../../code/buffer/storage/document-motion.lisp)、[UC1](../tasks/2026-12-12-UC1-document-cursor-projection.md) |
+| [2026-12-11-SD1-self-dev-turn-safety.md](2026-12-archive-batch10.tar.gz) | 自开发回合安全：turn prompt 读租约/pins、不执行工作树脚本 | 完成（2026-12-11）；探针 10/0 | [../../AGENTS.md](../../AGENTS.md) §开发环路、[../../dev/README.md](../../dev/README.md) |
+| [2026-12-11-RK1-record-reuse-placement-key.md](2026-12-archive-batch10.tar.gz) | 段落复用键补 placement 维度：内容键 + 每行 box-x 快照 | 完成（2026-12-11）；探针 9/0 | [../../code/gui/clim-esa/document-surface-layout.lisp](../../code/gui/clim-esa/document-surface-layout.lisp) |
+| [2026-12-11-EA1-editor-act-reversibility.md](2026-12-archive-batch10.tar.gz) | editor-act 副作用：破坏性命令 checkpoint、settle、restore | 完成（2026-12-11）；探针 11/0 | [../../dev/README.md](../../dev/README.md)、[../../code/chat/harness/](../../code/chat/harness/) |
+| [2026-12-11-EV1-finish-evidence-artifact.md](2026-12-archive-batch10.tar.gz) | finish 证据落盘：截图新鲜度、scene 身份、commit trailer | 完成（2026-12-11）；探针 9/0 | [../debugging.md](../debugging.md) §4.1、[../../dev/finish-check.sh](../../dev/finish-check.sh) |
+| [2026-12-11-VR1-verifier-independent-recheck.md](2026-12-archive-batch10.tar.gz) | verifier 只读 git + 在父提交跑探针，得 VERDICT: PASS | 完成（S1/S2/S3） | [../debugging.md](../debugging.md) §4.1、[../../dev/README.md](../../dev/README.md) |
+| [2026-12-11-MM1-multimodal-admission-and-ab.md](2026-12-archive-batch10.tar.gz) | 多模态准入与 A/B：IHDR、attachment 失败原因、PNG wire fixture | 完成（S1/S2/S3；2 条图像实跑） | [../../../eikonal.harness/docs/](../../../eikonal.harness/docs/)、[../focus-model.md](../focus-model.md) |
+| [2026-12-11-DR1-docs-and-cross-repo-reconcile.md](2026-12-archive-batch10.tar.gz) | 文档与跨仓对账：工具数 22、action-space 断言、CG5/status/package-index | 完成（2026-12-11） | [../status.md](../status.md)、[../package-index.md](../package-index.md) |
+| [2026-12-11-UP1-table-cell-up-down.md](2026-12-archive-batch10.tar.gz) | 表格单元格上/下循环：候选行按屏幕几何与方向判重 | 完成（2026-12-11）；合成表格未造出同一屏幕格，活窗 steps 未跑 | [../tables.md](../tables.md)、[../../code/base/document-focus-table.lisp](../../code/base/document-focus-table.lisp) |
+| [2026-12-CG5-paragraph-incremental.md](2026-12-archive-batch10.tar.gz) | 段落级跨帧增量 record：key 不变复用，编辑只重录受影响段 | 完成（带偏差，2026-12-11）；presentation 活窗点击未做 | [../clim-foundation.md](../clim-foundation.md)、[../../code/gui/clim-esa/document-surface-layout.lisp](../../code/gui/clim-esa/document-surface-layout.lisp) |
+| [2026-12-CG3-clim-single-truth.md](2026-12-archive-batch10.tar.gz) | CLIM 单一显示真相：document surface 全量走 output record，删 scene | 完成（带偏差，2026-12-10）；retained record 原型回退、跨帧增量/独立 overlay 未做 | [../clim-foundation.md](../clim-foundation.md) |
 
 ## 已清空的路线图（2026-11-27）
 

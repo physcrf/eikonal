@@ -284,10 +284,10 @@ frame
 ## 9. 相关
 
 - 焦点模型（本文档的上位合同）：[focus-model.md](../focus-model.md)
-- FM1：[2026-12-12-FM1-focus-pointer-model.md](2026-12-12-FM1-focus-pointer-model.md)
-- FM2：[2026-12-12-FM2-global-focus-manager.md](2026-12-12-FM2-global-focus-manager.md)
-- FM2 S4bc：[2026-12-12-FM2-S4bc-child-environment-focus.md](2026-12-12-FM2-S4bc-child-environment-focus.md)
-- FM3：[2026-12-12-FM3-ask-pane-form.md](2026-12-12-FM3-ask-pane-form.md)
+- FM1：[2026-12-12-FM1-focus-pointer-model.md](../archive/2026-12-archive-batch10.tar.gz)
+- FM2：[2026-12-12-FM2-global-focus-manager.md](../archive/2026-12-archive-batch10.tar.gz)
+- FM2 S4bc：[2026-12-12-FM2-S4bc-child-environment-focus.md](../archive/2026-12-archive-batch10.tar.gz)
+- FM3：[2026-12-12-FM3-ask-pane-form.md](../archive/2026-12-archive-batch10.tar.gz)
 - UC1：[2026-12-12-UC1-document-cursor-projection.md](2026-12-12-UC1-document-cursor-projection.md)
 - 任务规则：[tasks/README.md](README.md)
 - 不设门禁：[no-gates.md](../no-gates.md)

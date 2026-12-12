@@ -105,7 +105,7 @@
 
 ### 当前任务
 
-**当前任务：FM1、FM2、FM3 均已完成（带偏差）；UC1 规划已立（design 第三版，未开工）；FM4 焦点上下文图已立（design，F4.0 文档收敛已完成，代码未开工）。**
+**当前任务：UC1 规划已立（design 第三版，未开工）；FM4 焦点上下文图已立（design，F4.0 文档收敛已完成，代码未开工）。**
 UC1（[任务页](tasks/2026-12-12-UC1-document-cursor-projection.md)）是 DC1 之后的
 根基统一规划：document 是 Lisp 对象序列/内容真相，cursor 是指向对象的指针
 （location+position+revision，加选区/goal），GUI 是两者的投影。统一口径是
@@ -124,47 +124,17 @@ cursor，挂起 context 存 `focus-state` 快照；goal 归 `text-cursor`。同�
 [focus-model.md](focus-model.md) 在 FM2/FM3 之后的漂移（C3/C4/C7/C11/C19/C30、owner、
 unit、341 导出、13 port 写点、表格/公式适配器状态、交叉引用）。切片 F4.0–F4.7；
 F4.0 文档部分已完成，F4.1–F4.7 未开工，状态以任务页 §8 为准。
-FM1（[任务页](tasks/2026-12-12-FM1-focus-pointer-model.md)）产出
-[focus-model.md](focus-model.md)（L0–L4、context 图、CL 协议、GUI 运行时合同）与
-`code/focus/` 纯层；FM1.7.0–7.6 完成 GUI 运动去重（删 6 个 document-cursor
-单位方法、WB1 provider）、caret 直写 49→28（阶段值，未到 ≤10）、对象命中走
-cursor/gap、`:caret`/`:caret-inactive`/`:preview-caret` record role、port 写点
-14→13 + isearch 确定性 fuzz、DPI 5s 轮询 + 2 次防抖、`mutter-keys` 注入 helper
-入库。FM1.7.8 已收口，偏差：caret 阶段值 28、活窗 L3 矩阵与真实缩放变化未跑、
-`:mark`/问题框 IME/1000+ 候选真实 overlay 未做、smex 读循环未统一。
-FM1.7.7（ASK-PANE 自绘表单）拆为
-[FM3](tasks/2026-12-12-FM3-ask-pane-form.md)：F3.0 定输入路径；F3.1 字段模型
-（`ask-form`，29/0）；F3.2–F3.4 自绘垂直表单/键盘/点击/提交/校验（`check-ask-form-pane`
-18/0）；F3.5 调用方审计；F3.6 Wayland 活窗 smoke（`dev/tools/live-ask.sh`：冷启动开表单、键入 hello、Enter 提交、回调 + 截图）。FM3 偏差：OS 级 mutter 键注入被 `Session creation inhibited` 挡住，活窗未逐项跑 Esc/校验/超时/点击（离屏探针覆盖），一次瞬态 font 重画 flake。
-FM2 全局焦点管理器已完成（带偏差，2026-12-12）：`code/focus/manager.lisp`
-落 context registry + modal LIFO + 有界 history，GUI 接 pane 切换与
-question/I-search/M-x/ASK-PANE 的 enter/leave，document 实现
-character/word/line/paragraph navigable；套件 414/0，7 个新探针全绿。S4b/S4c
-子环境焦点已由 [子任务](tasks/2026-12-12-FM2-S4bc-child-environment-focus.md)
-CE0–CE6 完成（位置派生 scope、表格/公式 navigable、`editor state :scope`）。
-偏差（manager 仍 per-frame、restore-target 保留、跨 frame history、活窗 L3 未跑）
-见 [FM2 任务页](tasks/2026-12-12-FM2-global-focus-manager.md) §9.3。
-DC1 document cursor 纯层运动基底已完成（2026-12-12）：`document-motion.lisp` 把
-position/单位/边界收成一个引擎，`edit:move`、`apply-from-cursor`、`map-items`、
-`items`、`region`、`delete`、`mark-object` 与 `eikonal.focus` 的 document navigable
-都只是适配器；units 546/0、parity 313/0、fuzz 1000 步 0 失败、`make test` 383/0。
-偏差（line 列保留 vs focus 行首、paragraph forward 口径、tree line 与 GUI 去重未做）
-见 [2026-12-12-DC1-document-cursor-pure-motion.md](tasks/2026-12-12-DC1-document-cursor-pure-motion.md) §7.3。见
-[2026-12-12-FM1-focus-pointer-model.md](tasks/2026-12-12-FM1-focus-pointer-model.md)。
-EM1（带偏差）、EM2（带偏差）、EM3（负结果）均已完成并随
-[batch9](archive/2026-12-archive-batch9.tar.gz) 归档（2026-12-12）；当时的证据与偏差
-以包内文件为准。现行实现入口：
-[harness-mode-prompt.lisp](../code/chat/harness/harness-mode-prompt.lisp)（EM1 的四段
-mode prompt）、[harness-mode.lisp](../code/chat/harness/harness-mode.lisp)（EM2 的
-`:document` 档与工具面）；EM3 的 `repair-verify` / case brief 见
-[harness-tool-registration-platform.lisp](../code/chat/harness/harness-tool-registration-platform.lisp)。
-新工作先按 [tasks/README.md](tasks/README.md) §0 建任务文件。CG3（CLIM 单一显示真相：
-[2026-12-CG3-clim-single-truth.md](tasks/2026-12-CG3-clim-single-truth.md)）已完成
-（带偏差，2026-12-10），见文件 §9；CG2 已随
-[batch6](archive/2026-12-archive-batch6.tar.gz) 归档，CG1/EX5 随
-[batch5](archive/2026-12-archive-batch5.tar.gz) 归档。任务状态、证据与归档入口只在
-[tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md) 维护；
-本页不复制已完成窗口的细节，避免两处漂移。
+FM1/FM2 全局/FM2 S4bc/FM3/DC1 与 SD1/RK1/EA1/EV1/VR1/MM1/DR1/UP1/CG5/CG3
+均已完成，随 [batch10](archive/2026-12-archive-batch10.tar.gz) 归档（2026-12-12，
+含 5 张 live 截图）；当时的切片、证据、偏差与现行替代以包内文件为准。EM1/EM2/EM3
+随 [batch9](archive/2026-12-archive-batch9.tar.gz) 归档。现行实现入口：
+[focus-model.md](focus-model.md)、`code/focus/`、`code/base/document-focus-*.lisp`；
+EM 的 mode prompt/工具入口仍在 harness 源码（
+[harness-mode-prompt.lisp](../code/chat/harness/harness-mode-prompt.lisp)、
+[harness-mode.lisp](../code/chat/harness/harness-mode.lisp)）。
+新工作先按 [tasks/README.md](tasks/README.md) §0 建任务文件。任务状态、证据与归档
+入口只在 [tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md)
+维护；本页不复制已完成窗口的细节，避免两处漂移。
 
 ### 最近任务（均已归档）
 
