@@ -1571,6 +1571,22 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   A 的 `:after` 计数器不动；B `:active` 时计数器 +1。
 - 仍未做：真实 WM 的键路由仍由 OS/CLIM 决定，这里是第二道保险。
 
+### 2026-12-12 活窗 L3 首轮：modal 焦点与 ask-pane 表单
+
+- 活窗启动（XWayland，`SDL_VIDEODRIVER=x11`，隔离 `EIKONAL_STATE_DIR`）成功。
+- **修复**：OS focus-gained 的恢复目标原来只看 activity pane，会抢走 ASK-PANE/
+  问题框的焦点；现在先看 `frame-chat-overlays` 里 `:modal` 的 pane。活窗实测
+  ask-pane 打开后 port focus 保持 ASK-PANE（之前是 CHAT-INPUT-PANE）；
+  `check-ask-pane` 12/0 增“focus-gained 后仍在表单”。
+- **新阻塞（活窗实测）**：ASK-PANE 的 accept-values 表单在活窗里不可用：
+  1. 重画时报 `output-record-count ... = 1` assertion；
+  2. 字段提示/输入框横向挤在一行（`terpri` 和
+     `accept-values-resynchronize` 都试过，仍不对）；
+  3. 点击/输入/`M-n`/Tab 都不把焦点交给字段，`elevated-av-stream` 的
+     `queries` 只有 0/1 个；取消时还会在 `stream-accept` 里崩溃。
+  截图与崩溃栈在会话临时文件；这不是离屏探针能复现的，FM1.2 表单字段焦点
+  仍需 CLIM 侧修，或改成非 accept-values 的自绘表单。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，

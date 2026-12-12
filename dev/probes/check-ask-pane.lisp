@@ -117,6 +117,16 @@
                     (typep (eikonal.clim:port-keyboard-input-focus
                             (eikonal.clim:port *frame*))
                            'eikonal.editor.base::ask-pane))
+             (let ((sheet (eikonal.clim:frame-top-level-sheet *frame*)))
+               (eikonal.clim:handle-event
+                sheet
+                (make-instance 'eikonal.clim.extensions:window-manager-focus-event
+                               :sheet sheet)))
+             (sleep 0.2)
+             (check "OS focus-gained 后键盘焦点仍在表单上"
+                    (typep (eikonal.clim:port-keyboard-input-focus
+                            (eikonal.clim:port *frame*))
+                           'eikonal.editor.base::ask-pane))
              ;; The frame loop is free while the pane is displayed.
              (setf *marker* nil)
              (eikonal.clim:execute-frame-command *frame*
