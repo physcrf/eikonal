@@ -13,6 +13,9 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 验收组补齐 caret/多 frame**：`make focus-acceptance` 增加
+  caret-records/escape/spelling/cell-involution 与 multi-frame-focus；验收组全绿。
+
 - **2026-12-12 FM1.3 第四片：inactive frame 丢弃键盘事件**：top-level sheet 的
   key-press `:around` 检查 `frame-accepts-key-p`，非 active frame 直接返回；
   `check-multi-frame-focus` 10/0 直接投键验证 inactive 不计数、active 计数。

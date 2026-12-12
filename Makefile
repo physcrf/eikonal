@@ -259,6 +259,11 @@ focus-acceptance:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-resize-caret.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-external-document-map.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-caret-point.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-caret-records.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-caret-escape.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-caret-spelling.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-caret-cell-involution.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-multi-frame-focus.lisp
 	python3 dev/probes/check-cursor-writes.py --strict
 	python3 dev/probes/check-focus-port-writes.py --strict
 	python3 dev/probes/check-focus-rederive.py --strict

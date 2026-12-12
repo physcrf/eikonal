@@ -1549,7 +1549,8 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
 ### 2026-12-12 验收复跑
 
 - `make focus-acceptance`：**通过**（protocol/unification/transition/question/
-  isearch/历史 isearch/mx/dormant/resize/external-document/caret-point + 三个棘轮）。
+  isearch/历史 isearch/mx/dormant/resize/external-document/caret-point/records/
+  escape/spelling/cell-involution/multi-frame + 三个棘轮）。
 - `make test`：**通过**；`make smoke`：**22/0**。
 - 复跑时间：2026-12-12；仍不等同于冷启动活窗 L3/IME 验收。
 
