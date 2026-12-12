@@ -13,6 +13,10 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-12 FM1.5 第十五片：resize 后 caret/IME 重算**：新增
+  `check-resize-caret` 5/0——长行从 1120×910 缩到 640×480 后，caret rect 与
+  editor state 的 IME 锚点都按新布局重算，没有旧坐标。theme/font/DPI 仍未验。
+
 - **2026-12-12 FM1.5 第十四片：外部 document 提交也映射 session**：
   `document-transaction-commit :after` 调 `map-document-sessions`（用事务 owner
   跳过发起者），绕过 session-edit 的直接编辑也能 clamp 休眠 caret。新探针

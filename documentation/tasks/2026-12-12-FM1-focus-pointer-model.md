@@ -1470,6 +1470,13 @@ CLIM/base），加载顺序 `packages -> protocol -> types -> transaction -> pro
   caret 主动变成 `0:0`。
 - 仍未做：blink/失焦暂停、side/goal/prefix 的投影归位尚未系统验收。
 
+### FM1.5 第十五片：resize 后 caret/IME 重算（2026-12-12）
+
+- 新探针 `dev/probes/check-resize-caret.lisp` **5/0**：输入 120 字符长行，
+  frame 从 1120×910 缩到 640×480；caret rect 从 `(535,13)-(548,43)` 重算为
+  `(121,71)-(134,101)`，editor state 的 IME 锚点从 `(537,15)` 变成 `(123,73)`。
+- 未改产品代码，验证现有 relayout 不发旧坐标；theme/font/DPI 突变仍未验。
+
 **未做（FM1.2 仍开着）**：
 
 - 问题浮层已登记到 `frame-chat-overlays`，模态隐藏底层 caret；自由文本已收进 `:question` binding（ASK-PANE 的 port focus 由 binding 管，
