@@ -52,10 +52,14 @@ edit → cold `run-probe`（约 40s）→ 读日志 → 再 edit。eikonal 的�
 选择拼在用户消息里而不是 system prompt，是因为 EM3 S1 的 snapshot 证明模型会忽略
 system prompt 里的建议。
 
-### S3 repair-finish（未做）
+### S3 repair-finish（done，部分：finish 标志）
 
-冷 HEAD + parent + 相关测试一次跑完，写 ledger/证据并返回 commit-ready；
-`editor-finish` 拒绝没有它 PASS 的 claim。目标是把绿后约 20 次协议调用压掉。
+`repair-verify {finish:true}` 在 PASS 后直接跑 `editor-finish` 证据门：
+`probe_name` / `probe_parent` / `probe_head` 由刚测到的结果填，模型只给
+`bug/kind/level/reproduced/before/after`（UI 另给 screenshot，L3 另给
+restarted）。ACCEPTED 时写 finish 证据并回 NEXT（ledger + commit 仍由模型做）；
+缺字段时回 NOT ACCEPTED，不写证据。**不自动写 ledger/commit**：pure 层可以，
+UI 仍要看真窗；先把“验证 + 证据”合成一次调用，提交仍保留人在环上。
 
 ### S4 预热与工具面（未做）
 
@@ -89,9 +93,13 @@ system prompt 里的建议。
   下 `maybe-prepend-case-brief`。`check-case-brief` 11/0；`check-mode-prompt`
   仍 32/0（"say OK" 不含路径，不拼）；`check-repair-attempt` 仍 16/0。
   `make test-fast` 292/0；`EIKONAL_RUN=0 ./run.sh` BUILD-OK 0 own warning。
+- S3：`repair-verify` 新增 `finish:true` 与 claim 字段；`%repair-finish-args`
+  把 probe 三字段填好，`%repair-finish-text` 追加 finish 判定。`check-repair-verify`
+  23/0（新增 claim 字段检查 + finish:true 缺字段 NOT ACCEPTED、不写证据）。
 - **未验**：真窗 frame 下的端到端（platform `lisp-source-replace-form` 需要
   frame；S1 的编排用 fake platform 验，live runner 在探针进程验）；真实 bug
-  fixture 的 calls/tokens/wall 对照；repair-finish / 预热未做。
+  fixture 的 calls/tokens/wall 对照；finish:true 的 **ACCEPTED** 路径（会写
+  证据，留给真窗/真 bug 跑）；自动 ledger/commit、父提交预热未做。
 - **评测交互**：带 `check-*.lisp` 的 repair prompt 现在会多一段 brief；回放
   EM1/EM3 的 calls/tokens 对照时设 `EIKONAL_CASE_BRIEF=0`。
 

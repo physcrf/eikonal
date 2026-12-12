@@ -1487,6 +1487,41 @@ the whole form. DRY-RUN previews the diff; SAVE/LOAD default false."
     (reason (format nil "TESTS: CANNOT_CHECK  ~a" reason))
     (t "TESTS: SKIPPED")))
 
+(defun %repair-finish-args (args probe parent-rev skip-parent)
+  "The editor-finish claim implied by a PASS, with the probe fields filled.
+
+The model supplies bug/kind/level/before/after/reproduced/screenshot/commit;
+the verify result supplies probe_name/probe_parent/probe_head."
+  (list "bug" (%editor-arg args "bug")
+        "kind" (%editor-arg args "kind")
+        "level" (%editor-arg args "level")
+        "reproduced" (%editor-arg args "reproduced")
+        "before" (%editor-arg args "before")
+        "after" (%editor-arg args "after")
+        "screenshot" (%editor-arg args "screenshot")
+        "commit" (%editor-arg args "commit")
+        "probe_name" probe
+        "probe_parent" (if skip-parent
+                            "none (parent_rev=none)"
+                            (format nil "fail on ~a" parent-rev))
+        "probe_head" "pass"
+        "restarted" (multiple-value-bind (value present)
+                        (%platform-arg-value args "restarted")
+                      (and present (not (null value))))))
+
+(defun %repair-finish-text (args probe parent-rev skip-parent exec)
+  "Run the finish evidence gate after a PASS; answer its verdict plus a NEXT."
+  (multiple-value-bind (accepted missing reasons text)
+      (%editor-finish-verdict (%repair-finish-args args probe parent-rev skip-parent)
+                              :exec exec)
+    (declare (ignore missing reasons))
+    (concatenate
+     'string
+     text
+     (if accepted
+         (format nil "NEXT: write documentation/tasks/bugs/<date>-<slug>.md and commit; the finish evidence is above.~%")
+         (format nil "NEXT: fill the missing finish fields and call repair-verify finish:true again; do not claim fixed yet.~%")))))
+
 (defun %repair-verify-text (args exec)
   "Run the acceptance loop once and answer a compact PASS/FAIL report."
   (let* ((probe (string-trim " " (or (%editor-arg args "probe") "")))
@@ -1505,7 +1540,10 @@ the whole form. DRY-RUN previews the diff; SAVE/LOAD default false."
                        (and present (not (null value)))))
          (timeout-ms (multiple-value-bind (value present)
                          (%platform-arg-value args "timeout_ms")
-                       (if present value 300000))))
+                       (if present value 300000)))
+         (finish (multiple-value-bind (value present)
+                     (%platform-arg-value args "finish")
+                   (and present (not (null value))))))
     (unless (%safe-probe-name-p probe)
       (error "probe must be a plain *.lisp file name under dev/probes: ~s" probe))
     (when (and env (not (%safe-probe-env-p env)))
@@ -1581,18 +1619,22 @@ the whole form. DRY-RUN previews the diff; SAVE/LOAD default false."
                   ((not regressions-ok)
                    (format out "reason: a regression probe is red.~%")))
                 (if ok
-                    (format out "NEXT: update documentation/tasks/bugs/<date>-<slug>.md and commit; then call editor-finish with probe_name=\"~a\" probe_parent=\"~a\" probe_head=\"pass\" (and a fresh screenshot for ui/startup/repaint).~%"
-                            probe
-                            (if skip-parent
-                                "skipped (parent_rev=none)"
-                                (format nil "fail on ~a" parent-rev)))
-                    (format out "NEXT: fix the failure above; do not write the ledger or claim fixed.~%")))))))))
+                    (if finish
+                        (format out "NEXT: finish verdict below.~%")
+                        (format out "NEXT: update documentation/tasks/bugs/<date>-<slug>.md and commit; then call editor-finish with probe_name=\"~a\" probe_parent=\"~a\" probe_head=\"pass\" (and a fresh screenshot for ui/startup/repaint).~%"
+                                probe
+                                (if skip-parent
+                                    "skipped (parent_rev=none)"
+                                    (format nil "fail on ~a" parent-rev))))
+                    (format out "NEXT: fix the failure above; do not write the ledger or claim fixed.~%"))
+                (when (and ok finish)
+                  (format out "~a" (%repair-finish-text args probe parent-rev skip-parent exec))))))))))
 
 (defun %editor-tool-repair-verify-definition ()
   "The `repair-verify' process tool: HEAD/parent probe + image regression in one call."
   (%editor-tool
    "repair-verify"
-   "Run the whole acceptance loop for a dev probe in one call: the probe on HEAD, the same probe on the parent revision (detached worktree, cold build up to 10 minutes), and the eikonal.test image regression; optional extra regression probes. Returns a compact VERIFY: PASS|FAIL with the @@@ evidence lines only, not full logs. The parent must be red and HEAD green for a fix-vs-parent claim; pass parent_rev=none to skip that check (new/invariant probes), or skip_tests=true. This does not write the ledger, commit, or finish evidence; the NEXT line says what remains."
+   "Run the whole acceptance loop for a dev probe in one call: the probe on HEAD, the same probe on the parent revision (detached worktree, cold build up to 10 minutes), and the eikonal.test image regression; optional extra regression probes. Returns a compact VERIFY: PASS|FAIL with the @@@ evidence lines only, not full logs. The parent must be red and HEAD green for a fix-vs-parent claim; pass parent_rev=none to skip that check (new/invariant probes), or skip_tests=true. With finish:true on PASS, it also runs the editor-finish evidence gate using the probe fields it just measured: pass bug/kind/level/reproduced/before/after (and screenshot for ui/startup/repaint, restarted for L3). That writes the finish evidence when accepted; it still does not write the ledger or commit. Without finish it returns the NEXT line and writes nothing."
    (list "probe"
          (list "type" "string" "required" t
                "description" "Probe file name under dev/probes, e.g. check-caret-escape.lisp.")
@@ -1613,7 +1655,37 @@ the whole form. DRY-RUN previews the diff; SAVE/LOAD default false."
                "description" "Timeout for the image regression in seconds (default 120).")
          "skip_tests"
          (list "type" "boolean"
-               "description" "Skip the image regression (for probes that cannot load eikonal.test)."))
+               "description" "Skip the image regression (for probes that cannot load eikonal.test).")
+         "finish"
+         (list "type" "boolean"
+               "description" "On PASS, run the editor-finish evidence gate with the probe fields filled from this run.")
+         "bug"
+         (list "type" "string"
+               "description" "Bug/ledger title for finish:true.")
+         "kind"
+         (list "type" "string"
+               "description" "ui|startup|repaint|pure (finish:true).")
+         "level"
+         (list "type" "string"
+               "description" "L1 offscreen / L2 hot-loaded / L3 cold-start live (finish:true).")
+         "reproduced"
+         (list "type" "string"
+               "description" "What reproduced before the change (finish:true).")
+         "before"
+         (list "type" "string"
+               "description" "What failed before the change (finish:true).")
+         "after"
+         (list "type" "string"
+               "description" "What passed after the change (finish:true).")
+         "screenshot"
+         (list "type" "string"
+               "description" "Real-window screenshot path (ui/startup/repaint, finish:true).")
+         "commit"
+         (list "type" "string"
+               "description" "Optional commit/HEAD id for the claim.")
+         "restarted"
+         (list "type" "boolean"
+               "description" "Cold-start restart flag (required for L3)."))
    (lambda (args exec)
      (list "text" (%repair-verify-text args exec)))))
 

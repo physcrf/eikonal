@@ -44,8 +44,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   短跟进（如「continue」）没有路径就不拼；`EIKONAL_CASE_BRIEF=0` 可关，供 A/B。
   新探针 `check-case-brief` 11/0（probe/file/outline/last-commit/bound、模式
   前缀、document 不拼）。注意：这改变了带 `check-*.lisp` 的 repair prompt 输入，
-  EM 的旧 calls/tokens 对照要关掉它再跑。未做：repair-finish / 父提交预热 /
-  真窗端到端与 calls/tokens/wall 对照。
+  EM 的旧 calls/tokens 对照要关掉它再跑。
+
+- **2026-12-12 EM4 S3 repair-verify finish:true**：`repair-verify` PASS 后可
+  直接跑 `editor-finish` 证据门；`probe_name/probe_parent/probe_head` 由刚测到的
+  结果填，模型只给 `bug/kind/level/reproduced/before/after`（UI 另给 screenshot，
+  L3 另给 restarted）。ACCEPTED 时写 finish 证据并回 NEXT（ledger + commit 仍由
+  模型做）；缺字段时回 NOT ACCEPTED，不写证据。`check-repair-verify` 23/0
+  （新增 claim 字段与缺字段 NOT ACCEPTED）。未做：自动 ledger/commit、父提交
+  预热、真窗端到端与 calls/tokens/wall 对照。
 
 - **2026-12-12 FM1.4 第一片：M-x 选中项走 list cursor**：`smex-session` 去掉裸
   `selected`，改用 `eikonal.focus:list-cursor` + 派生 `list-navigable`；
@@ -58,11 +65,12 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 - **2026-12-12 FM1.3 第二片：OS/frame 焦点（focus-gained）**：`eikonal` frame 加
   `os-focus-state`，实现 `frame-focus-state`/`handle-frame-focus`；top-level sheet
   收到 `window-manager-focus-event` 后标 `:active` 并把 port focus 从顶层面板还给
-  activity pane（alt-tab 回来不再丢键）。`check-os-focus` 14/0；port-focus 棘轮
+  activity pane（alt-tab 回来不再丢键）。`check-os-focus` 15/0；port-focus 棘轮
   baseline 10 → 11（新增 `os-focus-restore`）。跨仓：`eikonal.clim` 新增 `window-manager-focus-lost-event`，SDL2 的 `:focus-lost`
   会发事件（`6942deb`）；eikonal 失焦标 `:inactive`、再获得恢复 port focus；
   pin 更新为 eikonal 59d6ffb4 / clim 6942deb / harness 59a30a1。
-  偏差：minimize/restore 与多 frame 路由未接。
+  minimize（`window-manager-iconify-event`）标 `:hidden`；偏差：restore 依赖
+  focus-gained、多 frame 路由未接。
 
 - **2026-12-12 EM3 usage 对齐 DSH**：DSH fix-only 62 steps 的 uncached input
   69,997 / output 36,249 / cache 4.17M；eikonal 最佳 74 steps 是 76,704 / 54,983 /

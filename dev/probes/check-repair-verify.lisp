@@ -168,6 +168,38 @@
                    :failed-names ("check-api-surface" "check-x") :duration-ms 10)
                  nil)))
 
+;;; --- finish:true claim fields (EM4 S3) -----------------------------------
+(defun claim-field (claim key)
+  (nth-value 0 (eikonal.harness.util.json:json-object-field claim key)))
+
+(let ((claim (eikonal.chat.harness::%repair-finish-args
+              (list "bug" "b" "kind" "pure" "level" "L1"
+                    "reproduced" "r" "before" "b" "after" "a")
+              "check-util.lisp" "HEAD^" nil)))
+  (check "finish claim 填了 probe_name"
+         (equal "check-util.lisp" (claim-field claim "probe_name")))
+  (check "finish claim 填了 probe_parent（父提交红）"
+         (search "fail on HEAD^" (claim-field claim "probe_parent")))
+  (check "finish claim 填了 probe_head=pass"
+         (equal "pass" (claim-field claim "probe_head")))
+  (check "finish claim 保留 model 的 bug/before/after"
+         (and (equal "b" (claim-field claim "bug"))
+              (equal "b" (claim-field claim "before"))
+              (equal "a" (claim-field claim "after")))))
+
+(let ((text (eikonal.chat.harness::%repair-verify-text
+             (list "probe" "check-util.lisp"
+                   "parent_rev" "none"
+                   "skip_tests" t
+                   "finish" t)
+             nil)))
+  (check "finish:true 缺字段时 NOT ACCEPTED（不写证据）"
+         (and (search "FINISH: NOT ACCEPTED" text)
+              (search "missing:" text)
+              (search "do not claim fixed yet" text)
+              t)
+         (format nil "~s" text)))
+
 (ignore-errors (uiop:delete-directory-tree *state* :validate t))
 
 (format t "~&@@@ REPAIR-VERIFY：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
