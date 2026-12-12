@@ -1786,6 +1786,41 @@ golden/record role 未接。下一步先做单选 overlay + `check-question-focu
 `make test` / `make focus-acceptance` / `make smoke` 在 7.1 提交时全绿，7.2 的
 改动只碰命令写入点，提交前再跑一次（见 7.8 总账）。
 
+### FM1.7.3 对象命中与 preview（2026-12-12）
+
+**改动**（`code/gui/clim-esa/document-surface-hit-test.lisp`）
+
+- 新增唯一对象命中入口 `DOCUMENT-SURFACE-OBJECT-HIT`：
+  1. 先走 `DOCUMENT-SURFACE-GAP-AT-PANE-PIXEL`（CM3 T2/T3 的唯一命中代数）；
+  2. 位置落在 `:inline-object` 节点上就是对象命中，落点就是该对象的 canonical
+     缝隙 `(path, 0)` —— 和文本 caret 同一个位置；
+  3. 只有 gap 没认出对象时才退回对象盒扫描；盒只提供矩形，不再决定“点没点中”。
+- `%OBJECT-HIT-BOX` 收拢「typeset 盒 → layout-box/object/index/path」的构造，
+  `DOCUMENT-SURFACE-OBJECT-BOX-BY-OBJECT` 按对象身份找几何（点击的局部坐标用）。
+- `DOCUMENT-SURFACE-CLICK` 与 `DOCUMENT-SURFACE-DRAG-TO` 都改走这一个入口：
+  点击对象/公式与拖选不再各跑一套 box 判断；拖选的起点直接取对象缝隙。
+- 新探针 `dev/probes/check-object-hit-test.lisp`（11 项，离屏 frame + 真公式）：
+  顶层行内公式、块内 display 公式、点旁边文字、从文字拖过公式。
+  已登记 `dev/probes/run-all.sh` 与 `dev/probes/README.md`。
+
+**实测发现**
+
+- 这一版 layout 的 gap 命中**也能**落在块内 display 公式的缝隙上
+  （`#(1 1) 0`，与对象路径一致），所以探针里盒兜底分支没有被强制走到；它作为
+  “gap 认不出对象”的保险保留。点击的正确性现在由 gap 位置断言，不再由 box
+  包含关系断言。
+
+**偏差**
+
+- **问题框 preview 仍不是 document cursor**：问题浮层的“当前行”是
+  `LIST-CURSOR` + picker 行几何（FM1.2/FM1.5 的 preview 事务就开在它上面），
+  没有行 → document position 的映射；把它硬说成 document caret 会引入第二份
+  选中真相。按 §9.3 的顺序，记录角色（`:preview-caret` 等）留给 FM1.7.4，
+  这一片只保证 `check-question-focus` 44/0 不回退。
+
+**跑过的命令与数字**（见下节回归记录）。
+
+
 ## 9. 重新规划（2026-12-12，DC1 后）
 
 > 本节取代 §4 里 FM1.2–FM1.6 的「剩余项」口径；§4 保留原始切片定义。剩余工作统一

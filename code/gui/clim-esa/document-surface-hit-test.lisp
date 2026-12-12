@@ -183,6 +183,80 @@ walks block and line boxes alike."
                          object index path))))))))
   nil))
 
+(defun %object-hit-box (box box-x by document)
+  "TYPESET 对象盒 → (values LAYOUT-BOX OBJECT ROOT-INDEX PATH)。"
+  (let* ((object (typeset-object-box-object box))
+         (path (doc:document-object-path document object))
+         (index (if path
+                    (aref path 0)
+                    (let ((box-index (eikonal.typesetting:box-node-index box)))
+                      (if (>= box-index 0)
+                          box-index
+                          (or (position
+                               object
+                               (doc:document-nodes document)
+                               :key (lambda (node)
+                                      (and (eq (doc:node-kind node)
+                                               :inline-object)
+                                           (doc:node-object node)))
+                               :test #'eq)
+                              0))))))
+    (values (make-document-layout-box
+             :kind :object :node-index index
+             :object object :x box-x :y by
+             :width (eikonal.typesetting:box-width box)
+             :ascent (eikonal.typesetting:box-height box)
+             :descent (eikonal.typesetting:box-depth box))
+            object index path)))
+
+(defun document-surface-object-box-by-object (layout object)
+  "LAYOUT 里 OBJECT 的对象盒（绝对 x/y）；没有 NIL。只做几何，不做命中判断。"
+  (when object
+    (eikonal.typesetting:map-box-tree
+     layout
+     (lambda (box bx by line)
+       (declare (ignore line))
+       (when (and (typep box 'typeset-object-box)
+                  (eq (typeset-object-box-object box) object))
+         (let ((box-x (+ bx (eikonal.typesetting:box-x box))))
+           (return-from document-surface-object-box-by-object
+             (values box box-x by))))))))
+
+(defun document-surface-object-hit (pane layout document pane-x content-y layout-x)
+  "对象命中的唯一入口（FM1.7.3）。
+
+先走 `DOCUMENT-SURFACE-GAP-AT-PANE-PIXEL`（CM3 的唯一命中入口）：位置落在
+inline-object 节点上就是对象命中 —— 文本 caret 与对象选择因此是同一个缝隙。
+块里的 display 公式不在顶层 content line 上（gap 命中的是块的位置），这时才退回
+对象盒几何；盒只提供矩形，不再决定“点没点中”。
+
+返回 (values OBJECT BOX ROOT-INDEX PATH POSITION)；POSITION 是对象的 canonical
+缝隙 `(path, 0)`，没有对象时全 NIL。"
+  (let* ((position (document-surface-position-at-pixel-position
+                    document layout pane-x content-y pane))
+         (path (and position (doc:document-position-path position)))
+         (node (and document path
+                    (ignore-errors (doc:document-node-at-path document path)))))
+    (if (and node (eq (doc:node-kind node) :inline-object))
+        (let* ((object (doc:node-object node))
+               (path (doc:document-position-path position))
+               (position (doc:make-document-position-path path 0)))
+          (multiple-value-bind (box bx by)
+              (document-surface-object-box-by-object layout object)
+            (multiple-value-bind (layout-box boxed-object index boxed-path)
+                (if box
+                    (%object-hit-box box bx by document)
+                    (values nil object (aref path 0) path))
+              (declare (ignore boxed-object boxed-path))
+              (values object layout-box index path position))))
+        (multiple-value-bind (box object index path)
+            (document-surface-object-box-at-pixel layout layout-x content-y document)
+          (when box
+            (values object box index path
+                    (if path
+                        (doc:make-document-position-path path 0)
+                        (doc:make-document-position index 0))))))))
+
 (defun document-surface-link-at (pane x y)
   "PANE 上 (X, Y) 的链接目标；没有给 NIL。"
   (let* ((session (document-surface-session pane))
@@ -366,9 +440,9 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
               (open-link link)
               (document-surface-refresh pane)
               (return-from document-surface-click t))))
-        (multiple-value-bind (box object index path)
-            (document-surface-object-box-at-pixel
-             layout layout-x content-y document)
+        (multiple-value-bind (object box index path position)
+            (document-surface-object-hit
+             pane layout document x content-y layout-x)
           (if box
               (progn
                 (when (and shift (not (document-surface-mark pane)))
@@ -381,9 +455,10 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
                            (inline-object-mouse-p object))
                   (document-surface-start-inline-mouse
                    pane object
-                   (if path
-                       (doc:make-document-position-path path 0)
-                       (doc:make-document-position index 0))
+                   (or position
+                       (if path
+                           (doc:make-document-position-path path 0)
+                           (doc:make-document-position index 0)))
                    layout-x content-y
                    (document-layout-box-x box)
                    (document-layout-box-y box))
@@ -421,9 +496,10 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
                       (let* ((node (if path
                                        (doc:document-node-at-path document path)
                                        (doc:document-node-at document index)))
-                             (position (if path
-                                           (doc:make-document-position-path path 0)
-                                           (doc:make-document-position index 0))))
+                             (position (or position
+                                           (if path
+                                               (doc:make-document-position-path path 0)
+                                               (doc:make-document-position index 0)))))
                         (when (and (document-surface-object-editable-p pane node)
                                    (base:session-object-at session position))
                           (with-noted-errors ()
@@ -494,11 +570,11 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
             (let* ((layout-x (document-surface-pane-x->layout-x x pane))
                    (object-hit
                      (multiple-value-list
-                      (document-surface-object-box-at-pixel
-                       layout layout-x content-y document))))
-              (destructuring-bind (box object index path)
+                      (document-surface-object-hit
+                       pane layout document x content-y layout-x))))
+              (destructuring-bind (object box index path position)
                   (if (first object-hit) object-hit
-                      (list nil nil nil nil))
+                      (list nil nil nil nil nil))
                 (declare (ignore index object))
                 (when box
                   ;; Dragging across an object selects the **whole** object:
@@ -506,11 +582,13 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
                   ;; editing.  A whole-object range is what copy needs, and
                   ;; it keeps a drag that starts inside an equation from
                   ;; collapsing to an empty range (copy then pushed nothing).
+                  ;; FM1.7.3：起点就是 cursor/gap 命中给的同一个 POSITION。
                   (let* ((anchor (document-surface-drag-anchor pane))
-                         (start (if path
-                                    (doc:make-document-position-path path 0)
-                                    (doc:make-document-position
-                                     (document-layout-box-node-index box) 0)))
+                         (start (or position
+                                    (if path
+                                        (doc:make-document-position-path path 0)
+                                        (doc:make-document-position
+                                         (document-layout-box-node-index box) 0))))
                          (end (if path
                                   (doc:make-document-position-path
                                    (eikonal.editor.surface:%document-path-after-node path) 0)

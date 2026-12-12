@@ -74,6 +74,7 @@ probes=(
   check-question-ask
   check-question-choice
   check-question-focus
+  check-object-hit-test
   check-menu-filter
   check-rack-enabled
   check-clipping-slot

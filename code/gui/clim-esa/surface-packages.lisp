@@ -397,6 +397,8 @@
    #:document-surface-position-at-pixel-position
    #:document-surface-position-at-pixel
    #:document-surface-object-box-at-pixel
+   #:document-surface-object-box-by-object
+   #:document-surface-object-hit
    #:document-surface-link-at
    #:document-surface-object-editable-p
    #:document-surface-card-choice-at-pixel
