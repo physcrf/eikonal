@@ -57,6 +57,9 @@
                (:file "document-surface-hit-test")
                (:file "document-surface-motion-core")
                (:file "document-surface-repaint")
+               ;; UC1.6：document/cursor 的 GUI 投影适配器（focus view 协议 +
+               ;; CLIM projection 转发）；必须在 caret/location/hit-test/repaint 之后。
+               (:file "document-focus-view")
                (:file "document-surface-paging")
                (:file "document-surface-inline-object")
                (:file "document-surface-commands")

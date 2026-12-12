@@ -142,13 +142,22 @@
                                                (+ (eikonal.focus:rect-y rect)
                                                   (/ (eikonal.focus:rect-height rect) 2))
                                                :content)))))
-                             (and hit
-                                  (eikonal.document:position-same-gap-p
-                                   document gap
-                                   (eikonal.focus:location-position
-                                    (if (typep hit 'eikonal.focus:cursor)
-                                        (eikonal.focus:cursor-location hit)
-                                        hit))))))
+                             (let* ((hit-location
+                                      (if (typep hit 'eikonal.focus:cursor)
+                                          (eikonal.focus:cursor-location hit)
+                                          hit))
+                                    (hit-geometry
+                                      (and hit-location
+                                           (ignore-errors
+                                             (eikonal.focus:view-location-geometry
+                                              view hit-location)))))
+                               ;; 多个结构缝隙会在屏幕上落成同一个矩形（表格末尾 =
+                               ;; 行尾 = 根尾）；可逆性按几何比较，不按拼法。
+                               (and hit
+                                    geometry
+                                    hit-geometry
+                                    (eikonal.focus:geometry= geometry
+                                                             hit-geometry)))))
                          gaps))
                  (check "selection 有矩形"
                         (let ((cursor (eikonal.base:session-focus-cursor session)))

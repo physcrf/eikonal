@@ -409,9 +409,6 @@
    #:document-surface-try-inline-object-move
    #:document-surface-try-inline-object-extend-selection
    #:document-surface-caret-rect
-   #:%repaint-erase-region
-   #:%rect-with-margin
-   #:%call-with-pane-clip
    #:repaint-pane-rects
    #:document-surface-repaint-rect
    #:document-surface-inline-object-rect
@@ -611,6 +608,7 @@
    #:current-document-session
    #:current-view-state
    #:document-layout-box
+   #:document-focus-view
    #:document-surface-action-regions
    #:document-surface-animation-generation
    #:document-surface-animation-objects
@@ -631,6 +629,7 @@
    #:document-surface-edit-at-caret-p
    #:document-surface-editable-p
    #:document-surface-focus-pane
+   #:document-surface-focus-view
    #:document-surface-foreground-painter
    #:document-surface-overlay-painter
    #:document-surface-frame-session
@@ -641,6 +640,7 @@
    #:document-surface-line-numbers
    #:document-surface-mark
    #:document-surface-pane
+   #:document-surface-pane-focus-view
    #:document-surface-pane-layout
    #:document-surface-pane-of-frame
    #:document-surface-paragraph-style

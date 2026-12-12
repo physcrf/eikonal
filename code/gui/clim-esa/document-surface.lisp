@@ -136,8 +136,11 @@ UC1.4：goal 是 session cursor 的状态（`focus:cursor-goal`），pane 只投
       (setf (eikonal.focus:cursor-goal cursor) value))
     value))
 
-(defclass eikonal.editor.surface:document-surface-pane (eikonal.clim:application-pane)
+(defclass eikonal.editor.surface:document-surface-pane
+    (eikonal.clim:projection-pane-mixin eikonal.clim:application-pane)
   ((session :initarg :session :initform nil :accessor eikonal.editor.surface:document-surface-session)
+   ;; UC1.6：每 pane 一个投影适配器（缓存的是 view 对象，不是第二份几何）。
+   (focus-view :initform nil :accessor eikonal.editor.surface:document-surface-pane-focus-view)
    ;; 最近一次量出的版面；布局原点固定在内容左上角，滚动只影响绘制原点。
    (layout :initform nil :accessor eikonal.editor.surface:document-surface-pane-layout)
    (eikonal.editor.surface:layout-document :initform nil)

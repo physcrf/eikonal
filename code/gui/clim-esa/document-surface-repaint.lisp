@@ -1,138 +1,92 @@
 ;;; 光标矩形与重画：pane 坐标、裁剪与增量重绘。
 (cl:in-package #:eikonal.editor.surface)
 
+;; 定义在 DOCUMENT-FOCUS-VIEW.LISP（本文件之后加载）：几何只有一个实现者。
+(declaim (ftype (function (t) t) document-surface-focus-view))
+
 (defun document-surface-caret-rect (pane)
   "光标块在窗格坐标里的矩形（四周留 2 像素余量）；算不出来给 NIL。
 
-**坐标/宽度必须和 DOCUMENT-SURFACE-DRAW-CARET 同源**，所以两边都走
-`DOCUMENT-SURFACE-CARET-METRICS`：坐标是 LAYOUT-STOP-GEOMETRY 的窗格换算，宽度是
-「这一格到底画多宽」（字符格 / 行内对象旁 2px / 空处 blank width）。2026-12-11 S4
-之前这里自己按字符格/blank 宽度算，绘制路径还会把对象旁的方块改成 2px，于是
-「画的和擦的不是同一个矩形」，对象/空白格附近可能留残影或擦掉不该擦的像素。"
-  (let* ((layout (document-surface-layout pane))
-         (caret (and layout (eikonal.editor.surface:document-surface-caret pane)))
-         (session (and caret (document-surface-session pane)))
-         (state (and session (base:session-view-state session))))
-    (when (and layout caret state)
-      (multiple-value-bind (x y ascent descent width)
-          (document-surface-caret-metrics pane :layout layout)
-        (when (and x y)
-          (let* ((scroll (base:view-state-scroll state))
-                 (draw-y (document-surface-content-origin-y scroll))
-                 (top (+ y draw-y))
-                 (height (+ ascent descent)))
-            (eikonal.clim:make-bounding-rectangle (- x 2) (- top 2)
-                                                 (+ x width 2) (+ top height 2))))))))
+UC1.6：几何来自唯一实现者 `DOCUMENT-FOCUS-VIEW` 的
+`VIEW-LOCATION-GEOMETRY`（它内部仍用 `DOCUMENT-SURFACE-CARET-METRICS` 同源
+的坐标/宽度）；这里只把 focus rect 换成 CLIM 矩形并加擦除余量。
+"
+  (let* ((session (document-surface-session pane))
+         (cursor (and session (base:session-focus-cursor session)))
+         (location (and cursor (eikonal.focus:cursor-location cursor)))
+         (geometry (and location
+                        (ignore-errors
+                          (eikonal.focus:view-location-geometry
+                           (document-surface-focus-view pane) location))))
+         (rect (and geometry (eikonal.focus:geometry-rect-rect geometry))))
+    (when rect
+      (let ((x (eikonal.focus:rect-x rect))
+            (top (eikonal.focus:rect-y rect))
+            (width (eikonal.focus:rect-width rect))
+            (height (eikonal.focus:rect-height rect)))
+        (eikonal.clim:make-bounding-rectangle (- x 2) (- top 2)
+                                              (+ x width 2) (+ top height 2))))))
 
-(defun %repaint-erase-region (pane medium region)
-  "把 REGION 的包围矩形先填成窗格底色，再让调用方在上面重画。
+;;; ---------------------------------------------------------------------------
+;;; 局域重画：CG6.1 起 clip/擦底/:record nil 统一收进 eikonal.clim 的 damage 队列
+;;; （DAMAGE-SHEET / REPAINT-SHEET-REGION）。这里只负责：
+;;;   - 把 pane 坐标的矩形入队（DAMAGE-SHEET）；
+;;;   - 在 frame 线程消费队列（FLUSH-DAMAGE）；
+;;;   - 给 CLIM 的 REPAINT-REGION 提供显示函数与 clip 带。
+;;; ---------------------------------------------------------------------------
 
-**局域重绘必须自己擦底**：这棵树上擦底的是 HANDLE-REPAINT（`ALWAYS-REPAINT-BACKGROUND-MIXIN`
-的 `:before` 方法按重绘区域铺底色），而 REPAINT-PANE-RECTS 故意绕开它（见下面）。少了这一步，
-上一帧画在这个矩形里的像素就原样留在屏幕上 —— 光标每挪一格留下一个方块，正文又画在自己的
-残影上，看着就是「光标滑过的地方不消失、字有重影」（用户 2026-11-02 报）。动画行内对象
-缩小 / 换帧时同样会留下脏像素。
+(defvar *pane-repaint-function* nil
+  "REPAINT-REGION 这次要用的显示函数；NIL = 窗格自己的 DOCUMENT-SURFACE-DISPLAY。
 
-底色取介质的 `MEDIUM-BACKGROUND`，与 HANDLE-REPAINT 同源（`COMPOSE-OVER ... +BLACK+`
-是那边把半透明底色变不透明的老办法）。"
-  (let ((ink (or (with-noted-errors ()
-                  (eikonal.clim:compose-over
-                   (eikonal.clim:medium-background medium)
-                   eikonal.clim:+black+))
-                 eikonal.clim:+white+)))
-    (multiple-value-bind (x1 y1 x2 y2)
-        (eikonal.clim:bounding-rectangle* region)
-      ;; 右 / 下各多要一像素：填充矩形在这个后端上是半开的（画到 X2、Y2 之前为止），
-      ;; 少这一格，裁剪区右下那一列就会「没擦掉却又重画一遍」—— 正是重影。多要的那一格
-      ;; 落在裁剪区外面，会被裁掉，不会涂到别处。
-      (eikonal.clim:draw-rectangle* pane x1 y1 (1+ x2) (1+ y2)
-                                    :filled t :ink ink))))
+兼容旧的 REPAINT-PANE-RECTS 调用点（document-window 传自己的 display function）。")
 
-(defun %rect-with-margin (region margin)
-  "REGION 的包围矩形四周各外扩 MARGIN 像素。
+(defmethod eikonal.clim:repaint-region ((pane document-surface-pane) region)
+  "CLIM damage 队列的画法：介质裁剪已由 REPAINT-SHEET-REGION 设好。
 
-裁剪区比擦底矩形大一圈是**有意的**：擦底那一步会把边界像素（含右 / 下相邻那一列）涂成
-底色，只要这些像素落在裁剪区里，显示函数就会照着版面把它们画回来；落在外面就是「擦掉
-却不再画」，重画完少几个抗锯齿像素，或者反过来变成一条没擦掉的残影。实测两种各差 4 个
-与 12 个像素，逐像素比对才看得出来。"
-  (multiple-value-bind (x1 y1 x2 y2)
-      (eikonal.clim:bounding-rectangle* region)
-    (eikonal.clim:make-bounding-rectangle (- x1 margin) (- y1 margin)
-                                          (+ x2 margin) (+ y2 margin))))
-
-(defun %call-with-pane-clip (pane region thunk)
-  "把 PANE 真正用来画的**那个**介质的裁剪区临时换成 REGION，再调 THUNK。
-
-**介质要在关掉输出记录之后取**：`SHEET-MEDIUM` 对 `STANDARD-OUTPUT-RECORDING-STREAM`
-有两种答案 —— 正在记录时给的是 record-context 的介质，不记录时才回落到窗格自己的介质
-（见 RECORD-STREAM.LISP 里的方法）。REPAINT-PANE-RECTS 在 `:record nil` 下画，用的因此
-是**后者**；以前在 `:record` 还开着的时候取介质、设裁剪区，设的却是前者 —— 裁剪区落在
-一个没人画的介质上，整块重绘就把整个窗格重画了一遍：正文叠在自己的残影上，越动越粗
-（用户 2026-11-02 报「文字有重影」，之前被光标残影盖住了）。"
-  (let ((medium (with-noted-errors () (eikonal.clim:sheet-medium pane))))
-    (if (null medium)
-        (funcall thunk)
-        (eikonal.clim:with-sheet-medium (medium pane)
-          (let ((old-clip (eikonal.clim:medium-clipping-region medium)))
-            (unwind-protect
-                 (progn
-                   (setf (eikonal.clim:medium-clipping-region medium) region)
-                   (funcall thunk))
-              (setf (eikonal.clim:medium-clipping-region medium) old-clip)))))))
+CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行盒（裁剪只丢像素，
+不收窄的话每次光标移动仍会遍历整个可见视口）。"
+  (if (member :refresh (eikonal.clim:current-damage-role))
+      ;; CG6.6：worker 请求的是整块刷新（保留内容缓存/清页语义），不是一条带的
+      ;; 局域重画；frame 线程 flush 时调回原来的全量路径。
+      (document-surface-refresh pane)
+      (multiple-value-bind (x1 y1 x2 y2)
+          (eikonal.clim:bounding-rectangle* region)
+        (declare (ignore x1 x2))
+        (let ((*document-surface-clip-band* (cons y1 y2)))
+          (funcall (or *pane-repaint-function* #'document-surface-display)
+                   (eikonal.clim:pane-frame pane) pane)))))
 
 (defun repaint-pane-rects (pane display-function &rest rects)
-  "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。
+  "兼容 wrapper：把 RECTS（PANE 坐标）交给 CLIM 的 damage 队列并立即消费。
 
-不走 REPAINT-SHEET / DISPATCH-REPAINT：那条路对**普通 pane** 在这棵树上不通
-（`repaint-sheet` 的 :around 要求 sheet 自己带镜像，pane 只有顶层有；实测重画 0 次）。
-这里自己做：把介质裁剪到这个小区域，按窗格底色擦掉这一块，再跑一遍显示函数，端口就只上传
-这一块。光标移动因此从「整块 5~16ms」降到「两块小矩形 ~1ms」。
-
-显示函数在 `:record nil` 下跑：重画是**画**，不是重新记录输出历史；否则每移动一次
-光标、每播一帧动画都会往输出历史里再塞一份 presentation，越积越多。
-
-裁剪也必须在 `:record nil` 之下设（见 %CALL-WITH-PANE-CLIP）：那之前 SHEET-MEDIUM 给的
-是另一个介质，裁剪区设了等于没设。"
-  ;; 裁剪区取所有矩形的**包围矩形**（而不是各块自己）：擦底与重画必须覆盖同一块区域。
-  ;; 两块相距较远时光擦那两块、却把中间也重画一遍，中间就叠成重影（审计实测 84 个像素）。
+新代码直接用 DAMAGE-SHEET；保留这个入口是为了 document-window 的 display function
+参数（CG6.6 清理时删）。"
   (let ((rects (remove nil rects))
-        (region nil))
+        (*pane-repaint-function* display-function))
     (when rects
-      (setf region (%rect-with-margin
-                    (reduce #'eikonal.clim:region-union rects) 1)))
-    (when region
-      (flet ((draw ()
-               (let ((*document-surface-clip-band*
-                       (multiple-value-bind (x1 y1 x2 y2)
-                           (eikonal.clim:bounding-rectangle* region)
-                         (declare (ignore x1 x2))
-                         (cons y1 y2))))
-               (eikonal.clim:with-output-buffered (pane)
-                 (%repaint-erase-region
-                  pane (eikonal.clim:sheet-medium pane) region)
-                 (funcall display-function (eikonal.clim:pane-frame pane) pane)))))
-        (if (eikonal.clim:output-recording-stream-p pane)
-            (eikonal.clim:with-output-recording-options
-                (pane :record nil :draw t)
-              (%call-with-pane-clip pane region #'draw))
-            (%call-with-pane-clip pane region #'draw))))))
+      (dolist (rect rects)
+        (eikonal.clim:damage-sheet pane rect :source :repaint-pane-rects))
+      (eikonal.clim:flush-damage pane)
+      t)))
 
 (defun document-surface-repaint-rect (pane &rest rects)
-  "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。见 REPAINT-PANE-RECTS。
+  "只重画 RECTS 覆盖的那几块（PANE 坐标）；NIL 跳过。
 
-不在 frame 线程的调用不画：排一个 SURFACE-REFRESH-EVENT 交给 frame 线程（绘制只归
-frame 线程；paint lock 只保证不交错，不改变所有权）。"
-  (let ((frame (and pane (with-noted-errors () (eikonal.clim:pane-frame pane)))))
-    (when (and frame (eikonal.clim:sheet-grafted-p pane)
-               (not (surface-refresh-on-frame-thread-p)))
-      (when (%defer-surface-refresh frame pane :repaint-rect)
-        (return-from document-surface-repaint-rect :deferred))))
-  (document-surface-with-paint-lock (pane)
-    (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+绘制只归 frame 线程：worker 只把矩形交给 DAMAGE-SHEET（它会把一个 DAMAGE-EVENT
+排到 frame 线程），frame 线程自己则立即 FLUSH-DAMAGE，保持方向键的落帧延迟。"
+  (let* ((rects (remove nil rects))
+         (frame (and pane (with-noted-errors () (eikonal.clim:pane-frame pane)))))
+    (when rects
+      (dolist (rect rects)
+        (eikonal.clim:damage-sheet pane rect :source :repaint-rect))
       (when frame
         (record-paint-event frame pane :partial :repaint-rect
-                            (and rects (reduce #'eikonal.clim:region-union rects)))))
-    (apply #'repaint-pane-rects pane #'document-surface-display rects)))
+                            (reduce #'eikonal.clim:region-union rects)))
+      (if (surface-refresh-on-frame-thread-p)
+          (progn
+            (eikonal.clim:flush-damage (or frame pane))
+            :painted)
+          :queued))))
 
 (defun document-surface-inline-object-rect (pane object)
   "OBJECT 在 PANE 里的矩形（窗格坐标）；版面里没有它/完全在视口外给 NIL。
@@ -257,7 +211,31 @@ frame 线程；paint lock 只保证不交错，不改变所有权）。"
             (not (eql old-scroll new-scroll)))
         (document-surface-refresh pane)
         (handler-case
-            (let ((rects (list old-rect new-rect)))
+            (let* ((view (document-surface-focus-view pane))
+                   (document (base:session-document session))
+                   (revision (doc:document-revision document))
+                   (old-location
+                     (and old-position
+                          (eikonal.focus:make-location
+                           :navigable document :position old-position
+                           :revision revision)))
+                   (new-location
+                     (and new-position
+                          (eikonal.focus:make-location
+                           :navigable document :position new-position
+                           :revision revision)))
+                   ;; UC1.7：旧/新光标的 dirty 由 focus 的 damage 代数产，
+                   ;; 不再在这里手写两份矩形；选区变化仍按旧/新位置之间算。
+                   (delta (and old-location new-location
+                               (eikonal.focus:make-cursor-delta-between
+                                view old-location new-location)))
+                   (rects
+                     (mapcar (lambda (entry)
+                               (%document-focus-view-geometry->pane-region
+                                (eikonal.focus:damage-rect-geometry entry)
+                                :margin 2))
+                             (and delta
+                                  (eikonal.focus:cursor-delta-damage delta)))))
               (when (and (document-surface-mark pane)
                          old-position new-position
                          (not (equalp old-position new-position)))
