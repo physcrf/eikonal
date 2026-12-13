@@ -153,6 +153,15 @@ FOLLOW 是流式刷新的跟底请求：只有光标还在文档末尾时才重�
   ;; 读命令名期间**一律不重画对话区**：M-x 的提示就在那一块，重画会把它盖掉。
   (when (chat-minibuffer-reading-p)
     (return-from refresh-chat-transcript frame))
+  ;; 流式限流（用户 2026-12-11「弹出选择框，卡顿太严重，按了很多键隔很久才开始发应」）：
+  ;; 以前一条流式记录就整段重画一次，真窗口量到**一次 87ms**（1679 条 record），分片
+  ;; 比这密 → frame 线程被占满，按键全排在后面。现在按 max(60ms, 2×上次耗时) 合并，
+  ;; 人刚打字/移光标时保底 250ms；被限下来的那一帧由已经在跑的那口钟补画
+  ;; （CHAT-TRANSCRIPT-REFRESH-FLUSH，见 CHAT-LIVE-REFRESH.LISP）。
+  ;; 显式刷新照旧立刻画：FULL（切会话、回合收尾要重分块）与 FORCE-FOLLOW（回到最新）。
+  (unless (or full force-follow)
+    (unless (chat-transcript-refresh-due-p frame (get-internal-real-time))
+      (return-from refresh-chat-transcript frame)))
   (when full
     (setf (frame-chat-transcript-document frame) nil
           (frame-chat-transcript-document-session frame) nil))
@@ -182,7 +191,11 @@ FOLLOW 是流式刷新的跟底请求：只有光标还在文档末尾时才重�
       (when (and follow (not force-follow)
                  (chat-transcript-caret-at-end-p pane))
         (setf (chat-transcript-surface-follow-p pane) t))
-      (eikonal.editor.chat:chat-transcript-surface-refresh frame)
+      ;; 记一次整段重画的耗时：限流间隔靠它自适应（max(60ms, 2×耗时)）。
+      (let ((start (get-internal-real-time)))
+        (unwind-protect
+             (eikonal.editor.chat:chat-transcript-surface-refresh frame)
+          (note-chat-transcript-refresh-duration frame start)))
       ;; 整段重放再直画一遍：输出记录的裁剪区可能还停在上一帧的几行上，
       ;; 代码块只画第一行、其余留白就是这种残影（用户 2026-11-11 截图）。
       (when full

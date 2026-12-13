@@ -141,7 +141,10 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
         (let ((start (get-internal-real-time)))
           (unwind-protect
                (eikonal.editor.chat:refresh-chat-live-pane frame)
-            (note-chat-live-refresh-duration frame start))))))
+            (note-chat-live-refresh-duration frame start)))
+        ;; 顺手补画被限下来的那一帧转录区（见 +CHAT-TRANSCRIPT-REFRESH-MIN-INTERVAL+）：
+        ;; 已经在跑的那口钟就够了，不必另起一套定时器。
+        (eikonal.editor.chat::chat-transcript-refresh-flush frame))))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event chat-live-refresh-tick-event))
@@ -233,3 +236,75 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
     (when text
       (base:kill-ring-push text)
       (display-message "已复制 ~d 字。" (length text))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 转录区整段重画的限流（用户 2026-12-11 报「弹出选择框，卡顿太严重，按了很多键隔
+;;; 很久才开始反应」）
+;;;
+;;; 上面那套 `CHAT-LIVE-REFRESH-*` 限的是**实时小窗格**（四行，实测 4ms）。转录区的
+;;; `REFRESH-CHAT-TRANSCRIPT` 一直没限：一条流式记录一次整段重画，真窗口量到一次
+;;; **87ms**（1679 条 record）。分片比 87ms 密，frame 线程就被占满，按键全排在后面。
+;;;
+;;; 这里给它同一套算法，但**用另一张表**：转录区一次 87ms、实时窗格一次 4ms，混在
+;;; 一起算出来的间隔会把两边都算错。间隔 = max(60ms, 2 × 上次耗时)，人刚打字/移光标
+;;; 时保底 250ms。被限下来的那一帧记成 pending，由已经在跑的那口钟顺手补画
+;;; （`CHAT-LIVE-REFRESH-TICK`），所以不必另起一套定时器；回合收尾的 :FULL 刷新是
+;;; 显式的，永远立刻画，最后一段不会丢。
+
+(defparameter +chat-transcript-refresh-min-interval+ 0.06
+  "转录区整段重画最快多久一次（秒）；还没测到耗时前的下限。")
+
+(defparameter +chat-transcript-refresh-max-interval+ 2.0
+  "转录区整段重画间隔的上限（秒）：极慢的会话也别完全不更新。")
+
+(defvar *chat-transcript-refresh-state* (make-hash-table :test #'eq)
+  "FRAME -> (上次整段重画时刻 . 上次耗时秒 . 有没有被限下来的那一帧)。")
+
+(defun chat-transcript-refresh-interval (frame)
+  "转录区现在该用的最短重画间隔（秒）。
+
+纯策略：max(60ms, 2 × 上次耗时)，人刚动过光标/打过字时保底 250ms，上限 2s。
+和 `CHAT-LIVE-REFRESH-INTERVAL' 分开算 —— 两边的单次耗时差一个数量级。"
+  (let* ((state (gethash frame *chat-transcript-refresh-state*))
+         (duration (or (second state) 0.0))
+         (base (if (chat-caret-busy-p frame)
+                   +chat-live-refresh-caret-busy-interval+
+                   +chat-transcript-refresh-min-interval+)))
+    (min +chat-transcript-refresh-max-interval+
+         (max base (* +chat-live-refresh-duration-factor+ duration)))))
+
+(defun chat-transcript-refresh-pending-p (frame)
+  "有没有被限下来、还没补画的那一帧。"
+  (third (gethash frame *chat-transcript-refresh-state*)))
+
+(defun note-chat-transcript-refresh-duration (frame start)
+  "记一次整段重画的耗时（秒），并清掉 pending（这一帧已经画了）。"
+  (let ((seconds (/ (- (get-internal-real-time) start)
+                    (float internal-time-units-per-second))))
+    (setf (gethash frame *chat-transcript-refresh-state*)
+          (list (get-internal-real-time) seconds nil))))
+
+(defun chat-transcript-refresh-due-p (frame now)
+  "现在允许整段重画转录区吗；不允许就把这一帧记成 pending 并回答 NIL。"
+  (let* ((state (gethash frame *chat-transcript-refresh-state*))
+         (interval (* (chat-transcript-refresh-interval frame)
+                      internal-time-units-per-second)))
+    (cond
+      ((or (null state) (null (first state)) (>= (- now (first state)) interval))
+       (setf (gethash frame *chat-transcript-refresh-state*)
+             (list now (second state) nil))
+       t)
+      (t (setf (gethash frame *chat-transcript-refresh-state*)
+               (list (first state) (second state) t))
+         nil))))
+
+(defun chat-transcript-refresh-flush (frame)
+  "补画被限下来的那一帧；只在「时钟」里调（见 `CHAT-LIVE-REFRESH-TICK`）。
+
+先清 pending 再画：画的当中又排进来的一帧不该被这一次顺手清掉。
+"
+  (when (chat-transcript-refresh-pending-p frame)
+    (let ((state (gethash frame *chat-transcript-refresh-state*)))
+      (setf (gethash frame *chat-transcript-refresh-state*)
+            (list (first state) (second state) nil)))
+    (eikonal.editor.chat:refresh-chat-transcript frame :follow t)))
