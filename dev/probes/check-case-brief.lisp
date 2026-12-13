@@ -76,6 +76,76 @@
          (string= *prompt*
                   (eikonal.chat.harness::maybe-prepend-case-brief *prompt* (backend :document) nil))))
 
+;;; --- BL1.3：症状入口（未收口的票 + crash 头部）---------------------------
+;;;
+;;; 状态目录指到临时目录：CHAT-STATE-DIRECTORY 每次现读环境变量，所以先在真实目录
+;;; 上验过「没有票就不出 brief」，再换到「有一张 open 票 + 一条 crash log」的现场。
+(let ((dir (uiop:ensure-directory-pathname
+            (format nil "/tmp/eikonal-case-brief-~d-~d/"
+                    (get-universal-time) (random 100000))))
+      (symptom "输入框好卡，打字掉帧。"))
+  ;; 指走状态目录之后才开票：票落在 CHAT-STATE-DIRECTORY 下。
+  (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring dir))
+  (let* ((ticket (eikonal.chat:make-bug-ticket :title "输入框卡顿"
+                                               :symptom symptom
+                                               :kind "perf"))
+         (crash (merge-pathnames "crash-4006160001.log" dir)))
+    (check "临时状态目录里有票文件"
+           (and (probe-file (eikonal.chat:bug-ticket-pathname
+                             (eikonal.chat:bug-ticket-id ticket)))
+                t))
+    (with-open-file (out crash :direction :output :if-exists :supersede
+                               :external-format :utf-8)
+      (format out "!!! UNHANDLED SIMPLE-ERROR~%time: 2026-12-13 22:40:00~%~
+                   unix: 4006160001~%thread: main thread~%how: unhandled~%~
+                   condition: 转录区刷新时卡住~%~%--- backtrace ---~%~%  0: (FOO)~%"))
+    (let ((text (eikonal.chat.harness::case-brief-text symptom :action-space :repair)))
+      (check "一句话症状也出 brief（有 open 票）"
+             (plusp (length text))
+             (format nil "length ~d" (length text)))
+      (check "brief 里有那张 open 票"
+             (and (search "open tickets" text)
+                  (search (eikonal.chat:bug-ticket-id ticket) text)))
+      (check "brief 里有 crash 头部（线程/条件/时间）"
+             (and (search "latest crash crash-4006160001.log" text)
+                  (search "condition: 转录区刷新时卡住" text)
+                  (search "time: 2026-12-13 22:40:00" text)))
+      (check "brief 不带 backtrace"
+             (not (search "FOO)" text)))
+      (check "brief 仍然有界"
+             (<= (length text) (+ eikonal.chat.harness::+case-brief-max-chars+ 20))
+             (format nil "length ~d" (length text))))
+    (check ":bug-tickets provider 给出票行 + crash 行"
+           (let* ((provider (eikonal.harness.native.context-provider:context-provider-find
+                             :bug-tickets))
+                  (text (and provider
+                             (funcall
+                              (eikonal.harness.native.context-provider:context-provider-collect
+                               provider)
+                              nil))))
+             (and (search (eikonal.chat:bug-ticket-id ticket) text)
+                  (search "crash crash-4006160001.log" text)
+                  (search "转录区刷新时卡住" text)))
+           (let ((provider (eikonal.harness.native.context-provider:context-provider-find
+                            :bug-tickets)))
+             (format nil "provider=~s text=~s" (not (null provider))
+                     (and provider
+                          (funcall
+                           (eikonal.harness.native.context-provider:context-provider-collect
+                            provider)
+                           nil)))))
+    (setf (uiop:getenv "EIKONAL_CASE_BRIEF") "0")
+    (unwind-protect
+         (check "EIKONAL_CASE_BRIEF=0 关掉整段"
+                (string= "" (eikonal.chat.harness::case-brief-text
+                             symptom :action-space :repair)))
+      (setf (uiop:getenv "EIKONAL_CASE_BRIEF") "1"))
+    ;; 票收口之后：只剩一条几天前的 crash log，不该让每个回合都带 brief。
+    (eikonal.chat:bug-ticket-set-status ticket :closed)
+    (check "没有 open 票时一句话不出 brief（旧 crash log 不算）"
+           (string= "" (eikonal.chat.harness::case-brief-text
+                        symptom :action-space :repair)))))
+
 (format t "~&@@@ 检查：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (finish-output)
 (sb-ext:quit :unix-status (if (zerop *failures*) 0 1))

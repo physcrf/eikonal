@@ -13,7 +13,9 @@
 ;;;
 ;;; Boundary: <= +CASE-BRIEF-MAX-CHARS+, at most two source files, no writes, no
 ;;; model calls.  A short follow-up ("continue") has no probe/path and gets no
-;;; brief.
+;;; brief — unless there is an unclosed ticket (BL1.3): then the ticket lines plus
+;;; the newest crash-log head are the brief, so a one-line symptom report ("the
+;;; input box stutters") enters the loop without naming a probe or a file.
 
 (cl:in-package #:eikonal.chat.harness)
 
@@ -213,36 +215,63 @@ revision it got."
                      (if newline (subseq cut 0 newline) cut)
                      (string #\Newline) "[truncated]"))))
 
+(defun %case-brief-symptom-lines (tickets)
+  "未收口的 TICKETS 一行一张 + 最近一条 crash log 的头部（BL1.3）；都没有给 NIL。
+
+  一句「输入框卡顿」既没有 probe 名也没有文件路径，全靠这两样进环：票说「查到哪
+  一步」，crash 头部说「哪个线程、什么条件、什么时候」。只读，不开票、不写文件。
+
+  触发条件只是**未收口的票**：状态目录里躺着几天前的 crash log 不该让每个回合
+  都带一段 brief。"
+  (handler-case
+      (multiple-value-bind (crash lines) (%symptom-crash-head)
+        (when (or tickets crash)
+          (with-output-to-string (out)
+            (when tickets
+              (format out "open tickets (not closed):~%")
+              (dolist (ticket tickets)
+                (format out "  ~a~%" (chat:bug-ticket-one-line ticket))))
+            (when crash
+              (format out "latest crash ~a:~%" (file-namestring crash))
+              (dolist (line lines)
+                (format out "  ~a~%" line))))))
+    (error () nil)))
+
 (defun case-brief-text (prompt &key action-space session)
-  "A bounded factual brief for PROMPT, or \"\" when the prompt names nothing.
+  "A bounded factual brief for PROMPT, or \"\" when there is nothing to say.
 
 Reads the last probe result, the source outline (open buffer first) and the last
-commit for at most +CASE-BRIEF-MAX-FILES+ files.  Never runs the probe and never
-writes."
+commit for at most +CASE-BRIEF-MAX-FILES+ files.  With no probe/path in PROMPT it
+still answers a brief when there is an unclosed ticket (BL1.3: the ticket lines
+plus the newest crash-log head); a plain follow-up with no probe, no path and no
+open ticket gets \"\".  Never runs the probe and never writes."
   (unless (case-brief-enabled-p)
     (return-from case-brief-text ""))
   (multiple-value-bind (probes files) (%case-brief-paths prompt)
-    (when (and (null probes) (null files))
-      (return-from case-brief-text ""))
-    (let* ((root (%probe-checkout-root))
-           (resolved (loop for file in files
-                           for full = (%case-brief-resolve root file)
-                           when full collect full
-                           repeat +case-brief-max-files+)))
-      (%case-brief-bound
-       (with-output-to-string (out)
-         (format out "Case brief (auto; last run, not a reproduction):~%")
-         (let ((probe-line (%case-brief-probe-line probes)))
-           (when probe-line (write-string probe-line out)))
-         (dolist (path resolved)
-           (let ((outline (%case-brief-outline-line path session))
-                 (git (%case-brief-git-line root path)))
-             (when outline (write-string outline out))
-             (when git (write-string git out))))
-         (let ((ledgers (%case-brief-ledger-lines root)))
-           (when ledgers (write-string ledgers out)))
-         (let ((image (%case-brief-image-line action-space)))
-           (when image (write-string image out))))))))
+    (let ((tickets (handler-case (%symptom-open-tickets) (error () nil))))
+      (when (and (null probes) (null files) (null tickets))
+        (return-from case-brief-text ""))
+      (let* ((root (%probe-checkout-root))
+             (symptoms (%case-brief-symptom-lines tickets))
+             (resolved (loop for file in files
+                             for full = (%case-brief-resolve root file)
+                             when full collect full
+                             repeat +case-brief-max-files+)))
+        (%case-brief-bound
+         (with-output-to-string (out)
+           (format out "Case brief (auto; last run, not a reproduction):~%")
+           (let ((probe-line (%case-brief-probe-line probes)))
+             (when probe-line (write-string probe-line out)))
+           (when symptoms (write-string symptoms out))
+           (dolist (path resolved)
+             (let ((outline (%case-brief-outline-line path session))
+                   (git (%case-brief-git-line root path)))
+               (when outline (write-string outline out))
+               (when git (write-string git out))))
+           (let ((ledgers (%case-brief-ledger-lines root)))
+             (when ledgers (write-string ledgers out)))
+           (let ((image (%case-brief-image-line action-space)))
+             (when image (write-string image out)))))))))
 
 (defun maybe-prepend-case-brief (prompt backend session)
   "Prepend the brief to PROMPT for :repair/:runtime-dev; otherwise return PROMPT.

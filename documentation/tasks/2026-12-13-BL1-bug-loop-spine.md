@@ -21,7 +21,7 @@
 | - | --- | --- | --- |
 | BL1.1 | 工单对象 + 落盘 + 状态机 + ledger 渲染 | 完成（探针 31/0） | `code/chat/bug-ticket.lisp`、`code/chat/packages.lisp`、`code/chat/eikonal.chat.asd` |
 | BL1.2 | `bug` 平台工具（open/capture/update/list/close） | 完成（活镜像走通，`78edea79`） | `code/gui/clim-esa/platform-command.lisp`、`harness-tool-registration-platform.lisp`、`harness-tool-registration.lisp`、`harness-mode.lisp`、`harness-platform-query.lisp` |
-| BL1.3 | 症状入口：`bug {op:"capture"}` 抓现场 + ticket/crash 进 case brief 与上下文 | 未开工 | `harness-case-brief.lisp`、`harness-context-providers.lisp` |
+| BL1.3 | 症状入口：`bug {op:"capture"}` 抓现场 + ticket/crash 进 case brief 与上下文 | 完成（探针 20/0，父提交红） | `harness-case-brief.lisp`、`harness-context-providers.lisp`、`dev/probes/check-case-brief.lisp` |
 | BL1.4 | 收口一次完成：`repair-verify close:true` 写 ledger + 探针登记 + 提交 | 未开工 | `harness-tool-registration-platform.lisp` |
 
 ## 3. 设计口径
@@ -90,6 +90,27 @@ BL1.2（2026-12-13，提交 `78edea79`，镜像内会话）：
 - 遗留：BL1.3（症状入口 + case brief/context）、BL1.4（`repair-verify close:true`）
   未开工。`bug` 目前不进 `runtime-dev-lite`：那一档是「7 个常用工具」，开票属于
   自开发回路。
+
+BL1.3（2026-12-13，镜像内会话）：
+
+- 改动：
+  - `harness-context-providers.lisp`：新增共享 helper `%symptom-open-tickets`
+    （`:closed` 之外的票，最多 3 张）、`%symptom-crash-head`（`<状态目录>/crash-*.log`
+    按写时间取最新，最多读 8 KiB，砍在 `--- backtrace ---` 之前，最多 12 行）、
+    `%symptom-crash-field`；新 provider `:bug-tickets`（priority 85 / max-tokens 200）
+    —— 票一行一张 + crash 一行（`crash-<n>.log <时间>: <condition>`），整段
+    `ignore-errors`，没有票也没有 crash 就是 NIL。
+  - `harness-case-brief.lisp`：触发条件加一路 —— 没有 probe/路径命中但有**未收口
+    的票**时也出 brief，内容是「open tickets」那几行 + 最新 crash 头部；仍然受
+    `+CASE-BRIEF-MAX-CHARS+` 约束，`EIKONAL_CASE_BRIEF=0` 仍然整段关掉。
+  - 顺手钉住一条边界：**触发只认票**。状态目录里躺着几天前的 crash log 不该让每个
+    回合都带 brief（第一版按「票或 crash」触发，`短跟进没有 case brief` 当场就红）。
+- 探针：`dev/probes/check-case-brief.lisp` 11 → **20 项**：临时状态目录 + 一张真票
+  + 一条真 crash log，钉住「一句话症状也出 brief / 票行在 / crash 头部的
+  时间·线程·条件在 / 不带 backtrace / 仍然有界 / provider 也给 / 票收口后不再出 /
+  `EIKONAL_CASE_BRIEF=0` 关掉」。**HEAD 20/0；父提交 `53c51212` 红 4 项**。
+- 构建：`EIKONAL_RUN=0 ./run.sh --source` BUILD-OK（0 own compile warnings）。
+- 没做（按 §7）：不自动开票、不扫 `documentation/tasks/bugs/`、不加定时器。
 
 ## 6. 交接（BL1.2 给镜像内会话，2026-12-13）
 
