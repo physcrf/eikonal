@@ -481,6 +481,10 @@ binding-stack 仍是 FM1/FM2 路径（F4.6 改 path 事务）；`frame-focus-own
     `frame-help-full-window-p` / `%temporary-window-of-frame` 派生；
     `push-focus-owner`/`pop-focus-owner` 保留为兼容 no-op，eikonal frame 的
     `focus-owners` 槽与导出删除。
+- 新增 `check-focus-binding-legacy.py` + `dev/focus-binding-legacy.json`：
+  `frame-binding-stack`/`binding-stack` 兼容引用 **23**（transaction 14、
+  focus-modal-manager 4、focus-pane-manager 9、platform-ui 4），只降不升。
+  这些引用集中在 FM1/FM2 兼容层与 `editor state` 观测，不再新增写点。
 - 新增静态审计 `dev/probes/check-focus-context-writes.py` + `dev/focus-writes.json`：
   context 写点 25、active-id 8、active-path 8、owner 0、goal 1、chat-focus 1，
   总计 **43**；`--strict` 只降不升。active-id/active-path 写点全部在

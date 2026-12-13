@@ -17,7 +17,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   `check-focus-context-writes.py` 棘轮（context 25 / active-id 8 / active-path 8 /
   owner 0 / goal 1 / chat-focus 1 = 43），active 写点全在 manager；port 写点
   保持 0。`focus-manager` modal-stack 改为 active-path 派生；help/temporary
-  owner 栈删除并改为 UI 标志派生。`focus-model` C4/C19/C30 置 done、C3/C7/C11 置 partial、导出 428，
+  owner 栈删除并改为 UI 标志派生。新增 `check-focus-binding-legacy.py`
+  棘轮，binding-stack 兼容引用基线 23。`focus-model` C4/C19/C30 置 done、C3/C7/C11 置 partial、导出 428，
   `interaction-state`/UC1 的 focus 口径同步。未完成：删/降级
   `focus-frame` binding-stack；`focus-manager` modal-stack 与 help/temporary
   owner 栈已降级/删除；活窗 L3 未跑。
