@@ -109,6 +109,10 @@ BL1.3（2026-12-13，镜像内会话）：
   + 一条真 crash log，钉住「一句话症状也出 brief / 票行在 / crash 头部的
   时间·线程·条件在 / 不带 backtrace / 仍然有界 / provider 也给 / 票收口后不再出 /
   `EIKONAL_CASE_BRIEF=0` 关掉」。**HEAD 20/0；父提交 `53c51212` 红 4 项**。
+- 活镜像验收（重启后 `boot-4006161341-52A9DC`，`drift=NONE`）：开了一张真票
+  `20261213-223617-8650`，"## bug-tickets" 那一段立刻把它和最新 crash log 的一行带进
+  上下文（票行 + `crash-4006161254.log …: Sheet … is not grafted.`），没写任何额外接线；
+  `bug {op:"open"}` 落盘正常。
 - 构建：`EIKONAL_RUN=0 ./run.sh --source` BUILD-OK（0 own compile warnings）。
 - 没做（按 §7）：不自动开票、不扫 `documentation/tasks/bugs/`、不加定时器。
 
@@ -133,7 +137,14 @@ BL1.4（2026-12-13，镜像内会话）：
   新增的 ledger，崩溃也不在 `bugs/` 里留账本。**HEAD 13/0；父提交 `cd8f5a62` 红**
   （`%repair-close-text` 还不存在）。
 - 构建：`EIKONAL_RUN=0 ./run.sh --source` BUILD-OK（0 own compile warnings）。
-- 活镜像验收（`repair-verify close:true` 真跑一张小票）：待重启后补，见 §5 末尾。
+- 活镜像冒烟（重启后 `boot-4006161341-52A9DC`）：镜像内开一张真票
+  `20261213-223748-8990`，用 `:bug <票号> :commit ff78703e` 调收口那半边 —— 票
+  `:CLOSED`、`:probe` 记成 `check-repair-close.lisp`、commits 记上 `ff78703e`、
+  ledger 写进 `<checkout>/documentation/tasks/bugs/2026-12-13-bl1-4.md`，回文本里票号 /
+  ledger 路径 / commit 都在。冒烟那份 ledger 记完即删（`bugs/` 只放真 bug 的账本）。
+- 说明：`repair-verify` 本身不在这个 agent 的工具面里（`runtime-dev` 没有它），所以
+  「证据门 → 收口」的整条链路只在这一档由模型直接调用时才会走到；探针 13/0 钉的是
+  收口这一半，`finish` 那一半仍由 `check-repair-verify` 覆盖。
 
 ## 6. 交接（BL1.2 给镜像内会话，2026-12-13）
 
