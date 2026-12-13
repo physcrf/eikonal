@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 发消息后聊天面板被关 / minibuffer「Sheet ... is not grafted」（fixed）**：
+  `561f8aab` 的 `DOCUMENT-SURFACE-REPAINT-FOCUS-PANE` 把「窗格未 graft」并进
+  「退回整块重画」分支，于是对刚被聊天列收起/视图切换摘掉的 OLD/NEW pane 调
+  `DOCUMENT-SURFACE-REFRESH`，直接报错；命令在重画里崩掉，聊天面板被关。
+  现在未 graft 的文档窗格一律不画、答 `:PANE`；接回布局时 REDISPLAY 会整块重画。
+  新探针 `check-focus-repaint-ungrafted`（旧代码 **2 红**，修后 **3/0**）；
+  `check-focus-repaint-narrow` **7/0**、`make test` **383/0**。
+
 - **2026-12-13 启动失败恢复（部分 fasl 缓存）**：清理 `_eikonal-fasl` 后如果 build
   被中断，或两个 build 抢写同一缓存，`eikonal.clim` 的 SDL2 FFI class 会缺失，
   表现为 `rect.lisp` 编译时报 **no class named EIKONAL.SDL2.FFI:SDL-POINT**、

@@ -255,7 +255,7 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
 返回值就是它做了什么（探针按这三个答案验）：
 
   `:CARET' 只排了光标那一块的 damage；
-  `:PANE'  退回整块重画；
+  `:PANE'  退回整块重画（窗格已离开布局时不画，接回布局时再整块重画）；
   NIL      不归本函数管（不是 document surface），调用方自己整块重画。
 
 以前焦点切换（`REFRESH-FOCUS-PANES`）对每块窗格都 `REDISPLAY-FRAME-PANE :FORCE-P T`：
@@ -265,23 +265,30 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
 
 下列情况仍退回整块重画，理由和 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 一致：整行
 窗格（对话转录/输入框，局域重画会留残影）、光标没有矩形（块起点这种没有格子的
-位置）、有欠下的整块刷新、窗格没挂到窗口上。"
+位置）、有欠下的整块刷新。
+
+**已经离开布局（未 graft）的窗格一概不画**：`REFRESH-FOCUS-PANES` 传进来的 OLD/NEW
+可能刚被聊天列收起/视图切换摘掉，这时调 `DOCUMENT-SURFACE-REFRESH` 会直接报
+「Sheet ... is not grafted」，命令在重画里崩掉（2026-12-13 用户报：发完消息等很久，
+聊天面板被关，minibuffer 留下这个错）。接回布局时 REDISPLAY 会整块重画，这里跳过
+不丢内容。"
   (when (typep pane 'eikonal.editor.base:document-surface-pane)
-    (let* ((session (document-surface-session pane))
-           (rect (and session (document-surface-caret-rect pane))))
-      (if (or (null rect)
-              (document-surface-whole-lines-p pane)
-              (document-surface-refresh-pending-p pane)
-              (document-surface-caret-repaint-deferred-p pane)
-              (not (eikonal.clim:sheet-grafted-p pane)))
-          (progn
-            (document-surface-refresh pane)
-            :pane)
-          ;; 光标亮/灭是 decoration 层的事：先把它对齐到当前焦点，再排那一块。
-          (progn
-            (document-surface-sync-chrome-records pane)
-            (document-surface-repaint-rect pane rect)
-            :caret)))))
+    (if (not (eikonal.clim:sheet-grafted-p pane))
+        :pane
+        (let* ((session (document-surface-session pane))
+               (rect (and session (document-surface-caret-rect pane))))
+          (if (or (null rect)
+                  (document-surface-whole-lines-p pane)
+                  (document-surface-refresh-pending-p pane)
+                  (document-surface-caret-repaint-deferred-p pane))
+              (progn
+                (document-surface-refresh pane)
+                :pane)
+              ;; 光标亮/灭是 decoration 层的事：先把它对齐到当前焦点，再排那一块。
+              (progn
+                (document-surface-sync-chrome-records pane)
+                (document-surface-repaint-rect pane rect)
+                :caret))))))
 
 (defun %document-range-difference (a b)
   "区间 A 不在 B 里的部分；A/B 是 document range 或 NIL，返回 range 列表。"
