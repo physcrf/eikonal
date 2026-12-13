@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 FM4 F4.5 binding 叶子 / 策略合成（完成，带偏差）**：
+  `focus-context` 加 capabilities/IME/pointer 声明；新增
+  `focus-path-owner`/`focus-path-command-table`/`focus-path-ime-policy`/
+  `focus-path-pointer-policy`/`focus-path-capabilities`/`focus-path-policies`
+  沿 active path 合成（最近覆盖 + capabilities 交集）。`focus-target` 先取
+  path 策略，modal 的 command-table/owner 不再独立。`eikonal.focus/tests`
+  487/0；focus-unification 33/0，question/mx/isearch/ask-form/modal/pane 探针
+  不回归。偏差：旧 binding-stack 与 help/temporary owner 栈仍在，F4.6 收口。
+
 - **2026-12-13 FM4 F4.4 pane/frame/history + port focus（完成）**：
   `frame-focus-state` 与 `frame-visibility` 拆分（active/inactive vs
   visible/obscured/minimized/hidden），`frame-accepts-key-p` 要求两者同时成立；

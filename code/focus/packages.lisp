@@ -392,6 +392,9 @@
    #:focus-context-lifetime
    #:focus-context-generation
    #:focus-context-goal
+   #:focus-context-capabilities
+   #:focus-context-ime-policy
+   #:focus-context-pointer-policy
    #:binding-context-id
    #:focus-find-context-by-key
    #:focus-prune-ephemeral
@@ -406,6 +409,14 @@
    #:focus-push-modal
    #:focus-pop-modal
    #:focus-reanchor
+   #:focus-path-contexts
+   #:focus-path-nearest
+   #:focus-path-command-table
+   #:focus-path-ime-policy
+   #:focus-path-pointer-policy
+   #:focus-path-owner
+   #:focus-path-capabilities
+   #:focus-path-policies
    #:binding-snapshot-context-id
 
    #:focus-context

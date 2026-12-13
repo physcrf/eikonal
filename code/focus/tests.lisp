@@ -1704,3 +1704,62 @@
       (is (location= anchor (cursor-anchor cursor-a)))
       (is (equal '(:goal 7) (text-cursor-goal cursor-a)))
       (is (eq :a (focus-manager-active-id manager))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 24. FM4 F4.5：沿 active path 合成 owner/command-table/capabilities/IME
+;;; ---------------------------------------------------------------------------
+
+(test focus-path-policy-composition
+  (let* ((manager (make-focus-manager :history-limit 8)))
+    (focus-register-context
+     manager (make-focus-context
+              :id :root :kind :frame
+              :command-table :frame-table
+              :capabilities '(:select :edit)
+              :ime-policy :frame-ime
+              :pointer-policy :frame-pointer))
+    (focus-register-context
+     manager (make-focus-context
+              :id :pane :kind :pane :parent-id :root
+              :owner :editor
+              :command-table :pane-table
+              :capabilities '(:select :read-only)
+              :pointer-policy :pane-pointer))
+    (focus-register-context
+     manager (make-focus-context
+              :id :scope :kind :scope :parent-id :pane
+              :key '(:scope :x)
+              :capabilities '(:select)))
+    (focus-register-context
+     manager (make-focus-context
+              :id :modal :kind :modal :parent-id :scope
+              :owner :question
+              :command-table :question-table
+              :ime-policy :question-ime
+              :capabilities '(:select :read-only)))
+    (focus-activate manager :modal)
+    (let ((path (focus-manager-path manager))
+          (policies (focus-path-policies manager (focus-manager-path manager))))
+      (is (eq :question (getf policies :owner)))
+      (is (eq :question-table (getf policies :command-table)))
+      (is (eq :question-ime (getf policies :ime)))
+      (is (eq :pane-pointer (getf policies :pointer)))
+      (is (equal '(:select) (getf policies :capabilities)))
+      (is (eq :modal (getf policies :active-id)))
+      (is (eq :question-table
+              (focus-path-command-table manager path)))
+      (is (eq :question-ime
+              (focus-path-ime-policy manager path)))
+      (is (eq :pane-pointer
+              (focus-path-pointer-policy manager path)))
+      (is (equal '(:select)
+                 (focus-path-capabilities manager path)))
+      (is (eq :question (focus-path-owner manager path)))
+      ;; modal 关掉后，命令表/owner 回落到 pane，capabilities 仍是 pane 的交集。
+      (focus-unregister-context manager :modal)
+      (focus-activate manager :pane)
+      (let ((pane-path (focus-manager-path manager)))
+        (is (eq :pane-table (focus-path-command-table manager pane-path)))
+        (is (eq :editor (focus-path-owner manager pane-path)))
+        (is (equal '(:select)
+                   (focus-path-capabilities manager pane-path)))))))

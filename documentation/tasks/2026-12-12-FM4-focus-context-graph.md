@@ -1,6 +1,6 @@
 # FM4 焦点上下文图：scope 树 + modal layer + 文档收敛（设计）
 
-> 状态：**in-progress（2026-12-13；F4.0–F4.4 完成；F4.5–F4.7 未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-13；F4.0–F4.5 完成；F4.6–F4.7 未开工）**。拥有文件：本文件、
 > [focus-model.md](../focus-model.md)（上下文图与 C 状态的收敛）、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。
@@ -417,6 +417,33 @@ help/ASK-PANE 的调用点仍传 `focus-enter` 而不是显式 anchor（base-pat
 **没做（留给后续窗口）**：overlay/sheet 生命周期与 modal anchor 的 resize/DPI
 reanchor；split/unsplit/close 的 suspend/abort 已由 pane manager 的 sync-tree
 覆盖但没有新增专门探针；F4.5 的 binding 叶子 owner/capability/IME 合成未开始。
+
+### F4.5 结果（2026-12-13）
+
+**做完了**：
+
+- `focus-context` 加 `capabilities` / `ime-policy` / `pointer-policy` 声明槽；
+  `focus-state` 的 capabilities/IME 也随 context 投影。
+- 新增沿 active path 的策略合成：`focus-path-contexts` / `focus-path-nearest` /
+  `focus-path-owner` / `focus-path-command-table` / `focus-path-ime-policy` /
+  `focus-path-pointer-policy` / `focus-path-capabilities` /
+  `focus-path-policies`。
+  - command-table / IME / pointer 取最近声明；
+  - capabilities 取所有显式声明的交集（只读/选择/编辑取最严格）；
+  - owner 取路径上最近的 pane/modal context（owner 或 kind）。
+- `focus-target` 构造时先问 manager 的 active path：context 显式声明
+  command-table/owner 时以 path 为准，普通 pane/scope 没有声明才回落到原解析器。
+  因此 modal 的 command-table/owner 不再是第二份独立状态。
+- 测试：`eikonal.focus/tests` **487/0**（新增 path policy composition，覆盖
+  modal > scope > pane > frame 覆盖、capabilities 交集、owner 最近层）；
+  `check-focus-unification` 33/0；question 44/0、M-x 11/0、isearch 19/0、
+  ask-form 29/0、modal-manager 22/0、pane-manager 15/0 不回归。
+  `check-focus-protocol` 23/0（导出基线 406）。
+
+**没做（偏差）**：`binding` 仍有 `kind`/`pane` 兼容槽，旧 `activate-binding`
+binding-stack 仍是 FM1/FM2 路径（F4.6 改 path 事务）；`frame-focus-owners`
+栈仍服务 help/temporary 这类没有 manager modal context 的覆盖层，owner 还有
+第二写点；`focus-target` 的 chat/help 解析仍是 fallback，不是纯 path 投影。
 
 ## 9. 相关
 

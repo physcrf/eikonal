@@ -304,12 +304,24 @@ invalidate 调用，漏一处就回到「四个答案」。"
                                                  (with-noted-errors ()
                                                    (buffer-of-pane present)))
                                                 (t nil)))))
-      (setf (focus-target-overlays target)
-            (%focus-target-overlays frame target)
-            (%focus-target-command-table target)
-            (focus-target-command-table target)
-            (focus-target-owner target)
-            (%focus-target-owner frame target))
+      ;; FM4 F4.5：manager 的 active path 是策略的第一来源。context 显式声明了
+      ;; command-table/owner 时以 path 为准；没有声明（普通 pane/scope）才回落到
+      ;; 解析器的 mode/overlay 推导。这样 modal 的 command-table/owner 不再是
+      ;; 第二份独立状态。
+      (let* ((manager (ignore-errors (frame-focus-manager frame)))
+             (path (and manager
+                        (ignore-errors (eikonal.focus:focus-manager-path manager))))
+             (policies (and path
+                            (ignore-errors
+                              (eikonal.focus:focus-path-policies manager path))))
+             (path-table (and policies (getf policies :command-table)))
+             (path-owner (and policies (getf policies :owner))))
+        (setf (focus-target-overlays target)
+              (%focus-target-overlays frame target)
+              (%focus-target-command-table target)
+              (or path-table (focus-target-command-table target))
+              (focus-target-owner target)
+              (or path-owner (%focus-target-owner frame target))))
       target)))
 
 (defun %focus-target-sync-editor-point (frame)

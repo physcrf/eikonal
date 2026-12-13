@@ -37,7 +37,8 @@
                 (&key id kind parent-id (children '()) key modal-anchor base-path
                       (lifetime :persistent) (generation 0)
                       cursor-id location selection focus-state event-target
-                      command-table binding-kind owner goal)))
+                      command-table binding-kind owner goal capabilities
+                      ime-policy pointer-policy)))
   "一个可聚焦身份（frame / pane / scope / modal）的保存位置。
 
 FM4 F4.1：KEY 是稳定 scope/modal-key；MODAL-ANCHOR/BASE-PATH 只在 modal 上有；
@@ -60,7 +61,11 @@ LIFETIME 区分 persistent（frame/pane/modal）与 ephemeral（scope，可剪�
   (command-table nil)
   (binding-kind nil)
   (goal nil)
-  (owner nil))
+  (owner nil)
+  ;; FM4 F4.5：沿 active path 合成的策略声明；NIL = 不声明，继承下层。
+  (capabilities nil)
+  (ime-policy nil)
+  (pointer-policy nil))
 
 (defclass focus-manager ()
   ((contexts :initform (make-hash-table :test #'eq) :reader %focus-manager-contexts)
@@ -140,10 +145,10 @@ FOCUS-STATE 是读出的值对象，供 path/plan/trace 使用。"
      :selection-active-p (and (consp selection) t)
      :goal (focus-context-goal context)
      :marks (and (consp selection) (copy-list (cdr selection)))
-     :capabilities nil
+     :capabilities (focus-context-capabilities context)
      :command-table (focus-context-command-table context)
      :event-target (focus-context-event-target context)
-     :ime-policy nil
+     :ime-policy (focus-context-ime-policy context)
      :revision (or (and location (location-revision location)) 0)
      :projection-state (focus-context-focus-state context))))
 
@@ -859,6 +864,61 @@ saved state is what receives focus.  NIL when there is no modal layer."
       (error 'focus-error :message (format nil "~s 不是 :modal context" id)))
     (setf (focus-context-modal-anchor context) anchor)
     context))
+
+;;; ---------------------------------------------------------------------------
+;;; 6d. FM4 F4.5：binding 叶子 / 沿 path 的策略合成
+;;; ---------------------------------------------------------------------------
+
+(defun focus-path-contexts (manager path)
+  "PATH 上从 root 到 leaf 的 context 列表（断链的 id 跳过）。"
+  (loop for id in (focus-path-context-ids path)
+        for context = (focus-manager-context manager id)
+        when context collect context))
+
+(defun focus-path-nearest (manager path accessor)
+  "从 leaf 向 root，取第一个 ACCESSOR 非 NIL 的值；没有 NIL。"
+  (loop for context in (reverse (focus-path-contexts manager path))
+        for value = (funcall accessor context)
+        when value return value))
+
+(defun focus-path-command-table (manager path)
+  "命令表取最近覆盖（modal > scope > pane > frame）。"
+  (focus-path-nearest manager path #'focus-context-command-table))
+
+(defun focus-path-ime-policy (manager path)
+  "IME 策略取最近声明。"
+  (focus-path-nearest manager path #'focus-context-ime-policy))
+
+(defun focus-path-pointer-policy (manager path)
+  "pointer 策略取最近声明。"
+  (focus-path-nearest manager path #'focus-context-pointer-policy))
+
+(defun focus-path-owner (manager path)
+  "owner 取路径上最近的 pane/modal context 的 owner，没有则取它的 kind。"
+  (loop for context in (reverse (focus-path-contexts manager path))
+        when (member (focus-context-kind context) '(:pane :modal))
+          return (or (focus-context-owner context)
+                     (focus-context-kind context))))
+
+(defun focus-path-capabilities (manager path)
+  "路径上所有显式 capabilities 的交集；NIL 声明视为未声明、跳过。
+
+只读/选择/编辑这类权限用最严格（交集）合成，而不是最近覆盖。"
+  (let ((declared (loop for context in (focus-path-contexts manager path)
+                        for caps = (focus-context-capabilities context)
+                        when caps collect caps)))
+    (when declared
+      (reduce (lambda (a b) (intersection a b :test #'eq))
+              declared))))
+
+(defun focus-path-policies (manager path)
+  "一次解算 active path 的叶子策略（供 binding/focus-target 使用）。"
+  (list :owner (focus-path-owner manager path)
+        :command-table (focus-path-command-table manager path)
+        :capabilities (focus-path-capabilities manager path)
+        :ime (focus-path-ime-policy manager path)
+        :pointer (focus-path-pointer-policy manager path)
+        :active-id (focus-path-active-id path)))
 
 (defun focus-enter (manager level &key (reason :modal-push) (record-history nil))
   "在当前 active context 下压入 LEVEL（context 或已注册 id），active 移到新 level。
