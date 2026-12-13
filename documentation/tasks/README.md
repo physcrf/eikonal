@@ -41,7 +41,10 @@
 
 ## 1. 任务队列与最近任务
 
-**当前没有 in-progress 窗口。** CG6（CLIM 投影运行时）、FM4（焦点上下文图）、UC1
+**in-progress：[BL1](2026-12-13-BL1-bug-loop-spine.md) 自开发闭环的脊梁**（工单对象
++ 症状捕获 + 收口；§2 切片 BL1.1 已完成，BL1.2–BL1.4 未开工）。
+
+**其余窗口空闲。** CG6（CLIM 投影运行时）、FM4（焦点上下文图）、UC1
 （document/cursor/selection/projection）、UC2（binding 状态接入）均已完成；任务页
 里的偏差以包内「结果」为准。
 

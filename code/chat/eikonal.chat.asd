@@ -50,7 +50,9 @@
                (:file "store-load")
                ;; 脏表快照/目录权限：从 STORE 拆出（文件大小 ratchet）。
                (:file "store-dirty")
-               (:file "watchdog")))
+               (:file "watchdog")
+               ;; 自开发闭环的工单（BL1）：一个症状一张票，跨回合活着；纯层，排在最后。
+               (:file "bug-ticket")))
 
 ;;;; PS1.0: pure-layer chat store checks (fiveam).  A secondary system in the same
 ;;;; file so ASDF's `eikonal.chat/tests` lookup finds it; the suite never loads

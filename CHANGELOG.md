@@ -13,6 +13,20 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 自开发闭环的脊梁 BL1.1：工单对象（新增）**：修复环路的工具面已经齐了
+  （`:repair`、`repair-verify`、`editor-finish`、verifier），但「哪个 bug、查到哪一步、
+  现场是什么」只活在一轮对话的上下文里，回合结束/编辑器卡死重启就只剩 ledger 里一段
+  散文。新增 [bug-ticket.lisp](code/chat/bug-ticket.lisp)：`bug-ticket` 结构 +
+  `<状态目录>/bugs/<id>.sexp` 落盘（复用 `chat-store-write-value` 的原子写）、
+  状态机 `:open → :reproducing → :patching → :verified → :closed`、现场抓拍
+  （scene/state/records/paint-trace/error-inbox/crash-log，空抓拍不抹上一次）、
+  ledger 骨架渲染（`documentation/tasks/bugs/<日期>-<slug>.md`，同名不覆盖）。
+  票是机器状态，ledger 是给人读的投影，不复制叙事。验证：新探针
+  `check-bug-ticket` **31/0**（纯层，状态目录指临时目录）；`EIKONAL_RUN=0 ./run.sh
+  --source` **BUILD-OK**（fasl 已产出 `bug-ticket.fasl`；36 own warnings 均为既有）；
+  `make test` **383/0**；`make index` 重生成（第 469 个文件）。工具面（`bug` 工具）、
+  症状进 case brief、`repair-verify close:true` 是 BL1.2–BL1.4，未开工。
+
 - **2026-12-13 聊天时间标签 `DejaVuSans.ttf ... is closed`（fixed）**：活 image 的
   signal 栈是 `TEXT-STYLE-MAPPING → FONT-GLYPH-INFO → FILE-POSITION`，读的是一个
   已关闭的 loader stream。根因是 `invalidate-port-font-cache` 立即

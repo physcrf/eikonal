@@ -1,0 +1,60 @@
+# BL1 自开发闭环的脊梁：工单 + 捕获 + 收口
+
+> 状态：in-progress；开窗 2026-12-13。目标不是修某个 bug，而是让「报症状 → 复现 →
+> 修 → 自证 → 提交」在 eikonal 内部闭环，人只做接受/拒绝。
+
+## 1. 为什么
+
+修复环路的**工具面**已经齐了：`:repair` 档、`repair-verify`（HEAD 绿 / 父提交红 /
+回归 / TESTS）、`editor-finish` 证据门、`editor-verify-run` 独立 verifier。缺的是：
+
+- **没有跨回合的工单状态**。「哪个 bug、查到哪一步、现场是什么」只活在一轮对话里；
+  回合结束、编辑器卡死重启、换一个会话，就只剩 ledger 里一段散文。
+- **症状进不了环**。`harness-case-brief` 只在 prompt 里出现 probe 名或 `.lisp` 文件时
+  才出 brief；一句「输入框卡顿」什么都不给。crash log 落在状态目录，没人读。
+- **收口靠自觉**。`repair-verify` PASS 后只回 NEXT「去写 ledger 并 commit」，commit
+  与证据是两条独立的路，模型可以只走一条。
+
+## 2. 切片
+
+| # | 切片 | 状态 | 文件 |
+| - | --- | --- | --- |
+| BL1.1 | 工单对象 + 落盘 + 状态机 + ledger 渲染 | 完成（探针 31/0） | `code/chat/bug-ticket.lisp`、`code/chat/packages.lisp`、`code/chat/eikonal.chat.asd` |
+| BL1.2 | `bug` 平台工具（open/capture/update/list/close） | 未开工 | `harness-tool-registration-platform.lisp`、动作空间允许集 |
+| BL1.3 | 症状入口：`bug {op:"capture"}` 抓现场 + ticket/crash 进 case brief 与上下文 | 未开工 | `harness-case-brief.lisp`、`harness-context-providers.lisp` |
+| BL1.4 | 收口一次完成：`repair-verify close:true` 写 ledger + 探针登记 + 提交 | 未开工 | `harness-tool-registration-platform.lisp` |
+
+## 3. 设计口径
+
+- **票是机器状态，ledger 是给人读的投影**。票里没有的东西（假设、排除过程）只写
+  ledger；票不复制叙事，ledger 不复制状态。这和「不要第二份内容真相」同一条。
+- **一个目录就是清单**（`<状态目录>/bugs/<id>.sexp`），不写索引文件 —— 抄一份列表
+  就会有过期的第二真相，和 `chats/` 同一条约定。
+- **落盘复用 `chat-store-write-value`**：同目录临时文件 + rename，写一半崩掉不留半截。
+- **状态机是闭集** `:open → :reproducing → :patching → :verified → :closed`，只许往前
+  （任意状态可直接 `:closed`）。不设提交门禁：本仓不设门禁，票的状态是给下一个会话
+  看的路标，不是关卡。
+
+## 4. 验证
+
+- 探针：`dev/probes/check-bug-ticket.lisp`（31 项），纯层、状态目录指到临时目录。
+  钉住：开票/落盘/round-trip/现场不被空抓拍抹掉/列表排序/坏文件跳过/状态前进/
+  ledger 渲染与不覆盖/票号路径穿越。
+- 构建：`EIKONAL_RUN=0 ./run.sh --source`；`make test`。
+- 未跑：活窗口（BL1.2 之后才有工具可用；届时在 `./run.sh` 里让 agent 自己开一张票）。
+
+## 5. 结果
+
+BL1.1（2026-12-13，提交 `f838ed5e`）：
+
+- 改动：新增 `code/chat/bug-ticket.lisp`（450 行）、`dev/probes/check-bug-ticket.lisp`；
+  `code/chat/eikonal.chat.asd` 加一站、`packages.lisp` 导出 24 个符号；任务页登记。
+- 跑过：`check-bug-ticket` **31/0**（新探针，纯层，`EIKONAL_STATE_DIR` 指临时目录）；
+  `EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**（产出 `bug-ticket.fasl`，36 own
+  warnings 均为既有）；`make test` **383/0**；`make index` 重生成（468→469 个文件）；
+  `check-doc-links` 76 份通过。
+- 没跑：活窗口（BL1.2 的工具面还没有；票现在只能从 Lisp 调）。
+- 遗留：BL1.2–BL1.4 未开工。BL1.2 要把 `:bug` 加进
+  `code/gui/clim-esa/platform-command.lisp` 的分派（capture 在 frame 线程抓
+  `:scene`/`:ui-state`/`:output-records`/`:paint-trace`），再注册 `bug` 工具并同步
+  动作空间允许集与计数检查；这一片需要活窗口验工具面，交给镜像内的会话更合适。

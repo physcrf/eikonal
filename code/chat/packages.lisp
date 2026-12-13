@@ -265,4 +265,43 @@
    #:*user-question-answerer*
    ;; 自带的假后端
    #:echo-chat-backend
-   #:echo-chat-backend-script))
+   #:echo-chat-backend-script
+   ;; 自开发闭环的工单（BL1，BUG-TICKET.LISP）：一个症状一张票，跨回合活着。
+   ;; 票是机器状态（症状/现场/探针/证据/commits/状态），ledger 是给人读的投影。
+   #:bug-ticket
+   #:bug-ticket-p
+   #:bug-ticket-id
+   #:bug-ticket-slug
+   #:bug-ticket-slugify
+   #:bug-ticket-title
+   #:bug-ticket-symptom
+   #:bug-ticket-kind
+   #:bug-ticket-status
+   #:bug-ticket-status-keyword
+   #:bug-ticket-status-label
+   #:bug-ticket-created-at
+   #:bug-ticket-updated-at
+   #:bug-ticket-scene
+   #:bug-ticket-state
+   #:bug-ticket-records
+   #:bug-ticket-paint-trace
+   #:bug-ticket-error-inbox
+   #:bug-ticket-crash-log
+   #:bug-ticket-probe
+   #:bug-ticket-parent-rev
+   #:bug-ticket-evidence-id
+   #:bug-ticket-commits
+   #:bug-ticket-notes
+   #:make-bug-ticket
+   #:bug-ticket-directory
+   #:bug-ticket-pathname
+   #:bug-ticket-load
+   #:bug-ticket-list
+   #:bug-ticket-save
+   #:bug-ticket-capture
+   #:bug-ticket-set-status
+   #:bug-ticket-note
+   #:bug-ticket-one-line
+   #:bug-ticket-render-markdown
+   #:bug-ticket-write-ledger
+   #:bug-ticket-close))
