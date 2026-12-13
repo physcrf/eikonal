@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 FM4 F4.4 pane/frame/history + port focus（完成）**：
+  `frame-focus-state` 与 `frame-visibility` 拆分（active/inactive vs
+  visible/obscured/minimized/hidden），`frame-accepts-key-p` 要求两者同时成立；
+  iconify/disable/enable 只改 visibility。eikonal 全部 port focus 写点改调
+  CG6.5 `activate-sheet-input-focus`，`check-focus-port-writes --strict` 基线
+  13→**0**。snapshot/restore 增加 `text-cursor-goal`，A→B→A 恢复
+  location/selection/goal。`eikonal.focus/tests` 473/0；pane/multi-frame/os/
+  isearch/mx/question/ask-form/focus-history 探针不回归。overlay/sheet 与
+  resize/DPI reanchor 仍留后续。
+
 - **2026-12-13 FM4 F4.3 modal layer（纯层完成）**：`focus-push-modal`/
   `focus-pop-modal`/`focus-reanchor`；push 快照 base-path、parent=push 叶子、
   anchor 独立；pop 恢复 base leaf 并注销 modal；modal LIFO、modal 里 enter scope、

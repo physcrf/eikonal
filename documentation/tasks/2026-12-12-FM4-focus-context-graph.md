@@ -1,6 +1,6 @@
 # FM4 焦点上下文图：scope 树 + modal layer + 文档收敛（设计）
 
-> 状态：**in-progress（2026-12-13；F4.0–F4.3 完成；F4.4–F4.7 未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-13；F4.0–F4.4 完成；F4.5–F4.7 未开工）**。拥有文件：本文件、
 > [focus-model.md](../focus-model.md)（上下文图与 C 状态的收敛）、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。
@@ -392,6 +392,31 @@ reanchor 规则（resize/theme/font/DPI 时重算锚点）尚未接；question/M
 help/ASK-PANE 的调用点仍传 `focus-enter` 而不是显式 anchor（base-path 已自动）；
 异步回调 generation 仍由现有 `focus-manager-ensure-generation` 覆盖，未新增模态
 专用路径。
+
+### F4.4 结果（2026-12-13）
+
+**做完了**：
+
+- `frame-focus-state` 与 `frame-visibility` 拆分：focus 只 `:active/:inactive`；
+  visibility 独立 `:visible/:obscured/:minimized/:hidden`；`frame-accepts-key-p` =
+  focus-active + visible。iconify/disable/enable 事件改走 visibility，不再把
+  `:hidden` 塞进 focus 状态。
+- eikonal frame 加 visibility 槽与 `frame-visibility` 方法；OS focus 探针改为
+  “hidden/minimized 只改 visibility、focus 仍可读”并全绿。
+- **port focus 写点清零**：isearch/question/M-x/ask-pane/focus-frame 的
+  `%frame-port-focus-apply`、OS restore、document-surface 命中回落全部改调
+  CG6.5 的 `activate-sheet-input-focus`；`check-focus-port-writes --strict`
+  基线从 13 更新为 **0**（不再是 ≤3，而是 0）。
+- goal 恢复：snapshot/restore 现在带 `text-cursor-goal`；A→B→A 同时恢复
+  location/selection/goal（纯层测试）。pane manager 仍按 context 保存位置/
+  selection，history 的 back/forward 继续激活整个 context-id。
+- 验证：`eikonal.focus/tests` **473/0**；pane-manager 15/0、multi-frame 10/0、
+  os-focus 17/0、focus-manager 33/0、isearch 19/0、mx 11/0、question 44/0、
+  ask-form 29/0、focus-history 20/0；`check-focus-protocol` 23/0（导出基线 395）。
+
+**没做（留给后续窗口）**：overlay/sheet 生命周期与 modal anchor 的 resize/DPI
+reanchor；split/unsplit/close 的 suspend/abort 已由 pane manager 的 sync-tree
+覆盖但没有新增专门探针；F4.5 的 binding 叶子 owner/capability/IME 合成未开始。
 
 ## 9. 相关
 

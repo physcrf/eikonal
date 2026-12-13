@@ -29,6 +29,8 @@
    (focus-generation :initform 0     :accessor frame-focus-generation)
    (focus-state      :initform :active :reader %frame-focus-state
                                     :writer %set-frame-focus-state)
+   (visibility       :initform :visible :reader %frame-visibility
+                                    :writer %set-frame-visibility)
    (transition-in-flight :initform nil :accessor frame-transition-in-flight)
    (transition-queue :initform '()   :accessor frame-transition-queue)
    (draining         :initform nil   :accessor %frame-draining)
@@ -59,15 +61,24 @@
 (defmethod frame-focus-state ((frame focus-frame))
   (%frame-focus-state frame))
 
+(defmethod frame-visibility ((frame focus-frame))
+  (%frame-visibility frame))
+
+(defmethod (setf frame-visibility) (value (frame focus-frame))
+  (check-type value (member :visible :obscured :minimized :hidden))
+  (%set-frame-visibility value frame)
+  value)
+
 (defmethod handle-frame-focus ((frame focus-frame) state)
   "OS/WM 焦点唯一入口：只改状态，不搬 binding、不重放整帧。"
-  (check-type state (member :active :inactive :hidden))
+  (check-type state (member :active :inactive))
   (%set-frame-focus-state state frame)
   state)
 
 (defun frame-accepts-key-p (frame)
-  "只有 OS-active frame 的 binding 收键盘。"
-  (eq (frame-focus-state frame) :active))
+  "只有 focus-active 且 visible 的 frame 收键盘（F4.4）。"
+  (and (eq (frame-focus-state frame) :active)
+       (eq (frame-visibility frame) :visible)))
 
 ;;; cursor registry：frame 只持弱索引式登记；owner 仍是 view/session。
 (defun register-cursor (frame cursor)

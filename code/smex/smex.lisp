@@ -424,11 +424,11 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
          (before (and port (ignore-errors (clim:port-keyboard-input-focus port))))
          (target (or target (smex-focus-frame-restore-target frame))))
     (when (and port target)
-      (setf (clim:port-keyboard-input-focus port) target))
+      (eikonal.clim:activate-sheet-input-focus target))
     (lambda ()
       (when (and port before)
         (ignore-errors
-          (setf (clim:port-keyboard-input-focus port) before))))))
+          (eikonal.clim:activate-sheet-input-focus before))))))
 
 (defvar *smex-focus-frames* (make-hash-table :test #'eq)
   "frame -> M-x modal binding 宿主。每 frame 同时只有一次 M-x。")
@@ -472,8 +472,8 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   (let* ((focus (gethash frame *smex-focus-frames*))
          (binding (and focus (eikonal.focus:current-binding focus))))
     (when (and focus binding)
-      (setf (clim:port-keyboard-input-focus (smex-focus-frame-port focus))
-            (eikonal.focus:binding-event-target binding))
+      (eikonal.clim:activate-sheet-input-focus
+       (eikonal.focus:binding-event-target binding))
       t)))
 
 ;;; ---------------------------------------------------------------------------

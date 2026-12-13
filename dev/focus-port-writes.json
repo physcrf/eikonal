@@ -1,28 +1,5 @@
 {
-  "total": 13,
-  "by_file": {
-    "code/gui/clim-esa/document-surface-hit-test.lisp": {
-      "legacy-or-transitional": 1
-    },
-    "code/gui/clim-esa/gui-events.lisp": {
-      "os-focus-restore": 2
-    },
-    "code/gui/clim-esa/gui-layout.lisp": {
-      "binding": 2
-    },
-    "code/gui/clim-esa/isearch.lisp": {
-      "binding": 2
-    },
-    "code/gui/clim-esa/question-focus.lisp": {
-      "binding": 3
-    },
-    "code/smex/smex.lisp": {
-      "binding": 3
-    }
-  },
-  "categories": {
-    "binding": 10,
-    "legacy-or-transitional": 1,
-    "os-focus-restore": 2
-  }
+  "total": 0,
+  "by_file": {},
+  "categories": {}
 }

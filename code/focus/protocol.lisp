@@ -351,7 +351,19 @@ table/formula 的 wrapper 每次 `navigable-at` 都新建，`EQ` 会把同一个
   (:documentation "FRAME 当前的 live binding；栈空 NIL。"))
 
 (defgeneric frame-focus-state (frame)
-  (:documentation "FRAME 的 OS 焦点：:active / :inactive / :hidden。"))
+  (:documentation "FRAME 的 OS 焦点：:active / :inactive（不含可见性）。"))
+
+(defgeneric frame-visibility (frame)
+  (:documentation
+   "FRAME 的可见性：:visible / :obscured / :minimized / :hidden。
+
+与 FRAME-FOCUS-STATE 正交：失焦不改可见性，最小化改可见性但保留 binding。")
+  (:method ((frame t))
+    (declare (ignore frame))
+    :visible))
+
+(defgeneric (setf frame-visibility) (value frame)
+  (:documentation "设置 FRAME 的可见性；只改可见性，不搬 binding/port focus。"))
 
 (defgeneric handle-frame-focus (frame state)
   (:documentation "OS/WM 焦点事件唯一入口；只改状态，不搬 binding。"))

@@ -97,13 +97,16 @@
                      frame :records nil :trace 0)))
             (setf (getf cl-user::*result* :ui-frame-focus)
                   (getf (getf ui :focus) :frame-focus)))
-          ;; 状态 API：hidden / inactive 都能读回。
-          (eikonal.focus:handle-frame-focus frame :hidden)
+          ;; F4.4：焦点与可见性正交。hidden 只改 visibility，focus 仍是 :active，
+          ;; 但 frame-accepts-key-p 必须拒绝；最小化事件再标 :inactive。
+          (setf (eikonal.focus:frame-visibility frame) :hidden)
+          (setf (getf cl-user::*result* :visibility-hidden)
+                (eikonal.focus:frame-visibility frame))
           (setf (getf cl-user::*result* :state-hidden)
                 (eikonal.focus:frame-focus-state frame))
           (setf (getf cl-user::*result* :accepts-hidden)
                 (eikonal.focus:frame-accepts-key-p frame))
-          ;; minimize / restore 事件走 frame-focus-state。
+          ;; minimize / restore 事件走 visibility + focus。
           (eikonal.clim:handle-event
            sheet
            (make-instance
@@ -111,12 +114,16 @@
           (sleep 0.05)
           (setf (getf cl-user::*result* :state-iconified)
                 (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :visibility-iconified)
+                (eikonal.focus:frame-visibility frame))
           (eikonal.clim:handle-event
            sheet
            (make-instance
             'eikonal.clim.backend:window-manager-deiconify-event :sheet sheet))
           (setf (getf cl-user::*result* :state-deiconified)
                 (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :visibility-deiconified)
+                (eikonal.focus:frame-visibility frame))
           (eikonal.focus:handle-frame-focus frame :active)
           (setf (getf cl-user::*result* :done) t)))
     (error (condition)
@@ -170,16 +177,26 @@
                     (format nil "target=~s port=~s"
                             (getf result :target)
                             (getf result :port-after)))
-             (check ":hidden 状态可读"
-                    (eq :hidden (getf result :state-hidden)))
-             (check ":hidden 时不收键"
+             (check "visibility :hidden 可读（focus 仍是 :active）"
+                    (and (eq :hidden (getf result :visibility-hidden))
+                         (eq :active (getf result :state-hidden)))
+                    (format nil "vis=~s focus=~s"
+                            (getf result :visibility-hidden)
+                            (getf result :state-hidden)))
+             (check "visibility :hidden 时不收键"
                     (not (getf result :accepts-hidden)))
-             (check "最小化事件标 :hidden"
-                    (eq :hidden (getf result :state-iconified))
-                    (format nil "state=~s" (getf result :state-iconified)))
-             (check "恢复窗口后标 :inactive"
-                    (eq :inactive (getf result :state-deiconified))
-                    (format nil "state=~s" (getf result :state-deiconified)))
+             (check "最小化事件：visibility :minimized + focus :inactive"
+                    (and (eq :minimized (getf result :visibility-iconified))
+                         (eq :inactive (getf result :state-iconified)))
+                    (format nil "vis=~s focus=~s"
+                            (getf result :visibility-iconified)
+                            (getf result :state-iconified)))
+             (check "恢复窗口后 visibility :visible、focus 仍 :inactive"
+                    (and (eq :visible (getf result :visibility-deiconified))
+                         (eq :inactive (getf result :state-deiconified)))
+                    (format nil "vis=~s focus=~s"
+                            (getf result :visibility-deiconified)
+                            (getf result :state-deiconified)))
              )))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.2)

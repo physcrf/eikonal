@@ -31,11 +31,11 @@
          ;; 关闭（TARGET NIL）恢复打开前的窗格；不是恢复 "before"（那是本层窗格）。
          (target (or target (question-focus-frame-restore-target frame))))
     (when (and port target)
-      (setf (eikonal.clim:port-keyboard-input-focus port) target))
+      (eikonal.clim:activate-sheet-input-focus target))
     (lambda ()
       (when (and port before)
         (ignore-errors
-          (setf (eikonal.clim:port-keyboard-input-focus port) before))))))
+          (eikonal.clim:activate-sheet-input-focus before))))))
 
 (defun %question-refresh-caret-pane (frame)
   "模态开关后重画底层 caret 所在窗格：隐藏/恢复不只影响下一次绘制。"
@@ -90,9 +90,8 @@
     (when (and focus cursor)
       (cond
         ((and binding (eq cursor (eikonal.focus:binding-cursor binding)))
-         (setf (eikonal.clim:port-keyboard-input-focus
-                (question-focus-frame-port focus))
-               (question-focus-frame-event-target focus))
+         (eikonal.clim:activate-sheet-input-focus
+          (question-focus-frame-event-target focus))
          t)
         (t
          (question-focus-open frame cursor

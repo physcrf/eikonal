@@ -143,11 +143,11 @@
                              (eikonal.clim:port-keyboard-input-focus port))))
          (target (or target (isearch-focus-frame-restore-target frame))))
     (when (and port target)
-      (setf (eikonal.clim:port-keyboard-input-focus port) target))
+      (eikonal.clim:activate-sheet-input-focus target))
     (lambda ()
       (when (and port before)
         (ignore-errors
-          (setf (eikonal.clim:port-keyboard-input-focus port) before))))))
+          (eikonal.clim:activate-sheet-input-focus before))))))
 
 (defvar *isearch-focuses* (make-hash-table :test #'eq)
   "frame -> I-search modal binding 宿主。")

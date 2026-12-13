@@ -326,6 +326,8 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
         (setf (focus-context-selection context)
               (cons (cursor-anchor cursor)
                     (copy-list (cursor-marks cursor))))
+        (when (typep cursor 'text-cursor)
+          (setf (focus-context-goal context) (text-cursor-goal cursor)))
         (let ((location (cursor-location cursor)))
           (when location
             (setf (focus-context-focus-state context)
@@ -394,7 +396,9 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
         (let ((selection (focus-context-selection context)))
           (when (consp selection)
             (setf (cursor-anchor cursor) (car selection))
-            (setf (cursor-marks cursor) (copy-list (cdr selection)))))))
+            (setf (cursor-marks cursor) (copy-list (cdr selection)))))
+        (when (typep cursor 'text-cursor)
+          (setf (text-cursor-goal cursor) (focus-context-goal context)))))
     context))
 
 ;;; ---------------------------------------------------------------------------

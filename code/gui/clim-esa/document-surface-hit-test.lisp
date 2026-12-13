@@ -345,7 +345,7 @@ QUESTION-FOCUS-* 在 EIKONAL.EDITOR.CHAT 里，比本文件晚加载；这里运
           (let ((minibuffer (and frame (eikonal.clim:frame-standard-input frame)))
                 (port (and frame (eikonal.clim:port frame))))
             (when (and port minibuffer)
-              (setf (eikonal.clim:port-keyboard-input-focus port) minibuffer)))))))
+              (eikonal.clim:activate-sheet-input-focus minibuffer)))))))
 
 (defun %document-surface-soft-wrap-side-at-y (pane layout position y)
   "点击/拖到版面 Y 时软换行边界该用哪一侧：目标行不是默认侧 → :NEXT。

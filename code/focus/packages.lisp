@@ -228,6 +228,7 @@
    #:current-binding
    #:frame-binding-stack
    #:frame-focus-state
+   #:frame-visibility
    #:frame-focus-generation
    #:frame-last-transition
    #:frame-transition-in-flight

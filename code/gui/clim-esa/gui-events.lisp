@@ -64,29 +64,39 @@ EVAL-LOG。"
 (defmethod eikonal.focus:frame-focus-state ((frame eikonal))
   (frame-os-focus-state frame))
 
+(defmethod eikonal.focus:frame-visibility ((frame eikonal))
+  (slot-value frame 'visibility))
+
+(defmethod (setf eikonal.focus:frame-visibility) (value (frame eikonal))
+  (check-type value (member :visible :obscured :minimized :hidden))
+  (setf (slot-value frame 'visibility) value)
+  value)
+
 (defmethod eikonal.focus:handle-frame-focus ((frame eikonal) state)
-  (check-type state (member :active :inactive :hidden))
+  (check-type state (member :active :inactive))
   (setf (frame-os-focus-state frame) state)
   state)
 
 (defmethod eikonal.clim:handle-event :after
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
      (event eikonal.clim.backend:window-manager-deiconify-event))
-  "恢复窗口：从 :hidden 先回到 :inactive；真正的 :active 等 WM focus-gained。"
+  "恢复窗口：可见性回到 :visible；真正的 :active 等 WM focus-gained。"
   (declare (ignore event))
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
-    (when (and (typep frame 'eikonal)
-               (eq (eikonal.focus:frame-focus-state frame) :hidden))
-      (eikonal.focus:handle-frame-focus frame :inactive))))
+    (when (typep frame 'eikonal)
+      (setf (eikonal.focus:frame-visibility frame) :visible)
+      (when (eq (eikonal.focus:frame-focus-state frame) :active)
+        (eikonal.focus:handle-frame-focus frame :inactive)))))
 
 (defmethod eikonal.clim:handle-event :after
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
      (event eikonal.clim.backend:window-manager-iconify-event))
-  "最小化：标 :hidden（保留 binding，但不收键/不更新 IME）。"
+  "最小化：visibility :minimized + focus :inactive；保留 binding/不更新 IME。"
   (declare (ignore event))
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
-      (eikonal.focus:handle-frame-focus frame :hidden))))
+      (setf (eikonal.focus:frame-visibility frame) :minimized)
+      (eikonal.focus:handle-frame-focus frame :inactive))))
 
 (defmethod eikonal.clim:handle-event :after
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
@@ -117,8 +127,8 @@ CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），�
   "OS 焦点回来时：标 :active；真正从失焦恢复时把键盘焦点还给 activity pane。
 
 只在“之前不是 active”的恢复上接管；启动/重复 focus-gained 不抢用户焦点。
-`(setf (port-keyboard-input-focus port) top-level-sheet)` 在 CLIM 里会解析成
-top-level sheet 记着的 focused-sheet，所以不能靠 current == sheet 判断。"
+`ACTIVATE-SHEET-INPUT-FOCUS`/`DEACTIVATE-SHEET-INPUT-FOCUS` 是 CLIM 的公共入口，
+所以不能靠 current == sheet 判断。"
   (declare (ignore event))
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
@@ -152,7 +162,7 @@ OS focus-gained、点击换分窗都走这里；模态浮层打开时不抢焦�
                     (find-if (lambda (entry) (getf entry :modal))
                              (frame-chat-overlays frame)))))
       (when (and port pane (null modal))
-        (setf (eikonal.clim:port-keyboard-input-focus port) pane)
+        (eikonal.clim:activate-sheet-input-focus pane)
         pane))))
 
 (defvar *frame-ime-anchors* (make-hash-table :test #'eq)
@@ -295,13 +305,13 @@ isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-targe
   frame)
 
 (defmethod eikonal.clim:disable-frame :after ((frame eikonal))
-  "最小化/禁用：:hidden（binding 保留，输入暂停）。"
-  (eikonal.focus:handle-frame-focus frame :hidden))
+  "禁用/隐藏：visibility :hidden + focus :inactive；binding 保留。"
+  (setf (eikonal.focus:frame-visibility frame) :hidden)
+  (eikonal.focus:handle-frame-focus frame :inactive))
 
 (defmethod eikonal.clim:enable-frame :after ((frame eikonal))
-  "从最小化恢复：先 :inactive；真正的 :active 等 WM focus-gained。"
-  (when (eq (eikonal.focus:frame-focus-state frame) :hidden)
-    (eikonal.focus:handle-frame-focus frame :inactive)))
+  "从隐藏恢复：visibility :visible；真正 :active 等 WM focus-gained。"
+  (setf (eikonal.focus:frame-visibility frame) :visible))
 
 (defmethod eikonal.clim:frame-exit :after ((frame eikonal))
   "frame 退出后从多 frame 焦点 registry 摘掉。"

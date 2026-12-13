@@ -213,7 +213,9 @@ history。懒建；active pane 是唯一 active context。")
    ;; FM1.3：OS/frame 焦点。CLIM 目前只在 focus-gained 发事件，focus-lost 被忽略；
    ;; 这里先存状态，失焦暂停 IME/blink 等 FM1.3 后续接。
    (os-focus-state :accessor frame-os-focus-state :initform :active
-                   :documentation "OS 焦点：:active / :inactive / :hidden。")
+                   :documentation "OS 焦点：:active / :inactive（F4.4 起不含可见性）。")
+   (visibility :accessor frame-visibility :initform :visible
+                     :documentation "可见性：:visible/:obscured/:minimized/:hidden；与焦点正交。")
    ;; 当前这一轮补全（见 COMPLETION.LISP）。会话活着时按键查 completion-table，
    ;; 候选框由 VIEW 画在光标下面；NIL 表示没有会话。
    (completion-session :accessor frame-completion-session :initform nil
@@ -823,11 +825,11 @@ returned with TIMED-OUT true.
                              (eikonal.clim:port-keyboard-input-focus port))))
          (target (or target (ask-pane-focus-frame-restore-target frame))))
     (when (and port target)
-      (setf (eikonal.clim:port-keyboard-input-focus port) target))
+      (eikonal.clim:activate-sheet-input-focus target))
     (lambda ()
       (when (and port before)
         (ignore-errors
-          (setf (eikonal.clim:port-keyboard-input-focus port) before))))))
+          (eikonal.clim:activate-sheet-input-focus before))))))
 
 (defun %ask-pane-refresh-caret-pane (frame)
   (let ((pane (ignore-errors

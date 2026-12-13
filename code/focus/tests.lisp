@@ -1687,3 +1687,20 @@
       (focus-pop-modal manager)
       (is (eq (focus-context-id child) (focus-manager-active-id manager)))
       (is (= 3 (location-position (cursor-location cursor-a)))))))
+
+(test focus-pane-a-b-a-restores-selection-and-goal
+  (multiple-value-bind (manager cursor-a)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let ((anchor (make-location :navigable (location-navigable (cursor-location cursor-a))
+                                 :position 2 :revision 0)))
+      (setf (cursor-anchor cursor-a) anchor
+            (cursor-selection-active-p cursor-a) t
+            (text-cursor-goal cursor-a) '(:goal 7))
+      (focus-snapshot-active manager)
+      (focus-activate manager :b)
+      ;; B has its own state; A's snapshot must survive.
+      (focus-activate manager :a)
+      (is (location= anchor (cursor-anchor cursor-a)))
+      (is (equal '(:goal 7) (text-cursor-goal cursor-a)))
+      (is (eq :a (focus-manager-active-id manager))))))
