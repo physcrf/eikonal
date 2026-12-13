@@ -136,6 +136,11 @@
         (format t "~&=== BUILD-OK ===~%"))
     (error (c)
       (format t "~&=== BUILD-FAILED: ~a ===~%" c)
+      ;; 部分 fasl 缓存（构建被中断，或两个 build 抢写 _eikonal-fasl）会让
+      ;; eikonal.clim 的 SDL2 FFI class 缺失，表现为 rect.lisp 编译时报
+      ;; no class named EIKONAL.SDL2.FFI:SDL-POINT。清掉缓存重跑即可，源码没问题。
+      (when (search "EIKONAL.SDL2.FFI" (princ-to-string c))
+        (format t "=== 提示：可能是部分 fasl 缓存损坏；删 _eikonal-fasl（保留 .keep）后重跑 ./run.sh ===~%"))
       (uiop:quit 2))))
 
 ;;; Assert that the core really did not drag any package in: packages are

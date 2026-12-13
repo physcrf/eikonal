@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 启动失败恢复（部分 fasl 缓存）**：清理 `_eikonal-fasl` 后如果 build
+  被中断，或两个 build 抢写同一缓存，`eikonal.clim` 的 SDL2 FFI class 会缺失，
+  表现为 `rect.lisp` 编译时报 **no class named EIKONAL.SDL2.FFI:SDL-POINT**、
+  `BUILD-FAILED`。源码没有问题；清掉 `_eikonal-fasl`（保留 `.keep`）重跑即可。
+  `run.lisp` 的 BUILD-FAILED 现在对这个条件额外打印清缓存提示。验证：清缓存后
+  冷构建 **BUILD-OK**、热构建 **BUILD-OK（0 own warnings）**；离屏开窗
+  （`SDL_VIDEODRIVER=offscreen`）SDL2 loop 启动、window shown，`--no-dev` 与
+  `EIKONAL_REPL_SOCKET=0` 两种启动路径都正常。
+
 - **2026-12-13 仓库清理与文档对齐（L1）**：清掉可重建的中间产物
   `_eikonal-fasl/`（约 200M）、`dist/`（8.7M）、仓库内 `.scratch/`、4 个散落
   `.fasl` 与 `__pycache__`；工作区 `.scratch/lead-fasl`（58M）一并清掉。
