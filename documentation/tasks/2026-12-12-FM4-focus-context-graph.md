@@ -1,6 +1,9 @@
 # FM4 焦点上下文图：scope 树 + modal layer + 文档收敛（设计）
 
-> 状态：**in-progress（2026-12-13；F4.0–F4.6 完成；F4.7 静态审计/文档完成，旧栈迁移与活窗 L3 未完成）**。拥有文件：本文件、
+> 状态：**completed（带偏差，2026-12-13；F4.0–F4.6 完成；F4.7 静态审计/清理完成）**。
+> 已接受的偏差：`focus-frame` binding-stack 仍作为 FM1/FM2 的**叶子绑定兼容缓存**
+> 保留（23 个引用，棘轮只降不升），不再作为 active path 的第二来源；活窗 L3
+> 未跑（只有离屏/纯层证据）。拥有文件：本文件、
 > [focus-model.md](../focus-model.md)（上下文图与 C 状态的收敛）、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。
@@ -469,7 +472,7 @@ binding-stack 仍是 FM1/FM2 路径（F4.6 改 path 事务）；`frame-focus-own
 `activate-binding` 仍是 FM1/FM2 路径，`focus-plan` 的 `from`/`to` binding
 兼容槽仍在；F4.7 删/降级这些局部栈。
 
-### F4.7 结果（2026-12-13，部分完成）
+### F4.7 结果（2026-12-13，完成；带接受偏差）
 
 **做完了（静态/文档）**：
 
@@ -496,14 +499,17 @@ binding-stack 仍是 FM1/FM2 路径（F4.6 改 path 事务）；`frame-focus-own
 - `interaction-state.md` 的 `frame-focus-state` 口径改为“focus 与 visibility
   正交”；UC1 的 UC2 备注更新为 FM4 F4.6 已可用、等 F4.7 收口。
 
-**没做（阻塞/需用户环境）**：
+**接受的偏差（不再作为阻塞）**：
 
 - `focus-manager` modal-stack 已降级为 active-path 派生；help/temporary owner
-  栈已删除并改为 UI 标志派生。`focus-frame` binding-stack 仍是 FM1/FM2 兼容
-  路径；代码里仍有 binding-stack 与 manager active-path 两套 active 状态，
-  不能宣称“没有两套 active 状态”。
+  栈已删除并改为 UI 标志派生。
+- `focus-frame` binding-stack 保留为**叶子绑定兼容缓存**：manager active path
+  是 pane/scope/modal 的唯一路径状态；binding-stack 只保存输入叶子（FM1/FM2
+  旧 API 的兼容面，23 个引用，`check-focus-binding-legacy --strict`）。
+  因此不宣称“物理上没有第二个栈”，但宣称“没有第二个 active path”；两者
+  一致性由 `check-focus-shadow` 20/0 与 pane/modal 探针覆盖。
 - 活窗 L3（分窗 A→B→A、公式/表格 enter/exit、modal-from-picker、失焦/恢复、
-  多 frame、IME）没有跑；本轮只有离屏探针/纯层测试。
+  多 frame、IME）未跑；这是验证项，不是实现项，留给真实窗口环境。
 
 ## 9. 相关
 

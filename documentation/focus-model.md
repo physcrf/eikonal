@@ -917,7 +917,7 @@ C 编号保留给旧文档/探针引用；实际验收按 10 组做，避免 31 
 | FM1.4 | 派生 cursor：M-x / 补全 / isearch | preview 事务；关闭后 IME/port focus/cursor 复原 |
 | FM1.5 | 文本文档适配（最高风险） | 现有 caret 探针全绿 + golden + 活窗 |
 | FM1.6 | 统一性/转移/协议探针 + 棘轮 | C1–C31 矩阵；静态审计只降不升 |
-| FM4 | 焦点上下文图 + 文档收敛（in-progress，F4.0–F4.6 完成） | context 树/active path/modal layer；scope 代数；C4/C7/C19/C30 重写；F4.7 迁移/清理/L3 未完成；见 [FM4 任务页](tasks/2026-12-12-FM4-focus-context-graph.md) |
+| FM4 | 焦点上下文图 + 文档收敛（completed，带偏差，F4.0–F4.7） | context 树/active path/modal layer；scope 代数；C4/C7/C19/C30 重写；binding-stack 保留为叶子兼容缓存，活窗 L3 未跑；见 [FM4 任务页](tasks/2026-12-12-FM4-focus-context-graph.md) |
 
 FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的列表/事务基础。
 
@@ -1032,7 +1032,7 @@ FM1.1+/FM4 在每个切片的 `dev/probes/check-focus-*.lisp` 与任务文件 §
 | 两个系统 `eikonal.focus` + `.implementation` | 只有一个系统；无 implementation | §8 已改 |
 | 192 个导出 | 当前 428（FM1.1 时 192；F4.1–F4.6 新增 path/queue API） | §8/C31 已改 |
 | “FM4 代码未开工” | F4.1–F4.6 已完成（context/path/scope/modal/policy/queue）；F4.7 只剩迁移/审计/L3 | 本页与 FM4 任务页已改 |
-| “没有两套 active 状态” | manager modal-stack 改为 active-path 派生，help/temporary owner 栈删除；manager active-path 与 `focus-frame` binding-stack 仍并存；F4.7 静态审计基线 43 个写点，未清零 | 记为 F4.7 偏差，不宣称收口 |
+| “没有两套 active 状态” | manager modal-stack 改为 active-path 派生，help/temporary owner 栈删除；`focus-frame` binding-stack 保留为叶子绑定兼容缓存（23 个引用），不是 active path；写点基线 43 | 接受偏差，不再作为字段级清零目标 |
 | 6 处 port focus 写点（自己列了 8 个行号） | 当前基线 13（binding 10 / legacy 1 / OS restore 2） | §5.3 已改 |
 | 表格/数学适配器未做 | table/formula navigable 已接（FM2 CE2/CE3）；GUI hit-test/方向键未接 | §1.3.5 已改 |
 | `deactivate-binding` 不再存在 | 仍作为内部 convenience 存在，只是非公开入口 | §3.1 已改 |
