@@ -6,6 +6,6 @@
  :sdl2 "2.32.10"
  :quicklisp-dist "2026-01-01"
  :checkouts
-  ((:name "eikonal" :commit "b792f0fd" :version "1.0.0")
+  ((:name "eikonal" :commit "72061ed1" :version "1.0.0")
    (:name "eikonal.clim" :commit "86d813d" :version "1.0.0")
    (:name "eikonal.harness" :commit "59a30a1" :version "0.1.0")))
