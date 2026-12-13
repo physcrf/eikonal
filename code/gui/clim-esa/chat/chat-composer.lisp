@@ -481,6 +481,17 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
             (floor (- outer-r outer-l) 2)
             (floor (- outer-b outer-t) 2))))
 
+(defvar *chat-composer-decorating* nil
+  "True while CHAT-RESTROKE-COMPOSER-DECORATION is drawing.
+
+Moving/resizing the task-bar action buttons inside the decoration pass sets their
+sheet transformation, which CLIM repaints; the composer's REPAINT-SHEET :after
+then asks for the decoration again.  The geometry can differ by a pixel each pass
+(the buttons are moved before the repaint settles), so without this guard the
+chain is unbounded: 2026-12-13 typing 继续 then Enter exhausted the control stack
+in CHAT-DRAW-COMPOSER-DECORATION → CHAT-COMPOSER-SYNC-TASK-BUTTONS → REPAINT-SHEET.
+The outer pass owns the decoration; nested passes are a no-op.")
+
 (defun chat-draw-composer-decoration (pane &key (task-bar t))
   "把 composer 的边框与阴影画在**子树之后**（装饰层）。
 
@@ -621,11 +632,17 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
                      (chat-sheet-y-at-device-y pane inner-b)
                      ;; 卡片自己不是流，量字要借输入窗格（它有 medium）。
                      :measure (frame-chat-input frame))))
-              (setf (chat-composer-task-regions pane) regions)
-              (chat-composer-sync-task-buttons pane regions))))
+              ;; 只有命中区变了才动子窗格：MOVE-SHEET/RESIZE-SHEET 会触发
+              ;; REPAINT-SHEET，而这里本身就在 REPAINT-SHEET :AFTER 里面。命中区
+              ;; 相同的重复同步会把装饰 pass 推进下一轮（2026-12-13 栈爆），见
+              ;; `*CHAT-COMPOSER-DECORATING*`。
+              (unless (equal regions (chat-composer-task-regions pane))
+                (setf (chat-composer-task-regions pane) regions)
+                (chat-composer-sync-task-buttons pane regions)))))
         (progn
-          (setf (chat-composer-task-regions pane) nil)
-          (chat-composer-sync-task-buttons pane nil)))))
+          (unless (null (chat-composer-task-regions pane))
+            (setf (chat-composer-task-regions pane) nil)
+            (chat-composer-sync-task-buttons pane nil))))))
 
 (defmethod eikonal.clim:repaint-sheet :after ((pane chat-composer-pane) region)
   "整棵子树画完之后补装饰（CH1-C 的 decoration pass）。
@@ -662,15 +679,17 @@ REGION 因此不再使用。"
 PANE 是 `CHAT-COMPOSER-PANE`。裁剪区为什么不要，见下面 `REPAINT-SHEET :AFTER` 的说明。
 composer 自己的重绘和**输入窗格**的重绘都要叫它 —— 输入窗格那一遍会把上两个圆角的弧
 擦成白（见 `CHAT-INPUT-PANE` 的同名方法）。"
-  (when (and (eikonal.clim:sheet-grafted-p pane)
-             (eikonal.clim:sheet-medium pane))
-    (multiple-value-bind (outer-l outer-t outer-r outer-b)
-        (chat-composer-ring-device-rect pane)
-      (when (and outer-l
-                 (>= (- outer-r outer-l) 2)
-                 (>= (- outer-b outer-t) 2))
-        ;; CG6.6：装饰层的临时裁剪走 CLIM 的 WITH-DRAWING-CLIP（不继承旧
-        ;; clip，和原来把 clip 设成 +EVERYWHERE+ 等价）。
-        (eikonal.clim:with-drawing-clip
-            (pane eikonal.clim:+everywhere+ :intersect nil)
-          (chat-draw-composer-decoration pane :task-bar task-bar))))))
+  (unless *chat-composer-decorating*
+    (let ((*chat-composer-decorating* t))
+      (when (and (eikonal.clim:sheet-grafted-p pane)
+                 (eikonal.clim:sheet-medium pane))
+        (multiple-value-bind (outer-l outer-t outer-r outer-b)
+            (chat-composer-ring-device-rect pane)
+          (when (and outer-l
+                     (>= (- outer-r outer-l) 2)
+                     (>= (- outer-b outer-t) 2))
+            ;; CG6.6：装饰层的临时裁剪走 CLIM 的 WITH-DRAWING-CLIP（不继承旧
+            ;; clip，和原来把 clip 设成 +EVERYWHERE+ 等价）。
+            (eikonal.clim:with-drawing-clip
+                (pane eikonal.clim:+everywhere+ :intersect nil)
+              (chat-draw-composer-decoration pane :task-bar task-bar))))))))

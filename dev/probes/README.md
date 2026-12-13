@@ -105,6 +105,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-chat-live.lisp` | CG1.4：实时窗格 `updating-output`（同内容重画 AE=0、内容变化重画 AE>0；5 项） |
 | `check-chat-transcript-records.lisp` | CG1.4：聊天转录 pane 默认 record path（history 非空、与 scene 截图 AE=0；4 项） |
 | `check-event-queue.lisp` | CG1.5：frame 层次共享 top-level event queue（top/editor/minibuffer 同一 queue；3 项） |
+| `check-composer-decoration-recursion.lisp` | 2026-12-13：装饰 pass 里移动任务条动作按钮会触发 `REPAINT-SHEET`；假 task-bar 下同区重复同步必须只画一轮（旧代码递归到栈爆）；3 项 |
 | `check-task-bar-buttons.lisp` | CG1.6：任务条动作按钮是 composer 的 ICON-BUTTON-PANE 子窗格（3 个、父窗格/清空；6 项） |
 | `check-pointer-input-context.lisp` | CG1.5：`CALL-WITH-POINTER-INPUT-CONTEXT` 只装 context/handler、不改 input-wait-test（4 项） |
 | `check-block-click-translator.lisp` | CG1.5：块 presentation 左键 translator → 普通 document click（caret 0→10；4 项） |

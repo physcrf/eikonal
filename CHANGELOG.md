@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 输入「继续」回车后闪退（fixed）**：聊天卡片装饰 pass 里
+  `CHAT-COMPOSER-SYNC-TASK-BUTTONS` 会移动任务条动作按钮，`(setf
+  sheet-transformation)` 触发 composer 重画，`:after` 又调装饰 pass，形成无界递归；
+  用户 2026-12-13 现场是控制栈耗尽（`CHAT-DRAW-COMPOSER-DECORATION` →
+  `CHAT-COMPOSER-SYNC-TASK-BUTTONS` → `REPAINT-SHEET` → …）。现在装饰 pass 加
+  `*CHAT-COMPOSER-DECORATING*` 重入保护；任务条只在命中区真的变了时才同步按钮，
+  相同命中区不再推下一轮。新探针 `check-composer-decoration-recursion`（**3/0**，
+  假 task-bar 下只画一轮）；`check-task-bar-buttons` **6/0**；`make test`
+  **383/0**；`EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**（0 own warnings）。
+
 - **2026-12-13 lisp-master 改为「行动优先、直接回答」**：默认 persona 的第一行身份
   不变（状态栏仍是 `Lisp master`）；正文从「先读约定再提改动」改为「先读约定，然后
   直接查/改/跑，不要先讲计划」；`Output shape` 从
