@@ -16,7 +16,7 @@
 
 ## 现场
 
-- 探针：[check-caret-escape.lisp](../../dev/probes/check-caret-escape.lisp)
+- 探针：[check-caret-escape.lisp](../../../dev/probes/check-caret-escape.lisp)
   - fixture：文字 + 三行引用块 + 三行代码卡片 + 列表项里嵌套引用块 + 两行两列表格
   - 189 个可达停点；每个起点连按 ↑/↓ 四步、→/← 六步
   - 修前：13 处纵向不单调（首例 `(6 2)` 上两步 y 不变）

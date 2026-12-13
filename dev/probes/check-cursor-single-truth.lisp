@@ -3,7 +3,7 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
 ;;;     --load dev/probes/check-cursor-single-truth.lisp
 ;;;
-;;; UC1 的合同（documentation/tasks/2026-12-12-UC1-document-cursor-projection.md
+;;; UC1 的合同（batch11 包内 UC1 任务页
 ;;; §0.3/§0.4/§2）：
 ;;;   - 文档 cursor 是 `eikonal.focus:text-cursor`，`document-cursor` 只做兼容子类；
 ;;;   - 同一 session 的 GUI `current-cursor` 与 `session-focus-cursor` 是同一个对象；

@@ -2,7 +2,7 @@
 ;;;
 ;;;   sbcl --non-interactive --load dev/probes/check-document-content-truth.lisp
 ;;;
-;;; 口径（tasks/2026-12-12-UC1-document-cursor-projection.md §0.5、§D1）：
+;;; 口径（batch11 包内 UC1 任务页 §0.5、§D1）：
 ;;;   `:BUFFER` / `:TREE` 的权威源是 document/buffer 的节点树；
 ;;;   `:BUILDER`/chat 的权威源是 builder/message list，document 是投影；
 ;;;   layout cache / text index / record / plain text 都是派生，按自己的键失效，

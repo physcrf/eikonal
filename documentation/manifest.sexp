@@ -1,12 +1,12 @@
 (:format 1
- :generated "2026-12-09T23:49:01"
- :commit "e4e5c20b"
+ :generated "2026-12-13T09:26:44"
+ :commit "8d352dee"
  :product-version "mixed"
  :released-version "1.0.0"
  :package-api 14
- :systems 39
- :files 439
- :documents 40
+ :systems 40
+ :files 468
+ :documents 45
  :api (:surface-version 32 :exported 80 :stable 67 :experimental 5 :internal 8)
  :packages (
    (:name "math" :version "1.0.0" :api-version 13)

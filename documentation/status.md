@@ -1,8 +1,9 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-11（SD1/RK1/EA1 完成；CG4 收口，带偏差：页窗口 retained content、
-> 光标/选区记录独立、overlay adapter、manual rack 例外、字体多级链；50 字 ≤2 块、
-> 独立 overlay pane、图片仿射/device recording/拖拽仍是缺口，见 §3/§4）。
+> 状态：current；最后核对：2026-12-13（CG6/FM4/UC1 完成并归档 batch11：CLIM 投影运行时、
+> 焦点上下文图与 binding 叶子、document/cursor/selection/projection；port 写点 0、
+> `eikonal.focus` 导出面 428；UC2（binding 状态接入）未开；活窗 L3 未跑。旧缺口
+> 50 字 ≤2 块、独立 overlay pane、图片仿射/device recording/拖拽仍见 §3/§4）。
 > 2026-12-08（IS1.0–1.6 完成，真实窗口工具回合 43/0；NL1.0–1.7 完成；D 接受、
 > V 完成；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
@@ -281,6 +282,12 @@ API（`LAYOUT-STOP-GEOMETRY`/`LAYOUT-GAP-AT-PIXEL`，放置走 `GOTO-POSITION`�
 
 ### 3.1 document / 编辑区
 
+- **焦点/投影/光标三条线已收口（2026-12-13，batch11）**：FM4 的 context 树/
+  active path/modal layer/binding 叶子已落；CG6 的 damage 队列/projection-pane/
+  decoration/interaction/focus API 已落，caret/selection 不再进内容 history；
+  UC1 的 document/cursor/selection/projection 统一已落。port 写点 **0**、
+  `eikonal.focus` 导出 **428**。剩余是 UC2（cursor/selection/goal 接进 binding
+  叶子）、presentation 有效性与活窗 L3；`.md` 第二份文本仍跨仓单独开窗。
 - **CM3 光标缝隙模型已完成（2026-12-10，batch7）**：位置/几何/命中/移动/退格
   统一到缝隙代数、内容行索引与停靠点几何；同容器嵌套 replace 与 plain/rendered
   文本投影落地。旧 `layout-caret` 家族已删；模型见
@@ -569,10 +576,11 @@ package api 14）。
 
 ## 4. 下一步
 
-- **收敛路线图（2026-12-03）**：[roadmap.md](roadmap.md) 登记 A–I 九条线：页面语料、
-  运行时安全、harness 收口、编辑器债、API/版本/系统、构建复现、验证文档、范围决策、
-  去重与单一事实源。任务清单已拆到 [tasks/](tasks/README.md)，路线图只保留验收场景、
-  波次与依赖；唯一验收场景见 §0；范围冻结已于 2026-12-06 解除。
+- **当前下一步（2026-12-13）**：CG6/FM4/UC1 已完成并归档 batch11；下一项是
+  **UC2**（UC1.8 的 binding 状态接入），FM4 的 binding 叶子与 `focus-state`/path
+  事务已就绪。开窗前按 [tasks/README.md](tasks/README.md) §0 建任务文件并登记。
+- **收敛路线图（2026-12-03，已完成）**：[roadmap.md](roadmap.md) 登记 A–I 九条线；
+  路线图只保留验收场景、波次与依赖，已完成并关闭；唯一验收场景见 §0。
 - **AT1 数学阵列/表格**（2026-12-01）已完成并归档：`array*` / `layout-grid` /
   `:cell-style` / 列跨度、`array`/`aligned` 模板与阵列行列命令、文档表格
   `:aligns` 单真源与 `tabular` 列规格。AT1.6 `math-align`（行号/行级断页）

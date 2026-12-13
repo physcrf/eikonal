@@ -3,7 +3,7 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
 ;;;     --load dev/probes/check-child-focus-routing.lisp
 ;;;
-;;; 合同（tasks/2026-12-12-UC1-document-cursor-projection.md §D5、UC1.5）：
+;;; 合同（batch11 包内 UC1 任务页 §D5、UC1.5）：
 ;;;   - 表格 Tab/Shift-Tab 与公式方向键都走 `DOCUMENT-SURFACE-FOCUS-MOVE`；
 ;;;   - `INLINE-OBJECT-MOVE` 只做公式内部实现/进入退出边界，不再是并行路由；
 ;;;   - 只读 session 可定位/移动/选择，编辑拒绝；

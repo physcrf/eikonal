@@ -1,9 +1,10 @@
 # 交互状态：焦点、光标、临时窗口
 
-> 状态：design（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`，owner 栈仍待迁移；
-> 光标移动已收口到 `DOCUMENT-SURFACE-APPLY-CARET` / `SESSION-SET-CARET`）；
-> 最后核对：2026-12-12（FM1.0 把通用焦点/指针/投影模型切到 focus-model.md；
-> 本文保留 Esc/owner/临时窗口与 frame 焦点入口）。
+> 状态：current（2026-11-16 开；Esc 已收口到 `COM-FOCUS-ESCAPE`；FM4 F4.7（2026-12-13）
+> 已删除独立 owner 栈：overlay owner 从 UI flags 派生、modal stack 从 active path 派生，
+> §2 的 owner 栈保留为历史设计；光标移动已收口到 `DOCUMENT-SURFACE-APPLY-CARET` /
+> `SESSION-SET-CARET`）。最后核对：2026-12-13（FM1.0 把通用焦点/指针/投影模型切到
+> focus-model.md；本文保留 Esc/临时窗口/覆盖层与 frame 焦点入口）。
 > 相关：[caret.md](caret.md)（光标的模型/不变量/验收）、
 > [focus-model.md](focus-model.md)（L0–L3 焦点模型、binding、事务、GUI 运行时合同）、
 > [model-and-interaction.md](model-and-interaction.md)（统一词汇/不变量）、
@@ -74,7 +75,7 @@
   （CR1，2026-11-30：`DOCUMENT-SURFACE-REPAINT-CARET-MOVE` / `-INLINE-OBJECT`）；
   滚动仍是整块刷新（CR1.1 接受现状，后续转 RD1）。
 
-## 2. 目标 owner 栈
+## 2. 目标 owner 栈（历史设计；FM4 F4.7 已取代）
 
 ```lisp
 focus-owner
@@ -91,6 +92,11 @@ focus-owner
 **模态 owner 栈**（临时窗口 / 帮助 / 补全，最上层在前）。`FOCUS-TARGET` 把两层合成
 一个 `OWNER`；Esc 只调用它的分派，不再从命令表继承链上碰运气。模态层打开 push，
 关闭 pop + `owner-close`。
+
+> **2026-12-13 现状**：FM4 F4.7 已删除独立 owner 栈；`focus-target` 的 owner 从
+> 覆盖层 UI flags 派生，modal stack 从 active path 派生。本节的“目标”只作历史
+> 设计保留，当前行为以 `focus-target.lisp` / `focus-manager` 与 FM4 任务页
+> （batch11 包内）为准。
 
 | owner | 命令表 | Esc | 关闭时 |
 | :--- | :--- | :--- | :--- |

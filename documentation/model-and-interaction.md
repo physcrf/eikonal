@@ -142,15 +142,17 @@ buffer 文本、markdown blocks、聊天摊平属性、text index、layout cache
   document 几何/命中的唯一实现者，`document-surface-pane` 继承
   `projection-pane-mixin` 并转发；caret 移动的 dirty 走
   `cursor-delta`/`damage-between` + CG6 `damage-sheet`（UC1.7）。**caret/selection
-  仍记在内容 history**，迁 CLIM decoration 归 CG6.3 的后续窗口；display truth 的
-  「content history + decoration layer」改写不在 UC1 提前做。
+  已在 CLIM decoration 层**（CG6.3，2026-12-12）：selection 是 under 层、caret/preedit
+  是 over 层，内容 history 里应当是 0 条 caret/selection；display truth 是
+  「content history + decoration layer」。
 - **UC1 迁移完成（带偏差）**（2026-12-12）：`document-cursor` 是
   `focus:text-cursor` 的兼容子类；选区/goal 只在 cursor（anchor/active/goal），
   site/pane/view-state 都是投影；focus 投影协议已接进 GUI 几何/命中/damage。
   I10 的 `.md` 部分仍有跨仓第二份文本（`:raw`/`:plain`/整文件 `source`），
-  单独开 `eikonal.markdown` 窗口；M1 结论按“audited + 合同落盘”写。L2 焦点绑定
-  拆成 UC2（FM4 未开工）。状态见
-  [UC1 任务页](tasks/2026-12-12-UC1-document-cursor-projection.md) §1.5/§8。
+  单独开 `eikonal.markdown` 窗口；M1 结论按“audited + 合同落盘”写。FM4 已完成
+  L2 binding 叶子；UC1.8 拆出的 **UC2** 只待把 cursor/selection/goal 接进叶子，
+  尚未开窗。状态见 [UC1 任务页（batch11）](archive/2026-12-archive-batch11.tar.gz)
+  §1.5/§8。
 
 ## 6. 相关
 

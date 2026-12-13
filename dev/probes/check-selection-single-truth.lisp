@@ -3,7 +3,7 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
 ;;;     --load dev/probes/check-selection-single-truth.lisp
 ;;;
-;;; 合同（tasks/2026-12-12-UC1-document-cursor-projection.md §D4、UC1.4）：
+;;; 合同（batch11 包内 UC1 任务页 §D4、UC1.4）：
 ;;;   - cursor 的 ANCHOR + SELECTION-ACTIVE-P 是唯一选区状态；view state / pane /
 ;;;     site 的 mark/selection 都是投影或可写代理；
 ;;;   - `text-cursor` 的 GOAL 是唯一纵向移动偏好，pane 只投影读写；

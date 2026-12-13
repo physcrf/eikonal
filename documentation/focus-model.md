@@ -1,10 +1,12 @@
 # 焦点模型：可导航指针 + 焦点上下文图 + 投影
 
-> 状态：design 文档（FM1.0 产出；2026-12-12 第三版：焦点上下文图 + 文档收敛）。
+> 状态：current（FM1.0 产出；2026-12-12 第三版：焦点上下文图 + 文档收敛）。
 > 实现：FM1.1–FM1.6、FM1.7.0–7.6、FM2 S4b/S4c、FM3 已完成（带偏差）；
-> FM4（context graph）为 design；F4.0 文档收敛已完成，F4.1–F4.7 代码未开工。
-> 剩余项/偏差见 FM1/FM2/FM3/FM4 任务页。
-> 最后核对：2026-12-12。
+> **FM4（context graph）已完成（带偏差，2026-12-13，F4.0–F4.7）**：context 树/
+> active path/modal layer/scope 代数/binding 叶子/path 事务落地；binding-stack 作为
+> 叶子兼容缓存保留，port 写点 0，导出面 428（`dev/focus-exports.txt`），活窗 L3 未跑。
+> 剩余项/偏差见 FM1/FM2/FM3/FM4 任务页（batch11 包内）。
+> 最后核对：2026-12-13。
 >
 > **本文拥有**：L0–L4 焦点模型与 `eikonal.focus` 协议形态（类型、条件、事务、
 > 投影接口）、焦点上下文图（scope 树 / active path / modal layer）、C1–C31、
@@ -17,7 +19,7 @@
 > 临时窗口；[focus-state-machine.md](focus-state-machine.md) 保留输入/可见性写点
 > 审计；[document-model.md](document-model.md) 拥有位置/缝隙规范；
 > [clim-foundation.md](clim-foundation.md) 拥有 output record 与绘制所有权；
-> [tasks/2026-12-12-FM4-focus-context-graph.md](tasks/2026-12-12-FM4-focus-context-graph.md)
+> [FM4 任务页（batch11）](archive/2026-12-archive-batch11.tar.gz)
 > 拥有上下文图收敛的切片、证据与遗留。FM1 任务页保留 FM1.0–FM1.7 的切片与遗留。
 
 ## 0. 一句话
@@ -859,16 +861,16 @@ last-transition: {from-path, to-path, cause, generation, projection, damage}
 | C28 | 条件/restart：`focus-error` 层级覆盖 stale-generation/cursor-detached/invalid-focus-state/projection-error/boundary；每种失败有 restart | conditions | protocol |
 | C29 | geometry / damage / cursor-delta 分离：view 返回当前 geometry，damage 是旧/新差；每键只产生 cursor-delta，不构造 focus-transition | projection/damage | protocol（计数） |
 | C30 | path/状态快照与激活：from/to 是 `focus-path` + 每层 context state 快照；binding 快照只是叶子投影；`cursor-activate` 返回 action 或先提交再执行，禁止在 cursor 操作栈上重入 transition | transaction | protocol |
-| C31 | 协议布局：`eikonal.focus` 的 protocol/types/conditions 先于实现；导出面当前 428（FM1.1 时 192；F4.1–F4.6 新增 path/queue API），FM4 计划拆 internal；`eikonal.api` 只 re-export 稳定符号 | package | protocol（包/导出） |
+| C31 | 协议布局：`eikonal.focus` 的 protocol/types/conditions 先于实现；导出面当前 428（FM1.1 时 192；F4.1–F4.6 新增 path/queue API），internal 拆分留后续窗口；`eikonal.api` 只 re-export 稳定符号 | package | protocol（包/导出） |
 
-### 7.1 当前状态（2026-12-12，快照不是门禁）
+### 7.1 当前状态（2026-12-13，快照不是门禁）
 
 C 编号保持稳定；这里只给“今天到哪了”，证据以 FM1/FM2/FM3/FM4 任务页为准：
 
 | 状态 | 条目 | 说明 |
 | --- | --- | --- |
 | done | C4, C8, C10, C19, C20, C21, C25, C26, C27, C28, C29, C30 | 已有实现 + 探针；C4 scope/modal 代数、C19 queue/deferred、C30 path 计划在 F4.2/F4.3/F4.6 落地 |
-| partial | C3, C7, C11 | manager context 树/active path 与 path 策略合成已落；`focus-frame` binding-stack 与 help/temporary owner 栈仍是旧兼容路径，F4.7 迁移 |
+| partial | C3, C7, C11 | manager context 树/active path 与 path 策略合成已落；`focus-frame` binding-stack 作为叶子兼容缓存保留，help/temporary owner 栈已由 UI flags 派生；活窗 L3 未跑 |
 | probe | C1, C2, C5, C6, C9, C12, C13, C14, C15, C16, C17, C18, C23, C31 | 已实现但证据/边界不全；C6 的 goal 归属本次改为 text-cursor |
 | deferred | C22, C24 | async 赢家与 golden/fuzz/压力尚未逐项完成 |
 
@@ -917,7 +919,7 @@ C 编号保留给旧文档/探针引用；实际验收按 10 组做，避免 31 
 | FM1.4 | 派生 cursor：M-x / 补全 / isearch | preview 事务；关闭后 IME/port focus/cursor 复原 |
 | FM1.5 | 文本文档适配（最高风险） | 现有 caret 探针全绿 + golden + 活窗 |
 | FM1.6 | 统一性/转移/协议探针 + 棘轮 | C1–C31 矩阵；静态审计只降不升 |
-| FM4 | 焦点上下文图 + 文档收敛（completed，带偏差，F4.0–F4.7） | context 树/active path/modal layer；scope 代数；C4/C7/C19/C30 重写；binding-stack 保留为叶子兼容缓存，活窗 L3 未跑；见 [FM4 任务页](tasks/2026-12-12-FM4-focus-context-graph.md) |
+| FM4 | 焦点上下文图 + 文档收敛（completed，带偏差，F4.0–F4.7） | context 树/active path/modal layer；scope 代数；C4/C7/C19/C30 重写；binding-stack 保留为叶子兼容缓存，活窗 L3 未跑；见 [FM4 任务页（batch11）](archive/2026-12-archive-batch11.tar.gz) |
 
 FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的列表/事务基础。
 
@@ -940,7 +942,7 @@ FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的�
 | 位置/缝隙规范 | [document-model.md](document-model.md) | 引用 |
 | output record / 绘制所有权 | [clim-foundation.md](clim-foundation.md) | 引用；新增 record role 在 §5.4 |
 | 切片/证据/遗留 | [2026-12-12-FM1-focus-pointer-model.md](archive/2026-12-archive-batch10.tar.gz) | FM1.0–FM1.7 的切片与遗留 |
-| 上下文图收敛 | [tasks/2026-12-12-FM4-focus-context-graph.md](tasks/2026-12-12-FM4-focus-context-graph.md) | 本页 L2 上下文图/scope 代数/owner/path 快照的落地切片 |
+| 上下文图收敛 | [FM4 任务页（batch11）](archive/2026-12-archive-batch11.tar.gz) | 本页 L2 上下文图/scope 代数/owner/path 快照的落地切片 |
 
 ## 11. 决策记录（2026-12-12）
 
@@ -970,8 +972,8 @@ FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的�
   `:visible/:obscured/:minimized/:hidden` 正交；只有 focus-active + visible 收键。
 - **unit 是词汇表**：包含 text/structural/container units；能力由
   `navigable-capabilities` 决定；`page` 显式 unsupported。
-- **导出面**：当前 428；FM4 拆 `eikonal.focus.internal`，public 只留 protocol/
-  entry points。拆分前以 `dev/focus-exports.txt` 为准。
+- **导出面**：当前 428；拆 `eikonal.focus.internal` 留作后续窗口（FM4 未做），
+  拆分前以 `dev/focus-exports.txt` 为准。
 - **blink 不启用**：当前是静态块；合同写死“无闪烁”，以后启用另开条件。
 - **失焦暂停输入，不关模态**：context path 保留，输入/IME/blink 暂停；async
   session 默认暂停（超时继续计时由 session 自己声明），恢复时按 generation 丢弃
@@ -1006,7 +1008,7 @@ FM1.1+/FM4 在每个切片的 `dev/probes/check-focus-*.lisp` 与任务文件 §
 ## 13. 相关
 
 - 任务与切片：[FM1（batch10）](archive/2026-12-archive-batch10.tar.gz)、
-  [FM4 上下文图](tasks/2026-12-12-FM4-focus-context-graph.md)
+  [FM4 上下文图（batch11）](archive/2026-12-archive-batch11.tar.gz)
 - 光标：[caret.md](caret.md)、[soft-wrap.md](soft-wrap.md)、[tables.md](tables.md)、
   [math-mode.md](math-mode.md)
 - 焦点/Esc/owner：[interaction-state.md](interaction-state.md)、

@@ -3,7 +3,7 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
 ;;;     --load dev/probes/check-view-pointer.lisp
 ;;;
-;;; 合同（tasks/2026-12-12-UC1-document-cursor-projection.md §D3、UC1.3）：
+;;; 合同（batch11 包内 UC1 任务页 §D3、UC1.3）：
 ;;;   - 每个 session/view 恰好一个 live cursor，多窗格不共享；
 ;;;   - 同一 buffer 的两个窗格各有一个 cursor；A 移动不改 B；
 ;;;   - A → B → A 回来，A 的 cursor 身份/位置还在；

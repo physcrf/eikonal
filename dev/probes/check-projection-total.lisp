@@ -3,7 +3,7 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
 ;;;     --load dev/probes/check-projection-total.lisp
 ;;;
-;;; UC1 的合同（tasks/2026-12-12-UC1-document-cursor-projection.md §D6、§5 判据 5）：
+;;; UC1 的合同（batch11 包内 UC1 任务页 §D6、§5 判据 5）：
 ;;; GUI 层新增 `document-focus-view`，实现 focus 的 view 协议：
 ;;;   view-location-geometry / view-cursor-geometry / view-cursor-at-point /
 ;;;   view-ensure-visible / view-scroll / view-preferred-cell；

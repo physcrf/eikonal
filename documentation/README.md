@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 状态：current；最后核对：2026-12-12。**先看定位，再看状态，最后按角色选文档。**
+> 状态：current；最后核对：2026-12-13。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
@@ -18,8 +18,9 @@
 > 
 > **事实来源**：2026-11-23 起不再用 `check-doc-facts` 把计数/版本手抄进文档并对账；
 > 易变事实（工具数 / API / 检查数 / 导出）以源码与按需探针的输出为准。
-> 文档的「最后核对」是这一页的编辑日。2026-12-07 起没有文档检查器
-> （`make docs` 已删除）；链接与退役术语靠人工核对。
+> 文档的「最后核对」是这一页的编辑日。2026-12-07 起没有 `make docs` 门禁；
+> 2026-12-13 起只有按需 `dev/probes/check-doc-links.py` 检查当前文档相对链接
+> （归档/历史包不扫，不是门禁）；退役术语仍靠人工核对。
 > 易变的运行计数（连续绿天数、单次检查数）不写死，写“以探针输出为准”。
 > 本仓不设门禁，验证口径见 [`no-gates.md`](no-gates.md)。
 > 0.2.0 与 0.3.x 的已完计划（T8、0.2.0 规划、迁移后缺口队列、LF1/ED1/EC1）统一在归档。
@@ -69,12 +70,12 @@
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
 | [document-contract.md](document-contract.md) | 目标 A → D（DS1 G0）：document 是唯一编辑契约，存储也换成节点；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
 | [model-and-interaction.md](model-and-interaction.md) | 模型与交互的统一口径：共享词汇、所有权、跨主题不变量；不是合并文档 | current |
-| [focus-model.md](focus-model.md) | 焦点模型：L0–L4（navigable/cursor/context 图 + binding 叶子/projection/records）；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-state/focus-path/focus-plan、conditions/restarts、with-focus-transition）；C1–C31 + 状态表；GUI 运行时合同（OS/frame 焦点与 visibility、active path、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | design 文档；FM1/FM2/FM3 已收口（带偏差，2026-12-12）；FM4 上下文图 completed（带偏差，F4.0–F4.7；binding-stack 叶子兼容缓存保留，L3 未跑）；§14 记录本轮漂移修正 |
+| [focus-model.md](focus-model.md) | 焦点模型：L0–L4（navigable/cursor/context 图 + binding 叶子/projection/records）；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-state/focus-path/focus-plan、conditions/restarts、with-focus-transition）；C1–C31 + 状态表；GUI 运行时合同（OS/frame 焦点与 visibility、active path、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | current；FM1/FM2/FM3 已收口（带偏差，2026-12-12）；FM4 上下文图 completed（带偏差，F4.0–F4.7；binding-stack 叶子兼容缓存保留，L3 未跑）；§14 记录本轮漂移修正 |
 | [tables.md](tables.md) | 表格：table/row/cell 模型、单元格段落规则、列宽/折行、路径位置与上下导航 | current |
 | [math-mode.md](math-mode.md) | 数学模式：公式对象/公式树/结构光标的所有权与进入退出；节点细节指 formula-nodes | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
 | [caret.md](caret.md) | 光标设计入口：caret cell（缝隙 + side）、移动总函数、不变量与验收；位置的规范定义仍指回 document-model | current |
-| [interaction-state.md](interaction-state.md) | 焦点/临时窗口与 Esc 分派的单一真相；owner 栈迁移契约（光标模型见 caret.md） | design |
+| [interaction-state.md](interaction-state.md) | 焦点/临时窗口与 Esc 分派的单一真相；owner 栈已在 FM4 F4.7 由 UI flags/active path 取代（光标模型见 caret.md） | current |
 | [rich-text.md](rich-text.md) | decorations / segment / 行内对象框架 | current |
 | [theme.md](theme.md) | face 规格、主题文件、叠加/停用与绘制接线 | current |
 | [hidpi.md](hidpi.md) | HiDPI 审计与方案：drawable/window ratio、`EIKONAL_HIDPI` opt-in、原生 2x 未完成 | current（T3b 第一切片） |
@@ -105,65 +106,27 @@
 
 ### 当前任务
 
-**当前任务：UC1 完成（带偏差，2026-12-12：UC0–UC1.7 完成，UC1.8 拆 UC2，UC1.9 收口；L2 焦点绑定未统一）；FM4 焦点上下文图完成（带偏差，F4.0–F4.7；binding-stack 作为叶子兼容缓存保留，活窗 L3 未跑）；CG6 CLIM 投影运行时已完成（带偏差，2026-12-12：CLIM 侧 CG6.0–6.6 落，eikonal adapter 由 UC1.6/1.7 接上）。**
-UC1（[任务页](tasks/2026-12-12-UC1-document-cursor-projection.md)）是 DC1 之后的
-根基统一规划：document 是 Lisp 对象序列/内容真相，cursor 是指向对象的指针
-（location+position+revision，加选区/goal），GUI 是两者的投影。统一口径是
-每个 backend 一个内容权威源（`:TREE`/`:BUFFER` 是节点树，`:BUILDER`/chat 的
-document 是投影）、pointer 唯一、projection 完整：`document-cursor` 做
-`focus:text-cursor` 兼容子类；site/pane/view-state 的 mark/selection 全部投影
-（mark 是可写代理或 per-view site）；子环境 scope 用 `navigable=` 而不是 wrapper
-的 `EQ`；geometry/hit-test/IME/damage 走 focus 协议；全单位 parity；子环境单入口；
-L2 接入（binding 机制归 FM4）。UC1.6/1.7 是 CG6 的 projection/damage adapter，
-UC1.8 是 FM4 binding 叶子的状态接入；port 写点迁移归 FM4。切片 UC0–UC9；UC0 已完成（红基线探针 4 个 + 读点脚本，四个决定写进
-任务页 §0.8，静态清单在 §1.5）；UC1.1 已完成（content-truth 31/0、chat 投影标
-:builder、tree text index 加 edit-epoch、buffer 的 annotations 只剩 decorations
-一份；合同 §1.1 + I10–I14 落进 model-and-interaction）；UC1.2 也已完成
-（`document-cursor` 是 `focus:text-cursor` 子类、`navigable=` 结构身份、11 个单位
-含 `:line-start`，parity 1025/0）；UC1.3 完成（`current-cursor` 返回 session
-cursor、`%caret-cache`/point 同步删除、GUI `edit:point` 读点清零）；UC1.4 完成
-（selection-active-p/goal 进 cursor，site/pane/view-state 的 mark/selection 全部
-投影；`check-selection-single-truth` 40/0）；UC1.5 完成（只读 focus-mode、公式
-方向键单入口、pointer-coverage 73/0、child-focus-routing 16/0、跨仓 formula
-navigable 12/0）；UC1.6 完成（`document-focus-view` 唯一几何/命中实现者，surface
-继承 `projection-pane-mixin`，projection-total 7/0、cursor-single-truth 20/0）；
-UC1.7 完成（caret dirty 走 cursor-delta/damage-between + CG6 damage-sheet，
-cursor-damage 11/0）。UC1.8 拆成 UC2（FM4 binding 未开工）；UC1.9 随本任务收口，
-状态以任务页 §8 为准。
-FM4（[任务页](tasks/2026-12-12-FM4-focus-context-graph.md)）是焦点模型的收敛规划：
-**嵌套不能只靠栈**，改成 `focus-context` 树 + 每 frame 一条 active-path + modal
-layer + scope 代数（enter/exit/suspend/resume/reconcile/reanchor）；`binding` 只是
-叶子投影，owner/command-table/capability/IME 沿路径合成；一个 view 一份 live
-cursor，挂起 context 存 `focus-state` 快照；goal 归 `text-cursor`。同时清掉
-[focus-model.md](focus-model.md) 在 FM2/FM3 之后的漂移（C3/C4/C7/C11/C19/C30、owner、
-unit、341 导出、13 port 写点的文档口径、表格/公式适配器状态、交叉引用）。
-13 port 写点的代码迁移在 F4.4/F4.6 调 CG6.5 API，≤3 由 FM4 收口；binding 归
-FM4，UC1.8 只接 cursor/selection/goal。切片 F4.0–F4.7；
-F4.0 文档部分已完成，F4.1–F4.7 未开工，状态以任务页 §8 为准。
-CG6（[任务页](tasks/2026-12-12-CG6-clim-projection-runtime.md)）是 CLIM 侧的投影
-运行时规划：`eikonal.clim` 是自己的 GUI 库、不跟上游，因此把 pane 级 damage/repaint、
-projection-pane 生命周期、caret/selection decoration、interaction target、focus
-路由 API 收进 CLIM；document/cursor/typesetting 仍留在 eikonal，`eikonal.focus`
-保持纯层。
-presentation 继续服务对象级交互，不泛化到 gap 级 caret；caret/selection 走 transient
-target。切片 CG6.0–CG6.6；**CG6.0+6.1 先行**（UC1.7 即可接），**CG6.2 泛型先落**
-（UC1.6 并行），CG6.3 在 UC1.6 后，CG6.4/6.5 分别等 UC1.5/1.6 与 FM4 binding；
-CG6.5 只交付 CLIM API，eikonal port 迁移归 FM4。**CLIM 侧已落（2026-12-12）：**
-damage/projection/decoration/interaction/focus API 与 eikonal 局域重画/删
-SURFACE-REFRESH-EVENT 完成；projection/damage adapter 已由 UC1.6/1.7 接上，
-CG6.3 decoration 与 CG6.4 interaction-target 也已切到 eikonal；剩余是 presentation
-有效性、port 调用点（FM4）与活窗 L3。数字与偏差以任务页 §10 为准。
-FM1/FM2 全局/FM2 S4bc/FM3/DC1 与 SD1/RK1/EA1/EV1/VR1/MM1/DR1/UP1/CG5/CG3
-均已完成，随 [batch10](archive/2026-12-archive-batch10.tar.gz) 归档（2026-12-12，
-含 5 张 live 截图）；当时的切片、证据、偏差与现行替代以包内文件为准。EM1/EM2/EM3
-随 [batch9](archive/2026-12-archive-batch9.tar.gz) 归档。现行实现入口：
-[focus-model.md](focus-model.md)、`code/focus/`、`code/base/document-focus-*.lisp`；
-EM 的 mode prompt/工具入口仍在 harness 源码（
-[harness-mode-prompt.lisp](../code/chat/harness/harness-mode-prompt.lisp)、
-[harness-mode.lisp](../code/chat/harness/harness-mode.lisp)）。
-新工作先按 [tasks/README.md](tasks/README.md) §0 建任务文件。任务状态、证据与归档
-入口只在 [tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md)
-维护；本页不复制已完成窗口的细节，避免两处漂移。
+**当前没有 in-progress 窗口。** CG6（CLIM 投影运行时）、FM4（焦点上下文图）、UC1
+（document/cursor/selection/projection）均已完成并归档
+[batch11](archive/2026-12-archive-batch11.tar.gz)；三份任务页的偏差以包内「结果」为准。
+
+- **UC1**：document 是内容真相，cursor 是指向对象的指针（location/position/revision +
+  selection/goal），GUI 是投影；`document-focus-view` 是唯一几何/命中实现者，caret
+  移动走 cursor-delta/damage-between。后续 **UC2**（原 UC1.8）只把
+  cursor/selection/goal 接进 FM4 的 binding 叶子，不重建 binding。
+- **FM4**：`focus-context` 树 + active path + modal layer；binding 只是叶子投影，
+  挂起 context 存 `focus-state` 快照；port 写点已收到 0，`eikonal.focus` 导出面当前
+  428（以 `dev/focus-exports.txt` 为准）。binding-stack 作为叶子兼容缓存保留，活窗
+  L3 未跑。
+- **CG6**：CLIM 侧 damage 队列、projection-pane、caret/selection decoration、
+  interaction target、focus routing API 已落；eikonal adapter 已由 UC1.6/1.7 接上，
+  caret/selection 已不在内容 history。presentation 有效性与活窗 L3 仍留作偏差。
+
+现行实现入口：[focus-model.md](focus-model.md)、[model-and-interaction.md](model-and-interaction.md)、
+`code/focus/`、`code/base/document-focus-*.lisp`、`code/gui/clim-esa/document-focus-view.lisp`。
+新工作先按 [tasks/README.md](tasks/README.md) §0 建任务文件；任务状态、证据与归档入口
+只在 [tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md) 维护，
+本页不复制已完成窗口的细节，避免两处漂移。
 
 ### 最近任务（均已归档）
 

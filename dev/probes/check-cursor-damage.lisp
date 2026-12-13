@@ -3,7 +3,7 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
 ;;;     --load dev/probes/check-cursor-damage.lisp
 ;;;
-;;; 合同（tasks/2026-12-12-UC1-document-cursor-projection.md §D6/UC1.7）：
+;;; 合同（batch11 包内 UC1 任务页 §D6/UC1.7）：
 ;;;   - caret/selection 的 dirty 由 `CURSOR-DELTA` / `DAMAGE-BETWEEN` 产；
 ;;;   - 旧/新光标矩形都被覆盖；选区变化有矩形；滚动后旧矩形也能被覆盖；
 ;;;   - 最终仍只调 CG6 的 `DAMAGE-SHEET`（GUI 一个 damage 入口），不自建队列。

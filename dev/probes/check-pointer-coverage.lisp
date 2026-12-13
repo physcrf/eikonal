@@ -2,7 +2,7 @@
 ;;;
 ;;;   sbcl --non-interactive --load dev/probes/check-pointer-coverage.lisp
 ;;;
-;;; UC1 的合同（tasks/2026-12-12-UC1-document-cursor-projection.md §0.2/§0.7/
+;;; UC1 的合同（batch11 包内 UC1 任务页 §0.2/§0.7/
 ;;; §2 目标 3、§5 判据 3）：位置只有一种表示（path+offset gap）；任意合法对象/
 ;;; 缝隙都能由 cursor 定位；同一 table cell / formula token 读两次 `location=`
 ;;; 必须稳定；只读只拒绝编辑，不拒绝定位。

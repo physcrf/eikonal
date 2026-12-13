@@ -6,6 +6,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | 工具 | 用途 |
 | --- | --- |
 | `run-all.sh` | 批量跑稳定的离屏探针（名单以 run-all.sh 为准，可传名字过滤）；不是门禁 |
+| `check-doc-links.py` | 当前文档的相对 Markdown 链接是否指向存在文件；是否仍引用已归档的 CG6/FM4/UC1 任务页路径（归档/历史包不扫；按需跑，不是门禁） |
 | `check-caret-escape.lisp` | 光标脱困：连按 ↑ 每一步 y 严格变小、↓ 严格变大，连按 →/← 位置单调；fixture 含引用块、代码卡片、嵌套列表/引用、表格（189 个停点；修后 3/0） |
 | `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（5 项；2026-12-11 修后全绿，见 [ledger](../documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)） |
 | `check-caret-cell-involution.lisp` | 光标格互逆：右键走一遍再左键走回逐状态相同、上下一步再下一步回到原状态、同一屏幕格只有一个 state（按 scroll 归一 y；修后 4/0） |
@@ -57,17 +58,19 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-headless-image-tools.lisp` | IMG-05：无编辑器桥时 image 工具（lisp-eval/state/stale/generation/read-file/run-test）真的能调用，以及 read-file/snapshot 的路径边界（36 项；`make headless-image-tools`） |
 | `runtime-recovery-poison.lisp` / `runtime-recovery-check.lisp` | 一次性进程把 image 弄坏，再验证新进程能恢复 |
 | `check-cursor-motion.lisp` | 光标移动一致性：块内 C-a/C-e/C-k/复制、方向键/词、dired `:entry`、chats `:heading`、表格行列（39 项；离屏 frame；2026-12-11 修好旧 API，39/0） |
-| `check-cursor-writes.py` | 静态扫描：导航文件不得直接写 `VIEW-STATE-CARET` / `%SESSION-NOTE-CARET` |
 | `check-paint-concurrency.lisp` | 4 个 worker 并发刷新 + 主线程移动光标：无异常、damage 队列清空、content history 0 条 caret、decoration 层一条（7 项） |
 | `check-caret-records.lisp` | 光标层结构（CG6.3）：content history 0 条 caret/selection、decoration 层恰好一条 `:caret`、无 NIL 子记录（16 项） |
 | `check-caret-roles.lisp` | FM1.7.4 + CG6.3：decoration role——活动分窗 `:caret` 一条、休眠分窗 `:caret-inactive` 一条、预览事务 `:preview-caret`（回滚恢复）、IME 锚点只在活动窗格（13 项；分窗 editor frame） |
 | `check-caret-point.lisp` | UC1.3 契约：扫 GUI 直接写 point 的站点（surface 直写必须 0）+ 真实 buffer surface 上 caret == session cursor；负控制：直接挪 buffer point 不影响 GUI caret（17 项，2026-12-12 全绿） |
+| `check-selection-single-truth.lisp` | UC1.4：cursor 的 anchor/selection-active-p/goal 唯一；view-state/pane/site 的 mark/selection 都是投影；document-site 可写代理、set-mark/exchange/pop-mark；GUI set-mark/复制/删除/undo/滚动 goal（40 项；**40/0**） |
+| `check-child-focus-routing.lisp` | UC1.5：表格 Tab/Shift-Tab 走 `document-surface-focus-move`；公式方向键走 `navigable-focus-move (:token)`；只读可移动/选择、拒绝编辑（16 项；**16/0**） |
+| `check-cursor-damage.lisp` | UC1.7：caret 移动的 dirty 由 `cursor-delta`/`damage-between` 产；旧/新矩形覆盖、selection 角色、滚动前后覆盖、incremental 路径（11 项；**11/0**） |
 | `check-document-content-truth.lisp` | UC1.0 内容权威源按 backend：`:BUFFER` 节点树/投影跟随、`:TREE` 节点与 text index、`:BUILDER` 拒绝写、layout cache 自己的键、annotation 平移、object identity（31 项；UC1.1 后 31/0 绿：命令事务内 text index 按 revision+edit-epoch、buffer 的 decorations 是唯一 annotation 存储、chat 投影带 :builder provenance） |
-| `check-cursor-single-truth.lisp` | UC1.0 指针/选区唯一性红基线：`document-cursor`/`text-cursor` 类身份、GUI `current-cursor` == session cursor、view-state 的 `%selection`/`%mark`/`%caret-cache`、cursor 的 selection/goal、`document-focus-view`、`navigable-hit-test`（20 项；UC1.3 后 20/7 红：类身份、GUI `current-cursor` 同一性、tree cursor 都绿，余下是 UC1.4 的选区/goal/site 与 UC1.6 的投影） |
-| `check-pointer-coverage.lisp` | UC1.0 指针可达性骨架：空/单 run/换行/inline object/block/table/只读树的 gap 解析、前后走、clamp、对象 identity、table cell scope、同一 cell 两次 `location=`（44 项；UC1.2 后 44/1 红：table `location=` 转绿，只剩只读 mode） |
-| `check-projection-total.lisp` | UC1.0 投影完整性骨架：`document-focus-view` 存在性 + 建类后自动跑每个 gap 的几何/命中可逆/selection 矩形/ensure-visible（4 项；基线 4/3 红） |
+| `check-cursor-single-truth.lisp` | UC1.0 指针/选区唯一性：`document-cursor`/`text-cursor` 类身份、GUI `current-cursor` == session cursor、view-state 无 `%selection`/`%mark`/`%caret-cache`、cursor 的 selection/goal、`document-focus-view`、`navigable-hit-test`（20 项；UC1.4/1.6 后 **20/0**） |
+| `check-pointer-coverage.lisp` | UC1.0 指针可达性：空/单 run/换行/inline object/block/table/只读树的全 gap 解析、前后走、clamp、session-set-caret、根尾、table enter/exit/身份、只读 mode、formula token 身份/退出（73 项；UC1.5 后 **73/0**） |
+| `check-projection-total.lisp` | UC1.6 投影完整性：`document-focus-view` 存在性 + 每个 gap 的几何/命中可逆（按几何比较）/selection 矩形/ensure-visible（7 项；**7/0**） |
 | `check-view-pointer.lisp` | UC1.3：同一 buffer 两个窗格各一个 live cursor、A→B→A 位置/身份恢复、后台 buffer 无 surface 仍可编辑（8 项，2026-12-12 全绿） |
-| `check-cursor-reads.py` | UC1.0 读点棘轮：`edit:point`/`edit:site`/`preferred-column` 的 caret 读点，按 `gui-caret`（UC1.3 清零）/`gui-fallback`/`headless` 分类；UC1.3 后基线 55（gui 49、`gui-caret` 0），`--strict`/`--target gui-caret` 都通过 |
+| `check-cursor-reads.py` | UC1 读点棘轮：`edit:point`/`edit:site`/`preferred-column` 的 caret 读点，按 `gui-caret`/`gui-fallback`/`headless`/`cursor-adapter` 分类；当前 65（gui 49、`gui-caret` 0；document-site 适配器 10），`--strict`/`--target gui-caret` 都通过 |
 | `check-caret-trailing-space.lisp` | 行尾空白的停靠几何：真实 surface 上连打空格，光标每格右移（行尾空白自成一段 / 整行只有空白两种行形态；4 项） |
 | `check-caret-line-start.lisp` | 光标格的位置规则：行首踩住第一个字、行中间踩住右边的字、行尾给方块，且「词盒/空格盒」共享的边界上要踩住右边那个字（3 行 × 4 条 = 13 项） |
 | `check-chat-caret-repaint.lisp` | 对话区光标：右移再左移往返像素一样（无残影）、换焦点后窗格无旧光标、从对话区唤起编辑面板焦点仍在对话区且上键能移动、从输入框唤起仍把字交回编辑区（8 条 / 14 项；离屏 frame + mirror 像素） |
@@ -129,8 +132,8 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-completion-focus.lisp` | FM1.4：补全会话的 `items/index` 收进 `list-cursor`——构造/setf/空表 -1/重建/上下 wrap（11 项） |
 | `check-smex-focus.lisp` | FM1.4：M-x 选中项是 list cursor（派生访问器）、候选重建按名字保选中、上下 wrap（11 项） |
 | `check-mx-focus.lisp` | FM1.4：M-x 的 `:mx` modal binding——cursor 身份、port focus、单层、关闭恢复（10 项；离屏 frame） |
-| `check-focus-port-writes.py` | FM1.6 前置：`port-keyboard-input-focus` 直接写点清单与棘轮（binding 8 / os 2 / transitional 2，`dev/focus-port-writes.json`，只降不升；`make focus-port-writes[-check]`） |
-| `check-cursor-writes.py` | FM1.5：`view-state-caret`/`edit:point`/`edit:move-cursor-to-line` 直写清单与棘轮（total 49（合法写入口已排除），`dev/cursor-writes.json`，只降不升；`make cursor-writes[-check]`） |
+| `check-focus-port-writes.py` | FM1.6/FM4：`port-keyboard-input-focus` 直接写点清单与棘轮（当前 **0**；调用点已迁 CG6.5 API；`dev/focus-port-writes.json`，只降不升） |
+| `check-cursor-writes.py` | FM1.5/UC1：`view-state-caret`/`edit:point`/`edit:move-cursor-to-line` 直写清单与棘轮（当前 total 26，基线 28；`dev/cursor-writes.json`，只降不升；`make cursor-writes[-check]`） |
 | `check-focus-rederive.py` | FM1.6 前置：`current-window`/`present-window` 二次推导清单与棘轮（total 16，`dev/focus-rederive.json`，只降不升；`make focus-rederive[-check]`） |
 | `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 292/0、1000 次每键移动不构造 transition/plan（23 项） |
 | `check-text-pane-focus.lisp` | FM1.6/FM1.5：真实文本窗格输入 "abc"、←← →，caret 是 session 的规范 document position、唯一 active cursor、无 binding（24 项；离屏 frame） |
@@ -142,7 +145,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-focus-unification.lisp` | FM1.6 第一片：纯层统一性矩阵（C1–C31 抽样 33 项）——新增一个假 picker 只声明 list-row/list-navigable/picker-model，全部走 eikonal.focus 通用 API；含 modal push/pop、嵌套排队、错误回滚、damage 幂等、async、条件/restart |
 | `check-focus-bench.lisp` | FM1.1/FM1.2 微基准：10MB+4 分窗每键 key→caret+delta、1000 行 picker 打开/过滤/滚动、每键不构造 transition/plan（记录，不是门禁） |
 | `check-focus-binding-legacy.py` | FM4 F4.7 静态棘轮：`frame-binding-stack`/`binding-stack` 兼容引用（基线 23，只降不升） |
-| `check-focus-context-writes.py` | FM4 F4.7 静态棘轮：context/active-id/active-path/owner/goal/chat-focus 直接 setf 写点（基线 45，只降不升） |
+| `check-focus-context-writes.py` | FM4 F4.7 静态棘轮：context/active-id/active-path/owner/goal/chat-focus 直接 setf 写点（基线 43，只降不升） |
 | `check-focus-queue.lisp` | FM4 F4.6 纯层：有效请求执行、已删目标丢弃、过期丢弃、同 context/reason 合并（4 项） |
 | `check-focus-degraded.lisp` | FM4 F4.6 纯层：deferred 只登记、damage 保留、repair 激活 leaf/幂等、下一次 transition 前 repair（6 项） |
 | `check-focus-modal-layer.lisp` | FM4 F4.3 纯层：push/pop modal、base-path 快照、parent=push 叶子、anchor/reanchor、LIFO、modal-from-scope 回 scope（9 项） |

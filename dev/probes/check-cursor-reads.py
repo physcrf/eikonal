@@ -6,7 +6,7 @@
 `edit:point` 当成“当前光标”来读（而 session 的 `focus:text-cursor` 才是真相）。
 这个脚本把读点数清楚，按文件分类，并做只降不升的棘轮。
 
-口径（tasks/2026-12-12-UC1-document-cursor-projection.md UC0/§D9）：
+口径（batch11 包内 UC1 任务页 UC0/§D9）：
   * `edit:point` 的**调用**是读点；`(setf (edit:point ...))` 是写点，归
     check-cursor-writes.py，不在这里重复计；
   * `edit:site` 同理：GUI 从 buffer site 读 caret/mark 是读点；

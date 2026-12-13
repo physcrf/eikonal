@@ -108,7 +108,7 @@
 | 关注点 | 可写真相 | 不允许 |
 | --- | --- | --- |
 | 光标位置 | session view-state 的 caret（规范拼法） | pane 自己存位置；第二份 point |
-| 软换行侧 / goal / 前缀 | pane 的 `CARET-PRESENTATION`（side、goal）与 `DOCUMENT-SURFACE-CARET-PREFIX` | document 存 side/前缀；全局标志 |
+| 软换行侧 / goal / 前缀 | pane 的 `CARET-PRESENTATION`（side）、cursor 的 `goal`（UC1.4 起）与 `DOCUMENT-SURFACE-CARET-PREFIX` | document 存 side/前缀；全局标志 |
 | 行边界 | 排版层的 line-box start/end（规范缝隙） | GUI 自己按拼法选行 |
 | 移动目标 | `CARET-CELL-NEXT/PREV/VERTICAL` | 每个命令自己搜索候选行 |
 | 光标宽度 | `CARET-METRICS` | 绘制/矩形各写一套宽度 |
@@ -122,7 +122,7 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 
 - **左右**：`CARET-CELL-PREV/NEXT`。共享边界上先翻侧（同一个缝隙、屏幕换行），
   再走缝隙；文档头/尾 NIL。
-- **上下**：`CARET-CELL-VERTICAL` + goal column。goal 以 `(位置 . x)` 存在 pane 上，
+- **上下**：`CARET-CELL-VERTICAL` + goal column。goal 以 `(位置 . x)` 存在 session cursor 上（UC1.4 起），
   只在光标仍停在该位置时有效；左/右/打字/点击自然使其失效。
 - **行首前缀**：`document-surface-prefix-target` 只在左右键时接管——前缀里的停靠位
   是 `(:prefix POSITION K)`，不产生文档位置；编辑命令在前缀上直接让步

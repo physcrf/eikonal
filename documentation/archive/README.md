@@ -2,7 +2,7 @@
 
 > 2026-11-03（2026-11-06 补 UD1/WB1/EV1/Q1 批次；2026-11-21 归档 DL1 并打包 batch2；
 > 2026-11-30 打包 batch3/batch4 与 0.1–0.2 发布说明；2026-12-03 打包 batch5 与
-> 2026-12 批次）。归档文档**只读**：保留当时的
+> 2026-12 批次；2026-12-13 打包 batch11：CG6/FM4/UC1）。归档文档**只读**：保留当时的
 > 计划、判断与验收，不再随代码更新。
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)；
 > 要领任务看 [../tasks/README.md](../tasks/README.md)。
@@ -31,6 +31,8 @@
 > [2026-12-archive-batch10.tar.gz](2026-12-archive-batch10.tar.gz)（2026-12-12 打包的
 > 15 份已完成任务：FM1、FM2 全局、FM2 S4bc、FM3、DC1、SD1、RK1、EA1、EV1、VR1、
 > MM1、DR1、UP1、CG5、CG3，含 5 张 live 截图）与
+> [2026-12-archive-batch11.tar.gz](2026-12-archive-batch11.tar.gz)（2026-12-13 打包的
+> 3 份已完成任务：CG6、FM4、UC1；投影运行时/焦点上下文图/光标统一）与
 > [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)（2026-12-08 打包的
 > 2 份审查报告：2026-11-23 自开发评估、2026-12-04 大文档 + knowledge 链接审查）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
@@ -302,17 +304,17 @@ repair，负结果）三份已完成任务文件打包在
 FM1、FM2 全局、FM2 S4bc、FM3、DC1、SD1、RK1、EA1、EV1、VR1、MM1、DR1、UP1、CG5、
 CG3 十五份已完成任务文件与 5 张 live 截图打包在
 [2026-12-archive-batch10.tar.gz](2026-12-archive-batch10.tar.gz)；包内文件名保持原名。
-`tasks/` 只留 FM4/UC1（design）与 EM4（取消留档）；`bugs/` 是独立 ledger，不随任务归档。
+归档当时 `tasks/` 只留 FM4/UC1/CG6；三者已在 batch11（2026-12-13）归档，当前 `tasks/` 只剩 EM4（取消留档）与 `bugs/`。
 包内截图：`fm1-live-{mx,chat-input,ask-pane}.png`、
 `2026-12-12-FM3-ask-pane-live-{open,submitted}.png`；原文中的相对链接解包后可用。
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
-| [2026-12-12-FM1-focus-pointer-model.md](2026-12-archive-batch10.tar.gz) | 焦点模型：navigable/cursor/binding/projection、L0–L3 合同、C1–C31、GUI 运行时合同 | 完成（带偏差，2026-12-12）；caret 直写 28、活窗 L3 未跑 | [../focus-model.md](../focus-model.md)、[FM4](../tasks/2026-12-12-FM4-focus-context-graph.md) |
-| [2026-12-12-FM2-global-focus-manager.md](2026-12-archive-batch10.tar.gz) | 全局焦点管理器：context registry、modal LIFO、history、pane 切换 | 完成（带偏差，2026-12-12）；per-frame、restore-target、live L3 | [../focus-model.md](../focus-model.md)、[FM4](../tasks/2026-12-12-FM4-focus-context-graph.md) |
-| [2026-12-12-FM2-S4bc-child-environment-focus.md](2026-12-archive-batch10.tar.gz) | 表格单元格/公式的 navigable 适配：位置派生 scope、Tab 退出、跨仓 formula | 完成（带偏差，2026-12-12）；hit-test、`:script`、GUI 方向键、live L3 | [../tables.md](../tables.md)、[../math-mode.md](../math-mode.md)、[FM4](../tasks/2026-12-12-FM4-focus-context-graph.md) |
+| [2026-12-12-FM1-focus-pointer-model.md](2026-12-archive-batch10.tar.gz) | 焦点模型：navigable/cursor/binding/projection、L0–L3 合同、C1–C31、GUI 运行时合同 | 完成（带偏差，2026-12-12）；caret 直写 28、活窗 L3 未跑 | [../focus-model.md](../focus-model.md)、[FM4](2026-12-archive-batch11.tar.gz) |
+| [2026-12-12-FM2-global-focus-manager.md](2026-12-archive-batch10.tar.gz) | 全局焦点管理器：context registry、modal LIFO、history、pane 切换 | 完成（带偏差，2026-12-12）；per-frame、restore-target、live L3 | [../focus-model.md](../focus-model.md)、[FM4](2026-12-archive-batch11.tar.gz) |
+| [2026-12-12-FM2-S4bc-child-environment-focus.md](2026-12-archive-batch10.tar.gz) | 表格单元格/公式的 navigable 适配：位置派生 scope、Tab 退出、跨仓 formula | 完成（带偏差，2026-12-12）；hit-test、`:script`、GUI 方向键、live L3 | [../tables.md](../tables.md)、[../math-mode.md](../math-mode.md)、[FM4](2026-12-archive-batch11.tar.gz) |
 | [2026-12-12-FM3-ask-pane-form.md](2026-12-archive-batch10.tar.gz) | ASK-PANE 自绘垂直表单：字段模型、焦点环、IME、提交/校验/超时 | 完成（带偏差，2026-12-12）；OS 键注入受阻，活窗未逐项跑 | [../../code/gui/clim-esa/ask-form.lisp](../../code/gui/clim-esa/ask-form.lisp)、[../focus-model.md](../focus-model.md) |
-| [2026-12-12-DC1-document-cursor-pure-motion.md](2026-12-archive-batch10.tar.gz) | document cursor 纯层运动引擎：位置/单位/边界、edit/focus 同一运动语义 | 完成（2026-12-12）；line 列保留 vs focus 行首、paragraph 口径、tree line 去重未做 | [../../code/buffer/storage/document-motion.lisp](../../code/buffer/storage/document-motion.lisp)、[UC1](../tasks/2026-12-12-UC1-document-cursor-projection.md) |
+| [2026-12-12-DC1-document-cursor-pure-motion.md](2026-12-archive-batch10.tar.gz) | document cursor 纯层运动引擎：位置/单位/边界、edit/focus 同一运动语义 | 完成（2026-12-12）；line 列保留 vs focus 行首、paragraph 口径、tree line 去重未做 | [../../code/buffer/storage/document-motion.lisp](../../code/buffer/storage/document-motion.lisp)、[UC1](2026-12-archive-batch11.tar.gz) |
 | [2026-12-11-SD1-self-dev-turn-safety.md](2026-12-archive-batch10.tar.gz) | 自开发回合安全：turn prompt 读租约/pins、不执行工作树脚本 | 完成（2026-12-11）；探针 10/0 | [../../AGENTS.md](../../AGENTS.md) §开发环路、[../../dev/README.md](../../dev/README.md) |
 | [2026-12-11-RK1-record-reuse-placement-key.md](2026-12-archive-batch10.tar.gz) | 段落复用键补 placement 维度：内容键 + 每行 box-x 快照 | 完成（2026-12-11）；探针 9/0 | [../../code/gui/clim-esa/document-surface-layout.lisp](../../code/gui/clim-esa/document-surface-layout.lisp) |
 | [2026-12-11-EA1-editor-act-reversibility.md](2026-12-archive-batch10.tar.gz) | editor-act 副作用：破坏性命令 checkpoint、settle、restore | 完成（2026-12-11）；探针 11/0 | [../../dev/README.md](../../dev/README.md)、[../../code/chat/harness/](../../code/chat/harness/) |
@@ -323,6 +325,21 @@ CG3 十五份已完成任务文件与 5 张 live 截图打包在
 | [2026-12-11-UP1-table-cell-up-down.md](2026-12-archive-batch10.tar.gz) | 表格单元格上/下循环：候选行按屏幕几何与方向判重 | 完成（2026-12-11）；合成表格未造出同一屏幕格，活窗 steps 未跑 | [../tables.md](../tables.md)、[../../code/base/document-focus-table.lisp](../../code/base/document-focus-table.lisp) |
 | [2026-12-CG5-paragraph-incremental.md](2026-12-archive-batch10.tar.gz) | 段落级跨帧增量 record：key 不变复用，编辑只重录受影响段 | 完成（带偏差，2026-12-11）；presentation 活窗点击未做 | [../clim-foundation.md](../clim-foundation.md)、[../../code/gui/clim-esa/document-surface-layout.lisp](../../code/gui/clim-esa/document-surface-layout.lisp) |
 | [2026-12-CG3-clim-single-truth.md](2026-12-archive-batch10.tar.gz) | CLIM 单一显示真相：document surface 全量走 output record，删 scene | 完成（带偏差，2026-12-10）；retained record 原型回退、跨帧增量/独立 overlay 未做 | [../clim-foundation.md](../clim-foundation.md) |
+
+## 2026-12-13 归档批次（batch11）
+
+CG6、FM4、UC1 三份已完成任务文件打包在
+[2026-12-archive-batch11.tar.gz](2026-12-archive-batch11.tar.gz)；包内文件名保持原名。
+`tasks/` 只留 EM4（取消留档）与 `bugs/`（独立 ledger）；当前队列清空，下一步 UC2
+（UC1.8 的 binding 状态接入）开窗前先建任务文件。三份任务页的显式偏差以包内
+「结果」一节为准，当前实现状态以 [../status.md](../status.md)、[../focus-model.md](../focus-model.md)
+与 [../model-and-interaction.md](../model-and-interaction.md) 为准。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-12-CG6-clim-projection-runtime.md](2026-12-archive-batch11.tar.gz) | CLIM 投影运行时：唯一 damage 队列、projection-pane、caret/selection decoration、interaction target、focus routing API | 完成（带偏差，2026-12-12）；CLIM test 2216/0、新探针 12/11/18/10/11/8 全绿；presentation 有效性与活窗 L3 未做 | [../clim-foundation.md](../clim-foundation.md)、[../focus-model.md](../focus-model.md)；`eikonal.clim` `8bce104` |
+| [2026-12-12-FM4-focus-context-graph.md](2026-12-archive-batch11.tar.gz) | 焦点上下文图：context 树 + active path + modal layer、scope 代数、binding 叶子、path 事务/queue/deferred、port 迁移 | 完成（带偏差，2026-12-13）；F4.0–F4.7；binding-stack 作为叶子兼容缓存保留；port 写点 0、导出 428；活窗 L3 未跑 | [../focus-model.md](../focus-model.md)、[../interaction-state.md](../interaction-state.md)；`code/focus/manager.lisp`、`code/gui/clim-esa/focus-target.lisp` |
+| [2026-12-12-UC1-document-cursor-projection.md](2026-12-archive-batch11.tar.gz) | document/cursor/selection/projection 根基统一：UC0–UC1.7，UC1.8 拆 UC2，UC1.9 收口 | 完成（带偏差，2026-12-12）；cursor/selection/goal 单真、document-focus-view、damage adapter；活窗 L3 未跑；`.md` 第二份文本跨仓遗留 | [../model-and-interaction.md](../model-and-interaction.md)、[../document-model.md](../document-model.md)、[../caret.md](../caret.md) |
 
 ## 已清空的路线图（2026-11-27）
 

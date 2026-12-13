@@ -8,7 +8,9 @@
 > **本文只管输入/可见性状态机与写点审计**；通用指针/绑定/投影模型、C1–C31、
 > OS/frame 焦点合同归 [focus-model.md](focus-model.md)。FM1.0 只在这里加 OS 焦点
 > 输入项，不改现有写点；FM1.2/FM1.3 起 `FOCUS-FRAME-ON` 与三个 setter 逐步由
-> `activate-binding`/`with-focus-transition` 取代。
+> `activate-binding`/`with-focus-transition` 取代。**2026-12-13：FM4 已完成，
+> focus target/owner 由 active path 与 UI flags 派生；§5 的“未开工”保留为当时
+> 审计顺序，现行实现见 focus-model 与 FM4 任务页（batch11）。**
 
 ## 1. 现在的状态变量
 
@@ -80,7 +82,7 @@ chat-visible=3、help-full-window=2**；原 28 → 9。
 4. **意图单调**：一个用户动作只调一次 `chat-layout-intent`；实现内部的写点
    不向上暴露。
 
-## 5. 收口顺序（未开工）
+## 5. 收口顺序（历史；FM4 已完成）
 
 1. **P1（done）**：审计 + `check-focus-writes.py`，数字可复核。
 2. **P2a（done）**：新增 `FOCUS-FRAME-ON` 作为焦点 target 的唯一写点；19 处

@@ -1,6 +1,6 @@
 ;;; document-focus-view.lisp --- UC1.6：document/cursor 的 GUI 投影适配器。
 ;;;
-;;; 合同（tasks/2026-12-12-UC1-document-cursor-projection.md §D6）：
+;;; 合同（batch11 包内 UC1 任务页 §D6）：
 ;;;   - `eikonal.editor.surface:document-focus-view` 是**唯一**几何/命中实现者；
 ;;;   - 每个 pane 一个实例（懒建、缓存），不把几何副本存回 pane；
 ;;;   - 实现 focus 的 `view-*` 协议，几何仍来自 document-surface 现有的

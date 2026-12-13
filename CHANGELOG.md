@@ -13,6 +13,19 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 中间文件清理 / batch11 归档 / 文档对齐**：CG6、FM4、UC1 三份已完成
+  任务页打包进
+  `documentation/archive/2026-12-archive-batch11.tar.gz`，从 `tasks/` 移除并在
+  archive README 补索引与现行替代；`tasks/README` 改为只维护队列/规则，不再复制
+  已完成任务表。清理工作区与 checkout 的临时件（旧 repo 拷贝、build/test 日志、
+  PPM/PNG 截图、缓存目录、两个 per-task fasl 缓存）约 1.2GB；EM4 任务页引用的
+  `.scratch/em4/live/{sample.lisp,window2.png,window3.png}` 保留。文档状态对齐到
+  FM4 completed（port 写点 0、`eikonal.focus` 导出 428）、CG6 caret/selection 已在
+  decoration 层、UC1.8 拆 UC2 且 FM4 binding 已就绪；`focus-model`/
+  `interaction-state`/`focus-state-machine`/`caret`/`status`/`README` 的过期状态行
+  一并修正。新增按需探针 `dev/probes/check-doc-links.py`（当前文档相对链接与
+  已归档任务路径引用；不是门禁）。
+
 - **2026-12-13 FM4 F4.7 静态审计/文档（完成，带偏差；FM4 收口）**：新增
   `check-focus-context-writes.py` 棘轮（context 25 / active-id 8 / active-path 8 /
   owner 0 / goal 1 / chat-focus 1 = 43），active 写点全在 manager；port 写点
