@@ -302,16 +302,44 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
     (eikonal.clim:draw-text* pane "↑/↓ 选择 · Enter 确认 · Esc 取消"
                              (+ x 16) (- (+ y height) 10))))
 
+(defun %question-overlay-card-rect (pane state)
+  "卡片在 PANE 坐标里占的那块，夹到可视区内；看不见就 NIL。
+
+与 `%QUESTION-OVERLAY-DRAW-CARD` 同一份几何：窗格底部一张整宽卡片。"
+  (let* ((pane-width (round (eikonal.clim:bounding-rectangle-width pane)))
+         (pane-height (round (eikonal.clim:bounding-rectangle-height pane)))
+         (x +question-overlay-margin+)
+         (width (%question-overlay-card-width pane))
+         (y (%question-overlay-card-y state pane-height))
+         (height (%question-overlay-height state))
+         (left (max 0 x))
+         (top (max 0 y))
+         (right (min pane-width (+ x width)))
+         (bottom (min pane-height (+ y height))))
+    (when (and (< left right) (< top bottom))
+      (eikonal.clim:make-bounding-rectangle left top right bottom))))
+
 (defun %question-overlay-repaint (state)
-  (let ((pane (question-overlay-state-pane state))
-        (frame (question-overlay-state-frame state)))
-    (when (and pane frame (eikonal.clim:sheet-grafted-p pane))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+  "只重画卡片那一块（用户 2026-12-13 报「弹出选择框卡顿」）。
+
+原来这里是 `REDISPLAY-FRAME-PANE :FORCE-P T` —— 整段转录区重画，真窗口量到
+**128 ms**（1700+ records，间隔 4 倍限流后仍 504 ms 一次）。弹框那一瞬要占满 frame
+线程，人已经开始按方向键了，键全排在后面。卡片是 surface 的 OVERLAY-PAINTER，和正文
+同一次绘制，所以重画卡片矩形就够（同 `%QUESTION-OVERLAY-REPAINT-ROW` 的口径）。"
+  (let ((pane (question-overlay-state-pane state)))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (let ((rect (%question-overlay-card-rect pane state)))
+        (when rect
+          (eikonal.editor.surface:document-surface-repaint-rect pane rect))))))
 
 (defun %question-overlay-close (state)
   (let ((pane (question-overlay-state-pane state))
         (frame (question-overlay-state-frame state))
-        (cursor (question-overlay-state-cursor state)))
+        (cursor (question-overlay-state-cursor state))
+        ;; 卡片那块矩形要在摘掉 painter 之前算：摘了之后它就只是屏幕上的脏像素。
+        (rect (and pane
+                   (eikonal.clim:sheet-grafted-p pane)
+                   (%question-overlay-card-rect pane state))))
     (when pane
       (with-noted-errors ()
         (setf (eikonal.editor.surface:document-surface-overlay-painter pane) nil)))
@@ -324,6 +352,11 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
       (with-noted-errors () (eikonal.focus:cursor-commit cursor)))
     (with-noted-errors () (close-overlay frame :question))
     (with-noted-errors () (question-focus-close frame))
+    ;; painter 摘掉之后卡片那块的像素还是卡片；只重画那一块（整段重画见
+    ;; `%QUESTION-OVERLAY-REPAINT` 的注释），补出底下的正文。
+    (when (and pane rect (eikonal.clim:sheet-grafted-p pane))
+      (with-noted-errors ()
+        (eikonal.editor.surface:document-surface-repaint-rect pane rect)))
     (setf (question-overlay-state-pane state) nil)
     state))
 

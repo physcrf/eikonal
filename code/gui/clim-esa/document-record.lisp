@@ -22,10 +22,18 @@ the rest of the paint path uses it to exclude per-viewport layers such as the
 choice-card overlay from the retained tree.")
 
 (defun document-surface-scroll-value (pane)
-  "PANE 当前滚动量（像素）；没有 session 时给 0。"
+  "PANE 当前滚动量（像素，取整）；没有 session 时给 0。
+
+**取整在这里收口**：`DOCUMENT-SURFACE-SCROLL-TO` 早就取整（「浮点滚动量会让文字落在
+半像素上（发虚）」），但翻页、跟底、恢复视图那几条路直接 SETF `VIEW-STATE-SCROLL`，
+绕过了它 —— 实测翻页之后滚动量是 4837.81，每行字落在非整数像素上，滚起来就是残影
+（用户 2026-12-13 报「鼠标滚动的时候残影严重」）。绘制侧唯一的读口就是这里。"
   (let* ((session (document-surface-session pane))
-         (state (and session (with-noted-errors () (base:session-view-state session)))))
-    (or (and state (base:view-state-scroll state)) 0)))
+         (state (and session (with-noted-errors () (base:session-view-state session))))
+         (scroll (and state (base:view-state-scroll state))))
+    (cond ((null scroll) 0)
+          ((integerp scroll) scroll)
+          (t (round scroll)))))
 
 (defun document-surface-visible-region (pane)
   "PANE 的视口矩形（窗格坐标），replay 的裁剪/筛选区。"

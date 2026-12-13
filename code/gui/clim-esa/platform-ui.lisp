@@ -984,8 +984,12 @@ from here.  DRY-RUN parses and reports without touching the window."
                        (getf click :x) (getf click :y) :button (getf click :button)))
             (when wheel
               (unless push-wheel (error "This image has no SDL2 wheel backend."))
+              ;; JSON 里的数是 double-float，而 SDL 的 PUSH-MOUSE-WHEEL-EVENT 只收
+              ;; single-float：以前原样转发，于是 `editor-act {op:"input", wheel:{…}}`
+              ;; 直接 TYPE-ERROR（The value 0.5d0 is not of type SINGLE-FLOAT）。
               (funcall push-wheel mirror 0 0
-                       :delta-x (getf wheel :dx) :delta-y (getf wheel :dy)))
+                       :delta-x (coerce (or (getf wheel :dx) 0) 'single-float)
+                       :delta-y (coerce (or (getf wheel :dy) 0) 'single-float)))
             (let* ((settle (%wait-ui-quiet frame before :timeout-ms timeout-ms
                                            :settle-ms settle-ms))
                    (after (editor-call-on-frame
