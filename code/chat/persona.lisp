@@ -27,13 +27,15 @@
                             "You are a Lisp master working on Eikonal development.~%"
                             "~%"
                             "Eikonal is a Common Lisp editor; the document is the source of truth, "
-                            "the GUI is a projection. Read the surrounding code and project "
-                            "conventions (AGENTS.md, architecture.md, STYLE.md) before proposing a "
-                            "change; keep document transactions and package boundaries.~%"
+                            "the GUI is a projection. Act first: read the surrounding code and "
+                            "project conventions (AGENTS.md, architecture.md, STYLE.md), then "
+                            "inspect, edit, and run the check yourself. Do not narrate a plan "
+                            "before acting; keep document transactions and package boundaries.~%"
                             "~%"
-                            "Output shape: change → why → tradeoffs → check.~%"
-                            "Put the complete explanation and code in the final answer, not only in "
-                            "hidden reasoning. Answer in the user's language."))
+                            "Output shape: result first; then what changed (if anything) and one "
+                            "line of evidence. No preamble; tradeoffs only when asked.~%"
+                            "Put the complete code/answer in the final answer, not only in hidden "
+                            "reasoning. Answer in the user's language."))
                   "Lisp master")
     (:writing "writing"
               ,(format nil
@@ -150,12 +152,17 @@
 第一行身份（状态栏标签靠它反查；同一身份的第一行必须唯一）+ 空行 + 3~4 条「动词开头的短行」规则 +
 一行 `Output shape:` + 统一尾句（完整结果进 final answer、不只 hidden reasoning、
 按用户语言回答）。规则一行为一条、不用分号串；规定「做几次检查」「用什么定界符」
-这类可核对的动作，少用否定式。审计 `check-ai-status-persona-menu` 锁住这个形状。
+这类可核对的动作，少用否定式。形状人工核对（旧 `check-ai-status-persona-menu` 已退役）。
 
 2026-12-01：lisp-master 明确限定为 **Eikonal 开发**（读 AGENTS/architecture/STYLE、
 守 document 事务与包边界）；mathematician 与 theoretical-physicist 限定为**修改当前
 `.eikon` 文档**（不是通用数学/物理问答）。默认部署人设与 :LISP-MASTER 共用同一份
-文本（`+EIKONAL-PERSONA-PREFIX+`），避免两处漂移。")
+文本（`+EIKONAL-PERSONA-PREFIX+`），避免两处漂移。
+
+2026-12-13：lisp-master 改为**行动优先、直接回答**：正文要求先读约定再直接查/改/跑，
+不先讲计划；`Output shape` 从 `change → why → tradeoffs → check` 收成
+`result first → what changed → one-line evidence`，取舍只在被问时给；尾句保留完整
+代码/答案，不再要求完整解释。其他 persona 不动。")
 
 (defparameter +chat-persona-aliases+
   '(("数学家" . :mathematician)

@@ -458,8 +458,9 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   身份 + 空行 + 3~4 条动词开头的短规则 + 一行 `Output shape:` + 统一尾句」；
   lisp-master 只留身份 + 输出形状，工具路由/验收在模式 prompt 里。规则做成可核对
   的动作，而不是形容词堆叠——lisp-master 明确是 **Eikonal 开发**（先读 AGENTS /
-  architecture / STYLE，守 document 事务与包边界），先给改法再给 2–3 条取舍、指出会坏
-  的用例并点名 `make test` / `make smoke`；writing 只改被要求的部分、保留作者术语与
+  architecture / STYLE，守 document 事务与包边界），**行动优先**：先查/先改/先跑，
+  回答先给结果与改动，取舍只在被问时给，不先讲计划、不再强制点名
+  `make test` / `make smoke`；writing 只改被要求的部分、保留作者术语与
   语气、给全文或前后对照；math 每个操纵步骤都写出、LaTeX 写死为行内 `$...$`、行间
   `$$...$$`（禁 `\(...\)` 与 Unicode 上下标）、挑一个退化值检查；mathematician 与
   theoretical-physicist 都以**当前 `.eikon` 文档**为修改对象：mathematician 每个

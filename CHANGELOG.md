@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 lisp-master 改为「行动优先、直接回答」**：默认 persona 的第一行身份
+  不变（状态栏仍是 `Lisp master`）；正文从「先读约定再提改动」改为「先读约定，然后
+  直接查/改/跑，不要先讲计划」；`Output shape` 从
+  `change → why → tradeoffs → check` 收成
+  `result first → what changed → one-line evidence`，取舍只在被问时给；尾句保留
+  「完整代码/答案进 final answer」，不再要求完整解释。其他 persona 不动；
+  [chat.md](documentation/chat.md) 同步。验证：`chat-persona-prefix :lisp-master`
+  含 `Act first` / `Output shape: result first`、旧 shape 已消失、label 仍
+  `Lisp master`；`EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**。
+
 - **2026-12-13 发消息后聊天面板被关 / minibuffer「Sheet ... is not grafted」（fixed）**：
   `561f8aab` 的 `DOCUMENT-SURFACE-REPAINT-FOCUS-PANE` 把「窗格未 graft」并进
   「退回整块重画」分支，于是对刚被聊天列收起/视图切换摘掉的 OLD/NEW pane 调
