@@ -58,3 +58,47 @@ BL1.1（2026-12-13，提交 `f838ed5e`）：
   `code/gui/clim-esa/platform-command.lisp` 的分派（capture 在 frame 线程抓
   `:scene`/`:ui-state`/`:output-records`/`:paint-trace`），再注册 `bug` 工具并同步
   动作空间允许集与计数检查；这一片需要活窗口验工具面，交给镜像内的会话更合适。
+
+## 6. 交接（BL1.2 给镜像内会话，2026-12-13）
+
+BL1.1 已由外部会话提交（`a04e6c2d`）。BL1.2 需要活窗口验工具面，交给镜像内的会话：
+
+**前置**：`git log -1` 含 `a04e6c2d`；`git status --short` 只有你自己要改的文件；
+`./dev/agent-lock.sh status` 是 `free`（不是就先看谁拿着）。
+
+**已经有**（不要重写）：
+
+- `eikonal.chat` 的票 API：`make-bug-ticket`、`bug-ticket-load`、`bug-ticket-list`、
+  `bug-ticket-capture`、`bug-ticket-set-status`、`bug-ticket-note`、
+  `bug-ticket-close`（`&key ledger-directory commit`）、`bug-ticket-one-line`；
+- 落盘 `<状态目录>/bugs/<id>.sexp`；探针 `dev/probes/check-bug-ticket.lisp`（31/0）。
+
+**要改的五处**：
+
+1. `code/gui/clim-esa/platform-command.lisp`：`platform-query` 的 `case` 加两个 op——
+   `:bug`（纯 op：open/list/update/note/close，不碰 frame）与 `:bug-capture`
+   （frame-local，抓现场）。把 `:bug-capture` 加进 `+platform-frame-local-ops+`。
+   capture 直接用现成的 `platform-scene` / `platform-ui-state` /
+   `platform-output-records` / `platform-paint-trace`，把结果写进票。
+2. `code/chat/harness/harness-tool-registration-platform.lisp`：注册 `bug` 工具
+   （参数 `op`/`id`/`title`/`symptom`/`kind`/`status`/`notes`/`commit`），执行体走
+   `%platform-query`，输出用 `bug-ticket-one-line` / 列表行。
+3. 允许集：`code/chat/harness/harness-mode.lisp` 的 `+action-space-repair-tools+` 与
+   `+action-space-runtime-dev-extra-tools+` 加 `"bug"`。
+4. 计数（改了允许集就要同步）：`dev/checks/check-action-space-lists.lisp`
+   （repair 10→11、runtime-dev 22→23），以及 `documentation/status.md`、
+   `AGENTS.md`、`README.md` 里手抄的 22/10。
+5. 探针：`dev/probes/check-bug-ticket.lisp` 保持 31/0；工具面用活镜像
+   `lisp-inspect {op:"tool-surface"}` 验，不要为它新写离屏假树。
+
+**验收**：
+
+- 重启后 `lisp-inspect {op:"tool-surface"}` 在 `runtime-dev` 与 `repair` 里都能看到 `bug`；
+- 活镜像里 `bug {op:"open"}` → `bug {op:"capture"}` → `bug {op:"list"}` →
+  `bug {op:"close"}` 走通；票文件在 `~/.eikonal.d/bugs/`，ledger 在
+  `documentation/tasks/bugs/`；
+- `EIKONAL_RUN=0 ./run.sh --source` BUILD-OK；`make test` 按需；
+- 任务页 BL1.2 标完成、写结果；只 `git add` 自己改的文件。
+
+**别做**：新加定时器、加门禁、把 ledger 变成第二份真相；也别动
+`chat-surface-support.lisp` / `chat-live-refresh.lisp`（另一条线刚改过）。
