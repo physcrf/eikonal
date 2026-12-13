@@ -342,7 +342,6 @@
                 #:frame-completion-session
                 #:frame-editor-info
                 #:frame-editor-visible-p
-                #:frame-focus-owners
                 #:frame-help-full-window-p
                 #:search-test-for
                 #:source-pager-load-page

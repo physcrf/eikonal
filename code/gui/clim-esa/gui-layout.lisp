@@ -201,10 +201,6 @@ history。懒建；active pane 是唯一 active context。")
    ;; 不用改，写入自动互斥。
    (chat-focus :accessor frame-chat-focus :initform nil
                :documentation "聊天焦点：:INPUT / :TRANSCRIPT / NIL（编辑器）。")
-   ;; 模态 owner 栈，最上层在前：(:KIND :PANE ...)。临时窗口/帮助这类整页层
-   ;; push，关闭 pop；FOCUS-TARGET 的 OWNER 先看栈顶，再看聊天/编辑焦点。
-   (focus-owners :accessor frame-focus-owners :initform '()
-                 :documentation "模态 owner 栈；见 FOCUS-TARGET.LISP。")
    ;; FM1.2：问题框的 modal binding 宿主（EIKONAL.FOCUS:FOCUS-FRAME）。NIL 表示
    ;; 当前没有提问浮动层；打开/关闭走 QUESTION-FOCUS.LISP 的事务，不在各处直接写
    ;; PORT-KEYBOARD-INPUT-FOCUS。

@@ -1,5 +1,5 @@
 {
-  "total": 45,
+  "total": 43,
   "by_file": {
     "code/focus/manager.lisp": {
       "active-id": 8,
@@ -14,8 +14,7 @@
       "context": 3
     },
     "code/gui/clim-esa/focus-target.lisp": {
-      "chat-focus": 1,
-      "owner": 2
+      "chat-focus": 1
     }
   },
   "categories": {
@@ -23,7 +22,6 @@
     "active-path": 8,
     "chat-focus": 1,
     "context": 25,
-    "goal": 1,
-    "owner": 2
+    "goal": 1
   }
 }

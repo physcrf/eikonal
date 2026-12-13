@@ -593,7 +593,6 @@
    #:frame-chat-overlays
    #:frame-completion-session
    #:frame-editor-info
-   #:frame-focus-owners
    #:frame-help-full-window-p
    #:search-test-for
    #:source-pager-load-page

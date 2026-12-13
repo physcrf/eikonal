@@ -473,12 +473,17 @@ binding-stack 仍是 FM1/FM2 路径（F4.6 改 path 事务）；`frame-focus-own
 
 **做完了（静态/文档）**：
 
-- **降级一个重复状态**：`focus-manager-modal-stack` 不再单独存槽，改为从
-  `active-path` 派生（`FOCUS-MANAGER-MODAL-STACK` 函数）；删除 manager 的
-  `modal-stack` 槽、snapshot 字段和 `%focus-rebuild-modal-stack` 的全部调用。
+- **降级两个重复状态**：
+  - `focus-manager-modal-stack` 不再单独存槽，改为从 `active-path` 派生
+    （`FOCUS-MANAGER-MODAL-STACK` 函数）；删除 manager 的 `modal-stack` 槽、
+    snapshot 字段和 `%focus-rebuild-modal-stack` 的全部调用。
+  - `frame-focus-owners` owner 栈删除：`frame-top-focus-owner` 从
+    `frame-help-full-window-p` / `%temporary-window-of-frame` 派生；
+    `push-focus-owner`/`pop-focus-owner` 保留为兼容 no-op，eikonal frame 的
+    `focus-owners` 槽与导出删除。
 - 新增静态审计 `dev/probes/check-focus-context-writes.py` + `dev/focus-writes.json`：
-  context 写点 25、active-id 8、active-path 8、owner 2、goal 1、chat-focus 1，
-  总计 **45**；`--strict` 只降不升。active-id/active-path 写点全部在
+  context 写点 25、active-id 8、active-path 8、owner 0、goal 1、chat-focus 1，
+  总计 **43**；`--strict` 只降不升。active-id/active-path 写点全部在
   `code/focus/manager.lisp` 内部，没有 GUI 直接写 manager active。
 - port focus 写点保持 **0**（`check-focus-port-writes --strict`）。
 - `focus-model.md`：C4/C19/C30 改为 done；C3/C7/C11 改为 partial（manager
@@ -489,10 +494,10 @@ binding-stack 仍是 FM1/FM2 路径（F4.6 改 path 事务）；`frame-focus-own
 
 **没做（阻塞/需用户环境）**：
 
-- `focus-manager` modal-stack 已降级为 active-path 派生；`focus-frame`
-  binding-stack 与 help/temporary owner 栈仍是 FM1/FM2 兼容路径。代码里仍有
-  binding-stack 与 manager active-path 两套 active 状态，不能宣称“没有两套
-  active 状态”。
+- `focus-manager` modal-stack 已降级为 active-path 派生；help/temporary owner
+  栈已删除并改为 UI 标志派生。`focus-frame` binding-stack 仍是 FM1/FM2 兼容
+  路径；代码里仍有 binding-stack 与 manager active-path 两套 active 状态，
+  不能宣称“没有两套 active 状态”。
 - 活窗 L3（分窗 A→B→A、公式/表格 enter/exit、modal-from-picker、失焦/恢复、
   多 frame、IME）没有跑；本轮只有离屏探针/纯层测试。
 

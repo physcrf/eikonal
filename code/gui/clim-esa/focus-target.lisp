@@ -236,26 +236,29 @@ CH1-E 之后先取逻辑浮层栈（OVERLAY-LAYER.LISP），再把仍然直接�
           (call-next-method)))))
 
 (defun frame-top-focus-owner (frame)
-  "FRAME 模态 owner 栈顶的 KIND；栈空给 NIL。"
-  (and (typep frame 'eikonal)
-       (getf (first (frame-focus-owners frame)) :kind)))
+  "FRAME 当前覆盖层 owner；F4.7 起从 UI 标志派生，不再单独压 owner 栈。
+
+help 由 FRAME-HELP-FULL-WINDOW-P 表达，temporary 由
+%TEMPORARY-WINDOW-OF-FRAME 表达；两者都是已有的 UI 状态，不再维护第二份
+KIND 栈。"
+  (when (typep frame 'eikonal)
+    (cond
+      ((frame-help-full-window-p frame) :help)
+      ((and (fboundp '%temporary-window-of-frame)
+            (with-noted-errors ()
+              (%temporary-window-of-frame frame)))
+       :temporary)
+      (t nil))))
 
 (defun push-focus-owner (frame kind &key pane)
-  "把 KIND 压到 FRAME 的模态 owner 栈顶；同 KIND 先移除旧项。"
-  (when (typep frame 'eikonal)
-    (setf (frame-focus-owners frame)
-          (cons (list :kind kind :pane pane)
-                (remove kind (frame-focus-owners frame)
-                        :key (lambda (entry) (getf entry :kind))))))
+  "兼容入口：F4.7 起 owner 由 UI 标志派生，不再写栈。返回 KIND。"
+  (declare (ignore frame pane))
   kind)
 
 (defun pop-focus-owner (frame kind)
-  "从 FRAME 的模态 owner 栈里移除 KIND；返回有没有移除。"
-  (when (typep frame 'eikonal)
-    (let ((before (frame-focus-owners frame)))
-      (setf (frame-focus-owners frame)
-            (remove kind before :key (lambda (entry) (getf entry :kind))))
-      (not (eq before (frame-focus-owners frame))))))
+  "兼容入口：F4.7 起 owner 由 UI 标志派生，不再写栈。返回 T。"
+  (declare (ignore frame kind))
+  t)
 
 (defun %focus-target-owner (frame target)
   "按键/命令当前归谁：模态层优先，其次聊天焦点，最后编辑区。"
