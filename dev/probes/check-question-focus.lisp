@@ -163,6 +163,58 @@
                   (and caret-pane (cl-user::caret-role-count frame caret-pane))))
           (setf (getf cl-user::*result* :overlay-port-after)
                 (eikonal.clim:port-keyboard-input-focus port)))
+        ;; 键盘归属：用户点过输入框之后键盘焦点就在输入框上，选择框仍是模态。
+        ;; 2026-12-11 报「按 Enter 一点反应都没有」——那一次 Enter 进了空输入框。
+        (let* ((request '(:questions #((:question "Focus?"
+                                        :options #((:label "A") (:label "B"))))))
+               (pending (eikonal.editor.chat::%make-pending-question request nil))
+               (question (aref (getf request :questions) 0)))
+          ;; 真实路径由 COM-ANSWER-USER-QUESTIONS 先把 pending 挂到 frame 上
+          ;; （QUESTIONS-ASK.LISP:794）；不挂的话转发守卫看不到问题、探针假红。
+          (setf (eikonal.editor.base:frame-user-question frame) pending)
+          (let* ((state (eikonal.editor.chat::%open-question-overlay
+                         frame pending question '("A" "B")))
+                 (input (eikonal.editor.chat::frame-chat-input frame))
+                 (sheet (eikonal.clim:frame-top-level-sheet frame)))
+            (flet ((send (name char)
+                     (when input
+                       (eikonal.clim:handle-event
+                        input
+                        (make-instance 'eikonal.clim:key-press-event
+                                       :sheet sheet :x 0 :y 0 :modifier-state 0
+                                       :key-name name :key-character char)))))
+              (when input (eikonal.clim:activate-sheet-input-focus input))
+              (setf (getf cl-user::*result* :input-focus-wins)
+                    (and input
+                         (eq input (eikonal.clim:port-keyboard-input-focus port))))
+              (setf (getf cl-user::*result* :input-focus-index-before)
+                    (eikonal.editor.chat::%question-overlay-current-index state))
+              (send :down nil)
+              (setf (getf cl-user::*result* :input-focus-index-after)
+                    (eikonal.editor.chat::%question-overlay-current-index state))
+              (send :return #\Return)
+              (setf (getf cl-user::*result* :input-focus-closed)
+                    (null (eikonal.editor.base::frame-question-focus frame)))
+              (let ((answers (getf (eikonal.editor.chat::pending-question-answer pending)
+                                   :answers)))
+                (setf (getf cl-user::*result* :input-focus-answer)
+                      (and answers (plusp (length answers))
+                           (getf (aref answers 0) :selected))))))
+          (setf (eikonal.editor.base::frame-user-question frame) nil)
+          (cl-user::check "（前提）键盘焦点确实落在输入框上"
+                          (getf cl-user::*result* :input-focus-wins))
+          (cl-user::check "输入框抢到焦点后 ↓ 仍归选择框"
+                          (= 1 (getf cl-user::*result* :input-focus-index-after))
+                          (format nil "before=~s after=~s"
+                                  (getf cl-user::*result* :input-focus-index-before)
+                                  (getf cl-user::*result* :input-focus-index-after)))
+          (cl-user::check "输入框抢到焦点后 Enter 仍作答（选中 B）"
+                          (equalp (coerce '("B") 'vector)
+                                  (getf cl-user::*result* :input-focus-answer))
+                          (format nil "answer=~s"
+                                  (getf cl-user::*result* :input-focus-answer)))
+          (cl-user::check "从输入框作答后 binding 关闭"
+                          (getf cl-user::*result* :input-focus-closed)))
         ;; 多选 overlay：推荐项预勾、空格/数字勾选、确认后答案按行序。
         (let* ((request '(:questions #((:question "Pick many?"
                                         :multi-select t

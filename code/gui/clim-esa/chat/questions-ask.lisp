@@ -517,9 +517,14 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
           t)
         (if (next-method-p) (call-next-method) nil))))
 
-(defmethod eikonal.clim:handle-event ((pane chat-transcript-surface-pane)
+(defmethod eikonal.clim:handle-event ((pane eikonal.editor.surface:document-surface-pane)
                                       (event eikonal.clim:key-press-event))
-  "问答开着时，转录区的键先交给选择框（焦点被它拿着）。"
+  "问答开着时，任何文档窗格的键先交给选择框（模态不靠 port focus）。
+
+原来只接 CHAT-TRANSCRIPT-SURFACE-PANE：用户点过输入框之后键盘焦点就落在输入框上，
+Enter 进了空输入框，卡片对它是聋的（用户 2026-12-11 报「按 Enter 一点反应都没有」）。
+窗格的公共父类是 DOCUMENT-SURFACE-PANE，所以输入框、编辑窗格也一样转发；问答没开
+（FRAME-USER-QUESTION 为 NIL）或者键不归选择框时，一个键都不碰，照旧 CALL-NEXT-METHOD。"
   (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
          (pending (and (typep frame 'eikonal) (frame-user-question frame)))
          (state (and pending (pending-question-pane-state pending))))
