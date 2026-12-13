@@ -378,6 +378,10 @@ DL1 D2：焦点迁移记进 INPUT-TRACE（如果那一层已加载），hover/�
 ;;; 而真正变的只有「旧焦点窗格的光标灭掉 / 新焦点窗格的光标亮起」和模式行那两个
 ;;; info 窗格。这里只重画这三处；布局本身（开/收编辑区）仍由 SET-EDITOR-VISIBLE /
 ;;; SET-CHAT-VISIBLE 负责，它们有自己的整块重排。
+;;;
+;;; 2026-12-13：连这三处里的文档窗格也不再整块重画 —— 编辑区整块 106ms、对话转录
+;;; 40ms，ESC 开面板后按 M-方向键就是「卡一下光标才动」。文档窗格改走
+;;; `DOCUMENT-SURFACE-REPAINT-FOCUS-PANE`（只排光标那一块，整行窗格仍退回整块）。
 
 (defun refresh-focus-panes (frame old-pane new-pane)
   "焦点从 OLD-PANE 换到 NEW-PANE 之后的局部重绘。"
@@ -385,7 +389,9 @@ DL1 D2：焦点迁移记进 INPUT-TRACE（如果那一层已加载），hover/�
     (dolist (pane (remove-duplicates
                    (remove nil (list old-pane new-pane))
                    :test #'eq))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+      ;; 文档窗格只看光标那一块；别的窗格不归这里管，仍整块重画。
+      (unless (document-surface-repaint-focus-pane pane)
+        (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
     ;; 模式行/状态行：显示的是「当前缓冲区」，换焦点就该跟着变。
     (dolist (pane (remove nil (list (frame-chat-info frame)
                                     (frame-editor-info frame))))

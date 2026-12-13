@@ -249,6 +249,40 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
             ;; 会留在屏幕上。
             (document-surface-refresh pane))))))
 
+(defun document-surface-repaint-focus-pane (pane)
+  "焦点进/出 PANE 之后的重画：能只看光标就只看光标。
+
+返回值就是它做了什么（探针按这三个答案验）：
+
+  `:CARET' 只排了光标那一块的 damage；
+  `:PANE'  退回整块重画；
+  NIL      不归本函数管（不是 document surface），调用方自己整块重画。
+
+以前焦点切换（`REFRESH-FOCUS-PANES`）对每块窗格都 `REDISPLAY-FRAME-PANE :FORCE-P T`：
+实际变的只有「旧窗格的光标灭掉、新窗格的光标亮起」，却把整块窗格重画一遍。实测
+编辑区 106ms、对话转录 40ms（2026-12-13：ESC 开聊天面板之后按 M-方向键，光标要
+卡一下才开始动）。有光标矩形、版面没欠账时只排那一块的 damage。
+
+下列情况仍退回整块重画，理由和 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 一致：整行
+窗格（对话转录/输入框，局域重画会留残影）、光标没有矩形（块起点这种没有格子的
+位置）、有欠下的整块刷新、窗格没挂到窗口上。"
+  (when (typep pane 'eikonal.editor.base:document-surface-pane)
+    (let* ((session (document-surface-session pane))
+           (rect (and session (document-surface-caret-rect pane))))
+      (if (or (null rect)
+              (document-surface-whole-lines-p pane)
+              (document-surface-refresh-pending-p pane)
+              (document-surface-caret-repaint-deferred-p pane)
+              (not (eikonal.clim:sheet-grafted-p pane)))
+          (progn
+            (document-surface-refresh pane)
+            :pane)
+          ;; 光标亮/灭是 decoration 层的事：先把它对齐到当前焦点，再排那一块。
+          (progn
+            (document-surface-sync-chrome-records pane)
+            (document-surface-repaint-rect pane rect)
+            :caret)))))
+
 (defun %document-range-difference (a b)
   "区间 A 不在 B 里的部分；A/B 是 document range 或 NIL，返回 range 列表。"
   (if (or (null a) (doc:range-empty-p a))
