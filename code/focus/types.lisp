@@ -99,14 +99,22 @@ PROJECTION-STATE 是子环境自己的不透明快照（navigable-focus-state）
 
 (defstruct (focus-plan (:copier nil)
                        (:constructor make-focus-plan
-                           (&key from to reason (generation 0)
+                           (&key from to from-path to-path reason (generation 0)
+                                 (projection-status :complete)
                                  stack-operation cursor-change damage effects
                                  scroll ime overlays)))
-  "一次 binding 转移的纯值计划：只描述，不执行。"
+  "一次焦点转移的纯值计划：只描述，不执行。
+
+FM4 F4.6：FROM-PATH/TO-PATH 是 FOCUS-PATH 快照；FROM/TO 只是旧的 binding
+快照兼容槽。PROJECTION-STATUS 为 :DEFERRED 时 path/state 已提交，投影下一帧
+repair。"
   (from nil)
   (to nil)
+  (from-path nil)
+  (to-path nil)
   (reason :command)
   (generation 0)
+  (projection-status :complete)
   (stack-operation nil)
   (cursor-change nil)
   (damage nil)

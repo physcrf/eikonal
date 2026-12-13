@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 FM4 F4.6 path 事务 / queue / deferred（完成，纯层）**：
+  `focus-plan` 带 `from-path`/`to-path`/`projection-status`，manager 记
+  `last-plan`/`last-transition` path；`focus-queue-request` 支持合并、目标删除/
+  过期丢弃；`apply-focus-path-plan :projection :deferred` + `repair-projection`
+  下一帧修复且下一次 transition 前先 repair。`eikonal.focus/tests` 504/0；
+  新探针 `check-focus-queue` 4/0、`check-focus-degraded` 6/0；transition 16/0，
+  protocol 23/0（导出基线 428）。偏差：damage/scroll/IME 只记录不执行，
+  binding-stack 仍在，F4.7 清理。
+
 - **2026-12-13 FM4 F4.5 binding 叶子 / 策略合成（完成，带偏差）**：
   `focus-context` 加 capabilities/IME/pointer 声明；新增
   `focus-path-owner`/`focus-path-command-table`/`focus-path-ime-policy`/

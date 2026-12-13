@@ -69,7 +69,7 @@
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
 | [document-contract.md](document-contract.md) | 目标 A → D（DS1 G0）：document 是唯一编辑契约，存储也换成节点；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
 | [model-and-interaction.md](model-and-interaction.md) | 模型与交互的统一口径：共享词汇、所有权、跨主题不变量；不是合并文档 | current |
-| [focus-model.md](focus-model.md) | 焦点模型：L0–L4（navigable/cursor/context 图 + binding 叶子/projection/records）；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-state/focus-path/focus-plan、conditions/restarts、with-focus-transition）；C1–C31 + 状态表；GUI 运行时合同（OS/frame 焦点与 visibility、active path、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | design 文档；FM1/FM2/FM3 已收口（带偏差，2026-12-12）；FM4 上下文图 in-progress（F4.0–F4.5 完成，F4.6 起未开工）；§14 记录本轮漂移修正 |
+| [focus-model.md](focus-model.md) | 焦点模型：L0–L4（navigable/cursor/context 图 + binding 叶子/projection/records）；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-state/focus-path/focus-plan、conditions/restarts、with-focus-transition）；C1–C31 + 状态表；GUI 运行时合同（OS/frame 焦点与 visibility、active path、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | design 文档；FM1/FM2/FM3 已收口（带偏差，2026-12-12）；FM4 上下文图 in-progress（F4.0–F4.6 完成，F4.7 未开工）；§14 记录本轮漂移修正 |
 | [tables.md](tables.md) | 表格：table/row/cell 模型、单元格段落规则、列宽/折行、路径位置与上下导航 | current |
 | [math-mode.md](math-mode.md) | 数学模式：公式对象/公式树/结构光标的所有权与进入退出；节点细节指 formula-nodes | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
@@ -105,7 +105,7 @@
 
 ### 当前任务
 
-**当前任务：UC1 完成（带偏差，2026-12-12：UC0–UC1.7 完成，UC1.8 拆 UC2，UC1.9 收口；L2 焦点绑定未统一）；FM4 焦点上下文图进行中（F4.0–F4.5 完成，F4.6 起未开工）；CG6 CLIM 投影运行时已完成（带偏差，2026-12-12：CLIM 侧 CG6.0–6.6 落，eikonal adapter 由 UC1.6/1.7 接上）。**
+**当前任务：UC1 完成（带偏差，2026-12-12：UC0–UC1.7 完成，UC1.8 拆 UC2，UC1.9 收口；L2 焦点绑定未统一）；FM4 焦点上下文图进行中（F4.0–F4.6 完成，F4.7 未开工）；CG6 CLIM 投影运行时已完成（带偏差，2026-12-12：CLIM 侧 CG6.0–6.6 落，eikonal adapter 由 UC1.6/1.7 接上）。**
 UC1（[任务页](tasks/2026-12-12-UC1-document-cursor-projection.md)）是 DC1 之后的
 根基统一规划：document 是 Lisp 对象序列/内容真相，cursor 是指向对象的指针
 （location+position+revision，加选区/goal），GUI 是两者的投影。统一口径是

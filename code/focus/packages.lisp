@@ -62,6 +62,9 @@
    #:damage=
 
    #:focus-plan
+   #:focus-plan-from-path
+   #:focus-plan-to-path
+   #:focus-plan-projection-status
    #:make-focus-plan
    #:focus-plan-p
    #:focus-plan-from
@@ -378,6 +381,25 @@
    #:focus-state-projection-state
    #:focus-path
    #:make-focus-path
+   #:make-focus-path-plan
+   #:focus-plan-from-path-active
+   #:focus-plan-to-path-active
+   #:apply-focus-path-plan
+   #:focus-manager-repair-projection
+   #:focus-manager-pending-repair
+   #:focus-manager-last-plan
+   #:focus-queue-request
+   #:make-focus-queue-request
+   #:focus-queue-request-context-id
+   #:focus-queue-request-scope-key
+   #:focus-queue-request-cursor-id
+   #:focus-queue-request-reason
+   #:focus-queue-request-generation
+   #:focus-queue-request-valid-until
+   #:focus-queue-request-thunk
+   #:focus-queue-request-projection-status
+   #:focus-queue-request-expired-p
+   #:focus-manager-enqueue-request
    #:focus-path=
    #:focus-path-context-ids
    #:focus-path-active-id

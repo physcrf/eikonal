@@ -141,6 +141,8 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-focus-transition.lisp` | FM1.6：真实离屏 frame 上串起分窗点击、关闭 active pane、问题框、M-x 的焦点转移——binding/overlay/active caret/port focus 同源、关闭恢复（16 项） |
 | `check-focus-unification.lisp` | FM1.6 第一片：纯层统一性矩阵（C1–C31 抽样 33 项）——新增一个假 picker 只声明 list-row/list-navigable/picker-model，全部走 eikonal.focus 通用 API；含 modal push/pop、嵌套排队、错误回滚、damage 幂等、async、条件/restart |
 | `check-focus-bench.lisp` | FM1.1/FM1.2 微基准：10MB+4 分窗每键 key→caret+delta、1000 行 picker 打开/过滤/滚动、每键不构造 transition/plan（记录，不是门禁） |
+| `check-focus-queue.lisp` | FM4 F4.6 纯层：有效请求执行、已删目标丢弃、过期丢弃、同 context/reason 合并（4 项） |
+| `check-focus-degraded.lisp` | FM4 F4.6 纯层：deferred 只登记、damage 保留、repair 激活 leaf/幂等、下一次 transition 前 repair（6 项） |
 | `check-focus-modal-layer.lisp` | FM4 F4.3 纯层：push/pop modal、base-path 快照、parent=push 叶子、anchor/reanchor、LIFO、modal-from-scope 回 scope（9 项） |
 | `check-focus-scope-algebra.lisp` | FM4 F4.2 纯层：enter/exit/suspend/resume、同 key 复用挂起 scope、parent 快照恢复、reconcile revision、ephemeral 剪枝（8 项） |
 | `check-focus-context.lisp` | FM4 F4.1 纯层：focus-state/focus-path 快照、context key/modal-anchor/base-path/lifetime、active path、key 索引/重复 key、ephemeral 剪枝、binding context-id（26 项） |

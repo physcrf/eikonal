@@ -1,6 +1,6 @@
 # FM4 焦点上下文图：scope 树 + modal layer + 文档收敛（设计）
 
-> 状态：**in-progress（2026-12-13；F4.0–F4.5 完成；F4.6–F4.7 未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-13；F4.0–F4.6 完成；F4.7 未开工）**。拥有文件：本文件、
 > [focus-model.md](../focus-model.md)（上下文图与 C 状态的收敛）、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。
@@ -444,6 +444,30 @@ reanchor；split/unsplit/close 的 suspend/abort 已由 pane manager 的 sync-tr
 binding-stack 仍是 FM1/FM2 路径（F4.6 改 path 事务）；`frame-focus-owners`
 栈仍服务 help/temporary 这类没有 manager modal context 的覆盖层，owner 还有
 第二写点；`focus-target` 的 chat/help 解析仍是 fallback，不是纯 path 投影。
+
+### F4.6 结果（2026-12-13）
+
+**做完了（纯层）**：
+
+- `focus-plan` 加 `from-path` / `to-path` / `projection-status`；`make-focus-path-plan`
+  构造 path 计划。manager 每次事务记 `focus-manager-last-plan`，`last-transition`
+  也带 `:from-path` / `:to-path` / `:projection-status`。
+- queue 请求：`focus-queue-request`（context-id/scope-key/cursor-id/reason/
+  generation/valid-until/thunk/projection-status）+ `focus-manager-enqueue-request`；
+  同 context-id/reason 合并；出队时目标已删/过期丢弃。旧 thunk 队列仍兼容。
+- deferred 投影：`apply-focus-path-plan :projection :deferred` 只登记
+  `pending-repair`，path/state 先提交；`focus-manager-repair-projection` 激活
+  to-path leaf 并清 pending；下一次 transition 开头先 repair；repair 幂等。
+- 测试：`eikonal.focus/tests` **504/0**（新增 path plan、error rollback、
+  deferred repair、queue revalidate 四组）；新探针 `check-focus-queue` **4/0**、
+  `check-focus-degraded` **6/0**；`check-focus-transition` 16/0、
+  `check-focus-unification` 33/0、`check-focus-manager` 33/0；
+  `check-focus-protocol` 23/0（导出基线 428）。
+
+**没做（偏差）**：计划里的 damage/scroll/IME/decoration 只是记录，apply 顺序
+仍由调用方执行；没有复制 CG6 机制。`focus-frame` 的 binding-stack 与旧
+`activate-binding` 仍是 FM1/FM2 路径，`focus-plan` 的 `from`/`to` binding
+兼容槽仍在；F4.7 删/降级这些局部栈。
 
 ## 9. 相关
 

@@ -84,6 +84,8 @@ LIFETIME 区分 persistent（frame/pane/modal）与 ephemeral（scope，可剪�
    (transition-in-flight :initform nil :accessor focus-manager-transition-in-flight)
    (queue :initform '() :accessor %focus-manager-queue)
    (last-transition :initform nil :accessor focus-manager-last-transition)
+   (last-plan :initform nil :accessor focus-manager-last-plan)
+   (pending-repair :initform nil :accessor focus-manager-pending-repair)
    (fallback-id :initform nil :accessor %focus-manager-fallback-id)
    (cursor-resolver :initarg :cursor-resolver :initform nil
                     :accessor focus-manager-cursor-resolver))
@@ -415,7 +417,7 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
 
 (defstruct (%focus-manager-snapshot (:constructor %make-manager-snapshot))
   contexts root-ids active-id active-path modal-stack history history-index
-  generation fallback-id last-transition cursor-states)
+  generation fallback-id last-transition last-plan pending-repair cursor-states)
 
 (defun %focus-copy-contexts (manager)
   (let ((copy (make-hash-table :test #'eq)))
@@ -448,6 +450,8 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
    :generation (focus-manager-generation manager)
    :fallback-id (%focus-manager-fallback-id manager)
    :last-transition (focus-manager-last-transition manager)
+   :last-plan (focus-manager-last-plan manager)
+   :pending-repair (focus-manager-pending-repair manager)
    :cursor-states
    (mapcar (lambda (cursor)
              (list cursor
@@ -490,11 +494,112 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
             (cursor-marks cursor) (copy-list marks))))
   manager)
 
+(defun make-focus-path-plan (&key from-path to-path reason (generation 0)
+                                      (projection-status :complete)
+                                      damage effects scroll ime overlays)
+  "构造 path/state 版计划；FROM/TO 兼容槽留 NIL。"
+  (make-focus-plan :from-path from-path :to-path to-path :reason reason
+                   :generation generation :projection-status projection-status
+                   :damage damage :effects effects :scroll scroll
+                   :ime ime :overlays overlays))
+
+(defun focus-plan-from-path-active (plan)
+  (let ((path (focus-plan-from-path plan)))
+    (and path (focus-path-active-id path))))
+
+(defun focus-plan-to-path-active (plan)
+  (let ((path (focus-plan-to-path plan)))
+    (and path (focus-path-active-id path))))
+
+(defun apply-focus-path-plan (manager plan &key (projection :complete))
+  "应用 path 计划；PROJECTION :DEFERRED 时只登记 pending-repair，下一帧修。
+非 deferred 时激活 to-path 的 leaf（仍在 registry 才做）。"
+  (check-type manager focus-manager)
+  (if (eq projection :deferred)
+      (progn
+        (setf (focus-manager-pending-repair manager)
+              (make-focus-plan :from-path (focus-plan-from-path plan)
+                               :to-path (focus-plan-to-path plan)
+                               :reason (focus-plan-reason plan)
+                               :generation (focus-plan-generation plan)
+                               :projection-status :deferred
+                               :damage (focus-plan-damage plan)
+                               :scroll (focus-plan-scroll plan)
+                               :ime (focus-plan-ime plan)
+                               :overlays (focus-plan-overlays plan)))
+        :deferred)
+      (let ((leaf (focus-plan-to-path-active plan)))
+        (when (and leaf (focus-manager-context manager leaf))
+          (focus-activate manager leaf :record-history nil :reason :command))
+        :complete)))
+
+(defun focus-manager-repair-projection (manager)
+  "完成 deferred 投影；返回 T 表示有 repair 被执行。"
+  (check-type manager focus-manager)
+  (let ((plan (focus-manager-pending-repair manager)))
+    (when plan
+      ;; 先清 pending，再 activate；activate 的事务壳会检查 pending，避免递归。
+      (setf (focus-manager-pending-repair manager) nil)
+      (let ((leaf (focus-plan-to-path-active plan)))
+        (when (and leaf (focus-manager-context manager leaf))
+          (focus-activate manager leaf :record-history nil :reason :command)))
+      t)))
+
+(defstruct (focus-queue-request
+             (:constructor make-focus-queue-request
+                 (&key context-id scope-key cursor-id reason generation
+                       valid-until thunk projection-status)))
+  "排队的一次焦点请求；THUNK 只做提交，过期/目标已删除时丢弃。"
+  (context-id nil)
+  (scope-key nil)
+  (cursor-id nil)
+  (reason :command)
+  (generation 0)
+  (valid-until nil)
+  (thunk nil)
+  (projection-status :complete))
+
+(defun focus-queue-request-expired-p (manager request)
+  (or (and (focus-queue-request-valid-until request)
+           (< (focus-queue-request-valid-until request)
+              (focus-manager-generation manager)))
+      (and (focus-queue-request-context-id request)
+           (null (focus-manager-context
+                  manager (focus-queue-request-context-id request))))))
+
+(defun focus-manager-enqueue-request (manager request)
+  "把请求并入 manager 队列；同 context-id/reason 的旧请求被替换（合并）。"
+  (check-type manager focus-manager)
+  (when (and (focus-queue-request-context-id request)
+             (focus-queue-request-reason request))
+    (setf (%focus-manager-queue manager)
+          (remove-if (lambda (entry)
+                       (and (focus-queue-request-p entry)
+                            (eq (focus-queue-request-context-id entry)
+                                (focus-queue-request-context-id request))
+                            (eq (focus-queue-request-reason entry)
+                                (focus-queue-request-reason request))))
+                     (%focus-manager-queue manager))))
+  (push request (%focus-manager-queue manager))
+  request)
+
 (defun %focus-drain-queue (manager)
   (let ((queue (%focus-manager-queue manager)))
     (setf (%focus-manager-queue manager) '())
-    (dolist (thunk (nreverse queue))
-      (funcall thunk))))
+    (dolist (entry (nreverse queue))
+      (cond
+        ((functionp entry) (funcall entry))
+        ((focus-queue-request-p entry)
+         (unless (focus-queue-request-expired-p manager entry)
+           (let ((context-id (focus-queue-request-context-id entry)))
+             (when (and context-id
+                        (not (eq context-id
+                                 (focus-manager-active-id manager))))
+               (focus-activate manager context-id
+                               :record-history nil
+                               :reason (focus-queue-request-reason entry))))
+           (let ((thunk (focus-queue-request-thunk entry)))
+             (when thunk (funcall thunk)))))))))
 
 (defun call-with-focus-manager-transition (manager thunk &key (reason :command)
                                                         (queue-p t))
@@ -519,16 +624,29 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
             nil)
           (continue-with-old-binding () nil)))))
     (t
-     (let ((snapshot (%focus-snapshot-manager manager))
+     ;; F4.6：下一次 transition 前完成上一帧的 deferred 投影。
+     (when (focus-manager-pending-repair manager)
+       (focus-manager-repair-projection manager))
+     (let ((from-path (focus-manager-path manager))
+           (snapshot (%focus-snapshot-manager manager))
            (committed nil))
        (setf (focus-manager-transition-in-flight manager) t)
        (unwind-protect
             (prog1 (funcall thunk)
               (setf committed t)
-              (setf (focus-manager-last-transition manager)
-                    (list :reason reason
-                          :generation (focus-manager-generation manager)
-                          :active-id (focus-manager-active-id manager)))
+              (let* ((to-path (focus-manager-path manager))
+                     (plan (make-focus-path-plan
+                            :from-path from-path :to-path to-path
+                            :reason reason
+                            :generation (focus-manager-generation manager))))
+                (setf (focus-manager-last-plan manager) plan)
+                (setf (focus-manager-last-transition manager)
+                      (list :reason reason
+                            :generation (focus-manager-generation manager)
+                            :active-id (focus-manager-active-id manager)
+                            :from-path (focus-path-context-ids from-path)
+                            :to-path (focus-path-context-ids to-path)
+                            :projection-status :complete)))
               (incf (focus-manager-generation manager)))
          (unless committed
            (%focus-manager-apply-snapshot manager snapshot)

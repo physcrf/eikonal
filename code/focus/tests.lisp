@@ -1763,3 +1763,88 @@
         (is (eq :editor (focus-path-owner manager pane-path)))
         (is (equal '(:select)
                    (focus-path-capabilities manager pane-path)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 25. FM4 F4.6：path 事务 / deferred repair / queue request
+;;; ---------------------------------------------------------------------------
+
+(test focus-manager-transition-records-path-plan
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (focus-activate manager :b)
+    (let ((plan (focus-manager-last-plan manager)))
+      (is (focus-plan-p plan))
+      (is (equal '(:root :a)
+                 (focus-path-context-ids (focus-plan-from-path plan))))
+      (is (equal '(:root :b)
+                 (focus-path-context-ids (focus-plan-to-path plan))))
+      (is (eq :complete (focus-plan-projection-status plan)))
+      (is (equal '(:root :b)
+                 (getf (focus-manager-last-transition manager) :to-path))))))
+
+(test focus-manager-transition-error-rolls-back-path
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let ((before (focus-manager-path manager)))
+      (handler-case
+          (with-focus-manager-transition (manager :reason :command)
+            (focus-activate manager :b)
+            (error "boom"))
+        (error () nil))
+      (is (focus-path= before (focus-manager-path manager)))
+      (is (eq :a (focus-manager-active-id manager))))))
+
+(test focus-path-plan-deferred-repair
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let* ((from (focus-manager-path manager))
+           (to (make-focus-path :context-ids '(:root :b)
+                                :active-id :b
+                                :generation (focus-manager-generation manager)))
+           (plan (make-focus-path-plan :from-path from :to-path to
+                                       :reason :command
+                                       :generation (focus-manager-generation manager)))
+           (result (apply-focus-path-plan manager plan :projection :deferred)))
+      (is (eq :deferred result))
+      (is (not (null (focus-manager-pending-repair manager))))
+      (is (eq :a (focus-manager-active-id manager)))
+      (is (focus-manager-repair-projection manager))
+      (is (eq :b (focus-manager-active-id manager)))
+      (is (null (focus-manager-pending-repair manager))))))
+
+(test focus-queue-request-revalidates
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let ((ran nil))
+      (focus-manager-enqueue-request
+       manager
+       (make-focus-queue-request :context-id :b :reason :command
+                                 :generation (focus-manager-generation manager)
+                                 :thunk (lambda () (setf ran :ok))))
+      (with-focus-manager-transition (manager :reason :command)
+        (focus-activate manager :a))
+      (is (eq :ok ran))
+      (is (eq :b (focus-manager-active-id manager))))
+    ;; Deleted target is dropped, not applied.
+    (let ((ran nil))
+      (focus-manager-enqueue-request
+       manager
+       (make-focus-queue-request :context-id :missing :reason :command
+                                 :thunk (lambda () (setf ran :bad))))
+      (with-focus-manager-transition (manager :reason :command)
+        (focus-activate manager :a))
+      (is (null ran)))
+    ;; Expired request is dropped.
+    (let ((ran nil))
+      (focus-manager-enqueue-request
+       manager
+       (make-focus-queue-request :context-id :b :reason :command
+                                 :valid-until 0
+                                 :thunk (lambda () (setf ran :bad))))
+      (with-focus-manager-transition (manager :reason :command)
+        (focus-activate manager :a))
+      (is (null ran)))))

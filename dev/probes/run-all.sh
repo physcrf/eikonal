@@ -55,6 +55,8 @@ probes=(
   check-focus-context
   check-focus-scope-algebra
   check-focus-modal-layer
+  check-focus-queue
+  check-focus-degraded
   check-focus-history
   check-focus-environment
   check-focus-shadow
