@@ -136,3 +136,63 @@ BL1.1 已由外部会话提交（`a04e6c2d`）。BL1.2 需要活窗口验工具�
 
 **别做**：新加定时器、加门禁、把 ledger 变成第二份真相；也别动
 `chat-surface-support.lisp` / `chat-live-refresh.lisp`（另一条线刚改过）。
+
+## 7. 交接（BL1.3 + BL1.4 给镜像内会话，2026-12-13 晚）
+
+BL1.1/BL1.2 已提交，`bug` 工具在活镜像里验过。剩下两片都在 harness 层，镜像内的会话
+有活窗口、能顺手把验收做完。
+
+**前置**：`git log -1` 含 `7dac5878`；`git status --short` 只有你要改的文件；
+`./dev/agent-lock.sh status` 是 `free`。**先 `lisp-load {op:"load-file"}` 装一下
+`code/gui/clim-esa/document-surface-paint.lisp`**（`6e0600c6` 的未 graft 守卫；不装的话
+重画/重启相关的验证还是旧行为），或者干脆重启一次。
+
+### BL1.3 症状入口（让「一句话」进环）
+
+现在 `harness-case-brief.lisp` 的 `case-brief-text` 只在 prompt 里出现 probe 名或
+`.lisp` 路径时才给 brief；一句「输入框卡顿」什么都不带。要改两处：
+
+1. `code/chat/harness/harness-case-brief.lisp`
+   - 触发条件加一路：没有 probe/路径命中、但有**未收口的票**（`bug-ticket-list`
+     `:status` 非 `:closed`）时也出 brief。
+   - 内容：最多 3 张 open 票，一行一张（`bug-ticket-one-line`）；再加**最近一条
+     crash log 的头部**（`<状态目录>/crash-*.log` 按写时间取最新，读前 8 KiB，
+     取 condition/线程/时间那几行，最多 ~12 行）。
+   - 仍然受 `+CASE-BRIEF-MAX-CHARS+` 约束；`EIKONAL_CASE_BRIEF=0` 仍然整体关掉；
+     不跑探针、不写文件。
+2. `code/chat/harness/harness-context-providers.lisp`
+   - 新 provider `:bug-tickets`（priority 85、max-tokens 200）：open 票一行一张 +
+     crash 一行；整段 `ignore-errors`，没有票/没有 crash 就给 NIL。
+
+**别做**：不要自动开票（开票是模型的动作，`bug {op:"open"}`）；不要每回合扫
+`documentation/tasks/bugs/`（那是叙事，不是状态）。
+
+### BL1.4 收口一次完成（别让「写 ledger + 提交」靠自觉）
+
+`repair-verify` PASS 后现在只回一句 NEXT「去写 ledger 并 commit」。加一个显式开关：
+
+- 新参数 `close`（布尔）+ `bug`（票号，可省）+ `commit`（短哈希，可省）：
+  只有在**证据门 ACCEPTED**之后才 `bug-ticket-close`：状态 `:closed`、记 commit、
+  把 ledger 写到 `<checkout>/documentation/tasks/bugs/`，返回 ledger 路径与票号。
+  没 ACCEPTED 就**不关**，照旧回 NEXT。
+- 没给 `bug` 时：取唯一一张 open 票；一张都没有就只回一句「没有 open 票，
+  未写 ledger」，不要报错、不要现开一张。
+- 同时把 `%repair-finish-text` 的 NEXT 改成「写 ledger 并 commit，或 `close:true`
+  一次收口」。
+- **不建 `dev/probes/registry.sexp`**：探针名已经记在票的 `:probe` 上，再建一份机器
+  索引就是第二份真相；回归探针仍由调用方显式传 `regressions`。
+
+### 验收
+
+- BL1.3：`run-probe check-…` 没有；用活镜像验——报一句症状（不点名 probe/文件），
+  下一回合的 brief 里能看到 open 票那行和 crash 头部；`EIKONAL_CASE_BRIEF=0` 时没有。
+  顺手看一眼 prompt 字符数（`dev/probes/check-prompt-budget.lisp` 打 `:repair` 的
+  system prompt / 工具数；brief 进的是用户回合，不是 system prompt）。
+- BL1.4：活镜像里对一张小票跑一次 `repair-verify close:true`，确认 ledger 落在
+  `documentation/tasks/bugs/`、票变 `:closed`、commit 记上了；证据门不过时不关票。
+- 两片都要：`EIKONAL_RUN=0 ./run.sh --source` BUILD-OK；`make test` 按需；
+  任务页 §2 标完成、§5 写结果；只 `git add` 自己改的文件。
+
+**别做**：新加定时器、加门禁、把 ledger 变成第二份真相；也别动
+`chat-surface-support.lisp` / `chat-live-refresh.lisp` / `document-surface-paint.lisp`
+（刚改过的那条线）。
