@@ -63,13 +63,27 @@
        (eikonal.appearance:with-appearance '(:info-bar-segments (:path :cursor))
          (equal '(:path :cursor)
                 (eikonal.editor.base::ui-info-bar-segments))))
-(let ((data (list :identity "A" :mode :standard :action-space "act"
-                  :live-write t :permission :read-only
+(let ((data (list :identity "A" :mode :standard :self-dev nil
+                  :action-space "act" :live-write t :permission :read-only
                   :plan '(:active t) :goal '(:phase :active)
                   :todos (list '(:status :pending)) :subagents 2 :jobs 1)))
   (check "AI 顶栏段默认齐全"
-         (and (= 5 (length (eikonal.editor.base::ai-status-left-pieces data nil)))
+         (and (= 4 (length (eikonal.editor.base::ai-status-left-pieces data nil)))
               (= 5 (length (eikonal.editor.base::ai-status-right-pieces data)))))
+  (check "自开发档模式显示「自开发模式」"
+         (equal "自开发模式"
+                (nth-value 0 (eikonal.editor.base::ai-status-segment-value
+                              :mode (list :mode :standard :self-dev t)))))
+  (check "自开发档不画动作空间短标签"
+         (null (nth-value 0 (eikonal.editor.base::ai-status-segment-value
+                             :action (list :action-space "rdev" :self-dev t)))))
+  (check "非自开发档仍画动作空间短标签"
+         (equal "act"
+                (nth-value 0 (eikonal.editor.base::ai-status-segment-value
+                              :action (list :action-space "act" :self-dev nil)))))
+  (check "live 段不再画"
+         (null (nth-value 0 (eikonal.editor.base::ai-status-segment-value
+                             :live (list :live-write t)))))
   (check "with-appearance 删 AI 左段"
          (eikonal.appearance:with-appearance
              '(:ai-status-segments (:identity :permission))
