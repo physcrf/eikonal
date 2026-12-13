@@ -186,6 +186,11 @@
   (:import-from #:eikonal.editor.base
                 #:*chat-input-height*
                 #:*chat-panel-width*
+                ;; 聊天包的绘制代码（CHAT-STATUS-PANE、任务条、标题字号）要用它。不导入
+                ;; 的话 `*FONT-SIZE*` 会在本包里内建一个**未绑定**的同名符号，每次重画
+                ;; 状态条都报 `The variable EIKONAL.EDITOR.CHAT::*FONT-SIZE* is unbound`
+                ;; 并整块画不出来（用户 2026-12-13 的终端里一直在刷这条）。
+                #:*font-size*
                 #:*status-pane-height*
                 #:+chat-transcript-right-ink-slack+
                 #:chat-composer-focus-state
