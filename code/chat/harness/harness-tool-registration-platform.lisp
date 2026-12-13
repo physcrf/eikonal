@@ -1604,18 +1604,86 @@ the verify result supplies probe_name/probe_parent/probe_head."
                         (%platform-arg-value args "restarted")
                       (and present (not (null value))))))
 
-(defun %repair-finish-text (args probe parent-rev skip-parent exec)
-  "Run the finish evidence gate after a PASS; answer its verdict plus a NEXT."
+(defun %repair-finish-text (args probe parent-rev skip-parent exec &key closing)
+  "Run the finish evidence gate after a PASS; answer (values text accepted).
+
+CLOSING says repair-verify is about to close the ticket itself, so the NEXT line
+must not tell the model to write the ledger by hand."
   (multiple-value-bind (accepted missing reasons text)
       (%editor-finish-verdict (%repair-finish-args args probe parent-rev skip-parent)
                               :exec exec)
     (declare (ignore missing reasons))
-    (concatenate
-     'string
-     text
-     (if accepted
-         (format nil "NEXT: write documentation/tasks/bugs/<date>-<slug>.md and commit; the finish evidence is above.~%")
-         (format nil "NEXT: fill the missing finish fields and call repair-verify finish:true again; do not claim fixed yet.~%")))))
+    (values
+     (concatenate
+      'string
+      text
+      (cond
+        ((not accepted)
+         (format nil "NEXT: fill the missing finish fields and call repair-verify with finish:true (or close:true) again; do not claim fixed yet.~%"))
+        (closing
+         (format nil "NEXT: the ticket closes below; the ledger skeleton is written by the close.~%"))
+        (t
+         (format nil "NEXT: write the ledger and commit, or call repair-verify with close:true to do both in one call.~%"))))
+     accepted)))
+
+(defun %repair-open-ticket (name)
+  "收口要用的票：`(values ticket problem)`。
+
+NAME 是票号就用它；否则取唯一一张未收口的票。不能收时 PROBLEM 是一句人话 ——
+不报错、也不现开一张（开票是模型的动作，见 `bug {op:\"open\"}`）。"
+  (let* ((name (and (stringp name) (string-trim " " name)))
+         (named (and name (plusp (length name))
+                     (ignore-errors (chat:bug-ticket-load name))))
+         (open (ignore-errors
+                 (remove-if (lambda (ticket)
+                              (eq (chat:bug-ticket-status ticket) :closed))
+                            (chat:bug-ticket-list)))))
+    (cond
+      (named named)
+      ((null open)
+       (values nil "没有 open 票，未写 ledger（开一张用 bug {op:\"open\"}）。"))
+      ((null (rest open))
+       (first open))
+      (t
+       (values nil
+               (format nil "有 ~d 张未收口的票（~{~a~^, ~}），不知道该收哪一张：传 bug=<票号>。"
+                       (length open)
+                       (mapcar #'chat:bug-ticket-id open)))))))
+
+(defun %repair-close-text (args probe accepted)
+  "收口一次完成：票推到 `:closed`、记 COMMIT、把 ledger 写进 checkout 的
+`documentation/tasks/bugs/`。
+
+证据门没 ACCEPTED 就**不关**：这一片的意义就是 ledger 与 commit 不再靠自觉。
+票是机器状态、ledger 是投影：这里只调票的 API，不建索引、不复制叙事。"
+  (if (not accepted)
+      (format nil "CLOSE: not closed — 证据门没有 ACCEPTED；先补齐上面的字段再调一次。~%")
+      (handler-case
+          (multiple-value-bind (ticket problem)
+              (%repair-open-ticket (%editor-arg args "bug"))
+            (if (null ticket)
+                (format nil "CLOSE: not closed — ~a~%" problem)
+                (let ((commit (string-trim " " (%editor-arg args "commit"))))
+                  (when (plusp (length probe))
+                    (setf (chat:bug-ticket-probe ticket) probe))
+                  (multiple-value-bind (closed ledger)
+                      (chat:bug-ticket-close
+                       ticket
+                       :commit (and (plusp (length commit)) commit)
+                       :ledger-directory
+                       (merge-pathnames "documentation/tasks/bugs/"
+                                        (%probe-checkout-root)))
+                    (format nil "CLOSE: ticket ~a [~a]~%  ledger: ~:[（没写）~;~:*~a~]~%  commit: ~:[（没记）~;~:*~a~]~%NEXT: 票已收口（:probe 记的是 ~a）；把假设与排除过程补进那份 ledger，然后 commit。~%"
+                            (chat:bug-ticket-id closed)
+                            (or (chat:bug-ticket-status-label
+                                 (chat:bug-ticket-status closed))
+                                (string-downcase
+                                 (string (chat:bug-ticket-status closed))))
+                            (and ledger (namestring ledger))
+                            (and (plusp (length commit)) commit)
+                            probe)))))
+        (error (condition)
+          (format nil "CLOSE: FAILED  ~a~%" condition)))))
 
 (defun %repair-verify-text (args exec)
   "Run the acceptance loop once and answer a compact PASS/FAIL report."
@@ -1638,7 +1706,11 @@ the verify result supplies probe_name/probe_parent/probe_head."
                        (if present value 300000)))
          (finish (multiple-value-bind (value present)
                      (%platform-arg-value args "finish")
-                   (and present (not (null value))))))
+                   (and present (not (null value)))))
+         ;; BL1.4：close 自带证据门（没有 ACCEPTED 就不关票），所以它隐含 finish。
+         (close (multiple-value-bind (value present)
+                    (%platform-arg-value args "close")
+                  (and present (not (null value))))))
     (unless (%safe-probe-name-p probe)
       (error "probe must be a plain *.lisp file name under dev/probes: ~s" probe))
     (when (and env (not (%safe-probe-env-p env)))
@@ -1714,22 +1786,32 @@ the verify result supplies probe_name/probe_parent/probe_head."
                   ((not regressions-ok)
                    (format out "reason: a regression probe is red.~%")))
                 (if ok
-                    (if finish
-                        (format out "NEXT: finish verdict below.~%")
-                        (format out "NEXT: update documentation/tasks/bugs/<date>-<slug>.md and commit; then call editor-finish with probe_name=\"~a\" probe_parent=\"~a\" probe_head=\"pass\" (and a fresh screenshot for ui/startup/repaint).~%"
-                                probe
-                                (if skip-parent
-                                    "skipped (parent_rev=none)"
-                                    (format nil "fail on ~a" parent-rev))))
+                    (cond
+                      ((or finish close)
+                       (format out "NEXT: ~a~%"
+                               (if close
+                                   "finish evidence gate, then the ticket closes below."
+                                   "finish verdict below.")))
+                      (t
+                       (format out "NEXT: update documentation/tasks/bugs/<date>-<slug>.md and commit; then call editor-finish with probe_name=\"~a\" probe_parent=\"~a\" probe_head=\"pass\" (and a fresh screenshot for ui/startup/repaint). Or rerun with close:true to write the ledger and commit in one call.~%"
+                               probe
+                               (if skip-parent
+                                   "skipped (parent_rev=none)"
+                                   (format nil "fail on ~a" parent-rev)))))
                     (format out "NEXT: fix the failure above; do not write the ledger or claim fixed.~%"))
-                (when (and ok finish)
-                  (format out "~a" (%repair-finish-text args probe parent-rev skip-parent exec))))))))))
+                (when (and ok (or finish close))
+                  (multiple-value-bind (text accepted)
+                      (%repair-finish-text args probe parent-rev skip-parent exec
+                                           :closing close)
+                    (write-string text out)
+                    (when close
+                      (write-string (%repair-close-text args probe accepted) out)))))))))))
 
 (defun %editor-tool-repair-verify-definition ()
   "The `repair-verify' process tool: HEAD/parent probe + image regression in one call."
   (%editor-tool
    "repair-verify"
-   "Run the whole acceptance loop for a dev probe in one call: the probe on HEAD, the same probe on the parent revision (detached worktree, cold build up to 10 minutes), and the eikonal.test image regression; optional extra regression probes. Returns a compact VERIFY: PASS|FAIL with the @@@ evidence lines only, not full logs. The parent must be red and HEAD green for a fix-vs-parent claim; pass parent_rev=none to skip that check (new/invariant probes), or skip_tests=true. With finish:true on PASS, it also runs the editor-finish evidence gate using the probe fields it just measured: pass bug/kind/level/reproduced/before/after (and screenshot for ui/startup/repaint, restarted for L3). That writes the finish evidence when accepted; it still does not write the ledger or commit. Without finish it returns the NEXT line and writes nothing."
+   "Run the whole acceptance loop for a dev probe in one call: the probe on HEAD, the same probe on the parent revision (detached worktree, cold build up to 10 minutes), and the eikonal.test image regression; optional extra regression probes. Returns a compact VERIFY: PASS|FAIL with the @@@ evidence lines only, not full logs. The parent must be red and HEAD green for a fix-vs-parent claim; pass parent_rev=none to skip that check (new/invariant probes), or skip_tests=true. With finish:true on PASS, it also runs the editor-finish evidence gate using the probe fields it just measured: pass bug/kind/level/reproduced/before/after (and screenshot for ui/startup/repaint, restarted for L3). That writes the finish evidence when accepted. With close:true on PASS it runs the same gate and then closes the bug ticket: status closed, the probe recorded on the ticket, commit recorded, and the ledger skeleton written under documentation/tasks/bugs/; nothing is closed when the gate does not accept. Without finish/close it returns the NEXT line and writes nothing."
    (list "probe"
          (list "type" "string" "required" t
                "description" "Probe file name under dev/probes, e.g. check-caret-escape.lisp.")
@@ -1754,9 +1836,12 @@ the verify result supplies probe_name/probe_parent/probe_head."
          "finish"
          (list "type" "boolean"
                "description" "On PASS, run the editor-finish evidence gate with the probe fields filled from this run.")
+         "close"
+         (list "type" "boolean"
+               "description" "On PASS, run the evidence gate and then close the bug ticket (ledger + commit recorded). Implies finish.")
          "bug"
          (list "type" "string"
-               "description" "Bug/ledger title for finish:true.")
+               "description" "Ticket id to close (default: the only open ticket), also used as the bug/ledger title for finish.")
          "kind"
          (list "type" "string"
                "description" "ui|startup|repaint|pure (finish:true).")

@@ -22,7 +22,7 @@
 | BL1.1 | 工单对象 + 落盘 + 状态机 + ledger 渲染 | 完成（探针 31/0） | `code/chat/bug-ticket.lisp`、`code/chat/packages.lisp`、`code/chat/eikonal.chat.asd` |
 | BL1.2 | `bug` 平台工具（open/capture/update/list/close） | 完成（活镜像走通，`78edea79`） | `code/gui/clim-esa/platform-command.lisp`、`harness-tool-registration-platform.lisp`、`harness-tool-registration.lisp`、`harness-mode.lisp`、`harness-platform-query.lisp` |
 | BL1.3 | 症状入口：`bug {op:"capture"}` 抓现场 + ticket/crash 进 case brief 与上下文 | 完成（探针 20/0，父提交红） | `harness-case-brief.lisp`、`harness-context-providers.lisp`、`dev/probes/check-case-brief.lisp` |
-| BL1.4 | 收口一次完成：`repair-verify close:true` 写 ledger + 探针登记 + 提交 | 未开工 | `harness-tool-registration-platform.lisp` |
+| BL1.4 | 收口一次完成：`repair-verify close:true` 写 ledger + 探针登记 + 提交 | 完成（探针 13/0，父提交红） | `harness-tool-registration-platform.lisp`、`dev/probes/check-repair-close.lisp` |
 
 ## 3. 设计口径
 
@@ -111,6 +111,29 @@ BL1.3（2026-12-13，镜像内会话）：
   `EIKONAL_CASE_BRIEF=0` 关掉」。**HEAD 20/0；父提交 `53c51212` 红 4 项**。
 - 构建：`EIKONAL_RUN=0 ./run.sh --source` BUILD-OK（0 own compile warnings）。
 - 没做（按 §7）：不自动开票、不扫 `documentation/tasks/bugs/`、不加定时器。
+
+BL1.4（2026-12-13，镜像内会话）：
+
+- 改动（`harness-tool-registration-platform.lisp`）：
+  - `repair-verify` 新参数 `close`（布尔，隐含 `finish`）：PASS 之后先跑证据门，
+    **ACCEPTED 才收口** —— 票推 `:closed`、`:probe` 记上本次探针、`commit` 进
+    票的 commits、ledger 骨架写进 `<checkout>/documentation/tasks/bugs/`，回票号 +
+    ledger 路径。没过门就 `CLOSE: not closed`，票不动。
+  - 票的选取 `%repair-open-ticket`：`bug` 是票号就用它；否则取**唯一一张**未收口
+    的票；一张都没有就只回「没有 open 票，未写 ledger」（不报错、不现开一张）；
+    两张以上不猜，回票号列表要求显式传。
+  - `%repair-finish-text` 现在回 `(values text accepted)`，NEXT 改成「写 ledger 并
+    commit，或 `close:true` 一次收口」；`close` 已在跑时不再让人手写 ledger。
+  - 按 §7 不建 `dev/probes/registry.sexp`：探针名记在票的 `:probe` 上，回归探针仍由
+    调用方显式传 `regressions`。
+- 探针：新增 `dev/probes/check-repair-close.lisp`（13 项，临时状态目录 + 真
+  `documentation/tasks/bugs/`）：没有 open 票只回一句话且不开票 / 两张不猜 / 证据门
+  没过不关票 / ACCEPTED 后 `:closed` + `:probe` + commit + ledger 落盘（ledger 里
+  有票号与 commit）/ 再收一次仍只回一句话。收尾按「跑之前的文件集」做差集删掉本次
+  新增的 ledger，崩溃也不在 `bugs/` 里留账本。**HEAD 13/0；父提交 `cd8f5a62` 红**
+  （`%repair-close-text` 还不存在）。
+- 构建：`EIKONAL_RUN=0 ./run.sh --source` BUILD-OK（0 own compile warnings）。
+- 活镜像验收（`repair-verify close:true` 真跑一张小票）：待重启后补，见 §5 末尾。
 
 ## 6. 交接（BL1.2 给镜像内会话，2026-12-13）
 
