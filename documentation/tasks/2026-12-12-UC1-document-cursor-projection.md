@@ -1427,10 +1427,10 @@ cursor anchor）；goal 在 site 与 pane 两处、cursor 没有；focus 投影�
 
 ### UC1.8 L2 接入：拆成 UC2（2026-12-12）
 
-FM4 仍是 design（F4.0 文档收敛完成，F4.1–F4.7 代码未开工），没有 binding 叶子可接。
-按 §4 的备选把 UC1.8 拆成 **UC2**：等 FM4 context/binding/CG6.5 focus API 落地后，
-只把 cursor/selection/goal 接进 `focus-state`，不重建 binding/port。
-本任务不新增 binding/port 写点；`check-focus-port-writes` 仍归 FM4。
+FM4 已到 F4.6（context/path/scope/modal/policy/queue 完成；F4.7 迁移/L3 未完成），
+binding 叶子与 CG6.5 focus API 已可用。按 §4 的备选把 UC1.8 拆成 **UC2**：
+等 F4.7 收口后只把 cursor/selection/goal 接进 `focus-state`，不重建 binding/port。
+本任务不新增 binding/port 写点；`check-focus-port-writes` 已由 FM4 降到 0。
 
 ### UC1.9 清理/文档/棘轮（2026-12-12，完成）
 

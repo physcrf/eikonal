@@ -139,8 +139,10 @@ focus-owner
 
 **目标**（合同在 [focus-model.md](focus-model.md) §5.0，入口在本文件）：
 
-- `frame-focus-state` = `:active` / `:inactive` / `:hidden`；只有 OS-active frame
-  的 binding 收键盘，非 active frame 保留 binding 但不收键、不闪、不更新 IME。
+- `frame-focus-state` = `:active` / `:inactive`；可见性由独立的
+  `frame-visibility`（`:visible` / `:obscured` / `:minimized` / `:hidden`）表达。
+  只有 **focus-active + visible** frame 的 binding 收键盘；非 active/不可见 frame
+  保留 binding 但不收键、不闪、不更新 IME。
 - 外部事件统一走 `handle-frame-focus`；各 pane 不得自己监听 WM 事件。
 - 失焦：按 [focus-model.md](focus-model.md) §5.5 关闭/提交 IME，暂停闪烁；模态
   不自动关闭，输入暂停；超时/异步会话按 §5.7 定赢家。

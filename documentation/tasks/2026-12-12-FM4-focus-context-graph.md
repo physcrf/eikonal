@@ -1,6 +1,6 @@
 # FM4 焦点上下文图：scope 树 + modal layer + 文档收敛（设计）
 
-> 状态：**in-progress（2026-12-13；F4.0–F4.6 完成；F4.7 未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-13；F4.0–F4.6 完成；F4.7 静态审计/文档完成，旧栈迁移与活窗 L3 未完成）**。拥有文件：本文件、
 > [focus-model.md](../focus-model.md)（上下文图与 C 状态的收敛）、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。
@@ -468,6 +468,29 @@ binding-stack 仍是 FM1/FM2 路径（F4.6 改 path 事务）；`frame-focus-own
 仍由调用方执行；没有复制 CG6 机制。`focus-frame` 的 binding-stack 与旧
 `activate-binding` 仍是 FM1/FM2 路径，`focus-plan` 的 `from`/`to` binding
 兼容槽仍在；F4.7 删/降级这些局部栈。
+
+### F4.7 结果（2026-12-13，部分完成）
+
+**做完了（静态/文档）**：
+
+- 新增静态审计 `dev/probes/check-focus-context-writes.py` + `dev/focus-writes.json`：
+  context 写点 25、active-id 8、active-path 8、owner 2、goal 1、chat-focus 1，
+  总计 **45**；`--strict` 只降不升。active-id/active-path 写点全部在
+  `code/focus/manager.lisp` 内部，没有 GUI 直接写 manager active。
+- port focus 写点保持 **0**（`check-focus-port-writes --strict`）。
+- `focus-model.md`：C4/C19/C30 改为 done；C3/C7/C11 改为 partial（manager
+  active path 已落，`focus-frame` binding-stack 与 help/temporary owner 栈仍在）；
+  C31 导出数 341→428；§7.1 状态表、§14 漂移表、FM4 行同步。
+- `interaction-state.md` 的 `frame-focus-state` 口径改为“focus 与 visibility
+  正交”；UC1 的 UC2 备注更新为 FM4 F4.6 已可用、等 F4.7 收口。
+
+**没做（阻塞/需用户环境）**：
+
+- 删除/降级 `focus-frame` binding-stack 与 `focus-manager` modal-stack 仍是
+  FM1/FM2 兼容路径；owner 栈仍是 help/temporary 的 fallback。代码里仍有两套
+  active 状态，不能宣称“没有两套 active 状态”。
+- 活窗 L3（分窗 A→B→A、公式/表格 enter/exit、modal-from-picker、失焦/恢复、
+  多 frame、IME）没有跑；本轮只有离屏探针/纯层测试。
 
 ## 9. 相关
 

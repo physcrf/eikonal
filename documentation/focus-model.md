@@ -859,7 +859,7 @@ last-transition: {from-path, to-path, cause, generation, projection, damage}
 | C28 | 条件/restart：`focus-error` 层级覆盖 stale-generation/cursor-detached/invalid-focus-state/projection-error/boundary；每种失败有 restart | conditions | protocol |
 | C29 | geometry / damage / cursor-delta 分离：view 返回当前 geometry，damage 是旧/新差；每键只产生 cursor-delta，不构造 focus-transition | projection/damage | protocol（计数） |
 | C30 | path/状态快照与激活：from/to 是 `focus-path` + 每层 context state 快照；binding 快照只是叶子投影；`cursor-activate` 返回 action 或先提交再执行，禁止在 cursor 操作栈上重入 transition | transaction | protocol |
-| C31 | 协议布局：`eikonal.focus` 的 protocol/types/conditions 先于实现；导出面当前 341（FM1.1 时 192），FM4 计划拆 internal；`eikonal.api` 只 re-export 稳定符号 | package | protocol（包/导出） |
+| C31 | 协议布局：`eikonal.focus` 的 protocol/types/conditions 先于实现；导出面当前 428（FM1.1 时 192；F4.1–F4.6 新增 path/queue API），FM4 计划拆 internal；`eikonal.api` 只 re-export 稳定符号 | package | protocol（包/导出） |
 
 ### 7.1 当前状态（2026-12-12，快照不是门禁）
 
@@ -867,9 +867,9 @@ C 编号保持稳定；这里只给“今天到哪了”，证据以 FM1/FM2/FM3
 
 | 状态 | 条目 | 说明 |
 | --- | --- | --- |
-| done | C8, C10, C20, C21, C25, C26, C27, C28, C29 | 已有实现 + 探针；C26 的“重复报错”语义本次修正 |
+| done | C4, C8, C10, C19, C20, C21, C25, C26, C27, C28, C29, C30 | 已有实现 + 探针；C4 scope/modal 代数、C19 queue/deferred、C30 path 计划在 F4.2/F4.3/F4.6 落地 |
+| partial | C3, C7, C11 | manager context 树/active path 与 path 策略合成已落；`focus-frame` binding-stack 与 help/temporary owner 栈仍是旧兼容路径，F4.7 迁移 |
 | probe | C1, C2, C5, C6, C9, C12, C13, C14, C15, C16, C17, C18, C23, C31 | 已实现但证据/边界不全；C6 的 goal 归属本次改为 text-cursor |
-| redesign | C3, C4, C7, C11, C19, C30 | FM4 上下文图/owner/queue/path 快照重写；C3/C11 的 flat binding 已有，active path 是新的 |
 | deferred | C22, C24 | async 赢家与 golden/fuzz/压力尚未逐项完成 |
 
 ### 7.2 正交分组（不重编号）
@@ -897,8 +897,8 @@ C 编号保留给旧文档/探针引用；实际验收按 10 组做，避免 31 
   `eikonal.editor.surface` / `eikonal.base`。
 - FM4 若要“窄导出”，再拆 `eikonal.focus.internal`（struct/class 访问器）与
   `eikonal.focus`（protocol/entry points）；不要先写一个不存在的系统。
-- 导出面：FM1.1 是 192；FM2 manager 之后当前基线是 **341**（`dev/focus-exports.txt`，
-  `check-focus-protocol` 只降不升）。341 个 public 符号不能叫“窄”；拆分前以
+- 导出面：FM1.1 是 192；FM4 F4.6 之后当前基线是 **428**（`dev/focus-exports.txt`，
+  `check-focus-protocol` 只降不升）。428 个 public 符号不能叫“窄”；拆分前以
   baseline 为准，新增/删除导出必须显式更新并说明理由。
 - `eikonal.api` 只 re-export 稳定符号；**不要**继续往 `eikonal.base` 加协议。
 - 所有协议对象/值有 `print-object`、文档字符串；值类型 `:copier nil`。
@@ -917,7 +917,7 @@ C 编号保留给旧文档/探针引用；实际验收按 10 组做，避免 31 
 | FM1.4 | 派生 cursor：M-x / 补全 / isearch | preview 事务；关闭后 IME/port focus/cursor 复原 |
 | FM1.5 | 文本文档适配（最高风险） | 现有 caret 探针全绿 + golden + 活窗 |
 | FM1.6 | 统一性/转移/协议探针 + 棘轮 | C1–C31 矩阵；静态审计只降不升 |
-| FM4 | 焦点上下文图 + 文档收敛（design） | context 树/active path/modal layer；scope 代数；C4/C7/C19/C30 重写；见 [FM4 任务页](tasks/2026-12-12-FM4-focus-context-graph.md) |
+| FM4 | 焦点上下文图 + 文档收敛（in-progress，F4.0–F4.6 完成） | context 树/active path/modal layer；scope 代数；C4/C7/C19/C30 重写；F4.7 迁移/清理/L3 未完成；见 [FM4 任务页](tasks/2026-12-12-FM4-focus-context-graph.md) |
 
 FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的列表/事务基础。
 
@@ -970,7 +970,7 @@ FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的�
   `:visible/:obscured/:minimized/:hidden` 正交；只有 focus-active + visible 收键。
 - **unit 是词汇表**：包含 text/structural/container units；能力由
   `navigable-capabilities` 决定；`page` 显式 unsupported。
-- **导出面**：当前 341；FM4 拆 `eikonal.focus.internal`，public 只留 protocol/
+- **导出面**：当前 428；FM4 拆 `eikonal.focus.internal`，public 只留 protocol/
   entry points。拆分前以 `dev/focus-exports.txt` 为准。
 - **blink 不启用**：当前是静态块；合同写死“无闪烁”，以后启用另开条件。
 - **失焦暂停输入，不关模态**：context path 保留，输入/IME/blink 暂停；async
@@ -1030,7 +1030,9 @@ FM1.1+/FM4 在每个切片的 `dev/probes/check-focus-*.lisp` 与任务文件 §
 | `binding` 有 owner，`activate-binding` 收 `:owner` | 实际 binding 无 owner；owner 由 active path 派生 | §1.3/§2.2/§3.1 已改 |
 | goal 是 projection state | goal 归 `text-cursor`；side/prefix 才是投影 | §1.2/§4/§11 已改；UC1 对齐 |
 | 两个系统 `eikonal.focus` + `.implementation` | 只有一个系统；无 implementation | §8 已改 |
-| 192 个导出 | 当前 341（FM1.1 时 192） | §8/C31 已改 |
+| 192 个导出 | 当前 428（FM1.1 时 192；F4.1–F4.6 新增 path/queue API） | §8/C31 已改 |
+| “FM4 代码未开工” | F4.1–F4.6 已完成（context/path/scope/modal/policy/queue）；F4.7 只剩迁移/审计/L3 | 本页与 FM4 任务页已改 |
+| “没有两套 active 状态” | manager active-path 与 `focus-frame` binding-stack 仍并存；F4.7 静态审计基线 45 个写点，未清零 | 记为 F4.7 偏差，不宣称收口 |
 | 6 处 port focus 写点（自己列了 8 个行号） | 当前基线 13（binding 10 / legacy 1 / OS restore 2） | §5.3 已改 |
 | 表格/数学适配器未做 | table/formula navigable 已接（FM2 CE2/CE3）；GUI hit-test/方向键未接 | §1.3.5 已改 |
 | `deactivate-binding` 不再存在 | 仍作为内部 convenience 存在，只是非公开入口 | §3.1 已改 |
