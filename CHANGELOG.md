@@ -13,6 +13,19 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 让 agent 重启时聊天卡住（`Sheet ... is not grafted`，fixed；待活窗复验）**：
+  `crash-4006159942.log`（22:12:22）的栈是 `REDISPLAY-FRAME-OVERLAYS` 的 `:FORCE-P T`
+  把**已离开布局**的聊天转录区送进 `DOCUMENT-SURFACE-REFRESH` →
+  `DOCUMENT-SURFACE-REDRAW` → `WINDOW-CLEAR`，回合线程死在重画里，表现是「让它重启的
+  时候卡住」，重启后才接上（21:41 那次同形）。现在
+  [document-surface-paint.lisp](code/gui/clim-esa/document-surface-paint.lisp) 的
+  `DOCUMENT-SURFACE-REFRESH` 在**唯一入口**挡一道：未 graft 的文档窗格答 `:PANE`、
+  一个像素都不画；接回布局时 REDISPLAY 会整块重画，跳过不丢内容。新探针
+  `check-ungrafted-refresh`（旧代码 1 红——「答 :PANE」，修后 **7/0**）；
+  `check-focus-repaint-ungrafted` **3/0**、`check-repaint-idempotence` **6/0**；
+  `EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**。离屏复现不到 overlays 那条本身
+  （聊天没以浮层挂着时 overlay 列表是空的），真实现场是那份 crash log。
+
 - **2026-12-13 聊天输入后 `DejaVuSans.ttf ... is closed`（fixed；上两条只是把报错推迟）**：
   用户在聊天框输入/发送后，`chat-presentation-paint.lisp` 与
   `document-surface-paint.lisp` 各报一次 closed stream。活 image 现场：

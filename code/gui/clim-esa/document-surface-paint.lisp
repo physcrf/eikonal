@@ -1539,6 +1539,14 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
          (frame (if (typep target 'document-surface-pane)
                     (with-noted-errors () (eikonal.clim:pane-frame target))
                     target)))
+    ;; 未 graft 的文档窗格一概不画（2026-12-13）：`REDISPLAY-FRAME-OVERLAYS` 的
+    ;; `:FORCE-P T` 与焦点切换都会把已经离开布局的窗格送进来，`WINDOW-CLEAR` 在未
+    ;; graft 的 sheet 上直接报「Sheet ... is not grafted」，回合线程死掉、表现为
+    ;; 「发消息后卡住」（现场：crash-4006159942.log，22:12:22，聊天转录区）。
+    ;; 所有重画路径最终都走这里，所以只在这一个入口挡；接回布局时 REDISPLAY 会整块
+    ;; 重画，跳过不丢内容。
+    (when (and pane (not (eikonal.clim:sheet-grafted-p pane)))
+      (return-from document-surface-refresh :pane))
     (when (and pane frame)
       ;; 绘制只归 frame 线程（AGENTS.md「CLIM 绘制默认只在 frame 线程」）。流式刷新
       ;; 以前在聊天线程里画，靠 paint lock 串行化；锁没让所有权正确，只让交错变慢。

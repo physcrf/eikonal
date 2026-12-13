@@ -13,6 +13,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-buffer-modified.lisp` | 改动标记的语义与成本（2026-12-13）：刚保存/编辑/撤销回保存点/重做/整块替换；200 次 `buffer-modified-p` <100ms（旧实现 4000 行 ~20ms/次，状态条每键都问，光标快速移动卡顿） |
 | `check-block-fold-cost.lisp` | 无折叠时 `BLOCK-FOLD-RANGES` 不做整篇扫描（2026-12-13）：20k 节点 1000 次 <100ms（旧 472ms）；有折叠时仍返回隐藏区间（2 项） |
 | `check-bug-ticket.lisp` | BL1 自开发闭环的工单（2026-12-13）：开票/落盘/round-trip、现场不被空抓拍抹掉、列表按 updated-at 从新到旧、坏文件跳过、状态只能往前、ledger 渲染与同名不覆盖、票号路径穿越（31 项；纯层，状态目录指到临时目录） |
+| `check-ungrafted-refresh.lisp` | 未 graft 的文档窗格不整块重画（2026-12-13）：离屏 editor frame 的聊天转录窗格摘掉父级后，`document-surface-refresh` 答 `:PANE` 不报错、overlay 的 `:FORCE-P` 重画也不报错；恢复父级后重新 grafted（7 项；旧代码 1 红）。现场是 22:12 那条 `Sheet ... is not grafted` 的 crash log |
 | `check-frame-geometry.lisp` | GUI 帧几何/重绘所有权（2026-12-11）：裸 `layout-frame` 不再把顶层 sheet 撑到首选尺寸、scene 有 `:frame` 几何、paint-trace 记下最后落笔者、worker 线程的 refresh 被排到 frame 线程（11 项；父提交上第 1/3 类红） |
 | `check-placement-writers.lisp` | CG4.4 静态事实：`setf sheet-transformation` 只允许出现在 windows-layout.lisp（其余是手摆窗格扩散） |
 | `check-rd1-refresh.lisp` | RD1.0 刷新合并：10 连击 = 2 次整块刷新、欠帧标志清掉 |
