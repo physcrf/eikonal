@@ -74,7 +74,6 @@ LIFETIME 区分 persistent（frame/pane/modal）与 ephemeral（scope，可剪�
    (keys :initform (make-hash-table :test #'equalp) :reader %focus-manager-keys)
    (active-id :initform nil :accessor focus-manager-active-id)
    (active-path :initform '() :accessor focus-manager-active-path) ; root -> active
-   (modal-stack :initform '() :accessor focus-manager-modal-stack)  ; top -> bottom
    (history :initform (make-array 0 :adjustable t :fill-pointer 0)
             :reader %focus-manager-history)
    (history-index :initform 0 :accessor focus-manager-history-index)
@@ -100,6 +99,18 @@ LIFETIME 区分 persistent（frame/pane/modal）与 ephemeral（scope，可剪�
   (make-instance 'focus-manager
                  :history-limit history-limit
                  :cursor-resolver cursor-resolver))
+
+(defun focus-manager-modal-stack (manager)
+  "从 active-path 派生的 modal/command 子序列（top 在前）。
+
+F4.7：不再单独存一份 modal-stack；active-path 是唯一状态。"
+  (check-type manager focus-manager)
+  (nreverse
+   (loop for id in (focus-manager-active-path manager)
+         for context = (focus-manager-context manager id)
+         when (and context
+                   (member (focus-context-kind context) '(:modal :command)))
+           collect id)))
 
 (defun focus-manager-context (manager id)
   (check-type manager focus-manager)
@@ -304,17 +315,6 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
       ;; PUSH 出来已是 root -> id。
       path)))
 
-(defun %focus-rebuild-modal-stack (manager)
-  "从 active-path 重算 modal/command 层级，top 在前。"
-  (setf (focus-manager-modal-stack manager)
-        (nreverse
-         (loop for id in (focus-manager-active-path manager)
-               for context = (focus-manager-context manager id)
-               when (and context
-                         (member (focus-context-kind context)
-                                 '(:modal :command)))
-                 collect id))))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 快照/恢复
 ;;; ---------------------------------------------------------------------------
@@ -416,7 +416,7 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
 ;;; 和 live cursor 位置（restore 已经写过 cursor，所以必须先拍 cursor 快照）。
 
 (defstruct (%focus-manager-snapshot (:constructor %make-manager-snapshot))
-  contexts root-ids active-id active-path modal-stack history history-index
+  contexts root-ids active-id active-path history history-index
   generation fallback-id last-transition last-plan pending-repair cursor-states)
 
 (defun %focus-copy-contexts (manager)
@@ -444,7 +444,6 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
    :root-ids (copy-list (focus-manager-root-ids manager))
    :active-id (focus-manager-active-id manager)
    :active-path (copy-list (focus-manager-active-path manager))
-   :modal-stack (copy-list (focus-manager-modal-stack manager))
    :history (focus-manager-history manager)
    :history-index (focus-manager-history-index manager)
    :generation (focus-manager-generation manager)
@@ -473,8 +472,6 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
         (%focus-manager-snapshot-active-id snapshot)
         (focus-manager-active-path manager)
         (copy-list (%focus-manager-snapshot-active-path snapshot))
-        (focus-manager-modal-stack manager)
-        (copy-list (%focus-manager-snapshot-modal-stack snapshot))
         (focus-manager-history-index manager)
         (%focus-manager-snapshot-history-index snapshot)
         (focus-manager-generation manager)
@@ -736,8 +733,7 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
            (setf (focus-manager-active-id manager) id)
            (setf (focus-manager-active-path manager) new-path)
            (%focus-prune-ended-levels manager old-path new-path)
-           (%focus-rebuild-modal-stack manager)
-           (focus-restore-context manager id)
+                  (focus-restore-context manager id)
            (when record-history
              (%focus-history-record manager id))
            target))))))
@@ -1062,7 +1058,6 @@ saved state is what receives focus.  NIL when there is no modal layer."
                   (setf (focus-manager-active-id manager) existing-id)
                   (setf (focus-manager-active-path manager) new-path)
                   (%focus-prune-ended-levels manager old-path new-path)
-                  (%focus-rebuild-modal-stack manager)
                   existing))
                (t
                 (when (null (focus-context-parent-id context))
@@ -1076,7 +1071,6 @@ saved state is what receives focus.  NIL when there is no modal layer."
                   (setf (focus-manager-active-id manager) id)
                   (setf (focus-manager-active-path manager) new-path)
                   (%focus-prune-ended-levels manager old-path new-path)
-                  (%focus-rebuild-modal-stack manager)
                   (focus-restore-context manager id)
                   (when record-history
                     (%focus-history-record manager id))
@@ -1104,13 +1098,11 @@ saved state is what receives focus.  NIL when there is no modal layer."
                    (setf (focus-manager-active-id manager) parent-id)
                    (setf (focus-manager-active-path manager)
                          (focus-context-path manager parent-id))
-                   (%focus-rebuild-modal-stack manager)
-                   (focus-restore-context manager parent-id)
+                    (focus-restore-context manager parent-id)
                    parent)
                   (t
                    (setf (focus-manager-active-id manager) nil)
                    (setf (focus-manager-active-path manager) '())
-                   (setf (focus-manager-modal-stack manager) '())
                    nil))))))))))
 
 (defun focus-back (manager)
@@ -1223,7 +1215,6 @@ active 被销毁时按 parent -> sibling -> root 落到合法位置。"
                  (if fallback
                      (focus-context-path manager fallback)
                      '()))))))
-    (%focus-rebuild-modal-stack manager)
     (setf (%focus-manager-fallback-id manager) nil)
     manager))
 
@@ -1276,7 +1267,7 @@ context 树：frame root -> 栈底 binding -> ... -> 栈顶 binding。"
       (setf (focus-manager-active-id manager) last-id)
       (setf (focus-manager-active-path manager)
             (focus-context-path manager last-id))
-      (%focus-rebuild-modal-stack manager))
+      )
     (setf (focus-manager-generation manager) (frame-focus-generation frame))
     manager))
 

@@ -1032,7 +1032,7 @@ FM1.1+/FM4 在每个切片的 `dev/probes/check-focus-*.lisp` 与任务文件 §
 | 两个系统 `eikonal.focus` + `.implementation` | 只有一个系统；无 implementation | §8 已改 |
 | 192 个导出 | 当前 428（FM1.1 时 192；F4.1–F4.6 新增 path/queue API） | §8/C31 已改 |
 | “FM4 代码未开工” | F4.1–F4.6 已完成（context/path/scope/modal/policy/queue）；F4.7 只剩迁移/审计/L3 | 本页与 FM4 任务页已改 |
-| “没有两套 active 状态” | manager active-path 与 `focus-frame` binding-stack 仍并存；F4.7 静态审计基线 45 个写点，未清零 | 记为 F4.7 偏差，不宣称收口 |
+| “没有两套 active 状态” | manager modal-stack 已改为 active-path 派生；manager active-path 与 `focus-frame` binding-stack 仍并存；F4.7 静态审计基线 45 个写点，未清零 | 记为 F4.7 偏差，不宣称收口 |
 | 6 处 port focus 写点（自己列了 8 个行号） | 当前基线 13（binding 10 / legacy 1 / OS restore 2） | §5.3 已改 |
 | 表格/数学适配器未做 | table/formula navigable 已接（FM2 CE2/CE3）；GUI hit-test/方向键未接 | §1.3.5 已改 |
 | `deactivate-binding` 不再存在 | 仍作为内部 convenience 存在，只是非公开入口 | §3.1 已改 |
