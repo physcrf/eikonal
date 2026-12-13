@@ -48,7 +48,7 @@
 
 ## 5. 结果
 
-BL1.1（2026-12-13，提交 `f838ed5e`）：
+BL1.1（2026-12-13，提交 `a04e6c2d`）：
 
 - 改动：新增 `code/chat/bug-ticket.lisp`（450 行）、`dev/probes/check-bug-ticket.lisp`；
   `code/chat/eikonal.chat.asd` 加一站、`packages.lisp` 导出 24 个符号；任务页登记。
