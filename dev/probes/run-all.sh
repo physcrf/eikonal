@@ -81,6 +81,7 @@ probes=(
   check-caret-spelling
   check-caret-cell-involution
   check-buffer-modified
+  check-block-fold-cost
   check-focus-fuzz
   check-picker-i18n
   check-focus-latency

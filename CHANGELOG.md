@@ -26,6 +26,11 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   DOWN **19ms**（余下是渲染与折叠扫描，见 bug 页假设 4）。新探针
   `check-buffer-modified` 旧代码 **2 项红**（200 次询问 1549ms），修后 **11/0**
   （200 次 0ms）；真实 `.txt` 打开/插入/撤销返回 NIL/T/NIL 与旧语义一致。
+  20k 节点文档还暴露出第二处 O(n)：`BLOCK-FOLD-RANGES` 即使没有折叠也
+  `(%TOP-LEVEL-NODES document)` 复制整篇顶层节点，0.47ms/次、profile 占 35%；
+  空折叠直接返回后 1000 次 0ms，20k 节点 RIGHT p50 **15→8ms**、UP **18→10ms**、
+  DOWN **34→23ms**。新探针 `check-block-fold-cost` 旧代码 472ms/1000 次
+  （阈值 100ms），修后 2/0。
   `make test-fast` OK、`make test` **383/0**；caret-point 17/0、caret-records
   16/0、chat-caret-repaint 14/0、cursor-damage 11/0、cursor-single-truth 20/0、
   document-undo-live 7/0、ui-state 15/0、document-context-live 9/0、

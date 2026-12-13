@@ -11,6 +11,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（5 项；2026-12-11 修后全绿，见 [ledger](../documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)） |
 | `check-caret-cell-involution.lisp` | 光标格互逆：右键走一遍再左键走回逐状态相同、上下一步再下一步回到原状态、同一屏幕格只有一个 state（按 scroll 归一 y；修后 4/0） |
 | `check-buffer-modified.lisp` | 改动标记的语义与成本（2026-12-13）：刚保存/编辑/撤销回保存点/重做/整块替换；200 次 `buffer-modified-p` <100ms（旧实现 4000 行 ~20ms/次，状态条每键都问，光标快速移动卡顿） |
+| `check-block-fold-cost.lisp` | 无折叠时 `BLOCK-FOLD-RANGES` 不做整篇扫描（2026-12-13）：20k 节点 1000 次 <100ms（旧 472ms）；有折叠时仍返回隐藏区间（2 项） |
 | `check-frame-geometry.lisp` | GUI 帧几何/重绘所有权（2026-12-11）：裸 `layout-frame` 不再把顶层 sheet 撑到首选尺寸、scene 有 `:frame` 几何、paint-trace 记下最后落笔者、worker 线程的 refresh 被排到 frame 线程（11 项；父提交上第 1/3 类红） |
 | `check-placement-writers.lisp` | CG4.4 静态事实：`setf sheet-transformation` 只允许出现在 windows-layout.lisp（其余是手摆窗格扩散） |
 | `check-rd1-refresh.lisp` | RD1.0 刷新合并：10 连击 = 2 次整块刷新、欠帧标志清掉 |
