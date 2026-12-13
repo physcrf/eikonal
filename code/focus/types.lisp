@@ -41,6 +41,62 @@
   (geometry nil)
   (revision 0))
 
+(defstruct (focus-state
+                (:copier nil)
+                (:constructor make-focus-state
+                    (&key cursor-id location anchor selection-active-p goal marks
+                          capabilities command-table event-target ime-policy
+                          (revision 0) projection-state)))
+  "一个 context 的不可变快照（FM4 F4.1）。
+
+PROJECTION-STATE 是子环境自己的不透明快照（navigable-focus-state）；
+其余槽是跨层可读的焦点状态。挂起 context 只存这个，不存 live cursor。"
+  (cursor-id nil :read-only t)
+  (location nil :read-only t)
+  (anchor nil :read-only t)
+  (selection-active-p nil :read-only t)
+  (goal nil :read-only t)
+  (marks '() :read-only t)
+  (capabilities nil :read-only t)
+  (command-table nil :read-only t)
+  (event-target nil :read-only t)
+  (ime-policy nil :read-only t)
+  (revision 0 :read-only t)
+  (projection-state nil :read-only t))
+
+(defun focus-state= (a b)
+  "两个 focus-state 快照的相等语义：location/selection/goal/命令表/子环境。"
+  (and (eq (focus-state-cursor-id a) (focus-state-cursor-id b))
+       (location= (focus-state-location a) (focus-state-location b))
+       (equal (focus-state-anchor a) (focus-state-anchor b))
+       (eql (focus-state-selection-active-p a)
+            (focus-state-selection-active-p b))
+       (equal (focus-state-goal a) (focus-state-goal b))
+       (equal (focus-state-marks a) (focus-state-marks b))
+       (equal (focus-state-capabilities a) (focus-state-capabilities b))
+       (eq (focus-state-command-table a) (focus-state-command-table b))
+       (eq (focus-state-event-target a) (focus-state-event-target b))
+       (eq (focus-state-ime-policy a) (focus-state-ime-policy b))
+       (eql (focus-state-revision a) (focus-state-revision b))
+       (equal (focus-state-projection-state a)
+              (focus-state-projection-state b))))
+
+(defstruct (focus-path
+                (:copier nil)
+                (:constructor make-focus-path
+                    (&key context-ids active-id (generation 0) states)))
+  "root -> leaf 的 context-id 链 + 每层 focus-state 快照（FM4 F4.1）。"
+  (context-ids '() :read-only t)
+  (active-id nil :read-only t)
+  (generation 0 :read-only t)
+  (states '() :read-only t))
+
+(defun focus-path= (a b)
+  "path 的相等语义：同一条链、同一个 active、同一 generation。"
+  (and (equal (focus-path-context-ids a) (focus-path-context-ids b))
+       (eq (focus-path-active-id a) (focus-path-active-id b))
+       (eql (focus-path-generation a) (focus-path-generation b))))
+
 (defstruct (focus-plan (:copier nil)
                        (:constructor make-focus-plan
                            (&key from to reason (generation 0)
@@ -74,9 +130,10 @@
 (defstruct (binding-snapshot (:copier nil)
                              (:constructor make-binding-snapshot
                                  (&key kind cursor-id location pane event-target
-                                       command-table (generation 0))))
+                                       command-table context-id (generation 0))))
   "binding 的不可变快照；transition/plan/trace 存它，不存 live binding。"
   (kind nil :read-only t)
+  (context-id nil :read-only t)
   (cursor-id nil :read-only t)
   (location nil :read-only t)
   (pane nil :read-only t)
@@ -162,6 +219,8 @@ view-hints（软换行 side/prefix）不在 cursor 里；纵向 goal 是 TEXT-CU
 
 (defclass binding ()
   ((kind          :initarg :kind          :reader binding-kind)
+   ;; FM4：binding 是 leaf 投影；context-id 指回 registry，不是 owner 栈。
+   (context-id    :initarg :context-id    :initform nil :reader binding-context-id)
    (cursor        :initarg :cursor        :reader binding-cursor)
    (pane          :initarg :pane          :initform nil :reader binding-pane)
    (event-target  :initarg :event-target  :initform nil :reader binding-event-target)

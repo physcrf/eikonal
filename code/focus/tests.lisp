@@ -1477,3 +1477,86 @@
       (is (null (focus-manager-context manager :mx)))
       (is (null (focus-manager-modal-stack manager)))
       (is (equal '(:root :b) (focus-manager-active-path manager))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 21. FM4 F4.1：context state / active path / key index / prune
+;;; ---------------------------------------------------------------------------
+
+(test focus-context-state-and-path-snapshot
+  (multiple-value-bind (manager cursor-a)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let ((context (focus-manager-context manager :a))
+          (path (focus-manager-path manager)))
+      (is (typep (focus-context-state context) 'focus-state))
+      (is (eq (cursor-id cursor-a)
+              (focus-state-cursor-id (focus-context-state context))))
+      (is (location= (cursor-location cursor-a)
+                     (focus-state-location (focus-context-state context))))
+      (is (equal '(:root :a) (focus-path-context-ids path)))
+      (is (eq :a (focus-path-active-id path)))
+      (is (= 2 (length (focus-path-states path))))
+      (is (focus-path= path (focus-manager-path manager)))
+      (is (focus-context= context
+                          (focus-manager-context manager :a)))
+      (is (not (focus-path= path
+                            (make-focus-path :context-ids '(:root)
+                                             :active-id :root
+                                             :generation (focus-manager-generation manager))))))))
+
+(test focus-context-key-index-and-duplicate
+  (let* ((manager (make-focus-manager :history-limit 8)))
+    (focus-register-context manager
+                            (make-focus-context :id :root :kind :frame))
+    (focus-register-context manager
+                            (make-focus-context :id :a :kind :scope
+                                                :parent-id :root
+                                                :key '(:scope :doc)))
+    (is (eq :a (focus-context-id (focus-find-context-by-key manager '(:scope :doc)))))
+    (signals focus-error
+      (focus-register-context manager
+                              (make-focus-context :id :b :kind :scope
+                                                  :parent-id :root
+                                                  :key '(:scope :doc))))
+    ;; Unregister releases the key.
+    (focus-unregister-context manager :a)
+    (is (null (focus-find-context-by-key manager '(:scope :doc))))))
+
+(test focus-prune-ephemeral-only
+  (let* ((manager (make-focus-manager :history-limit 8)))
+    (focus-register-context manager
+                            (make-focus-context :id :root :kind :frame))
+    (focus-register-context manager
+                            (make-focus-context :id :a :kind :pane :parent-id :root))
+    (focus-register-context manager
+                            (make-focus-context :id :s1 :kind :scope :parent-id :a
+                                                :key '(:scope :one)
+                                                :lifetime :ephemeral))
+    (focus-register-context manager
+                            (make-focus-context :id :s2 :kind :scope :parent-id :a
+                                                :key '(:scope :two)
+                                                :lifetime :persistent))
+    (focus-activate manager :a)
+    (focus-prune-ephemeral manager)
+    (is (null (focus-manager-context manager :s1)))
+    (is (not (null (focus-manager-context manager :s2))))
+    ;; Active ephemeral context is not pruned.
+    (focus-register-context manager
+                            (make-focus-context :id :s3 :kind :scope :parent-id :a
+                                                :key '(:scope :three)
+                                                :lifetime :ephemeral))
+    (focus-activate manager :s3)
+    (focus-prune-ephemeral manager)
+    (is (eq :s3 (focus-manager-active-id manager)))
+    (is (not (null (focus-manager-context manager :s3))))))
+
+(test binding-context-id-leaf
+  (let* ((cursor (make-instance 'text-cursor))
+         (binding (make-instance 'binding
+                                 :kind :editor
+                                 :cursor cursor
+                                 :context-id :a
+                                 :generation 3)))
+    (is (eq :a (binding-context-id binding)))
+    (let ((snapshot (eikonal.focus::%snapshot-binding binding)))
+      (is (eq :a (binding-snapshot-context-id snapshot))))))

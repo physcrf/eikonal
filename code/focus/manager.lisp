@@ -34,14 +34,24 @@
 
 (defstruct (focus-context
             (:constructor make-focus-context
-                (&key id kind parent-id (children '()) cursor-id location
-                      selection focus-state event-target command-table
-                      binding-kind owner)))
-  "一个可聚焦身份（frame / pane / modal / command level）的保存位置。"
+                (&key id kind parent-id (children '()) key modal-anchor base-path
+                      (lifetime :persistent) (generation 0)
+                      cursor-id location selection focus-state event-target
+                      command-table binding-kind owner goal)))
+  "一个可聚焦身份（frame / pane / scope / modal）的保存位置。
+
+FM4 F4.1：KEY 是稳定 scope/modal-key；MODAL-ANCHOR/BASE-PATH 只在 modal 上有；
+LIFETIME 区分 persistent（frame/pane/modal）与 ephemeral（scope，可剪枝）。
+旧槽保留为快照存储，FOCUS-CONTEXT-STATE 把它们投影成 FOCUS-STATE。"
   (id nil :read-only t)
   (kind :pane :read-only t)
   (parent-id nil)
   (children '())
+  (key nil)                      ; scope-key / modal-key（稳定身份，不是对象引用）
+  (modal-anchor nil)
+  (base-path nil)                ; push-modal 时的 focus-path 快照
+  (lifetime :persistent)         ; :persistent / :ephemeral
+  (generation 0)
   (cursor-id nil)
   (location nil)
   (selection nil)                ; (anchor . marks) 快照
@@ -49,11 +59,14 @@
   (event-target nil)             ; 键盘事件目标 pane/stream（port focus 单写者读它）
   (command-table nil)
   (binding-kind nil)
+  (goal nil)
   (owner nil))
 
 (defclass focus-manager ()
   ((contexts :initform (make-hash-table :test #'eq) :reader %focus-manager-contexts)
    (root-ids :initform '() :accessor focus-manager-root-ids)
+   ;; FM4 F4.1：稳定 key -> context-id；重复 key 是注册错误。
+   (keys :initform (make-hash-table :test #'equal) :reader %focus-manager-keys)
    (active-id :initform nil :accessor focus-manager-active-id)
    (active-path :initform '() :accessor focus-manager-active-path) ; root -> active
    (modal-stack :initform '() :accessor focus-manager-modal-stack)  ; top -> bottom
@@ -109,6 +122,45 @@
        (focus-manager-context manager (focus-manager-active-id manager))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1b. FM4 F4.1：context state 投影与 active path 快照
+;;; ---------------------------------------------------------------------------
+
+(defun focus-context-state (context)
+  "把 CONTEXT 的保存槽投影成不可变 FOCUS-STATE 快照。
+
+旧槽（cursor-id/location/selection/focus-state/...）仍是 registry 的存储；
+FOCUS-STATE 是读出的值对象，供 path/plan/trace 使用。"
+  (check-type context focus-context)
+  (let ((selection (focus-context-selection context))
+        (location (focus-context-location context)))
+    (make-focus-state
+     :cursor-id (focus-context-cursor-id context)
+     :location location
+     :anchor (and (consp selection) (car selection))
+     :selection-active-p (and (consp selection) t)
+     :goal (focus-context-goal context)
+     :marks (and (consp selection) (copy-list (cdr selection)))
+     :capabilities nil
+     :command-table (focus-context-command-table context)
+     :event-target (focus-context-event-target context)
+     :ime-policy nil
+     :revision (or (and location (location-revision location)) 0)
+     :projection-state (focus-context-focus-state context))))
+
+(defun focus-manager-path (manager)
+  "当前 active path 的不可变快照（ids + active + generation + 每层 state）。"
+  (check-type manager focus-manager)
+  (let ((ids (copy-list (focus-manager-active-path manager))))
+    (make-focus-path
+     :context-ids ids
+     :active-id (focus-manager-active-id manager)
+     :generation (focus-manager-generation manager)
+     :states (mapcar (lambda (id)
+                       (let ((context (focus-manager-context manager id)))
+                         (and context (focus-context-state context))))
+                     ids))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 注册/树/路径
 ;;; ---------------------------------------------------------------------------
 
@@ -122,6 +174,14 @@
     (when (focus-manager-context manager id)
       (error 'focus-error
              :message (format nil "focus-context ~s 已注册" id)))
+    (let ((key (focus-context-key context)))
+      (when key
+        (let ((existing (gethash key (%focus-manager-keys manager))))
+          (when (and existing (not (eq existing id)))
+            (error 'focus-error
+                   :message (format nil "focus-context key ~s 已被 ~s 使用"
+                                    key existing)))
+          (setf (gethash key (%focus-manager-keys manager)) id))))
     (setf (gethash id (%focus-manager-contexts manager)) context)
     (let ((parent-id (focus-context-parent-id context)))
       (cond
@@ -147,6 +207,9 @@
                     (remove id (focus-context-children parent) :test #'eq))))))
       (setf (focus-manager-root-ids manager)
             (remove id (focus-manager-root-ids manager) :test #'eq))
+      (let ((key (focus-context-key context)))
+        (when (and key (eq (gethash key (%focus-manager-keys manager)) id))
+          (remhash key (%focus-manager-keys manager))))
       (remhash id (%focus-manager-contexts manager)))
     context))
 
@@ -164,6 +227,40 @@ FOCUS-SYNC-TREE 落地。返回 T/NIL。"
               (%focus-fallback-candidate manager context)))
       (%focus-unregister-one manager id)
       t)))
+
+(defun focus-find-context-by-key (manager key)
+  "按稳定 scope/modal KEY 找 context；没有返回 NIL。"
+  (check-type manager focus-manager)
+  (let ((id (gethash key (%focus-manager-keys manager))))
+    (and id (focus-manager-context manager id))))
+
+(defun focus-context= (a b)
+  "context 的相等语义：同 id/kind/key 且 state 快照相等（不是对象 EQ）。"
+  (and (eq (focus-context-id a) (focus-context-id b))
+       (eq (focus-context-kind a) (focus-context-kind b))
+       (equal (focus-context-key a) (focus-context-key b))
+       (focus-state= (focus-context-state a) (focus-context-state b))))
+
+(defun focus-prune-ephemeral (manager)
+  "剪掉不在 active path 上的 :EPHEMERAL context（F4.1）。
+
+Persistent frame/pane/modal 保留；active path 上的 ephemeral（当前叶子/祖先）
+保留。返回被剪掉的 id 列表（root -> leaf 顺序）。"
+  (check-type manager focus-manager)
+  (let ((active (focus-manager-active-path manager))
+        (doomed '()))
+    (dolist (pair (focus-manager-contexts manager))
+      (let ((id (car pair))
+            (context (cdr pair)))
+        (when (and (eq (focus-context-lifetime context) :ephemeral)
+                   (not (member id active :test #'eq)))
+          (push id doomed))))
+    (let ((removed '()))
+      (dolist (id (nreverse doomed))
+        (when (focus-manager-context manager id)
+          (when (focus-unregister-context manager id :recursive t)
+            (push id removed))))
+      (nreverse removed))))
 
 (defun %focus-fallback-candidate (manager context)
   "active 被销毁时的落点：parent -> 最近 sibling -> root。"

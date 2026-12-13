@@ -13,6 +13,15 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 FM4 F4.1 context/registry/active path（完成）**：`eikonal.focus`
+  新增不可变 `focus-state` / `focus-path`（含每层 state 快照、`focus-path=`、
+  `focus-state=`、`focus-context=`）；`focus-context` 加 key/modal-anchor/
+  base-path/lifetime/generation/goal；manager 加稳定 key 索引、重复 key 报错、
+  `focus-find-context-by-key`、`focus-manager-path`、`focus-prune-ephemeral`；
+  `binding`/`binding-snapshot` 加 context-id。`eikonal.focus/tests` 432/0，
+  `check-focus-context` 26/0，`check-focus-protocol` 23/0（导出基线更新），
+  已有焦点探针不回归；F4.2 scope 代数未开工。
+
 - **2026-12-12 CG6 CLIM 投影运行时（完成，带偏差；eikonal 对接随 UC1.6/1.7）**：
   CLIM 侧落 `queue-repaint`/`damage-sheet` 唯一 damage 队列、`projection-pane-mixin`
   与 8 个 projection 泛型、decoration role 层、interaction target、focus routing
@@ -61,8 +70,6 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   `tasks/README`、`documentation/README` 同步状态；新增/扩展探针见各切片。
   最终结论：可编辑文本路径的 document/cursor/selection/projection 已统一，
   L2 焦点绑定留给 UC2；未跑活窗 L3。
-## 未发布
-
 - **2026-12-12 UC1.3 一个 view 一个 live pointer（完成，带偏差）**：
   `current-cursor` 现在返回 session 的 live cursor（无 session 才回 buffer
   `edit:point`）；删除 `%caret-cache` 与 `%session-sync-buffer-point`/

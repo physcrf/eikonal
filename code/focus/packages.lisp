@@ -358,6 +358,43 @@
    ;; ------------------------------------------------------------------
    ;; FM2：全局焦点管理器（context registry + modal stack + history）
    ;; ------------------------------------------------------------------
+   ;; FM4 F4.1: immutable state/path values
+   #:focus-state
+   #:make-focus-state
+   #:focus-state=
+   #:focus-state-cursor-id
+   #:focus-state-location
+   #:focus-state-anchor
+   #:focus-state-selection-active-p
+   #:focus-state-goal
+   #:focus-state-marks
+   #:focus-state-capabilities
+   #:focus-state-command-table
+   #:focus-state-event-target
+   #:focus-state-ime-policy
+   #:focus-state-revision
+   #:focus-state-projection-state
+   #:focus-path
+   #:make-focus-path
+   #:focus-path=
+   #:focus-path-context-ids
+   #:focus-path-active-id
+   #:focus-path-generation
+   #:focus-path-states
+   #:focus-manager-path
+   #:focus-context-state
+   #:focus-context=
+   #:focus-context-key
+   #:focus-context-modal-anchor
+   #:focus-context-base-path
+   #:focus-context-lifetime
+   #:focus-context-generation
+   #:focus-context-goal
+   #:binding-context-id
+   #:focus-find-context-by-key
+   #:focus-prune-ephemeral
+   #:binding-snapshot-context-id
+
    #:focus-context
    #:make-focus-context
    #:focus-context-p

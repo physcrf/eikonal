@@ -100,6 +100,7 @@
     (let ((cursor (binding-cursor binding)))
       (make-binding-snapshot
        :kind (binding-kind binding)
+       :context-id (binding-context-id binding)
        :cursor-id (and cursor (cursor-id cursor))
        :location (and cursor (cursor-location cursor))
        :pane (binding-pane binding)
@@ -116,6 +117,7 @@
     (when cursor
       (make-instance 'binding
                      :kind (binding-snapshot-kind snapshot)
+                     :context-id (binding-snapshot-context-id snapshot)
                      :cursor cursor
                      :pane (binding-snapshot-pane snapshot)
                      :event-target (binding-snapshot-event-target snapshot)

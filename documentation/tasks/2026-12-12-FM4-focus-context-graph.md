@@ -1,6 +1,6 @@
 # FM4 焦点上下文图：scope 树 + modal layer + 文档收敛（设计）
 
-> 状态：**design（2026-12-12；F4.0 文档收敛已完成，F4.1–F4.7 未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-13；F4.0 文档、F4.1 context/registry/path 已完成；F4.2–F4.7 未开工）**。拥有文件：本文件、
 > [focus-model.md](../focus-model.md)（上下文图与 C 状态的收敛）、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。
@@ -321,6 +321,33 @@ frame
 > （文档口径；代码迁移在 F4.4/F4.6）、表格/公式状态、交叉引用、§14 漂移表）；
 > 新建本任务页并登记 tasks/README 与 documentation/README。未改产品代码；
 > F4.1–F4.7 待开工。
+
+### F4.1 结果（2026-12-13）
+
+**做完了**：
+
+- `focus-state`（不可变快照：cursor-id/location/anchor/selection-active-p/goal/
+  marks/capabilities/command-table/event-target/ime-policy/revision/projection-state）
+  与 `focus-path`（context-ids/active-id/generation/states）；`focus-state=` /
+  `focus-path=` / `focus-context=` 相等语义。
+- `focus-context` 加 `key`/`modal-anchor`/`base-path`/`lifetime`/`generation`/
+  `goal`；manager 加稳定 key 索引（重复 key 是注册错误；注销释放 key）。
+- `focus-context-state` 把 registry 的保存槽投影成快照；`focus-manager-path`
+  生成 active path 快照；`focus-find-context-by-key`；`focus-prune-ephemeral`
+  只剪不在 active path 上的 `:ephemeral` context。
+- `binding` / `binding-snapshot` 加 `context-id`（叶子投影指回 registry，不是
+  owner 栈）；transaction 的快照/恢复透传。
+- 纯层测试：`eikonal.focus/tests` **432/0**（新增 context state/path、key index、
+  prune、binding-context-id 四组）；探针 `check-focus-context` **26/0**；
+  `check-focus-protocol` **23/0**（导出基线已更新，1000 次每键移动仍不构造
+  transition/plan）。
+- 已有 FM1/FM2/FM3 焦点探针不回归：manager 33/0、pane-manager 15/0、
+  modal-manager 22/0、scope 17/0、table 25/0、formula 17/0、multi-frame 10/0、
+  os-focus 17/0、environment 31/0、history 20/0；port 写点 13 不增长。
+
+**没做（F4.2 起）**：scope enter/exit/suspend/resume/reconcile/reanchor 的代数与
+GUI 接入；modal push/pop 用 base-path；binding 叶子 owner/command-table/
+capability/IME 合成；path 事务；旧 binding-stack/snapshot 入口迁移。
 
 ## 9. 相关
 

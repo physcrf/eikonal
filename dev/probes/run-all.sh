@@ -52,6 +52,7 @@ probes=(
   check-debugger-choice
   check-focus-protocol
   check-focus-manager
+  check-focus-context
   check-focus-history
   check-focus-environment
   check-focus-shadow
