@@ -13,6 +13,22 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 聊天输入后 `DejaVuSans.ttf ... is closed`（fixed；上两条只是把报错推迟）**：
+  用户在聊天框输入/发送后，`chat-presentation-paint.lisp` 与
+  `document-surface-paint.lisp` 各报一次 closed stream。活 image 现场：
+  `PORT-TEXT-STYLE-MAPPINGS` 的 15 条映射**全部**指向已关闭的字体，
+  `:sans-serif :roman :small` 的 zpb loader stream 已关。根因是这张表是
+  `TEXT-STYLE-MAPPING` 的 `:AROUND` 缓存（键是 interned 的 text-style 对象），
+  而 `invalidate-port-font-cache` 只清后端自己的缓存、没清它：失效后仍返回旧字体，
+  于是「loader 晚一代关」只把 closed stream 推迟到第二次失效。eikonal.clim 现在在
+  失效最后 `clrhash` 该表（`8544a99`），表本身改 `:synchronized t`（worker 绘制
+  与 frame 失效并发）；`dev/deps.sexp` 已同步。晚一代关 loader 保留，继续保护
+  在途绘制。新探针 `check-font-mapping-refresh` 旧代码 **3 红**（含原样的
+  `DejaVuSans.ttf … is closed`），修后 **7/0**；`check-font-cache-deferred-close`
+  **6/0**；`make test` **383/0**；`EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**
+  （10 own compile warnings，无一条来自本次改的文件）。活窗未复验：当时 frame
+  停在审批模态上，`eval-frame` 读不到；重启后按用户会话复验。
+
 - **2026-12-13 自开发闭环的脊梁 BL1.1：工单对象（新增）**：修复环路的工具面已经齐了
   （`:repair`、`repair-verify`、`editor-finish`、verifier），但「哪个 bug、查到哪一步、
   现场是什么」只活在一轮对话的上下文里，回合结束/编辑器卡死重启就只剩 ledger 里一段
@@ -36,6 +52,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   epoch」的顺序保留（减少旧 layout 复用），但真正关 stream 的是这一处。新探针
   `check-font-cache-deferred-close` **6/0**；`make test` **383/0**、
   `EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**。
+  （后续：这只把 closed stream 推迟一代，没治本；真正根因是
+  `PORT-TEXT-STYLE-MAPPINGS` 未失效，见 2026-12-13「聊天输入后」条。）
 
 - **2026-12-13 聊天转录 `DejaVuSans.ttf ... is closed`（fixed，待活窗复验）**：
   运行中字体刷新先把 port font cache 关掉（`invalidate-port-font-cache` 会
@@ -46,6 +64,8 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   布局的聊天转录也在下次显示时按新 key 重排。`check-font-scopes` **28/0**、
   `check-chat-live` **5/0**、`EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**；
   真实活窗要重启后复验。
+  （后续：真正根因是 `PORT-TEXT-STYLE-MAPPINGS` 没随失效清掉，见 2026-12-13
+  「聊天输入后」条。）
 
 - **2026-12-13 输入「继续」回车后闪退（fixed）**：聊天卡片装饰 pass 里
   `CHAT-COMPOSER-SYNC-TASK-BUTTONS` 会移动任务条动作按钮，`(setf
