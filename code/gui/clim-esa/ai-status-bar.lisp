@@ -1,7 +1,8 @@
 ;;;; ai-status-bar.lisp --- 窗口顶上那条 AI 状态栏
 ;;;;
 ;;;; 原来这里是 CLIM 的菜单栏（Buffers / New buffer / …，见 BUFFER-SWITCH.LISP）。用户
-;;;; 2026-10-22 要把它换成 AI 状态栏：身份（prompt 里给 AI 的人设）、模式（标准 / 极简）、
+;;;; 2026-10-22 要把它换成 AI 状态栏：身份（prompt 里给 AI 的人设）、模式（标准 / 极简；
+;;;; 自开发回路里 2026-12-13 起显示「自开发模式」，不再画 `rdev` / `live`）、
 ;;;; 权限模式（仅可查看 / 工作区内修改 / 完全权限；前面画 dsh web 的权限线稿）、
 ;;;; 正在跑的子代理、后台任务。模型名与思考强度不在这里画，留在窗口底部那条 info 行
 ;;;; （用户 2026-10-25）；回合状态也不在这里画，聊天面板底下那行已经写着「深度求索中，
@@ -10,6 +11,7 @@
 ;;;;
 ;;;; **编辑区展开时只画身份 + 权限**（用户 2026-10-23 / 2026-10-25）：顶栏收成一件事，
 ;;;; 模式和右边那些计数留给编辑区收着、面板铺满整幅的时候；权限在两种布局里都画。
+;;;; 自开发档是例外：编辑区展开时仍画「自开发模式」（2026-12-13）。
 ;;;;
 ;;;; 数据全部来自后端的 `CHAT-BACKEND-STATUS'（见 EIKONAL.CHAT.HARNESS）；后端给不出的
 ;;;; 项就不画，不猜。状态栏每秒重画一次（只在子代理 / 后台任务数变化时内容才会变）。
@@ -124,9 +126,14 @@ the current state anyway, so dropping the nested pass loses nothing."
 ;;; 数据
 ;;; ---------------------------------------------------------------------------
 
-(defun ai-status-mode-label (mode)
-  (case mode
-    (:minimal "极简模式")
+(defun ai-status-mode-label (mode self-dev)
+  "顶栏那一段模式名；SELF-DEV 时用「自开发模式」替掉 profile 的「标准模式」。
+
+2026-12-13 用户要求：自开发回路（`runtime-dev` / `runtime-dev-lite`）里顶栏写
+「自开发模式」，不再画动作空间短标签 `rdev` / `rdev-l`，也不再画 `live`。"
+  (cond
+    (self-dev "自开发模式")
+    ((eq mode :minimal) "极简模式")
     (t "标准模式")))
 
 (defun ai-status-permission-label (mode)
@@ -140,22 +147,9 @@ the current state anyway, so dropping the nested pass loses nothing."
     (:danger-full-access "完全权限")
     (t nil)))
 
-(defun ai-status-action-space-piece (data)
-  "顶栏里的动作空间短标签（read / act / rread / rdev）；没有就不画。
-
-标签由后端按部署级 `EIKONAL_CHAT_MODE` 算好（见 `action-space-label`）；这里只摆位置，
-不重新解释档位。"
-  (let ((label (getf data :action-space)))
-    (and label
-         (make-ai-status-piece label eikonal.clim:+gray40+))))
-
-(defun ai-status-live-write-piece (data)
-  "顶栏里的会话级 live 写授权标签；没有授权就不画。
-
-`live` 表示本会话的 eval/compile/load 不再逐次审批（LV1）；撤销后下一次 0.25s
-刷新就消失。它不替代 `rdev` —— 那是动作空间档，这是审批状态。"
-  (when (getf data :live-write)
-    (make-ai-status-piece "live" eikonal.clim:+gray40+)))
+;;; 2026-12-13：`AI-STATUS-ACTION-SPACE-PIECE` 与 `AI-STATUS-LIVE-WRITE-PIECE`
+;;; 已删（它们原本就没被调用；顶栏改走 AI-STATUS-SEGMENT-VALUE）。动作空间短标签
+;;; 只在非自开发档保留，`live` 标签不再画。
 
 (defun ai-status-permission-piece (data)
   "顶栏里那一项：dsh web 的权限线稿 + 中文标签；没有权限模式时给 NIL。
@@ -173,8 +167,9 @@ the current state anyway, so dropping the nested pass loses nothing."
 (defun ai-status-data (frame)
   "状态栏要显示的那份数据；没有会话时给一份默认身份，别让顶栏空着。
 
-只收顶栏真会画的那几项：身份、模式、动作空间、live 授权、权限、目标 / 计划 / 待办、
-子代理、后台。
+只收顶栏真会画的那几项：身份、模式（自开发时显示「自开发模式」）、动作空间（仅非自
+开发档）、权限、目标 / 计划 / 待办、子代理、后台。`live` 自 2026-12-13 起不再画，后
+端字段仍留在状态里给别的消费者。
 回合状态不收 —— 顶上不画
 「运行中」（用户 2026-10-26），那件事归聊天面板底下那行「深度求索中」；模型名同理，
 归窗口底下那条 info 行。"
@@ -187,8 +182,8 @@ the current state anyway, so dropping the nested pass loses nothing."
         (let ((status (%chat-call "CHAT-BACKEND-STATUS-CACHED" frame :peek t)))
           (list :identity (or (getf status :identity) "助手")
                 :mode (getf status :mode)
+                :self-dev (getf status :self-dev)
                 :action-space (getf status :action-space)
-                :live-write (getf status :live-write)
                 :permission (getf status :permission)
                 :subagents (getf status :subagents)
                 :jobs (getf status :jobs)
@@ -196,7 +191,7 @@ the current state anyway, so dropping the nested pass loses nothing."
                 :plan (getf status :plan)
                 :todos (getf status :todos)))
         ;; 新 frame / 布局早期还没有会话：先给默认身份，别让顶栏空着。
-        (list :identity "助手" :mode :standard))))
+        (list :identity "助手" :mode :standard :self-dev nil))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 画
@@ -370,11 +365,18 @@ the current state anyway, so dropping the nested pass loses nothing."
   (:method ((key (eql :identity)) data)
     (values (getf data :identity) eikonal.clim:+gray20+ nil))
   (:method ((key (eql :mode)) data)
-    (values (ai-status-mode-label (getf data :mode)) eikonal.clim:+gray40+ nil))
+    (values (ai-status-mode-label (getf data :mode) (getf data :self-dev))
+            eikonal.clim:+gray40+ nil))
   (:method ((key (eql :action)) data)
-    (values (getf data :action-space) eikonal.clim:+gray40+ nil))
+    ;; 自开发档的动作空间短标签（rdev / rdev-l）不画：那一段已由 :mode 的
+    ;; 「自开发模式」承担。其余档位（read / act / rread / …）仍保留英文短标签。
+    (values (and (not (getf data :self-dev))
+                 (getf data :action-space))
+            eikonal.clim:+gray40+ nil))
+  ;; 2026-12-13：`:live` 段已删，用户不再要 `live` 标签。
   (:method ((key (eql :live)) data)
-    (values (and (getf data :live-write) "live") eikonal.clim:+gray40+ nil))
+    (declare (ignore data))
+    (values nil eikonal.clim:+gray40+ nil))
   (:method ((key (eql :permission)) data)
     (values (ai-status-permission-label (getf data :permission))
             eikonal.clim:+gray40+ nil))
@@ -416,11 +418,17 @@ the current state anyway, so dropping the nested pass loses nothing."
        :presentation (and (eq key :identity) 'ai-status-identity)))))
 
 (defun ai-status-left-pieces (data editor-open)
-  "顶栏左组：按 :AI-STATUS-SEGMENTS 过滤身份/模式/动作空间/live/权限。"
+  "顶栏左组：按 :AI-STATUS-SEGMENTS 过滤身份/模式/动作空间/权限。
+
+编辑区展开时照旧收起模式，但自开发档例外：那时「自开发模式」就是用户要看的档位
+指示，收起来顶栏就只剩身份和权限（2026-12-13）。动作空间段在自开发档返回 NIL
+（见 AI-STATUS-SEGMENT-VALUE），其余档位照画英文短标签。"
   (let ((segments (ui-ai-status-segments)))
-    (loop for key in '(:identity :mode :action :live :permission)
+    (loop for key in '(:identity :mode :action :permission)
           when (and (member key segments)
-                    (or (not (eq key :mode)) (not editor-open)))
+                    (or (not (eq key :mode))
+                        (not editor-open)
+                        (getf data :self-dev)))
             append (let ((piece (ai-status-piece-for-segment key data)))
                      (when piece (list piece))))))
 
@@ -433,12 +441,14 @@ the current state anyway, so dropping the nested pass loses nothing."
                      (when piece (list piece))))))
 
 (defun display-ai-status (frame pane)
-  "把状态栏画出来。左边身份 / 模式 / 动作空间 / live 授权 / 权限，右边子代理 / 后台。
+  "把状态栏画出来。左边身份 / 模式 / 动作空间 / 权限，右边子代理 / 后台。
 
-**编辑区展开时只画身份 + 动作空间 + live + 权限 + 子代理 + 后台任务**：模式收起来，顶栏不重复底部 info
-的模型/思考强度；编辑区收着、面板铺满整幅时再把模式带上。权限那一段在两种布局里都画
-（用户 2026-10-25 要在顶上看到它）。运行状态在哪种布局里都不画：面板底下那行已经写着
-「深度求索中，用时 N 秒」（用户 2026-10-26）。"
+自开发档（`runtime-dev` / `runtime-dev-lite`）左边是「身份 · 自开发模式 · 权限」：
+动作空间短标签 rdev / rdev-l 收进「自开发模式」，`live` 标签自 2026-12-13 起不再画。
+**编辑区展开时照旧只画身份 + 权限**，唯独自开发档把「自开发模式」也留着——那是用户
+要随时看到的档位指示；顶栏不重复底部 info 的模型/思考强度。权限那一段在两种布局里都
+画（用户 2026-10-25 要在顶上看到它）。运行状态在哪种布局里都不画：面板底下那行已经
+写着「深度求索中，用时 N 秒」（用户 2026-10-26）。"
   (let* ((width (with-noted-errors () (round (eikonal.clim:bounding-rectangle-width pane))))
          (height (with-noted-errors () (round (eikonal.clim:bounding-rectangle-height pane))))
          (width (or width 800))

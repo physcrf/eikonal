@@ -36,7 +36,7 @@
   :type list :scope :draw :doc "底栏显示的段（:mode/:cursor/:minor/:errors/:path）")
 
 (eikonal.appearance:defsetting :ai-status-segments
-    '(:identity :mode :action :live :permission
+    '(:identity :mode :action :permission
       :plan :goal :todos :subagents :jobs)
   :type list :scope :draw :doc "AI 顶栏显示的段")
 

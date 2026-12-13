@@ -245,7 +245,8 @@
 加「允许一次 / 拒绝」两个选项）。**`lisp-load {op:"compile"}` / `lisp-source {op:"replace-form"}`
 / `{op:"session-replay"}` 仍多一个「本会话内允许」**：选了它，本会话的同类工具不再逐次问
 （授权绑在 agent 上，关会话、撤销或重启后失效，见
-[LV1](archive/2026-11-archive-batch3.tar.gz)）；授权期间顶栏多一个 `live` 标签，
+[LV1](archive/2026-11-archive-batch3.tar.gz)）；**旧行为**：授权期间顶栏多一个 `live`
+标签（2026-12-13 起不再画 `live` 标签，授权状态仍由后端 `:live-write` 报告），
 `M-x live-write-revoke` 一键撤销。`revert-buffer` 仍只有两个选项。等待、超时与中止
 的行为跟模型提问完全一致。界面取消
 按 `:cancelled` 交回，没人可问时交回 `:unavailable`（fail closed）——模型分得清「人拒绝了」
@@ -439,8 +440,11 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   `EIKONAL_CHAT_MODE=runtime-read`（只读档，不能改缓冲区）；要执行
   `lisp-eval` / `lisp-load {op:"compile" / "load-*"}`，设 `runtime-dev`
   （`lisp-eval` / `lisp-load` 的 load-* 与 compile-file op 直接放行，
-  `lisp-compile` 逐次审批或授会话级 grant）。状态栏数据带短标签 `read` / `act` / `rread` / `rdev` / `rdev-l`，
-  有授权时另有一个 `live`。
+  `lisp-compile` 逐次审批或授会话级 grant）。顶栏（AI 状态栏）在自开发档
+  （`runtime-dev` / `runtime-dev-lite`）显示「自开发模式」，非自开发档显示
+  「标准模式 / 极简模式」+ 动作空间短标签 `read` / `act` / `rread`；旧短标签
+  `rdev` / `rdev-l` 与 `live` 自 2026-12-13 起不再显示（数据仍分别由
+  `:self-dev` / `:live-write` 提供）。
 - **身份（persona，2026-11-22）**：每条对话可用 `M-x chat-persona` 选 `auto` 或
   `lisp-master` / `writing` / `math` / `mathematician` / `theoretical-physicist` /
   `research` / `general`；显式选择落盘，优先于

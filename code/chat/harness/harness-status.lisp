@@ -337,8 +337,17 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
           :action-space (ignore-errors
                           (action-space-label
                            (harness.chat.backend.action-space backend)))
-          ;; LV1：这条会话是否已获 live 写授权；状态栏据此画一个 `live` 标签。
-          ;; 读 grant 表，不装树、不反查部署。
+          ;; 2026-12-13：顶栏把 profile 的「标准模式」改写成「自开发模式」的条件。
+          ;; 自开发 = 动作空间落在 runtime-dev / runtime-dev-lite（run.sh 默认档与
+          ;; --lite 档）；其余档位仍是「标准模式 / 极简模式」。rdev 短标签本身不再画，
+          ;; 只在非自开发档保留（见 GUI 的 AI-STATUS-BAR.LISP）。读部署级模式，不装树。
+          :self-dev (ignore-errors
+                      (and (member (harness.chat.backend.action-space backend)
+                                   '(:runtime-dev :runtime-dev-lite)
+                                   :test #'eq)
+                           t))
+          ;; LV1 的 live 写授权仍由后端报（grant 状态是后端事实），但顶栏自
+          ;; 2026-12-13 起不再画 `live` 标签（用户要求）；保留字段给其它消费者。
           :live-write (and agent (live-write-granted-p agent))
           :permission (status-permission-mode backend session agent)
           :model (ignore-errors (chat:chat-backend-model backend))

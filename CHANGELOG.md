@@ -13,6 +13,20 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 聊天顶栏改为「自开发模式」，不再画 rdev / live（L1）**：自开发回路
+  （`runtime-dev` / `runtime-dev-lite`）下 AI 状态栏的模式段从「标准模式」改成
+  「自开发模式」，动作空间短标签 `rdev` / `rdev-l` 由它承担、不再单独画，LV1 的
+  `live` 标签也不再画；非自开发档仍是「标准模式 / 极简模式」+ 英文短标签
+  `read` / `act` / `rread`。编辑区展开时照旧收起模式，唯独自开发档保留
+  「自开发模式」。后端 `CHAT-BACKEND-STATUS` 新增 `:self-dev`（`:action-space` /
+  `:live-write` 字段保留）；默认 `:ai-status-segments` 去掉 `:live`，`:live` 段方法
+  保留但恒返回 NIL，旧主题写死 `:live` 不会因无方法报错。
+  `dev/checks/check-appearance-ui.lisp` 新增 4 项（自开发模式文本 / 短标签收起 /
+  非自开发档保留 / live 不画），默认左段数 5→4。验证：
+  `EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**（10 own compile warning 全是既有的
+  style/redefinition；`harness-status` 那 3 条是既有的 ignored `INDEX`）；
+  `check-appearance-ui` **44/0**。未在真实窗口截图验证。
+
 - **2026-12-13 编辑区快速移动光标卡顿（fixed，离屏；活窗未验收）**：
   每个方向键都会走 `DOCUMENT-SURFACE-CARET-MOVED` → 强制重画 info 条 →
   `EDITOR-STATUS-SEGMENTS` → `BUFFER-MODIFIED-P`，而旧实现每次都构造整份
