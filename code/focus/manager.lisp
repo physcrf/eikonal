@@ -791,12 +791,80 @@ REVISION 是可选的目标 revision；不传就用每个 navigable 自己的 re
      (focus-manager-context manager level))
     (t (error 'unknown-focus-context :id level))))
 
+;;; ---------------------------------------------------------------------------
+;;; 6c. FM4 F4.3：modal layer（base-path / anchor / reanchor）
+;;; ---------------------------------------------------------------------------
+
+(defun focus-modal-context-p (context)
+  (and (focus-context-p context)
+       (eq (focus-context-kind context) :modal)))
+
+(defun focus-push-modal (manager context &key anchor)
+  "Push CONTEXT as a modal layer over the current active leaf.
+
+BASE-PATH is a FOCUS-PATH snapshot of the current active path; the modal's
+parent is the push-time leaf.  ANCHOR is opaque geometry/position data.
+Returns the modal context."
+  (check-type manager focus-manager)
+  (let ((context (%focus-context-from-level manager context)))
+    (unless (focus-modal-context-p context)
+      (error 'focus-error
+             :message (format nil "~s 不是 :modal context"
+                              (focus-context-id context))))
+    (unless (focus-context-base-path context)
+      (setf (focus-context-base-path context)
+            (focus-manager-path manager)))
+    (setf (focus-context-modal-anchor context) anchor)
+    (unless (focus-context-parent-id context)
+      (setf (focus-context-parent-id context)
+            (focus-manager-active-id manager)))
+    (focus-enter manager context :reason :modal-push :record-history nil)
+    context))
+
+(defun focus-pop-modal (manager &key id)
+  "Pop the top modal layer (or ID if it is the top); return its context.
+
+The modal is unregistered after the base path is restored; the base leaf's
+saved state is what receives focus.  NIL when there is no modal layer."
+  (check-type manager focus-manager)
+  (let* ((top-id (first (focus-manager-modal-stack manager)))
+         (top (and top-id (focus-manager-context manager top-id))))
+    (cond
+      ((null top) nil)
+      ((and id (not (eq id top-id)))
+       (error 'focus-error
+              :message (format nil "~s 不是最上层 modal（top=~s）" id top-id)))
+      (t
+       (let ((base-path (focus-context-base-path top)))
+         (focus-leave manager :reason :modal-pop)
+         ;; focus-leave returns to the modal's parent, which is the push-time
+         ;; leaf; BASE-PATH is the authoritative snapshot.  If it points at a
+         ;; still-registered context, make it active.
+         (let ((base-id (and base-path (focus-path-active-id base-path))))
+           (when (and base-id
+                      (not (eq base-id (focus-manager-active-id manager)))
+                      (focus-manager-context manager base-id))
+             (focus-activate manager base-id :record-history nil :reason :command)))
+         top)))))
+
+(defun focus-reanchor (manager id anchor)
+  "Set modal ID's anchor (layout/scroll/DPI change); return the context."
+  (check-type manager focus-manager)
+  (let ((context (focus-manager-context manager id)))
+    (unless (focus-modal-context-p context)
+      (error 'focus-error :message (format nil "~s 不是 :modal context" id)))
+    (setf (focus-context-modal-anchor context) anchor)
+    context))
+
 (defun focus-enter (manager level &key (reason :modal-push) (record-history nil))
   "在当前 active context 下压入 LEVEL（context 或已注册 id），active 移到新 level。
 同 kind 同 owner 的未结束层级复用，重复 enter 幂等。"
   (check-type manager focus-manager)
   (check-type reason reason)
-  (let ((context (%focus-context-from-level manager level)))
+(let ((context (%focus-context-from-level manager level)))
+    (when (and (eq (focus-context-kind context) :modal)
+               (null (focus-context-base-path context)))
+      (setf (focus-context-base-path context) (focus-manager-path manager)))
     (let ((id (focus-context-id context)))
       (cond
         ((eq (focus-manager-active-id manager) id) context)

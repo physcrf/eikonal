@@ -1627,3 +1627,63 @@
       (is (not (null (focus-manager-context manager (focus-context-id child)))))
       (focus-exit-scope manager (focus-context-id child))
       (is (= 0 (location-position (cursor-location cursor-a)))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 23. FM4 F4.3：modal layer（base-path / anchor / LIFO）
+;;; ---------------------------------------------------------------------------
+
+(test focus-modal-push-pop-base-path
+  (multiple-value-bind (manager cursor-a)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let* ((modal (make-focus-context :id :mx :kind :modal :owner :mx))
+           (pushed (focus-push-modal manager modal :anchor '(:at 10 20))))
+      (is (eq pushed modal))
+      (is (eq :mx (focus-manager-active-id manager)))
+      (is (eq :a (focus-context-parent-id modal)))
+      (is (equal '(:root :a) (focus-path-context-ids
+                              (focus-context-base-path modal))))
+      (is (equal '(:at 10 20) (focus-context-modal-anchor modal)))
+      (let ((popped (focus-pop-modal manager)))
+        (is (eq modal popped))
+        (is (eq :a (focus-manager-active-id manager)))
+        (is (null (focus-manager-context manager :mx)))
+        (is (= 0 (location-position (cursor-location cursor-a))))))))
+
+(test focus-modal-lifo-and-reanchor
+  (multiple-value-bind (manager)
+      (make-manager-fixture)
+    (focus-activate manager :a)
+    (let ((m1 (make-focus-context :id :m1 :kind :modal :owner :m1))
+          (m2 (make-focus-context :id :m2 :kind :modal :owner :m2)))
+      (focus-push-modal manager m1 :anchor :one)
+      (focus-push-modal manager m2 :anchor :two)
+      (is (eq :m2 (focus-manager-active-id manager)))
+      (is (equal '(:m2 :m1) (focus-manager-modal-stack manager)))
+      (focus-reanchor manager :m2 :two-new)
+      (is (eq :two-new (focus-context-modal-anchor m2)))
+      ;; Esc pops only the top modal.
+      (focus-pop-modal manager)
+      (is (eq :m1 (focus-manager-active-id manager)))
+      (is (equal '(:m1) (focus-manager-modal-stack manager)))
+      (focus-pop-modal manager)
+      (is (eq :a (focus-manager-active-id manager)))
+      (is (null (focus-manager-modal-stack manager))))))
+
+(test focus-modal-from-scope-returns-to-scope
+  (multiple-value-bind (manager cursor-a cursor-b navigable-a)
+      (make-manager-fixture)
+    (declare (ignore cursor-b))
+    (focus-activate manager :a)
+    (let* ((scope (make-instance 'fake-scope
+                                 :scope-key '(:fake :modal-scope)
+                                 :items (fake-list-items navigable-a)))
+           (child (focus-enter-scope manager :a '(:scope :modal-scope) scope
+                                     :position 3))
+           (modal (make-focus-context :id :picker-modal :kind :modal
+                                      :owner :picker)))
+      (focus-push-modal manager modal :anchor :editor-caret)
+      (is (eq :picker-modal (focus-manager-active-id manager)))
+      (focus-pop-modal manager)
+      (is (eq (focus-context-id child) (focus-manager-active-id manager)))
+      (is (= 3 (location-position (cursor-location cursor-a)))))))

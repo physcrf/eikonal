@@ -1,6 +1,6 @@
 # FM4 焦点上下文图：scope 树 + modal layer + 文档收敛（设计）
 
-> 状态：**in-progress（2026-12-13；F4.0 文档、F4.1 context/registry/path、F4.2 scope 代数已完成；F4.3–F4.7 未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-13；F4.0–F4.3 完成；F4.4–F4.7 未开工）**。拥有文件：本文件、
 > [focus-model.md](../focus-model.md)（上下文图与 C 状态的收敛）、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。
@@ -370,6 +370,28 @@ capability/IME 合成；path 事务；旧 binding-stack/snapshot 入口迁移。
 自动 `focus-enter-scope`（当前仍把位置派生 navigable 存在 pane context 的
 location 里）；modal 的 `reanchor` 与 base-path 归 F4.3；read-only scope 的
 命令层闸门已由 UC1.5 的 `navigable-focus-mode` 覆盖，未新增写点。
+
+### F4.3 结果（2026-12-13）
+
+**做完了（纯层 + GUI 适配入口）**：
+
+- `focus-push-modal`：base-path = push 时 active path 快照；parent = push 时叶子；
+  anchor 独立；`focus-pop-modal` 恢复 base leaf 并注销 modal；`focus-reanchor`
+  只改 anchor；modal 之间 LIFO，modal 里可 enter scope，scope 里可 push modal。
+- `focus-enter` 对 `:modal` context 自动补 base-path（GUI 的
+  `frame-focus-modal-enter` 继续走这条入口）；`frame-focus-modal-enter` 加
+  `:anchor` 参数并写入 `modal-anchor`。
+- 纯层测试：`eikonal.focus/tests` **470/0**（新增 push/pop/base-path、LIFO+
+  reanchor、modal-from-scope 三组）；新探针 `check-focus-modal-layer` **9/0**。
+- 回归：`check-focus-modal-manager` 22/0、`check-focus-pane-manager` 15/0、
+  `check-ask-form` 29/0、`check-ask-pane` 12/0；`check-focus-protocol` 23/0
+  （导出基线 394）。
+
+**没做（留给后续窗口）**：overlay/sheet 生命周期与 modal context 的 close/
+reanchor 规则（resize/theme/font/DPI 时重算锚点）尚未接；question/M-x/isearch/
+help/ASK-PANE 的调用点仍传 `focus-enter` 而不是显式 anchor（base-path 已自动）；
+异步回调 generation 仍由现有 `focus-manager-ensure-generation` 覆盖，未新增模态
+专用路径。
 
 ## 9. 相关
 

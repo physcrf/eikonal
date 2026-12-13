@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 FM4 F4.3 modal layer（纯层完成）**：`focus-push-modal`/
+  `focus-pop-modal`/`focus-reanchor`；push 快照 base-path、parent=push 叶子、
+  anchor 独立；pop 恢复 base leaf 并注销 modal；modal LIFO、modal 里 enter scope、
+  scope 里 push modal。`focus-enter` 对 `:modal` 自动补 base-path；
+  `frame-focus-modal-enter` 加 `:anchor`。`eikonal.focus/tests` 470/0，
+  `check-focus-modal-layer` 9/0；modal-manager/pane-manager/ask-form/ask-pane 不回归。
+  overlay/sheet 生命周期与 resize/DPI reanchor 留 F4.4。
+
 - **2026-12-13 FM4 F4.2 scope 代数（纯层完成）**：`navigable-key`/`focus-scope-key`；
   `focus-enter-scope`/`exit`/`suspend`/`resume`/`reconcile` + `focus-prune-ephemeral`；
   enter 快照 parent、同 key 复用挂起 child、exit 恢复 parent、reconcile 按 revision

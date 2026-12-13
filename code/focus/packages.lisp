@@ -401,6 +401,10 @@
    #:focus-resume-scope
    #:focus-reconcile-scope
    #:focus-scope-context-p
+   #:focus-modal-context-p
+   #:focus-push-modal
+   #:focus-pop-modal
+   #:focus-reanchor
    #:binding-snapshot-context-id
 
    #:focus-context

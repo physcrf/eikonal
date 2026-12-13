@@ -20,7 +20,7 @@
         manager)))
 
 (defun frame-focus-modal-enter (frame host &key (kind :modal) owner cursor
-                                               event-target)
+                                               event-target anchor)
   "把 modal/command 宿主 HOST 压进 FRAME manager 的当前 active context 之上。
 返回 context。重复 enter（同 host 已在栈里）幂等。"
   (when (and frame host)
@@ -41,7 +41,10 @@
                                            (and parent
                                                 (eikonal.focus:focus-context-event-target
                                                  parent)))
+                         :modal-anchor anchor
                          :owner (or owner kind)))))
+      (when anchor
+        (setf (eikonal.focus:focus-context-modal-anchor context) anchor))
       (eikonal.focus:focus-enter manager context)
       context)))
 
