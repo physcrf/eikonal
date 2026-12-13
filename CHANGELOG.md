@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 FM4 F4.2 scope 代数（纯层完成）**：`navigable-key`/`focus-scope-key`；
+  `focus-enter-scope`/`exit`/`suspend`/`resume`/`reconcile` + `focus-prune-ephemeral`；
+  enter 快照 parent、同 key 复用挂起 child、exit 恢复 parent、reconcile 按 revision
+  映射/剪枝。`eikonal.focus/tests` 451/0，`check-focus-scope-algebra` 8/0；scope/
+  environment/table/formula 探针不回归。GUI pane manager 自动 enter scope 与
+  modal reanchor 留后续。
+
 - **2026-12-13 FM4 F4.1 context/registry/active path（完成）**：`eikonal.focus`
   新增不可变 `focus-state` / `focus-path`（含每层 state 快照、`focus-path=`、
   `focus-state=`、`focus-context=`）；`focus-context` 加 key/modal-anchor/

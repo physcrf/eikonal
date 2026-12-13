@@ -1560,3 +1560,70 @@
     (is (eq :a (binding-context-id binding)))
     (let ((snapshot (eikonal.focus::%snapshot-binding binding)))
       (is (eq :a (binding-snapshot-context-id snapshot))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 22. FM4 F4.2：scope 代数（enter/exit/suspend/resume/reconcile）
+;;; ---------------------------------------------------------------------------
+
+(defclass fake-scope (fake-list)
+  ((scope-key :initarg :scope-key :initform nil :reader fake-scope-key)))
+
+(defmethod navigable-key ((scope fake-scope))
+  (fake-scope-key scope))
+
+(test focus-scope-enter-exit-resume
+  (multiple-value-bind (manager cursor-a cursor-b navigable-a)
+      (make-manager-fixture)
+    (declare (ignore cursor-b))
+    (focus-activate manager :a)
+    (let* ((scope (make-instance 'fake-scope
+                                 :scope-key '(:fake :one)
+                                 :items (fake-list-items navigable-a)))
+           (key '(:scope :one)))
+      (let ((child (focus-enter-scope manager :a key scope :position 2)))
+        (is (eq :scope (focus-context-kind child)))
+        (is (eq (focus-context-id child) (focus-manager-active-id manager)))
+        (is (= 2 (location-position (cursor-location cursor-a))))
+        (is (equal (list :root :a (focus-context-id child))
+                   (focus-manager-active-path manager)))
+        ;; Same key reuses the suspended child and restores its state.
+        (focus-exit-scope manager (focus-context-id child))
+        (is (eq :a (focus-manager-active-id manager)))
+        (is (= 0 (location-position (cursor-location cursor-a))))
+        (let ((again (focus-enter-scope manager :a key scope)))
+          (is (eq (focus-context-id child) (focus-context-id again)))
+          (is (= 2 (location-position (cursor-location cursor-a)))))
+        ;; Suspend the active scope, activate another pane, then resume.
+        (focus-suspend-scope manager (focus-context-id child))
+        (focus-activate manager :b)
+        (is (eq :b (focus-manager-active-id manager)))
+        (focus-resume-scope manager (focus-context-id child))
+        (is (eq (focus-context-id child) (focus-manager-active-id manager)))
+        (is (= 2 (location-position (cursor-location cursor-a))))
+        ;; Reconcile maps a suspended scope to the new revision.
+        (focus-exit-scope manager (focus-context-id child))
+        (setf (fake-list-revision scope) 1)
+        (multiple-value-bind (updated pruned)
+            (focus-reconcile-scope manager :revision 1)
+          (is (plusp updated))
+          (is (zerop pruned)))
+        (is (= 1 (location-revision (focus-context-location child))))
+        ;; A suspended ephemeral scope is pruned; the pane stays.
+        (focus-prune-ephemeral manager)
+        (is (null (focus-manager-context manager (focus-context-id child))))
+        (is (not (null (focus-manager-context manager :a))))))))
+
+(test focus-scope-suspend-keeps-context
+  (multiple-value-bind (manager cursor-a cursor-b navigable-a)
+      (make-manager-fixture)
+    (declare (ignore cursor-b))
+    (focus-activate manager :a)
+    (let* ((scope (make-instance 'fake-scope
+                                 :scope-key '(:fake :two)
+                                 :items (fake-list-items navigable-a)))
+           (child (focus-enter-scope manager :a '(:scope :two) scope :position 3)))
+      (focus-suspend-scope manager (focus-context-id child))
+      (is (= 3 (location-position (cursor-location cursor-a))))
+      (is (not (null (focus-manager-context manager (focus-context-id child)))))
+      (focus-exit-scope manager (focus-context-id child))
+      (is (= 0 (location-position (cursor-location cursor-a)))))))

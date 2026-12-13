@@ -229,6 +229,14 @@
               return child)
       navigable))
 
+(defgeneric navigable-key (navigable)
+  (:documentation
+   "稳定的 scope-key 分量（FM4 F4.2）；默认等同 NAVIGABLE-IDENTITY。
+
+它必须 EQUALP 稳定：同一 scope 的两次读取相等，编辑后仍相等（revision 不参与）。")
+  (:method ((navigable t))
+    (navigable-identity navigable)))
+
 (defgeneric navigable-identity (navigable)
   (:documentation
    "NAVIGABLE 的结构身份值：同一 scope 的两次读取必须 EQUALP。

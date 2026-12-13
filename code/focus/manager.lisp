@@ -66,7 +66,7 @@ LIFETIME 区分 persistent（frame/pane/modal）与 ephemeral（scope，可剪�
   ((contexts :initform (make-hash-table :test #'eq) :reader %focus-manager-contexts)
    (root-ids :initform '() :accessor focus-manager-root-ids)
    ;; FM4 F4.1：稳定 key -> context-id；重复 key 是注册错误。
-   (keys :initform (make-hash-table :test #'equal) :reader %focus-manager-keys)
+   (keys :initform (make-hash-table :test #'equalp) :reader %focus-manager-keys)
    (active-id :initform nil :accessor focus-manager-active-id)
    (active-path :initform '() :accessor focus-manager-active-path) ; root -> active
    (modal-stack :initform '() :accessor focus-manager-modal-stack)  ; top -> bottom
@@ -316,25 +316,30 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
   (let ((resolver (focus-manager-cursor-resolver manager)))
     (and resolver cursor-id (funcall resolver cursor-id))))
 
+(defun %focus-snapshot-context (manager context)
+  "把 CONTEXT 的 live cursor 位置/选区/子环境快照写回 context 槽。"
+  (when context
+    (let ((cursor (%focus-resolve-cursor manager
+                                         (focus-context-cursor-id context))))
+      (when cursor
+        (setf (focus-context-location context) (cursor-location cursor))
+        (setf (focus-context-selection context)
+              (cons (cursor-anchor cursor)
+                    (copy-list (cursor-marks cursor))))
+        (let ((location (cursor-location cursor)))
+          (when location
+            (setf (focus-context-focus-state context)
+                  (navigable-focus-state
+                   (location-navigable location)
+                   (location-position location))))))))
+  context)
+
 (defun focus-snapshot-active (manager)
   "把 active context 的 live cursor 位置/选区/子环境快照写回 context 槽。
 不改变 live cursor；没有 resolver 或 cursor 时保留旧快照。"
   (check-type manager focus-manager)
   (let ((context (focus-active-context manager)))
-    (when context
-      (let ((cursor (%focus-resolve-cursor manager
-                                           (focus-context-cursor-id context))))
-        (when cursor
-          (setf (focus-context-location context) (cursor-location cursor))
-          (setf (focus-context-selection context)
-                (cons (cursor-anchor cursor)
-                      (copy-list (cursor-marks cursor))))
-          (let ((location (cursor-location cursor)))
-            (when location
-              (setf (focus-context-focus-state context)
-                    (navigable-focus-state
-                     (location-navigable location)
-                     (location-position location))))))))
+    (%focus-snapshot-context manager context)
     context))
 
 (defun %focus-restore-location (context location)
@@ -609,6 +614,157 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
            (when record-history
              (%focus-history-record manager id))
            target))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 6b. FM4 F4.2：scope 代数（不是 push/pop 栈）
+;;; ---------------------------------------------------------------------------
+
+(defun %focus-place-context-cursor (manager context navigable position)
+  "把 CONTEXT 的 live cursor 放到 NAVIGABLE/POSITION；返回 cursor。"
+  (let ((cursor (%focus-resolve-cursor manager
+                                       (focus-context-cursor-id context)))
+        (revision (ignore-errors (navigable-revision navigable))))
+    (when cursor
+      (let ((location (make-location :navigable navigable
+                                     :position position
+                                     :revision (or revision 0))))
+        (setf (cursor-location cursor) location)
+        (setf (focus-context-location context) location)
+        (setf (focus-context-focus-state context)
+              (navigable-focus-state navigable position))))
+    cursor))
+
+(defun focus-scope-context-p (context)
+  (and (focus-context-p context)
+       (eq (focus-context-kind context) :scope)))
+
+(defun focus-scope-key (pane-id navigable)
+  "scope-key = (pane-id, navigable-key, kind/path)；用稳定身份，不用对象引用。"
+  (list :scope pane-id (navigable-key navigable)))
+
+(defun focus-enter-scope (manager parent-id key navigable &key position)
+  "进入 PARENT-ID 下的 scope；复用同 KEY 的挂起 child。
+
+先快照 parent；新 child 用默认落点，已有 child 恢复自己的 state（除非显式
+POSITION）。返回 scope context。"
+  (check-type manager focus-manager)
+  (let* ((parent (focus-manager-context manager parent-id))
+         (child (focus-find-context-by-key manager key)))
+    (unless parent
+      (error 'unknown-focus-context :id parent-id))
+    (when (and child (not (eq (focus-context-parent-id child) parent-id)))
+      (error 'focus-error
+             :message (format nil "scope key ~s 属于另一个 parent" key)))
+    (unless (eq (focus-manager-active-id manager) parent-id)
+      (focus-activate manager parent-id :record-history nil :reason :command))
+    (focus-snapshot-active manager)
+    (unless child
+      (setf child
+            (make-focus-context
+             :id (list :scope parent-id key)
+             :kind :scope
+             :parent-id parent-id
+             :key key
+             :lifetime :ephemeral
+             :cursor-id (focus-context-cursor-id parent)))
+      (focus-register-context manager child))
+    (focus-activate manager (focus-context-id child)
+                    :record-history nil :reason :command)
+    (when (or (null (focus-context-location child)) position)
+      (let ((default (or position
+                         (navigable-default-position navigable)
+                         (ignore-errors (navigable-clamp-position navigable 0)))))
+        (when default
+          (%focus-place-context-cursor manager child navigable default))))
+    (focus-snapshot-active manager)
+    child))
+
+(defun focus-exit-scope (manager id)
+  "快照 child 并恢复 parent；child 变成挂起 scope，不销毁。"
+  (check-type manager focus-manager)
+  (let ((child (focus-manager-context manager id)))
+    (unless (focus-scope-context-p child)
+      (error 'focus-error :message (format nil "~s 不是 scope context" id)))
+    (let ((parent-id (focus-context-parent-id child)))
+      (unless parent-id
+        (error 'focus-error :message "scope 没有 parent"))
+      (when (eq (focus-manager-active-id manager) id)
+        (focus-snapshot-active manager))
+      (focus-activate manager parent-id :record-history nil :reason :command)
+      child)))
+
+(defun focus-suspend-scope (manager id)
+  "只快照 scope，不改变 active；用于切 pane/历史/模态覆盖。"
+  (check-type manager focus-manager)
+  (let ((context (focus-manager-context manager id)))
+    (unless (focus-scope-context-p context)
+      (error 'focus-error :message (format nil "~s 不是 scope context" id)))
+    (%focus-snapshot-context manager context)
+    context))
+
+(defun focus-resume-scope (manager id)
+  "恢复挂起 scope：校验/夹取保存位置并激活 child。"
+  (check-type manager focus-manager)
+  (let ((context (focus-manager-context manager id)))
+    (unless (focus-scope-context-p context)
+      (error 'focus-error :message (format nil "~s 不是 scope context" id)))
+    ;; 先快照当前 active，避免 resume 覆盖它的 state。
+    (focus-snapshot-active manager)
+    (let ((location (focus-context-location context)))
+      (when location
+        (let* ((navigable (location-navigable location))
+               (position (and navigable
+                              (ignore-errors
+                                (navigable-clamp-position
+                                 navigable (location-position location))))))
+          (when position
+            (setf (focus-context-location context)
+                  (make-location :navigable navigable :position position
+                                 :revision (or (ignore-errors
+                                                 (navigable-revision navigable))
+                                               0)))))))
+    (focus-activate manager id :record-history nil :reason :command)
+    context))
+
+(defun focus-reconcile-scope (manager &key (revision nil))
+  "编辑/undo 后映射所有挂起 scope 的 location；失效 ephemeral scope 剪掉。
+
+REVISION 是可选的目标 revision；不传就用每个 navigable 自己的 revision。
+返回 (values updated pruned)。"
+  (check-type manager focus-manager)
+  (let ((updated 0)
+        (doomed '()))
+    (dolist (pair (focus-manager-contexts manager))
+      (let* ((id (car pair))
+             (context (cdr pair))
+             (location (and (focus-scope-context-p context)
+                            (focus-context-location context))))
+        (when location
+          (let* ((navigable (location-navigable location))
+                 (valid-p (and navigable
+                               (or (null revision)
+                                   (= revision
+                                      (or (ignore-errors
+                                            (navigable-revision navigable))
+                                          0))))))
+            (cond
+              ((null valid-p)
+               (when (eq (focus-context-lifetime context) :ephemeral)
+                 (push id doomed)))
+              (t
+               (let ((position (ignore-errors
+                                 (navigable-clamp-position
+                                  navigable (location-position location)))))
+                 (when position
+                   (setf (focus-context-location context)
+                         (make-location :navigable navigable :position position
+                                        :revision (or (ignore-errors
+                                                        (navigable-revision navigable))
+                                                      0)))
+                   (incf updated)))))))))
+    (dolist (id doomed)
+      (focus-unregister-context manager id :recursive t))
+    (values updated (length doomed))))
 
 (defun focus-switch-frame (manager id &key (record-history t))
   (focus-activate manager id :record-history record-history :reason :window-switch))

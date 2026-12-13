@@ -1,6 +1,6 @@
 # FM4 焦点上下文图：scope 树 + modal layer + 文档收敛（设计）
 
-> 状态：**in-progress（2026-12-13；F4.0 文档、F4.1 context/registry/path 已完成；F4.2–F4.7 未开工）**。拥有文件：本文件、
+> 状态：**in-progress（2026-12-13；F4.0 文档、F4.1 context/registry/path、F4.2 scope 代数已完成；F4.3–F4.7 未开工）**。拥有文件：本文件、
 > [focus-model.md](../focus-model.md)（上下文图与 C 状态的收敛）、
 > [tasks/README.md](README.md)（只登记）、[../README.md](../README.md)（当前任务段）。
 > 实现文件在开窗时按切片补进 §7。
@@ -348,6 +348,28 @@ frame
 **没做（F4.2 起）**：scope enter/exit/suspend/resume/reconcile/reanchor 的代数与
 GUI 接入；modal push/pop 用 base-path；binding 叶子 owner/command-table/
 capability/IME 合成；path 事务；旧 binding-stack/snapshot 入口迁移。
+
+### F4.2 结果（2026-12-13）
+
+**做完了（纯层）**：
+
+- `navigable-key`（默认 `navigable-identity`）作为稳定 scope-key 分量；
+  `focus-scope-key` = `(pane-id, navigable-key)`。
+- `focus-enter-scope` / `focus-exit-scope` / `focus-suspend-scope` /
+  `focus-resume-scope` / `focus-reconcile-scope`：enter 快照 parent、同一个 live
+  cursor 移到 child 默认位置；exit 恢复 parent state 并保留 child 为挂起；
+  同 key 复用挂起 child；reconcile 按 revision/夹取映射挂起 location，
+  失效 ephemeral scope 剪枝；`focus-prune-ephemeral` 只剪不在 active path 上的。
+- `focus-snapshot-active` 抽成 `%focus-snapshot-context`，可快照任意 context。
+- 纯层测试：`eikonal.focus/tests` **451/0**（新增 enter/exit/resume 与
+  suspend 两组）；新探针 `check-focus-scope-algebra` **8/0**。
+- 既有 scope 探针不回归：`check-focus-scope` 17/0、environment 31/0、
+  table 25/0、formula 17/0；`check-focus-context` 26/0。
+
+**没做（留给后续窗口）**：GUI 的 pane manager 还没有在 caret 进入表格/公式时
+自动 `focus-enter-scope`（当前仍把位置派生 navigable 存在 pane context 的
+location 里）；modal 的 `reanchor` 与 base-path 归 F4.3；read-only scope 的
+命令层闸门已由 UC1.5 的 `navigable-focus-mode` 覆盖，未新增写点。
 
 ## 9. 相关
 

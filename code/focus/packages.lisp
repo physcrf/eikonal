@@ -175,6 +175,7 @@
    #:navigable-at
    #:navigable-document
    #:navigable-identity
+   #:navigable-key
    #:navigable=
    #:navigable-focus-summary
    #:register-navigable-scope-provider
@@ -393,6 +394,13 @@
    #:binding-context-id
    #:focus-find-context-by-key
    #:focus-prune-ephemeral
+   #:focus-scope-key
+   #:focus-enter-scope
+   #:focus-exit-scope
+   #:focus-suspend-scope
+   #:focus-resume-scope
+   #:focus-reconcile-scope
+   #:focus-scope-context-p
    #:binding-snapshot-context-id
 
    #:focus-context
