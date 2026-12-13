@@ -434,7 +434,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - **迁移（AM1，2026-11-02）**：以前任何会话都看得见全部平台工具；现在默认
   `editor-act` 下所有 `lisp-*` / `eval` / 审计工具**不可见**（按名字调用得
   `UNKNOWN_TOOL`）。2026-11-21 起 `run.sh` 默认开自开发回路，2026-12-05 起默认按
-  `runtime-dev`（22 个平台工具）建树，`--lite` 切回 `runtime-dev-lite`（7 个）；
+  `runtime-dev`（24 个平台工具）建树，`--lite` 切回 `runtime-dev-lite`（7 个）；
   `--no-dev` 回 `editor-act`；直接跑后端、不设 `EIKONAL_CHAT_MODE` 时仍是
   `editor-act`。要在聊天里用 `lisp-inspect {op:"describe"}` / `lisp-arglist` 等诊断，设
   `EIKONAL_CHAT_MODE=runtime-read`（只读档，不能改缓冲区）；要执行
@@ -478,7 +478,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
 - `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev|runtime-dev-lite|repair|document`：
   动作空间档，装树时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认
   `editor-act`；空/未设也是它；非法值报错。`run.sh` 自 2026-11-21 起默认开自开发回路，
-  2026-12-05 起默认传 `runtime-dev`（22 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
+  2026-12-05 起默认传 `runtime-dev`（24 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
   - `editor-read` 2 个（`editor` 的 op 面 + `editor-present`；前者合并自 11 个只读工具）；
     `editor-act` 3 个（上面 2 个 + `editor-act`，合并自 edit/call-command/undo/redo）；
     `runtime-read` 13 个（2 + 11 个只读工具：`lisp-inspect` 一个 op 工具覆盖 18 个镜像查询，

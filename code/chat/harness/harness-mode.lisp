@@ -10,8 +10,8 @@
 ;;;                  lisp/image 工具；另留 arglist/callers/macroexpand/class/
 ;;;                  who-binds/who-sets/generation/eval-log/disassemble/project；
 ;;;                  **不含** editor-act 与 lisp-load）
-;;;   :runtime-dev   22 = editor-act ∪ runtime-read ∪ 8 个写/审计工具（含 eval-batch
-;;;                  与执行编译期 eval-when 的 lisp-load {op:"compile-file"}）
+;;;   :runtime-dev   24 = editor-act ∪ runtime-read ∪ 10 个写/审计工具（含 eval-batch、
+;;;                  repair-verify 与执行编译期 eval-when 的 lisp-load {op:"compile-file"}）
 ;;;   :runtime-dev-lite 7 = 自开发常用集：editor + editor-present + editor-act +
 ;;;                  lisp-inspect + 3 个写工具。run.sh 2026-12-05 起默认 runtime-dev
 ;;;                  （`--lite` 回这一档）。实测 257 步自开发会话里 598 次工具调用只有
@@ -113,13 +113,17 @@ source-outline/source-form —— 自开发常用的镜像查询一个不少，s
 
 (defparameter +action-space-runtime-dev-extra-tools+
   '("lisp-eval" "lisp-load" "lisp-source"
-    "lisp-build" "run-audit" "run-test" "run-probe" "eval" "bug")
-  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 9 个写/审计工具。
+    "lisp-build" "run-audit" "run-test" "run-probe" "eval" "bug"
+    "repair-verify")
+  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 10 个写/审计工具。
 
 `lisp-eval` 合并 eval/eval-batch；`lisp-load` 合并 compile/compile-file/load-file/
 load-system；`lisp-source` 合并 source-replace-form/session-reset/session-replay。
 `bug` 是自开发闭环的工单（BL1.2）：open/capture/list/update/note/close 读写
-`<状态目录>/bugs/<id>.sexp`，capture 在 frame 线程抓现场。
+`<状态目录>/bugs/<id>.sexp`，capture 在 frame 线程抓现场。`repair-verify` 也放进
+这一档（2026-12-13）：证据门 + 收口（`close:true`）是闭环的主干，默认自开发档
+够不到它的话，收口就又退回「模型自觉分行调用」；它已在
++NO-APPROVAL-AGENT-TOOLS+ 里，不逐次审批。
 审批仍按 op 走（`compile` 逐次问；`eval` 与 load-*（含 `compile-file`）免审，
 2026-12-05 用户决定 compile-file 不弹审批，部署闸仍要求 EIKONAL_AGENT_RUNTIME_WRITE），
 见 %EDITOR-COMMAND-GATE 的 %EFFECTIVE-LIVE-TOOL。")

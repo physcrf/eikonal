@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 `repair-verify` 进默认自开发档（runtime-dev 23 → 24）**：闭环的主干是
+  「证据门 → 收口」，但 `repair-verify` 原来只在 `:repair` 档，而 `run.sh` 默认是
+  `runtime-dev`；镜像内的 agent 够不到它，收口就只能手动分行调 `bug {op:"close"}`，
+  又退回 BL1.4 要消灭的「靠自觉」。现在 `repair-verify` 也进 `runtime-dev`（它本来
+  就在 `+NO-APPROVAL-AGENT-TOOLS+` 里，不逐次审批；`repair` 维持 11）。手抄计数同步：
+  AGENTS.md / README.md / chat.md / status.md 的 24 与七档 `2/3/13/24/7/11/3`。
+  验证：`check-action-space-lists` **OK**（`runtime-dev` 24 个名字、composition 与
+  允许集一致、lite 仍是子集）；`EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**
+  （fasl 走 `EIKONAL_FASL_DIR` 隔离，另一个会话正在改 GUI 文件；只有
+  `_eikonal-fasl/build-warnings.sexp` 报告仍落在共享目录，gitignore 内）。
+
 - **2026-12-13 让 agent 重启时聊天卡住（`Sheet ... is not grafted`，fixed；待活窗复验）**：
   `crash-4006159942.log`（22:12:22）的栈是 `REDISPLAY-FRAME-OVERLAYS` 的 `:FORCE-P T`
   把**已离开布局**的聊天转录区送进 `DOCUMENT-SURFACE-REFRESH` →
