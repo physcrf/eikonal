@@ -145,6 +145,9 @@ BL1.4（2026-12-13，镜像内会话）：
 - 说明：`repair-verify` 本身不在这个 agent 的工具面里（`runtime-dev` 没有它），所以
   「证据门 → 收口」的整条链路只在这一档由模型直接调用时才会走到；探针 13/0 钉的是
   收口这一半，`finish` 那一半仍由 `check-repair-verify` 覆盖。
+- 补（`bf42daee`）：这个缺口已关——`repair-verify` 进 `runtime-dev`（23→24，
+  `repair` 维持 11），默认自开发档现在也能走「证据门 → 收口」。`check-action-space-lists`
+  OK；构建 BUILD-OK。活镜像要重启后才看得到新的工具面。
 
 ## 6. 交接（BL1.2 给镜像内会话，2026-12-13）
 
