@@ -13,6 +13,21 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 仓库清理与文档对齐（L1）**：清掉可重建的中间产物
+  `_eikonal-fasl/`（约 200M）、`dist/`（8.7M）、仓库内 `.scratch/`、4 个散落
+  `.fasl` 与 `__pycache__`；工作区 `.scratch/lead-fasl`（58M）一并清掉。
+  归档 README 顶部 44 行重复列表改成 26 包的「包索引」表 + 独立「归档时间线」；
+  主索引补 `error-surface.md` / `gui-packages.md` / postmortem，
+  `releases/README.md` 补 1.0.0 与 1.0.0 演练并更新最后核对，
+  `tasks/README.md` 直链 bug ledger。漂移修正：`dev/probes/README.md` 断链、
+  `check-focus-protocol` 套件 292→536、动作空间 五档/六档→七档
+  （2/3/13/22/7/10/3，含 `harness-mode.lisp` 头部）、`chat.md` / `status.md`
+  补「自开发模式」顶栏口径。`check-doc-links.py` 扫描面扩到 `dev/**/*.md`，
+  任务路径检查从 3 个硬编码名字改为通用（CHANGELOG 只查链接）。验证：清缓存后
+  `EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**（48 own compile warning 均为
+  既有；`harness-status` 的 3 条仍是既有的 ignored `INDEX`）、`make test`
+  **383/0**、`check-doc-links.py` 通过（**75 份**）、全仓 Markdown 链接 **0** 断链。
+
 - **2026-12-13 焦点写点审计基线拆分（工具修复）**：`check-focus-writes.py`（D5
   focus-target/可见性写点，基线 **4**）与 `check-focus-context-writes.py`（FM4
   context 写点，基线 **45**）原先共用 `dev/focus-writes.json`；后跑的 `--update`

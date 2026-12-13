@@ -64,6 +64,8 @@
 | :--- | :--- | :--- |
 | [debugging.md](debugging.md) | 调试/打磨协议：condition/restart、`debug-report`、scenario DSL、strict、指标 | current |
 | [no-gates.md](no-gates.md) | 不设门禁：探针与门禁的分界、验收口径、可逆/可见/半径/删/短批次 | current |
+| [error-surface.md](error-surface.md) | 用户可见错误契约（T4）：四字段（哪一步 / 怎么恢复 / 复制什么 / 详情在哪）、六个已知面；error inbox 的可点击/复制与 S1 分类过滤仍留作后续 | current（T4 第一批，2026-12-07） |
+| [gui-packages.md](gui-packages.md) | GUI 包边界（GP1.0 盘点）：platform / chat / surface 三包地图、每文件 `in-package` 归属与导出壳清理结果；是地图不是门禁 | current（GP1.0，2026-12-08） |
 | [command-layer.md](command-layer.md) | 用户命令 / 内部命令 / 公共函数、可见性与迁移 | current |
 | [api-stability.md](api-stability.md) | `eikonal.api` 的共享 / 实验 / 内部三层 + 不导出的 `:private`、收缩规则与升级流程 | current |
 | [help-system.md](help-system.md) | `C-h` 帮助系统：人类侧自省面；agent 的 platform 查询与它同源（LM1） | current |
@@ -103,6 +105,9 @@
 2026-12-07 的验收快照（当时的命令与数字，历史记录）已归档到
 [history/2026-12-verification-snapshots.tar.gz](history/2026-12-verification-snapshots.tar.gz)
 （包内 `2026-12-07-verification.md`）。
+
+复盘记录：[postmortem/0001-composer-corners.md](postmortem/0001-composer-corners.md)
+（2026-12-11 输入框圆角 8 轮：绿探针与错目标，修复环路的三个缺口）。
 
 ### 当前任务
 

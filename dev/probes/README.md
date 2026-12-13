@@ -6,9 +6,9 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | 工具 | 用途 |
 | --- | --- |
 | `run-all.sh` | 批量跑稳定的离屏探针（名单以 run-all.sh 为准，可传名字过滤）；不是门禁 |
-| `check-doc-links.py` | 当前文档的相对 Markdown 链接是否指向存在文件；是否仍引用已归档的 CG6/FM4/UC1 任务页路径（归档/历史包不扫；按需跑，不是门禁） |
+| `check-doc-links.py` | 当前文档的相对 Markdown 链接是否指向存在文件；`tasks/...md` 是否已失效（含 `dev/**/*.md`；CHANGELOG 只查链接；归档/历史包不扫；按需跑，不是门禁） |
 | `check-caret-escape.lisp` | 光标脱困：连按 ↑ 每一步 y 严格变小、↓ 严格变大，连按 →/← 位置单调；fixture 含引用块、代码卡片、嵌套列表/引用、表格（189 个停点；修后 3/0） |
-| `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（5 项；2026-12-11 修后全绿，见 [ledger](../documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)） |
+| `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（5 项；2026-12-11 修后全绿，见 [ledger](../../documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)） |
 | `check-caret-cell-involution.lisp` | 光标格互逆：右键走一遍再左键走回逐状态相同、上下一步再下一步回到原状态、同一屏幕格只有一个 state（按 scroll 归一 y；修后 4/0） |
 | `check-buffer-modified.lisp` | 改动标记的语义与成本（2026-12-13）：刚保存/编辑/撤销回保存点/重做/整块替换；200 次 `buffer-modified-p` <100ms（旧实现 4000 行 ~20ms/次，状态条每键都问，光标快速移动卡顿） |
 | `check-block-fold-cost.lisp` | 无折叠时 `BLOCK-FOLD-RANGES` 不做整篇扫描（2026-12-13）：20k 节点 1000 次 <100ms（旧 472ms）；有折叠时仍返回隐藏区间（2 项） |
@@ -51,7 +51,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-repair-read-gate.lisp` | EM3 S8：`:repair` 下 `.lisp/.asd/.lsp` 的 `read` 必须有 offset+limit 且 limit≤200；日志/页面/图片不受限；门默认关（11 项）。实测开门把一个 109-call 跑成 156 calls/394k，默认关 |
 | `check-repair-bash-gate.lisp` | EM3 S3：`:repair` 的 bash 巡检门分类器——git/make/sbcl 探针/`cd` 前缀/管道过滤放行，cat/ls/sed/head/tail/grep/find/wc/awk 及 `cd … && cat …`、`;` 串联拒绝（29 项）。门默认关，`EIKONAL_REPAIR_BASH_GATE=1` 打开；实测开门 60 calls 但 314k tokens、未修好 |
 | `check-repair-verify.lisp` | EM3 S2：`repair-verify` 真跑快探针（HEAD/父提交/回归的编排）、探针判定与失败行有界；`%git-common-directory` 在主 checkout 与链接工作树都指向同一个 `.git`，finish 证据目录不再假设 `.git` 是目录；TESTS 失败时带失败名（18 项） |
-| `check-action-space-lists.lisp` | 六档 allow-list 计数 2/3/13/22/7/10、`editor-present` 在所有档位可见、lite ⊂ runtime-dev、repair 组合（18 项）；钉住 2026-12-05 的 `editor-present` 死工具回归 |
+| `check-action-space-lists.lisp` | 七档 allow-list 计数 2/3/13/22/7/10/3、`editor-present` 在所有档位可见、lite ⊂ runtime-dev、repair 组合（18 项）；钉住 2026-12-05 的 `editor-present` 死工具回归 |
 | `check-source-forms.lisp` | SF1：注释/字符串/`#| |#`/`#;`/`#+` 的 source index、整块替换、dry-run、revision CAS、undo、未打开文件、未读完 form（25 项） |
 | `check-session-persist.lisp` | SP1：两个 SBCL 进程的 session 快照/读回、dry-run 与 `:replay-of`、坏文件 `.corrupt`、0600、socket eval-log `:session`（3+14 项） |
 | `check-image-repro.lisp` | IM2：checkpoint 配方 + 新进程按配方重建、child `:replay-session`、core+replay 拒绝、child 类隔离、`:truncated`（15 项） |
@@ -138,7 +138,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-cursor-writes.py` | FM1.5/UC1：`view-state-caret`/`edit:point`/`edit:move-cursor-to-line` 直写清单与棘轮（当前 total 26，基线 28；`dev/cursor-writes.json`，只降不升；`make cursor-writes[-check]`） |
 | `check-focus-rederive.py` | FM1.6 前置：`current-window`/`present-window` 二次推导清单与棘轮（total 16，`dev/focus-rederive.json`，只降不升；`make focus-rederive[-check]`） |
 | `check-focus-writes.py` | D5 P4：`focus-target`/聊天/编辑/帮助可见性直接 setf 写点棘轮（当前 **4**，全部在 `focus-target.lisp`；`dev/focus-writes.json`，只降不升；`make focus-writes[-check]`） |
-| `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 292/0、1000 次每键移动不构造 transition/plan（23 项） |
+| `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 536/0、1000 次每键移动不构造 transition/plan（23 项） |
 | `check-text-pane-focus.lisp` | FM1.6/FM1.5：真实文本窗格输入 "abc"、←← →，caret 是 session 的规范 document position、唯一 active cursor、无 binding（24 项；离屏 frame） |
 | `check-focus-golden.lisp` | FM1.6：同一问题框两次打开的像素幂等（正文/浮层区，排除底部状态条）、取消后回到打开前、移行会变（5 项；离屏渲染，不是跨机 golden） |
 | `check-focus-latency.lisp` | FM1.6：真实离屏 frame 的焦点操作延迟——分窗点击、问题框打开/关闭、问题框移行（局部重画）、M-x binding 打开/关闭；打印 p50/p95/max，预算 200ms（8 项） |

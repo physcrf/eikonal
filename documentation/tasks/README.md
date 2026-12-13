@@ -59,7 +59,7 @@
 - **batch9（2026-12-12）**：EM1/EM2/EM3。
 - **EM4（取消，留档）**：[EM4 任务页](2026-12-12-EM4-runtime-native-loop.md)；S1–S3
   交付保留，S4 不续。
-- **bugs**：[bugs/](bugs/) 是独立工作记忆 ledger，不随任务归档。
+- **bugs**：[bugs/README.md](bugs/README.md) 是独立工作记忆 ledger，不随任务归档。
 
 历史任务细节、证据、偏差与现行替代只在
 [../archive/README.md](../archive/README.md) 与包内文件维护；本页不再复制。

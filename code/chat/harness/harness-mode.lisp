@@ -1,4 +1,4 @@
-;;; 动作空间模式（AM1）：EIKONAL_CHAT_MODE 的解析、六档允许集、deny 计算，
+;;; 动作空间模式（AM1）：EIKONAL_CHAT_MODE 的解析、七档允许集、deny 计算，
 ;;; 以及装树时挂在树根 `agent/created` 上、逐个 agent 生效的限制。
 ;;;
 ;;; 口径（platform-contract.md §2，2026-11-02 已实现）：
@@ -47,7 +47,7 @@
 (cl:in-package #:eikonal.chat.harness)
 
 ;;; ---------------------------------------------------------------------------
-;;; 六档
+;;; 七档
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +action-spaces+ '(:editor-read :editor-act :runtime-read :runtime-dev

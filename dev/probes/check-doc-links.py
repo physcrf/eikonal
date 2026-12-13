@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
-"""check-doc-links.py --- 当前文档的相对链接与归档引用检查（按需探针）。
+"""check-doc-links.py --- 当前文档的相对链接与任务路径检查（按需探针）。
 
 不是门禁：只报告当前文档里的相对 Markdown 链接是否指向存在的文件，以及是否还在
 引用已经移进 `documentation/archive/` 的任务页路径。归档/历史包不检查（包内链接
-解包后才有效）。
+解包后才有效），`CHANGELOG.md` 只查链接、不查任务路径（它是历史记录）。
+
+扫描面：根 README / AGENTS / CHANGELOG、`documentation/`（不含 archive/history）
+与 `dev/` 下的 Markdown。2026-12-13 起把 `dev/**/*.md` 也纳入，避免探针/调试文档
+里的相对链接悄悄失效。
 
 用法：
   python3 dev/probes/check-doc-links.py
@@ -19,10 +23,23 @@ ROOT = Path(__file__).resolve().parents[2]
 SCAN = [Path("README.md"), Path("AGENTS.md"), Path("CHANGELOG.md")]
 SCAN += [p for p in Path("documentation").rglob("*.md")
          if "archive" not in p.parts and "history" not in p.parts]
+SCAN += [p for p in Path("dev").rglob("*.md")]
 LINK = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-ARCHIVED_TASK = re.compile(
-    r"tasks/2026-12-12-(?:UC1-document-cursor-projection|FM4-focus-context-graph|"
-    r"CG6-clim-projection-runtime)\.md")
+TASK_REF = re.compile(r"tasks/((?:bugs/)?[0-9A-Za-z][\w.-]*\.md)")
+
+
+def line_of(text: str, index: int) -> int:
+    return text.count("\n", 0, index) + 1
+
+
+def task_ref_exists(path: Path, name: str) -> bool:
+    candidates = [
+        path.parent / "tasks" / name,
+        ROOT / "documentation" / "tasks" / name,
+        ROOT / "tasks" / name,
+        ROOT / name,
+    ]
+    return any(candidate.exists() for candidate in candidates)
 
 
 def check_file(path: Path) -> list[tuple[str, str]]:
@@ -37,10 +54,16 @@ def check_file(path: Path) -> list[tuple[str, str]]:
             continue
         resolved = (path.parent / target).resolve()
         if not resolved.exists():
-            problems.append((str(path), f"missing link: {target}"))
-    for match in ARCHIVED_TASK.finditer(text):
-        line = text.count("\n", 0, match.start()) + 1
-        problems.append((f"{path}:{line}", f"stale archived-task path: {match.group(0)}"))
+            problems.append((f"{path}:{line_of(text, match.start())}",
+                             f"missing link: {target}"))
+    if path.name != "CHANGELOG.md":
+        for match in TASK_REF.finditer(text):
+            name = match.group(1)
+            if "..." in name:
+                continue
+            if not task_ref_exists(path, name):
+                problems.append((f"{path}:{line_of(text, match.start())}",
+                                 f"stale task path: {match.group(0)}"))
     return problems
 
 
