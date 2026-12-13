@@ -13,6 +13,26 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 编辑区快速移动光标卡顿（fixed，离屏；活窗未验收）**：
+  每个方向键都会走 `DOCUMENT-SURFACE-CARET-MOVED` → 强制重画 info 条 →
+  `EDITOR-STATUS-SEGMENTS` → `BUFFER-MODIFIED-P`，而旧实现每次都构造整份
+  `DOCUMENT-FORM` 再深比较。4006 节点文档 `BUFFER-MODIFIED-P` 实测 **13.7ms/次**
+  （4000 行文本 19.8ms/次），RIGHT 中后段 p50 **11ms**、DOWN **25ms**，随文档
+  线性变慢。`NOTE-BUFFER-SAVED` 现在在 `BUFFER-PROPERTIES` 记 O(1) 指纹
+  （revision / change-generation / 撤销栈顶事务与编辑数 / 对象编辑 epoch），
+  `BUFFER-MODIFIED-P` 先看指纹；撤销回保存点算未改（与
+  `TREE-DOCUMENT-MODIFIED-P` 同一套）。没有指纹的旧对象/热装载仍退回深比较。
+  修后 `BUFFER-MODIFIED-P` **0.000ms/次**，RIGHT p50 **5ms**、UP **6ms**、
+  DOWN **19ms**（余下是渲染与折叠扫描，见 bug 页假设 4）。新探针
+  `check-buffer-modified` 旧代码 **2 项红**（200 次询问 1549ms），修后 **11/0**
+  （200 次 0ms）；真实 `.txt` 打开/插入/撤销返回 NIL/T/NIL 与旧语义一致。
+  `make test-fast` OK、`make test` **383/0**；caret-point 17/0、caret-records
+  16/0、chat-caret-repaint 14/0、cursor-damage 11/0、cursor-single-truth 20/0、
+  document-undo-live 7/0、ui-state 15/0、document-context-live 9/0、
+  autosave-startup OK；`EIKONAL_RUN=0 ./run.sh` **BUILD-OK**（0 own compile
+  warnings）、`make smoke` **22/0**。未跑活窗 L3。详见
+  [bug 页](documentation/tasks/bugs/2026-12-13-cursor-stutter-status-modified.md)。
+
 - **2026-12-13 UC2 binding 状态接入（完成；归档 batch12）**：把 UC1 的
   cursor/selection/goal 接进 FM4 的 binding 叶子，不重建 binding/port。
   `binding`/`binding-snapshot` 加 `anchor`/`selection-active-p`/`goal`/`marks`；
