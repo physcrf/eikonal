@@ -34,6 +34,26 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
         when result
           return result))
 
+(defun focus-escape-owner (target)
+  "这一下 Esc 该由谁处理。
+
+FM4 起 owner 的第一来源是 focus manager 的 active path 策略，而普通窗格的策略写的是
+`:OWNER :PANE`（意思是「一个普通窗格」）—— 它**不表示焦点在哪**。对话区/输入框的
+target 默认 owner 本来是 `:CHAT-TRANSCRIPT` / `:CHAT-INPUT`，被 path 的 `:PANE` 盖掉
+之后 `FOCUS-ESCAPE` 里那两个分支成了死代码：在聊天面板按 Esc 会掉进编辑区分支跑
+`:TOGGLE-CHAT`，把聊天列收起来，而不是开/收编辑区（用户 2026-12-13 报「聊天面板按
+ESC 变成开关聊天面板」）。
+
+所以 `:PANE` 按焦点种类还原成它的含义；其它 owner（补全/帮助/临时窗口/模态 path 显式
+声明的）原样尊重 —— 那些是**真的**说了谁在上面。"
+  (let ((owner (focus-target-owner target)))
+    (if (eq owner :pane)
+        (ecase (eikonal.editor.surface:focus-target-kind target)
+          (:transcript :chat-transcript)
+          (:input :chat-input)
+          (:editor :editor))
+        owner)))
+
 (defun focus-escape (frame)
   "按当前焦点给 Esc 一个落点；返回实际执行的命令符号（给审计看）。
 
@@ -56,7 +76,9 @@ it: `eikonal.math` uses this to leave a focused formula first (MI1).")
     ;; 一个 owner 决定这一下 Esc 归谁；模态层优先，其次聊天焦点，最后编辑区。
     (t
      (let* ((target (eikonal.editor.surface:focus-target frame))
-            (owner (focus-target-owner target)))
+            ;; 这一下 Esc 归谁：见 FOCUS-ESCAPE-OWNER（path 策略的 `:PANE` 要按焦点种类
+            ;; 还原，否则聊天面板里的 Esc 会跑成 `:TOGGLE-CHAT`）。
+            (owner (focus-escape-owner target)))
        (case owner
          (:completion
           (com-completion-cancel)
