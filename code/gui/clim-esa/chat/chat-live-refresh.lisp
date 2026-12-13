@@ -257,6 +257,13 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
 (defparameter +chat-transcript-refresh-max-interval+ 2.0
   "转录区整段重画间隔的上限（秒）：极慢的会话也别完全不更新。")
 
+(defparameter +chat-transcript-refresh-duration-factor+ 4.0
+  "转录区间隔 = 这个倍数 × 上次整段重画耗时。
+
+比实时窗格的 2 倍狠：真窗口量到一次整段重画 **197ms**（2617 条 record），2 倍
+（≈400ms）意味着 frame 线程有一半时间在画，方向键平均要等 200ms —— 用户
+2026-12-11 报「光标在对话区移动卡顿」就是这个。4 倍把占用压到 ~25%。")
+
 (defvar *chat-transcript-refresh-state* (make-hash-table :test #'eq)
   "FRAME -> (上次整段重画时刻 . 上次耗时秒 . 有没有被限下来的那一帧)。")
 
@@ -271,7 +278,7 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
                    +chat-live-refresh-caret-busy-interval+
                    +chat-transcript-refresh-min-interval+)))
     (min +chat-transcript-refresh-max-interval+
-         (max base (* +chat-live-refresh-duration-factor+ duration)))))
+         (max base (* +chat-transcript-refresh-duration-factor+ duration)))))
 
 (defun chat-transcript-refresh-pending-p (frame)
   "有没有被限下来、还没补画的那一帧。"
