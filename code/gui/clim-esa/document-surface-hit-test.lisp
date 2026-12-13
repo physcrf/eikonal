@@ -371,8 +371,8 @@ CM3 T2/T3：默认侧由 `LAYOUT-LINE-INDEX` 给（边界取上一行）；点�
              (nth-value 4 (eikonal.typesetting:layout-stop-geometry layout position))
              :next)))))
 
-(declaim (ftype (function (t t) t) frame-focus-activate-pane
-                              frame-focus-sync-panes))
+(declaim (ftype (function (t t) t) frame-focus-activate-pane)
+         (ftype (function (t) t) frame-focus-sync-panes))
 
 (defun focus-editor-pane (frame pane)
   "点击分窗时把 PANE 提升为当前编辑窗格（FM1.3 第一片）。

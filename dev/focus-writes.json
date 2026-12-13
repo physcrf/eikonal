@@ -1,10 +1,13 @@
 {
-  "total": 43,
+  "total": 45,
   "by_file": {
     "code/focus/manager.lisp": {
       "active-id": 8,
       "active-path": 8,
-      "context": 21,
+      "context": 22,
+      "goal": 1
+    },
+    "code/focus/transaction.lisp": {
       "goal": 1
     },
     "code/gui/clim-esa/focus-modal-manager.lisp": {
@@ -21,7 +24,7 @@
     "active-id": 8,
     "active-path": 8,
     "chat-focus": 1,
-    "context": 25,
-    "goal": 1
+    "context": 26,
+    "goal": 2
   }
 }

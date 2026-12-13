@@ -4,8 +4,12 @@
 > 实现：FM1.1–FM1.6、FM1.7.0–7.6、FM2 S4b/S4c、FM3 已完成（带偏差）；
 > **FM4（context graph）已完成（带偏差，2026-12-13，F4.0–F4.7）**：context 树/
 > active path/modal layer/scope 代数/binding 叶子/path 事务落地；binding-stack 作为
-> 叶子兼容缓存保留，port 写点 0，导出面 428（`dev/focus-exports.txt`），活窗 L3 未跑。
-> 剩余项/偏差见 FM1/FM2/FM3/FM4 任务页（batch11 包内）。
+> 叶子兼容缓存保留，port 写点 0。
+> **UC2（binding 状态接入）已完成（2026-12-13）**：binding / binding-snapshot 带
+> cursor 的 anchor/selection-active-p/goal/marks；主编辑 frame 的 `current-binding`
+> 是 active path 叶子投影；A→B→A/OS 焦点/modal 不丢选区与 goal。导出面 **441**
+> （`dev/focus-exports.txt`），活窗 L3 未跑。
+> 剩余项/偏差见 FM1/FM2/FM3/FM4、UC2 任务页（batch11/batch12 包内）。
 > 最后核对：2026-12-13。
 >
 > **本文拥有**：L0–L4 焦点模型与 `eikonal.focus` 协议形态（类型、条件、事务、
@@ -115,7 +119,10 @@ event-target/ime-policy/revision）、`key`（scope-key 或 modal-key）、`gene
 
 - 每个 frame 恰好一条 `active-path` = 根 context → … → 叶子 context；每个 frame
   恰好一个 `binding`，它是**叶子投影**（context-id + cursor + 解算后的
-  event-target/command-table + generation），不是独立的状态栈。
+  event-target/command-table + generation + cursor 的 anchor/selection-active-p/
+  goal/marks），不是独立的状态栈。主编辑 frame 的 `CURRENT-BINDING` 由
+  `FOCUS-MANAGER-BINDING` 从 active path 派生；modal 宿主仍有自己的兼容
+  binding 栈，但 path 状态只有 manager 一份。
 - `focus-target` 是 active path 的只读投影：`kind`/`owner` 取最近的 pane/modal
   context，command-table 取路径上最近的显式覆盖，capabilities 取路径交集（只读/
   选择/编辑按最严格），IME/pointer 策略取最近声明。
@@ -317,7 +324,13 @@ form 用字段矩形，window 用 pane 矩形。不要造一个通用布局引�
    (context-id :initarg :context-id :reader binding-context-id)
    (event-target :initarg :event-target :reader binding-event-target)
    (command-table :initarg :command-table :reader binding-command-table)
-   (generation :initarg :generation :initform 0 :reader binding-generation)))
+   (generation :initarg :generation :initform 0 :reader binding-generation)
+   ;; UC2：叶子同时带 cursor 状态；恢复时写回同一个 live cursor。
+   (anchor :initarg :anchor :initform nil :reader binding-anchor)
+   (selection-active-p :initarg :selection-active-p :initform nil
+                       :reader binding-selection-active-p)
+   (goal :initarg :goal :initform nil :reader binding-goal)
+   (marks :initarg :marks :initform '() :reader binding-marks)))
 
 (defstruct (binding-snapshot (:copier nil))
   (kind nil :read-only t)
@@ -327,7 +340,11 @@ form 用字段矩形，window 用 pane 矩形。不要造一个通用布局引�
   (pane nil :read-only t)
   (event-target nil :read-only t)
   (command-table nil :read-only t)
-  (generation 0 :read-only t))
+  (generation 0 :read-only t)
+  (anchor nil :read-only t)
+  (selection-active-p nil :read-only t)
+  (goal nil :read-only t)
+  (marks '() :read-only t))
 
 ;; L0
 (defgeneric navigable-next (navigable position unit))
@@ -861,7 +878,7 @@ last-transition: {from-path, to-path, cause, generation, projection, damage}
 | C28 | 条件/restart：`focus-error` 层级覆盖 stale-generation/cursor-detached/invalid-focus-state/projection-error/boundary；每种失败有 restart | conditions | protocol |
 | C29 | geometry / damage / cursor-delta 分离：view 返回当前 geometry，damage 是旧/新差；每键只产生 cursor-delta，不构造 focus-transition | projection/damage | protocol（计数） |
 | C30 | path/状态快照与激活：from/to 是 `focus-path` + 每层 context state 快照；binding 快照只是叶子投影；`cursor-activate` 返回 action 或先提交再执行，禁止在 cursor 操作栈上重入 transition | transaction | protocol |
-| C31 | 协议布局：`eikonal.focus` 的 protocol/types/conditions 先于实现；导出面当前 428（FM1.1 时 192；F4.1–F4.6 新增 path/queue API），internal 拆分留后续窗口；`eikonal.api` 只 re-export 稳定符号 | package | protocol（包/导出） |
+| C31 | 协议布局：`eikonal.focus` 的 protocol/types/conditions 先于实现；导出面当前 441（FM1.1 时 192；F4.1–F4.6 新增 path/queue API，UC2 新增 binding 状态/叶子投影），internal 拆分留后续窗口；`eikonal.api` 只 re-export 稳定符号 | package | protocol（包/导出） |
 
 ### 7.1 当前状态（2026-12-13，快照不是门禁）
 
@@ -869,8 +886,8 @@ C 编号保持稳定；这里只给“今天到哪了”，证据以 FM1/FM2/FM3
 
 | 状态 | 条目 | 说明 |
 | --- | --- | --- |
-| done | C4, C8, C10, C19, C20, C21, C25, C26, C27, C28, C29, C30 | 已有实现 + 探针；C4 scope/modal 代数、C19 queue/deferred、C30 path 计划在 F4.2/F4.3/F4.6 落地 |
-| partial | C3, C7, C11 | manager context 树/active path 与 path 策略合成已落；`focus-frame` binding-stack 作为叶子兼容缓存保留，help/temporary owner 栈已由 UI flags 派生；活窗 L3 未跑 |
+| done | C3, C4, C7, C8, C10, C11, C19, C20, C21, C25, C26, C27, C28, C29, C30 | 已有实现 + 探针；C4 scope/modal 代数、C19 queue/deferred、C30 path 计划在 F4.2/F4.3/F4.6 落地；C3/C7/C11 的主编辑叶子投影与 cursor 状态由 UC2 的 `check-focus-binding` 覆盖 |
+| partial | — | `focus-frame` binding-stack 仍作为叶子兼容缓存保留（23 个引用，静态棘轮）；它是 path 状态的输入叶子缓存，不是第二条 active path；活窗 L3 未跑 |
 | probe | C1, C2, C5, C6, C9, C12, C13, C14, C15, C16, C17, C18, C23, C31 | 已实现但证据/边界不全；C6 的 goal 归属本次改为 text-cursor |
 | deferred | C22, C24 | async 赢家与 golden/fuzz/压力尚未逐项完成 |
 
@@ -899,8 +916,8 @@ C 编号保留给旧文档/探针引用；实际验收按 10 组做，避免 31 
   `eikonal.editor.surface` / `eikonal.base`。
 - FM4 若要“窄导出”，再拆 `eikonal.focus.internal`（struct/class 访问器）与
   `eikonal.focus`（protocol/entry points）；不要先写一个不存在的系统。
-- 导出面：FM1.1 是 192；FM4 F4.6 之后当前基线是 **428**（`dev/focus-exports.txt`，
-  `check-focus-protocol` 只降不升）。428 个 public 符号不能叫“窄”；拆分前以
+- 导出面：FM1.1 是 192；UC2 之后当前基线是 **441**（`dev/focus-exports.txt`，
+  `check-focus-protocol` 只降不升）。441 个 public 符号不能叫“窄”；拆分前以
   baseline 为准，新增/删除导出必须显式更新并说明理由。
 - `eikonal.api` 只 re-export 稳定符号；**不要**继续往 `eikonal.base` 加协议。
 - 所有协议对象/值有 `print-object`、文档字符串；值类型 `:copier nil`。
@@ -920,6 +937,7 @@ C 编号保留给旧文档/探针引用；实际验收按 10 组做，避免 31 
 | FM1.5 | 文本文档适配（最高风险） | 现有 caret 探针全绿 + golden + 活窗 |
 | FM1.6 | 统一性/转移/协议探针 + 棘轮 | C1–C31 矩阵；静态审计只降不升 |
 | FM4 | 焦点上下文图 + 文档收敛（completed，带偏差，F4.0–F4.7） | context 树/active path/modal layer；scope 代数；C4/C7/C19/C30 重写；binding-stack 保留为叶子兼容缓存，活窗 L3 未跑；见 [FM4 任务页（batch11）](archive/2026-12-archive-batch11.tar.gz) |
+| UC2 | binding 状态接入（completed，2026-12-13） | binding/binding-snapshot 带 cursor 的 anchor/active/goal/marks；主编辑 `current-binding` 是叶子投影；A→B→A/OS 焦点不丢状态；`check-focus-binding` 22/0；见 [UC2 任务页（batch12）](archive/2026-12-archive-batch12.tar.gz) |
 
 FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的列表/事务基础。
 
@@ -972,7 +990,7 @@ FM1 的切片已完成（带偏差）；FM4 是后续收敛，不重做 FM1 的�
   `:visible/:obscured/:minimized/:hidden` 正交；只有 focus-active + visible 收键。
 - **unit 是词汇表**：包含 text/structural/container units；能力由
   `navigable-capabilities` 决定；`page` 显式 unsupported。
-- **导出面**：当前 428；拆 `eikonal.focus.internal` 留作后续窗口（FM4 未做），
+- **导出面**：当前 441；拆 `eikonal.focus.internal` 留作后续窗口（FM4 未做），
   拆分前以 `dev/focus-exports.txt` 为准。
 - **blink 不启用**：当前是静态块；合同写死“无闪烁”，以后启用另开条件。
 - **失焦暂停输入，不关模态**：context path 保留，输入/IME/blink 暂停；async
@@ -1032,7 +1050,7 @@ FM1.1+/FM4 在每个切片的 `dev/probes/check-focus-*.lisp` 与任务文件 §
 | `binding` 有 owner，`activate-binding` 收 `:owner` | 实际 binding 无 owner；owner 由 active path 派生 | §1.3/§2.2/§3.1 已改 |
 | goal 是 projection state | goal 归 `text-cursor`；side/prefix 才是投影 | §1.2/§4/§11 已改；UC1 对齐 |
 | 两个系统 `eikonal.focus` + `.implementation` | 只有一个系统；无 implementation | §8 已改 |
-| 192 个导出 | 当前 428（FM1.1 时 192；F4.1–F4.6 新增 path/queue API） | §8/C31 已改 |
+| 192 个导出 | 当前 441（FM1.1 时 192；F4.1–F4.6 新增 path/queue API，UC2 新增 binding 状态/叶子投影） | §8/C31 已改 |
 | “FM4 代码未开工” | F4.1–F4.6 已完成（context/path/scope/modal/policy/queue）；F4.7 只剩迁移/审计/L3 | 本页与 FM4 任务页已改 |
 | “没有两套 active 状态” | manager modal-stack 改为 active-path 派生，help/temporary owner 栈删除；`focus-frame` binding-stack 保留为叶子绑定兼容缓存（23 个引用），不是 active path；写点基线 43 | 接受偏差，不再作为字段级清零目标 |
 | 6 处 port focus 写点（自己列了 8 个行号） | 当前基线 13（binding 10 / legacy 1 / OS restore 2） | §5.3 已改 |

@@ -138,8 +138,12 @@ repair。"
 (defstruct (binding-snapshot (:copier nil)
                              (:constructor make-binding-snapshot
                                  (&key kind cursor-id location pane event-target
-                                       command-table context-id (generation 0))))
-  "binding 的不可变快照；transition/plan/trace 存它，不存 live binding。"
+                                       command-table context-id (generation 0)
+                                       anchor selection-active-p goal marks)))
+  "binding 的不可变快照；transition/plan/trace 存它，不存 live binding。
+
+UC2：叶子快照带 cursor 的 ANCHOR/SELECTION-ACTIVE-P/GOAL/MARKS，`focus-plan`
+的 from/to 才能恢复选区与纵向 goal；LOCATION 仍是位置真相（值，不是 live alias）。"
   (kind nil :read-only t)
   (context-id nil :read-only t)
   (cursor-id nil :read-only t)
@@ -147,7 +151,11 @@ repair。"
   (pane nil :read-only t)
   (event-target nil :read-only t)
   (command-table nil :read-only t)
-  (generation 0 :read-only t))
+  (generation 0 :read-only t)
+  (anchor nil :read-only t)
+  (selection-active-p nil :read-only t)
+  (goal nil :read-only t)
+  (marks '() :read-only t))
 
 (defstruct (move-operation (:copier nil)
                            (:constructor make-move-operation
@@ -233,8 +241,19 @@ view-hints（软换行 side/prefix）不在 cursor 里；纵向 goal 是 TEXT-CU
    (pane          :initarg :pane          :initform nil :reader binding-pane)
    (event-target  :initarg :event-target  :initform nil :reader binding-event-target)
    (command-table :initarg :command-table :initform nil :reader binding-command-table)
-   (generation    :initarg :generation    :initform 0 :reader binding-generation))
+   (generation    :initarg :generation    :initform 0 :reader binding-generation)
+   ;; UC2：叶子投影同时带走 cursor 的选区/goal 状态。这些是快照值（ANCHOR 是
+   ;; LOCATION 值，MARKS 是位置列表），不是第二份 live 状态；恢复时写回 cursor。
+   (anchor        :initarg :anchor        :initform nil :reader binding-anchor)
+   (selection-active-p :initarg :selection-active-p :initform nil
+                       :reader binding-selection-active-p)
+   (goal          :initarg :goal          :initform nil :reader binding-goal)
+   (marks         :initarg :marks         :initform '() :reader binding-marks))
   (:documentation "当前输入归属的 live 上下文；栈里存 live 对象，计划/日志存快照。"))
+
+(defun binding-p (object)
+  "OBJECT 是不是一个 live BINDING（叶子投影）。"
+  (typep object 'binding))
 
 (defclass view ()
   ()

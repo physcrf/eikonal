@@ -924,6 +924,7 @@
    #:frame-focus-refresh-panes
    #:frame-focus-activate-pane
    #:frame-focus-sync-panes
+   #:frame-focus-binding
    #:focus-target
    #:focus-target-command-table
    #:focus-target-default-owner

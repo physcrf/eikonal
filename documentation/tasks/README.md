@@ -10,8 +10,9 @@
 > 2026-12-09 的 CG1/EX5 与 CG2 在 batch5/batch6；2026-12-10 的
 > SK1/CM3/PF1.7、PA1/CG4 在 batch7/batch8；2026-12-12 的 EM1/EM2/EM3 与
 > FM1/FM2/FM3/DC1 等 15 份在 batch9/batch10；2026-12-13 的 CG6/FM4/UC1 在
-> [batch11](../archive/2026-12-archive-batch11.tar.gz)。每份的当时目标、证据与现行
-> 替代见 [../archive/README.md](../archive/README.md)。
+> [batch11](../archive/2026-12-archive-batch11.tar.gz)、UC2 在
+> [batch12](../archive/2026-12-archive-batch12.tar.gz)。每份的当时目标、证据与
+> 现行替代见 [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)
 > （`action-space-modes-plan.md`）。
@@ -41,15 +42,17 @@
 ## 1. 任务队列与最近任务
 
 **当前没有 in-progress 窗口。** CG6（CLIM 投影运行时）、FM4（焦点上下文图）、UC1
-（document/cursor/selection/projection）均已完成并归档 batch11；任务页里的偏差以包内
-「结果」为准。
+（document/cursor/selection/projection）、UC2（binding 状态接入）均已完成；任务页
+里的偏差以包内「结果」为准。
 
-**下一步：UC2（UC1.8 的 binding 状态接入）。** FM4 已交付 binding 叶子与
-`focus-state`/path 事务，开窗前按 §0 建任务文件、登记队列、只改自己的文件。UC2 不重建
-binding/port，只把 cursor/selection/goal 接进叶子。
+**下一步：按本节 §0 重排。** UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；
+活窗 L3、`make smoke`、聊天面板是否纳入 manager pane 仍按需另开窗口。
 
 最近归档：
 
+- **batch12（2026-12-13）**：UC2 一份；binding/binding-snapshot 带 cursor 的
+  anchor/active/goal/marks，主编辑 `current-binding` 是 active path 叶子投影，
+  A→B→A/OS 焦点不丢状态。
 - **batch11（2026-12-13）**：CG6/FM4/UC1 三份；CLIM damage/projection/decoration/
   interaction/focus API、focus context 图、document/cursor/projection adapter。
 - **batch10（2026-12-12）**：FM1/FM2/FM3/DC1 等 15 份与 5 张 live 截图。
@@ -76,8 +79,9 @@ binding/port，只把 cursor/selection/goal 接进叶子。
 [../archive/README.md](../archive/README.md)。归档文档只读：引用结论时以原文的
 「结果」一节为准，当前事实以 [../status.md](../status.md) 为准。
 
-2026-12-13 的 batch11 收 CG6/FM4/UC1 三份；
-[../archive/2026-12-archive-batch11.tar.gz](../archive/2026-12-archive-batch11.tar.gz)。
+2026-12-13 的 batch11 收 CG6/FM4/UC1 三份，batch12 收 UC2 一份；
+[../archive/2026-12-archive-batch11.tar.gz](../archive/2026-12-archive-batch11.tar.gz)、
+[../archive/2026-12-archive-batch12.tar.gz](../archive/2026-12-archive-batch12.tar.gz)。
 本目录现在只有 EM4（取消留档）、`bugs/` 与这份 README。
 
 ## 3. 归档

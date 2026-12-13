@@ -117,7 +117,27 @@
        :pane (binding-pane binding)
        :event-target (binding-event-target binding)
        :command-table (binding-command-table binding)
-       :generation (binding-generation binding)))))
+       :generation (binding-generation binding)
+       ;; UC2：计划 from/to 也带 cursor 状态；恢复时写回同一个 live cursor。
+       :anchor (and cursor (cursor-anchor cursor))
+       :selection-active-p (and cursor (cursor-selection-active-p cursor))
+       :goal (and cursor (typep cursor 'text-cursor)
+                  (text-cursor-goal cursor))
+       :marks (and cursor (copy-list (cursor-marks cursor)))))))
+
+(defun %restore-binding-cursor-state (cursor snapshot)
+  "把 SNAPSHOT 的选区/goal 写回 live CURSOR；位置仍由 context/路径恢复。
+
+UC2：选区与 goal 是 cursor 状态，binding 快照是它们的事务边界；location 不在这里
+写回（排队中的旧快照不应把 caret 挪回旧位置，位置恢复走 manager context）。"
+  (when cursor
+    (setf (cursor-anchor cursor) (binding-snapshot-anchor snapshot)
+          (cursor-selection-active-p cursor)
+          (and (binding-snapshot-selection-active-p snapshot) t)
+          (cursor-marks cursor) (copy-list (binding-snapshot-marks snapshot)))
+    (when (typep cursor 'text-cursor)
+      (setf (text-cursor-goal cursor) (binding-snapshot-goal snapshot))))
+  cursor)
 
 (defun %binding-from-snapshot (frame snapshot)
   (let* ((cursor-id (binding-snapshot-cursor-id snapshot))
@@ -126,6 +146,7 @@
       (restart-case (error 'cursor-detached :cursor cursor-id)
         (continue-with-old-binding () nil)))
     (when cursor
+      (%restore-binding-cursor-state cursor snapshot)
       (make-instance 'binding
                      :kind (binding-snapshot-kind snapshot)
                      :context-id (binding-snapshot-context-id snapshot)
@@ -133,7 +154,12 @@
                      :pane (binding-snapshot-pane snapshot)
                      :event-target (binding-snapshot-event-target snapshot)
                      :command-table (binding-snapshot-command-table snapshot)
-                     :generation (binding-snapshot-generation snapshot)))))
+                     :generation (binding-snapshot-generation snapshot)
+                     :anchor (binding-snapshot-anchor snapshot)
+                     :selection-active-p
+                     (binding-snapshot-selection-active-p snapshot)
+                     :goal (binding-snapshot-goal snapshot)
+                     :marks (copy-list (binding-snapshot-marks snapshot))))))
 
 (defun %stack-operation-for (frame to reason)
   "根据 from/to 与 reason 决定 modal 栈操作；nested enter/exit 不走这里。
@@ -404,7 +430,16 @@ TO 是 binding 快照（或 NIL，表示清空 binding）。BODY 只做“算计
                                    :pane pane
                                    :event-target event-target
                                    :command-table command-table
-                                   :generation (frame-focus-generation frame))))
+                                   :generation (frame-focus-generation frame)
+                                   ;; UC2：新叶子快照也带 cursor 状态；否则
+                                   ;; %RESTORE-BINDING-CURSOR-STATE 会把刚设好的
+                                   ;; 选区/goal 当 NIL 清掉。
+                                   :anchor (cursor-anchor cursor)
+                                   :selection-active-p
+                                   (cursor-selection-active-p cursor)
+                                   :goal (and (typep cursor 'text-cursor)
+                                              (text-cursor-goal cursor))
+                                   :marks (copy-list (cursor-marks cursor)))))
     (with-focus-transition (frame to :reason (or reason :command)
                                   :queue-p queue-p
                                   :stack-operation stack-operation

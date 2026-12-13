@@ -108,15 +108,17 @@
 
 **当前没有 in-progress 窗口。** CG6（CLIM 投影运行时）、FM4（焦点上下文图）、UC1
 （document/cursor/selection/projection）均已完成并归档
-[batch11](archive/2026-12-archive-batch11.tar.gz)；三份任务页的偏差以包内「结果」为准。
+[batch11](archive/2026-12-archive-batch11.tar.gz)；UC2（binding 状态接入）已完成并归档
+[batch12](archive/2026-12-archive-batch12.tar.gz)。任务页的偏差以包内「结果」为准。
 
 - **UC1**：document 是内容真相，cursor 是指向对象的指针（location/position/revision +
   selection/goal），GUI 是投影；`document-focus-view` 是唯一几何/命中实现者，caret
-  移动走 cursor-delta/damage-between。后续 **UC2**（原 UC1.8）只把
-  cursor/selection/goal 接进 FM4 的 binding 叶子，不重建 binding。
+  移动走 cursor-delta/damage-between。**UC2**（原 UC1.8）已把
+  cursor/selection/goal 接进 FM4 的 binding 叶子（快照带 anchor/active/goal/marks，
+  主编辑 `current-binding` 是叶子投影），没有重建 binding。
 - **FM4**：`focus-context` 树 + active path + modal layer；binding 只是叶子投影，
   挂起 context 存 `focus-state` 快照；port 写点已收到 0，`eikonal.focus` 导出面当前
-  428（以 `dev/focus-exports.txt` 为准）。binding-stack 作为叶子兼容缓存保留，活窗
+  441（以 `dev/focus-exports.txt` 为准）。binding-stack 作为叶子兼容缓存保留，活窗
   L3 未跑。
 - **CG6**：CLIM 侧 damage 队列、projection-pane、caret/selection decoration、
   interaction target、focus routing API 已落；eikonal adapter 已由 UC1.6/1.7 接上，

@@ -102,6 +102,10 @@
    #:binding-snapshot-event-target
    #:binding-snapshot-command-table
    #:binding-snapshot-generation
+   #:binding-snapshot-anchor
+   #:binding-snapshot-selection-active-p
+   #:binding-snapshot-goal
+   #:binding-snapshot-marks
 
    ;; ------------------------------------------------------------------
    ;; 有身份的类
@@ -131,6 +135,10 @@
    #:binding-event-target
    #:binding-command-table
    #:binding-generation
+   #:binding-anchor
+   #:binding-selection-active-p
+   #:binding-goal
+   #:binding-marks
 
    #:view
    #:view-p
@@ -434,11 +442,15 @@
    #:focus-path-contexts
    #:focus-path-nearest
    #:focus-path-command-table
+   #:focus-path-event-target
+   #:focus-path-pane
    #:focus-path-ime-policy
    #:focus-path-pointer-policy
    #:focus-path-owner
    #:focus-path-capabilities
    #:focus-path-policies
+   #:focus-path-leaf-binding
+   #:focus-manager-binding
    #:binding-snapshot-context-id
 
    #:focus-context
@@ -452,6 +464,7 @@
    #:focus-context-cursor-id
    #:focus-context-location
    #:focus-context-selection
+   #:focus-context-selection-active-p
    #:focus-context-focus-state
    #:focus-context-event-target
    #:focus-context-command-table

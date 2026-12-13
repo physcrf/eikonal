@@ -1562,6 +1562,105 @@
       (is (eq :a (binding-snapshot-context-id snapshot))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 21b. UC2：binding 叶子携带 cursor 的选区/活动标志/goal/marks
+;;; ---------------------------------------------------------------------------
+
+(test binding-snapshot-carries-cursor-state
+  (let* ((frame (make-focus-frame))
+         (navigable (make-fake-list))
+         (cursor (make-registered-cursor frame navigable 2 :class 'text-cursor))
+         (anchor (make-location :navigable navigable :position 1 :revision 0)))
+    (setf (cursor-anchor cursor) anchor
+          (cursor-selection-active-p cursor) t
+          (text-cursor-goal cursor) '(:goal 5)
+          (cursor-marks cursor) (list anchor))
+    (activate-binding frame cursor :kind :editor :pane :pane-1 :event-target :pane-1)
+    (let* ((binding (current-binding frame))
+           (snapshot (eikonal.focus::%snapshot-binding binding)))
+      (is (location= anchor (binding-anchor binding)))
+      (is (eq t (binding-selection-active-p binding)))
+      (is (equal '(:goal 5) (binding-goal binding)))
+      (is (equal (list anchor) (binding-marks binding)))
+      (is (location= anchor (binding-snapshot-anchor snapshot)))
+      (is (eq t (binding-snapshot-selection-active-p snapshot)))
+      (is (equal '(:goal 5) (binding-snapshot-goal snapshot)))
+      (is (equal (list anchor) (binding-snapshot-marks snapshot)))
+      ;; 快照不是 live alias；从快照恢复写回 cursor。
+      (eikonal.focus:cursor-move
+       cursor (eikonal.focus:make-move-operation :unit :item :direction :next))
+      (is (location= anchor (binding-snapshot-anchor snapshot))
+          "cursor 移动后快照 anchor 不变")
+      (setf (cursor-anchor cursor) nil
+            (cursor-selection-active-p cursor) nil
+            (text-cursor-goal cursor) nil
+            (cursor-marks cursor) nil)
+      (eikonal.focus::%binding-from-snapshot frame snapshot)
+      (is (location= anchor (cursor-anchor cursor)))
+      (is (eq t (cursor-selection-active-p cursor)))
+      (is (equal '(:goal 5) (text-cursor-goal cursor)))
+      (is (equal (list anchor) (cursor-marks cursor))))))
+
+(test focus-context-keeps-inactive-selection
+  (multiple-value-bind (manager cursor-a cursor-b)
+      (make-manager-fixture)
+    (declare (ignore cursor-b))
+    (focus-activate manager :a)
+    (let ((anchor (make-location
+                   :navigable (location-navigable (cursor-location cursor-a))
+                   :position 2 :revision 0)))
+      ;; ANCHOR 在但活动选区已清除：快照必须保持“失活”，不能从 consp 反推。
+      (setf (cursor-anchor cursor-a) anchor
+            (cursor-selection-active-p cursor-a) nil
+            (text-cursor-goal cursor-a) '(:goal 9))
+      (focus-snapshot-active manager)
+      (let ((context (focus-manager-context manager :a)))
+        (is (location= anchor (car (focus-context-selection context))))
+        (is (null (focus-context-selection-active-p context)))
+        (is (equal '(:goal 9) (focus-context-goal context))))
+      (focus-activate manager :b)
+      (focus-activate manager :a)
+      (is (location= anchor (cursor-anchor cursor-a)))
+      (is (null (cursor-selection-active-p cursor-a))
+          "A→B→A 后 anchor 在、选区仍失活")
+      (is (equal '(:goal 9) (text-cursor-goal cursor-a)))
+      ;; 再显式打开活动选区，切换后恢复为活动。
+      (setf (cursor-selection-active-p cursor-a) t)
+      (focus-snapshot-active manager)
+      (focus-activate manager :b)
+      (focus-activate manager :a)
+      (is (eq t (cursor-selection-active-p cursor-a)))
+      (is (location= anchor (cursor-anchor cursor-a))))))
+
+(test focus-manager-leaf-binding-projection
+  (multiple-value-bind (manager cursor-a cursor-b)
+      (make-manager-fixture)
+    (declare (ignore cursor-b))
+    (focus-activate manager :a)
+    (let ((anchor (make-location
+                   :navigable (location-navigable (cursor-location cursor-a))
+                   :position 3 :revision 0)))
+      (setf (cursor-anchor cursor-a) anchor
+            (cursor-selection-active-p cursor-a) t
+            (text-cursor-goal cursor-a) '(:goal 11)
+            (cursor-marks cursor-a) (list anchor))
+      (let* ((binding (focus-manager-binding manager))
+             (snapshot (eikonal.focus::%snapshot-binding binding)))
+        (is (eikonal.focus:binding-p binding))
+        (is (eq :a (binding-context-id binding)))
+        (is (eq cursor-a (binding-cursor binding)))
+        (is (eq :a (binding-pane binding)))
+        (is (eq :editor (binding-kind binding)))
+        (is (location= (cursor-location cursor-a) (binding-snapshot-location snapshot)))
+        (is (location= anchor (binding-anchor binding)))
+        (is (eq t (binding-selection-active-p binding)))
+        (is (equal '(:goal 11) (binding-goal binding)))
+        (is (equal (list anchor) (binding-marks binding)))
+        ;; 只读投影：不写 cursor/manager。
+        (is (equal (focus-manager-active-path manager)
+                   (focus-path-context-ids (focus-manager-path manager))))))))
+
+
+;;; ---------------------------------------------------------------------------
 ;;; 22. FM4 F4.2：scope 代数（enter/exit/suspend/resume/reconcile）
 ;;; ---------------------------------------------------------------------------
 

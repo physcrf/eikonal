@@ -157,6 +157,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-focus-shadow.lisp` | FM2 S1：从 `focus-frame` binding 栈构造只读影子 manager 并审计（active cursor/path/modal 层/port focus），固定 seed 随机 push/pop 200 步；构造/审计不改 frame（20 项） |
 | `check-focus-pane-manager.lisp` | FM2 S2：离屏 editor frame 的 pane manager——分窗进 registry、点击/C-x o 切 pane、A→B→A 恢复 session caret、关闭 active pane 后无悬空、history 记 pane（15 项；离屏 frame） |
 | `check-focus-modal-manager.lisp` | FM2 S3：问题框/I-search/M-x/ASK-PANE 走 frame manager 的 enter/leave——嵌套两层、Esc 只弹一层、关闭回 pane、modal 不进 history（22 项；离屏 frame） |
+| `check-focus-binding.lisp` | UC2：binding 快照/恢复 anchor/selection-active-p/goal/marks；`focus-manager-binding` 是 active path 的叶子投影；离屏 editor 主编辑 `current-binding` 是 editor 叶子，分窗 A→B→A 恢复 caret/选区/goal、OS 失焦不换叶子（22 项；纯层 + 离屏 frame） |
 | `check-document-navigable.lisp` | FM2 S4a：document 实现 character/word/line/paragraph navigable——text-cursor 的 cursor-move 真移动、词尾/词首/行首/段首、越界夹取、空文档、焦点边界（26 项；纯层） |
 | `check-focus-scope.lisp` | FM2 CE1：位置派生 scope——普通位置 document、:table 下 table-navigable（能力/默认落点/revision/describe/clamp/state）、document-enter、表格内公式的当前归属（16 项；纯层） |
 | `check-focus-table.lisp` | FM2 CE2：表格 scope 的单位移动/边界——:cell 行主序、:row/:column/:table、focus-move 的 :exit/:end、navigable-exit 表前/表后位置（22 项；纯层） |

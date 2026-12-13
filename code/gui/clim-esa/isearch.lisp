@@ -177,6 +177,10 @@
   (let ((focus (gethash frame *isearch-focuses*)))
     (when focus
       (eikonal.focus::deactivate-binding focus :reason :modal-pop)
+      ;; UC2：isearch 借用 session cursor（commit 后 caret 留在命中处）。manager 的
+      ;; pane 快照是打开时拍的；关层前先把 live cursor 的新状态写回 pane context，
+      ;; 否则 focus-leave 会把 accept 的 caret 恢复成搜索起点。
+      (eikonal.editor.surface:frame-focus-refresh-panes frame)
       (eikonal.editor.base::frame-focus-modal-leave frame focus)
       (remhash frame *isearch-focuses*))
     focus))

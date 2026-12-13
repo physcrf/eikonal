@@ -36,7 +36,8 @@
             (:constructor make-focus-context
                 (&key id kind parent-id (children '()) key modal-anchor base-path
                       (lifetime :persistent) (generation 0)
-                      cursor-id location selection focus-state event-target
+                      cursor-id location selection selection-active-p
+                      focus-state event-target
                       command-table binding-kind owner goal capabilities
                       ime-policy pointer-policy)))
   "一个可聚焦身份（frame / pane / scope / modal）的保存位置。
@@ -56,6 +57,9 @@ LIFETIME 区分 persistent（frame/pane/modal）与 ephemeral（scope，可剪�
   (cursor-id nil)
   (location nil)
   (selection nil)                ; (anchor . marks) 快照
+  ;; UC2：选区的活动标志是 cursor 状态的一部分，不能从 (consp selection) 反推；
+  ;; ANCHOR 在但用户已清掉活动选区时，快照必须保持“失活”。
+  (selection-active-p nil)
   (focus-state nil)              ; 子环境声明的不透明快照
   (event-target nil)             ; 键盘事件目标 pane/stream（port focus 单写者读它）
   (command-table nil)
@@ -155,7 +159,7 @@ FOCUS-STATE 是读出的值对象，供 path/plan/trace 使用。"
      :cursor-id (focus-context-cursor-id context)
      :location location
      :anchor (and (consp selection) (car selection))
-     :selection-active-p (and (consp selection) t)
+     :selection-active-p (focus-context-selection-active-p context)
      :goal (focus-context-goal context)
      :marks (and (consp selection) (copy-list (cdr selection)))
      :capabilities (focus-context-capabilities context)
@@ -324,15 +328,21 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
     (and resolver cursor-id (funcall resolver cursor-id))))
 
 (defun %focus-snapshot-context (manager context)
-  "把 CONTEXT 的 live cursor 位置/选区/子环境快照写回 context 槽。"
+  "把 CONTEXT 的 live cursor 位置/选区/活动标志/goal/子环境快照写回 context 槽。
+
+UC2：SELECTION-ACTIVE-P 单独存；不再用 (consp selection) 反推（anchor 可能在
+但活动选区已清除）。"
   (when context
     (let ((cursor (%focus-resolve-cursor manager
                                          (focus-context-cursor-id context))))
       (when cursor
         (setf (focus-context-location context) (cursor-location cursor))
         (setf (focus-context-selection context)
-              (cons (cursor-anchor cursor)
-                    (copy-list (cursor-marks cursor))))
+              (and (or (cursor-anchor cursor) (cursor-marks cursor))
+                   (cons (cursor-anchor cursor)
+                         (copy-list (cursor-marks cursor)))))
+        (setf (focus-context-selection-active-p context)
+              (cursor-selection-active-p cursor))
         (when (typep cursor 'text-cursor)
           (setf (focus-context-goal context) (text-cursor-goal cursor)))
         (let ((location (cursor-location cursor)))
@@ -401,9 +411,16 @@ parent 链断裂时返回从断点祖先开始的路径（断点自身是 root �
               (setf (focus-context-location context) restored)
               (setf (cursor-location cursor) restored))))
         (let ((selection (focus-context-selection context)))
-          (when (consp selection)
-            (setf (cursor-anchor cursor) (car selection))
-            (setf (cursor-marks cursor) (copy-list (cdr selection)))))
+          ;; UC2：快照没有选区就清掉 cursor 的 anchor/marks；否则恢复模态前
+          ;; 的失活状态会带着旧 anchor，下一次 set-caret 又把它当活动选区。
+          (if (consp selection)
+              (setf (cursor-anchor cursor) (car selection)
+                    (cursor-marks cursor) (copy-list (cdr selection)))
+              (setf (cursor-anchor cursor) nil
+                    (cursor-marks cursor) nil))
+          ;; 活动标志独立恢复；anchor 在但快照是失活时不要误开选区。
+          (setf (cursor-selection-active-p cursor)
+                (and (focus-context-selection-active-p context) t)))
         (when (typep cursor 'text-cursor)
           (setf (text-cursor-goal cursor) (focus-context-goal context)))))
     context))
@@ -999,6 +1016,17 @@ saved state is what receives focus.  NIL when there is no modal layer."
   "命令表取最近覆盖（modal > scope > pane > frame）。"
   (focus-path-nearest manager path #'focus-context-command-table))
 
+(defun focus-path-event-target (manager path)
+  "event-target 取最近声明（modal > scope > pane > frame）。"
+  (focus-path-nearest manager path #'focus-context-event-target))
+
+(defun focus-path-pane (manager path)
+  "路径上最近的 pane context id；没有 pane 时回落到叶子 id。"
+  (or (loop for context in (reverse (focus-path-contexts manager path))
+            when (eq (focus-context-kind context) :pane)
+              return (focus-context-id context))
+      (focus-path-active-id path)))
+
 (defun focus-path-ime-policy (manager path)
   "IME 策略取最近声明。"
   (focus-path-nearest manager path #'focus-context-ime-policy))
@@ -1029,10 +1057,55 @@ saved state is what receives focus.  NIL when there is no modal layer."
   "一次解算 active path 的叶子策略（供 binding/focus-target 使用）。"
   (list :owner (focus-path-owner manager path)
         :command-table (focus-path-command-table manager path)
+        :event-target (focus-path-event-target manager path)
+        :pane (focus-path-pane manager path)
         :capabilities (focus-path-capabilities manager path)
         :ime (focus-path-ime-policy manager path)
         :pointer (focus-path-pointer-policy manager path)
         :active-id (focus-path-active-id path)))
+
+;;; ---------------------------------------------------------------------------
+;;; 6d.2 UC2：active path 的 binding 叶子投影
+;;; ---------------------------------------------------------------------------
+;;;
+;;; FM4 的合同是“每个 frame 恰好一个 binding，它是叶子投影”。F4.5 先给了
+;;; FOCUS-FRAME（modal 宿主）的叶子绑定栈；主编辑 frame 只有 manager path。
+;;; 这里把 active path 的叶子 + live cursor 投影成一个只读 BINDING（不是第二套
+;;; 状态）：位置/选区/goal 从 live cursor 读，命令表/event-target 沿 path 合成。
+(defun focus-path-leaf-binding (manager path)
+  "把 PATH 的叶子 context 投影成 BINDING；解析不到 live cursor 时 NIL。
+
+只读：不写 cursor、context 或 manager。主编辑 frame 的 CURRENT-BINDING 用它；
+modal 宿主的 cursor 由各自的 focus-frame 解析，不由 frame manager 的 resolver 管。"
+  (check-type manager focus-manager)
+  (let* ((leaf (and (focus-path-active-id path)
+                    (focus-manager-context manager (focus-path-active-id path))))
+         (cursor (and leaf
+                      (%focus-resolve-cursor
+                       manager (focus-context-cursor-id leaf)))))
+    (when (and leaf cursor)
+      (let* ((policies (focus-path-policies manager path))
+             (kind (or (focus-context-binding-kind leaf)
+                       (and (eq (focus-context-kind leaf) :pane) :editor)
+                       (focus-context-kind leaf))))
+        (make-instance 'binding
+                       :kind kind
+                       :context-id (focus-context-id leaf)
+                       :cursor cursor
+                       :pane (getf policies :pane)
+                       :event-target (getf policies :event-target)
+                       :command-table (getf policies :command-table)
+                       :generation (focus-path-generation path)
+                       :anchor (cursor-anchor cursor)
+                       :selection-active-p (cursor-selection-active-p cursor)
+                       :goal (and (typep cursor 'text-cursor)
+                                  (text-cursor-goal cursor))
+                       :marks (copy-list (cursor-marks cursor)))))))
+
+(defun focus-manager-binding (manager)
+  "当前 active path 的 binding 叶子投影；空 manager / 解析不到 cursor 时 NIL。"
+  (check-type manager focus-manager)
+  (focus-path-leaf-binding manager (focus-manager-path manager)))
 
 (defun focus-enter (manager level &key (reason :modal-push) (record-history nil))
   "在当前 active context 下压入 LEVEL（context 或已注册 id），active 移到新 level。

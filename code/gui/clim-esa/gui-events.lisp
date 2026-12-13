@@ -49,6 +49,13 @@ EVAL-LOG。"
       (setf (frame-main-surface-pane frame) pane
             (frame-main-surface-session frame)
             (eikonal.editor.surface:document-surface-session pane))))
+  ;; UC2：主编辑焦点从开窗起就是 FM4 active path 的叶子。没有这一步时，manager
+  ;; 只有注册过的 pane context、active-id 仍是 NIL，CURRENT-BINDING 也就没有叶子；
+  ;; 点击/C-x o 之后才“突然”出现。放在 adopt-frame 的末尾，pane/session 已就位。
+  (let ((main (frame-main-surface-pane frame)))
+    (when (typep main 'eikonal.editor.surface:document-surface-pane)
+      (with-noted-errors ()
+        (eikonal.editor.surface:frame-focus-activate-pane frame main))))
   ;; T8d-3：语法视图层已删；窗格不再需要登记 view（标签表来自 FRAME-BUFFER-ORDER）。
   frame)
 

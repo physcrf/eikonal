@@ -157,12 +157,13 @@
                       (wait-until
                        (lambda ()
                          (null (gethash *frame* eikonal.editor.base::*isearch-focuses*)))))
-               (check "接受后 caret 停在 beta 起点"
-                      (let ((caret (eikonal.editor.surface:document-surface-caret
-                                    (getf *setup* :pane)))
-                            (expected (eikonal.buffer:document-line-column-position
-                                       (getf *setup* :buffer) 0 start)))
-                        (eikonal.document:position= caret expected)))
+               (let ((caret (eikonal.editor.surface:document-surface-caret
+                             (getf *setup* :pane)))
+                     (expected (eikonal.buffer:document-line-column-position
+                                (getf *setup* :buffer) 0 start)))
+                 (check "接受后 caret 停在 beta 起点"
+                        (eikonal.document:position= caret expected)
+                        (format nil "caret=~s expected=~s" caret expected)))
                (check "接受后 port focus 恢复"
                       (eq before (eikonal.clim:port-keyboard-input-focus port)))
                ;; 取消路径：回到 origin，C-s zzz ESC 回 origin。

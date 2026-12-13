@@ -242,12 +242,17 @@ code; a deferred entry means a worker asked and the frame thread drew."
          (owner (and focus (with-noted-errors ()
                              (eikonal.editor.base:focus-target-owner focus))))
          ;; FM1.2/1.3：问题框的 modal binding 与最后一次 transition 也是焦点状态
-         ;; 的一部分（C17：回答“为什么是这个焦点”）。
+         ;; 的一部分（C17：回答“为什么是这个焦点”）。UC2：编辑焦点（:editor）时
+         ;; :binding 报主编辑 frame 的 manager 叶子投影；聊天输入/对话区不在这张
+         ;; manager 的 pane 表里（windows 排除了输入框），没有叶子可报。
          (question-frame (with-noted-errors ()
                            (eikonal.editor.base::frame-question-focus frame)))
-         (binding (and question-frame
-                       (with-noted-errors ()
-                         (eikonal.focus:current-binding question-frame))))
+         (binding (or (and question-frame
+                           (with-noted-errors ()
+                             (eikonal.focus:current-binding question-frame)))
+                      (and (eq kind :editor)
+                           (with-noted-errors ()
+                             (eikonal.editor.surface:frame-focus-binding frame)))))
          (transition (and question-frame
                           (with-noted-errors ()
                             (eikonal.focus:frame-last-transition question-frame))))

@@ -150,9 +150,11 @@ buffer 文本、markdown blocks、聊天摊平属性、text index、layout cache
   site/pane/view-state 都是投影；focus 投影协议已接进 GUI 几何/命中/damage。
   I10 的 `.md` 部分仍有跨仓第二份文本（`:raw`/`:plain`/整文件 `source`），
   单独开 `eikonal.markdown` 窗口；M1 结论按“audited + 合同落盘”写。FM4 已完成
-  L2 binding 叶子；UC1.8 拆出的 **UC2** 只待把 cursor/selection/goal 接进叶子，
-  尚未开窗。状态见 [UC1 任务页（batch11）](archive/2026-12-archive-batch11.tar.gz)
-  §1.5/§8。
+  L2 binding 叶子；UC1.8 拆出的 **UC2 已完成（2026-12-13）**：binding/
+  binding-snapshot 带 anchor/selection-active-p/goal/marks，主编辑 `current-binding`
+  是 active path 叶子投影，A→B→A/OS 焦点/modal 不丢选区与 goal；见
+  [UC2 任务页（batch12）](archive/2026-12-archive-batch12.tar.gz)。
+  状态见 [UC1 任务页（batch11）](archive/2026-12-archive-batch11.tar.gz) §1.5/§8。
 
 ## 6. 相关
 

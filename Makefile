@@ -256,6 +256,7 @@ focus-acceptance:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-shadow.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-pane-manager.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-modal-manager.lisp
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-focus-binding.lisp
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-document-navigable.lisp
 	# DC1：document cursor 纯层单位矩阵 / focus parity / fuzz + 1MB 性能
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-document-cursor-units.lisp

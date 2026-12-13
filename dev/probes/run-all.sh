@@ -62,6 +62,7 @@ probes=(
   check-focus-shadow
   check-focus-pane-manager
   check-focus-modal-manager
+  check-focus-binding
   check-document-navigable
   check-focus-scope
   check-focus-table

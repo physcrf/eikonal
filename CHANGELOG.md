@@ -13,6 +13,25 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 UC2 binding 状态接入（完成；归档 batch12）**：把 UC1 的
+  cursor/selection/goal 接进 FM4 的 binding 叶子，不重建 binding/port。
+  `binding`/`binding-snapshot` 加 `anchor`/`selection-active-p`/`goal`/`marks`；
+  `activate-binding` 的新叶子快照与 `%snapshot-binding` 都带状态，
+  `%binding-from-snapshot` 恢复时写回 live cursor（location 不在这里回写）。
+  `focus-context` 加 `selection-active-p`，快照/恢复不再从 `(consp selection)` 反推。
+  新增 `focus-path-leaf-binding`/`focus-manager-binding`：active path 叶子 + live
+  cursor → 只读 `binding`；`current-binding` 加 `eikonal` 方法，主编辑 frame 的
+  `current-binding` 就是叶子；`adopt-frame :after` 激活主 pane，开窗即有叶子。
+  GUI 的 pane 快照改读 live cursor 并同步子环境快照，修掉 isearch accept 后被
+  `focus-leave` 恢复成搜索起点的回归；`isearch-focus-close` 在 manager leave 前
+  刷新 pane。`platform-ui :focus :binding` 在编辑焦点报叶子，问题框 modal 优先。
+  证据：`eikonal.focus/tests` 536/0；新探针 `check-focus-binding` 22/0；回归
+  pane-manager 15/0、question 44/0、mx 11/0、isearch 19/0、os-focus 17/0、
+  multi-frame 10/0、selection 40/0、caret-point 17/0；`make test-fast` 536/0、
+  `make test` 383/0；port 写点 0、binding-stack 兼容引用 23 未增长、
+  `eikonal.focus` 导出 428→441、context 写点 43→45（goal 1→2，新写点是
+  binding 快照恢复）。未跑活窗 L3、`make smoke`。
+
 - **2026-12-13 中间文件清理 / batch11 归档 / 文档对齐**：CG6、FM4、UC1 三份已完成
   任务页打包进
   `documentation/archive/2026-12-archive-batch11.tar.gz`，从 `tasks/` 移除并在

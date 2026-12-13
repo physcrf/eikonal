@@ -2,7 +2,7 @@
 
 > 2026-11-03（2026-11-06 补 UD1/WB1/EV1/Q1 批次；2026-11-21 归档 DL1 并打包 batch2；
 > 2026-11-30 打包 batch3/batch4 与 0.1–0.2 发布说明；2026-12-03 打包 batch5 与
-> 2026-12 批次；2026-12-13 打包 batch11：CG6/FM4/UC1）。归档文档**只读**：保留当时的
+> 2026-12 批次；2026-12-13 打包 batch11：CG6/FM4/UC1，batch12：UC2）。归档文档**只读**：保留当时的
 > 计划、判断与验收，不再随代码更新。
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)；
 > 要领任务看 [../tasks/README.md](../tasks/README.md)。
@@ -33,6 +33,8 @@
 > MM1、DR1、UP1、CG5、CG3，含 5 张 live 截图）与
 > [2026-12-archive-batch11.tar.gz](2026-12-archive-batch11.tar.gz)（2026-12-13 打包的
 > 3 份已完成任务：CG6、FM4、UC1；投影运行时/焦点上下文图/光标统一）与
+> [2026-12-archive-batch12.tar.gz](2026-12-archive-batch12.tar.gz)（2026-12-13 打包的
+> 1 份已完成任务：UC2；binding 状态接入）与
 > [2026-12-archive-reviews.tar.gz](2026-12-archive-reviews.tar.gz)（2026-12-08 打包的
 > 2 份审查报告：2026-11-23 自开发评估、2026-12-04 大文档 + knowledge 链接审查）与
 > [2026-11-archive-reviews.tar.gz](2026-11-archive-reviews.tar.gz)（2026-11-21 打包的
@@ -330,8 +332,8 @@ CG3 十五份已完成任务文件与 5 张 live 截图打包在
 
 CG6、FM4、UC1 三份已完成任务文件打包在
 [2026-12-archive-batch11.tar.gz](2026-12-archive-batch11.tar.gz)；包内文件名保持原名。
-`tasks/` 只留 EM4（取消留档）与 `bugs/`（独立 ledger）；当前队列清空，下一步 UC2
-（UC1.8 的 binding 状态接入）开窗前先建任务文件。三份任务页的显式偏差以包内
+`tasks/` 只留 EM4（取消留档）与 `bugs/`（独立 ledger）；当前队列清空，UC2
+（UC1.8 的 binding 状态接入）已在 batch12 完成。三份任务页的显式偏差以包内
 「结果」一节为准，当前实现状态以 [../status.md](../status.md)、[../focus-model.md](../focus-model.md)
 与 [../model-and-interaction.md](../model-and-interaction.md) 为准。
 
@@ -340,6 +342,17 @@ CG6、FM4、UC1 三份已完成任务文件打包在
 | [2026-12-12-CG6-clim-projection-runtime.md](2026-12-archive-batch11.tar.gz) | CLIM 投影运行时：唯一 damage 队列、projection-pane、caret/selection decoration、interaction target、focus routing API | 完成（带偏差，2026-12-12）；CLIM test 2216/0、新探针 12/11/18/10/11/8 全绿；presentation 有效性与活窗 L3 未做 | [../clim-foundation.md](../clim-foundation.md)、[../focus-model.md](../focus-model.md)；`eikonal.clim` `8bce104` |
 | [2026-12-12-FM4-focus-context-graph.md](2026-12-archive-batch11.tar.gz) | 焦点上下文图：context 树 + active path + modal layer、scope 代数、binding 叶子、path 事务/queue/deferred、port 迁移 | 完成（带偏差，2026-12-13）；F4.0–F4.7；binding-stack 作为叶子兼容缓存保留；port 写点 0、导出 428；活窗 L3 未跑 | [../focus-model.md](../focus-model.md)、[../interaction-state.md](../interaction-state.md)；`code/focus/manager.lisp`、`code/gui/clim-esa/focus-target.lisp` |
 | [2026-12-12-UC1-document-cursor-projection.md](2026-12-archive-batch11.tar.gz) | document/cursor/selection/projection 根基统一：UC0–UC1.7，UC1.8 拆 UC2，UC1.9 收口 | 完成（带偏差，2026-12-12）；cursor/selection/goal 单真、document-focus-view、damage adapter；活窗 L3 未跑；`.md` 第二份文本跨仓遗留 | [../model-and-interaction.md](../model-and-interaction.md)、[../document-model.md](../document-model.md)、[../caret.md](../caret.md) |
+
+## 2026-12-13 归档批次（batch12）
+
+UC2 一份已完成任务文件打包在
+[2026-12-archive-batch12.tar.gz](2026-12-archive-batch12.tar.gz)；包内文件名保持原名。
+UC1.8 拆出的 L2 binding 状态接入：cursor/selection/goal 进 FM4 的 binding 叶子；
+`tasks/` 当前队列清空。任务页的显式偏差以包内「结果」一节为准。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-13-UC2-binding-state.md](2026-12-archive-batch12.tar.gz) | binding/binding-snapshot 带 cursor 的 anchor/selection-active-p/goal/marks；active path 叶子投影；主编辑 `current-binding`；A→B→A/OS 焦点不丢状态 | 完成（2026-12-13，带偏差）；`eikonal.focus/tests` 536/0、`check-focus-binding` 22/0、`make test-fast` 536/0、`make test` 383/0；port 写点 0、导出 441；活窗 L3/`make smoke` 未跑 | [../focus-model.md](../focus-model.md)、[../model-and-interaction.md](../model-and-interaction.md)、[../status.md](../status.md)；`code/focus/types.lisp`、`code/gui/clim-esa/focus-pane-manager.lisp`、[../../dev/probes/check-focus-binding.lisp](../../dev/probes/check-focus-binding.lisp) |
 
 ## 已清空的路线图（2026-11-27）
 
