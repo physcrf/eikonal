@@ -137,6 +137,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-focus-port-writes.py` | FM1.6/FM4：`port-keyboard-input-focus` 直接写点清单与棘轮（当前 **0**；调用点已迁 CG6.5 API；`dev/focus-port-writes.json`，只降不升） |
 | `check-cursor-writes.py` | FM1.5/UC1：`view-state-caret`/`edit:point`/`edit:move-cursor-to-line` 直写清单与棘轮（当前 total 26，基线 28；`dev/cursor-writes.json`，只降不升；`make cursor-writes[-check]`） |
 | `check-focus-rederive.py` | FM1.6 前置：`current-window`/`present-window` 二次推导清单与棘轮（total 16，`dev/focus-rederive.json`，只降不升；`make focus-rederive[-check]`） |
+| `check-focus-writes.py` | D5 P4：`focus-target`/聊天/编辑/帮助可见性直接 setf 写点棘轮（当前 **4**，全部在 `focus-target.lisp`；`dev/focus-writes.json`，只降不升；`make focus-writes[-check]`） |
 | `check-focus-protocol.lisp` | FM1.1：`eikonal.focus` 纯层协议——组件顺序、导出面基线、套件 292/0、1000 次每键移动不构造 transition/plan（23 项） |
 | `check-text-pane-focus.lisp` | FM1.6/FM1.5：真实文本窗格输入 "abc"、←← →，caret 是 session 的规范 document position、唯一 active cursor、无 binding（24 项；离屏 frame） |
 | `check-focus-golden.lisp` | FM1.6：同一问题框两次打开的像素幂等（正文/浮层区，排除底部状态条）、取消后回到打开前、移行会变（5 项；离屏渲染，不是跨机 golden） |
@@ -147,7 +148,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-focus-unification.lisp` | FM1.6 第一片：纯层统一性矩阵（C1–C31 抽样 33 项）——新增一个假 picker 只声明 list-row/list-navigable/picker-model，全部走 eikonal.focus 通用 API；含 modal push/pop、嵌套排队、错误回滚、damage 幂等、async、条件/restart |
 | `check-focus-bench.lisp` | FM1.1/FM1.2 微基准：10MB+4 分窗每键 key→caret+delta、1000 行 picker 打开/过滤/滚动、每键不构造 transition/plan（记录，不是门禁） |
 | `check-focus-binding-legacy.py` | FM4 F4.7 静态棘轮：`frame-binding-stack`/`binding-stack` 兼容引用（基线 23，只降不升） |
-| `check-focus-context-writes.py` | FM4 F4.7 静态棘轮：context/active-id/active-path/owner/goal/chat-focus 直接 setf 写点（基线 43，只降不升） |
+| `check-focus-context-writes.py` | FM4 F4.7 静态棘轮：context/active-id/active-path/owner/goal/chat-focus 直接 setf 写点（基线 45，只降不升；基线文件 `dev/focus-context-writes.json`，与 D5 的 `focus-writes.json` 分开） |
 | `check-focus-queue.lisp` | FM4 F4.6 纯层：有效请求执行、已删目标丢弃、过期丢弃、同 context/reason 合并（4 项） |
 | `check-focus-degraded.lisp` | FM4 F4.6 纯层：deferred 只登记、damage 保留、repair 激活 leaf/幂等、下一次 transition 前 repair（6 项） |
 | `check-focus-modal-layer.lisp` | FM4 F4.3 纯层：push/pop modal、base-path 快照、parent=push 叶子、anchor/reanchor、LIFO、modal-from-scope 回 scope（9 项） |

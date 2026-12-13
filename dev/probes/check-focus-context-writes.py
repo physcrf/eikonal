@@ -12,6 +12,11 @@
 
 只降不升；F4.7 迁移后重写基线。
 
+基线在 `dev/focus-context-writes.json`。**不要**和 D5 的 `check-focus-writes.py`
+共用 `dev/focus-writes.json`：2026-12-13 之前两个脚本写同一路径，后跑的
+`--update` 会用自己的 schema 覆盖前一个，导致 `check-focus-writes.py --strict`
+读不到 `files` 而崩（不是写点增长）。
+
 Usage: python3 dev/probes/check-focus-context-writes.py [--list] [--strict] [--update]
 """
 from __future__ import annotations
@@ -23,7 +28,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE = ROOT / "dev" / "focus-writes.json"
+BASELINE = ROOT / "dev" / "focus-context-writes.json"
 
 PATTERNS = {
     "context": re.compile(r"\(\s*setf\s*\(\s*(?:eikonal\.focus:)?focus-context-[a-z0-9-]+"),

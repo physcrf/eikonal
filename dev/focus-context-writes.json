@@ -1,0 +1,30 @@
+{
+  "total": 45,
+  "by_file": {
+    "code/focus/manager.lisp": {
+      "active-id": 8,
+      "active-path": 8,
+      "context": 22,
+      "goal": 1
+    },
+    "code/focus/transaction.lisp": {
+      "goal": 1
+    },
+    "code/gui/clim-esa/focus-modal-manager.lisp": {
+      "context": 1
+    },
+    "code/gui/clim-esa/focus-pane-manager.lisp": {
+      "context": 3
+    },
+    "code/gui/clim-esa/focus-target.lisp": {
+      "chat-focus": 1
+    }
+  },
+  "categories": {
+    "active-id": 8,
+    "active-path": 8,
+    "chat-focus": 1,
+    "context": 26,
+    "goal": 2
+  }
+}

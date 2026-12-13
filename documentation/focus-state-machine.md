@@ -93,7 +93,9 @@ chat-visible=3、help-full-window=2**；原 28 → 9。
 4. **P3（done，2026-12-04）**：帮助/临时页的 owner push/pop 统一；帮助快速路径的
    几何恢复走 `relayout-frame :reflow-p nil`；`overlay-layer` 只留栈实现。
 5. **P4（静态部分 done）**：`dev/focus-writes.json` 记录基线 **4**；
-   `make focus-writes-check` 只降不升；改少了用 `--update` 重写。窗口验收仍待。
+   `make focus-writes-check` 只降不升；改少了用 `--update` 重写。FM4 的 context
+   写点另有 `dev/focus-context-writes.json`（基线 45），两个脚本不要共用一个
+   基线文件。窗口验收仍待。
 
 ## 6. 验证
 
@@ -119,11 +121,18 @@ chat-visible=3、help-full-window=2**；原 28 → 9。
 `make test` TEST-OK；`make smoke` **5/5 通过**；`eikonal.eikon make test` 17/17。
 **没有开窗逐条验收** P2b/P3 的行为变化；P2a 本身是纯替换。
 
-## 9. P4 静态棘轮（2026-12-04）
+## 9. P4 静态棘轮（2026-12-04；2026-12-13 基线拆分）
 
 `python3 dev/probes/check-focus-writes.py --strict` 对比 `dev/focus-writes.json`
-（当前 total 9、按文件/类别）；增长则 exit 1。`make focus-writes-check` 是入口，
-`make focus-writes` 仍只报告。窗口逐条验收（Esc/帮助/临时页/M-x）未做。
+（当前 total **4**、按文件/类别）；增长则 exit 1。`make focus-writes-check` 是入口，
+`make focus-writes` 仍只报告。
+
+**2026-12-13**：FM4 的 `check-focus-context-writes.py` 原先也把基线写进
+`dev/focus-writes.json`（用 `total`/`by_file`/`categories` schema），后跑的
+`--update` 会让 `check-focus-writes.py --strict` 读不到 `files` 而 KeyError。
+现在 context 写点用 `dev/focus-context-writes.json`（当前 total 45），D5 的
+`dev/focus-writes.json` 恢复为 4；两个脚本各自 `--update`、各自 `--strict`。
+窗口逐条验收（Esc/帮助/临时页/M-x）未做。
 
 ## 10. P2b/P3 结果（2026-12-04）
 

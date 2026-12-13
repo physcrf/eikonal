@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 焦点写点审计基线拆分（工具修复）**：`check-focus-writes.py`（D5
+  focus-target/可见性写点，基线 **4**）与 `check-focus-context-writes.py`（FM4
+  context 写点，基线 **45**）原先共用 `dev/focus-writes.json`；后跑的 `--update`
+  用 `total`/`by_file`/`categories` 覆盖 D5 的 `files` schema，`make
+  focus-writes-check` 因此 KeyError。context 写点改用
+  `dev/focus-context-writes.json`，D5 的 `dev/focus-writes.json` 恢复为 4
+  （与 [focus-state-machine.md](documentation/focus-state-machine.md) P4 记录一致）。
+  验证：四个静态棘轮 `focus-writes` 4/4、`focus-context-writes` 45、
+  `focus-port-writes` 0、`focus-rederive` 16 全部通过。
+
 - **2026-12-13 聊天顶栏改为「自开发模式」，不再画 rdev / live（L1）**：自开发回路
   （`runtime-dev` / `runtime-dev-lite`）下 AI 状态栏的模式段从「标准模式」改成
   「自开发模式」，动作空间短标签 `rdev` / `rdev-l` 由它承担、不再单独画，LV1 的
