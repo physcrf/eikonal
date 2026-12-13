@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 聊天时间标签 `DejaVuSans.ttf ... is closed`（fixed）**：活 image 的
+  signal 栈是 `TEXT-STYLE-MAPPING → FONT-GLYPH-INFO → FILE-POSITION`，读的是一个
+  已关闭的 loader stream。根因是 `invalidate-port-font-cache` 立即
+  `close-font-loader`；在途重画刚解析到的字体可能在绘制中途被关。`eikonal.clim`
+  改为**晚一代关闭**：当前代 loader 留到下一次失效再关，`destroy-port` 一次关两代。
+  eikonal.clim `85e259e`，`dev/deps.sexp` 已同步；上一版「先失效 layout → bump
+  epoch」的顺序保留（减少旧 layout 复用），但真正关 stream 的是这一处。新探针
+  `check-font-cache-deferred-close` **6/0**；`make test` **383/0**、
+  `EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**。
+
 - **2026-12-13 聊天转录 `DejaVuSans.ttf ... is closed`（fixed，待活窗复验）**：
   运行中字体刷新先把 port font cache 关掉（`invalidate-port-font-cache` 会
   `close-font-loader`），再让仍持有旧 font 的 layout 重画，于是
