@@ -20,7 +20,7 @@
 | # | 切片 | 状态 | 文件 |
 | - | --- | --- | --- |
 | BL1.1 | 工单对象 + 落盘 + 状态机 + ledger 渲染 | 完成（探针 31/0） | `code/chat/bug-ticket.lisp`、`code/chat/packages.lisp`、`code/chat/eikonal.chat.asd` |
-| BL1.2 | `bug` 平台工具（open/capture/update/list/close） | 未开工 | `harness-tool-registration-platform.lisp`、动作空间允许集 |
+| BL1.2 | `bug` 平台工具（open/capture/update/list/close） | 完成（活镜像走通，`78edea79`） | `code/gui/clim-esa/platform-command.lisp`、`harness-tool-registration-platform.lisp`、`harness-tool-registration.lisp`、`harness-mode.lisp`、`harness-platform-query.lisp` |
 | BL1.3 | 症状入口：`bug {op:"capture"}` 抓现场 + ticket/crash 进 case brief 与上下文 | 未开工 | `harness-case-brief.lisp`、`harness-context-providers.lisp` |
 | BL1.4 | 收口一次完成：`repair-verify close:true` 写 ledger + 探针登记 + 提交 | 未开工 | `harness-tool-registration-platform.lisp` |
 
@@ -41,7 +41,10 @@
   钉住：开票/落盘/round-trip/现场不被空抓拍抹掉/列表排序/坏文件跳过/状态前进/
   ledger 渲染与不覆盖/票号路径穿越。
 - 构建：`EIKONAL_RUN=0 ./run.sh --source`；`make test`。
-- 未跑：活窗口（BL1.2 之后才有工具可用；届时在 `./run.sh` 里让 agent 自己开一张票）。
+- 已跑（BL1.2）：重启后的活窗口。`lisp-inspect {op:"tool-surface"}` 看到 `bug`；
+  动作空间 `runtime-dev` 22 → **23**、`repair` 10 → **11**（`lite` 仍 7）；
+  `open → capture → list → update → close` 在活镜像里走通（票
+  `20261213-221330-1680`，ledger 落在 `documentation/tasks/bugs/`）。
 
 ## 5. 结果
 
@@ -59,7 +62,38 @@ BL1.1（2026-12-13，提交 `f838ed5e`）：
   `:scene`/`:ui-state`/`:output-records`/`:paint-trace`），再注册 `bug` 工具并同步
   动作空间允许集与计数检查；这一片需要活窗口验工具面，交给镜像内的会话更合适。
 
+BL1.2（2026-12-13，提交 `78edea79`，镜像内会话）：
+
+- 改动五处：`:bug` / `:bug-capture` 进 `platform-command.lisp` 的分派（`+platform-frame-local-ops+`
+  加 `:bug-capture`，capture 在 frame 线程抓 scene / ui-state / output-records /
+  paint-trace，空手抓拍不覆盖旧现场；close 把 ledger 写到
+  `<checkout>/documentation/tasks/bugs/`）；`bug` 工具定义与注册
+  （`harness-tool-registration-platform.lisp` / `harness-tool-registration.lisp`，
+  op 缺省 `list`，输出 `bug-ticket-one-line`）；允许集 `repair` 10→11、
+  `runtime-dev` 22→23；审批面把 `bug` 归进 `+NO-APPROVAL-AGENT-TOOLS+`（写票文件，
+  不碰源码/image）；文档手抄计数（status.md / AGENTS.md / README.md）。
+- 顺手补的既有红：`check-approval-surface` 的覆盖表漏了 `run-probe`（父提交上
+  `allowed=22 covered=21` 本来就红），补上后 25/0。
+- 跑过：`check-bug-ticket` **31/0**、`check-action-space-lists` **OK**、
+  `check-approval-surface` **25/0**、`EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**
+  （0 own compile warnings）。
+- 活窗口（重启后 `boot-4006159951-52A9DC`，`drift=NONE`）：`lisp-inspect {op:"tool-surface"}`
+  `:allowed(23)` 含 `bug`；`action-space-allowed-tools :repair` = 11（含 `bug`）、
+  `:runtime-dev` = 23、`:runtime-dev-lite` 仍 7。工具侧走完
+  `open → capture → list → update → close`：票 `20261213-221330-1680` 落盘到
+  `~/.eikonal.d/bugs/`（13 994 字节），现场四段都非空（scene 1917 / state 4550 /
+  records 1840 / paint-trace 5059 字符），`update` 推到 `verified`、`close` 记
+  commit `00f8773a` 并渲染出 ledger
+  `documentation/tasks/bugs/2026-12-13-bl1-2-bug.md`（217 行：状态/现场四段/假设
+  表/验收/备注）。冒烟那张 ledger 记完就删了（`bugs/` 只放真 bug 的账本），票本身
+  留在状态目录里。
+- 遗留：BL1.3（症状入口 + case brief/context）、BL1.4（`repair-verify close:true`）
+  未开工。`bug` 目前不进 `runtime-dev-lite`：那一档是「7 个常用工具」，开票属于
+  自开发回路。
+
 ## 6. 交接（BL1.2 给镜像内会话，2026-12-13）
+
+> 已由镜像内的会话完成（`78edea79`，结果见 §5 BL1.2）。这一节留作当时的交接记录。
 
 BL1.1 已由外部会话提交（`a04e6c2d`）。BL1.2 需要活窗口验工具面，交给镜像内的会话：
 
