@@ -207,7 +207,7 @@ FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测
   (values))
 
 (defun refresh-font-state-after-change (&optional frame)
-  "字体/样式配置在运行中变了：清 font cache、全局 layout，重画现有窗格。
+  "字体/样式配置在运行中变了：先失效 layout，再清 font cache、bump epoch，重画。
 
 配置通常在建 frame 前跑；这条路径是给运行中的 `set-body-font-family' /
 `define-font-profile' / 主题启停用的，避免文本按旧 face/映射继续画。FRAME 缺省
@@ -216,22 +216,29 @@ FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测
                    (and (boundp 'eikonal.clim:*application-frame*)
                         eikonal.clim:*application-frame*))))
     (when (and frame (typep frame 'eikonal))
-      (ignore-errors
-        (eikonal.clim.truetype:invalidate-port-font-cache
-         (eikonal.clim:port frame)))
-      (eikonal.typesetting:layout-invalidate-all)
-      (dolist (pane (if (fboundp 'theme-frame-panes)
-                        (theme-frame-panes frame)
-                        (ignore-errors (eikonal.clim:frame-panes frame))))
-        (when (%surface-typep pane "DOCUMENT-SURFACE-PANE")
-          (ignore-errors (%invalidate-document-surface-layout pane))
-          (ignore-errors (%refresh-document-surface pane))))
-      ;; APPLY-FONT-STATE 会先装 face/重建 text style；中间那次整帧重画等最后
-      ;; APPLY-FONT-STATE-TO-PANES 一起做（TF1.5：一次主题启停只画一遍）。
-      (unless (and (boundp '*apply-font-state-in-progress*)
-                   *apply-font-state-in-progress*)
+      (let ((in-progress (and (boundp '*apply-font-state-in-progress*)
+                              *apply-font-state-in-progress*)))
+        (eikonal.typesetting:layout-invalidate-all)
+        (dolist (pane (if (fboundp 'theme-frame-panes)
+                          (theme-frame-panes frame)
+                          (ignore-errors (eikonal.clim:frame-panes frame))))
+          (when (%surface-typep pane "DOCUMENT-SURFACE-PANE")
+            (ignore-errors (%invalidate-document-surface-layout pane))))
+        ;; **先失效 layout、再 bump epoch、最后清字体缓存。** 清缓存是唯一
+        ;; 让旧 loader 不可用的动作；放在最后，任何并发重画在此之前要么用还
+        ;; 开着的旧字体，要么已经因为 epoch 变了而按新 key 重排，不会拿旧
+        ;; layout 去读 closed stream（2026-12-13 聊天转录的 DejaVuSans.ttf
+        ;; 一直在报这个）。in-progress 时由 APPLY-FONT-STATE 统一重画。
+        (when (fboundp 'bump-style-epoch)
+          (bump-style-epoch :font-p t))
         (ignore-errors
-          (eikonal.clim:redisplay-frame-panes frame :force-p t))))
+          (eikonal.clim.truetype:invalidate-port-font-cache
+           (eikonal.clim:port frame)))
+        ;; APPLY-FONT-STATE 会先装 face/重建 text style；中间那次整帧重画等最后
+        ;; APPLY-FONT-STATE-TO-PANES 一起做（TF1.5：一次主题启停只画一遍）。
+        (unless in-progress
+          (ignore-errors
+            (eikonal.clim:redisplay-frame-panes frame :force-p t)))))
     t))
 
 (defun set-window-font-profile (profile &optional (window (eikonal.clim.esa.frame:current-window)))

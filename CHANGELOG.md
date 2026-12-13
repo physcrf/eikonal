@@ -13,6 +13,16 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-13 聊天转录 `DejaVuSans.ttf ... is closed`（fixed，待活窗复验）**：
+  运行中字体刷新先把 port font cache 关掉（`invalidate-port-font-cache` 会
+  `close-font-loader`），再让仍持有旧 font 的 layout 重画，于是
+  `chat-presentation-paint` / `document-surface-paint` 读到 closed stream。
+  现在 [global-command-table.lisp](code/gui/clim-esa/base/global-command-table.lisp)
+  的顺序改成「先失效 layout → 清缓存 → bump `*font-epoch*` → 重画」；隐藏/未挂进
+  布局的聊天转录也在下次显示时按新 key 重排。`check-font-scopes` **28/0**、
+  `check-chat-live` **5/0**、`EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**；
+  真实活窗要重启后复验。
+
 - **2026-12-13 输入「继续」回车后闪退（fixed）**：聊天卡片装饰 pass 里
   `CHAT-COMPOSER-SYNC-TASK-BUTTONS` 会移动任务条动作按钮，`(setf
   sheet-transformation)` 触发 composer 重画，`:after` 又调装饰 pass，形成无界递归；
