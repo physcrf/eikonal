@@ -1431,6 +1431,83 @@ the whole form. DRY-RUN previews the diff; SAVE/LOAD default false."
                                    :cwd (%editor-arg args "cwd")))))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 工单（BL1.2）：一个症状一张票，跨回合活着
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 票的机器状态在 EIKONAL.CHAT 的 BUG-TICKET.LISP（`<状态目录>/bugs/<id>.sexp`），
+;;; 现场由平台在 frame 线程上抓（`:bug-capture`）。这里只做两件事：参数 → op，
+;;; 结果 → 一行/一列文本。不存票、不写索引：目录就是清单，ledger 只在 close 时
+;;; 由 BUG-TICKET-WRITE-LEDGER 渲染一次。
+
+(defun %bug-tool-text (op value)
+  "把 `bug` 查询返回的 plist 渲染成模型读的文本。
+LIST 一票一行（新→旧），其余给出那一张票的行；CLOSE 多一行 ledger 路径。"
+  (case op
+    (:list
+     (let ((tickets (getf value :tickets)))
+       (if (null tickets)
+           "没有工单。"
+           (with-output-to-string (out)
+             (format out "~d 张工单（新→旧）：~%" (length tickets))
+             (dolist (ticket tickets)
+               (format out "  ~a~%" (chat:bug-ticket-one-line ticket)))))))
+    (t
+     (let ((ticket (getf value :ticket))
+           (ledger (getf value :ledger)))
+       (with-output-to-string (out)
+         (format out "~a~%"
+                 (if ticket
+                     (chat:bug-ticket-one-line ticket)
+                     "（没有票）"))
+         (when (and ledger (plusp (length ledger)))
+           (format out "ledger：~a~%" ledger)))))))
+
+(defun %editor-tool-bug-definition ()
+  "The `bug' ticket tool (BL1.2): open / capture / list / update / note / close."
+  (%editor-tool
+   "bug"
+   "The ticket of this development loop: one symptom, one ticket, alive across turns and restarts. op=open (TITLE/SYMPTOM/KIND) writes `<state-dir>/bugs/<id>.sexp`; op=capture saves the CURRENT window's scene, editor state, output records and paint trace into ticket ID (frame thread); op=list shows tickets newest-first (optional STATUS filter); op=update advances STATUS (open → reproducing → patching → verified → closed, forward only) and/or appends NOTES; op=note appends NOTES only; op=close finalises the ticket, records COMMIT and renders the ledger skeleton under documentation/tasks/bugs/. The ticket is machine state, the ledger is the human projection: keep hypotheses and ruled-out paths in the ledger, never copy state into prose."
+   (list "op"
+         (list "type" "string"
+               "description" "open | capture | list | update | note | close (default list).")
+         "id"
+         (list "type" "string"
+               "description" "Ticket id, e.g. 20261213-101500-0042 (from op=list).")
+         "title"
+         (list "type" "string" "description" "op=open: one-line title.")
+         "symptom"
+         (list "type" "string"
+               "description" "op=open: what the user reported, in their words.")
+         "kind"
+         (list "type" "string"
+               "description" "op=open: ui | layer | startup | data | perf | other.")
+         "status"
+         (list "type" "string"
+               "description" "op=update: open | reproducing | patching | verified | closed.")
+         "notes"
+         (list "type" "string"
+               "description" "op=update/note/close: free text appended to the ticket.")
+         "commit"
+         (list "type" "string"
+               "description" "op=close: the commit that closes the ticket."))
+   (lambda (args exec)
+     (let* ((op-text (string-downcase (%editor-arg args "op")))
+            (op-text (if (plusp (length op-text)) op-text "list"))
+            (op-key (intern (string-upcase op-text) :keyword))
+            (value (%platform-query
+                    (if (string= op-text "capture") :bug-capture :bug)
+                    (list :op op-text
+                          :id (%editor-arg args "id")
+                          :title (%editor-arg args "title")
+                          :symptom (%editor-arg args "symptom")
+                          :kind (%editor-arg args "kind")
+                          :status (%editor-arg args "status")
+                          :notes (%editor-arg args "notes")
+                          :commit (%editor-arg args "commit"))
+                    exec)))
+       (list "text" (%bug-tool-text op-key value))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; repair-verify: one call for the whole acceptance loop (EM3 S2)
 ;;; ---------------------------------------------------------------------------
 ;;;

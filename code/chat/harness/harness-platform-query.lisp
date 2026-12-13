@@ -157,7 +157,7 @@ describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lis
 也不在这里（它们不是只读），另有免审批口径，见 +NO-APPROVAL-AGENT-TOOLS+。")
 
 (defparameter +no-approval-agent-tools+
-  '("run-test" "run-audit" "lisp-build" "run-probe" "repair-verify")
+  '("run-test" "run-audit" "lisp-build" "run-probe" "repair-verify" "bug")
   "正常部署里不需要逐次审批的 agent 工具。
 
 五者都是例行验证/构建步骤，都**不是只读工具**：
@@ -169,6 +169,11 @@ describe/apropos/…/checkpoint/source-form 全部只读；`lisp-project` / `lis
     只写 `_eikonal-fasl`，从不装进 live image；
   * `repair-verify` 把上面几项串成一次验收（HEAD 探针 + 父提交探针 + image 回归），
     自己不写源码/证据。
+
+`bug`（BL1.2）是第六个，性质不同但要显式表态：它写的是**票文件**（
+`<状态目录>/bugs/<id>.sexp`）和 CLOSE 时的 ledger 骨架（`documentation/tasks/bugs/`），
+不碰源码、不碰 image、不起子进程。逐次问只是噪音：开票/推进状态本来就是这条
+自开发环路的例行记账。
 
 这是按用户要求给的显式例外，不是把它们归到只读类里（2026-12-10 依次：
 「run-test 需要审批」「run-audit 为什么也需要审批」「lisp-build 也需要审批了」）。

@@ -246,6 +246,124 @@ not a package."
       (funcall render pdf page :dpi dpi :root root))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 工单（BL1.2）：把「报症状」变成机器状态
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 票本身（形状、落盘、状态机、ledger 渲染）在 EIKONAL.CHAT 的 BUG-TICKET.LISP；
+;;; 这里只做两件事：把 op 分派到那套 API，以及在 **frame 线程**上抓现场。
+;;; 不复制真相：这里不存状态、不写索引；ledger 只在 CLOSE 时渲染一次，是给人读的
+;;; 投影（票 = 机器状态，ledger = 叙事，见任务页 §3）。
+
+(defparameter +bug-ticket-ops+ '("open" "capture" "list" "update" "note" "close")
+  "工单工具认得哪些 op；只是分派表，不是状态。")
+
+(defun platform-bug-op (value)
+  "把 op 规范成关键字；不认识就报错（不静默当成 :list —— 打错字不该悄悄开票）。"
+  (let ((name (cond ((null value) :list)
+                    ((keywordp value) value)
+                    ((symbolp value) (intern (string-upcase (symbol-name value)) :keyword))
+                    ((stringp value) (intern (string-upcase value) :keyword))
+                    (t (error "bug op 必须是关键字或字符串：~s" value)))))
+    (unless (member (string-downcase (symbol-name name)) +bug-ticket-ops+
+                    :test #'string=)
+      (error "未知的 bug op：~s（可选 ~{~a~^ / ~}）" value +bug-ticket-ops+))
+    name))
+
+(defun %bug-string (value)
+  "空字符串当作「没给」：工具的 JSON 参数缺省就是 \"\"，而票的空字段是 NIL。"
+  (and (stringp value) (plusp (length value)) value))
+
+(defun platform-bug-ledger-directory ()
+  "工单 ledger 的目录：`<checkout>/documentation/tasks/bugs/`。
+
+  仓库根和别的平台工具同口径（PLATFORM-EIKONAL-ROOT）；拿不到就给 NIL ——
+  CLOSE 就不写 ledger，也不去猜一个目录。"
+  (let ((root (platform-eikonal-root)))
+    (and root
+         (merge-pathnames
+          (make-pathname :directory '(:relative "documentation" "tasks" "bugs"))
+          root))))
+
+(defun %bug-field-text (value)
+  "现场字段 → 票里存的字符串（有界、可读）。
+
+  抓不到（NIL）就返回 NIL：BUG-TICKET-CAPTURE 只覆盖给了的字段，重试抓拍时第二次
+  空手而归不该把票里上一次的现场抹掉。"
+  (when value
+    (let ((*print-pretty* t)
+          (*print-right-margin* 100)
+          (*print-length* 200)
+          (*print-level* 8))
+      (with-output-to-string (out)
+        (write value :stream out)))))
+
+(defun platform-bug-capture-fields (frame)
+  "在 frame 线程上抓现场：scene / ui-state / records / paint-trace。
+
+  直接复用现成的平台查询：这几个读的都是 frame 状态，所以 :bug-capture 必须在
+  frame-local 集里（见 +PLATFORM-FRAME-LOCAL-OPS+）。"
+  (unless frame
+    (error "NO_FRAME: bug {op:\"capture\"} 要在 frame 线程上抓现场；当前没有窗口。"))
+  (list :scene (%bug-field-text (platform-scene frame))
+        :state (%bug-field-text (platform-ui-state frame))
+        :records (%bug-field-text (platform-output-records frame))
+        :paint-trace (%bug-field-text (platform-paint-trace frame :limit 20))))
+
+(defun platform-bug-ticket-by-id (id)
+  "按票号读票；ID 缺失或没有这张票都报错（不静默返回 NIL 给上层拼）。"
+  (let ((id (%bug-string id)))
+    (unless id
+      (error "BUG_TICKET_ID_MISSING: 这个 op 需要 :id（票号见 bug {op:\"list\"}）。"))
+    (or (eikonal.chat:bug-ticket-load id)
+        (error "BUG_TICKET_NOT_FOUND: 没有票 ~a（见 bug {op:\"list\"}）。" id))))
+
+(defun platform-bug (args frame)
+  "工单 op 的分派：open / capture / list / update / note / close。
+
+  返回 plist（和别的平台查询一样是机器面）：`(:ticket …)`、`:list` 给
+  `(:tickets …)`、CLOSE 多一个 `:ledger`。文本渲染在 harness 的 `bug` 工具里。"
+  (let* ((op (platform-bug-op (getf args :op)))
+         (notes (%bug-string (getf args :notes)))
+         (status (%bug-string (getf args :status))))
+    (case op
+      (:open
+       (list :ticket
+             (eikonal.chat:make-bug-ticket
+              :title (%bug-string (getf args :title))
+              :symptom (%bug-string (getf args :symptom))
+              :kind (%bug-string (getf args :kind)))))
+      (:capture
+       (let ((ticket (platform-bug-ticket-by-id (getf args :id))))
+         (list :ticket
+               (apply #'eikonal.chat:bug-ticket-capture ticket
+                      (platform-bug-capture-fields frame)))))
+      (:list
+       (list :tickets (eikonal.chat:bug-ticket-list :status status)))
+      (:update
+       (let ((ticket (platform-bug-ticket-by-id (getf args :id))))
+         (when status
+           (eikonal.chat:bug-ticket-set-status ticket status))
+         (when notes
+           (eikonal.chat:bug-ticket-note ticket notes))
+         (list :ticket ticket)))
+      (:note
+       (let ((ticket (platform-bug-ticket-by-id (getf args :id))))
+         (unless notes
+           (error "BUG_TICKET_NOTE_EMPTY: note 需要 :notes。"))
+         (list :ticket (eikonal.chat:bug-ticket-note ticket notes))))
+      (:close
+       (let ((ticket (platform-bug-ticket-by-id (getf args :id))))
+         (when notes
+           (eikonal.chat:bug-ticket-note ticket notes))
+         (multiple-value-bind (closed ledger)
+             (eikonal.chat:bug-ticket-close
+              ticket
+              :commit (%bug-string (getf args :commit))
+              :ledger-directory (platform-bug-ledger-directory))
+           (list :ticket closed
+                 :ledger (and ledger (namestring ledger)))))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 统一入口（聊天桥只认这一个函数）
 ;;; ---------------------------------------------------------------------------
 
@@ -253,6 +371,9 @@ not a package."
   '(:commands :command :where-is :modes :buffer :selection :node-at-point :document
     :output-records :ui-state :scene
     :inspect :debug-report :lisp-state
+    ;; BL1.2：抓现场读的是 frame 状态（scene/ui-state/records/paint-trace），
+    ;; 必须在 frame 线程上跑；:bug 的其余 op 只碰票文件，留在本线程。
+    :bug-capture
     ;; SF1：outline 读 buffer 文本、REPLACE-FORM 改它（必要时先打开文件），都要在
     ;; buffer 所在线程跑。READ-FILE 先查已打开 buffer，也放这里。
     :lisp-source-outline :lisp-source-form :lisp-source-replace-form
@@ -348,6 +469,10 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
                           :dry-run (getf args :dry-run)
                           :continue-on-error (getf args :continue-on-error)
                           :approval (or (getf args :approval) :ask)))
+    ;; BL1.2：工单。票的机器状态在 EIKONAL.CHAT；:bug-capture 是 frame-local
+    ;; （见 +PLATFORM-FRAME-LOCAL-OPS+），其余 op 只读写票文件。
+    (:bug (platform-bug args frame))
+    (:bug-capture (platform-bug args frame))
     (:page (platform-render-page (getf args :pdf) (or (getf args :page) 1)
                                  :dpi (or (getf args :dpi) 96)
                                  :root (platform-page-root frame)))

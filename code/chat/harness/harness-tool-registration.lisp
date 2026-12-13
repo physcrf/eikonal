@@ -175,6 +175,10 @@ editor installs it before any chat turn starts in practice.
        ;; wraps it for the HEAD/parent/test acceptance loop in one call.
        (list (%editor-tool-probe-definition)
              (%editor-tool-repair-verify-definition)
+             ;; BL1.2：工单工具。open/list/update/note/close 只碰票文件，无窗口也
+             ;; 能用；capture 走 frame-local 的 :bug-capture，没窗口时诚实地报
+             ;; NO_FRAME。
+             (%editor-tool-bug-definition)
              ;; EM4: delta edit + live probe + rollback.  Both are underlying
              ;; LISP-SOURCE definitions, hidden behind the merged LISP-SOURCE tool.
              (%editor-tool-patch-form-definition)

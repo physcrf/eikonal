@@ -64,6 +64,10 @@
     ("lisp-build" ("system" "eikonal.editor"))
     ("run-audit" ("name" "caret-diagnostics"))
     ("run-test" ("mode" "child"))
+    ;; EM3 起 run-probe 就在 +ACTION-SPACE-RUNTIME-DEV-EXTRA-TOOLS+ 里，这张表
+    ;; 一直漏了它（父提交上这条审计是红的：allowed=22 covered=21）。
+    ("run-probe" ("name" "check-bug-ticket.lisp"))
+    ("bug" ("op" "list"))
     ("eval" ("form" "(+ 1 2)"))))
 
 (defun action-space-constant (name)

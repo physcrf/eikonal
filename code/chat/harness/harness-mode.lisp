@@ -113,11 +113,13 @@ source-outline/source-form —— 自开发常用的镜像查询一个不少，s
 
 (defparameter +action-space-runtime-dev-extra-tools+
   '("lisp-eval" "lisp-load" "lisp-source"
-    "lisp-build" "run-audit" "run-test" "run-probe" "eval")
-  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 8 个写/审计工具。
+    "lisp-build" "run-audit" "run-test" "run-probe" "eval" "bug")
+  "`:runtime-dev` 在 editor-act ∪ runtime-read 之外多出来的 9 个写/审计工具。
 
 `lisp-eval` 合并 eval/eval-batch；`lisp-load` 合并 compile/compile-file/load-file/
 load-system；`lisp-source` 合并 source-replace-form/session-reset/session-replay。
+`bug` 是自开发闭环的工单（BL1.2）：open/capture/list/update/note/close 读写
+`<状态目录>/bugs/<id>.sexp`，capture 在 frame 线程抓现场。
 审批仍按 op 走（`compile` 逐次问；`eval` 与 load-*（含 `compile-file`）免审，
 2026-12-05 用户决定 compile-file 不弹审批，部署闸仍要求 EIKONAL_AGENT_RUNTIME_WRITE），
 见 %EDITOR-COMMAND-GATE 的 %EFFECTIVE-LIVE-TOOL。")
@@ -125,12 +127,13 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
 (defparameter +action-space-repair-tools+
   '("editor" "editor-present" "editor-act"
     "lisp-inspect" "lisp-eval" "lisp-load" "lisp-source"
-    "run-test" "run-probe" "repair-verify")
+    "run-test" "run-probe" "repair-verify" "bug")
   "`:repair` 的工具面：修一个已报告的 bug 所需的读取、编辑、验证。
 
 不挂 `lisp-build` / `run-audit` / `eval`：冷构建走 bash 的 make，隔离实验走
 `lisp-eval`；repair 模式要的是窄面，不是第二个 runtime-dev。web/goal/todo/子代理
-仍由 harness 树提供，不在这个平台工具集里。")
+仍由 harness 树提供，不在这个平台工具集里。`bug` 是这条环路的账本：修到哪一步、
+现场是什么，要跨回合活着（BL1.2）。")
 
 (defparameter +action-space-document-tools+
   '("editor" "editor-present" "editor-act")
