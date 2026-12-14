@@ -29,7 +29,11 @@ accumulate across frames.
    (cache-value :initarg :cache-value
                 :initform nil
                 :reader typeset-block-record-cache-value
-                :documentation "决定块是否需要重画的键（revision/epoch/width/fold…）。"))
+                :documentation "决定块是否需要重画的键（revision/epoch/width/fold…）。")
+   (paint-block-frames :initarg :paint-block-frames
+                       :initform t
+                       :reader typeset-block-record-paint-block-frames
+                       :documentation "创建时 `*PAINT-BLOCK-FRAMES*` 的快照。record 会在 display 的动态绑定之外 replay；不带着它 replay，聊天窗格里已经自己画了卡片底色的代码块会被通用块框再画一层（用户 2026-12-14 报「代码框里面多一个代码框」）。"))
   (:documentation "A document block as a CLIM displayed output record.
 
 The record's bounding rectangle comes from the layout box (width,
@@ -61,7 +65,8 @@ UPDATING-OUTPUT incremental redisplay; the record is a leaf (no children).
                  :y-position y
                  :painter painter
                  :unique-id unique-id
-                 :cache-value cache-value))
+                 :cache-value cache-value
+                 :paint-block-frames eikonal.typesetting:*paint-block-frames*))
 
 (defun add-typeset-block-record (stream layout &key (x 0) (y 0) painter unique-id cache-value)
   "Create a block record for LAYOUT and add it to STREAM's output history.
@@ -93,7 +98,9 @@ record is created but not added (caller can replay it itself).
             (%record-region-overlaps-p record region))
     (multiple-value-bind (x y) (clim:output-record-position record)
     (let ((painter (or (typeset-block-record-painter record)
-                       #'default-typeset-block-painter)))
+                       #'default-typeset-block-painter))
+          (eikonal.typesetting:*paint-block-frames*
+            (typeset-block-record-paint-block-frames record)))
       (funcall painter stream
                (typeset-block-record-layout record)
                (+ x (or x-offset 0))
