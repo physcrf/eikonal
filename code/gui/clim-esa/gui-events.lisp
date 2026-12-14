@@ -103,6 +103,80 @@ EVAL-LOG。"
                 (note-startup-frame-snapshot frame (format nil "~dms" (round (* 1000 elapsed))))))))
         :name "startup frame snapshot")))))
 
+;;; ---------------------------------------------------------------------------
+;;; 启动期 frame 线程停顿看门狗
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户 2026-12-14「刚启动 eikonal 的时候输入框会很卡顿，打字都卡，等一会就好了」。
+;;; 首帧像素那两条只能说明「什么时候画出了什么」，说明不了 frame 线程被谁占着。这里
+;;; 在前 12 秒里每 50ms 往 frame 线程排一个定时事件：事件被处理时比「该到点」晚了多少，
+;;; 就是那一刻 frame 线程被别人占了多久。查完就自动停，日志落在 startup-frame.txt。
+
+(defvar *startup-stall-log* nil
+  "启动期停顿记录，最近在前：(:at-ms 距启动毫秒 :late-ms 迟到毫秒)。")
+(defvar *startup-stall-due* nil "下一次该被处理的时刻（internal-real-time）。")
+(defvar *startup-stall-origin* nil "开始测量的时刻。")
+(defvar *startup-stall-until* nil "测到这个时刻为止；NIL = 已停。")
+(defparameter +startup-stall-interval+ 0.05)
+(defparameter +startup-stall-threshold-ms+ 100)
+(defparameter +startup-stall-window-seconds+ 12.0)
+
+(defclass startup-stall-probe-event (eikonal.clim:timer-event) ())
+
+(defun startup-stall-ms (from to)
+  (round (* 1000 (- to from)) internal-time-units-per-second))
+
+(defun startup-stall-schedule (sheet)
+  (setf *startup-stall-due*
+        (+ (get-internal-real-time)
+           (round (* +startup-stall-interval+ internal-time-units-per-second))))
+  (eikonal.clim.extensions:schedule-event
+   sheet
+   (make-instance 'startup-stall-probe-event :sheet sheet)
+   +startup-stall-interval+))
+
+(defun startup-stall-arm (frame)
+  "开始测启动期 frame 线程停顿；窗口没有 top-level sheet 时什么都不做。"
+  (let ((sheet (with-noted-errors () (eikonal.clim:frame-top-level-sheet frame))))
+    (when sheet
+      (setf *startup-stall-log* nil
+            *startup-stall-origin* (get-internal-real-time)
+            *startup-stall-until*
+            (+ (get-internal-real-time)
+               (round (* +startup-stall-window-seconds+ internal-time-units-per-second))))
+      (with-noted-errors () (startup-stall-schedule sheet)))))
+
+(defun startup-stall-write-log ()
+  "把停顿表落到启动首帧那行文件里（追加）。"
+  (when *startup-stall-log*
+    (with-noted-errors ()
+      (with-open-file (out (startup-frame-state-file)
+                           :direction :output :if-exists :append :if-does-not-exist :create)
+        (format out "[启动停顿] ~d 次 >~dms~%" (length *startup-stall-log*)
+                +startup-stall-threshold-ms+)
+        (dolist (entry (reverse *startup-stall-log*))
+          (format out "  启动后 ~dms 处晚了 ~dms~%"
+                  (getf entry :at-ms) (getf entry :late-ms)))))))
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event startup-stall-probe-event))
+  (declare (ignore event))
+  (let* ((now (get-internal-real-time))
+         (late (and *startup-stall-due* (startup-stall-ms *startup-stall-due* now))))
+    (when (and late *startup-stall-origin*
+               (>= late +startup-stall-threshold-ms+))
+      (push (list :at-ms (startup-stall-ms *startup-stall-origin* now) :late-ms late)
+            *startup-stall-log*)
+      (when (> (length *startup-stall-log*) 40)
+        (setf *startup-stall-log* (subseq *startup-stall-log* 0 40))))
+    (cond
+      ((and *startup-stall-until* (< now *startup-stall-until*))
+       (with-noted-errors () (startup-stall-schedule sheet)))
+      (t
+       (setf *startup-stall-until* nil *startup-stall-due* nil)
+       (startup-stall-write-log)))
+    nil))
+
 (defmethod eikonal.clim:adopt-frame :after (frame-manager (frame eikonal))
   (declare (ignore frame-manager))
   (note-eikonal-frame frame)
@@ -142,6 +216,8 @@ EVAL-LOG。"
   ;; 「刚启动背景偏灰色，动两下就正常了」。这里在 ADOPT 收尾处整帧强制重画一次。
   (with-noted-errors () (eikonal.clim:redisplay-frame-panes frame :force-p t))
   (note-startup-frame-snapshots frame)
+  ;; 同时测「启动那几秒 frame 线程被谁占着」：首帧像素说明不了按键为什么卡。
+  (with-noted-errors () (startup-stall-arm frame))
   frame)
 
 ;;; ---------------------------------------------------------------------------
