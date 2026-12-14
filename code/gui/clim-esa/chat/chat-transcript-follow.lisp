@@ -311,7 +311,9 @@ run 也落回 :FIX。"
            (pane-height (or (with-noted-errors ()
                               (round (eikonal.clim:bounding-rectangle-height pane)))
                             0))
-           (limit (and content (max 0 (- content pane-height)))))
+           ;; **取整**：CONTENT 是浮点，限位不取整就写成 11366.65 这种半像素滚动量，
+           ;; 每行字落在非整数像素上，滚起来成片残影（2026-12-14 用户实测）。
+           (limit (and content (round (max 0 (- content pane-height))))))
       (when limit
         (let* ((session (eikonal.editor.surface:document-surface-session pane))
                (state (and session (base:session-view-state session))))

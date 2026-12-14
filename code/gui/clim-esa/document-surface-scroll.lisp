@@ -43,7 +43,10 @@
                             (round (eikonal.clim:bounding-rectangle-height
                                     pane)))
                           0)))
-    (max 0 (- (or content-height 0) pane-height))))
+    ;; **取整**：内容高度是浮点，「跟随到底」写回的滚动量就成了 11366.65 这种半像素值，
+    ;; 每行字画在非整数像素上，滚起来成片残影（2026-12-14 实测）。滚动量只有整数像素
+    ;; 这一种合法形态，所以在唯一的限位上取整。
+    (round (max 0 (- (or content-height 0) pane-height)))))
 
 (defun document-surface-scroll-pending-p (pane)
   "队列里是否还有不止当前这一个滚轮/滚动事件。
@@ -129,17 +132,21 @@
                    ;; descent 也算进可见高度，否则最后一行只露 ascent、被当成半行裁掉。
                    (bottom (+ y draw-y (or ascent 0)
                               (if whole-lines (or descent 0) 0))))
+              ;; **取整**：这里算的是像素差（Y / DRAW-Y 都是浮点），不取整滚动量就会落到
+              ;; 5640.0957 这种半像素值上，每行字画在非整数像素上，滚起来就是成片残影
+              ;; （用户 2026-12-14「鼠标滚动的话，残影严重」，活镜像实测滚动量
+              ;; 5640.0957；2026-12-13 同一症状在 SCROLL-TO 里已经取整过，这两条是漏的）。
               (cond ((< top (ui-body-padding))
                      (setf (base:view-state-scroll state)
-                           (max 0 (- scroll
-                                     (- (ui-body-padding) top)))))
+                           (max 0 (round (- scroll
+                                            (- (ui-body-padding) top))))))
                     ((> bottom (- pane-height (ui-body-padding)))
                      (setf (base:view-state-scroll state)
-                           (min (document-surface-scroll-limit pane)
-                                (+ scroll
-                                   (- bottom
-                                      (- pane-height
-                                         (ui-body-padding)))))))))
+                           (round (min (document-surface-scroll-limit pane)
+                                       (+ scroll
+                                          (- bottom
+                                             (- pane-height
+                                                (ui-body-padding))))))))))
         (base:view-state-scroll state)))))))
 
 ;;; ---------------------------------------------------------------------------

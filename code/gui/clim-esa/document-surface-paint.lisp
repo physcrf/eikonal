@@ -817,7 +817,11 @@ content alone would reuse stale pixels."
                                 (round (eikonal.clim:bounding-rectangle-height
                                         pane)))
                               0))
-             (limit (max 0 (- content-height pane-height)))
+             ;; **取整**：CONTENT-HEIGHT 是浮点，限位不取整的话「跟随到底」写回的滚动量
+             ;; 就是 11366.65 这种半像素值，每行字画在非整数像素上，滚起来成片残影
+             ;; （2026-12-14 用户实测）。这里不套 DOCUMENT-SURFACE-SCROLL-LIMIT：
+             ;; 那个会重新取一次版面，而 display 每帧都在跑，只用同一条取整规矩。
+             (limit (round (max 0 (- content-height pane-height))))
              (scroll (max 0 (min (base:view-state-scroll session-state) limit))))
         (setf (base:view-state-scroll session-state) scroll
               (document-surface-content-height pane) content-height)
