@@ -18,7 +18,7 @@
          (eq (eikonal.markdown::markdown-mode-for-document doc)
              'eikonal.markdown::markdown-source-mode))
   (check "source 模式标记在文档上"
-         (eikonal.markdown::markdown-tree-document-source-mode-p doc))
+         (eikonal.markdown::markdown-document-source-mode-p doc))
   (check "source 模式写回保留 * marker"
          (with-output-to-string (out)
            (eikonal.markdown::markdown-tree-write doc out))

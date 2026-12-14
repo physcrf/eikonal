@@ -54,21 +54,11 @@
    #:markdown-block-editable-p
    #:markdown-check-block-representable
    #:markdown-block-nodes
-   #:markdown-document
    #:make-markdown-document
    ;; UD1 Stage 2.2/2.3：源保真树与按块最小重写。
    #:markdown-block-tree-nodes
    #:markdown-code-tree-nodes
-   #:markdown-tree-set-table-cell
-   #:markdown-tree-insert-table-row
-   #:markdown-tree-delete-table-row
-   #:markdown-tree-insert-table-column
-   #:markdown-tree-delete-table-column
-   #:markdown-tree-set-table-align
-   #:markdown-tree-convert-line-to-block
-   #:markdown-tree-insert-block
    #:markdown-tree-toggle-task
-   #:markdown-tree-convert-block-to-paragraph
    #:make-markdown-tree-document
    #:markdown-tree-serialize-canonical
    #:markdown-enhance-document

@@ -109,12 +109,12 @@ UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠
 
 (defun markdown-enhance-document (document)
   "显式切到 document 模式（模型即真相，canonical 写回）。"
-  (setf (markdown-tree-document-source-mode-p document) nil)
+  (setf (markdown-document-source-mode-p document) nil)
   'markdown-document-mode)
 
 (defun markdown-source-document (document)
   "显式切到 source 模式（文本即真相，源保真写回）。"
-  (setf (markdown-tree-document-source-mode-p document) t)
+  (setf (markdown-document-source-mode-p document) t)
   'markdown-source-mode)
 
 (defun markdown-source-text-file-p (path)
@@ -126,9 +126,9 @@ UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠
 
 (defun markdown-mode-for-document (document)
   "G6e：canonical 文件直接 document 模式；非规范文件默认 source 模式。"
-  (let* ((source (markdown-tree-document-source document))
+  (let* ((source (markdown-document-source document))
          (canonical (markdown-canonical-text-p source)))
-    (setf (markdown-tree-document-source-mode-p document) (not canonical))
+    (setf (markdown-document-source-mode-p document) (not canonical))
     (if canonical 'markdown-document-mode 'markdown-source-mode)))
 
 ;;; ---------------------------------------------------------------------------
@@ -201,10 +201,6 @@ UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠
   ;; 缓冲区正文就是当前源码；解析出来的树（`:MARKDOWN` codec）按 raw/span 序列化
   ;; （未编辑逐字节、编辑最小重写）。渲染投影没有内容存储，不参与序列化。
   (cond ((typep document 'buffer) (buffer-text document))
-        ((typep document 'markdown-tree-document)
-         (document-serialize document :markdown))
-        ((typep document 'markdown-document)
-         (error "渲染投影不能反向序列化；请用文档树或缓冲区正文。"))
         (t (document-serialize document :markdown))))
 
 ;;; 保存前的规范化入口：解析 Markdown，按规范标记重新生成纯文本，再通过 document
@@ -452,202 +448,6 @@ document surface session（树 document + path 光标/选区），只是 `:read-
 ;;; 用户入口：M-x/键绑定只暴露无 COM- 的名字。
 ;;; ---------------------------------------------------------------------------
 ;;; ---------------------------------------------------------------------------
-;;; 树 session 里插入新块（Stage 4.4 结构命令）
-;;; ---------------------------------------------------------------------------
-;;;
-;;; 光标所在行/块之后插入一个骨架块（标题/代码/引用/列表），源码文本记在
-;;; `MARKDOWN-TREE-INSERT-BLOCK` 的插入表里；撤销删掉节点后插入记录自动失效。
-
-(defun %markdown-tree-insert-index (document caret)
-  "光标所在行之后的插入下标：段落行取行尾断点之后，块取块的下一项。"
-  (let* ((nodes (eikonal.document:document-nodes document))
-         (top (aref (eikonal.document:document-position-path caret) 0))
-         (node (nth top nodes)))
-    (if (and node (eq (eikonal.document:node-kind node) :block))
-        top
-        (let ((break-index
-                (loop for index from top below (length nodes)
-                      when (getf (eikonal.document:node-attributes
-                                  (nth index nodes))
-                                 :source-start)
-                        return index)))
-          (or break-index (1- (length nodes)))))))
-
-(defun %markdown-tree-insert-block-command (kind &key (level 2))
-  (let ((session (eikonal.editor.api:current-document-session)))
-    (if (null session)
-        (eikonal.editor.api:display-message "当前窗口不是 document 编辑窗口")
-        (let ((document (eikonal.editor.api:session-document session)))
-          (if (not (typep document 'markdown-tree-document))
-              (eikonal.editor.api:display-message "当前文档不是 Markdown 树文档")
-              (handler-case
-                  (let* ((caret (eikonal.editor.api:view-state-caret
-                                 (eikonal.editor.api:session-view-state session)))
-                         (index (%markdown-tree-insert-index document caret)))
-                    (eikonal.document:with-document-transaction (document)
-                      (let ((transaction
-                              (eikonal.document:current-document-transaction
-                               document)))
-                        (when (and transaction
-                                   (null (eikonal.document:document-transaction-owner
-                                          transaction)))
-                          (setf (eikonal.document:document-transaction-owner
-                                 transaction)
-                                session)))
-                      (markdown-tree-insert-block document index kind
-                                                  :level level :after t)
-                      (setf (eikonal.editor.api:view-state-caret
-                             (eikonal.editor.api:session-view-state session))
-                            (eikonal.document:make-document-position
-                             (min (1+ index)
-                                  (1- (length (eikonal.document:document-nodes
-                                               document))))
-                             0)))
-                    (eikonal.editor.api:refresh-current-pane)
-                    (eikonal.editor.api:display-message "已插入新块"))
-                (error (condition)
-                  (eikonal.editor.api:display-message "~a" condition))))))))
-
-(eikonal.editor.api:define-internal-command (com-markdown-tree-insert-heading
-                 :name "Insert heading block") ()
-  (eikonal.markdown::%markdown-tree-insert-block-command :heading :level 2))
-
-(eikonal.editor.api:define-internal-command (com-markdown-tree-insert-code-block
-                 :name "Insert code block") ()
-  (eikonal.markdown::%markdown-tree-insert-block-command :code))
-
-(eikonal.editor.api:define-internal-command (com-markdown-tree-insert-quote
-                 :name "Insert quote block") ()
-  (eikonal.markdown::%markdown-tree-insert-block-command :quote))
-
-(eikonal.editor.api:define-internal-command (com-markdown-tree-insert-list-item
-                 :name "Insert list item") ()
-  (eikonal.markdown::%markdown-tree-insert-block-command :list-item))
-
-(ignore-errors
-  (dolist (binding
-           (list (cons 'com-markdown-tree-insert-heading
-                       '((#\c :control) (#\h :control)))
-                 (cons 'com-markdown-tree-insert-code-block
-                       '((#\c :control) (#\e :control)))
-                 (cons 'com-markdown-tree-insert-quote
-                       '((#\c :control) (#\q :control)))
-                 (cons 'com-markdown-tree-insert-list-item
-                       '((#\c :control) (#\l :control)))))
-    (eikonal.clim.esa.command-table-manipulation:set-key
-     (car binding)
-     (find-symbol "DOCUMENT-EDITOR" :eikonal.editor.base)
-     (cdr binding))))
-
-;;; 树 session 里的表格结构命令（Stage 4.3 UI）
-;;; ---------------------------------------------------------------------------
-;;;
-;;; `.md` 是树文档，缓冲区那套表格结构命令不可达；这里按光标所在单元格给
-;;; document-editor 补五条命令（插/删行、插/删列、循环对齐）。每条都在事务里跑，
-;;; 事务记在当前 session 名下（撤销可撤），改完把光标放回表格块起点。
-
-(defun %markdown-tree-table-context (session)
-  "从光标路径取 (values DOCUMENT TABLE-INDEX ROW COLUMN)；不在表格里给 NIL。"
-  (let* ((document (eikonal.editor.api:session-document session))
-         (caret (eikonal.editor.api:view-state-caret
-                 (eikonal.editor.api:session-view-state session)))
-         (path (eikonal.document:document-position-path caret)))
-    (when (and (typep document 'markdown-tree-document)
-               (>= (length path) 3))
-      (let ((table (eikonal.document:document-node-at
-                    document (aref path 0))))
-        (when (and table
-                   (eq (eikonal.document:node-kind table) :block)
-                   (eq (eikonal.document:node-block-kind table) :table))
-          (values document (aref path 0) (aref path 1) (aref path 2)))))))
-
-(defun %markdown-tree-table-command (operation &key (row-delta 0) (column-delta 0))
-  "统一的表格结构命令入口；OPERATION 见 ECASE。"
-  (let ((session (eikonal.editor.api:current-document-session)))
-    (multiple-value-bind (document table-index row column)
-        (and session (%markdown-tree-table-context session))
-      (if (null document)
-          (eikonal.editor.api:display-message "光标不在 Markdown 表格里")
-          (handler-case
-              (progn
-                (eikonal.document:with-document-transaction (document)
-                  (let ((transaction
-                          (eikonal.document:current-document-transaction document)))
-                    (when (and transaction
-                               (null (eikonal.document:document-transaction-owner
-                                      transaction)))
-                      (setf (eikonal.document:document-transaction-owner transaction)
-                            session)))
-                  (ecase operation
-                    (:insert-row
-                     (markdown-tree-insert-table-row
-                      document table-index (+ row row-delta) nil))
-                    (:delete-row
-                     (markdown-tree-delete-table-row
-                      document table-index (+ row row-delta)))
-                    (:insert-column
-                     (markdown-tree-insert-table-column
-                      document table-index (+ column column-delta) nil))
-                    (:delete-column
-                     (markdown-tree-delete-table-column document table-index column))
-                    (:cycle-align
-                     (let* ((table (eikonal.document:document-node-at
-                                    document table-index))
-                            (aligns (or (getf (eikonal.document:node-attributes
-                                               table)
-                                              :aligns)
-                                        '()))
-                            (next (case (nth column aligns)
-                                    (:left :center)
-                                    (:center :right)
-                                    (t :left))))
-                       (markdown-tree-set-table-align
-                        document table-index column next))))
-                  (setf (eikonal.editor.api:view-state-caret
-                         (eikonal.editor.api:session-view-state session))
-                        (eikonal.document:make-document-position-path
-                         (vector table-index) 0)))
-                (eikonal.editor.api:refresh-current-pane))
-            (error (condition)
-              (eikonal.editor.api:display-message "~a" condition)))))))
-
-(eikonal.editor.api:define-internal-command (com-markdown-tree-insert-row
-                 :name "Insert table row after") ()
-  (eikonal.markdown::%markdown-tree-table-command :insert-row :row-delta 1))
-
-(eikonal.editor.api:define-internal-command (com-markdown-tree-delete-row
-                 :name "Delete table row") ()
-  (eikonal.markdown::%markdown-tree-table-command :delete-row :row-delta 0))
-
-(eikonal.editor.api:define-internal-command (com-markdown-tree-insert-column
-                 :name "Insert table column after") ()
-  (eikonal.markdown::%markdown-tree-table-command :insert-column :column-delta 1))
-
-(eikonal.editor.api:define-internal-command (com-markdown-tree-delete-column
-                 :name "Delete table column") ()
-  (eikonal.markdown::%markdown-tree-table-command :delete-column))
-
-(eikonal.editor.api:define-internal-command (com-markdown-tree-cycle-align
-                 :name "Cycle table column alignment") ()
-  (eikonal.markdown::%markdown-tree-table-command :cycle-align))
-
-(ignore-errors
-  (dolist (binding
-           (list (cons 'com-markdown-tree-insert-row
-                       '((#\c :control) (#\i :control)))
-                 (cons 'com-markdown-tree-delete-row
-                       '((#\c :control) (#\k :control)))
-                 (cons 'com-markdown-tree-insert-column
-                       '((#\c :control) (#\j :control)))
-                 (cons 'com-markdown-tree-delete-column
-                       '((#\c :control) (#\m :control)))
-                 (cons 'com-markdown-tree-cycle-align
-                       '((#\c :control) (#\a :control)))))
-    (eikonal.clim.esa.command-table-manipulation:set-key
-     (car binding)
-     (find-symbol "DOCUMENT-EDITOR" :eikonal.editor.base)
-     (cdr binding))))
-
 ;;; 树 session 里的任务复选框：`.md` 现在是树文档，缓冲区的
 ;;; `markdown-toggle-task` 不在 document-editor 的命令表里，这里补一条。
 (eikonal.editor.api:define-internal-command (com-markdown-tree-toggle-task
@@ -658,7 +458,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
     (cond
       ((null session)
        (eikonal.editor.api:display-message "当前窗口不是 document 编辑窗口"))
-      ((not (typep document 'markdown-tree-document))
+      ((not (markdown-document-p document))
        (eikonal.editor.api:display-message "当前文档不是 Markdown 树文档"))
       (t
        (let* ((caret (eikonal.editor.api:view-state-caret
@@ -735,7 +535,7 @@ document surface session（树 document + path 光标/选区），只是 `:read-
     (make-markdown-tree-document text)))
 
 (defun markdown-tree-serialize-for-mode (document)
-  (if (markdown-tree-document-source-mode-p document)
+  (if (markdown-document-source-mode-p document)
       (markdown-tree-serialize document)
       (markdown-tree-serialize-canonical document)))
 

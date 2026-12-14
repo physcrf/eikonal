@@ -12,15 +12,6 @@
  :commands (com-markdown-normalize-buffer
             com-markdown-preview
             com-markdown-toggle-task
-            com-markdown-tree-cycle-align
-            com-markdown-tree-delete-column
-            com-markdown-tree-delete-row
-            com-markdown-tree-insert-code-block
-            com-markdown-tree-insert-column
-            com-markdown-tree-insert-heading
-            com-markdown-tree-insert-list-item
-            com-markdown-tree-insert-quote
-            com-markdown-tree-insert-row
             com-markdown-tree-toggle-task
             com-markdown-view-rendered
             markdown-format-buffer

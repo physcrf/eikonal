@@ -17,16 +17,48 @@
 (declaim (ftype (function (t &key (:heading t) (:canonical t)) (or null string))
                 tree-inline-markdown))
 
-(defclass markdown-tree-document (tree-document)
-  ((source :initarg :source :reader markdown-tree-document-source)
-  ;; G6e：当前文档用 source 模式打开（文本即真相，写回走源保真路径）。
-  (source-mode-p :initform nil
-                 :accessor markdown-tree-document-source-mode-p))
-  (:documentation
-   "Markdown 解析出的树：节点是内容真相；SOURCE 只保留给 source 模式/回退块。
+(defstruct (markdown-document-state
+             (:constructor make-markdown-document-state))
+  "Markdown codec 挂在一份 eikonal-document 上的私有状态。
 
-G6d 之后没有 REWRITES/INSERTIONS：序列化走 canonical writer，无法从节点重建的块
-才回退到该块的 :raw。"))
+SOURCE 是源文本（source 模式/回退块用）；SOURCE-MODE-P 是当前打开模式。
+节点/事务/序列化语义都在 eikonal-document 上，这里不复制树内容。"
+  (source "" :type string)
+  (source-mode-p nil))
+
+(defvar *markdown-document-states*
+  (make-hash-table :test #'eq :weakness :key)
+  "eikonal-document -> MARKDOWN-DOCUMENT-STATE（弱键，文档死了状态跟着消失）。")
+
+(defun markdown-document-state (document)
+  (or (gethash document *markdown-document-states*)
+      (setf (gethash document *markdown-document-states*)
+            (make-markdown-document-state))))
+
+(defun markdown-document-p (document)
+  "DOCUMENT 是不是一份 Markdown 文档（唯一类 eikonal-document + markdown 状态）。"
+  (and (typep document 'eikonal.eikon:eikon-document)
+       (not (null (gethash document *markdown-document-states*)))))
+
+(defun markdown-document-source (document)
+  "Markdown 源文本；没有状态给 NIL。"
+  (let ((state (gethash document *markdown-document-states*)))
+    (and state (markdown-document-state-source state))))
+
+(defun (setf markdown-document-source) (source document)
+  (setf (markdown-document-state-source (markdown-document-state document))
+        (or source ""))
+  source)
+
+(defun markdown-document-source-mode-p (document)
+  (let ((state (gethash document *markdown-document-states*)))
+    (and state (markdown-document-state-source-mode-p state))))
+
+(defun (setf markdown-document-source-mode-p) (value document)
+  (setf (markdown-document-state-source-mode-p
+         (markdown-document-state document))
+        (and value t))
+  value)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 块属性
@@ -336,9 +368,11 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
 ;;; ---------------------------------------------------------------------------
 
 (defun make-markdown-tree-document (text)
-  (make-instance 'markdown-tree-document
-                 :nodes (coerce (markdown-tree-nodes text) 'vector)
-                 :source text))
+  (let ((document (make-instance 'eikonal.eikon:eikon-document
+                                 :nodes (coerce (markdown-tree-nodes text)
+                                                'vector))))
+    (setf (markdown-document-source document) text)
+    document))
 
 (defmethod eikonal.document:document-parse ((source string)
                                             (mode (eql :markdown-tree)))
@@ -371,17 +405,19 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
     (nreverse nodes)))
 
 (defmethod eikonal.document:tree-document-insert-text
-    ((document markdown-tree-document) position text)
+    ((document eikonal.eikon:eikon-document) position text)
   "Insert literal TEXT at the top-level block boundary; nodes are the only truth.
 
 G6d removed the source/insertion tables: the canonical writer emits the inserted
 nodes, so no source-offset bookkeeping is needed."
-  (let* ((index (eikonal.document:document-position-index position))
-         (nodes (%markdown-text-nodes text)))
-    (when nodes
-      (eikonal.document:document-insert
-       document (eikonal.document:make-document-position index 0) nodes)
-      (eikonal.document:make-document-position (+ index (length nodes)) 0))))
+  (if (markdown-document-p document)
+      (let* ((index (eikonal.document:document-position-index position))
+             (nodes (%markdown-text-nodes text)))
+        (when nodes
+          (eikonal.document:document-insert
+           document (eikonal.document:make-document-position index 0) nodes)
+          (eikonal.document:make-document-position (+ index (length nodes)) 0)))
+      (call-next-method)))
 
 
 (defun tree-table-rows (block)
@@ -656,220 +692,11 @@ nodes, so no source-offset bookkeeping is needed."
                          (:line-break (terpri out)))))))
       (t nil))))
 
-(defun %table-block-at (document index)
-  (let ((node (nth index (eikonal.document:document-nodes document))))
-    (when (and node
-               (eq (eikonal.document:node-kind node) :block)
-               (eq (eikonal.document:node-block-kind node) :table))
-      node)))
-
-(defun %replace-top-level-block (document index new-block)
-  "用 NEW-BLOCK 替换顶层第 INDEX 个节点；回答 DOCUMENT。"
-  (let* ((total (length (eikonal.document:document-nodes document)))
-         (end-path (vector (min (1+ index) total))))
-    (eikonal.document:document-replace
-     document
-     (eikonal.document:make-document-range
-      (eikonal.document:make-document-position-path (vector index) 0)
-      (eikonal.document:make-document-position-path end-path 0))
-     (list new-block))
-    document))
-
-(defun %rebuild-table-row (row cells)
-  (eikonal.document:make-block :table-row cells
-                               :attributes (eikonal.document:node-attributes row)))
-
-(defun %rebuild-table-block (table rows)
-  (eikonal.document:make-block
-   :table rows
-   :attributes (list* :edited t
-                      (%without-plist-key
-                       (eikonal.document:node-attributes table) :edited))))
-
-(defun %empty-table-cell (&optional text)
-  (eikonal.document:make-block
-   :table-cell (list (eikonal.document:make-text-run (or text "")))))
-
-(defun %table-column-count (table)
-  (let ((rows (tree-table-rows table)))
-    (if rows (length (tree-row-cells (first rows))) 0)))
-
 (defun %without-plist-key (plist key)
   "去掉 PLIST 里的 KEY 和它的值（`remove` 只删键会留下值，拼出畸形 plist）。"
   (loop for (name value) on plist by #'cddr
         unless (eq name key)
           append (list name value)))
-
-(defun %table-rebuild-with (table rows &key aligns aligns-edited)
-  (let ((attributes (%without-plist-key
-                     (eikonal.document:node-attributes table) :edited)))
-    (when aligns
-      (setf attributes (list* :aligns aligns attributes)))
-    (when aligns-edited
-      (setf attributes (list* :aligns-edited t attributes)))
-    (eikonal.document:make-block :table rows
-                                 :attributes (list* :edited t attributes))))
-
-(defun %table-replace-block (document table-index table rows &key aligns aligns-edited)
-  (%replace-top-level-block document table-index
-                            (%table-rebuild-with table rows
-                                                 :aligns aligns
-                                                 :aligns-edited aligns-edited)))
-
-(defun markdown-tree-insert-table-column (document table-index column
-                                          &optional texts)
-  "在第 COLUMN 列前插一列（TEXTS 按行给单元格文本，缺省空串）。"
-  (let* ((table (%table-block-at document table-index)))
-    (unless table (error "~s 不是表格块。" table-index))
-    (let* ((rows (tree-table-rows table))
-           (width (%table-column-count table))
-           (column (min column width))
-           (aligns (copy-list (or (getf (eikonal.document:node-attributes table)
-                                        :aligns)
-                                  (make-list width :initial-element :left))))
-           (new-rows
-             (loop for row in rows
-                   for row-index from 0
-                   for cells = (tree-row-cells row)
-                   collect (%rebuild-table-row
-                            row
-                            (append (subseq cells 0 column)
-                                    (list (%empty-table-cell
-                                           (nth row-index texts)))
-                                    (subseq cells column))))))
-      (%table-replace-block document table-index table new-rows
-                            :aligns (append (subseq aligns 0 column)
-                                            (list :left)
-                                            (subseq aligns column))
-                            :aligns-edited t))))
-
-(defun markdown-tree-delete-table-column (document table-index column)
-  "删掉第 COLUMN 列（至少留一列）。"
-  (let* ((table (%table-block-at document table-index)))
-    (unless table (error "~s 不是表格块。" table-index))
-    (let* ((rows (tree-table-rows table))
-           (width (%table-column-count table))
-           (aligns (copy-list (or (getf (eikonal.document:node-attributes table)
-                                        :aligns)
-                                  (make-list width :initial-element :left)))))
-      (unless (and (< column width) (> width 1))
-        (error "列 ~s 越界或只剩一列。" column))
-      (%table-replace-block
-       document table-index table
-       (loop for row in rows
-             for cells = (tree-row-cells row)
-             collect (%rebuild-table-row
-                      row (append (subseq cells 0 column)
-                                  (subseq cells (1+ column)))))
-       :aligns (append (subseq aligns 0 column)
-                       (subseq aligns (1+ column)))
-       :aligns-edited t))))
-
-(defun markdown-tree-set-table-align (document table-index column align)
-  "把第 COLUMN 列设成 ALIGN（:left / :center / :right），重写分隔行。"
-  (let* ((table (%table-block-at document table-index)))
-    (unless table (error "~s 不是表格块。" table-index))
-    (let* ((rows (tree-table-rows table))
-           (width (%table-column-count table))
-           (aligns (copy-list (or (getf (eikonal.document:node-attributes table)
-                                        :aligns)
-                                  (make-list width :initial-element :left)))))
-      (unless (< column width)
-        (error "列 ~s 越界。" column))
-      (setf (nth column aligns) align)
-      (%table-replace-block document table-index table rows
-                            :aligns aligns :aligns-edited t))))
-
-(defun markdown-tree-set-table-cell (document table-index row-index column text)
-  "把第 TABLE-INDEX 个表格块的 (ROW, COLUMN) 单元格文本换成 TEXT。
-
-只改节点、标 `:EDITED`；序列化时只重写这个表格块的 span（Stage 4.3 数据层）。
-"
-  (let* ((table (%table-block-at document table-index)))
-    (unless table
-      (error "~s 不是表格块。" table-index))
-    (let* ((rows (tree-table-rows table))
-           (row (nth row-index rows))
-           (cells (and row (tree-row-cells row))))
-      (unless (and row (< column (length cells)))
-        (error "表格没有 (~s, ~s) 这个单元格。" row-index column))
-      (let* ((cell (nth column cells))
-             (first-text (find-if (lambda (child)
-                                    (eq (eikonal.document:node-kind child) :text))
-                                  (eikonal.document:node-children cell)))
-             (new-cell (eikonal.document:make-block
-                        :table-cell
-                        (list (eikonal.document:make-text-run
-                               text
-                               :attributes (and first-text
-                                                (eikonal.document:node-attributes
-                                                 first-text))))
-                        :attributes (eikonal.document:node-attributes cell)))
-             (new-cells (copy-list cells)))
-        (setf (nth column new-cells) new-cell)
-        (let ((new-rows (copy-list rows)))
-          (setf (nth row-index new-rows) (%rebuild-table-row row new-cells))
-          (%replace-top-level-block document table-index
-                                    (%rebuild-table-block table new-rows)))))))
-
-(defun markdown-tree-insert-table-row (document table-index row-index &optional texts)
-  "在第 ROW-INDEX 行前插一行（TEXTS 是各列文本，缺省空串）。"
-  (let* ((table (%table-block-at document table-index)))
-    (unless table (error "~s 不是表格块。" table-index))
-    (let* ((rows (tree-table-rows table))
-           (width (length (tree-row-cells (or (first rows) rows))))
-           (cells (loop for column below width
-                        collect (%empty-table-cell (nth column texts))))
-           (new-rows (append (subseq rows 0 (min row-index (length rows)))
-                             (list (eikonal.document:make-block :table-row cells))
-                             (subseq rows (min row-index (length rows))))))
-      (%replace-top-level-block document table-index
-                                (%rebuild-table-block table new-rows)))))
-
-(defun markdown-tree-delete-table-row (document table-index row-index)
-  "删掉第 ROW-INDEX 行（数据行；表头行删了表格就没了，拒绝）。"
-  (let* ((table (%table-block-at document table-index)))
-    (unless table (error "~s 不是表格块。" table-index))
-    (let* ((rows (tree-table-rows table)))
-      (unless (and (< row-index (length rows)) (plusp row-index))
-        (error "不能删表头行或越界的行：~s。" row-index))
-      (%replace-top-level-block document table-index
-                                (%rebuild-table-block
-                                 table (append (subseq rows 0 row-index)
-                                               (subseq rows (1+ row-index))))))))
-
-(defun %node-source-span (node)
-  (let ((attributes (and node (eikonal.document:node-attributes node))))
-    (let ((start (getf attributes :source-start))
-          (end (getf attributes :source-end)))
-      (and start end (list start end)))))
-
-(defun markdown-coalesce-edits (edits)
-  "把相接/重叠的区间并成一条：前一条的 raw 接后一条的 raw，端点取最大。"
-  (let ((sorted (sort (copy-list edits) #'< :key #'first))
-        (result '()))
-    (dolist (edit sorted)
-      (let ((last (first result)))
-        (if (and last (<= (first edit) (second last)))
-            (setf (second last) (max (second last) (second edit))
-                  (third last) (concatenate 'string (third last) (third edit)))
-            (push (list (first edit) (second edit) (third edit)) result))))
-    (nreverse result)))
-
-;;; --- 行结构转换（Stage 4.4 结构命令的数据层） ------------------------------
-;;;
-;;; 只换节点、保留原源码区间：序列化按新 kind 重建这一行（加/去标题、引用、列表
-;;; 标记）；原文其他字节不动。
-
-(defun %line-run-start (nodes index)
-  "从 INDEX-1 往前找这一行的第一个行内节点（遇到换行/块就停）。"
-  (let ((first index))
-    (loop for i from (1- index) downto 0
-          for node = (nth i nodes)
-          when (eq (eikonal.document:node-kind node) :text)
-            do (setf first i)
-          else return nil)
-    first))
 
 (defun markdown-tree-toggle-task (document index)
   "切换第 INDEX 个任务列表项的复选框；不是任务项就报错。"
@@ -897,121 +724,6 @@ nodes, so no source-offset bookkeeping is needed."
        (list new-block))
       document)))
 
-(defun markdown-tree-convert-line-to-block (document index kind
-                                            &key (level 1) (marker "- ")
-                                                 indent checked)
-  "把 INDEX 处的段落行（行尾断点）或块换成 KIND 的结构块。
-
-只重建这一行/块的源码区间；其他行不动。
-"
-  (let* ((nodes (eikonal.document:document-nodes document))
-         (node (nth index nodes))
-         (attributes (eikonal.document:node-attributes node))
-         (start (getf attributes :source-start))
-         (end (getf attributes :source-end))
-         (block-p (eq (eikonal.document:node-kind node) :block)))
-    (unless (and start end)
-      (error "第 ~s 个节点没有源码区间，不能转结构。" index))
-    (let* ((first (if block-p index (%line-run-start nodes index)))
-           (runs (if block-p
-                     (eikonal.document:node-children node)
-                     (subseq nodes first index)))
-           (new-attributes
-             (append (list :raw "" :source-start start :source-end end
-                           :plain "")
-                     (case kind
-                       (:heading (list :level level))
-                       (:list-item (list :marker marker :indent (or indent 0)
-                                         :ordered nil :checked checked))
-                       (t nil))))
-           (block (make-tree-block kind (copy-list runs) new-attributes)))
-      (eikonal.document:document-replace
-       document
-       (eikonal.document:make-document-range
-        (eikonal.document:make-document-position first 0)
-        (eikonal.document:make-document-position (1+ index) 0))
-       (list block))
-      document)))
-
-(defun markdown-tree-convert-block-to-paragraph (document index)
-  "把 INDEX 处的结构块换成普通段落行（去掉标题/引用/列表标记）。"
-  (let* ((nodes (eikonal.document:document-nodes document))
-         (node (nth index nodes))
-         (attributes (eikonal.document:node-attributes node))
-         (start (getf attributes :source-start))
-         (end (getf attributes :source-end)))
-    (unless (and start end (eq (eikonal.document:node-kind node) :block))
-      (error "第 ~s 个节点不是带源码区间的块。" index))
-    (let* ((runs (loop for child in (eikonal.document:node-children node)
-                       when (eq (eikonal.document:node-kind child) :text)
-                         collect (eikonal.document:make-text-run
-                                  (eikonal.document:node-text child)
-                                  :attributes
-                                  (%without-plist-key
-                                   (%without-plist-key
-                                    (eikonal.document:node-attributes child)
-                                    :bold)
-                                   :heading-level))))
-           (break (eikonal.document:make-line-break
-                   :attributes (list :raw "" :source-start start
-                                     :source-end end :plain ""))))
-      (eikonal.document:document-replace
-       document
-       (eikonal.document:make-document-range
-        (eikonal.document:make-document-position index 0)
-        (eikonal.document:make-document-position (1+ index) 0))
-       (append runs (list break)))
-      document)))
-
-(defun %strip-source-attributes (node)
-  "去掉插入节点的源码区间/指纹（它们不对应原文里的任何 span）。"
-  (let ((attributes (eikonal.document:node-attributes node)))
-    (dolist (key '(:source-start :source-end :raw :edited :aligns-edited))
-      (setf attributes (%without-plist-key attributes key)))
-    (if (eq (eikonal.document:node-kind node) :block)
-        (eikonal.document:make-block
-         (eikonal.document:node-block-kind node)
-         (mapcar #'%strip-source-attributes
-                 (eikonal.document:node-children node))
-         :attributes attributes)
-        (eikonal.document:node-with-attributes node attributes))))
-
-(defun markdown-tree-insert-block (document index kind &key (level 1)
-                                                       (language nil) after)
-  "在第 INDEX 个顶层节点前插入一个 KIND 的新块（INDEX = 节点数时追加到末尾）。
-
-新块由 canonical 写路径输出；G6d 删除了 INSERTIONS/源码区间，所以这里只插节点。
-回答第一个新节点的下标。"
-  (unless (markdown-block-editable-p
-           (case kind
-             (:heading :heading)
-             (:code :code)
-             (:quote :quote)
-             (:list-item :bullet)
-             (:table :table)
-             (t :text)))
-    (error "Markdown profile 不允许在 document 模式新建 ~s 块。" kind))
-  (let* ((nodes (eikonal.document:document-nodes document))
-         (count (length nodes))
-         (index (min (max index 0) count))
-         (text (case kind
-                 (:heading (format nil "~a ~a"
-                                   (make-string (or level 1) :initial-element #\#)
-                                   "标题"))
-                 (:code (format nil "```~@[~a~]~%~%```"
-                                (string-downcase (or language ""))))
-                 (:quote "> 引用")
-                 (:list-item "- 列表项")
-                 (:table "| a | b |~%| --- | --- |~%|  |  |")
-                 (t "新段落")))
-         (insert-index (if after (min (1+ index) count) index))
-         (new-nodes (mapcar #'%strip-source-attributes
-                            (eikonal.document:document-nodes
-                             (eikonal.document:document-parse text :markdown)))))
-    (eikonal.document:document-insert
-     document (eikonal.document:make-document-position insert-index 0) new-nodes)
-    insert-index))
-
 (defun tree-block-standalone-markdown (block &key canonical)
   "块作为**独立 Markdown 源码**的写法（插入新块时用）：代码块带围栏，其余见
 `TREE-BLOCK-REBUILT-RAW`。
@@ -1033,19 +745,25 @@ nodes, so no source-offset bookkeeping is needed."
   "树文档统一返回 canonical Markdown；source 模式不经过这里（文本即真相）。"
   (markdown-tree-serialize-canonical document))
 
-(defmethod eikonal.document:document-serialize ((document markdown-tree-document)
+(defmethod eikonal.document:document-serialize ((document eikonal.eikon:eikon-document)
                                                 (mode (eql :markdown-tree)))
   "树文档写回 canonical Markdown（G6d）。"
+  (unless (markdown-document-p document)
+    (error "这不是 Markdown 文档：~s" document))
   (markdown-tree-serialize document))
 
-(defmethod eikonal.document:document-serialize ((document markdown-tree-document)
+(defmethod eikonal.document:document-serialize ((document eikonal.eikon:eikon-document)
                                                 (mode (eql :markdown)))
   "默认 Markdown codec：canonical 写回（G6d）。"
+  (unless (markdown-document-p document)
+    (error "这不是 Markdown 文档：~s" document))
   (markdown-tree-serialize document))
 
-(defmethod eikonal.document:document-serialize ((document markdown-tree-document)
+(defmethod eikonal.document:document-serialize ((document eikonal.eikon:eikon-document)
                                                 (mode (eql :markdown-canonical)))
   "规范化标记：树文档已经是 canonical，直接返回。"
+  (unless (markdown-document-p document)
+    (error "这不是 Markdown 文档：~s" document))
   (markdown-tree-serialize document))
 
 ;;; ---------------------------------------------------------------------------

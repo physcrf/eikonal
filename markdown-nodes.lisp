@@ -228,17 +228,6 @@ document 节点时丢了）。"
 ;;; Markdown document codec
 ;;; ---------------------------------------------------------------------------
 
-;;; UD1 Stage 2.4：`MARKDOWN-DOCUMENT` 只是**渲染投影** —— 块节点摊平后给现有视图
-;;; （预览、行装饰）用，不再持有 `blocks` / 整篇 `source` 第二份内容。Markdown 的
-;;; 内容真相是 `:MARKDOWN` codec 解析出的树（TREE.LISP），解析缓存挂在缓冲区上
-;;; （MODE.LISP 的 `MARKDOWN-BUFFER-BLOCKS`）。
-(defclass markdown-document (eikonal.document:simple-document)
-  ()
-  (:documentation
-   "渲染投影：Markdown 块摊平成的行内节点序列（没有内容存储、不能反向序列化）。
-
-内容真相见 `MARKDOWN-TREE-DOCUMENT`；这个类只给「按行画」的消费方用。"))
-
 (defun make-markdown-document-from-blocks (blocks)
   "BLOCKS 的渲染投影：块 → 摊平节点。
 
@@ -246,9 +235,11 @@ document 节点时丢了）。"
 已有 blocks 时不必再解析一遍。"
   (let ((nodes (loop for block in blocks
                      append (markdown-block-nodes block))))
-    (make-instance 'markdown-document :nodes (coerce nodes 'vector))))
+    ;; UD3.3：渲染投影只是临时的通用 simple-document，不定义 Markdown 专属
+    ;; 文档类；内容真相仍是 eikonal.eikon:eikon-document 树。
+    (make-instance 'eikonal.document:simple-document
+                   :nodes (coerce nodes 'vector))))
 
 (defun make-markdown-document (text)
   "TEXT 的渲染投影：块 → 摊平节点。"
   (make-markdown-document-from-blocks (markdown-blocks text)))
-

@@ -25,13 +25,6 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
-;; 依赖包（image / math）来自同级 checkout：显式注册。
-;; MG1 起 eikonal.image 随 eikonal.eikon 分发，asd 在包目录顶层。
-(asdf:load-asd (merge-pathnames "eikonal.eikon/eikonal.image.asd"
-                                *workspace*))
-(asdf:load-asd (merge-pathnames "eikonal.math/eikonal.math.asd"
-                                *workspace*))
-
 (handler-bind ((warning #'muffle-warning))
   (asdf:load-system "eikonal.image")
   (asdf:load-system "eikonal.math")
@@ -40,19 +33,19 @@
 (load (merge-pathnames "test-support.lisp"
                             (uiop:pathname-directory-pathname *load-truename*)))
 
-;; 先确认加载的确实是本仓 markdown 与旧内置 image/math，而不是同级迁移仓库。
+;; 先确认加载的确实是本仓 markdown 与 core 内的 image/math（UD3 起同仓）。
 (check "eikonal.markdown 系统来自本仓库"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.markdown"))
         (merge-pathnames "eikonal.markdown.asd" *repo-directory*)))
-(check "eikonal.image 系统随 eikonal.eikon 分发"
+(check "eikonal.image 系统来自 core eikonal 仓"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.image"))
-        (merge-pathnames "eikonal.eikon/eikonal.image.asd" *workspace*)))
-(check "eikonal.math 系统来自同级 checkout"
+        (merge-pathnames "eikonal/code/eikon/eikonal.image.asd" *workspace*)))
+(check "eikonal.math 系统来自 core eikonal 仓"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.math"))
-        (merge-pathnames "eikonal.math/eikonal.math.asd" *workspace*)))
+        (merge-pathnames "eikonal/code/math/eikonal.math.asd" *workspace*)))
 
 ;; 清单与源码/注册表互相核对：命令都能解析，钩子已登记。
 (let ((manifest
@@ -135,7 +128,7 @@
   (check "进入 Markdown 模式时缓存解析后的 document"
          (typep (eikonal.markdown::markdown-derivation-document
                  (eikonal.editor.api:buffer-local-value buffer :markdown-derivation))
-                'eikonal.markdown:markdown-document))
+                'eikonal.document:simple-document))
   (eikonal.text.editing:insert-items
    (eikonal.text.editing:point buffer) (format nil "~%more"))
   (eikonal.markdown::markdown-buffer-document buffer)
@@ -250,7 +243,7 @@
                              (eikonal.document:document-nodes document))))
          (and node
               (search "\\hat{x}"
-                      (eikonal.document:document-object-plain-text
+                      (eikonal.document:document-object-display-text
                        (eikonal.document:node-object node))))))
 
 ;; 解析不了的写法仍退回普通文本（不能因为 resolver 在就把整段吃掉）。
