@@ -48,10 +48,16 @@
 **in-progress：无。** 2026-12-14 用户取消 tasks 里的任务：LP1.3 记为 dropped、
 GE1 不再跟进；状态目录里未收口的 5 张 bug 票以 `:closed` + 取消备注收口。LP1、GE1
 与 7 份 bug ledger（含 3 张 live 截图）同日打包归档
-[batch16](../archive/2026-12-archive-batch16.tar.gz)。本目录只剩这份规则与
-[bugs/README.md](bugs/README.md)；任务页的「结果」与首帧拆分基线以包内原文为准。
+[batch16](../archive/2026-12-archive-batch16.tar.gz)。本目录现有这份规则、UD3
+与 [bugs/README.md](bugs/README.md)；任务页的「结果」与首帧拆分基线以包内原文为准。
 
-**下一步：无。** 要重启任何线，按 §0 新建任务文件，不要直接改已归档的旧页。
+**design（未开窗）：** [UD3 eikon 文档模型统一](UD3-eikon-document-model.md) ——
+eikon 成为唯一文档模型，`eikonal.eikon` 与 `eikonal.math` 收进 eikonal 仓，
+math/image/sketch 作为可选内容子系统，markdown 解析到同一模型；用户口径：
+不考虑历史兼容。切片与验收见任务页。
+
+**下一步：** 按 UD3 §3 开窗（先 UD3.1）；要重启其他线，按 §0 新建任务文件，
+不要直接改已归档的旧页。
 
 **候选（未开窗）：** 把 `.lisp`/`.asd` 的原生 `edit` / `write` / `apply_patch` 路由到
 编辑器事务（收敛路线图 §7.1，见 [batch14](../archive/2026-12-archive-batch14.tar.gz)）；
@@ -102,8 +108,9 @@ batch16 收 LP1、GE1 与 7 份 bug ledger（含 3 张 live 截图）。
 [../archive/2026-12-archive-batch14.tar.gz](../archive/2026-12-archive-batch14.tar.gz)、
 [../archive/2026-12-archive-batch15.tar.gz](../archive/2026-12-archive-batch15.tar.gz)、
 [../archive/2026-12-archive-batch16.tar.gz](../archive/2026-12-archive-batch16.tar.gz)。
-本目录现在只剩这份 README 与 [bugs/README.md](bugs/README.md)；任务与 bug ledger 文档
-都在 batch16 及更早批次里。
+本目录现在还有这份 README、[UD3](UD3-eikon-document-model.md)（design）与
+[bugs/README.md](bugs/README.md)；已完成的任务与 bug ledger 文档都在 batch16 及
+更早批次里。
 
 ## 3. 归档
 
