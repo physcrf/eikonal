@@ -65,6 +65,13 @@
 `dev/probes/check-startup-frame.lisp` 离屏起 frame→等 panes→退出，`repair-verify` 对
 `kind=ui|startup|repaint` 默认带上它；基线 `de152230` + clim `235463e` 上 4/4 红
 （`invalid number of arguments: 1`），HEAD 4/0、10.5s。证据与偏差见包内「结果」。
+**in-progress：[LP1.2](2026-12-14-LP1-incremental-transcript-layout.md) 重放增量**
+（2026-12-14 13:26 解锁：残影票 `20261214-100923-5726` 已 CLOSED，ledger 提交
+`1a5201cb`）。第一步是补 4 个场景的基线探针（跟底追加 / 读历史追加 / 尾部折叠 /
+中间折叠，量投影、整次刷新与 present 面积）；然后做第一个安全快路径：**滚动量没变
+且改动只在视口之后的尾巴时，跳过整页擦除+重放**（保留上面像素），滚动量变了仍走
+整页重放/平移。判据按任务页 §2：追加/折叠的整次刷新 <50ms、present 只覆盖变动带。
+
 **in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
 notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`
 已落地，HEAD 探针 **10/0**（含差集逻辑的合成单测：painted=整块窗格、
