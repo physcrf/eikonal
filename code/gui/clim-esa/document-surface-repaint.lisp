@@ -183,6 +183,100 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
                          (document-surface-layout-x->pane-x (+ x width) pane)
                          (+ y draw-y height)))))))
 
+(defun document-surface-retained-page-p (pane)
+  "当前页的 retained content 还能复用吗（内容/页窗口都没变，历史也还在）。"
+  (multiple-value-bind (window-start window-height)
+      (document-surface-content-window pane)
+    (and (document-surface-content-record-p pane)
+         (eql window-start (document-surface-content-window-start pane))
+         (eql window-height (document-surface-content-window-height pane))
+         (equal (document-surface-content-cache-key pane window-start)
+                (document-surface-content-record-key pane)))))
+
+(defun document-surface-blit-scroll (pane old-rect new-rect old-scroll new-scroll)
+  "页内滚动的快路：先搬像素，只重画露出来的边和旧光标留下的那块。
+
+按住方向键滚过整屏时，整块重画/整页 replay 实测 ~90ms/步；代码盒/长对话里
+这一步几乎全在把可见区的字重画一遍。页没换、内容没变时，先把窗格像素按滚动
+差平移（`COPY-AREA`），把露出的窄条重画，再把 retained history 平移到新位置；
+后续 expose/整块重画复用这页。光标旧像素会跟着搬走，所以把它搬到的位置也重画掉。
+
+只接受最窄的情形：无选区、无浮层、滚动条没显示、没有别的 decoration、页仍在
+同一 retained window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块刷新。"
+  (let* ((width (round (eikonal.clim:bounding-rectangle-width pane)))
+         (height (round (eikonal.clim:bounding-rectangle-height pane)))
+         (delta (- new-scroll old-scroll)))
+    (when (and (integerp old-scroll) (integerp new-scroll)
+               (not (zerop delta))
+               (< (abs delta) height)
+               (plusp width) (plusp height)
+               old-rect new-rect
+               (eql old-scroll (document-surface-content-record-scroll pane))
+               (document-surface-retained-page-p pane)
+               (document-surface-background-painter pane)
+               (null (document-surface-mark pane))
+               (null (document-surface-selection pane))
+               (null (document-surface-overlay-painter pane))
+               (not (document-surface-pointer-inside-p pane))
+               (every (lambda (decoration)
+                        (member (eikonal.clim:decoration-role decoration)
+                                '(:caret :caret-inactive)))
+                      (eikonal.clim:pane-decorations pane)))
+      (multiple-value-bind (old-x1 old-y1 old-x2 old-y2)
+          (eikonal.clim:bounding-rectangle* old-rect)
+        (declare (ignore old-x1 old-x2))
+        (let* ((distance (abs delta))
+               (exposed-y1 (if (plusp delta) (- height delta) 0))
+               (exposed-y2 (if (plusp delta) height (- delta)))
+               (dest-y1 (- old-y1 delta))
+               (dest-y2 (- old-y2 delta))
+               (dest-visible (and (< dest-y1 height) (> dest-y2 0)))
+               (band-y1 (max 0 (floor (- (if dest-visible
+                                            (min exposed-y1 dest-y1)
+                                            exposed-y1)
+                                        2))))
+               (band-y2 (min height (ceiling (+ (if dest-visible
+                                                    (max exposed-y2 dest-y2)
+                                                    exposed-y2)
+                                               2))))
+               (band-height (- band-y2 band-y1)))
+          (when (and (plusp band-height)
+                     (<= band-height (max 80 (* 4 distance))))
+            (handler-case
+                (progn
+                  (document-surface-with-paint-lock (pane)
+                    (let ((*document-surface-clip-band* nil))
+                      (eikonal.clim:with-output-buffered (pane)
+                        ;; 先按滚动差搬像素：内容向上（DELTA>0）从上面搬下来，反之从下面搬上去。
+                        (if (plusp delta)
+                            (eikonal.clim:copy-area pane 0 delta width (- height delta) 0 0)
+                            (eikonal.clim:copy-area pane 0 0 width (- height distance) 0 distance))
+                        (document-surface-translate-content pane new-scroll)
+                        (document-surface-sync-chrome-records pane)
+                        (let ((region (eikonal.clim:make-bounding-rectangle
+                                       0 band-y1 width band-y2)))
+                          (document-surface-erase-region pane region)
+                          (let ((*document-surface-clip-band* (cons band-y1 band-y2)))
+                            (eikonal.clim:with-drawing-clip (pane region)
+                              (eikonal.clim:with-output-recording-options
+                                  (pane :record nil :draw t)
+                                (document-surface-display
+                                 (eikonal.clim:pane-frame pane) pane)))))
+                        (%document-surface-paint-decoration-layers
+                         pane :under nil :over t)
+                        (document-surface-paint-overlay-live pane)
+                        (setf (document-surface-content-chrome-key pane)
+                              (document-surface-chrome-cache-key pane)
+                              (document-surface-refresh-pending-p pane) nil
+                              (document-surface-caret-repaint-deferred-p pane) nil)
+                        (eikonal.clim.render:note-sheet-region-painted
+                         pane (eikonal.clim:sheet-region pane)))))
+                  t)
+              (error ()
+                ;; 半途失败：退回整块刷新，别让窗格停在半新半旧的像素上。
+                (document-surface-refresh pane)
+                t))))))))
+
 (defun document-surface-repaint-caret-move (pane old-position old-rect old-scroll)
   "光标从 OLD-POSITION（屏幕上 OLD-RECT）移动之后重画。
 
@@ -197,6 +291,10 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
          (new-scroll (and state (base:view-state-scroll state)))
          (new-position (eikonal.editor.surface:document-surface-caret pane))
          (new-rect (and old-rect (document-surface-caret-rect pane))))
+    (when (and (not (eql old-scroll new-scroll))
+               (not (document-surface-refresh-pending-p pane))
+               (document-surface-blit-scroll pane old-rect new-rect old-scroll new-scroll))
+      (return-from document-surface-repaint-caret-move :painted))
     (if (or (null old-rect)
             (null new-rect)
             ;; 编辑欠下的整块帧还没落：只画光标会让新字不上屏（RD1.0）。
