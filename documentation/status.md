@@ -1,11 +1,14 @@
 # 当前状态
 
-> 状态：current；最后核对：2026-12-13（CG6/FM4/UC1 完成并归档 batch11：CLIM 投影运行时、
+> 状态：current；最后核对：2026-12-14（CG6/FM4/UC1 完成并归档 batch11：CLIM 投影运行时、
 > 焦点上下文图与 binding 叶子、document/cursor/selection/projection；UC2 binding 状态
 > 接入完成并归档 batch12：binding 快照带 anchor/active/goal/marks、主编辑 current-binding
 > 是叶子投影、A→B→A/OS 焦点不丢状态；port 写点 0、`eikonal.focus` 导出面 441；
 > 活窗 L3 未跑。旧缺口
 > 50 字 ≤2 块、独立 overlay pane、图片仿射/device recording/拖拽仍见 §3/§4）。
+> 2026-12-14：按用户要求取消 tasks 里的任务——LP1.3 记为 dropped，未收口的 bug 票
+> （5767/9181/8516/110957/4703）在状态目录以 `:closed` + 取消备注收口；当前
+> in-progress 为空、bug 窗口停止。任务队列以 [tasks/README.md](tasks/README.md) §1 为准。
 > 2026-12-08（IS1.0–1.6 完成，真实窗口工具回合 43/0；NL1.0–1.7 完成；D 接受、
 > V 完成；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
@@ -579,9 +582,9 @@ package api 14）。
 
 ## 4. 下一步
 
-- **当前下一步（2026-12-13）**：UC2（binding 状态接入）已完成并归档 batch12；
-  CG6/FM4/UC1 在 batch11。当前队列清空，下一步按 [tasks/README.md](tasks/README.md)
-  §1 重排；活窗 L3 仍是验证项（离屏探针已过）。
+- **当前下一步（2026-12-14）**：任务队列清空（LP1.3 按用户要求取消、记为 dropped，
+  LP1.0–1.2 已完成；CG6/FM4/UC1 在 batch11、UC2 在 batch12，均已归档）；下一步按
+  [tasks/README.md](tasks/README.md) §1 重排；活窗 L3 仍是验证项（离屏探针已过）。
 - **收敛路线图（2026-12-03，已完成，归档 batch14）**：[收敛路线图](archive/2026-12-archive-batch14.tar.gz) 登记 A–I 九条线；
   路线图只保留验收场景、波次与依赖，已完成并关闭；唯一验收场景见 §0。
 - **AT1 数学阵列/表格**（2026-12-01）已完成并归档：`array*` / `layout-grid` /

@@ -77,4 +77,5 @@ render medium 按 framebuffer 比例分配图像/字体度量，同时保持窗�
 这需要重做 `image-mirror` 的 region→image 映射与输入坐标换算。
 
 验证：`EIKONAL_HIDPI=1 make smoke` 5/5（offscreen display 是 1x，所以只证明
-flag 不炸，不证明 2x 清晰度）；没有 1.5x/2x 原生截图。T3b 仍 in-progress。
+flag 不炸，不证明 2x 清晰度）；没有 1.5x/2x 原生截图。T3b 只落了第一切片、原生 2x
+未完成（未开任务窗口；任务队列见 [tasks/README.md](tasks/README.md) §1）。

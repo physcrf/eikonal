@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 状态：current；最后核对：2026-12-13。**先看定位，再看状态，最后按角色选文档。**
+> 状态：current；最后核对：2026-12-14。**先看定位，再看状态，最后按角色选文档。**
 > 定位：eikonal 是**个人工作室**：作者 = 唯一用户 = 唯一维护者，不是对外平台
 > （[architecture.md §1.0](architecture.md) / §1.4）。历史阶段参考
 > [2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz)（2026-11-07 降级为个人排序）。
@@ -111,15 +111,11 @@
 
 ### 当前任务
 
-**当前没有 in-progress 窗口。** CG6（CLIM 投影运行时）、FM4（焦点上下文图）、UC1
-（document/cursor/selection/projection）均已完成并归档
-[batch11](archive/2026-12-archive-batch11.tar.gz)；UC2（binding 状态接入）已完成并归档
-[batch12](archive/2026-12-archive-batch12.tar.gz)；BL1（自开发闭环脊梁）已完成并归档
-[batch13](archive/2026-12-archive-batch13.tar.gz)。任务页的偏差以包内「结果」为准。
-
-**design 中：[LP1](tasks/2026-12-14-LP1-incremental-transcript-layout.md)** 转录区增量
-版面、**[GE1](tasks/2026-12-14-GE1-gui-evidence-loop.md)** GUI 证据环与冷启动守卫
-（均未开工；切片与判据见任务页与 [tasks/README.md](tasks/README.md) §1）。
+任务队列、已完成/已取消状态与 bug 票只在 [tasks/README.md](tasks/README.md) §1 维护，
+本页不抄写任务清单（两边各写一份就会漂移）。2026-12-14：LP1.3 与未收口的 bug 票按
+用户要求取消——LP1.3 记为 dropped，状态目录的 5 张票以 `:closed` + 取消备注收口；
+当前 in-progress 为空。LP1.0–LP1.2 与 GE1.1/GE1.2 的已完成记录保留在各自任务页、
+[tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md)。
 
 - **UC1**：document 是内容真相，cursor 是指向对象的指针（location/position/revision +
   selection/goal），GUI 是投影；`document-focus-view` 是唯一几何/命中实现者，caret
