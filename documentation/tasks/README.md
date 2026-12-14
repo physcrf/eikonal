@@ -1,6 +1,6 @@
 # 任务与并行窗口
 
-> 状态：current；最后核对：2026-12-13。当前验证方式与启动时长以
+> 状态：current；最后核对：2026-12-14。当前验证方式与启动时长以
 > [../status.md](../status.md) 与 `make test` 的输出为准；本文件只维护窗口与规则，
 > 不复制任务结果、检查数或实现细节，避免两处漂移。
 > 已完成并归档：2026-11 及更早的 batch1–batch5；2026-12-04 的 B/C/E/F/G/H/I 与 B5
@@ -11,7 +11,8 @@
 > SK1/CM3/PF1.7、PA1/CG4 在 batch7/batch8；2026-12-12 的 EM1/EM2/EM3 与
 > FM1/FM2/FM3/DC1 等 15 份在 batch9/batch10；2026-12-13 的 CG6/FM4/UC1 在
 > [batch11](../archive/2026-12-archive-batch11.tar.gz)、UC2 在
-> [batch12](../archive/2026-12-archive-batch12.tar.gz)。每份的当时目标、证据与
+> [batch12](../archive/2026-12-archive-batch12.tar.gz)、BL1 在
+> [batch13](../archive/2026-12-archive-batch13.tar.gz)。每份的当时目标、证据与
 > 现行替代见 [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)
@@ -25,6 +26,7 @@
 - **in-progress**：已开窗口、有未提交改动；同一时间只让一个窗口改它。
 - **completed**：工作项完成，等效果判据或归档；不再开新窗口。
 - **output**：某任务的产出文档；只读引用，不单独开窗口。
+- **dropped**：取消留档；文件保留作历史证据，不再开窗口（EM4）。
 
 新建/执行：
 
@@ -41,22 +43,28 @@
 
 ## 1. 任务队列与最近任务
 
-**in-progress：[BL1](2026-12-13-BL1-bug-loop-spine.md) 自开发闭环的脊梁**（工单对象
-+ 症状捕获 + 收口；§2 切片 BL1.1 已完成，BL1.2–BL1.4 未开工）。
+**in-progress：无。** BL1（自开发闭环的脊梁）四片 BL1.1–BL1.4 已完成并活镜像验收，
+2026-12-14 归档 [batch13](../archive/2026-12-archive-batch13.tar.gz)。
 
 **design：[LP1](2026-12-14-LP1-incremental-transcript-layout.md) 转录区增量版面**
 （只重量改动过的消息尾部；测得的现状是一次整段刷新 ≈200ms，已在
-20261214-110957-7063 里处理掉重复刷新，内容真变时仍是全量）。LP1.1–LP1.3 均未开工。
+20261214-110957-7063 里处理掉重复刷新，内容真变时仍是全量）。LP1.1–LP1.3 均未开工；
+LP1.2 要改 `document-surface-paint.lisp`，与残影票 20261214-100923-5726 同文件，
+按 §1.1 等那张票收口后再开。
 
-**其余窗口空闲。** CG6（CLIM 投影运行时）、FM4（焦点上下文图）、UC1
-（document/cursor/selection/projection）、UC2（binding 状态接入）均已完成；任务页
-里的偏差以包内「结果」为准。
+**任务窗口空闲；bug 窗口在工作。** 未收口的票在状态目录 `~/.eikonal.d/bugs/` 与
+[bugs/](bugs/README.md)（2026-12-14 时 5 张：5767 光标卡顿、9181 启动发灰、8516
+状态行字号、100923 残影、110957 输入卡顿）。CG6/FM4/UC1/UC2 均已完成并归档；
+任务页里的偏差以包内「结果」为准。
 
-**下一步：按本节 §0 重排。** UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；
-活窗 L3、`make smoke`、聊天面板是否纳入 manager pane 仍按需另开窗口。
+**下一步：先把 LP1 的 LP1.1/LP1.3 立窗口（LP1.2 等 100923 残影票收口）；**
+UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；活窗 L3、`make smoke`、聊天面板
+是否纳入 manager pane 仍按需另开窗口。
 
 最近归档：
 
+- **batch13（2026-12-14）**：BL1 一份；票对象 + `bug` 工具 + 症状入口 +
+  `repair-verify close:true`（四片探针 31/0、20/0 父红、13/0 父红，活镜像走通）。
 - **batch12（2026-12-13）**：UC2 一份；binding/binding-snapshot 带 cursor 的
   anchor/active/goal/marks，主编辑 `current-binding` 是 active path 叶子投影，
   A→B→A/OS 焦点不丢状态。
@@ -86,15 +94,17 @@
 [../archive/README.md](../archive/README.md)。归档文档只读：引用结论时以原文的
 「结果」一节为准，当前事实以 [../status.md](../status.md) 为准。
 
-2026-12-13 的 batch11 收 CG6/FM4/UC1 三份，batch12 收 UC2 一份；
+2026-12-13 的 batch11 收 CG6/FM4/UC1 三份，batch12 收 UC2 一份；2026-12-14 的
+batch13 收 BL1 一份。
 [../archive/2026-12-archive-batch11.tar.gz](../archive/2026-12-archive-batch11.tar.gz)、
-[../archive/2026-12-archive-batch12.tar.gz](../archive/2026-12-archive-batch12.tar.gz)。
-本目录现在只有 EM4（取消留档）、`bugs/` 与这份 README。
+[../archive/2026-12-archive-batch12.tar.gz](../archive/2026-12-archive-batch12.tar.gz)、
+[../archive/2026-12-archive-batch13.tar.gz](../archive/2026-12-archive-batch13.tar.gz)。
+本目录现在只有 EM4（取消留档）、LP1（design）、`bugs/` 与这份 README。
 
 ## 3. 归档
 
 已完成任务统一在 [../archive/](../archive/README.md)；2026-11 之前的任务文档打包在
 `../archive/2026-11-archive-docs.tar.gz`，2026-11-14～11-25 的旧窗口打包在
 `../archive/2026-11-archive-batch3.tar.gz`（解包后文件名不变）。2026-12 的批次按
-batch2–batch11 分包；包内文件名与归档时一致，引用时先解包。新归档文件名加
+batch2–batch13 分包；包内文件名与归档时一致，引用时先解包。新归档文件名加
 `YYYY-MM-` 前缀，并在 archive README 补索引与现行替代。

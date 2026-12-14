@@ -114,7 +114,11 @@
 **当前没有 in-progress 窗口。** CG6（CLIM 投影运行时）、FM4（焦点上下文图）、UC1
 （document/cursor/selection/projection）均已完成并归档
 [batch11](archive/2026-12-archive-batch11.tar.gz)；UC2（binding 状态接入）已完成并归档
-[batch12](archive/2026-12-archive-batch12.tar.gz)。任务页的偏差以包内「结果」为准。
+[batch12](archive/2026-12-archive-batch12.tar.gz)；BL1（自开发闭环脊梁）已完成并归档
+[batch13](archive/2026-12-archive-batch13.tar.gz)。任务页的偏差以包内「结果」为准。
+
+**design 中：[LP1](tasks/2026-12-14-LP1-incremental-transcript-layout.md)** 转录区增量
+版面（未开工；切片与 `<50ms` 判据见任务页与 [tasks/README.md](tasks/README.md) §1）。
 
 - **UC1**：document 是内容真相，cursor 是指向对象的指针（location/position/revision +
   selection/goal），GUI 是投影；`document-focus-view` 是唯一几何/命中实现者，caret

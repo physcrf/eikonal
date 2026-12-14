@@ -2,7 +2,8 @@
 
 > 2026-11-03（2026-11-06 补 UD1/WB1/EV1/Q1 批次；2026-11-21 归档 DL1 并打包 batch2；
 > 2026-11-30 打包 batch3/batch4 与 0.1–0.2 发布说明；2026-12-03 打包 batch5 与
-> 2026-12 批次；2026-12-13 打包 batch11：CG6/FM4/UC1，batch12：UC2；同日整理：包索引表 + 归档时间线）。归档文档**只读**：保留当时的
+> 2026-12 批次；2026-12-13 打包 batch11：CG6/FM4/UC1，batch12：UC2（同日整理：包索引表 + 归档时间线）；
+> 2026-12-14 打包 batch13：BL1）。归档文档**只读**：保留当时的
 > 计划、判断与验收，不再随代码更新。
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)；
 > 要领任务看 [../tasks/README.md](../tasks/README.md)。
@@ -38,6 +39,7 @@
 | [2026-12-archive-batch10.tar.gz](2026-12-archive-batch10.tar.gz) | 2026-12-12 打包 15 份：FM1/FM2/FM3/DC1/…，含 5 张 live 截图 |
 | [2026-12-archive-batch11.tar.gz](2026-12-archive-batch11.tar.gz) | 2026-12-13 打包 3 份：CG6/FM4/UC1 |
 | [2026-12-archive-batch12.tar.gz](2026-12-archive-batch12.tar.gz) | 2026-12-13 打包 1 份：UC2 |
+| [2026-12-archive-batch13.tar.gz](2026-12-archive-batch13.tar.gz) | 2026-12-14 打包 1 份：BL1 自开发闭环脊梁 |
 | [2026-12-MG1-eikonal-image-repo.tar.gz](2026-12-MG1-eikonal-image-repo.tar.gz) | eikonal.image 仓库快照（MG1 并入 core 前） |
 | [2026-12-SM1-eikonal-smex-repo.tar.gz](2026-12-SM1-eikonal-smex-repo.tar.gz) | eikonal.smex 仓库快照（SM1 并入 core 前） |
 
@@ -322,7 +324,7 @@ repair，负结果）三份已完成任务文件打包在
 FM1、FM2 全局、FM2 S4bc、FM3、DC1、SD1、RK1、EA1、EV1、VR1、MM1、DR1、UP1、CG5、
 CG3 十五份已完成任务文件与 5 张 live 截图打包在
 [2026-12-archive-batch10.tar.gz](2026-12-archive-batch10.tar.gz)；包内文件名保持原名。
-归档当时 `tasks/` 只留 FM4/UC1/CG6；三者已在 batch11（2026-12-13）归档，当前 `tasks/` 只剩 EM4（取消留档）与 `bugs/`。
+归档当时 `tasks/` 只留 FM4/UC1/CG6；三者已在 batch11（2026-12-13）归档。
 包内截图：`fm1-live-{mx,chat-input,ask-pane}.png`、
 `2026-12-12-FM3-ask-pane-live-{open,submitted}.png`；原文中的相对链接解包后可用。
 
@@ -348,8 +350,8 @@ CG3 十五份已完成任务文件与 5 张 live 截图打包在
 
 CG6、FM4、UC1 三份已完成任务文件打包在
 [2026-12-archive-batch11.tar.gz](2026-12-archive-batch11.tar.gz)；包内文件名保持原名。
-`tasks/` 只留 EM4（取消留档）与 `bugs/`（独立 ledger）；当前队列清空，UC2
-（UC1.8 的 binding 状态接入）已在 batch12 完成。三份任务页的显式偏差以包内
+`tasks/` 当时只留 EM4（取消留档）与 `bugs/`（独立 ledger）；UC2（UC1.8 的
+binding 状态接入）已在 batch12 完成。三份任务页的显式偏差以包内
 「结果」一节为准，当前实现状态以 [../status.md](../status.md)、[../focus-model.md](../focus-model.md)
 与 [../model-and-interaction.md](../model-and-interaction.md) 为准。
 
@@ -364,11 +366,24 @@ CG6、FM4、UC1 三份已完成任务文件打包在
 UC2 一份已完成任务文件打包在
 [2026-12-archive-batch12.tar.gz](2026-12-archive-batch12.tar.gz)；包内文件名保持原名。
 UC1.8 拆出的 L2 binding 状态接入：cursor/selection/goal 进 FM4 的 binding 叶子；
-`tasks/` 当前队列清空。任务页的显式偏差以包内「结果」一节为准。
+`tasks/` 当时只剩 EM4（取消留档）与 `bugs/`（独立 ledger）；LP1 在 2026-12-14
+登记（design），BL1 见 batch13。任务页的显式偏差以包内「结果」一节为准。
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
 | [2026-12-13-UC2-binding-state.md](2026-12-archive-batch12.tar.gz) | binding/binding-snapshot 带 cursor 的 anchor/selection-active-p/goal/marks；active path 叶子投影；主编辑 `current-binding`；A→B→A/OS 焦点不丢状态 | 完成（2026-12-13，带偏差）；`eikonal.focus/tests` 536/0、`check-focus-binding` 22/0、`make test-fast` 536/0、`make test` 383/0；port 写点 0、导出 441；活窗 L3/`make smoke` 未跑 | [../focus-model.md](../focus-model.md)、[../model-and-interaction.md](../model-and-interaction.md)、[../status.md](../status.md)；`code/focus/types.lisp`、`code/gui/clim-esa/focus-pane-manager.lisp`、[../../dev/probes/check-focus-binding.lisp](../../dev/probes/check-focus-binding.lisp) |
+
+## 2026-12-14 归档批次（batch13）
+
+BL1（自开发闭环的脊梁）一份已完成任务文件打包在
+[2026-12-archive-batch13.tar.gz](2026-12-archive-batch13.tar.gz)；包内文件名保持原名。
+四片 BL1.1–BL1.4 全部完成并活镜像验收；`tasks/` 之后只留 EM4（取消留档）、LP1
+（design，2026-12-14 登记）与 `bugs/`（独立 ledger）。任务页的显式偏差以包内
+「结果」一节为准。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-13-BL1-bug-loop-spine.md](2026-12-archive-batch13.tar.gz) | 自开发闭环的脊梁：票对象 + `bug` 平台工具 + 症状入口（票/crash 进 case brief）+ `repair-verify close:true` 收口 | 完成（2026-12-14）；四片探针 31/0、`bug` 工具活镜像走通、症状入口 20/0（父红）、收口 13/0（父红）；`repair-verify` 已进 `runtime-dev` | [../../dev/README.md](../../dev/README.md) §开发环路、[../../dev/finish-check.sh](../../dev/finish-check.sh)、[../debugging.md](../debugging.md) §4.1 |
 
 ## 已清空的路线图（2026-11-27）
 

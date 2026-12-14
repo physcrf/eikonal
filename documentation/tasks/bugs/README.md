@@ -16,7 +16,7 @@
 ```markdown
 # <日期> <短名>
 
-- 状态：open | instrumenting | fixed | archived
+- 状态：open | instrumenting | fixed | closed（票已收口） | archived
 - 用户报告：<原话/截图路径>
 - 目标运行态：冷启动 / 热装载 / 焦点 / 任务条 / 滚动 …
 - 目标身份：`editor {op:"scene"}` -> image id / mode / hot / window
