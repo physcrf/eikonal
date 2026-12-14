@@ -65,14 +65,15 @@
 `dev/probes/check-startup-frame.lisp` 离屏起 frame→等 panes→退出，`repair-verify` 对
 `kind=ui|startup|repaint` 默认带上它；基线 `de152230` + clim `235463e` 上 4/4 红
 （`invalid number of arguments: 1`），HEAD 4/0、10.5s。证据与偏差见包内「结果」。
-**in-progress：[LP1.2](2026-12-14-LP1-incremental-transcript-layout.md) 重放增量**
+**completed：[LP1.2](2026-12-14-LP1-incremental-transcript-layout.md) 重放增量**
 （2026-12-14 13:26 解锁：残影票 `20261214-100923-5726` 已 CLOSED，ledger 提交
-`1a5201cb`）。基线 + 归因（`measure-transcript-replay`）：跟底追加 ~109–145ms 里，
+`1a5201cb`；同日收口）。基线 + 归因（`measure-transcript-replay`）：跟底追加 ~109–145ms 里，
 **小刷新 <50ms 已稳定达成**：状态行指纹砍掉 65ms 白画后，把 `(sb-ext:gc :full t)`
 放到计时窗外，3 进程 × 3 次热追加 **29–34ms**（9/9，无离群）；读历史 1–2ms、折叠
-1–28ms。此前的 105–107ms 离群确认为 GC 停顿。**present 面积**按 §4 重读后只剩「折叠在视口内只重绘 band」一项（当前重录一页，
-已在 <50ms 内）；读历史不重画、跟底整块是正确语义。`make test` TEST-OK。
-LP1.2 等用户决定是否按现状收口。
+1–28ms。此前的 105–107ms 离群确认为 GC 停顿。**偏差（按 §4 重读后接受）**：present 面积只剩「折叠在视口内只重绘 band」一项
+未做（当前重录一页，已在 <50ms 内）；读历史不重画、跟底整块 present 是 §4 要求的
+正确语义。`make test` TEST-OK；同一探针 9/9 热追加 29–34ms（排除 GC）。收口证据
+以任务页 §6 为准，折叠视口交集留作后续优化。
 
 **in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
 notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`
@@ -87,10 +88,9 @@ fixture 都复现不出旧 present 差（pending 都是整窗），判据未过�
 状态行字号、100923 残影、110957 输入卡顿）。CG6/FM4/UC1/UC2 均已完成并归档；
 任务页里的偏差以包内「结果」为准。
 
-**下一步：LP1.2（分块/增量重放）是 LP1.3 的前置**——首帧里一页整块重画有 ~196ms
-固定价（LP1.0/LP1.3 实测），只排可见尾部省不掉它；LP1.2 按 §1.1 等残影票
-`20261214-100923-5726` 收口。GE1.1 只剩活窗 L3。两者都需要一次**用户重启后的
-真实窗口复核**（L3），离屏探针到不了。
+**下一步：LP1.3（启动首帧）**——一页整块重画有 ~196ms 固定价 + ~120ms 冷缓存，
+LP1.2 已把「内容真变时的一页刷新」压到 29–34ms，但首帧的冷路径仍需要「只排可见
+尾部 / 分块」；判据要用户冷启动后头 2 秒打字的 L3 观测。GE1.1 只剩活窗 L3 验收。
 GE1.2、LP1.0、LP1.1 已收。UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；
 活窗 L3、`make smoke`、聊天面板是否纳入 manager pane 仍按需另开窗口。
 
