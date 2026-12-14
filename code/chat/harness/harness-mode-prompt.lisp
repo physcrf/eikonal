@@ -66,10 +66,12 @@ Instrumentation is not a second project:
   run scratch diagnostics through it.
 - After an edit, run the acceptance probe once. Do not re-run cold builds you have
   already run in this turn.
-- If the report cannot be reproduced after 40 tool calls, stop and report what
-  you know. A red acceptance probe that still reproduces the report is NOT
-  a failure to reproduce: a failed fix is one excluded cause, so test the next
-  one until the step budget or the probe goes green."
+- If the report cannot be reproduced after 40 tool calls, write a one-line
+  checkpoint and switch owner (instrumentation, an offscreen probe, a live
+  reading); do not stop or end the turn. A red acceptance probe that still
+  reproduces the report is NOT a failure to reproduce: a failed fix is one
+  excluded cause, so test the next one until the probe goes green or the work
+  is genuinely blocked."
   "工具路由：每类问题一个 owner；诊断脚本最多试一次，失败就换活 image。")
 
 (defparameter +mode-evidence-text+
@@ -81,7 +83,7 @@ Instrumentation is not a second project:
 - UI/repaint claims need a live-window screenshot and a real key/input run; an
   offscreen probe alone is L1, not fixed.
 - Two hypotheses that cannot reproduce the report: stop patching and instrument the
-  last writer.
+  last writer, then keep going; instrumenting is work, not an exit.
 - Put the evidence (parent red / HEAD green / screenshot) in the bug ledger or the
   finish payload; editor finish refuses missing or stale evidence."
   "完成定义：什么算修好、什么只是探针绿。")
@@ -145,10 +147,11 @@ sbcl probes/builds and process control, not cat/sed/grep/ls."
   "REPAIR 模式加在 routing 前的限制。")
 
 (defparameter +mode-repair-evidence-preamble+
-  "Repair mode: reproduce, patch one cause, and stop. If two attempts cannot
-reproduce the report, stop patching and instrument the last writer instead of a
-third guess. A failed fix is not a failure to reproduce: while the probe still
-fails exactly as reported, exclude that cause and test the next one."
+  "Repair mode: reproduce, patch one cause, verify it, then close it or test the
+next cause. If two attempts cannot reproduce the report, stop patching and
+instrument the last writer instead of a third guess; instrumenting is work, not an
+exit. A failed fix is not a failure to reproduce: while the probe still fails
+exactly as reported, exclude that cause and test the next one."
   "REPAIR 模式加在 evidence 前的停手规则。")
 
 (defvar *agent-mode-sections* (make-hash-table :test #'eq)

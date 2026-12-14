@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-14 prompt 里的「无条件停」改成「换 owner 继续」**：默认档的 routing 段
+  写着「40 次调用复现不到就**停下汇报**」，repair 的 evidence 前言写着「patch one
+  cause, **and stop**」——那是 2026-12-11 那批失控运行的刹车，代价是问题没解决就停在
+  解释上（用户 2026-12-14 报「经常在没解决的时候停下来解释修复办法」）。现在：40 次
+  → 写一行 checkpoint 并换 owner（仪表 / 离屏探针 / 活窗读数），**不结束回合**；
+  repair → 修一个原因、验证、再收口或试下一个；两条 evidence 段都补上「仪表是活，
+  不是出口」。`check-mode-prompt` 加三条钉住：必须有 `do not stop or end the turn`，
+  不能再出现 `stop and report what you know` / `patch one cause, and stop`。
+  验证：`check-mode-prompt` **34/0**（含新增三条）；`EIKONAL_RUN=0 ./run.sh --source`
+  BUILD-OK。
+
 - **2026-12-13 `repair-verify` 进默认自开发档（runtime-dev 23 → 24）**：闭环的主干是
   「证据门 → 收口」，但 `repair-verify` 原来只在 `:repair` 档，而 `run.sh` 默认是
   `runtime-dev`；镜像内的 agent 够不到它，收口就只能手动分行调 `bug {op:"close"}`，

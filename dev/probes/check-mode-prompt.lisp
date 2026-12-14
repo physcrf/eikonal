@@ -123,6 +123,11 @@
                     (and (search "including under /tmp" prompt) t))
              (check "40 次调用是「不能复现」的预算，不是「修不好」"
                     (and (search "cannot be reproduced after 40 tool calls" prompt) t))
+             (check "40 次调用不再让人「停下并汇报」"
+                    (and (search "do not stop or end the turn" prompt) t)
+                    (and (null (search "stop and report what you know" prompt)) t))
+             (check "repair 不再说 patch one cause, and stop"
+                    (null (search "patch one cause, and stop" prompt)))
              (let ((identity (search "You are Eikonal's agent" prompt))
                    (routing (search "Route by question type" prompt))
                    (evidence (search "Before you say a bug is fixed" prompt))
