@@ -10,7 +10,7 @@
 > V 完成；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
 > 是按需探针，不阻断提交/发布，也不当验收证据。
-> 同日：**收敛路线图** [roadmap.md](roadmap.md) 登记（A–I 九条线、唯一验收场景、
+> 同日：**收敛路线图** [2026-12 收敛路线图](archive/2026-12-archive-batch14.tar.gz) 登记（A–I 九条线、唯一验收场景、
 > 波次与依赖；任务清单拆到 [tasks/](tasks/README.md)）；范围冻结已于 2026-12-06
 > 解除，新功能/包/系统按 tasks 队列开窗。
 > 2026-12-01：条件/系统图收口——`eikonal.core` → `eikonal.conditions`（系统图
@@ -582,7 +582,7 @@ package api 14）。
 - **当前下一步（2026-12-13）**：UC2（binding 状态接入）已完成并归档 batch12；
   CG6/FM4/UC1 在 batch11。当前队列清空，下一步按 [tasks/README.md](tasks/README.md)
   §1 重排；活窗 L3 仍是验证项（离屏探针已过）。
-- **收敛路线图（2026-12-03，已完成）**：[roadmap.md](roadmap.md) 登记 A–I 九条线；
+- **收敛路线图（2026-12-03，已完成，归档 batch14）**：[收敛路线图](archive/2026-12-archive-batch14.tar.gz) 登记 A–I 九条线；
   路线图只保留验收场景、波次与依赖，已完成并关闭；唯一验收场景见 §0。
 - **AT1 数学阵列/表格**（2026-12-01）已完成并归档：`array*` / `layout-grid` /
   `:cell-style` / 列跨度、`array`/`aligned` 模板与阵列行列命令、文档表格

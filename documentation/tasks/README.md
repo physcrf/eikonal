@@ -12,7 +12,8 @@
 > FM1/FM2/FM3/DC1 等 15 份在 batch9/batch10；2026-12-13 的 CG6/FM4/UC1 在
 > [batch11](../archive/2026-12-archive-batch11.tar.gz)、UC2 在
 > [batch12](../archive/2026-12-archive-batch12.tar.gz)、BL1 在
-> [batch13](../archive/2026-12-archive-batch13.tar.gz)。每份的当时目标、证据与
+> [batch13](../archive/2026-12-archive-batch13.tar.gz)、2026-12 收敛路线图在
+> [batch14](../archive/2026-12-archive-batch14.tar.gz)。每份的当时目标、证据与
 > 现行替代见 [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)
@@ -62,6 +63,10 @@
 UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；活窗 L3、`make smoke`、聊天面板
 是否纳入 manager pane 仍按需另开窗口。
 
+**候选（未开窗）：** 把 `.lisp`/`.asd` 的原生 `edit` / `write` / `apply_patch` 路由到
+编辑器事务（收敛路线图 §7.1，见 [batch14](../archive/2026-12-archive-batch14.tar.gz)）；
+要开窗先按 §0 建任务文件。
+
 最近归档：
 
 - **batch13（2026-12-14）**：BL1 一份；票对象 + `bug` 工具 + 症状入口 +
@@ -96,10 +101,11 @@ UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；活窗 L3、`make
 「结果」一节为准，当前事实以 [../status.md](../status.md) 为准。
 
 2026-12-13 的 batch11 收 CG6/FM4/UC1 三份，batch12 收 UC2 一份；2026-12-14 的
-batch13 收 BL1 一份。
+batch13 收 BL1 一份，batch14 收 2026-12 收敛路线图。
 [../archive/2026-12-archive-batch11.tar.gz](../archive/2026-12-archive-batch11.tar.gz)、
 [../archive/2026-12-archive-batch12.tar.gz](../archive/2026-12-archive-batch12.tar.gz)、
-[../archive/2026-12-archive-batch13.tar.gz](../archive/2026-12-archive-batch13.tar.gz)。
+[../archive/2026-12-archive-batch13.tar.gz](../archive/2026-12-archive-batch13.tar.gz)、
+[../archive/2026-12-archive-batch14.tar.gz](../archive/2026-12-archive-batch14.tar.gz)。
 本目录现在只有 EM4（取消留档）、LP1（design）、`bugs/` 与这份 README。
 
 ## 3. 归档
@@ -107,5 +113,5 @@ batch13 收 BL1 一份。
 已完成任务统一在 [../archive/](../archive/README.md)；2026-11 之前的任务文档打包在
 `../archive/2026-11-archive-docs.tar.gz`，2026-11-14～11-25 的旧窗口打包在
 `../archive/2026-11-archive-batch3.tar.gz`（解包后文件名不变）。2026-12 的批次按
-batch2–batch13 分包；包内文件名与归档时一致，引用时先解包。新归档文件名加
+batch2–batch14 分包；包内文件名与归档时一致，引用时先解包。新归档文件名加
 `YYYY-MM-` 前缀，并在 archive README 补索引与现行替代。

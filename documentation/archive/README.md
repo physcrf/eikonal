@@ -3,7 +3,7 @@
 > 2026-11-03（2026-11-06 补 UD1/WB1/EV1/Q1 批次；2026-11-21 归档 DL1 并打包 batch2；
 > 2026-11-30 打包 batch3/batch4 与 0.1–0.2 发布说明；2026-12-03 打包 batch5 与
 > 2026-12 批次；2026-12-13 打包 batch11：CG6/FM4/UC1，batch12：UC2（同日整理：包索引表 + 归档时间线）；
-> 2026-12-14 打包 batch13：BL1）。归档文档**只读**：保留当时的
+> 2026-12-14 打包 batch13：BL1，batch14：2026-12 收敛路线图）。归档文档**只读**：保留当时的
 > 计划、判断与验收，不再随代码更新。
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)；
 > 要领任务看 [../tasks/README.md](../tasks/README.md)。
@@ -40,6 +40,7 @@
 | [2026-12-archive-batch11.tar.gz](2026-12-archive-batch11.tar.gz) | 2026-12-13 打包 3 份：CG6/FM4/UC1 |
 | [2026-12-archive-batch12.tar.gz](2026-12-archive-batch12.tar.gz) | 2026-12-13 打包 1 份：UC2 |
 | [2026-12-archive-batch13.tar.gz](2026-12-archive-batch13.tar.gz) | 2026-12-14 打包 1 份：BL1 自开发闭环脊梁 |
+| [2026-12-archive-batch14.tar.gz](2026-12-archive-batch14.tar.gz) | 2026-12-14 打包 1 份：2026-12 收敛路线图（completed） |
 | [2026-12-MG1-eikonal-image-repo.tar.gz](2026-12-MG1-eikonal-image-repo.tar.gz) | eikonal.image 仓库快照（MG1 并入 core 前） |
 | [2026-12-SM1-eikonal-smex-repo.tar.gz](2026-12-SM1-eikonal-smex-repo.tar.gz) | eikonal.smex 仓库快照（SM1 并入 core 前） |
 
@@ -208,7 +209,7 @@ A/K/L/N/O/Q/R/S/T/U 十份已完成任务文件打包在
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
-| [2026-12-A-page-dialect.md](2026-12-archive-batch3.tar.gz) | 页面格式与真实语料：A1–A8 迁移、888 页语料、placeholder 判据 | A 完成（2026-12-04）；tasks 队列只留 D/V | [../status.md](../status.md)、[../roadmap.md](../roadmap.md) |
+| [2026-12-A-page-dialect.md](2026-12-archive-batch3.tar.gz) | 页面格式与真实语料：A1–A8 迁移、888 页语料、placeholder 判据 | A 完成（2026-12-04）；tasks 队列只留 D/V | [../status.md](../status.md)、[2026-12-archive-batch14.tar.gz](2026-12-archive-batch14.tar.gz) |
 | [2026-12-K-wiki-backlinks.md](2026-12-archive-batch3.tar.gz) | knowledge 双向链接：forward hyperlink + derived backlinks、B0–B7/B9/B10 | K 完成；B8 生成块与 183k 页是条件阶段，明确未做 | [../../../eikonal.knowledge/eikonal.wiki/README.md](../../../eikonal.knowledge/eikonal.wiki/README.md)、[../status.md](../status.md) |
 | [2026-12-L-large-40mb-cjk.md](2026-12-archive-batch3.tar.gz) | 40MB 中文大文档承重：L0–L9、打开/保存/快照、单段只读与首排 5.3s | L 完成；中段键入另开 O，不把 L 读成“中段可编辑” | [../status.md](../status.md)、[2026-12-O-large-edit-latency.md](2026-12-archive-batch3.tar.gz) |
 | [2026-12-N-knowledge-foundation.md](2026-12-archive-batch3.tar.gz) | knowledge 根基加固：N0–N6/N8、888 页语料基线、183k 条件项 | N 完成；183k 页与 1,296 页常驻未做 | [../../../eikonal.knowledge/README.md](../../../eikonal.knowledge/README.md)、[../status.md](../status.md) |
@@ -314,7 +315,7 @@ repair，负结果）三份已完成任务文件打包在
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
-| [2026-12-11-EM1-own-standard-mode.md](2026-12-archive-batch9.tar.gz) | eikonal 自己的标准模式：身份/路由/证据/自托管四段 prompt、`:repair` 工具面与预算、真 bug 对照 | 完成（带偏差，2026-12-11）；真 bug 一次通过、一次失败；模式 prompt/预算已进 harness | [../roadmap.md](../roadmap.md) §7、[../../code/chat/harness/harness-mode-prompt.lisp](../../code/chat/harness/harness-mode-prompt.lisp)、[../status.md](../status.md) §1 |
+| [2026-12-11-EM1-own-standard-mode.md](2026-12-archive-batch9.tar.gz) | eikonal 自己的标准模式：身份/路由/证据/自托管四段 prompt、`:repair` 工具面与预算、真 bug 对照 | 完成（带偏差，2026-12-11）；真 bug 一次通过、一次失败；模式 prompt/预算已进 harness | [2026-12-archive-batch14.tar.gz](2026-12-archive-batch14.tar.gz) §7、[../../code/chat/harness/harness-mode-prompt.lisp](../../code/chat/harness/harness-mode-prompt.lisp)、[../status.md](../status.md) §1 |
 | [2026-12-11-EM2-product-standard-mode.md](2026-12-archive-batch9.tar.gz) | 产品 document-first 模式：P0 文档上下文、P1 三工具档、P2 编辑/撤销、P3 公式/写作、P4 任务集 | 完成（带偏差，2026-12-12）；默认仍 `:editor-act`，自动切档不做；`:document` 档与 context 已落地 | [../../code/chat/harness/harness-mode.lisp](../../code/chat/harness/harness-mode.lisp)、[../status.md](../status.md) §1 |
 | [2026-12-11-EM3-live-first-repair.md](2026-12-archive-batch9.tar.gz) | live-first repair：回合快照、`repair-verify`、bash 门、worktree 缓存、隔离 clone 对照 | 完成（负结果，2026-12-11）；能修好但仍约 1.3× tokens / 1.7× steps；S3 门默认关 | [../../code/chat/harness/harness-tool-registration-platform.lisp](../../code/chat/harness/harness-tool-registration-platform.lisp)、[../status.md](../status.md) §1 |
 
@@ -384,6 +385,17 @@ BL1（自开发闭环的脊梁）一份已完成任务文件打包在
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
 | [2026-12-13-BL1-bug-loop-spine.md](2026-12-archive-batch13.tar.gz) | 自开发闭环的脊梁：票对象 + `bug` 平台工具 + 症状入口（票/crash 进 case brief）+ `repair-verify close:true` 收口 | 完成（2026-12-14）；四片探针 31/0、`bug` 工具活镜像走通、症状入口 20/0（父红）、收口 13/0（父红）；`repair-verify` 已进 `runtime-dev` | [../../dev/README.md](../../dev/README.md) §开发环路、[../../dev/finish-check.sh](../../dev/finish-check.sh)、[../debugging.md](../debugging.md) §4.1 |
+
+## 2026-12-14 归档批次（batch14）
+
+2026-12 收敛路线图（A–I 九条线）一份已完成文档打包在
+[2026-12-archive-batch14.tar.gz](2026-12-archive-batch14.tar.gz)；包内文件名为
+`2026-12-roadmap-convergence.md`（原 `documentation/roadmap.md`）。A–I 全部收口、
+D 于 2026-12-08 由作者接受；路线图关闭后不再回开。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-roadmap-convergence.md](2026-12-archive-batch14.tar.gz) | 2026-12 收敛路线图：唯一验收场景（9 步）、九条工作线 A–I、波次与依赖、不做清单、进度与后续模式线（EM1–EM3、PA1 括号闸门） | 完成（A–I 全部收口；D 于 2026-12-08 接受）；§7.1 的「原生 edit/write/apply_patch 路由到编辑器事务」仍是未开候选 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)、[../no-gates.md](../no-gates.md) |
 
 ## 已清空的路线图（2026-11-27）
 

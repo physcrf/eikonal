@@ -3,7 +3,7 @@
 ;;; 布局/光标/滚动/绘制/命中/命令/移动/指针分别在 DOCUMENT-SURFACE-*.LISP。
 ;;; 可复用的 document surface：节点布局 + 光标 + 选区 + 滚动 + 会话。
 ;;;
-;;; 这是 roadmap Phase B 的基座：窗格接收一个 DOCUMENT-SESSION（document + mode +
+;;; 这是收敛路线图 Phase B 的基座：窗格接收一个 DOCUMENT-SESSION（document + mode +
 ;;; backend + view state），不再直接接缓冲区。只读和可编辑是同一个类，差别只在
 ;;; session 的能力与 frame 用哪张命令表（只读表不绑编辑键）。
 ;;;

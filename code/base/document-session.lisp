@@ -7,7 +7,7 @@
 ;;; document 事务里改节点、提交、最后更新光标/选区。buffer backend 直接改
 ;;; TEXT-DOCUMENT（text-buffer 自己就是存储），tree backend 改 SIMPLE-DOCUMENT
 ;;; （`.md` / `.eikon` 的内容真相）；上层不关心 backend 的差别
-;;; （documentation/roadmap.md §4.4 Session API）。
+;;; （documentation/archive/2026-12-archive-batch14.tar.gz §4.4 Session API）。
 ;;;
 ;;; SESSION-EDIT 现在实现：:INSERT-TEXT / :DELETE-TEXT / :REPLACE-TEXT /
 ;;; :INSERT-NODES / :INSERT-OBJECT / :INSERT-BLOCK。每一项先过
@@ -644,7 +644,7 @@ CAPABILITY 是 `:DOCUMENT.READ-ONLY`，其余是操作或节点真正需要的�
 不打开事务，所以它报错时 document 一定没变。
 
 `:SELECT` / `:COPY` 不改变 document，只受能力集合约束，不受“可编辑”门限制 ——
-否则只读面板既不能选也不能复制，与 roadmap §3.1 矛盾。"
+否则只读面板既不能选也不能复制，与收敛路线图（batch14）§3.1 矛盾。"
   (ensure-document-editable session operation :node node)
   (let ((mode (session-mode session)))
     (unless (mode-allows-operation-p mode operation :node node)
