@@ -1,0 +1,16 @@
+eikonal.math
+=============
+
+The package code in this repository is BSD-licensed; see LICENSE.
+
+This repository also contains a vendored copy of the eikonal.typesetting
+engine under typesetting/, copied from the eikonal repository at commit
+7bfc9deae2793cbdc5c3e92cb334a47041fe34c5.  That engine is MIT-licensed:
+
+  Copyright (c) 2026 eikonal contributors
+
+See typesetting/LICENSE for the full MIT text.
+
+The vendored engine is an implementation detail of eikonal.math.  It is
+published under the package/system name EIKONAL.MATH.TYPESETTING and is not
+the core eikonal.typesetting system.

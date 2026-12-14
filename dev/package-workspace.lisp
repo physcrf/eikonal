@@ -4,13 +4,12 @@
 (cl:in-package #:cl-user)
 
 (defparameter *workspace-package-names*
-  '("markdown" "math"
+  '("markdown"
     "latex" "ebib" "pdf")
   "与 eikonal 同级 checkout 的包仓库名（不含 eikonal. 前缀）。
 
-UD3 起 eikonal.eikon 与 image/sketch 并入 core，eikonal.math 是唯一仍留在
-同级 checkout 的内容子系统（UD3.2 迁入 core）；latex/ebib/pdf 是 P6 跨包联调
-的可选包，也在本目录自动加载范围内。")
+UD3 起 eikonal.eikon、eikonal.math 与 image/sketch 都已并入 core；只剩
+markdown/latex/ebib/pdf 四个同级可安装包（P6 跨包联调的可选包）。")
 
 (defparameter *workspace-root*
   ;; 在 load 时算好：*LOAD-TRUENAME* 只在加载期间有值。

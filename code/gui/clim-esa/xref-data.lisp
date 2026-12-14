@@ -38,10 +38,10 @@
 
 (defparameter *help-xref-sibling-repos*
   '("eikonal.pdf" "eikonal.markdown"
-    "eikonal.ebib" "eikonal.latex" "eikonal.math"
+    "eikonal.ebib" "eikonal.latex"
     "eikonal.clim" "eikonal.harness")
   "参与 xref 引用的同级 checkout：可安装包 + CLIM 后端 + harness。
-  UD3 起 eikonal.eikon/image/sketch 在 core 仓内，不是同级 checkout。
+  UD3 起 eikonal.eikon/math/image/sketch 在 core 仓内，不是同级 checkout。
   只影响「查引用」；不改变加载顺序或依赖关系。")
 
 (defun help-xref-checkout-root ()
