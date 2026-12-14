@@ -3,7 +3,8 @@
 > 2026-11-03（2026-11-06 补 UD1/WB1/EV1/Q1 批次；2026-11-21 归档 DL1 并打包 batch2；
 > 2026-11-30 打包 batch3/batch4 与 0.1–0.2 发布说明；2026-12-03 打包 batch5 与
 > 2026-12 批次；2026-12-13 打包 batch11：CG6/FM4/UC1，batch12：UC2（同日整理：包索引表 + 归档时间线）；
-> 2026-12-14 打包 batch13：BL1，batch14：2026-12 收敛路线图，batch15：EM4（dropped 留档））。归档文档**只读**：保留当时的
+> 2026-12-14 打包 batch13：BL1，batch14：2026-12 收敛路线图，batch15：EM4（dropped 留档），
+> batch16：LP1、GE1 与 7 份 bug ledger（全量留档））。归档文档**只读**：保留当时的
 > 计划、判断与验收，不再随代码更新。
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)；
 > 要领任务看 [../tasks/README.md](../tasks/README.md)。
@@ -42,6 +43,7 @@
 | [2026-12-archive-batch13.tar.gz](2026-12-archive-batch13.tar.gz) | 2026-12-14 打包 1 份：BL1 自开发闭环脊梁 |
 | [2026-12-archive-batch14.tar.gz](2026-12-archive-batch14.tar.gz) | 2026-12-14 打包 1 份：2026-12 收敛路线图（completed） |
 | [2026-12-archive-batch15.tar.gz](2026-12-archive-batch15.tar.gz) | 2026-12-14 打包 1 份：EM4（dropped，留档） |
+| [2026-12-archive-batch16.tar.gz](2026-12-archive-batch16.tar.gz) | 2026-12-14 打包 9 份：LP1、GE1 与 7 份 bug ledger（含 3 张 live 截图） |
 | [2026-12-MG1-eikonal-image-repo.tar.gz](2026-12-MG1-eikonal-image-repo.tar.gz) | eikonal.image 仓库快照（MG1 并入 core 前） |
 | [2026-12-SM1-eikonal-smex-repo.tar.gz](2026-12-SM1-eikonal-smex-repo.tar.gz) | eikonal.smex 仓库快照（SM1 并入 core 前） |
 
@@ -163,6 +165,11 @@ roadmap、tasks/README、CHANGELOG 与跨仓链接同步。
 与 V（design）当时留在 `tasks/`；主索引、roadmap、status、tasks/README、
 hidpi/error-surface 的链接改指包。V 是同日新登记的三方评审落地线，已完成并于
 2026-12-08 随 batch4 归档（[2026-12-archive-batch4.tar.gz](2026-12-archive-batch4.tar.gz)）。
+
+**2026-12-14（大规模归档 batch16）**：LP1、GE1 两份任务文件与 7 份 bug ledger
+（含 3 张 live 截图）打进 `2026-12-archive-batch16.tar.gz`；`tasks/` 只剩 README 与
+`bugs/README.md`；主索引、status、tasks/README、caret/interaction-state/clim-fork/
+model-and-interaction、dev/probes/README 的链接改指包。
 
 
 ## 为什么归档
@@ -404,12 +411,37 @@ EM4（Runtime-native loop）一份**取消（dropped）**的任务文件打包�
 [2026-12-archive-batch15.tar.gz](2026-12-archive-batch15.tar.gz)；包内文件名保持原名。
 S1–S3 已交付并保留（`patch-form` / `repair-attempt` / case brief /
 `repair-verify finish:true`），S4（预热 / 工具面）不再续。2026-12-14 复核当天 GUI
-修复过程后，后续投入转 [GE1](../tasks/2026-12-14-GE1-gui-evidence-loop.md)（证据环 +
+修复过程后，后续投入转 [GE1（已归档 batch16）](2026-12-archive-batch16.tar.gz)（证据环 +
 冷启动守卫），不复活 EM4。
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
-| [2026-12-12-EM4-runtime-native-loop.md](2026-12-archive-batch15.tar.gz) | 自开发回合成本：delta 编辑 + 原子尝试（S1）、case brief（S2）、repair-finish（S3）、预热与工具面（S4，未做） | 取消（2026-12-12）：真 bug 对照未更省（tokens 1.04× / steps 1.24×），S2.4 负结果（100 steps / 152.6k tokens）；2026-12-14 复核 GUI 修复过程后确认瓶颈在活镜像取证与冷启动 | [../tasks/2026-12-14-GE1-gui-evidence-loop.md](../tasks/2026-12-14-GE1-gui-evidence-loop.md)、[../dev/README.md](../dev/README.md) |
+| [2026-12-12-EM4-runtime-native-loop.md](2026-12-archive-batch15.tar.gz) | 自开发回合成本：delta 编辑 + 原子尝试（S1）、case brief（S2）、repair-finish（S3）、预热与工具面（S4，未做） | 取消（2026-12-12）：真 bug 对照未更省（tokens 1.04× / steps 1.24×），S2.4 负结果（100 steps / 152.6k tokens）；2026-12-14 复核 GUI 修复过程后确认瓶颈在活镜像取证与冷启动 | [../../dev/probes/check-startup-frame.lisp](../../dev/probes/check-startup-frame.lisp)、[../../dev/README.md](../../dev/README.md) |
+
+## 2026-12-14 归档批次（batch16）
+
+LP1、GE1 两份任务文件与 7 份 bug ledger（含 3 张 live 截图 / 2 份 scene 侧车文件）
+打包在 [2026-12-archive-batch16.tar.gz](2026-12-archive-batch16.tar.gz)；包内文件名保持原名。
+2026-12-14 用户取消 tasks 里的任务：LP1.3 记为 dropped、GE1 不再跟进，状态目录里
+未收口的 5 张票以 `:closed` + 取消备注收口；`tasks/` 只剩队列规则
+[../tasks/README.md](../tasks/README.md) 与 ledger 规则
+[../tasks/bugs/README.md](../tasks/bugs/README.md)。`bugs/` 是独立工作记忆 ledger，
+按用户要求与任务页一起归档；之后新建的 ledger 仍写 `documentation/tasks/bugs/`。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-14-LP1-incremental-transcript-layout.md](2026-12-archive-batch16.tar.gz) | 转录区增量版面：LP1.0 四段计时、LP1.1 投影增量化（47→3ms）、LP1.2 重放增量与状态行指纹（跟底 29–34ms，排除 GC）；LP1.3 排版层首帧只到四段拆分基线（434ms = 投影 1 + 冷排版 78 + 擦除 137 + 录制 35 + 回放 161） | LP1.0–1.2 完成（2026-12-14）；LP1.3 开工后同日按用户要求取消（dropped），切片 A/B/C 不续 | [../../dev/probes/measure-first-paint-split.lisp](../../dev/probes/measure-first-paint-split.lisp)、[../status.md](../status.md) |
+| [2026-12-14-GE1-gui-evidence-loop.md](2026-12-archive-batch16.tar.gz) | GUI 证据环与冷启动守卫：GE1.1 `paint-report`（notify/present/差集）、GE1.2 离屏冷启动守卫进 `repair-verify` 默认回归 | GE1.1/GE1.2 完成（2026-12-14）；同日按用户要求取消后续跟进 | [../../dev/probes/check-startup-frame.lisp](../../dev/probes/check-startup-frame.lisp)、[../../dev/README.md](../../dev/README.md)、[../debugging.md](../debugging.md) §4.1 |
+| [2026-12-11-caret-cell-asymmetry.md](2026-12-archive-batch16.tar.gz) | 光标格左右/上下不对称（S1+S2 已提交，S3/S4 未做） | 取消（2026-12-14 用户要求）；不修，现场与探针保留 | [../caret.md](../caret.md)、[../interaction-state.md](../interaction-state.md) |
+| [2026-12-11-caret-trap-in-blocks.md](2026-12-archive-batch16.tar.gz) | 光标困在块里循环 | fixed（2026-12-11；S3 细胞邻居落地，纵向/横向单调探针 3/0） | [../caret.md](../caret.md)、[../interaction-state.md](../interaction-state.md) |
+| [2026-12-11-gui-frame-geometry.md](2026-12-archive-batch16.tar.gz) | GUI 帧几何 / 重绘所有权 | 取消（2026-12-14 用户要求）；离屏探针绿、真窗未确认 | [../clim-fork.md](../clim-fork.md)、[../model-and-interaction.md](../model-and-interaction.md) |
+| [2026-12-11-user-bubble-far-left.md](2026-12-archive-batch16.tar.gz) | 用户气泡文字跑到最左 | fixed（用户确认 L3；L1 回归探针 7/0） | [../chat.md](../chat.md) |
+| [2026-12-13-chat-turn-sheet-not-grafted.md](2026-12-archive-batch16.tar.gz) | 选择框弹出时卡顿，chat turn 线程报 sheet not grafted | closed（票 `20261213-223617-8650`） | [../../code/gui/clim-esa/chat](../../code/gui/clim-esa/chat)、[../chat.md](../chat.md) |
+| [2026-12-13-cursor-stutter-status-modified.md](2026-12-archive-batch16.tar.gz) | 编辑区快速移动光标卡顿 | 取消（2026-12-14 用户要求）；L1 探针与数字保留 | [../interaction-state.md](../interaction-state.md)、[../../code/gui/clim-esa/document-surface-paint.lisp](../../code/gui/clim-esa/document-surface-paint.lisp) |
+| [2026-12-14-bug.md](2026-12-archive-batch16.tar.gz) | 滚轮滚动后对话区残影严重（票 `20261214-100923-5726`） | closed（票已收口） | [../clim-foundation.md](../clim-foundation.md)、[../caret.md](../caret.md)、[../../code/gui/clim-esa/document-surface-paint.lisp](../../code/gui/clim-esa/document-surface-paint.lisp) |
+
+包内截图：`caret-wheel-after.png`、`ghost-l3-forced.png`、`ghost-l3-scrolled.png`、
+`wheel-ghosting-after.png`（及两份 `.scene.sexp`）；原文中的相对链接解包后可用。
 
 ## 已清空的路线图（2026-11-27）
 

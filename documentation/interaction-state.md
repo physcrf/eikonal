@@ -56,11 +56,13 @@
   行首/行尾也存规范缝隙；以前同一个缝隙可以存成 `(0,3)` / `(1,0)` 两种，画在
   两个屏幕格，方向键到同一格后的行为取决于到达路径（用户报的「同一位置表现不
   一样」）。side 仍负责软换行/行边界的光标格选择。见
-  `documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md`。
+  `documentation/archive/2026-12-archive-batch16.tar.gz` 包内
+  `2026-12-11-caret-cell-asymmetry.md`。
   **2026-12-11 起移动走「光标格」**：`EIKONAL.TYPESETTING:CARET-CELL`（position + side）
   是左右/上下唯一交换的对象，`CARET-CELL-NEXT/PREV/VERTICAL` 是总函数；GUI 的移动
   单位只交换光标格，不再自己搜索候选行/判断 boundary。见
-  `documentation/tasks/bugs/2026-12-11-caret-trap-in-blocks.md`。
+  `documentation/archive/2026-12-archive-batch16.tar.gz` 包内
+  `2026-12-11-caret-trap-in-blocks.md`。
   **光标的完整设计（cell、移动总函数、绘制度量、不变量清单）见 [caret.md](caret.md)**；
   本文只保留焦点/owner/Esc 与移动命令的接线。GUI 的**移动命令**
   已再收一层到 `DOCUMENT-SURFACE-APPLY-CARET`（位置/侧/goal/选区/滚动/局部重画），

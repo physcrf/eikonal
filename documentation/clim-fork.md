@@ -43,7 +43,7 @@
 | 字体 | `76124b2`、`d60261d`、`e2632fb`、`b1b99a1` | FreeType（CFF/OpenType CJK）与 zpb-ttf 兜底、`:bold-italic` 别名、位图通道归一化 |
 | 输入法 / 文档 | `72d4c0b`、`b4d41af`、`8da783a` 等 | 把 caret 位置交给输入法、应用自绘 composition；上游文档打包进 archive |
 | accept / 输入编辑 | 2026-12-08 CG1.0 | 迷你缓冲的自研副本曾调用已不存在的 `CLIMI::HANDLE-EMPTY-INPUT`（被误诊成“CLIM accept 不可用”）；改用同文件里的本地宏，并用 16 项探针验证 `accept 'integer` 在扩展输入流上可用、公共封装已导出。见 [clim-foundation.md](clim-foundation.md)。 |
-| 帧几何（2026-12-11） | 2026-12-11 工作树 | `LAYOUT-FRAME` 不给尺寸时，对已 graft 的 frame 按窗口现有尺寸排，不再把顶层 sheet resize 成 `compose-space` 的首选尺寸（旧行为让 sheet 比窗口高，SDL2 后端整帧缩到窗口，1px 弧/光标被重采样吃掉）；`COPY-TEXTURE-TO-OUTPUT` 检测到 texture > window 时 warn 一次，不静默吞掉。见 bug ledger `documentation/tasks/bugs/2026-12-11-gui-frame-geometry.md`。 |
+| 帧几何（2026-12-11） | 2026-12-11 工作树 | `LAYOUT-FRAME` 不给尺寸时，对已 graft 的 frame 按窗口现有尺寸排，不再把顶层 sheet resize 成 `compose-space` 的首选尺寸（旧行为让 sheet 比窗口高，SDL2 后端整帧缩到窗口，1px 弧/光标被重采样吃掉）；`COPY-TEXTURE-TO-OUTPUT` 检测到 texture > window 时 warn 一次，不静默吞掉。见 bug ledger `documentation/archive/2026-12-archive-batch16.tar.gz` 包内 `2026-12-11-gui-frame-geometry.md`。 |
 | accept / 焦点 / 布局 | `90f79b1`、`cd05178`、`44a064f`、`a576a20` | CG2.1：`stream-input-wait` 把 pointer press 先交给 input context、`stream-read-char` 不再丢 pointer handler；`with-input-focus` 在 input context 活动时锁键盘焦点。`44a064f` 收尾 accept/focus 与 pointer 分派；`ab01c6b` 只更新 README 测试计数，`f6a578d` 更新能力矩阵与计数。CG1.6：`manual-hrack/vrack-pane` 作为 split 的 placement adapter。 |
 
 更细的逐条提交用 `git -C ../eikonal.clim log --oneline` 读，不在这里复制。

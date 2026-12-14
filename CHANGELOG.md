@@ -47,7 +47,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   [dev/probes/check-startup-paint-count.lisp](dev/probes/check-startup-paint-count.lisp)
   量启动期重画：修前转录区整块重画 12 次、`DOCUMENT-SURFACE-REFRESH` 815ms；修后
   9 次 / 758ms。更大的结论写进
-  [LP1 任务页](documentation/tasks/2026-12-14-LP1-incremental-transcript-layout.md)：
+  [LP1 任务页](documentation/archive/2026-12-archive-batch16.tar.gz)：
   启动卡顿的主成本是「冷进程里整篇会话排一遍 + 字形第一次上屏」，LP1.3 要改排版层
   （只排可见尾部），不是调刷新顺序。
 
@@ -65,7 +65,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   旧光标矩形只在 `:INCREMENTAL` 时算。2000 条消息 fixture：追加一条后的投影
   45–49ms → **3ms**，整次刷新 111–164ms → **50–51ms**；基线 `1ffa799c` 上探针红
   （96ms > 20ms）。详见
-  [LP1 任务页](documentation/tasks/2026-12-14-LP1-incremental-transcript-layout.md) §6。
+  [LP1 任务页](documentation/archive/2026-12-archive-batch16.tar.gz) §6。
 
 - **2026-12-14 预算用完不再当最终回答：自动续跑**：`:repair` 的 `:budget` 收尾原来
   就是回合结束，面板上和「模型说完」看不出区别（用户 2026-12-14 要 DSH 那种「不停」）。
@@ -266,7 +266,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   document-undo-live 7/0、ui-state 15/0、document-context-live 9/0、
   autosave-startup OK；`EIKONAL_RUN=0 ./run.sh` **BUILD-OK**（0 own compile
   warnings）、`make smoke` **22/0**。未跑活窗 L3。详见
-  [bug 页](documentation/tasks/bugs/2026-12-13-cursor-stutter-status-modified.md)。
+  [bug 页](documentation/archive/2026-12-archive-batch16.tar.gz)。
 
 - **2026-12-13 UC2 binding 状态接入（完成；归档 batch12）**：把 UC1 的
   cursor/selection/goal 接进 FM4 的 binding 叶子，不重建 binding/port。
@@ -1259,7 +1259,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   之前就折；纵向落点必须严格在方向上（0.5 容差），同一 y 的落点跳过、继续找更远的
   候选行。探针 3/0（189 个停点）、表格 UP1 14/0、拼法 5/0、互逆 4/0、行首规则 13/0、
   对话区光标 14/0。
-  台账：[caret-trap-in-blocks](documentation/tasks/bugs/2026-12-11-caret-trap-in-blocks.md)。
+  台账：[caret-trap-in-blocks](documentation/archive/2026-12-archive-batch16.tar.gz)。
   垂直移动仍是带跳过规则的搜索；S3 的「细胞邻居总函数」留给后续。
   说明：`make test-fast` 当前红是工作树里**另一个会话未提交**的
   `%CLONE-LINE` 盒拷贝改动（engine-document.lisp）引起的盒 EQ 测试，不在本次提交里。
@@ -1276,7 +1276,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   [check-caret-cell-involution.lisp](dev/probes/check-caret-cell-involution.lisp) 4/0
   （修前 2 红 / 1 红，左右互逆在纯文本 fixture 上本来就是绿的）；
   `make test` 383/0、`make test-fast` OK、`make smoke` 22/0。
-  台账：[caret-cell-asymmetry](documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)。
+  台账：[caret-cell-asymmetry](documentation/archive/2026-12-archive-batch16.tar.gz)。
   S3（光标格对象化）/S4（单一绘制入口）留给后续；活窗口目视仍待确认。
 - **2026-12-11 GUI 帧几何 / 重绘所有权收口**：圆角断、卡片被顶出窗口、状态行被挤、
   空白/残影这几类症状，根因分成三层，不再当一个画法 bug 猜：
@@ -1285,7 +1285,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
      高，SDL2 后端 `COPY-TEXTURE-TO-OUTPUT` 把整张 texture 缩到窗口，1px 弧/光标被
      重采样吃掉。现在已 graft 的 frame 按窗口现有尺寸排；后端检测到 texture > window
      时 warn（`note-unexpected-downscale`），不静默缩放。见
-     [bug ledger](documentation/tasks/bugs/2026-12-11-gui-frame-geometry.md) 假设 6–9。
+     [bug ledger](documentation/archive/2026-12-archive-batch16.tar.gz) 假设 6–9。
   2. `editor {op:"scene"}` 增加 `:frame`：顶层 sheet 尺寸 + rack/slot 的
      min > region 清单；截图 sidecar 也带 `:frame`，`editor {op:"finish"}` 现在拒绝
      「截图窗口 ≠ 当前窗口」和「当前帧仍溢出」的 ui/startup/repaint claim。
@@ -1304,7 +1304,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   右对齐是对的；气泡矩形与文字取同一组盒，同一次绘制里分不了家。于是把两处量具补齐：
   `chat-write-layout-dump` 每行加 `x=`/`w=`；用户气泡左沿落在内容原点且宽度 < 60%
   版心时自动倒 `chat-layout-dump-auto.txt`（5 秒限流）。剩下的两个候选写在
-  [bug ledger](documentation/tasks/bugs/2026-12-11-user-bubble-far-left.md)：组对齐
+  [bug ledger](documentation/archive/2026-12-archive-batch16.tar.gz)：组对齐
   DX ≤ 0（长 token 顶穿可用宽）或屏上是旧版面。dump 里那条 user 行的 x 就能分开它们。
   `run-test {mode:"image"}` 383/0。**未修好，未在真实窗口验证修复。**
 

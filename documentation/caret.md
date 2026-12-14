@@ -14,8 +14,8 @@
 > [focus-model.md](focus-model.md)**。FM1.5 把文本 caret 适配成 `text-cursor`
 > 时，本文的 I1–I11 仍是验收基线。
 >
-> 2026-12-11 的四次收口（[S1/S2](tasks/bugs/2026-12-11-caret-cell-asymmetry.md)、
-> [S3/S4](tasks/bugs/2026-12-11-caret-trap-in-blocks.md)）把光标从一个「位置 +
+> 2026-12-11 的四次收口（[S1/S2](archive/2026-12-archive-batch16.tar.gz)、
+> [S3/S4](archive/2026-12-archive-batch16.tar.gz)，归档 batch16）把光标从一个「位置 +
 > 一串标志」收成一个**光标格**；本文把它们写成一条可验收的线。
 
 ## 0. 一句话
@@ -194,6 +194,6 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 - 行边界：[soft-wrap.md](soft-wrap.md)、`code/typesetting/content-lines.lisp`
 - 焦点/Esc/owner：[interaction-state.md](interaction-state.md)
 - 显示/记录/重画所有权：[clim-foundation.md](clim-foundation.md)
-- 决策与证据：[2026-12-11-caret-cell-asymmetry](tasks/bugs/2026-12-11-caret-cell-asymmetry.md)、
-  [2026-12-11-caret-trap-in-blocks](tasks/bugs/2026-12-11-caret-trap-in-blocks.md)
+- 决策与证据：[2026-12-11-caret-cell-asymmetry](archive/2026-12-archive-batch16.tar.gz)、
+  [2026-12-11-caret-trap-in-blocks](archive/2026-12-archive-batch16.tar.gz)
 - 探针入口：[../dev/probes/README.md](../dev/probes/README.md)

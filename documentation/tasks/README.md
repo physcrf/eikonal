@@ -13,7 +13,9 @@
 > [batch11](../archive/2026-12-archive-batch11.tar.gz)、UC2 在
 > [batch12](../archive/2026-12-archive-batch12.tar.gz)、BL1 在
 > [batch13](../archive/2026-12-archive-batch13.tar.gz)、2026-12 收敛路线图在
-> [batch14](../archive/2026-12-archive-batch14.tar.gz)。每份的当时目标、证据与
+> [batch14](../archive/2026-12-archive-batch14.tar.gz)、EM4 在
+> [batch15](../archive/2026-12-archive-batch15.tar.gz)、LP1/GE1 与 bug ledger 在
+> [batch16](../archive/2026-12-archive-batch16.tar.gz)。每份的当时目标、证据与
 > 现行替代见 [../archive/README.md](../archive/README.md)。
 > AM1 动作空间模式的跨仓文档在
 > [`eikonal.harness/docs/history/2026-12-harness-history.tar.gz`](../../../eikonal.harness/docs/history/2026-12-harness-history.tar.gz)
@@ -43,61 +45,13 @@
 
 ## 1. 任务队列与最近任务
 
-**in-progress：无。** 2026-12-14 用户取消 tasks 里的任务：LP1.3 从 in-progress
-改为 [dropped](2026-12-14-LP1-incremental-transcript-layout.md)（留档、不再开窗），
-GE1 已完成但不再跟进；未收口的 bug 票一并取消。LP1.3 已落的
-`measure-first-paint-split` 与首帧基线保留在任务页 §6。
+**in-progress：无。** 2026-12-14 用户取消 tasks 里的任务：LP1.3 记为 dropped、
+GE1 不再跟进；状态目录里未收口的 5 张 bug 票以 `:closed` + 取消备注收口。LP1、GE1
+与 7 份 bug ledger（含 3 张 live 截图）同日打包归档
+[batch16](../archive/2026-12-archive-batch16.tar.gz)。本目录只剩这份规则与
+[bugs/README.md](bugs/README.md)；任务页的「结果」与首帧拆分基线以包内原文为准。
 
-BL1（自开发闭环的脊梁）四片 BL1.1–BL1.4 已完成并活镜像验收，
-2026-12-14 归档 [batch13](../archive/2026-12-archive-batch13.tar.gz)。
-
-**completed：[LP1.0 / LP1.1](2026-12-14-LP1-incremental-transcript-layout.md)
-转录区投影增量化**（2026-12-14）。LP1.0 先拆：2000 条消息上 items 0ms / flat 走查
-1–2ms / sync 0–1ms / 版面 0–1ms，89ms 其实花在 FLAT 下白跑的
-`MAPCAR MAKE-MESSAGE-NODE`（11–37ms）与 `DOCUMENT-SURFACE-APPLY-CARET` 的旧光标
-矩形（~18ms）。LP1.1 删掉这两段：追加一条后的投影 **47→3ms**、整次刷新 **164→50ms**；
-父提交 `1ffa799c` 上探针红（96ms > 20ms），HEAD 绿。**dropped：[LP1.3](2026-12-14-LP1-incremental-transcript-layout.md)
-启动首帧**（冷启动头 2 秒单键 p95 < 50ms）——2026-12-14 开过排版层窗口，同日用户
-取消任务。
-2026-12-14 开工后修正过计划：新探针 `check-startup-paint-count` 量到启动期转录区
-整块重画 12 次 / >1s，去掉一次白画后仍是 2 次冷排版；票 110957 的采样也指到
-「冷进程里整篇排一遍 + 字形第一次上屏」。`measure-first-paint-split` 再把首帧拆成
-四段：排版 78ms、擦除 137ms、录制 35ms、回放 161ms —— 所以「只排可见尾部」是切片 B，
-p95 的主要障碍在记录/回放分块（切片 A）。LP1.2（重放 band）要改
-`document-surface-paint.lisp`，与残影票 20261214-100923-5726 同文件，按 §1.1 等
-那张票收口后再开。
-
-**completed：[GE1.2](2026-12-14-GE1-gui-evidence-loop.md) 冷启动守卫**（2026-12-14）：
-`dev/probes/check-startup-frame.lisp` 离屏起 frame→等 panes→退出，`repair-verify` 对
-`kind=ui|startup|repaint` 默认带上它；基线 `de152230` + clim `235463e` 上 4/4 红
-（`invalid number of arguments: 1`），HEAD 4/0、10.5s。证据与偏差见包内「结果」。
-**completed：[LP1.2](2026-12-14-LP1-incremental-transcript-layout.md) 重放增量**
-（2026-12-14 13:26 解锁：残影票 `20261214-100923-5726` 已 CLOSED，ledger 提交
-`1a5201cb`；同日收口）。基线 + 归因（`measure-transcript-replay`）：跟底追加 ~109–145ms 里，
-**小刷新 <50ms 已稳定达成**：状态行指纹砍掉 65ms 白画后，把 `(sb-ext:gc :full t)`
-放到计时窗外，3 进程 × 3 次热追加 **29–34ms**（9/9，无离群）；读历史 1–2ms、折叠
-1–28ms。此前的 105–107ms 离群确认为 GC 停顿。**偏差（按 §4 重读后接受）**：present 面积只剩「折叠在视口内只重绘 band」一项
-未做（当前重录一页，已在 <50ms 内）；读历史不重画、跟底整块 present 是 §4 要求的
-正确语义。`make test` TEST-OK；同一探针 9/9 热追加 29–34ms（排除 GC）。收口证据
-以任务页 §6 为准，折叠视口交集留作后续优化。
-
-**completed：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
-notify / present / 差集，2026-12-14 用户确认接受）：clim 记录器（`5d7b8e5`）+
-`editor {op:"paint-report"}`，探针 **10/0**（含差集合成单测）；活窗冷启动 + 2515 条
-会话 + 真滚轮实测 `PRESENTED (0 0 1120 910)`、`UNPRESENTED NIL`，截图无叠印。
-历史基线的 present 差未能复现，按「工具 + 活窗证据 + 合成单测」口径接受；以后残影
-现场直接用 `paint-report` 取证。
-
-**任务窗口：无（2026-12-14 全部取消）。** 未收口的票在状态目录
-`~/.eikonal.d/bugs/` 与 [bugs/](bugs/README.md)：5767 光标卡顿、9181 启动发灰、
-8516 状态行字号、110957 输入卡顿、4703 选择框卡死——2026-12-14 按用户要求取消：
-状态目录里的票已用 `:closed` + 「取消（不修）」备注收口，现场与已抓证据保留。CG6/FM4/UC1/UC2 均已完成并归档；任务页里的偏差以
-包内「结果」为准。
-
-**下一步：无（2026-12-14 取消）。** LP1.3 的判据与首帧拆分（434ms = 投影 1 +
-冷排版 78 + 擦除 137 + 录制 35 + 回放 161）留在任务页 §6 作历史证据；要重启这条
-线，按 §0 重建任务文件，不要直接改 dropped 的旧页。GE1.2、LP1.0、LP1.1 已收；
-UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子。
+**下一步：无。** 要重启任何线，按 §0 新建任务文件，不要直接改已归档的旧页。
 
 **候选（未开窗）：** 把 `.lisp`/`.asd` 的原生 `edit` / `write` / `apply_patch` 路由到
 编辑器事务（收敛路线图 §7.1，见 [batch14](../archive/2026-12-archive-batch14.tar.gz)）；
@@ -105,6 +59,8 @@ UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子。
 
 最近归档：
 
+- **batch16（2026-12-14）**：LP1（LP1.0–1.2 completed，LP1.3 dropped）、GE1
+  （GE1.1/GE1.2 completed，取消跟进）与 7 份 bug ledger。
 - **batch15（2026-12-14）**：EM4（dropped，留档）；S1–S3 交付保留，S4 不续。
 - **batch14（2026-12-14）**：2026-12 收敛路线图（completed）。
 - **batch13（2026-12-14）**：BL1 一份；票对象 + `bug` 工具 + 症状入口 +
@@ -116,7 +72,8 @@ UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子。
   interaction/focus API、focus context 图、document/cursor/projection adapter。
 - **batch10（2026-12-12）**：FM1/FM2/FM3/DC1 等 15 份与 5 张 live 截图。
 - **batch9（2026-12-12）**：EM1/EM2/EM3。
-- **bugs**：[bugs/README.md](bugs/README.md) 是独立工作记忆 ledger，不随任务归档。
+- **bugs**：[bugs/README.md](bugs/README.md) 是独立工作记忆 ledger 的规则；规则保留，
+  已收口的 ledger 随 batch16 归档（本批按用户要求与任务页一起打包）。
 
 历史任务细节、证据、偏差与现行替代只在
 [../archive/README.md](../archive/README.md) 与包内文件维护；本页不再复制。
@@ -137,19 +94,21 @@ UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子。
 「结果」一节为准，当前事实以 [../status.md](../status.md) 为准。
 
 2026-12-13 的 batch11 收 CG6/FM4/UC1 三份，batch12 收 UC2 一份；2026-12-14 的
-batch13 收 BL1 一份，batch14 收 2026-12 收敛路线图，batch15 收 EM4（dropped，留档）。
+batch13 收 BL1 一份，batch14 收 2026-12 收敛路线图，batch15 收 EM4（dropped，留档），
+batch16 收 LP1、GE1 与 7 份 bug ledger（含 3 张 live 截图）。
 [../archive/2026-12-archive-batch11.tar.gz](../archive/2026-12-archive-batch11.tar.gz)、
 [../archive/2026-12-archive-batch12.tar.gz](../archive/2026-12-archive-batch12.tar.gz)、
 [../archive/2026-12-archive-batch13.tar.gz](../archive/2026-12-archive-batch13.tar.gz)、
 [../archive/2026-12-archive-batch14.tar.gz](../archive/2026-12-archive-batch14.tar.gz)、
-[../archive/2026-12-archive-batch15.tar.gz](../archive/2026-12-archive-batch15.tar.gz)。
-本目录现在只有 LP1（LP1.3 dropped）、GE1（completed，已取消跟进）、`bugs/` 与这份
-README。
+[../archive/2026-12-archive-batch15.tar.gz](../archive/2026-12-archive-batch15.tar.gz)、
+[../archive/2026-12-archive-batch16.tar.gz](../archive/2026-12-archive-batch16.tar.gz)。
+本目录现在只剩这份 README 与 [bugs/README.md](bugs/README.md)；任务与 bug ledger 文档
+都在 batch16 及更早批次里。
 
 ## 3. 归档
 
 已完成任务统一在 [../archive/](../archive/README.md)；2026-11 之前的任务文档打包在
 `../archive/2026-11-archive-docs.tar.gz`，2026-11-14～11-25 的旧窗口打包在
 `../archive/2026-11-archive-batch3.tar.gz`（解包后文件名不变）。2026-12 的批次按
-batch2–batch15 分包；包内文件名与归档时一致，引用时先解包。新归档文件名加
+batch2–batch16 分包；包内文件名与归档时一致，引用时先解包。新归档文件名加
 `YYYY-MM-` 前缀，并在 archive README 补索引与现行替代。

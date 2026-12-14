@@ -8,7 +8,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `run-all.sh` | 批量跑稳定的离屏探针（名单以 run-all.sh 为准，可传名字过滤）；不是门禁 |
 | `check-doc-links.py` | 当前文档的相对 Markdown 链接是否指向存在文件；`tasks/...md` 是否已失效（含 `dev/**/*.md`；CHANGELOG 只查链接；归档/历史包不扫；按需跑，不是门禁） |
 | `check-caret-escape.lisp` | 光标脱困：连按 ↑ 每一步 y 严格变小、↓ 严格变大，连按 →/← 位置单调；fixture 含引用块、代码卡片、嵌套列表/引用、表格（189 个停点；修后 3/0） |
-| `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（5 项；2026-12-11 修后全绿，见 [ledger](../../documentation/tasks/bugs/2026-12-11-caret-cell-asymmetry.md)） |
+| `check-caret-spelling.lisp` | 光标格身份（2026-12-11）：同一个文档缝隙的两种拼法 `(i,len)` / `(i+1,0)` 是否存成同一个 state、画在同一个屏幕格；左/右键从两种拼法出发到同一个地方（5 项；2026-12-11 修后全绿，见 [ledger](../../documentation/archive/2026-12-archive-batch16.tar.gz)（归档 batch16）） |
 | `check-caret-cell-involution.lisp` | 光标格互逆：右键走一遍再左键走回逐状态相同、上下一步再下一步回到原状态、同一屏幕格只有一个 state（按 scroll 归一 y；修后 4/0） |
 | `check-buffer-modified.lisp` | 改动标记的语义与成本（2026-12-13）：刚保存/编辑/撤销回保存点/重做/整块替换；200 次 `buffer-modified-p` <100ms（旧实现 4000 行 ~20ms/次，状态条每键都问，光标快速移动卡顿） |
 | `check-block-fold-cost.lisp` | 无折叠时 `BLOCK-FOLD-RANGES` 不做整篇扫描（2026-12-13）：20k 节点 1000 次 <100ms（旧 472ms）；有折叠时仍返回隐藏区间（2 项） |

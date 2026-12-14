@@ -136,7 +136,7 @@ buffer 文本、markdown blocks、聊天摊平属性、text index、layout cache
   见 [caret](caret.md) §7。
 - **显示**：帧几何/重画的单一 owner 与 `paint-trace` 见
   [clim-foundation](clim-foundation.md) 与 2026-12-11 的
-  [frame-geometry ledger](tasks/bugs/2026-12-11-gui-frame-geometry.md)。
+  [frame-geometry ledger（归档 batch16）](archive/2026-12-archive-batch16.tar.gz)。
 - **CG6 投影运行时已落 CLIM，eikonal geometry adapter 已接**（2026-12-12）：
   damage/repaint（CG6.1）由 eikonal 使用；`document-focus-view`（UC1.6）是
   document 几何/命中的唯一实现者，`document-surface-pane` 继承

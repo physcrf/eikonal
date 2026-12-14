@@ -114,8 +114,9 @@
 任务队列、已完成/已取消状态与 bug 票只在 [tasks/README.md](tasks/README.md) §1 维护，
 本页不抄写任务清单（两边各写一份就会漂移）。2026-12-14：LP1.3 与未收口的 bug 票按
 用户要求取消——LP1.3 记为 dropped，状态目录的 5 张票以 `:closed` + 取消备注收口；
-当前 in-progress 为空。LP1.0–LP1.2 与 GE1.1/GE1.2 的已完成记录保留在各自任务页、
-[tasks/README.md](tasks/README.md) 与 [archive/README.md](archive/README.md)。
+当前 in-progress 为空。LP1、GE1 与 7 份 bug ledger 已于同日归档
+[batch16](archive/2026-12-archive-batch16.tar.gz)；记录与现行替代见
+[archive/README.md](archive/README.md)。
 
 - **UC1**：document 是内容真相，cursor 是指向对象的指针（location/position/revision +
   selection/goal），GUI 是投影；`document-focus-view` 是唯一几何/命中实现者，caret

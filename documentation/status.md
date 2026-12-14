@@ -8,7 +8,9 @@
 > 50 字 ≤2 块、独立 overlay pane、图片仿射/device recording/拖拽仍见 §3/§4）。
 > 2026-12-14：按用户要求取消 tasks 里的任务——LP1.3 记为 dropped，未收口的 bug 票
 > （5767/9181/8516/110957/4703）在状态目录以 `:closed` + 取消备注收口；当前
-> in-progress 为空、bug 窗口停止。任务队列以 [tasks/README.md](tasks/README.md) §1 为准。
+> in-progress 为空、bug 窗口停止。LP1、GE1 与 7 份 bug ledger 同日归档
+> [batch16](archive/2026-12-archive-batch16.tar.gz)；任务队列以
+> [tasks/README.md](tasks/README.md) §1 为准。
 > 2026-12-08（IS1.0–1.6 完成，真实窗口工具回合 43/0；NL1.0–1.7 完成；D 接受、
 > V 完成；验证口径不变）。
 > 2026-12-03：验证口径定为**不设门禁**（[no-gates.md](no-gates.md)）：本地检查
