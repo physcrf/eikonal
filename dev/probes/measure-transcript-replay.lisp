@@ -140,13 +140,23 @@
         (let ((follow (list)))
           ;; A. 跟底追加：scroll 会变
           (setf (eikonal.editor.chat::chat-transcript-surface-follow-p pane) t)
-          (eikonal.chat:chat-append-message chat :assistant "append while following")
-          (setf (eikonal.editor.chat::chat-transcript-surface-follow-p pane) t)
-          (cl-user::probe-install-segments)
-          (let ((row (probe-refresh frame :follow-append :force-follow t)))
-            (cl-user::probe-uninstall-segments)
-            (setf (getf row :segments) (reverse cl-user::*probe-segments*))
-            (push row follow))
+          ;; 同一个进程里连做 3 次跟底追加：第 2/3 次是热的，用来区分
+          ;; 「冷字形/首帧」与「每次刷新都慢」。
+          (dotimes (i 3)
+            (eikonal.chat:chat-append-message
+             chat :assistant (format nil "append while following ~d" i))
+            (setf (eikonal.editor.chat::chat-transcript-surface-follow-p pane) t)
+            (if (zerop i)
+                (progn
+                  (cl-user::probe-install-segments)
+                  (let ((row (probe-refresh frame :follow-append :force-follow t)))
+                    (cl-user::probe-uninstall-segments)
+                    (setf (getf row :segments) (reverse cl-user::*probe-segments*))
+                    (push row follow)))
+                (push (probe-refresh
+                       frame (if (= i 1) :follow-append-warm :follow-append-warm2)
+                       :force-follow t)
+                      follow)))
           ;; B. 读历史追加：follow 关、scroll 不变
           (let* ((session (eikonal.editor.surface:document-surface-session pane))
                  (state (and session (eikonal.base:session-view-state session))))
