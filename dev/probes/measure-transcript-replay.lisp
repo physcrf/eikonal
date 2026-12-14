@@ -72,6 +72,8 @@
                   ("CHAT-TRANSCRIPT-SURFACE-REFRESH" "EIKONAL.EDITOR.CHAT")
                   ("REFRESH-AI-STATUS-BAR" "EIKONAL.EDITOR.BASE")
                   ("REFRESH-AI-STATUS-BAR" "EIKONAL.EDITOR.CHAT")
+                  ("REFRESH-CHAT-TASK-BAR" "EIKONAL.EDITOR.CHAT")
+                  ("CHAT-BACKEND-STATUS-CACHED" "EIKONAL.EDITOR.CHAT")
                   ("NOTE-CHAT-TRANSCRIPT-CONTENT" "EIKONAL.EDITOR.CHAT")))
     (let ((symbol (apply #'probe-find-fn spec)))
       (when symbol (probe-wrap symbol (first spec))))))

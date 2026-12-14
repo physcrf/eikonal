@@ -319,3 +319,19 @@ NOTE-CHAT-TRANSCRIPT-CONTENT              0ms
 
 下一步：查 `REFRESH-AI-STATUS-BAR` 为什么 63ms（整行重排/重录？统计文本 O(n)？
 每片流式都跑？），先砍它；之后再看 surface refresh 的 45ms 是否需要 band 化。
+
+
+**状态行 63–65ms 的归属（同日）**：再往下挂一层计时后：
+
+```
+CHAT-BACKEND-STATUS-CACHED   0ms（3 次）
+REFRESH-CHAT-TASK-BAR        0ms
+REFRESH-AI-STATUS-BAR       65ms
+```
+
+⇒ 65ms 全在 `REFRESH-AI-STATUS-BAR` 内部的 `REDISPLAY-FRAME-PANE`：状态栏是
+`AI-STATUS-PANE`（`INFO-PANE`，不是 document surface），所以成本在状态栏自己的
+display（文本格式化/度量/整块重绘），不在后端缓存、也不在任务条。
+
+下一步：读 `DISPLAY-AI-STATUS-BAR` 的绘制路径，先做「状态文本没变就不重画」的
+内容指纹（和转录区同一套思路）；文本真变时再看 65ms 是度量冷缓存还是整块重绘。
