@@ -16,7 +16,7 @@
 ```markdown
 # <日期> <短名>
 
-- 状态：open | instrumenting | fixed | closed（票已收口） | archived
+- 状态：open | instrumenting | fixed | closed（票已收口） | cancelled（用户取消，不修） | archived
 - 用户报告：<原话/截图路径>
 - 目标运行态：冷启动 / 热装载 / 焦点 / 任务条 / 滚动 …
 - 目标身份：`editor {op:"scene"}` -> image id / mode / hot / window
@@ -49,4 +49,6 @@
 - **每次更新表**：把排除掉的假设写进去，下一次会话不必重来。
 - **证据门**：只有 `editor {op:"finish"}` 返回 ACCEPTED、且 `editor {op:"verify"}`
   给了 `VERDICT: PASS`（或明确写 `CANNOT_CHECK` 的项）才把状态改成 fixed。
+- **取消**：用户要求取消时记 `cancelled`，写清日期与「不修」；现场、探针与已抓证据
+  保留，不删文件，也不要记成 fixed。
 - 修完后用 [postmortem](../../postmortem/) 记录时间线与 guardrail，尤其是用户报了多次的。
