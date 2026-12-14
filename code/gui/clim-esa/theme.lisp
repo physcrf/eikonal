@@ -63,6 +63,32 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
   "这块窗格是不是底部/顶部那条 mode line（含 AI 顶栏）。"
   (with-noted-errors () (typep pane 'info-pane)))
 
+(defun theme-pane-layout-container-p (pane)
+  "纯布局容器（VRACK / HRACK / CLIPPING-SLOT / …）—— 它自己不是内容。
+
+  这类窗格的底色只是端口给的默认 `white-smoke`，不是谁特意设的，所以**永远**跟着主题
+  走：它们铺满整窗，窗格之间、以及某个子窗格还没画到的地方露出来的都是它的颜色。
+  用户 2026-12-14 报的「刚启动背景偏灰，动两下才正常」就是它：启动第一帧转录窗格还没
+  画，露出来的整片是 VRACK 的 `white-smoke`（#F5F5F5），第一次输入触发重画才被盖上。"
+  (with-noted-errors ()
+    (or (typep pane 'eikonal.clim:vrack-pane)
+        (typep pane 'eikonal.clim:hrack-pane)
+        (typep pane 'eikonal.clim:clipping-slot-pane))))
+
+(defun theme-container-panes (frame)
+  "top-level sheet 下所有布局容器，**含 frame 自己那层 VRACK**。
+
+  `theme-frame-panes` 只走 frame 的内容窗格，走不到铺满整窗的那层 VRACK/HRACK —— 它们
+  露白的地方就是窗口背景，所以单独收一遍。"
+  (let ((panes '()))
+    (labels ((walk (pane)
+               (when pane
+                 (when (theme-pane-layout-container-p pane) (push pane panes))
+                 (dolist (child (with-noted-errors () (eikonal.clim:sheet-children pane)))
+                   (walk child)))))
+      (walk (with-noted-errors () (eikonal.clim:frame-top-level-sheet frame))))
+    (nreverse panes)))
+
 (defun theme-set-pane-colors (pane background foreground)
   "把 PANE 的底色/默认前景换掉；失败只跳过，不影响主题切换。"
   (with-noted-errors () (setf (eikonal.clim:pane-background pane) background))
@@ -107,9 +133,11 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
                      foreground))
                 (progn
                   ;; 只改「底色还是上一个主题/默认白」的窗格；分隔线、聊天卡片这类
-                  ;; 特意设过颜色的窗格保持自己的颜色。
+                  ;; 特意设过颜色的窗格保持自己的颜色。布局容器例外：那层白灰只是端口
+                  ;; 默认，铺满整窗，永远跟着主题走（见 THEME-PANE-LAYOUT-CONTAINER-P）。
                   (let ((old (with-noted-errors () (eikonal.clim:pane-background pane))))
-                    (when (or (null old)
+                    (when (or (theme-pane-layout-container-p pane)
+                              (null old)
                               (theme-color-equal-p old eikonal.clim:+white+)
                               (and *theme-applied-background*
                                    (theme-color-equal-p old *theme-applied-background*)))
@@ -120,6 +148,10 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
                   (with-noted-errors ()
                    (setf (eikonal.clim:medium-foreground pane) foreground))))
             (theme-refresh-view pane))
+          ;; 布局容器（含 frame 自己那层 VRACK）单独收一遍：它们铺满整窗，`theme-frame-panes`
+          ;; 走不到，留着端口默认的 white-smoke 就是「启动第一帧背景偏灰」。
+          (dolist (pane (theme-container-panes frame))
+            (theme-set-pane-colors pane background foreground))
           (setf *theme-applied-background* background)
           (dolist (pane (theme-frame-panes frame))
             (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))

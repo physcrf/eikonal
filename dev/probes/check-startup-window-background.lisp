@@ -81,9 +81,30 @@
          (check "窗口 medium 底色 = 主题正文底色"
                 (and medium theme (funcall same medium theme))
                 (format nil "medium=~a theme=~a" medium theme))
-         (check "转录窗格底色 = 主题正文底色"
-                (and pane theme (funcall same pane theme))
-                (format nil "pane=~a theme=~a" pane theme))))
+          (check "转录窗格底色 = 主题正文底色"
+                 (and pane theme (funcall same pane theme))
+                 (format nil "pane=~a theme=~a" pane theme))
+          ;; 布局容器（VRACK/HRACK/CLIPPING-SLOT）铺满整窗，它露出来的地方就是用户看到
+          ;; 的「背景」。它们留在端口默认 white-smoke 时，启动第一帧没被窗格盖住的地方
+          ;; 整片发灰，动两下（一次重画）才正常。
+          (let ((offenders
+                  (let ((bad '()))
+                    (labels ((walk (pane)
+                               (when pane
+                                 (when (or (typep pane 'eikonal.clim:vrack-pane)
+                                           (typep pane 'eikonal.clim:hrack-pane)
+                                           (typep pane 'eikonal.clim:clipping-slot-pane))
+                                   (dolist (bg (list (ignore-errors (eikonal.clim:pane-background pane))
+                                                     (ignore-errors (eikonal.clim:medium-background pane))))
+                                     (unless (and theme bg (funcall same bg theme))
+                                       (push (list (class-name (class-of pane)) bg) bad))))
+                                 (dolist (child (ignore-errors (eikonal.clim:sheet-children pane)))
+                                   (walk child)))))
+                      (walk (eikonal.clim:frame-top-level-sheet *frame*)))
+                    (nreverse bad))))
+            (check "布局容器（VRACK/HRACK/CLIPPING-SLOT）底色 = 主题正文底色"
+                   (null offenders)
+                   (format nil "残留 ~a" offenders)))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))
