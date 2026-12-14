@@ -174,14 +174,18 @@ EVAL-LOG。"
            :name "startup stack sampler"))))
 
 (defun startup-sample-head-line (sample)
-  "一份栈文本里第一行有意义的帧（跳过打断/样板帧）。"
+  "一份栈文本里第一行真正的帧。
+
+`sb-debug:print-backtrace' 的第一行是 `Backtrace for: #<THREAD ...>' 抬头 —— 上一版
+只按「非空且不含 INTERRUPT/SPAWN」挑，结果 226 份样本全归到那条抬头上，归并表等于没
+用。帧行是 `N: (函数 ...)'：以数字开头且含 `: ('。"
   (with-input-from-string (in sample)
     (loop for line = (read-line in nil nil)
           while line
           do (let ((text (string-trim '(#\Space #\Tab) line)))
-               (when (and (plusp (length text))
-                          (not (search "INTERRUPT" text))
-                          (not (search "SPAWN" text)))
+               (when (and (> (length text) 3)
+                          (digit-char-p (char text 0))
+                          (search ": (" text))
                  (return text))))))
 
 (defun startup-stack-tally ()

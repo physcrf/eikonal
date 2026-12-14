@@ -79,13 +79,56 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
         (remove key eikonal.clim.truetype:*freetype-families/faces*
                 :key #'car :test #'equal)))
 
-(defun %fontconfig-face (query)
-  "FONTCONFIG 查询串 QUERY → (values 文件 脸序号)。
+(defvar *fontconfig-face-cache* (make-hash-table :test #'equal)
+  "查询串 → (:path 文件 :index 序号)。
 
-和 EIKONAL.CLIM 的 FIND-FONTCONFIG-FONT 不同，这里一并取回集合内的 index：
-Noto CJK 是 .ttc，SC 那张是 index 2（JP 是 0），只按 0 打开会拿到日文字形
-（见 ~/.eikonal.d/config.lisp 里 :fix 的注释）。fc-match 的 `-f' 输出是
-「文件<TAB>index」；fc-match 不在/查询失败时给 (values NIL 0)。"
+`fc-match` 是**一次进程**（fork + exec + fontconfig 配置扫描，实测 ~23ms/次），而
+每次：apply-theme、字体作用域重装、换主题，都会把同一批查询再问一遍。用户
+2026-12-14「刚启动 eikonal 的时候输入框会很卡顿」的冷启动停顿就是这段：frame 线程在
+启动那一秒里连着 fork 了 20+ 次 fc-match（打断采样抓到
+`(UIOP/LAUNCH-PROGRAM \"fc-match\" \"-f\" \"%{file}\t%{index}\" \"Noto Sans CJK SC\")`）。
+
+这里按查询串记住结果；成功的再落到状态目录，冷启动连第一次都不必再等子进程。")
+
+(defun fontconfig-face-cache-file ()
+  (merge-pathnames "font-match-cache.sexp"
+                   (or (ignore-errors (editor-state-directory))
+                       (merge-pathnames ".eikonal.d/" (user-homedir-pathname)))))
+
+(defun load-fontconfig-face-cache ()
+  "把落盘的查询结果读回来；文件已经不在的条目丢掉（字体卸了/换了要重问）。"
+  (ignore-errors
+   (let ((file (fontconfig-face-cache-file)))
+     (when (probe-file file)
+       (with-open-file (in file :direction :input :if-does-not-exist nil)
+         (let ((data (and in (read in nil nil))))
+           (dolist (entry data)
+             (let ((query (first entry))
+                   (path (second entry))
+                   (index (third entry)))
+               (when (and (stringp query) (stringp path))
+                 (let ((true (ignore-errors (probe-file path))))
+                   (when true
+                     (setf (gethash query *fontconfig-face-cache*)
+                           (list :path true :index (or index 0))))))))))))))
+
+(defun save-fontconfig-face-cache ()
+  "整表写回（最多几十条，整写比增量维护便宜）。"
+  (ignore-errors
+   (let* ((file (fontconfig-face-cache-file))
+          (entries '()))
+     (ensure-directories-exist file)
+     (maphash (lambda (query entry)
+                (let ((path (getf entry :path)))
+                  (when path
+                    (push (list query (namestring path) (getf entry :index 0)) entries))))
+              *fontconfig-face-cache*)
+     (with-open-file (out file :direction :output :if-exists :supersede
+                               :if-does-not-exist :create)
+       (with-standard-io-syntax (write entries :stream out))))))
+
+(defun %fontconfig-face-query (query)
+  "真的去问 fontconfig：QUERY → (values 文件 脸序号)，见 `%fontconfig-face'。"
   (let ((format-string (concatenate 'string "%{file}" (string #\Tab) "%{index}")))
     (multiple-value-bind (output errors code)
         (ignore-errors
@@ -103,6 +146,31 @@ Noto CJK 是 .ttc，SC 那张是 index 2（JP 是 0），只按 0 打开会拿�
                           (parse-integer output :start (1+ tab)
                                                 :junk-allowed t))
                         0))))))))
+
+(defun %fontconfig-face (query)
+  "FONTCONFIG 查询串 QUERY → (values 文件 脸序号)。
+
+和 EIKONAL.CLIM 的 FIND-FONTCONFIG-FONT 不同，这里一并取回集合内的 index：
+Noto CJK 是 .ttc，SC 那张是 index 2（JP 是 0），只按 0 打开会拿到日文字形
+（见 ~/.eikonal.d/config.lisp 里 :fix 的注释）。fc-match 的 `-f' 输出是
+「文件<TAB>index」；fc-match 不在/查询失败时给 (values NIL 0)。
+
+**同一查询只 fork 一次**：结果进 `*fontconfig-face-cache*` 并落盘。缓存里的路径先
+probe 一遍，字体被卸掉就重新去问，不会拿着一条死路径不放。"
+  (multiple-value-bind (entry found) (gethash query *fontconfig-face-cache*)
+    (let ((path (and found (getf entry :path))))
+      (cond
+        ((and found (or (null path) (probe-file path)))
+         (values path (getf entry :index 0)))
+        (t
+         (multiple-value-bind (path index) (%fontconfig-face-query query)
+           (setf (gethash query *fontconfig-face-cache*)
+                 (list :path path :index (or index 0)))
+           (when path (save-fontconfig-face-cache))
+           (values path (or index 0))))))))
+
+(eval-when (:load-toplevel :execute)
+  (load-fontconfig-face-cache))
 
 (defun %uninstall-font-family (family-key)
   "去掉 FAMILY-KEY 的全部 FreeType 映射，让该族回到 zpb-ttf/默认映射。"
