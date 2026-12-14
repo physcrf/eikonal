@@ -90,6 +90,12 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
               (foreground (or (with-noted-errors ()
                                 (eikonal.theme:face-ink :default :foreground nil))
                               eikonal.clim:+black+)))
+          ;; **窗口那张 sheet 也是「露出来的背景」**：它是窗格缝里、首帧还没画到的地方的
+          ;; 颜色。它留在构造时的 `white-smoke` 时，刚启动看到的是一片灰，动两下（一次
+          ;; 整帧重画）才被窗格的白盖掉 —— 用户 2026-12-14 报「刚启动 eikonal 的时候，
+          ;; 背景偏灰色，动两下就正常了」。和正文窗格一样跟着主题的 `default` 底色走。
+          (let ((top (with-noted-errors () (eikonal.clim:frame-top-level-sheet frame))))
+            (when top (theme-set-pane-colors top background foreground)))
           (dolist (pane (theme-frame-panes frame))
             (if (theme-pane-mode-line-p pane)
                 ;; 底部/顶部 mode line 走 `mode-line` face，而不是正文的 `default`。

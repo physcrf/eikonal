@@ -137,6 +137,17 @@ CHAT-LIVE-PANE.LISP）。留在转录 document 里的话，每片分片都会改
                :live nil)))
         (setf (frame-chat-transcript-document frame) document
               (frame-chat-transcript-document-session frame) session)
+        ;; 跟底 = 「视图贴最新一条」+「光标在末尾」。投影让文档在光标下面长出来时，光标
+        ;; 自己不会跟着走：只压掉中间态的夹取（见 *CLAMP-SESSION-CARETS-P*）会让它每片
+        ;; 分片往后退几个节点，攒够了一按方向键/一 ensure 可见，视图照样会被拽回上面
+        ;; （2026-12-14 重启后实测：caret 126、文档末尾 130，follow 仍 T）。所以跟底时
+        ;; 每次投影都把光标贴到新末尾；读者一滚轮/一移光标，FOLLOW 就关了，这里不再插手。
+        (when (and pane document (chat-transcript-surface-follow-p pane))
+          (let ((end (doc:document-end-position document))
+                (caret (eikonal.editor.surface:document-surface-caret pane)))
+            (when (and end (not (and caret (doc:position= end caret))))
+              (eikonal.editor.surface:document-surface-apply-caret
+               pane end :side nil :refresh :none :ensure nil))))
         document))))
 
 (defun chat-surface-message-range (document message-index &key skip-group-header)

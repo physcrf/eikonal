@@ -73,6 +73,20 @@
       (list :before before :after (probe-caret-index pane)
             :nodes-before before-nodes :nodes-after (probe-end-index pane)))))
 
+(defun probe-append-while-following (session pane)
+  "跟底时文档在光标下面长出来：光标也必须贴到新末尾，否则视图贴底、光标留在上面。
+
+  与上面那条是两半：投影不许把光标往回夹（夹取），跟底时也不许让它在原地掉队（贴末尾）。"
+  (eikonal.editor.chat:refresh-chat-transcript (eikonal.clim:pane-frame pane) :force-follow t)
+  (sleep 0.2)
+  (let ((before (probe-caret-index pane))
+        (before-end (probe-end-index pane)))
+    (eikonal.chat:chat-append-message session :assistant "probe extra chunk after following")
+    (eikonal.editor.chat::chat-transcript-surface-document (eikonal.clim:pane-frame pane))
+    (sleep 0.3)
+    (list :before before :after (probe-caret-index pane)
+          :nodes-before before-end :nodes-after (probe-end-index pane))))
+
 (define-internal-command (com-probe-chat-caret-stream :command-table global-table) ()
   (setf cl-user::*out* nil cl-user::*error* nil)
   (handler-case
@@ -90,7 +104,9 @@
         (eikonal.editor.chat:refresh-chat-transcript frame :force-follow t)
         (sleep 0.2)
         (let ((pane (eikonal.editor.chat::frame-chat-transcript-surface-pane frame)))
-          (setf cl-user::*out* (list (probe-grow-last-answer session pane)))))
+          (setf cl-user::*out*
+                (list (probe-grow-last-answer session pane)
+                      (probe-append-while-following session pane)))))
     (error (condition) (setf cl-user::*error* condition))))
 (cl:in-package #:cl-user)
 
