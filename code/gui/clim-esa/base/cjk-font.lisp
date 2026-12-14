@@ -172,6 +172,71 @@ probe 一遍，字体被卸掉就重新去问，不会拿着一条死路径不�
 (eval-when (:load-toplevel :execute)
   (load-fontconfig-face-cache))
 
+;;; `EIKONAL.CLIM.TRUETYPE:FIND-FONTCONFIG-FONT` 是**另一条**查询（`fc-match -v 族名`，
+;;; 输出整个字体信息，一次进程 ~50ms），它没有任何缓存 —— 上面那套只管 `-f`。启动时
+;;; emoji 回退链按三个族各问一次，而 EMOJI-FALLBACK-FONT-PATHNAMES 又被两处调用
+;;; （FONT-FALLBACK-SOURCES / INSTALL-EMOJI-FALLBACK-FONTS），冷启动那 1.2s 停顿里
+;;; 6 份打断采样就落在它上面（startup-frame.txt 的 [启动采样]）。这里把答案按族名记
+;;; 住（并落盘），和 `%FONTCONFIG-FACE` 一样：同一族只 fork 一次。
+
+(defvar *fontconfig-font-path-cache* (make-hash-table :test #'equal)
+  "族名 → 字体文件的绝对路径（NIL = 问过但没找到，也记住，免得反复 fork）。")
+
+(defun fontconfig-font-path-cache-file ()
+  (merge-pathnames "font-path-cache.sexp"
+                   (or (ignore-errors (editor-state-directory))
+                       (merge-pathnames ".eikonal.d/" (user-homedir-pathname)))))
+
+(defun load-fontconfig-font-path-cache ()
+  "把落盘的查找结果读回来；文件已经不在的条目丢掉（字体卸了/换了要重问）。"
+  (ignore-errors
+   (let ((file (fontconfig-font-path-cache-file)))
+     (when (probe-file file)
+       (with-open-file (in file :direction :input :if-does-not-exist nil)
+         (dolist (entry (and in (read in nil nil)))
+           (let ((family (first entry))
+                 (path (second entry)))
+             (when (and (stringp family) (stringp path))
+               (let ((true (ignore-errors (probe-file path))))
+                 (when true
+                   (setf (gethash family *fontconfig-font-path-cache*) true)))))))))))
+
+(defun save-fontconfig-font-path-cache ()
+  (ignore-errors
+   (let* ((file (fontconfig-font-path-cache-file))
+          (entries '()))
+     (ensure-directories-exist file)
+     (maphash (lambda (family path)
+                (when path (push (list family (namestring path)) entries)))
+              *fontconfig-font-path-cache*)
+     (with-open-file (out file :direction :output :if-exists :supersede
+                               :if-does-not-exist :create)
+       (with-standard-io-syntax (write entries :stream out))))))
+
+(defun %fontconfig-font-path (family)
+  "族名 FAMILY 的字体文件路径（可能 NIL）；**同一族只 fork 一次** `fc-match -v'。
+
+答案不一致时不缓存着改：命中的路径每次都 `probe-file' 验一遍，文件没了就重新问。"
+  (let ((entry (gethash family *fontconfig-font-path-cache* 'missing)))
+    (cond
+      ((not (eq entry 'missing))
+       (if (or (null entry) (probe-file entry))
+           entry
+           (let ((path (ignore-errors
+                         (eikonal.clim.truetype:find-fontconfig-font family))))
+             (setf (gethash family *fontconfig-font-path-cache*) path)
+             (when path (save-fontconfig-font-path-cache))
+             path)))
+      (t
+       (let ((path (ignore-errors
+                     (eikonal.clim.truetype:find-fontconfig-font family))))
+         (setf (gethash family *fontconfig-font-path-cache*) path)
+         (when path (save-fontconfig-font-path-cache))
+         path)))))
+
+(eval-when (:load-toplevel :execute)
+  (load-fontconfig-font-path-cache))
+
 (defun %uninstall-font-family (family-key)
   "去掉 FAMILY-KEY 的全部 FreeType 映射，让该族回到 zpb-ttf/默认映射。"
   (dolist (face '(:roman :bold :italic :bold-italic
@@ -502,8 +567,7 @@ NOTO COLOR EMOJI 是 CBDT 位图字体，FreeType 这条按任意像素大小取
             (loop for path in *emoji-fallback-font-pathnames*
                   when (probe-file path) collect path)
             (loop for family in *emoji-fallback-font-families*
-                  for path = (ignore-errors
-                               (eikonal.clim.truetype:find-fontconfig-font family))
+                  for path = (%fontconfig-font-path family)
                   when (and path
                             (probe-file path)
                             (not (search "ColorEmoji" (namestring path)
@@ -596,8 +660,7 @@ Noto Serif 这类比例族时要 :PROPORTIONAL，行距才走 0.45 那一档。c
            :code-family (if chat-code-installed :chat-code :fix)
            :manual nil))
         ((and prose-family
-              (ignore-errors
-                (eikonal.clim.truetype:find-fontconfig-font prose-family)))
+              (%fontconfig-font-path prose-family))
          (define-font-profile :prose
            :match prose-family
            :fallback fallback
