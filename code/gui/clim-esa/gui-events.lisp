@@ -135,20 +135,83 @@ EVAL-LOG。"
    (make-instance 'startup-stall-probe-event :sheet sheet)
    +startup-stall-interval+))
 
+;;; 只有「晚了多少」还定不了责：要知道那 1.7 秒 frame 线程**在跑什么**。这里从别的线程
+;;; 每 50ms 打断它一次，在打断回调里抓自己的栈顶几帧，最后按首帧归并计数。纯诊断，
+;;; 窗口结束即停。
+
+(defvar *startup-stack-samples* nil "抓到的栈文本，最近在前。")
+(defvar *startup-sample-thread* nil "要采样的线程（frame 线程）。")
+(defvar *startup-sampler-process* nil)
+(defparameter +startup-sample-interval+ 0.05)
+
+(defun startup-capture-stack ()
+  "抓当前线程的栈顶几帧。只在打断回调里调，跑的就是被采样的线程自己。"
+  (ignore-errors
+   (let ((out (make-string-output-stream)))
+     (sb-debug:print-backtrace :stream out :count 14 :start 3)
+     (get-output-stream-string out))))
+
+(defun startup-sample-once ()
+  (let ((thread *startup-sample-thread*))
+    (when thread
+      (ignore-errors
+       (sb-thread:interrupt-thread
+        thread
+        (lambda ()
+          (push (startup-capture-stack) *startup-stack-samples*)))))))
+
+(defun startup-sampler-start ()
+  (when (and *startup-sample-thread* *startup-stall-until*
+             (null *startup-sampler-process*))
+    (setf *startup-sampler-process*
+          (eikonal.clim.sys:make-process
+           (lambda ()
+             (loop while (and *startup-stall-until*
+                              (< (get-internal-real-time) *startup-stall-until*))
+                   do (sleep +startup-sample-interval+)
+                      (startup-sample-once))
+             (setf *startup-sampler-process* nil))
+           :name "startup stack sampler"))))
+
+(defun startup-sample-head-line (sample)
+  "一份栈文本里第一行有意义的帧（跳过打断/样板帧）。"
+  (with-input-from-string (in sample)
+    (loop for line = (read-line in nil nil)
+          while line
+          do (let ((text (string-trim '(#\Space #\Tab) line)))
+               (when (and (plusp (length text))
+                          (not (search "INTERRUPT" text))
+                          (not (search "SPAWN" text)))
+                 (return text))))))
+
+(defun startup-stack-tally ()
+  "按首帧归并样本，答 ((计数 . 帧文本) ...)，计数降序。"
+  (let ((table (make-hash-table :test #'equal)))
+    (dolist (sample *startup-stack-samples*)
+      (let ((head (and sample (startup-sample-head-line sample))))
+        (when head (incf (gethash head table 0)))))
+    (sort (loop for key being the hash-keys of table using (hash-value n)
+                collect (cons n key))
+          #'> :key #'car)))
+
 (defun startup-stall-arm (frame)
   "开始测启动期 frame 线程停顿；窗口没有 top-level sheet 时什么都不做。"
   (let ((sheet (with-noted-errors () (eikonal.clim:frame-top-level-sheet frame))))
     (when sheet
       (setf *startup-stall-log* nil
+            *startup-stack-samples* nil
+            *startup-sampler-process* nil
+            *startup-sample-thread* (sb-thread:current-thread)
             *startup-stall-origin* (get-internal-real-time)
             *startup-stall-until*
             (+ (get-internal-real-time)
                (round (* +startup-stall-window-seconds+ internal-time-units-per-second))))
-      (with-noted-errors () (startup-stall-schedule sheet)))))
+      (with-noted-errors () (startup-stall-schedule sheet))
+      (with-noted-errors () (startup-sampler-start)))))
 
 (defun startup-stall-write-log ()
-  "把停顿表落到启动首帧那行文件里（追加）。"
-  (when *startup-stall-log*
+  "把停顿表和栈样本归并落到启动首帧那行文件里（追加）。"
+  (when (or *startup-stall-log* *startup-stack-samples*)
     (with-noted-errors ()
       (with-open-file (out (startup-frame-state-file)
                            :direction :output :if-exists :append :if-does-not-exist :create)
@@ -156,7 +219,13 @@ EVAL-LOG。"
                 +startup-stall-threshold-ms+)
         (dolist (entry (reverse *startup-stall-log*))
           (format out "  启动后 ~dms 处晚了 ~dms~%"
-                  (getf entry :at-ms) (getf entry :late-ms)))))))
+                  (getf entry :at-ms) (getf entry :late-ms)))
+        (let ((tally (startup-stack-tally)))
+          (format out "[启动采样] frame 线程栈顶 ~d 份样本，最热的 ~d 个~%"
+                  (length *startup-stack-samples*) (min 15 (length tally)))
+          (loop for (count . line) in tally
+                for i from 1 to 15
+                do (format out "  ~4dx ~a~%" count line)))))))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event startup-stall-probe-event))
