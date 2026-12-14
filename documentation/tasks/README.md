@@ -67,10 +67,10 @@
 （`invalid number of arguments: 1`），HEAD 4/0、10.5s。证据与偏差见包内「结果」。
 **in-progress：[LP1.2](2026-12-14-LP1-incremental-transcript-layout.md) 重放增量**
 （2026-12-14 13:26 解锁：残影票 `20261214-100923-5726` 已 CLOSED，ledger 提交
-`1a5201cb`）。第一步是补 4 个场景的基线探针（跟底追加 / 读历史追加 / 尾部折叠 /
-中间折叠，量投影、整次刷新与 present 面积）；然后做第一个安全快路径：**滚动量没变
-且改动只在视口之后的尾巴时，跳过整页擦除+重放**（保留上面像素），滚动量变了仍走
-整页重放/平移。判据按任务页 §2：追加/折叠的整次刷新 <50ms、present 只覆盖变动带。
+`1a5201cb`）。基线已量（`measure-transcript-replay`）：跟底追加 **145ms**、读历史追加 7ms、
+尾部折叠 14ms、中间折叠 5ms——只有跟底追加超标，因为 scroll 变会走整页擦除+重放。
+所以第一个快路径改为：**scroll 变化时平移/只重放变动带**（而不是整页擦除+重放），
+并让 present 只覆盖 band；读历史那条已经 <50ms，不动它。判据按任务页 §2。
 
 **in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
 notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`

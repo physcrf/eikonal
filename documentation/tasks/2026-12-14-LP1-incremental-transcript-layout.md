@@ -265,3 +265,24 @@ LP1.3 单独「只排尾部」不够。探针与数字已就位，等重放/排�
 
 （`check-startup-first-paint-budget` 的第二次重画只报数、不设 <50ms 门禁；<50ms 是
 LP1.2 的判据，不能让这条探针替它红。）
+
+
+### LP1.2 基线（2026-12-14）：只有跟底追加离 50ms 有距离
+
+新探针 `dev/probes/measure-transcript-replay.lisp`（2000 条，整段刷新一次后）：
+
+| 场景 | 整次刷新 | 刷新后 pending |
+| - | - | - |
+| 跟底追加（scroll 变） | **145ms** | 整窗 |
+| 读历史追加（follow 关、scroll 不变） | **7ms** | 整窗 |
+| 尾部折叠 | 14ms | 整窗 |
+| 中间折叠 | 5ms | 整窗 |
+
+⇒ 读历史/折叠其实已经低于 50ms：`document-surface-redraw` 只录**当前页**，内容变在
+视口外时只需重录一页。真正超标的只有**跟底追加**——scroll 变了，走整页擦除+重放
+（145ms）。所以 LP1.2 的靶子收窄成两件事：
+1. scroll 变化时走**平移/只重放变动带**，而不是整页擦除+重放；
+2. present 只覆盖变动 band（现在 pending 仍是整窗）。
+
+instrumentation 的「版面/擦/录/重放」四个变量在这条路径上是 NIL（旧打点只在
+display 路径），下一步要么给 redraw 段补打点，要么直接用总时间 + pending 面积判断。
