@@ -36,6 +36,9 @@
                ;; driver boots it, so the tree readers need the host accessors.
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
+               ;; TRY-RESUME-AGENT catches SESSION-ALREADY-OWNED-ERROR to keep the
+               ;; BACKEND-SESSION id when a live Eikonal process still owns it.
+               "eikonal.harness.native.session-persistence"
                "eikonal.editor.base"
                "eikonal.file-io"
                "eikonal.conditions"

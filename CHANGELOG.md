@@ -13,6 +13,25 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-14 agent 会话重启后读不回来（P0）**：用户报“eikonal 似乎卡住”的同一天，
+  agent 的 DSH 会话在编辑器重启后有三次从新会话开始（`上一条模型会话读不回来`）。
+  两个原因分别修：
+  - `session event batch is not losslessly JSON-serializable`：不是事件数据坏了。
+    崩溃尾巴落在 open step 时，`INTERRUPTED-TURN-CLOSERS` 返回 list，而
+    `SESSION-HANDLE-APPEND` 的 batch 是一个 JSON array（vector）；JSON 快照把
+    “一串 event plist 的 list”当成了一个畸形 plist，于是每次续会话都失败。eikonal.harness
+    `cb168fa` 在 append 边界 coerce 成 vector；harness 侧新增
+    `a-resume-with-an-open-turn-closes-it-through-the-append-seam`（agent-loop 2560/0），
+    本仓副本复现同一 crash tail 也从报错变成 append OK。
+  - `already owned by an active write handle`：旧 Eikonal 进程还活着并持有这条会话（今天
+    多次是在旧窗口卡住后另开新进程，旧进程其实还在跑）。现在 `TRY-RESUME-AGENT` 把它
+    单独报成 `CHAT-SESSION-OWNED`，**不**新建空会话、**不**改写
+    `BACKEND-SESSION`；用户结束旧进程再发送会从原会话续上。`CHAT-BACKEND-OPEN` 对已有
+    agent 幂等。探针 `dev/probes/check-session-owned.lisp` 6/0（两个 backend 模拟两个
+    活进程：拒绝、不改 id、不建新 agent，释放后按原 id 续上）。
+  - 验证：`make test` 383/0、`make test-fast` 536/0、`EIKONAL_RUN=0 ./run.sh --source`
+    BUILD-OK；harness pin 同步到 `cb168fa`。
+
 - **2026-12-14 转录刷新不再无条件重画状态栏（LP1.2 第一刀）**：
   `REFRESH-AI-STATUS-BAR` 原来每次转录刷新都 `REDISPLAY-FRAME-PANE` 状态栏
   （INFO-PANE，2000 条会话实测 65ms），而跟底追加时顶栏的身份/模式/权限/目标/待办

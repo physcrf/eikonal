@@ -37,6 +37,7 @@ GT1（2026-11-30）拆门禁时，这些工具从 `dev/` 与 `dev/audits/` 挪�
 | `check-smex-core.lisp` | core smex 的候选/匹配/排序/持久化与状态目录（SM1） |
 | `check-smex-provider.lisp` | 真实 M-x 的 provider 接管/摘除、核心回落与两 frame 独立（SM1） |
 | `check-agent-session.lisp` | AS1：eval session 的 package 跨调用保留、跨对话隔离、batch 内 `in-package`、reset 标记、transcript 与 eval-log 对账、bridge 下 `lisp-state`（16 项） |
+| `check-session-owned.lisp` | P0：同一 DSH 会话被活着的 writer 占着时，chat backend 拒绝续会话、不改写 `BACKEND-SESSION`、不建新 agent；释放后按原 id 续上（6 项；两个 backend 模拟两个活进程） |
 | `check-merged-approval.lisp` | 合并工具（`lisp-load` / `lisp-source`）的审批按原工具名走：load-file 免审不弹面板、compile/replace-form 带 grant、面板显示 op（13 项） |
 | `check-verification-approval.lisp` | `run-test` / `run-audit` / `lisp-build` 免逐次审批：trusted 的 child/image 都 `:allow`（source `:routine`），guarded 仍问，动作空间外仍 deny（11 项） |
 | `check-approval-surface.lisp` | runtime-dev 全部 21 个工具逐个走 gate + answerer：没有任何工具把审批送到界面（lisp-build 曾是最后一个）；同时和 `+ACTION-SPACE-*` 对账覆盖/隐藏名单（23 项） |

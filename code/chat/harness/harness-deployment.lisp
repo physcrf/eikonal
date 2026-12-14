@@ -142,16 +142,37 @@ minimal 档**不挂** `session-persistence-jsonl`（见 harness 的 boot/minimal
 `sessions` 是它明确跳过的行之一），所以那一档没有可续的会话日志；standard 档挂了。"
   (eq profile :standard))
 
+(define-condition chat-session-owned (error)
+  ((session-id :initarg :session-id :reader chat-session-owned-session-id))
+  (:documentation
+   "这条对话的模型会话还被一个活着的 writer 占着，无法在此进程续上。
+
+常见现场是旧 Eikonal 进程还活着（窗口卡住、只关了窗口却没结束进程、或另开了一个
+实例）。这时绝不能悄悄新建一条空会话并把 `BACKEND-SESSION` 改掉：用户看到的还是旧
+对话，模型却从零开始，而且旧会话其实还能在旧进程退出后原样续上。")
+  (:report
+   (lambda (condition stream)
+     (format stream
+             "这条对话的模型会话（~a）仍被另一个 Eikonal 进程或尚未释放的 agent 占用，没有换成新会话。请先关掉旧的 Eikonal 窗口；只关窗口不够时在终端结束旧进程，再发送。旧进程退出后会从原会话继续。"
+             (chat-session-owned-session-id condition)))))
+
 (defun try-resume-agent (backend session ctx config id)
   "试着按 ID 续上 SESSION 的那条模型会话；读不回来就 NIL。
 
 成功时交回 (VALUES AGENT ID DISPOSE)（DISPOSE 关掉这条会话的写句柄，见
 CHAT-BACKEND-CLOSE）。只有 standard 档有持久化。失败的原因不止一种（日志不存在、格式
-不认、同一 id 正被另一个 writer 占着），一律按「新会话」处理，并在 standard 档落一条
-`:error` 说明：否则面板里明明还是旧对话，模型却从零开始，用户看不出来。"
+不认），一般按「新会话」处理，并在 standard 档落一条 `:error` 说明。
+
+**同一 id 正被另一个活着的 writer 占着**是唯一的例外：只有旧进程还活着才会这样，这时
+不能建新会话、也不能改写 SESSION 的 `BACKEND-SESSION`，因为旧进程退出后原会话还能
+原样续上。把它报成 CHAT-SESSION-OWNED，让用户先结束旧进程再重试（见
+CHAT-BACKEND-OPEN）。"
   (when (and id (persisted-profile-p (harness.chat.backend.profile backend)))
     (handler-case
         (eikonal.harness.boot.turn:resume-agent ctx config id)
+      (eikonal.harness.native.session-persistence:session-already-owned-error (condition)
+        (declare (ignore condition))
+        (error 'chat-session-owned :session-id id))
       (error (condition)
         (chat:chat-append-message
          session :assistant
@@ -200,6 +221,11 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
 之后再开（同一进程里关过、或编辑器重启）：先按那个 id 续，续不上才新建并换 id。
 standard 档的树才有持久化；minimal 档每次都是新会话（见 PERSISTED-PROFILE-P）。
 两条路都记下 harness 交回的拆解函数（第三个值），关会话时用它真正把 agent 拆掉。"
+  ;; 幂等：同一会话已经有活着的 agent 时不要再续一次；续聊路径在发送前也可能已经
+  ;; 确认过没有 agent，但命令/目标/另一条线程可能同时走到这里。第二次续同一个 id
+  ;; 会被持久化层按「已有 writer」拒绝（见 TRY-RESUME-AGENT）。
+  (when (backend-agent backend session)
+    (return-from chat:chat-backend-open session))
   (with-deployment-output-suppressed
   (let* ((deployment (ensure-harness-deployment backend session))
          (ctx (getf deployment :ctx))
@@ -267,4 +293,3 @@ core/session 那张 cancel 原因表；这里用 `:user`，因为按的人就是
       (backend-note-interrupt backend session)
       (eikonal.harness.api.values:agent-cancel agent (list :kind :user))
       t)))
-
