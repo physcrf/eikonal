@@ -48,7 +48,15 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
   (if (member :refresh (eikonal.clim:current-damage-role))
       ;; CG6.6：worker 请求的是整块刷新（保留内容缓存/清页语义），不是一条带的
       ;; 局域重画；frame 线程 flush 时调回原来的全量路径。
-      (document-surface-refresh pane)
+      ;;
+      ;; **必须先换掉 damage 队列设的那条裁剪带**：REPAINT-SHEET-REGION 把介质裁到
+      ;; 待重画的 REGION，而整块刷新会平移内容、擦整块、重放整篇。裁在 REGION 里就
+      ;; 等于「只把这条带画到新滚动位置上，其余像素留在旧滚动位置」，每来一帧多叠一
+      ;; 层，屏幕上就是同一段字在多个 y 偏移上叠印；等一次大块 damage（expose/整块
+      ;; 刷新）才一次性清掉 —— 所以残影「很快消失」（用户 2026-12-14 两张截图）。
+      (eikonal.clim:with-drawing-clip (pane (eikonal.clim:sheet-region pane)
+                                            :intersect nil)
+        (document-surface-refresh pane))
       ;; CG6.6：普通局域 damage 与 projection expose 共用唯一绘制实现
       ;; PROJECTION-DRAW（它负责 clip band 和 display）。
       (eikonal.clim:projection-draw pane region)))
