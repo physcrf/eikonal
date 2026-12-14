@@ -13,6 +13,14 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-14 打开后蓝屏/青屏：`capture-mirror-frame` 返回值被记录器改成 NIL**：
+  GE1.1 的 clim 记录器在 staging 分支用 `progn` 把记录器调用放在最后，记录器关闭时
+  返回值变成 NIL；调用方（`medium-finish-output` / `port-force-output`）因此**从不
+  上传/present**——mirror 是对的、屏幕停在初始清屏色（拖大窗口新区域是黑的，frame
+  线程仍在 input wait）。修（clim `5d7b8e5`）：staging 分支仍返回 `%stage-frame`
+  的 T，记录器只做旁路；eikonal pin 同步，`EIKONAL_RUN=0 ./run.sh --source` 构建
+  通过。教训：记录器不得改变被观测函数的返回值。
+
 - **2026-12-14 `editor {op:"paint-report"}`：一次给出「画了什么 / 推了什么 / 差集」（GE1.1）**：
   eikonal.clim `4734aa1` 的 paint recorder 在 `%NOTIFY-IMAGE-UPDATED` /
   `CAPTURE-MIRROR-FRAME` 各记一条有界记录（默认关）；eikonal 的

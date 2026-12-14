@@ -198,3 +198,16 @@ UNPRESENTED = ((0 32 1120 721))     ; 报告正确给出非空差集，两侧矩
 探针 HEAD **10/0**。这验证了工具的差集逻辑与「一次运行报出 painted − presented 非空、
 含两侧矩形」的输出形状；**历史残影现象**本身仍只能等活窗 L3（或另造能造出窄脏区的
 fixture）。GE1.1 因此仍是 in-progress，但工具逻辑这部分已不是未知数。
+
+
+**回归事故（2026-12-14，同日）**：GE1.1 的 clim 记录器把 `capture-mirror-frame`
+的 staging 分支写成 `(progn (%stage-frame ...) (note-mirror-paint ...))`，记录器
+关闭时尾值变成 NIL，调用方（`medium-finish-output` / `port-force-output`）因此
+**从不上传/present** —— 打开后整窗停在初始清屏色、拖大新区域是黑的，而 mirror
+与 frame 线程都正常（C-c 栈停在 input wait）。
+
+修：clim `5d7b8e5` 把 staging 分支改回 `(prog1 (prog1 (%stage-frame ...)
+(note-mirror-paint ...)) ...)`，返回值仍是 T；pin 同步，构建通过。
+
+约束补充：**记录器是旁路，不得改变被观测函数的返回值或控制流**。GE1.1 的记录器/
+探针本身不受影响，但这条要作为它后续改动的硬约束。
