@@ -70,8 +70,9 @@
 `1a5201cb`）。基线 + 归因（`measure-transcript-replay`）：跟底追加 ~109–145ms 里，
 **小刷新 <50ms 已稳定达成**：状态行指纹砍掉 65ms 白画后，把 `(sb-ext:gc :full t)`
 放到计时窗外，3 进程 × 3 次热追加 **29–34ms**（9/9，无离群）；读历史 1–2ms、折叠
-1–28ms。此前的 105–107ms 离群确认为 GC 停顿。**剩余未完成项只有 present band**：
-pending 仍整窗/整块窗格，需按 §4 做平移 + 只重放/宣布变动带。
+1–28ms。此前的 105–107ms 离群确认为 GC 停顿。**present 面积**按 §4 重读后只剩「折叠在视口内只重绘 band」一项（当前重录一页，
+已在 <50ms 内）；读历史不重画、跟底整块是正确语义。`make test` TEST-OK。
+LP1.2 等用户决定是否按现状收口。
 
 **in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
 notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`
