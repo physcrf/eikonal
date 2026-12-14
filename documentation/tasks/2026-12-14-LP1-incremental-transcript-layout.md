@@ -1,7 +1,8 @@
 # LP1 转录区增量版面：只重量改动过的消息尾部
 
 > 状态：**LP1.0 / LP1.1 completed（2026-12-14）；
-> LP1.3 design；LP1.2 等残影票 `20261214-100923-5726` 收口**（同文件）。
+> LP1.3 design（2026-12-14 开工后修正了计划：成本在冷排版层，不在调度）；
+> LP1.2 等残影票 `20261214-100923-5726` 收口**（同文件）。
 > 数字与偏差以 §6「结果」为准。
 
 ## 1. 为什么
@@ -175,3 +176,42 @@ O(n) 是**每条消息的缓存键计算**（13ms）；删掉两段重复计算�
 **LP1.2 的边界**：2000 条 fixture 上「追加一条后的整次刷新」已经贴着 50ms
 （50–51ms），但这是 **scroll 变了**的跟底分支，而且没有量 present 面积；§4 的
 「scroll 不变才保留上面的像素 / 只宣布 band」仍要做，不能拿这个数当代替。
+
+
+### LP1.3 开工（2026-12-14）：启动重画计数，计划修正
+
+新探针 `dev/probes/check-startup-paint-count.lisp`（只读 wrapper，不改行为）：预登记
+一条 **2000 条消息**的会话（锚点 = 当前目录），在窗口起来的过程中记录
+`DOCUMENT-SURFACE-REFRESH` / `DOCUMENT-SURFACE-DISPLAY` / `REFRESH-CHAT-TRANSCRIPT`
+的次数、窗格与耗时，窗口起来后再等 2 秒收数。
+
+LP1.1 之后、本切片改动之前（HEAD `32e80544`）实测：
+
+| 入口 | 次数 | 合计 |
+| - | - | - |
+| `DOCUMENT-SURFACE-REFRESH` | 11 | 815ms（聊天转录 4 次：3 / 308 / 200 / 195ms） |
+| 转录窗格 `DISPLAY` | 8 | 364ms（其中 4 次 86–141ms） |
+| `REFRESH-CHAT-TRANSCRIPT` | 1 | ~640ms（内部又含两次 surface refresh） |
+| **转录区整块重画合计** | **12** | **>1s** |
+
+其中一处是白画：`REFRESH-CHAT-TRANSCRIPT` → `MAYBE-ENABLE` → `ENABLE` 里
+`CHAT-TRANSCRIPT-SURFACE-REFRESH` 整块刷一次，紧接着外层又整块刷一次（同一份内容）。
+已修：`ENABLE-CHAT-TRANSCRIPT-SURFACE` 加 `:REFRESH` 关键字（默认 T 保持旧行为），
+`MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE` 传 NIL —— 调用方自己会刷。修后
+`DOCUMENT-SURFACE-REFRESH` 10 次 / 758ms，聊天转录 2 次（442 + 196ms），转录区
+整块重画 9 次。
+
+**但更大的事实与票 `20261214-110957-7063` 的采样一致：成本不在调度，在「冷进程里把
+整篇会话排一遍 + 每个字形第一次上屏」。** `check-startup-first-paint-budget` 的
+427ms 是单次首帧；`ADOPT-FRAME` 收尾的 `REDISPLAY-FRAME-PANES :FORCE-P T` 又在
+pane 几何/版面 epoch 定下来之后再录一遍（196ms refresh + 84ms display）。只改
+「谁先谁后」不能把 frame 线程让给按键：那 1.4s 仍然是一段连续占用，p95<50ms 达不到。
+
+⇒ **LP1.3 计划修正**：原计划「恢复期间不排刷新、窗口可交互后只画一次」不足以达标；
+票里用户选的 A（**启动只排可见尾部、滚动时增量排版**）才是判据要求的改动，落点在
+`eikonal.typesetting` 的版面/记录层（`DOCUMENT-SURFACE-LAYOUT` / `TYPESET-DOCUMENT`
+的视口裁剪与滚动补排），不在本页 §3 列的 follow 时钟。本切片保持 **design**，等排版层
+另开窗口；已落地的 `:REFRESH` 去重保留。
+
+**L3 仍待**：真实窗口冷启动头 2 秒的单键 p95 要用 `editor-act input steps:true` 量；
+离屏探针只回答「画了几次、每次多久」，不能替代 L3。

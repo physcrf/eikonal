@@ -13,6 +13,18 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-14 启动期转录区不再把同一份内容画两遍（LP1.3 前半）**：
+  `ENABLE-CHAT-TRANSCRIPT-SURFACE` 加 `:REFRESH` 关键字（默认 T），
+  `MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE` 传 NIL —— 它只在
+  `REFRESH-CHAT-TRANSCRIPT` 里被调，后者紧接着自己会整块刷一次，接完再刷等于把
+  2000 条消息白画一遍（实测 411ms）。新探针
+  [dev/probes/check-startup-paint-count.lisp](dev/probes/check-startup-paint-count.lisp)
+  量启动期重画：修前转录区整块重画 12 次、`DOCUMENT-SURFACE-REFRESH` 815ms；修后
+  9 次 / 758ms。更大的结论写进
+  [LP1 任务页](documentation/tasks/2026-12-14-LP1-incremental-transcript-layout.md)：
+  启动卡顿的主成本是「冷进程里整篇会话排一遍 + 字形第一次上屏」，LP1.3 要改排版层
+  （只排可见尾部），不是调刷新顺序。
+
 - **2026-12-14 冷启动守卫进 `repair-verify` 默认回归（GE1.2）**：新探针
   [dev/probes/check-startup-frame.lisp](dev/probes/check-startup-frame.lisp) 离屏起
   完整 editor frame → 等 window/panes/聊天转录窗格 → 退出（4 项检查，整个探针 10.5s）；

@@ -287,7 +287,9 @@ run 也落回 :FIX。"
              (frame-chat-session frame)
              (frame-chat-buffer-scroller frame))
     (unless (frame-chat-transcript-surface-active-p frame)
-      (enable-chat-transcript-surface frame))))
+      ;; 调用方（REFRESH-CHAT-TRANSCRIPT）紧接着会自己整块刷新；这里只接 session，
+      ;; 别把同一份内容画两遍（LP1.3：启动时那是 411ms 的白画）。
+      (enable-chat-transcript-surface frame :refresh nil))))
 
 (defun chat-surface-scroll-by (frame delta)
   "把聊天 surface 滚动 DELTA 像素（正 = 往新消息方向），返回是否滚动过。
@@ -412,11 +414,16 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
         ;; DOCUMENT-SURFACE-REDRAW-SCENE，消息级记录永远不会建立/复用。
         (eikonal.editor.surface:document-surface-refresh pane)))))
 
-(defun enable-chat-transcript-surface (frame)
+(defun enable-chat-transcript-surface (frame &key (refresh t))
   "把主聊天转录区切到只读 document surface；已是 surface 就只刷新。
 
 P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊天面板的唯一转录视图。
-没有会话时这里是空白占位，有会话就接上只读 session。"
+没有会话时这里是空白占位，有会话就接上只读 session。
+
+REFRESH 为 NIL 时只接 session、不画：`REFRESH-CHAT-TRANSCRIPT` 里调
+`MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE` 的那一趟后面本来就要自己整块刷一次，
+接完再刷等于把 2000 条消息的整块重画白做两遍（LP1.3 实测启动时两次 411ms + 198ms
+画的是同一份内容）。"
   (let ((scroller (frame-chat-buffer-scroller frame)))
     (unless scroller
       (return-from enable-chat-transcript-surface nil))
@@ -428,7 +435,8 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
           (lambda (message)
             (eikonal.clim:execute-frame-command
                frame (list 'com-chat-store-error message))))
-    (chat-transcript-surface-refresh frame)
+    (when refresh
+      (chat-transcript-surface-refresh frame))
     ;; 不再补一次 `REDISPLAY-FRAME-PANE … :FORCE-P T`：REFRESH 走的是记录重画
     ;; （DOCUMENT-SURFACE-REFRESH → 擦底 + 重放），已经落过笔；再 redisplay 一遍
     ;; 等于把整块 100ms 级的重画白做第二次，启动时按键就排在这两次后面
