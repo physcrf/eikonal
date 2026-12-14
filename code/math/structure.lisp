@@ -1274,19 +1274,22 @@ Backspace does not splice the argument out: a fixed-arity form (FRAC, SUP, ...)
 would become invalid.  The explicit structure-delete command is still there for
 removing an argument.  RECORD follows the typing/delete run when Backspace calls
 this."
+  (formula-editor-flush-typing state)
   (let* ((formula (formula-edit-state-formula-or-error state))
-         (path (formula-edit-state-path state))
-         (focus-path (formula-replacement-focus-path (formula-node formula) path)))
-    (let ((new (formula-path-replace (formula-node formula)
-                                     path
-                                     (empty))))
-      (with-formula-edit (state :record record)
-        (formula-edit-set-expression state new))
-      (when record
-        (setf (formula-edit-state-typing-record-pending state) nil))
-      (formula-editor-focus state (formula-edit-state-formula-or-error state)
-                            focus-path)
-      (formula-editor-reset-typing state))))
+         (path (formula-edit-state-path state)))
+    (unless (formula-empty-value-p (formula-path-value (formula-node formula) path))
+      (let* ((focus-path (formula-replacement-focus-path (formula-node formula) path))
+             (new (formula-path-replace (formula-node formula)
+                                        path
+                                        (empty))))
+        (with-formula-edit (state :record record)
+          (formula-edit-set-expression state new))
+        (when record
+          (setf (formula-edit-state-typing-record-pending state) nil))
+        (formula-editor-focus state (formula-edit-state-formula-or-error state)
+                              focus-path)
+        (formula-editor-reset-typing state)
+        t))))
 
 (defparameter +formula-function-template-names+
   '("arccos" "arcsin" "arctan" "cos" "cosh" "cot" "coth" "csc" "deg"
@@ -2748,22 +2751,6 @@ until the range model grows a formula expression constructor."
   (let ((state (current-formula-edit-state)))
     (when (and state (eq object (formula-edit-state-formula state)))
       (formula-editor-redo state))))
-
-;;; ---------------------------------------------------------------------------
-;;; CM2.2：C-k 清当前格 / 段落移动先退出
-;;; ---------------------------------------------------------------------------
-
-(defun formula-editor-clear-cell (state)
-  "Clear the focused cell's content to the empty slot, keeping path and structure.
-
-This is C-k inside a focused formula: it mirrors Emacs killing a line's content
-(leaving an empty line) instead of C-c C-k, which deletes the cell itself.
-Returns true when something changed; an already-empty cell is a no-op."
-  (formula-editor-flush-typing state)
-  (let ((current (formula-editor-current-node state)))
-    (unless (formula-empty-value-p current)
-      (formula-editor-replace-content state (empty))
-      t)))
 
 (defmethod api:inline-object-kill ((object formula))
   "C-k on a focused formula clears the current cell, keeping the slot.
