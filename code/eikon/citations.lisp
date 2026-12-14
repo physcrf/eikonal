@@ -1,0 +1,159 @@
+;;; 书内引用汇总（BK1 P4 第一片）：walk 整棵树（含已加载 include），
+;;; 用 CB1 的 citation 对象协议取 key；不复制 ebib 的解析规则。
+;;;
+;;; 不静态依赖 eikonal.ebib.page：按对象 kind `:citation` 与运行时符号查找，
+;;; 没装 ebib 页面插件时只是没有引用，不会让 eikonal.eikon 加载失败。
+(cl:in-package #:eikonal.eikon)
+
+(defun %ebib-page-symbol (name)
+  (let ((package (find-package "EIKONAL.EBIB.PAGE")))
+    (and package (find-symbol name package))))
+
+(defun eikon-citation-keys-of-object (object)
+  "OBJECT 是 citation 时给 keys 列表；否则 NIL。"
+  (when (and object
+             (ignore-errors
+               (eq (eikonal.document:document-object-kind object) :citation)))
+    (let ((fn (%ebib-page-symbol "CITATION-KEYS")))
+      (when (and fn (fboundp fn))
+        (funcall fn object)))))
+
+(defun eikon-citation-label (key &optional database)
+  "KEY 的 author-year 标签；DATABASE 优先，没有/缺 key 给 NIL。"
+  (let ((fn (%ebib-page-symbol "CITATION-ENTRY-LABEL")))
+    (and fn (fboundp fn)
+         (if database (funcall fn key database) (funcall fn key)))))
+
+(defun eikon-citation-title (key &optional database)
+  "KEY 的标题（ebib 公开字段）；缺库/缺 key 给 NIL。
+
+ENTRY-TITLE lives in the EBIB core package, not EIKONAL.EBIB.PAGE; looking it
+up in the eikon package always failed and made every bibliography line fall
+back to the key."
+  (let* ((entry-fn (%ebib-page-symbol "CITATION-KEY-ENTRY"))
+         (title-package (find-package "EBIB"))
+         (title-fn (and title-package (find-symbol "ENTRY-TITLE" title-package))))
+    (when (and entry-fn title-fn (fboundp entry-fn) (fboundp title-fn))
+      (let ((entry (funcall entry-fn key database)))
+        (and entry (funcall title-fn entry))))))
+
+(defun eikon-citation-style (document)
+  (let ((style (and document (ignore-errors (eikon-document-style document)))))
+    (and style (eikon-style-citation style))))
+
+(defun eikon-citation-numeric-p (document)
+  (eq (getf (eikon-citation-style document) :style) :numeric))
+
+(defun eikon-citation-display-body (object document)
+  "XR1 X4 provider: numeric body for OBJECT in DOCUMENT, or NIL (author-year).
+
+Returns \`[1, 3]\` by first-citation order, reusing the same index numbers as the
+bibliography block and cross-references.  Missing keys keep \`[key?]\`."
+  (when (and document object (eikon-citation-numeric-p document))
+    (let* ((index (eikon-cross-reference-index document))
+           (keys (eikon-citation-keys-of-object object))
+           (parts
+             (loop for key in keys
+                   for number = (document-citation-number index key)
+                   collect (if number
+                               number
+                               (format nil "~a?" key)))))
+      (when parts
+        (format nil "[~{~a~^, ~}]" parts)))))
+
+(defun eikon-install-citation-provider ()
+  "Install EIKON-CITATION-DISPLAY-BODY into ebib.page when that plugin is loaded."
+  (let ((symbol (%ebib-page-symbol "*CITATION-TEXT-PROVIDER*")))
+    (when symbol
+      (setf (symbol-value symbol) #'eikon-citation-display-body)))
+  t)
+
+(eikon-install-citation-provider)
+
+(defun eikon-reset-citation-display-bodies (document)
+  "Drop cached citation bodies, e.g. before switching numeric/author-year."
+  (let ((reset (%ebib-page-symbol "CITATION-RESET-DISPLAY-BODY")))
+    (when (and reset (fboundp reset))
+      (dolist (object (eikonal.document:document-objects document))
+        (when (eq (ignore-errors
+                   (eikonal.document:document-object-kind object))
+                  :citation)
+          (funcall reset object)))))
+  document)
+
+(defun eikon-bibliography-lines (document)
+  "Bibliography block lines from the same citation index (numeric/author-year)."
+  (let* ((index (eikon-cross-reference-index document))
+         (database (and (typep document 'eikon-document)
+                        (eikon-document-bibliography-database document)))
+         (numeric (eikon-citation-numeric-p document))
+         (sort (getf (eikon-citation-style document) :sort))
+         (keys (cross-reference-index-citation-order index))
+         (records
+           (loop for key in keys
+                 for record = (document-citation-record index key)
+                 collect (cons key record)))
+         (records
+           (if (and (eq sort :alphabetical) (not numeric))
+               (sort (copy-list records)
+                     #'string<
+                     :key (lambda (record)
+                            (or (getf (cdr record) :label)
+                                (car record))))
+               records)))
+    (loop for (key . record) in records
+          for number = (getf record :number)
+          for label = (getf record :label)
+          for title = (eikon-citation-title key database)
+          collect (format nil "~a  ~a"
+                          (if numeric
+                              (if number (format nil "[~a]" number) "[?]")
+                              (or label key))
+                          (or title key)))))
+
+(defun eikon-document-citation-summary (document)
+  "DOCUMENT（含已加载 include）的引用汇总：
+`(:keys 有序唯一 key :counts ((key . 次数)…) :missing 无法解析的 key)`。"
+  (let ((counts (make-hash-table :test #'equal))
+        (order '()))
+    (labels ((walk (nodes)
+               (dolist (node nodes)
+                 (case (eikonal.document:node-kind node)
+                   (:inline-object
+                    (dolist (key (eikon-citation-keys-of-object
+                                  (eikonal.document:node-object node)))
+                      (unless (gethash key counts) (push key order))
+                      (incf (gethash key counts 0))))
+                   (:block
+                    (walk (coerce (eikonal.document:node-children node) 'list)))))))
+      (walk (coerce (eikonal.document:document-nodes document) 'list)))
+    (let* ((keys (nreverse order))
+           (database (and (typep document 'eikon-document)
+                          (eikon-document-bibliography-database document)))
+           (missing (remove-if (lambda (key)
+                                 (eikon-citation-label key database))
+                               keys)))
+      (let* ((index (ignore-errors (eikon-cross-reference-index document)))
+             (order (and index (cross-reference-index-citation-order index)))
+             (unresolved (and index (cross-reference-index-unresolved index))))
+        (list :keys keys
+              :counts (loop for key in keys collect (cons key (gethash key counts)))
+              :missing missing
+              :order order
+              :numbers (and index
+                            (loop for key in order
+                                  collect (cons key (document-citation-number index key))))
+              :unresolved unresolved)))))
+
+(api:define-user-command (eikon-citation-summary
+                          :name "Citation summary"
+                          :command-table api:global-table) ()
+  "汇总当前书的引用 key、次数与缺库/缺 key。"
+  (handler-case
+      (let* ((summary (eikon-document-citation-summary (eikon-document)))
+             (keys (getf summary :keys))
+             (missing (getf summary :missing)))
+        (mini:display-message "引用 ~d 个 key~@[；缺 ~d 个：~{~a~^, ~}~]"
+                              (length keys) (length missing) missing))
+    (error (condition)
+      (mini:display-message "引用汇总失败：~a" condition))))

@@ -1,0 +1,2 @@
+(preamble :version 1 :requires ("eikonal.eikon") :title "sketch wave")
+(document "Sketch 演示：" :line (sketch "wave.lisp" :class "WAVE" :width 480 :height 320 :fps 20 :alt "wave demo"))

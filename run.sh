@@ -14,6 +14,8 @@
 #   EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是调用者所在目录；在工作区根里
 #                                     # 启动时取工作区根，见下面「默认目录」一段）
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
+#   EIKONAL_CONTENT=0 ./run.sh        # 不加载内容子系统（math/image/sketch 与样式）
+#   ./run.sh --no-content             # 同上（默认加载内容子系统）
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=all ./run.sh   # 显式覆盖 auto-load.sexp（缺省 :selected）
@@ -71,8 +73,10 @@ fi
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 : "${EIKONAL_PACKAGES:=1}"
 : "${EIKONAL_PACKAGE_AUTO_LOAD:=}"
+: "${EIKONAL_CONTENT:=1}"
 export EIKONAL_RUN EIKONAL_CHAT EIKONAL_CHAT_PROFILE
 export EIKONAL_PACKAGES EIKONAL_PACKAGE_AUTO_LOAD
+export EIKONAL_CONTENT
 
 # 默认目录：编辑器的「默认目录」就是进程的当前目录 —— 没有 filepath 的缓冲区（scratch
 # 页、聊天输入框）的 AI 锚点取 (uiop:getcwd)（chat.lisp 的 BUFFER-ANCHOR），`C-x C-f`
@@ -145,6 +149,8 @@ while [ $# -gt 0 ]; do
     --full) dev_mode=1; full_mode=1; shift ;;
     --lite) dev_mode=1; full_mode=0; shift ;;
     --no-dev) dev_mode=0; shift ;;
+    --no-content) EIKONAL_CONTENT=0; shift ;;
+    --content) EIKONAL_CONTENT=1; shift ;;
     --strict) EIKONAL_STRICT=1; shift ;;
     --) shift
         if [ $# -gt 0 ]; then open_file=$1; shift; fi

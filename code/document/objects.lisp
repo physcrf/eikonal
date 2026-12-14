@@ -216,6 +216,61 @@ REGISTER-DOCUMENT-OBJECT-KIND, together with a method here.")
 (defmethod document-object-kind ((node inline-object))
   (document-object-kind (node-object node)))
 
+;;; ---------------------------------------------------------------------------
+;;; Cross-reference and UI hooks on provider-owned objects
+;;;
+;;; The document model does not know the formula/image classes.  A provider
+;;; subsystem registers the data the document-level index and commands need:
+;;; a label (a serialization handle), a reference kind (which style counter and
+;;; index entry it belongs to), a caption, and the interactive edit action.
+;;; The defaults leave an object out of the cross-reference index and make the
+;;; edit command report "no action".
+;;; ---------------------------------------------------------------------------
+
+(defgeneric document-object-label (object)
+  (:documentation
+   "The cross-reference label OBJECT declares, or NIL.
+
+Provider-owned inline objects answer this; block labels live in the node's
+:LABEL attribute and are handled by the document layer.")
+  (:method ((object t))
+    (declare (ignore object))
+    nil))
+
+(defgeneric (setf document-object-label) (value object)
+  (:documentation
+   "Set OBJECT's label to VALUE.  Only objects that take part in
+cross-referencing have a method; the accessor is used when a label is
+materialized for an unlabeled target.")
+  (:method (value (object t))
+    (declare (ignore value))
+    (error "~s does not support a cross-reference label." (type-of object))))
+
+(defgeneric document-object-reference-kind (object)
+  (:documentation
+   "The cross-reference entry kind of OBJECT (:EQUATION, :FIGURE, ...), or NIL.
+
+This is the document-level protocol for numbering and indexing; it keeps the
+concrete formula/image classes out of the document model.")
+  (:method ((object t))
+    (declare (ignore object))
+    nil))
+
+(defgeneric document-object-caption (object)
+  (:documentation "The caption text for OBJECT, or NIL.")
+  (:method ((object t))
+    (declare (ignore object))
+    nil))
+
+(defgeneric edit-document-object (object)
+  (:documentation
+   "Run the interactive edit action for OBJECT when one exists; return true
+when an action ran.  Provider subsystems implement this for their objects; the
+document layer's edit command only calls it.")
+  (:method ((object t))
+    (declare (ignore object))
+    nil))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; In-place object edits

@@ -1,0 +1,770 @@
+;;; 书 → LaTeX 的结构导出（BK1 P4 第一片）。
+;;;
+;;; 目标不是完整排版保真，而是 P4 的「book 类 + \include 结构」：每个外置章写一个
+;;; .tex，主文件 \include 它们；内联章/节按 heading level 写 \chapter/\section。
+;;; 公式用 eikonal.math 的 FORMULA->LATEX，链接用 \href；图片/表格等未覆盖的形式
+;;; 写成注释，不静默丢内容。
+(cl:in-package #:eikonal.eikon)
+
+(defvar *eikon-export-document* nil)
+(defvar *eikon-export-index* nil)
+
+(defparameter *eikon-latex-engine* "xelatex"
+  "LaTeX engine used by EIKON-EXPORT-PDF.
+
+XeLaTeX is the default because styles emit Chinese cross-reference/caption text
+(``图 1``/``式 (1)``); pdfLaTeX cannot compile those without extra CJK setup.
+Set this to \"pdflatex\" for an ASCII-only document if XeLaTeX is unavailable.")
+
+(defvar *eikon-latex-citations* :hyperlink
+  "引用通道：:HYPERLINK（XR1 默认，字面号 + \\hyperlink）或 :CITE（\\cite）。
+
+只有显式给 :CITE 时才换写法；默认路径保持 XR1 的字节级输出。")
+
+(defvar *eikon-latex-chapter-p* nil
+  "当前正在写外置章文件（\\include 的目标）时为 T。")
+
+(defvar *eikon-latex-bibliography-skipped-p* nil
+  ":CITE 模式下章文件里的文献表被推迟到主文件的标记。")
+
+(defvar *eikon-latex-assets* nil
+  "IMG-R5：EQ 哈希表，图像对象 → IMAGE-OBJECT-LATEX-ASSET 返回的 plist。
+
+导出前先统一生成/复制 assets，再写 .tex；缺文件或转换失败就中止，不留半坏 .tex。")
+
+(defun eikon-latex-image-objects (document)
+  "DOCUMENT 里的 figure 与裸 image-object，按文档顺序去重。"
+  (let ((seen '())
+        (result '()))
+    (dolist (object (append (eikonal.document:document-objects
+                             document :type 'figure-object)
+                            (eikonal.document:document-objects
+                             document :type 'eikonal.image:image-object)))
+      (let ((image (if (typep object 'figure-object)
+                       (figure-image object)
+                       object)))
+        (unless (member image seen :test #'eq)
+          (push image seen)
+          (push image result))))
+    (nreverse result)))
+
+(defun eikon-latex-prepare-assets (document directory)
+  "为 DOCUMENT 里的所有图像生成 assets；返回 EQ 哈希（image-object → plist）。"
+  (let ((assets (make-hash-table :test #'eq)))
+    (dolist (image (eikon-latex-image-objects document))
+      (setf (gethash image assets)
+            (eikonal.image:image-object-latex-asset image directory)))
+    assets))
+
+(defun eikon-latex-image-asset (object)
+  (and *eikon-latex-assets* (gethash object *eikon-latex-assets*)))
+
+(defun eikon-latex-includegraphics-options (object &key default-width)
+  "OPTIONS 字符串（page=N / width=...）；没有给 NIL。"
+  (let* ((asset (eikon-latex-image-asset object))
+         (page (getf asset :page))
+         (width (or (eikonal.image:image-object-width object) default-width))
+         (parts '()))
+    (when page
+      (push (format nil "page=~d" page) parts))
+    (when width
+      (push (format nil "width=~a"
+                    (if (and (numberp width) (<= width 1))
+                        (format nil "~a\\linewidth" width)
+                        (if (numberp width)
+                            (format nil "~dbp" width)
+                            width)))
+            parts))
+    (when parts
+      (format nil "~{~a~^,~}" (nreverse parts)))))
+
+(defun eikon-latex-image-path (object)
+  (let ((asset (eikon-latex-image-asset object)))
+    (or (getf asset :path)
+        (let ((source (eikonal.image:image-object-source object)))
+          (if (stringp source) source "")))))
+
+(defun eikon-latex-engine-keyword (engine)
+  "ENGINE（字符串/关键字）-> :XELATEX / :PDFLATEX；未知引擎报错。"
+  (let ((name (string-downcase (string engine))))
+    (cond
+      ((member name '("pdflatex" "pdftex") :test #'string=) :pdflatex)
+      ((member name '("xelatex" "xetex") :test #'string=) :xelatex)
+      (t (error "未知 LaTeX 引擎 ~s；支持 pdflatex 与 xelatex。" engine)))))
+
+(defun eikon-latex-preamble (engine class)
+  "按引擎写前导：:PDFLATEX 走 T1/inputenc/lmodern，:XELATEX 保持 ctex 路径。
+
+XeLaTeX 分支的字节与 EX1 完全一致；pdflatex 分支不加载 ctex。"
+  (with-output-to-string (out)
+    (format out "\\documentclass{~a}~%" class)
+    (ecase (eikon-latex-engine-keyword engine)
+      (:xelatex
+       (format out "\\usepackage{iftex}~%")
+       (format out "\\ifXeTeX~%\\usepackage{ctex}~%\\fi~%")
+       (format out "\\usepackage{amsmath}~%")
+       (format out "\\usepackage{caption}~%")
+       (format out "\\usepackage{hyperref}~%\\usepackage{graphicx}~%"))
+      (:pdflatex
+       (format out "\\usepackage[T1]{fontenc}~%")
+       (format out "\\usepackage[utf8]{inputenc}~%")
+       (format out "\\usepackage{lmodern}~%")
+       (format out "\\usepackage{amsmath}~%")
+       (format out "\\usepackage{amssymb}~%")
+       (format out "\\usepackage[margin=1in]{geometry}~%")
+       (format out "\\usepackage{microtype}~%")
+       (format out "\\usepackage{caption}~%")
+       (format out "\\usepackage{hyperref}~%\\usepackage{graphicx}~%")))))
+
+(defun eikon-latex-cjk-character-p (character)
+  "CHARACTER 是否是中日韩文字/全角标点（:PDFLATEX 的硬边界）。"
+  (let ((code (char-code character)))
+    (or (<= #x2E80 code #x9FFF)
+        (<= #x3000 code #x303F)
+        (<= #xFF00 code #xFFEF)
+        (<= #x20000 code #x2FA1F))))
+
+(defun eikon-latex-text-has-cjk-p (text)
+  (and text (some #'eikon-latex-cjk-character-p text)))
+
+(defun eikon-latex-check-engine (engine &rest texts)
+  "PDFLATEX 遇到中文就明确拒绝；XeLaTeX 不受限。"
+  (when (and (eq engine :pdflatex) (some #'eikon-latex-text-has-cjk-p texts))
+    (error ":pdflatex 不能编译含中文的标题/caption/正文；请改用 :xelatex（ctex），或把中文改成英文。")))
+
+(defun eikon-export-entry-for-node (node)
+  (and *eikon-export-index* (cross-reference-entry-by-node *eikon-export-index* node)))
+
+(defun eikon-export-target-label (entry)
+  "A stable ASCII LaTeX label for an entry: xr:<kind>-<sanitized handle>.
+
+XeLaTeX could carry Unicode labels, but the same .tex should also survive a
+pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
+(图) do not turn into a TeX error inside \\label.
+"
+  (when entry
+    (let* ((raw (or (cross-reference-entry-label entry)
+                    (cross-reference-entry-number entry)))
+           (clean (and raw
+                       (with-output-to-string (out)
+                         (loop for char across raw
+                               for code = (char-code char)
+                               do (cond
+                                    ((or (and (< code 128) (alphanumericp char))
+                                         (member char '(#\- #\/ #\. #\:)))
+                                     (write-char char out))
+                                    ((>= code 128)
+                                     (format out "u~(~x~)" code))))))))
+      (and clean (plusp (length clean))
+           (format nil "xr:~a~@[-~a~]"
+                   (string-downcase (symbol-name (cross-reference-entry-kind entry)))
+                   clean)))))
+
+(defun eikon-export-citation-keys (object)
+  "Citation keys via the runtime ebib.page protocol (no static dependency)."
+  (when (and object
+             (ignore-errors
+               (eq (eikonal.document:document-object-kind object) :citation)))
+    (let ((symbol (and (find-package "EIKONAL.EBIB.PAGE")
+                       (find-symbol "CITATION-KEYS" "EIKONAL.EBIB.PAGE"))))
+      (when (and symbol (fboundp symbol))
+        (funcall (symbol-function symbol) object)))))
+
+(defun eikon-export-citation-text (object keys)
+  (or (ignore-errors
+        (let ((symbol (and (find-package "EIKONAL.EBIB.PAGE")
+                           (find-symbol "CITATION-DISPLAY-TEXT"
+                                        "EIKONAL.EBIB.PAGE"))))
+          (and symbol (fboundp symbol)
+               (funcall (symbol-function symbol) object))))
+      (format nil "[~{~a~^, ~}]" keys)))
+
+(defun eikon-export-entry-label (node)
+  (eikon-export-target-label (eikon-export-entry-for-node node)))
+
+(defun eikon-latex-escape (string)
+  "转义 LaTeX 特殊字符；实现只有 eikonal.math 的一份。"
+  (eikonal.math:latex-escape string))
+
+(defun eikon-latex-level-command (level book-p)
+  (let ((commands (if book-p
+                      #("chapter" "section" "subsection" "subsubsection"
+                        "paragraph" "subparagraph")
+                      #("section" "subsection" "subsubsection"
+                        "paragraph" "subparagraph" "subparagraph"))))
+    (aref commands (max 0 (min 5 (1- (or level 1)))))))
+
+(defun eikon-latex-caption-text (entry caption)
+  "CAPTION prefixed with the derived number (图 1 / 表 2.1), or just CAPTION."
+  (let ((number (and entry (cross-reference-entry-number entry)))
+        (caption (and caption (plusp (length caption)) caption)))
+    (cond
+      ((and number caption) (format nil "~a  ~a" number caption))
+      (number number)
+      (t caption))))
+
+(defun eikon-latex-inline-text (node)
+  "文本 run / 行内对象的 LaTeX 片段。"
+  (case (eikonal.document:node-kind node)
+    (:text
+     (let ((text (eikon-latex-escape (eikonal.document:node-text node)))
+           (link (getf (eikonal.document:node-attributes node) :link)))
+       (if link
+           (format nil "\\href{~a}{~a}" (eikon-latex-escape link) text)
+           text)))
+    (:line-break "\\\\")
+    (:inline-object
+     (let ((object (eikonal.document:node-object node)))
+       (cond
+         ((or (null object) (stringp object))
+          ;; 页面里的裸字符串有时以 inline-object 节点 + 无对象出现：按纯文本处理。
+          (eikon-latex-escape (or object (eikonal.document:node-rendered-text node))))
+         ((eikon-export-citation-keys object)
+          (let* ((keys (eikon-export-citation-keys object))
+                 (text (eikon-export-citation-text object keys)))
+            (cond
+              ((eq *eikon-latex-citations* :cite)
+               ;; 键序仍是引用索引给的首次引用序；\\cite 只换显示通道。
+               (if keys
+                   (format nil "\\cite{~{~a~^,~}}"
+                           (mapcar #'eikon-latex-escape keys))
+                   (eikon-latex-escape text)))
+              ((first keys)
+               ;; \hyperlink matches \hypertarget in the bibliography;
+               ;; \hyperref[bib:...] has no \label and is always undefined.
+               (format nil "\\hyperlink{bib:~a}{~a}"
+                       (eikon-latex-escape (first keys))
+                       (eikon-latex-escape text)))
+              (t (eikon-latex-escape text)))))
+         ((typep object 'cross-reference)
+          (let* ((entry (cross-reference-index-entry object :index *eikon-export-index*))
+                 (text (cross-reference-display-text
+                        object :document *eikon-export-document*
+                        :index *eikon-export-index*))
+                 (label (eikon-export-target-label entry))
+                 (entry-label (and entry (cross-reference-entry-label entry))))
+            (cond
+              ;; A cite/<key> cross-reference points at the bibliography entry, whose
+              ;; anchor is the hyertarget, not an xr: label.
+              ((and entry (eq (cross-reference-entry-kind entry) :citation)
+                    entry-label (uiop:string-prefix-p "cite/" entry-label))
+               (if (eq *eikon-latex-citations* :cite)
+                   (format nil "\\cite{~a}" (eikon-latex-escape (subseq entry-label 5)))
+                   (format nil "\\hyperlink{bib:~a}{~a}"
+                           (eikon-latex-escape (subseq entry-label 5))
+                           (eikon-latex-escape text))))
+              (label
+               (format nil "\\hyperref[~a]{~a}" label
+                       (eikon-latex-escape text)))
+              (t
+               (format nil "%% [undefined cross-reference ~a] ~a"
+                       (cross-reference-label object) (eikon-latex-escape text))))))
+         ((typep object 'eikonal.hyperlink:hyperlink-object)
+          (format nil "\\href{~a}{~a}"
+                  (eikon-latex-escape (eikonal.hyperlink:hyperlink-url object))
+                  (eikon-latex-escape (eikonal.hyperlink:hyperlink-label object))))
+         ((typep object 'eikonal.math:formula)
+          (let* ((entry (eikon-export-entry-for-node node))
+                 (number (and entry (cross-reference-entry-number entry)))
+                 (label (eikon-export-target-label entry))
+                 (fragment (eikonal.math:formula->latex object)))
+            (if (eikonal.typesetting:typeset-display-object-p object)
+                (format nil "\\begin{equation*}~@[\\tag{~a}~]~@[\\label{~a}~]~a\\end{equation*}"
+                        number label fragment)
+                (format nil "\\(~a\\)" fragment))))
+         ((typep object 'figure-object)
+          (let* ((entry (eikon-export-entry-for-node node))
+                 (label (eikon-export-target-label entry))
+                 (image (figure-image object))
+                 (options (eikon-latex-includegraphics-options image
+                                                               :default-width 0.8))
+                 (caption (eikon-latex-caption-text
+                           entry (figure-caption object))))
+            (format nil "\\begin{figure}[htbp]~%\\centering~%\\includegraphics~@[[~a]~]{~a}~@[\\caption*{~a}~]~@[\\label{~a}~]~%\\end{figure}"
+                    options
+                    (eikon-latex-escape (eikon-latex-image-path image))
+                    caption
+                    label)))
+         ((typep object 'eikonal.image:image-object)
+          (let ((asset (eikon-latex-image-asset object)))
+            (if asset
+                (format nil "\\includegraphics~@[[~a]~]{~a}"
+                        (eikon-latex-includegraphics-options object)
+                        (eikon-latex-escape (getf asset :path)))
+                ;; 没有 assets（例如旧路径直接调用内层函数）：保留原来的安全回退。
+                (let ((source (eikonal.image:image-object-source object)))
+                  (if (stringp source)
+                      (format nil "\\includegraphics{~a}"
+                              (eikon-latex-escape source))
+                      (format nil "\\texttt{~a}"
+                              (eikon-latex-escape
+                               (or (eikonal.image:image-object-alt object)
+                                   "[image]"))))))))
+         (t (format nil "%% [object ~a]"
+                    (eikonal.document:document-object-kind object))))))
+    (t "")))
+
+(defun eikon-latex-squash-whitespace (text)
+  "把 TEXT 里的换行/制表/连续空格压成单个空格，并去掉两端空白。
+
+.bib 的 title 字段常带源码换行；直接写进 \\bibitem 会在条目之间留下空行，
+LaTeX 会把文献表拆成多个段落（EX4.4）。"
+  (with-output-to-string (out)
+    (let ((pending-space nil)
+          (started nil))
+      (loop for character across (or text "")
+            do (if (member character '(#\Space #\Tab #\Newline #\Return))
+                   (when started (setf pending-space t))
+                   (progn
+                     (when (and pending-space started)
+                       (write-char #\Space out))
+                     (setf pending-space nil
+                           started t)
+                     (write-char character out)))))))
+
+(defun eikon-latex-bibliography (out)
+  "Write the :bibliography projection from the same index as the citations.
+
+:CITE 模式下外置章里的文献表推迟到主文件，否则拆章后的 \\cite 会指向章内
+的条目；\hypertarget 始终保留，\\hyperlink 仍可混用。"
+  (when (and (eq *eikon-latex-citations* :cite)
+             *eikon-latex-chapter-p*)
+    (setf *eikon-latex-bibliography-skipped-p* t)
+    (return-from eikon-latex-bibliography nil))
+  (let ((keys (and *eikon-export-index*
+                   (cross-reference-index-citation-order
+                    *eikon-export-index*))))
+    (when keys
+      (let ((database (and *eikon-export-document*
+                           (typep *eikon-export-document* 'eikon-document)
+                           (eikon-document-bibliography-database
+                            *eikon-export-document*))))
+        (format out "\\begin{thebibliography}{99}~%")
+        (dolist (key keys)
+          (let* ((record (document-citation-record *eikon-export-index* key))
+                 (label (getf record :label))
+                 (number (getf record :number))
+                 (title (eikon-citation-title key database)))
+            (format out "\\bibitem[~a]{~a}\\hypertarget{bib:~a}{}~a~%"
+                    (if number (format nil "[~a]" number) (or label key))
+                    (eikon-latex-escape key)
+                    (eikon-latex-escape key)
+                    (eikon-latex-escape
+                     (eikon-latex-squash-whitespace (or title key))))))
+        (format out "\\end{thebibliography}~%~%")))))
+
+(defun eikon-latex-cross-reference-list (out kind node book-p)
+  "Write :LIST-OF-FIGURES / :LIST-OF-TABLES / :LABEL-INDEX from the index.
+
+The generated block's children are a display cache; the export must not trust
+them because they may be stale.  Every row is a literal label plus a hyperref
+to the target's anchor."
+  (let* ((entries (and *eikon-export-index*
+                       (cross-reference-index-entries *eikon-export-index*)))
+         (entries (case kind
+                    (:list-of-figures
+                     (remove-if-not (lambda (entry)
+                                      (eq (cross-reference-entry-kind entry) :figure))
+                                    entries))
+                    (:list-of-tables
+                     (remove-if-not (lambda (entry)
+                                      (eq (cross-reference-entry-kind entry) :table))
+                                    entries))
+                    (t entries)))
+         (title (or (getf (eikonal.document:node-attributes node) :title)
+                    (case kind
+                      (:list-of-figures "List of Figures")
+                      (:list-of-tables "List of Tables")
+                      (t "Cross-reference Index")))))
+    (format out "\\~a*{~a}~%"
+            (if book-p "chapter" "section")
+            (eikon-latex-escape title))
+    (format out "\\begin{itemize}~%")
+    (dolist (entry entries)
+      (let ((text (eikon-latex-escape
+                   (cross-reference-display-label
+                    entry (and *eikon-export-document*
+                               (eikon-document-style *eikon-export-document*)))))
+            (label (eikon-export-target-label entry))
+            (entry-label (cross-reference-entry-label entry)))
+        (cond
+          ((eq (cross-reference-entry-kind entry) :citation)
+           (let ((key (and entry-label
+                           (uiop:string-prefix-p "cite/" entry-label)
+                           (subseq entry-label 5))))
+             (when key
+               (if (eq *eikon-latex-citations* :cite)
+                   (format out "\\item \\cite{~a}~%" (eikon-latex-escape key))
+                   (format out "\\item \\hyperlink{bib:~a}{~a}~%"
+                           (eikon-latex-escape key) text)))))
+          (label
+           (format out "\\item \\hyperref[~a]{~a}~%"
+                   label text)))))
+    (format out "\\end{itemize}~%~%")))
+
+(defun eikon-document-has-block-p (document kind)
+  (some (lambda (node)
+          (and (typep node 'eikonal.document:block)
+               (eq (eikonal.document:node-block-kind node) kind)))
+        (coerce (eikonal.document:document-nodes document) 'list)))
+
+(defun eikon-latex-blocks (nodes book-p &key (skip-first-heading nil))
+  "渲染节点列表；SKIP-FIRST-HEADING 用于外置章（章标题已写 \\chapter）。"
+  (with-output-to-string (out)
+    (let ((first-heading-skipped nil))
+      (dolist (node nodes)
+        (case (eikonal.document:node-kind node)
+          (:text
+           (write-string (eikon-latex-inline-text node) out))
+          (:line-break
+           (write-string "\\\\" out) (terpri out))
+          (:inline-object
+           ;; 不在这里换行：公式后紧跟的标点/文字必须留在同一行，否则 TeX 会在
+           ;; 公式与逗号之间找断点，出现「, …」单独起行（EX4.4）。
+           (write-string (eikon-latex-inline-text node) out))
+          (:block
+           ;; 块（尤其以 % 注释开头的退化块）必须从新行开始，避免被前一行的
+           ;; 注释吃掉；inline object 之后的文本仍保持紧贴。
+           (terpri out)
+           (eikon-latex-block out node book-p
+                              (lambda () (and skip-first-heading
+                                              (not first-heading-skipped)
+                                              (setf first-heading-skipped t)))))
+          (t nil))))))
+
+(defun eikon-heading-level (node)
+  "NODE 的标题级别，1–6，缺省 1。
+
+两种键都在外面：`:level` 是插入标题命令写的、编号也优先读的那个，
+`:heading-level` 是旧页面与部分 style 带的那一个。导出只认后者会把所有标题
+都写成同一级，所以读键顺序与 DOCUMENT-NUMBERING 的 %HEADING-LEVEL 保持一致。"
+  (let ((raw (or (getf (eikonal.document:node-attributes node) :level)
+                 (getf (eikonal.document:node-attributes node) :heading-level))))
+    (if (and (integerp raw) (<= 1 raw 6)) raw 1)))
+
+(defun eikon-latex-block (out node book-p skip-first-p)
+  "Render one block to *STANDARD-OUTPUT*; SKIP-FIRST-P is called before a
+level-1 heading and may return true to suppress it (external chapter title)."
+  (let ((kind (eikonal.document:node-block-kind node)))
+    (case kind
+      (:heading
+       (let ((level (eikon-heading-level node)))
+         (if (and (= level 1) (funcall skip-first-p))
+             nil
+             (let ((label (eikon-export-entry-label node)))
+               (format out "\\~a{~a}~@[\\label{~a}~]~%~%"
+                       (eikon-latex-level-command level book-p)
+                       (eikon-latex-escape (eikonal.document:node-rendered-text node))
+                       label)))))
+      (:paragraph
+       (write-string
+        (eikon-latex-blocks (coerce (eikonal.document:node-children node) 'list)
+                            book-p)
+        out)
+       (terpri out) (terpri out))
+      (:quote
+       (format out "\\begin{quote}~%~a~%\\end{quote}~%~%"
+               (eikon-latex-blocks
+                (coerce (eikonal.document:node-children node) 'list) book-p)))
+      ((:code :code-block)
+       (let ((entry (eikon-export-entry-for-node node)))
+         (when (and entry (cross-reference-entry-caption entry))
+           (format out "%% ~a~%" (cross-reference-entry-caption entry)))
+         (format out "\\begin{verbatim}~%~a~%\\end{verbatim}~%~%"
+                 (eikonal.document:node-rendered-text node))))
+      (:list-item
+       (format out "\\begin{itemize}\\item ~a\\end{itemize}~%"
+               (eikon-latex-blocks
+                (coerce (eikonal.document:node-children node) 'list) book-p)))
+      (:table
+       (eikon-latex-table out node book-p))
+      (:bibliography
+       (eikon-latex-bibliography out))
+      (:list-of-figures
+       (eikon-latex-cross-reference-list out :list-of-figures node book-p))
+      (:list-of-tables
+       (eikon-latex-cross-reference-list out :list-of-tables node book-p))
+      (:label-index
+       (eikon-latex-cross-reference-list out :label-index node book-p))
+      (:toc (format out "\\tableofcontents~%~%"))
+      (:title-page nil)
+      (:include nil)
+      (t
+       (format out "%% [block ~a]~%~a~%~%" kind
+               (eikon-latex-blocks
+                (coerce (eikonal.document:node-children node) 'list) book-p))))))
+
+(defun eikon-latex-table-rule-kinds (rules)
+  "Expand a :TABLE block's :RULES value into individual rule kinds."
+  (case rules
+    ((nil :none) '())
+    (:rows '(:between-rows))
+    (:columns '(:between-columns))
+    (:all '(:top :bottom :between-rows :between-columns))
+    (t (if (listp rules) rules '()))))
+
+(defun eikon-latex-tabular-spec (columns aligns rules)
+  "LaTeX column spec for a :TABLE: per-column alignment plus the rule bars.
+
+COLUMNS is the column count, ALIGNS the block's :aligns (missing columns are
+:left, markdown's default), RULES the block's :rules.  :columns puts a bar
+between columns, :all also boxes the table."
+  (let* ((kinds (eikon-latex-table-rule-kinds rules))
+         (between-p (or (eq rules :columns)
+                        (member :between-columns kinds)))
+         (outer-p (eq rules :all)))
+    (with-output-to-string (out)
+      (when outer-p (write-char #\| out))
+      (dotimes (index columns)
+        (when (and (plusp index) between-p)
+          (write-char #\| out))
+        (write-char (case (and aligns (nth index aligns))
+                      (:right #\r)
+                      (:center #\c)
+                      (t #\l))
+                    out))
+      (when outer-p (write-char #\| out)))))
+
+(defun eikon-latex-table (out node book-p)
+  "Render a :TABLE block with its caption/label as a table environment."
+  (declare (ignore book-p))
+  (let* ((attributes (eikonal.document:node-attributes node))
+         (rows (remove-if-not
+                (lambda (child)
+                  (and (typep child 'eikonal.document:block)
+                       (eq (eikonal.document:node-block-kind child) :table-row)))
+                (coerce (eikonal.document:node-children node) 'list)))
+         (columns (max 1
+                       (reduce (lambda (max row)
+                                 (max max (count-if
+                                           (lambda (cell)
+                                             (and (typep cell 'eikonal.document:block)
+                                                  (eq (eikonal.document:node-block-kind cell)
+                                                      :table-cell)))
+                                           (coerce (eikonal.document:node-children row)
+                                                   'list))))
+                               rows :initial-value 1)))
+         (aligns (getf attributes :aligns))
+         (rules (getf attributes :rules :none))
+         (kinds (eikon-latex-table-rule-kinds rules))
+         (spec (eikon-latex-tabular-spec columns aligns rules))
+         (header-p (or (getf attributes :header)
+                       (some (lambda (row)
+                               (getf (eikonal.document:node-attributes row)
+                                     :header))
+                             rows)))
+         (top-p (or (eq rules :all) (member :top kinds)))
+         (bottom-p (or (eq rules :all) (member :bottom kinds)))
+         (between-rows-p (or (eq rules :rows)
+                             (eq rules :all)
+                             (member :between-rows kinds)))
+         (entry (eikon-export-entry-for-node node)))
+    (format out "\\begin{table}[htbp]~%\\centering~%")
+    (let ((caption (getf (eikonal.document:node-attributes node) :caption)))
+      (when caption
+        (format out "\\caption*{~a}~%"
+                (eikon-latex-caption-text entry caption))))
+    (when (eikon-export-target-label entry)
+      (format out "\\label{~a}~%" (eikon-export-target-label entry)))
+    (format out "\\begin{tabular}{~a}~%" spec)
+    (when top-p (format out "\\hline~%"))
+    (loop for row in rows
+          for row-index from 0
+          do (let ((cells (remove-if-not
+                           (lambda (cell)
+                             (and (typep cell 'eikonal.document:block)
+                                  (eq (eikonal.document:node-block-kind cell)
+                                      :table-cell)))
+                           (coerce (eikonal.document:node-children row) 'list))))
+               (loop for cell in cells
+                     for firstp = t then nil
+                     do (unless firstp (write-string " & " out))
+                        (write-string
+                         (string-trim '(#\Space #\Newline #\Tab)
+                                      (eikon-latex-blocks
+                                       (coerce (eikonal.document:node-children cell)
+                                               'list)
+                                       nil))
+                         out))
+               (write-string " \\\\" out)
+               (terpri out)
+               ;; :HEADER puts a rule under the first row; :ROWS/:ALL between
+               ;; every pair of rows (the last row has no rule below it).
+               (when (and (< row-index (1- (length rows)))
+                          (or between-rows-p
+                              (and header-p (zerop row-index))))
+                 (format out "\\hline~%"))))
+    (when bottom-p (format out "\\hline~%"))
+    (format out "\\end{tabular}~%\\end{table}~%~%")))
+
+(defun eikon-latex-style-class (document)
+  (let* ((style (eikon-document-style document))
+         (export (and style (assoc :latex (eikon-style-exports style)))))
+    (or (getf (rest export) :class) "article")))
+
+(defun eikon-export-latex (document directory &key (basename "book")
+                                            (engine *eikon-latex-engine*)
+                                            (citations :hyperlink))
+  "把 DOCUMENT 导成 LaTeX 到 DIRECTORY；返回写出的路径列表。
+
+外置章（已加载 include）写 `basename-chNN.tex` 并由主文件 `\\include`；内联内容
+写进主文件。只做结构（book/article、章/节、公式/链接、代码/引用），表格/图片等
+未覆盖形式留注释。
+
+ENGINE 是 :XELATEX（默认，含 ctex）或 :PDFLATEX（T1/inputenc/lmodern，数学走
+ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
+"
+  (unless (member citations '(:hyperlink :cite) :test #'eq)
+    (error ":citations 要是 :hyperlink 或 :cite，得到 ~s。" citations))
+  (let* ((*eikon-export-document* document)
+         (*eikon-export-index* (eikon-cross-reference-index document))
+         (class (eikon-latex-style-class document))
+         (book-p (string-equal class "book"))
+         (engine (eikon-latex-engine-keyword engine))
+         (directory (uiop:ensure-directory-pathname directory))
+         (*eikon-latex-citations* citations)
+         (*eikon-latex-chapter-p* nil)
+         (*eikon-latex-bibliography-skipped-p* nil)
+         (*eikon-latex-assets* nil)
+         (eikonal.math:*latex-symbol-style*
+           (if (eq engine :pdflatex) :ascii :unicode))
+         (eikonal.math:*latex-ascii-symbol-warnings* '())
+         (written '())
+         (parts '()))
+    (ensure-directories-exist directory)
+    ;; IMG-R5：先把所有图片资源写进 assets/；失败就在这里中止，不写半坏 .tex。
+    (setf *eikon-latex-assets* (eikon-latex-prepare-assets document directory))
+    (loop for node in (coerce (eikonal.document:document-nodes document) 'list)
+          for index from 0
+          do (if (and (eikon-include-block-p node)
+                      (eq (eikon-include-status node) :loaded))
+                 (let* ((children (coerce (eikonal.document:node-children node) 'list))
+                        (chapter (format nil "~a-ch~2,'0d" basename (1+ index)))
+                        (path (merge-pathnames (format nil "~a.tex" chapter) directory))
+                        (first-heading
+                          (find-if (lambda (child)
+                                     (and (typep child 'eikonal.document:block)
+                                          (eq (eikonal.document:node-block-kind child)
+                                              :heading)
+                                          (= 1 (eikon-heading-level child))))
+                                   children))
+                        (title (or (and first-heading
+                                        (eikonal.document:node-rendered-text first-heading))
+                                   (getf (eikonal.document:node-attributes node) :title)
+                                   (eikon-include-path node)))
+                        (first-label (and first-heading
+                                          (eikon-export-entry-label first-heading))))
+                   (let ((*eikon-latex-chapter-p* t))
+                     (with-open-file (out path :direction :output :if-exists :supersede
+                                               :external-format :utf-8)
+                       ;; SKIP-FIRST-HEADING suppresses the heading node, so its
+                       ;; label has to be emitted on the manual \\chapter here.
+                       (format out "\\chapter{~a}~@[\\label{~a}~]~%~%"
+                               (eikon-latex-escape title)
+                               first-label)
+                       (write-string (eikon-latex-blocks children book-p
+                                                         :skip-first-heading t)
+                                     out)))
+                   (push path written)
+                   (push (format nil "\\include{~a}~%" chapter) parts))
+                 (push (eikon-latex-blocks (list node) book-p) parts)))
+    (let* ((main (merge-pathnames (format nil "~a.tex" basename) directory))
+           (title (or (eikon-document-field document "eikonal-title")
+                      basename))
+           (author (eikon-document-field document "eikonal-author"))
+           (content (format nil "~{~a~}" (nreverse parts))))
+      (eikon-latex-check-engine engine title author content)
+      (with-open-file (out main :direction :output :if-exists :supersede
+                                :external-format :utf-8)
+        (write-string (eikon-latex-preamble engine class) out)
+        (format out "\\title{~a}~%" (eikon-latex-escape title))
+        (format out "\\author{~a}~%" (eikon-latex-escape (or author "")))
+        (format out "\\date{}~%\\begin{document}~%\\maketitle~%")
+        ;; 保持文档顺序：内联节点与 \\include 混排时不能把内联内容全挪到最后。
+        (write-string content out)
+        ;; XR1 X5：引用/文献的字面投影。号由索引给出，不依赖 LaTeX 计数器。
+        (dolist (entry (cross-reference-index-unresolved *eikon-export-index*))
+          (format out "%% [undefined citation ~a: ~a]~%"
+                  (getf entry :key) (getf entry :reason)))
+        (dolist (object (eikonal.document:document-objects
+                         document :type 'cross-reference))
+          (unless (cross-reference-index-entry object :index *eikon-export-index*)
+            (format out "%% [undefined cross-reference ~a]~%"
+                    (or (cross-reference-label object) "?"))))
+        ;; A :bibliography block is projected in place by EIKON-LATEX-BLOCK.
+        ;; Only synthesize one at the end when the document has no such block,
+        ;; or when :CITE moved a chapter's bibliography here (EX4.3).
+        (when (or (not (eikon-document-has-block-p document :bibliography))
+                  (and (eq citations :cite)
+                       *eikon-latex-bibliography-skipped-p*))
+          (eikon-latex-bibliography out))
+        ;; :ASCII 通道没能映射的符号不静默：留在 .tex 里给审计看。
+        (dolist (name (reverse eikonal.math:*latex-ascii-symbol-warnings*))
+          (format out "%% [latex ascii: no command for ~a]~%" name))
+        (format out "~%\\end{document}~%"))
+      (push main written))
+    (nreverse written)))
+
+(defun eikon-export-pdf (document directory &key (basename "book")
+                                            (engine *eikon-latex-engine*)
+                                            (citations :hyperlink))
+  "先做 LaTeX 结构导出，再跑两遍 ENGINE（默认 *EIKON-LATEX-ENGINE*），返回 PDF 路径。
+
+导出的 .tex 与直接出 PDF 共用 EIKON-EXPORT-LATEX 的同一份前导，避免两边漂移。"
+  (let* ((engine-name (string-downcase (string engine)))
+         (directory (uiop:ensure-directory-pathname directory))
+         (main (find-if (lambda (path)
+                          (string= (file-namestring path)
+                                   (format nil "~a.tex" basename)))
+                        (eikon-export-latex document directory
+                                            :basename basename
+                                            :engine engine
+                                            :citations citations))))
+    (unless main
+      (error "没有生成主文件 ~a.tex。" basename))
+    (loop repeat 2
+      do (uiop:run-program
+       (list engine-name "-interaction=nonstopmode" "-halt-on-error"
+             (file-namestring main))
+       :directory (namestring directory)
+       :output *standard-output*
+       :error-output *error-output*
+       :ignore-error-status nil))
+    (let ((pdf (merge-pathnames (format nil "~a.pdf" basename) directory)))
+      (unless (probe-file pdf)
+        (error "~a 跑完但没有 ~a。" engine-name
+               (file-namestring pdf)))
+      pdf)))
+
+(defun eikon-export-latex-via-export-layer (document directory basename
+                                            &key (engine *eikon-latex-engine*)
+                                              (citations :hyperlink))
+  "有 `eikonal.export` 时走导出层（EX1.4 的唯一入口）；否则退回本文件的实现。
+
+用符号查找而不是直接引用：eikonal.eikon 不依赖 eikonal.export（导出层是可选
+运行时），但加载了导出层时命令壳必须调用它。ENGINE/CITATIONS 透传给语义投影。"
+  (let* ((package (find-package "EIKONAL.EXPORT"))
+         (symbol (and package (find-symbol "EXPORT-DOCUMENT" package))))
+    (if (and symbol (fboundp symbol))
+        (funcall symbol document directory :format :latex :basename basename
+                 :engine engine :citations citations)
+        (eikon-export-latex document directory :basename basename
+                            :engine engine :citations citations))))
+
+(api:define-user-command (eikon-export-book-latex
+                          :name "Export LaTeX"
+                          :command-table api:global-table) ()
+  "把当前书导出成 LaTeX 结构（book 类 + \\include 每章）。"
+  (handler-case
+      (let* ((document (eikon-document))
+             (default (or (ignore-errors (eikonal.document:document-pathname document))
+                          *default-pathname-defaults*))
+             (directory (eikon-read-line
+                         "Export directory"
+                         (namestring (uiop:pathname-directory-pathname default))))
+             (basename (eikon-read-line "Base name" "book")))
+        (let ((paths (eikon-export-latex-via-export-layer
+                      document directory basename)))
+          (mini:display-message "导出 ~d 个文件到 ~a" (length paths) directory)))
+    (error (condition)
+      (mini:display-message "导出失败：~a" condition))))

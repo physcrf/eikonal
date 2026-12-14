@@ -44,7 +44,10 @@
                ;; 后端适配（见 latex.lisp 头注释）。
                "eikonal.eikon")
   :serial t
-  :components ((:file "latex")))
+  :components ((:file "latex")
+               ;; The eikon/book semantic projection moved out of eikonal.eikon;
+               ;; it is compiled as part of the on-demand export/latex system.
+               (:file "eikonal-latex")))
 
 (defsystem "eikonal.export/tests"
   :description "eikonal.export 的审计脚本（页面几何 / PNG / SVG / 依赖）"

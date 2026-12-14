@@ -1,0 +1,359 @@
+;;; EIKON-DOCUMENT：`.eikon` 页面以 document tree 为内容真相。
+;;;
+;;; 基类 `EIKONAL.BASE:TREE-DOCUMENT` 提供路径、只读标志、格式与「落盘那份」；
+;;; 这里只加 eikon 的页面 codec（见 NODE.LISP）与 v1 页头/写法。打开 `.eikon` 是
+;;; 读页面 → 页面元素 → 节点；保存是节点 → 页面元素 → 页面形式。
+;;;
+;;; 页面版本：v1（EF1）—— 页头声明版本/provider，真 reader + 白名单 + 占位。
+;;; 更早的 v1/v2/v3 编号属于已删的旧格式，没有迁移分支。
+(cl:in-package #:eikonal.eikon)
+
+;; INCLUDE.LISP（后加载）里的函数：FK1 P2 的每页保存/加载钩子。
+(declaim (special *eikon-auto-load-includes*))
+(declaim (ftype (function (t) t) eikon-prepare-include-node))
+(declaim (ftype (function (t &key (:stack t)) (integer 0 *)) eikon-load-includes))
+(declaim (ftype (function (t) list) eikon-save-elements))
+(declaim (ftype (function (t &key (:only-changed t)) (integer 0 *))
+                eikon-update-generated-blocks))
+(declaim (ftype (function (t &optional t) (integer 0 *)) eikon-save-dirty-includes))
+
+(defclass eikon-document (base:tree-document)
+  (;; 页头字段（`;;; eikonal-*`）：已知字段按注册表读，未知字段原样保留并写回。
+   (%fields :initarg :fields :initform nil :accessor eikon-document-header-fields)
+   ;; style 对象（BK1 P1）；NIL 表示页面声明了未加载的 style（只读）或 plain 回退。
+   (%style :initarg :style :initform nil :accessor eikon-document-style)
+   (%style-name :initarg :style-name :initform nil :accessor eikon-document-style-name)
+   (%style-missing-p :initarg :style-missing-p :initform nil
+                     :accessor eikon-document-style-missing-p)
+   ;; BK1 P4：页头 bibliography 载入的数据库（会话级之外的书级作用域）。
+   (%bibliography-database :initform nil :accessor eikon-document-bibliography-database)
+   ;; PF1.3/1.2：从页面读来的 definitions / pagedata，写回时按原顺序重出。
+   (%definitions :initarg :definitions :initform nil :accessor eikon-document-definitions)
+   (%pagedata :initarg :pagedata :initform nil :accessor eikon-document-pagedata))
+  (:documentation
+   "`.eikon` 的内容真相：TREE-DOCUMENT 的节点/事务/撤销，加上 eikon 页面 codec、
+页头字段与 style 解释（BK1）。"))
+
+(defun eikon-document-field (document name &optional default)
+  "DOCUMENT 的导言字段 NAME（大小写不敏感）的值；没有给 DEFAULT。
+
+旧页头键带 `eikonal-` 前缀，新导言不带；查询两个方向都认。"
+  (let* ((key (string-downcase (string name)))
+         (bare (if (and (>= (length key) 8)
+                        (string= "eikonal-" key :end2 8))
+                   (subseq key 8)
+                   key))
+         (fields (eikon-document-header-fields document))
+         (entry (or (assoc key fields :test #'string=)
+                    (assoc bare fields :test #'string=)
+                    (assoc (concatenate 'string "eikonal-" bare)
+                           fields :test #'string=))))
+    (if entry (cdr entry) default)))
+
+(defun (setf eikon-document-field) (value document name)
+  "写一个导言字段；VALUE 为 NIL 时删掉它。未知字段也允许（原样写回）。
+
+键统一存**不带 `eikonal-` 前缀**的小写名；设置 `eikonal-title` 与 `title` 是同一个
+字段（PF1.5 后新导言本来就不带前缀，旧夹具经 modern-page-text 也归一了）。"
+  (let* ((key (string-downcase (string name)))
+         (bare (if (and (>= (length key) 8) (string= "eikonal-" key :end2 8))
+                   (subseq key 8)
+                   key))
+         (aliases (list key bare (concatenate 'string "eikonal-" bare)))
+         (fields (remove-if (lambda (entry)
+                              (member (car entry) aliases :test #'string=))
+                            (eikon-document-header-fields document))))
+    (setf (eikon-document-header-fields document)
+          (if (null value) fields (acons bare value fields)))
+    value))
+
+(defun %resolve-eikon-style (fields)
+  "从页头字段解析 style：返回 (values style 名 是否未知)。
+
+没有 `eikonal-style` 时按 generic 解释（generic 未加载则退回内核 plain，不写头）。"
+  (let* ((explicit (or (assoc "eikonal-style" fields :test #'string=)
+                       (assoc "style" fields :test #'string=)))
+         (name (if explicit
+                   (string-downcase (string (cdr explicit)))
+                   (if (find-eikon-style "generic") "generic" "plain")))
+         (style (find-eikon-style name)))
+    (values style name (and explicit (null style)))))
+
+(defun make-eikon-document (&key nodes annotations path read-only format
+                                 fields style style-name style-missing-p
+                                 definitions pagedata)
+  "造一个 EIKON-DOCUMENT；NODES 已经按 document 节点序列给好。
+
+PAGE-USE 是页头的 `eikonal-use`（有序小写包名表）；保存时据此写短名并保留
+import 头。"
+  (make-instance 'eikon-document
+                 :nodes (coerce nodes 'vector)
+                 :annotations annotations
+                 :path path
+                 :read-only read-only
+                 :fields fields
+                 :style style
+                 :style-name style-name
+                 :style-missing-p style-missing-p
+                 :definitions definitions
+                 :pagedata pagedata
+                 :format (or format (base:document-format-for-type "eikon"))))
+
+(defun eikon-document-from-page (page &key path)
+  "页面 → EIKON-DOCUMENT；保留页面的只读 header。
+
+页面元素到节点只有核心那一套映射（UD2），块也在里面：`.eikon` 的 tree 后端是块页面
+唯一合法的存储；text-buffer 装不下块，页面 codec 会明确拒绝。"
+  (let* ((fields (copy-list (eikonal.page:document-fields page)))
+         (style-name nil)
+         (style nil)
+         (missing-p nil))
+    (multiple-value-setq (style style-name missing-p)
+      (%resolve-eikon-style fields))
+    (let ((document (make-eikon-document
+                     :nodes (mapcar #'eikon-prepare-include-node
+                                    (base:document-nodes-from-page-elements
+                                     (api:document-elements page)))
+                     :path path
+                     :fields fields
+                     :style style
+                     :style-name style-name
+                     :style-missing-p missing-p
+                     :definitions (eikonal.page:document-definitions page)
+                     :pagedata (eikonal.page:document-pagedata page)
+                     :annotations (eikonal.page:document-annotations page)
+                     ;; 未知 style：只读打开 + 明确提示（BK1 §3.2）。
+                     :read-only (or (api:document-read-only-p page) missing-p))))
+      (when missing-p
+        (api:display-message
+         "页面声明了未加载的 style ~a：只读打开；M-x eikon-load-style 加载后重开。"
+         style-name))
+      (base:ensure-document-element-budget document :path path)
+      (base:tree-document-note-saved document)
+      document)))
+
+(defun eikon-document-load (path)
+  "载入 PATH 上的 `.eikon` 树文档页面，返回 EIKON-DOCUMENT。
+
+页面里的对象原样保留；`*DEFAULT-PATHNAME-DEFAULTS*` 绑在文档目录，于是相对路径的
+图片/嵌入文档在载入时解析到文档旁边。"
+  (let* ((path (pathname path))
+         (*default-pathname-defaults* (uiop:pathname-directory-pathname path))
+         (*load-pathname* path)
+         (page (base:load-document path))
+         (document (eikon-document-from-page page :path path)))
+    (when *eikon-auto-load-includes*
+      ;; 根路径先进加载栈：a 包含 b、b 又包含 a 时在 b 的 include 上就判循环。
+      (let ((*eikon-include-loaded-bytes* 0))
+        (eikon-load-includes document :stack (list (namestring path)))))
+    ;; BK1 P4 / XR1 X4：先把页头 bibliography 装进文档级 database。引用索引
+    ;; 是“citation label/号”的输入，必须在生成块和 relink 之前就绪，否则会缓存
+    ;; 一份 :no-database 的索引。载入失败不阻断页面打开（缺库时仍显示 [key?]）。
+    (when (and (find-package "EBIB")
+               (fboundp 'eikon-load-document-bibliography)
+               (eikon-document-field document "eikonal-bibliography"))
+      (ignore-errors (eikon-load-document-bibliography document)))
+    ;; 生成块（TOC/标题页/参考文献）内容按当前 style 算在内存里；写盘仍只写声明。
+    (eikon-update-generated-blocks document)
+    ;; XR1 X2：整棵树（含已加载章）建完后统一按 label 补 identity；前向引用
+    ;; 因此一次解析。UNDO/REDO 不需要（identity 还在）。
+    (when (fboundp 'relink-cross-references)
+      (relink-cross-references document))
+    document))
+
+(defun %page-document-print-form (form package)
+  "让页面形式的 DOCUMENT 头用页面包 import 的同名符号（写短名时）。
+
+页面类在 EIKONAL.PAGE，历史写出的头是 EIKONAL.BASE:DOCUMENT（兼容入口）；
+页面包的 use 列表通常只包含 eikonal.page，不含 base（两边都导出 DOCUMENT
+会冲突）。写短名时把 HEAD 换成页面包里的 DOCUMENT，读回来是同一个操作符。
+其它符号仍由 *PACKAGE* 的可见性决定：没 import 的照旧写限定名。"
+  (let ((document (and package (find-symbol "DOCUMENT" package))))
+    (if (and document
+             (consp form)
+             (eq (first form) 'eikonal.base:document))
+        (cons document (rest form))
+        form)))
+
+(defun %writer-element-value (element)
+  "写端把 INLINE-OBJECT 节点还原成它包的对象（页面元素有时两者混用）。"
+  (if (typep element 'eikonal.document:inline-object)
+      (eikonal.document:node-object element)
+      element))
+
+(defun %writer-element-form (element)
+  "正文里一个元素的页面形式；INLINE-OBJECT 节点补回 (make-inline-object …)。"
+  (if (typep element 'eikonal.document:inline-object)
+      (list 'eikonal.document:make-inline-object
+            (eikonal.page:element-form
+             (eikonal.document:node-object element)))
+      (eikonal.page:element-form element)))
+
+(defun %writer-requires (elements definitions)
+  "写端导言的 requires：正文元素 + 定义值里登记过的 provider。"
+  (eikonal.page:collect-page-providers
+   (append (mapcar #'%writer-element-value elements)
+           (mapcar (lambda (entry)
+                     (%writer-element-value (cdr entry)))
+                   definitions))))
+
+(defun %definition-name-for-element (element definitions)
+  "ELEMENT 与某个定义值结构相等时返回定义名，否则 NIL。"
+  (let ((form (eikonal.page:document-value-form
+               (%writer-element-value element))))
+    (loop for (name . value) in definitions
+          when (eikonal.page:document-form-equal
+                form (eikonal.page:document-value-form value))
+            return name)))
+
+(defun %write-page-name (name stream package)
+  "Write NAME as a page symbol: `payload-1' normally, `|My Name|' when needed.
+
+PF1 定义名读时 intern 在页面命名空间，写端原用 `~(~a~)'，会把 `|My Name|' 压成
+`my name'，读回换了符号（RF1.5）。普通名字（读入时已被 upcase）照旧写小写；
+需要转义的名字交给 WRITE，保留大小写与竖线。"
+  (let* ((string (symbol-name name))
+         (ordinary (every (lambda (char)
+                            (or (alphanumericp char)
+                                (member char '(#\- #\* #\+ #\_ #\/ #\? #\! #\.))))
+                          string)))
+    (if (and ordinary (string= string (string-upcase string)))
+        (write-string (string-downcase string) stream)
+        (progn
+          ;; CL 的 WRITE 只有 :UPCASE/:DOWNCASE/:CAPITALIZE，没有「原样」；混大小写
+          ;; 的名字（|My Name|）只能自己写竖线，否则读回会变样（RF1.5）。
+          (write-char #\| stream)
+          (loop for char across string
+                do (when (member char '(#\| #\\))
+                     (write-char #\\ stream))
+                   (write-char char stream))
+          (write-char #\| stream)))))
+
+(defun write-eikon-document-to-stream (document stream)
+  "把 DOCUMENT 写成一个 v1 `.eikon` 页面：`(preamble …)` + `(document …)`。
+
+PF1.4 起写端产新格式：requires 从元素推导，正文在页面命名空间里打印（登记过的
+操作符写短名）；旧 `;;;` 头不再写出。style/title 写进导言。"
+  (let* ((elements (eikon-save-elements (base:document-page-elements document)))
+         (definitions (eikon-document-definitions document))
+         (requires (%writer-requires elements definitions))
+         (print-package (eikonal.page:make-page-namespace requires))
+         (style-name (eikon-document-style-name document))
+         (title (or (eikon-document-field document "title")
+                        (eikon-document-field document "eikonal-title")))
+         (bare-field-name (lambda (key)
+                            (let ((key (string-downcase (string key))))
+                              (if (and (>= (length key) 8)
+                                       (string= "eikonal-" key :end2 8))
+                                  (subseq key 8)
+                                  key))))
+         (extra-fields
+           (loop for (key . value) in (eikon-document-header-fields document)
+                 for bare = (funcall bare-field-name key)
+                 unless (member bare '("style" "title" "version" "requires"
+                                       "use" "read-only")
+                                :test #'string=)
+                   append (list (intern (string-upcase bare) :keyword) value)))
+         (fields (append (when (and style-name
+                                    (not (string-equal style-name "plain")))
+                           (list :style (intern (string-upcase style-name)
+                                                :keyword)))
+                         (when title (list :title title))
+                         extra-fields))
+         (*package* print-package)
+         (payload-table (make-hash-table :test #'equal))
+         (payloads '())
+         (payload-counter 0)
+         ;; SBCL 2.6 在 *PRINT-READABLY* 下把 simple-base-string 印成
+         ;; #A((n) BASE-CHAR . "…")；页面要的是普通 "…"，所以这里只保留
+         ;; 转义（*PRINT-ESCAPE* 默认 T），不要求 readably。
+         (*print-readably* nil)
+         (*print-pretty* nil)
+         (*print-case* :downcase)
+         ;; 逐元素写时每个元素单独一次 WRITE；页面语义不依赖共享对象身份。
+         (*print-circle* nil)
+         ;; 定义名与 payload 名共用页面命名空间：用户定义 `payload-1` 时，写端
+         ;; 不能再把第一张图叫 `payload-1`，否则读回时 `(definition payload-1)`
+         ;; 与 `(data-ref payload-1)` 撞成同一个符号（RF1.5）。
+         (payload-name-taken (make-hash-table :test #'equal)))
+    (dolist (entry definitions)
+      (setf (gethash (string-upcase (symbol-name (car entry)))
+                     payload-name-taken)
+            t))
+    (labels ((next-payload-name ()
+               (loop for candidate = (intern (format nil "PAYLOAD-~d"
+                                                     (incf payload-counter))
+                                             print-package)
+                     unless (gethash (string-upcase (symbol-name candidate))
+                                     payload-name-taken)
+                       do (setf (gethash
+                                 (string-upcase (symbol-name candidate))
+                                 payload-name-taken)
+                                t)
+                          (return candidate)))
+             (collect-payload (format bytes)
+               (let* ((key (cons format (coerce bytes 'list)))
+                      (entry (gethash key payload-table)))
+                 (if entry
+                     (list 'eikonal.page:data-ref (first entry))
+                     (let ((entry (list (next-payload-name) format bytes)))
+                       (setf (gethash key payload-table) entry)
+                       (push entry payloads)
+                       (list 'eikonal.page:data-ref (first entry)))))))
+      (let ((eikonal.page:*page-payload-collector* #'collect-payload))
+        (eikonal.page:write-page-preamble
+         stream :requires requires :fields fields
+         :read-only-p (base:document-read-only document))
+        (when definitions
+          (format stream "(definitions~%")
+          (dolist (entry definitions)
+            (write-string "  (" stream)
+            (%write-page-name (car entry) stream print-package)
+            (write-char #\Space stream)
+            (eikonal.page:write-page-form
+             (eikonal.page:document-value-form
+              (%writer-element-value (cdr entry))) stream)
+            (format stream ")~%"))
+          (format stream ")~%"))
+        (format stream ";; eikonal 文档（.eikon v1）：一个页面。~%")
+        (format stream ";; 载入时只有登记过的构造器会运行；跑不了的形式变成占位对象。~%")
+        (write-char #\( stream)
+        (write (find-symbol "DOCUMENT" print-package)
+               :stream stream :case :downcase)
+        (dolist (element elements)
+          (write-char #\Newline stream)
+          ;; WRITE-PAGE-FORM 而不是 WRITE：字符原子要写成 #\∑，不能由 SBCL 印成
+          ;; #\N-ARY_SUMMATION（EC 方言 2026-12-04）。
+          (let ((name (and definitions
+                            (%definition-name-for-element element definitions))))
+            (if name
+                ;; 定义名读时 intern 在**读取时**的页面包里；写端命名空间是另一个
+                ;; 包，直接 WRITE 符号会带全名。定义名是页面词汇，按名字写。
+                (progn
+                  (write-string "(definition " stream)
+                  (%write-page-name name stream print-package)
+                  (write-char #\) stream))
+                (eikonal.page:write-page-form
+                 (%writer-element-form element) stream))))
+        (write-char #\) stream)
+        (terpri stream))
+    ;; PF2 G2: document annotations are an optional fifth section; no annotations
+    ;; writes nothing, so pages without them stay byte-identical.
+    (eikonal.page:write-page-annotations
+     stream (eikonal.document:document-annotations document))
+    (eikonal.page:write-page-pagedata stream (nreverse payloads))
+    document)))
+
+(defun eikon-document-save (document &optional path)
+  "写回父页与脏章：先写已加载且脏的 include，再写 DOCUMENT 本身。
+
+TREE-DOCUMENT-SAVE 负责原子写与落盘快照；include 文件只写脏的（未修改的章 mtime
+不变），父页只写 include 声明（见 `EIKON-SAVE-ELEMENTS`）。"
+  ;; XR1 X2：被引用但没 label 的目标在保存前物化（脚本/手写页面兜底）。
+  (when (fboundp 'ensure-cross-reference-labels)
+    (ensure-cross-reference-labels document))
+  (eikon-save-dirty-includes document path)
+  (base:tree-document-save document path))
+
+(defun eikon-document-modified-p (document)
+  (base:tree-document-modified-p document))

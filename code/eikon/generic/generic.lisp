@@ -1,0 +1,42 @@
+;;; `generic` style：今天的默认行为抽成数据（BK1 P1）。
+(cl:defpackage #:eikonal.eikon.generic
+  (:use #:common-lisp)
+  (:export #:register-generic-style))
+(cl:in-package #:eikonal.eikon.generic)
+;;;
+;;; 层级就是 heading level 1–6：generic 直接显示为标题、编号 `1` / `1.1` / `1.1.1`……
+;;; 不引入章/节叫法，也不限制 include 粒度。book/thesis 只在这个数据上继承。
+
+(defun register-generic-style ()
+  "登记 generic style；返回 style 对象（重复调用是覆盖）。"
+  (eikonal.eikon:define-eikon-style
+      "generic"
+  :contract eikonal.eikon:+eikon-style-contract+
+  :system "eikonal.eikon.generic"
+  :levels '((1 :name "Heading 1" :label "~d" :toc t)
+            (2 :name "Heading 2" :label "~d.~d" :toc t)
+            (3 :name "Heading 3" :label "~d.~d.~d" :toc t)
+            (4 :name "Heading 4" :label "~d.~d.~d.~d" :toc nil)
+            (5 :name "Heading 5" :label "~d.~d.~d.~d.~d" :toc nil)
+            (6 :name "Heading 6" :label "~d.~d.~d.~d.~d.~d" :toc nil))
+  :numbering '((1 "~d")
+               (2 "~d.~d")
+               (3 "~d.~d.~d")
+               (4 "~d.~d.~d.~d")
+               (5 "~d.~d.~d.~d.~d")
+               (6 "~d.~d.~d.~d.~d.~d"))
+  :cross-references '((:figure :format "图 ~d" :scope :document)
+                 (:table :format "表 ~d" :scope :document)
+                 (:code :format "代码 ~d" :scope :document)
+                 (:equation :format "式 (~d)" :scope :document))
+  :citation '(:style :author-year :sort :alphabetical)
+  :toc '(:depth 3)
+  :includes '(:levels (1 2 3 4 5 6))
+    :exports '((:latex :class "article")
+               (:html :tag "article"))))
+
+(register-generic-style)
+
+(eikonal.eikon:register-eikon-header-field
+ "eikonal-style"
+ :documentation "style 名（BK1：generic/book/…）。")

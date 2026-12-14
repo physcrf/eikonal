@@ -37,11 +37,11 @@
 ;;; --- 工作区里的同级 checkout（未加载时也能查到引用） ------------------------
 
 (defparameter *help-xref-sibling-repos*
-  '("eikonal.pdf" "eikonal.eikon" "eikonal.markdown"
+  '("eikonal.pdf" "eikonal.markdown"
     "eikonal.ebib" "eikonal.latex" "eikonal.math"
     "eikonal.clim" "eikonal.harness")
-  "参与 xref 引用的同级 checkout：六个可安装包 + CLIM 后端 + harness。
-  eikonal.image 自 MG1 起随 eikonal.eikon 分发，不是单独的同级 checkout。
+  "参与 xref 引用的同级 checkout：可安装包 + CLIM 后端 + harness。
+  UD3 起 eikonal.eikon/image/sketch 在 core 仓内，不是同级 checkout。
   只影响「查引用」；不改变加载顺序或依赖关系。")
 
 (defun help-xref-checkout-root ()

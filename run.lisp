@@ -120,6 +120,9 @@
   (handler-case
       (progn
         (ql:quickload "eikonal.editor" :silent t :verbose t)
+        ;; UD3：eikonal.eikon 文档栈是 core 必载；它把 eikonal.api /
+        ;; eikonal.package 带进 core 闭包。内容子系统不在这里加载。
+        (ql:quickload "eikonal.eikon" :silent t :verbose t)
         ;; LD1.4：严格模式只在显式要求时打开（run.sh --strict / EIKONAL_STRICT=1），
         ;; 默认 NIL 保留每个按键的 O(1) 路径。包在 quickload 之前还没建立，所以
         ;; 这里用 find-symbol 在运行时查，不能在读这个顶层形式时写 eikonal.document:。
@@ -145,8 +148,7 @@
 
 ;;; Assert that the core really did not drag any package in: packages are
 ;;; always loaded explicitly.
-(let ((leaked (loop for name in '("eikonal.package" "eikonal.api"
-                                  "eikonal.math"
+(let ((leaked (loop for name in '("eikonal.math"
                                   "eikonal.image" "eikonal.markdown"
                                   "eikonal.chat.harness")
                     for system = (asdf:find-system name nil)
@@ -155,6 +157,26 @@
   (if leaked
       (format t "~&=== CORE-LEAKS-EXTENSION: ~a ===~%" leaked)
       (format t "~&=== CORE-IS-LANGUAGE-NEUTRAL ===~%")))
+
+;;; UD3：应用入口默认加载内容子系统（eikonal.math / image / sketch 与
+;;; generic/book 样式）；core 必载入口不加载它们。开关默认开，关掉用
+;;; EIKONAL_CONTENT=0 或 ./run.sh --no-content。math 在 UD3.2 入库前仍走
+;;; ASDF 系统名；image 加载即带 sketch。
+(let ((content (uiop:getenv "EIKONAL_CONTENT")))
+  (unless (and content
+               (member (string-downcase content)
+                       '("0" "no" "off" "false") :test #'string=))
+    (handler-bind ((warning #'%run-note-warning))
+      (handler-case
+          (progn
+            (dolist (system '("eikonal.eikon.generic"
+                              "eikonal.eikon.book"
+                              "eikonal.math"
+                              "eikonal.image"))
+              (ql:quickload system :silent t :verbose t)))
+        (error (c)
+          (format t "~&=== CONTENT-FAILED: ~a ===~%" c)
+          (uiop:quit 7))))))
 
 ;;; The fold-row summary **provider** used to be loaded here (the local model in
 ;;; ~/.qwen, see code/chat/qwen/).  Removed on 2026-10-13 at the user's request,

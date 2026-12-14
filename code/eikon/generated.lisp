@@ -1,0 +1,230 @@
+;;; 生成块（`:toc` / `:title-page`）的样式解释（BK1 P3 第一片）。
+;;;
+;;; 生成块只存声明与属性，children 是**派生数据**：打开/切 style 时按当前 style 与
+;;; 页头字段算出来放进内存，写盘时由 EIKON-SAVE-ELEMENTS 丢掉 children。因此：
+;;;   * 保存不把 TOC/标题页实体化；
+;;;   * 换 style 只换解释，不重写树；
+;;;   * 文档改动（改标题/换序）后用 `M-x eikon-update-generated-blocks` 显式重算。
+(cl:in-package #:eikonal.eikon)
+
+(defun %generated-lines->children (lines)
+  "字符串行或 `(:text :link)` → 块 children（text-run + line-break）。
+
+`:link` 让 TOC 条目可点击，走 core OPEN-LINK 的 `#anchor` 钩子。标题页第一行
+仍可带大标题属性。"
+  (let ((children '()))
+    (loop for line in lines
+          for index from 0
+          for text = (if (listp line) (getf line :text) line)
+          for link = (and (listp line) (getf line :link))
+          do (when (and text (plusp (length text)))
+               (push (cond
+                       (link
+                        (api:make-text-run
+                         text :attributes (list :link link)))
+                       ((and (zerop index)
+                             (>= (length text) 6)
+                             (string= "title:" text :end2 6))
+                        (api:make-text-run
+                         (subseq text 6) :attributes '(:heading-level 1)))
+                       (t (api:make-text-run text)))
+                     children))
+             (when (< index (1- (length lines)))
+               (push (api:make-line-break) children)))
+    (nreverse children)))
+
+(defun eikon-style-heading-label (style counters level)
+  "按 STYLE 的层级 :LABEL 给 LEVEL 的编号文字（COUNTERS 是 0 起计数器向量）。"
+  (let* ((entry (assoc level (eikon-style-levels style)))
+         (label (and entry (getf (rest entry) :label))))
+    (and label
+         (apply #'format nil label
+                (loop for index from 0 below level
+                      collect (aref counters index))))))
+
+(defun eikon-toc-counters (raw-number)
+  "把 DOCUMENT-NUMBERING 的原始编号串（\"2.1\"）拆成 0 起计数器向量。
+
+TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBERING，这里只把
+\"2.1\" 还原成 [2 1] 供 style 的 :label 格式串使用。"
+  (let ((counters (make-array 6 :initial-element 0))
+        (index 0))
+    (dolist (part (uiop:split-string (or raw-number "1") :separator "."))
+      (when (< index 6)
+        (setf (aref counters index)
+              (or (parse-integer part :junk-allowed t) 0))
+        (incf index)))
+    counters))
+
+(defun eikon-toc-lines (document style)
+  "按 STYLE 的 TOC 深度/层级映射，从标题骨架生成 TOC 文本行。
+
+编号读 DOCUMENT-NUMBERING（与 layout 同一份）；style 只决定层级深度与
+:label 装饰，不再自己维护第二套计数器。"
+  (let* ((depth (or (getf (eikon-style-toc style) :depth) 0))
+         (numbering (eikonal.typesetting:document-numbering document))
+         (lines '()))
+    (dolist (entry (eikon-heading-skeleton document))
+      (when (eq (getf entry :kind) :heading)
+        (let* ((path (coerce (getf entry :path) 'vector))
+               (node (eikonal.document:document-node-at-path document path))
+               (level (or (gethash node
+                                   (eikonal.typesetting:document-numbering-heading-levels
+                                    numbering))
+                          (getf entry :level)
+                          1))
+               (level-entry (assoc level (eikon-style-levels style))))
+          (when (and level-entry
+                     (<= 1 level 6)
+                     (<= level depth)
+                     (getf (rest level-entry) :toc))
+            (let* ((raw (gethash node
+                                 (eikonal.typesetting:document-numbering-headings
+                                  numbering)))
+                   (counters (eikon-toc-counters raw))
+                   (number (eikon-style-heading-label style counters level))
+                   (id (getf entry :id)))
+              (push (list :text
+                          (format nil "~a~a  ~a"
+                                  (make-string (* 2 (max 0 (1- level)))
+                                               :initial-element #\Space)
+                                  (or number "")
+                                  (or (getf entry :text) ""))
+                          :link (and id (format nil "#~a" id)))
+                    lines))))))
+    (nreverse lines)))
+
+(defun eikon-generated-list-lines (document kind)
+  "Entries for :LIST-OF-FIGURES / :LIST-OF-TABLES / :LABEL-INDEX."
+  (let* ((index (eikon-cross-reference-index document))
+         (entries (cross-reference-index-entries index))
+         (kinds (case kind
+                  (:list-of-figures '(:figure))
+                  (:list-of-tables '(:table))
+                  (t nil))))
+    (loop for entry in entries
+          when (or (null kinds) (member (cross-reference-entry-kind entry) kinds))
+            collect (format nil "~a~@[  ~a~]~@[  [~a]~]"
+                            (cross-reference-display-label
+                             entry (eikon-document-style document))
+                            (cross-reference-entry-caption entry)
+                            (cross-reference-entry-label entry)))))
+
+(defun eikon-title-page-lines (document block)
+  "标题页：块属性优先，其次页头字段；缺的字段不编造。"
+  (let* ((attributes (eikonal.document:node-attributes block))
+         (field (lambda (key header)
+                  (or (getf attributes key)
+                      (eikon-document-field document header)))))
+    (remove nil
+            (list (let ((title (funcall field :title "eikonal-title")))
+                    (and title (format nil "title:~a" title)))
+                  (funcall field :author "eikonal-author")
+                  (funcall field :date "eikonal-date")
+                  (funcall field :edition "eikonal-edition")))))
+
+(defun eikon-generated-block-children (document block)
+  "按当前 style 算 BLOCK 的 children；不是生成块给 NIL。"
+  (let ((style (eikon-document-style document)))
+    (case (and (typep block 'eikonal.document:block)
+               (eikonal.document:node-block-kind block))
+      (:toc
+       (%generated-lines->children
+        (if style (eikon-toc-lines document style) '())))
+      (:title-page
+       (%generated-lines->children (eikon-title-page-lines document block)))
+      ((:list-of-figures :list-of-tables :label-index)
+       (%generated-lines->children
+        (eikon-generated-list-lines document
+                                    (eikonal.document:node-block-kind block))))
+      (:bibliography
+       (%generated-lines->children (eikon-bibliography-lines document)))
+      (t nil))))
+
+(defun %generated-children-text (children)
+  (mapcar (lambda (child)
+            (eikonal.document:node-rendered-text child))
+          (coerce children 'list)))
+
+(defun eikon-update-generated-blocks (document &key only-changed)
+  "重算 DOCUMENT 里所有顶层生成块的 children；返回更新的块数。
+
+ONLY-CHANGED 时先比较派生文本，未变就不替换节点，layout 的 prepare 钩子用
+它避免每次排版都推进 revision。不记 undo、不把父页标脏：生成内容是派生的，
+保存时也不会写出去。"
+  (let ((count 0))
+    (loop for node in (coerce (eikonal.document:document-nodes document) 'list)
+          for index from 0
+          when (eikon-generated-block-p node)
+            do (let* ((children (eikon-generated-block-children document node))
+                      (current (coerce (eikonal.document:node-children node) 'list)))
+                 (when (or (not only-changed)
+                           (not (equal (%generated-children-text children)
+                                       (%generated-children-text current))))
+                   ;; Replace even when CHILDREN is NIL: deleting the last
+                   ;; citation/figure must clear the old generated rows instead
+                   ;; of leaving them in the tree.
+                   (let ((new-block (api:make-block
+                                     (eikonal.document:node-block-kind node)
+                                     children
+                                     :attributes (eikonal.document:node-attributes node))))
+                     (let ((eikonal.document:*document-undo-recording* nil))
+                       (eikonal.document:document-swap-node document index new-block))
+                     (base:tree-document-clear-dirty-root document index)
+                     (incf count)))))
+    count))
+
+(defmethod eikonal.typesetting:typeset-document-prepare ((document eikon-document))
+  "Refresh bibliography/list blocks from the current index before layout.
+
+Generated children are a cache; the index/citation set can change through undo,
+bibliography loading or a citation command.  Comparing text first keeps the
+layout cache key stable when nothing changed."
+  (eikon-update-generated-blocks document :only-changed t))
+
+;;; ---------------------------------------------------------------------------
+;;; style 切换
+;;; ---------------------------------------------------------------------------
+
+(defun eikon-style-representable-p (document style)
+  "STYLE 能否表达 DOCUMENT 现有的标题层级；返回 (values 可以 不可表达的层级表)。"
+  (let ((levels (mapcar #'first (eikon-style-levels style)))
+        (seen '()))
+    (labels ((walk (nodes)
+               (dolist (node nodes)
+                 (when (typep node 'eikonal.document:block)
+                   (case (eikonal.document:node-block-kind node)
+                     (:heading
+                      (let ((level (getf (eikonal.document:node-attributes node)
+                                         :heading-level)))
+                        (when (and level (not (member level levels :test #'=)))
+                          (pushnew level seen :test #'=))))
+                     (t (walk (eikonal.document:node-children node))))))))
+      (walk (coerce (eikonal.document:document-nodes document) 'list)))
+    (values (null seen) (sort seen #'<))))
+
+(defun eikon-document-set-style (document name &key (load t))
+  "把 DOCUMENT 的解释切到 style NAME；不重写节点树。
+
+目标 style 表达不了现有标题层级时报错（不静默改文档）。LOAD 时按
+`eikonal.eikon.<name>` 约定加载系统。返回 style。"
+  (let* ((key (string-downcase (string name)))
+         (style (find-eikon-style key)))
+    (when (and (null style) load)
+      (handler-case (asdf:load-system (format nil "eikonal.eikon.~a" key))
+        (error () nil))
+      (setf style (find-eikon-style key)))
+    (unless style
+      (error "style ~a 没有登记（也不在 eikonal.eikon.~a 里）。" name key))
+    (multiple-value-bind (ok unrepresentable)
+        (eikon-style-representable-p document style)
+      (unless ok
+        (error "style ~a 表达不了标题层级 ~{~d~^, ~}；没有改文档。" key unrepresentable)))
+    (setf (eikon-document-style document) style
+          (eikon-document-style-name document) key
+          (eikon-document-style-missing-p document) nil)
+    (setf (eikon-document-field document "eikonal-style") key)
+    (base:tree-document-mark-modified document)
+    (eikon-reset-citation-display-bodies document)
+    (eikon-update-generated-blocks document)
+    document))
