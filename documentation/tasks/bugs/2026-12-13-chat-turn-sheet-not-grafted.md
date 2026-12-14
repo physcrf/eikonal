@@ -20,6 +20,19 @@
 - 证据：真窗口（重启后 `boot-4006199785-52A9DC`）同一份代码量到卡片矩形 `(16 501 1104 681)`，矩形重画 **9 ms/次** vs 整段重画 **40 ms/次**；`editor-act {op:"input", wheel:{dx:0,dy:-3}}` 不再报错并真的滚动（4933.2563 → 5025.448，moved yes）；截图 `documentation/tasks/bugs/wheel-ghosting-after.png`（+ `.scene.sexp` 侧车）
 - commits：a0c55523
 
+### 活窗口验收（重启后补做，`boot-4006199785-52A9DC`）
+
+| 项 | 真 SDL 输入 | 结果 |
+| - | --- | --- |
+| 方向键（转录区） | `editor-act {op:"input", keys:"up up up", pane:"transcript", steps:true}` | 光标 77 → 453，逐步屏幕轨迹每键都变；3 键含 3×120 ms settle 共 **939 ms** |
+| 方向键本身的成本 | 帧线程 10× `DOCUMENT-SURFACE-MOVE-CARET` | **4 ms/次**（up 4 / down 4）—— 现在只重画光标那一档 |
+| 对照：整段转录区重画 | 帧线程 1× `CHAT-TRANSCRIPT-SURFACE-REFRESH` | **92 ms/次** |
+| 滚轮 | `editor-act {op:"input", wheel:{dx:0,dy:-3}}` | **不报 TYPE-ERROR**；输入轨迹 `SCROLL (:BUTTON 16 :INDEX 44 …)`；`dy:-10` 时滚动量 5858 → 5903（moved yes） |
+| 残影 | 截图 `documentation/tasks/bugs/caret-wheel-after.png` | 滚轮+方向键之后正文清晰、无拖影/半像素发虚 |
+
+- 读数说明：方向键在**流式进行中**整键 240–310 ms，不是按键处理慢，而是 frame 线程被整段刷新（92 ms/次，节流保底 250 ms）占着 —— 已另开票 `20261214-091951-5767`（对话区光标移动卡顿），本票只负责弹框重画范围与滚轮。
+- commits：a0c55523（修）、5025ab21（台账）
+
 ## 备注
 
 根因（弹框卡顿）：%QUESTION-OVERLAY-REPAINT 走 REDISPLAY-FRAME-PANE :FORCE-P T，整段转录区重画；活镜像量到 128 ms/次（1670 records），间隔 4 倍限流后仍 504 ms，弹框那一瞬 frame 线程占满，方向键排队。
@@ -30,4 +43,4 @@
 待办：活窗口按方向键 + 滚轮（真 SDL 事件）验收，需重启加载源码。
 提交 a0c55523（3 个源文件 + 探针）。冷构建 exit 0；make test-fast 536 检 0 失。
 活镜像（未重启，仍是旧码）复现滚轮路径故障：editor-act {op:"input", wheel:{dx:0,dy:-1}} → "The value 0 is not of type SINGLE-FLOAT"（platform-ui 未 coerce）。
-未做：重启后的活窗口验收（方向键响应/滚轮 + 截图）。当前镜像 load=1 drift=EVALS，platform-ui 属桥接层不能热载。
+重启后已补完活窗口验收（见上表）：方向键每键 4 ms 处理、滚轮真事件不再 TYPE-ERROR 且真的滚动、截图无残影。方向键在流式进行中整键 240–310 ms 的排队属于整段刷新（92 ms/次 × 节流），另立票 20261214-091951-5767。
