@@ -260,15 +260,10 @@
 ;; Cut 2：真实窗口里失败点上的 restart 由迷你缓冲问一句（审计默认 NIL，不弹）。
 (setf eikonal.editor.base:*command-restart-chooser* :prompt)
 
-(handler-case (eikonal.editor.base:eikonal)
-  (error (c)
-    (ignore-errors
-     (format *error-output* "~&!!! UNHANDLED (outer) ~a~%   ~a~%" (type-of c) c)
-     (trivial-backtrace:print-backtrace-to-stream *error-output*)
-     (finish-output *error-output*))
-    (ignore-errors
-      (eikonal.crash-log:write-crash-log
-       c
-       :thread (ignore-errors (bt:thread-name (bt:current-thread)))
-       :how "outer handler"))
-    (uiop:quit 4)))
+;; 2026-12-14：外层从 HANDLER-CASE 换成 CALL-WITH-CRASH-REPORT（内部 HANDLER-BIND）。
+;; HANDLER-CASE 是**先拆栈再跑 handler**，写进 crash-<unix>.log 的「栈」只剩 load 帧 ——
+;; 启动崩溃 invalid number of arguments: 1 那次因此完全看不到落笔点，只能临时改这里
+;; 重跑。现在 handler 在信号现场跑，终端和日志里都是真正出事的那一段。
+(eikonal.crash-log:call-with-crash-report
+ (lambda () (eikonal.editor.base:eikonal))
+ :label "outer" :how "outer handler" :exit-code 4)
