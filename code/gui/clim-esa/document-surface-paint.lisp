@@ -624,7 +624,14 @@ CG4.1：浮层不随滚动走，悬停/选中状态也不该让正文重建；�
   (let ((overlay (document-surface-overlay-painter pane)))
     (when (and overlay layout)
       (with-noted-errors ()
-        (funcall overlay pane layout draw-y scroll pane-height)))))
+        ;; 浮层是**像素**，不能录：pane 是输出记录介质，这里画下去的矩形/文字会变成
+        ;; pane 的新输出记录，下一次 display 又把它们当成正文重放一遍 —— 而重放又会
+        ;; 再调到这里。卡片一开就是无限重放，frame 线程永远回不到事件循环：
+        ;; 键全部无响应、界面只能靠 C-c 停（2026-12-14 实测采样栈顶全是
+        ;; REPLAY-OUTPUT-RECORD → NET.TUXEE.PATHS::REFINE-BEZIER，位置正好是卡片的
+        ;; y≈587；同一份代码在没开卡片时 frame 线程 ping 11ms，开卡片后 10s 不返回）。
+        (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+          (funcall overlay pane layout draw-y scroll pane-height))))))
 
 (defun %document-surface-line-at (line-index number)
   (eikonal.typesetting:line-index-line line-index number))
