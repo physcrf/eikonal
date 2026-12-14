@@ -492,6 +492,14 @@ the current state anyway, so dropping the nested pass loses nothing."
                     :sheet (eikonal.clim:frame-top-level-sheet frame))
      1.0)))
 
+(defvar *ai-status-last-keys* (make-hash-table :test #'eq :weakness :key)
+  "FRAME -> 上次真正画状态栏时的内容键（数据 + 编辑区显隐 + 宽高）。
+
+状态栏是 INFO-PANE，不是 document surface：它没有内容指纹，`REDISPLAY-FRAME-PANE`
+一次就要重画整条（2000 条会话实测 ~65ms）。跟底追加/流式刷新时顶栏的身份/模式/
+权限/目标/待办根本没变，这一笔是白画。键一致就跳过重画；主题/缩放走的是
+`REDISPLAY-FRAME-PANES :FORCE-P T`，不受这里影响。")
+
 (defun refresh-ai-status-bar (frame)
   "立即重画状态栏（切换会话、回合状态变化时用），顺带同步输入卡片上的任务条。
 
@@ -502,7 +510,13 @@ the current state anyway, so dropping the nested pass loses nothing."
   (with-noted-errors () (%chat-call "CHAT-BACKEND-STATUS-CACHED" frame))
   (let ((bar (and (typep frame 'eikonal) (frame-ai-status-bar frame))))
     (when (and bar (eikonal.clim:sheet-grafted-p bar))
-      (eikonal.clim:redisplay-frame-pane frame bar)))
+      (let ((key (list (ignore-errors (ai-status-data frame))
+                       (ignore-errors (frame-editor-visible-p frame))
+                       (ignore-errors (round (eikonal.clim:bounding-rectangle-width bar)))
+                       (ignore-errors (round (eikonal.clim:bounding-rectangle-height bar))))))
+        (unless (equal key (gethash frame *ai-status-last-keys*))
+          (setf (gethash frame *ai-status-last-keys*) key)
+          (eikonal.clim:redisplay-frame-pane frame bar)))))
   (with-noted-errors () (%chat-call "REFRESH-CHAT-TASK-BAR" frame)))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)

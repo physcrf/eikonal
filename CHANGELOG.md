@@ -13,6 +13,13 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-14 转录刷新不再无条件重画状态栏（LP1.2 第一刀）**：
+  `REFRESH-AI-STATUS-BAR` 原来每次转录刷新都 `REDISPLAY-FRAME-PANE` 状态栏
+  （INFO-PANE，2000 条会话实测 65ms），而跟底追加时顶栏的身份/模式/权限/目标/待办
+  根本没变。现在按「`AI-STATUS-DATA` + 编辑区显隐 + 宽高」做内容键，键没变就跳过；
+  主题/缩放仍走 `REDISPLAY-FRAME-PANES :FORCE-P T`。`measure-transcript-replay`：
+  跟底追加 **109→51ms**（读历史 2ms、折叠 20/5ms）；状态栏三个探针 5/0、10/0、5/0。
+
 - **2026-12-14 打开后蓝屏/青屏：`capture-mirror-frame` 返回值被记录器改成 NIL**：
   GE1.1 的 clim 记录器在 staging 分支用 `progn` 把记录器调用放在最后，记录器关闭时
   返回值变成 NIL；调用方（`medium-finish-output` / `port-force-output`）因此**从不

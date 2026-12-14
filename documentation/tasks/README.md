@@ -68,11 +68,10 @@
 **in-progress：[LP1.2](2026-12-14-LP1-incremental-transcript-layout.md) 重放增量**
 （2026-12-14 13:26 解锁：残影票 `20261214-100923-5726` 已 CLOSED，ledger 提交
 `1a5201cb`）。基线 + 归因（`measure-transcript-replay`）：跟底追加 ~109–145ms 里，
-**AI 状态行刷新 ~65ms**、surface refresh（含录/重放）45–96ms、其余 ~0ms；读历史
-追加 5–6ms、折叠 5–22ms。状态行的 65ms 已继续归因到 `REDISPLAY-FRAME-PANE`
-（状态栏是 INFO-PANE，不是 document surface；后端缓存与任务条都是 0ms）。所以
-LP1.2 的第一个靶子是 **状态栏 display 的 65ms**（先做「文本没变不重画」指纹），
-不是重放；之后再看 surface refresh 是否 band 化。判据按任务页 §2。
+**状态行指纹已落地**：`REFRESH-AI-STATUS-BAR` 按「数据 + 编辑区显隐 + 宽高」跳过
+未变的重画（之前每次 65ms 白画）。跟底追加 **109→51ms**，读历史 2ms、折叠 20/5ms；
+三个状态栏探针 5/0、10/0、5/0。剩下 51ms 全在 surface refresh（scroll 变化的整页
+擦+录+重放），下一步 band 化 + present 面积，<50ms 只差 1–2ms。判据按任务页 §2。
 
 **in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
 notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`

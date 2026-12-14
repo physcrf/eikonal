@@ -335,3 +335,27 @@ display（文本格式化/度量/整块重绘），不在后端缓存、也不�
 
 下一步：读 `DISPLAY-AI-STATUS-BAR` 的绘制路径，先做「状态文本没变就不重画」的
 内容指纹（和转录区同一套思路）；文本真变时再看 65ms 是度量冷缓存还是整块重绘。
+
+
+### LP1.2 第一刀完成：状态行指纹，跟底追加 109→51ms
+
+`REFRESH-AI-STATUS-BAR` 每次转录刷新都无条件 `REDISPLAY-FRAME-PANE` 状态栏
+（INFO-PANE，实测 65ms），而跟底追加/流式时顶栏的身份/模式/权限/目标/待办根本没变。
+现在按「`AI-STATUS-DATA` + 编辑区显隐 + 窗格宽高」做内容键，键没变就跳过重画
+（`*AI-STATUS-LAST-KEYS*`，weak key）；主题/缩放仍走
+`REDISPLAY-FRAME-PANES :FORCE-P T`，不受影响。
+
+`measure-transcript-replay` 同一 fixture：
+
+| 场景 | 修前 | 修后 |
+| - | - | - |
+| 跟底追加 | 109–161ms | **51ms**（状态栏段 65ms → 0ms） |
+| 读历史追加 | 5–19ms | 2ms |
+| 尾部折叠 | 22–39ms | 20ms |
+| 中间折叠 | 5–6ms | 5ms |
+
+回归：`check-chat-status-font-size` 5/0、`check-status-line` 10/0、
+`check-status-permission` 5/0。
+
+剩余 51ms 全在 surface refresh（scroll 变化时的整页擦+录+重放）；下一步是
+band 化与 present 面积，<50ms 判据现在只差 1–2ms（同机噪声内）。
