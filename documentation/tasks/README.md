@@ -67,10 +67,10 @@
 （`invalid number of arguments: 1`），HEAD 4/0、10.5s。证据与偏差见包内「结果」。
 **in-progress：[LP1.2](2026-12-14-LP1-incremental-transcript-layout.md) 重放增量**
 （2026-12-14 13:26 解锁：残影票 `20261214-100923-5726` 已 CLOSED，ledger 提交
-`1a5201cb`）。基线已量（`measure-transcript-replay`）：跟底追加 **145ms**、读历史追加 7ms、
-尾部折叠 14ms、中间折叠 5ms——只有跟底追加超标，因为 scroll 变会走整页擦除+重放。
-所以第一个快路径改为：**scroll 变化时平移/只重放变动带**（而不是整页擦除+重放），
-并让 present 只覆盖 band；读历史那条已经 <50ms，不动它。判据按任务页 §2。
+`1a5201cb`）。基线 + 归因（`measure-transcript-replay`）：跟底追加 ~109–145ms 里，
+**AI 状态行刷新 ~63ms**、surface refresh（含录/重放）45ms、其余 ~1ms；读历史追加
+5–19ms、折叠 5–39ms。所以 LP1.2 的第一个靶子改为 **`refresh-ai-status-bar` 的
+63ms**，不是重放；砍掉它之后再看 surface refresh 的 45ms 是否 band 化。判据按任务页 §2。
 
 **in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
 notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`

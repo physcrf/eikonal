@@ -44,6 +44,43 @@
   (round (* 1000.0 (- (get-internal-real-time) start))
          internal-time-units-per-second))
 
+(defvar *probe-segments* nil)
+(defvar *probe-wrap-originals* nil)
+
+(defun probe-find-fn (name &rest packages)
+  (loop for package in packages
+        for symbol = (find-symbol name package)
+        when (and symbol (fboundp symbol)) return symbol))
+
+(defun probe-wrap (symbol label)
+  (let ((original (symbol-function symbol)))
+    (push (cons symbol original) cl-user::*probe-wrap-originals*)
+    (setf (symbol-function symbol)
+          (lambda (&rest args)
+            (let ((start (get-internal-real-time)))
+              (prog1 (apply original args)
+                (push (cons label (cl-user::probe-ms start))
+                      cl-user::*probe-segments*)))))))
+
+(defun probe-install-segments ()
+  "Wrap the direct calls REFRESH-CHAT-TRANSCRIPT makes, to attribute the total."
+  (setf cl-user::*probe-segments* nil
+        cl-user::*probe-wrap-originals* nil)
+  (dolist (spec '(("MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE" "EIKONAL.EDITOR.CHAT")
+                  ("CHAT-LIVE-SYNC-SHOWN" "EIKONAL.EDITOR.CHAT")
+                  ("UPDATE-CHAT-TRANSCRIPT-BUFFER" "EIKONAL.EDITOR.CHAT")
+                  ("CHAT-TRANSCRIPT-SURFACE-REFRESH" "EIKONAL.EDITOR.CHAT")
+                  ("REFRESH-AI-STATUS-BAR" "EIKONAL.EDITOR.BASE")
+                  ("REFRESH-AI-STATUS-BAR" "EIKONAL.EDITOR.CHAT")
+                  ("NOTE-CHAT-TRANSCRIPT-CONTENT" "EIKONAL.EDITOR.CHAT")))
+    (let ((symbol (apply #'probe-find-fn spec)))
+      (when symbol (probe-wrap symbol (first spec))))))
+
+(defun probe-uninstall-segments ()
+  (dolist (pair cl-user::*probe-wrap-originals*)
+    (setf (symbol-function (car pair)) (cdr pair)))
+  (setf cl-user::*probe-wrap-originals* nil))
+
 (cl:in-package #:eikonal.editor.base)
 
 (defun probe-reset-throttle (frame)
@@ -103,7 +140,11 @@
           (setf (eikonal.editor.chat::chat-transcript-surface-follow-p pane) t)
           (eikonal.chat:chat-append-message chat :assistant "append while following")
           (setf (eikonal.editor.chat::chat-transcript-surface-follow-p pane) t)
-          (push (probe-refresh frame :follow-append :force-follow t) follow)
+          (cl-user::probe-install-segments)
+          (let ((row (probe-refresh frame :follow-append :force-follow t)))
+            (cl-user::probe-uninstall-segments)
+            (setf (getf row :segments) (reverse cl-user::*probe-segments*))
+            (push row follow))
           ;; B. 读历史追加：follow 关、scroll 不变
           (let* ((session (eikonal.editor.surface:document-surface-session pane))
                  (state (and session (eikonal.base:session-view-state session))))
@@ -142,11 +183,10 @@
               (and *error* (princ-to-string *error*)))
        (when *out*
          (dolist (row *out*)
-           (format t "~&@@@ ~a: 整次 ~ams = 版面 ~ams + 擦 ~ams + 录 ~ams + 重放 ~ams；pending ~s；scroll ~s~%"
-                   (getf row :tag) (getf row :total)
-                   (getf row :layout) (getf row :clear)
-                   (getf row :record) (getf row :replay)
-                   (getf row :pending) (getf row :scroll)))
+           (format t "~&@@@ ~a: 整次 ~ams；pending ~s~%"
+                   (getf row :tag) (getf row :total) (getf row :pending))
+           (dolist (segment (getf row :segments))
+             (format t "~&@@@    ~a ~ams~%" (car segment) (cdr segment))))
          (check "四个场景都有数"
                 (every (lambda (row) (numberp (getf row :total))) *out*))))
   (when (and *frame* (eikonal.clim:frame-state *frame*))

@@ -296,3 +296,26 @@ display 路径），下一步要么给 redraw 段补打点，要么直接用总�
 下一步先给 `REFRESH-CHAT-TRANSCRIPT` 顶层分段计时（投影 / chat-live-sync /
 update-chat-transcript-buffer / surface-refresh / status-bar），拿到 145ms 的归属，
 再决定改 redraw、status bar 还是 follow 路径——不要在没有归因前动重放/平移。
+
+
+### LP1.2 归因（2026-12-14）：跟底追加的主要成本是 AI 状态行 63ms，不是重放
+
+给 `REFRESH-CHAT-TRANSCRIPT` 的直接调用挂计时后（2000 条，follow-append 109ms）：
+
+```
+MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE      1ms
+CHAT-LIVE-SYNC-SHOWN                      0ms
+UPDATE-CHAT-TRANSCRIPT-BUFFER             0ms
+CHAT-TRANSCRIPT-SURFACE-REFRESH          45ms
+REFRESH-AI-STATUS-BAR                    63ms   ← 主要成本
+NOTE-CHAT-TRANSCRIPT-CONTENT              0ms
+```
+
+（status bar 被两个包名各包了一次，打印两行 63ms 是嵌套计时，实际约 63ms。）
+
+⇒ **145/109ms 里最大的不是重放，是 AI 状态行刷新 ~63ms**；真正的绘制面
+（surface refresh，含 redraw/录/重放）只有 45ms，已接近 <50ms 判据。读历史追加 5ms、
+中间折叠 6ms、尾部折叠 39ms。
+
+下一步：查 `REFRESH-AI-STATUS-BAR` 为什么 63ms（整行重排/重录？统计文本 O(n)？
+每片流式都跑？），先砍它；之后再看 surface refresh 的 45ms 是否需要 band 化。
