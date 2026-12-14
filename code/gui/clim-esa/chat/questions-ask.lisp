@@ -82,11 +82,14 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                        ((equal choice "Write my own…")
                         (read-free-text-question index count question
                                                  :auto-submit auto-submit))
-                       (t (values (list choice) nil nil)))))))
-    (when (and cursor
-               (eikonal.focus:cursor-transaction-active-p cursor))
-      (with-noted-errors () (eikonal.focus:cursor-commit cursor)))
-    (with-noted-errors () (close-overlay frame :question))))
+                        (t (values (list choice) nil nil)))))))
+     ;; 这条路径上没有 list cursor：CHOOSE-ONE / CHOOSE-MANY 读的是迷你缓冲，
+     ;; `:question' 浮层在这儿只是个模态标记。以前这里对着一个**不存在的**
+     ;; CURSOR 做 commit —— 每次退出都撞 unbound-variable，连带下面那句
+     ;; CLOSE-OVERLAY 都跑不到，浮层就留在 frame 上吃键
+     ;; （CHECK-QUESTION-CHOICE 直接报 `The variable
+     ;; EIKONAL.EDITOR.CHAT::CURSOR is unbound'）。
+     (with-noted-errors () (close-overlay frame :question))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2026-12-10：非阻塞问答题（ASK-PANE）
