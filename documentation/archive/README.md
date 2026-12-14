@@ -3,7 +3,7 @@
 > 2026-11-03（2026-11-06 补 UD1/WB1/EV1/Q1 批次；2026-11-21 归档 DL1 并打包 batch2；
 > 2026-11-30 打包 batch3/batch4 与 0.1–0.2 发布说明；2026-12-03 打包 batch5 与
 > 2026-12 批次；2026-12-13 打包 batch11：CG6/FM4/UC1，batch12：UC2（同日整理：包索引表 + 归档时间线）；
-> 2026-12-14 打包 batch13：BL1，batch14：2026-12 收敛路线图）。归档文档**只读**：保留当时的
+> 2026-12-14 打包 batch13：BL1，batch14：2026-12 收敛路线图，batch15：EM4（dropped 留档））。归档文档**只读**：保留当时的
 > 计划、判断与验收，不再随代码更新。
 > 需要当前状态时看 [../status.md](../status.md)、[../architecture.md](../architecture.md)；
 > 要领任务看 [../tasks/README.md](../tasks/README.md)。
@@ -41,6 +41,7 @@
 | [2026-12-archive-batch12.tar.gz](2026-12-archive-batch12.tar.gz) | 2026-12-13 打包 1 份：UC2 |
 | [2026-12-archive-batch13.tar.gz](2026-12-archive-batch13.tar.gz) | 2026-12-14 打包 1 份：BL1 自开发闭环脊梁 |
 | [2026-12-archive-batch14.tar.gz](2026-12-archive-batch14.tar.gz) | 2026-12-14 打包 1 份：2026-12 收敛路线图（completed） |
+| [2026-12-archive-batch15.tar.gz](2026-12-archive-batch15.tar.gz) | 2026-12-14 打包 1 份：EM4（dropped，留档） |
 | [2026-12-MG1-eikonal-image-repo.tar.gz](2026-12-MG1-eikonal-image-repo.tar.gz) | eikonal.image 仓库快照（MG1 并入 core 前） |
 | [2026-12-SM1-eikonal-smex-repo.tar.gz](2026-12-SM1-eikonal-smex-repo.tar.gz) | eikonal.smex 仓库快照（SM1 并入 core 前） |
 
@@ -311,7 +312,7 @@ PA1（Lisp AI 写入的 paredit 闸门）与 CG4（CLIM 根基夯实）两份已
 EM1（自开发标准/repair 模式）、EM2（产品 document-first 模式）与 EM3（live-first
 repair，负结果）三份已完成任务文件打包在
 [2026-12-archive-batch9.tar.gz](2026-12-archive-batch9.tar.gz)；包内文件名保持
-`2026-12-` 前缀。这三份已从 `tasks/` 移出（EM4 标记取消，仍留在 `tasks/`）。
+`2026-12-` 前缀。这三份已从 `tasks/` 移出（EM4 标记取消，2026-12-14 归档 batch15）。
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
@@ -378,8 +379,8 @@ UC1.8 拆出的 L2 binding 状态接入：cursor/selection/goal 进 FM4 的 bind
 
 BL1（自开发闭环的脊梁）一份已完成任务文件打包在
 [2026-12-archive-batch13.tar.gz](2026-12-archive-batch13.tar.gz)；包内文件名保持原名。
-四片 BL1.1–BL1.4 全部完成并活镜像验收；`tasks/` 之后只留 EM4（取消留档）、LP1
-（design，2026-12-14 登记）与 `bugs/`（独立 ledger）。任务页的显式偏差以包内
+四片 BL1.1–BL1.4 全部完成并活镜像验收；`tasks/` 之后只留 LP1、GE1（design）与
+`bugs/`（独立 ledger）。任务页的显式偏差以包内
 「结果」一节为准。
 
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
@@ -396,6 +397,19 @@ D 于 2026-12-08 由作者接受；路线图关闭后不再回开。
 | 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
 | :--- | :--- | :--- | :--- |
 | [2026-12-roadmap-convergence.md](2026-12-archive-batch14.tar.gz) | 2026-12 收敛路线图：唯一验收场景（9 步）、九条工作线 A–I、波次与依赖、不做清单、进度与后续模式线（EM1–EM3、PA1 括号闸门） | 完成（A–I 全部收口；D 于 2026-12-08 接受）；§7.1 的「原生 edit/write/apply_patch 路由到编辑器事务」仍是未开候选 | [../status.md](../status.md)、[../tasks/README.md](../tasks/README.md)、[../no-gates.md](../no-gates.md) |
+
+## 2026-12-14 归档批次（batch15）
+
+EM4（Runtime-native loop）一份**取消（dropped）**的任务文件打包在
+[2026-12-archive-batch15.tar.gz](2026-12-archive-batch15.tar.gz)；包内文件名保持原名。
+S1–S3 已交付并保留（`patch-form` / `repair-attempt` / case brief /
+`repair-verify finish:true`），S4（预热 / 工具面）不再续。2026-12-14 复核当天 GUI
+修复过程后，后续投入转 [GE1](../tasks/2026-12-14-GE1-gui-evidence-loop.md)（证据环 +
+冷启动守卫），不复活 EM4。
+
+| 文档（压缩包内） | 当时是什么 | 归档原因 | 现行替代 |
+| :--- | :--- | :--- | :--- |
+| [2026-12-12-EM4-runtime-native-loop.md](2026-12-archive-batch15.tar.gz) | 自开发回合成本：delta 编辑 + 原子尝试（S1）、case brief（S2）、repair-finish（S3）、预热与工具面（S4，未做） | 取消（2026-12-12）：真 bug 对照未更省（tokens 1.04× / steps 1.24×），S2.4 负结果（100 steps / 152.6k tokens）；2026-12-14 复核 GUI 修复过程后确认瓶颈在活镜像取证与冷启动 | [../tasks/2026-12-14-GE1-gui-evidence-loop.md](../tasks/2026-12-14-GE1-gui-evidence-loop.md)、[../dev/README.md](../dev/README.md) |
 
 ## 已清空的路线图（2026-11-27）
 

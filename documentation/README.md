@@ -118,7 +118,8 @@
 [batch13](archive/2026-12-archive-batch13.tar.gz)。任务页的偏差以包内「结果」为准。
 
 **design 中：[LP1](tasks/2026-12-14-LP1-incremental-transcript-layout.md)** 转录区增量
-版面（未开工；切片与 `<50ms` 判据见任务页与 [tasks/README.md](tasks/README.md) §1）。
+版面、**[GE1](tasks/2026-12-14-GE1-gui-evidence-loop.md)** GUI 证据环与冷启动守卫
+（均未开工；切片与判据见任务页与 [tasks/README.md](tasks/README.md) §1）。
 
 - **UC1**：document 是内容真相，cursor 是指向对象的指针（location/position/revision +
   selection/goal），GUI 是投影；`document-focus-view` 是唯一几何/命中实现者，caret

@@ -54,14 +54,19 @@
 要改 `document-surface-paint.lisp`，与残影票 20261214-100923-5726 同文件，按 §1.1 等
 那张票收口后再开）。
 
+**design：[GE1](2026-12-14-GE1-gui-evidence-loop.md) GUI 证据环与冷启动守卫**
+（一次调用给出 notify / present / 差集，离屏冷启动探针进 `repair-verify` 默认回归；
+来自 12-14 残影与启动崩溃的复盘）。GE1.1 与 100923 同批文件，等它收口；GE1.2 可以
+立刻开。
+
 **任务窗口空闲；bug 窗口在工作。** 未收口的票在状态目录 `~/.eikonal.d/bugs/` 与
 [bugs/](bugs/README.md)（2026-12-14 时 5 张：5767 光标卡顿、9181 启动发灰、8516
 状态行字号、100923 残影、110957 输入卡顿）。CG6/FM4/UC1/UC2 均已完成并归档；
 任务页里的偏差以包内「结果」为准。
 
-**下一步：LP1.3 与 LP1.0 先立窗口（LP1.1 在 LP1.0 之后，LP1.2 等 100923 收口）；**
-UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；活窗 L3、`make smoke`、聊天面板
-是否纳入 manager pane 仍按需另开窗口。
+**下一步：GE1.2（冷启动探针）可以立刻开；LP1.3 与 LP1.0 随后（LP1.1 在 LP1.0 之后，
+LP1.2 与 GE1.1 等 100923 收口）；** UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；
+活窗 L3、`make smoke`、聊天面板是否纳入 manager pane 仍按需另开窗口。
 
 **候选（未开窗）：** 把 `.lisp`/`.asd` 的原生 `edit` / `write` / `apply_patch` 路由到
 编辑器事务（收敛路线图 §7.1，见 [batch14](../archive/2026-12-archive-batch14.tar.gz)）；
@@ -69,6 +74,8 @@ UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；活窗 L3、`make
 
 最近归档：
 
+- **batch15（2026-12-14）**：EM4（dropped，留档）；S1–S3 交付保留，S4 不续。
+- **batch14（2026-12-14）**：2026-12 收敛路线图（completed）。
 - **batch13（2026-12-14）**：BL1 一份；票对象 + `bug` 工具 + 症状入口 +
   `repair-verify close:true`（四片探针 31/0、20/0 父红、13/0 父红，活镜像走通）。
 - **batch12（2026-12-13）**：UC2 一份；binding/binding-snapshot 带 cursor 的
@@ -78,8 +85,6 @@ UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；活窗 L3、`make
   interaction/focus API、focus context 图、document/cursor/projection adapter。
 - **batch10（2026-12-12）**：FM1/FM2/FM3/DC1 等 15 份与 5 张 live 截图。
 - **batch9（2026-12-12）**：EM1/EM2/EM3。
-- **EM4（取消，留档）**：[EM4 任务页](2026-12-12-EM4-runtime-native-loop.md)；S1–S3
-  交付保留，S4 不续。
 - **bugs**：[bugs/README.md](bugs/README.md) 是独立工作记忆 ledger，不随任务归档。
 
 历史任务细节、证据、偏差与现行替代只在
@@ -101,17 +106,18 @@ UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；活窗 L3、`make
 「结果」一节为准，当前事实以 [../status.md](../status.md) 为准。
 
 2026-12-13 的 batch11 收 CG6/FM4/UC1 三份，batch12 收 UC2 一份；2026-12-14 的
-batch13 收 BL1 一份，batch14 收 2026-12 收敛路线图。
+batch13 收 BL1 一份，batch14 收 2026-12 收敛路线图，batch15 收 EM4（dropped，留档）。
 [../archive/2026-12-archive-batch11.tar.gz](../archive/2026-12-archive-batch11.tar.gz)、
 [../archive/2026-12-archive-batch12.tar.gz](../archive/2026-12-archive-batch12.tar.gz)、
 [../archive/2026-12-archive-batch13.tar.gz](../archive/2026-12-archive-batch13.tar.gz)、
-[../archive/2026-12-archive-batch14.tar.gz](../archive/2026-12-archive-batch14.tar.gz)。
-本目录现在只有 EM4（取消留档）、LP1（design）、`bugs/` 与这份 README。
+[../archive/2026-12-archive-batch14.tar.gz](../archive/2026-12-archive-batch14.tar.gz)、
+[../archive/2026-12-archive-batch15.tar.gz](../archive/2026-12-archive-batch15.tar.gz)。
+本目录现在只有 LP1、GE1（均为 design）、`bugs/` 与这份 README。
 
 ## 3. 归档
 
 已完成任务统一在 [../archive/](../archive/README.md)；2026-11 之前的任务文档打包在
 `../archive/2026-11-archive-docs.tar.gz`，2026-11-14～11-25 的旧窗口打包在
 `../archive/2026-11-archive-batch3.tar.gz`（解包后文件名不变）。2026-12 的批次按
-batch2–batch14 分包；包内文件名与归档时一致，引用时先解包。新归档文件名加
+batch2–batch15 分包；包内文件名与归档时一致，引用时先解包。新归档文件名加
 `YYYY-MM-` 前缀，并在 archive README 补索引与现行替代。

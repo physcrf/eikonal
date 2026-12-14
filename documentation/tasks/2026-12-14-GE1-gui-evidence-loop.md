@@ -1,0 +1,87 @@
+# GE1 GUI 证据环与冷启动守卫：残影类一次取证，启动改动冷启动可验
+
+> 状态：design；登记 2026-12-14。未开工，本文只登记目标、口径与切片，不当成已实现。
+
+## 1. 为什么
+
+2026-12-14 的两段真实过程说明，GUI 修复环路的成本不在「每次编辑等一次冷探针」：
+
+- **残影（ticket `20261214-100923-5726`）**：6 轮假设、5 个提交（10:15–10:38）。前两轮
+  还有父红/头绿的 L1 探针；后三、四轮的关键证据全在活镜像里**手挂的两层记录器**——
+  `eikonal.clim.render::%notify-image-updated` 与 `backends/sdl2` 的
+  `capture-mirror-frame`——数「画了哪些矩形」和「真正推上屏哪些矩形」，再配真滚轮与
+  截图。每轮都要现写 wrapper、现拼对照；没有一条可复用的「画了什么 / 推了什么」查询。
+- **启动崩溃（10:40）**：`eikonal.clim` `235463e` 的 `note-sheet-region-changed` 盖掉
+  CLIM 的一元几何通知 generic，任何 `(setf sheet-region)` 都报
+  `invalid number of arguments: 1`。它只有冷启动才暴露；`make smoke` 本来会撞上
+  （`make-editor-frame` → `generate-panes`），但 smoke 不在日常回路，`repair-verify`
+  也不会默认跑它。崩溃取证已经在 `2c641a6e` 补掉（信号时刻抓栈），「冷启动可验」仍缺。
+
+这与 EM4（[batch15](../archive/2026-12-archive-batch15.tar.gz)）的结论一致：EM4 的杠杆
+是「edit → probe 更快」，而今天的真 bug 是 GUI/重绘类，EM4 明确把这类留在冷路径；
+它的真 bug 对照是 1.04× tokens / 1.24× steps，没有更省。今天缺的是**证据环**和
+**冷启动守卫**，不是更便宜的探针。
+
+## 2. 目标
+
+两条能力，各自可验收：
+
+- **GE1.1 一次调用给出 GUI 证据**：开启记录器后，一次
+  `editor-act {op:"input", ...}`（或 `editor {op:"paint-report"}`）返回
+  「notify 并集 / present 矩形 / painted − presented / paint-trace 最后落笔者」，
+  不用每轮手写 wrapper。
+- **GE1.2 冷启动可验**：一条离屏探针起完整 eikonal frame、等 panes、退出；
+  GUI/启动改动跑一次，< 20 秒。
+- **判据**：
+  - 残影类 fixture 上，一次运行就能报出 `painted − presented` 非空（与今天手工证据
+    等价，含两侧矩形）；修复后的 HEAD 上为空。
+  - 冷启动探针在 `de152230` + `eikonal.clim 235463e` 上红（`invalid number of
+    arguments: 1` / frame 起不来），当前 HEAD 绿；不写用户状态目录。
+  - 记录器关闭时对绘制路径零影响；开启后一次流式刷新耗时增加 < 10%。
+
+## 3. 切片
+
+| # | 切片 | 目标 | 落点 | 判据 |
+| - | --- | --- | --- | --- |
+| GE1.1 | 画/推对照 | 记录 notify 并集与 SDL present 矩形，按 mirror 聚合；`editor {op:"paint-report"}` 返回结构化数据；`editor-act` 跑完可附同一份报告 | `code/gui/clim-esa/platform-command.lisp`（分派）、`code/gui/clim-esa/document-surface-paint.lisp`（已有 `*paint-trace*`，入口放一起）、`../eikonal.clim/extensions/render/backend/mirror.lisp`（notify）、`../eikonal.clim/backends/sdl2/staging.lisp`（present，跨仓） | 基线 `7a03ed10` + `eikonal.clim 8544a99` 上 `painted − presented` 非空；HEAD 空 |
+| GE1.2 | 冷启动守卫 | 从 `dev/smoke.lisp` 抽出「起 frame → 等 panes → 退出」的离屏探针；`repair-verify` 对 `kind=ui|startup|repaint` 默认加它当回归 | `dev/probes/check-startup-frame.lisp`（新）、`code/chat/harness/harness-tool-registration-platform.lisp`（默认 regressions）、`dev/agent-eval/suite.lisp`（复用 offscreen frame） | `de152230` + clim `235463e` 红；HEAD 绿；< 20s |
+
+GE1.1 的记录器默认关；开启只记录，不改绘制。GE1.2 只验「起得来」，不验像素——像素类
+仍要真窗口 L3。
+
+> 依赖与冲突：GE1.1 会碰 `document-surface-paint.lisp` 与
+> `../eikonal.clim/backends/sdl2/staging.lisp`，与残影票 `20261214-100923-5726`、LP1.2
+> 同文件。按 [README §1.1](README.md) 的共享文件规则：GE1.2 可以立刻开；GE1.1 等
+> 100923 收口，且改 `eikonal.clim` 后要 `make pin` 并冷启动一次。
+
+## 4. 约束与风险
+
+- **不新增门禁**：GE1.2 是 `repair-verify` 的工具默认回归，不是 CI、不是提交钩子；
+  GE1.1 是可开关的记录器，不是常驻开销。
+- **不要第二份真相**：present 矩形必须来自 SDL staging 实际推的那一块，painted 来自
+  mirror 的 dirty region / 重画入口；报告只做两侧的差集，不自己推断像素。
+- **跨仓**：改动 `eikonal.clim` 的 `mirror.lisp` / `staging.lisp` 属于端口层，必须
+  `make pin` + 冷启动复验；`eikonal.clim` 是共享 checkout，注意与其它会话的
+  `_eikonal-fasl` 冲突。
+- **记录器开销**：只允许在开关打开时记录；不得每次 notify/present 都分配大列表；
+  超过 N 条截断并标记 `:truncated`（与 `paint-trace` 同一口径）。
+- **离屏环境**：冷启动探针用 `SDL_VIDEODRIVER=offscreen`，`EIKONAL_STATE_DIR` 指临时
+  目录（不写 `~/.eikonal.d/`），`EIKONAL_AUTOSAVE=0`；结束后确保 frame 退出。
+- **范围**：不做「自动判断残影根因」，只给结构化证据；不做 GUI 探针的 live 化
+  （那需要真实 SDL 输入与像素，仍走活窗口 L3）。
+
+## 5. 验证
+
+| 切片 | 探针/命令 | 判据 | 父提交/基线必须红 |
+| - | --- | --- | --- |
+| GE1.1 | `dev/probes/check-gui-paint-report.lisp`（新） | 基线 `painted − presented` 非空、HEAD 空 | 基线 `7a03ed10` + clim `8544a99` |
+| GE1.2 | `dev/probes/check-startup-frame.lisp`（新） | 基线退出非 0（帧起不来/参数个数），HEAD exit 0 | `de152230` + clim `235463e` |
+| 回归 | 开启记录器前后各 100 次流式刷新 | 耗时增加 < 10% | — |
+
+- 回归：`make test`、`make test-fast`；改了系统/文件头按需 `make index`。
+- L3：残影类仍要真滚轮 + 截图；GE1.1 的报告要和截图对得上（同一次 scene）。
+- 冷启动探针只算 L1/L2；启动首帧的像素仍按 `editor {op:"scene"}` + 截图验收。
+
+## 6. 结果
+
+未开工。
