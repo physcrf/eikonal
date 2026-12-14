@@ -173,16 +173,26 @@
 选项由迷你缓冲上方的 ASK-PANE 表单负责（`QUESTIONS-ASK.LISP`）；把同一份选项再抄进正文，等于让
 回复正文把提问整个念一遍 —— 与 dsh web 的口径相反。答完由用户那条消息（`QUESTION-ANSWER-TEXT`）
 留下选了什么。"
-  (with-output-to-string (stream)
-    (loop for question across (getf request :questions)
-          for index from 1
-          do (format stream "~d) ~@[【~a】~]~a~@[~%~a~]~%"
-                     index
-                     (getf question :header)
-                     (getf question :question)
-                     (getf question :detail))
-             (when (< index (length (getf request :questions)))
-               (terpri stream)))))
+  (let ((questions (getf request :questions)))
+    ;; 容器形状同样不是我们定的：后端（JSON → plist）给 list 也给 vector。
+    ;; 写死 `across' 时，list 形状的请求会在这里抛
+    ;; `The value (...) is not of type VECTOR'，被 COM-ANSWER-USER-QUESTION 的
+    ;; handler-case 咽掉，卡片画一半、键全不路由（2026-12-14「选择框卡死」）。
+    (declare (type (or null list vector) questions))
+    (setf questions (etypecase questions
+                      (null #())
+                      (vector questions)
+                      (list (coerce questions 'vector))))
+    (with-output-to-string (stream)
+      (loop for question across questions
+            for index from 1
+            do (format stream "~d) ~@[【~a】~]~a~@[~%~a~]~%"
+                       index
+                       (getf question :header)
+                       (getf question :question)
+                       (getf question :detail))
+               (when (< index (length questions))
+                 (terpri stream))))))
 
 (defun question-answer-text (request answers)
   "把回答写成一条**用户消息**的正文：选一下就是用户说了一句（dsh web 的口径）。

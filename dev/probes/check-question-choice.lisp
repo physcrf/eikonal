@@ -65,6 +65,19 @@
                  (list :options (list (list :label "甲") (list :label "乙"))))))
        "list / vector 两种容器都要认")
 
+;; 同一根因的第三处（2026-12-14，票 20261214-113730-4703）：`QUESTION-CARD-TEXT`
+;; 对请求的 `:QUESTIONS' 也写死了 `across'；list 形状的请求会在拼卡片正文时抛
+;; type-error，同样是「卡片画一半、键全不路由」。
+(check "list 形状的 :questions 也拼得出卡片正文"
+       (let ((text (ignore-errors
+                     (eikonal.editor.chat:question-card-text
+                      (list :questions
+                            (list (list :header "标题" :question "甲?")))))))
+         (and (stringp text)
+              (search "甲?" text)
+              (search "1)" text)))
+       "list / vector 两种容器都要认；正文只写问题不抄选项")
+
 (unwind-protect
      (progn
        (setf *process*
