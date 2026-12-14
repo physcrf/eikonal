@@ -138,6 +138,47 @@
   "minibuffer 那头是不是正在读输入（M-x 读命令名等）。"
   (and (boundp '*reading-extended-command*) *reading-extended-command*))
 
+;;; --- 内容指纹：内容没变就不再整段重排 -------------------------------------------
+;;;
+;;; 一次整段刷新在 frame 线程上要 200ms 左右（投影 ≈89ms + 重放 ≈100ms，2026-12-14
+;;; 实测）。流式期间同一份内容会被反复请求：补拍时钟、显隐同步、切焦点各来一次，
+;;; 于是启动那几秒和回合进行中，按键全排在这些重复刷新后面（用户报「刚启动输入框
+;;; 打字都卡，等一会就好」）。转录文档是**只追加**的（实时思考/回答在 CHAT-LIVE-PANE，
+;;; 投影传 :LIVE NIL），所以条数 + 展开条数 + 窗格高度 + 跟底就能认出「内容没变」。
+
+(defvar *chat-transcript-content-keys* (make-hash-table :test #'eq)
+  "FRAME -> 上一次真正整段重排过的内容指纹（见 `CHAT-TRANSCRIPT-CONTENT-CHANGED-P`）。")
+
+(defun chat-transcript-content-key (frame)
+  "转录区内容的便宜指纹；拿不到会话/窗格时给 NIL（调用方就不做跳过）。
+
+**不含滚动量**：滚动由 `DOCUMENT-SURFACE-SCROLL-TO` 自己重画，把滚动量算进指纹会让
+流式跟底期间每一片分片都换键，缓存立刻失效。"
+  (let ((session (ignore-errors (frame-chat-session frame)))
+        (pane (ignore-errors (frame-chat-transcript-surface-pane frame))))
+    (when (and session pane)
+      (list session
+            (ignore-errors (eikonal.chat:chat-session-message-count session))
+            (let ((state (and (boundp '*chat-expanded-messages*)
+                              *chat-expanded-messages*)))
+              (and state
+                   (ignore-errors
+                     (hash-table-count (eikonal.fold::fold-state-table state)))))
+            (ignore-errors (round (eikonal.clim:bounding-rectangle-height pane)))
+            (chat-transcript-surface-follow-p pane)))))
+
+(defun chat-transcript-content-changed-p (frame)
+  "内容指纹与上一次真正重排过的不同就回答 T。"
+  (let ((key (chat-transcript-content-key frame)))
+    (and key (not (equal key (gethash frame *chat-transcript-content-keys*))))))
+
+(defun note-chat-transcript-content (frame)
+  "记下这一次真正重排过的内容指纹（只在画完之后调）。"
+  (let ((key (chat-transcript-content-key frame)))
+    (when key
+      (setf (gethash frame *chat-transcript-content-keys*) key)))
+  frame)
+
 (defun refresh-chat-transcript (frame &key follow force-follow full)
   "重画聊天 surface（并更新 `C-c C-t` 的纯文本镜像）。
 
@@ -162,6 +203,13 @@ FOLLOW 是流式刷新的跟底请求：只有光标还在文档末尾时才重�
   (unless (or full force-follow)
     (unless (chat-transcript-refresh-due-p frame (get-internal-real-time))
       (return-from refresh-chat-transcript frame)))
+  ;; **内容没变就不再整段重排**：一次整段刷新在 frame 线程上约 200ms（投影 ≈89ms +
+  ;; 重放 ≈100ms，2026-12-14 实测）。流式期间同一份内容会被反复请求（补拍时钟、
+  ;; 显隐同步、切焦点），启动那几秒尤其密集 —— 按键全排在这些重复刷新后面，用户看到
+  ;; 的就是「刚启动打字都卡，等一会就好」。FULL（切会话/回合收尾要重新分块）与
+  ;; FORCE-FOLLOW（显式回到最新）照旧立刻刷新。
+  (unless (or full force-follow (chat-transcript-content-changed-p frame))
+    (return-from refresh-chat-transcript frame))
   (when full
     (setf (frame-chat-transcript-document frame) nil
           (frame-chat-transcript-document-session frame) nil))
@@ -200,5 +248,6 @@ FOLLOW 是流式刷新的跟底请求：只有光标还在文档末尾时才重�
       ;; 代码块只画第一行、其余留白就是这种残影（用户 2026-11-11 截图）。
       (when full
         (eikonal.editor.surface:document-surface-repaint-rect pane (eikonal.clim:sheet-region pane)))
-      (with-noted-errors () (refresh-ai-status-bar frame))))
+      (with-noted-errors () (refresh-ai-status-bar frame))
+      (note-chat-transcript-content frame)))
   frame)

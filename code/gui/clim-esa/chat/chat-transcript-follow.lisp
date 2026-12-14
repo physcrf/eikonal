@@ -420,18 +420,20 @@ P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊
   (let ((scroller (frame-chat-buffer-scroller frame)))
     (unless scroller
       (return-from enable-chat-transcript-surface nil))
-    (let ((pane (attach-chat-transcript-session frame)))
-      (setf (frame-chat-transcript-surface-active-p frame) t)
-      ;; 落盘失败从后台线程只 warn 是不可见的；把回调挂到这条 frame 的命令队列上，
-      ;; 统一在 frame 线程里显示到迷你缓冲。
-      (setf eikonal.chat:*chat-store-error-hook*
-            (lambda (message)
-              (eikonal.clim:execute-frame-command
-                 frame (list 'com-chat-store-error message))))
-      (chat-transcript-surface-refresh frame)
-      (when pane
-        (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
-      t)))
+    (attach-chat-transcript-session frame)
+    (setf (frame-chat-transcript-surface-active-p frame) t)
+    ;; 落盘失败从后台线程只 warn 是不可见的；把回调挂到这条 frame 的命令队列上，
+    ;; 统一在 frame 线程里显示到迷你缓冲。
+    (setf eikonal.chat:*chat-store-error-hook*
+          (lambda (message)
+            (eikonal.clim:execute-frame-command
+               frame (list 'com-chat-store-error message))))
+    (chat-transcript-surface-refresh frame)
+    ;; 不再补一次 `REDISPLAY-FRAME-PANE … :FORCE-P T`：REFRESH 走的是记录重画
+    ;; （DOCUMENT-SURFACE-REFRESH → 擦底 + 重放），已经落过笔；再 redisplay 一遍
+    ;; 等于把整块 100ms 级的重画白做第二次，启动时按键就排在这两次后面
+    ;; （用户 2026-12-14「刚启动输入框打字都卡」）。
+    t))
 
 (defmethod eikonal.clim:handle-event :after
     ((pane chat-transcript-surface-pane)
