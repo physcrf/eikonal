@@ -15,7 +15,6 @@
   (uiop:pathname-parent-directory-pathname *repo-directory*))
 
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
-(asdf:load-asd (merge-pathnames "eikonal.math/eikonal.math.asd" *workspace*))
 
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.markdown" :silent t)

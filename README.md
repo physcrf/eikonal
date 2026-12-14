@@ -4,11 +4,11 @@
 主模式，按普通包（`eikonal-package.sexp` + ASDF）发布。源码来自核心的旧内置
 markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 
-> 状态：current（P5.2 表格边界 42 项、结构编辑 45 项已落地；2026-12-01 与
-> eikonal 包索引对齐）。七个可安装包之一，版本/API/系统见
+> 状态：current（UD3 起文档统一到 core 的唯一 `eikonal-document`；P5.2 表格边界
+> 42 项已落地）。四个可安装包之一，版本/API/系统见
 > [../eikonal/documentation/package-index.md](../eikonal/documentation/package-index.md)。
-> 表格边界见 `tests/check-markdown-table-edges.lisp`，表格结构编辑（插/删行、
-> 插/删列、对齐循环）见 `tests/check-markdown-rewrite.lisp`。
+> 表格边界见 `tests/check-markdown-table-edges.lisp`；表结构插删行/列由 core 的
+> `table-*` 命令直接操作标准 `:table` 块。
 
 ## 内容
 
@@ -17,10 +17,10 @@ markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 | `packages.lisp` | 定义 `eikonal.markdown` 包与导出 |
 | `faces.lisp` | Markdown face 默认值（加载时 `defface`） |
 | `markdown.lisp` | Markdown 块/行内解析与序列化 |
-| `markdown-nodes.lisp` | 块 → **渲染投影**节点（`markdown-document`，无内容存储、不可反向序列化） |
+| `markdown-nodes.lisp` | 块 → 节点（预览投影用 `eikonal.document:simple-document`，无内容存储） |
 | `tree.lisp` | UD1 Stage 2：`:markdown` / `:markdown-tree` codec —— block 节点树（源保真、最小重写） |
 | `view.lisp` | 行分类与行 text style |
-| `mode.lisp` | `markdown-mode`、文件类型、document 能力、预览/规范化/任务命令、树表格命令 |
+| `mode.lisp` | `markdown-mode`、文件类型、document 能力、预览/规范化/任务命令 |
 | `eikonal.markdown.asd` | ASDF 系统定义 |
 | `eikonal-package.sexp` | 包清单 |
 | `tests/` | 可独立运行的检查脚本 |
@@ -28,17 +28,16 @@ markdown 包，聊天侧的 Markdown 解析/序列化也已迁入本仓。
 
 ## 构建与测试
 
-依赖：64 位 SBCL + Quicklisp，以及与本仓并列的 `../eikonal`（核心）、
-`../eikonal.clim`、`../eikonal.eikon`（提供 `eikonal.image` 系统，MG1 起）、
-`../eikonal.math`。
+依赖：64 位 SBCL + Quicklisp，以及与本仓并列的 `../eikonal`（核心，已含
+eikonal.eikon、eikonal.math、image 与 sketch 系统）与 `../eikonal.clim`。
 
 ```sh
 make test
 ```
 
 `make test` 逐个运行 `tests/check-*.lisp`；测试从自身位置计算仓库根，经
-`../eikonal/dev/bootstrap.lisp` 设置源码树，再显式 `load-asd` 本仓、eikonal.eikon
-里的 image 系统与 math 系统。
+`../eikonal/dev/bootstrap.lisp` 设置源码树，再显式 `load-asd` 本仓；image/math
+从 core 仓加载。
 
 手工加载：
 
@@ -53,10 +52,6 @@ make test
 - 模式：`markdown-mode`（lighter `MD`）
 - 文件类型：`md`、`markdown`、`mdown`、`mkd`
 - 命令表：`markdown-table`
-- 树表格命令（`document-editor` 表）：`com-markdown-tree-insert-row`（`C-c C-i`）、
-  `com-markdown-tree-delete-row`（`C-c C-k`）、`com-markdown-tree-insert-column`
-  （`C-c C-j`）、`com-markdown-tree-delete-column`（`C-c C-m`）、
-  `com-markdown-tree-cycle-align`（`C-c C-a`）
 - 钩子：`markdown-mode-hook`
 - 包级 `:requires`：空；rich-text 是 **ASDF 系统依赖**
 - face：`markdown-*` 由本包 `faces.lisp` 在加载时 `defface`，主题仍可覆盖
@@ -70,28 +65,19 @@ make test
 eikonal.markdown:markdown-blocks
 eikonal.markdown:markdown-serialize-blocks
 eikonal.markdown:markdown-block-nodes
+eikonal.markdown:markdown-blocks-document-nodes
 ```
 
 没装本包时，chat 退回纯文本；装了本包，链接/图片/公式按 provider 解析。
 
 ## 表格结构编辑
 
-命令都在光标所在表格上工作，只改必要的源码 span；未碰到的字节逐字不变。每个命令
-是一次 document 事务，一次撤销即可恢复；失败（光标不在表格、删表头/分隔行、删唯一
-一列等）不改源码，也不留下空撤销步。
-
-- 行：上方/下方插入空行；删除当前数据行。表头/分隔行不能删除，也不能在它们上方
-  插数据行；表头/分隔行的“下方”落在分隔行之后。
-- 列：左侧/右侧插入空列；删除当前列。插入列会同时改表头、分隔行和所有数据行，
-  新分隔格默认 `---`（左对齐）；第一行/列、最后一行/列、无首尾竖线的表格同样支持。
-- 对齐：当前列按 `:left → :center → :right → :left` 循环，只重写分隔行对应格。
-- 单元格编辑、单元格间移动、转义竖线和空单元格的行为保持不变。
-
-tests:
-
-```sh
-sbcl --non-interactive --load tests/check-markdown-rewrite.lisp
-```
+表结构使用 core 的通用命令：`table-insert-row`、`table-insert-column`、
+`table-delete-row`、`table-delete-column`、`table-sort-rows`。它们操作标准
+`:table` / `:table-row` / `:table-cell` 块，markdown 与 `.eikon` 共用；本包不再
+保留独立的树表格命令。每个命令是一次 document 事务，一次撤销即可恢复；失败不改
+文档，也不留下空撤销步。旧 markdown 专属的列对齐循环命令随本包命令一起删除；
+需要时在 core 侧统一补，不再留第二套实现。
 
 ## 许可
 

@@ -363,6 +363,57 @@ RUN-ATTRIBUTES 追加到每个行内节点上：聊天层靠行属性里的 `:BL
         (setf ordered (butlast ordered)))
       ordered)))
 
+(defun markdown-block-document-nodes (block &key compact)
+  "一个解析块 → document 节点：code/table 给块节点，其余按普通行内节点。
+
+标准块的选择（哪些升级成 :BLOCK、:compact 标记）归 markdown 文档模型；
+聊天/预览只消费结果。"
+  (flet ((add-compact (nodes)
+           (if compact
+               (mapcar (lambda (node)
+                         (eikonal.document:node-with-attributes
+                          node (append '(:compact t)
+                                       (eikonal.document:node-attributes node))))
+                       nodes)
+               nodes)))
+    (if (member (getf block :kind) '(:code :indented-code :table))
+        (add-compact (markdown-block-tree-nodes block))
+        (markdown-block-nodes block))))
+
+(defun markdown-blocks-document-nodes (blocks &key (compact t))
+  "一串解析块 → document 节点。
+
+连续的 `:CODE` 行（同一围栏，:BLOCK-START 相同）合成一个代码块节点；
+其余块交给 MARKDOWN-BLOCK-DOCUMENT-NODES。"
+  (let ((result '()))
+    (loop while blocks
+          for block = (pop blocks)
+          do (if (eq (getf block :kind) :code)
+                 (let ((run (list block))
+                       (block-start (getf block :block-start)))
+                   (loop while (and blocks
+                                    (eq (getf (first blocks) :kind) :code)
+                                    (eql (getf (first blocks) :block-start)
+                                         block-start))
+                         do (push (pop blocks) run))
+                   (let ((nodes (markdown-code-tree-nodes (nreverse run))))
+                     (setf result
+                           (nconc result
+                                  (if compact
+                                      (mapcar (lambda (node)
+                                                (eikonal.document:node-with-attributes
+                                                 node
+                                                 (append '(:compact t)
+                                                         (eikonal.document:node-attributes
+                                                          node))))
+                                              nodes)
+                                      nodes)))))
+                 (setf result
+                       (nconc result
+                              (markdown-block-document-nodes block
+                                                             :compact compact)))))
+    result))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Codec
 ;;; ---------------------------------------------------------------------------

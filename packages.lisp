@@ -58,6 +58,8 @@
    ;; UD1 Stage 2.2/2.3：源保真树与按块最小重写。
    #:markdown-block-tree-nodes
    #:markdown-code-tree-nodes
+   #:markdown-block-document-nodes
+   #:markdown-blocks-document-nodes
    #:markdown-tree-toggle-task
    #:make-markdown-tree-document
    #:markdown-tree-serialize-canonical
