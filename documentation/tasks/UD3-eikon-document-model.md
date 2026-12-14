@@ -63,8 +63,9 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 - **折叠**：块折叠是 eikonal 文档栈的基础能力，不是 markdown / chat 的专利。
   可折叠块集合、隐藏范围、折叠命令与折叠标记由 core 的通用块折叠（`eikonal.fold`
   + `base/block-fold.lisp` + surface 命令）提供，所有树文档共用；markdown 等格式包
-  不自己实现折叠。当前可折叠的是 heading / list-item，若以后扩到 code/table/quote，
-  按 eikonal 块的描述（kind/属性）定义，不按文件格式分支。
+  不自己实现折叠。当前可折叠的是 heading / list-item；要扩到 code/table/quote 或
+  聊天过程组，用通用的可折叠块/适配器协议（kind/属性给出可折叠性、key、隐藏范围、
+  摘要/头部），不按文件格式或聊天特例分支。
 - **折叠状态不是文档内容**：折叠属于会话的 view state，key 用 `:block-id` 或块对象；
   同一文档的不同窗格可以各折各的；不写进 `.eikon` / `.md`，不进 undo、不进序列化。
   `eikonal.fold` 保持纯 CL、无 document / CLIM 依赖的通用机制。
@@ -132,9 +133,44 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 - 上表的系统名/包名就是最终名；迁移期间不新增「旧名 → 新名」的 shim。
 - 用户目录里旧的 `eikonal.eikon-*` / `eikonal.math-*` 安装目录不迁移，直接清掉。
 
+### 2.8 聊天内容统一到 eikon 文档投影
+
+- **聊天转录是只读的 eikon 文档投影，不是第二份内容真相**：会话/消息对象仍是
+  对话内容的存储；转录文档只负责呈现，不写回 `.eikon`，也不把会话记录变成文档。
+- **正文**：聊天文本仍由 markdown 包解析成 eikon 文档；解析之后的标准内容全部用
+  eikon 基础能力（标题/列表/引用/代码块/表格/行内富文本/链接/折叠/选择查询）。
+  图片对象走 image，公式对象与 TeX 排版走 math；eikon 不解析 Markdown、不懂
+  TeX，只提供承载、布局、占位与缺对象降级。
+- **留在 chat**：消息/角色/耗时/用量、工具调用与结果配对、正式回答与中间叙述的
+  区分、问题/选项、转录刷新与分组、默认折叠策略与摘要文本、面板 UI。聊天不再
+  自己实现一套正文渲染。
+- **思考/过程折叠框与流式显示**：
+  - 思考、工具调用、工具结果等过程项按 chat 策略组成连续的**过程组**；过程组是
+    eikon 文档里的可折叠块（内部内容是标准 eikon 块），从第一条过程项出现时就
+    建立稳定 identity。
+  - 折叠框用 eikon 的通用折叠机制与绘制；chat 只提供该过程组的 fold key、隐藏
+    范围、摘要/状态与默认折叠策略，不另画折叠框。
+  - 流式期间只做两件事：更新摘要/头部状态，向正文尾部追加节点。不重建过程组、
+    不换 key、不在收尾时重新分组。这样用户展开/折叠的状态不会因流式结束而丢，
+    框体不会跳动。
+  - 折叠态：固定一行摘要（例如「思考中 · N 行 / M 字」+ 状态），正文不参与版面/
+    绘制；摘要更新按刷新节拍节流，只重画摘要所在区域。展开态：正文随流式尾追加
+    并跟底。
+  - 如果需要“流动”的正文预览，只能是摘要行里的一行受限预览（宽度截断、固定行高、
+    节流更新，由 chat 策略从正文尾部派生）；默认不做 ticker，也不让折叠框高度/
+    位置随 token 变化。
+  - 报错/打断/用户消息/中间叙述按 chat 策略打断或退出过程组：结束当前组，下一条
+    过程项另起一个稳定组；不靠事后并串。当前「运行中每条各自成项、收尾再并串」
+    的规则改成稳定组。
+  - 折叠状态仍是 view state：按过程组/块的稳定 key 记在会话里，不写盘、不进
+    undo；不同窗格各自独立。
+- **依赖边界**：解析仍由 markdown 包提供；缺 markdown 时聊天正文退化为纯文本
+  （标准块能力仍在 eikon，只是没有解析器产生它们）。缺 math/image 时公式/图片
+  落占位。过程组、摘要、工具语义都在 chat；块、折叠协议、排版绘制都在 eikon。
+
 ## 3. 切片
 
-顺序：UD3.1 → UD3.2 → UD3.3 → UD3.4。每片完成后再开下一片；共享文件按
+顺序：UD3.1 → UD3.2 → UD3.3 → UD3.4 → UD3.5。每片完成后再开下一片；共享文件按
 [README §1.1](README.md) 的窗口规则处理。
 
 | 切片 | 目标 | 落点 | 判据 |
@@ -143,6 +179,7 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 | **UD3.2** math 入库 | `eikonal.math/` 迁入 `code/math/`；`eikonal.math` + `.base`、TeX 引擎与全部包名保留；取消 math 安装清单；作为可选内容子系统由应用默认加载；公式对象协议不变 | eikonal 仓（`code/math/`、`run.sh`、`dev/`）+ 删除 eikonal.math checkout 的源码 | math 检查从 core 侧可跑通；core 必载闭包不依赖 math；不加载 math 时 `.eikon` 里公式落占位并可写回 |
 | **UD3.3** markdown 统一模型 | markdown 解析成 `eikonal-document`；删除 `markdown-tree-document` / `markdown-document`；source 模式与源保真保留；结构命令改用 eikonal 树操作；**删除 markdown 的表格/代码结构命令，统一走 eikon 通用命令**；markdown 仍是包 | eikonal.markdown 仓 + 文档模型侧的接口调整（eikonal 仓） | `.md` source 模式保真、document 模式与 eikon 树往返；打开 `.md` 的文档类就是 eikon 文档；不再存在第二套文档类定义；`.md` 里表格/代码块与 `.eikon` 走同一套模型和操作 |
 | **UD3.4** 收尾 | 六包→四包的文档/清单/探针口径统一；依赖方向与加载闭包固化；旧包引用清理 | 两仓的 `documentation/`、`dev/`、`COMPATIBILITY.md`、`README.md`、`Makefile` | 文档与清单一致；core 必载闭包无可选子系统引用；包探针只跑 4 个包；默认应用仍具备公式/图片/sketch |
+| **UD3.5** 聊天转录统一到 eikon 投影 | 聊天转录的 message/process 内容用 eikon 文档节点投影；正文标准块与折叠由 eikon 提供；过程组走通用可折叠块协议；流式期间稳定过程组、摘要节流更新、正文尾部追加；markdown 解析、math/image 对象按边界；聊天语义与面板 UI 留在 chat | eikonal 仓（`code/chat/`、`code/gui/clim-esa/chat/`、块折叠协议与文档模型）+ 相关测试 | 聊天正文没有 chat 专有的标准块渲染；思考/过程组流式期间 key 稳定、不换框；折叠态隐藏正文不重排，摘要只更新一次一行；展开/折叠状态跨流式结束保留；markdown/math/image 边界不变 |
 
 ## 4. 验收
 
@@ -159,6 +196,10 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 - 块折叠只有一套能力：折叠命令/标记/范围由 eikonal 文档栈统一提供，`.eikon` 与
   `.md` 文档模式共用；折叠状态不写盘、不进 undo，不同窗格独立；格式包不实现
   自己的折叠。
+- 聊天正文是只读 eikon 文档投影：标准块、折叠、排版由 eikon 提供；图片走 image，
+  公式走 math，解析走 markdown；chat 不另写正文渲染。
+- 思考/过程组流式期间 identity/fold key 稳定：不因 token 到来或回合收尾换框；
+  折叠态只节流更新摘要、隐藏正文不重排；展开态正文尾追加；折叠状态跨流式结束保留。
 - 可安装包清单只剩 markdown / latex / pdf / ebib；`eikonal.eikon` 与
   `eikonal.math` 没有 `eikonal-package.sexp`。
 - `eikonal.export/latex` 的依赖在 core 仓内闭合，不再指向可安装包/外部 checkout。
@@ -169,6 +210,7 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 - 不把 TeX 引擎搬进 eikonal，不把数学间距/度量/符号表写进文档模型。
 - 本轮不合并通用文本盒与 TeX 盒两套 IR；需要时另开任务。
 - 不把折叠状态写进文档模型/文件，不为 markdown 或其他格式单独做一套折叠。
+- 不为聊天另写一套正文渲染或过程折叠框；聊天不反向被 eikonal 文档模型依赖。
 - 不做沙箱、不做第三方生态、不恢复 `.eik`。
 - 不保留「迁移期两套模型并存」或旧包形态的兼容路径。
 
