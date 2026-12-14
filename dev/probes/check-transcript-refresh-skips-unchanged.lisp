@@ -44,6 +44,15 @@
     (funcall thunk)
     (round (/ (- (get-internal-real-time) t0) 1000))))
 
+(defun probe-reset-throttle (frame)
+  "清掉流式限流状态。
+
+**必须清**：限流按「上次刷新耗时 × 2」自适应，一次真的重排之后紧接着的那次调用会
+被限流直接跳过（0ms）—— 那和「内容没变所以跳过」在时间上分不开，父提交上就冒充成
+通过了。判据只允许有内容指纹这一个变量。"
+  (remhash frame (symbol-value (find-symbol "*CHAT-TRANSCRIPT-REFRESH-STATE*"
+                                            "EIKONAL.EDITOR.CHAT"))))
+
 (define-internal-command (com-probe-refresh-skips :command-table global-table) ()
   (setf cl-user::*out* nil cl-user::*error* nil)
   (handler-case
@@ -56,13 +65,16 @@
            (format nil "message ~d with enough body text to wrap onto a second line in the chat column" i)))
         ;; 先整段刷一次，把内容指纹落定。
         (eikonal.editor.chat:refresh-chat-transcript frame :force-follow t)
-        ;; 限流是 60ms 起、按上次耗时自适应；等够，避免把「限流跳过」当成「内容没变跳过」。
-        (sleep 0.5)
+        (sleep 0.1)
+        ;; A：内容没变。清掉限流，剩下的唯一差别就是内容指纹。
+        (probe-reset-throttle frame)
         (let ((nochange (probe-ms
                          (lambda ()
                            (eikonal.editor.chat:refresh-chat-transcript frame :follow t)))))
-          (sleep 0.5)
+          ;; B：追加一条。同样先清限流（追加本身会排刷新，别让它把这一次限掉）。
           (eikonal.chat:chat-append-message chat :assistant "one more message appended by the probe")
+          (sleep 0.1)
+          (probe-reset-throttle frame)
           (let ((changed (probe-ms
                           (lambda ()
                             (eikonal.editor.chat:refresh-chat-transcript frame :follow t)))))
