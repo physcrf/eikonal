@@ -689,21 +689,6 @@
    #:com-block-toggle-fold-at-caret
    #:block-fold-indicator-ink
    #:paint-block-fold-indicators
-   #:table-block-p
-   #:table-row-block-p
-   #:table-cell-block-p
-   #:table-block-rows
-   #:table-row-cells
-   #:table-cell-location
-   #:make-empty-table-cell
-   #:table-rebuild-with-rows
-   #:table-replace
-   #:table-location-or-error
-   #:table-insert-row-after
-   #:table-insert-column-after
-   #:table-delete-row-at
-   #:table-delete-column-at
-   #:table-sort-rows-by
    #:table-insert-row
    #:run-table-structure-command
    #:table-insert-column
@@ -719,7 +704,6 @@
    #:toggle-session-read-only
    #:com-toggle-read-only
    #:toggle-read-only
-   #:code-block-with-language
    #:change-code-block-language
    #:code-set-language
    #:code-clear-language

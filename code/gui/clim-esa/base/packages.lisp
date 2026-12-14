@@ -337,6 +337,16 @@
    #:block-fold-toggle
    #:block-foldable-p
    #:block-folded-p
+   #:block-fold-adapter
+   #:make-block-fold-adapter
+   #:block-fold-adapter-foldable-p
+   #:block-fold-adapter-key
+   #:block-fold-adapter-hidden-end
+   #:block-fold-adapter-summary
+   #:register-block-fold-adapter
+   #:unregister-block-fold-adapter
+   #:block-fold-key
+   #:block-fold-summary
    #:frame-main-surface-original-session
    #:pane-presentation-segments
    #:plist-set-key

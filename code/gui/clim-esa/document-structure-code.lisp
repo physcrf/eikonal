@@ -1,19 +1,6 @@
 ;;; 代码语言/link（GB1：从 DOCUMENT-STRUCTURE-ACTIONS.LISP 拆出）。
 (cl:in-package #:eikonal.editor.surface)
 
-(defun code-block-with-language (block language)
-  "克隆代码块 BLOCK，把语言设成 LANGUAGE（空串表示清除）。"
-  (let* ((attributes (doc:node-attributes block))
-         (language (string-trim '(#\Space #\Tab #\Return #\Newline) (or language "")))
-         (attributes (eikonal.editor.surface:mark-block-attributes-edited
-                      (if (zerop (length language))
-                          (eikonal.editor.surface:plist-without-key
-                           (eikonal.editor.surface:plist-without-key attributes :language) :code-language)
-                          (eikonal.editor.surface:plist-set-key
-                           (eikonal.editor.surface:plist-set-key attributes :language language)
-                           :code-language language)))))
-    (eikonal.editor.surface:block-with-attributes block attributes)))
-
 (defun change-code-block-language (block language)
   (multiple-value-bind (frame pane session) (eikonal.editor.surface:structure-edit-target)
     (declare (ignore frame))
@@ -22,7 +9,7 @@
       (unless index
         (error "这个代码块不在文档顶层；先选父块。"))
       (let* ((old (getf (doc:node-attributes block) :language))
-             (new-block (code-block-with-language block language))
+             (new-block (doc:code-block-with-language block language))
              (new (getf (doc:node-attributes new-block) :language)))
         (eikonal.editor.surface:replace-top-level-block document index new-block session)
         (eikonal.editor.surface:refresh-after-structure-edit pane)

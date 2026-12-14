@@ -82,6 +82,23 @@
    #:register-document-object-kind
    #:unregister-document-object-kind
    #:*builtin-document-object-kinds*
+   ;; UD3：基础块（表格/代码块）纯操作。
+   #:table-block-p
+   #:table-row-block-p
+   #:table-cell-block-p
+   #:table-block-rows
+   #:table-row-cells
+   #:table-cell-location
+   #:make-empty-table-cell
+   #:table-rebuild-with-rows
+   #:table-replace
+   #:table-location-or-error
+   #:table-insert-row-after
+   #:table-insert-column-after
+   #:table-delete-row-at
+   #:table-delete-column-at
+   #:table-sort-rows-by
+   #:code-block-with-language
    #:block
    #:make-block
    #:make-node-from-element

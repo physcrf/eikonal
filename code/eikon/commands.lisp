@@ -834,12 +834,6 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
     (error (condition)
       (mini:display-message "没有插入代码块：~a" condition))))
 
-(defun eikon-cell (text)
-  (api:make-block :cell (list (api:make-text-run text))))
-
-(defun eikon-row (cells)
-  (api:make-block :row (mapcar #'eikon-cell cells)))
-
 (api:define-user-command (eikon-insert-table
                           :name "Insert a table block"
                           :command-table api:global-table) ()
@@ -847,10 +841,14 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
   (handler-case
       (progn
         (eikon-insert-node
-         (api:make-block :table
-                         (list (eikon-row '("" ""))
-                               (eikon-row '("" "")))
-                         :attributes '(:columns 2 :rows 2)))
+         (doc:make-block
+          :table
+          (loop repeat 2
+                collect (doc:make-block
+                         :table-row
+                         (list (doc:make-empty-table-cell)
+                               (doc:make-empty-table-cell))))
+          :attributes '(:columns 2 :rows 2)))
         (mini:display-message "已插入 2×2 表格"))
     (error (condition)
       (mini:display-message "没有插入表格：~a" condition))))

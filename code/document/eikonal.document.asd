@@ -25,6 +25,8 @@
                (:file "protocol-nodes")
                (:file "protocol-position")
                (:file "protocol-document")
+               ;; UD3：表格/代码基础块的纯操作（GUI 与 eikonal.eikon 共用）。
+               (:file "block-operations")
                ;; XR1 X1: 文档对象 identity 协议与对象图查询。
                (:file "identity")
                (:file "objects")

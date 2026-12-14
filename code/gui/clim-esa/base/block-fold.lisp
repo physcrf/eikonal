@@ -20,19 +20,71 @@
                view-state +block-fold-package-state-key+)
               (eikonal.fold:make-fold-state :test #'equal :weakness nil)))))
 
-(defun block-fold-key (block)
-  "BLOCK 的折叠 key：优先用稳定 :BLOCK-ID，否则用块对象本身。"
+(defun %block-fold-default-key (block)
+  "BLOCK 的默认折叠 key：优先用稳定 :BLOCK-ID，否则用块对象本身。"
   (let ((id (getf (doc:node-attributes block) :block-id)))
     (if id
         (list :block-id id)
         (list :node block))))
 
-(defun block-foldable-p (block)
-  "BLOCK 是可折叠的 heading / list-item 吗？"
+(defstruct (block-fold-adapter (:constructor make-block-fold-adapter))
+  "一个可折叠块种类的适配器。
+
+FOLDABLE-P / KEY / HIDDEN-END 是函数；HIDDEN-END 收
+\(DOCUMENT BLOCK INDEX NODES) 并返回隐藏区间结束下标（不含）。SUMMARY 可选，
+收 BLOCK 返回一行摘要文本，供过程组等消费方使用。"
+  (foldable-p (lambda (block) (declare (ignore block)) t) :read-only t)
+  (key #'%block-fold-default-key :read-only t)
+  (hidden-end (lambda (document block index nodes)
+                (declare (ignore document block nodes))
+                (1+ index))
+              :read-only t)
+  (summary nil :read-only t))
+
+(defvar *block-fold-adapters* (make-hash-table :test #'eq)
+  "块 kind -> BLOCK-FOLD-ADAPTER。")
+
+(defun register-block-fold-adapter (kind &key foldable-p key hidden-end summary)
+  "登记 KIND 块的可折叠适配器；返回 KIND。"
+  (check-type kind keyword)
+  (setf (gethash kind *block-fold-adapters*)
+        (make-block-fold-adapter
+         :foldable-p (or foldable-p (lambda (block) (declare (ignore block)) t))
+         :key (or key #'%block-fold-default-key)
+         :hidden-end (or hidden-end
+                         (lambda (document block index nodes)
+                           (declare (ignore document block nodes))
+                           (1+ index)))
+         :summary summary))
+  kind)
+
+(defun unregister-block-fold-adapter (kind)
+  "撤销 KIND 的折叠适配器；返回是否删除。"
+  (remhash kind *block-fold-adapters*))
+
+(defun block-fold-adapter-for (block)
+  "BLOCK 的可折叠适配器（按块 kind 查），没有给 NIL。"
   (and (eq (doc:node-kind block) :block)
-       (member (doc:node-block-kind block)
-               '(:heading :list-item)
-               :test #'eq)))
+       (gethash (doc:node-block-kind block) *block-fold-adapters*)))
+
+(defun block-fold-key (block)
+  "BLOCK 的折叠 key（先问适配器）。"
+  (let ((adapter (block-fold-adapter-for block)))
+    (funcall (if adapter (block-fold-adapter-key adapter)
+                 #'%block-fold-default-key)
+             block)))
+
+(defun block-foldable-p (block)
+  "BLOCK 是否可折叠（由注册的块 kind 适配器回答）。"
+  (let ((adapter (block-fold-adapter-for block)))
+    (and adapter
+         (funcall (block-fold-adapter-foldable-p adapter) block))))
+
+(defun block-fold-summary (block)
+  "适配器给 BLOCK 的折叠摘要，没有给 NIL。"
+  (let* ((adapter (block-fold-adapter-for block))
+         (summary (and adapter (block-fold-adapter-summary adapter))))
+    (and summary (funcall summary block))))
 
 (defun block-folded-p (session block)
   "BLOCK 在 SESSION 里现在是折着的吗？"
@@ -43,7 +95,7 @@
 (defun block-fold-toggle (session block)
   "切换 BLOCK 的折叠状态，返回切换后是否折着。"
   (unless (block-foldable-p block)
-    (error "只有 heading / list-item 能折叠。"))
+    (error "这个块没有注册折叠适配器。"))
   (eikonal.fold:toggle-fold (block-fold-state session)
                             (block-fold-key block))
   (block-folded-p session block))
@@ -100,14 +152,10 @@
                 for node = (aref nodes index)
                 when (and (block-foldable-p node)
                           (member (block-fold-key node) folded :test #'equal))
-                  do (let* ((end (case (doc:node-block-kind node)
-                                   (:heading
-                                    (%heading-fold-end nodes index
-                                                       (block-fold-level node)))
-                                   (:list-item
-                                    (%list-item-fold-end nodes index
-                                                         (block-fold-indent node)))
-                                   (t (1+ index)))))
+                  do (let* ((adapter (block-fold-adapter-for node))
+                            (end (or (funcall (block-fold-adapter-hidden-end adapter)
+                                              document node index nodes)
+                                     (1+ index))))
                        (when (< (1+ index) end)
                          (push (list (1+ index) end (block-fold-key node))
                                ranges))))
@@ -188,3 +236,19 @@ KEY 是给版面缓存用的指纹。"
 (defun block-fold-expand-all-blocks (session)
   "展开所有折叠。"
   (eikonal.fold:fold-state-clear (block-fold-state session)))
+
+;;; ---------------------------------------------------------------------------
+;;; 内置块适配器：标题按级别、列表项按缩进隐藏后续块。
+;;; ---------------------------------------------------------------------------
+
+(register-block-fold-adapter
+ :heading
+ :hidden-end (lambda (document block index nodes)
+               (declare (ignore document))
+               (%heading-fold-end nodes index (block-fold-level block))))
+
+(register-block-fold-adapter
+ :list-item
+ :hidden-end (lambda (document block index nodes)
+               (declare (ignore document))
+               (%list-item-fold-end nodes index (block-fold-indent block))))
