@@ -841,6 +841,10 @@ content alone would reuse stale pixels."
         (when (and (not *document-surface-record-at-content-origin*)
                    (/= (round scroll)
                        (round (document-surface-content-record-scroll pane))))
+          ;; GE1.1：display 把整块内容挪到新滚动位置时，语义上整块窗格都变了。
+          ;; 记一条 :display（paint-report 的 PAINTED 认它），残影类排查才看得见
+          ;; 「follow/滚轮只走 display、没有整块 refresh」这一路。
+          (record-paint-event frame pane :display :inline eikonal.clim:+everywhere+)
           (with-noted-errors () (document-surface-erase-region pane)))
         ;; CG4.1：录制 retained content 时用内容原点（scroll=0）记，replay 时再按
         ;; 滚动量平移；可见带仍按实际 SCROLL 裁剪，不会把整篇文档都录进 history。

@@ -161,7 +161,25 @@ damage 裁剪」已经在 7a03ed10 里，合成的窄带 damage 复现不出 rou
 差。那一轮的残影需要**活窗口的流式刷新路径**（follow/display-only），离屏合成
 fixture 到不了。
 
-⇒ GE1.1 保持 **in-progress**：工具与 HEAD 验证已就位，判据未过。下一步二选一：
-1. 用 round 7 的流式场景（follow + display-only，无整块 refresh）重做 fixture，
-   让基线的 pending/present 真的只覆盖一条带；
-2. 在活窗口里用新报告直接看（L3），报告本来就是给 live 手势用的。
+⇒ GE1.1 保持 **in-progress**：工具与 HEAD 验证已就位，判据未过。
+
+**第二轮尝试（同日）**：补了 round 7 的 display-only 场景与 `CLIM_REV` 支持：
+
+- 探针第二个场景：停跟底、改滚动量、只调 `document-surface-display`（不排
+  `:refresh`）；
+- `document-surface-display` 在滚动量变过（整块内容平移）时记一条 `:display`
+  paint event，`paint-report` 的 PAINTED 认它 —— 这样「follow/滚轮只走 display、
+  没有整块 refresh」这一路也能进报告；
+- 基线重跑：`7a03ed10` worktree，分别配**当前 clim** 与 **`CLIM_REV=8544a99`**，
+  同一探针**都绿**：窄带 `:REFRESH` 与 display-only 之后 pending 都是整窗
+  `(-1 -15 1120 910)`。`f3f8b6a3` 的「`:refresh` 换掉 damage 裁剪」已经在
+  7a03ed10 里，合成 fixture 造不出「只标一条带」的状态。
+
+结论：这个 fixture 不能把历史残影重放出来；要过原判据只剩两条路：
+1. 活窗口 L3：重启后真滚轮/流式，用 `editor {op:"paint-report", enable:true}`
+   先开记录器、做手势、再读；
+2. 另造一个绕过绘制路径的 fixture：直接把镜像 dirty 区设成一条带再 present，
+   单测报告的差集逻辑（不是现象复现，只能验工具）。
+
+工具本身在 HEAD 上 8/0：PAINTED/PENDING/PRESENTED/NOTIFY/UNPRESENTED 都按预期
+工作，记录器默认关、`enable:true` 才开。

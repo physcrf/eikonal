@@ -332,7 +332,7 @@ paint trace.  See the comment above for the three sides and UNPRESENTED."
                    frame :limit (min limit 50)))
          (painted (loop for entry in writers
                         for kind = (getf entry :kind)
-                        when (member kind '(:refresh :partial :expose))
+                        when (member kind '(:refresh :partial :expose :display))
                           append (%paint-report-pane-rects
                                   (getf entry :pane-object)
                                   (getf entry :region))))
