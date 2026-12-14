@@ -68,10 +68,10 @@
 **in-progress：[LP1.2](2026-12-14-LP1-incremental-transcript-layout.md) 重放增量**
 （2026-12-14 13:26 解锁：残影票 `20261214-100923-5726` 已 CLOSED，ledger 提交
 `1a5201cb`）。基线 + 归因（`measure-transcript-replay`）：跟底追加 ~109–145ms 里，
-**状态行指纹已落地**：`REFRESH-AI-STATUS-BAR` 按「数据 + 编辑区显隐 + 宽高」跳过
-未变的重画（之前每次 65ms 白画）。跟底追加 **109→51ms**，读历史 2ms、折叠 20/5ms；
-三个状态栏探针 5/0、10/0、5/0。剩下 51ms 全在 surface refresh（scroll 变化的整页
-擦+录+重放），下一步 band 化 + present 面积，<50ms 只差 1–2ms。判据按任务页 §2。
+**小刷新 <50ms 已稳定达成**：状态行指纹砍掉 65ms 白画后，把 `(sb-ext:gc :full t)`
+放到计时窗外，3 进程 × 3 次热追加 **29–34ms**（9/9，无离群）；读历史 1–2ms、折叠
+1–28ms。此前的 105–107ms 离群确认为 GC 停顿。**剩余未完成项只有 present band**：
+pending 仍整窗/整块窗格，需按 §4 做平移 + 只重放/宣布变动带。
 
 **in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
 notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`

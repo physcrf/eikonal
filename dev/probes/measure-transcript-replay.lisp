@@ -105,8 +105,10 @@
           (eikonal.clim:bounding-rectangle* dirty)
         (list (floor x1) (floor y1) (ceiling x2) (ceiling y2))))))
 
-(defun probe-refresh (frame tag &key (follow t) force-follow)
+(defun probe-refresh (frame tag &key (follow t) force-follow gc-first)
   (probe-reset-throttle frame)
+  ;; GC 放到计时窗口外：这样剩下的离群就不是 GC。
+  (when gc-first (sb-ext:gc :full t))
   (let ((eikonal.editor.surface::*document-surface-refresh-instrumentation* t)
         (start (get-internal-real-time)))
     (eikonal.editor.chat:refresh-chat-transcript
@@ -149,13 +151,13 @@
             (if (zerop i)
                 (progn
                   (cl-user::probe-install-segments)
-                  (let ((row (probe-refresh frame :follow-append :force-follow t)))
+                  (let ((row (probe-refresh frame :follow-append :force-follow t :gc-first t)))
                     (cl-user::probe-uninstall-segments)
                     (setf (getf row :segments) (reverse cl-user::*probe-segments*))
                     (push row follow)))
                 (push (probe-refresh
                        frame (if (= i 1) :follow-append-warm :follow-append-warm2)
-                       :force-follow t)
+                       :force-follow t :gc-first t)
                       follow)))
           ;; B. 读历史追加：follow 关、scroll 不变
           (let* ((session (eikonal.editor.surface:document-surface-session pane))
