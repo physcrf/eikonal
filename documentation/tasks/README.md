@@ -44,6 +44,10 @@
 **in-progress：[BL1](2026-12-13-BL1-bug-loop-spine.md) 自开发闭环的脊梁**（工单对象
 + 症状捕获 + 收口；§2 切片 BL1.1 已完成，BL1.2–BL1.4 未开工）。
 
+**design：[LP1](2026-12-14-LP1-incremental-transcript-layout.md) 转录区增量版面**
+（只重量改动过的消息尾部；测得的现状是一次整段刷新 ≈200ms，已在
+20261214-110957-7063 里处理掉重复刷新，内容真变时仍是全量）。LP1.1–LP1.3 均未开工。
+
 **其余窗口空闲。** CG6（CLIM 投影运行时）、FM4（焦点上下文图）、UC1
 （document/cursor/selection/projection）、UC2（binding 状态接入）均已完成；任务页
 里的偏差以包内「结果」为准。
