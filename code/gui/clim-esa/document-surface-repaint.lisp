@@ -188,7 +188,10 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
 
 滚动没变时只重画旧/新光标矩形；有选区锚点时**再加上旧、新光标之间的选区矩形** ——
 选区变的是这一段，整块重画是 70ms/键，按住 Shift+方向键就明显卡（用户 2026-11-30）。
-滚动、跳帧、版面缺失等情况仍退回 `DOCUMENT-SURFACE-REFRESH`，保证残影清干净。
+滚动量或屏上记录的滚动量对不上、跳帧、版面缺失时退回
+`DOCUMENT-SURFACE-REFRESH`；正文/页窗口没变时先走
+`DOCUMENT-SURFACE-REPAINT-REUSING-CONTENT`（只擦底 + 平移重放已录页面，
+不重录）。整行窗格在滚动量对得上时也走局域重画（用户 2026-12-14 卡顿）。
 "
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
@@ -200,13 +203,12 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
             ;; 编辑欠下的整块帧还没落：只画光标会让新字不上屏（RD1.0）。
             (document-surface-refresh-pending-p pane)
             (document-surface-caret-repaint-deferred-p pane)
-            ;; **整行窗格（对话转录/输入框）先退回整块重画**。局域重画只擦
-            ;; OLD-RECT/NEW-RECT 和光标带；聊天转录的跟底、流式刷新、长会话滚动
-            ;; 会在两次按键之间挪动视口，带外的旧文字/旧像素不会被擦掉，屏上就是
-            ;; 「上面几行 + 下面碎片」的重叠（用户 2026-12-11 截图）。整块重画会先
-            ;; 擦满整块再记录，宁可慢一帧。编辑区（whole-lines NIL）仍走局域重画。
-            ;; 这是等显式 viewport/generation 模型落地前的安全网，不是根因修复。
-            (document-surface-whole-lines-p pane)
+            ;; **整行窗格不再一律整块重画**。局域重画只擦 OLD-RECT/NEW-RECT 和
+            ;; 选区；下面两条坐标检查保证「屏上那一帧」还是按当前滚动量画的：
+            ;; 视口在两次按键之间被跟底/流式刷新挪过时它们会命中，仍然退回整块
+            ;; 重画（2026-12-11「上面几行 + 下面碎片」的安全网）。滚动量没变的
+            ;; 那一类按键此前也走整块重录，是「光标移动卡顿」的主因（用户
+            ;; 2026-12-14）；现在整行窗格与编辑区一样走局域重画。
             ;; 屏上那一帧是用 `CONTENT-RECORD-SCROLL' 画的。视图从那以后被跟底/流式
             ;; 刷新挪过（用户 2026-12-11 实测光标屏幕 y 一路掉到 -1300），`OLD-RECT'
             ;; 就是另一套坐标 —— 擦掉的是别处，真正的旧方块留在屏上，一按一块（截图量化：
@@ -214,7 +216,15 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
             ;; 时退回整块重画，宁可慢一帧。
             (not (eql old-scroll (document-surface-content-record-scroll pane)))
             (not (eql old-scroll new-scroll)))
-        (document-surface-refresh pane)
+        ;; 安全网命中的整块重画：正文与页窗口都没变时，只平移重放已录的那一页
+        ;; （擦底 0–1ms + 重放 ~20ms），不 WINDOW-CLEAR 也不重录 —— 整块重录实测
+        ;; 99–125ms，跟底时每按一次方向键都中招（用户 2026-12-14「光标移动卡顿」）。
+        ;; 内容变了（流式追加）或跨页时复用函数返回 NIL，照旧走整块 REFRESH。
+        (unless (and (eql old-scroll (document-surface-content-record-scroll pane))
+                     (not (document-surface-refresh-pending-p pane))
+                     (not (document-surface-caret-repaint-deferred-p pane))
+                     (document-surface-repaint-reusing-content pane))
+          (document-surface-refresh pane))
         (handler-case
             (let* ((view (document-surface-focus-view pane))
                    (document (base:session-document session))
