@@ -20,6 +20,10 @@
 - 六个可安装包里，eikon 是完整文档模式的归属，math 已经只是对象提供者
   （清单无 mode/file-type，[eikonal.math.asd](../../../eikonal.math/eikonal.math.asd)），
   但它的 TeX 引擎与文档模型的所有权关系没有在仓库/系统层面定下来。
+- 表格和代码块现在被拆成两套：core 已有通用 `:table` / `:table-row` /
+  `:table-cell` / `:code` 块与 `table-*` / `code-*` 命令，markdown 包却又定义
+  `markdown-tree-insert-table-row` / `markdown-tree-insert-code-block` 等一套；
+  它们应该是 eikon 文档模型的基础能力，不是 markdown 的专有能力。
 
 用户 2026-12-14 决定：**eikonal 内部的文档模型统一为 eikon（即 document 模型）；
 eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学对象的可选
@@ -39,13 +43,31 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 - **不另立第二份真相**：文档内容只在 eikon 文档树里；mode/codec 私有状态
   （例如 `.md` 的 source 文本）挂在同一文档/mode 上，不复制节点、事务、序列化语义。
 
-### 2.2 系统归位（最终形态）
+### 2.2 基础块能力（表格、代码块等）归 eikon
+
+标题、列表、引用、**代码块、表格（table/row/cell）** 是文档模型的基础块词汇，
+不是某个格式包的能力：
+
+- **模型**：这些块的 kind、属性与不变量（表格的行/列/单元格、代码块语言、
+  `:edited` 等）属于 `eikonal.document` / `eikonal.eikon`；表格的插入/删除行列/
+  排序、单元格导航、代码块插入与语言切换是 eikon 通用操作与命令。
+- **收口**：core 现有的 `table-*` / `code-*` 与 eikonal.eikon 的
+  `eikon-insert-table` / `eikon-insert-code` 收成一套，不再有 markdown 专属的
+  表格/代码结构命令；标 `:edited`、保留/重建原始源码是 codec 的写回细节，留在
+  markdown 等格式包。
+- **版面**：表格布局/绘制、代码块的框与语言区是通用排版/绘制能力（core 的
+  `eikonal.typesetting*` / eikon 文档栈），不依赖 markdown、math、image、sketch。
+- **可用性**：只加载 core 必载闭包 + eikonal 文档栈时，就能在 `.eikon` 里插入、
+  编辑、导航、保存表格和代码块；markdown 等包只负责把这些块解析/写回自己的
+  文件语法。
+
+### 2.3 系统归位（最终形态）
 
 | 系统 | 归属 | 加载 | 职责与约束 |
 | :--- | :--- | :--- | :--- |
 | `eikonal.document` | core 必载 | 是 | 节点、位置、区间、注解、事务、undo；不依赖 CLIM/排版 |
 | `eikonal.typesetting` + `.typesetting.clim` | core 必载 | 是 | 通用盒模型、断行、布局、查询、编号几何；只依赖文档协议 |
-| `eikonal.eikon` | core 必载 | 是 | 唯一文档模型、`.eikon` codec、编号/引用/文档级策略；不引用 math/image/sketch |
+| `eikonal.eikon` | core 必载 | 是 | 唯一文档模型、`.eikon` codec、基础块（标题/列表/引用/代码块/表格）与通用结构操作、编号/引用/文档级策略；不引用 math/image/sketch |
 | `eikonal.eikon.generic` / `.book` | core | 样式系统 | generic/book 样式与生成块；依赖 `eikonal.eikon` |
 | `eikonal.math` + `.base` | core 仓内可选子系统 | 应用默认开、core 必载闭包不加载 | 公式/数学环境对象、TeX 引擎、符号/度量、LaTeX/MathML 导入导出、结构编辑；系统名与包名保留 |
 | `eikonal.image` / `eikonal.sketch` | core 仓内可选子系统 | 同上 | 图片对象/provider、sketch 动画；随 eikonal.eikon 的合并一起入库 |
@@ -55,7 +77,7 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 依赖方向只有一个：`eikonal.document` → 通用排版/渲染协议 → `eikonal.eikon` →
 内容子系统与外部包。**core 必载闭包不得出现 math/image/sketch 的符号引用或系统依赖。**
 
-### 2.3 加载与分发
+### 2.4 加载与分发
 
 - 可安装包从 **6 个** 变 **4 个**（markdown / latex / pdf / ebib）；
   `eikonal.eikon` 与 `eikonal.math` 的安装清单取消，系统与 Lisp 包名保留为最终名。
@@ -68,7 +90,7 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
   迁完后不再参与构建；同级 checkout 只剩四个包。
 - 剩余四个包的清单、版本、依赖照旧；它们需要的 API 变化直接改，不保留旧别名。
 
-### 2.4 排版边界
+### 2.5 排版边界
 
 - eikonal 文档栈拥有通用排版内核 `eikonal.typesetting`（盒/glue、固定度量协议、
   断行、行/页布局、content-line/query、编号几何）。
@@ -77,7 +99,7 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 - 本轮**不合并**通用文本盒与 TeX 盒两套 IR；公式仍由 math 生成 TeX 盒，经行内对象
   协议转成文档排版盒。将来若要抽通用盒原语另开任务。
 
-### 2.5 markdown 统一
+### 2.6 markdown 统一
 
 - markdown 的解析产物直接是 eikon 文档；删除 `markdown-tree-document` /
   `markdown-document` 两套类及其重复的树事务/序列化代码。
@@ -86,8 +108,11 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
   parser、writer、mode 命令和 source 状态。
 - markdown 仍是可安装包，不是内容子系统；它依赖 eikonal 的文档模型，不反向被
   core 引用。
+- 删除 markdown 自己的表格/代码结构命令（`markdown-tree-insert-table-row`、
+  `markdown-tree-insert-code-block` 等），统一走 eikon 通用命令；markdown 只保留
+  这两种块的解析、写回与 source 模式细节。
 
-### 2.6 明确不留历史兼容
+### 2.7 明确不留历史兼容
 
 - 不保留 `eikonal.eikon` / `eikonal.math` 的可安装包形态、安装目录迁移、
   selected 条目迁移、旧版本约束或旧 API 别名。
@@ -103,9 +128,9 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 
 | 切片 | 目标 | 落点 | 判据 |
 | :--- | :--- | :--- | :--- |
-| **UD3.1** eikonal.eikon 入库 | `eikonal.eikon/` 迁入 `code/eikon/`；`eikonal.eikon`、`.generic`、`.book`、`eikonal.image`、`eikonal.sketch` 系统名保留；eikonal 文档栈成为 core 必载；image/sketch 转为可选子系统；取消 eikonal 安装清单；`run.sh` 默认加载内容子系统；core `export/latex` 不再跨包依赖；原 eikonal.eikon 检查迁进 core | eikonal 仓（`code/eikon/`、`code/export/`、`run.sh`、`Makefile`、`dev/`）+ 删除 eikonal.eikon checkout 的源码 | 不加载 math/image/sketch 时 eikonal 文档栈能加载、`.eikon` 打开/保存可用（对象落占位）；原 eikonal.eikon 检查通过；core 必载闭包不依赖可选子系统 |
+| **UD3.1** eikonal.eikon 入库 | `eikonal.eikon/` 迁入 `code/eikon/`；`eikonal.eikon`、`.generic`、`.book`、`eikonal.image`、`eikonal.sketch` 系统名保留；eikonal 文档栈成为 core 必载；**表格/代码块的模型、通用操作与版面归 eikonal（`table-*` / `code-*` 与 `eikon-insert-table` / `eikon-insert-code` 收口）**；image/sketch 转为可选子系统；取消 eikonal 安装清单；`run.sh` 默认加载内容子系统；core `export/latex` 不再跨包依赖；原 eikonal.eikon 检查迁进 core | eikonal 仓（`code/eikon/`、`code/export/`、`code/gui/clim-esa/document-table-actions.lisp`、`document-structure-code.lisp`、`run.sh`、`Makefile`、`dev/`）+ 删除 eikonal.eikon checkout 的源码 | 不加载 math/image/sketch 时 eikonal 文档栈能加载、`.eikon` 打开/保存可用（对象落占位）；**仅 core + eikonal 时表格/代码块可插入、编辑、导航、保存**；原 eikonal.eikon 检查通过；core 必载闭包不依赖可选子系统 |
 | **UD3.2** math 入库 | `eikonal.math/` 迁入 `code/math/`；`eikonal.math` + `.base`、TeX 引擎与全部包名保留；取消 math 安装清单；作为可选内容子系统由应用默认加载；公式对象协议不变 | eikonal 仓（`code/math/`、`run.sh`、`dev/`）+ 删除 eikonal.math checkout 的源码 | math 检查从 core 侧可跑通；core 必载闭包不依赖 math；不加载 math 时 `.eikon` 里公式落占位并可写回 |
-| **UD3.3** markdown 统一模型 | markdown 解析成 `eikonal-document`；删除 `markdown-tree-document` / `markdown-document`；source 模式与源保真保留；结构命令改用 eikonal 树操作；markdown 仍是包 | eikonal.markdown 仓 + 文档模型侧的接口调整（eikonal 仓） | `.md` source 模式保真、document 模式与 eikon 树往返；打开 `.md` 的文档类就是 eikon 文档；不再存在第二套文档类定义 |
+| **UD3.3** markdown 统一模型 | markdown 解析成 `eikonal-document`；删除 `markdown-tree-document` / `markdown-document`；source 模式与源保真保留；结构命令改用 eikonal 树操作；**删除 markdown 的表格/代码结构命令，统一走 eikon 通用命令**；markdown 仍是包 | eikonal.markdown 仓 + 文档模型侧的接口调整（eikonal 仓） | `.md` source 模式保真、document 模式与 eikon 树往返；打开 `.md` 的文档类就是 eikon 文档；不再存在第二套文档类定义；`.md` 里表格/代码块与 `.eikon` 走同一套模型和操作 |
 | **UD3.4** 收尾 | 六包→四包的文档/清单/探针口径统一；依赖方向与加载闭包固化；旧包引用清理 | 两仓的 `documentation/`、`dev/`、`COMPATIBILITY.md`、`README.md`、`Makefile` | 文档与清单一致；core 必载闭包无可选子系统引用；包探针只跑 4 个包；默认应用仍具备公式/图片/sketch |
 
 ## 4. 验收
@@ -117,6 +142,9 @@ eikonal.eikon 与 math 收进 eikonal 仓；math 像 image 一样是提供数学
 - `.eikon` 的格式、book、include、引用、surface 等既有检查从 core 侧全部通过。
 - markdown source 模式字节保真、document 模式与 eikon 树往返；markdown 不定义
   第二套文档类。
+- 表格/代码块只有一套能力：模型、操作、命令、版面都在 core/eikonal；不加载
+  markdown/math/image/sketch 时仍能在 `.eikon` 中插入、编辑、导航、保存；markdown
+  只负责语法解析与写回。
 - 可安装包清单只剩 markdown / latex / pdf / ebib；`eikonal.eikon` 与
   `eikonal.math` 没有 `eikonal-package.sexp`。
 - `eikonal.export/latex` 的依赖在 core 仓内闭合，不再指向可安装包/外部 checkout。

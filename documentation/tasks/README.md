@@ -53,7 +53,8 @@ GE1 不再跟进；状态目录里未收口的 5 张 bug 票以 `:closed` + 取�
 
 **design（未开窗）：** [UD3 eikon 文档模型统一](UD3-eikon-document-model.md) ——
 eikon 成为唯一文档模型，`eikonal.eikon` 与 `eikonal.math` 收进 eikonal 仓，
-math/image/sketch 作为可选内容子系统，markdown 解析到同一模型；用户口径：
+math/image/sketch 作为可选内容子系统，markdown 解析到同一模型；表格/代码块
+作为 eikon 的基础块能力（模型、操作、命令、版面）归 core/eikonal；用户口径：
 不考虑历史兼容。切片与验收见任务页。
 
 **下一步：** 按 UD3 §3 开窗（先 UD3.1）；要重启其他线，按 §0 新建任务文件，
