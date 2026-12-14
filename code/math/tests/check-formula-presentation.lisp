@@ -177,12 +177,12 @@
            (eikonal.clim.extensions:with-output-to-drawing-stream
                (stream :raster :pattern :width 400 :height 160 :recording-p t)
              (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
-                    (eikonal.editor.base::*document-surface-style-stream* stream))
+                    (eikonal.editor.surface:*document-surface-style-stream* stream))
                (let ((layout
                        (eikonal.typesetting:typeset-document
                         document metrics :width 376
                         :style-context
-                        #'eikonal.editor.base::document-surface-style-context)))
+                        #'eikonal.editor.surface:document-surface-style-context)))
                  (let ((eikonal.editor.base::*presentation-document*
                          (and presentation-p document)))
                    (eikonal.editor.base:paint-typeset-layout
@@ -214,7 +214,7 @@
                   document (eikonal.typesetting:make-fixed-metrics)
                   :width 400 :style-context (constantly nil)
                   :paragraph-style
-                  #'eikonal.editor.base::document-surface-default-paragraph-style))
+                  #'eikonal.editor.surface:document-surface-default-paragraph-style))
          (lines (eikonal.typesetting:layout-lines layout))
          (display-line (find 2 lines
                              :key #'eikonal.typesetting:line-box-node-first)))
@@ -235,7 +235,7 @@
                   document (eikonal.typesetting:make-fixed-metrics)
                   :width 400 :style-context (constantly nil)
                   :paragraph-style
-                  #'eikonal.editor.base::document-surface-default-paragraph-style)))
+                  #'eikonal.editor.surface:document-surface-default-paragraph-style)))
     (check "inline 公式不强制断行"
            (= (length (eikonal.typesetting:layout-lines layout)) 1)
            (format nil "lines=~d"

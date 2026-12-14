@@ -87,7 +87,7 @@
          (boxes (layout-inline-object-boxes formula))
          (pieces (remove-if-not
                   (lambda (box)
-                    (typep box 'eikonal.editor.base::typeset-object-piece-box))
+                    (typep box 'eikonal.typesetting.clim:typeset-object-piece-box))
                   boxes)))
     (check "打开开关后版面里有 3 个 piece 盒"
            (= 3 (length pieces))
@@ -98,7 +98,7 @@
          (boxes (layout-inline-object-boxes formula))
          (pieces (remove-if-not
                   (lambda (box)
-                    (typep box 'eikonal.editor.base::typeset-object-piece-box))
+                    (typep box 'eikonal.typesetting.clim:typeset-object-piece-box))
                   boxes)))
     (check "关闭开关时仍是整条公式一个盒（0 个 piece）"
            (and (zerop (length pieces)) (= 1 (length boxes)))
@@ -143,7 +143,7 @@
                    internal-time-units-per-second))
        (pieces (remove-if-not
                 (lambda (box)
-                  (typep box 'eikonal.editor.base::typeset-object-piece-box))
+                  (typep box 'eikonal.typesetting.clim:typeset-object-piece-box))
                 boxes)))
   (check "长公式打开 L5 后仍排成多个 piece 盒"
          (and (> (length pieces) 4) (every #'identity pieces))

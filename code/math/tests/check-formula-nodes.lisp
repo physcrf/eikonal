@@ -111,7 +111,7 @@
   (let* ((start (eikonal.editor.api:make-document-position 0 3))
          (end (eikonal.editor.api:make-document-position 1 0 #(0 3)))
          (range (eikonal.editor.api:make-document-range start end))
-         (fragment (eikonal.editor.base::document-copy-fragment-for-range
+         (fragment (eikonal.editor.surface:document-copy-fragment-for-range
                     document range)))
     (check "文本到公式内部的混合 copy 裁到公式前缀"
            (string= "loabc"
@@ -121,7 +121,7 @@
                    (mapcar #'eikonal.document:node-kind
                            (eikonal.document:document-nodes document))))
     (check "混合选区高亮只留公式前的文本段"
-           (let ((text-range (eikonal.editor.base::document-selection-text-range
+           (let ((text-range (eikonal.editor.surface:document-selection-text-range
                               document range)))
              (and text-range
                   (= 0 (eikonal.document:document-position-index
@@ -133,14 +133,14 @@
   (let* ((start (eikonal.editor.api:make-document-position 1 0 #(0 1)))
          (end (eikonal.editor.api:make-document-position 2 2))
          (range (eikonal.editor.api:make-document-range start end))
-         (fragment (eikonal.editor.base::document-copy-fragment-for-range
+         (fragment (eikonal.editor.surface:document-copy-fragment-for-range
                     document range)))
     (check "公式内部到文本的混合 copy 裁到公式后缀"
            (string= "bcd w"
                     (eikonal.document:document-fragment-plain-text fragment))
            (format nil "text=~s" (eikonal.document:document-fragment-plain-text fragment)))
     (check "混合选区高亮只留公式后的文本段"
-           (let ((text-range (eikonal.editor.base::document-selection-text-range
+           (let ((text-range (eikonal.editor.surface:document-selection-text-range
                               document range)))
              (and text-range
                   (= 2 (eikonal.document:document-position-index

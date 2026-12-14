@@ -105,6 +105,17 @@
              (format nil "~a -> ~a" first-width second-width)))))
 
 ;; 两条公式各占一段：只改 A 时，B 的段盒必须复用。
+(defun paragraph-cache-entry-for-node (layout node)
+  "LAYOUT 的段落缓存里覆盖 NODE 的条目（key . value），没有给 NIL。
+
+盒对象自身在克隆时会被复制（2026-12-11 起禁止共享几何），所以「段缓存复用」
+用缓存值对象身份验证，而不是拿版面里克隆出来的盒比较。"
+  (loop for key being the hash-keys of
+          (eikonal.typesetting:layout-paragraph-cache layout)
+        using (hash-value value)
+        when (and (consp key) (member node (third key)))
+          return (cons key value)))
+
 (eikonal.clim.raster-image:with-output-to-rgba-pattern
     (stream :width 800 :height 300)
   (let* ((a (eikonal.math:make-math-formula (eikonal.math:empty) :scale *scale*))
@@ -124,11 +135,14 @@
                    document metrics :width 800))
          (lines1 (eikonal.typesetting:layout-lines layout1))
          (a-box1 (first (eikonal.typesetting:line-box-boxes (aref lines1 0))))
-         (b-box1 (first (eikonal.typesetting:line-box-boxes (aref lines1 1)))))
+         (b-node (eikonal.document:document-node-at document 2))
+         (b-entry1 (paragraph-cache-entry-for-node layout1 b-node)))
     (setf (eikonal.math:formula-edit-state-formula state) a
           (eikonal.math:formula-edit-state-node-index state) 0
           (eikonal.math:formula-edit-state-path state) nil)
     (let ((eikonal.math::*formula-edit-document* document))
+      ;; 焦点解析也要看见 document；否则 activate 会把 node-index 清成 NIL，
+      ;; 后续 object-edit 走文档级 epoch，B 段缓存必然 miss。
       (eikonal.math:formula-editor-focus state a nil)
       (eikonal.document:call-with-document-command-transaction
        document
@@ -139,8 +153,11 @@
                      document metrics :width 800))
            (lines2 (eikonal.typesetting:layout-lines layout2))
            (a-box2 (first (eikonal.typesetting:line-box-boxes (aref lines2 0))))
-           (b-box2 (first (eikonal.typesetting:line-box-boxes (aref lines2 1)))))
-      (check "只改公式 A 时 B 的段盒复用" (eq b-box1 b-box2))
+           (b-entry2 (paragraph-cache-entry-for-node layout2 b-node)))
+      (check "只改公式 A 时 B 的段缓存复用"
+             (and b-entry1 b-entry2
+                  (eq (cdr b-entry1) (cdr b-entry2)))
+             (format nil "~s / ~s" (and b-entry1 t) (and b-entry2 t)))
       (check "公式 A 的段盒确实重排" (not (eq a-box1 a-box2))))))
 
 ;; 分式比普通公式高：几何确实来自 TeX 盒而不是占位。;; 分式比普通公式高：几何确实来自 TeX 盒而不是占位。用盒的 height+depth 比，
