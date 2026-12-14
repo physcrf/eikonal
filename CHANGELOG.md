@@ -225,7 +225,7 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   用 `total`/`by_file`/`categories` 覆盖 D5 的 `files` schema，`make
   focus-writes-check` 因此 KeyError。context 写点改用
   `dev/focus-context-writes.json`，D5 的 `dev/focus-writes.json` 恢复为 4
-  （与 [focus-state-machine.md](documentation/focus-state-machine.md) P4 记录一致）。
+  （与 [focus-model.md](documentation/focus-model.md) §15 P4 记录一致）。
   验证：四个静态棘轮 `focus-writes` 4/4、`focus-context-writes` 45、
   `focus-port-writes` 0、`focus-rederive` 16 全部通过。
 

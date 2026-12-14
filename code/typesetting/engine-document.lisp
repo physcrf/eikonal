@@ -657,7 +657,7 @@ typeset paragraphs -> assemble layout."
   "NIL 时排版**不软换行**：每个源码行只出一个视觉行（超宽就裁切）。
 
 这是**排版层**的开关，不是 document 的：document 仍是一行一个节点，位置/事务/注解
-都不受影响（见 documentation/soft-wrap.md）。回退顺序：surface 的
+都不受影响（见 documentation/typesetting.md §17）。回退顺序：surface 的
 `layout-line-break :none` → 本开关 NIL → `C-x C-v` 回 line view。
 
 实现上就是把有效宽度放大到无穷：断行逻辑本身不用分支，`layout-cache-key` 带的是

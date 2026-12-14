@@ -2,7 +2,7 @@
 
 > 目的：把「这台机器上从零到能跑」的**实际数字**记下来，而不是写「应该几分钟」。
 > 参考判据（**不是验收项**，2026-11-05 起）：干净容器 ≤ 30 分钟；换机器按
-> [restore-drill.md](../documentation/restore-drill.md) 走 ≤ 1 小时、卡点 ≤ 3。
+> [runbook.md](../documentation/runbook.md) §10 走 ≤ 1 小时、卡点 ≤ 3。
 > 真实容器数字本机拿不到（无运行时/无用户名字空间）；B3 的 Lisp 层数字是实测。
 >
 > 采样：2026-11-04，Ubuntu 26.04.1（内核 7.0.0-42），SBCL 2.6.0.debian，
@@ -45,7 +45,7 @@ $ dev/bootstrap-container.sh
 pkg-config libsdl2-2.0-0 libsdl2-dev libfreetype6 libfreetype6-dev libfontconfig1
 fonts-dejavu-core fonts-noto-cjk`。
 
-## 3. 卡点（复述 restore-drill.md，都是真踩过的）
+## 3. 卡点（复述 runbook.md §10，都是真踩过的）
 
 1. `/tmp` 每次 bash 调用都是新的（工具沙箱 `--tmpfs /tmp`）：临时文件要放 checkout 里并
    加进 `.gitignore`。

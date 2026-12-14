@@ -6,7 +6,7 @@
 > 词汇、所有权和跨主题不变量。细节各自回主题文档：
 > [document-model](document-model.md)、[document-contract](document-contract.md)、
 > [tables](tables.md)、[math-mode](math-mode.md)、[caret](caret.md)、
-> [focus-model](focus-model.md)、[soft-wrap](soft-wrap.md)、
+> [focus-model](focus-model.md)、
 > [typesetting](typesetting.md)、[clim-foundation](clim-foundation.md)。
 
 ## 0. 一句话
@@ -21,10 +21,10 @@
 | 内容 | document 节点树（`text-run` / `line-break` / `inline-object` / `block`） | [document-model](document-model.md)、`code/document/protocol*.lisp` |
 | 位置 | `(path . offset)` 的缝隙；规范拼法唯一 | [document-model](document-model.md) §位置、`DOCUMENT-POSITION-CANONICAL` |
 | 块结构 | `block` 节点 + kind（heading/list/quote/code/**table**/…） | [document-model](document-model.md)、[tables](tables.md) |
-| 行内对象 | `inline-object` 节点（公式/图片/链接…） | [rich-text](rich-text.md)、[math-mode](math-mode.md)、[formula-nodes](formula-nodes.md) |
+| 行内对象 | `inline-object` 节点（公式/图片/链接…） | [rich-text](rich-text.md)、[math-mode](math-mode.md) |
 | 指针 | cursor 的 `location = (navigable, position, revision)` + `anchor`/`active`/`marks`/`goal` | [focus-model](focus-model.md) §1.2；document/table/formula 适配器；UC1 §0.3 |
 | 投影 | document/cursor → geometry/damage/record/IME/scroll | 每个 view；[focus-model](focus-model.md) §1.4、[clim-foundation](clim-foundation.md) |
-| 版面 | 内容行、断行、行边界、列宽 | [typesetting](typesetting.md)、[soft-wrap](soft-wrap.md) |
+| 版面 | 内容行、断行、行边界、列宽 | [typesetting](typesetting.md) |
 | 交互 | 光标格、焦点、选区、goal、前缀 | [caret](caret.md)、[interaction-state](interaction-state.md) |
 | 显示 | output record 树（history/replay）+ CLIM decoration 层 | [clim-foundation](clim-foundation.md) |
 
@@ -119,8 +119,8 @@ buffer 文本、markdown blocks、聊天摊平属性、text index、layout cache
 | --- | --- | --- | --- |
 | 内容/位置/事务 | [document-model](document-model.md)、[document-contract](document-contract.md) | protocol 源码 | `make test` |
 | 表格 | [tables](tables.md) | [document-model](document-model.md) §块、[typesetting](typesetting.md) §表格 | `check-table-cell-up-down`、`check-caret-escape` |
-| 公式/数学模式 | [math-mode](math-mode.md) | [formula-nodes](formula-nodes.md)、[eikon-mode](eikon-mode.md) §4 | formula/object-edit 探针 |
-| 光标/移动/重画 | [caret](caret.md) | [soft-wrap](soft-wrap.md)、[clim-foundation](clim-foundation.md) | 探针表见 caret §6 |
+| 公式/数学模式 | [math-mode](math-mode.md) | 同文档附录 A、[eikon-mode](eikon-mode.md) §4 | formula/object-edit 探针 |
+| 光标/移动/重画 | [caret](caret.md) | [typesetting](typesetting.md) §17、[clim-foundation](clim-foundation.md) | 探针表见 caret §6 |
 | 焦点/Esc | [interaction-state](interaction-state.md) | [caret](caret.md) | 对应探针 |
 | 焦点模型/指针/投影/事务 | [focus-model](focus-model.md) | [caret](caret.md)、[interaction-state](interaction-state.md) | FM1.1+ 的 `check-focus-*` |
 

@@ -145,7 +145,7 @@ manual-rack placement adapter（CLIM 自己的 hrack 在 frame 里不按可用�
 实测：`make test` 383/0、`make test-fast` 417/0、`make smoke` 22/0；三套 CLIM
 测试 `eikonal.clim/test` 2193/0、`eikonal.clim.raster-image/test` 81/0、
 `eikonal.clim.sdl2/test` 139/0（`eikonal.clim/README.md` 的 2101 已改 2193）。
-`clim-fork.md` 的 HEAD 与 `dev/deps.sexp` 的 clim pin 一起前进到 `f6a578d`。
+`clim-foundation.md` §4 的 HEAD 与 `dev/deps.sexp` 的 clim pin 一起前进到 `f6a578d`。
 
 2026-12-10（CG4.1）：**页内 retained content**。`DOCUMENT-SURFACE-REDRAW` 命中缓存键时
 不再 `WINDOW-CLEAR` + 重录：擦介质、把 output history 平移滚动差、按可见区 replay；
@@ -252,7 +252,7 @@ API（`LAYOUT-STOP-GEOMETRY`/`LAYOUT-GAP-AT-PIXEL`，放置走 `GOTO-POSITION`�
 | PDF 引用对象 | ✅ | `pdf-image`（path/page/dpi，懒渲染/缺后端占位，`.eikon` 只写引用）；IMG1 起 `eikonal.pdf` 同时登记 `:PDF` image-object 屏幕 provider，`(make-image "paper.pdf" :page N)` 可直接进 figure/LaTeX。 |
 | 对象类型（开放） | ✅ | core 内置纯文本 / 富文本 / 缺包占位；图片 / 公式 / 链接 kind 由对应包注册（缺包时落 `:FOREIGN` 占位）；显示、指认、复制粘贴都通 |
 | 内容样式收口 | ✅ | `content-face-*` 统一 help/chat/包列表/补全/状态行；没有第二套内容 `:face`/`:ink`/`:text-style` 表；由 help/chat/包列表/补全/主题审计覆盖 |
-| 公式直接编辑 | 🟡 | 空公式插入、Tab 字母/乘号变体与空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [formula-nodes.md](formula-nodes.md) §3。补全浮层/图形菜单已做（`formula-symbol-palette` / `formula-template-palette`）；矩阵定界符向导也已做 |
+| 公式直接编辑 | 🟡 | 空公式插入、Tab 字母/乘号变体与空槽、子式/字节级键入与退格、常用结构（分式/上下标/根式/矩阵/求和等）、结构选区与 copy/cut/paste、前缀补全与模板菜单已落地；公式键收在 `formula-editor-table`（2026-11-23），公式外不再占 Tab/M-f。MI2（2026-11-24）把交互输入改成逐键增量结构编辑：运算符只包正确的左操作数，空槽填括号，连续键入一条 undo，退格不写 TEXT；新增 44 项中间态审计。完整清单、限制与命令见 [math-mode.md](math-mode.md) 附录 A §3。补全浮层/图形菜单已做（`formula-symbol-palette` / `formula-template-palette`）；矩阵定界符向导也已做 |
 | 公式撤销 | ✅ | `document-undo`/`redo` 优先（连续键入按命令事务合并）；公式自己的栈只在没有 session 的回落路径里有效，不是第二条并行历史 |
 | 公式编辑事务 | 🟡 | surface 上打字和结构命令现在都走**原地 object-edit**（document undo；连续键入按 `:key` 合并成一步，段落缓存按节点/对象编辑指纹只重排被改对象的段）；没有 session 的预览/测试保留本地 undo 栈作为回落。presentation replace / `formula-replace-in-document` 仍可换节点。pane layout 仍每键重建，但段落缓存按节点失效（500 段含公式 headless 热排约 0.6ms/键）；提交粒度尚未完全收口 |
 | 数学阵列格式（AT1） | ✅ | `array*` 的 `:rules` / `:colsep` / `:rowsep` / `:cell-style`、`layout-grid`（列宽/对齐/规则线/间距）、`array`/`aligned` 键入模板、阵列插删行列命令、`grid-cell` 列跨度（行跨度明确报错降级）；文档表格 `:aligns` 单真源、`:rules`/`:header` 进 block attributes、`tabular` 按列对齐导出。证据：eikonal.math 42 个检查文件全 PASS + typesetting 668/668；核心 380/0；eikonal.eikon book 67/67。AT1.6 `math-align`（行号/行级断页）已设计并拆独立窗口，见 [AT1 归档](archive/2026-12-archive-batch.tar.gz) §3.7/§8 |
@@ -320,7 +320,7 @@ API（`LAYOUT-STOP-GEOMETRY`/`LAYOUT-GAP-AT-PIXEL`，放置走 `GOTO-POSITION`�
   不再用半整数屏幕行；旧分页视图与聊天里的 `C-c C-d` 回退已删除。
 - 编辑器 Markdown 的 decoration 通过 text-buffer 的 decorations → annotations 投影
   （`text-buffer-decorations.lisp`），视图走 `typeset-document`。**软换行仍在排版层、不在 document**（一行一个节点是永久边界，
-  见 document-contract.md §6、[soft-wrap.md](soft-wrap.md)）：Q1-C1 把断行机会收成唯一
+  见 document-contract.md §6、[typesetting.md](typesetting.md) §17）：Q1-C1 把断行机会收成唯一
   规则，2026-11-05 起 surface 的 `C-a` / `C-e` / `C-k` 也按**视觉行**工作（↑/↓ 早已如此），
   document 位置语义不变。
 - 主聊天 surface 的 viewport/尺寸/跟底问题随旧窗格删除而消失（不再是「两块窗格
@@ -359,7 +359,7 @@ API（`LAYOUT-STOP-GEOMETRY`/`LAYOUT-GAP-AT-PIXEL`，放置走 `GOTO-POSITION`�
   [archive/2026-11-MC1-math-constructors.md](archive/2026-11-archive-batch5.tar.gz)，
   MI3 结果见
   [archive/2026-11-MI3-typed-run-input.md](archive/2026-11-archive-batch5.tar.gz)。
-- 公式节点写路径的设计见 [formula-nodes.md](formula-nodes.md)（K1a–K1d）。已落地：
+- 公式节点写路径的设计见 [math-mode.md](math-mode.md) 附录 A（K1a–K1d）。已落地：
   K1a（只读 `formula-node` 树、文本位置 ↔ 子式路径）、K1b-1（节点替换原语）、
   K1b-2a/2b（`with-formula-edit` 曾以换节点提交；2026-11-24 起统一原地
   object-edit，节点下标仍用于缓存/定位）、

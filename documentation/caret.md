@@ -5,7 +5,7 @@
 > 本文是**光标的入口页**：只写「光标是什么、不变量、所有权、验收」，不复制
 > 位置/路径的规范定义。位置的规范出处是 `code/document/protocol*.lisp`，
 > 叙述版在 [document-model.md](document-model.md)；行边界在
-> [soft-wrap.md](soft-wrap.md) 与排版层；焦点与 Esc 在
+> [typesetting.md](typesetting.md)（§17 软换行）与排版层；焦点与 Esc 在
 > [interaction-state.md](interaction-state.md)。
 >
 > 2026-12-12 起职责再切一刀：**本文继续拥有 document caret cell（缝隙 + side）、
@@ -190,8 +190,8 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
 - 通用焦点/指针/投影/事务：[focus-model.md](focus-model.md)
 - 位置/缝隙规范：[document-model.md](document-model.md)、`code/document/protocol-position.lisp`
 - 表格：[tables.md](tables.md)
-- 公式/数学模式：[math-mode.md](math-mode.md)、[formula-nodes.md](formula-nodes.md)
-- 行边界：[soft-wrap.md](soft-wrap.md)、`code/typesetting/content-lines.lisp`
+- 公式/数学模式：[math-mode.md](math-mode.md)（附录 A 为节点设计）
+- 行边界：[typesetting.md](typesetting.md) §17、`code/typesetting/content-lines.lisp`
 - 焦点/Esc/owner：[interaction-state.md](interaction-state.md)
 - 显示/记录/重画所有权：[clim-foundation.md](clim-foundation.md)
 - 决策与证据：[2026-12-11-caret-cell-asymmetry](archive/2026-12-archive-batch16.tar.gz)、

@@ -38,7 +38,7 @@
 | 想接任务 / 开窗口干活 | [tasks/README.md](tasks/README.md) | [status.md](status.md) §3、[2026-11-platform-roadmap.md](archive/2026-11-archive-batch5.tar.gz) |
 | 想改排版 | [typesetting.md](typesetting.md) | [document-model.md](document-model.md) |
 | 想改 document / 表格 / 公式 / 光标 | [model-and-interaction.md](model-and-interaction.md) | [tables.md](tables.md)、[math-mode.md](math-mode.md)、[caret.md](caret.md) |
-| 想改光标 / 输入交互 | [caret.md](caret.md) | [interaction-state.md](interaction-state.md)、[soft-wrap.md](soft-wrap.md)、[typesetting.md](typesetting.md) |
+| 想改光标 / 输入交互 | [caret.md](caret.md) | [interaction-state.md](interaction-state.md)、[typesetting.md](typesetting.md) |
 | 想改焦点模型 / 指针 / 投影 | [focus-model.md](focus-model.md) | [caret.md](caret.md)、[interaction-state.md](interaction-state.md)、[clim-foundation.md](clim-foundation.md) |
 | 想查历史 | [history/README.md](history/README.md) | [../CHANGELOG.md](../CHANGELOG.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md)、[no-gates.md](no-gates.md) | [../dev/README.md](../dev/README.md)、[../dev/checks/README.md](../dev/checks/README.md) |
@@ -72,9 +72,10 @@
 | [document-model.md](document-model.md) | document 节点/位置/注解/片段/事务；块是一等节点、`.md`/`.eikon` 同一套模型、格式是 codec（UD1 已落地） | current |
 | [document-contract.md](document-contract.md) | 目标 A → D（DS1 G0）：document 是唯一编辑契约，存储也换成节点；写路径、属性权威、后端契约、块内路径位置（UD1 已落地） | current |
 | [model-and-interaction.md](model-and-interaction.md) | 模型与交互的统一口径：共享词汇、所有权、跨主题不变量；不是合并文档 | current |
-| [focus-model.md](focus-model.md) | 焦点模型：L0–L4（navigable/cursor/context 图 + binding 叶子/projection/records）；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-state/focus-path/focus-plan、conditions/restarts、with-focus-transition）；C1–C31 + 状态表；GUI 运行时合同（OS/frame 焦点与 visibility、active path、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | current；FM1/FM2/FM3 已收口（带偏差，2026-12-12）；FM4 上下文图 completed（带偏差，F4.0–F4.7；binding-stack 叶子兼容缓存保留，L3 未跑）；§14 记录本轮漂移修正 |
+| [focus-model.md](focus-model.md) | 焦点模型：L0–L4（navigable/cursor/context 图 + binding 叶子/projection/records）；`eikonal.focus` 协议形态（值 vs 身份、location/geometry/damage/focus-state/focus-path/focus-plan、conditions/restarts、with-focus-transition）；C1–C31 + 状态表；GUI 运行时合同（OS/frame 焦点与 visibility、active path、原子转移、damage 代数/坐标、可见性、事件路由、IME、异步/布局、覆盖层、picker、可观测/视觉 QA） | current；FM1/FM2/FM3 已收口（带偏差，2026-12-12）；FM4 上下文图 completed（带偏差，F4.0–F4.7；binding-stack 叶子兼容缓存保留，L3 未跑）；§14 记录本轮漂移修正；§15 并入 D5 写点审计（原 focus-state-machine.md） |
+| [clim-foundation.md](clim-foundation.md) | CLIM 作为 GUI 根基：所有权与切片；§4 fork 锁点、本地改动、最小冒烟与 freeze 决定（原 clim-fork.md） | current |
 | [tables.md](tables.md) | 表格：table/row/cell 模型、单元格段落规则、列宽/折行、路径位置与上下导航 | current |
-| [math-mode.md](math-mode.md) | 数学模式：公式对象/公式树/结构光标的所有权与进入退出；节点细节指 formula-nodes | current |
+| [math-mode.md](math-mode.md) | 数学模式：公式对象/公式树/结构光标的所有权与进入退出；节点细节见附录 A（原 formula-nodes.md） | current |
 | [mode-system.md](mode-system.md) | 模式对象模型、定义形式、组合规则 | current |
 | [caret.md](caret.md) | 光标设计入口：caret cell（缝隙 + side）、移动总函数、不变量与验收；位置的规范定义仍指回 document-model | current |
 | [interaction-state.md](interaction-state.md) | 焦点/临时窗口与 Esc 分派的单一真相；owner 栈已在 FM4 F4.7 由 UI flags/active path 取代（光标模型见 caret.md） | current |
@@ -89,15 +90,13 @@
 
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
-| [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、分页/块盒、扩展点 | current |
+| [typesetting.md](typesetting.md) | 文本排版内核：盒、metrics、查询、增量、软换行（§17，原 soft-wrap.md）、分页/块盒、扩展点 | current |
 | [chat.md](chat.md) | 聊天模型、窗格、后端、目标/计划/待办入口、按键 | current |
 | [dired.md](dired.md) | dired 目录编辑器：数据模型、键位、文件操作与阶段 | current |
 | [eikon-mode.md](eikon-mode.md) | `.eikon` 全量文档模式、v1 页头/白名单/占位、嵌入文档；旧 `.eik` 已退役 | current |
 | [image.md](image.md) | 图片对象、位图/SVG 后端、缓存/尺寸/插入与 PDF 边界 | design（P0–P5 已落地；IMG1 已归档） |
 | [hyperlink-system.md](hyperlink-system.md) | 超链接对象/文本链接、open-link follow、每窗历史、与 cross-reference 的分工 | current（HX1：core 组件，旧 eikonal.link 已删） |
-| [soft-wrap.md](soft-wrap.md) | 软换行：断行机会、贪心规则、与行粒度的边界 | design（前两个切片已落地） |
 | [autosave.md](autosave.md) | 自动保存与崩溃恢复：范围、快照格式、恢复命令、边界 | current |
-| [formula-nodes.md](formula-nodes.md) | K1 公式节点写路径：设计与落地规划 | design（K1a–K1d 已落地，L5 另立） |
 
 ## 任务与验证
 
@@ -147,12 +146,9 @@
 
 | 文档 | 内容 | 状态 |
 | :--- | :--- | :--- |
-| [restore-drill.md](restore-drill.md) | 干净机器恢复演练：依赖、构建、检查与卡点 | current |
 | [../CHANGELOG.md](../CHANGELOG.md) | 里程碑与用户可见变化 | current |
 | [../COMPATIBILITY.md](../COMPATIBILITY.md) | 三仓版本与验证 scope | current |
-| [clim-fork.md](clim-fork.md) | CLIM fork 锁点、本地 patch、最小冒烟与 freeze 决定 | current |
-| [focus-state-machine.md](focus-state-machine.md) | D5 焦点/可见性写点审计与收口顺序 | audit |
-| [runbook.md](runbook.md) | 从零重建：依赖、构建、启动、验证、恢复、故障（H5） | current |
+| [runbook.md](runbook.md) | 从零重建：依赖、构建、启动、验证、恢复、故障（H5）；§10 换机器恢复演练（原 restore-drill.md） | current |
 | [permissions.md](permissions.md) | B7/H4 授权分权表（eval/源码写/shell/包安装） | current |
 
 B5 supervisor 审计（打包）、E4 系统合并审计与 H2–H4 决策记录已移入
