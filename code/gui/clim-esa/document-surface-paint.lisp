@@ -792,6 +792,25 @@ content alone would reuse stale pixels."
     (%document-surface-record-paragraph-presentations
      pane line-index start end x draw-y)))
 
+;;; ---------------------------------------------------------------------------
+;;; 上次落笔用的滚动量（2026-12-14「滚轮滚动后残影严重」）
+;;;
+;;; 屏幕不是整帧刷新的：SDL2 后端只把渲染器脏区（滚轮/流式时就是一条行高带）推到
+;;; 窗口表面（backends/sdl2/staging.lisp，CAPTURE-MIRROR-FRAME）。滚动量一变，没被
+;;; 重画的行就停在旧滚动位置上，窗口表面成了不同滚动位置的拼贴。这里记下每块窗格
+;;; 上次整块落笔时的滚动量，供 DISPLAY 判断「这一帧必须整块重画」。
+;;; ---------------------------------------------------------------------------
+
+(defvar *document-surface-painted-scroll* (make-hash-table :test #'eq :weakness :key)
+  "窗格 → 上次整块落笔时的滚动量。")
+
+(defun document-surface-scroll-changed-p (pane scroll)
+  (let ((last (gethash pane *document-surface-painted-scroll*)))
+    (or (null last) (not (eql last scroll)))))
+
+(defun document-surface-note-painted-scroll (pane scroll)
+  (setf (gethash pane *document-surface-painted-scroll*) scroll))
+
 (defun document-surface-display (frame pane)
   "display function：量版面、画内容、安装 caret/selection decoration。"
   (declare (ignore frame))
@@ -825,6 +844,26 @@ content alone would reuse stale pixels."
              (scroll (max 0 (min (base:view-state-scroll session-state) limit))))
         (setf (base:view-state-scroll session-state) scroll
               (document-surface-content-height pane) content-height)
+        ;; **滚动量变了就必须整块重画一次**（用户 2026-12-14 两份截图：同一段字在多个 y
+        ;; 偏移上叠着画、很快又消失）。
+        ;;
+        ;; 屏幕不是拿整帧去刷新的：SDL2 后端按「渲染器脏区」分块推上屏
+        ;; （backends/sdl2/staging.lisp：CAPTURE-MIRROR-FRAME 取 IMAGE-DIRTY-REGION
+        ;; 然后清掉，只推这一块）。滚动时每次只画一条带，于是窗口表面成了一块块
+        ;; *不同滚动位置*的拼贴：没被重画的那些行进位到别处的老画面；等一次整块
+        ;; 刷新（expose/整页）才对齐——所以残影「很快消失」。
+        ;; 活镜像实测：2 秒流式里 470 次脏区通知，全是 (0 818 1120 846) 这种行高带。
+        ;;
+        ;; 这里把「滚动量变了」当成整块重画的条件：平移 + 擦整块 + 重放整篇在同一个
+        ;; 裁剪（整块窗格）里做完，脏区因此覆盖整块，推上屏的是一帧一致的画面。
+        (when (and (not *document-surface-record-at-content-origin*)
+                   (document-surface-scroll-changed-p pane scroll))
+          (document-surface-note-painted-scroll pane scroll)
+          (eikonal.clim:with-drawing-clip (pane (eikonal.clim:sheet-region pane)
+                                                :intersect nil)
+            (document-surface-refresh-chrome pane))
+          (return-from document-surface-display nil))
+        (document-surface-note-painted-scroll pane scroll)
         ;; CG4.1：录制 retained content 时用内容原点（scroll=0）记，replay 时再按
         ;; 滚动量平移；可见带仍按实际 SCROLL 裁剪，不会把整篇文档都录进 history。
         (let* ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll)))
