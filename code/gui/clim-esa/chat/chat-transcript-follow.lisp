@@ -98,6 +98,10 @@ LIVE / LIVE-ONLY 原样传给 `EIKONAL.CHAT:CHAT-SESSION-DOCUMENT`（主面板�
   (let ((eikonal.chat:*message-expanded-p* #'eikonal.editor.chat:chat-message-expanded-p)
         (eikonal.chat:*group-expanded-p* #'eikonal.editor.chat:chat-group-expanded-p)
         (eikonal.chat:*meta-ink* (chat-meta-ink))
+        ;; 投影不是编辑：它先删掉变过的那条消息的节点再补回来，中间那一下的「外部编辑
+        ;; 夹取」会把转录区光标拽到那条消息开头（= 对话最上面）。见
+        ;; EIKONAL.BASE:*CLAMP-SESSION-CARETS-P*。
+        (eikonal.base::*clamp-session-carets-p* nil)
         (eikonal.chat:*process-summary-fitter*
           (and pane
                (lambda (message text)

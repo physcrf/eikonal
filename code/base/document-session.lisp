@@ -423,12 +423,20 @@ offset 1 于是被当成越界，所有块内 caret 读一次就被折到文档�
                 (%canonical-document-position document raw))
               (%safe-document-end-position document))))))
 
+(defvar *clamp-session-carets-p* t
+  "外部编辑后是否把其它 session 的光标夹回合法位置。
+
+投影（把会话重新铺成显示 document）也是「外部编辑」：它先删掉变过的那条消息的节点、
+再按新正文补回来，删的那一下会走到 `MAP-DOCUMENT-SESSIONS'。那种中间态不是编辑，
+夹出来的位置是临时的（流式正文在末尾 → 光标被拽回那条消息开头，用户 2026-12-14 报
+「输入框输入内容之后，光标在对话区突然弹到最上面」）。投影期间把它绑成 NIL。")
+
 (defun map-document-sessions (document &optional owner)
   "把 DOCUMENT 上其它 session 的坏 caret 主动 clamp 到合法末尾。
 
 只修越界/失效的位置；正常 caret 不动。FM1.5：编辑/undo 后调用。
 "
-  (when document
+  (when (and document *clamp-session-carets-p*)
     (dolist (session (gethash document *document-sessions*))
       (unless (eq session owner)
         (let ((safe (%session-safe-caret-position session)))
