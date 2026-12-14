@@ -286,3 +286,13 @@ LP1.2 的判据，不能让这条探针替它红。）
 
 instrumentation 的「版面/擦/录/重放」四个变量在这条路径上是 NIL（旧打点只在
 display 路径），下一步要么给 redraw 段补打点，要么直接用总时间 + pending 面积判断。
+
+
+**补充（同日，归因前停下）**：跟底追加那 145ms 里，`DOCUMENT-SURFACE-REDRAW`
+的四个 instrumentation 变量（版面/擦/录/重放）**仍然是 NIL** —— 说明这 145ms 不
+在 redraw 的那几段里（旧打点只覆盖 display 路径；redraw 的 t 分支虽有打点，但没被
+这次路径触发）。所以「重放占 100ms」这个旧结论在跟底追加这条路上**尚未成立**。
+
+下一步先给 `REFRESH-CHAT-TRANSCRIPT` 顶层分段计时（投影 / chat-live-sync /
+update-chat-transcript-buffer / surface-refresh / status-bar），拿到 145ms 的归属，
+再决定改 redraw、status bar 还是 follow 路径——不要在没有归因前动重放/平移。
