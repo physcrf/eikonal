@@ -64,7 +64,8 @@
   (setf cl-user::*out* nil cl-user::*error* nil)
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
-             (chat (eikonal.editor.chat::frame-chat-session frame)))
+             (chat (eikonal.editor.chat::frame-chat-session frame))
+             (pane (eikonal.editor.chat::frame-chat-transcript-surface-pane frame)))
         (eikonal.editor.chat:enable-chat-transcript-surface frame)
         ;; 默认 2000 条 —— 和用户冷启动时恢复出来的会话同一个量级。
         (dotimes (i (probe-message-count))
@@ -79,8 +80,12 @@
           (probe-reset-throttle frame)
           (let ((nochange (probe-ms
                            (lambda ()
-                             (eikonal.editor.chat:refresh-chat-transcript frame :follow t)))))
-            (setf cl-user::*out* (list :first-ms first :nochange-ms nochange)))))
+                             (eikonal.editor.chat:refresh-chat-transcript frame :follow t))))
+                (second (probe-ms
+                         (lambda ()
+                           (eikonal.editor.surface:document-surface-refresh pane)))))
+            (setf cl-user::*out* (list :first-ms first :nochange-ms nochange
+                                       :second-paint-ms second)))))
     (error (condition) (setf cl-user::*error* condition))))
 
 (cl:in-package #:cl-user)
@@ -102,15 +107,20 @@
        (wait-until (lambda () (or *out* *error*)) :seconds 180)
        (check "探针无错误" (null *error*)
               (and *error* (princ-to-string *error*)))
-       (format t "~&@@@ ~a 条会话首次铺满 ~a ms / 之后再刷（内容没变） ~a ms~%"
+       (format t "~&@@@ ~a 条会话首次铺满 ~a ms / 内容没变再刷 ~a ms / 热了再整块重画 ~a ms~%"
                (eikonal.editor.base::probe-message-count)
-               (getf *out* :first-ms) (getf *out* :nochange-ms))
+               (getf *out* :first-ms) (getf *out* :nochange-ms)
+               (getf *out* :second-paint-ms))
        (check "首次铺满 <500ms"
               (and (getf *out* :first-ms) (< (getf *out* :first-ms) 500))
               (format nil "~a ms" (getf *out* :first-ms)))
        (check "铺完之后内容没变的刷新仍然几乎免费（<15ms）"
               (and (getf *out* :nochange-ms) (< (getf *out* :nochange-ms) 15))
-              (format nil "~a ms" (getf *out* :nochange-ms))))
+              (format nil "~a ms" (getf *out* :nochange-ms)))
+       ;; 只报数，不设门禁：~195ms 是「一页的整块重画」的固定价（与消息数无关），
+       ;; LP1.2/LP1.3 的 <50ms 目标还没达到，别让这条探针替它们红。
+       (format t "~&@@@ 参考：热了之后一页整块重画 ~ams（固定成本，与条数无关）~%"
+               (getf *out* :second-paint-ms)))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))
