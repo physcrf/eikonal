@@ -825,6 +825,16 @@ content alone would reuse stale pixels."
              (scroll (max 0 (min (base:view-state-scroll session-state) limit))))
         (setf (base:view-state-scroll session-state) scroll
               (document-surface-content-height pane) content-height)
+        ;; **滚动量变过就先擦底再画**：这个 display 按 draw-y（= 原点 - SCROLL）一行行
+        ;; 直接画，介质里留着的还是上一次位置的像素；只画不擦 = 新位置的字压在旧位置
+        ;; 的字上，两层错开几像素叠成残影（用户 2026-12-14「滚轮滚动后对话区残影严重」：
+        ;; 实测流式跟底把滚动量从 10000 推到 12000 的全过程里对话区一次填充都没有）。
+        ;; 代价只是一次窗格大小的矩形填充，比整页重录便宜；记录位置归
+        ;; TRANSLATE-CONTENT 管，所以这里**不动** CONTENT-RECORD-SCROLL。
+        (when (and (not *document-surface-record-at-content-origin*)
+                   (/= (round scroll)
+                       (round (document-surface-content-record-scroll pane))))
+          (with-noted-errors () (document-surface-erase-region pane)))
         ;; CG4.1：录制 retained content 时用内容原点（scroll=0）记，replay 时再按
         ;; 滚动量平移；可见带仍按实际 SCROLL 裁剪，不会把整篇文档都录进 history。
         (let* ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll)))
