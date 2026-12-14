@@ -48,7 +48,7 @@
 
 ## 测试
 
-`eikonal.math/tests/check-math-physics.lisp` 同时审这一层（目录 + 构造器）与
+`tests/check-math-physics.lisp` 同时审这一层（目录 + 构造器）与
 physics 命令。
 
 ## 依赖

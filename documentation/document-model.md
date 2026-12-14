@@ -143,11 +143,11 @@
 | `:rich-text` | `rich-text-object` 或带属性的 `text-run` | core |
 | `:placeholder` | `placeholder-object` | core 占位：缺 provider / 未登记操作符 / 运行时失败 |
 | `:foreign` | `foreign-object`（`placeholder-object` 的兼容子类） | EF1 前的缺包占位名 |
-| `:math-formula` | `formula`（math 包） | 插件注册 |
+| `:math-formula` | `formula`（core math 子系统） | 子系统注册 |
 | `:link` | `hyperlink-object`（core 的 `eikonal.hyperlink`） | core 注册 |
-| `:image` | `image-object`（eikonal.image 子系统，随 eikon 分发） | 插件注册 |
+| `:image` | `image-object`（core eikonal.image 子系统） | 子系统注册 |
 
-core 只定义 `rich-text-object` 这个 marker；math/image 的类由各自包定义，并在加载时
+core 只定义 `rich-text-object` 这个 marker；math/image 的类由各自子系统定义，并在加载时
 调用 `register-document-object-kind` 登记自己的 kind。`document-object-kind` 给代码
 一个不依赖扩展包的共同词汇。额外的内省字段走 `document-object-details`
 （默认 NIL）：对象自己返回 plist，platform 的节点摘要把它并进去，core 不按包名探测。
@@ -401,7 +401,8 @@ code/gui/clim-esa/base/
 code/typesetting/       eikonal.typesetting：盒、断行、布局、查询
   document.lisp           只读 document 窗格
 code/rich-text/                                     富文本核心
-../eikonal.math|image|markdown/                     具体对象/模式（可选包）
+code/eikon/ + code/math/                            eikon/math/image/sketch（core 内置）
+../eikonal.markdown/                                Markdown 可选包
 ```
 
 原则：document 层不认识 CLIM；base 只做适配（Cluffer 已删）；GUI 只投影；扩展用

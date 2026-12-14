@@ -63,7 +63,7 @@
         (format out "~%## 不在这张表里的~%~%")
         (format out "- **渲染层**：`eikonal.clim` / `eikonal.sdl2` 在隔壁 `../eikonal.clim/`，本仓只依赖。~%")
         (format out "- **聊天后端**：`eikonal.harness` 在隔壁 `../eikonal.harness/`，`eikonal.chat.harness` 是同进程桥。~%")
-        (format out "- **六个可安装包**：`eikonal.markdown` / `math` / `eikon` / `pdf` / `ebib` / `latex`（`eikonal.image` 自 MG1 起随 `eikon` 分发），见 ")
+        (format out "- **四个可安装包**：`eikonal.markdown` / `pdf` / `ebib` / `latex`（eikon、math、image、sketch 已在 core 仓内），见 ")
         (format out "[package-index.md](package-index.md)。~%")
         (format out "- **收编部件**：`text-editing/`、`utilities/print-items/` 各有自己的 `.asd`，按 vendored 依赖处理。~%")
         (format out "- **测试系统**：`eikonal.test`、`eikonal.checks`、`eikonal.*/tests` 只服务 `make test`，不参与运行时分层。~%~%")

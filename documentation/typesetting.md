@@ -164,7 +164,7 @@ layout-line-range-for-node ; 节点占的页级行区间（测试/诊断）
 
 ## 6. math 互操作
 
-`../eikonal.math` 的 `formula` 已实现 `inline-object-metrics` / `draw-inline-object`。
+`code/math/` 的 `formula` 已实现 `inline-object-metrics` / `draw-inline-object`。
 GUI 的 `typeset-node` 方法把任意 `inline-object` 转成 `typeset-object-box`，公式与图片
 因此参与行内基线；`inline-object-metrics` 保持原接口。TeX 盒直接转成
 `hbox`/`vbox`/`rule` 的细粒度适配已经落地（math 的 `inline-object-typeset-box` 直接

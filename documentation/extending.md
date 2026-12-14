@@ -366,11 +366,12 @@ my-archive/
 
 ### 6.1 同级 checkout 开发
 
-拆分后的包仓库与 `eikonal/` 并列：
+拆分后的四个可安装包仓库与 `eikonal/` 并列（eikon/math/image/sketch 已在 core
+仓内，不再是同级 checkout）：
 
 ```text
-../eikonal.markdown/   ../eikonal.math/
-../eikonal.eikon/      ../eikonal.pdf/      ../eikonal.ebib/
+../eikonal.markdown/   ../eikonal.pdf/
+../eikonal.ebib/
 ../eikonal.latex/
 ```
 

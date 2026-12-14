@@ -2,7 +2,7 @@
 """gen-manifest.py --- one generated manifest for E1.
 
 Aggregates facts that used to live in separate documents: the project index
-(systems/files), the API counts, the six package manifests, and a documentation
+(systems/files), the API counts, the four package manifests, and a documentation
 count.  It is *generated*: edit the sources, not this file.
 
 Usage: python3 tools/gen-manifest.py [--check]
@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "documentation" / "project-index.sexp"
 API = ROOT / "documentation" / "api-counts.sexp"
 OUT = ROOT / "documentation" / "manifest.sexp"
-PACKAGES = ("eikonal.math", "eikonal.pdf", "eikonal.latex",
-            "eikonal.markdown", "eikonal.eikon", "eikonal.ebib")
+PACKAGES = ("eikonal.pdf", "eikonal.latex",
+            "eikonal.markdown", "eikonal.ebib")
 
 
 def read(path: Path) -> str:

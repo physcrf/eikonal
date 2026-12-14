@@ -489,24 +489,24 @@ document model / transaction / paths / api-surface（合计 382 条；2026-12-07
 生成符号表要一份 TeXmacs 源码：`--mogan /path/to/TeXmacs` 或 `MOGAN_SOURCE=...`；
 它不入库。
 
-- `generate-symbols.py` → `../eikonal.math/symbols.lisp`：名字 → 原子类/字体/码位。
+- `generate-symbols.py` → `../code/math/symbols.lisp`：名字 → 原子类/字体/码位。
   数据来自 TeX Live 的 `fontmath.ltx`、`unicode-math-table.tex`，以及墨干（Mogan）源码里的
   TeXmacs 编码表（主表 + 别名表）。函数名（`sin`/`lim`…）也按 TeXmacs 的
   `Unary-operator-textual-symbol` / `Binary-operator-symbol` / `N-ary-operator-symbol`
   分类生成。
-- `generate-cm-metrics.py` → `../eikonal.math/cm-metrics.lisp`：真 TFM
+- `generate-cm-metrics.py` → `../code/math/cm-metrics.lisp`：真 TFM
   （`tftopl` 读 cmr/cmmi/cmsy/cmex 的 10/7/5pt）里全部字形的度量，外加两张「引擎按什么
   **挑**字符」的表：`*cm-larger-variants*`（`NEXTLARGER` 链 —— 同一个定界符的各个尺寸）
   与 `*cm-extensible*`（可扩展定界符由哪几块拼）。引擎自带的字体表只覆盖它测试用到的
   字形（cmsy10 只有 0–18、49、112、126），`≤`(20)、`→`(33)、`∈`(50) 取不到度量就是
   **空盒**——符号会静默消失；变体链也只手写了圆括号 `0→16→18`，别的括号因此长不高。
   **读 `tftopl` 的坑**：它的 `O` 是八进制，`NEXTLARGER O 150` 是十进制 104。
-- `generate-symbols-unicode.py` → `../eikonal.math/symbols-unicode.lisp`：CM 没有
+- `generate-symbols-unicode.py` → `../code/math/symbols-unicode.lisp`：CM 没有
   字形、但显示字体画得出来的符号（DejaVu Serif 与 FreeSerif 两张 cmap 都读；FreeSerif
   由 CLIM 以可选家族 `:free-serif` 提供）。同一个脚本还量出「自带尺寸」字形
   （定界符/根号/大运算符等 48 个码位）的**墨迹盒**，`formula.lisp` 用它把字形映射到
   TeX 度量盒。
-- `../eikonal.math/typesetting/tools/gen-glyph-paths.py` → `../eikonal.math/typesetting/glyph-paths.lisp`：从
+- `../code/math/typesetting/tools/gen-glyph-paths.py` → `../code/math/typesetting/glyph-paths.lisp`：从
   本机的 `latinmodern-math.otf` 抽出「没有 Unicode 码位」的轮廓（MATH 表的各档尺寸 +
   可扩展件的拼块），`formula.lisp` 用它把**定界符**画成 CM 自己的设计（`M L H V C Z`
   的绝对路径，采样展平后交给 `draw-polygon*`）。`BASES` 决定抽哪些基码 ——

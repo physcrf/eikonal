@@ -1,6 +1,6 @@
 # eikonal.editor.api（包 API）
 
-六个同级包面向编辑器的公共 API（E2，2026-12-04：**扶正 editor.api**）。
+四个同级包与 core 内文档子系统面向编辑器的公共 API（E2，2026-12-04：**扶正 editor.api**）。
 `eikonal.api` 是 headless 核心协议层，不是第二个编辑器 API；这里没有 tier 表，
 下面只是当前导出面的盘点。
 

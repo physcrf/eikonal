@@ -41,15 +41,24 @@
 | 公共 API | `eikonal.editor.api` | `code/api/editor/` | `eikonal.base`, `eikonal.chat`, `eikonal.document`, `eikonal.editor`, `eikonal.editor.base`, `eikonal.editor/surface`, `eikonal.package`, `eikonal.page`, `eikonal.theme`, `eikonal.typesetting` |
 | 工具 | `eikonal.project` | `code/project/` | `eikonal.conditions` |
 | 其他 | `eikonal.appearance` | `code/appearance/` | `eikonal.conditions` |
+| 其他 | `eikonal.eikon` | `code/eikon/` | `eikonal.api`, `eikonal.document`, `eikonal.editor.api` |
+| 其他 | `eikonal.eikon.book` | `code/eikon/` | `eikonal.eikon`, `eikonal.eikon.generic` |
+| 其他 | `eikonal.eikon.generic` | `code/eikon/` | `eikonal.eikon` |
 | 其他 | `eikonal.export` | `code/export/` | `eikonal.base`, `eikonal.document`, `eikonal.theme`, `eikonal.typesetting`, `eikonal.typesetting.clim` |
-| 其他 | `eikonal.export/latex` | `code/export/` | `eikonal.document`, `eikonal.export` |
+| 其他 | `eikonal.export/latex` | `code/export/` | `eikonal.document`, `eikonal.eikon`, `eikonal.export`, `eikonal.image`, `eikonal.math` |
 | 其他 | `eikonal.focus` | `code/focus/` | — |
+| 其他 | `eikonal.image` | `code/eikon/` | `eikonal.api`, `eikonal.editor.api`, `eikonal.eikon`, `eikonal.page`, `eikonal.sketch`, `eikonal.typesetting` |
+| 其他 | `eikonal.math` | `code/math/` | `eikonal.api`, `eikonal.document`, `eikonal.editor.api`, `eikonal.eikon`, `eikonal.focus`, `eikonal.presentation` |
+| 其他 | `eikonal.math.base` | `code/math/base/` | `eikonal.math` |
+| 其他 | `eikonal.math.physics` | `code/math/physics/` | `eikonal.math.base`, `eikonal.page` |
+| 其他 | `eikonal.math/typesetting-tests` | `code/math/` | `eikonal.math` |
+| 其他 | `eikonal.sketch` | `code/eikon/` | `eikonal.eikon` |
 
 ## 不在这张表里的
 
 - **渲染层**：`eikonal.clim` / `eikonal.sdl2` 在隔壁 `../eikonal.clim/`，本仓只依赖。
 - **聊天后端**：`eikonal.harness` 在隔壁 `../eikonal.harness/`，`eikonal.chat.harness` 是同进程桥。
-- **六个可安装包**：`eikonal.markdown` / `math` / `eikon` / `pdf` / `ebib` / `latex`（`eikonal.image` 自 MG1 起随 `eikon` 分发），见 [package-index.md](package-index.md)。
+- **四个可安装包**：`eikonal.markdown` / `pdf` / `ebib` / `latex`（eikon、math、image、sketch 已在 core 仓内），见 [package-index.md](package-index.md)。
 - **收编部件**：`text-editing/`、`utilities/print-items/` 各有自己的 `.asd`，按 vendored 依赖处理。
 - **测试系统**：`eikonal.test`、`eikonal.checks`、`eikonal.*/tests` 只服务 `make test`，不参与运行时分层。
 

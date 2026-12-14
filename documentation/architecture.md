@@ -87,8 +87,8 @@ agent 侧的自省规划见 eikonal.harness 的 `docs/history/2026-12-harness-hi
    image 里求值；这是明确的例外，不是把语言支持搬回核心。
 2. **公共 API 是包契约**：新包依赖 `eikonal.api`，document 节点协议可直接依赖
    `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 这类内部符号；
-   清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown / math / eikon / pdf / ebib / latex；image 自 MG1 起随
-eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
+   清单里的 `:API-VERSION` 对不上就拒绝加载。可安装包（markdown / pdf / ebib / latex）
+   都声明 `eikonal.api`；eikon、math、image、sketch 已在 core 仓内；rich-text、hyperlink、smex 已入核
    （`code/rich-text/`、`code/smex/`），直接依赖 editor.base / clim；`eikonal.lisp-mode`
    也随核心，不走包清单。
 3. **Document 是唯一编辑契约与语义真相**：所有内容修改走 document 事务；正文、对象、
@@ -106,8 +106,8 @@ eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
 社区」的过渡状态。** 下面这些取舍都由它推出；要改变它，先改这一节，再改代码。
 项目的成功标准是作者自己的日常使用与可维护性，不是用户数、star 数或第三方包数量。
 
-- **不为第三方兼容性付费。** `eikonal.api` 是六个同级包与作者自己的共享边界，不是对外承诺。
-  破坏性改动直接改调用点、六个包同步升版，不保留弃用周期，也不写 shim。清单里的
+- **不为第三方兼容性付费。** `eikonal.api` 是四个同级包与作者自己的共享边界，不是对外承诺。
+  破坏性改动直接改调用点、四个包同步升版，不保留弃用周期，也不写 shim。清单里的
   `:API-VERSION` 仍保留 —— 它挡的是「包要求比核心新」的误加载，不是兼容承诺。
 - **不为假想的贡献者做流程，也不设门禁。** 不接 CI、不做多平台构建矩阵、不写
   贡献者指南、不要求「绿灯才能提交」。本地 `make test` / `make smoke` /
@@ -165,9 +165,10 @@ eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
   eikonal.chat / eikonal.chat.harness   聊天模型与可选后端
   eikonal.package + eikonal.api         归档/依赖/安装 + 运行时发现/生命周期 + 公共 API
   eikonal.theme                         命名 face 与可加载主题
-  eikonal.math / markdown               可选包（同级 checkout；image 随 eikon）
+  eikonal.markdown                      可选包（同级 checkout）
+  eikonal.eikon / math / image / sketch core 内置文档与内容子系统
   eikonal.rich-text                     核心内容样式系统
-  eikonal.math.typesetting              math 包私有的 TeX 数学排版引擎
+  eikonal.math.typesetting              math 子系统私有的 TeX 数学排版引擎
   eikonal.project                       ASDF 图/文件元数据查询（开发工具，按需加载）
 ```
 
@@ -198,12 +199,12 @@ eikon 分发）都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核
 | 宿主 Lisp | `eikonal.lisp-mode` | `.lisp` / `.asd` 模式、reader、`in-package` 跟踪、eval-defun 边界、font-lock/结构高亮、`mode-indent-line` 缩进；核心自带，不走包清单 |
 | GUI | `eikonal.editor.base`、`eikonal.editor` | document surface、布局（`frame-layout` 宽度模型 + `relayout-frame` 唯一入口）、命令表、模式接线、文件、帮助、聊天面板、包 UI |
 | 聊天 | `eikonal.chat`、`eikonal.chat.harness` | 会话模型/后端协议（GUI 依赖）；harness 是可选后端 |
-| 包系统 | `eikonal.package`、`eikonal.api`、`../eikonal.math/markdown` | 归档/依赖/安装、运行时发现/生命周期、公共 API、可选包（image 随 eikon） |
+| 包系统 | `eikonal.package`、`eikonal.api`、`eikonal.markdown`（同级包） | 归档/依赖/安装、运行时发现/生命周期、公共 API；eikon/math/image/sketch 已入 core |
 | 主题 | `eikonal.theme` | face 与主题 |
 | 排版 | `eikonal.typesetting` | 文本盒模型、度量、断行、索引、查询（不依赖 CLIM） |
 | 排版绘制 | `eikonal.typesetting.clim` | CLIM 后端：`clim-metrics`、样式上下文、`render-text`、`paint-typeset-layout`、行内对象与块框；GUI 与导出共用，不依赖 editor |
 | 输出 | `eikonal.export`（`code/export/`） | 已排版 layout → PNG/SVG/LaTeX 文件；页面模型、行分页、离屏 raster 与 SVG painter；LaTeX 语义投影薄封装 |
-| 数学排版 | `eikonal.math` 的 `typesetting/` 模块 | TeX 盒树、sp 定点几何、SVG 输出（math 私有） |
+| 数学排版 | core `eikonal.math` 的 `typesetting/` 模块 | TeX 盒树、sp 定点几何、SVG 输出（math 子系统私有） |
 | 工具 | `eikonal.project` | ASDF 图 + 文件元数据（文件头/包/顶层定义）的按需查询面；开发工具，不参与运行时分层，第一次查询时才加载 |
 
 逐系统的依赖边（含 `eikonal.editor/*` 子系统与 `eikonal.project`）由 `make systems` 从
@@ -358,7 +359,7 @@ kind 由对应包在加载时登记。
 `eikonal.math.typesetting` 逐过程对照 `tex.web`：节点模型、盒打包、可伸缩定界符、
 `mlist_to_hlist`、数学间距；几何用 sp 定点整数，输出 TeX 盒树或 SVG。
 `eikonal.math` 把公式做成行内对象，用 CLIM 遍历盒树绘制。它是独立库，见
-[../../eikonal.math/typesetting/README.md](../../eikonal.math/typesetting/README.md)。
+[../code/math/typesetting/README.md](../code/math/typesetting/README.md)。
 
 ## 4. 包与运行时
 
@@ -420,12 +421,12 @@ kind 由对应包在加载时登记。
 包的公开入口是 `eikonal.api`；document 节点协议可以直接依赖 `eikonal.document`
 （它是 document 协议层，不是 `eikonal.base` / `editor.base` 内部系统）。CLIM 自己的
 公开 API 仍可直接用；`eikonal.base` / `eikonal.editor.base` 是内部系统，包不许引用。
-六个可安装包（markdown / math / eikon / pdf / ebib / latex；image 自 MG1 起随 eikon 分发）
+四个可安装包（markdown / pdf / ebib / latex；eikon、math、image、sketch 已在 core 仓内）
 都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核，直接依赖 editor.base /
 clim。公共 API 已导出 inline-object、decoration、document 模型与 renderer 协议。
 
 **边界现状（2026-12-01）**：跨仓 `check-package-api-boundary` 已退役，`make packages`
-不再检查六个包的 `::`；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。
+不再检查四个包的 `::`；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。
 markdown 等包直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界。
 
 **分层按个人工作室口径（2026-11-07 收缩）**：`:stable` 只覆盖被两个以上包共用、

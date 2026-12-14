@@ -208,7 +208,7 @@ document
 > 节点辅助（identity/路径定位、内部坐标、提交、选区 range）仍在
 > `formula-nodes.lisp`。
 
-`eikonal.math/formula-nodes.lisp` + `tests/check-formula-nodes.lisp`（18 项，随
+`code/math/formula-nodes.lisp` + `tests/check-formula-nodes.lisp`（18 项，随
 `make test` 跑）。落地的范围**只有只读节点树与文本坐标**，文档表示、撤销、排版都没动。
 
 - **节点**：`formula-node`（`node-kind` = `:FORMULA`）包着现有公式对象；根是表达式树
@@ -423,7 +423,7 @@ core 新增两个通用原语（`eikonal.editor.base`，经 `eikonal.api` 导出
 **L5 第一片（✅ 2026-11-26）**：`eikonal.math:formula-break-pieces` 落地——纯函数，
 给定公式与最大宽度，把顶层 `seq` 按二元/关系算符切成断点单元（算符留在行尾），
 返回 `formula-piece` 的 `start/end/x/width/height/depth`；宽度够或非顶层 seq 时返回
-NIL。`eikonal.math/tests/check-l5-break.lisp` 9 项。
+NIL。`code/math/tests/check-l5-break.lisp` 9 项。
 
 **L5 第二片（✅ 2026-11-26，默认关闭）**：core 侧接缝已落地——
 `inline-object-break-pieces` / `paint-inline-object-piece` 协议、
@@ -503,7 +503,7 @@ piece，逐像素检查墨迹不超出裁剪右缘（4 项，原 `dev/audits/che
 ### 4. 风险与对策
 
 - **往返保真**：公式子树 → TeXmacs/Markdown 序列化必须逐字回写未改部分。对策：根节点
-  保留原文，只有被事务改到的子式重新生成；在 `eikonal.math/tests/` 增一条子式往返
+  保留原文，只有被事务改到的子式重新生成；在 `code/math/tests/` 增一条子式往返
   用例（未改子式逐字相等）。
 - **缓存失效**：节点身份变化会让段落缓存整体失效。对策：未改动子式保持 `eq`，
   事务只替换被编辑路径上的节点；2026-11-23 起段落缓存还按节点/对象编辑指纹只失效

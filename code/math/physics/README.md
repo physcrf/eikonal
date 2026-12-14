@@ -10,7 +10,7 @@
 （`SEQ`/`VAR`/`FRAC`/`SUP`/`DELIM`/`MID`/`OPERATOR`/`SPACING`/`RELATION`）构造
 基本节点，因此排版、LaTeX 导出、MathML 导出、页面存盘都不需要为本系统写新方法。
 
-状态：第一片（2026-11-27）—— 命令、页面构造器、审计（`eikonal.math/tests/check-math-physics.lisp`，44 项）
+状态：第一片（2026-11-27）—— 命令、页面构造器、审计（`tests/check-math-physics.lisp`，44 项）
 已落地；键入层（`C-c C-\` 补全、模板调色板）尚未接，见「缺口」。
 
 ## 系统
@@ -76,10 +76,10 @@
 ## 构建与测试
 
 ```lisp
-(asdf:load-asd #p"…/eikonal.math/physics/eikonal.math.physics.asd")
+(asdf:load-asd #p"…/eikonal/code/math/physics/eikonal.math.physics.asd")
 (asdf:load-system "eikonal.math.physics")
 ```
 
 ```sh
-cd ../eikonal.math/tests && sbcl --non-interactive --load check-math-physics.lisp
+cd code/math/tests && sbcl --non-interactive --load check-math-physics.lisp
 ```

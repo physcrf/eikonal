@@ -1,15 +1,15 @@
 # eikon 模式（`.eikon` 全量文档）
 
 > 状态：current；最后核对：2026-12-07（PF1.4：写端产 `(preamble …)` 新格式；旧 `;;;` 读路径 PF1.5 删）。
-> 实现：`../eikonal.eikon/`（普通运行时包）；核心只保留 document / session /
-> 页面 codec 框架与文档格式注册表。
+> 实现：`../code/eikon/`（UD3 起并入 core，系统名 `eikonal.eikon` 保留）；
+> eikonal 核心只提供 document / session / 页面 codec 框架与文档格式注册表。
 > 历史规划见 [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)。
 
 ## 0. 一句话
 
 `.eikon` 是 eikonal 自己的全量文档：**一棵 document tree 是内容真相**，写成一个
 可运行的 Lisp 页面；可以放富文本、公式、图片、链接、嵌入文档和块。模式、格式与命令
-由 `eikonal.eikon` 包提供，核心不认识 `.eikon` 这个后缀。
+由 core 的 `eikonal.eikon` 文档系统提供；eikonal 核心自身不硬编码 `.eikon` 这个后缀。
 
 `.eikon` 与 `.md` 是同一套 document 模型的两种 codec，不是两套模型；差异在
 mode / capabilities / view。
@@ -353,7 +353,7 @@ display 公式独占一行并居中，离开后按 Enter 新建的行回到左�
 - [document-model.md](document-model.md)：节点/事务/位置
 - [document-contract.md](document-contract.md)：写路径与唯一真相
 - [mode-system.md](mode-system.md)：mode / capabilities / session
-- [package-index.md](package-index.md)：六个可安装包
+- [package-index.md](package-index.md)：四个可安装包
 - [archive/2026-11-BK1-eikon-styles.md](archive/2026-11-archive-batch5.tar.gz)：style 分层与书籍规模（generic/book，completed：窗口判据 P0–P2）
 - [archive/2026-11-EL1-eikon-large-files.md](archive/2026-11-archive-batch5.tar.gz)：单文件大文档 20MB+（行索引/惰性盒、流式存，completed：P0–P5）
 - [archive/2026-11-archive-batch2.tar.gz](archive/2026-11-archive-batch2.tar.gz)：P2.6 历史规划
@@ -413,8 +413,8 @@ numeric/author-year 显示 provider；文献条目身份是 `(book database, key
         :params (:amplitude 80) :alt "wave demo")
 ```
 
-- 编程模型在 `eikonal.image` 的子系统 `eikonal.sketch`（`eikonal.eikon/image/sketch/`，
-  系统定义 `eikonal.eikon/eikonal.sketch.asd`）：只依赖 `eikonal.clim`，
+- 编程模型在 `eikonal.image` 的子系统 `eikonal.sketch`（`code/eikon/image/sketch/`，
+  系统定义 `code/eikon/eikonal.sketch.asd`）：只依赖 `eikonal.clim`，
   没有 SDL2/OpenGL、没有第二个事件循环、没有外挂进程。`defsketch` 生成类，body 是
   每帧的 `draw`；`setup`/`update` 可选。笔/颜色/形状/变换映射到 CLIM 图元：
   `make-pen`、`with-pen`/`with-fill`/`with-stroke`/`no-fill`/`no-stroke`、

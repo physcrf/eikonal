@@ -1,4 +1,4 @@
-# eikonal.image（eikonal.eikon 的图片与 sketch 子系统）
+# eikonal.image（core eikonal.eikon 的图片与 sketch 子系统）
 
 eikonal 的图片对象：文档里的 `image-object`，按路径延迟解码，缺图时画占位框；
 APNG 在 document surface / document window 里按帧时钟自动播放。
@@ -9,16 +9,14 @@ APNG 在 document surface / document window 里按帧时钟自动播放。
 
 > 状态：current；最后核对：2026-12-11（SK2）。
 >
-> **MG1（2026-12-03）**：本子系统原先是对等的 `eikonal.image` checkout 与可安装包，
-> 现在随 `eikonal.eikon` 一起分发：系统定义在同级 `../eikonal.image.asd`，源码在
-> `image/`，测试在 `../tests/check-image*.lisp`。系统名与 Lisp 包名都保留
-> `eikonal.image`，`eikonal.pdf`、`eikonal.markdown` 与 core 聊天的可选 APNG
-> 照旧按系统名加载；不再有独立的 `image` 运行时包。
+> **UD3（2026-12-14）**：本子系统随 core 的 eikonal 仓分发（`code/eikon/image/`）。
+> 系统定义在 `../eikonal.image.asd`，测试在 `../tests/check-image*.lisp`；系统名与
+> Lisp 包名保留 `eikonal.image`。`eikonal.eikon` 也在 core，不再有同级 eikon/image
+> checkout 或包清单；`eikonal.pdf`、`eikonal.markdown` 与 core 聊天仍按系统名加载。
 
 - Lisp 包名：`eikonal.image`、`eikonal.sketch`（sketch 子系统）
-- ASDF 系统：`eikonal.image`（依赖 `eikonal.sketch`），随 `eikonal.eikon` 清单分发
-- 清单：`../eikonal-package.sexp` 的 `:systems` 含 `eikonal.image` 与 `eikonal.sketch`
-- 包索引：[../../eikonal/documentation/package-index.md](../../eikonal/documentation/package-index.md)
+- ASDF 系统：`eikonal.image`（依赖 `eikonal.sketch`），随 core eikonal 分发
+- 包索引：[../../../documentation/package-index.md](../../../documentation/package-index.md)
 - 源码：`packages.lisp`、`provider.lisp`、`animation.lisp`、`apng.lisp`、
   `image.lisp`、`svg.lisp`、`dsl.lisp`；sketch 在 `sketch/`（系统定义
   `../eikonal.sketch.asd`）
@@ -106,7 +104,7 @@ DSL 是数据，不 eval：`*read-eval* nil`，只接受 `drawing` / `rect` / `c
 ## 依赖
 
 - SBCL 与同级 `eikonal` checkout（提供 `eikonal.api`、`eikonal.clim`）；
-- 测试需要 Quicklisp（从 `eikonal.eikon/tests/` 看，`../../eikonal/dev/bootstrap.lisp`
+- 测试需要 Quicklisp（从 `code/eikon/tests/` 看，`../../../dev/bootstrap.lisp`
   会加载工作区的 setup）；
 - 真正显示像素——包括 APNG——还需要可选后端 `eikonal.clim.bitmaps`，它不是硬依赖。
 
@@ -121,7 +119,7 @@ DSL 是数据，不 eval：`*read-eval* nil`，只接受 `drawing` / `rect` / `c
 
 ## 安装 / 加载
 
-图片随 `eikonal.eikon` 可安装包分发，不再有独立的 `image` 包清单或安装目录。两种加载方式：
+图片随 core eikonal 分发，不再有独立的 `image` 包清单或安装目录。两种加载方式：
 
 ```lisp
 ;; 只要图片子系统（eikonal.pdf / eikonal.markdown / core 聊天都这么用）
@@ -163,22 +161,22 @@ M-x load-package eikon
 
 ## 测试
 
-测试在 `eikonal.eikon` checkout 的 `tests/` 里，和 eikon 的检查共用入口：
+测试在 core 的 `code/eikon/tests/` 里，和 eikon 的检查共用入口：
 
 ```sh
-make -C .. test          # eikonal.eikon 的全部 tests/check-*.lisp
+dev/run-package-tests.sh --repo code/eikon --sbcl sbcl --mode files --summary
 ```
 
-或单独跑（从 `eikonal.eikon/` 根目录）：
+或从 eikonal 根目录单独跑：
 
 ```sh
-sbcl --non-interactive --load tests/check-image.lisp
-sbcl --non-interactive --load tests/check-image-apng.lisp
-sbcl --non-interactive --load tests/check-image-render.lisp
-sbcl --non-interactive --load tests/check-image-provider.lisp
+sbcl --non-interactive --load code/eikon/tests/check-image.lisp
+sbcl --non-interactive --load code/eikon/tests/check-image-apng.lisp
+sbcl --non-interactive --load code/eikon/tests/check-image-render.lisp
+sbcl --non-interactive --load code/eikon/tests/check-image-provider.lisp
 ```
 
-测试需要同级的 `eikonal` checkout（提供 `dev/bootstrap.lisp`）。测试文件显式
+测试需要 eikonal core checkout（提供 `dev/bootstrap.lisp`）。测试文件显式
 `asdf:load-asd` 本仓库的 `eikonal.image.asd` 后再 `asdf:load-system`，只测普通
 ASDF 系统；不使用 `eikonal.package:load-package`（清单里的命令/生命周期一致性
 在 eikon 的 `tests/check-eikon-package.lisp` 覆盖）。
@@ -191,7 +189,7 @@ ASDF 系统；不使用 `eikonal.package:load-package`（清单里的命令/生�
 ## 目录
 
 ```text
-../eikonal.image.asd    系统定义（顶层 .asd，随 eikonal.eikon 包分发）
+../eikonal.image.asd    系统定义（core code/eikon 顶层 .asd）
 image/packages.lisp     包与导出
 image/provider.lisp     格式 provider 注册表
 image/animation.lisp    image-animation、时间 → 帧

@@ -1,6 +1,6 @@
 ;;; 启动时的包初始化与自动加载。
 ;;;
-;;; 默认只加载用户显式选择的包（:selected，Q2.1 A：核心可用、六包按需）；
+;;; 默认只加载用户显式选择的包（:selected，Q2.1 A：核心可用、四包按需）；
 ;;; 也可配置为 :none / :all，
 ;;; 落在 <package-directory>/auto-load.sexp。
 (cl:in-package #:eikonal.package)
@@ -113,7 +113,7 @@
 
 由编辑器开窗时在装载 init-file 之后调用（RUN-PACKAGE-STARTUP）；包系统没被加载
 时不会被调用。`EIKONAL_RUN=0` 的 headless 构建只加载系统，不跑这里。
-默认模式是 :selected（H2 Q2.1 A：核心可用、六包按需）；`:all` 会执行工作区里
+默认模式是 :selected（H2 Q2.1 A：核心可用、四包按需）；`:all` 会执行工作区里
 发现的包代码，工作区需可信。环境变量 `EIKONAL_PACKAGE_AUTO_LOAD` 可临时覆盖
 :none/:selected/:all。
 "

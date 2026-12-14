@@ -3,10 +3,9 @@
 TeX 数学排版包：公式是文档里的行内对象，尺寸由自带的 TeX 引擎算出，
 绘制走 CLIM。
 
-这是 `eikonal` 的普通运行时包，取代原 `eikonal/code/builtin-packages/math/` 的内置
-副本（内置副本已删除）。仓库根就是包目录，
-可以单独构建、单独测试、按 `eikonal-package.sexp` 安装；包索引见
-[../eikonal/documentation/package-index.md](../eikonal/documentation/package-index.md)。
+这是 core eikonal 的数学子系统（UD3 起并入 core，源码在 `code/math/`）；系统名
+`eikonal.math` 保留，不再有可安装包清单或同级 checkout。文档索引见
+[../../documentation/package-index.md](../../documentation/package-index.md)。
 
 > 本文按日期累积，文中的检查数与测试脚本数是**当时快照**；当前事实以
 > `make test` 的输出与代码为准。
@@ -164,7 +163,6 @@ make test
 | `tests/typesetting/` | TeX 引擎 fiveam 套件（`eikonal.math/typesetting-tests`） |
 | `tests/check-math-physics.lisp` | 基本命令库 + `eikonal.math.physics`（`physics/`）的审计（44 项） |
 | `tests/check-math-punctuation.lisp` | 标点字形：cmmi 58/59 是 . 与 ,，不是 ASCII 的 : 与 ;（6 项） |
-| `eikonal-package.sexp` | 运行时包清单 |
 | `eikonal.math.asd` | ASDF 系统定义 |
 
 三个生成文件（`cm-metrics.lisp` / `symbols.lisp` / `symbols-unicode.lisp`）由核心
@@ -409,8 +407,8 @@ TeXmacs 的数学输入同时承担**精确语义编辑**：结构、隐式乘�
   `\prime`、`\dagger`、`\leq` 走真实数学字形，而不是把槽位号当码位画。撇号统一用
   U+2032（数学字体）并按 `*PRIME-SHEAR*` 做水平剪切；斜体上的重音/横线按
   `*ACCENT-ITALIC-SKEW*` 额外右移。两者都是绘制参数，不影响节点数据。
-- **版本语义**：ASDF 系统版本（1.0.0）、`eikonal-package.sexp` 的
-  `:version`/`:api-version` 与公式值形式的 `:version`（当前 1）是三个独立的东西；
+- **版本语义**：ASDF 系统版本（1.0.0）与公式值形式的 `:version`（当前 1）是独立的
+  东西；
   公式形式版本只描述 `.eikon` 里 math 值的读写兼容，不随包版本自动递增。
 - 公式节点的契约在构造器/节点类：每个构造器校验槽位，`typeset-node` 与
   `node->form` 按类分派。`(frac a)`、`(matrix a)` 这类在排版前就报带类型/路径的

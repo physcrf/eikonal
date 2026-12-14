@@ -6,8 +6,6 @@
 ;;; 文本、注解范围、块结构是否都还在」，失败时打印第一处差异。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
-(asdf:load-asd (merge-pathnames "../../eikonal.eikon/eikonal.eikon.asd"
-                                (uiop:pathname-directory-pathname *load-truename*)))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.eikon" :silent t))
 

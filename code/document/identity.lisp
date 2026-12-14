@@ -5,7 +5,7 @@
 ;;;; 永远解析不到（悬空语义正确），id 递增且永不复用。
 ;;;;
 ;;;; 需要「替换实例但仍是同一逻辑物」的类覆盖 DOCUMENT-OBJECT-IDENTITY：公式用
-;;;; FORMULA-IDENTITY（跨 replace 复制），见 eikonal.math/formula.lisp。
+;;;; FORMULA-IDENTITY（跨 replace 复制），见 code/math/formula.lisp。
 (cl:in-package #:eikonal.document)
 
 (defvar *document-object-identity-counter* 0

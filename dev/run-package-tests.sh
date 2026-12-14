@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run-package-tests.sh --- one test runner for the sibling package checkouts.
 #
-# The six package repos used to hand-roll the same shell loop in their
+# The four package repos used to hand-roll the same shell loop in their
 # Makefiles, with four different pass/fail rules.  This script is the one
 # implementation; each Makefile only names its mode and system.
 #

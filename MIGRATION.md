@@ -17,7 +17,7 @@
 | cl-sdl2 | [`../eikonal.clim/sdl2/`](../eikonal.clim/sdl2) | SDL2 的 Lisp 绑定（2026-10-25 并回 CLIM 仓） |
 | esclados | [`../eikonal.clim/esa/`](../eikonal.clim/esa) | ESA 应用框架（已迁入 CLIM 仓） |
 | text.editing | [`text-editing/`](text-editing) | 文本编辑操作协议 |
-| typesetting | [`../eikonal.math/typesetting/`](../eikonal.math/typesetting/) | 数学排版引擎（已并入 math） |
+| typesetting | [`code/math/typesetting/`](code/math/typesetting/) | 数学排版引擎（已并入 math） |
 | utilities.print-items | [`utilities/print-items/`](utilities/print-items) | 对象摘要打印库 |
 
 TeXmacs 只在生成数学符号表时作只读参考，不入库、不参与构建。

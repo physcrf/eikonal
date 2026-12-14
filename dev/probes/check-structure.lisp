@@ -1,6 +1,6 @@
 ;;; check-structure.lisp --- eikonal dependency-closure probe（手动，不是门禁）
 ;;;
-;;;   sbcl --non-interactive --load dev/check-structure.lisp
+;;;   sbcl --non-interactive --load dev/probes/check-structure.lisp
 ;;;
 ;;; This is deliberately *not* the workspace gate.  It proves only what the
 ;;; editor itself needs:
@@ -8,15 +8,15 @@
 ;;;   1. eikonal.editor builds from the local checkouts;
 ;;;   2. eikonal.chat.harness loads the harness systems it names, not the
 ;;;      whole eikonal.harness umbrella;
-;;;   3. the editor image loads neither harness umbrella and has no
-;;;      language/package runtime;
+;;;   3. the editor core loads eikonal.eikon + package runtime but no
+;;;      content subsystems (math/image/markdown) or harness umbrella;
 ;;;   4. the document protocol still projects an empty buffer.
 ;;;
 ;;; The full harness core/host umbrellas belong to dev/check-workspace.lisp,
 ;;; run by anything automatic.  Keeping the scopes apart means a
 ;;; work-in-progress harness system cannot block an editor change.
 (cl:in-package #:cl-user)
-(load (merge-pathnames "bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (defparameter *checks* 0)
 (defparameter *failures* 0)
@@ -43,12 +43,13 @@
 
 (handler-bind ((warning #'muffle-warning))
   (asdf:load-system "eikonal.editor")
-  (asdf:load-system "eikonal.chat.harness"))
+  (asdf:load-system "eikonal.chat.harness")
+  (asdf:load-system "eikonal.eikon"))
 
 (check "document protocol system is loaded" (loaded-p "eikonal.document"))
 (let ((node-count (find-symbol "DOCUMENT-NODE-COUNT" "EIKONAL.DOCUMENT"))
       (plain-text (find-symbol "DOCUMENT-PLAIN-TEXT" "EIKONAL.DOCUMENT"))
-      (make-buffer (find-symbol "MAKE-EMPTY-STANDARD-BUFFER" "EIKONAL.BASE")))
+      (make-buffer (find-symbol "MAKE-EMPTY-TEXT-BUFFER" "EIKONAL.BUFFER")))
   (check "an empty buffer projects to an empty document"
          (let ((buffer (and make-buffer (funcall make-buffer))))
            (and node-count plain-text buffer
@@ -66,8 +67,8 @@
        (and (find-symbol "FIND-CHAT-BACKEND" "EIKONAL.CHAT")
             (funcall (find-symbol "FIND-CHAT-BACKEND" "EIKONAL.CHAT") "harness")))
 
-;;; The core must stay language-neutral: no runtime package and no package
-;;; manager in the editor image unless the caller asked for it.
+;;; UD3: the document stack and package manager are part of the mandatory
+;;; core; content subsystems remain optional.
 (check "rich-text is part of the editor core"
        (loaded-p "eikonal.rich-text"))
 (check "rich-text package exists"
@@ -79,9 +80,12 @@
 (check "fold package exists"
        (not (null (find-package "EIKONAL.FOLD"))))
 
-(dolist (name '("eikonal.package" "eikonal.math"
-                "eikonal.image" "eikonal.markdown"
-                "eikonal.eikon"))
+(check "eikonal package manager is part of the core"
+       (loaded-p "eikonal.package"))
+(check "eikonal.eikon document stack is part of the core"
+       (loaded-p "eikonal.eikon"))
+(dolist (name '("eikonal.math" "eikonal.image"
+                "eikonal.markdown" "eikonal.sketch"))
   (check (format nil "editor image does not load ~a" name)
          (not (loaded-p name))))
 
@@ -93,18 +97,17 @@
        (not (null (find-package "EIKONAL.HYPERLINK"))))
 (check "old link package is absent from the core image"
        (null (find-package "EIKONAL.LINK")))
-(check "eikon package is absent from the core image"
-       (null (find-package "EIKONAL.EIKON")))
-(check "core registers no concrete document format"
-       (and (null (eikonal.base:document-file-p #p"/tmp/x.eikon"))
+(check "eikon package is part of the core image"
+       (not (null (find-package "EIKONAL.EIKON"))))
+(check "core registers the .eikon document format"
+       (and (eikonal.base:document-file-p #p"/tmp/x.eikon")
             (null (eikonal.base:document-file-p #p"/tmp/x.eik"))))
 
-;;; FIND-SYMBOL 的包参数是包指示符：包不存在时会报 PACKAGE-DOES-NOT-EXIST。启动路径
-;;; 必须先 FIND-PACKAGE，否则核心镜像（没有包系统）一启动就崩。
-(check "没有包系统时启动钩子不报错"
-       (eikonal.editor.base::run-package-startup)
+;;; 包系统现在是 core 的一部分；启动路径仍用 FIND-PACKAGE 兜底，EIKONAL_PACKAGES=0
+;;; 时跳过自动加载（见 GUI 的 RUN-PACKAGE-STARTUP）。
+(check "package startup hook is available"
        (and (find-symbol "RUN-PACKAGE-STARTUP" "EIKONAL.EDITOR.BASE")
-            (not (find-package "EIKONAL.PACKAGE"))))
+            (find-package "EIKONAL.PACKAGE")))
 
 (format t "~&@@@ 检查 ~d 项，失败 ~d 项~%" *checks* *failures*)
 (if (zerop *failures*)

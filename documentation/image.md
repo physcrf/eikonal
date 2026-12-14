@@ -6,7 +6,7 @@
 >
 > **IMG1（2026-11-30）**：图片/绘图路线已从本规划延伸并完成（provider facade、
 > SVG 路径/源码、PDF 页、DSL 代码绘图、LaTeX assets）；落地细节以
-> [../../eikonal.eikon/image/README.md](../../eikonal.eikon/image/README.md) 与
+> [../code/eikon/image/README.md](../code/eikon/image/README.md) 与
 > [archive/2026-11-IMG1-image-drawing.md](archive/2026-11-archive-batch5.tar.gz) 为准。
 > 本文 §5 的 PDF 边界仍是设计背景，实际 PDF 屏幕 provider 在 `eikonal.pdf`。
 >
@@ -14,8 +14,11 @@
 > `eikonal.eikon`（系统名与 Lisp 包名保留）；安装/加载按 `eikon` 包，图片命令与
 > teardown 也归 `eikon` 运行时包。
 >
+> **UD3（2026-12-14）**：`eikonal.eikon` 也并入 core（`code/eikon/`）；图片/sketch
+> 随 core 分发，不再有 `eikon` 同级 checkout 或包清单。
+>
 > **SK2（2026-12-11）**：`eikonal.sketch` 也收进 `eikonal.image` 子系统：源码在
-> `eikonal.eikon/image/sketch/`，系统定义 `eikonal.eikon/eikonal.sketch.asd`，
+> `code/eikon/image/sketch/`，系统定义 `code/eikon/eikonal.sketch.asd`，
 > `eikonal.image` 依赖它；sketch 仍只依赖 CLIM，不认识 document/editor。
 
 ## 0. 一句话
@@ -55,11 +58,11 @@
 
 | 层 | 是否默认加载 | 作用 |
 | :--- | :--- | :--- |
-| `eikonal.image` | 是：随 `eikon` 包加载（MG1 起没有独立 `image` 包；`selected` 模式只选 `eikon`） | 图片对象、命令、`.eikon` 形式 |
+| `eikonal.image` | 是：随 core 默认内容加载（UD3 起 `eikon` 在 core；`EIKONAL_CONTENT=0` 可关） | 图片对象、命令、`.eikon` 形式 |
 | `eikonal.clim.bitmaps`（opticl） | 否（不在默认构建），但**首次解码时自动 `asdf:load-system` 一次** | 位图解码（PNG/JPEG/…） |
 
 普通 `./run.sh` 下 `eikon` 包（含图片子系统）已经在；bitmaps 缺省不在镜像里，第一次
-画位图时按需加载，加载失败才降级成占位框（`eikonal.eikon/image/image.lisp` 的
+画位图时按需加载，加载失败才降级成占位框（`code/eikon/image/image.lisp` 的
 `%ensure-bitmap-backend`）。
 **“框架已实现”与“默认能看”现在是同一件事，除非 bitmaps 装不上。**
 
@@ -219,7 +222,7 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
 ## 5. 代码落点
 
 ```
-../eikonal.eikon/          ; MG1 起 image 随 eikonal.eikon 分发
+code/eikon/             ; UD3 起 eikon/image/sketch 都在 core
   eikonal.image.asd        ; serial t
   image/image.lisp         ; 对象、make-load-form、metrics/draw、分派、缓存、命令
   image/animation.lisp     ; image-animation、时间 → 帧
@@ -228,13 +231,12 @@ eikonal 调 `make-pattern-from-bitmap-file` 时不带 `:format`，走的是 opti
   image/dsl.lisp           ; 代码绘图 DSL
   image/packages.lisp
   image/provider.lisp      ; 格式 provider 注册表
-  eikonal-package.sexp     ; eikon 清单的 :systems 含 eikonal.image
 code/gui/clim-esa/
   base/inline-object.lisp   ; 动画行内对象协议
   base/typeset-paint.lisp   ; paint 时的 OBJECT-SINK 收集
   document-surface.lisp     ; surface 动画时钟
   document-window.lisp      ; 独立窗口动画时钟
-tests/（eikonal.eikon）
+code/eikon/tests/
   check-image-apng.lisp     ; 解码/合成/时钟/缓存/降级
   check-image-render.lisp   ; 离屏两帧颜色与矩形收集
 ```

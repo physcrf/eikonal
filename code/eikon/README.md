@@ -4,8 +4,8 @@
 
 > 状态：current；最后核对：2026-12-11（SK2）。
 >
-> 六个可安装包之一；版本/API/系统见
-> [eikonal 包索引](../eikonal/documentation/package-index.md)。
+> UD3 起并入 core 的 eikonal 源码树（`code/eikon/`），不再是同级可安装包；版本/API/
+> 系统见 [包索引](../../documentation/package-index.md)。
 
 - `.eikon` 默认格式，页面版本 v1（EF1）；没有旧版本迁移分支。
 - 页面构造器有去掉 `MAKE-` 的短别名：`block-page`、`image`、`drawing`、

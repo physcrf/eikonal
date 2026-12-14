@@ -15,7 +15,7 @@
 | SDL2 运行/开发库 | 窗口后端 | 开窗失败；Debian：`sudo apt-get install libsdl2-dev` |
 | 同级 `eikonal.clim/` | CLIM fork + vendored SDL2 | `run.sh` 找不到 `../eikonal.clim` |
 | 同级 `eikonal.harness/` | 默认聊天后端 | `EIKONAL_CHAT=0` 可缺席 |
-| 六个包 checkout（可选） | math/pdf/latex/markdown/eikon/ebib | 对应页面/格式不可用 |
+| 四个包 checkout（可选） | markdown/latex/pdf/ebib | 对应页面/格式不可用 |
 
 目录形状（`quicklisp/local-projects/` 下）：
 
@@ -64,7 +64,7 @@ EIKONAL_RUN=0 ./run.sh   # headless 构建/验证
 ```sh
 make test            # 核心数据完整性 + document/typesetting 纯层
 make smoke           # 离屏 frame：开/插入/撤销/存盘
-make real-corpus     # 20 个 knowledge .eikon + 六个包各一页（headless）
+make real-corpus     # 20 个 knowledge .eikon + 四个同级包与 core math/image 各一页（headless）
 make stop-paths      # child + worker 两种 (loop) 的 Stop
 make open-latency    # 5MB 文本打开路径（读入/fragment/of-buffer <2s）
 make typing-latency  # 200k 行键入基准
@@ -179,11 +179,11 @@ sudo apt-get install -y sbcl build-essential git curl rsync pkg-config \
 ```
 <workspace>/
   eikonal/
+    code/math/         # core 内的公式子系统
+    code/eikon/        # core 内的 eikon 文档栈、image 与 sketch
   eikonal.clim/
   eikonal.harness/
-  eikonal.markdown/   # 下面这些是可安装的运行时包，缺了不影响开窗，
-  eikonal.math/       # 但聊天/公式/图片等能力会退化
-  eikonal.eikon/      # 图片子系统（eikonal.image 系统）自 MG1 起在这里
+  eikonal.markdown/   # 下面这些是可安装的运行时包，缺了不影响开窗
   eikonal.pdf/    eikonal.ebib/  eikonal.latex/
 ```
 

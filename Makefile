@@ -192,7 +192,7 @@ turn-threads:
 thread-sites:
 	python3 dev/probes/check-thread-sites.py
 
-# E1：聚合 manifest（系统/文件/文档/API/六包）；--check 忽略时间与 commit。
+# E1：聚合 manifest（系统/文件/文档/API/四包）；--check 忽略时间与 commit。
 manifest:
 	python3 tools/gen-manifest.py
 
@@ -310,7 +310,7 @@ context-providers:
 api-counts:
 	sbcl --non-interactive --disable-debugger --load dev/tools/dump-api-counts.lisp
 
-# G3：真实语料 smoke（headless）：20 个 knowledge .eikon + 六个包各一页。
+# G3：真实语料 smoke（headless）：20 个 knowledge .eikon + 四个同级包与 core math/image 各一页。
 # 不是门禁：真实文件能过页面/模式读取、没变成 placeholder。
 real-corpus:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-real-corpus.lisp
@@ -364,7 +364,7 @@ typesetting-test:
 		--eval '(load "dev/bootstrap.lisp")' \
 		--eval '(asdf:test-system "eikonal.typesetting")'
 
-# Build the six-package archive against this checkout and install it in a
+# Build the four-package archive against this checkout and install it in a
 # throwaway Quicklisp prefix (dev/build-package-archive.sh).
 archive:
 	./dev/build-package-archive.sh

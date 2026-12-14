@@ -51,16 +51,16 @@ GE1 不再跟进；状态目录里未收口的 5 张 bug 票以 `:closed` + 取�
 [batch16](../archive/2026-12-archive-batch16.tar.gz)。本目录现有这份规则、UD3
 与 [bugs/README.md](bugs/README.md)；任务页的「结果」与首帧拆分基线以包内原文为准。
 
-**design（未开窗）：** [UD3 eikon 文档模型统一](UD3-eikon-document-model.md) ——
+**进行中：** [UD3 eikon 文档模型统一](UD3-eikon-document-model.md) ——
 eikon 成为唯一文档模型，`eikonal.eikon` 与 `eikonal.math` 收进 eikonal 仓，
 math/image/sketch 作为可选内容子系统，markdown 解析到同一模型；表格/代码块
 与块折叠作为 eikon 的基础能力（模型、操作、命令、版面/视图状态）归
 core/eikonal；聊天正文也统一为 eikon 文档投影（markdown 解析、math 公式、
 image 图片，思考/过程折叠框走 eikon 通用折叠与稳定过程组）；用户口径：
-不考虑历史兼容。切片与验收见任务页；UD3.1 已拆为 1a/1b/1c，先做 1a（依赖与
-归属解耦）。
+不考虑历史兼容。UD3.1a/1b/1c、UD3.2、UD3.3、UD3.4 已完成；UD3.5 的聊天标准块
+转换/代码着色已收口，待完成过程组的 eikonal 可折叠块适配与流式收尾。
 
-**下一步：** 按 UD3 §3 开窗（先 UD3.1a）；要重启其他线，按 §0 新建任务文件，
+**下一步：** 完成 UD3.5 剩余验收并更新 §6；要重启其他线，按 §0 新建任务文件，
 不要直接改已归档的旧页。
 
 **候选（未开窗）：** 把 `.lisp`/`.asd` 的原生 `edit` / `write` / `apply_patch` 路由到

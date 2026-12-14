@@ -7,7 +7,7 @@ layout 写成文件。它不重新排版外观；页面几何、文字度量、�
 > 状态：current；最后核对：2026-12-09。
 >
 > 它**不是**可安装运行时包，不在 [eikonal 包索引](../../documentation/package-index.md)
-> 的六个包里；作为 core 的输出层随 eikonal 源码树分发，源码在 `code/export/`。
+> 的四个包里；作为 core 的输出层随 eikonal 源码树分发，源码在 `code/export/`。
 
 ## 范围
 

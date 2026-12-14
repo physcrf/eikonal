@@ -12,9 +12,10 @@
 > [extending.md](extending.md)、[package-system.md](package-system.md)、
 > [theme.md](theme.md)、[rich-text.md](rich-text.md)。
 > 
-> 目标：所有可选包（markdown / math / image / eikon / latex / ebib / pdf）
-> 走同一套扩展协议；core 不出现具体插件的类、kind、face、resolver 或
-> `(find-package :eikonal.xxx)`。应用层可以继续“默认装 math”，但 core 不替它做决定。
+> 目标：所有扩展插件（markdown / latex / ebib / pdf）走同一套扩展协议；
+> core 内 eikon/math/image/sketch 子系统也按同一协议接入；core 不出现具体插件的类、kind、face、resolver 或
+> `(find-package :eikonal.xxx)`。应用层可以继续默认加载内容子系统（math/image），
+> 但 core 必载闭包不替它做决定。
 >
 > **HX1（2026-11-27）**：`eikonal.link` 已并入 core 的 `eikonal.hyperlink`
 > （不再是插件），本文把它当插件示例的地方以
@@ -412,7 +413,7 @@ provider”；不再 `(find-package "PDF")`。`platform-render-page` 这个 API 
 | :--- | :--- | :--- | :--- |
 | `eikonal.markdown` | 无（text-run / 属性） | 部分 | face 与解析器都已归插件；`*INLINE-RESOLVER-CONTEXT*` 仍由 chat 按名字 `progv` 绑定（4.5 的上下文协议）；load 时挂的 `before-save-hook` 由包自己的 lifecycle teardown 精确摘除 |
 | `eikonal.math` | `formula` / `:math-formula` | 是 | kind / 类 / face / resolver / teardown 都在插件；运行时内省通过 `FORMULA` 上的 `document-object-details` 命中（只写在 `FORMULA-NODE` 上时文档里永远拿不到） |
-| `eikonal.image`（MG1 起随 `eikonal.eikon` 分发） | `image-object` / `:image` | 是 | kind / 类 / resolver 在 image 子系统，命令与 teardown 归 `eikon` 包；`*AUTO-FIT-WIDTH*` 仍由 core 的 `call-with-image-auto-fit` 绑定（4.7 的宽度协议尚未做） |
+| `eikonal.image`（UD3 起随 core eikonal 仓分发） | `image-object` / `:image` | 是 | kind / 类 / resolver 在 image 子系统，命令与 teardown 归 core 的 `eikonal`；`*AUTO-FIT-WIDTH*` 仍由 core 的 `call-with-image-auto-fit` 绑定（4.7 的宽度协议尚未做） |
 | `eikonal.hyperlink`（HX1 起是 core） | `hyperlink-object` / `:link` | 是（core 组件） | 不再是可选插件；`link` face 与 kind 由 core 登记，旧 `eikonal.link` 已删 |
 | `eikonal.pdf` | `pdf-image` / `:pdf-image`；`:pdf-page` provider | 是 | provider 自注册、teardown 撤 kind/provider；core 保留 page/dpi 前置校验，root 在未保存缓冲区回退到 cwd（不再 fail-open） |
 | `eikonal.eikon` | `embedded-document` / `:embedded-document` | 是 | teardown 撤格式**和** kind（以前只撤格式） |
@@ -440,7 +441,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 
 - link：类在插件、`document-object-kind` 在插件、`register-document-object-kind`
   在插件（[hyperlink-objects.lisp](../code/gui/clim-esa/base/hyperlink-objects.lisp)）。
-- eikon 的 embedded-document：同样自注册（[node.lisp](../../eikonal.eikon/node.lisp#L58-L109)）。
+- eikon 的 embedded-document：同样自注册（[node.lisp](../code/eikon/node.lisp#L58-L109)）。
 - PDF 的 `pdf-image`：自注册 + teardown（[pdf-image.lisp](../../eikonal.pdf/pdf-image.lisp#L108-L121)）。
 - pdf 的 `pdf-page` 反例：它继承 core 的 `image-object`，却没有自己的 kind；迁移时
   要么定义 `:pdf-page`，要么把它降成内部对象、不再要求 kind。
@@ -684,7 +685,7 @@ find-platform-provider
 ### 9.2 现有验证
 
 - `make test`、`make smoke`；
-- 各插件 `make test`（math/image/markdown/eikon/latex/ebib/pdf）；
+- 各同级包 `make test`（markdown/latex/ebib/pdf）与 core 的 eikon/math/image 子系统测试；
 - 跨仓 `make packages`；
 - `.eikon` 往返审计；
 - 主题切换与未知 face 审计。
@@ -784,7 +785,7 @@ find-platform-provider
 
 - 现状与模板：[document objects](../code/document/objects.lisp)、
   [hyperlink objects](../code/gui/clim-esa/base/hyperlink-objects.lisp)、
-  [eikon embedded document](../../eikonal.eikon/node.lisp)、
+  [eikon embedded document](../code/eikon/node.lisp)、
   [pdf-image](../../eikonal.pdf/pdf-image.lisp)。
 - 渲染协议：[inline-object.lisp](../code/gui/clim-esa/base/inline-object.lisp)、
   [typeset-paint.lisp](../code/typesetting/clim/paint.lisp)。

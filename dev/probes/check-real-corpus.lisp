@@ -1,6 +1,6 @@
 ;;; G3 真实语料 smoke（headless，不开窗）：
 ;;;   * eikonal.knowledge 的 20 个真实 .eikon 页面；
-;;;   * 六个同级包各一个真实页面（README 或包内 .eikon）。
+;;;   * 四个同级包与 core 内 math/image 各一个真实页面（README 或包内 .eikon）。
 ;;;
 ;;;   sbcl --non-interactive --load dev/probes/check-real-corpus.lisp
 ;;;
@@ -11,6 +11,9 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor.api" :silent t)
   (ql:quickload "eikonal.eikon" :silent t)
+  ;; UD3：eikonal.eikon 不再自带内容子系统；真实页面里的公式/图片需要它们来解析。
+  (ql:quickload "eikonal.math" :silent t)
+  (ql:quickload "eikonal.image" :silent t)
   (ql:quickload "eikonal.markdown" :silent t))
 
 (defun checkout-root ()
@@ -72,10 +75,10 @@
   (dolist (path (subseq pages 0 20))
     (check-page path)))
 
-;; 六个包各一个真实页面。README.md 是这些包真实发行的文档页；ebib 有真正的
-;; .eikon 快照页，优先用它。
-(dolist (relative '("eikonal.math/README.md"
-                    "eikonal.eikon/image/README.md"
+;; 四个同级包与 core 内 math/image 各一个真实页面。README.md 是这些包真实
+;; 发行的文档页；ebib 有真正的 .eikon 快照页，优先用它。
+(dolist (relative '("eikonal/code/math/README.md"
+                    "eikonal/code/eikon/image/README.md"
                     "eikonal.pdf/README.md"
                     "eikonal.ebib/_test-state/citation-roundtrip.eikon"
                     "eikonal.latex/README.md"

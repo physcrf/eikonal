@@ -31,7 +31,7 @@
 > 逐日验证记录在 [history/2026-11-verification-log.md](history/2026-12-history-frozen.tar.gz)，
 > 2026-11-27 及以前的收口细节见 [CHANGELOG.md](../CHANGELOG.md)、
 > [releases/README.md](releases/README.md) 与 [archive/README.md](archive/README.md)。
-> 代码基线：最近发布 tag `v1.0.0`（核心 `1.0.0`；六个同级包同版；`eikonal.project`
+> 代码基线：最近发布 tag `v1.0.0`（核心 `1.0.0`；四个同级包同版；`eikonal.project`
 > 保留 `0.1.0`）。运行时 API/分层的数字以 [api-stability.md](api-stability.md) 与
 > `dev/checks/check-api-surface.lisp` 为准，本文不抄。
 > 当前 HEAD 已发布 1.0.0；发布说明见 [releases/1.0.0.md](releases/1.0.0.md)。
@@ -47,12 +47,12 @@
 
 **1.0.0 已发布**（2026-12-07）：PF1 页面格式（preamble + definitions + pagedata）、
 KN1 手势描述器、CM1 光标移动单位、V0/V1 视觉证据、V2a/V2c 错误策略与 V3 三仓 pin
-一起收口；核心与六个同级包统一 1.0.0，运行时 API 32。发布说明见
+一起收口；核心与四个同级包统一 1.0.0，运行时 API 32。发布说明见
 [releases/1.0.0.md](releases/1.0.0.md)，变更摘要见 [CHANGELOG.md](../CHANGELOG.md)。
 
 - 版本：核心（含内置主题、`eikonal.typesetting`、`eikonal.utilities.print-items`）
-  `1.0.0`；六个同级包清单 `1.0.0`（link、smex 已并入 core，image 自 MG1 起并入
-  eikonal.eikon）；运行时 API 32（导出 80 / stable 67 / experimental 5 / internal 8）；
+  `1.0.0`；四个同级包清单 `1.0.0`（UD3 起 eikon、math、image、sketch 也并入 core；
+  link、smex 早已并入 core）；运行时 API 32（导出 80 / stable 67 / experimental 5 / internal 8）；
   GUI/命令面在 `eikonal.editor.api`。
 - 验证：2026-11-30 GT1 起不再有批处理门禁；`make test` / `make smoke` 的条数与时
   耗以当时输出为准（本文不再抄写）。旧 151 项审计与「8 条核心审计」
@@ -100,7 +100,7 @@ KN1 手势描述器、CM1 光标移动单位、V0/V1 视觉证据、V2a/V2c 错�
 | 命令层 | 用户/内部命令可见性迁移完成；命令元数据（`:safety` / `:undo-group` / `:approval` / `:agent-callable`）与 `call-command` 公共入口随 0.3.1 收口；M-x 与帮助只列用户命令 | 无（0.3.1 已收口）；白名单扩容按需 |
 | 自省 | `C-h` 全套 + `help-data`；agent 侧平台工具与 help 同源（七档 2/3/13/24/7/11/3：新增 `runtime-dev-lite` / `repair` / `document`；后端默认 `editor-act`，`run.sh` 2026-11-21 起开自开发回路，2026-12-05 起默认 `runtime-dev` 24 个、`--lite` 回 7 个（BL1.2 起 `repair` 与 `runtime-dev` 各多一个 `bug`；2026-12-13 起 `repair-verify` 也进 `runtime-dev`；工具数以 `lisp-inspect {op:"tool-surface"}` 为准））；失败结果带结构化 backtrace/restarts，`inspect` 覆盖 buffer/decoration/message，`:restart` 可调用（A2），API 15 | 写闸代码默认关、`run.sh` 2026-11-21 起默认开（自开发回路，`--no-dev` 关）；live 写逐次审批，可授会话级 grant（LV1，关会话/撤销即失效）；`lisp-eval`（eval/batch）自 2026-11-24、`lisp-load`（load-* 与 compile-file）自 2026-11-26 起免审批，`lisp-compile` 仍需审批（`lisp-source-replace-form` 等 session key 见下）；AS1 起 `lisp-eval` 按对话隔离 eval session（`lisp-inspect {op:"session"/"transcript"}` 只读、`lisp-source {op:"session-reset"}` 清 package/history）；SF1 起 `lisp-inspect {op:"source-outline"/"source-form"}` 只读、`lisp-source {op:"replace-form"}` 按 revision 整块替换（dry-run、一个事务一个 undo 组）；SP1 起 package/transcript 按会话落盘（0600），重启懒读回，`lisp-source {op:"session-replay"}` 显式重放成功条目（默认最近 20，dry-run 可选，过写闸，不自动重放定义）；IM2 起 `lisp-inspect {op:"checkpoint"}` 给当前代数、最近 64 次装载与冷启动重建配方（`:truncated` 标记），`eval` 的 `:replay-session` 在 workspace child 里先重放对话成功条目；默认 `editor-act` 的 `editor-act {op:"edit"}` 直接改当前页面（缓冲区或 tree document 的单行 run）；宿主运行时写随 `run.sh` 默认开；命令可调用性读命令元数据（41 个用户命令声明 `:agent-callable`：39 个 `:yes` + 2 个 `:conditional`，2026-12-04 扫描；旧 14 条契约断言已退役），无核心白名单 |
 | 会话 | 每目录/文件一条 AI 会话；同工作区多条对话用 `C-x l` 切换（落盘按工作区分层）；eval session 的 package/transcript 跨进程快照（SP1）；child 可重放会话（IM2）；harness 为可选同进程后端 | 权限与审批收口；评测：tool-level suite 21 项（AE1，`make agent-eval`，不进 `make test`），model-level 未做（无凭据/预算） |
-| 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、六个包 | LSP；个人包文档与索引 |
+| 包与扩展 | 清单/版本/依赖/安装、`eikonal.api` 分层、四个包 | LSP；个人包文档与索引 |
 | 应用 | typeset、chat、dired、eikon（含 image 图片/sketch 子系统）、hyperlink（link 已入 core） | 0.2.0 已收口；后续按 §3 缺口 |
 
 2026-11-20：窗口标题固定回 `Eikonal`（不再带 git hash）；默认包加载改为
@@ -271,7 +271,7 @@ API（`LAYOUT-STOP-GEOMETRY`/`LAYOUT-GAP-AT-PIXEL`，放置走 `GOTO-POSITION`�
 | 包依赖锁文件 | ✅ | `<package-directory>/package-lock.sexp`：`:format` / 生成时间 / 按包名排序的 name/version/systems/requires；安装/升级/删除后原子刷新；启动检查缺锁只提示，版本/依赖/系统漂移、缺包、禁用包写显式 WARNING；`M-x package-write-lock` / `package-verify-lock`；第一版只做快照，不参与求解 |
 | 默认包加载 | ✅ | `run.sh` 默认 `EIKONAL_PACKAGES=1` / `EIKONAL_PACKAGE_PATH=工作区根`（默认目录在工作区外时追加它）；自动加载缺省 `:selected`（H2 Q2.1 A；`auto-load.sexp` 可存 `:none` / `:all`）；`:all` 在开窗时执行工作区包代码，工作区需可信；headless 构建不跑包自动加载；`:all` 递归加载本目录所有运行时包（冷启动慢）；`EIKONAL_PACKAGE_AUTO_LOAD=selected` 只装 `selected.sexp`，`EIKONAL_PACKAGES=0` / `EIKONAL_PACKAGE_AUTO_LOAD=none` 退出 |
 | 包加载/卸载 | ✅ | 加载先递归 `:requires`（eikon → math、latex → ebib）；卸载有已加载依赖者时拒绝，需 `:force`；推荐包集 + `M-x install-recommended-packages` |
-| 包运行时 API 边界 | ✅ | 六个可安装包（markdown / math / eikon / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；rich-text 与 smex 已入核，直接依赖 editor.base / clim |
+| 包运行时 API 边界 | ✅ | 四个可安装包（markdown / pdf / ebib / latex）都以 `eikonal.api` 为入口，另按需依赖 CLIM / rich-text / 彼此的公开系统；eikon、math、image、sketch、rich-text 与 smex 已入核，直接依赖 editor.base / clim |
 | 包运行时 Phase 2 | ✅ | 钩子归属、禁用状态持久化、命令/键绑定清理（按清单命令） |
 | Markdown 包 | ✅ | 树文档 + canonical codec（G6）：document 模式以节点为真相、规范写回；非规范文件按 source 模式打开（文本即真相）；声明 v4 document 能力与 `:markdown` / `:markdown-tree` codec；块/表格按 block box 排版 |
 | Markdown 表格边界 | ✅ | 转义竖线、空单元格、首尾竖线、对齐、序列化转义、结构编辑区间；`check-markdown-table-edges` 42 项 |
@@ -354,7 +354,7 @@ API（`LAYOUT-STOP-GEOMETRY`/`LAYOUT-GAP-AT-PIXEL`，放置走 `GOTO-POSITION`�
   （编辑器键入 `=` 直接产平坦序列）；infix 仍在编辑器内部成组、写端展平。
   MC1c（结构编辑/输入引擎从派生旧 list 视图迁到节点）
   不在 MC1 出口判据内，按
-  [../../eikonal.math/docs/math-editing-roadmap.md](../../eikonal.math/docs/math-editing-roadmap.md)
+  [../code/math/docs/math-editing-roadmap.md](../code/math/docs/math-editing-roadmap.md)
   §12 与 MI3.2 合并设计，**已在 MI3 窗口完成（2026-11-25）**；MC1 结果见
   [archive/2026-11-MC1-math-constructors.md](archive/2026-11-archive-batch5.tar.gz)，
   MI3 结果见
@@ -479,10 +479,10 @@ API（`LAYOUT-STOP-GEOMETRY`/`LAYOUT-GAP-AT-PIXEL`，放置走 `GOTO-POSITION`�
   experimental 5 / internal 8，另有 **158** 个 `:private` 不导出；旧的 383 面在
   `eikonal.editor.api`（GUI/命令/窗口/eval）。`api-manifest.sexp`
   是唯一手写来源，`packages.lisp` 的 `:export` 由它生成，`check-api-surface` 对账；
-  规则与版本史见 [api-stability.md](api-stability.md)。六个包清单统一要求 API 13。
-  清单 API 版本：markdown/math/pdf/eikon/latex/ebib 13（image 不再是独立清单）。
+  规则与版本史见 [api-stability.md](api-stability.md)。四个包清单要求 API 13 或 14。
+  清单 API 版本：markdown/pdf/latex 13，ebib 14（eikon/math/image 已不再是独立清单）。
 - 包 API 边界：跨仓 `check-package-api-boundary` 已退役（2026-11-23），
-  `make packages` 不再检查六个包的 `::`。测试里仍有 7 处 `eikonal.*.base::`
+  `make packages` 不再检查四个包的 `::`。测试里仍有 7 处 `eikonal.*.base::`
   作为已知债保留；要恢复检查就先把它们改成 `eikonal.api` 的公开面。
 - `eikonal.rich-text` 已是核心系统（`code/rich-text/`），由 `eikonal.editor` 依赖
   加载；document 内容样式由它统一解释（`content-text-style` / `content-ink`），

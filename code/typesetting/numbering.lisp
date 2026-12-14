@@ -1,7 +1,7 @@
 ;;;; numbering.lisp --- 文档编号的单一来源（XR1 X1）。
 ;;;;
 ;;;; 节号与 display 公式号都在排版时派生，不写进文档。以前 layout 的
-;;;; %SECTION-NUMBER-TABLE、TOC（eikonal.eikon/generated.lisp）和引用索引各算一套；
+;;;; %SECTION-NUMBER-TABLE、TOC（code/eikon/generated.lisp）和引用索引各算一套；
 ;;;; 这里只做一份纯函数，layout 负责加装饰（"1 "、"(1)"），TOC/索引用原始数字。
 ;;;; 编号是文档图的函数：插入/移动节点后重新算，不落盘。
 (cl:in-package #:eikonal.typesetting)

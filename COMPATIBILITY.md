@@ -40,11 +40,11 @@ harness `52a0fcc`。eikonal 的 pin 指向 CG4 收尾提交，`check-compatibili
 checkout。`dev/fresh-checkout.sh` 默认按 `dev/deps.sexp` 的 pin clone 两个同级仓，
 冷构建成功退出 0。
 
-六个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.math/`、
-`../eikonal.eikon/`、`../eikonal.pdf/`、
-`../eikonal.ebib/`、`../eikonal.latex/`（`eikonal.link`、`eikonal.smex` 已并入 core，
-`eikonal.image` 自 MG1 起并入 `eikonal.eikon`）。
-核心探针不加载它们；包探针用 `make packages` 逐个跑六个包的 `make test`，再接
+四个可安装包与核心并列 checkout：`../eikonal.markdown/`、`../eikonal.pdf/`、
+`../eikonal.ebib/`、`../eikonal.latex/`（UD3 起 `eikonal.eikon`、`eikonal.math`、
+`eikonal.image` 与 `eikonal.sketch` 已在 core 仓内；`eikonal.link`、`eikonal.smex`
+也在 core）。
+核心探针不加载它们；包探针用 `make packages` 逐个跑四个包的 `make test`，再接
 跨仓审计。核心与包的 `.asd` 统一 `:version "1.0.0"`；`eikonal.project` 保留
 `0.1.0`。
 
