@@ -25,6 +25,84 @@ EVAL-LOG。"
   (or *frame-output-sink*
       (setf *frame-output-sink* (make-broadcast-stream))))
 
+;;; ---------------------------------------------------------------------------
+;;; 启动第一帧诊断（用户 2026-12-14「刚启动 eikonal 背景偏灰，动两下才正常」，重启后仍发灰）
+;;;
+;;; 窗口起来之后、**用户还没碰任何键**的时候，按 0.4s / 1.6s 各抓一次 mirror 的整窗
+;;; 主色表和外接框，写进 state 目录的 startup-frame.txt。目的是把「灰」落到像素上：
+;;; 灰的是整个窗口、某个窗格、还是窗格缝；灰是 #F5F5F5(white-smoke) 还是别的。
+;;; 诊断本身不改任何显示状态。
+;;; ---------------------------------------------------------------------------
+
+(defvar *startup-frame-snapshots-p* t
+  "启动后是否记录首帧像素诊断；默认开，几十毫秒一次扫描，见 `note-startup-frame-snapshots`。")
+
+(defun startup-frame-state-file ()
+  (merge-pathnames "startup-frame.txt" (eikonal.chat:chat-state-directory)))
+
+(defun startup-frame-colors (frame &optional (step 7))
+  "整窗主色表 ((hex 计数 (x1 y1 x2 y2)) ...)，按计数降序；没有 mirror 时答 NIL。"
+  (let* ((top (eikonal.clim:frame-top-level-sheet frame))
+         (mirror (or (eikonal.clim:sheet-direct-mirror top)
+                     (eikonal.clim:sheet-mirrored-ancestor top)))
+         (image (and mirror (eikonal.clim.render:image-mirror-image mirror))))
+    (when image
+      (let ((array (eikonal.clim.extensions:pattern-array image))
+            (width (eikonal.clim:pattern-width image))
+            (height (eikonal.clim:pattern-height image))
+            (boxes (make-hash-table :test 'eql)))
+        (loop for y from 0 below height by step do
+          (loop for x from 0 below width by step do
+            (let* ((color (ldb (byte 24 0) (aref array y x)))
+                   (box (gethash color boxes)))
+              (if box
+                  (setf (aref box 0) (min (aref box 0) x)
+                        (aref box 1) (min (aref box 1) y)
+                        (aref box 2) (max (aref box 2) x)
+                        (aref box 3) (max (aref box 3) y)
+                        (aref box 4) (1+ (aref box 4)))
+                  (setf (gethash color boxes) (vector x y x y 1))))))
+        (sort (loop for color being the hash-keys of boxes using (hash-value box)
+                    collect (list (format nil "#~6,'0X" color) (aref box 4)
+                                  (list (aref box 0) (aref box 1)
+                                        (aref box 2) (aref box 3))))
+              #'> :key #'second)))))
+
+(defun note-startup-frame-snapshot (frame label)
+  "把这一刻的整窗主色写一行到 *error-output* 和 `startup-frame-state-file`。"
+  (let ((colors (startup-frame-colors frame)))
+    (when colors
+      (let* ((limit (min 4 (length colors)))
+             (line (format nil "[启动首帧 ~a] ~{~a~^ | ~}"
+                           label
+                           (loop for (hex count box) in (subseq colors 0 limit)
+                                 collect (format nil "~a x~d ~a" hex count box)))))
+        (format *error-output* "~&~a~%" line)
+        (force-output *error-output*)
+        (with-noted-errors ()
+          (with-open-file (out (startup-frame-state-file)
+                               :direction :output :if-exists :append
+                               :if-does-not-exist :create)
+            (format out "~a~%" line)))))))
+
+(defun note-startup-frame-snapshots (frame)
+  "窗口刚起来时挂一个后台线程，按 0.4s / 1.6s 各记一次首帧像素。
+
+  不能占用帧线程（用户第一次输入前它就该空闲），mirror 从别的线程读，诊断用途允许
+  毫秒级的撕裂。"
+  (when *startup-frame-snapshots-p*
+    (ignore-errors
+     (let ((delays (list 0.4 1.2)))
+       (eikonal.clim.sys:make-process
+        (lambda ()
+          (let ((elapsed 0))
+            (dolist (delay delays)
+              (sleep delay)
+              (incf elapsed delay)
+              (with-noted-errors ()
+                (note-startup-frame-snapshot frame (format nil "~dms" (round (* 1000 elapsed))))))))
+        :name "startup frame snapshot")))))
+
 (defmethod eikonal.clim:adopt-frame :after (frame-manager (frame eikonal))
   (declare (ignore frame-manager))
   (note-eikonal-frame frame)
@@ -57,6 +135,13 @@ EVAL-LOG。"
       (with-noted-errors ()
         (eikonal.editor.surface:frame-focus-activate-pane frame main))))
   ;; T8d-3：语法视图层已删；窗格不再需要登记 view（标签表来自 FRAME-BUFFER-ORDER）。
+  ;; 主题已经落到窗格上了，但**屏幕上那一帧可能还是主题之前的**：窗口在 ADOPT 之前就
+  ;; 已经上一次屏，逐窗格的 `redisplay-frame-pane :force-p t` 只要有一块还没 graft（启动
+  ;; 早期常见，2026-12-13 崩溃日志里就是 CHAT-TRANSCRIPT-SURFACE-PANE not grafted），
+  ;; 那一块就还留着端口默认的灰底，直到下一次输入触发整帧重画 —— 用户 2026-12-14 报
+  ;; 「刚启动背景偏灰色，动两下就正常了」。这里在 ADOPT 收尾处整帧强制重画一次。
+  (with-noted-errors () (eikonal.clim:redisplay-frame-panes frame :force-p t))
+  (note-startup-frame-snapshots frame)
   frame)
 
 ;;; ---------------------------------------------------------------------------
