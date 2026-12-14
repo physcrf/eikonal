@@ -52,7 +52,10 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +chat-presentation-max-line-height+ 200
-  "一行高过这个像素数就当成「量错了的怪行」，不参与气泡/代码卡/表格的分组。")
+  "一行高过这个像素数就当成「量错了的怪行」，不参与气泡/代码卡/表格的分组。
+
+  例外：含块盒的行本来就是整块（代码块/表格等）占一行，块高会远超这个数，
+  不能把它当成「怪行」丢掉——否则窄列里折行后的代码块整块拿不到卡片底色与抬头。")
 
 (defun chat-presentation-group-lines (document layout key-function
                                       &key (continue-on-nil t))
@@ -78,8 +81,16 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
             ;; **超高行不进组**：正常一行 26~40px；实测出现过 651px / 1068px 的怪行
             ;; （末尾那串换行被量成一行），它一进用户消息组，气泡就撑满整个界面
             ;; （用户 2026-11-03 反复报）。真正的成因还在查，这里先把可见症状挡住。
+            ;; 例外：带块盒的行是真正的整块占一行（UD3 以后代码块/表格就是）；
+            ;; 块高本来就大，不能按「怪行」丢掉。窄列里代码折行后整块高度 > 200，
+            ;; 丢掉它等于整张代码卡不画，光标局域重画后左边露白（用户 2026-12-14）。
+            ;; 局域重画只重画损坏区，旧卡底色停在未损坏的右半，看起来就是
+            ;; 「光标走过的左边整列变白」。
             do (cond
-                 ((> (eikonal.typesetting:box-height line) +chat-presentation-max-line-height+)
+                 ((and (> (eikonal.typesetting:box-height line)
+                          +chat-presentation-max-line-height+)
+                       (not (some #'eikonal.typesetting:block-box-p
+                                  (eikonal.typesetting:line-box-boxes line))))
                   (unless continue-on-nil
                     (flush)))
                  ((null key)
