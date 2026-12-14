@@ -75,13 +75,12 @@
 正确语义。`make test` TEST-OK；同一探针 9/9 热追加 29–34ms（排除 GC）。收口证据
 以任务页 §6 为准，折叠视口交集留作后续优化。
 
-**in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
-notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`
-已落地，HEAD 探针 **10/0**（含差集逻辑的合成单测：painted=整块窗格、
-presented=14x30 窄带、UNPRESENTED=整块窗格，两侧矩形都在）、`make test` 383/0；
-基线 `7a03ed10`（配当前 clim 或 `CLIM_REV=8544a99`）上的合成窄带与 display-only
-fixture 都复现不出旧 present 差（pending 都是整窗），判据未过，保持 in-progress。
-工具逻辑已不是未知数，**只剩活窗 L3**（真滚轮/流式）。
+**completed：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
+notify / present / 差集，2026-12-14 用户确认接受）：clim 记录器（`5d7b8e5`）+
+`editor {op:"paint-report"}`，探针 **10/0**（含差集合成单测）；活窗冷启动 + 2515 条
+会话 + 真滚轮实测 `PRESENTED (0 0 1120 910)`、`UNPRESENTED NIL`，截图无叠印。
+历史基线的 present 差未能复现，按「工具 + 活窗证据 + 合成单测」口径接受；以后残影
+现场直接用 `paint-report` 取证。
 
 **任务窗口空闲；bug 窗口在工作。** 未收口的票在状态目录 `~/.eikonal.d/bugs/` 与
 [bugs/](bugs/README.md)（2026-12-14 时 5 张：5767 光标卡顿、9181 启动发灰、8516
