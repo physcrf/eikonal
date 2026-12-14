@@ -78,8 +78,17 @@
   (card-appended-p nil))
 
 (defun option-labels (question)
-  "QUESTION 的选项标签，一个字符串列表。"
-  (loop for option across (or (getf question :options) #())
+  "QUESTION 的选项标签，一个字符串列表。
+
+  `:OPTIONS' 的**形状不是我们定的**：后端（harness 的 tool-ask-user / 审批）有的是
+  vector，有的是 list。以前这里写死 `across'，碰到 list 就
+  `The value (...) is not of type VECTOR' 从 `%APPEND-QUESTION-CARD' 一路炸出去，
+  被 COM-ANSWER-USER-QUESTION 的 handler-case 咽掉，界面上只剩半张卡片、键全部
+  没有路由 —— 用户看到的就是「选择框弹出来然后卡死」。这里收成「任何序列都行」。"
+  (loop for option across (etypecase (getf question :options)
+                            (null #())
+                            (vector (getf question :options))
+                            (list (coerce (getf question :options) 'vector)))
         collect (getf option :label)))
 
 ;;; ---------------------------------------------------------------------------

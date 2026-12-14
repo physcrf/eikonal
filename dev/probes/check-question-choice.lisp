@@ -54,6 +54,17 @@
 
 (cl:in-package #:cl-user)
 
+;; 形状回归（2026-12-14）：`:OPTIONS' 的容器形状是后端定的，`tool-ask-user' 那条路
+;; 给的不一定是 vector。以前 OPTION-LABELS 写死 `across'，碰到 list 就
+;; `The value (...) is not of type VECTOR'，从 %APPEND-QUESTION-CARD 炸出去后被
+;; COM-ANSWER-USER-QUESTION 咽掉：界面只剩半张卡片，键全部不路由（「选择框卡死」）。
+(check "list 形状的 :options 也读得出标签"
+       (equal '("甲" "乙")
+              (ignore-errors
+                (eikonal.editor.chat:option-labels
+                 (list :options (list (list :label "甲") (list :label "乙"))))))
+       "list / vector 两种容器都要认")
+
 (unwind-protect
      (progn
        (setf *process*
