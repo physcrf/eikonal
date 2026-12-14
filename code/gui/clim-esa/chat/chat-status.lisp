@@ -130,22 +130,39 @@ CONTEXT 是 `(:USED N :WINDOW M)`；缺项或窗口为 0 时不算告急。"
 (defparameter +chat-status-stats-min-font-size+ (max 10 (round (* 14 *ui-scale*)))
   "统计行最小字号：再窄（页区不足 14pt 的行宽）就按这一档画，宁可尾巴被裁也不缩成蚂蚁。")
 
+(defun chat-status-stats-max-size (pane)
+  "统计行的**最大**字号 = 状态行自己的字号。
+
+  跑着的那行（`深度求索中，用时 12.3 秒'）是用窗格默认字号画的；统计行如果另挑一档更
+  大的字号，回合结束那一瞬间整行字会突然变大（用户 2026-12-14 报「思考完之后，输入框上
+  面 AI 用量条字体突然变很大」：窗格 14pt，统计行按 +CHAT-STATUS-STATS-MAX-FONT-SIZE+
+  挑了 22）。上限跟着窗格自己的 TEXT-STYLE 走，窄面板才往下缩。量不出来时退回那个常量。"
+  (or (ignore-errors
+        (let ((size (eikonal.clim:text-style-size
+                     (eikonal.clim:medium-text-style pane))))
+          (and size (max 1 (round size)))))
+      +chat-status-stats-max-font-size+))
+
 (defun chat-status-stats-style (pane text available)
   "在 PANE 里画统计行 TEXT，从最大档往下降，取第一档放得进 AVAILABLE 像素的。
 AVAILABLE 为 NIL（页区还没量出来）就用最大档。
 
+最大档是窗格自己的字号（见 CHAT-STATUS-STATS-MAX-SIZE），最小档是
++CHAT-STATUS-STATS-MIN-FONT-SIZE+；一档都放不下就按最小档画，尾巴裁掉也不缩成蚂蚁。
+
 **按像素挑，不按字数**：`缓存命中99%` 与 `18:42` 的宽度差得远，而面板可能是 1600（编辑区
-收起）也可能是 560（编辑区开着）；同一个 16pt 在前者太小、在后者刚好。"
+收起）也可能是 560（编辑区开着）；同一个字号在前者太窄、在后者刚好。"
   (flet ((style (size) (eikonal.clim:make-text-style :ui :roman size)))
-    (or (loop for size from +chat-status-stats-max-font-size+ downto
-                +chat-status-stats-min-font-size+
-              for candidate = (style size)
-              when (or (null available)
-                       (<= (eikonal.clim:with-text-style (pane candidate)
-                             (eikonal.clim:stream-string-width pane text))
-                           available))
-                return candidate)
-        (style +chat-status-stats-min-font-size+))))
+    (let ((max-size (max +chat-status-stats-min-font-size+
+                         (chat-status-stats-max-size pane))))
+      (or (loop for size from max-size downto +chat-status-stats-min-font-size+
+                for candidate = (style size)
+                when (or (null available)
+                         (<= (eikonal.clim:with-text-style (pane candidate)
+                               (eikonal.clim:stream-string-width pane text))
+                             available))
+                  return candidate)
+          (style +chat-status-stats-min-font-size+)))))
 
 (defun chat-status-text (session)
   "底下那行状态写什么。**纯函数**，审计直接调它。
