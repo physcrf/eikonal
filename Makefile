@@ -4,13 +4,12 @@
 #
 #   make test          4 条核心数据完整性断言 + document/typesetting 纯层套件（<10s）
 #   make test-fast     只跑纯层，秒级；改 document/typesetting 时先跑它
-#   make style / docs  可选 linter：风格、文档链接与退役术语，只报告不阻断
 #
 # 手动工具（按需，不是回归测试）：dev/probes/、dev/repro/（场景库）。
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-esa test-fast smoke import-audit startup-budget stop-paths api-counts manifest unused-systems source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages systems index project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
+.PHONY: chrome-icons test test-esa test-fast smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
 
 # 日常：4 条核心不变量（document model / transaction / paths / api-surface）
 # + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
@@ -192,14 +191,6 @@ turn-threads:
 thread-sites:
 	python3 dev/probes/check-thread-sites.py
 
-# E1：聚合 manifest（系统/文件/文档/API/四包）；--check 忽略时间与 commit。
-manifest:
-	python3 tools/gen-manifest.py
-
-# E7：无依赖系统报告（只报告，不删）。
-unused-systems:
-	python3 dev/probes/check-unused-systems.py
-
 # B6：回合源码快照 + 回滚（文件级首片）。
 source-checkpoint:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-source-checkpoint.lisp
@@ -307,10 +298,7 @@ api-only:
 context-providers:
 	sbcl --noinform --non-interactive --load dev/checks/check-context-providers.lisp
 
-api-counts:
-	sbcl --non-interactive --disable-debugger --load dev/tools/dump-api-counts.lisp
-
-# G3：真实语料 smoke（headless）：20 个 knowledge .eikon + 四个同级包与 core math/image 各一页。
+# G3：真实语料 smoke（headless）：20 个 knowledge .eikon + 四个同级包与 core eikonal 各一页。
 # 不是门禁：真实文件能过页面/模式读取、没变成 placeholder。
 real-corpus:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-real-corpus.lisp
@@ -338,25 +326,12 @@ smex-test:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/probes/check-smex-provider.lisp
 
-# PJ1：树页（ASDF 图 + 文件头/包/顶层定义）。写入走 eikonal.project，
-# 不用 Python 正则解析 .asd。快照只读，不进运行时依赖。
-# --write 同时写 project-index.sexp 与 systems.md；没有 --check（不设门禁）。
-index:
-	sbcl --non-interactive --disable-debugger \
-		--load dev/tools/gen-project-index.lisp -- --write
-
 # 纯层断言（解析/路径/层/截断 + 本 checkout 的抽查），不是日常门禁。
 project-test:
 	sbcl --non-interactive --disable-debugger \
 		--load dev/bootstrap.lisp \
 		--eval '(asdf:load-system "eikonal.project")' \
 		--eval '(asdf:test-system "eikonal.project")'
-
-# 只重生成 documentation/systems.md；数据来自 eikonal.project 的
-# ASDF 投影。手动刷新，不核对漂移。
-systems:
-	sbcl --non-interactive --disable-debugger \
-		--load dev/tools/gen-project-index.lisp -- --systems
 
 # ASDF users can also run: (asdf:test-system "eikonal.typesetting").
 typesetting-test:

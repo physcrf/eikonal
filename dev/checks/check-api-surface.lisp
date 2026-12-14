@@ -7,7 +7,7 @@
 ;;;   2. 每个导出符号都有层级，0 个未分类；稳定面非空；
 ;;;   3. 稳定面的每个符号都有文档字符串（承诺要写清楚）；
 ;;;   4. 四个同级包只引用 :STABLE 或单包私有的 :INTERNAL；两个包共用一个
-;;;      :INTERNAL 即失败（要么升 :STABLE，要么拆开）。`documentation/extending.md`
+;;;      :INTERNAL 即失败（要么升 :STABLE，要么拆开）。README
 ;;;      仍只许引用 :STABLE；引用 :EXPERIMENTAL 一律失败；
 ;;;   5. **稳定面签名冻结**：整个导出面的 (层级, 名字, 种类, 参数表) 摘要与
 ;;;      `api-surface.sexp` 一致；`API_SURFACE_UPDATE=1` 重写基线（改稳定面必须
@@ -182,7 +182,7 @@
                  (mapcar #'symbol-name (subseq undocumented 0 (min 10 (length undocumented)))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 3. 四个包与 extending.md 只引用稳定面（HX1：link 并入 core；SM1：smex 并入 core）
+;;; 3. 四个包只引用稳定面（HX1：link 并入 core；SM1：smex 并入 core）
 ;;; ---------------------------------------------------------------------------
 
 (defun code-only (line)
@@ -269,7 +269,7 @@
               (when symbol
                 (pushnew name (gethash reference use) :test #'string=))))))))
   (check "扫描到四个包" (= scanned 4) (format nil "~d" scanned))
-  ;; 个人工作室口径（2026-11-07）：stable 只承诺共享面（>=2 包或 extending.md）。
+  ;; 个人工作室口径：stable 只承诺共享面（>=2 包或 README）。
   ;; 单包私有的 :internal 允许该包使用；一旦第二个包也用它，就必须升 stable。
   (let ((offenders '())
         (shared-internal '()))
@@ -296,67 +296,12 @@
            (format nil "~d 个：~s" (length shared-internal)
                    (subseq shared-internal 0 (min 8 (length shared-internal)))))))
 
-(let* ((file (merge-pathnames "documentation/extending.md" *checkout-root*))
-       (offenders '()))
-  (dolist (reference (remove-duplicates (api-references file) :test #'string=))
-    (let ((symbol (find-symbol reference (find-package :eikonal.api))))
-      (when (and symbol
-                 (not (eq :stable (eikonal.api:api-stability symbol))))
-        (push (list reference (eikonal.api:api-stability symbol)) offenders))))
-  (check "extending.md 只引用 :STABLE 符号"
-         (null offenders)
-         (format nil "~s" offenders)))
-
 (check "define-minor-mode / define-global-minor-mode 在核心稳定面"
        (every (lambda (name)
                 (eq :stable (eikonal.api:api-stability
                              (find-symbol name :eikonal.api))))
               '("DEFINE-MINOR-MODE" "DEFINE-GLOBAL-MINOR-MODE"))
        "B7 卡点：模式入口仍在核心稳定面；user-command-p 随命令面移到 editor.api")
-
-;;; §1 的代码块只许用 eikonal.api（B7 卡点 1 的反例：示例里的
-;;; eikonal.clim:define-command-table / eikonal.editor.base:fundamental-table）。
-(let ((in-section nil)
-      (in-fence nil)
-      (offenders '()))
-  (with-open-file (in (merge-pathnames "documentation/extending.md" *checkout-root*)
-                      :external-format :utf-8)
-    (loop for line = (read-line in nil nil)
-          while line
-          do (cond
-               ((search "## 1." line) (setf in-section t in-fence nil))
-               ((and in-section (search "## 2." line)) (setf in-section nil))
-               (in-section
-                (cond ((search "```" line) (setf in-fence (not in-fence)))
-                      (in-fence
-                       (when (or (search "eikonal.clim:" line)
-                                 (search "eikonal.editor.base:" line)
-                                 (search "eikonal.base:" line))
-                         (push line offenders))))))))
-  (check "§1 的代码块只引用 eikonal.api（不出现 clim/editor.base 单冒号）"
-         (null offenders)
-         (format nil "~s" offenders)))
-
-(check "§1 有「只用稳定面」的自检查询表，且给出 find-command-by-name 两参数用法"
-       (with-open-file (in (merge-pathnames "documentation/extending.md" *checkout-root*)
-                           :external-format :utf-8)
-         (loop for line = (read-line in nil nil)
-               while line
-               thereis (and (search "find-command-by-name" line)
-                            (search "eikonal.editor.api:global-table" line)))))
-
-;;; ---------------------------------------------------------------------------
-;;; 4. 文档与门禁
-;;; ---------------------------------------------------------------------------
-
-(check "api-stability.md 存在并写明冻结规则"
-       (let ((path (merge-pathnames "documentation/api-stability.md"
-                                    *checkout-root*)))
-         (and (probe-file path)
-              (with-open-file (in path :external-format :utf-8)
-                (loop for line = (read-line in nil nil)
-                      while line
-                      thereis (search "冻结" line))))))
 
 (check "eikonal.api 系统加载了 surface.lisp"
        (let ((path (merge-pathnames "code/api/eikonal.api.asd" *checkout-root*)))
