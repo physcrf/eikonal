@@ -93,7 +93,9 @@
                                (when pane
                                  (when (or (typep pane 'eikonal.clim:vrack-pane)
                                            (typep pane 'eikonal.clim:hrack-pane)
-                                           (typep pane 'eikonal.clim:clipping-slot-pane))
+                                           (typep pane 'eikonal.clim:clipping-slot-pane)
+                                           (typep pane 'eikonal.clim:scroller-pane)
+                                           (typep pane 'eikonal.clim.extensions:viewport-pane))
                                    (dolist (bg (list (ignore-errors (eikonal.clim:pane-background pane))
                                                      (ignore-errors (eikonal.clim:medium-background pane))))
                                      (unless (and theme bg (funcall same bg theme))
