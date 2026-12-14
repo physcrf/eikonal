@@ -201,7 +201,7 @@ EVAL-LOG。"
       (setf *startup-stall-log* nil
             *startup-stack-samples* nil
             *startup-sampler-process* nil
-            *startup-sample-thread* (sb-thread:current-thread)
+            *startup-sample-thread* sb-thread:*current-thread*
             *startup-stall-origin* (get-internal-real-time)
             *startup-stall-until*
             (+ (get-internal-real-time)
