@@ -336,13 +336,18 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
           (eikonal.editor.surface:document-surface-repaint-rect pane rect))))))
 
 (defun %question-overlay-close (state)
-  (let ((pane (question-overlay-state-pane state))
-        (frame (question-overlay-state-frame state))
-        (cursor (question-overlay-state-cursor state))
-        ;; 卡片那块矩形要在摘掉 painter 之前算：摘了之后它就只是屏幕上的脏像素。
-        (rect (and pane
-                   (eikonal.clim:sheet-grafted-p pane)
-                   (%question-overlay-card-rect pane state))))
+  ;; LET*：RECT 的初始值要读前面刚绑的 PANE（也是 CARD-RECT 的唯一输入）。
+  ;; 原来写成 LET，PANE 在 RECT 的初始化式里还是**自由变量**，每次确认/取消
+  ;; 都在这里撞 UNBOUND-VARIABLE（`The variable ...PANE is unbound`），
+  ;; CLOSE-OVERLAY 跑不到：卡片留在屏上、以后每个键都继续报错，用户看到的就是
+  ;; 「选择框卡住、按 Enter 没反应」。2026-12-14 实测 / 探针 check-question-focus。
+  (let* ((pane (question-overlay-state-pane state))
+         (frame (question-overlay-state-frame state))
+         (cursor (question-overlay-state-cursor state))
+         ;; 卡片那块矩形要在摘掉 painter 之前算：摘了之后它就只是屏幕上的脏像素。
+         (rect (and pane
+                    (eikonal.clim:sheet-grafted-p pane)
+                    (%question-overlay-card-rect pane state))))
     (when pane
       (with-noted-errors ()
         (setf (eikonal.editor.surface:document-surface-overlay-painter pane) nil)))
@@ -624,7 +629,14 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
             (declare (ignore layout draw-y scroll))
             (%question-overlay-draw-card surface state pane-height)))
     ;; 浮层栈与 binding 栈一起开：C17/覆盖层生命周期要能看到 :question。
-    (open-overlay frame :question :pane pane :modal t)
+    ;;
+    ;; **不给 :PANE**：这张卡片不是一块独立的 sheet，而是转录 surface 的
+    ;; OVERLAY-PAINTER（和正文同一次绘制）。传 PANE 会让 OVERLAY-LAYER 把
+    ;; 转录区当成独立浮层，在 OPEN-OVERLAY/CLOSE-OVERLAY 以及每次别的窗格重画后
+    ;; 都 `REDISPLAY-FRAME-PANE :FORCE-P T` 整段转录区 —— 实测一次 128ms
+    ;; （1670 records），弹框/关框都卡；卡片本身只需 `%QUESTION-OVERLAY-REPAINT`
+    ;; 重画卡片矩形。浮层栈仍记 :question（C17 生命周期、模态焦点恢复都不受影响）。
+    (open-overlay frame :question :modal t)
     ;; 唯一写点：binding 的 event-target；打开是 modal push，关闭是 (to nil)。
     (question-focus-open frame cursor :pane pane)
     (setf (pending-question-pane-state pending) state)

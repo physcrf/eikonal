@@ -38,12 +38,22 @@
           (eikonal.clim:activate-sheet-input-focus before))))))
 
 (defun %question-refresh-caret-pane (frame)
-  "模态开关后重画底层 caret 所在窗格：隐藏/恢复不只影响下一次绘制。"
+  "模态开关后重画底层 caret 所在窗格：隐藏/恢复不只影响下一次绘制。
+
+文档窗格只重画 caret 那一块：`caret-shown-p` 依赖模态栈，局部重画会经
+`HANDLE-REPAINT` 重装 decoration（光标从层里消失/回来），像素也一起擦/补。
+以前一律 `REDISPLAY-FRAME-PANE :FORCE-P T`：焦点在转录区时弹一次提问框就把
+整段几千条记录的对话重画一遍（2026-12-14 用户报「选择框非常卡顿」）。"
   (let ((pane (ignore-errors
                 (eikonal.editor.base:focus-target-caret-pane
                  (eikonal.editor.surface:focus-target frame)))))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (let ((rect (and (typep pane 'eikonal.editor.surface:document-surface-pane)
+                       (ignore-errors
+                         (eikonal.editor.surface:document-surface-caret-rect pane)))))
+        (if rect
+            (eikonal.editor.surface:document-surface-repaint-rect pane rect)
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
 (defun question-focus-current-cursor (frame)
   (let ((focus (eikonal.editor.base::frame-question-focus frame)))
