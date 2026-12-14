@@ -50,6 +50,12 @@
     (funcall thunk)
     (round (/ (- (get-internal-real-time) t0) 1000))))
 
+(defun probe-message-count ()
+  "Fixture 大小；PROBE_MESSAGES 可改（缩放测量用），默认 2000。"
+  (or (ignore-errors
+        (parse-integer (or (uiop:getenv "PROBE_MESSAGES") "") :junk-allowed t))
+      2000))
+
 (defun probe-reset-throttle (frame)
   (remhash frame (symbol-value (find-symbol "*CHAT-TRANSCRIPT-REFRESH-STATE*"
                                             "EIKONAL.EDITOR.CHAT"))))
@@ -60,8 +66,8 @@
       (let* ((frame eikonal.clim:*application-frame*)
              (chat (eikonal.editor.chat::frame-chat-session frame)))
         (eikonal.editor.chat:enable-chat-transcript-surface frame)
-        ;; 2000 条 —— 和用户冷启动时恢复出来的会话同一个量级。
-        (dotimes (i 2000)
+        ;; 默认 2000 条 —— 和用户冷启动时恢复出来的会话同一个量级。
+        (dotimes (i (probe-message-count))
           (eikonal.chat:chat-append-message
            chat :assistant
            (format nil "message ~d with enough body text to wrap onto a second line in the chat column" i)))
@@ -96,7 +102,8 @@
        (wait-until (lambda () (or *out* *error*)) :seconds 180)
        (check "探针无错误" (null *error*)
               (and *error* (princ-to-string *error*)))
-       (format t "~&@@@ 2000 条会话首次铺满 ~a ms / 之后再刷（内容没变） ~a ms~%"
+       (format t "~&@@@ ~a 条会话首次铺满 ~a ms / 之后再刷（内容没变） ~a ms~%"
+               (eikonal.editor.base::probe-message-count)
                (getf *out* :first-ms) (getf *out* :nochange-ms))
        (check "首次铺满 <500ms"
               (and (getf *out* :first-ms) (< (getf *out* :first-ms) 500))
