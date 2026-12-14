@@ -1506,8 +1506,14 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
               ;; (NIL <pane>)' 之后再也画不出东西）。
               (setf (eikonal.editor.surface::document-surface-content-wrapper pane) nil
                     (document-surface-content-record-p pane) nil)
+              ;; **只清输出历史，不走 WINDOW-CLEAR**（用户 2026-12-14「光标上下移动卡顿」）：
+              ;; `WINDOW-CLEAR' 在 stream-pane 上还做 `WINDOW-ERASE-VIEWPORT'、
+              ;; `SCROLL-EXTENT 0 0'、`CHANGE-SPACE-REQUIREMENTS' 和 `WINDOW-REFRESH'
+              ;; —— 活窗口实测 44ms，整块刷新总共才 107ms。这里紧接着就自己擦底、
+              ;; 自己按视图滚动量重录、自己 replay；`SCROLL-EXTENT 0 0' 还会把窗格
+              ;; 滚动量摆回 0。
               (let ((*document-surface-redrawing-p* t))
-                (eikonal.clim:window-clear pane))
+                (eikonal.clim.internals::stream-clear-output-history pane))
               ;; 上一次滚动可能把 history 根平移过；重录前回到 (0,0)，否则新记录
               ;; 会叠在旧偏移上。
               (let ((history (with-noted-errors ()
