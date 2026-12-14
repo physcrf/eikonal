@@ -400,7 +400,7 @@ UD3.1c 的通用折叠协议。
   knowledge 仓的页面仍是旧 `;;;` 页头，探针在 PF1.5 的 v1 preamble 检查处失败；
   这是语料未迁移，不是 UD3 回归。
 
-### UD3.5（526df1de、e565271d、eikonal.markdown 9c712ac）
+### UD3.5（526df1de、64b93425、eikonal.markdown 9c712ac）
 
 - 已把 chat 的标准块转换与代码着色移出 chat：markdown 提供
   `markdown-block-document-nodes` / `markdown-blocks-document-nodes`（code/table 升级
