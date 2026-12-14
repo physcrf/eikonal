@@ -183,3 +183,18 @@ fixture 到不了。
 
 工具本身在 HEAD 上 8/0：PAINTED/PENDING/PRESENTED/NOTIFY/UNPRESENTED 都按预期
 工作，记录器默认关、`enable:true` 才开。
+
+
+**第三轮（2026-12-14）**：给探针加了差集逻辑的合成单测（离屏没有真正 presenter，
+`CAPTURE-MIRROR-FRAME` 会因 fresh 而 stage 整帧，所以直接往记录器写一条 14x30 的
+「窄带 present」）：
+
+```
+presented = ((8 40 22 70))          ; 窄带（窗口坐标）
+painted   = (0 32 1120 721)         ; 整块窗格
+UNPRESENTED = ((0 32 1120 721))     ; 报告正确给出非空差集，两侧矩形都在
+```
+
+探针 HEAD **10/0**。这验证了工具的差集逻辑与「一次运行报出 painted − presented 非空、
+含两侧矩形」的输出形状；**历史残影现象**本身仍只能等活窗 L3（或另造能造出窄脏区的
+fixture）。GE1.1 因此仍是 in-progress，但工具逻辑这部分已不是未知数。

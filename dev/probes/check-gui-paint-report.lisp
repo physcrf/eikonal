@@ -123,6 +123,33 @@
     (when (and symbol (fboundp symbol))
       (funcall (symbol-function symbol) frame :limit 200 :enable enable))))
 
+(defun probe-synthetic-mismatch (frame pane)
+  "Force a narrow present while a whole-pane paint is claimed, then read the report.
+
+This is the report's diff-logic unit test (not the historical ghost fixture):
+PAINTED is the whole pane, PRESENTED is a 14x30 band, so UNPRESENTED must be the
+pane rectangle.  It works because NOTE-SHEET-REGION-PAINTED takes the region to
+mark and CAPTURE-MIRROR-FRAME stages exactly the dirty region."
+  (let ((painted (probe-pane-window-rect pane))
+        (mirror (probe-frame-mirror frame)))
+    ;; 先把还没推的整窗脏区推掉（这次 capture 会记一条整帧 present），再清记录器，
+    ;; 否则那条整帧 present 会盖住后面的窄带。
+    (when mirror
+      (ignore-errors (eikonal.clim.sdl2::capture-mirror-frame mirror)))
+    (eikonal.clim.render:paint-recorder-clear)
+    (eikonal.editor.surface:paint-trace-clear)
+    (eikonal.editor.surface::record-paint-event frame pane :refresh :probe-band
+                                               (eikonal.clim:sheet-region pane))
+    ;; 离屏没有真正的 presenter，CAPTURE-MIRROR-FRAME 会因 fresh 而 stage 整帧；
+    ;; 所以这里直接往记录器写一条「窄带 present」（窗口坐标），单测报告的差集逻辑。
+    (eikonal.clim.render:note-mirror-paint
+     :present mirror (eikonal.clim:make-bounding-rectangle 8 40 22 70) :staged t)
+    (let ((report (probe-report frame)))
+      (list :painted painted
+            :report report
+            :unpresented (getf report :unpresented)
+            :presented (getf report :presented)))))
+
 (cl:in-package #:eikonal.editor.base)
 
 (define-internal-command (com-probe-paint-report :command-table global-table) ()
@@ -189,7 +216,11 @@
                         :display-pending display-pending
                         :display-covered (cl-user::probe-covered-p painted display-pending)
                         :recorder-before before
-                        :report report)))))
+                        :report report))
+            ;; 报告差集逻辑的合成单测（HEAD 才有报告）。
+            (when report
+              (setf (getf cl-user::*out* :synthetic)
+                    (cl-user::probe-synthetic-mismatch frame pane))))))
     (error (condition) (setf cl-user::*error* condition))))
 
 (cl:in-package #:cl-user)
@@ -241,7 +272,20 @@
                     (format nil "painted=~s report-pending=~s"
                             (getf *out* :painted) (getf report :pending)))
              (check "enable 之前记录器是关的"
-                    (null (getf (getf *out* :recorder-before) :enabled)))))))
+                    (null (getf (getf *out* :recorder-before) :enabled))))
+           (let ((synthetic (getf *out* :synthetic)))
+             (when synthetic
+               (format t "~&@@@ 参考：合成窄带 presented=~s unpresented=~s~%"
+                       (getf synthetic :presented) (getf synthetic :unpresented))
+               (check "合成窄带：报告给出非空 UNPRESENTED"
+                      (and (getf synthetic :unpresented)
+                           (= 1 (length (getf synthetic :unpresented))))
+                      (format nil "unpresented=~s" (getf synthetic :unpresented)))
+               (check "合成窄带：两侧矩形都在"
+                      (and (getf synthetic :painted) (getf synthetic :presented))
+                      (format nil "painted=~s presented=~s"
+                              (getf synthetic :painted)
+                              (getf synthetic :presented))))))))
   (when (and *frame* (eikonal.clim:frame-state *frame*))
     (ignore-errors (eikonal.clim:frame-exit *frame*))
     (sleep 0.2))
