@@ -3,7 +3,7 @@
 (cl:in-package #:eikonal.editor.surface)
 
 ;; Defined below with the paint trace; HANDLE-REPAINT (earlier in this file) records too.
-(declaim (ftype (function (t t t t &optional t) t) record-paint-event))
+(declaim (ftype (function (t t t t &optional t t) t) record-paint-event))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 绘制
@@ -588,7 +588,7 @@ compares it to decide :select vs :update.
 The block record is replayed on every display: the surface records a fresh
 history each refresh, so UPDATING-OUTPUT's cache cannot skip the replay —
 doing so left every block (headings included) unpainted once the cache
-reported "unchanged" (2026-12-10: chapter titles disappeared while paragraph
+reported \"unchanged\" (2026-12-10: chapter titles disappeared while paragraph
 text stayed).
 "
   (if (and eikonal.typesetting.clim:*record-block-boxes*
