@@ -1556,6 +1556,25 @@ LIST 一票一行（新→旧），其余给出那一张票的行；CLOSE 多一
         (error "Regression probe must be a plain *.lisp file name: ~s" name)))
     names))
 
+(defparameter +verify-startup-frame-probe+ "check-startup-frame.lisp"
+  "GE1.2 的冷启动守卫：离屏起完整 editor frame、等 panes、退出。
+
+2026-12-14 的启动崩溃只在冷启动暴露，`make smoke` 会撞上但不在日常回路。
+GUI/启动/重绘类改动的 repair-verify 默认带上它，不再靠人记得另跑。")
+
+(defparameter +verify-startup-frame-kinds+ '("ui" "startup" "repaint")
+  "这些 kind 的 repair-verify 默认加冷启动守卫（kind 原本只给 finish 用）。")
+
+(defun %verify-default-regressions (kind probe explicit)
+  "EXPLICIT 之外，按 KIND 补默认回归；和 PROBE 重名时不重复跑。"
+  (let ((names (copy-list explicit)))
+    (when (member (string-downcase (or kind "")) +verify-startup-frame-kinds+
+                  :test #'string=)
+      (unless (string= (string-trim " " (or probe ""))
+                       +verify-startup-frame-probe+)
+        (pushnew +verify-startup-frame-probe+ names :test #'string=)))
+    names))
+
 (defun %verify-failed-names (row)
   "ROW 的失败名，最多 6 个，压成一行。"
   (let ((names (getf row :failed-names)))
@@ -1694,7 +1713,10 @@ NAME 是票号就用它；否则取唯一一张未收口的票。不能收时 PR
          (parent-rev (if (plusp (length raw-parent)) raw-parent "HEAD^"))
          (skip-parent (member (string-downcase parent-rev) '("none" "-" "skip")
                               :test #'string=))
-         (regressions (%verify-regression-names (%editor-arg args "regressions")))
+         (regressions (%verify-default-regressions
+                       (%editor-arg args "kind")
+                       probe
+                       (%verify-regression-names (%editor-arg args "regressions"))))
          (test-timeout (multiple-value-bind (value present)
                            (%platform-arg-value args "test_timeout_sec")
                          (if present value 120)))
@@ -1844,7 +1866,7 @@ NAME 是票号就用它；否则取唯一一张未收口的票。不能收时 PR
                "description" "Ticket id to close (default: the only open ticket), also used as the bug/ledger title for finish.")
          "kind"
          (list "type" "string"
-               "description" "ui|startup|repaint|pure (finish:true).")
+               "description" "ui|startup|repaint|pure (finish:true; ui/startup/repaint also add the cold-start guard check-startup-frame.lisp to the regressions).")
          "level"
          (list "type" "string"
                "description" "L1 offscreen / L2 hot-loaded / L3 cold-start live (finish:true).")

@@ -1,6 +1,7 @@
 # GE1 GUI 证据环与冷启动守卫：残影类一次取证，启动改动冷启动可验
 
-> 状态：design；登记 2026-12-14。未开工，本文只登记目标、口径与切片，不当成已实现。
+> 状态：**GE1.2 completed（2026-12-14）；GE1.1 design，等残影票
+> `20261214-100923-5726` 收口后开**（两者同文件）。
 
 ## 1. 为什么
 
@@ -84,4 +85,42 @@ GE1.1 的记录器默认关；开启只记录，不改绘制。GE1.2 只验「�
 
 ## 6. 结果
 
-未开工。
+### GE1.2 completed（2026-12-14）
+
+改了哪些文件：
+
+- `dev/probes/check-startup-frame.lisp`（新）：离屏起完整 editor frame → 等 window /
+  panes / 聊天转录窗格 → 退出；4 项检查（frame 起来、没有抛错、panes 齐、启动 < 20s）。
+  `CLIM_REV=<rev>` 让探针把 `../eikonal.clim` 的该 rev 检出到临时 worktree 并用 asdf
+  中央仓库**压在 source registry 前面**加载，这样「当前 eikonal + 旧 clim」能红；
+  默认不碰用户状态目录（`EIKONAL_STATE_DIR` 没给时用临时目录并在退出时清掉）。
+- `code/chat/harness/harness-tool-registration-platform.lisp`：`repair-verify` 的
+  `kind=ui|startup|repaint` 默认把 `check-startup-frame.lisp` 加进 regressions
+  （`%verify-default-regressions`；和 `probe` 同名时不重复跑）。
+
+跑过的命令与数字：
+
+- HEAD 绿：`SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load
+  dev/probes/check-startup-frame.lisp` → 4/0，`@@@ STARTUP-FRAME-OK`；
+  进程 → panes 就绪 **525 ms**，整个探针（含冷加载/编译）**10.5 s**（本机实测，
+  `time` 的 real）。
+- 基线红：eikonal `de152230` 的 worktree + `CLIM_REV=235463e` + 真实工作区的
+  harness → 4/4 红，`@@@ 参考：frame-state=:DISOWNED window=NIL panes=NIL
+  error=invalid number of arguments: 1`，`@@@ STARTUP-FRAME-FAILED`（复现了
+  2026-12-14 10:40 的启动崩溃）。
+- `make test`：383 项 / 0 失败。
+- 分派自检：`%verify-default-regressions` 在 `ui` 上返回
+  `("check-startup-frame.lisp" "a.lisp")`、`pure` 上返回 `NIL`、probe 自己就是
+  该文件时不重复、显式 regressions 已含时不重复。
+
+偏差 / 遗留：
+
+- **没改 `dev/agent-eval/suite.lisp`**：它的 `start-frame`/`stop-frame` 已经是同一种
+  offscreen 形态（等 window+panes），本切片只加了探针；为两处 20 行抽跨目录公共
+  helper 会引入加载顺序耦合，先不抽。要复用时再抽。
+- **级别 L1/L2**：探针只验「起得来」，没在冷启动真实窗口里按键（L3）；启动首帧的
+  底色/版面仍按 `editor {op:"scene"}` + 截图验收。
+- GE1.1（一次调用给出 notify / present / 差集）未开工：落点
+  `document-surface-paint.lisp` 与残影票 `20261214-100923-5726` 同文件，按 §3 的
+  冲突规则等它收口。
+
