@@ -13,6 +13,22 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-14 冷启动守卫进 `repair-verify` 默认回归（GE1.2）**：新探针
+  [dev/probes/check-startup-frame.lisp](dev/probes/check-startup-frame.lisp) 离屏起
+  完整 editor frame → 等 window/panes/聊天转录窗格 → 退出（4 项检查，整个探针 10.5s）；
+  `repair-verify` 在 `kind=ui|startup|repaint` 时默认把它加进 regressions（和 `probe`
+  同名不重复跑）。探针的 `CLIM_REV=<rev>` 把 `../eikonal.clim` 的旧 rev 检出到临时
+  worktree 并从 asdf 中央仓库加载，用来复现「当前 eikonal + 旧 clim」。验证：HEAD
+  4/0；eikonal `de152230` + `CLIM_REV=235463e` 4/4 红
+  （`invalid number of arguments: 1`）；`make test` 383/0。
+
+- **2026-12-14 转录投影 47→3ms（LP1.0/LP1.1）**：FLAT 投影不再先 `MAPCAR
+  MAKE-MESSAGE-NODE`（结果只给非 FLAT 分支用），`DOCUMENT-SURFACE-APPLY-CARET` 的
+  旧光标矩形只在 `:INCREMENTAL` 时算。2000 条消息 fixture：追加一条后的投影
+  45–49ms → **3ms**，整次刷新 111–164ms → **50–51ms**；基线 `1ffa799c` 上探针红
+  （96ms > 20ms）。详见
+  [LP1 任务页](documentation/tasks/2026-12-14-LP1-incremental-transcript-layout.md) §6。
+
 - **2026-12-14 预算用完不再当最终回答：自动续跑**：`:repair` 的 `:budget` 收尾原来
   就是回合结束，面板上和「模型说完」看不出区别（用户 2026-12-14 要 DSH 那种「不停」）。
   现在 [harness-live-stream.lisp](code/chat/harness/harness-live-stream.lisp) 的
