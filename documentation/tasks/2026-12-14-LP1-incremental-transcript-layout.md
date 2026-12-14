@@ -1,6 +1,8 @@
 # LP1 转录区增量版面：只重量改动过的消息尾部
 
-> 状态：design；登记 2026-12-14。未开工，本文只登记目标、口径与验收方式，不当成已实现。
+> 状态：**LP1.0 / LP1.1 completed（2026-12-14）；
+> LP1.3 design；LP1.2 等残影票 `20261214-100923-5726` 收口**（同文件）。
+> 数字与偏差以 §6「结果」为准。
 
 ## 1. 为什么
 
@@ -115,4 +117,61 @@
 
 ## 6. 结果
 
-未开工。LP1.0 开工时把四段耗时先记在这里。
+### LP1.0 completed（2026-12-14）：四段计时
+
+新探针 `dev/probes/measure-transcript-projection.lisp`（只读、不改行为）：400 组
+user+assistant+reasoning+tool-call+tool-result = **2000 条消息**（1201 items / 5605
+flat 节点），整段刷新一次把文档与版面建好，然后**追加一条**，再分段计时；fixture
+构造在计时窗口之外。分段计时套上与 `CHAT-SESSION-DOCUMENT-FOR-DISPLAY` 同一组显示
+绑定（否则摘要拟合会被算进「其它」）。
+
+HEAD `1ffa799c` 上（本机，多次运行取区间）：
+
+| 段 | 耗时 |
+| - | - |
+| `chat-transcript-items` 分组（1201 项） | 0ms |
+| flat 走查（5605 节点，含摘要拟合） | 1–2ms |
+| `sync-document-nodes`（只换尾巴） | 0–1ms |
+| 版面（刷新后缓存命中） | 0–1ms |
+| **投影总**（追加一条后 `chat-transcript-surface-document`） | **45–49ms** |
+| 同一内容紧接着再投影 | 13ms |
+| 一次整次刷新（force-follow） | 111–164ms |
+
+⇒ **89ms 不在那四段里**，最贵的两块是：
+
+1. `CHAT-SESSION-DOCUMENT` 在 **FLAT 分支也先 `MAPCAR MAKE-MESSAGE-NODE`**，而这份
+   `messages` 只喂给非 FLAT 分支；2001 条消息单独量 11–37ms，投影里直接扔掉。
+2. `DOCUMENT-SURFACE-APPLY-CARET` 无条件算旧光标的屏幕矩形（`OLD-RECT`），但只有
+   `:INCREMENTAL` 重画用它；投影贴末尾传的是 `:NONE`，一次追加后 ~18ms 白算。
+
+### LP1.1 completed：投影 3ms（父提交红）
+
+先按 LP1.0 的量修掉两段纯浪费（**不是**原计划的水位；见下「偏差」）：
+
+- `code/chat/message-node-session.lisp`：`CHAT-SESSION-DOCUMENT` 只在
+  **非 FLAT、非 LIVE-ONLY** 时 `MAPCAR MAKE-MESSAGE-NODE`。FLAT 分支本来就用
+  `CHAT-SESSION-FLAT-NODES` 自建顶层节点。
+- `code/gui/clim-esa/document-surface-repaint.lisp`：
+  `DOCUMENT-SURFACE-APPLY-CARET` 的 `OLD-RECT` 只在 `:INCREMENTAL` 时计算。
+
+判据与证据（同一个探针，2000 条消息、追加一条）：
+
+- HEAD：**投影 3ms**（同内容再投影 2ms）、整次刷新 **50–51ms**；6 检查 0 失败，
+  `@@@ 通过 LP1.1：追加一条后的投影 < 20ms  投影 3.0ms`。
+- 基线 `1ffa799c`（当时的 HEAD，detached worktree，同一份探针）：**红**，
+  `@@@ 失败 LP1.1：追加一条后的投影 < 20ms  投影 96.0ms`；其余 5 项绿。
+  （之后另一个窗口提交的 `3aa2b83f` 只改 `document-surface-paint.lisp` 的浮层录制，
+  与本切片无关；它缺的仍是本页这两处改动，结论不变。）
+- `make test` 383 项 / 0 失败；`check-transcript-refresh-skips-unchanged` 4/0
+  （内容没变 0ms、追加后 216ms 仍真的重排）；`check-chat-append-cost` 5/0
+  （它在父提交上也是 0.0ms / records=1，是探针自身早有的口径，与本切片无关）。
+
+**偏差**：原计划 LP1.1 用「投影层水位（items 下标）」跳过未变前缀。LP1.0 量出前缀
+复用早已由 `MESSAGE-FLAT-NODES` 的 per-message 缓存承担（flat 走查 1–2ms），真正的
+O(n) 是**每条消息的缓存键计算**（13ms）；删掉两段重复计算后投影已 3ms，远低于
+20ms，故本切片不引入水位。若以后 fixture 大到走查本身超预算，再按 §4 的输入集合
+（消息追加/编辑、折叠、`:running`、工具合并、主题签名、面板宽度、字体）做水位。
+
+**LP1.2 的边界**：2000 条 fixture 上「追加一条后的整次刷新」已经贴着 50ms
+（50–51ms），但这是 **scroll 变了**的跟底分支，而且没有量 present 面积；§4 的
+「scroll 不变才保留上面的像素 / 只宣布 band」仍要做，不能拿这个数当代替。

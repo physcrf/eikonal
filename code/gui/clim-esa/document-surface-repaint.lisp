@@ -420,7 +420,11 @@ mark 没变时走 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 的局部重画；mark �
   对话区停跟底）。
 "
   (let* ((old-position (eikonal.editor.surface:document-surface-caret pane))
-         (old-rect (document-surface-caret-rect pane))
+         ;; 旧光标的屏幕矩形只有 `:INCREMENTAL' 重画用。每次导航都算一遍它，等于
+         ;; 为 `:FULL'/`:NONE'（投影贴末尾、拖选、点击）白算一次命中测试；LP1.0 里
+         ;; 一次追加后的投影有 ~18ms 花在这条与重画无关的路径上。
+         (old-rect (and (eq refresh :incremental)
+                        (document-surface-caret-rect pane)))
          (session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
          (old-scroll (and state (base:view-state-scroll state)))

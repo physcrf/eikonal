@@ -389,7 +389,11 @@ revision，整篇重排 60~80ms —— 这正是流式期间卡顿的根源。LI
   (call-with-markdown-context
    (chat-session-anchor session)
    (lambda ()
-     (let* ((messages (unless live-only
+     (let* ((messages (unless (or live-only flat)
+                        ;; FLAT 分支用 `CHAT-SESSION-FLAT-NODES` 自己从消息建顶层节点，
+                        ;; 这份 `messages` 只喂给非 FLAT 分支。以前不分形状都先 MAPCAR 一遍
+                        ;; `MAKE-MESSAGE-NODE`：2000 条消息上光算缓存键就 ~12ms（LP1.0 实测），
+                        ;; 而结果在 FLAT 下直接扔掉 —— 主聊天 surface 正是 FLAT。
                         (mapcar #'make-message-node (chat-session-messages session))))
             (reasoning (and live (chat-session-live-reasoning session)))
             (answer (and live (chat-session-live-answer session)))

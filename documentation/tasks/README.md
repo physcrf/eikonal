@@ -47,12 +47,15 @@
 **in-progress：无。** BL1（自开发闭环的脊梁）四片 BL1.1–BL1.4 已完成并活镜像验收，
 2026-12-14 归档 [batch13](../archive/2026-12-archive-batch13.tar.gz)。
 
-**design：[LP1](2026-12-14-LP1-incremental-transcript-layout.md) 转录区增量版面**
-（只重量改动过的消息尾部；测得的现状是一次整段刷新 ≈200ms，已在
-20261214-110957-7063 里处理掉重复刷新，内容真变时仍是全量）。LP1.0–LP1.3 均未开工；
-顺序是 LP1.0（先拆 89ms）→ LP1.3（启动首帧）→ LP1.1（投影水位）→ LP1.2（重放 band，
-要改 `document-surface-paint.lisp`，与残影票 20261214-100923-5726 同文件，按 §1.1 等
-那张票收口后再开）。
+**completed：[LP1.0 / LP1.1](2026-12-14-LP1-incremental-transcript-layout.md)
+转录区投影增量化**（2026-12-14）。LP1.0 先拆：2000 条消息上 items 0ms / flat 走查
+1–2ms / sync 0–1ms / 版面 0–1ms，89ms 其实花在 FLAT 下白跑的
+`MAPCAR MAKE-MESSAGE-NODE`（11–37ms）与 `DOCUMENT-SURFACE-APPLY-CARET` 的旧光标
+矩形（~18ms）。LP1.1 删掉这两段：追加一条后的投影 **47→3ms**、整次刷新 **164→50ms**；
+父提交 `1ffa799c` 上探针红（96ms > 20ms），HEAD 绿。**design：[LP1.3](2026-12-14-LP1-incremental-transcript-layout.md)
+启动首帧**（冷启动头 2 秒单键 p95 < 50ms）；LP1.2（重放 band）要改
+`document-surface-paint.lisp`，与残影票 20261214-100923-5726 同文件，按 §1.1 等
+那张票收口后再开。
 
 **completed：[GE1.2](2026-12-14-GE1-gui-evidence-loop.md) 冷启动守卫**（2026-12-14）：
 `dev/probes/check-startup-frame.lisp` 离屏起 frame→等 panes→退出，`repair-verify` 对
@@ -66,8 +69,8 @@ present / 差集）与残影票 20261214-100923-5726 同文件，等它收口。
 状态行字号、100923 残影、110957 输入卡顿）。CG6/FM4/UC1/UC2 均已完成并归档；
 任务页里的偏差以包内「结果」为准。
 
-**下一步：LP1.3 与 LP1.0 可以开（LP1.1 在 LP1.0 之后，LP1.2 与 GE1.1 等 100923
-收口）；** GE1.2 已收。UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；
+**下一步：LP1.3（启动首帧）可以开；LP1.2 与 GE1.1 等 100923 收口；**
+GE1.2、LP1.0、LP1.1 已收。UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；
 活窗 L3、`make smoke`、聊天面板是否纳入 manager pane 仍按需另开窗口。
 
 **候选（未开窗）：** 把 `.lisp`/`.asd` 的原生 `edit` / `write` / `apply_patch` 路由到
