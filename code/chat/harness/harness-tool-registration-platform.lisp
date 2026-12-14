@@ -732,6 +732,35 @@ whole backend."
                              (list :limit (%editor-input-number-arg args "limit" 50))
                              exec))))))
 
+(defun %editor-tool-paint-report-definition ()
+  "The read-only `editor-paint-report' tool: painted vs presented in one call."
+  (%editor-tool
+   "editor-paint-report"
+   "Answer the ghost-class question in one call: PAINTED rects (the newest paint-trace entry per pane, mapped to window coordinates), PRESENTED rects (what the SDL staging step actually copied for the window), the NOTIFY union (renderer dirty rectangles) and UNPRESENTED = painted but never presented. Paint recorder is off by default: pass enable:true first, do the gesture (editor-act input), then call again to read. clear:true drops retained entries. Rectangles are compared, never inferred pixels."
+   (list "limit"
+         (list "type" "integer"
+               "description" "Max entries per side (default 200).")
+         "enable"
+         (list "type" "boolean"
+               "description" "Start the paint recorder (clears old entries) before reporting.")
+         "clear"
+         (list "type" "boolean"
+               "description" "Drop retained recorder entries."))
+   (lambda (args exec)
+     (flet ((flag (key)
+              (multiple-value-bind (value present)
+                  (%platform-arg-value args key)
+                (and present (not (null value))))))
+       (list "text"
+             (%platform-ui-call
+              "PLATFORM-PAINT-REPORT-TEXT"
+              (%platform-query
+               :paint-report
+               (list :limit (%editor-input-number-arg args "limit" 200)
+                     :enable (flag "enable")
+                     :clear (flag "clear"))
+               exec)))))))
+
 (defun %editor-tool-input-definition ()
   "The write-class `editor-input' tool: real SDL keys/text/click/wheel."
   (%editor-tool

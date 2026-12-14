@@ -374,6 +374,8 @@ not a package."
     ;; BL1.2：抓现场读的是 frame 状态（scene/ui-state/records/paint-trace），
     ;; 必须在 frame 线程上跑；:bug 的其余 op 只碰票文件，留在本线程。
     :bug-capture
+    ;; GE1.1：paint-trace/present 记录都是 frame 状态。
+    :paint-report
     ;; SF1：outline 读 buffer 文本、REPLACE-FORM 改它（必要时先打开文件），都要在
     ;; buffer 所在线程跑。READ-FILE 先查已打开 buffer，也放这里。
     :lisp-source-outline :lisp-source-form :lisp-source-replace-form
@@ -427,6 +429,12 @@ FRAME 只给需要缓冲区/打开文件的 source 查询（SF1）；其余实�
     ;; 画了哪块矩形；配合 :scene 的 :frame 几何判断「谁擦掉了圆角」。
     (:paint-trace (platform-paint-trace frame
                                         :limit (or (getf args :limit) 50)))
+    ;; GE1.1：一次调用给出「画了什么 / 推了什么 / 差集」的证据。
+    (:paint-report (platform-paint-report
+                    frame
+                    :limit (or (getf args :limit) 200)
+                    :enable (getf args :enable)
+                    :clear (getf args :clear)))
     ;; 输入仿真**不是** frame-local：它要推送 SDL 事件、等队列，再经
     ;; EDITOR-CALL-ON-FRAME 读状态；在本线程编排，绝不在这里绘制。
     (:input-simulate (platform-input frame

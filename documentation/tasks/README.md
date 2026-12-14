@@ -65,8 +65,11 @@
 `dev/probes/check-startup-frame.lisp` 离屏起 frame→等 panes→退出，`repair-verify` 对
 `kind=ui|startup|repaint` 默认带上它；基线 `de152230` + clim `235463e` 上 4/4 红
 （`invalid number of arguments: 1`），HEAD 4/0、10.5s。证据与偏差见包内「结果」。
-**design：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出 notify /
-present / 差集）与残影票 20261214-100923-5726 同文件，等它收口。
+**in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
+notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`
+已落地，HEAD 探针 7/0、`make test` 383/0；但基线 `7a03ed10` 的合成窄带 fixture
+复现不出 round 5/6 的 present 差（裁剪修复已在基线里），判据未过，保持 in-progress。
+与残影票同文件的部分只加了 `record-paint-event` 的 `:pane-object` 一行。
 
 **任务窗口空闲；bug 窗口在工作。** 未收口的票在状态目录 `~/.eikonal.d/bugs/` 与
 [bugs/](bugs/README.md)（2026-12-14 时 5 张：5767 光标卡顿、9181 启动发灰、8516

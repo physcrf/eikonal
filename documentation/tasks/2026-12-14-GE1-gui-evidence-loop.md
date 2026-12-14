@@ -1,7 +1,7 @@
 # GE1 GUI 证据环与冷启动守卫：残影类一次取证，启动改动冷启动可验
 
-> 状态：**GE1.2 completed（2026-12-14）；GE1.1 design，等残影票
-> `20261214-100923-5726` 收口后开**（两者同文件）。
+> 状态：**GE1.2 completed（2026-12-14）；GE1.1 in-progress（记录器 + paint-report
+> 已落地，HEAD 探针 7/0；基线红未复现，见 §6）**。
 
 ## 1. 为什么
 
@@ -124,3 +124,44 @@ GE1.1 的记录器默认关；开启只记录，不改绘制。GE1.2 只验「�
   `document-surface-paint.lisp` 与残影票 `20261214-100923-5726` 同文件，按 §3 的
   冲突规则等它收口。
 
+
+
+### GE1.1 in-progress（2026-12-14）：记录器与 paint-report 落地，基线复现未达
+
+已改：
+
+- **eikonal.clim `4734aa1`**（记录器）：`%NOTIFY-IMAGE-UPDATED` 与
+  `CAPTURE-MIRROR-FRAME` 各记一条有界记录（`:notify` / `:present`，只存
+  `:everywhere` 或圆整 bbox），默认关；公开
+  `paint-recorder-start / stop / clear / entries / enabled-p`。关闭时绘制路径只多
+  一次全局读。
+- **eikonal**：新工具 `editor {op:"paint-report"}`（`editor-paint-report`，
+  `harness-devtools` 的 op 表同步）。一次给出：
+  - `PAINTED`：paint-trace 每个 (pane region source) 的最后落笔，映射到窗口坐标；
+  - `PRESENTED`：staging 真正拷过的矩形（记录器 `:present`）；
+  - `NOTIFY`：渲染器被告知变了的矩形与并集；
+  - `PENDING`：当前脏区（= 下次 present 会推的那块）；
+  - `UNPRESENTED`：`PAINTED` 未被 `PRESENTED ∪ PENDING` 覆盖的部分。
+  `enable:true` 先开记录器（清旧），`clear:true` 只清。`record-paint-event` 多存
+  `:pane-object`（一行，供坐标映射；`:pane` 仍是类型，文本 paint-trace 不变）。
+- **探针** `dev/probes/check-gui-paint-report.lisp`：200 条消息的转录区 → 滚一下 →
+  只排一条 14x30 的 `:REFRESH` damage（残影手势）→ flush → 读 pending/报告。
+
+验证（HEAD）：
+
+- 探针 7/0：`PENDING (-1 -15 1120 910)` 覆盖窗格 `(0 32 1120 721)`，
+  报告 `UNPRESENTED` 空，`enable` 前记录器关，`enable` 后开；
+- `make test` 383/0；`check-startup-frame` 4/0；
+- `make pin` 记 clim `4734aa1`（eikonal 侧 commit 见下）。
+
+**未达成**：原判据要求基线 `7a03ed10 + clim 8544a99` 上 `painted − presented`
+非空。在 `7a03ed10` 的 detached worktree 上跑同一个探针，窄带 `:REFRESH` 之后
+`PENDING` 仍覆盖整窗（`(-1 -15 1120 910)`）——`f3f8b6a3` 的「`:refresh` 换掉
+damage 裁剪」已经在 7a03ed10 里，合成的窄带 damage 复现不出 round 5/6 的 present
+差。那一轮的残影需要**活窗口的流式刷新路径**（follow/display-only），离屏合成
+fixture 到不了。
+
+⇒ GE1.1 保持 **in-progress**：工具与 HEAD 验证已就位，判据未过。下一步二选一：
+1. 用 round 7 的流式场景（follow + display-only，无整块 refresh）重做 fixture，
+   让基线的 pending/present 真的只覆盖一条带；
+2. 在活窗口里用新报告直接看（L3），报告本来就是给 live 手势用的。

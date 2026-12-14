@@ -1353,6 +1353,10 @@ trace answers \"which path painted last\" rather than \"some code drew\"."
                        :thread (%paint-thread-name)
                        :frame frame
                        :pane (and pane (type-of pane))
+                       ;; GE1.1: the report needs the pane itself to map its
+                       ;; regions into window coordinates; `:PANE' stays a type
+                       ;; so the textual paint-trace keeps printing the same.
+                       :pane-object pane
                        :kind kind
                        :source source
                        :region (%paint-region region)

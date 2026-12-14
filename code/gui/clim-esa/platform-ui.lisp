@@ -231,6 +231,177 @@ code; a deferred entry means a worker asked and the frame thread drew."
                   (or (getf entry :source) "?")
                   (getf entry :region)))))))
 
+;;; ---------------------------------------------------------------------------
+;;; GE1.1: paint report — painted vs presented in one call
+;;; ---------------------------------------------------------------------------
+;;;
+;;; The 2026-12-14 ghost hunt needed three layers of hand instrumentation
+;;; (`%NOTIFY-IMAGE-UPDATED`, `CAPTURE-MIRROR-FRAME` and the paint trace) and a
+;;; manual diff every round.  This report joins the two sides the renderer
+;;; already knows:
+;;;
+;;;   PAINTED   — the newest paint-trace entry per (pane region source): what the
+;;;               repaint entry claims it covered, mapped to window coordinates.
+;;;   PRESENTED — the rectangles the SDL staging step actually copied for the
+;;;               window (clim paint recorder, :PRESENT kind).
+;;;   NOTIFY    — the rectangles the renderer was told changed (clim paint
+;;;               recorder, :NOTIFY kind), with their union bounding rectangle.
+;;;
+;;; UNPRESENTED is PAINTED minus PRESENTED (per-rectangle coverage check): the
+;;; pixels that were (claimed) painted but never handed to the window — exactly
+;;; the ghost mechanism.  The report only compares rectangles; it never infers
+;;; pixels.
+
+(defun %paint-report-transform-rect (pane region)
+  "Translate REGION (pane coordinates) to a rounded window rectangle."
+  (multiple-value-bind (x1 y1 x2 y2)
+      (eikonal.clim:bounding-rectangle*
+       (eikonal.clim:transform-region
+        (eikonal.clim:sheet-native-transformation pane)
+        region))
+    (list (round x1) (round y1) (round x2) (round y2))))
+
+(defun %paint-report-pane-rects (pane region)
+  "Painted rectangles for PANE/REGION in window coordinates."
+  (when pane
+    (cond
+      ((eq region :everywhere)
+       (list (%paint-report-transform-rect pane
+                                           (eikonal.clim:sheet-region pane))))
+      ((and (listp region) (= 4 (length region)))
+       (list (%paint-report-transform-rect
+              pane
+              (apply #'eikonal.clim:make-bounding-rectangle region))))
+      (t nil))))
+
+(defun %paint-rect-covered-p (rect cover)
+  "Is RECT fully inside COVER?  Both are (x1 y1 x2 y2)."
+  (and cover
+       (<= (first cover) (first rect))
+       (<= (second cover) (second rect))
+       (>= (third cover) (third rect))
+       (>= (fourth cover) (fourth rect))))
+
+(defun %paint-rect-empty-p (rect)
+  "Zero/negative-area rectangle (some paint entries have no region)."
+  (or (null rect)
+      (>= (first rect) (third rect))
+      (>= (second rect) (fourth rect))))
+
+(defun %paint-mirror-pending (mirror)
+  "The mirror's current (not yet presented) dirty region as a rounded rect."
+  (when mirror
+    (let ((dirty (ignore-errors (eikonal.clim.render:image-dirty-region mirror))))
+      (when (and dirty (not (eq dirty eikonal.clim:+nowhere+)))
+        (multiple-value-bind (x1 y1 x2 y2)
+            (ignore-errors (eikonal.clim:bounding-rectangle* dirty))
+          (when (and x1 y1 x2 y2)
+            (list (floor x1) (floor y1) (ceiling x2) (ceiling y2))))))))
+
+(defun %paint-rect-union (rects)
+  "Bounding rectangle of RECTS, or NIL."
+  (when rects
+    (list (reduce #'min rects :key #'first)
+          (reduce #'min rects :key #'second)
+          (reduce #'max rects :key #'third)
+          (reduce #'max rects :key #'fourth))))
+
+(defun platform-paint-report (frame &key (limit 200) enable clear)
+  "One call of ghost-class evidence for FRAME (GE1.1).
+
+ENABLE starts the clim paint recorder (clearing old entries); CLEAR just drops
+entries.  Without either, the report reads whatever the recorder kept and the
+paint trace.  See the comment above for the three sides and UNPRESENTED."
+  (when clear
+    (eikonal.clim.render:paint-recorder-clear))
+  (when enable
+    (eikonal.clim.render:paint-recorder-start :limit (max limit (* 4 limit))))
+  (let* ((top (and frame (eikonal.clim:frame-top-level-sheet frame)))
+         (mirror (and top
+                      (or (eikonal.clim:sheet-direct-mirror top)
+                          (let ((ancestor (eikonal.clim:sheet-mirrored-ancestor top)))
+                            (and ancestor
+                                 (eikonal.clim:sheet-direct-mirror ancestor))))))
+         (notify (and mirror
+                      (eikonal.clim.render:paint-recorder-entries
+                       :mirror mirror :kind :notify :limit limit)))
+         (present (and mirror
+                       (eikonal.clim.render:paint-recorder-entries
+                        :mirror mirror :kind :present :limit limit)))
+         (writers (eikonal.editor.surface:paint-trace-last-writers
+                   frame :limit (min limit 50)))
+         (painted (loop for entry in writers
+                        for kind = (getf entry :kind)
+                        when (member kind '(:refresh :partial :expose))
+                          append (%paint-report-pane-rects
+                                  (getf entry :pane-object)
+                                  (getf entry :region))))
+         (painted (remove-duplicates (remove-if #'%paint-rect-empty-p painted)
+                                     :test #'equal))
+         (pending (%paint-mirror-pending mirror))
+         (notify-rects (loop for entry in notify
+                             for region = (getf entry :region)
+                             when (and (listp region) (= 4 (length region)))
+                               collect region))
+         (present-rects (loop for entry in present
+                              for region = (getf entry :region)
+                              when (and (getf entry :staged)
+                                        (listp region)
+                                        (= 4 (length region)))
+                                collect region))
+         (present-rects (remove-duplicates present-rects :test #'equal))
+         ;; A painted rect is accounted for when it was staged (PRESENTED) or is
+         ;; still waiting in the renderer dirty region (PENDING): both mean the
+         ;; window will get those pixels.  Only the remainder is a ghost.
+         (unpresented (remove-if
+                       (lambda (rect)
+                         (some (lambda (cover)
+                                 (%paint-rect-covered-p rect cover))
+                               (if pending
+                                   (cons pending present-rects)
+                                   present-rects)))
+                       painted)))
+    (list :enabled (eikonal.clim.render:paint-recorder-enabled-p)
+          :painted painted
+          :pending pending
+          :presented present-rects
+          :notify notify-rects
+          :notify-union (%paint-rect-union notify-rects)
+          :unpresented unpresented
+          :painted-count (length painted)
+          :presented-count (length present-rects)
+          :unpresented-count (length unpresented)
+          :last-writers writers)))
+
+(defun platform-paint-report-text (report)
+  "Render PLATFORM-PAINT-REPORT for the agent: counts first, then the rects."
+  (with-output-to-string (out)
+    (format out "paint-report: recorder ~a; painted ~d / presented ~d / UNPRESENTED ~d~%"
+            (if (getf report :enabled) "ON" "off (pass enable:true first)")
+            (getf report :painted-count)
+            (getf report :presented-count)
+            (getf report :unpresented-count))
+    (format out "  painted (newest paint-trace entry per pane):~{ ~s~}~%"
+            (getf report :painted))
+    (format out "  presented (staged for the window):~{ ~s~}~%"
+            (getf report :presented))
+    (format out "  pending (dirty, next present): ~s~%"
+            (getf report :pending))
+    (let ((union (getf report :notify-union)))
+      (format out "  notify union: ~s (~d rects)~%"
+              union (length (getf report :notify))))
+    (when (getf report :unpresented)
+      (format out "  UNPRESENTED (painted, never presented):~{ ~s~}~%"
+              (getf report :unpresented)))
+    (let ((writers (getf report :last-writers)))
+      (when writers
+        (format out "  last writer per pane/region/source:~%")
+        (dolist (entry writers)
+          (format out "    ~a  ~a  ~s~%"
+                  (or (getf entry :pane) "?")
+                  (or (getf entry :source) "?")
+                  (getf entry :region)))))))
+
 (defun platform-ui-focus-state (frame)
   (let* ((focus (with-noted-errors () (eikonal.editor.surface:focus-target frame)))
          (kind (and focus (with-noted-errors ()

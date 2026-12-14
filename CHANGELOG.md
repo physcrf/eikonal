@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-14 `editor {op:"paint-report"}`：一次给出「画了什么 / 推了什么 / 差集」（GE1.1）**：
+  eikonal.clim `4734aa1` 的 paint recorder 在 `%NOTIFY-IMAGE-UPDATED` /
+  `CAPTURE-MIRROR-FRAME` 各记一条有界记录（默认关）；eikonal 的
+  [platform-ui.lisp](code/gui/clim-esa/platform-ui.lisp) 把 paint-trace、
+  presented、notify 与当前脏区聚合成 `PAINTED / PRESENTED / NOTIFY / PENDING /
+  UNPRESENTED`，`editor-paint-report` 工具与 `editor {op:"paint-report"}` 可读
+  （`enable:true` 先开记录器）。探针
+  [dev/probes/check-gui-paint-report.lisp](dev/probes/check-gui-paint-report.lisp)
+  HEAD 7/0；基线 `7a03ed10` 的合成窄带 fixture 复现不出旧 present 差，判据未过，
+  GE1.1 保持 in-progress（见任务页）。
+
 - **2026-12-14 启动期转录区不再把同一份内容画两遍（LP1.3 前半）**：
   `ENABLE-CHAT-TRANSCRIPT-SURFACE` 加 `:REFRESH` 关键字（默认 T），
   `MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE` 传 NIL —— 它只在

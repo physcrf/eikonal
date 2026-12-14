@@ -233,6 +233,7 @@ or variable."
     ("state" . "editor-state")
     ("scene" . "editor-scene")
     ("paint-trace" . "editor-paint-trace")
+    ("paint-report" . "editor-paint-report")
     ("finish" . "editor-finish")
     ("verify" . "editor-verify")
     ("page" . "editor-page"))
