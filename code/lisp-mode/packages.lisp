@@ -17,6 +17,7 @@
    #:%skip-trivia
    #:%skip-block-comment
    #:font-lock-buffer
+   #:colorize-code-block-node
    ;; PAREDIT-MODE (AI Lisp edit policy; STRUCTURE.LISP + PAREDIT.LISP).
    #:paredit-mode
    #:paredit-unbalanced

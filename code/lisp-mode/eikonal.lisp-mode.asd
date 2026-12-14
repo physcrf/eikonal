@@ -9,6 +9,7 @@
                (:file "structure")
                (:file "faces")
                (:file "font-lock")
+               (:file "code-color")
                (:file "completion")
                (:file "mode")
                (:file "paredit")

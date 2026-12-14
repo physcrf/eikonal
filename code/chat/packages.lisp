@@ -162,6 +162,7 @@
    #:chat-process-kind-label
    ;; 一串东西并成一个折叠块（见 FOLD.LISP）：切项、判定、合并后的摘要。
    #:chat-message-foldable-p
+   #:chat-process-group-key
    #:chat-message-process-p
    #:chat-transcript-items
    #:chat-message-fold-key

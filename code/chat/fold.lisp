@@ -230,13 +230,12 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
   * **折**的只有过程噪音 —— 思考、工具调用、工具结果（那条判据里的窗口内内容）；
   * **不折**：你的消息、模型提问、**助手写的一切正文**（正式回答与中间叙述都不折，用户
     2026-10-15 明确要「中间叙述不折叠，也不放进折叠框」）、出错、打断、系统消息；
-  * **回合跑着时返回 NIL**（DSH 那边 foldable 要求 turnClosed）：这里只说「不并串」——
-    界面 CHAT-DRAW-ITEM 对单项仍按默认规则折成一行（它不传 RUNNING），所以画面上是一条条
-    各自折起来的行，收尾才并成折叠块。RUNNING 就是这个开关。
+  * **回合跑着时也折**（UD3.5）：过程组从第一条过程消息起就成立，后续消息只追加。
+    RUNNING 参数保留给旧调用点，但不再改变答案。
 
 展开状态是界面按项记的，不在这一层。"
+  (declare (ignore running))
   (cond
-    (running nil)
     ;; 你的消息：你要看见自己问了什么。
     ((eq (chat-message-role message) :user) nil)
     ;; 模型提问：选项框/问题正文得看得见。
@@ -256,8 +255,7 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
 
 (defun chat-message-foldable-p (message &key running)
   "这条消息是不是**要折的项**（并成一个折叠块的元素）—— 就是 CHAT-MESSAGE-DEFAULT-FOLD-P。
-单列一个名字是因为 CHAT-TRANSCRIPT-ITEMS 读起来是「把可折的相邻项并起来」。RUNNING 见
-CHAT-MESSAGE-DEFAULT-FOLD-P：跑着时一概不折。"
+单列一个名字是因为 CHAT-TRANSCRIPT-ITEMS 读起来是「把可折的相邻项并起来」。"
   (chat-message-default-fold-p message :running running))
 
 (defun chat-message-process-p (message &key running)
@@ -292,6 +290,14 @@ CHAT-MESSAGE-DEFAULT-FOLD-P：跑着时一概不折。"
   (or (gethash message *chat-merged-tool-messages*)
       (gethash message *chat-live-message-keys*)
       message))
+
+(defun chat-process-group-key (group)
+  "过程串 GROUP 的稳定折叠 key：第一条消息的稳定身份。
+
+流式期间合并出的工具行每次刷新都会换对象，这里经 CHAT-MESSAGE-FOLD-KEY 折回调用
+那条消息；串往后长、工具结果到齐或回合收尾，key 都不变。"
+  (and (consp group)
+       (chat-message-fold-key (first group))))
 
 (defun chat-merge-tool-call-and-result (call result)
   "把一次工具调用与它的结果并成一条**显示用**消息。
@@ -376,37 +382,34 @@ CHAT-MESSAGE-DEFAULT-FOLD-P：跑着时一概不折。"
 相邻的要折的东西并成一项正是「助手两段正文之间的过程内容合成一个折叠块」；助手正文
 （含中间叙述）不折，于是它把串截断。
 
-RUNNING（回合跑着）为真时**最后一回合的那一段**不并串（照 DSH 默认：foldable 要求回合
-已收尾）—— 最后一条你的消息之后的过程消息各成一项；其中**同一工具的调用与结果配成一条**
-（见 CHAT-MERGE-TOOL-RESULTS：面板上只画一个 bash，不再是「bash」+「bash 结果」两行）。
-收尾才回到上面的并串规则，把助手两段正文之间的那些行并成一条折叠块的摘要行。
-**更早那些回合照旧并串**：它们当初收尾时就已经并成总账了，重画时不该又被拆开 —— 拆开
-会把整段历史铺成几千行，一次重画从 0.3 秒涨到 2 秒以上（用户 2026-10-15 报的「回车之后
-卡顿」就是这个）。一条你的消息都没有时按「整段都是本回合」处理。
+**跑着时也并串**（UD3.5）：过程组从第一条过程消息出现时就成立，后续 token/工具结果
+到来或回合收尾只往组里追加，不换框。RUNNING 只决定本回合的**工具调用/结果**是否
+先合成一条（见 CHAT-MERGE-TOOL-RESULTS）；分组的稳定 key 由
+CHAT-PROCESS-GROUP-KEY 给（第一条消息的稳定身份），所以展开状态跨流式结束保留。
+更早那些回合照旧并串；一条你的消息都没有时按「整段都是本回合」处理。
 
 **分组本身交给 EIKONAL.FOLD:FOLD-GROUP-ADJACENT**：它只认「相邻 + 可折谓词」，不知道
-消息语义；CHAT-MESSAGE-FOLDABLE-P 已经把「跑着不折」算进去了，这里只是在跑着时把
-「哪一段不折」限定在最后一回合。"
-  (if (not running)
-      ;; 不跑着：相邻的要折项并成一组；不可折项（助手正文、你的消息、报错……）把串截断。
-      (eikonal.fold:fold-group-adjacent
-       messages :foldable-p #'chat-message-foldable-p)
-      ;; 跑着：找最后一条你的消息（本回合的起点），它和它之前照旧并串，之后不并串。
-      (let ((split (position-if (lambda (message)
-                                  (eq (chat-message-role message) :user))
-                                messages :from-end t)))
-        (if split
-            (append (eikonal.fold:fold-group-adjacent
-                     (subseq messages 0 (1+ split))
-                     :foldable-p #'chat-message-foldable-p)
-                    (eikonal.fold:fold-group-adjacent
-                     (chat-merge-tool-results (nthcdr (1+ split) messages))
-                     :foldable-p (lambda (message)
-                                   (chat-message-foldable-p message :running t))))
-            (eikonal.fold:fold-group-adjacent
-             (chat-merge-tool-results messages)
-             :foldable-p (lambda (message)
-                           (chat-message-foldable-p message :running t)))))))
+消息语义；CHAT-MESSAGE-FOLDABLE-P 回答哪些消息属于过程噪音。"
+  (let* ((split (and running
+                     (position-if (lambda (message)
+                                    (eq (chat-message-role message) :user))
+                                  messages :from-end t)))
+         (prefix (if split (subseq messages 0 (1+ split)) '()))
+         (tail (if split (nthcdr (1+ split) messages) messages))
+         (tail (if running (chat-merge-tool-results tail) tail)))
+    (flet ((group (items)
+             (eikonal.fold:fold-group-adjacent
+              items :foldable-p #'chat-message-foldable-p)))
+      (flet ((single-process-group-p (item)
+               ;; 过程组从第一条过程项起就成立：单条可折消息也包成组，
+               ;; 后续追加不换项形状/key（UD3.5）。
+               (and (not (consp item))
+                    (chat-message-foldable-p item))))
+        (mapcar (lambda (item)
+                  (if (single-process-group-p item)
+                      (list item)
+                      item))
+                (append (group prefix) (group tail)))))))
 
 (defun chat-process-kind-label (message)
   "一串过程内容报总账时，这条算哪一类（工具结果不分对错，都并进「工具结果」一档）。

@@ -64,145 +64,27 @@
         (dolist (run (getf block :runs))
           (write-string (or (getf run :text) "") out)))))
 
-(defun chat-markdown-code-nodes (blocks)
-  "把一段**连续**的代码行合成一个代码块节点；没有 markdown 时逐块退化成正文。"
-  (let ((tree (markdown-provider "MARKDOWN-CODE-TREE-NODES")))
-    (if tree
-        (mapcar (lambda (node)
-                  (%colorize-code-block
-                   (eikonal.document:node-with-attributes
-                    node (append '(:compact t) (eikonal.document:node-attributes node)))))
-                (funcall tree blocks))
-        (mapcan #'chat-markdown-block-nodes blocks))))
+(defun chat-colorize-code-node (node)
+  "Ask core lisp-mode for code coloring; NIL provider leaves NODE unchanged."
+  (let* ((package (find-package "EIKONAL.LISP-MODE"))
+         (symbol (and package (find-symbol "COLORIZE-CODE-BLOCK-NODE" package))))
+    (if (and symbol (fboundp symbol))
+        (funcall symbol node)
+        node)))
 
-;;; T2: three-color code cards.  Font-lock faces already exist in the host Lisp
-;;; mode (lisp-comment/string/keyword); chat code blocks were one color.  The
-;;; colorizer runs on the code-block node before it reaches the typesetter, so
-;;; hit-testing/positions still see the same character sequence (only the run
-;;; split changes), and themes can still override the faces.
+(defun chat-markdown-document-nodes (blocks)
+  "Convert parsed Markdown blocks to document nodes via eikonal.markdown.
 
-(defparameter +chat-code-keywords+
-  '("defun" "defmacro" "defgeneric" "defmethod" "defclass" "defstruct"
-    "defvar" "defparameter" "defconstant" "defpackage" "in-package" "lambda"
-    "let" "let*" "flet" "labels" "if" "when" "unless" "cond" "case" "loop"
-    "do" "dolist" "dotimes" "progn" "prog1" "handler-case" "handler-bind"
-    "restart-case" "multiple-value-bind" "destructuring-bind" "values"))
-
-(defun %code-face-ink (face)
-  "Theme ink for FACE, or NIL when the theme/lisp-mode faces are not loaded."
-  (let* ((package (find-package "EIKONAL.THEME"))
-         (symbol (and package (find-symbol "FACE-INK" package))))
-    (and symbol (fboundp symbol)
-         (ignore-errors (funcall symbol face :foreground nil)))))
-
-(defun %code-word-char-p (character)
-  (or (alphanumericp character)
-      (member character '(#\- #\_ #\* #\+ #\/ #\< #\> #\= #\! #\?))))
-
-(defun %code-run-nodes (text attributes)
-  "Split TEXT into text-run nodes with :ink for comment/string/keyword tokens.
-
-Only the run split changes; the concatenated text, offsets and paths are the
-same.  A token that cannot get a theme ink stays in the default-color run."
-  (let ((length (length text))
-        (start 0)
-        (category nil)
-        (runs '()))
-    (labels ((flush (end)
-               (when (< start end)
-                 (push (eikonal.document:make-text-run
-                        (subseq text start end)
-                        :attributes
-                        (if category
-                            (let ((ink (%code-face-ink category)))
-                              (if ink
-                                  (append (list :ink ink) attributes)
-                                  attributes))
-                            attributes))
-                       runs))
-               (setf start end)))
-      (loop with position = 0
-            while (< position length)
-            do (let ((character (char text position)))
-                 (cond
-                   ((char= character #\;)
-                    (flush position)
-                    (setf category :lisp-comment)
-                    (let ((end (or (position #\Newline text
-                                             :start position)
-                                   length)))
-                      (flush end)
-                      (setf position end
-                            category nil)))
-                   ((char= character #\")
-                    (flush position)
-                    (setf category :lisp-string)
-                    (let ((cursor (1+ position)))
-                      (loop while (< cursor length)
-                            do (cond ((char= (char text cursor) #\\) (incf cursor 2))
-                                     ((char= (char text cursor) #\") (incf cursor) (return))
-                                     (t (incf cursor))))
-                      (flush (min cursor length))
-                      (setf position (min cursor length)
-                            category nil)))
-                   ((%code-word-char-p character)
-                    (let ((cursor position))
-                      (loop while (and (< cursor length)
-                                       (%code-word-char-p (char text cursor)))
-                            do (incf cursor))
-                      (let ((word (string-downcase (subseq text position cursor))))
-                        (flush position)
-                        (setf category (and (member word +chat-code-keywords+
-                                                    :test #'string=)
-                                            :lisp-keyword))
-                        (flush cursor)
-                        (setf position cursor
-                              category nil))))
-                   (t
-                    (flush position)
-                    (setf category nil)
-                    (flush (1+ position))
-                    (setf position (1+ position))))))
-      (nreverse runs))))
-
-(defun %colorize-code-block (node)
-  "Return a code block with its text-run children split for font-lock inks."
-  (if (eq (eikonal.document:node-block-kind node) :code)
-      (eikonal.document:make-block
-       :code
-       (mapcan (lambda (child)
-                 (if (eq (eikonal.document:node-kind child) :text)
-                     (%code-run-nodes (eikonal.document:node-text child)
-                                      (eikonal.document:node-attributes child))
-                     (list child)))
-               (eikonal.document:node-children node))
-       :attributes (eikonal.document:node-attributes node))
-      node))
-
-(defun chat-markdown-block-nodes (block)
-  "把一个 Markdown 块转成 document 节点。
-
-块级代码升级成**块节点**（UD1 3.3：message > code 块），并标 `:COMPACT`：聊天里
-代码块不留缩进/段距（只留背景标记），排出来和旧摊平投影位置一致 —— 视觉基线的
-`code-*` 场景必须逐像素不变（第一版没标，块内边距把行高撑开，六个场景整体位移）。
-没有 eikonal.markdown 时退回纯文本。
-"
-  (let ((tree (markdown-provider "MARKDOWN-BLOCK-TREE-NODES"))
-        (convert (markdown-provider "MARKDOWN-BLOCK-NODES")))
-    (cond
-      ((and tree (member (getf block :kind) '(:code :indented-code :table)))
-       (mapcar (lambda (node)
-                 ;; NODE-WITH-ATTRIBUTES 是**替换**属性表（不是合并）：块自己的
-                 ;; :block-id/:block-kind/:code-language 必须带上，否则聊天分组/语言
-                 ;; 标签全丢。
-                 (%colorize-code-block
-                  (eikonal.document:node-with-attributes
-                   node (append '(:compact t) (eikonal.document:node-attributes node)))))
-               (funcall tree block)))
-      (convert (funcall convert block))
-      (t (list (eikonal.document:make-text-run
-                (%plain-block-text block)
-                :attributes '(:code t)))))))
+标准块的选择（code/table 升级成 :BLOCK、:compact 标记）归 markdown；chat 只做
+代码着色的呈现层，并在没有 markdown 时退回纯文本。"
+  (let ((convert (markdown-provider "MARKDOWN-BLOCKS-DOCUMENT-NODES")))
+    (if convert
+        (mapcar #'chat-colorize-code-node
+                (funcall convert blocks :compact t))
+        (loop for block in blocks
+              append (list (eikonal.document:make-text-run
+                            (%plain-block-text block)
+                            :attributes '(:code t)))))))
 
 (defun chat-markdown-serialize-blocks (blocks &key (prefer-source t))
   "Serialize BLOCKS with eikonal.markdown; plain text without the package."
@@ -327,28 +209,8 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
             (list (eikonal.document:make-line-break)
                   (eikonal.document:make-line-break))))
        (t
-        (append (let ((result '())
-                     (blocks (chat-message-markdown-blocks message)))
-                 (loop while blocks
-                       for block = (pop blocks)
-                       do (if (eq (getf block :kind) :code)
-                              (let ((run (list block))
-                                    (block-start (getf block :block-start)))
-                                ;; 只合并**同一围栏**的连续代码行；两段内容相同但
-                                ;; 分属不同围栏的代码，靠 :BLOCK-START 区分，不能并成
-                                ;; 一张卡（check-chat-presentation 的「两块内容相同的
-                                ;; 代码各成一组」）。
-                                (loop while (and blocks
-                                                 (eq (getf (first blocks) :kind) :code)
-                                                 (eql (getf (first blocks) :block-start)
-                                                      block-start))
-                                      do (push (pop blocks) run))
-                                (setf result (nconc result
-                                                    (chat-markdown-code-nodes
-                                                     (nreverse run)))))
-                              (setf result (nconc result
-                                                  (chat-markdown-block-nodes block)))))
-                 result)
+        (append (chat-markdown-document-nodes
+                 (chat-message-markdown-blocks message))
                 (list (eikonal.document:make-line-break))))))))
 
 (defvar *message-node-cache*
@@ -395,4 +257,3 @@ LIVE 为真表示这是会话里正在流式生成的回答（还没落成消息
           (unless live
             (setf (gethash message *message-node-cache*) (cons key node)))
           node))))
-

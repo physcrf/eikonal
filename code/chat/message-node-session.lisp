@@ -266,7 +266,7 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
         ;; 展开才一条条列出来。以前一条一行，空思考与空 bash 也各占一行，过程一长就刷屏
         ;; （用户 2026-11-02 报「很多空的思考和 bash」）。
         ((consp item)
-         (if (funcall *group-expanded-p* (first item))
+         (if (funcall *group-expanded-p* (chat-process-group-key item))
              (progn
                ;; **总账行留着**：它是这一串的抬头，也是折叠回去的把手。展开只是把成员行
                ;; 接在它下面（`:GROUP-MEMBER`，缩进一档）—— 整串仍然是一个框包着那些

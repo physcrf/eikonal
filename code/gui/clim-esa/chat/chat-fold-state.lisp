@@ -65,13 +65,13 @@
 (defun chat-fold-item-expanded-p (item)
   "这一项现在是不是展开的：过程串看串自己的状态，单条消息看它自己的。"
   (if (consp item)
-      (chat-group-expanded-p (first item))
+      (chat-group-expanded-p (eikonal.chat:chat-process-group-key item))
       (chat-message-expanded-p item)))
 
 (defun toggle-chat-fold-item (item)
   "把这一项在展开 / 略缩之间翻一下，返回翻完之后的状态。"
   (if (consp item)
-      (toggle-chat-group (first item))
+      (toggle-chat-group (eikonal.chat:chat-process-group-key item))
       (toggle-chat-message item)))
 
 ;;; ---------------------------------------------------------------------------
@@ -94,7 +94,8 @@
 状态分开；`C-x t` 也要翻整串，所以单列这一批。"
   (let ((keys '()))
     (dolist (item (eikonal.chat:chat-transcript-items (eikonal.chat:chat-session-messages session)))
-      (when (consp item) (push (first item) keys)))
+      (when (consp item)
+        (push (eikonal.chat:chat-process-group-key item) keys)))
     (nreverse keys)))
 
 (defun set-all-chat-message-expanded (session expanded)
