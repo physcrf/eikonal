@@ -189,9 +189,8 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
 滚动没变时只重画旧/新光标矩形；有选区锚点时**再加上旧、新光标之间的选区矩形** ——
 选区变的是这一段，整块重画是 70ms/键，按住 Shift+方向键就明显卡（用户 2026-11-30）。
 滚动量或屏上记录的滚动量对不上、跳帧、版面缺失时退回
-`DOCUMENT-SURFACE-REFRESH`；正文/页窗口没变时先走
-`DOCUMENT-SURFACE-REPAINT-REUSING-CONTENT`（只擦底 + 平移重放已录页面，
-不重录）。整行窗格在滚动量对得上时也走局域重画（用户 2026-12-14 卡顿）。
+`DOCUMENT-SURFACE-REFRESH`。整行窗格在滚动量对得上时也走局域重画
+（用户 2026-12-14 卡顿）。
 "
   (let* ((session (document-surface-session pane))
          (state (and session (base:session-view-state session)))
@@ -216,15 +215,11 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
             ;; 时退回整块重画，宁可慢一帧。
             (not (eql old-scroll (document-surface-content-record-scroll pane)))
             (not (eql old-scroll new-scroll)))
-        ;; 安全网命中的整块重画：正文与页窗口都没变时，只平移重放已录的那一页
-        ;; （擦底 0–1ms + 重放 ~20ms），不 WINDOW-CLEAR 也不重录 —— 整块重录实测
-        ;; 99–125ms，跟底时每按一次方向键都中招（用户 2026-12-14「光标移动卡顿」）。
-        ;; 内容变了（流式追加）或跨页时复用函数返回 NIL，照旧走整块 REFRESH。
-        (unless (and (eql old-scroll (document-surface-content-record-scroll pane))
-                     (not (document-surface-refresh-pending-p pane))
-                     (not (document-surface-caret-repaint-deferred-p pane))
-                     (document-surface-repaint-reusing-content pane))
-          (document-surface-refresh pane))
+        ;; 滚动安全网仍然整块重画。2026-12-14 曾在这里短线启用「复用已录页面」
+        ;; 的便宜路径，但用户随后报「光标上移时把残影带上去、往下才更新」；
+        ;; 该路径与 2026-12-14 17:05 的叠印票同源嫌疑，先退回整块刷新，不再用
+        ;; 平移重放来换这几个毫秒。
+        (document-surface-refresh pane)
         (handler-case
             (let* ((view (document-surface-focus-view pane))
                    (document (base:session-document session))

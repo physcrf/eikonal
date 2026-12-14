@@ -19,18 +19,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
   - `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 不再对 whole-lines 无条件退回整块刷新；
     滚动量对得上时整行窗格也只擦旧/新光标与选区（离屏非滚动步 100ms → 8–14ms）。
     视口在两次按键之间被跟底/流式刷新挪过时，原来的两条坐标检查仍把它送回整块重画。
-  - 滚动型移动在正文/页窗口没变时走 `DOCUMENT-SURFACE-REPAINT-REUSING-CONTENT`
-    （`0e144df9` 的实现重新启用）：擦底 + 平移重放已录页面，不再重录。它曾在
-    17:05 被当作叠印票的嫌疑回退；本轮带着 `check-caret-scroll-stream-ghost`
-    （流式 + 滚动像素不变量）与 `check-caret-scroll-repaint`（回退前记录过
-    父红/头绿）重新启用。
+  - 滚动型移动曾重新启用 `DOCUMENT-SURFACE-REPAINT-REUSING-CONTENT`（`0e144df9`）
+    来避免整块重录，但紧接着用户报「光标上移时把残影带上去、往下才更新」，
+    本轮随本提交**再次停用**：滚动型仍走整块 `DOCUMENT-SURFACE-REFRESH`。该残影
+    与 17:05 的叠印票同源嫌疑，离屏像素探针不能证明这条复用路在活窗干净。
   - SDL2 的自动重复 keydown 在 CLIM 队列里已有同键/同修饰的 key-press 时丢弃
     （eikonal.clim `30b4504`）：frame 被长命令占住时不会把按住期间的重复键全堆进
     队列，松手后不再继续滑行；新按下（repeat=0）与 keyup 不受影响。
-  - 验证：`check-caret-move-cost` **7/0**（滚动/非滚动整块刷新均为 0，像素与整块
-    刷新一致）；`check-caret-scroll-repaint` **5/0**；`check-caret-scroll-stream-ghost`
-    **3/0**；新增 `check-key-repeat-coalesce` **3/0**（frame 线程塞 10 个 repeat
-    keydown，同键 key-press 只增 1，旧 clim 是 10）；`make test` **383/0**；
+  - 验证：`check-caret-move-cost` **6/0**（非滚动步整块刷新 0、像素与整块刷新一致；
+    滚动步仍整块刷新是已知的代价）；`check-caret-scroll-stream-ghost` **3/0**；
+    新增 `check-key-repeat-coalesce` **3/0**（frame 线程塞 10 个 repeat keydown，
+    同键 key-press 只增 1，旧 clim 是 10）；`make test` **383/0**；
     `EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**。尚未在活窗口复验（需重启加载
     新 eikonal.clim pin）；离屏探针的墙钟只作证据，不作判据。
 

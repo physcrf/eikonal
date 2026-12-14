@@ -109,12 +109,10 @@
 
 (defun probe-caret-cost (frame pane)
   "从尾端往上看：把光标放高一点、滚远一点，然后按 DOWN，量每一步。
-每一行记 (:scrolled :ms :window-clear :refresh :window-changed)。只有滚动真的变了
-才算一步；页窗口换了（跨页重录是正当的）单独记下。"
+每一行记 (:scrolled :ms :window-clear :refresh)。只有滚动真的变了才算一步。"
   (let ((results '())
         (scroll-steps 0)
         (window-clear-on-scroll 0)
-        (refresh-on-scroll-unexpected 0)
         (refresh-on-non-scroll 0))
     ;; 光标在文档末尾、视口停在底部：关掉跟底后往上走，顶到视口上沿之后的每一步都带动
     ;; 滚动，正是用户按住 ↑ 看历史/上下挪光标时卡顿的那一路。
@@ -124,8 +122,6 @@
     (let ((eikonal.editor.surface::*document-surface-refresh-instrumentation* t))
       (dotimes (i 60)
         (let* ((scroll-before (eikonal.editor.surface::document-surface-scroll-value pane))
-               (window-before (nth-value 0 (eikonal.editor.surface::document-surface-content-window
-                                            pane)))
                (calls-before cl-user::*window-clear-calls*)
                (refresh-before eikonal.editor.surface::*document-surface-refresh-count*)
                (t0 (get-internal-real-time)))
@@ -135,25 +131,18 @@
                                      (eikonal.editor.surface::document-surface-scroll-value pane))))
                  (window-clear (- cl-user::*window-clear-calls* calls-before))
                  (refresh (- eikonal.editor.surface::*document-surface-refresh-count*
-                             refresh-before))
-                 (window-changed
-                   (not (eql window-before
-                             (nth-value 0 (eikonal.editor.surface::document-surface-content-window
-                                           pane))))))
+                             refresh-before)))
             (when scrolled
               (incf scroll-steps)
-              (incf window-clear-on-scroll window-clear)
-              (unless window-changed
-                (incf refresh-on-scroll-unexpected refresh)))
+              (incf window-clear-on-scroll window-clear))
             (unless scrolled
               (incf refresh-on-non-scroll refresh))
             (push (list :scrolled scrolled :ms ms :window-clear window-clear
-                        :refresh refresh :window-changed window-changed)
+                        :refresh refresh)
                   results)))))
     (list :steps (nreverse results)
           :scroll-steps scroll-steps
           :window-clear-on-scroll window-clear-on-scroll
-          :refresh-on-scroll-unexpected refresh-on-scroll-unexpected
           :refresh-on-non-scroll refresh-on-non-scroll)))
 
 (define-internal-command (com-probe-caret-cost :command-table global-table) ()
@@ -211,10 +200,6 @@
                   (zerop (getf *out* :window-clear-on-scroll))
                   (format nil "滚动步里 WINDOW-CLEAR 共 ~d 次"
                           (getf *out* :window-clear-on-scroll)))
-           (check "滚动型光标移动不整块重录"
-                  (zerop (getf *out* :refresh-on-scroll-unexpected))
-                  (format nil "滚动步里整块刷新共 ~d 次"
-                          (getf *out* :refresh-on-scroll-unexpected)))
            (check "非滚动型光标移动不整块重录"
                   (zerop (getf *out* :refresh-on-non-scroll))
                   (format nil "非滚动步里整块刷新共 ~d 次"
