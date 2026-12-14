@@ -95,21 +95,37 @@
 两个入口（主面板、聊天 document 窗口）各绑一份迟早会漂。PANE 给了就按它的宽度截摘要。
 LIVE / LIVE-ONLY 原样传给 `EIKONAL.CHAT:CHAT-SESSION-DOCUMENT`（主面板传 :LIVE NIL，
 实时正文交给 CHAT-LIVE-PANE）。"
-  (let ((eikonal.chat:*message-expanded-p* #'eikonal.editor.chat:chat-message-expanded-p)
-        (eikonal.chat:*group-expanded-p* #'eikonal.editor.chat:chat-group-expanded-p)
-        (eikonal.chat:*meta-ink* (chat-meta-ink))
-        ;; 投影不是编辑：它先删掉变过的那条消息的节点再补回来，中间那一下的「外部编辑
-        ;; 夹取」会把转录区光标拽到那条消息开头（= 对话最上面）。见
-        ;; EIKONAL.BASE:*CLAMP-SESSION-CARETS-P*。
-        (eikonal.base::*clamp-session-carets-p* nil)
-        (eikonal.chat:*process-summary-fitter*
-          (and pane
-               (lambda (message text)
-                 (chat-fit-process-summary pane message text)))))
-    (eikonal.chat:chat-session-document session
-                                        :flat flat :document document
-                                        :extra-nodes extra-nodes
-                                        :live live :live-only live-only)))
+  (let* ((editor-session
+           (and pane (eikonal.editor.surface:document-surface-session pane)))
+         (fold-state
+           (and editor-session
+                (eikonal.editor.base:block-fold-state editor-session)))
+         (group-expanded-p
+           (if fold-state
+               ;; 普通 block-fold 状态：key 存在 = 折着。过程组的 key 是
+               ;; (:BLOCK-ID <稳定组 key>)。
+               (lambda (key)
+                 (not (eikonal.fold:fold-expanded-p
+                       fold-state (list :block-id key))))
+               (lambda (key) (declare (ignore key)) nil))))
+    (when editor-session
+      (eikonal.editor.chat:sync-chat-process-group-folds session editor-session))
+    (let ((eikonal.chat:*message-expanded-p*
+            #'eikonal.editor.chat:chat-message-expanded-p)
+          (eikonal.chat:*group-expanded-p* group-expanded-p)
+          (eikonal.chat:*meta-ink* (chat-meta-ink))
+          ;; 投影不是编辑：它先删掉变过的那条消息的节点再补回来，中间那一下的「外部编辑
+          ;; 夹取」会把转录区光标拽到那条消息开头（= 对话最上面）。见
+          ;; EIKONAL.BASE:*CLAMP-SESSION-CARETS-P*。
+          (eikonal.base::*clamp-session-carets-p* nil)
+          (eikonal.chat:*process-summary-fitter*
+            (and pane
+                 (lambda (message text)
+                   (chat-fit-process-summary pane message text)))))
+      (eikonal.chat:chat-session-document session
+                                          :flat flat :document document
+                                          :extra-nodes extra-nodes
+                                          :live live :live-only live-only))))
 
 (defun chat-transcript-surface-document (frame)
   "主聊天 surface 要显示的 document：会话消息（**摊平**投影）+ 这一问的选择框。
@@ -196,8 +212,12 @@ profile 的 session，字体又回 :PROSE。"
 （GM1.1a 给帮助/文档的比例正文），聊天转录也走它；聊天面板的族由
 SET-CHAT-FONT-FAMILY 决定，不覆盖的话聊天正文永远走 :PROSE（Noto Sans），代码
 run 也落回 :FIX。"
-  (let ((document (chat-transcript-surface-document frame)))
-    (and document (make-chat-transcript-session document))))
+  (let* ((document (chat-transcript-surface-document frame))
+         (session (and document (make-chat-transcript-session document))))
+    (when session
+      (eikonal.editor.chat:sync-chat-process-group-folds
+       (frame-chat-session frame) session))
+    session))
 
 (defun make-chat-transcript-surface-pane (frame)
   "造（或复用）主聊天面板的 surface 窗格；**不需要会话**（会话出现前它就是空白占位）。"
@@ -369,6 +389,9 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
            (session (cond (reuse old)
                           (document (make-chat-transcript-session document))
                           (t nil))))
+      (when session
+        (eikonal.editor.chat:sync-chat-process-group-folds
+         (frame-chat-session frame) session))
       (when (and document pane)
         ;; 稳定 session 下选区不再每帧拷贝，但「顶到旧末尾」的选区仍要丢掉：流式时
         ;; 消息一直往末尾长，这种选区每刷新一次就跟着长一截，最后整屏蓝底。
@@ -459,4 +482,3 @@ REFRESH 为 NIL 时只接 session、不画：`REFRESH-CHAT-TRANSCRIPT` 里调
     (when (and scroll content)
       (setf (chat-transcript-surface-follow-p pane)
             (>= scroll (max 0 (- content pane-height)))))))
-

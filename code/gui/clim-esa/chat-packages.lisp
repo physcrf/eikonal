@@ -168,8 +168,7 @@
                 #:new-chat
                 #:refresh-chat-status
                 #:set-buffer-mode
-                #:set-font-size
-                #:toggle-chat-group)
+                #:set-font-size)
   (:import-from #:eikonal.editor.base
                 #:*chat-input-history*
                              #:*chat-registry-lock*
@@ -614,19 +613,12 @@
    #:chat-goal-input-mode-p
    #:chat-goal-input-restore-draft
    #:chat-goal-input-send
-   #:*chat-expanded-groups*
    #:*chat-expanded-messages*
-   #:chat-fold-item-expanded-p
-   #:chat-group-expanded-p
    #:chat-message-expanded-p
-   #:foldable-groups
    #:foldable-messages
-   #:set-all-chat-message-expanded
-   #:set-chat-group-expanded
    #:set-chat-message-expanded
-   #:toggle-all-chat-message-expanded
-   #:toggle-chat-fold-item
-   #:toggle-chat-group
+   #:toggle-all-chat-fold-state
+   #:sync-chat-process-group-folds
    #:toggle-chat-message
    #:chat-goal-action
    #:chat-goal-context

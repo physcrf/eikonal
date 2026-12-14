@@ -129,18 +129,20 @@ AFTER-SUMMARY 为真时，这一条消息的第一行再盖一个 `:AFTER-SUMMAR
 
 摊平投影把每条消息的显示行复制一份打上 :MESSAGE；不缓存的话每次刷新都给整篇
 新节点，document 里的旧节点无法复用，版面缓存也全 miss。")
-(defun message-flat-nodes (message index &key (header t) after-summary group-member)
+(defun message-flat-nodes (message index &key (header t) after-summary group-member
+                                                  (group-id nil))
   "MESSAGE 在摊平投影里的顶层节点；内容/下标没变时复用上次那批节点对象。
 
 HEADER 为 NIL 时不发这块消息的角色行/过程行 —— 工具调用与它的结果合成一行时，结果的
 那一行不重复画（见 CHAT-SESSION-FLAT-NODES）。
 
-GROUP-MEMBER 为真时这一条是**展开的过程串里面的成员行**：每个节点都盖 `:GROUP-MEMBER`，
-排版据此缩进一档（见 chat 的主题化外观）。
+GROUP-MEMBER 为真时这一条是**过程串里面的成员行**：每个节点都盖 `:GROUP-MEMBER`，
+排版据此缩进一档（见 chat 的主题化外观）。GROUP-ID 是所属过程组的稳定 key，盖
+`:CHAT-GROUP-ID`，通用块折叠适配器据此隐藏成员。
 
 AFTER-SUMMARY / GROUP-MEMBER 进缓存键：同一条消息紧跟在总账行后面、或者在展开的串里
 当成员，节点属性不同，不能共用一批节点对象。"
-  (let ((key (list index header after-summary group-member
+  (let ((key (list index header after-summary group-member group-id
                    (chat-message-role message)
                    (chat-message-kind message)
                    (message-node-expanded-p message)
@@ -153,7 +155,8 @@ AFTER-SUMMARY / GROUP-MEMBER 进缓存键：同一条消息紧跟在总账行后
     (if (and cached (equal key (car cached)))
         (cdr cached)
         (let* ((first-p t)
-               (extra (when group-member '(:group-member t)))
+               (extra (append (when group-member '(:group-member t))
+                              (when group-id (list :chat-group-id group-id))))
                (nodes (loop for node in (message-node-children message :header header)
                             collect (let ((node (%stamp-flat-node
                                                 node index message first-p
@@ -266,34 +269,37 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
         ;; 展开才一条条列出来。以前一条一行，空思考与空 bash 也各占一行，过程一长就刷屏
         ;; （用户 2026-11-02 报「很多空的思考和 bash」）。
         ((consp item)
-         (if (funcall *group-expanded-p* (chat-process-group-key item))
-             (progn
-               ;; **总账行留着**：它是这一串的抬头，也是折叠回去的把手。展开只是把成员行
-               ;; 接在它下面（`:GROUP-MEMBER`，缩进一档）—— 整串仍然是一个框包着那些
-               ;; 折叠行，而不是把抬头换成成员（用户 2026-11-04 要「总账行是一个总框包含
-               ;; 其他折叠行」，同时也是「展开之后无法再折叠」的根因）。
-               (loop for node in (chat-group-summary-node
-                                  item index :open t
-                                  :usage (and (eq item last-turn-group) usage-text))
-                     for first-p = t then nil
-                     do (push (%stamp-group-node node index (first item) first-p
-                                                 :open t)
-                              nodes))
-               (dolist (message item)
-                 (unless (chat-message-blank-p message)
-                   (dolist (node (message-flat-nodes message index :group-member t))
-                     (push node nodes)))
-                 (incf index))
-               (setf after-summary nil))
-             (progn
-               (loop for node in (chat-group-summary-node
-                                  item index
-                                  :usage (and (eq item last-turn-group) usage-text))
-                     for first-p = t then nil
-                     do (push (%stamp-group-node node index (first item) first-p)
-                              nodes))
-               (incf index (length item))
-               (setf after-summary t))))
+         ;; UD3.5：过程组是 eikonal 文档里的可折叠块（:CHAT-PROCESS-GROUP），
+         ;; 成员始终作为后续顶层节点投影；折叠由通用 block-fold 适配器按
+         ;; :CHAT-GROUP-ID 隐藏，不再按投影时删节点。
+         (let* ((group-key (chat-process-group-key item))
+                (expanded (funcall *group-expanded-p* group-key))
+                (usage (and (eq item last-turn-group) usage-text))
+                (header (chat-group-summary-node item index :open expanded :usage usage))
+                (children (loop for node in header
+                                for first-p = t then nil
+                                collect (%stamp-group-node node index (first item)
+                                                           first-p :open expanded)))
+                (block (eikonal.document:make-block
+                        :chat-process-group children
+                        :attributes (list :message index
+                                          :role (chat-message-role (first item))
+                                          :kind (chat-message-kind (first item))
+                                          :message-first t
+                                          :group t
+                                          :group-header t
+                                          :group-open expanded
+                                          :compact t
+                                          :block-id group-key
+                                          :chat-group-id group-key))))
+           (push block nodes)
+           (dolist (message item)
+             (unless (chat-message-blank-p message)
+               (dolist (node (message-flat-nodes message index :group-member t
+                                                             :group-id group-key))
+                 (push node nodes)))
+             (incf index))
+           (setf after-summary (not expanded))))
         (t
          (unless (chat-message-blank-p item)
            (dolist (node (message-flat-nodes item index

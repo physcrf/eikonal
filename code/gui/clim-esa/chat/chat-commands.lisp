@@ -117,8 +117,12 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
           (return-from chat-surface-toggle-fold nil))
         ;; 光标在**过程串**那一行上：翻的是整串（键是串里第一条消息）。
         (when (and group-p target)
-          (let ((key (nth target (eikonal.chat:chat-session-messages chat-session))))
-            (eikonal.editor.chat:toggle-chat-group key)
+          (let ((block (and (eq (doc:node-kind node) :block)
+                            (eq (doc:node-block-kind node) :chat-process-group)
+                            node)))
+            (if block
+                (eikonal.editor.base:block-fold-toggle session block)
+                (return-from chat-surface-toggle-fold nil))
             (eikonal.editor.chat:chat-transcript-surface-refresh frame)
             ;; **展开 / 收起之后立刻整块直画一遍**：节点数一下子变了，靠输出记录的
             ;; 「坏掉区域」重放修不好那一块（实测展开之后那几行留在屏幕上的是旧的、

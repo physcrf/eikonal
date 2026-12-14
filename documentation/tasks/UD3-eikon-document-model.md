@@ -400,7 +400,7 @@ UD3.1c 的通用折叠协议。
   knowledge 仓的页面仍是旧 `;;;` 页头，探针在 PF1.5 的 v1 preamble 检查处失败；
   这是语料未迁移，不是 UD3 回归。
 
-### UD3.5（进行中；526df1de、eikonal.markdown 9c712ac）
+### UD3.5（526df1de、e565271d、eikonal.markdown 9c712ac）
 
 - 已把 chat 的标准块转换与代码着色移出 chat：markdown 提供
   `markdown-block-document-nodes` / `markdown-blocks-document-nodes`（code/table 升级
@@ -408,9 +408,16 @@ UD3.1c 的通用折叠协议。
   chat 只消费 provider。进程分组改为运行中也并串，并用
   `chat-process-group-key` 固定第一条消息的稳定 key（单条过程消息也包成组），
   跨流式结束保留折叠状态；`chat-message-default-fold-p` 不再在 running 时返回 NIL。
-- 已跑：core `make test` 383/0；eikonal.chat store 测试 34 项通过；手工分组探针
-  验证运行中追加与收尾后 key 相同、代码块经 markdown 转换并按 lisp-mode 着色。
-- **尚未完成**：过程组仍是 chat 的摊平节点投影（折叠状态仍在 chat 的
-  view-state 适配层），尚未成为 eikonal 文档里的可折叠 block + UD3.1c 通用
-  block-fold 适配器；live reasoning 仍是独立实时块。UD3.5 验收尚未全绿，
-  下一步按该方向继续。
+- 过程组现在是 eikonal 文档里的顶层可折叠块 `:chat-process-group`：块内是摘要/抬头
+  节点，成员节点作为后续顶层块携带 `:chat-group-id`；chat 注册 UD3.1c 通用
+  `block-fold-adapter`，隐藏范围按组 id 计算，块折叠状态存每个编辑器 session 的
+  view-state。默认折叠策略按组首次出现时写入（再看用户展开/收起），同一组的稳定
+  key 贯穿追加、工具结果合并和回合收尾。Tab/折叠命令和 `C-x t` 走通用
+  block-fold；摘要/间距从该状态读取。live reasoning 仍是独立实时块（原基线），
+  其折叠键仍是固定的 `:live-reasoning`。
+- 已跑：core `make test` 383/0；eikonal.chat store 测试 34 项通过；
+  `check-chat-process-group-block` 探针 6/6；离屏 frame 的过程组 toggle 探针
+  （`before=T → after-first=NIL → after-second=T`）；折叠态与
+  展开态的版面行数为 5 / 11（成员确实不进版面）；2000 条消息投影探针 6/6；
+  手工分组探针验证运行中追加与收尾后 key 相同、代码块经 markdown 转换并按
+  lisp-mode 着色。UD3.5 验收已收口。

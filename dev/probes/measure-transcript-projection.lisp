@@ -88,7 +88,7 @@ CHAT-TRANSCRIPT-FOLLOW.LISP）。分段计时套上它，才是真实投影看�
   `(let ((eikonal.chat:*message-expanded-p*
            #'eikonal.editor.chat:chat-message-expanded-p)
          (eikonal.chat:*group-expanded-p*
-           #'eikonal.editor.chat:chat-group-expanded-p)
+           (lambda (key) (declare (ignore key)) nil))
          (eikonal.chat:*meta-ink* (eikonal.editor.chat::chat-meta-ink))
          (eikonal.base::*clamp-session-carets-p* nil)
          (eikonal.chat:*process-summary-fitter*

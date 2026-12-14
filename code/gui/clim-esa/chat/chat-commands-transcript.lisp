@@ -361,9 +361,15 @@ not recorded (the transcript buffer is read-only, so there is nothing to undo).
 一条一条地翻也可以：**点那个框 / 那条行**（见「长消息（含思考）：略缩框」）。这条键是
 「都给我看 / 都收起来」那个整体开关 —— 思考框那套推广过来之后，它管的就不只是思考了。"
   (let* ((frame eikonal.clim:*application-frame*)
-         (session (and (typep frame 'eikonal) (frame-chat-session frame))))
+         (session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (pane (and (typep frame 'eikonal)
+                    (frame-chat-transcript-surface-pane frame)))
+         (editor-session
+           (and pane (eikonal.editor.surface:document-surface-session pane)))
+         (document (and editor-session (base:session-document editor-session))))
     (when session
-      (eikonal.editor.chat:toggle-all-chat-message-expanded session)
+      (eikonal.editor.chat:toggle-all-chat-fold-state
+       session editor-session document)
       (eikonal.editor.chat:refresh-chat-transcript frame))))
 
 ;; Shift + 左键点一条消息：走它的 presentation，不翻折叠框。普通左键的手感不变。

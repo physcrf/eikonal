@@ -1,13 +1,10 @@
-;;; 聊天面板的**折叠状态适配**：把核心系统 EIKONAL.FOLD 的 FOLD-STATE 包装成面板、命令
-;;; 与旧审计已经在用的那些名字。
+;;; 聊天面板的**折叠状态适配**：把核心系统 EIKONAL.FOLD 的 FOLD-STATE 包装成面板、
+;;; 命令与过程组的 block-fold 适配。
 ;;;
 ;;; 状态本身（默认收着、按 key 翻、全展/全收、弱键回收）在 code/fold/state.lisp，不认识
-;;; 聊天；这一层只决定「哪个状态对象管消息、哪个管过程串」。两个状态对象分开是必须的：
-;;; 过程串的键一直是它的第一条消息（串往后长时第一条稳定），而串展开之后**那一条自己**
-;;; 也是一行、也能单独点开（见 CHAT-DRAW-FOLDED-MEMBER）——两件事要是共用一格状态，
-;;; 点整串与点第一行就成了同一个开关。
+;;; 聊天。消息自己的展开状态在这里；过程组是文档里的 :CHAT-PROCESS-GROUP 块，状态在
+;;; 编辑器 session 的 block-fold view state 里（通用协议，不另开一张表）。
 ;;;
-;;; 所有旧函数名保持不变，所以 CHAT.LISP、CHAT-COMMANDS.LISP 与现有审计的调用点都不用改。
 ;;; 纯聊天语义的 CHAT-FOLD-ITEM-SUMMARY / CHAT-FOLD-ITEM-INK 仍留在 CHAT.LISP。
 (cl:in-package #:eikonal.editor.chat)
 
@@ -15,16 +12,8 @@
   "已经展开的略缩消息（消息对象 → T）。状态一开始是空的，也就是**默认全部略缩**。
 
 按消息对象认（EQ），不按位置：会话里追加新消息、面板整段重画都不会让某一段的展开状态
-跑到别段身上。思考与长消息**共用这一张状态**（同一套机制，不另开一份）；过程串自己的
-展开状态另有一个（见 *CHAT-EXPANDED-GROUPS*）。")
-
-(defvar *chat-expanded-groups* (eikonal.fold:make-fold-state)
-  "已经展开的**过程串**（键 = 那一串的第一条消息 → T）。与 *CHAT-EXPANDED-MESSAGES* 分开记。
-
-分开是必须的：串的键一直是它的第一条消息（串往后长时第一条稳定），而串展开之后**那一条
-自己**也是一行、也能单独点开（见 CHAT-DRAW-FOLDED-MEMBER）——两件事要是共用一格状态，
-点整串与点第一行就成了同一个开关。")
-
+跑到别段身上。思考与长消息**共用这一张状态**（同一套机制，不另开一份）；过程组的
+折叠状态在编辑器 session 的 block-fold view state（见文件下方）。")
 (defun chat-message-expanded-p (message)
   "这条消息现在是不是展开的。
 
@@ -44,35 +33,9 @@
   (eikonal.fold:toggle-fold *chat-expanded-messages*
                             (eikonal.chat:chat-message-fold-key message)))
 
-(defun chat-group-expanded-p (key)
-  "这一串过程内容（KEY 是它的第一条消息）现在是不是展开的。"
-  (eikonal.fold:fold-expanded-p *chat-expanded-groups* key))
-
-(defun set-chat-group-expanded (key expanded)
-  "把这一串过程内容设成展开 / 略缩，返回它现在是不是展开的。"
-  (setf (eikonal.fold:fold-expanded-p *chat-expanded-groups* key) expanded))
-
-(defun toggle-chat-group (key)
-  "把这一串过程内容在展开 / 略缩之间翻一下，返回翻完之后的状态。"
-  (eikonal.fold:toggle-fold *chat-expanded-groups* key))
-
 ;;; 一个**折叠项**：要么是一条消息（很长的正文，或单独一条过程内容），要么是一串过程内容
 ;;; （见 EIKONAL.CHAT 的 CHAT-TRANSCRIPT-ITEMS —— 相邻的思考/工具调用/工具结果并成的一个
-;;; 消息列表）。状态分两格记：**整串**一格（键是它的第一条消息，串是往后长的，第一条
-;;; 稳定）、**每条成员消息**各一格（键就是它自己）。所以点开整串、再点开里面第一条，是
-;;; 两个独立的开关。下面这几个是面板画框、命中与 `C-x t` 共用的那套。
-
-(defun chat-fold-item-expanded-p (item)
-  "这一项现在是不是展开的：过程串看串自己的状态，单条消息看它自己的。"
-  (if (consp item)
-      (chat-group-expanded-p (eikonal.chat:chat-process-group-key item))
-      (chat-message-expanded-p item)))
-
-(defun toggle-chat-fold-item (item)
-  "把这一项在展开 / 略缩之间翻一下，返回翻完之后的状态。"
-  (if (consp item)
-      (toggle-chat-group (eikonal.chat:chat-process-group-key item))
-      (toggle-chat-message item)))
+;;; 消息列表）。过程组的折叠由通用 block-fold 管；这里只留消息自身的状态。
 
 ;;; ---------------------------------------------------------------------------
 ;;; 会话级：哪些消息 / 过程串要折，`C-x t` 翻哪些
@@ -87,33 +50,87 @@
   (remove-if-not #'eikonal.chat:chat-message-default-fold-p
                  (eikonal.chat:chat-session-messages session)))
 
-(defun foldable-groups (session)
-  "SESSION 里所有**过程串**的键（串的第一条消息），按时间顺序。
+;;; ---------------------------------------------------------------------------
+;;; UD3.5：过程组在文档里是 :CHAT-PROCESS-GROUP 可折叠块
+;;; ---------------------------------------------------------------------------
 
-串自己的展开状态在 *CHAT-EXPANDED-GROUPS* 上（见 CHAT-GROUP-EXPANDED-P），与成员各自的
-状态分开；`C-x t` 也要翻整串，所以单列这一批。"
-  (let ((keys '()))
-    (dolist (item (eikonal.chat:chat-transcript-items (eikonal.chat:chat-session-messages session)))
-      (when (consp item)
-        (push (eikonal.chat:chat-process-group-key item) keys)))
-    (nreverse keys)))
+(defun chat-process-group-blocks (document)
+  "DOCUMENT 顶层的聊天过程组块，按出现顺序。"
+  (loop for node across (coerce (doc:document-nodes document) 'vector)
+        when (and (eq (doc:node-kind node) :block)
+                  (eq (doc:node-block-kind node) :chat-process-group))
+          collect node))
 
-(defun set-all-chat-message-expanded (session expanded)
-  "把 SESSION 里每条要折的消息、以及每个过程串都设成展开 / 略缩，返回 EXPANDED。"
-  (dolist (message (foldable-messages session))
-    (set-chat-message-expanded message expanded))
-  (dolist (key (foldable-groups session))
-    (set-chat-group-expanded key expanded))
-  (and expanded t))
+(defun chat-process-group-hidden-end (document block index nodes)
+  "过程组块隐藏其后带同一 :CHAT-GROUP-ID 的成员节点，直到组结束。"
+  (declare (ignore document))
+  (let ((group-id (getf (doc:node-attributes block) :chat-group-id)))
+    (if (null group-id)
+        (1+ index)
+        (loop for i from (1+ index) below (length nodes)
+              for node = (aref nodes i)
+              while (equal (getf (doc:node-attributes node) :chat-group-id)
+                           group-id)
+              finally (return i)))))
 
-(defun toggle-all-chat-message-expanded (session)
-  "全部展开 / 全部收起：**只要还有收着的就全展开**，否则全收起。
+(eikonal.editor.base:register-block-fold-adapter
+ :chat-process-group
+ :hidden-end #'chat-process-group-hidden-end)
 
-收着的既可能是某条过程行，也可能是某个过程串（串收着时里面的行根本看不见），所以两批
-都要看。这样一下是「都给我看」、再一下是「都收起来」，不会翻出一堆半开半合的状态。"
-  (set-all-chat-message-expanded
-   session
-   (or (some (lambda (message) (not (chat-message-expanded-p message)))
-             (foldable-messages session))
-       (some (lambda (key) (not (chat-group-expanded-p key)))
-             (foldable-groups session)))))
+(defun chat-process-group-seen-table (session)
+  "SESSION（编辑器 view-state）里「已经初始化过折叠状态的组」表。"
+  (let* ((view-state (base:session-view-state session))
+         (table (base:view-state-package-state
+                 view-state :chat-process-group-seen)))
+    (or table
+        (setf (base:view-state-package-state
+               view-state :chat-process-group-seen)
+              (make-hash-table :test #'equal)))))
+
+(defun sync-chat-process-group-folds (chat-session editor-session)
+  "把聊天过程组首次出现时的默认折叠状态写进 EDITOR-SESSION 的 block-fold state。
+
+只在组第一次进入某个 view 时写；用户之后的展开/折叠状态不会被刷新覆盖。块折叠
+本身走通用 block-fold 协议（adapter 在文件下方注册），这里只是默认策略。"
+  (when (and chat-session editor-session)
+    (let ((state (eikonal.editor.base:block-fold-state editor-session))
+          (seen (chat-process-group-seen-table editor-session)))
+      (dolist (item (eikonal.chat:chat-transcript-items
+                     (eikonal.chat:chat-session-messages chat-session)
+                     :running (eq (eikonal.chat:chat-session-state chat-session)
+                                  :running)))
+        (when (consp item)
+          (let ((key (list :block-id (eikonal.chat:chat-process-group-key item))))
+            (unless (gethash key seen)
+              (setf (gethash key seen) t)
+              ;; 普通 block-fold：状态里记着 = 折着。
+              (setf (eikonal.fold:fold-expanded-p state key) t)))))))
+  chat-session)
+
+(defun set-chat-process-group-blocks-folded (editor-session document folded)
+  "把 DOCUMENT 里的聊天过程组块统一设成折着（FOLDED）或展开。"
+  (let ((state (eikonal.editor.base:block-fold-state editor-session)))
+    (dolist (block (chat-process-group-blocks document) folded)
+      (setf (eikonal.fold:fold-expanded-p
+             state (eikonal.editor.base:block-fold-key block))
+            folded))))
+
+(defun toggle-all-chat-fold-state (chat-session editor-session document)
+  "C-x t：消息与过程组一体地「都展开 / 都收起」，返回操作后是否全展开。
+
+过程组的折叠状态在通用 block-fold（编辑 session 的 view-state）里；消息自己的状态
+仍在 chat 的 *CHAT-EXPANDED-MESSAGES* 里。"
+  (let* ((any-collapsed-message
+           (some (lambda (message) (not (chat-message-expanded-p message)))
+                 (foldable-messages chat-session)))
+         (any-folded-group
+           (and editor-session document
+                (some (lambda (block)
+                        (eikonal.editor.base:block-folded-p editor-session block))
+                      (chat-process-group-blocks document))))
+         (expand (or any-collapsed-message any-folded-group)))
+    (dolist (message (foldable-messages chat-session))
+      (set-chat-message-expanded message expand))
+    (when (and editor-session document)
+      (set-chat-process-group-blocks-folded editor-session document (not expand)))
+    expand))

@@ -343,6 +343,7 @@
    #:block-fold-adapter-key
    #:block-fold-adapter-hidden-end
    #:block-fold-adapter-summary
+   #:block-fold-adapter-default-folded-p
    #:register-block-fold-adapter
    #:unregister-block-fold-adapter
    #:block-fold-key
@@ -455,7 +456,6 @@
    #:new-chat
    #:refresh-chat-status
    #:set-font-size
-   #:toggle-chat-group
    #:chat-input-table
    #:chat-surface-table
    #:*chat-input-history*

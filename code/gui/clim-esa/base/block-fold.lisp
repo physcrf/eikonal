@@ -39,12 +39,16 @@ FOLDABLE-P / KEY / HIDDEN-END 是函数；HIDDEN-END 收
                 (declare (ignore document block nodes))
                 (1+ index))
               :read-only t)
-  (summary nil :read-only t))
+  (summary nil :read-only t)
+  ;; UD3.5：默认折着的块（例如聊天的过程组）在状态里 key 存在表示「已展开」；
+  ;; 普通块的 key 存在表示「已折着」。翻的时候两边都调用 TOGGLE-FOLD。
+  (default-folded-p nil :read-only t))
 
 (defvar *block-fold-adapters* (make-hash-table :test #'eq)
   "块 kind -> BLOCK-FOLD-ADAPTER。")
 
-(defun register-block-fold-adapter (kind &key foldable-p key hidden-end summary)
+(defun register-block-fold-adapter (kind &key foldable-p key hidden-end summary
+                                             default-folded-p)
   "登记 KIND 块的可折叠适配器；返回 KIND。"
   (check-type kind keyword)
   (setf (gethash kind *block-fold-adapters*)
@@ -55,7 +59,8 @@ FOLDABLE-P / KEY / HIDDEN-END 是函数；HIDDEN-END 收
                          (lambda (document block index nodes)
                            (declare (ignore document block nodes))
                            (1+ index)))
-         :summary summary))
+         :summary summary
+         :default-folded-p default-folded-p))
   kind)
 
 (defun unregister-block-fold-adapter (kind)
@@ -86,11 +91,24 @@ FOLDABLE-P / KEY / HIDDEN-END 是函数；HIDDEN-END 收
          (summary (and adapter (block-fold-adapter-summary adapter))))
     (and summary (funcall summary block))))
 
+(defun %block-fold-state-folded-p (state adapter key)
+  "STATE 里 ADAPTER 对应的 KEY 块是否折着。
+
+普通块在状态里记「折着」；默认折着的块记「已展开」。"
+  (let ((marked (eikonal.fold:fold-expanded-p state key)))
+    (if (block-fold-adapter-default-folded-p adapter)
+        (not marked)
+        marked)))
+
 (defun block-folded-p (session block)
   "BLOCK 在 SESSION 里现在是折着的吗？"
-  (and (block-foldable-p block)
-       (eikonal.fold:fold-expanded-p (block-fold-state session)
-                                     (block-fold-key block))))
+  (let ((adapter (block-fold-adapter-for block)))
+    (and adapter
+         (funcall (block-fold-adapter-foldable-p adapter) block)
+         (%block-fold-state-folded-p (block-fold-state session)
+                                     adapter
+                                     (funcall (block-fold-adapter-key adapter)
+                                              block)))))
 
 (defun block-fold-toggle (session block)
   "切换 BLOCK 的折叠状态，返回切换后是否折着。"
@@ -135,6 +153,11 @@ FOLDABLE-P / KEY / HIDDEN-END 是函数；HIDDEN-END 收
                  (return index))
         finally (return (length nodes))))
 
+(defun %block-fold-default-folded-adapter-present-p ()
+  "有没有注册默认折着的块适配器。"
+  (loop for adapter being the hash-values of *block-fold-adapters*
+        thereis (block-fold-adapter-default-folded-p adapter)))
+
 (defun block-fold-ranges (document state)
   "返回折叠隐藏区间列表 `(START END KEY)`；START 含、END 不含。
 
@@ -144,20 +167,26 @@ FOLDABLE-P / KEY / HIDDEN-END 是函数；HIDDEN-END 收
 大文档下每个光标移动都会走到这里；2026-12-13 的 20k 节点文档实测无折叠查询
 ~0.47ms/次，提前返回后为 0。"
   (let ((folded (eikonal.fold:fold-expanded-keys state)))
-    (if (null folded)
+    (if (and (null folded)
+             (not (%block-fold-default-folded-adapter-present-p)))
         '()
         (let ((nodes (%top-level-nodes document))
               (ranges '()))
           (loop for index below (length nodes)
                 for node = (aref nodes index)
-                when (and (block-foldable-p node)
-                          (member (block-fold-key node) folded :test #'equal))
-                  do (let* ((adapter (block-fold-adapter-for node))
-                            (end (or (funcall (block-fold-adapter-hidden-end adapter)
-                                              document node index nodes)
-                                     (1+ index))))
+                for adapter = (block-fold-adapter-for node)
+                for key = (and adapter
+                               (funcall (block-fold-adapter-key adapter) node))
+                when (and adapter
+                          key
+                          (funcall (block-fold-adapter-foldable-p adapter) node)
+                          (%block-fold-state-folded-p state adapter key))
+                  do (let ((end (or (funcall
+                                     (block-fold-adapter-hidden-end adapter)
+                                     document node index nodes)
+                                    (1+ index))))
                        (when (< (1+ index) end)
-                         (push (list (1+ index) end (block-fold-key node))
+                         (push (list (1+ index) end key)
                                ranges))))
           (nreverse ranges)))))
 
@@ -197,7 +226,8 @@ KEY 是给版面缓存用的指纹。"
   "光标移到 POSITION 时，展开覆盖它顶层下标的折叠；返回是否改了状态。"
   (let ((state (block-fold-state session)))
     ;; 没有折叠时不要为每次光标移动扫描整篇文档。
-    (when (null (eikonal.fold:fold-expanded-keys state))
+    (when (and (null (eikonal.fold:fold-expanded-keys state))
+               (not (%block-fold-default-folded-adapter-present-p)))
       (return-from block-fold-unfold-position nil))
     (let* ((document (base:session-document session))
            (path (doc:document-position-path position))
@@ -214,8 +244,14 @@ KEY 是给版面缓存用的指纹。"
                             ranges)))
             (unless covering (return))
             (destructuring-bind (start end key) covering
-              (declare (ignore start end))
-              (setf (eikonal.fold:fold-expanded-p state key) nil
+              (declare (ignore end))
+              (let* ((nodes (%top-level-nodes document))
+                     (block (aref nodes (max 0 (1- start))))
+                     (adapter (and block (block-fold-adapter-for block))))
+                ;; 普通块：key 清掉 = 展开；默认折着的块：key 记上 = 展开。
+                (setf (eikonal.fold:fold-expanded-p state key)
+                      (and adapter
+                           (block-fold-adapter-default-folded-p adapter)))
                     changed t)))))
       changed)))
 
@@ -227,15 +263,26 @@ KEY 是给版面缓存用的指纹。"
   "把文档里所有可折叠块都折起来。"
   (let ((document (base:session-document session))
         (state (block-fold-state session)))
-    (eikonal.fold:fold-expand-all
-     state
-     (mapcar (lambda (block) (block-fold-key block))
-             (block-fold-foldable-blocks document)))
+    (eikonal.fold:fold-state-clear state)
+    (dolist (block (block-fold-foldable-blocks document) state)
+      (let* ((adapter (block-fold-adapter-for block))
+             (key (block-fold-key block)))
+        (setf (eikonal.fold:fold-expanded-p state key)
+              (and adapter
+                   (not (block-fold-adapter-default-folded-p adapter))))))
     state))
 
 (defun block-fold-expand-all-blocks (session)
   "展开所有折叠。"
-  (eikonal.fold:fold-state-clear (block-fold-state session)))
+  (let ((document (base:session-document session))
+        (state (block-fold-state session)))
+    (eikonal.fold:fold-state-clear state)
+    (dolist (block (block-fold-foldable-blocks document) state)
+      (let* ((adapter (block-fold-adapter-for block))
+             (key (block-fold-key block)))
+        (setf (eikonal.fold:fold-expanded-p state key)
+              (and adapter
+                   (block-fold-adapter-default-folded-p adapter)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 内置块适配器：标题按级别、列表项按缩进隐藏后续块。

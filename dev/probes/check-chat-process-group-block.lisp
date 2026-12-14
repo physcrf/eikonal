@@ -1,0 +1,75 @@
+;;; check-chat-process-group-block.lisp --- 过程组是 eikonal 文档里的可折叠块。
+;;;
+;;;   sbcl --non-interactive --load dev/probes/check-chat-process-group-block.lisp
+;;;
+;;; 手动探针（不是门禁）：不建窗口，验证 UD3.5 的稳定过程组投影与通用 block-fold
+;;; 适配器；离屏窗口的 Tab/C-x t 路径另见手工记录。
+(cl:in-package #:cl-user)
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.markdown" :silent t))
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+(defun find-group-block (document)
+  (loop for i below (eikonal.document:document-node-count document)
+        for node = (eikonal.document:document-node-at document i)
+        when (and (eq (eikonal.document:node-kind node) :block)
+                  (eq (eikonal.document:node-block-kind node) :chat-process-group))
+          return (cons i node)))
+(let* ((session (eikonal.chat:make-chat-session))
+       (document nil))
+  (eikonal.chat:chat-append-message session :user "q")
+  (eikonal.chat:chat-append-message session :assistant "think" :kind :reasoning)
+  (eikonal.chat:chat-append-message session :assistant "call"
+                                     :kind :tool-call :tool-name "bash")
+  (eikonal.chat:chat-append-message session :assistant "ok"
+                                     :kind :tool-result :tool-name "bash")
+  (eikonal.chat:chat-append-message session :assistant "done" :final-p t)
+  (let ((eikonal.chat:*group-expanded-p* (lambda (key) (declare (ignore key)) nil)))
+    (setf document (eikonal.chat:chat-session-document
+                    session :flat t :live nil)))
+  (let* ((found (find-group-block document))
+         (index (car found))
+         (block (cdr found))
+         (group-id (getf (eikonal.document:node-attributes block) :chat-group-id))
+         (members (loop for i from (1+ index)
+                          below (eikonal.document:document-node-count document)
+                        for node = (eikonal.document:document-node-at document i)
+                        while (equal (getf (eikonal.document:node-attributes node)
+                                           :chat-group-id)
+                                     group-id)
+                        collect node))
+         (editor-session (eikonal.editor.surface:make-read-only-session document)))
+    (check "过程组投影为顶层 :chat-process-group 块" (not (null found))
+           (format nil "~s" (and block (eikonal.document:node-block-kind block))))
+    (check "过程组有稳定 group id 与成员" (and group-id (plusp (length members)))
+           (format nil "members=~d" (length members)))
+    (eikonal.editor.chat:sync-chat-process-group-folds session editor-session)
+    (check "首次同步后过程组默认折着"
+           (eikonal.editor.base:block-folded-p editor-session block))
+    (multiple-value-bind (hidden ranges key)
+        (eikonal.editor.base:block-fold-hidden-nodes
+         document (eikonal.editor.base:block-fold-state editor-session))
+      (check "折叠隐藏成员、保留抬头"
+             (and (plusp (length ranges))
+                  (plusp (hash-table-count hidden))
+                  (not (gethash block hidden))
+                  (every (lambda (node) (gethash node hidden)) members)
+                  (not (null key)))))
+    (eikonal.editor.base:block-fold-toggle editor-session block)
+    (eikonal.editor.chat:sync-chat-process-group-folds session editor-session)
+    (check "展开后同步不会把状态折回去"
+           (not (eikonal.editor.base:block-folded-p editor-session block)))
+    (eikonal.editor.base:block-fold-toggle editor-session block)
+    (check "再翻一次回到折叠"
+           (eikonal.editor.base:block-folded-p editor-session block))))
+(format t "~&@@@ 过程组块检查：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ PROCESS-GROUP-BLOCK-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ PROCESS-GROUP-BLOCK-FAILED~%") (uiop:quit 1)))
