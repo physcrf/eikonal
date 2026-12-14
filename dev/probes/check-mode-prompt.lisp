@@ -234,6 +234,37 @@
                 (search "[truncated]" bounded)
                 t))))
 
+;;; --- 预算用完自动续跑（2026-12-14）：纯函数 + 发送层的 :around 必须存在 ----
+(unwind-protect
+     (progn
+       (sb-posix:unsetenv "EIKONAL_BUDGET_CONTINUE")
+       (check "默认最多续跑 2 回合"
+              (= 2 (eikonal.chat.harness::budget-continue-limit)))
+       (setf (uiop:getenv "EIKONAL_BUDGET_CONTINUE") "0")
+       (check "=0 关掉续跑（旧行为）"
+              (zerop (eikonal.chat.harness::budget-continue-limit)))
+       (setf (uiop:getenv "EIKONAL_BUDGET_CONTINUE") "5")
+       (check "=N 改上限"
+              (= 5 (eikonal.chat.harness::budget-continue-limit)))
+       (setf (uiop:getenv "EIKONAL_BUDGET_CONTINUE") "abc")
+       (check "写坏报错，不静默回默认"
+              (handler-case
+                  (progn (eikonal.chat.harness::budget-continue-limit) nil)
+                (error () t))))
+  (sb-posix:unsetenv "EIKONAL_BUDGET_CONTINUE"))
+
+(check "预算收尾才续跑"
+       (and (eikonal.chat.harness::budget-continue-round-p 0 2 '(:kind :budget))
+            (not (eikonal.chat.harness::budget-continue-round-p 2 2 '(:kind :budget)))
+            (not (eikonal.chat.harness::budget-continue-round-p 0 2 '(:kind :completed)))
+            (not (eikonal.chat.harness::budget-continue-round-p 0 0 '(:kind :budget)))))
+(check "发送层有续跑的 :around 方法"
+       (and (find-method #'eikonal.chat:chat-backend-send '(:around)
+                         (list (find-class 'eikonal.chat.harness:harness.chat.backend)
+                               (find-class t) (find-class t))
+                         nil)
+            t))
+
 (ignore-errors (uiop:delete-directory-tree *state* :validate t))
 
 (format t "~&@@@ MODE-PROMPT：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)

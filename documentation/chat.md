@@ -501,7 +501,10 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     设 `EIKONAL_CHAT_MODE=repair`（配 `./run.sh --dev` 或直接跑后端）。
     `repair` 另有两道硬预算：`EIKONAL_REPAIR_MAX_STEPS`（默认 150；100 会在 probe 已绿、未提交时截断，见 EM3 §5）与
     `EIKONAL_REPAIR_MAX_TOKENS`（默认 0 = 关闭）；到顶时 harness 以 `:budget`
-    收尾，不再开下一步。token cap 记的是**累计 prompt+completion（含 cache read）**，
+    收尾。**:budget 不再当最终回答**（2026-12-14）：发送层看到这一回合是 `:budget`
+    收尾，会再用一句「继续」跑一回合，默认最多 2 次（`EIKONAL_BUDGET_CONTINUE`，
+    0 = 关掉续跑、回到旧行为）。续跑那回合是 harness 里的一条 user 消息，面板不画。
+    token cap 记的是**累计 prompt+completion（含 cache read）**，
     不是 driver 汇总的 input+output：200k 的 cap 在 9 步就会触发（used 215,312），
     所以默认关掉；要硬压 token 就显式设它。写坏报错。
   - **模式 prompt（EM1，2026-12-11）**：身份/路由/验收/自托管不再只靠 persona 叠加。

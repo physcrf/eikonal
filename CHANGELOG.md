@@ -13,6 +13,17 @@ V2a/V2c 错误策略、V3 三仓 pin 与版本收口。完整说明见
 
 ## 未发布
 
+- **2026-12-14 预算用完不再当最终回答：自动续跑**：`:repair` 的 `:budget` 收尾原来
+  就是回合结束，面板上和「模型说完」看不出区别（用户 2026-12-14 要 DSH 那种「不停」）。
+  现在 [harness-live-stream.lisp](code/chat/harness/harness-live-stream.lisp) 的
+  `chat-backend-send :around` 看到这一回合是 `:budget` 收尾，就再用一句「继续」跑一
+  回合，默认最多 2 次；`EIKONAL_BUDGET_CONTINUE=0` 关掉（回到旧行为）、`=N` 改上限。
+  续跑那回合是 harness 会话里的 user 消息（模型看得到），面板不画假气泡；护栏保留，
+  只是不再把「到顶」当结束。验证：`check-mode-prompt` **40/0**（新增 6 条：默认 2 /
+  0 关 / N / 写坏报错 / 只对 `:budget` / `:around` 存在）；
+  `EIKONAL_RUN=0 ./run.sh --source` **BUILD-OK**。**未真跑**：要一个跑满 150 步的回合
+  才触发，活镜像里用 `EIKONAL_REPAIR_MAX_STEPS=1` 可以两分钟验一次。
+
 - **2026-12-14 prompt 里的「无条件停」改成「换 owner 继续」**：默认档的 routing 段
   写着「40 次调用复现不到就**停下汇报**」，repair 的 evidence 前言写着「patch one
   cause, **and stop**」——那是 2026-12-11 那批失控运行的刹车，代价是问题没解决就停在

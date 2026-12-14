@@ -149,6 +149,75 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                       :kind :error :error-p t))))))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 预算用完不当作最终回答：自动续一回合（2026-12-14）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `:repair` 档给 run-turn 传了 `:max-steps`（默认见 HARNESS-MODE 的
+;;; +REPAIR-MAX-STEPS-DEFAULT+）。到顶时 harness 以 `:budget` 收尾，回合就此结束 ——
+;;; 面板上看起来和「模型说完」一模一样，问题没解决就停在半路。用户 2026-12-14 明确
+;;; 要 DSH 那种「不停」：所以这里在 `CHAT-BACKEND-SEND` 外面包一层 `:around`，看到
+;;; 这一回合是 `:budget` 收尾，就再用一句「继续」跑一回合，最多 N 次。
+;;;
+;;; 为什么放在发送层、而不是改预算：预算本身是护栏（2026-12-11 的失控运行），删掉它
+;;; 会让最坏一次重新跑飞；续跑保留护栏，只是不再把「到顶」当结束。续跑的那一回合在
+;;; harness 会话里是一条 user 回合（模型看得到），面板不画它（TRANSCRIPT 不产 user 行），
+;;; 所以不会每次续跑都多一个假气泡。
+;;;
+;;; `EIKONAL_BUDGET_CONTINUE=0` 关掉；`=N` 改上限（默认 2，即最多 3 段、约 450 步）。
+
+(defparameter +budget-continue-limit-default+ 2
+  "一次发送最多自动续跑几回合；0 = 不续跑（到 :budget 就收尾，回到旧行为）。")
+
+(defparameter +budget-continue-prompt+
+  "继续（自动续跑）：上一步把步数预算用完了。不要复述进度，直接接着未完成的那一步做；做完照常走证据门与收口。"
+  "自动续跑时喂给模型的 user 回合；只在 harness 会话里，不进面板。")
+
+(defun budget-continue-limit ()
+  "读 `EIKONAL_BUDGET_CONTINUE`：没设用默认，0 关掉，别的正整数是上限；写坏报错。"
+  (let ((text (uiop:getenv "EIKONAL_BUDGET_CONTINUE")))
+    (cond
+      ((or (null text) (zerop (length text))) +budget-continue-limit-default+)
+      (t (multiple-value-bind (parsed end)
+             (parse-integer text :junk-allowed t)
+           (unless (and parsed (= end (length text)) (>= parsed 0))
+             (error "EIKONAL_BUDGET_CONTINUE=~s 不是非负整数。" text))
+           parsed)))))
+
+(defun budget-continue-round-p (rounds limit reason)
+  "还要不要再跑一回合：还有额度，且这一回合是 `:budget` 收尾。
+纯函数，探针直接钉它（不需要真跑一个 150 步的回合）。"
+  (and (< rounds limit)
+       (eq :budget (getf reason :kind))
+       t))
+
+(defmethod chat:chat-backend-send :around ((backend harness.chat.backend)
+                                           session prompt &key on-message)
+  "预算用完自动续跑；`EIKONAL_BUDGET_CONTINUE=0` 关掉（见本节文件注释）。"
+  (let* ((limit (budget-continue-limit))
+         (agent (or (backend-agent backend session)
+                    (progn (chat:chat-backend-open backend session)
+                           (backend-agent backend session))))
+         (events (lambda ()
+                   (eikonal.harness.api.values:session-events
+                    (eikonal.harness.api.values:agent-session agent))))
+         (mark (length (funcall events)))
+         (rounds 0)
+         (all nil))
+    (loop
+      (let* ((current (if (zerop rounds) prompt +budget-continue-prompt+))
+             (messages (call-next-method backend session current
+                                         :on-message on-message)))
+        (setf all (append all messages))
+        (let ((reason (turn-end-reason
+                       (eikonal.harness.api.values:agent-session agent) mark)))
+          (if (budget-continue-round-p rounds limit reason)
+              (progn
+                (incf rounds)
+                ;; 下一段的 MARK 要挪到这一次收尾之后，否则会一直看到同一条 :budget。
+                (setf mark (length (funcall events))))
+              (return all)))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 模型此刻正在生成的那段思考：直接听流式分片，不等整步落盘
 ;;; ---------------------------------------------------------------------------
 ;;;
