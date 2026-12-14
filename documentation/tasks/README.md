@@ -44,7 +44,12 @@
 
 ## 1. 任务队列与最近任务
 
-**in-progress：无。** BL1（自开发闭环的脊梁）四片 BL1.1–BL1.4 已完成并活镜像验收，
+**in-progress：[LP1.3](2026-12-14-LP1-incremental-transcript-layout.md) 排版层首帧**
+（2026-12-14 开窗）。首帧拆分探针已落：434ms = 投影 1 + 冷排版 78 + 擦除 137 +
+录制 35 + 回放 161；排版只占 ~18%，p95 的下一步是记录/回放分块，然后才轮到
+「首帧只排/只录可见尾部」。数字与切片见任务页 §6「首帧四段拆分」。
+
+BL1（自开发闭环的脊梁）四片 BL1.1–BL1.4 已完成并活镜像验收，
 2026-12-14 归档 [batch13](../archive/2026-12-archive-batch13.tar.gz)。
 
 **completed：[LP1.0 / LP1.1](2026-12-14-LP1-incremental-transcript-layout.md)
@@ -52,12 +57,13 @@
 1–2ms / sync 0–1ms / 版面 0–1ms，89ms 其实花在 FLAT 下白跑的
 `MAPCAR MAKE-MESSAGE-NODE`（11–37ms）与 `DOCUMENT-SURFACE-APPLY-CARET` 的旧光标
 矩形（~18ms）。LP1.1 删掉这两段：追加一条后的投影 **47→3ms**、整次刷新 **164→50ms**；
-父提交 `1ffa799c` 上探针红（96ms > 20ms），HEAD 绿。**design：[LP1.3](2026-12-14-LP1-incremental-transcript-layout.md)
-启动首帧**（冷启动头 2 秒单键 p95 < 50ms）。2026-12-14 开工后已修正计划：新探针
-`check-startup-paint-count` 量到启动期转录区整块重画 12 次 / >1s，去掉一次白画后
-仍是 2 次冷排版；票 110957 的采样也指到「冷进程里整篇排一遍 + 字形第一次上屏」。
-所以 LP1.3 的落点是**排版层只排可见尾部 / 滚动增量排版**，不是 follow 时钟的先后；
-原计划不够，暂留 design。LP1.2（重放 band）要改
+父提交 `1ffa799c` 上探针红（96ms > 20ms），HEAD 绿。**in-progress：[LP1.3](2026-12-14-LP1-incremental-transcript-layout.md)
+启动首帧**（冷启动头 2 秒单键 p95 < 50ms）——2026-12-14 已开排版层窗口（见上）。
+2026-12-14 开工后修正过计划：新探针 `check-startup-paint-count` 量到启动期转录区
+整块重画 12 次 / >1s，去掉一次白画后仍是 2 次冷排版；票 110957 的采样也指到
+「冷进程里整篇排一遍 + 字形第一次上屏」。`measure-first-paint-split` 再把首帧拆成
+四段：排版 78ms、擦除 137ms、录制 35ms、回放 161ms —— 所以「只排可见尾部」是切片 B，
+p95 的主要障碍在记录/回放分块（切片 A）。LP1.2（重放 band）要改
 `document-surface-paint.lisp`，与残影票 20261214-100923-5726 同文件，按 §1.1 等
 那张票收口后再开。
 
@@ -82,18 +88,28 @@ notify / present / 差集，2026-12-14 用户确认接受）：clim 记录器（
 历史基线的 present 差未能复现，按「工具 + 活窗证据 + 合成单测」口径接受；以后残影
 现场直接用 `paint-report` 取证。
 
-**任务窗口空闲；bug 窗口在工作。** 未收口的票在状态目录 `~/.eikonal.d/bugs/` 与
+**任务窗口：LP1.3 排版层（in-progress，2026-12-14）；bug 窗口在工作。**
+未收口的票在状态目录 `~/.eikonal.d/bugs/` 与
 [bugs/](bugs/README.md)（2026-12-14 时 5 张：5767 光标卡顿、9181 启动发灰、8516
 状态行字号、100923 残影、110957 输入卡顿）。CG6/FM4/UC1/UC2 均已完成并归档；
 任务页里的偏差以包内「结果」为准。
 
 **下一步：LP1.3（启动首帧）**——已判定未过：`startup-frame.txt` 里窗口起来后
-911ms 处的探针晚了 **861ms**，frame 线程连续占用约 0.86s，期间按键全堵住。一页整块
-重画 ~196ms 固定价 + ~120ms 冷缓存 + 整篇排版/首次字形是来源。下一步切片：
-**首帧只排可见尾部（或 worker 预排版/分块）**，起点在
-`document-surface-layout` / `typeset-document` 的视口裁剪；用
-`check-startup-first-paint-budget`（`PROBE_MESSAGES` 可调）先写 50/200/2000 三档
-基线。判据仍是冷启动头 2 秒单键 p95<50ms（L3）。GE1.1 只剩用户选「接受/维持」。
+911ms 处的探针晚了 **861ms**，frame 线程连续占用约 0.86s，期间按键全堵住。
+`measure-first-paint-split` 把首帧拆开（2000 条 / 4000 行）：
+
+```
+首次铺满 434ms = 投影 1 + 冷排版 78 + 擦除 137 + 录制 35 + 回放 161
+第二次整块重画 206ms = 擦除 105 + 录制 4 + 回放 96
+```
+
+⇒ 切片顺序改为 **A 记录/回放分块 → B 首帧只排/只录可见尾部 → C 冷字形预热**；
+A 是 p95 的主要障碍（~200ms/页），B 的上限只有 ~78ms 排版 + 按面积缩小的记录。
+起点仍是 `document-surface-paint.lisp` 的 redraw/replay（A）与
+`document-surface-layout` / `typeset-document` 的视口裁剪（B）；B 用
+`measure-first-paint-split`（`PROBE_MESSAGES` 可调）与
+`check-startup-first-paint-budget` 的 50/200/2000 三档对照。判据仍是冷启动头 2 秒
+单键 p95<50ms（L3）。GE1.1 只剩用户选「接受/维持」。
 GE1.2、LP1.0、LP1.1 已收。UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；
 活窗 L3、`make smoke`、聊天面板是否纳入 manager pane 仍按需另开窗口。
 
@@ -141,7 +157,7 @@ batch13 收 BL1 一份，batch14 收 2026-12 收敛路线图，batch15 收 EM4�
 [../archive/2026-12-archive-batch13.tar.gz](../archive/2026-12-archive-batch13.tar.gz)、
 [../archive/2026-12-archive-batch14.tar.gz](../archive/2026-12-archive-batch14.tar.gz)、
 [../archive/2026-12-archive-batch15.tar.gz](../archive/2026-12-archive-batch15.tar.gz)。
-本目录现在只有 LP1、GE1（均为 design）、`bugs/` 与这份 README。
+本目录现在只有 LP1（LP1.3 排版层 in-progress）、GE1（design）、`bugs/` 与这份 README。
 
 ## 3. 归档
 
