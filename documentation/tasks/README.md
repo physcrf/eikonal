@@ -67,17 +67,21 @@
 （`invalid number of arguments: 1`），HEAD 4/0、10.5s。证据与偏差见包内「结果」。
 **in-progress：[GE1.1](2026-12-14-GE1-gui-evidence-loop.md)**（一次调用给出
 notify / present / 差集）：clim 记录器（`4734aa1`）+ `editor {op:"paint-report"}`
-已落地，HEAD 探针 8/0、`make test` 383/0；基线 `7a03ed10`（配当前 clim 或
-`CLIM_REV=8544a99`）上的合成窄带与 display-only fixture 都复现不出旧 present 差
-（pending 都是整窗），判据未过，保持 in-progress。下一步只剩活窗 L3（真滚轮/流式）
-或一个绕过绘制路径、直接设窄脏区的工具单测。
+已落地，HEAD 探针 **10/0**（含差集逻辑的合成单测：painted=整块窗格、
+presented=14x30 窄带、UNPRESENTED=整块窗格，两侧矩形都在）、`make test` 383/0；
+基线 `7a03ed10`（配当前 clim 或 `CLIM_REV=8544a99`）上的合成窄带与 display-only
+fixture 都复现不出旧 present 差（pending 都是整窗），判据未过，保持 in-progress。
+工具逻辑已不是未知数，**只剩活窗 L3**（真滚轮/流式）。
 
 **任务窗口空闲；bug 窗口在工作。** 未收口的票在状态目录 `~/.eikonal.d/bugs/` 与
 [bugs/](bugs/README.md)（2026-12-14 时 5 张：5767 光标卡顿、9181 启动发灰、8516
 状态行字号、100923 残影、110957 输入卡顿）。CG6/FM4/UC1/UC2 均已完成并归档；
 任务页里的偏差以包内「结果」为准。
 
-**下一步：LP1.3 的排版层（只排可见尾部）要新开窗口；LP1.2 与 GE1.1 等 100923 收口；**
+**下一步：LP1.2（分块/增量重放）是 LP1.3 的前置**——首帧里一页整块重画有 ~196ms
+固定价（LP1.0/LP1.3 实测），只排可见尾部省不掉它；LP1.2 按 §1.1 等残影票
+`20261214-100923-5726` 收口。GE1.1 只剩活窗 L3。两者都需要一次**用户重启后的
+真实窗口复核**（L3），离屏探针到不了。
 GE1.2、LP1.0、LP1.1 已收。UC2 收口后 `eikonal.focus` 的绑定状态已接进叶子；
 活窗 L3、`make smoke`、聊天面板是否纳入 manager pane 仍按需另开窗口。
 
