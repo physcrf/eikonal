@@ -95,6 +95,7 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
 (defun theme-set-pane-colors (pane background foreground)
   "把 PANE 的底色/默认前景换掉；失败只跳过，不影响主题切换。"
   (with-noted-errors () (setf (eikonal.clim:pane-background pane) background))
+  (with-noted-errors () (setf (eikonal.clim:pane-foreground pane) foreground))
   (with-noted-errors () (setf (eikonal.clim:medium-background pane) background))
   (with-noted-errors () (setf (eikonal.clim:medium-foreground pane) foreground)))
 
@@ -148,6 +149,8 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
                        (setf (eikonal.clim:pane-background pane) background))
                       (with-noted-errors ()
                        (setf (eikonal.clim:medium-background pane) background))))
+                  (with-noted-errors ()
+                   (setf (eikonal.clim:pane-foreground pane) foreground))
                   (with-noted-errors ()
                    (setf (eikonal.clim:medium-foreground pane) foreground))))
             (theme-refresh-view pane))
