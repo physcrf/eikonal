@@ -814,11 +814,19 @@ content alone would reuse stale pixels."
   "画只读文档标题带（投影层，不是文档节点）。
 
   DRAW-Y 是正文 layout y=0 的 pane y；标题带在它上面，所以顶边是
-  `(- draw-y height)`。它随内容一起滚动：scroll 增大时自然移出视口。"
+  `(- draw-y height)`。标题在正文版心内水平居中（用户 2026-12-15「标题居中」）；
+  它随内容一起滚动：scroll 增大时自然移出视口。"
   (multiple-value-bind (title style ascent descent height)
       (document-surface-title-band pane)
     (when (and title height)
-      (let* ((x (document-surface-content-origin-x pane))
+      (let* ((origin-x (document-surface-content-origin-x pane))
+             (wrap (eikonal.editor.surface:document-surface-wrap-width pane))
+             (text-width (with-noted-errors ()
+                           (eikonal.clim:stream-string-width
+                            pane title :text-style style)))
+             (x (if (and wrap text-width (< text-width wrap))
+                    (+ origin-x (round (/ (- wrap text-width) 2)))
+                    origin-x))
              (top (- draw-y height))
              (baseline (+ top ascent))
              (ink (or (with-noted-errors () (eikonal.clim:pane-foreground pane))

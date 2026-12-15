@@ -56,6 +56,30 @@
         (when history (walk history))))
     found))
 
+(defun title-record-x (pane title)
+  "Title text record's X in pane coordinates (own offset), or NIL.
+  Nested output records add their parents' offsets; the draw record's own
+  offset is the coordinate passed to DRAW-TEXT*."
+  (let ((history (ignore-errors (eikonal.clim:stream-output-history pane)))
+        (found nil))
+    (labels ((walk (record ox)
+               (unless found
+                 (multiple-value-bind (rx ry)
+                     (eikonal.clim:output-record-position record)
+                   (declare (ignore ry))
+                   (let* ((ax (+ ox rx))
+                          (string (or (ignore-errors
+                                        (eikonal.clim:text-displayed-output-record-string record))
+                                      (ignore-errors (slot-value record 'climi::string)))))
+                     (when (and (stringp string) (search title string))
+                       (setf found (round rx)))
+                     (dolist (child (ignore-errors
+                                     (coerce (eikonal.clim:output-record-children record)
+                                             'list)))
+                       (walk child ax)))))))
+      (when history (walk history 0)))
+    found))
+
 (defun on-frame (fn)
   (eikonal.editor.platform::editor-call-on-frame *frame* fn))
 
@@ -70,6 +94,13 @@
             (layout (and session
                          (eikonal.editor.surface:document-surface-layout pane))))
        (when layout
+         ;; 离屏帧默认收着编辑区（宽度 0）：先展开再排一次，否则 wrap-width 为 NIL。
+         (unless (eikonal.editor.base::frame-editor-visible-p *frame*)
+           (eikonal.editor.base::set-editor-visible *frame* t :refresh-panes nil))
+         (when (or (null (eikonal.clim:bounding-rectangle-width pane))
+                   (zerop (eikonal.clim:bounding-rectangle-width pane)))
+           (eikonal.editor.base:relayout-frame *frame*)
+           (eikonal.clim:layout-frame *frame* 1120 910))
          (eikonal.clim:redisplay-frame-pane *frame* pane :force-p t))
        (list :pane pane
              :layout layout
@@ -87,6 +118,15 @@
                    layout pane))
              :layout-height (and layout
                                  (eikonal.typesetting:layout-height layout))
+             :origin-x (eikonal.editor.surface:document-surface-content-origin-x pane)
+             :wrap-width (eikonal.editor.surface:document-surface-wrap-width pane)
+             :title-width (let ((band (multiple-value-list
+                                       (eikonal.editor.surface:document-surface-title-band pane))))
+                            (and (first band)
+                                 (ignore-errors
+                                   (eikonal.clim:stream-string-width
+                                    pane (first band) :text-style (second band)))))
+             :title-x (title-record-x pane title)
              :has-title-record (history-has-text-p pane title))))))
 
 (defun run-frame-probe ()
@@ -163,7 +203,23 @@
              (= 123 (eikonal.editor.surface:document-surface-pane-y->content-y
                      (+ origin0 123) 0 pane)))
       (check "标题带真的画进了输出记录"
-             (getf result :has-title-record)))))
+             (getf result :has-title-record))
+      (check "标题带在正文版心内水平居中"
+             (let ((x (getf result :title-x))
+                   (origin-x (getf result :origin-x))
+                   (wrap (getf result :wrap-width))
+                   (text-width (getf result :title-width)))
+               (and (numberp x) (numberp origin-x) (numberp wrap)
+                    (numberp text-width)
+                    (plusp wrap)
+                    (< text-width wrap)
+                    (<= (abs (- x (+ origin-x (round (/ (- wrap text-width) 2)))))
+                        1)
+                    (> x origin-x)))
+             (format nil "title-x=~s origin-x=~s wrap=~s text-width=~s"
+                     (getf result :title-x) (getf result :origin-x)
+                     (getf result :wrap-width)
+                     (getf result :title-width))))))
 
 (unwind-protect
      (run-frame-probe)
