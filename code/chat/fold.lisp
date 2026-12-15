@@ -230,12 +230,15 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
   * **折**的只有过程噪音 —— 思考、工具调用、工具结果（那条判据里的窗口内内容）；
   * **不折**：你的消息、模型提问、**助手写的一切正文**（正式回答与中间叙述都不折，用户
     2026-10-15 明确要「中间叙述不折叠，也不放进折叠框」）、出错、打断、系统消息；
-  * **回合跑着时也折**（UD3.5）：过程组从第一条过程消息起就成立，后续消息只追加。
-    RUNNING 参数保留给旧调用点，但不再改变答案。
+  * **回合跑着时不并串**（用户 2026-10-13 的口径）：这里返回 NIL，界面把本回合最后一条
+    你的消息之后的每条过程消息各画成自己的折叠行；回合收尾才并成一条总账。RUNNING 就是
+    这个开关，别把它当兼容参数忽略掉 —— 忽略了思考时就只剩一个过程组总账 + 实时思考框，
+    折叠行全不见了（用户 2026-12-15 报）。
 
 展开状态是界面按项记的，不在这一层。"
-  (declare (ignore running))
   (cond
+    ;; 回合跑着：本回合最后一段过程消息各自成项，不在这一层并串。
+    (running nil)
     ;; 你的消息：你要看见自己问了什么。
     ((eq (chat-message-role message) :user) nil)
     ;; 模型提问：选项框/问题正文得看得见。
@@ -255,7 +258,8 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
 
 (defun chat-message-foldable-p (message &key running)
   "这条消息是不是**要折的项**（并成一个折叠块的元素）—— 就是 CHAT-MESSAGE-DEFAULT-FOLD-P。
-单列一个名字是因为 CHAT-TRANSCRIPT-ITEMS 读起来是「把可折的相邻项并起来」。"
+单列一个名字是因为 CHAT-TRANSCRIPT-ITEMS 读起来是「把可折的相邻项并起来」。RUNNING 为真
+时返回 NIL（本回合的过程项不并串）。"
   (chat-message-default-fold-p message :running running))
 
 (defun chat-message-process-p (message &key running)
@@ -382,11 +386,14 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
 相邻的要折的东西并成一项正是「助手两段正文之间的过程内容合成一个折叠块」；助手正文
 （含中间叙述）不折，于是它把串截断。
 
-**跑着时也并串**（UD3.5）：过程组从第一条过程消息出现时就成立，后续 token/工具结果
-到来或回合收尾只往组里追加，不换框。RUNNING 只决定本回合的**工具调用/结果**是否
-先合成一条（见 CHAT-MERGE-TOOL-RESULTS）；分组的稳定 key 由
-CHAT-PROCESS-GROUP-KEY 给（第一条消息的稳定身份），所以展开状态跨流式结束保留。
-更早那些回合照旧并串；一条你的消息都没有时按「整段都是本回合」处理。
+**跑着时不并串**（用户 2026-10-13 的口径）：最后一条你的消息之后的每条过程消息各成
+一项、由界面各折成**自己那一行**摘要；工具调用与结果照旧先合成一条（见
+CHAT-MERGE-TOOL-RESULTS）。收尾才回到并串规则，把本回合的过程内容并成一条总账。更早
+那些回合照旧并串；一条你的消息都没有时按「整段都是本回合」处理。
+
+每项仍包成单条消息的组（UD3.5 的稳定 key 与块折叠模型不变）：过程组从第一条过程消息
+起就存在，只是跑着时一组只有一条；跨流式结束/收尾的折叠状态仍由 CHAT-PROCESS-GROUP-KEY
+按第一条消息对齐。
 
 **分组本身交给 EIKONAL.FOLD:FOLD-GROUP-ADJACENT**：它只认「相邻 + 可折谓词」，不知道
 消息语义；CHAT-MESSAGE-FOLDABLE-P 回答哪些消息属于过程噪音。"
@@ -397,19 +404,36 @@ CHAT-PROCESS-GROUP-KEY 给（第一条消息的稳定身份），所以展开状
          (prefix (if split (subseq messages 0 (1+ split)) '()))
          (tail (if split (nthcdr (1+ split) messages) messages))
          (tail (if running (chat-merge-tool-results tail) tail)))
-    (flet ((group (items)
-             (eikonal.fold:fold-group-adjacent
-              items :foldable-p #'chat-message-foldable-p)))
-      (flet ((single-process-group-p (item)
-               ;; 过程组从第一条过程项起就成立：单条可折消息也包成组，
-               ;; 后续追加不换项形状/key（UD3.5）。
-               (and (not (consp item))
-                    (chat-message-foldable-p item))))
-        (mapcar (lambda (item)
-                  (if (single-process-group-p item)
-                      (list item)
-                      item))
-                (append (group prefix) (group tail)))))))
+    (labels ((blank-p (message)
+               ;; 和 MESSAGE-NODE-SESSION 的 CHAT-MESSAGE-BLANK-P 同一判据。它晚于本
+               ;; 文件加载，这里只需判断空占位消息，不定义同名函数。
+               (let ((text (chat-message-text message)))
+                 (or (null text)
+                     (zerop (length (string-trim
+                                     '(#\Space #\Tab #\Newline #\Return) text))))))
+             (group (items)
+               (eikonal.fold:fold-group-adjacent
+                items :foldable-p #'chat-message-foldable-p))
+             (wrap (item)
+               ;; 过程组从第一条过程项起就成立：单条可折消息也包成组（UD3.5）。
+               ;; 空占位消息（合并工具结果时留下的）不能包成组，否则会冒出一个空折叠行；
+               ;; 让它保持单条消息，摊平投影照样按它推进 :MESSAGE 下标。
+               (if (and (not (consp item))
+                        (not (blank-p item))
+                        (chat-message-foldable-p item))
+                   (list item)
+                   item)))
+      (mapcar #'wrap
+              (append (group prefix)
+                      (if running
+                          (mapcar (lambda (message)
+                                    (cond
+                                      ((blank-p message) message)
+                                      ((chat-message-foldable-p message)
+                                       (list message))
+                                      (t message)))
+                                  tail)
+                          (group tail)))))))
 
 (defun chat-process-kind-label (message)
   "一串过程内容报总账时，这条算哪一类（工具结果不分对错，都并进「工具结果」一档）。
