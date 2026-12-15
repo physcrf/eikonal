@@ -22,6 +22,17 @@ the read half without being a DOCUMENT."))
    "DOCUMENT 背后的文件/目录路径；没有路径（builder 页面、没落过盘的缓冲区）答 NIL。")
   (:method ((document t)) nil))
 
+(defgeneric document-display-title (document)
+  (:documentation
+   "A read-only title a reader/editor may show above DOCUMENT, or NIL.
+
+   This is a presentation hint, not document content: it does not create nodes,
+   cannot be edited through the document surface, and formats are free to derive
+   it from their own metadata.  The default answers NIL.")
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
 (defgeneric document-parse (source mode)
   (:documentation "Parse SOURCE according to MODE, answering a document.")
   (:method ((source string) (mode t))

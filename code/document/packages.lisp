@@ -109,6 +109,7 @@
    #:document-parse
    #:document-serialize
    #:document-pathname
+   #:document-display-title
    #:document-node-at
    #:document-nodes
    #:document-character-count

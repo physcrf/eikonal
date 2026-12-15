@@ -95,9 +95,61 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
   (+ (document-surface-base-content-origin-x pane)
      (if pane (document-surface-measure-offset pane) 0)))
 
+(defun document-surface-title-band (pane)
+  "PANE 顶部只读文档标题带的 (values TITLE STYLE ASCENT DESCENT HEIGHT)，没有给 NIL。
+
+标题来自文档协议的 `DOCUMENT-DISPLAY-TITLE`（eikonal 文档读页头 `:title`）；它是
+投影层派生量，不产生文档节点、不参与编辑。高度 = 标题字形的 ascent+descent 再加
+半个 `BODY-PADDING` 作为与正文的间距。缓存键含文档、标题、字体样式键和这个间距
+token，所以换主题/换字体/改标题后会重新量。"
+  (let* ((session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session))))
+    (when document
+      (let ((title (with-noted-errors ()
+                     (eikonal.document:document-display-title document))))
+        (when (and (stringp title) (plusp (length title)))
+          (let* ((key (list document title
+                            (with-noted-errors ()
+                              (document-surface-style-key pane session))
+                            (ui-body-padding))))
+            (if (equal key (document-surface-title-band-key pane))
+                (values-list (document-surface-title-band-value pane))
+                (let* ((base (with-noted-errors ()
+                               (eikonal.clim:medium-text-style pane)))
+                       (style (or (with-noted-errors ()
+                                    (eikonal.theme:face-text-style :heading base))
+                                  base))
+                       (ascent (or (with-noted-errors ()
+                                     (and style
+                                          (eikonal.clim:text-style-ascent style pane)))
+                                   0))
+                       (descent (or (with-noted-errors ()
+                                      (and style
+                                           (eikonal.clim:text-style-descent style pane)))
+                                    0)))
+                  (when (<= (+ ascent descent) 0)
+                    (let ((fallback (max 1.0 (* 2 (ui-body-padding)))))
+                      (setf ascent (round (* 0.75 fallback))
+                            descent (round (* 0.25 fallback)))))
+                  (let* ((gap (max 0 (round (* 0.5 (ui-body-padding)))))
+                         (value (list title style ascent descent
+                                      (+ ascent descent gap))))
+                    (setf (document-surface-title-band-key pane) key
+                          (document-surface-title-band-value pane) value)
+                    (values-list value))))))))))
+
+(defun document-surface-title-band-height (pane)
+  "PANE 的文档标题带高度；没有标题给 0。"
+  (multiple-value-bind (title style ascent descent height)
+      (document-surface-title-band pane)
+    (declare (ignore title style ascent descent))
+    (or height 0)))
+
 (defun document-surface-content-origin-y (scroll &optional pane)
-  "layout y=0 在 pane 里的 y（上留白减滚动）。"
-  (- (document-surface-body-padding pane) scroll))
+  "layout y=0 在 pane 里的 y（上留白 + 文档标题带减滚动）。"
+  (- (+ (document-surface-body-padding pane)
+        (if pane (document-surface-title-band-height pane) 0))
+     scroll))
 
 (defun document-surface-pane-x->layout-x (x &optional pane)
   (- x (document-surface-content-origin-x pane)))
@@ -106,11 +158,11 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
   (+ x (document-surface-content-origin-x pane)))
 
 (defun document-surface-pane-y->content-y (y scroll &optional pane)
-  "pane y → 扣掉上留白、加上滚动的内容 y。"
-  (- y (- (document-surface-body-padding pane) scroll)))
+  "pane y → 扣掉上留白/标题带、加上滚动的内容 y。"
+  (- y (document-surface-content-origin-y scroll pane)))
 
 (defun document-surface-content-y->pane-y (y scroll &optional pane)
-  (+ y (- (document-surface-body-padding pane) scroll)))
+  (+ y (document-surface-content-origin-y scroll pane)))
 
 (defun document-surface-pane->layout-point (x y scroll &optional pane)
   "pane (X,Y) → (values layout-x content-y)。"

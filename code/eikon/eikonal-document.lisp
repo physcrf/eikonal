@@ -18,7 +18,7 @@
 (declaim (ftype (function (t &optional t) (integer 0 *)) eikon-save-dirty-includes))
 
 (defclass eikon-document (base:tree-document)
-  (;; 页头字段（`;;; eikonal-*`）：已知字段按注册表读，未知字段原样保留并写回。
+  (;; 导言字段（preamble 的 :style / :title 等）：已知字段按注册表读，未知字段原样保留并写回。
    (%fields :initarg :fields :initform nil :accessor eikon-document-header-fields)
    ;; style 对象（BK1 P1）；NIL 表示页面声明了未加载的 style（只读）或 plain 回退。
    (%style :initarg :style :initform nil :accessor eikon-document-style)
@@ -37,7 +37,7 @@
 (defun eikon-document-field (document name &optional default)
   "DOCUMENT 的导言字段 NAME（大小写不敏感）的值；没有给 DEFAULT。
 
-旧页头键带 `eikonal-` 前缀，新导言不带；查询两个方向都认。"
+调用方仍可用历史 `eikonal-` 前缀查询；字段本身按不带前缀的小写名存。"
   (let* ((key (string-downcase (string name)))
          (bare (if (and (>= (length key) 8)
                         (string= "eikonal-" key :end2 8))
@@ -54,7 +54,7 @@
   "写一个导言字段；VALUE 为 NIL 时删掉它。未知字段也允许（原样写回）。
 
 键统一存**不带 `eikonal-` 前缀**的小写名；设置 `eikonal-title` 与 `title` 是同一个
-字段（PF1.5 后新导言本来就不带前缀，旧夹具经 modern-page-text 也归一了）。"
+字段。"
   (let* ((key (string-downcase (string name)))
          (bare (if (and (>= (length key) 8) (string= "eikonal-" key :end2 8))
                    (subseq key 8)

@@ -346,9 +346,9 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                (old-scroll (and old-state (base:view-state-scroll old-state)))
                (old-pane-height (and old-layout (eikonal.editor.surface:document-surface-view-height pane)))
                (old-bottom-p
-                 (and old-layout old-scroll old-pane-height
+               (and old-layout old-scroll old-pane-height
                       (>= old-scroll
-                          (max 0 (- (document-surface-content-height-for old-layout)
+                          (max 0 (- (document-surface-content-height-for old-layout pane)
                                     old-pane-height))))))
           (if (and old-layout
                  (eq document (slot-value pane 'layout-document))
@@ -457,11 +457,12 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                          (not (equal width old-width)))
                 (let ((pane-height (eikonal.editor.surface:document-surface-view-height pane)))
                   (setf (base:view-state-scroll old-state)
-                        (max 0 (- (document-surface-content-height-for layout)
+                        (max 0 (- (document-surface-content-height-for layout pane)
                                   pane-height)))))
               layout)))))))
 
-(defun document-surface-content-height-for (layout)
+(defun document-surface-content-height-for (layout &optional pane)
+  "内容可滚动高度：版面高 + 上下留白 + PANE 的只读文档标题带。"
   (+ (eikonal.typesetting:layout-height layout)
-     (* 2 (ui-body-padding))))
-
+     (* 2 (ui-body-padding))
+     (if pane (eikonal.editor.surface:document-surface-title-band-height pane) 0)))

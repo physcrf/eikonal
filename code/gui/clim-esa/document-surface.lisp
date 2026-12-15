@@ -162,6 +162,12 @@ UC1.4：goal 是 session cursor 的状态（`focus:cursor-goal`），pane 只投
    (eikonal.editor.surface:layout-hidden-key :initform :none)
    (eikonal.editor.surface:typeset-metrics :initform nil)
    (content-height :initform 0 :accessor eikonal.editor.surface:document-surface-content-height)
+   ;; 文档标题带（eikonal/文档投影层，不产生文档节点）：高度/字体的缓存。
+   ;; 键含文档、标题、字体样式键与间距 token；样式/标题没变时不重复量字体。
+   (title-band-key :initform :none
+                   :accessor eikonal.editor.surface::document-surface-title-band-key)
+   (title-band-value :initform nil
+                     :accessor eikonal.editor.surface::document-surface-title-band-value)
    ;; 聊天等专用外观的绘制钩子：正文之前画背景（气泡/卡片/表格框），正文之后画
    ;; 前景（右侧时间/图标）。默认 NIL = 不画，surface 仍是通用文档窗格。
    (background-painter :initform nil :accessor eikonal.editor.surface:document-surface-background-painter)

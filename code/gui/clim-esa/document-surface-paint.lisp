@@ -810,6 +810,23 @@ content alone would reuse stale pixels."
     (%document-surface-record-paragraph-presentations
      pane line-index start end x draw-y)))
 
+(defun document-surface-paint-title-band (pane draw-y)
+  "画只读文档标题带（投影层，不是文档节点）。
+
+  DRAW-Y 是正文 layout y=0 的 pane y；标题带在它上面，所以顶边是
+  `(- draw-y height)`。它随内容一起滚动：scroll 增大时自然移出视口。"
+  (multiple-value-bind (title style ascent descent height)
+      (document-surface-title-band pane)
+    (when (and title height)
+      (let* ((x (document-surface-content-origin-x pane))
+             (top (- draw-y height))
+             (baseline (+ top ascent))
+             (ink (or (with-noted-errors () (eikonal.clim:pane-foreground pane))
+                      eikonal.clim:+black+)))
+        (declare (ignore descent))
+        (eikonal.clim:with-drawing-options (pane :text-style style :ink ink)
+          (eikonal.clim:draw-text* pane title x baseline))))))
+
 (defun document-surface-display (frame pane)
   "display function：量版面、画内容、安装 caret/selection decoration。"
   (declare (ignore frame))
@@ -839,7 +856,7 @@ content alone would reuse stale pixels."
       (eikonal.editor.surface::document-surface-fulfil-starting-prefix pane))
     (when (and document layout)
       (let* ((session-state (base:session-view-state session))
-             (content-height (eikonal.editor.surface:document-surface-content-height-for layout))
+             (content-height (eikonal.editor.surface:document-surface-content-height-for layout pane))
              (pane-height (or (with-noted-errors ()
                                 (round (eikonal.clim:bounding-rectangle-height
                                         pane)))
@@ -893,6 +910,8 @@ content alone would reuse stale pixels."
             (when painter
               (with-noted-errors ()
                (funcall painter pane layout draw-y scroll pane-height))))
+          ;; 只读文档标题带（eikonal 页头 :title）：在正文之前画，随内容滚动。
+          (document-surface-paint-title-band pane draw-y)
           ;; 直接 display（redisplay/局域重画）没有外层 replay/redraw 帮忙分层：
           ;; 选区 under 必须在正文之前落笔。录制整页时跳过，由 REDRAW 在
           ;; replay 之前调用 decoration 层。
@@ -1238,6 +1257,8 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
           window-start
           (and (typep document 'base:buffer)
                (base:buffer-read-only-p document))
+          (and document
+               (eikonal.document:document-display-title document))
           (document-surface-whole-lines-p pane))))
 
 (defun document-surface-chrome-cache-key (pane)

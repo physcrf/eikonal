@@ -38,7 +38,7 @@
 (defun document-surface-scroll-limit (pane)
   (let* ((layout (document-surface-layout pane))
          (content-height (and layout
-                              (document-surface-content-height-for layout)))
+                              (document-surface-content-height-for layout pane)))
          (pane-height (or (with-noted-errors ()
                             (round (eikonal.clim:bounding-rectangle-height
                                     pane)))

@@ -110,18 +110,49 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                             (cross-reference-entry-caption entry)
                             (cross-reference-entry-label entry)))))
 
-(defun eikon-title-page-lines (document block)
-  "标题页：块属性优先，其次页头字段；缺的字段不编造。"
-  (let* ((attributes (eikonal.document:node-attributes block))
-         (field (lambda (key header)
-                  (or (getf attributes key)
-                      (eikon-document-field document header)))))
-    (remove nil
-            (list (let ((title (funcall field :title "eikonal-title")))
-                    (and title (format nil "title:~a" title)))
-                  (funcall field :author "eikonal-author")
-                  (funcall field :date "eikonal-date")
-                  (funcall field :edition "eikonal-edition")))))
+(defun eikon-title-page-lines (document)
+  "标题页：只读页头字段；缺的字段不编造。
+
+标题页块只是声明，不再保存一份独立的 title/author 等元数据。"
+  (remove nil
+          (list (let ((title (eikon-document-field document "eikonal-title")))
+                  (and title (format nil "title:~a" title)))
+                (eikon-document-field document "eikonal-author")
+                (eikon-document-field document "eikonal-date")
+                (eikon-document-field document "eikonal-edition"))))
+
+(defun %eikon-title-band-suppressed-p (document title)
+  "True when the first top-level node already owns the document title.
+
+  A leading `:title-page` block renders the title itself, and a first heading
+  whose text is the same title is already a visible title; drawing the band in
+  either case would duplicate it.  `mnd.eikon` starts with a separate heading
+  (\"The Model\"), so its preamble title still gets the band."
+  (let ((first (and (plusp (eikonal.document:document-node-count document))
+                    (eikonal.document:document-node-at document 0))))
+    (and first
+         (typep first 'eikonal.document:block)
+         (let ((kind (eikonal.document:node-block-kind first)))
+           (or (eq kind :title-page)
+               (and (eq kind :heading)
+                    (string-equal
+                     (string-trim '(#\Space #\Tab #\Newline)
+                                  (eikonal.document:node-plain-text first))
+                     title)))))))
+
+(defmethod eikonal.document:document-display-title ((document eikon-document))
+  "The preamble `:title` as a read-only document title, or NIL.
+
+  Only the generated `:title-page` block used to render this field; a normal
+  `.eikon` page therefore showed no title at all (user 2026-12-15).  This
+  derived value lets the surface draw the title band without adding a document
+  node or writing anything back to the file."
+  (let ((title (eikon-document-field document "eikonal-title")))
+    (when (stringp title)
+      (let ((title (string-trim '(#\Space #\Tab #\Newline) title)))
+        (when (and (plusp (length title))
+                   (not (%eikon-title-band-suppressed-p document title)))
+          title)))))
 
 (defun eikon-generated-block-children (document block)
   "按当前 style 算 BLOCK 的 children；不是生成块给 NIL。"
@@ -132,7 +163,7 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
        (%generated-lines->children
         (if style (eikon-toc-lines document style) '())))
       (:title-page
-       (%generated-lines->children (eikon-title-page-lines document block)))
+       (%generated-lines->children (eikon-title-page-lines document)))
       ((:list-of-figures :list-of-tables :label-index)
        (%generated-lines->children
         (eikon-generated-list-lines document
