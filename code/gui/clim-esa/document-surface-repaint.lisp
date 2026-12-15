@@ -744,6 +744,42 @@ POSITION is the document position to write when it differs from the caret
                               (eikonal.document:position= next-position next-start))
                      (values :enter (first next-stops) next-position))))))))))))
 
+(defun document-surface-enter-starting-prefix (pane)
+  "把光标放到文档起点那一行生成前缀的最左可见字符上（如「1 The Model」的 1）。
+
+文档起点在模型里是标题文字开头（路径 #(0 0) 偏移 0）；章节编号是生成前缀，不是文档
+位置。用户 2026-12-15：「新打开 mnd.eikon 的时候，光标默认在最前面位置，也就是章节
+1 的 1。」PANE 的光标恰在文档起点、且该行有可见前缀字符时，把
+`DOCUMENT-SURFACE-CARET-PREFIX` 设到最左的可见前缀字符格；返回停靠位或 NIL。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (caret (eikonal.editor.surface:document-surface-caret pane))
+         (start (and document
+                     (ignore-errors
+                       (eikonal.buffer:document-position-caret-start document))))
+         (layout (and caret start (document-surface-layout pane))))
+    (when (and layout (eikonal.document:position= caret start))
+      (let* ((cell (eikonal.typesetting:caret-cell layout caret
+                                                   (document-surface-caret-affinity pane)))
+             (position (eikonal.typesetting:caret-cell-position cell))
+             (line (eikonal.typesetting:layout-line-index
+                    layout position
+                    (eikonal.typesetting:caret-cell-side cell)))
+             (prefix (and line (eikonal.typesetting:content-line-prefix line)))
+             (line-start (and line
+                              (eikonal.typesetting:line-box-start-position
+                               (eikonal.typesetting:content-line-line line)))))
+        (when (and prefix line-start
+                   (eikonal.document:position= position line-start))
+          (let* ((string (eikonal.typesetting:text-box-string prefix))
+                 (first (loop for index below (length string)
+                              unless (member (char string index)
+                                             '(#\Space #\Tab #\Newline #\Return))
+                                return index)))
+            (when first
+              (setf (eikonal.editor.surface:document-surface-caret-prefix pane) first)
+              first)))))))
+
 (defun document-surface-move-caret (pane direction)
   "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标。
 

@@ -416,10 +416,17 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                          :read-only (or (base:tree-document-read-only-p document)
                                         (not (file-writable-p path))))))
           (apply-view-state-to-session
-           session (doc:make-document-position 0 0) nil 0)
+           session
+           (or (eikonal.buffer:document-position-caret-start document)
+               (doc:make-document-position 0 0))
+           nil 0)
           (let* ((surface (install-main-document-surface
                            frame (editor-window frame) session
                            :tree-document document)))
+            ;; 新打开的文档：光标默认在文档最前面；第一行有生成编号（如「1 The Model」）时
+            ;; 停到最左的编号字符「1」上，而不是文字开头（用户 2026-12-15）。
+            (when (and surface (document-surface-enter-starting-prefix surface))
+              (eikonal.clim:redisplay-frame-pane frame surface :force-p t))
             (if surface
                 (progn
                   (display-message
