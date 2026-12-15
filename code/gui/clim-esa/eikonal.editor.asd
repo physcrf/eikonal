@@ -88,10 +88,15 @@
                ;; 界面 chrome 共用的 16×16 线稿图标（文档/文件夹/代码/聊天/箭头…）。
                ;; 要早于 GUI.LISP：状态栏的首图标走 DRAW-UI-ICON。
                (:file "ui-icons")
+               ;; GM2.1：共用的选择卡壳（条目模型/几何/绘制）。要早于 GUI 与聊天：
+               ;; 问题框、身份、主题/包/restart 都用这一份视觉与行几何。
+               (:file "chooser-card")
                (:file "gui")
                ;; FM3 F3.1：ASK-PANE 自绘表单的字段模型 + FORM-CURSOR（纯层）。
                (:file "ask-form")
                (:file "gui-layout")
+               ;; GM2.2：非阻塞列表选择卡宿主（身份/主题/包/restart 共用）。
+               (:file "chooser-pane")
                ;; FM2 S3：modal 宿主 enter/leave 记进 frame 的焦点管理器。
                (:file "focus-modal-manager")
                ;; FM2 S2：GUI frame 的 pane 级焦点管理器（frame root + 每个

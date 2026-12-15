@@ -1296,7 +1296,7 @@ active 被销毁时按 parent -> sibling -> root 落到合法位置。"
 ;;; ---------------------------------------------------------------------------
 
 (defun %focus-frame-modal-kind-p (kind)
-  (member kind '(:question :mx :isearch :ask-pane :completion :command :modal)))
+  (member kind '(:question :mx :isearch :ask-pane :chooser :completion :command :modal)))
 
 (defun focus-manager-from-frame (frame &key (manager nil))
   "从 FOCUS-FRAME 的 binding 栈 + cursor registry 构造影子 manager（只读）。

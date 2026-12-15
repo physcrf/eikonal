@@ -21,6 +21,10 @@
     (cond
       ((null session)
        (display-message "还没有对话：C-M-O 先打开一个目录或文件"))
+      ;; 有 frame/overlay rack 时走和顶栏同一张身份选择卡（非阻塞）。
+      ((eikonal.editor.base::choose-chat-persona frame)
+       nil)
+      ;; 无 frame/脚本/没有 overlay rack：保留 minibuffer 名称输入作为回退。
       (t
        (let* ((current (eikonal.chat:chat-session-persona session))
               (default (or (eikonal.chat:chat-persona-name current) "auto"))

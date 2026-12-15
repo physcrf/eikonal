@@ -198,6 +198,23 @@
   "身份在状态栏上的短标签；不认识给 NIL。"
   (fourth (chat-persona-entry key)))
 
+(defparameter +chat-persona-summaries+
+  '((:lisp-master . "Eikonal 开发：先读约定，再直接查/改/跑")
+    (:writing . "写作与编辑助手：只改被要求的部分")
+    (:math . "数学与排版助手：公式、步骤与检查")
+    (:mathematician . "当前文档里的数学推导与公式编辑")
+    (:theoretical-physicist . "当前文档里的理论物理推导与公式编辑")
+    (:research . "研究助手：证据、引用与不确定性")
+    (:general . "通用助手：直接回答并给出下一步"))
+  "选择框里的一行身份摘要。
+
+只给界面显示，不进入 system prompt，也不改变 `+CHAT-PERSONAS+` 的前三格
+（关键字/命令行名字/persona 前缀）与持久化格式。")
+
+(defun chat-persona-summary (key)
+  "身份 KEY 的 UI 摘要；不认识给 NIL。只读，不参与 prompt。"
+  (cdr (assoc key +chat-persona-summaries+)))
+
 (defun %persona-first-line (text)
   "TEXT 的第一行；状态栏只显示第一行。"
   (let ((newline (and (stringp text) (position #\Newline text))))

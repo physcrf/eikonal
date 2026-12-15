@@ -1,6 +1,6 @@
 # GM2 选择框统一与身份选择器
 
-> 状态：`in-progress`（2026-12-15，GM2.0 已收口；下一步 GM2.1）。
+> 状态：`in-progress`（2026-12-15，GM2.0–GM2.2 已收口；下一步 GM2.3）。
 > 来源：作者 2026-12-15「给个规划，还有选择框也考虑一下（包括 lisp master 那个身份选择框）」。
 > 前置：GM1 的阅读版式/选择框卡片，2026-12-15 的问题选择框（`15781173`）与自绘
 > ASK 表单卡片。本任务只做「从列表里选」的界面；M-x 搜索语义、表单语义、
@@ -221,6 +221,48 @@ GM2.3/GM2.4 可在 GM2.1 后并行（文件边界见 §6），但开窗前先约
   - 暗色实窗截图（修复后）：`.dsh-scratch/gm2-debug-open.png`、
     `.dsh-scratch/gm2-debug-closed.png`（卡片外无白边、关闭后无白块）。
 - 未做：切片的截图证据当前在 `.dsh-scratch`，未入库；GM2.1 继续抽共用卡片壳。
+
+#### GM2.1 共用选择卡壳（2026-12-15）
+
+- 新文件 `code/gui/clim-esa/chooser-card.lisp`（`eikonal.editor.base`）：条目 plist
+  访问器、行高/卡片高/行矩形/可见区间/ensure-visible、主题色与字体、行/徽标/复选框/
+  说明/当前与推荐 chip/底部提示的绘制；`DRAW-CHOOSER-CARD` 自己不碰焦点和状态。
+- `questions-ask.lisp` 的 `%QUESTION-OVERLAY-DRAW-CARD` 改为把 cursor/marks/picker
+  投影给共用壳；问题框的焦点、按键、答案值语义未动，视觉金标现在直接由共用壳绘制。
+- `dev/probes/check-chooser-card.lisp`：17 检查 0 失败（与问题框常量一致、行高、
+  卡片高、行矩形/命中互逆、可见区间、ensure-visible、访问器、chips 顺序、空列表、
+  问题行直接投影）。
+- 问题框回归：`check-question-overlay-repaint` 13/0、`check-question-focus` 48/0、
+  `check-question-ask` 2/0、`check-question-choice` 6/0；`check-dark-card-repaint` 7/0。
+- 组件图（离屏，明/暗）：`.dsh-scratch/gm21-card-light.png`、
+  `.dsh-scratch/gm21-card-dark.png`（title/说明/当前+推荐 chip/禁用项）。
+- 注意：占位行高与问题框旧常量数值相同；以后改金标要同时跑问题框探针。
+
+#### GM2.2 身份选择卡（顶栏 + M-x）（2026-12-15）
+
+- 新文件 `code/gui/clim-esa/chooser-pane.lisp`：非阻塞 `chooser-pane` overlay（挂在
+  迷你缓冲上方 rack，沿用 ask-pane 的 modal focus 宿主）、list cursor/picker 选中与
+  滚动、回车/Esc/空格/数字/Home/End、指针 hover/点击、输入筛选、禁用项不提交，
+  `CHOOSE-FROM-LIST` 统一入口（回调 `(value cancelled)`；多选按条目顺序）。
+- `eikonal.focus` 的 modal kind 表加入 `:chooser`；身份选择 binding 用
+  `:kind :chooser`。
+- `persona.lisp`：新增只读 `CHAT-PERSONA-SUMMARY`（独立表，不改 `+CHAT-PERSONAS+`
+  前三格与持久化；摘要不进入 prompt）；`eikonal.chat` 导出。
+- `ai-status-bar.lisp`：`chat-persona-choice-items` / `choose-chat-persona`；顶栏菜单
+  改为身份卡（无 overlay rack 时保留旧 menu-choose 回退）；当前项带“当前”chip，
+  默认高亮当前项；选完写回 `chat-session-persona`、调用
+  `chat-store-note-change`、刷顶栏、下一回合生效。
+- `chat-persona-commands.lisp`：M-x chat-persona 先走同一张卡；无 frame/rack 时保留
+  minibuffer 名称输入回退（含中文别名解析）。
+- 证据：
+  - `dev/probes/check-chooser-pane.lisp` 17/0（打开/默认项/:chooser overlay 与 binding/
+    port 焦点/↓/Enter/Esc/焦点恢复/多选空格/筛选/禁用项）。
+  - `dev/probes/check-chat-persona.lisp` 12/0（M-x 与顶栏同一张卡、当前项、写回、
+    `chat-store-note-change` 计数桩、取消不改、焦点恢复；临时 session，不落盘）。
+  - `check-focus-manager` 33/0、`check-overlay-adapter` 3/0；`make test-fast` 539/0。
+  - 身份卡明/暗图：`.dsh-scratch/gm22-identity-light.png`、
+    `.dsh-scratch/gm22-identity-dark.png`（暗色卡外白圈已在 graft 后重设主题底色修掉）。
+- 未做：GM2.3（主题/包/debugger 调用点）与 GM2.4（menu-choose label）。
 
 ## 6. 文件与归属
 

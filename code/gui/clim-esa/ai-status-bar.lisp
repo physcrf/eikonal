@@ -577,7 +577,7 @@ the current state anyway, so dropping the nested pass loses nothing."
   nil)
 
 (defun ai-status-persona-menu-items ()
-  "身份菜单项：auto 加全部登记身份；value 是关键字（auto 用 :auto 哨兵）。"
+  "身份菜单项（无 overlay rack 时的旧菜单回退）：auto 加全部登记身份。"
   (cons (list "auto（按页面）" :value :auto)
         (loop for name in (rest (eikonal.chat:chat-persona-names))
               for key = (eikonal.chat:chat-persona-from-name name)
@@ -585,30 +585,84 @@ the current state anyway, so dropping the nested pass loses nothing."
                 collect (list (or (eikonal.chat:chat-persona-label key) name)
                               :value key))))
 
+(defun chat-persona-choice-items (session)
+  "身份选择卡的条目：auto + 全部登记身份；当前项带 :CURRENT-P。"
+  (let* ((current (eikonal.chat:chat-session-persona session))
+         (items
+           (cons
+            (list :label "auto" :value nil
+                  :description "按当前页面推断；推不出用部署默认"
+                  :current-p (null current))
+            (loop for name in (rest (eikonal.chat:chat-persona-names))
+                  for key = (eikonal.chat:chat-persona-from-name name)
+                  when (eikonal.chat:chat-persona-p key)
+                    collect (list :label (or (eikonal.chat:chat-persona-label key)
+                                             name)
+                                  :value key
+                                  :description
+                                  (or (eikonal.chat:chat-persona-summary key)
+                                      "")
+                                  :current-p (eq current key))))))
+    items))
+
+(defun chat-persona-choice-default-index (items)
+  (or (position-if #'chooser-item-current-p items) 0))
+
+(defun choose-chat-persona (frame)
+  "打开身份选择卡；选完写回会话并刷新顶栏。没有 overlay rack 时返回 NIL。
+
+顶栏身份标签和 M-x chat-persona 共用这一条路径。身份仍写回
+`CHAT-SESSION-PERSONA` 并调用 `CHAT-STORE-NOTE-CHANGE`；下一回合生效。
+"
+  (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (if (null session)
+        (progn
+          (display-message "还没有对话：C-M-O 先打开一个目录或文件")
+          nil)
+        (let* ((items (chat-persona-choice-items session))
+               (index (chat-persona-choice-default-index items)))
+          (choose-from-list
+           items
+           :eyebrow "身份"
+           :title "选择对话身份"
+           :default-index index
+           :callback
+           (lambda (value cancelled)
+             (unless cancelled
+               (setf (eikonal.chat:chat-session-persona session) value)
+               (eikonal.chat:chat-store-note-change session)
+               (refresh-ai-status-bar frame)
+               (display-message
+                "身份：~a（下一回合生效）"
+                (if value
+                    (eikonal.chat:chat-persona-label value)
+                    "auto（按页面）")))))))))
+
 (defun ai-status-choose-persona (frame)
-  "Open the persona menu for FRAME's chat session and apply the choice."
+  "Open the persona chooser for FRAME's chat session and apply the choice."
   (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
     (cond
       ((null session)
        (display-message "还没有对话：C-M-O 先打开一个目录或文件"))
       (t
-       (let* ((current (eikonal.chat:chat-session-persona session))
-              (default (or current :auto))
-              (choice (eikonal.clim:menu-choose
-                       (ai-status-persona-menu-items)
-                       :associated-window (eikonal.clim:frame-top-level-sheet frame)
-                       :label "身份"
-                       :default-item default)))
-         (when choice
-           (let ((key (if (eq choice :auto) nil choice)))
-             (setf (eikonal.chat:chat-session-persona session) key)
-             (eikonal.chat:chat-store-note-change session)
-             (refresh-ai-status-bar frame)
-             (display-message
-              "身份：~a（下一回合生效）"
-              (if key
-                  (eikonal.chat:chat-persona-label key)
-                  "auto（按页面）")))))))))
+       (or (choose-chat-persona frame)
+           (let* ((current (eikonal.chat:chat-session-persona session))
+                  (default (or current :auto))
+                  (choice (eikonal.clim:menu-choose
+                           (ai-status-persona-menu-items)
+                           :associated-window (eikonal.clim:frame-top-level-sheet frame)
+                           :label "身份"
+                           :default-item default)))
+             (when choice
+               (let ((key (if (eq choice :auto) nil choice)))
+                 (setf (eikonal.chat:chat-session-persona session) key)
+                 (eikonal.chat:chat-store-note-change session)
+                 (refresh-ai-status-bar frame)
+                 (display-message
+                  "身份：~a（下一回合生效）"
+                  (if key
+                      (eikonal.chat:chat-persona-label key)
+                      "auto（按页面）"))))))))))
 
 (eikonal.editor.base:define-internal-command (com-ai-status-choose-persona
                                               :name "Choose persona from the status bar"

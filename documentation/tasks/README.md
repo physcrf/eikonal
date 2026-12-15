@@ -14,7 +14,7 @@
 | [MC3 math 光标：GUI 方向键与退出路径](MC3-math-cursor-gui-path.md) | completed（待效果确认） | MC3.0–MC3.4 已落；GUI 箭头回到公式移动总函数；真实 X11 窗口实际 SDL 方向键路径 5/0 |
 | [CM4 光标移动速度与流畅感](CM4-caret-movement-speed.md) | completed（待效果确认） | CM4.0–CM4.6 已落：可见带绘制、滚动快路、重复键合并、通用 block-frame、永久探针与冷启动活窗 L3 验证；未提交 |
 | [CL2 eikonal.clim 渲染与输出记录性能](CL2-clim-performance.md) | completed（待效果确认） | CL2.0/2.1/2.1b/2.4/2.6 已落；CL2.2/2.3/2.5 dropped；墙钟 p50 7–8ms、采样 7ms，<7ms 目标未稳定达到 |
-| [GM2 选择框统一与身份选择器](GM2-chooser-consistency.md) | in-progress | GM2.0 已收口（暗色卡片开/关不再白块）；统一 chooser card：身份（Lisp master）/主题/包/restart；menu-choose 标签收口 |
+| [GM2 选择框统一与身份选择器](GM2-chooser-consistency.md) | in-progress | GM2.0–GM2.2 已收口：共用卡片壳 + 身份选择卡（顶栏/M-x）；继续主题/包/restart 与 menu-choose 收口 |
 
 ## 依赖与顺序
 
