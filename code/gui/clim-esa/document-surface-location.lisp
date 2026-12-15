@@ -172,14 +172,9 @@ PREFER-NEXT-LINE 是软换行边界上的 affinity（:next 取下一行行首）
                  ;; 对象右缘停靠位：对象盒右边再让出细缝。
                  ((eq affinity :after)
                   eikonal.editor.surface:+inline-object-caret-gap+)
-                 ;; 紧跟在一个行内对象后面（位置在对象之后的缝隙上）同样让出细缝；
-                 ;; 光标正停在对象节点上（对象自己的左缘）不算，否则左缘会右移。
-                 ((and (zerop offset)
-                       (plusp node-index)
-                       (null (nth-value 0 (eikonal.editor.surface:document-surface-inline-object-at-caret
-                                           pane)))
-                       (document-surface-object-on-caret-line-p pane))
-                  eikonal.editor.surface:+inline-object-caret-gap+)
+                 ;; 2026-12-15：紧跟行内对象的同行文本格不再右移 3px。那个位置就是
+                 ;; 对象右边界位（对象后的缝隙），右移会把它推进下一个字里盖住字形，
+                 ;; 再按一次方向键只挪 1px（用户「光标在行内公式两边表现异常」）。
                  (t 0))))
         (multiple-value-bind (x y ascent descent)
             (eikonal.typesetting:layout-stop-geometry layout stop affinity)

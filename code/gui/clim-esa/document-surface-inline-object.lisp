@@ -173,28 +173,47 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
          (internal (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
                      (and caret (doc:document-position-internal caret))))
          (owned (and object internal (inline-object-caret-p object pane)))
+         ;; 紧跟在行内对象后面的同行文本格：对象后的缝隙就是对象右缘的边界位。
+         (after-object (and (not owned)
+                            (nth-value 0 (document-surface-inline-object-before-caret pane))
+                            (document-surface-object-on-caret-line-p pane)))
          (side (eikonal.editor.surface:document-surface-caret-affinity pane)))
     (cond
       ;; 1. 对象接管着光标（公式内部）：让对象吃键。
       ((and owned (document-surface-try-inline-object-move pane direction))
        t)
       ;; 2. 对象在边界上退出（对象刚 deactivate）：光标停在对象外侧的边界位。
-      ;;    :right 落对象右缘，:left 落对象左缘；文档位置还是对象节点，不带 internal。
+      ;;    :right 落对象右缘；对象后紧跟同行文字时，对象右缘就是下一个文本缝隙，
+      ;;    直接落到那个文本格，不再造一个同x的 :AFTER 停靠位（2026-12-15 行内公式
+      ;;    两边表现异常）。:left 落对象左缘；文档位置是对象节点，不带 internal。
       (owned
-       (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
+       (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
+              (layout (document-surface-layout pane))
+              (position (and caret
+                              (doc:make-document-position-path
+                               (doc:document-position-path caret) 0)))
+              (next (and (eq direction :right) layout position
+                         (eikonal.typesetting:caret-cell-next
+                          layout
+                          (eikonal.typesetting:caret-cell layout position nil))))
+              (next-position (and next
+                                  (eikonal.typesetting:caret-cell-position next))))
          (when caret
-           (eikonal.editor.surface:document-surface-apply-caret
-            pane
-            (doc:make-document-position-path
-             (doc:document-position-path caret) 0)
-            :direction direction
-            :side (and (eq direction :right) :after))))
+           (if (and next-position
+                    (not (doc:position= position next-position)))
+               (eikonal.editor.surface:document-surface-apply-caret
+                pane next-position :direction direction :side nil)
+               (eikonal.editor.surface:document-surface-apply-caret
+                pane position :direction direction
+                :side (and (eq direction :right) :after)))))
        t)
       ;; 3. 光标在对象外面的边界位上：方向指向对象时才进入，否则照常走文档光标
       ;;    （从右缘往右离开对象、投影/图片这类不可编辑对象只跨过它的空隙）。
-      ((and object
-            (or (and (eq direction :right) (not (eq side :after)))
-                (and (eq direction :left) (eq side :after))))
+      ;;    行内对象后面的同行文本格（AFTER-OBJECT）就是右边界位，按左指向对象。
+      ((or (and object
+                (or (and (eq direction :right) (not (eq side :after)))
+                    (and (eq direction :left) (eq side :after))))
+           (and after-object (eq direction :left)))
        (unless (document-surface-try-inline-object-enter pane direction)
          (document-surface-move-caret pane direction)))
       (t
@@ -219,7 +238,18 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
 公式拿它实现「按方向键进入公式区域」（用户 2026-11-22）：光标从左边进来就落在第一个
 格，从右边进来就落在最后一个格；离开仍由公式自己的边到边退出负责。链接/图片/嵌入文档
 的默认实现什么都不做，仍是一个整体。"
-  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+  (multiple-value-bind (object node)
+      (multiple-value-bind (at-object at-node)
+          (document-surface-inline-object-at-caret pane)
+        (if (or at-object (not (eq direction :left)))
+            (values at-object at-node)
+            ;; 光标停在行内对象右侧的文本格上（对象后的缝隙 = 右边界位）：按左指向
+            ;; 那个对象，应该进入公式而不是跳到公式左缘（2026-12-15）。
+            (multiple-value-bind (before before-node)
+                (document-surface-inline-object-before-caret pane)
+              (if (and before (document-surface-object-on-caret-line-p pane))
+                  (values before before-node)
+                  (values nil nil)))))
     (when (and object node
                (eikonal.editor.surface:document-surface-object-editable-p pane node)
                (inline-object-enter object direction))

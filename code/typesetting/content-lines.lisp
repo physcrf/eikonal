@@ -460,9 +460,13 @@ boundary (two lines share it; AFFINITY picked one).
                                       (%object-box-document-path box) 0))))
                              boxes)))
              ;; 对象位置用对象自己的盒高/深（旧 LAYOUT-PATH-CARET 的行为：光标块
-             ;; 与对象同高）；文字/行尾用行度量。
+             ;; 与对象同高）；文字/行尾用行度量。对象盒在行内按基线对齐（盒顶在
+             ;; 基线之上 box-height），所以盒顶是 line-y + (ascent - box-height)，
+             ;; 不是行顶；行间公式独占一行时 line-ascent 就是盒高，结果不变。少了
+             ;; 这一项行内公式两侧的细光标贴行顶、底端离开基线（用户 2026-12-15）。
              (if object-box
-                 (values x line-y (box-height object-box)
+                 (values x (+ line-y (- ascent (box-height object-box)))
+                         (box-height object-box)
                          (box-depth object-box) boundary-p)
                  (values x line-y ascent descent boundary-p)))))))))
 
@@ -612,21 +616,40 @@ content box (the line end).
          (eq (eikonal.document:node-kind node) :inline-object)
          (zerop (eikonal.document:document-position-offset position)))))
 
+(defun %object-after-stop-p (layout position)
+  "行内对象缝隙 POSITION 是否另有 :AFTER（对象右缘）停靠位。
+
+对象后面紧跟**同一视觉行**的文字时（行内公式后面跟着 \" vanishes\"），对象后的
+缝隙本身就是文本光标格，已经站在对象右缘：再给一个 :AFTER 停靠位只会与它重合成
+两个同x的格子，按一次键屏幕不动（用户 2026-12-15「光标在行内公式两边表现异常」）。
+只有对象后面没有同行文字（独占一行的行间公式、行末/软换行边界的公式）才需要 :AFTER。"
+  (when (and layout position (%object-gap-position-p layout position))
+    (let* ((document (layout-document layout))
+           (line (layout-line-index layout position))
+           (next (and document
+                      (eikonal.document:document-gap-next document position)))
+           (next-line (and next (layout-line-index layout next))))
+      (or (null next-line)
+          (not (eq line next-line))))))
+
 (defun caret-cell (layout position &optional side)
   "规范化的光标格：折叠块路径、折成规范缝隙；SIDE 只在真正有两个停靠位时保留。
 
-两个停靠位：软换行边界的 :NEXT（下一行行首）和行内对象缝隙的 :AFTER（对象右缘）；
-对象左缘就是 SIDE NIL。布局没有 document 时（手工版面）只做位置搬运，不做语义折叠。"
+两个停靠位：软换行边界的 :NEXT（下一行行首）和行末行内对象缝隙的 :AFTER（对象
+右缘）；对象左缘就是 SIDE NIL。紧跟同行文字的行内对象只有一个缝隙，对象后的文本
+格就是右边界位（见 `%OBJECT-AFTER-STOP-P`）。布局没有 document 时（手工版面）只做
+位置搬运，不做语义折叠。"
   (let* ((position (if layout
                        (%layout-fold-block-gap
                         layout (layout-canonical-position layout position))
                        position))
          (boundary (and layout position
                         (nth-value 4 (layout-stop-geometry layout position))))
-         (object-p (and layout position (%object-gap-position-p layout position))))
+         (object-p (and layout position (%object-gap-position-p layout position)))
+         (after-p (and object-p (%object-after-stop-p layout position))))
     (%make-caret-cell position
                       (cond
-                        ((and object-p (eq side :after)) :after)
+                        ((and after-p (eq side :after)) :after)
                         ((and boundary (eq side :next)) :next)
                         (t nil)))))
 
@@ -660,7 +683,7 @@ content box (the line end).
            (boundary (nth-value 4 (layout-stop-geometry layout position)))
            (object-p (%object-gap-position-p layout position)))
       (cond
-        ((and object-p (null side))
+        ((and object-p (null side) (%object-after-stop-p layout position))
          (caret-cell layout position :after))
         ((and boundary (null side))
          (caret-cell layout position :next))
@@ -691,7 +714,9 @@ content box (the line end).
            (when previous
              (caret-cell layout previous
                          (cond
-                           ((%object-gap-position-p layout previous) :after)
+                           ((and (%object-gap-position-p layout previous)
+                                 (%object-after-stop-p layout previous))
+                            :after)
                            ((nth-value 4 (layout-stop-geometry layout previous)) :next)
                            (t nil))))))))))
 
