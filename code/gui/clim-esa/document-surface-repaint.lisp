@@ -666,31 +666,44 @@ Returns (values MODE STOP): :STOP changes only the prefix cell, :ENTER walks lef
 from the first text cell into the prefix, NIL means ordinary character movement.
 CM3 T2/T3: the prefix box comes from the content-line index.
 
-前缀只有一个停靠位（下标 0 = 编号/圆点的左缘，表示「光标在编号外面」）。以前按
-字符位逐个停（\"1 \" 两格）：从文字开头按左先落在空格那格，和文字开头只差几像素
-看着像没动，要多按一次左、再按两次右才回到原位（用户 2026-12-15）。
-"
+前缀字符和普通字符一样逐个停：光标块盖住那个字符，只是不能编辑。\"2.1 \" 的停靠位
+是 2、.、1 三格；空白格（编号后的空格）不单独停一格——盖住它只有几像素宽，看着
+像没动（用户 2026-12-15）。从文字开头按左先盖最后一个编号字符，再按左逐个走过前
+面的编号字符，走完才回到上一行末尾（上一节末尾）；往右对称，最后一个编号字符再
+往右回到文字开头。"
   (let ((stop (eikonal.editor.surface:document-surface-caret-prefix pane))
         (layout (document-surface-layout pane))
         (caret (eikonal.editor.surface:document-surface-caret pane)))
     (when (and layout caret (member direction '(:left :right)))
       (let* ((line (eikonal.typesetting:layout-line-index layout caret))
              (prefix (and line
-                          (eikonal.typesetting:content-line-prefix line))))
-        (when prefix
+                          (eikonal.typesetting:content-line-prefix line)))
+             (stops (and prefix
+                         (let ((string (eikonal.typesetting:text-box-string prefix)))
+                           (loop for index below (length string)
+                                 unless (member (char string index)
+                                                '(#\Space #\Tab #\Newline #\Return))
+                                   collect index)))))
+        (when stops
           (cond
             (stop
-             (ecase direction
-               ;; 往右离开前缀：回到文字开头（文档位置没变，只是不再停在前缀里）。
-               (:right (values :stop nil))
-               ;; 往左离开前缀：交给普通字符移动（上一段末尾）。
-               (:left nil)))
+             (let ((previous (find-if (lambda (index) (< index stop))
+                                      (reverse stops)))
+                   (next (find-if (lambda (index) (> index stop)) stops)))
+               (ecase direction
+                 ;; 往左：上一个编号字符；已在最左一个（编号左缘）就交给普通字符移动
+                 ;; （上一行末尾 = 上一节末尾）。
+                 (:left (and previous (values :stop previous)))
+                 ;; 往右：下一个编号字符；已在最右一个就离开前缀回到文字开头。
+                 (:right (if next
+                             (values :stop next)
+                             (values :stop nil))))))
             ((and (eq direction :left)
                   (eikonal.document:position=
                    caret
                    (eikonal.typesetting:line-box-start-position
                     (eikonal.typesetting:content-line-line line))))
-             (values :enter 0))))))))
+             (values :enter (car (last stops))))))))))
 
 (defun document-surface-move-caret (pane direction)
   "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标。

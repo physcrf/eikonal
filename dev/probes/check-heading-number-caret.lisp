@@ -1,19 +1,18 @@
-;;; check-heading-number-caret.lisp --- 章节编号（行首生成前缀）只有一个停靠位。
+;;; check-heading-number-caret.lisp --- 章节编号（行首生成前缀）像普通字符一样逐个能盖住。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-heading-number-caret.lisp
 ;;;
-;;; 用户 2026-12-15：当光标在章节编号右边按左，光标不动，但其实已经往左走了。按两下左，
-;;; 需要按两下右才能回来，再继续按右才会往右走。
+;;; 用户 2026-12-15（第二次）：章节编号光标应该也能覆盖才对，比如章节 2，光标往左应该先
+;;; 覆盖 2，然后再到章节 1 末尾；就和普通字符一样，只是不能修改而已。
 ;;;
-;;; 原因：行首生成前缀（节号、列表圆点）以前按**字符位**逐个停（"1 " 有 stop 0 和 stop 1）。
-;;; 从文字开头按左先落在空格那一格（x=前缀宽-6，和文字开头只差几像素，看着像没动），
-;;; 再按一次左才到编号左缘；回来要按两次右，再按右才真的往右走。
-;;;
-;;; 契约：前缀只有一个停靠位（下标 0 = 编号左缘，表示光标在编号外面）。
-;;;   * 从标题文字开头按一次左 → 停在前缀停靠位 0（编号左缘），光标 x 明显左移；
-;;;   * 在停靠位再按一次左 → 离开前缀，回到上一段末尾（普通字符移动）；
-;;;   * 在停靠位按一次右 → 回到标题文字开头（不是 1，不是要按两次）；
-;;;   * 从标题文字开头按右 → 走到下一个字符。
+;;; 契约：
+;;;   * 前缀的**可见字符**（数字、点、圆点）每个都是一个停靠位，光标块盖住那个字符；
+;;;     空白格（编号后的空格）不单独停一格（盖住它只有几像素宽，看着像没动）。
+;;;   * "2 " 一个停靠位（2）：文字开头按左 → 盖住 2；再按左 → 离开前缀回到上一节末尾；
+;;;     盖住 2 时按右 → 文字开头，不跳步。
+;;;   * "1.1 " 三个停靠位（1、.、1）：文字开头按左 → 盖最右的 1，再左 → .，再左 → 最左的 1，
+;;;     再左 → 离开前缀回到上一节末尾；往右逐个回到文字开头。
+;;;   * 停在前缀里时文档位置不变（行首），所以不会改到编号。
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
@@ -76,16 +75,33 @@
   (ignore-errors (eikonal.editor.surface:document-surface-refresh pane))
   (probe-caret pane))
 
+(defun heading (title level)
+  (eikonal.document:make-block
+   :heading
+   (list (eikonal.document:make-text-run title))
+   :attributes (list :level level)))
+
+(defun prefixed-lines (layout)
+  "((PREFIX-STRING . LINE-START-POSITION) ...)，按版面顺序。"
+  (let ((out nil))
+    (loop for line across (eikonal.typesetting:layout-content-lines layout)
+          for prefix = (eikonal.typesetting:content-line-prefix line)
+          for box = (eikonal.typesetting:content-line-line line)
+          when prefix
+            do (push (cons (eikonal.typesetting:text-box-string prefix)
+                           (eikonal.typesetting:line-box-start-position box))
+                     out))
+    (nreverse out)))
+
 (handler-case
     (let* ((document (eikonal.file-io:make-tree-document
                :nodes (list (eikonal.document:make-text-run "Before.")
                             (eikonal.document:make-line-break)
+                            (heading "First" 1)
                             (eikonal.document:make-line-break)
-                            (eikonal.document:make-block
-                             :heading
-                             (list (eikonal.document:make-text-run "The Model"))
-                             :attributes (list :level 1))
+                            (heading "Sub" 2)
                             (eikonal.document:make-line-break)
+                            (heading "Second" 1)
                             (eikonal.document:make-line-break)
                             (eikonal.document:make-text-run "After."))))
        (session (eikonal.base:make-document-session
@@ -102,54 +118,96 @@
                                      (eikonal.editor.surface:document-surface-layout pane))))))
          (let* ((pane (eikonal.editor.base::document-editor-editor-pane frame))
                 (layout (eikonal.editor.surface:document-surface-layout pane))
-                (lines (eikonal.typesetting:layout-content-lines layout))
-                (line (loop for l across lines
-                            when (eikonal.typesetting:content-line-prefix l)
-                              return l))
-                (box (and line (eikonal.typesetting:content-line-line line)))
-                (prefix (and line (eikonal.typesetting:content-line-prefix line)))
-                (start (and box (eikonal.typesetting:line-box-start-position box))))
-           (check "标题行有生成前缀（节号）" (not (null prefix))
-                  (format nil "prefix=~s lines=~d"
-                          (and prefix (eikonal.typesetting:text-box-string prefix))
-                          (length lines)))
-           (when start
-             (let ((at-text (seed pane start)))
-               (check "标题文字开头：不在前缀停靠位里"
+                (lines (prefixed-lines layout))
+                (one (first lines))
+                (multi (second lines))
+                (two (third lines)))
+           (check "三行标题都有生成前缀：\"1 \" \"1.1 \" \"2 \""
+                  (and (= (length lines) 3)
+                       (equal (car one) "1 ")
+                       (equal (car multi) "1.1 ")
+                       (equal (car two) "2 "))
+                  (format nil "~s" (mapcar #'car lines)))
+
+           ;; --- "2 "：一个可见字符，一个停靠位 ---
+           (when two
+             (let* ((start (cdr two))
+                    (at-text (seed pane start)))
+               (check "章节 2 文字开头：不在前缀里"
                       (and (null (getf at-text :prefix)) (numberp (getf at-text :x)))
                       (brief at-text))
-               ;; 一次左 → 前缀停靠位 0（编号左缘），x 明显左移
-               (let ((in-prefix (press pane :left)))
-                 (check "按一次左 → 停在前缀停靠位 0（编号左缘）"
-                        (eql 0 (getf in-prefix :prefix))
-                        (brief in-prefix))
-                 (check "停在编号左缘时 x 确实左移（不是只差几像素的空格格）"
-                        (and (numberp (getf in-prefix :x)) (numberp (getf at-text :x))
-                             (<= (getf in-prefix :x) (- (getf at-text :x) 8)))
-                        (format nil "prefix-x=~,2f text-x=~,2f"
-                                (getf in-prefix :x) (getf at-text :x)))
-                 ;; 一次右 → 回到标题文字开头（不是要按两次）
+               (let ((cover (press pane :left)))
+                 (check "章节 2 按左一次 → 光标盖住编号字符 2（停靠位 0）"
+                        (and (eql 0 (getf cover :prefix)) (same-p cover at-text))
+                        (brief cover))
+                 (check "盖住 2 时 x 确实落在编号上（比文字开头左移 ≥8px）"
+                        (and (numberp (getf cover :x)) (numberp (getf at-text :x))
+                             (<= (getf cover :x) (- (getf at-text :x) 8)))
+                        (format nil "cover-x=~,2f text-x=~,2f"
+                                (getf cover :x) (getf at-text :x)))
                  (let ((back (press pane :right)))
-                   (check "在前缀停靠位按一次右 → 回到标题文字开头"
+                   (check "盖住 2 按右一次 → 回到文字开头"
                           (and (null (getf back :prefix)) (same-p back at-text))
-                          (brief back)))
-                 ;; 再按右 → 走到下一个字符
-                 (let ((next (press pane :right)))
-                   (check "回到文字开头后按右 → 真的往右走（下一个字符）"
-                          (and (null (getf next :prefix))
-                               (> (getf next :x) (getf at-text :x)))
-                          (brief next)))
-                 ;; 前缀停靠位按左 → 离开前缀，回到标题之前（普通字符移动）
+                          (brief back))))
+               ;; 再左一次 → 离开前缀，去上一节（"Sub" 标题）末尾
+               (seed pane start)
+               (press pane :left)
+               (let ((prev (press pane :left)))
+                 (check "盖住 2 再按左 → 离开前缀，按普通字符移动落到标题前的行间断隙"
+                        (and (null (getf prev :prefix))
+                             (equalp (getf prev :path) #(5))
+                             (eql 0 (getf prev :offset)))
+                        (brief prev)))))
+
+           ;; --- "1.1 "：三个可见字符，三个停靠位 ---
+           (when multi
+             (let* ((start (cdr multi))
+                    (at-text (seed pane start))
+                    (cover (press pane :left)))
+               (check "子章节 1.1 按左一次 → 盖住最后的 1（停靠位 2）"
+                      (and (eql 2 (getf cover :prefix)) (same-p cover at-text))
+                      (brief cover))
+               (let* ((dot (press pane :left))
+                      (one2 (press pane :left))
+                      (x-cover (getf cover :x))
+                      (x-dot (getf dot :x))
+                      (x-one (getf one2 :x))
+                      (x-text (getf at-text :x)))
+                 (check "再按左 → 盖住小数点 .（停靠位 1）"
+                        (eql 1 (getf dot :prefix))
+                        (brief dot))
+                 (check "再按左 → 盖住最左的 1（停靠位 0）"
+                        (eql 0 (getf one2 :prefix))
+                        (brief one2))
+                 (check "三个停靠位与文字开头的 x 严格递增：1 < . < 1 < 文字"
+                        (and (numberp x-one) (numberp x-dot)
+                             (numberp x-cover) (numberp x-text)
+                             (< x-one x-dot x-cover x-text))
+                        (format nil "~,1f < ~,1f < ~,1f < ~,1f"
+                                x-one x-dot x-cover x-text))
+                 (let ((prev (press pane :left)))
+                   (check "最左的 1 再按左 → 离开前缀，按普通字符移动落到标题前的行间断隙"
+                          (and (null (getf prev :prefix))
+                               (equalp (getf prev :path) #(3))
+                               (eql 0 (getf prev :offset)))
+                          (brief prev)))
+                 ;; 从停靠位 0 往右逐个回到文字开头
                  (seed pane start)
                  (press pane :left)
-                 (let ((prev (press pane :left)))
-                   (check "在前缀停靠位再按一次左 → 离开前缀，回到标题之前"
-                          (and (null (getf prev :prefix))
-                               (let ((path (getf prev :path)))
-                                 (and path (vectorp path)
-                                      (integerp (aref path 0))
-                                      (< (aref path 0) 3))))
-                          (brief prev)))))))
+                 (press pane :left)
+                 (press pane :left)
+                 (let* ((r1 (press pane :right))
+                        (r2 (press pane :right))
+                        (r3 (press pane :right)))
+                   (check "从停靠位 0 按右 → 停靠位 1（.）"
+                          (eql 1 (getf r1 :prefix))
+                          (brief r1))
+                   (check "再右 → 停靠位 2（1）"
+                          (eql 2 (getf r2 :prefix))
+                          (brief r2))
+                   (check "再右 → 离开前缀回到文字开头"
+                          (and (null (getf r3 :prefix)) (same-p r3 at-text))
+                          (brief r3)))))))
          (ignore-errors (eikonal.clim:frame-exit frame)))
     (sleep 0.2)))
   (error (e)
