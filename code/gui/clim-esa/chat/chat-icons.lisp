@@ -26,13 +26,18 @@
 ;;; 方框与网格
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +chat-icon-box+ (round (* 26 *ui-scale*))
+(defparameter +chat-icon-box+ (max 1 (round *font-size*))
   "行首图标的方框边长（像素，与正文同一套坐标）。
 
 **按正文字号取**，不是照搬 dsh web 的 16 px：那边一行的正文约 13 px、行首图标 14 px（大方
 约 1.4 倍），面板的正文是 26（见 *FONT-SIZE*），等比就该是 26 上下。2026-10-17 先照搬 16，
 画出来明显比正文小一号，于是改为与字号同值：图标墨迹约 22 px，比大写字高（约 19）略大一点，
 与 web 的观感一致。参考几何与最终对照见 `documentation/assets/chat-icons/`。
+
+**取 *FONT-SIZE*，不取 *UI-SCALE***：*UI-SCALE* 会在运行中被桌面缩放轮询改掉（默认 0.7
+被改成桌面的 1.125），而主题把正文钉在 18；源码重载后若还按 *UI-SCALE* 重算，方框就
+从 18 变成 29，正文却还是 18 —— 用户 2026-12-15 报「聊天面板的图标突然变大，鲸鱼尾巴
+也变大了」。*FONT-SIZE* 才是正文真正画出来的字号。
 
 方框同时是「留给图标的那一截宽度」—— CHAT-DRAW-FOLD-LINE 照它算摘要的预算、也照它推进
 光标，所以图标大小与这一行的排版是同一个数。")
@@ -395,4 +400,3 @@
          (chat-draw-sparkle pane (gx 6.1) (gy 8.3) (* s (/ 5.2 16)) :filled t)
          (chat-draw-sparkle pane (gx 11.9) (gy 4.0) (* s (/ 3.0 16)) :filled t)
          (chat-draw-sparkle pane (gx 12.5) (gy 11.6) (* s (/ 1.7 16)) :filled t))))))
-

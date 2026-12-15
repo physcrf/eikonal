@@ -490,6 +490,15 @@ isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-targe
 (defvar *scale-poll-pending* nil
   "轮询中的候选缩放 (scale . count)；连续 COUNT 次相同才应用。")
 
+(defvar *scale-poll-baseline* nil
+  "上一次桌面缩放读数；NIL 表示还没建立基线。
+
+这个值和 `*UI-SCALE*` 不是一回事：后者是布局设计比例（默认 0.7，可由
+EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统缩放的变化。
+启动后的第一次轮询只记基线，不会把 0.7 改成桌面的 1.125；否则源码重载时
+按新比例重算的常量（例如 +CHAT-ICON-BOX+、鲸鱼方框）会比正文大一圈
+（用户 2026-12-15 报「聊天面板图标/鲸鱼尾巴突然变大」）。")
+
 (defun scale-poll-schedule (frame)
   "给 FRAME 排下一次缩放宽高轮询；重复排由调用方保证幂等（每 tick 只排一颗）。"
   (when (typep frame 'eikonal)
@@ -501,21 +510,30 @@ isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-targe
        +scale-poll-seconds+))))
 
 (defun maybe-refresh-ui-scale ()
-  "读一次桌面缩放；连续两次读到同值且不同于当前 `*UI-SCALE*` 才应用。
+  "读一次桌面缩放；连续两次读到同一新值才按比例刷新 `*UI-SCALE*`。
 
 返回应用的 scale，没动作给 NIL。故意不直接比较 `desktop-scale-factor` 的缓存，
-缓存只负责少起子进程，防抖状态在这里。"
+缓存只负责少起子进程，防抖状态在这里。第一次调用只记录桌面缩放基线，不改变
+`*UI-SCALE*` —— 默认的 0.7 不是桌面缩放，不该被轮询一上来就改成 1.125。"
   (let ((scale (ignore-errors (desktop-scale-factor))))
-    (when (and (realp scale) (plusp scale)
-               (not (and (numberp *ui-scale*) (= scale *ui-scale*))))
+    (when (and (realp scale) (plusp scale))
       (cond
+        ((null *scale-poll-baseline*)
+         (setf *scale-poll-baseline* scale)
+         nil)
+        ((ignore-errors (= scale *scale-poll-baseline*))
+         ;; 回到/停在基线：没应用完的候选作废。
+         (setf *scale-poll-pending* nil)
+         nil)
         ((and *scale-poll-pending*
               (ignore-errors (= scale (car *scale-poll-pending*))))
          (let ((count (1+ (cdr *scale-poll-pending*))))
            (if (>= count +scale-poll-stable-count+)
-               (progn
-                 (setf *scale-poll-pending* nil)
-                 (refresh-ui-scale scale))
+               (let ((target (and (numberp *ui-scale*) (plusp *ui-scale*)
+                                  (* *ui-scale* (/ scale *scale-poll-baseline*)))))
+                 (setf *scale-poll-pending* nil
+                       *scale-poll-baseline* scale)
+                 (and target (refresh-ui-scale target)))
                (progn
                  (setf *scale-poll-pending* (cons scale count))
                  nil))))
@@ -637,4 +655,3 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
                               (frame-chat-column-width* frame))
       (declare (ignore chat separator))
       (plusp editor))))
-

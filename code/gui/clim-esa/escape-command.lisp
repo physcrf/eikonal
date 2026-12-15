@@ -54,6 +54,17 @@ ESC 变成开关聊天面板」）。
           (:editor :editor))
         owner)))
 
+(defun focus-escape-thinking-p (frame)
+  "回合在跑、输入卡片收着（收不了字）——用户说的「思考的时候」。
+
+这一趟 Esc 只开/收编辑区，不管焦点在对话区还是编辑区。否则焦点在编辑区时第一下
+走的是「开/收聊天列」，会把整列聊天收掉；第二下放回来又把焦点搬进对话区；第三下
+才变成开/收编辑区 —— 用户 2026-12-15 报「连着按 ESC 的行为不太对」。"
+  (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (and session
+         (eq (eikonal.chat:chat-session-state session) :running)
+         (not (eikonal.editor.chat:chat-layout-input-focusable-p frame)))))
+
 (defun focus-escape (frame)
   "按当前焦点给 Esc 一个落点；返回实际执行的命令符号（给审计看）。
 
@@ -120,6 +131,12 @@ ESC 变成开关聊天面板」）。
                 ((typep frame 'document-editor)
                  (eikonal.editor.surface:com-document-surface-quit)
                  'eikonal.editor.surface:com-document-surface-quit)
+                ;; 思考中：焦点落在编辑区也不能收聊天列（会先整列消失、再把焦点搬走，
+                ;; 连着按就变成另一件事）。和对话区分支一样只开/收编辑区。
+                ((and (focus-escape-thinking-p frame)
+                      (frame-chat-visible-p frame))
+                 (eikonal.editor.chat:chat-layout-intent frame :toggle-editor)
+                 'eikonal.editor.chat:com-chat-toggle-editor)
                 (t
                  ;; 编辑区按 Esc：打开聊天列前先按**当前页面的锚点**重选会话
                  ;; （祖先目录有会话就继承，没有就在当前目录建）。只在「打开」这一
