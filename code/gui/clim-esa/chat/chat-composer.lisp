@@ -70,7 +70,7 @@ COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同�
 四个孩子的总高**恒等于** HEIGHT —— 这是「输入卡片不会跑到窗口外面」的全部保证。装不下
 时按 CHAT-RACK-TRIM-ORDER 让步（实时回答先让，固定行最后）：对话区可以只剩一行，输入框
 和状态行要一直在。"
-  (let* ((children (eikonal.clim:sheet-children pane))
+  (let* ((children (reverse (eikonal.clim:sheet-children pane)))
          (tail (rest children))
          (budget (max 0 (round height)))
          (granted (mapcar #'chat-rack-want-height tail)))
@@ -83,11 +83,11 @@ COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同�
             (decf excess give)))))
     (let ((cells (cons (max 0 (- budget (reduce #'+ granted :initial-value 0))) granted))
           (y 0))
-      ;; **窗格坐标 Y 向上**：第一个孩子（对话区）在最上面，所以它拿最大的 Y；最后一个
-      ;; 孩子（输入卡片）拿 Y=0（最下）。按「Y 向下」排会把整条列上下颠倒 —— 输入框跑到
-      ;; 窗口最上面（用户 2026-12-11 报「输入框怎么到最上面了」）。
-      (loop for child in (reverse children)
-            for cell-height in (reverse cells)
+      ;; `sheet-children` 是后进先出：后挂的子窗格排在前面。这里先恢复成挂载顺序
+      ;; （对话区 → 实时回答 → 状态行 → 输入卡片），所以下面的 CELLS 与它同向；
+      ;; Y=0 在顶部，输入卡片拿最后一段（底部）。
+      (loop for child in children
+            for cell-height in cells
             do (when (and child (eikonal.clim:sheet-enabled-p child))
                  (eikonal.clim:resize-sheet child width cell-height)
                  (eikonal.clim:move-sheet child 0 y))

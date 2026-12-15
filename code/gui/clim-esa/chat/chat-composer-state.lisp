@@ -39,33 +39,51 @@
   (let ((composer (frame-chat-composer frame))
         (rack (frame-chat-rack frame)))
     (when (and composer (eikonal.clim:sheet-grafted-p composer))
-      ;; 先清掉卡片自己的空间要求缓存，再**只重排聊天这一列**。
-      ;;
-      ;; 不能指望 LAYOUT-FRAME：聊天列外面是 `CLIPPING-SLOT-PANE`，它的 ALLOCATE-SPACE
-      ;; 只 RESIZE-SHEET 孩子、不往下 ALLOCATE（槽要能压到 0 宽，见 GUI.LISP），
-      ;; 于是整帧重排走不到这里（实测：COMPOSE-SPACE 已经报 38，窗格还在 88 上）。
-      ;; 列的**高度**没变（顶栏/底栏都不动），变的只是列内三块怎么分：直接按当前
-      ;; 矩形重排这一列，腾出来的两行由对话区接走。
-      (with-noted-errors ()
-        (eikonal.clim:change-space-requirements composer :resize-frame nil))
-      (when rack
-        (multiple-value-bind (width height)
-            (eikonal.clim:bounding-rectangle-size
-             (eikonal.clim:sheet-region rack))
-          (when (and (plusp width) (plusp height))
-            (with-noted-errors ()
-              (eikonal.clim:allocate-space rack width height)
-              ;; 卡片自己的矩形得自己给：`ALLOCATE-SPACE` 打到 rack 上时用的是 rack
-              ;; **缓存的**子窗格要求，「收起 0 行 → 展开 3 行」这一拍不生效 —— 卡片一直
-              ;; 停在 0 高（2026-12-11 实测：COMPOSE-SPACE 报 94，卡片区域 (1120 0)，
-              ;; 输入窗格 0×0）。一块 0×0 的窗格收不到键盘事件，用户看到的就是「每次
-              ;; 任务做完输入框不能输入」。必须在 rack 排完之后给，否则又被它盖回 0。
-              (let ((card-height (eikonal.clim:space-requirement-height
-                                  (eikonal.clim:compose-space composer))))
-                (when (plusp card-height)
-                  (eikonal.clim:resize-sheet composer width card-height)
-                  (eikonal.clim:allocate-space composer width card-height)))))))
-      (chat-composer-repaint frame))))
+      (let* ((transcript (frame-chat-transcript-surface-pane frame))
+             (transcript-height (and transcript
+                                     (eikonal.clim:bounding-rectangle-height
+                                      transcript))))
+        ;; 先清掉卡片自己的空间要求缓存，再**只重排聊天这一列**。
+        ;;
+        ;; 不能指望 LAYOUT-FRAME：聊天列外面是 `CLIPPING-SLOT-PANE`，它的 ALLOCATE-SPACE
+        ;; 只 RESIZE-SHEET 孩子、不往下 ALLOCATE（槽要能压到 0 宽，见 GUI.LISP），
+        ;; 于是整帧重排走不到这里（实测：COMPOSE-SPACE 已经报 38，窗格还在 88 上）。
+        ;; 列的**高度**没变（顶栏/底栏都不动），变的只是列内三块怎么分：直接按当前
+        ;; 矩形重排这一列，腾出来的两行由对话区接走。
+        (with-noted-errors ()
+          (eikonal.clim:change-space-requirements composer :resize-frame nil))
+        (when rack
+          (multiple-value-bind (width height)
+              (eikonal.clim:bounding-rectangle-size
+               (eikonal.clim:sheet-region rack))
+            (when (and (plusp width) (plusp height))
+              (with-noted-errors ()
+                (eikonal.clim:allocate-space rack width height)
+                ;; 卡片自己的矩形得自己给：`ALLOCATE-SPACE` 打到 rack 上时用的是 rack
+                ;; **缓存的**子窗格要求，「收起 0 行 → 展开 3 行」这一拍不生效 —— 卡片一直
+                ;; 停在 0 高（2026-12-11 实测：COMPOSE-SPACE 报 94，卡片区域 (1120 0)，
+                ;; 输入窗格 0×0）。一块 0×0 的窗格收不到键盘事件，用户看到的就是「每次
+                ;; 任务做完输入框不能输入」。必须在 rack 排完之后给，否则又被它盖回 0。
+                (let ((card-height (eikonal.clim:space-requirement-height
+                                    (eikonal.clim:compose-space composer))))
+                  (when (plusp card-height)
+                    (eikonal.clim:resize-sheet composer width card-height)
+                    (eikonal.clim:allocate-space composer width card-height)))))))
+        (chat-composer-repaint frame)
+        ;; 卡片让出来的高度由转录区接走，RECOMPOSE/ALLOCATE 只改了矩形；新露出来的那一段
+        ;; 不重画就会保留上一帧的墨迹或空白（2026-12-15 探针：卡片收起来后用户气泡的字
+        ;; 少了半截，整块刷新才回来）。只有转录区高度真的变了才刷新，避免任务条等频繁
+        ;; 重排时白刷整块 surface；不切换跟底、不动光标/内容，读者翻在旧消息上时不挪位置。
+        (when (and transcript
+                   (eikonal.clim:sheet-grafted-p transcript)
+                   (not (= transcript-height
+                           (eikonal.clim:bounding-rectangle-height transcript))))
+          (with-noted-errors ()
+            ;; 跟底时视口高度一变，滚动上限也跟着变；先把滚动摆到新的底部，再整块重画，
+            ;; 否则末条消息会悬在中间、底下留一条空白，等下一次流式刷新才被拽回去。
+            (when (chat-transcript-surface-follow-p transcript)
+              (chat-transcript-surface-scroll-bottom transcript))
+            (eikonal.editor.surface:document-surface-refresh transcript)))))))
 
 (defun chat-composer-set-expanded (frame expanded)
   "把输入卡片设成展开（三行）/ 收起（一行或任务条）；真的变了返回 T。"
