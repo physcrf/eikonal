@@ -780,6 +780,29 @@ POSITION is the document position to write when it differs from the caret
               (setf (eikonal.editor.surface:document-surface-caret-prefix pane) first)
               first)))))))
 
+(defun document-surface-request-starting-prefix (pane)
+  "安排把光标停到第一行生成编号的最左可见字符（打开页面时调用）。
+
+版面已经排好（运行中 open-path）就直接兑现；否则记在窗格上，等第一次 DISPLAY
+有版面再兑现。返回停靠位或 NIL。"
+  (or (document-surface-enter-starting-prefix pane)
+      (setf (eikonal.editor.surface::document-surface-caret-prefix-pending-p pane) t)
+      nil))
+
+(defun document-surface-defer-starting-prefix (pane)
+  "只记下「打开后光标停到第一行生成编号」的待办（窗格还没 graft 的启动期用）。
+
+启动就带文件（`eikonal mnd.eikon`）时装 session 的窗格还没 graft，不能在这里量版面；
+等第一次 DISPLAY 有版面时由 DOCUMENT-SURFACE-FULFIL-STARTING-PREFIX 兑现。"
+  (setf (eikonal.editor.surface::document-surface-caret-prefix-pending-p pane) t)
+  pane)
+
+(defun document-surface-fulfil-starting-prefix (pane)
+  "第一次 DISPLAY 有版面时兑现待办的起始前缀；一次性，用完即清。"
+  (when (eikonal.editor.surface::document-surface-caret-prefix-pending-p pane)
+    (setf (eikonal.editor.surface::document-surface-caret-prefix-pending-p pane) nil)
+    (document-surface-enter-starting-prefix pane)))
+
 (defun document-surface-move-caret (pane direction)
   "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标。
 

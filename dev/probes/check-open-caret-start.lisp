@@ -113,6 +113,9 @@
          (write-string (probe-page-content) out))
        (ignore-errors
          (delete-file (merge-pathnames "open-caret.eikon.autosave" dir)))
+       ;; 用户真实起见：`eikonal mnd.eikon` 是启动就带文件（MAKE-STARTUP-MAIN-SESSION），
+       ;; 不走 open-path；探针也走这条路（修前 open-path 探针绿、启动路仍红）。
+       (setf (uiop:getenv "EIKONAL_OPEN_FILE") (namestring page))
        (setf *process*
              (eikonal.clim.sys:make-process
               (lambda ()
@@ -125,8 +128,6 @@
                     do (sleep 0.01)
                     finally (return (and *frame*
                                          (eikonal.editor.api:editor-window *frame*)))))
-       (eikonal.clim:execute-frame-command
-        *frame* (list 'eikonal.editor.base::com-probe-open (namestring page)))
        (let ((opened
                (loop repeat 600
                      until (let ((description
@@ -149,6 +150,8 @@
                         (ignore-errors
                           (eikonal.editor.chat:editor-page-description *frame*))))
          (when opened
+           ;; 等第一次 display 兑现起始前缀（启动路：版面排好后才设置）。
+           (sleep 0.4)
            ;; OLD 路径：修前打开后只把光标落在文字开头（前缀停靠位为空），
            ;; 用来演示探针在这条旧行为上确实会红。
            (when (uiop:getenv "OLD_OPEN_CARET")

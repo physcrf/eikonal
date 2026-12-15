@@ -191,6 +191,11 @@ UC1.4：goal 是 session cursor 的状态（`focus:cursor-goal`），pane 只投
    ;; 所以它只能挂在窗格上；SET-CARET 一处清掉（任何按位置移动光标的路都会经过那里）。
    (caret-prefix :initform nil
                  :accessor eikonal.editor.surface:document-surface-caret-prefix)
+   ;; 启动就带文件（`eikonal mnd.eikon`，MAKE-STARTUP-MAIN-SESSION）不走 OPEN-PATH：
+   ;; 装 session 时窗格还没排版，没法判断第一行有没有生成编号；先记下「打开后要停到
+   ;; 前缀」，第一次 DISPLAY 量出版面时兑现（见 DOCUMENT-SURFACE-DISPLAY）。
+   (caret-prefix-pending-p :initform nil
+                           :accessor eikonal.editor.surface::document-surface-caret-prefix-pending-p)
    ;; 浮层滚动条：悬停在 :thumb / :track 上，或正在拖动（值是按下时指针在 thumb 里的
    ;; 偏移像素）。只在内容比视口高时出现，见 DOCUMENT-SURFACE-SCROLL 的滚动条一节。
    ;; 鼠标是否停在窗格里：浮层滚动条只在鼠标进来时出现（见 DOCUMENT-SURFACE-SCROLL）。

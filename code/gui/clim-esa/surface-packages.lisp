@@ -564,6 +564,10 @@
    ;; BASE 的列表里；这里补一条让 EIKONAL.EDITOR.SURFACE:DOCUMENT-SURFACE-CARET-PREFIX
    ;; 能读出来（2026-12-10，构建被它挡住时补的）。
    #:document-surface-caret-prefix
+   ;; 启动就带文件（`eikonal mnd.eikon`）不走 OPEN-PATH：GUI-LAYOUT 装完 session 后
+   ;; 用这个安排光标停到第一行编号「1」上（版面没排好时记待办，第一次 display 兑现）。
+   #:document-surface-request-starting-prefix
+   #:document-surface-defer-starting-prefix
    #:document-surface-selection-ink
    #:document-selection-text-range
    #:%document-surface-text-editing

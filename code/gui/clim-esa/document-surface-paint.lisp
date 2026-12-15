@@ -833,6 +833,10 @@ content alone would reuse stale pixels."
     (when layout-start
       (setf *document-surface-last-layout-ms*
             (%document-surface-milliseconds-since layout-start)))
+    ;; 启动就带文件（`eikonal mnd.eikon`）：打开的 session 不经过 OPEN-PATH，待办前缀
+    ;; 要等到这里有版面才兑现（第一次 display，一次性）。光标若已被移走则不设置。
+    (when layout
+      (eikonal.editor.surface::document-surface-fulfil-starting-prefix pane))
     (when (and document layout)
       (let* ((session-state (base:session-view-state session))
              (content-height (eikonal.editor.surface:document-surface-content-height-for layout))

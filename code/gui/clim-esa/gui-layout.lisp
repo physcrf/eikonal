@@ -340,7 +340,10 @@ history。懒建；active pane 是唯一 active context。")
       ;; 没有文件才是 scratch。
       (let ((session (make-startup-main-session eikonal.clim:*application-frame*)))
         (setf (eikonal.editor.base:document-surface-session pane) session
-              (frame-main-surface-session eikonal.clim:*application-frame*) session))
+              (frame-main-surface-session eikonal.clim:*application-frame*) session)
+        ;; `eikonal mnd.eikon` 这一路不经过 OPEN-PATH：打开后光标默认停到第一行生成
+        ;; 编号「1」上。此刻窗格还没 graft/排版，只记待办，第一次 DISPLAY 兑现。
+        (eikonal.editor.surface:document-surface-defer-starting-prefix pane))
       ;; 编辑面不显示行号（2026-12-01）：line-numbers-p 默认 NIL，gutter 宽度随之为 0。
       ;; 绘制/宽度代码仍在（DOCUMENT-SURFACE-GUTTER-WIDTH），要恢复就显式置 T。
       (setf (eikonal.clim.esa.frame:windows eikonal.clim:*application-frame*) (list pane))
@@ -948,26 +951,64 @@ returned with TIMED-OUT true.
 (defparameter +ask-pane-row-height+ 30)
 (defparameter +ask-pane-value-x+ 130)
 (defparameter +ask-pane-button-height+ 26)
+(defparameter +ask-pane-shadow+ 3
+  "卡片右下伪阴影的偏移；表单窗格预留这几像素，内容按扣掉阴影后的卡片算。")
+(defparameter +ask-pane-radius+ 12)
 (defun ask-pane-ink (name attribute fallback)
   (or (with-noted-errors () (eikonal.theme:face-ink name attribute nil))
       fallback))
 
+(defun ask-pane-body-width (pane)
+  (max 0 (- (round (eikonal.clim:bounding-rectangle-width pane))
+            +ask-pane-shadow+)))
+
+(defun ask-pane-body-height (pane)
+  (max 0 (- (round (eikonal.clim:bounding-rectangle-height pane))
+            +ask-pane-shadow+)))
+
+(defun ask-pane-baseline (pane style top height)
+  "在 TOP/HEIGHT 的盒子里垂直居中 STYLE 文本的基线。"
+  (let ((ascent (or (with-noted-errors ()
+                      (eikonal.clim:text-style-ascent style pane))
+                    0))
+        (descent (or (with-noted-errors ()
+                       (eikonal.clim:text-style-descent style pane))
+                     0)))
+    (+ top (max 0 (/ (- height (+ ascent descent)) 2)) ascent)))
+
+(defun ask-pane-fill-rounded (pane x1 y1 x2 y2 radius ink)
+  (when (and (plusp (- x2 x1)) (plusp (- y2 y1)))
+    (eikonal.clim.extensions:draw-rounded-rectangle*
+     pane x1 y1 x2 y2
+     :radius (max 0 (min radius (floor (min (- x2 x1) (- y2 y1)) 2)))
+     :filled t :ink ink)))
+
+(defun ask-pane-stroke-rounded (pane x1 y1 x2 y2 radius ink)
+  (when (and (plusp (- x2 x1)) (plusp (- y2 y1)))
+    (eikonal.clim.extensions:draw-rounded-rectangle*
+     pane x1 y1 x2 y2
+     :radius (max 0 (min radius (floor (min (- x2 x1) (- y2 y1)) 2)))
+     :filled nil :line-thickness 1 :ink ink)))
+
 (defun ask-pane-field-rows (pane)
-  "字段行几何：list of (INDEX X Y WIDTH HEIGHT)，与绘制/点击共用。"
+  "字段行几何：list of (INDEX X Y WIDTH HEIGHT)，与绘制/点击共用。
+
+WIDTH/HEIGHT 是整行可点区域（不是值框），点击行内任意位置都聚焦该字段；
+值框由 ASK-PANE-DRAW 在这块里面按 padding 摆。"
   (let* ((state (ask-pane-state pane))
          (form (ask-pane-state-form state))
-         (width (round (eikonal.clim:bounding-rectangle-width pane))))
+         (width (ask-pane-body-width pane)))
     (loop for index below (ask-form-field-count form)
           collect (list index
                         +ask-pane-pad+
                         (+ +ask-pane-pad+ (* index +ask-pane-row-height+))
-                        (- width +ask-pane-value-x+ +ask-pane-pad+)
-                        (- +ask-pane-row-height+ 8)))))
+                        (- width (* 2 +ask-pane-pad+))
+                        +ask-pane-row-height+))))
 
 (defun ask-pane-button-rects (pane)
   "(:ok x1 y1 x2 y2) / (:cancel ...)；右对齐、底部一行。"
-  (let* ((width (round (eikonal.clim:bounding-rectangle-width pane)))
-         (height (round (eikonal.clim:bounding-rectangle-height pane)))
+  (let* ((width (ask-pane-body-width pane))
+         (height (ask-pane-body-height pane))
          (y1 (- height +ask-pane-pad+ +ask-pane-button-height+))
          (cancel-width 74)
          (ok-width 56)
@@ -978,21 +1019,24 @@ returned with TIMED-OUT true.
           (list :cancel cancel-x y1 (+ cancel-x cancel-width)
                 (+ y1 +ask-pane-button-height+)))))
 
-(defun ask-pane-fit-text (pane text max-width)
+(defun ask-pane-fit-text (pane text max-width &key text-style)
   "按像素宽度截断 TEXT（CJK 也按真实宽度），放不下时末尾加 …。"
   (let* ((text (or text ""))
-         (width (round max-width)))
+         (width (round max-width))
+         (measure (lambda (value)
+                    (or (ignore-errors
+                          (if text-style
+                              (eikonal.clim:stream-string-width
+                               pane value :text-style text-style)
+                              (eikonal.clim:stream-string-width pane value)))
+                        0))))
     (if (or (zerop (length text))
-            (<= (or (ignore-errors (eikonal.clim:stream-string-width pane text)) 0)
-                width))
+            (<= (funcall measure text) width))
         text
         (loop with end = 0
               while (< end (length text))
               for candidate = (subseq text 0 (1+ end))
-              for candidate-width = (or (ignore-errors
-                                          (eikonal.clim:stream-string-width
-                                           pane candidate))
-                                        0)
+              for candidate-width = (funcall measure candidate)
               while (< candidate-width (- width 14))
               do (incf end)
               finally (return (concatenate 'string
@@ -1008,57 +1052,103 @@ returned with TIMED-OUT true.
          (caret (min (ask-field-caret field) (length text)))
          (prefix (subseq text 0 caret)))
     (+ (second row) +ask-pane-value-x+
-       (or (ignore-errors (eikonal.clim:stream-string-width pane prefix)) 0))))
+       (or (ignore-errors
+             (eikonal.clim:stream-string-width
+              pane prefix :text-style *ui-text-style*))
+           0))))
 
 (defun ask-pane-draw (pane state)
-  "把 ASK-FORM 画成垂直表单：提示/值、焦点环、错误行、OK/Cancel、IME 锚点。"
+  "把 ASK-FORM 画成垂直表单：圆角卡片、提示/值输入框、错误行、OK/Cancel、IME 锚点。"
   (let* ((form (ask-pane-state-form state))
-         (width (round (eikonal.clim:bounding-rectangle-width pane)))
-         (height (round (eikonal.clim:bounding-rectangle-height pane)))
+         (pane-width (round (eikonal.clim:bounding-rectangle-width pane)))
+         (pane-height (round (eikonal.clim:bounding-rectangle-height pane)))
+         (width (ask-pane-body-width pane))
+         (height (ask-pane-body-height pane))
          (background (ask-pane-ink :default :background
                                    (eikonal.clim:make-rgb-color 1 1 1)))
+         (card-bg (ask-pane-ink :choice-card :background background))
          (foreground (ask-pane-ink :default :foreground
                                    (eikonal.clim:make-rgb-color 0.12 0.14 0.16)))
-         (focus-ink (ask-pane-ink :cursor :background
+         (muted-ink (ask-pane-ink :shadow :foreground
+                                  (eikonal.clim:make-gray-color 0.45)))
+         (border-ink (ask-pane-ink :border-subtle :foreground
+                                   (eikonal.clim:make-gray-color 0.85)))
+         (field-bg (ask-pane-ink :surface-1 :background
+                                 (eikonal.clim:make-rgb-color 0.97 0.97 0.98)))
+         (focus-bg (ask-pane-ink :surface-2 :background card-bg))
+         (focus-ink (ask-pane-ink :accent :foreground
                                   (eikonal.clim:make-rgb-color 0.28 0.47 1)))
          (error-ink (ask-pane-ink :error :foreground
-                                  (eikonal.clim:make-rgb-color 0.75 0.15 0.15))))
-    (eikonal.clim:draw-rectangle* pane 0 0 width height
+                                  (eikonal.clim:make-rgb-color 0.75 0.15 0.15)))
+         (shadow-ink (ask-pane-ink :overlay-shadow :background
+                                   (eikonal.clim:make-gray-color 0.90)))
+         (text-style *ui-text-style*)
+         (bold-style *ui-bold-text-style*))
+    (eikonal.clim:draw-rectangle* pane 0 0 pane-width pane-height
                                   :filled t :ink background)
+    ;; 浮层：右下伪阴影，再画圆角卡片本体和细边。
+    (ask-pane-fill-rounded pane +ask-pane-shadow+ +ask-pane-shadow+
+                           pane-width pane-height +ask-pane-radius+ shadow-ink)
+    (ask-pane-fill-rounded pane 0 0 width height +ask-pane-radius+ card-bg)
+    (ask-pane-stroke-rounded pane 0 0 width height +ask-pane-radius+ border-ink)
     (dolist (row (ask-pane-field-rows pane))
-      (destructuring-bind (index x y value-width value-height) row
+      (destructuring-bind (index x y row-width row-height) row
         (let* ((field (ask-form-field form index))
                (focused (= index (ask-form-index form)))
-               (baseline (+ y 18))
-               (text (ask-pane-fit-text pane (or (ask-field-prompt-text field) "")
-                                        (- +ask-pane-value-x+ (1+ x) 8)))
+               (boolean (eq (ask-type-kind (ask-field-type field)) :boolean))
+               (value-x (+ x +ask-pane-value-x+))
+               (box-x1 (- value-x 6))
+               (box-x2 (+ x row-width))
+               (box-y1 (- y 4))
+               (box-y2 (- (+ y row-height) 4))
+               (baseline (ask-pane-baseline pane text-style box-y1
+                                            (- box-y2 box-y1)))
+               (text (ask-pane-fit-text
+                      pane (or (ask-field-prompt-text field) "")
+                      (max 0 (- box-x1 x 10))
+                      :text-style text-style))
                (value (ask-pane-fit-text
-                       pane (cond
-                              ((eq (ask-type-kind (ask-field-type field)) :boolean)
-                               (if (ask-field-current-value field) "[x]" "[ ]"))
-                              (t (or (ask-field-current-value field) "")))
-                       (- value-width 8))))
-          (eikonal.clim:draw-text* pane text x baseline :ink foreground)
-          (when focused
-            ;; 焦点环圈住值框（x 是字段行起点，值框从 x+VALUE-X 开始）。
-            (eikonal.clim:draw-rectangle*
-             pane (- (+ x +ask-pane-value-x+) 4) (- y 3)
-             (+ (+ x +ask-pane-value-x+) value-width 6) (+ y value-height 4)
-             :filled nil :ink focus-ink))
-          (eikonal.clim:draw-text* pane value (+ x +ask-pane-value-x+) baseline
-                                   :ink foreground)
-          (when (and focused (ask-field-text-p field))
-            ;; 只对文本字段画插入点；IME 锚点也只跟随当前字段。
-            (let ((caret-x (ask-pane-field-caret-x pane row)))
-              (eikonal.clim:draw-line* pane caret-x (+ y 3) caret-x (+ y 19)
-                                       :ink focus-ink)
-              (ignore-errors
-                (note-frame-ime-anchor pane caret-x (+ y 3) 2 18))
-              (ignore-errors
-                (let ((port (eikonal.clim:port pane)))
-                  (when port
-                    (eikonal.clim:note-text-input-position
-                     port pane caret-x (+ y 3) 2 18)))))))))
+                       pane (if boolean "" (or (ask-field-current-value field) ""))
+                       (max 0 (- box-x2 value-x 6))
+                       :text-style text-style)))
+          (eikonal.clim:draw-text* pane text x baseline
+                                   :text-style text-style :ink foreground)
+          ;; 值输入区：未聚焦用浅表面 + 细边，聚焦换成强调色边。
+          (ask-pane-fill-rounded pane box-x1 box-y1 box-x2 box-y2 6
+                                 (if focused focus-bg field-bg))
+          (ask-pane-stroke-rounded pane box-x1 box-y1 box-x2 box-y2 6
+                                   (if focused focus-ink border-ink))
+          (if boolean
+              (let* ((box 16)
+                     (bx (+ box-x1 10))
+                     (by (+ box-y1 (round (- (- box-y2 box-y1) box) 2)))
+                     (on (ask-field-current-value field)))
+                (ask-pane-fill-rounded pane bx by (+ bx box) (+ by box) 4
+                                       (if on focus-ink field-bg))
+                (ask-pane-stroke-rounded pane bx by (+ bx box) (+ by box) 4
+                                         (if on focus-ink (if focused focus-ink border-ink)))
+                (when on
+                  (eikonal.editor.base:draw-ui-icon
+                   pane :check (+ bx 2) (+ by 2) (- box 4) :ink card-bg)))
+              (progn
+                (eikonal.clim:draw-text* pane value value-x
+                                         baseline
+                                         :text-style text-style :ink foreground)
+                (when focused
+                  ;; 只对文本字段画插入点；IME 锚点也只跟随当前字段。
+                  (let* ((caret-x (ask-pane-field-caret-x pane row))
+                         (caret-top (+ box-y1 5))
+                         (caret-height (max 4 (- box-y2 box-y1 10))))
+                    (eikonal.clim:draw-line* pane caret-x caret-top
+                                             caret-x (+ caret-top caret-height)
+                                             :ink focus-ink)
+                    (ignore-errors
+                      (note-frame-ime-anchor pane caret-x caret-top 2 caret-height))
+                    (ignore-errors
+                      (let ((port (eikonal.clim:port pane)))
+                        (when port
+                          (eikonal.clim:note-text-input-position
+                           port pane caret-x caret-top 2 caret-height)))))))))))
     ;; 错误行：第一个错误字段的 message。
     (let ((invalid (ask-form-invalid form)))
       (when invalid
@@ -1069,25 +1159,44 @@ returned with TIMED-OUT true.
                                            (ask-field-error field)))))
           (when message
             (eikonal.clim:draw-text*
-             pane (ask-pane-fit-text pane message (- width (* 2 +ask-pane-pad+)))
+             pane (ask-pane-fit-text pane message
+                                     (- width (* 2 +ask-pane-pad+))
+                                     :text-style text-style)
              +ask-pane-pad+
              (- height +ask-pane-button-height+ (* 2 +ask-pane-pad+))
+             :text-style text-style
              :ink error-ink)))))
-    ;; OK / Cancel
-    (dolist (rect (ask-pane-button-rects pane))
+    ;; 底部提示 + OK / Cancel
+    (let* ((buttons (ask-pane-button-rects pane))
+           (ok (first buttons))
+           (hint "Enter 提交   Esc 取消")
+           (hint-baseline (ask-pane-baseline pane text-style
+                                            (third ok) +ask-pane-button-height+)))
+      (eikonal.clim:draw-text*
+       pane (ask-pane-fit-text
+             pane hint (max 0 (- (second ok) +ask-pane-pad+ 12))
+             :text-style text-style)
+       +ask-pane-pad+ hint-baseline :text-style text-style :ink muted-ink)
+      (dolist (rect buttons)
       (destructuring-bind (kind x1 y1 x2 y2) rect
-        (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2
-                                      :filled t
-                                      :ink (ask-pane-ink :mode-line :background
-                                                         (eikonal.clim:make-rgb-color 0.92 0.93 0.95)))
-        (let* ((label (if (eq kind :ok) "OK" "Cancel"))
+        (let* ((primary (eq kind :ok))
+               (label (if primary "OK" "Cancel"))
+               (label-style (if primary bold-style text-style))
+               (fill (if primary focus-ink field-bg))
+               (edge (if primary focus-ink border-ink))
+               (ink (if primary card-bg foreground))
                (label-width (or (ignore-errors
-                                  (eikonal.clim:stream-string-width pane label))
-                                0)))
+                                  (eikonal.clim:stream-string-width
+                                   pane label :text-style label-style))
+                                0))
+               (baseline (ask-pane-baseline pane label-style y1
+                                            (- y2 y1))))
+          (ask-pane-fill-rounded pane x1 y1 x2 y2 6 fill)
+          (ask-pane-stroke-rounded pane x1 y1 x2 y2 6 edge)
           (eikonal.clim:draw-text* pane label
                                    (+ x1 (max 4 (round (- (- x2 x1) label-width) 2)))
-                                   (- y2 7)
-                                   :ink foreground))))))
+                                   baseline
+                                   :text-style label-style :ink ink)))))))
 
 (defun ask-pane-display (frame pane)
   "ASK-PANE 的 display-function。自定义 displayer 仍可整张接管（兼容路径）。"
