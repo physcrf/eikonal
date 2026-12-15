@@ -35,7 +35,7 @@
 
 ;;; Measure, radius, hairline.
 (defparameter +measure-doc+ 68)
-(defparameter +radius-bubble+ 20)
+(defparameter +radius-bubble+ 12)
 (defparameter +radius-card+ 8)
 (defparameter +hairline+ 1)
 ;;; Chrome/layout dimensions (base pixels at UI scale 1.0).  Keeping them here

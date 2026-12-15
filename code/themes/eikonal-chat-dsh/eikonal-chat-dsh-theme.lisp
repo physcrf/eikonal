@@ -27,7 +27,7 @@
         '(:role-header :process-only
           :time (:position :right)
           :user-bubble (:enabled t
-                        :radius 20
+                        :radius 12
                         :padding-x 14
                         :padding-y 5
                         :padding-bottom 18
