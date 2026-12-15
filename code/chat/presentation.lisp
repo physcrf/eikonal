@@ -284,16 +284,16 @@ SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开
     (append
      (list (eikonal.document:make-inline-object
             (make-chat-icon (chat-process-category message)
-                            :ink (and collapsed *meta-ink*)))
+                            ;; 过程行的折叠框图标一直是次要信息的灰：折叠/展开都不加黑。
+                            ;; （用户 2026-12-15：「思考的折叠框前面不用加黑加粗」。）
+                            :ink (or *meta-ink* (chat-fold-ink))))
            (eikonal.document:make-text-run
             ;; 过程行不再带每一步的耗时（用户 2026-11-02 要求）：用时只在过程串那一行
             ;; 报总数（见 CHAT-GROUP-SUMMARY-NODE）。
             (format nil " ~a" title)
-            ;; 折叠起来那一行整行是**次要信息**（标题、图标、摘要一起灰）：读者扫过去的
-            ;; 是「这里有一段过程」，不该和回答一样抢眼。
-            :attributes (if (and collapsed *meta-ink*)
-                            (list :bold t :ink *meta-ink*)
-                            '(:bold t))))
+            ;; 标题不加粗（用户 2026-12-15：折叠框前面不用加黑加粗）；折叠起来整行是
+            ;; 次要信息的灰，展开后标题仍是过程标题，墨色一起走灰。
+            :attributes (list :ink (or *meta-ink* (chat-fold-ink)))))
      (when summary
        (list (eikonal.document:make-text-run
               (format nil " · ~a" summary)
