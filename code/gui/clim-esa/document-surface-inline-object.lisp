@@ -20,6 +20,55 @@
     (and document caret
          (inline-object-at-position document caret))))
 
+(defun %caret-object-node-and-path (document caret &key previous-before-text-p)
+  "CARET 压着/紧挨着的行内对象节点及其文档路径：(values NODE PATH)，否则 NIL。
+
+支持块内路径（标题 `2.1 G` 的公式是块的孩子，路径 #(block 0)）：光标可以压在对象
+节点上、紧跟在对象后面（offset 0、前一个孩子是对象），或在前一个文字孩子末尾、
+下一个孩子是对象。只看顶层 INDEX 会把块当节点，对象两侧退化成空白宽光标。
+
+PREVIOUS-BEFORE-TEXT-P 为真时，光标落在文字节点 offset 0（对象后的第一个文字格）
+也算「前面那个对象在光标行上」——版面事实用；细光标（宽度 2px）不用它，那个文字格
+占着这个缝隙、用文字格自己的宽度（2026-12-15 的契约）。"
+  (let* ((path (doc:document-position-path caret))
+         (offset (doc:document-position-offset caret))
+         (depth (and path (length path))))
+    (when (and document caret path (plusp depth) offset)
+      (labels ((object-at (candidate-path)
+                 (let ((node (and candidate-path
+                                  (doc:document-node-at-path document candidate-path))))
+                   (when (and node (eq (doc:node-kind node) :inline-object))
+                     (values node candidate-path))))
+               (sibling-path (delta)
+                 (let ((copy (copy-seq path)))
+                   (incf (aref copy (1- depth)) delta)
+                   copy))
+               (sibling-object (delta)
+                 (multiple-value-bind (node node-path)
+                     (object-at (sibling-path delta))
+                   (when node
+                     (values node node-path)))))
+        (let ((current (doc:document-node-at-path document path)))
+          (cond
+            ;; 光标压在对象节点上。
+            ((and current
+                  (zerop offset)
+                  (eq (doc:node-kind current) :inline-object))
+             (values current path))
+            ;; 对象后没有别的节点（块尾/文末的缝隙）：光标停在对象右边界位。
+            ;; 光标落在后面的文字节点上时不算——那个文字格占着这个缝隙（2px
+            ;; 细条只在对象左右边界，不抢后面文字格，2026-12-15 的契约）。
+            ((and (or (null current) previous-before-text-p)
+                  (zerop offset)
+                  (plusp (aref path (1- depth))))
+             (sibling-object -1))
+            ;; 前一个文字节点末尾、下一个兄弟是对象。
+            (t
+             (when (and current
+                        (eq (doc:node-kind current) :text)
+                        (= offset (length (doc:node-text current))))
+               (sibling-object 1)))))))))
+
 (defun document-surface-inline-object-before-caret (pane)
   "The inline object immediately before PANE's caret, if the caret is after it.
 
@@ -30,14 +79,15 @@ document delete removes the whole item (user 2026-11-24)."
          (document (and session (base:session-document session)))
          (caret (and session
                      (base:view-state-caret (base:session-view-state session))))
-         (index (and caret (doc:document-position-index caret)))
+         (path (and caret (doc:document-position-path caret)))
          (offset (and caret (doc:document-position-offset caret)))
-         (count (and document (doc:document-node-count document))))
-    (when (and document caret index offset count
-               (plusp index)
-               (zerop offset))
-      (let ((node (doc:document-node-at document (1- index))))
-        (when (eq (doc:node-kind node) :inline-object)
+         (depth (and path (length path))))
+    (when (and document caret path (plusp depth) offset (zerop offset)
+               (plusp (aref path (1- depth))))
+      (let* ((previous-path (copy-seq path))
+             (_ (decf (aref previous-path (1- depth))))
+             (node (and _ (doc:document-node-at-path document previous-path))))
+        (when (and node (eq (doc:node-kind node) :inline-object))
           (values (doc:node-object node) node))))))
 
 (defun document-surface-object-on-caret-line-p (pane)
@@ -49,51 +99,29 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
 「段首的 T，光标落上去的时候有偏差」。
 
 两个方向都算「挨着对象」：光标在它后面（offset 0、前一个节点是对象），或光标在文字
-末尾、后一个节点是对象。判据是排版事实：光标这一行的盒子里有没有那个对象节点。"
+末尾、后一个节点是对象。判据是排版事实：光标这一行的盒子里有没有那个对象节点
+（按对象盒的文档路径比对，块内对象也成立）。"
   (let* ((session (and pane (document-surface-session pane)))
          (document (and session (base:session-document session)))
          (layout (and pane (document-surface-layout pane)))
          (caret (and session
-                     (base:view-state-caret (base:session-view-state session))))
-         (index (and caret (doc:document-position-index caret)))
-         (offset (and caret (doc:document-position-offset caret))))
-    (when (and document layout caret index offset)
-      (let* ((count (doc:document-node-count document))
-             (before (and (zerop offset) (plusp index) (< index count)
-                          (eq (doc:node-kind (doc:document-node-at document (1- index)))
-                              :inline-object)
-                          (1- index)))
-             (wanted
-               (or before
-                   (let ((node (and (< index count)
-                                    (doc:document-node-at document index))))
-                     (cond
-                       ;; 光标**压在**对象节点上（文档光标就在这一格）：对象自己就是
-                       ;; 这一行的内容，所以它也在光标这一行上。少了这一条，行间
-                       ;; （display）公式左缘的光标落回实心方块，正好盖住公式第一个
-                       ;; 字形（用户 2026-12-15）。
-                       ((and node
-                             (eq (doc:node-kind node) :inline-object)
-                             (zerop offset))
-                        index)
-                       ((and node
-                             (eq (doc:node-kind node) :text)
-                             (= offset (length (doc:node-text node)))
-                             (< (1+ index) count)
-                             (eq (doc:node-kind
-                                  (doc:document-node-at document (1+ index)))
-                                 :inline-object))
-                        (1+ index)))))))
-        (when wanted
+                     (base:view-state-caret (base:session-view-state session)))))
+    (when (and document layout caret)
+      (multiple-value-bind (node object-path)
+          (%caret-object-node-and-path document caret :previous-before-text-p t)
+        (when node
           (let ((line (eikonal.typesetting:layout-line-index layout caret)))
             (when line
               (let ((line-box
                       (eikonal.typesetting:content-line-line line)))
                 (eikonal.typesetting:ensure-line-boxes layout line-box)
-                (and (find wanted (eikonal.typesetting:line-box-boxes line-box)
-                           :key (lambda (box)
-                                  (eikonal.typesetting:box-node-index box))
-                           :test #'eql)
+                (and (find-if (lambda (box)
+                                (let ((source
+                                        (ignore-errors
+                                          (eikonal.typesetting:box-source box))))
+                                  (and (vectorp source)
+                                       (equalp source object-path))))
+                              (eikonal.typesetting:line-box-boxes line-box))
                      t)))))))))
 
 (defun document-surface-inline-object-adjacent-p (pane)
@@ -102,57 +130,16 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
 公式退出到前面时，文档光标常落在前一个文本节点末尾（例如 `\"   \"` 后面），
 对象不在光标索引上而在**下一个**节点。只看 INLINE-OBJECT-AT-CARET 会漏掉它，
 光标又变回宽方块盖住公式第一个字（用户 2026-11-24：从 f(x) 前面出来遮住 f）。"
-  (multiple-value-bind (object node)
-      (document-surface-inline-object-at-caret pane)
-    (declare (ignore node))
-    (or object
-        (let* ((session (and pane (document-surface-session pane)))
-               (document (and session (base:session-document session)))
-               (caret (and session
-                           (base:view-state-caret
-                            (base:session-view-state session))))
-               (index (and caret (doc:document-position-index caret)))
-               (offset (and caret
-                            (doc:document-position-offset caret)))
-               (count (and document
-                           (doc:document-node-count document))))
-          (when (and document caret index offset count
-                     (< (1+ index) count))
-            (let ((current (doc:document-node-at document index))
-                  (next (doc:document-node-at document (1+ index))))
-              (and (eq (doc:node-kind current) :text)
-                   (= offset
-                      (length (doc:node-text current)))
-                   (eq (doc:node-kind next) :inline-object))))))))
-
-(defun document-surface-inline-object-adjacent-p (pane)
-  "光标压在行内对象上，或紧挨在它前面时返回真。
-
-公式退出到前面时，文档光标常落在前一个文本节点末尾（例如 `\"   \"` 后面），
-对象不在光标索引上而在**下一个**节点。只看 INLINE-OBJECT-AT-CARET 会漏掉它，
-光标又变回宽方块盖住公式第一个字（用户 2026-11-24：从 f(x) 前面出来遮住 f）。"
-  (multiple-value-bind (object node)
-      (document-surface-inline-object-at-caret pane)
-    (declare (ignore node))
-    (or object
-        (let* ((session (and pane (document-surface-session pane)))
-               (document (and session (base:session-document session)))
-               (caret (and session
-                           (base:view-state-caret
-                            (base:session-view-state session))))
-               (index (and caret (doc:document-position-index caret)))
-               (offset (and caret
-                            (doc:document-position-offset caret)))
-               (count (and document
-                           (doc:document-node-count document))))
-          (when (and document caret index offset count
-                     (< (1+ index) count))
-            (let ((current (doc:document-node-at document index))
-                  (next (doc:document-node-at document (1+ index))))
-              (and (eq (doc:node-kind current) :text)
-                   (= offset
-                      (length (doc:node-text current)))
-                   (eq (doc:node-kind next) :inline-object))))))))
+  (let* ((session (and pane (document-surface-session pane)))
+         (document (and session (base:session-document session)))
+         (caret (and session
+                     (base:view-state-caret
+                      (base:session-view-state session)))))
+    (when (and document caret)
+      (multiple-value-bind (node path)
+          (%caret-object-node-and-path document caret)
+        (declare (ignore path))
+        (and node t)))))
 
 (defun document-surface-move-caret-with-object (pane direction)
   "方向键入口：对象自己的编辑器接管时由对象吃键，对象外面则先停在对象两侧的边界位。

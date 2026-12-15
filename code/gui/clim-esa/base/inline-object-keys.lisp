@@ -142,9 +142,14 @@ root does not delete the formula item itself.")
 文档面（tree 与 buffer 两种 session）共用这一个解析：节点的 :INLINE-OBJECT 种类与
 后端无关，光标是 document position（块内光标也带路径）。
 "
-  (let* ((index (doc:document-position-index position))
-         (count (doc:document-node-count document)))
-    (when (< -1 index count)
-      (let ((node (doc:document-node-at document index)))
-        (when (eq (doc:node-kind node) :inline-object)
-          (values (doc:node-object node) node))))))
+  (let* ((path (doc:document-position-path position))
+         (index (doc:document-position-index position))
+         (count (doc:document-node-count document))
+         ;; 块内位置带多级路径（例如标题 `2.1 G` 的公式是块的孩子，路径 #(block 0)）：
+         ;; 先按路径取节点，不能只看顶层 INDEX（那是块节点，不是行内对象）。
+         (node (if (and path (plusp (length path)))
+                   (doc:document-node-at-path document path)
+                   (and (< -1 index count)
+                        (doc:document-node-at document index)))))
+    (when (and node (eq (doc:node-kind node) :inline-object))
+      (values (doc:node-object node) node))))
