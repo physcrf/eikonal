@@ -75,6 +75,35 @@
   (ignore-errors (eikonal.editor.surface:document-surface-refresh pane))
   (probe-caret pane))
 
+(defun move-damage (pane direction)
+  "移动一步但**不整块刷新**，返回这次排给 DOCUMENT-SURFACE-REPAINT-RECT 的矩形。
+
+进入/离开生成前缀只改 `DOCUMENT-SURFACE-CARET-PREFIX`，文档位置不变：正是增量
+重画的 damage 代数最容易漏掉的一格（用户 2026-12-15：从右往左盖不住、离开后旧
+块仍留在编号上）。"
+  (let ((orig (symbol-function 'eikonal.editor.surface::document-surface-repaint-rect))
+        (rects '()))
+    (setf (symbol-function 'eikonal.editor.surface::document-surface-repaint-rect)
+          (lambda (pane &rest damaged)
+            (setf rects (append rects damaged))
+            (apply orig pane damaged)))
+    (unwind-protect
+         (eikonal.editor.surface:document-surface-move-caret pane direction)
+      (setf (symbol-function 'eikonal.editor.surface::document-surface-repaint-rect)
+            orig))
+    rects))
+
+(defun rect-covers-center-p (rect other)
+  "OTHER 的中心是否落在 RECT 里（矩形/region 都是窗格坐标）。"
+  (and rect other
+       (multiple-value-bind (x1 y1 x2 y2)
+           (eikonal.clim:bounding-rectangle* other)
+         (let ((cx (/ (+ x1 x2) 2))
+               (cy (/ (+ y1 y2) 2)))
+           (multiple-value-bind (rx1 ry1 rx2 ry2)
+               (eikonal.clim:bounding-rectangle* rect)
+             (and (<= rx1 cx rx2) (<= ry1 cy ry2)))))))
+
 (defun heading (title level)
   (eikonal.document:make-block
    :heading
@@ -169,9 +198,35 @@
                  (let ((out (press pane :right)))
                    (check "盖住 2 再按右 → 回到文字开头"
                           (and (null (getf out :prefix)) (same-p out at-text))
-                          (brief out))))))
+                          (brief out)))))
+               ;; 增量重画的 damage 必须覆盖旧/新前缀光标块（位置不变，prefix 变了）
+               (handler-case
+                   (progn
+                     (seed pane (cdr two))
+                     (press pane :left)
+                     (let* ((old-rect
+                              (eikonal.editor.surface::document-surface-caret-rect pane))
+                            (rects (move-damage pane :right)))
+                       (check "离开前缀按右：damage 覆盖旧编号光标块（离开后编号不再残留被盖住）"
+                              (some (lambda (rect)
+                                      (rect-covers-center-p rect old-rect))
+                                    rects)
+                              (format nil "old-rect=~s rects=~d" old-rect (length rects))))
+                     (seed pane (cdr two))
+                     (let* ((rects (move-damage pane :left))
+                            (new-rect
+                              (eikonal.editor.surface::document-surface-caret-rect pane)))
+                       (check "从文字开头按左进入前缀：damage 覆盖新编号光标块（立刻盖住编号）"
+                              (some (lambda (rect)
+                                      (rect-covers-center-p rect new-rect))
+                                    rects)
+                              (format nil "new-rect=~s rects=~d" new-rect (length rects)))))
+                 (error (e)
+                   (check "前缀增量重画 damage 检查可运行" nil
+                          (princ-to-string e))))
+               (ignore-errors (eikonal.editor.surface:document-surface-refresh pane)))
 
-           ;; --- "1.1 "：三个可见字符，三个停靠位 ---
+            ;; --- "1.1 "：三个可见字符，三个停靠位 ---
            (when multi
              (let* ((start (cdr multi))
                     (at-text (seed pane start))

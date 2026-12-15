@@ -342,12 +342,20 @@ window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块�
                                (eikonal.focus:make-cursor-delta-between
                                 view old-location new-location)))
                    (rects
-                     (mapcar (lambda (entry)
-                               (%document-focus-view-geometry->pane-region
-                                (eikonal.focus:damage-rect-geometry entry)
-                                :margin 2))
-                             (and delta
-                                  (eikonal.focus:cursor-delta-damage delta)))))
+                     ;; 前缀停靠位（节号、圆点）只改 `DOCUMENT-SURFACE-CARET-PREFIX`，
+                     ;; 文档位置不变：进入/离开前缀时 focus 的 damage 代数（按位置算）
+                     ;; 给出空 damage 或旧位置的普通文字格。旧/新**真正画出来的**光标
+                     ;; 矩形必须单独入 damage，否则屏上不动（从右往左盖不住编号）或
+                     ;; 离开后旧块留在编号上（用户 2026-12-15 截图）。OLD-RECT 是移动
+                     ;; 前按旧前缀算的，NEW-RECT 是移动后按新前缀算的。
+                     (append
+                      (remove nil (list old-rect new-rect))
+                      (mapcar (lambda (entry)
+                                (%document-focus-view-geometry->pane-region
+                                 (eikonal.focus:damage-rect-geometry entry)
+                                 :margin 2))
+                              (and delta
+                                   (eikonal.focus:cursor-delta-damage delta))))))
               (when (and (document-surface-mark pane)
                          old-position new-position
                          (not (equalp old-position new-position)))
