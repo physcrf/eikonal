@@ -68,15 +68,19 @@
 (defparameter +chat-context-urgent-percent+ 80
   "上下文占用到这个百分比就把「上下文N%」画成红色。
 
-和 harness 自动压缩的默认压力阈值一致（`compaction-basic` 的 0.8）：变红时通常也正是
-自动压缩即将/刚刚介入的时候。只影响显示，不改变压缩策略。")
+现在优先后端随 `:TURN-CONTEXT` 上报的 `:COMPACT-THRESHOLD-PERCENT`（见
+`HARNESS.COMPACT-THRESHOLD-PERCENT`，Eikonal harness 实际是 20%）；只有后端不报
+阈值时才退回这个 80。它只影响显示，不改变压缩策略。")
 
 (defun chat-context-urgent-p (context)
-  "上下文占用是否已经告急（达到 +CHAT-CONTEXT-URGENT-PERCENT+）。
+  "上下文占用是否已经告急（达到上下文自带的压缩阈值，缺省为 80%）。
 
-CONTEXT 是 `(:USED N :WINDOW M)`；缺项或窗口为 0 时不算告急。"
-  (let ((percent (chat-format-context-percent context)))
-    (and percent (>= percent +chat-context-urgent-percent+))))
+CONTEXT 是 `(:USED N :WINDOW M)`，可由后端附带 `:COMPACT-THRESHOLD-PERCENT`；
+缺项或窗口为 0 时不算告急。"
+  (let ((percent (chat-format-context-percent context))
+        (threshold (or (getf context :compact-threshold-percent)
+                       +chat-context-urgent-percent+)))
+    (and percent (numberp threshold) (>= percent threshold))))
 
 (defun chat-status-context-span (text)
   "在状态行 TEXT 里找「上下文N%」这一段，返回 (VALUES START END)；没有给 NIL。
@@ -101,12 +105,15 @@ CONTEXT 是 `(:USED N :WINDOW M)`；缺项或窗口为 0 时不算告急。"
   "状态行还没有任何回合数据时显示的灰色操作提示（不是状态本身；见 DISPLAY-CHAT-STATUS）。")
 
 (defparameter +chat-status-whale-drop+
-  (round (* eikonal.editor.chat:+chat-icon-box+ 0.28))
+  (chat-icon-baseline-drop)
   "状态行鲸鱼在「窗格垂直居中」之外再往下挪多少像素。
 
-状态行高 28px（1.0 缩放 40px）时文字墨迹落在窗格中下部，鲸鱼的墨迹（APNG/SVG 的上下
-留白）又比方框矮；按窗格中心画会高约 5–7px。0.28 是拿 18px/26px 两种缩放的帧缓冲量
-出来的（2026-11-04）。用户 2026-11-04 报「折叠行图标都略微靠上，包括鲸鱼尾巴」。")
+跟其他行首图标一样只挪方框的 11%（CHAT-ICON-BASELINE-DROP，18px 方框约 2px）。
+
+原来是 0.28（18px 方框约 5px），来自 2026-11-04「折叠行图标都略微靠上，包括鲸鱼尾巴」。
+2026-12-15 用户报「思考的时候，鲸鱼尾巴的位置有点靠下」：鲸鱼墨迹（APNG/SVG 的上下留白
+并不对称）比方框矮，多出来的那 3px 让整条尾巴压到状态行正文的基线下面。收回到与图标
+同一条基线。")
 
 (defparameter +chat-status-icon-gap+ (round (* 10 *ui-scale*))
   "跑着时鲸鱼方框与「深度求索中」之间留多少像素。
