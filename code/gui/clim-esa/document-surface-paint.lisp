@@ -129,8 +129,12 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
 2px 兜底。"
   (let* ((height (+ (or ascent 0) (or descent 0)))
          (cap (round (* height *document-surface-blank-caret-width-ratio*)))
+         ;; 半角字符宽 = 字符的**步进宽**（STREAM-STRING-WIDTH 一个 ASCII 字），不是
+         ;; STREAM-CHARACTER-WIDTH（后者把字形盒/边距算进去：:CHAT 18 的 "0" 报 12，
+         ;; 实际步进只有 10；聊天输入框空处的光标因此一直偏宽 —— 用户 2026-12-15
+         ;;「输入框空白处宽度还是全角字符的」）。
          (half (with-noted-errors ()
-                 (eikonal.clim:stream-character-width pane #\0))))
+                 (eikonal.clim:stream-string-width pane "0"))))
     (max 2 (or (and half (plusp half) (min half cap)) cap))))
 
 (defun %document-surface-caret-cell-box (boxes position offset)
