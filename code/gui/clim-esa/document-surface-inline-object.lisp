@@ -155,30 +155,50 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
                    (eq (doc:node-kind next) :inline-object))))))))
 
 (defun document-surface-move-caret-with-object (pane direction)
-  "让行内对象先吃方向键；没吃才移动文本光标，落到对象上时让它接管。"
-  ;; OWNED 必须**在移动之前**取：`try-inline-object-move` 在对象末尾没吃键时会
-  ;; 主动 deactivate 公式，之后再问 INLINE-OBJECT-CARET-P 就永远是 NIL，于是下面
-  ;; 的「先进入」又把光标拉回第一格 —— 右键在公式末尾永远出不去，形成循环
-  ;; （用户 2026-11-26 第二次报：依然跳步并陷入循环）。这里和
-  ;; COM-DOCUMENT-SURFACE-RIGHT 的 OWNED-BEFORE 是同一个时序。
+  "方向键入口：对象自己的编辑器接管时由对象吃键，对象外面则先停在对象两侧的边界位。
+
+行内对象在文档里只有一个缝隙（对象节点、offset 0），屏幕上有两个「光标在对象外面」的
+停靠位：对象左缘（side NIL）和对象右缘（side :AFTER，见 CARET-CELL）。所以：
+
+  - 从文字走进行内对象只停在边界位（从右边来停右缘），不直接进公式环境；
+  - 在左边界按右、右边界按左才进入对象；
+  - 对象内部到边退出（对象 deactivate）时停在对象外侧的边界位，不跳到下一段行首。
+
+用户 2026-12-15：行间公式最左边和最右边应该有个位置表明光标在公式外面，现在是光标
+直接进入公式环境了。OWNED 必须在 `try-inline-object-move` **之前**取：对象没吃键时会
+主动 deactivate，之后再问 INLINE-OBJECT-CARET-P 永远是 NIL（用户 2026-11-26 的循环）。"
   (let* ((object (nth-value 0 (document-surface-inline-object-at-caret pane)))
-         (owned (and object (inline-object-caret-p object pane))))
-    (unless (document-surface-try-inline-object-move pane direction)
-      ;; 光标可以停在行内对象上而**没有**对象自己的编辑器接管它：页面重读/撤销后
-      ;; 残留的 internal 坐标、一次没聚焦成功的点击、或文档命令把光标放到了对象节点。
-      ;; 这时按右键必须像「从左边进来」一样进入第一个格，而不是直接跨过整个对象
-      ;; （用户 2026-11-26：公式 (7) 从左边按右键直接跳过）。已经由对象接管时不能
-      ;; 再 ENTER：右键在对象末尾没吃键就是主动退出，拉回去会永远出不来（2026-11-24）。
-      (unless (and (not owned)
-                   (eq direction :right)
-                   (document-surface-try-inline-object-enter pane :right))
-        (let ((before (eikonal.editor.surface:document-surface-caret pane)))
-          (document-surface-move-caret pane direction)
-          ;; 光标没真的移动（文档开头左移、末尾右移），不能再让同一个对象接管：
-          ;; 公式在开头按左键会先退出、又被原地 ENTER 拉回最后一格，看起来永远
-          ;; 出不了数学模式（用户 2026-11-24：f(x) 从最前面离不开）。
-          (unless (equalp before (eikonal.editor.surface:document-surface-caret pane))
-            (document-surface-try-inline-object-enter pane direction)))))))
+         ;; 2026-12-15：OWNED 还要求文档光标带 INTERNAL（光标真在对象里面）。停在对象
+         ;; 两侧的边界位时文档位置只是对象节点、没有 INTERNAL，对象不算接管光标。
+         (internal (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
+                     (and caret (doc:document-position-internal caret))))
+         (owned (and object internal (inline-object-caret-p object pane)))
+         (side (eikonal.editor.surface:document-surface-caret-affinity pane)))
+    (cond
+      ;; 1. 对象接管着光标（公式内部）：让对象吃键。
+      ((and owned (document-surface-try-inline-object-move pane direction))
+       t)
+      ;; 2. 对象在边界上退出（对象刚 deactivate）：光标停在对象外侧的边界位。
+      ;;    :right 落对象右缘，:left 落对象左缘；文档位置还是对象节点，不带 internal。
+      (owned
+       (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
+         (when caret
+           (eikonal.editor.surface:document-surface-apply-caret
+            pane
+            (doc:make-document-position-path
+             (doc:document-position-path caret) 0)
+            :direction direction
+            :side (and (eq direction :right) :after))))
+       t)
+      ;; 3. 光标在对象外面的边界位上：方向指向对象时才进入，否则照常走文档光标
+      ;;    （从右缘往右离开对象、投影/图片这类不可编辑对象只跨过它的空隙）。
+      ((and object
+            (or (and (eq direction :right) (not (eq side :after)))
+                (and (eq direction :left) (eq side :after))))
+       (unless (document-surface-try-inline-object-enter pane direction)
+         (document-surface-move-caret pane direction)))
+      (t
+       (document-surface-move-caret pane direction)))))
 
 (defun document-surface-try-inline-object-line-edge (pane edge)
   "让光标处的行内对象吃掉 C-a/C-e（EDGE 是 :START/:END）；吃了返回 T。
@@ -203,37 +223,24 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
     (when (and object node
                (eikonal.editor.surface:document-surface-object-editable-p pane node)
                (inline-object-enter object direction))
+      ;; 对象接管了光标：边界那一侧（:AFTER）不再适用，清掉，免得离开对象时还用旧侧。
+      (setf (document-surface-caret-affinity pane) nil)
       ;; 对象编辑器只改自己内部的焦点/结构光标，文档与版面都没变：只重画对象那一块。
       ;; 整块 REFRESH 在 475 节点的书页上要 70ms，进公式的第一下就卡（用户 2026-11-30）。
       (document-surface-repaint-inline-object pane object)
       t)))
 
-(defun %document-surface-focus-direction (direction)
-  "命令方向 → focus 方向：左/右是 :backward/:forward，上下原样。"
-  (case direction
-    (:left :backward)
-    (:right :forward)
-    (t direction)))
-
 (defun document-surface-try-inline-object-move (pane direction)
   "让 PANE 光标处的行内对象吃掉方向键；吃掉时返回 T。
 
-UC1.5：公式结构编辑器活跃时，方向键先走 `DOCUMENT-SURFACE-FOCUS-MOVE` +
-`navigable-focus-move`（:token），`INLINE-OBJECT-MOVE` 退到内部实现；没有
-formula scope（普通对象/未激活）时才用它做进入/退出边界。"
+公式的方向键走 `INLINE-OBJECT-MOVE`（公式的 `FORMULA-EDITOR-MOVE`）：字符内移动、
+上下按版面、到边 deactivate 都归这个总函数。`:token` 仍服务 focus 的结构格单位，
+但不再冒充 GUI 方向键；其它行内对象也仍走同一个 `INLINE-OBJECT-MOVE` 入口。"
   (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
     (when (and object node
                (eikonal.editor.surface:document-surface-object-editable-p pane node))
       (let ((owned (inline-object-caret-p object pane))
-            (moved nil))
-        ;; 单一子环境入口：位置派生的 formula scope 声明 :token 时由它管。
-        (when (and owned
-                   (member direction '(:left :right :up :down) :test #'eq))
-          (setf moved
-                (document-surface-focus-move
-                 pane :token (%document-surface-focus-direction direction))))
-        (unless moved
-          (setf moved (inline-object-move object direction)))
+            (moved (inline-object-move object direction)))
         ;; 在对象边界上按方向键时对象会先 deactivate 再返回 NIL：内部结构光标那几笔
         ;; 也得擦掉，否则它留在屏幕上，看起来像「光标没动」。所以 OWNED 为真时即使
         ;; 没吃键也要重画对象那一块；调用方随后会画普通文档光标。

@@ -335,11 +335,13 @@ X 或 Y 算不出来时返回 NIL（空版面、没有 caret）。"
     (when caret
       (let* ((index (doc:document-position-index caret))
              (offset (doc:document-position-offset caret))
-             (side (eq (document-surface-caret-affinity pane) :next))
+             ;; 侧值：:NEXT（软换行边界）/ :AFTER（行内对象右缘停靠位）/ NIL。
+             (affinity (document-surface-caret-affinity pane))
+             (side (eq affinity :next))
              (prefix (eikonal.editor.surface:document-surface-caret-prefix pane)))
         (multiple-value-bind (x y ascent descent)
             (eikonal.editor.surface:document-surface-caret-pixels
-             pane layout index offset side)
+             pane layout index offset affinity)
           (when (and x y)
             (multiple-value-bind (cell-width character style)
                 (document-surface-caret-cell layout index offset side caret prefix)
@@ -453,6 +455,15 @@ the old/new rectangles themselves."
                      (document-surface-content-origin-y
                       (document-surface-scroll-value pane)))))
     (when layout
+      ;; 选区 decoration 只为当前视口服务。没有显式纵向范围时按窗格高度裁掉
+      ;; 屏外矩形：大选区（整篇选中）每键都全量构造/绘制几千个矩形。
+      (let* ((pane-height (or (with-noted-errors ()
+                               (round (eikonal.clim:bounding-rectangle-height pane)))
+                             0))
+             (visible-min (and (plusp pane-height) (- draw-y)))
+             (visible-max (and (plusp pane-height) (- pane-height draw-y))))
+        (setf y-min (or y-min visible-min)
+              y-max (or y-max visible-max)))
       (let* ((caret (document-surface-caret-decoration pane layout draw-y))
              (decorations
                (append (document-surface-selection-decorations
@@ -804,9 +815,14 @@ content alone would reuse stale pixels."
   (declare (ignore frame))
   ;; 窗格的 session 可能在 frame 已经 run 起来之后才由 frame 填进来（pane 在
   ;; make-application-frame 之后、adopt 之前还不存在）；这里兜一次底。
+  ;; 只给 frame 自己的主 surface 兜底：聊天转录区等派生 surface 在没有会话时是
+  ;; 空占位，不能继承主 session —— 否则聊天投影的 set-caret 会改到主文档上，
+  ;; 主光标被拽到末尾（用户 2026-12-14：`eikonal mnd.eikon` 打开后不见光标）。
   (unless (document-surface-session pane)
-    (let ((session (document-surface-frame-session
-                    (with-noted-errors () (eikonal.clim:pane-frame pane)))))
+    (let* ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
+           (session (and frame
+                         (eq pane (document-surface-pane-of-frame frame))
+                         (document-surface-frame-session frame))))
       (when session
         (setf (document-surface-session pane) session))))
   (let* ((session (document-surface-session pane))
@@ -848,7 +864,26 @@ content alone would reuse stale pixels."
           (with-noted-errors () (document-surface-erase-region pane)))
         ;; CG4.1：录制 retained content 时用内容原点（scroll=0）记，replay 时再按
         ;; 滚动量平移；可见带仍按实际 SCROLL 裁剪，不会把整篇文档都录进 history。
-        (let* ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll)))
+        (let* ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll))
+               (band *document-surface-clip-band*)
+               (clip-y0 (if *document-surface-record-at-content-origin*
+                            *document-surface-record-window-start*
+                            scroll))
+               (clip-y1 (if *document-surface-record-at-content-origin*
+                            (+ *document-surface-record-window-start*
+                               *document-surface-record-window-height*)
+                            (+ scroll pane-height))))
+          (when band
+            ;; 窗格 Y → 版面 Y：`pane-y = line-y + draw-y`，draw-y = INSET - SCROLL，
+            ;; 所以 `line-y = pane-y - INSET + SCROLL`。**符号别写反**：写成
+            ;; `(- band INSET SCROLL)` 会整整差 2×SCROLL，画的是别处的行 —— 擦掉的行
+            ;; 没人画回来，看上去就是「一按方向键文字被擦掉」。
+            (setf clip-y0 (max clip-y0
+                               (eikonal.editor.surface:document-surface-pane-y->content-y
+                                (car band) scroll))
+                  clip-y1 (min clip-y1
+                               (eikonal.editor.surface:document-surface-pane-y->content-y
+                                (cdr band) scroll))))
           ;; 背景层：聊天气泡/代码卡/表格框画在正文下面。
           (let ((painter (document-surface-background-painter pane)))
             (when painter
@@ -858,31 +893,20 @@ content alone would reuse stale pixels."
           ;; 选区 under 必须在正文之前落笔。录制整页时跳过，由 REDRAW 在
           ;; replay 之前调用 decoration 层。
           (unless *document-surface-record-at-content-origin*
-            (document-surface-install-decorations pane :layout layout :draw-y draw-y)
-            (%document-surface-paint-decoration-layers pane :under t :over nil))
-          (let ((animated '())
-                ;; **局域重绘只画坏掉的那几行**：REPAINT-PANE-RECTS 已经把介质裁到那几块，
-                ;; 但裁剪只丢像素、不省 CPU —— 不在这里再收一道，一次方向键就会把整个可见
-                ;; 视口的所有盒重画一遍（实测 9~13ms/步，按着方向键就是一顿一顿的）。
-                (band *document-surface-clip-band*)
-                (clip-y0 (if *document-surface-record-at-content-origin*
-                             *document-surface-record-window-start*
-                             scroll))
-                (clip-y1 (if *document-surface-record-at-content-origin*
-                             (+ *document-surface-record-window-start*
-                                *document-surface-record-window-height*)
-                             (+ scroll pane-height))))
-            (when band
-              ;; 窗格 Y → 版面 Y：`pane-y = line-y + draw-y`，draw-y = INSET - SCROLL，
-              ;; 所以 `line-y = pane-y - INSET + SCROLL`。**符号别写反**：写成
-              ;; `(- band INSET SCROLL)` 会整整差 2×SCROLL，画的是别处的行 —— 擦掉的行
-              ;; 没人画回来，看上去就是「一按方向键文字被擦掉」。
-              (setf clip-y0 (max clip-y0
-                                 (eikonal.editor.surface:document-surface-pane-y->content-y
-                                  (car band) scroll))
-                    clip-y1 (min clip-y1
-                                 (eikonal.editor.surface:document-surface-pane-y->content-y
-                                  (cdr band) scroll))))
+            (document-surface-install-decorations
+             pane :layout layout :draw-y draw-y :y-min clip-y0 :y-max clip-y1)
+            (%document-surface-paint-decoration-layers
+             pane :under t :over nil
+             :region (if band
+                         (eikonal.clim:make-bounding-rectangle
+                          0 (car band)
+                          (round (eikonal.clim:bounding-rectangle-width pane))
+                          (cdr band))
+                         (eikonal.clim:sheet-region pane))))
+          (let ((animated '()))
+            ;; **局域重绘只画坏掉的那几行**：REPAINT-PANE-RECTS 已经把介质裁到那几块，
+            ;; 但裁剪只丢像素、不省 CPU —— 不在这里再收一道，一次方向键就会把整个可见
+            ;; 视口的所有盒重画一遍（实测 9~13ms/步，按着方向键就是一顿一顿的）。
             ;; CG6.3：选区/光标不再是内容 history 的一部分。正文画完后把当前
             ;; 模型的 decoration 层重装一次（选区 under、光标 over）；真正落笔由
             ;; CLIM 的 repaint-decoration-layer 在正文之后/之前分层完成。
@@ -893,6 +917,16 @@ content alone would reuse stale pixels."
                         (document-surface-block-frame-kinds pane)
                         t))
                   (*presentation-segments* nil)
+                  ;; 局域重画把可见带交给块遍历：长代码块在 layout 里是一个
+                  ;; block-box，只裁介质仍会遍历/度量整块每一行（见
+                  ;; `*PAINT-CLIP-BAND*` 的说明）。整页显示也按窗格可见带剪：
+                  ;; 无选区/指针条件下滚动会走整块刷新，不能让它退回整块代码。
+                  ;; 整页录制不绑，保留原来的内容原点坐标语义。
+                  (eikonal.typesetting.clim:*paint-clip-band*
+                    (and (not *document-surface-record-at-content-origin*)
+                         (or band
+                             (and (plusp pane-height)
+                                  (cons 0 pane-height)))))
                   (*collect-presentation-segments-p* t)
                   ;; 只有记录的整帧才给绘制层文档（才能记 presentation）；局部重绘
                   ;; （:record nil）不记，段缓存也不该被它覆盖。聊天转录有自己的
@@ -1261,8 +1295,8 @@ know the new geometry so a later expose/replay does not draw the old caret.
     (setf (document-surface-content-chrome-key pane)
           (document-surface-chrome-cache-key pane))))
 
-(defun %document-surface-paint-decoration-layers (pane &key (under t) (over t))
-  (let ((region (eikonal.clim:sheet-region pane)))
+(defun %document-surface-paint-decoration-layers (pane &key (under t) (over t) region)
+  (let ((region (or region (eikonal.clim:sheet-region pane))))
     (when under
       (eikonal.clim:repaint-decoration-layer pane region :layer :under))
     (when over
@@ -1583,7 +1617,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
     (when (and pane (not (eikonal.clim:sheet-grafted-p pane)))
       (return-from document-surface-refresh :pane))
     (when (and pane frame)
-      ;; 绘制只归 frame 线程（AGENTS.md「CLIM 绘制默认只在 frame 线程」）。流式刷新
+      ;; 绘制只归 frame 线程（CLIM 绘制默认只在 frame 线程）。流式刷新
       ;; 以前在聊天线程里画，靠 paint lock 串行化；锁没让所有权正确，只让交错变慢。
       ;; CG6.6：worker 只把整块 region 交给 CG6.1 的唯一 damage 队列；frame 线程
       ;; flush 时按 :ROLE :REFRESH 调回这里做整块重画。

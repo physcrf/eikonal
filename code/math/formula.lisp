@@ -996,7 +996,15 @@ into the surrounding text, so the surface drew a block caret at the new place
 while the formula drew another one inside itself (user 2026-11-23)."
   (and state
        (eq formula (formula-edit-state-formula state))
-       (formula-edit-state-caret-on-formula-p state)))
+       (formula-edit-state-caret-on-formula-p state)
+       ;; 2026-12-15：光标停在公式两侧的「光标在公式外面」边界位时，文档位置没有
+       ;; INTERNAL —— 公式不能接管光标：否则公式还在旧格里画结构光标、还盖着焦点
+       ;; 底色，两缘那条细竖条就表示不出「光标在公式外面」。INTERNAL 是「光标在
+       ;; 公式里面」的唯一标志。
+       (let* ((view-state (or (formula-edit-state-view-state state)
+                              (ignore-errors (api:current-view-state))))
+              (caret (and view-state (api:view-state-caret view-state))))
+         (and caret (eikonal.document:document-position-internal caret)))))
 
 (defparameter +formula-selection-fallback-ink+
   (eikonal.clim:make-rgb-color 0.84 0.90 1.00)

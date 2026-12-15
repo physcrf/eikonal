@@ -162,16 +162,27 @@ PREFER-NEXT-LINE 是软换行边界上的 affinity（:next 取下一行行首）
              (stop (if prefix-index
                        (list :prefix position prefix-index)
                        position))
+             ;; 侧值：:NEXT（软换行边界取下一行行首）/ :AFTER（行内对象右缘停靠位）。
+             ;; 老调用方传 T 时按 :NEXT 解释。
+             (affinity (cond ((eq prefer-next-line t) :next)
+                             (prefer-next-line prefer-next-line)))
              (object-gap
-               (if (and (not prefix-index)
-                        (zerop offset)
-                        (plusp node-index)
-                        (document-surface-object-on-caret-line-p pane))
-                   eikonal.editor.surface:+inline-object-caret-gap+
-                   0)))
+               (cond
+                 (prefix-index 0)
+                 ;; 对象右缘停靠位：对象盒右边再让出细缝。
+                 ((eq affinity :after)
+                  eikonal.editor.surface:+inline-object-caret-gap+)
+                 ;; 紧跟在一个行内对象后面（位置在对象之后的缝隙上）同样让出细缝；
+                 ;; 光标正停在对象节点上（对象自己的左缘）不算，否则左缘会右移。
+                 ((and (zerop offset)
+                       (plusp node-index)
+                       (null (nth-value 0 (eikonal.editor.surface:document-surface-inline-object-at-caret
+                                           pane)))
+                       (document-surface-object-on-caret-line-p pane))
+                  eikonal.editor.surface:+inline-object-caret-gap+)
+                 (t 0))))
         (multiple-value-bind (x y ascent descent)
-            (eikonal.typesetting:layout-stop-geometry
-             layout stop (and prefer-next-line :next))
+            (eikonal.typesetting:layout-stop-geometry layout stop affinity)
           (when (and x y)
             (values (and x (document-surface-layout-x->pane-x (+ x object-gap) pane))
                     y ascent descent))))))

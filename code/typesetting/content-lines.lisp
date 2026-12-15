@@ -433,7 +433,13 @@ boundary (two lines share it; AFFINITY picked one).
                                           position
                                           (eikonal.document:make-document-position-path
                                            (%object-box-document-path box) 0)))
-                                 return (+ line-x (box-x box)))
+                                 ;; 对象缝隙的两个停靠位：左缘（affinity 不是 :AFTER）
+                                 ;; 和右缘（:AFTER，多一个盒宽）；调用方再加对象后面的
+                                 ;; 细缝宽度。
+                                 return (+ line-x (box-x box)
+                                           (if (eq affinity :after)
+                                               (box-width box)
+                                               0)))
                          ;; 行尾空白里：X 由 %LINE-TRAILING-STOP-X 给，已相对行左缘。
                          (and trailing-x (+ line-x trailing-x))
                          (let ((first-box (%line-first-content-box line))
@@ -590,17 +596,39 @@ content box (the line end).
 (defun %layout-fold-block-gap (layout position)
   (fold-block-gap (layout-document layout) position))
 
-(defun caret-cell (layout position &optional side)
-  "规范化的光标格：折叠块路径、折成规范缝隙，SIDE 只在共享行边界上保留 :NEXT。
+(defun %object-gap-position-p (layout position)
+  "True when POSITION is the gap just before an inline-object node.
 
-布局没有 document 时（手工版面）只做位置搬运，不做语义折叠。"
+行内对象在文档里只有一个缝隙（对象节点、offset 0），屏幕上却有两个「光标在对象外面」
+的停靠位：对象左缘（side NIL）和对象右缘（side :AFTER）。光标先停在边界位，再按一次
+同方向键才进出对象（用户 2026-12-15：最左/最右要有个位置表明光标在公式外面）。"
+  (let* ((document (layout-document layout))
+         (node (and document position
+                    (ignore-errors
+                      (eikonal.document:document-node-at-path
+                       document
+                       (eikonal.document:document-position-path position))))))
+    (and node
+         (eq (eikonal.document:node-kind node) :inline-object)
+         (zerop (eikonal.document:document-position-offset position)))))
+
+(defun caret-cell (layout position &optional side)
+  "规范化的光标格：折叠块路径、折成规范缝隙；SIDE 只在真正有两个停靠位时保留。
+
+两个停靠位：软换行边界的 :NEXT（下一行行首）和行内对象缝隙的 :AFTER（对象右缘）；
+对象左缘就是 SIDE NIL。布局没有 document 时（手工版面）只做位置搬运，不做语义折叠。"
   (let* ((position (if layout
                        (%layout-fold-block-gap
                         layout (layout-canonical-position layout position))
                        position))
          (boundary (and layout position
-                        (nth-value 4 (layout-stop-geometry layout position)))))
-    (%make-caret-cell position (and boundary (eq side :next) :next))))
+                        (nth-value 4 (layout-stop-geometry layout position))))
+         (object-p (and layout position (%object-gap-position-p layout position))))
+    (%make-caret-cell position
+                      (cond
+                        ((and object-p (eq side :after)) :after)
+                        ((and boundary (eq side :next)) :next)
+                        (t nil)))))
 
 (defun caret-cell= (first second)
   "两个细胞是同一个（位置相同、侧相同）。"
@@ -622,14 +650,18 @@ content box (the line end).
 (defun caret-cell-next (layout cell)
   "屏幕顺序的下一个细胞；文档尾给 NIL。
 
-右下：共享边界上先翻到下一行行首（同一个缝隙、side :NEXT），再走下一个缝隙；
-普通缝隙直接走 `DOCUMENT-GAP-NEXT`。"
+右下：共享边界上先翻到下一行行首（同一个缝隙、side :NEXT），行内对象缝隙上先走到
+对象右缘（同一个缝隙、side :AFTER），再走下一个缝隙；普通缝隙直接走
+`DOCUMENT-GAP-NEXT`。"
   (when cell
     (let* ((position (caret-cell-position cell))
            (side (caret-cell-side cell))
            (document (layout-document layout))
-           (boundary (nth-value 4 (layout-stop-geometry layout position))))
+           (boundary (nth-value 4 (layout-stop-geometry layout position)))
+           (object-p (%object-gap-position-p layout position)))
       (cond
+        ((and object-p (null side))
+         (caret-cell layout position :after))
         ((and boundary (null side))
          (caret-cell layout position :next))
         (t
@@ -640,13 +672,17 @@ content box (the line end).
 (defun caret-cell-prev (layout cell)
   "屏幕顺序的上一个细胞；文档头给 NIL。
 
-向左落在共享边界上时，落到下一行的行首（side :NEXT），不是上一行行尾。"
+向左落在共享边界上时，落到下一行的行首（side :NEXT），不是上一行行尾；向左落到
+行内对象缝隙上时落在对象右缘（side :AFTER）—— 光标在对象外面，再按一次左才进对象。"
   (when cell
     (let* ((position (caret-cell-position cell))
            (side (caret-cell-side cell))
            (document (layout-document layout))
-           (boundary (nth-value 4 (layout-stop-geometry layout position))))
+           (boundary (nth-value 4 (layout-stop-geometry layout position)))
+           (object-p (%object-gap-position-p layout position)))
       (cond
+        ((and object-p (eq side :after))
+         (caret-cell layout position nil))
         ((and boundary (eq side :next))
          (caret-cell layout position nil))
         (t
@@ -654,8 +690,10 @@ content box (the line end).
                               (eikonal.document:document-gap-prev document position))))
            (when previous
              (caret-cell layout previous
-                         (and (nth-value 4 (layout-stop-geometry layout previous))
-                              :next)))))))))
+                         (cond
+                           ((%object-gap-position-p layout previous) :after)
+                           ((nth-value 4 (layout-stop-geometry layout previous)) :next)
+                           (t nil))))))))))
 
 (defun caret-cell-vertical (layout cell direction &key goal-x)
   "纵向上/下的邻居细胞（总函数）；到头给 NIL。
