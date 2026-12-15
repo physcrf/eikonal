@@ -213,6 +213,81 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 (defconstant +question-overlay-row-height+ 34)
 (defconstant +question-overlay-padding+ 14)
 (defconstant +question-overlay-margin+ 16)
+(defconstant +question-overlay-header-height+ 34
+  "标题区高度：header（小字）+ question（粗体）同行，垂直居中。")
+(defconstant +question-overlay-footer-height+ 28
+  "底部键盘提示区高度。")
+(defconstant +question-overlay-radius+ 12
+  "选择框卡片的圆角半径。")
+(defconstant +question-overlay-shadow+ 3
+  "浮层伪阴影向右下偏移的像素数；也用于扩大重画矩形。")
+(defconstant +question-overlay-badge-size+ 20
+  "序号徽标/复选框的方形边长。")
+(defconstant +question-overlay-description-row-height+ 48
+  "带说明的选项行高（标签一行 + 说明一行）。")
+(defconstant +question-overlay-description-top+ 4)
+(defconstant +question-overlay-description-label-height+ 24)
+(defconstant +question-overlay-description-height+ 18)
+
+(defun %question-overlay-ink (face attribute fallback)
+  "取主题 FACE 的 ATTRIBUTE 颜色；主题/face 不可用时用 FALLBACK。"
+  (or (with-noted-errors () (eikonal.theme:face-ink face attribute nil))
+      fallback))
+
+(defun %question-overlay-style (scale &optional (face :roman))
+  "选择框里的界面文字：比例无衬线、字号按 *UI-FONT-SIZE* 缩放。"
+  (eikonal.clim:make-text-style
+   :ui face (max 8 (round (* scale eikonal.editor.base:*ui-font-size*)))))
+
+(defun %question-overlay-string-width (pane string style)
+  (or (with-noted-errors ()
+        (eikonal.clim:stream-string-width pane string :text-style style))
+      0))
+
+(defun %question-overlay-baseline (pane style top height)
+  "在 TOP/HEIGHT 的盒子里垂直居中 STYLE 文本的基线。"
+  (let ((ascent (or (with-noted-errors ()
+                      (eikonal.clim:text-style-ascent style pane))
+                    0))
+        (descent (or (with-noted-errors ()
+                       (eikonal.clim:text-style-descent style pane))
+                     0)))
+    (+ top (max 0 (/ (- height (+ ascent descent)) 2)) ascent)))
+
+(defun %question-overlay-fit-text (pane text style max-width)
+  "按像素宽度截断 TEXT（CJK 也按真实宽度），放不下时末尾加 …。"
+  (let ((text (or text ""))
+        (max-width (max 0 max-width)))
+    (if (or (zerop (length text))
+            (<= (%question-overlay-string-width pane text style) max-width))
+        text
+        (let ((ellipsis "…")
+              (ellipsis-width (%question-overlay-string-width pane "…" style)))
+          (loop with limit = (max 0 (- max-width ellipsis-width))
+                with end = 0
+                while (< end (length text))
+                for candidate = (subseq text 0 (1+ end))
+                while (<= (%question-overlay-string-width pane candidate style) limit)
+                do (incf end)
+                finally (return
+                         (if (zerop end)
+                             ""
+                             (concatenate 'string
+                                          (subseq text 0 end) ellipsis))))))))
+
+(defun %question-overlay-fill-rounded (pane x1 y1 x2 y2 radius ink)
+  (when (and (plusp (- x2 x1)) (plusp (- y2 y1)))
+    (eikonal.clim.extensions:draw-rounded-rectangle*
+     pane x1 y1 x2 y2
+     :radius (max 0 (min radius (floor (min (- x2 x1) (- y2 y1)) 2)))
+     :filled t :ink ink)))
+
+(defun %question-overlay-stroke-rounded (pane x1 y1 x2 y2 radius ink)
+  (when (and (plusp (- x2 x1)) (plusp (- y2 y1)))
+    (eikonal.clim.extensions:draw-rounded-rectangle*
+     pane x1 y1 x2 y2
+     :radius (max 0 (min radius (floor (min (- x2 x1) (- y2 y1)) 2)))
+     :filled nil :line-thickness 1 :ink ink)))
 
 (defstruct (question-overlay-state (:constructor %make-question-overlay-state))
   frame pending question rows cursor picker pane multi-select-p)
@@ -224,10 +299,15 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 (defun question-overlay-row-label (row)
   (getf row :label))
 
+(defun question-overlay-row-display-label (row)
+  "画在选项行上的标签：推荐后缀已拆掉，答回去仍用 ROW 的 :LABEL。"
+  (or (getf row :display-label) (getf row :label)))
+
 (defun %question-overlay-height (state)
   (+ (* 2 +question-overlay-padding+)
-     50
-     (eikonal.focus:picker-total-height (question-overlay-state-picker state))))
+     +question-overlay-header-height+
+     (eikonal.focus:picker-total-height (question-overlay-state-picker state))
+     +question-overlay-footer-height+))
 
 (defun %question-overlay-card-y (state pane-height)
   (max 0 (- (round pane-height) (%question-overlay-height state) 8)))
@@ -243,10 +323,12 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
          (x +question-overlay-margin+)
          (y (%question-overlay-card-y
              state (eikonal.clim:bounding-rectangle-height pane)))
-         (top (+ y +question-overlay-padding+ 30
+         (top (+ y +question-overlay-padding+
+                 +question-overlay-header-height+
                  (eikonal.focus:picker-row-offset picker index))))
     (eikonal.clim:make-bounding-rectangle x top (+ x width)
-                                          (+ top +question-overlay-row-height+))))
+                                          (+ top (eikonal.focus:picker-index-row-height
+                                                  picker index)))))
 
 (defun %question-overlay-repaint-row (state index)
   "只重画一行（FM1.2：移动/勾选不整块重画转录区）。"
@@ -263,47 +345,203 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 
 (defun %question-overlay-draw-card (pane state pane-height)
   "把卡片画在 PANE 视口底部（坐标是窗格坐标，不随滚动）。"
-  (let* ((width (- (round (eikonal.clim:bounding-rectangle-width pane))
-                   (* 2 +question-overlay-margin+)))
+  (let* ((width (%question-overlay-card-width pane))
          (rows (question-overlay-state-rows state))
          (picker (question-overlay-state-picker state))
          (cursor (question-overlay-state-cursor state))
          (height (%question-overlay-height state))
          (x +question-overlay-margin+)
+         (y (%question-overlay-card-y state pane-height))
+         (right (+ x width))
+         (bottom (+ y height))
          (selected (and cursor
                         (eikonal.focus:location-position (eikonal.focus:cursor-location cursor))))
          (marks (and cursor (eikonal.focus:cursor-marks cursor)))
          (multi (question-overlay-state-multi-select-p state))
-         (label-columns (max 8 (floor (- width 48) 8)))
-         (y (%question-overlay-card-y state pane-height)))
-    (eikonal.clim:draw-rectangle* pane x y (+ x width) (+ y height)
-                                  :filled t :ink eikonal.clim:+white+)
-    (eikonal.clim:draw-rectangle* pane x y (+ x width) (+ y height)
-                                  :filled nil :ink eikonal.clim:+light-grey+)
-    (eikonal.clim:draw-text* pane (question-overlay-title state)
-                             (+ x 16) (+ y +question-overlay-padding+ 16))
-    (let ((row-y (+ y +question-overlay-padding+ 30)))
+         (question (question-overlay-state-question state))
+         (card-bg (%question-overlay-ink :choice-card :background
+                                         eikonal.clim:+white+))
+         (card-border (%question-overlay-ink :choice-card-border :foreground
+                                             (eikonal.clim:make-gray-color 0.88)))
+         (selected-bg (%question-overlay-ink :choice-selected :background
+                                             (eikonal.clim:make-gray-color 0.94)))
+         (selected-border (%question-overlay-ink :choice-selected-border :foreground
+                                                 (eikonal.clim:make-gray-color 0.70)))
+         (badge-bg (%question-overlay-ink :choice-badge :background
+                                          (eikonal.clim:make-gray-color 0.95)))
+         (badge-fg (%question-overlay-ink :choice-badge-fg :foreground
+                                          (eikonal.clim:make-gray-color 0.35)))
+         (chip-bg (%question-overlay-ink :choice-chip :background
+                                         (eikonal.clim:make-gray-color 0.93)))
+         (chip-fg (%question-overlay-ink :choice-chip-fg :foreground
+                                         eikonal.clim:+blue+))
+         (accent (%question-overlay-ink :accent :foreground eikonal.clim:+blue+))
+         (title-ink (%question-overlay-ink :default :foreground
+                                           eikonal.clim:+black+))
+         (muted-ink (%question-overlay-ink :shadow :foreground
+                                           (eikonal.clim:make-gray-color 0.45)))
+         (title-style (%question-overlay-style 1.15 :bold))
+         (label-style (%question-overlay-style 1.0))
+         (description-style (%question-overlay-style 0.80))
+         (small-style (%question-overlay-style 0.80 :bold)))
+    ;; 浮层：右下 3px 的预混合伪阴影，再画卡片本体和 1px 圆角细边。
+    (when (> width (+ +question-overlay-radius+ 8))
+      (%question-overlay-fill-rounded
+       pane (+ x 2) (+ y 3) (+ right 3) (+ bottom 3)
+       +question-overlay-radius+
+       (%question-overlay-ink :overlay-shadow :background
+                              (eikonal.clim:make-gray-color 0.90))))
+    (%question-overlay-fill-rounded pane x y right bottom
+                                    +question-overlay-radius+ card-bg)
+    (%question-overlay-stroke-rounded pane x y right bottom
+                                      +question-overlay-radius+ card-border)
+    ;; 标题区：header（小字、次要墨色）和 question（粗体）同行。
+    (let* ((header (getf question :header))
+           (title (or (getf question :question) ""))
+           (header-x (+ x +question-overlay-padding+))
+           (header-top (+ y +question-overlay-padding+))
+           (baseline (%question-overlay-baseline
+                      pane title-style header-top
+                      +question-overlay-header-height+)))
+      (when (and header (plusp (length header)))
+        (let ((header-text (format nil "~a" header)))
+          (eikonal.clim:draw-text* pane header-text header-x baseline
+                                   :text-style small-style :ink muted-ink)
+          (setf header-x (+ header-x
+                            (%question-overlay-string-width
+                             pane header-text small-style)
+                            8))))
+      (let ((title (%question-overlay-fit-text
+                    pane title title-style
+                    (- right +question-overlay-padding+ header-x))))
+        (eikonal.clim:draw-text* pane title header-x baseline
+                                 :text-style title-style :ink title-ink)))
+    ;; 选项行：圆角选中 pill、序号徽标/复选框、标签与「推荐」chip。
+    (let ((row-start (+ y +question-overlay-padding+
+                        +question-overlay-header-height+)))
       (loop for row in rows
             for index from 0
-            for row-top = (+ row-y (eikonal.focus:picker-row-offset picker index))
-            do (when (= index selected)
-                 (eikonal.clim:draw-rectangle* pane (+ x 6) row-top
-                                               (- (+ x width) 6) (+ row-top 28)
-                                               :filled t
-                                               :ink eikonal.clim:+light-steel-blue+))
-               (eikonal.clim:draw-text* pane
-                                        (format nil "~:[  ~;▸ ~]~@[~a ~]~d. ~a"
-                                                (= index selected)
-                                                (and multi
-                                                     (if (member index marks)
-                                                         "☑" "☐"))
-                                                (1+ index)
-                                                (eikonal.focus:truncate-row-label
-                                                 (question-overlay-row-label row)
-                                                 label-columns))
-                                        (+ x 18) (+ row-top 20))))
-    (eikonal.clim:draw-text* pane "↑/↓ 选择 · Enter 确认 · Esc 取消"
-                             (+ x 16) (- (+ y height) 10))))
+            for row-height = (eikonal.focus:picker-index-row-height picker index)
+            for row-top = (+ row-start
+                             (eikonal.focus:picker-row-offset picker index))
+            for row-bottom = (+ row-top row-height)
+            for description = (getf row :description)
+            for has-description = (and description (plusp (length description)))
+            for label-top = (+ row-top
+                               (if has-description
+                                   +question-overlay-description-top+
+                                   0))
+            for label-height = (if has-description
+                                   +question-overlay-description-label-height+
+                                   row-height)
+            for baseline = (%question-overlay-baseline
+                            pane label-style label-top label-height)
+            for kind = (getf row :kind)
+            for marked = (and multi (member index marks))
+            for recommended = (and (eq kind :option) (getf row :recommended))
+            do
+            (when (= index selected)
+              (%question-overlay-fill-rounded
+               pane (+ x 6) (+ row-top 2) (- right 6) (- row-bottom 2)
+               8 selected-bg)
+              (%question-overlay-stroke-rounded
+               pane (+ x 6) (+ row-top 2) (- right 6) (- row-bottom 2)
+               8 selected-border))
+            (let* ((content-x (+ x +question-overlay-padding+))
+                   (badge-x content-x)
+                   (badge-y (+ label-top
+                               (/ (- label-height +question-overlay-badge-size+) 2)))
+                   (label-x (+ content-x +question-overlay-badge-size+ 10)))
+              (if (and multi (eq kind :option))
+                  (let* ((box 16)
+                         (bx (+ badge-x (/ (- +question-overlay-badge-size+ box) 2)))
+                         (by (+ label-top (/ (- label-height box) 2))))
+                    (%question-overlay-fill-rounded
+                     pane bx by (+ bx box) (+ by box) 4
+                     (if marked accent card-bg))
+                    (%question-overlay-stroke-rounded
+                     pane bx by (+ bx box) (+ by box) 4
+                     (if marked accent badge-fg))
+                    (when marked
+                      (eikonal.editor.base:draw-ui-icon
+                       pane :check (+ bx 2) (+ by 2) (- box 4) :ink card-bg)))
+                  (let* ((glyph (format nil "~d" (1+ index)))
+                         (badge-style (%question-overlay-style 0.78 :bold))
+                         (glyph-width (%question-overlay-string-width
+                                       pane glyph badge-style))
+                         (glyph-baseline (%question-overlay-baseline
+                                          pane badge-style badge-y
+                                          +question-overlay-badge-size+)))
+                    (%question-overlay-fill-rounded
+                     pane badge-x badge-y
+                     (+ badge-x +question-overlay-badge-size+)
+                     (+ badge-y +question-overlay-badge-size+) 4 badge-bg)
+                    (eikonal.clim:draw-text*
+                     pane glyph
+                     (+ badge-x
+                        (max 0 (round (- +question-overlay-badge-size+
+                                         glyph-width)
+                                      2)))
+                     glyph-baseline :text-style badge-style :ink badge-fg)))
+              (let* ((row-right (- right +question-overlay-padding+))
+                     (chip-text (and recommended "推荐"))
+                     (chip-style (%question-overlay-style 0.75 :bold))
+                     (chip-width (and chip-text
+                                      (+ (%question-overlay-string-width
+                                          pane chip-text chip-style)
+                                         8)))
+                     (chip-space (if chip-text (+ chip-width 8) 0))
+                     (label (%question-overlay-fit-text
+                             pane (question-overlay-row-display-label row)
+                             label-style
+                             (- row-right label-x chip-space))))
+                (eikonal.clim:draw-text* pane label label-x baseline
+                                         :text-style label-style :ink title-ink)
+                (when has-description
+                  (eikonal.clim:draw-text*
+                   pane (%question-overlay-fit-text
+                         pane description description-style
+                         (max 0 (- row-right label-x)))
+                   label-x
+                   (%question-overlay-baseline
+                    pane description-style
+                    (+ row-top +question-overlay-description-top+
+                       +question-overlay-description-label-height+)
+                    +question-overlay-description-height+)
+                   :text-style description-style :ink muted-ink))
+                (when chip-text
+                  (let* ((chip-x (+ label-x
+                                    (%question-overlay-string-width
+                                     pane label label-style)
+                                    8))
+                         (chip-height 16)
+                         (chip-y (+ label-top
+                                    (round (- label-height chip-height) 2))))
+                    (when (<= (+ chip-x chip-width) row-right)
+                      (%question-overlay-fill-rounded
+                       pane chip-x chip-y (+ chip-x chip-width)
+                       (+ chip-y chip-height) 4 chip-bg)
+                      (eikonal.clim:draw-text*
+                       pane chip-text (+ chip-x 4)
+                       (%question-overlay-baseline
+                        pane chip-style chip-y chip-height)
+                       :text-style chip-style :ink chip-fg))))))))
+    ;; 底部提示：多选多一条「空格 勾选」。
+    (let* ((hint (if multi
+                     "↑/↓ 选择   空格 勾选   Enter 确认   Esc 取消"
+                     "↑/↓ 选择   Enter 确认   Esc 取消"))
+           (hint-style (%question-overlay-style 0.78))
+           (hint-x (+ x +question-overlay-padding+))
+           (hint-top (- bottom +question-overlay-padding+
+                        +question-overlay-footer-height+))
+           (baseline (%question-overlay-baseline
+                      pane hint-style hint-top
+                      +question-overlay-footer-height+)))
+      (eikonal.clim:draw-text*
+       pane (%question-overlay-fit-text
+             pane hint hint-style
+             (- right +question-overlay-padding+ hint-x))
+       hint-x baseline :text-style hint-style :ink muted-ink))))
 
 (defun %question-overlay-card-rect (pane state)
   "卡片在 PANE 坐标里占的那块，夹到可视区内；看不见就 NIL。
@@ -315,10 +553,11 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
          (width (%question-overlay-card-width pane))
          (y (%question-overlay-card-y state pane-height))
          (height (%question-overlay-height state))
-         (left (max 0 x))
-         (top (max 0 y))
-         (right (min pane-width (+ x width)))
-         (bottom (min pane-height (+ y height))))
+         ;; 重画矩形要连右下 3px 的伪阴影一起盖住，否则关框/换选会留下阴影残条。
+         (left (max 0 (- x +question-overlay-shadow+)))
+         (top (max 0 (- y +question-overlay-shadow+)))
+         (right (min pane-width (+ x width +question-overlay-shadow+)))
+         (bottom (min pane-height (+ y height +question-overlay-shadow+))))
     (when (and (< left right) (< top bottom))
       (eikonal.clim:make-bounding-rectangle left top right bottom))))
 
@@ -523,7 +762,9 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                   (<= card-y y (+ card-y height))))
         t
         (let* ((picker (question-overlay-state-picker state))
-               (local-y (- y card-y +question-overlay-padding+ 30))
+               (local-y (- y card-y
+                           +question-overlay-padding+
+                           +question-overlay-header-height+))
                (index (and (>= local-y 0)
                            (eikonal.focus:picker-row-at-y picker local-y)))
                (cursor (question-overlay-state-cursor state))
@@ -543,6 +784,51 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                       (%question-overlay-choose state)))
                 (%question-overlay-choose state)))
           t))))
+
+(defun %question-overlay-hover (state x y)
+  "指针移到卡片上时，把高亮行跟到指针所在的行；只重画旧/新两行。"
+  (let* ((pane (question-overlay-state-pane state))
+         (width (and pane (%question-overlay-card-width pane)))
+         (card-x +question-overlay-margin+)
+         (card-y (and pane
+                      (%question-overlay-card-y
+                       state (eikonal.clim:bounding-rectangle-height pane))))
+         (height (%question-overlay-height state)))
+    (when (and pane
+               (<= card-x x (+ card-x width))
+               (<= card-y y (+ card-y height)))
+      (let* ((picker (question-overlay-state-picker state))
+             (local-y (- y card-y
+                         +question-overlay-padding+
+                         +question-overlay-header-height+))
+             (index (and (>= local-y 0)
+                         (eikonal.focus:picker-row-at-y picker local-y)))
+             (cursor (question-overlay-state-cursor state))
+             (old (%question-overlay-current-index state)))
+        (when (and index (not (eql index old)))
+          (eikonal.focus:cursor-jump
+           cursor
+           (eikonal.focus:make-location
+            :navigable (eikonal.focus:picker-model-navigable picker)
+            :position index
+            :revision 0))
+          (%question-overlay-repaint-row state old)
+          (%question-overlay-repaint-row state index)
+          t)))))
+
+(defmethod eikonal.clim:handle-event ((pane chat-transcript-surface-pane)
+                                      (event eikonal.clim:pointer-motion-event))
+  "问答开着时，指针移动也把高亮行跟到指针所在行（卡片仍是模态）。"
+  (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
+         (pending (and (typep frame 'eikonal) (frame-user-question frame)))
+         (state (and pending (pending-question-pane-state pending))))
+    (if (and state (typep state 'question-overlay-state))
+        (progn
+          (%question-overlay-hover state
+                                   (eikonal.clim:pointer-event-x event)
+                                   (eikonal.clim:pointer-event-y event))
+          t)
+        (if (next-method-p) (call-next-method) nil))))
 
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-surface-pane)
                                       (event eikonal.clim:pointer-button-press-event))
@@ -581,13 +867,39 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
 :question modal binding（event-target = 转录像格），不再直接 setf port focus。"
   (let* ((pane (eikonal.editor.chat:chat-surface-pane frame))
          (multi (getf question :multi-select))
+         (recommended (recommended-option-indices question))
+         (descriptions (option-descriptions question))
          (rows (if multi
                    (append (loop for label in labels
-                                 collect (list :label label :kind :option))
+                                 for option-index from 0
+                                 collect (multiple-value-bind
+                                             (display-label recommended-p)
+                                             (parse-recommended-label label)
+                                           (declare (ignore recommended-p))
+                                           (list :label label
+                                                 :display-label display-label
+                                                 :description
+                                                 (nth option-index descriptions)
+                                                 :kind :option
+                                                 :recommended
+                                                 (not (null (member option-index
+                                                                    recommended))))))
                            (list (list :label "确认" :kind :confirm)
                                  (list :label "取消" :kind :cancel)))
                    (append (loop for label in labels
-                                 collect (list :label label :kind :option))
+                                 for option-index from 0
+                                 collect (multiple-value-bind
+                                             (display-label recommended-p)
+                                             (parse-recommended-label label)
+                                           (declare (ignore recommended-p))
+                                           (list :label label
+                                                 :display-label display-label
+                                                 :description
+                                                 (nth option-index descriptions)
+                                                 :kind :option
+                                                 :recommended
+                                                 (not (null (member option-index
+                                                                    recommended))))))
                            (list (list :label +question-custom-label+ :kind :custom)
                                  (list :label "取消" :kind :cancel)))))
          (list-rows (coerce (loop for row in rows
@@ -599,6 +911,20 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
                             'vector))
          (navigable (eikonal.focus:make-list-navigable :rows list-rows
                                                        :wrap-p t))
+         (row-height
+           (lambda (list-row)
+             (let* ((index (or (eikonal.focus:list-row-source-index list-row) 0))
+                    (row (nth index rows))
+                    (description (getf row :description)))
+               (if (and description (plusp (length description)))
+                   +question-overlay-description-row-height+
+                   +question-overlay-row-height+))))
+         (viewport-height
+           (loop for row in rows
+                 sum (if (and (getf row :description)
+                              (plusp (length (getf row :description))))
+                         +question-overlay-description-row-height+
+                         +question-overlay-row-height+)))
          (cursor (make-instance 'eikonal.focus:list-cursor
                                 :location (eikonal.focus:make-location
                                            :navigable navigable
@@ -607,8 +933,8 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
          (picker (eikonal.focus:make-picker-model
                   :source navigable
                   :cursor cursor
-                  :row-height +question-overlay-row-height+
-                  :viewport-height (* +question-overlay-row-height+ (length rows))
+                  :row-height row-height
+                  :viewport-height viewport-height
                   :width 400))
          (state (%make-question-overlay-state :frame frame
                                               :pending pending

@@ -77,19 +77,26 @@
   (pane-state nil)
   (card-appended-p nil))
 
-(defun option-labels (question)
-  "QUESTION 的选项标签，一个字符串列表。
+(defun %question-options-vector (question)
+  "QUESTION 的 :OPTIONS 收成 vector；形状由后端定，list/vector/nil 都认。
 
-  `:OPTIONS' 的**形状不是我们定的**：后端（harness 的 tool-ask-user / 审批）有的是
-  vector，有的是 list。以前这里写死 `across'，碰到 list 就
-  `The value (...) is not of type VECTOR' 从 `%APPEND-QUESTION-CARD' 一路炸出去，
-  被 COM-ANSWER-USER-QUESTION 的 handler-case 咽掉，界面上只剩半张卡片、键全部
-  没有路由 —— 用户看到的就是「选择框弹出来然后卡死」。这里收成「任何序列都行」。"
-  (loop for option across (etypecase (getf question :options)
-                            (null #())
-                            (vector (getf question :options))
-                            (list (coerce (getf question :options) 'vector)))
+  以前各处写死 `across'，碰到 list 就 `The value (...) is not of type VECTOR'
+  从 `%APPEND-QUESTION-CARD' 一路炸出去，被 COM-ANSWER-USER-QUESTION 的
+  handler-case 咽掉，界面上只剩半张卡片、键全部没有路由。"
+  (etypecase (getf question :options)
+    (null #())
+    (vector (getf question :options))
+    (list (coerce (getf question :options) 'vector))))
+
+(defun option-labels (question)
+  "QUESTION 的选项标签，一个字符串列表。"
+  (loop for option across (%question-options-vector question)
         collect (getf option :label)))
+
+(defun option-descriptions (question)
+  "QUESTION 每个选项的说明（缺省 NIL）；与 OPTION-LABELS 一一对应。"
+  (loop for option across (%question-options-vector question)
+        collect (getf option :description)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 推荐项：**标签里的约定**，不是协议字段（2026-12-07）
@@ -237,4 +244,3 @@ ANSWERS 是 `ANSWER-REQUEST-IN-PANEL` 收集的那种 plist 列表（`:ID` `:SEL
 ;;; ---------------------------------------------------------------------------
 ;;; frame 线程上读一个答案（↑/↓/回车/Esc）
 ;;; ---------------------------------------------------------------------------
-

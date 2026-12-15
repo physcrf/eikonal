@@ -78,6 +78,18 @@
               (search "1)" text)))
        "list / vector 两种容器都要认；正文只写问题不抄选项")
 
+;; 选项说明（2026-12-15）：`:OPTIONS' 里的 :DESCRIPTION 与标签一一对应，
+;; 选择框按行高把它画在标签下面（缺省 NIL 不影响纯选项）。
+(check "选项说明与标签一一对应"
+       (equal '("说明甲" nil "说明丙")
+              (ignore-errors
+                (eikonal.editor.chat::option-descriptions
+                 (list :options
+                       (list (list :label "甲" :description "说明甲")
+                             (list :label "乙")
+                             (list :label "丙" :description "说明丙"))))))
+       "缺说明的选项给 NIL，list / vector 两种容器都要认")
+
 (unwind-protect
      (progn
        (setf *process*
