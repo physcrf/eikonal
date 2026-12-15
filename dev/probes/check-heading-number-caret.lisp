@@ -157,7 +157,19 @@
                         (and (null (getf prev :prefix))
                              (equalp (getf prev :path) #(5))
                              (eql 0 (getf prev :offset)))
-                        (brief prev)))))
+                        (brief prev)))
+               ;; 从上一行末尾按右 → 先盖住编号（经过），再右回文字开头
+               (seed pane start)
+               (press pane :left)
+               (press pane :left)
+               (let ((enter (press pane :right)))
+                 (check "从上一行末尾按右 → 先盖住编号 2（经过，右键不再跳过编号）"
+                        (and (eql 0 (getf enter :prefix)) (same-p enter at-text))
+                        (brief enter))
+                 (let ((out (press pane :right)))
+                   (check "盖住 2 再按右 → 回到文字开头"
+                          (and (null (getf out :prefix)) (same-p out at-text))
+                          (brief out))))))
 
            ;; --- "1.1 "：三个可见字符，三个停靠位 ---
            (when multi

@@ -662,29 +662,42 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
 (defun document-surface-prefix-target (pane direction)
   "光标在行首**生成前缀**（节号、列表圆点）里的左右移动目标。
 
-Returns (values MODE STOP): :STOP changes only the prefix cell, :ENTER walks left
-from the first text cell into the prefix, NIL means ordinary character movement.
-CM3 T2/T3: the prefix box comes from the content-line index.
+Returns (values MODE STOP POSITION): :STOP changes only the prefix cell, :ENTER
+moves into the prefix (from the rightmost text cell going :left, or from the
+previous line's end going :right), NIL means ordinary character movement.
+POSITION is the document position to write when it differs from the caret
+(entering from the left), otherwise NIL.
 
 前缀字符和普通字符一样逐个停：光标块盖住那个字符，只是不能编辑。\"2.1 \" 的停靠位
 是 2、.、1 三格；空白格（编号后的空格）不单独停一格——盖住它只有几像素宽，看着
 像没动（用户 2026-12-15）。从文字开头按左先盖最后一个编号字符，再按左逐个走过前
-面的编号字符，走完才回到上一行末尾（上一节末尾）；往右对称，最后一个编号字符再
-往右回到文字开头。"
-  (let ((stop (eikonal.editor.surface:document-surface-caret-prefix pane))
-        (layout (document-surface-layout pane))
-        (caret (eikonal.editor.surface:document-surface-caret pane)))
-    (when (and layout caret (member direction '(:left :right)))
-      (let* ((line (eikonal.typesetting:layout-line-index layout caret))
-             (prefix (and line
-                          (eikonal.typesetting:content-line-prefix line)))
-             (stops (and prefix
-                         (let ((string (eikonal.typesetting:text-box-string prefix)))
-                           (loop for index below (length string)
-                                 unless (member (char string index)
-                                                '(#\Space #\Tab #\Newline #\Return))
-                                   collect index)))))
-        (when stops
+面的编号字符，走完才回到上一行末尾（上一节末尾）；从上一行末尾按右先盖最左的编号
+字符（经过），再按右逐个走过，走完回到文字开头。"
+  (flet ((stops-of (prefix)
+           (and prefix
+                (let ((string (eikonal.typesetting:text-box-string prefix)))
+                  (loop for index below (length string)
+                        unless (member (char string index)
+                                       '(#\Space #\Tab #\Newline #\Return))
+                          collect index)))))
+    (let ((stop (eikonal.editor.surface:document-surface-caret-prefix pane))
+          (layout (document-surface-layout pane))
+          (caret (eikonal.editor.surface:document-surface-caret pane)))
+      (when (and layout caret (member direction '(:left :right)))
+        (let* ((affinity (document-surface-caret-affinity pane))
+               ;; 落在块路径上的缝隙先折成块内第一叶（和 CARET-CELL 同一条规则），
+               ;; 否则「就在标题行首」的判断会因为块/叶两种路径对不上而漏掉前缀。
+               (cell (eikonal.typesetting:caret-cell layout caret affinity))
+               (caret-position (eikonal.typesetting:caret-cell-position cell))
+               (line (eikonal.typesetting:layout-line-index
+                      layout caret-position
+                      (eikonal.typesetting:caret-cell-side cell)))
+               (prefix (and line
+                            (eikonal.typesetting:content-line-prefix line)))
+               (stops (stops-of prefix))
+               (line-start (and line
+                                (eikonal.typesetting:line-box-start-position
+                                 (eikonal.typesetting:content-line-line line)))))
           (cond
             (stop
              (let ((previous (find-if (lambda (index) (< index stop))
@@ -693,17 +706,35 @@ CM3 T2/T3: the prefix box comes from the content-line index.
                (ecase direction
                  ;; 往左：上一个编号字符；已在最左一个（编号左缘）就交给普通字符移动
                  ;; （上一行末尾 = 上一节末尾）。
-                 (:left (and previous (values :stop previous)))
+                 (:left (and previous (values :stop previous nil)))
                  ;; 往右：下一个编号字符；已在最右一个就离开前缀回到文字开头。
                  (:right (if next
-                             (values :stop next)
-                             (values :stop nil))))))
-            ((and (eq direction :left)
-                  (eikonal.document:position=
-                   caret
-                   (eikonal.typesetting:line-box-start-position
-                    (eikonal.typesetting:content-line-line line))))
-             (values :enter (car (last stops))))))))))
+                             (values :stop next nil)
+                             (values :stop nil nil))))))
+            ((and stops (eq direction :left) line-start
+                  (eikonal.document:position= caret-position line-start))
+             (values :enter (car (last stops)) nil))
+            ((eq direction :right)
+             ;; 从上一行末尾进入带编号的行：先盖住最左的编号字符，再往右逐个经过；
+             ;; 否则右键直接落到文字开头，整段编号被跳过（用户 2026-12-15）。
+             (let* ((next-cell (eikonal.typesetting:caret-cell-next layout cell)))
+               (when next-cell
+                 (let* ((next-position
+                          (eikonal.typesetting:caret-cell-position next-cell))
+                        (next-side (eikonal.typesetting:caret-cell-side next-cell))
+                        (next-line (eikonal.typesetting:layout-line-index
+                                    layout next-position next-side))
+                        (next-prefix (and next-line
+                                          (eikonal.typesetting:content-line-prefix
+                                           next-line)))
+                        (next-stops (stops-of next-prefix))
+                        (next-start (and next-line
+                                         (eikonal.typesetting:line-box-start-position
+                                          (eikonal.typesetting:content-line-line
+                                           next-line)))))
+                   (when (and next-stops next-start
+                              (eikonal.document:position= next-position next-start))
+                     (values :enter (first next-stops) next-position))))))))))))
 
 (defun document-surface-move-caret (pane direction)
   "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标。
@@ -715,12 +746,13 @@ CM3 T2/T3: the prefix box comes from the content-line index.
 行首生成前缀（节号、圆点）里的字符位没有对应的文档位置，左右在那里只挪
 `DOCUMENT-SURFACE-CARET-PREFIX`；离开前缀才回到普通字符移动。
 "
-  (multiple-value-bind (mode stop)
+  (multiple-value-bind (mode stop position)
       (document-surface-prefix-target pane direction)
     (cond
       (mode
        (eikonal.editor.surface:document-surface-apply-caret
-        pane (eikonal.editor.surface:document-surface-caret pane)
+        pane (or position
+                 (eikonal.editor.surface:document-surface-caret pane))
         :direction direction
         :prefix stop))
       (t
