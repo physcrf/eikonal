@@ -18,13 +18,44 @@
     directory))
 
 (defmacro with-state-directory ((variable) &body body)
-  "Run BODY with EIKONAL_STATE_DIR = a fresh directory; delete it afterwards."
+  "Run BODY with EIKONAL_STATE_DIR = a fresh directory; delete it afterwards.
+
+Also snapshot and restore the global chat registry/store state.  Some store tests call
+CHAT-STORE-LOAD-SESSION-FILES, which registers the loaded session in *CHAT-SESSIONS*
+(and may mark it dirty in the store).  If that temp-anchored session survives the
+test, the next CHAT-STORE-SAVE after the macro restores EIKONAL_STATE_DIR writes it
+into the user's real ~/.eikonal.d/chats (as workspace-<hash>/round-trip.sexp plus a
+workspace record) — exactly what happened when the chat tests ran in the live image.
+Restore the registry before restoring EIKONAL_STATE_DIR so a concurrent save cannot
+see the test sessions under the real state directory."
   `(let* ((,variable (temp-state-directory))
-          (old (uiop:getenv "EIKONAL_STATE_DIR")))
+          (old (uiop:getenv "EIKONAL_STATE_DIR"))
+          (old-sessions (copy-list eikonal.chat::*chat-sessions*))
+          (old-dirty-p eikonal.chat::*chat-store-dirty-p*)
+          (old-loaded-p eikonal.chat::*chat-store-loaded-p*)
+          (old-dirty (make-hash-table :test #'eq)))
+     (bt:with-lock-held (eikonal.chat::*chat-store-dirty-lock*)
+       (maphash (lambda (session value)
+                  (setf (gethash session old-dirty) value))
+                eikonal.chat::*chat-store-dirty-sessions*))
      (unwind-protect
           (progn
             (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring ,variable))
             ,@body)
+       ;; Restore global chat state before EIKONAL_STATE_DIR, so any save that runs
+       ;; while the env is being restored cannot write test sessions into the real
+       ;; state directory.
+       (bt:with-lock-held (eikonal.chat::*chat-sessions-lock*)
+         (setf eikonal.chat::*chat-sessions* old-sessions))
+       (bt:with-lock-held (eikonal.chat::*chat-store-dirty-lock*)
+         (clrhash eikonal.chat::*chat-store-dirty-sessions*)
+         (maphash (lambda (session value)
+                    (setf (gethash session
+                                   eikonal.chat::*chat-store-dirty-sessions*)
+                          value))
+                  old-dirty))
+       (setf eikonal.chat::*chat-store-dirty-p* old-dirty-p
+             eikonal.chat::*chat-store-loaded-p* old-loaded-p)
        (if old
            (setf (uiop:getenv "EIKONAL_STATE_DIR") old)
            (sb-posix:unsetenv "EIKONAL_STATE_DIR"))
