@@ -201,8 +201,11 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
 差平移（`COPY-AREA`），把露出的窄条重画，再把 retained history 平移到新位置；
 后续 expose/整块重画复用这页。光标旧像素会跟着搬走，所以把它搬到的位置也重画掉。
 
-只接受最窄的情形：无选区、无浮层、滚动条没显示、没有别的 decoration、页仍在
-同一 retained window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块刷新。"
+只接受最窄的情形：无选区、无浮层、没有别的 decoration、页仍在同一 retained
+window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块刷新。指针在窗格内
+也可以走（走完会同步滚动条 thumb，见末尾）。
+不依赖 BACKGROUND-PAINTER：主编辑区没有背景层时，擦底后的露出带由 DISPLAY 自己
+画正文；聊天转录只是多了一层气泡/卡片背景。"
   (let* ((width (round (eikonal.clim:bounding-rectangle-width pane)))
          (height (round (eikonal.clim:bounding-rectangle-height pane)))
          (delta (- new-scroll old-scroll)))
@@ -213,14 +216,10 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
                old-rect new-rect
                (eql old-scroll (document-surface-content-record-scroll pane))
                (document-surface-retained-page-p pane)
-               (document-surface-background-painter pane)
-               (null (document-surface-mark pane))
-               (null (document-surface-selection pane))
                (null (document-surface-overlay-painter pane))
-               (not (document-surface-pointer-inside-p pane))
                (every (lambda (decoration)
                         (member (eikonal.clim:decoration-role decoration)
-                                '(:caret :caret-inactive)))
+                                '(:selection :caret :caret-inactive)))
                       (eikonal.clim:pane-decorations pane)))
       (multiple-value-bind (old-x1 old-y1 old-x2 old-y2)
           (eikonal.clim:bounding-rectangle* old-rect)
@@ -271,6 +270,11 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
                               (document-surface-caret-repaint-deferred-p pane) nil)
                         (eikonal.clim.render:note-sheet-region-painted
                          pane (eikonal.clim:sheet-region pane)))))
+                  ;; 指针在窗格里时滚动条可见；快路只搬了正文像素，滚条 thumb 的
+                  ;; 位置要跟着滚动量走（它不在正文输出记录里，不能靠 translate）。
+                  (when (eikonal.editor.surface:document-surface-pointer-inside-p pane)
+                    (when (fboundp 'document-surface-update-scrollbar-value)
+                      (document-surface-update-scrollbar-value pane)))
                   t)
               (error ()
                 ;; 半途失败：退回整块刷新，别让窗格停在半新半旧的像素上。
@@ -659,8 +663,12 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
   "光标在行首**生成前缀**（节号、列表圆点）里的左右移动目标。
 
 Returns (values MODE STOP): :STOP changes only the prefix cell, :ENTER walks left
-from the first text cell into the last prefix cell, NIL means ordinary character
-movement.  CM3 T2/T3: the prefix box comes from the content-line index.
+from the first text cell into the prefix, NIL means ordinary character movement.
+CM3 T2/T3: the prefix box comes from the content-line index.
+
+前缀只有一个停靠位（下标 0 = 编号/圆点的左缘，表示「光标在编号外面」）。以前按
+字符位逐个停（\"1 \" 两格）：从文字开头按左先落在空格那格，和文字开头只差几像素
+看着像没动，要多按一次左、再按两次右才回到原位（用户 2026-12-15）。
 "
   (let ((stop (eikonal.editor.surface:document-surface-caret-prefix pane))
         (layout (document-surface-layout pane))
@@ -670,18 +678,19 @@ movement.  CM3 T2/T3: the prefix box comes from the content-line index.
              (prefix (and line
                           (eikonal.typesetting:content-line-prefix line))))
         (when prefix
-          (let ((count (length (eikonal.typesetting:text-box-string prefix))))
-            (cond
-              (stop
-               (ecase direction
-                 (:left (if (plusp stop) (values :stop (1- stop)) nil))
-                 (:right (values :stop (and (< (1+ stop) count) (1+ stop))))))
-              ((and (eq direction :left)
-                    (eikonal.document:position=
-                     caret
-                     (eikonal.typesetting:line-box-start-position
-                      (eikonal.typesetting:content-line-line line))))
-               (values :enter (max 0 (1- count)))))))))))
+          (cond
+            (stop
+             (ecase direction
+               ;; 往右离开前缀：回到文字开头（文档位置没变，只是不再停在前缀里）。
+               (:right (values :stop nil))
+               ;; 往左离开前缀：交给普通字符移动（上一段末尾）。
+               (:left nil)))
+            ((and (eq direction :left)
+                  (eikonal.document:position=
+                   caret
+                   (eikonal.typesetting:line-box-start-position
+                    (eikonal.typesetting:content-line-line line))))
+             (values :enter 0))))))))
 
 (defun document-surface-move-caret (pane direction)
   "按 DIRECTION（:LEFT / :RIGHT / :UP / :DOWN）移动光标。
