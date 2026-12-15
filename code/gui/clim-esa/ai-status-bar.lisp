@@ -586,24 +586,19 @@ the current state anyway, so dropping the nested pass loses nothing."
                               :value key))))
 
 (defun chat-persona-choice-items (session)
-  "身份选择卡的条目：auto + 全部登记身份；当前项带 :CURRENT-P。"
-  (let* ((current (eikonal.chat:chat-session-persona session))
-         (items
-           (cons
-            (list :label "auto" :value nil
-                  :description "按当前页面推断；推不出用部署默认"
-                  :current-p (null current))
-            (loop for name in (rest (eikonal.chat:chat-persona-names))
-                  for key = (eikonal.chat:chat-persona-from-name name)
-                  when (eikonal.chat:chat-persona-p key)
-                    collect (list :label (or (eikonal.chat:chat-persona-label key)
-                                             name)
-                                  :value key
-                                  :description
-                                  (or (eikonal.chat:chat-persona-summary key)
-                                      "")
-                                  :current-p (eq current key))))))
-    items))
+  "身份选择卡的条目：全部登记身份；当前项带 :CURRENT-P。
+用户 2026-12-15：身份卡片里去掉了 auto 项，只列身份本身。"
+  (let ((current (eikonal.chat:chat-session-persona session)))
+    (loop for name in (rest (eikonal.chat:chat-persona-names))
+          for key = (eikonal.chat:chat-persona-from-name name)
+          when (eikonal.chat:chat-persona-p key)
+            collect (list :label (or (eikonal.chat:chat-persona-label key)
+                                     name)
+                          :value key
+                          :description
+                          (or (eikonal.chat:chat-persona-summary key)
+                              "")
+                          :current-p (eq current key)))))
 
 (defun chat-persona-choice-default-index (items)
   (or (position-if #'chooser-item-current-p items) 0))

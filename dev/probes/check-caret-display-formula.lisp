@@ -75,12 +75,14 @@
   (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
     (multiple-value-bind (x y ascent descent w)
         (eikonal.editor.surface::document-surface-caret-metrics pane)
-      (declare (ignore y ascent descent))
+      (declare (ignore y))
       (list :index (and caret (eikonal.document:document-position-index caret))
             :offset (and caret (eikonal.document:document-position-offset caret))
             :internal (and caret (eikonal.document:document-position-internal caret))
             :side (eikonal.editor.surface:document-surface-caret-affinity pane)
-            :x x :width w))))
+            :x x :width w
+            :blank (eikonal.editor.surface:document-surface-blank-caret-width
+                    pane ascent descent)))))
 
 (defun seed-caret (session pane index offset)
   (setf (eikonal.base:view-state-caret (eikonal.base:session-view-state session))
@@ -130,8 +132,9 @@
                   (on-object (seed-caret session pane 1 0))
                   (text-cell (seed-caret session pane 0 0))
                   (after-object (seed-caret session pane 2 0)))
-             (check "公式节点上的光标是 2px 窄条，不是实心方块"
-                    (eql 2 (getf on-object :width))
+             (check "公式节点上的光标是默认半角字符宽（不是 2px 细条）"
+                    (and (eql (getf on-object :width) (getf on-object :blank))
+                         (> (getf on-object :width) 2))
                     (brief on-object))
              (check "普通文字格的光标仍是字符格宽（不是 2px 窄条）"
                     (and (plusp (getf text-cell :width))
@@ -148,8 +151,9 @@
                (check "从左边来：先停在公式左缘（光标在公式外面，不进公式）"
                       (and (outside-p left) (null (getf left :side)))
                       (brief left))
-               (check "左缘是 2px 细竖条"
-                      (eql 2 (getf left :width))
+               (check "左缘是默认半角字符宽（不是 2px 细竖条）"
+                      (and (eql (getf left :width) (getf left :blank))
+                           (> (getf left :width) 2))
                       (brief left))
                (check "在左缘再按一次右键才进入公式环境"
                       (not (null (getf inside :internal)))

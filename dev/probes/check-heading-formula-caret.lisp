@@ -7,7 +7,7 @@
 ;;; mnd.eikon 的 2.1 标题内容是行内公式 G，不是文字：
 ;;;   (block-page :heading (list (math-formula ... :style :inline)) :attributes (:level 2))
 ;;; 公式是标题块的孩子（文档位置路径 #(block 0)）。光标停在它左/右边界时：
-;;;   * 必须认成行内对象旁的光标：2px 细竖条（不再退化成 6px 空白宽方块盖住 G）；
+;;;   * 必须认成行内对象旁的光标：宽度默认英文半角字符宽（用户 2026-12-15，不用 2px 细条）；
 ;;;   * INLINE-OBJECT-AT-CARET / BEFORE-CARET 也要认出块内对象（Enter/方向键进公式）。
 ;;; 旧代码只看顶层节点下标（拿到的是块节点），两条都失败。
 
@@ -73,6 +73,8 @@
       (list :path (and caret (eikonal.document:document-position-path caret))
             :offset (and caret (eikonal.document:document-position-offset caret))
             :x x :y y :width width :character character :style style
+            :blank (eikonal.editor.surface:document-surface-blank-caret-width
+                    pane ascent descent)
             :adjacent (and (eikonal.editor.surface::document-surface-inline-object-adjacent-p
                             pane)
                            t)
@@ -159,8 +161,9 @@
                  (check "左边界：光标认成行内对象旁（adjacent/on-line）"
                         (and (getf left :adjacent) (getf left :on-line))
                         (brief left))
-                 (check "左边界：光标是 2px 细竖条（非 6px 空白宽方块）"
-                        (eql 2 (getf left :width))
+                 (check "左边界：光标宽 = 默认半角字符宽（不是 2px 细竖条）"
+                        (and (eql (getf left :width) (getf left :blank))
+                             (> (getf left :width) 2))
                         (brief left))
                  (check "左边界：INLINE-OBJECT-AT-CARET 认出块内公式"
                         (getf left :object)
@@ -168,8 +171,9 @@
                  (check "右边界：BEFORE-CARET 认出块内公式"
                         (getf right :before)
                         (brief right))
-                 (check "右边界：光标也是 2px 细竖条"
-                        (eql 2 (getf right :width))
+                 (check "右边界：光标宽 = 默认半角字符宽（不是 2px 细竖条）"
+                        (and (eql (getf right :width) (getf right :blank))
+                             (> (getf right :width) 2))
                         (brief right))))))
       (ignore-errors (eikonal.clim:frame-exit frame)))))
 

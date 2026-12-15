@@ -345,15 +345,11 @@ X 或 Y 算不出来时返回 NIL（空版面、没有 caret）。"
           (when (and x y)
             (multiple-value-bind (cell-width character style)
                 (document-surface-caret-cell layout index offset side caret prefix)
-              (let ((width
-                      (cond
-                        ((and (eikonal.editor.surface:document-surface-inline-object-adjacent-p
-                               pane)
-                              (document-surface-object-on-caret-line-p pane))
-                         2)
-                        ((and cell-width (plusp cell-width)) cell-width)
-                        (t (document-surface-blank-caret-width
-                            pane ascent descent)))))
+              ;; 用户 2026-12-15：光标默认就是英文半角字符宽度 —— 行内对象旁边也不再用
+              ;; 2px 细竖条，统一落到 BLANK-CARET-WIDTH（半角字符宽，行高一半封顶）。
+              (let ((width (cond ((and cell-width (plusp cell-width)) cell-width)
+                                 (t (document-surface-blank-caret-width
+                                     pane ascent descent)))))
                 (values caret (and side :next) x y ascent descent width
                         character style prefix)))))))))
 
