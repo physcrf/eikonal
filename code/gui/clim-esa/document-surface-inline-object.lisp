@@ -67,14 +67,23 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
                (or before
                    (let ((node (and (< index count)
                                     (doc:document-node-at document index))))
-                     (when (and node
-                                (eq (doc:node-kind node) :text)
-                                (= offset (length (doc:node-text node)))
-                                (< (1+ index) count)
-                                (eq (doc:node-kind
-                                     (doc:document-node-at document (1+ index)))
-                                    :inline-object))
-                       (1+ index))))))
+                     (cond
+                       ;; 光标**压在**对象节点上（文档光标就在这一格）：对象自己就是
+                       ;; 这一行的内容，所以它也在光标这一行上。少了这一条，行间
+                       ;; （display）公式左缘的光标落回实心方块，正好盖住公式第一个
+                       ;; 字形（用户 2026-12-15）。
+                       ((and node
+                             (eq (doc:node-kind node) :inline-object)
+                             (zerop offset))
+                        index)
+                       ((and node
+                             (eq (doc:node-kind node) :text)
+                             (= offset (length (doc:node-text node)))
+                             (< (1+ index) count)
+                             (eq (doc:node-kind
+                                  (doc:document-node-at document (1+ index)))
+                                 :inline-object))
+                        (1+ index)))))))
         (when wanted
           (let ((line (eikonal.typesetting:layout-line-index layout caret)))
             (when line
