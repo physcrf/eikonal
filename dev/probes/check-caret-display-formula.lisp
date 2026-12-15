@@ -168,6 +168,20 @@
                                (>= (getf out :x) (+ (getf left :x) width))))
                         (format nil "lx=~,2f rx=~,2f boxw=~,2f"
                                 (getf left :x) (getf out :x) (object-box-width pane)))
+                 ;; 擦除/重画矩形必须覆盖真实绘制的右缘细光标；否则增量重画把
+                 ;; 损坏区算到对象左缘，屏幕上根本停不出这个位置（用户 2026-12-15）。
+                 (check "右缘停靠位的光标矩形覆盖真实右缘细光标（不是对象左缘）"
+                        (let* ((rect (eikonal.editor.surface::document-surface-caret-rect pane))
+                               (x1 (and rect (eikonal.clim:bounding-rectangle-min-x rect)))
+                               (x2 (and rect (eikonal.clim:bounding-rectangle-max-x rect)))
+                               (mx (getf out :x)))
+                          (and rect mx (< x1 mx) (<= mx x2)
+                               (< (- x2 x1) 40)))
+                        (format nil "metrics-x=~,2f rect=~s"
+                                (getf out :x)
+                                (let ((rect (eikonal.editor.surface::document-surface-caret-rect pane)))
+                                  (and rect (multiple-value-list
+                                             (eikonal.clim:bounding-rectangle* rect))))))
                  (let ((next (press pane :right)))
                    (check "从右缘再按右键：走到下一个缝隙（下一段行首）"
                           (and next (= 2 (getf next :index))

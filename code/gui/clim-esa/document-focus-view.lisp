@@ -64,17 +64,33 @@
              (offset (doc:document-position-offset position))
              (scroll (or (and state (base:view-state-scroll state)) 0))
              (draw-y (document-surface-content-origin-y scroll)))
-        (multiple-value-bind (x y ascent descent)
-            (document-surface-caret-pixels
-             pane layout index offset nil position)
-          (when (and x y)
-            (let* ((width (%document-focus-view-caret-width
-                           pane layout index offset position ascent descent))
-                   (height (+ (or ascent 0) (or descent 0))))
-              (eikonal.focus:make-geometry-rect
-               :rect (eikonal.focus:make-rect x (+ y draw-y) width height)
-               :space :content
-               :role :caret))))))))
+        ;; 查询的位置就是 PANE 当前光标时，几何必须与绘制/擦除用的
+        ;; `DOCUMENT-SURFACE-RESOLVE-CARET` 完全一致：行内对象右缘停靠位
+        ;; （affinity `:AFTER`）的 x 与 2px 窄条宽度只在那里解析。少了这一条，
+        ;; 擦除矩形落到对象左缘，真实画在右缘的细光标刷不出来（用户
+        ;; 2026-12-15：「行间公式最右边没有位置可以停留，直接到下一行」）。
+        (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
+               (current-p (and caret
+                               (eql index (doc:document-position-index caret))
+                               (eql offset (doc:document-position-offset caret)))))
+          (multiple-value-bind (x y ascent descent width)
+              (if current-p
+                  (multiple-value-bind (ignored side rx ry ra rd rw)
+                      (document-surface-resolve-caret pane :layout layout)
+                    (declare (ignore ignored side))
+                    (values rx ry ra rd rw))
+                  (multiple-value-bind (px py pa pd)
+                      (document-surface-caret-pixels
+                       pane layout index offset nil position)
+                    (values px py pa pd
+                            (and px (%document-focus-view-caret-width
+                                     pane layout index offset position pa pd)))))
+            (when (and x y width)
+              (let ((height (+ (or ascent 0) (or descent 0))))
+                (eikonal.focus:make-geometry-rect
+                 :rect (eikonal.focus:make-rect x (+ y draw-y) width height)
+                 :space :content
+                 :role :caret)))))))))
 
 (defmethod eikonal.focus:view-cursor-geometry ((view document-focus-view)
                                                cursor)
@@ -276,7 +292,16 @@ does not duplicate the draw code."
       (declare (ignore x1 x2))
       (let ((*document-surface-clip-band*
               (and y1 y2 (cons y1 y2))))
-        (document-surface-display (eikonal.clim:pane-frame pane) pane)))))
+        ;; **这里自己把介质裁到 REGION**：投影 mixin 的 `HANDLE-REPAINT :AROUND`
+        ;; 在版面失效时直接调 `PROJECTION-DRAW`，不像 damage 队列那样先设 medium
+        ;; 裁剪区。聊天的背景绘制器按整块气泡填色，不裁就会盖掉暴露区之外的用户
+        ;; 气泡文字（2026-12-14 用户报「输入内容之后蓝色气泡的字符显示时断时续」；
+        ;; 活窗记录里正是 `clip=+everywhere+`、`band=(0 . 1)` 那一次）。damage 队列
+        ;; 与 HANDLE-REPAINT 的主方法已经设过裁剪切，这里的交集是幂等的。
+        (if region
+            (eikonal.clim:with-drawing-clip (pane region)
+              (document-surface-display (eikonal.clim:pane-frame pane) pane))
+            (document-surface-display (eikonal.clim:pane-frame pane) pane))))))
 
 (defmethod eikonal.clim:projection-hit-test ((pane document-surface-pane) x y)
   "窗格坐标 → interaction-target（value 是 cursor）；与 view-location-geometry 互逆。
