@@ -27,6 +27,15 @@
   (declare (ignore pane))
   nil)
 
+(defmethod eikonal.editor.surface::document-surface-body-padding ((pane eikonal.editor.chat:chat-input-pane))
+  "输入框内容的内边距比正文留白小一档。
+
+原来卡片边框到字是 5px（1 边框 + 4 圆角垫）+ 15px（UI-BODY-PADDING）= 20px，
+用户 2026-12-15 报「输入框输入位置离边框距离稍微大了一点」。10 个设计像素 = 7px，
+边框到字 12px，和常见的 composer 内边距一致。"
+  (declare (ignore pane))
+  (round (* 10 *ui-scale*)))
+
 (defun chat-input-after-edit (frame)
   "编辑之后：光标跟着走、重画输入框。"
   (let ((pane (frame-chat-input frame)))

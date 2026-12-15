@@ -446,7 +446,7 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
   (let ((width (with-noted-errors ()
                  (round (eikonal.clim:bounding-rectangle-width pane))))
         (left (eikonal.editor.surface:document-surface-content-origin-x pane))
-        (right (+ (ui-body-padding)
+        (right (+ (document-surface-body-padding pane)
                   (or (document-surface-measure-offset pane) 0))))
     (and width
          (> width (+ left right))

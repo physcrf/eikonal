@@ -129,7 +129,7 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
               (eikonal.clim:bounding-rectangle* region)
             (let* ((pane-x (document-surface-content-origin-x pane))
                    (draw-y (document-surface-content-origin-y
-                            (base:view-state-scroll state)))
+                            (base:view-state-scroll state) pane))
                    (left (+ pane-x x1))
                    (top (+ draw-y y1))
                    (right (+ pane-x x2))
@@ -173,7 +173,7 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
          (range (and start end (eikonal.editor.surface:%document-surface-ordered-range start end))))
     (when (and layout range (not (doc:range-empty-p range)))
       (let ((draw-y (document-surface-content-origin-y
-                     (base:view-state-scroll state))))
+                     (base:view-state-scroll state) pane)))
         (loop for (x y width height)
                 in (eikonal.typesetting:layout-selection-rects layout range)
               when (and (plusp width) (plusp height))

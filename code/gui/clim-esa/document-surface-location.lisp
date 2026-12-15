@@ -74,9 +74,18 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
             0))
       0))
 
+(defgeneric document-surface-body-padding (pane)
+  (:documentation
+   "PANE 内容区四周的留白（像素）。默认是 UI 的正文留白 UI-BODY-PADDING；
+   自带边框的窗格（聊天输入框）覆盖成自己的内边距（用户 2026-12-15：输入框里
+   的字离边框距离稍远）。")
+  (:method ((pane t))
+    (declare (ignore pane))
+    (ui-body-padding)))
+
 (defun document-surface-base-content-origin-x (&optional pane)
   "左留白 + 行号列；不含版心居中偏移。"
-  (+ (ui-body-padding)
+  (+ (document-surface-body-padding pane)
      (if pane (document-surface-gutter-width pane) 0)))
 
 (defun document-surface-content-origin-x (&optional pane)
@@ -86,9 +95,9 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
   (+ (document-surface-base-content-origin-x pane)
      (if pane (document-surface-measure-offset pane) 0)))
 
-(defun document-surface-content-origin-y (scroll)
+(defun document-surface-content-origin-y (scroll &optional pane)
   "layout y=0 在 pane 里的 y（上留白减滚动）。"
-  (- (ui-body-padding) scroll))
+  (- (document-surface-body-padding pane) scroll))
 
 (defun document-surface-pane-x->layout-x (x &optional pane)
   (- x (document-surface-content-origin-x pane)))
@@ -96,19 +105,19 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
 (defun document-surface-layout-x->pane-x (x &optional pane)
   (+ x (document-surface-content-origin-x pane)))
 
-(defun document-surface-pane-y->content-y (y scroll)
+(defun document-surface-pane-y->content-y (y scroll &optional pane)
   "pane y → 扣掉上留白、加上滚动的内容 y。"
-  (- y (- (ui-body-padding) scroll)))
+  (- y (- (document-surface-body-padding pane) scroll)))
 
-(defun document-surface-content-y->pane-y (y scroll)
-  (+ y (- (ui-body-padding) scroll)))
+(defun document-surface-content-y->pane-y (y scroll &optional pane)
+  (+ y (- (document-surface-body-padding pane) scroll)))
 
 (defun document-surface-pane->layout-point (x y scroll &optional pane)
   "pane (X,Y) → (values layout-x content-y)。"
   (values (document-surface-pane-x->layout-x x pane)
-          (document-surface-pane-y->content-y y scroll)))
+          (document-surface-pane-y->content-y y scroll pane)))
 
-(defun surface-location-to-layout (location scroll)
+(defun surface-location-to-layout (location scroll &optional pane)
   "把 LOCATION 转成 layout 坐标；SCROLL 只对 pane 坐标有意义。"
   (ecase (surface-location-kind location)
     (:layout (layout-location (surface-location-x location)
@@ -117,19 +126,19 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
                (document-surface-pane->layout-point
                 (surface-location-x location)
                 (surface-location-y location)
-                scroll)
+                scroll pane)
              (layout-location x y)))))
 
-(defun surface-location-to-pane (location scroll)
+(defun surface-location-to-pane (location scroll &optional pane)
   "把 LOCATION 转成 pane 坐标。"
   (ecase (surface-location-kind location)
     (:pane (pane-location (surface-location-x location)
                           (surface-location-y location)))
     (:layout (pane-location
               (document-surface-layout-x->pane-x
-               (surface-location-x location))
+               (surface-location-x location) pane)
               (document-surface-content-y->pane-y
-               (surface-location-y location) scroll)))))
+               (surface-location-y location) scroll pane)))))
 
 ;;; index/offset 或 path/offset → pane 坐标；绘制与命中共用。
 (defun document-surface-caret-pixels (pane layout node-index offset

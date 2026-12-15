@@ -453,7 +453,7 @@ the old/new rectangles themselves."
   (let* ((layout (or layout (document-surface-layout pane)))
          (draw-y (or draw-y
                      (document-surface-content-origin-y
-                      (document-surface-scroll-value pane)))))
+                      (document-surface-scroll-value pane) pane))))
     (when layout
       ;; 选区 decoration 只为当前视口服务。没有显式纵向范围时按窗格高度裁掉
       ;; 屏外矩形：大选区（整篇选中）每键都全量构造/绘制几千个矩形。
@@ -868,7 +868,7 @@ content alone would reuse stale pixels."
           (with-noted-errors () (document-surface-erase-region pane)))
         ;; CG4.1：录制 retained content 时用内容原点（scroll=0）记，replay 时再按
         ;; 滚动量平移；可见带仍按实际 SCROLL 裁剪，不会把整篇文档都录进 history。
-        (let* ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll))
+        (let* ((draw-y (eikonal.editor.surface:document-surface-content-origin-y scroll pane))
                (band *document-surface-clip-band*)
                (clip-y0 (if *document-surface-record-at-content-origin*
                             *document-surface-record-window-start*
@@ -884,10 +884,10 @@ content alone would reuse stale pixels."
             ;; 没人画回来，看上去就是「一按方向键文字被擦掉」。
             (setf clip-y0 (max clip-y0
                                (eikonal.editor.surface:document-surface-pane-y->content-y
-                                (car band) scroll))
+                                (car band) scroll pane))
                   clip-y1 (min clip-y1
                                (eikonal.editor.surface:document-surface-pane-y->content-y
-                                (cdr band) scroll))))
+                                (cdr band) scroll pane))))
           ;; 背景层：聊天气泡/代码卡/表格框画在正文下面。
           (let ((painter (document-surface-background-painter pane)))
             (when painter
@@ -1269,7 +1269,7 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
       ;; DRAW-RECTANGLE* 会被记进 history，每次刷新多一条（CG4.3 探针抓到过）。
       (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
         (document-surface-paint-overlay
-         pane layout (eikonal.editor.surface:document-surface-content-origin-y scroll)
+         pane layout (eikonal.editor.surface:document-surface-content-origin-y scroll pane)
          scroll pane-height)))))
 
 (defmethod eikonal.clim:repaint-overlay-layer ((pane document-surface-pane) region)

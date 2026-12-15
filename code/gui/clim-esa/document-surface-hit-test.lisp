@@ -264,7 +264,7 @@ inline-object 节点上就是对象命中 —— 文本 caret 与对象选择因
          (state (and session (base:session-view-state session))))
     (when (and layout state)
       (let ((content-y (document-surface-pane-y->content-y
-                        y (base:view-state-scroll state))))
+                        y (base:view-state-scroll state) pane)))
         (%typeset-link-at (base:session-document session) layout
                           (document-surface-pane-x->layout-x x pane) content-y)))))
 
@@ -425,7 +425,7 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
          (state (and session (base:session-view-state session))))
     (when (and document layout state)
       (let* ((scroll (base:view-state-scroll state))
-             (content-y (document-surface-pane-y->content-y y scroll))
+             (content-y (document-surface-pane-y->content-y y scroll pane))
              ;; **对象内部坐标也在 layout 坐标里**：命中测试已经把鼠标 pane-x
              ;; 换成 layout-x，本框的 X 也是 layout 的；再把未换算的 pane-x
              ;; 减一次会多出左边的 INSET（12px），点公式中间就落到右边一格
@@ -557,7 +557,7 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
          (state (and session (base:session-view-state session))))
     (when (and document layout state (document-surface-drag-anchor pane))
       (let* ((scroll (base:view-state-scroll state))
-             (content-y (document-surface-pane-y->content-y y scroll))
+             (content-y (document-surface-pane-y->content-y y scroll pane))
              ;; 拖选的每次 motion 都改一次光标/选区；以前这里 `REFRESH` 整块窗格，
              ;; 鼠标一动就是 70ms（用户 2026-11-30 报「复制选区的时候尤其卡顿」）。
              ;; 记下移动前的位置，下面只重画旧/新光标与它们之间的选区变化。

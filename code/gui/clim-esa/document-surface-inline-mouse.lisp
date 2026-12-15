@@ -30,7 +30,7 @@
                      (base:session-view-state (document-surface-session pane))))
          (scroll (or (and state (base:view-state-scroll state)) 0))
          (layout-x (document-surface-pane-x->layout-x x pane))
-         (content-y (document-surface-pane-y->content-y y scroll))
+         (content-y (document-surface-pane-y->content-y y scroll pane))
          (object (document-surface-pointer-capture-object pane))
          (rect-x nil)
          (rect-y nil))
@@ -114,7 +114,7 @@
          (state (and session (base:session-view-state session)))
          (scroll (or (and state (base:view-state-scroll state)) 0))
          (layout-x (document-surface-pane-x->layout-x x pane))
-         (content-y (document-surface-pane-y->content-y y scroll))
+         (content-y (document-surface-pane-y->content-y y scroll pane))
          (previous (document-surface-hover-object pane))
          (box (and layout document
                    (multiple-value-list

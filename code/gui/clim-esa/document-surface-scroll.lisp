@@ -105,7 +105,7 @@
           (document-surface-resolve-caret pane :layout layout)
         (declare (ignore position side x descent))
         (when y
-          (let ((top (+ y (document-surface-content-origin-y 0)
+          (let ((top (+ y (document-surface-content-origin-y 0 pane)
                         (- (base:view-state-scroll state)))))
             (and (>= top 0)
                  (<= (+ top ascent) pane-height))))))))
@@ -121,7 +121,7 @@
                                         pane)))
                               0))
              (scroll (base:view-state-scroll state))
-             (draw-y (document-surface-content-origin-y scroll)))
+             (draw-y (document-surface-content-origin-y scroll pane)))
         (multiple-value-bind (position side x y ascent descent)
             (document-surface-resolve-caret pane :layout layout)
           (declare (ignore position side x))
@@ -203,6 +203,46 @@ THUMB-TOP THUMB-HEIGHT)。
 
 (defvar *document-surface-scrollbar-sync* nil)
 
+(defclass document-surface-thin-scrollbar (eikonal.clim:thin-scroll-bar-pane)
+  ()
+  (:documentation
+   "文档窗格的滚动条。
+
+普通 immediate-repainting gadget 的 value 变化会把 6px 条带投影到顶层 sheet 整体重放，
+指针在窗格内时每步约 16–24ms；这个子类把它收敛为只同步重画滚动条自己的 sheet。
+"))
+
+(defmethod eikonal.clim:dispatch-repaint :around
+    ((gadget document-surface-thin-scrollbar) region)
+  (declare (ignore region))
+  ;; 只画滚动条自己的区域：顶层重放会把它下方的正文记录重新画一遍，这正是 CM4.2
+  ;; 里指针在窗格内时每步多出来的十几毫秒。未 graft 时退回原协议。
+  (if (and (eikonal.clim:sheet-viewable-p gadget)
+           (eikonal.clim:sheet-medium gadget))
+      (eikonal.clim:repaint-sheet-region gadget
+                                         (eikonal.clim:sheet-region gadget))
+      (call-next-method)))
+
+(defun document-surface-update-scrollbar-value (pane)
+  "只更新已经定位好的滚动条 thumb 的 value。
+
+blit-scroll 快路在同一张 retained 页内滚动，gadget 的几何、轨道和 max value 都
+不变，只有 value 变。每一步都调完整 SYNC 会做 move/resize/raise-sheet（指针在
+窗格内的探针里约 30ms）；只在槽位变化时设 value，并让 gadget 只重画自己的
+区域，把键盘滚动一步压到个位数毫秒。"
+  (let ((gadget (document-surface-scrollbar-gadget pane)))
+    (when (and gadget (eikonal.clim:sheet-enabled-p gadget))
+      (let* ((session (document-surface-session pane))
+             (state (and session (base:session-view-state session)))
+             (limit (max 0 (document-surface-scroll-limit pane)))
+             (scroll (if state (base:view-state-scroll state) 0))
+             (value (max 0 (min scroll limit))))
+        (let ((*document-surface-scrollbar-sync* t))
+          (unless (= limit (eikonal.clim:gadget-max-value gadget))
+            (setf (eikonal.clim:gadget-max-value gadget) limit))
+          (unless (= value (eikonal.clim:gadget-value gadget))
+            (setf (eikonal.clim:gadget-value gadget) value)))))))
+
 (defun document-surface-scrollbar-gadget-moved (gadget value)
   (let ((pane (eikonal.clim:gadget-client gadget)))
     (when (and pane (not *document-surface-scrollbar-sync*))
@@ -210,7 +250,7 @@ THUMB-TOP THUMB-HEIGHT)。
 
 (defun document-surface-ensure-scrollbar-gadget (pane)
   (or (document-surface-scrollbar-gadget pane)
-      (let ((gadget (make-instance 'eikonal.clim:thin-scroll-bar-pane
+      (let ((gadget (make-instance 'document-surface-thin-scrollbar
                                    :orientation :vertical
                                    :client pane
                                    :min-value 0 :max-value 1
@@ -244,4 +284,3 @@ THUMB-TOP THUMB-HEIGHT)。
                    (base:view-state-scroll
                     (base:session-view-state (document-surface-session pane)))))
            (eikonal.clim:raise-sheet gadget)))))))
-

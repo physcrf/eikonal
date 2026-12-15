@@ -63,7 +63,7 @@
       (let* ((index (doc:document-position-index position))
              (offset (doc:document-position-offset position))
              (scroll (or (and state (base:view-state-scroll state)) 0))
-             (draw-y (document-surface-content-origin-y scroll)))
+             (draw-y (document-surface-content-origin-y scroll pane)))
         ;; 查询的位置就是 PANE 当前光标时，几何必须与绘制/擦除用的
         ;; `DOCUMENT-SURFACE-RESOLVE-CARET` 完全一致：行内对象右缘停靠位
         ;; （affinity `:AFTER`）的 x 与 2px 窄条宽度只在那里解析。少了这一条，
@@ -168,7 +168,7 @@ layout 命中先试；嵌套表格 cell 的 y 不可靠时回退到按几何扫�
          (document (and session (base:session-document session)))
          (state (and session (base:session-view-state session)))
          (scroll (or (and state (base:view-state-scroll state)) 0))
-         (draw-y (document-surface-content-origin-y scroll)))
+         (draw-y (document-surface-content-origin-y scroll pane)))
     (when (and document (member space '(:content :pane) :test #'eq))
       (let* ((hit (document-surface-cursor-at-pixel pane x (- y draw-y)))
              (hit-geometry
