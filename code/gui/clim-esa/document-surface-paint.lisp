@@ -351,9 +351,19 @@ X 或 Y 算不出来时返回 NIL（空版面、没有 caret）。"
                 (document-surface-caret-cell layout index offset side caret prefix)
               ;; 用户 2026-12-15：光标默认就是英文半角字符宽度 —— 行内对象旁边也不再用
               ;; 2px 细竖条，统一落到 BLANK-CARET-WIDTH（半角字符宽，行高一半封顶）。
-              (let ((width (cond ((and cell-width (plusp cell-width)) cell-width)
-                                 (t (document-surface-blank-caret-width
-                                     pane ascent descent)))))
+              (let ((width
+                      (cond
+                        ;; FF360402 把这条删了，于是行内对象两侧的边界位落回
+                        ;; BLANK-CARET-WIDTH（半角字符宽），一个宽方块正好压在公式第一个字上
+                        ;; （用户 2026-12-15：t1>t2 左边粗光标遮住 t_1 的 t）。对象旁边
+                        ;; 回到细竖条；空处仍是半角字符宽。
+                        ((and (eikonal.editor.surface:document-surface-inline-object-adjacent-p
+                               pane)
+                              (document-surface-object-on-caret-line-p pane))
+                         2)
+                        ((and cell-width (plusp cell-width)) cell-width)
+                        (t (document-surface-blank-caret-width
+                            pane ascent descent)))))
                 (values caret (and side :next) x y ascent descent width
                         character style prefix)))))))))
 
