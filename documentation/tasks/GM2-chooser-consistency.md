@@ -1,6 +1,6 @@
 # GM2 选择框统一与身份选择器
 
-> 状态：`in-progress`（2026-12-15，GM2.0–GM2.2 已收口；下一步 GM2.3）。
+> 状态：`completed（待效果确认）`（2026-12-15，GM2.0–GM2.5 已收口；GM2.6 评估后 dropped）。
 > 来源：作者 2026-12-15「给个规划，还有选择框也考虑一下（包括 lisp master 那个身份选择框）」。
 > 前置：GM1 的阅读版式/选择框卡片，2026-12-15 的问题选择框（`15781173`）与自绘
 > ASK 表单卡片。本任务只做「从列表里选」的界面；M-x 搜索语义、表单语义、
@@ -260,9 +260,70 @@ GM2.3/GM2.4 可在 GM2.1 后并行（文件边界见 §6），但开窗前先约
   - `dev/probes/check-chat-persona.lisp` 12/0（M-x 与顶栏同一张卡、当前项、写回、
     `chat-store-note-change` 计数桩、取消不改、焦点恢复；临时 session，不落盘）。
   - `check-focus-manager` 33/0、`check-overlay-adapter` 3/0；`make test-fast` 539/0。
+  - `check-chooser-mouse` 5/0：混合行高（34/48）悬停/点击命中 row-rect；顶栏身份卡贴在
+    状态栏下方左侧（anchor）；连续 motion 合并；暗色卡外白圈已在 graft 后重设主题底色修掉。
   - 身份卡明/暗图：`.dsh-scratch/gm22-identity-light.png`、
-    `.dsh-scratch/gm22-identity-dark.png`（暗色卡外白圈已在 graft 后重设主题底色修掉）。
-- 未做：GM2.3（主题/包/debugger 调用点）与 GM2.4（menu-choose label）。
+    `.dsh-scratch/gm22-identity-dark.png`。
+- 后续：GM2.3 主题/包/debugger 调用点、GM2.4 menu-choose label、GM2.5 视觉收口与 GM2.6 评估见下。
+
+#### GM2.3 choose-one 调用点迁移（主题/包/debugger，2026-12-15）
+
+- `themes.lisp`：`theme-choice-items` / `choose-theme-and`；load/disable/describe 三个命令
+  在有 overlay host 时打开共用卡片（带筛选、状态+说明、当前主题标记），回调执行原动作；
+  `read-theme-name` 与旧 choose-one 保留给无 host/探针回退。
+- `packages.lisp`：`package-choice-items` / `choose-package-and`；install/load/unload/delete/
+  upgrade/describe 六个命令迁到卡片（长列表筛选），`read-package-name`/choose-one 保留回退。
+- `debugger.lisp`：`read-debugger-choice` 从 worker 线程走新增的
+  `choose-from-list-sync`（frame 线程开卡、worker 等结果）；返回值/取消映射保持旧语义
+  （索引、:ABORT、:RETRY）；`auto-submit` 探针与无 frame 仍走 choose-one。
+- `chooser-pane.lisp`：补同步适配、筛选模式下数字键走筛选（不再直选）、建卡后重设主题
+  底色；同批工作树还加了 pointer-motion 合并与 anchor 定位支撑（身份入口使用）。
+- 证据：
+  - 新增 `dev/probes/check-chooser-migration.lisp` 18/0：主题卡片条目/筛选/回调/取消；
+    100 项包列表 viewport 截断、End 滚动、筛选、取消；debugger worker 选出 restart 1、
+    Esc 返回 :abort。
+  - `check-debugger-choice` 4/0；`check-menu-filter` 6/0；`check-chooser-pane` 17/0；
+    `check-chat-persona` 12/0；`make test-fast` 539/0。
+  - 注意：`dev/probes/check-ask.lisp` 在本 checkout 因 `ASK-FIELD-PROMPT` 不在
+    `EIKONAL.EDITOR.BASE` 导出面里停在加载，属既有缺口，与 GM2.3 改动无关。
+
+#### GM2.4 menu-choose 标签/短动作菜单（2026-12-15）
+
+- `eikonal.clim/toolkits/clim/dialogs/menu-choose.lisp`：
+  - `menu-pane` 加 `label`；标题用粗体画进卡片 header（与条目同字号），标题区占行高；
+    `invoke-with-menu` 不再用 `labelling`/`label-pane` 包容器，旧 `:groove` 方框消失。
+  - 卡片右下加 3px 预混合伪阴影（按背景明暗取黑/浅混合，对应 overlay-shadow 语义）。
+  - 顺带修掉默认项高亮的旧坐标问题：presentation record 在 item-list 布局前读到的是
+    局部包围盒，highlight 药丸画在菜单左上角；现在在 drawer 完成后用最终 record 坐标。
+- 证据：
+  - 新增 `dev/probes/check-menu-label.lisp` 12/0：菜单层级无 label-pane；label 绑定在
+    menu-pane；默认项 bbox = Cancel 条目位置；阴影色不同于底色；长 label/无 label 不退化；
+    有标题时默认项整体下移（header 占位）；Esc 返回 NIL。
+  - `check-menu-filter` 6/0；`make test-fast` 539/0。
+  - 明/暗/长 label 图：`.dsh-scratch/gm24-menu.png`、`gm24-menu-dark.png`、
+    `gm24-menu-long.png`。
+
+#### GM2.5 视觉收口（2026-12-15）
+
+- 问题选择框已在 GM2.1 改为共用卡片壳绘制；身份卡、ASK 表单与共用壳都从同一组主题
+  语义脸取色（choice-card / choice-selected / choice-badge / choice-chip / accent /
+  overlay-shadow 等）和 UI 字体 token；ASK 表单行为与字段语义未改。
+- M-x（smex）保留自己的增量绘制浮层与 `completion-overlay` 语义脸：它的高频局部重画
+  与候选模型独立，强套 chooser card 会改模型/性能；只做评估，不改壳。
+- 证据：
+  - 问题框 `check-question-overlay-repaint` 13/0、`check-question-focus` 48/0；
+    身份卡 `check-chat-persona` 12/0；ASK `check-ask-form-pane` 18/0；smex
+    `check-smex-core` 33/0、`check-smex-provider` 26/0、`check-smex-focus` 11/0。
+  - 明/暗并排素材：`.dsh-scratch/gm25-question-open-eikonal-light.png` /
+    `gm25-question-open-eikonal-dark.png`、`gm22-identity-light.png` /
+    `gm22-identity-dark.png`、`gm25-ask-light.png` / `gm25-ask-dark.png`。
+- 未做：未把 smex 的 completion-overlay token 强迁到 choice-card；保留其现有行为与性能。
+
+#### GM2.6 补全候选评估（dropped）
+
+- 结论：minibuffer `complete-input` 候选是「边输入边缩小、Tab 循环」的补全语义，
+  不是闭集 chooser；改成 chooser card 会复制候选模型并改变 typed-argument 的输入
+  上下文。评估后 **dropped**，保留现有 CLIM complete-input；不计为未完成。
 
 ## 6. 文件与归属
 

@@ -14,7 +14,7 @@
 | [MC3 math 光标：GUI 方向键与退出路径](MC3-math-cursor-gui-path.md) | completed（待效果确认） | MC3.0–MC3.4 已落；GUI 箭头回到公式移动总函数；真实 X11 窗口实际 SDL 方向键路径 5/0 |
 | [CM4 光标移动速度与流畅感](CM4-caret-movement-speed.md) | completed（待效果确认） | CM4.0–CM4.6 已落：可见带绘制、滚动快路、重复键合并、通用 block-frame、永久探针与冷启动活窗 L3 验证；未提交 |
 | [CL2 eikonal.clim 渲染与输出记录性能](CL2-clim-performance.md) | completed（待效果确认） | CL2.0/2.1/2.1b/2.4/2.6 已落；CL2.2/2.3/2.5 dropped；墙钟 p50 7–8ms、采样 7ms，<7ms 目标未稳定达到 |
-| [GM2 选择框统一与身份选择器](GM2-chooser-consistency.md) | in-progress | GM2.0–GM2.2 已收口：共用卡片壳 + 身份选择卡（顶栏/M-x）；继续主题/包/restart 与 menu-choose 收口 |
+| [GM2 选择框统一与身份选择器](GM2-chooser-consistency.md) | completed（待效果确认） | GM2.0–GM2.5 已落：共用 chooser card、身份卡、主题/包/restart、menu-choose label/shadow；GM2.6 评估后 dropped |
 
 ## 依赖与顺序
 
@@ -22,7 +22,7 @@
   `check-formula-key-path` 作 GUI 证据。
 - CL2.0 与 CM4.6 共用探针，等 CM4.6 探针落定后先写 CL2 基线；CL2.1+ 在 CM4 滚动快路收口（至少 CM4.2）后再开。
 - CM4 已收口；CL2 切片已收口，CL2.2/2.3/2.5 按最新 profile 与实测判为 dropped。
-- GM2 是新一轮 UI 现代化规划，状态 in-progress；GM2.0 已收口，建议按 GM2.1 → GM2.2 开窗，GM2.3/GM2.4 可随后并行。见 [GM2 任务页](GM2-chooser-consistency.md)。
+- GM2 已收口（待效果确认）：GM2.0–GM2.5 落盘，GM2.6 dropped；后续如展开其他 UI 现代化项，另立任务。见 [GM2 任务页](GM2-chooser-consistency.md)。
 
 ## 规则
 

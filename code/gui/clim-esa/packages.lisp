@@ -54,66 +54,106 @@
                           :auto-submit auto-submit)
       (unless cancelled name))))
 
+(defun package-choice-items (names)
+  (loop for name in names
+        collect (list :label name :value name)))
+
+(defun choose-package-and (prompt names action)
+  "用共用卡片选一个包，选中后调用 ACTION；无 overlay host 时回退 choose-one。"
+  (unless names (return-from choose-package-and nil))
+  (let* ((frame eikonal.clim:*application-frame*)
+         (items (package-choice-items names)))
+    (if (and (typep frame 'eikonal)
+             (extended-command-overlay-parent frame))
+        (choose-from-list
+         items
+         :eyebrow "包"
+         :title prompt
+         :filter-p t
+         :default-index 0
+         :callback (lambda (name cancelled)
+                     (unless cancelled (funcall action name))))
+        (let ((name (read-package-name prompt names)))
+          (when name (funcall action name))))))
+
 (define-internal-command (com-install-package :name "Install package" :command-table global-table) ()
   "按名字安装包；依赖会先装，用户请求的包进入 selected。"
   (handler-case
-      (let ((name (read-package-name "Install package: "
-                                     (package-names-for-completion))))
-        (when name
-          (let ((descriptor (package-manager-call "PACKAGE-INSTALL" name)))
-            (display-message "已安装 ~a ~a"
-                                  (funcall (find-symbol "PACKAGE-DESC-NAME"
-                                                        "EIKONAL.PACKAGE")
-                                           descriptor)
-                                  (funcall (find-symbol "PACKAGE-DESC-VERSION"
-                                                        "EIKONAL.PACKAGE")
-                                           descriptor)))))
+      (choose-package-and
+       "Install package: " (package-names-for-completion)
+       (lambda (name)
+         (handler-case
+             (let ((descriptor (package-manager-call "PACKAGE-INSTALL" name)))
+               (display-message "已安装 ~a ~a"
+                                (funcall (find-symbol "PACKAGE-DESC-NAME"
+                                                      "EIKONAL.PACKAGE")
+                                         descriptor)
+                                (funcall (find-symbol "PACKAGE-DESC-VERSION"
+                                                      "EIKONAL.PACKAGE")
+                                         descriptor)))
+           (error (condition)
+             (display-message "安装包失败：~a" condition)))))
     (error (condition)
       (display-message "安装包失败：~a" condition))))
 
 (define-internal-command (com-load-package :name "Load package" :command-table global-table) ()
   "按名字加载一个包（运行它的初始化；安装与加载是两步）。"
   (handler-case
-      (let ((name (read-package-name "Load package: "
-                                     (package-names-for-completion))))
-        (when name
-          (package-manager-call "PACKAGE-LOAD" name)
-          (display-message "已加载包 ~a" name)))
+      (choose-package-and
+       "Load package: " (package-names-for-completion)
+       (lambda (name)
+         (handler-case
+             (progn
+               (package-manager-call "PACKAGE-LOAD" name)
+               (display-message "已加载包 ~a" name))
+           (error (condition)
+             (display-message "加载包失败：~a" condition)))))
     (error (condition)
       (display-message "加载包失败：~a" condition))))
 
 (define-internal-command (com-unload-package :name "Unload package" :command-table global-table) ()
   "卸载一个包的运行时注册；ASDF 代码仍在镜像里。"
   (handler-case
-      (let ((name (read-package-name "Unload package: "
-                                     (package-names-for-completion))))
-        (when name
-          (package-manager-call "PACKAGE-UNLOAD" name)
-          (display-message "已卸载包 ~a" name)))
+      (choose-package-and
+       "Unload package: " (package-names-for-completion)
+       (lambda (name)
+         (handler-case
+             (progn
+               (package-manager-call "PACKAGE-UNLOAD" name)
+               (display-message "已卸载包 ~a" name))
+           (error (condition)
+             (display-message "卸载包失败：~a" condition)))))
     (error (condition)
       (display-message "卸载包失败：~a" condition))))
 
 (define-internal-command (com-delete-package :name "Delete package" :command-table global-table) ()
   "删除一个已安装包；有其它包依赖它时拒绝。"
   (handler-case
-      (let ((name (read-package-name "Delete package: "
-                                     (installed-package-names-for-completion))))
-        (when name
-          (package-manager-call "PACKAGE-DELETE" name)
-          (display-message "已删除包 ~a" name)))
+      (choose-package-and
+       "Delete package: " (installed-package-names-for-completion)
+       (lambda (name)
+         (handler-case
+             (progn
+               (package-manager-call "PACKAGE-DELETE" name)
+               (display-message "已删除包 ~a" name))
+           (error (condition)
+             (display-message "删除包失败：~a" condition)))))
     (error (condition)
       (display-message "删除包失败：~a" condition))))
 
 (define-internal-command (com-upgrade-package :name "Upgrade package" :command-table global-table) ()
   "把已安装包升级到归档里的最高版本。"
   (handler-case
-      (let ((name (read-package-name "Upgrade package: "
-                                     (installed-package-names-for-completion))))
-        (when name
-          (let ((descriptor (package-manager-call "PACKAGE-UPGRADE" name)))
-            (if descriptor
-                (display-message "已升级包 ~a" name)
-                (display-message "包 ~a 已经是最新版本" name)))))
+      (choose-package-and
+       "Upgrade package: " (installed-package-names-for-completion)
+       (lambda (name)
+         (handler-case
+             (let ((descriptor (package-manager-call "PACKAGE-UPGRADE" name)))
+               (if descriptor
+                   (display-message "已升级包 ~a" name)
+                   (display-message "包 ~a 已经是最新版本" name)))
+           (error (condition)
+             (display-message "升级包失败：~a" condition)))))
     (error (condition)
       (display-message "升级包失败：~a" condition))))
 
@@ -148,10 +188,13 @@
 (define-internal-command (com-describe-package :name "Describe package" :command-table global-table) ()
   "显示一个包的版本、状态、依赖、系统与目录。"
   (handler-case
-      (let ((name (read-package-name "Describe package: "
-                                     (package-names-for-completion))))
-        (when name
-          (describe-package-window name)))
+      (choose-package-and
+       "Describe package: " (package-names-for-completion)
+       (lambda (name)
+         (handler-case
+             (describe-package-window name)
+           (error (condition)
+             (display-message "描述包失败：~a" condition)))))
     (error (condition)
       (display-message "描述包失败：~a" condition))))
 

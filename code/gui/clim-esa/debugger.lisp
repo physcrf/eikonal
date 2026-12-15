@@ -114,23 +114,52 @@ Each restart becomes \"INDEX: NAME\" mapped to INDEX; the last two entries are
    (list (cons "q: abort" :abort)
          (cons "R: retry" :retry))))
 
-(defun read-debugger-choice (condition restarts &key auto-submit)
-  "CLIM chooser for the blocking debugger.
+(defun debugger-choice-items (options)
+  "把 DEBUGGER-CHOICE-OPTIONS 的 (label . value) 转成选择卡条目。"
+  (loop for (label . value) in options
+        collect (list :label label :value value)))
 
-Answers an index, :ABORT, or :RETRY (see DEBUGGER-CHOICE).  A missing frame or
-a cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
-:ABORT as well.  AUTO-SUBMIT is the offscreen-test seam.
+(defun %read-debugger-choice-choose-one (condition options labels &key auto-submit)
+  "旧的 CLIM CHOOSE-ONE 路径：无 frame/offscr 探针/同步适配不可用时回退。"
+  (multiple-value-bind (label cancelled)
+      (eikonal.editor.base:choose-one labels
+                                      :prompt (format nil "~a | Restart: " condition)
+                                      :default (first labels)
+                                      :auto-submit auto-submit)
+    (if cancelled
+        :abort
+        (or (cdr (assoc label options :test #'string=)) :abort))))
+
+(defun read-debugger-choice (condition restarts &key auto-submit)
+  "Choose a restart for CONDITION from RESTARTS.
+
+Answers an index, :ABORT, or :RETRY (see DEBUGGER-CHOICE).  Interactive calls
+from a worker thread use the shared chooser card on the frame thread and wait
+for the answer; no frame / AUTO-SUBMIT probes fall back to CLIM CHOOSE-ONE.  A
+cancelled prompt aborts; %EVAL-ASK-DEBUGGER turns a signalling chooser into
+:ABORT as well.
 "
   (let* ((options (debugger-choice-options restarts))
-         (labels (mapcar #'car options)))
-    (multiple-value-bind (label cancelled)
-        (eikonal.editor.base:choose-one labels
-                    :prompt (format nil "~a | Restart: " condition)
-                    :default (first labels)
-                    :auto-submit auto-submit)
-      (if cancelled
-          :abort
-          (or (cdr (assoc label options :test #'string=)) :abort)))))
+         (labels (mapcar #'car options))
+         (frame (and (boundp 'eikonal.clim:*application-frame*)
+                     (symbol-value 'eikonal.clim:*application-frame*))))
+    (if (and (not auto-submit)
+             (typep frame 'eikonal)
+             (eikonal.clim:frame-process frame)
+             (not (eq (eikonal.clim:frame-process frame)
+                      (eikonal.clim.sys:current-process))))
+        (multiple-value-bind (value cancelled available)
+            (eikonal.editor.base::choose-from-list-sync
+             frame
+             (debugger-choice-items options)
+             :eyebrow "重启"
+             :title (format nil "~a" condition))
+          (if available
+              (if cancelled :abort value)
+              (%read-debugger-choice-choose-one condition options labels
+                                                :auto-submit auto-submit)))
+        (%read-debugger-choice-choose-one condition options labels
+                                          :auto-submit auto-submit))))
 
 (setf eikonal.editor.platform:*eval-debugger-choice-function* #'read-debugger-choice)
 

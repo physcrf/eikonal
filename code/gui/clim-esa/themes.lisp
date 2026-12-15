@@ -69,44 +69,89 @@
                           :auto-submit auto-submit)
       (unless cancelled name))))
 
+(defun theme-choice-items (names)
+  "主题选择卡条目：名字 + 状态/说明，已启用的带 :CURRENT-P。"
+  (loop for name in names
+        for enabled = (eikonal.theme:theme-enabled-p name)
+        for description = (eikonal.theme::theme-description name)
+        collect (list :label name
+                      :value name
+                      :description (format nil "~a~@[ · ~a~]"
+                                           (if enabled "已启用" "可用")
+                                           (and description
+                                                (plusp (length description))
+                                                description))
+                      :current-p enabled)))
+
+(defun choose-theme-and (names title action)
+  "用共用卡片让用户选主题，选中后调用 ACTION；无 overlay host 时回退 choose-one。"
+  (unless names (return-from choose-theme-and nil))
+  (let* ((frame eikonal.clim:*application-frame*)
+         (items (theme-choice-items names)))
+    (if (and (typep frame 'eikonal)
+             (extended-command-overlay-parent frame))
+        (choose-from-list
+         items
+         :eyebrow "主题"
+         :title title
+         :filter-p t
+         :default-index (or (position-if #'chooser-item-current-p items) 0)
+         :callback (lambda (name cancelled)
+                     (unless cancelled (funcall action name))))
+        (let ((name (read-theme-name :names names
+                                    :prompt (format nil "~a: " title))))
+          (when name (funcall action name))))))
+
 (define-internal-command (com-load-theme :name "Load theme" :command-table global-table) ()
   "按名字加载并启用一个主题（之后所有窗格的 face 立即重算）。"
   (handler-case
-      (let ((name (read-theme-name)))
-        (when name
-          (eikonal.theme:load-theme name)
-          (display-message "已启用主题 ~a" name)))
+      (choose-theme-and
+       (theme-names) "加载主题"
+       (lambda (name)
+         (handler-case
+             (progn
+               (eikonal.theme:load-theme name)
+               (display-message "已启用主题 ~a" name))
+           (error (condition)
+             (display-message "加载主题失败：~a" condition)))))
     (error (condition)
       (display-message "加载主题失败：~a" condition))))
 
 (define-internal-command (com-disable-theme :name "Disable theme" :command-table global-table) ()
   "停用一个已启用的主题；后面的主题与默认 face 自动回落。"
   (handler-case
-      (let* ((enabled (eikonal.theme:custom-enabled-themes))
-             (name (read-theme-name :names enabled :prompt "Disable theme: ")))
-        (when (and name (plusp (length name)))
-          (if (eikonal.theme:disable-theme name)
-              (display-message "已停用主题 ~a" name)
-              (display-message "主题 ~a 当前没有启用" name))))
+      (choose-theme-and
+       (eikonal.theme:custom-enabled-themes) "停用主题"
+       (lambda (name)
+         (handler-case
+             (if (eikonal.theme:disable-theme name)
+                 (display-message "已停用主题 ~a" name)
+                 (display-message "主题 ~a 当前没有启用" name))
+           (error (condition)
+             (display-message "停用主题失败：~a" condition)))))
     (error (condition)
       (display-message "停用主题失败：~a" condition))))
 
 (define-internal-command (com-describe-theme :name "Describe theme" :command-table global-table) ()
   "显示一个主题的状态、文件、face/变量数量与说明。"
   (handler-case
-      (let* ((name (read-theme-name :prompt "Describe theme: ")))
-        (when (and name (plusp (length name)))
-          (let ((lines (eikonal.theme:describe-theme-lines name)))
-            (eikonal.editor.surface:open-document-window
-             nil
-             :builder (lambda ()
-                        (let ((nodes '()))
-                          (loop for line in lines
-                                do (push (doc:make-text-run line) nodes)
-                                   (push (doc:make-line-break) nodes))
-                          (doc:make-simple-document
-                           :nodes (nreverse nodes))))
-             :title (format nil "*Theme ~a*" name)))))
+      (choose-theme-and
+       (theme-names) "描述主题"
+       (lambda (name)
+         (handler-case
+             (let ((lines (eikonal.theme:describe-theme-lines name)))
+               (eikonal.editor.surface:open-document-window
+                nil
+                :builder (lambda ()
+                           (let ((nodes '()))
+                             (loop for line in lines
+                                   do (push (doc:make-text-run line) nodes)
+                                      (push (doc:make-line-break) nodes))
+                             (doc:make-simple-document
+                              :nodes (nreverse nodes))))
+                :title (format nil "*Theme ~a*" name)))
+           (error (condition)
+             (display-message "描述主题失败：~a" condition)))))
     (error (condition)
       (display-message "描述主题失败：~a" condition))))
 

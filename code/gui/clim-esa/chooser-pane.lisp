@@ -19,7 +19,10 @@
 (defstruct (chooser-pane-state (:constructor %make-chooser-pane-state))
   frame pane items cursor picker done result cancelled callback marks
   focus eyebrow title multi-select filter-p viewport-height
-  card-rect timeout)
+  card-rect timeout
+  (pending-motion nil)
+  (motion-queued-p nil)
+  (motion-lock (eikonal.clim.sys:make-lock "chooser motion")))
 
 (defclass chooser-pane (eikonal.clim:sheet-overlay-mixin
                         eikonal.clim:application-pane)
@@ -311,7 +314,8 @@
                                     (char= character #\Space)))
        (when (chooser-pane-state-multi-select state)
          (chooser-pane-toggle-mark state)))
-      ((and (characterp character) (digit-char-p character))
+      ((and (not (chooser-pane-state-filter-p state))
+            (characterp character) (digit-char-p character))
        (let* ((index (1- (digit-char-p character)))
               (rows (chooser-pane-picker-rows state)))
          (when (and rows (< index (length rows)) (>= index 0))
@@ -382,17 +386,38 @@
 
 (defmethod eikonal.clim:dispatch-event ((pane chooser-pane) event)
   "端口线程只把键/指针事件排队到 frame 线程；状态只在 frame 线程改。"
-  (if (typep event '(or eikonal.clim:key-press-event
-                       eikonal.clim:pointer-button-press-event
-                       eikonal.clim:pointer-motion-event))
-      (let* ((state (chooser-pane-state pane))
-             (frame (chooser-pane-state-frame state))
-             (sheet (eikonal.clim:frame-top-level-sheet frame)))
-        (eikonal.clim:queue-function-event
-         sheet
-         (lambda () (chooser-pane-handle-event state event)))
-        nil)
-      (call-next-method)))
+  (let* ((state (chooser-pane-state pane))
+         (frame (chooser-pane-state-frame state))
+         (sheet (eikonal.clim:frame-top-level-sheet frame)))
+    (cond
+      ((typep event 'eikonal.clim:pointer-motion-event)
+       ;; 鼠标移动频率比 frame 处理快；只排一个待处理事件，新的移动覆盖旧的。
+       ;; 否则快速划过若干行会排出一长串回调，高亮追着指针跑。
+       (let ((queue-p nil))
+         (eikonal.clim.sys:with-lock-held ((chooser-pane-state-motion-lock state))
+           (setf (chooser-pane-state-pending-motion state) event)
+           (unless (chooser-pane-state-motion-queued-p state)
+             (setf (chooser-pane-state-motion-queued-p state) t
+                   queue-p t)))
+         (when queue-p
+           (eikonal.clim:queue-function-event
+            sheet
+            (lambda ()
+              (let ((latest nil))
+                (eikonal.clim.sys:with-lock-held ((chooser-pane-state-motion-lock state))
+                  (setf latest (chooser-pane-state-pending-motion state)
+                        (chooser-pane-state-pending-motion state) nil
+                        (chooser-pane-state-motion-queued-p state) nil))
+                (when latest
+                  (chooser-pane-handle-event state latest))))))
+         nil))
+      ((typep event '(or eikonal.clim:key-press-event
+                         eikonal.clim:pointer-button-press-event))
+       (eikonal.clim:queue-function-event
+        sheet
+        (lambda () (chooser-pane-handle-event state event)))
+       nil)
+      (t (call-next-method)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 打开
@@ -407,10 +432,27 @@
      (- width +chooser-pane-edge+)
      (- height +chooser-pane-edge+))))
 
+(defun chooser-anchor-rect (anchor parent)
+  "ANCHOR 在 PARENT 坐标里的 (:X :Y :WIDTH :HEIGHT)；ANCHOR 也可已是这样的 plist。"
+  (cond
+    ((null anchor) nil)
+    ((typep anchor 'eikonal.clim:sheet)
+     (let ((transform (ignore-errors
+                        (eikonal.clim:sheet-delta-transformation anchor parent))))
+       (when transform
+         (multiple-value-bind (x1 y1 x2 y2)
+             (eikonal.clim:bounding-rectangle*
+              (eikonal.clim:transform-region transform
+                                             (eikonal.clim:sheet-region anchor)))
+           (list :x x1 :y y1 :width (- x2 x1) :height (- y2 y1))))))
+    ((listp anchor) anchor)
+    (t nil)))
+
 (defun choose-from-list (items
                          &key eyebrow title (default-index 0)
                            multi-select selected filter-p callback timeout
-                           (focus-kind :chooser))
+                           (focus-kind :chooser)
+                           anchor (anchor-gap 8) (anchor-align :left))
   "打开非阻塞的 chooser card，返回状态；CALLBACK 收到 (value cancelled)。
 
 ITEMS 是 CHOOSER-CARD 的条目 plist 列表；:VALUE 是回给调用方的值。单选回调
@@ -418,6 +460,10 @@ ITEMS 是 CHOOSER-CARD 的条目 plist 列表；:VALUE 是回给调用方的值�
 的视觉标记由条目的 :CURRENT-P 决定）；SELECTED 是多选初始勾选值。FILTER-P
 打开输入筛选（键入字符缩小列表）。没有 overlay rack/frame 时返回 NIL，让
 调用方回退到 minibuffer/菜单。
+
+ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时，
+卡片出现在它的下方、按 ANCHOR-ALIGN 对齐（:left / :center / :right），
+而不是默认的窗口底部居中。
 "
   (let* ((frame (or eikonal.clim:*application-frame* nil))
          (parent (and frame (typep frame 'eikonal)
@@ -437,8 +483,23 @@ ITEMS 是 CHOOSER-CARD 的条目 plist 列表；:VALUE 是回给调用方的值�
            (overhead (+ (* 2 +chooser-card-padding+)
                         +chooser-card-header-height+
                         +chooser-card-footer-height+))
-           (max-card-height (max (+ overhead +chooser-card-row-height+)
-                                 (- parent-height gap +chooser-pane-top-margin+)))
+           (anchor-rect (chooser-anchor-rect anchor parent))
+           (anchor-top (and anchor-rect
+                            (+ (getf anchor-rect :y)
+                               (getf anchor-rect :height)
+                               anchor-gap)))
+           (anchor-available (and anchor-top
+                                  (- parent-height anchor-top gap
+                                     (* 2 +chooser-pane-edge+))))
+           (use-anchor-p (and anchor-rect anchor-top
+                              (>= anchor-available
+                                  (+ overhead +chooser-card-row-height+))))
+           (max-card-height
+             (max (+ overhead +chooser-card-row-height+)
+                  (if use-anchor-p
+                      anchor-available
+                      (- parent-height gap +chooser-pane-top-margin+
+                         (* 2 +chooser-pane-edge+)))))
            (total-items-height (chooser-items-height items))
            (max-content-height (max +chooser-card-row-height+
                                     (- max-card-height overhead)))
@@ -516,8 +577,21 @@ ITEMS 是 CHOOSER-CARD 的条目 plist 列表；:VALUE 是回给调用方的值�
         (setf (eikonal.clim:pane-foreground pane)
               (chooser-card-ink :default :foreground eikonal.clim:+black+)))
       (eikonal.clim:sheet-adopt-child parent pane)
-      (let* ((x (max 0 (round (- parent-width pane-width) 2)))
-             (y (max 0 (- parent-height pane-height gap))))
+      (let* ((x (cond
+                  ((and use-anchor-p anchor-rect)
+                   (ecase anchor-align
+                     (:left (getf anchor-rect :x))
+                     (:center (- (+ (getf anchor-rect :x)
+                                    (/ (getf anchor-rect :width) 2))
+                                 (/ pane-width 2)))
+                     (:right (- (+ (getf anchor-rect :x)
+                                   (getf anchor-rect :width))
+                                pane-width))))
+                  (t (- parent-width pane-width))))
+             (y (if use-anchor-p anchor-top
+                    (- parent-height pane-height gap)))
+             (x (max 0 (min (round x) (max 0 (- parent-width pane-width)))))
+             (y (max 0 (min (round y) (max 0 (- parent-height pane-height))))))
         (eikonal.clim:resize-sheet pane pane-width pane-height)
         (eikonal.clim:move-sheet pane x y))
       (eikonal.clim:raise-sheet pane)
@@ -538,3 +612,74 @@ ITEMS 是 CHOOSER-CARD 的条目 plist 列表；:VALUE 是回给调用方的值�
          (lambda () (chooser-pane-finish state :cancel t))
          timeout))
       state)))
+
+;;; ---------------------------------------------------------------------------
+;;; 同步适配：给只能在调用线程里同步等待结果的入口（debugger restart 选择）
+;;; ---------------------------------------------------------------------------
+
+(defun choose-from-list-sync (frame items &key eyebrow title (default-index 0)
+                                             multi-select selected filter-p)
+  "在 FRAME 线程打开选择卡并在当前（非 frame）线程等结果。
+
+返回 (values value cancelled available-p)。AVAILABLE-P 为 NIL 表示没有 overlay
+宿主/没有 frame，调用方应回退到旧的 choose-one/minibuffer 路径。frame 线程自己
+不能调用这个函数（会等自己）。
+"
+  (when (or (not (typep frame 'eikonal))
+            (null (and (fboundp 'eikonal.clim:frame-process)
+                       (eikonal.clim:frame-process frame)))
+            (eq (eikonal.clim:frame-process frame)
+                (eikonal.clim.sys:current-process)))
+    (return-from choose-from-list-sync (values nil nil nil)))
+  (let* ((mutex (sb-thread:make-mutex :name "eikonal choose sync"))
+         (queue (sb-thread:make-waitqueue :name "eikonal choose sync"))
+         (done nil)
+         (value nil)
+         (cancelled nil)
+         (available nil)
+         (failure nil))
+    (labels ((complete (result was-cancelled)
+               (sb-thread:with-mutex (mutex)
+                 (setf value result
+                       cancelled was-cancelled
+                       done t)
+                 (sb-thread:condition-notify queue))))
+      (handler-case
+          (eikonal.editor.platform:editor-call-on-frame
+           frame
+           (lambda ()
+             (let ((eikonal.clim:*application-frame* frame)
+                   (state nil))
+               (handler-case
+                   (setf state
+                         (choose-from-list
+                          items
+                          :eyebrow eyebrow
+                          :title title
+                          :default-index default-index
+                          :multi-select multi-select
+                          :selected selected
+                          :filter-p filter-p
+                          :callback #'complete))
+                 (error (condition)
+                   (sb-thread:with-mutex (mutex)
+                     (setf failure condition done t)
+                     (sb-thread:condition-notify queue))))
+               (setf available (not (null state)))
+               (unless state
+                 (sb-thread:with-mutex (mutex)
+                   (setf done t)
+                   (sb-thread:condition-notify queue)))
+               nil))
+           :seconds 60)
+        (error (condition)
+          (sb-thread:with-mutex (mutex)
+            (setf failure condition done t)
+            (sb-thread:condition-notify queue))))
+      (sb-thread:with-mutex (mutex)
+        (loop until done
+              do (sb-thread:condition-wait queue mutex)))
+      (cond
+        (failure (error failure))
+        ((not available) (values nil nil nil))
+        (t (values value cancelled t))))))

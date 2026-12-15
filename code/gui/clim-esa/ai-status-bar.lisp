@@ -622,11 +622,15 @@ the current state anyway, so dropping the nested pass loses nothing."
         (let* ((items (chat-persona-choice-items session))
                (index (chat-persona-choice-default-index items)))
           (choose-from-list
-           items
-           :eyebrow "身份"
-           :title "选择对话身份"
-           :default-index index
-           :callback
+          items
+          :eyebrow "身份"
+          :title "选择对话身份"
+          :default-index index
+          ;; 从顶栏点身份打开：贴在顶栏下面、从左侧对齐，不要默认的窗口底部居中。
+          :anchor (frame-ai-status-bar frame)
+          :anchor-align :left
+          :anchor-gap 6
+          :callback
            (lambda (value cancelled)
              (unless cancelled
                (setf (eikonal.chat:chat-session-persona session) value)
