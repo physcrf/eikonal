@@ -286,6 +286,9 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
 
 流式分片、回合状态变化都走这里；每片只折几行字、画四行，与历史长度无关。"
   (when (typep frame 'eikonal)
+    ;; 对话区上方那条「当前任务」卡片跟着回合状态走（见 CHAT-TASK-HEADER.LISP）。
+    ;; 任务卡在另一个文件里（CHAT-TASK-HEADER.LISP，排在后面加载），这里只是运行期调用。
+    (with-noted-errors () (chat-task-header-sync frame))
     (chat-live-set-shown frame (chat-live-active-p frame))
     (let ((pane (frame-chat-live-pane frame)))
       (when (and pane

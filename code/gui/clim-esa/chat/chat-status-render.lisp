@@ -101,9 +101,13 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
          (text (if running (or status "")
                    (format nil " ~a" (or status ""))))
          (context (and session (eikonal.chat:chat-session-turn-context session)))
-         (context-urgent (and stats-p context (eikonal.editor.chat:chat-context-urgent-p context)))
+         (context-tone (and stats-p context
+                            (cond ((eikonal.editor.chat:chat-context-urgent-p context)
+                                   :urgent)
+                                  ((eikonal.editor.chat:chat-context-warning-p context)
+                                   :warning))))
          (context-span
-           (and context-urgent
+           (and context-tone
                 (multiple-value-bind (start end)
                     (eikonal.editor.chat:chat-status-context-span text)
                   (and start (list start end)))))
@@ -139,14 +143,16 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
       (if stats-p
           (eikonal.clim:with-text-style (pane stats-style)
             (if context-span
-                ;; 上下文告急：只把「上下文N%」那一段换成错误红；其余统计仍是正文色，
-                ;; 红色段前后照原字符串续画，不另算字宽/不重排。
+                ;; 上下文分级：只把「上下文N%」那一段换成警告黄/错误红；其余统计仍是
+                ;; 正文色，着色段前后照原字符串续画，不另算字宽/不重排。
                 (let ((start (first context-span))
                       (end (second context-span)))
                   (format pane "~a" (subseq text 0 start))
                   (eikonal.clim:with-drawing-options
-                      (pane :ink (eikonal.rich-text:content-face-ink
-                                  :error eikonal.clim:+red+))
+                      (pane :ink (if (eq context-tone :urgent)
+                                     (eikonal.rich-text:content-face-ink
+                                      :error eikonal.clim:+red+)
+                                     (chat-warning-ink)))
                     (format pane "~a" (subseq text start end)))
                   (format pane "~a" (subseq text end)))
                 (format pane "~a" text)))
@@ -276,7 +282,9 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
         (let ((before (chat-status-pane-height pane)))
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
           (unless (eql before (chat-status-pane-height pane))
-            (eikonal.editor.chat:refresh-chat-transcript frame))))))
+            (eikonal.editor.chat:refresh-chat-transcript frame))))
+      ;; 任务/待办一变，对话区上方那条「当前任务」卡片跟着换（见 CHAT-TASK-HEADER.LISP）。
+      (with-noted-errors () (chat-task-header-sync frame))))
     nil)
 
 (defun animate-chat-status-whale (frame)

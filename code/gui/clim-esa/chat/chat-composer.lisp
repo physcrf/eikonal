@@ -71,10 +71,17 @@ COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同�
 时按 CHAT-RACK-TRIM-ORDER 让步（实时回答先让，固定行最后）：对话区可以只剩一行，输入框
 和状态行要一直在。"
   (let* ((children (reverse (eikonal.clim:sheet-children pane)))
-         (tail (rest children))
+         ;; 任务卡（CHAT-TASK-HEADER-PANE）固定在最上面一条，自己不参与"余量"分配：
+         ;; 先扣掉它的高度，剩下的照旧从下往上分，对话区拿剩下的。
+         (header (and (typep (first children) 'chat-task-header-pane)
+                      (first children)))
+         (main (if header (rest children) children))
+         (tail (rest main))
          (budget (max 0 (round height)))
+         (header-cell (if header (min budget (chat-rack-want-height header)) 0))
+         (budget (max 0 (- budget header-cell)))
          (granted (mapcar #'chat-rack-want-height tail)))
-    (setf (chat-rack-height-ceiling pane) budget)
+    (setf (chat-rack-height-ceiling pane) (+ header-cell budget))
     (let ((excess (max 0 (- (reduce #'+ granted :initial-value 0) budget))))
       (dolist (index (chat-rack-trim-order tail))
         (when (plusp excess)
@@ -84,9 +91,14 @@ COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同�
     (let ((cells (cons (max 0 (- budget (reduce #'+ granted :initial-value 0))) granted))
           (y 0))
       ;; `sheet-children` 是后进先出：后挂的子窗格排在前面。这里先恢复成挂载顺序
-      ;; （对话区 → 实时回答 → 状态行 → 输入卡片），所以下面的 CELLS 与它同向；
-      ;; Y=0 在顶部，输入卡片拿最后一段（底部）。
-      (loop for child in children
+      ;; （任务卡 → 对话区 → 实时回答 → 状态行 → 输入卡片），所以下面的 CELLS 与它
+      ;; 同向；Y=0 在顶部，输入卡片拿最后一段（底部）。
+      (when header
+        (when (eikonal.clim:sheet-enabled-p header)
+          (eikonal.clim:resize-sheet header width header-cell)
+          (eikonal.clim:move-sheet header 0 y))
+        (incf y header-cell))
+      (loop for child in main
             for cell-height in cells
             do (when (and child (eikonal.clim:sheet-enabled-p child))
                  (eikonal.clim:resize-sheet child width cell-height)
@@ -127,6 +139,9 @@ COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同�
     (setf (eikonal.editor.base:document-surface-session input)
           (base:make-buffer-document-session
            buffer :mode (base:buffer-mode buffer)))
+    ;; 对话区上方那条「当前任务」卡片（思考/工作期间占一行，静止时高度 0）：
+    ;; 第一个孩子 = rack 最上面，见 CHAT-TASK-HEADER.LISP。
+    (eikonal.clim:sheet-adopt-child rack (install-chat-task-header-pane frame))
     ;; 对话区只有这一块：surface（没有会话时是空白占位），不再有旧自绘窗格。
     (eikonal.clim:sheet-adopt-child rack (eikonal.editor.chat:install-chat-transcript-pane frame))
     ;; 实时思考/回答的小窗格：转录区下面、状态行上面。没内容时高度为 0（见

@@ -243,6 +243,8 @@
                ;; 的 composer dock。**接在 composer 之前**：卡片的 COMPOSE-SPACE 要问
                ;; 「现在显示任务条吗」。
                (:file "chat/chat-task-bar")
+               ;; 对话区上方那条「当前任务」卡片（思考/工作期间显示）。
+               (:file "chat/chat-task-header")
                (:file "chat/chat-composer")
                ;; 收起/展开、任务条重画与卡片上的点击（从 composer 拆出，文件大小 ratchet）。
                (:file "chat/chat-composer-state")
