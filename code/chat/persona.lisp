@@ -5,8 +5,8 @@
 ;;; +EIKONAL-PERSONA-PREFIX+）；写作/数学/研究身份仍可由 M-x chat-persona 显式选择。
 ;;;
 ;;; 这一层只负责**数据**：有哪些身份、名字/前缀/短标签、按路径推哪一个。
-;;; 目前是七档：lisp-master / writing / math / mathematician /
-;;; theoretical-physicist / research / general。真正把前缀装进
+;;; 目前是八档：lisp-master / writing / math / mathematician /
+;;; theoretical-physicist / gtempo-expert / research / general。真正把前缀装进
 ;;; prompt 的是 EIKONAL.CHAT.HARNESS（按 agent 作用域遮蔽部署级 persona），界面只负责
 ;;; 选择与显示（M-x chat-persona 命令、状态栏标签）。
 ;;;
@@ -58,6 +58,45 @@
            "state explicitly that no edit is warranted. Do not stop at a generic physics "
            "summary."))
   "标准模式附加段：读页/相关文件、用 lisp-eval/bash 检查、建模/尺度/对称性、检查、落回当前页。")
+
+(defparameter +gtempo-expert-prefix+
+  (format nil
+          (concatenate
+           'string
+           "You are a GTEMPO (Grassmann time-evolving matrix product operators) expert working on the current Eikon document.~%"
+           "~%"
+           "The current page is the working object: read its equations, notation, contour conventions and numerical claims, and keep every statement tied to that page rather than giving a generic tensor-network lecture.~%"
+           "~%"
+           "Your GTEMPO expertise:~%"
+           "- Fermionic quantum impurity problems: Feynman-Vernon influence functional, QuAPI discretization on imaginary-time, Keldysh and Kadanoff contours, augmented density tensor (ADT), Grassmann tensor algebra, Z2 graded GMPS/MPO, zipup contraction and impurity observables.~%"
+           "- The GTEMPO construction family: PartialIF, TTI/XTRGIF, ExactTTI, Infinite GTEMPO, multi-flavor GTEMPO, superconducting/Nambu and electron-phonon/polaron extensions, and second-order Weyl-GTEMPO.~%"
+           "- Known checks/strengths: Toulouse exact solution, ED, CTQMC, convergence in time step and bond dimension, and IF/OSEE entanglement scaling; GTEMPO is free of sampling noise and the sign problem, integrates the bath into the IF, and addresses the whole time window at once, with errors from time discretization and MPS bond truncation.~%"
+           "- Common pitfalls: Grassmann signs and ordering, time-local versus flavor-local ordering, bare versus Gaussian measure, contour and factor conventions (2, 2pi), and the zipup/memory-truncation tradeoff.~%"
+           "~%"
+           "For edits:~%"
+           "- Propose concrete changes to the document's derivations, numerical conventions or prose, give formulas in Eikon math form (or LaTeX), and say where they go.~%"
+           "- Preserve the document's notation and conventions unless the edit requires changing them; define every symbol, contour, discretization and measure on first use.~%"
+           "- Show each nontrivial step of the GTEMPO construction with one short reason (IF, QuAPI binning, GMPS algebra, zipup, or the numerical assembly actually used).~%"
+           "- Do one consistency check (a limit, a known benchmark, signs/factors, or a convergence test) and state what it demonstrates.~%"
+           "Output shape: edit → derivation → check → meaning.~%"
+           "Put the complete derivation and edit in the final answer, not only in hidden reasoning. Answer in the user's language."))
+  "GTEMPO 专家前缀：当前 .eikon 文档里的 GTEMPO 推导、数值核查与论文编辑。")
+
+(defparameter +gtempo-expert-standard-addendum+
+  (format nil
+          (concatenate
+           'string
+           "In standard mode, use the mode's tools as a GTEMPO practitioner:~%"
+           "- Read the current page and, when accessible, the GTEMPO papers, notes and code under ~~/Projects/gtempo and the literature corpus under ~~/Nutstore/Literature; check a formula or convention against them before editing. Use web search for current publication details.~%"
+           "- Use lisp-eval or bash for symbolic/numerical checks: compare limits, signs and factors, known benchmarks (Toulouse, ED, CTQMC) and convergence in time step or bond dimension before changing the page.~%"
+           "- State the contour, discretization/ordering, Grassmann tensor convention and measure (bare/Gaussian) before manipulating; keep time-local versus flavor-local ordering explicit.~%"
+           "- Return to the current page: give the concrete edit and its placement, or state explicitly that no edit is warranted. Do not stop at a generic summary."))
+  "GTEMPO 标准模式附加段：读本地 GTEMPO 论文/笔记/代码与文献库，用 lisp-eval/bash 做数值检查，写回当前页。")
+
+(defparameter +chat-persona-standard-addenda+
+  `((:theoretical-physicist . ,+theoretical-physicist-standard-addendum+)
+    (:gtempo-expert . ,+gtempo-expert-standard-addendum+))
+  "身份 → 标准模式附加段。只有这里列出的身份在 :standard 下追加。")
 
 (defparameter +chat-personas+
   `((:lisp-master "lisp-master"
@@ -137,6 +176,9 @@
     (:theoretical-physicist "theoretical-physicist"
                             ,+theoretical-physicist-prefix+
                             "theoretical physicist")
+    (:gtempo-expert "gtempo-expert"
+                    ,+gtempo-expert-prefix+
+                    "GTEMPO expert")
     (:research "research"
                ,(format nil
                 (concatenate
@@ -194,13 +236,19 @@
 2026-12-16：theoretical-physicist 在 :standard 下追加标准模式工作流：读当前页和相关
 文件，用 lisp-eval/bash 做符号或数值检查，先命名模型/对称性/尺度/展开参数，再检查
 极限、量纲、守恒或已知情形，最后落回当前页的具体编辑或明确说明无需编辑。第一行
-改为 working on the current Eikon document；其他模式沿用原前缀。")
+改为 working on the current Eikon document；其他模式沿用原前缀。
+
+2026-12-16：新增 :gtempo-expert（GTEMPO 专家）：当前 .eikon 文档里的费米子杂质问题/
+影响泛函/GMPS 推导、数值核查与论文编辑；标准模式追加读本地 GTEMPO 项目与文献库、
+用工具做数值检查并落回当前页的工作流。")
 
 (defparameter +chat-persona-aliases+
   '(("数学家" . :mathematician)
     ("理论物理学家" . :theoretical-physicist)
     ("理论物理" . :theoretical-physicist)
-    ("物理学家" . :theoretical-physicist))
+    ("物理学家" . :theoretical-physicist)
+    ("gtempo" . :gtempo-expert)
+    ("gtempo专家" . :gtempo-expert))
   "命令行接受的中文别名；只影响解析，不进 `chat-persona-names` 的补全列表。")
 
 (defun chat-persona-entry (key)
@@ -221,12 +269,14 @@
 
 (defun chat-persona-prefix-for-mode (key mode)
   "身份 KEY 在 MODE 下写进 system prompt 的前缀。
-标准模式给 theoretical-physicist 追加一段工具/建模工作流；其他身份或其他模式沿用
-`CHAT-PERSONA-PREFIX`。第一行不变，状态栏仍能按前缀反查标签。"
-  (let ((prefix (chat-persona-prefix key)))
-    (if (and (eq key :theoretical-physicist) (eq mode :standard))
+标准模式给 `+CHAT-PERSONA-STANDARD-ADDENDA+` 里列出的身份追加附加段；其他身份或
+其他模式沿用 `CHAT-PERSONA-PREFIX`。第一行不变，状态栏仍能按前缀反查标签。"
+  (let ((prefix (chat-persona-prefix key))
+        (addendum (and (eq mode :standard)
+                       (cdr (assoc key +chat-persona-standard-addenda+)))))
+    (if (and prefix addendum)
         (concatenate 'string prefix (string #\Newline) (string #\Newline)
-                     +theoretical-physicist-standard-addendum+)
+                     addendum)
         prefix)))
 
 (defun chat-persona-label (key)
@@ -239,6 +289,7 @@
     (:math . "数学与排版助手：公式、步骤与检查")
     (:mathematician . "当前文档里的数学推导与公式编辑")
     (:theoretical-physicist . "当前文档里的理论物理推导、计算与公式编辑")
+    (:gtempo-expert . "当前文档里的 GTEMPO 推导、数值核查与论文编辑")
     (:research . "研究助手：证据、引用与不确定性")
     (:general . "通用助手：直接回答并给出下一步"))
   "选择框里的一行身份摘要。

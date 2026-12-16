@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-12-16（会话文件后缀改 `.sexp`，旧 `.lisp` 不再读；旧版 `chats.lisp` 与扁平布局的读取路径已删，只认工作区分层布局；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；六个写作/研究身份带分条行为约定与
+> 状态：current；最后核对：2026-12-16（会话文件后缀改 `.sexp`，旧 `.lisp` 不再读；旧版 `chats.lisp` 与扁平布局的读取路径已删，只认工作区分层布局；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；七个写作/研究身份带分条行为约定与
 > 输出形状（lisp-master 走模式 prompt）；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
 > `runtime-dev`（2026-12-05 起默认；`--lite` 回 `runtime-dev-lite`）的动作空间口径；自开发档顶栏显示「自开发模式」，不再画 `rdev` / `live`（2026-12-13）；2026-12-16 新增含 Lisp 工具的 `standard` 日常工作档，顶栏模式标签可点击切换；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
@@ -460,14 +460,14 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   模式段也保留（否则点不到）。`:standard` 档不画 `std` 短标签。
 - **身份（persona，2026-11-22）**：每条对话可用 `M-x chat-persona` 选 `auto` 或
   `lisp-master` / `writing` / `math` / `mathematician` / `theoretical-physicist` /
-  `research` / `general`；显式选择落盘，优先于
+  `gtempo-expert` / `research` / `general`；显式选择落盘，优先于
   `auto`。`auto` 按发送那一刻的编辑页推：`*.lisp` / `.asd` → `lisp-master`；
   `*.md` / `.eikon` / `documentation/` → `writing`；`*.tex` / `.pdf` /
   `eikonal.latex|pdf|math` → `math`；推不出用部署默认（与 `lisp-master` 同一份文本）。
   身份是**闭集**，只换 `deployment:persona-prefix` 一段的文本（agent 作用域遮蔽，
   不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。`.eikon` 的
   auto 仍映射到 `writing`；要改当前 `.eikon` 里的数学/物理，手动选 `mathematician` /
-  `theoretical-physicist`。数学/物理身份不是一句标签：六个写作/研究身份仍是「第一行
+  `theoretical-physicist` / `gtempo-expert`。数学/物理/GTEMPO 身份不是一句标签：七个写作/研究身份仍是「第一行
   身份 + 空行 + 3~4 条动词开头的短规则 + 一行 `Output shape:` + 统一尾句」；
   lisp-master 只留身份 + 输出形状，工具路由/验收在模式 prompt 里。规则做成可核对
   的动作，而不是形容词堆叠——lisp-master 明确是 **Eikonal 开发**（先读 AGENTS /
@@ -482,7 +482,11 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   的 Eikon math / LaTeX 形式；theoretical-physicist 在 `:standard` 下另加标准模式工作流：
   读当前页和相关文件，用 `lisp-eval`/bash 做符号或数值检查，先命名模型/对称性/尺度/
   展开参数，再检查极限/量纲/守恒/已知情形，最后落回当前页的具体编辑或明确说明无需
-  编辑（其他模式不追加）；research 给每一点贴「已确立/假设/开放问题」标签、只在确定来源存在时引用，
+  编辑（其他模式不追加）；gtempo-expert 以当前 `.eikon` 文档里的 GTEMPO
+  （Grassmann time-evolving matrix product operators）推导、数值核查与论文编辑为对象：
+  掌握 IF/QuAPI/GMPS/zipup、PartialIF/TTI/ExactTTI/Infinite/multi-flavor/Nambu/polaron
+  等 GTEMPO 家族与常见符号/排序/测度陷阱；标准模式下追加读 `~/Projects/gtempo` 与
+  `~/Nutstore/Literature`、用工具做数值检查并落回当前页；research 给每一点贴「已确立/假设/开放问题」标签、只在确定来源存在时引用，
   不确定就写 `unverified` 而不是编 URL；general 最多问一个澄清问题、结尾给具体下一步。
   统一要求完整结果写进 final answer、不只放在 hidden reasoning、按用户语言回答
   （2026-11-30；11-30 二次改版按 DeepSeek-V41-Flash 收成短行分条，审计锁形状与条款）。
