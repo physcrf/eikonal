@@ -1,15 +1,8 @@
-# HiDPI 审计与方案（T3a）
+# HiDPI 审计与方案（T3a/T3b，含 SDL3 原生 2x）
 
-> 状态：T3a 审计完成；T3b 作者已批准（2026-12-07），第一切片已落地
-> （`EIKONAL_HIDPI=1` opt-in + drawable/window ratio），**原生 2x 渲染未完成**，
-> 仍需带缩放的真显示器验证。
-> 本文只读 `../eikonal.clim` 的 SDL2 后端，不改它。背景见
-> git 历史。
-
-> 2026-12-16 默认后端切换到 SDL3；同一个 `EIKONAL_HIDPI` opt-in 和
-> `MIRROR-FRAMEBUFFER-SCALE` 已随 SDL3 后端移植
-> （`../eikonal.clim/backends/sdl3/window.lisp`、`medium-hw.lisp`），原生 2x
-> 仍未完成。以下 T3a/T3b 审计保留 SDL2 时期原文。
+> 状态：T3a 审计完成；T3b 第一切片已落地（2026-12-07）；SDL3 原生 2x 渲染
+> 已落地（2026-12-16），**仍需真实 2x 显示器验收**。
+> 本文的 T3a/T3b 审计基于当时的 SDL2 后端；SDL3 原生实现见 §6。
 
 ## 1. 现状（代码事实）
 
@@ -66,7 +59,7 @@ core 开窗可行，但 HiDPI 是新路径）。
 - 只读审计（本文件）；没有改 `../eikonal.clim`。
 - 没有 1.5x/2x 原生截图：需要 T3b 的跨仓实现，不能拿逻辑缩放冒充。
 
-## 5. T3b 第一切片（2026-12-07）
+## 5. T3b 第一切片（2026-12-07，SDL2 时期）
 
 作者批准后，`../eikonal.clim` 加了两个小东西（commit `bba62db`）：
 
@@ -83,3 +76,52 @@ render medium 按 framebuffer 比例分配图像/字体度量，同时保持窗�
 验证：`EIKONAL_HIDPI=1 make smoke` 5/5（offscreen display 是 1x，所以只证明
 flag 不炸，不证明 2x 清晰度）；没有 1.5x/2x 原生截图。T3b 只落了第一切片、原生 2x
 未完成（未开任务窗口；后续按本地 `tasks/bugs/README.md` 建 ledger）。
+
+## 6. SDL3 原生 2x（2026-12-16）
+
+默认后端切到 SDL3 后，原生 HiDPI 路径在 SDL3 后端实现；SDL2 后端保留 §5 的
+逻辑帧 + 缩放呈现路径。
+
+### 6.1 实现
+
+- **镜像图像按像素密度分配**：`eikonal.clim.render:mirror-image-scale` 取代
+  写死的 1x 图像尺寸；`%set-image-region` 按
+  `ceil(逻辑尺寸 × scale)` 分配 `image-mirror`。`sdl3.mirror` 在窗口创建时读取
+  `SDL_GetWindowPixelDensity`，`EIKONAL_HIDPI=1` 时使用实际密度，默认仍是 1x。
+- **逻辑坐标不变**：render medium 的 device/native transformation 与
+  device/native region 在图像侧乘上 pixel scale；sheet geometry、窗口尺寸、
+  指针和输入法坐标仍是逻辑坐标。缓存/滚动用的 `medium-copy-area` 也在同一
+  图像坐标系中工作。
+- **原生字形**：`font-at-scale` 按 pixel scale 生成 zpb-ttf（提高 dpi）或
+  FreeType（提高像素尺寸）字体；普通水平/垂直文本使用缩放后的字形 mask 和
+  advance，而排版/对齐仍用逻辑字体。旋转或 `transform-glyphs` 的仿射字形
+  路径仍用逻辑 1x mask 由矩阵放大，这一条路径不是原生 2x。
+- **scale 变化**：`:window-shown`、`:window-display-scale-changed`、
+  `:window-pixel-size-changed`、`:window-display-changed` 会重新读取窗口像素
+  密度；变化时通过专用 window-configuration 事件重新分配镜像图像并整帧重绘。
+- **测试覆盖**：`EIKONAL_HIDPI_SCALE=<n>` 可在 1x 显示器上强制图像像素比例，
+  用于强制 2x/2.5x 的镜像图像、字形盒、颜色和 scale 事件测试。这是测试/调试
+  覆盖，不改变真实窗口的显示比例。`note-unexpected-downscale` 改为比较逻辑
+  尺寸，避免高密度 back buffer 被误判为布局 downscale。
+
+### 6.2 验证
+
+- `SDL_VIDEODRIVER=offscreen` 下 `eikonal.clim.sdl3/test` **179/179**；
+  X11、Wayland 同为 **179/179**。测试包含强制 2x 图像尺寸/颜色/文字位置、
+  逻辑字号放大的字形盒测量，以及 `:window-display-scale-changed`、
+  `:window-pixel-size-changed` 两条事件路径。
+- `eikonal.clim/test` 2236/2236、`eikonal.clim.raster-image/test` 81/81、
+  SDL2 回退 `eikonal.clim.sdl2/test` 139/139、`eikonal.sdl2/test` 85/85。
+- `make smoke` 在普通 1x 环境和 `EIKONAL_HIDPI_SCALE=2.0` 强制 2x 环境均通过
+  （25 检查/0 失败）。
+- 强制 2x 下 eikonal 的两个滚动探针 `check-caret-editor-scroll`、
+  `check-caret-code-scroll` 均为 6/0（滚动后的像素与整块刷新一致）；
+  `check-sdl-click-translator` 仍为切换前已记录的 6/1（caret 不移动），
+  不是缩放回归。
+
+### 6.3 仍未验证
+
+- 没有真实 2x 显示器：原生清晰度、1.5x 分数缩放、跨显示器切换和窗口系统
+  实际呈现未做人工截图验收；强制 scale 测试只验证几何、像素数据与事件路径。
+- 仿射/旋转文字仍不是原生字形；普通编辑文本是原生字形。
+- SDL2 后端没有升级；`hidpi.md` §5 的第一切片仍是它的 HiDPI 行为。

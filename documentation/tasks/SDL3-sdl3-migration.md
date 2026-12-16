@@ -197,12 +197,12 @@
 - **文档**：新增 [`sdl3/README.md`](../../../eikonal.clim/sdl3/README.md) 与 `sdl3/src/spec/generate-spec.sh`；`backends/sdl3/README.org` 增加迁移说明并去掉过时系统名；更新 `eikonal.clim/README.md`、[`clim-capabilities.md`](../../../eikonal.clim/documentation/clim-capabilities.md) 的系统表、端口与测试结果。
 - **测试**（2026-12-16，全部 0 failures）：
   - `eikonal.clim.sdl3.ffi/test`：**44 passed**（`SDL_VIDEODRIVER=offscreen`）。
-  - `eikonal.clim.sdl3/test`：**139 checks**，offscreen、X11、Wayland 各一次。
+  - `eikonal.clim.sdl3/test`：**179 checks**，offscreen、X11、Wayland 各一次（含 2026-12-16 后续加入的强制 2x HiDPI 与 scale/pixel-size 事件测试）。
   - 回归：`eikonal.clim.sdl2/test` **139 checks**、`eikonal.sdl2/test` **85 passed**。
   - 覆盖：窗口创建/显示/隐藏/移动/缩放/关闭、键盘/文本/鼠标/滚轮合成事件、剪贴板与 primary selection、软/硬渲染与像素回读、`test-device-comparison`、teardown；X11 与 Wayland 上为真实窗口路径。
   - 绑定测试范围只覆盖本轮实际移植的 helper 与生成层（事件/用户事件、rect、surface、scancode、窗口、hint、计时）；sdl2 绑定测试里属于未移植 helper 的 rect/point/f-rect/event-loop 等用例没有对应移植。
 - **未做/待效果确认**：
-  - 未在物理显示器上人工验证输入法候选窗、光标外观和 HiDPI 缩放的实际效果；自动化套件与离屏 DPI 路径通过。
+  - 未在物理显示器上人工验证输入法候选窗、光标外观和 HiDPI 缩放的实际效果；SDL3 原生 HiDPI 已有强制 2x 测试（见 [HIDPI 任务页](HIDPI-sdl3-native.md)），真实 2x 显示器验收仍未做。
   - X11 错误处理补丁从 sdl2 保留，未专门针对新版 SDL3 环境再次触发错误路径。
   - 本轮改动与开工前既有的 `eikonal.clim` 工作树改动均已提交；冷启动复验未重跑。
 
@@ -213,7 +213,7 @@
 - **默认选择验证**：`(ql:quickload :eikonal.clim)` 后 `*server-path-search-order*` 为 `(:SDL3 :NULL)`，默认 `find-port` 得到 `EIKONAL.CLIM.SDL3::SDL3.SW.PORT`；同一进程没有 `EIKONAL.CLIM.SDL2`/`EIKONAL.SDL2` 包、`/proc/self/maps` 无 `libSDL2`。`eikonal.editor` 的默认加载同样只有 `EIKONAL.CLIM.SDL3`，无 SDL2 包/库。
 - **eikonal.clim 回归**（2026-12-16，全部 0 failures）：
   - `eikonal.clim/test`：**2236/2236**；`eikonal.clim.raster-image/test`：**81/81**。
-  - `eikonal.clim.sdl3.ffi/test`：**44 passed**；`eikonal.clim.sdl3/test`：**139 checks**（offscreen/X11/Wayland）。
+  - `eikonal.clim.sdl3.ffi/test`：**44 passed**；`eikonal.clim.sdl3/test`：**179 checks**（offscreen/X11/Wayland）。
   - SDL2 回退回归：`eikonal.clim.sdl2/test` **139 checks**、`eikonal.sdl2/test` **85 passed**。
 - **eikonal 应用回归**：(offscreen 环境，默认 SDL3)
   - `make test`：**TEST-OK**，核心检查合计 388 / 0，加载+运行约 6.0 s。
@@ -221,4 +221,4 @@
   - `make test-fast`：**TEST-FAST-OK**，539/539，约 2.8 s（预算 5 s）。
   - 迁移的手工探针：`check-ask-form-pane` 18/0、`check-surface-accept` 10/0、`check-gui-paint-report` 10/0、`check-formula-key-path` 5/0、`check-key-repeat-coalesce` 12/0；`check-sdl-click-translator` 仍为 **6/1**，失败项是切换前 CL2 任务已记录的「SDL click 后 caret 移动」，不属于本次切换回归。
 - **应用侧迁移**：`code/gui/clim-esa/platform-ui.lisp` 的合成输入按 mirror 类型选择 `EIKONAL.CLIM.SDL3` 或 `EIKONAL.CLIM.SDL2`；SDL3 绑定接受旧 `:SCANCODE-*` 与 `:MOUSEBUTTONDOWN`/`:MOUSEBUTTONUP` 关键字；6 个引用 SDL2 内部符号的 dev 探针迁移到 backend-aware helper 或 SDL3 内部接口；eikonal 的 `README.md`、`documentation/runbook.md`、`documentation/architecture.md`、`dev/Containerfile`、`dev/restore-drill.sh` 和 `run.lisp` 缓存提示同步改为 SDL3 前提（容器基镜像改 `ubuntu:26.04`，并保留 SDL2 包供回退）。
-- **仍待**：物理输入法/光标/HiDPI 仍需人工确认；提交后的冷启动复验未重跑。
+- **仍待**：物理输入法/光标仍需人工确认；原生 HiDPI 已完成强制 2x 测试，真实 2x 显示器未验收；提交后的冷启动复验未重跑。

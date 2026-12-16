@@ -33,6 +33,8 @@ EIKONAL_RUN=0 ./run.sh           # 只构建和加载校验，不开窗
 EIKONAL_CONTENT=0 ./run.sh       # core 必载闭包，不加载公式/图片/sketch/样式
 EIKONAL_PACKAGES=0 ./run.sh      # 关闭启动自动加载同级包
 EIKONAL_CHAT=0 ./run.sh          # 不加载聊天后端
+EIKONAL_HIDPI=1 ./run.sh         # SDL3 原生 HiDPI（2x 显示器）
+EIKONAL_HIDPI_SCALE=2.0 ./run.sh # 1x 显示器上强制 2x 图像（测试/调试）
 ```
 
 默认状态目录是 `~/.eikonal.d/`；测试或临时开发用

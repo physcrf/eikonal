@@ -14,7 +14,8 @@
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | [SD1 自开发闭环：模型级证据、成本与 harness 收口](SD1-self-development-loop.md) | completed（待效果确认） | SD1.1–SD1.10 已落盘：62 条 A/B 基线（61/62 vs 62/62）、EM1 14 fixture（14/14）、预算/停止规则与续跑计量、重启配方、token 标定、SSRF/脱敏、并发恢复、图片缩放、文档/API 收口；遗留见 §5 |
-| [SDL3 eikonal.clim 后端迁移到 SDL3](SDL3-sdl3-migration.md) | completed（待效果确认） | SDL3.0–SDL3.7 已落，默认已切 sdl3；绑定 44/44、后端 139/139（offscreen/X11/Wayland）；eikonal.clim/test 2236/2236、make test/smoke 通过；已提交推送 |
+| [SDL3 eikonal.clim 后端迁移到 SDL3](SDL3-sdl3-migration.md) | completed（待效果确认） | SDL3.0–SDL3.7 已落，默认已切 sdl3；绑定 44/44、后端 179/179（offscreen/X11/Wayland）；eikonal.clim/test 2236/2236、make test/smoke 通过；已提交推送 |
+| [SDL3 原生 HiDPI（2x）渲染](HIDPI-sdl3-native.md) | completed（待效果确认） | 图像按像素密度分配、原生字形与 scale/pixel-size 事件已落；强制 2x 测试 179/179；无真实 2x 显示器 |
 | [DF1 document / focus 模型成熟度收口](DF1-document-focus-consolidation.md) | completed（待效果确认） | DF1.1–DF1.5 全部收口；C22/C24 已记录，导出面冻结 441 |
 | [MC3 math 光标：GUI 方向键与退出路径](MC3-math-cursor-gui-path.md) | completed（待效果确认） | MC3.0–MC3.4 已落；GUI 箭头回到公式移动总函数；真实 X11 窗口实际 SDL 方向键路径 5/0 |
 | [CM4 光标移动速度与流畅感](CM4-caret-movement-speed.md) | completed（待效果确认） | CM4.0–CM4.6 已落：可见带绘制、滚动快路、重复键合并、通用 block-frame、永久探针与冷启动活窗 L3 验证；已提交 |
@@ -25,7 +26,7 @@
 ## 依赖与顺序
 
 - SD1 已收口（待效果确认）：P0–P2 全部落盘；A/B 基线、EM1 14 fixture、预算/停止规则与续跑计量、重启配方、token 标定、SSRF/脱敏、并发恢复、图片缩放、文档/API 收口与 §5 的遗留见 [SD1 任务页](SD1-self-development-loop.md)。
-- SDL3 已收口（待效果确认，2026-12-16）：按作者确认已切换默认为 sdl3；`eikonal.clim.sdl3.ffi/test` 44/44、`eikonal.clim.sdl3/test` 139/139（offscreen/X11/Wayland），`eikonal.clim/test` 2236/2236，eikonal `make test`/`make smoke` 通过；sdl2 回退回归 139/139、85/85；应用侧 pin 已更新并已提交推送；见 [SDL3 任务页](SDL3-sdl3-migration.md)。
+- SDL3 已收口（待效果确认，2026-12-16）：按作者确认已切换默认为 sdl3；`eikonal.clim.sdl3.ffi/test` 44/44、`eikonal.clim.sdl3/test` 179/179（offscreen/X11/Wayland，含强制 2x HiDPI），`eikonal.clim/test` 2236/2236，eikonal `make test`/`make smoke` 通过；sdl2 回退回归 139/139、85/85；应用侧 pin 已更新并已提交推送；见 [SDL3 任务页](SDL3-sdl3-migration.md)。原生 HiDPI 的后续记录见 [HIDPI 任务页](HIDPI-sdl3-native.md)。
 - DF1.1–DF1.5、MC3、CM4、CL2 已全部收口（待效果确认）；DF1.2a 公式部分可用
   `check-formula-key-path` 作 GUI 证据。
 - CL2.0 与 CM4.6 共用探针，等 CM4.6 探针落定后先写 CL2 基线；CL2.1+ 在 CM4 滚动快路收口（至少 CM4.2）后再开。
