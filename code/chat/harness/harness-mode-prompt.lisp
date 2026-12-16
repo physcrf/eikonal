@@ -160,6 +160,53 @@ Instrumentation is not a second project:
 - Checkpoint before a risky load; after a restart, replay only what the recipe says."
   "runtime-dev-lite 自托管：验收用检查/green check，不承诺 run-test。")
 
+(defparameter +mode-standard-routing-text+
+  "Work on the user's everyday task inside the editor.  The user's request is the
+goal; do not turn it into Eikonal development or a bug-fix job unless they ask.
+- Read before editing: editor {op:\"state\"} / {op:\"document\"} / {op:\"read\"} for
+  the current page; read/grep/glob for files.
+- Edit pages through editor-act {op:\"edit\"}: one transaction per change, pass the
+  revision the page reports, and keep the old text so the edit is undoable.  Save
+  and undo with editor-act.  Edit ordinary project files with the file tools.
+- Use bash for commands, tests, git and builds in the user's project; use web
+  search/fetch for facts that need current sources.
+- Lisp tools stay available: lisp-inspect for live runtime facts, lisp-eval for a
+  one-form probe, lisp-source for one top-level form, lisp-load for a file or
+  system.  Use them when they are the right tool, not as the default for every
+  question.
+- This mode has no run-test, run-probe, repair-verify, bug, lisp-build or
+  run-audit.  Verify ordinary work by reading back the result, running the
+  relevant command, or checking the page.
+- One operation, one owner: do not re-read a range you already read, and do not
+  use lisp-eval to find a symbol that grep can answer.
+- Do not start a fresh SBCL to inspect something already loaded in this image."
+  "标准模式路由：日常工作为准，Lisp 工具按需使用，不套自开发验收流程。")
+
+(defparameter +mode-standard-evidence-text+
+  "Before you say it is done:
+- The page/file text really changed (or the command really ran), and you checked
+  the result the user asked for.
+- For a page edit, the change is one undo step and the previous text is
+  recoverable; save it if asked and report an unsaved page as unsaved.
+- For a command, use its actual output and exit status; do not claim tests you
+  did not run.
+- For a GUI claim, use editor {op:\"state\"} / {op:\"records\"} or a screenshot.
+- This is not the self-development bug workflow: ordinary work does not require
+  parent-red/HEAD-green evidence or a bug ledger."
+  "标准模式完成定义：日常任务按读回/命令结果验收，不走自开发证据门。")
+
+(defparameter +mode-standard-self-hosting-text+
+  "You are running inside the live Eikonal image.
+- Prefer normal file edits for changes that must persist across restarts.  Lisp
+  tools change the running image immediately; use them deliberately and say what
+  is hot-loaded versus saved.
+- Do not rewrite the editor's own internals as a side effect of an everyday task.
+  If the user asks for editor development, tell them to switch to the
+  self-development mode.
+- Structural changes (packages, classes, macros, .asd) require a restart; keep a
+  reversible path."
+  "标准模式自托管：Lisp 工具可用，但持久改动优先走文件；不顺手改编辑器源码。")
+
 (defparameter +mode-editor-read-routing-text+
   "Read-only editor access in this mode.
 - Inspect pages/buffers with editor {op:\"state\"}, {op:\"document\"}, {op:\"read\"},
@@ -318,6 +365,11 @@ or re-read the same range while the source has not changed."
                    +mode-lite-routing-text+
                    +mode-lite-evidence-text+
                    +mode-lite-self-hosting-text+))
+            (:standard
+             (list +mode-identity-text+
+                   +mode-standard-routing-text+
+                   +mode-standard-evidence-text+
+                   +mode-standard-self-hosting-text+))
             (:editor-read
              (list +mode-identity-text+
                    +mode-editor-read-routing-text+
@@ -345,7 +397,7 @@ or re-read the same range while the source has not changed."
             (otherwise
              (error "没有模式 prompt 的档位：~s" action-space)))))
     (if (member action-space
-                '(:runtime-dev :runtime-dev-lite :repair :editor-act))
+                '(:runtime-dev :runtime-dev-lite :standard :repair :editor-act))
         (list (first texts)
               (concatenate 'string
                            (second texts)
@@ -394,6 +446,21 @@ or re-read the same range while the source has not changed."
                             (error condition))))))
                   (setf (gethash agent *agent-mode-sections*) (nreverse disposers))))
               (gethash agent *agent-mode-sections*))))))
+
+(defun replace-agent-mode-sections (agent action-space)
+  "Install ACTION-SPACE's mode sections on AGENT, lifting its previous mode.
+
+Switching the top-bar mode changes what the agent is told about routing,
+evidence and the tool surface.  The old sections are removed with their exact
+disposers before the new ones are registered, so names such as `eikonal:routing`
+never collide and the next system-prompt assembly sees only the new mode."
+  (let ((previous
+          (bt:with-lock-held (*agent-mode-lock*)
+            (prog1 (gethash agent *agent-mode-sections*)
+              (remhash agent *agent-mode-sections*)))))
+    (dolist (dispose previous)
+      (ignore-errors (funcall dispose))))
+  (ensure-agent-mode-sections agent action-space))
 
 (defun repair-lean-prompt-p ()
   "EM3 experiment: :repair installs only identity+routing (no evidence/self-hosting)."

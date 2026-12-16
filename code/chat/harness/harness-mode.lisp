@@ -17,6 +17,10 @@
 ;;;                  （`--lite` 回这一档）。实测 257 步自开发会话里 598 次工具调用只有
 ;;;                  约 12 次落在平台工具上，schema 却每请求都发；2026-12-05 再把
 ;;;                  18 个只读镜像工具并成 lisp-inspect。
+;;;   :standard      7 = 日常工作档：与 runtime-dev-lite 同一组平台工具
+;;;                  （editor/editor-present/editor-act + lisp-inspect/lisp-eval/
+;;;                  lisp-load/lisp-source），但 prompt 按日常任务而不是自开发
+;;;                  验收来定；不含 run-test/run-probe/repair-verify/bug 等。
 ;;;   :document      3 = EM2 的产品文档档：editor + editor-present + editor-act；
 ;;;                  同时藏掉 bash/write/edit/apply_patch/pty（harness 面），
 ;;;                  模式 prompt 换成文档事务/revision/undo/save。
@@ -43,12 +47,12 @@
 (cl:in-package #:eikonal.chat.harness)
 
 ;;; ---------------------------------------------------------------------------
-;;; 七档
+;;; 八档
 ;;; ---------------------------------------------------------------------------
 
-(defparameter +action-spaces+ '(:editor-read :editor-act :runtime-read :runtime-dev
-                                :runtime-dev-lite :repair :document)
-  "七档模式；顺序只用于报错时列出来。:document 是 EM2 的产品文档档。")
+(defparameter +action-spaces+ '(:editor-read :editor-act :runtime-read :standard
+                                :runtime-dev :runtime-dev-lite :repair :document)
+  "八档模式；顺序只用于报错时列出来。:standard 是含 Lisp 工具的日常工作档。")
 
 (defparameter +action-space-default+ :editor-act
   "默认档：EIKONAL_CHAT_MODE 没设或为空时用它。
@@ -107,6 +111,17 @@ source-outline/source-form —— 自开发常用的镜像查询一个不少，s
 
 `lisp-build` / `run-audit` / `run-test` / `eval` 留给 `--full`。")
 
+(defparameter +action-space-standard-tools+
+  (append +action-space-lite-editor-tools+
+          +action-space-lite-runtime-read-tools+
+          +action-space-lite-runtime-dev-tools+)
+  "`:standard` 的平台工具面：日常工作用的编辑入口加 Lisp 工具。
+
+刻意沿用 runtime-dev-lite 的 7 个工具（2026-12-16 用户要求「标准模式里仍然包含
+lisp 工具，但重心在日常工作」）：编辑、检查活 image、一次求值、装文件、改一个顶层
+form 都在；`run-test` / `run-probe` / `repair-verify` / `bug` / `lisp-build` /
+`run-audit` 属于自开发验收闭环，不放进日常档。")
+
 (defparameter +action-space-runtime-dev-extra-tools+
   '("lisp-eval" "lisp-load" "lisp-source"
     "lisp-build" "run-audit" "run-test" "run-probe" "eval" "bug"
@@ -144,30 +159,31 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
     (:editor-read . "read")
     (:editor-act . "act")
     (:runtime-read . "rread")
+    (:standard . "std")
     (:runtime-dev . "rdev")
     (:runtime-dev-lite . "rdev-l")
     (:repair . "repair"))
   "状态栏短标签（§3.7）；从 deployment 读，不读会话事件。")
 
+(defun action-space-from-name (name)
+  "把档名（字符串或关键字）规整成 +ACTION-SPACES+ 里的关键字；不认识给 NIL。"
+  (find name +action-spaces+ :test #'string-equal))
+
 (defun action-space-from-environment ()
   "环境变量 EIKONAL_CHAT_MODE 指定的档。
 
-空（或没设）是 `:editor-act`；四个名字大小写不敏感；**别的值报错**，不回退默认——
+空（或没设）是 `:editor-act`；档名大小写不敏感；**别的值报错**，不回退默认——
 写错档位却静默按默认跑，会让用户以为 runtime-dev 开着。
 
 和 EIKONAL_CHAT_PROFILE 一样只在后端造出来时读一次：模式是部署级属性，改环境变量
-对已经装好的树不生效，要重建部署（见 documentation/chat.md §5）。"
+对已经装好的树不生效，要重建部署；运行中的切换走顶栏模式标签或
+`CHAT-BACKEND-SET-ACTION-SPACE`（见 documentation/chat.md §5）。"
   (let ((value (uiop:getenv "EIKONAL_CHAT_MODE")))
-    (cond ((or (null value) (zerop (length value))) +action-space-default+)
-          ((string-equal value "editor-read") :editor-read)
-          ((string-equal value "editor-act") :editor-act)
-          ((string-equal value "runtime-read") :runtime-read)
-          ((string-equal value "runtime-dev") :runtime-dev)
-          ((string-equal value "runtime-dev-lite") :runtime-dev-lite)
-          ((string-equal value "repair") :repair)
-          ((string-equal value "document") :document)
-          (t (error "EIKONAL_CHAT_MODE=~s 不是 ~s 里的一档。"
-                    value +action-spaces+)))))
+    (if (or (null value) (zerop (length value)))
+        +action-space-default+
+        (or (action-space-from-name value)
+            (error "EIKONAL_CHAT_MODE=~s 不是 ~s 里的一档。"
+                   value +action-spaces+)))))
 
 (defun action-space-name (mode)
   "MODE 的规范名字（进会话事件 / 指纹的那个字符串）。"
@@ -195,6 +211,8 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
              +action-space-editor-act-extra-tools+
              +action-space-runtime-read-extra-tools+
              +action-space-runtime-dev-extra-tools+))
+    (:standard
+     (copy-list +action-space-standard-tools+))
     (:repair
      (copy-list +action-space-repair-tools+))
     (:document
@@ -347,28 +365,40 @@ DENY 为空（`:runtime-dev`）时不动注册表，但仍记录允许集并做�
   (let* ((allowed (action-space-allowed-tools mode))
          (deny (append (action-space-deny mode registered)
                        (when (eq mode :document)
-                         (%document-harness-deny agent)))))
+                         (%document-harness-deny agent))))
+         ;; Keep the exact lifting disposer from the previous mode so a mode
+         ;; switch can re-allow tools the old filter hid (runtime-dev-lite ->
+         ;; standard or runtime-dev, etc.).  Without it restrictions only stack.
+         (previous
+           (bt:with-lock-held (*agent-action-spaces-lock*)
+             (getf (gethash agent *agent-action-spaces*)
+                   :restriction-disposer))))
+    (when previous
+      (ignore-errors (funcall previous)))
     (setf *action-space-global*
           (list :mode mode
                 :allowed (copy-list allowed)
                 :registered (copy-list registered)))
-    (bt:with-lock-held (*agent-action-spaces-lock*)
-      (setf (gethash agent *agent-action-spaces*)
-            (list :mode mode
-                  :allowed (copy-list allowed)
-                  :registered (copy-list registered))))
-    (when deny
-      (let* ((agent-ctx (eikonal.harness.api.values:agent-ctx agent))
-             (registry
-               (and agent-ctx
-                    (eikonal.harness.api.values:context-get
-                     agent-ctx
-                     eikonal.harness.api.values:+tool-runtime-service-name+
-                     :strict nil))))
-        (unless registry
-          (error "动作空间模式装不上：agent 上下文里没有工具注册表（模式 ~s）。" mode))
-        (eikonal.harness.api.values:tool-runtime-restrict
-         registry agent-ctx (list :deny deny))))
+    (let ((restriction nil))
+      (when deny
+        (let* ((agent-ctx (eikonal.harness.api.values:agent-ctx agent))
+               (registry
+                 (and agent-ctx
+                      (eikonal.harness.api.values:context-get
+                       agent-ctx
+                       eikonal.harness.api.values:+tool-runtime-service-name+
+                       :strict nil))))
+          (unless registry
+            (error "动作空间模式装不上：agent 上下文里没有工具注册表（模式 ~s）。" mode))
+          (setf restriction
+                (eikonal.harness.api.values:tool-runtime-restrict
+                 registry agent-ctx (list :deny deny)))))
+      (bt:with-lock-held (*agent-action-spaces-lock*)
+        (setf (gethash agent *agent-action-spaces*)
+              (list :mode mode
+                    :allowed (copy-list allowed)
+                    :registered (copy-list registered)
+                    :restriction-disposer restriction))))
     ;; U4: fail-closed at creation time, not just deny-after-the-fact.
     (%assert-action-space-closed agent mode allowed)
     deny))
@@ -394,9 +424,10 @@ agent 由 `RESTRICT-AGENT-ACTION-SPACE` 在创建后直接裁（见那个函数�
 (defun record-action-space-selection (agent mode source)
   "往 AGENT 的会话日志里追加一条 log-only 的 `:action-space/selected`。
 
-SOURCE 是 `:open` / `:resume`（v1 只区分新建与续聊）。读取端取最后一条：重复 open
-只代表重新选择，不累积语义。会话 header 不加 key——那是上游 SessionHeader 的形状。
-minimal 档没有持久化，事件只留在内存会话里，不影响本进程的行为。"
+SOURCE 是 `:open` / `:resume`（建树与续聊）或 `:status-bar`（顶栏模式标签点选切换）。
+读取端取最后一条：重复 open 只代表重新选择，不累积语义。会话 header 不加 key——那是
+上游 SessionHeader 的形状。minimal 档没有持久化，事件只留在内存会话里，不影响本进程
+的行为。"
   (eikonal.harness.api.values:session-append
    (eikonal.harness.api.values:agent-session agent)
    :action-space/selected

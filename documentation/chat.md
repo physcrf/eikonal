@@ -1,8 +1,8 @@
 # 聊天
 
-> 状态：current；最后核对：2026-12-13（会话文件后缀改 `.sexp`，旧 `.lisp` 不再读；旧版 `chats.lisp` 与扁平布局的读取路径已删，只认工作区分层布局；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；六个写作/研究身份带分条行为约定与
+> 状态：current；最后核对：2026-12-16（会话文件后缀改 `.sexp`，旧 `.lisp` 不再读；旧版 `chats.lisp` 与扁平布局的读取路径已删，只认工作区分层布局；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；六个写作/研究身份带分条行为约定与
 > 输出形状（lisp-master 走模式 prompt）；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
-> `runtime-dev`（2026-12-05 起默认；`--lite` 回 `runtime-dev-lite`）的动作空间口径；自开发档顶栏显示「自开发模式」，不再画 `rdev` / `live`（2026-12-13）；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
+> `runtime-dev`（2026-12-05 起默认；`--lite` 回 `runtime-dev-lite`）的动作空间口径；自开发档顶栏显示「自开发模式」，不再画 `rdev` / `live`（2026-12-13）；2026-12-16 新增含 Lisp 工具的 `standard` 日常工作档，顶栏模式标签可点击切换；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
 
 > 2026-10-25。聊天模型、窗格、后端与按键。迁移设计稿归档在
@@ -453,7 +453,11 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   （`runtime-dev` / `runtime-dev-lite`）显示「自开发模式」，非自开发档显示
   「标准模式 / 极简模式」+ 动作空间短标签 `read` / `act` / `rread`；旧短标签
   `rdev` / `rdev-l` 与 `live` 自 2026-12-13 起不再显示（数据仍分别由
-  `:self-dev` / `:live-write` 提供）。
+  `:self-dev` / `:live-write` 提供）。2026-12-16 起模式段本身可**鼠标点击**：
+  选「标准模式 / 自开发模式 / 自开发模式（精简）」；切换调
+  `CHAT-BACKEND-SET-ACTION-SPACE`，改后端默认档、已装树的监听与现有 agent 的
+  工具限制/模式 prompt，下一回合生效。顶栏缓存立即清掉并重画；编辑区展开时
+  模式段也保留（否则点不到）。`:standard` 档不画 `std` 短标签。
 - **身份（persona，2026-11-22）**：每条对话可用 `M-x chat-persona` 选 `auto` 或
   `lisp-master` / `writing` / `math` / `mathematician` / `theoretical-physicist` /
   `research` / `general`；显式选择落盘，优先于
@@ -484,7 +488,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   直接选取（与 `M-x chat-persona` 同一条落盘/生效路径，2026-11-27）。
 - 凭据：进程环境 \> `~/.dsh/.credentials.json` \> `<cwd>/.env` \> `~/.dsh/.env`；
   `~/.eikonal.d/config.lisp` 可以 `(setf (uiop:getenv "DEEPSEEK_API_KEY") "…")`。
-- `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|runtime-dev|runtime-dev-lite|repair|document`：
+- `EIKONAL_CHAT_MODE=editor-read|editor-act|runtime-read|standard|runtime-dev|runtime-dev-lite|repair|document`：
   动作空间档，装树时按档裁**运行时工具面**（代码里仍叫 platform 工具）（后端默认
   `editor-act`；空/未设也是它；非法值报错。`run.sh` 自 2026-11-21 起默认开自开发回路，
   2026-12-05 起默认传 `runtime-dev`（24 个平台工具）；`--lite` 传 `runtime-dev-lite`）。
@@ -492,6 +496,10 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     `editor-act` 3 个（上面 2 个 + `editor-act`，合并自 edit/call-command/undo/redo）；
     `runtime-read` 13 个（2 + 11 个只读工具：`lisp-inspect` 一个 op 工具覆盖 18 个镜像查询，
     另留 10 个窄工具；**没有** `editor-act` 与 `lisp-load`）；
+    `standard` 7 个（2026-12-16 加的日常工作档）：与 `runtime-dev-lite` 同一组平台工具
+    （`editor` + `editor-present` + `editor-act` + `lisp-inspect` + `lisp-eval` /
+    `lisp-load` / `lisp-source`）；prompt 按日常任务而不是自开发验收来定，
+    不含 `run-test` / `run-probe` / `repair-verify` / `bug` / `lisp-build` / `run-audit`；
     `runtime-dev` 24 个（2026-12-05 起 `run.sh` 默认；含 lisp-inspect 的完整 op 面、
     委派管理与 workflow-plan）；
     `runtime-dev-lite` 7 个（`--lite`：`editor` + `editor-present` + `editor-act` +
@@ -529,11 +537,12 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     细节仍由 `debugging.md` 提供。routing/evidence/self-hosting 按动作空间选取：只读档
     不提 Lisp 写工具，`editor-act` 走文档事务，`runtime-dev-lite` 明确 run-test /
     run-probe / repair-verify / lisp-build 不可用，改走 bash/lisp-eval 验收。
-    `runtime-dev` / `runtime-dev-lite` / `repair` / `editor-act` 的 routing 共用一段
+    `runtime-dev` / `runtime-dev-lite` / `standard` / `repair` / `editor-act` 的 routing 共用一段
     页面内容路由：当前 `.eikon` / `.md` 页里的文本、公式、对象节点走
     `editor {op:"document"}` + `editor-act call-command page-set-node`，不要把纯内容
     修改做成源码调查；`:document` 保留自己那组完整文档事务说明。
-    探针：`dev/probes/check-mode-prompt.lisp`。
+    探针：`dev/probes/check-mode-prompt.lisp`、`check-mode-switch.lisp`（运行时切换
+    工具面与 prompt 两个方向）、`check-status-mode.lisp`（真实 SDL 点击打开选择卡）。
   - **每回合运行时快照（EM3 S1，2026-12-11）**：树根再挂一段动态
     `eikonal:runtime-snapshot`（紧跟 `app:eikonal-surface`）：image mode/hot/drift/
     loads、当前动作空间与允许的工具名、最近一次 `run-probe` 的 PASS/FAIL 与 `@@@`

@@ -231,6 +231,8 @@
    ;; 目标 / 计划模式（可选能力；不支持的后端给缺省方法）
    #:chat-backend-goal-command
    #:chat-backend-set-plan-mode
+   ;; 动作空间模式切换（顶部模式标签的鼠标选择；不支持的后端给缺省方法）
+   #:chat-backend-set-action-space
    ;; 拆掉后端空着的资源（dsh：没有 agent 的空闲树；手动/定时回收共用）
    #:chat-backend-reclaim-idle
    ;; 退出前的整体收尾（按进程，不是按会话）：见 SHUTDOWN-CHAT

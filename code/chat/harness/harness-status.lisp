@@ -337,6 +337,10 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
           :action-space (ignore-errors
                           (action-space-label
                            (harness.chat.backend.action-space backend)))
+          ;; 原始档名（关键字）：顶栏模式选择卡据此标出当前项，也供非自开发档
+          ;; 的文案判断（:standard 是带 Lisp 工具的日常工作档）。
+          :action-space-mode (ignore-errors
+                               (harness.chat.backend.action-space backend))
           ;; 2026-12-13：顶栏把 profile 的「标准模式」改写成「自开发模式」的条件。
           ;; 自开发 = 动作空间落在 runtime-dev / runtime-dev-lite（run.sh 默认档与
           ;; --lite 档）；其余档位仍是「标准模式 / 极简模式」。rdev 短标签本身不再画，

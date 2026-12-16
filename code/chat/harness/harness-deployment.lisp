@@ -126,6 +126,74 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
           (decf (getf deployment :opening))))))
   deployment)
 
+(defun %reinstall-deployment-mode (deployment mode)
+  "把已装好的 DEPLOYMENT 换成 MODE：改默认档，并重装两个树根监听。"
+  (let ((ctx (getf deployment :ctx))
+        (tool-names (getf deployment :tool-names)))
+    (when (getf deployment :action-space-guard)
+      (ignore-errors (funcall (getf deployment :action-space-guard))))
+    (when (getf deployment :mode-prompt-guard)
+      (ignore-errors (funcall (getf deployment :mode-prompt-guard))))
+    (setf (getf deployment :action-space) mode)
+    (setf (getf deployment :action-space-guard)
+          (install-action-space-restriction ctx mode tool-names))
+    (setf (getf deployment :mode-prompt-guard)
+          (install-mode-prompt-shadow ctx mode))
+    deployment))
+
+(defun %retarget-agent-action-space (agent mode registered)
+  "把 AGENT 的工具面与模式 prompt 都换成 MODE。"
+  (restrict-agent-action-space agent mode registered)
+  (replace-agent-mode-sections agent mode)
+  agent)
+
+(defmethod chat:chat-backend-set-action-space ((backend harness.chat.backend) mode)
+  "切换 BACKEND 的动作空间，并把已经活着的 chat agent 一起换档。
+
+动作空间是部署级设置（EIKONAL_CHAT_MODE）：顶部模式标签点选后这里改后端的
+默认档、每棵已装树的 `agent/created` 监听，以及每条现有会话 agent 的
+工具限制与模式 prompt。之后新建的树/agent 直接按新档走；已在跑的会话不必
+关闭重开。
+
+返回 (VALUES TEXT ERROR-P)；正常切换给 (NIL NIL)，不认识的档给说明和 T。"
+  (let ((space (action-space-from-name mode)))
+    (unless space
+      (return-from chat:chat-backend-set-action-space
+        (values (format nil "没有这个模式：~s" mode) t)))
+    (let ((agents nil))
+      (bt:with-lock-held ((harness.chat.backend.deployment-lock backend))
+        (let* ((deployments
+                 (loop for deployment being the hash-values of
+                       (harness.chat.backend.deployments backend)
+                       collect deployment))
+               (registered
+                 (or (getf *action-space-global* :registered)
+                     (loop for deployment in deployments
+                           for names = (getf deployment :tool-names)
+                           when names return names))))
+          (setf (slot-value backend '%action-space) space)
+          (dolist (deployment deployments)
+            (%reinstall-deployment-mode deployment space))
+          (setf agents
+                (bt:with-lock-held ((harness.chat.backend.lock backend))
+                  (remove-duplicates
+                   (loop for agent being the hash-values of
+                         (harness.chat.backend.agents backend)
+                         collect agent)
+                   :test #'eq)))
+          (dolist (agent agents)
+            (let* ((record
+                     (bt:with-lock-held (*agent-action-spaces-lock*)
+                       (gethash agent *agent-action-spaces*)))
+                   (names (or (getf record :registered) registered)))
+              (when names
+                (%retarget-agent-action-space agent space names))))))
+      (dolist (agent agents)
+        (let ((session (chat-session-of-agent agent)))
+          (when session
+            (record-action-space-selection agent space :status-bar))))
+      (values nil nil))))
+
 (defun harness.chat.backend.context (backend session)
   "BACKEND 为 SESSION 的工作目录装好的那棵树的根上下文（没有就先装）。
 

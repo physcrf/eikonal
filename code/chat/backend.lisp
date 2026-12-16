@@ -47,7 +47,9 @@ CHAT-BACKEND-SEND；CHAT-BACKEND-OPEN / -CLOSE 有默认（什么都不做）。
 （`:STANDARD' / `:MINIMAL'）、`:PERMISSION'（权限模式：`:READ-ONLY' /
 `:WORKSPACE-WRITE' / `:DANGER-FULL-ACCESS'；没有沙箱的后端不给）、`:MODEL'、
 `:STATE'（`:IDLE' / `:THINKING' / `:ANSWERING' / `:WAITING'）、`:SUBAGENTS'（正在跑
-的子代理数）、`:JOBS'（后台任务数）。不知道的后端默认给 NIL。")
+的子代理数）、`:JOBS'（后台任务数）。eikonal 的 harness 后端还报 `:SELF-DEV'
+（当前动作空间是不是自开发档）、`:ACTION-SPACE'（短标签）与 `:ACTION-SPACE-MODE'
+（原始档名关键字，模式选择卡据此标当前项）。不知道的后端默认给 NIL。")
   (:method ((backend chat-backend) session)
     (declare (ignore backend session))
     nil))
@@ -236,6 +238,17 @@ DSH 那边由 `/plan` 与 `/plan off` 驱动；eikonal 这边由 M-x `plan-mode`
   (:method ((backend chat-backend) session active)
     (declare (ignore backend session active))
     (values "这个聊天后端不支持计划模式（plan mode）。" t)))
+
+(defgeneric chat-backend-set-action-space (backend mode)
+  (:documentation "切换 BACKEND 的动作空间模式（平台工具面 + 模式 prompt），返回
+(VALUES TEXT ERROR-P)。
+
+MODE 是后端认识的模式关键字。这是部署级设置：后端里活着的 agent 与之后新建的
+agent 都会按新档裁工具面；不支持切换的后端返回一句说明和 T。界面顶部模式标签
+的点击选择走这里，缺省方法保证没有 harness 时也不会假装切成功。")
+  (:method ((backend chat-backend) mode)
+    (declare (ignore backend mode))
+    (values "这个聊天后端不支持切换模式（action space）。" t)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 自带的假后端

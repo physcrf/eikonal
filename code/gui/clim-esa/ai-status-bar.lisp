@@ -2,16 +2,17 @@
 ;;;;
 ;;;; 原来这里是 CLIM 的菜单栏（Buffers / New buffer / …，见 BUFFER-SWITCH.LISP）。用户
 ;;;; 2026-10-22 要把它换成 AI 状态栏：身份（prompt 里给 AI 的人设）、模式（标准 / 极简；
-;;;; 自开发回路里 2026-12-13 起显示「自开发模式」，不再画 `rdev` / `live`）、
+;;;; 自开发回路里 2026-12-13 起显示「自开发模式」，不再画 `rdev` / `live`；2026-12-16
+;;;; 起模式段可点击切换 标准模式 / 自开发模式）、
 ;;;; 权限模式（仅可查看 / 工作区内修改 / 完全权限；前面画 dsh web 的权限线稿）、
 ;;;; 正在跑的子代理、后台任务。模型名与思考强度不在这里画，留在窗口底部那条 info 行
 ;;;; （用户 2026-10-25）；回合状态也不在这里画，聊天面板底下那行已经写着「深度求索中，
 ;;;; 用时 N 秒」（用户 2026-10-26：顶上再写「运行中」是同一件事说两遍）。格局照 dsh web
 ;;;; 顶上那条：左边身份与模式，右边计数，中间留白。
 ;;;;
-;;;; **编辑区展开时只画身份 + 权限**（用户 2026-10-23 / 2026-10-25）：顶栏收成一件事，
-;;;; 模式和右边那些计数留给编辑区收着、面板铺满整幅的时候；权限在两种布局里都画。
-;;;; 自开发档是例外：编辑区展开时仍画「自开发模式」（2026-12-13）。
+;;;; 编辑区展开时右边计数收起（用户 2026-10-23 / 2026-10-25）；**模式段仍然留着**，
+;;;; 因为 2026-12-16 起它既是档位指示也是点击切换模式的入口，收起就点不到了。权限在
+;;;; 两种布局里都画。
 ;;;;
 ;;;; 数据全部来自后端的 `CHAT-BACKEND-STATUS'（见 EIKONAL.CHAT.HARNESS）；后端给不出的
 ;;;; 项就不画，不猜。状态栏每秒重画一次（只在子代理 / 后台任务数变化时内容才会变）。
@@ -126,12 +127,13 @@ the current state anyway, so dropping the nested pass loses nothing."
 ;;; 数据
 ;;; ---------------------------------------------------------------------------
 
-(defun ai-status-mode-label (mode self-dev)
-  "顶栏那一段模式名；SELF-DEV 时用「自开发模式」替掉 profile 的「标准模式」。
+(defun ai-status-mode-label (mode self-dev action-space-mode)
+  "顶栏那一段模式名；:STANDARD 档显示「标准模式」，SELF-DEV 时显示「自开发模式」。
 
 2026-12-13 用户要求：自开发回路（`runtime-dev` / `runtime-dev-lite`）里顶栏写
 「自开发模式」，不再画动作空间短标签 `rdev` / `rdev-l`，也不再画 `live`。"
   (cond
+    ((eq action-space-mode :standard) "标准模式")
     (self-dev "自开发模式")
     ((eq mode :minimal) "极简模式")
     (t "标准模式")))
@@ -184,6 +186,7 @@ the current state anyway, so dropping the nested pass loses nothing."
                 :mode (getf status :mode)
                 :self-dev (getf status :self-dev)
                 :action-space (getf status :action-space)
+                :action-space-mode (getf status :action-space-mode)
                 :permission (getf status :permission)
                 :subagents (getf status :subagents)
                 :jobs (getf status :jobs)
@@ -191,7 +194,8 @@ the current state anyway, so dropping the nested pass loses nothing."
                 :plan (getf status :plan)
                 :todos (getf status :todos)))
         ;; 新 frame / 布局早期还没有会话：先给默认身份，别让顶栏空着。
-        (list :identity "助手" :mode :standard :self-dev nil))))
+        (list :identity "助手" :mode :standard :self-dev nil
+              :action-space-mode nil))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 画
@@ -365,12 +369,15 @@ the current state anyway, so dropping the nested pass loses nothing."
   (:method ((key (eql :identity)) data)
     (values (getf data :identity) eikonal.clim:+gray20+ nil))
   (:method ((key (eql :mode)) data)
-    (values (ai-status-mode-label (getf data :mode) (getf data :self-dev))
+    (values (ai-status-mode-label (getf data :mode) (getf data :self-dev)
+                                  (getf data :action-space-mode))
             eikonal.clim:+gray40+ nil))
   (:method ((key (eql :action)) data)
     ;; 自开发档的动作空间短标签（rdev / rdev-l）不画：那一段已由 :mode 的
-    ;; 「自开发模式」承担。其余档位（read / act / rread / …）仍保留英文短标签。
+    ;; 「自开发模式」承担。:standard 的动作标签也不画：那一段已经是模式名
+    ;; 「标准模式」本身。其余档位（read / act / rread / …）仍保留英文短标签。
     (values (and (not (getf data :self-dev))
+                 (not (eq (getf data :action-space-mode) :standard))
                  (getf data :action-space))
             eikonal.clim:+gray40+ nil))
   ;; 2026-12-13：`:live` 段已删，用户不再要 `live` 标签。
@@ -415,20 +422,20 @@ the current state anyway, so dropping the nested pass loses nothing."
       (make-ai-status-piece
        text ink
        :icon (and (eq key :permission) (getf data :permission))
-       :presentation (and (eq key :identity) 'ai-status-identity)))))
+       :presentation (case key
+                       (:identity 'ai-status-identity)
+                       (:mode 'ai-status-mode))))))
 
 (defun ai-status-left-pieces (data editor-open)
   "顶栏左组：按 :AI-STATUS-SEGMENTS 过滤身份/模式/动作空间/权限。
 
-编辑区展开时照旧收起模式，但自开发档例外：那时「自开发模式」就是用户要看的档位
-指示，收起来顶栏就只剩身份和权限（2026-12-13）。动作空间段在自开发档返回 NIL
-（见 AI-STATUS-SEGMENT-VALUE），其余档位照画英文短标签。"
+模式段始终保留：它现在是可点击的模式选择入口（标准模式 / 自开发模式），编辑区
+展开时收起它就点不到了。动作空间段在自开发档与 :standard 返回 NIL（见
+AI-STATUS-SEGMENT-VALUE），其余档位照画英文短标签。"
+  (declare (ignore editor-open))
   (let ((segments (ui-ai-status-segments)))
     (loop for key in '(:identity :mode :action :permission)
-          when (and (member key segments)
-                    (or (not (eq key :mode))
-                        (not editor-open)
-                        (getf data :self-dev)))
+          when (member key segments)
             append (let ((piece (ai-status-piece-for-segment key data)))
                      (when piece (list piece))))))
 
@@ -444,11 +451,12 @@ the current state anyway, so dropping the nested pass loses nothing."
   "把状态栏画出来。左边身份 / 模式 / 动作空间 / 权限，右边子代理 / 后台。
 
 自开发档（`runtime-dev` / `runtime-dev-lite`）左边是「身份 · 自开发模式 · 权限」：
-动作空间短标签 rdev / rdev-l 收进「自开发模式」，`live` 标签自 2026-12-13 起不再画。
-**编辑区展开时照旧只画身份 + 权限**，唯独自开发档把「自开发模式」也留着——那是用户
-要随时看到的档位指示；顶栏不重复底部 info 的模型/思考强度。权限那一段在两种布局里都
-画（用户 2026-10-25 要在顶上看到它）。运行状态在哪种布局里都不画：面板底下那行已经
-写着「深度求索中，用时 N 秒」（用户 2026-10-26）。"
+动作空间短标签 rdev / rdev-l 收进「自开发模式」，`live` 标签自 2026-12-13 起不再画；
+标准档（:standard）显示「标准模式」且不画 std 短标签。**编辑区展开时模式段仍保留**，
+因为它是点击切换模式的入口（2026-12-16）；右边计数仍收起。顶栏不重复底部 info 的
+模型/思考强度。权限那一段在两种布局里都画（用户 2026-10-25 要在顶上看到它）。运行
+状态在哪种布局里都不画：面板底下那行已经写着「深度求索中，用时 N 秒」
+（用户 2026-10-26）。"
   (let* ((width (with-noted-errors () (round (eikonal.clim:bounding-rectangle-width pane))))
          (height (with-noted-errors () (round (eikonal.clim:bounding-rectangle-height pane))))
          (width (or width 800))
@@ -538,6 +546,7 @@ the current state anyway, so dropping the nested pass loses nothing."
 ;;; 选完立刻落盘并刷新顶栏（下一回合生效，与 M-x chat-persona 同一条路径）。
 
 (eikonal.clim:define-presentation-type ai-status-identity () :inherit-from t)
+(eikonal.clim:define-presentation-type ai-status-mode () :inherit-from t)
 (eikonal.clim:define-presentation-type ai-status-errors () :inherit-from t)
 (eikonal.clim:define-presentation-type ai-status-permission () :inherit-from t)
 
@@ -672,6 +681,103 @@ the current state anyway, so dropping the nested pass loses nothing."
 (eikonal.clim:define-presentation-to-command-translator
     ai-status-identity->choose-persona
     (ai-status-identity com-ai-status-choose-persona global-table
+     :gesture :select
+     :priority 1)
+    (object)
+  nil)
+
+;;; ---------------------------------------------------------------------------
+;;; 模式：顶栏可点击选取（2026-12-16）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 顶栏模式段以前只是文字。用户要能点它切「标准模式 / 自开发模式」；标准模式
+;;; 仍给 Lisp 工具（lisp-inspect/eval/load/source），但按日常工作而不是自开发
+;;; 验收来定 prompt。选择卡与身份卡同一条路径；切换本身走后端的
+;;; `CHAT-BACKEND-SET-ACTION-SPACE`，立即改当前 agent，下一回合生效。
+
+(defun ai-status-mode-choices ()
+  "顶栏模式选择卡的三个条目：(关键字 标签 说明)。"
+  '((:standard "标准模式"
+      "日常工作：编辑、文件、shell、检索；保留 lisp-inspect/eval/load/source")
+    (:runtime-dev "自开发模式"
+      "Eikonal 开发：完整平台工具面（含 run-test/run-probe/bug/repair-verify）")
+    (:runtime-dev-lite "自开发模式（精简）"
+      "自开发常用工具；不挂 run-test/run-probe/bug/repair-verify")))
+
+(defun ai-status-mode-display-name (mode)
+  (second (assoc mode (ai-status-mode-choices))))
+
+(defun ai-status-mode-items (current)
+  (loop for (value label description) in (ai-status-mode-choices)
+        collect (list :label label
+                      :value value
+                      :description description
+                      :current-p (eq current value))))
+
+(defun ai-status-choose-mode (frame)
+  "让 FRAME 的当前聊天切动作空间模式（标准 / 自开发）。
+
+先走选择卡；没有 overlay rack 时退回 CLIM 的 MENU-CHOOSE。切换立即作用于
+后端与当前活着的 agent；顶栏缓存清掉后重画。"
+  (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (backend (and session (eikonal.chat:chat-session-backend session))))
+    (cond
+      ((null session)
+       (display-message "还没有对话：C-M-O 先打开一个目录或文件"))
+      ((null backend)
+       (display-message "当前对话没有后端，不能切换模式"))
+      (t
+       (let* ((current (getf (ai-status-data frame) :action-space-mode))
+              (items (ai-status-mode-items current))
+              (default-index (or (position-if #'chooser-item-current-p items) 0))
+              (apply-choice
+                (lambda (value cancelled)
+                  (unless cancelled
+                    (handler-case
+                        (multiple-value-bind (text error-p)
+                            (eikonal.chat:chat-backend-set-action-space backend value)
+                          (if error-p
+                              (display-message "~a" text)
+                              (progn
+                                (setf (frame-chat-status-cache frame) nil)
+                                (refresh-ai-status-bar frame)
+                                (display-message
+                                 "模式：~a（下一回合生效）"
+                                 (or (ai-status-mode-display-name value)
+                                     (string-downcase (symbol-name value)))))))
+                      (error (condition)
+                        (display-message "切换模式失败：~a" condition)))))))
+         (or (choose-from-list
+              items
+              :eyebrow "模式"
+              :title "选择工作模式"
+              :default-index default-index
+              :anchor (frame-ai-status-bar frame)
+              :anchor-align :left
+              :anchor-gap 6
+              :callback apply-choice)
+             (let* ((choices (ai-status-mode-choices))
+                    (default (or current :standard))
+                    (choice (eikonal.clim:menu-choose
+                             (loop for (value label description) in choices
+                                   collect (list (format nil "~a  —  ~a"
+                                                         label description)
+                                                 :value value))
+                             :associated-window (eikonal.clim:frame-top-level-sheet frame)
+                             :label "模式"
+                             :default-item default)))
+               (when choice
+                 (funcall apply-choice choice nil)))))))))
+
+(eikonal.editor.base:define-internal-command (com-ai-status-choose-mode
+                                              :name "Choose mode from the status bar"
+                                              :command-table global-table) ()
+  "Click handler for the mode label: choose the action-space mode."
+  (ai-status-choose-mode eikonal.clim:*application-frame*))
+
+(eikonal.clim:define-presentation-to-command-translator
+    ai-status-mode->choose-mode
+    (ai-status-mode com-ai-status-choose-mode global-table
      :gesture :select
      :priority 1)
     (object)

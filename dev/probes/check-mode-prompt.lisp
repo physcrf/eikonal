@@ -210,12 +210,12 @@
     (ignore-errors (eikonal.chat:chat-backend-close backend session))))
 
 ;;; --- every action space gets prompt text that matches its tool surface ----
-(dolist (mode '(:runtime-dev :runtime-dev-lite :repair :document
+(dolist (mode '(:runtime-dev :runtime-dev-lite :standard :repair :document
                 :editor-read :editor-act :runtime-read))
   (let* ((texts (eikonal.chat.harness::mode-prompt-texts mode))
          (prompt (format nil "~{~a~%~%~}" texts)))
     (check (list mode :four-sections) (= 4 (length texts)))
-    (when (member mode '(:runtime-dev :runtime-dev-lite :repair
+    (when (member mode '(:runtime-dev :runtime-dev-lite :standard :repair
                          :editor-act :document))
       (check (format nil "~a prompt 说明 page-set-node 改页面内容" mode)
              (and (search "page-set-node" prompt) t)))
@@ -228,6 +228,13 @@
       ((eq mode :runtime-dev)
        (check "runtime-dev prompt 仍给完整验收路由"
               (and (search "run-test {mode" prompt) t)))
+      ((eq mode :standard)
+       (check "standard prompt 是日常工作路由"
+              (and (search "Work on the user's everyday task" prompt)
+                   (search "lisp-eval" prompt)
+                   (search "This is not the self-development bug workflow"
+                           prompt)
+                   (null (search "Before you say a bug is fixed" prompt)))))
       ((eq mode :repair)
        (check "repair prompt 仍有停手规则"
               (and (search "Repair mode: fix one reported bug" prompt) t)))
