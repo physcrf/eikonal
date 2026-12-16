@@ -46,6 +46,7 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
     (let* ((stream (typeset-painter-stream painter))
            (style (eikonal.typesetting:text-box-style box))
            (context (eikonal.typesetting:text-box-context box))
+           (rise (eikonal.typesetting:text-box-rise box))
            (ink (or (eikonal.typesetting:text-box-ink box)
                     (getf context :ink)))
            ;; 行内代码 chip：灰底比整行文字矮一点、四角圆一点；块级代码有自己的卡，
@@ -53,14 +54,14 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
            (inline-code (and (getf context :code)
                              (not (getf context :code-block))))
            (chip-height (and inline-code
-                             (eikonal.typesetting:box-height box)))
+                             (eikonal.typesetting:text-box-ascent box)))
            (chip-radius (and chip-height
                              (max 3 (round chip-height 6))))
            (chip-inset (and chip-height
                             (max 3 (round chip-height 14)))))
       (render-text stream
                    (eikonal.typesetting:text-box-string box)
-                   x baseline
+                   x (- baseline rise)
                    :text-style style
                    :ink ink
                    :background-ink (getf context :background-ink)
@@ -70,8 +71,8 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
                    :strikethrough (getf context :strikethrough)
                    :underline (getf context :underline)
                    :width (eikonal.typesetting:box-width box)
-                   :ascent (eikonal.typesetting:box-height box)
-                   :descent (eikonal.typesetting:box-depth box))
+                   :ascent (eikonal.typesetting:text-box-ascent box)
+                   :descent (eikonal.typesetting:text-box-descent box))
       box)))
 
 (defgeneric draw-typeset-inline-object (object stream x baseline ascent)

@@ -13,6 +13,19 @@
   ;; 命中/选区靠它把对象盒映射回节点，不再按对象身份反查。
   (%node-index -1 :type integer))
 
+(defmethod print-object ((box box) stream)
+  "Print only the box's type and geometry.
+
+The default structure printer walks CHILDREN/SOURCE and turns a layout or
+formula box tree into megabytes of text; an error reporter or backtrace that
+happens to include a box then spends all available heap pretty-printing it
+(2026-12-16: HEAP-EXHAUSTED while reporting an interactive interrupt).  A box
+is never read back from its printed form, so the summary is enough."
+  (print-unreadable-object (box stream :type t)
+    (format stream "~a x ~a"
+            (box-width box)
+            (+ (box-height box) (box-depth box)))))
+
 (defun box-node-index (box)
   "盒子对应的 document 节点下标；-1 表示未标。"
   (box-%node-index box))
@@ -36,7 +49,13 @@ CONTEXT 是样式 plist（:text-style/:ink/:background-ink/:strikethrough/:prese
   ;; （UD1 Stage 1.5）。
   (path #() :type simple-vector)
   (start 0 :type integer)
-  (end 0 :type integer))
+  (end 0 :type integer)
+  ;; 正文上下标：RISE 是相对行基线的签名抬升（正数上标，负数下标）；ASCENT /
+  ;; DESCENT 是**未抬升时**的字体度量（绘制、下划线、背景用），HEIGHT / DEPTH
+  ;; 则是按 RISE 偏移后的占位范围（行高与命中用）。
+  (rise 0.0 :type real)
+  (ascent 0.0 :type real)
+  (descent 0.0 :type real))
 
 (defstruct (decoration-box (:include text-box)
                            (:constructor %make-decoration-box))
@@ -50,12 +69,14 @@ CONTENT-LINES.LISP.")
 
 (defun make-decoration-box (&key string (style nil) (context nil)
                                  (width 0) (height 0) (depth 0)
+                                 (rise 0.0) (ascent height) (descent depth)
                                  (offsets #()) (start 0) (end 0)
                                  (source :line-prefix))
   "Build a generated text box; PATH is always #() and NODE-INDEX is -1."
   (let ((box (%make-decoration-box
               :string string :style style :context context
               :width width :height height :depth depth :offsets offsets
+              :rise rise :ascent ascent :descent descent
               :node-index -1 :start start :end end)))
     (setf (text-box-path box) #()
           (box-source box) source)
@@ -190,6 +211,17 @@ are copied, not referenced, so a later layout may mutate the boxes safely."
   (%lazy-cache (make-hash-table :test #'eq) :type hash-table)
   (%lazy-tick 0 :type integer)
   (%lazy-capacity 128 :type integer))
+
+(defmethod print-object ((layout layout) stream)
+  "Print the layout's size, not every line and box in it.
+
+See the BOX print-object method: a frame argument holding a whole page layout
+used to make the crash handler allocate gigabytes."
+  (print-unreadable-object (layout stream :type t)
+    (format stream "~d lines ~a x ~a"
+            (length (layout-lines layout))
+            (layout-width layout)
+            (layout-height layout))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 往外提供的「打包成盒」原语（K1c-2b）

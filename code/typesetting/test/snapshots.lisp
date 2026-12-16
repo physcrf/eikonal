@@ -145,3 +145,51 @@ ascent 太大的调校，加回去就白调了。"
                                          :line-height 11))))
          (lines (layout-lines layout)))
     (is (= 11.0 (line-box-y (aref lines 1))))))
+
+(test text-script-runs-shift-and-reserve-line-space
+  "正文上下标：盒按 :SCRIPT-RISE 抬/降，行高按偏移后的占位增长，字体度量仍另存。
+
+固定度量不看字号，所以这里只验几何（真实字号缩放由 CLIM-STYLE-CONTEXT 的
+TEXT-ATTRIBUTES-TEXT-STYLE 规则负责）。"
+  (let* ((document
+           (eikonal.document:make-simple-document
+            :nodes (list (eikonal.document:make-text-run "x")
+                         (eikonal.document:make-text-run
+                          "2" :attributes '(:script :super))
+                         (eikonal.document:make-text-run "a")
+                         (eikonal.document:make-text-run
+                          "i" :attributes '(:script :sub)))))
+         (layout
+           (typeset-document
+            document (make-fixed-metrics) :width 200
+            :style-context
+            (lambda (node start end attributes)
+              (declare (ignore node start end))
+              (if (getf attributes :script)
+                  (append (list :script-rise
+                                (if (eq (getf attributes :script) :sub)
+                                    -2.0 4.0))
+                          attributes)
+                  attributes))))
+         (boxes (layout-boxes-in layout 0 200))
+         (line (aref (layout-lines layout) 0))
+         (super (second boxes))
+         (sub (fourth boxes)))
+    (is (eq :rich-text
+            (eikonal.document:document-object-kind
+             (eikonal.document:make-text-run
+              "2" :attributes '(:script :super)))))
+    (is (= 4 (length boxes)))
+    (is (= 4.0 (text-box-rise super)))
+    (is (= 11.0 (text-box-ascent super)))
+    (is (= 3.0 (text-box-descent super)))
+    (is (= 15.0 (box-height super)))
+    (is (= 0.0 (box-depth super)))
+    (is (= -2.0 (text-box-rise sub)))
+    (is (= 9.0 (box-height sub)))
+    (is (= 5.0 (box-depth sub)))
+    (is (= 15.0 (line-box-ascent line)))
+    (is (= 5.0 (line-box-descent line)))
+    (is (= 0.0 (box-x (first boxes))))
+    (is (= 8.0 (box-x super)))
+    (is (= 24.0 (box-x sub)))))

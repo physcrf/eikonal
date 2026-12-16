@@ -201,6 +201,10 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
 差平移（`COPY-AREA`），把露出的窄条重画，再把 retained history 平移到新位置；
 后续 expose/整块重画复用这页。光标旧像素会跟着搬走，所以把它搬到的位置也重画掉。
 
+OLD-RECT/NEW-RECT 是光标重画要一并覆盖的旧/新光标矩形：光标移动带动滚动时传它；
+普通滚轮滚动没有光标矩形要补，传 NIL —— 此时只重画露出的窄条，光标位置随正文
+一起平移。
+
 只接受最窄的情形：无选区、无浮层、没有别的 decoration、页仍在同一 retained
 window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块刷新。指针在窗格内
 也可以走（走完会同步滚动条 thumb，见末尾）。
@@ -213,7 +217,6 @@ window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块�
                (not (zerop delta))
                (< (abs delta) height)
                (plusp width) (plusp height)
-               old-rect new-rect
                (eql old-scroll (document-surface-content-record-scroll pane))
                (document-surface-retained-page-p pane)
                (null (document-surface-overlay-painter pane))
@@ -222,14 +225,17 @@ window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块�
                                 '(:selection :caret :caret-inactive)))
                       (eikonal.clim:pane-decorations pane)))
       (multiple-value-bind (old-x1 old-y1 old-x2 old-y2)
-          (eikonal.clim:bounding-rectangle* old-rect)
+          (if old-rect
+              (eikonal.clim:bounding-rectangle* old-rect)
+              (values 0 0 0 0))
         (declare (ignore old-x1 old-x2))
         (let* ((distance (abs delta))
                (exposed-y1 (if (plusp delta) (- height delta) 0))
                (exposed-y2 (if (plusp delta) height (- delta)))
                (dest-y1 (- old-y1 delta))
                (dest-y2 (- old-y2 delta))
-               (dest-visible (and (< dest-y1 height) (> dest-y2 0)))
+               (dest-visible (and old-rect
+                                  (< dest-y1 height) (> dest-y2 0)))
                (band-y1 (max 0 (floor (- (if dest-visible
                                             (min exposed-y1 dest-y1)
                                             exposed-y1)
@@ -297,6 +303,7 @@ window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块�
          (new-rect (and old-rect (document-surface-caret-rect pane))))
     (when (and (not (eql old-scroll new-scroll))
                (not (document-surface-refresh-pending-p pane))
+               old-rect new-rect
                (document-surface-blit-scroll pane old-rect new-rect old-scroll new-scroll))
       (return-from document-surface-repaint-caret-move :painted))
     (if (or (null old-rect)

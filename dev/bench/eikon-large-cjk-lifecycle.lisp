@@ -39,7 +39,7 @@
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create :external-format :utf-8)
     (format out "(preamble :version 1 :requires ())~%")
-    (format out "(eikonal.base:document~%")
+    (format out "(document~%")
     (let ((text (make-string chars :initial-element #\中)))
       (dotimes (i paragraphs)
         (declare (ignore i))

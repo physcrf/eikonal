@@ -139,7 +139,7 @@
 
 | 类型 | 内容 |
 | :--- | :--- |
-| `text-run` | 一段字符；属性（`:bold` / `:italic` / `:code` / `:strikethrough` / `:text-style` / `:ink` / `:background-ink`）挂在节点 attrs 上 |
+| `text-run` | 一段字符；属性（`:bold` / `:italic` / `:code` / `:strikethrough` / `:script` / `:text-style` / `:ink` / `:background-ink`）挂在节点 attrs 上。`:script` 取 `:super` / `:sub`：正文上下标，排版时缩到 0.7 倍并按 0.35 / 0.15 em 抬升/下沉 |
 | `line-break` | 换行 |
 | `inline-object` | 一个行内对象（公式、图片、链接等），内部由 `node-object` 持有 |
 | `block` | 块级内容（标题、列表、引用、代码块、表格/行/单元格……），有 `block-kind`、children、attrs；块是一等节点（聊天/Markdown 已迁到块节点，见 UD1） |

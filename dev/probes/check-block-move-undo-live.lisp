@@ -19,9 +19,9 @@
                           :external-format :utf-8)
   (format out "(preamble :version 1 :requires () :title \"Move undo\")~%")
   (format out "(document~%")
-  (format out "  (block-page :heading (list \"Title\") :attributes (:level 1))~%")
-  (format out "  (block-page :list-item (list \"First item\") :attributes (:indent 0))~%")
-  (format out "  (block-page :list-item (list \"Second item\") :attributes (:indent 0)))~%"))
+  (format out "  (block :heading (list \"Title\") :attributes (:level 1))~%")
+  (format out "  (block :list-item (list \"First item\") :attributes (:indent 0))~%")
+  (format out "  (block :list-item (list \"Second item\") :attributes (:indent 0)))~%"))
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")

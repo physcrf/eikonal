@@ -277,6 +277,7 @@
                 #:inline-object-line-edge
                 #:inline-object-extend-selection
                 #:inline-object-enter
+                #:inline-object-text-like-p
                 #:inline-object-break-pieces
                 #:inline-object-mouse-p
                 #:inline-object-mouse-down
@@ -620,6 +621,7 @@
    #:inline-object-line-edge
    #:inline-object-extend-selection
    #:inline-object-enter
+   #:inline-object-text-like-p
    #:inline-object-break-pieces
    #:inline-object-mouse-p
    #:inline-object-mouse-down

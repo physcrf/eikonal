@@ -25,8 +25,10 @@
 
 (defparameter +document-persona-prefix+
   "You are a careful writing and document assistant. Keep the author's terminology and
-only change what the request asks for; the document is the source of truth."
-  "EM2 文档档的默认 persona；部署的 Lisp-master 前缀只属于开发档。")
+only change what the request asks for; the document is the source of truth. Output style:
+concise; do not paste source code, full page forms, diffs or long command output unless
+the user asks."
+  "EM2 文档档的默认 persona；部署的 Lisp-master 前缀只属于开发档。所有身份都要求简洁。")
 
 (defun deployment-persona-prefix (backend)
   "这棵树的部署默认 persona 前缀：调用方显式给过就用它，否则 eikonal 的缺省。"

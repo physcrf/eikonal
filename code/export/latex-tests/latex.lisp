@@ -48,10 +48,10 @@
                 "chapter.eikon"
                 (with-output-to-string (out)
                   (format out "(preamble :version 1 :requires ())~%")
-                  (format out "(eikonal.base:document~%")
-                  (format out "  (eikonal.base:block-page :heading (list ~s) :attributes (list :heading-level 1))~%"
+                  (format out "(document~%")
+                  (format out "  (block :heading (list ~s) :attributes (list :heading-level 1))~%"
                           "EX1 LaTeX")
-                  (format out "  (eikonal.base:block-page :paragraph (list ~s))~%"
+                  (format out "  (block :paragraph (list ~s))~%"
                           "A & B 100% #1")
                   (format out ")~%"))))
          (document (eikonal.eikon:eikon-document-load page))
@@ -87,6 +87,17 @@
                      (merge-pathnames "nope.tex" *directory*))
                     nil)
            (exp:export-latex-error () t)))
+  ;; 正文上下标：核心 model 的 :SCRIPT 属性导出成文本模式命令。
+  (check "正文上标导出 \\textsuperscript"
+         (string= "\\textsuperscript{2}"
+                  (eikonal.eikon::eikon-latex-inline-text
+                   (eikonal.document:make-text-run
+                    "2" :attributes '(:script :super)))))
+  (check "正文下标导出 \\textsubscript"
+         (string= "\\textsubscript{i}"
+                  (eikonal.eikon::eikon-latex-inline-text
+                   (eikonal.document:make-text-run
+                    "i" :attributes '(:script :sub)))))
   (format t "~&@@@ 检查 ~d 项，失败 ~d 项~%" *checks* *failures*)
   (when (zerop *failures*)
     (format t "~&@@@ LATEX-EXPORT-OK~%"))

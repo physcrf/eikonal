@@ -1039,12 +1039,24 @@ content alone would reuse stale pixels."
                   ;; block-box，只裁介质仍会遍历/度量整块每一行（见
                   ;; `*PAINT-CLIP-BAND*` 的说明）。整页显示也按窗格可见带剪：
                   ;; 无选区/指针条件下滚动会走整块刷新，不能让它退回整块代码。
-                  ;; 整页录制不绑，保留原来的内容原点坐标语义。
+                  ;;
+                  ;; **整页录制也绑**，否则长块（例如参考文献/表格）在 layout 里
+                  ;; 只占一行，外层行裁剪整行放行，块遍历会把 110+ 行全画一遍：
+                  ;; main_v2.eikon 底部参考文献块有 3–4 千像素高，整块刷新时这一项
+                  ;; 就让一步慢 ~100ms。
+                  ;; 录制时要保留整页窗口（不是只保留视口），replay/expose 才有
+                  ;; 内容；流坐标下画布原点 = 内容原点 - 当前滚动量，所以用
+                  ;; DRAW-Y 把布局页窗口平移回窗格坐标。
                   (eikonal.typesetting.clim:*paint-clip-band*
-                    (and (not *document-surface-record-at-content-origin*)
-                         (or band
-                             (and (plusp pane-height)
-                                  (cons 0 pane-height)))))
+                    (cond
+                      ((not *document-surface-record-at-content-origin*)
+                       (or band
+                           (and (plusp pane-height)
+                                (cons 0 pane-height))))
+                      ((and clip-y0 clip-y1)
+                       (cons (+ draw-y clip-y0)
+                             (+ draw-y clip-y1)))
+                      (t nil)))
                   (*collect-presentation-segments-p* t)
                   ;; 只有记录的整帧才给绘制层文档（才能记 presentation）；局部重绘
                   ;; （:record nil）不记，段缓存也不该被它覆盖。聊天转录有自己的

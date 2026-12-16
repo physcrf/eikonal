@@ -45,7 +45,7 @@
        (pdf-document (eikonal.document:make-text-document
                       (format nil "~{~a~%~}" (loop repeat 80 collect "line"))))
        (pdf-pages (pdf:write-text-pdf pdf-path pdf-document))
-       (page (format nil "~s" `(eikonal.base:document
+       (page (format nil "~s" `(eikonal.page:document
                                 (eikonal.eikon:figure ,(namestring svg-path)
                                         :caption "SVG 图" :label "fig:svg")
                                 (eikonal.eikon:figure (eikonal.image:image

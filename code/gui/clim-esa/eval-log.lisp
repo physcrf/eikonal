@@ -2,7 +2,7 @@
 ;;;
 ;;; EVAL-STRING and EVAL-BATCH call *EVAL-LOG-HOOK* after every result; this
 ;;; file installs a hook that appends one plist per line to
-;;; <state-dir>/eval-log.sexp.  Off unless EIKONAL_EVAL_LOG is non-empty and
+;;; <cache>/eikonal/logs/eval-log.sexp.  Off unless EIKONAL_EVAL_LOG is non-empty and
 ;;; not "0"; a failed write never breaks the eval it was recording.
 ;;;
 ;;; The log is the shared, replayable trace of human REPL forms, agent evals and
@@ -23,7 +23,8 @@
     (and value (plusp (length value)) (not (string= value "0")) t)))
 
 (defun eval-log-path ()
-  (merge-pathnames *eval-log-file-name* (eikonal.chat:chat-state-directory)))
+  (merge-pathnames *eval-log-file-name*
+                   (eikonal.chat:chat-diagnostic-directory)))
 
 (defun eval-log-max-bytes ()
   (let ((value (uiop:getenv "EIKONAL_EVAL_LOG_MAX_BYTES")))

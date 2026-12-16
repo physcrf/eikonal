@@ -30,7 +30,7 @@
                                   :paragraph
                                   (list (eikonal.document:make-inline-object
                                          (eikonal.math:make-math-formula
-                                          formula :style :display :version 1)))))))
+                                          formula :style :display)))))))
          (device (eikonal.clim.raster-image:make-raster-device :width 32 :height 32))
          (stream (eikonal.clim:medium-sheet (eikonal.clim:device-medium device)))
          (pages (eikonal.export::document-pages

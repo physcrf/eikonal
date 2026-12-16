@@ -74,11 +74,21 @@
          (state (and session (base:session-view-state session))))
     (when state
       ;; 取整：滚动条拖动是按比例算出来的，浮点滚动量会让文字落在半像素上（发虚）。
-      (let ((new (max 0 (min (round (document-surface-scroll-limit pane))
-                             (round position)))))
+      (let* ((old-scroll (base:view-state-scroll state))
+             (new (max 0 (min (round (document-surface-scroll-limit pane))
+                              (round position)))))
         (setf (base:view-state-scroll state) new)
         (unless (document-surface-scroll-pending-p pane)
-          (document-surface-refresh pane))
+          ;; 鼠标滚轮是单步 45px；原来每步都整块重录页面再 replay，main_v2.eikon
+          ;; 实测 ~100ms/步。页仍在同一 retained window 时走像素搬运快路（只重画
+          ;; 露出的窄条），跨页/大跳/有浮层时 `BLIT-SCROLL` 自己返回 NIL，仍退
+          ;; 回整块刷新。传 NIL 是告诉它「没有旧/新光标矩形要一起重画」：滚轮只
+          ;; 改滚动量，光标在同一文档位置，像素已随正文搬走。
+          (unless (and (eikonal.clim:sheet-grafted-p pane)
+                       (fboundp 'document-surface-blit-scroll)
+                       (document-surface-blit-scroll
+                        pane nil nil old-scroll new))
+            (document-surface-refresh pane)))
         (document-surface-view-scrolled pane)
         (when (fboundp 'document-surface-sync-scrollbar-gadget)
           (document-surface-sync-scrollbar-gadget pane))

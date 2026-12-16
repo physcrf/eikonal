@@ -15,6 +15,18 @@
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
 (setf (uiop:getenv "EIKONAL_RUN") "0")
+(defparameter *probe-root*
+  (merge-pathnames (format nil "eikonal-case-brief-probe-~d-~d/"
+                           (get-universal-time) (random 1000000))
+                   (uiop:temporary-directory)))
+(ensure-directories-exist *probe-root*)
+(ensure-directories-exist (merge-pathnames "tmp/" *probe-root*))
+(setf (uiop:getenv "EIKONAL_STATE_DIR")
+      (namestring (merge-pathnames "state/" *probe-root*))
+      (uiop:getenv "XDG_CACHE_HOME")
+      (namestring (merge-pathnames "cache/" *probe-root*))
+      (uiop:getenv "TMPDIR")
+      (namestring (merge-pathnames "tmp/" *probe-root*)))
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))

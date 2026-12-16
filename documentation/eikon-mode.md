@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）
 
-> 状态：current；最后核对：2026-12-07（PF1.4：写端产 `(preamble …)` 新格式；旧 `;;;` 读路径 PF1.5 删）。
+> 状态：current；最后核对：2026-12-16（PF1.4：写端产 `(preamble …)` 新格式；旧 `;;;` 读路径 PF1.5 删；导言命令 `:commands`）。
 > 实现：`../code/eikon/`（UD3 起并入 core，系统名 `eikonal.eikon` 保留）；
 > eikonal 核心只提供 document / session / 页面 codec 框架与文档格式注册表。
 
@@ -22,18 +22,19 @@ mode / capabilities / view。
 (preamble :version 1
           :requires ("eikonal.hyperlink" "eikonal.image" "eikonal.math")
           :style generic
-          :title "First-Order Parquet Calculation")
+          :title "First-Order Parquet Calculation"
+          :commands ((H_S (sub (accent :hat #\H) #\S))))
 
 (definitions
   (quartic (image "figs/quartic.png" :width 640)))
 
 (document
   "text"
-  (math-formula ...)
+  (math ...)
   (image ...)
-  (hyperlink ...)
-  (embedded-document :path "chapter.eikon")
-  (block-page :heading (list "Title") :attributes (:level 1)))
+  (link ...)
+  (embed :path "chapter.eikon")
+  (block :heading (list "Title") :attributes (:level 1)))
 
 (pagedata
   (spectrum-png :png "iVBOR…")
@@ -47,6 +48,14 @@ mode / capabilities / view。
 - 导言是托管区：`:version` 必须是 1，`:requires` 是 ASDF 系统名字符串表；
   `:style` / `:title` / `:read-only` / 未知键进 `document-fields`。写端按规范形式
   重排（requires 重算、键排序），注释不保留。
+- **导言命令**（`:commands`）：像 LaTeX 的 `\newcommand`，每个条目是
+  `(NAME BODY)` 或 `(NAME (PARAM…) BODY)` 的页面级模板。零参数命令在正文里可以
+  直接写成符号 `H_S`，也可以写调用形式 `(H_S)`；带参数写 `(hat #\H)`。参数先按
+  页面规则求值，再替换进模板，模板本身仍只走同一个白名单解释器。命令名不能占用
+  已登记的页面操作符、`quote` / `list`，也不能重名；参数个数不对、直接/间接递归
+  展开都会落 `:runtime-error` 占位。命令体里的 provider 即使命令当前没被正文用到，
+  也计入写端的 `:requires`；保存时正文写的是**展开后的**页面形式，`:commands`
+  定义留在导言里。
 - **正文不写包前缀**：命名空间 = 核心格式词汇 + `:requires` 里 provider **登记过的
   页面操作符**（不是整包导出）。两个 provider 登记同名不同符号时报
   `page-operator-conflict`。限定名写法照旧可读。
@@ -69,10 +78,10 @@ mode / capabilities / view。
   `tools/migrate-page-preamble.py`（PF1.6）一次性迁移。
 - 页面包保持存活，`'a` 这类 quote 符号的身份不会丢；`(var "a")` 的字符串身份仍是
   canonical 写法。
-- 页面构造器都有**去掉 `MAKE-` 的短别名**（`block-page`、`image`、`drawing`、
-  `hyperlink`、`citation`、`pdf-image`、`tex-block`、`latex-document`、
-  `embedded-document`；`math-formula`/`figure`/`cross-reference` 一直是短名）。
-  `make-…` 仍是 Lisp 构造器，但不再登记为页面操作符；旧 `make-…` 形式读入后按
+- 页面写法一律用短名：`document`、`block`、`math`、`image`、`drawing`、
+  `link`、`citation`、`pdf`、`tex`、`embed`、`figure`、`xref` 等。
+  Lisp 侧保留 `HYPERLINK`、`CROSS-REFERENCE`、`EMBEDDED-DOCUMENT`、
+  `PDF-IMAGE`、`TEX-BLOCK` 等构造器，但它们不是页面操作符；旧页面名读入后按
   未登记操作符落占位（`.eikon` 没有历史兼容层）。
 
 - **原子是字符**（方言 2026-12-04）：`#\a` 是变量（字母），`#\=`/`#\+`/`#\†`/`#\∞`
@@ -101,7 +110,7 @@ mode / capabilities / view。
 > **2026-11-25 MC1**：公式已从 quoted list 改成构造器 + `math-*` 语义节点
 > （MC1a/MC1b），页面 import 已落地（MC1d）；`big` 是算符原子、上下限走
 > `sub`/`sup`，积分体是 `seq` 里的兄弟。**旧 quoted-list 页面不再隐式解析**：
-> `math-formula`（`make-math-formula` 的短别名，页面写回用的就是它）只收节点，
+> `math`（`make-math-formula` 的页面短名）只收节点，
 > 旧 quoted-list 页面直接得到占位（页面只读）；
 > 不保留迁移入口/兼容层（.eikon 格式没有历史债务）。
 
@@ -366,19 +375,19 @@ TeXmacs 数学模式的默认；`/` 和 `\` 是字面字符，分数用 `M-f`、
 - [document-model.md](document-model.md)：节点/事务/位置
 - [document-contract.md](document-contract.md)：写路径与唯一真相
 - [mode-system.md](mode-system.md)：mode / capabilities / session
-- [package-index.md](package-index.md)：四个可安装包
+- [package-index.md](package-index.md)：五个可安装包
 
 ## 12. 引用、图与文献（XR1，2026-11-27）
 
 页面可写：
 
 ```lisp
-(cross-reference "eq/one")           ; 指向公式/节/图/表/citation 的交叉引用
+(xref "eq/one")                       ; 指向公式/节/图/表/citation 的交叉引用
 (figure "fig.png" :caption "Bands" :label "fig/bands")
-(block-page :table (list ...) :attributes (:caption "Params" :label "tab/p"))
+(block :table (list ...) :attributes (:caption "Params" :label "tab/p"))
 (eikonal.ebib.page:citation :keys '("knuth1984"))
-(block-page :bibliography '() :attributes '(:title "References"))
-(block-page :list-of-figures '())
+(block :bibliography '() :attributes '(:title "References"))
+(block :list-of-figures '())
 ```
 
 引用在运行时按目标 identity 解析；label 是保存句柄（保存前按目标种类物化为

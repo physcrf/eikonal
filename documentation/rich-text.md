@@ -88,6 +88,7 @@ text-buffer / document  一行 = 节点序列（节点可以是字符 run、断�
 | 想做 | 实现 |
 | :--- | :--- |
 | 给一段文字加样式/颜色/底色 | `add-decoration`（`:text-style` / `:ink` / `:background-ink`） |
+| 给一段正文加上下角标 | text-run 属性 `:script :super` / `:sub`（排版层缩放字号并偏移基线） |
 | 让一段文字可点/可 describe | decoration 加 `:presentation`，或用 `present-text-span` |
 | 行内嵌一个对象 | 对象实现 `inline-object-p`、`inline-object-metrics`、`draw-inline-object` |
 | 整个节点/块自绘 | `node-metrics` / `render-node`（document 视图） |

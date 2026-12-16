@@ -172,9 +172,13 @@ replaced while this thread is copying, so the socket never reads it directly."
     path))
 
 (defun default-screenshot-path (&optional (format *screenshot-format*))
+  "Default screenshot path: `<tmp>/eikonal/screenshots/` (usually /tmp).
+
+  Temporary test/probe files go to /tmp; never `~/.eikonal.d/` (user state)."
   (merge-pathnames (format nil "screenshot-~d.~(~a~)"
                            (get-universal-time) format)
-                   (eikonal.chat:chat-state-directory)))
+                   (merge-pathnames "screenshots/"
+                                    (eikonal.chat:chat-temp-directory))))
 
 (defun write-mirror-png (snapshot path)
   "Write SNAPSHOT as a PNG at PATH.

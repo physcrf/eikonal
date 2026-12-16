@@ -426,6 +426,12 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
                                 (%path-inside-p root workspace))))
                      (standing-write-roots))))))
 
+(defparameter +harness.self-development-action-spaces+
+  '(:runtime-dev :runtime-dev-lite :repair)
+  "继续使用 0.2 自动压缩阈值的动作空间（自开发/修复档）。
+
+standard/document/editor-act 等日常档沿用 compaction-basic 的上游默认 0.8。")
+
 (defun harness.driver.config (profile options)
   "按 PROFILE 解出驱动配置。两边的 RESOLVE-CONFIG 都收 :WORKSPACE 与 :CONFIG-OVERRIDES。
 
@@ -443,10 +449,12 @@ sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这
       (setf (getf overrides :system-prompt) +eikonal-persona-prefix+))
     ;; 自开发回合的上下文预算（2026-12-05，实测驱动）：默认压缩阈值 0.8 × 1M 在
     ;; 一个 257 步的自开发回合里从不触发，上下文滚到约 250k tokens、每步整段重发。
-    ;; 部署侧把阈值降到 0.2（约 200k）、只保留 50k 逐字尾部；pruner 从 8k/4k/1k
-    ;; 收到 4k/2k/512，单条工具结果不再整段进历史。驱动行读这两个键（见
-    ;; eikonal.harness 的 preset-rows），没给就仍用上游默认。
-    (unless (getf overrides :compaction-policy)
+    ;; 自开发/修复档把阈值降到 0.2（约 200k）、只保留 50k 逐字尾部；pruner 从
+    ;; 8k/4k/1k 收到 4k/2k/512，单条工具结果不再整段进历史。驱动行读这两个键
+    ;; （见 eikonal.harness 的 preset-rows），没给就仍用上游默认。
+    (when (and (member (getf options :action-space)
+                       +harness.self-development-action-spaces+ :test #'eq)
+               (null (getf overrides :compaction-policy)))
       (setf (getf overrides :compaction-policy)
             (list :threshold-ratio 0.2 :retain-tokens 50000)))
     (unless (getf overrides :tool-result-pruner-policy)
@@ -464,15 +472,16 @@ sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这
 (defun harness.compact-threshold-percent (backend)
   "自动压缩的压力阈值，整数百分比；后端能解出配置就给，解不出给 NIL。
 
-  聊天状态行用它决定「上下文N%」什么时候变红。它必须读**实际生效的**驱动配置
-  （含调用方的 CONFIG-OVERRIDES），不能写死 80：Eikonal 把阈值降到 0.2 之后，
-  20% 左右压缩就会介入，旧显示要等到 80% 才红，中间那段完全看不出来。
-  没有显式阈值时沿用 compaction-basic 的上游缺省 0.8。"
+  它报告**实际生效的**驱动配置（含调用方 CONFIG-OVERRIDES 与动作空间）：
+  自开发/修复档是 0.2，其他档沿用 compaction-basic 的上游缺省 0.8。
+  状态行的黄/红是独立的显示阈值，不再由这个压缩阈值决定。"
   (let* ((config (ignore-errors
                    (harness.driver.config
                     (harness.chat.backend.profile backend)
                     (list :config-overrides
-                          (harness.chat.backend.config-overrides backend)))))
+                          (harness.chat.backend.config-overrides backend)
+                          :action-space
+                          (harness.chat.backend.action-space backend)))))
          (policy (getf config :compaction-policy))
          (ratio (or (getf policy :threshold-ratio) 0.8)))
     (and (numberp ratio) (plusp ratio)

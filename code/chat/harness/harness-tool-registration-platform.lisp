@@ -984,13 +984,14 @@ for a harness-only caller."
       (uiop:pathname-parent-directory-pathname (%probe-checkout-root))))
 
 (defun %probe-state-root ()
-  (or (ignore-errors (eikonal.chat:chat-state-directory))
-      (merge-pathnames ".git/eikonal-verify/" (%probe-checkout-root))))
+  "run-probe 的 worktree/state 临时根：`<tmp>/eikonal/`（通常 /tmp/eikonal/）。"
+  (or (ignore-errors (eikonal.chat:chat-temp-directory))
+      (merge-pathnames "eikonal/" (uiop:temporary-directory))))
 
 ;;; --- S4: cache parent worktrees by commit (2026-12-11) ------------------
 ;;;
 ;;; 每次 run-probe {rev} 都重建 worktree + 冷编译（实测 46s），而 revision 是不可变
-;;; 的：同一 SHA 的第二次验收没有理由再建一遍。worktree 留在状态目录里，按 SHA
+;;; 的：同一 SHA 的第二次验收没有理由再建一遍。worktree 留在临时目录里，按 SHA
 ;;; 命名；探针文件每次从当前 checkout 覆盖（所以探针改动仍然生效），fasl 留着。
 ;;; 上限与 TTL 防泄漏，`run-probe {prune:true}` 是显式清理入口。
 

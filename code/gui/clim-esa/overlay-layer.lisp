@@ -17,12 +17,16 @@
       (mapcar (lambda (entry) (getf entry :kind))
               (frame-chat-overlays frame)))))
 
-(defun open-overlay (frame kind &key pane modal command-table raise)
+(defun open-overlay (frame kind &key pane modal command-table raise
+                                  (redisplay t))
   "打开一个逻辑浮层，返回 KIND。
 
 PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MODAL 为真时关闭会
 把焦点回退到打开前的 KIND；COMMAND-TABLE 非空时 FOCUS-TARGET 优先用它；RAISE
 为真且有 PANE 时 raise 那个 sheet（smex 自己也会 raise，幂等）。
+
+REDISPLAY 为 NIL 时只登记并 raise，不立即重画 PANE；调用方在设置好颜色/焦点后
+自己重画一次。浮层宿主可以借此省掉一次整卡重画（选择卡打开时尤其明显）。
 
 重复打开同 KIND 会先把旧项移除再压到最上层 —— 补全会在同一轮里反复重开，
 这样 z-order 始终反映最近一次打开。"
@@ -36,7 +40,7 @@ PANE 是它实际占用的 sheet（补全/提问可能没有独立 sheet）；MO
                             :key (lambda (entry) (getf entry :kind))))))
       (when (and pane raise)
         (with-noted-errors () (eikonal.clim:raise-sheet pane)))
-      (when pane
+      (when (and pane redisplay)
         (eikonal.clim:redisplay-frame-pane
            frame pane :force-p t)))
     kind))
@@ -221,3 +225,51 @@ DAMAGE 的 FLUSH 走 REPAINT-SHEET-REGION，不经过 REDISPLAY-FRAME-PANE，
       (dolist (pane (reverse panes))
         (when pane
           (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 外部点击：瞬态选择卡随焦点迁移取消
+;;; ---------------------------------------------------------------------------
+
+(defun %top-chooser-pane (frame)
+  "FRAME 的最上层逻辑浮层是 :chooser 时返回它的 pane，否则 NIL。"
+  (when (typep frame 'eikonal)
+    (let ((entry (first (frame-chat-overlays frame))))
+      (and (eq (getf entry :kind) :chooser)
+           (getf entry :pane)))))
+
+(defun %dismiss-chooser-on-focus-change (sheet)
+  "点击别的 pane 引发焦点迁移时，取消仍然开着的瞬态选择卡。
+
+AI 提问用的 :question / ASK-PANE 不是 :chooser，不走这里，所以不会因为点击
+别处而消失。只取消当前最上层那张选择卡，卡片内部点击（包括它的子窗格）不取消。
+
+锚在某个 pane 上的选择卡（例如顶栏身份/模式卡）不因点击那个 pane 而取消：
+那正是打开它的入口。让随后的指针事件照常走到入口命令，CHOOSE-FROM-LIST 的
+REQUEST-KEY 会把同一条命令的重复点击合并到现有卡片上；在这里先取消再重开
+会让卡片闪一下，并把一次点击拆成「关→开」两段重画，手感就是点了没反应。"
+  (let* ((frame (and sheet (ignore-errors (eikonal.clim:pane-frame sheet))))
+         (top-sheet (and (typep frame 'eikonal)
+                         (eikonal.clim:frame-top-level-sheet frame)))
+         (chooser (and (typep frame 'eikonal)
+                       (not (eq sheet top-sheet))
+                       (%top-chooser-pane frame))))
+    (when (and chooser
+               (not (%sheet-inside-overlay-p sheet (list chooser))))
+      (let* ((state (ignore-errors (chooser-pane-state chooser)))
+             (anchor (and state (chooser-pane-state-anchor state))))
+        (when (and state
+                   (not (chooser-pane-state-done state))
+                   (not (and anchor
+                             (%sheet-inside-overlay-p sheet (list anchor)))))
+          (chooser-pane-finish state :cancel t)
+          t)))))
+
+(defmethod eikonal.clim:handle-event :before
+    ((sheet eikonal.clim:sheet)
+     (event eikonal.clim.extensions:window-manager-focus-event))
+  "指针按下先派发焦点事件；瞬态选择卡在这里取消，随后的点击照常落到目标上。
+
+OS 切回窗口也会发 window-manager-focus-event，但那是对 top-level sheet 的；
+这里按 sheet 过滤，不会因为窗口重获焦点就取消卡片。"
+  (declare (ignore event))
+  (%dismiss-chooser-on-focus-change sheet))

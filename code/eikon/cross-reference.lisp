@@ -2,7 +2,7 @@
 ;;;;
 ;;;; 引用的运行时真相是目标 identity（公式/块节点）或外部条目 key；label 只是
 ;;;; 保存/加载时物化的句柄。对象里存 identity + 最近 label（+ 可选子对象 path），
-;;;; 页面写法是 (cross-reference "fig/bands")，脚本可以用 MAKE-CROSS-REFERENCE 直接给对象。
+;;;; 页面写法是 (xref "fig/bands")，脚本可以用 MAKE-CROSS-REFERENCE 直接给对象。
 ;;;;
 ;;;; 渲染文字由索引派生：编号不落盘，删除目标后显示悬空占位，undo/relink 后复活。
 (in-package #:eikonal.eikon)
@@ -14,39 +14,53 @@
            :documentation "最近一次已知 label（保存句柄 + 悬空显示）；小写字符串。")
    (%path :initarg :path :initform nil :accessor cross-reference-path
           :documentation "可选子对象路径（公式子式/单元格），v1 未用。")
-   (%display-text :initform nil :accessor cross-reference-display-text
+   (%superscript :initarg :superscript :initform nil :accessor cross-reference-superscript
+                 :documentation "标记按上标渲染（作者单位角标这类文字角标）。")
+   (%suffix :initarg :suffix :initform nil :accessor cross-reference-suffix
+            :documentation "紧跟标记文字的分隔符（多单位角标之间的逗号），属于标记文字本身。")
+   (%display-text :initform nil :accessor cross-reference-cached-display-text
                   :documentation "最近一次排版解析出的文字；绘制时用，避免每帧查索引。"))
   (:documentation "A cross-reference to a document object identity or a citation target."))
 
-(defun make-cross-reference (target &key label path)
+(defun make-cross-reference (target &key label path superscript suffix)
   "A cross-reference to TARGET: an object (identity) or a label string.
 
 With an object, the session identity is stored and the current label (if any)
 is remembered for serialization.  With a string/keyword, IDENTITY stays NIL
-until RELINK-CROSS-REFERENCES resolves the label after page load."
-  (etypecase target
-    (string (make-instance 'cross-reference
-                           :label (cross-reference-normalize-label (or label target))
-                           :path path))
-    (symbol (make-instance 'cross-reference
-                           :label (cross-reference-normalize-label (or label target))
-                           :path path))
-    (t
-     (let ((resolved-label (or label (cross-reference-object-label target))))
-       (make-instance 'cross-reference
-                      :identity (eikonal.document:document-object-identity target)
-                      :label (cross-reference-normalize-label resolved-label)
-                      :path path)))))
+until RELINK-CROSS-REFERENCES resolves the label after page load.
 
-(defun cross-reference (target &key label path)
-  "Page operator and script constructor for a cross-reference (see MAKE-CROSS-REFERENCE)."
-  (make-cross-reference target :label label :path path))
+SUPERSCRIPT raises the marker and shrinks it (author affiliation marks);
+SUFFIX is a literal separator drawn as part of the marker (the comma
+between two affiliations of one author)."
+  (flet ((build (initargs)
+           (apply #'make-instance 'cross-reference
+                  :superscript superscript :suffix suffix initargs)))
+    (etypecase target
+      (string (build (list :label (cross-reference-normalize-label (or label target))
+                           :path path)))
+      (symbol (build (list :label (cross-reference-normalize-label (or label target))
+                           :path path)))
+      (t
+       (let ((resolved-label (or label (cross-reference-object-label target))))
+         (build (list :identity (eikonal.document:document-object-identity target)
+                      :label (cross-reference-normalize-label resolved-label)
+                      :path path)))))))
+
+(defun cross-reference (target &key label path superscript suffix)
+  "Lisp/script constructor for a cross-reference (see MAKE-CROSS-REFERENCE)."
+  (make-cross-reference target :label label :path path
+                        :superscript superscript :suffix suffix))
+
+(defun xref (target &key label path superscript suffix)
+  "页面写法 `(xref TARGET :SUPERSCRIPT T :SUFFIX \",\")` 的构造器。"
+  (cross-reference target :label label :path path
+                   :superscript superscript :suffix suffix))
 
 (defmethod print-object ((object cross-reference) stream)
   (print-unreadable-object (object stream :type t)
     (format stream "~a~@[ → ~a~]~@[ (dangling)~]"
             (or (cross-reference-label object) "?")
-            (cross-reference-display-text object)
+            (cross-reference-cached-display-text object)
             (and (null (cross-reference-identity object))
                  (cross-reference-label object)))))
 
@@ -54,7 +68,11 @@ until RELINK-CROSS-REFERENCES resolves the label after page load."
   (declare (ignore environment))
   (unless (cross-reference-label object)
     (error "引用没有 label；保存前先跑 ENSURE-CROSS-REFERENCE-LABELS。"))
-  `(eikonal.eikon:cross-reference ,(cross-reference-label object)))
+  `(eikonal.eikon:xref ,(cross-reference-label object)
+                       ,@(when (cross-reference-superscript object)
+                           '(:superscript t))
+                       ,@(when (cross-reference-suffix object)
+                           `(:suffix ,(cross-reference-suffix object)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Resolution against the document index
@@ -137,7 +155,8 @@ report can find it."
       ;; A label that is not in the loaded tree may live in an unloaded
       ;; include.  We cannot read that page here, so name both possibilities
       ;; instead of pretending it is definitely undefined.
-      ((and (cross-reference-label object)
+      ((and index
+            (cross-reference-label object)
             (cross-reference-index-unloaded index))
        (format nil "⟦章未加载或未定义: ~a⟧" (cross-reference-label object)))
       ((and (cross-reference-label object)
@@ -286,6 +305,42 @@ label is filled in as well, so saving cannot fail on a missing handle.
 
 (defmethod api:inline-object-p ((object cross-reference)) t)
 
+(defparameter *cross-reference-superscript-scale* 0.7
+  "上标标记（作者单位角标）的字号比例。")
+
+(defparameter *cross-reference-superscript-rise* 0.35
+  "上标标记相对基线的抬升，按字号的比例算（em）。")
+
+(defun cross-reference-render-text (object)
+  "标记实际绘制/度量的文字：缓存的显示文字 + 可选分隔符（多单位角标间的逗号）。"
+  (let ((base (or (cross-reference-cached-display-text object)
+                  (cross-reference-label object)
+                  "⟦引用⟧"))
+        (suffix (cross-reference-suffix object)))
+    (if suffix (concatenate 'string base suffix) base)))
+
+(defmethod eikonal.typesetting.clim:inline-object-caret-cover-p ((object cross-reference))
+  "引用标记本身就是文字：光标格用对象盒宽度，盖住整个 1,2（用户 2026-12-16）。"
+  (declare (ignore object))
+  t)
+
+(defmethod eikonal.typesetting.clim:inline-object-caret-extent ((object cross-reference)
+                                                                ascent descent &key style)
+  "上标角标的光标块贴住角标本身：按绘制时的抬升和缩小后的字号算上下高度。
+
+绘制（DRAW-INLINE-OBJECT）用行字号抬升 *cross-reference-superscript-rise* 并把
+字号缩到 *cross-reference-superscript-scale*；光标块用同一组数，而不是整行高
+（用户 2026-12-16：盖是盖住了，但整行高、贴不住上标）。"
+  (if (cross-reference-superscript object)
+      (let* ((base-size (or (and style
+                                 (ignore-errors (eikonal.clim:text-style-size style)))
+                            (max 6 (round ascent))))
+             (super-size (max 6 (round (* base-size *cross-reference-superscript-scale*))))
+             (k (/ super-size base-size))
+             (rise (* *cross-reference-superscript-rise* base-size)))
+        (values rise (* ascent k) (* descent k)))
+      (values 0.0 ascent descent)))
+
 (defmethod api:inline-object-typeset-box ((object cross-reference)
                                           &key stream width document numbering
                                             metrics)
@@ -295,38 +350,61 @@ DOCUMENT is the typeset context's document; NUMBERING is accepted for future
 style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
   (declare (ignore stream width numbering))
   (let* ((text (cross-reference-display-text object :document document))
-         (width (if metrics
-                    (nth-value 0 (eikonal.typesetting:measure-run metrics nil text))
-                    (length text))))
-    (setf (cross-reference-display-text object) text)
+         (render (if (cross-reference-suffix object)
+                     (concatenate 'string text (cross-reference-suffix object))
+                     text))
+         (scale (if (cross-reference-superscript object)
+                    *cross-reference-superscript-scale*
+                    1.0))
+         (measured (and metrics
+                        (nth-value 0 (eikonal.typesetting:measure-run
+                                      metrics nil render)))))
+    (setf (cross-reference-cached-display-text object) text)
     (eikonal.typesetting:make-hbox
-     :width (max 0.0 width)
+     :width (max 0.0 (* scale (or measured (length render))))
      :height (if metrics
-                 (nth-value 1 (eikonal.typesetting:measure-run metrics nil text))
+                 (nth-value 1 (eikonal.typesetting:measure-run metrics nil render))
                  10.0)
      :depth (if metrics
-                (nth-value 2 (eikonal.typesetting:measure-run metrics nil text))
+                (nth-value 2 (eikonal.typesetting:measure-run metrics nil render))
                 2.0))))
 
 (defmethod api:inline-object-metrics ((object cross-reference) stream)
   "Fallback metrics outside the typesetter (presentation/describe)."
-  (let* ((text (or (cross-reference-display-text object)
-                   (cross-reference-display-text object)))
+  (let* ((render (cross-reference-render-text object))
          (style (eikonal.clim:medium-text-style stream))
-         (size (or (ignore-errors (eikonal.clim:text-style-size style)) 10)))
-    (values (or (ignore-errors (eikonal.clim:stream-string-width stream text))
-                (* size (length text) 0.5))
+         (size (or (ignore-errors (eikonal.clim:text-style-size style)) 10))
+         (scale (if (cross-reference-superscript object)
+                    *cross-reference-superscript-scale*
+                    1.0)))
+    (values (or (ignore-errors
+                 (* scale (eikonal.clim:stream-string-width stream render)))
+                (* scale size (length render) 0.5))
             (* size 0.75)
             (* size 0.25))))
 
 (defmethod api:draw-inline-object ((object cross-reference) stream x y ascent)
   (declare (ignore ascent))
-  (let ((text (or (cross-reference-display-text object)
-                  (cross-reference-display-text object))))
+  (let* ((render (cross-reference-render-text object))
+         (style (eikonal.clim:medium-text-style stream))
+         (super (cross-reference-superscript object))
+         (size (or (ignore-errors (eikonal.clim:text-style-size style)) 10))
+         (style (if super
+                    (or (ignore-errors
+                        (eikonal.clim:make-text-style
+                         (eikonal.clim:text-style-family style)
+                         (eikonal.clim:text-style-face style)
+                         (max 6 (round (* size *cross-reference-superscript-scale*)))))
+                        style)
+                    style)))
     (eikonal.clim:with-drawing-options
-        (stream :text-style (eikonal.clim:medium-text-style stream)
-                :ink eikonal.clim:+black+)
-      (eikonal.clim:draw-text* stream text x y))))
+        (stream :text-style style
+                :ink (or eikonal.typesetting.clim:*inline-object-ink*
+                         eikonal.clim:+black+))
+      (eikonal.clim:draw-text* stream render x
+                               (if super
+                                   (- y (* *cross-reference-superscript-rise* size))
+                                   y)))))
 
 (defmethod api:inline-object-presentation-type ((object cross-reference))
   'cross-reference)
@@ -339,7 +417,7 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
   (declare (ignore object))
   nil)
 
-;;; Page operator: (cross-reference "fig/bands") in a .eikon page.
+;;; Page operator: (xref "fig/bands") in a .eikon page.
 ;;; XR1 X3: table/code captions are rendered by the core above the block; the
 ;;; number comes from the same style-scoped index as cross-references.
 (defmethod eikonal.typesetting:typeset-block-caption
@@ -358,4 +436,4 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
                     (if (eq kind :table) "表" "代码"))
                 caption)))))
 
-(eikonal.page:define-page-operator 'cross-reference :provider :eikonal.eikon)
+(eikonal.page:define-page-operator 'xref :provider :eikonal.eikon)

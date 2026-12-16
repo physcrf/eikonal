@@ -5,7 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 eikonal=$(cd "$here/.." && pwd)
 workspace=$(cd "$eikonal/.." && pwd)
 archive="$eikonal/dist/archive"
-names="markdown latex ebib pdf"
+names="markdown latex ebib pdf loom"
 
 rm -rf "$archive"
 mkdir -p "$archive"

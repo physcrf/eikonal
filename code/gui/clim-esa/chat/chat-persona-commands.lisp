@@ -11,8 +11,9 @@
   "选择当前对话的身份（persona）。
 
 可选：`auto`（按当前页面推；推不出用部署默认）或 `lisp-master` / `writing` /
-`math` / `mathematician` / `theoretical-physicist` / `gtempo-expert` / `research` / `general`
-（也接受「数学家」「理论物理学家」「GTEMPO专家」等中文别名）。这是**闭集**：只换一段预定义的人设前缀，不接受自由文本
+`math` / `mathematician` / `theoretical-physicist` / `gtempo-expert` / `research-plot` /
+`eikon-document-expert` / `research` / `general`
+（也接受「数学家」「理论物理学家」「GTEMPO专家」「Eikon文档专家」等中文别名）。这是**闭集**：只换一段预定义的人设前缀，不接受自由文本
 （用户内容不能直接改写 system prompt）。选择落盘，同一条对话重开还用它；下一回合
 生效（状态栏下一次刷新时更新）。
 "

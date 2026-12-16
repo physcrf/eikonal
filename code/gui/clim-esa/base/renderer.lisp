@@ -51,13 +51,26 @@ text-run for :ink and link colors.")
   "把 OBJECT 当行内对象画在 (X, BASELINE)。编辑区与 document 视图共用。"
   (present-inline-object object stream x baseline ascent))
 
+(defun %text-run-script-rise (node context style)
+  "正文 text-run 的 :SCRIPT 抬升；没有脚本或样式非数字时 0。"
+  (eikonal.typesetting.clim:text-attributes-script-rise
+   (doc:node-attributes node) style
+   (render-context-text-style context)))
+
 (defmethod node-metrics ((node doc:text-run) stream context)
-  (text-render-metrics (doc:node-text node) stream
-                       (content-text-style node context stream)))
+  (let* ((style (content-text-style node context stream))
+         (rise (%text-run-script-rise node context style)))
+    (multiple-value-bind (width ascent descent)
+        (text-render-metrics (doc:node-text node) stream style)
+      (values width
+              (max 0.0 (+ ascent rise))
+              (max 0.0 (- descent rise))))))
 
 (defmethod render-node ((node doc:text-run) stream context x baseline)
-  (render-text stream (doc:node-text node) x baseline
-               :text-style (content-text-style node context stream)
+  (let* ((style (content-text-style node context stream))
+         (rise (%text-run-script-rise node context style)))
+    (render-text stream (doc:node-text node) x (- baseline rise)
+               :text-style style
                :ink (content-ink node context)
                :background-ink (%node-attribute node :background-ink
                                                 (render-context-background-ink context))
@@ -66,7 +79,7 @@ text-run for :ink and link colors.")
                :strikethrough (%node-attribute node :strikethrough
                                                (render-context-strikethrough context))
                :underline (text-attributes-underline-p
-                           (doc:node-attributes node))))
+                           (doc:node-attributes node)))))
 
 ;;; 换行：只占位置，不画东西。真正的行推进由调用方（typeset 或视图）做。
 

@@ -83,6 +83,16 @@
                                                        (length trimmed))))))
           (and (plusp (length line)) line))))))
 
+(defun chat-task-header-user-line (session)
+  "当前任务简本：最近一条用户消息的第一行非空内容；没有给 NIL。
+
+任务卡显示用户交给这一回合的任务，不是模型正在流式输出的思考正文。"
+  (when session
+    (loop for message in (reverse (eikonal.chat:chat-session-messages session))
+          when (eq (eikonal.chat:chat-message-role message) :user)
+            return (chat-task-header-first-line
+                    (eikonal.chat:chat-message-text message)))))
+
 (defvar *chat-task-header-model-override* nil
   "探针用：非 NIL 时直接当任务卡内容，不看会话状态。
 见 DEV/PROBES/CHECK-CHAT-TASK-HEADER.LISP —— 离屏 frame 里没法真跑一回合。")
@@ -102,12 +112,9 @@ PEEK 传给后端状态缓存：布局（COMPOSE-SPACE）里传 T，只读缓存
     (when force (chat-backend-status-cached frame :force t))
     (let* ((session (frame-chat-session frame))
            (task (chat-task-bar-model frame :peek peek))
-           (live (multiple-value-bind (text kind)
-                     (chat-live-text session)
-                   (declare (ignore kind))
-                   (chat-task-header-first-line text)))
+           (user-line (chat-task-header-user-line session))
            (detail (or (and task (getf task :detail))
-                       live
+                       user-line
                        (chat-task-header-first-line
                         (and session (eikonal.editor.chat:chat-status-text session)))
                        "正在思考…"))
@@ -202,10 +209,14 @@ PEEK 传给后端状态缓存：布局（COMPOSE-SPACE）里传 T，只读缓存
              (or best ellipsis))))))))
 
 (defun chat-task-header-baseline (pane style y1 y2)
-  "STYLE 的一行字在 [Y1, Y2] 里居中时的基线 y。"
+  "STYLE 的一行字在 [Y1, Y2] 里居中时的基线 y。
+
+文字占 [baseline - ascent, baseline + descent]，要让它关于中点对称，基线落在
+中点下方 (ascent - descent)/2 处；只加 ascent/2 会把字压得偏低。"
   (let* ((ascent (or (with-noted-errors () (eikonal.clim:text-style-ascent style pane)) 10))
-         (center (/ (+ y1 y2) 2)))
-    (round (+ center (/ ascent 2.0)))))
+         (descent (or (with-noted-errors () (eikonal.clim:text-style-descent style pane)) 0))
+         (center (/ (+ y1 y2) 2.0)))
+    (round (+ center (/ (- ascent descent) 2.0)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 画
@@ -246,7 +257,8 @@ PEEK 传给后端状态缓存：布局（COMPOSE-SPACE）里传 T，只读缓存
                  (text-right (- (or chip-left (- x2 pad)) pad))
                  (detail (chat-task-header-fit pane (getf model :detail) detail-style
                                                (max 0 (- text-right text-left))))
-                 (baseline (chat-task-header-baseline pane detail-style y1 y2)))
+                 (baseline (chat-task-header-baseline pane detail-style y1 y2))
+                 (label-baseline (chat-task-header-baseline pane label-style y1 y2)))
             (eikonal.clim:with-drawing-options (pane :ink accent)
               ;; 卡片：淡色底 + 一像素细边 + 圆角
               (eikonal.clim.extensions:draw-rounded-rectangle*
@@ -260,7 +272,7 @@ PEEK 传给后端状态缓存：布局（COMPOSE-SPACE）里传 T，只读缓存
                                           (/ dot 2.0) 0 0 (/ dot 2.0)
                                           :filled t :ink accent)
               ;; 「当前任务」小标签
-              (eikonal.clim:draw-text* pane label content-x baseline
+              (eikonal.clim:draw-text* pane label content-x label-baseline
                                        :text-style label-style :ink accent)
               ;; 一行正文
               (when detail

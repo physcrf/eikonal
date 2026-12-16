@@ -25,6 +25,7 @@
    #:hyperlink-object
    #:make-hyperlink
    #:hyperlink
+   #:link
    #:hyperlink-object-p
    #:hyperlink-label
    #:hyperlink-url

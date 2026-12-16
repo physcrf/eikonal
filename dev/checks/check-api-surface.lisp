@@ -6,7 +6,7 @@
 ;;;   1. 分层表与 `EIKONAL.API` 的实际导出**一一对应**（多/少/重复都红）；
 ;;;   2. 每个导出符号都有层级，0 个未分类；稳定面非空；
 ;;;   3. 稳定面的每个符号都有文档字符串（承诺要写清楚）；
-;;;   4. 四个同级包只引用 :STABLE 或单包私有的 :INTERNAL；两个包共用一个
+;;;   4. 五个同级包只引用 :STABLE 或单包私有的 :INTERNAL；两个包共用一个
 ;;;      :INTERNAL 即失败（要么升 :STABLE，要么拆开）。README
 ;;;      仍只许引用 :STABLE；引用 :EXPERIMENTAL 一律失败；
 ;;;   5. **稳定面签名冻结**：整个导出面的 (层级, 名字, 种类, 参数表) 摘要与
@@ -28,7 +28,7 @@
   (uiop:ensure-directory-pathname
    (truename (merge-pathnames "../../.." (uiop:pathname-directory-pathname
                                            *load-truename*))))
-  "四个同级包所在的父目录（eikon/math/image/sketch 已在 core 仓内）。")
+  "五个同级包所在的父目录（eikon/math/image/sketch 已在 core 仓内）。")
 
 (defparameter *checkout-root*
   (uiop:ensure-directory-pathname
@@ -38,7 +38,7 @@
 
 (defparameter *package-directories*
   '("eikonal.pdf" "eikonal.markdown"
-    "eikonal.ebib" "eikonal.latex"))
+    "eikonal.ebib" "eikonal.latex" "eikonal.loom"))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 表 ↔ 导出
@@ -182,7 +182,7 @@
                  (mapcar #'symbol-name (subseq undocumented 0 (min 10 (length undocumented)))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 3. 四个包只引用稳定面（HX1：link 并入 core；SM1：smex 并入 core）
+;;; 3. 五个包只引用稳定面（HX1：link 并入 core；SM1：smex 并入 core）
 ;;; ---------------------------------------------------------------------------
 
 (defun code-only (line)
@@ -268,7 +268,7 @@
             (let ((symbol (find-symbol reference (find-package :eikonal.api))))
               (when symbol
                 (pushnew name (gethash reference use) :test #'string=))))))))
-  (check "扫描到四个包" (= scanned 4) (format nil "~d" scanned))
+  (check "扫描到五个包" (= scanned 5) (format nil "~d" scanned))
   ;; 个人工作室口径：stable 只承诺共享面（>=2 包或 README）。
   ;; 单包私有的 :internal 允许该包使用；一旦第二个包也用它，就必须升 stable。
   (let ((offenders '())
@@ -287,7 +287,7 @@
                (t
                 (push (list reference layer package-names) offenders)))))))
      use)
-    (check "四个包只引用 :STABLE 或单包私有的 :INTERNAL"
+    (check "五个包只引用 :STABLE 或单包私有的 :INTERNAL"
            (null offenders)
            (format nil "~d 处：~s" (length offenders)
                    (subseq offenders 0 (min 8 (length offenders)))))

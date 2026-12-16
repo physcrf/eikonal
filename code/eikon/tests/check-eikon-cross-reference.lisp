@@ -33,20 +33,20 @@
 (defun page-text (&rest forms)
   (with-output-to-string (out)
     (format out "(preamble :version 1 :requires (\"eikonal.math\" \"eikonal.eikon\") :style :generic)~%")
-    (format out "(eikonal.base:document~%")
+    (format out "(document~%")
     (dolist (form forms) (format out "  ~a~%" form))
     (format out ")~%")))
 
 (defun heading (text level &optional label)
-  (format nil "(eikonal.base:block-page :heading (list ~s) :attributes (list :heading-level ~d~@[ :label ~s~]))"
+  (format nil "(block :heading (list ~s) :attributes (list :heading-level ~d~@[ :label ~s~]))"
           text level label))
 
 (defun formula (expression &optional label)
-  (format nil "(eikonal.math:math-formula ~s~@[ :label ~s~])"
+  (format nil "(eikonal.math:math ~s~@[ :label ~s~])"
           expression label))
 
 (defun cross-reference (label)
-  (format nil "(eikonal.eikon:cross-reference ~s)" label))
+  (format nil "(xref ~s)" label))
 
 (defun block-of-kind (document kind)
   (find kind (coerce (eikonal.document:document-nodes document) 'list)
@@ -68,9 +68,9 @@
 (let ((object (eikonal.eikon:cross-reference "eq/one")))
   (check "cross-reference 页面构造器保留 label"
          (equal (eikonal.eikon:cross-reference-label object) "eq/one"))
-  (check "make-load-form 写 (cross-reference label)"
+  (check "make-load-form 写 (xref label)"
          (equal (make-load-form object)
-                '(eikonal.eikon:cross-reference "eq/one")))
+                '(eikonal.eikon:xref "eq/one")))
   (check "label 归一化为小写"
          (equal (eikonal.eikon:cross-reference-label
                  (eikonal.eikon:cross-reference "EQ/One"))
@@ -90,7 +90,7 @@
               (page-text
                (heading "Chapter" 1 "ch/one")
                (formula '(seq #\a #\= 1) "eq/one")
-               "(cross-reference \"ch/one\")"
+               "(xref \"ch/one\")"
                (cross-reference "eq/one")
                (heading "Section" 2 "sec/a"))))
 

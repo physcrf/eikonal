@@ -32,8 +32,7 @@
 (defun chats-open-current (&optional (buffer (current-buffer)))
   "RET：**直接进光标这条对话** —— 面板换过去，清单窗口随即关闭并销毁。
 
-跑着回合的那条切不动（同 C-x l 的老规矩）：那时只提示、**不关窗口**，人还留在清单里
-可以换一条。
+跑着回合的那条也能切过去看；切不过去时只提示、**不关窗口**，人还留在清单里可以换一条。
 "
   (let ((session (chats-row-session buffer))
         (frame (chats-frame)))
@@ -41,7 +40,7 @@
       (handler-case
           (cond
             ((not (eq (eikonal.chat:switch-chat-session session) session))
-             (chats-message "这一回合还在跑，等它答完再切"))
+             (chats-message "切不了这条对话"))
             (t
              ;; 先让面板换过去（此刻清单缓冲区还活着，锚点要写在它身上），再关窗口：
              ;; `CLOSE-TEMPORARY-WINDOW` 会还原布局（聊天列回来）并把这块一次性缓冲区
@@ -61,7 +60,7 @@
         (frame (chats-frame)))
     (let ((session (eikonal.chat:new-chat-session anchor)))
       (cond
-        ((null session) (chats-message "上一回合还在跑，等它答完再开新对话"))
+        ((null session) (chats-message "开不了新对话"))
         (t
          (chats-refresh-panel frame session buffer)
          (eikonal.editor.chat:chats-render buffer)

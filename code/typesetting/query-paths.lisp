@@ -170,7 +170,7 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
 
 对象盒的 `BOX-SOURCE` 就是文档路径（`#(17 0)`）；TEXT-BOX / BLOCK-BOX 另有一套
 偏移语义，这里只认「有源路径、既不是文字也不是块」的盒。"
-  (when (and path (> (length path) 1))
+  (when (and path (plusp (length path)))
     (let ((wanted (coerce path 'simple-vector))
           (found nil))
       (map-box-tree

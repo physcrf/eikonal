@@ -1,4 +1,4 @@
 (preamble :version 1 :requires () :title "Reorder task")
 (document
-  (block-page :list-item (list "First item") :attributes (:indent 0))
-  (block-page :list-item (list "Second item") :attributes (:indent 0)))
+  (block :list-item (list "First item") :attributes (:indent 0))
+  (block :list-item (list "Second item") :attributes (:indent 0)))

@@ -82,6 +82,8 @@ Instrumentation is not a second project:
   new code. A probe green on both is an invariant, not a fix.
 - UI/repaint claims need a live-window screenshot and a real key/input run; an
   offscreen probe alone is L1, not fixed.
+- Keep temporary screenshots and test logs under `/tmp` (e.g. `/tmp/eikonal/`);
+  never write them into `~/.eikonal.d/` (user state).
 - Two hypotheses that cannot reproduce the report: stop patching and instrument the
   last writer, then keep going; instrumenting is work, not an exit.
 - Put the evidence (parent red / HEAD green / screenshot) in the bug ledger or the
@@ -159,6 +161,8 @@ Instrumentation is not a second project:
   probe candidate is not cold evidence.
 - UI/repaint claims need a live-window screenshot and a real key/input run; an
   offscreen probe alone is L1, not fixed.
+- Keep temporary screenshots and test logs under `/tmp` (e.g. `/tmp/eikonal/`);
+  never write them into `~/.eikonal.d/` (user state).
 - Two hypotheses that cannot reproduce the report: stop patching and instrument the
   last writer, then keep going; instrumenting is work, not an exit.
 - Put the evidence (parent red / HEAD green / screenshot) in the editor finish
@@ -299,7 +303,7 @@ not a shell copy of it."
 - Save with editor-act {op:\"call-command\"} (save) and undo with editor-act {op:\"undo\"}.
 - Formulas use $...$ / $$...$$ and must render in the document. To insert a real
   formula/object node, use editor-act {op:\'call-command\', name:\'page-set-node\',
-  argument:\'+N (math-formula (seq #\\E #\\= #\\m (sup #\\c 2)) :style :display :version 1)\'};
+  argument:\'+N (math (seq #\\E #\\= #\\m (sup #\\c 2)) :style :display)\'};
   editor {op:\'document\'} lists the node indices and N is the insert-before slot.
 - Do not use shell commands, git, filesystem writes, or the live Lisp image for a
   document edit; if a request truly needs one, say so and ask."
@@ -326,7 +330,7 @@ switch to the development mode."
 current page (.eikon/.md) — text, a formula, or another inline object/block — edit
 the page, not the editor source. Text edit ops cover text only; for a formula or
 object node use editor {op:\"document\"} for the node index and editor-act
-{op:\"call-command\", name:\"page-set-node\", argument:\"N (math-formula ...)\"}.
+{op:\"call-command\", name:\"page-set-node\", argument:\"N (math ...)\"}.
 Read the page first; do not inspect or edit editor source or run Lisp/shell for a
 content-only change."
   "页面内容路由：当前页的公式/对象节点走 page-set-node；共享给带 editor-act 的档。")

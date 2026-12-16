@@ -81,6 +81,28 @@ bibliography block and cross-references.  Missing keys keep \`[key?]\`."
           (funcall reset object)))))
   document)
 
+(defun eikon-citation-display-title (title)
+  "TITLE 的显示形式：去掉 BibTeX 大小写保护用的花括号（`{L}andauer` → `Landauer`）。
+
+条目的 title 字段按 BibTeX 原样保留了 `{...}`（导出 LaTeX 时还要用）；
+页面里的参考文献块只是给人看，原样印出来就是花括号。这里只删未转义的
+`{`/`}`，反斜杠和数学/TeX 片段（`$\\sigma$`）原样保留。"
+  (if (null title)
+      nil
+      (with-output-to-string (out)
+        (let ((escaped nil))
+          (loop for character across title
+                do (cond
+                     (escaped
+                      (write-char character out)
+                      (setf escaped nil))
+                     ((char= character #\\)
+                      (write-char character out)
+                      (setf escaped t))
+                     ((or (char= character #\{) (char= character #\}))
+                      nil)
+                     (t (write-char character out))))))))
+
 (defun eikon-bibliography-lines (document)
   "Bibliography block lines from the same citation index (numeric/author-year)."
   (let* ((index (eikon-cross-reference-index document))
@@ -104,7 +126,8 @@ bibliography block and cross-references.  Missing keys keep \`[key?]\`."
     (loop for (key . record) in records
           for number = (getf record :number)
           for label = (getf record :label)
-          for title = (eikon-citation-title key database)
+          for title = (eikon-citation-display-title
+                       (eikon-citation-title key database))
           collect (format nil "~a  ~a"
                           (if numeric
                               (if number (format nil "[~a]" number) "[?]")

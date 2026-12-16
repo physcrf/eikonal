@@ -1,4 +1,4 @@
-# 包索引（四个同级 checkout）
+# 包索引（五个同级 checkout）
 
 > 状态：current；最后核对：2026-12-14（UD3：eikonal.eikon / math / image / sketch 并入
 > core；SM1：smex 并入 core；HX1：link 并入 core；2026-11-27 起清单与 ASDF 版本统一为 **1.0.0**，最近发布
@@ -22,6 +22,7 @@
 | pdf | eikonal.pdf | 1.0.0 | 13 | eikonal.pdf | eikonal.pdf | pdf-mode | – | 只读 PDF 页面查看器（`editor-page` 产物观察） |
 | ebib | eikonal.ebib | 2.0.0 | 14 | eikonal.ebib + .ebib.page + .ebib.ui | eikonal.ebib.ui | ebib-mode, ebib-entry-mode, bibtex-mode | bib | BibTeX/BibLaTeX 数据库管理（核心 + 页面 + UI 三个系统） |
 | latex | eikonal.latex | 1.0.0 | 13 | eikonal.latex | eikonal.latex | latex-mode | tex, ltx, latex | LaTeX ↔ `.eikon` 无损往返、physics.sty、`.bbl` 生成 |
+| loom | eikonal.loom | 0.1.0 | 15 | eikonal.loom | eikonal.loom | – | – | loom 符号计算接入：公式桥、运算命令与每文档假设（需独立 ASDF 系统 `loom`） |
 
 ## 怎么读
 
@@ -29,7 +30,7 @@
 - **API**：包要求的最小运行时 API（清单 `:api-version`）。运行时 API 当前是 15
   （[README.md](README.md) §3.3）。比运行时大的清单会被拒绝加载。
 - **系统 / 入口系统**：`ebib`（核心 + `.page` + `.ui`）是多系统，入口见清单；其余包一个系统。
-- 四个包都以 `eikonal.api` 为入口。跨仓 `check-package-api-boundary` 已退役
+- 五个包都以 `eikonal.api` 为入口。跨仓 `check-package-api-boundary` 已退役
   （2026-11-23）；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。document 节点
   协议直接使用 `eikonal.document`（协议层，不算内部边界）；`.asd` 不再依赖
   `eikonal.base` / `eikonal.editor.base`。

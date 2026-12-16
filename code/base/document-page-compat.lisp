@@ -9,12 +9,7 @@
   nil)
 
 
-;;; 页面形式的历史入口：EF1 写出的形式是 (eikonal.base:document …)。页面类现在
-;;; 住在 eikonal.page，这个函数保留 base 的符号/导出，供写盘与旧页面读取。
+;;; Lisp 侧的 base 页面构造入口；页面文件里写 `(document …)`，不是这个符号。
 (defun document (&rest elements)
-  "造一个页面（EIKONAL.PAGE:DOCUMENT 的兼容入口）。"
+  "造一个页面（EIKONAL.PAGE:DOCUMENT 的 Lisp 入口）。"
   (apply #'eikonal.page:document elements))
-
-(eikonal.page:define-page-operator 'eikonal.base:document
-                                   :provider :core
-                                   :documentation "造一个页面（base 兼容入口）。")

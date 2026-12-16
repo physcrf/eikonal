@@ -42,21 +42,8 @@ FILE-POSITION 重试（EF1 §6）。"
     (values (and (< start (length string)) (char string start)) start)))
 
 (defun %section-kind (symbol)
-  "段名符号 -> 规范段名；不是段名给 NIL。
-
-旧页面正文写 `(eikonal.base:document …)`，新页面写 `(document …)`；两种都算
-document 段（格式不因为包前缀而改变）。
-"
-  (cond
-    ((eikonal.page::page-section-p symbol) symbol)
-    ((and (symbolp symbol)
-          (string= (symbol-name symbol) "DOCUMENT")
-          (member (symbol-package symbol)
-                  (list (find-package "EIKONAL.PAGE")
-                        (find-package "EIKONAL.BASE"))
-                  :test #'eq))
-     (find-symbol "DOCUMENT" "EIKONAL.PAGE"))
-    (t nil)))
+  "段名符号 -> 规范段名；不是段名给 NIL。"
+  (and (eikonal.page::page-section-p symbol) symbol))
 
 (defun %read-page-sections (string position package requires)
   "从 POSITION 读正文的段形式，按文件顺序返回列表；校验段名与重复。"
@@ -92,6 +79,9 @@ document 段（格式不因为包前缀而改变）。
   "按类别求值：definitions -> document（pagedata 留给 PF1.2）。"
   (let ((eikonal.page:*page-definitions* (make-hash-table :test #'eq))
         (eikonal.page:*page-pagedata* (make-hash-table :test #'eq))
+        (eikonal.page:*page-commands*
+          (eikonal.page:page-command-table
+           (eikonal.page:page-preamble-commands preamble)))
         (definitions nil)
         (pagedata nil)
         (annotations nil))
@@ -147,24 +137,33 @@ document 段（格式不因为包前缀而改变）。
     (declare (ignore character))
     (eikonal.placeholder:call-with-placeholder-packages
      (lambda ()
-       (let ((package (eikonal.page:make-page-namespace '())))
+       ;; 第一遍只取 requires：先用只含核心词汇的临时包读导言，临时包不保留。
+       ;; 命令体里的 provider 操作符若第一次就 intern 进最终包，后来 import
+       ;; provider 时会撞成 PAGE-OPERATOR-CONFLICT；所以读过 requires 后在最终
+       ;; 命名空间里重读同一个导言形式。
+       (let ((bootstrap (eikonal.page:make-page-namespace '() :retain nil)))
          (multiple-value-bind (form end eof-p)
              (eikonal.placeholder:read-form-with-placeholders
-              content start nil :package package)
+              content start nil :package bootstrap)
+           (declare (ignore end))
            (when eof-p
              (error 'eikonal.page:page-preamble-missing :form "文件是空的"))
-           (let ((preamble (eikonal.page:read-page-preamble form)))
-             (eikonal.page:import-page-namespace-providers
-              package (eikonal.page:page-preamble-requires preamble))
-             (let ((eikonal.page:*page-requires*
-                     (eikonal.page:page-preamble-requires preamble))
-                   ;; EVAL-PAGE-FORM 的占位源码按当前包打印；这里必须还是页面
-                   ;; 命名空间，否则 `(foo bar)` 会带上 EIKONAL.PAGE.NAMESPACE 前缀。
-                   (*package* package))
-               (%page-from-sections
-                preamble
-                (%read-page-sections content end package
-                                     eikonal.page:*page-requires*))))))))))
+           (let* ((header (eikonal.page:read-page-preamble form))
+                  (requires (eikonal.page:page-preamble-requires header))
+                  (package (eikonal.page:make-page-namespace requires)))
+             (multiple-value-bind (final-form end eof-p)
+                 (eikonal.placeholder:read-form-with-placeholders
+                  content start requires :package package)
+               (when eof-p
+                 (error 'eikonal.page:page-preamble-missing :form "文件是空的"))
+               (let ((preamble (eikonal.page:read-page-preamble final-form)))
+                 (let ((eikonal.page:*page-requires* requires)
+                       ;; EVAL-PAGE-FORM 的占位源码按当前包打印；这里必须还是页面
+                       ;; 命名空间，否则 `(foo bar)` 会带上 EIKONAL.PAGE.NAMESPACE 前缀。
+                       (*package* package))
+                  (%page-from-sections
+                    preamble
+                    (%read-page-sections content end package requires))))))))))))
 
 (defun load-document-from-stream (stream)
   "从 STREAM 载入一个 v1 `.eikon` 页面，返回 DOCUMENT。

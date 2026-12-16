@@ -39,12 +39,16 @@
     instance))
 
 (defun embedded-document (&key path title (read-only t))
-  "MAKE-EMBEDDED-DOCUMENT 的短别名：`.eikon` 页面与文档里写嵌入文档用这个。
+  "MAKE-EMBEDDED-DOCUMENT 的 Lisp 短构造器。
 
 `MAKE-EMBEDDED-DOCUMENT` 仍是 Lisp 构造器，但不再是页面操作符：旧页面写 `make-embedded-document` 会得到占位，
 读入时打一次退役告警；迁移脚本见 `tools/migrate-page-dialect.py`。
 "
   (make-embedded-document :path path :title title :read-only read-only))
+
+(defun embed (&key path title (read-only t))
+  "页面写法 `(embed :path …)` 的构造器；Lisp 侧仍可用 EMBEDDED-DOCUMENT。"
+  (embedded-document :path path :title title :read-only read-only))
 
 (defun embedded-document-label (object)
   (or (embedded-document-title object)
@@ -108,7 +112,7 @@
 
 (defmethod make-load-form ((object embedded-document-object) &optional environment)
   (declare (ignore environment))
-  `(embedded-document
+  `(embed
     :path ,(api:document-value-form (embedded-document-path object))
     :title ,(api:document-value-form (embedded-document-title object))
     :read-only ,(api:document-value-form (embedded-document-read-only-p object))))
@@ -132,12 +136,11 @@
   (base:document-page-elements document))
 
 (defun eikon-document-form (document)
-  "DOCUMENT 的页面形式 `(eikonal.base:document 元素…)`；比较/写盘都用它。"
+  "DOCUMENT 的页面形式 `(document 元素…)`；比较/写盘都用它。"
   (base:document-page-form document))
 
-;;; 嵌入文档是页面构造器：写盘时 make-load-form 产出 (EMBEDDED-DOCUMENT …)，
-;;; 读取时只有登记过才会执行（EF1 §3.6）。旧的 MAKE-EMBEDDED-DOCUMENT 不再登记。
+;;; 嵌入文档的页面写法是 `(embed …)`；写出 make-load-form 产出 EMBED。
 (eval-when (:load-toplevel :execute)
-  (eikonal.page:define-page-operator 'embedded-document
+  (eikonal.page:define-page-operator 'embed
                                      :provider :eikonal.eikon
                                      :documentation "造一个嵌入文档引用。"))

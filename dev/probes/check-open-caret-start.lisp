@@ -47,9 +47,9 @@
 (defun probe-page-content ()
   (format nil
           "(preamble :version 1 :requires () :title \"Open caret\")~%~
-           (eikonal.base:document~%~
-           ~2@T(eikonal.base:block-page :heading (list \"The Model\") :attributes (list :heading-level 1))~%~
-           ~2@T(eikonal.base:block-page :heading (list \"Body\") :attributes (list :heading-level 1))~%~
+           (document~%~
+           ~2@T(block :heading (list \"The Model\") :attributes (list :heading-level 1))~%~
+           ~2@T(block :heading (list \"Body\") :attributes (list :heading-level 1))~%~
            ~2@T\"Body text.\")~%"))
 
 (defun probe-caret (pane)

@@ -50,7 +50,7 @@
   (with-open-file (out *page* :direction :output :if-exists :supersede
                             :external-format :utf-8)
     (write-string "(preamble :version 1 :requires ())
-(eikonal.base:document
+(document
 \"one\"
 :line
 \"two\"

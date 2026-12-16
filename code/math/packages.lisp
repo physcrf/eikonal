@@ -169,7 +169,7 @@
    #:formula-box-depth
    ;; 对象 API：公式直接从 Lisp 表达式建，不经过任何标记文本
    #:make-math-formula
-   #:math-formula
+   #:math
    #:math-formula-box
    ;; 公式的 built-in 构造形式（都是 quoting 的 Lisp 数据，不是 LaTeX 命令）：
    ;;   (text "if") (upright "d") (operator "argmax" x)

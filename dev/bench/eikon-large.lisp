@@ -42,19 +42,19 @@
     (format out "(preamble :version 1 :requires ())~%")
     (ecase shape
       (:single
-       (format out "(eikonal.base:document \"")
+       (format out "(document \"")
        (let ((chunk (make-string (* 64 1024) :initial-element #\a)))
          (loop for written = 0 then (+ written (length chunk))
                while (< written target-bytes)
                do (write-string chunk out)))
        (format out "\")~%"))
       (:paragraphs
-       (format out "(eikonal.base:document~%")
+       (format out "(document~%")
        (let ((written 0))
          (loop while (< written target-bytes)
                do (let ((text (format nil "paragraph ~d ~a" written
                                       (make-string 160 :initial-element #\b))))
-                    (format out "  (eikonal.base:block-page :paragraph (list ~s))~%"
+                    (format out "  (block :paragraph (list ~s))~%"
                             text)
                     (incf written (+ 40 (length text))))))
        (format out ")~%"))))

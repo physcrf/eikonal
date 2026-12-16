@@ -48,9 +48,9 @@
 (with-open-file (out *path* :direction :output :if-exists :supersede
                           :external-format :utf-8)
   (format out "(preamble :version 1 :requires ())~%")
-  (format out "(eikonal.base:document~%")
+  (format out "(document~%")
   (dotimes (i 200)
-    (format out "  (eikonal.base:block-page :paragraph (list ~s))~%"
+    (format out "  (block :paragraph (list ~s))~%"
             (if (evenp i)
                 (format nil "~d The quick brown fox jumps over the lazy dog; formula typing probe."
                         (1+ i))

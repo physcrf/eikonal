@@ -312,7 +312,9 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
                      (getf (harness.driver.config
                             (harness.chat.backend.profile backend)
                             (list :config-overrides
-                                  (harness.chat.backend.config-overrides backend)))
+                                  (harness.chat.backend.config-overrides backend)
+                                  :action-space
+                                  (harness.chat.backend.action-space backend)))
                            :permission-mode)))))
     (typecase mode
       (keyword mode)

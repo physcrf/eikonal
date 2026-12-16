@@ -28,10 +28,12 @@
 ;;;   * **别把回合带崩**：dump 栈、写文件、追加消息，任何一步出错都只 `ignore-errors`。
 ;;;     看门狗是旁观者，它自己出问题不能影响正在跑的回合。
 ;;;
-;;; 打断线程打栈：`bt:interrupt-thread` 把一段函数塞给目标线程去执行，那段函数里调
-;;; `trivial-backtrace:print-backtrace-to-stream`，打的才是**那个线程**的栈。打断是异步
-;;; 的，所以要一个「跑完了」的标志加有限等待：确认那段函数写完再关文件，不然文件可能在
-;;; 它写的时候被关掉。
+;;; 打断线程打栈：`bt:interrupt-thread` 把一段函数塞给目标线程去执行，那段函数里打
+;;; 的才是**那个线程**的栈。打断是异步的，所以要一个「跑完了」的标志加有限等待：确认
+;;; 那段函数写完再关文件，不然文件可能在它写的时候被关掉。SBCL 上用
+;;; `%CHAT-WATCHDOG-PRINT-BACKTRACE` 走 sb-debug 的有界打印 ——
+;;; `trivial-backtrace` 会把 *PRINT-LENGTH*/*PRINT-LEVEL* 清成 NIL，帧参数是整页版面或
+;;; 公式盒树时，dump 自己就会把堆吃光。
 ;;;
 ;;; **dump 的是全部线程，不只是跑回合那一个**：卡住有两种 —— 一种是回合线程自己卡在一次
 ;;; 请求/工具调用上，另一种是**两把锁对上**（回合线程等 B 锁、另条线程拿着 B 等 A）。只看
@@ -119,6 +121,25 @@
   (merge-pathnames (format nil "turn-stall-~d.log" (get-universal-time))
                    (chat-state-directory)))
 
+(defun %chat-watchdog-print-backtrace (stream)
+  "Write the current thread's stack into STREAM, with bounded printer state.
+
+The interrupt callback runs on the thread being dumped, so this prints that
+thread's stack.  It must stay bounded: a frame argument may be the whole page
+layout or a formula box tree, and TRIVIAL-BACKTRACE deliberately clears
+*PRINT-LENGTH*/*PRINT-LEVEL* on SBCL.  Dumping one such frame then allocates
+gigabytes in the watchdog itself (2026-12-16 heap exhaustion)."
+  #+sbcl
+  (let ((sb-ext:*debug-print-variable-alist*
+          (list* (cons '*print-length* 12)
+                 (cons '*print-level* 6)
+                 (cons '*print-circle* t)
+                 (cons '*print-pretty* nil)
+                 sb-ext:*debug-print-variable-alist*)))
+    (sb-debug:print-backtrace :stream stream :count 200 :argument-limit 4096))
+  #-sbcl
+  (trivial-backtrace:print-backtrace-to-stream stream))
+
 (defun %chat-watchdog-dump-one-thread (thread out wait-seconds)
   "打断 THREAD，让它把自己的调用栈打到 OUT；返回它答没答得上（答了 T）。
 
@@ -130,7 +151,7 @@
        (bt:interrupt-thread
         thread
         (lambda ()
-          (ignore-errors (trivial-backtrace:print-backtrace-to-stream out))
+          (ignore-errors (%chat-watchdog-print-backtrace out))
           (ignore-errors (finish-output out))
           (setf (car done) t))))
       (loop repeat (max 1 (round (* wait-seconds 10)))

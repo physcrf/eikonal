@@ -642,6 +642,9 @@ marker so revert can remove it again."
 (defvar *source-checkpoint-generation* 0)
 (defvar *source-checkpoint-armed-p* nil
   "T while a chat turn is running; manual edits outside a turn are not recorded.")
+(defvar *source-checkpoint-active-turns* 0
+  "Number of chat turns currently active.  Multiple conversations may run at
+once; recording stays armed until the last of them unwinds.")
 (defparameter *source-checkpoint-limit* 20
   "Keep at most this many turn directories; older ones are pruned on begin.")
 (defparameter *source-checkpoint-directory-name* "source-checkpoints/")
@@ -678,6 +681,7 @@ them as numbers: sorting their namestrings puts \"9\" after \"10\"."
 
 (defun begin-source-checkpoint-turn ()
   "Arm source checkpoints for the next chat turn; answer the new generation."
+  (incf *source-checkpoint-active-turns*)
   (setf *source-checkpoint-armed-p* t)
   ;; The counter lives only in this image, but the state directory survives
   ;; restarts.  Never reuse a generation that already has a directory: a stale
@@ -716,7 +720,10 @@ them as numbers: sorting their namestrings puts \"9\" after \"10\"."
 
 (defun end-source-checkpoint-turn ()
   "Disarm recording; called when the turn thread unwinds."
-  (setf *source-checkpoint-armed-p* nil)
+  (when (plusp *source-checkpoint-active-turns*)
+    (decf *source-checkpoint-active-turns*))
+  (unless (plusp *source-checkpoint-active-turns*)
+    (setf *source-checkpoint-armed-p* nil))
   *source-checkpoint-generation*)
 
 (defun %source-checkpoint-key (path)
@@ -1423,18 +1430,22 @@ unbounded READ, and it must not become a way around the harness file policy."
         (and workspace (uiop:subpathp truename workspace)))))
 
 (defun %screenshot-path-allowed-p (path workspace)
-  "Whether a screenshot may be written at PATH: the chat state dir or WORKSPACE.
+  "Whether a screenshot may be written at PATH: the temp dir or the conversation
+WORKSPACE.
 
 The agent-facing snapshot used to accept an arbitrary path from an
 editor-read action space, which made a read-only mode able to overwrite any
-writable file with PNG bytes.  The socket keeps its own path; this gate is only
-the in-process tool's."
+writable file with PNG bytes.  Temporary screenshots default to /tmp; the user
+state dir is deliberately not allowed.  The socket keeps its own path; this
+gate is only the in-process tool's."
   (let ((path (%resolve-file-path path))
-        (state (%resolve-directory-root
-                (ignore-errors (eikonal.chat:chat-state-directory))))
-        (workspace (%resolve-directory-root workspace)))
-    (or (and state (uiop:subpathp path state))
-        (and workspace (uiop:subpathp path workspace)))))
+        (workspace (%resolve-directory-root workspace))
+        (temp (%resolve-directory-root (uiop:temporary-directory)))
+        (eikonal-temp (%resolve-directory-root
+                       (eikonal.chat:chat-temp-directory))))
+    (or (and workspace (uiop:subpathp path workspace))
+        (and temp (uiop:subpathp path temp))
+        (and eikonal-temp (uiop:subpathp path eikonal-temp)))))
 
 (defmethod eikonal.editor.platform:platform-agent-query (op args &optional frame)
   "PLATFORM-QUERY method for the in-process agent tools.
@@ -1457,18 +1468,20 @@ on the frame thread."
                        (and (fboundp 'eikonal.editor.platform:eval-target-frame)
                             (funcall 'eikonal.editor.platform:eval-target-frame))))
             (raw-path (getf args :path))
-            (state (ignore-errors (eikonal.chat:chat-state-directory)))
-            (state-dir (and state (uiop:ensure-directory-pathname state)))
-            (path (if (and (stringp raw-path) (plusp (length raw-path)))
-                      (let ((given (uiop:ensure-pathname raw-path)))
-                        (if (and state-dir
-                                 (not (uiop:absolute-pathname-p given)))
-                            (merge-pathnames given state-dir)
-                            given))
-                      (funcall 'eikonal.editor.platform:default-screenshot-path :png))))
+            (workspace (getf args :workspace))
+            (workspace-dir (and workspace (%resolve-directory-root workspace)))
+            (path (cond
+                    ((and (stringp raw-path) (plusp (length raw-path)))
+                     (let ((given (uiop:ensure-pathname raw-path)))
+                       (cond
+                         ((uiop:absolute-pathname-p given) given)
+                         (workspace-dir (merge-pathnames given workspace-dir))
+                         (t (error "RUNTIME_COMPILE_REFUSED: 截图需要会话工作区，不能用当前目录兜底：~a" raw-path)))))
+                    (t
+                     (funcall 'eikonal.editor.platform:default-screenshot-path :png)))))
        (unless (%screenshot-path-allowed-p path (getf args :workspace))
-         (error "RUNTIME_COMPILE_REFUSED: 截图只允许写 state 目录或会话工作区，~a 不在允许的根里（state=~a workspace=~a）"
-                path state-dir (getf args :workspace)))
+         (error "RUNTIME_COMPILE_REFUSED: 截图只允许写临时目录或会话工作区，~a 不在允许的根里；不要把测试产物写进 ~/.eikonal.d/。"
+                path))
        (ensure-directories-exist path)
        (let ((row (funcall 'eikonal.editor.platform:frame-screenshot frame :path path
                            :format (or (getf args :format) :png))))

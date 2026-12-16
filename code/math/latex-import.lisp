@@ -143,9 +143,13 @@
   '("lim" "liminf" "limsup" "max" "min" "sup" "inf" "gcd"))
 
 (defun %latex-import-symbol-name (name)
-  "LaTeX 命令名 -> 我们的符号名；不是符号给 NIL。"
+  "LaTeX 命令名 -> 我们的符号名；不是符号给 NIL。
+
+大小写有意义：符号表里 \\Delta 与 \\delta、\\Gamma 与 \\gamma 是两项；
+先按原样查，查不到再退回小写别名（\\le、\\to、\\vert…）。"
   (let ((down (string-downcase name)))
     (cond
+      ((known-symbol-p name) name)
       ((member down '("le" "leq") :test #'string=) "leq")
       ((member down '("ge" "geq") :test #'string=) "geq")
       ((member down '("ne" "neq") :test #'string=) "neq")
@@ -263,7 +267,7 @@
                      ((string= down "}") "}")
                      (t down))))
       (t
-       (let ((symbol (%latex-import-symbol-name down)))
+       (let ((symbol (%latex-import-symbol-name name)))
          (cond
            (symbol (%symbol-latex-atom symbol))
            (t (%latex-error parser "不认识的命令 \\~a" name))))))))

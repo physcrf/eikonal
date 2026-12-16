@@ -7,8 +7,8 @@
 ;;; crash-<universal-time>.log，下一次至少能回答「哪个线程、什么条件、栈在哪」。
 ;;;
 ;;; 只依赖 CL + SB-DEBUG/SB-EXT：这个文件在 bootstrap 之前就被 RUN.LISP 加载，那时
-;;; quicklisp / asdf 都还没有。状态目录优先用已经加载的 EIKONAL.CHAT 的
-;;; CHAT-STATE-DIRECTORY，没有就回落到 ~/.eikonal.d/（与那个函数的默认值同一处）。
+;;; quicklisp / asdf 都还没有。日志是临时诊断，尽量放 `$TMPDIR/eikonal/logs/`
+;;;（通常 `/tmp/eikonal/logs/`），不放 `~/.eikonal.d/` 这种同步的用户状态目录。
 ;;;
 ;;; 2026-12-14：光在 handler 里写日志还不够 —— RUN.LISP 原来用 HANDLER-CASE 包
 ;;; EIKONAL，而 HANDLER-CASE 是**先拆栈再跑 handler**，写下来的「栈」只剩 load 帧
@@ -33,18 +33,17 @@
 探针把它绑到临时目录，生产路径不碰。")
 
 (defun crash-log-directory ()
-  "崩溃日志目录：已加载的 EIKONAL.CHAT 说了算，否则 ~/.eikonal.d/。"
+  "崩溃日志目录：`$TMPDIR/eikonal/logs/`（通常 `/tmp/eikonal/logs/`）。"
   (or *crash-log-directory*
-      (let ((package (find-package "EIKONAL.CHAT")))
-        (when package
-          (let ((fn (find-symbol "CHAT-STATE-DIRECTORY" package)))
-            (when (and fn (fboundp fn))
-              (ignore-errors (funcall fn))))))
-      (merge-pathnames ".eikonal.d/" (user-homedir-pathname))))
+      (let* ((tmp (sb-ext:posix-getenv "TMPDIR"))
+             (root (pathname (if (and tmp (plusp (length tmp)))
+                                 (concatenate 'string tmp "/")
+                                 "/tmp/"))))
+        (merge-pathnames "eikonal/logs/" root))))
 
 (defun write-crash-log (condition &key thread (how "unhandled") backtrace
                                      (backtrace-count 80))
-  "把 CONDITION 写进 <状态目录>/crash-<universal-time>.log，返回路径；失败给 NIL。
+  "把 CONDITION 写进 <临时目录>/eikonal/logs/crash-<universal-time>.log，返回路径；失败给 NIL。
 
 THREAD 是线程名（字符串或 NIL），HOW 说明是谁写的（debugger hook / outer handler /
 回合线程）。BACKTRACE 非 NIL 时原样写进日志（由 CAPTURE-BACKTRACE 在信号时刻抓好），

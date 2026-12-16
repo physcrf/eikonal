@@ -47,7 +47,7 @@ agent 改源码时为了拿到 buffer 会 OPEN-PATH 一个源文件；源文件�
                    (show-chat-session frame next)
                    (display-message "对话：~a"
                                     (eikonal.chat:chat-session-display-title next)))
-                 (display-message "这一回合还在跑，等它答完再切。"))))))))
+                 (display-message "切不了这条对话。"))))))))
 
 (defun show-chat-session (frame session)
   "让面板显示 SESSION，并重画一遍（对话、底下那行状态、输入行）。"
@@ -58,6 +58,12 @@ agent 改源码时为了拿到 buffer 会 OPEN-PATH 一个源文件；源文件�
     (when changed (eikonal.editor.chat:chat-goal-cancel-if-active frame) (eikonal.editor.chat:chat-input-swap-session-draft frame session))
     (setf (frame-chat-session frame) session)
     (when changed
+      ;; 换到另一条对话后，实时窗格的“上次已见长度”属于旧会话；清掉，
+      ;; 否则新会话长度碰巧相同会少画一拍。时钟也只跟当前显示的那条会话走。
+      (setf (frame-chat-live-reasoning-seen frame) nil)
+      (if (eq (eikonal.chat:chat-session-state session) :running)
+          (start-chat-clock frame session)
+          (stop-chat-clock frame))
       (eikonal.editor.chat:reset-chat-input-history frame)
       (when (fboundp 'eikonal.editor.surface:note-input-trace-transition)
         (eikonal.editor.surface:note-input-trace-transition frame :session

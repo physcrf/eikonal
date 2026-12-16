@@ -92,8 +92,18 @@ replayed.  Answers the history record, or NIL when the pane has no history yet.
     (when history
       (let ((region (or region (document-surface-visible-region pane)
                         eikonal.clim:+everywhere+)))
-        (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
-          (eikonal.clim:replay-output-record history pane region)))
+        ;; replay 也要把可见带交给块遍历：块记录是一个叶子，区域只和整块相交时
+        ;; 仍会调用 painter 画整块（main_v2 底部几千像素高的参考文献块仅这一项
+        ;; 就要 70ms+）。介质裁剪只丢像素，不省 CPU；绑定流坐标可见带后，块内
+        ;; 行/子块会在 paint-box 里按实际可见区间跳过。
+        (let ((eikonal.typesetting.clim:*paint-clip-band*
+                (unless (eq region eikonal.clim:+everywhere+)
+                  (multiple-value-bind (x1 y1 x2 y2)
+                      (eikonal.clim:bounding-rectangle* region)
+                    (declare (ignore x1 x2))
+                    (cons y1 y2)))))
+          (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+            (eikonal.clim:replay-output-record history pane region))))
       history)))
 
 

@@ -16,7 +16,7 @@
 | SDL3 运行/开发库（>= 3.4.2） | 窗口后端（默认） | 开窗失败；Debian/Ubuntu：`sudo apt-get install libsdl3-dev` |
 | 同级 `eikonal.clim/` | CLIM fork + vendored SDL3（可显式回退 SDL2） | `run.sh` 找不到 `../eikonal.clim` |
 | 同级 `eikonal.harness/` | 默认聊天后端 | `EIKONAL_CHAT=0` 可缺席 |
-| 四个包 checkout（可选） | markdown/latex/pdf/ebib | 对应页面/格式不可用 |
+| 五个包 checkout（可选） | markdown/latex/pdf/ebib/loom | 对应页面/格式不可用 |
 
 目录形状（`quicklisp/local-projects/` 下）：
 
@@ -65,7 +65,7 @@ EIKONAL_RUN=0 ./run.sh   # headless 构建/验证
 ```sh
 make test            # 核心数据完整性 + document/typesetting 纯层
 make smoke           # 离屏 frame：开/插入/撤销/存盘
-make real-corpus     # 20 个 knowledge .eikon + 四个同级包与 core math/image 各一页（headless）
+make real-corpus     # 20 个 knowledge .eikon + 五个同级包与 core math/image 各一页（headless）
 make stop-paths      # child + worker 两种 (loop) 的 Stop
 make open-latency    # 5MB 文本打开路径（读入/fragment/of-buffer <2s）
 make typing-latency  # 200k 行键入基准
@@ -118,6 +118,9 @@ make api-counts      # API 数字生成物
 | 构建产物 | `<checkout>/_eikonal-fasl/`、`../eikonal.harness/_harness-fasl/` |
 | 自动保存 | `$EIKONAL_AUTOSAVE_DIR` 或 `$XDG_CACHE_HOME/eikonal/autosave/` |
 | 用户状态（会话/历史/配置） | `$EIKONAL_STATE_DIR` 或 `~/.eikonal.d/` |
+| 临时文件（截图/探针日志/临时 state/run-probe worktree） | `/tmp/eikonal/`（`$TMPDIR` 优先；不放 `~/.eikonal.d/`） |
+| 运行诊断日志（crash/startup-frame/layout dump/eval log） | `/tmp/eikonal/logs/`（通常；`$TMPDIR` 优先） |
+| 跨重启开发状态（source-checkpoints/agent-eval-sessions） | `~/.eikonal.d/` |
 | 包安装 | `~/.eikonal.d/packages/`（`auto-load.sexp` 决定启动模式） |
 | core | 由 `dev/make-core.lisp` 生成；只给 headless |
 

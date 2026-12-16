@@ -642,6 +642,7 @@
    #:register-focus-escape-handler
    #:unregister-focus-escape-handler
    #:inline-object-enter
+   #:inline-object-text-like-p
    #:inline-object-copy-object
    #:inline-object-break-pieces
    #:paint-inline-object-piece

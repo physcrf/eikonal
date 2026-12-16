@@ -12,8 +12,8 @@
 ;;;
 ;;; 一句「输入框卡顿」既没有 probe 名也没有文件路径，以前的回合什么都不带。票是
 ;;; **机器状态**（`<状态目录>/bugs/<id>.sexp`，一个目录就是清单，见
-;;; BUG-TICKET.LISP），crash log 是 `<状态目录>/crash-<universal-time>.log`
-;;; （DEV/CRASH-LOG.LISP 在未处理条件时写的）。这里只读：不开票、不写文件、
+;;; BUG-TICKET.LISP），crash log 是 `<缓存>/eikonal/logs/crash-<universal-time>.log`
+;;;（DEV/CRASH-LOG.LISP 在未处理条件时写的；旧版在状态目录里的也继续读）。这里只读：不开票、不写文件、
 ;;; 不跑探针；也**不读** `documentation/tasks/bugs/` —— 那是叙事，不是状态。
 ;;;
 ;;; 两个调用方共用这几个 helper：`:bug-tickets` provider（进上下文段）与
@@ -27,6 +27,21 @@
 
 (defparameter +symptom-crash-chars+ 8192
   "crash log 最多读多少个字符（前 8 KiB 的头部足够）。")
+
+(defun %symptom-crash-directories ()
+  "crash log 可能所在的目录：临时诊断目录 + 旧版状态目录。"
+  (let (directories)
+    (let ((package (find-package "EIKONAL.CRASH-LOG")))
+      (when package
+        (let ((function (find-symbol "CRASH-LOG-DIRECTORY" package)))
+          (when (fboundp function)
+            (let ((directory (ignore-errors (funcall function))))
+              (when directory
+                (push (uiop:ensure-directory-pathname directory) directories)))))))
+    (let ((state (ignore-errors (chat:chat-state-directory))))
+      (when state
+        (push (uiop:ensure-directory-pathname state) directories)))
+    (remove-duplicates directories :test #'equal)))
 
 (defun %symptom-open-tickets (&optional (limit +symptom-max-tickets+))
   "未收口的票（`:closed` 之外），新的在前，最多 LIMIT 张；读不到给 NIL。
@@ -47,9 +62,11 @@
   按写时间取最新，最多读 +SYMPTOM-CRASH-CHARS+ 个字符，砍在 `--- backtrace ---`
   之前，最多 LINES 行。"
   (ignore-errors
-    (let* ((dir (chat:chat-state-directory))
-           (files (and (uiop:directory-exists-p dir)
-                       (directory (merge-pathnames "crash-*.log" dir))))
+    (let* ((directories (%symptom-crash-directories))
+           (files (loop for directory in directories
+                        when (uiop:directory-exists-p directory)
+                          append (directory (merge-pathnames "crash-*.log"
+                                                             directory))))
            (latest (first (sort (copy-list files) #'>
                                 :key (lambda (file)
                                        (or (file-write-date file) 0))))))

@@ -86,8 +86,9 @@
          ;; Let the page paint and the caret exist, then move/select with real SDL keys.
          (sleep 0.3)
          (ignore-errors
+           ;; C-SPC belongs to the IME; select with Shift+Right instead.
            (eikonal.editor.platform:platform-input
-            *frame* :keys "C-space right right" :pane :editor
+            *frame* :keys "S-right S-right" :pane :editor
             :settle-ms 60 :timeout-ms 2000))
          (let ((text (eikonal.chat.harness::document-context-text
                       (list :agent agent :turn 1))))

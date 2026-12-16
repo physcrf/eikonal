@@ -132,6 +132,13 @@ agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认
   真实按键 + 截图。启动 / 布局 / 重绘类的「修好了」只认 L3；只有 L1 就写「未在真实
   窗口验证」。探针必须在父提交（或 `OLD_*` 旧路径）上失败、在新代码上通过；两边都
   绿的是不变量，不是红前绿后。
+- **临时测试产物尽量放 `/tmp`，不放用户状态目录。** 截图、探针日志、临时 state 放
+  `<临时目录>/eikonal/`（通常 `/tmp/eikonal/`）；`editor-snapshot` 默认
+  `/tmp/eikonal/screenshots/`。运行诊断日志（crash log、startup-frame、
+  chat-layout-dump、可选的 eval log）放 `<临时目录>/eikonal/logs/`（通常
+  `/tmp/eikonal/logs/`），`$TMPDIR` 有值时跟它走。持久缓存（autosave）仍在
+  `$XDG_CACHE_HOME/eikonal/`。`~/.eikonal.d/` 只放配置、会话、票、主题、包、持久缓存，
+  以及需要跨重启的 source-checkpoint / eval 会话状态。
 - **两次假设不中就停手。** 同一症状连续两个修法都不能在报告的状态里让探针红，不要
   再提第三个猜测；先打点找**最后落笔者**（哪层窗格、什么裁剪区、哪个矩形、哪次重绘），
   或者用 `editor {op:"records"}` 看记录层。
@@ -153,7 +160,7 @@ agent 先读 `:recoveries`，补丁后再带同一个名字重调。人侧默认
   上限 1000 行 / 64 KiB）。`checkout`、`commit`、`reset`、`clean`、`stash`、`worktree`、
   `config`、`push` 直接 `GIT_OP_REFUSED`；revision 不能以 `-` 开头，不经过 shell。
   它是 `lisp-inspect` 的 op，所以父代理也能只读调用（没有新增写能力）。
-- `run-probe {rev:"<parent>"}`（默认 HEAD）在 `<state>/verify-worktrees/<sha>/` 建
+- `run-probe {rev:"<parent>"}`（默认 HEAD）在 `<tmp>/eikonal/verify-worktrees/<sha>/` 建
   detached worktree，把**当前** `dev/probes/<name>.lisp` 拷进去，用
   `EIKONAL_WORKSPACE` 指回真实工作区、`EIKONAL_FASL_DIR` 指到 worktree、离屏
   `EIKONAL_RUN=0` 跑；默认超时 10 分钟，结果带 `built-p` / `elapsed-ms`，结束/失败/

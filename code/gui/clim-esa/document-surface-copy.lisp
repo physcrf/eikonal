@@ -138,8 +138,10 @@
 (bind-key 'document-surface-table '(:up :control) 'com-document-surface-backward-paragraph)
 (bind-key 'document-surface-table '(:down :control) 'com-document-surface-forward-paragraph)
 
-(bind-key 'document-surface-table '(#\Space :control)
-          'com-document-surface-set-mark)
+;;; C-SPC is not bound to set-mark here either: GLOBAL-TABLE maps it to
+;;; TOGGLE-INPUT-METHOD so Ctrl+Space switches the system input method.
+;;; The command stays available for M-x; Shift+arrow selection still sets
+;;; the anchor itself.
 (bind-key 'document-surface-table '(#\w :meta) 'com-document-surface-copy)
 ;; 与编辑区的 C-x h / C-c C-w 对齐：全选，以及「有选区复制选区、没有就复制当前节点」。
 (bind-key 'document-surface-table '((#\x :control) (#\h :control))

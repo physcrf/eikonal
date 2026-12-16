@@ -33,13 +33,15 @@
 ;;; ---------------------------------------------------------------------------
 
 (defstruct (page-preamble (:constructor %make-page-preamble
-                            (&key version requires read-only-p fields)))
+                            (&key version requires read-only-p fields commands)))
   "一个 `.eikon` 的导言；REQUIRES 是 provider 名字符串表。"
   version
   (requires '())
   (read-only-p nil)
   ;; 除 :VERSION / :REQUIRES 之外的键，按文件顺序（:STYLE / :TITLE / 未知键）。
-  (fields '()))
+  (fields '())
+  ;; :COMMANDS 的解析结果（PAGE-COMMAND 列表）；原样字段仍留在 FIELDS 里写回。
+  (commands '()))
 
 (defun page-preamble-field (preamble name &optional default)
   "导言字段 NAME（关键字）的值；没有给 DEFAULT。"
@@ -94,7 +96,8 @@
        :version (getf plist :version)
        :requires (copy-list (getf plist :requires '()))
        :read-only-p (getf plist :read-only nil)
-       :fields fields))))
+       :fields fields
+       :commands (parse-page-commands (getf plist :commands '()))))))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -102,7 +105,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter +page-preamble-known-fields+
-  '(:style :title)
+  '(:style :title :commands)
   "已知的导言字段；其余字段按原顺序写回（键名转关键字）。")
 
 (defun write-page-preamble (stream &key requires fields read-only-p)

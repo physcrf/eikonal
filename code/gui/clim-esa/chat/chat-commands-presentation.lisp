@@ -21,14 +21,14 @@
 一句「没有可用的标签页」然后什么都不做（用户 2026-11-19：「执行了 eikonal.editor.chat:new-chat，没有出现
 新的对话窗口」）。
 
-旧的那条对话不删，仍留在登记表里（照常落盘，见 CHAT 的 NEW-CHAT-SESSION）；上一回合还在
-跑时不开，提示等它答完。"
+旧的那条对话不删，仍留在登记表里（照常落盘，见 CHAT 的 NEW-CHAT-SESSION）；旧对话还在
+跑回合时也能开新对话，旧回合继续在后台跑。"
   (let ((frame eikonal.clim:*application-frame*))
     (if (not (typep frame 'eikonal))
         (display-message "没有可用的窗口，开不了新对话")
         (let ((session (eikonal.chat:new-chat-session (eikonal.editor.chat:frame-chat-anchor frame))))
           (if (null session)
-              (display-message "上一回合还在跑，等它答完再开新对话")
+              (display-message "开不了新对话")
               (progn
                 (eikonal.editor.chat:show-chat-session frame session)
                 (display-message "开了一条新对话")))))))

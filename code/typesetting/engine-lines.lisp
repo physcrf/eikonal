@@ -41,6 +41,9 @@
                           :width width
                           :height (box-height box)
                           :depth (box-depth box)
+                          :rise (text-box-rise box)
+                          :ascent (text-box-ascent box)
+                          :descent (text-box-descent box)
                           :offsets (map 'vector (lambda (x) (- x base))
                                         (subseq offsets start (1+ end)))
                           :node-index (text-box-node-index box)
@@ -507,4 +510,3 @@
                                    lines))
                            (setf index a)))
                 (or lines (%wrap-boxes boxes width metrics)))))))))
-

@@ -197,7 +197,8 @@ REGISTER-DOCUMENT-OBJECT-KIND, together with a method here.")
   (:method ((object t)) nil))
 
 (defparameter *rich-text-attributes*
-  '(:bold :italic :code :strikethrough :text-style :ink :background-ink)
+  '(:bold :italic :code :strikethrough :text-style :ink :background-ink
+    :script)
   "Text-run attributes that make it rich text rather than plain text.")
 
 (defmethod document-object-kind ((object text-run))

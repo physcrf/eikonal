@@ -5,7 +5,7 @@
 ;;; `eikonal.page` 都导出 DOCUMENT 时会撞名。现在从 `*PAGE-OPERATORS*` 出发：
 ;;;
 ;;;   * 预置核心格式词汇（provider `:CORE` 的登记操作符），第一个形式因此可以
-;;;     无前缀写成 `(document …)` / `(block-page …)`；
+;;;     无前缀写成 `(document …)` / `(block …)`；
 ;;;   * 按导言 `(preamble … :requires (…))` 的 provider 列表，只 import **这些
 ;;;     provider 登记过的操作符符号**（不是整包导出）；旧的 `;;; eikonal-requires:`
 ;;;     页头已删（PF1.5）；
@@ -82,14 +82,6 @@
                                (or (and provider (string provider)) "?"))
               :symbols (list existing symbol))))))
 
-(defun %core-alias-p (symbol)
-  "EF1 的 `(eikonal.base:document …)` 是核心词汇 DOCUMENT 的兼容别名。
-
-核心预置要的是 `eikonal.page:document`（页面类当前住在这里）；把 base 那个
-同名符号也 import 进来会立刻和它冲突。限定名照旧能解析，所以这里跳过别名。"
-  (and (string= (symbol-name symbol) "DOCUMENT")
-       (eq (symbol-package symbol) (find-package "EIKONAL.BASE"))))
-
 (defun %collect-provider-operators (providers)
   "PROVIDERS（小写字符串或 :CORE）登记过的操作符条目，按符号名排序。"
   (let ((entries '()))
@@ -115,20 +107,22 @@ PF1.1 的读路径先用空 requires 建包、读完导言再把 requires import
                                  (page-operator-entry-symbol entry)
                                  (page-operator-entry-provider entry))))))
 
-(defun make-page-namespace (providers &key name)
+(defun make-page-namespace (providers &key name (retain t))
   "按 PROVIDERS 建页面命名空间包。
 
 PROVIDERS 是导言 requires 的小写 provider 名（或 :CORE）；核心词汇总是先预置。
-缺失的 provider 跳过（正文里的调用按未登记操作符落占位）。返回包对象。"
+缺失的 provider 跳过（正文里的调用按未登记操作符落占位）。RETAIN 为真时把包
+记进 *PAGE-PACKAGES*（页面里 quote 的符号身份需要它活着）；第一次只读导言的
+临时包传 NIL。返回包对象。"
   (let ((package (make-package (or name (%page-namespace-name)) :use '(:cl))))
     ;; 1. 核心格式词汇：provider :CORE 的登记操作符 + 四段/引用名字。
     (dolist (entry (%collect-provider-operators '(:core)))
       (let ((symbol (page-operator-entry-symbol entry)))
-        (unless (%core-alias-p symbol)
-          (%import-operator-symbol package symbol :core))))
+        (%import-operator-symbol package symbol :core)))
     (dolist (symbol +page-format-vocabulary+)
       (%import-operator-symbol package symbol :core))
     ;; 2. 声明的 provider 登记过的操作符。
     (import-page-namespace-providers package providers)
-    (push package *page-packages*)
+    (when retain
+      (push package *page-packages*))
     package))

@@ -2,7 +2,7 @@
 """把 .eikon 页面里已退役的 `make-…` 构造器迁移成现行短名（A2）。
 
 页面方言只剩一种：块、公式、图片等对象在 `.eikon` 里写成
-`(eikonal.base:block-page …)` / `(eikonal.math:math-formula …)`，不再写
+`(block …)` / `(eikonal.math:math …)`，不再写
 `make-block-page` / `make-math-formula`。`make-…` 仍是 Lisp 构造器，但**不是**
 页面操作符：编辑器读旧页面会得到占位（并按 A4 打退役告警）。
 
@@ -28,16 +28,15 @@ from pathlib import Path
 
 # 旧页面操作符 -> 现行短名。`make-…` 函数本身保留，只是不再是页面操作符。
 RENAMES = {
-    "make-block-page": "block-page",
-    "make-hyperlink": "hyperlink",
-    "make-math-formula": "math-formula",
+    "make-block-page": "block",
+    "make-hyperlink": "link",
+    "make-math-formula": "math",
     "make-image": "image",
     "make-drawing": "drawing",
-    "make-embedded-document": "embedded-document",
+    "make-embedded-document": "embed",
     "make-citation": "citation",
-    "make-tex-block": "tex-block",
-    "make-latex-document": "latex-document",
-    "make-pdf-image": "pdf-image",
+    "make-tex-block": "tex",
+    "make-pdf-image": "pdf",
 }
 
 # 只替换操作符位置：紧跟在 `(` 或包限定 `:` 之后，后面是空白或 `)`。

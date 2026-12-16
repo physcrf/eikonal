@@ -23,7 +23,7 @@
               (text "(preamble :version 1 :requires ())"
                     "(definitions"
                     "  (greeting \"hello\")"
-                    "  (heading (block-page :heading (list \"T\") :attributes (:level 1))))"
+                    "  (heading (block :heading (list \"T\") :attributes (:level 1))))"
                     "(document (definition heading)"
                     "          (definition heading)"
                     "          (definition greeting))")))
@@ -114,7 +114,7 @@
 (let* ((source (text "(preamble :version 1 :requires (\"eikonal.image\"))"
                      "(definitions"
                      "  (pic (image #(104 101 108 108 111) :format :png))"
-                     "  (head (block-page :heading (list \"T\") :attributes (:level 1))))"
+                     "  (head (block :heading (list \"T\") :attributes (:level 1))))"
                      "(document"
                      "  (make-inline-object (definition pic))"
                      "  (make-inline-object (definition pic))"

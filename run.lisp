@@ -254,7 +254,15 @@
 ;;; there used to kill the image without printing anything, which made
 ;;; debugging impossible.  Log every unhandled condition with a backtrace and
 ;;; flush before giving up.  The debugger hook itself is SBCL-specific; the
-;;; thread name and backtrace now go through bordeaux-threads / trivial-backtrace.
+;;; thread name now goes through bordeaux-threads.
+;;;
+;;; The backtrace printer must stay bounded.  TRIVIAL-BACKTRACE deliberately
+;;; falls back to the unbounded SBCL debugger printer (*PRINT-LENGTH* and
+;;; *PRINT-LEVEL* bound to NIL); a frame argument holding the page layout or a
+;;; formula box tree then makes the crash handler pretty-print gigabytes and
+;;; the image dies with HEAP-EXHAUSTED while trying to report the original
+;;; condition (2026-12-16).  SB-DEBUG's own print-backtrace is bounded, and we
+;;; additionally cap each frame's argument text.
 ;;;
 ;;; 2026-12-11: printing was not enough.  Two "editor exited while a turn was
 ;;; running" reports had no cause left anywhere — the terminal had scrolled and
@@ -271,7 +279,14 @@
                  (type-of condition)
                  (bt:thread-name (bt:current-thread))
                  condition)
-         (trivial-backtrace:print-backtrace-to-stream *error-output*)
+         (let ((sb-ext:*debug-print-variable-alist*
+                 (list* (cons '*print-length* 12)
+                        (cons '*print-level* 6)
+                        (cons '*print-circle* t)
+                        (cons '*print-pretty* nil)
+                        sb-ext:*debug-print-variable-alist*)))
+           (sb-debug:print-backtrace :stream *error-output* :count 80
+                                     :argument-limit 4096))
          (finish-output *error-output*))
         (ignore-errors
           (eikonal.crash-log:write-crash-log

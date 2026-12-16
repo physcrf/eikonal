@@ -474,10 +474,10 @@
 ;;; 7. 页面写进 .eikon 再载入回来：公式写下来的是**表达式**，不是排好版的盒子
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 写法由 MAKE-LOAD-FORM 给出（MATH-OBJECTS.LISP 末尾那个方法）：文件里就是
-;;; `(eikonal.math:math-formula '(list x = 1) :scale …)` —— 真构造函数名（带包名）加真
-;;; 参数；载入就是跑它，Lisp 自己求值。写表达式而不是盒子的道理也在这里：盒子是这台
-;;; 机器的字体排出来的，表达式才是那个公式。
+;;; 写法由 MAKE-LOAD-FORM 给出（MATH-OBJECTS.LISP 末尾那个方法）：页面里就是
+;;; `(math (seq #\x #\= 1) :scale …)` —— 真构造函数名（页面短名）加真参数；载入
+;;; 就是跑它，Lisp 自己求值。写表达式而不是盒子的道理也在这里：盒子是这台机器的
+;;; 字体排出来的，表达式才是那个公式。
 
 (defun buffer-document-items (buffer)
   "BUFFER 的页面元素：字符串、`:LINE` 与对象（与 INSERT-DOCUMENT 同一套）。"
@@ -502,18 +502,16 @@
 (check "写下来的是构造函数名加参数，不是对象的打印形式"
        ;; PF1 页面用短名 + `(preamble … :requires ("eikonal.math"))` 声明命名空间，
        ;; 不再是带包名的符号（2026-12-07 格式重写；RF1.0.3）。
-       (and (search "(math-formula " *document-file*)
+       (and (search "(math " *document-file*)
             (search ":requires (\"eikonal.math\")" *document-file*)
             (null (search "#<" *document-file*)))
        (format nil "~s" *document-file*))
 
-(check "公式形式带格式版本"
-       (search ":version 1" *document-file*)
+(check "公式形式不带格式版本"
+       (let ((math-pos (search "(math " *document-file*)))
+         (and math-pos
+              (null (search ":version" *document-file* :start2 math-pos))))
        (format nil "~s" *document-file*))
-(check "未来版本的公式形式被拒绝，而不是猜着排版"
-       (handler-case
-           (progn (eikonal.math:make-math-formula 'x :version 99) nil)
-         (error () t)))
 
 (defparameter *back-buffer* (load-document-text-into-buffer *document-file*))
 (defparameter *back-formulas*

@@ -4,11 +4,11 @@
 ;;; 旧 `.eik` 后缀已于 2026-11-14 退役：不再登记，按普通纯文本打开。
 (cl:in-package #:eikonal.eikon)
 
-(api:define-mode eikon-mode
+  (api:define-mode eikon-mode
     ;; 底部 info 行、帮助、平台自述都显示 DESCRIPTION，取短的：`eikon`
     ;; （用户 2026-11-22：「右下角显示 eikon 就行」；原来写 "eikonal document"）。
     (:description "eikon"
-     :lighter "EIK"
+     :lighter "EIKON"
      ;; GM1.1：`.eikon` 页是阅读面，默认比例字体；源码/代码块仍 :fix。
      :variables ((:font-profile :prose)))
   nil)

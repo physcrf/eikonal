@@ -405,8 +405,10 @@ OFFSETS（text-box 的逐字符 x 偏移）给出时，字形原点直接用排�
          (style (ts:text-box-style box))
          (ink (or (ts:text-box-ink box) (getf context :ink) clim:+black+))
          (width (ts:box-width box))
-         (ascent (ts:box-height box))
-         (descent (ts:box-depth box))
+         (rise (ts:text-box-rise box))
+         (ascent (ts:text-box-ascent box))
+         (descent (ts:text-box-descent box))
+         (baseline (- baseline rise))
          (inline-code (and (getf context :code)
                            (not (getf context :code-block)))))
     ;; 行内代码 chip：与 GUI 的 render-text 同几何（略矮、圆角）。

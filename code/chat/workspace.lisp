@@ -60,6 +60,23 @@
    (make-pathname :directory (list :relative +chat-store-session-directory-name+))
    (chat-state-directory)))
 
+(defun chat-temp-directory ()
+  "eikonal 的临时目录：`$TMPDIR/eikonal/`（通常 `/tmp/eikonal/`）。
+临时文件尽量放这里，不要写进 `~/.eikonal.d/` 或仓库工作区。"
+  (let ((temp (uiop:getenv "TMPDIR")))
+    (merge-pathnames
+     "eikonal/"
+     (if (and temp (plusp (length temp)))
+         (uiop:ensure-directory-pathname temp)
+         #p"/tmp/"))))
+
+(defun chat-diagnostic-directory ()
+  "运行/测试诊断日志目录：`<temp>/eikonal/logs/`（通常 `/tmp/eikonal/logs/`）。
+
+crash log、启动首帧 dump、对话版面 dump、可选的 eval log 都放这里；
+截图和探针日志同样优先放 `/tmp`，不要放 `~/.eikonal.d/`。"
+  (merge-pathnames "logs/" (chat-temp-directory)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 工作区：一个锚点目录一层
 ;;; ---------------------------------------------------------------------------

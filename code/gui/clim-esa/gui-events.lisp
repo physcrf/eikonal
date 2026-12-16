@@ -29,7 +29,7 @@ EVAL-LOG。"
 ;;; 启动第一帧诊断（用户 2026-12-14「刚启动 eikonal 背景偏灰，动两下才正常」，重启后仍发灰）
 ;;;
 ;;; 窗口起来之后、**用户还没碰任何键**的时候，按 0.4s / 1.6s 各抓一次 mirror 的整窗
-;;; 主色表和外接框，写进 state 目录的 startup-frame.txt。目的是把「灰」落到像素上：
+;;; 主色表和外接框，写进临时诊断目录的 startup-frame.txt。目的是把「灰」落到像素上：
 ;;; 灰的是整个窗口、某个窗格、还是窗格缝；灰是 #F5F5F5(white-smoke) 还是别的。
 ;;; 诊断本身不改任何显示状态。
 ;;; ---------------------------------------------------------------------------
@@ -38,7 +38,11 @@ EVAL-LOG。"
   "启动后是否记录首帧像素诊断；默认开，几十毫秒一次扫描，见 `note-startup-frame-snapshots`。")
 
 (defun startup-frame-state-file ()
-  (merge-pathnames "startup-frame.txt" (eikonal.chat:chat-state-directory)))
+  "启动首帧诊断文件：`<cache>/eikonal/logs/startup-frame.txt`。
+
+诊断是缓存/日志，不放 `~/.eikonal.d/`（同步的用户状态）。"
+  (merge-pathnames "startup-frame.txt"
+                   (eikonal.chat:chat-diagnostic-directory)))
 
 (defun startup-frame-colors (frame &optional (step 7))
   "整窗主色表 ((hex 计数 (x1 y1 x2 y2)) ...)，按计数降序；没有 mirror 时答 NIL。"

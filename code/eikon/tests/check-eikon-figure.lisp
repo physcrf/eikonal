@@ -34,16 +34,16 @@
   (with-output-to-string (out)
     (format out "(preamble :version 1 :requires (\"eikonal.math\" \"eikonal.eikon\") :style :~(~a~))~%"
             style)
-    (format out "(eikonal.base:document~%")
+    (format out "(document~%")
     (dolist (form forms) (format out "  ~a~%" form))
     (format out ")~%")))
 
 (defun heading (text level &optional label)
-  (format nil "(eikonal.base:block-page :heading (list ~s) :attributes (list :heading-level ~d~@[ :label ~s~]))"
+  (format nil "(block :heading (list ~s) :attributes (list :heading-level ~d~@[ :label ~s~]))"
           text level label))
 
 (defun block-form (kind text caption &optional label)
-  (format nil "(eikonal.base:block-page ~s (list ~s) :attributes (list :caption ~s~@[ :label ~s~]))"
+  (format nil "(block ~s (list ~s) :attributes (list :caption ~s~@[ :label ~s~]))"
           kind text caption label))
 
 (defun figure (caption label)
@@ -211,9 +211,9 @@
                (heading "Lists" 1)
                (figure "Bands" "fig/bands")
                (block-form :table "rows" "Parameters" "tab/p")
-               "(eikonal.base:block-page :list-of-figures '() :attributes '())"
-               "(eikonal.base:block-page :list-of-tables '() :attributes '())"
-               "(eikonal.base:block-page :label-index '() :attributes '())")))
+               "(block :list-of-figures '() :attributes '())"
+               "(block :list-of-tables '() :attributes '())"
+               "(block :label-index '() :attributes '())")))
 
 (let* ((document (eikonal.eikon:eikon-document-load *lists-path*))
        (blocks (coerce (eikonal.document:document-nodes document) 'list))

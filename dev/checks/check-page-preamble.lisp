@@ -23,7 +23,7 @@
 
 (let* ((page (load-page-text
               (text "(preamble :version 1 :requires ())"
-                    "(document (block-page :heading (list \"T\") :attributes (:level 1)))")))
+                    "(document (block :heading (list \"T\") :attributes (:level 1)))")))
        (block (first (eikonal.page:document-elements page))))
   (check "新格式读成 document"
          (typep page 'eikonal.page:document)

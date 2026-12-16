@@ -34,7 +34,7 @@
   旧名字（`link-object`、`make-link`、`link-view-state`、`link-back` …）没有
   alias/子类/转发层。
 - `.eikon` 仍是 v1：新页面写
-  `(eikonal.hyperlink:hyperlink "label" "https://…")`（`make-hyperlink` 的短别名），
+  `(link "label" "https://…")`（Lisp 侧构造器仍是 `eikonal.hyperlink:hyperlink`），
   导言写 `(preamble :version 1 :requires ("eikonal.hyperlink"))`。旧
   `(eikonal.link:make-link ...)` 页面按 EF1 现有的缺 provider/未知操作符路径落占位，
   不是兼容目标。
@@ -103,7 +103,7 @@
   `hyperlink-render.lisp`；颜色走主题 `link` face，缺 face 时回退蓝色下划线。
 - 聊天：Markdown 行内链接由 `:link` inline resolver 解析成 `hyperlink-object`；
   没有 resolver 时聊天回落到 text-run + `:link`，不报错。
-- `make-load-form` 写 `eikonal.hyperlink:hyperlink`（`make-hyperlink` 的短别名），
+- `make-load-form` 写 `eikonal.hyperlink:link`，页面上写 `(link …)`，
   `.eikon` roundtrip 与 `requires` 都由页面 codec 从同一 provider 推导。
 
 ## 6. 边界

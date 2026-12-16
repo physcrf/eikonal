@@ -240,17 +240,15 @@ PLACEHOLDER-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor.")
   "造一个块页面元素：KIND 是块种类，CHILDREN 是页面元素表。"
   (list :block :kind kind :children children :attributes attributes))
 
-(defun block-page (kind children &key attributes)
-  "`.eikon` 页面写块元素用这个短名。
+(defun block (kind children &key attributes)
+  "`.eikon` 页面写块元素用这个页面短名：`(block :heading (list \"T\") …)`。
 
-`MAKE-BLOCK-PAGE` 仍是 Lisp 构造器，但不再是页面操作符：旧页面写 `make-block-page`
-会得到占位，不再有退役告警。迁移脚本见 `tools/migrate-page-dialect.py`。
-"
+`MAKE-BLOCK-PAGE` 仍是 Lisp 构造器，但不再是页面操作符。"
   (make-block-page kind children :attributes attributes))
 
 (defun element-form (element)
   "一个文档元素 → 可运行的形式：字符串与 `:LINE` 原样（它们是自求值的），块由
-BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
+BLOCK 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
   (cond ((stringp element) element)
         ((eq element :line) element)
         ((typep element 'doc:text-run)
@@ -258,7 +256,7 @@ BLOCK-PAGE 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
                (doc:node-text element)
                :attributes (document-value-form (doc:node-attributes element))))
         ((block-page-element-p element)
-         `(block-page
+         `(block
            ,(getf (rest element) :kind)
            (list ,@(mapcar #'element-form (getf (rest element) :children)))
            :attributes ,(document-value-form (getf (rest element) :attributes))))
@@ -369,7 +367,7 @@ DOCUMENT 是一串文档元素（DOCUMENT-OF-BUFFER 的返回值）。写进文�
 (eval-when (:load-toplevel :execute)
   (eikonal.page:define-page-operator 'document :provider :core
                                      :documentation "造一个页面。")
-  (eikonal.page:define-page-operator 'block-page :provider :core
+  (eikonal.page:define-page-operator 'block :provider :core
                                      :documentation "造一个块页面元素。")
   (eikonal.page:define-page-operator 'eikonal.document:make-text-run :provider :core
                                      :documentation "造一段文本 run。")

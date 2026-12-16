@@ -4,8 +4,7 @@
 ;;; 草稿与导航历史都不在这里（见 HYPERLINK-COMMANDS.LISP），所以同一份文档在
 ;;; 两个窗格里可以各有各的「当前链接」。
 ;;;
-;;; HX1 起序列化写真正的构造名 `(eikonal.hyperlink:hyperlink ...)`（MAKE-HYPERLINK
-;;; 的短别名）；旧 `eikonal.link` 包/构造器不再存在，也没有兼容 shim。
+;;; 页面里链接对象写作 `(link ...)`；Lisp 侧仍保留 `HYPERLINK` 构造器。
 (cl:in-package #:eikonal.hyperlink)
 
 (defclass hyperlink-object ()
@@ -25,12 +24,16 @@
   (make-instance 'hyperlink-object :label label :url url :title title))
 
 (defun hyperlink (label url &key title)
-  "MAKE-HYPERLINK 的短别名：`.eikon` 页面与文档里写链接对象用这个。
+  "MAKE-HYPERLINK 的短别名（Lisp 构造器）。
 
 `MAKE-HYPERLINK` 仍是 Lisp 构造器，但不再是页面操作符：旧页面写 `make-hyperlink` 会得到占位，
 读入时打一次退役告警；迁移脚本见 `tools/migrate-page-dialect.py`。
 "
   (make-hyperlink label url :title title))
+
+(defun link (label url &key title)
+  "页面写法 `(link LABEL URL)` 的构造器；Lisp 侧仍可用 HYPERLINK。"
+  (hyperlink label url :title title))
 
 (defun hyperlink-object-p (object)
   "OBJECT 是超链接对象吗？"
@@ -45,10 +48,10 @@
 
 (defmethod make-load-form ((object hyperlink-object) &optional environment)
   (declare (ignore environment))
-  `(eikonal.hyperlink:hyperlink ,(hyperlink-label object)
-                               ,(hyperlink-url object)
-                               ,@(when (hyperlink-title object)
-                                   `(:title ,(hyperlink-title object)))))
+  `(eikonal.hyperlink:link ,(hyperlink-label object)
+                           ,(hyperlink-url object)
+                           ,@(when (hyperlink-title object)
+                               `(:title ,(hyperlink-title object)))))
 
 (defun edit-hyperlink (object &key label url (title nil title-p))
   "改 HYPERLINK-OBJECT 的字段；只改给了的（TITLE 给 NIL 也能清空）。返回 OBJECT。"
@@ -89,9 +92,8 @@
 
 (doc:register-inline-resolver :link #'markdown-link-resolver)
 
-;;; `.eikon` 页面构造器登记（EF1 §3.6）。provider 由符号所在包推导，
-;;; 因此写 `eikonal.hyperlink:hyperlink`、requires 写 eikonal.hyperlink。
-;;; 旧的 MAKE-HYPERLINK 只是 Lisp 构造器，不再登记为页面操作符。
-(eikonal.page:define-page-operator 'hyperlink
+;;; `.eikon` 页面构造器登记（EF1 §3.6）。页面写 `(link ...)`；Lisp 侧仍可用
+;;; HYPERLINK，但 `hyperlink` / `make-hyperlink` 都不是页面操作符。
+(eikonal.page:define-page-operator 'link
                                    :provider :eikonal.hyperlink
                                    :documentation "造一个 URI 超链接对象。")

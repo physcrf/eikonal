@@ -23,7 +23,7 @@
 
 语言包与 `eikonal/` 同级 checkout（`../eikonal.<名字>/`，默认不加载）；包管理器安装的放
 `~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。
-六个现有包的版本/API/系统/模式一览见 package-index.md（手工与
+五个现有包的版本/API/系统/模式一览见 package-index.md（手工与
 清单对账；改清单记得改表）。
 
 ---
@@ -389,13 +389,14 @@ my-archive/
 
 ### 6.1 同级 checkout 开发
 
-拆分后的四个可安装包仓库与 `eikonal/` 并列（eikon/math/image/sketch 已在 core
+拆分后的五个可安装包仓库与 `eikonal/` 并列（eikon/math/image/sketch 已在 core
 仓内，不再是同级 checkout）：
 
 ```text
 ../eikonal.markdown/   ../eikonal.pdf/
 ../eikonal.ebib/
 ../eikonal.latex/
+../eikonal.loom/
 ```
 
 开发时不必安装：

@@ -34,9 +34,18 @@
   "`:CODE' 文字 run 用哪个 family。默认 :FIX（文档的等宽族）；聊天窗格绑定成
   自己的族（:CHAT），否则聊天里的代码块会被拉回文档正文字体。")
 
+(defparameter +script-size-ratio+ 0.7
+  "正文上下标相对正文的字号比例（`TEXT-RUN` 的 `:SCRIPT` 属性）。")
+
+(defparameter +script-super-rise+ 0.35
+  "正文上标相对基线的抬升，按正文字号算（em）。")
+
+(defparameter +script-sub-rise+ 0.15
+  "正文下标相对基线的下沉，按正文字号算（em）。")
+
 (defun text-attributes-text-style (attributes context stream)
-  "Translate a text-run's :BOLD / :ITALIC / :CODE / :IMAGE / heading attributes
-into a CLIM text style; fall back to CONTEXT, then the stream style.
+  "Translate a text-run's :BOLD / :ITALIC / :CODE / :IMAGE / heading / :SCRIPT
+attributes into a CLIM text style; fall back to CONTEXT, then the stream style.
 
 ATTRIBUTES is the merged plist (node + annotation), so callers that already
 have it do not need to build a node."
@@ -59,12 +68,17 @@ have it do not need to build a node."
                           ;; a chat node keeps the restrained ramp (1.15/1.08), so
                           ;; `## 原因` in a conversation still does not look like a
                           ;; chapter title.
-                          (or (cdr (assoc heading
+                         (or (cdr (assoc heading
                                           (if (getf attributes :message)
                                               base:+type-heading-ratios-chat+
                                               base:+type-heading-ratios+)))
-                              1.0))))))
-    (if (or bold italic code image heading)
+                              1.0)))))
+         (node-size (or heading-size size))
+         (script (member (getf attributes :script) '(:super :sub)))
+         (style-size (if (and script (numberp node-size))
+                         (max 1 (round (* node-size +script-size-ratio+)))
+                         node-size)))
+    (if (or bold italic code image heading script)
         (clim:make-text-style
          (if code *code-font-family* (clim:text-style-family base))
          (cond ((and bold italic) :bold-italic)
@@ -73,7 +87,7 @@ have it do not need to build a node."
                (image :italic)
                (heading :bold)
                (t (clim:text-style-face base)))
-         (or heading-size size))
+         style-size)
         base)))
 
 (defun text-attributes-ink (attributes context)

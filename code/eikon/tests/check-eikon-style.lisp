@@ -100,7 +100,7 @@
               (page-text
                "(preamble :version 1 :requires () :style :generic"
                "          :title \"The Book\" :author \"Ada\" :future \"keep-me\")"
-               "(eikonal.base:document \"body\")")))
+               "(document \"body\")")))
 
 (let* ((document (eikonal.eikon:eikon-document-load *fields-path*))
        (text (write-document-text document)))
@@ -135,7 +135,7 @@
 ;;; 没有 style 的页：按 generic 解释，保存规范写入。
 (let* ((path (write-file (merge-pathnames "no-style.eikon" *dir*)
                          (page-text "(preamble :version 1 :requires ())"
-                                    "(eikonal.base:document \"old\")")))
+                                    "(document \"old\")")))
        (document (eikonal.eikon:eikon-document-load path))
        (text (write-document-text document)))
   (check "无 style 页按 generic 解释"
@@ -151,7 +151,7 @@
   (write-file (merge-pathnames "unknown-style.eikon" *dir*)
               (page-text
                "(preamble :version 1 :requires () :style :book-not-loaded :title \"Future\")"
-               "(eikonal.base:document \"future\")")))
+               "(document \"future\")")))
 
 (let ((document (eikonal.eikon:eikon-document-load *unknown-path*)))
   (check "未知 style 只读打开"

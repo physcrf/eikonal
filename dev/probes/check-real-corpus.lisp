@@ -1,6 +1,6 @@
 ;;; G3 真实语料 smoke（headless，不开窗）：
 ;;;   * eikonal.knowledge 的 20 个真实 .eikon 页面；
-;;;   * 四个同级包与 core eikonal 各一个真实页面（README 或包内 .eikon）。
+;;;   * 五个同级包与 core eikonal 各一个真实页面（README 或包内 .eikon）。
 ;;;
 ;;;   sbcl --non-interactive --load dev/probes/check-real-corpus.lisp
 ;;;
@@ -75,13 +75,14 @@
   (dolist (path (subseq pages 0 20))
     (check-page path)))
 
-;; 四个同级包与 core eikonal 各一个真实页面。README.md 是各仓入口简报；
+;; 五个同级包与 core eikonal 各一个真实页面。README.md 是各仓入口简报；
 ;; ebib 有真正的 .eikon 快照页，优先用它。
 (dolist (relative '("eikonal/README.md"
                     "eikonal.pdf/README.md"
                     "eikonal.ebib/_test-state/citation-roundtrip.eikon"
                     "eikonal.latex/README.md"
-                    "eikonal.markdown/README.md"))
+                    "eikonal.markdown/README.md"
+                    "eikonal.loom/README.md"))
   (let ((path (merge-pathnames relative (workspace-root))))
     (unless (probe-file path)
       (error "缺少真实语料文件：~a" path))

@@ -320,7 +320,7 @@ api-only:
 context-providers:
 	sbcl --noinform --non-interactive --load dev/checks/check-context-providers.lisp
 
-# G3：真实语料 smoke（headless）：20 个 knowledge .eikon + 四个同级包与 core eikonal 各一页。
+# G3：真实语料 smoke（headless）：20 个 knowledge .eikon + 五个同级包与 core eikonal 各一页。
 # 不是门禁：真实文件能过页面/模式读取、没变成 placeholder。
 real-corpus:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-real-corpus.lisp

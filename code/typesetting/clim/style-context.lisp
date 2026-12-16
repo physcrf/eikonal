@@ -60,6 +60,28 @@ face 覆盖。"
                   do (setf extra (list* key value extra)))
           (append attributes extra)))))
 
+(defun text-attributes-script-rise (attributes style
+                                    &optional base-style
+                                      (fallback-size *typeset-base-font-size*))
+  "正文上下标相对基线的抬升：:SUPER 为正、:SUB 为负，否则 0。
+
+STYLE 是已经按 `+SCRIPT-SIZE-RATIO+` 缩过的最终 text style；抬升按**未缩**的
+正文尺度算（先除回去），所以标题里的上标也跟着标题字号走。"
+  (let ((script (getf attributes :script)))
+    (if (member script '(:super :sub))
+        (let* ((resolved (clim:text-style-size style))
+               (size (cond
+                       ((and (numberp resolved) (plusp resolved))
+                        (/ resolved +script-size-ratio+))
+                       ((and base-style
+                             (numberp (clim:text-style-size base-style)))
+                        (clim:text-style-size base-style))
+                       (t fallback-size))))
+          (case script
+            (:super (* +script-super-rise+ size))
+            (:sub (- (* +script-sub-rise+ size)))))
+        0.0)))
+
 (defun clim-style-context (node start end attributes
                            &key stream base-context
                              (base-font-size *typeset-base-font-size*))
@@ -77,6 +99,8 @@ NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK�
                          (clim-base-text-style stream base-font-size)))
          (attributes (%with-face-decoration attributes base-style))
          (style (text-attributes-text-style attributes base-context stream))
+         (script-rise (text-attributes-script-rise
+                       attributes style base-style base-font-size))
          (line-metrics (and (getf attributes :code-block)
                             (with-noted-errors ()
                               (+ (clim:text-style-ascent style stream)
@@ -101,4 +125,5 @@ NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK�
            :background-ink background
            :line-height line-height
            :underline (text-attributes-underline-p attributes)
+           :script-rise script-rise
            attributes)))

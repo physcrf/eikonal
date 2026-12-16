@@ -82,6 +82,7 @@
                 #:inline-object-at-position
                 #:inline-object-caret-p
                 #:inline-object-enter
+                #:inline-object-text-like-p
                 #:inline-object-extend-selection
                 #:inline-object-move
                 #:document-surface-select-object

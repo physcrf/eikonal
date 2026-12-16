@@ -161,10 +161,12 @@ git head, source hash, stale flag and live image generation."
 dimensions.  This reads the last painted CLIM mirror in this image (no OS ~
 screenshot, no socket); call read_image on the path to see it.  Use it after ~
 UI edits, or when the answer depends on what the window actually shows.  The ~
-output path must be inside the chat state dir or the conversation workspace."
+output path must be inside the temp dir or the conversation workspace; the ~
+default is <tmp>/eikonal/screenshots/.  Temporary test/probe artifacts never go ~
+to ~/.eikonal.d/."
           (list "path"
                 (list "type" "string"
-                      "description" "PNG output path (default: state dir)."))
+                      "description" "PNG output path (default: <tmp>/eikonal/screenshots/)."))
           (lambda (args exec)
             (let* ((workspace (%editor-workspace exec))
                    (path (%editor-arg args "path"))

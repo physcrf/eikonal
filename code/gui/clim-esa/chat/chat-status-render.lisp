@@ -432,7 +432,8 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
    (declare (ignore kind))
    (let ((frame (eikonal.clim.sys:with-lock-held (eikonal.editor.chat:*chat-registry-lock*)
                   (gethash session eikonal.editor.chat:*chat-session-frames*))))
-     (when (and frame (typep frame 'eikonal))
+     (when (and frame (typep frame 'eikonal)
+                (eq (frame-chat-session frame) session))
        (queue-chat-live-refresh frame)))))
 
 (defun start-chat-clock (frame session)
@@ -496,8 +497,9 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
 ;;; ---------------------------------------------------------------------------
 
 (defun chat-dump-layout-file ()
-  "诊断输出放在哪：状态目录下的 `chat-layout-dump.txt'。"
-  (merge-pathnames "chat-layout-dump.txt" (eikonal.chat:chat-state-directory)))
+  "诊断输出放在哪：临时诊断目录下的 `chat-layout-dump.txt'。"
+  (merge-pathnames "chat-layout-dump.txt"
+                   (eikonal.chat:chat-diagnostic-directory)))
 
 (defun chat-write-layout-dump (frame)
   "把对话区版面每一行（y / x / 宽 / 消息 / 种类 / 文本）和**屏幕那一侧**倒进一个文件。
@@ -547,6 +549,7 @@ platform.lisp 的先例按类名字符串认，摘文字用 SLOT-VALUE（没有�
                (dolist (row (sort rows #'< :key #'second))
                  (format out "x=~8,2f y=~8,2f |~a|~%"
                          (first row) (second row) (third row))))))
+      (ensure-directories-exist path)
       (with-open-file (out path :direction :output :if-exists :supersede
                                 :if-does-not-exist :create
                                 :external-format :utf-8)

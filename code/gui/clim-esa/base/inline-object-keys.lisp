@@ -54,6 +54,20 @@ Links, images and embedded documents stay one item: the default does nothing.")
     (declare (ignore object direction))
     nil))
 
+(defgeneric inline-object-text-like-p (object)
+  (:documentation
+   "Is OBJECT's displayed text part of ordinary character-by-character caret motion?
+
+Returning true means the surface enters OBJECT as soon as left/right motion
+lands on it, and that leaving OBJECT at an edge continues with the ordinary
+document motion, with no extra stop on the object's boundary.  OBJECT still owns
+the character positions (its INTERNAL coordinate) and reports them to the
+minibuffer.  The default is NIL: formulas and images stay one item with their
+own boundary stops.")
+  (:method ((object t))
+    (declare (ignore object))
+    nil))
+
 (defgeneric inline-object-caret-p (object pane)
   (:documentation
    "Does OBJECT draw its own caret in PANE?

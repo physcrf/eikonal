@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-12-16（会话文件后缀改 `.sexp`，旧 `.lisp` 不再读；旧版 `chats.lisp` 与扁平布局的读取路径已删，只认工作区分层布局；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥80% 标红；七个写作/研究身份带分条行为约定与
+> 状态：current；最后核对：2026-12-16（会话文件后缀改 `.sexp`，旧 `.lisp` 不再读；旧版 `chats.lisp` 与扁平布局的读取路径已删，只认工作区分层布局；C-x l 固定列出其他工作区正在跑的会话；上下文占用 ≥20% 标黄、≥80% 标红；九个写作/研究身份带分条行为约定与
 > 输出形状（lisp-master 走模式 prompt）；身份 persona 可按会话选、按页面推，顶栏标签可点选；Esc 开/收聊天列闭环；`run.sh` 默认
 > `runtime-dev`（2026-12-05 起默认；`--lite` 回 `runtime-dev-lite`）的动作空间口径；自开发档顶栏显示「自开发模式」，不再画 `rdev` / `live`（2026-12-13）；2026-12-16 新增含 Lisp 工具的 `standard` 日常工作档，顶栏模式标签可点击切换；对话按工作区落盘、`C-x l`；UD1 聊天块节点对齐；
 > GUI 显示审查：surface 宽度跟随 chat 列、引用/水平线/表头块化）。
@@ -92,8 +92,10 @@
 - 归档 / 软删除**只改会话里的 `:FOLDER`，不动磁盘文件**：恢复就是改回来，不用 rename、
   也不会读漏。离开正常文件夹时顺便释放后端（dsh 的 agent 不再占着），恢复后第一次发送
   再按需重开。
-- 切换**只换显示的那条**，不重写会话正文，也不动消息。当前会话正在跑回合时切不动
-  （与开新对话同一个理由：换了面板就看不到这一回合的答案）。
+- 切换**只换显示的那条**，不重写会话正文，也不动消息。当前会话正在跑回合时也能切走，
+  旧回合继续在后台跑；切回一条正在跑的对话会重新接上它的状态行时钟与实时内容。
+- 多条对话可以同时各跑一个回合；同一锚点的对话切换、开新对话都不要求旧对话空闲。
+  **只有同一条对话**仍然一次只能跑一个回合。
 - 迷你缓冲版清单还在（`M-x chat-switch-minibuffer`），只是不再占 `C-x l`。
 
 清单自己是一个「标签页」，面板跟着当前标签页的锚点走；清单用缓冲区本地变量
@@ -344,9 +346,10 @@ LV1）；**旧行为**：授权期间顶栏多一个 `live`
   且翻页带着光标一起走。
 - 顶部是 **AI 状态栏**（身份 / 模式 / 动作空间 / live 写授权 / 子代理 / 后台任务），替代菜单栏；
   底部 info 行写目录 + **当前对话标题** + 模型名（放不下时先截标题、再把目录从前面丢）。
-- 对话区底部一行状态：计时 / token 用量 / 回到底部；上下文占用达到**后端上报的
-  自动压缩压力阈值**（Eikonal harness 默认 **20%**；后端不报时退回 80%）时，
-  「上下文N%」单独画成错误红，其余统计仍是正文色；
+- 对话区底部一行状态：计时 / token 用量 / 回到底部；上下文占用达到 **20%** 时
+  「上下文N%」单独画成警告黄，达到 **80%** 时画成错误红，其余统计仍是正文色。
+  颜色只由显示阈值决定，不跟自动压缩阈值绑定；自开发/修复档的自动压缩阈值仍是
+  0.2，其他动作空间沿用上游默认 0.8；
   跑着时鲸鱼逐帧动画。
   鲸鱼直接复用 `eikonal.image` 的 APNG 播放（`chat/assets/running-whale.png`，
   28×28 / 60 帧 / 50 ms，按状态行墨色染色）；没有 eikonal.image 系统或资源时退回
@@ -460,16 +463,15 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   模式段也保留（否则点不到）。`:standard` 档不画 `std` 短标签。
 - **身份（persona，2026-11-22）**：每条对话可用 `M-x chat-persona` 选 `auto` 或
   `lisp-master` / `writing` / `math` / `mathematician` / `theoretical-physicist` /
-  `gtempo-expert` / `research` / `general`；显式选择落盘，优先于
-  `auto`。`auto` 按发送那一刻的编辑页推：`*.lisp` / `.asd` → `lisp-master`；
-  `*.md` / `.eikon` / `documentation/` → `writing`；`*.tex` / `.pdf` /
-  `eikonal.latex|pdf|math` → `math`；推不出用部署默认（与 `lisp-master` 同一份文本）。
+  `gtempo-expert` / `research-plot` / `eikon-document-expert` / `research` / `general`；显式选择落盘，优先于
+  `auto`。`auto` 不显式选择时当前统一用 `lisp-master`（2026-12-11 起；路径推断仍保留
+  在 `chat-persona-for-path` 签名里，但不再按页面切换身份）。
   身份是**闭集**，只换 `deployment:persona-prefix` 一段的文本（agent 作用域遮蔽，
-  不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。`.eikon` 的
-  auto 仍映射到 `writing`；要改当前 `.eikon` 里的数学/物理，手动选 `mathematician` /
-  `theoretical-physicist` / `gtempo-expert`。数学/物理/GTEMPO 身份不是一句标签：七个写作/研究身份仍是「第一行
-  身份 + 空行 + 3~4 条动词开头的短规则 + 一行 `Output shape:` + 统一尾句」；
-  lisp-master 只留身份 + 输出形状，工具路由/验收在模式 prompt 里。规则做成可核对
+  不改工具面/动作空间）；用户输入不会直接改写 persona（防提示注入）。要改当前
+  `.eikon` 里的数学/物理/图表/文档结构，手动选 `mathematician` /
+  `theoretical-physicist` / `gtempo-expert` / `research-plot` / `eikon-document-expert`。数学/物理/GTEMPO/画图/文档身份不是一句标签：各身份仍是「第一行身份 + 空行 +
+  3~4 条动词开头的短规则 + 一行 `Output style: concise` 输出尾句」；lisp-master
+  只留身份 + 输出形状，工具路由/验收在模式 prompt 里。规则做成可核对
   的动作，而不是形容词堆叠——lisp-master 明确是 **Eikonal 开发**（先读 AGENTS /
   architecture / STYLE，守 document 事务与包边界），**行动优先**：先查/先改/先跑，
   回答先给结果与改动，取舍只在被问时给，不先讲计划、不再强制点名
@@ -486,11 +488,18 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   （Grassmann time-evolving matrix product operators）推导、数值核查与论文编辑为对象：
   掌握 IF/QuAPI/GMPS/zipup、PartialIF/TTI/ExactTTI/Infinite/multi-flavor/Nambu/polaron
   等 GTEMPO 家族与常见符号/排序/测度陷阱；标准模式下追加读 `~/Projects/gtempo` 与
-  `~/Nutstore/Literature`、用工具做数值检查并落回当前页；research 给每一点贴「已确立/假设/开放问题」标签、只在确定来源存在时引用，
+  `~/Nutstore/Literature`、用工具做数值检查并落回当前页；research-plot（科研画图高手）
+  以当前 `.eikon` 文档里的科研图表为对象：熟悉 `eikonal.image` 的图片对象、绘图 DSL、
+  `eikonal.sketch` 与 figure，要求可复现并核对坐标轴/单位/图例/误差，验证渲染产物；
+  标准模式下追加读图片源码、用工具渲染检查并落回当前页；eikon-document-expert（Eikon 文档
+  专家）以当前 `.eikon` 文档的页面模型、节点/块、页面方言、样式与引用为对象，要求区分页面
+  内容编辑和文档模型/provider/codec 改动，检查 load/save、引用解析与编号；标准模式下追加
+  读文档/源码、用工具检查页面结构与引用并落回当前页；research 给每一点贴「已确立/假设/开放问题」标签、只在确定来源存在时引用，
   不确定就写 `unverified` 而不是编 URL；general 最多问一个澄清问题、结尾给具体下一步。
-  统一要求完整结果写进 final answer、不只放在 hidden reasoning、按用户语言回答
-  （2026-11-30；11-30 二次改版按 DeepSeek-V41-Flash 收成短行分条，审计锁形状与条款）。
-  否则模型会按 coding agent 的简洁风格只给结论。状态栏显示
+  所有身份统一要求简洁输出：先给结果/改动，再给必要步骤与验证；不贴源码、整页 form、
+  diff 或长命令输出，也不要求把完整推导/代码/编辑贴进 final answer，除非用户要求
+  （2026-12-16；2026-11-30 二次改版按 DeepSeek-V41-Flash 收成短行分条，审计锁形状
+  与条款）。状态栏显示
   短标签（`Lisp master` / `writing` / `math` / …）；**点顶栏的身份标签**会弹菜单
   直接选取（与 `M-x chat-persona` 同一条落盘/生效路径，2026-11-27）。
 - 凭据：进程环境 \> `~/.dsh/.credentials.json` \> `<cwd>/.env` \> `~/.dsh/.env`；
@@ -600,7 +609,7 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
     未保存，带 `:disk-stale`），否则读磁盘，但只允许 eikonal 仓库或会话工作区内的
     路径、单次上限 8 MiB。`editor-act {op:"snapshot"}` 从 CLIM mirror 写 PNG，返回路径给
     `read_image`；它写文件，所以归 editor-act（只读档没有），输出路径只允许
-    state 目录或会话工作区。
+    临时目录（默认 `/tmp/eikonal/screenshots/`）或会话工作区。
   - **eval session（AS1）**：`lisp-eval` 新增 `thread`（`worker` 纯 Lisp / `frame`
     buffer/CLIM 探针）与 `timeout`（秒，默认 15）；`frame` 走 `editor-call-on-frame`，
     墙钟硬上限 10 秒，到点看门狗打断 frame 线程，而不是只让调用方超时。

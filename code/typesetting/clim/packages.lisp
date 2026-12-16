@@ -42,17 +42,24 @@
    #:text-attributes-text-style
    #:*heading-scale*
    #:*code-font-family*
+   #:+script-size-ratio+
+   #:+script-super-rise+
+   #:+script-sub-rise+
    #:text-attributes-ink
    #:text-attributes-underline-p
    ;; 绘制任意文本时要记 presentation 时由 GUI 特化（导出层不记）。
    #:note-painted-text-presentation
    ;; 共享样式上下文（度量与绘制用同一套规则）
    #:clim-style-context
+   #:text-attributes-script-rise
    #:clim-base-text-style
    #:*typeset-base-font-size*
    #:+code-block-line-height-ratio+
    ;; 行内对象协议（编辑器/公式/图片插件都特化这些泛型）
    #:inline-object-p
+   #:*inline-object-ink*
+   #:inline-object-caret-cover-p
+   #:inline-object-caret-extent
    #:inline-object-metrics
    #:inline-object-presentation-type
    #:inline-object-click

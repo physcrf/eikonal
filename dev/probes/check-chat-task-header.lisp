@@ -105,7 +105,39 @@
                    (format nil "transcript=~s was=~s" shown-transcript idle-transcript))
             (check "任务卡能画出来（redisplay 不报错）"
                    (null draw-error)
-                   draw-error)))
+                   draw-error)
+            ;; 竖向居中：文字占 [baseline - ascent, baseline + descent]，
+            ;; 基线必须落在中点下方 (ascent - descent)/2，而不是只加 ascent/2。
+            (let* ((style (eikonal.editor.chat::chat-task-header-detail-style))
+                   (y1 8) (y2 42)
+                   (center (/ (+ y1 y2) 2.0))
+                   (ascent (or (eikonal.clim:text-style-ascent style header) 10))
+                   (descent (or (eikonal.clim:text-style-descent style header) 0))
+                   (baseline (eikonal.editor.chat::chat-task-header-baseline
+                              header style y1 y2))
+                   (expected (round (+ center (/ (- ascent descent) 2.0)))))
+              (check "任务卡基线按 ascent/descent 居中（不再偏低 descent/2）"
+                     (and (= baseline expected)
+                          (not (= baseline (round (+ center (/ ascent 2.0))))))
+                     (format nil "baseline=~d expected=~d ascent=~d descent=~d"
+                             baseline expected ascent descent)))))
+        ;; 内容：显示用户输入的任务简本，不是模型实时思考的滚动正文
+        (let* ((session (eikonal.editor.chat::frame-chat-session frame))
+               (old-state (and session (eikonal.chat:chat-session-state session)))
+               (task "把 main_v1.tex 直接转成 eikon 文档并核对")
+               (live "先是模型的一大段思考，不停往下滚的一行")
+               (model nil))
+          (when session
+            (eikonal.chat:chat-append-message session :user task)
+            (setf (eikonal.chat:chat-session-state session) :running)
+            (eikonal.chat:chat-session-note-live-reasoning session live)
+            (unwind-protect
+                 (setf model (eikonal.editor.chat::chat-task-header-model frame :peek t))
+              (eikonal.chat:chat-session-clear-live-reasoning session)
+              (setf (eikonal.chat:chat-session-state session) old-state)))
+          (check "任务卡正文是用户输入的任务简本，不是实时思考滚动"
+                 (and model (equal (getf model :detail) task))
+                 (format nil "detail=~s" (and model (getf model :detail)))))
         ;; 任务没了 → 收回去
         (let ((eikonal.editor.chat::*chat-task-header-model-override* nil))
           (eikonal.editor.chat::chat-task-header-sync frame)

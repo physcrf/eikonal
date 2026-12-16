@@ -69,7 +69,7 @@
            (eikonal.editor.api:mode-allows-operation-p
             mode :insert-object
             :node (eikonal.document:make-inline-object
-                   (eikonal.math:math-formula (eikonal.math:seq 'x #\= 1)))))
+                   (eikonal.math:math (eikonal.math:seq 'x #\= 1)))))
     (check "eikon-mode 允许插入块"
            (eikonal.editor.api:mode-allows-operation-p
             mode :insert-block
@@ -195,7 +195,7 @@
                              :range (r (p (eikonal.document:document-node-count document) 0)
                                        (p (eikonal.document:document-node-count document) 0))
                              :nodes (list (eikonal.document:make-inline-object
-                                           (eikonal.math:math-formula (eikonal.math:seq 'x #\= 2)))))
+                                           (eikonal.math:math (eikonal.math:seq 'x #\= 2)))))
   (let ((object-index
           (loop for index from 0 below (eikonal.document:document-node-count document)
                 for node = (eikonal.document:document-node-at document index)
@@ -292,7 +292,7 @@
 (defparameter *embedded-source* (merge-pathnames "chapter.eikon" *dir*))
 (with-open-file (out *embedded-source* :direction :output :if-exists :supersede
                                       :external-format :utf-8)
-  (format out "(preamble :version 1 :requires (\"eikonal.math\"))~%(eikonal.base:document \"chapter body\" :line (eikonal.math:math-formula (eikonal.math:seq 'y #\\= 2)))~%"))
+  (format out "(preamble :version 1 :requires (\"eikonal.math\"))~%(document \"chapter body\" :line (eikonal.math:math (eikonal.math:seq 'y #\\= 2)))~%"))
 
 (let* ((document (eikonal.eikon:make-eikon-document
                   :nodes (list (eikonal.document:make-text-run "target "))))
@@ -344,7 +344,7 @@
 (defparameter *legacy-path* (merge-pathnames "legacy.eik" *dir*))
 (with-open-file (out *legacy-path* :direction :output :if-exists :supersede
                                   :external-format :utf-8)
-  (format out "(preamble :version 1 :requires ())~%(eikonal.base:document \"legacy\" :line \"body\")~%"))
+  (format out "(preamble :version 1 :requires ())~%(document \"legacy\" :line \"body\")~%"))
 
 (check "退役后 .eik 没有注册格式"
        (null (eikonal.editor.api:document-format-for-path *legacy-path*)))
@@ -361,7 +361,7 @@
 (defparameter *foreign-path* (merge-pathnames "foreign.eikon" *dir*))
 (with-open-file (out *foreign-path* :direction :output :if-exists :supersede
                                   :external-format :utf-8)
-  (format out "(preamble :version 1 :requires (\"eikonal.nosuch\"))~%(eikonal.base:document \"x\" (eikonal.nosuch:make-thing   \"y\"))~%"))
+  (format out "(preamble :version 1 :requires (\"eikonal.nosuch\"))~%(document \"x\" (eikonal.nosuch:make-thing   \"y\"))~%"))
 (defparameter *foreign-document* (eikonal.eikon:eikon-document-load *foreign-path*))
 (check "缺包形式成为 :placeholder 占位"
        (eq (eikonal.document:document-object-kind
@@ -383,7 +383,7 @@
 ;;; 6. 两窗公式状态独立；预览/帮助没有状态就不画结构光标
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *formula* (eikonal.math:math-formula (eikonal.math:frac (eikonal.math:plus 'a 'b) 'c)))
+(defparameter *formula* (eikonal.math:math (eikonal.math:frac (eikonal.math:plus 'a 'b) 'c)))
 (defparameter *view-a* (eikonal.editor.api:make-view-state))
 (defparameter *view-b* (eikonal.editor.api:make-view-state))
 (defparameter *state-a* (eikonal.math:ensure-formula-edit-state *view-a*))
@@ -409,7 +409,7 @@
 ;;; 8. 块内公式：对象身份不变，document undo 仍能回退/重做
 ;;; ---------------------------------------------------------------------------
 
-(let* ((formula (eikonal.math:math-formula (eikonal.math:empty)))
+(let* ((formula (eikonal.math:math (eikonal.math:empty)))
        (block (eikonal.document:make-block
                :quote
                (list (eikonal.document:make-text-run "x")

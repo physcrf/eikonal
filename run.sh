@@ -61,6 +61,17 @@ if [ -z "${SDL_VIDEODRIVER:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${DIS
     export SDL_VIDEODRIVER
 fi
 
+# 输入法：SDL3 的 X11 文本输入走 XIM，必须用 XMODIFIERS 指定 fcitx 的 XIM
+# 服务名；GNOME Wayland 下 im-config 不再把这两个变量导出到终端，漏掉时
+# fcitx 收不到按键，Ctrl+Space 既切不了输入法，组合态也不工作（2026-12-16
+# 用户报 C-Space 仍是 unbound、输入法不切换）。只在 fcitx5 确实在跑且调用方
+# 没设时兜底，显式设置保持优先。
+if [ -z "${XMODIFIERS:-}" ] && command -v fcitx5-remote >/dev/null 2>&1 && fcitx5-remote --check >/dev/null 2>&1; then
+    XMODIFIERS=@im=fcitx
+    SDL_IM_MODULE=${SDL_IM_MODULE:-fcitx}
+    export XMODIFIERS SDL_IM_MODULE
+fi
+
 # 默认启动参数：直接跑 ./run.sh 就是「开窗 + harness 标准档」。**用 := 只在「没给」或「给了
 # 空」时才填默认值**，所以上面那几种覆盖照常生效；想改默认值就改这几行。
 # （EIKONAL_CHAT_PROFILE 必须在这儿之前设好：后端在被加载那一趟读它，见 run.lisp。）

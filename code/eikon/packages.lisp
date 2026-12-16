@@ -94,6 +94,7 @@
    #:cross-reference-entry-by-node
    ;; XR1 X2：引用对象。
    #:cross-reference #:make-cross-reference
+   #:xref
    #:cross-reference-identity #:cross-reference-label #:cross-reference-path
    #:cross-reference-display-text
    #:cross-reference-index-entry #:cross-reference-display-text
@@ -185,6 +186,7 @@
    #:embedded-document-object
    #:make-embedded-document
    #:embedded-document
+   #:embed
    #:embedded-document-object-p
    #:embedded-document-path
    #:embedded-document-title

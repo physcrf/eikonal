@@ -161,20 +161,6 @@ import 头。"
       (relink-cross-references document))
     document))
 
-(defun %page-document-print-form (form package)
-  "让页面形式的 DOCUMENT 头用页面包 import 的同名符号（写短名时）。
-
-页面类在 EIKONAL.PAGE，历史写出的头是 EIKONAL.BASE:DOCUMENT（兼容入口）；
-页面包的 use 列表通常只包含 eikonal.page，不含 base（两边都导出 DOCUMENT
-会冲突）。写短名时把 HEAD 换成页面包里的 DOCUMENT，读回来是同一个操作符。
-其它符号仍由 *PACKAGE* 的可见性决定：没 import 的照旧写限定名。"
-  (let ((document (and package (find-symbol "DOCUMENT" package))))
-    (if (and document
-             (consp form)
-             (eq (first form) 'eikonal.base:document))
-        (cons document (rest form))
-        form)))
-
 (defun %writer-element-value (element)
   "写端把 INLINE-OBJECT 节点还原成它包的对象（页面元素有时两者混用）。"
   (if (typep element 'eikonal.document:inline-object)
@@ -189,13 +175,67 @@ import 头。"
              (eikonal.document:node-object element)))
       (eikonal.page:element-form element)))
 
-(defun %writer-requires (elements definitions)
-  "写端导言的 requires：正文元素 + 定义值里登记过的 provider。"
-  (eikonal.page:collect-page-providers
-   (append (mapcar #'%writer-element-value elements)
-           (mapcar (lambda (entry)
-                     (%writer-element-value (cdr entry)))
-                   definitions))))
+(defun %writer-command-requires (commands)
+  "导言命令体里用到的 provider；命令没被正文用到也要保住它的 requires。
+
+命令体里允许出现尚未登记的操作符（读入时只有真被展开才会落占位），所以这里
+收集失败时返回 NIL，不让写盘替用户的命令定义做白名单判决。"
+  (handler-case
+      (let ((eikonal.page:*page-commands*
+              (eikonal.page:page-command-table commands)))
+        (loop for command in commands
+              append (eikonal.page:page-form-providers
+                      (eikonal.page:page-command-body command))))
+    (error () nil)))
+
+(defun %writer-requires (elements definitions commands)
+  "写端导言的 requires：正文元素 + 定义值 + 导言命令体里登记过的 provider。"
+  (let* ((providers
+           (append
+            (eikonal.page:collect-page-providers
+             (append (mapcar #'%writer-element-value elements)
+                     (mapcar (lambda (entry)
+                               (%writer-element-value (cdr entry)))
+                             definitions)))
+            (%writer-command-requires commands)))
+         (unique (remove-duplicates providers :test #'string-equal)))
+    (sort unique #'string-lessp)))
+
+(defun %document-page-commands (document)
+  "DOCUMENT 导言 :COMMANDS 解析出的命令表；字段缺失或坏掉给 NIL。"
+  (handler-case
+      (eikonal.page:parse-page-commands
+       (eikon-document-field document "commands"))
+    (error () nil)))
+
+(defun %page-local-symbol-p (symbol)
+  "SYMBOL 是否来自某个页面命名空间（命令名、命令参数这类页面局部符号）？"
+  (let ((package (and (symbolp symbol) (symbol-package symbol))))
+    (and package
+         (or (member package eikonal.page:*page-packages* :test #'eq)
+             (let ((name (package-name package))
+                   (prefix "EIKONAL.PAGE.NAMESPACE."))
+               (and (>= (length name) (length prefix))
+                    (string= prefix name :end2 (length prefix))))))))
+
+(defun %resymbolize-page-local (form package)
+  "把页面局部符号按名字搬到写出时的页面包 PACKAGE。
+
+命令名/参数名读自旧页面包；写端每次保存会建新的页面包。若直接 PRINT 旧包符号，
+导言里会写成 EIKONAL.PAGE.NAMESPACE.n:名字，页面的正文短名就对不上了。"
+  (cond
+    ((symbolp form)
+     (if (%page-local-symbol-p form)
+         (intern (symbol-name form) package)
+         form))
+    ((consp form)
+     (cons (%resymbolize-page-local (car form) package)
+           (%resymbolize-page-local (cdr form) package)))
+    ((vectorp form)
+     (map 'vector (lambda (element)
+                    (%resymbolize-page-local element package))
+          form))
+    (t form)))
 
 (defun %definition-name-for-element (element definitions)
   "ELEMENT 与某个定义值结构相等时返回定义名，否则 NIL。"
@@ -236,7 +276,8 @@ PF1.4 起写端产新格式：requires 从元素推导，正文在页面命名�
 操作符写短名）；旧 `;;;` 头不再写出。style/title 写进导言。"
   (let* ((elements (eikon-save-elements (base:document-page-elements document)))
          (definitions (eikon-document-definitions document))
-         (requires (%writer-requires elements definitions))
+         (commands (%document-page-commands document))
+         (requires (%writer-requires elements definitions commands))
          (print-package (eikonal.page:make-page-namespace requires))
          (style-name (eikon-document-style-name document))
          (title (or (eikon-document-field document "title")
@@ -253,7 +294,10 @@ PF1.4 起写端产新格式：requires 从元素推导，正文在页面命名�
                  unless (member bare '("style" "title" "version" "requires"
                                        "use" "read-only")
                                 :test #'string=)
-                   append (list (intern (string-upcase bare) :keyword) value)))
+                   append (list (intern (string-upcase bare) :keyword)
+                                (if (string-equal bare "commands")
+                                    (%resymbolize-page-local value print-package)
+                                    value))))
          (fields (append (when (and style-name
                                     (not (string-equal style-name "plain")))
                            (list :style (intern (string-upcase style-name)

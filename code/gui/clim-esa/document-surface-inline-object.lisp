@@ -151,6 +151,10 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
   - 在左边界按右、右边界按左才进入对象；
   - 对象内部到边退出（对象 deactivate）时停在对象外侧的边界位，不跳到下一段行首。
 
+  例外：`INLINE-OBJECT-TEXT-LIKE-P` 为真的对象（引用显示文字）走普通字符串语义：
+  普通左右键落到它上面就直接进入第一个/最后一个字符，退出时继续走相邻文本，不再造
+  对象边界停靠位。
+
 用户 2026-12-15：行间公式最左边和最右边应该有个位置表明光标在公式外面，现在是光标
 直接进入公式环境了。OWNED 必须在 `try-inline-object-move` **之前**取：对象没吃键时会
 主动 deactivate，之后再问 INLINE-OBJECT-CARET-P 永远是 NIL（用户 2026-11-26 的循环）。"
@@ -174,26 +178,32 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
       ;;    直接落到那个文本格，不再造一个同x的 :AFTER 停靠位（2026-12-15 行内公式
       ;;    两边表现异常）。:left 落对象左缘；文档位置是对象节点，不带 internal。
       (owned
-       (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
-              (layout (document-surface-layout pane))
-              (position (and caret
-                              (doc:make-document-position-path
-                               (doc:document-position-path caret) 0)))
-              (next (and (eq direction :right) layout position
-                         (eikonal.typesetting:caret-cell-next
-                          layout
-                          (eikonal.typesetting:caret-cell layout position nil))))
-              (next-position (and next
-                                  (eikonal.typesetting:caret-cell-position next))))
-         (when caret
-           (if (and next-position
-                    (not (doc:position= position next-position)))
-               (eikonal.editor.surface:document-surface-apply-caret
-                pane next-position :direction direction :side nil)
-               (eikonal.editor.surface:document-surface-apply-caret
-                pane position :direction direction
-                :side (and (eq direction :right) :after)))))
-       t)
+       (if (inline-object-text-like-p object)
+           ;; The object already cleared INTERNAL at its edge.  Continue with
+           ;; ordinary motion from the object gap: leaving the first/last
+           ;; character lands on the adjacent text, with no boundary stop.
+           (progn (document-surface-move-caret pane direction) t)
+           (progn
+             (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
+                    (layout (document-surface-layout pane))
+                    (position (and caret
+                                    (doc:make-document-position-path
+                                     (doc:document-position-path caret) 0)))
+                    (next (and (eq direction :right) layout position
+                               (eikonal.typesetting:caret-cell-next
+                                layout
+                                (eikonal.typesetting:caret-cell layout position nil))))
+                    (next-position (and next
+                                        (eikonal.typesetting:caret-cell-position next))))
+               (when caret
+                 (if (and next-position
+                          (not (doc:position= position next-position)))
+                     (eikonal.editor.surface:document-surface-apply-caret
+                      pane next-position :direction direction :side nil)
+                     (eikonal.editor.surface:document-surface-apply-caret
+                      pane position :direction direction
+                      :side (and (eq direction :right) :after)))))
+             t)))
       ;; 3. 光标在对象外面的边界位上：方向指向对象时才进入，否则照常走文档光标
       ;;    （从右缘往右离开对象、投影/图片这类不可编辑对象只跨过它的空隙）。
       ;;    行内对象后面的同行文本格（AFTER-OBJECT）就是右边界位，按左指向对象。
@@ -204,7 +214,15 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
        (unless (document-surface-try-inline-object-enter pane direction)
          (document-surface-move-caret pane direction)))
       (t
-       (document-surface-move-caret pane direction)))))
+       ;; A text-like object has no boundary stop of its own: entering it is
+       ;; part of the ordinary move that landed on it.  Everything else (a
+       ;; formula, an image) still waits for the next arrow key.
+       (let ((result (document-surface-move-caret pane direction)))
+         (when (member direction '(:left :right))
+           (let ((landed (nth-value 0 (document-surface-inline-object-at-caret pane))))
+             (when (and landed (inline-object-text-like-p landed))
+               (document-surface-try-inline-object-enter pane direction))))
+         result)))))
 
 (defun document-surface-try-inline-object-line-edge (pane edge)
   "让光标处的行内对象吃掉 C-a/C-e（EDGE 是 :START/:END）；吃了返回 T。

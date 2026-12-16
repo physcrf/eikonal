@@ -12,6 +12,35 @@
   (:method ((object t)) nil)
   (:method ((object character)) nil))
 
+(defvar *inline-object-ink* nil
+  "对象重绘时覆盖的墨色；NIL 表示对象自己决定。
+
+光标压住「文字型」行内对象（引用角标）时，surface 先用光标墨色画实心块，再把对象
+文字用反白墨色重画一遍（用户 2026-12-16：光标是完全盖住上标而不是反白）。")
+
+(defgeneric inline-object-caret-cover-p (object)
+  (:documentation
+   "光标格是否覆盖 OBJECT 本体：对象本身就是一段文字（如引用角标）。
+
+返回 T 时，光标停在对象上/旁时用对象盒宽度画光标块：光标盖住整个标记，左右键
+一格格走过它（用户 2026-12-16：作者单位角标 1,2 光标走不上去也盖不住）。默认
+   NIL：行内公式/图片旁仍是 2px 细竖条，不挡住公式本身。")
+  (:method ((object t))
+    (declare (ignore object))
+    nil))
+
+(defgeneric inline-object-caret-extent (object ascent descent &key style)
+  (:documentation
+   "对象本体上的光标块垂直范围：(values RISE ASCENT DESCENT)。
+
+RISE 是相对行基线的抬升（向上为正）；ASCENT/DESCENT 是抬升后相对新基线的上/下
+高度；ASCENT/DESCENT 入参是光标所在行的行高。默认 (values 0 ASCENT DESCENT)：
+光标块就是整行高。抬高的文字型对象（引用上标角标）返回自己的抬升和字号高度，
+光标块才贴得住角标（用户 2026-12-16：盖住了但整行高、贴不住上标）。")
+  (:method ((object t) ascent descent &key style)
+    (declare (ignore object style))
+    (values 0.0 ascent descent)))
+
 (defgeneric inline-object-metrics (object stream)
   (:documentation
    "How much room OBJECT needs in a line, as (values width ascent descent).

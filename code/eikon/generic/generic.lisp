@@ -37,6 +37,15 @@
 
 (register-generic-style)
 
+;;; `numeric` style：generic 的排版不变，文献引用改成按首次出现编号（正文 `[1]`，
+;;; 参考文献块 `[1] 作者 年 标题…`）。给 APS/PRB 这类用数字引用的论文页用。
+(eikonal.eikon:define-eikon-style
+    "numeric"
+  :contract eikonal.eikon:+eikon-style-contract+
+  :system "eikonal.eikon.generic"
+  :extends "generic"
+  :citation '(:style :numeric :sort :alphabetical :format "[~d]"))
+
 (eikonal.eikon:register-eikon-header-field
  "eikonal-style"
  :documentation "style 名（BK1：generic/book/…）。")

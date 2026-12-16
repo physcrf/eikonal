@@ -12,7 +12,7 @@
 > [extending.md](extending.md)、[package-system.md](package-system.md)、
 > [theme.md](theme.md)、[rich-text.md](rich-text.md)。
 > 
-> 目标：所有扩展插件（markdown / latex / ebib / pdf）走同一套扩展协议；
+> 目标：所有扩展插件（markdown / latex / ebib / pdf / loom）走同一套扩展协议；
 > core 内 eikon/math/image/sketch 子系统也按同一协议接入；core 不出现具体插件的类、kind、face、resolver 或
 > `(find-package :eikonal.xxx)`。应用层可以继续默认加载内容子系统（math/image），
 > 但 core 必载闭包不替它做决定。
@@ -215,6 +215,7 @@ api:inline-object-kill
 api:inline-object-paragraph
 api:inline-object-move
 api:inline-object-enter
+api:inline-object-text-like-p
 api:inline-object-caret-p
 api:inline-object-undo
 api:inline-object-redo
@@ -230,6 +231,12 @@ api:inline-object-redo
 （document + position，跟后端无关），调用点是文档面的
 `DOCUMENT-SURFACE-TRY-INLINE-OBJECT-*` 与缓冲区那条 `COM-INSERT-ITEM`。2026-11-22 之前
 这两条前端各写一套，Newline 一处漏问，换行就插到了公式前面。
+
+`inline-object-text-like-p` 是给「显示文字本身就是正文」的对象用的开关：返回真时，
+普通左右键落到对象上会直接进入其显示文字的字符位置，离开到边也直接接着走相邻文本，
+不再额外停在对象边界；默认 NIL，公式/图片仍保留自己的边界停靠位。引用
+（`citation-object`）用它把 `[15, 16, 17]` 当成可逐字走动的字符串，并把字符到 key
+的映射报给 minibuffer。
 
 core 的 `:inline-object` 节点只做转发（[renderer.lisp](../code/gui/clim-esa/base/renderer.lisp#L143-L155)、
 [typeset-paint.lisp](../code/typesetting/clim/paint.lisp#L62-L100)）。
@@ -579,7 +586,7 @@ eikon 的 kind 撤登记、`document-node-capability` 里硬编码的 `:link` / 
 - 缺包/运行时失败统一成 `placeholder-object`；导言
   `:requires` 声明 provider，未声明/未加载时不执行构造器。
 - `eikonal.document:make-link` 兼容入口已删（旧 `.eik` 后缀也已退役）；写盘只写
-  `eikonal.hyperlink:hyperlink`（`make-hyperlink` 的短别名）。
+  `(link …)` 页面形式。
 
 **验收**
 
@@ -640,7 +647,7 @@ find-platform-provider
 | `platform-formula-path` | math 的 `document-object-details` |
 | `call-with-image-auto-fit` | 4.7 的通用宽度协议 |
 | chat 的 `*markdown-math-resolver*` 等 | 统一 resolver 注册表 |
-| `eikonal.document:make-link` / `eikonal.link:make-link` | 已删；写 `eikonal.hyperlink:hyperlink`，旧名不再兼容（HX1） |
+| `eikonal.document:make-link` / `eikonal.link:make-link` | 已删；页面写 `(link …)`，旧名不再兼容（HX1） |
 
 删除导出符号是 breaking change：按仓库规则升 API 版本，并在
 ../git 提交历史 与 [extending.md](extending.md) 写迁移说明。
@@ -685,7 +692,7 @@ find-platform-provider
 ### 9.2 现有验证
 
 - `make test`、`make smoke`；
-- 各同级包 `make test`（markdown/latex/ebib/pdf）与 core 的 eikon/math/image 子系统测试；
+- 各同级包 `make test`（markdown/latex/ebib/pdf/loom）与 core 的 eikon/math/image 子系统测试；
 - 跨仓 `make packages`；
 - `.eikon` 往返审计；
 - 主题切换与未知 face 审计。
@@ -719,7 +726,7 @@ find-platform-provider
    本计划倾向后者 + 插件 `defface` 默认值。
 5. 清单 `:provides` 的 `:object-kinds` 等键是否值得做？如果做，需要防清单/代码
    漂移的审计；不做也不影响扩展。
-6. `eikonal.document:make-link` 的兼容期：EF1 已删该入口；旧页面没有迁移分支，重建页面时一律写 `eikonal.hyperlink:hyperlink`（HX1 起 eikonal.link 也删）。
+6. `eikonal.document:make-link` 的兼容期：EF1 已删该入口；旧页面没有迁移分支，重建页面时一律写 `(link …)`（HX1 起 eikonal.link 也删）。
 
 ## 11. 附录
 

@@ -245,7 +245,7 @@ or variable."
     ("undo" . "editor-undo")
     ("redo" . "editor-redo")
     ;; A PNG on disk is a write; it does not belong in :editor-read.  The path
-    ;; is still bounded to the state dir or the conversation workspace.
+    ;; is still bounded to the temp dir or the conversation workspace (not the user state dir).
     ("snapshot" . "editor-snapshot")
     ("input" . "editor-input")
     ("verify-run" . "editor-verify-run"))
@@ -322,7 +322,7 @@ still enforces them when that op is selected.
         "argument" (list "type" "string" "description" "Optional single argument (call-command).")
         "recovery" (list "type" "string" "description" "Restart name (call-command).")
         "path" (list "type" "string"
-                     "description" "PNG output path (snapshot); state dir or workspace.")
+                     "description" "PNG output path (snapshot); temp dir or workspace, default <tmp>/eikonal/screenshots/.")
         "keys" (list "type" "string"
                      "description" "Space-separated key tokens (input), e.g. \"up up C-a\".")
         "text" (list "type" "string" "description" "Text to type (input).")
@@ -531,8 +531,8 @@ recovery), undo(), redo(), snapshot(path), input(keys,text,click,wheel,pane,
 settle_ms,timeout_ms,dry_run,restore), verify-run(same fields as editor-finish).
 input pushes real SDL events and returns the before/after UI state; steps:true gives the per-key caret screen trajectory. verify-run spawns a fresh verifier child with a read-only-ish tool filter and returns its VERDICT. Each edit call is one document
 transaction/undo group; the editor tool family (including call-command) runs
-without per-call approval. snapshot writes a PNG under the state dir or the conversation
-workspace."
+without per-call approval. snapshot writes a PNG under the temp dir (default
+<tmp>/eikonal/screenshots/) or the conversation workspace, never the user state dir."
    +editor-act-parameter-spec+ +editor-act-ops+ definitions))
 
 (defun %lisp-inspect-definition (definitions)

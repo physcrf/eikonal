@@ -207,11 +207,16 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
   "文本 run / 行内对象的 LaTeX 片段。"
   (case (eikonal.document:node-kind node)
     (:text
-     (let ((text (eikon-latex-escape (eikonal.document:node-text node)))
-           (link (getf (eikonal.document:node-attributes node) :link)))
+     (let* ((text (eikon-latex-escape (eikonal.document:node-text node)))
+            (attributes (eikonal.document:node-attributes node))
+            (link (getf attributes :link))
+            (body (case (getf attributes :script)
+                    (:super (format nil "\\textsuperscript{~a}" text))
+                    (:sub (format nil "\\textsubscript{~a}" text))
+                    (otherwise text))))
        (if link
-           (format nil "\\href{~a}{~a}" (eikon-latex-escape link) text)
-           text)))
+           (format nil "\\href{~a}{~a}" (eikon-latex-escape link) body)
+           body)))
     (:line-break "\\\\")
     (:inline-object
      (let ((object (eikonal.document:node-object node)))
@@ -238,27 +243,34 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
               (t (eikon-latex-escape text)))))
          ((typep object 'cross-reference)
           (let* ((entry (cross-reference-index-entry object :index *eikon-export-index*))
-                 (text (cross-reference-display-text
-                        object :document *eikon-export-document*
-                        :index *eikon-export-index*))
+                 (text (concatenate
+                        'string
+                        (cross-reference-display-text
+                         object :document *eikon-export-document*
+                         :index *eikon-export-index*)
+                        (or (cross-reference-suffix object) "")))
                  (label (eikon-export-target-label entry))
-                 (entry-label (and entry (cross-reference-entry-label entry))))
-            (cond
-              ;; A cite/<key> cross-reference points at the bibliography entry, whose
-              ;; anchor is the hyertarget, not an xr: label.
-              ((and entry (eq (cross-reference-entry-kind entry) :citation)
-                    entry-label (uiop:string-prefix-p "cite/" entry-label))
-               (if (eq *eikon-latex-citations* :cite)
-                   (format nil "\\cite{~a}" (eikon-latex-escape (subseq entry-label 5)))
-                   (format nil "\\hyperlink{bib:~a}{~a}"
-                           (eikon-latex-escape (subseq entry-label 5))
-                           (eikon-latex-escape text))))
-              (label
-               (format nil "\\hyperref[~a]{~a}" label
-                       (eikon-latex-escape text)))
-              (t
-               (format nil "%% [undefined cross-reference ~a] ~a"
-                       (cross-reference-label object) (eikon-latex-escape text))))))
+                 (entry-label (and entry (cross-reference-entry-label entry)))
+                 (rendered
+                   (cond
+                     ;; A cite/<key> cross-reference points at the bibliography entry, whose
+                     ;; anchor is the hyertarget, not an xr: label.
+                     ((and entry (eq (cross-reference-entry-kind entry) :citation)
+                           entry-label (uiop:string-prefix-p "cite/" entry-label))
+                      (if (eq *eikon-latex-citations* :cite)
+                          (format nil "\\cite{~a}" (eikon-latex-escape (subseq entry-label 5)))
+                          (format nil "\\hyperlink{bib:~a}{~a}"
+                                  (eikon-latex-escape (subseq entry-label 5))
+                                  (eikon-latex-escape text))))
+                     (label
+                      (format nil "\\hyperref[~a]{~a}" label
+                              (eikon-latex-escape text)))
+                     (t
+                      (format nil "%% [undefined cross-reference ~a] ~a"
+                              (cross-reference-label object) (eikon-latex-escape text))))))
+            (if (cross-reference-superscript object)
+                (format nil "\\textsuperscript{~a}" rendered)
+                rendered)))
          ((typep object 'eikonal.hyperlink:hyperlink-object)
           (format nil "\\href{~a}{~a}"
                   (eikon-latex-escape (eikonal.hyperlink:hyperlink-url object))

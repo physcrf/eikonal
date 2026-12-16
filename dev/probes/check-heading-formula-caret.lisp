@@ -5,7 +5,7 @@
 ;;; 用户 2026-12-15：「2.1 G 那里光标异常」。
 ;;;
 ;;; mnd.eikon 的 2.1 标题内容是行内公式 G，不是文字：
-;;;   (block-page :heading (list (math-formula ... :style :inline)) :attributes (:level 2))
+;;;   (block :heading (list (math ... :style :inline)) :attributes (:level 2))
 ;;; 公式是标题块的孩子（文档位置路径 #(block 0)）。光标停在它左/右边界时：
 ;;;   * 必须认成行内对象旁的光标：宽度默认英文半角字符宽（用户 2026-12-15，不用 2px 细条）；
 ;;;   * INLINE-OBJECT-AT-CARET / BEFORE-CARET 也要认出块内对象（Enter/方向键进公式）。

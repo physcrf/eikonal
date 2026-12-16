@@ -67,17 +67,15 @@ ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过�
 (defun new-chat-session (anchor &key backend)
   "为 ANCHOR 目录开一条**新对话**：登记一条新会话、把它顶成这个锚点的当前会话，返回它。
 
-旧会话**不删**，仍留在登记表里（照常落盘，见 *CHAT-SESSIONS*），只是不再是当前会话；它的
-后端在这里释放（CHAT-BACKEND-CLOSE，dsh 据此丢掉那条 agent；工作目录那棵树是共享的，
-不拆）。BACKEND 不给就沿用旧会话的后端 —— 换一条新对话不该顺带换后端；一条旧会话都没有时
-才落到默认后端。
+旧会话**不删**，仍留在登记表里（照常落盘，见 *CHAT-SESSIONS*），只是不再是当前会话；
+旧会话空闲时在这里释放它的后端（CHAT-BACKEND-CLOSE，dsh 据此丢掉那条 agent；工作目录
+那棵树是共享的，不拆）。BACKEND 不给就沿用旧会话的后端 —— 换一条新对话不该顺带换后端；
+一条旧会话都没有时才落到默认后端。
 
-**上一回合还在跑时不换**：返回 NIL（新会话与旧会话的落盘、计时、后端状态会互相打架，用户
-也看不到旧回合的答案）。新会话是干净的：没有消息、没有上一回合的计时与用量，模型侧的上下文
-由后端在第一次发送时按需重建（见 DSH 的 RUN-TURN：agent 不在就 CHAT-BACKEND-OPEN）。"
+旧会话还在跑回合或压缩上下文时仍然可以开新对话，但**不关它的后端**：旧回合继续在后台
+跑；多个对话可以同时运行。新会话是干净的：没有消息、没有上一回合的计时与用量，模型侧的
+上下文由后端在第一次发送时按需重建（见 DSH 的 RUN-TURN：agent 不在就 CHAT-BACKEND-OPEN）。"
   (let ((current (find-chat-session anchor)))
-    (when (and current (eq (chat-session-state current) :running))
-      (return-from new-chat-session nil))
     (let ((session (register-chat-session
                     (make-chat-session
                      :anchor anchor
@@ -86,7 +84,9 @@ ANCHOR 为 NIL 时找那条没有锚点的当前会话。同一个目录开过�
       ;; 登记顺序就是「谁是当前会话」，落盘的自然后果要跟上：新的在前、旧的在后，
       ;; 下次读回来当前会话还是这条新的（见 STORE.LISP 的 CHAT-STORE-NOTE-CHANGE）。
       (chat-store-note-change session)
-      (when current
+      (when (and current
+                 (not (eq (chat-session-state current) :running))
+                 (not (chat-session-compacting-p current)))
         ;; 关旧后端失败不阻止新会话，但要让人看得见（否则 agent 会悄悄漏一条）。
         (handler-case
             (chat-backend-close (chat-session-backend current) current)
@@ -125,11 +125,12 @@ STORE 的 CHAT-SESSION-PLIST）。离开正常文件夹时**释放后端**（dsh
 "
   (unless (member folder '(:inbox :archived :trash))
     (error "未知的对话文件夹：~s" folder))
-  ;; 归档/删除会关掉后端；正在跑的回合还拿着那个 agent，不能在这时把它抽走。
-  ;; 与 NEW-CHAT-SESSION / SWITCH-CHAT-SESSION 的「跑着就切不动」保持同一条规矩。
+  ;; 归档/删除会关掉后端；正在跑的回合或压缩还拿着那个 agent，不能在这时把它抽走。
+  ;; 切对话与开新对话不再受这个限制；这里仍要拒绝，因为离开正常文件夹会释放后端。
   (when (and (not (eq folder :inbox))
-             (eq (chat-session-state session) :running))
-    (error "这条对话正在跑一个回合，等它收尾再归档/删除：~a"
+             (or (eq (chat-session-state session) :running)
+                 (chat-session-compacting-p session)))
+    (error "这条对话正在忙（回合或压缩），等它收尾再归档/删除：~a"
            (chat-session-display-title session)))
   (unless (eq (chat-session-folder session) folder)
     (setf (chat-session-folder session) folder)
@@ -162,8 +163,8 @@ STORE 的 CHAT-SESSION-PLIST）。离开正常文件夹时**释放后端**（dsh
 消息一条不动：旧对话本来就一直在登记表里、照常落盘，这里只是让它重新成为该锚点
 FIND-CHAT-SESSION 给的那条。
 
-当前那条**还在跑回合**时不换（返回 NIL）—— 与 NEW-CHAT-SESSION 同一个理由：面板换走之后
-用户就看不到这一回合的答案了。目标已经是当前会话时什么都不做（返回它）。
+切换不再要求当前对话空闲：当前对话跑着回合时也能切走，它会在后台继续跑；目标已经在
+跑回合也可以切过去看。目标已经是当前会话时什么都不做（返回它）。
 
 目标在归档/废纸篓里时先把 `:FOLDER` 改回 `:INBOX`：`FIND-CHAT-SESSION` 只认正常文件夹，
 不这么做就会出现「面板显示归档会话、登记表当前会话却是另一条」的分裂状态。
@@ -172,10 +173,9 @@ FIND-CHAT-SESSION 给的那条。
          (current (find-chat-session anchor)))
     (cond
       ((eq current session) session)
-      ((and current (eq (chat-session-state current) :running)) nil)
       (t
-       ;; 取消归档要等确定能切之后再发生：当前回合在跑时上面已经返回 NIL，
-       ;; 不能只因为用户按了一下 RET 就把归档条目改回 :INBOX（面板还没换）。
+       ;; 隐藏会话恢复失败时把错误交给调用方；这里不吞，避免出现面板没换、
+       ;; 登记表却偷偷改回 :INBOX 的分裂状态。
        (when (chat-session-hidden-p session)
          ;; 跑着的隐藏会话由 SET-FOLDER 自己拒绝；这里不吞那个错误。
          (chat-session-set-folder session :inbox))

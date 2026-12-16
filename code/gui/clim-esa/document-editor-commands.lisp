@@ -737,7 +737,7 @@ INDEX 等于节点数则追加）。
   "用户入口：用页面形式替换/插入一个对象或块节点（一次撤销）。
 
 SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (var x))) 替换第 24
-个节点，+24 (make-math-formula (seq (var y)) :style :display :version 1) 插在第 24 个
+个节点，+24 (make-math-formula (seq (var y)) :style :display) 插在第 24 个
 之前。这条命令的存在就是「公式和字符在页面里同级」的意思：文本有文本 op，节点有这条。"
   (com-page-set-node spec))
 

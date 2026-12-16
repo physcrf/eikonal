@@ -7,6 +7,8 @@
 ;;; flush 走 REPAINT-SHEET-REGION，不经过 REDISPLAY-FRAME-PANE，浮层没有跟着
 ;;; 补画。这里用真实的 editor damage 验证 REPAINT-OVERLAY-LAYER 的浮层补画路径
 ;;; 会被调到，并确认补画目标是打开的选择卡。
+;;; 2026-12-16：文档窗格在 frame 线程上的 inline 整块重画也不经过 damage，
+;;; 同样会盖掉浮层；这里再验一遍 inline 路径也补画了选择卡。
 ;;;
 ;;; 手动探针，不进 make test。
 
@@ -103,9 +105,31 @@
                 (check "底层编辑区 damage flush 时同步补画了选择卡，且一次 flush 只补一次"
                        (= 1 (length *overlay-repaints*))
                        (format nil "补画 ~d 次" (length *overlay-repaints*)))
-                (check "选择卡仍处于打开状态"
+               (check "选择卡仍处于打开状态"
                        (not (eikonal.editor.base::chooser-pane-done-p *state*))))
            (setf (symbol-function 'eikonal.clim:repaint-sheet-region) original)))
+       ;; 同样的重叠问题也发生在文档窗格在 frame 线程上做整块 inline 重画时：
+       ;; 那条路径不经过 damage queue，原来不会补画逻辑浮层。
+       (let* ((overlay-pane (eikonal.editor.base::chooser-pane-state-pane *state*))
+              (editor (eikonal.editor.api:editor-window *frame*))
+              (original (symbol-function 'eikonal.editor.base::redisplay-frame-overlays))
+              (calls 0))
+         (declare (ignore overlay-pane))
+         (unwind-protect
+              (progn
+                (setf (symbol-function 'eikonal.editor.base::redisplay-frame-overlays)
+                      (lambda (frame)
+                        (when *measuring* (incf calls))
+                        (funcall original frame)))
+                (call-on-frame
+                 (lambda ()
+                   (let ((*measuring* t))
+                     (eikonal.editor.surface:document-surface-refresh editor))))
+                (check "编辑区 inline 整块重画后也补画选择卡"
+                       (plusp calls)
+                       (format nil "补画 ~d 次" calls)))
+           (setf (symbol-function 'eikonal.editor.base::redisplay-frame-overlays)
+                 original)))
        (call-on-frame
         (lambda ()
           (eikonal.editor.base::chooser-pane-finish *state* :cancel t))))

@@ -152,8 +152,9 @@ DIRECTION is :forward (down) or :backward (up)."
 
 (define-motion-command com-set-the-mark ()
   (edit:perform buffer 'edit:set-mark-or-toggle-active))
-;;; C-SPC is deliberately unbound: Ctrl+Space toggles the IME and would clash
-;;; (user 2026-10-26). The command stays for M-x; Shift+arrow selection still works.
+;;; C-SPC is not bound to set-mark: GLOBAL-TABLE maps it to TOGGLE-INPUT-METHOD
+;;; so Ctrl+Space switches the system input method.  The command stays for M-x;
+;;; Shift+arrow selection still works.
 
 (define-motion-command com-exchange-cursor-and-mark ()
   (edit:perform buffer 'edit:exchange-point-and-mark))

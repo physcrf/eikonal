@@ -221,7 +221,7 @@ revision it got."
   一句「输入框卡顿」既没有 probe 名也没有文件路径，全靠这两样进环：票说「查到哪
   一步」，crash 头部说「哪个线程、什么条件、什么时候」。只读，不开票、不写文件。
 
-  触发条件只是**未收口的票**：状态目录里躺着几天前的 crash log 不该让每个回合
+  触发条件只是**未收口的票**：临时目录/旧状态目录里躺着几天前的 crash log 不该让每个回合
   都带一段 brief。"
   (handler-case
       (multiple-value-bind (crash lines) (%symptom-crash-head)

@@ -266,7 +266,7 @@ PDF 是多页文档，不是图片格式；渲染/缓存/页语义归工作区�
   （`backend.lisp:95` / `document.lisp:163`，重开同一文件时会用）。
 - 未做：`M-x pdf-insert-page` 这类把页面插进文档的入口，以及源文件变化后的自动轮询
   重开（检测函数已有，缺的是定时/sync 接线）。
-- `.eikon` 里出现 `pdf:pdf-image`（`make-pdf-image` 的短别名；provider 写
+- `.eikon` 里出现 `(pdf …)`（Lisp 侧构造器仍是 `pdf:pdf-image`；provider 写
   `eikonal.pdf`），打开文档需要 pdf 包；建议把 `eikonal.pdf` 变成内置/可安装包。
 - 若要求“没有 pdf 包也能打开 `.eikon`（只占位）”，改用 image 的 `:page/:dpi` + 渲染 hook；
   代价是跨包注册。

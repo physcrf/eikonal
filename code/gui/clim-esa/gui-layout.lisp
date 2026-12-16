@@ -831,11 +831,22 @@ returned with TIMED-OUT true.
           (eikonal.clim:activate-sheet-input-focus before))))))
 
 (defun %ask-pane-refresh-caret-pane (frame)
+  "模态开关后重画底层 caret 所在窗格。
+
+文档窗格只重画 caret 那一块：打开选择卡/ASK-PANE 时底层 caret 要隐藏，
+但 force 整块红画聊天输入框或转录区会把打开手感拖慢（和 QUESTION-FOCUS 里
+同一条教训，2026-12-14 用户报「选择框非常卡顿」）。没有精确 caret 矩形时
+才回退到整窗格重画。"
   (let ((pane (ignore-errors
                 (focus-target-caret-pane
                  (eikonal.editor.surface:focus-target frame)))))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
+      (let ((rect (and (typep pane 'eikonal.editor.surface:document-surface-pane)
+                       (ignore-errors
+                         (eikonal.editor.surface:document-surface-caret-rect pane)))))
+        (if rect
+            (eikonal.editor.surface:document-surface-repaint-rect pane rect)
+            (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
 
 (defun ask-pane-focus-open (state fields pane &key (kind :ask-pane) restore-target)
   (let* ((rows (coerce (loop for field in fields

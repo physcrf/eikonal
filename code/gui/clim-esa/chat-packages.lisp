@@ -259,6 +259,8 @@
    #:chat-format-speed
    #:chat-format-cache-hit
    #:chat-format-context-percent
+   #:+chat-context-warning-percent+
+   #:chat-context-warning-p
    #:+chat-context-urgent-percent+
    #:chat-context-urgent-p
    #:chat-status-context-span

@@ -71,6 +71,7 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
             (let* ((config (harness.driver.config
                             profile
                             (list :workspace workspace
+                                  :action-space (harness.chat.backend.action-space backend)
                                   :config-overrides (harness.chat.backend.config-overrides backend))))
                    (config (if (eq profile :standard)
                                (install-delegation-rows config)

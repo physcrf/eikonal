@@ -21,6 +21,8 @@
 ;;; DEFINE-PAGE-OPERATOR at load time.
 (cl:defpackage #:eikonal.page
   (:use #:common-lisp)
+  ;; 页面操作符 `block` 构造块页面元素；包内不再用 CL 的 BLOCK 特殊形式。
+  (:shadow #:block)
   (:local-nicknames
    (#:doc #:eikonal.document))
   (:import-from #:eikonal.conditions
@@ -50,6 +52,7 @@
    #:page-preamble-read-only-p
    #:page-preamble-fields
    #:page-preamble-field
+   #:page-preamble-commands
    #:read-page-preamble
    #:write-page-preamble
    #:write-page-pagedata
@@ -78,6 +81,18 @@
    #:*page-payload-collector*
    #:page-provider-declared-p
    #:*page-packages*
+   ;; Preamble commands (:COMMANDS) are named page-level macros.
+   #:page-command
+   #:page-command-p
+   #:page-command-name
+   #:page-command-parameters
+   #:page-command-body
+   #:page-command-table
+   #:parse-page-commands
+   #:page-command-error
+   #:page-command-error-name
+   #:page-command-error-detail
+   #:*page-commands*
    ;; PF1.0: namespace = the declared providers' operator whitelist
    #:page-operator-conflict
    #:page-operator-conflict-name
@@ -144,7 +159,7 @@
    #:literal-form
    #:literal-form-source
    #:make-block-page
-   #:block-page
+   #:block
    #:make-literal-form
    #:page-elements-with-blocks-p
    #:text-run-elements

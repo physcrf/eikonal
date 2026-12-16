@@ -173,7 +173,7 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
   只读，所以链接坐标不会因为编辑漂移；
 - 源码行号依赖 SBCL `sb-introspect`；拿不到时只报文件名或「没有记录来源」，不假装知道。
 - **引用扫当前 image 已加载系统的源文件**（ASDF 组件）**加同级 checkout 的目录**
-  （四个可安装包 + `eikonal.clim` + `eikonal.harness`）：`_reference/`、`dist/`、
+  （五个可安装包 + `eikonal.clim` + `eikonal.harness`）：`_reference/`、`dist/`、
   `_eikonal-fasl/` 和 `.git/` 不在内；一次最多 400 条（`*help-xref-limit*`）。
 
 ## 8. xref（M-. 跳定义）
@@ -190,7 +190,7 @@ presentation 类型，所以类名 `help-link` 与 `DEFINE-PRESENTATION-TYPE HEL
 - **跳转**：`M-.`（`xref-find-definition`）打开文件并把光标放到那一行；复用
   `help-open-source`，与帮助缓冲区里「定义于」链接是同一条路。
 - **引用（M-?）**：`help-xref-references` 扫**已加载系统的 ASDF 源文件 + 同级 checkout**
-  （四个可安装包 + `eikonal.clim` + `eikonal.harness`，表在
+  （五个可安装包 + `eikonal.clim` + `eikonal.harness`，表在
   `*help-xref-sibling-repos*`；未加载的包也能查到），按符号 token 匹配
   （大小写不敏感、判边界；`api:editor-window` 这种限定名也算，token 字符集不含冒号），
   结果渲染成 `:xref` 主题页；每行是 `文件:行` 链接（`:source`），RET 跳到

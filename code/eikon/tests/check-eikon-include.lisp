@@ -46,7 +46,7 @@
                                  :keyword)
                          value)))
     (format out ")~%")
-    (format out "(eikonal.base:document~%")
+    (format out "(document~%")
     (dolist (form forms) (format out "  ~a~%" form))
     (format out ")~%")))
 
@@ -54,11 +54,11 @@
   (apply #'page-with-fields '() forms))
 
 (defun include-form (path &key title)
-  (format nil "(eikonal.base:block-page :include '() :attributes (list :path ~s~@[ :title ~s~]))"
+  (format nil "(block :include '() :attributes (list :path ~s~@[ :title ~s~]))"
           path title))
 
 (defun heading-form (text level)
-  (format nil "(eikonal.base:block-page :heading (list ~s) :attributes (list :heading-level ~d))"
+  (format nil "(block :heading (list ~s) :attributes (list :heading-level ~d))"
           text level))
 
 (defun nodes (document)
@@ -110,7 +110,7 @@
   ;; 保存父页：include 只写声明，正文不摊进父页。
   (let ((text (progn (eikonal.eikon:eikon-document-save document *book-path*)
                      (read-file *book-path*))))
-    (check "父页写 include 声明" (search "block-page :include" text))
+    (check "父页写 include 声明" (search "block :include" text))
     (check "父页不写子章正文" (not (search "one body" text)))
     (check "运行时状态不进文件" (not (search "include-status" text)))
     (check "子章路径仍在" (search "ch1.eikon" text)))
@@ -228,7 +228,7 @@
 (defparameter *generated-path*
   (write-file (merge-pathnames "generated.eikon" *dir*)
               (page (heading-form "Title" 1)
-                    "(eikonal.base:block-page :toc (list \"stale\") :attributes (list :depth 2))")))
+                    "(block :toc (list \"stale\") :attributes (list :depth 2))")))
 
 (let* ((document (eikonal.eikon:eikon-document-load *generated-path*))
        (toc (find :toc (nodes document)

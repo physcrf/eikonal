@@ -34,6 +34,7 @@
 ;;; 免得编译时把它们当未定义函数（运行时它们都已加载）。
 (declaim (ftype (function (t) t) eikonal.editor.chat:refresh-chat-status)
          (ftype (function (t t) t) eikonal.editor.chat:start-chat-clock)
+         (ftype (function (t) t) eikonal.editor.chat:stop-chat-clock)
          (ftype (function (t &key (:full t)) t) eikonal.editor.chat:queue-chat-refresh))
 
 (defparameter +chat-transcript-cursor-ink+ (eikonal.clim:make-rgb-color 0.28 0.47 1.00)
@@ -206,4 +207,3 @@ placeholder would still be drawn over the formula."
     (setf (eikonal.clim:stream-recording-p pane) nil)
     (setf (eikonal.clim:stream-end-of-line-action pane) :allow)
     pane))
-

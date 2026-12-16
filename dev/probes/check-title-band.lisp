@@ -33,8 +33,8 @@
 
 (defun page-content (title)
   (format nil "(preamble :version 1 :requires () :style :generic :title \"~a\")~%~
-           (eikonal.base:document~%~
-           ~2@T(eikonal.base:block-page :heading (list \"Body Section\") :attributes (list :heading-level 1))~%~
+           (document~%~
+           ~2@T(block :heading (list \"Body Section\") :attributes (list :heading-level 1))~%~
            ~2@T\"Body text.\")~%" title))
 
 (defun history-has-text-p (pane text)

@@ -19,7 +19,7 @@
 (defstruct (chooser-pane-state (:constructor %make-chooser-pane-state))
   frame pane items session cursor picker done result cancelled callback marks
   focus eyebrow title multi-select filter-p viewport-height
-  card-rect timeout request-key
+  card-rect timeout request-key anchor displayed-p
   (pending-motion nil)
   (motion-queued-p nil)
   (motion-lock (eikonal.clim.sys:make-lock "chooser motion")))
@@ -159,6 +159,9 @@
 
 (defun chooser-pane-display (frame pane)
   (declare (ignore frame))
+  ;; 打开路径靠这个标记判断焦点切换时的浮层补画是否已经把卡画出来，
+  ;; 避免再整卡重画一次（见 CHOOSE-FROM-LIST 末尾）。
+  (setf (chooser-pane-state-displayed-p (chooser-pane-state pane)) t)
   (chooser-pane-draw (chooser-pane-state pane) pane))
 
 (defun chooser-pane-refresh (state)
@@ -695,6 +698,7 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
                    :viewport-height viewport-height
                    :card-rect nil
                    :request-key request-key
+                   :anchor (and (typep anchor 'eikonal.clim:sheet) anchor)
                    :timeout timeout))
            (pane (eikonal.clim:make-pane 'chooser-pane
                                          :state state
@@ -734,7 +738,9 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
         (eikonal.clim:resize-sheet pane pane-width pane-height)
         (eikonal.clim:move-sheet pane x y))
       (eikonal.clim:raise-sheet pane)
-      (open-overlay frame :chooser :pane pane :modal t)
+      ;; 先登记，不在这里重画：下面设置好背景/前景并装好焦点后再统一重画一次。
+      ;; 打开时整卡重画很贵（软件渲染的圆角阴影/行文本），少一遍就少一次卡顿。
+      (open-overlay frame :chooser :pane pane :modal t :redisplay nil)
       ;; 进 overlay 后（此时 sheet medium 已建好）再确认一次主题色，避免
       ;; 新建 pane 在 graft 时被默认白底盖回（GM2.2 暗色卡外白圈）。
       (with-noted-errors ()
@@ -743,8 +749,13 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
       (with-noted-errors ()
         (setf (eikonal.clim:pane-foreground pane)
               (chooser-card-ink :default :foreground eikonal.clim:+black+)))
+      ;; 先清掉：接下来 CHOOSER-PANE-FOCUS-OPEN 会重画光标所在窗格，它的
+      ;; REDISPLAY-FRAME-PANE :AFTER 钩子会顺带把浮层补画出来。若真画了，最后
+      ;; 就不需要再整卡重画；没有光标窗格可画时才自己补一刀。
+      (setf (chooser-pane-state-displayed-p state) nil)
       (chooser-pane-focus-open state :restore-target previous-focus)
-      (chooser-pane-refresh state)
+      (unless (chooser-pane-state-displayed-p state)
+        (chooser-pane-refresh state))
       (when timeout
         (eikonal.clim:schedule-function-event
          (eikonal.clim:frame-top-level-sheet frame)

@@ -8,7 +8,7 @@
 ;;;   1. `eikonal.crash-log:write-crash-log` 在临时目录里落一个文件，里面有线程名、
 ;;;      condition 和回溯头；
 ;;;   2. 目录不可写时返回 NIL 而不是再抛一个错（崩溃路径上不能再崩）；
-;;;   3. 默认目录回落到 ~/.eikonal.d/，且 RUN.LISP 真的接上了这个入口；
+;;;   3. 默认目录回落到临时 `eikonal/logs/`（不放 ~/.eikonal.d/），且 RUN.LISP 真的接上了这个入口；
 ;;;   4. CALL-WITH-CRASH-REPORT 在**信号时刻**抓栈：日志里有最内层的帧，
 ;;;      而不是只有 load 帧（HANDLER-CASE 的 handler 跑在拆栈之后）。
 ;;;
@@ -65,10 +65,11 @@
                       condition :thread "x" :how "probe"))
              (error () nil))))
   (setf eikonal.crash-log:*crash-log-directory* nil)
-  (check "默认目录回落到 ~/.eikonal.d/"
-         (and (search "/.eikonal.d/"
-                      (namestring (eikonal.crash-log:crash-log-directory)))
-              t)
+  (check "默认目录回落到临时 eikonal/logs（不是 ~/.eikonal.d）"
+         (let ((directory
+                 (namestring (eikonal.crash-log:crash-log-directory))))
+           (and (search "/eikonal/logs/" directory)
+                (not (search "/.eikonal.d/" directory))))
          (namestring (eikonal.crash-log:crash-log-directory))))
 
 ;;; 信号时刻抓栈（2026-12-14）：HANDLER-CASE 的 handler 跑在栈拆掉之后，日志里只剩

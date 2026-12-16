@@ -32,6 +32,7 @@ finished product's contract."
 (defparameter +finishing-checklist+
   '("Finishing: commit or revert the WIP; run make test/test-fast; restart to load source."
     "Before you say fixed: reproduce the reported state (cold start if the user restarted), make the probe fail on the parent commit, and keep a live-window screenshot path. Call editor-finish with those fields; an offscreen probe alone is unverified - say so."
+    "Keep temporary test/probe artifacts (screenshots, logs, temporary state) under /tmp (e.g. /tmp/eikonal/); never write them into ~/.eikonal.d/ (user state)."
     "After two hypotheses that cannot reproduce the reported state, stop patching and instrument the last writer, then keep going.")
   "Per-turn closing checklist (2026-12-11).
 
@@ -390,5 +391,6 @@ eikonal 建 agent 时只传 provider/model（见 CREATE-AGENT），没显式传 
             (harness.model.display-name
              (getf (harness.driver.config
                     (harness.chat.backend.profile backend)
-                    (list :config-overrides (harness.chat.backend.config-overrides backend)))
+                    (list :config-overrides (harness.chat.backend.config-overrides backend)
+                          :action-space (harness.chat.backend.action-space backend)))
                    :model)))))

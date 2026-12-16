@@ -5,7 +5,7 @@
 ;;; 钉住四件事：
 ;;;   1. `:attributes (:level 1)` 这条活 bug 不再以 `The function :LEVEL is
 ;;;      undefined.` 失败；`(:level 1)` / `("eikonal.image")` 是数据；
-;;;   2. 无前缀读：核心词汇（document/block-page/…）与 requires 声明 provider
+;;;   2. 无前缀读：核心词汇（document/block/…）与 requires 声明 provider
 ;;;      的登记操作符，都能不写包前缀；
 ;;;   3. 限定名读仍然工作；
 ;;;   4. 两个 provider 登记同名不同符号 -> PAGE-OPERATOR-CONFLICT。
@@ -45,7 +45,7 @@
 
 (let* ((text (concatenate 'string
                           (page-header "")
-                          "(document (block-page :heading (list \"T\") :attributes (:level 1)))"))
+                          "(document (block :heading (list \"T\") :attributes (:level 1)))"))
        (page (load-page-text text))
        (block (first (eikonal.page:document-elements page))))
   (check "带 :attributes (:level 1) 的页面载入成 document"
@@ -63,7 +63,7 @@
 
 (let* ((text (concatenate 'string
                           (page-header "eikonal.hyperlink")
-                          "(document (make-inline-object (hyperlink \"label\" \"https://example.com\")))"))
+                          "(document (make-inline-object (link \"label\" \"https://example.com\")))"))
        (page (load-page-text text)))
   (check "无前缀核心词汇 + requires provider 操作符读成页面"
          (and (typep page 'eikonal.page:document)
@@ -75,7 +75,7 @@
 ;;; 4. 限定名读仍然工作（旧 .eikon 写法）
 (let* ((text (concatenate 'string
                           (page-header "eikonal.hyperlink")
-                          "(eikonal.page:document (eikonal.document:make-inline-object (eikonal.hyperlink:hyperlink \"label\" \"https://example.com\")))"))
+                          "(eikonal.page:document (eikonal.document:make-inline-object (link \"label\" \"https://example.com\")))"))
        (page (load-page-text text)))
   (check "限定名页面仍然打开且不是只读"
          (and (typep page 'eikonal.page:document)
@@ -127,6 +127,36 @@
     (when b-symbol (remhash b-symbol eikonal.page::*page-operators*))
     (when a-package (ignore-errors (delete-package a-package)))
     (when b-package (ignore-errors (delete-package b-package)))))
+
+;;; ---------------------------------------------------------------------------
+;;; 6. 未加载 provider 的无前缀操作符不会提供 :load-provider
+;;; ---------------------------------------------------------------------------
+
+;; 正文里的无前缀符号会 intern 到页面包，解释器不知道它属于哪个 provider。
+;; 此时 :load-provider 无法加载任何东西，若自动恢复选中它就会无限重试
+;; （crash-4006378065：控制栈耗尽）。
+(let* ((text (concatenate 'string
+                          (page-header "eikonal.nosuch")
+                          "(document (nosuch-operator 1))"))
+       (restart-names '())
+       (page nil))
+  (handler-bind ((error
+                   (lambda (condition)
+                     (setf restart-names
+                           (loop for restart in (compute-restarts condition)
+                                 for name = (restart-name restart)
+                                 when (member name '(:load-provider :open-with-foreign))
+                                   collect name)))))
+    (setf page (load-page-text text)))
+  (check "未加载 provider 的无前缀操作符不提供 :load-provider"
+         (and (member :open-with-foreign restart-names)
+              (not (member :load-provider restart-names)))
+         (format nil "~s" restart-names))
+  (check "无前缀未登记操作符落占位、页面只读"
+         (and (eikonal.page:document-read-only-p page)
+              (typep (first (eikonal.page:document-elements page))
+                     'eikonal.document:placeholder-object))
+         (format nil "~s" (eikonal.page:document-elements page))))
 
 (report-audit :label "页面命名空间")
 (unless *check-runner-active*

@@ -48,12 +48,12 @@
                                  :keyword)
                          value)))
     (format out ")~%")
-    (format out "(eikonal.base:document~%")
+    (format out "(document~%")
     (dolist (form forms) (format out "  ~a~%" form))
     (format out ")~%")))
 
 (defun heading (text level)
-  (format nil "(eikonal.base:block-page :heading (list ~s) :attributes (list :heading-level ~d))"
+  (format nil "(block :heading (list ~s) :attributes (list :heading-level ~d))"
           text level))
 
 (defun count-substring (needle haystack)
@@ -94,8 +94,8 @@
   (write-file (merge-pathnames "book.eikon" *dir*)
               (page-text
                '(:style "book" :title "My Book" :author "Ada")
-               "(eikonal.base:block-page :title-page '() :attributes '())"
-               "(eikonal.base:block-page :toc '() :attributes (list :depth 2))"
+               "(block :title-page '() :attributes '())"
+               "(block :toc '() :attributes (list :depth 2))"
                (heading "Chapter One" 1)
                (heading "Section A" 2)
                (heading "Sub A" 3))))
@@ -155,7 +155,7 @@
 (let* ((path (write-file (merge-pathnames "title-page-metadata.eikon" *dir*)
                          (page-text
                           '(:style "book" :title "Header Title" :author "Header Author")
-                          "(eikonal.base:block-page :title-page '() :attributes (list :title \"Block Title\" :author \"Block Author\"))")))
+                          "(block :title-page '() :attributes (list :title \"Block Title\" :author \"Block Author\"))")))
        (document (eikonal.eikon:eikon-document-load path))
        (title-page (block-of-kind document :title-page))
        (text (eikonal.document:node-plain-text title-page)))
@@ -302,9 +302,9 @@
   (write-file (merge-pathnames "many-book.eikon" *dir*)
               (page-text
                '(:style "book" :title "Many")
-               (let ((forms '("(eikonal.base:block-page :toc '() :attributes (list :depth 2))")))
+               (let ((forms '("(block :toc '() :attributes (list :depth 2))")))
                 (dotimes (chapter 30)
-                  (push (format nil "(eikonal.base:block-page :include '() :attributes (list :path ~s))"
+                  (push (format nil "(block :include '() :attributes (list :path ~s))"
                                 (format nil "many/ch~2,'0d.eikon" (1+ chapter)))
                         forms))
                 (format nil "~{~a~%~}" (nreverse forms))))))
@@ -377,7 +377,7 @@
                          (heading "Intro" 1)
                          (heading "Section A" 2)
                          (heading "Intro" 1)
-                         "(eikonal.base:block-page :heading (list \"Custom\") :attributes (list :id \"my-anchor\"))")))
+                         "(block :heading (list \"Custom\") :attributes (list :id \"my-anchor\"))")))
 
 (let* ((document (eikonal.eikon:eikon-document-load *anchor-path*))
        (ids (mapcar (lambda (entry) (getf entry :id))
@@ -456,14 +456,14 @@
                       (merge-pathnames "labeled-ch.eikon" *dir*)
                       (page-text
                        '()
-                       (format nil "(eikonal.base:block-page :heading (list ~s) :attributes (list :heading-level 1 :label ~s))"
+                       (format nil "(block :heading (list ~s) :attributes (list :heading-level 1 :label ~s))"
                                "Labeled Chapter" "ch/x"))))
        (book-path (write-file
                    (merge-pathnames "labeled-book.eikon" *dir*)
-                   (format nil "(preamble :version 1 :requires (\"eikonal.eikon\") :style :book)~%(eikonal.base:document~%  ~a~%  ~a~%)~%"
-                           (format nil "(eikonal.base:block-page :include '() :attributes (list :path ~s))"
+                   (format nil "(preamble :version 1 :requires (\"eikonal.eikon\") :style :book)~%(document~%  ~a~%  ~a~%)~%"
+                           (format nil "(block :include '() :attributes (list :path ~s))"
                                    (file-namestring chapter-path))
-                           "(eikonal.eikon:cross-reference \"ch/x\")")))
+                           "(xref \"ch/x\")")))
        (document (eikonal.eikon:eikon-document-load book-path))
        (export-dir (merge-pathnames "labeled-export/" *dir*))
        (paths (eikonal.eikon:eikon-export-latex document export-dir

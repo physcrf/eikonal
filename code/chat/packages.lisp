@@ -198,6 +198,9 @@
    #:chat-message-markdown-blocks
    ;; 会话落盘（见 STORE.LISP）：状态目录、落盘文件、读回与写出。
    #:chat-state-directory
+   ;; 临时目录与诊断日志（不是用户状态；日志、截图、探针产物尽量放 /tmp）
+   #:chat-temp-directory
+   #:chat-diagnostic-directory
    ;; 工作区（锚点目录）在 chats/ 下的那一层：目录名规则与目录本身（见 STORE.LISP）
    #:chat-workspace-key
    #:chat-workspace-directory

@@ -356,6 +356,27 @@ FUNCTION 收 (NODE START END ATTRIBUTES)，返回覆盖后的属性 plist；只�
 (bind-key 'global-table '(#\- :control) 'set-font-size :smaller)
 (bind-key 'global-table '(#\0 :control) 'set-font-size :normal)
 
+;;; Ctrl+Space belongs to the system input method, but under X11/XWayland the
+;;; fcitx trigger key is not always seen by the IME before SDL hands the key
+;;; to the application.  Toggle fcitx explicitly from the global table so the
+;;; key still switches the IME instead of falling through as an unbound key.
+(eikonal.editor.base:define-user-command
+    (toggle-input-method :name "Toggle input method"
+                         :command-table global-table
+                         :safety :read
+                         :approval :never
+                         :undo-group nil
+                         :agent-callable :no)
+    ()
+  "Toggle the system input method (fcitx5) from C-SPC."
+  (handler-case
+      (uiop:run-program '("fcitx5-remote" "-t")
+                        :output nil :error-output nil :ignore-error-status t)
+    (error (condition)
+      (declare (ignore condition)))))
+
+(bind-key 'global-table '(#\Space :control) 'toggle-input-method)
+
 (eikonal.clim:define-gesture-name :increase-font-size :pointer-scroll
   (:wheel-up :control))
 

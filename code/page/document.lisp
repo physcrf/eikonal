@@ -21,7 +21,7 @@
 (defun document (&rest elements)
   "造一个页面。
 
-**这是 `.eikon` 文件里那个形式的名字**：文件内容就是 `(eikonal.base:document 元素…)`，
+**这是 `.eikon` 文件里那个形式的名字**：文件内容就是 `(document 元素…)`，
 所以载入文件得到的正是这里造出来的对象。类名与方法同名是有意的（CL 里类与函数是两个
 命名空间）：写文件时看见的就是这个函数，看到它的名字就知道文件跑完会得到什么。"
   (make-instance 'document :elements elements))

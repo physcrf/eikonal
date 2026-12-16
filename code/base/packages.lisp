@@ -67,7 +67,6 @@
                 #:literal-form
                 #:literal-form-source
                 #:make-block-page
-                #:block-page
                 #:make-literal-form
                              #:page-elements-with-blocks-p
                                           #:text-run-elements
@@ -641,7 +640,6 @@
    #:tree-document-save
    #:tree-document-save-as
    #:make-block-page
-   #:block-page
    #:block-page-element-p
    #:page-elements-with-blocks-p
    ;; UD2 unified page codec: one mapping between page elements and nodes.

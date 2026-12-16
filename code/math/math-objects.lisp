@@ -555,13 +555,6 @@ scripts are set above/below; LOWER/UPPER are attached when given."
 
 (defparameter +empty-formula-depth+ 131072 "空公式盒的深度：0.2em。")
 
-(defparameter +formula-format-version+ 1
-  "Version of the serialised formula form.
-
-MAKE-LOAD-FORM writes this as a literal `:version` keyword, so a reader can
-recognise a form written by a newer eikonal.math before it tries to typeset it.
-Older pages have no keyword; the constructor defaults to 1, which is the only
-version that has ever been written.")
 (defun math-formula-box (expression &key (style tex:display-style))
   "EXPRESSION（节点）typeset into a TeX box in math STYLE."
   (let* ((node (coerce-formula-node expression))
@@ -581,15 +574,11 @@ version that has ever been written.")
     box))
 
 (defun make-math-formula (expression &key scale ink (style :display) identity
-                                    label number
-                                    (version +formula-format-version+))
+                                    label number)
   "The formula object for EXPRESSION, a Lisp expression (see the top of this
 file).  STYLE is :DISPLAY (the default) or :INLINE; inline formulas use TeX's
 text style, so limits sit beside the operator and the formula is smaller.
 Without SCALE the formula follows the text size of the stream it lands on."
-  (unless (and (integerp version) (= version +formula-format-version+))
-    (error "公式格式版本 ~s 不被支持（本程序只认 ~d）。"
-           version +formula-format-version+))
   (let* ((node (coerce-formula-node expression))
          (tex-style (ecase style
                       (:display tex:display-style)
@@ -602,16 +591,12 @@ Without SCALE the formula follows the text size of the stream it lands on."
                            :style (formula-style-keyword tex-style)
                            :identity identity)))
 
-(defun math-formula (expression &key scale ink (style :display) identity label number
-                            (version +formula-format-version+))
-  "MAKE-MATH-FORMULA 的短别名：.eikon 页面与文档里写公式对象用这个。
+(defun math (expression &key scale ink (style :display) identity label number)
+  "`.eikon` 里的公式构造器：`(math (seq #\\x #\\= 1))`。
 
-`MAKE-MATH-FORMULA` 仍是 Lisp 构造器，但不再是页面操作符：旧页面写 `make-math-formula` 会得到占位，
-读入时打一次退役告警；迁移脚本见 `tools/migrate-page-dialect.py`。
-"
+`MAKE-MATH-FORMULA` 仍是 Lisp 构造器；页面与 `MAKE-LOAD-FORM` 写的是短名 `math`。"
   (make-math-formula expression :scale scale :ink ink :style style
-                     :identity identity :label label :number number
-                     :version version))
+                     :identity identity :label label :number number))
 
 ;;; ---------------------------------------------------------------------------
 ;;; A document is objects too
@@ -648,13 +633,12 @@ they move over a character."
     (unless (formula-tree-p node)
       (error "这条公式的 source 是 ~s，不是可序列化的数学节点；不能写进页面。"
              (type-of node)))
-    `(math-formula ,(node->form node)
-                        :scale ,(formula-scale object)
-                        :ink ,(api:document-value-form (formula-ink object))
-                        :label ,(formula-label object)
-                        :number ,(formula-number object)
-                        :style ,(or (formula-style object) :display)
-                        :version ,+formula-format-version+)))
+    `(math ,(node->form node)
+           :scale ,(formula-scale object)
+           :ink ,(api:document-value-form (formula-ink object))
+           :label ,(formula-label object)
+           :number ,(formula-number object)
+           :style ,(or (formula-style object) :display))))
 
 
 ;;; 这个系统直接加载时也把自己的清单登记上；EIKONAL.PACKAGE.RUNTIME 里那份声明让它
@@ -740,8 +724,8 @@ they move over a character."
 (eval-when (:load-toplevel :execute)
   (api:register-inline-resolver :math #'markdown-math-object))
 ;;; `.eikon` 页面构造器登记（EF1 §3.6）。旧的 MAKE-MATH-FORMULA 不再登记为
-;;; 页面操作符；页面与写回只认短名 MATH-FORMULA。
+;;; 页面操作符；页面与写回认短名 MATH。
 (eval-when (:load-toplevel :execute)
-  (eikonal.page:define-page-operator 'math-formula
+  (eikonal.page:define-page-operator 'math
                                      :provider :eikonal.math
                                      :documentation "造一个数学公式对象。"))

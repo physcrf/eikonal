@@ -46,7 +46,7 @@
 ;;; 1. v1 页面往返：文本、块、公式、链接、图片、嵌入文档
 ;;; ---------------------------------------------------------------------------
 
-(defparameter *formula* (eikonal.math:math-formula (eikonal.math:seq 'x #\= (eikonal.math:frac 'a 'b))))
+(defparameter *formula* (eikonal.math:math (eikonal.math:seq 'x #\= (eikonal.math:frac 'a 'b))))
 (defparameter *link* (eikonal.hyperlink:make-hyperlink "Example" "https://example.com"))
 (defparameter *image* (eikonal.image:make-image "picture.png" :alt "a picture"))
 (defparameter *embedded* (eikonal.eikon:make-embedded-document
@@ -77,8 +77,11 @@
        *saved-text*)
 (check "保存的 .eikon 是页面形式（正文短名）"
        (search "(document" *saved-text*))
-(check "嵌入文档写成短构造名 embedded-document"
-       (search "(embedded-document" *saved-text*))
+(check "嵌入文档写成短构造名 embed"
+       (search "(embed" *saved-text*))
+
+(check "链接写成短构造名 link"
+       (search "(link" *saved-text*))
 
 (defparameter *loaded* (eikonal.eikon:eikon-document-load *path*))
 (check "读回的节点数一致"
@@ -109,27 +112,145 @@
               (equal (eikonal.document:node-attributes node) '(:level 1)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 1a. 导言命令（:COMMANDS）：像 LaTeX 的 newcommand，展开成页面形式
+;;; ---------------------------------------------------------------------------
+
+(defun format-latex-of-first-formula (page)
+  (let ((element (find-if
+                  (lambda (element)
+                    (typep (if (typep element 'eikonal.document:inline-object)
+                               (eikonal.document:node-object element)
+                               element)
+                           'eikonal.math:formula))
+                  (eikonal.base:document-elements page))))
+    (and element
+         (eikonal.math:formula->latex
+          (if (typep element 'eikonal.document:inline-object)
+              (eikonal.document:node-object element)
+              element)))))
+
+(let* ((text (format nil
+                     "(preamble :version 1 :requires (\"eikonal.math\")~%
+                       :commands ((H_S (sub (accent :hat #\\H) #\\S))))~%
+                      (document (math (seq H_S #\\= 1)))~%"))
+       (page (load-text text))
+       (document (eikonal.eikon:eikon-document-from-page page))
+       (saved (write-document-text document))
+       (reloaded (load-text saved)))
+  (check "导言命令可以像符号一样在正文展开（H_S）"
+         (string= "{\\hat{H}}_{S}=1"
+                  (format-latex-of-first-formula page)))
+  (check "导言命令也可以写成调用形式（(H_S)）"
+         (string= "{\\hat{H}}_{S}=1"
+                  (format-latex-of-first-formula
+                   (load-text
+                    (format nil
+                            "(preamble :version 1 :requires (\"eikonal.math\")~%
+                              :commands ((H_S (sub (accent :hat #\\H) #\\S))))~%
+                             (document (math (seq (H_S) #\\= 1)))~%")))))
+  (check "保存保留 :commands，命令名仍是页面短名"
+         (and (search ":commands ((h_s (sub (accent :hat #\\H) #\\S)))"
+                      saved)
+              (not (search "EIKONAL.PAGE.NAMESPACE" saved))))
+  (check "保存后命令体里用到的 provider 仍在 requires"
+         (search ":requires (\"eikonal.math\")" saved))
+  (check "保存后重新载入仍得到同一个公式"
+         (string= "{\\hat{H}}_{S}=1"
+                  (format-latex-of-first-formula reloaded))))
+
+(check "带参数的导言命令"
+       (string= "\\hat{H}=1"
+                (format-latex-of-first-formula
+                 (load-text
+                  (format nil
+                          "(preamble :version 1 :requires (\"eikonal.math\")~%
+                            :commands ((hat (x) (accent :hat x))))~%
+                           (document (math (seq (hat #\\H) #\\= 1)))~%")))))
+
+(check "同名导言命令重复定义被拒绝"
+       (handler-case
+           (progn
+             (load-text
+              (format nil
+                      "(preamble :version 1 :requires ()~%
+                        :commands ((a (text \"one\")) (a (text \"two\"))))~%
+                       (document \"x\")~%"))
+             nil)
+         (eikonal.page:page-command-error () t)))
+
+(check "参数个数不对的导言命令落运行时占位"
+       (let ((object (first (eikonal.base:document-elements
+                             (load-text
+                              (format nil
+                                      "(preamble :version 1 :requires (\"eikonal.math\")~%
+                                        :commands ((hat (x) (accent :hat x))))~%
+                                       (document hat)~%"))))))
+         (and (typep object 'eikonal.document:placeholder-object)
+              (eq (eikonal.document:placeholder-object-kind object)
+                  :runtime-error))))
+
+(check "递归导言命令落运行时占位而不是栈溢出"
+       (let ((object (first (eikonal.base:document-elements
+                             (load-text
+                              (format nil
+                                      "(preamble :version 1 :requires ()~%
+                                        :commands ((a b) (b a)))~%
+                                       (document a)~%"))))))
+         (and (typep object 'eikonal.document:placeholder-object)
+              (eq (eikonal.document:placeholder-object-kind object)
+                  :runtime-error))))
+
+(check "导言命令不能占用已登记的页面操作符"
+       (handler-case
+           (progn
+             (load-text
+              (format nil
+                      "(preamble :version 1 :requires (\"eikonal.math\")~%
+                        :commands ((sub (sub #\\a 1))))~%
+                       (document \"x\")~%"))
+             nil)
+         (eikonal.page:page-command-error () t)))
+
+(check "math-formula 不再是页面操作符"
+       (not (eikonal.page:page-operator-p
+             (find-symbol "MATH-FORMULA" "EIKONAL.MATH"))))
+
+(check "block-page 不再是页面操作符"
+       (not (eikonal.page:page-operator-p
+             (find-symbol "BLOCK-PAGE" "EIKONAL.PAGE"))))
+
+(check "旧的页面构造名不再是页面操作符"
+       (and (not (eikonal.page:page-operator-p
+                  (find-symbol "HYPERLINK" "EIKONAL.HYPERLINK")))
+            (not (eikonal.page:page-operator-p
+                  (find-symbol "CROSS-REFERENCE" "EIKONAL.EIKON")))
+            (not (eikonal.page:page-operator-p
+                  (find-symbol "EMBEDDED-DOCUMENT" "EIKONAL.EIKON")))
+            (not (eikonal.page:page-operator-p
+                  (find-symbol "DOCUMENT" "EIKONAL.BASE")))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 2. 页头是强制的；旧版本不迁移
 ;;; ---------------------------------------------------------------------------
 
 (let ((path (merge-pathnames "no-requires.eikon" *dir*)))
-  (write-file path (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document \"a\")~%"))
+  (write-file path (format nil "(preamble :version 1 :requires ())~%(document \"a\")~%"))
   (check "空 requires 是合法页面"
          (string= "a"
                   (first (eikonal.eikon:eikon-document-elements
                           (eikonal.eikon:eikon-document-load path))))))
 
 (let ((path (merge-pathnames "no-header.eikon" *dir*)))
-  (write-file path "(eikonal.base:document \"a\")")
+  (write-file path "(document \"a\")")
   (signals-error "没有页头拒绝" (eikonal.eikon:eikon-document-load path) "页头"))
 
 (let ((path (merge-pathnames "old-version.eikon" *dir*)))
-  (write-file path (format nil "(preamble :version 2 :requires ())~%(eikonal.base:document \"a\")~%"))
+  (write-file path (format nil "(preamble :version 2 :requires ())~%(document \"a\")~%"))
   (signals-error "版本不是 1 拒绝" (eikonal.eikon:eikon-document-load path)
                  "版本"))
 
 (let ((path (merge-pathnames "unknown-key.eikon" *dir*)))
-  (write-file path (format nil "(preamble :version 1 :requires () :future x)~%(eikonal.base:document \"a\")~%"))
+  (write-file path (format nil "(preamble :version 1 :requires () :future x)~%(document \"a\")~%"))
   (check "未知导言键 warning 后忽略"
          (string= "a"
                   (first (eikonal.eikon:eikon-document-elements
@@ -141,7 +262,7 @@
 
 (defparameter *ro-path* (merge-pathnames "read-only.eikon" *dir*))
 (write-file *ro-path*
-            (format nil "(preamble :version 1 :requires () :read-only t)~%(eikonal.base:document \"ro\")~%"))
+            (format nil "(preamble :version 1 :requires () :read-only t)~%(document \"ro\")~%"))
 (defparameter *ro* (eikonal.eikon:eikon-document-load *ro-path*))
 (check "只读 header 进 document"
        (eikonal.editor.api:tree-document-read-only-p *ro*))
@@ -158,7 +279,7 @@
 ;;; 4. 缺 provider：占位、只读、保存保真、空壳读完即删
 ;;; ---------------------------------------------------------------------------
 
-(let* ((text (format nil "(preamble :version 1 :requires (\"eikonal.nosuch\"))~%(eikonal.base:document \"x\" (eikonal.nosuch:make-thing   \"y\"))~%"))
+(let* ((text (format nil "(preamble :version 1 :requires (\"eikonal.nosuch\"))~%(document \"x\" (eikonal.nosuch:make-thing   \"y\"))~%"))
        (page (load-text text))
        (object (second (eikonal.base:document-elements page))))
   (check "缺 provider 变成 :provider-missing 占位"
@@ -175,7 +296,7 @@
 ;;; 5. 能读不能跑：`(foo bar)` 整页 / 行内
 ;;; ---------------------------------------------------------------------------
 
-(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document \"a\" (foo bar))~%")))
+(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(document \"a\" (foo bar))~%")))
        (elements (eikonal.base:document-elements page)))
   (check "文档里有 \"a\" 和行内占位，页面正常打开"
          (and (equal (first elements) "a")
@@ -193,7 +314,7 @@
 ;;; 5a. provider 已加载但头部没声明 / 已加载但不在白名单
 ;;; ---------------------------------------------------------------------------
 
-(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document (eikonal.math:math-formula '(= x 1)))~%")))
+(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(document (eikonal.math:math '(= x 1)))~%")))
        (object (first (eikonal.base:document-elements page)))
        (condition (eikonal.document:placeholder-object-condition object)))
   (check "少声明 provider：报 page-provider-not-declared"
@@ -201,10 +322,10 @@
   (check "少声明 provider 的消息里有系统名与符号"
          (let ((text (princ-to-string condition)))
            (and (search "eikonal.math" text)
-                (search "MATH-FORMULA" text)))
+                (search "MATH" text)))
          (princ-to-string condition)))
 
-(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document (eikonal.editor.api:eval-form '(+ 1 2)))~%")))
+(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(document (eikonal.editor.api:eval-form '(+ 1 2)))~%")))
        (object (first (eikonal.base:document-elements page))))
   (check "已加载但未登记：page-operator-not-allowed，且不求值参数"
          (and (typep (eikonal.document:placeholder-object-condition object)
@@ -226,7 +347,7 @@
                                  when (member name '(:load-provider :open-with-foreign))
                                    collect name))
                      (invoke-restart :open-with-foreign))))
-    (load-text (format nil "(preamble :version 1 :requires (\"eikonal.nosuch\"))~%(eikonal.base:document (eikonal.nosuch:make-thing))~%")))
+    (load-text (format nil "(preamble :version 1 :requires (\"eikonal.nosuch\"))~%(document (eikonal.nosuch:make-thing))~%")))
   (check "缺 provider 同时提供 :load-provider 与 :open-with-foreign"
          (and (member :load-provider restart-names)
               (member :open-with-foreign restart-names))
@@ -240,7 +361,7 @@
   (declare (ignore arguments))
   (error "ef1 runtime failure"))
 (eikonal.page:define-page-operator 'ef1-runtime-failure :provider :core)
-(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document (ef1-runtime-failure 1 2))~%")))
+(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(document (ef1-runtime-failure 1 2))~%")))
        (object (first (eikonal.base:document-elements page))))
   (check "运行时失败变 :runtime-error 占位"
          (and (typep object 'eikonal.document:placeholder-object)
@@ -253,7 +374,7 @@
 
 (defvar *ef1-side-effect* nil)
 (defun ef1-side-effect () (setf *ef1-side-effect* t))
-(let ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document (ef1-side-effect))~%"))))
+(let ((page (load-text (format nil "(preamble :version 1 :requires ())~%(document (ef1-side-effect))~%"))))
   (check "未登记操作符没有执行"
          ;; 名字先 intern 到页面命名空间，命名空间里它没有函数，所以是
          ;; :unknown-operator（PF1.0 前是 CL-USER 里的 fbound 符号 ->
@@ -270,7 +391,7 @@
 (defparameter *read-eval-path* (merge-pathnames "read-eval.eikon" *dir*))
 (with-open-file (out *read-eval-path* :direction :output
                      :if-exists :supersede :external-format :utf-8)
-  (write-string "(preamble :version 1 :requires ())\n(eikonal.base:document #.(error \"reader-eval-ran\"))\n" out))
+  (write-string "(preamble :version 1 :requires ())\n(document #.(error \"reader-eval-ran\"))\n" out))
 (check "页面载入时 *READ-EVAL* 已关闭，不执行 #."
        (handler-case
            (with-open-file (in *read-eval-path* :external-format :utf-8)
@@ -342,7 +463,7 @@
        (write-page (lambda (text)
                      (write-file path
                                  (format nil "(preamble :version 1 :requires ())~%
-(eikonal.base:document ~s)~%"
+(document ~s)~%"
                                          text))))
        (document (progn (funcall write-page "before")
                         (eikonal.eikon:eikon-document-load path)))
@@ -387,7 +508,7 @@
        (loaded (eikonal.eikon:eikon-document-load path))
        (node (eikonal.document:document-node-at loaded 0)))
   (check "摘要写成 document 里的 :abstract 内容块"
-         (search "(block-page :abstract" saved))
+         (search "(block :abstract" saved))
   (check "摘要块读回仍是 :abstract 内容块"
          (and (eq (eikonal.document:node-kind node) :block)
               (eq (eikonal.document:node-block-kind node) :abstract)

@@ -106,8 +106,8 @@ api-stability.md）。出现第二个用户时先改 §1.4，再谈对外承诺�
 社区」的过渡状态。** 下面这些取舍都由它推出；要改变它，先改这一节，再改代码。
 项目的成功标准是作者自己的日常使用与可维护性，不是用户数、star 数或第三方包数量。
 
-- **不为第三方兼容性付费。** `eikonal.api` 是四个同级包与作者自己的共享边界，不是对外承诺。
-  破坏性改动直接改调用点、四个包同步升版，不保留弃用周期，也不写 shim。清单里的
+- **不为第三方兼容性付费。** `eikonal.api` 是五个同级包与作者自己的共享边界，不是对外承诺。
+  破坏性改动直接改调用点、五个包同步升版，不保留弃用周期，也不写 shim。清单里的
   `:API-VERSION` 仍保留 —— 它挡的是「包要求比核心新」的误加载，不是兼容承诺。
 - **不为假想的贡献者做流程，也不设门禁。** 不接 CI、不做多平台构建矩阵、不写
   贡献者指南、不要求「绿灯才能提交」。本地 `make test` / `make smoke` /
@@ -318,7 +318,7 @@ kind 由对应包在加载时登记。
 (document
   "第一行"
   :line
-  (math-formula (seq 'x #\= 1)))
+  (math (seq 'x #\= 1)))
 ```
 
 元素是字符串、`:line`、块与对象；对象写成自己的构造函数名加参数，由 CL 标准的
@@ -333,7 +333,7 @@ kind 由对应包在加载时登记。
 > 算符只是字符原子（这里 `#\=`），没有 relation/infix 分组：
 >
 > ```lisp
-> (eikonal.math:math-formula
+> (eikonal.math:math
 >  (eikonal.math:seq (eikonal.math:var "x") #\= 1))
 > ```
 >
@@ -423,12 +423,12 @@ package-system.md。
 包的公开入口是 `eikonal.api`；document 节点协议可以直接依赖 `eikonal.document`
 （它是 document 协议层，不是 `eikonal.base` / `editor.base` 内部系统）。CLIM 自己的
 公开 API 仍可直接用；`eikonal.base` / `eikonal.editor.base` 是内部系统，包不许引用。
-四个可安装包（markdown / pdf / ebib / latex；eikon、math、image、sketch 已在 core 仓内）
+五个可安装包（markdown / pdf / ebib / latex / loom；eikon、math、image、sketch 已在 core 仓内）
 都声明 `eikonal.api`；rich-text、hyperlink、smex 已入核，直接依赖 editor.base /
 clim。公共 API 已导出 inline-object、decoration、document 模型与 renderer 协议。
 
 **边界现状（2026-12-01）**：跨仓 `check-package-api-boundary` 已退役，`make packages`
-不再检查四个包的 `::`；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。
+不再检查五个包的 `::`；测试里仍有 7 处 `eikonal.*.base::` 作为已知债保留。
 markdown 等包直接使用 `eikonal.document` 是 document 协议依赖，不算内部边界。
 
 **分层按个人工作室口径（2026-11-07 收缩）**：`:stable` 只覆盖被两个以上包共用、

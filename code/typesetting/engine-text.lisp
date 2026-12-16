@@ -39,7 +39,9 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
                        &optional context)
   (multiple-value-bind (width ascent descent advances)
       (measure-run metrics style string)
-    (let* ((length (length string))
+    (let* ((rise (let ((value (getf context :script-rise)))
+                   (if (numberp value) value 0.0)))
+           (length (length string))
            (offsets (make-array (1+ length) :initial-element 0.0))
            (x 0.0))
       (if advances
@@ -54,8 +56,11 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
        :style style
        :context context
        :width (if advances x width)
-       :height ascent
-       :depth descent
+       :height (max 0.0 (+ ascent rise))
+       :depth (max 0.0 (- descent rise))
+       :rise rise
+       :ascent ascent
+       :descent descent
        :offsets offsets
        :node-index node-index
        :start start
@@ -82,6 +87,7 @@ guarantees PATH #() and NODE-INDEX -1."
        :string string :style style
        :width (if advances x width)
        :height ascent :depth descent
+       :ascent ascent :descent descent
        :offsets offsets :start 0 :end length
        :source source))))
 

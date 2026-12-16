@@ -185,6 +185,18 @@
   ;; engine extension: source path from the formula editor, opaque to typesetting
   (source nil))
 
+(defmethod print-object ((node node) stream)
+  "Print a node's kind and geometry instead of its whole linked subtree.
+
+A TeX node's :LINK and :LIST slots form a large linked tree; the default
+structure printer expands it without bound, so a crash backtrace or diagnostic
+that includes one node can allocate gigabytes (2026-12-16 heap exhaustion)."
+  (print-unreadable-object (node stream :type t)
+    (format stream "~a ~a x ~a"
+            (n-type node)
+            (n-width node)
+            (+ (n-height node) (n-depth node)))))
+
 ;;; --- Node constructors (tex.web §138-§165, §681, §1080) --------------------
 
 (defun new-hlist ()

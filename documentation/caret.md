@@ -154,7 +154,10 @@ side/prefix 写回——这是「移动后旧状态不残留」的保证。
   否则下一次 replay 会按旧 decoration 把光标画回旧位置。
 - **对象边界**：公式/图片是 `inline-object`；document 光标只停在对象的左右缝隙，
   不进入对象内部。公式内部的结构光标归 math（见 math-mode.md），
-  document surface 不画方块光标去盖它。
+  document surface 不画方块光标去盖它。声明 `inline-object-text-like-p` 的对象
+  （文献引用）例外：光标按显示文字逐字走，进入/退出与普通字符串一样不留额外的
+  对象边界停靠位；字符位置存在文档位置的 `INTERNAL` 里，对象自己画这一格的块光标，
+  并把该字符对应的文献信息报到 minibuffer。
 
 ## 6. 验收（2026-12-11 实测）
 

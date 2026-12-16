@@ -41,6 +41,9 @@
 (check-form "下标" '(eikonal.math:sub #\x #\i)
             "x_{i}")
 (check-form "希腊名" '#\α "\\alpha")
+;; 大小写不能折叠：\Delta 是大写 Δ，\Gamma 是大写 Γ（不是 δ / γ）。
+(check-form "大写希腊名 Delta" '#\Δ "\\Delta")
+(check-form "大写希腊名 Gamma" '#\Γ "\\Gamma")
 (check-form "关系命令" '#\≤ "\\leq")
 (check-form "文本" '(eikonal.math:text "hi there") "\\text{hi there}")
 (check-form "直立" '(eikonal.math:uprt "d") "\\mathrm{d}")

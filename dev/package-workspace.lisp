@@ -5,11 +5,11 @@
 
 (defparameter *workspace-package-names*
   '("markdown"
-    "latex" "ebib" "pdf")
+    "latex" "ebib" "pdf" "loom")
   "与 eikonal 同级 checkout 的包仓库名（不含 eikonal. 前缀）。
 
-UD3 起 eikonal.eikon、eikonal.math 与 image/sketch 都已并入 core；只剩
-markdown/latex/ebib/pdf 四个同级可安装包（P6 跨包联调的可选包）。")
+UD3 起 eikonal.eikon、eikonal.math 与 image/sketch 都已并入 core；现在是
+markdown/latex/ebib/pdf/loom 五个同级可安装包（P6 跨包联调的可选包）。")
 
 (defparameter *workspace-root*
   ;; 在 load 时算好：*LOAD-TRUENAME* 只在加载期间有值。

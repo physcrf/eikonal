@@ -123,7 +123,7 @@
                       ((null target)
                        (display-message "没有这条对话"))
                       ((null (eikonal.chat:switch-chat-session target))
-                       (display-message "上一回合还在跑，等它答完再切"))
+                       (display-message "切不了这条对话"))
                       (t
                        (eikonal.editor.chat:show-chat-session frame target)
                        (display-message "切到 ~a" label)))))))))))))

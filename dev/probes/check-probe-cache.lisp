@@ -21,7 +21,8 @@
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
 (setf (uiop:getenv "EIKONAL_RUN") "0")
-(setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring *state*))
+(setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring *state*)
+      (uiop:getenv "TMPDIR") (namestring *state*))
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 
 (handler-bind ((warning #'muffle-warning))

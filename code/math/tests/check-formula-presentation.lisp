@@ -167,10 +167,10 @@
 (defun page-ink-row-counts (presentation-p)
   (let* ((formula-1 (eikonal.math:make-math-formula
                      (eikonal.math:seq (eikonal.math:seq (eikonal.math:var "f") (eikonal.math:ldelim "(") (eikonal.math:var "x") (eikonal.math:ldelim ")")) #\= 1)
-                     :scale nil :ink nil :style :inline :version 1))
+                     :scale nil :ink nil :style :inline))
          (formula-2 (eikonal.math:make-math-formula
                      (eikonal.math:application "sin" (eikonal.math:seq (eikonal.math:var "x") #\= 1))
-                     :scale nil :ink nil :style :inline :version 1))
+                     :scale nil :ink nil :style :inline))
          (page (eikonal.base:document formula-1 :line formula-2 :line))
          (document (eikonal.base:document-from-page page))
          (pattern
@@ -205,9 +205,9 @@
 
 ;;; display 公式独占一行并居中；inline 公式仍随文字流。
 (let* ((inline (eikonal.math:make-math-formula
-                (eikonal.math:seq (eikonal.math:var "x") #\= 1) :scale nil :ink nil :style :inline :version 1))
+                (eikonal.math:seq (eikonal.math:var "x") #\= 1) :scale nil :ink nil :style :inline))
        (display (eikonal.math:make-math-formula
-                 (eikonal.math:frac (eikonal.math:var "a") (eikonal.math:var "b")) :scale nil :ink nil :style :display :version 1)))
+                 (eikonal.math:frac (eikonal.math:var "a") (eikonal.math:var "b")) :scale nil :ink nil :style :display)))
   (let* ((document (eikonal.base:document-from-page
                     (eikonal.base:document "abc" inline display "def")))
          (layout (eikonal.typesetting:typeset-document

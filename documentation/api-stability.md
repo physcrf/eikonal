@@ -26,7 +26,7 @@
 
 ## 1. 为什么只搬家、不删符号
 
-四个同级包现在从 `eikonal.editor.api` 取 GUI/命令/窗口/eval 面（这是唯一的包 API），
+五个同级包现在从 `eikonal.editor.api` 取 GUI/命令/窗口/eval 面（这是唯一的包 API），
 从 `eikonal.api` 取核心协议；`eikonal.api` 不再依赖 `eikonal.editor` / `eikonal.chat`
 （document 协议可以直接依赖
 `eikonal.document`）；删 api 导出会让它们直接断。
@@ -47,7 +47,7 @@
 | 层 | 含义 | 兼容承诺 | 谁能用 |
 | :--- | :--- | :--- | :--- |
 | `:stable` | 被两个以上同级包共用、`extending.md` 写到，或是零引用的定义/自省入口 | **冻结**：不删、不改语义；只做加法（并升 `+api-surface-version+`） | 所有包；文档示例 |
-| `:experimental` | typeset 盒协议、主题、运行时 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前四个包没有引用 |
+| `:experimental` | typeset 盒协议、主题、运行时 provider/自省细节等未来协议 | 可以改，改前在 CHANGELOG 说明 | 包要用必须在清单里显式声明；当前五个包没有引用 |
 | `:internal` | 单包私有管道（有消费者才留在这里） | 不承诺；随时可能改/删 | 只有当前唯一使用者可以引用 |
 | `:private` | 历史出口：没有同级包、文档或探针断言在用 | **不导出**，不承诺；只记录归属与回家的路 | 谁都不该引用；要重新公开先过 manifest |
 
@@ -62,7 +62,7 @@
 2. **0 个未分类**。新增导出必须同时进表（默认 `:internal` 也要写明），否则
    `check-api-surface` 失败。
 3. **共享面每个符号必须有文档字符串**。缺文档 = 没写清承诺，不能进 `:stable`。
-4. **四个同级包**可以引用 `:stable`，或只被自己引用的 `:internal`；**两个包共用
+4. **五个同级包**可以引用 `:stable`，或只被自己引用的 `:internal`；**两个包共用
    同一个 `:internal` 即失败**（要么升 `:stable`，要么拆开）。引用 `:experimental`
    一律失败。`extending.md` 仍只许引用 `:stable`。
 5. 分层变化（重新归类、增删条目）要升 `+API-SURFACE-VERSION+`（surface.lisp）；
@@ -75,14 +75,14 @@
 
 ## 3. 当前检查
 
-- `check-api-surface`：表↔导出多/少/重复、0 未分类、共享面文档、四个包只引用
+- `check-api-surface`：表↔导出多/少/重复、0 未分类、共享面文档、五个包只引用
   `:stable` 或单包私有的 `:internal`、没有两包共用一个 `:internal`、
   `extending.md` 只引用 `:stable`、`api-stability.md` 与 asd 加载、
   `api-manifest.sexp` ↔ 导出 ↔ 分层表；
 - `tools/api-manifest.py --check`（结构探针，秒级）：manifest 与 `packages.lisp`
   的 `:export` 子句、`surface.lisp` 的分层表逐符号一致；
 - `check-package-api-boundary` / `check-package-runtime`：**2026-11-23 已退役**。
-  四个包的测试里仍有 7 处 `eikonal.*.base::` 作为已知债；要恢复检查，先把它们改成
+  五个包的测试里仍有 7 处 `eikonal.*.base::` 作为已知债；要恢复检查，先把它们改成
   `eikonal.api` 的公开面，或搬到核心测试。
 
 ## 4. 怎么改
@@ -139,10 +139,10 @@ stable 后，private 由 159 降到 158。0.8.0 发布时是 v17：2026-11-23 �
 
 ## 6. 与包清单的关系
 
-四个包的 `eikonal-package.sexp` 声明 `:api-version`，由
+五个包的 `eikonal-package.sexp` 声明 `:api-version`，由
 `+runtime-api-version+` 校验。分层表不替代 API 版本：**版本号说「能不能装」，
 分层说「装了以后哪些符号可以依赖」**。升版本与重新分类是两件事，可以分开做。
-2026-11-07 的收缩只动分层，当时的运行时 API 是 13；2026-11-14 起是 **15**，四个包不改。
+2026-11-07 的收缩只动分层，当时的运行时 API 是 13；2026-11-14 起是 **15**，五个包不改。
 
 ## 7. 为什么现在收缩
 

@@ -58,6 +58,14 @@
                             请检查 eikonal-requires 头部。"
                      (too-many-placeholders-count condition)))))
 
+(define-condition page-command-error (page-form-error)
+  ((name :initarg :name :initform nil :reader page-command-error-name)
+   (detail :initarg :detail :initform nil :reader page-command-error-detail))
+  (:report (lambda (condition stream)
+             (format stream "页面命令 ~a 不能用：~a"
+                     (page-command-error-name condition)
+                     (page-command-error-detail condition)))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 操作符白名单
 ;;; ---------------------------------------------------------------------------
@@ -151,6 +159,139 @@ for functions that are defined elsewhere (core constructors such as
              (member name requires :test #'string-equal)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 导言命令（:COMMANDS）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 导言里的每个条目是一个模板：
+;;;
+;;;   (H_S (sub (accent :hat #\H) #\S))       ; 零参数
+;;;   (hat (x) (accent :hat x))               ; 一个参数
+;;;
+;;; 零参数命令可以当符号用（正文写 H_S），也可以写成调用形式（正文写 (H_S)）；
+;;; 带参数的命令写成调用形式 `(HAT #\H)`。模板的求值仍走白名单：命令只加了一层
+;;; 具名展开，没有引入新的求值能力。命令名不能覆盖已登记的页面操作符或
+;;; QUOTE / LIST 这类特殊形式，避免页面正文和导言的解释规则互相打架。
+
+(defstruct (page-command (:constructor make-page-command (name parameters body)))
+  name
+  (parameters '())
+  body)
+
+(defvar *page-commands* (make-hash-table :test #'eq)
+  "当前页面的导言命令表：名字符号 -> PAGE-COMMAND。")
+
+(defvar *page-command-expansion-stack* '()
+  "正在展开的命令名，用来拒绝直接/间接递归的导言命令。")
+
+(defparameter +page-command-reserved-names+
+  '(quote list)
+  "页面解释器自己有特殊规则的名字；导言命令不能占用它们。")
+
+(defun page-command-p (name)
+  "NAME 是不是当前页面的导言命令？"
+  (and (symbolp name)
+       (not (null (gethash name *page-commands*)))))
+
+(defun page-command (name)
+  "取当前页面的 NAME 命令；没有就 NIL。"
+  (and (symbolp name) (gethash name *page-commands*)))
+
+(defun %page-command-name-p (name)
+  (and (symbolp name)
+       (not (keywordp name))
+       (not (member name '(nil t) :test #'eq))
+       (not (member name +page-command-reserved-names+ :test #'eq))
+       (not (page-operator-p name))))
+
+(defun page-command-table (commands)
+  "把 PAGE-COMMAND 表装成一个新表；解析和加载共用这一个构造路径。"
+  (let ((table (make-hash-table :test #'eq)))
+    (dolist (command commands table)
+      (setf (gethash (page-command-name command) table) command))))
+
+(defun parse-page-commands (definitions)
+  "把导言 `:COMMANDS` 的值解析成 PAGE-COMMAND 列表。
+
+条目是 `(NAME BODY)` 或 `(NAME (PARAM…) BODY)`。名字和参数都必须是普通符号，
+参数不能重名；坏条目发 PAGE-FORM-ERROR。"
+  (unless (or (null definitions) (listp definitions))
+    (error 'page-form-error :form definitions))
+  (let ((commands '())
+        (names (make-hash-table :test #'eq)))
+    (dolist (definition definitions)
+      (unless (and (consp definition)
+                   (member (length definition) '(2 3))
+                   (symbolp (first definition)))
+        (error 'page-form-error :form definition))
+      (let* ((name (first definition))
+             (parameterized-p (= (length definition) 3))
+             (parameters (if parameterized-p (second definition) '()))
+             (body (if parameterized-p (third definition) (second definition))))
+        (unless (%page-command-name-p name)
+          (error 'page-command-error
+                 :form definition
+                 :name name
+                 :detail "名字不能是关键字、NIL/T、QUOTE/LIST 或已登记的页面操作符"))
+        (unless (and (listp parameters)
+                     (every (lambda (parameter)
+                              (and (symbolp parameter)
+                                   (not (keywordp parameter))
+                                   (not (member parameter '(nil t) :test #'eq))))
+                            parameters)
+                     (= (length parameters)
+                        (length (remove-duplicates (copy-list parameters)
+                                                   :test #'eq))))
+          (error 'page-form-error :form definition))
+        (when (nth-value 1 (gethash name names))
+          (error 'page-command-error
+                 :form definition
+                 :name name
+                 :detail "同名命令重复定义"))
+        (setf (gethash name names) t)
+        (push (make-page-command name (copy-list parameters) body)
+              commands)))
+    (nreverse commands)))
+
+(defun %page-command-arity-error (command actual)
+  (error 'page-command-error
+         :name (page-command-name command)
+         :detail (format nil "需要 ~d 个参数，实际给了 ~d 个"
+                         (length (page-command-parameters command))
+                         actual)))
+
+(defun %substitute-page-command-parameters (form command values)
+  (labels ((walk (value)
+             (cond
+               ((symbolp value)
+                (let ((position (position value
+                                          (page-command-parameters command)
+                                          :test #'eq)))
+                  (if position (nth position values) value)))
+               ((consp value)
+                (cons (walk (car value)) (walk (cdr value))))
+               ;; 字符串也是 VECTOR（STRINGP），但它是字面量，不能逐字符走；
+               ;; 否则模板里的 (uprt "S") 会被改成 (uprt #(#\S))。
+               ((and (vectorp value) (not (stringp value)))
+                (map 'vector #'walk value))
+               (t value))))
+    (walk form)))
+
+(defun %eval-page-command (command values)
+  "展开 COMMAND，用已求值的 VALUES 填参数，再按页面规则求值。
+
+递归展开是错误而不是栈溢出；命令体仍只能调用登记过的页面操作符。"
+  (let ((name (page-command-name command)))
+    (when (member name *page-command-expansion-stack* :test #'eq)
+      (error 'page-command-error
+             :name name
+             :detail "命令展开递归（自己直接或间接引用了自己）"))
+    (let ((*page-command-expansion-stack* (cons name
+                                                 *page-command-expansion-stack*)))
+      (eval-page-form
+       (%substitute-page-command-parameters (page-command-body command)
+                                            command values)))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 解释器
 ;;; ---------------------------------------------------------------------------
 
@@ -167,7 +308,7 @@ for functions that are defined elsewhere (core constructors such as
   "FORM 的可读源码文本；占位对象的 SOURCE 与写盘保真都用它。
 
 `*PACKAGE*` 用**当前读取/求值包**：页面命名空间里，页面自己的短名（`foo`、
-`math-formula`）按用户写的样子打印；不在该包里的符号才带真实包名。
+`math`）按用户写的样子打印；不在该包里的符号才带真实包名。
 `*PRINT-CIRCLE*` 保住共享结构。"
   (let ((*package* (or *package* (find-package '#:cl-user)))
         ;; 同 EIKONAL.EIKON 的写端：readably 会把 base-string 印成 #A(...)。
@@ -193,7 +334,9 @@ for functions that are defined elsewhere (core constructors such as
    :source (page-form-source form)
    :condition condition
    :kind kind
-   :provider (%page-provider-name provider)
+   ;; :CORE 不是要写进 requires 的 provider；占位对象里也不记它。
+   :provider (unless (eq provider :core)
+               (%page-provider-name provider))
    :name (and (consp form) (first form))))
 
 (defun %page-operator-provider (operator form)
@@ -249,10 +392,19 @@ for functions that are defined elsewhere (core constructors such as
   (cond
     ((%literal-page-value-p form) form)
     ((symbolp form)
-     (%page-placeholder
-      form
-      (make-condition 'unbound-variable :name form)
-      :unbound-variable nil))
+     (if (page-command-p form)
+         ;; 零参数命令可以像 LaTeX 的 \\HS 一样直接写成符号。
+         (handler-case
+             (let ((command (page-command form)))
+               (unless (null (page-command-parameters command))
+                 (%page-command-arity-error command 0))
+               (%eval-page-command command '()))
+           (error (condition)
+             (%page-placeholder form condition :runtime-error :core)))
+         (%page-placeholder
+          form
+          (make-condition 'unbound-variable :name form)
+          :unbound-variable nil)))
     ((vectorp form)
      (map 'vector #'eval-page-form form))
     ((consp form)
@@ -262,9 +414,20 @@ for functions that are defined elsewhere (core constructors such as
           (second form))
          ((eq operator 'list)
           (mapcar #'eval-page-form (rest form)))
+         ((page-command-p operator)
+          ;; 调用形式：参数按页面规则求值后再填模板。
+          (handler-case
+              (let* ((command (page-command operator))
+                     (arguments (mapcar #'eval-page-form (rest form))))
+                (unless (= (length arguments)
+                           (length (page-command-parameters command)))
+                  (%page-command-arity-error command (length arguments)))
+                (%eval-page-command command arguments))
+            (error (condition)
+              (%page-placeholder form condition :runtime-error :core))))
          ((or (not (symbolp operator)) (keywordp operator))
           ;; 数据表自求值（PF1.0）：`(:level 1)`、`("eikonal.image")` 是数据，
-          ;; 不是「CAR 为 :LEVEL/字符串的调用」。非关键字符号仍然走操作符路径，
+         ;; 不是「CAR 为 :LEVEL/字符串的调用」。非关键字符号仍然走操作符路径，
           ;; 拼错的操作符不会被静默当成数据。
           (mapcar #'eval-page-form form))
          ((eq operator 'data-ref)
@@ -324,6 +487,13 @@ for functions that are defined elsewhere (core constructors such as
                         provider))
                    (:load-provider (&optional (provider *page-current-provider*))
                      :report "加载这个 provider 后重试这一页"
+                     ;; 没有 provider 时这个重启只会把同一个形式原样再求值一次；
+                     ;; 自动恢复会反复选中它，最终耗尽控制栈（crash-4006378065）。
+                     ;; 只有确实知道缺的是哪个 provider 时才提供这个恢复项。
+                     :test (lambda (condition)
+                             (declare (ignore condition))
+                             (and provider
+                                  (not (eq provider :core))))
                      (when provider
                        (let ((system (etypecase provider
                                        (keyword (symbol-name provider))
@@ -377,6 +547,11 @@ for functions that are defined elsewhere (core constructors such as
                       ((eq operator 'quote) nil)
                       ((eq operator 'list)
                        (mapc #'walk (rest form)))
+                      ((page-command-p operator)
+                       ;; 导言命令的模板会在读入时展开；命令体里用到的 provider
+                       ;; 由写端按命令定义逐个收集（见 %writer-requires），这里只
+                       ;; 递归参数，不要求命令名是登记过的页面操作符。
+                       (mapc #'walk (rest form)))
                       ((page-operator-p operator)
                        (let ((provider (page-operator-provider operator)))
                          (unless (eq provider :core)
@@ -397,7 +572,10 @@ for functions that are defined elsewhere (core constructors such as
 `DOCUMENT-VALUE-FORM`，再收集构造形式里的操作符。"
   (let ((providers '()))
     (labels ((add (provider)
-               (when (and provider (not (eq provider :core)))
+               (when (and provider
+                          (not (eq provider :core))
+                          (not (and (stringp provider)
+                                    (string-equal provider "core"))))
                  (pushnew (%page-provider-name provider) providers
                           :test #'string-equal)))
              (walk-elements (elements)
