@@ -1,7 +1,7 @@
 ;;;; eikon.lisp — Markdown → `.eikon` 页面正文（Q1）。
 ;;;;
 ;;;; 输出是 `.eikon` 页面里的**元素源文本**（不含页头、不含外层
-;;;; `(eikonal.base:document ...)`）；调用方（wiki/ingest）自己写页头与 document 壳。
+;;;; `(document ...)`）；调用方（wiki/ingest）自己写页头与 document 壳。
 ;;;;
 ;;;; 只依赖 markdown 自己的块解析 + eikonal.page 的打印器；公式通过可注入的
 ;;;; `:math-formatter`（wiki 传 `eikonal.math:latex-string->node`）变成公式对象，
@@ -54,9 +54,9 @@
                (node-form (if (and node-form-symbol (fboundp node-form-symbol))
                               (funcall node-form-symbol node)
                               node))
-               (math-symbol (find-symbol "MATH-FORMULA" "EIKONAL.MATH")))
+               (math-symbol (find-symbol "MATH" "EIKONAL.MATH")))
           (unless math-symbol
-            (error "math formatter 返回了节点，但 EIKONAL.MATH 没有 MATH-FORMULA"))
+            (error "math formatter 返回了节点，但 EIKONAL.MATH 没有 MATH"))
           (values (%eikon-write-form
                    (list math-symbol node-form
                          :style (if display :display :inline)))
@@ -147,10 +147,10 @@
     (nreverse segments)))
 
 (defun %eikon-block-source (kind child-sources &key attributes)
-  "手工写 `(eikonal.base:block-page KIND (list ...) :attributes (list ...))`。"
+  "手工写 `(block KIND (list ...) :attributes (list ...))`。"
   (let ((*print-pretty* nil)
         (*print-case* :downcase))
-    (format nil "(eikonal.base:block-page ~s (list ~{~a~^ ~})~@[ :attributes (list ~{~s~^ ~})~])"
+    (format nil "(block ~s (list ~{~a~^ ~})~@[ :attributes (list ~{~s~^ ~})~])"
             kind
             child-sources
             (and attributes
@@ -263,7 +263,7 @@
   "Markdown TEXT → `.eikon` 页面正文源文本。
 
 返回值：(values BODY DIAGNOSTICS)。BODY 是一行一个页面元素的字符串（不含页头与
-`(eikonal.base:document ...)` 外壳）。MATH-FORMATTER 收 LaTeX 串，返回公式节点
+`(document ...)` 外壳）。MATH-FORMATTER 收 LaTeX 串，返回公式节点
 （wiki 传 `eikonal.math:latex-string->node`）；NIL 时公式保留原文并记 diagnostic。
 SLUG-FUNCTION 收标题文本，返回锚点 id；ID-PREFIX 加在 id 前。
 "

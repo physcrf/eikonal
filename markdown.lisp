@@ -3,7 +3,7 @@
 ;;;; 只服务聊天面板：把模型回答里常用的那点 Markdown 解析成「块」与「行内 run」，界面
 ;;;; （GUI 的 CHAT-DRAW-MARKDOWN）再按 run 的属性分段画。规则故意做小，不认识的一律当
 ;;;; 普通正文 —— 目标是「回答里的加粗 / 代码 / 列表 / 标题别再把标记当字面量显示」，不是
-;;;; 完整的 CommonMark，也不做 HTML。
+;;;; 完整的 CommonMark，也不做通用 HTML（只认 `<sup>` / `<sub>` 这两个上下标标签）。
 ;;;;
 ;;;; 为什么在这一层：语言中立、不依赖 CLIM，于是无窗审计（dev/audits/check-chat-markdown.lisp）
 ;;;; 能直接验解析结果，不必开窗。**转换全在本机做**，不请云端模型再转一遍。
@@ -23,7 +23,8 @@
 ;;;;   :blank    空行
 ;;;;
 ;;;; run 是 plist：:TEXT 必有；:BOLD / :ITALIC / :CODE / :STRIKETHROUGH 为真则带；
-;;;; :LINK 是 URL。属性沿解析栈继承（`**a `b` c**` 里那个代码 run 同时带 :BOLD 与 :CODE）。
+;;;; :SCRIPT 是 :SUPER 或 :SUB；:LINK 是 URL。属性沿解析栈继承（`**a `b` c**` 里那个
+;;;; 代码 run 同时带 :BOLD 与 :CODE）。
 
 (cl:in-package #:eikonal.markdown)
 
@@ -259,6 +260,35 @@
                   (write-char character buffer)
                   (write-char character raw-buffer)
                   (incf i)))))
+            ;; 行内 HTML 上下标 <sup>…</sup> / <sub>…</sub>：CommonMark 允许的原始 HTML
+            ;; 里最贴近正文语义的一对标签；解析成 :SCRIPT 属性而不是当字面量。
+            ((and (char= character #\<)
+                  (or (and (<= (+ i 5) end)
+                           (string-equal "<sup>" string :start2 i
+                                         :end2 (+ i 5)))
+                      (and (<= (+ i 5) end)
+                           (string-equal "<sub>" string :start2 i
+                                         :end2 (+ i 5)))))
+             (let* ((tag (if (string-equal "sup" string :start2 (+ i 1)
+                                           :end2 (+ i 4))
+                             "sup" "sub"))
+                    (open-length 5)
+                    (open-end (+ i open-length))
+                    (close-token (format nil "</~a>" tag))
+                    (close (search close-token string :start2 open-end
+                                   :end2 end :test #'char-equal)))
+               (if close
+                   (progn
+                     (inner open-end close
+                            (list* :script (if (string= tag "sup") :super :sub)
+                                   attributes)
+                            string
+                            (list* (cons (format nil "<~a>" tag) close-token)
+                                   wrappers))
+                     (setf i (+ close (length close-token))))
+                   (progn (write-char character buffer)
+                          (write-char character raw-buffer)
+                          (incf i)))))
             ;; 自动链接 <https://...> / <mailto:...>
             ((char= character #\<)
              (let* ((close (position #\> string :start (1+ i) :end end))
@@ -933,6 +963,9 @@ wrappers instead of canonical markers.
                  (setf body (format nil "[~a](~a)" body (getf run :link))))
                 ((getf run :link-ref)
                  (setf body (format nil "[~a][~a]" body (getf run :link-ref)))))
+          (when (getf run :script)
+            (let ((tag (if (eq (getf run :script) :sub) "sub" "sup")))
+              (setf body (format nil "<~a>~a</~a>" tag body tag))))
           (when (and apply-outer-p (getf run :strikethrough))
             (setf body (concatenate 'string "~~" body "~~")))
           (when apply-outer-p
@@ -1134,4 +1167,3 @@ change rendering; callers preserve the source line/block instead."
                                  (markdown-md-serialize-block
                                   block :prefer-source prefer-source)))))))
     (string-right-trim '(#\Newline) text)))
-

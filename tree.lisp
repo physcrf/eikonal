@@ -579,7 +579,8 @@ nodes, so no source-offset bookkeeping is needed."
                        :link (getf attributes :link)
                        :link-ref (getf attributes :link-ref)
                        :image (getf attributes :image)
-                       :math (getf attributes :math))
+                       :math (getf attributes :math)
+                       :script (getf attributes :script))
                  runs)))
         (:line-break (push (list :line t) runs))
         (t (setf ok nil))))
@@ -598,18 +599,24 @@ nodes, so no source-offset bookkeeping is needed."
                       (code (getf attributes :code))
                       (bold (getf attributes :bold))
                       (italic (getf attributes :italic))
-                      (strike (getf attributes :strikethrough)))
-                 (cond
-                   (code (format out "`~a`" text))
-                   (link (format out "[~a](~a)" text link))
-                   (t (let ((body (markdown-md-escape-text text)))
-                        (when strike
-                          (setf body (format nil "~~*~a*~~" body)))
-                        (when italic
-                          (setf body (format nil "*~a*" body)))
-                        (when bold
-                          (setf body (format nil "**~a**" body)))
-                        (write-string body out))))))))))))
+                      (strike (getf attributes :strikethrough))
+                      (script (getf attributes :script))
+                      (body
+                        (cond
+                          (code (format nil "`~a`" text))
+                          (link (format nil "[~a](~a)" text link))
+                          (t (let ((body (markdown-md-escape-text text)))
+                               (when strike
+                                 (setf body (format nil "~~*~a*~~" body)))
+                               (when italic
+                                 (setf body (format nil "*~a*" body)))
+                               (when bold
+                                 (setf body (format nil "**~a**" body)))
+                               body)))))
+                 (when script
+                   (let ((tag (if (eq script :sub) "sub" "sup")))
+                     (setf body (format nil "<~a>~a</~a>" tag body tag))))
+                 (write-string body out)))))))))
 
 (defun tree-code-content (block &key indent)
   "代码块 BLOCK 的子节点 → 文本（行间换行）；INDENT 为真时每行补四格缩进。

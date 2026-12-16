@@ -174,7 +174,7 @@ UD1 Stage 2.4：blocks 只是解析缓存，不是内容真相；结构命令靠
 ;;;
 ;;; Markdown 的源码是真相：document 是源码的投影，结构命令改源码 span，未编辑区域
 ;;; 逐字保留。能力集合包含行内标记与块结构，但不含 :INLINE.OBJECT —— 任意对象是
-;;; eik mode 的事；链接和图片单独列出，因为它们有明确的 Markdown 写法。
+;;; eikon-mode 的事；链接和图片单独列出，因为它们有明确的 Markdown 写法。
 ;;; ---------------------------------------------------------------------------
 
 (defmethod mode-document-capabilities ((mode markdown-mode))

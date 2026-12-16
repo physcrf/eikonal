@@ -8,6 +8,8 @@ core 的 `eikonal.eikon:eikon-document`，不再有 markdown 专属文档类。
 
 - source / document 两种模式共用同一 document 模型；source 模式字节保真，预览用临时
   `eikonal.document:simple-document`。
+- 行内 `<sup>…</sup>` / `<sub>…</sub>` 解析为 text-run `:script :super` / `:sub`，
+  其余 HTML 仍按普通文本处理（见 `markdown.lisp` 头部规则）。
 - 表格结构操作统一走 core 的 `table-insert-row` / `table-insert-column` /
   `table-delete-row` / `table-delete-column` / `table-sort-rows`，操作标准
   `:table` / `:table-row` / `:table-cell` 块；本包不再保留树表格命令。

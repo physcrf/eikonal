@@ -60,7 +60,7 @@
          body))
 
 (let* ((body (convert (format nil "| a | b |~%|---|---|~%| 1 | 2 |")))
-       (wrapped (format nil "(eikonal.base:document ~a)" body))
+       (wrapped (format nil "(eikonal.page:document ~a)" body))
        (form (read-from-string wrapped)))
   (check "表格 → table/row/cell 嵌套"
          (and (contains ":table" body)
@@ -70,7 +70,7 @@
          body)
   (check "输出是可读的页面形式"
          (and (consp form)
-              (eq (first form) 'eikonal.base:document))
+              (eq (first form) 'eikonal.page:document))
          (format nil "~s" (first form))))
 
 ;;; ---------------------------------------------------------------------------
@@ -79,7 +79,7 @@
 
 (let ((body (convert (format nil "A $x^2$ B $$\\frac{a}{b}$$ C \\(\\alpha\\) D \\[\\beta\\] E"))))
   (check "行内 $...$ → 公式对象"
-         (and (contains "math-formula" body)
+         (and (contains "eikonal.math:math " body)
               (contains ":style :inline" body))
          body)
   (check "展示 $$...$$ → :display"
@@ -93,7 +93,7 @@
 (let ((body (convert (format nil "Code `$x$` and \\$5 and $x$"))))
   (check "行内 code 里的 $ 不解析"
          (and (contains "\"Code `$x$` and $5 and \"" body)
-              (contains "math-formula" body))
+              (contains "eikonal.math:math " body))
          body))
 
 (multiple-value-bind (body diagnostics)
@@ -122,7 +122,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (let* ((body (convert (format nil "A $x^2$ B")))
-       (form (read-from-string (format nil "(eikonal.base:document ~a)" body)))
+       (form (read-from-string (format nil "(eikonal.page:document ~a)" body)))
        (page (eval form))
        (document (eikonal.page:document-from-page page))
        (objects (eikonal.document:document-objects document)))

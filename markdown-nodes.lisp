@@ -36,7 +36,7 @@ against the message's directory.  Direct callers get a fresh empty context.")
                            (and link
                                 (not (or (getf run :bold) (getf run :italic)
                                          (getf run :code) (getf run :strikethrough)
-                                         image))))
+                                         image (getf run :script)))))
                          (object
                            (cond
                              (image
@@ -58,9 +58,11 @@ against the message's directory.  Direct callers get a fresh empty context.")
                         :attributes (when heading-level
                                       (list :heading-level heading-level))))
                       (plain-link-p
-                       (eikonal.document:make-text-run
+                     (eikonal.document:make-text-run
                         (getf run :text)
                         :attributes (append (list :link link)
+                                            (when (getf run :script)
+                                              (list :script (getf run :script)))
                                             (when heading-level
                                               (list :heading-level heading-level)))))
                       (t
@@ -74,6 +76,8 @@ against the message's directory.  Direct callers get a fresh empty context.")
                                             (when (getf run :code) '(:code t))
                                             (when (getf run :strikethrough)
                                               '(:strikethrough t))
+                                            (when (getf run :script)
+                                              (list :script (getf run :script)))
                                             (when image
                                               (list :image image))
                                             (when link
