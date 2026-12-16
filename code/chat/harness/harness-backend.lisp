@@ -13,7 +13,7 @@
 ;;;              eikonal 另外用驱动的 EXTRA-ROWS 接缝补挂 subagent 一族（`subagent` /
 ;;;              `subagent-fork` / `send-message` / `interrupt-agent` / `list-agents` 等工具），
 ;;;              见 INSTALL-DELEGATION-ROWS。workflow 那边 port 没有上游的 JS engine；
-;;;              eikonal 补的是**原生顺序 workflow**（`workflow` 工具，见 RUN-WORKFLOW），
+;;;              顺序 `workflow` 工具由 harness 提供原生实现，eikonal 只负责挂载；
 ;;;              不是 dsh 的脚本运行时。
 ;;;   :MINIMAL   minimal 档的树：持久 shell 一个工具的最小组合。没有 goal/计划/待办，
 ;;;              回合结束不会有任何自动续跑 —— 只做「问一句答一句」时用它更轻。
@@ -174,14 +174,12 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
   (let ((answerer (getf deployment :answerer))
         (approval (getf deployment :approval))
         (surface (getf deployment :surface))
-        (workflow-tool (getf deployment :workflow-tool))
         (action-space-guard (getf deployment :action-space-guard))
         (persona-guard (getf deployment :persona-guard))
         (mode-prompt-guard (getf deployment :mode-prompt-guard)))
     (when answerer (ignore-errors (funcall answerer)))
     (when approval (ignore-errors (funcall approval)))
     (when surface (ignore-errors (funcall surface)))
-    (when workflow-tool (ignore-errors (funcall workflow-tool)))
     (when action-space-guard (ignore-errors (funcall action-space-guard)))
     (when persona-guard
       (handler-case (funcall persona-guard) (error () nil)))
@@ -463,6 +461,23 @@ sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这
       (:minimal (eikonal.harness.boot.minimal:resolve-config options))
       (:standard (eikonal.harness.boot.standard-driver:resolve-config options)))))
 
+(defun harness.compact-threshold-percent (backend)
+  "自动压缩的压力阈值，整数百分比；后端能解出配置就给，解不出给 NIL。
+
+  聊天状态行用它决定「上下文N%」什么时候变红。它必须读**实际生效的**驱动配置
+  （含调用方的 CONFIG-OVERRIDES），不能写死 80：Eikonal 把阈值降到 0.2 之后，
+  20% 左右压缩就会介入，旧显示要等到 80% 才红，中间那段完全看不出来。
+  没有显式阈值时沿用 compaction-basic 的上游缺省 0.8。"
+  (let* ((config (ignore-errors
+                   (harness.driver.config
+                    (harness.chat.backend.profile backend)
+                    (list :config-overrides
+                          (harness.chat.backend.config-overrides backend)))))
+         (policy (getf config :compaction-policy))
+         (ratio (or (getf policy :threshold-ratio) 0.8)))
+    (and (numberp ratio) (plusp ratio)
+         (min 100 (round (* 100.0 ratio))))))
+
 (defun harness.driver.boot-tree (profile config)
   "按 PROFILE 挂起 CONFIG 那棵树，返回 (VALUES CTX TREE-PATH)。
 
@@ -482,4 +497,3 @@ sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这
   (ecase profile
     (:minimal (eikonal.harness.boot.minimal:dispose-tree ctx path))
     (:standard (eikonal.harness.boot.standard-driver:dispose-tree ctx path))))
-

@@ -94,7 +94,7 @@
          (format nil "~s" (typing state)))
   (check "键入 a 后没有 pending-text" (zerop (length (pending-text state)))
          (format nil "~s" (pending-text state)))
-  (let ((result (eikonal.math:formula-editor-finalize-typing state)))
+  (let ((result (eikonal.math::commit-formula-token state)))
     (check "a 的边界确认返回 :VALUE" (eq result :value)
            (format nil "~s" result))
     (check "a 的边界确认结束这段 token（typing 清空）"
@@ -122,7 +122,7 @@
 
 (let ((state (fresh-state)))
   (typed state "foo")
-  (eikonal.math:formula-editor-finalize-typing state)
+  (eikonal.math::commit-formula-token state)
   (check-core-clean "foo 边界确认后" state)
   (check "foo 边界确认后是符号 FOO"
          (and (symbolp (expression-of state))
@@ -147,7 +147,7 @@
 (let ((state (fresh-state)))
   (typed state "cos")
   (check-core-clean "cos 键入中（延后模板）" state)
-  (eikonal.math:formula-editor-finalize-typing state)
+  (eikonal.math::commit-formula-token state)
   (check "cos 边界确认后 typing 清空" (zerop (length (typing state)))
          (format nil "~s" (typing state)))
   (check-core-clean "cos 边界确认后" state))
@@ -190,12 +190,12 @@
   (typed state "a+p")
   (check "a+p 键入中允许 typing=p" (string= "p" (typing state))
          (format nil "~s" (typing state)))
-  (eikonal.math:formula-editor-finalize-typing state)
+  (eikonal.math::commit-formula-token state)
   (check-core-clean "a+p 边界确认后" state))
 
 (let ((state (fresh-state)))
   (typed state "a mod b")
-  (eikonal.math:formula-editor-finalize-typing state)
+  (eikonal.math::commit-formula-token state)
   (check-core-clean "a mod b 词运算符后" state)
   (check "a mod b 是词运算符结构"
          (search "MOD" (format nil "~s" (expression-of state)))
@@ -220,7 +220,7 @@
 
 (let ((state (fresh-state)))
   (typed state "cos")
-  (eikonal.math:formula-editor-finalize-typing state)
+  (eikonal.math::commit-formula-token state)
   (eikonal.math:formula-editor-backspace state)
   (check-core-clean "cos 模板退格后" state))
 
@@ -230,7 +230,7 @@
 
 (let ((state (fresh-state)))
   (typed state "text")
-  (eikonal.math:formula-editor-finalize-typing state)
+  (eikonal.math::commit-formula-token state)
   (check "text 模板安装后 typing 为空" (zerop (length (typing state)))
          (format nil "~s" (typing state)))
   (check "text 模板安装后 text-entry 指向内容格"

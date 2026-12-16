@@ -186,35 +186,56 @@ CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。
 (defvar *chat-summary-worker* nil
   "那条后台生成线程；第一条请求到来时起，之后一直活着等队列。")
 
+(defvar *chat-summary-stop* nil
+  "进程退出时置位，让后台生成线程退出等待循环（见 CHAT-SUMMARY-SHUTDOWN）。")
+
 (defun chat-summary-failed-recently-p (message)
   "在锁里调：这条消息是不是刚刚失败过（还没到重试时间）。"
   (let ((at (gethash message *chat-summary-failed-at*)))
     (and at (<= (- (get-universal-time) at) +chat-summary-retry-seconds+))))
 
 (defun chat-summary-worker-loop ()
-  "后台线程的主循环：从队列取一条、调提供方、写回缓存 / 记失败，再取下一一条。"
-  (loop
-    (let ((job (bt:with-lock-held (*chat-summary-lock*)
-                 (loop while (null *chat-summary-queue*)
-                       do (bt:condition-wait *chat-summary-wakeup* *chat-summary-lock*))
-                 (pop *chat-summary-queue*))))
-      (destructuring-bind (message . context) job
-        (let ((summary (ignore-errors (funcall (chat-summary-provider) message))))
-          (if (and (stringp summary)
-                   (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return) summary))))
-              (chat-summary-store message
-                                  (string-trim '(#\Space #\Tab #\Newline #\Return) summary)
-                                  context)
-              (chat-summary-note-failure message)))))))
+  "后台线程的主循环：从队列取一条、调提供方、写回缓存 / 记失败，再取下一一条。
+
+*CHAT-SUMMARY-STOP* 置位后退出等待循环；进程收尾不该被一条没有工作的线程拖住。"
+  (loop until *chat-summary-stop*
+        do (let ((job (bt:with-lock-held (*chat-summary-lock*)
+                        (loop while (and (null *chat-summary-queue*)
+                                         (not *chat-summary-stop*))
+                              do (bt:condition-wait *chat-summary-wakeup*
+                                                    *chat-summary-lock*))
+                        (when *chat-summary-stop*
+                          (return-from chat-summary-worker-loop nil))
+                        (pop *chat-summary-queue*))))
+             (destructuring-bind (message . context) job
+               (let ((summary (ignore-errors (funcall (chat-summary-provider) message))))
+                 (if (and (stringp summary)
+                          (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return) summary))))
+                     (chat-summary-store message
+                                         (string-trim '(#\Space #\Tab #\Newline #\Return) summary)
+                                         context)
+                     (chat-summary-note-failure message)))))))
 
 (defun start-chat-summary-worker ()
   "确保那条后台线程活着（已经活着就什么都不做），返回它。"
   (bt:with-lock-held (*chat-summary-lock*)
+    (setf *chat-summary-stop* nil)
     (unless (and *chat-summary-worker* (bt:thread-alive-p *chat-summary-worker*))
       (setf *chat-summary-worker*
             (bt:make-thread #'chat-summary-worker-loop
                             :name "eikonal chat summary"))))
   *chat-summary-worker*)
+
+(defun chat-summary-shutdown ()
+  "进程收尾：让后台摘要线程退出等待并 join 它；重复调用安全。"
+  (bt:with-lock-held (*chat-summary-lock*)
+    (setf *chat-summary-stop* t)
+    (bt:condition-notify *chat-summary-wakeup*))
+  (let ((worker *chat-summary-worker*))
+    (when (and worker (bt:thread-alive-p worker))
+      (ignore-errors (bt:join-thread worker))))
+  (setf *chat-summary-worker* nil)
+  t)
 
 (defun chat-summary-store (message summary context)
   "把生成好的 SUMMARY 记到 MESSAGE 上，并叫界面登记的回调去重画（回调在锁外调）。
@@ -239,14 +260,6 @@ CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。
 ;;; ---------------------------------------------------------------------------
 ;;; 对外的两个读法
 ;;; ---------------------------------------------------------------------------
-
-(defun chat-summary-cached (message)
-  "这条消息已经生成好的总结；还没生成 / 生成失败就是 NIL。**不触发**任何生成。
-
-界面重画时先问它；审计用它验缓存。"
-  (when message
-    (bt:with-lock-held (*chat-summary-lock*)
-      (gethash message *chat-summary-cache*))))
 
 (defun chat-message-summary (message &key context)
   "这条消息的总结：已有就返回它；没有就排一次队并返回 NIL（生成好之后走回调通知）。
@@ -273,12 +286,3 @@ CHAT-REGISTER-SUMMARY-UPDATED-HOOK（界面传 frame，好知道重画哪个窗�
                      nil)))
         (when enqueued
           (start-chat-summary-worker))))))
-
-(defun chat-summary-clear ()
-  "清空总结缓存、待办与失败记录（审计用；不动那条后台线程）。"
-  (bt:with-lock-held (*chat-summary-lock*)
-    (clrhash *chat-summary-cache*)
-    (clrhash *chat-summary-pending*)
-    (clrhash *chat-summary-failed-at*)
-    (setf *chat-summary-queue* '()))
-  t)

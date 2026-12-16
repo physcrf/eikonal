@@ -74,8 +74,8 @@
            (and names
                 (null (intersection '(%text %content %source %string %body %buffer-text)
                                    names)))))
-  (check "buffer 的 annotations 是 decorations 的投影"
-         (eikonal.document:document-annotations-projection-p buffer))
+  (check "buffer 的 annotations 不是投影（span 唯一存储）"
+         (not (eikonal.document:document-annotations-projection-p buffer)))
   (check "simple-document 的 annotations 不是投影"
          (not (eikonal.document:document-annotations-projection-p
                (eikonal.document:make-simple-document
@@ -247,8 +247,8 @@
            (format nil "index=~s plain=~s"
                    stale (length (eikonal.document:document-plain-text tree))))))
 
-;; 7b. text-buffer 的 annotations 是 decorations 的投影；编辑路径还写
-;; %ANNOTATIONS 槽就是第二份（死）存储，编辑一次就会复活。
+;; 7b. text-buffer 的 span 唯一存储是 annotations；decorations 是它的
+;; (行, 列) 投影，不再是第二份可写列表。
 (let* ((buffer (eikonal.base:make-text-buffer-from-string "alpha beta")))
   (eikonal.document:document-add-annotation
    buffer
@@ -259,13 +259,19 @@
   (eikonal.document:document-insert
    buffer (eikonal.document:make-document-position 0 0)
    (list (eikonal.document:make-text-run "X")))
-  (check "buffer 的 %annotations 槽保持空（decorations 是唯一存储）"
-         (null (slot-value buffer 'eikonal.document::%annotations))
-         (format nil "projected=~d stored=~s"
-                 (length (eikonal.document:document-annotations buffer))
+  (check "buffer 的 annotations 存在 %annotations 槽（唯一存储）"
+         (= 1 (length (slot-value buffer 'eikonal.document::%annotations)))
+         (format nil "stored=~s"
                  (slot-value buffer 'eikonal.document::%annotations)))
-  (check "投影仍然给出编辑后的 annotation（内容没丢）"
-         (= 1 (length (eikonal.document:document-annotations buffer)))))
+  (check "annotations 仍随编辑平移（内容没丢）"
+         (= 1 (length (eikonal.document:document-annotations buffer))))
+  (check "decorations 从 annotations 投影（行/列随编辑平移）"
+         (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+           (and decoration
+                (= 0 (eikonal.base:decoration-start-line decoration))
+                (= 7 (eikonal.base:decoration-start-column decoration))
+                (= 0 (eikonal.base:decoration-end-line decoration))
+                (= 11 (eikonal.base:decoration-end-column decoration))))))
 
 ;; 7c. §0.5 的 :BUILDER 行必须有生产者：chat 投影 document 带 provenance，
 ;; GUI 的只读 session 按 provenance 选 :builder。

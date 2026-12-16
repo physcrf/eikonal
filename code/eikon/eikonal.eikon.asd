@@ -1,10 +1,8 @@
 ;;;; eikonal.eikon — eikonal 全量文档模式（.eikon）。
 ;;;;
-;;;; 普通运行时包：通过 EIKONAL.API 注册文件格式、模式与命令；核心不引用本包。
-;;;; 公式来自 math 包，链接对象来自 core 的 hyperlink 组件；图片对象原先是对等的
-;;;; image 包，MG1 起随本包分发（系统名仍是 eikonal.image，源码在 image/），
-;;;; SK2 起 sketch 也收进 image 子系统（源码 image/sketch/，系统定义
-;;;; eikonal.sketch.asd 在包根），eikon 只做文档级组合。
+;;;; core 内的 eikonal 文档栈：通过 EIKONAL.API 注册文件格式、模式与命令。
+;;;; 公式来自 math 子系统，链接对象来自 core 的 hyperlink 组件，图片/sketch 来自
+;;;; image 子系统；eikon 只做文档级组合，不依赖这些内容子系统。
 (defsystem "eikonal.eikon"
   :version "1.0.0"
   :license "BSD"

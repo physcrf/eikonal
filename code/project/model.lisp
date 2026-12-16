@@ -4,8 +4,7 @@
 ;;; The records are structs, not a CLOS hierarchy: this is a read-only projection
 ;;; of ASDF plus file heads, and every field is either copied from ASDF or parsed
 ;;; once.  The layer table is deliberately explicit (path prefix -> layer); it
-;;; never guesses from file contents and is kept in sync with
-;;; documentation/systems.md by hand when a directory moves.
+;;; never guesses from file contents and changes only when a directory moves.
 (cl:in-package #:eikonal.project)
 
 ;;; ---------------------------------------------------------------------------
@@ -182,9 +181,8 @@ Accepts relative strings (resolved against ROOT) and absolute pathnames."
   "Explicit directory-prefix table, and the single source of layer facts.
 
 A prefix with :EXTERNAL marks a vendored tree that participates in dependency
-boundaries but not in the file index.  `documentation/systems.md` and
-`documentation/project-index.sexp` are both generated from this table by
-`dev/tools/gen-project-index.lisp`; there is no second copy to keep in sync.")
+boundaries but not in the file index.  This table is the single source of
+layer facts; no generated index is kept in the tree.")
 
 (defun project-layer-names ()
   "Layer names in display order: first appearance in +PROJECT-LAYERS+.

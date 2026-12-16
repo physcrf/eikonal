@@ -1,0 +1,15 @@
+{
+  "id": "real-editor-act-schema",
+  "kind": "repo",
+  "mode": "repair",
+  "timeout": 300,
+  "check": "check.sh",
+  "requires_repo": true,
+  "base_commit": "c03fa56a",
+  "probe": "dev/probes/check-editor-act-schema.lisp",
+  "note": "Real editor-act regression: base c03fa56a plus the current working-tree support files, with only harness-devtools.lisp restored from the base commit; verify-run finish fields are missing there and present/optional in the current tree.",
+  "overlay_current": true,
+  "revert": [
+    "code/chat/harness/harness-devtools.lisp"
+  ]
+}

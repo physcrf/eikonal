@@ -33,43 +33,9 @@ surface 的点击先经过这里，再决定交给 `INLINE-OBJECT-CLICK` 还是�
 (defun %canonical-document-position (document position)
   "把 POSITION 折成规范的 document 位置；越界或非法位置报 boundary error。
 
-块内位置（路径多于一层）只做校验、不折行尾：块里的 `offset == run 长度` 是合法光标
-（在那一行末尾打字），不能按扁平规则挪到下一个节点（UD1 4.1）。
-"
-  (let ((path (doc:document-position-path position)))
-    (when (> (length path) 1)
-      (return-from %canonical-document-position
-        (handler-case
-            (doc:document-position-from-path
-             document path (doc:document-position-offset position))
-          (doc:document-boundary-error ()
-            (error 'doc:document-boundary-error
-                   :document document :position position))))))
-  (let* ((index (doc:document-position-index position))
-         (offset (doc:document-position-offset position))
-         (count (doc:document-node-count document)))
-    (cond
-      ((= index count)
-       (unless (zerop offset)
-         (error 'doc:document-boundary-error :document document
-                                             :position position))
-       (doc:make-document-position count 0))
-      ((or (< index 0) (> index count))
-       (error 'doc:document-boundary-error :document document :position position))
-      (t
-       (let ((node (doc:document-node-at document index)))
-         (cond
-           ((typep node 'doc:text-run)
-            (let ((length (length (doc:node-text node))))
-              (cond ((or (minusp offset) (> offset length))
-                     (error 'doc:document-boundary-error :document document
-                                                         :position position))
-                    ((= offset length)
-                     (doc:make-document-position (1+ index) 0))
-                    (t position))))
-           ((zerop offset) position)
-           (t (error 'doc:document-boundary-error :document document
-                                               :position position))))))))
+规则由 DOCUMENT-POSITION-CANONICAL 唯一决定：所有深度都把 run 末尾折成同一个
+容器里的下一个缝隙。base 不再维护第二套“块内不折”的规则。"
+  (doc:document-position-canonical document position))
 
 (defun %canonical-document-range (document range)
   "把 RANGE 的两端都折成规范位置，并确认 START 不晚于 END。"
@@ -152,4 +118,3 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
                                 :operation operation
                                 :node node
                                 :capability (document-node-capability node)))))))))
-

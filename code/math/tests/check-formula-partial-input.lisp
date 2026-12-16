@@ -21,8 +21,9 @@
 
 
 
-;; These checks cover the paired-FENCE input path.  The development default is
-;; now literal one-key delimiters; see CHECK-FORMULA-LITERAL-DELIMITERS.
+;; These checks cover the paired-FENCE input path, which is the TeXmacs-style
+;; default.  The literal one-key path is audited by
+;; CHECK-FORMULA-LITERAL-DELIMITERS with the variable explicitly set to NIL.
 (setf eikonal.math:*formula-auto-pair-delimiters-p* t)
 
 (defun fresh-state ()
@@ -280,6 +281,49 @@
          (and (equal (eikonal.math:formula-expression
                       (eikonal.math:formula-edit-state-formula state))
                      '(frac x (empty)))
+              (equal (eikonal.math:formula-edit-state-path state) '(0)))))
+
+;; TeXmacs 的 M-n / M-a / M-b：取反、上脚本、下脚本。
+(let* ((formula (eikonal.math:make-math-formula 'x))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil)
+  (eikonal.math:formula-editor-wrap state :neg)
+  (check "M-n 的模型动作：取反 + 焦点进内容"
+         (and (equal (eikonal.math:formula-expression
+                      (eikonal.math:formula-edit-state-formula state))
+                     '(neg x))
+              (equal (eikonal.math:formula-edit-state-path state) '(0)))))
+
+(let* ((formula (eikonal.math:make-math-formula 'x))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil)
+  (eikonal.math:formula-editor-wrap state :above)
+  (check "M-a 的模型动作：上脚本 + 焦点进脚本槽"
+         (and (equal (eikonal.math:formula-expression
+                      (eikonal.math:formula-edit-state-formula state))
+                     '(above (empty) x))
+              (equal (eikonal.math:formula-edit-state-path state) '(0)))))
+
+(let* ((formula (eikonal.math:make-math-formula 'x))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil)
+  (eikonal.math:formula-editor-wrap state :below)
+  (check "M-b 的模型动作：下脚本 + 焦点进脚本槽"
+         (and (equal (eikonal.math:formula-expression
+                      (eikonal.math:formula-edit-state-formula state))
+                     '(below (empty) x))
+              (equal (eikonal.math:formula-edit-state-path state) '(0)))))
+
+(multiple-value-bind (formula state)
+    (selected-state (eikonal.math:plus (eikonal.math:var "a")
+                                       (eikonal.math:var "b"))
+                    '(0) '(1))
+  (declare (ignore formula))
+  (eikonal.math:formula-editor-wrap-selection state :above)
+  (check "M-a 在选区上包住共同父式"
+         (and (equal (eikonal.math:formula-expression
+                      (eikonal.math:formula-edit-state-formula state))
+                     '(above (empty) (+ a b)))
               (equal (eikonal.math:formula-edit-state-path state) '(0)))))
 
 (report-audit :label "公式部分结构/结构键")

@@ -166,3 +166,73 @@
                                             :name "Show chat document"
                                             :command-table global-table) ()
   "用户入口：把当前会话显示成 document 窗口。")
+
+;;; ---------------------------------------------------------------------------
+;;; 手动压缩当前会话的模型上下文
+;;; ---------------------------------------------------------------------------
+
+(defun chat-compact-request (frame)
+  "请后端手动压缩 FRAME 当前会话的模型上下文；启动成功返回 T。
+
+压缩本身是一次摘要模型请求，不能占着 frame 线程跑：命令线程只记下「正在压缩」并
+起一个后台线程；结果回来后作为一条系统消息写进对话区并排队重画。压缩期间
+`CHAT-SESSION-COMPACTING-P` 挡住新回合（见 CHAT-BEGIN-TURN），避免和 agent 的
+maintenance 阶段抢同一份日志。"
+  (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (backend (and session (eikonal.chat:chat-session-backend session))))
+    (cond
+      ((null session)
+       (display-message "还没有对话。")
+       nil)
+      ((null backend)
+       (display-message "当前会话没有后端，不能压缩。")
+       nil)
+      ((eq (eikonal.chat:chat-session-state session) :running)
+       (display-message "上一回合还在跑，等它结束再压缩。")
+       nil)
+      ((eikonal.chat:chat-session-compacting-p session)
+       (display-message "正在压缩上下文，等它完成。")
+       nil)
+      (t
+       (setf (eikonal.chat:chat-session-compacting-p session) t)
+       (eikonal.chat:chat-append-message
+        session :system "正在压缩上下文……" :kind :text)
+       (refresh-chat-transcript frame :force-follow t)
+       (handler-case
+           (progn
+             (eikonal.clim.sys:make-process
+              (lambda ()
+                (let ((*standard-output* (make-broadcast-stream))
+                      (*error-output* (make-broadcast-stream)))
+                  (with-turn-thread-error-boundary (session)
+                    (unwind-protect
+                         (handler-case
+                             (multiple-value-bind (text error-p)
+                                 (eikonal.chat:chat-backend-compact backend session)
+                               (eikonal.chat:chat-append-message
+                                session :system text
+                                :kind (if error-p :error :text)
+                                :error-p (and error-p t))
+                               (ignore-errors
+                                 (queue-chat-refresh frame :full t)))
+                           (error (condition)
+                             (ignore-errors
+                               (eikonal.chat:chat-append-message
+                                session :system
+                                (format nil "压缩失败：~a" condition)
+                                :kind :error :error-p t)
+                               (queue-chat-refresh frame :full t))))
+                      (setf (eikonal.chat:chat-session-compacting-p session) nil)))))
+              :name "eikonal chat compact")
+             t)
+         (error (condition)
+           (setf (eikonal.chat:chat-session-compacting-p session) nil)
+           (display-message "压缩没有启动：~a" condition)
+           nil))))))
+
+(eikonal.editor.base:define-user-command
+    (chat-compact :name "Compact the chat context"
+                  :command-table global-table)
+    ()
+  "手动压缩当前会话的模型上下文（即使还没到自动阈值）。"
+  (chat-compact-request eikonal.clim:*application-frame*))

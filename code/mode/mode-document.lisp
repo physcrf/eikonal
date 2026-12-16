@@ -8,7 +8,7 @@
 ;;;
 ;;; 一个 mode 同时是它的文档的**能力边界**：允许哪些节点、允许哪些操作、怎么
 ;;; 解析/序列化、用哪个 surface。命令层不认具体 mode 类，只问能力关键字
-;;; （见 documentation/archive/2026-12-archive-batch14.tar.gz §3）。
+;;; （见 documentation/mode-system.md）。
 ;;;
 ;;; 能力是**允许集合**，不是 UI 提示：SESSION-EDIT 在执行前用
 ;;; MODE-ALLOWS-OPERATION-P 检查，不满足就报 DOCUMENT-OPERATION-NOT-ALLOWED，
@@ -170,4 +170,3 @@ core 只知道通用的 `:INLINE.OBJECT`，不再硬编码 :LINK / :IMAGE。"
 (defmethod mode-allows-operation-p ((mode null) operation &key node)
   (%mode-allows-document-operation-p
    +default-document-capabilities+ operation node))
-

@@ -16,7 +16,6 @@
                 #:document-read-only-p
                 #:eval-page-elements
                 #:eval-page-form
-                #:make-document-page
                 #:page-error
                 #:page-form-error
                 #:page-form-error-form
@@ -183,6 +182,7 @@
                 #:hook-p
                 #:hook-name
                 #:hook-documentation
+                #:hook-signature
                 #:hook-entries
                 #:hook-local-entries
                 #:hook-functions
@@ -195,6 +195,7 @@
                 #:clear-hook
                 #:run-hook
                 #:run-hook-for-buffer
+                #:hook-summary-string
                 #:before-read-hook
                 #:after-read-hook
                 #:before-save-hook
@@ -298,6 +299,7 @@
                 #:mode-lighter
                 #:mode-name
                 #:mode-parent
+                #:mode-dependencies
                 #:mode-priority
                 #:mode-source
                 #:mode-state-class
@@ -346,12 +348,6 @@
                 #:document-position-paragraph-next
                 #:document-position-paragraph-prev
                 #:add-decoration
-                #:adjust-decorations-for-deletion
-                #:adjust-decorations-for-insertion
-                #:adjust-decorations-for-line-join
-                #:adjust-decorations-for-line-split
-                #:adjust-decorations-for-region-deletion
-                #:adjust-decorations-for-string-insertion
                 #:buffer-decorations
                 #:clear-decorations
                 #:consume-decoration-change
@@ -366,11 +362,6 @@
                 #:decorations
                 #:line-decoration-list
                 #:make-decoration
-                #:map-decorations
-                #:map-position-after-line-join
-                #:map-position-after-line-split
-                #:map-position-after-region-deletion
-                #:map-position-after-string-insertion
                 #:note-decoration-change
                 #:remove-decorations-with-tag
                 #:replace-decorations
@@ -383,7 +374,6 @@
                 #:buffer-text-nodes-p
                 #:*text-document-node-edit*
                 #:buffer-fragment
-                #:capture-buffer-decorations
                 #:clear-buffer-text
                 #:document-cursor
                 #:document-cursor-boundary-error
@@ -406,7 +396,6 @@
                 #:make-text-buffer-from-string
                 #:make-text-document-from-stream
                 #:make-text-document-from-string
-                #:map-buffer-decorations
                 #:text-buffer
                 #:text-buffer-from-stream
                 #:text-buffer-site
@@ -498,12 +487,6 @@
    #:line-decoration-list
    #:decoration-attributes-at
    #:decoration-covers-p
-   #:adjust-decorations-for-insertion
-   #:adjust-decorations-for-string-insertion
-   #:adjust-decorations-for-deletion
-   #:adjust-decorations-for-region-deletion
-   #:adjust-decorations-for-line-split
-   #:adjust-decorations-for-line-join
    ;; Undo/redo: primitive edits go into the open document transaction;
    ;; C-_ walks document history only.
    #:with-undo-suppressed
@@ -566,6 +549,7 @@
    #:mode-priority
    #:mode-lighter
    #:mode-parent
+   #:mode-dependencies
    #:mode-variables
    #:mode-command-table
    #:mode-hook
@@ -673,7 +657,6 @@
    #:ensure-document-accepts-page-elements
    #:document-page-incompatible
    ;; Public page-codec surface (the eikon package uses it for its own format):
-   #:make-document-page
    #:document-elements
    #:document-read-only-p
    #:text-run-elements
@@ -837,6 +820,7 @@
    #:hook-p
    #:hook-name
    #:hook-documentation
+   #:hook-signature
    #:hook-entries
    #:hook-local-entries
    #:hook-functions
@@ -849,6 +833,7 @@
    #:clear-hook
    #:run-hook
    #:run-hook-for-buffer
+   #:hook-summary-string
    ;; File/buffer lifecycle hooks (see HOOKS.LISP).
    #:before-read-hook
    #:after-read-hook

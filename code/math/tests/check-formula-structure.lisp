@@ -127,6 +127,10 @@
 
 ;; 结构光标属于 view state：这个 view 指向公式才画；另一个 view / 预览 /
 ;; 帮助窗口没有这个状态，就不画。同一个对象不被状态污染。
+;; visible-p 还要求 view 的 document caret 带 INTERNAL（光标确实在公式里）；
+;; 这个审计没有文档，手动放一个带 INTERNAL 的 caret 代表“光标在公式内”。
+(setf (eikonal.editor.api:view-state-caret *view-state*)
+      (eikonal.editor.api:make-document-position 0 0 #(1 0 0)))
 (check "这个 view 的结构光标可见"
        (eikonal.math:formula-editor-visible-p *edit-state* *formula*))
 (let ((other-view (eikonal.editor.api:make-view-state)))

@@ -10,6 +10,10 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
+(let ((state (uiop:ensure-directory-pathname (uiop:getenv "EIKONAL_STATE_DIR"))))
+  (when (uiop:directory-exists-p state)
+    (uiop:delete-directory-tree state :validate t)))
+
 (defvar *checks* 0)
 (defvar *failures* 0)
 (defun check (name ok &optional detail)
@@ -58,6 +62,84 @@
          (eikonal.editor.platform:record-source-checkpoint a)
          (check "未 armed 的记录被忽略"
                 (zerop (getf (eikonal.editor.platform:%revert-last-turn) :restored))))
+    (ignore-errors (uiop:delete-directory-tree dir :validate t))))
+
+;;; Generation directories are named "1", "2", ..., "10"; the newest one must
+;;; be chosen numerically, never by namestring order ("9" > "10").
+(let* ((dir (merge-pathnames "eikonal-source-checkpoint-order/"
+                             (uiop:temporary-directory)))
+       (path (merge-pathnames "ordered.lisp" dir)))
+  (ensure-directories-exist path)
+  (unwind-protect
+       (progn
+         (loop for i from 1 to 10
+               do (write-text path (format nil "(defun a () :turn-~d-before)~%" i))
+                  (eikonal.editor.platform:begin-source-checkpoint-turn)
+                  (eikonal.editor.platform:record-source-checkpoint path)
+                  (write-text path (format nil "(defun a () :turn-~d-after)~%" i))
+                  (eikonal.editor.platform:end-source-checkpoint-turn))
+         (let ((result (eikonal.editor.platform:%revert-last-turn)))
+           (check "10 回合后回滚到第 10 回合"
+                  (search ":turn-10-before" (read-text path))
+                  (format nil "restored=~a" (getf result :restored)))))
+    (ignore-errors (uiop:delete-directory-tree dir :validate t))))
+
+;;; A new process starts its in-image counter at 0, but the checkpoint root
+;;; survives.  A new turn must get a fresh generation, not generation 1 again
+;;; (whose snapshot would be stale).
+(let* ((old-state (uiop:getenv "EIKONAL_STATE_DIR"))
+       (state (merge-pathnames "eikonal-source-checkpoint-restart/"
+                               (uiop:temporary-directory)))
+       (dir (merge-pathnames "eikonal-source-checkpoint-restart-files/"
+                             (uiop:temporary-directory)))
+       (path (merge-pathnames "restart.lisp" dir)))
+  (ensure-directories-exist path)
+  (unwind-protect
+       (progn
+         (when (uiop:directory-exists-p state)
+           (uiop:delete-directory-tree state :validate t))
+         (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring state))
+         (write-text path (format nil "(defun a () :session1-before)~%"))
+         (eikonal.editor.platform:begin-source-checkpoint-turn)
+         (eikonal.editor.platform:record-source-checkpoint path)
+         (write-text path (format nil "(defun a () :session1-after)~%"))
+         (eikonal.editor.platform:end-source-checkpoint-turn)
+         ;; Simulate a restart: the image counter is back at 0, state dir stays.
+         (setf (symbol-value
+                (find-symbol "*SOURCE-CHECKPOINT-GENERATION*"
+                             "EIKONAL.EDITOR.PLATFORM"))
+               0)
+         (write-text path (format nil "(defun a () :session2-before)~%"))
+         (eikonal.editor.platform:begin-source-checkpoint-turn)
+         (eikonal.editor.platform:record-source-checkpoint path)
+         (write-text path (format nil "(defun a () :session2-after)~%"))
+         (eikonal.editor.platform:end-source-checkpoint-turn)
+         (eikonal.editor.platform:%revert-last-turn)
+         (check "重启后的新回合不复用旧 generation 快照"
+                (search ":session2-before" (read-text path))
+                (read-text path)))
+    (setf (uiop:getenv "EIKONAL_STATE_DIR") old-state)
+    (ignore-errors (uiop:delete-directory-tree state :validate t))
+    (ignore-errors (uiop:delete-directory-tree dir :validate t))))
+
+;;; The disk snapshot stays the disk content while the optional buffer snapshot
+;;; carries unsaved buffer text separately.
+(let* ((dir (merge-pathnames "eikonal-source-checkpoint-buffer-snapshot/"
+                             (uiop:temporary-directory)))
+       (path (merge-pathnames "buffer-text.lisp" dir)))
+  (ensure-directories-exist path)
+  (unwind-protect
+       (progn
+         (write-text path (format nil "(defun a () :disk-before)~%"))
+         (eikonal.editor.platform:begin-source-checkpoint-turn)
+         (eikonal.editor.platform:record-source-checkpoint
+          path :snapshot-text (format nil "(defun a () :buffer-before)~%"))
+         (write-text path (format nil "(defun a () :disk-after)~%"))
+         (eikonal.editor.platform:end-source-checkpoint-turn)
+         (eikonal.editor.platform:%revert-last-turn)
+         (check "显式 buffer 快照不覆盖磁盘快照"
+                (search ":disk-before" (read-text path))
+                (read-text path)))
     (ignore-errors (uiop:delete-directory-tree dir :validate t))))
 
 (format t "~&@@@ B6-SOURCE-CHECKPOINT checks=~d failures=~d~%" *checks* *failures*)

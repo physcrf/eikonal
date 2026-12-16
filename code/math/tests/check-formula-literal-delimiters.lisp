@@ -1,10 +1,11 @@
-;;; 审计：开发期的逐字定界符输入（不自动配对）。
+;;; 审计：逐字定界符输入（`*FORMULA-AUTO-PAIR-DELIMITERS-P*` 设成 NIL）。
 ;;;
 ;;;   sbcl --non-interactive --load check-formula-literal-delimiters.lisp
 ;;;
-;;; `*FORMULA-AUTO-PAIR-DELIMITERS-P*` 默认 NIL：`(` 只插入一个 `(LDELIM "(")` 原子，
-;;; 不会同时生成一个看不见的 `)`；闭括号也只由用户按键产生。这样调试输入引擎时可
-;;; 以逐键观察 `f`、`f(`、`f(x`、`f(x)` 的中间态。变量设 T 时仍走旧的配对 FENCE。
+;;; TeXmacs 数学模式默认自动配对，本实现也以 T 为默认；这个文件显式把它设成 NIL，
+;;; 覆盖逐键路径：`(` 只插入一个 `(LDELIM "(")` 原子，不会同时生成一个看不见的 `)`；
+;;; 闭括号也只由用户按键产生。这样调试输入引擎时可以逐键观察 `f`、`f(`、`f(x`、
+;;; `f(x)` 的中间态。变量设 T 时仍走配对 FENCE。
 (cl:in-package #:cl-user)
 
 (defparameter *tests-directory*
@@ -33,7 +34,14 @@
              (eikonal.math:formula-edit-state-formula state))
             state)))
 
-(check "开发期默认关闭自动配对"
+(check "TeXmacs 式自动配对默认开启"
+       (not (null eikonal.math:*formula-auto-pair-delimiters-p*))
+       (format nil "~s" eikonal.math:*formula-auto-pair-delimiters-p*))
+
+;; 本文件专门覆盖逐字定界符路径；显式关掉自动配对。
+(setf eikonal.math:*formula-auto-pair-delimiters-p* nil)
+
+(check "逐字模式显式关闭自动配对"
        (null eikonal.math:*formula-auto-pair-delimiters-p*)
        (format nil "~s" eikonal.math:*formula-auto-pair-delimiters-p*))
 

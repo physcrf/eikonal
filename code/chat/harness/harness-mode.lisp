@@ -20,9 +20,9 @@
 ;;;   :document      3 = EM2 的产品文档档：editor + editor-present + editor-act；
 ;;;                  同时藏掉 bash/write/edit/apply_patch/pty（harness 面），
 ;;;                  模式 prompt 换成文档事务/revision/undo/save。
-;;;   :repair        10 = 修一个已报告 bug 的窄面：editor + editor-present +
+;;;   :repair        11 = 修一个已报告 bug 的窄面：editor + editor-present +
 ;;;                  editor-act + lisp-inspect + lisp-eval + lisp-load + lisp-source +
-;;;                  run-test + run-probe + repair-verify。EM1 S2；不挂
+;;;                  run-test + run-probe + repair-verify + bug。EM1 S2；不挂
 ;;;                  lisp-build/run-audit/eval。repair-verify 是 EM3 S2 的一键验收
 ;;;                  （HEAD/父提交/回归），不是第二个 run-probe。
 ;;;
@@ -31,15 +31,11 @@
 ;;; `%install-editor-tools` **实际注册成功**的名字，不是硬编码的注册名单——桥没装时
 ;;; 名字本来就不在表里，硬编码的名单会让 restrict 报 restrict-unknown-global-tools。
 ;;;
-;;; 限制挂在树根的 `agent/created` 监听上，而不是只限制主 agent：
-;;;
-;;;   * 主 agent、resume、子代理（subagent）创建都会经过 agent-registry-announce，
-;;;     事件沿作用域链向上，根上的监听因此全收得到；
-;;;   * `tool-runtime-restrict` 只过滤作用域**继承**到的层，子 agent 的作用域链里
-;;;     没有父 agent 的 restriction（create-scope 不绑父链），所以必须逐个 agent 限制，
-;;;     否则子代理就是逃逸口；
-;;;   * 监听抛错会让创建回滚（agent/created 的失败语义），于是 restrict 失败 =
-;;;     这个 agent 建不出来，不会出现「限制没装上但 agent 照跑」。
+;;; 限制的主路径是 CHAT-BACKEND-OPEN 在创建/续聊返回后直接调用
+;;; `restrict-agent-action-space`。`agent/created` 发在 agent 自己的 carrier 上，
+;;; 树根监听在实测中看不到 chat agent；该监听保留为 best-effort。每个 agent 建出来后
+;;; 还会记下 allow set；执行前 `tools/pre-execute` 用 per-agent allow set，缺失时回落
+;;; 部署 allow set，所以漏装 restrict 也不会退化成无限制。
 ;;;
 ;;; 已知边界（fail-open）：限制装好之后才注册进全局层的工具不在 deny 里，因此仍然可见。
 ;;; 注册顺序（先注册平台工具、再建 agent）因此是契约的一部分，见 §3.2 与
@@ -415,7 +411,7 @@ minimal 档没有持久化，事件只留在内存会话里，不影响本进程
 ;;; 调用。软预算不够，`:repair` 走 `run-turn` 的 `:max-steps` / `:max-tokens`：
 ;;; 到顶时 harness 以 `:budget` 收尾，不再开下一步。0 是「不设上限」。
 ;;;
-;;; 默认 150 steps、token cap 关闭（0）。2026-12-11 的 S5/S6 隔离 clone 对照里，
+;;; 默认 40 steps / 5 分钟一段、token cap 关闭（0），最长由自动续段补到约 120 steps。2026-12-11 的 S5/S6 隔离 clone 对照里，
 ;;; 100 steps 的 cap 在「probe 已绿、还没提交」时把回合截断；放宽到 150 后同一个
 ;;; 任务在 122 steps 完成并提交（127 calls / 206k）。150 是上限不是目标，简单 bug
 ;;; 仍只跑 10–20 步。200k token 的实测会在第 9 步就触发：
@@ -424,8 +420,9 @@ minimal 档没有持久化，事件只留在内存会话里，不影响本进程
 ;;; 口径；默认 token cap 因此关掉，step cap 才是可比较的预算。要硬压 token 就显式
 ;;; 设 EIKONAL_REPAIR_MAX_TOKENS，并接受可能没修完就收尾。
 
-(defparameter +repair-max-steps-default+ 150)
+(defparameter +repair-max-steps-default+ 40)
 (defparameter +repair-max-tokens-default+ 0)
+(defparameter +repair-max-wall-ms-default+ 300000)
 
 (defun %repair-budget-value (name default)
   "读 NAME 的正整数；没设/空用 DEFAULT，0 表示不设上限（NIL），写坏报错。"
@@ -442,12 +439,17 @@ minimal 档没有持久化，事件只留在内存会话里，不影响本进程
     (if (zerop value) nil value)))
 
 (defun repair-turn-budgets (mode)
-  "MODE 为 :REPAIR 时返回 (:max-steps N :max-tokens M)，其它模式 NIL。
+  "MODE 为 :REPAIR 时返回 (:max-steps N :max-tokens M :max-wall-ms W)，其它模式 NIL。
 
-N 或 M 可以为 NIL（该维度不设上限）。每次发回合时读环境变量，改值不用重建树。
+每个维度可以为 NIL（不设上限）；每次发回合时读环境变量，改值不用重建树。
+默认 40 步 / 5 分钟是一段的预算，不是任务目标：小 bug 在一段内收口；更长的任务
+由 `:budget-continue-limit'（默认 2）自动续段，最多约 120 步 / 15 分钟。要把
+第一段放宽或收紧，设 `EIKONAL_REPAIR_MAX_STEPS'；0 关闭该维度的上限。
 "
   (when (eq mode :repair)
     (list :max-steps (%repair-budget-value
                       "EIKONAL_REPAIR_MAX_STEPS" +repair-max-steps-default+)
           :max-tokens (%repair-budget-value
-                       "EIKONAL_REPAIR_MAX_TOKENS" +repair-max-tokens-default+))))
+                       "EIKONAL_REPAIR_MAX_TOKENS" +repair-max-tokens-default+)
+          :max-wall-ms (%repair-budget-value
+                        "EIKONAL_REPAIR_MAX_WALL_MS" +repair-max-wall-ms-default+))))

@@ -13,7 +13,7 @@
   (ql:quickload "eikonal.eikon" :silent t))
 
 (defun page-source (body &key (version 1))
-  (format nil ";;; eikonal-version: ~a~%;;; eikonal-requires: ~%;;; eikonal-title: red-team~%(eikonal.base:document ~a)~%"
+  (format nil "(preamble :version ~a :requires () :title \"red-team\")~%(eikonal.base:document ~a)~%"
           version body))
 
 (defun parse-page (source)

@@ -188,6 +188,28 @@
 (define-user-command (describe-symbol :from com-describe-symbol :name "Describe symbol" :command-table global-table) ()
   "用户入口：描述一个符号（C-h o）。")
 
+(defun help-hook-name-candidates ()
+  (mapcar (lambda (hook)
+            (string-downcase (symbol-name (base:hook-name hook))))
+          (base:all-hooks)))
+
+(define-internal-command (com-describe-hook :name "Describe hook"
+                 :command-table global-table) ()
+  "描述一个钩子：签名、文档与 handler 列表。"
+  (with-help-errors (:label "描述钩子失败")
+    (let ((name (help-read-name "Describe hook: " (help-hook-name-candidates))))
+      (when name
+        (let ((hook (base:find-hook name)))
+          (unless hook
+            (help-out-missing-note name "钩子"))
+          (when hook
+            (help-show-topic (list :hook hook))))))))
+
+(define-user-command (describe-hook :from com-describe-hook
+                                    :name "Describe hook"
+                                    :command-table global-table) ()
+  "用户入口：描述一个钩子（签名、文档、handler 列表）。")
+
 (define-user-command (describe-key :from com-describe-key :name "Describe key" :command-table global-table) ()
   "用户入口：描述一个按键绑定（C-h k）。")
 
@@ -212,4 +234,3 @@
 
 (define-user-command (eikonal.editor.platform:apropos-symbols :from com-apropos :name "Apropos" :command-table global-table) ()
   "用户入口：按正则/子串找所有符号。")
-

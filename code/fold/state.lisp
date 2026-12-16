@@ -12,12 +12,34 @@
 (defclass fold-state ()
   ((table :initarg :table
           :initform (make-fold-state-table #'eq :key)
-          :reader fold-state-table))
+          :reader fold-state-table)
+   ;; 版本号只在内容真的变化时取下一个全局值。版面缓存用它做折叠指纹，不必每次
+   ;; 都把 key 打印成字符串再排序（大文档/聊天转录上那会变成每键一次的热路径）。
+   (version :initform nil :accessor %fold-state-version))
   (:documentation
    "一组折叠项的展开状态。默认键按 EQ 比较，空状态 = 全部收着。
 
    状态对象的身份有意义：不同视图可以各拿一个，互不影响；同一个状态对象共享状态。
    键取稳定对象（例如消息对象本身），不要拿每次重画都会新建的临时值。"))
+
+(defvar *fold-state-version-counter* 0
+  "全局递增的折叠状态版本号；每次内容/状态变化取下一个值。")
+
+(defun next-fold-state-version ()
+  (incf *fold-state-version-counter*))
+
+(defun fold-state-version (state)
+  "STATE 的便宜版本号；状态对象身份和内容变化都换一个新值。
+
+用整数而不是打印/排序 key：布局每次缓存检查都要问这个指纹，构造它必须 O(1)。
+第一次问时给状态分配一个唯一版本，所以新建状态与其后修改都不会撞号。弱表的
+GC 丢键不算 API 修改，不在这里换版本；版面用的 block-fold state 是 :WEAKNESS NIL。"
+  (check-type state fold-state)
+  (or (%fold-state-version state)
+      (setf (%fold-state-version state) (next-fold-state-version))))
+
+(defun %bump-fold-state-version (state)
+  (setf (%fold-state-version state) (next-fold-state-version)))
 
 (defun make-fold-state (&key (test #'eq) (weakness :key))
   "造一个空状态：TEST 默认 EQ，WEAKNESS 默认 :KEY（SBCL 上消息被回收时状态一起消失）。
@@ -39,9 +61,13 @@
   (and (gethash key (fold-state-table state)) t))
 
 (defmethod (setf fold-expanded-p) (expanded (state fold-state) key)
-  (if expanded
-      (setf (gethash key (fold-state-table state)) t)
-      (remhash key (fold-state-table state)))
+  (let ((table (fold-state-table state)))
+    (if expanded
+        (unless (gethash key table)
+          (setf (gethash key table) t)
+          (%bump-fold-state-version state))
+        (when (remhash key table)
+          (%bump-fold-state-version state))))
   (and expanded t))
 
 (defun toggle-fold (state key)
@@ -74,7 +100,10 @@
 
 (defun fold-state-clear (state)
   "忘掉 STATE 里所有展开记录（回到全部收着），返回 STATE。"
-  (clrhash (fold-state-table state))
+  (let ((table (fold-state-table state)))
+    (when (plusp (hash-table-count table))
+      (clrhash table)
+      (%bump-fold-state-version state)))
   state)
 
 (defun fold-expanded-keys (state)

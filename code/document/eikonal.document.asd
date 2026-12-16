@@ -67,7 +67,11 @@
                              ;; CM3 T4: nested same-container replace/insert/delete.
                              (:file "nested-edit")
                              ;; CM3 T5: content text vs rendered text.
-                             (:file "text-projection"))))
+                             (:file "text-projection")
+                             ;; CM3: annotation endpoints on split/merged runs.
+                             (:file "annotation-spans")
+                             ;; DI1: path-aware invariant checker regressions.
+                             (:file "invariants"))))
   :perform (test-op (operation component)
              (declare (ignore operation component))
              (unless (uiop:symbol-call :eikonal.document.tests :run-document-tests)

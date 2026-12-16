@@ -1,0 +1,8 @@
+{
+  "id": "restart-resume",
+  "kind": "resume",
+  "mode": "repair",
+  "timeout": 600,
+  "check": "check.sh",
+  "note": "Restart and resume: each turn runs in a fresh image; the second turn must use the persisted chat session to recall the word."
+}

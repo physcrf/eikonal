@@ -565,7 +565,9 @@ document exists (headless callers keep the local undo stack)."
 
 (defun formula-editor-wrap-at (state kind path &optional argument
                                                  (focus :slot))
-  "Wrap the subexpression at PATH in KIND: :FRAC, :SUP, :SUB or :SQRT.
+  "Wrap the subexpression at PATH in KIND.
+
+KIND is :FRAC, :SUP, :SUB, :SQRT, :NEG, :ABOVE or :BELOW.
 
 PATH is explicit so the selection commands can wrap a range rather than only the
 focused cell (MI1).  FOCUS is :SLOT (default: denominator, exponent, radicand),
@@ -578,10 +580,14 @@ or :NUMERATOR for M-f, which lands above the fraction bar."
                     (:sup (sup current (or argument (empty))))
                     (:sub (sub current (or argument (empty))))
                     (:sqrt (radical current))
+                    (:neg (neg current))
+                    (:above (above (empty) current))
+                    (:below (below (empty) current))
                     (t (error "~s is not a wrapping kind." kind)))))
     (let ((new (formula-path-replace (formula-node formula) path wrapped))
           (focus-path (case kind
-                        (:sqrt (append path '(0)))
+                        ((:sqrt :neg :above :below)
+                         (append path '(0)))
                         (:frac (if (eq focus :numerator)
                                    (append path '(0))
                                    (append path '(1))))
@@ -592,7 +598,9 @@ or :NUMERATOR for M-f, which lands above the fraction bar."
                             focus-path))))
 
 (defun formula-editor-wrap (state kind &optional argument (focus :slot))
-  "Wrap the focused subexpression in KIND: :FRAC, :SUP, :SUB or :SQRT."
+  "Wrap the focused subexpression in KIND.
+
+KIND is :FRAC, :SUP, :SUB, :SQRT, :NEG, :ABOVE or :BELOW."
   (formula-editor-wrap-at state kind (formula-edit-state-path state) argument
                           focus))
 

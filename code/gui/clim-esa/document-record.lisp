@@ -69,21 +69,14 @@ history 根记录会递归移动子记录并刷新各自的 band 索引，所以
       ;; 「旧滚动 - 新滚动」。
       (let ((delta (- (document-surface-content-record-scroll pane) scroll)))
         (unless (zerop delta)
-          ;; 平移 history 根一次：复合记录的 position setter 递归移动子记录并刷新
-          ;; band 索引。块记录必须有真 ink（见 typeset-block-record 的 default
-          ;; initargs），否则 gs-ink-mixin 会拿 NIL region 调 TRANSFORM-REGION。
-          (let ((moved (or (document-surface-content-wrapper pane) history)))
-            (multiple-value-bind (x y)
-                (eikonal.clim:output-record-position moved)
-              (setf (eikonal.clim:output-record-position moved)
-                    (values x (+ y delta))))
-            (unless (eq moved history)
-              (dolist (child (coerce (eikonal.clim:output-record-children history) 'list))
-                (unless (eq child moved)
-                  (multiple-value-bind (cx cy)
-                      (eikonal.clim:output-record-position child)
-                    (setf (eikonal.clim:output-record-position child)
-                          (values cx (+ cy delta))))))))
+          ;; 一次移动 history 根：compound position setter 在 in-moving-p 内递归
+          ;; 移动 wrapper、presentation 兄弟及子记录，band 索引只在最后重建一次。
+          ;; 块记录必须有真 ink（见 typeset-block-record 的 default initargs），
+          ;; 否则 gs-ink-mixin 会拿 NIL region 调 TRANSFORM-REGION。
+          (multiple-value-bind (x y)
+              (eikonal.clim:output-record-position history)
+            (setf (eikonal.clim:output-record-position history)
+                  (values x (+ y delta))))
           (setf (document-surface-content-record-scroll pane) scroll))))
     history))
 

@@ -56,7 +56,12 @@ def main() -> int:
     rows: list[tuple[str, int, dict[str, int]]] = []
     totals = {name: 0 for name in PATTERNS}
     for path in lisp_files():
-        text = (ROOT / path).read_text(encoding="utf-8", errors="replace")
+        source = ROOT / path
+        # git ls-files 仍列出工作区已删、未暂存的文件；跳过缺失文件，
+        # 与 check-focus-port-writes.py / check-focus-binding-legacy.py 一致。
+        if not source.is_file():
+            continue
+        text = source.read_text(encoding="utf-8", errors="replace")
         counts = {name: len(pattern.findall(text)) for name, pattern in PATTERNS.items()}
         if sum(counts.values()):
             rows.append((path, sum(counts.values()), counts))

@@ -435,7 +435,7 @@ history。懒建；active pane 是唯一 active context。")
                                          :display-function 'display-editor-info)))
       (setf (frame-editor-info eikonal.clim:*application-frame*) pane)
       pane))
-   ;; 迷你缓冲换成聊天族（族换、字号仍按正文那档，见 MINIBUFFER-TEXT-STYLE）。
+   ;; 迷你缓冲用界面族（字号仍按正文那档，见 MINIBUFFER-TEXT-STYLE）。
    (minibuffer (eikonal.clim:make-pane 'minibuffer-pane
                                        :width *window-width*
                                        :text-style (minibuffer-text-style))))

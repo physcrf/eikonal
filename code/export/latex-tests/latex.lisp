@@ -47,7 +47,7 @@
   (let* ((page (write-page
                 "chapter.eikon"
                 (with-output-to-string (out)
-                  (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
+                  (format out "(preamble :version 1 :requires ())~%")
                   (format out "(eikonal.base:document~%")
                   (format out "  (eikonal.base:block-page :heading (list ~s) :attributes (list :heading-level 1))~%"
                           "EX1 LaTeX")

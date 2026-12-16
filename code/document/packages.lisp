@@ -129,6 +129,7 @@
    #:make-block-span-annotation-mapper
    #:make-paths-drop-annotation-mapper
    #:document-annotations
+   #:document-replace-annotations
    #:document-annotations-projection-p
    #:document-add-annotation
    #:document-clear-annotations
@@ -182,6 +183,7 @@
    #:annotation-attributes
    #:make-annotation
    #:annotation-empty-p
+   #:insertion-endpoint-advances-p
    #:annotation-covers-p
    #:annotation-attributes-at
    #:trim-annotation

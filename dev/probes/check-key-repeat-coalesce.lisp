@@ -1,12 +1,15 @@
-;;; check-key-repeat-coalesce.lisp --- SDL 自动重复的 keydown 不能无限堆积。
+;;; check-key-repeat-coalesce.lisp --- CM4.4: SDL 自动重复按计数合并，keyup 清空。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-key-repeat-coalesce.lisp
 ;;;
-;;; 用户 2026-12-14「光标移动……松手之后还可能滑行」。frame 线程被一条命令/一次重画
-;;; 占住时，SDL 线程仍会不断把按住方向键产生的 repeat keydown 放进 CLIM 事件队列；
-;;; 手松开后队列里剩下的重复键继续移动光标，看起来就是滑行。这里在 frame 线程里
-;;; 塞 10 个 repeat keydown、睡半秒让 SDL 线程全部排进队列，再数队列里同键的
-;;; key-press：只应留下一个（其余被丢弃），不能是 10 个。
+;;; 合同：
+;;;   - 同一个键的 repeat keydown 在事件队列里只留一个 key-press，repeat-count 累加；
+;;;   - keyup 清掉纯 repeat 事件；若事件含原始 keydown，保留一次原始按键；
+;;;   - 命令层按 repeat-count 执行命令，每一步与一次一格命令相同。
+;;;
+;;; 用户 2026-12-14「光标移动……松手之后还可能滑行」；旧实现直接丢 repeat 事件，
+;;; 慢帧时会掉移动速度。这里在 frame 线程里推开 10 个 repeat keydown，再检查计数、
+;;; keyup 清理和命令执行次数。
 ;;;
 ;;; 手动探针，不进 make test。
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
@@ -29,6 +32,7 @@
 (defvar *process* nil)
 (defvar *out* nil)
 (defvar *error* nil)
+(defvar *probe-repeat-counter* 0)
 
 (defun wait-until (predicate &key (seconds 30))
   (loop repeat (round (* seconds 100)) until (funcall predicate) do (sleep 0.01))
@@ -36,13 +40,21 @@
 
 (cl:in-package #:eikonal.editor.base)
 
-(defun probe-key-press-count (frame key-name)
+(defun probe-key-press-summary (frame key-name)
   (let* ((sheet (eikonal.clim:frame-top-level-sheet frame))
-         (queue (eikonal.clim:sheet-event-queue sheet)))
-    (count-if (lambda (event)
-                (and (typep event 'eikonal.clim:key-press-event)
-                     (eql (eikonal.clim:keyboard-event-key-name event) key-name)))
-              (eikonal.clim:queue-head queue))))
+         (queue (eikonal.clim:sheet-event-queue sheet))
+         (events (loop for event in (eikonal.clim:queue-head queue)
+                       when (and (typep event 'eikonal.clim:key-press-event)
+                                 (eql (eikonal.clim:keyboard-event-key-name event)
+                                      key-name))
+                         collect event))
+         (first (first events)))
+    (list :count (length events)
+          :repeat (and first (eikonal.clim:key-press-event-repeat-count first))
+          :auto (and first (eikonal.clim:key-press-event-auto-repeat-p first)))))
+
+(define-internal-command (com-probe-repeat-count :command-table global-table) ()
+  (incf cl-user::*probe-repeat-counter*))
 
 (define-internal-command (com-probe-key-repeat :command-table global-table) ()
   (setf cl-user::*out* nil cl-user::*error* nil)
@@ -50,16 +62,54 @@
       (let* ((frame eikonal.clim:*application-frame*)
              (sheet (eikonal.clim:frame-top-level-sheet frame))
              (mirror (eikonal.clim:sheet-direct-mirror sheet))
-             (scancode (eikonal.sdl2:scancode-key-to-value :scancode-down))
-             (keycode (eikonal.sdl2:get-key-from-scancode scancode)))
-        (let ((before (probe-key-press-count frame :down)))
-          (dotimes (i 10)
-            (eikonal.clim.sdl2::%push-key mirror :keydown keycode scancode 0 1 1))
-          ;; Let the SDL loop consume the pushed events while the frame thread is busy.
+             (scancode (eikonal.clim.sdl3.bindings:scancode-key-to-value
+                        :scancode-down))
+             (keycode (eikonal.clim.sdl3.bindings:get-key-from-scancode
+                       scancode 0 1)))
+        (flet ((keydown (repeat)
+                 (eikonal.clim.sdl3::%push-key
+                  mirror :key-down keycode scancode 0 1 repeat))
+               (keyup ()
+                 (eikonal.clim.sdl3::%push-key
+                  mirror :key-up keycode scancode 0 0 0)))
+          ;; 1. 纯 repeat 突发：只留下一个事件，计数累加；keyup 清空。
+          (dotimes (i 10) (keydown 1))
           (sleep 0.5)
-          (let ((after (probe-key-press-count frame :down)))
-            (setf cl-user::*out*
-                  (list :before before :after after :delta (- after before))))))
+          (let ((burst (probe-key-press-summary frame :down)))
+            (keyup)
+            (sleep 0.4)
+            (let ((cleared (probe-key-press-summary frame :down)))
+              ;; 2. 原始 keydown + repeat：原始按键保留，keyup 后计数回到 1。
+              (keydown 0)
+              (dotimes (i 10) (keydown 1))
+              (sleep 0.5)
+              (let ((initial (probe-key-press-summary frame :down)))
+                (keyup)
+                (sleep 0.4)
+                (let ((trimmed (probe-key-press-summary frame :down)))
+                  ;; 3. 命令层按 repeat-count 展开；count 1 只执行一次。
+                  (let* ((event (make-instance 'eikonal.clim:key-press-event
+                                               :sheet sheet
+                                               :repeat-count 5
+                                               :auto-repeat-p t))
+                         (eikonal.clim.esa.command-processor:*current-gesture* event)
+                         (cl-user::*probe-repeat-counter* 0))
+                    (eikonal.clim:execute-frame-command
+                     frame (list 'eikonal.editor.base::com-probe-repeat-count))
+                    (let ((five cl-user::*probe-repeat-counter*))
+                      (let* ((event (make-instance 'eikonal.clim:key-press-event
+                                                   :sheet sheet
+                                                   :repeat-count 1
+                                                   :auto-repeat-p t))
+                             (eikonal.clim.esa.command-processor:*current-gesture* event)
+                             (cl-user::*probe-repeat-counter* 0))
+                        (eikonal.clim:execute-frame-command
+                         frame (list 'eikonal.editor.base::com-probe-repeat-count))
+                        (setf cl-user::*out*
+                              (list :burst burst :cleared cleared
+                                    :initial initial :trimmed trimmed
+                                    :five five
+                                    :one cl-user::*probe-repeat-counter*)))))))))))
     (error (condition) (setf cl-user::*error* condition))))
 
 (cl:in-package #:cl-user)
@@ -82,11 +132,45 @@
        (check "repeat 探测无错误" (null *error*)
               (and *error* (princ-to-string *error*)))
        (when *out*
-         (format t "~&@@@ repeat keydown 排队：前 ~d 后 ~d（增 ~d）~%"
-                 (getf *out* :before) (getf *out* :after) (getf *out* :delta))
-         (check "同一键的 repeat keydown 在队列里至多留一个"
-                (<= (getf *out* :delta) 1)
-                (format nil "增量 ~d" (getf *out* :delta)))))
+         (let ((burst (getf *out* :burst))
+               (cleared (getf *out* :cleared))
+               (initial (getf *out* :initial))
+               (trimmed (getf *out* :trimmed)))
+           (format t "~&@@@ repeat burst=~s cleared=~s initial=~s trimmed=~s five=~s one=~s~%"
+                   burst cleared initial trimmed
+                   (getf *out* :five) (getf *out* :one))
+           (check "纯 repeat：队列只留一个 key-press"
+                  (= 1 (or (getf burst :count) -1))
+                  (format nil "~s" burst))
+           (check "纯 repeat：repeat-count 累加到 10"
+                  (= 10 (or (getf burst :repeat) -1))
+                  (format nil "~s" burst))
+           (check "纯 repeat：auto-repeat-p 为 T"
+                  (eq t (getf burst :auto))
+                  (format nil "~s" burst))
+           (check "keyup 清空纯 repeat 事件"
+                  (zerop (or (getf cleared :count) -1))
+                  (format nil "~s" cleared))
+           (check "原始 keydown + repeat：仍只留一个事件"
+                  (= 1 (or (getf initial :count) -1))
+                  (format nil "~s" initial))
+           (check "原始 keydown + repeat：repeat-count 为 11"
+                  (= 11 (or (getf initial :repeat) -1))
+                  (format nil "~s" initial))
+           (check "原始 keydown + repeat：auto-repeat-p 为 NIL"
+                  (null (getf initial :auto))
+                  (format nil "~s" initial))
+           (check "keyup 保留原始按键并回到 count 1"
+                  (and (= 1 (or (getf trimmed :count) -1))
+                       (= 1 (or (getf trimmed :repeat) -1))
+                       (null (getf trimmed :auto)))
+                  (format nil "~s" trimmed))
+           (check "命令层按 repeat-count 执行 5 次"
+                  (= 5 (or (getf *out* :five) -1))
+                  (format nil "~s" (getf *out* :five)))
+           (check "命令层 count 1 只执行 1 次"
+                  (= 1 (or (getf *out* :one) -1))
+                  (format nil "~s" (getf *out* :one))))))
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.3)
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))

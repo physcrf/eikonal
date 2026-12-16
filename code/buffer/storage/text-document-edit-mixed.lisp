@@ -15,6 +15,50 @@
 
 (declaim (special *text-document-node-edit*))
 
+;;; ---------------------------------------------------------------------------
+;;; 编辑前后的 (行, 列) annotation 快照映射（text-buffer 的 decorations 是投影）
+;;; ---------------------------------------------------------------------------
+
+(defun %annotation-locations (document)
+  "编辑前的 (annotation start-line start-col end-line end-col) 快照。"
+  (loop for annotation in (doc:document-annotations document)
+        collect (multiple-value-bind (start-line start-column)
+                    (document-position-line-column
+                     document (doc:annotation-start annotation))
+                  (multiple-value-bind (end-line end-column)
+                      (document-position-line-column
+                       document (doc:annotation-end annotation))
+                    (list annotation start-line start-column
+                          end-line end-column)))))
+
+(defun %map-annotations (document locations mapper)
+  "按 MAPPER 把快照里的 (行, 列) 端点映射到编辑后的文档，重建注解列表。
+
+MAPPER 是 (lambda (line column advance) ...)，start 端点传 ADVANCE T、end 传 NIL；
+与装饰的规则相同：在 span 起点打字，新文字留在 span 外。
+空 span（两端重合）丢掉，和 buffer 删除装饰的规则一致。
+
+span 唯一存储在 annotations；调用方（%INSERT-TEXT / %DELETE-TEXT /
+%INSERT-OBJECT-AT-POSITION）已用外层事务把这次重建包进同一个编辑里。"
+  (let ((annotations '()))
+    (dolist (location locations)
+      (destructuring-bind (annotation start-line start-column
+                           end-line end-column)
+          location
+        (multiple-value-bind (new-start-line new-start-column)
+            (funcall mapper start-line start-column t)
+          (multiple-value-bind (new-end-line new-end-column)
+              (funcall mapper end-line end-column nil)
+            (let ((start (text-document-position document
+                                                 new-start-line new-start-column))
+                  (end (text-document-position document
+                                               new-end-line new-end-column)))
+              (when (doc:position< start end)
+                (push (doc:make-annotation
+                       start end (doc:annotation-attributes annotation))
+                      annotations)))))))
+    (setf (doc:document-annotations document) (nreverse annotations))))
+
 (defun %node-column-width (node)
   (case (doc:node-kind node)
     (:text (length (doc:node-text node)))
@@ -152,10 +196,18 @@
 
 (defun %insert-object-at-position (document line column node)
   "在 (LINE, COLUMN) 插入对象节点；返回对象之后的 document position。"
-  (%replace-line-content
-   document line line
-   (%insert-object-into-nodes (%line-content-nodes document line) column node))
-  (text-document-position document line (1+ column)))
+  (doc:with-document-edit (document)
+    (let ((locations (%annotation-locations document)))
+      (%replace-line-content
+       document line line
+       (%insert-object-into-nodes (%line-content-nodes document line) column node))
+      ;; 对象在列模型里占 1 列；用同一套 endpoint 规则映射 span。
+      (%map-annotations
+       document locations
+       (lambda (l c advance)
+         (map-position-after-string-insertion
+          l c line column " " :advance advance)))
+      (text-document-position document line (1+ column)))))
 
 (defun %line-range-has-objects-p (document start-line end-line)
   (loop for line from start-line to end-line

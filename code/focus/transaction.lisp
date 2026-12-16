@@ -25,7 +25,10 @@
 ;;; ---------------------------------------------------------------------------
 
 (defclass focus-frame ()
-  ((binding-stack    :initform '()   :accessor frame-binding-stack)
+  (;; Public readers see the leaf binding cache; the internal installer is the
+   ;; only writer.  The manager's active path remains the context authority.
+   (binding-stack    :initform '()   :reader frame-binding-stack
+                                      :writer %install-frame-bindings)
    (focus-generation :initform 0     :accessor frame-focus-generation)
    (focus-state      :initform :active :reader %frame-focus-state
                                     :writer %set-frame-focus-state)
@@ -189,17 +192,18 @@ binding 栈清空（问题框叠在编辑器上时关问题框要回到编辑器
           (error 'invalid-focus-state :operation :modal-pop))))
     (ecase stack-operation
       (:clear
-       (setf (frame-binding-stack frame) '()))
+       (%install-frame-bindings '() frame))
       (:push
-       (push binding (frame-binding-stack frame)))
+       (%install-frame-bindings (cons binding before) frame))
       (:pop
-       (setf (frame-binding-stack frame) (rest before)))
+       (%install-frame-bindings (rest before) frame))
       (:replace
-       (setf (frame-binding-stack frame)
-             (if before
-                 (cons binding (rest before))
-                 (list binding)))))
-    (lambda () (setf (frame-binding-stack frame) before))))
+       (%install-frame-bindings
+        (if before
+            (cons binding (rest before))
+            (list binding))
+        frame)))
+    (lambda () (%install-frame-bindings before frame))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 3. 效果钩子（真 frame 覆盖；FM1.1 记录到日志，便于断言）

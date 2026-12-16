@@ -329,6 +329,7 @@
    #:picker-model-provider-error
    #:picker-refilter
    #:picker-set-query
+   #:picker-set-source
    #:picker-type-ahead
    #:picker-type-ahead-backspace
    #:picker-type-ahead-reset

@@ -342,6 +342,85 @@ headless frame）时仍回落到原来的文本读法，所以审计/脚本行�
                (return-from read-command-arguments (values nil t)))
               (t
                (push accepted args)))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; NY1.3：M-x 的参数选择走 prompt-session
+;;; ---------------------------------------------------------------------------
+
+(defun command-argument-default (arg)
+  "ARG 的 `:DEFAULT` 值（已求值）；没有就是 NIL。"
+  (let ((options (cddr arg)))
+    (and (member :default options)
+         (eval (getf options :default)))))
+
+(defun command-argument-suggestions (arg frame)
+  "把 ARG 的补全候选变成 suggestion；没有候选返回 NIL。"
+  (let* ((type (eval (second arg)))
+         (default (command-argument-default arg))
+         (strings (command-argument-completions type)))
+    (loop for string in strings
+          for suggestion =
+            (handler-case
+                (make-suggestion
+                 :value (parse-command-argument type string default
+                                                :frame frame)
+                 :label string
+                 :kind :command-argument)
+              (error () nil))
+          when suggestion
+            collect suggestion)))
+
+(defun command-argument-promptable-p (command)
+  "COMMAND 的所有必填参数都有补全候选时返回 T。"
+  (let ((args (command-required-args command)))
+    (and args
+         (every (lambda (arg)
+                  (handler-case
+                      (not (null (command-argument-completions
+                                  (eval (second arg)))))
+                    (error () nil)))
+                args))))
+
+(defun prompt-command-arguments (args collected command frame)
+  "逐个用 chooser 取 ARGS；取完执行 COMMAND。成功打开第一张卡返回 T。"
+  (if (null args)
+      (progn
+        (eikonal.clim:execute-frame-command frame
+                                            (cons command collected))
+        (display-message "~a" (command-name command))
+        t)
+      (destructuring-bind (name ptype &rest options) (first args)
+        (declare (ignore options))
+        (let* ((suggestions (command-argument-suggestions (first args) frame))
+               (source (make-prompt-source
+                        :name (format nil "~a" name)
+                        :kind :command-argument
+                        :items suggestions
+                        :actions
+                        (list
+                         (list :name "Next"
+                               :command
+                               (lambda (values session)
+                                 (declare (ignore session))
+                                 (prompt-command-arguments
+                                  (rest args)
+                                  (append collected (list (first values)))
+                                  command frame))))))
+               (session (make-prompt-session :sources (list source))))
+          (choose-from-prompt
+           session
+           :eyebrow "Argument"
+           :title (format nil "~a" name)
+           :filter-p t)))))
+
+(defun start-command-argument-prompt (command frame)
+  "命令的必填参数都能从候选里选、且有 overlay 宿主时，开参数 prompt。"
+  (when (and frame
+             (extended-command-overlay-parent frame)
+             (command-argument-promptable-p command))
+    (prompt-command-arguments (command-required-args command)
+                              '() command frame)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
@@ -396,15 +475,16 @@ EXTENDED-COMMAND-READ 先于 `eikonal.smex` 加载（后者依赖本系统），
                  ;; 先记历史再读参数：命令被选中就算一次使用（参数取消也保留，和 Emacs 的
                  ;; M-x 历史一致），下次排序/回落能把它排到前面。
                  (record-extended-command-invocation name)
-                 (multiple-value-bind (arguments arguments-cancelled-p)
-                     (read-command-arguments pane command)
-                   (if arguments-cancelled-p
-                       (display-message "取消。")
-                       (progn
-                         (eikonal.clim:execute-frame-command
-                          frame (cons command arguments))
-                         (display-message "~a" name))))))
-           (setf finished-p t))
+                 (unless (start-command-argument-prompt command frame)
+                   (multiple-value-bind (arguments arguments-cancelled-p)
+                       (read-command-arguments pane command)
+                     (if arguments-cancelled-p
+                         (display-message "取消。")
+                         (progn
+                           (eikonal.clim:execute-frame-command
+                            frame (cons command arguments))
+                           (display-message "~a" name)))))))
+          (setf finished-p t))
       (unless finished-p
         (clear-minibuffer-prompt)))))
 

@@ -305,6 +305,33 @@
       (is (= 0 (document-position-offset (annotation-start annotation))))
       (is (= 1 (document-position-offset (annotation-end annotation)))))))
 
+(test root-block-fragment-drops-inner-annotations
+  ;; DF1.4a：根级 fragment 把整块当单个节点，块内注解无法表示，明确丢弃；
+  ;; 取块内范围（嵌套 fragment）时注解保留并重定基。
+  (let* ((document (make-simple-document
+                    :nodes (list (make-block
+                                  :quote
+                                  (list (make-text-run "ab"))))))
+         (annotation (make-annotation
+                      (make-document-position-path #(0 0) 0)
+                      (make-document-position-path #(0 0) 1)
+                      (list :test :inner)))
+         (document (progn (document-add-annotation document annotation)
+                          document))
+         (root-fragment
+           (document-fragment
+            document (make-document-range
+                      (make-document-position 0 0)
+                      (make-document-position 1 0))))
+         (inner-fragment
+           (document-fragment
+            document (make-document-range
+                      (make-document-position-path #(0 0) 0)
+                      (make-document-position-path #(0 0) 2)))))
+    (is (= 1 (fragment-node-count root-fragment)))
+    (is (null (document-fragment-annotations root-fragment)))
+    (is (= 1 (length (document-fragment-annotations inner-fragment))))))
+
 (test undo-merge-respects-owner
   ;; D1：同一文档上两个 pane session 的连续打字不能合并成一条撤销。
   (let ((document (doc "a")))

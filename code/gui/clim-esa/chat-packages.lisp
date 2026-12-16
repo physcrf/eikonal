@@ -550,6 +550,7 @@
    #:chat-message-transcript-text
    #:chat-transcript-header
    #:cycle-chat-session
+   #:*hold-chat-panel*
    #:refresh-chat-panel
    #:replace-buffer-tail
    #:replace-buffer-text

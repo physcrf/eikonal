@@ -7,6 +7,7 @@
    #:fold-state
    #:fold-state-p
    #:make-fold-state
+   #:fold-state-version
    #:fold-state-clear
    #:fold-expanded-p
    #:toggle-fold

@@ -40,7 +40,8 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
            (since-index
              (length (eikonal.harness.api.values:session-derive-messages before)))
            (budgets (repair-turn-budgets
-                     (harness.chat.backend.action-space backend))))
+                     (harness.chat.backend.action-space backend)))
+           (continue-limit (budget-continue-limit)))
       (multiple-value-bind (after streamed streamed-messages)
           (handler-case
               (if on-message
@@ -48,13 +49,19 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                    (lambda ()
                      (run-turn-streaming agent session prompt since on-message
                                          :max-steps (getf budgets :max-steps)
-                                         :max-tokens (getf budgets :max-tokens))))
+                                         :max-tokens (getf budgets :max-tokens)
+                                         :max-wall-ms (getf budgets :max-wall-ms)
+                                         :budget-continue-limit continue-limit
+                                         :budget-continue-prompt +budget-continue-prompt+)))
                   (call-with-approval-retry
                    (lambda ()
                      (values (eikonal.harness.api:run-turn
                        agent prompt
                        :max-steps (getf budgets :max-steps)
                        :max-tokens (getf budgets :max-tokens)
+                       :max-wall-ms (getf budgets :max-wall-ms)
+                       :budget-continue-limit continue-limit
+                       :budget-continue-prompt +budget-continue-prompt+
                        :recovery-policy
                        (eikonal.harness.boot.standard-driver:default-recovery-policy))
                              nil nil))))
@@ -62,10 +69,10 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
               ;; 回合线程里抛错时也要收口两件事：已经产生的事件里的用量（下一次启动/
               ;; 面板要显示），和「请求过打断」那张表里的记号（不收的话下一回合会被
               ;; 误报成「被打断了」）。然后原样抛给 CHAT-FINISH-TURN 落错误说明。
-              (ignore-errors (note-turn-usage session before mark))
+              (ignore-errors (note-turn-usage session before mark backend))
               (ignore-errors (backend-take-interrupt backend session))
               (error condition)))
-        (note-turn-usage session before mark)
+        (note-turn-usage session before mark backend)
         (let* ((rows (eikonal.harness.boot.turn:turn-transcript after since :since-seq t))
                ;; 每行的耗时，与 ROWS 逐条对齐；对不齐（表面有过替换之类）就整批当
                ;; 不知道 —— 宁可少写一个时间，也不能把某一行的耗时安到别的行头上。
@@ -101,6 +108,14 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                        (list (chat:make-chat-message
                               :assistant "这一回合被打断了。"
                               :kind :interrupt))))
+              ;; A budget stop after the continuation limit is a reportable stop,
+              ;; not a silent normal answer.  The durable session and source
+              ;; checkpoints stay in place, so the next user message resumes.
+              ((eq (getf reason :kind) :budget)
+               (append messages
+                       (list (chat:make-chat-message
+                              :assistant (budget-stop-note reason)
+                              :kind :error :error-p t))))
               ;; harness 侧这一回合**没有正常收尾**：没有 turn/end，也不是被打断（打断那条
               ;; 已在上一个分支里处理 —— `interrupted` 就是「:aborted 或 无 turn/end 且有
               ;; 打断记号」）。以前这里落到下面当**正常回合**，于是面板静悄悄地停在半路
@@ -155,10 +170,10 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
 ;;; `:repair` 档给 run-turn 传了 `:max-steps`（默认见 HARNESS-MODE 的
 ;;; +REPAIR-MAX-STEPS-DEFAULT+）。到顶时 harness 以 `:budget` 收尾，回合就此结束 ——
 ;;; 面板上看起来和「模型说完」一模一样，问题没解决就停在半路。用户 2026-12-14 明确
-;;; 要 DSH 那种「不停」：所以这里在 `CHAT-BACKEND-SEND` 外面包一层 `:around`，看到
-;;; 这一回合是 `:budget` 收尾，就再用一句「继续」跑一回合，最多 N 次。
+;;; 要 DSH 那种「不停」：续跑循环现在在 harness 的 `RUN-TURN` 里（`:budget-continue-limit`
+;;; 与 `:budget-continue-prompt`），这一层只读部署环境变量、把策略交给 harness。
 ;;;
-;;; 为什么放在发送层、而不是改预算：预算本身是护栏（2026-12-11 的失控运行），删掉它
+;;; 为什么不直接改预算：预算本身是护栏（2026-12-11 的失控运行），删掉它
 ;;; 会让最坏一次重新跑飞；续跑保留护栏，只是不再把「到顶」当结束。续跑的那一回合在
 ;;; harness 会话里是一条 user 回合（模型看得到），面板不画它（TRANSCRIPT 不产 user 行），
 ;;; 所以不会每次续跑都多一个假气泡。
@@ -182,40 +197,6 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
            (unless (and parsed (= end (length text)) (>= parsed 0))
              (error "EIKONAL_BUDGET_CONTINUE=~s 不是非负整数。" text))
            parsed)))))
-
-(defun budget-continue-round-p (rounds limit reason)
-  "还要不要再跑一回合：还有额度，且这一回合是 `:budget` 收尾。
-纯函数，探针直接钉它（不需要真跑一个 150 步的回合）。"
-  (and (< rounds limit)
-       (eq :budget (getf reason :kind))
-       t))
-
-(defmethod chat:chat-backend-send :around ((backend harness.chat.backend)
-                                           session prompt &key on-message)
-  "预算用完自动续跑；`EIKONAL_BUDGET_CONTINUE=0` 关掉（见本节文件注释）。"
-  (let* ((limit (budget-continue-limit))
-         (agent (or (backend-agent backend session)
-                    (progn (chat:chat-backend-open backend session)
-                           (backend-agent backend session))))
-         (events (lambda ()
-                   (eikonal.harness.api.values:session-events
-                    (eikonal.harness.api.values:agent-session agent))))
-         (mark (length (funcall events)))
-         (rounds 0)
-         (all nil))
-    (loop
-      (let* ((current (if (zerop rounds) prompt +budget-continue-prompt+))
-             (messages (call-next-method backend session current
-                                         :on-message on-message)))
-        (setf all (append all messages))
-        (let ((reason (turn-end-reason
-                       (eikonal.harness.api.values:agent-session agent) mark)))
-          (if (budget-continue-round-p rounds limit reason)
-              (progn
-                (incf rounds)
-                ;; 下一段的 MARK 要挪到这一次收尾之后，否则会一直看到同一条 :budget。
-                (setf mark (length (funcall events))))
-              (return all)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 模型此刻正在生成的那段思考：直接听流式分片，不等整步落盘
@@ -289,7 +270,8 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
            (funcall flush)))))))
 
 (defun run-turn-streaming (agent session prompt since on-message
-                            &key max-steps max-tokens)
+                            &key max-steps max-tokens max-wall-ms
+                                 budget-continue-limit budget-continue-prompt)
   "跑回合，同时把新行实时交给 ON-MESSAGE；返回（会话，交出去的行数，那些消息）三个值。
 
 **主路是 `session/event` 订阅**（见 WATCH-TURN-EVENTS）：harness 每追加一条已提交事件就
@@ -383,6 +365,9 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
                        agent prompt
                        :max-steps max-steps
                        :max-tokens max-tokens
+                       :max-wall-ms max-wall-ms
+                       :budget-continue-limit budget-continue-limit
+                       :budget-continue-prompt budget-continue-prompt
                        :recovery-policy
                        (eikonal.harness.boot.standard-driver:default-recovery-policy)))
              (when watch (ignore-errors (funcall watch)))
@@ -493,4 +478,3 @@ DURATIONS 短了（或压根没给）就按 NIL 算 —— **宁可少写一个�
                       (setf (chat:chat-message-duration message)
                             (nth (- index start) durations))
                       message))))
-

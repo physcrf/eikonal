@@ -6,15 +6,14 @@
 ;;;;     `(a+b`）变成带 (EMPTY) 的部分结构，不再回落成 (TEXT "…")。
 ;;;;   * 连续字母是数学标识符（符号表优先，未知就 intern）；见 STRUCTURE.LISP 的
 ;;;;     parse-atom。
-;;;;   * 自动配对：默认关闭（开发调试期）。`(` `[` `{` `|` 等开定界符逐键插成
-;;;;     独立的 `(LDELIM "…")` 原子；变量 `*FORMULA-AUTO-PAIR-DELIMITERS-P*` 设 T
-;;;;     时恢复旧行为：开定界符插 FENCE 空槽，闭定界符把焦点移出配对，空配对退格
-;;;;     整体删。
-;;;;   * 选区 + 结构运算符 = wrap（`^` `_` `/` `+` `-` `*`），不是把 (TEXT "^")
-;;;;     写进第一个格。
+;;;;   * 自动配对：默认开启（TeXmacs 数学模式的默认）。`(` `[` `{` `|` 等开定界符
+;;;;     插 FENCE 空槽，闭定界符把焦点移出配对，空配对退格整体删。把
+;;;;     `*FORMULA-AUTO-PAIR-DELIMITERS-P*` 设成 NIL 时退回逐键的
+;;;;     `(LDELIM "…")` 原子（调试输入引擎用）。
+;;;;   * 选区 + 结构运算符 = wrap（`^` `_` `+` `-` `*`），不是把 (TEXT "^")
+;;;;     写进第一个格；ASCII `/` 和 `\` 始终是字面字符（分数入口是 M-f）。
 ;;;;   * M-f / M-s：TeXmacs 的分数/根号入口（math-kbd.scm:142/147）。
-;;;;   * 公式焦点下 Esc 退出公式（eikonal 约定；TeXmacs 的 Esc 是 Meta 前缀，
-;;;;     见 dev 记录在 documentation/archive/2026-11-MI1-math-input.md §7）。
+;;;;   * 公式焦点下 Esc 退出公式（eikonal 约定；TeXmacs 的 Esc 是 Meta 前缀）。
 ;;;;
 ;;;; 键位依据是 TeXmacs 2.1.4 的 progs/math/math-kbd.scm 与
 ;;;; progs/utils/edit/auto-close.scm，不是印象（MI1 §4 M0）。
@@ -37,14 +36,14 @@
     (#\⟩ . :angle) (#\⌋ . :floor) (#\⌉ . :ceil))
   "Closing delimiter -> the FENCE kind it closes.")
 
-(defparameter *formula-auto-pair-delimiters-p* nil
+(defparameter *formula-auto-pair-delimiters-p* t
   "When true, typing a delimiter creates a paired FENCE.
 
-The development default is NIL: `(` and `)` are inserted one key at a time as
-literal LDELIM atoms, so an unfinished `f(x` really shows only the keys
-pressed (and `)` is not invented by the editor).  Set this to T to restore the
-TeXmacs-style auto-pairing path; the parser and the paired-FENCE commands remain
-available either way.")
+The default is T, like TeXmacs' automatic brackets in math mode.  Set it to NIL
+to insert `(` and `)` one key at a time as literal LDELIM atoms, so an
+unfinished `f(x` really shows only the keys pressed (and `)` is not invented by
+the editor).  The parser and the paired-FENCE commands remain available either
+way.")
 
 (defun formula-literal-delimiter-value-p (value)
   "True when VALUE is a literal delimiter form, `(LDELIM \"(\")` / math-literal-delimiter."
@@ -289,7 +288,6 @@ run, the second leaves the fence."
   (case character
     (#\^ :sup)
     (#\_ :sub)
-    (#\/ :frac)
     (t nil)))
 
 (defun formula-structure-binary-character-p (character)
@@ -312,7 +310,7 @@ and pressing M-f gives `(FRAC (+ a b) …)`, not a half-eaten selection."
                  t)))))
 
 (defun formula-editor-wrap-selection (state kind &key (focus :slot))
-  "Wrap the selection in KIND (:FRAC/:SUP/:SUB/:SQRT) and focus the new slot."
+  "Wrap the selection in KIND (:FRAC/:SUP/:SUB/:SQRT/:NEG/:ABOVE/:BELOW)."
   (multiple-value-bind (path found-p)
       (formula-selection-subexpression-path state)
     (when found-p
@@ -504,6 +502,37 @@ MI1 M3：Delete 是前向删除，不再走 Backspace。 文本叶里删 offset 
         (formula-editor-wrap-selection state :sqrt)
         (formula-editor-wrap state :sqrt))
     (structure-refresh (formula-edit-state-formula state) "已插入平方根")))
+
+(api:define-user-command (formula-negate
+                          :name "Insert a negation (M-n)"
+                          :command-table api:global-table) ()
+  "TeXmacs 的 M-n：把选区/当前子式包成 (NEG …)，焦点进被取反的内容。"
+  (define-structure-command formula-negate "negation"
+    (if (formula-selection-paths state)
+        (formula-editor-wrap-selection state :neg)
+        (formula-editor-wrap state :neg))
+    (structure-refresh (formula-edit-state-formula state) "已插入取反")))
+
+(api:define-user-command (formula-above
+                          :name "Insert an above script (M-a)"
+                          :command-table api:global-table) ()
+  "TeXmacs 的 M-a：把当前子式包成 (ABOVE □ 子式)，焦点进上方脚本槽。"
+  (define-structure-command formula-above "above script"
+    (if (formula-selection-paths state)
+        (formula-editor-wrap-selection state :above)
+        (formula-editor-wrap state :above))
+    (structure-refresh (formula-edit-state-formula state) "已插入上脚本")))
+
+(api:define-user-command (formula-below
+                          :name "Insert a below script (M-b)"
+                          :command-table api:global-table) ()
+  "TeXmacs 的 M-b：把当前子式包成 (BELOW □ 子式)，焦点进下方脚本槽。"
+  (define-structure-command formula-below "below script"
+    (if (formula-selection-paths state)
+        (formula-editor-wrap-selection state :below)
+        (formula-editor-wrap state :below))
+    (structure-refresh (formula-edit-state-formula state) "已插入下脚本")))
+
 (api:define-user-command (formula-table
                           :name "Insert a table (M-t)"
                           :command-table api:global-table) ()
@@ -519,8 +548,8 @@ MI1 M3：Delete 是前向删除，不再走 Backspace。 文本叶里删 offset 
 
 (defun formula-focus-escape-handler ()
   "Esc handler for the formula structural editor (registered below)."
-  (let ((state (current-formula-edit-state)))
-    (when (formula-editor-active-p state)
+  (let ((state (structure-state)))
+    (when state
       (formula-editor-exit state)
       'formula-editor-exit)))
 

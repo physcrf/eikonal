@@ -414,6 +414,8 @@
    #:%write-test-request
    #:run-test
    #:editor-edit-error
+   #:editor-edit-error-code
+   #:editor-edit-error-detail
    #:editor-edit-fail
    #:%text-position
    #:%position<=

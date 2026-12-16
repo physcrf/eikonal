@@ -201,9 +201,3 @@ FIND-CHAT-SESSION 给的那条。
   (ecase kind
     (:directory (uiop:ensure-directory-pathname path))
     (:file (inherit-chat-anchor (uiop:pathname-directory-pathname path)))))
-
-(defun chat-session-for-path (path kind &key backend)
-  "PATH（KIND 是 :DIRECTORY 或 :FILE）这个对象该用的会话：按 CHAT-ANCHOR-FOR-PATH 定出
-锚点，再取（没有就建）那条锚点的会话。"
-  (chat-session-for-anchor (chat-anchor-for-path path kind) :backend backend))
-

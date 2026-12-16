@@ -1,0 +1,11 @@
+--- a/code/gui/clim-esa/document-surface-paint.lisp
++++ b/code/gui/clim-esa/document-surface-paint.lisp
+@@ -134,7 +134,7 @@
+          ;; 实际步进只有 10；聊天输入框空处的光标因此一直偏宽 —— 用户 2026-12-15
+          ;;「输入框空白处宽度还是全角字符的」）。
+          (half (with-noted-errors ()
+-                 (eikonal.clim:stream-string-width pane "0"))))
++                 (eikonal.clim:stream-character-width pane #\0))))
+     (max 2 (or (and half (plusp half) (min half cap)) cap))))
+ 
+ (defun %document-surface-caret-cell-box (boxes position offset)

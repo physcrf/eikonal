@@ -25,7 +25,7 @@
   (ensure-directories-exist root)
   (eikonal.package:package-initialize :force t)
   (eikonal.package:package-refresh-contents)
-  (dolist (name '("markdown" "math" "eikon" "latex" "ebib" "pdf"))
+  (dolist (name '("markdown" "latex" "ebib" "pdf"))
     (handler-case
         (progn
           (eikonal.package:package-install name)

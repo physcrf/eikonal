@@ -327,6 +327,29 @@ anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
 (defun %line-last-content-box (line)
   (car (last (%content-boxes (content-line-line line)))))
 
+(defun %line-text-metrics (line)
+  "The line's TEXT metrics (values ASCENT DESCENT), excluding inline objects.
+
+  A tall formula/image sharing a visual line raises the line-box ascent/descent
+  (the line layout has to reserve that height), but it is not the text the caret
+  is covering.  Using the line metrics for every stop made a text caret as tall
+  as the image/formula beside it (mnd.eikon: 「The second order has」 and an
+  88px image on the same line -> a 93px caret over ordinary text).  Text stops
+  use the text boxes' metrics and are shifted down to the shared baseline;
+  object stops still use the object's own box (see LAYOUT-STOP-GEOMETRY).
+
+  Lines with no text boxes (display formula/image alone, empty line) fall back
+  to the line metrics: there is no text caret there to size separately."
+  (let ((ascent nil)
+        (descent 0.0))
+    (dolist (box (content-line-boxes line))
+      (when (text-box-p box)
+        (setf ascent (max (or ascent 0.0) (box-height box))
+              descent (max descent (box-depth box)))))
+    (if ascent
+        (values ascent descent)
+        (values (content-line-ascent line) (content-line-descent line)))))
+
 (defun %line-trailing-stop-x (line position)
   "POSITION 落在**被裁掉的行尾空白**里时的行内 X；不在里面给 NIL。
 
@@ -365,9 +388,11 @@ X 从行尾（`BOX-WIDTH`，即裁掉空白后的行宽）起逐盒往右加：�
   "STOP 的像素几何：(values X Y ASCENT DESCENT BOUNDARY-P).
 
 STOP is a document position (a gap) or `(:prefix POSITION K)` for the K-th
-character cell of the generated line prefix.  Y is the line's top; ASCENT and
-DESCENT are the line's metrics.  BOUNDARY-P is true when the gap is a soft-wrap
-boundary (two lines share it; AFFINITY picked one).
+character cell of the generated line prefix.  Y is the top of the box the caret
+covers, baseline-aligned within the line; ASCENT and DESCENT are the text
+metrics for text/prefix stops and the object box metrics for an object stop.
+BOUNDARY-P is true when the gap is a soft-wrap boundary (two lines share it;
+AFFINITY picked one).
 "
   (let* ((position (%stop-position stop))
          (prefix-index (%stop-prefix-index stop))
@@ -404,71 +429,77 @@ boundary (two lines share it; AFFINITY picked one).
                           (content-line-line (aref lines (1+ index))))
                          end)
                         (%line-ends-at-gap-p line end)))))
-        (cond
-          (prefix-index
-           (let ((prefix (content-line-prefix line)))
-             (if prefix
-                 (values (+ line-x (box-x prefix)
-                            (aref (text-box-offsets prefix)
-                                  (min prefix-index
-                                       (1- (length (text-box-offsets prefix))))))
-                         line-y ascent descent boundary-p)
-                 (values line-x line-y ascent descent boundary-p))))
-          (t
-           (let* ((boxes (content-line-boxes line))
-                  ;; 行尾空白不在 BOXES 里（被裁进 LINE-BOX-TRAILING）：先问它，否则
-                  ;; 行尾敲出来的空格会把光标按在行尾不动（见 %LINE-TRAILING-STOP-X）。
-                  (trailing-x (%line-trailing-stop-x line position))
-                  (x (or (loop for box in boxes
-                               when (text-box-covers-position-p box position)
-                                 return (+ line-x (box-x box)
-                                           (aref (text-box-offsets box)
-                                                 (max 0 (min (- (eikonal.document:document-position-offset
-                                                                 position)
-                                                                (text-box-start box))
-                                                             (1- (length (text-box-offsets
-                                                                          box)))))))
-                               when (and (%object-box-document-path box)
-                                         (eikonal.document:position=
-                                          position
-                                          (eikonal.document:make-document-position-path
-                                           (%object-box-document-path box) 0)))
-                                 ;; 对象缝隙的两个停靠位：左缘（affinity 不是 :AFTER）
-                                 ;; 和右缘（:AFTER，多一个盒宽）；调用方再加对象后面的
-                                 ;; 细缝宽度。
-                                 return (+ line-x (box-x box)
-                                           (if (eq affinity :after)
-                                               (box-width box)
-                                               0)))
-                         ;; 行尾空白里：X 由 %LINE-TRAILING-STOP-X 给，已相对行左缘。
-                         (and trailing-x (+ line-x trailing-x))
-                         (let ((first-box (%line-first-content-box line))
-                               (last-box (%line-last-content-box line)))
-                           (cond
-                             ((null first-box) line-x)
-                             ((%gap<= position start)
-                              (+ line-x (box-x first-box)))
-                             (t
-                              (+ line-x (box-x last-box)
-                                 (box-width last-box)))))))
-                  (object-box
-                    (find-if (lambda (box)
-                               (and (%object-box-document-path box)
-                                    (eikonal.document:position=
-                                     position
-                                     (eikonal.document:make-document-position-path
-                                      (%object-box-document-path box) 0))))
-                             boxes)))
-             ;; 对象位置用对象自己的盒高/深（旧 LAYOUT-PATH-CARET 的行为：光标块
-             ;; 与对象同高）；文字/行尾用行度量。对象盒在行内按基线对齐（盒顶在
-             ;; 基线之上 box-height），所以盒顶是 line-y + (ascent - box-height)，
-             ;; 不是行顶；行间公式独占一行时 line-ascent 就是盒高，结果不变。少了
-             ;; 这一项行内公式两侧的细光标贴行顶、底端离开基线（用户 2026-12-15）。
-             (if object-box
-                 (values x (+ line-y (- ascent (box-height object-box)))
-                         (box-height object-box)
-                         (box-depth object-box) boundary-p)
-                 (values x line-y ascent descent boundary-p)))))))))
+        (multiple-value-bind (text-ascent text-descent)
+            (%line-text-metrics line)
+          (cond
+            (prefix-index
+             (let ((prefix (content-line-prefix line)))
+               (if prefix
+                   (values (+ line-x (box-x prefix)
+                              (aref (text-box-offsets prefix)
+                                    (min prefix-index
+                                         (1- (length (text-box-offsets prefix))))))
+                           (+ line-y (- ascent text-ascent))
+                           text-ascent text-descent boundary-p)
+                   (values line-x (+ line-y (- ascent text-ascent))
+                           text-ascent text-descent boundary-p))))
+            (t
+             (let* ((boxes (content-line-boxes line))
+                    ;; 行尾空白不在 BOXES 里（被裁进 LINE-BOX-TRAILING）：先问它，否则
+                    ;; 行尾敲出来的空格会把光标按在行尾不动（见 %LINE-TRAILING-STOP-X）。
+                    (trailing-x (%line-trailing-stop-x line position))
+                    (x (or (loop for box in boxes
+                                 when (text-box-covers-position-p box position)
+                                   return (+ line-x (box-x box)
+                                             (aref (text-box-offsets box)
+                                                   (max 0 (min (- (eikonal.document:document-position-offset
+                                                                   position)
+                                                                  (text-box-start box))
+                                                               (1- (length (text-box-offsets
+                                                                            box)))))))
+                                 when (and (%object-box-document-path box)
+                                           (eikonal.document:position=
+                                            position
+                                            (eikonal.document:make-document-position-path
+                                             (%object-box-document-path box) 0)))
+                                   ;; 对象缝隙的两个停靠位：左缘（affinity 不是 :AFTER）
+                                   ;; 和右缘（:AFTER，多一个盒宽）；调用方再加对象后面的
+                                   ;; 细缝宽度。
+                                   return (+ line-x (box-x box)
+                                             (if (eq affinity :after)
+                                                 (box-width box)
+                                                 0)))
+                           ;; 行尾空白里：X 由 %LINE-TRAILING-STOP-X 给，已相对行左缘。
+                           (and trailing-x (+ line-x trailing-x))
+                           (let ((first-box (%line-first-content-box line))
+                                 (last-box (%line-last-content-box line)))
+                             (cond
+                               ((null first-box) line-x)
+                               ((%gap<= position start)
+                                (+ line-x (box-x first-box)))
+                               (t
+                                (+ line-x (box-x last-box)
+                                   (box-width last-box)))))))
+                    (object-box
+                      (find-if (lambda (box)
+                                 (and (%object-box-document-path box)
+                                      (eikonal.document:position=
+                                       position
+                                       (eikonal.document:make-document-position-path
+                                        (%object-box-document-path box) 0))))
+                               boxes)))
+               ;; 对象位置用对象自己的盒高/深（旧 LAYOUT-PATH-CARET 的行为：光标块
+               ;; 与对象同高）；文字/行尾用该行文字盒的度量，并按共用基线对齐。
+               ;; 对象盒在行内按基线对齐（盒顶在基线之上 box-height），所以盒顶是
+               ;; line-y + (ascent - box-height)，不是行顶；行间公式独占一行时
+               ;; line-ascent 就是盒高，结果不变。少了这一项行内公式两侧的细光标
+               ;; 贴行顶、底端离开基线（用户 2026-12-15）。
+               (if object-box
+                   (values x (+ line-y (- ascent (box-height object-box)))
+                           (box-height object-box)
+                           (box-depth object-box) boundary-p)
+                   (values x (+ line-y (- ascent text-ascent))
+                           text-ascent text-descent boundary-p))))))))))
 
 (defun layout-line-prefix-stops (layout position &optional affinity)
   "The prefix character stops of POSITION's line: a list of `(:prefix POSITION K)'.

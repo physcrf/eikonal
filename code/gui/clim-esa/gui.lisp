@@ -63,10 +63,8 @@
 ;; 底栏 / 顶栏 / 聊天状态行 / 面板图标共用的字体：界面文字的比例字体，不是正文的
 ;; 等宽网格（见 ui-scale.lisp 的 *UI-TEXT-STYLE* 与 ui-font.lisp）。
 ;;
-;; **信息条那一行与迷你缓冲例外**：它们用 INFO-PANE-TEXT-STYLE，跟着聊天**代码**族
-;; （用户 2026-12-07 要「info 和 minibuffer 也改成 JetBrains」；2026-12-08 聊天正文
-;; 改 Noto 后它们仍指 JetBrains，见 ui-scale.lisp 的 INFO-PANE-TEXT-STYLE）。
-;; 聊天代码族没设时两者一样。
+;; 信息条那一行与迷你缓冲也走同一个 :UI 族（用户 2026-12-15 要求界面统一鸿蒙字体）；
+;; 代码块仍单独用 :chat-code（JetBrains Mono），不受这里影响。
 (defparameter *info-pane-text-style*
   *ui-text-style*)
 
@@ -688,4 +686,3 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
       (:chat (setf (frame-chat-info-slot eikonal.clim:*application-frame*) slot))
       (:editor (setf (frame-editor-info-slot eikonal.clim:*application-frame*) slot)))
     slot))
-

@@ -175,42 +175,53 @@ formula path + character offset.  This is the bridge the mixed-selection work
 needs: core can compare/order the endpoints without understanding TeX, while a
 formula can still decode them."
   (let* ((formula (formula-edit-state-formula state))
-         (index (and formula document
-                     (formula-node-index-in document formula)))
+         (path (and formula document
+                    (or (formula-edit-state-node-path state)
+                        (formula-node-path-in document formula))))
          (anchor (formula-edit-state-anchor state))
          (focus (formula-edit-state-path state)))
-    (when (and formula document index anchor focus)
-      (values (api:make-document-position
-               index 0
-               (formula-internal-coordinate
-                anchor (formula-edit-state-anchor-offset state)))
-              (api:make-document-position
-               index 0
-               (formula-internal-coordinate
-                focus (formula-edit-state-offset state)))))))
+    (when (and formula document path anchor focus)
+      (flet ((doc-position (internal)
+               (api:make-document-position-path path 0 internal)))
+        (values (doc-position (formula-internal-coordinate
+                               anchor (formula-edit-state-anchor-offset state)))
+                (doc-position (formula-internal-coordinate
+                               focus (formula-edit-state-offset state))))))))
+
+(defun formula-node-range-for-path (document path)
+  "PATH 处行内对象节点的 document range；路径失效/节点没有后继给 NIL。"
+  (when (and document path)
+    (let ((start (api:make-document-position-path path 0)))
+      (let ((after (ignore-errors
+                     (eikonal.document:document-gap-next document start))))
+        (when after
+          (api:make-document-range start after))))))
 
 (defun formula-node-range-in (document formula)
   "FORMULA 作为行内对象在 DOCUMENT 里的节点范围；找不到给 NIL。"
-  (let ((index (formula-node-index-in document formula)))
-    (when index
-      ;; 行内对象没有「内部偏移」：范围是 [index 0, index+1 0)，正好吃掉这一项。
-      (api:make-document-range
-       (api:make-document-position index 0)
-       (api:make-document-position (1+ index) 0)))))
+  (formula-node-range-for-path document (formula-node-path-in document formula)))
 
 (defun formula-edit-state-node-range (state document formula)
-  "STATE 的公式节点范围：下标仍有效时 O(1)，失效才回落到按对象扫描。
+  "STATE 的公式节点范围：完整路径或顶层下标仍有效时 O(1)，失效才回落到按对象扫描。
 
-The steady state after a commit has a valid cached index, so a keystroke does
-not scan the document twice just to find the node it is editing.  An external
-insertion before the formula makes the hint stale; the scan then refreshes it,
-and the next keystroke is O(1) again."
-  (let ((index (formula-edit-state-node-index state)))
-    (if (formula-node-index-valid-p document index formula)
-        (api:make-document-range
-         (api:make-document-position index 0)
-         (api:make-document-position (1+ index) 0))
-        (formula-node-range-in document formula))))
+The steady state after a commit has a valid cached path (or top-level index),
+so a keystroke does not scan the document twice just to find the node it is
+editing.  An external insertion before the formula makes the hint stale; the
+scan then refreshes it, and the next keystroke is O(1) again."
+  (let ((path (formula-edit-state-node-path state))
+        (index (formula-edit-state-node-index state)))
+    (or (and path document
+             (let ((node (ignore-errors
+                           (api:document-node-at-path document path))))
+               (and node
+                    (eq (api:node-kind node) :inline-object)
+                    (eq (api:node-object node) formula)
+                    (formula-node-range-for-path document path))))
+        (if (formula-node-index-valid-p document index formula)
+            (api:make-document-range
+             (api:make-document-position index 0)
+             (api:make-document-position (1+ index) 0))
+            (formula-node-range-in document formula)))))
 
 (defun formula-from-sibling (formula expression)
   "按 FORMULA 的缩放/墨色/数学样式重排 EXPRESSION，得到一个新公式对象。

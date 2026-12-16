@@ -1,11 +1,12 @@
-;;; 2026-11-02 LF1: this file keeps the DECORATION struct, the buffer mixin and
-;;; add/remove/query; post-edit position mapping lives in DECORATIONS-EDIT.LISP.
-;;; A decoration is an attribute plist attached to a (line, column) span of the
-;;; buffer, e.g. text style or foreground/background ink; the buffer content is
-;;; the document's node sequence, and attributes are merely read later by views
-;;; and extensions.
-;;; This file stores and queries decorations; span adjustment after edits
-;;; (insert/delete, split/join lines) lives in DECORATIONS-EDIT.LISP.
+;;; Decorations: a (line, column) view of the document's annotations.
+;;;
+;;; **The single stored span list is DOCUMENT-ANNOTATIONS.**  A decoration is
+;;; derived from an annotation for callers that think in (line, column) terms
+;;; (font-lock, isearch, rich text); writes through ADD-DECORATION and friends
+;;; go back into the annotation list.  There is no second decoration storage to
+;;; keep in sync.  Content edits and undo/redo are announced by the text-buffer
+;;; hooks in TEXT-BUFFER-DECORATIONS.LISP; decoration writes announce
+;;; themselves through NOTE-DECORATION-CHANGE.
 (cl:in-package #:eikonal.buffer)
 
 ;;; Decorations: attributes attached to a span of the buffer.
@@ -35,6 +36,17 @@
 ;;; Positions are half open: [START-LINE, START-COLUMN) to
 ;;; [END-LINE, END-COLUMN).
 
+;;; Position conversion lives in the buffer protocol so decoration projection
+;;; can use it; the text-document methods are supplied by buffer-storage.
+(defgeneric document-position-line-column (document position)
+  (:documentation
+   "POSITION in DOCUMENT as (values LINE COLUMN); shared by every document."))
+
+(defgeneric document-line-column-position (document line column)
+  (:documentation
+   "The document position of (LINE, COLUMN); inverse of
+DOCUMENT-POSITION-LINE-COLUMN.  A column past the line end clamps to its end."))
+
 (defstruct (decoration (:constructor %make-decoration
                                      (start-line start-column
                                       end-line end-column attributes)))
@@ -62,7 +74,8 @@ how a command that replaces a multi-line region keeps the spans outside it.
             (decoration-attributes object))))
 
 (defclass decorated-buffer-mixin ()
-  ((%decorations :initform '() :accessor decorations)
+  ((%decoration-cache :initform nil :accessor %decoration-cache)
+   (%decoration-cache-serial :initform -1 :accessor %decoration-cache-serial)
    ;; The smallest line number any decoration change has touched since a view
    ;; last asked, or NIL when nothing changed.  A view uses it to forget only
    ;; the part of its measured layout that can have changed.
@@ -71,6 +84,61 @@ how a command that replaces a multi-line region keeps the spans outside it.
    ;; looked at, which is what makes the note readable by *several* views of the
    ;; same buffer - see CONSUME-DECORATION-CHANGE.
    (%decoration-change-serial :initform 0 :accessor decoration-change-serial)))
+
+(defgeneric decorations (buffer)
+  (:documentation
+   "BUFFER's annotations projected to (line, column) decorations, newest first.
+
+This is a read of DOCUMENT-ANNOTATIONS, not a second store.  The result is cached
+against DECORATION-CHANGE-SERIAL so repeated reads (a syntax scan, a layout pass)
+do not convert every annotation each time.")
+  (:method ((buffer t)) '())
+  (:method ((buffer decorated-buffer-mixin))
+    (let ((serial (decoration-change-serial buffer)))
+      (if (= serial (%decoration-cache-serial buffer))
+          (%decoration-cache buffer)
+          (let ((fresh
+                  (loop for annotation in (doc:document-annotations buffer)
+                        collect (multiple-value-bind (start-line start-column)
+                                    (document-position-line-column
+                                     buffer (doc:annotation-start annotation))
+                                  (multiple-value-bind (end-line end-column)
+                                      (document-position-line-column
+                                       buffer (doc:annotation-end annotation))
+                                    (%make-decoration
+                                     start-line start-column
+                                     end-line end-column
+                                     (doc:annotation-attributes annotation)))))))
+            (setf (%decoration-cache buffer) fresh
+                  (%decoration-cache-serial buffer) serial)
+            fresh)))))
+
+(defun %annotations-from-decorations (document decorations)
+  "DECORATIONS in the order given, converted to annotation values.
+Zero-length spans are dropped, matching the read-side projection."
+  (loop for decoration in decorations
+        for start = (document-line-column-position
+                     document
+                     (decoration-start-line decoration)
+                     (decoration-start-column decoration))
+        for end = (document-line-column-position
+                   document
+                   (decoration-end-line decoration)
+                   (decoration-end-column decoration))
+        when (doc:position< start end)
+          collect (doc:make-annotation
+                   start end (decoration-attributes decoration))))
+
+(defgeneric (setf decorations) (new-decorations buffer)
+  (:documentation
+   "Replace BUFFER's decorations by rebuilding its annotation list.  Order is
+preserved (newest first); zero-length spans are dropped."))
+
+(defmethod (setf decorations) (new-decorations (buffer decorated-buffer-mixin))
+  (doc:document-replace-annotations
+   buffer (%annotations-from-decorations buffer new-decorations))
+  (note-decoration-change buffer 0)
+  new-decorations)
 
 (defun replace-decorations (buffer new-decorations)
   "Install NEW-DECORATIONS as BUFFER's decoration list, replacing the old one.
@@ -122,26 +190,36 @@ number to pass as SEEN next time; NIL if nothing changed.
 (defun add-decoration (buffer start-line start-column end-line end-column
                        attributes)
   "Attach ATTRIBUTES, a property list, to the span [START-LINE, START-COLUMN)
-to [END-LINE, END-COLUMN) of BUFFER.  Newer decorations win over older ones."
-  (push (%make-decoration start-line start-column end-line end-column attributes)
-        (decorations buffer))
+to [END-LINE, END-COLUMN) of BUFFER.  Newer decorations win over older ones.
+
+The span is stored as an annotation (the single span store); the decoration
+view is derived from it.  This is view state, not content: it is not a document
+transaction and does not enter the undo history."
+  (let ((start (document-line-column-position buffer start-line start-column))
+        (end (document-line-column-position buffer end-line end-column)))
+    (when (doc:position< start end)
+      (doc:document-replace-annotations
+       buffer
+       (cons (doc:make-annotation start end attributes)
+             (doc:document-annotations buffer)))))
   (note-decoration-change buffer start-line)
   buffer)
 
 (defun clear-decorations (buffer)
   "Remove every decoration of BUFFER."
-  (setf (decorations buffer) '())
+  (doc:document-replace-annotations buffer '())
   (note-decoration-change buffer 0)
   buffer)
 
 (defun remove-decorations-with-tag (buffer tag)
   "Remove decorations of BUFFER whose attributes carry :TAG TAG."
-  (let ((before (length (decorations buffer))))
-    (setf (decorations buffer)
-          (remove-if (lambda (decoration)
-                       (eq (getf (decoration-attributes decoration) :tag) tag))
-                     (decorations buffer)))
-    (unless (= before (length (decorations buffer)))
+  (let* ((annotations (doc:document-annotations buffer))
+         (kept (remove-if
+                (lambda (annotation)
+                  (eq (getf (doc:annotation-attributes annotation) :tag) tag))
+                annotations)))
+    (unless (= (length kept) (length annotations))
+      (doc:document-replace-annotations buffer kept)
       (note-decoration-change buffer 0)))
   buffer)
 
@@ -170,4 +248,3 @@ which is a list as returned by LINE-DECORATION-LIST."
         (loop for (key value) on (decoration-attributes decoration) by #'cddr
               do (setf (getf attributes key) value))))
     attributes))
-

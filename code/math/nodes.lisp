@@ -503,7 +503,7 @@ MC1c 起它同时服务 list 与节点形态，head 大小写不敏感。这里�
   '("sin" "cos" "tan" "cot" "sec" "csc"
     "sinh" "cosh" "tanh" "arcsin" "arccos" "arctan"
     "log" "ln" "exp"
-    "sgn" "tr" "det" "Re" "Im" "dim" "ker")
+    "sgn" "det" "Re" "Im" "dim" "ker")
   "页面里可以直接写 `(sin x)` 的函数名；都等于 `(app \"sin\" x)`。")
 
 (defmacro define-function-alias (name)

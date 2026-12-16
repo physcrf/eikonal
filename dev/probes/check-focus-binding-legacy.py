@@ -26,7 +26,12 @@ def scan():
     for rel in lisp_files():
         if rel.startswith("dev/probes/") or rel.startswith("dev/checks/"):
             continue
-        text = (ROOT / rel).read_text(encoding="utf-8", errors="ignore")
+        path = ROOT / rel
+        # git ls-files 仍列出工作区已删、未暂存的文件；与
+        # check-focus-port-writes.py 一样跳过，避免存量棘轮被一个脏删除卡住。
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="ignore")
         for m in PATTERN.finditer(text):
             line = text.count("\n", 0, m.start()) + 1
             by_file[rel] = by_file.get(rel, 0) + 1

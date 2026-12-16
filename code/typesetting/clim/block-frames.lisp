@@ -19,17 +19,97 @@
   "取 FACE 的 ATTRIBUTE 颜色；没有主题/face 时用 FALLBACK。"
   (or (with-noted-errors () (theme:face-ink face attribute nil)) fallback))
 
+(defun %block-frame-intersects-band-p (y1 y2)
+  (or (null *paint-clip-band*)
+      (and (< y1 (cdr *paint-clip-band*))
+           (> y2 (car *paint-clip-band*)))))
+
+(defun %block-frame-line-in-band-p (y)
+  (or (null *paint-clip-band*)
+      (and (>= y (- (car *paint-clip-band*) 2))
+           (<= y (+ (cdr *paint-clip-band*) 2)))))
+
+(defun %block-frame-clip-y-range (y1 y2)
+  (if *paint-clip-band*
+      (let ((top (max y1 (- (car *paint-clip-band*) 2)))
+            (bottom (min y2 (+ (cdr *paint-clip-band*) 2))))
+        (when (< top bottom)
+          (values top bottom)))
+      (values y1 y2)))
+
 (defun %block-frame-fill-rounded (stream x1 y1 x2 y2 radius ink)
   (if (and (plusp radius) (>= (- x2 x1) (* 2 radius)) (>= (- y2 y1) (* 2 radius)))
-      (eikonal.clim.extensions:draw-rounded-rectangle*
-       stream x1 y1 x2 y2 :radius radius :filled t :ink ink)
+      (let ((band *paint-clip-band*))
+        (if band
+            ;; *paint-clip-band* 存在时，圆角矩形的大面积中段只画可见部分；
+            ;; 四角和上下窄条只在带确实碰到时才画，形状与原调用逐像素一致。
+            (let* ((ix1 (+ x1 radius))
+                   (iy1 (+ y1 radius))
+                   (ix2 (- x2 radius))
+                   (iy2 (- y2 radius)))
+              (when (%block-frame-intersects-band-p y1 iy1)
+                (eikonal.clim:draw-ellipse* stream ix1 iy1 radius 0 0 radius
+                                            :start-angle (/ pi 2) :end-angle pi
+                                            :filled t :ink ink)
+                (eikonal.clim:draw-ellipse* stream ix2 iy1 radius 0 0 radius
+                                            :start-angle 0 :end-angle (/ pi 2)
+                                            :filled t :ink ink))
+              (when (%block-frame-intersects-band-p iy2 y2)
+                (eikonal.clim:draw-ellipse* stream ix1 iy2 radius 0 0 radius
+                                            :start-angle pi :end-angle (* 3/2 pi)
+                                            :filled t :ink ink)
+                (eikonal.clim:draw-ellipse* stream ix2 iy2 radius 0 0 radius
+                                            :start-angle (* 3/2 pi) :end-angle (* 2 pi)
+                                            :filled t :ink ink))
+              (let* ((top (max iy1 (car band)))
+                     (bottom (min iy2 (cdr band))))
+                (when (< top bottom)
+                  (eikonal.clim:draw-rectangle* stream x1 top x2 bottom
+                                                :filled t :ink ink)))
+              (when (%block-frame-intersects-band-p y1 iy1)
+                (eikonal.clim:draw-rectangle* stream ix1 y1 ix2 iy1
+                                              :filled t :ink ink))
+              (when (%block-frame-intersects-band-p iy2 y2)
+                (eikonal.clim:draw-rectangle* stream ix1 iy2 ix2 y2
+                                              :filled t :ink ink)))
+            (eikonal.clim.extensions:draw-rounded-rectangle*
+             stream x1 y1 x2 y2 :radius radius :filled t :ink ink)))
       (eikonal.clim:draw-rectangle* stream x1 y1 x2 y2 :filled t :ink ink)))
 
 (defun %block-frame-stroke-rounded (stream x1 y1 x2 y2 radius ink)
   (if (and (plusp radius) (>= (- x2 x1) (* 2 radius)) (>= (- y2 y1) (* 2 radius)))
-      (eikonal.clim.extensions:draw-rounded-rectangle*
-       stream x1 y1 x2 y2 :radius radius :filled nil
-       :line-thickness 1 :ink ink)
+      (let ((band *paint-clip-band*))
+        (if band
+            (let* ((ix1 (+ x1 radius))
+                   (iy1 (+ y1 radius))
+                   (ix2 (- x2 radius))
+                   (iy2 (- y2 radius)))
+              (when (%block-frame-intersects-band-p y1 iy1)
+                (eikonal.clim:draw-ellipse* stream ix1 iy1 (- radius) 0 0 (- radius)
+                                            :start-angle (/ pi 2) :end-angle pi
+                                            :filled nil :ink ink)
+                (eikonal.clim:draw-ellipse* stream ix2 iy1 (- radius) 0 0 (- radius)
+                                            :start-angle 0 :end-angle (/ pi 2)
+                                            :filled nil :ink ink))
+              (when (%block-frame-intersects-band-p iy2 y2)
+                (eikonal.clim:draw-ellipse* stream ix1 iy2 (- radius) 0 0 (- radius)
+                                            :start-angle pi :end-angle (* 3/2 pi)
+                                            :filled nil :ink ink)
+                (eikonal.clim:draw-ellipse* stream ix2 iy2 (- radius) 0 0 (- radius)
+                                            :start-angle (* 3/2 pi)
+                                            :filled nil :ink ink))
+              (when (%block-frame-line-in-band-p y1)
+                (eikonal.clim:draw-line* stream ix1 y1 ix2 y1 :ink ink))
+              (when (%block-frame-line-in-band-p y2)
+                (eikonal.clim:draw-line* stream ix1 y2 ix2 y2 :ink ink))
+              (multiple-value-bind (top bottom)
+                  (%block-frame-clip-y-range iy1 iy2)
+                (when top
+                  (eikonal.clim:draw-line* stream x1 top x1 bottom :ink ink)
+                  (eikonal.clim:draw-line* stream x2 top x2 bottom :ink ink))))
+            (eikonal.clim.extensions:draw-rounded-rectangle*
+             stream x1 y1 x2 y2 :radius radius :filled nil
+             :line-thickness 1 :ink ink)))
       (eikonal.clim:draw-rectangle* stream x1 y1 x2 y2 :filled nil
                                     :line-thickness 1 :ink ink)))
 
@@ -265,7 +345,9 @@
                            (eikonal.clim:make-gray-color 0.955)))
          ;; 语言标签：一条抬头带 + 语言名（只读窗口里看得出这卡是什么语言）。
          (let ((language (eikonal.typesetting:block-box-language box)))
-           (when language
+           (when (and language
+                      (%block-frame-intersects-band-p
+                       y1 (min y2 (+ y1 18))))
              (let ((header-height (min height 18)))
                (eikonal.clim:draw-rectangle*
                 stream x1 y1 x2 (+ y1 header-height) :filled t
@@ -297,11 +379,10 @@
                 (radius (or (getf decorations :radius) 8)))
            (when choice-p
              ;; 浮层感：右下 3px 的预混合伪阴影（CLIM ink 没有 alpha）。
-             (clime:draw-rounded-rectangle*
-              stream (+ x1 3) (+ y1 2) (+ x2 3) (+ y2 3)
-              :radius radius :filled t
-              :ink (block-frame-ink :overlay-shadow :background
-                                    (eikonal.clim:make-gray-color 0.9))))
+             (%block-frame-fill-rounded
+              stream (+ x1 3) (+ y1 2) (+ x2 3) (+ y2 3) radius
+              (block-frame-ink :overlay-shadow :background
+                               (eikonal.clim:make-gray-color 0.9))))
            (%block-frame-fill-rounded stream x1 y1 x2 y2 radius fill)
            (when choice-p
              ;; pill 先画，徽标/chip 压在上面；文字由子盒随后画。
@@ -316,25 +397,32 @@
                (dolist (row (getf decorations :row-bands))
                  (when (and (integerp row) (< row (length geometry)))
                    (let ((cell (aref geometry row)))
-                     (eikonal.clim:draw-rectangle*
-                      stream (+ x1 4) (+ y1 (car cell))
-                      (- x2 4) (+ y1 (car cell) (cdr cell))
-                      :filled t :ink band))))))
+                     (multiple-value-bind (top bottom)
+                         (%block-frame-clip-y-range
+                          (+ y1 (car cell))
+                          (+ y1 (car cell) (cdr cell)))
+                       (when top
+                        (eikonal.clim:draw-rectangle*
+                         stream (+ x1 4) top (- x2 4) bottom
+                          :filled t :ink band))))))))
            (%block-frame-stroke-rounded stream x1 y1 x2 y2 radius border)))
         (:quote
          ;; 引用：左侧一条强调条，不画整框。
-         (eikonal.clim:draw-rectangle*
-          stream x1 y1 (+ x1 2) y2 :filled t
-          :ink (block-frame-ink :chat-table-accent :foreground
-                                (eikonal.clim:make-rgb-color 0.72 0.79 0.91))))
+         (multiple-value-bind (top bottom) (%block-frame-clip-y-range y1 y2)
+           (when top
+             (eikonal.clim:draw-rectangle*
+              stream x1 top (+ x1 2) bottom :filled t
+              :ink (block-frame-ink :chat-table-accent :foreground
+                                    (eikonal.clim:make-rgb-color 0.72 0.79 0.91))))))
         (:rule
          ;; 水平线：块本身就是一条 1px 线（2026-11-16 审查 §2.7）。
          (let ((y (+ y1 (/ height 2))))
-           (eikonal.clim:draw-line* stream x1 y x2 y
-                                    :line-thickness 1
-                                    :ink (block-frame-ink
-                                          :chat-table-border :foreground
-                                          (eikonal.clim:make-gray-color 0.78)))))
+           (when (%block-frame-line-in-band-p y)
+             (eikonal.clim:draw-line* stream x1 y x2 y
+                                      :line-thickness 1
+                                      :ink (block-frame-ink
+                                            :chat-table-border :foreground
+                                            (eikonal.clim:make-gray-color 0.78))))))
         (:table-cell
          ;; DO1.4：单元格右边/下边各一条细线，替掉字符网格；文字仍是 text-run。
          (let ((ink (block-frame-ink :chat-table-border :foreground
@@ -352,11 +440,14 @@
         (:table
          ;; 左侧淡强调条 + 外框（外框最后画，别被表头底色盖住）。
          (when (> (- y2 y1) (* 2 radius))
-           (eikonal.clim:draw-rectangle*
-            stream (+ x1 1) (+ y1 radius) (+ x1 3) (- y2 radius)
-            :filled t
-            :ink (block-frame-ink :chat-table-accent :foreground
-                                  (eikonal.clim:make-rgb-color 0.72 0.79 0.91))))
+           (multiple-value-bind (top bottom)
+               (%block-frame-clip-y-range (+ y1 radius) (- y2 radius))
+             (when top
+               (eikonal.clim:draw-rectangle*
+                stream (+ x1 1) top (+ x1 3) bottom
+                :filled t
+                :ink (block-frame-ink :chat-table-accent :foreground
+                                      (eikonal.clim:make-rgb-color 0.72 0.79 0.91))))))
          (%block-frame-stroke-rounded
           stream x1 y1 x2 y2 radius
           (block-frame-ink :chat-table-border :foreground

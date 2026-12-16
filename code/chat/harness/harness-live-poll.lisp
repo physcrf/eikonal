@@ -97,7 +97,7 @@ LAST-TOOL-NAME 是**上一拍**最后一条工具调用的名字：工具调用�
          turn-events)
     (and sample (usage-prompt-tokens sample))))
 
-(defun note-turn-usage (session harness.session mark)
+(defun note-turn-usage (session harness.session mark &optional backend)
   "把这一回合的 token 用量记到聊天 SESSION 上（算不出来就记 NIL）。
 
 harness 的 token-meter 拿**这一回合自己的事件**（`turn/start' 到 `turn/end'）折算精确用量；
@@ -105,6 +105,10 @@ MARK 是回合开始前的事件条数，于是 `(subseq 事件 MARK)' 大体就
 其中的 `turn/start' 起算**：那一段的开头还夹着回合之外的事件（实测有
 `agent/inbox/spliced'），token-meter 见到「回合开始之前就有事件」会直接判不成立、整笔账
 不给。
+
+预算续跑（`:budget-continue-limit'）会在一次发送里产生多段回合。token-meter 只接受单回合
+的事件序列，所以按每段 `turn/start' 切开分别折算再相加：状态栏显示的是整次发送（含续跑）
+的步数与用量，不是最后一段的零头。
 
 模型没报用量、事件不完整、或者这棵树根本没被告知用量时 `DERIVE-TURN-TOKEN-USAGE' 一律
 给 NIL —— 面板那行状态于是只写时间，不假装知道。
@@ -118,16 +122,43 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
     ;; SESSION-EVENTS 的第二个参数就是 FROM：直接要 MARK 之后那一截，不要先复制整份
     ;; 事件向量再 SUBSEQ（长会话里每回合都要算一次，省下的是 O(全部事件)）。
     (let* ((events (eikonal.harness.api.values:session-events harness.session mark))
-           (start (position :turn/start events
-                            :key #'eikonal.harness.api.values:event-type))
-           (turn-events (and start (subseq events start)))
-           (usage (and turn-events
-                       (eikonal.harness.api.values:derive-turn-token-usage turn-events)))
-           (steps (and turn-events
-                       (count :step/start turn-events
-                              :key #'eikonal.harness.api.values:event-type)))
-           (end (and turn-events
-                     (find :turn/end turn-events :from-end t
+           ;; Split the post-MARK events at every turn/start.  A budget
+           ;; continuation appends a fresh turn; summing the segments is what
+           ;; makes the status line report the whole send, not its last segment.
+           (segments
+             (let ((starts '()))
+               (loop for index from 0 below (length events)
+                     when (eq (eikonal.harness.api.values:event-type
+                               (aref events index))
+                              :turn/start)
+                       do (push index starts))
+               (loop for tail on (nreverse starts)
+                     for start = (car tail)
+                     for next = (cadr tail)
+                     collect (subseq events start
+                                     (or next (length events))))))
+           (turn-events (car (last segments)))
+           (usage
+             (when segments
+               (let ((total (list :uncached-input-tokens 0 :output-tokens 0
+                                  :cache-read-tokens 0 :cache-write-tokens 0
+                                  :total-tokens 0))
+                     (complete t))
+                 (dolist (segment segments)
+                   (let ((part (eikonal.harness.api.values:derive-turn-token-usage
+                                segment)))
+                     (if part
+                         (dolist (key '(:uncached-input-tokens :output-tokens
+                                        :cache-read-tokens :cache-write-tokens
+                                        :total-tokens))
+                           (incf (getf total key) (or (getf part key) 0)))
+                         (setf complete nil))))
+                 (and complete total))))
+           (steps (loop for segment in segments
+                        sum (count :step/start segment
+                                   :key #'eikonal.harness.api.values:event-type)))
+           (end (and segments
+                     (find :turn/end events :from-end t
                            :key #'eikonal.harness.api.values:event-type)))
            (end-time (and end (eikonal.harness.api.values:event-time end)))
            ;; 窗口要在**整个会话**里找，不能只在本回合的事件里找：harness 只在上下文
@@ -151,7 +182,11 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
                 (+ 2208988800 (floor end-time 1000))
                 (get-universal-time))
             (chat:chat-session-turn-context session)
-            (and prompt-tokens window (list :used prompt-tokens :window window)))))
+            (and prompt-tokens window
+                 (list :used prompt-tokens :window window
+                       :compact-threshold-percent
+                       (and backend
+                            (harness.compact-threshold-percent backend)))))))
   session)
 
 (defun turn-end-reason (session mark)
@@ -295,6 +330,13 @@ REASON 的 `:kind` 是 `:error` 时，harness 其实已经记下了原因（`EMP
         (format nil "这一回合没有产出任何内容（~a）。" error)
         "这一回合没有产出任何内容（多半是请求失败；harness 的会话记录里有这一回合的出错原因）")))
 
+(defun budget-stop-note (reason)
+  "预算到顶、自动续段也用完时那条 `:error' 的正文（REASON 是 harness 记的收尾原因）。"
+  (let ((which (getf reason :budget))
+        (limit (getf reason :limit)))
+    (format nil "预算用完了（~@[~(~a~)~]~@[ 上限 ~a~]），这一回合先停在这里。已经写入的源码、会话历史和检查点都保留着；再发一句「继续」就能从当前状态接着做。"
+            (or which :budget) limit)))
+
 (defmethod chat:chat-backend-turn-open-p ((backend harness.chat.backend) session)
   "harness 侧是不是还有回合没写 turn/end（最后一个 `turn/start` 落在最后一个 `turn/end` 之后）。
 
@@ -312,4 +354,3 @@ REASON 的 `:kind` 是 `:error` 时，harness 其实已经记下了原因（`EMP
                    (:turn/start (setf last-start index))
                    (:turn/end (setf last-end index))))
         (> last-start last-end)))))
-

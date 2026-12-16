@@ -18,7 +18,6 @@
    ;; 这条是不是模型这一回合的**正式回答**（助手那步没有工具调用的 text）；界面据此只把
    ;; 正式回答整段铺开，两个正式回答之间的东西全并进一个折叠框（见 FOLD.LISP）。
    #:chat-message-final-p
-   #:chat-message-final-answer-p
    ;; 这一条自己的耗时（秒；工具从调用到结果、思考那一步的生成时间），见 CHAT.LISP
    #:chat-message-duration
    ;; 这一条的发送时间（GET-UNIVERSAL-TIME 的读数；旧会话是 NIL），面板拿它给你的消息画
@@ -80,7 +79,6 @@
    ;; 开新对话：给同一个锚点再登记一条当前会话，旧的留下（照常落盘）
    #:new-chat-session
    #:chat-anchor-for-path
-   #:chat-session-for-path
    #:inherit-chat-anchor
    #:register-chat-session
    #:all-chat-sessions
@@ -106,6 +104,7 @@
    ;; 后端给这条对话的持久身份（dsh 是 session id）；跨进程续聊靠它，见 CHAT-BACKEND-OPEN
    #:chat-session-backend-session
    #:chat-session-state
+   #:chat-session-compacting-p
    ;; 有人按 C-c C-c 要打断**这一回合**（后端确认请求送出后立起来，下一个回合开始时清掉）
    #:chat-session-interrupt-requested-p
    #:chat-session-messages
@@ -151,26 +150,18 @@
    #:chat-message-fold-label
    #:chat-text-fold-summary
    #:chat-text-fold-size
-   ;; 一块过程内容里每一行怎么露面（见 FOLD.LISP）：dsh web 那套「图标 + 标题」按工具名分档，
-   ;; 界面照 CHAT-MESSAGE-DISPLAY-CATEGORY / -TITLE 挑图标与标题，摘要走 CHAT-MESSAGE-FOLD-SUMMARY。
+   ;; 一块过程内容里每一行怎么露面（见 PRESENTATION.LISP）：dsh web 那套「图标 + 标题」
+   ;; 按工具名分档，界面照 CHAT-PROCESS-CATEGORY / CHAT-PROCESS-TITLE 挑图标与标题，
+   ;; 摘要走 CHAT-MESSAGE-FOLD-SUMMARY。
    #:chat-message-tool-name
-   #:chat-tool-display-category
-   #:chat-message-display-category
-   #:chat-tool-display-title
-   #:register-chat-tool-presentation
-   #:chat-tool-presentation
-   #:chat-message-display-title
-   #:chat-process-kind-label
    ;; 一串东西并成一个折叠块（见 FOLD.LISP）：切项、判定、合并后的摘要。
    #:chat-message-foldable-p
    #:chat-process-group-key
-   #:chat-message-process-p
    #:chat-transcript-items
    #:chat-message-fold-key
    #:chat-process-group-summary
    ;; 过程串：折叠时一行总账（次数；用时归底部状态行），展开才逐条列；空消息不占行。
    #:*group-expanded-p*
-   #:chat-group-duration
    #:chat-group-summary-node
    #:chat-message-blank-p
    #:chat-empty-code-block-p
@@ -178,13 +169,11 @@
    ;; 折叠行上那句**总结语句**（见 SUMMARY.LISP）：本地模型现生成、按消息缓存、后台串行跑；
    ;; 语言中立的这一层只登记提供方 / 回调、排队与缓存，真正的模型调用由界面那侧登记。
    #:chat-message-summary
-   #:chat-summary-cached
    #:chat-summary-preview
    #:chat-summary-provider
    #:chat-register-summary-provider
    #:chat-summary-updated-hook
    #:chat-register-summary-updated-hook
-   #:chat-summary-clear
    ;; 模型**此刻正在生成**的思考（还没落成一条消息）：后端边收流式分片边追加，界面画一个
    ;; 固定高度的实时框（见 CHAT.LISP 与 GUI 的 CHAT-DRAW-LIVE-REASONING）。
    #:chat-session-live-reasoning
@@ -238,6 +227,7 @@
    ;; 打断当前回合的请求（C-c C-c；跨线程的一条）
    #:chat-backend-interrupt
    #:chat-backend-turn-open-p
+   #:chat-backend-compact
    ;; 目标 / 计划模式（可选能力；不支持的后端给缺省方法）
    #:chat-backend-goal-command
    #:chat-backend-set-plan-mode

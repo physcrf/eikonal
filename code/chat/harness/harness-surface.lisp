@@ -37,7 +37,7 @@ finished product's contract."
 
 The input-box corner bug took eight commits because each round was green in an offscreen
 state the user never saw. These three lines are the turn-level reminder; the full protocol
-is in AGENTS.md (修复环路) and documentation/debugging.md §4.1. Keep them short: the model
+is in documentation/debugging.md §4.1. Keep them short: the model
 reads this every turn, so no paragraphs and no restating the whole loop.")
 
 ;;; --- turn-prompt facts: no worktree script is ever executed ---------------
@@ -392,4 +392,3 @@ eikonal 建 agent 时只传 provider/model（见 CREATE-AGENT），没显式传 
                     (harness.chat.backend.profile backend)
                     (list :config-overrides (harness.chat.backend.config-overrides backend)))
                    :model)))))
-

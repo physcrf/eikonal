@@ -37,13 +37,7 @@
    #:note-whole-buffer-change
    #:*allow-read-only-edit*
    #:check-buffer-writable
-      #:add-decoration
-   #:adjust-decorations-for-deletion
-   #:adjust-decorations-for-insertion
-   #:adjust-decorations-for-line-join
-   #:adjust-decorations-for-line-split
-   #:adjust-decorations-for-region-deletion
-   #:adjust-decorations-for-string-insertion
+   #:add-decoration
    #:buffer-decorations
    #:clear-decorations
    #:consume-decoration-change
@@ -60,9 +54,6 @@
    #:decorations
    #:line-decoration-list
    #:make-decoration
-   #:map-decorations
-   #:map-position-after-line-join
-   #:map-position-after-line-split
    #:map-position-after-region-deletion
    #:map-position-after-string-insertion
    #:note-decoration-change
@@ -73,7 +64,6 @@
    #:buffer-text-nodes-text
    #:*text-document-node-edit*
    #:buffer-fragment
-   #:capture-buffer-decorations
    #:clear-buffer-text
    #:document-cursor-detached
    #:document-cursor-detached-operation
@@ -139,7 +129,6 @@
    #:make-text-buffer-from-string
    #:make-text-document-from-stream
    #:make-text-document-from-string
-   #:map-buffer-decorations
    #:text-buffer
    #:text-buffer-from-stream
    #:text-buffer-site

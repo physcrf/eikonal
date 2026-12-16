@@ -192,17 +192,63 @@
                          (member "repair-verify"
                                  (eikonal.chat.harness::agent-visible-tool-names agent)
                                  :test #'equal)))
+             (check "顺序 workflow 工具来自 harness 并可见"
+                    (and agent
+                         (member "workflow"
+                                 (eikonal.chat.harness::agent-visible-tool-names agent)
+                                 :test #'equal)))
              (check "runtime-snapshot 段在 prompt 里（EM3 S1）"
                     (and (search "Runtime snapshot:" prompt) t))
              (check "snapshot 列出 repair 的允许集"
                     (and (search "tools repair:" prompt) t))
-             (check "repair 默认预算 150 steps / token cap off"
+             (check "repair 默认预算 40 steps / 5 分钟一段 / token cap off"
                     (equal (eikonal.chat.harness::repair-turn-budgets :repair)
-                           '(:max-steps 150 :max-tokens nil)))
+                           '(:max-steps 40 :max-tokens nil :max-wall-ms 300000)))
              (check "runtime-dev 不设预算"
                     (null (eikonal.chat.harness::repair-turn-budgets :runtime-dev))))))
     (ignore-errors (eikonal.chat:chat-backend-shutdown backend))
     (ignore-errors (eikonal.chat:chat-backend-close backend session))))
+
+;;; --- every action space gets prompt text that matches its tool surface ----
+(dolist (mode '(:runtime-dev :runtime-dev-lite :repair :document
+                :editor-read :editor-act :runtime-read))
+  (let* ((texts (eikonal.chat.harness::mode-prompt-texts mode))
+         (prompt (format nil "~{~a~%~%~}" texts)))
+    (check (list mode :four-sections) (= 4 (length texts)))
+    (when (member mode '(:runtime-dev :runtime-dev-lite :repair
+                         :editor-act :document))
+      (check (format nil "~a prompt 说明 page-set-node 改页面内容" mode)
+             (and (search "page-set-node" prompt) t)))
+    (cond
+      ((eq mode :runtime-dev-lite)
+       (check "lite prompt 说明 run-test/run-probe 不可用"
+              (and (search "run-test, run-probe, repair-verify" prompt) t))
+       (check "lite prompt 不再给 run-test 调用示例"
+              (null (search "run-test {mode" prompt))))
+      ((eq mode :runtime-dev)
+       (check "runtime-dev prompt 仍给完整验收路由"
+              (and (search "run-test {mode" prompt) t)))
+      ((eq mode :repair)
+       (check "repair prompt 仍有停手规则"
+              (and (search "Repair mode: fix one reported bug" prompt) t)))
+      ((eq mode :document)
+       (check "document prompt 仍是文档助手"
+              (and (search "You are Eikonal's document assistant" prompt) t)))
+      ((eq mode :editor-act)
+       (check "editor-act prompt 不提 Lisp 写工具调用"
+              (and (null (search "lisp-eval {" prompt))
+                   (null (search "lisp-source {" prompt))
+                   (search "no lisp-* tools" prompt) t)))
+      ((eq mode :editor-read)
+       (check "editor-read prompt 是只读路由"
+              (and (search "Read-only editor access" prompt)
+                   (null (search "editor-act {" prompt))
+                   (null (search "lisp-eval" prompt)) t)))
+      ((eq mode :runtime-read)
+       (check "runtime-read prompt 是只读镜像路由"
+              (and (search "Read-only live-image access" prompt)
+                   (null (search "lisp-eval {" prompt))
+                   (null (search "lisp-load {" prompt)) t))))))
 
 ;;; --- EM3 S1: the snapshot records the last probe/test and stays bounded ----
 (let ((pass-output (format nil "probe x.lisp (timeout 300s)~%  @@@ 通过 a~%  @@@ EXIT:0~%"))
@@ -254,15 +300,13 @@
   (sb-posix:unsetenv "EIKONAL_BUDGET_CONTINUE"))
 
 (check "预算收尾才续跑"
-       (and (eikonal.chat.harness::budget-continue-round-p 0 2 '(:kind :budget))
-            (not (eikonal.chat.harness::budget-continue-round-p 2 2 '(:kind :budget)))
-            (not (eikonal.chat.harness::budget-continue-round-p 0 2 '(:kind :completed)))
-            (not (eikonal.chat.harness::budget-continue-round-p 0 0 '(:kind :budget)))))
-(check "发送层有续跑的 :around 方法"
-       (and (find-method #'eikonal.chat:chat-backend-send '(:around)
-                         (list (find-class 'eikonal.chat.harness:harness.chat.backend)
-                               (find-class t) (find-class t))
-                         nil)
+       (and (eikonal.harness.boot.turn::budget-continue-p 0 2 '(:kind :budget))
+            (not (eikonal.harness.boot.turn::budget-continue-p 2 2 '(:kind :budget)))
+            (not (eikonal.harness.boot.turn::budget-continue-p 0 2 '(:kind :completed)))
+            (not (eikonal.harness.boot.turn::budget-continue-p 0 0 '(:kind :budget)))))
+(check "续跑策略在 harness 的 turn 层"
+       (and (fboundp 'eikonal.harness.boot.turn:run-turn)
+            (fboundp 'eikonal.harness.boot.turn::budget-continue-p)
             t))
 
 (ignore-errors (uiop:delete-directory-tree *state* :validate t))

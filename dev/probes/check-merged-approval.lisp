@@ -44,6 +44,14 @@
     (values (mapcar (lambda (option) (getf option :label)) options)
             (getf row :question))))
 
+;; This probe calls the pre-execute gate directly, without a deployment.  Give
+;; the gate a runtime-dev allow set so the tool-named agents below pass the U4
+;; action-space check and reach the approval branch this probe is about.
+(setf eikonal.chat.harness::*action-space-global*
+      (list :mode :runtime-dev
+            :allowed (eikonal.chat.harness::action-space-allowed-tools :runtime-dev)
+            :registered (eikonal.chat.harness::action-space-allowed-tools :runtime-dev)))
+
 ;; 部署闸：门禁探针里没有编辑器包时 gate 把它当开着（见 LIVE-WRITE-GATE-OPEN-P）；
 ;; 有包时显式打开，免得探针被 :deny 挡在审批之前。
 (let ((package (find-package "EIKONAL.EDITOR.BASE")))
@@ -130,6 +138,30 @@
                  (search "replace-form" question-text)
                  question-text)))
 
+;;; 3b. patch-form / repair-attempt 也是写入口：必须和 replace-form 走同一条
+;;; live-write 审批路径，面板显示原 op 并带 grant 选项。
+(dolist (case '(("patch-form" . "call_00_patch")
+                ("repair-attempt" . "call_00_repair")))
+  (destructuring-bind (op . call-id) case
+    (let* ((agent (list (intern (string-upcase op) :keyword)))
+           (exec (probe-exec "lisp-source"
+                             (probe-args "op" op "path" "/tmp/example.lisp")
+                             call-id agent))
+           (answer (probe-gate exec))
+           (request (list :agent agent :tool-name "lisp-source"
+                          :call-id call-id :reason (getf answer :reason))))
+      (probe-check (list op :gate-asks) (eq (getf answer :kind) :ask)
+                   (format nil "answer=~s" answer))
+      (multiple-value-bind (labels question-text)
+          (probe-labels (eikonal.chat.harness::approval-question request))
+        (probe-check (list op :offers-grant)
+                     (member "本会话内允许" labels :test #'string=)
+                     (format nil "labels=~s" labels))
+        (probe-check (list op :question-shows-op)
+                     (and (search "lisp-source" question-text)
+                          (search op question-text))
+                     question-text)))))
+
 ;;; 4. session-reset 保持原来的放行（不在 live 写名单里，gate 交给下一个 listener）。
 (let ((answer (probe-gate
                (probe-exec "lisp-source"
@@ -137,6 +169,36 @@
                            "call_00_reset" (list :agent-reset)))))
   (probe-check 'session-reset-not-gated (eq (getf answer :kind) :allow)
                (format nil "answer=~s" answer)))
+
+;;; 5. Merged schemas keep the required arguments of the tools they wrap.
+(flet ((spec-has-field (spec field)
+         (loop for key in (loop for tail on spec by #'cddr collect (car tail))
+               thereis (and (stringp key) (string= key field)))))
+  (let ((source-spec eikonal.chat.harness::+lisp-source-parameter-spec+)
+        (editor-act-spec eikonal.chat.harness::+editor-act-parameter-spec+))
+  (probe-check 'lisp-source-write-file-schema-has-text
+               (spec-has-field source-spec "text"))
+  (probe-check 'editor-act-verify-run-schema-has-finish-fields
+               (every (lambda (field)
+                        (spec-has-field editor-act-spec field))
+                      '("bug" "kind" "level" "reproduced" "before" "after"
+                        "probe_name" "probe_parent" "probe_head")))
+  ;; The merged schema's only required field is OP; the finish fields belong to
+  ;; verify-run and must be optional for edit/snapshot/input (2026-12-15 document
+  ;; eval: every editor-act op was rejected for missing bug/kind/probe_*).
+  (probe-check 'editor-act-only-op-is-required
+               (equal (loop for (name value) on editor-act-spec by #'cddr
+                            when (loop for (key item) on value by #'cddr
+                                       thereis (and (stringp key)
+                                                    (string-equal key "required")))
+                              collect name)
+                      '("op"))
+               (format nil "required=~s"
+                       (loop for (name value) on editor-act-spec by #'cddr
+                             when (loop for (key item) on value by #'cddr
+                                        thereis (and (stringp key)
+                                                     (string-equal key "required")))
+                               collect name)))))
 
 (format t "~&@@@ MERGED-APPROVAL ~:[FAILED (~d)~;OK~]~%"
         (zerop *probe-failures*) *probe-failures*)

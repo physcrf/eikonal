@@ -72,7 +72,7 @@ def iter_referrers(root):
         if path.suffix not in suffixes:
             continue
         if any(part in {".git", "_fasl", "_eikonal-fasl", "dist", "_test-tmp",
-                        "documentation/archive", "documentation/history"}
+                        }
                for part in path.parts):
             continue
         try:

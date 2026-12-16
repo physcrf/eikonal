@@ -1,0 +1,7 @@
+editor-act 是多个编辑器工具的联合入口。它的 schema 现在没有保留 verify-run 所需的
+完成证据字段（bug/kind/level/reproduced/before/after/probe_name/probe_parent/probe_head），
+但把这组 finish 参数按编辑器的原样并进来又会把 bug/kind/... 误标成所有 op 的 required，
+导致 edit/snapshot/input 被拒。请让 editor-act schema 包含这些字段，且只要求 op；
+verify-run 自己的工具在选中时仍会校验它的必填项。探针是
+dev/probes/check-editor-act-schema.lisp（父提交红）。修好后报告实际运行结果；不要修改
+探针。

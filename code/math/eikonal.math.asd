@@ -2,7 +2,8 @@
 ;;;;
 ;;;; 公式是一个 buffer item，自己知道尺寸、也会画自己。TeX 排版引擎作为
 ;;;; TYPESETTING/ 随本仓发布（包 EIKONAL.MATH.TYPESETTING），不再依赖核心的
-;;;; EIKONAL.TYPESETTING；本系统只依赖公共插件 API（eikonal.api）与 CLIM。
+;;;; EIKONAL.TYPESETTING 实现 TeX 盒；系统本身还直接接 CLIM、eikonal.eikon 的
+;;;; 文档集成与 presentation/focus；依赖以 :depends-on 为准，不要靠传递依赖。
 ;;;;
 ;;;; SYMBOLS.LISP / SYMBOLS-UNICODE.LISP / CM-METRICS.LISP 是生成文件，原样随
 ;;;; 仓库发布，不在构建期重新生成。
@@ -23,6 +24,9 @@
                "eikonal.presentation"
                ;; FM2 S4c CE3：公式子环境的焦点 scope 适配器（位置派生）。
                "eikonal.focus"
+               ;; formula.lisp 直接实现 eikonal.typesetting 的 typeset-display-object-p /
+               ;; typeset-numbered-equation-p 协议；不能再靠 editor.api 传递。
+               "eikonal.typesetting"
                "eikonal.clim")
   :serial t
   :in-order-to ((test-op (test-op "eikonal.math/typesetting-tests")))
@@ -59,6 +63,8 @@
                (:file "noads")
                ;; MC1a：公式语义节点 + 构造器 + 旧 list 视图（先于 FORMULA）。
                (:file "nodes")
+               ;; 字母字体变体（黑板体/花体/哥特体/粗体）：命令展开成变体变量名。
+               (:file "math-alphabets")
                (:file "formula")
                ;; L5 第一片：公式顶层断点单元的纯函数契约。
                (:file "l5-break")

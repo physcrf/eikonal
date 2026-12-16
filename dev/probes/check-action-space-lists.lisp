@@ -42,8 +42,8 @@
                     (cons :runtime-dev-lite lite)
                     (cons :repair repair)
                     (cons :document document))))
-  ;; No mode repeats a name.  The count is whatever the mode table says
-  ;; (runtime-dev is 22 as of 2026-12-11) -- do not hand-copy it here again.
+  ;; No mode repeats a name.  The count is whatever the mode table says --
+  ;; do not hand-copy it here again.
   (dolist (entry modes)
     (probe-check (list (car entry) :distinct)
                  (= (length (cdr entry)) (length (distinct (cdr entry))))

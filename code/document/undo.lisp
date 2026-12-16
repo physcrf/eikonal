@@ -6,8 +6,8 @@
 ;;; (SIMPLE-DOCUMENT has them) and hold transactions, newest first.
 ;;;
 ;;; **Annotations come from the transaction snapshot, not from the arithmetic.**
-;;; ADJUST-DECORATIONS-FOR-DELETION collapses a span that covered deleted text;
-;;; re-inserting the text does not bring the span back.  Undo therefore restores
+;;; Deletion mapping collapses a span that covered deleted text; re-inserting
+;;; the text does not bring the span back.  Undo therefore restores
 ;;; the annotation list that was current when the transaction started.  The
 ;;; trade-off: an annotation added *after* that transaction is not preserved by
 ;;; undoing it.  Spans that are document content (rich text) are the ones that

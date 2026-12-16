@@ -30,7 +30,7 @@
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create
                             :external-format :utf-8)
-    (write-string (modern-page-text text) out))
+    (write-string text out))
   path)
 
 (defun page-text (&rest lines)
@@ -98,12 +98,8 @@
 (defparameter *fields-path*
   (write-file (merge-pathnames "fields.eikon" *dir*)
               (page-text
-               ";;; eikonal-version: 1"
-               ";;; eikonal-requires: "
-               ";;; eikonal-style: generic"
-               ";;; eikonal-title: The Book"
-               ";;; eikonal-author: Ada"
-               ";;; eikonal-future: keep-me"
+               "(preamble :version 1 :requires () :style :generic"
+               "          :title \"The Book\" :author \"Ada\" :future \"keep-me\")"
                "(eikonal.base:document \"body\")")))
 
 (let* ((document (eikonal.eikon:eikon-document-load *fields-path*))
@@ -136,16 +132,15 @@
          (and (search ":title \"Second Edition\"" text)
               (not (search ":title \"The Book\"" text)))))
 
-;;; 没有 style 头的旧页：按 generic 解释，保存规范写入。
+;;; 没有 style 的页：按 generic 解释，保存规范写入。
 (let* ((path (write-file (merge-pathnames "no-style.eikon" *dir*)
-                         (page-text ";;; eikonal-version: 1"
-                                    ";;; eikonal-requires: "
+                         (page-text "(preamble :version 1 :requires ())"
                                     "(eikonal.base:document \"old\")")))
        (document (eikonal.eikon:eikon-document-load path))
        (text (write-document-text document)))
-  (check "旧页按 generic 解释"
+  (check "无 style 页按 generic 解释"
          (string= "generic" (eikonal.eikon:eikon-document-style-name document)))
-  (check "旧页保存写入 :style :generic"
+  (check "无 style 页保存写入 :style :generic"
          (search ":style :generic" text)))
 
 ;;; ---------------------------------------------------------------------------
@@ -155,10 +150,7 @@
 (defparameter *unknown-path*
   (write-file (merge-pathnames "unknown-style.eikon" *dir*)
               (page-text
-               ";;; eikonal-version: 1"
-               ";;; eikonal-requires: "
-               ";;; eikonal-style: book-not-loaded"
-               ";;; eikonal-title: Future"
+               "(preamble :version 1 :requires () :style :book-not-loaded :title \"Future\")"
                "(eikonal.base:document \"future\")")))
 
 (let ((document (eikonal.eikon:eikon-document-load *unknown-path*)))

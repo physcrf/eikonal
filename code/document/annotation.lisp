@@ -1,10 +1,10 @@
 ;;; Annotations: a property list attached to a span of a document.
 ;;;
-;;; This is the protocol that DECORATIONS in EIKONAL.BASE adapts to.  A
-;;; decoration keeps (line, column) endpoints because the existing decoration
-;;; code (isearch, syntax colouring, replace) is written in those terms; an
-;;; annotation stores document positions, because that is what a sequence needs
-;;; to survive edits.  TEXT-BUFFER-DECORATIONS projects one onto the other.
+;;; Annotations are the single stored span list.  A decoration in
+;;; EIKONAL.BUFFER is a (line, column) projection of an annotation, for the
+;;; existing callers (isearch, syntax colouring, replace) that think in those
+;;; terms; the annotation itself stores document positions, because that is
+;;; what a node sequence needs to survive edits.
 ;;;
 ;;; Attributes are a plain property list; the document layer never looks inside
 ;;; it.  The view reads :TEXT-STYLE / :INK / :BACKGROUND-INK today, and a
@@ -172,9 +172,9 @@ The result keeps ANNOTATION's attributes."
 
 Insertion at a span's start leaves the new nodes outside it (the start moves
 past them), while insertion at its end also leaves them outside (the end stays
-put); insertion strictly inside grows the span.  That is the same rule
-ADJUST-DECORATIONS-FOR-INSERTION in EIKONAL.BASE applies to (line, column)
-spans, and the rule Emacs text properties follow.
+put); insertion strictly inside grows the span.  That is the rule Emacs text
+properties follow, and the (line, column) mapping in EIKONAL.BUFFER uses the
+same predicate.
 
 A zero-length span is rejected by DOCUMENT-ADD-ANNOTATION; this function keeps
 the same invariant even when called directly, answering NIL instead of a span

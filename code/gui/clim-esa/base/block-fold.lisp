@@ -191,10 +191,11 @@ FOLDABLE-P / KEY / HIDDEN-END 是函数；HIDDEN-END 收
           (nreverse ranges)))))
 
 (defun block-fold-hidden-key (state)
-  "折叠状态的版面缓存指纹；key 里有对象时按打印表示排序，保证同一状态同一串。"
-  (let ((keys (eikonal.fold:fold-expanded-keys state)))
-    (format nil "~{~a~^|~}"
-            (sort (mapcar #'prin1-to-string keys) #'string<))))
+  "折叠状态的版面缓存指纹：状态内容变了才换的整数版本。
+
+以前把 key 的打印表示排序拼串；key 里带聊天消息对象，每次布局/几何查询都要打印
+一遍并排序。现在直接问 FOLD-STATE 的版本，O(1)，状态或内容变化时才变。"
+  (eikonal.fold:fold-state-version state))
 
 (defun block-fold-hidden-nodes (document state)
   "返回 `(values HIDDEN-NODES RANGES KEY)`。

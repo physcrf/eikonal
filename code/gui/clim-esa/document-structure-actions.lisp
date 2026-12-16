@@ -37,6 +37,11 @@
 `block-move-down` 没盖 session 章导致 undo 无效；同一写法的标题/列表缩进/代码语言
 也走这里，一并修。
 "
+  (when session
+    ;; Structure commands are user commands in global-table; they can be invoked
+    ;; on a read-only page too.  Keep the same read-only/mode-editable gate as
+    ;; SESSION-EDIT before swapping nodes directly.
+    (base::ensure-document-editable session :insert-nodes))
   (if session
       (doc:with-document-transaction (document)
         (base::%stamp-session-transaction session document)

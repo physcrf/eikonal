@@ -112,9 +112,14 @@
   ;; NUMBER-FORMULAS / NUMBER-DOCUMENT-FORMULAS，以及 MC2 P1 的
   ;; FORMULA-CELL-BOX / FORMULA-INK-BOX / FORMULA-CELL-INDEX /
   ;; FORMULA-CELL-PATHS；AT1.2 的 ARRAY*；AT1.4 的 GRID-CELL。
+  ;; 2026-12-15 字体：MATH-ALPHABET + MATHBB/BB + MATHCAL/CAL +
+  ;; MATHFRAK/FRAK + MATHBF/BF + BM + BOLD-SYMBOL 共 +11。
+  ;; 同时删掉核心 TR 别名（trace 归 EIKONAL.MATH.QUANTUM），共 -1。
+  ;; 2026-12-15 TeXmacs 数学键：FORMULA-NEGATE / FORMULA-ABOVE /
+  ;; FORMULA-BELOW 三个用户命令共 +3。
   (check "导出数不超过当前基线（新增导出要显式更新本审计）"
          ;; 2026-12-04 方言：op/lim/app/uprt/spc + 常用算符别名（sin…ker）共 +21。
-         (<= count 262)
+         (<= count 273)
          (format nil "count=~d" count)))
 
 (let ((missing

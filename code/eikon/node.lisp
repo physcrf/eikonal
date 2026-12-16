@@ -127,10 +127,6 @@
 ;;; 读页面走 `BASE:DOCUMENT-NODES-FROM-PAGE-ELEMENTS`，写页面走
 ;;; `BASE:DOCUMENT-PAGE-ELEMENTS`。本包只保留自己的 document 子类与页面版本头。
 
-(defun eikon-node-from-element (element)
-  "页面元素 → 节点；转发到核心的唯一映射（保留旧名给本包的老调用）。"
-  (base:document-node-from-page-element element))
-
 (defun eikon-document-elements (document)
   "DOCUMENT 的页面元素序列；转发到核心的规范投影。"
   (base:document-page-elements document))

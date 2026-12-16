@@ -458,6 +458,25 @@ book 2），标题/编号仍由生成块按标题骨架派生，保存只写声�
     (error (condition)
       (mini:display-message "切换 style 失败：~a" condition))))
 
+(defun eikon-new-book-document (path title author bibliography)
+  "按“新建书”的规则造一个 book document：标题/作者在页头字段，标题页块只留声明。"
+  (let ((fields (remove nil
+                        (list (cons "style" "book")
+                              (unless (zerop (length title))
+                                (cons "title" title))
+                              (unless (zerop (length author))
+                                (cons "author" author))
+                              (unless (zerop (length bibliography))
+                                (cons "bibliography" bibliography))))))
+    (make-eikon-document
+     :nodes (list (api:make-block :title-page '())
+                  (api:make-block :toc '()
+                                  :attributes (list :depth 2)))
+     :path path
+     :fields fields
+     :style (find-eikon-style "book")
+     :style-name "book")))
+
 (api:define-user-command (eikon-new-book
                           :name "New book"
                           :command-table api:global-table) ()
@@ -471,22 +490,7 @@ book 2），标题/编号仍由生成块按标题骨架派生，保存只写声�
           (error "路径是空的。"))
         (let* ((full (merge-pathnames (uiop:parse-native-namestring path)
                                       *default-pathname-defaults*))
-               (document
-                 (make-eikon-document
-                  :nodes (list (api:make-block
-                                :title-page '()
-                                :attributes (list :title (unless (zerop (length title))
-                                                          title)
-                                                  :author (unless (zerop (length author))
-                                                            author)))
-                               (api:make-block :toc '()
-                                               :attributes (list :depth 2)))
-                  :path full
-                  :fields (append (list (cons "eikonal-style" "book"))
-                                  (when (plusp (length bibliography))
-                                    (list (cons "eikonal-bibliography" bibliography))))
-                  :style (find-eikon-style "book")
-                  :style-name "book")))
+               (document (eikon-new-book-document full title author bibliography)))
           (eikon-document-save document full)
           (api:open-path (namestring full))
           (mini:display-message "新书：~a" (namestring full))))
@@ -833,6 +837,18 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
         (mini:display-message "已插入代码块"))
     (error (condition)
       (mini:display-message "没有插入代码块：~a" condition))))
+
+(api:define-user-command (eikon-insert-abstract
+                          :name "Insert an abstract block"
+                          :command-table api:global-table) ()
+  "插入摘要内容块（:abstract）。摘要是正文内容，不是页头字段。"
+  (handler-case
+      (let ((text (eikon-read-line "Abstract" "")))
+        (when (zerop (length text)) (error "摘要是空的。"))
+        (eikon-insert-block :abstract text)
+        (mini:display-message "已插入摘要"))
+    (error (condition)
+      (mini:display-message "没有插入摘要：~a" condition))))
 
 (api:define-user-command (eikon-insert-table
                           :name "Insert a table block"

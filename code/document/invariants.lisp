@@ -25,17 +25,6 @@ add a gate or CI check; turn this on around a suspicious edit instead.")
 (defun %invariant-fail (document check &optional detail)
   (error 'document-invariant-error :document document :check check :detail detail))
 
-(defun %position-legal-p (document index offset)
-  "Is (INDEX, OFFSET) a gap inside DOCUMENT?"
-  (and (integerp index) (integerp offset) (not (minusp index)) (not (minusp offset))
-       (<= index (document-node-count document))
-       (if (= index (document-node-count document))
-           (zerop offset)
-           (let ((node (document-node-at document index)))
-             (if (typep node 'text-run)
-                 (<= offset (length (node-text node)))
-                 (zerop offset))))))
-
 (defun check-document-invariants (document &key range)
   "Check DOCUMENT's core invariants; signal DOCUMENT-INVARIANT-ERROR on failure.
 
@@ -53,37 +42,50 @@ Checks:
   (let ((count (document-node-count document)))
     (unless (and (integerp count) (not (minusp count)))
       (%invariant-fail document "node-count" count))
-    (loop for index below count
-          for node = (document-node-at document index)
-          do (unless node
-               (%invariant-fail document "node-nil" index))
-             (unless (member (node-kind node)
-                             '(:text :line-break :inline-object :block))
-               (%invariant-fail document "node-kind"
-                                (list index (node-kind node))))
-             (when (and (eq (node-kind node) :text)
-                        (zerop (length (node-text node))))
-               (%invariant-fail document "empty-text-run" index)))
+    ;; Any keyword node-kind is legal: PROTOCOL.LISP lets an extension package
+    ;; answer its own kind, and NODE's default is :NODE.  Only shape rules that
+    ;; every node shares belong here.  Walk nested children too; a block's text
+    ;; runs live below the root sequence.
+    (labels ((walk (nodes prefix)
+               (loop for index from 0
+                     for node in nodes
+                     do (unless node
+                          (%invariant-fail document "node-nil"
+                                           (append prefix (list index))))
+                        (unless (keywordp (node-kind node))
+                          (%invariant-fail document "node-kind"
+                                           (list (append prefix (list index))
+                                                 (node-kind node))))
+                        (when (and (typep node 'text-run)
+                                   (zerop (length (node-text node))))
+                          (%invariant-fail document "empty-text-run"
+                                           (append prefix (list index))))
+                        (walk (node-children node)
+                              (append prefix (list index))))))
+      (walk (document-nodes document) nil))
     ;; Positions at every node boundary and at the end.
     (loop for index from 0 to count
-          do (unless (%position-legal-p document index 0)
+          do (unless (document-position-valid-p
+                      document (make-document-position index 0))
                (%invariant-fail document "position-node-boundary" index)))
     ;; Sample inside text runs: first/last character offsets.
     (loop for index below count
           for node = (document-node-at document index)
-          when (and (eq (node-kind node) :text) (plusp (length (node-text node))))
+          when (and (typep node 'text-run) (plusp (length (node-text node))))
             do (let ((length (length (node-text node))))
-                 (unless (and (%position-legal-p document index 0)
-                              (%position-legal-p document index length))
+                 (unless (and (document-position-valid-p
+                               document (make-document-position index 0))
+                              (document-position-valid-p
+                               document (make-document-position index length)))
                    (%invariant-fail document "position-text-offset" index)))))
   (dolist (annotation (document-annotations document))
     (let ((start (annotation-start annotation))
           (end (annotation-end annotation)))
       (unless (and start end
-                   (%position-legal-p document (document-position-index start)
-                                      (document-position-offset start))
-                   (%position-legal-p document (document-position-index end)
-                                      (document-position-offset end)))
+                   ;; DOCUMENT-POSITION-VALID-P is the single path-aware gap
+                   ;; validator; annotation endpoints may sit at any depth.
+                   (document-position-valid-p document start)
+                   (document-position-valid-p document end))
         (%invariant-fail document "annotation-position" annotation))
       (unless (position< start end)
         (%invariant-fail document "annotation-empty-or-reversed" annotation))))

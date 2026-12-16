@@ -277,12 +277,6 @@ no write path has to remember to call an invalidator (IN1.0)."
 ;;; 应用层共用的 «position -> (行, 列)»
 ;;; ---------------------------------------------------------------------------
 
-(defgeneric document-position-line-column (document position)
-  (:documentation
-   "POSITION 在 DOCUMENT 里的 (values 行 列)；所有 document（含 text-buffer）
-共用同一个入口，应用层不要按后端类型分两条路。"))
-
-
 (defmethod document-position-line-column ((document doc:document) position)
   "Tree/builder document 的退化投影：按 text-run 的字符数与 line-break 数行。
 
@@ -304,12 +298,6 @@ no write path has to remember to call an invalidator (IN1.0)."
   ;; 在节点边界检查里不是规范位置；先折成协议规范位置再查行/列。
   (text-document-line-column
    document (eikonal.document:document-position-canonical document position)))
-
-(defgeneric document-line-column-position (document line column)
-  (:documentation
-   "DOCUMENT 里 (LINE, COLUMN) 的 document position；与
-DOCUMENT-POSITION-LINE-COLUMN 互为逆。列超出本行时贴到行尾。"))
-
 
 (defmethod document-line-column-position ((document text-document) line column)
   (text-document-position document line column))

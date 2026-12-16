@@ -106,6 +106,8 @@
     ("Uparrow" . "\\Uparrow")
     ("Downarrow" . "\\Downarrow")
     ("Updownarrow" . "\\Updownarrow")
+    ;; 二元张量积；*symbols* 里只有大算符版本，这里让 (var "otimes") 导出成 \otimes。
+    ("otimes" . "\\otimes")
     ;; TeXmacs 的花体名不是 LaTeX 命令：\Re 与 \Im 就是那两个花体字母。
     ("frak-R" . "\\Re")
     ("frak-I" . "\\Im"))
@@ -251,6 +253,32 @@ EX4.5 的审计读它，确保新符号不会静默变成 pdflatex 的编译错�
     ("leftrightarrow" . "\\leftrightarrow"))
   "符号名不带 Unicode 字符时，:ASCII 通道仍要能写出的 AMS 命令。")
 
+(defun latex-styled-letter (suffix)
+  "字体变体名后半段 -> LaTeX 数学内容（单个字母原样，希腊名写成命令）。"
+  (cond
+    ((and (= (length suffix) 1) (alpha-char-p (char suffix 0)))
+     (latex-escape suffix))
+    ((latex-known-symbol-name-p suffix)
+     (format nil "\\~a" suffix))
+    (t (latex-escape suffix))))
+
+(defun latex-styled-alphabet-command (name)
+  "字体变体名（bbb-A、cal-A、frak-A、b-A、b-up-A、b-cal-A）-> LaTeX 命令，否则 NIL。
+
+只在符号表里确实有该变体时认，避免把普通多字符变量（比如 b-meson）当成字体。
+页面存盘的单个变体字（ℝ）也会先归一成名字再认。
+\"b\" 是粗斜体（\\boldsymbol）；\\mathbf 的直立粗体是 \"b-up\"。"
+  (multiple-value-bind (suffix style) (%styled-variable-parts name)
+    (when style
+      (let ((content (latex-styled-letter suffix)))
+        (case style
+          (:blackboard (format nil "\\mathbb{~a}" content))
+          (:script (format nil "\\mathcal{~a}" content))
+          (:fraktur (format nil "\\mathfrak{~a}" content))
+          (:bold (format nil "\\boldsymbol{~a}" content))
+          (:bold-upright (format nil "\\mathbf{~a}" content))
+          (:bold-script (format nil "\\boldsymbol{\\mathcal{~a}}" content)))))))
+
 (defun latex-unicode-symbol-command (name)
   "NAME 的 Unicode 写法（EX1 的默认路径；字节级保持不变）。"
   (let* ((name (or (cdr (assoc name *ascii-name-aliases* :test #'string-equal))
@@ -258,13 +286,11 @@ EX4.5 的审计读它，确保新符号不会静默变成 pdflatex 的编译错�
          (composite (cdr (assoc name +latex-composite-symbols+ :test #'string=))))
     (cond
       (composite composite)
+      ((latex-styled-alphabet-command name))
       ((and (= 1 (length name)) (alpha-char-p (char name 0)))
        (string (char name 0)))
       ((and (= 1 (length name)))
        (latex-escape name))
-      ((and (> (length name) 5) (string= name "frak-" :end1 5 :end2 5))
-       ;; 其余花体：\mathfrak{X}（amssymb/mathrsfs 之外的标准写法）。
-       (format nil "\\mathfrak{~a}" (latex-escape (subseq name 5))))
       ((latex-known-symbol-name-p name)
        (format nil "\\~a" name))
       ((member name +latex-function-names+ :test #'string-equal)
@@ -279,6 +305,8 @@ EX4.5 的审计读它，确保新符号不会静默变成 pdflatex 的编译错�
                   name)))
     (cond
       ((null name) nil)
+      ((cdr (assoc name +latex-composite-symbols+ :test #'string=)))
+      ((latex-styled-alphabet-command name))
       ((and (= 1 (length name))
             (gethash (char name 0) +latex-unicode-ascii-symbols+))
        (gethash (char name 0) +latex-unicode-ascii-symbols+))
@@ -286,14 +314,11 @@ EX4.5 的审计读它，确保新符号不会静默变成 pdflatex 的编译错�
             (< (char-code (char name 0)) 128))
        (string (char name 0)))
       ((= 1 (length name)) (latex-escape name))
-      ((cdr (assoc name +latex-composite-symbols+ :test #'string=)))
       ((cdr (assoc name +latex-ascii-name-commands+ :test #'string=)))
       ((cdr (assoc name +latex-delimiter-names+ :test #'string=)))
       ((latex-known-symbol-name-p name) (format nil "\\~a" name))
       ((member name +latex-function-names+ :test #'string-equal)
        (format nil "\\~a" name))
-      ((and (> (length name) 5) (string= name "frak-" :end1 5 :end2 5))
-       (format nil "\\mathfrak{~a}" (latex-escape (subseq name 5))))
       (t nil))))
 
 (defun latex-note-missing-ascii-symbol (name)

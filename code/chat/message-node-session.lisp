@@ -178,24 +178,9 @@ AFTER-SUMMARY / GROUP-MEMBER 进缓存键：同一条消息紧跟在总账行后
 默认收着：折叠起来就是一行总账。这一层不认识界面，由图形层绑成
 `CHAT-GROUP-EXPANDED-P`（键同样是那第一条消息，串往后长时第一条稳定）。")
 
-(defun chat-group-duration (messages)
-  "一串过程内容总共花了多少秒；算不出来给 NIL。
-
-优先把每条消息自己记的 :DURATION 加起来（后端逐步报的）；没有就退回首尾时间戳的差
-（只有整秒精度）。"
-  (let* ((messages (remove-if #'chat-message-blank-p messages))
-         (durations (remove nil (mapcar #'chat-message-duration messages))))
-    (cond
-      ;; 后端逐步报的耗时加起来最准；只有个别步骤报了也照样加（空的跳过）。
-      (durations (reduce #'+ durations))
-      (t
-       (let ((first (chat-message-timestamp (first messages)))
-             (last (chat-message-timestamp (car (last messages)))))
-         (when (and first last (> last first))
-           (- last first)))))))
-
 (defun chat-group-summary-node (messages index &key open usage)
-  "过程串**折叠之后**那一行：图标 + 一句总账（次数）。
+  "过程串**折叠之后**那一行：图标 + 一句总账（次数）；只有一条过程消息时是那一条自己的
+折叠行（图标 + 标题 + 正文第一行，按面板宽度截断）。
 
 用时**不写在这儿**：面板最下面那行状态已经有整个回合的总用时，这里再写一遍就是同一件
 事出现两次（用户 2026-11-04 要求去掉）。
@@ -207,21 +192,46 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
 返回节点列表；`%STAMP-FLAT-NODE` 会给它们打上 :MESSAGE / :GROUP，于是 Tab 能认出
 「光标在过程串上」并翻这一串（见 CHAT-SURFACE-TOGGLE-FOLD）。"
   (declare (ignore index))
-  (let* (;; 空消息既不算条数也不进摘要（它们本来就不占行）。
-         (label (chat-process-group-summary
-                 (remove-if #'chat-message-blank-p messages)
-                 :usage usage))
-         (text (format nil " ~a" label)))
-    (append
-     (list (eikonal.document:make-inline-object
-            (make-chat-icon :sparkle :ink *meta-ink*))
-           (eikonal.document:make-text-run
-            text
-            :attributes (append '(:group t :bold t)
-                                (when *meta-ink* (list :ink *meta-ink*))))
-           (eikonal.document:make-line-break))
-     ;; 折叠态多留一条换行：它和下面的正文之间那段空白由排版的消息间距来给。
-     (unless open (list (eikonal.document:make-line-break))))))
+  (let ((messages (remove-if #'chat-message-blank-p messages)))
+    (labels ((as-group-node (node)
+               ;; `:group` 让光标落在图标/标题/摘要上时 Tab 翻的也是这一组，而不是
+               ;; 退化成「翻这一条消息」。
+               (eikonal.document:node-with-attributes
+                node
+                (append '(:group t)
+                        (eikonal.document:node-attributes node)))))
+      (if (and messages (null (rest messages)))
+          ;; UD3.5 之后单条过程消息也被包成一个过程组；它不该显示「N 行 / M 字」，
+          ;; 而是恢复成单条消息折叠行原来的样子（图标 + 标题 + 正文第一行，按面板
+          ;; 宽度截断；用户 2026-12-15 要求恢复）。展开时不再重复摘要。
+          (append
+           (mapcar #'as-group-node
+                   (chat-process-header-nodes
+                    (first messages)
+                    :summary (not open)
+                    :collapsed (not open)))
+           (when usage
+             (list (eikonal.document:make-text-run
+                    (format nil " · ~a" usage)
+                    :attributes (append '(:group t)
+                                        (when *meta-ink*
+                                          (list :ink *meta-ink*))))))
+           (list (eikonal.document:make-line-break))
+           (unless open (list (eikonal.document:make-line-break))))
+          (let* (;; 空消息既不算条数也不进摘要（它们本来就不占行）。
+                 (label (chat-process-group-summary messages :usage usage))
+                 (text (format nil " ~a" label)))
+            (append
+             (list (eikonal.document:make-inline-object
+                    (make-chat-icon :sparkle :ink *meta-ink*))
+                   (eikonal.document:make-text-run
+                    text
+                    :attributes (append '(:group t :bold t)
+                                        (when *meta-ink*
+                                          (list :ink *meta-ink*))))
+                   (eikonal.document:make-line-break))
+             ;; 折叠态多留一条换行：它和下面的正文之间那段空白由排版的消息间距来给。
+             (unless open (list (eikonal.document:make-line-break)))))))))
 
 (defun chat-session-flat-nodes (session)
   "把会话摊平成**顶层**节点序列（T8c-2 第①步）。

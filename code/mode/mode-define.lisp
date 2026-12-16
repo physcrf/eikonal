@@ -30,7 +30,8 @@
 ;;; 挂上来；没有界面时钩子为空，声明仍然留在模式对象上（`MODE-KEY-BINDINGS`），不会丢。
 
 (define-hook install-mode-keys-hook
-  :documentation "DEFINE-MODE / DEFINE-MINOR-MODE 的 :KEYS 要在命令表上落地时跑；参数是模式对象。")
+  :documentation "DEFINE-MODE / DEFINE-MINOR-MODE 的 :KEYS 要在命令表上落地时跑；参数是模式对象。"
+  :signature ((mode t)))
 
 (defun install-mode-keys (mode)
   "让 MODE 的 `:KEYS` 声明落到命令表上；返回 MODE。"
@@ -56,7 +57,8 @@ replaces the old one."
     (name class &key description documentation parent variables command-table
                  (priority 0) lighter state-class
                  comment-syntax keys
-                 hook hook-when extra-hooks extra-initargs body)
+                 hook hook-when extra-hooks extra-initargs
+                 dependencies body)
   "DEFINE-MODE / DEFINE-MINOR-MODE 共用的展开。
 
 CLASS          'MODE、'MINOR-MODE 或 'GLOBAL-MINOR-MODE。
@@ -89,9 +91,13 @@ REGISTER-MODE、:SOURCE）收在这里，改一处两个宏一起生效。"
        (defclass ,name (,superclass) ()
          ,@(when documentation `((:documentation ,documentation))))
        (define-hook ,hook-name
-         :documentation ,(format nil "~a 的钩子（~a，参数是缓冲区）。" name hook-when))
-       ,@(loop for (extra-hook documentation) in extra-hooks
-               collect `(define-hook ,extra-hook :documentation ,documentation))
+         :documentation ,(format nil "~a 的钩子（~a，参数是缓冲区）。" name hook-when)
+         :signature '((buffer t)))
+       ,@(loop for (extra-hook documentation signature) in extra-hooks
+               collect `(define-hook ,extra-hook
+                          :documentation ,documentation
+                          ,@(when signature
+                              `(:signature ',signature))))
        (defparameter ,name
          (%ensure-mode-instance
           ',name ,(string-downcase (symbol-name name))
@@ -104,6 +110,12 @@ REGISTER-MODE、:SOURCE）收在这里，改一处两个宏一起生效。"
           :comment-syntax ,comment-syntax
           :key-bindings ',keys
           :parent ,parent
+          ,@(when (member class '(minor-mode global-minor-mode))
+              `(:depends-on
+                ,(if dependencies
+                     `(list ,@(loop for dependency in dependencies
+                                    collect `(ensure-mode-object ',dependency)))
+                     nil)))
           :variables (list ,@(loop for (variable value) in variables
                                    collect `(cons ',variable ,value)))
           :command-table ,command-table
@@ -166,13 +178,15 @@ BODY          登记之后跑的式子 —— 通常是给这个模式的命令�
      :hook-when "进入/切换时跑"
      :extra-hooks (when leave-name
                     (list (list leave-name
-                                (format nil "~a 的离开钩子。" name))))
+                                (format nil "~a 的离开钩子。" name)
+                                '((buffer t) (old-mode t)))))
      :extra-initargs `(:leave-hook ',leave-name)
      :body body)))
 
 (defmacro define-minor-mode (name (&key description documentation parent variables
                                       command-table hook
                                       enable-hook disable-hook global
+                                      depends-on
                                       (priority 0) lighter state-class keys)
                                  &body body)
   "把 NAME 定义成一个 **minor** 模式并登记它。
@@ -181,7 +195,8 @@ BODY          登记之后跑的式子 —— 通常是给这个模式的命令�
 ENABLE-HOOK 在打开时跑，DISABLE-HOOK 在关掉时跑，HOOK 在两种切换后都跑。
 GLOBAL 为真时定义的是 GLOBAL-MINOR-MODE，对所有缓冲区生效。
 PRIORITY / LIGHTER / STATE-CLASS / KEYS 同 DEFINE-MODE；同类 minor 之间按 PRIORITY
-再按定义序排。"
+再按定义序排。DEPENDS-ON 是模式名列表：开启本模式前先开依赖；依赖必须同作用域，
+global-minor 只能依赖 global-minor。"
   (let ((enable-name (%unquote enable-hook))
         (disable-name (%unquote disable-hook)))
     (%expand-mode-definition
@@ -196,15 +211,18 @@ PRIORITY / LIGHTER / STATE-CLASS / KEYS 同 DEFINE-MODE；同类 minor 之间按
      :lighter lighter
      :state-class state-class
      :keys keys
+     :dependencies depends-on
      :hook hook
      :hook-when "开/关后跑"
      :extra-hooks (append
-                   (when enable-name
-                     (list (list enable-name
-                                 (format nil "~a 打开时的钩子。" name))))
-                   (when disable-name
-                     (list (list disable-name
-                                 (format nil "~a 关掉时的钩子。" name)))))
+                    (when enable-name
+                      (list (list enable-name
+                                  (format nil "~a 打开时的钩子。" name)
+                                  '((buffer t)))))
+                    (when disable-name
+                      (list (list disable-name
+                                  (format nil "~a 关掉时的钩子。" name)
+                                  '((buffer t))))))
      :extra-initargs `(:enable-hook ',enable-name :disable-hook ',disable-name)
      :body body)))
 

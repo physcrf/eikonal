@@ -44,12 +44,19 @@
 (defparameter *state* (or (env "EM1_STATE")
                           (namestring (merge-pathnames "em1-turn-state/"
                                                        (uiop:temporary-directory)))))
+(defparameter *resume* (let ((value (env "EM1_RESUME")))
+                         (and value (member value '("1" "true" "yes")
+                                            :test #'string-equal))))
+(defparameter *keep-state* (let ((value (env "EM1_KEEP_STATE")))
+                             (and value (member value '("1" "true" "yes")
+                                                :test #'string-equal))))
 
 (unless *em1-workspace* (error "EM1_WORKSPACE is required"))
 (unless *out* (error "EM1_OUT is required"))
 (let ((state-dir (uiop:ensure-directory-pathname *state*)))
-  (when (uiop:directory-exists-p state-dir)
-    (uiop:delete-directory-tree state-dir :validate t))
+  (unless *keep-state*
+    (when (uiop:directory-exists-p state-dir)
+      (uiop:delete-directory-tree state-dir :validate t)))
   (ensure-directories-exist state-dir))
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen"
@@ -72,6 +79,8 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor.api" :silent t)
   (ql:quickload "eikonal.eikon" :silent t)
+  (ql:quickload "eikonal.math" :silent t)
+  (ql:quickload "eikonal.image" :silent t)
   (ql:quickload "eikonal.chat.harness" :silent t))
 
 (defclass scripted-adapter (eikonal.harness.native.llm:llm-adapter) ())
@@ -201,6 +210,7 @@ billed or served from cache.
                        (eikonal.harness.api.values:agent-session agent)
                        0 nil :decode t)))
          (tools '())
+         (tool-calls '())
          (tool-errors 0)
          (turn-end nil))
     (when events
@@ -209,7 +219,17 @@ billed or served from cache.
             for data = (eikonal.harness.native.session:event-data event)
             do (cond
                  ((eq type :tool/call)
-                  (push (princ-to-string (getf data :name)) tools))
+                  (let ((name (princ-to-string (getf data :name)))
+                        (arguments (getf data :arguments)))
+                    (push name tools)
+                    (push (list :name name
+                                :arguments (let ((text (if (stringp arguments)
+                                                           arguments
+                                                           (princ-to-string arguments))))
+                                             (if (> (length text) 4000)
+                                                 (subseq text 0 4000)
+                                                 text)))
+                          tool-calls)))
                  ((eq type :tool/result)
                   (when (getf (getf data :message) :is-error)
                     (incf tool-errors)))
@@ -227,6 +247,7 @@ billed or served from cache.
           :steps (if events (turn-steps events) 0)
           :tool-count (length tools)
           :tools (coerce (nreverse tools) 'vector)
+          :tool-calls (coerce (nreverse tool-calls) 'vector)
           :tool-errors tool-errors
           :turn-end turn-end
           :messages
@@ -256,13 +277,28 @@ billed or served from cache.
                                              (when *pruner-policy*
                                                (list :tool-result-pruner-policy
                                                      *pruner-policy*)))))))
-       (session (eikonal.chat:make-chat-session
-                 :anchor (namestring (uiop:ensure-directory-pathname *em1-workspace*))
-                 :backend backend))
+       (anchor (uiop:ensure-directory-pathname *em1-workspace*))
+       (session (progn
+                  (when (or *resume* *keep-state*)
+                    (ignore-errors (eikonal.chat:chat-store-load)))
+                  (if *resume*
+                      (or (eikonal.chat:find-chat-session anchor)
+                          (eikonal.chat:make-chat-session
+                           :anchor (namestring anchor) :backend backend))
+                      (eikonal.chat:make-chat-session
+                       :anchor (namestring anchor) :backend backend))))
        (status :completed)
        (error-text nil)
        (turn-messages nil)
        (agent nil))
+  (when (and *resume* session)
+    (setf (eikonal.chat:chat-session-backend session) backend))
+  ;; The driver creates/restores the chat session directly (not through the
+  ;; editor's chat-send path), so register it explicitly: chat-store-save only
+  ;; persists registered sessions, and the harness backend session id lives on
+  ;; this chat session.  Without this an image restart opened a brand-new chat
+  ;; session with no backend id, so the model lost the previous turn.
+  (eikonal.chat:register-chat-session session)
   (unwind-protect
        (progn
          (eikonal.chat:chat-backend-open backend session)
@@ -306,7 +342,9 @@ billed or served from cache.
              (terpri stream))))
     (ignore-errors (eikonal.chat:chat-backend-shutdown backend))
     (ignore-errors (eikonal.chat:chat-backend-close backend session))
-    (ignore-errors (uiop:delete-directory-tree
-                    (uiop:ensure-directory-pathname *state*) :validate t))))
+    (ignore-errors (eikonal.chat:chat-store-save))
+    (unless *keep-state*
+      (ignore-errors (uiop:delete-directory-tree
+                      (uiop:ensure-directory-pathname *state*) :validate t)))))
 
 (uiop:quit *exit-status*)

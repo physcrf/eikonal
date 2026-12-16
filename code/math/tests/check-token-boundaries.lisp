@@ -6,7 +6,7 @@
 ;;; 1. 行为：同一段键入（`cos`/`sin`/`foo`）在 Space、Tab、运算符、导航/离开这些
 ;;;    边界上得到同一个 token 结果，不再各走一套 finalize；
 ;;; 2. 结构：源码里 token 提交入口只有 COMMIT-FORMULA-TOKEN；
-;;;    FORMULA-EDITOR-FINALIZE-TYPING 只剩兼容别名，没有第二个实现/调用点。
+;;;    旧 `FORMULA-EDITOR-FINALIZE-TYPING` 名已删，不再有第二个实现/调用点。
 (cl:in-package #:cl-user)
 
 (defparameter *tests-directory*
@@ -153,8 +153,8 @@
          (zerop (count-string "formula-editor-finalize-typing" structure))
          (format nil "count=~d"
                  (count-string "formula-editor-finalize-typing" structure)))
-  (check "input-engine 里旧名只剩兼容别名这一处"
-         (= 1 (count-string "formula-editor-finalize-typing" engine))
+  (check "input-engine 里旧名已删"
+         (zerop (count-string "formula-editor-finalize-typing" engine))
          (format nil "count=~d"
                  (count-string "formula-editor-finalize-typing" engine)))
   (check "input-engine 的提交调用都指向 COMMIT-FORMULA-TOKEN"
@@ -167,15 +167,15 @@
            (format nil "symbol=~s status=~s" symbol status)))
   (multiple-value-bind (symbol status)
       (find-symbol "FORMULA-EDITOR-FINALIZE-TYPING" :eikonal.math)
-    (check "旧名仍是导出兼容入口"
-           (and symbol (eq status :external))
+    (check "旧名不再是导出入口"
+           (or (null symbol) (not (eq status :external)))
            (format nil "symbol=~s status=~s" symbol status))))
 
-;;; 旧名别名与主入口行为一致（同一个 token，结果相同）。
+;;; 主入口提交 COS 模板。
 (let ((state (fresh-state)))
   (typed state "cos")
-  (eikonal.math:formula-editor-finalize-typing state)
-  (check "旧名别名仍提交 COS 模板"
+  (eikonal.math::commit-formula-token state)
+  (check "COMMIT-FORMULA-TOKEN 提交 COS 模板"
          (search "COS" (format nil "~s" (expression-of state)))
          (format nil "~s" (expression-of state))))
 

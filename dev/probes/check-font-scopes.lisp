@@ -205,11 +205,11 @@
                               (eikonal.typesetting.clim:text-attributes-text-style
                                '(:code t) context nil)))))
                   (format nil "code-family=~s" code-family)))
-         (check "底栏与迷你缓冲跟代码族"
-                (and (eq :chat-code
+         (check "底栏与迷你缓冲跟界面族"
+                (and (eq :ui
                          (eikonal.clim:text-style-family
                           (eikonal.editor.base::info-pane-text-style)))
-                     (eq :chat-code
+                     (eq :ui
                          (eikonal.clim:text-style-family
                           (eikonal.editor.base::minibuffer-text-style)))))
          ;; 2026-12-08：正文也进外观设置。以前 install-body-font 在

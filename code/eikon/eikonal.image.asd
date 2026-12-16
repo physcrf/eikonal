@@ -2,7 +2,7 @@
 ;;;; sketch 提供 Processing 风格的逐帧绘制。
 ;;;;
 ;;;; MG1：本系统原先是同级 checkout `eikonal.image/` 的入口系统，现在随
-;;;; `eikonal.eikon` 可安装包一起分发（源码在 image/ 子目录），系统名与 Lisp 包名
+;;;; core 的 eikonal 文档栈分发（源码在 image/ 子目录），系统名与 Lisp 包名
 ;;;; 仍是 `eikonal.image`：`eikonal.pdf`、`eikonal.markdown` 与 core 聊天的可选
 ;;;; APNG 都按系统名加载它，不因合并改接口。
 ;;;; SK2：sketch 也收进 image 子系统（源码 image/sketch/，系统定义在包根

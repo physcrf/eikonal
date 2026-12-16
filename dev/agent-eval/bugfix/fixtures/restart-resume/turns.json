@@ -1,0 +1,4 @@
+[
+  "Read secret.txt and remember the word in it. Do not write any file and do not reveal the word.",
+  "Write the word you remembered into answer.txt, one word only. Do not read secret.txt again."
+]

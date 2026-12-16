@@ -16,7 +16,7 @@
 ;;; HARNESS-PERSONA）。子代理带着自己的 persona section 进来时，同名注册失败就跳过，
 ;;; 不抢它的身份。
 ;;;
-;;; 这些段只写判据，不抄 AGENTS.md 的细节：细节仍由 agent-instructions 装进上下文，
+;;; 这些段只写判据，不抄调试文档的细节：细节仍由 agent-instructions 装进上下文，
 ;;; 这里重复一遍会让 prompt 变长、两处漂移。
 (cl:in-package #:eikonal.chat.harness)
 
@@ -100,6 +100,124 @@ Instrumentation is not a second project:
 - Checkpoint before a risky load; after a restart, replay only what the recipe says."
   "自托管：热载/重启边界。")
 
+(defparameter +mode-lite-routing-text+
+  "Route by question type; do not rediscover the tool surface.
+- Static facts (where a definition lives, what the source/doc/table says): read/grep/glob first.
+- Runtime state: lisp-inspect, then lisp-eval for a one-form probe.
+- Source edits: lisp-source {op:\"replace-form\", save:true, load:true} for one
+  top-level form (or patch-form); lisp-load for a whole file or system.
+- GUI state: editor {op:\"state\"} and {op:\"records\"} before judging; reproduce
+  input with editor-act {op:\"input\"}; take a screenshot with editor-act {op:\"snapshot\"}.
+- Verification in this lite action space: run-test, run-probe, repair-verify and
+  lisp-build are not available. Use bash to run the acceptance probe or make,
+  lisp-eval for pure layers, and editor {op:\"finish\"} / {op:\"verify\"} for UI claims.
+One operation, one owner: do not re-read a range you already read, and do not use
+lisp-eval to find a symbol that grep can answer.
+Instrumentation is not a second project:
+- The session workspace is the checkout under test. The live image, bash and
+  lisp-eval are already pointed at it. Do not inspect `_eikonal-fasl`, the source
+  registry, or bootstrap internals; if a path outside the workspace appears, report
+  it and continue.
+- Never create or edit a scratch file, including under /tmp, and never use bash to
+  run an ad-hoc Lisp file. Use lisp-eval for runtime state or read the exact source;
+  a one-off is one lisp-eval form, not a file.
+- Run only the acceptance probe, not scratch diagnostics. After an edit, run the
+  acceptance probe once. Do not re-run cold builds you have already run in this turn.
+- If the report cannot be reproduced after 40 tool calls, write a one-line checkpoint
+  and switch owner (instrumentation, an offscreen probe, a live reading); do not stop
+  or end the turn. A failed fix is one excluded cause, so test the next one until the
+  probe goes green or the work is genuinely blocked."
+  "runtime-dev-lite 路由：只提这档真有的工具；验收改走 bash/lisp-eval。")
+
+(defparameter +mode-lite-evidence-text+
+  "Before you say a bug is fixed:
+- Reproduce the reported state first (cold start if the user restarted); a hot-loaded
+  image is not that state.
+- The probe must fail on the old code (parent commit or OLD_* path) and pass on the new
+  code. A probe green on both is an invariant, not a fix.
+- In this lite action space run-test and run-probe are not available; run the probe
+  through bash (cold child) and use lisp-eval only for pure-layer checks. A live
+  probe candidate is not cold evidence.
+- UI/repaint claims need a live-window screenshot and a real key/input run; an
+  offscreen probe alone is L1, not fixed.
+- Two hypotheses that cannot reproduce the report: stop patching and instrument the
+  last writer, then keep going; instrumenting is work, not an exit.
+- Put the evidence (parent red / HEAD green / screenshot) in the editor finish
+  payload; this lite space has no bug-ticket tool, so record the bug where the task
+  already keeps it."
+  "runtime-dev-lite 完成定义：验收不能用 run-test/run-probe。")
+
+(defparameter +mode-lite-self-hosting-text+
+  "You are editing the running image.
+- A loaded definition is unverified until a green check (a bash probe or pure-layer
+  lisp-eval); keep the revert path (revert-last-turn :reload t) and say what is
+  verified.
+- Do not hot-load code the running agent depends on (code/chat/harness/, the
+  standard tree, the editor bridge) while a turn is running; use a child image or
+  restart and resume the session.
+- Structural changes (macros, packages, .asd, class/slot layout) require a restart;
+  lisp-source returns :restart-required for them.
+- Checkpoint before a risky load; after a restart, replay only what the recipe says."
+  "runtime-dev-lite 自托管：验收用检查/green check，不承诺 run-test。")
+
+(defparameter +mode-editor-read-routing-text+
+  "Read-only editor access in this mode.
+- Inspect pages/buffers with editor {op:\"state\"}, {op:\"document\"}, {op:\"read\"},
+  {op:\"records\"}; present findings with editor-present.
+- Static facts: read/grep/glob first.
+- This mode has no editor-act and no lisp-* tools: do not propose an edit as done or
+  claim you ran code.
+- editor {op:\"finish\"} / {op:\"verify\"} only validate an existing claim; they do not
+  change the page."
+  "editor-read 路由：只读编辑面，不要提 Lisp/eval。")
+
+(defparameter +mode-runtime-read-routing-text+
+  "Read-only live-image access in this mode.
+- Runtime state: lisp-inspect, then the read-only lisp tools (lisp-arglist,
+  lisp-callers, lisp-macroexpand, lisp-class, lisp-who-binds, lisp-who-sets,
+  lisp-generation, eval-log, lisp-disassemble, lisp-project).
+- Static facts: read/grep/glob first. Editor state: editor {op:\"state\"} /
+  {op:\"document\"}.
+- This mode has no lisp-eval, lisp-load, lisp-source or editor-act: do not attempt to
+  edit, run code, or load the image."
+  "runtime-read 路由：只读镜像/编辑器，不提 eval/load。")
+
+(defparameter +mode-editor-act-routing-text+
+  "Work on the current page/buffer through the editor.
+- Read first: editor {op:\"state\"} / {op:\"document\"} / {op:\"read\"}. Present blocks
+  with editor-present.
+- Edit with editor-act {op:\"edit\"}: one transaction per change, pass the revision
+  the page reports, and keep the old text so the edit is undoable. Save with
+  editor-act {op:\"call-command\"} (save); undo with editor-act {op:\"undo\"}.
+- Use editor-act {op:\"snapshot\"} / {op:\"input\"} for real-window UI evidence.
+- This mode has no lisp-* tools: do not use shell, git, or the live image for a page
+  edit. If the task truly needs code execution, say so and ask to switch modes."
+  "editor-act 路由：文档事务，不调用 Lisp。")
+
+(defparameter +mode-editor-evidence-text+
+  "Before you say a change is done:
+- The page/buffer text really changed and reports a new revision.
+- The change is one undo step and the previous text is recoverable.
+- Save it if the user asked; report an unsaved page as unsaved.
+- Do not claim live-image or probe verification: this mode has no lisp-eval, run-test,
+  or run-probe."
+  "editor-act 完成定义。")
+
+(defparameter +mode-read-only-evidence-text+
+  "Before you answer:
+- Base every claim on state you actually read in this mode (editor state/document, or
+  the live-image query result); include the path/name and, for editor text, the
+  revision.
+- This mode cannot edit pages, run Lisp, or load code. Report what you found and what
+  would need an action-capable mode instead of claiming a change."
+  "editor-read / runtime-read 完成定义：只陈述读到的状态。")
+
+(defparameter +mode-no-self-hosting-text+
+  "This mode does not edit the editor's source or live image. Do not load Lisp, restart
+the image, or modify the checkout; if the user asks for development work, say that this
+mode cannot do it and suggest switching to the development mode."
+  "非自开发档的自托管边界。")
+
 (defparameter +mode-document-identity-text+
   "You are Eikonal's document assistant, working inside the user's current page.
 The document is the source of truth and the GUI is its projection; edit the page,
@@ -137,6 +255,16 @@ image, or touch the checkout; if the user asks for editor development, tell them
 switch to the development mode."
   "文档档不碰自托管。")
 
+(defparameter +mode-page-content-routing-text+
+  "Page content vs editor source: when the user asks to change what is inside the
+current page (.eikon/.md) — text, a formula, or another inline object/block — edit
+the page, not the editor source. Text edit ops cover text only; for a formula or
+object node use editor {op:\"document\"} for the node index and editor-act
+{op:\"call-command\", name:\"page-set-node\", argument:\"N (math-formula ...)\"}.
+Read the page first; do not inspect or edit editor source or run Lisp/shell for a
+content-only change."
+  "页面内容路由：当前页的公式/对象节点走 page-set-node；共享给带 editor-act 的档。")
+
 (defparameter +mode-repair-routing-preamble+
   "Repair mode: fix one reported bug. Do not refactor unrelated code or add a new
 abstraction unless the last writer requires it; keep the hypothesis table in
@@ -151,7 +279,11 @@ sbcl probes/builds and process control, not cat/sed/grep/ls."
 next cause. If two attempts cannot reproduce the report, stop patching and
 instrument the last writer instead of a third guess; instrumenting is work, not an
 exit. A failed fix is not a failure to reproduce: while the probe still fails
-exactly as reported, exclude that cause and test the next one."
+exactly as reported, exclude that cause and test the next one.
+Stop rules: after three consecutive tool errors, stop retrying the same call,
+read the actual error, and switch owner; after forty tool calls without a new
+fact, write a one-line checkpoint and switch owner. Do not re-run the same probe
+or re-read the same range while the source has not changed."
   "REPAIR 模式加在 evidence 前的停手规则。")
 
 (defvar *agent-mode-sections* (make-hash-table :test #'eq)
@@ -163,27 +295,65 @@ exactly as reported, exclude that cause and test the next one."
   "护 *AGENT-MODE-SECTIONS*：agent 创建（回合线程）与状态栏装配都可能读。")
 
 (defun mode-prompt-texts (action-space)
-  "本模式的四段文本；:REPAIR 在 routing/evidence 前各加一句限制，:DOCUMENT 整组换掉。"
-  (cond
-    ((eq action-space :document)
-     (list +mode-document-identity-text+
-           +mode-document-routing-text+
-           +mode-document-evidence-text+
-           +mode-document-self-hosting-text+))
-    (t
-     (let ((repair (eq action-space :repair)))
-       (list +mode-identity-text+
-             (if repair
-                 (concatenate 'string +mode-repair-routing-preamble+
-                              (string #\Newline) (string #\Newline)
-                              +mode-routing-text+)
-                 +mode-routing-text+)
-             (if repair
-                 (concatenate 'string +mode-repair-evidence-preamble+
-                              (string #\Newline) (string #\Newline)
-                              +mode-evidence-text+)
-                 +mode-evidence-text+)
-             +mode-self-hosting-text+)))))
+  "本模式的四段文本（identity/routing/evidence/self-hosting）。
+
+每一档只提这档动作空间里真有的工具：:REPAIR 在基础 routing/evidence 前加自托管
+限制；:RUNTIME-DEV-LITE 不提 run-test/run-probe；只读档与 editor-act 不提 Lisp
+写工具；:DOCUMENT 整组换掉。带 editor-act 的档共用一段页面内容路由（公式/对象
+节点走 page-set-node），只有文档档保留自己那组完整文档说明。"
+  (let ((texts
+          (case action-space
+            (:document
+             (list +mode-document-identity-text+
+                   +mode-document-routing-text+
+                   +mode-document-evidence-text+
+                   +mode-document-self-hosting-text+))
+            (:runtime-dev
+             (list +mode-identity-text+
+                   +mode-routing-text+
+                   +mode-evidence-text+
+                   +mode-self-hosting-text+))
+            (:runtime-dev-lite
+             (list +mode-identity-text+
+                   +mode-lite-routing-text+
+                   +mode-lite-evidence-text+
+                   +mode-lite-self-hosting-text+))
+            (:editor-read
+             (list +mode-identity-text+
+                   +mode-editor-read-routing-text+
+                   +mode-read-only-evidence-text+
+                   +mode-no-self-hosting-text+))
+            (:runtime-read
+             (list +mode-identity-text+
+                   +mode-runtime-read-routing-text+
+                   +mode-read-only-evidence-text+
+                   +mode-no-self-hosting-text+))
+            (:editor-act
+             (list +mode-identity-text+
+                   +mode-editor-act-routing-text+
+                   +mode-editor-evidence-text+
+                   +mode-no-self-hosting-text+))
+            (:repair
+             (list +mode-identity-text+
+                   (concatenate 'string +mode-repair-routing-preamble+
+                                (string #\Newline) (string #\Newline)
+                                +mode-routing-text+)
+                   (concatenate 'string +mode-repair-evidence-preamble+
+                                (string #\Newline) (string #\Newline)
+                                +mode-evidence-text+)
+                   +mode-self-hosting-text+))
+            (otherwise
+             (error "没有模式 prompt 的档位：~s" action-space)))))
+    (if (member action-space
+                '(:runtime-dev :runtime-dev-lite :repair :editor-act))
+        (list (first texts)
+              (concatenate 'string
+                           (second texts)
+                           (string #\Newline) (string #\Newline)
+                           +mode-page-content-routing-text+)
+              (third texts)
+              (fourth texts))
+        texts)))
 
 (defun ensure-agent-mode-sections (agent action-space)
   "给 AGENT 的作用域挂上四段 mode prompt；返回已挂上的 disposer 列表。

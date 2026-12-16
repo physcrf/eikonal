@@ -1416,8 +1416,81 @@
   (check "表格行/单元格仍是 :table-row / :table-cell 块"
          (and (eq (eikonal.document:node-block-kind row) :table-row)
               (eq (eikonal.document:node-block-kind cell) :table-cell)))
-  (check "单元格不再强加 :align（表级 :aligns 是唯一真源）"
-         (null (getf (eikonal.document:node-attributes cell) :align))))
+(check "单元格不再强加 :align（表级 :aligns 是唯一真源）"
+       (null (getf (eikonal.document:node-attributes cell) :align))))
+
+;;; ---------------------------------------------------------------------------
+;;; CM3 T1：base 的规范位置包装与 document 协议只有一套规则（含嵌套位置）
+;;; ---------------------------------------------------------------------------
+
+(let* ((block (eikonal.document:make-block
+               :quote
+               (list (eikonal.document:make-text-run "abc"))))
+       (document (eikonal.document:make-simple-document :nodes (list block)))
+       (raw (eikonal.document:make-document-position-path #(0 0) 3))
+       (protocol (eikonal.document:document-position-canonical document raw))
+       (base (eikonal.base::%canonical-document-position document raw)))
+  (check "base 的规范位置包装与 document 协议一致（嵌套 run 末尾）"
+         (eikonal.document:position= protocol base))
+  (check "嵌套 run 末尾折成同容器的下一个缝隙"
+         (eikonal.document:position=
+          protocol (eikonal.document:make-document-position-path #(0 1) 0))))
+
+;;; ---------------------------------------------------------------------------
+;;; Decorations are a projection of annotations; annotations are the only store
+;;; ---------------------------------------------------------------------------
+
+(let* ((buffer (eikonal.base:make-text-buffer-from-string "abcdef"))
+       (undo-depth (eikonal.document:document-undo-depth buffer)))
+  (eikonal.base:add-decoration buffer 0 1 0 4 (list :tag :test))
+  (check "add-decoration 写的是 annotations（唯一存储）"
+         (and (= 1 (length (eikonal.document:document-annotations buffer)))
+              (= 1 (length (slot-value buffer
+                                       'eikonal.document::%annotations)))))
+  (check "add-decoration 不进内容撤销、不前进 revision"
+         (and (= undo-depth
+                 (eikonal.document:document-undo-depth buffer))
+              (zerop (eikonal.document:document-revision buffer))))
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "decorations 从 annotations 投影出行/列"
+           (and decoration
+                (= 1 (eikonal.base:decoration-start-column decoration))
+                (= 4 (eikonal.base:decoration-end-column decoration)))))
+  (eikonal.document:document-insert
+   buffer (eikonal.document:make-document-position 0 0)
+   (list (eikonal.document:make-text-run "X")))
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "编辑后 decoration 投影跟着 annotation 平移"
+           (and decoration
+                (= 2 (eikonal.base:decoration-start-column decoration))
+                (= 5 (eikonal.base:decoration-end-column decoration)))))
+  (eikonal.document:document-undo buffer)
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "undo 恢复 annotation 与它的 decoration 投影"
+           (and (= 1 (length (eikonal.document:document-annotations buffer)))
+                decoration
+                (= 1 (eikonal.base:decoration-start-column decoration))
+                (= 4 (eikonal.base:decoration-end-column decoration)))))
+  (eikonal.document:document-redo buffer)
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "redo 恢复平移后的 annotation 与 decoration 投影"
+           (and (= 1 (length (eikonal.document:document-annotations buffer)))
+                decoration
+                (= 2 (eikonal.base:decoration-start-column decoration))
+                (= 5 (eikonal.base:decoration-end-column decoration))))))
+
+(let ((buffer (eikonal.base:make-text-buffer-from-string "abc")))
+  (eikonal.base:add-decoration buffer 0 1 0 2 (list :tag :object))
+  (eikonal.document:document-insert
+   buffer (eikonal.document:make-document-position 0 1)
+   (list (eikonal.document:make-inline-object :probe)))
+  (let ((decoration (first (eikonal.base:buffer-decorations buffer))))
+    (check "行内对象插入按列平移 decoration 投影"
+           (and decoration
+                (= 0 (eikonal.base:decoration-start-line decoration))
+                (= 2 (eikonal.base:decoration-start-column decoration))
+                (= 0 (eikonal.base:decoration-end-line decoration))
+                (= 3 (eikonal.base:decoration-end-column decoration))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 汇总

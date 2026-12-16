@@ -78,3 +78,10 @@ code/export/examples/output/
 # Session scratch (logs/prototypes); never part of the checkout
 /.scratch/
 .mutter-keys
+
+# Local runtime artifacts (chat state, window restore, screenshots)
+/chats/
+/startup-frame.txt
+/.eikonal-snap-overlay-*
+/dev/.scratch-question-*.png
+/dev/.tmp-question-*

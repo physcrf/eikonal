@@ -94,7 +94,8 @@
        (eikonal.clim:frame-top-level-sheet *frame*))))
 
 (defun sdl-input-function (name)
-  (symbol-function (find-symbol name "EIKONAL.CLIM.SDL2")))
+  (or (eikonal.editor.platform::%sdl-backend-function name (probe-mirror))
+      (error "This image has no SDL input backend for ~a." name)))
 
 (defun push-key-token (token)
   (multiple-value-bind (scancode mask)

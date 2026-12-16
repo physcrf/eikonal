@@ -19,6 +19,8 @@
     ;; （部署闸关着时要直接拒绝，不走审批）。
     "lisp-source-replace-form"
     "lisp-source-write-file"
+    "lisp-source-patch-form"
+    "lisp-source-repair-attempt"
     ;; SP1: replay executes transcript forms; it is an action, not a preview.
     "lisp-session-replay")
   "会话授权覆盖的工具名。
@@ -67,7 +69,7 @@ this check)."
                       ;; 2026-12-10：lisp-load 整族放行（用户「lisp-load 仍然在审批」）。
                       ;; 合并名兜底 op 省略/不认识的情况；其余是它映射出的原名。
                       ;; lisp-eval 本来就是这个名单里最强的那个，compile 留在提示
-                      ;; 后面只是自相矛盾。lisp-source 的写 op 仍不在此列。
+                      ;; 后面只是自相矛盾。
                       "lisp-load" "lisp-load-system" "lisp-load-file"
                       "lisp-compile" "lisp-compile-file" "lisp-compile-load"
                       ;; 2026-12-10 用户选「免 eval + 整个 lisp-source 族」：
@@ -76,6 +78,7 @@ this check)."
                       ;; lisp-build / run-test / run-audit 不在其中。
                       "eval"
                       "lisp-source" "lisp-source-replace-form" "lisp-source-write-file"
+                      "lisp-source-patch-form" "lisp-source-repair-attempt"
                       "lisp-session-reset" "lisp-session-replay")
                :test #'string=)
        t))
@@ -160,6 +163,8 @@ has to know the merged op tables."
               (t tool)))
        ((string= tool "lisp-source")
         (cond ((string= op "replace-form") "lisp-source-replace-form")
+              ((string= op "patch-form") "lisp-source-patch-form")
+              ((string= op "repair-attempt") "lisp-source-repair-attempt")
               ((string= op "write-file") "lisp-source-write-file")
               ((string= op "session-reset") "lisp-session-reset")
               ((string= op "session-replay") "lisp-session-replay")

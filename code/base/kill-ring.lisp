@@ -59,7 +59,8 @@
 
 (define-hook kill-ring-changed-hook
   :documentation
-  "kill ring 变了之后跑；参数是环顶片段的**纯文本**（系统剪贴板只认字符串）。")
+  "kill ring 变了之后跑；参数是环顶片段的**纯文本**（系统剪贴板只认字符串）。"
+  :signature ((text string)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 来源（origin）

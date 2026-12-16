@@ -52,23 +52,22 @@
   (funcall predicate))
 
 (defun push-sdl-button (pane type x y state &key (button 1))
-  (let* ((mirror (or (eikonal.clim:sheet-direct-mirror pane)
-                     (eikonal.clim:sheet-direct-mirror
-                      (eikonal.clim:frame-top-level-sheet
-                       (eikonal.clim:pane-frame pane)))))
-         (window-id (eikonal.sdl2.ffi.functions:sdl-get-window-id
-                     (eikonal.clim.sdl2::sdl2-mirror-window mirror))))
-    (plus-c:c-with ((event eikonal.sdl2.ffi:sdl-event))
-      (setf (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :type)
-            (eikonal.sdl2::get-event-code type)
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :window-id) window-id
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :which) 0
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :button) button
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :state) state
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :clicks) 1
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :x) x
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :y) y)
-      (eikonal.sdl2.ffi.functions:sdl-push-event (event plus-c:&)))))
+  (declare (ignore state))
+  (let ((mirror (or (eikonal.clim:sheet-direct-mirror pane)
+                    (eikonal.clim:sheet-direct-mirror
+                     (eikonal.clim:frame-top-level-sheet
+                      (eikonal.clim:pane-frame pane))))))
+    (ecase type
+      (:mousemotion
+       (funcall (or (eikonal.editor.platform::%sdl-backend-function
+                     "PUSH-MOUSE-MOTION-EVENT" mirror)
+                    (error "This image has no SDL pointer backend."))
+                mirror x y))
+      ((:mousebuttondown :mousebuttonup)
+       (funcall (or (eikonal.editor.platform::%sdl-backend-function
+                     "PUSH-MOUSE-BUTTON-EVENT" mirror)
+                    (error "This image has no SDL pointer backend."))
+                mirror type x y :button button)))))
 
 (defun native-point (pane record &key (dx 0) (dy 0) border)
   "Record centre in native coordinates.  With BORDER, use the top-left corner
@@ -88,34 +87,18 @@ presentations, so the border is the only reliable block hit."
   (push-sdl-button pane :mousebuttondown x y 1 :button button)
   (push-sdl-button pane :mousebuttonup x y 0 :button button))
 
-(defun push-sdl-key (pane scancode sym &key (state 1) (modifier 0))
-  "Push a real SDL key event (state 1 = down).  Direct DISPATCH-EVENT of a
-key-press-event does not reach the ACCEPT read loop; the SDL path is what the
-user actually exercises."
-  (let* ((mirror (or (eikonal.clim:sheet-direct-mirror pane)
-                     (eikonal.clim:sheet-direct-mirror
-                      (eikonal.clim:frame-top-level-sheet
-                       (eikonal.clim:pane-frame pane)))))
-         (window-id (eikonal.sdl2.ffi.functions:sdl-get-window-id
-                     (eikonal.clim.sdl2::sdl2-mirror-window mirror))))
-    (plus-c:c-with ((event eikonal.sdl2.ffi:sdl-event))
-      (setf (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :type)
-            (eikonal.sdl2::get-event-code (if (= state 1) :keydown :keyup))
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :window-id) window-id
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :state) state
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :repeat) 0
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :keysym :scancode) scancode
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :keysym :sym) sym
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :key :keysym :mod) modifier)
-      (eikonal.sdl2.ffi.functions:sdl-push-event (event plus-c:&)))))
-
 (defun push-abort-key ()
   "Push C-g (the ESA abort gesture) as a real SDL key event.
-SDL scancode for G is 10, keysym 103, LCTRLMOD is #x40."
-  (push-sdl-key (eikonal.editor.api:editor-window *frame*) 10 103
-                :state 1 :modifier #x40)
-  (push-sdl-key (eikonal.editor.api:editor-window *frame*) 10 103
-                :state 0 :modifier #x40))
+LCTRLMOD is #x40."
+  (let* ((pane (eikonal.editor.api:editor-window *frame*))
+         (mirror (or (eikonal.clim:sheet-direct-mirror pane)
+                     (eikonal.clim:sheet-direct-mirror
+                      (eikonal.clim:frame-top-level-sheet
+                       (eikonal.clim:pane-frame pane))))))
+    (funcall (or (eikonal.editor.platform::%sdl-backend-function
+                  "PUSH-KEY-EVENT" mirror)
+                 (error "This image has no SDL input backend."))
+             mirror :scancode-g :modifier #x40)))
 
 (cl:in-package #:eikonal.editor.base)
 

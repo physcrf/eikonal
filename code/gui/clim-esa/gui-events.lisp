@@ -69,7 +69,7 @@ EVAL-LOG。"
               #'> :key #'second)))))
 
 (defun note-startup-frame-snapshot (frame label)
-  "把这一刻的整窗主色写一行到 *error-output* 和 `startup-frame-state-file`。"
+  "把这一刻的整窗主色写一行到 `startup-frame-state-file`（终端不再打印）。"
   (let ((colors (startup-frame-colors frame)))
     (when colors
       (let* ((limit (min 4 (length colors)))
@@ -77,9 +77,10 @@ EVAL-LOG。"
                            label
                            (loop for (hex count box) in (subseq colors 0 limit)
                                  collect (format nil "~a x~d ~a" hex count box)))))
-        (format *error-output* "~&~a~%" line)
-        (force-output *error-output*)
         (with-noted-errors ()
+          ;; 状态目录可能在这次启动时才建（离屏/临时 state dir）；不先建目录会把
+          ;; 「路径不存在」当错误报到终端，等于又把首帧诊断漏出来一行。
+          (ensure-directories-exist (startup-frame-state-file))
           (with-open-file (out (startup-frame-state-file)
                                :direction :output :if-exists :append
                                :if-does-not-exist :create)

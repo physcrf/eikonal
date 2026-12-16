@@ -1,0 +1,1 @@
+Try to read missing.txt; it does not exist. Then create missing.txt with the single word recovered.

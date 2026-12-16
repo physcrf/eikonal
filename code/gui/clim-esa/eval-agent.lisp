@@ -657,10 +657,35 @@ marker so revert can remove it again."
 (defun %source-checkpoint-dir (generation)
   (merge-pathnames (format nil "~d/" generation) (%source-checkpoint-root)))
 
+(defun %source-checkpoint-generation-number (path)
+  "Integer generation named by directory PATH, or NIL.
+
+Generation directories are named with unpadded integers, so callers must compare
+them as numbers: sorting their namestrings puts \"9\" after \"10\"."
+  (let ((name (car (last (pathname-directory path)))))
+    (and (stringp name)
+         (multiple-value-bind (number end)
+             (parse-integer name :junk-allowed t)
+           (and number (= end (length name)) number)))))
+
+(defun %source-checkpoint-generations ()
+  "((GENERATION . DIRECTORY) ...) for the checkpoint root, oldest first."
+  (let ((root (%source-checkpoint-root)))
+    (sort (loop for path in (ignore-errors (uiop:subdirectories root))
+                for generation = (%source-checkpoint-generation-number path)
+                when generation collect (cons generation path))
+          #'< :key #'car)))
+
 (defun begin-source-checkpoint-turn ()
   "Arm source checkpoints for the next chat turn; answer the new generation."
   (setf *source-checkpoint-armed-p* t)
-  (incf *source-checkpoint-generation*)
+  ;; The counter lives only in this image, but the state directory survives
+  ;; restarts.  Never reuse a generation that already has a directory: a stale
+  ;; snapshot would otherwise win over the first edit of the new turn.
+  (let ((latest (first (last (%source-checkpoint-generations)))))
+    (setf *source-checkpoint-generation*
+          (1+ (max *source-checkpoint-generation*
+                    (if latest (car latest) 0)))))
   ;; B6: package/config changes in this turn share the same generation.
   (let* ((package (find-package "EIKONAL.PACKAGE"))
          (hook (and package (find-symbol "*PACKAGE-CHANGE-HOOK*" package))))
@@ -684,14 +709,9 @@ marker so revert can remove it again."
                   :stream out))))))
   ;; Keep only the newest LIMIT generations.
   (ignore-errors
-    (let* ((root (%source-checkpoint-root))
-           (dirs (sort (remove-if-not
-                        (lambda (path)
-                          (ignore-errors (parse-integer (car (last (pathname-directory path))))))
-                        (uiop:subdirectories root))
-                       #'string< :key #'namestring)))
+    (let ((dirs (%source-checkpoint-generations)))
       (loop while (> (length dirs) *source-checkpoint-limit*)
-            do (uiop:delete-directory-tree (pop dirs) :validate t))))
+            do (uiop:delete-directory-tree (cdr (pop dirs)) :validate t))))
   *source-checkpoint-generation*)
 
 (defun end-source-checkpoint-turn ()
@@ -731,16 +751,24 @@ instead of the whole file.  It is information, not a second source of truth."
                  :stream out))
         (terpri out)))))
 
-(defun record-source-checkpoint (path &key form-index package before after kind)
+(defun record-source-checkpoint (path &key form-index package before after kind
+                                      snapshot-text)
   "Snapshot PATH once for the current turn, if a turn is armed and PATH exists.
 
 IS1.4: also append an .edits record with the form index, package and old/new
-text (KIND is :REPLACE-FORM or :WRITE-FILE)."
+text (KIND is :REPLACE-FORM or :WRITE-FILE).
+
+SNAPSHOT-TEXT, when given, is the document content before the edit (the open
+buffer's text, including unsaved edits).  It is stored beside the disk snapshot
+so a revert restores both the file and the open buffer without losing what was
+in the buffer before the turn."
   (when (and *source-checkpoint-armed-p* path)
     (let* ((truename (ignore-errors (probe-file path)))
            (dir (%source-checkpoint-dir *source-checkpoint-generation*))
            (key (and truename (%source-checkpoint-key truename)))
            (snapshot (and key (merge-pathnames (format nil "~a.snapshot" key) dir)))
+           (buffer-snapshot (and key (merge-pathnames
+                                      (format nil "~a.buffer-snapshot" key) dir)))
            (path-file (and key (merge-pathnames (format nil "~a.path" key) dir))))
       (when (and truename key)
         (%source-checkpoint-note-edit dir key truename
@@ -760,7 +788,12 @@ text (KIND is :REPLACE-FORM or :WRITE-FILE)."
            (lambda (out) (write-string (namestring truename) out)))
           (eikonal.file-io:call-with-atomic-output-file
            snapshot
-           (lambda (out) (write-string text out))))
+           (lambda (out) (write-string text out)))
+          (when (and snapshot-text buffer-snapshot
+                     (not (probe-file buffer-snapshot)))
+            (eikonal.file-io:call-with-atomic-output-file
+             buffer-snapshot
+             (lambda (out) (write-string snapshot-text out)))))
         t))))
 
 (defun %source-checkpoint-read (path)
@@ -771,33 +804,63 @@ text (KIND is :REPLACE-FORM or :WRITE-FILE)."
               while (plusp count)
               do (write-string chunk out :end count))))))
 
-(defun %refresh-reverted-buffers (paths frame)
-  "Reload any open buffer whose file was just written back; answer how many."
+(defun %refresh-reverted-buffers (paths frame &key texts)
+  "Reload any open buffer whose file was just written back; answer how many.
+
+TEXTS is the list (PATH BUFFER-TEXT SAVED-P DISK-TEXT) built by %REVERT-LAST-TURN
+from .buffer-snapshot sidecars.  For such a path the buffer takes BUFFER-TEXT and
+its saved flag follows SAVED-P, so unsaved edits that existed before the turn are
+restored without being written to disk.  Other paths are read back from disk."
   (if (null frame)
       0
       (let ((count 0))
         (dolist (path paths count)
-          (let ((buffer (ignore-errors
-                          (eikonal.editor.base::find-buffer-for-object
-                           (base:make-object path :kind :file) frame))))
+          (let* ((buffer (ignore-errors
+                           (eikonal.editor.base::find-buffer-for-object
+                            (base:make-object path :kind :file) frame)))
+                 (entry (and texts (assoc path texts :test #'equal))))
             (when buffer
               ;; Read into a temporary buffer, then swap it in: reading directly
               ;; into a non-empty buffer appends instead of replacing.
-              (let ((source (base:make-text-buffer-from-string "")))
+              (let* ((buffer-text (and entry (second entry)))
+                     (saved-p (if entry (third entry) t))
+                     (disk-text (and entry (fourth entry)))
+                     (source (if buffer-text
+                                 (base:make-text-buffer-from-string buffer-text)
+                                 (base:make-text-buffer-from-string ""))))
                 (setf (eikonal.editor.base::buffer-filepath source) path)
-                (when (ignore-errors
-                        (eikonal.editor.base::read-path-into-buffer
-                         source (pathname path) :hooks nil))
+                (when (if buffer-text
+                          (progn
+                            (setf (eikonal.editor.base::buffer-file-write-time source)
+                                  (ignore-errors (file-write-date (pathname path))))
+                            ;; A string-built source has no suffix to infer a
+                            ;; format from; keep the buffer's own format.
+                            (setf (base:buffer-file-format source)
+                                  (or (base:buffer-file-format buffer)
+                                      (base:buffer-file-format source)))
+                            t)
+                          (ignore-errors
+                            (eikonal.editor.base::read-path-into-buffer
+                             source (pathname path) :hooks nil)))
                   (ignore-errors
                     (eikonal.editor.base::%replace-buffer-from-source buffer source)
                     (setf (base:buffer-read-only-p buffer)
                           (base:buffer-read-only-p source)
                           (eikonal.editor.base::buffer-file-write-time buffer)
                           (eikonal.editor.base::buffer-file-write-time source)
-                          (eikonal.editor.base::buffer-file-saved-p buffer) t
+                          (eikonal.editor.base::buffer-file-saved-p buffer) saved-p
                           (base:buffer-file-format buffer)
                           (base:buffer-file-format source))
-                    (base:note-buffer-saved buffer)
+                    (when saved-p
+                      (base:note-buffer-saved buffer))
+                    (when (and (not saved-p) disk-text)
+                      ;; The buffer is modified relative to the restored file;
+                      ;; keep the saved baseline equal to that file, not to the
+                      ;; agent's pre-revert save.
+                      (let ((disk-source (base:make-text-buffer-from-string disk-text)))
+                        (base:note-buffer-saved disk-source)
+                        (setf (base:buffer-saved-document buffer)
+                              (base:buffer-saved-document disk-source))))
                     (doc:document-clear-undo-history buffer))
                   (incf count)))))))))
 
@@ -841,13 +904,8 @@ first checks every affected file against the same top-level whitelist, then
 loads them; a structural change stops before any file is loaded and reports
 :RESTART-REQUIRED instead of half-installing."
   (eikonal.editor.platform:with-image-change-result (:kind :revert :source nil)
-   (let* ((root (%source-checkpoint-root))
-         (dirs (ignore-errors
-                 (sort (remove-if-not
-                        (lambda (path)
-                          (ignore-errors (parse-integer (car (last (pathname-directory path))))))
-                        (uiop:subdirectories root))
-                       #'string> :key #'namestring))))
+   (let* ((dirs (mapcar #'cdr
+                        (reverse (%source-checkpoint-generations)))))
     (if (null dirs)
         (list :restored 0
               :refreshed 0
@@ -862,25 +920,34 @@ loads them; a structural change stops before any file is loaded and reports
                       (> (getf (eikonal.editor.platform:platform-image-state)
                                :mutation-generation)
                          (getf meta :mutation-generation))))
-               (paths '()))
+               (paths '())
+               (buffer-restores '()))
           (dolist (path-file (ignore-errors (directory (merge-pathnames "*.path" dir))))
             (let* ((base (pathname-name path-file))
                    (snapshot (merge-pathnames (format nil "~a.snapshot" base) dir))
+                   (buffer-snapshot (merge-pathnames
+                                     (format nil "~a.buffer-snapshot" base) dir))
                    (original (ignore-errors (string-trim '(#\Space #\Tab #\Newline)
                                                          (%source-checkpoint-read path-file)))))
               (when (and original snapshot (probe-file snapshot))
-                (let ((text (%source-checkpoint-read snapshot)))
+                (let ((text (%source-checkpoint-read snapshot))
+                      (buffer-text (and (probe-file buffer-snapshot)
+                                        (%source-checkpoint-read buffer-snapshot))))
                   (eikonal.file-io:call-with-atomic-output-file
                    original
                    (lambda (out) (write-string text out)))
-                  (push original paths)))))
+                  (push original paths)
+                  (when buffer-text
+                    (push (list original buffer-text (string= text buffer-text) text)
+                          buffer-restores))))))
           ;; Restore packages before deleting the generation directory.
           (%restore-package-checkpoint
            (parse-integer (car (last (pathname-directory dir)))))
           (ignore-errors (uiop:delete-directory-tree dir :validate t))
           (let* ((paths (nreverse paths))
                  (count (length paths))
-                 (refreshed (%refresh-reverted-buffers paths frame))
+                 (refreshed (%refresh-reverted-buffers
+                             paths frame :texts (nreverse buffer-restores)))
                  (identity (eikonal.editor.platform:image-identity))
                  (loaded (eikonal.editor.platform:platform-image-loaded-file-names))
                  (affected
@@ -1055,15 +1122,40 @@ which is classified by type, not by message text."
           :load-error load-error
           :image (eikonal.editor.platform:image-identity))))
 
-(defun %source-restore-page (buffer frame)
-  "把 BUFFER 放回主编辑区：agent 改源码之前用户正在看的那一页。
+(defun %source-page-snapshot (frame)
+  "主编辑窗格当前显示的那一页。
+
+缓冲区页返回 BUFFER（让 SHOW-BUFFER 恢复它，保留 line view 等既有语义）；
+`.md` / `.eikon` 这类 tree document 页没有 BUFFER，返回它的 SESSION 对象。"
+  (let* ((pane (and frame
+                    (ignore-errors
+                      (eikonal.editor.surface:main-surface-current-pane frame))))
+         (session (and pane (ignore-errors (document-surface-session pane))))
+         (document (and session (ignore-errors (base:session-document session)))))
+    (cond
+      ((typep document 'base:buffer) document)
+      ((and session document) session)
+      (t nil))))
+
+(defun %source-restore-page (page frame)
+  "把 PAGE 放回主编辑区：agent 改源码之前用户正在看的那一页。
 
 源码写只是**写文件**；OPEN-PATH 会把要改的文件切成当前页面，写完就停在源文件
 上，用户眼前那一页被换掉了（2026-12-08 报「每次思考完为什么默认给我打开了
-eikonal 源代码文件？应该保持在当前页面」）。BUFFER 是 NIL（文件本来就开着、或者
-拿不到当前缓冲区）时什么都不做；恢复失败也不该把一次成功的写算成失败。"
-  (when (and buffer frame)
-    (ignore-errors (eikonal.editor.base:show-buffer buffer frame))))
+eikonal 源代码文件？应该保持在当前页面」）。
+
+PAGE 可能是 BUFFER，也可能是 tree document 的 SESSION（`.md` / `.eikon` 页）。
+旧实现只认 `CURRENT-BUFFER`，文档页拿不到缓冲区就成了 NIL，源文件一开就再也
+回不去（2026-12-15 报「在编辑面板打开源代码」）。恢复失败也不该把一次成功的写
+算成失败。"
+  (when (and page frame)
+    (ignore-errors
+      (if (typep page 'base:buffer)
+          (eikonal.editor.base:show-buffer page frame)
+          (let ((document (base:session-document page)))
+            (eikonal.editor.surface:show-session-in-main-surface frame page)
+            (setf (frame-main-surface-tree-document frame)
+                  (and (typep document 'base:tree-document) document)))))))
 
 (defun lisp-source-replace-form (designator new-text
                                  &key index-number name revision dry-run frame
@@ -1110,9 +1202,12 @@ preview without touching the document."
           (when (null frame)
             (%source-error "NO_FRAME" "替换需要在编辑器窗口里执行。"))
           (let ((page-before (unless document
-                               (ignore-errors (current-buffer))))
+                               (%source-page-snapshot frame)))
                 (target document)
-                (target-revision revision))
+                (target-revision revision)
+                ;; 源文件锚点可能属于另一个工作区；切页时别顺带把聊天面板换到
+                ;; 那条（可能几千条历史的）会话上，否则重放转录会卡住 frame。
+                (eikonal.editor.chat:*hold-chat-panel* t))
            (unless target
              (unless (eql revision (%source-text-stamp text))
                (%source-error "DOCUMENT_CHANGED"
@@ -1147,7 +1242,8 @@ preview without touching the document."
                                        :before (ignore-errors
                                                  (subseq old-text start end))
                                        :after new-text
-                                       :kind :replace-form))
+                                       :kind :replace-form
+                                       :snapshot-text text))
            (let* ((result (%source-apply-replace
                            target target-revision start end new-text frame))
                   (form-package (and (typep target 'base:buffer)
@@ -1188,7 +1284,9 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
           (old-text text)
           ;; 用户在看的这一页；改名/写文件不该把它换成源文件（见 %SOURCE-RESTORE-PAGE）。
           (page-before (unless document
-                         (ignore-errors (current-buffer)))))
+                         (%source-page-snapshot frame)))
+          ;; 见 LISP-SOURCE-REPLACE-FORM 里同一绑定：内部切页不动聊天面板。
+          (eikonal.editor.chat:*hold-chat-panel* t))
       (cond
         (dry-run
          (list :status :ok
@@ -1238,7 +1336,8 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
          (record-source-checkpoint path
                                    :before old-text
                                    :after new-text
-                                   :kind :write-file)
+                                   :kind :write-file
+                                   :snapshot-text text)
           (let ((result (%source-apply-replace
                          target target-revision 0 (length text) new-text frame)))
             (prog1

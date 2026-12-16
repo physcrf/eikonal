@@ -445,38 +445,20 @@ default: no environment variable means today's :FIX body."
   (eikonal.clim:make-text-style :ui :bold *ui-font-size*))
 
 (defun info-pane-text-style ()
-  "底栏信息条与迷你缓冲的 text style：**跟着聊天代码族**。
+  "底栏信息条与聊天状态行的 text style：**跟界面族 :UI**。
 
-用户 2026-12-07 要「info 和 minibuffer 的字体也改成 JetBrains」：底栏那行状态与
-迷你缓冲显示的是路径、模式、命令回显这类「代码感」的字。2026-12-08 聊天正文改成
-Noto 后，它们仍跟**代码族**（`SET-CHAT-CODE-FONT-FAMILY`，喂的是 JetBrains Mono），
-不跟正文一起变衬线。代码族没设时退回聊天族，再退回界面族 `*UI-TEXT-STYLE*` ——
-默认安装与从前完全一样。
+用户 2026-12-15 要求界面统一成鸿蒙字体：底栏信息条、迷你缓冲、M-x 浮层都跟
+`:ui-font-family`（见 `*UI-TEXT-STYLE*`）。代码 run 仍走 `:chat-code`，不会因为
+这里改用 UI 族而变成比例字体。
 
 **字号仍按界面档**（`*UI-FONT-SIZE*`）：底栏窗格高度固定为 `*BOTTOM-BAR-HEIGHT*`，
-用正文字号会把它顶出去。
-
-返回新的 text style 对象；造 frame 时调（`INFO-PANE` 的 `:DEFAULT-INITARGS` 与
-迷你缓冲的 `:TEXT-STYLE`），所以用户初始化文件在造 frame 之前设代码族就够了。"
-  (cond
-    ((%chat-code-font-installed-p)
-     (eikonal.clim:make-text-style :chat-code :roman *ui-font-size*))
-    ((%chat-font-installed-p)
-     (eikonal.clim:make-text-style :chat :roman *ui-font-size*))
-    (t *ui-text-style*)))
+用正文字号会把它顶出去。"
+  *ui-text-style*)
 
 (defun minibuffer-text-style ()
-  "迷你缓冲的 text style：**族跟着聊天代码族，字号跟着正文**。
+  "迷你缓冲的 text style：**族跟界面族 :UI，字号跟着正文**。
 
 它一直是正文那档（`*DEFAULT-TEXT-STYLE*`，实测 18 pt），比底栏的界面档大一号 ——
-命令回显要能看清，不是状态栏。所以只换族：族换聊天代码族（JetBrains Mono），字号
-原样留着（用户 2026-12-07 只要「字体也改成 JetBrains」，别顺手把它缩小）。代码族
-没设时退回聊天族，再没有就返回 `*DEFAULT-TEXT-STYLE*`，与从前一样。"
-  (cond
-    ((%chat-code-font-installed-p)
-     (eikonal.clim:make-text-style
-      :chat-code :roman (eikonal.clim:text-style-size *default-text-style*)))
-    ((%chat-font-installed-p)
-     (eikonal.clim:make-text-style
-      :chat :roman (eikonal.clim:text-style-size *default-text-style*)))
-    (t *default-text-style*)))
+命令回显要能看清，不是状态栏。族跟界面族（M-x 浮层读迷你缓冲的族），字号原样留着。"
+  (eikonal.clim:make-text-style
+   :ui :roman (eikonal.clim:text-style-size *default-text-style*)))

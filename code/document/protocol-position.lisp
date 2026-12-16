@@ -186,6 +186,15 @@ keep `POSITION=` for the hot path over already-canonical state."
 ;;; 「正好落在编辑点上的位置怎么办」：跟踪 marker 的调用方用 ADVANCE 选
 ;;; （真 = 走过插入的节点，假 = 留在它们前面）。
 
+(defun insertion-endpoint-advances-p (position-offset insertion-offset advance)
+  "Whether an endpoint at POSITION-OFFSET ends up after text inserted at
+INSERTION-OFFSET.  ADVANCE is true for a span start and false for a span end:
+typing at the start leaves the new text outside, typing inside covers it, and
+typing at the end also leaves it outside.  This is the single endpoint rule
+shared by node/run annotation mapping and text-buffer's (line, column) mapping."
+  (or (> position-offset insertion-offset)
+      (and (= position-offset insertion-offset) advance)))
+
 (defun map-position-after-insertion (position insertion node-count &key (advance t))
   "Where POSITION ends up after NODE-COUNT nodes are inserted at INSERTION.
 
@@ -206,8 +215,10 @@ keep `POSITION=` for the hot path over already-canonical state."
       ;; 位置就是插入点节点或它的子孙：节点整体后移。
       ((and (>= (length path) insert-depth) (>= common insert-depth))
        (if (and (= (length path) insert-depth)
-                (zerop (document-position-offset position))
-                (not advance))
+                (not (insertion-endpoint-advances-p
+                      (document-position-offset position)
+                      (document-position-offset insertion)
+                      advance)))
            position
            (%position-with-path
             position

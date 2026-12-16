@@ -4,6 +4,15 @@
 ;;; chat-status.lisp 之后。
 (cl:in-package #:eikonal.editor.chat)
 
+(defvar *hold-chat-panel* nil
+  "T 时 REFRESH-CHAT-PANEL 不动面板（不换会话、不重放转录）。
+
+agent 改源码时为了拿到 buffer 会 OPEN-PATH 一个源文件；源文件的路径锚点常和
+用户当前页不同，切页会顺带把聊天面板切到另一个工作区的会话（可能是几千条
+历史的那条），重放一次就能把 frame 线程卡住几秒（2026-12-15 用户报「思考时
+卡住、编辑面板打开源代码」）。源码写在自己内部临时切页时绑这个开关，写完
+还原页面，面板保持用户原来那条会话。")
+
 ;; 定义在本文件之后（它用到 CHAT-TRANSCRIPT-HEADER /
 ;; CHAT-MESSAGE-TRANSCRIPT-TEXT）；命令体只会在加载完成后运行。
 (declaim (ftype (function (t t) t) eikonal.editor.chat:render-chat-transcript)
@@ -77,13 +86,14 @@
   ;; `SHOW-BUFFER`）里它未必绑在这个 frame 上 —— 实测 `ENABLE-FRAME` 那一趟传 frame 进去
   ;; 直接报「invalid number of arguments: 1」，窗口还没显示就整个崩掉。frame 自己就是
   ;; esclados 实例，直接问它。
-  (when (typep frame 'eikonal)
-    ;; 锚点只算一处（FRAME-CHAT-ANCHOR）：缓冲区标签页、`.md`/`.eikon` 的 tree 文档、
-    ;; 布局刚起时没有页面 —— 三种都回答，面板不会因为「当前页面不是缓冲区」停在没有
-    ;; 会话上（info 写「写一条给 AI」、顶栏没有身份就是这条）。
-    (show-chat-session frame
-                       (eikonal.chat:chat-session-for-anchor
-                        (eikonal.editor.chat:frame-chat-anchor frame)))))
+  (unless *hold-chat-panel*
+    (when (typep frame 'eikonal)
+      ;; 锚点只算一处（FRAME-CHAT-ANCHOR）：缓冲区标签页、`.md`/`.eikon` 的 tree 文档、
+      ;; 布局刚起时没有页面 —— 三种都回答，面板不会因为「当前页面不是缓冲区」停在没有
+      ;; 会话上（info 写「写一条给 AI」、顶栏没有身份就是这条）。
+      (show-chat-session frame
+                         (eikonal.chat:chat-session-for-anchor
+                          (eikonal.editor.chat:frame-chat-anchor frame))))))
 
 (defun chat-transcript-header (session)
   "The transcript snapshot's opening line (the anchor, when there is one)."

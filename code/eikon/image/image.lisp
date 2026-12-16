@@ -1482,12 +1482,9 @@ DIRECTORY 是导出目录（绝对路径）；文件写进 DIRECTORY/assets/。�
        (eikonal.clim.esa.minibuffer:display-message "动画从头播放。")
        object))))
 
-;;; MG1：图片不再是独立的运行时包，而是 `eikon` 可安装包的一部分。运行时登记
-;;; （:COMMANDS）、生命周期与卸载清理都在 `commands.lisp` 里跟着 `eikon` 走，见
-;;; `(api:define-runtime-package "eikon" ...)` 的 :COMMANDS 与 teardown。这样
-;;; `package-unload "eikon"` 会一并摘掉 :image document kind、Markdown 图片
-;;; resolver 与两种缓存。单独 `(asdf:load-system "eikonal.image")`（例如
-;;; `eikonal.pdf` 的用法）仍照常可用，只是没有包生命周期。
+;;; MG1：图片不再是独立的运行时包，现在是 core 内的内容子系统。加载
+;;; `eikonal.image` 即注册 image object kind 与 Markdown 图片 resolver；
+;;; `eikonal.pdf` 等包按 ASDF 系统名加载它，没有单独的包生命周期。
 
 ;;; Markdown 图片：只有真实存在的本地路径才换成 image-object；远程 URL 仍显示 alt。
 (defvar *image-base-directory* nil

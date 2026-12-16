@@ -1,20 +1,25 @@
-# 日常入口。GT1（2026-11-30）：批处理门禁（dev/check-all.sh）已拆，
+# 日常入口。GT1（2026-11-30）：旧的批处理门禁已拆，
 # 验证下沉到 in-process `make test` + 活镜像（dev/repl.sh）+ dev/repro/。
 # 这里只留一页能干活的命令，不再有锁、scope、周检与报告。
 #
-#   make test          4 条核心数据完整性断言 + document/typesetting 纯层套件（<10s）
+#   make test          4 个核心检查文件 + 纯层套件 + 文档引用检查（<10s）；条数以输出为准
 #   make test-fast     只跑纯层，秒级；改 document/typesetting 时先跑它
+#   make doc-refs      只查当前文档/注释里的失效路径（也随 make test 跑）
 #
 # 手动工具（按需，不是回归测试）：dev/probes/、dev/repro/（场景库）。
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-esa test-fast smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
+.PHONY: chrome-icons test test-esa test-fast doc-refs smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer source-checkpoint-buffer-unsaved package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval agent-eval-model agent-eval-preflight agent-eval-model-nightly headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
 
-# 日常：4 条核心不变量（document model / transaction / paths / api-surface）
-# + eikonal.document/tests + eikonal.typesetting/tests。无锁、可重复。
+# 日常：4 个核心检查文件（document model / transaction / paths / api-surface）
+# + document/typesetting/chat/focus 纯层套件 + 文档引用检查。无锁、可重复。
 test:
+	python3 dev/tools/check-doc-refs.py
 	sbcl --non-interactive --disable-debugger --load dev/checks/run.lisp
+
+doc-refs:
+	python3 dev/tools/check-doc-refs.py
 
 # 重建 headless core 镜像：EIKONAL_RUN=0 的构建/子进程会优先用它（3.5s 级）。
 # 改了代码后 core 会过期，run.sh 自动回退源码；需要快的时候再 make core。
@@ -51,6 +56,18 @@ repro-all:
 # AE1：tool-level agent eval（手动，不进 make test；没有 model 数据）。
 agent-eval:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger --load dev/agent-eval/run.lisp
+
+# EM1：model-level self-development eval（手动；AE1 的模型侧单独一条命令）。
+agent-eval-model:
+	python3 dev/agent-eval/bugfix/run.py --all
+
+# EM1 前置：fixture 的父提交红 / HEAD 绿 / 答案正确性检查（不发模型请求）。
+agent-eval-preflight:
+	python3 dev/agent-eval/bugfix/run.py --preflight --all
+
+# EM1 nightly：固定 fixture 集走真实模型；document 六个 fixture 仍手动跑。
+agent-eval-model-nightly:
+	dev/agent-eval/bugfix/nightly.sh
 
 # IMG-05：无编辑器桥时 image 工具必须真的能调用（手动探针，不进 make test）。
 headless-image-tools:
@@ -199,6 +216,11 @@ source-checkpoint:
 source-checkpoint-buffer:
 	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
 		--load dev/probes/check-source-checkpoint-buffer.lisp
+
+# B6：回合前未保存 buffer 文本的回滚（离屏）。
+source-checkpoint-buffer-unsaved:
+	SDL_VIDEODRIVER=offscreen sbcl --non-interactive --disable-debugger \
+		--load dev/probes/check-source-checkpoint-buffer-unsaved.lisp
 
 # B6：包安装/配置的回合快照与回滚。
 package-checkpoint:

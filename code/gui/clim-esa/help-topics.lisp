@@ -88,6 +88,9 @@
       (help-out-link out (base:mode-name (base:mode-parent mode))
                      (list :mode (base:mode-parent mode) buffer))
       (help-out-line out ""))
+    (when (base:mode-dependencies mode)
+      (help-out-field out "依赖"
+                      (mapcar #'base:mode-name (base:mode-dependencies mode))))
     (help-out-field out "priority" (base:mode-priority mode))
     (when (base:mode-lighter mode)
       (help-out-field out "lighter" (base:mode-lighter mode)))
@@ -211,6 +214,24 @@
                                           (subseq text 0 (min (length text) 120))))))))
   symbol)
 
+(defun help-out-hook-summary (out hook)
+  "把 HOOK 的签名、文档与 handler 列表写进 OUT。"
+  (help-out-title out (format nil "帮助：钩子 ~a" (base:hook-name hook)))
+  (help-out-field out "钩子" (base:hook-name hook))
+  (when (base:hook-signature hook)
+    (help-out-field out "签名" (format nil "~s" (base:hook-signature hook))))
+  (when (base:hook-documentation hook)
+    (help-out-line out "")
+    (help-out-doc out (base:hook-documentation hook) "（没有文档）"))
+  (let ((functions (base:hook-functions hook)))
+    (help-out-line out "")
+    (help-out-line out "handlers：")
+    (if (null functions)
+        (help-out-line out "  （没有）")
+        (dolist (function functions)
+          (help-out-format out "  ~s~%" function))))
+  hook)
+
 (defun help-render-topic (topic)
   "按 TOPIC 造一个 HELP-OUTPUT。"
   (let ((out (make-help-output)))
@@ -241,6 +262,11 @@
          (if mode
              (help-out-mode-topic out mode buffer)
              (help-out-missing out "模式" mode))))
+      (:hook
+       (let ((hook (second topic)))
+         (if hook
+             (help-out-hook-summary out hook)
+             (help-out-missing out "钩子" hook))))
       (:bindings
        (let ((table (second topic))
              (label (third topic)))

@@ -108,7 +108,7 @@
     (sleep 0.3)))
 
 ;;; ---------------------------------------------------------------------------
-;;; 2. 公式方向键：先走 focus-move（:token），inline-object-move 不再是并行入口
+;;; 2. 公式方向键：走 inline-object-move / formula-editor-move（MC3）
 ;;; ---------------------------------------------------------------------------
 
 (let* ((formula (eikonal.math:make-math-formula
@@ -124,36 +124,42 @@
   (unwind-protect
        (let ((pane (wait-pane frame)))
          (check "formula surface 就绪" (not (null pane)))
-         (let* ((state (eikonal.base:session-view-state session))
-                (edit-state (eikonal.math:ensure-formula-edit-state state)))
-           (eikonal.base:session-set-caret
-            session (eikonal.document:make-document-position 1 0))
-           (let ((eikonal.math::*formula-edit-document* document))
-             (eikonal.math:formula-editor-focus edit-state formula nil)
-             (eikonal.math:formula-editor-focus-child edit-state 0))
-           (let* ((caret (eikonal.base:view-state-caret state))
-                  (scope (eikonal.base:document-navigable-at
-                          document caret :view-state state)))
-             (check "formula：结构编辑活跃时位置派生 formula scope"
-                    (typep scope 'eikonal.math::formula-navigable))
-             (check "formula：scope 声明 :token"
-                    (member :token (eikonal.focus:navigable-capabilities scope)
-                            :test #'eq))
-             (check "formula：方向键由 focus-move 消费"
-                    (eikonal.editor.surface:document-surface-try-inline-object-move
-                     pane :down))
-             (let ((moved (eikonal.base:view-state-caret state)))
-               (check "formula：:token down 换格"
-                      (not (pos= document moved caret))
-                      (format nil "before=~s after=~s" caret moved))
-               (check "formula：:token up 回到原格"
+         (let ((eikonal.clim:*application-frame* frame))
+           (let* ((state (eikonal.base:session-view-state session))
+                  (edit-state (eikonal.math:ensure-formula-edit-state state)))
+             (eikonal.base:session-set-caret
+              session (eikonal.document:make-document-position 1 0))
+             (let ((eikonal.math::*formula-edit-document* document))
+               (eikonal.math:formula-editor-focus edit-state formula nil)
+               (eikonal.math:formula-editor-focus-child edit-state 0))
+             (let* ((caret (eikonal.base:view-state-caret state))
+                    (scope (eikonal.base:document-navigable-at
+                            document caret :view-state state)))
+               (check "formula：结构编辑活跃时位置派生 formula scope"
+                      (typep scope 'eikonal.math::formula-navigable))
+               (check "formula：scope 声明 :token"
+                      (member :token (eikonal.focus:navigable-capabilities scope)
+                              :test #'eq))
+               (check "formula：GUI Right 走 formula-editor-move"
                       (and (eikonal.editor.surface:document-surface-try-inline-object-move
-                            pane :up)
-                           (pos= document
-                                 (eikonal.base:view-state-caret state)
-                                 caret)
-                           (format nil "now=~s"
-                                   (eikonal.base:view-state-caret state))))))))
+                            pane :right)
+                           (equal '(1)
+                                  (eikonal.math:formula-edit-state-path edit-state))))
+               (let ((gui-path (eikonal.math:formula-edit-state-path edit-state)))
+                 (let ((eikonal.math::*formula-edit-document* document))
+                   (eikonal.math:formula-editor-focus edit-state formula '(0) 0))
+                 (check "formula：旧入口同步与 GUI 一致"
+                        (and (eikonal.math:formula-editor-move edit-state :right)
+                             (equal gui-path
+                                    (eikonal.math:formula-edit-state-path
+                                     edit-state)))))
+               (let ((eikonal.math::*formula-edit-document* document))
+                 (eikonal.math:formula-editor-focus edit-state formula '(0) 0))
+               (check "formula：单行 seq Down 退出并 deactivate"
+                      (and (not (eikonal.editor.surface:document-surface-try-inline-object-move
+                                 pane :down))
+                           (not (eikonal.math:formula-editor-active-p
+                                 edit-state))))))))
     (ignore-errors (eikonal.clim:frame-exit frame))
     (sleep 0.3)))
 

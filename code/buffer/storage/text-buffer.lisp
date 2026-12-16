@@ -28,9 +28,9 @@
 EDIT:POINT / MARK / INSERT-ITEMS / MOVE-CURSOR-TO-LINE 直接可用；point 是
 DOCUMENT-CURSOR（见 DOCUMENT-CURSOR.LISP）。site 懒建：TEXT-DOCUMENT 的
 `initialize-instance :after` 要把 :nodes 变成向量，site 太早建会在节点还是 list 时
-去算行索引（实测 TYPE-ERROR）。decorations 是正文属性的存储（继承自
-DECORATED-BUFFER-MIXIN）；document 的 annotations 是它上面的协议投影，见
-TEXT-BUFFER-DECORATIONS.LISP。"))
+去算行索引（实测 TYPE-ERROR）。正文的 span 唯一存储是 document annotations；
+decorations 是它在 (行, 列) 上的投影（见 DECORATIONS.LISP 与
+TEXT-BUFFER-DECORATIONS.LISP），继承自 DECORATED-BUFFER-MIXIN 的只有变更通知。"))
 
 (defun text-buffer-site (buffer)
   "BUFFER 的 SITE；第一次访问时建（此时 document 已初始化完）。

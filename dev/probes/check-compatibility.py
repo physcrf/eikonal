@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""S5: print the three-checkout combination next to COMPATIBILITY.md's baseline.
+"""S5: print the three-checkout combination next to dev/deps.sexp's pins.
 
   python3 dev/probes/check-compatibility.py [--write]
 
 Read-only: prints commits, git-describe tags, ASDF :version, quicklisp dist
-version and the documented baseline.  It never exits non-zero for a mismatch --
+version and the pinned baseline.  It never exits non-zero for a mismatch --
 this repository has no gates.  --write stores the same report in dev/compat.sexp
-for a later diff; COMPATIBILITY.md keeps only the human baseline.
+for a later diff; dev/deps.sexp keeps only the human baseline.
 """
 import argparse
 import datetime
@@ -41,16 +41,9 @@ def git(checkout, *args):
 
 
 def baseline_commits():
-    """The short hash in the first backticked cell of each table row."""
-    text = (ROOT / "COMPATIBILITY.md").read_text(errors="replace")
-    found = {}
-    for line in text.splitlines():
-        for name in CHECKOUTS:
-            if f"`{name}/`" in line:
-                hashes = re.findall(r"`([0-9a-f]{6,40})`", line)
-                if hashes:
-                    found[name] = hashes[-1] if name != "eikonal.harness" else hashes[0]
-    return found
+    """The pinned commits from dev/deps.sexp."""
+    return {name: pinned_commit(name) for name in CHECKOUTS
+            if pinned_commit(name)}
 
 
 def deps_field(field, checkout=None):
@@ -167,7 +160,7 @@ def main() -> int:
               f"asdf={row['asdf_version']} baseline={row['baseline']} "
               f"delta={row['delta']} pin={row['pin']} {row['pin_status']}"
               f"{'' if row['pin_delta'] == '-' else ' ' + row['pin_delta']}")
-    print("@@@ 只报告，不判定；COMPATIBILITY.md 的基线组合需要人工核对。")
+    print("@@@ 只报告，不判定；dev/deps.sexp 的基线组合需要人工核对。")
     if args.write:
         out = ROOT / "dev/compat.sexp"
         lines = [f'(:date "{report["date"]}"',

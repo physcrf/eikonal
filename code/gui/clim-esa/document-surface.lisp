@@ -467,4 +467,3 @@ surface。只按 CURRENT-WINDOW 找会漏掉对话区：焦点在对话区时 PR
   ;; `(document-surface-table global-table)`，而这套 CLIM 的 :INHERIT-FROM 实际只认
   ;; 第一个设计符——把 global 串进链里，前缀键（C-x、C-c …）才找得到。
   :inherit-from (global-table))
-

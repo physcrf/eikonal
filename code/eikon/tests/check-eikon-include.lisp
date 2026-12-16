@@ -29,7 +29,7 @@
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create
                             :external-format :utf-8)
-    (write-string (modern-page-text text) out))
+    (write-string text out))
   path)
 
 (defun read-file (path)
@@ -37,9 +37,15 @@
 
 (defun page-with-fields (fields &rest forms)
   (with-output-to-string (out)
-    (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
+    (format out "(preamble :version 1 :requires ()")
     (loop for (key value) on fields by #'cddr
-          do (format out ";;; eikonal-~(~a~): ~a~%" key value))
+          do (format out " ~s ~s" key
+                     (if (eq key :style)
+                         (intern (string-upcase
+                                  (if (symbolp value) (symbol-name value) value))
+                                 :keyword)
+                         value)))
+    (format out ")~%")
     (format out "(eikonal.base:document~%")
     (dolist (form forms) (format out "  ~a~%" form))
     (format out ")~%")))

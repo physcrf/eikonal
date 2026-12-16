@@ -160,6 +160,47 @@
                (eikonal.eikon:eikon-document-save document)
                (check "页面保存不报错（重开断言见 tr1 探针）"
                       t)))))
+         ;; --- block-first tree page: initial caret must be inside the block --
+         (let ((eikonal.clim:*application-frame* *frame*)
+               (block-path (merge-pathnames "block-first.eikon" *dir*)))
+           (with-open-file (out block-path :direction :output
+                                           :if-exists :supersede
+                                           :external-format :utf-8)
+             (eikonal.eikon:write-eikon-document-to-stream
+              (eikonal.eikon:make-eikon-document
+               :nodes (list (eikonal.document:make-block
+                             :page
+                             (list (eikonal.document:make-text-run "heading"))))
+               :path block-path)
+              out))
+           (eikonal.editor.api:open-path (namestring block-path))
+           (sleep 0.3)
+           (let* ((surface (eikonal.editor.api:frame-main-surface-pane *frame*))
+                  (session (and surface
+                                (eikonal.editor.api:document-surface-session surface)))
+                  (document (and session
+                                 (eikonal.editor.api:session-document session)))
+                  (caret (and session
+                              (ignore-errors
+                                (eikonal.focus:location-position
+                                 (eikonal.focus:cursor-location
+                                  (eikonal.base:session-focus-cursor session)))))))
+             (check "块开头的 .eikon 打开后初始插入点在块内"
+                    (and document caret
+                         (> (eikonal.document:document-position-depth caret) 1)))
+             (check "块开头的 .eikon 打开后初始光标在可视区"
+                    (and surface
+                         (eikonal.editor.surface:document-surface-caret-in-viewport-p
+                          surface))))
+         (let* ((main (eikonal.editor.api:frame-main-surface-pane *frame*))
+                (chat (eikonal.editor.base:frame-chat-transcript-surface-pane *frame*))
+                (main-session (and main
+                                   (eikonal.editor.api:document-surface-session main)))
+                (chat-session (and chat
+                                   (eikonal.editor.api:document-surface-session chat))))
+           (check "没有聊天会话的转录区不会继承主文档 session"
+                  (not (and main-session chat-session
+                            (eq main-session chat-session))))))
          ;; --- read-only page refuses edits ------------------------------------
          (let ((readonly-path (merge-pathnames "readonly.eikon" *dir*)))
            (with-open-file (out readonly-path :direction :output :if-exists :supersede

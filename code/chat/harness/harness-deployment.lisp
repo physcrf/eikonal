@@ -41,11 +41,11 @@ RELEASE-DSH-DEPLOYMENT，回收线程见到引用就不拆（见 RECLAIM-IDLE �
 
 deployment 是 `(:ctx ... :config ... :path ... :profile ... [:answerer ...]
 [:approval ...]
-[:surface ...] [:workflow-tool ...] [:action-space ...] [:tool-names ...]
+[:surface ...] [:action-space ...] [:tool-names ...]
 [:action-space-guard ...])`：
 根上下文、解好的配置、装树时写下的那个临时文件、装的是哪一档，以及**问题 answerer 的
 disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的 disposer**（同上）、
-**workflow 工具的 disposer**、**动作空间模式**（`EIKONAL_CHAT_MODE`，AM1）、
+**动作空间模式**（`EIKONAL_CHAT_MODE`，AM1）、
 **实际注册成功的平台工具名**（模式 deny 的基数）、**模式监听的 disposer**、
 **身份/路由/验收/自托管 prompt 段的 disposer**（见 HARNESS-MODE-PROMPT）。
 同一个工作目录只装一次 —— 反复打开同一个目录不会攒出多棵树。"
@@ -109,8 +109,7 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
                                        :opening (if hold 1 0)
                                        :answerer (register-user-question-answerer backend ctx)
                                        :approval (register-approval-answerer backend ctx)
-                                       :surface (register-eikonal-surface ctx)
-                                       :workflow-tool (%install-workflow-tool ctx))))
+                                       :surface (register-eikonal-surface ctx))))
                          (setf (gethash workspace deployments) deployment)
                          deployment)
                     (unless deployment

@@ -2,7 +2,7 @@
 ;;;; （test-support.lisp 本身在系统加载前就会读，不能引用这些包。）
 
 (defun load-text (text)
-  (with-input-from-string (in (modern-page-text text))
+  (with-input-from-string (in text)
     (eikonal.base:load-document-from-stream in)))
 
 (defun write-document-text (document)

@@ -35,7 +35,7 @@
 
 (with-open-file (out *bad-page* :direction :output :if-exists :supersede
                               :external-format :utf-8)
-  (write-string ";;; eikonal-version: 1\n;;; eikonal-title: bad\n(eikonal.base:document \"unclosed\n" out))
+  (write-string "(preamble :version 1 :requires () :title \"bad\")\n(eikonal.base:document \"unclosed\n" out))
 (with-open-file (out *huge-text* :direction :output :if-exists :supersede
                               :external-format :utf-8)
   (dotimes (i 100000) (write-line "0123456789012345678901234567890123456789" out)))

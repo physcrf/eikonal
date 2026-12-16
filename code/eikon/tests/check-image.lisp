@@ -301,7 +301,7 @@
            (let ((path (merge-pathnames name dir)))
              (with-open-file (out path :direction :output :if-exists :supersede
                                        :external-format :utf-8)
-               (write-string (modern-page-text content) out))
+               (write-string content out))
              path)))
     (let ((px (write-svg "eikonal-1.svg"
                          "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"50\"></svg>"))

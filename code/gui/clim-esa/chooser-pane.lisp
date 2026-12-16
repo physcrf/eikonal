@@ -17,9 +17,9 @@
   "卡片顶部至少留出的窗口高度（和 ask-pane 的 80 一致）。")
 
 (defstruct (chooser-pane-state (:constructor %make-chooser-pane-state))
-  frame pane items cursor picker done result cancelled callback marks
+  frame pane items session cursor picker done result cancelled callback marks
   focus eyebrow title multi-select filter-p viewport-height
-  card-rect timeout
+  card-rect timeout request-key
   (pending-motion nil)
   (motion-queued-p nil)
   (motion-lock (eikonal.clim.sys:make-lock "chooser motion")))
@@ -71,13 +71,57 @@
     (and row (chooser-pane-source-index state row))))
 
 ;;; ---------------------------------------------------------------------------
+;;; prompt-session 适配：session 持有输入/过滤结果/marks，picker 只做视觉游标
+;;; ---------------------------------------------------------------------------
+
+(defun chooser-pane-sync-session-marks (state)
+  "把宿主按条目下标保存的 marks 映射成 session 的稳定 identity marks。"
+  (let* ((session (chooser-pane-state-session state))
+         (all (and session (prompt-session-all-suggestions session)))
+         (keys (loop for index in (chooser-pane-state-marks state)
+                     for suggestion = (and all (nth index all))
+                     when suggestion
+                       collect (suggestion-key suggestion))))
+    (when session
+      (prompt-session-set-marks session keys)))
+  state)
+
+(defun chooser-pane-note-session-selection (state)
+  (let ((session (chooser-pane-state-session state))
+        (item (chooser-pane-current-item state)))
+    (when (and session item)
+      (prompt-session-select-suggestion session item)))
+  state)
+
+(defun chooser-pane-sync-session-filter (state)
+  "按 session 的过滤结果重建 picker 的行；query 由 session 持有，picker 不再自己筛。"
+  (let* ((session (chooser-pane-state-session state))
+         (picker (chooser-pane-state-picker state)))
+    (when (and session picker)
+      (let* ((suggestions (prompt-session-suggestions session))
+             (rows (coerce
+                    (loop for suggestion in suggestions
+                          for source-index = (or (suggestion-source-index suggestion) 0)
+                          collect (eikonal.focus:make-list-row
+                                   :label (chooser-item-label suggestion)
+                                   :kind (chooser-item-kind suggestion)
+                                   :id source-index
+                                   :source-index source-index
+                                   :disabled-p (chooser-item-disabled-p suggestion)))
+                    'vector))
+             (navigable (eikonal.focus:make-list-navigable
+                         :rows rows :wrap-p t)))
+        (setf (eikonal.focus:picker-model-query picker) "")
+        (eikonal.focus:picker-set-source picker navigable)
+        (chooser-pane-note-session-selection state)))
+    state))
+
+;;; ---------------------------------------------------------------------------
 ;;; 绘制
 ;;; ---------------------------------------------------------------------------
 
-(defun chooser-pane-display (frame pane)
-  (declare (ignore frame))
-  (let* ((state (chooser-pane-state pane))
-         (picker (chooser-pane-state-picker state))
+(defun chooser-pane-draw (state pane)
+  (let* ((picker (chooser-pane-state-picker state))
          (items (chooser-pane-filtered-items state))
          (filtered-indices (chooser-pane-filtered-source-indices state))
          (position (chooser-pane-current-position state))
@@ -86,7 +130,10 @@
                       for display-position from 0
                       when (member source-index (chooser-pane-state-marks state))
                         collect display-position))
-         (query (and picker (eikonal.focus:picker-model-query picker)))
+         (query (let ((session (chooser-pane-state-session state)))
+                  (if session
+                      (prompt-session-input session)
+                      (and picker (eikonal.focus:picker-model-query picker)))))
          (rect (chooser-pane-state-card-rect state)))
     ;; 浮层 pane 比卡片本体大 4px（放阴影）；这圈必须跟着主题背景，
     ;; 否则暗色主题下卡外就是一圈白（GM2.2 暗色图）。
@@ -109,6 +156,10 @@
        :multi-select (chooser-pane-state-multi-select state)
        :filter (and query (plusp (length query)) query)
        :empty-message "没有匹配项"))))
+
+(defun chooser-pane-display (frame pane)
+  (declare (ignore frame))
+  (chooser-pane-draw (chooser-pane-state pane) pane))
 
 (defun chooser-pane-refresh (state)
   "只重画浮层这一块；不动转录区/编辑器正文。"
@@ -180,12 +231,17 @@
               (setf result (chooser-item-value item)))))
       (setf (chooser-pane-state-result state) result
             (chooser-pane-state-cancelled state) (not (null cancel)))
-      (with-noted-errors () (close-overlay frame :chooser))
+      (with-noted-errors ()
+        (close-overlay frame :chooser :redisplay nil))
       (with-noted-errors () (chooser-pane-focus-close state))
       (with-noted-errors ()
         (let ((parent (and pane (eikonal.clim:sheet-parent pane))))
           (when parent
             (eikonal.clim:sheet-disown-child parent pane))))
+      (let ((session (chooser-pane-state-session state)))
+        (when session
+          (prompt-session-cancel-async session)
+          (setf (prompt-session-refresh-callback session) nil)))
       (unwind-protect
            (when callback
              (funcall callback result (not (null cancel))))
@@ -214,7 +270,8 @@
     (setf (chooser-pane-state-done state) t)
     (let ((frame (chooser-pane-state-frame state))
           (pane (chooser-pane-state-pane state)))
-      (with-noted-errors () (close-overlay frame :chooser))
+      (with-noted-errors ()
+        (close-overlay frame :chooser :redisplay nil))
       (with-noted-errors () (chooser-pane-focus-close state))
       (with-noted-errors ()
         (let ((parent (and pane (eikonal.clim:sheet-parent pane))))
@@ -237,7 +294,8 @@
         :navigable (eikonal.focus:picker-model-navigable picker)
         :position position
         :revision 0))
-      (eikonal.focus:picker-ensure-cursor-visible picker))))
+      (eikonal.focus:picker-ensure-cursor-visible picker)
+      (chooser-pane-note-session-selection state))))
 
 (defun chooser-pane-move (state delta)
   (let* ((cursor (chooser-pane-state-cursor state))
@@ -250,7 +308,8 @@
         :unit :item
         :direction (if (minusp delta) :prev :next)
         :count (abs delta)))
-      (eikonal.focus:picker-ensure-cursor-visible picker))))
+      (eikonal.focus:picker-ensure-cursor-visible picker)
+      (chooser-pane-note-session-selection state))))
 
 (defun chooser-pane-toggle-mark (state &optional source-index)
   (let ((index (or source-index (chooser-pane-current-source-index state))))
@@ -263,6 +322,7 @@
               (push index (chooser-pane-state-marks state)))
           (setf (chooser-pane-state-marks state)
                 (sort (chooser-pane-state-marks state) #'<))
+          (chooser-pane-sync-session-marks state)
           t)))))
 
 (defun chooser-pane-choose (state)
@@ -273,15 +333,20 @@
           (chooser-pane-finish state)))))
 
 (defun chooser-pane-type-ahead (state character)
-  (let ((picker (chooser-pane-state-picker state)))
-    (when (and picker (characterp character) (graphic-char-p character))
-      (eikonal.focus:picker-type-ahead picker character)
+  (let ((session (chooser-pane-state-session state)))
+    (when (and session (characterp character) (graphic-char-p character))
+      (prompt-session-set-input
+       session
+       (concatenate 'string (prompt-session-input session) (string character)))
+      (chooser-pane-sync-session-filter state)
       t)))
 
 (defun chooser-pane-type-ahead-backspace (state)
-  (let ((picker (chooser-pane-state-picker state)))
-    (when picker
-      (eikonal.focus:picker-type-ahead-backspace picker)
+  (let* ((session (chooser-pane-state-session state))
+         (input (and session (prompt-session-input session))))
+    (when (and input (plusp (length input)))
+      (prompt-session-set-input session (subseq input 0 (1- (length input))))
+      (chooser-pane-sync-session-filter state)
       t)))
 
 (defun chooser-pane-key-press (state event)
@@ -310,6 +375,16 @@
       ((or (member named '("ESCAPE" "ABORT" "CANCEL") :test #'string=)
            (member name '(:escape :abort :cancel) :test #'equal))
        (chooser-pane-finish state :cancel t))
+      ((or (member named '("TAB") :test #'string=)
+           (eq name :tab))
+       (let ((session (chooser-pane-state-session state)))
+         (when session
+           (let ((action (prompt-session-cycle-action session 1))
+                 (actions (prompt-session-actions session)))
+             (when action
+               (display-message "Actions: ~{~a~^ / ~}（当前 ~a）"
+                                (mapcar #'prompt-action-name actions)
+                                (prompt-action-name action)))))))
       ((or (equal name :space) (and (characterp character)
                                     (char= character #\Space)))
        (when (chooser-pane-state-multi-select state)
@@ -448,9 +523,40 @@
     ((listp anchor) anchor)
     (t nil)))
 
+(defun chooser-pane-close-open (parent &key request-key)
+  "关掉 PARENT 下已经打开的选择卡。
+
+CHOOSER 每次打开都会新建一个 pane；如果上一张卡还在（例如连点两次身份标签，
+或卡片开着时又触发 M-x），OPEN-OVERLAY 只会把逻辑浮层项替换掉，旧 pane 仍留在
+页面上并挡住鼠标/键盘。先把现有卡取消并摘掉，保证同一层永远只有一张选择卡。
+
+如果 REQUEST-KEY 和某张现有卡相同（同一条命令连点、或 M-x 重复触发），保留
+那张卡并返回它 —— 取消再重开会让卡片闪一下。返回 NIL 表示旧卡已清理。
+"
+  (let (states)
+    (labels ((walk (sheet)
+               (when (typep sheet 'chooser-pane)
+                 (push (chooser-pane-state sheet) states))
+               (dolist (child (ignore-errors
+                                (eikonal.clim:sheet-children sheet)))
+                 (walk child))))
+      (walk parent))
+    (let ((match (and request-key
+                      (find-if (lambda (state)
+                                 (and state
+                                      (not (chooser-pane-state-done state))
+                                      (equal (chooser-pane-state-request-key state)
+                                             request-key)))
+                               states))))
+      (dolist (state (nreverse states))
+        (when (and state (not (eq state match))
+                   (not (chooser-pane-state-done state)))
+          (chooser-pane-finish state :cancel t)))
+      match)))
+
 (defun choose-from-list (items
                          &key eyebrow title (default-index 0)
-                           multi-select selected filter-p callback timeout
+                           multi-select selected filter-p callback prompt-session timeout
                            (focus-kind :chooser)
                            anchor (anchor-gap 8) (anchor-align :left))
   "打开非阻塞的 chooser card，返回状态；CALLBACK 收到 (value cancelled)。
@@ -464,13 +570,37 @@ ITEMS 是 CHOOSER-CARD 的条目 plist 列表；:VALUE 是回给调用方的值�
 ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时，
 卡片出现在它的下方、按 ANCHOR-ALIGN 对齐（:left / :center / :right），
 而不是默认的窗口底部居中。
+
+内容、标题、默认项和多选/筛选模式都相同的卡已经在打开时，直接返回那张卡，
+不关闭重开；连点同一个入口不会闪烁（新调用方的 CALLBACK 不会替换旧回调）。
 "
   (let* ((frame (or eikonal.clim:*application-frame* nil))
          (parent (and frame (typep frame 'eikonal)
                       (extended-command-overlay-parent frame))))
     (unless (and frame parent)
       (return-from choose-from-list nil))
-    (let* ((items (coerce items 'list))
+    (let ((existing
+            (chooser-pane-close-open
+             parent
+             :request-key (list (coerce items 'list) eyebrow title default-index
+                                (not (null multi-select))
+                                (not (null filter-p))))))
+      (when existing
+        (return-from choose-from-list existing)))
+    (let* ((source-items (coerce items 'list))
+           (source (unless prompt-session
+                     (make-prompt-source
+                      :name (or title eyebrow "List")
+                      :kind :list
+                      :items source-items
+                      :marks-p (not (null multi-select)))))
+           (session (or prompt-session
+                        (make-prompt-session :sources (list source))))
+           (items (prompt-session-all-suggestions session))
+           (suggestions (prompt-session-suggestions session))
+           (request-key (list source-items eyebrow title default-index
+                              (not (null multi-select))
+                              (not (null filter-p))))
            (count (length items))
            (port (eikonal.clim:port frame))
            (previous-focus (and port (ignore-errors
@@ -513,13 +643,14 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
            (pane-width (+ card-width (* 2 +chooser-pane-edge+)))
            (pane-height (+ card-height (* 2 +chooser-pane-edge+)))
            (rows (coerce
-                  (loop for item in items
-                        for index from 0
+                  (loop for item in suggestions
+                        for source-index = (or (suggestion-source-index item) 0)
                         collect (eikonal.focus:make-list-row
                                  :label (chooser-item-label item)
                                  :kind (chooser-item-kind item)
-                                 :id index
-                                 :source-index index))
+                                 :id source-index
+                                 :source-index source-index
+                                 :disabled-p (chooser-item-disabled-p item)))
                   'vector))
            (navigable (eikonal.focus:make-list-navigable :rows rows :wrap-p t))
            (position (when (plusp count)
@@ -542,6 +673,10 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
            (marks (loop for item in items
                         for index from 0
                         when (or (chooser-item-chosen-p item)
+                                 (and prompt-session
+                                      (member (suggestion-key item)
+                                              (prompt-session-marks prompt-session)
+                                              :test #'equal))
                                  (and selected
                                       (member (chooser-item-value item)
                                               selected :test #'equal)))
@@ -549,6 +684,7 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
            (state (%make-chooser-pane-state
                    :frame frame
                    :items items
+                   :session session
                    :cursor cursor
                    :picker picker
                    :callback callback
@@ -558,6 +694,7 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
                    :filter-p filter-p
                    :viewport-height viewport-height
                    :card-rect nil
+                   :request-key request-key
                    :timeout timeout))
            (pane (eikonal.clim:make-pane 'chooser-pane
                                          :state state
@@ -570,6 +707,8 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
              +chooser-pane-edge+ +chooser-pane-edge+
              (+ +chooser-pane-edge+ card-width)
              (+ +chooser-pane-edge+ card-height)))
+      (chooser-pane-sync-session-marks state)
+      (chooser-pane-note-session-selection state)
       (with-noted-errors ()
         (setf (eikonal.clim:pane-background pane)
               (chooser-card-ink :default :background eikonal.clim:+white+)))
@@ -612,6 +751,62 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
          (lambda () (chooser-pane-finish state :cancel t))
          timeout))
       state)))
+
+(defun choose-from-prompt (session
+                           &key eyebrow title (default-index 0) filter-p callback timeout
+                             (focus-kind :chooser)
+                             anchor (anchor-gap 8) (anchor-align :left))
+  "用 chooser card 运行一个 prompt-session。
+
+CALLBACK 收到 `(values cancelled)`，values 永远是列表；source 有默认 action 时先跑
+action，不走回调。TITLE/EYEBROW 等参数与 CHOOSE-FROM-LIST 相同。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (sheet (and frame (typep frame 'eikonal)
+                     (eikonal.clim:frame-top-level-sheet frame)))
+         (state nil))
+    (when sheet
+      (setf (prompt-session-dispatch session)
+            (lambda (thunk)
+              (eikonal.clim:queue-function-event sheet thunk))))
+    (setf state
+          (choose-from-list
+           (prompt-session-all-suggestions session)
+           :prompt-session session
+           :eyebrow eyebrow
+           :title title
+           :default-index default-index
+           :filter-p filter-p
+           :timeout timeout
+           :focus-kind focus-kind
+           :anchor anchor
+           :anchor-gap anchor-gap
+           :anchor-align anchor-align
+           :callback
+           (lambda (value cancelled)
+             (cond
+               (cancelled
+                (setf (prompt-session-done session) t)
+                (when callback (funcall callback nil t)))
+               (t
+                (let* ((values (list value))
+                       (action (or (prompt-session-selected-action session)
+                                   (prompt-session-default-action session))))
+                  (setf (prompt-session-done session) t)
+                  (if action
+                      (progn
+                        (setf (prompt-session-selected-action session) action)
+                        (prompt-session-run-action session action values))
+                      (when callback (funcall callback values nil)))))))))
+    (when state
+      (setf (prompt-session-refresh-callback session)
+            (lambda (session source)
+              (declare (ignore session source))
+              (when (and state (not (chooser-pane-state-done state)))
+                (chooser-pane-sync-session-filter state)
+                (chooser-pane-refresh state))))
+      (chooser-pane-sync-session-filter state)
+      (chooser-pane-refresh state))
+    state))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 同步适配：给只能在调用线程里同步等待结果的入口（debugger restart 选择）

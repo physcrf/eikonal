@@ -31,7 +31,7 @@
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create
                             :external-format :utf-8)
-    (write-string (modern-page-text text) out))
+    (write-string text out))
   path)
 
 (defun read-file (path)
@@ -39,9 +39,15 @@
 
 (defun page-text (fields &rest forms)
   (with-output-to-string (out)
-    (format out ";;; eikonal-version: 1~%;;; eikonal-requires: ~%")
+    (format out "(preamble :version 1 :requires ()")
     (loop for (key value) on fields by #'cddr
-          do (format out ";;; eikonal-~(~a~): ~a~%" key value))
+          do (format out " ~s ~s" key
+                     (if (eq key :style)
+                         (intern (string-upcase
+                                  (if (symbolp value) (symbol-name value) value))
+                                 :keyword)
+                         value)))
+    (format out ")~%")
     (format out "(eikonal.base:document~%")
     (dolist (form forms) (format out "  ~a~%" form))
     (format out ")~%")))
@@ -144,6 +150,36 @@
          (toc2 (block-of-kind reopened :toc)))
     (check "重开后 TOC 再生成"
            (search "Chapter One" (eikonal.document:node-plain-text toc2)))))
+
+;;; 标题页块不再保存第二份元数据：页头字段是唯一来源。
+(let* ((path (write-file (merge-pathnames "title-page-metadata.eikon" *dir*)
+                         (page-text
+                          '(:style "book" :title "Header Title" :author "Header Author")
+                          "(eikonal.base:block-page :title-page '() :attributes (list :title \"Block Title\" :author \"Block Author\"))")))
+       (document (eikonal.eikon:eikon-document-load path))
+       (title-page (block-of-kind document :title-page))
+       (text (eikonal.document:node-plain-text title-page)))
+  (check "标题页元数据以页头为准，块属性不能覆盖"
+         (and (search "Header Title" text)
+              (search "Header Author" text)
+              (not (search "Block Title" text))
+              (not (search "Block Author" text)))
+         (format nil "~s" text)))
+
+;;; 新建书入口也把标题/作者写进页头字段，而不是标题页块属性。
+(let* ((document (eikonal.eikon::eikon-new-book-document
+                  (merge-pathnames "new-book-meta.eikon" *dir*)
+                  "New Book" "Ada" "refs.bib"))
+       (title-page (block-of-kind document :title-page)))
+  (check "新建书把 title/author 写进页头字段"
+         (and (string= "New Book"
+                       (eikonal.eikon:eikon-document-field document
+                                                         "eikonal-title"))
+              (string= "Ada"
+                       (eikonal.eikon:eikon-document-field document
+                                                         "eikonal-author"))))
+  (check "新建书的标题页块不带 title/author 属性"
+         (null (eikonal.document:node-attributes title-page))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 2b. 普通文档插入 TOC：放顶部、去重、条目带链接
@@ -424,7 +460,7 @@
                                "Labeled Chapter" "ch/x"))))
        (book-path (write-file
                    (merge-pathnames "labeled-book.eikon" *dir*)
-                   (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: eikonal.eikon~%;;; eikonal-style: book~%(eikonal.base:document~%  ~a~%  ~a~%)~%"
+                   (format nil "(preamble :version 1 :requires (\"eikonal.eikon\") :style :book)~%(eikonal.base:document~%  ~a~%  ~a~%)~%"
                            (format nil "(eikonal.base:block-page :include '() :attributes (list :path ~s))"
                                    (file-namestring chapter-path))
                            "(eikonal.eikon:cross-reference \"ch/x\")")))

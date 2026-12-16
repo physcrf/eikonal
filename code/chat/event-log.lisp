@@ -1,6 +1,6 @@
 ;;; 会话的追加事件日志（Cut 4 的第一片）。
 ;;;
-;;; 目标形状（见 documentation/archive/2026-11-refoundation-roadmap.md §3.6）：
+;;; 目标形状：
 ;;;
 ;;;   事件日志（user / assistant / tool-call / approval / document-edit）
 ;;;           ↓ 投影

@@ -29,6 +29,7 @@
    #:hook-p
    #:hook-name
    #:hook-documentation
+   #:hook-signature
    #:hook-entries
    #:hook-local-entries
    #:hook-functions
@@ -41,6 +42,7 @@
    #:clear-hook
    #:run-hook
    #:run-hook-for-buffer
+   #:hook-summary-string
    #:before-read-hook
    #:after-read-hook
    #:before-save-hook
@@ -144,6 +146,9 @@
    #:mode-lighter
    #:mode-name
    #:mode-parent
+   #:mode-dependencies
+   #:minor-mode-dependencies
+   #:mode-dependency-cycle-p
    #:mode-priority
    #:mode-source
    #:mode-state-class

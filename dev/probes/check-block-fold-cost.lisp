@@ -58,6 +58,33 @@
   (let ((ranges (eikonal.editor.base::block-fold-ranges document state)))
     (check "有折叠时仍返回隐藏区间" (not (null ranges)) ranges)))
 
+;; 折叠指纹必须是 O(1) 的版本号，不再是「打印 key + 排序」。状态每次真变化换版本；
+;; 重复写同一个值不换，不同状态也不撞号。
+(let* ((state (eikonal.fold:make-fold-state :test #'equal :weakness nil))
+       (other (eikonal.fold:make-fold-state :test #'equal :weakness nil))
+       (key (list :block-id :probe))
+       (before (eikonal.editor.base:block-fold-hidden-key state))
+       (start (get-internal-real-time)))
+  (dotimes (i 10000)
+    (eikonal.editor.base:block-fold-hidden-key state))
+  (let ((elapsed (ms start)))
+    (format t "~&@@@ 10000 次 block-fold-hidden-key：~,3fms~%" elapsed)
+    (check "hidden-key 10000 次 < 50ms" (< elapsed 50) elapsed))
+  (setf (eikonal.fold:fold-expanded-p state key) t)
+  (let ((after (eikonal.editor.base:block-fold-hidden-key state)))
+    (check "折叠状态变化会换指纹" (not (equal before after)))
+    (setf (eikonal.fold:fold-expanded-p state key) t)
+    (check "重复设置同一状态不换指纹" (equal after
+                                              (eikonal.editor.base:block-fold-hidden-key
+                                               state)))
+    (setf (eikonal.fold:fold-expanded-p state key) nil)
+    (check "移除折叠项会换指纹" (not (equal after
+                                             (eikonal.editor.base:block-fold-hidden-key
+                                              state)))))
+  (check "不同状态指纹不同"
+         (not (equal (eikonal.editor.base:block-fold-hidden-key state)
+                     (eikonal.editor.base:block-fold-hidden-key other)))))
+
 (format t "~&@@@ BLOCK-FOLD-COST：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (finish-output)
 (if (zerop *failures*)

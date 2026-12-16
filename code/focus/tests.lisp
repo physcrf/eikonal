@@ -632,6 +632,16 @@
       (is (null (eikonal.focus::%frame-port-focus frame))))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 11b. binding 栈对外只读投影
+;;; ---------------------------------------------------------------------------
+
+(test binding-projection-is-read-only
+  (let ((reader (find-symbol "FRAME-BINDING-STACK" "EIKONAL.FOCUS")))
+    (is (not (null reader)))
+    (is (null (fboundp (list 'setf reader))))
+    (is (fboundp (find-symbol "%INSTALL-FRAME-BINDINGS" "EIKONAL.FOCUS")))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 12. frame/OS 焦点与 stale generation
 ;;; ---------------------------------------------------------------------------
 

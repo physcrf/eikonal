@@ -1,0 +1,9 @@
+{
+  "id": "doc-formula-append",
+  "kind": "document",
+  "mode": "document",
+  "page": "page.eikon",
+  "timeout": 600,
+  "check": "check.sh",
+  "note": "Document-mode fixture: opens page.eikon in the editor and grades the saved page."
+}

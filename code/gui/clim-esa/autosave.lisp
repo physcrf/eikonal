@@ -222,7 +222,8 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
       (let ((entry (restart-case (autosave-read-file file)
                      (:discard ()
                        :report "删除损坏的自动保存"
-                       (with-noted-errors () (delete-file file))
+                       (with-noted-errors ()
+                         (uiop:delete-file-if-exists file))
                        nil))))
         (when entry
           (push entry entries))))))
@@ -325,7 +326,10 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
   "原文件已经保存：删掉它的快照，并清掉 revision 记录。"
   (declare (ignore buffer))
   (when path
-    (with-noted-errors () (delete-file (autosave-file-for-path path)))
+    ;; 快照可能根本没拍过（刚打开就保存）或已被前一次保存删掉；删不存在的
+    ;; 快照不是错误，也不该在终端刷「Could not delete the file」。
+    (with-noted-errors ()
+      (uiop:delete-file-if-exists (autosave-file-for-path path)))
     (remhash (namestring path) *autosave-revisions*)
     (remhash (namestring path) *autosave-reported-errors*)))
 
@@ -365,7 +369,7 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
       (unless object
         (error "打不开恢复出来的页面：~a" sidecar))
       (with-noted-errors ()
-        (delete-file (getf entry :file)))
+        (uiop:delete-file-if-exists (getf entry :file)))
       (remhash (namestring original) *autosave-revisions*)
       (display-message "恢复为 ~a（原文件未动）" (namestring sidecar))
       object)))

@@ -110,6 +110,7 @@
    #:box-offset-y
    #:note-painted-inline-object
    #:*inline-object-paint-sink*
+   #:*paint-clip-band*
    #:call-with-image-auto-fit
    ;; GUI 的 presentation 记录钩子；导出层保持默认（什么都不记）。
    #:note-typeset-text-presentation

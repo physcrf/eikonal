@@ -10,8 +10,8 @@
 ;;;   * the annotations become decorations over the inserted range, with their
 ;;;     positions translated from fragment coordinates to buffer (line, column);
 ;;;   * existing decorations of the target buffer move over the insertion the
-;;;     same way an ordinary paste moves them (ADJUST-DECORATIONS-FOR-STRING-
-;;;     INSERTION), which is why the fragment also computes a shape string -
+;;;     same way an ordinary paste moves them, which is why the fragment also
+;;;     computes a shape string -
 ;;;     one character per item - for that arithmetic.  The shape string is only
 ;;;     ever used for its length and its newlines.
 ;;;

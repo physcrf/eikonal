@@ -71,6 +71,9 @@ reorder 任务实测：命令返回 OK，undo 两次顺序不变）。这里与�
 "
   (multiple-value-bind (frame pane session) (eikonal.editor.surface:structure-edit-target)
     (declare (ignore frame))
+    ;; Structure commands are user commands in global-table; MOVE-BLOCK-IN-DOCUMENT
+    ;; writes directly, so gate read-only/mode-editable here just like SESSION-EDIT.
+    (base::ensure-document-editable session :insert-nodes)
     (let* ((document (base:session-document session))
            (new-index nil))
       (doc:with-document-transaction (document)

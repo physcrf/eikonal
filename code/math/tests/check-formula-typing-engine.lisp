@@ -19,8 +19,9 @@
   (asdf:load-system "eikonal.math"))
 
 
-;; These checks cover the paired-FENCE input path.  The development default is
-;; now literal one-key delimiters; see CHECK-FORMULA-LITERAL-DELIMITERS.
+;; These checks cover the paired-FENCE input path, which is the TeXmacs-style
+;; default.  The literal one-key path is audited by
+;; CHECK-FORMULA-LITERAL-DELIMITERS with the variable explicitly set to NIL.
 (setf eikonal.math:*formula-auto-pair-delimiters-p* t)
 
 (defun fresh-state ()

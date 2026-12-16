@@ -79,6 +79,12 @@
            (setf entries (autosave "AUTOSAVE-ENTRIES")))
          (check "选 :discard 后跳过坏份并删除它（好快照还在）"
                 (and (= 1 (length entries)) (not (probe-file bad)))))
+       ;; --- 4. 保存后删快照：不存在时是静默 no-op ---------------------------
+       (let ((before (eikonal.conditions:noted-error-count)))
+         (autosave "AUTOSAVE-FORGET-SAVED-BUFFER" nil
+                   #P"/tmp/eikonal-ps1-never-snapshotted.lisp")
+         (check "删不存在的快照不报错（刚打开就保存的路径）"
+                (= before (eikonal.conditions:noted-error-count))))
        (report-audit :label "autosave 往返"))
   (if *old-autosave-dir*
       (setf (uiop:getenv "EIKONAL_AUTOSAVE_DIR") *old-autosave-dir*)

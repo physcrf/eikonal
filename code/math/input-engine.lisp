@@ -1444,12 +1444,6 @@ the focus change made by a template cannot finalize the same run twice."
               (setf (formula-edit-state-pending-text state) ""))
             result))))))
 
-(defun formula-editor-finalize-typing (state)
-  "MI3.2 compatibility alias for COMMIT-FORMULA-TOKEN.
-
-新代码只调 COMMIT-FORMULA-TOKEN；这个导出名留给旧测试/外部命令。"
-  (commit-formula-token state))
-
 (defun formula-editor-type-character-body (state character)
   "Type CHARACTER into STATE's focused cell as an incremental structural edit.
 
@@ -1506,7 +1500,7 @@ wraps one explicit subexpression; no branch reparses the formula from text.
       ((and (not *formula-auto-pair-delimiters-p*)
             (or (formula-structure-opening-character-p character)
                 (formula-structure-closing-character-p character)))
-       ;; Development mode: a delimiter replaces the selection with its literal
+       ;; Literal mode: a delimiter replaces the selection with its literal
        ;; one-character atom; it must not silently build a paired FENCE.
        (let* ((formula (formula-edit-state-formula-or-error state))
               (package (formula-expression-package
@@ -1602,7 +1596,7 @@ wraps one explicit subexpression; no branch reparses the formula from text.
            (progn
              (formula-editor-insert-literal-delimiter state character)
              t)))
-      ;; Paired delimiters, or one literal delimiter atom per key in dev mode.
+      ;; Paired delimiters, or one literal delimiter atom per key in literal mode.
       ((formula-structure-opening-character-p character)
        (commit-formula-token state)
        (if *formula-auto-pair-delimiters-p*
@@ -1963,8 +1957,8 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
     ;; 3. Empty slot / atom / compound.
     (cond
       ((formula-literal-delimiter-value-p current)
-       ;; A literal delimiter in dev mode is one atom; Backspace clears it the
-       ;; same way it clears a symbol, leaving a visible empty slot.
+       ;; A literal delimiter is one atom; Backspace clears it the same way it
+       ;; clears a symbol, leaving a visible empty slot.
        (formula-editor-clear-cell
         state :record (not (formula-edit-state-delete-run state)))
        (formula-editor-note-delete-run state)

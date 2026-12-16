@@ -293,8 +293,23 @@ or variable."
         "commit" (list "type" "string" "description" "Optional commit/HEAD id (finish)."))
   "editor 的联合参数；只要求 op。")
 
+(defun %optional-schema-fields (parameters)
+  "PARAMETERS with every \"required\" marker removed.
+
+A merged dispatcher exposes one op's schema beside every other op's fields.
+Fields the wrapped tool requires for its own op must stay visible in the union,
+but they cannot be required for every sibling op; the wrapped tool's EXECUTE
+still enforces them when that op is selected.
+"
+  (loop for (name value) on parameters by #'cddr
+        collect name
+        collect (loop for (key item) on value by #'cddr
+                      unless (and (stringp key) (string-equal key "required"))
+                        append (list key item))))
+
 (defparameter +editor-act-parameter-spec+
-  (list "op"
+  (append
+   (list "op"
         (list "type" "string" "required" t
               "description" "Which editor action to run."
               "enum" (coerce (mapcar #'car +editor-act-ops+) 'vector))
@@ -322,6 +337,11 @@ or variable."
         "dry_run" (list "type" "boolean" "description" "Parse only, do not touch the window (input).")
         "restore" (list "type" "boolean" "description" "Restore the target caret/scroll/focus (input).")
         "steps" (list "type" "boolean" "description" "Per-key screen trajectory (input): push one key, settle, record caret screen/scroll; use it to prove the screen moves."))
+   ;; verify-run dispatches to editor-verify-run, whose original schema is
+   ;; +EDITOR-FINISH-PARAMETERS+.  Keep those fields in the merged schema so the
+   ;; model can supply the evidence the verifier requires, but strip REQUIRED:
+   ;; edit/snapshot/input must not be refused for lacking finish-only fields.
+   (%optional-schema-fields +editor-finish-parameters+))
   "editor-act 的联合参数；只要求 op。")
 
 (defun %merged-tool-definition (name description parameters ops definitions
@@ -415,6 +435,7 @@ the merged tool."
               "enum" (coerce (mapcar #'car +lisp-source-ops+) 'vector))
         "path" (list "type" "string" "description" "Source file or buffer (replace-form, patch-form, repair-attempt).")
         "new-text" (list "type" "string" "description" "Replacement form text (replace-form).")
+        "text" (list "type" "string" "description" "Full replacement text (write-file).")
         "old" (list "type" "string"
                     "description" "Text inside the form to replace (patch-form, repair-attempt; must be unique).")
         "new" (list "type" "string"
@@ -662,4 +683,3 @@ pinned by `check-action-space`."
       (error (condition)
         (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
     (nreverse registered)))
-

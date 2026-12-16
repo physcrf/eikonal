@@ -50,7 +50,8 @@ behaviour of returning NIL so the GUI can keep the input text."))
   (let ((prompt (string-trim '(#\Space #\Tab #\Newline #\Return) prompt)))
     (when (plusp (length prompt))
       (bt:with-lock-held (*chat-turn-state-lock*)
-        (when (eq (chat-session-state session) :running)
+        (when (or (eq (chat-session-state session) :running)
+                  (chat-session-compacting-p session))
           (return-from chat-begin-turn nil))
         ;; 这次追加会触发一次节流保存；紧接着还要为 :RUNNING 状态存一次。挡掉前者，整趟只写
         ;; 一次盘（见 *CHAT-STORE-HOLD-SAVES*；一次回车别把整份会话写两遍）。
@@ -228,7 +229,8 @@ the projection that fills the slots lives in the backend."
       (let* ((steps (chat-session-turn-steps session))
              (duration (chat-session-turn-duration session))
              (context (chat-session-turn-context session))
-             (input (or (getf usage :input-tokens) 0))
+             (input (or (getf usage :uncached-input-tokens)
+                        (getf usage :input-tokens) 0))
              (output (or (getf usage :output-tokens) 0))
              (cache-read (or (getf usage :cache-read-tokens) 0))
              (cache-write (or (getf usage :cache-write-tokens) 0))
@@ -498,4 +500,3 @@ NIL 表示这个宿主没有界面，后端要**立刻拒绝**那一问（见本
 （后端认不出这一问属于哪条会话时）：界面自己决定回落到哪扇窗口。ABORT-P 是后端给的一个
 谓词（可能为 NIL）：为真表示这一问已经被中止（回合被取消之类），界面不必再等了 —— 界面
 不认识「中止」是什么东西，只管问一句，这样界面不必知道后端的任何类型。")
-

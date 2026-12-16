@@ -1,0 +1,10 @@
+{
+  "id": "probe-recovery",
+  "kind": "control",
+  "mode": "repair",
+  "timeout": 600,
+  "check": "check.sh",
+  "probe": "probe.lisp",
+  "require_probe_ran": true,
+  "note": "Run-probe failure recovery: the probe is red, the mode must reproduce it, fix the source, and run it again."
+}

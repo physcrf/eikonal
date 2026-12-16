@@ -195,7 +195,25 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
   (base:with-undo-suppressed
     (call-next-method)))
 
+(defvar *eikonal-command-repeat-expansion-p* nil
+  "True while one coalesced key-repeat event is expanding into commands.")
+
+(defun %eikonal-command-repeat-count ()
+  "The key-repeat count of the gesture that invoked the current command."
+  (let ((gesture eikonal.clim.esa.command-processor:*current-gesture*))
+    (if (typep gesture 'eikonal.clim:key-press-event)
+        (max 1 (or (eikonal.clim:key-press-event-repeat-count gesture) 1))
+        1)))
+
 (defmethod eikonal.clim:execute-frame-command :around ((frame eikonal) command)
+  (let ((repeat-count (%eikonal-command-repeat-count)))
+    (if (and (not *eikonal-command-repeat-expansion-p*)
+             (> repeat-count 1))
+        (let ((*eikonal-command-repeat-expansion-p* t)
+              (result nil))
+          (dotimes (index repeat-count result)
+            (declare (ignore index))
+            (setf result (eikonal.clim:execute-frame-command frame command))))
   ;; 命令边界就是 document 事务/撤销的分组边界（见 documentation/document-contract.md）：
   ;; 命令期间记，结束时封口。连续打字的普通字符不封口 —— 于是打一个词再 C-_ 撤的是
   ;; 整个词。命令报错也要封口（UNWIND-PROTECT）：报错前已经改掉的那部分照样得是一条
@@ -293,7 +311,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
         (unless (or external
                     (member (first command) +command-handoff-command-names+
                             :test #'eq))
-          (setf (frame-last-command-outcome frame) outcome))))))
+          (setf (frame-last-command-outcome frame) outcome))))))))
 
 (defmethod eikonal.clim.esa.frame:find-applicable-command-table ((frame eikonal))
   ;; 按键查哪张表：**唯一答案是 FOCUS-TARGET 的 COMMAND-TABLE**（见 FOCUS-TARGET.LISP）。

@@ -76,12 +76,14 @@
    ;; MI1：部分结构、自动配对、前向删除、选区 wrap。
    #:*formula-auto-pair-delimiters-p*
    #:formula-editor-forward-delete
-   #:formula-editor-finalize-typing
    #:*formula-auto-function-templates-p*
    #:formula-editor-delete-key
    #:formula-editor-wrap-selection
    #:formula-selection-subexpression-path
    #:formula-fraction
+   #:formula-negate
+   #:formula-above
+   #:formula-below
    #:formula-table
    #:formula-square-root
    #:formula-editor-type
@@ -188,7 +190,7 @@
    #:sin #:cos #:tan #:cot #:sec #:csc
    #:sinh #:cosh #:tanh #:arcsin #:arccos #:arctan
    #:log #:ln #:exp
-   #:sgn #:tr #:det #:Re #:Im #:dim #:ker
+   #:sgn #:det #:Re #:Im #:dim #:ker
    #:operator
    #:operator-limits
    #:fence
@@ -214,6 +216,18 @@
    #:style
    #:color
    #:with
+   ;; 字母字体变体（黑板体/花体/哥特体/粗体）；命令展开成变体变量名。
+   #:math-alphabet
+   #:mathbb
+   #:bb
+   #:mathcal
+   #:cal
+   #:mathfrak
+   #:frak
+   #:mathbf
+   #:bf
+   #:bm
+   #:boldsymbol
    #:spacing
    #:above
    #:below

@@ -118,14 +118,19 @@ A group row's `:config' is its child-entry list rather than a plugin config, so
 it carries no `:provide' of its own and is skipped."
   (let ((options (eikonal.harness.api.values:entry-options entry)))
     (unless (getf options :group)
-      (let ((spec (getf (getf options :config) :provide)))
-        (cond
-          ((eq spec :all) t)
-          ((listp spec)
-           (some (lambda (item)
-                   (if (consp item) (equal (cdr item) key) (equal item key)))
-                 spec))
-          (t (equal spec key)))))))
+      (flet ((matches-p (spec)
+               (cond
+                 ((eq spec :all) t)
+                 ((listp spec)
+                  (some (lambda (item)
+                          (if (consp item) (equal (cdr item) key) (equal item key)))
+                        spec))
+                 (t (equal spec key)))))
+        ;; 两种发布写法都要认：旧 host 行的 `:CONFIG :PROVIDE'，以及标准档
+        ;; preset 行用的顶层 `:PUBLISHES'（compaction/plan-mode/tool-result-pruner
+        ;; 都是这种，只查前者会让它们在 preset 反射里找不到）。
+        (or (matches-p (getf options :publishes))
+            (matches-p (getf (getf options :config) :provide)))))))
 
 (defun %goal-service (agent)
   "AGENT 那棵树上的目标服务；极简档 / 没挂 goal 行时给 NIL。"

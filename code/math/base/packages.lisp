@@ -3,14 +3,14 @@
 ;;;; 两层内容：
 ;;;;   1. **基本命令（构造器）**：SEQ / VAR / FRAC / SUP / DELIM / OPERATOR /
 ;;;;      UPRIGHT / SPACING / RELATION … —— 在 Lisp 里「写一条数学命令」用的函数。
-;;;;      实现仍由 EIKONAL.MATH 的节点层提供；本包把它们收成**命令面**，扩展命令
-;;;;      （如 eikonal.math.physics）只用这一层，不再直接 reach 进核心。
+;;;;      实现仍由 EIKONAL.MATH 的节点层提供；本包把它们收成**命令面**，领域包
+;;;;      （notation/calculus/quantum/…）只用这一层，不再直接 reach 进核心。
 ;;;;   2. **命令目录**（COMMANDS.LISP）：名字 -> MATH-COMMAND（种类/字形/LaTeX/
 ;;;;      说明），供补全、模板、文档与导出查。
 ;;;;
 ;;;; 和 EIKONAL.MATH 分开：核心放公式对象、排版与结构编辑；本包放「TeX 本来就有的
-;;;; 基本命令」。和 EIKONAL.MATH.PHYSICS 相对：physics 是**建在本包上**的物理命令
-;;;; （qty/dv/bra/comm…），只从本包取命令。
+;;;; 基本命令」。各领域包（notation/calculus/quantum/units/…）建在本包上，只从
+;;;; 本包取命令。
 (cl:defpackage #:eikonal.math.base
   (:use #:common-lisp)
   (:import-from #:eikonal.math
@@ -58,6 +58,18 @@
                 #:style
                 #:color
                 #:with
+                ;; 字母字体变体
+                #:math-alphabet
+                #:mathbb
+                #:bb
+                #:mathcal
+                #:cal
+                #:mathfrak
+                #:frak
+                #:mathbf
+                #:bf
+                #:bm
+                #:boldsymbol
                 #:spacing
                 #:above
                 #:below
@@ -137,6 +149,18 @@
    #:style
    #:color
    #:with
+   ;; 字母字体变体
+   #:math-alphabet
+   #:mathbb
+   #:bb
+   #:mathcal
+   #:cal
+   #:mathfrak
+   #:frak
+   #:mathbf
+   #:bf
+   #:bm
+   #:boldsymbol
    #:spacing
    #:above
    #:below

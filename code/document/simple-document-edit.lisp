@@ -64,36 +64,47 @@ CM3 T4 makes `DOCUMENT-REPLACE' path-aware (2026-11-29 LR2.5)."
        copy)
      (document-position-offset position))))
 
-(defun %run-insert-endpoint (index offset inserted-count position advance)
-  "POSITION 在「(INDEX, OFFSET) 处插入 INSERTED-COUNT 个节点」之后的位置。
+(defun %run-insert-endpoint (index offset position advance
+                             &key (inserted-length 0) (node-delta 0))
+  "POSITION after inserting text at (INDEX, OFFSET) of a run.
 
-插入把 run 拆成 prefix + NODES + suffix，节点数从 1 变成 INSERTED-COUNT + 2，
-所以这个 run **之后**的位置整体后移 INSERTED-COUNT + 1。ADVANCE 为真表示这是
-span 的起点（插在起点上的内容算在 span 外，起点后移）；为假表示终点（终点停在
-原处，不把插入内容并进来）。"
+NODE-DELTA is how many nodes the insertion adds to the vector: 1 + the number of
+inserted nodes when the run is split, 0 when the text is merged into the same
+run.  INSERTED-LENGTH is the number of characters merged in the 0-delta case.
+
+The endpoint rule itself is INSERTION-ENDPOINT-ADVANCES-P: text inserted at a
+span's start stays outside (start advances), at its end stays outside (end does
+not advance), and strictly inside is covered.  This one function is the only
+run-offset insertion rule; the merge and split paths differ only by node-delta."
   (let* ((path (document-position-path position))
          (position-index (document-position-index position))
-         (position-offset (document-position-offset position))
-         (delta (1+ inserted-count)))
+         (position-offset (document-position-offset position)))
     (cond
       ;; DP1.2：嵌套注解只随它所在的顶层节点整体平移，路径的其余段原样保留。
       ((> (length path) 1)
        (cond
          ((< position-index index) position)
-         ((> position-index index) (%shift-top-path position delta))
+         ((> position-index index)
+          (if (plusp node-delta)
+              (%shift-top-path position node-delta)
+              position))
          ;; 插入的 run 是顶层 text-run，注解不可能落在它内部；同顶层就原样。
          (t position)))
       ((< position-index index) position)
       ((> position-index index)
-       (make-document-position (+ position-index delta) position-offset))
-      ((or (< position-offset offset)
-           (and (= position-offset offset) (not advance)))
+       (if (plusp node-delta)
+           (make-document-position (+ position-index node-delta) position-offset)
+           position))
+      ((not (insertion-endpoint-advances-p position-offset offset advance))
        position)
+      ((zerop node-delta)
+       (make-document-position position-index
+                               (+ position-offset inserted-length)))
+      ((> position-offset offset)
+       (make-document-position (+ index node-delta)
+                               (- position-offset offset)))
       (t
-       (if (> position-offset offset)
-           (make-document-position
-            (+ index 1 inserted-count) (- position-offset offset))
-           (make-document-position (+ index 1 inserted-count) 0))))))
+       (make-document-position (+ index node-delta) 0)))))
 
 (defun %run-delete-endpoint (start-index start-offset end-index end-offset
                              replacement-count position)
@@ -219,26 +230,6 @@ prefix + NODES + suffix 拆开，保留对象/属性的语义（O1，2026-12-04�
   (with-output-to-string (out)
     (map nil (lambda (node) (write-string (node-text node) out)) nodes)))
 
-(defun %run-merge-insert-endpoint (index offset inserted-length position advance)
-  "POSITION 在「往 INDEX 的 run 内 OFFSET 处并入 INSERTED-LENGTH 个字符」之后的位置。
-
-合并保持节点数不变，所以 run 之后的位置不移动；只有同一个 run 里 offset 之后的
-内容后移。ADVANCE 的语义与 %RUN-INSERT-ENDPOINT 相同：起点把插入内容算在外面，
-终点停在插入内容之前。
-"
-  (let ((position-index (document-position-index position))
-        (position-offset (document-position-offset position)))
-    (cond
-      ((/= position-index index) position)
-      ((< position-offset offset) position)
-      ((> position-offset offset)
-       (make-document-position position-index
-                               (+ position-offset inserted-length)))
-      (advance
-       (make-document-position position-index
-                               (+ position-offset inserted-length)))
-      (t position))))
-
 (defun %simple-insert-in-run (document index offset nodes)
   "Insert NODES inside the text run at INDEX (0 < OFFSET < run length).
 
@@ -265,11 +256,11 @@ answer is the position after the inserted text."
             (%remap-run-annotations
              document
              (lambda (position)
-               (%run-merge-insert-endpoint index offset inserted-length
-                                           position t))
+               (%run-insert-endpoint index offset position t
+                                     :inserted-length inserted-length))
              (lambda (position)
-               (%run-merge-insert-endpoint index offset inserted-length
-                                           position nil)))
+               (%run-insert-endpoint index offset position nil
+                                     :inserted-length inserted-length)))
             (document-note-edit
              document
              (make-document-edit :kind :replace
@@ -287,9 +278,11 @@ answer is the position after the inserted text."
             (%remap-run-annotations
              document
              (lambda (position)
-               (%run-insert-endpoint index offset count position t))
+               (%run-insert-endpoint index offset position t
+                                     :node-delta (1+ count)))
              (lambda (position)
-               (%run-insert-endpoint index offset count position nil)))
+               (%run-insert-endpoint index offset position nil
+                                     :node-delta (1+ count))))
             (document-note-edit
              document
              (make-document-edit :kind :replace

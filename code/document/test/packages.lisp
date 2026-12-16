@@ -45,6 +45,7 @@
                 #:document-node-at-path
                 #:document-shape
                 #:document-nodes
+                #:node
                 #:node-kind
                 #:node-text
                 #:node-children
@@ -88,7 +89,9 @@
                 #:document-undo-depth
                 #:document-redo-depth
                 #:document-undo
-                #:document-redo)
+                #:document-redo
+                #:check-document-invariants
+                #:run-document-fuzz)
   (:export #:run-document-tests))
 
 (in-package #:eikonal.document.tests)

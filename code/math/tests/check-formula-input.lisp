@@ -20,8 +20,9 @@
 
 
 
-;; These checks cover the paired-FENCE input path.  The development default is
-;; now literal one-key delimiters; see CHECK-FORMULA-LITERAL-DELIMITERS.
+;; These checks cover the paired-FENCE input path, which is the TeXmacs-style
+;; default.  The literal one-key path is audited by
+;; CHECK-FORMULA-LITERAL-DELIMITERS with the variable explicitly set to NIL.
 (setf eikonal.math:*formula-auto-pair-delimiters-p* t)
 
 (defun fresh-state ()
@@ -2286,6 +2287,30 @@
        (member '((#\f :meta))
                (eikonal.editor.base:command-key-sequences
                 'eikonal.math:formula-fraction
+                (formula-key-table))
+               :test #'equal))
+(check "M-s 绑定平方根"
+       (member '((#\s :meta))
+               (eikonal.editor.base:command-key-sequences
+                'eikonal.math:formula-square-root
+                (formula-key-table))
+               :test #'equal))
+(check "M-n 绑定取反"
+       (member '((#\n :meta))
+               (eikonal.editor.base:command-key-sequences
+                'eikonal.math:formula-negate
+                (formula-key-table))
+               :test #'equal))
+(check "M-a 绑定上脚本"
+       (member '((#\a :meta))
+               (eikonal.editor.base:command-key-sequences
+                'eikonal.math:formula-above
+                (formula-key-table))
+               :test #'equal))
+(check "M-b 绑定下脚本"
+       (member '((#\b :meta))
+               (eikonal.editor.base:command-key-sequences
+                'eikonal.math:formula-below
                 (formula-key-table))
                :test #'equal))
 (check "M-t 绑定表格"

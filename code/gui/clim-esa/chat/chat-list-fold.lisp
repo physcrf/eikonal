@@ -140,12 +140,17 @@
   "↑/↓：在对话之间走，不走进展开出来的子行。
 
 方向键只声明 `:HEADING` 单位；位置写入/选区/重画由移动内核统一处理。
-"
+
+单位约定与 dired 的 `:ENTRY` 相同：上/下分别是 `:PREVIOUS` / `:NEXT`
+（`CHATS-HEADING-TARGET` 只认这两个）；调用方给的是键位方向 `:UP` / `:DOWN`，
+在这里换算一次，别把 `:DOWN` 直接当 `:NEXT` 判断。"
   (let* ((frame eikonal.clim:*application-frame*)
          (pane (and (typep frame 'eikonal)
                     (eikonal.editor.surface:document-surface-pane-of-frame frame))))
     (when pane
-      (eikonal.editor.surface:document-surface-move pane :heading direction))))
+      (eikonal.editor.surface:document-surface-move
+       pane :heading
+       (if (member direction '(:down :next)) :next :previous)))))
 
 (defun chats-toggle-fold-current (&optional (buffer (current-buffer)))
   "TAB：展开/收起光标那条对话。"

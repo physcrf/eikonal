@@ -15,7 +15,7 @@
 ;;; 最后是模型面向的工具（`subagent'、`subagent-fork'、`send-message'、
 ;;; `interrupt-agent'、`list-agents'）。workflow 另有一份**可挂的**上游实现
 ;;; （`eikonal.harness.native.workflow-ptc' 的 plan 引擎 + `tool-workflow' 的工具），
-;;; 这里把它作为 `workflow-plan' 挂上：与 eikonal 原生的顺序 `workflow' 并存，名字区分
+;;; 这里把它作为 `workflow-plan' 挂上：与 harness 的原生顺序 `workflow' 并存，名字区分
 ;;; 意图——线性串联用 `workflow'，批量扇出用 `workflow-plan'。
 ;;;
 ;;; 这里只返回**数据**；装树仍走驱动的 EXTRA-ROWS，所以 eikonal 不需要往
@@ -65,8 +65,18 @@
                                      :background-mode "one-shot"))
          :inject (list eikonal.harness.api.values:+tool-runtime-service-name+
                        eikonal.harness.api.values:+subagents-service-name+
-                       eikonal.harness.api.values:+system-prompt-service-name+)))
-  "eikonal 标准档额外挂的 delegation 行（运行内核 + subagent/subagent-fork）。
+                       eikonal.harness.api.values:+system-prompt-service-name+))
+   (list :id "eikonal-tool-workflow-sequential"
+         ;; 顺序 workflow 的实现/工具定义在 harness（tool-workflow-sequential）；
+         ;; eikonal 只决定标准档挂不挂这一行。
+         :name "native-context-plugin"
+         :config (list :services (vector :tool-workflow-sequential-service)
+                       :provide nil
+                       :config (list :tool-name "workflow"
+                                     :provider "spawn"))
+         :inject (list eikonal.harness.api.values:+tool-runtime-service-name+
+                       eikonal.harness.api.values:+subagents-service-name+)))
+  "eikonal 标准档额外挂的 delegation 行（运行内核 + subagent/subagent-fork + 顺序 workflow）。
 
 id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来的行撞 id；装之前
 按 id 去重（见 INSTALL-DELEGATION-ROWS）。")
@@ -162,4 +172,3 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
       (when missing-patches
         (setf (getf config :patches) (append patches missing-patches))))
     config))
-

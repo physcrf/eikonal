@@ -60,6 +60,20 @@
       (string (code-char codepoint))
       "?"))
 
+(defparameter +mathml-mathvariant+
+  '((:blackboard . "double-struck")
+    (:script . "script")
+    (:fraktur . "fraktur")
+    (:bold . "bold-italic")
+    (:bold-upright . "bold")
+    (:bold-script . "bold-script"))
+  "字体样式 -> MathML mathvariant。")
+
+(defun mathml-variable-content (name)
+  "变量名 -> MathML <mi> 的内容（符号表里有 Unicode 码点就用码点）。"
+  (let ((entry (assoc name *symbols* :test #'string=)))
+    (if entry (codepoint-string (second entry)) name)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 节点 -> MathML
 ;;; ---------------------------------------------------------------------------
@@ -69,11 +83,14 @@
   (:method ((node math-number))
     (xml-tag "mn" (xml-escape (princ-to-string (first (node-arguments node))))))
   (:method ((node math-variable))
-    (let* ((name (first (node-arguments node)))
-           (entry (assoc name *symbols* :test #'string=)))
-      (if entry
-          (xml-tag "mi" (xml-escape (codepoint-string (second entry))))
-          (xml-tag "mi" (xml-escape name)))))
+    (let ((name (first (node-arguments node))))
+      (multiple-value-bind (suffix style) (%styled-variable-parts name)
+        (if style
+            (xml-tag "mi"
+                     (xml-escape (mathml-variable-content suffix))
+                     "mathvariant"
+                     (cdr (assoc style +mathml-mathvariant+)))
+            (xml-tag "mi" (xml-escape (mathml-variable-content name)))))))
   (:method ((node math-text))
     (xml-tag "mtext" (xml-escape (first (node-arguments node)))))
   (:method ((node math-upright))

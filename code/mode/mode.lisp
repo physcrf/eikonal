@@ -67,7 +67,9 @@
 
 (defclass minor-mode (mode)
   ((%enable-hook :initarg :enable-hook :initform nil :reader minor-mode-enable-hook)
-   (%disable-hook :initarg :disable-hook :initform nil :reader minor-mode-disable-hook))
+   (%disable-hook :initarg :disable-hook :initform nil :reader minor-mode-disable-hook)
+   ;; 运行时依赖：开启本模式前必须先开这些 minor mode；见 MODE-HOOKS。
+   (%depends-on :initarg :depends-on :initform nil :reader minor-mode-dependencies))
   (:documentation
    "叠在 major mode 上的一层状态：只贡献命令表/钩子，不换视图。
 
@@ -78,6 +80,38 @@ MINOR-MODE 不另开一个 `mode` 概念：名字、父模式、变量、命令�
   ()
   (:documentation
    "对所有缓冲区都生效的 minor mode；开/关只改 `*GLOBAL-MINOR-MODES*`，不写缓冲区。"))
+
+(defun mode-dependencies (mode)
+  "MODE 声明的运行时依赖（minor mode 对象列表）；major 模式目前没有。"
+  (and (typep mode 'minor-mode)
+       (minor-mode-dependencies mode)))
+
+(defun %mode-dependency-list (mode)
+  (remove-duplicates (mode-dependencies mode) :test #'eq))
+
+(defun mode-dependency-cycle-p (mode)
+  "MODE 的依赖链里是否回到自己（或任何已在栈上的模式）。"
+  (labels ((walk (current stack)
+             (dolist (dependency (%mode-dependency-list current) nil)
+               (cond
+                 ((member dependency stack :test #'eq)
+                  (return-from walk t))
+                 ((walk dependency (cons dependency stack))
+                  (return-from walk t))))))
+    (walk mode (list mode))))
+
+(defun check-mode-dependencies (mode)
+  "校验 MODE 的依赖：都必须是同作用域 minor mode，且不能成环。"
+  (dolist (dependency (%mode-dependency-list mode))
+    (unless (typep dependency 'minor-mode)
+      (error "模式 ~a 依赖的 ~s 不是 minor mode" (mode-name mode) dependency))
+    (unless (eq (typep mode 'global-minor-mode)
+                (typep dependency 'global-minor-mode))
+      (error "模式 ~a 的依赖 ~a 必须与它同为 global-minor 或同为局部 minor"
+             (mode-name mode) (mode-name dependency))))
+  (when (mode-dependency-cycle-p mode)
+    (error "模式依赖成环：~a" (mode-name mode)))
+  mode)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 每缓冲区状态
@@ -152,6 +186,7 @@ MINOR-MODE 不另开一个 `mode` 概念：名字、父模式、变量、命令�
 同 PRIORITY 的两个模式无论谁先被打开，顺序都不变。"
   (let* ((key (mode-name mode))
          (old (gethash key *modes*)))
+    (check-mode-dependencies mode)
     (when (and old
                (not (eq old mode))
                (source-location-p (mode-source old))

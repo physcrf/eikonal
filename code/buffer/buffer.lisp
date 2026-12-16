@@ -34,7 +34,7 @@
    (%change-generation :initform 0 :accessor buffer-change-generation)
    ;; A read-only buffer still records and shows text; typing/delete commands are
    ;; refused at the session-edit gate.  undo/redo and direct document writes from
-   ;; extensions bypass that gate (known gap, status.md §3.1): the flag is a UI
+   ;; extensions bypass that gate (known gap): the flag is a UI
    ;; contract, not something the storage can enforce against its own writer.
    (%read-only-p :initform nil :accessor buffer-read-only-p)
    ;; Display hint: the buffer holds a long, uniformly laid-out transcript.  The

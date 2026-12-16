@@ -329,7 +329,7 @@ run 也落回 :FIX。"
   要走窗格的 medium，会报 `Sheet ... is not grafted`（用户 2026-11-21）。"
   (when (and pane (eikonal.clim:sheet-grafted-p pane))
     (let* ((layout (with-noted-errors () (eikonal.editor.surface:document-surface-layout pane)))
-           (content (and layout (eikonal.editor.surface:document-surface-content-height-for layout)))
+           (content (and layout (eikonal.editor.surface:document-surface-content-height-for layout pane)))
            (pane-height (or (with-noted-errors ()
                               (round (eikonal.clim:bounding-rectangle-height pane)))
                             0))
@@ -475,7 +475,7 @@ REFRESH 为 NIL 时只接 session、不画：`REFRESH-CHAT-TRANSCRIPT` 里调
          (state (and session (base:session-view-state session)))
          (scroll (and state (base:view-state-scroll state)))
          (layout (with-noted-errors () (eikonal.editor.surface:document-surface-layout pane)))
-         (content (and layout (eikonal.editor.surface:document-surface-content-height-for layout)))
+         (content (and layout (eikonal.editor.surface:document-surface-content-height-for layout pane)))
          (pane-height (or (with-noted-errors ()
                             (round (eikonal.clim:bounding-rectangle-height pane)))
                           0)))

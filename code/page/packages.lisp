@@ -28,7 +28,6 @@
   (:export
    ;; Page object
    #:document
-   #:make-document-page
    #:document-elements
    #:document-read-only-p
    #:document-fields

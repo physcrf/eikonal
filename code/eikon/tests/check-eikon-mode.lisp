@@ -94,7 +94,8 @@
                 "eikon-insert-heading" "eikon-insert-section"
                 "eikon-insert-subsection" "eikon-insert-subsubsection"
                 "eikon-insert-list" "eikon-insert-quote"
-                "eikon-insert-code" "eikon-insert-table" "eikon-save-as"
+                "eikon-insert-abstract" "eikon-insert-code"
+                "eikon-insert-table" "eikon-save-as"
                 "eikon-save" "eikon-toggle-read-only" "eikon-import-document"))
   (check (format nil "命令 ~a 可被 M-x 找到" name)
          (not (null (eikonal.editor.api:find-command-by-name

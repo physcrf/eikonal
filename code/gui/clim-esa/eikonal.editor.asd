@@ -91,6 +91,8 @@
                ;; GM2.1：共用的选择卡壳（条目模型/几何/绘制）。要早于 GUI 与聊天：
                ;; 问题框、身份、主题/包/restart 都用这一份视觉与行几何。
                (:file "chooser-card")
+               ;; NY1：与视图无关的 prompt/source/session 模型；chooser-pane 消费它。
+               (:file "prompt")
                (:file "gui")
                ;; FM3 F3.1：ASK-PANE 自绘表单的字段模型 + FORM-CURSOR（纯层）。
                (:file "ask-form")
@@ -371,7 +373,9 @@
                ;; 没有就走核心的迷你缓冲回落，再逐个读必填参数；也要盖掉 ESA 那条走
                ;; ACCEPT 的绑定（accept 在本树的迷你缓冲上报 undefined）。
                (:file "extended-command")
-               (:file "extended-command-read")))
+               (:file "extended-command-read")
+               ;; NY1.2：多 source 的 open anything（files/buffers/commands/symbols/chats）。
+               (:file "open-anything")))
 
 
 (defsystem "eikonal.editor/help"

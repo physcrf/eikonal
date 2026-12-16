@@ -167,14 +167,62 @@ DRAW-Y 已经是**窗格坐标**（`INSET - SCROLL`，见 DOCUMENT-SURFACE-DISPL
   (or (with-noted-errors () (eikonal.theme:face-ink face attribute nil)) fallback))
 
 (defun chat-presentation-draw-rounded (pane x1 y1 x2 y2 radius ink)
+  "填圆角矩形，但把几何限制在当前可见带内。
+
+`DRAW-ROUNDED-RECTANGLE*` 会先把整条圆角路径建好，CLIM 再裁剪。长代码卡可以有
+几千像素高，光标一格的重画不该先建整张卡的路径：可见带只穿过平的中段时改画
+普通矩形；只穿过一个圆角时，画一个越过可见带、再把远端方掉的圆角帽。可见带
+会裁掉多余几何，屏上像素与整张圆角填充相同（由光标像素探针验证）。可见带同时
+穿过上下两个圆角时仍走完整路径：卡片短，圆角填充不贵，而且两个圆角帽重叠会把
+角画方。"
   (when (and (< x1 x2) (< y1 y2))
     (let* ((width (- x2 x1))
            (height (- y2 y1))
-           (radius (max 0 (min radius (floor width 2) (floor height 2)))))
-      (if (plusp radius)
-          (eikonal.clim.extensions:draw-rounded-rectangle*
-           pane x1 y1 x2 y2 :radius radius :filled t :ink ink)
-          (eikonal.clim:draw-rectangle* pane x1 y1 x2 y2 :filled t :ink ink)))))
+           (radius (max 0 (min radius (floor width 2) (floor height 2))))
+           ;; 局域重画用 surface 的 damage 带；整页刷新时 surface 带为 NIL，
+           ;; 但 `*PAINT-CLIP-BAND*` 已带上窗格视口，卡片仍然只画可见段。
+           (band (or eikonal.editor.surface:*document-surface-clip-band*
+                     eikonal.typesetting.clim:*paint-clip-band*))
+           (clip-y1 (if band (max y1 (car band)) y1))
+           (clip-y2 (if band (min y2 (cdr band)) y2))
+           (top-cap-visible (and (< clip-y1 clip-y2) (< clip-y1 (+ y1 radius))))
+           (bottom-cap-visible (and (< clip-y1 clip-y2) (> clip-y2 (- y2 radius)))))
+      (when (< clip-y1 clip-y2)
+        (labels ((fill-rect (top bottom)
+                   (when (< top bottom)
+                     (eikonal.clim:draw-rectangle* pane x1 top x2 bottom
+                                                    :filled t :ink ink)))
+                 (fill-rounded (top bottom)
+                   (eikonal.clim.extensions:draw-rounded-rectangle*
+                    pane x1 top x2 bottom
+                    :radius radius :filled t :ink ink)))
+          (cond
+            ;; Unrounded, too small to clip meaningfully, or the whole card is
+            ;; visible: one rounded fill is already the right shape.
+            ((zerop radius)
+             (fill-rect y1 y2))
+            ((or (<= height (* 2 radius))
+                 (and (<= clip-y1 y1) (>= clip-y2 y2))
+                 (and top-cap-visible bottom-cap-visible))
+             (fill-rounded y1 y2))
+            (t
+             ;; Flat middle: no corners are on screen.
+             (fill-rect (max clip-y1 (+ y1 radius))
+                        (min clip-y2 (- y2 radius)))
+             ;; Top cap: extend the rounded part to at least two radii so the
+             ;; top arc keeps its true curvature, then square off the bottom
+             ;; of that temporary ring.
+             (when top-cap-visible
+               (let ((bottom (min y2
+                                 (max clip-y2 (+ y1 (* 2 radius))))))
+                 (fill-rounded y1 bottom)
+                 (fill-rect (+ y1 radius) bottom)))
+             ;; Bottom cap, mirror of the top.
+             (when bottom-cap-visible
+               (let ((top (max y1
+                               (min clip-y1 (- y2 (* 2 radius))))))
+                 (fill-rounded top y2)
+                 (fill-rect top (- y2 radius)))))))))))
 
 (defun chat-presentation-group-rect (group draw-y pad-x pad-top pad-bottom
                                     &key min-inner-width)

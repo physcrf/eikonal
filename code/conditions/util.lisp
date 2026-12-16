@@ -2,8 +2,8 @@
 ;;;;
 ;;;; This package lives in the conditions system on purpose: conditions is the
 ;;;; bottom of the system graph, so every editor-side layer can use these
-;;;; helpers without a new ASDF system (see documentation/archive/2026-12-archive-batch14.tar.gz §I).  It
-;;;; deliberately depends on nothing but CL.
+;;;; helpers without a new ASDF system.  It deliberately depends on nothing
+;;;; but CL.
 ;;;;
 ;;;; The two functions that used to be copied into every consumer are FNV-1a
 ;;;; and the Markdown ATX heading reader.  Copies had already drifted: two

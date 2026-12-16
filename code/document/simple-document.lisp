@@ -224,9 +224,8 @@ empty annotation list is a no-op: it records no revision and no undo step."
   (:documentation
    "True when DOCUMENT-ANNOTATIONS is computed from another store.
 
-TEXT-BUFFER computes annotations from decorations; its %ANNOTATIONS slot is not
-the truth.  MAP-DOCUMENT-ANNOTATIONS must not write that slot for such a
-document (the decorations are mapped by the buffer's own edit path instead).")
+The current backends store annotations directly; the protocol keeps this hook
+for a projection that cannot accept MAP-DOCUMENT-ANNOTATIONS writes.")
   (:method ((document t))
     nil))
 
@@ -234,18 +233,25 @@ document (the decorations are mapped by the buffer's own edit path instead).")
   "Rebuild DOCUMENT's annotation list through FUNCTION, dropping the NILs.
 The list keeps its newest-first order.
 
-**直接读写 %ANNOTATIONS 槽**，不走 DOCUMENT-ANNOTATIONS 访问器：访问器在子类上可以是
-投影（TEXT-BUFFER 的 decorations → annotations），而这里是在一次节点替换的中间调用的，
-投影依赖的节点/行索引此刻可能已经过期。投影语义只属于读侧。
-
-投影文档（DOCUMENT-ANNOTATIONS-PROJECTION-P）不写这个槽：它的 decorations 由自己的
-编辑路径平移，写了只会留下一个没人读的旧列表。"
+**直接读写 %ANNOTATIONS 槽**，不走 DOCUMENT-ANNOTATIONS 访问器：这里是在一次节点
+替换的中间调用的，可能还有投影子类覆盖访问器。投影语义只属于读侧。"
   (unless (document-annotations-projection-p document)
     (setf (slot-value document '%annotations)
           (loop for annotation in (slot-value document '%annotations)
                 for mapped = (funcall function annotation)
                 when mapped
                   collect mapped))))
+
+(defun document-replace-annotations (document annotations)
+  "Replace DOCUMENT's annotation list without notification, revision or undo.
+
+This is the low-level write for view-state span stores (such as text-buffer's
+decorations) whose annotations are not document content.  Content annotations
+must go through DOCUMENT-ADD-ANNOTATION so the change is transactional and
+undoable."
+  (unless (document-annotations-projection-p document)
+    (setf (slot-value document '%annotations) annotations))
+  document)
 
 ;;; ---------------------------------------------------------------------------
 ;;; The edit primitives

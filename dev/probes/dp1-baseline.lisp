@@ -4,8 +4,7 @@
 ;;;
 ;;; 这是决策复核的观测脚本，不是门禁、也不是断言：它只打印「现在会发生什么」。
 ;;; DP1.0（2026-12-08）用它记录了「注解/fragment 被拒绝」；DP1.1 落地后前两项
-;;; 变成「接受」，脚本保留作对照。结论见
-;;; documentation/archive/2026-12-archive-batch4.tar.gz（2026-12-DP1-document-path-edit.md）§7。
+;;; 变成「接受」，脚本保留作对照。
 (cl:in-package #:cl-user)
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))

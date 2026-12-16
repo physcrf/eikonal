@@ -1,8 +1,7 @@
 ;;; eikonal.eikon：eikonal 全量文档模式（`.eikon`）。
 ;;;
-;;; 这是普通运行时包：它通过 EIKONAL.API 的公共面注册文件格式、模式与命令，
-;;; 核心不引用本包的类或符号。依赖 hyperlink/math/image，保证公式、图片、链接开箱可用；
-;;; 依赖本身只走 ASDF，包级 :requires 在清单里。
+;;; 它是 core 内的文档栈：通过 EIKONAL.API 的公共面注册文件格式、模式与命令。
+;;; 公式/图片/sketch 由可选内容子系统提供，通过行内对象协议接入。
 (defpackage #:eikonal.eikon
   (:use #:common-lisp)
   (:local-nicknames
@@ -209,6 +208,7 @@
    #:eikon-insert-subsubsection
    #:eikon-insert-list
    #:eikon-insert-quote
+   #:eikon-insert-abstract
    #:eikon-insert-code
    #:eikon-insert-table
    #:eikon-toggle-read-only))

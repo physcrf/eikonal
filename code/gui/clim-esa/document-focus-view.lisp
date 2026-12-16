@@ -125,36 +125,69 @@
                             :position gap
                             :revision (doc:document-revision document))))
 
+(defun %document-focus-view-lines-at-y (layout y draw-y)
+  "内容行里垂直范围包含窗格 Y 的行；含嵌套表格 cell 行。"
+  (let ((content-y (- y draw-y))
+        (lines '()))
+    (loop for line across (eikonal.typesetting:layout-content-lines layout)
+          for top = (eikonal.typesetting:content-line-y line)
+          for bottom = (+ top
+                          (eikonal.typesetting:content-line-ascent line)
+                          (eikonal.typesetting:content-line-descent line))
+          when (<= top content-y bottom)
+            do (push line lines))
+    (nreverse lines)))
+
 (defun %document-focus-view-nearest-cursor (view document x y)
   "按几何找包含 (X, Y) 的缝隙。
 
 LAYOUT-GAP-AT-PIXEL 对嵌套表格 cell 的 y 归属不可靠（同一像素可能落到相邻
-cell 的行）；几何是唯一真相，所以命中回退到「所有 canonical gap 的矩形」。
-只在 layout 命中不落在自己的矩形里时才走这里，普通文本仍是 O(1)。
+cell 的行）；几何是唯一真相，所以命中回退到「canonical gap 的矩形」。
+只在 layout 命中不落在自己的矩形里时才走这里。**只扫 Y 所在的内容行**（含
+嵌套 cell 行），不再从文档头逐字符扫到尾：聊天转录这类 19k 节点的文档上，
+后者会让一次点空白变成几十秒的整篇几何扫描（2026-12-15 卡顿）。
 "
-  (let ((position (eikonal.focus:navigable-default-position document))
-        (best nil)
-        (best-distance nil))
-    (loop while position
-          do (let* ((location (eikonal.focus:make-location
-                               :navigable document :position position
-                               :revision (doc:document-revision document)))
-                    (geometry (ignore-errors
-                                (eikonal.focus:view-location-geometry
-                                 view location)))
-                    (rect (and geometry
-                               (eikonal.focus:geometry-rect-rect geometry))))
-               (when (and rect (%document-focus-view-hit-rect-p rect x y))
-                 (let ((distance
-                         (+ (abs (- x (+ (eikonal.focus:rect-x rect)
-                                         (/ (eikonal.focus:rect-width rect) 2))))
-                            (abs (- y (+ (eikonal.focus:rect-y rect)
-                                         (/ (eikonal.focus:rect-height rect) 2)))))))
-                   (when (or (null best-distance) (< distance best-distance))
-                     (setf best position best-distance distance))))
-               (setf position (eikonal.buffer:document-position-character-next
-                               document position))))
-    (and best (%document-focus-view-cursor-at document best))))
+  (let* ((pane (document-focus-view-pane view))
+         (session (and pane (document-surface-session pane)))
+         (layout (and session (document-surface-layout pane))))
+    (when (and pane layout)
+      (let* ((state (base:session-view-state session))
+             (scroll (or (and state (base:view-state-scroll state)) 0))
+             (draw-y (document-surface-content-origin-y scroll pane))
+             (best nil)
+             (best-distance nil))
+        (dolist (line (%document-focus-view-lines-at-y layout y draw-y))
+          (let* ((line-box (eikonal.typesetting:content-line-line line))
+                 (position (eikonal.buffer:document-position-gap
+                            document
+                            (eikonal.typesetting:line-box-start-position line-box)))
+                 (end (eikonal.buffer:document-position-gap
+                       document
+                       (eikonal.typesetting:line-box-end-position line-box))))
+            (when (and position end)
+              (loop while position
+                    do (let* ((location (eikonal.focus:make-location
+                                         :navigable document :position position
+                                         :revision (doc:document-revision document)))
+                              (geometry (ignore-errors
+                                          (eikonal.focus:view-location-geometry
+                                           view location)))
+                              (rect (and geometry
+                                         (eikonal.focus:geometry-rect-rect geometry))))
+                         (when (and rect (%document-focus-view-hit-rect-p rect x y))
+                           (let ((distance
+                                   (+ (abs (- x (+ (eikonal.focus:rect-x rect)
+                                                   (/ (eikonal.focus:rect-width rect) 2))))
+                                      (abs (- y (+ (eikonal.focus:rect-y rect)
+                                                   (/ (eikonal.focus:rect-height rect) 2)))))))
+                             (when (or (null best-distance) (< distance best-distance))
+                               (setf best position best-distance distance))))
+                         (when (doc:position= position end)
+                           (return))
+                         (setf position
+                               (eikonal.buffer:document-position-character-next
+                                document position)))))))
+        (and best (%document-focus-view-cursor-at document best))))))
 
 (defmethod eikonal.focus:view-cursor-at-point ((view document-focus-view)
                                                x y space)

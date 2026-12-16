@@ -738,13 +738,25 @@ With VIEW-STATE, update that view; otherwise use the current view.  Return true
 when a formula was active.  The caret update is what makes the next typed
 character go to the document instead of back into the formula."
   (let* ((formula (formula-edit-state-formula state))
+         (node-path (formula-edit-state-node-path state))
          (index (formula-edit-state-node-index state))
+         (document (formula-edit-document))
          (view-state (or view-state (ignore-errors (api:current-view-state)))))
     (when formula
       (deactivate-structure-formula state)
-      (when (and view-state index)
-        (setf (api:view-state-caret view-state)
-              (api:make-document-position (1+ index) 0)))
+      (when view-state
+        (let ((after (cond
+                       ((and document node-path)
+                        (ignore-errors
+                          (eikonal.document:document-gap-next
+                           document
+                           (api:make-document-position-path node-path 0))))
+                       ((and document index)
+                        (ignore-errors
+                          (eikonal.document:document-gap-next
+                           document (api:make-document-position index 0)))))))
+          (when after
+            (setf (api:view-state-caret view-state) after))))
       (ignore-errors
         (api:refresh-current-pane eikonal.clim:*application-frame*))
       t)))

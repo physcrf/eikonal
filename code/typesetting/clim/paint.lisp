@@ -36,6 +36,16 @@ PAINT-INLINE-OBJECT-PIECE（默认画整个对象，公式可以裁剪到 piece 
 只由 PAINT-TYPESET-LAYOUT 动态绑定；文档 surface / document 窗口用它收集
 「这一屏真的画了哪些动画对象」，于是滚出视口的图片不会启动重绘时钟。")
 
+(defvar *paint-clip-band* nil
+  "可选可见带 `(TOP . BOTTOM)`，坐标与当前 PAINTER 的 Y 相同（流/窗格坐标）。
+
+绑上之后，结构盒绘制跳过完全落在带外的子盒。文档 surface 的局域重画把 damage
+的 Y 带传进来，整页显示则给窗格视口：长代码块/表格在 layout 里是**一个**
+block-box，以前的块遍历会把块内所有行都交给叶子绘制，CLIM 再按介质裁剪 ——
+一行光标移动因此重画整块正文（实测 240 行代码块每步调用 4080 次 text-box
+绘制、约 35ms/键）。只跳过带外的子盒，带内的绘制与原来逐像素一致。NIL 表示
+不裁剪，导出/无窗格绘制不受影响。")
+
 (defun note-painted-inline-object (object x1 y1 x2 y2)
   (when *inline-object-paint-sink*
     (funcall *inline-object-paint-sink* object x1 y1 x2 y2)))

@@ -19,23 +19,22 @@
 (defun wait-until (p &key (s 10)) (loop repeat (round (* s 100)) until (funcall p) do (sleep 0.01)) (funcall p))
 
 (defun push-sdl-button (pane type x y state &key (button 1))
-  (let* ((mirror (or (eikonal.clim:sheet-direct-mirror pane)
-                     (eikonal.clim:sheet-direct-mirror
-                      (eikonal.clim:frame-top-level-sheet
-                       (eikonal.clim:pane-frame pane)))))
-         (window-id (eikonal.sdl2.ffi.functions:sdl-get-window-id
-                     (eikonal.clim.sdl2::sdl2-mirror-window mirror))))
-    (plus-c:c-with ((event eikonal.sdl2.ffi:sdl-event))
-      (setf (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :type)
-            (eikonal.sdl2::get-event-code type)
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :window-id) window-id
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :which) 0
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :button) button
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :state) state
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :clicks) 1
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :x) x
-            (plus-c:c-ref event eikonal.sdl2.ffi:sdl-event :button :y) y)
-      (eikonal.sdl2.ffi.functions:sdl-push-event (event plus-c:&)))))
+  (declare (ignore state))
+  (let ((mirror (or (eikonal.clim:sheet-direct-mirror pane)
+                    (eikonal.clim:sheet-direct-mirror
+                     (eikonal.clim:frame-top-level-sheet
+                      (eikonal.clim:pane-frame pane))))))
+    (ecase type
+      (:mousemotion
+       (funcall (or (eikonal.editor.platform::%sdl-backend-function
+                     "PUSH-MOUSE-MOTION-EVENT" mirror)
+                    (error "This image has no SDL pointer backend."))
+                mirror x y))
+      ((:mousebuttondown :mousebuttonup)
+       (funcall (or (eikonal.editor.platform::%sdl-backend-function
+                     "PUSH-MOUSE-BUTTON-EVENT" mirror)
+                    (error "This image has no SDL pointer backend."))
+                mirror type x y :button button)))))
 
 (cl:in-package #:eikonal.editor.base)
 (defun probe-block-presentation-p (r)

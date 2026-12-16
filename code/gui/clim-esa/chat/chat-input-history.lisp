@@ -383,7 +383,10 @@ CHAT-FINISH-TURN（它自己会把后端错误落成一条 :error）还有存盘
         (let ((prompt (eikonal.chat:chat-begin-turn session text)))
           (cond
             ((null prompt)
-             (display-message "上一回合还在跑，等它答完再发")
+             (display-message "~a"
+                              (if (eikonal.chat:chat-session-compacting-p session)
+                                  "正在压缩上下文，等它完成再发"
+                                  "上一回合还在跑，等它答完再发"))
              nil)
             (t
              ;; 刚发的那条接在最后，只画它一条就够 —— **不整段重放**（长会话下那是

@@ -26,7 +26,6 @@ probes=(
   check-ask-form
   check-ask-form-pane
   check-chat-live
-  check-chat-transcript-records
   check-event-queue
   check-task-bar-buttons
   check-pointer-input-context
@@ -34,7 +33,6 @@ probes=(
   check-sdl-click-translator
   check-surface-accept
   check-status-permission
-  check-small-doc-record-path
   check-small-doc-click
   check-record-draws
   check-document-scrollbar-gadget
@@ -56,6 +54,7 @@ probes=(
   check-focus-scope-algebra
   check-focus-modal-layer
   check-focus-queue
+  check-focus-async-matrix
   check-focus-degraded
   check-focus-history
   check-focus-environment
@@ -67,11 +66,14 @@ probes=(
   check-focus-scope
   check-focus-table
   check-focus-formula
+  check-formula-key-path
   check-focus-child-restore
   check-table-cell-tab
   check-document-cursor-units
   check-document-cursor-parity
   check-document-motion-fuzz
+  check-structure-read-only
+  in1-annotation-revision
   check-focus-unification
   check-focus-transition
   check-caret-point
@@ -80,8 +82,13 @@ probes=(
   check-caret-escape
   check-caret-spelling
   check-caret-cell-involution
+  check-caret-code-scroll
+  check-caret-code-scroll-selection
+  check-caret-editor-scroll
+  check-caret-editor-text-scroll
   check-buffer-modified
   check-block-fold-cost
+  check-hit-test-fallback
   check-focus-fuzz
   check-picker-i18n
   check-focus-latency
@@ -105,7 +112,6 @@ probes=(
   check-task-bar-progress
   check-thin-scroll-bar
   check-icon-button
-  check-rd1-scene
   check-updating-output
   check-esa-umbrella
   check-esa-deps

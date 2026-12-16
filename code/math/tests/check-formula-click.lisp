@@ -139,6 +139,10 @@ let a click test pass while the actual hit test was wrong."
                               '(frac (+ a b) c)))
 (check "B 窗结构光标不落在 A 的公式上"
        (not (eikonal.math:formula-editor-visible-p *state-b* *formula-a*)))
+;; visible-p 要求 view 的 document caret 带 INTERNAL（光标确实在公式里）；
+;; 这个审计没有文档，手动放一个带 INTERNAL 的 caret 代表“光标在公式内”。
+(setf (eikonal.editor.api:view-state-caret *view-a*)
+      (eikonal.editor.api:make-document-position 0 0 #(1 0 0)))
 (check "A 窗结构光标可见"
        (eikonal.math:formula-editor-visible-p *state-a* *formula-a*))
 

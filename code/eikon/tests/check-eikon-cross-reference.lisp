@@ -27,14 +27,12 @@
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create
                             :external-format :utf-8)
-    (write-string (modern-page-text text) out))
+    (write-string text out))
   path)
 
 (defun page-text (&rest forms)
   (with-output-to-string (out)
-    (format out ";;; eikonal-version: 1~%;;; eikonal-requires: eikonal.math eikonal.eikon~%")
-    (format out ";;; eikonal-use: eikonal.page eikonal.math eikonal.eikon~%")
-    (format out ";;; eikonal-style: generic~%")
+    (format out "(preamble :version 1 :requires (\"eikonal.math\" \"eikonal.eikon\") :style :generic)~%")
     (format out "(eikonal.base:document~%")
     (dolist (form forms) (format out "  ~a~%" form))
     (format out ")~%")))

@@ -64,7 +64,6 @@
                ;; EM1：eikonal 自己的身份/路由/验收/自托管 prompt 段。
                (:file "harness-mode-prompt")
                (:file "harness-delegation")
-               (:file "harness-workflow")
                (:file "harness-context-providers")
                (:file "harness-surface")
                (:file "harness-interaction")
@@ -92,6 +91,9 @@
                ;; 交给界面（见 HARNESS-STATUS.LISP 的 CHAT-BACKEND-STATUS）。
                (:file "harness-goal")
                (:file "harness-status")
+               ;; 手动压缩上下文（CHAT-BACKEND-COMPACT）：用 compaction 服务的
+               ;; compactNow，要在 GOAL 之后（复用 %COMMAND-AGENT）。
+               (:file "harness-compact")
                ;; 2026-12-10：按「越不越界」审批（沙箱内的 execute 不问）。
                ;; 排在 STATUS 之后：它用 STATUS-PERMISSION-MODE 解当前会话的档位。
                (:file "harness-capability")))

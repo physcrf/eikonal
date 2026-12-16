@@ -901,8 +901,18 @@ it carries the window/page identity but not the user's text."
       (error "Unknown key ~s in ~s." name token))
     (values scancode mask)))
 
-(defun %sdl2-input-function (name)
-  (let* ((package (find-package "EIKONAL.CLIM.SDL2"))
+(defun %sdl-backend-package-name (mirror)
+  (dolist (entry '(("EIKONAL.CLIM.SDL3" "SDL3.MIRROR")
+                   ("EIKONAL.CLIM.SDL2" "SDL2.MIRROR")))
+    (let* ((package (find-package (first entry)))
+           (symbol (and package (find-symbol (second entry) package)))
+           (class (and symbol (find-class symbol nil))))
+      (when (and class (typep mirror class))
+        (return-from %sdl-backend-package-name (first entry))))))
+
+(defun %sdl-backend-function (name mirror)
+  (let* ((package-name (%sdl-backend-package-name mirror))
+         (package (and package-name (find-package package-name)))
          (symbol (and package (find-symbol name package))))
     (and symbol (fboundp symbol) (symbol-function symbol))))
 
@@ -1098,19 +1108,19 @@ from here.  DRY-RUN parses and reports without touching the window."
           (when pane
             (editor-call-on-frame
              frame
-             (lambda ()
-               (unless (platform-pane-for-name frame pane)
-                 (error "No ~a pane." pane))
-               (eikonal.editor.surface:focus-frame-on frame pane))
+            (lambda ()
+              (unless (platform-pane-for-name frame pane)
+                (error "No ~a pane." pane))
+              (eikonal.editor.surface:focus-frame-on frame pane))
              :seconds 10))
           (let* ((mirror (editor-call-on-frame frame (lambda () (%frame-mirror frame))
                                                :seconds 10))
-                 (push-key (or (%sdl2-input-function "PUSH-KEY-EVENT")
-                               (error "This image has no SDL2 input backend.")))
-                 (push-text (%sdl2-input-function "PUSH-TEXT-EVENT"))
-                 (push-motion (%sdl2-input-function "PUSH-MOUSE-MOTION-EVENT"))
-                 (push-button (%sdl2-input-function "PUSH-MOUSE-BUTTON-EVENT"))
-                 (push-wheel (%sdl2-input-function "PUSH-MOUSE-WHEEL-EVENT"))
+                 (push-key (or (%sdl-backend-function "PUSH-KEY-EVENT" mirror)
+                               (error "This image has no SDL input backend.")))
+                 (push-text (%sdl-backend-function "PUSH-TEXT-EVENT" mirror))
+                 (push-motion (%sdl-backend-function "PUSH-MOUSE-MOTION-EVENT" mirror))
+                 (push-button (%sdl-backend-function "PUSH-MOUSE-BUTTON-EVENT" mirror))
+                 (push-wheel (%sdl-backend-function "PUSH-MOUSE-WHEEL-EVENT" mirror))
                  (start (get-internal-real-time))
                  ;; STEPS: push one key, settle, record the **screen** caret.
                  ;; Model position/affinity can change while the caret stays in
@@ -1143,18 +1153,18 @@ from here.  DRY-RUN parses and reports without touching the window."
               (dolist (event events)
                 (funcall push-key mirror (second event) :modifier (third event))))
             (when text
-              (unless push-text (error "This image has no SDL2 text-input backend."))
+              (unless push-text (error "This image has no SDL text-input backend."))
               (funcall push-text mirror text))
             (when click
               (unless (and push-motion push-button)
-                (error "This image has no SDL2 pointer backend."))
+                (error "This image has no SDL pointer backend."))
               (funcall push-motion mirror (getf click :x) (getf click :y))
               (funcall push-button mirror :mousebuttondown
                        (getf click :x) (getf click :y) :button (getf click :button))
               (funcall push-button mirror :mousebuttonup
                        (getf click :x) (getf click :y) :button (getf click :button)))
             (when wheel
-              (unless push-wheel (error "This image has no SDL2 wheel backend."))
+              (unless push-wheel (error "This image has no SDL wheel backend."))
               ;; JSON 里的数是 double-float，而 SDL 的 PUSH-MOUSE-WHEEL-EVENT 只收
               ;; single-float：以前原样转发，于是 `editor-act {op:"input", wheel:{…}}`
               ;; 直接 TYPE-ERROR（The value 0.5d0 is not of type SINGLE-FLOAT）。

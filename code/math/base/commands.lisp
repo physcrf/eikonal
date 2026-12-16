@@ -5,8 +5,9 @@
 ;;;; 它是什么、怎么排、LaTeX 怎么写」这份目录，不碰 node/formula。字体与符号表
 ;;;; 仍由 EIKONAL.MATH 生成/维护，这里只做投影（IMPORT-FROM，不改数据）。
 ;;;;
-;;;; 与 EIKONAL.MATH.PHYSICS 相对：physics 放「物理学新增的命令」（qty/dv/bra…），
-;;;; 本包放「TeX 本来就有的基本命令」（符号、函数、大算符、定界符、结构命令）。
+;;;; 领域包（notation/calculus/quantum/units/…）放各学科/用途新增的命令
+;;;; （qty/dv/bra…），本包放「TeX 本来就有的基本命令」（符号、函数、大算符、
+;;;; 定界符、结构命令）。
 ;;;;
 ;;;; 之前同一个名字的信息分在五处：
 ;;;;   * SYMBOLS.LISP          算符（name unicode class family code）
@@ -166,7 +167,18 @@
                  ("bmatrix" "\\begin{bmatrix}…\\end{bmatrix}" "方括号矩阵")
                  ("cases" "\\begin{cases}…\\end{cases}" "分段函数")
                  ("text" "\\text{}" "正文字")
-                 ("upright" "\\mathrm{}" "直立标识符")))
+                 ("upright" "\\mathrm{}" "直立标识符")
+                 ("mathbb" "\\mathbb{}" "黑板体字母")
+                 ("bb" "\\mathbb{}" "MATHBB 的短别名")
+                 ("mathcal" "\\mathcal{}" "花体字母")
+                 ("cal" "\\mathcal{}" "MATHCAL 的短别名")
+                 ("mathfrak" "\\mathfrak{}" "哥特体字母")
+                 ("frak" "\\mathfrak{}" "MATHFRAK 的短别名")
+                 ("mathbf" "\\mathbf{}" "粗体直立字母")
+                 ("bf" "\\mathbf{}" "MATHBF 的短别名")
+                 ("bm" "\\bm{}" "粗斜体字母（导出为 \\boldsymbol）")
+                 ("boldsymbol" "\\boldsymbol{}" "粗体符号（amsmath）")
+                 ("math-alphabet" "\\mathbb{}" "按样式选择字母字体")))
   (register-math-command (first entry) :structure :latex (second entry)
                          :doc (third entry)))
 

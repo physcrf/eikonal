@@ -18,10 +18,6 @@
 界面的 INSERT-DOCUMENT（吃的是 DOCUMENT-ELEMENTS）。
 （PF1.5 起 eikonal-use 退役，正文命名空间由 preamble 的 :requires 推导。）"))
 
-(defun make-document-page (&rest elements)
-  "`DOCUMENT` 的公共别名：包（eikon）造页面时不必和核心的 DOCUMENT 类同名。"
-  (apply #'document elements))
-
 (defun document (&rest elements)
   "造一个页面。
 
@@ -33,4 +29,3 @@
 (defmethod print-object ((object document) stream)
   (print-unreadable-object (object stream :type t)
     (format stream "~a 个元素" (length (document-elements object)))))
-

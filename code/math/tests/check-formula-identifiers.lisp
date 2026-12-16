@@ -132,7 +132,7 @@
   (check "sin 未完成时文档显示完整名字 SIN（延迟期可见）"
          (symbol-named-p (eikonal.math:formula-expression formula) "SIN")
          (format nil "~s" (eikonal.math:formula-expression formula)))
-  (eikonal.math:formula-editor-finalize-typing state)
+  (eikonal.math::commit-formula-token state)
   (check "finalize 把 sin 收成函数模板"
          (equal (eikonal.math:formula-expression formula) '(sin (empty)))
          (format nil "~s" (eikonal.math:formula-expression formula))))
@@ -184,7 +184,7 @@
   (eikonal.math:formula-editor-focus state formula nil)
   (loop for character across "si"
         do (eikonal.math:formula-editor-type-character state character))
-  (eikonal.math:formula-editor-finalize-typing state)
+  (eikonal.math::commit-formula-token state)
   (check "不构成模板的 si 仍收成标识符"
          (symbol-named-p (eikonal.math:formula-expression formula) "SI")
          (format nil "~s" (eikonal.math:formula-expression formula))))
@@ -194,7 +194,7 @@
   (eikonal.math:formula-editor-focus state formula nil)
   (loop for character across "a+"
         do (eikonal.math:formula-editor-type-character state character))
-  (eikonal.math:formula-editor-finalize-typing state)
+  (eikonal.math::commit-formula-token state)
   (check "已经成结构的 a+ 不被 finalize 改写"
          (equal (eikonal.math:formula-expression formula) '(+ a (empty)))
          (format nil "~s" (eikonal.math:formula-expression formula))))

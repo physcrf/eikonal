@@ -30,7 +30,7 @@
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-does-not-exist :create
                             :external-format :utf-8)
-    (write-string (modern-page-text text) out))
+    (write-string text out))
   path)
 
 (defmacro signals-error (name expression &optional needle)
@@ -124,13 +124,13 @@
   (signals-error "没有页头拒绝" (eikonal.eikon:eikon-document-load path) "页头"))
 
 (let ((path (merge-pathnames "old-version.eikon" *dir*)))
-  (write-file path (format nil ";;; eikonal-version: 2~%;;; eikonal-requires: ~%(eikonal.base:document \"a\")~%"))
+  (write-file path (format nil "(preamble :version 2 :requires ())~%(eikonal.base:document \"a\")~%"))
   (signals-error "版本不是 1 拒绝" (eikonal.eikon:eikon-document-load path)
                  "版本"))
 
 (let ((path (merge-pathnames "unknown-key.eikon" *dir*)))
-  (write-file path (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~%;;; eikonal-future: x~%(eikonal.base:document \"a\")~%"))
-  (check "未知页头键 warning 后忽略"
+  (write-file path (format nil "(preamble :version 1 :requires () :future x)~%(eikonal.base:document \"a\")~%"))
+  (check "未知导言键 warning 后忽略"
          (string= "a"
                   (first (eikonal.eikon:eikon-document-elements
                           (eikonal.eikon:eikon-document-load path))))))
@@ -141,7 +141,7 @@
 
 (defparameter *ro-path* (merge-pathnames "read-only.eikon" *dir*))
 (write-file *ro-path*
-            (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~%;;; eikonal-read-only: t~%(eikonal.base:document \"ro\")~%"))
+            (format nil "(preamble :version 1 :requires () :read-only t)~%(eikonal.base:document \"ro\")~%"))
 (defparameter *ro* (eikonal.eikon:eikon-document-load *ro-path*))
 (check "只读 header 进 document"
        (eikonal.editor.api:tree-document-read-only-p *ro*))
@@ -158,7 +158,7 @@
 ;;; 4. 缺 provider：占位、只读、保存保真、空壳读完即删
 ;;; ---------------------------------------------------------------------------
 
-(let* ((text (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: eikonal.nosuch~%(eikonal.base:document \"x\" (eikonal.nosuch:make-thing   \"y\"))~%"))
+(let* ((text (format nil "(preamble :version 1 :requires (\"eikonal.nosuch\"))~%(eikonal.base:document \"x\" (eikonal.nosuch:make-thing   \"y\"))~%"))
        (page (load-text text))
        (object (second (eikonal.base:document-elements page))))
   (check "缺 provider 变成 :provider-missing 占位"
@@ -175,7 +175,7 @@
 ;;; 5. 能读不能跑：`(foo bar)` 整页 / 行内
 ;;; ---------------------------------------------------------------------------
 
-(let* ((page (load-text (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~%(eikonal.base:document \"a\" (foo bar))~%")))
+(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document \"a\" (foo bar))~%")))
        (elements (eikonal.base:document-elements page)))
   (check "文档里有 \"a\" 和行内占位，页面正常打开"
          (and (equal (first elements) "a")
@@ -193,7 +193,7 @@
 ;;; 5a. provider 已加载但头部没声明 / 已加载但不在白名单
 ;;; ---------------------------------------------------------------------------
 
-(let* ((page (load-text (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~%(eikonal.base:document (eikonal.math:math-formula '(= x 1)))~%")))
+(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document (eikonal.math:math-formula '(= x 1)))~%")))
        (object (first (eikonal.base:document-elements page)))
        (condition (eikonal.document:placeholder-object-condition object)))
   (check "少声明 provider：报 page-provider-not-declared"
@@ -204,7 +204,7 @@
                 (search "MATH-FORMULA" text)))
          (princ-to-string condition)))
 
-(let* ((page (load-text (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~%(eikonal.base:document (eikonal.editor.api:eval-form '(+ 1 2)))~%")))
+(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document (eikonal.editor.api:eval-form '(+ 1 2)))~%")))
        (object (first (eikonal.base:document-elements page))))
   (check "已加载但未登记：page-operator-not-allowed，且不求值参数"
          (and (typep (eikonal.document:placeholder-object-condition object)
@@ -226,7 +226,7 @@
                                  when (member name '(:load-provider :open-with-foreign))
                                    collect name))
                      (invoke-restart :open-with-foreign))))
-    (load-text (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: eikonal.nosuch~%(eikonal.base:document (eikonal.nosuch:make-thing))~%")))
+    (load-text (format nil "(preamble :version 1 :requires (\"eikonal.nosuch\"))~%(eikonal.base:document (eikonal.nosuch:make-thing))~%")))
   (check "缺 provider 同时提供 :load-provider 与 :open-with-foreign"
          (and (member :load-provider restart-names)
               (member :open-with-foreign restart-names))
@@ -240,7 +240,7 @@
   (declare (ignore arguments))
   (error "ef1 runtime failure"))
 (eikonal.page:define-page-operator 'ef1-runtime-failure :provider :core)
-(let* ((page (load-text (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~%(eikonal.base:document (ef1-runtime-failure 1 2))~%")))
+(let* ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document (ef1-runtime-failure 1 2))~%")))
        (object (first (eikonal.base:document-elements page))))
   (check "运行时失败变 :runtime-error 占位"
          (and (typep object 'eikonal.document:placeholder-object)
@@ -253,7 +253,7 @@
 
 (defvar *ef1-side-effect* nil)
 (defun ef1-side-effect () (setf *ef1-side-effect* t))
-(let ((page (load-text (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~%(eikonal.base:document (ef1-side-effect))~%"))))
+(let ((page (load-text (format nil "(preamble :version 1 :requires ())~%(eikonal.base:document (ef1-side-effect))~%"))))
   (check "未登记操作符没有执行"
          ;; 名字先 intern 到页面命名空间，命名空间里它没有函数，所以是
          ;; :unknown-operator（PF1.0 前是 CL-USER 里的 fbound 符号 ->
@@ -270,7 +270,7 @@
 (defparameter *read-eval-path* (merge-pathnames "read-eval.eikon" *dir*))
 (with-open-file (out *read-eval-path* :direction :output
                      :if-exists :supersede :external-format :utf-8)
-  (write-string ";;; eikonal-version: 1\n;;; eikonal-requires: \n(eikonal.base:document #.(error \"reader-eval-ran\"))\n" out))
+  (write-string "(preamble :version 1 :requires ())\n(eikonal.base:document #.(error \"reader-eval-ran\"))\n" out))
 (check "页面载入时 *READ-EVAL* 已关闭，不执行 #."
        (handler-case
            (with-open-file (in *read-eval-path* :external-format :utf-8)
@@ -341,7 +341,7 @@
 (let* ((path (merge-pathnames "external-change.eikon" *dir*))
        (write-page (lambda (text)
                      (write-file path
-                                 (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: ~%~
+                                 (format nil "(preamble :version 1 :requires ())~%
 (eikonal.base:document ~s)~%"
                                          text))))
        (document (progn (funcall write-page "before")
@@ -372,6 +372,26 @@
                   (handler-case
                       (progn (eikonal.eikon:eikon-document-save document) t)
                     (eikonal.file-io:document-save-conflict () nil))))))
+
+;;; ---------------------------------------------------------------------------
+;;; 11. 摘要：内容块，不是页头字段
+;;; ---------------------------------------------------------------------------
+
+(let* ((path (merge-pathnames "abstract-block.eikon" *dir*))
+       (source (eikonal.eikon:make-eikon-document
+                :nodes (list (eikonal.document:make-block
+                              :abstract
+                              (list (eikonal.document:make-text-run "summary"))))))
+       (saved (progn (eikonal.eikon:eikon-document-save source path)
+                     (read-file path)))
+       (loaded (eikonal.eikon:eikon-document-load path))
+       (node (eikonal.document:document-node-at loaded 0)))
+  (check "摘要写成 document 里的 :abstract 内容块"
+         (search "(block-page :abstract" saved))
+  (check "摘要块读回仍是 :abstract 内容块"
+         (and (eq (eikonal.document:node-kind node) :block)
+              (eq (eikonal.document:node-block-kind node) :abstract)
+              (search "summary" (eikonal.document:node-plain-text node)))))
 
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (report-audit :label "检查")

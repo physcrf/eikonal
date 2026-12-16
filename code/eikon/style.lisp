@@ -52,7 +52,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defstruct (eikon-style (:constructor %make-eikon-style))
-  "一个 style 的规格。字段含义见 documentation/tasks/BK1-eikon-styles.md §3.1。"
+  "一个 style 的规格。字段含义见 documentation/eikon-mode.md 的 style 一节。"
   (name "" :read-only t)
   (system nil :read-only t)
   (contract 1 :read-only t)

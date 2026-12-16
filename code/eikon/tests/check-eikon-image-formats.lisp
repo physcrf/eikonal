@@ -23,7 +23,7 @@
   (ensure-directories-exist path)
   (with-open-file (out path :direction :output :if-exists :supersede
                             :external-format :utf-8)
-    (write-string (modern-page-text content) out))
+    (write-string content out))
   path)
 
 (defun read-file (path)
@@ -59,7 +59,7 @@
                                  :width 200))))
        (page-path (write-file
                    (merge-pathnames "images.eikon" *dir*)
-                   (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: eikonal.eikon eikonal.image~%~a~%"
+                   (format nil "(preamble :version 1 :requires (\"eikonal.eikon\" \"eikonal.image\"))~%~a~%"
                            page)))
        (document (eikonal.eikon:eikon-document-load page-path))
        (export-dir (merge-pathnames "out/" *dir*))

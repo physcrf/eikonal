@@ -45,7 +45,7 @@ GP1.1 之后 document 命令住在 EIKONAL.EDITOR.SURFACE；这里按新家到�
 (defun write-file (path text)
   (with-open-file (out path :direction :output :if-exists :supersede
                             :if-exists :supersede :external-format :utf-8)
-    (write-string (modern-page-text text) out))
+    (write-string text out))
   path)
 
 ;;; ---------------------------------------------------------------------------
@@ -54,7 +54,7 @@ GP1.1 之后 document 命令住在 EIKONAL.EDITOR.SURFACE；这里按新家到�
 
 (defparameter *path* (merge-pathnames "surface.eikon" *dir*))
 (write-file *path*
-            (format nil ";;; eikonal-version: 1~%;;; eikonal-requires: eikonal.math~%(eikonal.base:document \"hello \" (eikonal.math:math-formula (eikonal.math:seq #\\x #\\= 1)) \" world\")~%"))
+            (format nil "(preamble :version 1 :requires (\"eikonal.math\"))~%(eikonal.base:document \"hello \" (eikonal.math:math-formula (eikonal.math:seq #\\x #\\= 1)) \" world\")~%"))
 
 (defparameter *frame* nil)
 (defparameter *process*

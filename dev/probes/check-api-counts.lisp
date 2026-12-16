@@ -1,4 +1,4 @@
-;;; G7/E3：API 分层/导出的唯一数字出口（不再手抄到 status.md）。
+;;; G7/E3：API 分层/导出的唯一数字出口（不再手抄到状态文档）。
 ;;;
 ;;;   sbcl --non-interactive --load dev/probes/check-api-counts.lisp
 ;;;   make api-counts

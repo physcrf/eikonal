@@ -53,18 +53,6 @@
 ;;; 这条是不是正式回答、要不要折、那一行写什么
 ;;; ---------------------------------------------------------------------------
 
-(defun chat-message-final-answer-p (message)
-  "这条消息是不是**一次正式回答**：助手那一步没有工具调用的 `:text`。
-
-后端在收尾时把它标出来（CHAT-MESSAGE 的 FINAL-P）；中间叙述（模型在工具调用之间写的那句）
-是同一对 role/kind，但明确标成不是正式回答。**它不决定折不折**（用户 2026-10-15 要「中间
-叙述不折叠，也不放进折叠框」）：两者都整段铺开，折的只有思考 / 工具调用 / 工具结果（见
-CHAT-MESSAGE-DEFAULT-FOLD-P）。这个判据留着，是因为 DSH 那边正式回答是 answer 锚点、中间
-叙述属过程窗口，界面与摘要还要认得出两者。"
-  (and (chat-message-final-p message)
-       (eq (chat-message-role message) :assistant)
-       (eq (chat-message-kind message) :text)))
-
 (defun chat-message-fold-label (message)
   "这条消息在略缩摘要里叫什么 —— 摘要一行要能看出它是哪种消息。
 
@@ -123,104 +111,6 @@ TRANSCRIPT-ROW-MESSAGE），所以从第一个空白前截一段就是名字。�
             (when (and end (plusp end))
               (subseq text 0 end)))))))
 
-(defvar *chat-tool-presentations* (make-hash-table :test #'equalp)
-  "工具名（不分大小写）→ `(:CATEGORY … :TITLE …)`，插件登记自己的工具行。
-
-这是给**环境**用的：dsh 的插件可以带任意工具名（MCP、cordis、项目自己的），而面板的
-图标/标题不该硬编码在语言中立的聊天层里。没登记的名字仍然走下面那张 dsh 默认表。
-")
-
-(defun register-chat-tool-presentation (tool-name &key category title)
-  "登记 TOOL-NAME 的展示档与标题，返回登记后的 plist。
-
-CATEGORY 是折叠行图标那一档（:search / :globe / :browse / :terminal / :edit / :code /
-:checklist / :generic …）；TITLE 是行首标题。重复登记覆盖前一条。工具名按字符串比，
-不分大小写。"
-  (let ((entry (list :category category :title title)))
-    (setf (gethash (string tool-name) *chat-tool-presentations*) entry)
-    entry))
-
-(defun chat-tool-presentation (tool-name)
-  "TOOL-NAME 登记的展示信息；没有给 NIL。"
-  (and tool-name
-       (gethash (string tool-name) *chat-tool-presentations*)))
-
-(defun chat-tool-display-category (tool-name)
-  "工具名 → 展示档（图标 + 标题）。认不出的（含 NIL）算 `:generic`。
-
-档位照 DSH 默认的工具行分类（`ui-tool` 的 TOOL_VARIANTS、以及 web_search / todo_write 那两条
-带自己行的 keyed toolview）：搜索（grep/glob）、网页搜索（web_search —— 它另有专用行，用
-globe 那一档）、读取（read/read_image/web_fetch/查看类）、终端（bash/pwsh）、编辑
-（edit/write）、代码（run_code）、清单（todo_write）、别的（others）。图标本身由界面**画**
-（见 GUI 的 CHAT-ICONS.LISP：照 dsh web 那套 SVG 的 16×16 线稿）。"
-  (or (getf (chat-tool-presentation tool-name) :category)
-      (cond
-        ((null tool-name) :generic)
-        ((member tool-name '("grep" "glob") :test #'string-equal) :search)
-        ((member tool-name '("web_search") :test #'string-equal) :globe)
-        ((member tool-name '("read" "read_image" "web_fetch"
-                             "cordis_package_inspect" "cordis_runtime_inspect")
-                 :test #'string-equal)
-         :browse)
-        ((member tool-name '("bash" "pwsh") :test #'string-equal) :terminal)
-        ((member tool-name '("edit" "write") :test #'string-equal) :edit)
-        ((member tool-name '("run_code") :test #'string-equal) :code)
-        ((member tool-name '("todo_write") :test #'string-equal) :checklist)
-        (t :generic))))
-
-(defun chat-message-display-category (message)
-  "这条消息那行前面画哪个图标：`:think` / `:search` / `:globe` / `:browse` / `:terminal` /
-`:edit` / `:code` / `:checklist` / `:question` / `:generic`。
-
-推理是 `:think`（DSH 默认的 IconThinkOutline）；工具调用与工具结果按工具名分档（见
-CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutline）；别的
-（出错、打断、系统消息）是 `:generic`（DSH 默认的 others 用 Sparkle 图标）。"
-  (case (chat-message-kind message)
-    (:reasoning :think)
-    (:question :question)
-    ((:tool-call :tool-result) (chat-tool-display-category (chat-message-tool-name message)))
-    (t :generic)))
-
-(defparameter +chat-tool-display-titles+
-  '(("grep" . "Grep")
-    ("glob" . "Glob")
-    ("web_search" . "网页搜索")
-    ("web_fetch" . "网页获取")
-    ("read" . "读取")
-    ("read_image" . "读取图片")
-    ("bash" . "Bash")
-    ("pwsh" . "Pwsh")
-    ("edit" . "编辑")
-    ("write" . "写入")
-    ("run_code" . "代码")
-    ("subagent" . "子代理")
-    ("subagent-fork" . "子代理（继承）")
-    ("send-message" . "给子代理发消息")
-    ("interrupt-agent" . "打断子代理")
-    ("list-agents" . "列出子代理")
-    ("workflow" . "工作流")
-    ("todo_write" . "更新任务清单")
-    ("cordis_package_inspect" . "查看")
-    ("cordis_runtime_inspect" . "查看")
-    ("cordis_run" . "运行 Cordis 插件")
-    ("cordis_stop" . "停止 Cordis 插件")
-    ("cordis_undefine" . "移除 Cordis 插件"))
-  "工具名 → 行标题（照 dsh web 的 TOOL_TITLE_KEYS 那几张表）。认不出的走 `工具调用`。")
-
-(defun chat-tool-display-title (tool-name)
-  "工具名那一行的标题（先看插件登记，再看 dsh 默认表，认不出给 `工具调用`）。"
-  (or (getf (chat-tool-presentation tool-name) :title)
-      (cdr (assoc tool-name +chat-tool-display-titles+ :test #'string-equal))
-      "工具调用"))
-
-(defun chat-message-display-title (message)
-  "这条过程行的标题：推理写「思考」；工具行按工具名给（Bash / 读取 / 编辑……）；别的
-按它原来的说法（中间叙述 / 出错 / 打断……，见 CHAT-MESSAGE-FOLD-LABEL）。"
-  (case (chat-message-kind message)
-    (:reasoning "思考")
-    ((:tool-call :tool-result) (chat-tool-display-title (chat-message-tool-name message)))
-    (t (chat-message-fold-label message))))
-
 (defun chat-message-default-fold-p (message &key running)
   "这条消息要不要**默认**折成一行摘要。
 
@@ -261,11 +151,6 @@ CHAT-TOOL-DISPLAY-CATEGORY）；模型提问是 `:question`（IconQuestionOutlin
 单列一个名字是因为 CHAT-TRANSCRIPT-ITEMS 读起来是「把可折的相邻项并起来」。RUNNING 为真
 时返回 NIL（本回合的过程项不并串）。"
   (chat-message-default-fold-p message :running running))
-
-(defun chat-message-process-p (message &key running)
-  "旧名字；现在等同于 CHAT-MESSAGE-FOLDABLE-P（规则已从「只并过程内容」扩大成「并所有
-要折的东西」，见文件头）。留着只为不弄坏旧脚本。"
-  (chat-message-foldable-p message :running running))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 助手正文之间的那一串过程内容并成一个折叠块
@@ -434,17 +319,6 @@ CHAT-MERGE-TOOL-RESULTS）。收尾才回到并串规则，把本回合的过程
                                       (t message)))
                                   tail)
                           (group tail)))))))
-
-(defun chat-process-kind-label (message)
-  "一串过程内容报总账时，这条算哪一类（工具结果不分对错，都并进「工具结果」一档）。
-
-**总账文案本身已照 DSH 默认改成只报工具调用数/消息数/subagent 数**（见
-CHAT-PROCESS-GROUP-SUMMARY），这个 label 只在「一组里只有一类」的旧式单条摘要里还用得到。"
-  (case (chat-message-kind message)
-    (:reasoning "思考")
-    (:tool-call "工具调用")
-    (:tool-result "工具结果")
-    (t (chat-message-fold-label message))))
 
 (defun chat-process-group-summary (messages &key usage)
   "一串要折的内容（不止一条）那一行的文案，照 DSH 默认的笔法（见它 TurnProcessNodeView 与

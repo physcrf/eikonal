@@ -77,5 +77,22 @@
     (check "text-buffer 的内容编辑仍前进 revision"
            (> (revision buffer) 1))))
 
+;;; --- text-buffer 视图装饰的缓存信号 -----------------------------------------
+;;; 直接 document-add-annotation 走视图态修正时 revision 不动；装饰写入口
+;;; add-decoration 还必须推进 decoration-change serial，让视图缓存失效。
+(let* ((buffer (eikonal.buffer:make-empty-text-buffer)))
+  (eikonal.document:document-insert
+   buffer (eikonal.document:make-document-position 0 0)
+   (list (eikonal.document:make-text-run "abc")))
+  (let ((seen (eikonal.buffer:decoration-change-serial buffer)))
+    (eikonal.buffer:add-decoration
+     buffer 0 0 0 2 (list :probe :view))
+    (multiple-value-bind (line serial)
+        (eikonal.buffer:consume-decoration-change buffer seen)
+      (declare (ignore line))
+      (check "text-buffer add-decoration 推进缓存 serial"
+             (not (eql seen serial))
+             (format nil "~d -> ~s" seen serial)))))
+
 (format t "~&@@@ IN1 注解 revision：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (uiop:quit (if (zerop *failures*) 0 1))

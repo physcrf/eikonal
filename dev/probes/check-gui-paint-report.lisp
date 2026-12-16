@@ -135,7 +135,10 @@ mark and CAPTURE-MIRROR-FRAME stages exactly the dirty region."
     ;; 先把还没推的整窗脏区推掉（这次 capture 会记一条整帧 present），再清记录器，
     ;; 否则那条整帧 present 会盖住后面的窄带。
     (when mirror
-      (ignore-errors (eikonal.clim.sdl2::capture-mirror-frame mirror)))
+      (ignore-errors
+        (funcall (eikonal.editor.platform::%sdl-backend-function
+                  "CAPTURE-MIRROR-FRAME" mirror)
+                 mirror)))
     (eikonal.clim.render:paint-recorder-clear)
     (eikonal.editor.surface:paint-trace-clear)
     (eikonal.editor.surface::record-paint-event frame pane :refresh :probe-band
@@ -172,7 +175,10 @@ mark and CAPTURE-MIRROR-FRAME stages exactly the dirty region."
         ;; 先把首帧留下的整窗脏区推掉（stage 一次），否则它会把后面那条窄带
         ;; 并成整窗，测不出「只标了那条带」。
         (when mirror
-          (ignore-errors (eikonal.clim.sdl2::capture-mirror-frame mirror)))
+          (ignore-errors
+            (funcall (eikonal.editor.platform::%sdl-backend-function
+                      "CAPTURE-MIRROR-FRAME" mirror)
+                     mirror)))
         ;; 记录器默认关：先读一次，再显式开。
         (let ((before (cl-user::probe-report frame)))
           (cl-user::probe-report frame :enable t)
@@ -198,7 +204,9 @@ mark and CAPTURE-MIRROR-FRAME stages exactly the dirty region."
                    (progn
                      (when mirror
                        (ignore-errors
-                         (eikonal.clim.sdl2::capture-mirror-frame mirror)))
+                         (funcall (eikonal.editor.platform::%sdl-backend-function
+                                   "CAPTURE-MIRROR-FRAME" mirror)
+                                  mirror)))
                      (let* ((session (eikonal.editor.surface:document-surface-session pane))
                             (state (and session
                                         (eikonal.base:session-view-state session))))

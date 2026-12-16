@@ -28,17 +28,12 @@
 ;;;
 ;;;   <状态目录>/chats/<工作区>/<会话 id>.sexp    一条对话一个文件（版本 2）
 ;;;   <状态目录>/chats/<工作区>/workspace.sexp    这个工作区的挂载记录（锚点 + 当前会话）
-;;;   <状态目录>/chats.lisp                       旧版单文件（只读；不再写，旧安装的导入入口）
 ;;;
 ;;; `<工作区>` 是「可读 slug + 路径哈希」，例如 `local-projects-7c3a91e2`：人能一眼看出是
 ;;; 哪个目录，哈希保证不同路径（哪怕目录名相同）落进不同目录。规则见
 ;;; CHAT-WORKSPACE-KEY。没有锚点的会话（审计、临时会话）落在 `chats/scratch/`。
 ;;;
-;;; 旧的两代扁平布局仍然能读（只读，不再产生新的）：
-;;;
-;;;   chats/<会话 id>.lisp        版本 2 的扁平文件（分层之前那一版），读到就搬进工作区；
-;;;   chats.lisp                  版本 1 的单文件（更早那一版），整份读进内存后由下一次
-;;;                               保存按工作区写开。
+;;; 旧的两代扁平布局（`chats/<会话 id>.lisp`、`chats.lisp`）已不再读取。
 ;;;
 ;;; 写出去的是 `:state` 原样（跑着的回合就以 `:running` 落盘）—— 恢复时据此判「上次被打
 ;;; 断了」。什么时候存见 `CHAT-STORE-NOTE-CHANGE` 与 CHAT.LISP 里的几处调用。
@@ -149,8 +144,8 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
   (let* ((anchor (getf plist :anchor))
          (id (getf plist :id))
          (name (getf plist :backend)))
-    ;; 旧版单文件里的记录可能没有 :ID；让 MAKE-CHAT-SESSION 生成一个。只有
-    ;; **显式写了**不安全 id 才拒绝（防路径穿越）。
+    ;; 记录可能没有 :ID；让 MAKE-CHAT-SESSION 生成一个。只有**显式写了**
+    ;; 不安全 id 才拒绝（防路径穿越）。
     (when (and id (not (chat-session-id-safe-p id)))
       (error "会话 id 不合法，拒绝读取：~s" id))
     (let ((session (make-chat-session
@@ -247,7 +242,7 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
 (defparameter +chat-store-message-text-limit+ (* 16 1024)
   "一条消息正文落盘时的上限（**字符数**，16384）。超出就在后面接一个明确的截断标记。
 
-为什么是 16K：工具结果动辄几万字，落一份完整的进 chats.lisp 只会让文件无界长；16K 足够
+为什么是 16K：工具结果动辄几万字，落一份完整的进会话文件只会让文件无界长；16K 足够
 保留「这条工具干了什么」的来龙去脉，真要全文还有会话本身（内存里没截）。")
 
 (defun chat-store-truncate-text (text)
@@ -375,8 +370,8 @@ A workspace's `workspace.sexp' is (re)written whenever one of its sessions was
 written, or when the record is still missing — so the record's `:current' follows
 whatever the registry calls current for that anchor.
 
-This always writes the per-session store: the old version-1 `chats.lisp' mirror is
-read for migration but never written anymore.
+This always writes the per-session store; the retired version-1 `chats.lisp'
+layout is not read or written anymore.
 "
   (when (and (not *chat-store-loading-p*) (all-chat-sessions))
     (bt:with-lock-held (*chat-store-lock*)

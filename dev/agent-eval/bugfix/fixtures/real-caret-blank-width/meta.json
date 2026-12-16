@@ -1,0 +1,15 @@
+{
+  "id": "real-caret-blank-width",
+  "kind": "repo",
+  "mode": "repair",
+  "timeout": 300,
+  "check": "check.sh",
+  "requires_repo": true,
+  "base_commit": "c03fa56a",
+  "probe": "dev/probes/check-blank-caret-width.lisp",
+  "note": "Real caret regression: current working-tree support with bug.patch reintroducing the blank-caret width bug (stream-character-width); parent/base state is red and the current tree is green.",
+  "overlay_current": true,
+  "patches": [
+    "bug.patch"
+  ]
+}

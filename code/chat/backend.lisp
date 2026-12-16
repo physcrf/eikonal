@@ -2,6 +2,8 @@
 ;;; 会话类型见 SESSION.LISP，回合驱动见 TURN.LISP。
 (cl:in-package #:eikonal.chat)
 
+(declaim (ftype (function () t) chat-summary-shutdown))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 后端协议
 ;;; ---------------------------------------------------------------------------
@@ -98,6 +100,16 @@ SEND-CHAT-MESSAGE），按下 C-c C-c 的是命令线程。后端只收到一个
     (declare (ignore backend session))
     nil))
 
+(defgeneric chat-backend-compact (backend session)
+  (:documentation "手动压缩 SESSION 的模型侧上下文，即使还没到自动阈值。
+
+返回 `(values TEXT ERROR-P)`：TEXT 是给人看的结果（调用方记成一条系统消息），
+ERROR-P 为真表示没有压成。这是一个**模型请求**（生成摘要），调用方应放在后台
+线程里跑，不要让界面线程等。默认方法告诉调用方这个后端不支持。")
+  (:method ((backend chat-backend) session)
+    (declare (ignore backend session))
+    (values "这个后端不支持手动压缩上下文。" t)))
+
 (defgeneric chat-backend-reclaim-idle (backend &optional idle)
   (:documentation "拆掉后端手里**空着**的资源，返回拆掉的个数。
 
@@ -129,6 +141,8 @@ DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。�
 close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条消息与收尾记录都可能丢在
 拆到一半的 ctx 上。"
   (chat-store-save)
+  ;; 摘要线程不在会话/后端结构里，单独退出并 join；不然进程退出会留一条等队列的线程。
+  (ignore-errors (chat-summary-shutdown))
   ;; 1. 请求打断；2. 有限等待；3. 关会话；4. 拆后端。
   (dolist (session (all-chat-sessions))
     (when (eq (chat-session-state session) :running)
@@ -248,4 +262,3 @@ CHAT-BACKEND-SEND 取走一条；脚本空了就回到 echo 行为。脚本可�
                              (or next (format nil "echo: ~a" prompt))))))
 
 (register-chat-backend (make-instance 'echo-chat-backend))
-

@@ -1,10 +1,10 @@
 {
-  "total": 23,
+  "total": 18,
   "by_file": {
     "code/focus/manager.lisp": 2,
     "code/focus/packages.lisp": 1,
     "code/focus/tests.lisp": 4,
-    "code/focus/transaction.lisp": 10,
+    "code/focus/transaction.lisp": 5,
     "code/gui/clim-esa/focus-modal-manager.lisp": 1,
     "code/gui/clim-esa/focus-pane-manager.lisp": 1,
     "code/gui/clim-esa/platform-ui.lisp": 4

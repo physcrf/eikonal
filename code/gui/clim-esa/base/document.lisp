@@ -255,13 +255,10 @@ plus a decoration, so its own extension looks it up from the decoration instead.
         (doc:make-document-position 0 0)
         (doc:document-end-position buffer))
        nodes)
-      ;; 装饰/注解按源缓冲区整体覆盖：重读的是盘上那份，旧视图状态不该残留。
-      ;; text-buffer 的变更状态是 decorations，tree document 的是 annotations。
-      (if (typep buffer 'base:text-buffer)
-          (setf (doc:document-change-state buffer)
-                (doc:document-change-state source))
-          (setf (doc:document-annotations buffer)
-                (doc:document-annotations source)))
+      ;; span 唯一存储是 annotations（decorations 只是投影）；重读的是盘上那份，
+      ;; 旧视图状态不该残留。
+      (setf (doc:document-annotations buffer)
+            (doc:document-annotations source))
       ;; The cursor is a document position and is not clamped by a whole-table
       ;; replacement: an old index/offset can fall outside the new nodes.  The old
       ;; revert path erased first (which put point at 0:0); keep the same "start at

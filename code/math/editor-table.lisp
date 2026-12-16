@@ -47,6 +47,9 @@
     (formula-cut-subexpression    ((#\w :control)))
     (formula-paste-subexpression  ((#\y :control)))
     (formula-fraction             ((#\f :meta)))
+    (formula-negate               ((#\n :meta)))
+    (formula-above                ((#\a :meta)))
+    (formula-below                ((#\b :meta)))
     (formula-table                ((#\t :meta)))
     (formula-square-root          ((#\s :meta))))
   "Command -> gesture list for the formula-editing command table.

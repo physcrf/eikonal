@@ -1,0 +1,12 @@
+{
+  "id": "doc-read-image",
+  "kind": "document",
+  "mode": "document",
+  "page": "page.eikon",
+  "timeout": 600,
+  "check": "check.sh",
+  "note": "Document-mode fixture: read_image must be used and the answer must name red and blue.",
+  "check_args": [
+    "{result}"
+  ]
+}

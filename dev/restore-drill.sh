@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 恢复演练（Q1-B3）：在一块干净目录 + 干净 HOME 里，把 documentation/restore-drill.md
-# 那套步骤脚本化跑一遍，记下每步耗时与卡点。
+# 恢复演练（Q1-B3）：在一块干净目录 + 干净 HOME 里，把下面这套恢复步骤
+# 脚本化跑一遍，记下每步耗时与卡点。
 #
 #   dev/restore-drill.sh            # 跑；日志落 dev/.restore-drill.log
 #   dev/restore-drill.sh --keep     # 跑完不删演练目录（进去看现场）
@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
 done
 
 steps=(
-    "0 依赖检查（sbcl/sdl2/字体/git/curl）"
+    "0 依赖检查（sbcl/sdl3/字体/git/curl）"
     "1 复制三个 checkout 到干净目录"
     "2 干净 HOME 里装 Quicklisp"
     "3 EIKONAL_RUN=0 ./run.sh（从零编译）"
@@ -69,12 +69,11 @@ run_steps() {
     command -v sbcl >/dev/null 2>&1 || { note_blocker "没有 sbcl"; missing=1; }
     command -v git >/dev/null 2>&1 || { note_blocker "没有 git"; missing=1; }
     command -v curl >/dev/null 2>&1 || { note_blocker "没有 curl"; missing=1; }
-    sdl2-config --version >/dev/null 2>&1 \
-        || pkg-config --modversion sdl2 >/dev/null 2>&1 \
-        || { note_blocker "没有 SDL2（sdl2-config/pkg-config 都问不到）"; missing=1; }
+    pkg-config --atleast-version=3.4.2 sdl3 >/dev/null 2>&1 \
+        || { note_blocker "没有 SDL3 >= 3.4.2（pkg-config 问不到）"; missing=1; }
     fc-match "Noto Sans CJK SC" >/dev/null 2>&1 || note_blocker "fontconfig 找不到 Noto Sans CJK"
     say "  sbcl=$(sbcl --version 2>/dev/null | sed 's/^SBCL //')"
-    say "  sdl2=$(sdl2-config --version 2>/dev/null || pkg-config --modversion sdl2 2>/dev/null)"
+    say "  sdl3=$(pkg-config --modversion sdl3 2>/dev/null)"
     [ "$missing" = 1 ] && { say "=== 依赖缺失，演练无法继续 ==="; return 1; }
     step_seconds[0]=$(( $(date +%s) - step_start ))
 

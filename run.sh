@@ -2,7 +2,7 @@
 # Build eikonal against the local CLIM checkout.
 #
 #   ./run.sh                          # 默认：开窗 + harness 标准档 + 自开发回路
-#                                     #   动作空间 runtime-dev（合并后 22 个平台工具）
+#                                     #   动作空间 runtime-dev（合并后 24 个平台工具）
 #   ./run.sh --lite                   # 自开发回路 + runtime-dev-lite（7 个常用工具）
 #   ./run.sh --full                   # 显式要求完整 runtime-dev（默认已开，幂等）
 #   ./run.sh --no-dev                 # 关自开发回路（socket / live 提升 / 运行时写；
@@ -51,9 +51,9 @@ here=$(cd "$(dirname "$self")" && pwd)
 : "${DISPLAY:=:0}"
 export DISPLAY
 
-# 剪贴板：这套 SDL2 的 Wayland 后端写不进系统剪贴板（另开客户端读回来是空的，
-# XWayland 也看不到），X11 驱动正常（2026-11-17 实测）。Wayland 会话里有 DISPLAY
-# 时默认走 x11；想用原生 Wayland 就显式 `SDL_VIDEODRIVER=wayland ./run.sh`。
+# 剪贴板：SDL2 的 Wayland 后端曾写不进系统剪贴板（2026-11-17 实测，X11 正常）；
+# 默认 SDL3 仍保留这条 X11 优先规则。想用原生 Wayland 就显式
+# `SDL_VIDEODRIVER=wayland ./run.sh`。
 if [ -z "${SDL_VIDEODRIVER:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${DISPLAY:-}" ]; then
     SDL_VIDEODRIVER=x11
     export SDL_VIDEODRIVER
@@ -101,8 +101,8 @@ if [ -z "${EIKONAL_DIRECTORY:-}" ]; then
     *) EIKONAL_DIRECTORY=$invocation_dir ;;
   esac
 fi
-# 包发现路径：默认**工作区根**（包是那里的同级 checkout：eikonal.markdown / .math /
-# .harness …），从一个别处的目录启动不该把包系统一起清空。默认目录与它不同（例如从
+# 包发现路径：默认**工作区根**（同级 checkout：eikonal.markdown / .latex / .pdf / .ebib /
+# .clim / .harness），从一个别处的目录启动不该把包系统一起清空。默认目录与它不同（例如从
 # ~/Notes/sf 启动）就把那个目录也捎上：发现只扫一层、只认带清单的包，代价可以忽略，
 # 而「EIKONAL_DIRECTORY 指向放着自己包的目录」的老用法照旧能发现包。显式
 # EIKONAL_PACKAGE_PATH 一律优先。
@@ -137,7 +137,7 @@ case "${EIKONAL_DEV:-1}" in
   0|no|off|false) dev_mode=0 ;;
   *) dev_mode=1 ;;
 esac
-# 默认走完整 runtime-dev（2026-12-05 用户要求；合并后 22 个平台工具），并把委派
+# 默认走完整 runtime-dev（2026-12-05 用户要求；合并后 24 个平台工具），并把委派
 # 管理工具与 workflow-plan 挂上；--lite 切回 7 个常用工具的 lite 档。
 full_mode=1
 open_file=

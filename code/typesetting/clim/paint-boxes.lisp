@@ -238,13 +238,27 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
       (let ((offset-y (if (typep child 'eikonal.typesetting:line-box)
                           0
                           (box-offset-y child))))
-        (eikonal.typesetting:paint-box
-         (typeset-painter-subpainter
-          painter
-          :x (+ x (eikonal.typesetting:box-x child))
-          :y (+ y offset-y)
-          :baseline (typeset-painter-baseline painter))
-         child))))
+        ;; **块内也要按可见带剪**：代码块整块在 layout 里只占一行，外层
+        ;; `%PAINT-LINE-P` 只能整行放行；不在这里过滤，240 行代码的块每按一次
+        ;; 方向键都会走完所有行的 text-box 绘制（实测 4080 个/步）。带是流坐标，
+        ;; 子行的顶 = 块顶 + 行自己的 Y（非行盒用 BOX-OFFSET-Y，与上面的遍历一致）。
+        (let* ((child-top (+ y offset-y
+                             (if (typep child 'eikonal.typesetting:line-box)
+                                 (eikonal.typesetting:line-box-y child)
+                                 0)))
+               (child-bottom (+ child-top
+                                (eikonal.typesetting:box-height child)
+                                (eikonal.typesetting:box-depth child))))
+          (when (or (null *paint-clip-band*)
+                    (and (< child-top (cdr *paint-clip-band*))
+                         (> child-bottom (car *paint-clip-band*))))
+            (eikonal.typesetting:paint-box
+             (typeset-painter-subpainter
+              painter
+              :x (+ x (eikonal.typesetting:box-x child))
+              :y (+ y offset-y)
+              :baseline (typeset-painter-baseline painter))
+             child))))))
   box)
 
 (defmethod eikonal.typesetting:paint-box

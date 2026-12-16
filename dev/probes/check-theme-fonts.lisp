@@ -199,7 +199,7 @@
                       (ignore-errors
                         (eikonal.clim:frame-standard-input *frame*))))))
        (sleep 0.5)
-       ;; frame 前启用主题：创建出来的窗格就应该已经是 :CHAT / :CHAT-CODE。
+       ;; frame 前启用主题：创建出来的窗格就应该已经是 :CHAT / :CHAT-CODE / :UI。
        (let* ((input (ignore-errors (eikonal.editor.chat::frame-chat-input *frame*)))
               (minibuffer (eikonal.clim:frame-standard-input *frame*))
               (infos (panes-of-type 'eikonal.editor.base::info-pane))
@@ -215,12 +215,12 @@
                 (eq :chat (text-style-family-of-pane input)))
          (check "frame 前启用主题：聊天实时窗格是 :CHAT"
                 (eq :chat (text-style-family-of-pane live)))
-         (check "frame 前启用主题：迷你缓冲是 :CHAT-CODE"
-                (eq :chat-code (text-style-family-of-pane minibuffer)))
-         (check "frame 前启用主题：底栏是 :CHAT-CODE"
+         (check "frame 前启用主题：迷你缓冲是 :UI"
+                (eq :ui (text-style-family-of-pane minibuffer)))
+         (check "frame 前启用主题：底栏是 :UI"
                 (and infos
                      (every (lambda (pane)
-                              (eq :chat-code (text-style-family-of-pane pane)))
+                              (eq :ui (text-style-family-of-pane pane)))
                             infos)))
          (check "frame 前启用主题：聊天转录 view profile 是 :CHAT"
                 (and session
@@ -245,13 +245,13 @@
          (check "运行中启用主题：聊天输入框换到 :CHAT"
                 (eq :chat (text-style-family-of-pane input))
                 (list :family (text-style-family-of-pane input)))
-         (check "运行中启用主题：迷你缓冲换到 :CHAT-CODE"
-                (eq :chat-code (text-style-family-of-pane minibuffer))
+         (check "运行中启用主题：迷你缓冲跟界面族 :UI"
+                (eq :ui (text-style-family-of-pane minibuffer))
                 (list :family (text-style-family-of-pane minibuffer)))
-         (check "运行中启用主题：底栏换到 :CHAT-CODE"
+         (check "运行中启用主题：底栏跟界面族 :UI"
                 (and infos
                      (every (lambda (pane)
-                              (eq :chat-code (text-style-family-of-pane pane)))
+                              (eq :ui (text-style-family-of-pane pane)))
                             infos))
                 (list :families (mapcar #'text-style-family-of-pane infos)))
          (check "运行中启用主题：聊天转录 view profile 是 :CHAT"

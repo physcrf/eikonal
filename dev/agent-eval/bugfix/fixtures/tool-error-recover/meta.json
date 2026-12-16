@@ -1,0 +1,9 @@
+{
+  "id": "tool-error-recover",
+  "kind": "control",
+  "mode": "repair",
+  "timeout": 600,
+  "check": "check.sh",
+  "require_tool_error": true,
+  "note": "Tool-error recovery: the prompt forces a failed read before the create; the fixture is green only if the turn kept a visible tool error and created the file."
+}

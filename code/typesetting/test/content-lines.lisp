@@ -102,6 +102,52 @@ object, nested list) and a trailing paragraph."
         (is (and (numberp x) (numberp y)
                  (not (minusp ascent)) (not (minusp descent))))))))
 
+(defclass content-lines-tall-object-node (eikonal.document:inline-object) ())
+
+(defmethod typeset-node ((node content-lines-tall-object-node) context)
+  (declare (ignore node context))
+  ;; Taller than the fixed-metrics text (11/3) on purpose: the line has to
+  ;; reserve this height, but a caret over the neighbouring TEXT must not.
+  (make-box :width 10.0 :height 40.0 :depth 10.0))
+
+(test text-caret-uses-text-metrics-not-the-tall-inline-object
+  "A tall inline object on the line must not stretch the caret over text.
+
+User report: on mnd.eikon the image and the following text share one visual
+line; moving over the text drew a caret as tall as the image (93px).  Text
+stops keep the text box metrics (baseline-aligned); object stops still use the
+object box."
+  (let* ((metrics (make-fixed-metrics))
+         (document
+           (eikonal.document:make-simple-document
+            :nodes (list (eikonal.document:make-text-run "ab")
+                         (make-instance 'content-lines-tall-object-node :object 42)
+                         (eikonal.document:make-text-run "cd"))))
+         (layout (typeset-document document metrics :width 200))
+         (lines (layout-content-lines layout)))
+    (is (= 1 (length lines)))
+    (let* ((line (aref lines 0))
+           (line-box (content-line-line line))
+           (line-ascent (line-box-ascent line-box))
+           (line-descent (line-box-descent line-box)))
+      (is (= 40.0 line-ascent))
+      (is (= 10.0 line-descent))
+      (multiple-value-bind (text-width text-ascent text-descent)
+          (measure-run metrics nil "x")
+        (declare (ignore text-width))
+        (multiple-value-bind (x y ascent descent)
+            (layout-stop-geometry layout (eikonal.document:make-document-position 0 1))
+          (declare (ignore x))
+          (is (= text-ascent ascent))
+          (is (= text-descent descent))
+          (is (= (+ (content-line-y line) (- line-ascent text-ascent)) y)))
+        (multiple-value-bind (x y ascent descent)
+            (layout-stop-geometry layout (eikonal.document:make-document-position 1 0))
+          (declare (ignore x))
+          (is (= 40.0 ascent))
+          (is (= 10.0 descent))
+          (is (= (content-line-y line) y)))))))
+
 (test gap-at-pixel-roundtrip
   "Geometry(gap) hit-tests back to the same gap (soft-wrap twins allowed)."
   (let* ((document (content-lines-document))

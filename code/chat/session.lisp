@@ -31,6 +31,12 @@
    (%message-lock :initform (bt:make-lock "eikonal chat session messages")
                   :reader chat-session-message-lock)
    (%state :initform :idle :accessor chat-session-state)
+   ;; 手动压缩上下文的后台任务正在跑。它不属于一个模型回合（没有用户消息、
+   ;; 没有 turn/end），所以不能拿 :RUNNING 冒充；但这段时间不能开新回合：
+   ;; harness 的 compaction 在 agent 的 maintenance 阶段跑，此时发送会被排队，
+   ;; run-turn 却按同步回合返回，界面会以为这一轮已经结束。CHAT-BEGIN-TURN
+   ;; 因此把它和 :RUNNING 一样挡住。
+   (%compacting-p :initform nil :accessor chat-session-compacting-p)
    ;; 回合代际：每开一个回合加一。看门狗在别的线程上跑，收尾时若后端还有回合没关，
    ;; 它会继续盯；下一回合开始后旧看门狗的 progress 闭包已经过时，代际对不上就不该
    ;; 再往会话里写「这一回合卡住」。见 WATCHDOG.LISP 的 TURN-SERIAL。

@@ -225,6 +225,15 @@ VIEW-LOCATION-GEOMETRY / 命中都只排可见行；前缀高度缓存按 CACHE-
   (setf (picker-model-query model) (or query ""))
   (picker-refilter model))
 
+(defun picker-set-source (model source)
+  "替换 MODEL 的未过滤 SOURCE，并按当前 QUERY 重新过滤。
+
+给 prompt/session 适配用：source 可以随过滤结果重建，picker 仍负责游标/滚动。
+"
+  (setf (slot-value model 'source) source)
+  (picker-refilter model)
+  model)
+
 (defun picker-type-ahead (model character)
   "把 CHARACTER 接到 query 后并重过滤（type-ahead 不是 cursor 状态）。"
   (picker-set-query model (concatenate 'string (picker-model-query model)
