@@ -434,10 +434,17 @@ path; the text style is applied by a STYLED noad around the field."
             (list right))))
 
 (defmethod typeset-node ((node math-delimiter) &optional path path-p)
-  (let ((arguments (node-arguments node)))
-    (append (list (tex:left-noad (fence-delimiter (first arguments))))
+  (let* ((arguments (node-arguments node))
+         (fixed (fourth arguments))
+         (left (tex:left-noad (fence-delimiter (first arguments))))
+         (right (tex:right-noad (fence-delimiter (third arguments)))))
+    ;; N-INFO 1 = 固定尺寸定界符：mlist 第二遍不拿内容高度给它定大小。
+    (when fixed
+      (setf (tex:n-info left) 1
+            (tex:n-info right) 1))
+    (append (list left)
             (typeset-argument arguments 1 path path-p)
-            (list (tex:right-noad (fence-delimiter (third arguments)))))))
+            (list right))))
 
 (defmethod typeset-node ((node math-left-delimiter) &optional path path-p)
   (let ((arguments (node-arguments node)))

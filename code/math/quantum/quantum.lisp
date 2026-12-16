@@ -14,6 +14,10 @@
 (defun %fenced (open content close)
   (delim open content close))
 
+(defun %fenced-fixed (open content close)
+  "定尺寸的括号组：定界符字形（比正文里的 ⟨ 更高、贴得更紧），但不随内容长高。"
+  (delim open content close t))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Dirac 记号
 ;;; ---------------------------------------------------------------------------
@@ -45,15 +49,16 @@
 (defun expval* (operator &optional state)
   "EXPVAL 的星号变体（physics 的 \\expval*）。
 
-尖括号用固定大小的符号原子（⟨ … ⟩），高度不随内容改变；非星号版用 DELIM，
-括号会按内容高度自适应。"
-  (%seq #\⟨
-        (if state
-            ;; 固定在符号层的竖线：没有 \\left…\\right 包裹时 \\middle 不合法，
-            ;; 所以星号版用普通竖线原子。
-            (%seq state #\| operator #\| state)
-            operator)
-        #\⟩))
+尖括号用定界符小字形（\\langle … \\rangle），但尺寸固定、不随内容长高；非星号版
+用 \\left … \\right 那一对，会按内容高度自适应。以前这里排的是正文字符
+⟨ … ⟩：那个字形又矮又宽，括号和内容之间空得大（用户 2026-12-16 报）。"
+  (%fenced-fixed "langle"
+                 (if state
+                     ;; \\middle 只在 \\left…\\right 里合法；定尺寸组没有 \\left，
+                     ;; 所以竖线用普通的 MID，也是定界符字形。
+                     (%seq state (mid "|") operator (mid "|") state)
+                     operator)
+                 "rangle"))
 
 (defun ev (operator &optional state)
   "physics 的 \\ev：EXPECTATION-VALUE 的别名；可省略 STATE（⟨A⟩）。"

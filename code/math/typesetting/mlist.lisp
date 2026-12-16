@@ -1197,15 +1197,22 @@ tex.web 的 mlist_to_hlist 是按「`\\left` 到 `\\right` 之间」的内容给
                ((:left :right :mid)
                 ;; 这一对定界符按自己那一段内容的最高/最深定大小；`:MID` 属于当前
                 ;; 这一组，用同一对数字。
-                (let ((maxima
-                        (case (n-type q)
-                          (:left
-                           (multiple-value-bind (group-h group-d)
-                               (%fence-group-maxima q)
-                             (push (cons group-h group-d) fence-maxes)
-                             (cons group-h group-d)))
-                          (:right (or (pop fence-maxes) (cons 0 0)))
-                          (t (or (first fence-maxes) (cons 0 0))))))
+                 (let* ((fixed (eql (n-info q) 1))
+                        ;; 固定尺寸定界符（(delim L C R t) / \expval*）：不按内容
+                        ;; 高度长高，只用最小字形；分组栈照常压/弹，保证配对不错位。
+                        (maxima
+                          (case (n-type q)
+                            (:left
+                             (multiple-value-bind (group-h group-d)
+                                 (%fence-group-maxima q)
+                               (let ((m (if fixed (cons 0 0) (cons group-h group-d))))
+                                 (push m fence-maxes)
+                                 m)))
+                            (:right
+                             (let ((top (pop fence-maxes)))
+                               (if fixed (cons 0 0) (or top (cons 0 0)))))
+                            (t (if fixed (cons 0 0)
+                                   (or (first fence-maxes) (cons 0 0)))))))
                   (setf noad-class
                         (make-left-right q style (cdr maxima) (car maxima)))))
                (t (setf noad-class 0)))

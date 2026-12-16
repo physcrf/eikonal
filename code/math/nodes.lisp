@@ -249,7 +249,7 @@
     ;; content argument (1), (left/right L C) one (1), (mid L) none, and a
     ;; reference's label (0) is metadata.  Without these entries arrows stopped
     ;; on the delimiter keyword (a leaf with no box) before reaching the cell.
-    ("DELIM" . (0 2)) ("LEFT" . (0)) ("RIGHT" . (0)) ("MID" . (0))
+    ("DELIM" . (0 2 3)) ("LEFT" . (0)) ("RIGHT" . (0)) ("MID" . (0))
     ("REF" . (0)) ("SPACING" . (0))
     ("BIG" . (0)))
   "head 名 -> 不属于用户内容、但仍在路径参数里占位的下标。
@@ -551,11 +551,15 @@ MC1c 起它同时服务 list 与节点形态，head 大小写不敏感。这里�
   (make-instance 'math-fence
                  :arguments (list (%keyword kind) (ensure-formula-node content))))
 
-(defun delim (left content right)
+(defun delim (left content right &optional fixed)
+  "定界符组。FIXED 非空时括号用最小字形、不随内容长高（TeX 的 `\\langle … \\rangle`
+而不是 `\\left\\langle … \\right\\rangle`）。"
   ;; 定界符名字保留原样（lbrace / |(| / :paren）：FENCE-DELIMITER 按符号/关键字
   ;; 的拼法查表，强制转 keyword 会把 lbrace 变成 Lbrace 而查不到。
   (make-instance 'math-delimiter
-                 :arguments (list left (ensure-formula-node content) right)))
+                 :arguments (if fixed
+                                (list left (ensure-formula-node content) right fixed)
+                                (list left (ensure-formula-node content) right))))
 
 (defun left (kind &optional content)
   (make-instance 'math-left-delimiter
@@ -1178,9 +1182,11 @@ MC1d 会给变量一个持久包；在那之前，视图符号必须落在旧代
      (list 'fence (first (node-arguments node))
            (%view (second (node-arguments node)))))
     (math-delimiter
-     (list 'delim (first (node-arguments node))
-           (%view (second (node-arguments node)))
-           (third (node-arguments node))))
+     (let ((arguments (node-arguments node)))
+       (append (list 'delim (first arguments)
+                     (%view (second arguments))
+                     (third arguments))
+               (when (fourth arguments) (list (fourth arguments))))))
     (math-left-delimiter
      (list 'left (first (node-arguments node))
            (%view (second (node-arguments node)))))
