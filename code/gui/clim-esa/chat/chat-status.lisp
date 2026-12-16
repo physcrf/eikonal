@@ -105,15 +105,17 @@ CONTEXT 是 `(:USED N :WINDOW M)`，可由后端附带 `:COMPACT-THRESHOLD-PERCE
   "状态行还没有任何回合数据时显示的灰色操作提示（不是状态本身；见 DISPLAY-CHAT-STATUS）。")
 
 (defparameter +chat-status-whale-drop+
-  (chat-icon-baseline-drop)
+  (max 0 (1- (chat-icon-baseline-drop)))
   "状态行鲸鱼在「窗格垂直居中」之外再往下挪多少像素。
-
-跟其他行首图标一样只挪方框的 11%（CHAT-ICON-BASELINE-DROP，18px 方框约 2px）。
 
 原来是 0.28（18px 方框约 5px），来自 2026-11-04「折叠行图标都略微靠上，包括鲸鱼尾巴」。
 2026-12-15 用户报「思考的时候，鲸鱼尾巴的位置有点靠下」：鲸鱼墨迹（APNG/SVG 的上下留白
 并不对称）比方框矮，多出来的那 3px 让整条尾巴压到状态行正文的基线下面。收回到与图标
-同一条基线。")
+同一条基线。
+
+2026-12-16 用户仍报「稍微靠下了一点」：状态行正文（18pt）的视觉墨迹中心比方框中心高，
+行首图标那条基线（CHAT-ICON-BASELINE-DROP，方框的 11%）已经把方框压到正文中线以下；
+鲸鱼比对称线稿再少沉 1px 才落在同一视觉中线上。")
 
 (defparameter +chat-status-icon-gap+ (round (* 10 *ui-scale*))
   "跑着时鲸鱼方框与「深度求索中」之间留多少像素。

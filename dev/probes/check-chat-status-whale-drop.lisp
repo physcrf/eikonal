@@ -27,10 +27,13 @@
 
 (let* ((box eikonal.editor.chat:+chat-icon-box+)
        (drop eikonal.editor.chat:+chat-status-whale-drop+)
-       (baseline (eikonal.editor.chat::chat-icon-baseline-drop)))
-  (check "鲸鱼下沉量 = 行首图标基线（不再额外往下压）"
-         (= drop baseline)
-         (format nil "drop=~d baseline=~d box=~d" drop baseline box))
+       (baseline (eikonal.editor.chat::chat-icon-baseline-drop))
+       (expected (max 0 (1- baseline))))
+  ;; 2026-12-16 用户仍报「稍微靠下了一点」：再少沉 1px 才落在状态行正文的视觉中线上。
+  (check "鲸鱼下沉量 = 行首图标基线 - 1px"
+         (= drop expected)
+         (format nil "drop=~d expected=~d baseline=~d box=~d"
+                 drop expected baseline box))
   (check "鲸鱼下沉量不超过方框的 12%"
          (<= drop (round (* box 0.12)))
          (format nil "drop=~d box=~d" drop box)))
