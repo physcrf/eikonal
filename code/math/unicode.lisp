@@ -50,14 +50,20 @@ cannot even name a letter for.")
 
 (defun fallback-font-available-p ()
   "Whether CLIM's truetype layer has a :FREE-SERIF family.  CLIM builds it
-from FreeSerif when the font is installed; all this does is look."
-  (let* ((package (find-package "EIKONAL.CLIM.TRUETYPE"))
-         (symbol (and package (find-symbol "*FAMILIES/FACES*" package))))
-    (and symbol
-         (boundp symbol)
-         (assoc (list +fallback-family+ :roman) (symbol-value symbol)
-                :test #'equal)
-         t)))
+from FreeSerif when the font is installed; all this does is look.  FreeSerif
+is an OpenType/CFF face on most systems, so the entry lives in
+*FREETYPE-FAMILIES/FACES* (the FreeType table) rather than in the zpb-ttf
+*FAMILIES/FACES*, and both tables are checked."
+  (let ((package (find-package "EIKONAL.CLIM.TRUETYPE")))
+    (when package
+      (flet ((has-family (name)
+               (let ((symbol (find-symbol name package)))
+                 (and symbol (boundp symbol)
+                      (assoc (list +fallback-family+ :roman)
+                             (symbol-value symbol) :test #'equal)
+                      t))))
+        (or (has-family "*FAMILIES/FACES*")
+            (has-family "*FREETYPE-FAMILIES/FACES*"))))))
 
 (defparameter *fallback-font-available-p* (fallback-font-available-p)
   "Whether :FREE-SERIF is offered, so that the generated table's :free-serif

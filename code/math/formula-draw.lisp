@@ -85,7 +85,7 @@ then carries the *grown* slot (\\sum is 80, its display design 88; \\bigcup is
              ;; and some of them need the second font: the families are
              ;; remembered per glyph.
              (when (and (fourth (assoc name *symbols-unicode* :test #'string=))
-                        *fallback-font-available-p*)
+                        (fallback-font-available-p))
                (setf (gethash (cons "cmr" unicode) *glyph-family*)
                      +fallback-family+)))
     ;; The cmr accent slots ((accent NAME x), see MATH-OBJECTS.LISP): plain.tex's

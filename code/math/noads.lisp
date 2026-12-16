@@ -273,7 +273,7 @@ their sources write the names (<bbb-N>, <frak-A>), while Lisp upcases symbols."
                    (list (char-noad class family code))))
                 ;; The generated table wanted a second font and it is not
                 ;; there: .notdef boxes are worse than the name.
-                ((and font (not *fallback-font-available-p*))
+                ((and font (not (fallback-font-available-p)))
                  (list (text-noad name)))
                 ;; Computer Modern has no glyph for it, but a text font has the
                 ;; character: draw that, with the metrics UNICODE.LISP installed.
