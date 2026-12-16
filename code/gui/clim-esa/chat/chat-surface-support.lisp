@@ -119,15 +119,19 @@
 
 (defmethod eikonal.editor.surface:document-surface-caret-moved
     ((pane eikonal.editor.chat:chat-transcript-surface-pane) direction)
-  "光标离开文档末尾就停跟底；「人在动」的时刻由默认方法记（`DOCUMENT-SURFACE-PANE`）。
+  "光标离开文档末尾就停跟底，回到文档末尾就恢复跟底；「人在动」的时刻由默认方法记。
 
 以前只有往**上**走才关 FOLLOW：下一次流式刷新仍把滚动条拉回底部，光标留在上面看不见，
 手感就是「按了上，画面又弹回去」（用户 2026-11-11 报）。但左右/下也会把光标移到旧行；
 只要它不在文档末尾，下一片流式刷新就不该把视图抢回底部，否则光标会随着刷新消失
-（用户 2026-11-24）。往下走不自动恢复跟底 —— 要跟底按 C-c C-f 或滚到底。"
+（用户 2026-11-24）。
+
+以前往下走也不自动恢复跟底（停跟底后只能按 C-c C-f 或滚到底）。用户 2026-12-16 要
+「光标回到页面末尾就自动开始跟随」：现在跟底开关就跟着「光标是否在文档末尾」走，回到
+末尾（按 ↓/End/翻回末尾）流式内容就重新自动跟进。"
   (declare (ignore direction))
-  (unless (chat-transcript-caret-at-end-p pane)
-    (setf (chat-transcript-surface-follow-p pane) nil))
+  (setf (chat-transcript-surface-follow-p pane)
+        (chat-transcript-caret-at-end-p pane))
   (call-next-method))
 
 ;;; ---------------------------------------------------------------------------
