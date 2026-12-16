@@ -612,6 +612,7 @@ doing so left every block (headings included) unpainted once the cache
 reported \"unchanged\" (2026-12-10: chapter titles disappeared while paragraph
 text stayed).
 "
+  (let ((painter (eikonal.typesetting.clim:line-box-child-painter painter box)))
   (if (and eikonal.typesetting.clim:*record-block-boxes*
            (typep box 'eikonal.typesetting:block-box))
       (let* ((path (eikonal.typesetting:block-box-path box))
@@ -635,7 +636,7 @@ text stayed).
             (eikonal.clim:bounding-rectangle* record)
           (eikonal.editor.base:present-node-segment
            pane path :block x1 y1 x2 y2)))
-      (eikonal.typesetting:paint-box painter box)))
+      (eikonal.typesetting:paint-box painter box))))
 
 (defun document-surface-paint-overlay (pane layout draw-y scroll pane-height)
   "视口级浮层（提问选择框）：按当前视口坐标直接画，不进入 retained content。

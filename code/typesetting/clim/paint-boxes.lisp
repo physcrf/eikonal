@@ -161,6 +161,24 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
      (+ baseline (eikonal.typesetting:box-depth box)))
     box))
 
+(defun line-box-child-painter (painter box)
+  "给行里的一个盒配上 painter：结构盒（VBOX/BLOCK-BOX/HBOX）把 painter 的 X 当自己的
+左沿，自己不另加 BOX-X —— 所以调用方要先把 BOX-X 算进 painter 的 X。叶盒（文字/对象）
+在自己的 PAINT-BOX 里加 BOX-X，不用动。
+
+`%SHIFT-LINE-X` 给整行（组右对齐、段首缩进、居中）挪的位移记在盒的 BOX-X 上；少了
+这一步，行里的块盒（结构化用户消息里的引用块/列表/代码块）会画回版面左缘：气泡在右、
+内容贴面板左边（用户 2026-12-16 报「结构化用户消息的蓝色气泡内容左对齐到面板边界」）。"
+  (if (or (typep box 'eikonal.typesetting:vbox)
+          (typep box 'eikonal.typesetting:hbox))
+      (typeset-painter-subpainter
+       painter
+       :x (+ (typeset-painter-x painter)
+             (eikonal.typesetting:box-x box))
+       :y (typeset-painter-y painter)
+       :baseline (typeset-painter-baseline painter))
+      painter))
+
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box eikonal.typesetting:line-box))
   "块里的行：按行自己的 y/ascent 设基线，再画行内盒。
@@ -173,11 +191,13 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
                       (eikonal.typesetting:line-box-ascent box))))
     (dolist (child (eikonal.typesetting:line-box-boxes box))
       (eikonal.typesetting:paint-box
-       (typeset-painter-subpainter
-        painter
-        :x (typeset-painter-x painter)
-        :y (+ (typeset-painter-y painter) line-y)
-        :baseline baseline)
+       (line-box-child-painter
+        (typeset-painter-subpainter
+         painter
+         :x (typeset-painter-x painter)
+         :y (+ (typeset-painter-y painter) line-y)
+         :baseline baseline)
+        child)
        child)))
   box)
 
@@ -333,5 +353,6 @@ WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底�
                                                          :y (+ y line-y)
                                                          :baseline baseline)))
                        (dolist (box (eikonal.typesetting:line-box-boxes line))
-                         (eikonal.typesetting:paint-box line-painter box)))))))))
+                         (eikonal.typesetting:paint-box
+                          (line-box-child-painter line-painter box) box)))))))))
   layout))

@@ -103,6 +103,7 @@
    #:typeset-painter-baseline
    #:make-typeset-painter
    #:typeset-painter-subpainter
+   #:line-box-child-painter
    #:paint-typeset-layout
    #:paint-typeset-text
    #:paint-typeset-object
