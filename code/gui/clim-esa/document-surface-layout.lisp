@@ -98,7 +98,12 @@
          (display-p (and (= (length nodes) 1)
                          (eq (doc:node-kind (first nodes)) :inline-object)
                          (eikonal.typesetting:typeset-display-object-p
-                          (doc:node-object (first nodes))))))
+                          (doc:node-object (first nodes)))))
+         ;; 段落级对齐：首节点（文本 run）属性里带 :ALIGN（:LEFT/:CENTER/:RIGHT）
+         ;; 时覆盖默认左对齐，页面里写作
+         ;; (make-text-run "…" :attributes (list :align :center))。
+         (align (let ((a (getf attributes :align)))
+                  (and (member a '(:left :center :right)) a))))
     (cond
       (display-p
        (list :align :center :align-width width
@@ -115,11 +120,14 @@
          (list :before (%px-of-ratio size (car ratios))
                :after (%px-of-ratio size (cdr ratios)))))
       (t
-       (list :before (%px-of-ratio
-                      size
-                      (if (document-surface-prose-base-p)
-                          (ui-prose-paragraph-gap)
-                          +document-paragraph-gap-ratio+)))))))
+       (let ((gap (%px-of-ratio
+                   size
+                   (if (document-surface-prose-base-p)
+                       (ui-prose-paragraph-gap)
+                       +document-paragraph-gap-ratio+))))
+         (if align
+             (list :align align :align-width width :before gap)
+             (list :before gap)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 布局缓存
@@ -459,6 +467,33 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                   (setf (base:view-state-scroll old-state)
                         (max 0 (- (document-surface-content-height-for layout pane)
                                   pane-height)))))
+              ;; 宽度变了（唤起/收起编辑面板、拖窗口）会重折行：旧像素滚动量在新版面上
+              ;; 指向完全不同的内容，显示的东西离光标很远（用户 2026-12-16 报「唤起编辑
+              ;; 面板后显示内容离光标很远，应该锚定在光标的位置」）。不在底部时按光标
+              ;; 锚定：光标在新版面里仍停在同一屏幕高度。
+              (when (and old-layout old-state old-scroll
+                         (not (equal width old-width))
+                         (not old-bottom-p))
+                (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
+                  (when caret
+                    (let* ((affinity (document-surface-caret-affinity pane))
+                           (index (doc:document-position-index caret))
+                           (offset (doc:document-position-offset caret))
+                           (old-y
+                             (nth-value 1
+                                        (eikonal.editor.surface:document-surface-caret-pixels
+                                         pane old-layout index offset affinity)))
+                           (new-y
+                             (nth-value 1
+                                        (eikonal.editor.surface:document-surface-caret-pixels
+                                         pane layout index offset affinity))))
+                      (when (and old-y new-y)
+                        (let* ((content (document-surface-content-height-for layout pane))
+                               (pane-height (eikonal.editor.surface:document-surface-view-height pane))
+                               (limit (round (max 0 (- content pane-height)))))
+                          (setf (base:view-state-scroll old-state)
+                                (max 0 (min limit
+                                            (round (+ old-scroll (- new-y old-y))))))))))))
               layout)))))))
 
 (defun document-surface-content-height-for (layout &optional pane)
