@@ -65,22 +65,28 @@
     (when (and used window (plusp window))
       (min 100 (round (* 100.0 (/ used window)))))))
 
-(defparameter +chat-context-urgent-percent+ 80
-  "上下文占用到这个百分比就把「上下文N%」画成红色。
+(defparameter +chat-context-warning-percent+ 20
+  "上下文占用达到这个百分比就把「上下文N%」画成警告黄。
 
-现在优先后端随 `:TURN-CONTEXT` 上报的 `:COMPACT-THRESHOLD-PERCENT`（见
-`HARNESS.COMPACT-THRESHOLD-PERCENT`，Eikonal harness 实际是 20%）；只有后端不报
-阈值时才退回这个 80。它只影响显示，不改变压缩策略。")
+这是状态行的显示阈值，和自动压缩阈值无关（Eikonal 自开发档的压缩阈值也是 0.2，
+但其他档可能是别的值）。只影响显示。")
+
+(defparameter +chat-context-urgent-percent+ 80
+  "上下文占用达到这个百分比就把「上下文N%」画成错误红。")
+
+(defun chat-context-warning-p (context)
+  "上下文占用是否达到黄色提示线（默认 20%）。
+
+CONTEXT 是 `(:USED N :WINDOW M)`；缺项或窗口为 0 时不算。"
+  (let ((percent (chat-format-context-percent context)))
+    (and percent (>= percent +chat-context-warning-percent+))))
 
 (defun chat-context-urgent-p (context)
-  "上下文占用是否已经告急（达到上下文自带的压缩阈值，缺省为 80%）。
+  "上下文占用是否已经告急（达到红色提示线，默认 80%）。
 
-CONTEXT 是 `(:USED N :WINDOW M)`，可由后端附带 `:COMPACT-THRESHOLD-PERCENT`；
-缺项或窗口为 0 时不算告急。"
-  (let ((percent (chat-format-context-percent context))
-        (threshold (or (getf context :compact-threshold-percent)
-                       +chat-context-urgent-percent+)))
-    (and percent (numberp threshold) (>= percent threshold))))
+CONTEXT 是 `(:USED N :WINDOW M)`；缺项或窗口为 0 时不算。"
+  (let ((percent (chat-format-context-percent context)))
+    (and percent (>= percent +chat-context-urgent-percent+))))
 
 (defun chat-status-context-span (text)
   "在状态行 TEXT 里找「上下文N%」这一段，返回 (VALUES START END)；没有给 NIL。
@@ -105,17 +111,17 @@ CONTEXT 是 `(:USED N :WINDOW M)`，可由后端附带 `:COMPACT-THRESHOLD-PERCE
   "状态行还没有任何回合数据时显示的灰色操作提示（不是状态本身；见 DISPLAY-CHAT-STATUS）。")
 
 (defparameter +chat-status-whale-drop+
-  (max 0 (1- (chat-icon-baseline-drop)))
-  "状态行鲸鱼在「窗格垂直居中」之外再往下挪多少像素。
+  (- (max 1 (round (* +chat-icon-box+ 0.06))))
+  "状态行鲸鱼在「窗格垂直居中」之外的垂直微调（负值 = 上移）。
 
 原来是 0.28（18px 方框约 5px），来自 2026-11-04「折叠行图标都略微靠上，包括鲸鱼尾巴」。
 2026-12-15 用户报「思考的时候，鲸鱼尾巴的位置有点靠下」：鲸鱼墨迹（APNG/SVG 的上下留白
-并不对称）比方框矮，多出来的那 3px 让整条尾巴压到状态行正文的基线下面。收回到与图标
-同一条基线。
+并不对称）比方框矮，收回到行首图标基线后仍偏高 1px，再收到基线 − 1px。
 
-2026-12-16 用户仍报「稍微靠下了一点」：状态行正文（18pt）的视觉墨迹中心比方框中心高，
-行首图标那条基线（CHAT-ICON-BASELINE-DROP，方框的 11%）已经把方框压到正文中线以下；
-鲸鱼比对称线稿再少沉 1px 才落在同一视觉中线上。")
+2026-12-16 用户仍报「还是偏低」。在实时窗口镜像（1120×910，18px 方框，28px 状态窗格）
+上逐行数墨迹：drop=+1 时鲸鱼墨迹在 825–839、正文「深度求索中」在 824–837（低 1–2px）；
+drop=−1 时鲸鱼 823–837、正文 824–837 —— 底边齐平。因为正文 CJK 墨迹在行盒里偏上，
+鲸鱼墨迹又比方框中心高约 1px，方框要放到窗格中线以上 1px 底边才和正文齐平。")
 
 (defparameter +chat-status-icon-gap+ (round (* 10 *ui-scale*))
   "跑着时鲸鱼方框与「深度求索中」之间留多少像素。
