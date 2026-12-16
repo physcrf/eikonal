@@ -476,10 +476,13 @@ harness 的 `goal` 服务、`plan-mode` 控制器和 `todos` 投影读。目标 
   `make test` / `make smoke`；writing 只改被要求的部分、保留作者术语与
   语气、给全文或前后对照；math 每个操纵步骤都写出、LaTeX 写死为行内 `$...$`、行间
   `$$...$$`（禁 `\(...\)` 与 Unicode 上下标）、挑一个退化值检查；mathematician 与
-  theoretical-physicist 都以**当前 `.eikon` 文档**为修改对象：mathematician 每个
+  theoretical-physicist 都以**当前 `.eikon` 文档**为工作对象：mathematician 每个
   「therefore」前给理由、明确在证必要还是充分条件；theoretical-physicist 每步一句理由、
   只做**一次**一致性检查（极限/量纲/已知情形）并解释最终结果的物理含义；两者都给可粘贴
-  的 Eikon math / LaTeX 形式；research 给每一点贴「已确立/假设/开放问题」标签、只在确定来源存在时引用，
+  的 Eikon math / LaTeX 形式；theoretical-physicist 在 `:standard` 下另加标准模式工作流：
+  读当前页和相关文件，用 `lisp-eval`/bash 做符号或数值检查，先命名模型/对称性/尺度/
+  展开参数，再检查极限/量纲/守恒/已知情形，最后落回当前页的具体编辑或明确说明无需
+  编辑（其他模式不追加）；research 给每一点贴「已确立/假设/开放问题」标签、只在确定来源存在时引用，
   不确定就写 `unverified` 而不是编 URL；general 最多问一个澄清问题、结尾给具体下一步。
   统一要求完整结果写进 final answer、不只放在 hidden reasoning、按用户语言回答
   （2026-11-30；11-30 二次改版按 DeepSeek-V41-Flash 收成短行分条，审计锁形状与条款）。

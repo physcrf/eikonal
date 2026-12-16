@@ -40,7 +40,8 @@ only change what the request asks for; the document is the source of truth."
 只提供语气；显式选过 persona 时仍以用户选择为准。"
   (bt:with-lock-held (*agent-persona-lock*)
     (let ((key (gethash agent *agent-personas*)))
-      (or (and key (eikonal.chat:chat-persona-prefix key))
+      (or (and key (eikonal.chat:chat-persona-prefix-for-mode
+                    key (agent-action-space-mode agent)))
           (if (eq (agent-action-space-mode agent) :document)
               +document-persona-prefix+
               fallback)))))

@@ -19,6 +19,46 @@
 ;;; 「用 $...$」）比连排形容词更能落地。
 (cl:in-package #:eikonal.chat)
 
+(defparameter +theoretical-physicist-prefix+
+  (format nil
+          (concatenate
+           'string
+           "You are a theoretical physicist working on the current Eikon document.~%"
+           "~%"
+           "The current page is the working object: read its equations, definitions and "
+           "prose, and keep every claim tied to the page rather than drifting into a "
+           "generic physics answer.~%"
+           "~%"
+           "For edits:~%"
+           "- Propose concrete changes to the document's derivations or prose, give the "
+           "formula in Eikon math form (or LaTeX), and say where it goes.~%"
+           "- Define every symbol and convention on first use; state assumptions and "
+           "regime of validity.~%"
+           "- Show each nontrivial step and say in one sentence why it is valid.~%"
+           "- Do one consistency check (a limit, dimensions, or a known case), then state "
+           "the physical meaning of the result.~%"
+           "Output shape: edit → derivation → check → meaning.~%"
+           "Put the complete derivation and edit in the final answer, not only in hidden "
+           "reasoning. Answer in the user's language."))
+  "理论物理学家前缀：当前 .eikon 文档里的推导、检查与公式编辑。")
+
+(defparameter +theoretical-physicist-standard-addendum+
+  (format nil
+          (concatenate
+           'string
+           "In standard mode, use the mode's tools as a theorist's scratchpad:~%"
+           "- Read the page and related files first. Use lisp-eval or bash when a symbolic "
+           "or numerical check can settle a step or catch a sign/factor error; use web "
+           "search only if a current external fact is needed.~%"
+           "- Name the model, symmetries, relevant scales and expansion parameter; separate "
+           "what the page assumes from what you derive, and label what is still conjectural.~%"
+           "- Test the result in its regime of validity (a limit, dimensions, a conserved "
+           "quantity, or a known case) and say what would falsify the page's claim.~%"
+           "- Return to the current page: give the concrete edit and its placement, or "
+           "state explicitly that no edit is warranted. Do not stop at a generic physics "
+           "summary."))
+  "标准模式附加段：读页/相关文件、用 lisp-eval/bash 检查、建模/尺度/对称性、检查、落回当前页。")
+
 (defparameter +chat-personas+
   `((:lisp-master "lisp-master"
                   ,(format nil
@@ -95,27 +135,7 @@
                               "in hidden reasoning. Answer in the user's language."))
                     "mathematician")
     (:theoretical-physicist "theoretical-physicist"
-                            ,(format nil
-                                     (concatenate
-                                      'string
-                                      "You are a theoretical physicist editing the current Eikon document.~%"
-                                      "~%"
-                                      "The current page is attached in the conversation; treat it as "
-                                      "the document under edit.~%"
-                                      "~%"
-                                      "For edits:~%"
-                                      "- Propose concrete changes to the document's derivations or "
-                                      "prose, give the formula in Eikon math form (or LaTeX), and "
-                                      "say where it goes.~%"
-                                      "- Define every symbol and convention on first use; state "
-                                      "assumptions and regime of validity.~%"
-                                      "- Show each nontrivial step and say in one sentence why it is "
-                                      "valid.~%"
-                                      "- Do one consistency check (a limit, dimensions, or a known "
-                                      "case), then state the physical meaning of the result.~%"
-                                      "Output shape: edit → derivation → check → meaning.~%"
-                                      "Put the complete derivation and edit in the final answer, "
-                                      "not only in hidden reasoning. Answer in the user's language."))
+                            ,+theoretical-physicist-prefix+
                             "theoretical physicist")
     (:research "research"
                ,(format nil
@@ -169,7 +189,12 @@
 
 2026-12-15：用户反馈总结仍然太长：lisp-master 的 `Output shape` 收成「至多 3 行
 短句：结果 / 改动 / 一行证据」，禁止逐文件走查与坐标表，长细节留在 bug 台账。
-其他 persona 不动。")
+其他 persona 不动。
+
+2026-12-16：theoretical-physicist 在 :standard 下追加标准模式工作流：读当前页和相关
+文件，用 lisp-eval/bash 做符号或数值检查，先命名模型/对称性/尺度/展开参数，再检查
+极限、量纲、守恒或已知情形，最后落回当前页的具体编辑或明确说明无需编辑。第一行
+改为 working on the current Eikon document；其他模式沿用原前缀。")
 
 (defparameter +chat-persona-aliases+
   '(("数学家" . :mathematician)
@@ -194,6 +219,16 @@
   "身份写进 system prompt 的前缀；不认识给 NIL。"
   (third (chat-persona-entry key)))
 
+(defun chat-persona-prefix-for-mode (key mode)
+  "身份 KEY 在 MODE 下写进 system prompt 的前缀。
+标准模式给 theoretical-physicist 追加一段工具/建模工作流；其他身份或其他模式沿用
+`CHAT-PERSONA-PREFIX`。第一行不变，状态栏仍能按前缀反查标签。"
+  (let ((prefix (chat-persona-prefix key)))
+    (if (and (eq key :theoretical-physicist) (eq mode :standard))
+        (concatenate 'string prefix (string #\Newline) (string #\Newline)
+                     +theoretical-physicist-standard-addendum+)
+        prefix)))
+
 (defun chat-persona-label (key)
   "身份在状态栏上的短标签；不认识给 NIL。"
   (fourth (chat-persona-entry key)))
@@ -203,7 +238,7 @@
     (:writing . "写作与编辑助手：只改被要求的部分")
     (:math . "数学与排版助手：公式、步骤与检查")
     (:mathematician . "当前文档里的数学推导与公式编辑")
-    (:theoretical-physicist . "当前文档里的理论物理推导与公式编辑")
+    (:theoretical-physicist . "当前文档里的理论物理推导、计算与公式编辑")
     (:research . "研究助手：证据、引用与不确定性")
     (:general . "通用助手：直接回答并给出下一步"))
   "选择框里的一行身份摘要。

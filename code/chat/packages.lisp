@@ -61,6 +61,7 @@
    #:chat-persona-p
    #:chat-persona-name
    #:chat-persona-prefix
+   #:chat-persona-prefix-for-mode
    #:chat-persona-label
    #:chat-persona-summary
    #:chat-persona-label-for-prefix
