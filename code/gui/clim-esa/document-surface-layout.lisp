@@ -245,6 +245,25 @@ major/minor mode、全局表回落）→ tree 文档的 session 模式 → 窗�
       (ui-prose-line-leading)
       (ui-line-leading)))
 
+(defun document-surface-chat-transcript-pane-p (pane)
+  "PANE 是不是对话区的转录窗格。
+
+按类名查（`EIKONAL.EDITOR.CHAT` 在 SURFACE 之后编译，读时不能引用它的符号）。"
+  (let* ((package (find-package "EIKONAL.EDITOR.CHAT"))
+         (name (and package
+                    (find-symbol "CHAT-TRANSCRIPT-SURFACE-PANE" package)))
+         (class (and name (find-class name nil))))
+    (and class (typep pane class))))
+
+(defun document-surface-profile-ink (pane)
+  "这个窗格的正文基准墨色；NIL = 跟随窗格前景（主题 `default` face）。
+
+对话区转录窗格用纯黑：实时流式回答本来就画 +BLACK+（见 CHAT-LIVE-PANE），
+定稿落进转录文档后若退回主题默认的 #1f2328，读起来就是「正式回复文字变淡了」
+（用户 2026-12-16 报）。链接蓝、显式 :INK 属性仍优先（TEXT-ATTRIBUTES-INK）。"
+  (when (document-surface-chat-transcript-pane-p pane)
+    eikonal.clim:+black+))
+
 (defun document-surface-base-text-style (stream &optional session)
   "正文的基准 text style：profile 的 family + 流的 medium 面 + **数字**字号。
 
@@ -408,7 +427,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                            :fix)))
                    (*document-surface-style-base-context*
                      (make-render-context
-                      :text-style (document-surface-base-text-style stream session)))
+                      :text-style (document-surface-base-text-style stream session)
+                      :ink (document-surface-profile-ink pane)))
                    (hidden-nodes nil)
                    (hidden-p nil)
                    (layout

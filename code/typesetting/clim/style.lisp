@@ -77,13 +77,13 @@ have it do not need to build a node."
         base)))
 
 (defun text-attributes-ink (attributes context)
-  "A text-run's :INK wins, then the context; a :LINK run without explicit ink
-uses link blue."
+  "A text-run's :INK wins, then a :LINK run's link blue, then the context's
+base ink.  A base ink (e.g. chat prose纯黑) must not paint links black."
   (or (getf attributes :ink)
-      (render-context-ink context)
       (and (getf attributes :link)
            (or (with-noted-errors () (theme:face-ink :link :foreground nil))
-               clim:+blue+))))
+               clim:+blue+))
+      (render-context-ink context)))
 
 (defun text-attributes-underline-p (attributes)
   "ATTRIBUTES 是否要画下划线：显式 :UNDERLINE，或链接文字（:LINK）。"
