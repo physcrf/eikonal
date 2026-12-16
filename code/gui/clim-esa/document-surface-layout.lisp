@@ -103,7 +103,17 @@
          ;; 时覆盖默认左对齐，页面里写作
          ;; (make-text-run "…" :attributes (list :align :center))。
          (align (let ((a (getf attributes :align)))
-                  (and (member a '(:left :center :right)) a))))
+                  (and (member a '(:left :center :right)) a)))
+         ;; 摘要标题「Abstract」独占一段（页头 `:LINE "Abstract"` 折成一行）：按
+         ;; LaTeX/REVTeX 的版式居中。页头行内文本没有逐行属性可带，所以按整段
+         ;; 唯一的文本节点判定（用户 2026-12-16 报「Abstract 这个词居中」）。
+         (abstract-title-p
+          (and (= (length nodes) 1)
+               (eq (doc:node-kind (first nodes)) :text)
+               (let ((text (ignore-errors (doc:node-text (first nodes)))))
+                 (and (stringp text)
+                      (string-equal (string-trim '(#\Space #\Tab) text)
+                                    "Abstract"))))))
     (cond
       (display-p
        (list :align :center :align-width width
@@ -125,8 +135,8 @@
                    (if (document-surface-prose-base-p)
                        (ui-prose-paragraph-gap)
                        +document-paragraph-gap-ratio+))))
-         (if align
-             (list :align align :align-width width :before gap)
+         (if (or align abstract-title-p)
+             (list :align (or align :center) :align-width width :before gap)
              (list :before gap)))))))
 
 ;;; ---------------------------------------------------------------------------
